@@ -38,6 +38,9 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ruling import check_all as check_ruling_format  # noqa: E402  归一化设备
+
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "core" / "mathematical-model"
 REBASE_DIR = ROOT / "core" / "rebases"  # 指纹变更申报（改既有公式必须留一张）
@@ -865,6 +868,10 @@ def main() -> int:
           f"对不上={dangling_decl}")
     check("无未申报删除（删条目须显式改基线）", not bd["removed"],
           f"消失={bd['removed']}")
+
+    ruling_findings = check_ruling_format()
+    check("裁定格式与编号合规（归一化设备）", not ruling_findings,
+          "；".join(f"{n}:{m}" for n, m in ruling_findings[:3]))
 
     check("fact_id 唯一", len(by_id) == len(recs))
     check("公理册无手写 version", all("version" not in a for a in RAW_AXIOM_ROWS))
