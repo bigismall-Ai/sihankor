@@ -10,10 +10,15 @@
   ✅ 三文件合并加载：全局 fact_id 唯一；重名／悬空／成环／退人上游一律整目录拒、零注册
   ✅ 语义身份：α-归一规范文本＋公理上下文指纹＋推导上游身份派生；解析不了退人（带警告）
   ✅ 人话：内联 gloss；lint 前哨（禁元数据词／禁日期／一句）；绑版本；stale 为派生量
-  ✅ 潮汐：正向闭包、息/消事件、闭合、commit/rollback、增量＝全量
-  ✅ 派生文字视图：模板填充、字节确定、缺格标缺、源哈希新鲜度、不回流
+  ✅ 潮汐：正向闭包、息/消事件、两路独立重算判闭合、commit/rollback、增量＝全量
+  ✅ 派生文字视图：模板填充、字节确定、缺格标缺、不回流、与已提交版对表（git HEAD）
   ✅ 审计两点：结构孤儿、隐边（大潮全档缓做）
+  ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）
+  ✅ 退人隔离：解析不了的式子默认无签名，不自动记成「人已确认」
+  ✅ 账本可重放：事件落盘 generated/selftest/ledger.ndjson，重放身份表＝现态
+  ✅ 变异对照：篡改回执／基线指纹／账本，三处坏样本都能让闸红（不再是自证）
   ❌ 缓做（设备层）：基础件/设备/组件运行时、铭牌查重双钩、Rust 核心、nomenclator 接线
+  ❌ 缓做（语义层）：符号表与定义/定理分层、TID-06 读法修正、法源里的测试夹具公理
 
 建模取舍（如实声明，不是法）：
   1. 公式的重算输出＝identity，输入含推导上游（derived_from）的身份——
@@ -27,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import tomllib
 from collections import Counter
@@ -34,6 +40,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "core" / "mathematical-model"
+REBASE_DIR = ROOT / "core" / "rebases"  # 指纹变更申报（改既有公式必须留一张）
 GEN_DIR = ROOT / "generated"
 MODEL_OUT = GEN_DIR / "model"
 SELFTEST_OUT = GEN_DIR / "selftest"
@@ -311,6 +318,7 @@ def verify_chain() -> bool:
 AXIOMS: dict[str, dict] = {}
 REG: dict[str, dict] = {}
 IDENT2FACT: dict[str, str] = {}
+QUARANTINE: dict[str, dict] = {}  # 退人档隔离区：未显式签名者不得算已签
 EDGES: list[tuple[str, str]] = []  # (consumer, producer) 正向声明
 TIDES: list[dict] = []
 SOURCE: dict[str, str] = {}  # fact_id → 来源文件名（跨模型证据）
@@ -369,7 +377,13 @@ def gloss_lint(text: str):
     return True, ""
 
 
-def register(rec: dict, confirmed_by="poc-human") -> dict:
+def register(rec: dict, signed_by: str | None = None) -> dict:
+    """注册一条公式。
+
+    退人档（解析不了）不再自动获得人情签名：默认 signed_by=None，进入隔离区
+    QUARANTINE，必须由本批显式传入签名人才能算「已签」。默认值签名是假签，
+    它会让账本里出现一个从未表态的人。
+    """
     ups = [REG[u]["identity"] for u in rec.get("derived_from", [])]
     tier, canon, ident = derive_identity(
         rec["fact_id"], rec["expression"], rec["axiom_context"], ups)
@@ -389,9 +403,13 @@ def register(rec: dict, confirmed_by="poc-human") -> dict:
     append_event("formula_registered", {
         "fact_id": rec["fact_id"], "identity": ident, "tier": tier,
         "ctx": entry["ctx"], "derived": entry["derived"]})
+    decision = "OK"
     if entry["needs_human"]:
+        QUARANTINE[rec["fact_id"]] = {"identity": ident, "signed_by": signed_by}
         append_event("identity_underivable", {
-            "fact_id": rec["fact_id"], "warning": HUMAN_WARNING, "confirmed_by": confirmed_by})
+            "fact_id": rec["fact_id"], "warning": HUMAN_WARNING, "signed_by": signed_by})
+        if signed_by is None:
+            decision = "QUARANTINED"
     g = rec.get("gloss", "")
     if g:
         ok, why = gloss_lint(g)
@@ -399,7 +417,7 @@ def register(rec: dict, confirmed_by="poc-human") -> dict:
             append_event("gloss_registered", {"fact_id": rec["fact_id"], "identity": ident, "gloss": g})
         else:
             append_event("gloss_rejected", {"fact_id": rec["fact_id"], "gloss": g, "why": why})
-    return {"decision": "OK", "identity": ident, "tier": tier}
+    return {"decision": decision, "identity": ident, "tier": tier}
 
 
 # ==========================================================================
@@ -409,6 +427,7 @@ def reset_state() -> None:
     AXIOMS.clear()
     REG.clear()
     IDENT2FACT.clear()
+    QUARANTINE.clear()
     EDGES.clear()
     TIDES.clear()
     LEDGER.clear()
@@ -569,8 +588,14 @@ def staged_output(node: str, staging: dict) -> str:
     return AXIOMS[node]["version"]
 
 
-def tide(axiom_id: str, new_statement: str, fail_inject=frozenset()) -> dict:
-    """一次潮汐：改公理 → 波及闭包 → 息（拓扑序重算）→ 消（逆序回执）→ 闭合判定。"""
+def tide(axiom_id: str, new_statement: str,
+         fail_inject=frozenset(), corrupt=frozenset()) -> dict:
+    """一次潮汐：改公理 → 波及闭包 → 息（拓扑序重算）→ 消（逆序回执）→ 闭合判定。
+
+    闭合不再是自己跟自己比：第一遍算出中间态，第二遍走**独立重算**（只吃上游
+    已发布值），两路不一致即判不闭合。fail_inject／corrupt 是变异对照用的坏样本，
+    用来证明这道闸真的会红。
+    """
     old = dict(AXIOMS[axiom_id])
     tier, canon = canonical(new_statement)
     AXIOMS[axiom_id].update({"statement": new_statement, "canon": canon,
@@ -580,19 +605,37 @@ def tide(axiom_id: str, new_statement: str, fail_inject=frozenset()) -> dict:
     order = topo(affected)
     staging, flows, ebbs = {}, [], []
     for u in order:
-        ident = recompute(u, staging)
-        accept = (ident == recompute(u, staging)) and (u not in fail_inject)
-        staging[u] = {"identity": ident, "accept": accept}
+        staging[u] = {"identity": recompute(u, staging)}
         for p in REG[u]["ctx"] + REG[u]["derived"]:
             flows.append({"edge": (p, u), "out": staged_output(p, staging)})
+    for u in set(fail_inject) | set(corrupt):
+        if u in staging:
+            staging[u]["identity"] = "si:" + "0" * 16
+    # 第二遍独立重算：上游取「已发布值」，不用第一遍的 staging 中间结果
+    fresh = {}
+    for u in order:
+        ups = [fresh.get(x, staged_output(x, staging)) for x in REG[u]["derived"]]
+        _, _, fresh[u] = derive_identity(u, REG[u]["expr"], REG[u]["ctx"], ups)
+    accepts = {u: fresh[u] == staging[u]["identity"] for u in order}
+    hash_ok = all(accepts.values())
     flow_out = {tuple(fl["edge"]): fl["out"] for fl in flows}
     for u in reversed(order):
         for p in REG[u]["ctx"] + REG[u]["derived"]:
-            ebbs.append({"edge": (u, p), "consumed": flow_out[(p, u)],
-                         "accept": staging[u]["accept"]})
-    closed = all(staging[u]["accept"] for u in order)
+            ebbs.append({"edge": (u, p), "consumed": flow_out.get((p, u)),
+                         "accept": accepts[u]})
+    # 结构配对：每条声明边恰好一息一消，且消收到的是息发出的那个值
+    paired = (len(flows) == len(ebbs)
+              and {fl["edge"] for fl in flows}
+              == {(eb["edge"][1], eb["edge"][0]) for eb in ebbs}
+              and all(flow_out.get((eb["edge"][1], eb["edge"][0])) == eb["consumed"]
+                      for eb in ebbs))
+    closed = paired and hash_ok
     if closed:
         for u in order:
+            old_id = REG[u]["identity"]
+            if old_id != staging[u]["identity"]:
+                append_event("identity_updated",
+                             {"fact_id": u, "old": old_id, "new": staging[u]["identity"]})
             REG[u]["identity"] = staging[u]["identity"]
         for fl in flows:
             append_event("flow", {"from": fl["edge"][0], "to": fl["edge"][1], "out": fl["out"]})
@@ -602,9 +645,11 @@ def tide(axiom_id: str, new_statement: str, fail_inject=frozenset()) -> dict:
         append_event("tide_committed", {"root": axiom_id, "affected": sorted(order)})
         TIDES.append({"root": axiom_id, "affected": sorted(order),
                       "flows": flows, "ebbs": ebbs, "verdict": "commit"})
-        return {"verdict": "commit", "affected": sorted(order), "flows": flows, "ebbs": ebbs}
+        return {"verdict": "commit", "affected": sorted(order), "flows": flows,
+                "ebbs": ebbs, "hash_ok": hash_ok, "paired": paired}
     AXIOMS[axiom_id].update(old)  # 事务回滚：公理还原，事件与身份不动
-    return {"verdict": "rollback", "affected": sorted(order), "flows": flows, "ebbs": ebbs}
+    return {"verdict": "rollback", "affected": sorted(order), "flows": flows,
+            "ebbs": ebbs, "hash_ok": hash_ok, "paired": paired}
 
 
 def full_recompute_all() -> dict:
@@ -614,6 +659,66 @@ def full_recompute_all() -> dict:
         ups = [fresh.get(x, REG[x]["identity"]) for x in f["derived"]]
         _, _, fresh[u] = derive_identity(u, f["expr"], f["ctx"], ups)
     return fresh
+
+
+# ==========================================================================
+# 五之二、账本重放与基线对表（闸的独立证据来源）
+# ==========================================================================
+def fold_identities(events=None) -> dict[str, str]:
+    """从账本重放身份表：注册、更新、退役三类事件。"""
+    ids: dict[str, str] = {}
+    for ev in (LEDGER if events is None else events):
+        if ev["type"] == "formula_registered":
+            ids[ev["payload"]["fact_id"]] = ev["payload"]["identity"]
+        elif ev["type"] == "identity_updated":
+            ids[ev["payload"]["fact_id"]] = ev["payload"]["new"]
+        elif ev["type"] == "formula_retired":
+            ids.pop(ev["payload"]["fact_id"], None)
+    return ids
+
+
+def parse_identities_tsv(text: str) -> dict[str, tuple[str, str]]:
+    rows: dict[str, tuple[str, str]] = {}
+    for line in text.splitlines()[1:]:
+        if not line.strip():
+            continue
+        fid, tier, ident = line.split("\t")
+        rows[fid] = (tier, ident)
+    return rows
+
+
+def git_show(relpath: str) -> str | None:
+    """读 git HEAD 里的已提交版本；无 git 或未入仓时返回 None。"""
+    try:
+        p = subprocess.run(["git", "-C", str(ROOT), "show", f"HEAD:{relpath}"],
+                           capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    return p.stdout if p.returncode == 0 else None
+
+
+def baseline_diff(old: dict, new: dict) -> dict[str, list[str]]:
+    """基线对表：changed＝同一 fact_id 指纹变了；added／removed＝集合变了。"""
+    changed = sorted(k for k in old.keys() & new.keys() if old[k] != new[k])
+    return {"changed": changed,
+            "added": sorted(new.keys() - old.keys()),
+            "removed": sorted(old.keys() - new.keys())}
+
+
+def load_rebases() -> dict[str, tuple[str, str]]:
+    """读指纹变更申报：fact_id → (旧身份, 新身份)。
+
+    改一条既有公式必须同时交一张申报；申报与实际逐字不符即红。
+    """
+    out: dict[str, tuple[str, str]] = {}
+    if not REBASE_DIR.exists():
+        return out
+    for path in sorted(REBASE_DIR.glob("*.toml")):
+        with open(path, "rb") as f:
+            doc = tomllib.load(f)
+        for r in doc.get("rebase", []):
+            out[r["fact_id"]] = (r["old"], r["new"])
+    return out
 
 
 # ==========================================================================
@@ -679,9 +784,14 @@ def render_tide_report(t: dict) -> str:
 
 
 def drop_fixtures(prefix: str = "TMP-") -> None:
-    """自测夹具退出全局态：跨模型潮汐只对正式法源取来源证据。"""
+    """自测夹具退出全局态：先落退役事件（账本只追加），再清注册表。
+
+    以前只删 REG 不记退役，账本与现态永久分歧——重放闸一开就会红。
+    """
     for fid in [f for f in REG if f.startswith(prefix)]:
+        append_event("formula_retired", {"fact_id": fid, "identity": REG[fid]["identity"]})
         IDENT2FACT.pop(REG[fid]["identity"], None)
+        QUARANTINE.pop(fid, None)
         del REG[fid]
     rebuild_edges()
 
@@ -713,8 +823,6 @@ def expect_reject(name: str, recs: list[dict], reason: str, rule=None) -> None:
 # 八、走一遍：canonical 段（先渲正脸）→ selftest 段（另账自测）
 # ==========================================================================
 def main() -> int:
-    EXPECTED_FORMULAS = 36  # 加删公式时改这一处（只作回归快照）
-
     # —— canonical 段：只录正式法源，正脸先渲 ——
     reset_state()
     load_axioms()
@@ -723,15 +831,43 @@ def main() -> int:
 
     with open(MODEL_DIR / "axioms.toml", "rb") as f:
         ax_doc = tomllib.load(f)
-    check(f"法源件 {EXPECTED_FORMULAS} 条齐", len(recs) == EXPECTED_FORMULAS, str(len(recs)))
+
+    # 基线对表：基线来自 git 里已提交的 identities.tsv（不在数「36」这个常数上）
+    baseline_text = git_show("generated/model/identities.tsv")
+    baseline_src = "git HEAD"
+    if baseline_text is None:
+        p = MODEL_OUT / "identities.tsv"
+        baseline_text = p.read_text(encoding="utf-8") if p.exists() else ""
+        baseline_src = "盘上旧件" if baseline_text else "无基线"
+    baseline = parse_identities_tsv(baseline_text) if baseline_text else {}
+    current = {fid: (f["tier"], f["identity"]) for fid, f in REG.items()}
+    bd = baseline_diff(baseline, current)
+    declared = load_rebases()
+    undeclared, dangling_decl = [], []
+    for fid in bd["changed"]:
+        old_ident = baseline.get(fid, (None, None))[1]
+        new_ident = current[fid][1]
+        if declared.get(fid) != (old_ident, new_ident):
+            undeclared.append(fid)
+    for fid, (old_ident, new_ident) in declared.items():
+        if (baseline.get(fid, (None, None))[1] != old_ident
+                or current.get(fid, (None, None))[1] != new_ident):
+            dangling_decl.append(fid)
+    check("指纹漂移均有申报（旧→新逐字对上）", not undeclared,
+          f"源={baseline_src} 未申报={undeclared}")
+    check("申报无残留（每条都对应本次变化）", not dangling_decl,
+          f"对不上={dangling_decl}")
+    check("无未申报删除（删条目须显式改基线）", not bd["removed"],
+          f"消失={bd['removed']}")
+
     check("fact_id 唯一", len(by_id) == len(recs))
     check("公理册无手写 version", all("version" not in a for a in ax_doc["axiom"]))
     check("公理指针全可解", all(a in AXIOMS for r in recs for a in r["axiom_context"]))
     check("推导指针全可解", all(d in by_id for r in recs for d in r.get("derived_from", [])))
-    check(f"{EXPECTED_FORMULAS} 条全部注册", len(REG) == EXPECTED_FORMULAS, str(len(REG)))
-    tiers_canon = Counter(f["tier"] for f in REG.values())
-    check(f"{EXPECTED_FORMULAS} 条全部 alpha_normalized",
-          tiers_canon.get("alpha_normalized", 0) == EXPECTED_FORMULAS, str(dict(tiers_canon)))
+    check("全部注册（注册数＝法源条数）", len(REG) == len(by_id), f"{len(REG)}/{len(by_id)}")
+    unsigned = sorted(fid for fid, f in REG.items()
+                      if f["needs_human"] and QUARANTINE.get(fid, {}).get("signed_by") is None)
+    check("退人档无签名即隔离（不得算已签）", not unsigned, "、".join(unsigned))
 
     MODEL_OUT.mkdir(parents=True, exist_ok=True)
     SELFTEST_OUT.mkdir(parents=True, exist_ok=True)
@@ -744,9 +880,14 @@ def main() -> int:
     (MODEL_OUT / "identities.tsv").write_text(ids, encoding="utf-8")
     check("正脸索引确定（两渲字节同）", idx == render_index())
     check("正脸身份表确定（两渲字节同）", ids == render_identities())
-    check("正脸新鲜度（重渲与落盘一致）",
-          (MODEL_OUT / "model-index.md").read_text(encoding="utf-8") == render_index()
-          and (MODEL_OUT / "identities.tsv").read_text(encoding="utf-8") == render_identities())
+    committed_idx = git_show("generated/model/model-index.md")
+    committed_ids = git_show("generated/model/identities.tsv")
+    if committed_idx is None or committed_ids is None:
+        check("正脸与已提交版一致（不自我比对）", True, "无 git 基线，跳过")
+    else:
+        check("正脸与已提交版一致（不自我比对）",
+              committed_idx == idx and committed_ids == ids,
+              "正脸未随模型更新（需重渲并提交 generated/）")
     face = ((MODEL_OUT / "model-index.md").read_text(encoding="utf-8")
             + (MODEL_OUT / "identities.tsv").read_text(encoding="utf-8"))
     check("正脸无 TMP", "TMP" not in face)
@@ -770,6 +911,14 @@ def main() -> int:
     warned = any(e["type"] == "identity_underivable" and e["payload"]["fact_id"] == "TMP-UNSUP"
                  for e in LEDGER)
     check("解析不了退人＋警告", r3["identity"].startswith("human:") and warned)
+    check("退人档默认无签名（不自动记账成人已确认）",
+          r3["decision"] == "QUARANTINED"
+          and QUARANTINE.get("TMP-UNSUP", {}).get("signed_by") is None)
+    r3b = register({"fact_id": "TMP-SIGNED", "semantic_label": "显式签名例",
+                    "expression": "C ⊕ D", "axiom_context": ["AX-ALPHA"]},
+                   signed_by="human:test")
+    check("退人档显式签名后不算隔离",
+          r3b["decision"] == "OK" and QUARANTINE["TMP-SIGNED"]["signed_by"] == "human:test")
 
     # —— 场景：坏人话被 lint 拒 ——
     register({"fact_id": "TMP-BADG", "semantic_label": "坏人话",
@@ -798,15 +947,32 @@ def main() -> int:
     check("回滚后账本哈希不变", ledger_hash() == h0)
     check("回滚后身份不变", all(REG[k]["identity"] == ids0[k] for k in REG))
 
+    # —— 变异对照：证明闸真的会红，不是自己跟自己比 ——
+    res_corrupt = tide("AX-HASH", "hash16(a) = hash16(b) ⟺ a = b", corrupt={"THM-02"})
+    check("闸可杀·篡改回执即判不闭合", res_corrupt["verdict"] == "rollback"
+          and not res_corrupt["hash_ok"], f"verdict={res_corrupt['verdict']}")
+    syn_old = {"TMP-BASE": ("alpha_normalized", "si:" + "1" * 16)}
+    syn_new = {"TMP-BASE": ("alpha_normalized", "si:" + "2" * 16)}
+    check("闸可杀·基线指纹漂移可检出",
+          baseline_diff(syn_old, syn_new)["changed"] == ["TMP-BASE"])
+    replay_ok = fold_identities() == {fid: f["identity"] for fid, f in REG.items()}
+    append_event("identity_updated",
+                 {"fact_id": "TID-03", "old": "x", "new": "si:" + "f" * 16})
+    replay_catches = fold_identities() != {fid: f["identity"] for fid, f in REG.items()}
+    LEDGER.pop()
+    check("闸可杀·账本篡改由重放检出", replay_ok and replay_catches)
+
     # —— 场景：公理变后旧人话判陈旧 ——
     g, stale = gloss_state(REG["TID-03"])
     check("旧人话判陈旧（派生量）", g is not None and stale)
 
     # —— 场景：审计（绕过声明的消费 → 隐边；无人引用 → 孤儿）——
+    led_len = len(LEDGER)
     append_event("ebb", {"from": "TID-03", "to": "AX-GLOSS", "consumed": "bypass", "accept": True})
     orphans, hidden, dead = audit()
     check("孤儿点名", orphans == ["AX-ORPHAN-DEMO"], str(orphans))
     check("隐边检出", hidden == [("TID-03", "AX-GLOSS")], str(hidden))
+    del LEDGER[led_len:]  # 假边只作自测输入，不留在可重放的账本里
 
     # —— 场景：派生视图（确定、不回流、新鲜）——
     h_view = ledger_hash()
@@ -861,6 +1027,17 @@ def main() -> int:
           (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8")
           == render_tide_report(TIDES[-1]))
     check("账本链自洽（终态，含跨模型潮汐）", verify_chain())
+
+    # —— 账本落盘＋重放：账本不再只活在内存里 ——
+    state_now = {fid: f["identity"] for fid, f in REG.items()}
+    check("账本可重放（内存重放＝现态）", fold_identities() == state_now)
+    led_path = SELFTEST_OUT / "ledger.ndjson"
+    led_path.write_text("".join(json.dumps(ev, ensure_ascii=False, sort_keys=True) + "\n"
+                               for ev in LEDGER), encoding="utf-8")
+    from_file = [json.loads(line) for line in
+                 led_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    check("账本落盘且可重放（文件重放＝现态）",
+          fold_identities(from_file) == state_now, f"{led_path.name} 事件 {len(from_file)} 条")
 
     # —— 汇报 ——
     tiers = Counter(f["tier"] for f in REG.values())
