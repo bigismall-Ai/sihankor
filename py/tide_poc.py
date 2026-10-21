@@ -334,6 +334,14 @@ def content_parts(expr, ctx, canon, upstream_idents) -> str:
     return "|".join(parts)
 
 
+def derive_identity(fact_id, expression, axiom_context, upstream_ids):
+    """唯一身份派生入口：基线脚本与加载器都只走这里。"""
+    tier, canon = canonical(expression)
+    if tier != "alpha_normalized":
+        return tier, canon, "human:" + fact_id
+    return tier, canon, "si:" + sha16(content_parts(expression, axiom_context, canon, upstream_ids))
+
+
 def gloss_lint(text: str):
     if not text.strip():
         return False, "空"
@@ -350,12 +358,9 @@ def gloss_lint(text: str):
 
 
 def register(rec: dict, confirmed_by="poc-human") -> dict:
-    tier, canon = canonical(rec["expression"])
     ups = [REG[u]["identity"] for u in rec.get("derived_from", [])]
-    if tier == "alpha_normalized":
-        ident = "si:" + sha16(content_parts(rec["expression"], rec["axiom_context"], canon, ups))
-    else:
-        ident = "human:" + rec["fact_id"]
+    tier, canon, ident = derive_identity(
+        rec["fact_id"], rec["expression"], rec["axiom_context"], ups)
     if ident in IDENT2FACT:
         append_event("register_rejected", {
             "fact_id": rec["fact_id"], "reason": "NAME_COLLISION",
@@ -431,11 +436,9 @@ def topo(nodes) -> list[str]:
 
 def recompute(fact_id: str, staging: dict) -> str:
     f = REG[fact_id]
-    tier, canon = canonical(f["expr"])
     ups = [staging.get(u, {}).get("identity", REG[u]["identity"]) for u in f["derived"]]
-    if tier == "alpha_normalized":
-        return "si:" + sha16(content_parts(f["expr"], f["ctx"], canon, ups))
-    return "human:" + fact_id
+    _, _, ident = derive_identity(fact_id, f["expr"], f["ctx"], ups)
+    return ident
 
 
 def staged_output(node: str, staging: dict) -> str:
@@ -488,12 +491,8 @@ def full_recompute_all() -> dict:
     fresh = {}
     for u in topo(set(REG)):
         f = REG[u]
-        tier, canon = canonical(f["expr"])
         ups = [fresh.get(x, REG[x]["identity"]) for x in f["derived"]]
-        if tier == "alpha_normalized":
-            fresh[u] = "si:" + sha16(content_parts(f["expr"], f["ctx"], canon, ups))
-        else:
-            fresh[u] = "human:" + u
+        _, _, fresh[u] = derive_identity(u, f["expr"], f["ctx"], ups)
     return fresh
 
 
