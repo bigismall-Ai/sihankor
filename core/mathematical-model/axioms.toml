@@ -35,3 +35,8 @@ provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-t
 axiom_id = "AX-ORPHAN-DEMO"
 statement = "witnessed(i) ∨ orphan(i)"
 provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-REP"
+statement = "∀ i . ∀ j . Rep(i) ∧ Rep(j) → Rep(after(i, j))"
+provenance = { ruling = "RUL-2026-10-21-02", source = "docs/rulings/2026-10-21-layer-split.md" }

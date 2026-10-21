@@ -1,50 +1,17 @@
-# 潮汐事务
+# 潮汐事务：任意带类型 DAG 上的涨落
+# GRA 全家（GRA-01～04）住本件，编号与文件对齐。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+# 符号约定：
+#   handwritten(x)＝身份为人工命名（退人档）；
+#   derived_from(d, x)＝d 派生自 x；
+#   after(f, g)＝先 g 后 f；
+#   pure(x)＝暂按「不产生副作用」理解；组件／设备级判据候组件层（记候办）。
 
 [model]
 name = "tide-transaction"
-version = "0.2.0"
-status = "draft"
-carrier = "toml"
 
-# schema：fact_id / semantic_label（标签，不进身份）/ expression（解析器子集内的纯公式）
-#         / axiom_context（公理 id 指针）/ derived_from（可选，推导上游）
-#         / gloss（人话：lint 前哨守门，绑公式版本）
-# 验法与状态不进本件：验法住验收代码，状态是运行出来的派生量。
-
-[[formula]]
-fact_id = "ONT-01"
-semantic_label = "基础件带口"
-expression = "(In : I → F) ∧ (Out : I → F) ∧ sig(i) = (In(i), Out(i))"
-gloss = "基础件都标明吃进什么、吐出什么。"
-axiom_context = ["AX-CANON-SUBSET"]
-
-[[formula]]
-fact_id = "ONT-02"
-semantic_label = "设备不认兄弟"
-expression = "imports(d) ⊆ I ∧ edge(D, D) = 0"
-gloss = "设备只引用基础件，互相不通气。"
-axiom_context = ["AX-CANON-SUBSET"]
-
-[[formula]]
-fact_id = "ONT-03"
-semantic_label = "总台独拼"
-expression = "compose(c) = gateway(plan(c)) ∧ plan(c) ⊆ D"
-gloss = "拼装只许总台动手。"
-axiom_context = ["AX-CANON-SUBSET"]
-
-[[formula]]
-fact_id = "ONT-04"
-semantic_label = "口对不上不接"
-expression = "connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))"
-gloss = "口子对不上就接不上，接缝必须显式。"
-axiom_context = ["AX-CANON-SUBSET"]
-
-[[formula]]
-fact_id = "ONT-05"
-semantic_label = "桥即基础件"
-expression = "∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)"
-gloss = "换格式必须过桥，桥本身是基础件。"
-axiom_context = ["AX-CANON-SUBSET"]
+# 跨模型引用经 fact_id（全局唯一，整目录加载撞 id 即拒）。
+# schema 同 layer-boundary。验法与状态不进本件。
 
 [[formula]]
 fact_id = "GRA-01"
@@ -79,6 +46,7 @@ fact_id = "TID-01"
 semantic_label = "波及面"
 expression = "Affect(x) = closure(G, x)"
 gloss = "改动波及谁，沿正向闭包现算。"
+derived_from = ["GRA-01", "ONT-04"]
 axiom_context = ["AX-HASH"]
 
 [[formula]]
@@ -127,6 +95,13 @@ derived_from = ["TID-05"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
 
 [[formula]]
+fact_id = "TID-08"
+semantic_label = "手写不上游"
+expression = "handwritten(x) → ¬∃ d . derived_from(d, x)"
+gloss = "手写身份证不能当上游。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
 expression = "dag(G) → count(flow) + count(ebb) = 2 * edges ∧ recompute(u) ≤ 1"
@@ -155,6 +130,7 @@ fact_id = "THM-04"
 semantic_label = "纯性传播"
 expression = "pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)"
 gloss = "组件纯不纯，看每台设备纯不纯。"
+derived_from = ["ONT-08"]
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
@@ -191,47 +167,4 @@ semantic_label = "双向对齐"
 expression = "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb(e) ∈ L → e ∈ G"
 gloss = "账与回执两头都要对得上。"
 derived_from = ["AUD-02", "AUD-04"]
-axiom_context = ["AX-PAIRING"]
-
-[[formula]]
-fact_id = "NPL-01"
-semantic_label = "铭牌三格"
-expression = "plate(i) = (sig(i), spec(i), prov(i))"
-gloss = "铭牌：口、规格、出处。"
-axiom_context = ["AX-HASH", "AX-ALPHA"]
-
-[[formula]]
-fact_id = "NPL-02"
-semantic_label = "机械判重"
-expression = "dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))"
-gloss = "同口同规格，登记即拒。"
-derived_from = ["NPL-01"]
-axiom_context = ["AX-HASH", "AX-ALPHA"]
-
-[[formula]]
-fact_id = "NPL-03"
-semantic_label = "疑似退人"
-expression = "suspect(i, j) → human(i, j) ∧ ¬merge(i, j)"
-gloss = "拿不准的退人，不自动合并。"
-axiom_context = ["AX-CANON-SUBSET"]
-
-[[formula]]
-fact_id = "NPL-04"
-semantic_label = "合法共存"
-expression = "sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)"
-gloss = "同口不同规格，可以共存。"
-axiom_context = ["AX-CANON-SUBSET"]
-
-[[formula]]
-fact_id = "NPL-05"
-semantic_label = "三硬规则"
-expression = "¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))"
-gloss = "身份认规格文，不认人起的名。"
-axiom_context = ["AX-HASH", "AX-ALPHA"]
-
-[[formula]]
-fact_id = "NPL-06"
-semantic_label = "双钩"
-expression = "dedup = gate(reg) ∧ audit(tide)"
-gloss = "查重两道门：进门拦、大潮扫。"
 axiom_context = ["AX-PAIRING"]

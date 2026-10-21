@@ -1,0 +1,50 @@
+# 铭牌登记：事前登记门拦重复，大潮事后扫存量（大潮本体在 tide-transaction.toml）。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+
+[model]
+name = "nameplate-registry"
+
+# schema 同 layer-boundary。验法与状态不进本件。
+
+[[formula]]
+fact_id = "NPL-01"
+semantic_label = "铭牌三格"
+expression = "plate(i) = (sig(i), spec(i), prov(i))"
+gloss = "铭牌：口、规格、出处。"
+axiom_context = ["AX-HASH", "AX-ALPHA"]
+
+[[formula]]
+fact_id = "NPL-02"
+semantic_label = "机械判重"
+expression = "dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))"
+gloss = "同口同规格，登记即拒。"
+derived_from = ["NPL-01"]
+axiom_context = ["AX-HASH", "AX-ALPHA"]
+
+[[formula]]
+fact_id = "NPL-03"
+semantic_label = "疑似退人"
+expression = "suspect(i, j) → human(i, j) ∧ ¬merge(i, j)"
+gloss = "拿不准的退人，不自动合并。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-04"
+semantic_label = "合法共存"
+expression = "sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)"
+gloss = "同口不同规格，可以共存。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-05"
+semantic_label = "三硬规则"
+expression = "¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))"
+gloss = "身份认规格文，不认人起的名。"
+axiom_context = ["AX-HASH", "AX-ALPHA"]
+
+[[formula]]
+fact_id = "NPL-06"
+semantic_label = "双钩"
+expression = "dedup = gate(reg) ∧ audit(tide)"
+gloss = "查重两道门：进门拦、大潮扫。"
+axiom_context = ["AX-PAIRING"]

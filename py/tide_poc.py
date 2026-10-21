@@ -7,6 +7,7 @@
 
 验证面：
   ✅ 公理入册：版本＝内容哈希（法源件无 version 字段）；公式 axiom_context＝id 指针
+  ✅ 三文件合并加载：全局 fact_id 唯一；重名／悬空／成环／退人上游一律整目录拒、零注册
   ✅ 语义身份：α-归一规范文本＋公理上下文指纹＋推导上游身份派生；解析不了退人（带警告）
   ✅ 人话：内联 gloss；lint 前哨（禁元数据词／禁日期／一句）；绑版本；stale 为派生量
   ✅ 潮汐：正向闭包、息/消事件、闭合、commit/rollback、增量＝全量
@@ -34,6 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "core" / "mathematical-model"
 GEN_DIR = ROOT / "generated"
+MODEL_OUT = GEN_DIR / "model"
+SELFTEST_OUT = GEN_DIR / "selftest"
 
 GENESIS = "0" * 16
 HUMAN_WARNING = "解析器不认这条式子：身份由人显式命名，机械派生被禁止。"
@@ -310,6 +313,15 @@ REG: dict[str, dict] = {}
 IDENT2FACT: dict[str, str] = {}
 EDGES: list[tuple[str, str]] = []  # (consumer, producer) 正向声明
 TIDES: list[dict] = []
+SOURCE: dict[str, str] = {}  # fact_id → 来源文件名（跨模型证据）
+
+
+class LoadReject(Exception):
+    """加载拒载：整目录拒、零注册。rule 用于执法条款（TID-08）。"""
+
+    def __init__(self, reason: str, detail: str = "", rule: str | None = None):
+        super().__init__(f"{reason}: {detail}")
+        self.reason, self.detail, self.rule = reason, detail, rule
 
 
 def load_axioms() -> None:
@@ -391,7 +403,115 @@ def register(rec: dict, confirmed_by="poc-human") -> dict:
 
 
 # ==========================================================================
-# 四、潮汐：正向闭包、息推、消回、闭合、commit/rollback
+# 四、三文件合并加载：校验先行，整目录拒、零注册
+# ==========================================================================
+def reset_state() -> None:
+    AXIOMS.clear()
+    REG.clear()
+    IDENT2FACT.clear()
+    EDGES.clear()
+    TIDES.clear()
+    LEDGER.clear()
+    SOURCE.clear()
+
+
+def load_records() -> list[dict]:
+    """按文件名顺序合并三本模型的 formula；跳过公理册。"""
+    recs: list[dict] = []
+    SOURCE.clear()
+    for path in sorted(MODEL_DIR.glob("*.toml")):
+        if path.name == "axioms.toml":
+            continue
+        with open(path, "rb") as f:
+            doc = tomllib.load(f)
+        for rec in doc.get("formula", []):
+            recs.append(rec)
+            SOURCE.setdefault(rec["fact_id"], path.stem)
+    return recs
+
+
+def validate_records(recs: list[dict]):
+    """纯校验函数：不碰 REG／账本。返回 (by_id, tier)。"""
+    ids = [r["fact_id"] for r in recs]
+    dup = sorted(fid for fid, n in Counter(ids).items() if n > 1)
+    if dup:
+        raise LoadReject("DUP_FACT_ID", "、".join(dup))
+    by_id = {r["fact_id"]: r for r in recs}
+
+    dangling = sorted({d for r in recs for d in r.get("derived_from", []) if d not in by_id})
+    if dangling:
+        raise LoadReject("DANGLING_UPSTREAM", "、".join(dangling))
+
+    state: dict[str, int] = {}
+
+    def walk(node: str, path: list[str]) -> None:
+        st = state.get(node, 0)
+        if st == 1:
+            raise LoadReject("CYCLE", " → ".join(path + [node]))
+        if st == 2:
+            return
+        state[node] = 1
+        for up in by_id[node].get("derived_from", []):
+            walk(up, path + [node])
+        state[node] = 2
+
+    for fid in sorted(by_id):
+        walk(fid, [])
+
+    tiers = {fid: canonical(r["expression"])[0] for fid, r in by_id.items()}
+    handwritten = sorted(
+        (r["fact_id"], up)
+        for r in recs if tiers[r["fact_id"]] == "alpha_normalized"
+        for up in r.get("derived_from", [])
+        if tiers[up] != "alpha_normalized")
+    if handwritten:
+        raise LoadReject("HANDWRITTEN_UPSTREAM",
+                         "、".join(f"{a}→{b}" for a, b in handwritten),
+                         rule="TID-08")
+    return by_id, tiers
+
+
+def topo_records(by_id: dict[str, dict]) -> list[str]:
+    """先上游后下游；同层按 fact_id 排序，保证确定。"""
+    order: list[str] = []
+    seen: set[str] = set()
+
+    def visit(node: str) -> None:
+        if node in seen:
+            return
+        seen.add(node)
+        for up in by_id[node].get("derived_from", []):
+            visit(up)
+        order.append(node)
+
+    for fid in sorted(by_id):
+        visit(fid)
+    return order
+
+
+def reject(reason: str, detail: str = "", rule: str | None = None) -> None:
+    payload = {"reason": reason, "detail": detail}
+    if rule:
+        payload["rule"] = rule
+    append_event("load_rejected", payload)
+
+
+def load_and_register(recs: list[dict] | None = None):
+    """两遍注册：第一遍算 canon/tier（校验），第二遍按拓扑序 register()。"""
+    if recs is None:
+        recs = load_records()
+    try:
+        by_id, tiers = validate_records(recs)
+    except LoadReject as e:
+        reject(e.reason, e.detail, e.rule)
+        raise
+    for fid in topo_records(by_id):
+        register(by_id[fid])
+    return by_id, tiers
+
+
+# ==========================================================================
+# 五、潮汐：正向闭包、息推、消回、闭合、commit/rollback
 # ==========================================================================
 def rebuild_edges() -> None:
     EDGES.clear()
@@ -497,7 +617,7 @@ def full_recompute_all() -> dict:
 
 
 # ==========================================================================
-# 五、审计两点：结构孤儿、隐边
+# 六、审计两点：结构孤儿、隐边
 # ==========================================================================
 def audit():
     referenced = {a for f in REG.values() for a in f["ctx"]}
@@ -511,7 +631,7 @@ def audit():
 
 
 # ==========================================================================
-# 六、派生文字视图（模板填充、字节确定、源哈希新鲜度）
+# 七、派生文字视图（模板填充、字节确定、源哈希新鲜度）
 # ==========================================================================
 def gloss_state(f: dict):
     evs = [e for e in LEDGER if e["type"] == "gloss_registered"
@@ -534,6 +654,12 @@ def render_index() -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_identities() -> str:
+    rows = sorted((fid, f["tier"], f["identity"]) for fid, f in REG.items())
+    return "fact_id\ttier\tidentity\n" + "".join(
+        f"{a}\t{b}\t{c}\n" for a, b, c in rows)
+
+
 def render_tide_report(t: dict) -> str:
     lines = ["<!-- source: ledger@" + ledger_hash() + " -->",
              "# 潮汐报告（生成物，勿手改）", "",
@@ -552,28 +678,84 @@ def render_tide_report(t: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def drop_fixtures(prefix: str = "TMP-") -> None:
+    """自测夹具退出全局态：跨模型潮汐只对正式法源取来源证据。"""
+    for fid in [f for f in REG if f.startswith(prefix)]:
+        IDENT2FACT.pop(REG[fid]["identity"], None)
+        del REG[fid]
+    rebuild_edges()
+
+
+def expect_reject(name: str, recs: list[dict], reason: str, rule=None) -> None:
+    """拒载自测：断言拒因、事件、以及「抛错前零注册」；账本回滚到测试前。"""
+    reg_before = {k: v["identity"] for k, v in REG.items()}
+    led_len = len(LEDGER)
+    got = None
+    try:
+        load_and_register(recs)
+    except LoadReject as e:
+        got = e
+    zero_reg = {k: v["identity"] for k, v in REG.items()} == reg_before
+    ev = LEDGER[led_len] if len(LEDGER) > led_len else None
+    ev_ok = (ev is not None and ev["type"] == "load_rejected"
+             and ev["payload"].get("reason") == reason)
+    if rule is not None:
+        ev_ok = ev_ok and ev["payload"].get("rule") == rule
+    ok = got is not None and got.reason == reason and zero_reg and ev_ok
+    detail = f"reason={getattr(got, 'reason', None)} zero_reg={zero_reg} event={ev_ok}"
+    if rule is not None:
+        detail += f" rule={getattr(got, 'rule', None)}"
+    check(name, ok, detail)
+    del LEDGER[led_len:]
+
+
 # ==========================================================================
-# 七、走一遍
+# 八、走一遍：canonical 段（先渲正脸）→ selftest 段（另账自测）
 # ==========================================================================
 def main() -> int:
+    EXPECTED_FORMULAS = 36  # 加删公式时改这一处（只作回归快照）
+
+    # —— canonical 段：只录正式法源，正脸先渲 ——
+    reset_state()
     load_axioms()
+    recs = load_records()
+    by_id, tiers = load_and_register(recs)
+
     with open(MODEL_DIR / "axioms.toml", "rb") as f:
         ax_doc = tomllib.load(f)
-    with open(MODEL_DIR / "tide-transaction.toml", "rb") as f:
-        recs = tomllib.load(f)["formula"]
-
-    fact_ids = {r["fact_id"] for r in recs}
-    check("法源件 31 条齐", len(recs) == 31, str(len(recs)))
-    check("fact_id 唯一", len(fact_ids) == len(recs))
+    check(f"法源件 {EXPECTED_FORMULAS} 条齐", len(recs) == EXPECTED_FORMULAS, str(len(recs)))
+    check("fact_id 唯一", len(by_id) == len(recs))
     check("公理册无手写 version", all("version" not in a for a in ax_doc["axiom"]))
     check("公理指针全可解", all(a in AXIOMS for r in recs for a in r["axiom_context"]))
-    check("推导指针全可解", all(d in fact_ids for r in recs for d in r.get("derived_from", [])))
+    check("推导指针全可解", all(d in by_id for r in recs for d in r.get("derived_from", [])))
+    check(f"{EXPECTED_FORMULAS} 条全部注册", len(REG) == EXPECTED_FORMULAS, str(len(REG)))
+    tiers_canon = Counter(f["tier"] for f in REG.values())
+    check(f"{EXPECTED_FORMULAS} 条全部 alpha_normalized",
+          tiers_canon.get("alpha_normalized", 0) == EXPECTED_FORMULAS, str(dict(tiers_canon)))
 
-    for r in recs:
-        register(r)
-    check("31 条全部注册", len(REG) == 31, str(len(REG)))
-    tiers = Counter(f["tier"] for f in REG.values())
-    check("α 档为主（≥25）", tiers.get("alpha_normalized", 0) >= 25, str(dict(tiers)))
+    MODEL_OUT.mkdir(parents=True, exist_ok=True)
+    SELFTEST_OUT.mkdir(parents=True, exist_ok=True)
+    (GEN_DIR / "model-index.md").unlink(missing_ok=True)
+    (GEN_DIR / "tide-report.md").unlink(missing_ok=True)
+
+    idx = render_index()
+    ids = render_identities()
+    (MODEL_OUT / "model-index.md").write_text(idx, encoding="utf-8")
+    (MODEL_OUT / "identities.tsv").write_text(ids, encoding="utf-8")
+    check("正脸索引确定（两渲字节同）", idx == render_index())
+    check("正脸身份表确定（两渲字节同）", ids == render_identities())
+    check("正脸新鲜度（重渲与落盘一致）",
+          (MODEL_OUT / "model-index.md").read_text(encoding="utf-8") == render_index()
+          and (MODEL_OUT / "identities.tsv").read_text(encoding="utf-8") == render_identities())
+    face = ((MODEL_OUT / "model-index.md").read_text(encoding="utf-8")
+            + (MODEL_OUT / "identities.tsv").read_text(encoding="utf-8"))
+    check("正脸无 TMP", "TMP" not in face)
+
+    # —— selftest 段：重置模型/账本（保留检查结果列表），另起一本账 ——
+    reset_state()
+    load_axioms()
+    recs = load_records()
+    by_id, tiers = load_and_register(recs)
 
     # —— 场景：α-等价撞车（改变量名不成新事实）——
     r1 = register({"fact_id": "TMP-ALPHA-1", "semantic_label": "α等价甲",
@@ -633,18 +815,57 @@ def main() -> int:
     rep2 = render_tide_report(TIDES[-1])
     check("视图确定（两渲字节同）", idx1 == idx2 and rep1 == rep2)
     check("视图不回流", ledger_hash() == h_view)
-    GEN_DIR.mkdir(exist_ok=True)
-    (GEN_DIR / "model-index.md").write_text(idx1, encoding="utf-8")
-    (GEN_DIR / "tide-report.md").write_text(rep1, encoding="utf-8")
+    (SELFTEST_OUT / "tide-report.md").write_text(rep1, encoding="utf-8")
     check("新鲜度（重渲与落盘一致）",
-          (GEN_DIR / "model-index.md").read_text(encoding="utf-8") == render_index()
-          and (GEN_DIR / "tide-report.md").read_text(encoding="utf-8") == render_tide_report(TIDES[-1]))
+          (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8")
+          == render_tide_report(TIDES[-1]))
     check("账本链自洽", verify_chain())
 
+    # —— 四类拒载：纯校验先行，整目录拒、零注册 ——
+    expect_reject("拒载·重名", [
+        {"fact_id": "TMP-DUP", "expression": "a = a", "axiom_context": ["AX-ALPHA"]},
+        {"fact_id": "TMP-DUP", "expression": "b = b", "axiom_context": ["AX-ALPHA"]},
+    ], "DUP_FACT_ID")
+    expect_reject("拒载·悬空上游", [
+        {"fact_id": "TMP-DANGLING", "expression": "a = a",
+         "axiom_context": ["AX-ALPHA"], "derived_from": ["TMP-NOT-THERE"]},
+    ], "DANGLING_UPSTREAM")
+    expect_reject("拒载·有环", [
+        {"fact_id": "TMP-CYC-A", "expression": "a = a",
+         "axiom_context": ["AX-ALPHA"], "derived_from": ["TMP-CYC-B"]},
+        {"fact_id": "TMP-CYC-B", "expression": "b = b",
+         "axiom_context": ["AX-ALPHA"], "derived_from": ["TMP-CYC-A"]},
+    ], "CYCLE")
+    expect_reject("拒载·退人上游（TID-08）", [
+        {"fact_id": "TMP-HAND-UP", "expression": "A ⊕ B", "axiom_context": ["AX-ALPHA"]},
+        {"fact_id": "TMP-HAND-DN", "expression": "c = c",
+         "axiom_context": ["AX-ALPHA"], "derived_from": ["TMP-HAND-UP"]},
+    ], "HANDWRITTEN_UPSTREAM", rule="TID-08")
+
+    drop_fixtures()
+
+    # —— 跨模型潮汐：改 AX-CANON-SUBSET，三本必须齐动（放在所有旧检查之后）——
+    res_cross = tide("AX-CANON-SUBSET", "parseable(e) ∨ mark(e, unsupported) ∨ recoverable(e)")
+    check("跨模型潮汐 commit", res_cross["verdict"] == "commit")
+    check("三本齐动", {SOURCE[f] for f in res_cross["affected"]}
+          == {"layer-boundary", "tide-transaction", "nameplate-registry"},
+          str(sorted({SOURCE[f] for f in res_cross["affected"]})))
+    (SELFTEST_OUT / "tide-report.md").write_text(
+        render_tide_report(TIDES[-1]), encoding="utf-8")
+    check("自测报告新鲜度（重渲与落盘一致）",
+          (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8")
+          == render_tide_report(TIDES[-1]))
+    check("账本链自洽（终态，含跨模型潮汐）", verify_chain())
+
     # —— 汇报 ——
+    tiers = Counter(f["tier"] for f in REG.values())
     print(f"潮汐：AX-HASH 变更波及 {len(res['affected'])} 点 → {res['verdict']}；"
           f"回滚潮波及 {len(res2['affected'])} 点 → {res2['verdict']}")
-    print(f"档位：{dict(tiers)}｜孤儿：{orphans}｜隐边：{hidden}｜死边 {len(dead)} 条（未潮及的声明边，大潮全档缓做）")
+    print(f"跨模型：AX-CANON-SUBSET 波及 {len(res_cross['affected'])} 点 → "
+          f"{res_cross['verdict']}；三本来源 "
+          f"{sorted({SOURCE[f] for f in res_cross['affected']})}")
+    print(f"档位：{dict(tiers)}｜孤儿：{orphans}｜隐边：{hidden}｜死边 {len(dead)} 条"
+          f"（未潮及的声明边，大潮全档缓做）")
     print()
     passed = sum(1 for _, ok, _ in RESULTS if ok)
     for name, ok, detail in RESULTS:

@@ -1,0 +1,39 @@
+<!-- source: ledger@ed0a82c29c6511a9 -->
+# 潮汐事务 · 模型索引（生成物，勿手改）
+
+- AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit) ∧ idempotent(audit)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
+- AUD-02｜结构孤儿｜alpha_normalized｜`orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach`｜人话：在册却没人用的，是影子。｜公理：AX-PAIRING
+- AUD-03｜死边｜alpha_normalized｜`dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)`｜人话：挂了名从没跑过的边。｜公理：AX-PAIRING
+- AUD-04｜隐边｜alpha_normalized｜`hidden(e) ⟺ ebb(e) ∈ L ∧ ¬(e ∈ G)`｜人话：真跑过却没挂名的边。｜公理：AX-PAIRING
+- AUD-05｜双向对齐｜alpha_normalized｜`audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb(e) ∈ L → e ∈ G`｜人话：账与回执两头都要对得上。｜公理：AX-PAIRING
+- GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET
+- GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH
+- GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH
+- GRA-04｜锁死无环｜alpha_normalized｜`cycle(plan) → reject(plan) ∧ acyclic(G)`｜人话：编排出环，当场拒绝。｜公理：AX-CANON-SUBSET
+- NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA
+- NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA
+- NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET
+- NPL-04｜合法共存｜alpha_normalized｜`sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)`｜人话：同口不同规格，可以共存。｜公理：AX-CANON-SUBSET
+- NPL-05｜三硬规则｜alpha_normalized｜`¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))`｜人话：身份认规格文，不认人起的名。｜公理：AX-HASH、AX-ALPHA
+- NPL-06｜双钩｜alpha_normalized｜`dedup = gate(reg) ∧ audit(tide)`｜人话：查重两道门：进门拦、大潮扫。｜公理：AX-PAIRING
+- ONT-01｜基础件带口｜alpha_normalized｜`(In : I → F) ∧ (Out : I → F) ∧ sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET
+- ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ edge(D, D) = 0`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET
+- ONT-03｜总台独拼｜alpha_normalized｜`compose(c) = gateway(plan(c)) ∧ plan(c) ⊆ D`｜人话：拼装只许总台动手。｜公理：AX-CANON-SUBSET
+- ONT-04｜口对不上不接｜alpha_normalized｜`connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))`｜人话：口子对不上就接不上，接缝必须显式。｜公理：AX-CANON-SUBSET
+- ONT-05｜桥即基础件｜alpha_normalized｜`∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)`｜人话：换格式必须过桥，桥本身是基础件。｜公理：AX-CANON-SUBSET
+- ONT-06｜换形可逆｜alpha_normalized｜`convert(i) → ∃ j . after(j, i) = id`｜人话：换个编码必须能换得回来。｜公理：AX-CANON-SUBSET
+- ONT-07｜投影归一幂等｜alpha_normalized｜`(project(i) ∨ normalize(i)) → after(i, i) = i`｜人话：投一次和投两次一样，归一再归一不变。｜公理：AX-CANON-SUBSET
+- ONT-08｜效应只读世界｜alpha_normalized｜`effect(i) → sig(i) = (nil, Raw)`｜人话：效应件没有输入，只把世界读进来。｜公理：AX-CANON-SUBSET
+- ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP
+- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow) + count(ebb) = 2 * edges ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH
+- THM-02｜增量即全量｜alpha_normalized｜`state(tide(x)) = state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH
+- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed(x) → hash(L1) = hash(L0) ∧ stale = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS
+- THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET
+- TID-01｜波及面｜alpha_normalized｜`Affect(x) = closure(G, x)`｜人话：改动波及谁，沿正向闭包现算。｜公理：AX-HASH
+- TID-02｜哈希门控｜alpha_normalized｜`wave(u, v) ⟺ hash(v) ≠ hash(u)`｜人话：输出没变，波就地停下。｜公理：AX-HASH
+- TID-03｜息入账｜alpha_normalized｜`flow(p, u, out(p)) ∈ L`｜人话：涨潮每一步都记账。｜公理：AX-PAIRING、AX-HASH
+- TID-04｜消回执｜alpha_normalized｜`ebb(u, p, consumed(u), accept(u)) ∈ L`｜人话：落潮每条边都要回执。｜公理：AX-PAIRING、AX-HASH
+- TID-05｜闭合三条件｜alpha_normalized｜`closed(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)`｜人话：喊话都有回声，且回声对得上号。｜公理：AX-PAIRING、AX-HASH
+- TID-06｜全成或全退｜alpha_normalized｜`closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)`｜人话：合拢才落账，不合拢全退。｜公理：AX-PAIRING、AX-HASH
+- TID-07｜账本可判闭合｜alpha_normalized｜`closed = fold(L, closure_check)`｜人话：合没合拢，重放账本就能判。｜公理：AX-PAIRING、AX-HASH
+- TID-08｜手写不上游｜alpha_normalized｜`handwritten(x) → ¬∃ d . derived_from(d, x)`｜人话：手写身份证不能当上游。｜公理：AX-CANON-SUBSET

@@ -1,0 +1,77 @@
+# 分层边界：静力学本体（基础件、表示态射）
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+# 符号约定（元语言记号，不是公式）：nil＝空输入；Raw＝未加工输出；
+#   after(f, g)＝先 g 后 f（先里后外），全局同一约定。
+
+[model]
+name = "layer-boundary"
+
+# schema：fact_id / semantic_label（标签，不进身份）/ expression（解析器子集内的纯公式）
+#         / axiom_context（公理 id 指针）/ derived_from（可选，推导上游）
+#         / gloss（人话：lint 前哨守门，绑公式版本）
+# 验法与状态不进本件：验法住验收代码，状态是运行出来的派生量。
+
+[[formula]]
+fact_id = "ONT-01"
+semantic_label = "基础件带口"
+expression = "(In : I → F) ∧ (Out : I → F) ∧ sig(i) = (In(i), Out(i))"
+gloss = "基础件都标明吃进什么、吐出什么。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-02"
+semantic_label = "设备不认兄弟"
+expression = "imports(d) ⊆ I ∧ edge(D, D) = 0"
+gloss = "设备只引用基础件，互相不通气。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-03"
+semantic_label = "总台独拼"
+expression = "compose(c) = gateway(plan(c)) ∧ plan(c) ⊆ D"
+gloss = "拼装只许总台动手。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-04"
+semantic_label = "口对不上不接"
+expression = "connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))"
+gloss = "口子对不上就接不上，接缝必须显式。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-05"
+semantic_label = "桥即基础件"
+expression = "∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)"
+gloss = "换格式必须过桥，桥本身是基础件。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-06"
+semantic_label = "换形可逆"
+expression = "convert(i) → ∃ j . after(j, i) = id"
+gloss = "换个编码必须能换得回来。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-07"
+semantic_label = "投影归一幂等"
+expression = "(project(i) ∨ normalize(i)) → after(i, i) = i"
+gloss = "投一次和投两次一样，归一再归一不变。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-08"
+semantic_label = "效应只读世界"
+expression = "effect(i) → sig(i) = (nil, Raw)"
+gloss = "效应件没有输入，只把世界读进来。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-09"
+semantic_label = "表示态射生成元"
+expression = "(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)"
+gloss = "换形、投影、归一只搬信息，都算表示件。"
+axiom_context = ["AX-REP"]
+
+# ONT-10（组件三元组）本批缓做，编号预留；组件层开工时再入册。
