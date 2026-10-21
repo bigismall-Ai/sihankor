@@ -1,0 +1,201 @@
+# 组件构成夹具：ONT-10／ONT-11 的有限赋值（见证设备 py/witness.py 读它）
+# 自由变量走 [case.assign]，量词变量走 [case.domains]；解释表缺项即红，不许默认成真。
+
+# —— ONT-10：comp(c) ⟺ plan(c) ∧ param(c) ∧ accepts(c) ——
+
+[[case]]
+id = "C10-01"
+fact = "ONT-10"
+expected = true
+note = "计划、参数、验收三件齐，算组件。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "comp"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "C10-02"
+fact = "ONT-10"
+expected = false
+note = "自称组件却缺验收：公式不成立，这种组件不存在。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "comp"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = false
+
+[[case]]
+id = "C10-03"
+fact = "ONT-10"
+expected = false
+note = "自称组件却缺参数：公式不成立，这种组件不存在。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "comp"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "C10-04"
+fact = "ONT-10"
+expected = false
+note = "自称组件却缺计划：公式不成立，这种组件不存在。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "comp"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "C10-05"
+fact = "ONT-10"
+expected = false
+note = "三件齐却不算组件：充要两头都要承重。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "comp"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+# —— ONT-11：∀ c . ∀ e . e ∈ edges(plan(c)) → Rep(e) ——
+
+[[case]]
+id = "C11-01"
+fact = "ONT-11"
+expected = true
+note = "内部两条边都搬信息，全称成立；域外那条效应边不算数。"
+[case.domains]
+c = ["c1"]
+e = ["E1", "E2", "E3"]
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = "P1"
+[[case.fn]]
+name = "edges"
+args = ["P1"]
+value = ["E1", "E2"]
+[[case.fn]]
+name = "Rep"
+args = ["E1"]
+value = true
+[[case.fn]]
+name = "Rep"
+args = ["E2"]
+value = true
+[[case.fn]]
+name = "Rep"
+args = ["E3"]
+value = false
+
+[[case]]
+id = "C11-02"
+fact = "ONT-11"
+expected = false
+note = "混进一条效应边：内部连线不全是搬信息的表示件。"
+[case.domains]
+c = ["c1"]
+e = ["E1", "E2"]
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = "P1"
+[[case.fn]]
+name = "edges"
+args = ["P1"]
+value = ["E1", "E2"]
+[[case.fn]]
+name = "Rep"
+args = ["E1"]
+value = true
+[[case.fn]]
+name = "Rep"
+args = ["E2"]
+value = false
+
+[[case]]
+id = "C11-03"
+fact = "ONT-11"
+expected = true
+note = "内部没有连线：全称真空成立。"
+[case.domains]
+c = ["c1"]
+e = ["E1"]
+[[case.fn]]
+name = "plan"
+args = ["c1"]
+value = "P1"
+[[case.fn]]
+name = "edges"
+args = ["P1"]
+value = []
+[[case.fn]]
+name = "Rep"
+args = ["E1"]
+value = false

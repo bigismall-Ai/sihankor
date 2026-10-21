@@ -74,4 +74,19 @@ expression = "(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i
 gloss = "换形、投影、归一只搬信息，都算表示件。"
 axiom_context = ["AX-REP"]
 
-# ONT-10（组件三元组）本批缓做，编号预留；组件层开工时再入册。
+# —— 组件层：组件由谁构成、内部连线搬什么 ——
+
+[[formula]]
+fact_id = "ONT-10"
+semantic_label = "组件三件齐"
+expression = "comp(c) ⟺ plan(c) ∧ param(c) ∧ accepts(c)"
+gloss = "组件就是计划、参数、验收三件齐，缺一不可。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-11"
+semantic_label = "组件内部只搬信息"
+expression = "∀ c . ∀ e . e ∈ edges(plan(c)) → Rep(e)"
+gloss = "组件内部的连线只搬信息，不碰世界。"
+derived_from = ["ONT-09"]
+axiom_context = ["AX-REP"]

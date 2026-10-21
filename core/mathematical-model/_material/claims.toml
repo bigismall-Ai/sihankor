@@ -1,0 +1,24 @@
+# 组件构成的材料断言（mathematical-model 附件分区，规格见同目录 SCHEMA.md）
+# 版本不写字面量：版本＝规范格式（字段序与格式定死）的哈希，由消费方现算。
+# 三条断言都已炼成公式：M-001／M-003 → ONT-10，M-002 → ONT-11。
+
+[[claim]]
+id = "M-001"
+text = "组件由计划、参数、验收三件构成。"
+terms = ["组件", "计划", "参数", "验收"]
+disposition = "derived"
+derived_to = ["ONT-10"]
+
+[[claim]]
+id = "M-002"
+text = "组件内部的连线只能是搬信息的表示件。"
+terms = ["组件", "连线", "表示件"]
+disposition = "derived"
+derived_to = ["ONT-11"]
+
+[[claim]]
+id = "M-003"
+text = "没有验收的组件不算组件。"
+terms = ["验收", "组件"]
+disposition = "derived"
+derived_to = ["ONT-10"]

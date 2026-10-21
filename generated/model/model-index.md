@@ -1,4 +1,4 @@
-<!-- source: ledger@66ac856efa641925 -->
+<!-- source: ledger@bbc647478d78cf89 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit) ∧ idempotent(audit)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -25,6 +25,8 @@
 - ONT-07｜投影归一幂等｜alpha_normalized｜`(project(i) ∨ normalize(i)) → after(i, i) = i`｜人话：投一次和投两次一样，归一再归一不变。｜公理：AX-CANON-SUBSET
 - ONT-08｜效应只读世界｜alpha_normalized｜`effect(i) → sig(i) = (nil, Raw)`｜人话：效应件没有输入，只把世界读进来。｜公理：AX-CANON-SUBSET
 - ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP
+- ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET
+- ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edges(plan(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(F) ⊆ M ∧ prov(F) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(F(v))) ∪ syms(F(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX
