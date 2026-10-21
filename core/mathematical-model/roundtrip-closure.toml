@@ -1,0 +1,58 @@
+# 回溯闭合：材料—公式—人话的双向对账
+# 公开锚点：回译检验（round-trip translation）＋ 血缘锚定。
+# 本件是 AUD-05（双向对齐）与 TID-05（闭合三条件）在翻译边界上的实例化。
+
+[model]
+name = "roundtrip-closure"
+
+# 符号约定：M＝材料断言集；V＝人视图句集（每句带回指链 v→F→M）；
+#   W＝词册在册词集；terms(x)＝切词；src(F)＝公式溯源断言集；
+#   trace(v)＝人话句的回指断言集；syms(F)＝公式符号集。
+# schema 同他册。验法与状态不进本件。
+
+[[formula]]
+fact_id = "RT-01"
+semantic_label = "溯源钉版本"
+expression = "src(F) ⊆ M ∧ prov(F) = hash(canon(material))"
+gloss = "公式认精矿不认土，认材料的规范格式指纹。"
+derived_from = ["GRA-02"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "RT-02"
+semantic_label = "覆盖"
+expression = "∀ m . minted(m) → ∃ v . m ∈ trace(v)"
+gloss = "炼过的话必有回声，丢了就是静默丢失。"
+derived_from = ["AUD-05"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "RT-03"
+semantic_label = "无走私"
+expression = "∀ v . terms(v) ⊆ terms(src(F(v))) ∪ syms(F(v))"
+gloss = "人话里的词要么矿里有，要么公式里有。"
+axiom_context = ["AX-LEX"]
+
+[[formula]]
+fact_id = "RT-04"
+semantic_label = "回指可解"
+expression = "∀ v . resolvable(trace(v))"
+gloss = "每句人话的回指链要能走通，断链即隐边。"
+derived_from = ["AUD-04"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "RT-05"
+semantic_label = "新鲜"
+expression = "stale(F) ⟺ prov(F) ≠ cur(material)"
+gloss = "材料改了版，公式这边是算出来的陈旧。"
+derived_from = ["THM-03"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "RT-06"
+semantic_label = "翻译合拢"
+expression = "aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale(F)"
+gloss = "覆盖齐、无走私、不陈旧，翻译这场潮才合拢。"
+derived_from = ["TID-05", "RT-02", "RT-03"]
+axiom_context = ["AX-PAIRING", "AX-LEX"]

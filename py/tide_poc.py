@@ -316,6 +316,7 @@ def verify_chain() -> bool:
 # 三、公理册（版本＝内容哈希）与公式注册（语义身份派生）
 # ==========================================================================
 AXIOMS: dict[str, dict] = {}
+RAW_AXIOM_ROWS: list[dict] = []  # 原始公理行（查「无手写 version」用，来源 _axioms/）
 REG: dict[str, dict] = {}
 IDENT2FACT: dict[str, str] = {}
 QUARANTINE: dict[str, dict] = {}  # 退人档隔离区：未显式签名者不得算已签
@@ -333,15 +334,18 @@ class LoadReject(Exception):
 
 
 def load_axioms() -> None:
-    with open(MODEL_DIR / "axioms.toml", "rb") as f:
-        doc = tomllib.load(f)
-    for a in doc["axiom"]:
-        tier, canon = canonical(a["statement"])
-        AXIOMS[a["axiom_id"]] = {
-            "statement": a["statement"], "canon": canon,
-            "version": sha16(canon or a["statement"]),
-            "provenance": a.get("provenance", {}),
-        }
+    RAW_AXIOM_ROWS.clear()
+    for path in sorted((MODEL_DIR / "_axioms").glob("*.toml")):
+        with open(path, "rb") as f:
+            doc = tomllib.load(f)
+        for a in doc["axiom"]:
+            RAW_AXIOM_ROWS.append(a)
+            tier, canon = canonical(a["statement"])
+            AXIOMS[a["axiom_id"]] = {
+                "statement": a["statement"], "canon": canon,
+                "version": sha16(canon or a["statement"]),
+                "provenance": a.get("provenance", {}),
+            }
 
 
 def ctx_version(ids) -> str:
@@ -425,6 +429,7 @@ def register(rec: dict, signed_by: str | None = None) -> dict:
 # ==========================================================================
 def reset_state() -> None:
     AXIOMS.clear()
+    RAW_AXIOM_ROWS.clear()
     REG.clear()
     IDENT2FACT.clear()
     QUARANTINE.clear()
@@ -435,12 +440,10 @@ def reset_state() -> None:
 
 
 def load_records() -> list[dict]:
-    """按文件名顺序合并三本模型的 formula；跳过公理册。"""
+    """按文件名顺序合并各模型书的 formula（顶层 *.toml；_ 分区不参与）。"""
     recs: list[dict] = []
     SOURCE.clear()
     for path in sorted(MODEL_DIR.glob("*.toml")):
-        if path.name == "axioms.toml":
-            continue
         with open(path, "rb") as f:
             doc = tomllib.load(f)
         for rec in doc.get("formula", []):
@@ -829,8 +832,7 @@ def main() -> int:
     recs = load_records()
     by_id, tiers = load_and_register(recs)
 
-    with open(MODEL_DIR / "axioms.toml", "rb") as f:
-        ax_doc = tomllib.load(f)
+    # 公理原始行已随 load_axioms() 收进 RAW_AXIOM_ROWS（来源 _axioms/ 分区）
 
     # 基线对表：基线来自 git 里已提交的 identities.tsv（不在数「36」这个常数上）
     baseline_text = git_show("generated/model/identities.tsv")
@@ -865,7 +867,7 @@ def main() -> int:
           f"消失={bd['removed']}")
 
     check("fact_id 唯一", len(by_id) == len(recs))
-    check("公理册无手写 version", all("version" not in a for a in ax_doc["axiom"]))
+    check("公理册无手写 version", all("version" not in a for a in RAW_AXIOM_ROWS))
     check("公理指针全可解", all(a in AXIOMS for r in recs for a in r["axiom_context"]))
     check("推导指针全可解", all(d in by_id for r in recs for d in r.get("derived_from", [])))
     check("全部注册（注册数＝法源条数）", len(REG) == len(by_id), f"{len(REG)}/{len(by_id)}")
@@ -1022,9 +1024,10 @@ def main() -> int:
     # —— 跨模型潮汐：改 AX-CANON-SUBSET，三本必须齐动（放在所有旧检查之后）——
     res_cross = tide("AX-CANON-SUBSET", "parseable(e) ∨ mark(e, unsupported) ∨ recoverable(e)")
     check("跨模型潮汐 commit", res_cross["verdict"] == "commit")
-    check("三本齐动", {SOURCE[f] for f in res_cross["affected"]}
-          == {"layer-boundary", "tide-transaction", "nameplate-registry"},
-          str(sorted({SOURCE[f] for f in res_cross["affected"]})))
+    dep_books = {SOURCE[r["fact_id"]] for r in recs
+                 if "AX-CANON-SUBSET" in r["axiom_context"]}
+    check("潮到每一本声明依赖的模型", {SOURCE[f] for f in res_cross["affected"]} >= dep_books,
+          str(sorted({SOURCE[f] for f in res_cross["affected"]})) + " ⊉ " + str(sorted(dep_books)))
     (SELFTEST_OUT / "tide-report.md").write_text(
         render_tide_report(TIDES[-1]), encoding="utf-8")
     check("自测报告新鲜度（重渲与落盘一致）",
@@ -1048,7 +1051,7 @@ def main() -> int:
     print(f"潮汐：AX-HASH 变更波及 {len(res['affected'])} 点 → {res['verdict']}；"
           f"回滚潮波及 {len(res2['affected'])} 点 → {res2['verdict']}")
     print(f"跨模型：AX-CANON-SUBSET 波及 {len(res_cross['affected'])} 点 → "
-          f"{res_cross['verdict']}；三本来源 "
+          f"{res_cross['verdict']}；来源 "
           f"{sorted({SOURCE[f] for f in res_cross['affected']})}")
     print(f"档位：{dict(tiers)}｜孤儿：{orphans}｜隐边：{hidden}｜死边 {len(dead)} 条"
           f"（未潮及的声明边，大潮全档缓做）")

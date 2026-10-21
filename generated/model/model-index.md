@@ -1,4 +1,4 @@
-<!-- source: ledger@0a6b3d64afecc955 -->
+<!-- source: ledger@66ac856efa641925 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit) ∧ idempotent(audit)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -25,6 +25,12 @@
 - ONT-07｜投影归一幂等｜alpha_normalized｜`(project(i) ∨ normalize(i)) → after(i, i) = i`｜人话：投一次和投两次一样，归一再归一不变。｜公理：AX-CANON-SUBSET
 - ONT-08｜效应只读世界｜alpha_normalized｜`effect(i) → sig(i) = (nil, Raw)`｜人话：效应件没有输入，只把世界读进来。｜公理：AX-CANON-SUBSET
 - ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP
+- RT-01｜溯源钉版本｜alpha_normalized｜`src(F) ⊆ M ∧ prov(F) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH
+- RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
+- RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(F(v))) ∪ syms(F(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX
+- RT-04｜回指可解｜alpha_normalized｜`∀ v . resolvable(trace(v))`｜人话：每句人话的回指链要能走通，断链即隐边。｜公理：AX-PAIRING
+- RT-05｜新鲜｜alpha_normalized｜`stale(F) ⟺ prov(F) ≠ cur(material)`｜人话：材料改了版，公式这边是算出来的陈旧。｜公理：AX-HASH
+- RT-06｜翻译合拢｜alpha_normalized｜`aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale(F)`｜人话：覆盖齐、无走私、不陈旧，翻译这场潮才合拢。｜公理：AX-PAIRING、AX-LEX
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow) + count(ebb) = 2 * edges ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH
 - THM-02｜增量即全量｜alpha_normalized｜`state(tide(x)) = state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH
 - THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed(x) → hash(L1) = hash(L0) ∧ stale = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS
