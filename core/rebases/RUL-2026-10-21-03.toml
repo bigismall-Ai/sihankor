@@ -1,0 +1,22 @@
+# 指纹变更申报：改既有公式必须逐条登记「旧→新」；与实际不符即红，未申报的漂移一律红。
+
+[[rebase]]
+fact_id = "TID-06"
+old = "si:f8a1181e509a9e72"
+new = "si:16a3637300676e3c"
+reason = "TID-06 加括号，修正被读歪的合取结构"
+ruling = "RUL-2026-10-21-03"
+
+[[rebase]]
+fact_id = "THM-02"
+old = "si:9f2e80cded88d80a"
+new = "si:6ce18e17044194d6"
+reason = "上游 TID-06 身份变；本条文本未动"
+ruling = "RUL-2026-10-21-03"
+
+[[rebase]]
+fact_id = "THM-03"
+old = "si:9a6d514db24daadc"
+new = "si:bfc0ae1c6f0f5a02"
+reason = "上游 TID-06 身份变；本条文本未动"
+ruling = "RUL-2026-10-21-03"

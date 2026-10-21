@@ -81,7 +81,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "TID-06"
 semantic_label = "全成或全退"
-expression = "closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)"
+expression = "(closed(x) → Tide(x) = commit(x)) ∧ (¬closed(x) → Tide(x) = rollback(x))"
 gloss = "合拢才落账，不合拢全退。"
 derived_from = ["TID-05"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]

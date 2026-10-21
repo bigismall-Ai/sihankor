@@ -1,4 +1,4 @@
-<!-- source: ledger@ed0a82c29c6511a9 -->
+<!-- source: ledger@0a6b3d64afecc955 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit) ∧ idempotent(audit)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -34,6 +34,6 @@
 - TID-03｜息入账｜alpha_normalized｜`flow(p, u, out(p)) ∈ L`｜人话：涨潮每一步都记账。｜公理：AX-PAIRING、AX-HASH
 - TID-04｜消回执｜alpha_normalized｜`ebb(u, p, consumed(u), accept(u)) ∈ L`｜人话：落潮每条边都要回执。｜公理：AX-PAIRING、AX-HASH
 - TID-05｜闭合三条件｜alpha_normalized｜`closed(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)`｜人话：喊话都有回声，且回声对得上号。｜公理：AX-PAIRING、AX-HASH
-- TID-06｜全成或全退｜alpha_normalized｜`closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)`｜人话：合拢才落账，不合拢全退。｜公理：AX-PAIRING、AX-HASH
+- TID-06｜全成或全退｜alpha_normalized｜`(closed(x) → Tide(x) = commit(x)) ∧ (¬closed(x) → Tide(x) = rollback(x))`｜人话：合拢才落账，不合拢全退。｜公理：AX-PAIRING、AX-HASH
 - TID-07｜账本可判闭合｜alpha_normalized｜`closed = fold(L, closure_check)`｜人话：合没合拢，重放账本就能判。｜公理：AX-PAIRING、AX-HASH
 - TID-08｜手写不上游｜alpha_normalized｜`handwritten(x) → ¬∃ d . derived_from(d, x)`｜人话：手写身份证不能当上游。｜公理：AX-CANON-SUBSET
