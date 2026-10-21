@@ -461,7 +461,7 @@ def validate_records(recs: list[dict]):
     tiers = {fid: canonical(r["expression"])[0] for fid, r in by_id.items()}
     handwritten = sorted(
         (r["fact_id"], up)
-        for r in recs if tiers[r["fact_id"]] == "alpha_normalized"
+        for r in recs
         for up in r.get("derived_from", [])
         if tiers[up] != "alpha_normalized")
     if handwritten:
@@ -840,6 +840,11 @@ def main() -> int:
         {"fact_id": "TMP-HAND-UP", "expression": "A ⊕ B", "axiom_context": ["AX-ALPHA"]},
         {"fact_id": "TMP-HAND-DN", "expression": "c = c",
          "axiom_context": ["AX-ALPHA"], "derived_from": ["TMP-HAND-UP"]},
+    ], "HANDWRITTEN_UPSTREAM", rule="TID-08")
+    expect_reject("拒载·退人→退人（TID-08 严格口径）", [
+        {"fact_id": "TMP-HAND-A", "expression": "A ⊕ B", "axiom_context": ["AX-ALPHA"]},
+        {"fact_id": "TMP-HAND-B", "expression": "C ⊕ D",
+         "axiom_context": ["AX-ALPHA"], "derived_from": ["TMP-HAND-A"]},
     ], "HANDWRITTEN_UPSTREAM", rule="TID-08")
 
     drop_fixtures()
