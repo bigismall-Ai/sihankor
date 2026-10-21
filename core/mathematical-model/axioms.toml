@@ -1,0 +1,37 @@
+# 公理册（版本＝内容哈希，由机器派生；文件里不写 version 字段）
+# 散文叙事住 docs/rulings/，此处只留裁定号指针。
+
+[[axiom]]
+axiom_id = "AX-HASH"
+statement = "content_hash(a) = content_hash(b) ⟺ a = b"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-ALPHA"
+statement = "∀ P . canon(rename(P)) = canon(P)"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-PAIRING"
+statement = "∀ m . flow(m) = 1 ⟺ ebb(m) = 1"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-APPEND"
+statement = "¬∃ d . d(append(L, e)) = L"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-GLOSS"
+statement = "hash(pair(Phi, G)) = hash(Phi)"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-CANON-SUBSET"
+statement = "parseable(e) ∨ mark(e, unsupported)"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }
+
+[[axiom]]
+axiom_id = "AX-ORPHAN-DEMO"
+statement = "witnessed(i) ∨ orphan(i)"
+provenance = { ruling = "RUL-2026-10-21-01", source = "docs/rulings/2026-10-21-tide-poc.md" }

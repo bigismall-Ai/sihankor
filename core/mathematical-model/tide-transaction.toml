@@ -1,0 +1,237 @@
+# 潮汐事务
+
+[model]
+name = "tide-transaction"
+version = "0.2.0"
+status = "draft"
+carrier = "toml"
+
+# schema：fact_id / semantic_label（标签，不进身份）/ expression（解析器子集内的纯公式）
+#         / axiom_context（公理 id 指针）/ derived_from（可选，推导上游）
+#         / gloss（人话：lint 前哨守门，绑公式版本）
+# 验法与状态不进本件：验法住验收代码，状态是运行出来的派生量。
+
+[[formula]]
+fact_id = "ONT-01"
+semantic_label = "基础件带口"
+expression = "(In : I → F) ∧ (Out : I → F) ∧ sig(i) = (In(i), Out(i))"
+gloss = "基础件都标明吃进什么、吐出什么。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-02"
+semantic_label = "设备不认兄弟"
+expression = "imports(d) ⊆ I ∧ edge(D, D) = 0"
+gloss = "设备只引用基础件，互相不通气。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-03"
+semantic_label = "总台独拼"
+expression = "compose(c) = gateway(plan(c)) ∧ plan(c) ⊆ D"
+gloss = "拼装只许总台动手。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-04"
+semantic_label = "口对不上不接"
+expression = "connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))"
+gloss = "口子对不上就接不上，接缝必须显式。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-05"
+semantic_label = "桥即基础件"
+expression = "∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)"
+gloss = "换格式必须过桥，桥本身是基础件。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "GRA-01"
+semantic_label = "三族一张图"
+expression = "G = G_imp ∪ G_orch ∪ G_prov"
+gloss = "三条链合成一张依赖图。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "GRA-02"
+semantic_label = "血缘出自账本"
+expression = "G_prov = fold(L, invocation)"
+gloss = "谁产出过什么，账本说了算。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "GRA-03"
+semantic_label = "不存倒表"
+expression = "¬∃ r . stored(r) ∧ reverse(r, G)"
+gloss = "反查现算，不存倒着的表。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "GRA-04"
+semantic_label = "锁死无环"
+expression = "cycle(plan) → reject(plan) ∧ acyclic(G)"
+gloss = "编排出环，当场拒绝。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "TID-01"
+semantic_label = "波及面"
+expression = "Affect(x) = closure(G, x)"
+gloss = "改动波及谁，沿正向闭包现算。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "TID-02"
+semantic_label = "哈希门控"
+expression = "wave(u, v) ⟺ hash(v) ≠ hash(u)"
+gloss = "输出没变，波就地停下。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "TID-03"
+semantic_label = "息入账"
+expression = "flow(p, u, out(p)) ∈ L"
+gloss = "涨潮每一步都记账。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "TID-04"
+semantic_label = "消回执"
+expression = "ebb(u, p, consumed(u), accept(u)) ∈ L"
+gloss = "落潮每条边都要回执。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "TID-05"
+semantic_label = "闭合三条件"
+expression = "closed(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)"
+gloss = "喊话都有回声，且回声对得上号。"
+derived_from = ["TID-03", "TID-04"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "TID-06"
+semantic_label = "全成或全退"
+expression = "closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)"
+gloss = "合拢才落账，不合拢全退。"
+derived_from = ["TID-05"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "TID-07"
+semantic_label = "账本可判闭合"
+expression = "closed = fold(L, closure_check)"
+gloss = "合没合拢，重放账本就能判。"
+derived_from = ["TID-05"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "THM-01"
+semantic_label = "一涨一落"
+expression = "dag(G) → count(flow) + count(ebb) = 2 * edges ∧ recompute(u) ≤ 1"
+gloss = "各走一趟就到头，不会停不下来。"
+derived_from = ["TID-03", "TID-04"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "THM-02"
+semantic_label = "增量即全量"
+expression = "state(tide(x)) = state(full(x))"
+gloss = "增量算完等于从头全算。"
+derived_from = ["TID-02", "TID-06"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "THM-03"
+semantic_label = "失败的潮无痕"
+expression = "¬closed(x) → hash(L1) = hash(L0) ∧ stale = derived(gloss, version)"
+gloss = "失败的潮不留账，陈旧是算出来的。"
+derived_from = ["TID-06"]
+axiom_context = ["AX-APPEND", "AX-GLOSS"]
+
+[[formula]]
+fact_id = "THM-04"
+semantic_label = "纯性传播"
+expression = "pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)"
+gloss = "组件纯不纯，看每台设备纯不纯。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AUD-01"
+semantic_label = "大潮只看"
+expression = "readonly(audit) ∧ idempotent(audit)"
+gloss = "大潮只看不改，连跑两遍一个样。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-02"
+semantic_label = "结构孤儿"
+expression = "orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach"
+gloss = "在册却没人用的，是影子。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-03"
+semantic_label = "死边"
+expression = "dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)"
+gloss = "挂了名从没跑过的边。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-04"
+semantic_label = "隐边"
+expression = "hidden(e) ⟺ ebb(e) ∈ L ∧ ¬(e ∈ G)"
+gloss = "真跑过却没挂名的边。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-05"
+semantic_label = "双向对齐"
+expression = "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb(e) ∈ L → e ∈ G"
+gloss = "账与回执两头都要对得上。"
+derived_from = ["AUD-02", "AUD-04"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "NPL-01"
+semantic_label = "铭牌三格"
+expression = "plate(i) = (sig(i), spec(i), prov(i))"
+gloss = "铭牌：口、规格、出处。"
+axiom_context = ["AX-HASH", "AX-ALPHA"]
+
+[[formula]]
+fact_id = "NPL-02"
+semantic_label = "机械判重"
+expression = "dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))"
+gloss = "同口同规格，登记即拒。"
+derived_from = ["NPL-01"]
+axiom_context = ["AX-HASH", "AX-ALPHA"]
+
+[[formula]]
+fact_id = "NPL-03"
+semantic_label = "疑似退人"
+expression = "suspect(i, j) → human(i, j) ∧ ¬merge(i, j)"
+gloss = "拿不准的退人，不自动合并。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-04"
+semantic_label = "合法共存"
+expression = "sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)"
+gloss = "同口不同规格，可以共存。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-05"
+semantic_label = "三硬规则"
+expression = "¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))"
+gloss = "身份认规格文，不认人起的名。"
+axiom_context = ["AX-HASH", "AX-ALPHA"]
+
+[[formula]]
+fact_id = "NPL-06"
+semantic_label = "双钩"
+expression = "dedup = gate(reg) ∧ audit(tide)"
+gloss = "查重两道门：进门拦、大潮扫。"
+axiom_context = ["AX-PAIRING"]
