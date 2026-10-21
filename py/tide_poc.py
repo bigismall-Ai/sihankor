@@ -870,7 +870,7 @@ def main() -> int:
           f"消失={bd['removed']}")
 
     ruling_findings = check_ruling_format()
-    check("裁定格式与编号合规（归一化设备）", not ruling_findings,
+    check("裁定格式与引用合规（归一化设备）", not ruling_findings,
           "；".join(f"{n}:{m}" for n, m in ruling_findings[:3]))
 
     check("fact_id 唯一", len(by_id) == len(recs))

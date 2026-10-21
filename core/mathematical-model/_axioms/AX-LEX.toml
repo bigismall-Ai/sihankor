@@ -1,5 +1,5 @@
-# AX-LEX · 封闭词表纪律（RUL-2026-10-21-04 立法）
+# AX-LEX · 封闭词表纪律（structure-and-rt 立法）
 [[axiom]]
 axiom_id = "AX-LEX"
 statement = "∀ x . registered(x) → terms(x) ⊆ W"
-provenance = { ruling = "RUL-2026-10-21-04", source = "core/mathematical-model/_rulings/2026-10-21-structure-and-rt.md" }
+provenance = { ruling = "structure-and-rt", source = "core/mathematical-model/_rulings/structure-and-rt.md" }

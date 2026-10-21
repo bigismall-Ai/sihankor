@@ -1,4 +1,4 @@
-# RUL-2026-10-21-03 · TID-06 读法修正与指纹申报
+# 合拢与回退的读法修正
 
 本件是裁定叙事的冷档，已签发。
 
@@ -31,7 +31,7 @@ closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)
 
 ## 四、申报件
 
-`core/rebases/RUL-2026-10-21-03.toml`。未申报的指纹漂移一律红；申报与实际逐字不符也红。
+`core/rebases/commit-rollback-fix.toml`。未申报的指纹漂移一律红；申报与实际逐字不符也红。
 
 ## 五、遗留
 
