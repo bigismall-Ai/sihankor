@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-LEX"
 statement = "∀ x . registered(x) → terms(x) ⊆ W"
-provenance = { ruling = "structure-and-rt", source = "core/mathematical-model/_rulings/structure-and-rt.md" }
+provenance = { ruling = "structure-and-rt", source = "core/law/rulings/structure-and-rt.md" }

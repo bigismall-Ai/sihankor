@@ -2,13 +2,14 @@
 
 本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
 
-## 一、结构与 `_` 前缀语义
+## 一、两根并立：数学模型与法源治理
 
-- `_` 前缀＝法源库的特殊分区（非普通成员），语义钉死：普通成员只有模型书（*.toml 平级）；`_` 分区是地基、附件、纪要三类非成员分区。
-- `_axioms/`：地基分区，一件公理一文件（一件立法一次签）。原 axioms.toml 拆分，语句逐字节保真；provenance.source 指针改指新居。
-- `_rulings/`：纪要分区，自 docs/rulings/ 迁入。已签裁定正文一字未改；法源目录自此自包含（公理 provenance 指针不出目录）。
-- `_material/`：材料附件分区（结构性文本材料，附 SCHEMA.md）。归一化后的材料属于 mathematical-model 的附件；用户口述不入库。
-- docs/ 撤空移除。
+- `core/mathematical-model/`＝**系统根基**：只住模型书（*.toml 平级，推导体）与其附件分区 `_material/`。它是数学模型驱动框架的本体，保留原名。
+- `core/law/`＝**法源治理**（与 mathematical-model 平级）：住立法与核签的一切——`axioms/`（公理，立法根，一件一文件；证明证书与公理同居同名换后缀）、`rulings/`（裁定冷档，自 docs/rulings/ 迁入）、`rebases/`（指纹变更申报，自 core/rebases/ 迁入）；将来的签核政策件、检查面亦居此。
+- 分界的尺子：**人签的立法与治理归 law，机器推的模型与其材料归 mathematical-model**。公理是选择不是推导，故归 law；材料是模型的对账对象，故留 mathematical-model。
+- `_` 前缀语义（限 mathematical-model 内）：特殊分区、非普通成员；准入规矩——只有新的种类（消费方不同）才准开新分区，能并入既有分区的不开。law/ 内成员皆治理件，不用前缀。
+- 指针口径：公理 provenance.source 指 `core/law/rulings/…`；公理版本＝sha16(规范语句)，不吃路径、不吃 provenance——两次搬家（先入 `_` 分区、再迁 law/）均零指纹变化，实测坐实。
+- docs/ 撤空移除；用户口述不入库，归一化后的结构性材料是 mathematical-model 的附件。
 
 ## 二、回溯闭合入册
 

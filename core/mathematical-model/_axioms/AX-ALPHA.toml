@@ -1,5 +1,0 @@
-# AX-ALPHA
-[[axiom]]
-axiom_id = "AX-ALPHA"
-statement = "∀ P . canon(rename(P)) = canon(P)"
-provenance = { ruling = "tide-poc", source = "core/mathematical-model/_rulings/tide-poc.md" }

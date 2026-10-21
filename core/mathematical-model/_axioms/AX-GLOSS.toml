@@ -1,5 +1,0 @@
-# AX-GLOSS
-[[axiom]]
-axiom_id = "AX-GLOSS"
-statement = "hash(pair(Phi, G)) = hash(Phi)"
-provenance = { ruling = "tide-poc", source = "core/mathematical-model/_rulings/tide-poc.md" }

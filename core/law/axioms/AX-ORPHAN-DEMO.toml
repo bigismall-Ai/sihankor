@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-ORPHAN-DEMO"
 statement = "witnessed(i) ∨ orphan(i)"
-provenance = { ruling = "tide-poc", source = "core/mathematical-model/_rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }

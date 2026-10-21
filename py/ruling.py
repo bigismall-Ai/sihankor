@@ -2,7 +2,7 @@
 """裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 
 用法：
-    python3 py/ruling.py check                 # 查 _rulings/ 格式与引用
+    python3 py/ruling.py check                 # 查 law/rulings/ 格式与引用
     python3 py/ruling.py render <draft.toml>   # 草稿 → 固定格式裁定
     python3 py/ruling.py sign <file.md> --by X # 待签 → 已签发（只动那一行）
     python3 py/ruling.py show <file.md>        # 打印解析结果
@@ -26,7 +26,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RULINGS = ROOT / "core" / "mathematical-model" / "_rulings"
+RULINGS = ROOT / "core" / "law" / "rulings"
 
 TOOL = "ruling"
 CN = "一二三四五六七八九十"

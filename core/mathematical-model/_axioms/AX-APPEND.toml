@@ -1,5 +1,0 @@
-# AX-APPEND
-[[axiom]]
-axiom_id = "AX-APPEND"
-statement = "¬∃ d . d(append(L, e)) = L"
-provenance = { ruling = "tide-poc", source = "core/mathematical-model/_rulings/tide-poc.md" }

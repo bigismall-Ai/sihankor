@@ -21,8 +21,8 @@ statement = "¬∃ d . d(append(L, e)) = L"
 provenance = { ruling = "axiom-upgrade",
                source = "core/mathematical-model/_rulings/axiom-upgrade.md",
                certificate = { prover = "lean4",
-                               proof = "core/mathematical-model/_axioms/AX-APPEND.lean",
-                               check = "lean core/mathematical-model/_axioms/AX-APPEND.lean",
+                               proof = "core/law/axioms/AX-APPEND.lean",
+                               check = "lean core/law/axioms/AX-APPEND.lean",
                                hash = "sha256:<证明文件内容哈希>" } }
 ```
 

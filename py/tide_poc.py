@@ -43,7 +43,8 @@ from ruling import check_all as check_ruling_format  # noqa: E402  归一化设�
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "core" / "mathematical-model"
-REBASE_DIR = ROOT / "core" / "rebases"  # 指纹变更申报（改既有公式必须留一张）
+LAW_DIR = ROOT / "core" / "law"
+REBASE_DIR = LAW_DIR / "rebases"  # 指纹变更申报（改既有公式必须留一张）
 GEN_DIR = ROOT / "generated"
 MODEL_OUT = GEN_DIR / "model"
 SELFTEST_OUT = GEN_DIR / "selftest"
@@ -319,7 +320,7 @@ def verify_chain() -> bool:
 # 三、公理册（版本＝内容哈希）与公式注册（语义身份派生）
 # ==========================================================================
 AXIOMS: dict[str, dict] = {}
-RAW_AXIOM_ROWS: list[dict] = []  # 原始公理行（查「无手写 version」用，来源 _axioms/）
+RAW_AXIOM_ROWS: list[dict] = []  # 原始公理行（查「无手写 version」用，来源 law/axioms/）
 REG: dict[str, dict] = {}
 IDENT2FACT: dict[str, str] = {}
 QUARANTINE: dict[str, dict] = {}  # 退人档隔离区：未显式签名者不得算已签
@@ -338,7 +339,7 @@ class LoadReject(Exception):
 
 def load_axioms() -> None:
     RAW_AXIOM_ROWS.clear()
-    for path in sorted((MODEL_DIR / "_axioms").glob("*.toml")):
+    for path in sorted((LAW_DIR / "axioms").glob("*.toml")):
         with open(path, "rb") as f:
             doc = tomllib.load(f)
         for a in doc["axiom"]:
@@ -835,7 +836,7 @@ def main() -> int:
     recs = load_records()
     by_id, tiers = load_and_register(recs)
 
-    # 公理原始行已随 load_axioms() 收进 RAW_AXIOM_ROWS（来源 _axioms/ 分区）
+    # 公理原始行已随 load_axioms() 收进 RAW_AXIOM_ROWS（来源 law/axioms/）
 
     # 基线对表：基线来自 git 里已提交的 identities.tsv（不在数「36」这个常数上）
     baseline_text = git_show("generated/model/identities.tsv")

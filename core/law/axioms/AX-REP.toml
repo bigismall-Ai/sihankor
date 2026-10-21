@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-REP"
 statement = "∀ i . ∀ j . Rep(i) ∧ Rep(j) → Rep(after(i, j))"
-provenance = { ruling = "layer-split", source = "core/mathematical-model/_rulings/layer-split.md" }
+provenance = { ruling = "layer-split", source = "core/law/rulings/layer-split.md" }

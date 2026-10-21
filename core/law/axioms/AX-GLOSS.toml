@@ -1,0 +1,5 @@
+# AX-GLOSS
+[[axiom]]
+axiom_id = "AX-GLOSS"
+statement = "hash(pair(Phi, G)) = hash(Phi)"
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
