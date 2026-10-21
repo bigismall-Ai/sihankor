@@ -39,3 +39,25 @@
 - [ ] 呈现派生面公式化（Mermaid／严格文档的 D 三规矩入册）
 - [ ] 意图层（参考件 research/INTENT-MODEL.md v5，法源位空缺）
 - [ ] Rust 核心
+
+## 公理升格（axiom-upgrade 裁定待签；分诊账随批落盘）
+
+九条公理分诊（升格＝provenance 从立法裁定锚换成证明证书锚，语句不动则零指纹波）：
+
+| 公理 | 分诊 | 说明 |
+|---|---|---|
+| AX-APPEND | 可升格 | 追加不可逆（¬∃d. d(append(L,e))=L）是结构归纳可证题；试金石首选（Lean 文件另一代理并行在做） |
+| AX-GLOSS | 可升格 | hash(pair(Phi,G))=hash(Phi) 在理想哈希模型内可证 |
+| AX-ORPHAN-DEMO | 可升格 | 见证／孤儿二分可证；另注：演示孤儿，退役候裁定——升格与否不预判退役 |
+| AX-ALPHA | 半升格 | α-不变性性质可证（实现面已由 prop_tests 测）；q0,q1 记法选择永留 |
+| AX-CANON-SUBSET | 半升格 | 可解析性对子集封闭性质可证；解析器子集边界是选择永留 |
+| AX-REP | 半升格 | 可逆／幂等两律可测可证；闭包半句永留立法（layer-split 裁定） |
+| AX-PAIRING | 候定 | 息消配对是运行时账本性质，需运行时不变量（候组件层运行时） |
+| AX-LEX | 候定 | 封闭词表执法需运行时切词对照 nomenclator（候接线） |
+| AX-HASH | 不升格 | 抗碰撞是密码学假设，不是定理；证明锚永远给不出 |
+
+三档路线：
+
+- [x] 现在做：分诊账（本节）＋性质测试 `py/prop_tests.py`（AX-ALPHA 真语料 42 条换名测试 10 测 32 跳＋AX-REP 三律样本 32 检；注明测的是实现不是理想）
+- [ ] 随试金石立：证书 schema（`core/mathematical-model/_proofs/CERTIFICATE-SCHEMA.md` 已立稿）——随 AX-APPEND Lean 试金石落地挂首证、CI 验货门转执法
+- [ ] 候核心冻结：其余可升格公理 Lean 化铺开（AX-GLOSS、AX-ORPHAN-DEMO）；AX-PAIRING/AX-LEX 运行时不变量入遥测；半升格三条挂性质测试证书（证据档）
