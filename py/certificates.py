@@ -63,12 +63,17 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict]:
     )
     detail = ""
     if checks["proof_exists"] and checks["hash_matches"]:
-        proc = subprocess.run(shlex.split(cert["check"]), cwd=ROOT,
-                              capture_output=True, text=True, timeout=TIMEOUT)
-        checks["check_exit_zero"] = proc.returncode == 0
-        if proc.returncode != 0:
-            tail = (proc.stderr or proc.stdout).strip().splitlines()
-            detail = tail[-1] if tail else f"exit {proc.returncode}"
+        try:
+            proc = subprocess.run(shlex.split(cert["check"]), cwd=ROOT,
+                                  capture_output=True, text=True, timeout=TIMEOUT)
+        except FileNotFoundError:
+            checks["check_exit_zero"] = False
+            detail = f"命令不可执行：{shlex.split(cert['check'])[0]} 不在 PATH"
+        else:
+            checks["check_exit_zero"] = proc.returncode == 0
+            if proc.returncode != 0:
+                tail = (proc.stderr or proc.stdout).strip().splitlines()
+                detail = tail[-1] if tail else f"exit {proc.returncode}"
     else:
         checks["check_exit_zero"] = False
         detail = "未跑（文件或 hash 不过）"
