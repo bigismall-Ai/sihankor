@@ -101,7 +101,7 @@ theorem free_monoid_no_inverse {α : Type u} (a : α) :
     ¬ ∃ (inv : List α → List α), ∀ L : List α, L ++ inv L = [] := by
   intro ⟨inv, hinv⟩
   have h := hinv [a]                                -- h : [a] ++ inv [a] = []
-  have h0 : ([a] ++ inv [a]).length = 0 := by rw [h]
+  have h0 : ([a] ++ inv [a]).length = 0 := by simp [h]
   have hge : (1 : Nat) ≤ ([a] ++ inv [a]).length := by
     show (1 : Nat) ≤ Nat.succ ((inv [a]).length)    -- [a] ++ M ≡ a :: M
     omega

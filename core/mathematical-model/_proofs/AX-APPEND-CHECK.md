@@ -6,8 +6,7 @@
 
 ## 好消息／坏消息／要拍板的事
 
-- **好消息**：三层真定理全部形式化完毕，单文件、零 import、只用 Lean 4 核心库（Init），不需要 mathlib、不需要 lake。证明骨架全是长度论证，短且机械。
-- **坏消息**：本机没装 Lean（探测记录见下），**文件未本机校验，校验候 CI**。
+- **好消息**：三层真定理全部形式化完毕，单文件、零 import、只用 Lean 4 核心库（Init），不需要 mathlib、不需要 lake。证明骨架全是长度论证，短且机械。**已本机机器校验通过（Lean 4.35.0，退出码 0，记录见下）。**
 - **要拍板的事**：将来把 AX-APPEND 升格为定理时，原句必须改口径——d 从「任意函数」收窄为「追加语言的词项」（定理 C 的陈述），否则第 0 节的反例会挡路；同时需以「事件字母表非空」为前提（取一个见证事件 a）。
 
 ## 证了什么（4 条，由弱到强）
@@ -48,7 +47,14 @@ lean core/mathematical-model/_proofs/AX-APPEND.lean
 
 ## 本机校验记录（如实）
 
-- 探测日期：2026-10-21。
-- `which lake lean elan` → 全部 not found；`lean --version` → command not found；`~/.elan` 不存在。
-- 另扫 `/opt/homebrew`、`/usr/local`、`~/.local`、`~/.cargo`、`~/.opam`、nix profile、mise/asdf → 无任何 lean/lake/elan。
-- 结论：**本机未装 Lean，`AX-APPEND.lean` 未本机校验，校验候 CI**（按上面命令跑）。文件写作时已按「只依赖 Init 与稳定核心引理」防御式选材（`rfl`/`rw`/`show`/`induction`/`omega` 与 `Nat.one_mul`、`Nat.zero_mul`、`Nat.succ_add`、`Nat.add_mul` 等远古核心引理），但未经编译器确认前，一切以 CI 实跑为准；若 CI 报错，按报错行修至退出码 0 后才算过闸。
+### 2026-10-22 · 已校验通过 ✅
+
+- 工具链：Lean 4.35.0（arm64-apple-darwin24.6.0，commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc，Release），工具链位于临时目录 `lean-spike/.elan/toolchains/`（借用于并行窗口，非本仓资产）。
+- 命令：`lean core/mathematical-model/_proofs/AX-APPEND.lean`，**退出码 0，无 error**。
+- `#print axioms` 输出：`ax_append_literal_is_false` 零公理依赖；其余三条仅依赖 `[propext, Quot.sound]`（Lean 类型论标准逻辑基）。修证过程：定理 B 首跑残一个平凡目标（`[()].length = 0`，`rw` 改 `simp`）并曾带 `sorryAx`，修后干净。
+- 临时目录会被系统清理；证书入册的 check 命令以 CI 或自装工具链为准（见上节）。
+
+### 2026-10-21 · 首次探测记录（历史）
+
+- `which lake lean elan` → 全部 not found；`~/.elan` 不存在；homebrew／mise／asdf／conda／nix／docker／VS Code 扩展均无。
+- 当日结论「未校验候 CI」已被上节推翻，留档不改。
