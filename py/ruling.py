@@ -208,10 +208,104 @@ def cmd_show(argv: list[str]) -> int:
     return emit("ok" if ok else "reject", info["problems"], 0 if ok else 1)
 
 
+# ==========================================================================
+# 归一化：把结构差异收成一种写法（默认只报，不写）
+# ==========================================================================
+CODE_FENCE_RE = re.compile(r"^\s*```")
+BULLET_RE = re.compile(r"^(\s*)[*•]\s+")
+
+
+def canonical_intro(status: str) -> str:
+    tail = "签发即生效，签发前为草稿。" if status == "待签" else "本件已签发。"
+    return "本件是裁定叙事的冷档；法源件只留裁定指针。" + tail
+
+
+def normalize_text(text: str, status: str) -> tuple[str, list[str]]:
+    changes: list[str] = []
+    lines = text.splitlines()
+
+    fences = sum(1 for ln in lines if CODE_FENCE_RE.match(ln))
+    if fences:
+        lines = [ln for ln in lines if not CODE_FENCE_RE.match(ln)]
+        changes.append(f"去代码围栏 {fences} 行（内容留作平铺原文）")
+
+    bullets = 0
+    fixed = []
+    for ln in lines:
+        m = BULLET_RE.match(ln)
+        if m:
+            ln = BULLET_RE.sub(lambda mm: mm.group(1) + "- ", ln, count=1)
+            bullets += 1
+        fixed.append(ln)
+    lines = fixed
+    if bullets:
+        changes.append(f"条目符号统一为「- 」{bullets} 处")
+
+    trailing = sum(1 for ln in lines if ln != ln.rstrip())
+    if trailing:
+        lines = [ln.rstrip() for ln in lines]
+        changes.append(f"去行尾空格 {trailing} 行")
+
+    idx = next((i for i in range(1, len(lines)) if lines[i].strip()), None)
+    if idx is not None and not lines[idx].startswith("## "):
+        want = canonical_intro(status)
+        if lines[idx] != want:
+            lines[idx] = want
+            changes.append("引言句归一")
+
+    squeezed, blanks = [], 0
+    for ln in lines:
+        if not ln.strip():
+            blanks += 1
+            if blanks > 1:
+                continue
+        else:
+            blanks = 0
+        squeezed.append(ln)
+    if squeezed != lines:
+        changes.append("压缩连续空行")
+    lines = squeezed
+
+    tail = len(lines) - 1
+    while tail >= 0 and not lines[tail].strip():
+        tail -= 1
+    if tail >= 0 and lines[tail].startswith("来源：") and tail - 1 >= 0 and lines[tail - 1].strip():
+        lines.insert(tail, "")
+        changes.append("来源前补空行")
+
+    out = "\n".join(lines).rstrip("\n") + "\n"
+    if out != text and not changes:
+        changes.append("行文末尾归一")
+    return out, changes
+
+
+def cmd_normalize(argv: list[str]) -> int:
+    write = "--write" in argv
+    report = {}
+    changed = 0
+    for path in sorted(RULINGS.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        status = parse(path)["status"] or "已签发"
+        new, changes = normalize_text(text, status)
+        if not changes:
+            continue
+        changed += 1
+        report[path.name] = changes
+        print(f"  [DIFF] {path.name}")
+        for c in changes:
+            print(f"         · {c}")
+        if write:
+            path.write_text(new, encoding="utf-8")
+    if not changed:
+        print("  全部已是规范形，无需归一")
+    print(f"  {'已写回' if write else '仅报告（加 --write 才落盘）'}：{changed} 件")
+    return emit("ok", {"changed": changed, "written": write, "files": report}, 0)
+
+
 def main(argv: list[str]) -> int:
     try:
         if not argv:
-            return emit("usage", "check | render <draft.toml> | sign <file> --by X | show <file>", 2)
+            return emit("usage", "check | normalize [--write] | render <draft.toml> | sign <file> --by X | show <file>", 2)
         cmd, rest = argv[0], argv[1:]
         if cmd == "check":
             return cmd_check(rest)
@@ -221,6 +315,8 @@ def main(argv: list[str]) -> int:
             return cmd_sign(rest)
         if cmd == "show":
             return cmd_show(rest)
+        if cmd == "normalize":
+            return cmd_normalize(rest)
         return emit("usage", f"未知子命令 {cmd}", 2)
     except (OSError, KeyError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit("error", f"{type(e).__name__}: {e}", 2)

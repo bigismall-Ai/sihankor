@@ -1,14 +1,12 @@
 # 合拢与回退的读法修正
 
-本件是裁定叙事的冷档，已签发。
+本件是裁定叙事的冷档；法源件只留裁定指针。本件已签发。
 
 ## 一、问题
 
 TID-06「全成或全退」原式缺括号：
 
-```
 closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)
-```
 
 解析器里 ∧ 比 → 紧，机器读成 `(closed → (commit ∧ ¬closed)) → rollback`，与原意
 「合拢才落账、不合拢全退」不是一句话。它拿到过正式身份 `si:f8a1181e509a9e72`，
@@ -18,9 +16,7 @@ closed(x) → Tide(x) = commit(x) ∧ ¬closed(x) → Tide(x) = rollback(x)
 
 只加括号，把合取的两支写死，不动词、不增删符号：
 
-```
 (closed(x) → Tide(x) = commit(x)) ∧ (¬closed(x) → Tide(x) = rollback(x))
-```
 
 ## 三、波及（本次申报）
 
