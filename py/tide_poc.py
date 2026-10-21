@@ -850,8 +850,12 @@ def main() -> int:
         if declared.get(fid) != (old_ident, new_ident):
             undeclared.append(fid)
     for fid, (old_ident, new_ident) in declared.items():
-        if (baseline.get(fid, (None, None))[1] != old_ident
-                or current.get(fid, (None, None))[1] != new_ident):
+        base_ident = baseline.get(fid, (None, None))[1]
+        cur_ident = current.get(fid, (None, None))[1]
+        # 申报三态：生效中（旧→新）／已消费（基线已是新值）／对不上（红）
+        active = base_ident == old_ident and cur_ident == new_ident
+        consumed = base_ident == new_ident and cur_ident == new_ident
+        if not (active or consumed):
             dangling_decl.append(fid)
     check("指纹漂移均有申报（旧→新逐字对上）", not undeclared,
           f"源={baseline_src} 未申报={undeclared}")
