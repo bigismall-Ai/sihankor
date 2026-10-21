@@ -59,5 +59,5 @@
 三档路线：
 
 - [x] 现在做：分诊账（本节）＋性质测试 `py/prop_tests.py`（AX-ALPHA 真语料 42 条换名测试 10 测 32 跳＋AX-REP 三律样本 32 检；注明测的是实现不是理想）
-- [ ] 随试金石立：证书 schema（`core/mathematical-model/_proofs/CERTIFICATE-SCHEMA.md` 已立稿）——随 AX-APPEND Lean 试金石落地挂首证、CI 验货门转执法
+- [ ] 随试金石立：证书 schema（`core/mathematical-model/_axioms/CERTIFICATE-SCHEMA.md` 已立稿）——随 AX-APPEND Lean 试金石落地挂首证、CI 验货门转执法
 - [ ] 候核心冻结：其余可升格公理 Lean 化铺开（AX-GLOSS、AX-ORPHAN-DEMO）；AX-PAIRING/AX-LEX 运行时不变量入遥测；半升格三条挂性质测试证书（证据档）

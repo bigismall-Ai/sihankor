@@ -19,13 +19,14 @@
 - AX-REP 面：脚本内建微型样本（样本居脚本，不进法源）——convert 族（hex 编码、suc、大端整数码）验左逆（撤销键，ONT-06 口径），project/normalize 族（取小写、NFC 归一、空白折叠）验幂等（ONT-07 口径），另有两对 convert 组合仍可逆，共 32 检全过。
 - convert 拼 project 只记录不断言（实测两例一律不保）：闭包半句是立法（AX-REP，layer-split 裁定既明有反例），测试只测律、不测立法。
 
-## 三、证书立制（_proofs/CERTIFICATE-SCHEMA.md）
+## 三、证书立制（_axioms/CERTIFICATE-SCHEMA.md）
 
-- 新分区 _proofs/ 居法源库（`_` 前缀语义同 _axioms/_material/_rulings：特殊分区、非普通成员、不进加载器与指纹）；证明文件住分区，公理正文只留证书指针。
-- 公理件 provenance 增可选 certificate 字段，四格：prover（验书记名，性质测试算证据档）、proof（证明文件，文件名从公理 id 派生）、check（一条命令，CI 原样执行）、hash（证明文件内容 sha256）。
+- 不开新分区：证明文件**与公理同居 `_axioms/`**，同名换后缀（AX-APPEND.toml ↔ .lean ↔ -CHECK.md）——证书是公理的附件，附件离本体最近才不漂；`_` 分区准入规矩（新种类才准开，能并入不开）随本裁定钉死。
+- 公理件 provenance 增可选 certificate 字段，四格：prover（验书记名，性质测试算证据档）、proof（证明文件，与公理同名换后缀）、check（一条命令，**CI 原样执行**）、hash（证明文件内容 sha256）。
+- **执法边界（用户裁定）：Lean 只进 CI，不进运行时**——证明器只在 CI 跑 check 与核 hash；加载器、潮汐、审计、性质测试一律零调用证明器，只读指针与 hash。运行时任何位置出现对 lean/lake 的调用即红。
 - 升格流程四步：裁定换锚 → 证书指针 → rebase 申报（语句动了才要，走既有 core/rebases/ 规矩与潮汐）→ CI 校验。
 - 验货门（有证必绿）：check 退出码 0、证明文件在、hash 对得上、axiom_id 在册，四查任一红即整门红；证书不得静默摘除，摘除须裁定。
-- 当前在册证书：零；schema 随本裁定签发生效，首证候试金石。
+- 当前在册证书：零（指针挂接候本裁定签发）；首证 `AX-APPEND.lean` 已就位并本机 Lean 4.35.0 校验通过（四定理全过，记录见 `_axioms/AX-APPEND-CHECK.md`）。
 
 ## 四、AX-APPEND 试金石计划
 
@@ -35,7 +36,7 @@
 ## 五、账目与零指纹
 
 - 本批不改任何法源正文：九件公理 toml、四本模型书 toml、py/tide_poc.py、generated/ 一字未动；零指纹变化、零 rebase 申报。
-- 产出全为新增：py/prop_tests.py、core/mathematical-model/_proofs/CERTIFICATE-SCHEMA.md、本件；外加仓库根 BACKLOG.md 追加「公理升格」一节。
+- 产出全为新增：py/prop_tests.py、core/mathematical-model/_axioms/CERTIFICATE-SCHEMA.md、本件；外加仓库根 BACKLOG.md 追加「公理升格」一节。
 - 验法：tide_poc.py 全绿（法源未动应原样绿）＋ prop_tests.py 42 检全过（10 α＋32 律，另 32 条跳过、2 条记录）。
 
 ## 附件 A · 九条公理分诊表

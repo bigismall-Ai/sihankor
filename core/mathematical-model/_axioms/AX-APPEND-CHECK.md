@@ -31,7 +31,7 @@
 前提：本机装有 Lean 4（≥ 4.9 即可，例如经 [elan](https://github.com/leanprover/elan) 安装的任何近版工具链；`curl https://elan.lean-lang.org/elan-init.sh -sSf | sh` 后 `elan default stable`）。不需要 lake、不需要 mathlib。
 
 ```sh
-lean core/mathematical-model/_proofs/AX-APPEND.lean
+lean core/mathematical-model/_axioms/AX-APPEND.lean
 ```
 
 - 在仓根直跑，不落盘任何产物（无 .olean 输出、不建 .lake）。
@@ -40,7 +40,7 @@ lean core/mathematical-model/_proofs/AX-APPEND.lean
 ## 证书入册时的 check 命令（单命令直跑形）
 
 ```sh
-lean core/mathematical-model/_proofs/AX-APPEND.lean
+lean core/mathematical-model/_axioms/AX-APPEND.lean
 ```
 
 退出码 0 ＝ 通过；非 0 ＝ 拒收。CI 侧等价做法：装 elan 后跑同一命令（GitHub Actions 可用 `leanprover/lean-action` 或 `mathlib-actions/setup-lean` 任选，本文件无包依赖，无须 `lake build`）。
@@ -50,7 +50,7 @@ lean core/mathematical-model/_proofs/AX-APPEND.lean
 ### 2026-10-22 · 已校验通过 ✅
 
 - 工具链：Lean 4.35.0（arm64-apple-darwin24.6.0，commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc，Release），工具链位于临时目录 `lean-spike/.elan/toolchains/`（借用于并行窗口，非本仓资产）。
-- 命令：`lean core/mathematical-model/_proofs/AX-APPEND.lean`，**退出码 0，无 error**。
+- 命令：`lean core/mathematical-model/_axioms/AX-APPEND.lean`，**退出码 0，无 error**。
 - `#print axioms` 输出：`ax_append_literal_is_false` 零公理依赖；其余三条仅依赖 `[propext, Quot.sound]`（Lean 类型论标准逻辑基）。修证过程：定理 B 首跑残一个平凡目标（`[()].length = 0`，`rw` 改 `simp`）并曾带 `sorryAx`，修后干净。
 - 临时目录会被系统清理；证书入册的 check 命令以 CI 或自装工具链为准（见上节）。
 
