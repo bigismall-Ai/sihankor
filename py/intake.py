@@ -84,6 +84,42 @@ def used_symbols(expr: str) -> set[str]:
     return set(re.findall(r"([A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9_.']*)\s*\(", expr))
 
 
+def walk(ast, out_calls: list[tuple[str, int]], out_ids: list[str]) -> None:
+    k = ast[0]
+    if k == "call":
+        out_calls.append((ast[1], len(ast[2])))
+        for a in ast[2]:
+            walk(a, out_calls, out_ids)
+    elif k == "bin":
+        walk(ast[2], out_calls, out_ids)
+        walk(ast[3], out_calls, out_ids)
+    elif k == "un":
+        walk(ast[2], out_calls, out_ids)
+    elif k == "quant":
+        for _name, dom in ast[2]:
+            if dom is not None:
+                walk(dom, out_calls, out_ids)
+        walk(ast[3], out_calls, out_ids)
+    elif k == "tuple":
+        for a in ast[1]:
+            walk(a, out_calls, out_ids)
+    elif k == "type":
+        walk(ast[1], out_calls, out_ids)
+        walk(ast[2], out_calls, out_ids)
+    elif k == "id":
+        out_ids.append(ast[1])
+
+
+def lhs_name(ast) -> str | None:
+    if ast[0] == "bin" and ast[1] in ("=", "⟺"):
+        left = ast[2]
+        if left[0] == "id":
+            return left[1]
+        if left[0] == "call":
+            return left[1]
+    return None
+
+
 def boot() -> None:
     tp.reset_state()
     tp.load_axioms()
@@ -127,9 +163,40 @@ def check_draft(draft: dict) -> tuple[list[str], dict]:
     info["canon"] = canon
 
     syms = load_symbols()
-    unknown = sorted(n for n in used_symbols(expr) if n not in syms)
+    try:
+        ast = tp.Parser(tp.tokenize(expr)).parse()
+    except tp.ExprError:
+        ast = None
+    calls: list[tuple[str, int]] = []
+    ids: list[str] = []
+    if ast is not None:
+        walk(ast, calls, ids)
+
+    unknown = sorted({n for n, _ in calls} - set(syms))
     if unknown:
         problems.append(f"用了符号表里没有的名字：{'、'.join(unknown)}")
+
+    # 元数与种类：同名不许换签名；论域记号不许当函数调用
+    for name, arity in sorted(set(calls)):
+        row = syms.get(name)
+        if not row:
+            continue
+        declared = row.get("arity")
+        allowed = declared if isinstance(declared, list) else [declared]
+        if arity not in allowed:
+            problems.append(f"{name} 按 {arity} 元调用，表里申报 {allowed} 元")
+        if row.get("kind") == "meta" or row.get("role") == "meta":
+            problems.append(f"{name} 是论域记号，不许当函数调用")
+
+    # 定义目标不许撞论域记号
+    target = lhs_name(ast) if ast is not None else None
+    if target and target in syms and (syms[target].get("kind") == "meta"
+                                      or syms[target].get("role") == "meta"):
+        problems.append(f"定义目标 {target} 是论域记号，不许重定义")
+
+    prefix = fid.split("-")[0] if "-" in fid else ""
+    if prefix not in BOOK:
+        problems.append(f"编号前缀 {prefix!r} 没有归宿（BOOK 里没有这本）")
 
     for a in draft.get("axiom_context", []):
         if a not in tp.AXIOMS:
