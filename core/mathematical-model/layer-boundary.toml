@@ -101,14 +101,6 @@ gloss = "没有输入口，只把世界读进来。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
-fact_id = "ONT-13"
-semantic_label = "表示件即生成元"
-expression = "Rep(i) ⟺ i ∈ I ∧ (convert(i) ∨ project(i) ∨ normalize(i))"
-gloss = "表示件就是基础件里换形、投影、归一的生成元。"
-derived_from = ["ONT-08"]
-axiom_context = ["AX-REP"]
-
-[[formula]]
 fact_id = "ONT-15"
 semantic_label = "计划排的都是设备"
 expression = "plan.component(c) ⟺ plan.of(c) ⊆ D"
@@ -146,8 +138,8 @@ axiom_context = ["AX-REP"]
 [[formula]]
 fact_id = "ONT-20"
 semantic_label = "归一即输出规范且幂等"
-expression = "normalize(i) ⟺ canon(Out(i)) = Out(i) ∧ after(i, i) = i"
-gloss = "输出已是规范形且归一再归一不变，才是归一。"
+expression = "normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i"
+gloss = "输出值已是规范形且归一再归一不变，才是归一。"
 axiom_context = ["AX-REP"]
 
 [[formula]]

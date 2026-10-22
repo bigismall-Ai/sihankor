@@ -67,3 +67,19 @@ aliases = []
 definition = "一涨一落对得上号，这次潮才算办成。"
 status = "proposed"
 anchor = "内部术语，豁免待裁（近似锚：事务提交 commit／闭合 closure）。"
+
+[[term]]
+id = "staleness"
+cn = "陈旧"
+aliases = ["stale"]
+definition = "人话绑的版本和当前版本对不上。"
+status = "proposed"
+anchor = "内部术语，豁免待裁"
+
+[[term]]
+id = "version"
+cn = "版本"
+aliases = []
+definition = "一份内容算出来的编号，内容变则编号变。"
+status = "proposed"
+anchor = "内容寻址（content addressing）的通行说法。"

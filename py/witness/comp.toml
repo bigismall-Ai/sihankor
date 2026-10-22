@@ -423,81 +423,6 @@ args = ["i1"]
 value = true
 
 [[case]]
-id = "B2-02"
-fact = "ONT-13"
-expected = true
-note = "基础件里的换形生成元，就是表示件。"
-[case.assign]
-i = "i1"
-I = ["i1"]
-[[case.fn]]
-name = "convert"
-args = ["i1"]
-value = true
-[[case.fn]]
-name = "project"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "normalize"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "Rep"
-args = ["i1"]
-value = true
-
-[[case]]
-id = "B2-03"
-fact = "ONT-13"
-expected = false
-note = "不在基础件集合里：再怎么像也不是表示件。"
-[case.assign]
-i = "i1"
-I = ["i2"]
-[[case.fn]]
-name = "convert"
-args = ["i1"]
-value = true
-[[case.fn]]
-name = "project"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "normalize"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "Rep"
-args = ["i1"]
-value = true
-
-[[case]]
-id = "B2-03N"
-fact = "ONT-13"
-expected = true
-note = "基础件里三个生成元都不是：式右为假，Rep 记假，两边相符。"
-[case.assign]
-i = "i1"
-I = ["i1"]
-[[case.fn]]
-name = "convert"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "project"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "normalize"
-args = ["i1"]
-value = false
-[[case.fn]]
-name = "Rep"
-args = ["i1"]
-value = false
-
-[[case]]
 id = "B2-04"
 fact = "ONT-15"
 expected = true
@@ -675,7 +600,7 @@ note = "输出口已是规范形且归一再归一不变，是归一。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "Out"
+name = "out"
 args = ["i1"]
 value = "o1"
 [[case.fn]]
@@ -699,7 +624,7 @@ note = "输出现范但归一再归一会变：式右为假，normalize 也记�
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "Out"
+name = "out"
 args = ["i1"]
 value = "o1"
 [[case.fn]]
@@ -1269,4 +1194,29 @@ value = true
 [[case.fn]]
 name = "audit.run"
 args = ["audit"]
+value = true
+[[case]]
+id = "B1-13a"
+fact = "GRA-13"
+expected = true
+note = "版本相同，derived 记假；式右为假，两边一致。"
+[case.assign]
+g = "v1"
+v = "v1"
+[[case.fn]]
+name = "derived"
+args = ["v1", "v1"]
+value = false
+
+[[case]]
+id = "B1-13b"
+fact = "GRA-13"
+expected = true
+note = "版本不同，derived 记真；式右为真，两边一致。"
+[case.assign]
+g = "v1"
+v = "v2"
+[[case.fn]]
+name = "derived"
+args = ["v1", "v2"]
 value = true

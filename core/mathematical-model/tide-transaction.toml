@@ -275,3 +275,10 @@ expression = "witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L"
 gloss = "账本里有过它流出的那一步。"
 derived_from = ["AUD-03"]
 axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "GRA-13"
+semantic_label = "陈旧即版本不等"
+expression = "derived(g, v) ⟺ g ≠ v"
+gloss = "人话版本与当前版本不等，就是陈旧。"
+axiom_context = ["AX-HASH"]

@@ -1,0 +1,7 @@
+# 指纹变更申报：归一改回值域（RUL canon-type）。
+[[rebase]]
+fact_id = "ONT-20"
+old = "si:6c9df2dc7565c273"
+new = "si:6774128f56aaf765"
+reason = "normalize 改用 out(i)：canon 作用于值，不作用于口"
+ruling = "canon-type"

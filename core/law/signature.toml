@@ -215,12 +215,12 @@ note = "论域记号：在册全集。"
 name = "Rep"
 kind = "predicate"
 arity = 1
-defined_in = "ONT-13"
+defined_in = "ONT-09"
 status = "proposed"
 role = "defined"
 type = ""
 term = "representer"
-note = "布尔位出现，按谓词记；左侧出现位：ONT-13；生成元口径（换形／投影／归一三者之一），拼装封闭另由 AX-REP 记。"
+note = "回生成元口径：由 ONT-09 生成元 + AX-REP 闭包共同定义；拼装封闭不再靠当且仅当硬写。"
 
 [[symbol]]
 name = "Tide"
@@ -532,12 +532,12 @@ note = "布尔位出现，按谓词记；左侧出现位：AUD-03。"
 name = "derived"
 kind = "function"
 arity = 2
-defined_in = ""
+defined_in = "GRA-13"
 status = "proposed"
-role = "primitive"
+role = "defined"
 type = ""
 term = ""
-note = "回退本原：GRA-11 撤回（原式只是 derived_from 的改名，且占用词根，无新增语义）；现存唯一用处是 THM-03 的 derived(gloss, version)，项位被套用，按函数记；正名待裁。"
+note = "GRA-13 定义：版本不等即陈旧；只服务 THM-03 的 derived(gloss, version)。"
 
 [[symbol]]
 name = "derived_from"
@@ -711,8 +711,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "回退本原：TID-13 撤回（原式把「人工命名」偷换成「不可解析」，与 NPL 的 parseable 撞义）；待有独立判据再定义；TID-08 照旧按符号约定用。"
-
+note = "档位判断：身份由人工命名（退人档）。由登记面提供，不进公式；不冒充 parseable 的否定。"
 [[symbol]]
 name = "hash"
 kind = "function"
@@ -1063,8 +1062,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "项位被套用，按函数记；slice(L, x)＝账本 L 按 x 的写入面切出的那一片（原写法 L ⌉ x，⌉ 不在式子词法里，故用可解析的具名写法）；切片本身不另裁。"
-
+note = "合同：slice(L, x) 取账本 L 中写入面属于 x 的子账本；运行面提供，模型不定义内部结构。"
 [[symbol]]
 name = "smuggle"
 kind = "predicate"

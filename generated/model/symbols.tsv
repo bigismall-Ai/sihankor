@@ -12,7 +12,7 @@ L	meta	0	9
 L0	meta	0	2	
 L1	meta	0	2	
 M	meta	0	1	
-Out	meta	1	9	
+Out	meta	1	7	
 Raw	meta	0	1	
 Reach	meta	0	1	
 Registry	meta	0	3	
@@ -43,7 +43,7 @@ cur	function	1	1
 cycle	predicate	1	6	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
-derived	function	2	1	
+derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
 devices	function	1	1	
 dup	predicate	2	4	NPL-02
@@ -72,7 +72,7 @@ needs_human	predicate	1	4	NPL-13
 nil	meta	0	6	
 normalize	predicate	1	4	ONT-20
 orphan	predicate	1	1	AUD-02
-out	function	1	5	
+out	function	1	7	
 paired	predicate	1	2	TID-10
 param	predicate	1	2	ONT-16
 parseable	predicate	1	3	NPL-11

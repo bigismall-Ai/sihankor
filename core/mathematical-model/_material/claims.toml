@@ -73,13 +73,6 @@ disposition = "derived"
 derived_to = ["ONT-12"]
 
 [[claim]]
-id = "M-011"
-text = "只搬信息、不碰世界的基础件是表示件。"
-terms = ["表示件"]
-disposition = "derived"
-derived_to = ["ONT-13"]
-
-[[claim]]
 id = "M-012"
 text = "计划里排的都是设备，才算组件计划。"
 terms = ["组件", "计划"]
@@ -281,3 +274,10 @@ text = "审一次就是只看不改且再跑照旧。"
 terms = []
 disposition = "derived"
 derived_to = ["AUD-08"]
+
+[[claim]]
+id = "M-041"
+text = "人话版本与当前版本不等，就是陈旧。"
+terms = ["陈旧", "版本"]
+disposition = "derived"
+derived_to = ["GRA-13"]

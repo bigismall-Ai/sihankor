@@ -1,4 +1,4 @@
-<!-- source: ledger@a75854a23a30ea6d -->
+<!-- source: ledger@6bc8565e5c94f286 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -19,6 +19,7 @@
 - GRA-08｜三族无环｜alpha_normalized｜`dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)`｜人话：三族各自无环，整张图才是 DAG。｜公理：AX-CANON-SUBSET
 - GRA-10｜血缘认上游｜alpha_normalized｜`derived_from(d, x) ⟺ d ∈ closure(G_prov, x)`｜人话：派生就是落在血缘闭包里。｜公理：AX-APPEND、AX-HASH
 - GRA-12｜判退｜alpha_normalized｜`reject(x) ⟺ Tide(x) = rollback(x)`｜人话：判退就是不落账，退回重来。｜公理：AX-CANON-SUBSET
+- GRA-13｜陈旧即版本不等｜alpha_normalized｜`derived(g, v) ⟺ g ≠ v`｜人话：人话版本与当前版本不等，就是陈旧。｜公理：AX-HASH
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET
@@ -45,13 +46,12 @@
 - ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET
 - ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP
 - ONT-12｜无输入即效应｜alpha_normalized｜`effect(i) ⟺ In(i) = nil`｜人话：没有输入口，只把世界读进来。｜公理：AX-CANON-SUBSET
-- ONT-13｜表示件即生成元｜alpha_normalized｜`Rep(i) ⟺ i ∈ I ∧ (convert(i) ∨ project(i) ∨ normalize(i))`｜人话：表示件就是基础件里换形、投影、归一的生成元。｜公理：AX-REP
 - ONT-15｜计划排的都是设备｜alpha_normalized｜`plan.component(c) ⟺ plan.of(c) ⊆ D`｜人话：计划里排的都是设备才算组件计划。｜公理：AX-CANON-SUBSET
 - ONT-16｜参数即规格非空｜alpha_normalized｜`param(c) ⟺ spec(c) ≠ nil`｜人话：规格里写着可调的值，就是参数。｜公理：AX-CANON-SUBSET
 - ONT-17｜验收即挂门｜alpha_normalized｜`accepts(c) ⟺ gate(c) ≠ nil`｜人话：组件自带一道验收门。｜公理：AX-CANON-SUBSET
 - ONT-18｜换形即口不同且可逆｜alpha_normalized｜`convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id`｜人话：口不同且换得回来，才是换形。｜公理：AX-REP
 - ONT-19｜投影即同口且幂等｜alpha_normalized｜`project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i`｜人话：同口进出且投两次如一次，才是投影。｜公理：AX-REP
-- ONT-20｜归一即输出规范且幂等｜alpha_normalized｜`normalize(i) ⟺ canon(Out(i)) = Out(i) ∧ after(i, i) = i`｜人话：输出已是规范形且归一再归一不变，才是归一。｜公理：AX-REP
+- ONT-20｜归一即输出规范且幂等｜alpha_normalized｜`normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i`｜人话：输出值已是规范形且归一再归一不变，才是归一。｜公理：AX-REP
 - ONT-21｜桥接两形｜alpha_normalized｜`bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2`｜人话：两头格式不同、由换形件接上，就是桥。｜公理：AX-REP
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
