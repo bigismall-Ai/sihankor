@@ -544,15 +544,14 @@ term = "wiring"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "edges"
+name = "edge.all"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 type = ""
 term = "wiring"
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
-
+note = "下挂名词位：某个东西的全部边（一元；筛选就是这个参数，不另立符号）。"
 [[symbol]]
 name = "effect"
 kind = "predicate"

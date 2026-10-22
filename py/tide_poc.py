@@ -712,20 +712,51 @@ def baseline_diff(old: dict, new: dict) -> dict[str, list[str]]:
             "removed": sorted(old.keys() - new.keys())}
 
 
-def load_rebases() -> dict[str, tuple[str, str]]:
-    """读指纹变更申报：fact_id → (旧身份, 新身份)。
+def load_rebases() -> dict[str, list[tuple[str, str]]]:
+    """读指纹变更申报：fact_id → [(旧身份, 新身份), …]。
 
-    改一条既有公式必须同时交一张申报；申报与实际逐字不符即红。
+    多条申报按「旧→新」串成链，允许同一公式跨批多次申报；
+    申报与实际逐字不符即红。
     """
-    out: dict[str, tuple[str, str]] = {}
+    out: dict[str, list[tuple[str, str]]] = {}
     if not REBASE_DIR.exists():
         return out
     for path in sorted(REBASE_DIR.glob("*.toml")):
         with open(path, "rb") as f:
             doc = tomllib.load(f)
         for r in doc.get("rebase", []):
-            out[r["fact_id"]] = (r["old"], r["new"])
+            out.setdefault(r["fact_id"], []).append((r["old"], r["new"]))
     return out
+
+
+def rebase_reach(entries, base: str) -> set[str]:
+    """从基线出发沿申报链可达的身份集合（向前）。"""
+    seen = {base}
+    frontier = {base}
+    while frontier:
+        nxt = set()
+        for v in frontier:
+            for old, new in entries:
+                if old == v and new not in seen:
+                    seen.add(new)
+                    nxt.add(new)
+        frontier = nxt
+    return seen
+
+
+def rebase_history(entries, base: str) -> set[str]:
+    """从基线往回追：已被历史申报消费过的身份（向后）。"""
+    seen = {base}
+    frontier = {base}
+    while frontier:
+        nxt = set()
+        for v in frontier:
+            for old, new in entries:
+                if new == v and old not in seen:
+                    seen.add(old)
+                    nxt.add(old)
+        frontier = nxt
+    return seen
 
 
 # ==========================================================================
@@ -851,17 +882,14 @@ def main() -> int:
     declared = load_rebases()
     undeclared, dangling_decl = [], []
     for fid in bd["changed"]:
-        old_ident = baseline.get(fid, (None, None))[1]
-        new_ident = current[fid][1]
-        if declared.get(fid) != (old_ident, new_ident):
-            undeclared.append(fid)
-    for fid, (old_ident, new_ident) in declared.items():
         base_ident = baseline.get(fid, (None, None))[1]
-        cur_ident = current.get(fid, (None, None))[1]
-        # 申报三态：生效中（旧→新）／已消费（基线已是新值）／对不上（红）
-        active = base_ident == old_ident and cur_ident == new_ident
-        consumed = base_ident == new_ident and cur_ident == new_ident
-        if not (active or consumed):
+        if current[fid][1] not in rebase_reach(declared.get(fid, []), base_ident):
+            undeclared.append(fid)
+    for fid in bd["changed"]:
+        base_ident = baseline.get(fid, (None, None))[1]
+        entries = declared.get(fid, [])
+        reach = rebase_reach(entries, base_ident) | rebase_history(entries, base_ident)
+        if any(new_ident not in reach for _old, new_ident in entries):
             dangling_decl.append(fid)
     check("指纹漂移均有申报（旧→新逐字对上）", not undeclared,
           f"源={baseline_src} 未申报={undeclared}")

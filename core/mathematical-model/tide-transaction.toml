@@ -104,7 +104,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
-expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1"
+expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1"
 gloss = "各走一趟就到头，不会停不下来。"
 derived_from = ["TID-03", "TID-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]

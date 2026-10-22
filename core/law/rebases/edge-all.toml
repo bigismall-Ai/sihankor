@@ -1,0 +1,14 @@
+# 指纹变更申报：边集改单数 edge.all（RUL edge-all）。
+[[rebase]]
+fact_id = "ONT-11"
+old = "si:07810cfe1a1b8df6"
+new = "si:1baf5fe1207434b5"
+reason = "edges → edge.all；数量改 count(edge.all(G))"
+ruling = "edge-all"
+
+[[rebase]]
+fact_id = "THM-01"
+old = "si:1a6ad0b93605abae"
+new = "si:a0a6680fb34fb604"
+reason = "edges → edge.all；数量改 count(edge.all(G))"
+ruling = "edge-all"

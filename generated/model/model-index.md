@@ -1,4 +1,4 @@
-<!-- source: ledger@90e3ededb22a3570 -->
+<!-- source: ledger@693d1ff5e2e8ea1d -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit) ∧ idempotent(audit)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -26,14 +26,14 @@
 - ONT-08｜效应只读世界｜alpha_normalized｜`effect(i) → sig(i) = (nil, Raw)`｜人话：效应件没有输入，只把世界读进来。｜公理：AX-CANON-SUBSET
 - ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP
 - ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET
-- ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edges(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP
+- ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(F) ⊆ M ∧ prov(F) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(F(v))) ∪ syms(F(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX
 - RT-04｜回指可解｜alpha_normalized｜`∀ v . resolvable(trace(v))`｜人话：每句人话的回指链要能走通，断链即隐边。｜公理：AX-PAIRING
 - RT-05｜新鲜｜alpha_normalized｜`stale.test(F) ⟺ prov(F) ≠ cur(material)`｜人话：材料改了版，公式这边是算出来的陈旧。｜公理：AX-HASH
 - RT-06｜翻译合拢｜alpha_normalized｜`aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale.test(F)`｜人话：覆盖齐、无走私、不陈旧，翻译这场潮才合拢。｜公理：AX-PAIRING、AX-LEX
-- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH
+- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH
 - THM-02｜增量即全量｜alpha_normalized｜`state(tide(x)) = state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH
 - THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS
 - THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET

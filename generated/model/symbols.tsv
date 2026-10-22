@@ -2,7 +2,7 @@ name	kind	arity	count	defined_in
 Affect	function	1	1	TID-01
 D	meta	0	3	
 F	meta	1	12	
-G	meta	0	7	GRA-01
+G	meta	0	8	GRA-01
 G_imp	meta	0	1	
 G_orch	meta	0	2	
 G_prov	meta	0	2	GRA-02
@@ -37,7 +37,7 @@ compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
 consumed	function	1	1	
 convert	predicate	1	2	
-count	function	1	2	
+count	function	1	3	
 covered	predicate	1	1	
 cur	function	1	1	
 cycle	predicate	1	1	
@@ -50,7 +50,7 @@ dup	predicate	2	1	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	1	
 edge	function	2	1	
-edges	function	1	2	
+edge.all	function	1	2	
 effect	predicate	1	1	
 flow.record	function	3	1	
 fold	function	2	2	

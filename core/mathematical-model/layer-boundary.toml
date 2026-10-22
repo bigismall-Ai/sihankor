@@ -86,7 +86,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ONT-11"
 semantic_label = "组件内部只搬信息"
-expression = "∀ c . ∀ e . e ∈ edges(plan.of(c)) → Rep(e)"
+expression = "∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)"
 gloss = "组件内部的连线只搬信息，不碰世界。"
 derived_from = ["ONT-09"]
 axiom_context = ["AX-REP"]
