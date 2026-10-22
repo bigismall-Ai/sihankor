@@ -506,13 +506,13 @@ note = "下挂动词：记一条回执（四元）。"
 
 [[symbol]]
 name = "ebb.check"
-kind = "predicate"
+kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 type = ""
 term = "receipt"
-note = "下挂动词：这条落潮是不是它（一元判断）。"
+note = "下挂动词：取回这条落潮的回执（一元，返回值位出现）。"
 
 [[symbol]]
 name = "ebb.all"

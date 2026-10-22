@@ -404,14 +404,17 @@ def main(argv: list[str]) -> int:
             arity_bad.append(f"{name}（式子 {'/'.join(map(str, observed))} 元，表里 "
                              f"{'/'.join(map(str, declared))} 元）")
         elif len(declared) > 1:
-            double.append(f"{name} 同名双读 {'/'.join(map(str, declared))}（候裁，不判红）")
+            double.append(f"{name} 同名双读 {'/'.join(map(str, declared))}（一名一义，拆开再入表）")
     if arity_bad:
         problems.append(f"同名参数个数对不上：{'；'.join(arity_bad)}")
 
-    unused = sorted(set(table) - set(symbols))
+    # 零元符号以裸名出现（如 count(ebb.all)）也算用到：变量表里出现过即可。
+    zero_ary = {n for n, row in table.items() if arity_of(row) == [0]}
+    used_bare = zero_ary & set(variables)
+    unused = sorted(set(table) - set(symbols) - used_bare)
     if unused:
         yellows.append(f"表里有、公式里没用：{'、'.join(unused)}")
-    yellows += double
+    problems += double
 
     for name in sorted(set(symbols) & set(table)):
         kind = table[name].get("kind")
