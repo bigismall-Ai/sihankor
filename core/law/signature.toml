@@ -495,14 +495,34 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-02。"
 
 [[symbol]]
-name = "ebb"
+name = "ebb.record"
 kind = "function"
-arity = [1, 4]
+arity = 4
 defined_in = ""
 status = "proposed"
 type = ""
 term = "receipt"
-note = "项位被套用，按函数记；同名双读（1／4 元），候裁；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+note = "下挂动词：记一条回执（四元）。"
+
+[[symbol]]
+name = "ebb.check"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "receipt"
+note = "下挂动词：这条落潮是不是它（一元判断）。"
+
+[[symbol]]
+name = "ebb.all"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = "receipt"
+note = "下挂名词位：全部回执（集合，零元）。"
 
 [[symbol]]
 name = "edge"
@@ -773,16 +793,6 @@ status = "proposed"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "plan"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-type = ""
-term = "plan"
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 2 处（按值引用，不计元数）。"
 
 [[symbol]]
 name = "plan.of"

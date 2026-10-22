@@ -66,7 +66,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "TID-04"
 semantic_label = "消回执"
-expression = "ebb(u, p, consumed(u), accept(u)) ∈ L"
+expression = "ebb.record(u, p, consumed(u), accept(u)) ∈ L"
 gloss = "落潮每条边都要回执。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
 
@@ -104,7 +104,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
-expression = "dag(G) → count(flow) + count(ebb) = 2 * edges ∧ recompute(u) ≤ 1"
+expression = "dag(G) → count(flow) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1"
 gloss = "各走一趟就到头，不会停不下来。"
 derived_from = ["TID-03", "TID-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
@@ -157,14 +157,14 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "AUD-04"
 semantic_label = "隐边"
-expression = "hidden(e) ⟺ ebb(e) ∈ L ∧ ¬(e ∈ G)"
+expression = "hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G)"
 gloss = "真跑过却没挂名的边。"
 axiom_context = ["AX-PAIRING"]
 
 [[formula]]
 fact_id = "AUD-05"
 semantic_label = "双向对齐"
-expression = "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb(e) ∈ L → e ∈ G"
+expression = "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G"
 gloss = "账与回执两头都要对得上。"
 derived_from = ["AUD-02", "AUD-04"]
 axiom_context = ["AX-PAIRING"]

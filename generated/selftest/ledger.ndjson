@@ -4,269 +4,269 @@
 {"hash": "529c0db132a13b88", "payload": {"fact_id": "AUD-02", "gloss": "在册却没人用的，是影子。", "identity": "si:eba3be6313206b91"}, "prev": "fbb17446e74cf156", "t": 3, "type": "gloss_registered"}
 {"hash": "2a7210d59750e592", "payload": {"ctx": ["AX-PAIRING"], "derived": [], "fact_id": "AUD-03", "identity": "si:b16795200c85b4c2", "tier": "alpha_normalized"}, "prev": "529c0db132a13b88", "t": 4, "type": "formula_registered"}
 {"hash": "552eff441c7c8c15", "payload": {"fact_id": "AUD-03", "gloss": "挂了名从没跑过的边。", "identity": "si:b16795200c85b4c2"}, "prev": "2a7210d59750e592", "t": 5, "type": "gloss_registered"}
-{"hash": "1e99402a49cf1949", "payload": {"ctx": ["AX-PAIRING"], "derived": [], "fact_id": "AUD-04", "identity": "si:1a6b1ba5b538b860", "tier": "alpha_normalized"}, "prev": "552eff441c7c8c15", "t": 6, "type": "formula_registered"}
-{"hash": "d26169d1733faff4", "payload": {"fact_id": "AUD-04", "gloss": "真跑过却没挂名的边。", "identity": "si:1a6b1ba5b538b860"}, "prev": "1e99402a49cf1949", "t": 7, "type": "gloss_registered"}
-{"hash": "4c6b1c5022961212", "payload": {"ctx": ["AX-PAIRING"], "derived": ["AUD-02", "AUD-04"], "fact_id": "AUD-05", "identity": "si:69bd5781bb57b5a9", "tier": "alpha_normalized"}, "prev": "d26169d1733faff4", "t": 8, "type": "formula_registered"}
-{"hash": "247cca53196b5e93", "payload": {"fact_id": "AUD-05", "gloss": "账与回执两头都要对得上。", "identity": "si:69bd5781bb57b5a9"}, "prev": "4c6b1c5022961212", "t": 9, "type": "gloss_registered"}
-{"hash": "71e8f5e0e926ed15", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "GRA-01", "identity": "si:afa6e8f705e6e3b5", "tier": "alpha_normalized"}, "prev": "247cca53196b5e93", "t": 10, "type": "formula_registered"}
-{"hash": "6e4904f350f28591", "payload": {"fact_id": "GRA-01", "gloss": "三条链合成一张依赖图。", "identity": "si:afa6e8f705e6e3b5"}, "prev": "71e8f5e0e926ed15", "t": 11, "type": "gloss_registered"}
-{"hash": "e9c4dd066307f7ba", "payload": {"ctx": ["AX-APPEND", "AX-HASH"], "derived": [], "fact_id": "GRA-02", "identity": "si:7a073e8d0ab0ef2d", "tier": "alpha_normalized"}, "prev": "6e4904f350f28591", "t": 12, "type": "formula_registered"}
-{"hash": "214cd5cb716e3e87", "payload": {"fact_id": "GRA-02", "gloss": "谁产出过什么，账本说了算。", "identity": "si:7a073e8d0ab0ef2d"}, "prev": "e9c4dd066307f7ba", "t": 13, "type": "gloss_registered"}
-{"hash": "c70f49b16297322f", "payload": {"ctx": ["AX-APPEND", "AX-HASH"], "derived": [], "fact_id": "GRA-03", "identity": "si:20ea94f07fd6862b", "tier": "alpha_normalized"}, "prev": "214cd5cb716e3e87", "t": 14, "type": "formula_registered"}
-{"hash": "db4c6ec4b32ee78c", "payload": {"fact_id": "GRA-03", "gloss": "反查现算，不存倒着的表。", "identity": "si:20ea94f07fd6862b"}, "prev": "c70f49b16297322f", "t": 15, "type": "gloss_registered"}
-{"hash": "23f029a7446f1cfc", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "GRA-04", "identity": "si:e414560b49ed0b6b", "tier": "alpha_normalized"}, "prev": "db4c6ec4b32ee78c", "t": 16, "type": "formula_registered"}
-{"hash": "71ce3665c65a1e18", "payload": {"fact_id": "GRA-04", "gloss": "编排出环，当场拒绝。", "identity": "si:e414560b49ed0b6b"}, "prev": "23f029a7446f1cfc", "t": 17, "type": "gloss_registered"}
-{"hash": "d7003166ccbd61cb", "payload": {"ctx": ["AX-HASH", "AX-ALPHA"], "derived": [], "fact_id": "NPL-01", "identity": "si:efb93d63bb9971a2", "tier": "alpha_normalized"}, "prev": "71ce3665c65a1e18", "t": 18, "type": "formula_registered"}
-{"hash": "fe34c49b099d5740", "payload": {"fact_id": "NPL-01", "gloss": "铭牌：口、规格、出处。", "identity": "si:efb93d63bb9971a2"}, "prev": "d7003166ccbd61cb", "t": 19, "type": "gloss_registered"}
-{"hash": "46e91102efd9ba09", "payload": {"ctx": ["AX-HASH", "AX-ALPHA"], "derived": ["NPL-01"], "fact_id": "NPL-02", "identity": "si:e387f8ab87853ccd", "tier": "alpha_normalized"}, "prev": "fe34c49b099d5740", "t": 20, "type": "formula_registered"}
-{"hash": "ac2eefb9aff847d6", "payload": {"fact_id": "NPL-02", "gloss": "同口同规格，登记即拒。", "identity": "si:e387f8ab87853ccd"}, "prev": "46e91102efd9ba09", "t": 21, "type": "gloss_registered"}
-{"hash": "ae5ac99ed028a292", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "NPL-03", "identity": "si:2daeb4bbb903bfa8", "tier": "alpha_normalized"}, "prev": "ac2eefb9aff847d6", "t": 22, "type": "formula_registered"}
-{"hash": "b09326acb8be5bc4", "payload": {"fact_id": "NPL-03", "gloss": "拿不准的退人，不自动合并。", "identity": "si:2daeb4bbb903bfa8"}, "prev": "ae5ac99ed028a292", "t": 23, "type": "gloss_registered"}
-{"hash": "63c1056f55aacfc3", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "NPL-04", "identity": "si:94e3063128467ba8", "tier": "alpha_normalized"}, "prev": "b09326acb8be5bc4", "t": 24, "type": "formula_registered"}
-{"hash": "3c4a4a5229046306", "payload": {"fact_id": "NPL-04", "gloss": "同口不同规格，可以共存。", "identity": "si:94e3063128467ba8"}, "prev": "63c1056f55aacfc3", "t": 25, "type": "gloss_registered"}
-{"hash": "498f15c1907b5448", "payload": {"ctx": ["AX-HASH", "AX-ALPHA"], "derived": [], "fact_id": "NPL-05", "identity": "si:b2d2a5a96365b573", "tier": "alpha_normalized"}, "prev": "3c4a4a5229046306", "t": 26, "type": "formula_registered"}
-{"hash": "97fff04f6916b445", "payload": {"fact_id": "NPL-05", "gloss": "身份认规格文，不认人起的名。", "identity": "si:b2d2a5a96365b573"}, "prev": "498f15c1907b5448", "t": 27, "type": "gloss_registered"}
-{"hash": "575c49d6f6be04fe", "payload": {"ctx": ["AX-PAIRING"], "derived": [], "fact_id": "NPL-06", "identity": "si:7c7209c34468ec5b", "tier": "alpha_normalized"}, "prev": "97fff04f6916b445", "t": 28, "type": "formula_registered"}
-{"hash": "a9f5b96195fb355d", "payload": {"fact_id": "NPL-06", "gloss": "查重两道门：进门拦、大潮扫。", "identity": "si:7c7209c34468ec5b"}, "prev": "575c49d6f6be04fe", "t": 29, "type": "gloss_registered"}
-{"hash": "4b96d53c8e9d436b", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-01", "identity": "si:df99c867bbb9fe9e", "tier": "alpha_normalized"}, "prev": "a9f5b96195fb355d", "t": 30, "type": "formula_registered"}
-{"hash": "18eba107b6dee3b2", "payload": {"fact_id": "ONT-01", "gloss": "基础件都标明吃进什么、吐出什么。", "identity": "si:df99c867bbb9fe9e"}, "prev": "4b96d53c8e9d436b", "t": 31, "type": "gloss_registered"}
-{"hash": "da5f7676576a2908", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-02", "identity": "si:e936eef8f191dd86", "tier": "alpha_normalized"}, "prev": "18eba107b6dee3b2", "t": 32, "type": "formula_registered"}
-{"hash": "ee14f34fbb84ef1f", "payload": {"fact_id": "ONT-02", "gloss": "设备只引用基础件，互相不通气。", "identity": "si:e936eef8f191dd86"}, "prev": "da5f7676576a2908", "t": 33, "type": "gloss_registered"}
-{"hash": "bfd2faed7a63df68", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-03", "identity": "si:e4e2632d6fa44dee", "tier": "alpha_normalized"}, "prev": "ee14f34fbb84ef1f", "t": 34, "type": "formula_registered"}
-{"hash": "a58a927852d07db4", "payload": {"fact_id": "ONT-03", "gloss": "拼装只许总台动手。", "identity": "si:e4e2632d6fa44dee"}, "prev": "bfd2faed7a63df68", "t": 35, "type": "gloss_registered"}
-{"hash": "2f1bf4a66144c80c", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-04", "identity": "si:6d56bb3d31f488b1", "tier": "alpha_normalized"}, "prev": "a58a927852d07db4", "t": 36, "type": "formula_registered"}
-{"hash": "0ca2951b4c19ec0c", "payload": {"fact_id": "ONT-04", "gloss": "口子对不上就接不上，接缝必须显式。", "identity": "si:6d56bb3d31f488b1"}, "prev": "2f1bf4a66144c80c", "t": 37, "type": "gloss_registered"}
-{"hash": "ebdad9cbb69279c3", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-05", "identity": "si:c1628538fc211e1e", "tier": "alpha_normalized"}, "prev": "0ca2951b4c19ec0c", "t": 38, "type": "formula_registered"}
-{"hash": "8b12eb6f4c0b67da", "payload": {"fact_id": "ONT-05", "gloss": "换格式必须过桥，桥本身是基础件。", "identity": "si:c1628538fc211e1e"}, "prev": "ebdad9cbb69279c3", "t": 39, "type": "gloss_registered"}
-{"hash": "bb420400ed7bfffc", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-06", "identity": "si:80a40f2b80322a35", "tier": "alpha_normalized"}, "prev": "8b12eb6f4c0b67da", "t": 40, "type": "formula_registered"}
-{"hash": "e962713eb6b15805", "payload": {"fact_id": "ONT-06", "gloss": "换个编码必须能换得回来。", "identity": "si:80a40f2b80322a35"}, "prev": "bb420400ed7bfffc", "t": 41, "type": "gloss_registered"}
-{"hash": "aebf7d00ffe40c1b", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-07", "identity": "si:f852cd59eeb3868c", "tier": "alpha_normalized"}, "prev": "e962713eb6b15805", "t": 42, "type": "formula_registered"}
-{"hash": "4b252a534c2e1aac", "payload": {"fact_id": "ONT-07", "gloss": "投一次和投两次一样，归一再归一不变。", "identity": "si:f852cd59eeb3868c"}, "prev": "aebf7d00ffe40c1b", "t": 43, "type": "gloss_registered"}
-{"hash": "29970b310049bf2a", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-08", "identity": "si:7f64bc5bc076de38", "tier": "alpha_normalized"}, "prev": "4b252a534c2e1aac", "t": 44, "type": "formula_registered"}
-{"hash": "2db25849245166e7", "payload": {"fact_id": "ONT-08", "gloss": "效应件没有输入，只把世界读进来。", "identity": "si:7f64bc5bc076de38"}, "prev": "29970b310049bf2a", "t": 45, "type": "gloss_registered"}
-{"hash": "909abe68ca03ed89", "payload": {"ctx": ["AX-REP"], "derived": [], "fact_id": "ONT-09", "identity": "si:0b7439f68b99863c", "tier": "alpha_normalized"}, "prev": "2db25849245166e7", "t": 46, "type": "formula_registered"}
-{"hash": "22a62ab51303ac6d", "payload": {"fact_id": "ONT-09", "gloss": "换形、投影、归一只搬信息，都算表示件。", "identity": "si:0b7439f68b99863c"}, "prev": "909abe68ca03ed89", "t": 47, "type": "gloss_registered"}
-{"hash": "40218779356654da", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-10", "identity": "si:870e4610f9140bf0", "tier": "alpha_normalized"}, "prev": "22a62ab51303ac6d", "t": 48, "type": "formula_registered"}
-{"hash": "eb9aaf8d1955780c", "payload": {"fact_id": "ONT-10", "gloss": "组件就是计划、参数、验收三件齐，缺一不可。", "identity": "si:870e4610f9140bf0"}, "prev": "40218779356654da", "t": 49, "type": "gloss_registered"}
-{"hash": "013df177987ff4de", "payload": {"ctx": ["AX-REP"], "derived": ["ONT-09"], "fact_id": "ONT-11", "identity": "si:07810cfe1a1b8df6", "tier": "alpha_normalized"}, "prev": "eb9aaf8d1955780c", "t": 50, "type": "formula_registered"}
-{"hash": "ff0d3cbc6a979852", "payload": {"fact_id": "ONT-11", "gloss": "组件内部的连线只搬信息，不碰世界。", "identity": "si:07810cfe1a1b8df6"}, "prev": "013df177987ff4de", "t": 51, "type": "gloss_registered"}
-{"hash": "00c47fcb03181600", "payload": {"ctx": ["AX-HASH"], "derived": ["GRA-02"], "fact_id": "RT-01", "identity": "si:0fb51a22782f3ffc", "tier": "alpha_normalized"}, "prev": "ff0d3cbc6a979852", "t": 52, "type": "formula_registered"}
-{"hash": "e1b8b1218488a9ab", "payload": {"fact_id": "RT-01", "gloss": "公式认精矿不认土，认材料的规范格式指纹。", "identity": "si:0fb51a22782f3ffc"}, "prev": "00c47fcb03181600", "t": 53, "type": "gloss_registered"}
-{"hash": "79ffda83ea5ad51d", "payload": {"ctx": ["AX-PAIRING"], "derived": ["AUD-05"], "fact_id": "RT-02", "identity": "si:59832d98fb9655ec", "tier": "alpha_normalized"}, "prev": "e1b8b1218488a9ab", "t": 54, "type": "formula_registered"}
-{"hash": "046a9452ef0180d8", "payload": {"fact_id": "RT-02", "gloss": "炼过的话必有回声，丢了就是静默丢失。", "identity": "si:59832d98fb9655ec"}, "prev": "79ffda83ea5ad51d", "t": 55, "type": "gloss_registered"}
-{"hash": "fcc7a678e61e8d4c", "payload": {"ctx": ["AX-LEX"], "derived": [], "fact_id": "RT-03", "identity": "si:a94130e4056456ca", "tier": "alpha_normalized"}, "prev": "046a9452ef0180d8", "t": 56, "type": "formula_registered"}
-{"hash": "aed7e6a2cabada85", "payload": {"fact_id": "RT-03", "gloss": "人话里的词要么矿里有，要么公式里有。", "identity": "si:a94130e4056456ca"}, "prev": "fcc7a678e61e8d4c", "t": 57, "type": "gloss_registered"}
-{"hash": "22eec8d3d7912972", "payload": {"ctx": ["AX-PAIRING"], "derived": ["AUD-04"], "fact_id": "RT-04", "identity": "si:159429013c25b7b0", "tier": "alpha_normalized"}, "prev": "aed7e6a2cabada85", "t": 58, "type": "formula_registered"}
-{"hash": "76bfc8c823875fda", "payload": {"fact_id": "RT-04", "gloss": "每句人话的回指链要能走通，断链即隐边。", "identity": "si:159429013c25b7b0"}, "prev": "22eec8d3d7912972", "t": 59, "type": "gloss_registered"}
-{"hash": "59b090f6cca5ef73", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": [], "fact_id": "TID-03", "identity": "si:17d454bd696fcce9", "tier": "alpha_normalized"}, "prev": "76bfc8c823875fda", "t": 60, "type": "formula_registered"}
-{"hash": "fc56c7c9d108008f", "payload": {"fact_id": "TID-03", "gloss": "涨潮每一步都记账。", "identity": "si:17d454bd696fcce9"}, "prev": "59b090f6cca5ef73", "t": 61, "type": "gloss_registered"}
-{"hash": "2e005b2f6eea4ac1", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": [], "fact_id": "TID-04", "identity": "si:311d7ca546ccbf71", "tier": "alpha_normalized"}, "prev": "fc56c7c9d108008f", "t": 62, "type": "formula_registered"}
-{"hash": "005dc2d5326d4581", "payload": {"fact_id": "TID-04", "gloss": "落潮每条边都要回执。", "identity": "si:311d7ca546ccbf71"}, "prev": "2e005b2f6eea4ac1", "t": 63, "type": "gloss_registered"}
-{"hash": "43c59539eda7a157", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-03", "TID-04"], "fact_id": "TID-05", "identity": "si:9159eec0fa8a6d6d", "tier": "alpha_normalized"}, "prev": "005dc2d5326d4581", "t": 64, "type": "formula_registered"}
-{"hash": "71163b98a5f3cda1", "payload": {"fact_id": "TID-05", "gloss": "喊话都有回声，且回声对得上号。", "identity": "si:9159eec0fa8a6d6d"}, "prev": "43c59539eda7a157", "t": 65, "type": "gloss_registered"}
-{"hash": "a9a930e91dc97507", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-05"], "fact_id": "TID-06", "identity": "si:16a3637300676e3c", "tier": "alpha_normalized"}, "prev": "71163b98a5f3cda1", "t": 66, "type": "formula_registered"}
-{"hash": "439dfefc59fa0c9f", "payload": {"fact_id": "TID-06", "gloss": "合拢才落账，不合拢全退。", "identity": "si:16a3637300676e3c"}, "prev": "a9a930e91dc97507", "t": 67, "type": "gloss_registered"}
-{"hash": "bb5cf6bd54317b60", "payload": {"ctx": ["AX-APPEND", "AX-GLOSS"], "derived": ["TID-06"], "fact_id": "THM-03", "identity": "si:bfc0ae1c6f0f5a02", "tier": "alpha_normalized"}, "prev": "439dfefc59fa0c9f", "t": 68, "type": "formula_registered"}
-{"hash": "1be11293b61a479c", "payload": {"fact_id": "THM-03", "gloss": "失败的潮不留账，陈旧是算出来的。", "identity": "si:bfc0ae1c6f0f5a02"}, "prev": "bb5cf6bd54317b60", "t": 69, "type": "gloss_registered"}
-{"hash": "e25a3afe6afa17c6", "payload": {"ctx": ["AX-HASH"], "derived": ["THM-03"], "fact_id": "RT-05", "identity": "si:0f3fa404ee38f39f", "tier": "alpha_normalized"}, "prev": "1be11293b61a479c", "t": 70, "type": "formula_registered"}
-{"hash": "21e69b06d2d7acaa", "payload": {"fact_id": "RT-05", "gloss": "材料改了版，公式这边是算出来的陈旧。", "identity": "si:0f3fa404ee38f39f"}, "prev": "e25a3afe6afa17c6", "t": 71, "type": "gloss_registered"}
-{"hash": "5ea7c4f0e889844c", "payload": {"ctx": ["AX-PAIRING", "AX-LEX"], "derived": ["TID-05", "RT-02", "RT-03"], "fact_id": "RT-06", "identity": "si:b4d97a08d63fe405", "tier": "alpha_normalized"}, "prev": "21e69b06d2d7acaa", "t": 72, "type": "formula_registered"}
-{"hash": "2caf923a6ea9e2f3", "payload": {"fact_id": "RT-06", "gloss": "覆盖齐、无走私、不陈旧，翻译这场潮才合拢。", "identity": "si:b4d97a08d63fe405"}, "prev": "5ea7c4f0e889844c", "t": 73, "type": "gloss_registered"}
-{"hash": "b8f7a3785a68d941", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-03", "TID-04"], "fact_id": "THM-01", "identity": "si:e8f09cb47879d1c0", "tier": "alpha_normalized"}, "prev": "2caf923a6ea9e2f3", "t": 74, "type": "formula_registered"}
-{"hash": "cc746bbe899a3a83", "payload": {"fact_id": "THM-01", "gloss": "各走一趟就到头，不会停不下来。", "identity": "si:e8f09cb47879d1c0"}, "prev": "b8f7a3785a68d941", "t": 75, "type": "gloss_registered"}
-{"hash": "fd920817cd344d43", "payload": {"ctx": ["AX-HASH"], "derived": [], "fact_id": "TID-02", "identity": "si:c359656ba7ab9e5e", "tier": "alpha_normalized"}, "prev": "cc746bbe899a3a83", "t": 76, "type": "formula_registered"}
-{"hash": "fda35cb3272c7133", "payload": {"fact_id": "TID-02", "gloss": "输出没变，波就地停下。", "identity": "si:c359656ba7ab9e5e"}, "prev": "fd920817cd344d43", "t": 77, "type": "gloss_registered"}
-{"hash": "b85b0d88941de419", "payload": {"ctx": ["AX-HASH"], "derived": ["TID-02", "TID-06"], "fact_id": "THM-02", "identity": "si:6ce18e17044194d6", "tier": "alpha_normalized"}, "prev": "fda35cb3272c7133", "t": 78, "type": "formula_registered"}
-{"hash": "ec7d970dd75b6e83", "payload": {"fact_id": "THM-02", "gloss": "增量算完等于从头全算。", "identity": "si:6ce18e17044194d6"}, "prev": "b85b0d88941de419", "t": 79, "type": "gloss_registered"}
-{"hash": "d8fb2b54f79a08b4", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": ["ONT-08"], "fact_id": "THM-04", "identity": "si:3e02c6b96925b342", "tier": "alpha_normalized"}, "prev": "ec7d970dd75b6e83", "t": 80, "type": "formula_registered"}
-{"hash": "efad70e23a350e57", "payload": {"fact_id": "THM-04", "gloss": "组件纯不纯，看每台设备纯不纯。", "identity": "si:3e02c6b96925b342"}, "prev": "d8fb2b54f79a08b4", "t": 81, "type": "gloss_registered"}
-{"hash": "270aa97d783d0315", "payload": {"ctx": ["AX-HASH"], "derived": ["GRA-01", "ONT-04"], "fact_id": "TID-01", "identity": "si:e69dc3be312090b8", "tier": "alpha_normalized"}, "prev": "efad70e23a350e57", "t": 82, "type": "formula_registered"}
-{"hash": "9a3743b6b3736a39", "payload": {"fact_id": "TID-01", "gloss": "改动波及谁，沿正向闭包现算。", "identity": "si:e69dc3be312090b8"}, "prev": "270aa97d783d0315", "t": 83, "type": "gloss_registered"}
-{"hash": "ebc88737afc74e59", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-05"], "fact_id": "TID-07", "identity": "si:3e7f0872502c8e10", "tier": "alpha_normalized"}, "prev": "9a3743b6b3736a39", "t": 84, "type": "formula_registered"}
-{"hash": "8944a3c557fee0a4", "payload": {"fact_id": "TID-07", "gloss": "合没合拢，重放账本就能判。", "identity": "si:3e7f0872502c8e10"}, "prev": "ebc88737afc74e59", "t": 85, "type": "gloss_registered"}
-{"hash": "ad38b8126504a2c6", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "TID-08", "identity": "si:536b60d463d46cbb", "tier": "alpha_normalized"}, "prev": "8944a3c557fee0a4", "t": 86, "type": "formula_registered"}
-{"hash": "d1ceaa7a3fc92f01", "payload": {"fact_id": "TID-08", "gloss": "手写身份证不能当上游。", "identity": "si:536b60d463d46cbb"}, "prev": "ad38b8126504a2c6", "t": 87, "type": "gloss_registered"}
-{"hash": "145210be435d3932", "payload": {"ctx": ["AX-ALPHA"], "derived": [], "fact_id": "TMP-ALPHA-1", "identity": "si:3094908dd17fac4f", "tier": "alpha_normalized"}, "prev": "d1ceaa7a3fc92f01", "t": 88, "type": "formula_registered"}
-{"hash": "1187e4a6a32b2571", "payload": {"fact_id": "TMP-ALPHA-1", "gloss": "换名不换事。", "identity": "si:3094908dd17fac4f"}, "prev": "145210be435d3932", "t": 89, "type": "gloss_registered"}
-{"hash": "3d48bf686395650e", "payload": {"collides_with": "TMP-ALPHA-1", "fact_id": "TMP-ALPHA-2", "reason": "NAME_COLLISION"}, "prev": "1187e4a6a32b2571", "t": 90, "type": "register_rejected"}
-{"hash": "bce32b1577f1c59f", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "TMP-UNSUP", "identity": "human:TMP-UNSUP", "tier": "unsupported"}, "prev": "3d48bf686395650e", "t": 91, "type": "formula_registered"}
-{"hash": "94c84bfd0d547599", "payload": {"fact_id": "TMP-UNSUP", "signed_by": null, "warning": "解析器不认这条式子：身份由人显式命名，机械派生被禁止。"}, "prev": "bce32b1577f1c59f", "t": 92, "type": "identity_underivable"}
-{"hash": "301425b79d4431ae", "payload": {"fact_id": "TMP-UNSUP", "gloss": "越界式子退人。", "identity": "human:TMP-UNSUP"}, "prev": "94c84bfd0d547599", "t": 93, "type": "gloss_registered"}
-{"hash": "00cec51b0639fd21", "payload": {"ctx": ["AX-ALPHA"], "derived": [], "fact_id": "TMP-SIGNED", "identity": "human:TMP-SIGNED", "tier": "unsupported"}, "prev": "301425b79d4431ae", "t": 94, "type": "formula_registered"}
-{"hash": "2238288ce914b6ac", "payload": {"fact_id": "TMP-SIGNED", "signed_by": "human:test", "warning": "解析器不认这条式子：身份由人显式命名，机械派生被禁止。"}, "prev": "00cec51b0639fd21", "t": 95, "type": "identity_underivable"}
-{"hash": "d09ac5001877aff5", "payload": {"ctx": ["AX-ALPHA"], "derived": [], "fact_id": "TMP-BADG", "identity": "si:6aafc0dd4dd5a9a1", "tier": "alpha_normalized"}, "prev": "2238288ce914b6ac", "t": 96, "type": "formula_registered"}
-{"hash": "54f260eef84d57cd", "payload": {"fact_id": "TMP-BADG", "gloss": "MOC 裁定 2026 的规矩", "why": "禁词 裁定"}, "prev": "d09ac5001877aff5", "t": 97, "type": "gloss_rejected"}
-{"hash": "15f8bc872c08acdd", "payload": {"fact_id": "GRA-02", "new": "si:f7d93d050ebc2f85", "old": "si:7a073e8d0ab0ef2d"}, "prev": "54f260eef84d57cd", "t": 98, "type": "identity_updated"}
-{"hash": "8f6f60c0ef98e1cf", "payload": {"fact_id": "GRA-03", "new": "si:3da2f19b7fe07d03", "old": "si:20ea94f07fd6862b"}, "prev": "15f8bc872c08acdd", "t": 99, "type": "identity_updated"}
-{"hash": "b84bb4dd5ef66c50", "payload": {"fact_id": "NPL-01", "new": "si:90f2f144cf3498b3", "old": "si:efb93d63bb9971a2"}, "prev": "8f6f60c0ef98e1cf", "t": 100, "type": "identity_updated"}
-{"hash": "d3ac09ff5a51480b", "payload": {"fact_id": "NPL-02", "new": "si:b5769cc1cb595fa7", "old": "si:e387f8ab87853ccd"}, "prev": "b84bb4dd5ef66c50", "t": 101, "type": "identity_updated"}
-{"hash": "7138539853aafdfd", "payload": {"fact_id": "NPL-05", "new": "si:bdec9bdaac1c7b6a", "old": "si:b2d2a5a96365b573"}, "prev": "d3ac09ff5a51480b", "t": 102, "type": "identity_updated"}
-{"hash": "ea1d0d35c0b28d01", "payload": {"fact_id": "RT-01", "new": "si:31bc103d3f57d9cc", "old": "si:0fb51a22782f3ffc"}, "prev": "7138539853aafdfd", "t": 103, "type": "identity_updated"}
-{"hash": "8f80168a9cf4a5ec", "payload": {"fact_id": "TID-03", "new": "si:d5ebcddb493fa3c1", "old": "si:17d454bd696fcce9"}, "prev": "ea1d0d35c0b28d01", "t": 104, "type": "identity_updated"}
-{"hash": "d1d8ce5e8a8c41b3", "payload": {"fact_id": "TID-04", "new": "si:df75f27fce272333", "old": "si:311d7ca546ccbf71"}, "prev": "8f80168a9cf4a5ec", "t": 105, "type": "identity_updated"}
-{"hash": "e0e1af5c82d31198", "payload": {"fact_id": "TID-05", "new": "si:d69ade19b47a6467", "old": "si:9159eec0fa8a6d6d"}, "prev": "d1d8ce5e8a8c41b3", "t": 106, "type": "identity_updated"}
-{"hash": "102aeb16312f0327", "payload": {"fact_id": "TID-06", "new": "si:f67544c68bae1832", "old": "si:16a3637300676e3c"}, "prev": "e0e1af5c82d31198", "t": 107, "type": "identity_updated"}
-{"hash": "0e6ee0da7176b9bc", "payload": {"fact_id": "THM-03", "new": "si:0c544e42494e0639", "old": "si:bfc0ae1c6f0f5a02"}, "prev": "102aeb16312f0327", "t": 108, "type": "identity_updated"}
-{"hash": "77a49b316ceab41c", "payload": {"fact_id": "RT-05", "new": "si:5c1420a83c6fa3bc", "old": "si:0f3fa404ee38f39f"}, "prev": "0e6ee0da7176b9bc", "t": 109, "type": "identity_updated"}
-{"hash": "2cb00bd7cdbacd3f", "payload": {"fact_id": "RT-06", "new": "si:6b14c9289d6e5b84", "old": "si:b4d97a08d63fe405"}, "prev": "77a49b316ceab41c", "t": 110, "type": "identity_updated"}
-{"hash": "20e4239b00add86d", "payload": {"fact_id": "THM-01", "new": "si:456243c9e1a514e1", "old": "si:e8f09cb47879d1c0"}, "prev": "2cb00bd7cdbacd3f", "t": 111, "type": "identity_updated"}
-{"hash": "3a046a160016a87b", "payload": {"fact_id": "TID-02", "new": "si:1ec3e3a8d2880918", "old": "si:c359656ba7ab9e5e"}, "prev": "20e4239b00add86d", "t": 112, "type": "identity_updated"}
-{"hash": "9b4b6ebfe82028d6", "payload": {"fact_id": "THM-02", "new": "si:da0d5bbaeeaa07b5", "old": "si:6ce18e17044194d6"}, "prev": "3a046a160016a87b", "t": 113, "type": "identity_updated"}
-{"hash": "159186fa886ff6d0", "payload": {"fact_id": "TID-01", "new": "si:8f076096853c9384", "old": "si:e69dc3be312090b8"}, "prev": "9b4b6ebfe82028d6", "t": 114, "type": "identity_updated"}
-{"hash": "8addf53521445efc", "payload": {"fact_id": "TID-07", "new": "si:e1bf56fc541060b0", "old": "si:3e7f0872502c8e10"}, "prev": "159186fa886ff6d0", "t": 115, "type": "identity_updated"}
-{"hash": "91ac0f242d88f87d", "payload": {"from": "AX-APPEND", "out": "d787a774c950b190", "to": "GRA-02"}, "prev": "8addf53521445efc", "t": 116, "type": "flow"}
-{"hash": "51b75958ba4b6c4d", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "GRA-02"}, "prev": "91ac0f242d88f87d", "t": 117, "type": "flow"}
-{"hash": "1c06516f170300d5", "payload": {"from": "AX-APPEND", "out": "d787a774c950b190", "to": "GRA-03"}, "prev": "51b75958ba4b6c4d", "t": 118, "type": "flow"}
-{"hash": "423e1b8f6e54fbc3", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "GRA-03"}, "prev": "1c06516f170300d5", "t": 119, "type": "flow"}
-{"hash": "76b2b52958b65694", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "NPL-01"}, "prev": "423e1b8f6e54fbc3", "t": 120, "type": "flow"}
-{"hash": "d3aa781c904ad847", "payload": {"from": "AX-ALPHA", "out": "37699e526629f3e5", "to": "NPL-01"}, "prev": "76b2b52958b65694", "t": 121, "type": "flow"}
-{"hash": "0f306c59934e0bd4", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "NPL-02"}, "prev": "d3aa781c904ad847", "t": 122, "type": "flow"}
-{"hash": "65af5db33701455f", "payload": {"from": "AX-ALPHA", "out": "37699e526629f3e5", "to": "NPL-02"}, "prev": "0f306c59934e0bd4", "t": 123, "type": "flow"}
-{"hash": "6b810921d79ab7e7", "payload": {"from": "NPL-01", "out": "si:90f2f144cf3498b3", "to": "NPL-02"}, "prev": "65af5db33701455f", "t": 124, "type": "flow"}
-{"hash": "de8f070ec8997486", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "NPL-05"}, "prev": "6b810921d79ab7e7", "t": 125, "type": "flow"}
-{"hash": "f7a93be167841907", "payload": {"from": "AX-ALPHA", "out": "37699e526629f3e5", "to": "NPL-05"}, "prev": "de8f070ec8997486", "t": 126, "type": "flow"}
-{"hash": "e099ddbce381771e", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "RT-01"}, "prev": "f7a93be167841907", "t": 127, "type": "flow"}
-{"hash": "816bd6cda42c0416", "payload": {"from": "GRA-02", "out": "si:f7d93d050ebc2f85", "to": "RT-01"}, "prev": "e099ddbce381771e", "t": 128, "type": "flow"}
-{"hash": "8f4f4b4e3e615e77", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-03"}, "prev": "816bd6cda42c0416", "t": 129, "type": "flow"}
-{"hash": "a29422b9d2306268", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-03"}, "prev": "8f4f4b4e3e615e77", "t": 130, "type": "flow"}
-{"hash": "84895014882598ca", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-04"}, "prev": "a29422b9d2306268", "t": 131, "type": "flow"}
-{"hash": "503a357ad22429e2", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-04"}, "prev": "84895014882598ca", "t": 132, "type": "flow"}
-{"hash": "ac1786b0a3a9b079", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-05"}, "prev": "503a357ad22429e2", "t": 133, "type": "flow"}
-{"hash": "137cd074377bc348", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-05"}, "prev": "ac1786b0a3a9b079", "t": 134, "type": "flow"}
-{"hash": "71b270b6c3e0c0dc", "payload": {"from": "TID-03", "out": "si:d5ebcddb493fa3c1", "to": "TID-05"}, "prev": "137cd074377bc348", "t": 135, "type": "flow"}
-{"hash": "b31f8e307a628672", "payload": {"from": "TID-04", "out": "si:df75f27fce272333", "to": "TID-05"}, "prev": "71b270b6c3e0c0dc", "t": 136, "type": "flow"}
-{"hash": "4d8b528757cd4a46", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-06"}, "prev": "b31f8e307a628672", "t": 137, "type": "flow"}
-{"hash": "64c087c51d11f414", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-06"}, "prev": "4d8b528757cd4a46", "t": 138, "type": "flow"}
-{"hash": "b5327accbbf146cc", "payload": {"from": "TID-05", "out": "si:d69ade19b47a6467", "to": "TID-06"}, "prev": "64c087c51d11f414", "t": 139, "type": "flow"}
-{"hash": "2db05ad88983da89", "payload": {"from": "AX-APPEND", "out": "d787a774c950b190", "to": "THM-03"}, "prev": "b5327accbbf146cc", "t": 140, "type": "flow"}
-{"hash": "9a2123ee002df174", "payload": {"from": "AX-GLOSS", "out": "4519f43a28e13b07", "to": "THM-03"}, "prev": "2db05ad88983da89", "t": 141, "type": "flow"}
-{"hash": "a9960fbd63504734", "payload": {"from": "TID-06", "out": "si:f67544c68bae1832", "to": "THM-03"}, "prev": "9a2123ee002df174", "t": 142, "type": "flow"}
-{"hash": "212b385a2efa8cce", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "RT-05"}, "prev": "a9960fbd63504734", "t": 143, "type": "flow"}
-{"hash": "6892159e62f3cd21", "payload": {"from": "THM-03", "out": "si:0c544e42494e0639", "to": "RT-05"}, "prev": "212b385a2efa8cce", "t": 144, "type": "flow"}
-{"hash": "87e7002df9d43708", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "RT-06"}, "prev": "6892159e62f3cd21", "t": 145, "type": "flow"}
-{"hash": "c893b8b91a62adaa", "payload": {"from": "AX-LEX", "out": "d30fbf014295a930", "to": "RT-06"}, "prev": "87e7002df9d43708", "t": 146, "type": "flow"}
-{"hash": "c7d32b5ff533c880", "payload": {"from": "TID-05", "out": "si:d69ade19b47a6467", "to": "RT-06"}, "prev": "c893b8b91a62adaa", "t": 147, "type": "flow"}
-{"hash": "ef6baebece465362", "payload": {"from": "RT-02", "out": "si:59832d98fb9655ec", "to": "RT-06"}, "prev": "c7d32b5ff533c880", "t": 148, "type": "flow"}
-{"hash": "5edf8e3a6675bc9d", "payload": {"from": "RT-03", "out": "si:a94130e4056456ca", "to": "RT-06"}, "prev": "ef6baebece465362", "t": 149, "type": "flow"}
-{"hash": "0cd7f5aef549ce63", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "THM-01"}, "prev": "5edf8e3a6675bc9d", "t": 150, "type": "flow"}
-{"hash": "b72c75dec86d7862", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "THM-01"}, "prev": "0cd7f5aef549ce63", "t": 151, "type": "flow"}
-{"hash": "b860275390af3b44", "payload": {"from": "TID-03", "out": "si:d5ebcddb493fa3c1", "to": "THM-01"}, "prev": "b72c75dec86d7862", "t": 152, "type": "flow"}
-{"hash": "39a9c0fd53ea12af", "payload": {"from": "TID-04", "out": "si:df75f27fce272333", "to": "THM-01"}, "prev": "b860275390af3b44", "t": 153, "type": "flow"}
-{"hash": "af1b1eae582b6174", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-02"}, "prev": "39a9c0fd53ea12af", "t": 154, "type": "flow"}
-{"hash": "219801982ebfcc82", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "THM-02"}, "prev": "af1b1eae582b6174", "t": 155, "type": "flow"}
-{"hash": "8b587ba731773ba2", "payload": {"from": "TID-02", "out": "si:1ec3e3a8d2880918", "to": "THM-02"}, "prev": "219801982ebfcc82", "t": 156, "type": "flow"}
-{"hash": "da1273ff546adfea", "payload": {"from": "TID-06", "out": "si:f67544c68bae1832", "to": "THM-02"}, "prev": "8b587ba731773ba2", "t": 157, "type": "flow"}
-{"hash": "8386b1b5f0bd7a23", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-01"}, "prev": "da1273ff546adfea", "t": 158, "type": "flow"}
-{"hash": "96d7b6595bc7947e", "payload": {"from": "GRA-01", "out": "si:afa6e8f705e6e3b5", "to": "TID-01"}, "prev": "8386b1b5f0bd7a23", "t": 159, "type": "flow"}
-{"hash": "1665be3e0a86695e", "payload": {"from": "ONT-04", "out": "si:6d56bb3d31f488b1", "to": "TID-01"}, "prev": "96d7b6595bc7947e", "t": 160, "type": "flow"}
-{"hash": "bdfbef5e25f41f56", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-07"}, "prev": "1665be3e0a86695e", "t": 161, "type": "flow"}
-{"hash": "76889c5a81c00a13", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-07"}, "prev": "bdfbef5e25f41f56", "t": 162, "type": "flow"}
-{"hash": "063f9d78fadcfd77", "payload": {"from": "TID-05", "out": "si:d69ade19b47a6467", "to": "TID-07"}, "prev": "76889c5a81c00a13", "t": 163, "type": "flow"}
-{"hash": "14fcecfe96b936b1", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-07", "to": "AX-PAIRING"}, "prev": "063f9d78fadcfd77", "t": 164, "type": "ebb"}
-{"hash": "3416d1c5286a8985", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-07", "to": "AX-HASH"}, "prev": "14fcecfe96b936b1", "t": 165, "type": "ebb"}
-{"hash": "736b8b1b313634b0", "payload": {"accept": true, "consumed": "si:d69ade19b47a6467", "from": "TID-07", "to": "TID-05"}, "prev": "3416d1c5286a8985", "t": 166, "type": "ebb"}
-{"hash": "4c28b895d8ed42e9", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-01", "to": "AX-HASH"}, "prev": "736b8b1b313634b0", "t": 167, "type": "ebb"}
-{"hash": "755e82b1ecd44e52", "payload": {"accept": true, "consumed": "si:afa6e8f705e6e3b5", "from": "TID-01", "to": "GRA-01"}, "prev": "4c28b895d8ed42e9", "t": 168, "type": "ebb"}
-{"hash": "e9a8f9bbab48b839", "payload": {"accept": true, "consumed": "si:6d56bb3d31f488b1", "from": "TID-01", "to": "ONT-04"}, "prev": "755e82b1ecd44e52", "t": 169, "type": "ebb"}
-{"hash": "f4600bf54fcc79a9", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "THM-02", "to": "AX-HASH"}, "prev": "e9a8f9bbab48b839", "t": 170, "type": "ebb"}
-{"hash": "c2dc895fa1b3e75e", "payload": {"accept": true, "consumed": "si:1ec3e3a8d2880918", "from": "THM-02", "to": "TID-02"}, "prev": "f4600bf54fcc79a9", "t": 171, "type": "ebb"}
-{"hash": "90b26070d922ebc7", "payload": {"accept": true, "consumed": "si:f67544c68bae1832", "from": "THM-02", "to": "TID-06"}, "prev": "c2dc895fa1b3e75e", "t": 172, "type": "ebb"}
-{"hash": "9ed8a9aee8a1e1b4", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-02", "to": "AX-HASH"}, "prev": "90b26070d922ebc7", "t": 173, "type": "ebb"}
-{"hash": "1aa0a5a9eaa4f4a2", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "THM-01", "to": "AX-PAIRING"}, "prev": "9ed8a9aee8a1e1b4", "t": 174, "type": "ebb"}
-{"hash": "fa14a3cd7134b708", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "THM-01", "to": "AX-HASH"}, "prev": "1aa0a5a9eaa4f4a2", "t": 175, "type": "ebb"}
-{"hash": "6c48e30ae1ebdb20", "payload": {"accept": true, "consumed": "si:d5ebcddb493fa3c1", "from": "THM-01", "to": "TID-03"}, "prev": "fa14a3cd7134b708", "t": 176, "type": "ebb"}
-{"hash": "07ae625372d92f94", "payload": {"accept": true, "consumed": "si:df75f27fce272333", "from": "THM-01", "to": "TID-04"}, "prev": "6c48e30ae1ebdb20", "t": 177, "type": "ebb"}
-{"hash": "4442a177e1f8f4ac", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "RT-06", "to": "AX-PAIRING"}, "prev": "07ae625372d92f94", "t": 178, "type": "ebb"}
-{"hash": "b1190d5a18c88324", "payload": {"accept": true, "consumed": "d30fbf014295a930", "from": "RT-06", "to": "AX-LEX"}, "prev": "4442a177e1f8f4ac", "t": 179, "type": "ebb"}
-{"hash": "9661cc6e2639b3e7", "payload": {"accept": true, "consumed": "si:d69ade19b47a6467", "from": "RT-06", "to": "TID-05"}, "prev": "b1190d5a18c88324", "t": 180, "type": "ebb"}
-{"hash": "b460d821eb7483a5", "payload": {"accept": true, "consumed": "si:59832d98fb9655ec", "from": "RT-06", "to": "RT-02"}, "prev": "9661cc6e2639b3e7", "t": 181, "type": "ebb"}
-{"hash": "ea402818e5148eae", "payload": {"accept": true, "consumed": "si:a94130e4056456ca", "from": "RT-06", "to": "RT-03"}, "prev": "b460d821eb7483a5", "t": 182, "type": "ebb"}
-{"hash": "4452bedab76050f8", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "RT-05", "to": "AX-HASH"}, "prev": "ea402818e5148eae", "t": 183, "type": "ebb"}
-{"hash": "2798fb6f52ce3a8a", "payload": {"accept": true, "consumed": "si:0c544e42494e0639", "from": "RT-05", "to": "THM-03"}, "prev": "4452bedab76050f8", "t": 184, "type": "ebb"}
-{"hash": "ef76bcad25f71a1d", "payload": {"accept": true, "consumed": "d787a774c950b190", "from": "THM-03", "to": "AX-APPEND"}, "prev": "2798fb6f52ce3a8a", "t": 185, "type": "ebb"}
-{"hash": "ea22aa9effae94fb", "payload": {"accept": true, "consumed": "4519f43a28e13b07", "from": "THM-03", "to": "AX-GLOSS"}, "prev": "ef76bcad25f71a1d", "t": 186, "type": "ebb"}
-{"hash": "c6f8056a76cffa2c", "payload": {"accept": true, "consumed": "si:f67544c68bae1832", "from": "THM-03", "to": "TID-06"}, "prev": "ea22aa9effae94fb", "t": 187, "type": "ebb"}
-{"hash": "7ece08fea2758261", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-06", "to": "AX-PAIRING"}, "prev": "c6f8056a76cffa2c", "t": 188, "type": "ebb"}
-{"hash": "5fcd85af5c6537a8", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-06", "to": "AX-HASH"}, "prev": "7ece08fea2758261", "t": 189, "type": "ebb"}
-{"hash": "660e1d53785e4fe5", "payload": {"accept": true, "consumed": "si:d69ade19b47a6467", "from": "TID-06", "to": "TID-05"}, "prev": "5fcd85af5c6537a8", "t": 190, "type": "ebb"}
-{"hash": "fcbb3431dcb19dba", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-05", "to": "AX-PAIRING"}, "prev": "660e1d53785e4fe5", "t": 191, "type": "ebb"}
-{"hash": "a5fc88f38d911e99", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-05", "to": "AX-HASH"}, "prev": "fcbb3431dcb19dba", "t": 192, "type": "ebb"}
-{"hash": "e8f4ba9e71afc295", "payload": {"accept": true, "consumed": "si:d5ebcddb493fa3c1", "from": "TID-05", "to": "TID-03"}, "prev": "a5fc88f38d911e99", "t": 193, "type": "ebb"}
-{"hash": "caab0a10e2e4b5d8", "payload": {"accept": true, "consumed": "si:df75f27fce272333", "from": "TID-05", "to": "TID-04"}, "prev": "e8f4ba9e71afc295", "t": 194, "type": "ebb"}
-{"hash": "09bc5c45da99ac1c", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-04", "to": "AX-PAIRING"}, "prev": "caab0a10e2e4b5d8", "t": 195, "type": "ebb"}
-{"hash": "b1b30df1e4c0bb11", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-04", "to": "AX-HASH"}, "prev": "09bc5c45da99ac1c", "t": 196, "type": "ebb"}
-{"hash": "bb82606b88a2d798", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-03", "to": "AX-PAIRING"}, "prev": "b1b30df1e4c0bb11", "t": 197, "type": "ebb"}
-{"hash": "61eea7e80fb9d7c3", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-03", "to": "AX-HASH"}, "prev": "bb82606b88a2d798", "t": 198, "type": "ebb"}
-{"hash": "e30b0aab03c4e0f0", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "RT-01", "to": "AX-HASH"}, "prev": "61eea7e80fb9d7c3", "t": 199, "type": "ebb"}
-{"hash": "ab2b75d0a2a23ab3", "payload": {"accept": true, "consumed": "si:f7d93d050ebc2f85", "from": "RT-01", "to": "GRA-02"}, "prev": "e30b0aab03c4e0f0", "t": 200, "type": "ebb"}
-{"hash": "29480798822626c3", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "NPL-05", "to": "AX-HASH"}, "prev": "ab2b75d0a2a23ab3", "t": 201, "type": "ebb"}
-{"hash": "c440db50a3858c1b", "payload": {"accept": true, "consumed": "37699e526629f3e5", "from": "NPL-05", "to": "AX-ALPHA"}, "prev": "29480798822626c3", "t": 202, "type": "ebb"}
-{"hash": "972d3d4547833e64", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "NPL-02", "to": "AX-HASH"}, "prev": "c440db50a3858c1b", "t": 203, "type": "ebb"}
-{"hash": "4a81b98fdb87d000", "payload": {"accept": true, "consumed": "37699e526629f3e5", "from": "NPL-02", "to": "AX-ALPHA"}, "prev": "972d3d4547833e64", "t": 204, "type": "ebb"}
-{"hash": "d32198903bb3eba0", "payload": {"accept": true, "consumed": "si:90f2f144cf3498b3", "from": "NPL-02", "to": "NPL-01"}, "prev": "4a81b98fdb87d000", "t": 205, "type": "ebb"}
-{"hash": "f781b6a6031c5e6c", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "NPL-01", "to": "AX-HASH"}, "prev": "d32198903bb3eba0", "t": 206, "type": "ebb"}
-{"hash": "a6bbceaf9c75e26a", "payload": {"accept": true, "consumed": "37699e526629f3e5", "from": "NPL-01", "to": "AX-ALPHA"}, "prev": "f781b6a6031c5e6c", "t": 207, "type": "ebb"}
-{"hash": "6904bd18b6fe69a8", "payload": {"accept": true, "consumed": "d787a774c950b190", "from": "GRA-03", "to": "AX-APPEND"}, "prev": "a6bbceaf9c75e26a", "t": 208, "type": "ebb"}
-{"hash": "7deb379e4cd58cc7", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "GRA-03", "to": "AX-HASH"}, "prev": "6904bd18b6fe69a8", "t": 209, "type": "ebb"}
-{"hash": "f7619ad4e6da090f", "payload": {"accept": true, "consumed": "d787a774c950b190", "from": "GRA-02", "to": "AX-APPEND"}, "prev": "7deb379e4cd58cc7", "t": 210, "type": "ebb"}
-{"hash": "5b781939fc3118f4", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "GRA-02", "to": "AX-HASH"}, "prev": "f7619ad4e6da090f", "t": 211, "type": "ebb"}
-{"hash": "a4a9ea0c1b191f71", "payload": {"affected": ["GRA-02", "GRA-03", "NPL-01", "NPL-02", "NPL-05", "RT-01", "RT-05", "RT-06", "THM-01", "THM-02", "THM-03", "TID-01", "TID-02", "TID-03", "TID-04", "TID-05", "TID-06", "TID-07"], "root": "AX-HASH"}, "prev": "5b781939fc3118f4", "t": 212, "type": "tide_committed"}
-{"hash": "7d1e6e3c10f83ddf", "payload": {"fact_id": "TMP-ALPHA-1", "identity": "si:3094908dd17fac4f"}, "prev": "a4a9ea0c1b191f71", "t": 213, "type": "formula_retired"}
-{"hash": "574ad1c668d2dc57", "payload": {"fact_id": "TMP-UNSUP", "identity": "human:TMP-UNSUP"}, "prev": "7d1e6e3c10f83ddf", "t": 214, "type": "formula_retired"}
-{"hash": "2d6d5012e7d3712c", "payload": {"fact_id": "TMP-SIGNED", "identity": "human:TMP-SIGNED"}, "prev": "574ad1c668d2dc57", "t": 215, "type": "formula_retired"}
-{"hash": "058530583491d3ff", "payload": {"fact_id": "TMP-BADG", "identity": "si:6aafc0dd4dd5a9a1"}, "prev": "2d6d5012e7d3712c", "t": 216, "type": "formula_retired"}
-{"hash": "38b3f555082641e5", "payload": {"fact_id": "GRA-01", "new": "si:3f9218da0d46a95c", "old": "si:afa6e8f705e6e3b5"}, "prev": "058530583491d3ff", "t": 217, "type": "identity_updated"}
-{"hash": "579724f15f8ffee5", "payload": {"fact_id": "GRA-04", "new": "si:2c074f9bdb0ed5cd", "old": "si:e414560b49ed0b6b"}, "prev": "38b3f555082641e5", "t": 218, "type": "identity_updated"}
-{"hash": "092bb12288b49834", "payload": {"fact_id": "NPL-03", "new": "si:81542b2c8407850a", "old": "si:2daeb4bbb903bfa8"}, "prev": "579724f15f8ffee5", "t": 219, "type": "identity_updated"}
-{"hash": "2d1cc1cdac421372", "payload": {"fact_id": "NPL-04", "new": "si:6aa065b11833bd8a", "old": "si:94e3063128467ba8"}, "prev": "092bb12288b49834", "t": 220, "type": "identity_updated"}
-{"hash": "f0aa53cf911fc186", "payload": {"fact_id": "ONT-01", "new": "si:77ffd6bd4e086b0b", "old": "si:df99c867bbb9fe9e"}, "prev": "2d1cc1cdac421372", "t": 221, "type": "identity_updated"}
-{"hash": "09f4a3aa1b3a5372", "payload": {"fact_id": "ONT-02", "new": "si:42c2ee0b74732ed0", "old": "si:e936eef8f191dd86"}, "prev": "f0aa53cf911fc186", "t": 222, "type": "identity_updated"}
-{"hash": "c85d56755e261692", "payload": {"fact_id": "ONT-03", "new": "si:1baaaf1846b9ff83", "old": "si:e4e2632d6fa44dee"}, "prev": "09f4a3aa1b3a5372", "t": 223, "type": "identity_updated"}
-{"hash": "10383d8373f645eb", "payload": {"fact_id": "ONT-04", "new": "si:16eb3d119d2ac9e8", "old": "si:6d56bb3d31f488b1"}, "prev": "c85d56755e261692", "t": 224, "type": "identity_updated"}
-{"hash": "738055de31cc309d", "payload": {"fact_id": "ONT-05", "new": "si:c92a70566e5832ab", "old": "si:c1628538fc211e1e"}, "prev": "10383d8373f645eb", "t": 225, "type": "identity_updated"}
-{"hash": "9a685053b71f1c63", "payload": {"fact_id": "ONT-06", "new": "si:0f4ae1401973b353", "old": "si:80a40f2b80322a35"}, "prev": "738055de31cc309d", "t": 226, "type": "identity_updated"}
-{"hash": "acf18b73bdb2fb69", "payload": {"fact_id": "ONT-07", "new": "si:5cd6a0bc35a5cca8", "old": "si:f852cd59eeb3868c"}, "prev": "9a685053b71f1c63", "t": 227, "type": "identity_updated"}
-{"hash": "17ac6a98957a1e8b", "payload": {"fact_id": "ONT-08", "new": "si:fc53cde2a566e738", "old": "si:7f64bc5bc076de38"}, "prev": "acf18b73bdb2fb69", "t": 228, "type": "identity_updated"}
-{"hash": "43e4962cf0f6bf02", "payload": {"fact_id": "ONT-10", "new": "si:9893d04d727d6d87", "old": "si:870e4610f9140bf0"}, "prev": "17ac6a98957a1e8b", "t": 229, "type": "identity_updated"}
-{"hash": "6b6fe982ba4d9bbc", "payload": {"fact_id": "THM-04", "new": "si:072a258ab5e01ae2", "old": "si:3e02c6b96925b342"}, "prev": "43e4962cf0f6bf02", "t": 230, "type": "identity_updated"}
-{"hash": "33980e136eb0390c", "payload": {"fact_id": "TID-01", "new": "si:8bfb7e4feef92efd", "old": "si:8f076096853c9384"}, "prev": "6b6fe982ba4d9bbc", "t": 231, "type": "identity_updated"}
-{"hash": "1ef920367caff329", "payload": {"fact_id": "TID-08", "new": "si:bd571a98b3dcdf2c", "old": "si:536b60d463d46cbb"}, "prev": "33980e136eb0390c", "t": 232, "type": "identity_updated"}
-{"hash": "74a8cf95a966e209", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "GRA-01"}, "prev": "1ef920367caff329", "t": 233, "type": "flow"}
-{"hash": "4fa11b2b136aef74", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "GRA-04"}, "prev": "74a8cf95a966e209", "t": 234, "type": "flow"}
-{"hash": "a2a02697d69ade12", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "NPL-03"}, "prev": "4fa11b2b136aef74", "t": 235, "type": "flow"}
-{"hash": "58702c0c8d42b177", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "NPL-04"}, "prev": "a2a02697d69ade12", "t": 236, "type": "flow"}
-{"hash": "6c7ba3ee042d45e8", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-01"}, "prev": "58702c0c8d42b177", "t": 237, "type": "flow"}
-{"hash": "9a4d46f9c811e46f", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-02"}, "prev": "6c7ba3ee042d45e8", "t": 238, "type": "flow"}
-{"hash": "2eb2c560912ae827", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-03"}, "prev": "9a4d46f9c811e46f", "t": 239, "type": "flow"}
-{"hash": "0e9f59d226d4c41a", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-04"}, "prev": "2eb2c560912ae827", "t": 240, "type": "flow"}
-{"hash": "bbfd08e035f84936", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-05"}, "prev": "0e9f59d226d4c41a", "t": 241, "type": "flow"}
-{"hash": "447239d2f536a8cc", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-06"}, "prev": "bbfd08e035f84936", "t": 242, "type": "flow"}
-{"hash": "800b9dc85fd7ffd1", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-07"}, "prev": "447239d2f536a8cc", "t": 243, "type": "flow"}
-{"hash": "9bbc28f2f5f3ea97", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-08"}, "prev": "800b9dc85fd7ffd1", "t": 244, "type": "flow"}
-{"hash": "0937deb23ffff73f", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-10"}, "prev": "9bbc28f2f5f3ea97", "t": 245, "type": "flow"}
-{"hash": "514bd46157281ce6", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "THM-04"}, "prev": "0937deb23ffff73f", "t": 246, "type": "flow"}
-{"hash": "c9441fc7168bc75d", "payload": {"from": "ONT-08", "out": "si:fc53cde2a566e738", "to": "THM-04"}, "prev": "514bd46157281ce6", "t": 247, "type": "flow"}
-{"hash": "b9a148bdb9d81992", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-01"}, "prev": "c9441fc7168bc75d", "t": 248, "type": "flow"}
-{"hash": "caaa2ab2640dcf5d", "payload": {"from": "GRA-01", "out": "si:3f9218da0d46a95c", "to": "TID-01"}, "prev": "b9a148bdb9d81992", "t": 249, "type": "flow"}
-{"hash": "d3b55b01a0f3da9e", "payload": {"from": "ONT-04", "out": "si:16eb3d119d2ac9e8", "to": "TID-01"}, "prev": "caaa2ab2640dcf5d", "t": 250, "type": "flow"}
-{"hash": "b3f260c1151d9608", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "TID-08"}, "prev": "d3b55b01a0f3da9e", "t": 251, "type": "flow"}
-{"hash": "1acd6185e091e8a3", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "TID-08", "to": "AX-CANON-SUBSET"}, "prev": "b3f260c1151d9608", "t": 252, "type": "ebb"}
-{"hash": "6e9395d36b647749", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-01", "to": "AX-HASH"}, "prev": "1acd6185e091e8a3", "t": 253, "type": "ebb"}
-{"hash": "425c0aab8b3fddf8", "payload": {"accept": true, "consumed": "si:3f9218da0d46a95c", "from": "TID-01", "to": "GRA-01"}, "prev": "6e9395d36b647749", "t": 254, "type": "ebb"}
-{"hash": "008e9c1473dde354", "payload": {"accept": true, "consumed": "si:16eb3d119d2ac9e8", "from": "TID-01", "to": "ONT-04"}, "prev": "425c0aab8b3fddf8", "t": 255, "type": "ebb"}
-{"hash": "4df8215d1167391e", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "THM-04", "to": "AX-CANON-SUBSET"}, "prev": "008e9c1473dde354", "t": 256, "type": "ebb"}
-{"hash": "c25cfbbf597f1785", "payload": {"accept": true, "consumed": "si:fc53cde2a566e738", "from": "THM-04", "to": "ONT-08"}, "prev": "4df8215d1167391e", "t": 257, "type": "ebb"}
-{"hash": "8efe6df511de559f", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-10", "to": "AX-CANON-SUBSET"}, "prev": "c25cfbbf597f1785", "t": 258, "type": "ebb"}
-{"hash": "5f706d61be970d76", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-08", "to": "AX-CANON-SUBSET"}, "prev": "8efe6df511de559f", "t": 259, "type": "ebb"}
-{"hash": "8f8dc6abe0f5a731", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-07", "to": "AX-CANON-SUBSET"}, "prev": "5f706d61be970d76", "t": 260, "type": "ebb"}
-{"hash": "fd4810296ef0f421", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-06", "to": "AX-CANON-SUBSET"}, "prev": "8f8dc6abe0f5a731", "t": 261, "type": "ebb"}
-{"hash": "736cd44eb27db814", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-05", "to": "AX-CANON-SUBSET"}, "prev": "fd4810296ef0f421", "t": 262, "type": "ebb"}
-{"hash": "a40d92d0db3f26b6", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-04", "to": "AX-CANON-SUBSET"}, "prev": "736cd44eb27db814", "t": 263, "type": "ebb"}
-{"hash": "eada0061af690c62", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-03", "to": "AX-CANON-SUBSET"}, "prev": "a40d92d0db3f26b6", "t": 264, "type": "ebb"}
-{"hash": "3389115821172a69", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-02", "to": "AX-CANON-SUBSET"}, "prev": "eada0061af690c62", "t": 265, "type": "ebb"}
-{"hash": "448315c2d07109c9", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-01", "to": "AX-CANON-SUBSET"}, "prev": "3389115821172a69", "t": 266, "type": "ebb"}
-{"hash": "e56854398fa85e95", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "NPL-04", "to": "AX-CANON-SUBSET"}, "prev": "448315c2d07109c9", "t": 267, "type": "ebb"}
-{"hash": "3b0fe07c3163f1e1", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "NPL-03", "to": "AX-CANON-SUBSET"}, "prev": "e56854398fa85e95", "t": 268, "type": "ebb"}
-{"hash": "e787065898304aca", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "GRA-04", "to": "AX-CANON-SUBSET"}, "prev": "3b0fe07c3163f1e1", "t": 269, "type": "ebb"}
-{"hash": "bcf784e38955d404", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "GRA-01", "to": "AX-CANON-SUBSET"}, "prev": "e787065898304aca", "t": 270, "type": "ebb"}
-{"hash": "9f9f461b8262cf5a", "payload": {"affected": ["GRA-01", "GRA-04", "NPL-03", "NPL-04", "ONT-01", "ONT-02", "ONT-03", "ONT-04", "ONT-05", "ONT-06", "ONT-07", "ONT-08", "ONT-10", "THM-04", "TID-01", "TID-08"], "root": "AX-CANON-SUBSET"}, "prev": "bcf784e38955d404", "t": 271, "type": "tide_committed"}
+{"hash": "c03b2390cdc0f5c9", "payload": {"ctx": ["AX-PAIRING"], "derived": [], "fact_id": "AUD-04", "identity": "si:d5da165b37e0070b", "tier": "alpha_normalized"}, "prev": "552eff441c7c8c15", "t": 6, "type": "formula_registered"}
+{"hash": "e5ac25b9e4324db5", "payload": {"fact_id": "AUD-04", "gloss": "真跑过却没挂名的边。", "identity": "si:d5da165b37e0070b"}, "prev": "c03b2390cdc0f5c9", "t": 7, "type": "gloss_registered"}
+{"hash": "a983761acfe75bb5", "payload": {"ctx": ["AX-PAIRING"], "derived": ["AUD-02", "AUD-04"], "fact_id": "AUD-05", "identity": "si:17419f6dfa4ccfa1", "tier": "alpha_normalized"}, "prev": "e5ac25b9e4324db5", "t": 8, "type": "formula_registered"}
+{"hash": "6b0897b606e31501", "payload": {"fact_id": "AUD-05", "gloss": "账与回执两头都要对得上。", "identity": "si:17419f6dfa4ccfa1"}, "prev": "a983761acfe75bb5", "t": 9, "type": "gloss_registered"}
+{"hash": "212a167d5f1cad9b", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "GRA-01", "identity": "si:afa6e8f705e6e3b5", "tier": "alpha_normalized"}, "prev": "6b0897b606e31501", "t": 10, "type": "formula_registered"}
+{"hash": "2c2aaea3f318abc3", "payload": {"fact_id": "GRA-01", "gloss": "三条链合成一张依赖图。", "identity": "si:afa6e8f705e6e3b5"}, "prev": "212a167d5f1cad9b", "t": 11, "type": "gloss_registered"}
+{"hash": "ae074b707c9d4e03", "payload": {"ctx": ["AX-APPEND", "AX-HASH"], "derived": [], "fact_id": "GRA-02", "identity": "si:7a073e8d0ab0ef2d", "tier": "alpha_normalized"}, "prev": "2c2aaea3f318abc3", "t": 12, "type": "formula_registered"}
+{"hash": "b78006cd31af8dfe", "payload": {"fact_id": "GRA-02", "gloss": "谁产出过什么，账本说了算。", "identity": "si:7a073e8d0ab0ef2d"}, "prev": "ae074b707c9d4e03", "t": 13, "type": "gloss_registered"}
+{"hash": "d23b1a390a7b5ca2", "payload": {"ctx": ["AX-APPEND", "AX-HASH"], "derived": [], "fact_id": "GRA-03", "identity": "si:20ea94f07fd6862b", "tier": "alpha_normalized"}, "prev": "b78006cd31af8dfe", "t": 14, "type": "formula_registered"}
+{"hash": "4d2eb4f927f59f78", "payload": {"fact_id": "GRA-03", "gloss": "反查现算，不存倒着的表。", "identity": "si:20ea94f07fd6862b"}, "prev": "d23b1a390a7b5ca2", "t": 15, "type": "gloss_registered"}
+{"hash": "9561f05f8b261103", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "GRA-04", "identity": "si:e414560b49ed0b6b", "tier": "alpha_normalized"}, "prev": "4d2eb4f927f59f78", "t": 16, "type": "formula_registered"}
+{"hash": "69bcfa542529c71d", "payload": {"fact_id": "GRA-04", "gloss": "编排出环，当场拒绝。", "identity": "si:e414560b49ed0b6b"}, "prev": "9561f05f8b261103", "t": 17, "type": "gloss_registered"}
+{"hash": "86ee9538bc9413ea", "payload": {"ctx": ["AX-HASH", "AX-ALPHA"], "derived": [], "fact_id": "NPL-01", "identity": "si:efb93d63bb9971a2", "tier": "alpha_normalized"}, "prev": "69bcfa542529c71d", "t": 18, "type": "formula_registered"}
+{"hash": "47b261e2523577c9", "payload": {"fact_id": "NPL-01", "gloss": "铭牌：口、规格、出处。", "identity": "si:efb93d63bb9971a2"}, "prev": "86ee9538bc9413ea", "t": 19, "type": "gloss_registered"}
+{"hash": "b74593ec5bcb2c3c", "payload": {"ctx": ["AX-HASH", "AX-ALPHA"], "derived": ["NPL-01"], "fact_id": "NPL-02", "identity": "si:e387f8ab87853ccd", "tier": "alpha_normalized"}, "prev": "47b261e2523577c9", "t": 20, "type": "formula_registered"}
+{"hash": "076c2a09de8311d9", "payload": {"fact_id": "NPL-02", "gloss": "同口同规格，登记即拒。", "identity": "si:e387f8ab87853ccd"}, "prev": "b74593ec5bcb2c3c", "t": 21, "type": "gloss_registered"}
+{"hash": "8833f5c4dd09e2ec", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "NPL-03", "identity": "si:2daeb4bbb903bfa8", "tier": "alpha_normalized"}, "prev": "076c2a09de8311d9", "t": 22, "type": "formula_registered"}
+{"hash": "fb3aa0ebc04e2a44", "payload": {"fact_id": "NPL-03", "gloss": "拿不准的退人，不自动合并。", "identity": "si:2daeb4bbb903bfa8"}, "prev": "8833f5c4dd09e2ec", "t": 23, "type": "gloss_registered"}
+{"hash": "54523b6df6ddb3cd", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "NPL-04", "identity": "si:94e3063128467ba8", "tier": "alpha_normalized"}, "prev": "fb3aa0ebc04e2a44", "t": 24, "type": "formula_registered"}
+{"hash": "7f502ed2d9211cbf", "payload": {"fact_id": "NPL-04", "gloss": "同口不同规格，可以共存。", "identity": "si:94e3063128467ba8"}, "prev": "54523b6df6ddb3cd", "t": 25, "type": "gloss_registered"}
+{"hash": "49acd9322a3f2e03", "payload": {"ctx": ["AX-HASH", "AX-ALPHA"], "derived": [], "fact_id": "NPL-05", "identity": "si:b2d2a5a96365b573", "tier": "alpha_normalized"}, "prev": "7f502ed2d9211cbf", "t": 26, "type": "formula_registered"}
+{"hash": "630f7df66474f55d", "payload": {"fact_id": "NPL-05", "gloss": "身份认规格文，不认人起的名。", "identity": "si:b2d2a5a96365b573"}, "prev": "49acd9322a3f2e03", "t": 27, "type": "gloss_registered"}
+{"hash": "b81d06c94b3861dc", "payload": {"ctx": ["AX-PAIRING"], "derived": [], "fact_id": "NPL-06", "identity": "si:7c7209c34468ec5b", "tier": "alpha_normalized"}, "prev": "630f7df66474f55d", "t": 28, "type": "formula_registered"}
+{"hash": "6bcfb15b4b899660", "payload": {"fact_id": "NPL-06", "gloss": "查重两道门：进门拦、大潮扫。", "identity": "si:7c7209c34468ec5b"}, "prev": "b81d06c94b3861dc", "t": 29, "type": "gloss_registered"}
+{"hash": "e8b2ca4e9dea4ba0", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-01", "identity": "si:df99c867bbb9fe9e", "tier": "alpha_normalized"}, "prev": "6bcfb15b4b899660", "t": 30, "type": "formula_registered"}
+{"hash": "21e7f4884ad8c6ee", "payload": {"fact_id": "ONT-01", "gloss": "基础件都标明吃进什么、吐出什么。", "identity": "si:df99c867bbb9fe9e"}, "prev": "e8b2ca4e9dea4ba0", "t": 31, "type": "gloss_registered"}
+{"hash": "fbc7d541de9f5b75", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-02", "identity": "si:e936eef8f191dd86", "tier": "alpha_normalized"}, "prev": "21e7f4884ad8c6ee", "t": 32, "type": "formula_registered"}
+{"hash": "28c00803eea8a625", "payload": {"fact_id": "ONT-02", "gloss": "设备只引用基础件，互相不通气。", "identity": "si:e936eef8f191dd86"}, "prev": "fbc7d541de9f5b75", "t": 33, "type": "gloss_registered"}
+{"hash": "cdc79e367d37ac20", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-03", "identity": "si:e4e2632d6fa44dee", "tier": "alpha_normalized"}, "prev": "28c00803eea8a625", "t": 34, "type": "formula_registered"}
+{"hash": "95fbe4f8713b55c1", "payload": {"fact_id": "ONT-03", "gloss": "拼装只许总台动手。", "identity": "si:e4e2632d6fa44dee"}, "prev": "cdc79e367d37ac20", "t": 35, "type": "gloss_registered"}
+{"hash": "42d906e44a969b67", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-04", "identity": "si:6d56bb3d31f488b1", "tier": "alpha_normalized"}, "prev": "95fbe4f8713b55c1", "t": 36, "type": "formula_registered"}
+{"hash": "95a3f4aca56f3a10", "payload": {"fact_id": "ONT-04", "gloss": "口子对不上就接不上，接缝必须显式。", "identity": "si:6d56bb3d31f488b1"}, "prev": "42d906e44a969b67", "t": 37, "type": "gloss_registered"}
+{"hash": "2049614126ea0371", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-05", "identity": "si:c1628538fc211e1e", "tier": "alpha_normalized"}, "prev": "95a3f4aca56f3a10", "t": 38, "type": "formula_registered"}
+{"hash": "dea70713e9fff9b1", "payload": {"fact_id": "ONT-05", "gloss": "换格式必须过桥，桥本身是基础件。", "identity": "si:c1628538fc211e1e"}, "prev": "2049614126ea0371", "t": 39, "type": "gloss_registered"}
+{"hash": "fb252e98f236fa35", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-06", "identity": "si:80a40f2b80322a35", "tier": "alpha_normalized"}, "prev": "dea70713e9fff9b1", "t": 40, "type": "formula_registered"}
+{"hash": "e53c67b817418794", "payload": {"fact_id": "ONT-06", "gloss": "换个编码必须能换得回来。", "identity": "si:80a40f2b80322a35"}, "prev": "fb252e98f236fa35", "t": 41, "type": "gloss_registered"}
+{"hash": "2fe9d3d6a29be747", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-07", "identity": "si:f852cd59eeb3868c", "tier": "alpha_normalized"}, "prev": "e53c67b817418794", "t": 42, "type": "formula_registered"}
+{"hash": "8809a96cdaabb09a", "payload": {"fact_id": "ONT-07", "gloss": "投一次和投两次一样，归一再归一不变。", "identity": "si:f852cd59eeb3868c"}, "prev": "2fe9d3d6a29be747", "t": 43, "type": "gloss_registered"}
+{"hash": "a4b5db73e9818cd3", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-08", "identity": "si:7f64bc5bc076de38", "tier": "alpha_normalized"}, "prev": "8809a96cdaabb09a", "t": 44, "type": "formula_registered"}
+{"hash": "8a8a897b150ede1d", "payload": {"fact_id": "ONT-08", "gloss": "效应件没有输入，只把世界读进来。", "identity": "si:7f64bc5bc076de38"}, "prev": "a4b5db73e9818cd3", "t": 45, "type": "gloss_registered"}
+{"hash": "45288e0104e06974", "payload": {"ctx": ["AX-REP"], "derived": [], "fact_id": "ONT-09", "identity": "si:0b7439f68b99863c", "tier": "alpha_normalized"}, "prev": "8a8a897b150ede1d", "t": 46, "type": "formula_registered"}
+{"hash": "499ec1a90f9a1929", "payload": {"fact_id": "ONT-09", "gloss": "换形、投影、归一只搬信息，都算表示件。", "identity": "si:0b7439f68b99863c"}, "prev": "45288e0104e06974", "t": 47, "type": "gloss_registered"}
+{"hash": "ec364162ca8f2130", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "ONT-10", "identity": "si:870e4610f9140bf0", "tier": "alpha_normalized"}, "prev": "499ec1a90f9a1929", "t": 48, "type": "formula_registered"}
+{"hash": "2fa1680e55479042", "payload": {"fact_id": "ONT-10", "gloss": "组件就是计划、参数、验收三件齐，缺一不可。", "identity": "si:870e4610f9140bf0"}, "prev": "ec364162ca8f2130", "t": 49, "type": "gloss_registered"}
+{"hash": "e022944e2895ea5d", "payload": {"ctx": ["AX-REP"], "derived": ["ONT-09"], "fact_id": "ONT-11", "identity": "si:07810cfe1a1b8df6", "tier": "alpha_normalized"}, "prev": "2fa1680e55479042", "t": 50, "type": "formula_registered"}
+{"hash": "0088a0d8cecd6857", "payload": {"fact_id": "ONT-11", "gloss": "组件内部的连线只搬信息，不碰世界。", "identity": "si:07810cfe1a1b8df6"}, "prev": "e022944e2895ea5d", "t": 51, "type": "gloss_registered"}
+{"hash": "b7dc49d05e5b2ad8", "payload": {"ctx": ["AX-HASH"], "derived": ["GRA-02"], "fact_id": "RT-01", "identity": "si:0fb51a22782f3ffc", "tier": "alpha_normalized"}, "prev": "0088a0d8cecd6857", "t": 52, "type": "formula_registered"}
+{"hash": "5797b0f9feb94562", "payload": {"fact_id": "RT-01", "gloss": "公式认精矿不认土，认材料的规范格式指纹。", "identity": "si:0fb51a22782f3ffc"}, "prev": "b7dc49d05e5b2ad8", "t": 53, "type": "gloss_registered"}
+{"hash": "a0300ddb70b39840", "payload": {"ctx": ["AX-PAIRING"], "derived": ["AUD-05"], "fact_id": "RT-02", "identity": "si:5b54230c235f9112", "tier": "alpha_normalized"}, "prev": "5797b0f9feb94562", "t": 54, "type": "formula_registered"}
+{"hash": "ed96ab43eda2045b", "payload": {"fact_id": "RT-02", "gloss": "炼过的话必有回声，丢了就是静默丢失。", "identity": "si:5b54230c235f9112"}, "prev": "a0300ddb70b39840", "t": 55, "type": "gloss_registered"}
+{"hash": "fc348079cfd532a7", "payload": {"ctx": ["AX-LEX"], "derived": [], "fact_id": "RT-03", "identity": "si:a94130e4056456ca", "tier": "alpha_normalized"}, "prev": "ed96ab43eda2045b", "t": 56, "type": "formula_registered"}
+{"hash": "8fbf9570abb91286", "payload": {"fact_id": "RT-03", "gloss": "人话里的词要么矿里有，要么公式里有。", "identity": "si:a94130e4056456ca"}, "prev": "fc348079cfd532a7", "t": 57, "type": "gloss_registered"}
+{"hash": "a732f90d5a5228aa", "payload": {"ctx": ["AX-PAIRING"], "derived": ["AUD-04"], "fact_id": "RT-04", "identity": "si:8ed34f4077b357da", "tier": "alpha_normalized"}, "prev": "8fbf9570abb91286", "t": 58, "type": "formula_registered"}
+{"hash": "1dff8f55e676c4e4", "payload": {"fact_id": "RT-04", "gloss": "每句人话的回指链要能走通，断链即隐边。", "identity": "si:8ed34f4077b357da"}, "prev": "a732f90d5a5228aa", "t": 59, "type": "gloss_registered"}
+{"hash": "df4bb860d25d10c3", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": [], "fact_id": "TID-03", "identity": "si:17d454bd696fcce9", "tier": "alpha_normalized"}, "prev": "1dff8f55e676c4e4", "t": 60, "type": "formula_registered"}
+{"hash": "8a057b47f70c6a32", "payload": {"fact_id": "TID-03", "gloss": "涨潮每一步都记账。", "identity": "si:17d454bd696fcce9"}, "prev": "df4bb860d25d10c3", "t": 61, "type": "gloss_registered"}
+{"hash": "58a8c243656b9a0d", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": [], "fact_id": "TID-04", "identity": "si:7ea656fa9b1487f6", "tier": "alpha_normalized"}, "prev": "8a057b47f70c6a32", "t": 62, "type": "formula_registered"}
+{"hash": "d855688df1723c56", "payload": {"fact_id": "TID-04", "gloss": "落潮每条边都要回执。", "identity": "si:7ea656fa9b1487f6"}, "prev": "58a8c243656b9a0d", "t": 63, "type": "gloss_registered"}
+{"hash": "8273a11a9b9d3ecd", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-03", "TID-04"], "fact_id": "TID-05", "identity": "si:9f5cfe9ba8b99616", "tier": "alpha_normalized"}, "prev": "d855688df1723c56", "t": 64, "type": "formula_registered"}
+{"hash": "3358cfe197dabd8a", "payload": {"fact_id": "TID-05", "gloss": "喊话都有回声，且回声对得上号。", "identity": "si:9f5cfe9ba8b99616"}, "prev": "8273a11a9b9d3ecd", "t": 65, "type": "gloss_registered"}
+{"hash": "e812a0680d4c5d6b", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-05"], "fact_id": "TID-06", "identity": "si:29dc40755a2befd7", "tier": "alpha_normalized"}, "prev": "3358cfe197dabd8a", "t": 66, "type": "formula_registered"}
+{"hash": "82abac743a760544", "payload": {"fact_id": "TID-06", "gloss": "合拢才落账，不合拢全退。", "identity": "si:29dc40755a2befd7"}, "prev": "e812a0680d4c5d6b", "t": 67, "type": "gloss_registered"}
+{"hash": "ca29a807acbf8a43", "payload": {"ctx": ["AX-APPEND", "AX-GLOSS"], "derived": ["TID-06"], "fact_id": "THM-03", "identity": "si:de806f645eb5bd9d", "tier": "alpha_normalized"}, "prev": "82abac743a760544", "t": 68, "type": "formula_registered"}
+{"hash": "8e70f90dcfa288f2", "payload": {"fact_id": "THM-03", "gloss": "失败的潮不留账，陈旧是算出来的。", "identity": "si:de806f645eb5bd9d"}, "prev": "ca29a807acbf8a43", "t": 69, "type": "gloss_registered"}
+{"hash": "1c1c6366ba40a145", "payload": {"ctx": ["AX-HASH"], "derived": ["THM-03"], "fact_id": "RT-05", "identity": "si:198b0dc6230c4817", "tier": "alpha_normalized"}, "prev": "8e70f90dcfa288f2", "t": 70, "type": "formula_registered"}
+{"hash": "ee802fd24f68a452", "payload": {"fact_id": "RT-05", "gloss": "材料改了版，公式这边是算出来的陈旧。", "identity": "si:198b0dc6230c4817"}, "prev": "1c1c6366ba40a145", "t": 71, "type": "gloss_registered"}
+{"hash": "8778bd4c590ce584", "payload": {"ctx": ["AX-PAIRING", "AX-LEX"], "derived": ["TID-05", "RT-02", "RT-03"], "fact_id": "RT-06", "identity": "si:2c3d1dbc943e2073", "tier": "alpha_normalized"}, "prev": "ee802fd24f68a452", "t": 72, "type": "formula_registered"}
+{"hash": "6ac1c1900ee1c1e0", "payload": {"fact_id": "RT-06", "gloss": "覆盖齐、无走私、不陈旧，翻译这场潮才合拢。", "identity": "si:2c3d1dbc943e2073"}, "prev": "8778bd4c590ce584", "t": 73, "type": "gloss_registered"}
+{"hash": "4e32101a390f947a", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-03", "TID-04"], "fact_id": "THM-01", "identity": "si:92e6efbcf9bc4849", "tier": "alpha_normalized"}, "prev": "6ac1c1900ee1c1e0", "t": 74, "type": "formula_registered"}
+{"hash": "7d23f7705d71ce6e", "payload": {"fact_id": "THM-01", "gloss": "各走一趟就到头，不会停不下来。", "identity": "si:92e6efbcf9bc4849"}, "prev": "4e32101a390f947a", "t": 75, "type": "gloss_registered"}
+{"hash": "8070e8db7feb11da", "payload": {"ctx": ["AX-HASH"], "derived": [], "fact_id": "TID-02", "identity": "si:c359656ba7ab9e5e", "tier": "alpha_normalized"}, "prev": "7d23f7705d71ce6e", "t": 76, "type": "formula_registered"}
+{"hash": "95a88802249da85e", "payload": {"fact_id": "TID-02", "gloss": "输出没变，波就地停下。", "identity": "si:c359656ba7ab9e5e"}, "prev": "8070e8db7feb11da", "t": 77, "type": "gloss_registered"}
+{"hash": "b6ebbe2c34aff991", "payload": {"ctx": ["AX-HASH"], "derived": ["TID-02", "TID-06"], "fact_id": "THM-02", "identity": "si:bcb04107ee03c8bf", "tier": "alpha_normalized"}, "prev": "95a88802249da85e", "t": 78, "type": "formula_registered"}
+{"hash": "edf33bbaea18a64e", "payload": {"fact_id": "THM-02", "gloss": "增量算完等于从头全算。", "identity": "si:bcb04107ee03c8bf"}, "prev": "b6ebbe2c34aff991", "t": 79, "type": "gloss_registered"}
+{"hash": "990c5551eaed057b", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": ["ONT-08"], "fact_id": "THM-04", "identity": "si:3e02c6b96925b342", "tier": "alpha_normalized"}, "prev": "edf33bbaea18a64e", "t": 80, "type": "formula_registered"}
+{"hash": "83a0c7bb4ed4b401", "payload": {"fact_id": "THM-04", "gloss": "组件纯不纯，看每台设备纯不纯。", "identity": "si:3e02c6b96925b342"}, "prev": "990c5551eaed057b", "t": 81, "type": "gloss_registered"}
+{"hash": "0ceb8787ce283d9d", "payload": {"ctx": ["AX-HASH"], "derived": ["GRA-01", "ONT-04"], "fact_id": "TID-01", "identity": "si:e69dc3be312090b8", "tier": "alpha_normalized"}, "prev": "83a0c7bb4ed4b401", "t": 82, "type": "formula_registered"}
+{"hash": "bb96e0abaeca1fd5", "payload": {"fact_id": "TID-01", "gloss": "改动波及谁，沿正向闭包现算。", "identity": "si:e69dc3be312090b8"}, "prev": "0ceb8787ce283d9d", "t": 83, "type": "gloss_registered"}
+{"hash": "3f8dba1c918eedb9", "payload": {"ctx": ["AX-PAIRING", "AX-HASH"], "derived": ["TID-05"], "fact_id": "TID-07", "identity": "si:51d98d87bbf9b492", "tier": "alpha_normalized"}, "prev": "bb96e0abaeca1fd5", "t": 84, "type": "formula_registered"}
+{"hash": "8d1cd3ddb6d3b4aa", "payload": {"fact_id": "TID-07", "gloss": "合没合拢，重放账本就能判。", "identity": "si:51d98d87bbf9b492"}, "prev": "3f8dba1c918eedb9", "t": 85, "type": "gloss_registered"}
+{"hash": "17adaec67e0943e8", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "TID-08", "identity": "si:536b60d463d46cbb", "tier": "alpha_normalized"}, "prev": "8d1cd3ddb6d3b4aa", "t": 86, "type": "formula_registered"}
+{"hash": "ecf4eb606f94ed43", "payload": {"fact_id": "TID-08", "gloss": "手写身份证不能当上游。", "identity": "si:536b60d463d46cbb"}, "prev": "17adaec67e0943e8", "t": 87, "type": "gloss_registered"}
+{"hash": "949b24f4f0adea5b", "payload": {"ctx": ["AX-ALPHA"], "derived": [], "fact_id": "TMP-ALPHA-1", "identity": "si:3094908dd17fac4f", "tier": "alpha_normalized"}, "prev": "ecf4eb606f94ed43", "t": 88, "type": "formula_registered"}
+{"hash": "d47a77694bc895c1", "payload": {"fact_id": "TMP-ALPHA-1", "gloss": "换名不换事。", "identity": "si:3094908dd17fac4f"}, "prev": "949b24f4f0adea5b", "t": 89, "type": "gloss_registered"}
+{"hash": "0982817f5b6b9a78", "payload": {"collides_with": "TMP-ALPHA-1", "fact_id": "TMP-ALPHA-2", "reason": "NAME_COLLISION"}, "prev": "d47a77694bc895c1", "t": 90, "type": "register_rejected"}
+{"hash": "b4cfb099ad3273e7", "payload": {"ctx": ["AX-CANON-SUBSET"], "derived": [], "fact_id": "TMP-UNSUP", "identity": "human:TMP-UNSUP", "tier": "unsupported"}, "prev": "0982817f5b6b9a78", "t": 91, "type": "formula_registered"}
+{"hash": "56d0672415109723", "payload": {"fact_id": "TMP-UNSUP", "signed_by": null, "warning": "解析器不认这条式子：身份由人显式命名，机械派生被禁止。"}, "prev": "b4cfb099ad3273e7", "t": 92, "type": "identity_underivable"}
+{"hash": "a5141e88fd2bd098", "payload": {"fact_id": "TMP-UNSUP", "gloss": "越界式子退人。", "identity": "human:TMP-UNSUP"}, "prev": "56d0672415109723", "t": 93, "type": "gloss_registered"}
+{"hash": "07a83090eee0940a", "payload": {"ctx": ["AX-ALPHA"], "derived": [], "fact_id": "TMP-SIGNED", "identity": "human:TMP-SIGNED", "tier": "unsupported"}, "prev": "a5141e88fd2bd098", "t": 94, "type": "formula_registered"}
+{"hash": "4ebd9f04ff9f2f20", "payload": {"fact_id": "TMP-SIGNED", "signed_by": "human:test", "warning": "解析器不认这条式子：身份由人显式命名，机械派生被禁止。"}, "prev": "07a83090eee0940a", "t": 95, "type": "identity_underivable"}
+{"hash": "99843e17ed44f724", "payload": {"ctx": ["AX-ALPHA"], "derived": [], "fact_id": "TMP-BADG", "identity": "si:6aafc0dd4dd5a9a1", "tier": "alpha_normalized"}, "prev": "4ebd9f04ff9f2f20", "t": 96, "type": "formula_registered"}
+{"hash": "02509a1b308d0582", "payload": {"fact_id": "TMP-BADG", "gloss": "MOC 裁定 2026 的规矩", "why": "禁词 裁定"}, "prev": "99843e17ed44f724", "t": 97, "type": "gloss_rejected"}
+{"hash": "c11686e1740fe9b3", "payload": {"fact_id": "GRA-02", "new": "si:f7d93d050ebc2f85", "old": "si:7a073e8d0ab0ef2d"}, "prev": "02509a1b308d0582", "t": 98, "type": "identity_updated"}
+{"hash": "d50cb79728b62df1", "payload": {"fact_id": "GRA-03", "new": "si:3da2f19b7fe07d03", "old": "si:20ea94f07fd6862b"}, "prev": "c11686e1740fe9b3", "t": 99, "type": "identity_updated"}
+{"hash": "ee73576948d54143", "payload": {"fact_id": "NPL-01", "new": "si:90f2f144cf3498b3", "old": "si:efb93d63bb9971a2"}, "prev": "d50cb79728b62df1", "t": 100, "type": "identity_updated"}
+{"hash": "ea44742670e41b23", "payload": {"fact_id": "NPL-02", "new": "si:b5769cc1cb595fa7", "old": "si:e387f8ab87853ccd"}, "prev": "ee73576948d54143", "t": 101, "type": "identity_updated"}
+{"hash": "ff29077fa993dc6e", "payload": {"fact_id": "NPL-05", "new": "si:bdec9bdaac1c7b6a", "old": "si:b2d2a5a96365b573"}, "prev": "ea44742670e41b23", "t": 102, "type": "identity_updated"}
+{"hash": "5f92544e71b23fe0", "payload": {"fact_id": "RT-01", "new": "si:31bc103d3f57d9cc", "old": "si:0fb51a22782f3ffc"}, "prev": "ff29077fa993dc6e", "t": 103, "type": "identity_updated"}
+{"hash": "3a5bcc50815e5e79", "payload": {"fact_id": "TID-03", "new": "si:d5ebcddb493fa3c1", "old": "si:17d454bd696fcce9"}, "prev": "5f92544e71b23fe0", "t": 104, "type": "identity_updated"}
+{"hash": "70b7b8c9ab8a5c89", "payload": {"fact_id": "TID-04", "new": "si:53af4b37bc2346e9", "old": "si:7ea656fa9b1487f6"}, "prev": "3a5bcc50815e5e79", "t": 105, "type": "identity_updated"}
+{"hash": "f671293ae93375d7", "payload": {"fact_id": "TID-05", "new": "si:c1ac2760a7aac1d1", "old": "si:9f5cfe9ba8b99616"}, "prev": "70b7b8c9ab8a5c89", "t": 106, "type": "identity_updated"}
+{"hash": "8b9eac4711622137", "payload": {"fact_id": "TID-06", "new": "si:6775500bd72604a4", "old": "si:29dc40755a2befd7"}, "prev": "f671293ae93375d7", "t": 107, "type": "identity_updated"}
+{"hash": "815f656e8c7ca3e9", "payload": {"fact_id": "THM-03", "new": "si:adabadbb1d394e52", "old": "si:de806f645eb5bd9d"}, "prev": "8b9eac4711622137", "t": 108, "type": "identity_updated"}
+{"hash": "78beffdc5df1fa6e", "payload": {"fact_id": "RT-05", "new": "si:d47e3058b16875a4", "old": "si:198b0dc6230c4817"}, "prev": "815f656e8c7ca3e9", "t": 109, "type": "identity_updated"}
+{"hash": "1a50009f3677466e", "payload": {"fact_id": "RT-06", "new": "si:e4f778010616edf6", "old": "si:2c3d1dbc943e2073"}, "prev": "78beffdc5df1fa6e", "t": 110, "type": "identity_updated"}
+{"hash": "6ebba0f52f810aa8", "payload": {"fact_id": "THM-01", "new": "si:4db5aac23ff14109", "old": "si:92e6efbcf9bc4849"}, "prev": "1a50009f3677466e", "t": 111, "type": "identity_updated"}
+{"hash": "99e0791e0c29e55a", "payload": {"fact_id": "TID-02", "new": "si:1ec3e3a8d2880918", "old": "si:c359656ba7ab9e5e"}, "prev": "6ebba0f52f810aa8", "t": 112, "type": "identity_updated"}
+{"hash": "f7526a60b270e2b2", "payload": {"fact_id": "THM-02", "new": "si:3a0fa3d39cd862c2", "old": "si:bcb04107ee03c8bf"}, "prev": "99e0791e0c29e55a", "t": 113, "type": "identity_updated"}
+{"hash": "19e429a95584d965", "payload": {"fact_id": "TID-01", "new": "si:8f076096853c9384", "old": "si:e69dc3be312090b8"}, "prev": "f7526a60b270e2b2", "t": 114, "type": "identity_updated"}
+{"hash": "c6bc70b96b5b5b36", "payload": {"fact_id": "TID-07", "new": "si:02e18403bfde900f", "old": "si:51d98d87bbf9b492"}, "prev": "19e429a95584d965", "t": 115, "type": "identity_updated"}
+{"hash": "d116e8afd1f2aab3", "payload": {"from": "AX-APPEND", "out": "d787a774c950b190", "to": "GRA-02"}, "prev": "c6bc70b96b5b5b36", "t": 116, "type": "flow"}
+{"hash": "64f88c3b1232c1a8", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "GRA-02"}, "prev": "d116e8afd1f2aab3", "t": 117, "type": "flow"}
+{"hash": "ffa9867c05cbb008", "payload": {"from": "AX-APPEND", "out": "d787a774c950b190", "to": "GRA-03"}, "prev": "64f88c3b1232c1a8", "t": 118, "type": "flow"}
+{"hash": "4bd35302939a0827", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "GRA-03"}, "prev": "ffa9867c05cbb008", "t": 119, "type": "flow"}
+{"hash": "8376c309a685ad10", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "NPL-01"}, "prev": "4bd35302939a0827", "t": 120, "type": "flow"}
+{"hash": "678f5cd740b607c5", "payload": {"from": "AX-ALPHA", "out": "37699e526629f3e5", "to": "NPL-01"}, "prev": "8376c309a685ad10", "t": 121, "type": "flow"}
+{"hash": "3639315748931c86", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "NPL-02"}, "prev": "678f5cd740b607c5", "t": 122, "type": "flow"}
+{"hash": "9c8fd0d41603b0b3", "payload": {"from": "AX-ALPHA", "out": "37699e526629f3e5", "to": "NPL-02"}, "prev": "3639315748931c86", "t": 123, "type": "flow"}
+{"hash": "72381d2bdd878be9", "payload": {"from": "NPL-01", "out": "si:90f2f144cf3498b3", "to": "NPL-02"}, "prev": "9c8fd0d41603b0b3", "t": 124, "type": "flow"}
+{"hash": "0d51aebb49fbf50a", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "NPL-05"}, "prev": "72381d2bdd878be9", "t": 125, "type": "flow"}
+{"hash": "ed7ef32ae829ee6f", "payload": {"from": "AX-ALPHA", "out": "37699e526629f3e5", "to": "NPL-05"}, "prev": "0d51aebb49fbf50a", "t": 126, "type": "flow"}
+{"hash": "29e97a39310a7484", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "RT-01"}, "prev": "ed7ef32ae829ee6f", "t": 127, "type": "flow"}
+{"hash": "c6d752156f737fb8", "payload": {"from": "GRA-02", "out": "si:f7d93d050ebc2f85", "to": "RT-01"}, "prev": "29e97a39310a7484", "t": 128, "type": "flow"}
+{"hash": "92a715d305378174", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-03"}, "prev": "c6d752156f737fb8", "t": 129, "type": "flow"}
+{"hash": "ac0e1ee91e907775", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-03"}, "prev": "92a715d305378174", "t": 130, "type": "flow"}
+{"hash": "61596990b4a0a0e2", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-04"}, "prev": "ac0e1ee91e907775", "t": 131, "type": "flow"}
+{"hash": "fbb340bf73a31456", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-04"}, "prev": "61596990b4a0a0e2", "t": 132, "type": "flow"}
+{"hash": "8eea1ea702553b56", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-05"}, "prev": "fbb340bf73a31456", "t": 133, "type": "flow"}
+{"hash": "f25192016afe48e0", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-05"}, "prev": "8eea1ea702553b56", "t": 134, "type": "flow"}
+{"hash": "3838c1a8fd94d2ef", "payload": {"from": "TID-03", "out": "si:d5ebcddb493fa3c1", "to": "TID-05"}, "prev": "f25192016afe48e0", "t": 135, "type": "flow"}
+{"hash": "4c110e97b54e7a8c", "payload": {"from": "TID-04", "out": "si:53af4b37bc2346e9", "to": "TID-05"}, "prev": "3838c1a8fd94d2ef", "t": 136, "type": "flow"}
+{"hash": "e2df2eec52ece96e", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-06"}, "prev": "4c110e97b54e7a8c", "t": 137, "type": "flow"}
+{"hash": "a6366867d8829f94", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-06"}, "prev": "e2df2eec52ece96e", "t": 138, "type": "flow"}
+{"hash": "a2719044906962bb", "payload": {"from": "TID-05", "out": "si:c1ac2760a7aac1d1", "to": "TID-06"}, "prev": "a6366867d8829f94", "t": 139, "type": "flow"}
+{"hash": "583de131b98b3cc6", "payload": {"from": "AX-APPEND", "out": "d787a774c950b190", "to": "THM-03"}, "prev": "a2719044906962bb", "t": 140, "type": "flow"}
+{"hash": "fdefcc15082a756b", "payload": {"from": "AX-GLOSS", "out": "4519f43a28e13b07", "to": "THM-03"}, "prev": "583de131b98b3cc6", "t": 141, "type": "flow"}
+{"hash": "4f873969a5749ddc", "payload": {"from": "TID-06", "out": "si:6775500bd72604a4", "to": "THM-03"}, "prev": "fdefcc15082a756b", "t": 142, "type": "flow"}
+{"hash": "8e199b09613b6abf", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "RT-05"}, "prev": "4f873969a5749ddc", "t": 143, "type": "flow"}
+{"hash": "433d1c2502ed307d", "payload": {"from": "THM-03", "out": "si:adabadbb1d394e52", "to": "RT-05"}, "prev": "8e199b09613b6abf", "t": 144, "type": "flow"}
+{"hash": "6a591f7282c2bc4e", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "RT-06"}, "prev": "433d1c2502ed307d", "t": 145, "type": "flow"}
+{"hash": "76fae61430dba108", "payload": {"from": "AX-LEX", "out": "d30fbf014295a930", "to": "RT-06"}, "prev": "6a591f7282c2bc4e", "t": 146, "type": "flow"}
+{"hash": "82698b37a136b6a3", "payload": {"from": "TID-05", "out": "si:c1ac2760a7aac1d1", "to": "RT-06"}, "prev": "76fae61430dba108", "t": 147, "type": "flow"}
+{"hash": "6edc73e868cb16fc", "payload": {"from": "RT-02", "out": "si:5b54230c235f9112", "to": "RT-06"}, "prev": "82698b37a136b6a3", "t": 148, "type": "flow"}
+{"hash": "b50d9777530b9d00", "payload": {"from": "RT-03", "out": "si:a94130e4056456ca", "to": "RT-06"}, "prev": "6edc73e868cb16fc", "t": 149, "type": "flow"}
+{"hash": "2e2f0ed6aa042e55", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "THM-01"}, "prev": "b50d9777530b9d00", "t": 150, "type": "flow"}
+{"hash": "14374ea975ed95a9", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "THM-01"}, "prev": "2e2f0ed6aa042e55", "t": 151, "type": "flow"}
+{"hash": "b702142fac07300d", "payload": {"from": "TID-03", "out": "si:d5ebcddb493fa3c1", "to": "THM-01"}, "prev": "14374ea975ed95a9", "t": 152, "type": "flow"}
+{"hash": "fc87541bcd7d33c8", "payload": {"from": "TID-04", "out": "si:53af4b37bc2346e9", "to": "THM-01"}, "prev": "b702142fac07300d", "t": 153, "type": "flow"}
+{"hash": "fde77f90fe87a1f4", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-02"}, "prev": "fc87541bcd7d33c8", "t": 154, "type": "flow"}
+{"hash": "488b30d989692a29", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "THM-02"}, "prev": "fde77f90fe87a1f4", "t": 155, "type": "flow"}
+{"hash": "b3f4eab4cfd0c669", "payload": {"from": "TID-02", "out": "si:1ec3e3a8d2880918", "to": "THM-02"}, "prev": "488b30d989692a29", "t": 156, "type": "flow"}
+{"hash": "83494d4c29b6a788", "payload": {"from": "TID-06", "out": "si:6775500bd72604a4", "to": "THM-02"}, "prev": "b3f4eab4cfd0c669", "t": 157, "type": "flow"}
+{"hash": "ee6573f33b1099f4", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-01"}, "prev": "83494d4c29b6a788", "t": 158, "type": "flow"}
+{"hash": "49f62edc1b6b5a7e", "payload": {"from": "GRA-01", "out": "si:afa6e8f705e6e3b5", "to": "TID-01"}, "prev": "ee6573f33b1099f4", "t": 159, "type": "flow"}
+{"hash": "44e9e2cf38ad3ba6", "payload": {"from": "ONT-04", "out": "si:6d56bb3d31f488b1", "to": "TID-01"}, "prev": "49f62edc1b6b5a7e", "t": 160, "type": "flow"}
+{"hash": "c533dc906ac93ca6", "payload": {"from": "AX-PAIRING", "out": "cff1b504dd573cdc", "to": "TID-07"}, "prev": "44e9e2cf38ad3ba6", "t": 161, "type": "flow"}
+{"hash": "e8f064bad804ddf0", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-07"}, "prev": "c533dc906ac93ca6", "t": 162, "type": "flow"}
+{"hash": "b5d522cbd0a38e3c", "payload": {"from": "TID-05", "out": "si:c1ac2760a7aac1d1", "to": "TID-07"}, "prev": "e8f064bad804ddf0", "t": 163, "type": "flow"}
+{"hash": "8819298d8b571b03", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-07", "to": "AX-PAIRING"}, "prev": "b5d522cbd0a38e3c", "t": 164, "type": "ebb"}
+{"hash": "c6448f423ebfdd78", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-07", "to": "AX-HASH"}, "prev": "8819298d8b571b03", "t": 165, "type": "ebb"}
+{"hash": "269e284f90c66897", "payload": {"accept": true, "consumed": "si:c1ac2760a7aac1d1", "from": "TID-07", "to": "TID-05"}, "prev": "c6448f423ebfdd78", "t": 166, "type": "ebb"}
+{"hash": "85a6996e6adb1d80", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-01", "to": "AX-HASH"}, "prev": "269e284f90c66897", "t": 167, "type": "ebb"}
+{"hash": "96b51065dcafcd39", "payload": {"accept": true, "consumed": "si:afa6e8f705e6e3b5", "from": "TID-01", "to": "GRA-01"}, "prev": "85a6996e6adb1d80", "t": 168, "type": "ebb"}
+{"hash": "d175a0995a6197c7", "payload": {"accept": true, "consumed": "si:6d56bb3d31f488b1", "from": "TID-01", "to": "ONT-04"}, "prev": "96b51065dcafcd39", "t": 169, "type": "ebb"}
+{"hash": "44aaa7355d96d31e", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "THM-02", "to": "AX-HASH"}, "prev": "d175a0995a6197c7", "t": 170, "type": "ebb"}
+{"hash": "3b42f6ce334406ff", "payload": {"accept": true, "consumed": "si:1ec3e3a8d2880918", "from": "THM-02", "to": "TID-02"}, "prev": "44aaa7355d96d31e", "t": 171, "type": "ebb"}
+{"hash": "544ceca5365ed731", "payload": {"accept": true, "consumed": "si:6775500bd72604a4", "from": "THM-02", "to": "TID-06"}, "prev": "3b42f6ce334406ff", "t": 172, "type": "ebb"}
+{"hash": "54389647e2184b8e", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-02", "to": "AX-HASH"}, "prev": "544ceca5365ed731", "t": 173, "type": "ebb"}
+{"hash": "30a7fca9dd082aa1", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "THM-01", "to": "AX-PAIRING"}, "prev": "54389647e2184b8e", "t": 174, "type": "ebb"}
+{"hash": "79e95b6a1ae15d0d", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "THM-01", "to": "AX-HASH"}, "prev": "30a7fca9dd082aa1", "t": 175, "type": "ebb"}
+{"hash": "f2821034a16634f8", "payload": {"accept": true, "consumed": "si:d5ebcddb493fa3c1", "from": "THM-01", "to": "TID-03"}, "prev": "79e95b6a1ae15d0d", "t": 176, "type": "ebb"}
+{"hash": "197845717b710538", "payload": {"accept": true, "consumed": "si:53af4b37bc2346e9", "from": "THM-01", "to": "TID-04"}, "prev": "f2821034a16634f8", "t": 177, "type": "ebb"}
+{"hash": "a3eb019734849514", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "RT-06", "to": "AX-PAIRING"}, "prev": "197845717b710538", "t": 178, "type": "ebb"}
+{"hash": "961551bd95b2ba28", "payload": {"accept": true, "consumed": "d30fbf014295a930", "from": "RT-06", "to": "AX-LEX"}, "prev": "a3eb019734849514", "t": 179, "type": "ebb"}
+{"hash": "2515bfba477a47c1", "payload": {"accept": true, "consumed": "si:c1ac2760a7aac1d1", "from": "RT-06", "to": "TID-05"}, "prev": "961551bd95b2ba28", "t": 180, "type": "ebb"}
+{"hash": "a56e817658f95581", "payload": {"accept": true, "consumed": "si:5b54230c235f9112", "from": "RT-06", "to": "RT-02"}, "prev": "2515bfba477a47c1", "t": 181, "type": "ebb"}
+{"hash": "41b8859d2d66ea4c", "payload": {"accept": true, "consumed": "si:a94130e4056456ca", "from": "RT-06", "to": "RT-03"}, "prev": "a56e817658f95581", "t": 182, "type": "ebb"}
+{"hash": "8342d745b58cb358", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "RT-05", "to": "AX-HASH"}, "prev": "41b8859d2d66ea4c", "t": 183, "type": "ebb"}
+{"hash": "811e803e15d74716", "payload": {"accept": true, "consumed": "si:adabadbb1d394e52", "from": "RT-05", "to": "THM-03"}, "prev": "8342d745b58cb358", "t": 184, "type": "ebb"}
+{"hash": "9d626781e74af1aa", "payload": {"accept": true, "consumed": "d787a774c950b190", "from": "THM-03", "to": "AX-APPEND"}, "prev": "811e803e15d74716", "t": 185, "type": "ebb"}
+{"hash": "48d04c4ab745f85f", "payload": {"accept": true, "consumed": "4519f43a28e13b07", "from": "THM-03", "to": "AX-GLOSS"}, "prev": "9d626781e74af1aa", "t": 186, "type": "ebb"}
+{"hash": "6907160a00f9a1aa", "payload": {"accept": true, "consumed": "si:6775500bd72604a4", "from": "THM-03", "to": "TID-06"}, "prev": "48d04c4ab745f85f", "t": 187, "type": "ebb"}
+{"hash": "126caa299ed64203", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-06", "to": "AX-PAIRING"}, "prev": "6907160a00f9a1aa", "t": 188, "type": "ebb"}
+{"hash": "f85c8c8ba9a1ae3b", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-06", "to": "AX-HASH"}, "prev": "126caa299ed64203", "t": 189, "type": "ebb"}
+{"hash": "457e6ec943eebf02", "payload": {"accept": true, "consumed": "si:c1ac2760a7aac1d1", "from": "TID-06", "to": "TID-05"}, "prev": "f85c8c8ba9a1ae3b", "t": 190, "type": "ebb"}
+{"hash": "ecf81373e6241020", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-05", "to": "AX-PAIRING"}, "prev": "457e6ec943eebf02", "t": 191, "type": "ebb"}
+{"hash": "61d5ac6ae8458873", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-05", "to": "AX-HASH"}, "prev": "ecf81373e6241020", "t": 192, "type": "ebb"}
+{"hash": "a1ce0864322518b0", "payload": {"accept": true, "consumed": "si:d5ebcddb493fa3c1", "from": "TID-05", "to": "TID-03"}, "prev": "61d5ac6ae8458873", "t": 193, "type": "ebb"}
+{"hash": "11f91664de6601ee", "payload": {"accept": true, "consumed": "si:53af4b37bc2346e9", "from": "TID-05", "to": "TID-04"}, "prev": "a1ce0864322518b0", "t": 194, "type": "ebb"}
+{"hash": "0a2e19853df9c13c", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-04", "to": "AX-PAIRING"}, "prev": "11f91664de6601ee", "t": 195, "type": "ebb"}
+{"hash": "893c46e31b9fdc9e", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-04", "to": "AX-HASH"}, "prev": "0a2e19853df9c13c", "t": 196, "type": "ebb"}
+{"hash": "e39f33cb0e91d702", "payload": {"accept": true, "consumed": "cff1b504dd573cdc", "from": "TID-03", "to": "AX-PAIRING"}, "prev": "893c46e31b9fdc9e", "t": 197, "type": "ebb"}
+{"hash": "b8bb0688bc1f22fd", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-03", "to": "AX-HASH"}, "prev": "e39f33cb0e91d702", "t": 198, "type": "ebb"}
+{"hash": "07c58c4e3b663929", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "RT-01", "to": "AX-HASH"}, "prev": "b8bb0688bc1f22fd", "t": 199, "type": "ebb"}
+{"hash": "86ffa2e937ecee73", "payload": {"accept": true, "consumed": "si:f7d93d050ebc2f85", "from": "RT-01", "to": "GRA-02"}, "prev": "07c58c4e3b663929", "t": 200, "type": "ebb"}
+{"hash": "70da4b6cc1d2afe0", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "NPL-05", "to": "AX-HASH"}, "prev": "86ffa2e937ecee73", "t": 201, "type": "ebb"}
+{"hash": "2e289d980d0e1aa9", "payload": {"accept": true, "consumed": "37699e526629f3e5", "from": "NPL-05", "to": "AX-ALPHA"}, "prev": "70da4b6cc1d2afe0", "t": 202, "type": "ebb"}
+{"hash": "36d7c0616a53b371", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "NPL-02", "to": "AX-HASH"}, "prev": "2e289d980d0e1aa9", "t": 203, "type": "ebb"}
+{"hash": "e544a8b449f9ad0b", "payload": {"accept": true, "consumed": "37699e526629f3e5", "from": "NPL-02", "to": "AX-ALPHA"}, "prev": "36d7c0616a53b371", "t": 204, "type": "ebb"}
+{"hash": "8f03e841efeb0f46", "payload": {"accept": true, "consumed": "si:90f2f144cf3498b3", "from": "NPL-02", "to": "NPL-01"}, "prev": "e544a8b449f9ad0b", "t": 205, "type": "ebb"}
+{"hash": "42a8c9a02ec50a8e", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "NPL-01", "to": "AX-HASH"}, "prev": "8f03e841efeb0f46", "t": 206, "type": "ebb"}
+{"hash": "b026d950655c8e0f", "payload": {"accept": true, "consumed": "37699e526629f3e5", "from": "NPL-01", "to": "AX-ALPHA"}, "prev": "42a8c9a02ec50a8e", "t": 207, "type": "ebb"}
+{"hash": "868ab80fe0dc709f", "payload": {"accept": true, "consumed": "d787a774c950b190", "from": "GRA-03", "to": "AX-APPEND"}, "prev": "b026d950655c8e0f", "t": 208, "type": "ebb"}
+{"hash": "5e48e1a745fcac40", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "GRA-03", "to": "AX-HASH"}, "prev": "868ab80fe0dc709f", "t": 209, "type": "ebb"}
+{"hash": "f5bd17e8be83da48", "payload": {"accept": true, "consumed": "d787a774c950b190", "from": "GRA-02", "to": "AX-APPEND"}, "prev": "5e48e1a745fcac40", "t": 210, "type": "ebb"}
+{"hash": "d165dea1e6dbe11f", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "GRA-02", "to": "AX-HASH"}, "prev": "f5bd17e8be83da48", "t": 211, "type": "ebb"}
+{"hash": "cb475e32778489a8", "payload": {"affected": ["GRA-02", "GRA-03", "NPL-01", "NPL-02", "NPL-05", "RT-01", "RT-05", "RT-06", "THM-01", "THM-02", "THM-03", "TID-01", "TID-02", "TID-03", "TID-04", "TID-05", "TID-06", "TID-07"], "root": "AX-HASH"}, "prev": "d165dea1e6dbe11f", "t": 212, "type": "tide_committed"}
+{"hash": "867dd8c12ac819a0", "payload": {"fact_id": "TMP-ALPHA-1", "identity": "si:3094908dd17fac4f"}, "prev": "cb475e32778489a8", "t": 213, "type": "formula_retired"}
+{"hash": "813a06baeac80a8f", "payload": {"fact_id": "TMP-UNSUP", "identity": "human:TMP-UNSUP"}, "prev": "867dd8c12ac819a0", "t": 214, "type": "formula_retired"}
+{"hash": "4f6860178bd12f57", "payload": {"fact_id": "TMP-SIGNED", "identity": "human:TMP-SIGNED"}, "prev": "813a06baeac80a8f", "t": 215, "type": "formula_retired"}
+{"hash": "ef82f1264b2c8b1a", "payload": {"fact_id": "TMP-BADG", "identity": "si:6aafc0dd4dd5a9a1"}, "prev": "4f6860178bd12f57", "t": 216, "type": "formula_retired"}
+{"hash": "f46f9af9026c324f", "payload": {"fact_id": "GRA-01", "new": "si:3f9218da0d46a95c", "old": "si:afa6e8f705e6e3b5"}, "prev": "ef82f1264b2c8b1a", "t": 217, "type": "identity_updated"}
+{"hash": "d9ae685c94faa5af", "payload": {"fact_id": "GRA-04", "new": "si:2c074f9bdb0ed5cd", "old": "si:e414560b49ed0b6b"}, "prev": "f46f9af9026c324f", "t": 218, "type": "identity_updated"}
+{"hash": "21abbb3daa802791", "payload": {"fact_id": "NPL-03", "new": "si:81542b2c8407850a", "old": "si:2daeb4bbb903bfa8"}, "prev": "d9ae685c94faa5af", "t": 219, "type": "identity_updated"}
+{"hash": "29a2096f068f1645", "payload": {"fact_id": "NPL-04", "new": "si:6aa065b11833bd8a", "old": "si:94e3063128467ba8"}, "prev": "21abbb3daa802791", "t": 220, "type": "identity_updated"}
+{"hash": "f89404512bb053be", "payload": {"fact_id": "ONT-01", "new": "si:77ffd6bd4e086b0b", "old": "si:df99c867bbb9fe9e"}, "prev": "29a2096f068f1645", "t": 221, "type": "identity_updated"}
+{"hash": "7c91786449142fd7", "payload": {"fact_id": "ONT-02", "new": "si:42c2ee0b74732ed0", "old": "si:e936eef8f191dd86"}, "prev": "f89404512bb053be", "t": 222, "type": "identity_updated"}
+{"hash": "9ec6c3b2b4978167", "payload": {"fact_id": "ONT-03", "new": "si:1baaaf1846b9ff83", "old": "si:e4e2632d6fa44dee"}, "prev": "7c91786449142fd7", "t": 223, "type": "identity_updated"}
+{"hash": "014645391a923f92", "payload": {"fact_id": "ONT-04", "new": "si:16eb3d119d2ac9e8", "old": "si:6d56bb3d31f488b1"}, "prev": "9ec6c3b2b4978167", "t": 224, "type": "identity_updated"}
+{"hash": "e85c6d51c867b313", "payload": {"fact_id": "ONT-05", "new": "si:c92a70566e5832ab", "old": "si:c1628538fc211e1e"}, "prev": "014645391a923f92", "t": 225, "type": "identity_updated"}
+{"hash": "5ecf3ad6d10b32a7", "payload": {"fact_id": "ONT-06", "new": "si:0f4ae1401973b353", "old": "si:80a40f2b80322a35"}, "prev": "e85c6d51c867b313", "t": 226, "type": "identity_updated"}
+{"hash": "b40184adeff5869a", "payload": {"fact_id": "ONT-07", "new": "si:5cd6a0bc35a5cca8", "old": "si:f852cd59eeb3868c"}, "prev": "5ecf3ad6d10b32a7", "t": 227, "type": "identity_updated"}
+{"hash": "9234114a08b4d650", "payload": {"fact_id": "ONT-08", "new": "si:fc53cde2a566e738", "old": "si:7f64bc5bc076de38"}, "prev": "b40184adeff5869a", "t": 228, "type": "identity_updated"}
+{"hash": "8ba6dfa698a28e49", "payload": {"fact_id": "ONT-10", "new": "si:9893d04d727d6d87", "old": "si:870e4610f9140bf0"}, "prev": "9234114a08b4d650", "t": 229, "type": "identity_updated"}
+{"hash": "0adcc0b43c6d7d20", "payload": {"fact_id": "THM-04", "new": "si:072a258ab5e01ae2", "old": "si:3e02c6b96925b342"}, "prev": "8ba6dfa698a28e49", "t": 230, "type": "identity_updated"}
+{"hash": "ebb111078b418dd3", "payload": {"fact_id": "TID-01", "new": "si:8bfb7e4feef92efd", "old": "si:8f076096853c9384"}, "prev": "0adcc0b43c6d7d20", "t": 231, "type": "identity_updated"}
+{"hash": "2313d69f1cb4c53b", "payload": {"fact_id": "TID-08", "new": "si:bd571a98b3dcdf2c", "old": "si:536b60d463d46cbb"}, "prev": "ebb111078b418dd3", "t": 232, "type": "identity_updated"}
+{"hash": "be440a8136526a72", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "GRA-01"}, "prev": "2313d69f1cb4c53b", "t": 233, "type": "flow"}
+{"hash": "3dfc72fff7f89eda", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "GRA-04"}, "prev": "be440a8136526a72", "t": 234, "type": "flow"}
+{"hash": "00751327f460a223", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "NPL-03"}, "prev": "3dfc72fff7f89eda", "t": 235, "type": "flow"}
+{"hash": "fbdb0b368d0a99a4", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "NPL-04"}, "prev": "00751327f460a223", "t": 236, "type": "flow"}
+{"hash": "541c449376cc9c1f", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-01"}, "prev": "fbdb0b368d0a99a4", "t": 237, "type": "flow"}
+{"hash": "518796022cbc3a50", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-02"}, "prev": "541c449376cc9c1f", "t": 238, "type": "flow"}
+{"hash": "d03b022740b09518", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-03"}, "prev": "518796022cbc3a50", "t": 239, "type": "flow"}
+{"hash": "13ddcf74d1b08489", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-04"}, "prev": "d03b022740b09518", "t": 240, "type": "flow"}
+{"hash": "7337c531edb6e3bd", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-05"}, "prev": "13ddcf74d1b08489", "t": 241, "type": "flow"}
+{"hash": "633c214e2dfef21a", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-06"}, "prev": "7337c531edb6e3bd", "t": 242, "type": "flow"}
+{"hash": "fc4ac74e06712c1d", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-07"}, "prev": "633c214e2dfef21a", "t": 243, "type": "flow"}
+{"hash": "56ddbafca37c1981", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-08"}, "prev": "fc4ac74e06712c1d", "t": 244, "type": "flow"}
+{"hash": "78cb9df6918277f0", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "ONT-10"}, "prev": "56ddbafca37c1981", "t": 245, "type": "flow"}
+{"hash": "ffb46963b5a6dad4", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "THM-04"}, "prev": "78cb9df6918277f0", "t": 246, "type": "flow"}
+{"hash": "9f78d836c32b5ba4", "payload": {"from": "ONT-08", "out": "si:fc53cde2a566e738", "to": "THM-04"}, "prev": "ffb46963b5a6dad4", "t": 247, "type": "flow"}
+{"hash": "58f9a1a42f737ead", "payload": {"from": "AX-HASH", "out": "d013799c5026830f", "to": "TID-01"}, "prev": "9f78d836c32b5ba4", "t": 248, "type": "flow"}
+{"hash": "e3b53031b0cbee41", "payload": {"from": "GRA-01", "out": "si:3f9218da0d46a95c", "to": "TID-01"}, "prev": "58f9a1a42f737ead", "t": 249, "type": "flow"}
+{"hash": "eb7255cb866ebe64", "payload": {"from": "ONT-04", "out": "si:16eb3d119d2ac9e8", "to": "TID-01"}, "prev": "e3b53031b0cbee41", "t": 250, "type": "flow"}
+{"hash": "b7fcd8bd35a17ffb", "payload": {"from": "AX-CANON-SUBSET", "out": "b0a8e92570552e4e", "to": "TID-08"}, "prev": "eb7255cb866ebe64", "t": 251, "type": "flow"}
+{"hash": "b196bf8d487baed8", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "TID-08", "to": "AX-CANON-SUBSET"}, "prev": "b7fcd8bd35a17ffb", "t": 252, "type": "ebb"}
+{"hash": "394dbc249db2ac17", "payload": {"accept": true, "consumed": "d013799c5026830f", "from": "TID-01", "to": "AX-HASH"}, "prev": "b196bf8d487baed8", "t": 253, "type": "ebb"}
+{"hash": "675ac610832aef48", "payload": {"accept": true, "consumed": "si:3f9218da0d46a95c", "from": "TID-01", "to": "GRA-01"}, "prev": "394dbc249db2ac17", "t": 254, "type": "ebb"}
+{"hash": "f63fa1b437e592e6", "payload": {"accept": true, "consumed": "si:16eb3d119d2ac9e8", "from": "TID-01", "to": "ONT-04"}, "prev": "675ac610832aef48", "t": 255, "type": "ebb"}
+{"hash": "f8c1738ed7b78fea", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "THM-04", "to": "AX-CANON-SUBSET"}, "prev": "f63fa1b437e592e6", "t": 256, "type": "ebb"}
+{"hash": "d3d012d3becf21e1", "payload": {"accept": true, "consumed": "si:fc53cde2a566e738", "from": "THM-04", "to": "ONT-08"}, "prev": "f8c1738ed7b78fea", "t": 257, "type": "ebb"}
+{"hash": "5708d92998d2a2e6", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-10", "to": "AX-CANON-SUBSET"}, "prev": "d3d012d3becf21e1", "t": 258, "type": "ebb"}
+{"hash": "548f8bf9c7fee8fc", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-08", "to": "AX-CANON-SUBSET"}, "prev": "5708d92998d2a2e6", "t": 259, "type": "ebb"}
+{"hash": "cb0c380d05aa8718", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-07", "to": "AX-CANON-SUBSET"}, "prev": "548f8bf9c7fee8fc", "t": 260, "type": "ebb"}
+{"hash": "8c12904447b188e6", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-06", "to": "AX-CANON-SUBSET"}, "prev": "cb0c380d05aa8718", "t": 261, "type": "ebb"}
+{"hash": "80c306ed45a5a715", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-05", "to": "AX-CANON-SUBSET"}, "prev": "8c12904447b188e6", "t": 262, "type": "ebb"}
+{"hash": "a20dfcc60fecbb0c", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-04", "to": "AX-CANON-SUBSET"}, "prev": "80c306ed45a5a715", "t": 263, "type": "ebb"}
+{"hash": "5f176a74bc3a543b", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-03", "to": "AX-CANON-SUBSET"}, "prev": "a20dfcc60fecbb0c", "t": 264, "type": "ebb"}
+{"hash": "33ca331a28842904", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-02", "to": "AX-CANON-SUBSET"}, "prev": "5f176a74bc3a543b", "t": 265, "type": "ebb"}
+{"hash": "32c2b8b71dd17da6", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "ONT-01", "to": "AX-CANON-SUBSET"}, "prev": "33ca331a28842904", "t": 266, "type": "ebb"}
+{"hash": "21e88e19da5e6bac", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "NPL-04", "to": "AX-CANON-SUBSET"}, "prev": "32c2b8b71dd17da6", "t": 267, "type": "ebb"}
+{"hash": "6d882be167d7415d", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "NPL-03", "to": "AX-CANON-SUBSET"}, "prev": "21e88e19da5e6bac", "t": 268, "type": "ebb"}
+{"hash": "db4c2306312f8355", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "GRA-04", "to": "AX-CANON-SUBSET"}, "prev": "6d882be167d7415d", "t": 269, "type": "ebb"}
+{"hash": "c67e513e6c77506c", "payload": {"accept": true, "consumed": "b0a8e92570552e4e", "from": "GRA-01", "to": "AX-CANON-SUBSET"}, "prev": "db4c2306312f8355", "t": 270, "type": "ebb"}
+{"hash": "07e35f53508af188", "payload": {"affected": ["GRA-01", "GRA-04", "NPL-03", "NPL-04", "ONT-01", "ONT-02", "ONT-03", "ONT-04", "ONT-05", "ONT-06", "ONT-07", "ONT-08", "ONT-10", "THM-04", "TID-01", "TID-08"], "root": "AX-CANON-SUBSET"}, "prev": "c67e513e6c77506c", "t": 271, "type": "tide_committed"}

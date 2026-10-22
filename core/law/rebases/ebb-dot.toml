@@ -1,0 +1,91 @@
+# 指纹变更申报：回执下挂改名（RUL ebb-dot）。
+[[rebase]]
+fact_id = "AUD-04"
+old = "si:1a6b1ba5b538b860"
+new = "si:d5da165b37e0070b"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "AUD-05"
+old = "si:69bd5781bb57b5a9"
+new = "si:17419f6dfa4ccfa1"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "RT-02"
+old = "si:59832d98fb9655ec"
+new = "si:5b54230c235f9112"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "RT-04"
+old = "si:159429013c25b7b0"
+new = "si:8ed34f4077b357da"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "RT-05"
+old = "si:0f3fa404ee38f39f"
+new = "si:198b0dc6230c4817"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "RT-06"
+old = "si:b4d97a08d63fe405"
+new = "si:2c3d1dbc943e2073"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "THM-01"
+old = "si:e8f09cb47879d1c0"
+new = "si:92e6efbcf9bc4849"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "THM-02"
+old = "si:6ce18e17044194d6"
+new = "si:bcb04107ee03c8bf"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "THM-03"
+old = "si:bfc0ae1c6f0f5a02"
+new = "si:de806f645eb5bd9d"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "TID-04"
+old = "si:311d7ca546ccbf71"
+new = "si:7ea656fa9b1487f6"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "TID-05"
+old = "si:9159eec0fa8a6d6d"
+new = "si:9f5cfe9ba8b99616"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "TID-06"
+old = "si:16a3637300676e3c"
+new = "si:29dc40755a2befd7"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"
+
+[[rebase]]
+fact_id = "TID-07"
+old = "si:3e7f0872502c8e10"
+new = "si:51d98d87bbf9b492"
+reason = "回执下挂拆分（ebb.record／ebb.check／ebb.all）"
+ruling = "ebb-dot"

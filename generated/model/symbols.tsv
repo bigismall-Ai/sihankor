@@ -47,7 +47,8 @@ derived	function	2	1
 derived_from	predicate	2	1	
 devices	function	1	1	
 dup	predicate	2	1	NPL-02
-ebb	function	1/4	4	
+ebb.check	function	1	2	
+ebb.record	function	4	1	
 edge	function	2	1	
 edges	function	1	2	
 effect	predicate	1	1	
