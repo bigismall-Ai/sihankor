@@ -2,13 +2,13 @@ name	kind	arity	count	defined_in
 Affect	function	1	1	TID-01
 D	meta	0	3	
 Fmt	predicate	0	2	
-G	meta	0	8	GRA-01
+G	meta	0	9	GRA-01
 G_imp	meta	0	1	
 G_orch	meta	0	2	
-G_prov	meta	0	2	GRA-02
+G_prov	meta	0	3	GRA-02
 I	meta	0	4	
 In	meta	1	4	
-L	meta	0	6	
+L	meta	0	8	
 L0	meta	0	1	
 L1	meta	0	1	
 M	meta	0	1	
@@ -18,7 +18,7 @@ Reach	meta	0	1
 Registry	meta	0	2	
 Rep	predicate	1	2	
 Tide	function	1	2	
-accept	function	1	1	
+accept	predicate	1	4	TID-09
 accepts	predicate	1	1	
 acyclic	predicate	1	1	
 after	function	2	2	
@@ -29,13 +29,13 @@ auto	predicate	1	1
 bridge	predicate	2	1	
 canon	function	1	3	
 closed.test	predicate	1	4	TID-05
-closure	function	2	1	
+closure	function	2	3	
 coexist	predicate	2	1	
 commit	function	1	1	
 comp	predicate	1	1	ONT-10
 compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
-consumed	function	1	1	
+consumed	function	1	3	
 convert	predicate	1	2	
 count	function	1	3	
 covered	predicate	1	1	
@@ -43,24 +43,24 @@ cur	function	1	1
 cycle	predicate	1	1	
 dag	predicate	1	1	
 dead	predicate	1	1	AUD-03
-derived	function	2	1	
-derived_from	predicate	2	1	
+derived	predicate	2	2	GRA-11
+derived_from	predicate	2	3	GRA-10
 devices	function	1	1	
 dup	predicate	2	1	NPL-02
 ebb.check	function	1	2	
-ebb.record	function	4	1	
+ebb.record	function	4	2	
 edge	function	2	1	
-edge.all	function	1	2	
+edge.all	function	1	3	
 effect	predicate	1	1	
-flow.record	function	3	1	
+flow.record	function	3	2	
 fold	function	2	2	
 form.of	function	1	2	
 full	function	1	1	
 gate	function	1	1	
 gateway	function	1	1	
 handwritten	predicate	1	1	
-hash	function	1	5	
-hash_ok	predicate	1	1	
+hash	function	1	9	
+hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
 human	predicate	2	1	
 id	meta	0	1	
@@ -72,11 +72,11 @@ needs_human	predicate	1	1
 nil	meta	0	1	
 normalize	predicate	1	2	
 orphan	predicate	1	1	AUD-02
-out	function	1	1	
-paired	predicate	1	1	
+out	function	1	4	
+paired	predicate	1	2	TID-10
 param	predicate	1	1	
 parseable	predicate	1	1	
-pass_all	predicate	1	1	
+pass_all	predicate	1	2	TID-12
 plan.component	predicate	1	1	
 plan.of	function	1	3	
 plate	function	1	1	NPL-01
@@ -84,7 +84,7 @@ project	predicate	1	2
 prov	function	1	3	RT-01
 pure	predicate	1	2	THM-04
 readonly	predicate	1	1	
-recompute	function	1	1	
+recompute	function	1	2	
 reject	predicate	1	1	
 resolvable	predicate	1	1	
 reverse	predicate	2	1	

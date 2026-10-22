@@ -199,3 +199,213 @@ value = []
 name = "Rep"
 args = ["E1"]
 value = false
+
+# —— 批一（承重墙）：TID-09／TID-10／TID-11／TID-12／GRA-10／GRA-11 ——
+
+[[case]]
+id = "B1-01"
+fact = "TID-09"
+expected = true
+note = "回执收到的值与发出的值指纹相同，判收下。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "consumed"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "out"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "hash"
+args = ["v1"]
+value = "h1"
+[[case.fn]]
+name = "accept"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "B1-02"
+fact = "TID-10"
+expected = true
+note = "有涨必有落：每条涨潮步都有对上的回执。"
+[case.assign]
+x = "x1"
+L = ["r1", "r2"]
+[case.domains]
+p = ["p1"]
+u = ["u1"]
+[[case.fn]]
+name = "out"
+args = ["p1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["p1", "u1", "v1"]
+value = "r1"
+[[case.fn]]
+name = "consumed"
+args = ["u1"]
+value = "v1"
+[[case.fn]]
+name = "accept"
+args = ["u1"]
+value = true
+[[case.fn]]
+name = "ebb.record"
+args = ["u1", "p1", "v1", "true"]
+value = "r2"
+[[case.fn]]
+name = "paired"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "B1-03"
+fact = "TID-10"
+expected = false
+note = "缺一张回执：落潮没落全。"
+[case.assign]
+x = "x1"
+L = ["r1", "r2"]
+[case.domains]
+p = ["p1"]
+u = ["u1"]
+[[case.fn]]
+name = "out"
+args = ["p1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["p1", "u1", "v1"]
+value = "r1"
+[[case.fn]]
+name = "consumed"
+args = ["u1"]
+value = "v1"
+[[case.fn]]
+name = "accept"
+args = ["u1"]
+value = true
+[[case.fn]]
+name = "ebb.record"
+args = ["u1", "p1", "v1", "true"]
+value = "r3"
+[[case.fn]]
+name = "paired"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "B1-04"
+fact = "TID-11"
+expected = true
+note = "两条边的回执都判收下。"
+[case.assign]
+x = "x1"
+[case.domains]
+e = ["E1", "E2"]
+[[case.fn]]
+name = "edge.all"
+args = ["x1"]
+value = ["E1", "E2"]
+[[case.fn]]
+name = "accept"
+args = ["E1"]
+value = true
+[[case.fn]]
+name = "accept"
+args = ["E2"]
+value = true
+[[case.fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "B1-05"
+fact = "TID-12"
+expected = true
+note = "波及到的那点重算对上号；闭包外的不算数。"
+[case.assign]
+x = "x1"
+G = "G1"
+[case.domains]
+u = ["u1", "u2"]
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = ["u1"]
+[[case.fn]]
+name = "recompute"
+args = ["u1"]
+value = "r1"
+[[case.fn]]
+name = "recompute"
+args = ["u2"]
+value = "r2"
+[[case.fn]]
+name = "out"
+args = ["u1"]
+value = "o1"
+[[case.fn]]
+name = "out"
+args = ["u2"]
+value = "o2"
+[[case.fn]]
+name = "hash"
+args = ["r1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["o1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["r2"]
+value = "h2"
+[[case.fn]]
+name = "hash"
+args = ["o2"]
+value = "h9"
+[[case.fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "B1-06"
+fact = "GRA-10"
+expected = true
+note = "d 落在 x 的血缘闭包里，就是派生自 x。"
+[case.assign]
+d = "d1"
+x = "x1"
+G_prov = "Gprov"
+[[case.fn]]
+name = "closure"
+args = ["Gprov", "x1"]
+value = ["d1"]
+[[case.fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = true
+
+[[case]]
+id = "B1-07"
+fact = "GRA-11"
+expected = true
+note = "派生与血缘同一条边，两头同真。"
+[case.assign]
+d = "d1"
+x = "x1"
+[[case.fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = true
+[[case.fn]]
+name = "derived"
+args = ["d1", "x1"]
+value = true

@@ -42,6 +42,22 @@ gloss = "编排出环，当场拒绝。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
+fact_id = "GRA-10"
+semantic_label = "血缘认上游"
+expression = "derived_from(d, x) ⟺ d ∈ closure(G_prov, x)"
+gloss = "派生就是落在血缘闭包里。"
+derived_from = ["GRA-02"]
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "GRA-11"
+semantic_label = "派生即血缘"
+expression = "derived(d, x) ⟺ derived_from(d, x)"
+gloss = "派生与血缘说的是同一条边。"
+derived_from = ["GRA-10"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
 fact_id = "TID-01"
 semantic_label = "波及面"
 expression = "Affect(x) = closure(G, x)"
@@ -100,6 +116,37 @@ semantic_label = "手写不上游"
 expression = "handwritten(x) → ¬∃ d . derived_from(d, x)"
 gloss = "手写身份证不能当上游。"
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "TID-09"
+semantic_label = "收下即对上"
+expression = "accept(e) ⟺ hash(consumed(e)) = hash(out(e))"
+gloss = "回执收到的值与发出的值指纹相同。"
+axiom_context = ["AX-HASH", "AX-PAIRING"]
+
+[[formula]]
+fact_id = "TID-10"
+semantic_label = "一涨一落成对"
+expression = "paired(x) ⟺ ∀ p . ∀ u . flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L"
+gloss = "有涨必有落，回执一条不少。"
+derived_from = ["TID-04"]
+axiom_context = ["AX-PAIRING", "AX-APPEND"]
+
+[[formula]]
+fact_id = "TID-11"
+semantic_label = "边上全收"
+expression = "hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)"
+gloss = "边上每条回执都判收下。"
+derived_from = ["TID-02"]
+axiom_context = ["AX-HASH", "AX-PAIRING"]
+
+[[formula]]
+fact_id = "TID-12"
+semantic_label = "重算全过"
+expression = "pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))"
+gloss = "波及到的每点重算都对得上。"
+derived_from = ["TID-06"]
+axiom_context = ["AX-HASH", "AX-PAIRING"]
 
 [[formula]]
 fact_id = "THM-01"

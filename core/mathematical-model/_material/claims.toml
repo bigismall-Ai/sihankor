@@ -22,3 +22,45 @@ text = "没有验收的组件不算组件。"
 terms = ["验收", "组件"]
 disposition = "derived"
 derived_to = ["ONT-10"]
+
+[[claim]]
+id = "M-004"
+text = "回执收到的值要与发出的值对得上。"
+terms = ["回执"]
+disposition = "derived"
+derived_to = ["TID-09"]
+
+[[claim]]
+id = "M-005"
+text = "有涨必有落，每条边的回执一条不少。"
+terms = ["连线", "回执"]
+disposition = "derived"
+derived_to = ["TID-10"]
+
+[[claim]]
+id = "M-006"
+text = "边上每条回执都要判收下。"
+terms = ["连线", "回执"]
+disposition = "derived"
+derived_to = ["TID-11"]
+
+[[claim]]
+id = "M-007"
+text = "波及到的每点重算都要对号。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-12"]
+
+[[claim]]
+id = "M-008"
+text = "派生就是落在血缘闭包里。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-10"]
+
+[[claim]]
+id = "M-009"
+text = "派生与血缘说的是同一条边。"
+terms = ["连线"]
+disposition = "derived"
+derived_to = ["GRA-11"]

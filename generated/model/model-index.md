@@ -1,4 +1,4 @@
-<!-- source: ledger@fc651b8ff2a444e6 -->
+<!-- source: ledger@b72e4b215bfa223a -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -10,6 +10,8 @@
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH
 - GRA-04｜锁死无环｜alpha_normalized｜`cycle(plan) → reject(plan) ∧ acyclic(G)`｜人话：编排出环，当场拒绝。｜公理：AX-CANON-SUBSET
+- GRA-10｜血缘认上游｜alpha_normalized｜`derived_from(d, x) ⟺ d ∈ closure(G_prov, x)`｜人话：派生就是落在血缘闭包里。｜公理：AX-APPEND、AX-HASH
+- GRA-11｜派生即血缘｜alpha_normalized｜`derived(d, x) ⟺ derived_from(d, x)`｜人话：派生与血缘说的是同一条边。｜公理：AX-CANON-SUBSET
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET
@@ -45,3 +47,7 @@
 - TID-06｜全成或全退｜alpha_normalized｜`(closed.test(x) → Tide(x) = commit(x)) ∧ (¬closed.test(x) → Tide(x) = rollback(x))`｜人话：合拢才落账，不合拢全退。｜公理：AX-PAIRING、AX-HASH
 - TID-07｜账本可判闭合｜alpha_normalized｜`closed.value = fold(L, closure_check)`｜人话：合没合拢，重放账本就能判。｜公理：AX-PAIRING、AX-HASH
 - TID-08｜手写不上游｜alpha_normalized｜`handwritten(x) → ¬∃ d . derived_from(d, x)`｜人话：手写身份证不能当上游。｜公理：AX-CANON-SUBSET
+- TID-09｜收下即对上｜alpha_normalized｜`accept(e) ⟺ hash(consumed(e)) = hash(out(e))`｜人话：回执收到的值与发出的值指纹相同。｜公理：AX-HASH、AX-PAIRING
+- TID-10｜一涨一落成对｜alpha_normalized｜`paired(x) ⟺ ∀ p . ∀ u . flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L`｜人话：有涨必有落，回执一条不少。｜公理：AX-PAIRING、AX-APPEND
+- TID-11｜边上全收｜alpha_normalized｜`hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)`｜人话：边上每条回执都判收下。｜公理：AX-HASH、AX-PAIRING
+- TID-12｜重算全过｜alpha_normalized｜`pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))`｜人话：波及到的每点重算都对得上。｜公理：AX-HASH、AX-PAIRING
