@@ -37,7 +37,7 @@ compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
 consumed	function	1	3	
 convert	predicate	1	4	ONT-18
-count	function	1	3	
+count	function	1	4	
 covered	predicate	1	2	RT-08
 cur	function	1	1	
 cycle	predicate	1	6	GRA-06
@@ -66,6 +66,19 @@ human	predicate	2	2	NPL-10
 id	meta	0	2	
 idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
+intent.ask	predicate	1	1	INT-04
+intent.backtrack	predicate	1	1	
+intent.cost	function	1	1	
+intent.cov	function	2	1	
+intent.eig	function	1	1	
+intent.entropy	function	1	1	
+intent.equiv	predicate	2	1	INT-06
+intent.ev_ret	function	1	1	
+intent.flag	predicate	1	1	
+intent.hist.project	function	2	1	
+intent.state	function	1	1	
+intent.theta	function	1	1	
+intent.trace	function	2	2	
 merge	predicate	2	2	NPL-09
 minted	predicate	1	3	RT-07
 needs_human	predicate	1	4	NPL-13

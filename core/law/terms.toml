@@ -83,3 +83,51 @@ aliases = []
 definition = "一份内容算出来的编号，内容变则编号变。"
 status = "proposed"
 anchor = "内容寻址（content addressing）的通行说法。"
+
+[[term]]
+id = "intent"
+cn = "意图"
+aliases = []
+definition = "从观察反推出来的「要什么」：目标、动机、边界、条件、回退五维。"
+status = "proposed"
+anchor = "公开锚：BDI 主体理论里的 intention（Bratman 1987；Cohen–Lequense 1990）。"
+
+[[term]]
+id = "commitment-strength"
+cn = "承诺强度"
+aliases = []
+definition = "状态里那个零到一的数，越高越不轻易改主意。"
+status = "proposed"
+anchor = "公开锚：BDI 承诺逻辑（Cohen–Lequense 1990）里的 commitment；工程上近似迟滞阈值。"
+
+[[term]]
+id = "backtrack"
+cn = "回退"
+aliases = []
+definition = "把承诺状态退回到之前那一个的动作。"
+status = "proposed"
+anchor = "公开锚：搜索与对话系统里的 backtracking（回溯）。"
+
+[[term]]
+id = "query-policy"
+cn = "问策"
+aliases = []
+definition = "从可问的一批问题里挑一个来问的策略。"
+status = "proposed"
+anchor = "公开锚：决策论与主动学习里的 query strategy；期望信息量贪心为其一元。"
+
+[[term]]
+id = "knowledge-coverage"
+cn = "知识覆盖"
+aliases = []
+definition = "某个知识源是否真的对某一维给出了非退化打分。"
+status = "proposed"
+anchor = "公开锚：知识工程里的 coverage（覆盖）；此处指打分非退化这一条。"
+
+[[term]]
+id = "identifiability"
+cn = "可识别"
+aliases = []
+definition = "后验够不够尖，能不能指认出一个意图。"
+status = "proposed"
+anchor = "公开锚：系统辨识与控制理论里的 identifiability（可辨识性）。"

@@ -1,4 +1,4 @@
-<!-- source: identities@ea03d1a5375931da -->
+<!-- source: identities@2b34c3edf533a810 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -22,12 +22,12 @@ details{margin:6px 0}
 summary{cursor:pointer;color:#555}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@ea03d1a5375931da · 公式 79 条 · 公理 9 条</p></header>
+<p>生成物，勿手改 · 源 identities@2b34c3edf533a810 · 公式 85 条 · 公理 9 条</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>79</div><div class=k>公式</div></div>
+<div class=card><div class='n '>85</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>37</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>43</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -127,5 +127,14 @@ summary{cursor:pointer;color:#555}
 <tr><td><code>RT-08</code></td><td>覆盖</td><td><code>covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)</code><details><summary>人话</summary>炼过的材料在它这儿都有回声。</details></td><td><code>si:dc371787e</code></td><td>✓ M-025</td><td>✓ B3-08</td></tr>
 <tr><td><code>RT-09</code></td><td>回指可解</td><td><code>resolvable(x) ⟺ trace(x) ⊆ src(x)</code><details><summary>人话</summary>回指链落得回溯源里，不悬空。</details></td><td><code>si:d24971532</code></td><td>✓ M-026</td><td>✓ B3-09、B3-10</td></tr>
 <tr><td><code>RT-10</code></td><td>走私词</td><td><code>smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))</code><details><summary>人话</summary>人话里冒出矿和公式都没有的词。</details></td><td><code>si:d1d77fbde</code></td><td>✓ M-027</td><td>✓ B3-11</td></tr>
+</table>
+<h2>意图识别（认什么、问什么、退不退）　<code>intent</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
+<tr><td><code>INT-01</code></td><td>历史投射上界</td><td><code>count(intent.hist.project(h, task)) ≤ intent.N_max</code><details><summary>人话</summary>历史里能捞出的知识子集，条数有上限。</details></td><td><code>si:55dc100e9</code></td><td>✓ M-042</td><td>✓ C-INT-01-a、C-INT-01-b</td></tr>
+<tr><td><code>INT-02</code></td><td>覆盖缺失不确认</td><td><code>intent.cov(K, d) = 0 → intent.state(x) ≠ intent.C</code><details><summary>人话</summary>关键维没覆盖，状态就不许说认准了。</details></td><td><code>si:c66d051f3</code></td><td>✓ M-043</td><td>✓ C-INT-02-a、C-INT-02-b、C-INT-02-c</td></tr>
+<tr><td><code>INT-03</code></td><td>回退闸</td><td><code>intent.backtrack(s) → intent.ev_ret(s) ≥ intent.theta(intent.kappa)</code><details><summary>人话</summary>回退证据不到线，回退这一步就不许走。</details></td><td><code>si:69383c92a</code></td><td>✓ M-044</td><td>✓ C-INT-03-a、C-INT-03-b、C-INT-03-c</td></tr>
+<tr><td><code>INT-04</code></td><td>问策划算</td><td><code>intent.ask(q) ⟺ intent.eig(q) &gt; intent.cost(q)</code><details><summary>人话</summary>问要划算：信息量高过代价才开口。</details></td><td><code>si:2d6af243f</code></td><td>✓ M-045</td><td>✓ C-INT-04-a、C-INT-04-b、C-INT-04-c</td></tr>
+<tr><td><code>INT-05</code></td><td>弥散标记</td><td><code>intent.entropy(o) &gt; intent.eps → intent.flag(unknown)</code><details><summary>人话</summary>后验太散就标认不出，不硬猜一个。</details></td><td><code>si:357ae14f5</code></td><td>✓ M-046</td><td>✓ C-INT-05-a、C-INT-05-b、C-INT-05-c</td></tr>
+<tr><td><code>INT-06</code></td><td>轨迹等价</td><td><code>intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)</code><details><summary>人话</summary>两个意图等价，看任何问法下轨迹是否一样。</details></td><td><code>si:b6519d336</code></td><td>✓ M-047</td><td>✓ C-INT-06-a、C-INT-06-b、C-INT-06-c、C-INT-06-d</td></tr>
 </table>
 </main></html>

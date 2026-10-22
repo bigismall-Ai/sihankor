@@ -281,3 +281,45 @@ text = "人话版本与当前版本不等，就是陈旧。"
 terms = ["陈旧", "版本"]
 disposition = "derived"
 derived_to = ["GRA-13"]
+
+[[claim]]
+id = "M-042"
+text = "历史投射出的知识子集条数不超过上限。"
+terms = ["意图"]
+disposition = "derived"
+derived_to = ["INT-01"]
+
+[[claim]]
+id = "M-043"
+text = "关键维没有知识覆盖时，状态不会落在确认态。"
+terms = ["知识覆盖"]
+disposition = "derived"
+derived_to = ["INT-02"]
+
+[[claim]]
+id = "M-044"
+text = "只有回退证据够强，回退才允许发生。"
+terms = ["回退", "承诺强度"]
+disposition = "derived"
+derived_to = ["INT-03"]
+
+[[claim]]
+id = "M-045"
+text = "只有当问的期望信息量大于代价，才值得问。"
+terms = ["问策"]
+disposition = "derived"
+derived_to = ["INT-04"]
+
+[[claim]]
+id = "M-046"
+text = "后验弥散越过阈值时，输出要带认不出的标记。"
+terms = ["可识别"]
+disposition = "derived"
+derived_to = ["INT-05"]
+
+[[claim]]
+id = "M-047"
+text = "两个意图等价，当且仅当任何问策下轨迹都一样。"
+terms = ["意图", "问策"]
+disposition = "derived"
+derived_to = ["INT-06"]

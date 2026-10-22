@@ -2,10 +2,11 @@
 """组件构成见证设备（witness）——拿有限赋值把公式算一遍，跟夹具的期望对表。
 
 用法：
-    python3 py/witness.py                       # 跑全部夹具
+    python3 py/witness.py                       # 跑 py/witness/*.toml 全部夹具
     python3 py/witness.py --fact ONT-10          # 只跑一条公式的夹具
     python3 py/witness.py --list                # 只列公式与夹具，不算
     python3 py/witness.py --selftest            # 把每条期望取反，断言必须红
+    python3 py/witness.py --fixture <file>      # 只跑一本夹具
     python3 py/witness.py --model-dir <dir>     # 换一本模型书（变异对照用）
 退出码：0＝全绿；1＝有红；2＝用法错。
 
@@ -15,7 +16,7 @@
      逐项查（缺项即红，绝不默认成真——默认真会让夹具自己骗自己）；
   3. 求值结果必须是布尔值，跟夹具 expected 比；不一致即红。
 
-夹具 schema（py/witness/comp.toml）：
+夹具 schema（py/witness/*.toml，默认整目录；入库通道按公式写一本 INT-xx.toml）：
     [[case]]
     id = "C10-01"            # 夹具名，全局唯一
     fact = "ONT-10"          # 见证哪条公式
@@ -49,7 +50,8 @@ import tide_poc as tp  # noqa: E402  复用同一套 tokenizer／Parser／canoni
 TOOL = "witness"
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "core" / "mathematical-model"
-FIXTURE = Path(__file__).resolve().parent / "witness" / "comp.toml"
+WITNESS_DIR = Path(__file__).resolve().parent / "witness"
+FIXTURE = WITNESS_DIR / "comp.toml"   # --fixture 的单本默认；整目录见 load_cases_all
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -94,6 +96,22 @@ def load_cases(path: Path) -> list[dict]:
         if c["id"] in seen:
             raise EvalError(f"夹具 id 重名：{c['id']}")
         seen.add(c["id"])
+    return cases
+
+
+def load_cases_all(directory: Path) -> list[dict]:
+    """默认面：整目录逐本读；夹具 id 跨文件也不许重名（覆盖门禁同一条规矩）。"""
+    files = sorted(directory.glob("*.toml"))
+    if not files:
+        raise EvalError(f"夹具目录为空：{directory}")
+    cases: list[dict] = []
+    owner: dict[str, str] = {}
+    for path in files:
+        for c in load_cases(path):
+            if c["id"] in owner:
+                raise EvalError(f"夹具 id 跨文件重名：{c['id']}（{owner[c['id']]} 与 {path.name}）")
+            owner[c["id"]] = path.name
+            cases.append(c)
     return cases
 
 
@@ -256,7 +274,7 @@ def main(argv: list[str]) -> int:
     show_list = False
     selftest = False
     model_dir = MODEL_DIR
-    fixture = FIXTURE
+    fixture = None          # None＝整目录（py/witness/*.toml）
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -284,7 +302,7 @@ def main(argv: list[str]) -> int:
 
     try:
         formulas = load_formulas(model_dir)
-        cases = load_cases(fixture)
+        cases = load_cases_all(WITNESS_DIR) if fixture is None else load_cases(fixture)
     except (EvalError, OSError, tomllib.TOMLDecodeError) as e:
         return emit("usage", f"读不了模型书或夹具：{e}", 2)
 
@@ -330,7 +348,8 @@ def main(argv: list[str]) -> int:
 
     failed = [name for name, ok, _ in results if not ok]
     print(f"  夹具 {len(selected)} 条，{len(results) - len(failed)}/{len(results)} 项通过"
-          f"｜公式源：{model_dir.name}／{fixture.name}")
+          f"｜公式源：{model_dir.name}／"
+          f"{WITNESS_DIR.name if fixture is None else fixture.name}")
     return emit("ok" if not failed else "reject",
                 {"cases": len(selected), "failed": failed,
                  "selftest": selftest}, 0 if not failed else 1)

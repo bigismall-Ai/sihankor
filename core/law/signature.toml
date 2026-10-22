@@ -1236,3 +1236,194 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AUD-10。"
+
+# —— 意图模型（INT，首批六条）——
+# 一律 intent. 前缀：避撞既有论域记号 I（基础件集）、M（材料断言集）、T 与同名裸名。
+# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "intent.hist.project"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "原语 M：历史→知识子集的相关性投影；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.cov"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "knowledge-coverage"
+note = "原语 K 的覆盖谓词，零一读法；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "原语 S：意图的状态（含承诺强度）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.backtrack"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "backtrack"
+note = "回退动作是否发生；布尔位出现，按谓词记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.ev_ret"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "导出的回退尺（边缘态后验对数赔率）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.theta"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "commitment-strength"
+note = "回退闸阈值，随承诺强度单调；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.ask"
+kind = "predicate"
+arity = 1
+defined_in = "INT-04"
+status = "proposed"
+role = "defined"
+type = ""
+term = "query-policy"
+note = "布尔位出现，按谓词记；左侧出现位：INT-04。"
+
+[[symbol]]
+name = "intent.eig"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "期望信息量（EIG）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.cost"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "问一次的代价；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.entropy"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "后验熵（离散声明下合法）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.flag"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "输出标记；布尔位出现，按谓词记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.equiv"
+kind = "predicate"
+arity = 2
+defined_in = "INT-06"
+status = "proposed"
+role = "defined"
+type = ""
+term = "identifiability"
+note = "布尔位出现，按谓词记；左侧出现位：INT-06。"
+
+[[symbol]]
+name = "intent.trace"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "问策下意图的轨迹律；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.N_max"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：历史投射的基数上限；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.C"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：确认态；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.kappa"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "commitment-strength"
+note = "零元常量：当前承诺强度；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.eps"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：后验弥散阈值；以裸名出现，按零元用计。"

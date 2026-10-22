@@ -1,4 +1,4 @@
-<!-- source: ledger@6bc8565e5c94f286 -->
+<!-- source: ledger@9c00f89e4089faa9 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -20,6 +20,12 @@
 - GRA-10｜血缘认上游｜alpha_normalized｜`derived_from(d, x) ⟺ d ∈ closure(G_prov, x)`｜人话：派生就是落在血缘闭包里。｜公理：AX-APPEND、AX-HASH
 - GRA-12｜判退｜alpha_normalized｜`reject(x) ⟺ Tide(x) = rollback(x)`｜人话：判退就是不落账，退回重来。｜公理：AX-CANON-SUBSET
 - GRA-13｜陈旧即版本不等｜alpha_normalized｜`derived(g, v) ⟺ g ≠ v`｜人话：人话版本与当前版本不等，就是陈旧。｜公理：AX-HASH
+- INT-01｜历史投射上界｜alpha_normalized｜`count(intent.hist.project(h, task)) ≤ intent.N_max`｜人话：历史里能捞出的知识子集，条数有上限。｜公理：AX-CANON-SUBSET
+- INT-02｜覆盖缺失不确认｜alpha_normalized｜`intent.cov(K, d) = 0 → intent.state(x) ≠ intent.C`｜人话：关键维没覆盖，状态就不许说认准了。｜公理：AX-CANON-SUBSET
+- INT-03｜回退闸｜alpha_normalized｜`intent.backtrack(s) → intent.ev_ret(s) ≥ intent.theta(intent.kappa)`｜人话：回退证据不到线，回退这一步就不许走。｜公理：AX-CANON-SUBSET
+- INT-04｜问策划算｜alpha_normalized｜`intent.ask(q) ⟺ intent.eig(q) > intent.cost(q)`｜人话：问要划算：信息量高过代价才开口。｜公理：AX-CANON-SUBSET
+- INT-05｜弥散标记｜alpha_normalized｜`intent.entropy(o) > intent.eps → intent.flag(unknown)`｜人话：后验太散就标认不出，不硬猜一个。｜公理：AX-CANON-SUBSET
+- INT-06｜轨迹等价｜alpha_normalized｜`intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)`｜人话：两个意图等价，看任何问法下轨迹是否一样。｜公理：AX-CANON-SUBSET
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET

@@ -1,0 +1,56 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表）。
+
+[[case]]
+id = "C-INT-05-a"
+fact = "INT-05"
+expected = true
+note = "后验越过阈值，标了认不出，合规。"
+[case.assign]
+o = "o1"
+unknown = "⊥"
+"intent.eps" = "0.5"
+[[case.fn]]
+name = "intent.entropy"
+args = ["o1"]
+value = "0.7"
+[[case.fn]]
+name = "intent.flag"
+args = ["⊥"]
+value = true
+
+[[case]]
+id = "C-INT-05-b"
+fact = "INT-05"
+expected = false
+note = "后验越过阈值却硬给一个答案，违约。"
+[case.assign]
+o = "o1"
+unknown = "⊥"
+"intent.eps" = "0.5"
+[[case.fn]]
+name = "intent.entropy"
+args = ["o1"]
+value = "0.7"
+[[case.fn]]
+name = "intent.flag"
+args = ["⊥"]
+value = false
+
+[[case]]
+id = "C-INT-05-c"
+fact = "INT-05"
+expected = true
+note = "后验够尖，不必标记。"
+[case.assign]
+o = "o1"
+unknown = "⊥"
+"intent.eps" = "0.5"
+[[case.fn]]
+name = "intent.entropy"
+args = ["o1"]
+value = "0.2"
+[[case.fn]]
+name = "intent.flag"
+args = ["⊥"]
+value = false

@@ -1,0 +1,59 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表）。
+
+[[case]]
+id = "C-INT-02-a"
+fact = "INT-02"
+expected = true
+note = "这一维没覆盖，状态停在未确认，没违约。"
+[case.assign]
+K = "K1"
+d = "d1"
+x = "s1"
+"intent.C" = "S.confirmed"
+[[case.fn]]
+name = "intent.cov"
+args = ["K1", "d1"]
+value = "0"
+[[case.fn]]
+name = "intent.state"
+args = ["s1"]
+value = "S.missing"
+
+[[case]]
+id = "C-INT-02-b"
+fact = "INT-02"
+expected = false
+note = "这一维没覆盖却报了确认态，违约。"
+[case.assign]
+K = "K1"
+d = "d1"
+x = "s1"
+"intent.C" = "S.confirmed"
+[[case.fn]]
+name = "intent.cov"
+args = ["K1", "d1"]
+value = "0"
+[[case.fn]]
+name = "intent.state"
+args = ["s1"]
+value = "S.confirmed"
+
+[[case]]
+id = "C-INT-02-c"
+fact = "INT-02"
+expected = true
+note = "这一维有覆盖，确认态不受这条约束。"
+[case.assign]
+K = "K1"
+d = "d1"
+x = "s1"
+"intent.C" = "S.confirmed"
+[[case.fn]]
+name = "intent.cov"
+args = ["K1", "d1"]
+value = "1"
+[[case.fn]]
+name = "intent.state"
+args = ["s1"]
+value = "S.confirmed"

@@ -1,0 +1,65 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表）。
+
+[[case]]
+id = "C-INT-03-a"
+fact = "INT-03"
+expected = true
+note = "回退证据高过门槛，回退放行。"
+[case.assign]
+s = "s1"
+"intent.kappa" = "0.4"
+[[case.fn]]
+name = "intent.backtrack"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = "0.5"
+[[case.fn]]
+name = "intent.theta"
+args = ["0.4"]
+value = "0.2"
+
+[[case]]
+id = "C-INT-03-b"
+fact = "INT-03"
+expected = false
+note = "证据没过门槛却回退，违约。"
+[case.assign]
+s = "s1"
+"intent.kappa" = "0.4"
+[[case.fn]]
+name = "intent.backtrack"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = "0.1"
+[[case.fn]]
+name = "intent.theta"
+args = ["0.4"]
+value = "0.3"
+
+[[case]]
+id = "C-INT-03-c"
+fact = "INT-03"
+expected = true
+note = "压根没回退，闸不必开，不算违约。"
+[case.assign]
+s = "s1"
+"intent.kappa" = "0.4"
+[[case.fn]]
+name = "intent.backtrack"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = "0.1"
+[[case.fn]]
+name = "intent.theta"
+args = ["0.4"]
+value = "0.3"

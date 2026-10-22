@@ -36,6 +36,7 @@ BOOKS = [
     ("tide-transaction", "潮汐事务（怎么跑、怎么回滚）"),
     ("nameplate-registry", "铭牌登记（怎么登记、查重）"),
     ("roundtrip-closure", "回溯闭合（材料、公式、人话对账）"),
+    ("intent", "意图识别（认什么、问什么、退不退）"),
 ]
 
 

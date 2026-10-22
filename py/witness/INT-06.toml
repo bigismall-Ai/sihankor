@@ -1,0 +1,127 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表）。
+# 通道写入后补：[case.domains] 量词域（通道暂不写域）。
+
+[[case]]
+id = "C-INT-06-a"
+fact = "INT-06"
+expected = true
+note = "两种问法轨迹都一样，判等价也对得上。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[case.domains]
+pi = ["p1", "p2"]
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i1"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i2"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i1"]
+value = "tr-b"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i2"]
+value = "tr-b"
+
+[[case]]
+id = "C-INT-06-b"
+fact = "INT-06"
+expected = false
+note = "第二种问法轨迹分岔，判等价就错。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[case.domains]
+pi = ["p1", "p2"]
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i1"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i2"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i1"]
+value = "tr-b"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i2"]
+value = "tr-c"
+
+[[case]]
+id = "C-INT-06-c"
+fact = "INT-06"
+expected = false
+note = "轨迹全一样却判不等价，也违约。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[case.domains]
+pi = ["p1", "p2"]
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = false
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i1"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i2"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i1"]
+value = "tr-b"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i2"]
+value = "tr-b"
+
+[[case]]
+id = "C-INT-06-d"
+fact = "INT-06"
+expected = true
+note = "轨迹分岔且判不等价，两边一致。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[case.domains]
+pi = ["p1", "p2"]
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = false
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i1"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p1", "i2"]
+value = "tr-a"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i1"]
+value = "tr-b"
+[[case.fn]]
+name = "intent.trace"
+args = ["p2", "i2"]
+value = "tr-c"

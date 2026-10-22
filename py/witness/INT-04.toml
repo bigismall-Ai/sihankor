@@ -1,0 +1,61 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-04-a"
+fact = "INT-04"
+expected = true
+note = "信息量高过代价，问了也对得上。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "intent.ask"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "intent.eig"
+args = ["q1"]
+value = "0.8"
+[[case.fn]]
+name = "intent.cost"
+args = ["q1"]
+value = "0.3"
+
+[[case]]
+id = "C-INT-04-b"
+fact = "INT-04"
+expected = false
+note = "信息量低过代价却问了，违约。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "intent.ask"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "intent.eig"
+args = ["q1"]
+value = "0.2"
+[[case.fn]]
+name = "intent.cost"
+args = ["q1"]
+value = "0.6"
+
+[[case]]
+id = "C-INT-04-c"
+fact = "INT-04"
+expected = true
+note = "不划算所以没问，两边一致。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "intent.ask"
+args = ["q1"]
+value = false
+[[case.fn]]
+name = "intent.eig"
+args = ["q1"]
+value = "0.2"
+[[case.fn]]
+name = "intent.cost"
+args = ["q1"]
+value = "0.6"
