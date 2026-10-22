@@ -227,6 +227,13 @@ def check_draft(draft: dict) -> tuple[list[str], dict]:
         info["identity"] = ident
         if ident in tp.IDENT2FACT:
             problems.append(f"身份撞车：与 {tp.IDENT2FACT[ident]} 同身份")
+        elif t == "alpha_normalized":
+            # 第二规范形判重（RUL dedup-and-replace）：canon 不同而自由变量换名等价，干跑即拦
+            cf_tier, cf = tp.canon_free(expr)
+            if cf_tier == "alpha_normalized":
+                twin = tp.FREE2FACT.get((cf, tuple(sorted(draft.get("axiom_context", [])))))
+                if twin is not None and tp.REG[twin]["canon"] != c:
+                    problems.append(f"自由变量换名等价：与 {twin} 同形（canon 不同、自由变量同构）")
     return problems, info
 
 

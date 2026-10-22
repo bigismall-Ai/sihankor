@@ -16,7 +16,9 @@
   ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）
   ✅ 退人隔离：解析不了的式子默认无签名，不自动记成「人已确认」
   ✅ 账本可重放：事件落盘 generated/selftest/ledger.ndjson，重放身份表＝现态
-  ✅ 变异对照：篡改回执／基线指纹／账本，三处坏样本都能让闸红（不再是自证）
+  ✅ 判重第二规范形：自由变量按首现序归一（canon_free），换名等价即拒；身份派生零改动
+  ✅ 同名覆写防护＋账图对账：在册 fact_id 拒覆写（FACT_ID_EXISTS）；身份表逐条对回账本事件链
+  ✅ 变异对照：篡改回执／基线指纹／账本／身份表，四处坏样本都能让闸红（不再是自证）
   ❌ 缓做（设备层）：基础件/设备/组件运行时、铭牌查重双钩、Rust 核心、nomenclator 接线
   ❌ 缓做（语义层）：符号表与定义/定理分层、TID-06 读法修正、法源里的测试夹具公理
 
@@ -287,6 +289,86 @@ def canonical(stmt: str):
         return "unsupported", None
 
 
+def _free_in_order(n, bound, order, seen) -> None:
+    """按渲染序（＝文本首现序）收自由变量名；约束作用域内不算。"""
+    k = n[0]
+    if k == "id":
+        if n[1] not in bound and n[1] not in seen:
+            seen.add(n[1])
+            order.append(n[1])
+    elif k == "call":
+        for a in n[2]:
+            _free_in_order(a, bound, order, seen)
+    elif k == "bin":
+        _free_in_order(n[2], bound, order, seen)
+        _free_in_order(n[3], bound, order, seen)
+    elif k == "un":
+        _free_in_order(n[2], bound, order, seen)
+    elif k == "quant":
+        for _name, dom in n[2]:
+            if dom is not None:  # 论域在绑定作用域之外，先按外层走
+                _free_in_order(dom, bound, order, seen)
+        _free_in_order(n[3], bound | {name for name, _ in n[2]}, order, seen)
+    elif k == "tuple":
+        for a in n[1]:
+            _free_in_order(a, bound, order, seen)
+    elif k == "type":
+        _free_in_order(n[1], bound, order, seen)
+        _free_in_order(n[2], bound, order, seen)
+
+
+def _all_names(n, acc: set) -> None:
+    """收式子里出现过的所有名字（含函数名与约束名），占位名避让用。"""
+    k = n[0]
+    if k == "id":
+        acc.add(n[1])
+    elif k == "call":
+        acc.add(n[1])
+        for a in n[2]:
+            _all_names(a, acc)
+    elif k == "bin":
+        _all_names(n[2], acc)
+        _all_names(n[3], acc)
+    elif k == "un":
+        _all_names(n[2], acc)
+    elif k == "quant":
+        for name, dom in n[2]:
+            acc.add(name)
+            if dom is not None:
+                _all_names(dom, acc)
+        _all_names(n[3], acc)
+    elif k == "tuple":
+        for a in n[1]:
+            _all_names(a, acc)
+    elif k == "type":
+        _all_names(n[1], acc)
+        _all_names(n[2], acc)
+
+
+def canon_free(stmt: str) -> tuple[str, str | None]:
+    """第二规范形：自由变量按首现序改名为 qfv0、qfv1…（约束变量照旧 α-归一）。
+
+    判重用的第二证据，不进身份派生——身份仍只吃 canon，存量指纹零漂移。
+    占位名避让式内已出现的名字，防与函数名／既有名撞车。
+    """
+    try:
+        ast = Parser(tokenize(stmt)).parse()
+    except ExprError:
+        return "unsupported", None
+    order, seen = [], set()
+    _free_in_order(ast, frozenset(), order, seen)
+    used: set = set()
+    _all_names(ast, used)
+    env: dict[str, str] = {}
+    for i, name in enumerate(order):
+        ph = f"qfv{i}"
+        while ph in used:
+            ph += "'"
+        used.add(ph)
+        env[name] = ph
+    return "alpha_normalized", render(ast, env)
+
+
 # ==========================================================================
 # 二、账本：append-only ＋ 哈希链
 # ==========================================================================
@@ -323,6 +405,7 @@ AXIOMS: dict[str, dict] = {}
 RAW_AXIOM_ROWS: list[dict] = []  # 原始公理行（查「无手写 version」用，来源 law/axioms/）
 REG: dict[str, dict] = {}
 IDENT2FACT: dict[str, str] = {}
+FREE2FACT: dict[tuple, str] = {}  # (canon_free 文本, ctx 排序键) → fact_id 第二判重索引
 QUARANTINE: dict[str, dict] = {}  # 退人档隔离区：未显式签名者不得算已签
 EDGES: list[tuple[str, str]] = []  # (consumer, producer) 正向声明
 TIDES: list[dict] = []
@@ -391,7 +474,20 @@ def register(rec: dict, signed_by: str | None = None) -> dict:
     退人档（解析不了）不再自动获得人情签名：默认 signed_by=None，进入隔离区
     QUARANTINE，必须由本批显式传入签名人才能算「已签」。默认值签名是假签，
     它会让账本里出现一个从未表态的人。
+
+    两道执法闸（RUL dedup-and-replace，只拦新登记、不动身份派生）：
+      一、同名覆写：在册 fact_id 直接拒（FACT_ID_EXISTS），换内容走 rebases 申报路；
+      二、第二规范形判重：canon 不同而 canon_free 相同（自由变量换名等价）即拒。
     """
+    if rec["fact_id"] in REG:
+        append_event("register_rejected", {
+            "fact_id": rec["fact_id"], "reason": "FACT_ID_EXISTS",
+            "existing_identity": REG[rec["fact_id"]]["identity"],
+            "detail": "在册 fact_id 拒覆写，换内容走 rebases 申报路",
+            "rule": "dedup-and-replace"})
+        return {"decision": "FACT_ID_EXISTS",
+                "identity": REG[rec["fact_id"]]["identity"],
+                "tier": REG[rec["fact_id"]]["tier"]}
     ups = [REG[u]["identity"] for u in rec.get("derived_from", [])]
     tier, canon, ident = derive_identity(
         rec["fact_id"], rec["expression"], rec["axiom_context"], ups)
@@ -400,12 +496,27 @@ def register(rec: dict, signed_by: str | None = None) -> dict:
             "fact_id": rec["fact_id"], "reason": "NAME_COLLISION",
             "collides_with": IDENT2FACT[ident]})
         return {"decision": "NAME_COLLISION", "identity": ident, "tier": tier}
+    cfree_key = None
+    if tier == "alpha_normalized":
+        cf_tier, cf = canon_free(rec["expression"])
+        if cf_tier == "alpha_normalized":
+            cfree_key = (cf, tuple(sorted(rec["axiom_context"])))
+            twin = FREE2FACT.get(cfree_key)
+            if twin is not None and REG[twin]["canon"] != canon:
+                append_event("register_rejected", {
+                    "fact_id": rec["fact_id"], "reason": "NAME_COLLISION",
+                    "collides_with": twin, "detail": "自由变量换名等价",
+                    "rule": "dedup-and-replace"})
+                return {"decision": "NAME_COLLISION", "identity": ident, "tier": tier}
     IDENT2FACT[ident] = rec["fact_id"]
+    if cfree_key is not None:
+        FREE2FACT[cfree_key] = rec["fact_id"]
     entry = {
         "fact_id": rec["fact_id"], "label": rec.get("semantic_label", ""),
         "expr": rec["expression"], "tier": tier, "canon": canon,
         "ctx": list(rec["axiom_context"]), "derived": list(rec.get("derived_from", [])),
         "identity": ident, "needs_human": tier != "alpha_normalized",
+        "cfree": cfree_key,
     }
     REG[rec["fact_id"]] = entry
     append_event("formula_registered", {
@@ -436,6 +547,7 @@ def reset_state() -> None:
     RAW_AXIOM_ROWS.clear()
     REG.clear()
     IDENT2FACT.clear()
+    FREE2FACT.clear()
     QUARANTINE.clear()
     EDGES.clear()
     TIDES.clear()
@@ -759,6 +871,29 @@ def rebase_history(entries, base: str) -> set[str]:
     return seen
 
 
+def reconcile_identities(rows: dict[str, tuple[str, str]], events,
+                         declared: dict[str, list[tuple[str, str]]]) -> list[str]:
+    """账图对账：identities.tsv 每条身份必须对回账本事件链（登记／申报）。
+
+    现态值来自 fold_identities（登记／更新／退役三类事件重放）；表里既不是
+    现态值、又不在从现态出发／回追的申报可达集里，就是绕开账本换了血——红。
+    纯函数：不碰 REG／账本，篡改样本进来只出不进。
+    """
+    folded = fold_identities(events)
+    problems: list[str] = []
+    for fid, (_tier, ident) in sorted(rows.items()):
+        cur = folded.get(fid)
+        if cur is None:
+            problems.append(f"{fid} 账本无登记事件")
+            continue
+        if ident == cur:
+            continue
+        entries = declared.get(fid, [])
+        if ident not in rebase_reach(entries, cur) | rebase_history(entries, cur):
+            problems.append(f"{fid} 身份对不上账本事件链（表 {ident[:10]}，账 {cur[:10]}）")
+    return problems
+
+
 # ==========================================================================
 # 六、审计两点：结构孤儿、隐边
 # ==========================================================================
@@ -827,6 +962,9 @@ def drop_fixtures(prefix: str = "TMP-") -> None:
     以前只删 REG 不记退役，账本与现态永久分歧——重放闸一开就会红。
     """
     for fid in [f for f in REG if f.startswith(prefix)]:
+        key = REG[fid].get("cfree")
+        if key is not None:
+            FREE2FACT.pop(key, None)
         append_event("formula_retired", {"fact_id": fid, "identity": REG[fid]["identity"]})
         IDENT2FACT.pop(REG[fid]["identity"], None)
         QUARANTINE.pop(fid, None)
@@ -897,6 +1035,8 @@ def main() -> int:
           f"对不上={dangling_decl}")
     check("无未申报删除（删条目须显式改基线）", not bd["removed"],
           f"消失={bd['removed']}")
+    recon = reconcile_identities(baseline, LEDGER, declared)
+    check("身份表对回账本（每条对回登记／申报）", not recon, "；".join(recon[:3]))
 
     ruling_findings = check_ruling_format()
     check("裁定格式与引用合规（归一化设备）", not ruling_findings,
@@ -966,6 +1106,53 @@ def main() -> int:
     register({"fact_id": "TMP-BADG", "semantic_label": "坏人话",
               "expression": "a = a", "axiom_context": ["AX-ALPHA"], "gloss": "MOC 裁定 2026 的规矩"})
     check("坏人话被拒（禁词＋日期）", any(e["type"] == "gloss_rejected" for e in LEDGER))
+
+    # —— 场景：自由变量换名等价（第二规范形判重，RUL dedup-and-replace）——
+    rf1 = register({"fact_id": "TMP-FV-1", "semantic_label": "自由变量甲",
+                    "expression": "∀ x . hash(u) ≠ hash(v)",
+                    "axiom_context": ["AX-HASH"], "gloss": "换自由变量名不换事。"})
+    rf2 = register({"fact_id": "TMP-FV-2", "semantic_label": "自由变量乙",
+                    "expression": "∀ y . hash(a) ≠ hash(b)",
+                    "axiom_context": ["AX-HASH"], "gloss": "换自由变量名不换事。"})
+    fv_ev = [e for e in LEDGER if e["type"] == "register_rejected"
+             and e["payload"].get("fact_id") == "TMP-FV-2"]
+    check("自由变量换名等价撞车拒绝（第二规范形）",
+          rf1["decision"] == "OK" and rf2["decision"] == "NAME_COLLISION"
+          and bool(fv_ev) and fv_ev[-1]["payload"].get("detail") == "自由变量换名等价",
+          f"r1={rf1['decision']} r2={rf2['decision']} "
+          f"detail={fv_ev[-1]['payload'].get('detail') if fv_ev else None}")
+    rf3 = register({"fact_id": "TMP-FV-3", "semantic_label": "自由变量丙",
+                    "expression": "∀ z . hash(c) < hash(d)",
+                    "axiom_context": ["AX-HASH"], "gloss": "真不同语义，不误伤。"})
+    check("自由变量真不同不误伤", rf3["decision"] == "OK", rf3["decision"])
+
+    # —— 场景：同名覆写防护（FACT_ID_EXISTS，RUL dedup-and-replace）——
+    ro1 = register({"fact_id": "TMP-OVR", "semantic_label": "覆写目标",
+                    "expression": "w ≠ w", "axiom_context": ["AX-ALPHA"],
+                    "gloss": "在册身份不许原地覆写。"})
+    expr0, ident0 = REG["TMP-OVR"]["expr"], REG["TMP-OVR"]["identity"]
+    ro2 = register({"fact_id": "TMP-OVR", "semantic_label": "覆写攻击",
+                    "expression": "b ≠ b", "axiom_context": ["AX-ALPHA"],
+                    "gloss": "在册身份不许原地覆写。"})
+    ovr_ev = [e for e in LEDGER if e["type"] == "register_rejected"
+              and e["payload"].get("fact_id") == "TMP-OVR"]
+    check("同名覆写被拒（FACT_ID_EXISTS，事件带 rule）",
+          ro1["decision"] == "OK" and ro2["decision"] == "FACT_ID_EXISTS"
+          and REG["TMP-OVR"]["expr"] == expr0 and REG["TMP-OVR"]["identity"] == ident0
+          and bool(ovr_ev) and ovr_ev[-1]["payload"].get("rule") == "dedup-and-replace",
+          f"decision={ro2['decision']} expr={REG['TMP-OVR']['expr']} "
+          f"rule={ovr_ev[-1]['payload'].get('rule') if ovr_ev else None}")
+
+    # —— 闸可杀：篡改身份表一行，账图对账必须红 ——
+    rows_true = {fid: (f["tier"], f["identity"]) for fid, f in REG.items()}
+    tampered = dict(rows_true)
+    hit_fid = sorted(tampered)[0]
+    tampered[hit_fid] = (tampered[hit_fid][0], "si:" + "e" * 16)
+    recon_true = reconcile_identities(rows_true, LEDGER, load_rebases())
+    recon_bad = reconcile_identities(tampered, LEDGER, load_rebases())
+    check("闸可杀·篡改身份表由账图对账检出",
+          not recon_true and len(recon_bad) == 1 and hit_fid in recon_bad[0],
+          f"true={recon_true} bad={recon_bad}")
 
     # —— 场景：潮汐 commit ——
     before_ids = {k: v["identity"] for k, v in REG.items()}
