@@ -1,4 +1,4 @@
-<!-- source: ledger@9c00f89e4089faa9 -->
+<!-- source: ledger@9c708446028d439d -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING

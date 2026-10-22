@@ -1427,3 +1427,34 @@ role = "primitive"
 type = ""
 term = ""
 note = "零元常量：后验弥散阈值；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "append"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本追加（AX-APPEND 词项口径的本原符号，候裁）。"
+[[symbol]]
+name = "aterm"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "追加语言词项判据，AX-APPEND 口径收窄引入，候裁。"
+[[symbol]]
+name = "eval"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "词项在账本求值（AX-APPEND 词项口径的本原符号，候裁）。"

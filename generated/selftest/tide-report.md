@@ -1,4 +1,4 @@
-<!-- source: ledger@b12bc51f4f91c91e -->
+<!-- source: ledger@4be62a6ac21f71ba -->
 # 潮汐报告（生成物，勿手改）
 
 变更 AX-CANON-SUBSET 波及 40 点：AUD-07、AUD-08、GRA-01、GRA-04、GRA-06、GRA-07、GRA-08、GRA-12、INT-01、INT-02、INT-03、INT-04、INT-05、INT-06、NPL-03、NPL-04、NPL-07、NPL-08、NPL-09、NPL-10、NPL-11、NPL-12、NPL-13、ONT-01、ONT-02、ONT-03、ONT-04、ONT-05、ONT-06、ONT-07、ONT-08、ONT-10、ONT-12、ONT-15、ONT-16、ONT-17、THM-04、TID-01、TID-08、TID-12
@@ -6,7 +6,7 @@
 涨 · 息：
 - AX-CANON-SUBSET → AUD-07（out=b0a8e925…）
 - AX-PAIRING → AUD-08（out=cff1b504…）
-- AUD-06 → AUD-08（out=si:469f6…）
+- AUD-06 → AUD-08（out=si:9a142…）
 - AUD-07 → AUD-08（out=si:47dd1…）
 - AX-CANON-SUBSET → GRA-01（out=b0a8e925…）
 - AX-CANON-SUBSET → GRA-04（out=b0a8e925…）
@@ -115,7 +115,7 @@
 - GRA-04 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - GRA-01 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - AUD-08 ⇢ AX-PAIRING（consumed=cff1b504…，pass）
-- AUD-08 ⇢ AUD-06（consumed=si:469f6…，pass）
+- AUD-08 ⇢ AUD-06（consumed=si:9a142…，pass）
 - AUD-08 ⇢ AUD-07（consumed=si:47dd1…，pass）
 - AUD-07 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 

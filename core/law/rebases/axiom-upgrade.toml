@@ -1,0 +1,73 @@
+# 指纹变更申报：AX-APPEND 口径收窄（RUL axiom-upgrade）。
+# 语句由「¬∃ d . d(append(L, e)) = L」改为词项口径（定理 C 陈述），公理版本变，
+# 凡 axiom_context 含 AX-APPEND 的公式与其推导下游身份一律随之；逐条登记「旧→新」。
+
+[[rebase]]
+fact_id = "GRA-02"
+old = "si:7a073e8d0ab0ef2d"
+new = "si:18e16e0e04d582a1"
+reason = "AX-APPEND 语句改词项口径，公理上下文指纹变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "GRA-03"
+old = "si:20ea94f07fd6862b"
+new = "si:c9a40ab05d9f6213"
+reason = "AX-APPEND 语句改词项口径，公理上下文指纹变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "GRA-10"
+old = "si:53f107fb3d0ea7fb"
+new = "si:6f0283122e1e5324"
+reason = "上游 GRA-02 身份变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "TID-10"
+old = "si:a06e6cc9c42463e0"
+new = "si:7d722f722893d8f7"
+reason = "AX-APPEND 语句改词项口径，公理上下文指纹变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "THM-03"
+old = "si:1232daaf7ffc3143"
+new = "si:9b2e8ab53a103d51"
+reason = "AX-APPEND 语句改词项口径，公理上下文指纹变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "RT-01"
+old = "si:388b67c5c15b1520"
+new = "si:ab0626515e79b224"
+reason = "上游 GRA-02 身份变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "RT-05"
+old = "si:14139f744110c043"
+new = "si:10e5c24d8e176653"
+reason = "上游 THM-03 身份变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "AUD-06"
+old = "si:19ea7127b2fa97ce"
+new = "si:69cb9eb6e8ba8cad"
+reason = "AX-APPEND 语句改词项口径，公理上下文指纹变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "AUD-08"
+old = "si:c1c7c2999b245733"
+new = "si:8400dace37310b41"
+reason = "上游 AUD-06 身份变；本条文本未动"
+ruling = "axiom-upgrade"
+
+[[rebase]]
+fact_id = "NPL-14"
+old = "si:b7c3f2e9432454c4"
+new = "si:56bb44b89b0cb1c5"
+reason = "AX-APPEND 语句改词项口径，公理上下文指纹变；本条文本未动"
+ruling = "axiom-upgrade"
