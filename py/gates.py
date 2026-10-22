@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完七道门；任一红即红。
+"""总门禁（gates）——一条命令跑完八道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-七道门：
+八道门：
   1. 自检      py/tide_poc.py        （身份、拒载、潮汐、账本重放）
   2. 裁定      py/ruling.py check    （格式、编号、引用）
   3. 证书      py/certificates.py    （Lean 证明：文件、hash、命令）
@@ -38,6 +38,7 @@ GATES = [
     ("覆盖", [str(PY / "coverage.py")]),
     ("词册", [str(PY / "terms.py")]),
     ("符号", [str(PY / "symbols.py")]),
+    ("通道", [str(PY / "intake.py"), "--replay-all"]),
 ]
 
 
@@ -62,7 +63,7 @@ def main(argv: list[str]) -> int:
         if proc.returncode != 0:
             failed.append(name)
 
-    print(f"  七道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    print(f"  八道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
                       "detail": {"failed": failed}, "forms_pending": []},
                      ensure_ascii=False))

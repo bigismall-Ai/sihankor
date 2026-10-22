@@ -6,7 +6,7 @@ G	meta	0	16	GRA-01
 G_imp	meta	0	2	
 G_orch	meta	0	3	
 G_prov	meta	0	4	GRA-02
-I	meta	0	5	
+I	meta	0	4	
 In	meta	1	8	
 L	meta	0	9	
 L0	meta	0	2	
@@ -16,7 +16,7 @@ Out	meta	1	7
 Raw	meta	0	1	
 Reach	meta	0	1	
 Registry	meta	0	3	
-Rep	predicate	1	3	ONT-13
+Rep	predicate	1	2	
 Tide	function	1	4	
 accept	predicate	1	4	TID-09
 accepts	predicate	1	2	ONT-17
@@ -36,7 +36,7 @@ comp	predicate	1	1	ONT-10
 compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
 consumed	function	1	3	
-convert	predicate	1	5	ONT-18
+convert	predicate	1	4	ONT-18
 count	function	1	3	
 covered	predicate	1	2	RT-08
 cur	function	1	1	
@@ -70,7 +70,7 @@ merge	predicate	2	2	NPL-09
 minted	predicate	1	3	RT-07
 needs_human	predicate	1	4	NPL-13
 nil	meta	0	6	
-normalize	predicate	1	4	ONT-20
+normalize	predicate	1	3	ONT-20
 orphan	predicate	1	1	AUD-02
 out	function	1	7	
 paired	predicate	1	2	TID-10
@@ -80,7 +80,7 @@ pass_all	predicate	1	2	TID-12
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	4	
 plate	function	1	1	NPL-01
-project	predicate	1	4	ONT-19
+project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01
 pure	predicate	1	2	THM-04
 readonly	predicate	1	3	AUD-06

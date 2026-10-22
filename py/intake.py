@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""入库通道（intake）——把一条新公式从草稿送到「能不能入册」的判定。
+
+用法：
+    python3 py/intake.py --replay-all        # 回放现有模型：逐条重算身份并对表
+    python3 py/intake.py <draft.toml>        # 新条目干跑（不改任何文件）
+    python3 py/intake.py <draft.toml> --write  # 过闸则写回模型书＋断言＋夹具
+退出码：0＝过；1＝拦；2＝用法错或工具异常。
+
+草稿格式（TOML）：
+    fact_id = "ONT-22"
+    semantic_label = "……"
+    expression = "……"
+    gloss = "一句话，≤40 字。"
+    axiom_context = ["AX-…"]
+    derived_from = []            # 可选
+    claim = "这条公式对应的人话断言。"   # 必填，写入材料册
+    terms = ["组件"]                     # 可选，须在词册
+    [[case]]                             # 至少一条见证
+    id = "……"
+    expected = true
+    note = "……"
+    [case.assign]
+    ……
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = Path(__file__).resolve().parent
+MODEL = ROOT / "core" / "mathematical-model"
+LAW = ROOT / "core" / "law"
+TERMS = LAW / "terms.toml"
+CLAIMS = MODEL / "_material" / "claims.toml"
+SIG = LAW / "signature.toml"
+IDS = ROOT / "generated" / "model" / "identities.tsv"
+
+sys.path.insert(0, str(PY))
+import tide_poc as tp  # noqa: E402
+
+BOOK = {
+    "ONT": "layer-boundary.toml", "NPL": "nameplate-registry.toml",
+    "TID": "tide-transaction.toml", "THM": "tide-transaction.toml",
+    "GRA": "tide-transaction.toml", "AUD": "tide-transaction.toml",
+    "RT": "roundtrip-closure.toml",
+}
+
+
+def emit(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": "intake", "status": status, "detail": detail,
+                      "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+def load_symbols() -> dict[str, dict]:
+    rows = tomllib.loads(SIG.read_text(encoding="utf-8"))["symbol"]
+    return {r["name"]: r for r in rows}
+
+
+def load_terms() -> set[str]:
+    doc = tomllib.loads(TERMS.read_text(encoding="utf-8"))
+    out = set()
+    for t in doc.get("term", []):
+        out.add(t["cn"])
+        out.update(t.get("aliases", []))
+    return out
+
+
+def load_claims() -> dict[str, list[str]]:
+    doc = tomllib.loads(CLAIMS.read_text(encoding="utf-8"))
+    out: dict[str, list[str]] = {}
+    for c in doc.get("claim", []):
+        for fid in c.get("derived_to", []):
+            out.setdefault(fid, []).append(c["id"])
+    return out
+
+
+def used_symbols(expr: str) -> set[str]:
+    return set(re.findall(r"([A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9_.']*)\s*\(", expr))
+
+
+def boot() -> None:
+    tp.reset_state()
+    tp.load_axioms()
+    tp.load_records()
+    tp.load_and_register()
+
+
+def replay_all() -> int:
+    boot()
+    current = {l.split("\t")[0]: l.split("\t")[2]
+               for l in IDS.read_text(encoding="utf-8").splitlines()[1:] if l.strip()}
+    bad = []
+    for fid, f in sorted(tp.REG.items()):
+        if current.get(fid) != f["identity"]:
+            bad.append((fid, current.get(fid), f["identity"]))
+    claims = load_claims()
+    no_claim = [f for f in tp.REG if f not in claims]
+    print(f"  公式 {len(tp.REG)}｜身份对上 {len(tp.REG) - len(bad)}｜无材料锚 {len(no_claim)}")
+    for fid, old, new in bad[:10]:
+        print(f"  [RED] {fid} 表 {old} ≠ 算 {new}")
+    return emit("ok" if not bad else "reject",
+                {"formulas": len(tp.REG), "identity_mismatch": bad,
+                 "no_claim": no_claim}, 0 if not bad else 1)
+
+
+def check_draft(draft: dict) -> tuple[list[str], dict]:
+    problems: list[str] = []
+    info: dict = {}
+    fid = draft.get("fact_id")
+    expr = draft.get("expression", "")
+    if not fid or not expr:
+        return ["缺 fact_id 或 expression"], info
+
+    boot()
+    if fid in tp.REG:
+        problems.append(f"{fid} 已在册（入库通道只收新条目）")
+
+    tier, canon = tp.canonical(expr)
+    if tier != "alpha_normalized":
+        problems.append("表达式解析不了（会退人档，不许入册）")
+    info["canon"] = canon
+
+    syms = load_symbols()
+    unknown = sorted(n for n in used_symbols(expr) if n not in syms)
+    if unknown:
+        problems.append(f"用了符号表里没有的名字：{'、'.join(unknown)}")
+
+    for a in draft.get("axiom_context", []):
+        if a not in tp.AXIOMS:
+            problems.append(f"公理指针不存在：{a}")
+    for d in draft.get("derived_from", []):
+        if d not in tp.REG:
+            problems.append(f"推导上游不在册：{d}")
+
+    ok, why = tp.gloss_lint(draft.get("gloss", ""))
+    if not ok:
+        problems.append(f"人话不合规：{why}")
+
+    claim = draft.get("claim", "").strip()
+    if not claim:
+        problems.append("缺材料断言（claim）")
+    terms = load_terms()
+    missing_terms = [t for t in draft.get("terms", []) if t not in terms]
+    if missing_terms:
+        problems.append(f"词不在册：{'、'.join(missing_terms)}")
+
+    cases = draft.get("case", [])
+    if not cases:
+        problems.append("缺见证夹具（至少一条）")
+
+    if not problems:
+        ups = [tp.REG[d]["identity"] for d in draft.get("derived_from", [])]
+        t, c, ident = tp.derive_identity(fid, expr, draft.get("axiom_context", []), ups)
+        info["identity"] = ident
+        if ident in tp.IDENT2FACT:
+            problems.append(f"身份撞车：与 {tp.IDENT2FACT[ident]} 同身份")
+    return problems, info
+
+
+def write_draft(draft: dict, info: dict) -> None:
+    fid = draft["fact_id"]
+    book = BOOK.get(fid.split("-")[0])
+    if not book:
+        raise ValueError(f"未知编号前缀：{fid}")
+    formula = ["", "[[formula]]",
+               f'fact_id = "{fid}"',
+               f'semantic_label = "{draft["semantic_label"]}"',
+               f'expression = "{draft["expression"]}"',
+               f'gloss = "{draft["gloss"]}"']
+    if draft.get("derived_from"):
+        formula.append('derived_from = [' + ", ".join(f'"{d}"' for d in draft["derived_from"]) + ']')
+    formula.append('axiom_context = [' + ", ".join(f'"{a}"' for a in draft["axiom_context"]) + ']')
+    with open(MODEL / book, "a", encoding="utf-8") as f:
+        f.write("\n".join(formula) + "\n")
+
+    existing = [c["id"] for c in tomllib.loads(CLAIMS.read_text(encoding="utf-8")).get("claim", [])]
+    nums = [int(c.split("-")[1]) for c in existing if c.startswith("M-") and c.split("-")[1].isdigit()]
+    claim_id = f"M-{max(nums, default=0) + 1:03d}"
+    with open(CLAIMS, "a", encoding="utf-8") as f:
+        f.write(f'\n[[claim]]\nid = "{claim_id}"\ntext = "{draft["claim"]}"\n')
+        f.write('terms = [' + ", ".join(f'"{t}"' for t in draft.get("terms", [])) + ']\n')
+        f.write(f'disposition = "derived"\nderived_to = ["{fid}"]\n')
+
+    witness = ["# 入库通道写入的见证夹具", ""]
+    for c in draft["case"]:
+        witness.append("[[case]]")
+        witness.append(f'id = "{c["id"]}"')
+        witness.append(f'fact = "{fid}"')
+        witness.append(f'expected = {str(c["expected"]).lower()}')
+        witness.append(f'note = "{c.get("note", "")}"')
+        if c.get("assign"):
+            witness.append("[case.assign]")
+            for k, v in c["assign"].items():
+                witness.append(f'{k} = "{v}"')
+        for fn in c.get("fn", []):
+            witness.append("[[case.fn]]")
+            witness.append(f'name = "{fn["name"]}"')
+            witness.append('args = [' + ", ".join(f'"{a}"' for a in fn.get("args", [])) + ']')
+            value = fn.get("value")
+            witness.append("value = " + (str(value).lower() if isinstance(value, bool) else f'"{value}"'))
+        witness.append("")
+    (PY / "witness" / f"{fid}.toml").write_text("\n".join(witness), encoding="utf-8")
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        return emit("usage", "intake.py --replay-all | <draft.toml> [--write]", 2)
+    if argv[0] == "--replay-all":
+        return replay_all()
+
+    path = Path(argv[0])
+    with open(path, "rb") as f:
+        draft = tomllib.load(f)
+    problems, info = check_draft(draft)
+    if problems:
+        for p in problems:
+            print(f"  [RED] {p}")
+        return emit("reject", {"problems": problems}, 1)
+    print(f"  [PASS] {draft['fact_id']} 可入册；身份 {info['identity']}")
+    if "--write" in argv[1:]:
+        write_draft(draft, info)
+        print("  已写回模型书／断言／夹具；提交后跑 python3 py/gates.py 复核")
+        return emit("ok", {"fact_id": draft["fact_id"], "identity": info["identity"],
+                           "written": True}, 0)
+    return emit("ok", {"fact_id": draft["fact_id"], "identity": info["identity"],
+                       "written": False}, 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
