@@ -47,7 +47,7 @@ TOOL = "symbols"
 KINDS = ("predicate", "function", "meta", "unknown")
 STATUSES = ("proposed", "stable")
 BOOL_OPS = {"∧", "∨", "→", "⟺"}
-NAME_RE = re.compile(r"^[A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9_']*$")
+NAME_RE = re.compile(r"^[A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9_'.]*$")
 
 # 元语言记号：模型书符号约定里声明过的写法，不是公式定义的符号。
 # 只在公式里真的出现过时才入表（表外无人用的不登记）。

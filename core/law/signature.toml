@@ -785,6 +785,26 @@ term = "plan"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 2 处（按值引用，不计元数）。"
 
 [[symbol]]
+name = "plan.of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "plan"
+note = "下挂动词：取计划（返回值位出现，如 gateway(...)、edges(...)）。"
+
+[[symbol]]
+name = "plan.component"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "plan"
+note = "下挂动词：有没有组件计划（布尔位出现）。"
+
+[[symbol]]
 name = "plate"
 kind = "function"
 arity = 1

@@ -28,7 +28,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ONT-03"
 semantic_label = "总台独拼"
-expression = "compose(c) = gateway(plan(c)) ∧ plan(c) ⊆ D"
+expression = "compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D"
 gloss = "拼装只许总台动手。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -79,14 +79,14 @@ axiom_context = ["AX-REP"]
 [[formula]]
 fact_id = "ONT-10"
 semantic_label = "组件三件齐"
-expression = "comp(c) ⟺ plan(c) ∧ param(c) ∧ accepts(c)"
+expression = "comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)"
 gloss = "组件就是计划、参数、验收三件齐，缺一不可。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "ONT-11"
 semantic_label = "组件内部只搬信息"
-expression = "∀ c . ∀ e . e ∈ edges(plan(c)) → Rep(e)"
+expression = "∀ c . ∀ e . e ∈ edges(plan.of(c)) → Rep(e)"
 gloss = "组件内部的连线只搬信息，不碰世界。"
 derived_from = ["ONT-09"]
 axiom_context = ["AX-REP"]

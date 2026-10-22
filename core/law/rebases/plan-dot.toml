@@ -1,0 +1,21 @@
+# 指纹变更申报：计划下挂改名（RUL plan-dot）。
+[[rebase]]
+fact_id = "ONT-03"
+old = "si:10208f7a2a5bca6f"
+new = "si:e4e2632d6fa44dee"
+reason = "plan(c) → plan.of(c)（两处）"
+ruling = "plan-dot"
+
+[[rebase]]
+fact_id = "ONT-10"
+old = "si:36367269178034b0"
+new = "si:870e4610f9140bf0"
+reason = "plan(c) → plan.component(c)"
+ruling = "plan-dot"
+
+[[rebase]]
+fact_id = "ONT-11"
+old = "si:fc44e6e62e29fcb5"
+new = "si:07810cfe1a1b8df6"
+reason = "plan(c) → plan.of(c)"
+ruling = "plan-dot"

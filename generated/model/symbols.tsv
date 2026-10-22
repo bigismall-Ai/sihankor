@@ -75,7 +75,8 @@ paired	predicate	1	1
 param	predicate	1	1	
 parseable	predicate	1	1	
 pass_all	predicate	1	1	
-plan	predicate	1	6	
+plan.component	predicate	1	1	
+plan.of	function	1	3	
 plate	function	1	1	NPL-01
 project	predicate	1	2	
 prov	function	1	3	RT-01

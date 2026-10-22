@@ -15,7 +15,7 @@ name = "comp"
 args = ["c1"]
 value = true
 [[case.fn]]
-name = "plan"
+name = "plan.component"
 args = ["c1"]
 value = true
 [[case.fn]]
@@ -39,7 +39,7 @@ name = "comp"
 args = ["c1"]
 value = true
 [[case.fn]]
-name = "plan"
+name = "plan.component"
 args = ["c1"]
 value = true
 [[case.fn]]
@@ -63,7 +63,7 @@ name = "comp"
 args = ["c1"]
 value = true
 [[case.fn]]
-name = "plan"
+name = "plan.component"
 args = ["c1"]
 value = true
 [[case.fn]]
@@ -87,7 +87,7 @@ name = "comp"
 args = ["c1"]
 value = true
 [[case.fn]]
-name = "plan"
+name = "plan.component"
 args = ["c1"]
 value = false
 [[case.fn]]
@@ -111,7 +111,7 @@ name = "comp"
 args = ["c1"]
 value = false
 [[case.fn]]
-name = "plan"
+name = "plan.component"
 args = ["c1"]
 value = true
 [[case.fn]]
@@ -134,7 +134,7 @@ note = "内部两条边都搬信息，全称成立；域外那条效应边不算
 c = ["c1"]
 e = ["E1", "E2", "E3"]
 [[case.fn]]
-name = "plan"
+name = "plan.of"
 args = ["c1"]
 value = "P1"
 [[case.fn]]
@@ -163,7 +163,7 @@ note = "混进一条效应边：内部连线不全是搬信息的表示件。"
 c = ["c1"]
 e = ["E1", "E2"]
 [[case.fn]]
-name = "plan"
+name = "plan.of"
 args = ["c1"]
 value = "P1"
 [[case.fn]]
@@ -188,7 +188,7 @@ note = "内部没有连线：全称真空成立。"
 c = ["c1"]
 e = ["E1"]
 [[case.fn]]
-name = "plan"
+name = "plan.of"
 args = ["c1"]
 value = "P1"
 [[case.fn]]
