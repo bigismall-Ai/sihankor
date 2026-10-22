@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完十道门；任一红即红。
+"""总门禁（gates）——一条命令跑完十一道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-十道门：
+十一道门：
   1. 自检      py/tide_poc.py        （身份、拒载、潮汐、账本重放）
   2. 裁定      py/ruling.py check    （格式、编号、引用）
   3. 证书      py/certificates.py    （Lean 证明：文件、hash、命令）
@@ -14,6 +14,7 @@ stdout 末行输出单行 JSON。
   5. 覆盖      py/coverage.py        （公式有材料锚、有见证）
   6. 词册      py/terms.py           （id/cn/别名/状态/释义，断言用词在册）
   7. 符号      py/symbols.py         （式子与符号表对表，派生面重算）
+  8. 核签      py/signoff.py check   （政策件、签核台账三红线、夹具负正测；RUL signoff-d0）
 
 环境：证书门需要 PATH 里有 lean。若 ~/.elan/bin 存在而 lean 不在 PATH，
 本脚本自动把 ~/.elan/bin 放到最前（只影响本进程）。
@@ -38,6 +39,7 @@ GATES = [
     ("覆盖", [str(PY / "coverage.py")]),
     ("词册", [str(PY / "terms.py")]),
     ("符号", [str(PY / "symbols.py")]),
+    ("核签", [str(PY / "signoff.py"), "check"]),
     ("Lean", [str(PY / "lean_sketch.py"), "--all"]),
     ("通道", [str(PY / "intake.py"), "--replay-all"]),
     ("视图", [str(PY / "view.py"), "--check"]),
@@ -65,7 +67,7 @@ def main(argv: list[str]) -> int:
         if proc.returncode != 0:
             failed.append(name)
 
-    print(f"  十道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    print(f"  十一道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
                       "detail": {"failed": failed}, "forms_pending": []},
                      ensure_ascii=False))

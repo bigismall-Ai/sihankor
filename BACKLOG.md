@@ -14,12 +14,12 @@
 - [ ] 合拢检查器进加载器＋签核包「覆盖对照」节
 - [ ] 材料册誊写员（锚定设备，落地前人点头）＋切词器接线 nomenclator
 
-## 核签自动化（多代理合议产出）
+## 核签自动化（多代理合议产出；D0 骨架已落＝RUL signoff-d0）
 
-- [ ] 风险分级 D0～D5＋classify 纯函数（判据住配方）
-- [ ] 签核包 build_packet（diff／波及闭包／查重比对／gloss lint／判据自身指纹）
-- [ ] 政策件 signoff-policy.toml＋auto_signed 事件（带政策哈希＋包哈希＋签前账本头）
-- [ ] 大潮审计三条红线：无政策引用的签／引用过期政策版本／D4D5 出现 auto
+- [x] 风险分级 D0～D5＋classify 纯函数（判据住配方）（2026-10-22 骨架批：判据全住政策件 core/law/signoff-policy.toml——机械信号词表闭集与代码双面绑、每档 all_absent／any_present 按文件罗列序 first-match、处置闭集 auto／packet／ruling、未命中从重；py/signoff.py 的 classify 只求值。D1 packet 收签流与 D2～D5 ruling 门流程候后续批：档位判据已立，流程未建）
+- [ ] 签核包 build_packet 补全：最小面已落（变更清单、身份对比表、档位、政策指纹 packet_hash——明细留包内、摘要进哈希）；波及闭包、查重比对、gloss lint 候补
+- [x] 政策件 signoff-policy.toml＋auto_signed 事件（带政策哈希＋包哈希＋签前账本头）（2026-10-22 骨架批：政策哈希＝全文哈希机器派生、不写字面量；包哈希绑事件体可重算；签前账本头＝prev 链；台账 core/law/signoffs.ndjson append-only、无时间戳无随机）
+- [x] 大潮审计三条红线：无政策引用的签／引用过期政策版本／非 auto 档出现 auto（2026-10-22 骨架批，进 gates 第十一道门「核签」：判据——auto 档集合、每档容许变更种类、事件种类闭集、政策指纹——全从政策件读入，代码只求值；原「D4D5 出现 auto」按政策口径改为「非 auto 档出现 auto」，现行＝D0 之外全档）
 - [ ] 其余红队绊线：LLM 判官只吃 canon 文本＋冻结样本防漂移；每批事件数硬上限；rollback 计数事件；缺 gloss 与陈旧超 N 批红计数
 
 ## 模型侧欠账（裁定里已记账的）
@@ -69,6 +69,7 @@
 
 ## 清账记录
 
+- 2026-10-22 核签骨架批（RUL signoff-d0）：勾 3（风险分级／政策件＋auto_signed 事件／三条红线进第十一道门）、改写 1（签核包留最小面候补）、留 1（其余红队绊线）；台账自查限度（自洽假 D0 在台账内不可证）已如实写进裁定 §四。
 - 2026-10-22 逐条核证（本批）：勾 3（存量材料锚／隐边 TID-03→AX-GLOSS 判夹具／试金石首证＋CI 门转执法）、改写 1（意图层）、删 0；核证手段＝git 历史检索＋仓内 grep＋coverage/intake/gates 实跑。
 - 旧数作废：「存量 36 条」系补誊前估算，实数 42（M-048~089，commit 1ef9286）。
 - 前提作废：「意图层法源位空缺」已被 intent-entry 批（26091d4）取代——intent.toml 建书、INT-01～06 首批入库。

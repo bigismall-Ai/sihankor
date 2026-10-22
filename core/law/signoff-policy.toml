@@ -1,0 +1,80 @@
+# 核签政策（signoff-policy）——风险分级与处置；判据住本件，代码（py/signoff.py）只求值。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（signoff.policy_version）。
+# 改一字即换版本：签过的事件立即对不上盘上政策件（红线一）。
+# 授权链：RUL signoff-d0（人签政策）→ 本件 → 机器按政策执行、落 auto_signed 实例事件（人签政策、机器签实例）。
+# 事件台账：core/law/signoffs.ndjson（append-only，无时间戳无随机）。
+
+[policy]
+id = "signoff-policy"
+ruling = "signoff-d0"
+on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
+dispositions = ["auto", "packet", "ruling"]   # 处置闭集：机器自动签／机器备签人点头／必须裁定
+event_kinds = ["auto_signed"]                 # 台账事件种类闭集；别的种类一律红
+
+# 机械信号词表（闭集）：classify 只产这些信号；本表与代码信号集双面绑（对不上即拒载）。
+[signals]
+facts_added = "after 多出新 fact_id"
+facts_removed = "before 有、after 无的 fact_id"
+expressions_changed = "存活条目的 expression 文本变了"
+contexts_changed = "存活条目的 axiom_context 变了"
+edges_changed = "存活条目的 derived_from 变了"
+identities_changed = "存活条目的身份指纹变了"
+axioms_changed = "公理 id 集或语句文本变了"
+tiers_demoted = "存活条目从可解析退到解析不了（退人档）"
+
+# 变更种类词表（闭集）：变更清单只产这些种类；每档声明自己容许哪些（红线二求值用）。
+[change_kinds]
+label = "semantic_label 变了"
+gloss = "人话 gloss 变了"
+expression = "expression 变了"
+context = "axiom_context 变了"
+edge = "derived_from 变了"
+identity = "身份指纹变了"
+axiom = "公理语句变了"
+added = "新条目"
+removed = "条目消失"
+demoted = "退人档"
+
+# 分级：求值顺序＝本文件罗列顺序（first-match，命中即停）。
+[[tier]]
+id = "D0"
+name = "纯人话／标签／注释类变更"
+disposition = "auto"                # 机器自动核签（唯一授权：政策在场＋档位命中）
+all_absent = [                      # 全部信号为假才命中：fact_id 集不变、每条身份不变、公理语句集不变
+  "facts_added", "facts_removed", "expressions_changed", "contexts_changed",
+  "edges_changed", "identities_changed", "axioms_changed", "tiers_demoted",
+]
+allowed_change_kinds = ["label", "gloss"]   # auto_signed 事件里的变更种类必须全在此列
+
+[[tier]]
+id = "D1"
+name = "仅新增公式（经入库通道）"
+disposition = "packet"              # 机器备签，人点头
+all_absent = [
+  "facts_removed", "expressions_changed", "contexts_changed", "edges_changed",
+  "identities_changed", "axioms_changed", "tiers_demoted",
+]
+
+[[tier]]
+id = "D2"
+name = "改旧公式语句"
+disposition = "ruling"              # 必须裁定
+any_present = ["expressions_changed"]
+
+[[tier]]
+id = "D3"
+name = "动公理（语句或公理上下文）"
+disposition = "ruling"
+any_present = ["axioms_changed", "contexts_changed"]
+
+[[tier]]
+id = "D4"
+name = "动派生边"
+disposition = "ruling"
+any_present = ["edges_changed"]
+
+[[tier]]
+id = "D5"
+name = "删条目或退人档"
+disposition = "ruling"
+any_present = ["facts_removed", "tiers_demoted"]
