@@ -1,13 +1,19 @@
-<!-- source: ledger@1169ac4bd73aa0bb -->
+<!-- source: ledger@6d0bc1894cb0a582 -->
 # 潮汐报告（生成物，勿手改）
 
-变更 AX-CANON-SUBSET 波及 22 点：GRA-01、GRA-04、GRA-11、NPL-03、NPL-04、ONT-01、ONT-02、ONT-03、ONT-04、ONT-05、ONT-06、ONT-07、ONT-08、ONT-10、ONT-12、ONT-13、ONT-15、ONT-16、ONT-17、THM-04、TID-01、TID-08
+变更 AX-CANON-SUBSET 波及 26 点：GRA-01、GRA-04、GRA-06、GRA-07、GRA-08、GRA-11、GRA-12、NPL-03、NPL-04、ONT-01、ONT-02、ONT-03、ONT-04、ONT-05、ONT-06、ONT-07、ONT-08、ONT-10、ONT-12、ONT-13、ONT-15、ONT-16、ONT-17、THM-04、TID-01、TID-08
 
 涨 · 息：
 - AX-CANON-SUBSET → GRA-01（out=b0a8e925…）
 - AX-CANON-SUBSET → GRA-04（out=b0a8e925…）
+- AX-CANON-SUBSET → GRA-06（out=b0a8e925…）
+- AX-CANON-SUBSET → GRA-07（out=b0a8e925…）
+- GRA-06 → GRA-07（out=si:711ff…）
+- AX-CANON-SUBSET → GRA-08（out=b0a8e925…）
+- GRA-07 → GRA-08（out=si:99e07…）
 - AX-CANON-SUBSET → GRA-11（out=b0a8e925…）
 - GRA-10 → GRA-11（out=si:290fe…）
+- AX-CANON-SUBSET → GRA-12（out=b0a8e925…）
 - AX-CANON-SUBSET → NPL-03（out=b0a8e925…）
 - AX-CANON-SUBSET → NPL-04（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-01（out=b0a8e925…）
@@ -56,9 +62,15 @@
 - ONT-01 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - NPL-04 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - NPL-03 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- GRA-12 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - GRA-11 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - GRA-11 ⇢ GRA-10（consumed=si:290fe…，pass）
+- GRA-08 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- GRA-08 ⇢ GRA-07（consumed=si:99e07…，pass）
+- GRA-07 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- GRA-07 ⇢ GRA-06（consumed=si:711ff…，pass）
+- GRA-06 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - GRA-04 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - GRA-01 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 
-闭合：commit；息 27 条、消 27 条
+闭合：commit；息 33 条、消 33 条

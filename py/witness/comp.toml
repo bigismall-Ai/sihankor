@@ -590,3 +590,283 @@ value = "o1"
 name = "normalize"
 args = ["i1"]
 value = true
+
+# —— 批三（结构判据）：GRA-06／07／08／12、ONT-21、NPL-14、RT-07～10、AUD-10 ——
+
+[[case]]
+id = "B3-01"
+fact = "GRA-06"
+expected = true
+note = "n2 能绕回自己，这张图有环。"
+[case.assign]
+G = "G1"
+[case.domains]
+x = ["n1", "n2"]
+[[case.fn]]
+name = "closure"
+args = ["G1", "n1"]
+value = []
+[[case.fn]]
+name = "closure"
+args = ["G1", "n2"]
+value = ["n2"]
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = true
+
+[[case]]
+id = "B3-02"
+fact = "GRA-07"
+expected = true
+note = "图有环，所以不算无环。"
+[case.assign]
+G = "G1"
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = false
+
+[[case]]
+id = "B3-03"
+fact = "GRA-08"
+expected = true
+note = "整图与三族都无环，才算 DAG。"
+[case.assign]
+G = "G1"
+G_orch = "Gorch"
+G_imp = "Gimp"
+G_prov = "Gprov"
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "cycle"
+args = ["Gorch"]
+value = false
+[[case.fn]]
+name = "cycle"
+args = ["Gimp"]
+value = false
+[[case.fn]]
+name = "cycle"
+args = ["Gprov"]
+value = false
+[[case.fn]]
+name = "dag"
+args = ["G1"]
+value = true
+
+[[case]]
+id = "B3-04"
+fact = "GRA-12"
+expected = true
+note = "这一潮判了 rollback，就是判退。"
+[case.assign]
+x = "p1"
+[[case.fn]]
+name = "Tide"
+args = ["p1"]
+value = "rollback"
+[[case.fn]]
+name = "rollback"
+args = ["p1"]
+value = "rollback"
+[[case.fn]]
+name = "reject"
+args = ["p1"]
+value = true
+
+[[case]]
+id = "B3-05"
+fact = "ONT-21"
+expected = true
+note = "i1 从 f1 换到 f2，正好是这条桥。"
+[case.assign]
+f1 = "f1"
+f2 = "f2"
+[case.domains]
+i = ["i1", "i2"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f2"
+[[case.fn]]
+name = "convert"
+args = ["i2"]
+value = false
+[[case.fn]]
+name = "In"
+args = ["i2"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i2"]
+value = "f1"
+[[case.fn]]
+name = "bridge"
+args = ["f1", "f2"]
+value = true
+
+[[case]]
+id = "B3-06"
+fact = "NPL-14"
+expected = true
+note = "r1 在册，算存下来的。"
+[case.assign]
+r = "r1"
+Registry = ["r1"]
+[[case.fn]]
+name = "stored"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "B3-07"
+fact = "RT-07"
+expected = true
+note = "m1 被 F1 认作源料，算炼过。"
+[case.assign]
+m = "m1"
+[case.domains]
+f = ["F1"]
+[[case.fn]]
+name = "src"
+args = ["F1"]
+value = ["m1"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+
+[[case]]
+id = "B3-08"
+fact = "RT-08"
+expected = true
+note = "炼过的 m1 有回声，没炼过的 m2 不追。"
+[case.assign]
+x = "v1"
+[case.domains]
+m = ["m1", "m2"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "minted"
+args = ["m2"]
+value = false
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = ["m1"]
+[[case.fn]]
+name = "covered"
+args = ["v1"]
+value = true
+
+[[case]]
+id = "B3-09"
+fact = "RT-09"
+expected = true
+note = "回指全落在溯源里。"
+[case.assign]
+x = "v1"
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = ["a1"]
+[[case.fn]]
+name = "src"
+args = ["v1"]
+value = ["a1", "a2"]
+[[case.fn]]
+name = "resolvable"
+args = ["v1"]
+value = true
+
+[[case]]
+id = "B3-10"
+fact = "RT-09"
+expected = false
+note = "回指 a9 不在溯源里：断链。"
+[case.assign]
+x = "v1"
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = ["a1", "a9"]
+[[case.fn]]
+name = "src"
+args = ["v1"]
+value = ["a1"]
+[[case.fn]]
+name = "resolvable"
+args = ["v1"]
+value = true
+
+[[case]]
+id = "B3-11"
+fact = "RT-10"
+expected = true
+note = "w1 既不在符号表也不在材料里：走私词。"
+[case.assign]
+v = "v1"
+[case.domains]
+t = ["w1"]
+[[case.fn]]
+name = "terms"
+args = ["v1"]
+value = ["w1"]
+[[case.fn]]
+name = "syms"
+args = ["v1"]
+value = []
+[[case.fn]]
+name = "src"
+args = ["v1"]
+value = "s1"
+[[case.fn]]
+name = "terms"
+args = ["s1"]
+value = []
+[[case.fn]]
+name = "smuggle"
+args = ["v1"]
+value = true
+
+[[case]]
+id = "B3-12"
+fact = "AUD-10"
+expected = true
+note = "账本里有 e1 流出的一步，算跑过。"
+[case.assign]
+x = "e1"
+L = ["r1"]
+[case.domains]
+u = ["u1"]
+[[case.fn]]
+name = "out"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["e1", "u1", "v1"]
+value = "r1"
+[[case.fn]]
+name = "witnessed"
+args = ["e1"]
+value = true

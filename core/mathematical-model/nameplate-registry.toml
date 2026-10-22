@@ -48,3 +48,10 @@ semantic_label = "双钩"
 expression = "dedup = gate(reg) ∧ audit.run(tide.process)"
 gloss = "查重两道门：进门拦、大潮扫。"
 axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "NPL-14"
+semantic_label = "存下来的"
+expression = "stored(r) ⟺ r ∈ Registry"
+gloss = "在册落定的东西才算存下来。"
+axiom_context = ["AX-APPEND"]

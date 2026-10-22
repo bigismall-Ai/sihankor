@@ -149,3 +149,10 @@ semantic_label = "归一即输出规范"
 expression = "normalize(i) ⟺ canon(out(i)) = out(i)"
 gloss = "吐出来的已经是规范形，就是归一。"
 axiom_context = ["AX-REP"]
+
+[[formula]]
+fact_id = "ONT-21"
+semantic_label = "桥接两形"
+expression = "bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2"
+gloss = "两头格式不同、由换形件接上，就是桥。"
+axiom_context = ["AX-REP"]

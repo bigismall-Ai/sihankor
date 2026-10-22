@@ -42,6 +42,29 @@ gloss = "编排出环，当场拒绝。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
+fact_id = "GRA-06"
+semantic_label = "有环"
+expression = "cycle(G) ⟺ ∃ x . x ∈ closure(G, x)"
+gloss = "沿着边能绕回自己，就是有环。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "GRA-07"
+semantic_label = "无环"
+expression = "acyclic(G) ⟺ ¬cycle(G)"
+gloss = "绕不回自己，就是无环。"
+derived_from = ["GRA-06"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "GRA-08"
+semantic_label = "三族无环"
+expression = "dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)"
+gloss = "三族各自无环，整张图才是 DAG。"
+derived_from = ["GRA-07"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
 fact_id = "GRA-10"
 semantic_label = "血缘认上游"
 expression = "derived_from(d, x) ⟺ d ∈ closure(G_prov, x)"
@@ -55,6 +78,13 @@ semantic_label = "派生即血缘"
 expression = "derived(d, x) ⟺ derived_from(d, x)"
 gloss = "派生与血缘说的是同一条边。"
 derived_from = ["GRA-10"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "GRA-12"
+semantic_label = "判退"
+expression = "reject(x) ⟺ Tide(x) = rollback(x)"
+gloss = "判退就是不落账，退回重来。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
@@ -214,4 +244,12 @@ semantic_label = "双向对齐"
 expression = "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G"
 gloss = "账与回执两头都要对得上。"
 derived_from = ["AUD-02", "AUD-04"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-10"
+semantic_label = "跑过"
+expression = "witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L"
+gloss = "账本里有过它流出的那一步。"
+derived_from = ["AUD-03"]
 axiom_context = ["AX-PAIRING"]

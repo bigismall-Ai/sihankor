@@ -56,3 +56,34 @@ expression = "aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧
 gloss = "覆盖齐、无走私、不陈旧，翻译这场潮才合拢。"
 derived_from = ["TID-05", "RT-02", "RT-03"]
 axiom_context = ["AX-PAIRING", "AX-LEX"]
+
+[[formula]]
+fact_id = "RT-07"
+semantic_label = "炼过"
+expression = "minted(m) ⟺ ∃ f . m ∈ src(f)"
+gloss = "被某条公式认作源料，就是炼过。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "RT-08"
+semantic_label = "覆盖"
+expression = "covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)"
+gloss = "炼过的材料在它这儿都有回声。"
+derived_from = ["RT-02"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "RT-09"
+semantic_label = "回指可解"
+expression = "resolvable(x) ⟺ trace(x) ⊆ src(x)"
+gloss = "回指链落得回溯源里，不悬空。"
+derived_from = ["RT-04"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "RT-10"
+semantic_label = "走私词"
+expression = "smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))"
+gloss = "人话里冒出矿和公式都没有的词。"
+derived_from = ["RT-03"]
+axiom_context = ["AX-LEX"]

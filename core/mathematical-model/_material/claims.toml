@@ -120,3 +120,80 @@ text = "吐出来的已经是规范形，就是归一。"
 terms = []
 disposition = "derived"
 derived_to = ["ONT-20"]
+
+[[claim]]
+id = "M-018"
+text = "沿着边能绕回自己，就是有环。"
+terms = ["连线"]
+disposition = "derived"
+derived_to = ["GRA-06"]
+
+[[claim]]
+id = "M-019"
+text = "绕不回自己，就是无环。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-07"]
+
+[[claim]]
+id = "M-020"
+text = "三族各自无环，整张图才是 DAG。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-08"]
+
+[[claim]]
+id = "M-021"
+text = "判退就是不落账、退回重来。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-12"]
+
+[[claim]]
+id = "M-022"
+text = "两头格式不同、由换形件接上，就是桥。"
+terms = ["表示件"]
+disposition = "derived"
+derived_to = ["ONT-21"]
+
+[[claim]]
+id = "M-023"
+text = "在册落定的东西才算存下来。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-14"]
+
+[[claim]]
+id = "M-024"
+text = "被某条公式认作源料，就是炼过。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-07"]
+
+[[claim]]
+id = "M-025"
+text = "炼过的材料在它这儿都有回声。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-08"]
+
+[[claim]]
+id = "M-026"
+text = "回指链落得回溯源里，不悬空。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-09"]
+
+[[claim]]
+id = "M-027"
+text = "人话里冒出矿和公式都没有的词。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-10"]
+
+[[claim]]
+id = "M-028"
+text = "账本里有过它流出的那一步。"
+terms = []
+disposition = "derived"
+derived_to = ["AUD-10"]

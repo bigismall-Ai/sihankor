@@ -259,12 +259,12 @@ note = "布尔位出现，按谓词记；左侧出现位：ONT-17。"
 name = "acyclic"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "GRA-07"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：GRA-07。"
 
 [[symbol]]
 name = "after"
@@ -335,12 +335,12 @@ note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定
 name = "bridge"
 kind = "predicate"
 arity = 2
-defined_in = ""
+defined_in = "ONT-21"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-21。"
 
 [[symbol]]
 name = "canon"
@@ -477,12 +477,12 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "covered"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "RT-08"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：RT-08。"
 
 [[symbol]]
 name = "cur"
@@ -499,23 +499,23 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "cycle"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "GRA-06"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：GRA-06。"
 
 [[symbol]]
 name = "dag"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "GRA-08"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：GRA-08。"
 
 [[symbol]]
 name = "dead"
@@ -805,12 +805,12 @@ note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定
 name = "minted"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "RT-07"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：RT-07。"
 
 [[symbol]]
 name = "needs_human"
@@ -1003,23 +1003,23 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "reject"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "GRA-12"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：GRA-12。"
 
 [[symbol]]
 name = "resolvable"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "RT-09"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：RT-09。"
 
 [[symbol]]
 name = "reverse"
@@ -1027,10 +1027,10 @@ kind = "predicate"
 arity = 2
 defined_in = ""
 status = "proposed"
-role = "undefined"
+role = "primitive"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；式子语言没有边的分解算子，取不到一条边的两端，倒表列本原。"
 
 [[symbol]]
 name = "rollback"
@@ -1058,12 +1058,12 @@ note = "项位被套用，按函数记；左侧出现位：ONT-01。"
 name = "smuggle"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "RT-10"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：RT-10。"
 
 [[symbol]]
 name = "spec"
@@ -1123,12 +1123,12 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "stored"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "NPL-14"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-14。"
 
 [[symbol]]
 name = "suspect"
@@ -1221,9 +1221,9 @@ note = "布尔位出现，按谓词记；左侧出现位：TID-02。"
 name = "witnessed"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "AUD-10"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：AUD-10。"
