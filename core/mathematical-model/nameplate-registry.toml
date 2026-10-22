@@ -50,6 +50,61 @@ gloss = "查重两道门：进门拦、大潮扫。"
 axiom_context = ["AX-PAIRING"]
 
 [[formula]]
+fact_id = "NPL-07"
+semantic_label = "疑似"
+expression = "suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)"
+gloss = "同口却判不了重，先当疑似。"
+derived_from = ["NPL-02"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-08"
+semantic_label = "可共存"
+expression = "coexist(i, j) ⟺ ¬dup(i, j)"
+gloss = "没被判成同一条，就能并存。"
+derived_from = ["NPL-02"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-09"
+semantic_label = "合并即判重"
+expression = "merge(i, j) ⟺ dup(i, j)"
+gloss = "判重就并成一条。"
+derived_from = ["NPL-02"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-10"
+semantic_label = "人裁"
+expression = "human(i, j) ⟺ needs_human(i) ∨ needs_human(j)"
+gloss = "有一头要人看，这对就人裁。"
+derived_from = ["NPL-13"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-11"
+semantic_label = "可解析"
+expression = "parseable(x) ⟺ canon(x) ≠ nil"
+gloss = "算得出规范形，就算能解析。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-12"
+semantic_label = "可自动"
+expression = "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil"
+gloss = "读得懂、挂了门，才敢自动判。"
+derived_from = ["NPL-11"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-13"
+semantic_label = "退人"
+expression = "needs_human(i) ⟺ ¬auto(spec(i))"
+gloss = "自动判不了的，交人。"
+derived_from = ["NPL-12"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
 fact_id = "NPL-14"
 semantic_label = "存下来的"
 expression = "stored(r) ⟺ r ∈ Registry"

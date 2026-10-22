@@ -292,12 +292,12 @@ note = "布尔位出现，按谓词记；左侧出现位：RT-06。"
 name = "audit.run"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "AUD-08"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "下挂动词：审一次（一元）。"
+note = "布尔位出现，按谓词记；左侧出现位：AUD-08。"
 
 [[symbol]]
 name = "audit.process"
@@ -305,10 +305,10 @@ kind = "function"
 arity = 0
 defined_in = ""
 status = "proposed"
-role = "undefined"
+role = "primitive"
 type = ""
 term = ""
-note = "下挂名词位：审计这件事（零元）。"
+note = "下挂名词位：审计这件事（零元）；进程状态在式子语言外，故列本原。"
 [[symbol]]
 name = "audit_ok"
 kind = "predicate"
@@ -324,12 +324,12 @@ note = "布尔位出现，按谓词记；左侧出现位：AUD-05。"
 name = "auto"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "NPL-12"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-12。"
 
 [[symbol]]
 name = "bridge"
@@ -389,12 +389,12 @@ note = "项位被套用，按函数记；闭包要最小不动点，式子语言
 name = "coexist"
 kind = "predicate"
 arity = 2
-defined_in = ""
+defined_in = "NPL-08"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-08。"
 
 [[symbol]]
 name = "commit"
@@ -589,10 +589,10 @@ kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
-role = "undefined"
+role = "primitive"
 type = ""
 term = "receipt"
-note = "下挂动词：取回这条落潮的回执（一元，返回值位出现）。"
+note = "下挂动词：取回这条落潮的回执（一元）；回执是账本内部对象，取回要账本索引，故列本原。"
 
 [[symbol]]
 name = "ebb.all"
@@ -706,12 +706,12 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "handwritten"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "TID-13"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：TID-13。"
 
 [[symbol]]
 name = "hash"
@@ -750,12 +750,12 @@ note = "布尔位出现，按谓词记；左侧出现位：AUD-04。"
 name = "human"
 kind = "predicate"
 arity = 2
-defined_in = ""
+defined_in = "NPL-10"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-10。"
 
 [[symbol]]
 name = "id"
@@ -772,12 +772,12 @@ note = "元语言记号：单位态射（符号约定声明）。"
 name = "idempotent"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "AUD-07"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：AUD-07。"
 
 [[symbol]]
 name = "imports"
@@ -794,12 +794,12 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "merge"
 kind = "predicate"
 arity = 2
-defined_in = ""
+defined_in = "NPL-09"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-09。"
 
 [[symbol]]
 name = "minted"
@@ -816,12 +816,12 @@ note = "布尔位出现，按谓词记；左侧出现位：RT-07。"
 name = "needs_human"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "NPL-13"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-13。"
 
 [[symbol]]
 name = "nil"
@@ -893,12 +893,12 @@ note = "布尔位出现，按谓词记；左侧出现位：ONT-16。"
 name = "parseable"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "NPL-11"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-11。"
 
 [[symbol]]
 name = "pass_all"
@@ -981,12 +981,12 @@ note = "布尔位出现，按谓词记；左侧出现位：THM-04。"
 name = "readonly"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "AUD-06"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：AUD-06。"
 
 [[symbol]]
 name = "recompute"
@@ -1134,12 +1134,12 @@ note = "布尔位出现，按谓词记；左侧出现位：NPL-14。"
 name = "suspect"
 kind = "predicate"
 arity = 2
-defined_in = ""
+defined_in = "NPL-07"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：NPL-07。"
 
 [[symbol]]
 name = "syms"
@@ -1167,12 +1167,12 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "tide.run"
 kind = "function"
 arity = 1
-defined_in = ""
+defined_in = "TID-14"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "下挂动词：跑一次潮汐（一元）。"
+note = "布尔位出现，按谓词记；左侧出现位：TID-14。"
 
 [[symbol]]
 name = "tide.process"
@@ -1180,10 +1180,10 @@ kind = "function"
 arity = 0
 defined_in = ""
 status = "proposed"
-role = "undefined"
+role = "primitive"
 type = ""
 term = ""
-note = "下挂名词位：潮汐这个过程（零元）。"
+note = "下挂名词位：潮汐这个过程（零元）；进程状态在式子语言外，故列本原。"
 [[symbol]]
 name = "trace"
 kind = "function"

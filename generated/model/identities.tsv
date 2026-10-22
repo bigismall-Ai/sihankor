@@ -4,6 +4,9 @@ AUD-02	alpha_normalized	si:eba3be6313206b91
 AUD-03	alpha_normalized	si:b16795200c85b4c2
 AUD-04	alpha_normalized	si:d5da165b37e0070b
 AUD-05	alpha_normalized	si:17419f6dfa4ccfa1
+AUD-06	alpha_normalized	si:8364ad40ba6e5a8b
+AUD-07	alpha_normalized	si:b60ed0e7a015d0a4
+AUD-08	alpha_normalized	si:67ab7f7cc8c42872
 AUD-10	alpha_normalized	si:a4c54378734be64a
 GRA-01	alpha_normalized	si:afa6e8f705e6e3b5
 GRA-02	alpha_normalized	si:7a073e8d0ab0ef2d
@@ -21,6 +24,13 @@ NPL-03	alpha_normalized	si:2daeb4bbb903bfa8
 NPL-04	alpha_normalized	si:94e3063128467ba8
 NPL-05	alpha_normalized	si:b2d2a5a96365b573
 NPL-06	alpha_normalized	si:50c9091b497b8504
+NPL-07	alpha_normalized	si:86fe57f466adcef2
+NPL-08	alpha_normalized	si:1f078b2bd7eba854
+NPL-09	alpha_normalized	si:a975ae67ce7c266d
+NPL-10	alpha_normalized	si:e631a90cb062632a
+NPL-11	alpha_normalized	si:9a6475fdbf6828a3
+NPL-12	alpha_normalized	si:b4ad9246c1b1bfd5
+NPL-13	alpha_normalized	si:2c32a6942b32411a
 NPL-14	alpha_normalized	si:b7c3f2e9432454c4
 ONT-01	alpha_normalized	si:b66926dbec45d8a2
 ONT-02	alpha_normalized	si:e936eef8f191dd86
@@ -68,3 +78,5 @@ TID-09	alpha_normalized	si:705cd330e7f36246
 TID-10	alpha_normalized	si:f3bc89574824ba62
 TID-11	alpha_normalized	si:e053e79e624af7c4
 TID-12	alpha_normalized	si:dbd3f6b37731d404
+TID-13	alpha_normalized	si:973b980543d41eea
+TID-14	alpha_normalized	si:9441290cdb06bfa0

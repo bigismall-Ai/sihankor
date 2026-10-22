@@ -179,6 +179,22 @@ derived_from = ["TID-06"]
 axiom_context = ["AX-HASH", "AX-PAIRING"]
 
 [[formula]]
+fact_id = "TID-13"
+semantic_label = "手写身份"
+expression = "handwritten(x) ⟺ ¬parseable(x)"
+gloss = "解析不了，身份只好手写。"
+derived_from = ["NPL-11"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "TID-14"
+semantic_label = "跑一次潮"
+expression = "tide.run(x) = Tide(x)"
+gloss = "跑一次潮，落出这一潮的结论。"
+derived_from = ["TID-06"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
 expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1"
@@ -244,6 +260,28 @@ semantic_label = "双向对齐"
 expression = "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G"
 gloss = "账与回执两头都要对得上。"
 derived_from = ["AUD-02", "AUD-04"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-06"
+semantic_label = "只看不改"
+expression = "readonly(x) ⟺ hash(L0) = hash(L1)"
+gloss = "跑完账本头没变，就是只看不改。"
+axiom_context = ["AX-HASH", "AX-APPEND"]
+
+[[formula]]
+fact_id = "AUD-07"
+semantic_label = "跑两遍一个样"
+expression = "idempotent(x) ⟺ after(x, x) = x"
+gloss = "连跑两遍跟跑一遍一个样。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AUD-08"
+semantic_label = "审一次"
+expression = "audit.run(x) ⟺ readonly(x) ∧ idempotent(x)"
+gloss = "审一次就是只看不改且再跑照旧。"
+derived_from = ["AUD-06", "AUD-07"]
 axiom_context = ["AX-PAIRING"]
 
 [[formula]]

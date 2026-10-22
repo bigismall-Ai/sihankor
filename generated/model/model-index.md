@@ -1,4 +1,4 @@
-<!-- source: ledger@a86a4b6a19b5615d -->
+<!-- source: ledger@fec9c05c2c2c1f1e -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -6,6 +6,9 @@
 - AUD-03｜死边｜alpha_normalized｜`dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)`｜人话：挂了名从没跑过的边。｜公理：AX-PAIRING
 - AUD-04｜隐边｜alpha_normalized｜`hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G)`｜人话：真跑过却没挂名的边。｜公理：AX-PAIRING
 - AUD-05｜双向对齐｜alpha_normalized｜`audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G`｜人话：账与回执两头都要对得上。｜公理：AX-PAIRING
+- AUD-06｜只看不改｜alpha_normalized｜`readonly(x) ⟺ hash(L0) = hash(L1)`｜人话：跑完账本头没变，就是只看不改。｜公理：AX-HASH、AX-APPEND
+- AUD-07｜跑两遍一个样｜alpha_normalized｜`idempotent(x) ⟺ after(x, x) = x`｜人话：连跑两遍跟跑一遍一个样。｜公理：AX-CANON-SUBSET
+- AUD-08｜审一次｜alpha_normalized｜`audit.run(x) ⟺ readonly(x) ∧ idempotent(x)`｜人话：审一次就是只看不改且再跑照旧。｜公理：AX-PAIRING
 - AUD-10｜跑过｜alpha_normalized｜`witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L`｜人话：账本里有过它流出的那一步。｜公理：AX-PAIRING
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH
@@ -23,6 +26,13 @@
 - NPL-04｜合法共存｜alpha_normalized｜`sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)`｜人话：同口不同规格，可以共存。｜公理：AX-CANON-SUBSET
 - NPL-05｜三硬规则｜alpha_normalized｜`¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))`｜人话：身份认规格文，不认人起的名。｜公理：AX-HASH、AX-ALPHA
 - NPL-06｜双钩｜alpha_normalized｜`dedup = gate(reg) ∧ audit.run(tide.process)`｜人话：查重两道门：进门拦、大潮扫。｜公理：AX-PAIRING
+- NPL-07｜疑似｜alpha_normalized｜`suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)`｜人话：同口却判不了重，先当疑似。｜公理：AX-CANON-SUBSET
+- NPL-08｜可共存｜alpha_normalized｜`coexist(i, j) ⟺ ¬dup(i, j)`｜人话：没被判成同一条，就能并存。｜公理：AX-CANON-SUBSET
+- NPL-09｜合并即判重｜alpha_normalized｜`merge(i, j) ⟺ dup(i, j)`｜人话：判重就并成一条。｜公理：AX-CANON-SUBSET
+- NPL-10｜人裁｜alpha_normalized｜`human(i, j) ⟺ needs_human(i) ∨ needs_human(j)`｜人话：有一头要人看，这对就人裁。｜公理：AX-CANON-SUBSET
+- NPL-11｜可解析｜alpha_normalized｜`parseable(x) ⟺ canon(x) ≠ nil`｜人话：算得出规范形，就算能解析。｜公理：AX-CANON-SUBSET
+- NPL-12｜可自动｜alpha_normalized｜`auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil`｜人话：读得懂、挂了门，才敢自动判。｜公理：AX-CANON-SUBSET
+- NPL-13｜退人｜alpha_normalized｜`needs_human(i) ⟺ ¬auto(spec(i))`｜人话：自动判不了的，交人。｜公理：AX-CANON-SUBSET
 - NPL-14｜存下来的｜alpha_normalized｜`stored(r) ⟺ r ∈ Registry`｜人话：在册落定的东西才算存下来。｜公理：AX-APPEND
 - ONT-01｜基础件带口｜alpha_normalized｜`(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET
 - ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ edge(D, D) = 0`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET
@@ -70,3 +80,5 @@
 - TID-10｜一涨一落成对｜alpha_normalized｜`paired(x) ⟺ ∀ p . ∀ u . flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L`｜人话：有涨必有落，回执一条不少。｜公理：AX-PAIRING、AX-APPEND
 - TID-11｜边上全收｜alpha_normalized｜`hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)`｜人话：边上每条回执都判收下。｜公理：AX-HASH、AX-PAIRING
 - TID-12｜重算全过｜alpha_normalized｜`pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))`｜人话：波及到的每点重算都对得上。｜公理：AX-HASH、AX-PAIRING
+- TID-13｜手写身份｜alpha_normalized｜`handwritten(x) ⟺ ¬parseable(x)`｜人话：解析不了，身份只好手写。｜公理：AX-CANON-SUBSET
+- TID-14｜跑一次潮｜alpha_normalized｜`tide.run(x) = Tide(x)`｜人话：跑一次潮，落出这一潮的结论。｜公理：AX-PAIRING、AX-HASH

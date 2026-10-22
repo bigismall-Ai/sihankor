@@ -870,3 +870,233 @@ value = "r1"
 name = "witnessed"
 args = ["e1"]
 value = true
+
+# —— 批四（账与动作）：NPL-07～13、TID-13／14、AUD-06／07／08 ——
+
+[[case]]
+id = "B4-01"
+fact = "NPL-07"
+expected = true
+note = "同口、判不了重，就是疑似。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = false
+[[case.fn]]
+name = "suspect"
+args = ["i1", "j1"]
+value = true
+
+[[case]]
+id = "B4-02"
+fact = "NPL-08"
+expected = true
+note = "没判重，两条可以并存。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = false
+[[case.fn]]
+name = "coexist"
+args = ["i1", "j1"]
+value = true
+
+[[case]]
+id = "B4-03"
+fact = "NPL-09"
+expected = true
+note = "判了重，就并成一条。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "merge"
+args = ["i1", "j1"]
+value = true
+
+[[case]]
+id = "B4-04"
+fact = "NPL-10"
+expected = true
+note = "j1 那头要人看，这一对就人裁。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "needs_human"
+args = ["j1"]
+value = true
+[[case.fn]]
+name = "human"
+args = ["i1", "j1"]
+value = true
+
+[[case]]
+id = "B4-05"
+fact = "NPL-11"
+expected = true
+note = "规范形算得出来，就算能解析。"
+[case.assign]
+x = "x1"
+nil = "nil"
+[[case.fn]]
+name = "canon"
+args = ["x1"]
+value = "c1"
+[[case.fn]]
+name = "parseable"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "B4-06"
+fact = "NPL-12"
+expected = true
+note = "读得懂又有门，才敢自动判。"
+[case.assign]
+s = "s1"
+nil = "nil"
+[[case.fn]]
+name = "parseable"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "gate"
+args = ["s1"]
+value = "g1"
+[[case.fn]]
+name = "auto"
+args = ["s1"]
+value = true
+
+[[case]]
+id = "B4-07"
+fact = "NPL-13"
+expected = true
+note = "规格自动判不了，交人。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "auto"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "B4-08"
+fact = "TID-13"
+expected = true
+note = "解析不了，身份只能手写。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "parseable"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "handwritten"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "B4-09"
+fact = "TID-14"
+expected = true
+note = "跑一次潮，落出这一潮的结论。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "Tide"
+args = ["x1"]
+value = "commit"
+[[case.fn]]
+name = "tide.run"
+args = ["x1"]
+value = "commit"
+
+[[case]]
+id = "B4-10"
+fact = "AUD-06"
+expected = true
+note = "跑完账本头没动，只看不改。"
+[case.assign]
+x = "audit"
+L0 = "l0"
+L1 = "l1"
+[[case.fn]]
+name = "hash"
+args = ["l0"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["l1"]
+value = "h1"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = true
+
+[[case]]
+id = "B4-11"
+fact = "AUD-07"
+expected = true
+note = "连跑两遍跟跑一遍一个样。"
+[case.assign]
+x = "a1"
+[[case.fn]]
+name = "after"
+args = ["a1", "a1"]
+value = "a1"
+[[case.fn]]
+name = "idempotent"
+args = ["a1"]
+value = true
+
+[[case]]
+id = "B4-12"
+fact = "AUD-08"
+expected = true
+note = "只看不改且再跑照旧，才算审一次。"
+[case.assign]
+x = "audit"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["audit"]
+value = true
+[[case.fn]]
+name = "audit.run"
+args = ["audit"]
+value = true

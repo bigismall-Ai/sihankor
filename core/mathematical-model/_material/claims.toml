@@ -197,3 +197,87 @@ text = "账本里有过它流出的那一步。"
 terms = []
 disposition = "derived"
 derived_to = ["AUD-10"]
+
+[[claim]]
+id = "M-029"
+text = "同口却判不了重，先当疑似。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-07"]
+
+[[claim]]
+id = "M-030"
+text = "没被判成同一条，就能并存。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-08"]
+
+[[claim]]
+id = "M-031"
+text = "判重就并成一条。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-09"]
+
+[[claim]]
+id = "M-032"
+text = "有一头要人看，这对就人裁。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-10"]
+
+[[claim]]
+id = "M-033"
+text = "算得出规范形，就算能解析。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-11"]
+
+[[claim]]
+id = "M-034"
+text = "读得懂、挂了门，才敢自动判。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-12"]
+
+[[claim]]
+id = "M-035"
+text = "自动判不了的，交人。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-13"]
+
+[[claim]]
+id = "M-036"
+text = "解析不了，身份只好手写。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-13"]
+
+[[claim]]
+id = "M-037"
+text = "跑一次潮，落出这一潮的结论。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-14"]
+
+[[claim]]
+id = "M-038"
+text = "跑完账本头没变，就是只看不改。"
+terms = []
+disposition = "derived"
+derived_to = ["AUD-06"]
+
+[[claim]]
+id = "M-039"
+text = "连跑两遍跟跑一遍一个样。"
+terms = []
+disposition = "derived"
+derived_to = ["AUD-07"]
+
+[[claim]]
+id = "M-040"
+text = "审一次就是只看不改且再跑照旧。"
+terms = []
+disposition = "derived"
+derived_to = ["AUD-08"]

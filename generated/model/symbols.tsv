@@ -9,28 +9,28 @@ G_prov	meta	0	4	GRA-02
 I	meta	0	5	
 In	meta	1	8	
 L	meta	0	9	
-L0	meta	0	1	
-L1	meta	0	1	
+L0	meta	0	2	
+L1	meta	0	2	
 M	meta	0	1	
 Out	meta	1	7	
 Raw	meta	0	1	
 Reach	meta	0	1	
 Registry	meta	0	3	
 Rep	predicate	1	3	ONT-13
-Tide	function	1	3	
+Tide	function	1	4	
 accept	predicate	1	4	TID-09
 accepts	predicate	1	2	ONT-17
 acyclic	predicate	1	3	GRA-07
-after	function	2	2	
+after	function	2	3	
 aligned	predicate	1	1	RT-06
-audit.run	predicate	1	1	
+audit.run	predicate	1	2	AUD-08
 audit_ok	predicate	0	1	AUD-05
-auto	predicate	1	1	
+auto	predicate	1	3	NPL-12
 bridge	predicate	2	2	ONT-21
-canon	function	1	4	
+canon	function	1	5	
 closed.test	predicate	1	4	TID-05
 closure	function	2	4	
-coexist	predicate	2	1	
+coexist	predicate	2	2	NPL-08
 commit	function	1	1	
 comp	predicate	1	1	ONT-10
 compose	function	1	1	ONT-03
@@ -46,7 +46,7 @@ dead	predicate	1	1	AUD-03
 derived	predicate	2	2	GRA-11
 derived_from	predicate	2	3	GRA-10
 devices	function	1	1	
-dup	predicate	2	1	NPL-02
+dup	predicate	2	4	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	2	
 edge	function	2	1	
@@ -56,26 +56,26 @@ flow.record	function	3	3
 fold	function	2	2	
 form.of	function	1	2	
 full	function	1	1	
-gate	function	1	2	
+gate	function	1	3	
 gateway	function	1	1	
-handwritten	predicate	1	1	
-hash	function	1	9	
+handwritten	predicate	1	2	TID-13
+hash	function	1	11	
 hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
-human	predicate	2	1	
+human	predicate	2	2	NPL-10
 id	meta	0	1	
-idempotent	predicate	1	1	
+idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
-merge	predicate	2	1	
+merge	predicate	2	2	NPL-09
 minted	predicate	1	3	RT-07
-needs_human	predicate	1	1	
-nil	meta	0	4	
+needs_human	predicate	1	4	NPL-13
+nil	meta	0	6	
 normalize	predicate	1	3	ONT-20
 orphan	predicate	1	1	AUD-02
 out	function	1	7	
 paired	predicate	1	2	TID-10
 param	predicate	1	2	ONT-16
-parseable	predicate	1	1	
+parseable	predicate	1	4	NPL-11
 pass_all	predicate	1	2	TID-12
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	4	
@@ -83,23 +83,23 @@ plate	function	1	1	NPL-01
 project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01
 pure	predicate	1	2	THM-04
-readonly	predicate	1	1	
+readonly	predicate	1	3	AUD-06
 recompute	function	1	2	
 reject	predicate	1	2	GRA-12
 resolvable	predicate	1	2	RT-09
 reverse	predicate	2	1	
 rollback	function	1	2	
-sig	function	1	9	ONT-01
+sig	function	1	11	ONT-01
 smuggle	predicate	1	2	RT-10
-spec	function	1	8	
+spec	function	1	9	
 src	function	1	6	
 stale.test	predicate	1	2	RT-05
 state	function	1	2	
 stored	predicate	1	2	NPL-14
-suspect	predicate	2	1	
+suspect	predicate	2	2	NPL-07
 syms	function	1	2	
 terms	function	1	4	
-tide.run	function	1	1	
+tide.run	function	1	2	TID-14
 trace	function	1	4	
 view	function	1	1	
 wave	predicate	2	1	TID-02
