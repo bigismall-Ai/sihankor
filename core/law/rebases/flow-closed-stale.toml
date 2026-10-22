@@ -1,0 +1,63 @@
+# 指纹变更申报：记录／合拢／陈旧 下挂迁移（RUL flow-closed-stale）。
+[[rebase]]
+fact_id = "RT-05"
+old = "si:198b0dc6230c4817"
+new = "si:52db3282d6c92047"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "RT-06"
+old = "si:2c3d1dbc943e2073"
+new = "si:591293252be262cc"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "THM-01"
+old = "si:92e6efbcf9bc4849"
+new = "si:1a6ad0b93605abae"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "THM-02"
+old = "si:bcb04107ee03c8bf"
+new = "si:3a5b5d04f5993cbb"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "THM-03"
+old = "si:de806f645eb5bd9d"
+new = "si:1232daaf7ffc3143"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "TID-03"
+old = "si:17d454bd696fcce9"
+new = "si:9133df93edae1fe6"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "TID-05"
+old = "si:9f5cfe9ba8b99616"
+new = "si:2a6069b339b1a7bb"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "TID-06"
+old = "si:29dc40755a2befd7"
+new = "si:2edbb6dc9b88b3fa"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"
+
+[[rebase]]
+fact_id = "TID-07"
+old = "si:51d98d87bbf9b492"
+new = "si:3430a87700f4cd0f"
+reason = "下挂迁移（record／test／value／all）"
+ruling = "flow-closed-stale"

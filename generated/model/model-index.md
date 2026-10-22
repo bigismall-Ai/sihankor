@@ -1,4 +1,4 @@
-<!-- source: ledger@ecf4eb606f94ed43 -->
+<!-- source: ledger@90e3ededb22a3570 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit) ∧ idempotent(audit)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -31,17 +31,17 @@
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(F(v))) ∪ syms(F(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX
 - RT-04｜回指可解｜alpha_normalized｜`∀ v . resolvable(trace(v))`｜人话：每句人话的回指链要能走通，断链即隐边。｜公理：AX-PAIRING
-- RT-05｜新鲜｜alpha_normalized｜`stale(F) ⟺ prov(F) ≠ cur(material)`｜人话：材料改了版，公式这边是算出来的陈旧。｜公理：AX-HASH
-- RT-06｜翻译合拢｜alpha_normalized｜`aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale(F)`｜人话：覆盖齐、无走私、不陈旧，翻译这场潮才合拢。｜公理：AX-PAIRING、AX-LEX
-- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH
+- RT-05｜新鲜｜alpha_normalized｜`stale.test(F) ⟺ prov(F) ≠ cur(material)`｜人话：材料改了版，公式这边是算出来的陈旧。｜公理：AX-HASH
+- RT-06｜翻译合拢｜alpha_normalized｜`aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale.test(F)`｜人话：覆盖齐、无走私、不陈旧，翻译这场潮才合拢。｜公理：AX-PAIRING、AX-LEX
+- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH
 - THM-02｜增量即全量｜alpha_normalized｜`state(tide(x)) = state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH
-- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed(x) → hash(L1) = hash(L0) ∧ stale = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS
+- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS
 - THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET
 - TID-01｜波及面｜alpha_normalized｜`Affect(x) = closure(G, x)`｜人话：改动波及谁，沿正向闭包现算。｜公理：AX-HASH
 - TID-02｜哈希门控｜alpha_normalized｜`wave(u, v) ⟺ hash(v) ≠ hash(u)`｜人话：输出没变，波就地停下。｜公理：AX-HASH
-- TID-03｜息入账｜alpha_normalized｜`flow(p, u, out(p)) ∈ L`｜人话：涨潮每一步都记账。｜公理：AX-PAIRING、AX-HASH
+- TID-03｜息入账｜alpha_normalized｜`flow.record(p, u, out(p)) ∈ L`｜人话：涨潮每一步都记账。｜公理：AX-PAIRING、AX-HASH
 - TID-04｜消回执｜alpha_normalized｜`ebb.record(u, p, consumed(u), accept(u)) ∈ L`｜人话：落潮每条边都要回执。｜公理：AX-PAIRING、AX-HASH
-- TID-05｜闭合三条件｜alpha_normalized｜`closed(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)`｜人话：喊话都有回声，且回声对得上号。｜公理：AX-PAIRING、AX-HASH
-- TID-06｜全成或全退｜alpha_normalized｜`(closed(x) → Tide(x) = commit(x)) ∧ (¬closed(x) → Tide(x) = rollback(x))`｜人话：合拢才落账，不合拢全退。｜公理：AX-PAIRING、AX-HASH
-- TID-07｜账本可判闭合｜alpha_normalized｜`closed = fold(L, closure_check)`｜人话：合没合拢，重放账本就能判。｜公理：AX-PAIRING、AX-HASH
+- TID-05｜闭合三条件｜alpha_normalized｜`closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)`｜人话：喊话都有回声，且回声对得上号。｜公理：AX-PAIRING、AX-HASH
+- TID-06｜全成或全退｜alpha_normalized｜`(closed.test(x) → Tide(x) = commit(x)) ∧ (¬closed.test(x) → Tide(x) = rollback(x))`｜人话：合拢才落账，不合拢全退。｜公理：AX-PAIRING、AX-HASH
+- TID-07｜账本可判闭合｜alpha_normalized｜`closed.value = fold(L, closure_check)`｜人话：合没合拢，重放账本就能判。｜公理：AX-PAIRING、AX-HASH
 - TID-08｜手写不上游｜alpha_normalized｜`handwritten(x) → ¬∃ d . derived_from(d, x)`｜人话：手写身份证不能当上游。｜公理：AX-CANON-SUBSET

@@ -1,4 +1,4 @@
-<!-- source: ledger@07e35f53508af188 -->
+<!-- source: ledger@062bfa1a28f29c7a -->
 # 潮汐报告（生成物，勿手改）
 
 变更 AX-CANON-SUBSET 波及 16 点：GRA-01、GRA-04、NPL-03、NPL-04、ONT-01、ONT-02、ONT-03、ONT-04、ONT-05、ONT-06、ONT-07、ONT-08、ONT-10、THM-04、TID-01、TID-08

@@ -28,7 +28,7 @@ audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	1	
 bridge	predicate	2	1	
 canon	function	1	3	
-closed	predicate	1	5	TID-05,TID-07
+closed.test	predicate	1	4	TID-05
 closure	function	2	1	
 coexist	predicate	2	1	
 commit	function	1	1	
@@ -52,7 +52,7 @@ ebb.record	function	4	1
 edge	function	2	1	
 edges	function	1	2	
 effect	predicate	1	1	
-flow	function	3	2	
+flow.record	function	3	1	
 fold	function	2	2	
 full	function	1	1	
 gate	function	1	1	
@@ -92,7 +92,7 @@ sig	function	1	9	ONT-01
 smuggle	predicate	1	1	
 spec	function	1	7	
 src	function	1	3	
-stale	predicate	1	3	RT-05
+stale.test	predicate	1	2	RT-05
 state	function	1	2	
 stored	predicate	1	1	
 suspect	predicate	2	1	

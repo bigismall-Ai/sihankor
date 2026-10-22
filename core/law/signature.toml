@@ -305,15 +305,24 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "closed"
+name = "closed.test"
 kind = "predicate"
 arity = 1
-defined_in = "TID-05,TID-07"
+defined_in = "TID-05"
 status = "proposed"
 type = ""
 term = "closed"
-note = "布尔位出现，按谓词记；左侧出现位：TID-05、TID-07；另有裸名引用 1 处（按值引用，不计元数）。"
+note = "下挂动词：合拢判断（一元）。"
 
+[[symbol]]
+name = "closed.value"
+kind = "function"
+arity = 0
+defined_in = "TID-07"
+status = "proposed"
+type = ""
+term = "closed"
+note = "下挂名词位：合拢值（重放账本算出来，零元）。"
 [[symbol]]
 name = "closure"
 kind = "function"
@@ -555,15 +564,24 @@ term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "flow"
+name = "flow.record"
 kind = "function"
 arity = 3
 defined_in = ""
 status = "proposed"
 type = ""
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+note = "下挂动词：记一条涨潮步（三元）。"
 
+[[symbol]]
+name = "flow.all"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "下挂名词位：全部涨潮步（集合，零元）。"
 [[symbol]]
 name = "fold"
 kind = "function"
@@ -955,15 +973,24 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "stale"
+name = "stale.test"
 kind = "predicate"
 arity = 1
 defined_in = "RT-05"
 status = "proposed"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；左侧出现位：RT-05；另有裸名引用 1 处（按值引用，不计元数）。"
+note = "下挂动词：陈旧判断（一元）。"
 
+[[symbol]]
+name = "stale.value"
+kind = "function"
+arity = 0
+defined_in = "THM-03"
+status = "proposed"
+type = ""
+term = ""
+note = "下挂名词位：陈旧值（派生量，零元）。"
 [[symbol]]
 name = "state"
 kind = "function"

@@ -44,7 +44,7 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "RT-05"
 semantic_label = "新鲜"
-expression = "stale(F) ⟺ prov(F) ≠ cur(material)"
+expression = "stale.test(F) ⟺ prov(F) ≠ cur(material)"
 gloss = "材料改了版，公式这边是算出来的陈旧。"
 derived_from = ["THM-03"]
 axiom_context = ["AX-HASH"]
@@ -52,7 +52,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "RT-06"
 semantic_label = "翻译合拢"
-expression = "aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale(F)"
+expression = "aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale.test(F)"
 gloss = "覆盖齐、无走私、不陈旧，翻译这场潮才合拢。"
 derived_from = ["TID-05", "RT-02", "RT-03"]
 axiom_context = ["AX-PAIRING", "AX-LEX"]

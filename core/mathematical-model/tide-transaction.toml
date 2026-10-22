@@ -59,7 +59,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "TID-03"
 semantic_label = "息入账"
-expression = "flow(p, u, out(p)) ∈ L"
+expression = "flow.record(p, u, out(p)) ∈ L"
 gloss = "涨潮每一步都记账。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
 
@@ -73,7 +73,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "TID-05"
 semantic_label = "闭合三条件"
-expression = "closed(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)"
+expression = "closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)"
 gloss = "喊话都有回声，且回声对得上号。"
 derived_from = ["TID-03", "TID-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
@@ -81,7 +81,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "TID-06"
 semantic_label = "全成或全退"
-expression = "(closed(x) → Tide(x) = commit(x)) ∧ (¬closed(x) → Tide(x) = rollback(x))"
+expression = "(closed.test(x) → Tide(x) = commit(x)) ∧ (¬closed.test(x) → Tide(x) = rollback(x))"
 gloss = "合拢才落账，不合拢全退。"
 derived_from = ["TID-05"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
@@ -89,7 +89,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "TID-07"
 semantic_label = "账本可判闭合"
-expression = "closed = fold(L, closure_check)"
+expression = "closed.value = fold(L, closure_check)"
 gloss = "合没合拢，重放账本就能判。"
 derived_from = ["TID-05"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
@@ -104,7 +104,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
-expression = "dag(G) → count(flow) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1"
+expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * edges ∧ recompute(u) ≤ 1"
 gloss = "各走一趟就到头，不会停不下来。"
 derived_from = ["TID-03", "TID-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
@@ -120,7 +120,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "THM-03"
 semantic_label = "失败的潮无痕"
-expression = "¬closed(x) → hash(L1) = hash(L0) ∧ stale = derived(gloss, version)"
+expression = "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)"
 gloss = "失败的潮不留账，陈旧是算出来的。"
 derived_from = ["TID-06"]
 axiom_context = ["AX-APPEND", "AX-GLOSS"]
