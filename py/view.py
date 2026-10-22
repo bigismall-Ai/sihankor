@@ -123,6 +123,7 @@ td{padding:8px;border-top:1px solid #eee;vertical-align:top}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
 .ok{color:#1a7f37}.no{color:#b42318}
 .bad{background:#fff1f0}
+.muted{color:#999}.tag{background:#eee;color:#666;border-radius:4px;padding:1px 6px;font-size:11px}
 details{margin:6px 0}
 summary{cursor:pointer;color:#555}
 </style>""")
@@ -147,6 +148,8 @@ summary{cursor:pointer;color:#555}
     row("缺见证（且不在存量表）", sorted(no_wit))
     row("符号待定义", sorted(n for n, r in roles.items() if r == "undefined"))
     parts.append("</table>")
+    parts.append("<p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），"
+                 "出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>")
 
     for name, title in BOOKS:
         rows = sorted(books[name], key=lambda f: f["fact_id"])
@@ -158,14 +161,17 @@ summary{cursor:pointer;color:#555}
             w = witness.get(fid, [])
             cls = " class=bad" if (fid in red or fid in no_wit) else ""
             idshort = ident.get(fid, "")
+            claim_cell = ('✓ ' + html.escape('、'.join(c))) if c else (
+                '<span class=tag>存量</span>' if fid in legacy else '<span class=no>—</span>')
+            wit_cell = ('✓ ' + html.escape('、'.join(w))) if w else (
+                '<span class=tag>存量</span>' if fid in legacy else '<span class=no>—</span>')
             parts.append(
                 f"<tr{cls}><td><code>{html.escape(fid)}</code></td>"
                 f"<td>{html.escape(f.get('semantic_label', ''))}</td>"
                 f"<td><code>{html.escape(f.get('expression', ''))}</code>"
                 f"<details><summary>人话</summary>{html.escape(f.get('gloss', ''))}</details></td>"
                 f"<td><code>{html.escape(idshort[:12])}</code></td>"
-                f"<td>{'✓ ' + html.escape('、'.join(c)) if c else '<span class=no>—</span>'}</td>"
-                f"<td>{'✓ ' + html.escape('、'.join(w)) if w else '<span class=no>—</span>'}</td></tr>")
+                f"<td>{claim_cell}</td><td>{wit_cell}</td></tr>")
         parts.append("</table>")
 
     parts.append("</main></html>")
