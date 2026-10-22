@@ -1,0 +1,1035 @@
+# 符号表（signature）——第一版，机器起草，待用户裁。
+# 来源：core/mathematical-model/*.toml 的 44 条公式；由 py/symbols.py 扫语法树抽出，勿手抄。
+# 字段口径：
+#   kind：predicate｜function｜meta｜unknown——布尔位出现记谓词、项位套用记函数、
+#         符号约定里的写法记元语言记号；这是起草判读，不是裁定。
+#   arity：调用点参数个数；同一名字被两种元数调用时写数组，note 标「双读候裁」。
+#   defined_in：该名在顶层合取树的 =/⟺ 左侧出现的位置（左式全互异裸名、右式不是同名
+#               套用）；这是「左侧出现位」，不等于对「定义 vs 断言」的终判。
+#   status：全 proposed（待裁）；要标 stable 必须 type/term 齐（门禁查）。
+#   type：一律空——本版不编造类型，门禁不拿未定类型判对错。
+#   term：能对上 core/law/terms.toml 的填 id，对不上留空。
+# 取词口径：符号＝被套用的名字、布尔位出现名字、或 META 元语言记号；
+#           纯项位裸名按变量/对象实参处理，不入册。
+# 对表（py/symbols.py）：红＝式子里有表里无／元数对不上／stable 缺 type,term；
+#                       黄＝表里有公式里没有（只报不红）。
+
+[[symbol]]
+name = "Affect"
+kind = "function"
+arity = 1
+defined_in = "TID-01"
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：TID-01。"
+
+[[symbol]]
+name = "D"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：设备集合。"
+
+[[symbol]]
+name = "F"
+kind = "meta"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：域／公式（符号约定声明，同名两义候裁）。"
+
+[[symbol]]
+name = "G"
+kind = "meta"
+arity = 0
+defined_in = "GRA-01"
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：依赖图；左侧出现位：GRA-01。"
+
+[[symbol]]
+name = "G_imp"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：实现族的图。"
+
+[[symbol]]
+name = "G_orch"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：编排族的图。"
+
+[[symbol]]
+name = "G_prov"
+kind = "meta"
+arity = 0
+defined_in = "GRA-02"
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：血缘族的图；左侧出现位：GRA-02。"
+
+[[symbol]]
+name = "I"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：基础件集合。"
+
+[[symbol]]
+name = "In"
+kind = "meta"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：输入口（符号约定声明）。"
+
+[[symbol]]
+name = "L"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：账本。"
+
+[[symbol]]
+name = "L0"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：账本前态。"
+
+[[symbol]]
+name = "L1"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：账本后态。"
+
+[[symbol]]
+name = "M"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：材料断言集。"
+
+[[symbol]]
+name = "Out"
+kind = "meta"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：输出口（符号约定声明）。"
+
+[[symbol]]
+name = "Raw"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：未加工输出（符号约定声明）。"
+
+[[symbol]]
+name = "Reach"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：可达集。"
+
+[[symbol]]
+name = "Registry"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "论域记号：在册全集。"
+
+[[symbol]]
+name = "Rep"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "representer"
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "Tide"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "accept"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "accepts"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "acceptance"
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "acyclic"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "after"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "aligned"
+kind = "predicate"
+arity = 1
+defined_in = "RT-06"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：RT-06。"
+
+[[symbol]]
+name = "audit"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 2 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "audit_ok"
+kind = "predicate"
+arity = 0
+defined_in = "AUD-05"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：AUD-05。"
+
+[[symbol]]
+name = "auto"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "bridge"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "canon"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "closed"
+kind = "predicate"
+arity = 1
+defined_in = "TID-05,TID-07"
+status = "proposed"
+type = ""
+term = "closed"
+note = "布尔位出现，按谓词记；左侧出现位：TID-05、TID-07；另有裸名引用 1 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "closure"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "coexist"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "commit"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "comp"
+kind = "predicate"
+arity = 1
+defined_in = "ONT-10"
+status = "proposed"
+type = ""
+term = "component"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-10。"
+
+[[symbol]]
+name = "compose"
+kind = "function"
+arity = 1
+defined_in = "ONT-03"
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：ONT-03。"
+
+[[symbol]]
+name = "connect"
+kind = "predicate"
+arity = 2
+defined_in = "ONT-04"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：ONT-04。"
+
+[[symbol]]
+name = "consumed"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "convert"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "count"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "covered"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "cur"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "cycle"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "dag"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "dead"
+kind = "predicate"
+arity = 1
+defined_in = "AUD-03"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：AUD-03。"
+
+[[symbol]]
+name = "derived"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "derived_from"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "devices"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "dup"
+kind = "predicate"
+arity = 2
+defined_in = "NPL-02"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：NPL-02。"
+
+[[symbol]]
+name = "ebb"
+kind = "function"
+arity = [1, 4]
+defined_in = ""
+status = "proposed"
+type = ""
+term = "receipt"
+note = "项位被套用，按函数记；同名双读（1／4 元），候裁；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "edge"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = "wiring"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "edges"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "wiring"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "effect"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "flow"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "fold"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "full"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "gate"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "gateway"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "handwritten"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "hash"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "hash_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "hidden"
+kind = "predicate"
+arity = 1
+defined_in = "AUD-04"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：AUD-04。"
+
+[[symbol]]
+name = "human"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "id"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：单位态射（符号约定声明）。"
+
+[[symbol]]
+name = "idempotent"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "imports"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "merge"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "minted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "needs_human"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "nil"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：空输入（符号约定声明）。"
+
+[[symbol]]
+name = "normalize"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "orphan"
+kind = "predicate"
+arity = 1
+defined_in = "AUD-02"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：AUD-02。"
+
+[[symbol]]
+name = "out"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "paired"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "param"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "parameter"
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "parseable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "pass_all"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "plan"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = "plan"
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 2 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "plate"
+kind = "function"
+arity = 1
+defined_in = "NPL-01"
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：NPL-01。"
+
+[[symbol]]
+name = "project"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "prov"
+kind = "function"
+arity = 1
+defined_in = "RT-01"
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：RT-01。"
+
+[[symbol]]
+name = "pure"
+kind = "predicate"
+arity = 1
+defined_in = "THM-04"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：THM-04。"
+
+[[symbol]]
+name = "readonly"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "recompute"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "reject"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "resolvable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "reverse"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "rollback"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "sig"
+kind = "function"
+arity = 1
+defined_in = "ONT-01"
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：ONT-01。"
+
+[[symbol]]
+name = "smuggle"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "spec"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "src"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "stale"
+kind = "predicate"
+arity = 1
+defined_in = "RT-05"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：RT-05；另有裸名引用 1 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "stored"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "suspect"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "syms"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "terms"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "tide"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+
+[[symbol]]
+name = "trace"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "view"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "wave"
+kind = "predicate"
+arity = 2
+defined_in = "TID-02"
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：TID-02。"
+
+[[symbol]]
+name = "witnessed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"

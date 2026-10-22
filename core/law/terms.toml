@@ -1,0 +1,69 @@
+# 词册（terms）——自建，第一版，机器起草，待用户裁。
+# 口径：一词一件；id 小写连字符；中文名 cn 唯一；aliases 收代码名与常见说法。
+# status 全 proposed（未裁前谁都不许当已定）；anchor 写公开谱系锚点，
+# 自造词写「内部术语，豁免待裁」。
+# 本册只收词、不收裁定；改词条即改门禁面（py/terms.py 逐条核）。
+
+[[term]]
+id = "component"
+cn = "组件"
+aliases = ["comp"]
+definition = "由计划、参数、验收三件构成、能单独接线使用的单元。"
+status = "proposed"
+anchor = "工业实践：软件组件（software component）与硬件模块；系统工程里近似 system element。"
+
+[[term]]
+id = "plan"
+cn = "计划"
+aliases = []
+definition = "组件里写明要做哪几步的那一件。"
+status = "proposed"
+anchor = "工业实践：工艺计划（process plan）／装配计划（assembly plan）。"
+
+[[term]]
+id = "parameter"
+cn = "参数"
+aliases = ["param"]
+definition = "组件对外可调的设定值，决定它怎么跑。"
+status = "proposed"
+anchor = "公开术语：参数（parameter），数学与工程通用。"
+
+[[term]]
+id = "acceptance"
+cn = "验收"
+aliases = ["accepts"]
+definition = "判定组件合不合格的那组检查，缺它就不算组件。"
+status = "proposed"
+anchor = "工业实践：验收测试（acceptance test）与验收准则（acceptance criteria）。"
+
+[[term]]
+id = "wiring"
+cn = "连线"
+aliases = ["edge", "edges"]
+definition = "组件内部把信息从一处搬到另一处的那条连接。"
+status = "proposed"
+anchor = "工业实践：接线（wiring）／连接（connection）；图论 edge 只算近似锚。"
+
+[[term]]
+id = "representer"
+cn = "表示件"
+aliases = ["Rep"]
+definition = "只搬信息、不改世界的部件：换形、投影、归一都算。"
+status = "proposed"
+anchor = "数学锚：表示态射（representation morphism）；『表示件』为借用叫法。"
+
+[[term]]
+id = "receipt"
+cn = "回执"
+aliases = ["ebb"]
+definition = "落潮时每条边交回的确认，说明它收到了什么。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：消息确认 acknowledgement／ACK）。"
+
+[[term]]
+id = "closed"
+cn = "合拢"
+aliases = []
+definition = "一涨一落对得上号，这次潮才算办成。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：事务提交 commit／闭合 closure）。"

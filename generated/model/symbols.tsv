@@ -1,0 +1,103 @@
+name	kind	arity	count	defined_in
+Affect	function	1	1	TID-01
+D	meta	0	3	
+F	meta	1	12	
+G	meta	0	7	GRA-01
+G_imp	meta	0	1	
+G_orch	meta	0	2	
+G_prov	meta	0	2	GRA-02
+I	meta	0	4	
+In	meta	1	4	
+L	meta	0	6	
+L0	meta	0	1	
+L1	meta	0	1	
+M	meta	0	1	
+Out	meta	1	4	
+Raw	meta	0	1	
+Reach	meta	0	1	
+Registry	meta	0	2	
+Rep	predicate	1	2	
+Tide	function	1	2	
+accept	function	1	1	
+accepts	predicate	1	1	
+acyclic	predicate	1	1	
+after	function	2	2	
+aligned	predicate	1	1	RT-06
+audit	predicate	1	3	
+audit_ok	predicate	0	1	AUD-05
+auto	predicate	1	1	
+bridge	predicate	2	1	
+canon	function	1	3	
+closed	predicate	1	5	TID-05,TID-07
+closure	function	2	1	
+coexist	predicate	2	1	
+commit	function	1	1	
+comp	predicate	1	1	ONT-10
+compose	function	1	1	ONT-03
+connect	predicate	2	1	ONT-04
+consumed	function	1	1	
+convert	predicate	1	2	
+count	function	1	2	
+covered	predicate	1	1	
+cur	function	1	1	
+cycle	predicate	1	1	
+dag	predicate	1	1	
+dead	predicate	1	1	AUD-03
+derived	function	2	1	
+derived_from	predicate	2	1	
+devices	function	1	1	
+dup	predicate	2	1	NPL-02
+ebb	function	1/4	4	
+edge	function	2	1	
+edges	function	1	2	
+effect	predicate	1	1	
+flow	function	3	2	
+fold	function	2	2	
+full	function	1	1	
+gate	function	1	1	
+gateway	function	1	1	
+handwritten	predicate	1	1	
+hash	function	1	5	
+hash_ok	predicate	1	1	
+hidden	predicate	1	1	AUD-04
+human	predicate	2	1	
+id	meta	0	1	
+idempotent	predicate	1	1	
+imports	function	1	1	
+merge	predicate	2	1	
+minted	predicate	1	1	
+needs_human	predicate	1	1	
+nil	meta	0	1	
+normalize	predicate	1	2	
+orphan	predicate	1	1	AUD-02
+out	function	1	1	
+paired	predicate	1	1	
+param	predicate	1	1	
+parseable	predicate	1	1	
+pass_all	predicate	1	1	
+plan	predicate	1	6	
+plate	function	1	1	NPL-01
+project	predicate	1	2	
+prov	function	1	3	RT-01
+pure	predicate	1	2	THM-04
+readonly	predicate	1	1	
+recompute	function	1	1	
+reject	predicate	1	1	
+resolvable	predicate	1	1	
+reverse	predicate	2	1	
+rollback	function	1	1	
+sig	function	1	9	ONT-01
+smuggle	predicate	1	1	
+spec	function	1	7	
+src	function	1	3	
+stale	predicate	1	3	RT-05
+state	function	1	2	
+stored	predicate	1	1	
+suspect	predicate	2	1	
+syms	function	1	1	
+terms	function	1	2	
+tide	function	1	2	
+trace	function	1	2	
+view	function	1	1	
+wave	predicate	2	1	TID-02
+witnessed	predicate	1	2	
