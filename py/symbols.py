@@ -388,6 +388,9 @@ def main(argv: list[str]) -> int:
             for field in ("type", "term"):
                 if not row.get(field):
                     problems.append(f"{name} 已 stable，{field} 必须填（未定就不许标 stable）")
+        role = row.get("role")
+        if role not in ("defined", "meta", "primitive", "undefined"):
+            problems.append(f"{name} 的 role 缺失或越界：{role!r}")
 
     yellows: list[str] = []
     missing = sorted(set(symbols) - set(table))
@@ -435,8 +438,12 @@ def main(argv: list[str]) -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(render_tsv(symbols), encoding="utf-8")
 
+    from collections import Counter
+    roles = Counter(row.get("role") for row in table.values())
     print(f"  公式 {len(formulas)}｜符号 {len(symbols)}｜表行 {len(table)}｜"
           f"变量不入册 {len(variables)}｜双读 {len(double)}｜黄 {len(yellows)}")
+    print(f"  角色：已定义 {roles.get('defined', 0)}｜本原 {roles.get('primitive', 0)}｜"
+          f"元语言 {roles.get('meta', 0)}｜待定义 {roles.get('undefined', 0)}")
     for p in problems:
         print(f"  [RED] {p}")
     for y in yellows:
@@ -445,6 +452,7 @@ def main(argv: list[str]) -> int:
     detail = {"formulas": len(formulas), "symbols": len(symbols), "rows": len(table),
               "variables": len(variables), "missing_in_table": missing,
               "arity_conflict": len(arity_bad), "unused_rows": unused,
+              "roles": dict(Counter(row.get("role") for row in table.values())),
               "double_read": len(double), "yellows": len(yellows),
               "tsv": str(OUT.relative_to(ROOT)), "problems": problems}
     return emit("ok" if not problems else "reject", detail, 0 if not problems else 1)
