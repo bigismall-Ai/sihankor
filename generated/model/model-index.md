@@ -1,4 +1,4 @@
-<!-- source: ledger@b72e4b215bfa223a -->
+<!-- source: ledger@7a5e03deda8f3f3b -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -29,6 +29,14 @@
 - ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP
 - ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET
 - ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP
+- ONT-12｜无输入即效应｜alpha_normalized｜`effect(i) ⟺ In(i) = nil`｜人话：没有输入口，只把世界读进来。｜公理：AX-CANON-SUBSET
+- ONT-13｜表示件即非效应｜alpha_normalized｜`Rep(i) ⟺ i ∈ I ∧ ¬effect(i)`｜人话：基础件里不碰世界的就是表示件。｜公理：AX-REP
+- ONT-15｜计划排的都是设备｜alpha_normalized｜`plan.component(c) ⟺ plan.of(c) ⊆ D`｜人话：计划里排的都是设备才算组件计划。｜公理：AX-CANON-SUBSET
+- ONT-16｜参数即规格非空｜alpha_normalized｜`param(c) ⟺ spec(c) ≠ nil`｜人话：规格里写着可调的值，就是参数。｜公理：AX-CANON-SUBSET
+- ONT-17｜验收即挂门｜alpha_normalized｜`accepts(c) ⟺ gate(c) ≠ nil`｜人话：组件自带一道验收门。｜公理：AX-CANON-SUBSET
+- ONT-18｜换形即口不同｜alpha_normalized｜`convert(i) ⟺ In(i) ≠ Out(i)`｜人话：入口出口格式不同，就是换形。｜公理：AX-REP
+- ONT-19｜投影即同口进出｜alpha_normalized｜`project(i) ⟺ In(i) = Out(i)`｜人话：同一个口进、同一个口出，就是投影。｜公理：AX-REP
+- ONT-20｜归一即输出规范｜alpha_normalized｜`normalize(i) ⟺ canon(out(i)) = out(i)`｜人话：吐出来的已经是规范形，就是归一。｜公理：AX-REP
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX

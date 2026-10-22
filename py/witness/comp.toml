@@ -409,3 +409,184 @@ value = true
 name = "derived"
 args = ["d1", "x1"]
 value = true
+
+# —— 批二（组件）：ONT-12／13／15／16／17／18／19／20 ——
+
+[[case]]
+id = "B2-01"
+fact = "ONT-12"
+expected = true
+note = "输入口是空的，算效应件。"
+[case.assign]
+i = "i1"
+nil = "nil"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "nil"
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "B2-02"
+fact = "ONT-13"
+expected = true
+note = "基础件且不是效应件，就是表示件。"
+[case.assign]
+i = "i1"
+I = ["i1"]
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "Rep"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "B2-03"
+fact = "ONT-13"
+expected = false
+note = "不在基础件集合里：再怎么像也不是表示件。"
+[case.assign]
+i = "i1"
+I = ["i2"]
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "Rep"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "B2-04"
+fact = "ONT-15"
+expected = true
+note = "计划里排的两台都是设备，算组件计划。"
+[case.assign]
+c = "c1"
+D = ["d1", "d2"]
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1", "d2"]
+[[case.fn]]
+name = "plan.component"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "B2-05"
+fact = "ONT-15"
+expected = false
+note = "计划里混进非设备：口对不上，不算组件计划。"
+[case.assign]
+c = "c1"
+D = ["d1"]
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1", "x1"]
+[[case.fn]]
+name = "plan.component"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "B2-06"
+fact = "ONT-16"
+expected = true
+note = "规格非空，有可调的参数。"
+[case.assign]
+c = "c1"
+nil = "nil"
+[[case.fn]]
+name = "spec"
+args = ["c1"]
+value = "s1"
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "B2-07"
+fact = "ONT-17"
+expected = true
+note = "挂了验收门，验收成立。"
+[case.assign]
+c = "c1"
+nil = "nil"
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "B2-08"
+fact = "ONT-18"
+expected = true
+note = "入口出口格式不同，是换形。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f2"
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "B2-09"
+fact = "ONT-19"
+expected = true
+note = "同口进出，是投影。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "B2-10"
+fact = "ONT-20"
+expected = true
+note = "输出已是规范形，是归一。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "out"
+args = ["i1"]
+value = "o1"
+[[case.fn]]
+name = "canon"
+args = ["o1"]
+value = "o1"
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = true

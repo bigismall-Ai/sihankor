@@ -90,3 +90,62 @@ expression = "∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)"
 gloss = "组件内部的连线只搬信息，不碰世界。"
 derived_from = ["ONT-09"]
 axiom_context = ["AX-REP"]
+
+# —— 组件层收口：表示态射与组件的三件下挂 ——
+
+[[formula]]
+fact_id = "ONT-12"
+semantic_label = "无输入即效应"
+expression = "effect(i) ⟺ In(i) = nil"
+gloss = "没有输入口，只把世界读进来。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-13"
+semantic_label = "表示件即非效应"
+expression = "Rep(i) ⟺ i ∈ I ∧ ¬effect(i)"
+gloss = "基础件里不碰世界的就是表示件。"
+derived_from = ["ONT-08"]
+axiom_context = ["AX-REP"]
+
+[[formula]]
+fact_id = "ONT-15"
+semantic_label = "计划排的都是设备"
+expression = "plan.component(c) ⟺ plan.of(c) ⊆ D"
+gloss = "计划里排的都是设备才算组件计划。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-16"
+semantic_label = "参数即规格非空"
+expression = "param(c) ⟺ spec(c) ≠ nil"
+gloss = "规格里写着可调的值，就是参数。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-17"
+semantic_label = "验收即挂门"
+expression = "accepts(c) ⟺ gate(c) ≠ nil"
+gloss = "组件自带一道验收门。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-18"
+semantic_label = "换形即口不同"
+expression = "convert(i) ⟺ In(i) ≠ Out(i)"
+gloss = "入口出口格式不同，就是换形。"
+axiom_context = ["AX-REP"]
+
+[[formula]]
+fact_id = "ONT-19"
+semantic_label = "投影即同口进出"
+expression = "project(i) ⟺ In(i) = Out(i)"
+gloss = "同一个口进、同一个口出，就是投影。"
+axiom_context = ["AX-REP"]
+
+[[formula]]
+fact_id = "ONT-20"
+semantic_label = "归一即输出规范"
+expression = "normalize(i) ⟺ canon(out(i)) = out(i)"
+gloss = "吐出来的已经是规范形，就是归一。"
+axiom_context = ["AX-REP"]

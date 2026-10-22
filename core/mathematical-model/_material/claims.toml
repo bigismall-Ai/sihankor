@@ -64,3 +64,59 @@ text = "派生与血缘说的是同一条边。"
 terms = ["连线"]
 disposition = "derived"
 derived_to = ["GRA-11"]
+
+[[claim]]
+id = "M-010"
+text = "没有输入口的基础件只把世界读进来。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-12"]
+
+[[claim]]
+id = "M-011"
+text = "只搬信息、不碰世界的基础件是表示件。"
+terms = ["表示件"]
+disposition = "derived"
+derived_to = ["ONT-13"]
+
+[[claim]]
+id = "M-012"
+text = "计划里排的都是设备，才算组件计划。"
+terms = ["组件", "计划"]
+disposition = "derived"
+derived_to = ["ONT-15"]
+
+[[claim]]
+id = "M-013"
+text = "规格里写着可调的值，就是参数。"
+terms = ["参数"]
+disposition = "derived"
+derived_to = ["ONT-16"]
+
+[[claim]]
+id = "M-014"
+text = "组件自带一道验收门。"
+terms = ["组件", "验收"]
+disposition = "derived"
+derived_to = ["ONT-17"]
+
+[[claim]]
+id = "M-015"
+text = "入口出口格式不同，就是换形。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-18"]
+
+[[claim]]
+id = "M-016"
+text = "同一个口进、同一个口出，就是投影。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-19"]
+
+[[claim]]
+id = "M-017"
+text = "吐出来的已经是规范形，就是归一。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-20"]

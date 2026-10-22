@@ -1,25 +1,25 @@
 name	kind	arity	count	defined_in
 Affect	function	1	1	TID-01
-D	meta	0	3	
+D	meta	0	4	
 Fmt	predicate	0	2	
 G	meta	0	9	GRA-01
 G_imp	meta	0	1	
 G_orch	meta	0	2	
 G_prov	meta	0	3	GRA-02
-I	meta	0	4	
-In	meta	1	4	
+I	meta	0	5	
+In	meta	1	7	
 L	meta	0	8	
 L0	meta	0	1	
 L1	meta	0	1	
 M	meta	0	1	
-Out	meta	1	4	
+Out	meta	1	6	
 Raw	meta	0	1	
 Reach	meta	0	1	
 Registry	meta	0	2	
-Rep	predicate	1	2	
+Rep	predicate	1	3	ONT-13
 Tide	function	1	2	
 accept	predicate	1	4	TID-09
-accepts	predicate	1	1	
+accepts	predicate	1	2	ONT-17
 acyclic	predicate	1	1	
 after	function	2	2	
 aligned	predicate	1	1	RT-06
@@ -27,7 +27,7 @@ audit.run	predicate	1	1
 audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	1	
 bridge	predicate	2	1	
-canon	function	1	3	
+canon	function	1	4	
 closed.test	predicate	1	4	TID-05
 closure	function	2	3	
 coexist	predicate	2	1	
@@ -36,7 +36,7 @@ comp	predicate	1	1	ONT-10
 compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
 consumed	function	1	3	
-convert	predicate	1	2	
+convert	predicate	1	3	ONT-18
 count	function	1	3	
 covered	predicate	1	1	
 cur	function	1	1	
@@ -51,12 +51,12 @@ ebb.check	function	1	2
 ebb.record	function	4	2	
 edge	function	2	1	
 edge.all	function	1	3	
-effect	predicate	1	1	
+effect	predicate	1	3	ONT-12
 flow.record	function	3	2	
 fold	function	2	2	
 form.of	function	1	2	
 full	function	1	1	
-gate	function	1	1	
+gate	function	1	2	
 gateway	function	1	1	
 handwritten	predicate	1	1	
 hash	function	1	9	
@@ -69,18 +69,18 @@ imports	function	1	1
 merge	predicate	2	1	
 minted	predicate	1	1	
 needs_human	predicate	1	1	
-nil	meta	0	1	
-normalize	predicate	1	2	
+nil	meta	0	4	
+normalize	predicate	1	3	ONT-20
 orphan	predicate	1	1	AUD-02
-out	function	1	4	
+out	function	1	6	
 paired	predicate	1	2	TID-10
-param	predicate	1	1	
+param	predicate	1	2	ONT-16
 parseable	predicate	1	1	
 pass_all	predicate	1	2	TID-12
-plan.component	predicate	1	1	
-plan.of	function	1	3	
+plan.component	predicate	1	2	ONT-15
+plan.of	function	1	4	
 plate	function	1	1	NPL-01
-project	predicate	1	2	
+project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01
 pure	predicate	1	2	THM-04
 readonly	predicate	1	1	
@@ -91,7 +91,7 @@ reverse	predicate	2	1
 rollback	function	1	1	
 sig	function	1	9	ONT-01
 smuggle	predicate	1	1	
-spec	function	1	7	
+spec	function	1	8	
 src	function	1	3	
 stale.test	predicate	1	2	RT-05
 state	function	1	2	

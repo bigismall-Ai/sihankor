@@ -215,12 +215,12 @@ note = "论域记号：在册全集。"
 name = "Rep"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-13"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = "representer"
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-13。"
 
 [[symbol]]
 name = "Tide"
@@ -248,12 +248,12 @@ note = "下挂动词：回执判收下（一元）；左侧出现位：TID-09。
 name = "accepts"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-17"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = "acceptance"
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-17。"
 
 [[symbol]]
 name = "acyclic"
@@ -455,12 +455,12 @@ note = "项位被套用，按函数记；无左侧出现位（原始符号，定
 name = "convert"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-18"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-18。"
 
 [[symbol]]
 name = "count"
@@ -630,12 +630,12 @@ note = "下挂名词位：某个东西的全部边（一元；筛选就是这个
 name = "effect"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-12"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-12。"
 
 [[symbol]]
 name = "flow.record"
@@ -838,12 +838,12 @@ note = "元语言记号：空输入（符号约定声明）。"
 name = "normalize"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-20"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-20。"
 
 [[symbol]]
 name = "orphan"
@@ -882,12 +882,12 @@ note = "布尔位出现，按谓词记；左侧出现位：TID-10。"
 name = "param"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-16"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = "parameter"
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-16。"
 
 [[symbol]]
 name = "parseable"
@@ -917,21 +917,21 @@ kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
-role = "undefined"
+role = "primitive"
 type = ""
 term = "plan"
-note = "下挂动词：取计划（返回值位出现，如 gateway(...)、edges(...)）。"
+note = "下挂动词：取计划；计划是网关装配时挂上的对象，式子语言没有构造子，故列本原。"
 
 [[symbol]]
 name = "plan.component"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-15"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = "plan"
-note = "下挂动词：有没有组件计划（布尔位出现）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-15。"
 
 [[symbol]]
 name = "plate"
@@ -948,12 +948,12 @@ note = "项位被套用，按函数记；左侧出现位：NPL-01。"
 name = "project"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-19"
 status = "proposed"
-role = "undefined"
+role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-19。"
 
 [[symbol]]
 name = "prov"
