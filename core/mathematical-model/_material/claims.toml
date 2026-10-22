@@ -323,3 +323,297 @@ text = "两个意图等价，当且仅当任何问策下轨迹都一样。"
 terms = ["意图", "问策"]
 disposition = "derived"
 derived_to = ["INT-06"]
+
+[[claim]]
+id = "M-048"
+text = "每个基础件都标明入口和出口。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-01"]
+
+[[claim]]
+id = "M-049"
+text = "设备只认基础件，彼此不连线。"
+terms = ["连线"]
+disposition = "derived"
+derived_to = ["ONT-02"]
+
+[[claim]]
+id = "M-050"
+text = "把设备拼成组件是总台独一份的活。"
+terms = ["组件"]
+disposition = "derived"
+derived_to = ["ONT-03"]
+
+[[claim]]
+id = "M-051"
+text = "两头口子对不上，必须显式搭接缝才接得上。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-04"]
+
+[[claim]]
+id = "M-052"
+text = "跨格式的桥本身也是基础件。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-05"]
+
+[[claim]]
+id = "M-053"
+text = "换形必须留有换得回来的后手。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-06"]
+
+[[claim]]
+id = "M-054"
+text = "投影与归一做两遍都等于做一遍。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-07"]
+
+[[claim]]
+id = "M-055"
+text = "效应件不设输入口，读进来的是原样世界。"
+terms = []
+disposition = "derived"
+derived_to = ["ONT-08"]
+
+[[claim]]
+id = "M-056"
+text = "换形、投影、归一都是表示件。"
+terms = ["表示件"]
+disposition = "derived"
+derived_to = ["ONT-09"]
+
+[[claim]]
+id = "M-057"
+text = "三族链合成同一张依赖图。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-01"]
+
+[[claim]]
+id = "M-058"
+text = "谁产出过什么，由账本折算说了算。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-02"]
+
+[[claim]]
+id = "M-059"
+text = "反查永远现算，不存倒排表。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-03"]
+
+[[claim]]
+id = "M-060"
+text = "编排出环当场拒，图始终无环。"
+terms = []
+disposition = "derived"
+derived_to = ["GRA-04"]
+
+[[claim]]
+id = "M-061"
+text = "改动波及谁，沿图正向闭包现算。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-01"]
+
+[[claim]]
+id = "M-062"
+text = "输出指纹没变，波就不往下传。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-02"]
+
+[[claim]]
+id = "M-063"
+text = "涨潮每走一步都要落账。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-03"]
+
+[[claim]]
+id = "M-064"
+text = "落潮时每条边都要交回执落账。"
+terms = ["回执"]
+disposition = "derived"
+derived_to = ["TID-04"]
+
+[[claim]]
+id = "M-065"
+text = "配对、指纹、过关三关全过才算合拢。"
+terms = ["合拢"]
+disposition = "derived"
+derived_to = ["TID-05"]
+
+[[claim]]
+id = "M-066"
+text = "合拢才落账，不合拢整体退回。"
+terms = ["合拢"]
+disposition = "derived"
+derived_to = ["TID-06"]
+
+[[claim]]
+id = "M-067"
+text = "合没合拢，重放账本就能判。"
+terms = ["合拢"]
+disposition = "derived"
+derived_to = ["TID-07"]
+
+[[claim]]
+id = "M-068"
+text = "手写的身份不能当派生上游。"
+terms = []
+disposition = "derived"
+derived_to = ["TID-08"]
+
+[[claim]]
+id = "M-069"
+text = "涨落各走一趟就到头，不会循环不停。"
+terms = []
+disposition = "derived"
+derived_to = ["THM-01"]
+
+[[claim]]
+id = "M-070"
+text = "增量跑完等于从头全算。"
+terms = []
+disposition = "derived"
+derived_to = ["THM-02"]
+
+[[claim]]
+id = "M-071"
+text = "没合拢的潮不留账，陈旧是算出来的。"
+terms = ["合拢", "陈旧"]
+disposition = "derived"
+derived_to = ["THM-03"]
+
+[[claim]]
+id = "M-072"
+text = "组件纯不纯，看每台设备纯不纯。"
+terms = ["组件"]
+disposition = "derived"
+derived_to = ["THM-04"]
+
+[[claim]]
+id = "M-073"
+text = "大潮只看不改，跑几遍都一个样。"
+terms = []
+disposition = "derived"
+derived_to = ["AUD-01"]
+
+[[claim]]
+id = "M-074"
+text = "在册却无人用到的就是孤儿。"
+terms = []
+disposition = "derived"
+derived_to = ["AUD-02"]
+
+[[claim]]
+id = "M-075"
+text = "挂了名却从没跑过的连线是死边。"
+terms = ["连线"]
+disposition = "derived"
+derived_to = ["AUD-03"]
+
+[[claim]]
+id = "M-076"
+text = "账上有回执、图上没挂名的连线是隐边。"
+terms = ["回执", "连线"]
+disposition = "derived"
+derived_to = ["AUD-04"]
+
+[[claim]]
+id = "M-077"
+text = "账与回执两头都对得上，审计才过。"
+terms = ["回执"]
+disposition = "derived"
+derived_to = ["AUD-05"]
+
+[[claim]]
+id = "M-078"
+text = "铭牌由口、规格、出处三格构成。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-01"]
+
+[[claim]]
+id = "M-079"
+text = "口与规格都一样，登记即判重。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-02"]
+
+[[claim]]
+id = "M-080"
+text = "疑似判不准就交人裁，不许自动并。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-03"]
+
+[[claim]]
+id = "M-081"
+text = "同口不同规格，两件合法共存。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-04"]
+
+[[claim]]
+id = "M-082"
+text = "规格文读不懂，身份只能靠人。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-05"]
+
+[[claim]]
+id = "M-083"
+text = "查重是两道钩：进门拦一道，大潮扫一道。"
+terms = []
+disposition = "derived"
+derived_to = ["NPL-06"]
+
+[[claim]]
+id = "M-084"
+text = "公式只认材料规范形的指纹。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-01"]
+
+[[claim]]
+id = "M-085"
+text = "炼过的材料必有人话回声。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-02"]
+
+[[claim]]
+id = "M-086"
+text = "人话里的词只能出自材料或公式。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-03"]
+
+[[claim]]
+id = "M-087"
+text = "每句人话的回指链都要走得通。"
+terms = []
+disposition = "derived"
+derived_to = ["RT-04"]
+
+[[claim]]
+id = "M-088"
+text = "公式认的指纹对不上现行材料即陈旧。"
+terms = ["陈旧"]
+disposition = "derived"
+derived_to = ["RT-05"]
+
+[[claim]]
+id = "M-089"
+text = "覆盖齐、无走私、不陈旧，翻译才对齐。"
+terms = ["陈旧"]
+disposition = "derived"
+derived_to = ["RT-06"]
