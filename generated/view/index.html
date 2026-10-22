@@ -1,0 +1,131 @@
+<!-- source: identities@ea03d1a5375931da -->
+<!doctype html><html lang=zh><meta charset=utf-8>
+<title>司衡模型总览</title>
+<style>
+body{font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:0;background:#fafafa;color:#1a1a1a}
+header{background:#111;color:#fff;padding:20px 28px}
+header h1{margin:0;font-size:20px;font-weight:600}
+header p{margin:6px 0 0;color:#aaa;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:14px 18px;min-width:140px}
+.card .n{font-size:26px;font-weight:600}
+.card .k{color:#777;font-size:12px}
+h2{font-size:16px;margin:28px 0 10px;border-left:4px solid #111;padding-left:10px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e5e5e5;border-radius:8px;overflow:hidden;font-size:13px}
+th{background:#f3f3f3;text-align:left;padding:8px;font-weight:600}
+td{padding:8px;border-top:1px solid #eee;vertical-align:top}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.ok{color:#1a7f37}.no{color:#b42318}
+.bad{background:#fff1f0}
+details{margin:6px 0}
+summary{cursor:pointer;color:#555}
+</style>
+<header><h1>司衡模型总览</h1>
+<p>生成物，勿手改 · 源 identities@ea03d1a5375931da · 公式 79 条 · 公理 9 条</p></header>
+<main>
+<div class=cards>
+<div class=card><div class='n '>79</div><div class=k>公式</div></div>
+<div class=card><div class='n '>9</div><div class=k>公理</div></div>
+<div class=card><div class='n '>37</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
+<div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
+<div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
+</div>
+<h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
+<tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
+<tr class=><td>缺见证（且不在存量表）</td><td>0</td><td>—</td></tr>
+<tr class=><td>符号待定义</td><td>0</td><td>—</td></tr>
+</table>
+<h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
+<tr><td><code>ONT-01</code></td><td>基础件带口</td><td><code>(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))</code><details><summary>人话</summary>基础件都标明吃进什么、吐出什么。</details></td><td><code>si:b66926dbe</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-02</code></td><td>设备不认兄弟</td><td><code>imports(d) ⊆ I ∧ edge(D, D) = 0</code><details><summary>人话</summary>设备只引用基础件，互相不通气。</details></td><td><code>si:e936eef8f</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-03</code></td><td>总台独拼</td><td><code>compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D</code><details><summary>人话</summary>拼装只许总台动手。</details></td><td><code>si:e4e2632d6</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-04</code></td><td>口对不上不接</td><td><code>connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))</code><details><summary>人话</summary>口子对不上就接不上，接缝必须显式。</details></td><td><code>si:6d56bb3d3</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-05</code></td><td>桥即基础件</td><td><code>∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)</code><details><summary>人话</summary>换格式必须过桥，桥本身是基础件。</details></td><td><code>si:c1628538f</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-06</code></td><td>换形可逆</td><td><code>convert(i) → ∃ j . after(j, i) = id</code><details><summary>人话</summary>换个编码必须能换得回来。</details></td><td><code>si:80a40f2b8</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-07</code></td><td>投影归一幂等</td><td><code>(project(i) ∨ normalize(i)) → after(i, i) = i</code><details><summary>人话</summary>投一次和投两次一样，归一再归一不变。</details></td><td><code>si:f852cd59e</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-08</code></td><td>效应只读世界</td><td><code>effect(i) → sig(i) = (nil, Raw)</code><details><summary>人话</summary>效应件没有输入，只把世界读进来。</details></td><td><code>si:7f64bc5bc</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-09</code></td><td>表示态射生成元</td><td><code>(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)</code><details><summary>人话</summary>换形、投影、归一只搬信息，都算表示件。</details></td><td><code>si:0b7439f68</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>ONT-10</code></td><td>组件三件齐</td><td><code>comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)</code><details><summary>人话</summary>组件就是计划、参数、验收三件齐，缺一不可。</details></td><td><code>si:870e4610f</code></td><td>✓ M-001、M-003</td><td>✓ C10-01、C10-02、C10-03、C10-04、C10-05</td></tr>
+<tr><td><code>ONT-11</code></td><td>组件内部只搬信息</td><td><code>∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)</code><details><summary>人话</summary>组件内部的连线只搬信息，不碰世界。</details></td><td><code>si:1baf5fe12</code></td><td>✓ M-002</td><td>✓ C11-01、C11-02、C11-03</td></tr>
+<tr><td><code>ONT-12</code></td><td>无输入即效应</td><td><code>effect(i) ⟺ In(i) = nil</code><details><summary>人话</summary>没有输入口，只把世界读进来。</details></td><td><code>si:6c6848bc8</code></td><td>✓ M-010</td><td>✓ B2-01</td></tr>
+<tr><td><code>ONT-15</code></td><td>计划排的都是设备</td><td><code>plan.component(c) ⟺ plan.of(c) ⊆ D</code><details><summary>人话</summary>计划里排的都是设备才算组件计划。</details></td><td><code>si:8cf0b7113</code></td><td>✓ M-012</td><td>✓ B2-04、B2-05</td></tr>
+<tr><td><code>ONT-16</code></td><td>参数即规格非空</td><td><code>param(c) ⟺ spec(c) ≠ nil</code><details><summary>人话</summary>规格里写着可调的值，就是参数。</details></td><td><code>si:fa42458f5</code></td><td>✓ M-013</td><td>✓ B2-06</td></tr>
+<tr><td><code>ONT-17</code></td><td>验收即挂门</td><td><code>accepts(c) ⟺ gate(c) ≠ nil</code><details><summary>人话</summary>组件自带一道验收门。</details></td><td><code>si:c7af32204</code></td><td>✓ M-014</td><td>✓ B2-07</td></tr>
+<tr><td><code>ONT-18</code></td><td>换形即口不同且可逆</td><td><code>convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id</code><details><summary>人话</summary>口不同且换得回来，才是换形。</details></td><td><code>si:e5d4af1b8</code></td><td>✓ M-015</td><td>✓ B2-08、B2-08N</td></tr>
+<tr><td><code>ONT-19</code></td><td>投影即同口且幂等</td><td><code>project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i</code><details><summary>人话</summary>同口进出且投两次如一次，才是投影。</details></td><td><code>si:18ff3ecc8</code></td><td>✓ M-016</td><td>✓ B2-09、B2-09N</td></tr>
+<tr><td><code>ONT-20</code></td><td>归一即输出规范且幂等</td><td><code>normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i</code><details><summary>人话</summary>输出值已是规范形且归一再归一不变，才是归一。</details></td><td><code>si:6774128f5</code></td><td>✓ M-017</td><td>✓ B2-10、B2-10N</td></tr>
+<tr><td><code>ONT-21</code></td><td>桥接两形</td><td><code>bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2</code><details><summary>人话</summary>两头格式不同、由换形件接上，就是桥。</details></td><td><code>si:f943c7389</code></td><td>✓ M-022</td><td>✓ B3-05</td></tr>
+</table>
+<h2>潮汐事务（怎么跑、怎么回滚）　<code>tide-transaction</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
+<tr><td><code>AUD-01</code></td><td>大潮只看</td><td><code>readonly(audit.process) ∧ idempotent(audit.process)</code><details><summary>人话</summary>大潮只看不改，连跑两遍一个样。</details></td><td><code>si:0c63f7af6</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>AUD-02</code></td><td>结构孤儿</td><td><code>orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach</code><details><summary>人话</summary>在册却没人用的，是影子。</details></td><td><code>si:eba3be631</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>AUD-03</code></td><td>死边</td><td><code>dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)</code><details><summary>人话</summary>挂了名从没跑过的边。</details></td><td><code>si:b16795200</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>AUD-04</code></td><td>隐边</td><td><code>hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G)</code><details><summary>人话</summary>真跑过却没挂名的边。</details></td><td><code>si:d5da165b3</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>AUD-05</code></td><td>双向对齐</td><td><code>audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G</code><details><summary>人话</summary>账与回执两头都要对得上。</details></td><td><code>si:17419f6df</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>AUD-06</code></td><td>只看不改</td><td><code>readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))</code><details><summary>人话</summary>跑完账本里它写的那一片没变，就是只看不改。</details></td><td><code>si:19ea7127b</code></td><td>✓ M-038</td><td>✓ B4-10、B4-10N</td></tr>
+<tr><td><code>AUD-07</code></td><td>跑两遍一个样</td><td><code>idempotent(x) ⟺ after(x, x) = x</code><details><summary>人话</summary>连跑两遍跟跑一遍一个样。</details></td><td><code>si:b60ed0e7a</code></td><td>✓ M-039</td><td>✓ B4-11</td></tr>
+<tr><td><code>AUD-08</code></td><td>审一次</td><td><code>audit.run(x) ⟺ readonly(x) ∧ idempotent(x)</code><details><summary>人话</summary>审一次就是只看不改且再跑照旧。</details></td><td><code>si:c1c7c2999</code></td><td>✓ M-040</td><td>✓ B4-12</td></tr>
+<tr><td><code>AUD-10</code></td><td>跑过</td><td><code>witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L</code><details><summary>人话</summary>账本里有过它流出的那一步。</details></td><td><code>si:a4c543787</code></td><td>✓ M-028</td><td>✓ B3-12</td></tr>
+<tr><td><code>GRA-01</code></td><td>三族一张图</td><td><code>G = G_imp ∪ G_orch ∪ G_prov</code><details><summary>人话</summary>三条链合成一张依赖图。</details></td><td><code>si:afa6e8f70</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>GRA-02</code></td><td>血缘出自账本</td><td><code>G_prov = fold(L, invocation)</code><details><summary>人话</summary>谁产出过什么，账本说了算。</details></td><td><code>si:7a073e8d0</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>GRA-03</code></td><td>不存倒表</td><td><code>¬∃ r . stored(r) ∧ reverse(r, G)</code><details><summary>人话</summary>反查现算，不存倒着的表。</details></td><td><code>si:20ea94f07</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>GRA-04</code></td><td>锁死无环</td><td><code>cycle(plan) → reject(plan) ∧ acyclic(G)</code><details><summary>人话</summary>编排出环，当场拒绝。</details></td><td><code>si:e414560b4</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>GRA-06</code></td><td>有环</td><td><code>cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)</code><details><summary>人话</summary>有一条边出去、又能绕回自己，就是有环。</details></td><td><code>si:1abd466c1</code></td><td>✓ M-018</td><td>✓ B3-01、B3-01N</td></tr>
+<tr><td><code>GRA-07</code></td><td>无环</td><td><code>acyclic(G) ⟺ ¬cycle(G)</code><details><summary>人话</summary>绕不回自己，就是无环。</details></td><td><code>si:609b67764</code></td><td>✓ M-019</td><td>✓ B3-02</td></tr>
+<tr><td><code>GRA-08</code></td><td>三族无环</td><td><code>dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)</code><details><summary>人话</summary>三族各自无环，整张图才是 DAG。</details></td><td><code>si:33d53c70d</code></td><td>✓ M-020</td><td>✓ B3-03</td></tr>
+<tr><td><code>GRA-10</code></td><td>血缘认上游</td><td><code>derived_from(d, x) ⟺ d ∈ closure(G_prov, x)</code><details><summary>人话</summary>派生就是落在血缘闭包里。</details></td><td><code>si:53f107fb3</code></td><td>✓ M-008</td><td>✓ B1-06</td></tr>
+<tr><td><code>GRA-12</code></td><td>判退</td><td><code>reject(x) ⟺ Tide(x) = rollback(x)</code><details><summary>人话</summary>判退就是不落账，退回重来。</details></td><td><code>si:511d6f9e6</code></td><td>✓ M-021</td><td>✓ B3-04</td></tr>
+<tr><td><code>GRA-13</code></td><td>陈旧即版本不等</td><td><code>derived(g, v) ⟺ g ≠ v</code><details><summary>人话</summary>人话版本与当前版本不等，就是陈旧。</details></td><td><code>si:52247b706</code></td><td>✓ M-041</td><td>✓ B1-13a、B1-13b</td></tr>
+<tr><td><code>THM-01</code></td><td>一涨一落</td><td><code>dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1</code><details><summary>人话</summary>各走一趟就到头，不会停不下来。</details></td><td><code>si:a0a6680fb</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>THM-02</code></td><td>增量即全量</td><td><code>state(tide.run(x)) = state(full(x))</code><details><summary>人话</summary>增量算完等于从头全算。</details></td><td><code>si:1f41e874d</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>THM-03</code></td><td>失败的潮无痕</td><td><code>¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)</code><details><summary>人话</summary>失败的潮不留账，陈旧是算出来的。</details></td><td><code>si:1232daaf7</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>THM-04</code></td><td>纯性传播</td><td><code>pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)</code><details><summary>人话</summary>组件纯不纯，看每台设备纯不纯。</details></td><td><code>si:3e02c6b96</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-01</code></td><td>波及面</td><td><code>Affect(x) = closure(G, x)</code><details><summary>人话</summary>改动波及谁，沿正向闭包现算。</details></td><td><code>si:e69dc3be3</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-02</code></td><td>哈希门控</td><td><code>wave(u, v) ⟺ hash(v) ≠ hash(u)</code><details><summary>人话</summary>输出没变，波就地停下。</details></td><td><code>si:c359656ba</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-03</code></td><td>息入账</td><td><code>flow.record(p, u, out(p)) ∈ L</code><details><summary>人话</summary>涨潮每一步都记账。</details></td><td><code>si:9133df93e</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-04</code></td><td>消回执</td><td><code>ebb.record(u, p, consumed(u), accept(u)) ∈ L</code><details><summary>人话</summary>落潮每条边都要回执。</details></td><td><code>si:7ea656fa9</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-05</code></td><td>闭合三条件</td><td><code>closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)</code><details><summary>人话</summary>喊话都有回声，且回声对得上号。</details></td><td><code>si:2a6069b33</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-06</code></td><td>全成或全退</td><td><code>(closed.test(x) → Tide(x) = commit(x)) ∧ (¬closed.test(x) → Tide(x) = rollback(x))</code><details><summary>人话</summary>合拢才落账，不合拢全退。</details></td><td><code>si:2edbb6dc9</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-07</code></td><td>账本可判闭合</td><td><code>closed.value = fold(L, closure_check)</code><details><summary>人话</summary>合没合拢，重放账本就能判。</details></td><td><code>si:3430a8770</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-08</code></td><td>手写不上游</td><td><code>handwritten(x) → ¬∃ d . derived_from(d, x)</code><details><summary>人话</summary>手写身份证不能当上游。</details></td><td><code>si:536b60d46</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>TID-09</code></td><td>收下即对上</td><td><code>accept(e) ⟺ hash(consumed(e)) = hash(out(e))</code><details><summary>人话</summary>回执收到的值与发出的值指纹相同。</details></td><td><code>si:705cd330e</code></td><td>✓ M-004</td><td>✓ B1-01</td></tr>
+<tr><td><code>TID-10</code></td><td>一涨一落成对</td><td><code>paired(x) ⟺ ∀ p . ∀ u . p ∈ closure(G, x) → (flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L)</code><details><summary>人话</summary>波及面内每条涨潮步都有对上的回执，一条不少。</details></td><td><code>si:a06e6cc9c</code></td><td>✓ M-005</td><td>✓ B1-02、B1-03</td></tr>
+<tr><td><code>TID-11</code></td><td>边上全收</td><td><code>hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)</code><details><summary>人话</summary>边上每条回执都判收下。</details></td><td><code>si:e053e79e6</code></td><td>✓ M-006</td><td>✓ B1-04</td></tr>
+<tr><td><code>TID-12</code></td><td>重算全过</td><td><code>pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))</code><details><summary>人话</summary>波及到的每点重算都对得上。</details></td><td><code>si:981da198d</code></td><td>✓ M-007</td><td>✓ B1-05</td></tr>
+<tr><td><code>TID-14</code></td><td>跑一次潮</td><td><code>tide.run(x) = Tide(x)</code><details><summary>人话</summary>跑一次潮，落出这一潮的结论。</details></td><td><code>si:9441290cd</code></td><td>✓ M-037</td><td>✓ B4-09</td></tr>
+</table>
+<h2>铭牌登记（怎么登记、查重）　<code>nameplate-registry</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
+<tr><td><code>NPL-01</code></td><td>铭牌三格</td><td><code>plate(i) = (sig(i), spec(i), prov(i))</code><details><summary>人话</summary>铭牌：口、规格、出处。</details></td><td><code>si:efb93d63b</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))</code><details><summary>人话</summary>同口同规格，登记即拒。</details></td><td><code>si:e387f8ab8</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>NPL-03</code></td><td>疑似退人</td><td><code>suspect(i, j) → human(i, j) ∧ ¬merge(i, j)</code><details><summary>人话</summary>拿不准的退人，不自动合并。</details></td><td><code>si:2daeb4bbb</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:94e306312</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>NPL-05</code></td><td>三硬规则</td><td><code>¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))</code><details><summary>人话</summary>身份认规格文，不认人起的名。</details></td><td><code>si:b2d2a5a96</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>NPL-06</code></td><td>双钩</td><td><code>dedup = gate(reg) ∧ audit.run(tide.process)</code><details><summary>人话</summary>查重两道门：进门拦、大潮扫。</details></td><td><code>si:50c9091b4</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>NPL-07</code></td><td>疑似</td><td><code>suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)</code><details><summary>人话</summary>同口却判不了重，先当疑似。</details></td><td><code>si:86fe57f46</code></td><td>✓ M-029</td><td>✓ B4-01</td></tr>
+<tr><td><code>NPL-08</code></td><td>可共存</td><td><code>coexist(i, j) ⟺ ¬dup(i, j)</code><details><summary>人话</summary>没被判成同一条，就能并存。</details></td><td><code>si:1f078b2bd</code></td><td>✓ M-030</td><td>✓ B4-02</td></tr>
+<tr><td><code>NPL-09</code></td><td>合并即判重</td><td><code>merge(i, j) ⟺ dup(i, j)</code><details><summary>人话</summary>判重就并成一条。</details></td><td><code>si:a975ae67c</code></td><td>✓ M-031</td><td>✓ B4-03</td></tr>
+<tr><td><code>NPL-10</code></td><td>人裁</td><td><code>human(i, j) ⟺ needs_human(i) ∨ needs_human(j)</code><details><summary>人话</summary>有一头要人看，这对就人裁。</details></td><td><code>si:e631a90cb</code></td><td>✓ M-032</td><td>✓ B4-04</td></tr>
+<tr><td><code>NPL-11</code></td><td>可解析</td><td><code>parseable(x) ⟺ canon(x) ≠ nil</code><details><summary>人话</summary>算得出规范形，就算能解析。</details></td><td><code>si:9a6475fdb</code></td><td>✓ M-033</td><td>✓ B4-05</td></tr>
+<tr><td><code>NPL-12</code></td><td>可自动</td><td><code>auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil</code><details><summary>人话</summary>读得懂、挂了门，才敢自动判。</details></td><td><code>si:b4ad9246c</code></td><td>✓ M-034</td><td>✓ B4-06</td></tr>
+<tr><td><code>NPL-13</code></td><td>退人</td><td><code>needs_human(i) ⟺ ¬auto(spec(i))</code><details><summary>人话</summary>自动判不了的，交人。</details></td><td><code>si:2c32a6942</code></td><td>✓ M-035</td><td>✓ B4-07</td></tr>
+<tr><td><code>NPL-14</code></td><td>存下来的</td><td><code>stored(r) ⟺ r ∈ Registry</code><details><summary>人话</summary>在册落定的东西才算存下来。</details></td><td><code>si:b7c3f2e94</code></td><td>✓ M-023</td><td>✓ B3-06</td></tr>
+</table>
+<h2>回溯闭合（材料、公式、人话对账）　<code>roundtrip-closure</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
+<tr><td><code>RT-01</code></td><td>溯源钉版本</td><td><code>src(form) ⊆ M ∧ prov(form) = hash(canon(material))</code><details><summary>人话</summary>公式认精矿不认土，认材料的规范格式指纹。</details></td><td><code>si:388b67c5c</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>RT-02</code></td><td>覆盖</td><td><code>∀ m . minted(m) → ∃ v . m ∈ trace(v)</code><details><summary>人话</summary>炼过的话必有回声，丢了就是静默丢失。</details></td><td><code>si:5b54230c2</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>RT-03</code></td><td>无走私</td><td><code>∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))</code><details><summary>人话</summary>人话里的词要么矿里有，要么公式里有。</details></td><td><code>si:1443ec2c1</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>RT-04</code></td><td>回指可解</td><td><code>∀ v . resolvable(trace(v))</code><details><summary>人话</summary>每句人话的回指链要能走通，断链即隐边。</details></td><td><code>si:8ed34f407</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:14139f744</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>RT-06</code></td><td>翻译合拢</td><td><code>aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)</code><details><summary>人话</summary>覆盖齐、无走私、不陈旧，翻译这场潮才合拢。</details></td><td><code>si:b2511d3f9</code></td><td><span class=no>—</span></td><td><span class=no>—</span></td></tr>
+<tr><td><code>RT-07</code></td><td>炼过</td><td><code>minted(m) ⟺ ∃ f . m ∈ src(f)</code><details><summary>人话</summary>被某条公式认作源料，就是炼过。</details></td><td><code>si:2517eb526</code></td><td>✓ M-024</td><td>✓ B3-07</td></tr>
+<tr><td><code>RT-08</code></td><td>覆盖</td><td><code>covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)</code><details><summary>人话</summary>炼过的材料在它这儿都有回声。</details></td><td><code>si:dc371787e</code></td><td>✓ M-025</td><td>✓ B3-08</td></tr>
+<tr><td><code>RT-09</code></td><td>回指可解</td><td><code>resolvable(x) ⟺ trace(x) ⊆ src(x)</code><details><summary>人话</summary>回指链落得回溯源里，不悬空。</details></td><td><code>si:d24971532</code></td><td>✓ M-026</td><td>✓ B3-09、B3-10</td></tr>
+<tr><td><code>RT-10</code></td><td>走私词</td><td><code>smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))</code><details><summary>人话</summary>人话里冒出矿和公式都没有的词。</details></td><td><code>si:d1d77fbde</code></td><td>✓ M-027</td><td>✓ B3-11</td></tr>
+</table>
+</main></html>
