@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""总门禁（gates）——一条命令跑完五道门；任一红即红。
+
+用法：
+    python3 py/gates.py
+退出码：0＝全绿；1＝有红；2＝用法错。
+stdout 末行输出单行 JSON。
+
+五道门：
+  1. 自检      py/tide_poc.py        （身份、拒载、潮汐、账本重放）
+  2. 裁定      py/ruling.py check    （格式、编号、引用）
+  3. 证书      py/certificates.py    （Lean 证明：文件、hash、命令）
+  4. 见证      py/witness.py         （正反样例）
+  5. 覆盖      py/coverage.py        （公式有材料锚、有见证）
+
+环境：证书门需要 PATH 里有 lean。若 ~/.elan/bin 存在而 lean 不在 PATH，
+本脚本自动把 ~/.elan/bin 放到最前（只影响本进程）。
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = Path(__file__).resolve().parent
+
+GATES = [
+    ("自检", [str(PY / "tide_poc.py")]),
+    ("裁定", [str(PY / "ruling.py"), "check"]),
+    ("证书", [str(PY / "certificates.py")]),
+    ("见证", [str(PY / "witness.py")]),
+    ("覆盖", [str(PY / "coverage.py")]),
+]
+
+
+def main(argv: list[str]) -> int:
+    if argv:
+        print(json.dumps({"tool": "gates", "status": "usage", "detail": "gates.py",
+                          "forms_pending": []}, ensure_ascii=False))
+        return 2
+
+    env = dict(os.environ)
+    elan = Path.home() / ".elan" / "bin"
+    if shutil.which("lean", path=env.get("PATH", "")) is None and elan.is_dir():
+        env["PATH"] = str(elan) + os.pathsep + env.get("PATH", "")
+
+    failed = []
+    for name, cmd in GATES:
+        proc = subprocess.run([sys.executable, *cmd], cwd=ROOT, env=env,
+                              capture_output=True, text=True, timeout=1800)
+        tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
+        mark = "PASS" if proc.returncode == 0 else "FAIL"
+        print(f"  [{mark}] {name}" + (f"  ← {tail[-1][:160]}" if proc.returncode else ""))
+        if proc.returncode != 0:
+            failed.append(name)
+
+    print(f"  五道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
+                      "detail": {"failed": failed}, "forms_pending": []},
+                     ensure_ascii=False))
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

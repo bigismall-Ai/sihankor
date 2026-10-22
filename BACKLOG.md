@@ -28,7 +28,7 @@
 - [ ] pure(x) 正式定义（候组件层）
 - [ ] 表示层公理缺口（ONT-06/07/08 就近挂靠 AX-CANON-SUBSET）
 - [ ] THM-04 的 C→Comp 可选改名；THM-03 derived(gloss,version) 与 derived_from 词根撞名（候办不动存量指纹）
-- [ ] ONT-10 组件三元组（编号预留，候组件层开工）
+- [x] ONT-10／ONT-11 组件构成入册（2026-10-22，材料锚＋见证已挂）
 - [ ] 隐边 TID-03→AX-GLOSS 看一眼（测试夹具残留还是真依赖）
 - [ ] AX-ORPHAN-DEMO 处置（演示孤儿，暂留）
 
