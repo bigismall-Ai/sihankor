@@ -45,6 +45,6 @@ axiom_context = ["AX-HASH", "AX-ALPHA"]
 [[formula]]
 fact_id = "NPL-06"
 semantic_label = "双钩"
-expression = "dedup = gate(reg) ∧ audit(tide)"
+expression = "dedup = gate(reg) ∧ audit.run(tide.process)"
 gloss = "查重两道门：进门拦、大潮扫。"
 axiom_context = ["AX-PAIRING"]

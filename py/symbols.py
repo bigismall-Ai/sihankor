@@ -418,7 +418,7 @@ def main(argv: list[str]) -> int:
 
     for name in sorted(set(symbols) & set(table)):
         kind = table[name].get("kind")
-        if kind in KINDS and kind != symbols[name]["kind"]:
+        if kind in KINDS and kind != "meta" and kind != symbols[name]["kind"]:
             yellows.append(f"{name} 表里记 {kind}，机械判读 {symbols[name]['kind']}（候裁）")
         term = table[name].get("term", "")
         if isinstance(term, str) and not term and name in term_hint:

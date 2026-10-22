@@ -112,7 +112,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "THM-02"
 semantic_label = "增量即全量"
-expression = "state(tide(x)) = state(full(x))"
+expression = "state(tide.run(x)) = state(full(x))"
 gloss = "增量算完等于从头全算。"
 derived_from = ["TID-02", "TID-06"]
 axiom_context = ["AX-HASH"]
@@ -136,7 +136,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AUD-01"
 semantic_label = "大潮只看"
-expression = "readonly(audit) ∧ idempotent(audit)"
+expression = "readonly(audit.process) ∧ idempotent(audit.process)"
 gloss = "大潮只看不改，连跑两遍一个样。"
 axiom_context = ["AX-PAIRING"]
 

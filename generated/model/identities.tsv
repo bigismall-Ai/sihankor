@@ -1,5 +1,5 @@
 fact_id	tier	identity
-AUD-01	alpha_normalized	si:3d47bc360ff67b85
+AUD-01	alpha_normalized	si:0c63f7af6964e896
 AUD-02	alpha_normalized	si:eba3be6313206b91
 AUD-03	alpha_normalized	si:b16795200c85b4c2
 AUD-04	alpha_normalized	si:d5da165b37e0070b
@@ -13,8 +13,8 @@ NPL-02	alpha_normalized	si:e387f8ab87853ccd
 NPL-03	alpha_normalized	si:2daeb4bbb903bfa8
 NPL-04	alpha_normalized	si:94e3063128467ba8
 NPL-05	alpha_normalized	si:b2d2a5a96365b573
-NPL-06	alpha_normalized	si:7c7209c34468ec5b
-ONT-01	alpha_normalized	si:df99c867bbb9fe9e
+NPL-06	alpha_normalized	si:50c9091b497b8504
+ONT-01	alpha_normalized	si:b66926dbec45d8a2
 ONT-02	alpha_normalized	si:e936eef8f191dd86
 ONT-03	alpha_normalized	si:e4e2632d6fa44dee
 ONT-04	alpha_normalized	si:6d56bb3d31f488b1
@@ -25,14 +25,14 @@ ONT-08	alpha_normalized	si:7f64bc5bc076de38
 ONT-09	alpha_normalized	si:0b7439f68b99863c
 ONT-10	alpha_normalized	si:870e4610f9140bf0
 ONT-11	alpha_normalized	si:1baf5fe1207434b5
-RT-01	alpha_normalized	si:0fb51a22782f3ffc
+RT-01	alpha_normalized	si:388b67c5c15b1520
 RT-02	alpha_normalized	si:5b54230c235f9112
-RT-03	alpha_normalized	si:a94130e4056456ca
+RT-03	alpha_normalized	si:1443ec2c10b6ab09
 RT-04	alpha_normalized	si:8ed34f4077b357da
-RT-05	alpha_normalized	si:52db3282d6c92047
-RT-06	alpha_normalized	si:591293252be262cc
+RT-05	alpha_normalized	si:14139f744110c043
+RT-06	alpha_normalized	si:b2511d3f9bfdb319
 THM-01	alpha_normalized	si:a0a6680fb34fb604
-THM-02	alpha_normalized	si:3a5b5d04f5993cbb
+THM-02	alpha_normalized	si:1f41e874df70e383
 THM-03	alpha_normalized	si:1232daaf7ffc3143
 THM-04	alpha_normalized	si:3e02c6b96925b342
 TID-01	alpha_normalized	si:e69dc3be312090b8

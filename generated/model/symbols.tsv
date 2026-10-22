@@ -1,7 +1,7 @@
 name	kind	arity	count	defined_in
 Affect	function	1	1	TID-01
 D	meta	0	3	
-F	meta	1	12	
+Fmt	predicate	0	2	
 G	meta	0	8	GRA-01
 G_imp	meta	0	1	
 G_orch	meta	0	2	
@@ -23,7 +23,7 @@ accepts	predicate	1	1
 acyclic	predicate	1	1	
 after	function	2	2	
 aligned	predicate	1	1	RT-06
-audit	predicate	1	3	
+audit.run	predicate	1	1	
 audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	1	
 bridge	predicate	2	1	
@@ -54,6 +54,7 @@ edge.all	function	1	2
 effect	predicate	1	1	
 flow.record	function	3	1	
 fold	function	2	2	
+form.of	function	1	2	
 full	function	1	1	
 gate	function	1	1	
 gateway	function	1	1	
@@ -98,7 +99,7 @@ stored	predicate	1	1
 suspect	predicate	2	1	
 syms	function	1	1	
 terms	function	1	2	
-tide	function	1	2	
+tide.run	function	1	1	
 trace	function	1	2	
 view	function	1	1	
 wave	predicate	2	1	TID-02

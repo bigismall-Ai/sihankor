@@ -1,0 +1,56 @@
+# 指纹变更申报：审计／潮汐／公式位 下挂迁移（RUL audit-tide-form）。
+[[rebase]]
+fact_id = "AUD-01"
+old = "si:3d47bc360ff67b85"
+new = "si:0c63f7af6964e896"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "NPL-06"
+old = "si:7c7209c34468ec5b"
+new = "si:50c9091b497b8504"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "ONT-01"
+old = "si:df99c867bbb9fe9e"
+new = "si:b66926dbec45d8a2"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "RT-01"
+old = "si:0fb51a22782f3ffc"
+new = "si:388b67c5c15b1520"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "RT-03"
+old = "si:a94130e4056456ca"
+new = "si:1443ec2c10b6ab09"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "RT-05"
+old = "si:52db3282d6c92047"
+new = "si:14139f744110c043"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "RT-06"
+old = "si:591293252be262cc"
+new = "si:b2511d3f9bfdb319"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"
+
+[[rebase]]
+fact_id = "THM-02"
+old = "si:3a5b5d04f5993cbb"
+new = "si:1f41e874df70e383"
+reason = "audit.run／tide.run／form.of 等迁移"
+ruling = "audit-tide-form"

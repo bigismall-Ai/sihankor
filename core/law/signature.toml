@@ -35,15 +35,24 @@ term = ""
 note = "论域记号：设备集合。"
 
 [[symbol]]
-name = "F"
+name = "Fmt"
 kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "元语言记号：格式域（原 F，ONT-01 用法）。"
+
+[[symbol]]
+name = "form.of"
+kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 type = ""
 term = ""
-note = "元语言记号：域／公式（符号约定声明，同名两义候裁）。"
-
+note = "下挂动词：按视图取公式（RT-03）。"
 [[symbol]]
 name = "G"
 kind = "meta"
@@ -255,15 +264,24 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-06。"
 
 [[symbol]]
-name = "audit"
+name = "audit.run"
 kind = "predicate"
 arity = 1
 defined_in = ""
 status = "proposed"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 2 处（按值引用，不计元数）。"
+note = "下挂动词：审一次（一元）。"
 
+[[symbol]]
+name = "audit.process"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "下挂名词位：审计这件事（零元）。"
 [[symbol]]
 name = "audit_ok"
 kind = "predicate"
@@ -1041,15 +1059,24 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "tide"
+name = "tide.run"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 type = ""
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；另有裸名引用 1 处（按值引用，不计元数）。"
+note = "下挂动词：跑一次潮汐（一元）。"
 
+[[symbol]]
+name = "tide.process"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+type = ""
+term = ""
+note = "下挂名词位：潮汐这个过程（零元）。"
 [[symbol]]
 name = "trace"
 kind = "function"

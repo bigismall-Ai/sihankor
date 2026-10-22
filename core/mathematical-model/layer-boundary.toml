@@ -14,7 +14,7 @@ name = "layer-boundary"
 [[formula]]
 fact_id = "ONT-01"
 semantic_label = "基础件带口"
-expression = "(In : I → F) ∧ (Out : I → F) ∧ sig(i) = (In(i), Out(i))"
+expression = "(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))"
 gloss = "基础件都标明吃进什么、吐出什么。"
 axiom_context = ["AX-CANON-SUBSET"]
 

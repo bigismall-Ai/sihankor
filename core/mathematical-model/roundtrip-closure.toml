@@ -13,7 +13,7 @@ name = "roundtrip-closure"
 [[formula]]
 fact_id = "RT-01"
 semantic_label = "溯源钉版本"
-expression = "src(F) ⊆ M ∧ prov(F) = hash(canon(material))"
+expression = "src(form) ⊆ M ∧ prov(form) = hash(canon(material))"
 gloss = "公式认精矿不认土，认材料的规范格式指纹。"
 derived_from = ["GRA-02"]
 axiom_context = ["AX-HASH"]
@@ -29,7 +29,7 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "RT-03"
 semantic_label = "无走私"
-expression = "∀ v . terms(v) ⊆ terms(src(F(v))) ∪ syms(F(v))"
+expression = "∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))"
 gloss = "人话里的词要么矿里有，要么公式里有。"
 axiom_context = ["AX-LEX"]
 
@@ -44,7 +44,7 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "RT-05"
 semantic_label = "新鲜"
-expression = "stale.test(F) ⟺ prov(F) ≠ cur(material)"
+expression = "stale.test(form) ⟺ prov(form) ≠ cur(material)"
 gloss = "材料改了版，公式这边是算出来的陈旧。"
 derived_from = ["THM-03"]
 axiom_context = ["AX-HASH"]
@@ -52,7 +52,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "RT-06"
 semantic_label = "翻译合拢"
-expression = "aligned(F) ⟺ covered(src(F)) ∧ ¬smuggle(view(F)) ∧ ¬stale.test(F)"
+expression = "aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)"
 gloss = "覆盖齐、无走私、不陈旧，翻译这场潮才合拢。"
 derived_from = ["TID-05", "RT-02", "RT-03"]
 axiom_context = ["AX-PAIRING", "AX-LEX"]
