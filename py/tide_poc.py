@@ -12,6 +12,8 @@
   ✅ 人话：内联 gloss；lint 前哨（禁元数据词／禁日期／一句）；绑版本；stale 为派生量
   ✅ 潮汐：正向闭包、息/消事件、两路独立重算判闭合、commit/rollback、增量＝全量
   ✅ 派生文字视图：模板填充、字节确定、缺格标缺、不回流、与已提交版对表（git HEAD）
+  ✅ 回指列：索引每条公式行印材料断言号（←M-xxx／无锚 ←∅；RT-02/03/04 的输入），
+     照 D 三规矩——两渲字节同、不回流（只读材料册不写账）、不编造（无锚印 ∅ 不造号）
   ✅ 审计两点：结构孤儿、隐边（大潮全档缓做）
   ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）
   ✅ 退人隔离：解析不了的式子默认无签名，不自动记成「人已确认」
@@ -45,6 +47,7 @@ from ruling import check_all as check_ruling_format  # noqa: E402  归一化设�
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "core" / "mathematical-model"
+CLAIMS_PATH = MODEL_DIR / "_material" / "claims.toml"  # 材料断言册（回指列数据源）
 LAW_DIR = ROOT / "core" / "law"
 REBASE_DIR = LAW_DIR / "rebases"  # 指纹变更申报（改既有公式必须留一张）
 GEN_DIR = ROOT / "generated"
@@ -920,15 +923,36 @@ def gloss_state(f: dict):
     return g["gloss"], g["identity"] != f["identity"]
 
 
+def load_claims_map() -> dict[str, list[str]]:
+    """材料断言 → 回指映射：fact_id → [claim id]（升序，确定）。
+
+    只读不写（D：不回流）；缺材料册即抛错——渲染面不许拿「全 ←∅」冒充
+    「没有材料」（D：不编造），缺文件的账由覆盖门（coverage）红。
+    """
+    with open(CLAIMS_PATH, "rb") as f:
+        doc = tomllib.load(f)
+    out: dict[str, list[str]] = {}
+    for c in doc.get("claim", []):
+        for fid in c.get("derived_to", []):
+            out.setdefault(fid, []).append(c["id"])
+    for v in out.values():
+        v.sort()
+    return out
+
+
 def render_index() -> str:
+    """模型索引（正脸）。回指列印该公式行的材料断言号：←M-063,M-064；无锚印 ←∅。"""
+    claims = load_claims_map()
     lines = ["<!-- source: ledger@" + ledger_hash() + " -->",
              "# 潮汐事务 · 模型索引（生成物，勿手改）", ""]
     for fid in sorted(REG):
         f = REG[fid]
         g, stale = gloss_state(f)
         gs = "〔缺〕" if g is None else (("〔陈旧〕" + g) if stale else g)
+        refs = claims.get(fid, [])
+        back = "←" + ",".join(refs) if refs else "←∅"
         lines.append(f"- {fid}｜{f['label']}｜{f['tier']}｜`{f['expr']}`｜"
-                     f"人话：{gs}｜公理：{'、'.join(f['ctx'])}")
+                     f"人话：{gs}｜公理：{'、'.join(f['ctx'])}｜回指：{back}")
     return "\n".join(lines) + "\n"
 
 
