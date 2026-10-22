@@ -44,8 +44,8 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "GRA-06"
 semantic_label = "有环"
-expression = "cycle(G) ⟺ ∃ x . x ∈ closure(G, x)"
-gloss = "沿着边能绕回自己，就是有环。"
+expression = "cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)"
+gloss = "有一条边出去、又能绕回自己，就是有环。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
@@ -71,14 +71,6 @@ expression = "derived_from(d, x) ⟺ d ∈ closure(G_prov, x)"
 gloss = "派生就是落在血缘闭包里。"
 derived_from = ["GRA-02"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
-
-[[formula]]
-fact_id = "GRA-11"
-semantic_label = "派生即血缘"
-expression = "derived(d, x) ⟺ derived_from(d, x)"
-gloss = "派生与血缘说的是同一条边。"
-derived_from = ["GRA-10"]
-axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "GRA-12"
@@ -157,8 +149,8 @@ axiom_context = ["AX-HASH", "AX-PAIRING"]
 [[formula]]
 fact_id = "TID-10"
 semantic_label = "一涨一落成对"
-expression = "paired(x) ⟺ ∀ p . ∀ u . flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L"
-gloss = "有涨必有落，回执一条不少。"
+expression = "paired(x) ⟺ ∀ p . ∀ u . p ∈ closure(G, x) → (flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L)"
+gloss = "波及面内每条涨潮步都有对上的回执，一条不少。"
 derived_from = ["TID-04"]
 axiom_context = ["AX-PAIRING", "AX-APPEND"]
 
@@ -175,16 +167,8 @@ fact_id = "TID-12"
 semantic_label = "重算全过"
 expression = "pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))"
 gloss = "波及到的每点重算都对得上。"
-derived_from = ["TID-06"]
+derived_from = ["TID-01", "TID-02"]
 axiom_context = ["AX-HASH", "AX-PAIRING"]
-
-[[formula]]
-fact_id = "TID-13"
-semantic_label = "手写身份"
-expression = "handwritten(x) ⟺ ¬parseable(x)"
-gloss = "解析不了，身份只好手写。"
-derived_from = ["NPL-11"]
-axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "TID-14"
@@ -265,8 +249,8 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "AUD-06"
 semantic_label = "只看不改"
-expression = "readonly(x) ⟺ hash(L0) = hash(L1)"
-gloss = "跑完账本头没变，就是只看不改。"
+expression = "readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))"
+gloss = "跑完账本里它写的那一片没变，就是只看不改。"
 axiom_context = ["AX-HASH", "AX-APPEND"]
 
 [[formula]]

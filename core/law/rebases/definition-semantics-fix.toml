@@ -1,0 +1,78 @@
+# 指纹变更申报：定义批语义修复（RUL definition-semantics-fix）。
+# 改定义必逐条登记「旧→新」；上游身份变而下文未动的，一并申报。
+[[rebase]]
+fact_id = "ONT-13"
+old = "si:987f81313e08a6db"
+new = "si:5722d428db6d5daa"
+reason = "Rep 改生成元口径（换形／投影／归一），不再用「非效应」二分"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "ONT-18"
+old = "si:ad7285c35730d376"
+new = "si:e5d4af1b84cd0e1b"
+reason = "convert 加可逆条件（∃j. after(j,i)=id），与 ONT-06 对齐"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "ONT-19"
+old = "si:b25177a701024bc8"
+new = "si:18ff3ecc8f37cbae"
+reason = "project 加幂等条件（after(i,i)=i），与 ONT-07 对齐"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "ONT-20"
+old = "si:525fcb2af3500d8a"
+new = "si:6c9df2dc7565c273"
+reason = "normalize 改论输出口 Out（不是跑出值 out），并带幂等"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "TID-10"
+old = "si:f3bc89574824ba62"
+new = "si:a06e6cc9c42463e0"
+reason = "paired 的量化域收到 x 的波及闭包，不再落成全局常数"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "TID-12"
+old = "si:dbd3f6b37731d404"
+new = "si:981da198de0856f0"
+reason = "上游 TID-06 改挂 TID-01／TID-02，断开 TID-05↔12↔06 定义环"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "AUD-06"
+old = "si:8364ad40ba6e5a8b"
+new = "si:19ea7127b2fa97ce"
+reason = "readonly 按 x 的写入面切账本比指纹（slice 代 ⌉），不再拿全账本头冒充"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "AUD-08"
+old = "si:67ab7f7cc8c42872"
+new = "si:c1c7c2999b245733"
+reason = "上游 AUD-06 身份变；本条文本未动"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "GRA-06"
+old = "si:7eabf0c423844750"
+new = "si:1abd466c1c55f1bb"
+reason = "cycle 去自反闭包（原式恒真），改写「出边＋回得来」的非空边路"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "GRA-07"
+old = "si:a4d534e0fa8472cc"
+new = "si:609b6776404c9042"
+reason = "上游 GRA-06 身份变；本条文本未动"
+ruling = "definition-semantics-fix"
+
+[[rebase]]
+fact_id = "GRA-08"
+old = "si:f7def77a3153cdaa"
+new = "si:33d53c70d7a20251"
+reason = "上游 GRA-07 身份变；本条文本未动"
+ruling = "definition-semantics-fix"

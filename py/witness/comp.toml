@@ -200,7 +200,7 @@ name = "Rep"
 args = ["E1"]
 value = false
 
-# —— 批一（承重墙）：TID-09／TID-10／TID-11／TID-12／GRA-10／GRA-11 ——
+# —— 批一（承重墙）：TID-09／TID-10／TID-11／TID-12／GRA-10 ——
 
 [[case]]
 id = "B1-01"
@@ -230,13 +230,18 @@ value = true
 id = "B1-02"
 fact = "TID-10"
 expected = true
-note = "有涨必有落：每条涨潮步都有对上的回执。"
+note = "有涨必有落：波及闭包内每条涨潮步都有对上的回执。"
 [case.assign]
 x = "x1"
+G = "G1"
 L = ["r1", "r2"]
 [case.domains]
 p = ["p1"]
 u = ["u1"]
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = ["p1"]
 [[case.fn]]
 name = "out"
 args = ["p1"]
@@ -269,10 +274,15 @@ expected = false
 note = "缺一张回执：落潮没落全。"
 [case.assign]
 x = "x1"
+G = "G1"
 L = ["r1", "r2"]
 [case.domains]
 p = ["p1"]
 u = ["u1"]
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = ["p1"]
 [[case.fn]]
 name = "out"
 args = ["p1"]
@@ -393,23 +403,6 @@ name = "derived_from"
 args = ["d1", "x1"]
 value = true
 
-[[case]]
-id = "B1-07"
-fact = "GRA-11"
-expected = true
-note = "派生与血缘同一条边，两头同真。"
-[case.assign]
-d = "d1"
-x = "x1"
-[[case.fn]]
-name = "derived_from"
-args = ["d1", "x1"]
-value = true
-[[case.fn]]
-name = "derived"
-args = ["d1", "x1"]
-value = true
-
 # —— 批二（组件）：ONT-12／13／15／16／17／18／19／20 ——
 
 [[case]]
@@ -433,12 +426,20 @@ value = true
 id = "B2-02"
 fact = "ONT-13"
 expected = true
-note = "基础件且不是效应件，就是表示件。"
+note = "基础件里的换形生成元，就是表示件。"
 [case.assign]
 i = "i1"
 I = ["i1"]
 [[case.fn]]
-name = "effect"
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
 args = ["i1"]
 value = false
 [[case.fn]]
@@ -455,13 +456,46 @@ note = "不在基础件集合里：再怎么像也不是表示件。"
 i = "i1"
 I = ["i2"]
 [[case.fn]]
-name = "effect"
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
 args = ["i1"]
 value = false
 [[case.fn]]
 name = "Rep"
 args = ["i1"]
 value = true
+
+[[case]]
+id = "B2-03N"
+fact = "ONT-13"
+expected = true
+note = "基础件里三个生成元都不是：式右为假，Rep 记假，两边相符。"
+[case.assign]
+i = "i1"
+I = ["i1"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "Rep"
+args = ["i1"]
+value = false
 
 [[case]]
 id = "B2-04"
@@ -535,9 +569,12 @@ value = true
 id = "B2-08"
 fact = "ONT-18"
 expected = true
-note = "入口出口格式不同，是换形。"
+note = "口不同且换得回来，是换形。"
 [case.assign]
 i = "i1"
+id = "id1"
+[case.domains]
+j = ["j1"]
 [[case.fn]]
 name = "In"
 args = ["i1"]
@@ -547,15 +584,46 @@ name = "Out"
 args = ["i1"]
 value = "f2"
 [[case.fn]]
+name = "after"
+args = ["j1", "i1"]
+value = "id1"
+[[case.fn]]
 name = "convert"
 args = ["i1"]
 value = true
 
 [[case]]
+id = "B2-08N"
+fact = "ONT-18"
+expected = true
+note = "口不同但换不回来：式右为假，convert 也记假。"
+[case.assign]
+i = "i1"
+id = "id1"
+[case.domains]
+j = ["j1"]
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f2"
+[[case.fn]]
+name = "after"
+args = ["j1", "i1"]
+value = "x9"
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = false
+
+[[case]]
 id = "B2-09"
 fact = "ONT-19"
 expected = true
-note = "同口进出，是投影。"
+note = "同口进出且投两次如一次，是投影。"
 [case.assign]
 i = "i1"
 [[case.fn]]
@@ -567,19 +635,47 @@ name = "Out"
 args = ["i1"]
 value = "f1"
 [[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "i1"
+[[case.fn]]
 name = "project"
 args = ["i1"]
 value = true
 
 [[case]]
-id = "B2-10"
-fact = "ONT-20"
+id = "B2-09N"
+fact = "ONT-19"
 expected = true
-note = "输出已是规范形，是归一。"
+note = "同口但不幂等：式右为假，project 也记假。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "out"
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "z9"
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+
+[[case]]
+id = "B2-10"
+fact = "ONT-20"
+expected = true
+note = "输出口已是规范形且归一再归一不变，是归一。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "Out"
 args = ["i1"]
 value = "o1"
 [[case.fn]]
@@ -587,9 +683,37 @@ name = "canon"
 args = ["o1"]
 value = "o1"
 [[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "i1"
+[[case.fn]]
 name = "normalize"
 args = ["i1"]
 value = true
+
+[[case]]
+id = "B2-10N"
+fact = "ONT-20"
+expected = true
+note = "输出现范但归一再归一会变：式右为假，normalize 也记假。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "o1"
+[[case.fn]]
+name = "canon"
+args = ["o1"]
+value = "o1"
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "z9"
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = false
 
 # —— 批三（结构判据）：GRA-06／07／08／12、ONT-21、NPL-14、RT-07～10、AUD-10 ——
 
@@ -597,23 +721,47 @@ value = true
 id = "B3-01"
 fact = "GRA-06"
 expected = true
-note = "n2 能绕回自己，这张图有环。"
+note = "n1 有一条边到 n2，而 n2 能走回 n1：非空边路成环。"
 [case.assign]
 G = "G1"
 [case.domains]
-x = ["n1", "n2"]
+x = ["n1"]
+y = ["n2"]
+[[case.fn]]
+name = "edge"
+args = ["n1", "n2"]
+value = true
 [[case.fn]]
 name = "closure"
 args = ["G1", "n1"]
-value = []
-[[case.fn]]
-name = "closure"
-args = ["G1", "n2"]
-value = ["n2"]
+value = ["n1", "n2"]
 [[case.fn]]
 name = "cycle"
 args = ["G1"]
 value = true
+
+[[case]]
+id = "B3-01N"
+fact = "GRA-06"
+expected = true
+note = "有边出去但走不回来：式右为假，图不算有环。"
+[case.assign]
+G = "G1"
+[case.domains]
+x = ["n1"]
+y = ["n2"]
+[[case.fn]]
+name = "edge"
+args = ["n1", "n2"]
+value = true
+[[case.fn]]
+name = "closure"
+args = ["G1", "n1"]
+value = ["n1"]
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = false
 
 [[case]]
 id = "B3-02"
@@ -871,7 +1019,7 @@ name = "witnessed"
 args = ["e1"]
 value = true
 
-# —— 批四（账与动作）：NPL-07～13、TID-13／14、AUD-06／07／08 ——
+# —— 批四（账与动作）：NPL-07～13、TID-14、AUD-06／07／08 ——
 
 [[case]]
 id = "B4-01"
@@ -1012,22 +1160,6 @@ args = ["i1"]
 value = true
 
 [[case]]
-id = "B4-08"
-fact = "TID-13"
-expected = true
-note = "解析不了，身份只能手写。"
-[case.assign]
-x = "x1"
-[[case.fn]]
-name = "parseable"
-args = ["x1"]
-value = false
-[[case.fn]]
-name = "handwritten"
-args = ["x1"]
-value = true
-
-[[case]]
 id = "B4-09"
 fact = "TID-14"
 expected = true
@@ -1047,23 +1179,61 @@ value = "commit"
 id = "B4-10"
 fact = "AUD-06"
 expected = true
-note = "跑完账本头没动，只看不改。"
+note = "跑完它写的那一片账没变，只看不改。"
 [case.assign]
 x = "audit"
 L0 = "l0"
 L1 = "l1"
 [[case.fn]]
+name = "slice"
+args = ["l0", "audit"]
+value = "s0"
+[[case.fn]]
+name = "slice"
+args = ["l1", "audit"]
+value = "s1"
+[[case.fn]]
 name = "hash"
-args = ["l0"]
+args = ["s0"]
 value = "h1"
 [[case.fn]]
 name = "hash"
-args = ["l1"]
+args = ["s1"]
 value = "h1"
 [[case.fn]]
 name = "readonly"
 args = ["audit"]
 value = true
+
+[[case]]
+id = "B4-10N"
+fact = "AUD-06"
+expected = true
+note = "它写的那一片变了：式右为假，readonly 也记假。"
+[case.assign]
+x = "audit"
+L0 = "l0"
+L1 = "l1"
+[[case.fn]]
+name = "slice"
+args = ["l0", "audit"]
+value = "s0"
+[[case.fn]]
+name = "slice"
+args = ["l1", "audit"]
+value = "s1"
+[[case.fn]]
+name = "hash"
+args = ["s0"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["s1"]
+value = "h2"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = false
 
 [[case]]
 id = "B4-11"

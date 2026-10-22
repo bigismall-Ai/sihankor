@@ -62,8 +62,8 @@ derived_to = ["GRA-10"]
 id = "M-009"
 text = "派生与血缘说的是同一条边。"
 terms = ["连线"]
-disposition = "derived"
-derived_to = ["GRA-11"]
+disposition = "pending"
+note = "GRA-11 已撤回（纯改名、占用词根），本条暂无可落公式，候正名后再炼。"
 
 [[claim]]
 id = "M-010"
@@ -251,8 +251,8 @@ derived_to = ["NPL-13"]
 id = "M-036"
 text = "解析不了，身份只好手写。"
 terms = []
-disposition = "derived"
-derived_to = ["TID-13"]
+disposition = "pending"
+note = "TID-13 已撤回（人工命名不等于不可解析），本条暂无可落公式，候独立判据。"
 
 [[claim]]
 id = "M-037"

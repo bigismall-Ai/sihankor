@@ -1,4 +1,4 @@
-<!-- source: ledger@fec9c05c2c2c1f1e -->
+<!-- source: ledger@a75854a23a30ea6d -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING
@@ -6,7 +6,7 @@
 - AUD-03｜死边｜alpha_normalized｜`dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)`｜人话：挂了名从没跑过的边。｜公理：AX-PAIRING
 - AUD-04｜隐边｜alpha_normalized｜`hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G)`｜人话：真跑过却没挂名的边。｜公理：AX-PAIRING
 - AUD-05｜双向对齐｜alpha_normalized｜`audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G`｜人话：账与回执两头都要对得上。｜公理：AX-PAIRING
-- AUD-06｜只看不改｜alpha_normalized｜`readonly(x) ⟺ hash(L0) = hash(L1)`｜人话：跑完账本头没变，就是只看不改。｜公理：AX-HASH、AX-APPEND
+- AUD-06｜只看不改｜alpha_normalized｜`readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))`｜人话：跑完账本里它写的那一片没变，就是只看不改。｜公理：AX-HASH、AX-APPEND
 - AUD-07｜跑两遍一个样｜alpha_normalized｜`idempotent(x) ⟺ after(x, x) = x`｜人话：连跑两遍跟跑一遍一个样。｜公理：AX-CANON-SUBSET
 - AUD-08｜审一次｜alpha_normalized｜`audit.run(x) ⟺ readonly(x) ∧ idempotent(x)`｜人话：审一次就是只看不改且再跑照旧。｜公理：AX-PAIRING
 - AUD-10｜跑过｜alpha_normalized｜`witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L`｜人话：账本里有过它流出的那一步。｜公理：AX-PAIRING
@@ -14,11 +14,10 @@
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH
 - GRA-04｜锁死无环｜alpha_normalized｜`cycle(plan) → reject(plan) ∧ acyclic(G)`｜人话：编排出环，当场拒绝。｜公理：AX-CANON-SUBSET
-- GRA-06｜有环｜alpha_normalized｜`cycle(G) ⟺ ∃ x . x ∈ closure(G, x)`｜人话：沿着边能绕回自己，就是有环。｜公理：AX-CANON-SUBSET
+- GRA-06｜有环｜alpha_normalized｜`cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)`｜人话：有一条边出去、又能绕回自己，就是有环。｜公理：AX-CANON-SUBSET
 - GRA-07｜无环｜alpha_normalized｜`acyclic(G) ⟺ ¬cycle(G)`｜人话：绕不回自己，就是无环。｜公理：AX-CANON-SUBSET
 - GRA-08｜三族无环｜alpha_normalized｜`dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)`｜人话：三族各自无环，整张图才是 DAG。｜公理：AX-CANON-SUBSET
 - GRA-10｜血缘认上游｜alpha_normalized｜`derived_from(d, x) ⟺ d ∈ closure(G_prov, x)`｜人话：派生就是落在血缘闭包里。｜公理：AX-APPEND、AX-HASH
-- GRA-11｜派生即血缘｜alpha_normalized｜`derived(d, x) ⟺ derived_from(d, x)`｜人话：派生与血缘说的是同一条边。｜公理：AX-CANON-SUBSET
 - GRA-12｜判退｜alpha_normalized｜`reject(x) ⟺ Tide(x) = rollback(x)`｜人话：判退就是不落账，退回重来。｜公理：AX-CANON-SUBSET
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA
@@ -46,13 +45,13 @@
 - ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET
 - ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP
 - ONT-12｜无输入即效应｜alpha_normalized｜`effect(i) ⟺ In(i) = nil`｜人话：没有输入口，只把世界读进来。｜公理：AX-CANON-SUBSET
-- ONT-13｜表示件即非效应｜alpha_normalized｜`Rep(i) ⟺ i ∈ I ∧ ¬effect(i)`｜人话：基础件里不碰世界的就是表示件。｜公理：AX-REP
+- ONT-13｜表示件即生成元｜alpha_normalized｜`Rep(i) ⟺ i ∈ I ∧ (convert(i) ∨ project(i) ∨ normalize(i))`｜人话：表示件就是基础件里换形、投影、归一的生成元。｜公理：AX-REP
 - ONT-15｜计划排的都是设备｜alpha_normalized｜`plan.component(c) ⟺ plan.of(c) ⊆ D`｜人话：计划里排的都是设备才算组件计划。｜公理：AX-CANON-SUBSET
 - ONT-16｜参数即规格非空｜alpha_normalized｜`param(c) ⟺ spec(c) ≠ nil`｜人话：规格里写着可调的值，就是参数。｜公理：AX-CANON-SUBSET
 - ONT-17｜验收即挂门｜alpha_normalized｜`accepts(c) ⟺ gate(c) ≠ nil`｜人话：组件自带一道验收门。｜公理：AX-CANON-SUBSET
-- ONT-18｜换形即口不同｜alpha_normalized｜`convert(i) ⟺ In(i) ≠ Out(i)`｜人话：入口出口格式不同，就是换形。｜公理：AX-REP
-- ONT-19｜投影即同口进出｜alpha_normalized｜`project(i) ⟺ In(i) = Out(i)`｜人话：同一个口进、同一个口出，就是投影。｜公理：AX-REP
-- ONT-20｜归一即输出规范｜alpha_normalized｜`normalize(i) ⟺ canon(out(i)) = out(i)`｜人话：吐出来的已经是规范形，就是归一。｜公理：AX-REP
+- ONT-18｜换形即口不同且可逆｜alpha_normalized｜`convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id`｜人话：口不同且换得回来，才是换形。｜公理：AX-REP
+- ONT-19｜投影即同口且幂等｜alpha_normalized｜`project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i`｜人话：同口进出且投两次如一次，才是投影。｜公理：AX-REP
+- ONT-20｜归一即输出规范且幂等｜alpha_normalized｜`normalize(i) ⟺ canon(Out(i)) = Out(i) ∧ after(i, i) = i`｜人话：输出已是规范形且归一再归一不变，才是归一。｜公理：AX-REP
 - ONT-21｜桥接两形｜alpha_normalized｜`bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2`｜人话：两头格式不同、由换形件接上，就是桥。｜公理：AX-REP
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING
@@ -77,8 +76,7 @@
 - TID-07｜账本可判闭合｜alpha_normalized｜`closed.value = fold(L, closure_check)`｜人话：合没合拢，重放账本就能判。｜公理：AX-PAIRING、AX-HASH
 - TID-08｜手写不上游｜alpha_normalized｜`handwritten(x) → ¬∃ d . derived_from(d, x)`｜人话：手写身份证不能当上游。｜公理：AX-CANON-SUBSET
 - TID-09｜收下即对上｜alpha_normalized｜`accept(e) ⟺ hash(consumed(e)) = hash(out(e))`｜人话：回执收到的值与发出的值指纹相同。｜公理：AX-HASH、AX-PAIRING
-- TID-10｜一涨一落成对｜alpha_normalized｜`paired(x) ⟺ ∀ p . ∀ u . flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L`｜人话：有涨必有落，回执一条不少。｜公理：AX-PAIRING、AX-APPEND
+- TID-10｜一涨一落成对｜alpha_normalized｜`paired(x) ⟺ ∀ p . ∀ u . p ∈ closure(G, x) → (flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L)`｜人话：波及面内每条涨潮步都有对上的回执，一条不少。｜公理：AX-PAIRING、AX-APPEND
 - TID-11｜边上全收｜alpha_normalized｜`hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)`｜人话：边上每条回执都判收下。｜公理：AX-HASH、AX-PAIRING
 - TID-12｜重算全过｜alpha_normalized｜`pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))`｜人话：波及到的每点重算都对得上。｜公理：AX-HASH、AX-PAIRING
-- TID-13｜手写身份｜alpha_normalized｜`handwritten(x) ⟺ ¬parseable(x)`｜人话：解析不了，身份只好手写。｜公理：AX-CANON-SUBSET
 - TID-14｜跑一次潮｜alpha_normalized｜`tide.run(x) = Tide(x)`｜人话：跑一次潮，落出这一潮的结论。｜公理：AX-PAIRING、AX-HASH

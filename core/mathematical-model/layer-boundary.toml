@@ -102,9 +102,9 @@ axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "ONT-13"
-semantic_label = "表示件即非效应"
-expression = "Rep(i) ⟺ i ∈ I ∧ ¬effect(i)"
-gloss = "基础件里不碰世界的就是表示件。"
+semantic_label = "表示件即生成元"
+expression = "Rep(i) ⟺ i ∈ I ∧ (convert(i) ∨ project(i) ∨ normalize(i))"
+gloss = "表示件就是基础件里换形、投影、归一的生成元。"
 derived_from = ["ONT-08"]
 axiom_context = ["AX-REP"]
 
@@ -131,23 +131,23 @@ axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "ONT-18"
-semantic_label = "换形即口不同"
-expression = "convert(i) ⟺ In(i) ≠ Out(i)"
-gloss = "入口出口格式不同，就是换形。"
+semantic_label = "换形即口不同且可逆"
+expression = "convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id"
+gloss = "口不同且换得回来，才是换形。"
 axiom_context = ["AX-REP"]
 
 [[formula]]
 fact_id = "ONT-19"
-semantic_label = "投影即同口进出"
-expression = "project(i) ⟺ In(i) = Out(i)"
-gloss = "同一个口进、同一个口出，就是投影。"
+semantic_label = "投影即同口且幂等"
+expression = "project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i"
+gloss = "同口进出且投两次如一次，才是投影。"
 axiom_context = ["AX-REP"]
 
 [[formula]]
 fact_id = "ONT-20"
-semantic_label = "归一即输出规范"
-expression = "normalize(i) ⟺ canon(out(i)) = out(i)"
-gloss = "吐出来的已经是规范形，就是归一。"
+semantic_label = "归一即输出规范且幂等"
+expression = "normalize(i) ⟺ canon(Out(i)) = Out(i) ∧ after(i, i) = i"
+gloss = "输出已是规范形且归一再归一不变，才是归一。"
 axiom_context = ["AX-REP"]
 
 [[formula]]
