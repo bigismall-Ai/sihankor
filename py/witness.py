@@ -126,12 +126,30 @@ def load_claims(path: Path) -> list[dict]:
 # 二、求值：AST × 有限赋值 → 布尔
 # ==========================================================================
 def key(v) -> str:
-    """解释表的实参键：按值的规范文本比对，类型混不得。"""
+    """解释表的实参键：按值的结构规范文本比对，类型混不得。
+
+    列表与元组按同一种结构记（TOML 只有数组，公式里的元组必须能对上）；
+    逐项递归，长度与次序都进键——顺序不同即不同值。
+    """
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, (str, int, float)):
         return str(v)
-    raise EvalError(f"实参不许是集合或元组：{v!r}")
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(key(x) for x in v) + "]"
+    raise EvalError(f"解释表不支持这种实参：{v!r}")
+
+
+def as_num(v, where: str):
+    """算术操作数：只收数字；布尔、字符串、集合一律报错，不静默转型。"""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise EvalError(f"{where} 不是数字：{v!r}")
+    return v
+
+
+def eval_num(text: str):
+    """数字字面量：整数读成 int，带小数点读成 float（字符串不做算术）。"""
+    return int(text) if text.isdigit() else float(text)
 
 
 def as_bool(v, where: str) -> bool:
@@ -149,7 +167,7 @@ def as_coll(v, where: str):
 def ev(n, asg: dict, fns: dict, domains: dict):
     k = n[0]
     if k == "num":
-        return n[1]
+        return eval_num(n[1])
     if k == "id":
         if n[1] not in asg:
             raise EvalError(f"自由变量未赋值：{n[1]}")
@@ -162,7 +180,12 @@ def ev(n, asg: dict, fns: dict, domains: dict):
     if k == "tuple":
         return tuple(ev(a, asg, fns, domains) for a in n[1])
     if k == "type":
-        raise EvalError("类型标注不参与求值")
+        # 类型标注求值时不参与布尔判定：声明位（裸名／套用）按注释处理，记真；
+        # 但若标注裹住的是可求布尔式（合取、比较、量词），照常求值——
+        # 否则整条公式会被一条类型注释吞成恒真。
+        if n[1][0] in ("bin", "un", "quant"):
+            return ev(n[1], asg, fns, domains)
+        return True
     if k == "un":
         return not as_bool(ev(n[2], asg, fns, domains), "¬ 的操作数")
     if k == "quant":
@@ -186,6 +209,24 @@ def ev(n, asg: dict, fns: dict, domains: dict):
             a = {key(x) for x in as_coll(ev(n[2], asg, fns, domains), "⊆ 左式")}
             b = {key(x) for x in as_coll(ev(n[3], asg, fns, domains), "⊆ 右式")}
             return a <= b
+        if op == "∪":
+            a = as_coll(ev(n[2], asg, fns, domains), "∪ 左式")
+            b = as_coll(ev(n[3], asg, fns, domains), "∪ 右式")
+            out, seen = [], set()
+            for x in a + b:
+                kk = key(x)
+                if kk not in seen:
+                    seen.add(kk)
+                    out.append(x)
+            return out
+        if op in ("+", "*"):
+            a = ev(n[2], asg, fns, domains)
+            b = ev(n[3], asg, fns, domains)
+            if op == "+" and isinstance(a, str) and isinstance(b, str):
+                return a + b            # 字符串拼接：按需；混型仍报错
+            a = as_num(a, f"{op} 左式")
+            b = as_num(b, f"{op} 右式")
+            return a + b if op == "+" else a * b
         if op in ("≤", "≥", "<", ">"):
             a = ev(n[2], asg, fns, domains)
             b = ev(n[3], asg, fns, domains)
@@ -227,7 +268,7 @@ def eval_formula(expr: str, case: dict) -> bool:
     if tier != "alpha_normalized":
         raise EvalError(f"式子解析不了，见证做不了：{expr}")
     ast = tp.Parser(tp.tokenize(expr)).parse()
-    fns = {(row["name"], tuple(str(a) for a in row.get("args", []))): row["value"]
+    fns = {(row["name"], tuple(key(a) for a in row.get("args", []))): row["value"]
            for row in case.get("fn", [])}
     domains = case.get("domains", {})
     asg = case.get("assign", {})
@@ -235,7 +276,115 @@ def eval_formula(expr: str, case: dict) -> bool:
 
 
 # ==========================================================================
-# 三、跑夹具
+# 三、求值器自测：五项扩展各给正反小测（不必借模型书，直接喂式子）
+# ==========================================================================
+def _row(name: str, args: list, value):
+    return {"name": name, "args": args, "value": value}
+
+
+def eval_selftest() -> list[tuple[str, bool, str]]:
+    """每项扩展都验正反两面；边界要求报错就必须报错，不许静默。"""
+    specs = [
+        # ∪：集合去重并集，先左后右、首次出现
+        {"label": "∪ 正：去重并集保首次出现序",
+         "expr": "G = G_imp ∪ G_orch ∪ G_prov",
+         "assign": {"G": ["a", "b", "c"], "G_imp": ["a"],
+                    "G_orch": ["b"], "G_prov": ["a", "c"]},
+         "expect": True},
+        {"label": "∪ 反：结果次序不同即假",
+         "expr": "G = G_imp ∪ G_orch ∪ G_prov",
+         "assign": {"G": ["a", "c", "b"], "G_imp": ["a"],
+                    "G_orch": ["b"], "G_prov": ["a", "c"]},
+         "expect": False},
+        {"label": "∪ 边界：非集合操作数报错",
+         "expr": "G = G_imp ∪ 1",
+         "assign": {"G_imp": ["a"]},
+         "expect": "error"},
+        # +、*：只对数字；+ 另许字符串拼接；越界类型报错
+        {"label": "+ × 正：算术优先级",
+         "expr": "1 + 2 * 3 = 7", "assign": {}, "expect": True},
+        {"label": "+ × 反：结果不等即假",
+         "expr": "1 + 2 * 3 = 9", "assign": {}, "expect": False},
+        {"label": "+ 正：字符串拼接",
+         "expr": "src(x) + src(y) = src(z)",
+         "assign": {"x": "x1", "y": "y1"},
+         "fn": [_row("src", ["x1"], "a"), _row("src", ["y1"], "b"),
+                _row("src", ["z1"], "ab")],
+         "assign_more": {"z": "z1"},
+         "expect": True},
+        {"label": "+ 边界：数字与字符串混型报错",
+         "expr": "nm(x) + 1 = 2",
+         "assign": {"x": "x1"},
+         "fn": [_row("nm", ["x1"], "a")],
+         "expect": "error"},
+        # 元组等值：结构逐项比，长度不等即假
+        {"label": "元组 正：逐项相等",
+         "expr": "(a, b) = (c, d)",
+         "assign": {"a": "1", "b": "2", "c": "1", "d": "2"},
+         "expect": True},
+        {"label": "元组 反：一项不同即假",
+         "expr": "(a, b) = (c, d)",
+         "assign": {"a": "1", "b": "2", "c": "1", "d": "9"},
+         "expect": False},
+        {"label": "元组 反：长度不等即假",
+         "expr": "(a, b) = (c, d, e)",
+         "assign": {"a": "1", "b": "2", "c": "1", "d": "2", "e": "3"},
+         "expect": False},
+        # 类型标注：声明位按注释，裹住的布尔式照常求值
+        {"label": "类型 正：声明旁置，其余照算",
+         "expr": "(x : I → Fmt) ∧ x = x",
+         "assign": {"x": "i1"}, "expect": True},
+        {"label": "类型 反：注释不把假式救成真",
+         "expr": "(x : I → Fmt) ∧ x = y",
+         "assign": {"x": "i1", "y": "i2"}, "expect": False},
+        {"label": "类型 反：裹住布尔式仍求值",
+         "expr": "(x = y : Prop)",
+         "assign": {"x": "i1", "y": "i2"}, "expect": False},
+        # 集合当实参：列表按结构进解释表
+        {"label": "集合实参 正：列表按结构命中",
+         "expr": "gateway(plan.of(c)) = compose(c)",
+         "assign": {"c": "c1"},
+         "fn": [_row("plan.of", ["c1"], ["d1", "d2"]),
+                _row("gateway", [["d1", "d2"]], "G1"),
+                _row("compose", ["c1"], "G1")],
+         "expect": True},
+        {"label": "集合实参 反：结构不同不命中（缺项即红）",
+         "expr": "gateway(plan.of(c)) = compose(c)",
+         "assign": {"c": "c1"},
+         "fn": [_row("plan.of", ["c1"], ["d1", "d2"]),
+                _row("gateway", [["d2", "d1"]], "G1"),
+                _row("compose", ["c1"], "G1")],
+         "expect": "error"},
+        {"label": "集合实参 反：命中但值不同即假",
+         "expr": "gateway(plan.of(c)) = compose(c)",
+         "assign": {"c": "c1"},
+         "fn": [_row("plan.of", ["c1"], ["d1", "d2"]),
+                _row("gateway", [["d1", "d2"]], "G2"),
+                _row("compose", ["c1"], "G1")],
+         "expect": False},
+    ]
+    out: list[tuple[str, bool, str]] = []
+    for s in specs:
+        name = f"求值自测·{s['label']}"
+        asg = dict(s.get("assign", {}))
+        asg.update(s.get("assign_more", {}))
+        case = {"assign": asg, "fn": s.get("fn", []), "domains": {}}
+        try:
+            got = eval_formula(s["expr"], case)
+        except EvalError as e:
+            ok = s["expect"] == "error"
+            out.append((name, ok, "" if ok else f"意外报错：{e}"))
+            continue
+        if s["expect"] == "error":
+            out.append((name, False, f"应报错却得 {got}"))
+        else:
+            ok = got == s["expect"]
+            out.append((name, ok, "" if ok else f"得 {got}，期望 {s['expect']}"))
+    return out
+
+
+# ==========================================================================
+# 四、跑夹具
 # ==========================================================================
 def run_case(case: dict, formulas: dict, flip: bool = False) -> tuple[bool, str]:
     fid = case["fact"]
@@ -339,6 +488,7 @@ def main(argv: list[str]) -> int:
             if ok:
                 dead.append(c["id"])
         results.append(("自测·每条期望取反必红", not dead, "、".join(dead)))
+        results += eval_selftest()
 
     for name, ok, detail in results:
         line = f"  [{'PASS' if ok else 'FAIL'}] {name}"

@@ -2,14 +2,4 @@
 [legacy]
 ruling = "structure-and-rt"
 reason = "本批前存量；材料与见证候补，不设永久豁免"
-fact_ids = [
-  "ONT-01",
-  "ONT-03",
-  "ONT-04",
-  "ONT-05",
-  "ONT-08",
-  "NPL-01",
-  "RT-03",
-  "GRA-01",
-  "THM-01",
-]
+fact_ids = []

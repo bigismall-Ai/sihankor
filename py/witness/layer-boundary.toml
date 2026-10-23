@@ -196,3 +196,213 @@ value = false
 name = "Rep"
 args = ["i1"]
 value = false
+
+# —— 存量补誊（ONT-01／03／04／05／08）：类型标注、元组等值、集合当实参 ——
+
+[[case]]
+id = "LB-10"
+fact = "ONT-01"
+expected = true
+note = "两口标注旁置；sig 正对上进出两口，基础件带口成立。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["in1", "out1"]
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "in1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "out1"
+
+[[case]]
+id = "LB-11"
+fact = "ONT-01"
+expected = false
+note = "出口对不上 sig：类型标注不参与判定，sig 这半边照常承重。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["in1", "out1"]
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "in1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "outX"
+
+[[case]]
+id = "LB-12"
+fact = "ONT-03"
+expected = true
+note = "总台拼出的正是计划本身，且计划里的两台都在设备域内。"
+[case.assign]
+c = "c1"
+D = ["d1", "d2"]
+[[case.fn]]
+name = "compose"
+args = ["c1"]
+value = "G1"
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1", "d2"]
+[[case.fn]]
+name = "gateway"
+args = [["d1", "d2"]]
+value = "G1"
+
+[[case]]
+id = "LB-13"
+fact = "ONT-03"
+expected = false
+note = "计划里混进非设备 x1：总台拼得对，但计划不在设备域内。"
+[case.assign]
+c = "c1"
+D = ["d1", "d2"]
+[[case.fn]]
+name = "compose"
+args = ["c1"]
+value = "G1"
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1", "x1"]
+[[case.fn]]
+name = "gateway"
+args = [["d1", "x1"]]
+value = "G1"
+
+[[case]]
+id = "LB-14"
+fact = "ONT-04"
+expected = true
+note = "出口与入口同名 f1，直接接上。"
+[case.assign]
+dj = "dj1"
+dk = "dk1"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "connect"
+args = ["dj1", "dk1"]
+value = true
+[[case.fn]]
+name = "Out"
+args = ["dj1"]
+value = "f1"
+[[case.fn]]
+name = "In"
+args = ["dk1"]
+value = "f1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["f1", "f1"]
+
+[[case]]
+id = "LB-15"
+fact = "ONT-04"
+expected = false
+note = "自称接上了，但口不同且没有基础件把 f1 换到 f2：不接。"
+[case.assign]
+dj = "dj1"
+dk = "dk1"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "connect"
+args = ["dj1", "dk1"]
+value = true
+[[case.fn]]
+name = "Out"
+args = ["dj1"]
+value = "f1"
+[[case.fn]]
+name = "In"
+args = ["dk1"]
+value = "f2"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["f1", "x1"]
+
+[[case]]
+id = "LB-16"
+fact = "ONT-05"
+expected = true
+note = "有桥 f1→f2，就有一只基础件正是这个进出对。"
+[case.domains]
+f1 = ["f1"]
+f2 = ["f2"]
+i = ["i1"]
+[[case.fn]]
+name = "bridge"
+args = ["f1", "f2"]
+value = true
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["f1", "f2"]
+
+[[case]]
+id = "LB-17"
+fact = "ONT-05"
+expected = false
+note = "桥在，却没有任何基础件是 f1→f2：桥不能凭空出现。"
+[case.domains]
+f1 = ["f1"]
+f2 = ["f2"]
+i = ["i1"]
+[[case.fn]]
+name = "bridge"
+args = ["f1", "f2"]
+value = true
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["f1", "x1"]
+
+[[case]]
+id = "LB-18"
+fact = "ONT-08"
+expected = true
+note = "效应件的进出对是（空，未加工），只读世界。"
+[case.assign]
+i = "i1"
+nil = "nil"
+Raw = "Raw"
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["nil", "Raw"]
+
+[[case]]
+id = "LB-19"
+fact = "ONT-08"
+expected = false
+note = "效应件却带着非空入口：不是只读世界。"
+[case.assign]
+i = "i1"
+nil = "nil"
+Raw = "Raw"
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = ["in1", "Raw"]

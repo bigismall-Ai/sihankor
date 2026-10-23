@@ -28,7 +28,7 @@ summary{cursor:pointer;color:#555}
 <div class=cards>
 <div class=card><div class='n '>85</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>76</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>85</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -41,14 +41,14 @@ summary{cursor:pointer;color:#555}
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
 <h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
-<tr><td><code>ONT-01</code></td><td>基础件带口</td><td><code>(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))</code><details><summary>人话</summary>基础件都标明吃进什么、吐出什么。</details></td><td><code>si:b66926dbe</code></td><td>✓ M-048</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>ONT-01</code></td><td>基础件带口</td><td><code>(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))</code><details><summary>人话</summary>基础件都标明吃进什么、吐出什么。</details></td><td><code>si:b66926dbe</code></td><td>✓ M-048</td><td>✓ LB-10、LB-11</td></tr>
 <tr><td><code>ONT-02</code></td><td>设备不认兄弟</td><td><code>imports(d) ⊆ I ∧ edge(D, D) = 0</code><details><summary>人话</summary>设备只引用基础件，互相不通气。</details></td><td><code>si:e936eef8f</code></td><td>✓ M-049</td><td>✓ LB-01、LB-02、LB-03</td></tr>
-<tr><td><code>ONT-03</code></td><td>总台独拼</td><td><code>compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D</code><details><summary>人话</summary>拼装只许总台动手。</details></td><td><code>si:e4e2632d6</code></td><td>✓ M-050</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>ONT-04</code></td><td>口对不上不接</td><td><code>connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))</code><details><summary>人话</summary>口子对不上就接不上，接缝必须显式。</details></td><td><code>si:6d56bb3d3</code></td><td>✓ M-051</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>ONT-05</code></td><td>桥即基础件</td><td><code>∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)</code><details><summary>人话</summary>换格式必须过桥，桥本身是基础件。</details></td><td><code>si:c1628538f</code></td><td>✓ M-052</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>ONT-03</code></td><td>总台独拼</td><td><code>compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D</code><details><summary>人话</summary>拼装只许总台动手。</details></td><td><code>si:e4e2632d6</code></td><td>✓ M-050</td><td>✓ LB-12、LB-13</td></tr>
+<tr><td><code>ONT-04</code></td><td>口对不上不接</td><td><code>connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))</code><details><summary>人话</summary>口子对不上就接不上，接缝必须显式。</details></td><td><code>si:6d56bb3d3</code></td><td>✓ M-051</td><td>✓ LB-14、LB-15</td></tr>
+<tr><td><code>ONT-05</code></td><td>桥即基础件</td><td><code>∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)</code><details><summary>人话</summary>换格式必须过桥，桥本身是基础件。</details></td><td><code>si:c1628538f</code></td><td>✓ M-052</td><td>✓ LB-16、LB-17</td></tr>
 <tr><td><code>ONT-06</code></td><td>换形可逆</td><td><code>convert(i) → ∃ j . after(j, i) = id</code><details><summary>人话</summary>换个编码必须能换得回来。</details></td><td><code>si:80a40f2b8</code></td><td>✓ M-053</td><td>✓ LB-04、LB-05</td></tr>
 <tr><td><code>ONT-07</code></td><td>投影归一幂等</td><td><code>(project(i) ∨ normalize(i)) → after(i, i) = i</code><details><summary>人话</summary>投一次和投两次一样，归一再归一不变。</details></td><td><code>si:f852cd59e</code></td><td>✓ M-054</td><td>✓ LB-06、LB-07</td></tr>
-<tr><td><code>ONT-08</code></td><td>效应只读世界</td><td><code>effect(i) → sig(i) = (nil, Raw)</code><details><summary>人话</summary>效应件没有输入，只把世界读进来。</details></td><td><code>si:7f64bc5bc</code></td><td>✓ M-055</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>ONT-08</code></td><td>效应只读世界</td><td><code>effect(i) → sig(i) = (nil, Raw)</code><details><summary>人话</summary>效应件没有输入，只把世界读进来。</details></td><td><code>si:7f64bc5bc</code></td><td>✓ M-055</td><td>✓ LB-18、LB-19</td></tr>
 <tr><td><code>ONT-09</code></td><td>表示态射生成元</td><td><code>(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)</code><details><summary>人话</summary>换形、投影、归一只搬信息，都算表示件。</details></td><td><code>si:0b7439f68</code></td><td>✓ M-056</td><td>✓ LB-08、LB-09</td></tr>
 <tr><td><code>ONT-10</code></td><td>组件三件齐</td><td><code>comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)</code><details><summary>人话</summary>组件就是计划、参数、验收三件齐，缺一不可。</details></td><td><code>si:870e4610f</code></td><td>✓ M-001、M-003</td><td>✓ C10-01、C10-02、C10-03、C10-04、C10-05</td></tr>
 <tr><td><code>ONT-11</code></td><td>组件内部只搬信息</td><td><code>∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)</code><details><summary>人话</summary>组件内部的连线只搬信息，不碰世界。</details></td><td><code>si:1baf5fe12</code></td><td>✓ M-002</td><td>✓ C11-01、C11-02、C11-03</td></tr>
@@ -72,7 +72,7 @@ summary{cursor:pointer;color:#555}
 <tr><td><code>AUD-07</code></td><td>跑两遍一个样</td><td><code>idempotent(x) ⟺ after(x, x) = x</code><details><summary>人话</summary>连跑两遍跟跑一遍一个样。</details></td><td><code>si:b60ed0e7a</code></td><td>✓ M-039</td><td>✓ B4-11</td></tr>
 <tr><td><code>AUD-08</code></td><td>审一次</td><td><code>audit.run(x) ⟺ readonly(x) ∧ idempotent(x)</code><details><summary>人话</summary>审一次就是只看不改且再跑照旧。</details></td><td><code>si:8400dace3</code></td><td>✓ M-040</td><td>✓ B4-12</td></tr>
 <tr><td><code>AUD-10</code></td><td>跑过</td><td><code>witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L</code><details><summary>人话</summary>账本里有过它流出的那一步。</details></td><td><code>si:a4c543787</code></td><td>✓ M-028</td><td>✓ B3-12</td></tr>
-<tr><td><code>GRA-01</code></td><td>三族一张图</td><td><code>G = G_imp ∪ G_orch ∪ G_prov</code><details><summary>人话</summary>三条链合成一张依赖图。</details></td><td><code>si:afa6e8f70</code></td><td>✓ M-057</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>GRA-01</code></td><td>三族一张图</td><td><code>G = G_imp ∪ G_orch ∪ G_prov</code><details><summary>人话</summary>三条链合成一张依赖图。</details></td><td><code>si:afa6e8f70</code></td><td>✓ M-057</td><td>✓ TT-39、TT-40</td></tr>
 <tr><td><code>GRA-02</code></td><td>血缘出自账本</td><td><code>G_prov = fold(L, invocation)</code><details><summary>人话</summary>谁产出过什么，账本说了算。</details></td><td><code>si:18e16e0e0</code></td><td>✓ M-058</td><td>✓ TT-01、TT-02</td></tr>
 <tr><td><code>GRA-03</code></td><td>不存倒表</td><td><code>¬∃ r . stored(r) ∧ reverse(r, G)</code><details><summary>人话</summary>反查现算，不存倒着的表。</details></td><td><code>si:c9a40ab05</code></td><td>✓ M-059</td><td>✓ TT-03、TT-04</td></tr>
 <tr><td><code>GRA-04</code></td><td>锁死无环</td><td><code>cycle(plan) → reject(plan) ∧ acyclic(G)</code><details><summary>人话</summary>编排出环，当场拒绝。</details></td><td><code>si:e414560b4</code></td><td>✓ M-060</td><td>✓ TT-05、TT-06</td></tr>
@@ -82,7 +82,7 @@ summary{cursor:pointer;color:#555}
 <tr><td><code>GRA-10</code></td><td>血缘认上游</td><td><code>derived_from(d, x) ⟺ d ∈ closure(G_prov, x)</code><details><summary>人话</summary>派生就是落在血缘闭包里。</details></td><td><code>si:6f0283122</code></td><td>✓ M-008</td><td>✓ B1-06</td></tr>
 <tr><td><code>GRA-12</code></td><td>判退</td><td><code>reject(x) ⟺ Tide(x) = rollback(x)</code><details><summary>人话</summary>判退就是不落账，退回重来。</details></td><td><code>si:511d6f9e6</code></td><td>✓ M-021</td><td>✓ B3-04</td></tr>
 <tr><td><code>GRA-13</code></td><td>陈旧即版本不等</td><td><code>derived(g, v) ⟺ g ≠ v</code><details><summary>人话</summary>人话版本与当前版本不等，就是陈旧。</details></td><td><code>si:52247b706</code></td><td>✓ M-041</td><td>✓ B1-13a、B1-13b</td></tr>
-<tr><td><code>THM-01</code></td><td>一涨一落</td><td><code>dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1</code><details><summary>人话</summary>各走一趟就到头，不会停不下来。</details></td><td><code>si:a0a6680fb</code></td><td>✓ M-069</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>THM-01</code></td><td>一涨一落</td><td><code>dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1</code><details><summary>人话</summary>各走一趟就到头，不会停不下来。</details></td><td><code>si:a0a6680fb</code></td><td>✓ M-069</td><td>✓ TT-41、TT-42</td></tr>
 <tr><td><code>THM-02</code></td><td>增量即全量</td><td><code>state(tide.run(x)) = state(full(x))</code><details><summary>人话</summary>增量算完等于从头全算。</details></td><td><code>si:1f41e874d</code></td><td>✓ M-070</td><td>✓ TT-23、TT-24</td></tr>
 <tr><td><code>THM-03</code></td><td>失败的潮无痕</td><td><code>¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)</code><details><summary>人话</summary>失败的潮不留账，陈旧是算出来的。</details></td><td><code>si:9b2e8ab53</code></td><td>✓ M-071</td><td>✓ TT-25、TT-26</td></tr>
 <tr><td><code>THM-04</code></td><td>纯性传播</td><td><code>pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)</code><details><summary>人话</summary>组件纯不纯，看每台设备纯不纯。</details></td><td><code>si:3e02c6b96</code></td><td>✓ M-072</td><td>✓ TT-27、TT-28</td></tr>
@@ -102,7 +102,7 @@ summary{cursor:pointer;color:#555}
 </table>
 <h2>铭牌登记（怎么登记、查重）　<code>nameplate-registry</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
-<tr><td><code>NPL-01</code></td><td>铭牌三格</td><td><code>plate(i) = (sig(i), spec(i), prov(i))</code><details><summary>人话</summary>铭牌：口、规格、出处。</details></td><td><code>si:efb93d63b</code></td><td>✓ M-078</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>NPL-01</code></td><td>铭牌三格</td><td><code>plate(i) = (sig(i), spec(i), prov(i))</code><details><summary>人话</summary>铭牌：口、规格、出处。</details></td><td><code>si:efb93d63b</code></td><td>✓ M-078</td><td>✓ NP-11、NP-12</td></tr>
 <tr><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))</code><details><summary>人话</summary>同口同规格，登记即拒。</details></td><td><code>si:e387f8ab8</code></td><td>✓ M-079</td><td>✓ NP-01、NP-02</td></tr>
 <tr><td><code>NPL-03</code></td><td>疑似退人</td><td><code>suspect(i, j) → human(i, j) ∧ ¬merge(i, j)</code><details><summary>人话</summary>拿不准的退人，不自动合并。</details></td><td><code>si:2daeb4bbb</code></td><td>✓ M-080</td><td>✓ NP-03、NP-04</td></tr>
 <tr><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:94e306312</code></td><td>✓ M-081</td><td>✓ NP-05、NP-06</td></tr>
@@ -121,7 +121,7 @@ summary{cursor:pointer;color:#555}
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
 <tr><td><code>RT-01</code></td><td>溯源钉版本</td><td><code>src(form) ⊆ M ∧ prov(form) = hash(canon(material))</code><details><summary>人话</summary>公式认精矿不认土，认材料的规范格式指纹。</details></td><td><code>si:ab0626515</code></td><td>✓ M-084</td><td>✓ RC-01、RC-02、RC-03</td></tr>
 <tr><td><code>RT-02</code></td><td>覆盖</td><td><code>∀ m . minted(m) → ∃ v . m ∈ trace(v)</code><details><summary>人话</summary>炼过的话必有回声，丢了就是静默丢失。</details></td><td><code>si:5b54230c2</code></td><td>✓ M-085</td><td>✓ RC-04、RC-05</td></tr>
-<tr><td><code>RT-03</code></td><td>无走私</td><td><code>∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))</code><details><summary>人话</summary>人话里的词要么矿里有，要么公式里有。</details></td><td><code>si:1443ec2c1</code></td><td>✓ M-086</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>RT-03</code></td><td>无走私</td><td><code>∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))</code><details><summary>人话</summary>人话里的词要么矿里有，要么公式里有。</details></td><td><code>si:1443ec2c1</code></td><td>✓ M-086</td><td>✓ RC-13、RC-14</td></tr>
 <tr><td><code>RT-04</code></td><td>回指可解</td><td><code>∀ v . resolvable(trace(v))</code><details><summary>人话</summary>每句人话的回指链要能走通，断链即隐边。</details></td><td><code>si:8ed34f407</code></td><td>✓ M-087</td><td>✓ RC-06、RC-07</td></tr>
 <tr><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:10e5c24d8</code></td><td>✓ M-088</td><td>✓ RC-08、RC-09</td></tr>
 <tr><td><code>RT-06</code></td><td>翻译合拢</td><td><code>aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)</code><details><summary>人话</summary>覆盖齐、无走私、不陈旧，翻译这场潮才合拢。</details></td><td><code>si:b2511d3f9</code></td><td>✓ M-089</td><td>✓ RC-10、RC-11、RC-12</td></tr>

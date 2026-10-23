@@ -269,3 +269,53 @@ value = "g1"
 name = "audit.run"
 args = ["tp"]
 value = false
+
+# —— 存量补誊（NPL-01）：铭牌三格按元组逐项对 ——
+
+[[case]]
+id = "NP-11"
+fact = "NPL-01"
+expected = true
+note = "铭牌三格与口、规格、血缘逐项对上。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "plate"
+args = ["i1"]
+value = ["s1", "sp1", "p1"]
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "sp1"
+[[case.fn]]
+name = "prov"
+args = ["i1"]
+value = "p1"
+
+[[case]]
+id = "NP-12"
+fact = "NPL-01"
+expected = false
+note = "铭牌第二格与规格对不上：三格里有一格错位。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "plate"
+args = ["i1"]
+value = ["s1", "spX", "p1"]
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "sp1"
+[[case.fn]]
+name = "prov"
+args = ["i1"]
+value = "p1"

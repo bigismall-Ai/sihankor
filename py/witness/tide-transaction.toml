@@ -830,3 +830,97 @@ value = false
 name = "ebb.check"
 args = ["e1"]
 value = "r1"
+
+# —— 存量补誊（GRA-01／THM-01）：集合并、算术 ——
+
+[[case]]
+id = "TT-39"
+fact = "GRA-01"
+expected = true
+note = "三族取并，重复的 g1 只留一次，次序先左后右。"
+[case.assign]
+G = ["g1", "g2", "g3"]
+G_imp = ["g1"]
+G_orch = ["g2"]
+G_prov = ["g1", "g3"]
+
+[[case]]
+id = "TT-40"
+fact = "GRA-01"
+expected = false
+note = "总图少了血缘族的 g3：并集没取全，不成立。"
+[case.assign]
+G = ["g1", "g2"]
+G_imp = ["g1"]
+G_orch = ["g2"]
+G_prov = ["g1", "g3"]
+
+[[case]]
+id = "TT-41"
+fact = "THM-01"
+expected = true
+note = "涨落各两条、边两条：2+2 = 2×2，且重算不超一次。"
+[case.assign]
+G = "G1"
+u = "u1"
+"flow.all" = "FL"
+"ebb.all" = "EB"
+[[case.fn]]
+name = "dag"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "count"
+args = ["FL"]
+value = 2
+[[case.fn]]
+name = "count"
+args = ["EB"]
+value = 2
+[[case.fn]]
+name = "edge.all"
+args = ["G1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "count"
+args = [["e1", "e2"]]
+value = 2
+[[case.fn]]
+name = "recompute"
+args = ["u1"]
+value = 1
+
+[[case]]
+id = "TT-42"
+fact = "THM-01"
+expected = false
+note = "涨了三条落了二条，5 ≠ 2×2：一涨一落配不平。"
+[case.assign]
+G = "G1"
+u = "u1"
+"flow.all" = "FL"
+"ebb.all" = "EB"
+[[case.fn]]
+name = "dag"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "count"
+args = ["FL"]
+value = 3
+[[case.fn]]
+name = "count"
+args = ["EB"]
+value = 2
+[[case.fn]]
+name = "edge.all"
+args = ["G1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "count"
+args = [["e1", "e2"]]
+value = 2
+[[case.fn]]
+name = "recompute"
+args = ["u1"]
+value = 1

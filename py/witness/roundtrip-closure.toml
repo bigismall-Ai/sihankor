@@ -322,3 +322,61 @@ value = true
 name = "aligned"
 args = ["f1"]
 value = true
+
+# —— 存量补誊（RT-03）：材料词与符号词取并后仍要盖住视图词 ——
+
+[[case]]
+id = "RC-13"
+fact = "RT-03"
+expected = true
+note = "视图词 w1 来自材料、w2 来自符号：并集两边都盖住。"
+[case.domains]
+v = ["v1"]
+[[case.fn]]
+name = "terms"
+args = ["v1"]
+value = ["w1", "w2"]
+[[case.fn]]
+name = "form.of"
+args = ["v1"]
+value = "f1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = "s1"
+[[case.fn]]
+name = "terms"
+args = ["s1"]
+value = ["w1"]
+[[case.fn]]
+name = "syms"
+args = ["f1"]
+value = ["w2"]
+
+[[case]]
+id = "RC-14"
+fact = "RT-03"
+expected = false
+note = "视图里冒出 w3，材料和符号两头都没有：走私。"
+[case.domains]
+v = ["v1"]
+[[case.fn]]
+name = "terms"
+args = ["v1"]
+value = ["w3"]
+[[case.fn]]
+name = "form.of"
+args = ["v1"]
+value = "f1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = "s1"
+[[case.fn]]
+name = "terms"
+args = ["s1"]
+value = ["w1"]
+[[case.fn]]
+name = "syms"
+args = ["f1"]
+value = ["w2"]
