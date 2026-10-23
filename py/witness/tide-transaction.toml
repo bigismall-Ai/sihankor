@@ -1,0 +1,832 @@
+# 潮汐事务夹具：GRA／TID／THM／AUD 存量公式的有限赋值（见证设备 py/witness.py 读它）
+# 自由变量走 [case.assign]，量词变量走 [case.domains]；解释表缺项即红，不许默认成真。
+# 集合值（闭包、账本、边集）在赋值里写成有限枚举；集合作为函数实参时按值的规范文本
+# 比对，故 GRA-02 的 L 与 TID-07 的 L 用账本名（标量）代指那本账。
+
+# —— GRA-02：G_prov = fold(L, invocation) ——
+
+[[case]]
+id = "TT-01"
+fact = "GRA-02"
+expected = true
+note = "血缘图按账户现折得到，派生的图就是折出来的那张。"
+[case.assign]
+G_prov = "Gprov"
+L = "L0"
+invocation = "inv1"
+[[case.fn]]
+name = "fold"
+args = ["L0", "inv1"]
+value = "Gprov"
+
+[[case]]
+id = "TT-02"
+fact = "GRA-02"
+expected = false
+note = "折出来的是另一张图：血缘图与账本对不上。"
+[case.assign]
+G_prov = "Gprov"
+L = "L0"
+invocation = "inv1"
+[[case.fn]]
+name = "fold"
+args = ["L0", "inv1"]
+value = "Gother"
+
+# —— GRA-03：¬∃ r . stored(r) ∧ reverse(r, G) ——
+
+[[case]]
+id = "TT-03"
+fact = "GRA-03"
+expected = true
+note = "存着两条倒排，可都没指向这张图：反查仍是现算。"
+[case.assign]
+G = "G1"
+[case.domains]
+r = ["r1", "r2"]
+[[case.fn]]
+name = "stored"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "reverse"
+args = ["r1", "G1"]
+value = false
+[[case.fn]]
+name = "stored"
+args = ["r2"]
+value = true
+[[case.fn]]
+name = "reverse"
+args = ["r2", "G1"]
+value = false
+
+[[case]]
+id = "TT-04"
+fact = "GRA-03"
+expected = false
+note = "真存了一张指向这张图的倒排表：反查不是现算了。"
+[case.assign]
+G = "G1"
+[case.domains]
+r = ["r1"]
+[[case.fn]]
+name = "stored"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "reverse"
+args = ["r1", "G1"]
+value = true
+
+# —— GRA-04：cycle(plan) → reject(plan) ∧ acyclic(G) ——
+
+[[case]]
+id = "TT-05"
+fact = "GRA-04"
+expected = true
+note = "计划里绕成环，当场拒，全局图仍无环。"
+[case.assign]
+plan = "P1"
+G = "G1"
+[[case.fn]]
+name = "cycle"
+args = ["P1"]
+value = true
+[[case.fn]]
+name = "reject"
+args = ["P1"]
+value = true
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+
+[[case]]
+id = "TT-06"
+fact = "GRA-04"
+expected = false
+note = "计划里有环却没拒：锁死无环这一条没落实。"
+[case.assign]
+plan = "P1"
+G = "G1"
+[[case.fn]]
+name = "cycle"
+args = ["P1"]
+value = true
+[[case.fn]]
+name = "reject"
+args = ["P1"]
+value = false
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+
+# —— TID-01：Affect(x) = closure(G, x) ——
+
+[[case]]
+id = "TT-07"
+fact = "TID-01"
+expected = true
+note = "波及面就是沿图从改动点走出去的正向闭包。"
+[case.assign]
+x = "x1"
+G = "G1"
+[[case.fn]]
+name = "Affect"
+args = ["x1"]
+value = "c1"
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = "c1"
+
+[[case]]
+id = "TT-08"
+fact = "TID-01"
+expected = false
+note = "波及面比闭包大出一块：不是现算出来的。"
+[case.assign]
+x = "x1"
+G = "G1"
+[[case.fn]]
+name = "Affect"
+args = ["x1"]
+value = "c1"
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = "c2"
+
+# —— TID-02：wave(u, v) ⟺ hash(v) ≠ hash(u) ——
+
+[[case]]
+id = "TT-09"
+fact = "TID-02"
+expected = true
+note = "输出指纹变了，波继续往下传。"
+[case.assign]
+u = "u1"
+v = "v1"
+[[case.fn]]
+name = "wave"
+args = ["u1", "v1"]
+value = true
+[[case.fn]]
+name = "hash"
+args = ["v1"]
+value = "h2"
+[[case.fn]]
+name = "hash"
+args = ["u1"]
+value = "h1"
+
+[[case]]
+id = "TT-10"
+fact = "TID-02"
+expected = false
+note = "指纹一样却还往下传：波没在门口停下。"
+[case.assign]
+u = "u1"
+v = "v1"
+[[case.fn]]
+name = "wave"
+args = ["u1", "v1"]
+value = true
+[[case.fn]]
+name = "hash"
+args = ["v1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["u1"]
+value = "h1"
+
+# —— TID-03：flow.record(p, u, out(p)) ∈ L ——
+
+[[case]]
+id = "TT-11"
+fact = "TID-03"
+expected = true
+note = "这一步的息（发出值）落在账上。"
+[case.assign]
+p = "p1"
+u = "u1"
+L = ["r1"]
+[[case.fn]]
+name = "out"
+args = ["p1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["p1", "u1", "v1"]
+value = "r1"
+
+[[case]]
+id = "TT-12"
+fact = "TID-03"
+expected = false
+note = "账上找不到这一步：涨潮漏记。"
+[case.assign]
+p = "p1"
+u = "u1"
+L = ["r2"]
+[[case.fn]]
+name = "out"
+args = ["p1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["p1", "u1", "v1"]
+value = "r1"
+
+# —— TID-04：ebb.record(u, p, consumed(u), accept(u)) ∈ L ——
+
+[[case]]
+id = "TT-13"
+fact = "TID-04"
+expected = true
+note = "落潮这一步交了回执，账上有它。"
+[case.assign]
+p = "p1"
+u = "u1"
+L = ["r1"]
+[[case.fn]]
+name = "consumed"
+args = ["u1"]
+value = "v1"
+[[case.fn]]
+name = "accept"
+args = ["u1"]
+value = true
+[[case.fn]]
+name = "ebb.record"
+args = ["u1", "p1", "v1", "true"]
+value = "r1"
+
+[[case]]
+id = "TT-14"
+fact = "TID-04"
+expected = false
+note = "这条边没交回执：账上缺它。"
+[case.assign]
+p = "p1"
+u = "u1"
+L = ["r2"]
+[[case.fn]]
+name = "consumed"
+args = ["u1"]
+value = "v1"
+[[case.fn]]
+name = "accept"
+args = ["u1"]
+value = true
+[[case.fn]]
+name = "ebb.record"
+args = ["u1", "p1", "v1", "true"]
+value = "r1"
+
+# —— TID-05：closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x) ——
+
+[[case]]
+id = "TT-15"
+fact = "TID-05"
+expected = true
+note = "配对、指纹、重算三关全过，才算合拢。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "paired"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "TT-16"
+fact = "TID-05"
+expected = false
+note = "重算没过却判合拢：三关少了一关。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "paired"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "pass_all"
+args = ["x1"]
+value = false
+
+# —— TID-06：(closed.test(x) → Tide(x) = commit(x)) ∧ (¬closed.test(x) → Tide(x) = rollback(x)) ——
+
+[[case]]
+id = "TT-17"
+fact = "TID-06"
+expected = true
+note = "合拢就落账，两条蕴含各占一头。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "Tide"
+args = ["x1"]
+value = "commit"
+[[case.fn]]
+name = "commit"
+args = ["x1"]
+value = "commit"
+[[case.fn]]
+name = "rollback"
+args = ["x1"]
+value = "rollback"
+
+[[case]]
+id = "TT-18"
+fact = "TID-06"
+expected = false
+note = "合拢了却判退：该落账的没落。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "Tide"
+args = ["x1"]
+value = "rollback"
+[[case.fn]]
+name = "commit"
+args = ["x1"]
+value = "commit"
+[[case.fn]]
+name = "rollback"
+args = ["x1"]
+value = "rollback"
+
+[[case]]
+id = "TT-18N"
+fact = "TID-06"
+expected = true
+note = "没合拢就全退，第二头承重。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "Tide"
+args = ["x1"]
+value = "rollback"
+[[case.fn]]
+name = "commit"
+args = ["x1"]
+value = "commit"
+[[case.fn]]
+name = "rollback"
+args = ["x1"]
+value = "rollback"
+
+# —— TID-07：closed.value = fold(L, closure_check) ——
+
+[[case]]
+id = "TT-19"
+fact = "TID-07"
+expected = true
+note = "重放账本折出来的结论，就是闭合值。"
+[case.assign]
+"closed.value" = "cv"
+L = "L0"
+closure_check = "cc"
+[[case.fn]]
+name = "fold"
+args = ["L0", "cc"]
+value = "cv"
+
+[[case]]
+id = "TT-20"
+fact = "TID-07"
+expected = false
+note = "账本折出来是另一个值：两边对不上。"
+[case.assign]
+"closed.value" = "cv"
+L = "L0"
+closure_check = "cc"
+[[case.fn]]
+name = "fold"
+args = ["L0", "cc"]
+value = "cv2"
+
+# —— TID-08：handwritten(x) → ¬∃ d . derived_from(d, x) ——
+
+[[case]]
+id = "TT-21"
+fact = "TID-08"
+expected = true
+note = "手写身份在上游，却没人从它派生：手写身份不当上游。"
+[case.assign]
+x = "x1"
+[case.domains]
+d = ["d1"]
+[[case.fn]]
+name = "handwritten"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = false
+
+[[case]]
+id = "TT-22"
+fact = "TID-08"
+expected = false
+note = "有东西派生自手写身份：退人档当了上游。"
+[case.assign]
+x = "x1"
+[case.domains]
+d = ["d1"]
+[[case.fn]]
+name = "handwritten"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = true
+
+# —— THM-02：state(tide.run(x)) = state(full(x)) ——
+
+[[case]]
+id = "TT-23"
+fact = "THM-02"
+expected = true
+note = "增量跑完的全局状态与从头全算一个样。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "tide.run"
+args = ["x1"]
+value = "s1"
+[[case.fn]]
+name = "state"
+args = ["s1"]
+value = "st1"
+[[case.fn]]
+name = "full"
+args = ["x1"]
+value = "s2"
+[[case.fn]]
+name = "state"
+args = ["s2"]
+value = "st1"
+
+[[case]]
+id = "TT-24"
+fact = "THM-02"
+expected = false
+note = "两条路走出两个状态：增量不等于全量。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "tide.run"
+args = ["x1"]
+value = "s1"
+[[case.fn]]
+name = "state"
+args = ["s1"]
+value = "st1"
+[[case.fn]]
+name = "full"
+args = ["x1"]
+value = "s2"
+[[case.fn]]
+name = "state"
+args = ["s2"]
+value = "st2"
+
+# —— THM-03：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version) ——
+
+[[case]]
+id = "TT-25"
+fact = "THM-03"
+expected = true
+note = "潮没合拢，账本哈希没动，陈旧是算出来的。"
+[case.assign]
+x = "x1"
+L1 = "l1"
+L0 = "l0"
+"stale.value" = "st1"
+gloss = "g1"
+version = "v1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "hash"
+args = ["l1"]
+value = "h0"
+[[case.fn]]
+name = "hash"
+args = ["l0"]
+value = "h0"
+[[case.fn]]
+name = "derived"
+args = ["g1", "v1"]
+value = "st1"
+
+[[case]]
+id = "TT-26"
+fact = "THM-03"
+expected = false
+note = "失败的潮却改了账本：无痕这一条破了。"
+[case.assign]
+x = "x1"
+L1 = "l1"
+L0 = "l0"
+"stale.value" = "st1"
+gloss = "g1"
+version = "v1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "hash"
+args = ["l1"]
+value = "h9"
+[[case.fn]]
+name = "hash"
+args = ["l0"]
+value = "h0"
+[[case.fn]]
+name = "derived"
+args = ["g1", "v1"]
+value = "st1"
+
+# —— THM-04：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d) ——
+
+[[case]]
+id = "TT-27"
+fact = "THM-04"
+expected = true
+note = "组件里每台设备都纯，组件就纯。"
+[case.assign]
+C = "C1"
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "devices"
+args = ["C1"]
+value = ["d1", "d2"]
+[[case.fn]]
+name = "pure"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "pure"
+args = ["d2"]
+value = true
+[[case.fn]]
+name = "pure"
+args = ["C1"]
+value = true
+
+[[case]]
+id = "TT-28"
+fact = "THM-04"
+expected = false
+note = "有一台设备不纯，组件却自称纯：纯性没传。"
+[case.assign]
+C = "C1"
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "devices"
+args = ["C1"]
+value = ["d1", "d2"]
+[[case.fn]]
+name = "pure"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "pure"
+args = ["d2"]
+value = false
+[[case.fn]]
+name = "pure"
+args = ["C1"]
+value = true
+
+# —— AUD-01：readonly(audit.process) ∧ idempotent(audit.process) ——
+
+[[case]]
+id = "TT-29"
+fact = "AUD-01"
+expected = true
+note = "大潮只看不改，连跑两遍一个样。"
+[case.assign]
+"audit.process" = "aud"
+[[case.fn]]
+name = "readonly"
+args = ["aud"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["aud"]
+value = true
+
+[[case]]
+id = "TT-30"
+fact = "AUD-01"
+expected = false
+note = "连跑两遍会变：大潮不幂等。"
+[case.assign]
+"audit.process" = "aud"
+[[case.fn]]
+name = "readonly"
+args = ["aud"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["aud"]
+value = false
+
+# —— AUD-02：orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach ——
+
+[[case]]
+id = "TT-31"
+fact = "AUD-02"
+expected = true
+note = "在册却没人用到，点名成孤儿。"
+[case.assign]
+i = "i1"
+Registry = ["i1"]
+Reach = ["i2"]
+[[case.fn]]
+name = "orphan"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "TT-32"
+fact = "AUD-02"
+expected = false
+note = "它已被用到，却还登记成孤儿。"
+[case.assign]
+i = "i1"
+Registry = ["i1"]
+Reach = ["i1"]
+[[case.fn]]
+name = "orphan"
+args = ["i1"]
+value = true
+
+# —— AUD-03：dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e) ——
+
+[[case]]
+id = "TT-33"
+fact = "AUD-03"
+expected = true
+note = "图上有它，账上从没跑过：死边。"
+[case.assign]
+e = "e1"
+G_orch = ["e1"]
+[[case.fn]]
+name = "witnessed"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "dead"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "TT-34"
+fact = "AUD-03"
+expected = false
+note = "它跑过，却被判死边。"
+[case.assign]
+e = "e1"
+G_orch = ["e1"]
+[[case.fn]]
+name = "witnessed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "dead"
+args = ["e1"]
+value = true
+
+# —— AUD-04：hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G) ——
+
+[[case]]
+id = "TT-35"
+fact = "AUD-04"
+expected = true
+note = "账上有回执、图上没挂名：隐边。"
+[case.assign]
+e = "e1"
+L = ["r1"]
+G = ["e9"]
+[[case.fn]]
+name = "ebb.check"
+args = ["e1"]
+value = "r1"
+[[case.fn]]
+name = "hidden"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "TT-36"
+fact = "AUD-04"
+expected = false
+note = "图上明明挂了名，却判隐边。"
+[case.assign]
+e = "e1"
+L = ["r1"]
+G = ["e1"]
+[[case.fn]]
+name = "ebb.check"
+args = ["e1"]
+value = "r1"
+[[case.fn]]
+name = "hidden"
+args = ["e1"]
+value = true
+
+# —— AUD-05：audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G ——
+
+[[case]]
+id = "TT-37"
+fact = "AUD-05"
+expected = true
+note = "在册的都跑过、跑过的都挂名，审计双向对得上。"
+[case.assign]
+audit_ok = true
+Registry = ["i1"]
+L = ["r1"]
+G = ["e1"]
+[case.domains]
+i = ["i1"]
+e = ["e1"]
+[[case.fn]]
+name = "witnessed"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "ebb.check"
+args = ["e1"]
+value = "r1"
+
+[[case]]
+id = "TT-38"
+fact = "AUD-05"
+expected = false
+note = "在册的 i2 从没跑过，却判审计通过。"
+[case.assign]
+audit_ok = true
+Registry = ["i1", "i2"]
+L = ["r1"]
+G = ["e1"]
+[case.domains]
+i = ["i1", "i2"]
+e = ["e1"]
+[[case.fn]]
+name = "witnessed"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "witnessed"
+args = ["i2"]
+value = false
+[[case.fn]]
+name = "ebb.check"
+args = ["e1"]
+value = "r1"
