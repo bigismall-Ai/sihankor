@@ -1,0 +1,198 @@
+# 层边界夹具：ONT 存量公式的有限赋值（见证设备 py/witness.py 读它）
+# 自由变量走 [case.assign]，量词变量走 [case.domains]；解释表缺项即红，不许默认成真。
+# 只收求值器认得的式子：带类型标注、元组等值、集合当函数实参的几条本轮仍留存量
+# （见 core/law/coverage.toml），不写「跑不动也算过」的假夹具。
+
+# —— ONT-02：imports(d) ⊆ I ∧ edge(D, D) = 0 ——
+
+[[case]]
+id = "LB-01"
+fact = "ONT-02"
+expected = true
+note = "设备只引用基础件，设备之间一条边都没有。"
+[case.assign]
+d = "d1"
+I = ["i1", "i2"]
+D = "D1"
+[[case.fn]]
+name = "imports"
+args = ["d1"]
+value = ["i1"]
+[[case.fn]]
+name = "edge"
+args = ["D1", "D1"]
+value = 0
+
+[[case]]
+id = "LB-02"
+fact = "ONT-02"
+expected = false
+note = "引用里混进一个不是基础件的 x1：越界引用。"
+[case.assign]
+d = "d1"
+I = ["i1", "i2"]
+D = "D1"
+[[case.fn]]
+name = "imports"
+args = ["d1"]
+value = ["i1", "x1"]
+[[case.fn]]
+name = "edge"
+args = ["D1", "D1"]
+value = 0
+
+[[case]]
+id = "LB-03"
+fact = "ONT-02"
+expected = false
+note = "设备之间自己连了一条边：兄弟通气了。"
+[case.assign]
+d = "d1"
+I = ["i1", "i2"]
+D = "D1"
+[[case.fn]]
+name = "imports"
+args = ["d1"]
+value = ["i1"]
+[[case.fn]]
+name = "edge"
+args = ["D1", "D1"]
+value = 1
+
+# —— ONT-06：convert(i) → ∃ j . after(j, i) = id ——
+
+[[case]]
+id = "LB-04"
+fact = "ONT-06"
+expected = true
+note = "换形件 j1 接回去正好是恒等：换得回来。"
+[case.assign]
+i = "i1"
+id = "id1"
+[case.domains]
+j = ["j1", "j2"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "after"
+args = ["j1", "i1"]
+value = "id1"
+[[case.fn]]
+name = "after"
+args = ["j2", "i1"]
+value = "z9"
+
+[[case]]
+id = "LB-05"
+fact = "ONT-06"
+expected = false
+note = "任何回接件都接不回恒等：换形有去无回。"
+[case.assign]
+i = "i1"
+id = "id1"
+[case.domains]
+j = ["j1"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "after"
+args = ["j1", "i1"]
+value = "z9"
+
+# —— ONT-07：(project(i) ∨ normalize(i)) → after(i, i) = i ——
+
+[[case]]
+id = "LB-06"
+fact = "ONT-07"
+expected = true
+note = "归一件再归一还是它自己：幂等。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "i1"
+
+[[case]]
+id = "LB-07"
+fact = "ONT-07"
+expected = false
+note = "归一第二遍变了：不幂等。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "z9"
+
+# —— ONT-09：(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i) ——
+
+[[case]]
+id = "LB-08"
+fact = "ONT-09"
+expected = true
+note = "换形件在基础件册里，也算表示件。"
+[case.assign]
+i = "i1"
+I = ["i1", "i2"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "Rep"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "LB-09"
+fact = "ONT-09"
+expected = false
+note = "换形件不自称表示件：搬信息的身份没认下来。"
+[case.assign]
+i = "i1"
+I = ["i1", "i2"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "Rep"
+args = ["i1"]
+value = false

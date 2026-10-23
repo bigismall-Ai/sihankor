@@ -4,14 +4,10 @@ ruling = "structure-and-rt"
 reason = "本批前存量；材料与见证候补，不设永久豁免"
 fact_ids = [
   "ONT-01",
-  "ONT-02",
   "ONT-03",
   "ONT-04",
   "ONT-05",
-  "ONT-06",
-  "ONT-07",
   "ONT-08",
-  "ONT-09",
   "NPL-01",
   "NPL-02",
   "NPL-03",

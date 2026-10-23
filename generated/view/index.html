@@ -28,7 +28,7 @@ summary{cursor:pointer;color:#555}
 <div class=cards>
 <div class=card><div class='n '>85</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>62</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>66</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -42,14 +42,14 @@ summary{cursor:pointer;color:#555}
 <h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
 <tr><td><code>ONT-01</code></td><td>基础件带口</td><td><code>(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))</code><details><summary>人话</summary>基础件都标明吃进什么、吐出什么。</details></td><td><code>si:b66926dbe</code></td><td>✓ M-048</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>ONT-02</code></td><td>设备不认兄弟</td><td><code>imports(d) ⊆ I ∧ edge(D, D) = 0</code><details><summary>人话</summary>设备只引用基础件，互相不通气。</details></td><td><code>si:e936eef8f</code></td><td>✓ M-049</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>ONT-02</code></td><td>设备不认兄弟</td><td><code>imports(d) ⊆ I ∧ edge(D, D) = 0</code><details><summary>人话</summary>设备只引用基础件，互相不通气。</details></td><td><code>si:e936eef8f</code></td><td>✓ M-049</td><td>✓ LB-01、LB-02、LB-03</td></tr>
 <tr><td><code>ONT-03</code></td><td>总台独拼</td><td><code>compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D</code><details><summary>人话</summary>拼装只许总台动手。</details></td><td><code>si:e4e2632d6</code></td><td>✓ M-050</td><td><span class=tag>存量</span></td></tr>
 <tr><td><code>ONT-04</code></td><td>口对不上不接</td><td><code>connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))</code><details><summary>人话</summary>口子对不上就接不上，接缝必须显式。</details></td><td><code>si:6d56bb3d3</code></td><td>✓ M-051</td><td><span class=tag>存量</span></td></tr>
 <tr><td><code>ONT-05</code></td><td>桥即基础件</td><td><code>∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)</code><details><summary>人话</summary>换格式必须过桥，桥本身是基础件。</details></td><td><code>si:c1628538f</code></td><td>✓ M-052</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>ONT-06</code></td><td>换形可逆</td><td><code>convert(i) → ∃ j . after(j, i) = id</code><details><summary>人话</summary>换个编码必须能换得回来。</details></td><td><code>si:80a40f2b8</code></td><td>✓ M-053</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>ONT-07</code></td><td>投影归一幂等</td><td><code>(project(i) ∨ normalize(i)) → after(i, i) = i</code><details><summary>人话</summary>投一次和投两次一样，归一再归一不变。</details></td><td><code>si:f852cd59e</code></td><td>✓ M-054</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>ONT-06</code></td><td>换形可逆</td><td><code>convert(i) → ∃ j . after(j, i) = id</code><details><summary>人话</summary>换个编码必须能换得回来。</details></td><td><code>si:80a40f2b8</code></td><td>✓ M-053</td><td>✓ LB-04、LB-05</td></tr>
+<tr><td><code>ONT-07</code></td><td>投影归一幂等</td><td><code>(project(i) ∨ normalize(i)) → after(i, i) = i</code><details><summary>人话</summary>投一次和投两次一样，归一再归一不变。</details></td><td><code>si:f852cd59e</code></td><td>✓ M-054</td><td>✓ LB-06、LB-07</td></tr>
 <tr><td><code>ONT-08</code></td><td>效应只读世界</td><td><code>effect(i) → sig(i) = (nil, Raw)</code><details><summary>人话</summary>效应件没有输入，只把世界读进来。</details></td><td><code>si:7f64bc5bc</code></td><td>✓ M-055</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>ONT-09</code></td><td>表示态射生成元</td><td><code>(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)</code><details><summary>人话</summary>换形、投影、归一只搬信息，都算表示件。</details></td><td><code>si:0b7439f68</code></td><td>✓ M-056</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>ONT-09</code></td><td>表示态射生成元</td><td><code>(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)</code><details><summary>人话</summary>换形、投影、归一只搬信息，都算表示件。</details></td><td><code>si:0b7439f68</code></td><td>✓ M-056</td><td>✓ LB-08、LB-09</td></tr>
 <tr><td><code>ONT-10</code></td><td>组件三件齐</td><td><code>comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)</code><details><summary>人话</summary>组件就是计划、参数、验收三件齐，缺一不可。</details></td><td><code>si:870e4610f</code></td><td>✓ M-001、M-003</td><td>✓ C10-01、C10-02、C10-03、C10-04、C10-05</td></tr>
 <tr><td><code>ONT-11</code></td><td>组件内部只搬信息</td><td><code>∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)</code><details><summary>人话</summary>组件内部的连线只搬信息，不碰世界。</details></td><td><code>si:1baf5fe12</code></td><td>✓ M-002</td><td>✓ C11-01、C11-02、C11-03</td></tr>
 <tr><td><code>ONT-12</code></td><td>无输入即效应</td><td><code>effect(i) ⟺ In(i) = nil</code><details><summary>人话</summary>没有输入口，只把世界读进来。</details></td><td><code>si:6c6848bc8</code></td><td>✓ M-010</td><td>✓ B2-01</td></tr>
