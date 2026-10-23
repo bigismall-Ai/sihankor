@@ -28,7 +28,7 @@ summary{cursor:pointer;color:#555}
 <div class=cards>
 <div class=card><div class='n '>85</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>71</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>76</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -119,12 +119,12 @@ summary{cursor:pointer;color:#555}
 </table>
 <h2>回溯闭合（材料、公式、人话对账）　<code>roundtrip-closure</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
-<tr><td><code>RT-01</code></td><td>溯源钉版本</td><td><code>src(form) ⊆ M ∧ prov(form) = hash(canon(material))</code><details><summary>人话</summary>公式认精矿不认土，认材料的规范格式指纹。</details></td><td><code>si:ab0626515</code></td><td>✓ M-084</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>RT-02</code></td><td>覆盖</td><td><code>∀ m . minted(m) → ∃ v . m ∈ trace(v)</code><details><summary>人话</summary>炼过的话必有回声，丢了就是静默丢失。</details></td><td><code>si:5b54230c2</code></td><td>✓ M-085</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>RT-01</code></td><td>溯源钉版本</td><td><code>src(form) ⊆ M ∧ prov(form) = hash(canon(material))</code><details><summary>人话</summary>公式认精矿不认土，认材料的规范格式指纹。</details></td><td><code>si:ab0626515</code></td><td>✓ M-084</td><td>✓ RC-01、RC-02、RC-03</td></tr>
+<tr><td><code>RT-02</code></td><td>覆盖</td><td><code>∀ m . minted(m) → ∃ v . m ∈ trace(v)</code><details><summary>人话</summary>炼过的话必有回声，丢了就是静默丢失。</details></td><td><code>si:5b54230c2</code></td><td>✓ M-085</td><td>✓ RC-04、RC-05</td></tr>
 <tr><td><code>RT-03</code></td><td>无走私</td><td><code>∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))</code><details><summary>人话</summary>人话里的词要么矿里有，要么公式里有。</details></td><td><code>si:1443ec2c1</code></td><td>✓ M-086</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>RT-04</code></td><td>回指可解</td><td><code>∀ v . resolvable(trace(v))</code><details><summary>人话</summary>每句人话的回指链要能走通，断链即隐边。</details></td><td><code>si:8ed34f407</code></td><td>✓ M-087</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:10e5c24d8</code></td><td>✓ M-088</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>RT-06</code></td><td>翻译合拢</td><td><code>aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)</code><details><summary>人话</summary>覆盖齐、无走私、不陈旧，翻译这场潮才合拢。</details></td><td><code>si:b2511d3f9</code></td><td>✓ M-089</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>RT-04</code></td><td>回指可解</td><td><code>∀ v . resolvable(trace(v))</code><details><summary>人话</summary>每句人话的回指链要能走通，断链即隐边。</details></td><td><code>si:8ed34f407</code></td><td>✓ M-087</td><td>✓ RC-06、RC-07</td></tr>
+<tr><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:10e5c24d8</code></td><td>✓ M-088</td><td>✓ RC-08、RC-09</td></tr>
+<tr><td><code>RT-06</code></td><td>翻译合拢</td><td><code>aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)</code><details><summary>人话</summary>覆盖齐、无走私、不陈旧，翻译这场潮才合拢。</details></td><td><code>si:b2511d3f9</code></td><td>✓ M-089</td><td>✓ RC-10、RC-11、RC-12</td></tr>
 <tr><td><code>RT-07</code></td><td>炼过</td><td><code>minted(m) ⟺ ∃ f . m ∈ src(f)</code><details><summary>人话</summary>被某条公式认作源料，就是炼过。</details></td><td><code>si:2517eb526</code></td><td>✓ M-024</td><td>✓ B3-07</td></tr>
 <tr><td><code>RT-08</code></td><td>覆盖</td><td><code>covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)</code><details><summary>人话</summary>炼过的材料在它这儿都有回声。</details></td><td><code>si:dc371787e</code></td><td>✓ M-025</td><td>✓ B3-08</td></tr>
 <tr><td><code>RT-09</code></td><td>回指可解</td><td><code>resolvable(x) ⟺ trace(x) ⊆ src(x)</code><details><summary>人话</summary>回指链落得回溯源里，不悬空。</details></td><td><code>si:d24971532</code></td><td>✓ M-026</td><td>✓ B3-09、B3-10</td></tr>

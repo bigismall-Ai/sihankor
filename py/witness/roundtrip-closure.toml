@@ -1,0 +1,324 @@
+# 回溯闭合夹具：RT 存量公式的有限赋值（见证设备 py/witness.py 读它）
+# 自由变量走 [case.assign]，量词变量走 [case.domains]；解释表缺项即红，不许默认成真。
+# 集合当函数实参（covered(src(…))、smuggle(view(…))）按集合名（标量）代指那一片；
+# RT-03 式子右端是集合并（∪），求值器不收，仍留存量。
+
+# —— RT-01：src(form) ⊆ M ∧ prov(form) = hash(canon(material)) ——
+
+[[case]]
+id = "RC-01"
+fact = "RT-01"
+expected = true
+note = "溯源都是材料在册的，指纹就是材料规范形的哈希。"
+[case.assign]
+form = "f1"
+M = ["m1", "m2"]
+material = "mat1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = ["m1"]
+[[case.fn]]
+name = "prov"
+args = ["f1"]
+value = "h1"
+[[case.fn]]
+name = "canon"
+args = ["mat1"]
+value = "c1"
+[[case.fn]]
+name = "hash"
+args = ["c1"]
+value = "h1"
+
+[[case]]
+id = "RC-02"
+fact = "RT-01"
+expected = false
+note = "溯源里混进一条不在材料册的：认了土不是矿。"
+[case.assign]
+form = "f1"
+M = ["m1", "m2"]
+material = "mat1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = ["m1", "m9"]
+[[case.fn]]
+name = "prov"
+args = ["f1"]
+value = "h1"
+[[case.fn]]
+name = "canon"
+args = ["mat1"]
+value = "c1"
+[[case.fn]]
+name = "hash"
+args = ["c1"]
+value = "h1"
+
+[[case]]
+id = "RC-03"
+fact = "RT-01"
+expected = false
+note = "指纹与现行材料规范形对不上：溯源钉错了版本。"
+[case.assign]
+form = "f1"
+M = ["m1", "m2"]
+material = "mat1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = ["m1"]
+[[case.fn]]
+name = "prov"
+args = ["f1"]
+value = "h9"
+[[case.fn]]
+name = "canon"
+args = ["mat1"]
+value = "c1"
+[[case.fn]]
+name = "hash"
+args = ["c1"]
+value = "h1"
+
+# —— RT-02：∀ m . minted(m) → ∃ v . m ∈ trace(v) ——
+
+[[case]]
+id = "RC-04"
+fact = "RT-02"
+expected = true
+note = "炼过的 m1 在人话里找得到回声，没炼过的 m2 不追。"
+[case.assign]
+[case.domains]
+m = ["m1", "m2"]
+v = ["v1", "v2"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "minted"
+args = ["m2"]
+value = false
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = ["m1"]
+[[case.fn]]
+name = "trace"
+args = ["v2"]
+value = []
+
+[[case]]
+id = "RC-05"
+fact = "RT-02"
+expected = false
+note = "炼过的 m1 没有一句人话提到它：静默丢失。"
+[case.assign]
+[case.domains]
+m = ["m1"]
+v = ["v1", "v2"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = []
+[[case.fn]]
+name = "trace"
+args = ["v2"]
+value = ["m2"]
+
+# —— RT-04：∀ v . resolvable(trace(v)) ——
+
+[[case]]
+id = "RC-06"
+fact = "RT-04"
+expected = true
+note = "两句人话的回指链都走得通。"
+[case.assign]
+[case.domains]
+v = ["v1", "v2"]
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = "tr1"
+[[case.fn]]
+name = "trace"
+args = ["v2"]
+value = "tr1"
+[[case.fn]]
+name = "resolvable"
+args = ["tr1"]
+value = true
+
+[[case]]
+id = "RC-07"
+fact = "RT-04"
+expected = false
+note = "有一句的回指链断着：断链即隐边。"
+[case.assign]
+[case.domains]
+v = ["v1", "v2"]
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = "tr1"
+[[case.fn]]
+name = "trace"
+args = ["v2"]
+value = "tr2"
+[[case.fn]]
+name = "resolvable"
+args = ["tr1"]
+value = true
+[[case.fn]]
+name = "resolvable"
+args = ["tr2"]
+value = false
+
+# —— RT-05：stale.test(form) ⟺ prov(form) ≠ cur(material) ——
+
+[[case]]
+id = "RC-08"
+fact = "RT-05"
+expected = true
+note = "材料改了版，公式认的指纹不是现行的：陈旧。"
+[case.assign]
+form = "f1"
+material = "mat1"
+[[case.fn]]
+name = "stale.test"
+args = ["f1"]
+value = true
+[[case.fn]]
+name = "prov"
+args = ["f1"]
+value = "h1"
+[[case.fn]]
+name = "cur"
+args = ["mat1"]
+value = "h2"
+
+[[case]]
+id = "RC-09"
+fact = "RT-05"
+expected = false
+note = "指纹与现行材料一致，却判陈旧：陈旧不是算出来的。"
+[case.assign]
+form = "f1"
+material = "mat1"
+[[case.fn]]
+name = "stale.test"
+args = ["f1"]
+value = true
+[[case.fn]]
+name = "prov"
+args = ["f1"]
+value = "h1"
+[[case.fn]]
+name = "cur"
+args = ["mat1"]
+value = "h1"
+
+# —— RT-06：aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form) ——
+
+[[case]]
+id = "RC-10"
+fact = "RT-06"
+expected = true
+note = "覆盖齐、无走私、不陈旧，翻译这场潮合拢。"
+[case.assign]
+form = "f1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = "s1"
+[[case.fn]]
+name = "covered"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "view"
+args = ["f1"]
+value = "vw1"
+[[case.fn]]
+name = "smuggle"
+args = ["vw1"]
+value = false
+[[case.fn]]
+name = "stale.test"
+args = ["f1"]
+value = false
+[[case.fn]]
+name = "aligned"
+args = ["f1"]
+value = true
+
+[[case]]
+id = "RC-11"
+fact = "RT-06"
+expected = false
+note = "人话里冒了走私词，却判翻译合拢。"
+[case.assign]
+form = "f1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = "s1"
+[[case.fn]]
+name = "covered"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "view"
+args = ["f1"]
+value = "vw1"
+[[case.fn]]
+name = "smuggle"
+args = ["vw1"]
+value = true
+[[case.fn]]
+name = "stale.test"
+args = ["f1"]
+value = false
+[[case.fn]]
+name = "aligned"
+args = ["f1"]
+value = true
+
+[[case]]
+id = "RC-12"
+fact = "RT-06"
+expected = false
+note = "公式已陈旧，却判翻译合拢。"
+[case.assign]
+form = "f1"
+[[case.fn]]
+name = "src"
+args = ["f1"]
+value = "s1"
+[[case.fn]]
+name = "covered"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "view"
+args = ["f1"]
+value = "vw1"
+[[case.fn]]
+name = "smuggle"
+args = ["vw1"]
+value = false
+[[case.fn]]
+name = "stale.test"
+args = ["f1"]
+value = true
+[[case.fn]]
+name = "aligned"
+args = ["f1"]
+value = true
