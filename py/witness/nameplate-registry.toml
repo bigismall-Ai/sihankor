@@ -1,0 +1,271 @@
+# 铭牌登记夹具：NPL 存量公式的有限赋值（见证设备 py/witness.py 读它）
+# 自由变量走 [case.assign]，量词变量走 [case.domains]；解释表缺项即红，不许默认成真。
+# NPL-01（铭牌三格）等值右边是元组，求值器不收，仍留存量。
+
+# —— NPL-02：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j)) ——
+
+[[case]]
+id = "NP-01"
+fact = "NPL-02"
+expected = true
+note = "口一样、规格规范形也一样：登记即判重。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "p1"
+[[case.fn]]
+name = "spec"
+args = ["j1"]
+value = "p2"
+[[case.fn]]
+name = "canon"
+args = ["p1"]
+value = "c1"
+[[case.fn]]
+name = "canon"
+args = ["p2"]
+value = "c1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = true
+
+[[case]]
+id = "NP-02"
+fact = "NPL-02"
+expected = false
+note = "规格规范形不同却判重：把不同的两件并了。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "p1"
+[[case.fn]]
+name = "spec"
+args = ["j1"]
+value = "p2"
+[[case.fn]]
+name = "canon"
+args = ["p1"]
+value = "c1"
+[[case.fn]]
+name = "canon"
+args = ["p2"]
+value = "c2"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = true
+
+# —— NPL-03：suspect(i, j) → human(i, j) ∧ ¬merge(i, j) ——
+
+[[case]]
+id = "NP-03"
+fact = "NPL-03"
+expected = true
+note = "拿不准的交人裁，没人自动并。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "suspect"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "human"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "merge"
+args = ["i1", "j1"]
+value = false
+
+[[case]]
+id = "NP-04"
+fact = "NPL-03"
+expected = false
+note = "疑似却被机器直接并了：退人这一关被绕过。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "suspect"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "human"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "merge"
+args = ["i1", "j1"]
+value = true
+
+# —— NPL-04：sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j) ——
+
+[[case]]
+id = "NP-05"
+fact = "NPL-04"
+expected = true
+note = "同口不同规格，两件合法共存。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "p1"
+[[case.fn]]
+name = "spec"
+args = ["j1"]
+value = "p2"
+[[case.fn]]
+name = "coexist"
+args = ["i1", "j1"]
+value = true
+
+[[case]]
+id = "NP-06"
+fact = "NPL-04"
+expected = false
+note = "同口不同规格却被判不能共存：合法共存没落。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "p1"
+[[case.fn]]
+name = "spec"
+args = ["j1"]
+value = "p2"
+[[case.fn]]
+name = "coexist"
+args = ["i1", "j1"]
+value = false
+
+# —— NPL-05：¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i)) ——
+
+[[case]]
+id = "NP-07"
+fact = "NPL-05"
+expected = true
+note = "规格文读不懂，身份交人，机器不许自动判。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "p1"
+[[case.fn]]
+name = "parseable"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "auto"
+args = ["p1"]
+value = false
+
+[[case]]
+id = "NP-08"
+fact = "NPL-05"
+expected = false
+note = "读不懂的规格文却有人开自动判：身份认了人起的名。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "p1"
+[[case.fn]]
+name = "parseable"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "auto"
+args = ["p1"]
+value = true
+
+# —— NPL-06：dedup = gate(reg) ∧ audit.run(tide.process) ——
+
+[[case]]
+id = "NP-09"
+fact = "NPL-06"
+expected = true
+note = "进门拦一道、大潮扫一道，两道钩都在。"
+[case.assign]
+dedup = "g1"
+reg = "reg"
+"tide.process" = "tp"
+[[case.fn]]
+name = "gate"
+args = ["reg"]
+value = "g1"
+[[case.fn]]
+name = "audit.run"
+args = ["tp"]
+value = true
+
+[[case]]
+id = "NP-10"
+fact = "NPL-06"
+expected = false
+note = "只有进门那道钩，大潮没扫：查重缺了事后一道。"
+[case.assign]
+dedup = "g1"
+reg = "reg"
+"tide.process" = "tp"
+[[case.fn]]
+name = "gate"
+args = ["reg"]
+value = "g1"
+[[case.fn]]
+name = "audit.run"
+args = ["tp"]
+value = false

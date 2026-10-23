@@ -28,7 +28,7 @@ summary{cursor:pointer;color:#555}
 <div class=cards>
 <div class=card><div class='n '>85</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>66</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>71</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -103,11 +103,11 @@ summary{cursor:pointer;color:#555}
 <h2>铭牌登记（怎么登记、查重）　<code>nameplate-registry</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th></tr>
 <tr><td><code>NPL-01</code></td><td>铭牌三格</td><td><code>plate(i) = (sig(i), spec(i), prov(i))</code><details><summary>人话</summary>铭牌：口、规格、出处。</details></td><td><code>si:efb93d63b</code></td><td>✓ M-078</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))</code><details><summary>人话</summary>同口同规格，登记即拒。</details></td><td><code>si:e387f8ab8</code></td><td>✓ M-079</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>NPL-03</code></td><td>疑似退人</td><td><code>suspect(i, j) → human(i, j) ∧ ¬merge(i, j)</code><details><summary>人话</summary>拿不准的退人，不自动合并。</details></td><td><code>si:2daeb4bbb</code></td><td>✓ M-080</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:94e306312</code></td><td>✓ M-081</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>NPL-05</code></td><td>三硬规则</td><td><code>¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))</code><details><summary>人话</summary>身份认规格文，不认人起的名。</details></td><td><code>si:b2d2a5a96</code></td><td>✓ M-082</td><td><span class=tag>存量</span></td></tr>
-<tr><td><code>NPL-06</code></td><td>双钩</td><td><code>dedup = gate(reg) ∧ audit.run(tide.process)</code><details><summary>人话</summary>查重两道门：进门拦、大潮扫。</details></td><td><code>si:50c9091b4</code></td><td>✓ M-083</td><td><span class=tag>存量</span></td></tr>
+<tr><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))</code><details><summary>人话</summary>同口同规格，登记即拒。</details></td><td><code>si:e387f8ab8</code></td><td>✓ M-079</td><td>✓ NP-01、NP-02</td></tr>
+<tr><td><code>NPL-03</code></td><td>疑似退人</td><td><code>suspect(i, j) → human(i, j) ∧ ¬merge(i, j)</code><details><summary>人话</summary>拿不准的退人，不自动合并。</details></td><td><code>si:2daeb4bbb</code></td><td>✓ M-080</td><td>✓ NP-03、NP-04</td></tr>
+<tr><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:94e306312</code></td><td>✓ M-081</td><td>✓ NP-05、NP-06</td></tr>
+<tr><td><code>NPL-05</code></td><td>三硬规则</td><td><code>¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))</code><details><summary>人话</summary>身份认规格文，不认人起的名。</details></td><td><code>si:b2d2a5a96</code></td><td>✓ M-082</td><td>✓ NP-07、NP-08</td></tr>
+<tr><td><code>NPL-06</code></td><td>双钩</td><td><code>dedup = gate(reg) ∧ audit.run(tide.process)</code><details><summary>人话</summary>查重两道门：进门拦、大潮扫。</details></td><td><code>si:50c9091b4</code></td><td>✓ M-083</td><td>✓ NP-09、NP-10</td></tr>
 <tr><td><code>NPL-07</code></td><td>疑似</td><td><code>suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)</code><details><summary>人话</summary>同口却判不了重，先当疑似。</details></td><td><code>si:86fe57f46</code></td><td>✓ M-029</td><td>✓ B4-01</td></tr>
 <tr><td><code>NPL-08</code></td><td>可共存</td><td><code>coexist(i, j) ⟺ ¬dup(i, j)</code><details><summary>人话</summary>没被判成同一条，就能并存。</details></td><td><code>si:1f078b2bd</code></td><td>✓ M-030</td><td>✓ B4-02</td></tr>
 <tr><td><code>NPL-09</code></td><td>合并即判重</td><td><code>merge(i, j) ⟺ dup(i, j)</code><details><summary>人话</summary>判重就并成一条。</details></td><td><code>si:a975ae67c</code></td><td>✓ M-031</td><td>✓ B4-03</td></tr>
