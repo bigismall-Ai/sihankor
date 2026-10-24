@@ -22,11 +22,13 @@ stdout 末行输出单行 JSON。
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PY = ROOT / "py"
 MODEL = ROOT / "core" / "mathematical-model"
 CLAIMS = MODEL / "_material" / "claims.toml"
 WITNESS_DIR = ROOT / "py" / "witness"
@@ -141,12 +143,27 @@ def load_plan_devices() -> tuple[set[str], list[str]]:
     return out, errors
 
 
-def device_orphan_findings(plates: list[dict], plan_devices: set[str]) -> tuple[list[str], list[str]]:
-    """铭牌必有考卷：未被任何组件引用且未 sealed＝设备孤儿红；sealed 封存计数报告。
+def load_watch_refs() -> set[str]:
+    """值守面真身集（数据住铭牌、真身住代码事实）：
+    gate:<名>＝py/gates.py GATES 清单里的门名；gateway:<名>＝出现在 py/ironbird/*.py 源码里的名字。
+    值守面只认真身——写了 gate:不存在的门即红（fail-closed，不给谎报值守的走私道）。"""
+    refs: set[str] = set()
+    gates_src = (PY / "gates.py").read_text(encoding="utf-8")
+    refs |= {f"gate:{m}" for m in re.findall(r'\("([^"]+)",\s*\[', gates_src)}
+    ib = "".join(f.read_text(encoding="utf-8") for f in (PY / "ironbird").glob("*.py"))
+    refs |= {f"gateway:{m}" for m in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", ib)}
+    return refs
 
-    纯函数（负例夹具吃同一函数）。sealed 只认真布尔 true：写字面量他值按未封存论，
-    格式红照出（fail-closed，不给「写了就算封」的走私道）。
+
+def device_orphan_findings(plates: list[dict], plan_devices: set[str],
+                           watch_refs: set[str] | None = None) -> tuple[list[str], list[str]]:
+    """铭牌必有考卷：未被组件引用、未声明有效值守面、且未 sealed＝设备孤儿红；sealed 计数报告。
+
+    考卷三取一（scaffold 裁定 §二宽口径）：plans 组件引用｜watch 值守面（gate:门名／gateway:角色，
+    真身须实存）｜sealed 封存。纯函数（负例夹具吃同一函数）。sealed 只认真布尔 true；
+    watch 指空门/空角色即红（fail-closed，不给谎报值守的走私道）。
     """
+    watch_refs = watch_refs or set()
     problems: list[str] = []
     sealed: list[str] = []
     for p in plates:
@@ -158,12 +175,20 @@ def device_orphan_findings(plates: list[dict], plan_devices: set[str]) -> tuple[
                 sealed.append(pid)
             else:
                 problems.append(f"铭牌 {pid} 的 sealed 只认真布尔 true（现值 {p['sealed']!r}，按未封存论）")
-        if not is_sealed and pid not in plan_devices:
+        watched = False
+        if "watch" in p:
+            w = str(p["watch"])
+            if w in watch_refs:
+                watched = True
+            else:
+                problems.append(
+                    f"铭牌 {pid} 的值守面不实：{w!r}（gate:须为 GATES 清单门名、gateway:须见于 ironbird 源码）")
+        if not is_sealed and not watched and pid not in plan_devices:
             problems.append(
-                f"设备孤儿：铭牌 {pid} 未被 {PLANS.relative_to(ROOT)} 任何组件引用"
+                f"设备孤儿：铭牌 {pid} 未被 {PLANS.relative_to(ROOT)} 任何组件引用、无有效值守面"
                 f"（AUD-02 结构孤儿·设备面＋AUD-05 双向对齐＋节律六凡设备必被盯）——"
-                f"处置：接最小任务（组件引用，如 scaffold 的 plans-fragment 草稿）"
-                f"或 sealed=true 封存（人签裁定）")
+                f"处置三选一：接最小任务（组件引用，如 scaffold 的 plans-fragment 草稿）／"
+                f"声明 watch 值守面（被某道门或网关以现役身份实跑）／sealed=true 封存（人签裁定）")
     return problems, sealed
 
 
@@ -187,6 +212,12 @@ def device_orphan_selftest() -> list[tuple[str, bool, str]]:
         "；".join(probs[:2]))
     probs, _ = device_orphan_findings([dict(base, id="wired_device")], {"wired_device"})
     rec("对照·被组件引用的铭牌不红（门不是逢牌必红）", not probs, "；".join(probs[:1]))
+    probs, _ = device_orphan_findings([dict(base, id="watched_device", watch="gate:誊写")], set(), {"gate:誊写"})
+    rec("对照·声明有效值守面的铭牌不红（宽口径：被门实跑也算被盯）", not probs, "；".join(probs[:1]))
+    probs, _ = device_orphan_findings([dict(base, id="liar_device", watch="gate:不存在的门")], set(), {"gate:誊写"})
+    rec("闸可杀·值守面指空门即红（fail-closed，不给谎报值守的走私道）",
+        any("值守面不实" in x for x in probs) and any("设备孤儿" in x for x in probs),
+        "；".join(probs[:2]))
     return out
 
 
@@ -200,7 +231,7 @@ def main(argv: list[str]) -> int:
     legacy, legacy_errors = load_legacy()
     plates, plate_errors = load_plates()
     plan_devices, plan_errors = load_plan_devices()
-    orphan_problems, sealed_ids = device_orphan_findings(plates, plan_devices)
+    orphan_problems, sealed_ids = device_orphan_findings(plates, plan_devices, load_watch_refs())
     orphan_selftest = device_orphan_selftest()
 
     claim_covered = set(claims) & formulas
@@ -213,8 +244,10 @@ def main(argv: list[str]) -> int:
     legacy_covered = sorted(legacy & covered)          # 已补齐却还赖在存量表
     new_uncovered = sorted(formulas - covered - legacy)
     referenced = [p for p in plates if str(p.get("id", "?")) in plan_devices]
+    watch_refs = load_watch_refs()
     orphan_ids = [str(p.get("id", "?")) for p in plates
-                  if str(p.get("id", "?")) not in plan_devices and p.get("sealed") is not True]
+                  if str(p.get("id", "?")) not in plan_devices and p.get("sealed") is not True
+                  and str(p.get("watch", "")) not in watch_refs]
 
     if "--list" in argv:
         for fid in sorted(formulas):

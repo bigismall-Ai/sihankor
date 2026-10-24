@@ -6,9 +6,13 @@
 #   （覆盖门设备面执法＝AUD-02／AUD-05 孤儿纪律的设备面：每张在册铭牌必须被
 #   py/ironbird/plans.toml 至少一个组件引用，否则设备孤儿红；封存件不红但计数报告）。
 #   只认真布尔 true；写字面量他值按未封存论，格式红（py/coverage.py device_orphan_findings 执法）。
+# watch=<值守面>（可选字段，scaffold 批宽口径立）：非流水线设备的被盯凭据——gate:<门名>＝被该道门
+#   每批实跑；gateway:<角色>＝被网关以该身份实跑。值守面只认真身（门名对 GATES 清单、角色对
+#   ironbird 源码实存，py/coverage.py load_watch_refs 执法），指空即红。
 
 [[plate]]
 id = "transcriber"
+watch = "gate:誊写"
 sig = "py/transcriber.py：draft <口述文本> [--out <草稿>]｜--commit <草稿>｜--sign <M-xxx> --to <公式> --by <签名人>｜--check"
 spec = "誊写员 v1（纯机械，不接 LLM）：按句切块、编号预填、处置一律 pending、terms 对词册切词（切不出的标待补）；人审点头（resolved=true）后 --commit 落册；--sign 人签转 derived 并向 core/law/material-events.ndjson 落 logged 事件（RT-11／RT-12 设备面执法）"
 prov = "core/law/rulings/transcriber-v1.md"
@@ -69,6 +73,7 @@ ruling = "iron-bird-laws"
 
 [[plate]]
 id = "independent_verifier"
+watch = "gateway:independent_verifier"
 sig = "口：(组件, 任务) → 证据（独立复算件：从夹具期望面重算组件验收判据，不调被验组件；EVI-01 三值／EVI-02 不得自证）"
 spec = "铁鸟验收吃证用：只读装配声明与夹具期望面，产出 pass／fail／unknown；证据只存 id 与判定（EVI-03），账面零正文。"
 prov = "core/law/rulings/preflight-screws.md"

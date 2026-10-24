@@ -1,4 +1,4 @@
-# 设备脚手架（工具面纯生成器：一句话规格进、五件待签草稿出）（待签）
+# 设备脚手架（工具面纯生成器：一句话规格进、五件待签草稿出）
 
 本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
 
@@ -19,3 +19,12 @@
 - sig 切形在草稿门与 devices.parse_plate_sig 是同一机械规则的两处落笔（前者查形状、后者合入后由网关实切执法），不构成第二语义权威。
 
 来源：2026-10-24 scaffold 批工单一（授权链＝NPL-01 铭牌制＋RUL iron-bird-laws／iron-bird-env 设备族与考卷口径＋AUD-02／AUD-05 孤儿纪律；签发人与日期见提交信息）。
+
+## 附 · 孤儿门宽口径（值守面，随本裁定签发）
+
+铭牌必有考卷的三取一（主编排决策，用户 scaffold 明令授权）：plans 组件引用｜**watch 值守面**｜sealed 封存。
+watch 住铭牌（数据），真身由 py/coverage.py load_watch_refs 机械验：gate:须为 GATES 清单门名、
+gateway:须见于 ironbird 源码——指空即红，不给谎报值守的走私道。首例：transcriber＝gate:誊写、
+independent_verifier＝gateway:independent_verifier（网关以验官身份每批实跑）。
+
+来源：2026-10-22 会话用户明令 scaffold 与孤儿门（ZCode 编排代录）。
