@@ -4,6 +4,7 @@
 
 ## 高优先（真窟窿，与自动化无关也该修）
 
+- [ ] 设备孤儿待裁（2026-10-24 scaffold 批立孤儿门后如实报出）：transcriber（法源侧工具，誊写门每批实跑盯它）与 independent_verifier（铁鸟证据件，网关以 verifier 身份每批实跑、非 plan 步）两件在册铭牌未被 plans.toml 任何组件引用——覆盖门「铭牌必有考卷」红（AUD-02／AUD-05 设备面执法＋节律六），候人签裁定。处置选项：(a) 修门判据认「被某道门／网关实跑」也算考卷（宽口径，需人签）；(b) sealed=true 封存（语义不符：两件皆现役，不建议）；(c) 接最小任务进 plans.toml（plans 文法不支持「组件作输入」，independent_verifier 接线需扩文法；transcriber 非流水线设备，语义不符）。裁定前覆盖门保持红＝fail-closed 如实态。
 - [x] 判重加「自由变量按出现序归一」第二规范形——改自由变量名可骗过查重造成双身份（红队 #1）（2026-10-22 已修，RUL dedup-and-replace：canon_free 纯函数＋注册/干跑双面拦，身份派生零改动，存量 85 条扫出零等价对）
 - [x] 同名覆写防护（红队 #3）（2026-10-22 已修，RUL dedup-and-replace：修法定格为在册 fact_id 一律拒 FACT_ID_EXISTS＋事件落账，不开 replace 覆写道——换内容走 rebases 申报路；另加 identities.tsv 逐条对回账本事件链的对账门＋篡改夹具）
 

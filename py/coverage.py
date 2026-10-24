@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""覆盖门禁（coverage）——双向覆盖：公式有材料锚、有见证，缺一即红。
+"""覆盖门禁（coverage）——双向覆盖＋设备面执法：公式有材料锚、有见证；铭牌有考卷。缺一即红。
 
 用法：
-    python3 py/coverage.py            # 核全部公式
+    python3 py/coverage.py            # 核全部公式＋铭牌考卷
     python3 py/coverage.py --list     # 列出覆盖状态
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-四条规矩（fail-closed）：
+五条规矩（fail-closed）：
   1. 材料册与见证目录必须存在；缺文件即红，不许「文件不在就跳过」。
   2. 每条公式必须「有材料锚」（claims.derived_to 指到它）且「有见证」（夹具 fact 指到它）。
   3. 本批前存量可列 core/law/coverage.toml 的 legacy；legacy 只减不增：
      一旦某条已同时有材料与见证，必须从 legacy 移除。
   4. legacy 里的 id 必须在册；指向不存在的公式即红。
+  5. 铭牌必有考卷（scaffold 批立，RUL scaffold-device §一末条）：device-plates.toml 每张
+     在册铭牌必须被 py/ironbird/plans.toml 至少一个组件引用；未被引用且未 sealed＝设备孤儿，
+     红。法源挂靠＝AUD-02（结构孤儿：在册却没人用）／AUD-05（双向对齐）孤儿纪律的设备面
+     执法＋节律六「凡设备必被盯、无人盯即红」。sealed=true 是封存豁免位（退役封存例，
+     只认真布尔 true，写字面量他值按未封存论红）：封存铭牌不红但计数报告。
 """
 from __future__ import annotations
 
@@ -26,6 +31,8 @@ MODEL = ROOT / "core" / "mathematical-model"
 CLAIMS = MODEL / "_material" / "claims.toml"
 WITNESS_DIR = ROOT / "py" / "witness"
 LEGACY = ROOT / "core" / "law" / "coverage.toml"
+PLATES = ROOT / "core" / "law" / "device-plates.toml"
+PLANS = ROOT / "py" / "ironbird" / "plans.toml"
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -98,6 +105,91 @@ def load_legacy() -> tuple[set[str], list[str]]:
     return set(ids), errors
 
 
+# ==========================================================================
+# 五、铭牌必有考卷（scaffold 批立；AUD-02／AUD-05 孤儿纪律的设备面执法＋节律六）
+# ==========================================================================
+def load_plates() -> tuple[list[dict], list[str]]:
+    """读铭牌册（device-plates.toml）：全部在册铭牌＋格式错（缺册／空册／id 重复）。"""
+    errors: list[str] = []
+    if not PLATES.is_file():
+        return [], [f"缺铭牌册 {PLATES.relative_to(ROOT)}（fail-closed，不跳过）"]
+    doc = tomllib.loads(PLATES.read_text(encoding="utf-8"))
+    plates = doc.get("plate", [])
+    if not plates:
+        errors.append(f"铭牌册为空 {PLATES.relative_to(ROOT)}（fail-closed，不跳过）")
+    seen: set[str] = set()
+    for p in plates:
+        pid = str(p.get("id", "?"))
+        if pid in seen:
+            errors.append(f"铭牌 id 重复：{pid}")
+        seen.add(pid)
+    return plates, errors
+
+
+def load_plan_devices() -> tuple[set[str], list[str]]:
+    """读装配册（plans.toml）计划里排的全部设备名（＝铭牌的「考卷」面）。"""
+    errors: list[str] = []
+    if not PLANS.is_file():
+        return set(), [f"缺装配册 {PLANS.relative_to(ROOT)}（fail-closed，不跳过）"]
+    doc = tomllib.loads(PLANS.read_text(encoding="utf-8"))
+    out: set[str] = set()
+    for comp in doc.get("component", {}).values():
+        for st in comp.get("plan", []) or []:
+            out.add(str(st.get("device", "")))
+    if not out:
+        errors.append(f"装配册无任何计划步骤设备 {PLANS.relative_to(ROOT)}")
+    return out, errors
+
+
+def device_orphan_findings(plates: list[dict], plan_devices: set[str]) -> tuple[list[str], list[str]]:
+    """铭牌必有考卷：未被任何组件引用且未 sealed＝设备孤儿红；sealed 封存计数报告。
+
+    纯函数（负例夹具吃同一函数）。sealed 只认真布尔 true：写字面量他值按未封存论，
+    格式红照出（fail-closed，不给「写了就算封」的走私道）。
+    """
+    problems: list[str] = []
+    sealed: list[str] = []
+    for p in plates:
+        pid = str(p.get("id", "?"))
+        is_sealed = False
+        if "sealed" in p:
+            if p["sealed"] is True:
+                is_sealed = True
+                sealed.append(pid)
+            else:
+                problems.append(f"铭牌 {pid} 的 sealed 只认真布尔 true（现值 {p['sealed']!r}，按未封存论）")
+        if not is_sealed and pid not in plan_devices:
+            problems.append(
+                f"设备孤儿：铭牌 {pid} 未被 {PLANS.relative_to(ROOT)} 任何组件引用"
+                f"（AUD-02 结构孤儿·设备面＋AUD-05 双向对齐＋节律六凡设备必被盯）——"
+                f"处置：接最小任务（组件引用，如 scaffold 的 plans-fragment 草稿）"
+                f"或 sealed=true 封存（人签裁定）")
+    return problems, sealed
+
+
+def device_orphan_selftest() -> list[tuple[str, bool, str]]:
+    """负例夹具（闸可杀：造无引用铭牌必红、封存必不红但计数——不自己证明自己）。纯内存坏料。"""
+    out: list[tuple[str, bool, str]] = []
+
+    def rec(name, ok, detail=""):
+        out.append((name, bool(ok), str(detail)))
+
+    base = {"id": "x", "sig": "口：nil → X（效应件：自检坏料）", "spec": "自检坏料", "prov": "自检坏料"}
+    probs, _ = device_orphan_findings([dict(base, id="ghost_device")], set())
+    rec("闸可杀·无引用铭牌即红（孤儿门，AUD-02 设备面）",
+        any("设备孤儿" in x and "ghost_device" in x for x in probs), "；".join(probs[:1]))
+    probs, sealed = device_orphan_findings([dict(base, id="museum_device", sealed=True)], set())
+    rec("闸可杀·sealed 封存不红但计数报告",
+        not probs and sealed == ["museum_device"], f"problems={probs}；sealed={sealed}")
+    probs, _ = device_orphan_findings([dict(base, id="sloppy_device", sealed="true")], set())
+    rec("闸可杀·sealed 非真布尔即红（按未封存论，不留走私道）",
+        any("sealed 只认真布尔" in x for x in probs) and any("设备孤儿" in x for x in probs),
+        "；".join(probs[:2]))
+    probs, _ = device_orphan_findings([dict(base, id="wired_device")], {"wired_device"})
+    rec("对照·被组件引用的铭牌不红（门不是逢牌必红）", not probs, "；".join(probs[:1]))
+    return out
+
+
 def main(argv: list[str]) -> int:
     if any(a not in ("--list",) for a in argv):
         return emit("usage", "coverage.py [--list]", 2)
@@ -106,6 +198,10 @@ def main(argv: list[str]) -> int:
     claims, claim_errors = load_claims()
     witnesses, witness_errors = load_witnesses()
     legacy, legacy_errors = load_legacy()
+    plates, plate_errors = load_plates()
+    plan_devices, plan_errors = load_plan_devices()
+    orphan_problems, sealed_ids = device_orphan_findings(plates, plan_devices)
+    orphan_selftest = device_orphan_selftest()
 
     claim_covered = set(claims) & formulas
     witness_covered = set(witnesses) & formulas
@@ -116,6 +212,9 @@ def main(argv: list[str]) -> int:
     stale_legacy = sorted(legacy - formulas)
     legacy_covered = sorted(legacy & covered)          # 已补齐却还赖在存量表
     new_uncovered = sorted(formulas - covered - legacy)
+    referenced = [p for p in plates if str(p.get("id", "?")) in plan_devices]
+    orphan_ids = [str(p.get("id", "?")) for p in plates
+                  if str(p.get("id", "?")) not in plan_devices and p.get("sealed") is not True]
 
     if "--list" in argv:
         for fid in sorted(formulas):
@@ -125,6 +224,7 @@ def main(argv: list[str]) -> int:
 
     problems: list[str] = []
     problems += claim_errors + witness_errors + legacy_errors
+    problems += plate_errors + plan_errors + orphan_problems
     if dangling_claim:
         problems.append(f"材料指向不在册公式：{'、'.join(dangling_claim)}")
     if dangling_witness:
@@ -135,16 +235,36 @@ def main(argv: list[str]) -> int:
         problems.append(f"已补齐却仍在存量表（须移除）：{'、'.join(legacy_covered)}")
     if new_uncovered:
         problems.append(f"新增公式缺材料或见证：{'、'.join(new_uncovered)}")
+    selftest_red = [n for n, ok, _ in orphan_selftest if not ok]
+    if selftest_red:
+        problems.append(f"孤儿门负例夹具红：{'、'.join(selftest_red)}")
 
     print(f"  公式 {len(formulas)}｜已覆盖 {len(covered)}｜存量 {len(legacy)}｜"
           f"未覆盖新增 {len(new_uncovered)}")
+    print(f"  铭牌 {len(plates)}｜被组件引用 {len(referenced)}｜封存 {len(sealed_ids)}"
+          + (f"（{'、'.join(sealed_ids)}）" if sealed_ids else "")
+          + f"｜孤儿 {len(orphan_ids)}"
+          + (f"（{'、'.join(orphan_ids)}）" if orphan_ids else ""))
+    for name, ok, detail in orphan_selftest:
+        mark = "PASS" if ok else "FAIL"
+        line = f"  [{mark}] {name}"
+        if detail and not ok:
+            line += f"   ← {detail}"
+        print(line)
     for p in problems:
         print(f"  [RED] {p}")
     if problems:
         return emit("reject", {"formulas": len(formulas), "covered": len(covered),
-                               "legacy": len(legacy), "problems": problems}, 1)
+                               "legacy": len(legacy), "plates": len(plates),
+                               "plates_referenced": len(referenced),
+                               "sealed": sealed_ids,
+                               "device_orphans": orphan_ids,
+                               "problems": problems}, 1)
     return emit("ok", {"formulas": len(formulas), "covered": len(covered),
-                       "legacy": len(legacy), "problems": []}, 0)
+                       "legacy": len(legacy), "plates": len(plates),
+                       "plates_referenced": len(referenced),
+                       "sealed": sealed_ids, "device_orphans": [],
+                       "problems": []}, 0)
 
 
 if __name__ == "__main__":
