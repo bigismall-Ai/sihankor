@@ -49,6 +49,7 @@ BOOK = {
     "TID": "tide-transaction.toml", "THM": "tide-transaction.toml",
     "GRA": "tide-transaction.toml", "AUD": "tide-transaction.toml",
     "RT": "roundtrip-closure.toml", "INT": "intent.toml",
+    "EVI": "evidence.toml",
 }
 
 

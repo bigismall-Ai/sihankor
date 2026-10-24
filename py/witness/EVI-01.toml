@@ -1,0 +1,49 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "EVI01-01"
+fact = "EVI-01"
+expected = true
+note = "判值落在三档里的「过」。"
+[case.assign]
+x = "e1"
+claim = "k1"
+pass = "pass"
+fail = "fail"
+unknown = "unknown"
+[[case.fn]]
+name = "ev"
+args = ["e1", "k1"]
+value = "pass"
+
+[[case]]
+id = "EVI01-02"
+fact = "EVI-01"
+expected = false
+note = "判值冒出第四档「说不清」：三值被破。"
+[case.assign]
+x = "e1"
+claim = "k1"
+pass = "pass"
+fail = "fail"
+unknown = "unknown"
+[[case.fn]]
+name = "ev"
+args = ["e1", "k1"]
+value = "maybe"
+
+[[case]]
+id = "EVI01-03"
+fact = "EVI-01"
+expected = true
+note = "判值是三档里的「认不出」：仍守三值。"
+[case.assign]
+x = "e1"
+claim = "k1"
+pass = "pass"
+fail = "fail"
+unknown = "unknown"
+[[case.fn]]
+name = "ev"
+args = ["e1", "k1"]
+value = "unknown"

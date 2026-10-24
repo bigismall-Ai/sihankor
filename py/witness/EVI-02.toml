@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "EVI02-01"
+fact = "EVI-02"
+expected = true
+note = "出证据的是第四方：主人与执行者都不沾。"
+[case.assign]
+e = "ev1"
+claim = "k1"
+[[case.fn]]
+name = "producer"
+args = ["ev1"]
+value = "dave"
+[[case.fn]]
+name = "owner"
+args = ["k1"]
+value = "bob"
+[[case.fn]]
+name = "executor"
+args = ["k1"]
+value = "carol"
+
+[[case]]
+id = "EVI02-02"
+fact = "EVI-02"
+expected = false
+note = "断言的主人自己出证据：自证被拦。"
+[case.assign]
+e = "ev1"
+claim = "k1"
+[[case.fn]]
+name = "producer"
+args = ["ev1"]
+value = "bob"
+[[case.fn]]
+name = "owner"
+args = ["k1"]
+value = "bob"
+[[case.fn]]
+name = "executor"
+args = ["k1"]
+value = "carol"
+
+[[case]]
+id = "EVI02-03"
+fact = "EVI-02"
+expected = false
+note = "执行者自己出证据：自证被拦（第二头承重）。"
+[case.assign]
+e = "ev1"
+claim = "k1"
+[[case.fn]]
+name = "producer"
+args = ["ev1"]
+value = "carol"
+[[case.fn]]
+name = "owner"
+args = ["k1"]
+value = "bob"
+[[case.fn]]
+name = "executor"
+args = ["k1"]
+value = "carol"

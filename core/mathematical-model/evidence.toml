@@ -1,0 +1,32 @@
+# 证据族（evidence）——证据独立于状态：判值三档、生产者不得自证、状态只存引用。
+# 来历：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料，未随本仓入 git；
+#   只作来历与参照，不作法源——判据改写成解析器子集口径经通道入册，RUL iron-bird-laws）。
+# 符号约定（元语言记号，不是公式）：pass／fail／unknown＝证据三值常量（裸名出现）；
+#   ev(x, claim)＝证据 x 对断言 claim 的判值；refs(x)＝x 持有的引用集。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+
+[model]
+name = "evidence"
+
+# schema 同 layer-boundary。验法与状态不进本件。
+
+[[formula]]
+fact_id = "EVI-01"
+semantic_label = "证据三值"
+expression = "ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown"
+gloss = "证据判一条断言，只有过、不过、认不出三值。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-02"
+semantic_label = "生产者不得自证"
+expression = "producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)"
+gloss = "出证据的不能是担断言的，也不能是跑执行的。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-03"
+semantic_label = "状态只存引用"
+expression = "evidence(state(x)) ⊆ refs(x)"
+gloss = "状态里的证据只存引用，不存正文。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]

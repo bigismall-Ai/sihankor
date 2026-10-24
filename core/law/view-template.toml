@@ -52,6 +52,12 @@ title = "意图识别（认什么、问什么、退不退）"
 book = "intent"
 
 [[section]]
+id = "book-evidence"
+kind = "book"
+title = "证据族（怎么判、谁来出、存什么）"
+book = "evidence"
+
+[[section]]
 id = "material"
 kind = "material"
 title = "材料册（断言原文与落点，与公式行互链）"

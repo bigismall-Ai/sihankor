@@ -1525,3 +1525,72 @@ role = "primitive"
 type = ""
 term = ""
 note = "词项在账本求值（AX-APPEND 词项口径的本原符号，候裁）。"
+
+# —— 证据族（EVI，首批三条；RUL iron-bird-laws）——
+# pass／fail／unknown 三值常量以裸名出现，按自由变量／常量计，不入表（照 intent.C 口径）。
+
+[[symbol]]
+name = "ev"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "证据判定：证据 x 对断言 claim 的判值（二元）；值域三档由 EVI-01 约束，函数本身列本原。"
+
+[[symbol]]
+name = "producer"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "出这条证据的人（一元）；EVI-02 禁其与断言主人／执行者重合。"
+
+[[symbol]]
+name = "owner"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "担这条断言的主人（一元）；EVI-02 用。"
+
+[[symbol]]
+name = "executor"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "跑这条断言所指动作的执行者（一元）；EVI-02 用。"
+
+[[symbol]]
+name = "evidence"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "取出这份状态里的证据清单（一元）；EVI-03 约束其只含引用。"
+
+[[symbol]]
+name = "refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"

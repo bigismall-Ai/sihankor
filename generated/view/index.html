@@ -1,4 +1,4 @@
-<!-- source: identities@e4725f439ebe3a44 template@vt:4aae2e5a2b5b9ff3 -->
+<!-- source: identities@76e65ce7a524a4e4 template@vt:b2f7fbb88d925a6c -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@e4725f439ebe3a44 template@vt:4aae2e5a2b5b9ff3 · 公式 87 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@76e65ce7a524a4e4 template@vt:b2f7fbb88d925a6c · 公式 90 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>87</div><div class=k>公式</div></div>
+<div class=card><div class='n '>90</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>87</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>90</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -143,6 +143,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-INT-05'><td><code>INT-05</code></td><td>弥散标记</td><td><code>intent.entropy(o) &gt; intent.eps → intent.flag(unknown)</code><details><summary>人话</summary>后验太散就标认不出，不硬猜一个。</details></td><td><code>si:357ae14f5</code></td><td>✓ M-046</td><td>✓ C-INT-05-a、C-INT-05-b、C-INT-05-c</td><td>←<a class=backref href="#m-M-046">M-046</a></td></tr>
 <tr id='f-INT-06'><td><code>INT-06</code></td><td>轨迹等价</td><td><code>intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)</code><details><summary>人话</summary>两个意图等价，看任何问法下轨迹是否一样。</details></td><td><code>si:b6519d336</code></td><td>✓ M-047</td><td>✓ C-INT-06-a、C-INT-06-b、C-INT-06-c、C-INT-06-d</td><td>←<a class=backref href="#m-M-047">M-047</a></td></tr>
 </table>
+<h2>证据族（怎么判、谁来出、存什么）　<code>evidence</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
+<tr id='f-EVI-01'><td><code>EVI-01</code></td><td>证据三值</td><td><code>ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown</code><details><summary>人话</summary>证据判一条断言，只有过、不过、认不出三值。</details></td><td><code>si:7b4e6ce02</code></td><td>✓ M-095</td><td>✓ EVI01-01、EVI01-02、EVI01-03</td><td>←<a class=backref href="#m-M-095">M-095</a></td></tr>
+<tr id='f-EVI-02'><td><code>EVI-02</code></td><td>生产者不得自证</td><td><code>producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)</code><details><summary>人话</summary>出证据的不能是担断言的，也不能是跑执行的。</details></td><td><code>si:f038d87ed</code></td><td>✓ M-096</td><td>✓ EVI02-01、EVI02-02、EVI02-03</td><td>←<a class=backref href="#m-M-096">M-096</a></td></tr>
+<tr id='f-EVI-03'><td><code>EVI-03</code></td><td>状态只存引用</td><td><code>evidence(state(x)) ⊆ refs(x)</code><details><summary>人话</summary>状态里的证据只存引用，不存正文。</details></td><td><code>si:aa06907d6</code></td><td>✓ M-097</td><td>✓ EVI03-01、EVI03-02</td><td>←<a class=backref href="#m-M-097">M-097</a></td></tr>
+</table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
 <tr id='m-M-001'><td><code>M-001</code></td><td>组件由计划、参数、验收三件构成。</td><td>组件、计划、参数、验收</td><td class=ok>derived</td><td><a href="#f-ONT-10"><code>ONT-10</code></a></td><td class=muted></td></tr>
@@ -238,6 +244,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-092'><td><code>M-092</code></td><td>组件由计划、参数、验收三件构成</td><td>组件、计划、参数、验收</td><td class=ok>derived</td><td><a href="#f-ONT-10"><code>ONT-10</code></a></td><td class=muted>待补：由、三件构成</td></tr>
 <tr id='m-M-093'><td><code>M-093</code></td><td>每条连线都要交回执</td><td>连线、回执</td><td class=no>pending</td><td>—</td><td class=muted>待补：每条、都要交</td></tr>
 <tr id='m-M-094'><td><code>M-094</code></td><td>誊写切不出的词要标待补</td><td>誊写</td><td class=no>pending</td><td>—</td><td class=muted>待补：切不出的词要标待补</td></tr>
+<tr id='m-M-095'><td><code>M-095</code></td><td>证据对一条断言的判值只能是过、不过或认不出。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-01"><code>EVI-01</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
+<tr id='m-M-096'><td><code>M-096</code></td><td>出证据的人不能是担断言的人，也不能是执行的人。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-02"><code>EVI-02</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
+<tr id='m-M-097'><td><code>M-097</code></td><td>状态里的证据只存引用，不存正文。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-03"><code>EVI-03</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -1,4 +1,4 @@
-<!-- source: ledger@50237f4ce4a7530b -->
+<!-- source: ledger@7ce72c2258c873ac -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
@@ -10,6 +10,9 @@
 - AUD-07｜跑两遍一个样｜alpha_normalized｜`idempotent(x) ⟺ after(x, x) = x`｜人话：连跑两遍跟跑一遍一个样。｜公理：AX-CANON-SUBSET｜回指：←M-039
 - AUD-08｜审一次｜alpha_normalized｜`audit.run(x) ⟺ readonly(x) ∧ idempotent(x)`｜人话：审一次就是只看不改且再跑照旧。｜公理：AX-PAIRING｜回指：←M-040
 - AUD-10｜跑过｜alpha_normalized｜`witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L`｜人话：账本里有过它流出的那一步。｜公理：AX-PAIRING｜回指：←M-028
+- EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
+- EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
+- EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET｜回指：←M-057
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH｜回指：←M-058
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH｜回指：←M-059

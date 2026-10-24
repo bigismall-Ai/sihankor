@@ -1,0 +1,42 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：集合值（清单／引用集）落成 TOML 数组（通道写值只支持标量，照 INT 批「落盘后补」先例）。
+
+[[case]]
+id = "EVI03-01"
+fact = "EVI-03"
+expected = true
+note = "证据清单是引用集的子集：只存了引用。"
+[case.assign]
+x = "s1"
+[[case.fn]]
+name = "state"
+args = ["s1"]
+value = "st1"
+[[case.fn]]
+name = "evidence"
+args = ["st1"]
+value = ["r1", "r2"]
+[[case.fn]]
+name = "refs"
+args = ["s1"]
+value = ["r1", "r2", "r3"]
+
+[[case]]
+id = "EVI03-02"
+fact = "EVI-03"
+expected = false
+note = "证据清单里混进了引用集没有的条目（正文偷渡）：子集被破。"
+[case.assign]
+x = "s1"
+[[case.fn]]
+name = "state"
+args = ["s1"]
+value = "st1"
+[[case.fn]]
+name = "evidence"
+args = ["st1"]
+value = ["r1", "r4"]
+[[case.fn]]
+name = "refs"
+args = ["s1"]
+value = ["r1", "r2"]

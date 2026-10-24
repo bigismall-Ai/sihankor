@@ -155,3 +155,19 @@ aliases = ["transcriber"]
 definition = "把口述的话机械整理成结构化断言草稿的动作。"
 status = "proposed"
 anchor = "公开术语：转录／誊写（transcription），文献学与语音文本处理通用。"
+
+[[term]]
+id = "evidence"
+cn = "证据"
+aliases = ["ev"]
+definition = "判一条断言真假的独立凭据，判值只有三档。"
+status = "proposed"
+anchor = "公开术语：证据（evidence），软件测试与形式验证通用。"
+
+[[term]]
+id = "witness"
+cn = "见证"
+aliases = []
+definition = "拿有限赋值把公式机械算一遍、与期望值对表的凭据。"
+status = "proposed"
+anchor = "公开锚：形式验证里的 witness（见证／证书）；夹具是它的落地形。"

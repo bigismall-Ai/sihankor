@@ -655,3 +655,27 @@ text = "誊写切不出的词要标待补"
 terms = ["誊写"]
 disposition = "pending"
 note = "待补：切不出的词要标待补"
+
+[[claim]]
+id = "M-095"
+text = "证据对一条断言的判值只能是过、不过或认不出。"
+terms = ["证据"]
+disposition = "derived"
+derived_to = ["EVI-01"]
+note = "出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。"
+
+[[claim]]
+id = "M-096"
+text = "出证据的人不能是担断言的人，也不能是执行的人。"
+terms = ["证据"]
+disposition = "derived"
+derived_to = ["EVI-02"]
+note = "出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。"
+
+[[claim]]
+id = "M-097"
+text = "状态里的证据只存引用，不存正文。"
+terms = ["证据"]
+disposition = "derived"
+derived_to = ["EVI-03"]
+note = "出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。"
