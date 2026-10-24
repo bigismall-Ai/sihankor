@@ -1,1 +1,2 @@
 {"by": "moc", "claim": "M-092", "fact": "ONT-10", "from": "pending", "hash": "74da154ece6433b3", "kind": "logged", "prev": "0000000000000000", "to": "derived"}
+{"by": "moc", "claim": "M-102", "fact": "GRA-14", "from": "pending", "hash": "3aa9dddb4c5750fc", "kind": "logged", "prev": "74da154ece6433b3", "to": "derived"}

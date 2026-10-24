@@ -56,6 +56,7 @@ GATES = [
     ("视图", [str(PY / "view.py"), "--check"]),
     ("铁鸟", [str(PY / "ironbird" / "pcm.py"), "--check"]),
     ("真机对表", [str(PY / "ironbird" / "crosscheck.py"), "--check"]),
+    ("提交门", [str(PY / "hookgate.py")]),
 ]
 
 

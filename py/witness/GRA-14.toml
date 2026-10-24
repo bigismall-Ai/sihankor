@@ -1,0 +1,45 @@
+# 入库通道写入的见证夹具（通道写入后手补量词域，惯例见 INT-01）
+
+[[case]]
+id = "C-GRA-14-a"
+fact = "GRA-14"
+expected = true
+note = "一笔带已签包的提交放行。"
+[case.assign]
+c = "c1"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "repo.commit"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "signoff.packet"
+args = ["c1"]
+value = "ph:aa"
+[[case.fn]]
+name = "signoff.signed"
+args = ["ph:aa"]
+value = true
+
+[[case]]
+id = "C-GRA-14-b"
+fact = "GRA-14"
+expected = false
+note = "包未签，提交被门拦下。"
+[case.assign]
+c = "c2"
+[case.domains]
+c = ["c2"]
+[[case.fn]]
+name = "repo.commit"
+args = ["c2"]
+value = true
+[[case.fn]]
+name = "signoff.packet"
+args = ["c2"]
+value = "ph:bb"
+[[case.fn]]
+name = "signoff.signed"
+args = ["ph:bb"]
+value = false

@@ -1653,3 +1653,36 @@ role = "primitive"
 type = ""
 term = "uncertainty"
 note = "项位被套用，按函数记；值 x 携带的不确定度（一元；元语言数值，逐键包络后可比大小）；度量住运行时值槽，式子语言无构造子，列本原。"
+
+[[symbol]]
+name = "signoff.packet"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "signoff-packet"
+note = "取一笔提交对应的签核包（哈希引用）。"
+
+[[symbol]]
+name = "signoff.signed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "签核包已被人签或按政策机签（收签流事件为证）。"
+
+[[symbol]]
+name = "repo.commit"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "提交判据：一笔改动进 git 历史（GRA-14 引入，首飞立法；避撞 TID-06 的 commit 函数故加 repo. 前缀）。"

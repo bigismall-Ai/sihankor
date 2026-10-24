@@ -1,4 +1,4 @@
-<!-- source: ledger@f6be4a32b80c850f -->
+<!-- source: ledger@142d3ba5bf7764e4 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
@@ -24,6 +24,7 @@
 - GRA-10｜血缘认上游｜alpha_normalized｜`derived_from(d, x) ⟺ d ∈ closure(G_prov, x)`｜人话：派生就是落在血缘闭包里。｜公理：AX-APPEND、AX-HASH｜回指：←M-008
 - GRA-12｜判退｜alpha_normalized｜`reject(x) ⟺ Tide(x) = rollback(x)`｜人话：判退就是不落账，退回重来。｜公理：AX-CANON-SUBSET｜回指：←M-021
 - GRA-13｜陈旧即版本不等｜alpha_normalized｜`derived(g, v) ⟺ g ≠ v`｜人话：人话版本与当前版本不等，就是陈旧。｜公理：AX-HASH｜回指：←M-041
+- GRA-14｜提交须带签核包｜alpha_normalized｜`∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))`｜人话：进仓的提交必须带已签的签核包。｜公理：AX-PAIRING｜回指：←M-102,M-103
 - INT-01｜历史投射上界｜alpha_normalized｜`count(intent.hist.project(h, task)) ≤ intent.N_max`｜人话：历史里能捞出的知识子集，条数有上限。｜公理：AX-CANON-SUBSET｜回指：←M-042
 - INT-02｜覆盖缺失不确认｜alpha_normalized｜`intent.cov(K, d) = 0 → intent.state(x) ≠ intent.C`｜人话：关键维没覆盖，状态就不许说认准了。｜公理：AX-CANON-SUBSET｜回指：←M-043
 - INT-03｜回退闸｜alpha_normalized｜`intent.backtrack(s) → intent.ev_ret(s) ≥ intent.theta(intent.kappa)`｜人话：回退证据不到线，回退这一步就不许走。｜公理：AX-CANON-SUBSET｜回指：←M-044

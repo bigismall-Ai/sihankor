@@ -179,3 +179,11 @@ aliases = ["unc"]
 definition = "一个值带的可疑程度，随值流动、只许放大不许缩小。"
 status = "proposed"
 anchor = "公开术语：测量不确定度（measurement uncertainty，GUM／VIM 通行叫法）。"
+
+[[term]]
+id = "signoff-packet"
+cn = "签核包"
+aliases = ["签核"]
+definition = "一笔变更入库时机器自动产出的证据包：变更清单、波及面、查重、人话检查、回溯四检。"
+status = "proposed"
+anchor = "工业实践：放行包（release packet）与审批证据包（approval evidence package）。"

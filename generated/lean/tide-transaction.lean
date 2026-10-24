@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：tide-transaction｜公式 36 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：tide-transaction｜公式 37 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -92,8 +92,11 @@ axiom pure : U → Prop
 axiom readonly : U → Prop
 axiom recompute : U → U
 axiom reject : U → Prop
+axiom repo.commit : U → Prop
 axiom reverse : U → U → Prop
 axiom rollback : U → U
+axiom signoff.packet : U → U
+axiom signoff.signed : U → Prop
 axiom slice : U → U → U
 axiom stale.value : U
 axiom state : U → U
@@ -265,3 +268,8 @@ axiom F_AUD_10 (x : U) : (Iff (witnessed x) (∃ u : U, (Mem (flow.record x u (o
 --   原文：derived(g, v) ⟺ g ≠ v
 --   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 axiom F_GRA_13 (g v : U) : (Iff (uBool (derived g v)) (Ne g v))
+
+-- [GRA-14] 提交须带签核包
+--   原文：∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_GRA_14 : (∀ c : U, ((repo.commit c) → (signoff.signed (signoff.packet c))))

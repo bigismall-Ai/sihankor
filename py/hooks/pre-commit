@@ -1,0 +1,13 @@
+#!/bin/sh
+# GRA-14 执法面：没有已签核包不许提交（RUL first-flight）
+# 快速面：核签红线（未签包／越权签／包账不符）任一红即拦；全量面走 py/gates.py
+cd "$(git rev-parse --show-toplevel)" || exit 1
+out=$(env PYTHONPATH=py python3 py/signoff.py check 2>&1)
+code=$?
+if [ $code -ne 0 ]; then
+  echo "[GRA-14 拦] 没有签核包（或有未签包）的提交不许进仓。核签红线："
+  echo "$out" | tail -5
+  echo "处置：签包（py/signoff.py sign <hash> --by 你 --reason 理由）或驳包，或卸下本批改动。"
+  exit 1
+fi
+exit 0

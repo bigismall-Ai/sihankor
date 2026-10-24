@@ -282,3 +282,10 @@ semantic_label = "陈旧即版本不等"
 expression = "derived(g, v) ⟺ g ≠ v"
 gloss = "人话版本与当前版本不等，就是陈旧。"
 axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "GRA-14"
+semantic_label = "提交须带签核包"
+expression = "∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))"
+gloss = "进仓的提交必须带已签的签核包。"
+axiom_context = ["AX-PAIRING"]

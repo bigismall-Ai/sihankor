@@ -709,3 +709,18 @@ text = "组件要过验收，门状态里引用的那份独立证据必须判过
 terms = ["证据", "验收"]
 disposition = "derived"
 derived_to = ["EVI-04"]
+
+[[claim]]
+id = "M-102"
+text = "没有签核包的提交不许进仓。"
+terms = ["签核包"]
+disposition = "derived"
+derived_to = ["GRA-14"]
+note = "人审：去掉时间状语（元数据不入断言）；原话全文见 RUL first-flight。"
+
+[[claim]]
+id = "M-103"
+text = "没有签核包的提交不许进仓。"
+terms = ["签核包"]
+disposition = "derived"
+derived_to = ["GRA-14"]
