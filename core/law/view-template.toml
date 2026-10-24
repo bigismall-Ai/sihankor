@@ -1,0 +1,57 @@
+# 视图模板（view-template）——总览视图的章节顺序、章节标题与槽位；判据住本件，py/view.py 只渲染。
+# version 不写字面量（照公理册规矩）：模板指纹＝本件全文哈希，机器派生（view.template_version）；
+# 改一字即换指纹，重渲字节即变（视图门 --check 对表，旧 HTML 立即判陈旧）。
+# 授权链：RUL view-template（人签立制）→ 本件 → 机器按模板渲染（人签版面、机器渲面）。
+# 槽位纪律（加载即验，失败关闭——模板有一样不合写法，整个视图拒渲，不拿缺章冒充全图）：
+#   kind 闭集四种：cards＝总貌卡｜alerts＝红黄灯｜book＝一本模型书｜material＝材料册；
+#   每种槽位的合法键闭集：cards/alerts/material＝{id, kind, title}；book 另收 book（书名，
+#   须对得上 core/mathematical-model/<book>.toml 在盘的书）；多余键、缺键、重复 id、空标题一律拒。
+
+[template]
+ruling = "view-template"
+title = "司衡模型总览"
+
+[[section]]
+id = "cards"
+kind = "cards"
+title = "总貌"
+
+[[section]]
+id = "alerts"
+kind = "alerts"
+title = "红黄灯"
+
+[[section]]
+id = "book-layer-boundary"
+kind = "book"
+title = "层边界（零件怎么拼）"
+book = "layer-boundary"
+
+[[section]]
+id = "book-tide-transaction"
+kind = "book"
+title = "潮汐事务（怎么跑、怎么回滚）"
+book = "tide-transaction"
+
+[[section]]
+id = "book-nameplate-registry"
+kind = "book"
+title = "铭牌登记（怎么登记、查重）"
+book = "nameplate-registry"
+
+[[section]]
+id = "book-roundtrip-closure"
+kind = "book"
+title = "回溯闭合（材料、公式、人话对账）"
+book = "roundtrip-closure"
+
+[[section]]
+id = "book-intent"
+kind = "book"
+title = "意图识别（认什么、问什么、退不退）"
+book = "intent"
+
+[[section]]
+id = "material"
+kind = "material"
+title = "材料册（断言原文与落点，与公式行互链）"
