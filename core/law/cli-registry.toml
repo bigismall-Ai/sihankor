@@ -1,0 +1,183 @@
+# CLI 注册表（cli-registry）——仓内全部命令行工具的承重配方数据件；一行一件，判据住本表，代码只求值。
+# version 不写字面量（照公理册规矩）：本件改一字即换全文哈希，门与册双向对齐查（py/gates.py）当场红。
+# 授权链：RUL cli-registry（人签立制）→ 本件 → py/sih.py（薄壳转发）／py/gates.py（门从本表解析路径）／
+#   py/guide.py（命令面与现数自报）。GATES 单一事实源＝本表：in_gates=true 的行必须恰好被 GATES
+#   引用一次（多／少／重复引用都红，gates 自检执法）。
+# 写法（键闭集：name／path／usage／in_gates／note／scope；多余键即拒）：
+#   name＝连字符小写（照裁定 slug 同款）；path＝相对仓根正斜杠路径；usage＝从工具头注释首行
+#   机械抄（guide --check 对表，改头注释首行须同批改本表）；in_gates＝是否被门引；
+#   scope="runtime"＝未收编指针行（他窗在制，不经本仓壳调用，in_gates 必须 false）。
+# 加命令＝加一行＋裁定口径（RUL cli-registry §一末条）：新 CLI 上册、被门引用须 in_gates=true
+#   且 GATES 同批加门（对齐查红逼同步）；py/ 下带 __main__ 的新脚本不上册即自报门红（册与盘对表）。
+# usage 原文里的门序描述（「第十六道」等）抄自当批头注释，可能与现行门序有出入——以 GATES 现行为准。
+
+[registry]
+ruling = "cli-registry"
+
+# ——  门引用面（in_gates=true；十七道门现况，gates 按引用序跑）——
+
+[[cli]]
+name = "tide-poc"
+path = "py/tide_poc.py"
+usage = "潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。"
+in_gates = true
+note = "门「自检」"
+
+[[cli]]
+name = "ruling"
+path = "py/ruling.py"
+usage = "裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。"
+in_gates = true
+note = "门「裁定」（check）"
+
+[[cli]]
+name = "certificates"
+path = "py/certificates.py"
+usage = "证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。"
+in_gates = true
+note = "门「证书」"
+
+[[cli]]
+name = "witness"
+path = "py/witness.py"
+usage = "组件构成见证设备（witness）——拿有限赋值把公式算一遍，跟夹具的期望对表。"
+in_gates = true
+note = "门「见证」"
+
+[[cli]]
+name = "coverage"
+path = "py/coverage.py"
+usage = "覆盖门禁（coverage）——双向覆盖＋设备面执法：公式有材料锚、有见证；铭牌有考卷。缺一即红。"
+in_gates = true
+note = "门「覆盖」"
+
+[[cli]]
+name = "rt-check"
+path = "py/rt_check.py"
+usage = "合拢门禁（rt_check）——回溯闭合的执法面：对已发布的索引面跑四检。"
+in_gates = true
+note = "门「合拢」（RT-02/03/04/05）"
+
+[[cli]]
+name = "terms"
+path = "py/terms.py"
+usage = "词册门禁（terms）——自建词册第一版：查词条本身，再核材料断言用词在册。"
+in_gates = true
+note = "门「词册」"
+
+[[cli]]
+name = "symbols"
+path = "py/symbols.py"
+usage = "符号表门禁（symbols）——扫公式抽符号、算派生面、与声明面对表。"
+in_gates = true
+note = "门「符号」"
+
+[[cli]]
+name = "signoff"
+path = "py/signoff.py"
+usage = "核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。"
+in_gates = true
+note = "门「核签」（check）"
+
+[[cli]]
+name = "transcriber"
+path = "py/transcriber.py"
+usage = "誊写员（transcriber）v1——口述文本机械誊成材料断言草稿，人点头落册，人签转正。"
+in_gates = true
+note = "门「誊写」（--check）"
+
+[[cli]]
+name = "lean-sketch"
+path = "py/lean_sketch.py"
+usage = "Lean 骨架（lean_sketch）——把模型书自动译成 Lean 4 骨架并跑类型检查。"
+in_gates = true
+note = "门「Lean」（--all）"
+
+[[cli]]
+name = "intake"
+path = "py/intake.py"
+usage = "入库通道（intake）——把一条新公式从草稿送到「能不能入册」的判定。"
+in_gates = true
+note = "门「通道」（--replay-all）"
+
+[[cli]]
+name = "view"
+path = "py/view.py"
+usage = "总览视图（view）——照法源侧模板把模型渲成一张单文件 HTML，人双击就能看。"
+in_gates = true
+note = "门「视图」（--check）"
+
+[[cli]]
+name = "pcm"
+path = "py/ironbird/pcm.py"
+usage = "铁鸟 PCM（产品校准监控 PoC）——每批跑标准任务集，量测「法源预测 vs 铁鸟实测」的偏差。"
+in_gates = true
+note = "门「铁鸟」（--check）"
+
+[[cli]]
+name = "crosscheck"
+path = "py/ironbird/crosscheck.py"
+usage = "真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。"
+in_gates = true
+note = "门「真机对表」（--check）"
+
+[[cli]]
+name = "kernel-check"
+path = "py/kernel_check.py"
+usage = "内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。"
+in_gates = true
+note = "门「内核对表」（--check）"
+
+[[cli]]
+name = "hookgate"
+path = "py/hookgate.py"
+usage = "提交门（第十六道）：GRA-14 执法面的在位检查。"
+in_gates = true
+note = "门「提交门」"
+
+# ——  在册不单独成门面（in_gates=false；被别件实跑或本就不是门）——
+
+[[cli]]
+name = "gates"
+path = "py/gates.py"
+usage = "总门禁（gates）——一条命令跑完十七道门；任一红即红。"
+in_gates = false
+note = "总门禁自身，不自引用（对齐查禁递归引用）"
+
+[[cli]]
+name = "kernel-vectors"
+path = "py/kernel_vectors.py"
+usage = "判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。"
+in_gates = false
+note = "向量件：被 kernel-check 实跑与对表，不单独成门"
+
+[[cli]]
+name = "prop-tests"
+path = "py/prop_tests.py"
+usage = "公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。"
+in_gates = false
+note = "性质测试独立脚本（AX-ALPHA／AX-REP 面）"
+
+[[cli]]
+name = "scaffold"
+path = "py/scaffold.py"
+usage = "设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。"
+in_gates = false
+note = "纯生成器不进门（RUL scaffold-device §二）"
+
+[[cli]]
+name = "sih"
+path = "py/sih.py"
+usage = "统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。"
+in_gates = false
+note = "壳本身；自指无碍（转发给自己即无参用法清单）"
+
+# ——  指针行（scope="runtime"：他窗在制、未收编，不经本仓壳调用）——
+
+[[cli]]
+name = "runtime"
+path = "runtime/bin/sih"
+usage = "sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。"
+in_gates = false
+scope = "runtime"
+note = "指针行：主检出未跟踪目录（他窗在制），本 worktree 无此件；收编走裁定并子命令化（RUL cli-registry §一命名口径）"

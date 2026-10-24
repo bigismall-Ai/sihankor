@@ -6,33 +6,37 @@
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-十七道门：
-  1. 自检      py/tide_poc.py        （身份、拒载、潮汐、账本重放、回指列）
-  2. 裁定      py/ruling.py check    （格式、编号、引用）
-  3. 证书      py/certificates.py    （Lean 证明：文件、hash、命令）
-  4. 见证      py/witness.py         （正反样例）
-  5. 覆盖      py/coverage.py        （公式有材料锚、有见证）
-  6. 合拢      py/rt_check.py        （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
-  7. 词册      py/terms.py           （id/cn/别名/状态/释义，断言用词在册）
-  8. 符号      py/symbols.py         （式子与符号表对表，派生面重算）
-  9. 核签      py/signoff.py check   （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
+十七道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
+注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
+对齐查进本门自检并带内存负例自证）：
+  1. 自检      tide-poc               （身份、拒载、潮汐、账本重放、回指列）
+  2. 裁定      ruling check           （格式、编号、引用）
+  3. 证书      certificates           （Lean 证明：文件、hash、命令）
+  4. 见证      witness                （正反样例）
+  5. 覆盖      coverage               （公式有材料锚、有见证；铭牌有考卷）
+  6. 合拢      rt-check               （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
+  7. 词册      terms                  （id/cn/别名/状态/释义，断言用词在册）
+  8. 符号      symbols                （式子与符号表对表，派生面重算）
+  9. 核签      signoff check          （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
               RUL signoff-d0/signoff-packet/preflight-screws §三）
- 10. 誊写      py/transcriber.py --check（铭牌、事件链、账图对账；RUL transcriber-v1）
- 11. Lean      py/lean_sketch.py --all
- 12. 通道      py/intake.py --replay-all
- 13. 视图      py/view.py --check    （模板件、回指列、材料册；RUL view-template）
- 14. 铁鸟      py/ironbird/pcm.py --check（PCM 全跑＋报告新鲜度＋账链自洽＋零未处置偏差；RUL iron-bird-env）
- 15. 真机对表  py/ironbird/crosscheck.py --check（Rust 核心 v0 构建＋跑批＋与铁鸟账本逐事件对表零偏差
+ 10. 誊写      transcriber --check    （铭牌、事件链、账图对账；RUL transcriber-v1）
+ 11. Lean      lean-sketch --all
+ 12. 通道      intake --replay-all
+ 13. 视图      view --check           （模板件、回指列、材料册；RUL view-template）
+ 14. 铁鸟      pcm --check            （PCM 全跑＋报告新鲜度＋账链自洽＋零未处置偏差；RUL iron-bird-env）
+ 15. 真机对表  crosscheck --check     （Rust 核心 v0 构建＋跑批＋与铁鸟账本逐事件对表零偏差
               ＋双跑确定性＋报告新鲜度；RUL rust-core-v0）
- 16. 内核对表  py/kernel_check.py --check（Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
+ 16. 内核对表  kernel-check --check   （Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
               逐行逐字节零差＋向量面 cargo test 全绿＋双跑与向量新鲜度；权威不翻，RUL rust-core-v1）
- 17. 提交门    py/hookgate.py        （GRA-14 执法面在位检查）
+ 17. 提交门    hookgate               （GRA-14 执法面在位检查）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import shutil
@@ -41,27 +45,85 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "py"))
+import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates／guide），防漂成两本账
 
+# GATES 表＝（门名, 注册表命令名, 固定参数）。路径不写死——运行时从注册表解析
+#（单一事实源＝core/law/cli-registry.toml；改门＝注册表与 GATES 同批，对齐查红逼同步）。
 GATES = [
-    ("自检", [str(PY / "tide_poc.py")]),
-    ("裁定", [str(PY / "ruling.py"), "check"]),
-    ("证书", [str(PY / "certificates.py")]),
-    ("见证", [str(PY / "witness.py")]),
-    ("覆盖", [str(PY / "coverage.py")]),
-    ("合拢", [str(PY / "rt_check.py")]),
-    ("词册", [str(PY / "terms.py")]),
-    ("符号", [str(PY / "symbols.py")]),
-    ("核签", [str(PY / "signoff.py"), "check"]),
-    ("誊写", [str(PY / "transcriber.py"), "--check"]),
-    ("Lean", [str(PY / "lean_sketch.py"), "--all"]),
-    ("通道", [str(PY / "intake.py"), "--replay-all"]),
-    ("视图", [str(PY / "view.py"), "--check"]),
-    ("铁鸟", [str(PY / "ironbird" / "pcm.py"), "--check"]),
-    ("真机对表", [str(PY / "ironbird" / "crosscheck.py"), "--check"]),
-    ("内核对表", [str(PY / "kernel_check.py"), "--check"]),
-    ("提交门", [str(PY / "hookgate.py")]),
+    ("自检", "tide-poc", []),
+    ("裁定", "ruling", ["check"]),
+    ("证书", "certificates", []),
+    ("见证", "witness", []),
+    ("覆盖", "coverage", []),
+    ("合拢", "rt-check", []),
+    ("词册", "terms", []),
+    ("符号", "symbols", []),
+    ("核签", "signoff", ["check"]),
+    ("誊写", "transcriber", ["--check"]),
+    ("Lean", "lean-sketch", ["--all"]),
+    ("通道", "intake", ["--replay-all"]),
+    ("视图", "view", ["--check"]),
+    ("铁鸟", "pcm", ["--check"]),
+    ("真机对表", "crosscheck", ["--check"]),
+    ("内核对表", "kernel-check", ["--check"]),
+    ("提交门", "hookgate", []),
 ]
+
+
+def alignment_problems(rows: list[dict], gates=None) -> list[str]:
+    """双向对齐查：注册表 in_gates=true 的行必须恰好被 GATES 引用一次（纯函数，gates 参数供负例）。"""
+    table = GATES if gates is None else gates
+    problems: list[str] = []
+    by_name = {r["name"]: r for r in rows}
+    refs = [name for _, name, _ in table]
+
+    for i, (gate, name, _) in enumerate(table, start=1):
+        row = by_name.get(name)
+        if row is None:
+            problems.append(f"第 {i} 道门「{gate}」引用 {name}：注册表无此行")
+        elif not row["in_gates"]:
+            problems.append(f"第 {i} 道门「{gate}」引用 {name}：注册表 in_gates=false（对不上）")
+
+    counts: dict[str, int] = {}
+    for name in refs:
+        counts[name] = counts.get(name, 0) + 1
+    for name, n in sorted(counts.items()):
+        if n > 1:
+            problems.append(f"{name} 被 {n} 道门引用（一门一 CLI，同 CLI 双门候裁）")
+
+    for row in rows:
+        if row["in_gates"] and row["name"] not in counts:
+            problems.append(f"注册表 {row['name']} in_gates=true 却不被任何门引用")
+    return problems
+
+
+def alignment_selftest(rows: list[dict]) -> list[str]:
+    """负例自证（内存坏料，不落盘）：篡改注册表副本三型，对齐查必须每型都抓得到。
+
+    抓不到任何一型＝对齐查自身坏＝本门红（闸可杀不是自证，照仓规「每检查有反例」）。
+    """
+    problems: list[str] = []
+    gated_idx = [i for i, r in enumerate(rows) if r["in_gates"]]
+    if not gated_idx:
+        return ["负例无法构造：注册表没有 in_gates=true 的行"]
+
+    bad_a = copy.deepcopy(rows)                       # 型一：翻掉一行 in_gates → 对不上必红
+    bad_a[gated_idx[0]]["in_gates"] = not bad_a[gated_idx[0]]["in_gates"]
+    if not alignment_problems(bad_a):
+        problems.append("负例型一未抓到：翻 in_gates 标志对齐查不红")
+
+    bad_b = copy.deepcopy(rows)                       # 型二：删一行被引行 → 引用指空必红
+    bad_b.pop(gated_idx[0])
+    if not alignment_problems(bad_b):
+        problems.append("负例型二未抓到：删注册表行对齐查不红")
+
+    bad_c = copy.deepcopy(rows)                       # 型三：塞一行假 in_gates=true → 无人引用必红
+    bad_c.append({"name": "no-such-cli", "path": "py/no_such.py", "usage": "假行",
+                  "in_gates": True, "note": "", "scope": "repo"})
+    if not alignment_problems(bad_c):
+        problems.append("负例型三未抓到：in_gates=true 无人引用对齐查不红")
+    return problems
 
 
 def main(argv: list[str]) -> int:
@@ -70,14 +132,37 @@ def main(argv: list[str]) -> int:
                           "forms_pending": []}, ensure_ascii=False))
         return 2
 
+    rows, load_problems = cr.load()
+    if load_problems:
+        print("  [FAIL] 注册表  （加载失败关闭）")
+        for p in load_problems:
+            print(f"    - {p}")
+        print(json.dumps({"tool": "gates", "status": "reject",
+                          "detail": {"registry": load_problems}, "forms_pending": []},
+                         ensure_ascii=False))
+        return 1
+
+    align = alignment_problems(rows)
+    neg = alignment_selftest(rows)
+    if align or neg:
+        print("  [FAIL] 对齐查  （门与注册表双向对齐）")
+        for p in align + neg:
+            print(f"    - {p}")
+        print(json.dumps({"tool": "gates", "status": "reject",
+                          "detail": {"alignment": align, "selftest": neg},
+                          "forms_pending": []}, ensure_ascii=False))
+        return 1
+
     env = dict(os.environ)
     for tool_dir, tool in ((Path.home() / ".elan" / "bin", "lean"),
                            (Path.home() / ".cargo" / "bin", "cargo")):
         if tool_dir.is_dir() and shutil.which(tool, path=env.get("PATH", "")) is None:
             env["PATH"] = str(tool_dir) + os.pathsep + env.get("PATH", "")
 
+    by_name = {r["name"]: r for r in rows}
     failed = []
-    for name, cmd in GATES:
+    for name, cli_name, args in GATES:
+        cmd = [str(ROOT / by_name[cli_name]["path"]), *args]
         proc = subprocess.run([sys.executable, *cmd], cwd=ROOT, env=env,
                               capture_output=True, text=True, timeout=1800)
         tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]

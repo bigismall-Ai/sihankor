@@ -149,7 +149,7 @@ def load_watch_refs() -> set[str]:
     值守面只认真身——写了 gate:不存在的门即红（fail-closed，不给谎报值守的走私道）。"""
     refs: set[str] = set()
     gates_src = (PY / "gates.py").read_text(encoding="utf-8")
-    refs |= {f"gate:{m}" for m in re.findall(r'\("([^"]+)",\s*\[', gates_src)}
+    refs |= {f"gate:{m}" for m in re.findall(r'\("([^"]+)",\s*"[a-z0-9-]+"', gates_src)}
     ib = "".join(f.read_text(encoding="utf-8") for f in (PY / "ironbird").glob("*.py"))
     refs |= {f"gateway:{m}" for m in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", ib)}
     return refs
