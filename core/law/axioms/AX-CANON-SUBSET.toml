@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-CANON-SUBSET"
 statement = "parseable(e) ∨ mark(e, unsupported)"
-provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md", certificate = { prover = "lean4", proof = "core/law/axioms/AX-CANON-SUBSET.lean", check = "lean core/law/axioms/AX-CANON-SUBSET.lean", hash = "sha256:83fd1d3fb9a3b8fcce354ca88d85a25bda52cce4a86c80b736115efebcffb2fb" } }

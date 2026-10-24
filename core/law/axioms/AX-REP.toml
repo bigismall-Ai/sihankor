@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-REP"
 statement = "∀ i . ∀ j . Rep(i) ∧ Rep(j) → Rep(after(i, j))"
-provenance = { ruling = "layer-split", source = "core/law/rulings/layer-split.md" }
+provenance = { ruling = "layer-split", source = "core/law/rulings/layer-split.md", certificate = { prover = "lean4", proof = "core/law/axioms/AX-REP.lean", check = "lean core/law/axioms/AX-REP.lean", hash = "sha256:a5ac14ef11d10af5d6b30b62487fb41481c5223f6d891f3ab1fdaacb25edf737" } }

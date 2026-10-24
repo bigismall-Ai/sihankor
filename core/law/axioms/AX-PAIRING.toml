@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-PAIRING"
 statement = "∀ m . flow(m) = 1 ⟺ ebb(m) = 1"
-provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md", certificate = { prover = "lean4", proof = "core/law/axioms/AX-PAIRING.lean", check = "lean core/law/axioms/AX-PAIRING.lean", hash = "sha256:021dc99261b996fc9236d0f5c6af9777ecf4b73588389ca073f9513ba7c82634" } }

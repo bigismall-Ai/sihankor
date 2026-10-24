@@ -324,6 +324,112 @@ theorem ctxVersion_perm (T1 : ∀ (a b : Name), le a b = true ∨ le b a = true)
 
 end Identity
 
+/-! ## 服务公式 THM-02 的附加定理（阶段二·体检五，2026-10-24 追加）
+
+  THM-02（tide-transaction.toml）：state(tide.run(x)) = state(full(x))
+  ——增量算完等于从头全算。此处证其规格性质（确定性重算下不动点唯一，
+  增量段与全量在同一环境下重合）：
+  1. stable_unique：前 n 点各自稳定的两环境若在 ≥ n 处一致则全等
+     ——确定性重算的不动点唯一。
+  2. full_stable：全量重算（sweep n env0）在前 n 点稳定。
+  3. incremental_eq_full【主定理·服务 THM-02】：从边界一致（≥ n 处取
+     全量值）的环境出发做增量段重算，结果与全量重算相同。
+  模型同 AX-PAIRING.lean（hlocal＝拓扑编号使边严格降标的局部性；
+  sweep＝按拓扑序逐点重算）——两文件各自独立、零 import。 -/
+
+section Thm02
+variable {V : Type} (step : Nat → (Nat → V) → V)
+
+/-- 局部性＝DAG 性（拓扑编号使边严格降标）。 -/
+def LocalStep2 : Prop :=
+  ∀ (i : Nat) (e1 e2 : Nat → V), (∀ j < i, e1 j = e2 j) → step i e1 = step i e2
+
+def upd2 (env : Nat → V) (k : Nat) (v : V) : Nat → V :=
+  fun j => if j = k then v else env j
+
+theorem upd2_self (env : Nat → V) (k : Nat) (v : V) : upd2 env k v k = v := by
+  simp [upd2]
+
+theorem upd2_ne {env : Nat → V} {k : Nat} {v : V} {j : Nat} (h : j ≠ k) :
+    upd2 env k v j = env j := by
+  simp [upd2, h]
+
+/-- 按拓扑序（下标序）逐点重算前 n 点。 -/
+def sweep2 : Nat → (Nat → V) → (Nat → V)
+  | 0, env => env
+  | n+1, env =>
+      let sub := sweep2 n env
+      upd2 sub n (step n sub)
+
+theorem sweep2_ge : ∀ (n : Nat) (env : Nat → V) (j : Nat), n ≤ j →
+    sweep2 step n env j = env j := by
+  intro n
+  induction n with
+  | zero => intro env j _; rfl
+  | succ n ih =>
+      intro env j hj
+      simp only [sweep2]
+      rw [upd2_ne (by omega)]
+      exact ih env j (by omega)
+
+theorem sweep2_stable (hlocal : LocalStep2 step) : ∀ (n : Nat) (env : Nat → V) (i : Nat), i < n →
+    sweep2 step n env i = step i (sweep2 step n env) := by
+  intro n
+  induction n with
+  | zero => intro env i hi; exact absurd hi (by omega)
+  | succ n ih =>
+      intro env i hi
+      simp only [sweep2]
+      by_cases hij : i = n
+      · rw [hij, upd2_self]
+        exact hlocal n _ _ (by
+          intro j hj
+          rw [upd2_ne (by omega)])
+      · rw [upd2_ne (by omega), ih env i (by omega)]
+        exact (hlocal i _ _ (by
+          intro j hj
+          rw [upd2_ne (by omega : j ≠ n)])).symm
+
+/-- 不动点唯一：前 n 点各自稳定的两环境，若在 ≥ n 处一致则处处一致
+    ——确定性重算下不动点唯一（有界强归纳）。 -/
+theorem stable_unique (hlocal : LocalStep2 step) (n : Nat) (X Y : Nat → V)
+    (hX : ∀ i < n, X i = step i X) (hY : ∀ i < n, Y i = step i Y)
+    (hout : ∀ j, n ≤ j → X j = Y j) : X = Y := by
+  have key : ∀ (k : Nat) (j : Nat), j < k → k ≤ n → X j = Y j := by
+    intro k
+    induction k with
+    | zero => intro j hj _; exact absurd hj (by omega)
+    | succ k ih =>
+        intro j hj hk
+        by_cases hjk : j < k
+        · exact ih j hjk (by omega)
+        · rw [hX j (by omega), hY j (by omega)]
+          exact hlocal j X Y (fun i hi => ih i (by omega) (by omega))
+  funext j
+  by_cases hj : j < n
+  · exact key n j hj (Nat.le_refl n)
+  · exact hout j (by omega)
+
+/-- 全量重算在前 n 点稳定。 -/
+theorem full_stable (hlocal : LocalStep2 step) (n : Nat) (env : Nat → V) :
+    ∀ i < n, sweep2 step n env i = step i (sweep2 step n env) :=
+  sweep2_stable step hlocal n env
+
+/-- 主定理（服务 THM-02）：增量段重算＝全量重算。
+    前提＝边界一致：增量起点 env1 在未波及段（≥ n）与全量结果一致——
+    对应 tide 的增量只重算波及闭包、闭包外沿用已发布值。 -/
+theorem incremental_eq_full (hlocal : LocalStep2 step) (n : Nat) (env0 env1 : Nat → V)
+    (hbound : ∀ j, n ≤ j → env1 j = sweep2 step n env0 j) :
+    sweep2 step n env1 = sweep2 step n env0 := by
+  refine stable_unique step hlocal n _ _ ?_ ?_ ?_
+  · exact fun i hi => sweep2_stable step hlocal n env1 i hi
+  · exact fun i hi => sweep2_stable step hlocal n env0 i hi
+  · intro j hj
+    rw [sweep2_ge step n env1 j hj]
+    exact hbound j hj
+
+end Thm02
+
 /-! ## 公理依赖清单（证书用：除类型论内置公理外，只有显式声明的
     contentHash_inj——密码学假设，AX-HASH 本体按 axiom-upgrade 分诊不升格） -/
 
@@ -331,3 +437,5 @@ end Identity
 #print axioms inter_inj
 #print axioms ident_eq_iff
 #print axioms ctxVersion_perm
+#print axioms stable_unique
+#print axioms incremental_eq_full

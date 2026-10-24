@@ -25,6 +25,22 @@
 2. **退化角**：拼接可逆性要求表非空（[] 与 [""] 拼接都是空串——Python "|".join 同款退化）；content_parts 首两格恒在，表长 ≥ 2，不落退化区。
 3. **hash 只假设不构造**：sha256/截断不建模；结论是「单射下身份由三元组唯一决定」，不是「sha256 是单射」（后者为假，16 位截断有碰撞界）。
 
+## 扩面（阶段二·体检五，2026-10-24 追加）：服务公式 THM-02 的附加定理
+
+THM-02（tide-transaction.toml）：`state(tide.run(x)) = state(full(x))`——增量算完等于从头全算。
+本文件追加其规格性质（确定性重算下不动点唯一、增量段＝全量）：
+
+| # | Lean 定理名 | 大白话 |
+|---|---|---|
+| 1 | `stable_unique` | 不动点唯一：前 n 点各自稳定的两环境若在 ≥ n 处一致则全等（有界强归纳） |
+| 2 | `full_stable` | 全量重算（sweep2 n env0）在前 n 点稳定 |
+| 3 | `incremental_eq_full`【服务 THM-02】 | 边界一致（≥ n 处取全量值）时，增量段重算＝全量重算 |
+
+模型同 AX-PAIRING.lean（hlocal＝拓扑编号使边严格降标；两文件各自独立、零 import）。
+`#print axioms`：`stable_unique`／`incremental_eq_full`＝`[propext, Quot.sound]`，无新假设。
+公式级证书 schema 只挂公理不挂公式，故挂靠 THM-02 的公理上下文件 AX-HASH。
+追加后经 `certificates.py --add --force` 更新 hash（sha256:0223dc38…2aa8）。
+
 ## 怎么校验
 
 ```sh
@@ -41,3 +57,9 @@ lean core/law/axioms/AX-HASH.lean
 - 命令：`lean core/law/axioms/AX-HASH.lean`，**退出码 0，无 error 无 warning**。
 - `#print axioms`：`inter_split`／`inter_inj`／`ctxVersion_perm`＝`[propext]`；`ident_eq_iff`＝`[contentHash_inj, propext]`（外加假设如实列出）。
 - 挂接：经 `python3 py/certificates.py --add --axiom AX-HASH --proof core/law/axioms/AX-HASH.lean`（check 当场跑过，hash＝sha256:2d21909a…f4a）。
+
+### 2026-10-24 · THM-02 扩面后再校验通过
+
+- 命令：`lean core/law/axioms/AX-HASH.lean`，**退出码 0，无 error 无 warning**（原四定理＋THM-02 三定理全过）。
+- `#print axioms`：`stable_unique`／`incremental_eq_full`＝`[propext, Quot.sound]`；原四定理不变。
+- 证书 hash 更新：sha256:0223dc38…2aa8（经 `certificates.py --add --force`，check 当场跑过）。
