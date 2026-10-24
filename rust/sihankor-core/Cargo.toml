@@ -1,0 +1,20 @@
+[package]
+name = "sihankor-core"
+version = "0.1.0"
+edition = "2021"
+description = "真机 Rust 核心 v0（运行时内核：设备＋网关＋账本哈希链＋PCM 执行；身份派生与公式解析暂留 Python 法源侧）——RUL rust-core-v0"
+
+[lib]
+name = "sihankor_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sihankor-pcm"
+path = "src/bin/pcm.rs"
+
+[dependencies]
+# 防腐层纪律（RUL rust-core-v0 §二）：外部 crate 只许出现在 src/boundary/——
+#   crypto.rs 用 sha2（sha256 摘要）、toml_in.rs 用 toml（法源侧数据件解析）；
+#   核心模块（canon／ledger／devices／gateway／pcm）一律自有类型，不认识这两个 crate。
+sha2 = "0.10"
+toml = "0.8"

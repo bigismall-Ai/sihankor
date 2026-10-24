@@ -28,9 +28,9 @@
 
 ## 阶段四：真机（Rust 核心）
 
-- 铁鸟验收单即真机规格书；Rust 核心过铁鸟同一套验收单；铁鸟保留为地面对照台。
-- 意图层随真机需求扩语法（准入：有真货需要才扩）。
-- 验收：Rust 核心产出与铁鸟逐项对表一致（身份、账本链、事件流）。
+- 铁鸟验收单即真机规格书；Rust 核心过铁鸟同一套验收单；铁鸟保留为地面对照台。（2026-10-24 完成，见 D7：rust/sihankor-core 四模块——ledger 哈希链逐字节复刻／devices 七件照铭牌／gateway 唯一组合点执法／pcm 跑批；同一夹具、同一装配册，Rust 账本与铁鸟 Python 账本逐事件哈希一致且整本逐字节一致——4 任务 52 事件偏差 0；对表执法面 py/ironbird/crosscheck.py 进 gates 第十五道「真机对表」门；RUL rust-core-v0）
+- 意图层随真机需求扩语法（准入：有真货需要才扩）。（候 v1：未动工）
+- 验收：Rust 核心产出与铁鸟逐项对表一致（身份、账本链、事件流）。（事件流与账本链 2026-10-24 完成——逐事件哈希一致＋整本字节一致；身份派生暂留 Python 法源侧＝D7 口径，候 v1 补对表面）
 
 ## 贯穿红线
 
@@ -44,3 +44,4 @@
 - D4（阶段一批 C，2026-10-24）：誊写法先行（RT-11／RT-12 经通道入册）；SCHEMA 升格搬家 core/law/material-schema.md；誊写员 v1 纯机械落地、第一台设备走铭牌登记门（RUL transcriber-v1，铭牌 core/law/device-plates.toml）。
 - D5（阶段三第 1 条，2026-10-24）：铁鸟先立法——组件层缺口两条经通道入册（ONT-22 执行必入账：每台设备调用一条、进出口哈希齐；ONT-23 验收不过不通过）；证据族自预研件 §2.6 搬家建书（core/mathematical-model/evidence.toml，EVI-01～03，参考件非法源、改写成解析器子集口径）；铁鸟最小设备族七件按 NPL-01 预登铭牌（组件不入铭牌自此成例）；RUL iron-bird-laws。
 - D6（阶段三第 2/3 条，2026-10-24）：铁鸟环境＋PCM＋首份偏差对照报告＋首轮回炉——七件设备按铭牌实现带自证（py/ironbird/devices.py）、两件组件按 ONT-10 三件齐装配（py/ironbird/plans.toml）、网关唯一组合点执法（ONT-03/04/15/16/17/22/23＋TID-03/04，py/ironbird/gateway.py）、PCM 双侧对照（预测侧＝法源＋夹具机械推出不跑设备；实测侧＝铁鸟真跑；py/ironbird/pcm.py）、铁鸟账 generated/ironbird/ledger.ndjson（哈希链复用 tide_poc 机制）；首跑 4 任务 15 台次零偏差；首轮回炉（实现漂移型：search_keyword 漂移件）注入→抓到（1 哈希偏差＋自证红）→归因→修设备→复验归零，五步入回炉账 rework-log.ndjson；gates 扩第十四道「铁鸟」门（PCM 全跑＋报告新鲜度＋零未处置偏差）；存量公式零指纹漂移；RUL iron-bird-env。
+- D7（阶段四，2026-10-24）：真机 Rust v0＝运行时内核（设备＋网关＋账本哈希链＋PCM 执行，rust/sihankor-core），身份派生与公式解析暂留 Python 法源侧（候 v1）；真机验收＝过铁鸟同一套 PCM 验收单——对同一夹具、同一装配册，Rust 事件流与铁鸟 Python 账本逐事件哈希一致（本批达成整本逐字节一致）；对表执法面 py/ironbird/crosscheck.py 进 gates 第十五道「真机对表」门（构建＋跑批＋逐事件对表零偏差＋双跑确定性＋报告新鲜度；负例双证：盘上篡改红、Rust 漂移注入红）；RUL rust-core-v0。

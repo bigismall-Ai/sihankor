@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完十四道门；任一红即红。
+"""总门禁（gates）——一条命令跑完十五道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-十四道门：
+十五道门：
   1. 自检      py/tide_poc.py        （身份、拒载、潮汐、账本重放、回指列）
   2. 裁定      py/ruling.py check    （格式、编号、引用）
   3. 证书      py/certificates.py    （Lean 证明：文件、hash、命令）
@@ -21,9 +21,11 @@ stdout 末行输出单行 JSON。
  12. 通道      py/intake.py --replay-all
  13. 视图      py/view.py --check    （模板件、回指列、材料册；RUL view-template）
  14. 铁鸟      py/ironbird/pcm.py --check（PCM 全跑＋报告新鲜度＋账链自洽＋零未处置偏差；RUL iron-bird-env）
+ 15. 真机对表  py/ironbird/crosscheck.py --check（Rust 核心构建＋跑批＋与铁鸟账本逐事件对表零偏差
+              ＋双跑确定性＋报告新鲜度；RUL rust-core-v0）
 
-环境：证书门需要 PATH 里有 lean。若 ~/.elan/bin 存在而 lean 不在 PATH，
-本脚本自动把 ~/.elan/bin 放到最前（只影响本进程）。
+环境：证书门需要 PATH 里有 lean；真机对表门需要 PATH 里有 cargo。若 ~/.elan/bin 或
+~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
 """
 from __future__ import annotations
 
@@ -52,6 +54,7 @@ GATES = [
     ("通道", [str(PY / "intake.py"), "--replay-all"]),
     ("视图", [str(PY / "view.py"), "--check"]),
     ("铁鸟", [str(PY / "ironbird" / "pcm.py"), "--check"]),
+    ("真机对表", [str(PY / "ironbird" / "crosscheck.py"), "--check"]),
 ]
 
 
@@ -62,9 +65,10 @@ def main(argv: list[str]) -> int:
         return 2
 
     env = dict(os.environ)
-    elan = Path.home() / ".elan" / "bin"
-    if shutil.which("lean", path=env.get("PATH", "")) is None and elan.is_dir():
-        env["PATH"] = str(elan) + os.pathsep + env.get("PATH", "")
+    for tool_dir, tool in ((Path.home() / ".elan" / "bin", "lean"),
+                           (Path.home() / ".cargo" / "bin", "cargo")):
+        if tool_dir.is_dir() and shutil.which(tool, path=env.get("PATH", "")) is None:
+            env["PATH"] = str(tool_dir) + os.pathsep + env.get("PATH", "")
 
     failed = []
     for name, cmd in GATES:
@@ -76,7 +80,7 @@ def main(argv: list[str]) -> int:
         if proc.returncode != 0:
             failed.append(name)
 
-    print(f"  十四道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    print(f"  十五道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
                       "detail": {"failed": failed}, "forms_pending": []},
                      ensure_ascii=False))
