@@ -309,7 +309,7 @@ def render(template: dict | None = None) -> str:
                     f"<td>{tgt}</td>"
                     f"<td class=muted>{html.escape(c.get('note', ''))}</td></tr>")
             parts.append("</table>")
-            parts.append("<p class=muted>材料册规格：core/mathematical-model/_material/SCHEMA.md；"
+            parts.append("<p class=muted>材料册规格：core/law/material-schema.md；"
                          "公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>")
 
     parts.append("</main></html>")

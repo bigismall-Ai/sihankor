@@ -1,0 +1,61 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RT11-01"
+fact = "RT-11"
+expected = true
+note = "待定且没人点头：不许判已炼成。"
+[case.assign]
+m = "m1"
+[[case.fn]]
+name = "disp.pending"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "disp.signed"
+args = ["m1"]
+value = false
+[[case.fn]]
+name = "disp.derived"
+args = ["m1"]
+value = false
+
+[[case]]
+id = "RT11-02"
+fact = "RT-11"
+expected = false
+note = "待定没人点头却判已炼成：违反状态机。"
+[case.assign]
+m = "m1"
+[[case.fn]]
+name = "disp.pending"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "disp.signed"
+args = ["m1"]
+value = false
+[[case.fn]]
+name = "disp.derived"
+args = ["m1"]
+value = true
+
+[[case]]
+id = "RT11-03"
+fact = "RT-11"
+expected = true
+note = "人点过头：允许炼成（前件不成立，禁令不启用）。"
+[case.assign]
+m = "m1"
+[[case.fn]]
+name = "disp.pending"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "disp.signed"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "disp.derived"
+args = ["m1"]
+value = true

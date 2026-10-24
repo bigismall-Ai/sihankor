@@ -1,0 +1,11 @@
+# 设备铭牌（device-plates）——法源侧设备的登记门，按 NPL-01 三格（口、规格、出处）造册。
+# NPL-01：plate(i) = (sig(i), spec(i), prov(i))——铭牌：口、规格、出处；NPL-02 机械判重（同口同规格登记即拒）。
+# version 不写字面量（照公理册规矩）：铭牌指纹＝本件全文哈希，机器派生（transcriber.plate_version）。
+# 授权链：RUL transcriber-v1（人签立制）→ 本件 → py/transcriber.py 按铭牌口径交付（--check 执「在场且三格齐」）。
+
+[[plate]]
+id = "transcriber"
+sig = "py/transcriber.py：draft <口述文本> [--out <草稿>]｜--commit <草稿>｜--sign <M-xxx> --to <公式> --by <签名人>｜--check"
+spec = "誊写员 v1（纯机械，不接 LLM）：按句切块、编号预填、处置一律 pending、terms 对词册切词（切不出的标待补）；人审点头（resolved=true）后 --commit 落册；--sign 人签转 derived 并向 core/law/material-events.ndjson 落 logged 事件（RT-11／RT-12 设备面执法）"
+prov = "core/law/rulings/transcriber-v1.md"
+ruling = "transcriber-v1"

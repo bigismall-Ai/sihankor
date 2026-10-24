@@ -131,3 +131,27 @@ aliases = []
 definition = "后验够不够尖，能不能指认出一个意图。"
 status = "proposed"
 anchor = "公开锚：系统辨识与控制理论里的 identifiability（可辨识性）。"
+
+[[term]]
+id = "disposition"
+cn = "处置"
+aliases = []
+definition = "断言当前停在哪一步：待定、已炼成或已弃。"
+status = "proposed"
+anchor = "公开术语：工单与工作流系统里的 disposition（处置状态）；近似锚：有限状态机。"
+
+[[term]]
+id = "human-signoff"
+cn = "人签"
+aliases = ["signed"]
+definition = "人点头确认这一步，机器不得代签。"
+status = "proposed"
+anchor = "公开锚：发布审批流的 sign-off（签核）；近似锚：会签 countersignature。"
+
+[[term]]
+id = "transcription"
+cn = "誊写"
+aliases = ["transcriber"]
+definition = "把口述的话机械整理成结构化断言草稿的动作。"
+status = "proposed"
+anchor = "公开术语：转录／誊写（transcription），文献学与语音文本处理通用。"

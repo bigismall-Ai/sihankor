@@ -1,0 +1,32 @@
+# 誊写员草稿（生成物，人审可改；逐条 resolved = true 才能收表）
+# 口述源：/tmp/dictation.txt
+# 设备契约：铭牌 core/law/device-plates.toml（RUL transcriber-v1）；落册配方：core/law/material-schema.md
+# unresolved＝机械切不出的部分（待补）：人审处置——删掉、或先入词册再切；id 为预填（--commit 时按册内现况重派）
+
+[[draft]]
+id = "M-092+0"
+text = "组件由计划、参数、验收三件构成"
+terms = ["组件", "计划", "参数", "验收"]
+unresolved = ["由", "三件构成"]
+resolved = true
+disposition = "pending"
+note = "待补：由、三件构成"
+
+[[draft]]
+id = "M-092+1"
+text = "每条连线都要交回执"
+terms = ["连线", "回执"]
+unresolved = ["每条", "都要交"]
+resolved = true
+disposition = "pending"
+note = "待补：每条、都要交"
+
+[[draft]]
+id = "M-092+2"
+text = "誊写切不出的词要标待补"
+terms = ["誊写"]
+unresolved = ["切不出的词要标待补"]
+resolved = true
+disposition = "pending"
+note = "待补：切不出的词要标待补"
+

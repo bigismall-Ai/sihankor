@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：roundtrip-closure｜公式 10 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：roundtrip-closure｜公式 12 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -33,8 +33,14 @@ axiom aligned : U → Prop
 axiom canon : U → U
 axiom covered : U → Prop
 axiom cur : U → U
+axiom disp.derived : U → Prop
+axiom disp.move : U → U → U → Prop
+axiom disp.pending : U → Prop
+axiom disp.record : U → U → U → U
+axiom disp.signed : U → Prop
 axiom form.of : U → U
 axiom hash : U → U
+axiom logged : U → Prop
 axiom minted : U → Prop
 axiom prov : U → U
 axiom resolvable : U → Prop
@@ -90,3 +96,13 @@ axiom F_RT_09 (x : U) : (Iff (resolvable x) (Subset (trace x) (src x)))
 -- [RT-10] 走私词
 --   原文：smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))
 axiom F_RT_10 (v : U) : (Iff (smuggle v) (∃ t : U, (And (And (Mem t (terms v)) (Not (Mem t (syms v)))) (Not (Mem t (terms (src v)))))))
+
+-- [RT-11] 未签不得炼
+--   原文：disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_RT_11 (m : U) : ((And (disp.pending m) (Not (disp.signed m))) → (Not (disp.derived m)))
+
+-- [RT-12] 转移留痕
+--   原文：disp.move(m, p, d) → logged(disp.record(m, p, d))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_RT_12 (m p d : U) : ((disp.move m p d) → (logged (disp.record m p d)))

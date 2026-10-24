@@ -1,4 +1,4 @@
-<!-- source: ledger@9c708446028d439d -->
+<!-- source: ledger@50237f4ce4a7530b -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
@@ -49,7 +49,7 @@
 - ONT-07｜投影归一幂等｜alpha_normalized｜`(project(i) ∨ normalize(i)) → after(i, i) = i`｜人话：投一次和投两次一样，归一再归一不变。｜公理：AX-CANON-SUBSET｜回指：←M-054
 - ONT-08｜效应只读世界｜alpha_normalized｜`effect(i) → sig(i) = (nil, Raw)`｜人话：效应件没有输入，只把世界读进来。｜公理：AX-CANON-SUBSET｜回指：←M-055
 - ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP｜回指：←M-056
-- ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET｜回指：←M-001,M-003
+- ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET｜回指：←M-001,M-003,M-092
 - ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP｜回指：←M-002
 - ONT-12｜无输入即效应｜alpha_normalized｜`effect(i) ⟺ In(i) = nil`｜人话：没有输入口，只把世界读进来。｜公理：AX-CANON-SUBSET｜回指：←M-010
 - ONT-15｜计划排的都是设备｜alpha_normalized｜`plan.component(c) ⟺ plan.of(c) ⊆ D`｜人话：计划里排的都是设备才算组件计划。｜公理：AX-CANON-SUBSET｜回指：←M-012
@@ -69,6 +69,8 @@
 - RT-08｜覆盖｜alpha_normalized｜`covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)`｜人话：炼过的材料在它这儿都有回声。｜公理：AX-PAIRING｜回指：←M-025
 - RT-09｜回指可解｜alpha_normalized｜`resolvable(x) ⟺ trace(x) ⊆ src(x)`｜人话：回指链落得回溯源里，不悬空。｜公理：AX-PAIRING｜回指：←M-026
 - RT-10｜走私词｜alpha_normalized｜`smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))`｜人话：人话里冒出矿和公式都没有的词。｜公理：AX-LEX｜回指：←M-027
+- RT-11｜未签不得炼｜alpha_normalized｜`disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)`｜人话：没人点头的待定话，不许当已炼成。｜公理：AX-PAIRING｜回指：←M-090
+- RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`state(tide.run(x)) = state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
 - THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071

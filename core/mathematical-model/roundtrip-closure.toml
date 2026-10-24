@@ -87,3 +87,17 @@ expression = "smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ 
 gloss = "人话里冒出矿和公式都没有的词。"
 derived_from = ["RT-03"]
 axiom_context = ["AX-LEX"]
+
+[[formula]]
+fact_id = "RT-11"
+semantic_label = "未签不得炼"
+expression = "disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)"
+gloss = "没人点头的待定话，不许当已炼成。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "RT-12"
+semantic_label = "转移留痕"
+expression = "disp.move(m, p, d) → logged(disp.record(m, p, d))"
+gloss = "处置一挪就留账，账能重放。"
+axiom_context = ["AX-APPEND"]

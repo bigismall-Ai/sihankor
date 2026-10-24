@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完十二道门；任一红即红。
+"""总门禁（gates）——一条命令跑完十三道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-十二道门：
+十三道门：
   1. 自检      py/tide_poc.py        （身份、拒载、潮汐、账本重放、回指列）
   2. 裁定      py/ruling.py check    （格式、编号、引用）
   3. 证书      py/certificates.py    （Lean 证明：文件、hash、命令）
@@ -15,7 +15,11 @@ stdout 末行输出单行 JSON。
   6. 合拢      py/rt_check.py        （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
   7. 词册      py/terms.py           （id/cn/别名/状态/释义，断言用词在册）
   8. 符号      py/symbols.py         （式子与符号表对表，派生面重算）
-  9. 核签      py/signoff.py check   （政策件、签核台账三红线、夹具负正测；RUL signoff-d0）
+  9. 核签      py/signoff.py check   （政策件、签核台账与包仓三红线、夹具负正测；RUL signoff-d0/signoff-packet）
+ 10. 誊写      py/transcriber.py --check（铭牌、事件链、账图对账；RUL transcriber-v1）
+ 11. Lean      py/lean_sketch.py --all
+ 12. 通道      py/intake.py --replay-all
+ 13. 视图      py/view.py --check    （模板件、回指列、材料册；RUL view-template）
 
 环境：证书门需要 PATH 里有 lean。若 ~/.elan/bin 存在而 lean 不在 PATH，
 本脚本自动把 ~/.elan/bin 放到最前（只影响本进程）。
@@ -42,6 +46,7 @@ GATES = [
     ("词册", [str(PY / "terms.py")]),
     ("符号", [str(PY / "symbols.py")]),
     ("核签", [str(PY / "signoff.py"), "check"]),
+    ("誊写", [str(PY / "transcriber.py"), "--check"]),
     ("Lean", [str(PY / "lean_sketch.py"), "--all"]),
     ("通道", [str(PY / "intake.py"), "--replay-all"]),
     ("视图", [str(PY / "view.py"), "--check"]),
@@ -69,7 +74,7 @@ def main(argv: list[str]) -> int:
         if proc.returncode != 0:
             failed.append(name)
 
-    print(f"  十二道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    print(f"  十三道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
                       "detail": {"failed": failed}, "forms_pending": []},
                      ensure_ascii=False))

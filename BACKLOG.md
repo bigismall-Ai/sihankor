@@ -13,7 +13,7 @@
 - [x] 渲染器加回指列（RT-02/03/04 的输入）（2026-10-22 执法批落：模型索引 model-index.md 每条公式行印材料断言号 ←M-xxx、多条逗号并排、无锚印 ←∅，tide_poc 的 render_index 随渲，照 D 三规矩——两渲字节同、只读材料册不回流、无锚印 ∅ 不编造；现状 85 条全有锚、回指共 86 条。原口径「每句人话印 ←F←M」只落了模型索引面，人话视图另留条）
 - [x] 人话视图回指候 view.py 扩展（2026-10-24 阶段一批 B 落，RUL view-template：视图模板升格为法源侧数据件 core/law/view-template.toml——章节顺序／标题／槽位闭集住模板件、加载即验失败关闭、坏模板负例六型每次运行自证；总览 HTML 每条公式行印回指列 ←M-xxx（无锚 ←∅、存量印存量），新增材料册一节列断言原文／词／处置／落点，公式行与断言行锚点互链 f-⇄m-；源行印 identities＋模板双指纹）
 - [x] 合拢检查器（2026-10-22 执法批落：py/rt_check.py 纯函数四检照 RT-02/03/04/05 口径——覆盖〔derived 断言必有回声，静默丢失即红〕、无走私保守版〔断言 terms 字段对词册；符号对表归符号门不重复立〕、回指可解〔索引 ←M-xxx 指空即红、行缺回指列亦红〕、新鲜〔claim 悬空即红〕；接 gates 第十二道门「合拢」，读已发布索引面执法——索引未随渲本身即红；负例夹具七型各证红＋盘上篡改证红。原口径「进加载器」落为独立门；「签核包覆盖对照节」并入下方 build_packet 候补）
-- [ ] 材料册誊写员（锚定设备，落地前人点头）＋切词器接线 nomenclator
+- [ ] 切词器接线 nomenclator（2026-10-24 阶段一批 C 落誊写员 v1（RUL transcriber-v1：口述→草稿→人签落册跑通，纯机械不接 LLM，铭牌 core/law/device-plates.toml 按 NPL-01 三格造册）；切词面 v1＝对 terms.toml 机械匹配，接 nomenclator 语义切词候后续批）
 
 ## 核签自动化（多代理合议产出；D0 骨架已落＝RUL signoff-d0）
 
@@ -70,6 +70,7 @@
 
 ## 清账记录
 
+- 2026-10-24 阶段一批 C（RUL transcriber-v1）：RT-11／RT-12 经 intake 通道入册（M-090／M-091 带见证与词册词条；符号 6 枚入表：disp.pending／disp.signed／disp.derived／disp.move／disp.record／logged）；SCHEMA 升格搬家 core/law/material-schema.md（旧址留指针，执法范围段随迁订正）；誊写员 v1 落地（第一台真设备走铭牌登记门，事件账 core/law/material-events.ndjson）；端到端验收＝三句口述→三草稿→人签一条转 derived（M-092→ONT-10）→replay 无锚不增（0）、留痕事件在账；门禁扩到十三道（加誊写门）。存量 87 条公式零指纹漂移（新增 2 条，replay 87/87 对上）。
 - 2026-10-24 阶段一批 B（RUL view-template）：勾 1（人话视图回指候）；公式与公理正文零改动、identities.tsv 零漂移（replay 对上）；负例双证（坏槽位写法加载即红、手改 HTML 一字重渲 diff 红）。
 - 2026-10-24 阶段一批 A（RUL signoff-packet）：勾 1（签核包五件套补全）；公式与公理正文零改动、identities.tsv 零漂移（replay 对上）；红线三扩面包文件四查，负例六型（闭包塞假／lint 篡改／四检抹红／身份表换血／basis 篡一字／删件越闭集）各证红。
 - 2026-10-22 回溯闭合执法批（RUL structure-and-rt §四候办落）：勾 2（渲染器回指列、合拢检查器）、新留 1（人话视图回指候 view.py 扩展）、改写 1（签核包候补补「覆盖对照」）；公式与公理正文零改动、identities.tsv 零漂移（replay 对上）。

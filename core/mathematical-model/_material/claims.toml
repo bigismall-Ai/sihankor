@@ -1,4 +1,4 @@
-# 组件构成的材料断言（mathematical-model 附件分区，规格见同目录 SCHEMA.md）
+# 组件构成的材料断言（mathematical-model 附件分区，规格见法源侧 core/law/material-schema.md）
 # 版本不写字面量：版本＝规范格式（字段序与格式定死）的哈希，由消费方现算。
 # 三条断言都已炼成公式：M-001／M-003 → ONT-10，M-002 → ONT-11。
 
@@ -617,3 +617,41 @@ text = "覆盖齐、无走私、不陈旧，翻译才对齐。"
 terms = ["陈旧"]
 disposition = "derived"
 derived_to = ["RT-06"]
+
+[[claim]]
+id = "M-090"
+text = "断言停在待定且无人签时，不得算已炼成。"
+terms = ["处置", "人签"]
+disposition = "derived"
+derived_to = ["RT-11"]
+note = "出处：core/law/material-schema.md 处置状态机（RUL transcriber-v1 §一）。"
+
+[[claim]]
+id = "M-091"
+text = "处置转移要留痕，留的痕可重放。"
+terms = ["处置"]
+disposition = "derived"
+derived_to = ["RT-12"]
+note = "出处：core/law/material-schema.md 处置状态机（RUL transcriber-v1 §一）。"
+
+[[claim]]
+id = "M-092"
+text = "组件由计划、参数、验收三件构成"
+terms = ["组件", "计划", "参数", "验收"]
+disposition = "derived"
+derived_to = ["ONT-10"]
+note = "待补：由、三件构成"
+
+[[claim]]
+id = "M-093"
+text = "每条连线都要交回执"
+terms = ["连线", "回执"]
+disposition = "pending"
+note = "待补：每条、都要交"
+
+[[claim]]
+id = "M-094"
+text = "誊写切不出的词要标待补"
+terms = ["誊写"]
+disposition = "pending"
+note = "待补：切不出的词要标待补"

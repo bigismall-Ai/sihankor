@@ -41,3 +41,4 @@
 - D1（开工前）：ROADMAP 落仓库根（与 BACKLOG 同级），定位规划冷档非法源。
 - D2（阶段一批 A，2026-10-24）：签核包五件套字段闭集住政策件 [packet] 段（RUL signoff-packet）；intake --write 落盘自动产包；红线三扩面包文件四查。
 - D3（阶段一批 B，2026-10-24）：视图模板升格法源侧数据件 core/law/view-template.toml（RUL view-template）；槽位闭集四种、加载即验失败关闭；总览印回指列与材料册互链。
+- D4（阶段一批 C，2026-10-24）：誊写法先行（RT-11／RT-12 经通道入册）；SCHEMA 升格搬家 core/law/material-schema.md；誊写员 v1 纯机械落地、第一台设备走铭牌登记门（RUL transcriber-v1，铭牌 core/law/device-plates.toml）。

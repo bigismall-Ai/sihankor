@@ -562,6 +562,62 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "disp.pending"
+kind = "predicate"
+arity = 1
+defined_in = "RT-11"
+status = "proposed"
+role = "defined"
+type = ""
+term = "disposition"
+note = "布尔位出现，按谓词记；左侧出现位：RT-11；处置停在待定。"
+
+[[symbol]]
+name = "disp.signed"
+kind = "predicate"
+arity = 1
+defined_in = "RT-11"
+status = "proposed"
+role = "defined"
+type = ""
+term = "human-signoff"
+note = "布尔位出现，按谓词记；左侧出现位：RT-11；人已点头。"
+
+[[symbol]]
+name = "disp.derived"
+kind = "predicate"
+arity = 1
+defined_in = "RT-11"
+status = "proposed"
+role = "defined"
+type = ""
+term = "disposition"
+note = "布尔位出现，按谓词记；左侧出现位：RT-11；处置已炼成。带 disp. 前缀点名，与 GRA-13 的 derived(x, y) 二元函数避撞。"
+
+[[symbol]]
+name = "disp.move"
+kind = "predicate"
+arity = 3
+defined_in = "RT-12"
+status = "proposed"
+role = "defined"
+type = ""
+term = "disposition"
+note = "布尔位出现，按谓词记；左侧出现位：RT-12；断言 m 的处置从 p 挪到 d。"
+
+[[symbol]]
+name = "disp.record"
+kind = "function"
+arity = 3
+defined_in = "RT-12"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "下挂动词：记一条处置转移（三元）；转移事件作为账本对象，故由 RT-12 记 logged。"
+
+
+[[symbol]]
 name = "dup"
 kind = "predicate"
 arity = 2
@@ -788,6 +844,17 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "logged"
+kind = "predicate"
+arity = 1
+defined_in = "RT-12"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：RT-12；事件留在账里、可重放。"
 
 [[symbol]]
 name = "merge"

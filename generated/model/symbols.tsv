@@ -46,6 +46,11 @@ dead	predicate	1	1	AUD-03
 derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
 devices	function	1	1	
+disp.derived	predicate	1	1	
+disp.move	predicate	3	1	
+disp.pending	predicate	1	1	
+disp.record	function	3	1	
+disp.signed	predicate	1	1	
 dup	predicate	2	4	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	2	
@@ -79,6 +84,7 @@ intent.hist.project	function	2	1
 intent.state	function	1	1	
 intent.theta	function	1	1	
 intent.trace	function	2	2	
+logged	predicate	1	1	
 merge	predicate	2	2	NPL-09
 minted	predicate	1	3	RT-07
 needs_human	predicate	1	4	NPL-13

@@ -1,0 +1,67 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RT12-01"
+fact = "RT-12"
+expected = true
+note = "转移发生、事件在账：留痕可重放。"
+[case.assign]
+m = "c1"
+p = "pending"
+d = "derived"
+[[case.fn]]
+name = "disp.move"
+args = ["c1", "pending", "derived"]
+value = true
+[[case.fn]]
+name = "disp.record"
+args = ["c1", "pending", "derived"]
+value = "e1"
+[[case.fn]]
+name = "logged"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "RT12-02"
+fact = "RT-12"
+expected = false
+note = "转移发生、事件不在账：留痕缺位。"
+[case.assign]
+m = "c1"
+p = "pending"
+d = "derived"
+[[case.fn]]
+name = "disp.move"
+args = ["c1", "pending", "derived"]
+value = true
+[[case.fn]]
+name = "disp.record"
+args = ["c1", "pending", "derived"]
+value = "e1"
+[[case.fn]]
+name = "logged"
+args = ["e1"]
+value = false
+
+[[case]]
+id = "RT12-03"
+fact = "RT-12"
+expected = true
+note = "没发生转移：禁令不启用。"
+[case.assign]
+m = "c1"
+p = "pending"
+d = "derived"
+[[case.fn]]
+name = "disp.move"
+args = ["c1", "pending", "derived"]
+value = false
+[[case.fn]]
+name = "disp.record"
+args = ["c1", "pending", "derived"]
+value = "e1"
+[[case.fn]]
+name = "logged"
+args = ["e1"]
+value = false

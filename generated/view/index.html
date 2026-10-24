@@ -1,4 +1,4 @@
-<!-- source: identities@751ff98bf41a3680 template@vt:4aae2e5a2b5b9ff3 -->
+<!-- source: identities@e4725f439ebe3a44 template@vt:4aae2e5a2b5b9ff3 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@751ff98bf41a3680 template@vt:4aae2e5a2b5b9ff3 · 公式 85 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@e4725f439ebe3a44 template@vt:4aae2e5a2b5b9ff3 · 公式 87 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>85</div><div class=k>公式</div></div>
+<div class=card><div class='n '>87</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>85</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>87</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -52,7 +52,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-ONT-07'><td><code>ONT-07</code></td><td>投影归一幂等</td><td><code>(project(i) ∨ normalize(i)) → after(i, i) = i</code><details><summary>人话</summary>投一次和投两次一样，归一再归一不变。</details></td><td><code>si:f852cd59e</code></td><td>✓ M-054</td><td>✓ LB-06、LB-07</td><td>←<a class=backref href="#m-M-054">M-054</a></td></tr>
 <tr id='f-ONT-08'><td><code>ONT-08</code></td><td>效应只读世界</td><td><code>effect(i) → sig(i) = (nil, Raw)</code><details><summary>人话</summary>效应件没有输入，只把世界读进来。</details></td><td><code>si:7f64bc5bc</code></td><td>✓ M-055</td><td>✓ LB-18、LB-19</td><td>←<a class=backref href="#m-M-055">M-055</a></td></tr>
 <tr id='f-ONT-09'><td><code>ONT-09</code></td><td>表示态射生成元</td><td><code>(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)</code><details><summary>人话</summary>换形、投影、归一只搬信息，都算表示件。</details></td><td><code>si:0b7439f68</code></td><td>✓ M-056</td><td>✓ LB-08、LB-09</td><td>←<a class=backref href="#m-M-056">M-056</a></td></tr>
-<tr id='f-ONT-10'><td><code>ONT-10</code></td><td>组件三件齐</td><td><code>comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)</code><details><summary>人话</summary>组件就是计划、参数、验收三件齐，缺一不可。</details></td><td><code>si:870e4610f</code></td><td>✓ M-001、M-003</td><td>✓ C10-01、C10-02、C10-03、C10-04、C10-05</td><td>←<a class=backref href="#m-M-001">M-001</a>,<a class=backref href="#m-M-003">M-003</a></td></tr>
+<tr id='f-ONT-10'><td><code>ONT-10</code></td><td>组件三件齐</td><td><code>comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)</code><details><summary>人话</summary>组件就是计划、参数、验收三件齐，缺一不可。</details></td><td><code>si:870e4610f</code></td><td>✓ M-001、M-003、M-092</td><td>✓ C10-01、C10-02、C10-03、C10-04、C10-05</td><td>←<a class=backref href="#m-M-001">M-001</a>,<a class=backref href="#m-M-003">M-003</a>,<a class=backref href="#m-M-092">M-092</a></td></tr>
 <tr id='f-ONT-11'><td><code>ONT-11</code></td><td>组件内部只搬信息</td><td><code>∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)</code><details><summary>人话</summary>组件内部的连线只搬信息，不碰世界。</details></td><td><code>si:1baf5fe12</code></td><td>✓ M-002</td><td>✓ C11-01、C11-02、C11-03</td><td>←<a class=backref href="#m-M-002">M-002</a></td></tr>
 <tr id='f-ONT-12'><td><code>ONT-12</code></td><td>无输入即效应</td><td><code>effect(i) ⟺ In(i) = nil</code><details><summary>人话</summary>没有输入口，只把世界读进来。</details></td><td><code>si:6c6848bc8</code></td><td>✓ M-010</td><td>✓ B2-01</td><td>←<a class=backref href="#m-M-010">M-010</a></td></tr>
 <tr id='f-ONT-15'><td><code>ONT-15</code></td><td>计划排的都是设备</td><td><code>plan.component(c) ⟺ plan.of(c) ⊆ D</code><details><summary>人话</summary>计划里排的都是设备才算组件计划。</details></td><td><code>si:8cf0b7113</code></td><td>✓ M-012</td><td>✓ B2-04、B2-05</td><td>←<a class=backref href="#m-M-012">M-012</a></td></tr>
@@ -131,6 +131,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-RT-08'><td><code>RT-08</code></td><td>覆盖</td><td><code>covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)</code><details><summary>人话</summary>炼过的材料在它这儿都有回声。</details></td><td><code>si:dc371787e</code></td><td>✓ M-025</td><td>✓ B3-08</td><td>←<a class=backref href="#m-M-025">M-025</a></td></tr>
 <tr id='f-RT-09'><td><code>RT-09</code></td><td>回指可解</td><td><code>resolvable(x) ⟺ trace(x) ⊆ src(x)</code><details><summary>人话</summary>回指链落得回溯源里，不悬空。</details></td><td><code>si:d24971532</code></td><td>✓ M-026</td><td>✓ B3-09、B3-10</td><td>←<a class=backref href="#m-M-026">M-026</a></td></tr>
 <tr id='f-RT-10'><td><code>RT-10</code></td><td>走私词</td><td><code>smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))</code><details><summary>人话</summary>人话里冒出矿和公式都没有的词。</details></td><td><code>si:d1d77fbde</code></td><td>✓ M-027</td><td>✓ B3-11</td><td>←<a class=backref href="#m-M-027">M-027</a></td></tr>
+<tr id='f-RT-11'><td><code>RT-11</code></td><td>未签不得炼</td><td><code>disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)</code><details><summary>人话</summary>没人点头的待定话，不许当已炼成。</details></td><td><code>si:037e6a12b</code></td><td>✓ M-090</td><td>✓ RT11-01、RT11-02、RT11-03</td><td>←<a class=backref href="#m-M-090">M-090</a></td></tr>
+<tr id='f-RT-12'><td><code>RT-12</code></td><td>转移留痕</td><td><code>disp.move(m, p, d) → logged(disp.record(m, p, d))</code><details><summary>人话</summary>处置一挪就留账，账能重放。</details></td><td><code>si:a7d435910</code></td><td>✓ M-091</td><td>✓ RT12-01、RT12-02、RT12-03</td><td>←<a class=backref href="#m-M-091">M-091</a></td></tr>
 </table>
 <h2>意图识别（认什么、问什么、退不退）　<code>intent</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -231,6 +233,11 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-087'><td><code>M-087</code></td><td>每句人话的回指链都要走得通。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RT-04"><code>RT-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-088'><td><code>M-088</code></td><td>公式认的指纹对不上现行材料即陈旧。</td><td>陈旧</td><td class=ok>derived</td><td><a href="#f-RT-05"><code>RT-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-089'><td><code>M-089</code></td><td>覆盖齐、无走私、不陈旧，翻译才对齐。</td><td>陈旧</td><td class=ok>derived</td><td><a href="#f-RT-06"><code>RT-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-090'><td><code>M-090</code></td><td>断言停在待定且无人签时，不得算已炼成。</td><td>处置、人签</td><td class=ok>derived</td><td><a href="#f-RT-11"><code>RT-11</code></a></td><td class=muted>出处：core/law/material-schema.md 处置状态机（RUL transcriber-v1 §一）。</td></tr>
+<tr id='m-M-091'><td><code>M-091</code></td><td>处置转移要留痕，留的痕可重放。</td><td>处置</td><td class=ok>derived</td><td><a href="#f-RT-12"><code>RT-12</code></a></td><td class=muted>出处：core/law/material-schema.md 处置状态机（RUL transcriber-v1 §一）。</td></tr>
+<tr id='m-M-092'><td><code>M-092</code></td><td>组件由计划、参数、验收三件构成</td><td>组件、计划、参数、验收</td><td class=ok>derived</td><td><a href="#f-ONT-10"><code>ONT-10</code></a></td><td class=muted>待补：由、三件构成</td></tr>
+<tr id='m-M-093'><td><code>M-093</code></td><td>每条连线都要交回执</td><td>连线、回执</td><td class=no>pending</td><td>—</td><td class=muted>待补：每条、都要交</td></tr>
+<tr id='m-M-094'><td><code>M-094</code></td><td>誊写切不出的词要标待补</td><td>誊写</td><td class=no>pending</td><td>—</td><td class=muted>待补：切不出的词要标待补</td></tr>
 </table>
-<p class=muted>材料册规格：core/mathematical-model/_material/SCHEMA.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
+<p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
