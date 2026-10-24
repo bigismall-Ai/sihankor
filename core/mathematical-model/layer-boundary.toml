@@ -148,3 +148,21 @@ semantic_label = "桥接两形"
 expression = "bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2"
 gloss = "两头格式不同、由换形件接上，就是桥。"
 axiom_context = ["AX-REP"]
+
+# —— 铁鸟组件层运行时（阶段三第 1 条；RUL iron-bird-laws）——
+
+[[formula]]
+fact_id = "ONT-22"
+semantic_label = "执行必入账"
+expression = "exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L"
+gloss = "总台一跑，每台设备的进出都要记账。"
+derived_from = ["ONT-03"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "ONT-23"
+semantic_label = "验收不过不通过"
+expression = "passed(c) → verdict(gate(c)) = pass"
+gloss = "组件要过，验收门必须判过。"
+derived_from = ["ONT-17"]
+axiom_context = ["AX-CANON-SUBSET"]

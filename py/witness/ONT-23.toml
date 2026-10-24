@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "ONT23-01"
+fact = "ONT-23"
+expected = true
+note = "判了通过、门也判过：守约。"
+[case.assign]
+c = "c1"
+pass = "pass"
+[[case.fn]]
+name = "passed"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+[[case.fn]]
+name = "verdict"
+args = ["g1"]
+value = "pass"
+
+[[case]]
+id = "ONT23-02"
+fact = "ONT-23"
+expected = false
+note = "门判不过（fail），组件却报通过：违约。"
+[case.assign]
+c = "c1"
+pass = "pass"
+[[case.fn]]
+name = "passed"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+[[case.fn]]
+name = "verdict"
+args = ["g1"]
+value = "fail"
+
+[[case]]
+id = "ONT23-03"
+fact = "ONT-23"
+expected = true
+note = "门没认出来（unknown）且组件未判通过：禁令不启用。"
+[case.assign]
+c = "c1"
+pass = "pass"
+[[case.fn]]
+name = "passed"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+[[case.fn]]
+name = "verdict"
+args = ["g1"]
+value = "unknown"

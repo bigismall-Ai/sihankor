@@ -679,3 +679,19 @@ terms = ["证据"]
 disposition = "derived"
 derived_to = ["EVI-03"]
 note = "出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。"
+
+[[claim]]
+id = "M-098"
+text = "总台跑组件，每台设备的调用都要进账本。"
+terms = ["组件"]
+disposition = "derived"
+derived_to = ["ONT-22"]
+note = "出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；GRA-02 只说血缘出自账本、未立调用必入账之约，TID-03 只盖潮汐步）。"
+
+[[claim]]
+id = "M-099"
+text = "组件要判通过，验收门必须判过。"
+terms = ["组件", "验收"]
+disposition = "derived"
+derived_to = ["ONT-23"]
+note = "出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；ONT-17 只立挂门、未立门判不过之果）。"

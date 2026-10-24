@@ -1,4 +1,4 @@
-<!-- source: identities@76e65ce7a524a4e4 template@vt:b2f7fbb88d925a6c -->
+<!-- source: identities@eaa9015863693908 template@vt:b2f7fbb88d925a6c -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@76e65ce7a524a4e4 template@vt:b2f7fbb88d925a6c · 公式 90 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@eaa9015863693908 template@vt:b2f7fbb88d925a6c · 公式 92 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>90</div><div class=k>公式</div></div>
+<div class=card><div class='n '>92</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>90</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>92</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -62,6 +62,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-ONT-19'><td><code>ONT-19</code></td><td>投影即同口且幂等</td><td><code>project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i</code><details><summary>人话</summary>同口进出且投两次如一次，才是投影。</details></td><td><code>si:18ff3ecc8</code></td><td>✓ M-016</td><td>✓ B2-09、B2-09N</td><td>←<a class=backref href="#m-M-016">M-016</a></td></tr>
 <tr id='f-ONT-20'><td><code>ONT-20</code></td><td>归一即输出规范且幂等</td><td><code>normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i</code><details><summary>人话</summary>输出值已是规范形且归一再归一不变，才是归一。</details></td><td><code>si:6774128f5</code></td><td>✓ M-017</td><td>✓ B2-10、B2-10N</td><td>←<a class=backref href="#m-M-017">M-017</a></td></tr>
 <tr id='f-ONT-21'><td><code>ONT-21</code></td><td>桥接两形</td><td><code>bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2</code><details><summary>人话</summary>两头格式不同、由换形件接上，就是桥。</details></td><td><code>si:f943c7389</code></td><td>✓ M-022</td><td>✓ B3-05</td><td>←<a class=backref href="#m-M-022">M-022</a></td></tr>
+<tr id='f-ONT-22'><td><code>ONT-22</code></td><td>执行必入账</td><td><code>exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L</code><details><summary>人话</summary>总台一跑，每台设备的进出都要记账。</details></td><td><code>si:93a83cb61</code></td><td>✓ M-098</td><td>✓ ONT22-01、ONT22-02、ONT22-03</td><td>←<a class=backref href="#m-M-098">M-098</a></td></tr>
+<tr id='f-ONT-23'><td><code>ONT-23</code></td><td>验收不过不通过</td><td><code>passed(c) → verdict(gate(c)) = pass</code><details><summary>人话</summary>组件要过，验收门必须判过。</details></td><td><code>si:80e4deead</code></td><td>✓ M-099</td><td>✓ ONT23-01、ONT23-02、ONT23-03</td><td>←<a class=backref href="#m-M-099">M-099</a></td></tr>
 </table>
 <h2>潮汐事务（怎么跑、怎么回滚）　<code>tide-transaction</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -247,6 +249,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-095'><td><code>M-095</code></td><td>证据对一条断言的判值只能是过、不过或认不出。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-01"><code>EVI-01</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
 <tr id='m-M-096'><td><code>M-096</code></td><td>出证据的人不能是担断言的人，也不能是执行的人。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-02"><code>EVI-02</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
 <tr id='m-M-097'><td><code>M-097</code></td><td>状态里的证据只存引用，不存正文。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-03"><code>EVI-03</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
+<tr id='m-M-098'><td><code>M-098</code></td><td>总台跑组件，每台设备的调用都要进账本。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-22"><code>ONT-22</code></a></td><td class=muted>出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；GRA-02 只说血缘出自账本、未立调用必入账之约，TID-03 只盖潮汐步）。</td></tr>
+<tr id='m-M-099'><td><code>M-099</code></td><td>组件要判通过，验收门必须判过。</td><td>组件、验收</td><td class=ok>derived</td><td><a href="#f-ONT-23"><code>ONT-23</code></a></td><td class=muted>出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；ONT-17 只立挂门、未立门判不过之果）。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

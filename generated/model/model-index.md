@@ -1,4 +1,4 @@
-<!-- source: ledger@7ce72c2258c873ac -->
+<!-- source: ledger@ee37af5e0e96999a -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
@@ -62,6 +62,8 @@
 - ONT-19｜投影即同口且幂等｜alpha_normalized｜`project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i`｜人话：同口进出且投两次如一次，才是投影。｜公理：AX-REP｜回指：←M-016
 - ONT-20｜归一即输出规范且幂等｜alpha_normalized｜`normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i`｜人话：输出值已是规范形且归一再归一不变，才是归一。｜公理：AX-REP｜回指：←M-017
 - ONT-21｜桥接两形｜alpha_normalized｜`bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2`｜人话：两头格式不同、由换形件接上，就是桥。｜公理：AX-REP｜回指：←M-022
+- ONT-22｜执行必入账｜alpha_normalized｜`exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L`｜人话：总台一跑，每台设备的进出都要记账。｜公理：AX-PAIRING、AX-HASH｜回指：←M-098
+- ONT-23｜验收不过不通过｜alpha_normalized｜`passed(c) → verdict(gate(c)) = pass`｜人话：组件要过，验收门必须判过。｜公理：AX-CANON-SUBSET｜回指：←M-099
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086

@@ -1,0 +1,160 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：量词域（d 的有限域）与集合值（计划设备表／账本条目）落成数组
+# （通道写值只支持标量，照 INT 批「落盘后补」先例）。
+
+[[case]]
+id = "ONT22-01"
+fact = "ONT-22"
+expected = true
+note = "跑了两台设备，两台的进出记录都在账上。"
+[case.assign]
+c = "c1"
+L = ["r1", "r2"]
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "exec"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1", "d2"]
+[[case.fn]]
+name = "consumed"
+args = ["d1"]
+value = "in1"
+[[case.fn]]
+name = "out"
+args = ["d1"]
+value = "o1"
+[[case.fn]]
+name = "hash"
+args = ["in1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["o1"]
+value = "ho1"
+[[case.fn]]
+name = "dev.record"
+args = ["d1", "h1", "ho1"]
+value = "r1"
+[[case.fn]]
+name = "consumed"
+args = ["d2"]
+value = "in2"
+[[case.fn]]
+name = "out"
+args = ["d2"]
+value = "o2"
+[[case.fn]]
+name = "hash"
+args = ["in2"]
+value = "h2"
+[[case.fn]]
+name = "hash"
+args = ["o2"]
+value = "ho2"
+[[case.fn]]
+name = "dev.record"
+args = ["d2", "h2", "ho2"]
+value = "r2"
+
+[[case]]
+id = "ONT22-02"
+fact = "ONT-22"
+expected = false
+note = "第二台设备的调用没进账：漏记即红。"
+[case.assign]
+c = "c1"
+L = ["r1"]
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "exec"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1", "d2"]
+[[case.fn]]
+name = "consumed"
+args = ["d1"]
+value = "in1"
+[[case.fn]]
+name = "out"
+args = ["d1"]
+value = "o1"
+[[case.fn]]
+name = "hash"
+args = ["in1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["o1"]
+value = "ho1"
+[[case.fn]]
+name = "dev.record"
+args = ["d1", "h1", "ho1"]
+value = "r1"
+[[case.fn]]
+name = "consumed"
+args = ["d2"]
+value = "in2"
+[[case.fn]]
+name = "out"
+args = ["d2"]
+value = "o2"
+[[case.fn]]
+name = "hash"
+args = ["in2"]
+value = "h2"
+[[case.fn]]
+name = "hash"
+args = ["o2"]
+value = "ho2"
+[[case.fn]]
+name = "dev.record"
+args = ["d2", "h2", "ho2"]
+value = "r2"
+
+[[case]]
+id = "ONT22-03"
+fact = "ONT-22"
+expected = true
+note = "没执行就不欠账：前件不成立，禁令不启用。"
+[case.assign]
+c = "c1"
+L = []
+[case.domains]
+d = ["d1"]
+[[case.fn]]
+name = "exec"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1"]
+[[case.fn]]
+name = "consumed"
+args = ["d1"]
+value = "in1"
+[[case.fn]]
+name = "out"
+args = ["d1"]
+value = "o1"
+[[case.fn]]
+name = "hash"
+args = ["in1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["o1"]
+value = "ho1"
+[[case.fn]]
+name = "dev.record"
+args = ["d1", "h1", "ho1"]
+value = "r1"

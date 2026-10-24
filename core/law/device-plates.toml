@@ -9,3 +9,54 @@ sig = "py/transcriber.py：draft <口述文本> [--out <草稿>]｜--commit <草
 spec = "誊写员 v1（纯机械，不接 LLM）：按句切块、编号预填、处置一律 pending、terms 对词册切词（切不出的标待补）；人审点头（resolved=true）后 --commit 落册；--sign 人签转 derived 并向 core/law/material-events.ndjson 落 logged 事件（RT-11／RT-12 设备面执法）"
 prov = "core/law/rulings/transcriber-v1.md"
 ruling = "transcriber-v1"
+
+# —— 铁鸟最小设备族预登（RUL iron-bird-laws §三；地面联试不接真活，组件与 find_card 不入铭牌）——
+
+[[plate]]
+id = "open_file"
+sig = "口：nil → Raw（效应件：按路径把一个文件打开成可读字节源；照 ONT-08／ONT-12 无输入口）"
+spec = "铁鸟地面联试用：只读打开、不开写；拿不到文件即报错不猜。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "read_bytes"
+sig = "口：文件源 → Bytes（效应件：从字节源读出原始字节）"
+spec = "铁鸟地面联试用：逐段读原始字节，不解码不改内容。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "normalize_text"
+sig = "口：Bytes → Text（归一件：原始字节归一成规范文本；照 ONT-20 输出规范且幂等）"
+spec = "铁鸟地面联试用：解码与空白归一，归一再归一不变。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "search_keyword"
+sig = "口：(Text, 关键词) → 命中列表（计算件：在文本里找关键词）"
+spec = "铁鸟地面联试用：机械字面匹配，不做语义检索。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "clock_pair"
+sig = "口：nil → (本地钟读数, 原子钟读数, 对齐偏差)（效应件：一次读本地钟与原子钟并归一对齐；照 ONT-08／ONT-12 无输入口）"
+spec = "铁鸟地面联试用：只读时刻不写钟，两钟读数与对齐偏差一并吐出。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "diff_time"
+sig = "口：(读数一, 读数二) → 偏差量（计算件：算两次钟读数的差）"
+spec = "铁鸟地面联试用：纯减法，不做任何校准动作。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "threshold_gate"
+sig = "口：(数值, 阈值) → 判定（计算件：数值过不过阈值，判定口径同证据三值常量）"
+spec = "铁鸟地面联试用：纯比较出过／不过，不碰被测的东西。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"

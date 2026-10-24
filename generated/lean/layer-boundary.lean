@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：layer-boundary｜公式 19 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：layer-boundary｜公式 21 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -37,6 +37,7 @@ axiom Pair : U → U → U
 axiom D : U
 axiom I : U
 axiom In : U → U
+axiom L : U
 axiom Out : U → U
 axiom Raw : U
 axiom Rep : U → Prop
@@ -47,23 +48,29 @@ axiom canon : U → U
 axiom comp : U → Prop
 axiom compose : U → U
 axiom connect : U → U → Prop
+axiom consumed : U → U
 axiom convert : U → Prop
+axiom dev.record : U → U → U → U
 axiom edge : U → U → Prop
 axiom edge.all : U → U
 axiom effect : U → Prop
+axiom exec : U → Prop
 axiom gate : U → U
 axiom gateway : U → U
+axiom hash : U → U
 axiom id_unit : U  -- 原 id
 axiom imports : U → U
 axiom nil : U
 axiom normalize : U → Prop
 axiom out : U → U
 axiom param : U → Prop
+axiom passed : U → Prop
 axiom plan.component : U → Prop
 axiom plan.of : U → U
 axiom project : U → Prop
 axiom sig : U → U
 axiom spec : U → U
+axiom verdict : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -157,3 +164,13 @@ axiom F_ONT_20 (i : U) : (Iff (normalize i) (And (Eq (canon (out i)) (out i)) (E
 -- [ONT-21] 桥接两形
 --   原文：bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2
 axiom F_ONT_21 (f1 f2 : U) : (Iff (bridge f1 f2) (∃ i : U, (And (And (convert i) (Eq (In i) f1)) (Eq (Out i) f2))))
+
+-- [ONT-22] 执行必入账
+--   原文：exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ONT_22 (c : U) : ((exec c) → (∀ d : U, ((Mem d (plan.of c)) → (Mem (dev.record d (hash (consumed d)) (hash (out d))) L))))
+
+-- [ONT-23] 验收不过不通过
+--   原文：passed(c) → verdict(gate(c)) = pass
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ONT_23 (c pass : U) : ((passed c) → (Eq (verdict (gate c)) pass))

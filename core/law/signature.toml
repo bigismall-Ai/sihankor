@@ -1594,3 +1594,49 @@ role = "primitive"
 type = ""
 term = ""
 note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"
+
+# —— 铁鸟组件层运行时（ONT-22／ONT-23；RUL iron-bird-laws）——
+
+[[symbol]]
+name = "exec"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；总台对组件跑一次执行（一元）；执行是运行动作，式子语言无构造子，列本原。"
+
+[[symbol]]
+name = "dev.record"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条设备调用（三元：设备、进口哈希、出口哈希）；调用事件是账本对象，取账本索引，列本原。"
+
+[[symbol]]
+name = "passed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；组件判过验收（一元）；判定由验收门给出，式子语言无构造子，列本原。"
+
+[[symbol]]
+name = "verdict"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
