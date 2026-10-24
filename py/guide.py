@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -79,24 +80,43 @@ def plate_facts() -> dict:
             "sealed": sealed}
 
 
+def tracked_paths() -> set[Path]:
+    """git 跟踪事实（相对仓根）：脸只反映已提交的仓，未跟踪／本机垃圾不入脸——
+    否则同一提交在不同检出渲出不同 AGENTS，新鲜度门就成了盘况门。"""
+    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True).stdout
+    return {Path(x) for x in out.split("\0") if x}
+
+
 def map_facts() -> dict:
-    """两根结构＋generated/ 的地图，机械扫文件系统（排序保确定）。"""
+    """两根结构＋generated/ 的地图，机械扫 git 跟踪事实（排序保确定；未跟踪不入脸）。"""
+    tracked = tracked_paths()
+
+    def rel(p: Path) -> Path:
+        return p.relative_to(ROOT)
+
     def dirs(p: Path) -> list[str]:
-        return sorted(d.name for d in p.iterdir() if d.is_dir() and not d.name.startswith("."))
+        base = rel(p) if p != ROOT else Path(".")
+        names = set()
+        for t in tracked:
+            parts = t.parts if base == Path(".") else (t.parts[len(base.parts):] if t.parts[:len(base.parts)] == base.parts else ())
+            if len(parts) >= 2 and not parts[0].startswith("."):
+                names.add(parts[0])
+        return sorted(names)
 
     def files(p: Path, pat: str) -> list[str]:
-        return sorted(f.name for f in p.glob(pat) if f.is_file())
+        base = rel(p)
+        return sorted(t.name for t in tracked if t.parent == base and t.match(pat))
 
     return {
         "root_dirs": dirs(ROOT),
-        "root_files": sorted(f.name for f in ROOT.iterdir()
-                             if f.is_file() and not f.name.startswith(".")
-                             and f.name != AGENTS.name),  # 渲染产物不自指（不回流：AGENTS 不进自己的地图）
+        "root_files": sorted(t.name for t in tracked if len(t.parts) == 1
+                             and not t.name.startswith(".")
+                             and t.name != AGENTS.name),  # 渲染产物不自指（不回流：AGENTS 不进自己的地图）
         "law_toml": files(LAW, "*.toml"),
         "law_dirs": dirs(LAW),
         "books": [f for f in files(MODEL, "*.toml")],
-        "py_cli": [f.name for f in sorted(ROOT.joinpath("py").glob("*.py"))],
-        "ironbird": [f.name for f in sorted(ROOT.joinpath("py", "ironbird").glob("*.py"))],
+        "py_cli": files(ROOT / "py", "*.py"),
+        "ironbird": files(ROOT / "py" / "ironbird", "*.py"),
         "rust": dirs(ROOT / "rust"),
         "generated": dirs(ROOT / "generated"),
     }
