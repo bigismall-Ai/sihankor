@@ -35,7 +35,7 @@
 
 ## 大件（方向已定未动工）
 
-- [ ] 组件层运行时（网关执行、设备契约、验收谓词）（2026-10-24 立法面已落：ONT-22 执行必入账／ONT-23 验收不过不通过经通道入册、铁鸟设备族七件预登铭牌，RUL iron-bird-laws；运行时实现＝铁鸟环境批候办）
+- [x] 组件层运行时（网关执行、设备契约、验收谓词）（2026-10-24 阶段三第 2/3 条落，RUL iron-bird-env：铁鸟环境＝七件设备按铭牌实现带自证＋两件组件按 ONT-10 装配＋网关唯一组合点执法（ONT-03/04/15/16/17/22/23＋TID-03/04）；PCM 常驻监测双侧对照进 gates 第十四道「铁鸟」门；首轮回炉（实现漂移型）五步全留痕复验归零；PoC 限度＝效应件读夹具非真 IO、clock_pair 读夹具双源，法源侧零改动零指纹漂移）
 - [x] 证据族入册（预研件 §2.6：证据独立于状态、生产者不得自证）（2026-10-24 阶段三第 1 条落，RUL iron-bird-laws：建书 evidence.toml，EVI-01 三值判定／EVI-02 生产者不得自证／EVI-03 状态只存引用经通道入册；预研件非法源只作来历，改写成解析器子集口径，锚 AX-PAIRING/AX-HASH）
 - [ ] 呈现派生面公式化（Mermaid／严格文档的 D 三规矩入册）
 - [ ] 意图层续入册（首批已落：intent.toml 建书、INT-01～06 经 intake 通道入库、RUL intent-entry 已签，26091d4 批落；余项＝识别侧原语与导出件续批入册）
@@ -70,6 +70,7 @@
 
 ## 清账记录
 
+- 2026-10-24 阶段三第 2/3 条（RUL iron-bird-env）：铁鸟环境＋PCM＋首份偏差对照报告＋首轮回炉——七件设备（py/ironbird/devices.py 带自证与漂移变体隔离）、装配册（py/ironbird/plans.toml 两件组件）、网关（py/ironbird/gateway.py）、PCM（py/ironbird/pcm.py）、夹具四件（三卡＋时钟双源）；铁鸟账与回炉账住 generated/ironbird/（生成物随渲提交，哈希链复用 tide_poc 机制）；首跑 4 任务 15 台次零偏差如实写零；首轮回炉（实现漂移型：search_keyword 扫描上界少一）五步入回炉账（注入→抓到 1 哈希偏差＋自证红→归因→修设备→复验归零）；gates 扩第十四道「铁鸟」门；公式与公理正文零改动、identities.tsv 零漂移（replay 对上）；新留候办＝不确定度传播无法源（报缺口不补码）、法源错型回炉演练口径、ONT-02/11 静态扫描面。
 - 2026-10-24 阶段三第 1 条（RUL iron-bird-laws）：证据族三条建书入册（EVI-01～03＝M-095～097）＋组件层缺口两条入册（ONT-22 执行必入账＝M-098、ONT-23 验收不过不通过＝M-099）；EVI 前缀入 intake BOOK；词册补证据／见证；符号表新增 10 行；视图模板加证据族书节；铁鸟设备族七件按 NPL-01 预登铭牌（find_card 组件级不入铭牌成例）；存量 87 条零指纹漂移（新增 5 条，replay 92/92 对上）；门禁十三道全绿（正脸一致性以提交后复核为准）。批内两笔：d90bb8d（证据族）＋本笔（缺口补条／铭牌／裁定）。
 - 2026-10-24 阶段一批 C（RUL transcriber-v1）：RT-11／RT-12 经 intake 通道入册（M-090／M-091 带见证与词册词条；符号 6 枚入表：disp.pending／disp.signed／disp.derived／disp.move／disp.record／logged）；SCHEMA 升格搬家 core/law/material-schema.md（旧址留指针，执法范围段随迁订正）；誊写员 v1 落地（第一台真设备走铭牌登记门，事件账 core/law/material-events.ndjson）；端到端验收＝三句口述→三草稿→人签一条转 derived（M-092→ONT-10）→replay 无锚不增（0）、留痕事件在账；门禁扩到十三道（加誊写门）。存量 87 条公式零指纹漂移（新增 2 条，replay 87/87 对上）。
 - 2026-10-24 阶段一批 B（RUL view-template）：勾 1（人话视图回指候）；公式与公理正文零改动、identities.tsv 零漂移（replay 对上）；负例双证（坏槽位写法加载即红、手改 HTML 一字重渲 diff 红）。
