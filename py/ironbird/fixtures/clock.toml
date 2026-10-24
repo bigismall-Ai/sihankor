@@ -1,0 +1,16 @@
+# 夹具钟——世界面＝clock（双源钟读数，效应件 clock_pair 一次读出；记录不重算）。
+# 本地钟（粗源）读数 1042.75、不确定度 0.05；原子钟（细源）读数 1000.00、不确定度 0.001；
+# 对齐偏差＝本地−原子＝42.75（夹具记录，非设备重算）。
+# 铁鸟是 PoC 级模拟：clock_pair 读的是本夹具双源数据，不是真钟（RUL iron-bird-env §五 限度）。
+
+[clock]
+local = 1042.75
+local_unc = 0.05
+atomic = 1000.0
+atomic_unc = 0.001
+offset = 42.75
+
+# 期望面：偏差量（diff_time 定值）与判定（threshold_gate，阈值 60.0 见 plans.toml）
+[expect]
+age = 42.75
+verdict = "pass"

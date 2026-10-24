@@ -1,0 +1,19 @@
+# 夹具卡 A——世界面＝raw（效应件读到的正文）；期望面＝expect（预测侧读这里，不跑设备）。
+# 已知命中：铁鸟 ×2（首位 0、中段 39；跨大小写与多空白，归一后仍可数）。
+# 夹具即铁鸟的「地面世界」：效应件只读不写（RUL iron-bird-env §一／§五 限度）。
+
+[card]
+id = "card-a"
+raw = "铁鸟地面联试。首卡：The IRONBIRD plates keep the  铁鸟 honest."
+
+# 期望值（造夹具时记录并独立核验：小写化＋多空白归一；命中＝全部字面出现，升序不重叠）
+[expect]
+normalized = "铁鸟地面联试。首卡：the ironbird plates keep the 铁鸟 honest."
+
+[[expect.hits]]
+file = "card-a"
+pos = 0
+
+[[expect.hits]]
+file = "card-a"
+pos = 39

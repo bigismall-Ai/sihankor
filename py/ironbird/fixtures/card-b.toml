@@ -1,0 +1,13 @@
+# 夹具卡 B——世界面＝raw（含换行与全角空白的正文）；期望面＝expect。
+# 已知命中：铁鸟 ×1（位 11；换行与全角空白归一后可数）。
+
+[card]
+id = "card-b"
+raw = "次卡：多空白与换行。\n\n铁鸟　读夹具　不接真活。\nEND"
+
+[expect]
+normalized = "次卡：多空白与换行。 铁鸟 读夹具 不接真活。 end"
+
+[[expect.hits]]
+file = "card-b"
+pos = 11

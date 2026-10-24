@@ -1,0 +1,85 @@
+# 组件装配册（ironbird plans）——两件组件按 ONT-10 三件齐声明：plan（计划）／param（参数）／accepts（验收）。
+# 法源：core/mathematical-model/layer-boundary.toml（ONT-03 总台独拼／ONT-04 口对不上不接／ONT-10 三件齐／
+#   ONT-15 计划排的都是设备／ONT-16 参数即规格非空／ONT-17 验收即挂门／ONT-22 执行必入账／ONT-23 验收不过不通过）；
+# 铭牌：core/law/device-plates.toml（RUL iron-bird-laws）；环境与口径：core/law/rulings/iron-bird-env.md。
+# 本件是数据件：口的「名」逐字取自铭牌 sig（ONT-01）；口的「型」与接线是装配声明；效应件出口 Raw 是
+# 元语言记号（layer-boundary 头注），具体形由本件声明。网关只做机械对表，零私设规则。
+# predict＝预测侧读夹具的口径（world:*＝效应件读世界面记录值；expect:*＝纯件读夹具记录的定值），
+# 纯件定值可由法源口径机械算出、造夹具时记录在案（RUL iron-bird-env §二）。
+
+[component.find_card_hits]
+world = "card"                     # 吃哪种夹具（PCM 据此派任务）
+
+[component.find_card_hits.param]   # ONT-16：参数即规格非空
+keyword = { type = "关键词", value = "铁鸟" }
+
+[[component.find_card_hits.plan]]  # ONT-15：计划排的都是设备（铭牌在册）
+device = "open_file"               # 效应件：口 nil → Raw（Raw 具体形＝文件源，装配声明）
+predict = "world:file"
+bind = []
+out = { type = "文件源" }
+
+[[component.find_card_hits.plan]]
+device = "read_bytes"              # 口：文件源 → Bytes
+predict = "world:raw"
+bind = [ { slot = "文件源", type = "文件源", from = { step = 0, field = "" } } ]
+out = { type = "Bytes" }
+
+[[component.find_card_hits.plan]]
+device = "normalize_text"          # 口：Bytes → Text（归一件，ONT-20 幂等）
+predict = "expect:normalized"
+bind = [ { slot = "Bytes", type = "Bytes", from = { step = 1, field = "" } } ]
+out = { type = "Text" }
+
+[[component.find_card_hits.plan]]
+device = "search_keyword"          # 口：(Text, 关键词) → 命中列表
+predict = "expect:hits"
+bind = [
+  { slot = "Text", type = "Text", from = { step = 2, field = "" } },
+  { slot = "关键词", type = "关键词", from = { param = "keyword" } },
+]
+out = { type = "命中列表" }
+
+[component.find_card_hits.accepts]  # ONT-17：验收即挂门
+gate = "hits_carry_file_and_pos"
+spec = "命中清单非空且每条含文件与位置"
+on_last = { type = "命中列表", nonempty = true, fields = ["file", "pos"] }
+
+[component.clock_age_check]
+world = "clock"
+
+[component.clock_age_check.param]
+threshold = { type = "数值", value = 60.0 }
+
+[[component.clock_age_check.plan]]
+device = "clock_pair"              # 效应件：口 nil → (本地钟读数, 原子钟读数, 对齐偏差)
+predict = "world:clock"
+bind = []
+out = { type = "钟读数对", fields = [
+  { name = "本地钟读数", type = "钟读数" },
+  { name = "原子钟读数", type = "钟读数" },
+  { name = "对齐偏差", type = "钟读数" },
+] }
+
+[[component.clock_age_check.plan]]
+device = "diff_time"               # 口：(读数一, 读数二) → 偏差量
+predict = "expect:age"
+bind = [
+  { slot = "读数一", type = "钟读数", from = { step = 0, field = "本地钟读数" } },
+  { slot = "读数二", type = "钟读数", from = { step = 0, field = "原子钟读数" } },
+]
+out = { type = "偏差量" }
+
+[[component.clock_age_check.plan]]
+device = "threshold_gate"          # 口：(数值, 阈值) → 判定（判值口径同证据三值常量）
+predict = "expect:verdict"
+bind = [
+  { slot = "数值", type = "偏差量", from = { step = 1, field = "" } },
+  { slot = "阈值", type = "数值", from = { param = "threshold" } },
+]
+out = { type = "判定" }
+
+[component.clock_age_check.accepts]
+gate = "age_below_threshold"
+spec = "age < 阈值判 pass（末台判定过门；ONT-23：fail 与 unknown 皆不得通过）"
+on_last = { type = "判定", equals = "pass" }

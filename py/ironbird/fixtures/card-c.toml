@@ -1,0 +1,18 @@
+# 夹具卡 C——世界面＝raw；期望面＝expect。回炉演练的捕漂卡：关键词压在最末一位（位 14＝末位起始），
+# 正确实现必抓到、漂移实现（扫描上界少一）必漏（RUL iron-bird-env §四）。
+# 已知命中：铁鸟 ×2（首位 0、末位 14）。
+
+[card]
+id = "card-c"
+raw = "铁鸟演练卡：末尾再压一个——铁鸟"
+
+[expect]
+normalized = "铁鸟演练卡：末尾再压一个——铁鸟"
+
+[[expect.hits]]
+file = "card-c"
+pos = 0
+
+[[expect.hits]]
+file = "card-c"
+pos = 14
