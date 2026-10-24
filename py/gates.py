@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完十七道门；任一红即红。
+"""总门禁（gates）——一条命令跑完十八道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-十七道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+十八道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -30,6 +30,8 @@ stdout 末行输出单行 JSON。
  16. 内核对表  kernel-check --check   （Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
               逐行逐字节零差＋向量面 cargo test 全绿＋双跑与向量新鲜度；权威不翻，RUL rust-core-v1）
  17. 提交门    hookgate               （GRA-14 执法面在位检查）
+ 18. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
+              AGENTS.md 生成物新鲜度——手改即红；负例四型自证。RUL cli-registry）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
@@ -68,6 +70,7 @@ GATES = [
     ("真机对表", "crosscheck", ["--check"]),
     ("内核对表", "kernel-check", ["--check"]),
     ("提交门", "hookgate", []),
+    ("自报", "guide", ["--check"]),
 ]
 
 
@@ -171,7 +174,7 @@ def main(argv: list[str]) -> int:
         if proc.returncode != 0:
             failed.append(name)
 
-    print(f"  十七道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    print(f"  {len(GATES)} 道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
                       "detail": {"failed": failed}, "forms_pending": []},
                      ensure_ascii=False))

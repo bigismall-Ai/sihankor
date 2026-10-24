@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
+
+用法：
+    python3 py/guide.py             # 人读文本：门、现数、命令面、地图、红线指针
+    python3 py/guide.py --json      # agent 面：同一批数字与清单的结构化 JSON
+    python3 py/guide.py --agents    # 渲染仓根 AGENTS.md（模板 core/law/agents-template.toml）
+    python3 py/guide.py --check     # 自检：册盘对表＋usage 机械抄＋AGENTS 新鲜度＋负例夹具证闸可杀
+退出码：0＝绿/产出；1＝有红；2＝用法错或工具异常。
+stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
+
+三层（RUL cli-registry）：事实层＝盘上实况（identities.tsv／claims.toml／rulings/／
+device-plates／GATES／注册表／文件系统——数字一个不手写，全现抽）；模板层＝
+core/law/agents-template.toml（叙述与版面判据，指路不抄原文，改叙述走模板随裁定）；
+渲染层＝本件（--agents 渲仓根 AGENTS.md——生成物，头标勿手改，重渲 diff 零即新鲜，
+手改即红，--check 执法、进 gates 自报门）。
+
+纪律：确定（无时间戳无随机，同盘况渲同字节）；不编造（缺件即红，不拿默认值冒充）；
+数字不落档（AGENTS 里的数字是渲染时现抽的，重渲即随盘换血）。
+"""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "py"))
+import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates／guide），防漂成两本账
+import gates as gates_mod  # noqa: E402  门数与门清单现读 GATES（顶层只常量与函数，import 无副作用）
+
+LAW = ROOT / "core" / "law"
+MODEL = ROOT / "core" / "mathematical-model"
+TEMPLATE = LAW / "agents-template.toml"
+IDENTITIES = ROOT / "generated" / "model" / "identities.tsv"
+CLAIMS = MODEL / "_material" / "claims.toml"
+PLATES = LAW / "device-plates.toml"
+AGENTS = ROOT / "AGENTS.md"
+
+TOOL = "guide"
+SECTION_KINDS = ("intro", "roots", "redlines", "numbers", "commands", "clone")
+PROSE_KINDS = ("intro", "roots", "clone")
+
+
+def emit(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
+                      "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+# ———————————————— 事实层：盘上实况，全部现抽 ————————————————
+
+def count_identities() -> int:
+    """identities.tsv 数据行数（首行是表头 fact_id——不是表头即红，不猜）。"""
+    lines = IDENTITIES.read_text(encoding="utf-8").splitlines()
+    if not lines or not lines[0].startswith("fact_id\t"):
+        raise ValueError(f"{IDENTITIES} 首行不是表头（fact_id\\t…）——事实面变了，本工具须对表修")
+    return sum(1 for ln in lines[1:] if ln.strip())
+
+
+def count_claims() -> int:
+    doc = tomllib.loads(CLAIMS.read_text(encoding="utf-8"))
+    return len(doc.get("claim", []))
+
+
+def count_rulings() -> int:
+    return len(list((LAW / "rulings").glob("*.md")))
+
+
+def plate_facts() -> dict:
+    doc = tomllib.loads(PLATES.read_text(encoding="utf-8"))
+    plates = doc.get("plate", [])
+    watch_gate = [p["id"] for p in plates if str(p.get("watch", "")).startswith("gate:")]
+    watch_gw = [p["id"] for p in plates if str(p.get("watch", "")).startswith("gateway:")]
+    sealed = [p["id"] for p in plates if p.get("sealed") is True]
+    return {"total": len(plates), "watch_gate": watch_gate, "watch_gateway": watch_gw,
+            "sealed": sealed}
+
+
+def map_facts() -> dict:
+    """两根结构＋generated/ 的地图，机械扫文件系统（排序保确定）。"""
+    def dirs(p: Path) -> list[str]:
+        return sorted(d.name for d in p.iterdir() if d.is_dir() and not d.name.startswith("."))
+
+    def files(p: Path, pat: str) -> list[str]:
+        return sorted(f.name for f in p.glob(pat) if f.is_file())
+
+    return {
+        "root_dirs": dirs(ROOT),
+        "root_files": sorted(f.name for f in ROOT.iterdir()
+                             if f.is_file() and not f.name.startswith(".")
+                             and f.name != AGENTS.name),  # 渲染产物不自指（不回流：AGENTS 不进自己的地图）
+        "law_toml": files(LAW, "*.toml"),
+        "law_dirs": dirs(LAW),
+        "books": [f for f in files(MODEL, "*.toml")],
+        "py_cli": [f.name for f in sorted(ROOT.joinpath("py").glob("*.py"))],
+        "ironbird": [f.name for f in sorted(ROOT.joinpath("py", "ironbird").glob("*.py"))],
+        "rust": dirs(ROOT / "rust"),
+        "generated": dirs(ROOT / "generated"),
+    }
+
+
+def facts() -> dict:
+    rows, _ = cr.load()
+    return {
+        "identities": count_identities(),
+        "claims": count_claims(),
+        "rulings": count_rulings(),
+        "plates": plate_facts(),
+        "gates": [{"gate": g, "cli": n} for g, n, _ in gates_mod.GATES],
+        "registry": {
+            "repo": [r for r in rows if r["scope"] == "repo"],
+            "runtime": [r for r in rows if r["scope"] == "runtime"],
+            "in_gates": sorted(r["name"] for r in rows if r["in_gates"]),
+        },
+        "map": map_facts(),
+    }
+
+
+# ———————————————— 模板层：agents-template.toml，加载即验 ————————————————
+
+def validate_template(doc: dict) -> tuple[list[dict], list[dict], tuple[str, str], list[str]]:
+    """校验并取出（sections, redlines, meta, problems）；problems 非空即拒渲（失败关闭）。"""
+    problems: list[str] = []
+    sections = doc.get("section", [])
+    redlines = doc.get("redline", [])
+    meta = (str(doc.get("template", {}).get("title", "")),
+            str(doc.get("template", {}).get("header", "")))
+    if not str(doc.get("template", {}).get("ruling", "")).strip():
+        problems.append("[template].ruling 缺——授权链指针必须有")
+    if not meta[0].strip():
+        problems.append("[template].title 缺")
+    if not meta[1].strip():
+        problems.append("[template].header 缺")
+    ids: set[str] = set()
+    redline_slots = 0
+    for i, sec in enumerate(sections):
+        tag = f"section[{i}]"
+        kind = sec.get("kind")
+        if kind not in SECTION_KINDS:
+            problems.append(f"{tag} kind={kind!r} 越闭集 {list(SECTION_KINDS)}")
+            continue
+        allowed = {"id", "kind", "title"} | ({"text"} if kind in PROSE_KINDS else set())
+        if missing := {"id", "kind", "title"} - set(sec):
+            problems.append(f"{tag} 缺键 {sorted(missing)}")
+        if extra := set(sec) - allowed:
+            problems.append(f"{tag} 多余键 {sorted(extra)}（{kind} 槽位键闭集 {sorted(allowed)}）")
+        if not str(sec.get("title", "")).strip():
+            problems.append(f"{tag} 标题为空")
+        sid = str(sec.get("id", ""))
+        if sid in ids:
+            problems.append(f"{tag} id={sid!r} 重复")
+        ids.add(sid)
+        if kind == "redlines":
+            redline_slots += 1
+    if redline_slots != 1:
+        problems.append(f"redlines 槽位须恰一段，现 {redline_slots} 段")
+    if not redlines:
+        problems.append("[[redline]] 零条——红线指针至少一条")
+    for i, rl in enumerate(redlines):
+        for key in ("label", "ptr"):
+            if not str(rl.get(key, "")).strip():
+                problems.append(f"redline[{i}] 缺 {key}（非空）")
+        if extra := set(rl) - {"label", "ptr"}:
+            problems.append(f"redline[{i}] 多余键 {sorted(extra)}（键闭集 label/ptr）")
+    return sections, redlines, meta, problems
+
+
+def load_template() -> tuple[list[dict], list[dict], tuple[str, str], list[str]]:
+    try:
+        doc = tomllib.loads(TEMPLATE.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return [], [], ("", ""), [f"模板件读不了：{exc}"]
+    return validate_template(doc)
+
+
+# ———————————————— 渲染层 ————————————————
+
+def _map_lines(m: dict) -> list[str]:
+    gen = "／".join(m["generated"])
+    return [
+        f"- 仓根：{'／'.join(m['root_dirs'])}（另 {'、'.join(m['root_files'])}）",
+        f"- core/law/：{'、'.join(m['law_toml'])}＋子目录 {'、'.join(m['law_dirs'])}；"
+        f"core/mathematical-model/：{len(m['books'])} 本模型书＋_material/",
+        f"- py/：{len(m['py_cli'])} 件（含统一入口 sih 与共享加载器）；"
+        f"py/ironbird/：{len(m['ironbird'])} 件（设备/网关/夹具在内）",
+        f"- rust/：{'、'.join(m['rust'])}（真机内核）",
+        f"- generated/：{gen}（生成物勿手改，随批重渲）",
+    ]
+
+
+def _numbers_lines(f: dict) -> list[str]:
+    p = f["plates"]
+    return [
+        f"- 公式身份：{f['identities']} 条（generated/model/identities.tsv）",
+        f"- 材料断言：{f['claims']} 条（core/mathematical-model/_material/claims.toml）",
+        f"- 裁定：{f['rulings']} 件（core/law/rulings/）",
+        f"- 铭牌：{p['total']} 张——被组件引用＋值守面之外无人盯即红；"
+        f"声明值守 {len(p['watch_gate']) + len(p['watch_gateway'])} 张"
+        f"（gate {len(p['watch_gate'])}／gateway {len(p['watch_gateway'])}）、封存 {len(p['sealed'])}"
+        f"（core/law/device-plates.toml）",
+        f"- 门：{len(f['gates'])} 道（py/gates.py GATES 现数）",
+        f"- CLI：{len(f['registry']['repo'])} 件仓内（被门引 {len(f['registry']['in_gates'])} 件）"
+        f"＋{len(f['registry']['runtime'])} 行 runtime 指针（core/law/cli-registry.toml）",
+    ]
+
+
+def _commands_lines(f: dict) -> list[str]:
+    by_name = {r["name"]: r for r in f["registry"]["repo"] + f["registry"]["runtime"]}
+    out = ["统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）", "",
+           f"门（{len(f['gates'])} 道，按跑序——门与注册表双向对齐，gates 自检执法）："]
+    for i, g in enumerate(f["gates"], start=1):
+        out.append(f"{i}. {g['gate']} ← {g['cli']}（{by_name[g['cli']]['path']}）")
+    out += ["", f"命令（{len(f['registry']['repo'])} 件仓内＋{len(f['registry']['runtime'])} 行指针）："]
+    for r in f["registry"]["repo"]:
+        mark = "（门）" if r["in_gates"] else ""
+        out.append(f"- {r['name']}{mark} {r['usage']}")
+    for r in f["registry"]["runtime"]:
+        out.append(f"- {r['name']}（runtime 未收编·指针行） {r['usage']}")
+    return out
+
+
+def render_agents(meta: tuple[str, str], sections: list[dict], redlines: list[dict], f: dict) -> str:
+    """照模板节序渲 AGENTS.md——模板定顺序与标题，guide 只填机械面。无时间戳无随机。"""
+    t = f  # 事实只从 f 来
+    out: list[str] = []
+    for sec in sections:
+        kind, title = sec["kind"], sec["title"]
+        out.append(f"## {title}")
+        out.append("")
+        if kind in PROSE_KINDS:
+            out.append(sec["text"].strip())
+            if kind == "roots":
+                out += ["", "地图（机械扫，今日盘况）："] + _map_lines(t["map"])
+        elif kind == "redlines":
+            out += [f"- **{rl['label'].strip()}** → {rl['ptr'].strip()}" for rl in redlines]
+        elif kind == "numbers":
+            out += _numbers_lines(t)
+        elif kind == "commands":
+            out += _commands_lines(t)
+        out.append("")
+    head = [
+        f"# {meta[0]}",
+        "",
+        f"> {meta[1]}（RUL cli-registry；叙述与版面住 core/law/agents-template.toml"
+        "——改叙述走模板随裁定，数字渲染时机械抽取）。",
+        "",
+    ]
+    return "\n".join(head + out).rstrip("\n") + "\n"
+
+
+def human_lines(f: dict, redlines: list[dict]) -> list[str]:
+    p = f["plates"]
+    gate_names = "、".join(g["gate"] for g in f["gates"])
+    return [
+        "司衡仓自报（guide）——今日真实，全部机械抽取（无时间戳，同盘况渲同字节）",
+        f"门：{len(f['gates'])} 道（GATES 现数）——{gate_names}",
+        f"现数：公式身份 {f['identities']}｜材料断言 {f['claims']}｜裁定 {f['rulings']}"
+        f"｜铭牌 {p['total']}（值守 {len(p['watch_gate']) + len(p['watch_gateway'])}、封存 {len(p['sealed'])}）",
+        f"CLI：仓内 {len(f['registry']['repo'])} 件（被门引 {len(f['registry']['in_gates'])}）"
+        f"＋runtime 指针 {len(f['registry']['runtime'])} 行；统一入口 python3 py/sih.py <名>",
+        f"地图：core/{{{','.join(f['map']['law_dirs'])}}}｜py/ {len(f['map']['py_cli'])} 件"
+        f"｜rust/{','.join(f['map']['rust'])}｜generated/{{{','.join(f['map']['generated'])}}}",
+        "红线（只给指针）：",
+    ] + [f"  - {rl['label'].strip()} → {rl['ptr'].strip()}" for rl in redlines]
+
+
+# ———————————————— 自检面：--check（负例内存自证） ————————————————
+
+def disk_cli_paths() -> set[str]:
+    """盘上 CLI：py/ 与 py/ironbird/ 下带 __main__ 守卫的脚本（相对仓根路径集）。"""
+    out: set[str] = set()
+    for d in (ROOT / "py", ROOT / "py" / "ironbird"):
+        for f in sorted(d.glob("*.py")):
+            text = f.read_text(encoding="utf-8")
+            if "__main__" in text and "__name__" in text:
+                out.add(str(f.relative_to(ROOT)))
+    return out
+
+
+def registry_disk_problems(rows: list[dict]) -> list[str]:
+    """册盘对表：盘上 CLI 恰好在册（缺行＝册外有 CLI；多行＝册上指空）。"""
+    problems: list[str] = []
+    on_disk = disk_cli_paths()
+    in_book = {r["path"] for r in rows if r["scope"] == "repo"}
+    for p in sorted(on_disk - in_book):
+        problems.append(f"册外有 CLI：{p} 带 __main__ 却不在注册表（加命令＝加一行＋裁定口径）")
+    for p in sorted(in_book - on_disk):
+        problems.append(f"注册表指空：{p} 在册却不在盘（或丢了 __main__ 守卫）")
+    return problems
+
+
+def usage_problems(rows: list[dict]) -> list[str]:
+    """usage 机械抄对表：每 repo 行 usage 须与 path 件头注释首行逐字同（runtime 行跳过）。"""
+    problems: list[str] = []
+    for r in rows:
+        if r["scope"] != "repo":
+            continue
+        first = cr.docstring_first_line(ROOT / r["path"])
+        if first is None:
+            problems.append(f"{r['name']}：{r['path']} 无头注释——usage 无抄写源")
+        elif first != r["usage"]:
+            problems.append(f"{r['name']}：usage 与头注释首行不一致（册：{r['usage']!r}｜头注：{first!r}）"
+                            "——改头注释首行须同批改注册表")
+    return problems
+
+
+def freshness_problems(on_disk: str | None, fresh: str) -> list[str]:
+    """AGENTS 新鲜度：盘上缺件或与重渲逐字节不同即红。"""
+    if on_disk is None:
+        return ["仓根 AGENTS.md 缺件——python3 py/guide.py --agents 首渲"]
+    if on_disk != fresh:
+        return ["AGENTS.md 陈旧或被手改（重渲 diff 非零）——python3 py/guide.py --agents 重渲；"
+                "手改即红，改叙述走 core/law/agents-template.toml"]
+    return []
+
+
+def check() -> int:
+    problems: list[str] = []
+    rows, load_problems = cr.load()
+    sections, redlines, meta, tpl_problems = load_template()
+    problems += load_problems
+    problems += tpl_problems
+
+    if not load_problems:
+        problems += registry_disk_problems(rows)
+        problems += usage_problems(rows)
+    if not tpl_problems and sections:
+        fresh = render_agents(meta, sections, redlines, facts())
+        on_disk = AGENTS.read_text(encoding="utf-8") if AGENTS.is_file() else None
+        problems += freshness_problems(on_disk, fresh)
+
+    # 负例夹具（内存坏料，不落盘）：四型坏样本，对应查必须每型都抓得到（闸可杀不是自证）。
+    if not load_problems and rows:
+        bad_rows = copy.deepcopy(rows)                       # 型一：删一行 repo 行 → 册盘对表必红
+        repo_idx = next(i for i, r in enumerate(rows) if r["scope"] == "repo")
+        bad_rows.pop(repo_idx)
+        if not registry_disk_problems(bad_rows):
+            problems.append("负例型一未抓到：删注册表行册盘对表不红")
+        bad_usage = copy.deepcopy(rows)                      # 型二：usage 篡一字 → 机械抄查必红
+        bad_usage[repo_idx]["usage"] = bad_usage[repo_idx]["usage"] + "Ｘ"
+        if not usage_problems(bad_usage):
+            problems.append("负例型二未抓到：usage 篡改机械抄查不红")
+    if not tpl_problems and sections:
+        fresh = render_agents(meta, sections, redlines, facts())
+        if not freshness_problems(fresh[:-1] + "Ｘ", fresh):  # 型三：AGENTS 篡一字节 → 新鲜度必红
+            problems.append("负例型三未抓到：AGENTS 篡改新鲜度查不红")
+        bad_tpl = {"template": {"ruling": "x", "title": "x", "header": "x"},
+                   "section": [dict(sections[0], extra_key=1)], "redline": [{"label": "a", "ptr": "b"}]}
+        _, _, _, bad_p = validate_template(bad_tpl)          # 型四：模板多余键 → 拒载必红
+        if not bad_p:
+            problems.append("负例型四未抓到：坏模板（多余键）拒载查不红")
+
+    if problems:
+        print("guide --check 红：")
+        for p in problems:
+            print(f"  - {p}")
+        return emit("reject", problems, 1)
+    print("guide --check 绿：注册表对盘对表、usage 机械抄、AGENTS 新鲜度三查过；负例四型自证可杀。")
+    return emit("ok", "三查＋负例四型", 0)
+
+
+# ———————————————— 入口 ————————————————
+
+def main(argv: list[str]) -> int:
+    if argv == []:
+        _, redlines, _, problems = load_template()
+        if problems:
+            return emit("reject", problems, 2)
+        for ln in human_lines(facts(), redlines):
+            print(ln)
+        return emit("ok", "人读面", 0)
+    if argv == ["--json"]:
+        _, redlines, _, problems = load_template()
+        if problems:
+            return emit("reject", problems, 2)
+        f = facts()
+        print(json.dumps({"tool": TOOL, "facts": {
+            "identities": f["identities"], "claims": f["claims"], "rulings": f["rulings"],
+            "plates": f["plates"], "gates": f["gates"],
+            "cli_total": len(f["registry"]["repo"]) + len(f["registry"]["runtime"]),
+            "cli_repo": len(f["registry"]["repo"]),
+            "cli_in_gates": len(f["registry"]["in_gates"]),
+            "redlines": [{"label": rl["label"], "ptr": rl["ptr"]} for rl in redlines],
+            "map": f["map"],
+        }}, ensure_ascii=False, indent=2))
+        return 0
+    if argv == ["--agents"]:
+        sections, redlines, meta, problems = load_template()
+        if problems:
+            print("模板红（失败关闭，拒渲）：")
+            for p in problems:
+                print(f"  - {p}")
+            return emit("reject", problems, 1)
+        AGENTS.write_text(render_agents(meta, sections, redlines, facts()), encoding="utf-8")
+        print(f"已渲 {AGENTS.relative_to(ROOT)}（生成物·勿手改；新鲜度归 --check 执法）")
+        return emit("ok", str(AGENTS.relative_to(ROOT)), 0)
+    if argv == ["--check"]:
+        return check()
+    return emit("usage", f"不认得参数 {argv}", 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

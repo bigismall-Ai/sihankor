@@ -1,0 +1,70 @@
+# AGENTS 模板（agents-template）——仓根 AGENTS.md 的叙述面与版面；判据住本件，py/guide.py --agents 只渲染。
+# version 不写字面量（照公理册规矩）：模板指纹＝本件全文哈希，机器派生；改一字即换指纹，
+# AGENTS.md 重渲字节即变（guide --check 新鲜度对表，旧件立即判陈旧）。
+# 授权链：RUL cli-registry（人签立制）→ 本件 → 机器按模板渲染（人签版面、机器渲面）。
+# 版面纪律（加载即验，失败关闭，照 view-template 规矩——模板有一样不合写法，整个 AGENTS 拒渲）：
+#   kind 闭集六种：intro＝开门一句话｜roots＝两根结构解释（渲染时附机械扫的地图）｜
+#   redlines＝红线指针（吃本件 [[redline]] 表）｜numbers＝今日现数（渲染时机械抽取，不写死）｜
+#   commands＝命令与门面（渲染时从注册表与 GATES 现读）｜clone＝克隆者须知；
+#   每种槽位的合法键闭集：一律 {id, kind, title}，prose 类（intro/roots/clone）另收 text；
+#   多余键、缺键、重复 id、空标题、redlines 段非恰一段、红线缺 label/ptr，一律拒。
+# 叙述纪律：指路不抄原文——红线只给指针（法源件路径＋裁定名），法条正文住各裁定；
+#   数字与清单不写死在模板——渲染时机械抽取现数（今日真实，不是抄昨天）。
+
+[template]
+ruling = "cli-registry"
+title = "司衡仓 AGENTS（代理须知）"
+header = "生成物·勿手改·python3 py/guide.py --agents 重渲"
+
+[[section]]
+id = "intro"
+kind = "intro"
+title = "这是什么仓"
+text = "一句话：公式是唯一说了算的东西；代码只是执法；人话只是解释；一切实测对不上的法，按制度回炉。本仓（sihankor）＝数学模型驱动范式的法源与执法面：判据（公理册、模型书、词册、铭牌、政策、模板、裁定）住 core/law/ 与 core/mathematical-model/，执法工具住 py/，真机内核住 rust/，生成物住 generated/（勿手改）。工作方式＝工具出题、人（或代理）填表、工具机械收表；一切门禁 fail-closed：缺件即红，不跳过不默认。"
+
+[[section]]
+id = "roots"
+kind = "roots"
+title = "两根结构（法源根 core/ 与执行根 py/·rust/）"
+text = "两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下六本模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。"
+
+[[section]]
+id = "redlines"
+kind = "redlines"
+title = "五条红线（只给指针，不抄原文）"
+
+[[section]]
+id = "numbers"
+kind = "numbers"
+title = "今日现数（机械抽取，勿抄进别处）"
+
+[[section]]
+id = "commands"
+kind = "commands"
+title = "命令面（CLI 注册表现况）"
+
+[[section]]
+id = "clone"
+kind = "clone"
+title = "克隆者须知"
+text = "克隆后第一件事：git config core.hooksPath py/hooks（提交执法面在位——没有已签核包的提交进不了仓，RUL first-flight）。自验一条命令：python3 py/gates.py（全套门禁；证书门要 PATH 有 lean、真机对表与内核对表门要 PATH 有 cargo——gates 自动找 ~/.elan/bin 与 ~/.cargo/bin）。统一入口：python3 py/sih.py 无参即列全部命令。runtime/ 目录是另一作用域（他窗在制、未跟踪），本仓工具不碰。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血，不存在「AGENTS 里的旧数字」。"
+
+[[redline]]
+label = "判据住法源侧数据件，代码只求值"
+ptr = "core/law/（模板 view-template.toml、政策 signoff-policy.toml、注册表 cli-registry.toml、铭牌 device-plates.toml）；RUL view-template、signoff-d0、cli-registry"
+
+[[redline]]
+label = "零指纹漂移——公式、公理、生成物事实面不手改"
+ptr = "generated/model/identities.tsv 与 generated/ 全目录（随渲重产）；RUL structure-and-rt、rust-core-v1"
+
+[[redline]]
+label = "每笔提交门禁全绿（GRA-14：没有已签核包不许提交）"
+ptr = "py/hooks/pre-commit（快速面）与 py/gates.py（全量面）；RUL first-flight"
+
+[[redline]]
+label = "每法有消费者、每检查有反例（闸可杀，不自证）"
+ptr = "各门自带负例夹具（py/rt_check.py、py/view.py、py/gates.py 对齐查自测）；RUL structure-and-rt、iron-bird-env"
+
+[[redline]]
+label = "人签立法与政策、机器签实例、证明只进 CI；散文不承重但留痕"
+ptr = "core/law/rulings/（裁定正文只由设备渲，RUL ruling-normalizer）与 core/law/axioms/*.lean（证明，RUL lean-auto）"

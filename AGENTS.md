@@ -1,0 +1,89 @@
+# 司衡仓 AGENTS（代理须知）
+
+> 生成物·勿手改·python3 py/guide.py --agents 重渲（RUL cli-registry；叙述与版面住 core/law/agents-template.toml——改叙述走模板随裁定，数字渲染时机械抽取）。
+
+## 这是什么仓
+
+一句话：公式是唯一说了算的东西；代码只是执法；人话只是解释；一切实测对不上的法，按制度回炉。本仓（sihankor）＝数学模型驱动范式的法源与执法面：判据（公理册、模型书、词册、铭牌、政策、模板、裁定）住 core/law/ 与 core/mathematical-model/，执法工具住 py/，真机内核住 rust/，生成物住 generated/（勿手改）。工作方式＝工具出题、人（或代理）填表、工具机械收表；一切门禁 fail-closed：缺件即红，不跳过不默认。
+
+## 两根结构（法源根 core/ 与执行根 py/·rust/）
+
+两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下六本模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
+
+地图（机械扫，今日盘况）：
+- 仓根：core／generated／py／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
+- core/law/：agents-template.toml、cli-registry.toml、coverage.toml、device-plates.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：6 本模型书＋_material/
+- py/：22 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- rust/：sihankor-core（真机内核）
+- generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
+
+## 五条红线（只给指针，不抄原文）
+
+- **判据住法源侧数据件，代码只求值** → core/law/（模板 view-template.toml、政策 signoff-policy.toml、注册表 cli-registry.toml、铭牌 device-plates.toml）；RUL view-template、signoff-d0、cli-registry
+- **零指纹漂移——公式、公理、生成物事实面不手改** → generated/model/identities.tsv 与 generated/ 全目录（随渲重产）；RUL structure-and-rt、rust-core-v1
+- **每笔提交门禁全绿（GRA-14：没有已签核包不许提交）** → py/hooks/pre-commit（快速面）与 py/gates.py（全量面）；RUL first-flight
+- **每法有消费者、每检查有反例（闸可杀，不自证）** → 各门自带负例夹具（py/rt_check.py、py/view.py、py/gates.py 对齐查自测）；RUL structure-and-rt、iron-bird-env
+- **人签立法与政策、机器签实例、证明只进 CI；散文不承重但留痕** → core/law/rulings/（裁定正文只由设备渲，RUL ruling-normalizer）与 core/law/axioms/*.lean（证明，RUL lean-auto）
+
+## 今日现数（机械抽取，勿抄进别处）
+
+- 公式身份：95 条（generated/model/identities.tsv）
+- 材料断言：102 条（core/mathematical-model/_material/claims.toml）
+- 裁定：32 件（core/law/rulings/）
+- 铭牌：9 张——被组件引用＋值守面之外无人盯即红；声明值守 2 张（gate 1／gateway 1）、封存 0（core/law/device-plates.toml）
+- 门：18 道（py/gates.py GATES 现数）
+- CLI：23 件仓内（被门引 18 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
+
+## 命令面（CLI 注册表现况）
+
+统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
+
+门（18 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+1. 自检 ← tide-poc（py/tide_poc.py）
+2. 裁定 ← ruling（py/ruling.py）
+3. 证书 ← certificates（py/certificates.py）
+4. 见证 ← witness（py/witness.py）
+5. 覆盖 ← coverage（py/coverage.py）
+6. 合拢 ← rt-check（py/rt_check.py）
+7. 词册 ← terms（py/terms.py）
+8. 符号 ← symbols（py/symbols.py）
+9. 核签 ← signoff（py/signoff.py）
+10. 誊写 ← transcriber（py/transcriber.py）
+11. Lean ← lean-sketch（py/lean_sketch.py）
+12. 通道 ← intake（py/intake.py）
+13. 视图 ← view（py/view.py）
+14. 铁鸟 ← pcm（py/ironbird/pcm.py）
+15. 真机对表 ← crosscheck（py/ironbird/crosscheck.py）
+16. 内核对表 ← kernel-check（py/kernel_check.py）
+17. 提交门 ← hookgate（py/hookgate.py）
+18. 自报 ← guide（py/guide.py）
+
+命令（23 件仓内＋1 行指针）：
+- tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
+- ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
+- certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
+- witness（门） 组件构成见证设备（witness）——拿有限赋值把公式算一遍，跟夹具的期望对表。
+- coverage（门） 覆盖门禁（coverage）——双向覆盖＋设备面执法：公式有材料锚、有见证；铭牌有考卷。缺一即红。
+- rt-check（门） 合拢门禁（rt_check）——回溯闭合的执法面：对已发布的索引面跑四检。
+- terms（门） 词册门禁（terms）——自建词册第一版：查词条本身，再核材料断言用词在册。
+- symbols（门） 符号表门禁（symbols）——扫公式抽符号、算派生面、与声明面对表。
+- signoff（门） 核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。
+- transcriber（门） 誊写员（transcriber）v1——口述文本机械誊成材料断言草稿，人点头落册，人签转正。
+- lean-sketch（门） Lean 骨架（lean_sketch）——把模型书自动译成 Lean 4 骨架并跑类型检查。
+- intake（门） 入库通道（intake）——把一条新公式从草稿送到「能不能入册」的判定。
+- view（门） 总览视图（view）——照法源侧模板把模型渲成一张单文件 HTML，人双击就能看。
+- pcm（门） 铁鸟 PCM（产品校准监控 PoC）——每批跑标准任务集，量测「法源预测 vs 铁鸟实测」的偏差。
+- crosscheck（门） 真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。
+- kernel-check（门） 内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。
+- hookgate（门） 提交门（第十六道）：GRA-14 执法面的在位检查。
+- guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
+- gates 总门禁（gates）——一条命令跑完十八道门；任一红即红。
+- kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
+- prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
+- scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
+- sih 统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。
+- runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
+
+## 克隆者须知
+
+克隆后第一件事：git config core.hooksPath py/hooks（提交执法面在位——没有已签核包的提交进不了仓，RUL first-flight）。自验一条命令：python3 py/gates.py（全套门禁；证书门要 PATH 有 lean、真机对表与内核对表门要 PATH 有 cargo——gates 自动找 ~/.elan/bin 与 ~/.cargo/bin）。统一入口：python3 py/sih.py 无参即列全部命令。runtime/ 目录是另一作用域（他窗在制、未跟踪），本仓工具不碰。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血，不存在「AGENTS 里的旧数字」。
