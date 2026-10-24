@@ -4,6 +4,17 @@
 
 对应公理文件：`core/law/axioms/AX-APPEND.toml`（statement = `"¬∃ d . d(append(L, e)) = L"`）。
 
+## 扩面（阶段二·核心三，2026-10-24）
+
+原四定理（0／A／B／C）不动，本文件追加两节：
+
+| # | Lean 定理名 | 大白话 |
+|---|---|---|
+| D | `foldl_monoid_hom` ＋ `replay_concat` | fold 是幺半群同态：对结合运算＋双边单位元，foldl(拼接) ＝ op(foldl₁, foldl₂)（List,++,[] → (X,op,e)）；具体层：注册／更新／退役三类事件的身份表重放对账本拼接满足同态（fold_identities 的「分段重放＝整账重放」） |
+| E | `chain_verified`／`verified_prefix`／`tamper_breaks` | 哈希链自洽：链良构 ⟹ 验证谓词全程通过且对任意前缀成立；**篡改任一事件的 payload（prev/tag 不动）必破链**（哈希单射下同 tag 两拼相等逼 payload 相等） |
+
+第 E 节哈希取抽象单射 `appendHash_inj`（AX-HASH 同款密码学假设，**显式声明不证**）；`#print axioms tamper_breaks`＝`[appendHash_inj]`，`chain_verified`／`verified_prefix`＝`[propext]`，D 节两定理零公理依赖。既有四定理的依赖清单不变（见下）。扩面后经 `certificates.py --add --force` 更新证书 hash（语句未动、证明文件重哈希，按 CERTIFICATE-SCHEMA「重新证明只更新 hash」款）。
+
 ## 好消息／坏消息／要拍板的事
 
 - **好消息**：三层真定理全部形式化完毕，单文件、零 import、只用 Lean 4 核心库（Init），不需要 mathlib、不需要 lake。证明骨架全是长度论证，短且机械。**已本机机器校验通过（Lean 4.35.0，退出码 0，记录见下）。**
@@ -58,3 +69,10 @@ lean core/law/axioms/AX-APPEND.lean
 
 - `which lake lean elan` → 全部 not found；`~/.elan` 不存在；homebrew／mise／asdf／conda／nix／docker／VS Code 扩展均无。
 - 当日结论「未校验候 CI」已被上节推翻，留档不改。
+
+### 2026-10-24 · 扩面后再校验通过（D／E 两节）
+
+- 命令：`lean core/law/axioms/AX-APPEND.lean`，**退出码 0，无 error 无 warning**（既有四定理＋新五定理全过）。
+- `#print axioms`：`foldl_monoid_hom`／`replay_concat` 零公理依赖；`chain_verified`／`verified_prefix`＝`[propext]`；`tamper_breaks`＝`[appendHash_inj]`（显式声明的密码学假设）。
+- 工具链：Lean 4.35.0，`~/.elan/bin/lean`（本机工具链已从临时目录转正装于 ~/.elan）。
+- 证书 hash 更新：sha256:84c9f947…0f57c（经 `certificates.py --add --force`，check 当场跑过）。

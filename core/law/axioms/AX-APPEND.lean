@@ -224,9 +224,186 @@ theorem no_term_deletion {α : Type u} (a : α) :
     have hge : (1 : Nat) ≤ occ t + clen t := by omega
     omega
 
-/-! ## 公理依赖清单（证书用：应只见类型论内置公理，无选择公理则更干净） -/
+/-! ## 第 D 节：fold 对拼接是幺半群同态（fold_identities 的规格性质）
+
+tide_poc 的 fold_identities 用 List.foldl applyEv 从账本重放身份表
+（py/tide_poc.py 五之二节）。同态性说的是：重放一张拼接起来的账＝
+先重放前半、再从其结果重放后半。两层定理：
+  - 抽象层（foldl_monoid_hom）：对结合运算 op 与（左、右）单位元 e，
+    foldl 把自由幺半群（List，++，[]）同态地映到（X，op，e）：
+    foldl e (l1 ++ l2) = op (foldl e l1) (foldl e l2)。
+  - 具体层（replay_concat）：注册／更新／退役三类事件的身份表重放
+    对账本拼接满足同态（fold_identities 的「分段重放＝整账重放」）。 -/
+
+/-- 一般 foldl 的拼接分解（无任何代数假设；foldl_append 的自证复刻）。 -/
+theorem foldl_append_gen {X : Type u} {Y : Type v} (op : X → Y → X) :
+    ∀ (a : X) (l1 l2 : List Y), List.foldl op a (l1 ++ l2) = List.foldl op (List.foldl op a l1) l2 := by
+  intro a l1
+  induction l1 generalizing a with
+  | nil => intro l2; rfl
+  | cons x t ih => intro l2; simp only [List.cons_append, List.foldl_cons]; exact ih (op a x) l2
+
+/-- 单位换基：任意初值 x 的 foldl ＝ x op 上「从 e 起的 foldl」（结合律＋双边单位）。 -/
+theorem foldl_op_unit {X : Type u} (op : X → X → X) (e : X)
+    (hassoc : ∀ x y z : X, op (op x y) z = op x (op y z))
+    (hlid : ∀ x : X, op e x = x) (hrid : ∀ x : X, op x e = x) :
+    ∀ (l : List X) (x : X), List.foldl op x l = op x (List.foldl op e l) := by
+  intro l
+  induction l with
+  | nil => intro x; exact (hrid x).symm
+  | cons a t ih =>
+      intro x
+      show List.foldl op (op x a) t = op x (List.foldl op (op e a) t)
+      rw [ih (op x a), ih (op e a), hlid a, hassoc x a (List.foldl op e t)]
+
+/-- 幺半群同态：foldl 把（List，++，[]）映到（X，op，e），拼接映射为 op。 -/
+theorem foldl_monoid_hom {X : Type u} (op : X → X → X) (e : X)
+    (hassoc : ∀ x y z : X, op (op x y) z = op x (op y z))
+    (hlid : ∀ x : X, op e x = x) (hrid : ∀ x : X, op x e = x)
+    (l1 l2 : List X) :
+    List.foldl op e (l1 ++ l2) = op (List.foldl op e l1) (List.foldl op e l2) := by
+  rw [foldl_append_gen op e l1 l2, foldl_op_unit op e hassoc hlid hrid l2]
+
+/-- 名字与文本统一用字符表（与 Python 字符串同构）。 -/
+abbrev Name := List Char
+
+/-- 账本事件（重放三类：注册／更新／退役——照 fold_identities）。 -/
+inductive Ev where
+  | reg : Name → Name → Ev
+  | upd : Name → Name → Ev
+  | ret : Name → Ev
+
+/-- 身份表（关联表模型；首见即最新，对应 dict 后写覆盖前写）。 -/
+abbrev Env := List (Name × Name)
+
+def putEnv (k v : Name) (env : Env) : Env := (k, v) :: env
+
+def delEnv (k : Name) (env : Env) : Env := env.filter (fun p => p.1 != k)
+
+def applyEv (env : Env) : Ev → Env
+  | .reg k v => putEnv k v env
+  | .upd k v => putEnv k v env
+  | .ret k => delEnv k env
+
+/-- 账本重放（照 fold_identities：List.foldl applyEv）。 -/
+def replay (env : Env) (l : List Ev) : Env := List.foldl applyEv env l
+
+/-- 具体层同态：重放拼接账＝先重放前半、再从其结果重放后半。 -/
+theorem replay_concat (env : Env) (l1 l2 : List Ev) :
+    replay env (l1 ++ l2) = replay (replay env l1) l2 :=
+  foldl_append_gen applyEv env l1 l2
+
+/-! ## 第 E 节：哈希链自洽（append_event／verify_chain 的规格性质）
+
+tide_poc 的 append_event 记 prev＝前事件哈希、hash＝H(prev|type|payload)，
+verify_from 逐事件核对 prev 链与哈希。三层定理（哈希取抽象单射
+appendHash——AX-HASH 同款密码学假设，显式声明不证）：
+  - chain_verified：链良构 ⟹ 验证函数全程通过（对任意前缀亦然，见
+    verified_prefix）。
+  - tamper_breaks：链上任一事件只改 payload（prev/tag 不动）必使链不再
+    良构——哈希单射下「账本不能静默改史」。 -/
+
+opaque appendHash : Name → Name
+
+axiom appendHash_inj : ∀ (a b : Name), appendHash a = appendHash b → a = b
+
+/-- 带链字段的账本事件。 -/
+structure ChEv where
+  ty : Name
+  payload : Name
+  prev : Name
+  tag : Name
+
+def mkChEv (prev ty payload : Name) : ChEv :=
+  { ty, payload, prev, tag := appendHash (prev ++ ['|'] ++ ty ++ ['|'] ++ payload) }
+
+/-- 单事件自洽：tag ＝ H(prev | type | payload)（照 append_event 的拼法）。 -/
+def okEv (ev : ChEv) : Prop :=
+  ev.tag = appendHash (ev.prev ++ ['|'] ++ ev.ty ++ ['|'] ++ ev.payload)
+
+/-- 链良构：prev 逐环咬合 genesis、每环 tag 自洽（归纳定义）。 -/
+inductive ChainFrom : Name → List ChEv → Prop
+  | nil (g : Name) : ChainFrom g []
+  | cons (g : Name) (ev : ChEv) (rest : List ChEv) :
+      ev.prev = g → okEv ev → ChainFrom ev.tag rest → ChainFrom g (ev :: rest)
+
+/-- 验证谓词（照 verify_chain 的逐事件核对，Prop 形）。 -/
+def Verified (g : Name) : List ChEv → Prop
+  | [] => True
+  | ev :: t => ev.prev = g ∧ okEv ev ∧ Verified ev.tag t
+
+/-- 良构链全程通过验证。 -/
+theorem chain_verified : ∀ (g : Name) (L : List ChEv), ChainFrom g L → Verified g L
+  | _, [], _ => trivial
+  | _, _, ChainFrom.cons _ _ _ hprev hok hrest => ⟨hprev, hok, chain_verified _ _ hrest⟩
+
+/-- 良构链的任意前缀仍良构（验证对前缀成立）。 -/
+theorem chain_prefix (g : Name) : ∀ (L : List ChEv), ChainFrom g L →
+    ∀ (pre sfx : List ChEv), L = pre ++ sfx → ChainFrom g pre := by
+  intro L
+  induction L generalizing g with
+  | nil =>
+      intro _ pre sfx hL
+      cases pre with
+      | nil => exact ChainFrom.nil g
+      | cons e t => simp only [List.cons_append] at hL; exact absurd hL (by simp)
+  | cons ev rest ih =>
+      intro h pre sfx hL
+      cases pre with
+      | nil => exact ChainFrom.nil g
+      | cons e t =>
+          simp only [List.cons_append] at hL
+          injection hL with he hrest
+          subst he
+          cases h with
+          | cons _ _ _ hprev hok hch =>
+              exact ChainFrom.cons g ev t hprev hok (ih ev.tag hch t sfx hrest)
+
+/-- 良构链的前缀通过验证。 -/
+theorem verified_prefix (g : Name) (L : List ChEv) (h : ChainFrom g L)
+    (pre sfx : List ChEv) (hL : L = pre ++ sfx) : Verified g pre :=
+  chain_verified g pre (chain_prefix g L h pre sfx hL)
+
+theorem append_right_cancel : ∀ (p a b : Name), p ++ a = p ++ b → a = b
+  | [], _, _, h => h
+  | c :: t, a, b, h => by
+      simp only [List.cons_append] at h
+      injection h with _ h'
+      exact append_right_cancel t a b h'
+
+/-- 链上任意位置的事件都自洽（从良构链抽取第 k 环的 okEv）。 -/
+theorem chain_nth_ok : ∀ (pre : List ChEv) (g : Name) (e : ChEv) (sfx : List ChEv),
+    ChainFrom g (pre ++ e :: sfx) → okEv e
+  | [], _, _, _, h => by
+      cases h with | cons _ _ _ _ hok _ => exact hok
+  | p :: t, g, e, sfx, h => by
+      cases h with
+      | cons _ _ _ _ _ hrest => exact chain_nth_ok t _ e sfx hrest
+
+/-- 篡改必破链：只改任一事件的 payload（prev/tag 不动）必不再良构。
+    哈希单射下，同 tag 两拼相等逼 payload 相等——与篡改前提矛盾。 -/
+theorem tamper_breaks (g : Name) (L : List ChEv) (h : ChainFrom g L)
+    (pre : List ChEv) (ev : ChEv) (sfx : List ChEv) (hL : L = pre ++ ev :: sfx)
+    (p' : Name) (hne : p' ≠ ev.payload) :
+    ¬ ChainFrom g (pre ++ { ev with payload := p' } :: sfx) := by
+  intro htam
+  have h1 : okEv { ev with payload := p' } := chain_nth_ok pre g _ sfx htam
+  have h2 : okEv ev := chain_nth_ok pre g ev sfx (hL ▸ h)
+  simp only [okEv] at h1 h2
+  have h3 : ev.prev ++ ['|'] ++ ev.ty ++ ['|'] ++ p'
+      = ev.prev ++ ['|'] ++ ev.ty ++ ['|'] ++ ev.payload :=
+    appendHash_inj _ _ (h1.symm.trans h2)
+  exact hne (append_right_cancel _ _ _ h3)
+
+/-! ## 公理依赖清单（证书用：应只见类型论内置公理，无选择公理则更干净；
+    第 E 节各定理另含显式声明的 appendHash_inj——密码学假设） -/
 
 #print axioms ax_append_literal_is_false
 #print axioms append_length_strict
 #print axioms free_monoid_no_inverse
 #print axioms no_term_deletion
+#print axioms foldl_monoid_hom
+#print axioms replay_concat
+#print axioms chain_verified
+#print axioms verified_prefix
+#print axioms tamper_breaks

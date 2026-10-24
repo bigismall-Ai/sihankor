@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-ALPHA"
 statement = "∀ P . canon(rename(P)) = canon(P)"
-provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md", certificate = { prover = "lean4", proof = "core/law/axioms/AX-ALPHA.lean", check = "lean core/law/axioms/AX-ALPHA.lean", hash = "sha256:aec541a912d2e93c3cbf39a1ed0eaf2c6d51d18c5d246851ab263c470deb2259" } }

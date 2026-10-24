@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-APPEND"
 statement = "∀ d . aterm(d) → ¬∀ L . ∀ e . eval(d, append(L, e)) = L"
-provenance = { ruling = "axiom-upgrade", source = "core/law/rulings/axiom-upgrade.md", scope = "d 限于追加语言可定义的项函数（自由幺半群项函数），不含任意集合论函数", certificate = { prover = "lean4", proof = "core/law/axioms/AX-APPEND.lean", check = "lean core/law/axioms/AX-APPEND.lean", hash = "sha256:f63471e28ebf8479d4a7245d3a368ba3523f8ac844d108cf54872f995e9d79db" } }
+provenance = { ruling = "axiom-upgrade", source = "core/law/rulings/axiom-upgrade.md", scope = "d 限于追加语言可定义的项函数（自由幺半群项函数），不含任意集合论函数", certificate = { prover = "lean4", proof = "core/law/axioms/AX-APPEND.lean", check = "lean core/law/axioms/AX-APPEND.lean", hash = "sha256:84c9f947a6970c31d8d4f23768fff20b5b6875c7f63884964dfd41fb2040f57c" } }

@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-HASH"
 statement = "content_hash(a) = content_hash(b) ⟺ a = b"
-provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md", certificate = { prover = "lean4", proof = "core/law/axioms/AX-HASH.lean", check = "lean core/law/axioms/AX-HASH.lean", hash = "sha256:2d21909acb58a53a7207007d1cbbe95487676d609ef002acdbc2e47018f49f4a" } }
