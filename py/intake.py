@@ -5,6 +5,7 @@
     python3 py/intake.py --replay-all        # 回放现有模型：逐条重算身份并对表
     python3 py/intake.py <draft.toml>        # 新条目干跑（不改任何文件）
     python3 py/intake.py <draft.toml> --write  # 过闸则写回模型书＋断言＋夹具
+                                              # ＋自动生成签核包五件套（RUL signoff-packet）
 退出码：0＝过；1＝拦；2＝用法错或工具异常。
 
 草稿格式（TOML）：
@@ -298,10 +299,24 @@ def main(argv: list[str]) -> int:
         return emit("reject", {"problems": problems}, 1)
     print(f"  [PASS] {draft['fact_id']} 可入册；身份 {info['identity']}")
     if "--write" in argv[1:]:
+        import signoff as so  # 签核包五件套（RUL signoff-packet）：落盘成功自动产包
+        before = so.repo_snapshot()          # 写盘前先照一张（包的 before 面）
         write_draft(draft, info)
         print("  已写回模型书／断言／夹具；提交后跑 python3 py/gates.py 复核")
+        pol = so.load_policy()
+        after = so.repo_snapshot()
+        cls = so.classify(before, after, pol)
+        packet = so.build_packet(before, after, cls, pol)
+        ppath = so.write_packet_file(packet, draft["fact_id"], pol)
+        print(f"  签核包五件套已生成 {ppath.relative_to(ROOT)}"
+              f"（档 {packet['tier']}，处置 {packet['disposition']}，"
+              f"包哈希 {packet['packet_hash'][:11]}…）")
         return emit("ok", {"fact_id": draft["fact_id"], "identity": info["identity"],
-                           "written": True}, 0)
+                           "written": True,
+                           "packet": {"tier": packet["tier"],
+                                      "disposition": packet["disposition"],
+                                      "packet_hash": packet["packet_hash"],
+                                      "path": str(ppath.relative_to(ROOT))}}, 0)
     return emit("ok", {"fact_id": draft["fact_id"], "identity": info["identity"],
                        "written": False}, 0)
 

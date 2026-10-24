@@ -2,32 +2,41 @@
 """核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。
 
 用法：
-    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账三红线
+    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账与包仓三红线
 退出码：0＝全绿；1＝有红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
 判据全部住政策件 core/law/signoff-policy.toml（数据），代码只求值：
   - 分级判据（机械信号词表＋每档 all_absent／any_present，first-match）
     与处置（auto／packet／ruling）从政策件读入，代码不写死规则；
+  - 签核包五件套字段闭集（RUL signoff-packet）：变更清单／波及闭包／查重比对／
+    人话 lint／RT 四检——[packet] 段（sections／fields／digest_keys／store）与代码
+    双面绑，恰等才肯载；intake --write 落盘成功自动产包进包仓；
   - 政策件版本＝全文哈希（机器派生，不写字面量，照公理册规矩）；
   - 词表闭集双面绑：政策件声明的信号／变更种类与代码可产的集合必须恰等，
     对不上即拒载——改判据必须换政策，换政策必须再走裁定。
 
 函数面：
   classify(before, after)     纯函数：两份快照 → 档位＋处置＋信号＋变更清单
-  build_packet(...)           纯函数：签核包（变更清单、身份对比表、档位、政策指纹）
+  build_packet(...)           纯函数：签核包五件套——变更清单、波及闭包（tide_poc.affect
+                             正向消费者闭包）、查重比对（canon／canon_free 双规范形）、
+                             人话 lint 逐条（gloss_lint 三前哨）、RT 四检（rt_check 四检面）；
+                             五摘要进 basis，packet_hash 绑事件体五件、content_hash 绑全包
+  write_packet_file(packet)   落包仓（intake --write 自动调）
+  check_packet_file(doc)      红线三·包面四查：字段闭集／五摘要重算／双哈希重算
   sign_d0(before, after)      档位处置＝auto（现行 D0）且政策在场 → 向
                              core/law/signoffs.ndjson 追加 auto_signed 事件
-  check()                     扫台账执行三红线
+  check()                     扫台账与包仓执行三红线
 
-三红线（进 gates 第十一道门）：
+三红线（进 gates 核签门）：
   一、无政策引用（缺 id／缺版本）或政策版本对不上盘上政策件 → 红；
   二、非 auto 档（按政策件求值，现行＝D0 之外全档）出现 auto_signed，
       或事件内变更种类越出所签档政策容许的种类 → 红；
   三、packet_hash 重复（同包双签）／与事件体字段重算不符（事件被改）／
-      prev 链（签前账本头）断 → 红。
+      prev 链（签前账本头）断 → 红；包仓逐包四查——篡改包内任一字段
+      （五件任一件、身份对比表、basis、字段闭集）重算必不符 → 红。
 
-事件无时间戳、无随机：同一变更集在相同政策与相同账本头下重放，字节确定。
+事件与包均无时间戳、无随机：同一变更集在相同政策与相同账本头下重放，字节确定。
 限度（RUL signoff-d0 §四）：台账自查可证范围＝事件自洽性＋政策对表，
 格式全对却凭空捏造的假 D0 在台账内不可证，兜底＝sign_d0 唯一合法写入口
 ＋账图对账门（identities.tsv 对回账本事件链）另有绊线。
@@ -68,6 +77,20 @@ _KIND_TO_SIGNAL = {
     "edge": "edges_changed", "identity": "identities_changed",
     "demoted": "tiers_demoted", "axiom": "axioms_changed",
 }
+
+# 签核包五件套章节（闭集，有序呈现）——与政策件 [packet].sections 双面绑。
+PACKET_SECTIONS = ("changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check")
+# 包文件字段（闭集）——与政策件 [packet].fields 双面绑；含五件章节与双哈希。
+PACKET_FIELDS = frozenset({
+    "policy", "tier", "tier_name", "disposition", "basis",
+    "changes", "change_detail", "identity_table", "signals",
+    "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
+    "packet_hash", "content_hash",
+})
+# basis 摘要键（闭集）：五件逐项绑进 packet_hash——篡改包内任一字段必红其一。
+BASIS_DIGEST_KEYS = frozenset({
+    "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+})
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -157,6 +180,27 @@ def _validate_policy(doc: dict) -> None:
             if k not in CHANGE_KINDS:
                 raise PolicyError(f"档位 {t['id']} 容许未声明变更种类 {k!r}")
 
+    # —— 签核包五件套段（RUL signoff-packet）：字段闭集双面绑 ——
+    pkt = doc.get("packet")
+    if not isinstance(pkt, dict):
+        raise PolicyError("缺 [packet] 段（签核包五件套字段闭集，RUL signoff-packet）")
+    for f in ("ruling", "sections", "fields", "digest_keys", "store"):
+        if f not in pkt:
+            raise PolicyError(f"[packet] 缺 {f}")
+    if sorted(pkt["sections"]) != sorted(PACKET_SECTIONS):
+        raise PolicyError(f"五件套章节与代码双面绑失败：政策 {sorted(pkt['sections'])}，"
+                          f"代码 {sorted(PACKET_SECTIONS)}——改章节必须换政策件并再走裁定")
+    if set(pkt["fields"]) != PACKET_FIELDS:
+        raise PolicyError(f"包字段闭集与代码双面绑失败：政策 {sorted(set(pkt['fields']))}，"
+                          f"代码 {sorted(PACKET_FIELDS)}")
+    if set(pkt["digest_keys"]) != BASIS_DIGEST_KEYS:
+        raise PolicyError(f"basis 摘要键与代码双面绑失败：政策 {sorted(set(pkt['digest_keys']))}，"
+                          f"代码 {sorted(BASIS_DIGEST_KEYS)}")
+    store = pkt["store"]
+    if not (isinstance(store, str) and store and not store.startswith("/")
+            and ".." not in store):
+        raise PolicyError(f"[packet] store 须为仓内相对路径，收到 {store!r}")
+
 
 def load_policy(path: Path = DEFAULT_POLICY) -> dict:
     """读政策件并验证；返回 doc（附 _version＝政策指纹）。政策不在场＝异常。"""
@@ -180,7 +224,7 @@ def auto_tiers(pol: dict) -> dict[str, dict]:
 #         ＋公理语句集；classify 只比对快照，不重算身份。
 # ==========================================================================
 def repo_snapshot() -> dict:
-    """从盘上模型书＋公理册造一份快照（身份经 tide_poc 派生；只读不改盘）。"""
+    """从盘上模型书＋公理册＋材料册＋词册造一份快照（身份经 tide_poc 派生；只读不改盘）。"""
     sys.path.insert(0, str(PY))
     import tide_poc as tp  # 延迟导入：政策与台账路径不需要它
 
@@ -202,7 +246,17 @@ def repo_snapshot() -> dict:
             "gloss": rec.get("gloss", ""),
         }
     axioms = {aid: a["statement"] for aid, a in tp.AXIOMS.items()}
-    return {"facts": facts, "axioms": axioms}
+    claims: list[dict] = []
+    claims_path = ROOT / "core" / "mathematical-model" / "_material" / "claims.toml"
+    if claims_path.is_file():
+        claims = tomllib.loads(claims_path.read_text(encoding="utf-8")).get("claim", [])
+    term_names: set[str] = set()
+    terms_path = ROOT / "core" / "law" / "terms.toml"
+    if terms_path.is_file():
+        for t in tomllib.loads(terms_path.read_text(encoding="utf-8")).get("term", []):
+            term_names.add(t["cn"])
+            term_names.update(t.get("aliases", []))
+    return {"facts": facts, "axioms": axioms, "claims": claims, "terms": term_names}
 
 
 # ==========================================================================
@@ -278,7 +332,7 @@ def classify(before: dict, after: dict, policy: dict | None = None) -> dict:
 
 
 # ==========================================================================
-# 四、签核包与事件：packet_hash 绑事件体（可重算），prev＝签前账本头
+# 四、签核包五件套与事件：五摘要绑进 packet_hash；prev＝签前账本头
 # ==========================================================================
 def _packet_hash(body: dict) -> str:
     return "ph:" + sha16(_canon(body))
@@ -290,23 +344,164 @@ def _hashed_body(policy_meta: dict, tier: str, disposition: str,
             "basis": basis, "changes": changes}
 
 
+def _content_hash(packet: dict) -> str:
+    """全包指纹：绑包内除 content_hash 外的一切字段——篡改任一字段必红。"""
+    body = {k: v for k, v in packet.items() if k != "content_hash"}
+    return "pp:" + sha16(_canon(body))
+
+
+def _blast_closure(before: dict, after: dict, changes: list[dict]) -> list[str]:
+    """五件之二·波及闭包：这批改动会震到哪些下游（正向消费者闭包）。
+
+    根集＝本批动了「血」的条目（表达式／上下文／派生边／身份／公理／增删／退档）；
+    纯 gloss／label 改动震不到任何下游（不入身份），闭包如实为空。
+    边集从两份快照的声明面拼出，经 tide_poc.affect 求传递闭包（借 EDGES 口喂入，
+    求完还原，不污染全局态）。
+    """
+    sys.path.insert(0, str(PY))
+    import tide_poc as tp
+
+    root_kinds = {"expression", "context", "edge", "identity", "axiom",
+                  "added", "removed", "demoted"}
+    roots = {ch["fact_id"] for ch in changes if set(ch["kinds"]) & root_kinds}
+    if not roots:
+        return []
+    edges: list[tuple[str, str]] = []
+    for state in (after["facts"], before["facts"]):
+        for fid, f in state.items():
+            for a in f["axiom_context"]:
+                edges.append((fid, a))
+            for u in f["derived_from"]:
+                edges.append((fid, u))
+    saved = list(tp.EDGES)
+    tp.EDGES[:] = edges
+    try:
+        out: set[str] = set()
+        for r in sorted(roots):
+            out |= tp.affect({r})
+    finally:
+        tp.EDGES[:] = saved
+    return sorted(out)
+
+
+def _dedup_scan(before: dict, after: dict, changes: list[dict]) -> list[dict]:
+    """五件之三·查重比对：双规范形（canon／canon_free）对在册面报疑似与判重。
+
+    判重口径同 RUL dedup-and-replace 的两道闸：身份同＝判重；canon 不同而
+    canon_free 同＝自由变量换名等价（疑似，退人）。纯求值，不写账。
+    """
+    sys.path.insert(0, str(PY))
+    import tide_poc as tp
+
+    def _forms(expr: str):
+        tier, canon = tp.canonical(expr)
+        cf = None
+        if tier == "alpha_normalized":
+            t2, cf = tp.canon_free(expr)
+            cf = cf if t2 == "alpha_normalized" else None
+        return canon, cf
+
+    base: dict[str, tuple[str, str | None, str | None]] = {}
+    for fid, f in before["facts"].items():
+        canon, cf = _forms(f["expression"])
+        base[fid] = (f["identity"], canon, cf)
+    rows: list[dict] = []
+    for ch in changes:
+        if not set(ch["kinds"]) & {"added", "expression", "context", "edge"}:
+            continue
+        cur = after["facts"].get(ch["fact_id"])
+        if cur is None:  # removed：无从比
+            continue
+        canon, cf = _forms(cur["expression"])
+        ident_twin = sorted(o for o, (i, _c, _f) in base.items()
+                            if o != ch["fact_id"] and i == cur["identity"])
+        rename_twin = sorted(o for o, (_i, c2, f2) in base.items()
+                             if o != ch["fact_id"] and cf is not None and f2 is not None
+                             and f2 == cf and c2 != canon)
+        verdict = (f"判重：与 {'、'.join(ident_twin)} 同身份" if ident_twin
+                   else f"疑似：与 {'、'.join(rename_twin)} 自由变量换名等价" if rename_twin
+                   else "无撞")
+        rows.append({"fact_id": ch["fact_id"], "tier": tp.canonical(cur["expression"])[0],
+                     "canon": canon, "canon_free": cf, "identity": cur["identity"],
+                     "identity_twin": ident_twin, "rename_twin": rename_twin,
+                     "verdict": verdict})
+    return rows
+
+
+def _gloss_lint_rows(after: dict, changes: list[dict]) -> list[dict]:
+    """五件之四·人话 lint 逐条：对新增／改人话的条目跑 gloss_lint 三前哨。"""
+    sys.path.insert(0, str(PY))
+    import tide_poc as tp
+
+    rows: list[dict] = []
+    for ch in changes:
+        if not set(ch["kinds"]) & {"added", "gloss"}:
+            continue
+        f = after["facts"].get(ch["fact_id"])
+        if f is None:
+            continue
+        ok, why = tp.gloss_lint(f["gloss"])
+        rows.append({"fact_id": ch["fact_id"], "gloss": f["gloss"],
+                     "ok": ok, "why": why})
+    return rows
+
+
+def _synthesize_index(after: dict) -> str:
+    """为 RT 四检合成索引面：照 tide_poc.render_index 的行式逐条拼（只拼行，不写盘）。"""
+    claims_map: dict[str, list[str]] = {}
+    for c in after["claims"]:
+        for fid in c.get("derived_to", []):
+            claims_map.setdefault(fid, []).append(c["id"])
+    lines = []
+    for fid in sorted(after["facts"]):
+        f = after["facts"][fid]
+        refs = sorted(claims_map.get(fid, []))
+        back = "←" + ",".join(refs) if refs else "←∅"
+        lines.append(f"- {fid}｜{f['label']}｜{f['tier']}｜`{f['expression']}`｜"
+                     f"人话：{f['gloss']}｜公理：{'、'.join(f['axiom_context'])}｜回指：{back}")
+    return "\n".join(lines) + "\n"
+
+
+def _rt_four_check(after: dict) -> dict:
+    """五件之五·RT 四检：调 rt_check 四检面（RT-02/03/04/05），对入库后状态出快照。"""
+    sys.path.insert(0, str(PY))
+    import rt_check
+
+    problems, stats = rt_check.rt_check(_synthesize_index(after), after["claims"],
+                                        frozenset(after["terms"]),
+                                        frozenset(after["facts"]))
+    by_check: dict[str, list[str]] = {}
+    for p in problems:
+        by_check.setdefault(p.split("｜")[0], []).append(p)
+    return {"problems": problems, "by_check": by_check, "stats": stats}
+
+
 def build_packet(before: dict, after: dict, cls: dict | None = None,
                  policy: dict | None = None) -> dict:
-    """纯函数：签核包——变更清单、身份对比表、档位、政策指纹（packet_hash）。
+    """纯函数：签核包五件套——变更清单／波及闭包／查重比对／人话 lint／RT 四检。
 
-    packet_hash 只绑进事件体的五件（policy／tier／disposition／basis／changes）；
-    身份对比表经 basis.identities_digest 摘要进哈希，明细留包内供人审。
+    packet_hash 绑事件体五件（policy／tier／disposition／basis／changes），basis 的
+    五条摘要把五件套全部内容压进去；content_hash 再把整包字节绑死——篡改包内
+    任一字段，重算必不符（红线三）。
     """
     pol = policy if policy is not None else load_policy()
     c = cls if cls is not None else classify(before, after, pol)
     bf, af = before["facts"], after["facts"]
     survive = sorted(set(bf) & set(af))
     id_table = [[fid, bf[fid]["identity"], af[fid]["identity"]] for fid in survive]
+    blast = _blast_closure(before, after, c["changes"])
+    dedup = _dedup_scan(before, after, c["changes"])
+    lint = _gloss_lint_rows(after, c["changes"])
+    rt = _rt_four_check(after)
     basis = {
         "facts": len(af),
         "identities_stable": sum(1 for fid in survive
                                  if bf[fid]["identity"] == af[fid]["identity"]),
         "identities_digest": "idx:" + sha16(_canon(id_table)),
+        "closure_digest": "cl:" + sha16(_canon(blast)),
+        "dedup_digest": "dd:" + sha16(_canon(dedup)),
+        "lint_digest": "gl:" + sha16(_canon(lint)),
+        "rt_digest": "rt:" + sha16(_canon(rt)),
     }
     policy_meta = {"id": pol["policy"]["id"], "version": pol["_version"]}
     packet = {
@@ -320,9 +515,14 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
                            "detail": ch["detail"]} for ch in c["changes"]],
         "identity_table": id_table,   # 身份对比表：fact_id、before、after
         "signals": {k: v for k, v in c["signals"].items() if v},
+        "blast_closure": blast,       # 五件之二：波及闭包（下游点名）
+        "dedup_scan": dedup,          # 五件之三：查重比对（判重／疑似／无撞）
+        "gloss_lint": lint,           # 五件之四：人话 lint 逐条
+        "rt_four_check": rt,          # 五件之五：RT 四检快照
     }
     packet["packet_hash"] = _packet_hash(
         _hashed_body(policy_meta, c["tier"], c["disposition"], basis, packet["changes"]))
+    packet["content_hash"] = _content_hash(packet)
     return packet
 
 
@@ -381,16 +581,87 @@ def sign_d0(before: dict, after: dict, policy: dict | None = None,
     return {"decision": "SIGNED", "event": ev, "packet": packet}
 
 
+def packet_store(policy: dict | None = None) -> Path:
+    pol = policy if policy is not None else load_policy()
+    return ROOT / pol["packet"]["store"]
+
+
+def write_packet_file(packet: dict, name: str, policy: dict | None = None) -> Path:
+    """把签核包写进包仓（intake --write 落盘成功后自动调；JSON 排键确定，字节可重放）。"""
+    store = packet_store(policy)
+    store.mkdir(parents=True, exist_ok=True)
+    path = store / f"{name}.json"
+    path.write_text(json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2)
+                    + "\n", encoding="utf-8")
+    return path
+
+
+def check_packet_file(doc: dict, tag: str) -> list[str]:
+    """红线三·包文件自洽四查：字段闭集／五摘要逐项重算／packet_hash／content_hash。
+
+    纯求值：只吃包内容，只吐红单。篡改包内任一字段，四查必红其一。
+    """
+    got = set(doc)
+    if got != PACKET_FIELDS:
+        return [f"包 {tag} 字段不符闭集：多 {sorted(got - PACKET_FIELDS)}"
+                f" 少 {sorted(PACKET_FIELDS - got)}"]
+    problems: list[str] = []
+    basis, b = doc["basis"], {}
+    id_table = doc["identity_table"]
+    want = {
+        "identities_digest": "idx:" + sha16(_canon(id_table)),
+        "closure_digest": "cl:" + sha16(_canon(doc["blast_closure"])),
+        "dedup_digest": "dd:" + sha16(_canon(doc["dedup_scan"])),
+        "lint_digest": "gl:" + sha16(_canon(doc["gloss_lint"])),
+        "rt_digest": "rt:" + sha16(_canon(doc["rt_four_check"])),
+    }
+    for k, v in want.items():
+        if basis.get(k) != v:
+            problems.append(f"包 {tag} 摘要 {k} 与重算不符（对应件被改或哈希伪造）")
+    stable = sum(1 for row in id_table if row[1] == row[2])
+    if basis.get("identities_stable") != stable:
+        problems.append(f"包 {tag} identities_stable 与身份对比表不符"
+                        f"（记 {basis.get('identities_stable')}，表 {stable}）")
+    body = _hashed_body(doc["policy"], doc["tier"], doc["disposition"],
+                        basis, doc["changes"])
+    if doc.get("packet_hash") != _packet_hash(body):
+        problems.append(f"包 {tag} packet_hash 与重算不符（事件体式重算）")
+    if doc.get("content_hash") != _content_hash(doc):
+        problems.append(f"包 {tag} content_hash 与重算不符（全包被改）")
+    return problems
+
+
+def check_packets(packet_dir: Path | None = None,
+                  policy: dict | None = None) -> tuple[list[str], int]:
+    """扫包仓执行红线三包面；返回（红单，包数）。无包仓＝尚未有入库批次，不是红。"""
+    pol = policy if policy is not None else load_policy()
+    d = packet_dir if packet_dir is not None else packet_store(pol)
+    if not d.is_dir():
+        return [], 0
+    problems: list[str] = []
+    n = 0
+    for path in sorted(d.glob("*.json")):
+        n += 1
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as e:
+            problems.append(f"包 {path.stem} 读不了：{e}")
+            continue
+        problems += check_packet_file(doc, path.stem)
+    return problems, n
+
+
 # ==========================================================================
 # 五、check：扫台账执行三红线（判据从政策件读入，代码只求值）
 # ==========================================================================
 def check(ledger_path: Path = DEFAULT_LEDGER,
-          policy: dict | None = None) -> tuple[list[str], dict]:
+          policy: dict | None = None,
+          packet_dir: Path | None = None) -> tuple[list[str], dict]:
     """返回（问题列表，统计）。空列表＝三红线零红。
 
     红线一：无政策引用或政策版本对不上盘上政策件；
     红线二：非 auto 档出现 auto_signed 或变更种类越档；
-    红线三：packet_hash 重复／与重算不符／prev 链断。
+    红线三：packet_hash 重复／与重算不符／prev 链断；包仓逐包四查（RUL signoff-packet）。
     """
     try:
         pol = policy if policy is not None else load_policy()
@@ -436,8 +707,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
             b = ev.get("basis")
             if not (isinstance(b, dict) and isinstance(b.get("facts"), int)
                     and isinstance(b.get("identities_stable"), int)
-                    and isinstance(b.get("identities_digest"), str)):
-                problems.append(f"{tag} 事件体不合 schema（basis 缺 facts／identities_stable／identities_digest）")
+                    and all(isinstance(b.get(k), str) for k in BASIS_DIGEST_KEYS)):
+                problems.append(f"{tag} 事件体不合 schema（basis 缺 facts／identities_stable/"
+                                f"五摘要键 {'、'.join(sorted(BASIS_DIGEST_KEYS))}）")
             chs = ev.get("changes")
             if not (isinstance(chs, list)
                     and all(isinstance(c, dict) and c.get("fact_id")
@@ -456,18 +728,22 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         if ev.get("prev") != prev:
             problems.append(f"{tag} prev 链断（对不上前一事件 packet_hash／签前账本头）")
         prev = ph
+    # —— 红线三·包仓面：逐包四查（篡改包内任一字段必红其一）——
+    packet_problems, n_packets = check_packets(packet_dir, pol)
+    problems += packet_problems
     stats = {"events": len(events), "auto_signed": n_auto,
-             "auto_tiers": sorted(autos), "policy_version": pol["_version"]}
+             "auto_tiers": sorted(autos), "policy_version": pol["_version"],
+             "packets": n_packets, "packet_store": pol["packet"]["store"]}
     return problems, stats
 
 
 # ==========================================================================
 # 六、自检夹具（负正都要；一律临时夹具，不真改盘上模型书与生产台账）
 # ==========================================================================
-def _dir_digest(*dirs: Path) -> str:
+def _dir_digest(*dirs: Path, pattern: str = "*.toml") -> str:
     h = hashlib.sha256()
     for d in dirs:
-        for p in sorted(d.rglob("*.toml")):
+        for p in sorted(d.rglob(pattern)):
             h.update(p.read_bytes())
     return h.hexdigest()[:16]
 
@@ -483,6 +759,8 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
 
     prod_ledger_before = (DEFAULT_LEDGER.exists(),
                           DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b"")
+    prod_store_before = _dir_digest(ROOT / "generated" / "model" / "signoff-packets",
+                                    pattern="*.json")
     model_before = _dir_digest(ROOT / "core" / "mathematical-model",
                                ROOT / "core" / "law" / "axioms")
 
@@ -514,6 +792,27 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         cls_lb["tier"] == "D0" and cls_lb["changes"][0]["kinds"] == ["label"],
         cls_lb["tier"])
 
+    # —— 五件套正例：D0 包（纯 gloss 改动）各件齐、判据来自政策件 ——
+    packet0 = build_packet(before, after, cls, pol)
+    sections_present = all(k in packet0 for k in PACKET_SECTIONS)
+    rec("五件套正例·D0 包五件齐（字段闭集与政策双面绑）",
+        sections_present and set(packet0) == PACKET_FIELDS
+        and sorted(pol["packet"]["sections"]) == sorted(PACKET_SECTIONS),
+        f"字段 {sorted(set(packet0) ^ PACKET_FIELDS)}")
+    rec("五件套正例·D0 震不到下游（波及闭包如实为空）",
+        packet0["blast_closure"] == [], str(packet0["blast_closure"]))
+    lint0 = packet0["gloss_lint"]
+    rec("五件套正例·人话 lint 逐条（改动的 GRA-02 过三前哨）",
+        len(lint0) == 1 and lint0[0]["fact_id"] == "GRA-02" and lint0[0]["ok"],
+        _canon(lint0))
+    rec("五件套正例·RT 四检零红（入库后状态快照）",
+        not packet0["rt_four_check"]["problems"],
+        "；".join(packet0["rt_four_check"]["problems"][:3]))
+    rec("五件套正例·查重比对不扫纯 gloss 改动（无血不动刀）",
+        packet0["dedup_scan"] == [], str(packet0["dedup_scan"]))
+    rec("五件套正例·双哈希可重算（同料两包字节同）",
+        _canon(build_packet(before, after, cls, pol)) == _canon(packet0))
+
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         led, led2 = td / "signoffs.ndjson", td / "signoffs2.ndjson"
@@ -523,9 +822,10 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             and len(led.read_text(encoding="utf-8").splitlines()) == 1,
             r.get("reason", ""))
         ev = r["event"]
-        rec("事件无时间戳无随机（字段闭集＋身份不变数＝公式数）",
+        rec("事件无时间戳无随机（字段闭集＋身份不变数＝公式数＋五摘要键齐）",
             set(ev) == EVENT_KEYS
-            and ev["basis"]["facts"] == n and ev["basis"]["identities_stable"] == n,
+            and ev["basis"]["facts"] == n and ev["basis"]["identities_stable"] == n
+            and all(k in ev["basis"] for k in BASIS_DIGEST_KEYS),
             _canon(sorted(ev)))
         problems, _stats = check(led, pol)
         rec("D0 正例·三红线零", not problems, "；".join(problems[:3]))
@@ -551,6 +851,66 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("红线三可杀·prev 链断（签前账本头对不上）", any("prev 链断" in x for x in p4),
             "；".join(p4[:3]))
 
+    # —— 五件套落包正负例：包仓四查（红线三包面，全部临时目录，不碰生产包仓）——
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        store = td / "signoff-packets"
+        store.mkdir(parents=True, exist_ok=True)
+        (store / "FIXTURE-D0.json").write_text(
+            json.dumps(packet0, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        pp, np_ = check_packets(store, pol)
+        rec("包仓正例·真包四查零红", not pp and np_ == 1, f"{np_} 包；{'；'.join(pp[:3])}")
+        # 坏料一：波及闭包塞假下游 → closure_digest 红
+        bad1 = copy.deepcopy(packet0)
+        bad1["blast_closure"] = ["TMP-FAKE"]
+        (store / "T1.json").write_text(_canon(bad1), encoding="utf-8")
+        # 坏料二：人话 lint 篡改结论 → lint_digest 红
+        bad2 = copy.deepcopy(packet0)
+        bad2["gloss_lint"][0]["ok"] = False
+        (store / "T2.json").write_text(_canon(bad2), encoding="utf-8")
+        # 坏料三：RT 四检抹红 → rt_digest 红
+        bad3 = copy.deepcopy(packet0)
+        bad3["rt_four_check"]["problems"] = ["RT-02｜夹具假红"]
+        (store / "T3.json").write_text(_canon(bad3), encoding="utf-8")
+        # 坏料四：身份对比表换血 → identities_digest 红
+        bad4 = copy.deepcopy(packet0)
+        bad4["identity_table"][0][2] = "si:" + "d" * 16
+        (store / "T4.json").write_text(_canon(bad4), encoding="utf-8")
+        # 坏料五：basis.facts 篡一字 → packet_hash（事件体式）红＋content_hash 红
+        bad5 = copy.deepcopy(packet0)
+        bad5["basis"]["facts"] = n - 1
+        (store / "T5.json").write_text(_canon(bad5), encoding="utf-8")
+        # 坏料六：包里删一件（字段越闭集）→ 闭集红
+        bad6 = {k: v for k, v in packet0.items() if k != "dedup_scan"}
+        (store / "T6.json").write_text(_canon(bad6), encoding="utf-8")
+        all_bad, nb = check_packets(store, pol)
+        by_tag: dict[str, list[str]] = {}
+        for x in all_bad:
+            by_tag.setdefault(x.split()[1] if len(x.split()) > 1 else "?", []).append(x)
+        rec("红线三可杀·篡改波及闭包即红（closure_digest）",
+            any("T1" in x and "closure_digest" in x for x in all_bad),
+            "；".join(x for x in all_bad if "T1" in x)[:120])
+        rec("红线三可杀·篡改人话 lint 即红（lint_digest）",
+            any("T2" in x and "lint_digest" in x for x in all_bad),
+            "；".join(x for x in all_bad if "T2" in x)[:120])
+        rec("红线三可杀·抹掉 RT 四检红即红（rt_digest）",
+            any("T3" in x and "rt_digest" in x for x in all_bad),
+            "；".join(x for x in all_bad if "T3" in x)[:120])
+        rec("红线三可杀·身份对比表换血即红（identities_digest）",
+            any("T4" in x and "identities_digest" in x for x in all_bad),
+            "；".join(x for x in all_bad if "T4" in x)[:120])
+        rec("红线三可杀·basis 篡一字双哈希齐红",
+            any("T5" in x and "packet_hash" in x for x in all_bad)
+            and any("T5" in x and "content_hash" in x for x in all_bad),
+            "；".join(x for x in all_bad if "T5" in x)[:120])
+        rec("红线三可杀·删件越字段闭集即红",
+            any("T6" in x and "闭集" in x for x in all_bad),
+            "；".join(x for x in all_bad if "T6" in x)[:120])
+        rec("包仓负例面·坏包七个只红坏包不误伤真包",
+            nb == 7 and not any("FIXTURE-D0" in x for x in all_bad),
+            f"{nb} 包；真包被误伤={any('FIXTURE-D0' in x for x in all_bad)}")
+
     # —— D2 负例：改一条旧公式表达式 ——
     after2 = copy.deepcopy(before)
     after2["facts"]["THM-02"]["expression"] = "a ≠ b"
@@ -559,6 +919,26 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
     rec("D2 负例·改旧公式表达式判 ≥D2（处置 ruling）",
         cls2["tier"] in {"D2", "D3", "D4", "D5"} and cls2["disposition"] == "ruling",
         f"tier={cls2['tier']} disposition={cls2['disposition']}")
+
+    # —— 波及闭包正例：改有下游的旧公式（THM-03 ← RT-05），闭包必须点名下游 ——
+    consumers: dict[str, list[str]] = {}
+    for fid, f in before["facts"].items():
+        for u in f["derived_from"]:
+            consumers.setdefault(u, []).append(fid)
+    hub = "THM-03"
+    after3 = copy.deepcopy(before)
+    after3["facts"][hub]["expression"] = "a ≠ b"
+    after3["facts"][hub]["identity"] = "si:" + "e" * 16
+    cls3 = classify(before, after3, pol)
+    packet3 = build_packet(before, after3, cls3, pol)
+    rec("五件套正例·波及闭包点名全部直接下游（THM-03 ← RT-05）",
+        set(consumers[hub]) <= set(packet3["blast_closure"])
+        and hub not in packet3["blast_closure"],
+        f"closure={packet3['blast_closure']} 期望含 {consumers[hub]}")
+    rec("五件套正例·改表达式即进查重比对（判重结论报无撞或点名）",
+        [d["fact_id"] for d in packet3["dedup_scan"]] == [hub]
+        and packet3["dedup_scan"][0]["verdict"] == "无撞",
+        _canon(packet3["dedup_scan"]))
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         led = td / "signoffs.ndjson"
@@ -567,7 +947,11 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             r2["decision"] == "REFUSED" and not led.exists(), r2.get("reason", ""))
         pm = {"id": pol["policy"]["id"], "version": pol["_version"]}
         basis2 = {"facts": n, "identities_stable": n - 1,
-                  "identities_digest": "idx:" + "0" * 16}
+                  "identities_digest": "idx:" + "0" * 16,
+                  "closure_digest": "cl:" + "0" * 16,
+                  "dedup_digest": "dd:" + "0" * 16,
+                  "lint_digest": "gl:" + "0" * 16,
+                  "rt_digest": "rt:" + "0" * 16}
         # 假签一：如实带 D2 档 → 红线二（非 auto 档出现 auto_signed）
         forged = _build_event(pm, cls2["tier"], cls2["disposition"], basis2,
                               [{"fact_id": "THM-02", "kinds": ["expression"]}], GENESIS)
@@ -609,8 +993,10 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
 
     prod_ledger_after = (DEFAULT_LEDGER.exists(),
                          DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b"")
-    rec("夹具不碰生产台账与盘上模型书（测完如初）",
+    rec("夹具不碰生产台账、生产包仓与盘上模型书（测完如初）",
         prod_ledger_before == prod_ledger_after
+        and _dir_digest(ROOT / "generated" / "model" / "signoff-packets",
+                        pattern="*.json") == prod_store_before
         and model_before == _dir_digest(ROOT / "core" / "mathematical-model",
                                         ROOT / "core" / "law" / "axioms"))
     return out
@@ -633,9 +1019,9 @@ def cmd_check() -> int:
         problems, stats = check()
     else:
         problems, stats = ["政策件不可载"], {"events": 0}
-    results.append((f"签核台账三红线（{DEFAULT_LEDGER.relative_to(ROOT)}，"
-                    f"{stats.get('events', 0)} 事件）",
-                    not problems, "；".join(problems[:3])))
+    results.append((f"签核台账与包仓三红线（{DEFAULT_LEDGER.relative_to(ROOT)} "
+                    f"{stats.get('events', 0)} 事件；包仓 {stats.get('packets', 0)} 包）",
+                    not problems, "；".join(problems[:5])))
 
     if pol is not None:
         results += _fixtures(pol)

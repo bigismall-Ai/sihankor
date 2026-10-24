@@ -2,6 +2,7 @@
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（signoff.policy_version）。
 # 改一字即换版本：签过的事件立即对不上盘上政策件（红线一）。
 # 授权链：RUL signoff-d0（人签政策）→ 本件 → 机器按政策执行、落 auto_signed 实例事件（人签政策、机器签实例）。
+#   签核包五件套（[packet] 段）：RUL signoff-d0 起步、RUL signoff-packet 补全。
 # 事件台账：core/law/signoffs.ndjson（append-only，无时间戳无随机）。
 
 [policy]
@@ -78,3 +79,21 @@ id = "D5"
 name = "删条目或退人档"
 disposition = "ruling"
 any_present = ["facts_removed", "tiers_demoted"]
+
+# 签核包五件套（[packet]，RUL signoff-packet）——包面字段闭集住本件，代码只求值。
+# 五件：变更清单／波及闭包／查重比对／人话 lint／RT 四检；basis 摘要键把五件绑进 packet_hash。
+[packet]
+ruling = "signoff-packet"                              # 立制裁定指针
+sections = [                                           # 五件套章节（闭集，与代码双面绑）
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
+]
+fields = [                                             # 包文件字段（闭集，与代码双面绑；多一键少一键即拒）
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
+  "packet_hash", "content_hash",
+]
+digest_keys = [                                        # basis 摘要键（闭集）：逐项重算对表，篡改包内任一字段必红其一
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+]
+store = "generated/model/signoff-packets"              # 包仓路径（intake --write 落包、check 扫包红查）
