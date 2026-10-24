@@ -193,7 +193,8 @@ def render_report(b: dict, ru_events: list[dict], devs: list[dict],
          "## 一、对表口径", "",
          "- 双源：铁鸟 Python（py/ironbird/，实测侧参考实现）× 真机 Rust（rust/sihankor-core/，运行时内核 v0）。",
          "- 同一组源：铭牌／装配册／夹具复用法源侧同一份数据件（Rust 零私设规则）；"
-         "batch 事件源指纹含 devices.py／gateway.py（法源侧参考实现件——双源同一组，裁定 §四）。",
+         "batch 事件源指纹含 devices.py／gateway.py／evidence.py"
+         "（法源侧参考实现件——双源同一组，RUL rust-core-v0 §四、preflight-screws §四）。",
          "- 逐事件四查：事件数／类型序列／每事件 payload（含每步 in_hash／out_hash 与验收判定）／"
          "prev·hash 链（双源各自链验＋逐位相等）；外加整本字节对照。", ""]
 
@@ -251,7 +252,8 @@ def render_report(b: dict, ru_events: list[dict], devs: list[dict],
           "- 身份派生与公式解析不在 Rust 内核（D7：暂留 Python 法源侧，候 v1）——"
           "ROADMAP 阶段四验收行「身份」项候 v1 补。",
           "- 预测侧（plans 的 predict 口径）与偏差四分类住 Python 法源侧；Rust 只跑实测侧。",
-          "- 环境与口径全录：core/law/rulings/rust-core-v0.md。", ""]
+          "- 环境与口径全录：core/law/rulings/rust-core-v0.md；本批三螺丝（不确定度传播＋"
+          "证据族执法面）见 core/law/rulings/preflight-screws.md。", ""]
     return "\n".join(L) + "\n"
 
 

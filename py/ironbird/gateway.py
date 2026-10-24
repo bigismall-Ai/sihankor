@@ -8,8 +8,12 @@
   · ONT-16 参数即规格非空：param 表非空且每参带型带值；
   · ONT-17 验收即挂门：accepts 门非空；
   · ONT-04 口对不上不接：每条 bind 边两端类型字面相等才接、口名与铭牌逐字，否则拒；
-  · ONT-22 执行必入账：每台设备调用一条 dev.record（hash(consumed)／hash(out)，效应件附不确定度）；
-  · ONT-23 验收不过不通过：passed(c) ⟺ verdict(gate(c)) = pass（fail 与 unknown 皆不得通过）；
+  · ONT-22 执行必入账：每台设备调用一条 dev.record（hash(consumed)／hash(out)，不确定度随值入账）；
+  · ONT-24 纯设备不缩小不确定度：dev.record 前断言 unc(out) ≥ unc(consumed)（包络比较），
+    违者拒记（RUL preflight-screws §一）；
+  · ONT-23 验收不过不通过＋EVI-04 验收吃证据：passed ⟺ 门判 pass 且独立证据判 pass
+    （无证据或证据非 pass 皆不得过；证据由独立复算件 evidence.py 出——EVI-01 三值／
+    EVI-02 生产者不得自证／EVI-03 账面只存引用；RUL preflight-screws §二）；
   · TID-03／TID-04 涨落各记账：每步每条边一息一消，消回执 consumed 对得上息发出之值；
   · GRA-02／GRA-03：血缘出自账本（fold 账本即得设备调用链），不存倒表（反查现算）。
 账本复用 tide_poc 的哈希链机制（append_event／sha16／verify_chain），落 generated/ironbird/ledger.ndjson。
@@ -28,8 +32,10 @@ import tide_poc as tp  # noqa: E402  同一套哈希链机制
 
 sys.path.insert(0, str(IRONBIRD))
 import devices as dev  # noqa: E402
+import evidence as evidence_dev  # noqa: E402  独立复算件（EVI 执法面，RUL preflight-screws §二）
 
 PLANS_PATH = IRONBIRD / "plans.toml"
+EXECUTOR = "gateway"                     # EVI-02：验收断言的执行者身份（网关执行面）
 
 
 class GateReject(Exception):
@@ -121,7 +127,8 @@ def check_wiring(comp: dict, plates: dict) -> None:
 
 
 def resolve_binding(src: dict, outputs: dict, params: dict, steps: list) -> tuple[dev.Val, str]:
-    """取边上的值：步主出口／步字段（按装配声明的型包成 Val）／参数；回源标签入息消事件。"""
+    """取边上的值：步主出口／步字段（按装配声明的型包成 Val，不确定度随流切传）／参数；
+    回源标签入息消事件。"""
     if "param" in src:
         p = params[src["param"]]
         return dev.Val(p["type"], p["value"]), f"param:{src['param']}"
@@ -130,14 +137,30 @@ def resolve_binding(src: dict, outputs: dict, params: dict, steps: list) -> tupl
         return outputs[k], f"s{k}"
     out_decl = steps[k]["out"]
     ftype = next(f["type"] for f in out_decl["fields"] if f["name"] == field)
-    return dev.Val(ftype, outputs[k].data[field]), f"s{k}.{field}"
+    return dev.Val(ftype, outputs[k].data[field],
+                   dev.field_unc(outputs[k].unc, field)), f"s{k}.{field}"
 
 
 # ==========================================================================
-# 二、执行：组合只在此发生（ONT-03）；逐台入账（ONT-22）；一息一消（TID-03/04）
+# 二、执行：组合只在此发生（ONT-03）；逐台入账（ONT-22）；一息一消（TID-03/04）；
+#    不缩小不确定度（ONT-24）；验收吃证据（ONT-23＋EVI-04）
 # ==========================================================================
-def exec_component(comp: dict, task: dict, registry: dict) -> dict:
-    """跑一台组件一轮：事件照序入 tp.LEDGER（batch 事件由调用方先落）。"""
+def assert_uncertainty_law(device: str, ins: dict, out: dev.Val) -> None:
+    """ONT-24 断言（网关在 dev.record 前执法，违者拒记带法源编号）：
+    unc(out(d)) ≥ unc(consumed(d))（逐值包络比较——效应件空输入包络为 0，天然过）。"""
+    env_out, env_in = dev.unc_envelope(out.unc), dev.inputs_unc_max(ins)
+    if env_out < env_in:
+        raise GateReject("ONT-24", f"{device} 出口不确定度包络 {env_out} < 进口包络 {env_in}"
+                         f"（纯设备不缩小不确定度，违者拒记）")
+
+
+def exec_component(comp: dict, task: dict, registry: dict,
+                   verifier=None) -> dict:
+    """跑一台组件一轮：事件照序入 tp.LEDGER（batch 事件由调用方先落）。
+
+    verifier＝验收证据的独立复算件（默认 evidence.verify；注入面只供自证演练用）。
+    """
+    verifier = verifier or evidence_dev.verify
     steps = comp["plan"]
     params = comp["param"]
     outputs: dict[int, dev.Val] = {}
@@ -153,12 +176,12 @@ def exec_component(comp: dict, task: dict, registry: dict) -> dict:
                                           "to": f"s{i}", "out": dev.hash_val(val)})
             flows.append(ev["payload"])
         out = registry[st["device"]](ins, task)              # 组合点：设备真跑
+        assert_uncertainty_law(st["device"], ins, out)       # ONT-24：违者拒记
         outputs[i] = out
-        unc = out.data.get("不确定度") if isinstance(out.data, dict) else None
         ev = tp.append_event("dev.record", {                 # ONT-22 执行必入账
             "task": task["id"], "component": comp["id"], "step": i,
             "device": st["device"], "in_hash": dev.hash_inputs(ins),
-            "out_hash": dev.hash_val(out), "uncertainty": unc})
+            "out_hash": dev.hash_val(out), "uncertainty": out.unc})
         dev_records.append(ev["payload"])
         for slot, src_id, val in edges:                      # TID-04 消：消费完回执
             consumed = dev.hash_val(ins[slot])
@@ -169,13 +192,26 @@ def exec_component(comp: dict, task: dict, registry: dict) -> dict:
             ebbs.append(ev["payload"])
     final = outputs[len(steps) - 1]
     verdict = evaluate_accepts(comp, final)
-    passed = verdict == "pass"                               # ONT-23：验收不过不通过
+    # —— 证据族执法面（EVI-01/02/03；RUL preflight-screws §二）——
+    evd = verifier(comp, task)                               # 独立复算：不调用被验组件
+    if evd["verdict"] not in ("pass", "fail", "unknown"):
+        raise GateReject("EVI-01", f"证据判值 {evd['verdict']!r} 不在三值闭集")
+    if evd["producer"] == comp["id"] or evd["producer"] == EXECUTOR:
+        raise GateReject("EVI-02", f"证据生产者 {evd['producer']!r} 是担断言者"
+                         f"（{comp['id']}）或执行者（{EXECUTOR}）——生产者不得自证")
+    ev = tp.append_event("evidence", {                       # EVI-03：只存 id＋判定＋生产者，不存正文
+        "task": task["id"], "component": comp["id"], "evidence": evd["id"],
+        "verdict": evd["verdict"], "producer": evd["producer"]})
+    evidence_payload = ev["payload"]
+    passed = verdict == "pass" and evd["verdict"] == "pass"  # ONT-23＋EVI-04：门判过且证据判过才过
     ev = tp.append_event("gate", {"task": task["id"], "component": comp["id"],
                                   "gate": comp["accepts"]["gate"],
-                                  "verdict": verdict, "passed": passed})
+                                  "verdict": verdict, "evidence": evd["id"],
+                                  "evidence_verdict": evd["verdict"],
+                                  "passed": passed})
     return {"task": task, "steps": [st["device"] for st in steps],
             "dev_records": dev_records, "flows": flows, "ebbs": ebbs,
-            "gate": ev["payload"], "outputs": outputs}
+            "evidence": evidence_payload, "gate": ev["payload"], "outputs": outputs}
 
 
 def evaluate_accepts(comp: dict, final: dev.Val) -> str:

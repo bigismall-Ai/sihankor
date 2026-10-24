@@ -26,15 +26,17 @@ const IRONBIRD_RULING: &str = "iron-bird-laws";
 // ==========================================================================
 // 一、值：带口型的匣子（口型＝plans.toml 装配声明的型；canon 供哈希链入账）
 // ==========================================================================
-/// 设备值：口型＋载荷（载荷类型覆盖铁鸟七件的全部产出形）。
+/// 设备值：口型＋载荷＋不确定度（unc 随流传播——ONT-24；RUL preflight-screws §一）。
+/// unc 的形（闭集）：None＝零不确定度；Float＝单值；Map(字段名→Float)＝多字段各自。
 #[derive(Debug, Clone)]
 pub struct Val {
     pub vtype: String,
     pub data: VData,
+    pub unc: Option<VData>,
 }
 
 /// 值载荷（自有类型；Bytes 是效应件读到的原始字节）。
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum VData {
     Str(String),
     Int(i64),
@@ -136,12 +138,20 @@ pub fn vdata_from_tval(t: &TVal) -> CoreResult<VData> {
     })
 }
 
-/// 值的规范文本：`{"data": …, "type": …}`，键序确定（sort_keys）——
-/// Python `devices.canon_val` 逐字节同串。
+/// 值的规范文本：`{"data": …, "type": …, "unc": …}`，键序确定（sort_keys）——
+/// Python `devices.canon_val` 逐字节同串；unc 恒占一键（None 记 null），
+/// 不确定度随值入哈希面，ONT-24 的执法对表才闭得住。
 pub fn canon_val(v: &Val) -> CoreResult<String> {
     canonical_json(&JVal::Obj(vec![
         ("type".into(), JVal::s(&v.vtype)),
         ("data".into(), v.data.to_jval()),
+        (
+            "unc".into(),
+            match &v.unc {
+                None => JVal::Null,
+                Some(u) => u.to_jval(),
+            },
+        ),
     ]))
 }
 
@@ -159,6 +169,138 @@ pub fn hash_inputs(ins: &Inputs) -> CoreResult<String> {
             .collect::<CoreResult<Vec<_>>>()?,
     );
     Ok(sha16(&canonical_json(&obj)?))
+}
+
+// ==========================================================================
+// 一之二、不确定度传播口径（ONT-24 执法面；RUL preflight-screws §一）——
+// 只立「不缩小」（包络比较），不立传播公式：设备侧出口取进口包络＝满足律的最小选择，
+// RSS 等真实传播公式候真实不确定度数据再修法。Python devices.unc_envelope 等同式。
+// ==========================================================================
+/// 不确定度的包络（元语言数值，可比大小）：None→0；Float→自身；Map→逐键最大。
+pub fn unc_envelope(unc: &Option<VData>) -> f64 {
+    match unc {
+        None => 0.0,
+        Some(VData::Float(f)) => *f,
+        Some(VData::Map(rows)) => rows
+            .iter()
+            .filter_map(|(_, v)| v.as_f64())
+            .fold(0.0f64, f64::max),
+        _ => 0.0,
+    }
+}
+
+/// unc(consumed(d)) 的包络：整把输入逐值取最大（空输入＝0，效应件天然过）。
+pub fn inputs_unc_max(ins: &Inputs) -> f64 {
+    ins.iter()
+        .map(|(_, v)| unc_envelope(&v.unc))
+        .fold(0.0f64, f64::max)
+}
+
+/// 从多字段值的不确定度里切出单字段那份（Map 才有；None/Float 切不出＝None）。
+pub fn field_unc(parent_unc: &Option<VData>, field: &str) -> Option<VData> {
+    match parent_unc {
+        Some(VData::Map(rows)) => rows
+            .iter()
+            .find(|(k, _)| k == field)
+            .and_then(|(_, v)| v.as_f64())
+            .map(VData::Float),
+        _ => None,
+    }
+}
+
+/// 非效应件出口不确定度＝进口包络（ONT-24 最小选择：不缩小、不加码）；
+/// 包络为零记 None（零不确定度起步）。Python `inherit_unc` 同式。
+pub fn inherit_unc(ins: &Inputs) -> Option<VData> {
+    let env = inputs_unc_max(ins);
+    if env == 0.0 {
+        None
+    } else {
+        Some(VData::Float(env))
+    }
+}
+
+/// 夹具期望面读法（expect:* 闭集）：纯件定值——预测侧住 Python 法源侧，
+/// 本函数只服务独立复算件（crate::evidence，EVI 执法面），与 Python
+/// `devices.expect_face_value` 同式（两侧都独立于实测面，一处口径防漂移）。
+pub fn expect_face_value(src: &str, doc: &TVal, fixture_name: &str) -> CoreResult<Val> {
+    if !src.starts_with("expect:") {
+        return Err(CoreError::new(format!("期望面口径 {src:?} 不以 expect: 开头")));
+    }
+    let expect = doc
+        .get("expect")
+        .ok_or_else(|| CoreError::new("夹具缺期望面（expect 节）"))?;
+    match src {
+        "expect:normalized" => Ok(Val {
+            vtype: "Text".into(),
+            data: VData::Map(vec![
+                ("file".into(), VData::Str(fixture_name.into())),
+                (
+                    "text".into(),
+                    VData::Str(
+                        expect
+                            .get("normalized")
+                            .and_then(|v| v.as_str())
+                            .ok_or_else(|| CoreError::new("expect.normalized 缺"))?
+                            .to_string(),
+                    ),
+                ),
+            ]),
+            unc: None,
+        }),
+        "expect:age" => Ok(Val {
+            vtype: "偏差量".into(),
+            data: VData::Float(
+                expect
+                    .get("age")
+                    .and_then(|v| v.as_f64())
+                    .ok_or_else(|| CoreError::new("expect.age 缺"))?,
+            ),
+            unc: None,
+        }),
+        "expect:verdict" => Ok(Val {
+            vtype: "判定".into(),
+            data: VData::Str(
+                expect
+                    .get("verdict")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| CoreError::new("expect.verdict 缺"))?
+                    .to_string(),
+            ),
+            unc: None,
+        }),
+        "expect:hits" => {
+            let hits = expect
+                .get("hits")
+                .and_then(|v| v.as_arr())
+                .ok_or_else(|| CoreError::new("expect.hits 缺"))?;
+            let mut rows = Vec::new();
+            for h in hits {
+                rows.push(VData::Map(vec![
+                    (
+                        "file".into(),
+                        VData::Str(
+                            h.get("file")
+                                .and_then(|v| v.as_str())
+                                .ok_or_else(|| CoreError::new("expect.hits 行缺 file"))?
+                                .to_string(),
+                        ),
+                    ),
+                    (
+                        "pos".into(),
+                        VData::Int(
+                            h.get("pos")
+                                .and_then(|v| v.as_i64())
+                                .ok_or_else(|| CoreError::new("expect.hits 行缺 pos"))?,
+                        ),
+                    ),
+                ]));
+            }
+            Ok(Val { vtype: "命中列表".into(), data: VData::List(rows), unc: None })
+        }
+        _ => Err(CoreError::new(format!(
+            "期望面口径 {src:?} 不在闭集（expect:normalized/hits/age/verdict）"
+        ))),
+    }
 }
 
 // ==========================================================================
@@ -336,6 +478,7 @@ fn dev_open_file(ins: &Inputs, ctx: &Ctx) -> CoreResult<Val> {
             ("path".into(), VData::Str(ctx.fixture_rel.into())),
             ("name".into(), VData::Str(ctx.fixture_name.into())),
         ]),
+        unc: None,
     })
 }
 
@@ -376,6 +519,7 @@ fn dev_read_bytes(ins: &Inputs, ctx: &Ctx) -> CoreResult<Val> {
             ("file".into(), VData::Str(name.to_string())),
             ("raw".into(), VData::Bytes(out)),
         ]),
+        unc: inherit_unc(ins),
     })
 }
 
@@ -453,6 +597,7 @@ fn dev_normalize_text(ins: &Inputs, _ctx: &Ctx) -> CoreResult<Val> {
             ("file".into(), VData::Str(file.to_string())),
             ("text".into(), VData::Str(norm)),
         ]),
+        unc: inherit_unc(ins),
     })
 }
 
@@ -497,7 +642,7 @@ fn dev_search_keyword(ins: &Inputs, _ctx: &Ctx) -> CoreResult<Val> {
             i += 1;
         }
     }
-    Ok(Val { vtype: "命中列表".into(), data: VData::List(hits) })
+    Ok(Val { vtype: "命中列表".into(), data: VData::List(hits), unc: inherit_unc(ins) })
 }
 
 fn dev_clock_pair(ins: &Inputs, ctx: &Ctx) -> CoreResult<Val> {
@@ -515,25 +660,30 @@ fn dev_clock_pair(ins: &Inputs, ctx: &Ctx) -> CoreResult<Val> {
             .and_then(|v| v.as_f64())
             .ok_or_else(|| CoreError::new(format!("clock 缺 {k}（夹具世界面）")))
     };
+    let unc_f = |k: &str| -> CoreResult<f64> {
+        clock
+            .get(k)
+            .and_then(|v| v.as_f64())
+            .ok_or_else(|| CoreError::new(format!("clock 缺 {k}（夹具世界面）")))
+    };
     Ok(Val {
         vtype: "钟读数对".into(),
         data: VData::Map(vec![
             ("本地钟读数".into(), VData::Float(f("local")?)),
             ("原子钟读数".into(), VData::Float(f("atomic")?)),
             ("对齐偏差".into(), VData::Float(f("offset")?)),
-            (
-                "不确定度".into(),
-                VData::Map(vec![
-                    ("本地钟读数".into(), VData::Float(f("local_unc")?)),
-                    ("原子钟读数".into(), VData::Float(f("atomic_unc")?)),
-                ]),
-            ),
         ]),
+        // 双源读数的不确定度随值入 unc 槽（ONT-24：效应件读世界，世界带来不确定度）
+        unc: Some(VData::Map(vec![
+            ("本地钟读数".into(), VData::Float(unc_f("local_unc")?)),
+            ("原子钟读数".into(), VData::Float(unc_f("atomic_unc")?)),
+        ])),
     })
 }
 
 fn dev_diff_time(ins: &Inputs, _ctx: &Ctx) -> CoreResult<Val> {
-    // diff_time（计算件：(读数一, 读数二) → 偏差量）——纯减法，不做任何校准动作。
+    // diff_time（计算件：(读数一, 读数二) → 偏差量）——纯减法，不做任何校准动作；
+    // 出口不确定度＝进口包络（ONT-24 最小选择：不缩小、不加码）。
     let a = ins
         .get("读数一")
         .and_then(|v| v.data.as_f64())
@@ -542,12 +692,17 @@ fn dev_diff_time(ins: &Inputs, _ctx: &Ctx) -> CoreResult<Val> {
         .get("读数二")
         .and_then(|v| v.data.as_f64())
         .ok_or_else(|| CoreError::new("diff_time 缺「读数二」或非数值（铭牌 sig）"))?;
-    Ok(Val { vtype: "偏差量".into(), data: VData::Float((a - b).abs()) })
+    Ok(Val {
+        vtype: "偏差量".into(),
+        data: VData::Float((a - b).abs()),
+        unc: inherit_unc(ins),
+    })
 }
 
 fn dev_threshold_gate(ins: &Inputs, _ctx: &Ctx) -> CoreResult<Val> {
     // threshold_gate（计算件：(数值, 阈值) → 判定）——纯比较（age<阈值严格）；
-    // 判值口径同证据三值常量（EVI-01；本门只出 pass／fail）。
+    // 判值口径同证据三值常量（EVI-01；本门只出 pass／fail）；
+    // 出口不确定度＝进口包络（判定随被测值携带的不确定度保守传播，ONT-24）。
     let v = ins
         .get("数值")
         .and_then(|x| x.data.as_f64())
@@ -559,6 +714,7 @@ fn dev_threshold_gate(ins: &Inputs, _ctx: &Ctx) -> CoreResult<Val> {
     Ok(Val {
         vtype: "判定".into(),
         data: VData::Str(if v < t { "pass" } else { "fail" }.into()),
+        unc: inherit_unc(ins),
     })
 }
 
@@ -639,36 +795,40 @@ mod tests {
 
     #[test]
     fn hash_val_python_vectors() {
+        // 向量出处：python3 实跑 py/ironbird/devices.py（2026-10-24，含 unc 槽——
+        // None 记 null 恒占一键；期望值全部来自 Python 侧真产出）。
         let vals = vec![
             (Val { vtype: "文件源".into(), data: VData::Map(vec![
                 ("path".into(), VData::Str("py/ironbird/fixtures/card-a.toml".into())),
                 ("name".into(), VData::Str("card-a".into())),
-            ])}, "bcfe6bbc2d0aebb6"),
+            ]), unc: None }, "1fa7bfe33b4a693e"),
             (Val { vtype: "Bytes".into(), data: VData::Map(vec![
                 ("file".into(), VData::Str("card-b".into())),
                 ("raw".into(), VData::Bytes("次卡：多空白与换行。\n\n铁鸟　读夹具　不接真活。\nEND".as_bytes().to_vec())),
-            ])}, "c5d4c2d65b44dab7"),
+            ]), unc: None }, "c73c4a0347c76484"),
             (Val { vtype: "Text".into(), data: VData::Map(vec![
                 ("file".into(), VData::Str("card-b".into())),
                 ("text".into(), VData::Str("次卡：多空白与换行。 铁鸟 读夹具 不接真活。 end".into())),
-            ])}, "c3ea1bceae954cb6"),
+            ]), unc: None }, "16e782c526d5db34"),
             (Val { vtype: "命中列表".into(), data: VData::List(vec![
                 VData::Map(vec![("file".into(), VData::Str("card-a".into())), ("pos".into(), VData::Int(0))]),
                 VData::Map(vec![("file".into(), VData::Str("card-a".into())), ("pos".into(), VData::Int(39))]),
-            ])}, "466ddadac12c1838"),
+            ]), unc: None }, "755b38692c4fde45"),
             (Val { vtype: "钟读数对".into(), data: VData::Map(vec![
                 ("本地钟读数".into(), VData::Float(1042.75)),
                 ("原子钟读数".into(), VData::Float(1000.0)),
                 ("对齐偏差".into(), VData::Float(42.75)),
-                ("不确定度".into(), VData::Map(vec![
-                    ("本地钟读数".into(), VData::Float(0.05)),
-                    ("原子钟读数".into(), VData::Float(0.001)),
-                ])),
-            ])}, "d2dfa691e7a64465"),
-            (Val { vtype: "偏差量".into(), data: VData::Float(42.75) }, "1bb592b8ec57877e"),
-            (Val { vtype: "判定".into(), data: VData::Str("pass".into()) }, "02a2fe6f62cdfa0e"),
-            (Val { vtype: "关键词".into(), data: VData::Str("铁鸟".into()) }, "a182af6abf058354"),
-            (Val { vtype: "数值".into(), data: VData::Float(60.0) }, "d2f6b7703d753e54"),
+            ]), unc: Some(VData::Map(vec![
+                ("本地钟读数".into(), VData::Float(0.05)),
+                ("原子钟读数".into(), VData::Float(0.001)),
+            ])) }, "765cef30f35289f0"),
+            // 不确定度随流传播后的纯件出口（ONT-24：diff_time／threshold_gate 出口包络 0.05）
+            (Val { vtype: "偏差量".into(), data: VData::Float(42.75), unc: Some(VData::Float(0.05)) },
+             "23ed5751c01ec9c0"),
+            (Val { vtype: "判定".into(), data: VData::Str("pass".into()), unc: Some(VData::Float(0.05)) },
+             "33e006d259012403"),
+            (Val { vtype: "关键词".into(), data: VData::Str("铁鸟".into()), unc: None }, "d7c6da63cbf65ef7"),
+            (Val { vtype: "数值".into(), data: VData::Float(60.0), unc: None }, "6c12cf50e688aabe"),
         ];
         for (v, want) in vals {
             assert_eq!(hash_val(&v).unwrap(), want, "canon_val of {} / {:?}", v.vtype, canon_val(&v));
@@ -679,17 +839,48 @@ mod tests {
     fn hash_inputs_python_vectors() {
         let empty = Inputs::new();
         assert_eq!(hash_inputs(&empty).unwrap(), "44136fa355b3678a"); // sha16("{}")
+        // 不确定度随值进哈希面：双源读数各带 unc 后 in_hash 变（Python 实跑向量）
         let mut ins = Inputs::new();
-        ins.push("读数一", Val { vtype: "钟读数".into(), data: VData::Float(1042.75) });
-        ins.push("读数二", Val { vtype: "钟读数".into(), data: VData::Float(1000.0) });
-        assert_eq!(hash_inputs(&ins).unwrap(), "9c33eab5a79499ef");
+        ins.push("读数一", Val { vtype: "钟读数".into(), data: VData::Float(1042.75),
+                                unc: Some(VData::Float(0.05)) });
+        ins.push("读数二", Val { vtype: "钟读数".into(), data: VData::Float(1000.0),
+                                unc: Some(VData::Float(0.001)) });
+        assert_eq!(hash_inputs(&ins).unwrap(), "8eade40a43c4be03");
         let mut ins2 = Inputs::new();
         ins2.push("Text", Val { vtype: "Text".into(), data: VData::Map(vec![
             ("file".into(), VData::Str("card-c".into())),
             ("text".into(), VData::Str("铁鸟演练卡：末尾再压一个——铁鸟".into())),
-        ])});
-        ins2.push("关键词", Val { vtype: "关键词".into(), data: VData::Str("铁鸟".into()) });
-        assert_eq!(hash_inputs(&ins2).unwrap(), "86db605a2b5e10ca");
+        ]), unc: None });
+        ins2.push("关键词", Val { vtype: "关键词".into(), data: VData::Str("铁鸟".into()), unc: None });
+        assert_eq!(hash_inputs(&ins2).unwrap(), "3e62bb362647981a");
+    }
+
+    #[test]
+    fn unc_envelope_and_inherit() {
+        // ONT-24 包络口径：None→0；Float→自身；Map→逐键最大；inherit_unc 零记 None
+        assert_eq!(unc_envelope(&None), 0.0);
+        assert_eq!(unc_envelope(&Some(VData::Float(0.05))), 0.05);
+        assert_eq!(
+            unc_envelope(&Some(VData::Map(vec![
+                ("本地钟读数".into(), VData::Float(0.05)),
+                ("原子钟读数".into(), VData::Float(0.001)),
+            ]))),
+            0.05
+        );
+        let mut ins = Inputs::new();
+        ins.push("数值", Val { vtype: "偏差量".into(), data: VData::Float(42.75),
+                              unc: Some(VData::Float(0.05)) });
+        ins.push("阈值", Val { vtype: "数值".into(), data: VData::Float(60.0), unc: None });
+        assert_eq!(inherit_unc(&ins), Some(VData::Float(0.05)));   // max(0.05, 0)＝0.05
+        assert!(inherit_unc(&Inputs::new()).is_none());             // 零起步记 None
+        // 字段切传：从多字段不确定度里切单字段那份
+        let parent = Some(VData::Map(vec![
+            ("本地钟读数".into(), VData::Float(0.05)),
+            ("原子钟读数".into(), VData::Float(0.001)),
+        ]));
+        assert_eq!(field_unc(&parent, "本地钟读数"), Some(VData::Float(0.05)));
+        assert_eq!(field_unc(&parent, "对齐偏差"), None);            // 未声明＝零
+        assert_eq!(field_unc(&None, "本地钟读数"), None);
     }
 
     #[test]
@@ -698,7 +889,7 @@ mod tests {
         let ctx = Ctx { fixture_rel: "py/ironbird/fixtures/card-a.toml", fixture_name: "card-a", world: &world };
         // open_file → read_bytes → normalize_text → search_keyword 全链（对照夹具期望面）
         let f = registry_get("open_file").unwrap()(&Inputs::new(), &ctx).unwrap();
-        assert_eq!(hash_val(&f).unwrap(), "bcfe6bbc2d0aebb6");
+        assert_eq!(hash_val(&f).unwrap(), "1fa7bfe33b4a693e");
         let mut ins = Inputs::new();
         ins.push("文件源", f);
         let b = registry_get("read_bytes").unwrap()(&ins, &ctx).unwrap();
@@ -710,7 +901,7 @@ mod tests {
                    "铁鸟地面联试。首卡：the ironbird plates keep the 铁鸟 honest.");
         let mut ins3 = Inputs::new();
         ins3.push("Text", t);
-        ins3.push("关键词", Val { vtype: "关键词".into(), data: VData::Str("铁鸟".into()) });
+        ins3.push("关键词", Val { vtype: "关键词".into(), data: VData::Str("铁鸟".into()), unc: None });
         let hits = registry_get("search_keyword").unwrap()(&ins3, &ctx).unwrap();
         // 位置按码点计数：期望 0 与 39（夹具 card-a 的 expect.hits）
         match &hits.data {
@@ -720,24 +911,35 @@ mod tests {
             }
             _ => panic!("命中列表形不对"),
         }
-        // clock_pair → diff_time → threshold_gate 全链
+        // clock_pair → diff_time → threshold_gate 全链（不确定度随流传播，ONT-24）
         let cctx = Ctx { fixture_rel: "py/ironbird/fixtures/clock.toml", fixture_name: "clock", world: &world };
         let c = registry_get("clock_pair").unwrap()(&Inputs::new(), &cctx).unwrap();
-        assert_eq!(hash_val(&c).unwrap(), "d2dfa691e7a64465");
+        assert_eq!(hash_val(&c).unwrap(), "765cef30f35289f0");
+        // 双源不确定度在 unc 槽（本地 0.05／原子 0.001），数据面只有三个读数
+        assert_eq!(unc_envelope(&c.unc), 0.05);
         let mut di = Inputs::new();
-        di.push("读数一", Val { vtype: "钟读数".into(), data: c.data.map_get("本地钟读数").unwrap().clone() });
-        di.push("读数二", Val { vtype: "钟读数".into(), data: c.data.map_get("原子钟读数").unwrap().clone() });
+        di.push("读数一", Val { vtype: "钟读数".into(),
+                              data: c.data.map_get("本地钟读数").unwrap().clone(),
+                              unc: field_unc(&c.unc, "本地钟读数") });
+        di.push("读数二", Val { vtype: "钟读数".into(),
+                              data: c.data.map_get("原子钟读数").unwrap().clone(),
+                              unc: field_unc(&c.unc, "原子钟读数") });
         let d = registry_get("diff_time").unwrap()(&di, &cctx).unwrap();
-        assert_eq!(hash_val(&d).unwrap(), "1bb592b8ec57877e");
+        assert_eq!(hash_val(&d).unwrap(), "23ed5751c01ec9c0");
+        // ONT-24 传播断言：出口包络 max(0.05, 0.001)＝0.05，不缩小
+        assert_eq!(unc_envelope(&d.unc), 0.05);
+        assert!(unc_envelope(&d.unc) >= inputs_unc_max(&di));
         let mut ti = Inputs::new();
         ti.push("数值", d);
-        ti.push("阈值", Val { vtype: "数值".into(), data: VData::Float(60.0) });
+        ti.push("阈值", Val { vtype: "数值".into(), data: VData::Float(60.0), unc: None });
         let g = registry_get("threshold_gate").unwrap()(&ti, &cctx).unwrap();
         assert_eq!(g.data.as_str().unwrap(), "pass");
+        // 判定随流携带不确定度：threshold_gate 出口包络仍 0.05（参数零不确定度）
+        assert_eq!(unc_envelope(&g.unc), 0.05);
         // 阈值收紧到 40.0 → fail（EVI-01：等于不过、大于不过）
         let mut ti2 = Inputs::new();
-        ti2.push("数值", Val { vtype: "偏差量".into(), data: VData::Float(42.75) });
-        ti2.push("阈值", Val { vtype: "数值".into(), data: VData::Float(40.0) });
+        ti2.push("数值", Val { vtype: "偏差量".into(), data: VData::Float(42.75), unc: Some(VData::Float(0.05)) });
+        ti2.push("阈值", Val { vtype: "数值".into(), data: VData::Float(40.0), unc: None });
         let g2 = registry_get("threshold_gate").unwrap()(&ti2, &cctx).unwrap();
         assert_eq!(g2.data.as_str().unwrap(), "fail");
     }

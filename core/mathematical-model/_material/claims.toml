@@ -695,3 +695,17 @@ terms = ["组件", "验收"]
 disposition = "derived"
 derived_to = ["ONT-23"]
 note = "出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；ONT-17 只立挂门、未立门判不过之果）。"
+
+[[claim]]
+id = "M-100"
+text = "纯设备算出的值，不确定度不会比吃进去的小：出口包络不小于进口包络（铁鸟 iron-bird-env 裁定 §四挂账缺口——不确定度只入账不传播；本条只立保守下界，传播公式候真实不确定度数据）。"
+terms = ["不确定度"]
+disposition = "derived"
+derived_to = ["ONT-24"]
+
+[[claim]]
+id = "M-101"
+text = "组件要过验收，门状态里引用的那份独立证据必须判过；无证据或证据非 pass 一律不得过（证据族 EVI-01～03 的验收挂门消费者，铁鸟验收吃证口径）。"
+terms = ["证据", "验收"]
+disposition = "derived"
+derived_to = ["EVI-04"]

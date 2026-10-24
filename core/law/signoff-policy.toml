@@ -10,7 +10,10 @@ id = "signoff-policy"
 ruling = "signoff-d0"
 on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
 dispositions = ["auto", "packet", "ruling"]   # 处置闭集：机器自动签／机器备签人点头／必须裁定
-event_kinds = ["auto_signed"]                 # 台账事件种类闭集；别的种类一律红
+event_kinds = ["auto_signed", "human_signed", "signoff_rejected"]
+# 台账事件种类闭集；别的种类一律红。
+# human_signed／signoff_rejected＝D1 收签流（RUL preflight-screws §三：人签/驳包裁决，
+#   带 policy 引用与 prev 链，无时间戳无随机；一包一决——同包双签即红线三）。
 
 # 机械信号词表（闭集）：classify 只产这些信号；本表与代码信号集双面绑（对不上即拒载）。
 [signals]

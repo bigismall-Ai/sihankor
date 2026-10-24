@@ -1,0 +1,85 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "ONT24-01"
+fact = "ONT-24"
+expected = true
+note = "纯件出口不确定度不小于进口（等号＝保守包络的最小选择）：守约。"
+[case.assign]
+d = "d1"
+[[case.fn]]
+name = "pure"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "out"
+args = ["d1"]
+value = "o1"
+[[case.fn]]
+name = "consumed"
+args = ["d1"]
+value = "i1"
+[[case.fn]]
+name = "unc"
+args = ["o1"]
+value = 0.05
+[[case.fn]]
+name = "unc"
+args = ["i1"]
+value = 0.05
+
+[[case]]
+id = "ONT24-02"
+fact = "ONT-24"
+expected = false
+note = "纯件出口不确定度比进口小：违约。"
+[case.assign]
+d = "d2"
+[[case.fn]]
+name = "pure"
+args = ["d2"]
+value = true
+[[case.fn]]
+name = "out"
+args = ["d2"]
+value = "o2"
+[[case.fn]]
+name = "consumed"
+args = ["d2"]
+value = "i2"
+[[case.fn]]
+name = "unc"
+args = ["o2"]
+value = 0.001
+[[case.fn]]
+name = "unc"
+args = ["i2"]
+value = 0.05
+
+[[case]]
+id = "ONT24-03"
+fact = "ONT-24"
+expected = true
+note = "效应件不吃这条禁令（前件假，蕴涵真）：禁令只管纯设备。"
+[case.assign]
+d = "d3"
+[[case.fn]]
+name = "pure"
+args = ["d3"]
+value = false
+[[case.fn]]
+name = "out"
+args = ["d3"]
+value = "o3"
+[[case.fn]]
+name = "consumed"
+args = ["d3"]
+value = "i3"
+[[case.fn]]
+name = "unc"
+args = ["o3"]
+value = 0.001
+[[case.fn]]
+name = "unc"
+args = ["i3"]
+value = 0.05

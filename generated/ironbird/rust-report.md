@@ -1,15 +1,16 @@
-<!-- source: ironbird-acceptance@8858b1a145d8ff2a · rust-ledger@2c6d05ebe85ede4e -->
+<!-- source: ironbird-acceptance@8b0d1a5efa16024c · rust-ledger@0926f25a789a0778 -->
 # 真机 PCM 跑批报告（Rust 核心 v0；生成物，勿手改）
 
-一句话结论：4 任务、15 台次设备调用、事件 52 条，账链自验绿；对表结论（与铁鸟 Python 账本逐事件对表）见 generated/ironbird/crosscheck.md。
+一句话结论：4 任务、15 台次设备调用、事件 56 条，账链自验绿；对表结论（与铁鸟 Python 账本逐事件对表）见 generated/ironbird/crosscheck.md。
 
 ## 批源指纹（铁鸟验收单同一组源——双源共用，RUL rust-core-v0 §四）
 
-- 铭牌 device-plates.toml：`009b266d32b035bf`（RUL iron-bird-laws）
+- 铭牌 device-plates.toml：`c12921c297677538`（RUL iron-bird-laws）
 - 计划 py/ironbird/plans.toml：`55edcbd5da8a89f7`（ONT-10 三件齐）
-- 设备 py/ironbird/devices.py：`2c88996ae01ae719`｜网关 py/ironbird/gateway.py：`49062515fd5be270`（法源侧参考实现——本内核对其行为逐字节复刻）
+- 设备 py/ironbird/devices.py：`3fcbf6805cc8bd40`｜网关 py/ironbird/gateway.py：`96888b2308ff5fa1`（法源侧参考实现——本内核对其行为逐字节复刻）
+- 证据件 py/ironbird/evidence.py：`bc1ca6f7a2ee9ec6`（independent_verifier，RUL preflight-screws）
 - 夹具：card-a@`f97e09dc`、card-b@`cbb133ef`、card-c@`123c7952`、clock@`aaa7ab51`
-- Rust 账本 generated/ironbird/rust-ledger.ndjson：head `2c6d05ebe85ede4e`（事件 52 条，哈希链复刻 tide_poc 机制）
+- Rust 账本 generated/ironbird/rust-ledger.ndjson：head `0926f25a789a0778`（事件 56 条，哈希链复刻 tide_poc 机制）
 
 ## 一、逐任务执行（设备序列／每步进出口哈希／验收判定）
 
@@ -19,12 +20,12 @@
 
 | 步 | 设备 | in_hash | out_hash |
 |---|---|---|---|
-| 0 | clock_pair | 44136fa3 | d2dfa691 |
-| 1 | diff_time | 9c33eab5 | 1bb592b8 |
-| 2 | threshold_gate | d9e0e413 | 02a2fe6f |
+| 0 | clock_pair | 44136fa3 | 765cef30 |
+| 1 | diff_time | 8eade40a | 23ed5751 |
+| 2 | threshold_gate | acf4c352 | 33e006d2 |
 
 - 息消：息 4／消 4
-- 验收：门 age_below_threshold｜verdict pass｜passed=是（ONT-23：验收不过不通过）
+- 验收：门 age_below_threshold｜verdict pass｜passed=是（ONT-23＋EVI-04：门判过且独立证据判过才过；不确定度随流受 ONT-24 执法）
 
 ### T2 find_card_hits · card-a
 
@@ -32,13 +33,13 @@
 
 | 步 | 设备 | in_hash | out_hash |
 |---|---|---|---|
-| 0 | open_file | 44136fa3 | bcfe6bbc |
-| 1 | read_bytes | 1e1e0461 | d459a9cb |
-| 2 | normalize_text | baa6bdcc | 69310a86 |
-| 3 | search_keyword | 5ea0fc1d | 466ddada |
+| 0 | open_file | 44136fa3 | 1fa7bfe3 |
+| 1 | read_bytes | b04a2ce6 | b98f3aee |
+| 2 | normalize_text | 4154f9de | 86eb18ff |
+| 3 | search_keyword | 1884f7c7 | 755b3869 |
 
 - 息消：息 4／消 4
-- 验收：门 hits_carry_file_and_pos｜verdict pass｜passed=是（ONT-23：验收不过不通过）
+- 验收：门 hits_carry_file_and_pos｜verdict pass｜passed=是（ONT-23＋EVI-04：门判过且独立证据判过才过；不确定度随流受 ONT-24 执法）
 
 ### T3 find_card_hits · card-b
 
@@ -46,13 +47,13 @@
 
 | 步 | 设备 | in_hash | out_hash |
 |---|---|---|---|
-| 0 | open_file | 44136fa3 | 1b055669 |
-| 1 | read_bytes | 6154181b | c5d4c2d6 |
-| 2 | normalize_text | 4a27652f | c3ea1bce |
-| 3 | search_keyword | 71d21930 | dc32b895 |
+| 0 | open_file | 44136fa3 | 31d3b026 |
+| 1 | read_bytes | 2dfab5f4 | c73c4a03 |
+| 2 | normalize_text | d8139f60 | 16e782c5 |
+| 3 | search_keyword | 8355049c | 56c180a2 |
 
 - 息消：息 4／消 4
-- 验收：门 hits_carry_file_and_pos｜verdict pass｜passed=是（ONT-23：验收不过不通过）
+- 验收：门 hits_carry_file_and_pos｜verdict pass｜passed=是（ONT-23＋EVI-04：门判过且独立证据判过才过；不确定度随流受 ONT-24 执法）
 
 ### T4 find_card_hits · card-c
 
@@ -60,13 +61,13 @@
 
 | 步 | 设备 | in_hash | out_hash |
 |---|---|---|---|
-| 0 | open_file | 44136fa3 | a0429a7e |
-| 1 | read_bytes | 4f733162 | 1e254f34 |
-| 2 | normalize_text | 353c508a | 65360232 |
-| 3 | search_keyword | 86db605a | 3987c0ed |
+| 0 | open_file | 44136fa3 | b451e70b |
+| 1 | read_bytes | 0407847b | 4f96f16f |
+| 2 | normalize_text | 65e0937b | 62489c68 |
+| 3 | search_keyword | 3e62bb36 | 25832ebc |
 
 - 息消：息 4／消 4
-- 验收：门 hits_carry_file_and_pos｜verdict pass｜passed=是（ONT-23：验收不过不通过）
+- 验收：门 hits_carry_file_and_pos｜verdict pass｜passed=是（ONT-23＋EVI-04：门判过且独立证据判过才过；不确定度随流受 ONT-24 执法）
 
 ## 二、限度（RUL rust-core-v0 §五）
 

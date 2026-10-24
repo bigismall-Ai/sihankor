@@ -30,3 +30,11 @@ semantic_label = "状态只存引用"
 expression = "evidence(state(x)) ⊆ refs(x)"
 gloss = "状态里的证据只存引用，不存正文。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-04"
+semantic_label = "验收吃证据"
+expression = "passed(c) → ev(refs(gate(c)), gate(c)) = pass"
+gloss = "组件要过，门引用的证据必须判过；没有证据同样不得过。"
+derived_from = ["ONT-23", "EVI-01"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]

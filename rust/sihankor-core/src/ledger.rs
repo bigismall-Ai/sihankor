@@ -1,4 +1,5 @@
-//! 账本（ledger）——事件闭集五型（batch／dev.record／flow／ebb／gate，与铁鸟一致）
+//! 账本（ledger）——事件闭集六型（batch／dev.record／flow／ebb／evidence／gate，
+//! 与铁鸟一致——evidence 为 EVI-03 引用形态事件，RUL preflight-screws §二）
 //! ＋哈希链，逐字节复刻 py/tide_poc.py 的机制：
 //! - `sha16(s)`＝`hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]`；
 //! - 事件哈希＝`sha16(prev + "|" + type + "|" + canonical_json(payload))`；

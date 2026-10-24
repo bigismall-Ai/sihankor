@@ -1640,3 +1640,16 @@ role = "primitive"
 type = ""
 term = ""
 note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
+
+# —— 首飞前三螺丝（ONT-24 不确定度保守传播；RUL preflight-screws）——
+
+[[symbol]]
+name = "unc"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "uncertainty"
+note = "项位被套用，按函数记；值 x 携带的不确定度（一元；元语言数值，逐键包络后可比大小）；度量住运行时值槽，式子语言无构造子，列本原。"

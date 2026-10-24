@@ -171,3 +171,11 @@ aliases = []
 definition = "拿有限赋值把公式机械算一遍、与期望值对表的凭据。"
 status = "proposed"
 anchor = "公开锚：形式验证里的 witness（见证／证书）；夹具是它的落地形。"
+
+[[term]]
+id = "uncertainty"
+cn = "不确定度"
+aliases = ["unc"]
+definition = "一个值带的可疑程度，随值流动、只许放大不许缩小。"
+status = "proposed"
+anchor = "公开术语：测量不确定度（measurement uncertainty，GUM／VIM 通行叫法）。"

@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：evidence｜公式 3 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：evidence｜公式 4 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -27,7 +27,9 @@ axiom Subset : U → U → Prop
 axiom ev : U → U → U
 axiom evidence : U → U
 axiom executor : U → U
+axiom gate : U → U
 axiom owner : U → U
+axiom passed : U → Prop
 axiom producer : U → U
 axiom refs : U → U
 axiom state : U → U
@@ -45,3 +47,8 @@ axiom F_EVI_02 (e claim : U) : (And (Ne (producer e) (owner claim)) (Ne (produce
 -- [EVI-03] 状态只存引用
 --   原文：evidence(state(x)) ⊆ refs(x)
 axiom F_EVI_03 (x : U) : (Subset (evidence (state x)) (refs x))
+
+-- [EVI-04] 验收吃证据
+--   原文：passed(c) → ev(refs(gate(c)), gate(c)) = pass
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_EVI_04 (c pass : U) : ((passed c) → (Eq (ev (refs (gate c)) (gate c)) pass))

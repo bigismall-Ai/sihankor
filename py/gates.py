@@ -15,7 +15,8 @@ stdout 末行输出单行 JSON。
   6. 合拢      py/rt_check.py        （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
   7. 词册      py/terms.py           （id/cn/别名/状态/释义，断言用词在册）
   8. 符号      py/symbols.py         （式子与符号表对表，派生面重算）
-  9. 核签      py/signoff.py check   （政策件、签核台账与包仓三红线、夹具负正测；RUL signoff-d0/signoff-packet）
+  9. 核签      py/signoff.py check   （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
+              RUL signoff-d0/signoff-packet/preflight-screws §三）
  10. 誊写      py/transcriber.py --check（铭牌、事件链、账图对账；RUL transcriber-v1）
  11. Lean      py/lean_sketch.py --all
  12. 通道      py/intake.py --replay-all

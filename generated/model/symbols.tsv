@@ -35,7 +35,7 @@ commit	function	1	1
 comp	predicate	1	1	ONT-10
 compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
-consumed	function	1	4	
+consumed	function	1	5	
 convert	predicate	1	4	ONT-18
 count	function	1	4	
 covered	predicate	1	2	RT-08
@@ -58,7 +58,7 @@ ebb.record	function	4	2
 edge	predicate	2	2	
 edge.all	function	1	3	
 effect	predicate	1	2	ONT-12
-ev	function	2	3	
+ev	function	2	4	
 evidence	function	1	1	
 exec	predicate	1	1	
 executor	function	1	1	
@@ -66,7 +66,7 @@ flow.record	function	3	3
 fold	function	2	2	
 form.of	function	1	2	
 full	function	1	1	
-gate	function	1	4	
+gate	function	1	6	
 gateway	function	1	1	
 handwritten	predicate	1	1	
 hash	function	1	13	
@@ -96,23 +96,23 @@ needs_human	predicate	1	4	NPL-13
 nil	meta	0	6	
 normalize	predicate	1	3	ONT-20
 orphan	predicate	1	1	AUD-02
-out	function	1	8	
+out	function	1	9	
 owner	function	1	1	
 paired	predicate	1	2	TID-10
 param	predicate	1	2	ONT-16
 parseable	predicate	1	3	NPL-11
 pass_all	predicate	1	2	TID-12
-passed	predicate	1	1	
+passed	predicate	1	2	
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plate	function	1	1	NPL-01
 producer	function	1	2	
 project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01
-pure	predicate	1	2	THM-04
+pure	predicate	1	3	THM-04
 readonly	predicate	1	3	AUD-06
 recompute	function	1	2	
-refs	function	1	1	
+refs	function	1	2	
 reject	predicate	1	2	GRA-12
 resolvable	predicate	1	2	RT-09
 reverse	predicate	2	1	
@@ -130,6 +130,7 @@ syms	function	1	2
 terms	function	1	4	
 tide.run	function	1	2	TID-14
 trace	function	1	4	
+unc	function	1	2	
 verdict	function	1	1	
 view	function	1	1	
 wave	predicate	2	1	TID-02

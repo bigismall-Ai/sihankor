@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "EVI04-01"
+fact = "EVI-04"
+expected = true
+note = "组件判过且门引用的证据也判过：守约。"
+[case.assign]
+c = "c1"
+pass = "pass"
+[[case.fn]]
+name = "passed"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+[[case.fn]]
+name = "refs"
+args = ["g1"]
+value = "e1"
+[[case.fn]]
+name = "ev"
+args = ["e1", "g1"]
+value = "pass"
+
+[[case]]
+id = "EVI04-02"
+fact = "EVI-04"
+expected = false
+note = "组件报通过，门引用的证据却判不过：违约。"
+[case.assign]
+c = "c2"
+pass = "pass"
+[[case.fn]]
+name = "passed"
+args = ["c2"]
+value = true
+[[case.fn]]
+name = "gate"
+args = ["c2"]
+value = "g2"
+[[case.fn]]
+name = "refs"
+args = ["g2"]
+value = "e2"
+[[case.fn]]
+name = "ev"
+args = ["e2", "g2"]
+value = "fail"
+
+[[case]]
+id = "EVI04-03"
+fact = "EVI-04"
+expected = true
+note = "组件没报通过、证据也认不出：禁令不启用。"
+[case.assign]
+c = "c3"
+pass = "pass"
+[[case.fn]]
+name = "passed"
+args = ["c3"]
+value = false
+[[case.fn]]
+name = "gate"
+args = ["c3"]
+value = "g3"
+[[case.fn]]
+name = "refs"
+args = ["g3"]
+value = "e3"
+[[case.fn]]
+name = "ev"
+args = ["e3", "g3"]
+value = "unknown"

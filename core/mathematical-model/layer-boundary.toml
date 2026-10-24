@@ -166,3 +166,11 @@ expression = "passed(c) → verdict(gate(c)) = pass"
 gloss = "组件要过，验收门必须判过。"
 derived_from = ["ONT-17"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-24"
+semantic_label = "纯设备不缩小不确定度"
+expression = "pure(d) → unc(out(d)) ≥ unc(consumed(d))"
+gloss = "纯设备只搬信息，出口不确定度不小于进口。"
+derived_from = ["THM-04"]
+axiom_context = ["AX-REP"]

@@ -55,6 +55,8 @@ pub struct Step {
     pub device: String,
     pub binds: Vec<Bind>,
     pub out: OutDecl,
+    /// 预测口径（plans.toml 的 predict 字段：world:*/expect:*——独立复算件读末台的期望面口径）。
+    pub predict: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -132,7 +134,11 @@ fn parse_step(row: &TVal, i: usize) -> CoreResult<Step> {
             }
         }
     }
-    Ok(Step { device, binds, out })
+    let predict = row
+        .get("predict")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    Ok(Step { device, binds, out, predict })
 }
 
 fn parse_component(name: &str, row: &TVal) -> CoreResult<Component> {
@@ -382,7 +388,7 @@ fn resolve_binding(
                 .find(|(n, _)| n == name)
                 .ok_or_else(|| CoreError::new(format!("参数 {name} 不在册（加载已验，执行面不应到）")))?;
             Ok((
-                Val { vtype: p.ptype.clone(), data: vdata_from_tval(&p.value)? },
+                Val { vtype: p.ptype.clone(), data: vdata_from_tval(&p.value)?, unc: None },
                 format!("param:{name}"),
             ))
         }
@@ -408,6 +414,8 @@ fn resolve_binding(
                             .map_get(field)
                             .cloned()
                             .ok_or_else(|| CoreError::new(format!("步 {k} 出口缺字段 {field}")))?,
+                        // 不确定度随流切传：从多字段值的 unc 里切单字段那份（ONT-24）
+                        unc: crate::devices::field_unc(&out.unc, field),
                     },
                     format!("s{k}.{field}"),
                 ))
@@ -445,11 +453,14 @@ pub fn evaluate_accepts(comp: &Component, final_val: &Val) -> String {
 }
 
 /// 跑一台组件一轮：事件照序入 ledger（batch 事件由调用方先落）。
+/// ONT-24（纯设备不缩小不确定度）在每条 dev.record 前断言，违者拒记；
+/// 验收吃证据（ONT-23＋EVI-04）：门判过且独立证据判过才过。
 pub fn exec_component(
     comp: &Component,
     task: &Task,
     world: &WorldDocs,
     ledger: &mut Ledger,
+    verifier: fn(&Component, &Task, &WorldDocs) -> CoreResult<crate::evidence::Evidence>,
 ) -> CoreResult<ExecResult> {
     let mut outputs: Vec<Val> = Vec::new();
     let mut records: Vec<StepRecord> = Vec::new();
@@ -480,13 +491,11 @@ pub fn exec_component(
             .ok_or_else(|| CoreError::new(format!("设备 {} 在铭牌但 Rust 实现缺席（七件之外）", st.device)))?;
         let ctx = Ctx2 { fixture_rel: &task.fixture_rel, fixture_name: &task.fixture_name, world };
         let out = run(&ins, &ctx)?;
-        let unc = match &out.data {
-            VData::Map(rows) => rows
-                .iter()
-                .find(|(k, _)| k == "不确定度")
-                .map(|(_, v)| v.to_jval())
-                .unwrap_or(JVal::Null),
-            _ => JVal::Null,
+        // ONT-24：出口不确定度包络 ≥ 进口包络，违者拒记（RUL preflight-screws §一）
+        assert_uncertainty_law(&st.device, &ins, &out)?;
+        let unc = match &out.unc {
+            None => JVal::Null,
+            Some(u) => u.to_jval(),
         };
         records.push(StepRecord {
             step: i,
@@ -527,7 +536,35 @@ pub fn exec_component(
     }
     let final_val = outputs.last().expect("steps 非空（加载已验）");
     let verdict = evaluate_accepts(comp, final_val);
-    let passed = verdict == "pass"; // ONT-23：验收不过不通过
+    // —— 证据族执法面（EVI-01/02/03；RUL preflight-screws §二）——
+    let evd = verifier(comp, task, world)?;      // 独立复算：不调用被验组件
+    if !["pass", "fail", "unknown"].contains(&evd.verdict.as_str()) {
+        return Err(CoreError::reject(
+            "EVI-01",
+            format!("证据判值 {:?} 不在三值闭集", evd.verdict),
+        ));
+    }
+    if evd.producer == comp.id || evd.producer == EXECUTOR {
+        return Err(CoreError::reject(
+            "EVI-02",
+            format!(
+                "证据生产者 {:?} 是担断言者（{}）或执行者（{}）——生产者不得自证",
+                evd.producer, comp.id, EXECUTOR
+            ),
+        ));
+    }
+    ledger.append(
+        // EVI-03：只存 id＋判定＋生产者，不存复算正文
+        "evidence",
+        JVal::Obj(vec![
+            ("task".into(), JVal::s(&task.id)),
+            ("component".into(), JVal::s(&comp.id)),
+            ("evidence".into(), JVal::s(&evd.id)),
+            ("verdict".into(), JVal::s(&evd.verdict)),
+            ("producer".into(), JVal::s(&evd.producer)),
+        ]),
+    )?;
+    let passed = verdict == "pass" && evd.verdict == "pass"; // ONT-23＋EVI-04
     ledger.append(
         "gate",
         JVal::Obj(vec![
@@ -535,6 +572,8 @@ pub fn exec_component(
             ("component".into(), JVal::s(&comp.id)),
             ("gate".into(), JVal::s(&comp.accepts.gate)),
             ("verdict".into(), JVal::s(&verdict)),
+            ("evidence".into(), JVal::s(&evd.id)),
+            ("evidence_verdict".into(), JVal::s(&evd.verdict)),
             ("passed".into(), JVal::Bool(passed)),
         ]),
     )?;
@@ -547,6 +586,25 @@ pub fn exec_component(
         verdict,
         passed,
     })
+}
+
+/// EVI-02：验收断言的执行者身份（网关执行面；与 Python gateway.EXECUTOR 同值）。
+pub const EXECUTOR: &str = "gateway";
+
+/// ONT-24 断言（dev.record 前执法，违者拒接带法源编号）：
+/// unc(out(d)) ≥ unc(consumed(d))（逐值包络比较——效应件空输入包络为 0，天然过）。
+pub fn assert_uncertainty_law(device: &str, ins: &Inputs, out: &Val) -> CoreResult<()> {
+    let env_out = crate::devices::unc_envelope(&out.unc);
+    let env_in = crate::devices::inputs_unc_max(ins);
+    if env_out < env_in {
+        return Err(CoreError::reject(
+            "ONT-24",
+            format!(
+                "{device} 出口不确定度包络 {env_out} < 进口包络 {env_in}（纯设备不缩小不确定度，违者拒记）"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// 执行上下文（devices::Ctx 的别名面——网关内组装，避免泛型传染）。
@@ -572,6 +630,7 @@ mod tests {
                 device: "search_keyword".into(),
                 binds: vec![],
                 out: OutDecl { otype: Some("命中列表".into()), fields: vec![] },
+                predict: Some("expect:hits".into()),
             }],
             accepts: Accepts {
                 gate: "g".into(),
@@ -586,15 +645,15 @@ mod tests {
         let hit = |file: &str, pos: i64| {
             VData::Map(vec![("file".into(), VData::Str(file.into())), ("pos".into(), VData::Int(pos))])
         };
-        let good = Val { vtype: "命中列表".into(), data: VData::List(vec![hit("a", 0), hit("a", 9)]) };
+        let good = Val { vtype: "命中列表".into(), data: VData::List(vec![hit("a", 0), hit("a", 9)]), unc: None };
         assert_eq!(evaluate_accepts(&comp, &good), "pass");
-        let empty = Val { vtype: "命中列表".into(), data: VData::List(vec![]) };
+        let empty = Val { vtype: "命中列表".into(), data: VData::List(vec![]), unc: None };
         assert_eq!(evaluate_accepts(&comp, &empty), "fail"); // nonempty
-        let wrong_type = Val { vtype: "判定".into(), data: VData::Str("pass".into()) };
+        let wrong_type = Val { vtype: "判定".into(), data: VData::Str("pass".into()), unc: None };
         assert_eq!(evaluate_accepts(&comp, &wrong_type), "fail"); // 型不符
         let no_field = Val { vtype: "命中列表".into(), data: VData::List(vec![VData::Map(vec![
             ("file".into(), VData::Str("a".into())),
-        ])]) };
+        ])]), unc: None };
         assert_eq!(evaluate_accepts(&comp, &no_field), "fail"); // 行缺 pos
         // equals 口径（clock_age_check 形）
         let eq_comp = Component {
@@ -609,9 +668,9 @@ mod tests {
             },
             ..comp.clone()
         };
-        let pass = Val { vtype: "判定".into(), data: VData::Str("pass".into()) };
+        let pass = Val { vtype: "判定".into(), data: VData::Str("pass".into()), unc: None };
         assert_eq!(evaluate_accepts(&eq_comp, &pass), "pass");
-        let fail = Val { vtype: "判定".into(), data: VData::Str("fail".into()) };
+        let fail = Val { vtype: "判定".into(), data: VData::Str("fail".into()), unc: None };
         assert_eq!(evaluate_accepts(&eq_comp, &fail), "fail");
     }
 
@@ -651,5 +710,48 @@ mod tests {
         let mut bad = plans.get("clock_age_check").unwrap().clone();
         bad.steps[1].out.otype = Some("钟读数".into());
         assert_eq!(check_wiring(&bad, &plates).unwrap_err().rule.as_deref(), Some("ONT-04"));
+    }
+
+    #[test]
+    fn uncertainty_law_and_evi02_rejects() {
+        // ONT-24：出口包络小于进口包络 → 拒（带法源编号）
+        let mut ins = Inputs::new();
+        ins.push("读数一", Val { vtype: "钟读数".into(), data: VData::Float(1042.75),
+                                unc: Some(VData::Float(0.05)) });
+        ins.push("读数二", Val { vtype: "钟读数".into(), data: VData::Float(1000.0),
+                                unc: Some(VData::Float(0.001)) });
+        let shrunk = Val { vtype: "偏差量".into(), data: VData::Float(42.75), unc: None };
+        assert_eq!(assert_uncertainty_law("diff_time", &ins, &shrunk).unwrap_err().rule.as_deref(),
+                   Some("ONT-24"));
+        let enveloped = Val { vtype: "偏差量".into(), data: VData::Float(42.75),
+                              unc: Some(VData::Float(0.05)) };
+        assert!(assert_uncertainty_law("diff_time", &ins, &enveloped).is_ok());
+
+        // EVI-02：组件自证（producer＝担断言者）→ exec 拒；网关自证（producer＝executor）同拒
+        let plans = load_plans(&root()).unwrap();
+        let comp = plans.get("clock_age_check").unwrap().clone();
+        let task = Task { id: "T1".into(), fixture_name: "clock".into(),
+                          fixture_rel: "py/ironbird/fixtures/clock.toml".into() };
+        let fixtures = crate::pcm::load_fixtures(&root()).unwrap();
+        let world: WorldDocs = fixtures
+            .iter()
+            .map(|f| (f.rel.clone(), f.doc.clone()))
+            .collect();
+        fn self_cert(_c: &Component, _t: &Task, _w: &WorldDocs) -> CoreResult<crate::evidence::Evidence> {
+            Ok(crate::evidence::Evidence {
+                id: "ev:selfcert".into(), verdict: "pass".into(),
+                producer: "clock_age_check".into() })   // producer＝担断言者（组件名）
+        }
+        let mut led = Ledger::new();
+        let err = exec_component(&comp, &task, &world, &mut led, self_cert).unwrap_err();
+        assert_eq!(err.rule.as_deref(), Some("EVI-02"));
+        // 正装验证器：EVI-01 三值判 pass，事件照序入账（evidence 在 gate 前）
+        let mut led2 = Ledger::new();
+        let res = exec_component(&comp, &task, &world, &mut led2, crate::evidence::verify).unwrap();
+        assert_eq!(res.verdict, "pass");
+        assert!(res.passed);
+        let kinds: Vec<&str> = led2.events.iter().map(|e| e.etype.as_str()).collect();
+        assert!(kinds.contains(&"evidence"));
+        assert_eq!(kinds.last(), Some(&"gate"));
     }
 }

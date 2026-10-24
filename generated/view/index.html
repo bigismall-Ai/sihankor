@@ -1,4 +1,4 @@
-<!-- source: identities@eaa9015863693908 template@vt:b2f7fbb88d925a6c -->
+<!-- source: identities@e43ed0d1708d441f template@vt:b2f7fbb88d925a6c -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@eaa9015863693908 template@vt:b2f7fbb88d925a6c · 公式 92 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@e43ed0d1708d441f template@vt:b2f7fbb88d925a6c · 公式 94 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>92</div><div class=k>公式</div></div>
+<div class=card><div class='n '>94</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>92</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>94</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -64,6 +64,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-ONT-21'><td><code>ONT-21</code></td><td>桥接两形</td><td><code>bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2</code><details><summary>人话</summary>两头格式不同、由换形件接上，就是桥。</details></td><td><code>si:f943c7389</code></td><td>✓ M-022</td><td>✓ B3-05</td><td>←<a class=backref href="#m-M-022">M-022</a></td></tr>
 <tr id='f-ONT-22'><td><code>ONT-22</code></td><td>执行必入账</td><td><code>exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L</code><details><summary>人话</summary>总台一跑，每台设备的进出都要记账。</details></td><td><code>si:93a83cb61</code></td><td>✓ M-098</td><td>✓ ONT22-01、ONT22-02、ONT22-03</td><td>←<a class=backref href="#m-M-098">M-098</a></td></tr>
 <tr id='f-ONT-23'><td><code>ONT-23</code></td><td>验收不过不通过</td><td><code>passed(c) → verdict(gate(c)) = pass</code><details><summary>人话</summary>组件要过，验收门必须判过。</details></td><td><code>si:80e4deead</code></td><td>✓ M-099</td><td>✓ ONT23-01、ONT23-02、ONT23-03</td><td>←<a class=backref href="#m-M-099">M-099</a></td></tr>
+<tr id='f-ONT-24'><td><code>ONT-24</code></td><td>纯设备不缩小不确定度</td><td><code>pure(d) → unc(out(d)) ≥ unc(consumed(d))</code><details><summary>人话</summary>纯设备只搬信息，出口不确定度不小于进口。</details></td><td><code>si:e5cf291b4</code></td><td>✓ M-100</td><td>✓ ONT24-01、ONT24-02、ONT24-03</td><td>←<a class=backref href="#m-M-100">M-100</a></td></tr>
 </table>
 <h2>潮汐事务（怎么跑、怎么回滚）　<code>tide-transaction</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -150,6 +151,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-EVI-01'><td><code>EVI-01</code></td><td>证据三值</td><td><code>ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown</code><details><summary>人话</summary>证据判一条断言，只有过、不过、认不出三值。</details></td><td><code>si:7b4e6ce02</code></td><td>✓ M-095</td><td>✓ EVI01-01、EVI01-02、EVI01-03</td><td>←<a class=backref href="#m-M-095">M-095</a></td></tr>
 <tr id='f-EVI-02'><td><code>EVI-02</code></td><td>生产者不得自证</td><td><code>producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)</code><details><summary>人话</summary>出证据的不能是担断言的，也不能是跑执行的。</details></td><td><code>si:f038d87ed</code></td><td>✓ M-096</td><td>✓ EVI02-01、EVI02-02、EVI02-03</td><td>←<a class=backref href="#m-M-096">M-096</a></td></tr>
 <tr id='f-EVI-03'><td><code>EVI-03</code></td><td>状态只存引用</td><td><code>evidence(state(x)) ⊆ refs(x)</code><details><summary>人话</summary>状态里的证据只存引用，不存正文。</details></td><td><code>si:aa06907d6</code></td><td>✓ M-097</td><td>✓ EVI03-01、EVI03-02</td><td>←<a class=backref href="#m-M-097">M-097</a></td></tr>
+<tr id='f-EVI-04'><td><code>EVI-04</code></td><td>验收吃证据</td><td><code>passed(c) → ev(refs(gate(c)), gate(c)) = pass</code><details><summary>人话</summary>组件要过，门引用的证据必须判过；没有证据同样不得过。</details></td><td><code>si:4b09f8b61</code></td><td>✓ M-101</td><td>✓ EVI04-01、EVI04-02、EVI04-03</td><td>←<a class=backref href="#m-M-101">M-101</a></td></tr>
 </table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
@@ -251,6 +253,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-097'><td><code>M-097</code></td><td>状态里的证据只存引用，不存正文。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-EVI-03"><code>EVI-03</code></a></td><td class=muted>出处：预研件 agent-framework/ARCHITECTURE_AXIOMS.md §2.6（工作区材料非法源，只作来历）；改写成解析器子集口径经通道入册（RUL iron-bird-laws）。</td></tr>
 <tr id='m-M-098'><td><code>M-098</code></td><td>总台跑组件，每台设备的调用都要进账本。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-22"><code>ONT-22</code></a></td><td class=muted>出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；GRA-02 只说血缘出自账本、未立调用必入账之约，TID-03 只盖潮汐步）。</td></tr>
 <tr id='m-M-099'><td><code>M-099</code></td><td>组件要判通过，验收门必须判过。</td><td>组件、验收</td><td class=ok>derived</td><td><a href="#f-ONT-23"><code>ONT-23</code></a></td><td class=muted>出处：铁鸟组件层缺口补条（RUL iron-bird-laws §一；ONT-17 只立挂门、未立门判不过之果）。</td></tr>
+<tr id='m-M-100'><td><code>M-100</code></td><td>纯设备算出的值，不确定度不会比吃进去的小：出口包络不小于进口包络（铁鸟 iron-bird-env 裁定 §四挂账缺口——不确定度只入账不传播；本条只立保守下界，传播公式候真实不确定度数据）。</td><td>不确定度</td><td class=ok>derived</td><td><a href="#f-ONT-24"><code>ONT-24</code></a></td><td class=muted></td></tr>
+<tr id='m-M-101'><td><code>M-101</code></td><td>组件要过验收，门状态里引用的那份独立证据必须判过；无证据或证据非 pass 一律不得过（证据族 EVI-01～03 的验收挂门消费者，铁鸟验收吃证口径）。</td><td>证据、验收</td><td class=ok>derived</td><td><a href="#f-EVI-04"><code>EVI-04</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

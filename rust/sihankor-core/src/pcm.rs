@@ -99,6 +99,7 @@ pub struct Fingerprints {
     pub plans: String,
     pub devices: String,
     pub gateway: String,
+    pub evidence: String,
     pub fixtures: Vec<(String, String)>, // (name, sha16)，按名序
     pub ironbird: String,
 }
@@ -114,6 +115,7 @@ pub fn source_fingerprints(root: &Path, fixtures: &[Fixture]) -> CoreResult<Fing
     let plans = sha16_file(&root.join("py/ironbird/plans.toml"))?;
     let devices = sha16_file(&root.join("py/ironbird/devices.py"))?;
     let gateway = sha16_file(&root.join("py/ironbird/gateway.py"))?;
+    let evidence = sha16_file(&root.join("py/ironbird/evidence.py"))?;
     let mut fx: Vec<(String, String)> = fixtures
         .iter()
         .map(|f| (f.name.clone(), sha16(&f.text)))
@@ -124,6 +126,7 @@ pub fn source_fingerprints(root: &Path, fixtures: &[Fixture]) -> CoreResult<Fing
         plans.clone(),
         devices.clone(),
         gateway.clone(),
+        evidence.clone(),
     ]
     .iter()
     .map(|s| s.as_str())
@@ -135,6 +138,7 @@ pub fn source_fingerprints(root: &Path, fixtures: &[Fixture]) -> CoreResult<Fing
         plans,
         devices,
         gateway,
+        evidence,
         fixtures: fx,
         ironbird: sha16(&joined),
     })
@@ -179,6 +183,7 @@ pub fn run_batch(root: &Path) -> CoreResult<BatchResult> {
             ("plans".into(), JVal::s(&src.plans)),
             ("devices".into(), JVal::s(&src.devices)),
             ("gateway".into(), JVal::s(&src.gateway)),
+            ("evidence".into(), JVal::s(&src.evidence)),
             (
                 "fixtures".into(),
                 JVal::Obj(
@@ -199,7 +204,7 @@ pub fn run_batch(root: &Path) -> CoreResult<BatchResult> {
         let comp = plans
             .get(cname)
             .ok_or_else(|| CoreError::new(format!("组件 {cname} 不在册（不应到）")))?;
-        let exec = exec_component(comp, task, &world, &mut ledger)?;
+        let exec = exec_component(comp, task, &world, &mut ledger, crate::evidence::verify)?;
         runs.push(TaskRun { task: task.clone(), component_id: cname.clone(), exec });
     }
     if !ledger.chain_verify()? {
@@ -244,6 +249,10 @@ fn render_report(
             "- 设备 py/ironbird/devices.py：`{}`｜网关 py/ironbird/gateway.py：`{}`（法源侧参考实现——本内核对其行为逐字节复刻）",
             src.devices, src.gateway
         ),
+        format!(
+            "- 证据件 py/ironbird/evidence.py：`{}`（independent_verifier，RUL preflight-screws）",
+            src.evidence
+        ),
         "- 夹具：".to_string()
             + &src
                 .fixtures
@@ -282,7 +291,7 @@ fn render_report(
         l.push(String::new());
         l.push(format!("- 息消：息 {}／消 {}", r.exec.flows, r.exec.ebbs));
         l.push(format!(
-            "- 验收：门 {}｜verdict {}｜passed={}（ONT-23：验收不过不通过）",
+            "- 验收：门 {}｜verdict {}｜passed={}（ONT-23＋EVI-04：门判过且独立证据判过才过；不确定度随流受 ONT-24 执法）",
             r.exec.gate_name,
             r.exec.verdict,
             if r.exec.passed { "是" } else { "否" }

@@ -7,7 +7,7 @@
 //! 红线：本 crate 零私设规则——装配册 py/ironbird/plans.toml、铭牌
 //! core/law/device-plates.toml、夹具 py/ironbird/fixtures/ 全部复用法源侧同一份数据，
 //! 口型与阈值不在 Rust 里复制第二份；行为全部对得上铁鸟法源编号
-//! （ONT-01/02/03/04/08/10/12/15/16/17/20/22/23＋TID-03/04＋EVI-01）。
+//! （ONT-01/02/03/04/08/10/12/15/16/17/20/22/23/24＋TID-03/04＋EVI-01/02/03/04）。
 //!
 //! 防腐层：外部 crate（sha2/toml）只出现在 [`boundary`]；核心模块自有类型
 //! （[`canon::JVal`]、[`data::TVal`]、[`devices::Val`]、[`ledger::Event`]）。
@@ -16,6 +16,7 @@ pub mod boundary;
 pub mod canon;
 pub mod data;
 pub mod devices;
+pub mod evidence;
 pub mod gateway;
 pub mod ledger;
 pub mod pcm;

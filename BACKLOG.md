@@ -17,7 +17,8 @@
 
 ## 核签自动化（多代理合议产出；D0 骨架已落＝RUL signoff-d0）
 
-- [x] 风险分级 D0～D5＋classify 纯函数（判据住配方）（2026-10-22 骨架批：判据全住政策件 core/law/signoff-policy.toml——机械信号词表闭集与代码双面绑、每档 all_absent／any_present 按文件罗列序 first-match、处置闭集 auto／packet／ruling、未命中从重；py/signoff.py 的 classify 只求值。D1 packet 收签流与 D2～D5 ruling 门流程候后续批：档位判据已立，流程未建）
+- [x] 风险分级 D0～D5＋classify 纯函数（判据住配方）（2026-10-22 骨架批：判据全住政策件 core/law/signoff-policy.toml——机械信号词表闭集与代码双面绑、每档 all_absent／any_present 按文件罗列序 first-match、处置闭集 auto／packet／ruling、未命中从重；py/signoff.py 的 classify 只求值。D2～D5 ruling 门流程候后续批：档位判据已立，流程未建）
+- [x] D1 packet 收签流（2026-10-24 首飞前地勤批落，RUL preflight-screws §三：signoff.py sign/reject 子命令落 human_signed/signoff_rejected 事件——带 policy 引用与 prev 链、无时间戳无随机、一包一决；政策 event_kinds 扩两员（政策修订走该裁定）；红线三→五（老包无签且非本批新建红＝git HEAD 机械判据、签事件指空红）；存量七包补签＋本批两包同批签讫；与 transcriber --sign 材料侧事件同构不同账（一记断言转移、一记包裁决，两侧各记各的））
 - [x] 签核包 build_packet 补全（2026-10-24 阶段一批 A 落，RUL signoff-packet：五件套＝变更清单／波及闭包（tide_poc.affect 正向消费者闭包）／查重比对（canon／canon_free 双规范形）／人话 lint 逐条／RT 四检（调 rt_check 四检面）；字段闭集住政策件 [packet] 段与代码双面绑；intake --write 落盘自动产包进 generated/model/signoff-packets/；红线三扩面包文件四查（字段闭集／五摘要重算／packet_hash／content_hash），篡改包内任一字段必红其一——负例六型各证红）
 - [x] 政策件 signoff-policy.toml＋auto_signed 事件（带政策哈希＋包哈希＋签前账本头）（2026-10-22 骨架批：政策哈希＝全文哈希机器派生、不写字面量；包哈希绑事件体可重算；签前账本头＝prev 链；台账 core/law/signoffs.ndjson append-only、无时间戳无随机）
 - [x] 大潮审计三条红线：无政策引用的签／引用过期政策版本／非 auto 档出现 auto（2026-10-22 骨架批，进 gates 第十一道门「核签」：判据——auto 档集合、每档容许变更种类、事件种类闭集、政策指纹——全从政策件读入，代码只求值；原「D4D5 出现 auto」按政策口径改为「非 auto 档出现 auto」，现行＝D0 之外全档）
@@ -40,6 +41,7 @@
 - [ ] 呈现派生面公式化（Mermaid／严格文档的 D 三规矩入册）
 - [ ] 意图层续入册（首批已落：intent.toml 建书、INT-01～06 经 intake 通道入库、RUL intent-entry 已签，26091d4 批落；余项＝识别侧原语与导出件续批入册）
 - [x] Rust 核心（2026-10-24 阶段四落，RUL rust-core-v0：运行时内核 v0＝设备七件照铭牌＋网关唯一组合点执法＋账本哈希链逐字节复刻＋PCM 执行，rust/sihankor-core；同一夹具、同一装配册，Rust 账本与铁鸟 Python 账本逐事件哈希一致且整本逐字节一致（4 任务 52 事件偏差 0）；对表执法面 py/ironbird/crosscheck.py 进 gates 第十五道「真机对表」门；身份派生与公式解析暂留 Python 法源侧候 v1）
+- [x] 首飞前三螺丝（铁鸟批与总汇报挂账三缺口）（2026-10-24 落，RUL preflight-screws：①ONT-24 纯设备不缩小不确定度（只立下界不立传播公式，unc 扩册）经通道入册，值带 unc 槽随流传播、网关 dev.record 前断言违者拒记，Python／Rust 双侧同步、第十五道门对表 56 事件零偏差逐字节一致——收口 RUL iron-bird-env §五「不确定度只入账不传播」缺口；②EVI-04 验收吃证据入册＋新设备 independent_verifier 独立复算自夹具期望面（不调被验组件）产三值判定、账本事件闭集五型→六型（evidence 只存引用）、gate 吃证据（无证据或非 pass 不得过）、PCM 报告证据节、负例双证（自证拒 EVI-02／指空红 EVI-03）——收口证据族执法面缺口；③D1 收签流见核签自动化节。词册补不确定度；存量公式零指纹漂移 92→94 只新增）
 
 ## 公理升格（axiom-upgrade 裁定待签；分诊账随批落盘）
 

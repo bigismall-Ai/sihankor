@@ -9,6 +9,9 @@
   · ONT-20（归一即输出规范且幂等）：normalize_text 归一再归一不变（自证面机械断言）；
   · THM-04（组件纯 ⟺ 每台设备纯）：pure(x) 正式定义候办，自证面以
     「纯件同输入两跑输出逐字同」最小口径执行；
+  · ONT-24（纯设备不缩小不确定度）：值带 unc 槽随流传播（None＝零起步；
+    效应件读世界所得入槽，纯件出口＝进口包络 inherit_unc——满足律的最小选择），
+    网关在 dev.record 时断言该律（RUL preflight-screws §一）；
   · EVI-01（证据三值）：threshold_gate 判值口径同证据三值常量（本门只出 pass／fail）；
   · NPL-01（铭牌三格）／NPL-02（同口同规格登记即拒）：登记门自证机械断言。
 效应件按「记录不重算」：读到的原始值连同不确定度一并入值（网关照 ONT-22 入账）。
@@ -39,14 +42,21 @@ class DeviceError(Exception):
 
 
 # ==========================================================================
-# 一、值：带口型的匣子（口型＝plans.toml 装配声明的型；canon 供哈希链入账）
+# 一、值：带口型与不确定度的匣子（口型＝plans.toml 装配声明的型；canon 供哈希链入账）
 # ==========================================================================
 class Val:
-    __slots__ = ("type", "data")
+    """值匣子：type（口型）＋data（载荷）＋unc（不确定度，随流传播——ONT-24）。
 
-    def __init__(self, type_: str, data):
+    unc 的形（闭集）：None＝零不确定度；float＝单值不确定度；
+    dict{字段名: float}＝多字段值各自的不确定度（效应件读世界所得，如 clock_pair 双源）。
+    """
+
+    __slots__ = ("type", "data", "unc")
+
+    def __init__(self, type_: str, data, unc=None):
         self.type = type_
         self.data = data
+        self.unc = unc
 
 
 def _canon_data(d):
@@ -60,8 +70,11 @@ def _canon_data(d):
 
 
 def canon_val(v: Val) -> str:
-    """值的规范文本：口型＋载荷，键序确定——同一值必得同一串（哈希链的前提）。"""
-    return json.dumps({"type": v.type, "data": _canon_data(v.data)},
+    """值的规范文本：口型＋载荷＋不确定度，键序确定——同一值必得同一串（哈希链的前提）。
+
+    unc 恒占一键（None 记 null）：不确定度随值入哈希面，ONT-24 的执法对表才闭得住。
+    """
+    return json.dumps({"type": v.type, "data": _canon_data(v.data), "unc": _canon_data(v.unc)},
                       ensure_ascii=False, sort_keys=True)
 
 
@@ -73,6 +86,56 @@ def hash_inputs(ins: dict) -> str:
     """ONT-22 的 hash(consumed(d))：整把输入（槽名→值）压一条。"""
     return tp.sha16(json.dumps({k: canon_val(v) for k, v in ins.items()},
                                ensure_ascii=False, sort_keys=True))
+
+
+# —— 不确定度传播口径（ONT-24 执法面；RUL preflight-screws §一）——
+# 只立「不缩小」（unc(out) ≥ unc(consumed) 的包络比较），不立传播公式：
+# 设备侧输出取「进口不确定度的包络（逐值取最大）」＝满足律的最小选择，
+# RSS 等真实传播公式候真实不确定度数据再修法。
+def unc_envelope(unc) -> float:
+    """不确定度的包络（元语言数值，可比大小）：None→0；float→自身；dict→逐键最大。"""
+    if unc is None:
+        return 0.0
+    if isinstance(unc, dict):
+        return max((float(v) for v in unc.values()), default=0.0)
+    return float(unc)
+
+
+def inputs_unc_max(ins: dict) -> float:
+    """unc(consumed(d)) 的包络：整把输入逐值取最大（空输入＝0，效应件天然过）。"""
+    return max((unc_envelope(v.unc) for v in ins.values()), default=0.0)
+
+
+def field_unc(parent_unc, field: str):
+    """从多字段值的不确定度里切出单字段那份（dict 才有；None/float 切不出＝None）。"""
+    if isinstance(parent_unc, dict) and field in parent_unc:
+        return parent_unc[field]
+    return None
+
+
+def inherit_unc(ins: dict):
+    """非效应件出口不确定度＝进口包络（ONT-24 最小选择：不缩小、不加码）；
+    包络为零记 None（零不确定度起步）。"""
+    env = inputs_unc_max(ins)
+    return None if env == 0 else env
+
+
+def expect_face_value(src: str, doc: dict, fixture_name: str) -> Val:
+    """夹具期望面读法（expect:* 闭集）：纯件定值，可由法源口径机械算出、造夹具时记录在案。
+
+    预测侧（pcm.predict_step_value）与独立复算件（evidence.verify）共用这一处实现——
+    两侧都独立于实测面（都不跑设备代码），一处实现防两侧漂移。
+    """
+    if src == "expect:normalized":
+        return Val("Text", {"file": fixture_name, "text": doc["expect"]["normalized"]})
+    if src == "expect:hits":
+        return Val("命中列表", [{"file": h["file"], "pos": h["pos"]}
+                               for h in doc["expect"]["hits"]])
+    if src == "expect:age":
+        return Val("偏差量", doc["expect"]["age"])
+    if src == "expect:verdict":
+        return Val("判定", doc["expect"]["verdict"])
+    raise ValueError(f"期望面口径 {src!r} 不在闭集（expect:normalized/hits/age/verdict）")
 
 
 # ==========================================================================
@@ -139,7 +202,7 @@ def dev_read_bytes(inputs: dict, ctx: dict) -> Val:
     out = b"".join(data[i:i + CHUNK] for i in range(0, len(data), CHUNK))  # 逐段读
     if out != data:
         raise DeviceError("分段拼回与整读不一致（不改内容之自检红）")
-    return Val("Bytes", {"file": src.data["name"], "raw": out})
+    return Val("Bytes", {"file": src.data["name"], "raw": out}, inherit_unc(inputs))
 
 
 def _normalize(text: str) -> str:
@@ -153,7 +216,7 @@ def dev_normalize_text(inputs: dict, ctx: dict) -> Val:
     norm = _normalize(b.data["raw"].decode("utf-8"))
     if _normalize(norm) != norm:
         raise DeviceError("归一不幂等（ONT-20）")
-    return Val("Text", {"file": b.data["file"], "text": norm})
+    return Val("Text", {"file": b.data["file"], "text": norm}, inherit_unc(inputs))
 
 
 def dev_search_keyword(inputs: dict, ctx: dict) -> Val:
@@ -167,7 +230,7 @@ def dev_search_keyword(inputs: dict, ctx: dict) -> Val:
             break
         hits.append({"file": t["file"], "pos": j})
         i = j + len(kw)
-    return Val("命中列表", hits)
+    return Val("命中列表", hits, inherit_unc(inputs))
 
 
 def dev_search_keyword_drift(inputs: dict, ctx: dict) -> Val:
@@ -184,7 +247,8 @@ def dev_search_keyword_drift(inputs: dict, ctx: dict) -> Val:
 
 
 def dev_clock_pair(inputs: dict, ctx: dict) -> Val:
-    """clock_pair（效应：nil → 钟读数对）——一次读本地钟与原子钟并归一对齐；记录不重算。"""
+    """clock_pair（效应：nil → 钟读数对）——一次读本地钟与原子钟并归一对齐；记录不重算。
+    双源读数的不确定度随值入 unc 槽（ONT-24：效应件读世界，世界带来不确定度）。"""
     if inputs:
         raise DeviceError("clock_pair 无输入口（ONT-08／ONT-12）")
     doc = _read_world(ctx["fixture_rel"])
@@ -193,19 +257,22 @@ def dev_clock_pair(inputs: dict, ctx: dict) -> Val:
     c = doc["clock"]
     return Val("钟读数对", {
         "本地钟读数": c["local"], "原子钟读数": c["atomic"], "对齐偏差": c["offset"],
-        "不确定度": {"本地钟读数": c["local_unc"], "原子钟读数": c["atomic_unc"]},
-    })
+    }, unc={"本地钟读数": c["local_unc"], "原子钟读数": c["atomic_unc"]})
 
 
 def dev_diff_time(inputs: dict, ctx: dict) -> Val:
-    """diff_time（计算件：(读数一, 读数二) → 偏差量）——纯减法，不做任何校准动作。"""
-    return Val("偏差量", abs(inputs["读数一"].data - inputs["读数二"].data))
+    """diff_time（计算件：(读数一, 读数二) → 偏差量）——纯减法，不做任何校准动作；
+    出口不确定度＝进口包络（ONT-24 最小选择：不缩小、不加码）。"""
+    return Val("偏差量", abs(inputs["读数一"].data - inputs["读数二"].data),
+               inherit_unc(inputs))
 
 
 def dev_threshold_gate(inputs: dict, ctx: dict) -> Val:
     """threshold_gate（计算件：(数值, 阈值) → 判定）——纯比较，不碰被测的东西；
-    判值口径同证据三值常量（EVI-01；本门纯比较，只出 pass／fail）。"""
-    return Val("判定", "pass" if inputs["数值"].data < inputs["阈值"].data else "fail")
+    判值口径同证据三值常量（EVI-01；本门纯比较，只出 pass／fail）；
+    出口不确定度＝进口包络（判定随被测值携带的不确定度保守传播，ONT-24）。"""
+    return Val("判定", "pass" if inputs["数值"].data < inputs["阈值"].data else "fail",
+               inherit_unc(inputs))
 
 
 REGISTRY: dict[str, object] = {
@@ -321,8 +388,8 @@ def _attest_clock_pair(fixtures, run) -> list[tuple[str, bool, str]]:
          and d["对齐偏差"] == c["offset"], ""),
         ("归一对齐：对齐偏差＝本地−原子",
          d["对齐偏差"] == d["本地钟读数"] - d["原子钟读数"], ""),
-        ("不确定度随值入账（双源各带）",
-         d["不确定度"] == {"本地钟读数": c["local_unc"], "原子钟读数": c["atomic_unc"]}, ""),
+        ("不确定度随值入 unc 槽（双源各带，ONT-24）",
+         v.unc == {"本地钟读数": c["local_unc"], "原子钟读数": c["atomic_unc"]}, ""),
     ]
 
 
@@ -330,18 +397,25 @@ def _attest_diff_time(_fixtures, run) -> list[tuple[str, bool, str]]:
     v = run({"读数一": Val("钟读数", 1042.75), "读数二": Val("钟读数", 1000.0)}, {})
     v2 = run({"读数一": Val("钟读数", 1000.0), "读数二": Val("钟读数", 1042.75)}, {})
     v3 = run({"读数一": Val("钟读数", 42.0), "读数二": Val("钟读数", 42.0)}, {})
+    u = run({"读数一": Val("钟读数", 1042.75, unc=0.05),
+             "读数二": Val("钟读数", 1000.0, unc=0.001)}, {})          # 夹具钟的双源口径
     return [("纯减法：|a−b|，交换律成立，自身差为零",
-             v.data == 42.75 and v2.data == 42.75 and v3.data == 0, "")]
+             v.data == 42.75 and v2.data == 42.75 and v3.data == 0, ""),
+            ("不确定度传播（ONT-24）：出口包络＝进口包络 max(0.05, 0.001)＝0.05，不缩小",
+             u.unc == 0.05 and unc_envelope(u.unc) >= 0.05, f"unc={u.unc}")]
 
 
 def _attest_threshold_gate(_fixtures, run) -> list[tuple[str, bool, str]]:
     g = run({"数值": Val("偏差量", 42.75), "阈值": Val("数值", 60.0)}, {})
     eq = run({"数值": Val("偏差量", 60.0), "阈值": Val("数值", 60.0)}, {})
     gt = run({"数值": Val("偏差量", 60.1), "阈值": Val("数值", 60.0)}, {})
+    u = run({"数值": Val("偏差量", 42.75, unc=0.05), "阈值": Val("数值", 60.0)}, {})
     return [("纯比较：小于过、等于不过、大于不过（age<阈值严格）",
              g.data == "pass" and eq.data == "fail" and gt.data == "fail", ""),
             ("判值口径同证据三值常量（EVI-01：只出三值之一）",
-             g.data in ("pass", "fail", "unknown"), "")]
+             g.data in ("pass", "fail", "unknown"), ""),
+            ("判定随流携带不确定度（ONT-24）：出口包络＝被测值包络 0.05，参数零不确定度",
+             u.unc == 0.05 and unc_envelope(u.unc) >= 0.05, f"unc={u.unc}")]
 
 
 def attest_registry(plates: dict, all_plates: dict) -> list[tuple[str, bool, str]]:

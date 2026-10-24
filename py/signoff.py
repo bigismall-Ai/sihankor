@@ -2,8 +2,12 @@
 """核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。
 
 用法：
-    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账与包仓三红线
-退出码：0＝全绿；1＝有红；2＝用法错或工具异常。
+    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账与包仓五红线
+    python3 py/signoff.py sign <packet_hash> --by <签名人> --reason <理由>
+                                  # D1 收签流：人签一个 packet 档签核包（RUL preflight-screws §三）
+    python3 py/signoff.py reject <packet_hash> --by <签名人> --reason <理由>
+                                  # 驳包：同样落台账（一包一决）
+退出码：0＝全绿/已落账；1＝有红/拒签；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
 判据全部住政策件 core/law/signoff-policy.toml（数据），代码只求值：
@@ -28,13 +32,20 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
                              core/law/signoffs.ndjson 追加 auto_signed 事件
   check()                     扫台账与包仓执行三红线
 
-三红线（进 gates 核签门）：
+三红线（进 gates 核签门）扩为五（RUL preflight-screws §三）：
   一、无政策引用（缺 id／缺版本）或政策版本对不上盘上政策件 → 红；
   二、非 auto 档（按政策件求值，现行＝D0 之外全档）出现 auto_signed，
       或事件内变更种类越出所签档政策容许的种类 → 红；
-  三、packet_hash 重复（同包双签）／与事件体字段重算不符（事件被改）／
+  三、packet_hash 重复（同包双签）／（auto_signed）与事件体字段重算不符（事件被改）／
       prev 链（签前账本头）断 → 红；包仓逐包四查——篡改包内任一字段
-      （五件任一件、身份对比表、basis、字段闭集）重算必不符 → 红。
+      （五件任一件、身份对比表、basis、字段闭集）重算必不符 → 红；
+  四、packet 档（现行 D1）包无签/驳事件且非本批新建（git HEAD 已收录）→ 红；
+  五、签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红。
+
+sign <packet_hash>（RUL preflight-screws §三）：D1 档包产出后的「人签」动作——
+  落 human_signed 事件（带 policy 引用与 prev 链，无时间戳无随机）；reject 同理落
+  signoff_rejected（理由必填）；一包一决。与 transcriber --sign 的材料侧事件
+  同构不同账（材料侧 logged 记断言转正、签核侧 human_signed 记包裁决，两侧各记各的）。
 
 事件与包均无时间戳、无随机：同一变更集在相同政策与相同账本头下重放，字节确定。
 限度（RUL signoff-d0 §四）：台账自查可证范围＝事件自洽性＋政策对表，
@@ -60,6 +71,10 @@ GENESIS = "0" * 16
 EVENT_KEYS = frozenset(
     {"kind", "policy", "tier", "disposition", "basis", "changes", "prev", "packet_hash"})
 BODY_KEYS = ("policy", "tier", "disposition", "basis", "changes")
+# 人签/驳事件（D1 收签流，RUL preflight-screws §三）：字段闭集——无时间戳无随机。
+HUMAN_EVENT_KEYS = frozenset(
+    {"kind", "policy", "packet_hash", "signer", "reason", "prev"})
+HUMAN_KINDS = frozenset({"human_signed", "signoff_rejected"})
 
 # 代码可产的机械信号（闭集）——与政策件 [signals] 双面绑，恰等才肯载。
 SIGNALS = frozenset({
@@ -217,6 +232,11 @@ def load_policy(path: Path = DEFAULT_POLICY) -> dict:
 def auto_tiers(pol: dict) -> dict[str, dict]:
     """政策里处置＝auto 的档位（现行＝D0；由政策求值，不写死）。"""
     return {t["id"]: t for t in pol["tier"] if t["disposition"] == "auto"}
+
+
+def packet_tiers(pol: dict) -> dict[str, dict]:
+    """政策里处置＝packet 的档位（现行＝D1；人签收签流只对这类档，由政策求值）。"""
+    return {t["id"]: t for t in pol["tier"] if t["disposition"] == "packet"}
 
 
 # ==========================================================================
@@ -586,6 +606,90 @@ def packet_store(policy: dict | None = None) -> Path:
     return ROOT / pol["packet"]["store"]
 
 
+# ==========================================================================
+# 四之二、D1 收签流（RUL preflight-screws §三）：人签/驳落 signoffs.ndjson
+#   ——与 transcriber --sign 的材料侧事件同构不同账（材料侧 logged 记断言转正，
+#   本侧 human_signed/signoff_rejected 记包裁决；两侧各记各的，互不代签）。
+# ==========================================================================
+def _scan_packets(packet_dir: Path) -> dict[str, tuple[str, dict]]:
+    """包仓扫成 {packet_hash: (tag, doc)}；坏包（读不了）不入表，红线三包面另有红。"""
+    out: dict[str, tuple[str, dict]] = {}
+    if not packet_dir.is_dir():
+        return out
+    for path in sorted(packet_dir.glob("*.json")):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if isinstance(doc.get("packet_hash"), str):
+            out[doc["packet_hash"]] = (path.stem, doc)
+    return out
+
+
+def sign_packet(packet_hash: str, by: str, reason: str,
+                kind: str = "human_signed",
+                ledger_path: Path = DEFAULT_LEDGER,
+                policy: dict | None = None,
+                packet_dir: Path | None = None) -> dict:
+    """人签（human_signed）／驳（signoff_rejected）一个 D1 签核包，落台账一行。
+
+    拒签一律零落账：包不在仓／包四查红／档位处置非 packet（auto 机器自签、
+    ruling 走裁定，不对口）／同包已有签/驳事件（一包一决）／缺签名人／驳缺理由。
+    事件无时间戳无随机：{kind, policy{id,version}, packet_hash, signer, reason, prev}。
+    """
+    if kind not in HUMAN_KINDS:
+        return {"decision": "REFUSED", "reason": f"事件种类 {kind!r} 不在收签流闭集"}
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {"decision": "REFUSED", "reason": f"政策不在场或不合口径：{e}"}
+    if not str(by).strip():
+        return {"decision": "REFUSED", "reason": "缺签名人（人签不得无名）"}
+    if not str(reason).strip():
+        return {"decision": "REFUSED",
+                "reason": "缺理由（签/驳都必须留一句为什么，台账不收空头支票）"}
+    store = packet_dir if packet_dir is not None else packet_store(pol)
+    packets = _scan_packets(store)
+    if packet_hash not in packets:
+        return {"decision": "REFUSED",
+                "reason": f"packet_hash {packet_hash} 不在包仓（先经 intake --write 产包）"}
+    tag, doc = packets[packet_hash]
+    bad = check_packet_file(doc, tag)
+    if bad:
+        return {"decision": "REFUSED", "reason": f"包 {tag} 四查红：{'；'.join(bad[:3])}"}
+    ptiers = packet_tiers(pol)
+    if doc.get("tier") not in ptiers:
+        return {"decision": "REFUSED",
+                "reason": f"包档 {doc.get('tier')!r} 处置非 packet"
+                          f"（收签流只对 {sorted(ptiers)} 档；auto 机器自签、ruling 走裁定）"}
+    events, _bad_lines = load_events(ledger_path)
+    for ev in events:
+        if (ev.get("kind") in HUMAN_KINDS and ev.get("packet_hash") == packet_hash):
+            return {"decision": "REFUSED",
+                    "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口）"}
+    prev = events[-1]["packet_hash"] if events else GENESIS
+    ev = {"kind": kind,
+          "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+          "packet_hash": packet_hash, "signer": str(by).strip(),
+          "reason": str(reason).strip(), "prev": prev}
+    with open(ledger_path, "a", encoding="utf-8") as f:
+        f.write(_canon(ev) + "\n")
+    return {"decision": "SIGNED" if kind == "human_signed" else "REJECTED", "event": ev}
+
+
+def _git_committed(rel_path: str) -> bool:
+    """「非本批新建」的机械判据：git HEAD 里已收录＝老包（RUL preflight-screws §三）。
+    HEAD 无此文件＝本批新建（豁免红线四）；git 不可用按老包从重（fail-closed）。"""
+    import subprocess
+    try:
+        proc = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "--name-only",
+                               "HEAD", "--", rel_path],
+                              capture_output=True, text=True, timeout=30)
+        return proc.returncode == 0 and bool(proc.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
 def write_packet_file(packet: dict, name: str, policy: dict | None = None) -> Path:
     """把签核包写进包仓（intake --write 落盘成功后自动调；JSON 排键确定，字节可重放）。"""
     store = packet_store(policy)
@@ -652,16 +756,21 @@ def check_packets(packet_dir: Path | None = None,
 
 
 # ==========================================================================
-# 五、check：扫台账执行三红线（判据从政策件读入，代码只求值）
+# 五、check：扫台账执行五红线（判据从政策件读入，代码只求值）
 # ==========================================================================
 def check(ledger_path: Path = DEFAULT_LEDGER,
           policy: dict | None = None,
-          packet_dir: Path | None = None) -> tuple[list[str], dict]:
-    """返回（问题列表，统计）。空列表＝三红线零红。
+          packet_dir: Path | None = None,
+          is_committed=None) -> tuple[list[str], dict]:
+    """返回（问题列表，统计）。空列表＝五红线零红。
 
     红线一：无政策引用或政策版本对不上盘上政策件；
     红线二：非 auto 档出现 auto_signed 或变更种类越档；
-    红线三：packet_hash 重复／与重算不符／prev 链断；包仓逐包四查（RUL signoff-packet）。
+    红线三：packet_hash 重复／（auto_signed）与重算不符／prev 链断；
+            包仓逐包四查（RUL signoff-packet）；
+    红线四（RUL preflight-screws §三）：packet 档（现行 D1）包无签/驳事件
+            且非本批新建（is_committed 判 git HEAD，注入面供夹具）→ 红；
+    红线五：签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红。
     """
     try:
         pol = policy if policy is not None else load_policy()
@@ -671,7 +780,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     events, problems = load_events(ledger_path)
     seen: dict[str, int] = {}
     prev = GENESIS
-    n_auto = 0
+    n_auto = n_human = 0
     for i, ev in enumerate(events):
         tag = f"#{i}"
         kind = ev.get("kind")
@@ -680,7 +789,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         # —— 红线一：政策引用对上盘上政策件 ——
         pref = ev.get("policy")
         if not (isinstance(pref, dict) and pref.get("id") and pref.get("version")):
-            problems.append(f"{tag} auto_signed 无政策引用（缺 id 或版本）")
+            problems.append(f"{tag} 事件无政策引用（缺 id 或版本）")
         else:
             if pref["id"] != pol["policy"]["id"]:
                 problems.append(f"{tag} 政策 id 对不上（签 {pref['id']}，盘 {pol['policy']['id']}）")
@@ -715,24 +824,60 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                     and all(isinstance(c, dict) and c.get("fact_id")
                             and isinstance(c.get("kinds"), list) for c in chs)):
                 problems.append(f"{tag} 事件体不合 schema（changes 缺 fact_id／kinds）")
-        # —— 红线三：packet_hash 查重、重算、prev 链 ——
+        # —— 红线三：packet_hash 查重、（auto_signed）重算、prev 链 ——
         ph = ev.get("packet_hash")
         if ph in seen:
             problems.append(f"{tag} packet_hash 重复（与 #{seen[ph]} 同包双签）")
         else:
             seen[ph] = i
-        body = _hashed_body(ev.get("policy"), ev.get("tier"), ev.get("disposition"),
-                            ev.get("basis"), ev.get("changes"))
-        if ph != _packet_hash(body):
-            problems.append(f"{tag} packet_hash 与重算不符（事件体被改或哈希伪造）")
+        if kind == "auto_signed":
+            # 事件体五件重算只对 auto_signed（人签事件的包体红查住红线五＋包仓四查）
+            body = _hashed_body(ev.get("policy"), ev.get("tier"), ev.get("disposition"),
+                                ev.get("basis"), ev.get("changes"))
+            if ph != _packet_hash(body):
+                problems.append(f"{tag} packet_hash 与重算不符（事件体被改或哈希伪造）")
+        elif kind in HUMAN_KINDS:
+            # —— 红线五前半：人签事件体 schema ——
+            n_human += 1
+            if set(ev) != HUMAN_EVENT_KEYS:
+                problems.append(f"{tag} {kind} 事件体不合 schema（字段闭集 "
+                                f"{sorted(HUMAN_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            if not str(ev.get("signer", "")).strip():
+                problems.append(f"{tag} {kind} 缺签名人")
+            if kind == "signoff_rejected" and not str(ev.get("reason", "")).strip():
+                problems.append(f"{tag} signoff_rejected 缺理由")
         if ev.get("prev") != prev:
             problems.append(f"{tag} prev 链断（对不上前一事件 packet_hash／签前账本头）")
         prev = ph
     # —— 红线三·包仓面：逐包四查（篡改包内任一字段必红其一）——
     packet_problems, n_packets = check_packets(packet_dir, pol)
     problems += packet_problems
+    # —— 红线四／五（RUL preflight-screws §三）：D1 收签流 ——
+    store = packet_dir if packet_dir is not None else packet_store(pol)
+    packets = _scan_packets(store)
+    committed = is_committed if is_committed is not None else _git_committed
+    decided = {ev.get("packet_hash") for ev in events if ev.get("kind") in HUMAN_KINDS}
+    # 红线五后半：签/驳事件指空（引用的 packet_hash 不在包仓）
+    for i, ev in enumerate(events):
+        if ev.get("kind") in HUMAN_KINDS and ev.get("packet_hash") not in packets:
+            problems.append(f"#{i} {ev.get('kind')} 引用的 packet_hash "
+                            f"{ev.get('packet_hash')!r} 不在包仓（指空）")
+    ptiers = packet_tiers(pol)
+    unsigned_old = []
+    for ph, (tag, doc) in sorted(packets.items(), key=lambda kv: kv[1][0]):
+        if doc.get("tier") in ptiers and ph not in decided:
+            rel = (store / f"{tag}.json").relative_to(ROOT).as_posix() \
+                if (store / f"{tag}.json").is_relative_to(ROOT) else f"{tag}.json"
+            if committed(rel):
+                unsigned_old.append(tag)
+    if unsigned_old:
+        problems.append(f"packet 档（{sorted(ptiers)}）包无签/驳事件且非本批新建："
+                        f"{'、'.join(unsigned_old)}（人点头入台账：signoff.py sign/reject）")
     stats = {"events": len(events), "auto_signed": n_auto,
-             "auto_tiers": sorted(autos), "policy_version": pol["_version"],
+             "human_signed": sum(1 for e in events if e.get("kind") == "human_signed"),
+             "signoff_rejected": sum(1 for e in events if e.get("kind") == "signoff_rejected"),
+             "auto_tiers": sorted(autos), "packet_tiers": sorted(ptiers),
+             "policy_version": pol["_version"],
              "packets": n_packets, "packet_store": pol["packet"]["store"]}
     return problems, stats
 
@@ -827,20 +972,20 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             and ev["basis"]["facts"] == n and ev["basis"]["identities_stable"] == n
             and all(k in ev["basis"] for k in BASIS_DIGEST_KEYS),
             _canon(sorted(ev)))
-        problems, _stats = check(led, pol)
+        problems, _stats = check(led, pol, is_committed=lambda _rel: False)
         rec("D0 正例·三红线零", not problems, "；".join(problems[:3]))
         sign_d0(before, after, pol, led2)
         rec("同夹具两签字节同（确定性可重放）",
             led.read_bytes() == led2.read_bytes())
         sign_d0(before, after, pol, led)  # 同包双签 → 红线三
-        p2, _ = check(led, pol)
+        p2, _ = check(led, pol, is_committed=lambda _rel: False)
         rec("红线三可杀·同包双签即红", any("重复" in x for x in p2), "；".join(p2[:3]))
         lines = led.read_text(encoding="utf-8").splitlines()
         ev_t = json.loads(lines[0])
         ev_t["basis"]["facts"] = n - 1                      # 篡改事件体一字
         tam = td / "tampered.ndjson"
         tam.write_text(_canon(ev_t) + "\n" + "\n".join(lines[1:]) + "\n", encoding="utf-8")
-        p3, _ = check(tam, pol)
+        p3, _ = check(tam, pol, is_committed=lambda _rel: False)
         rec("红线三可杀·篡改事件体重算不符", any("重算不符" in x for x in p3),
             "；".join(p3[:3]))
         ev_chain = _build_event(ev["policy"], "D0", "auto", ev["basis"],
@@ -910,6 +1055,97 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("包仓负例面·坏包七个只红坏包不误伤真包",
             nb == 7 and not any("FIXTURE-D0" in x for x in all_bad),
             f"{nb} 包；真包被误伤={any('FIXTURE-D0' in x for x in all_bad)}")
+
+    # —— D1 收签流正负例（RUL preflight-screws §三；全部临时目录，不碰生产台账）——
+    after_add = copy.deepcopy(before)
+    after_add["facts"]["EVI-98"] = {                       # 仅新增一条 → D1（处置 packet）
+        "expression": "a = a", "axiom_context": [], "derived_from": [],
+        "identity": "si:" + "a" * 16, "tier": "alpha_normalized",
+        "label": "测试新增", "gloss": "测试用新增公式，收签流夹具。"}
+    cls_add = classify(before, after_add, pol)
+    rec("D1 正例·仅新增公式判 D1（处置 packet）",
+        cls_add["tier"] == "D1" and cls_add["disposition"] == "packet",
+        f"tier={cls_add['tier']} disposition={cls_add['disposition']}")
+    packet1 = build_packet(before, after_add, cls_add, pol)
+    ph1 = packet1["packet_hash"]
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        store = td / "signoff-packets"
+        store.mkdir(parents=True, exist_ok=True)
+        (store / "D1-FIXTURE.json").write_text(
+            json.dumps(packet1, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led = td / "signoffs.ndjson"
+        r = sign_packet(ph1, by="夹具签名人", reason="D1 收签流正例：人签落账", ledger_path=led,
+                        policy=pol, packet_dir=store)
+        rec("D1 正例·sign 落 human_signed（一行、字段闭集、无时间戳无随机）",
+            r["decision"] == "SIGNED" and led.exists()
+            and len(led.read_text(encoding="utf-8").splitlines()) == 1
+            and set(r["event"]) == HUMAN_EVENT_KEYS
+            and r["event"]["kind"] == "human_signed",
+            r.get("reason", ""))
+        p, _st = check(led, pol, store, is_committed=lambda _rel: False)
+        rec("D1 正例·签过之后五红线零（新包豁免不启用）", not p, "；".join(p[:3]))
+        r2 = sign_packet(ph1, by="夹具签名人", reason="再签一次", ledger_path=led,
+                         policy=pol, packet_dir=store)
+        dup = td / "dup.ndjson"
+        dup.write_text(led.read_text(encoding="utf-8")
+                       + _canon({**r["event"], "prev": r["event"]["packet_hash"]}) + "\n",
+                       encoding="utf-8")      # 强行再落一条同包事件（伪造重复）
+        p2, _st2 = check(dup, pol, store, is_committed=lambda _rel: False)
+        rec("红线三可杀·同包再签拒且强写重复即红（一包一决）",
+            r2["decision"] == "REFUSED" and any("重复" in x for x in p2),
+            r2.get("reason", ""))
+        r3 = sign_packet("ph:deadbeef00000000", by="夹具签名人", reason="指空", ledger_path=led,
+                         policy=pol, packet_dir=store)
+        rec("D1 负例·packet_hash 不在包仓拒签（指空零落账）",
+            r3["decision"] == "REFUSED" and len(led.read_text(encoding="utf-8").splitlines()) == 1,
+            r3.get("reason", ""))
+        r4 = sign_packet(ph1, by="", reason="无名", ledger_path=led, policy=pol, packet_dir=store)
+        r5 = sign_packet(ph1, by="夹具签名人", reason="  ", kind="signoff_rejected",
+                         ledger_path=led, policy=pol, packet_dir=store)
+        rec("D1 负例·缺签名人拒、驳缺理由拒（不收空头支票）",
+            r4["decision"] == "REFUSED" and r5["decision"] == "REFUSED",
+            f"{r4.get('reason', '')}｜{r5.get('reason', '')}")
+        # 红线四可杀：老包（非本批新建）无签/驳 → 红；签过即消红
+        after_old = copy.deepcopy(before)
+        after_old["facts"]["EVI-97"] = dict(after_add["facts"]["EVI-98"],
+                                            identity="si:" + "b" * 16)
+        cls_old = classify(before, after_old, pol)
+        packet_old = build_packet(before, after_old, cls_old, pol)
+        (store / "D1-OLD.json").write_text(
+            json.dumps(packet_old, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        p_old, _st_old = check(led, pol, store, is_committed=lambda _rel: True)
+        rec("红线四可杀·老包无签/驳事件即红（非本批新建）",
+            any("无签/驳事件" in x and "D1-OLD" in x for x in p_old), "；".join(p_old[:3]))
+        r_old = sign_packet(packet_old["packet_hash"], by="夹具签名人",
+                            reason="补签老包", ledger_path=led, policy=pol, packet_dir=store)
+        p_old2, _st_old2 = check(led, pol, store, is_committed=lambda _rel: True)
+        rec("红线四正例·老包补签即消红（D1-OLD 出红单）",
+            r_old["decision"] == "SIGNED"
+            and not any("D1-OLD" in x for x in p_old2), "；".join(p_old2[:3]))
+        # 红线五可杀：人签事件指空 → 红（伪造不在包仓的 packet_hash）
+        forged_line = _canon({"kind": "human_signed",
+                              "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+                              "packet_hash": "ph:ffffffff00000000", "signer": "伪造",
+                              "reason": "指空负例", "prev": GENESIS})
+        empty_store = td / "empty-packets"
+        empty_store.mkdir()
+        dang = td / "dangling.ndjson"
+        dang.write_text(forged_line + "\n", encoding="utf-8")
+        p_dangling, _st_d = check(dang, pol, empty_store, is_committed=lambda _rel: True)
+        rec("红线五可杀·签事件指空即红（packet_hash 不在包仓）",
+            any("不在包仓" in x for x in p_dangling), "；".join(p_dangling[:3]))
+        # auto 档包不对口：D0 包（若在仓）不收人签——用真 D0 包构造
+        (store / "D0-FIXTURE.json").write_text(
+            json.dumps(packet0, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        r6 = sign_packet(packet0["packet_hash"], by="夹具签名人", reason="auto 档不走着路",
+                         ledger_path=led, policy=pol, packet_dir=store)
+        rec("D1 负例·auto 档包拒签（处置不对口：auto 机器自签、ruling 走裁定）",
+            r6["decision"] == "REFUSED" and "处置非 packet" in r6.get("reason", ""),
+            r6.get("reason", ""))
 
     # —— D2 负例：改一条旧公式表达式 ——
     after2 = copy.deepcopy(before)
@@ -988,7 +1224,7 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         pt, _ = check(led, tam_pol)           # 用被篡改的政策对表
         rec("红线一可杀·政策改一字签的版本对不上", any("版本对不上" in x for x in pt),
             f"真 {pol['_version']} / 伪 {tam_pol['_version']}")
-        pr, _ = check(led, pol)
+        pr, _ = check(led, pol, is_committed=lambda _rel: False)
         rec("同一账本对回真政策仍绿", not pr, "；".join(pr[:3]))
 
     prod_ledger_after = (DEFAULT_LEDGER.exists(),
@@ -1019,7 +1255,7 @@ def cmd_check() -> int:
         problems, stats = check()
     else:
         problems, stats = ["政策件不可载"], {"events": 0}
-    results.append((f"签核台账与包仓三红线（{DEFAULT_LEDGER.relative_to(ROOT)} "
+    results.append((f"签核台账与包仓五红线（{DEFAULT_LEDGER.relative_to(ROOT)} "
                     f"{stats.get('events', 0)} 事件；包仓 {stats.get('packets', 0)} 包）",
                     not problems, "；".join(problems[:5])))
 
@@ -1044,11 +1280,44 @@ def cmd_check() -> int:
     return 0 if passed == len(results) else 1
 
 
+def _cmd_sign(argv: list[str], kind: str) -> int:
+    """sign/reject 子命令：人签/驳一个 D1 包（RUL preflight-screws §三）。
+    用法：signoff.py sign <packet_hash> --by <签名人> --reason <理由>（reject 同形）。"""
+    ph, by, reason = None, None, None
+    rest = list(argv)
+    if not rest:
+        return emit("usage", f"{TOOL}.py {'sign' if kind == 'human_signed' else 'reject'}"
+                             " <packet_hash> --by <签名人> --reason <理由>", 2)
+    ph = rest.pop(0)
+    while rest:
+        a = rest.pop(0)
+        if a == "--by" and rest:
+            by = rest.pop(0)
+        elif a == "--reason" and rest:
+            reason = rest.pop(0)
+        else:
+            return emit("usage", f"不认识的参数 {a!r}（--by／--reason）", 2)
+    r = sign_packet(ph, by or "", reason or "", kind=kind)
+    if r["decision"] != "SIGNED" and r["decision"] != "REJECTED":
+        return emit("refused", {"packet_hash": ph, "reason": r["reason"],
+                                "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
+    ev = r["event"]
+    print(f"  已落 {ev['kind']}：{ev['packet_hash']}｜签名人 {ev['signer']}｜prev {ev['prev'][:11]}…")
+    return emit("ok", {"event": ev, "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
+
+
 def main(argv: list[str]) -> int:
     try:
-        if argv != ["check"]:
-            return emit("usage", "signoff.py check", 2)
-        return cmd_check()
+        if argv[:1] == ["check"]:
+            return cmd_check()
+        if argv[:1] == ["sign"]:
+            return _cmd_sign(argv[1:], kind="human_signed")
+        if argv[:1] == ["reject"]:
+            return _cmd_sign(argv[1:], kind="signoff_rejected")
+        if not argv:
+            return emit("usage", "signoff.py check │ sign <packet_hash> --by <人> --reason <理由>"
+                                 " │ reject <packet_hash> --by <人> --reason <理由>", 2)
+        return emit("usage", "signoff.py check │ sign │ reject", 2)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit("error", f"{type(e).__name__}: {e}", 2)
 

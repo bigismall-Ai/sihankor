@@ -33,6 +33,7 @@ import tide_poc as tp  # noqa: E402  复用同一套哈希链机制
 
 sys.path.insert(0, str(IRONBIRD))
 import devices as dev  # noqa: E402
+import evidence as evidence_dev  # noqa: E402  独立复算件（预测侧与实测侧同一件出证据）
 import gateway as gw  # noqa: E402
 
 GEN = ROOT / "generated" / "ironbird"
@@ -99,18 +100,10 @@ def predict_step_value(step: dict, task: dict) -> dev.Val:
     elif src == "world:clock":
         c = doc["clock"]
         val = dev.Val("钟读数对", {
-            "本地钟读数": c["local"], "原子钟读数": c["atomic"], "对齐偏差": c["offset"],
-            "不确定度": {"本地钟读数": c["local_unc"], "原子钟读数": c["atomic_unc"]}})
-    elif src == "expect:normalized":
-        val = dev.Val("Text", {"file": task["fixture_name"],
-                               "text": doc["expect"]["normalized"]})
-    elif src == "expect:hits":
-        val = dev.Val("命中列表", [{"file": h["file"], "pos": h["pos"]}
-                                   for h in doc["expect"]["hits"]])
-    elif src == "expect:age":
-        val = dev.Val("偏差量", doc["expect"]["age"])
-    elif src == "expect:verdict":
-        val = dev.Val("判定", doc["expect"]["verdict"])
+            "本地钟读数": c["local"], "原子钟读数": c["atomic"], "对齐偏差": c["offset"]},
+            unc={"本地钟读数": c["local_unc"], "原子钟读数": c["atomic_unc"]})
+    elif src.startswith("expect:"):
+        val = dev.expect_face_value(src, doc, task["fixture_name"])   # 与独立复算件共用一处读法
     else:
         raise ValueError(f"预测侧不认识的口径 {src!r}（闭集：world:file/raw/clock｜expect:normalized/hits/age/verdict）")
     if val.type != step["out"]["type"]:
@@ -118,13 +111,30 @@ def predict_step_value(step: dict, task: dict) -> dev.Val:
     return val
 
 
+def predict_step_unc(step: dict, task: dict, outputs: dict, params: dict,
+                     steps: list) -> dev.Val:
+    """预测侧的不确定度口径（ONT-24 与实测同一保守包络，不跑设备代码）：
+    效应步＝读世界带来的不确定度（夹具记录）；纯件步＝进口包络（inherit_unc 同式）。
+    与 predict_step_value 合并成带 unc 的完整预测值。"""
+    data_val = predict_step_value(step, task)
+    src = step["predict"]
+    if src == "world:clock":
+        return data_val                                   # 世界面已带双源不确定度
+    unc = 0.0
+    for b in step["bind"]:
+        val, _src_id = gw.resolve_binding(b["from"], outputs, params, steps)
+        unc = max(unc, dev.unc_envelope(val.unc))
+    return dev.Val(data_val.type, data_val.data, None if unc == 0 else unc)
+
+
 def predict_task(task: dict) -> dict:
-    """期望事件流：设备序列＋每步进出口哈希＋息消＋验收判——与实测同构，逐位可比。"""
+    """期望事件流：设备序列＋每步进出口哈希（含不确定度随流）＋息消＋证据＋验收判
+    ——与实测同构，逐位可比。"""
     comp, steps = task["component"], task["component"]["plan"]
     outputs: dict[int, dev.Val] = {}
     dev_records, flows, ebbs = [], [], []
     for i, st in enumerate(steps):
-        out = predict_step_value(st, task)
+        out = predict_step_unc(st, task, outputs, comp["param"], steps)
         outputs[i] = out
         ins, edges = {}, []
         for b in st["bind"]:
@@ -134,20 +144,25 @@ def predict_task(task: dict) -> dict:
         for src_id, val in edges:
             flows.append({"task": task["id"], "from": src_id, "to": f"s{i}",
                           "out": dev.hash_val(val)})
-        unc = out.data.get("不确定度") if isinstance(out.data, dict) else None
         dev_records.append({"task": task["id"], "component": comp["id"], "step": i,
                             "device": st["device"], "in_hash": dev.hash_inputs(ins),
-                            "out_hash": dev.hash_val(out), "uncertainty": unc})
+                            "out_hash": dev.hash_val(out), "uncertainty": out.unc})
         for src_id, val in edges:
             ebbs.append({"task": task["id"], "from": f"s{i}", "to": src_id,
                          "consumed": dev.hash_val(val), "accept": True})
     final = outputs[len(steps) - 1]
     verdict = gw.evaluate_accepts(comp, final)
+    evd = evidence_dev.verify(comp, task)             # 预测侧证据＝同一独立复算件（不跑设备）
+    evidence_payload = {"task": task["id"], "component": comp["id"],
+                        "evidence": evd["id"], "verdict": evd["verdict"],
+                        "producer": evd["producer"]}
     return {"task": task, "steps": [st["device"] for st in steps],
             "dev_records": dev_records, "flows": flows, "ebbs": ebbs,
+            "evidence": evidence_payload,
             "gate": {"task": task["id"], "component": comp["id"],
                      "gate": comp["accepts"]["gate"], "verdict": verdict,
-                     "passed": verdict == "pass"},
+                     "evidence": evd["id"], "evidence_verdict": evd["verdict"],
+                     "passed": verdict == "pass" and evd["verdict"] == "pass"},
             "outputs": outputs}
 
 
@@ -207,10 +222,19 @@ def compare_task(pred: dict, meas: dict) -> list[dict]:
                     "where": f"门 {meas['gate']['gate']} 判值",
                     "expected": pred["gate"]["verdict"], "actual": meas["gate"]["verdict"],
                     "note": "实测判值与夹具记录的期望判值不符（EVI-01 判值口径）"})
-    if meas["gate"]["passed"] != (meas["gate"]["verdict"] == "pass"):
-        out.append({"task": tid, "kind": "验收", "where": "ONT-23 passed⟺verdict=pass",
-                    "expected": "验收不过不通过（fail／unknown 皆不得过）",
-                    "actual": f"verdict={meas['gate']['verdict']} passed={meas['gate']['passed']}",
+    if pred["evidence"] != meas["evidence"]:
+        out.append({"task": tid, "kind": "验收", "where": "证据引用（EVI-03）",
+                    "expected": pred["evidence"], "actual": meas["evidence"],
+                    "note": "实测证据与预测侧独立复算不符（证据 id 或判定漂移）"})
+    want_passed = (meas["gate"]["verdict"] == "pass"
+                   and meas["gate"]["evidence_verdict"] == "pass")
+    if meas["gate"]["passed"] != want_passed:
+        out.append({"task": tid, "kind": "验收",
+                    "where": "ONT-23＋EVI-04 passed⟺门判过∧证据判过",
+                    "expected": "门判 pass 且证据判 pass 才过（无证据或非 pass 皆不得过）",
+                    "actual": f"verdict={meas['gate']['verdict']} "
+                              f"evidence={meas['gate']['evidence_verdict']} "
+                              f"passed={meas['gate']['passed']}",
                     "note": ""})
     return out
 
@@ -250,16 +274,47 @@ def gateway_selfchecks(plans: dict, plates: dict, tasks: list[dict],
     bad["accepts"] = {}
     rec("闸可杀·缺验收门拒接（ONT-17）", _rejects(bad, plates, "ONT-17"))
 
-    # ONT-23：真跑一趟「阈值收紧到必 fail」——verdict=fail 时 passed 必须为假（scratch 账，跑完还原）
+    # ONT-23＋EVI-04：真跑一趟「阈值收紧到必 fail」——门判 fail 时即使证据判过也不得过
     clock_task = next(t for t in tasks if t["component"]["id"] == "clock_age_check")
     tight = copy.deepcopy(plans["clock_age_check"])
     tight["param"]["threshold"]["value"] = 40.0   # age 42.75 ≥ 40 → fail
     saved = list(tp.LEDGER)
     res = gw.exec_component(tight, clock_task, registry)
     tp.LEDGER[:] = saved
-    rec("闸可杀·fail 判值不得过（ONT-23 真跑）",
-        res["gate"]["verdict"] == "fail" and res["gate"]["passed"] is False,
-        f"verdict={res['gate']['verdict']} passed={res['gate']['passed']}")
+    rec("闸可杀·fail 判值不得过（ONT-23 真跑；证据判过也救不回）",
+        res["gate"]["verdict"] == "fail" and res["gate"]["passed"] is False
+        and res["evidence"]["verdict"] == "pass",
+        f"verdict={res['gate']['verdict']} evidence={res['evidence']['verdict']} "
+        f"passed={res['gate']['passed']}")
+
+    # ONT-24：真跑一趟「出口不确定度缩小」——违者拒记带法源编号
+    def _shrink_diff(inputs, _ctx):
+        return dev.Val("偏差量", abs(inputs["读数一"].data - inputs["读数二"].data))  # unc=None：吞掉进口不确定度
+    bad_reg = dict(registry)
+    bad_reg["diff_time"] = _shrink_diff
+    saved = list(tp.LEDGER)
+    try:
+        gw.exec_component(plans["clock_age_check"], clock_task, bad_reg)
+        rejected, rule = False, ""
+    except gw.GateReject as e:
+        rejected, rule = True, e.rule
+    tp.LEDGER[:] = saved
+    rec("闸可杀·不确定度缩小拒记（ONT-24 真跑：diff_time 吞 0.05 进口包络）",
+        rejected and rule == "ONT-24", f"rule={rule}")
+
+    # EVI-02：真跑一趟「组件自证」——证据生产者＝担断言者即拒
+    self_cert = lambda comp, task: {"id": "ev:selfcert", "verdict": "pass",
+                                    "producer": comp["id"]}
+    saved = list(tp.LEDGER)
+    try:
+        gw.exec_component(plans["clock_age_check"], clock_task, registry,
+                          verifier=self_cert)
+        rejected, rule = False, ""
+    except gw.GateReject as e:
+        rejected, rule = True, e.rule
+    tp.LEDGER[:] = saved
+    rec("闸可杀·组件自证拒（EVI-02 真跑：producer＝担断言者）",
+        rejected and rule == "EVI-02", f"rule={rule}")
 
     events = list(tp.LEDGER)
     if events:
@@ -275,6 +330,27 @@ def gateway_selfchecks(plans: dict, plates: dict, tasks: list[dict],
     rec("闸可杀·执行必入账（ONT-22：血缘现算对表）",
         len(lin) == want and all(r["device"] == "search_keyword" for r in lin),
         f"账上 {len(lin)} 条＝应记 {want} 条")
+    # EVI-03：gate 引用的证据 id 必须在账上的证据事件里（指空即红，现算对表）
+    evids = {e["payload"]["evidence"] for e in events if e["type"] == "evidence"}
+    gates = [e["payload"] for e in events if e["type"] == "gate"]
+
+    def _dangling(gate_list):
+        return [g["task"] for g in gate_list if g.get("evidence") not in evids]
+
+    dangling = _dangling(gates)
+    forged = copy.deepcopy(gates[0]) if gates else None
+    if forged is not None:
+        forged["evidence"] = "ev:" + "f" * 16                 # 伪造指空 id
+    rec("闸可杀·证据指空即红（EVI-03 引用完整性：gate 证据 id 对回账上证据事件）",
+        not dangling and bool(gates) and _dangling([forged]) != [],
+        f"指空={dangling}；账上证据 {len(evids)} 份／gate {len(gates)} 道")
+    # EVI-01：独立复算件只出三值；铭牌在场三格齐（NPL-01）
+    verdicts = {m["evidence"]["verdict"] for m in meas}
+    rec("证据三值闭集（EVI-01：独立复算只出 pass/fail/unknown）",
+        verdicts <= {"pass", "fail", "unknown"}, str(sorted(verdicts)))
+    rec("独立复算件铭牌在场三格齐（NPL-01，RUL preflight-screws）",
+        all(ok for _, ok, _ in evidence_dev.attest_plate()),
+        "；".join(d for _, ok, d in evidence_dev.attest_plate() if not ok))
     return out
 
 
@@ -286,11 +362,13 @@ def source_fingerprints() -> dict:
     plans = tp.sha16((IRONBIRD / "plans.toml").read_text(encoding="utf-8"))
     devices = tp.sha16((IRONBIRD / "devices.py").read_text(encoding="utf-8"))
     gateway_ = tp.sha16((IRONBIRD / "gateway.py").read_text(encoding="utf-8"))
+    evidence_ = tp.sha16((IRONBIRD / "evidence.py").read_text(encoding="utf-8"))
     fixtures = {n: tp.sha16(fx["path"].read_text(encoding="utf-8"))
                 for n, fx in sorted(load_fixtures().items())}
-    joined = "|".join([plates, plans, devices, gateway_, *fixtures.values()])
+    joined = "|".join([plates, plans, devices, gateway_, evidence_, *fixtures.values()])
     return {"plates": plates, "plans": plans, "devices": devices,
-            "gateway": gateway_, "fixtures": fixtures, "ironbird": tp.sha16(joined)}
+            "gateway": gateway_, "evidence": evidence_,
+            "fixtures": fixtures, "ironbird": tp.sha16(joined)}
 
 
 # ==========================================================================
@@ -306,7 +384,8 @@ def run_batch(registry: dict | None = None) -> dict:
     src = source_fingerprints()
     tp.append_event("batch", {"ironbird": src["ironbird"], "plates": src["plates"],
                               "plans": src["plans"], "devices": src["devices"],
-                              "gateway": src["gateway"], "fixtures": src["fixtures"],
+                              "gateway": src["gateway"], "evidence": src["evidence"],
+                              "fixtures": src["fixtures"],
                               "tasks": [t["id"] for t in tasks]})
     preds = [predict_task(t) for t in tasks]
     meas = [gw.exec_component(t["component"], t, registry) for t in tasks]
@@ -397,9 +476,10 @@ def render_report(b: dict) -> str:
          f"／闭合 {by_kind['闭合']}／验收 {by_kind['验收']}）——"
          + ("本批零偏差，如实写零。" if not b["deviations"] else "有偏差，逐条归因见 §二。"), "",
          "## 批源指纹（源哈希）", "",
-         f"- 铭牌 device-plates.toml：`{b['src']['plates']}`（七件，RUL iron-bird-laws）",
+         f"- 铭牌 device-plates.toml：`{b['src']['plates']}`（七件＋独立复算件，RUL iron-bird-laws／preflight-screws）",
          f"- 计划 py/ironbird/plans.toml：`{b['src']['plans']}`（两件组件，ONT-10 三件齐）",
          f"- 设备 py/ironbird/devices.py：`{b['src']['devices']}`｜网关 py/ironbird/gateway.py：`{b['src']['gateway']}`",
+         f"- 证据件 py/ironbird/evidence.py：`{b['src']['evidence']}`（independent_verifier，RUL preflight-screws）",
          "- 夹具：" + "、".join(f"{n}@`{h[:8]}`" for n, h in b["src"]["fixtures"].items()),
          f"- 铁鸟账本 generated/ironbird/ledger.ndjson：head `{b['ledger_head']}`"
          f"（事件 {len(b['ledger_text'].splitlines())} 条，哈希链复用 tide_poc 机制）", ""]
@@ -426,11 +506,17 @@ def render_report(b: dict) -> str:
         clock_rec = next((r for r in m["dev_records"] if r["uncertainty"]), None)
         if clock_rec is not None:
             u = clock_rec["uncertainty"]
-            unc_note = (f"；clock_pair 原始读数连同不确定度入账"
-                        f"（本地 ±{u['本地钟读数']}、原子 ±{u['原子钟读数']}，记录不重算）")
+            unc_note = (f"；clock_pair 双源不确定度随值入账"
+                        f"（本地 ±{u['本地钟读数']}、原子 ±{u['原子钟读数']}，记录不重算）"
+                        f"并沿 diff_time→threshold_gate 保守包络传播（本地包络 "
+                        f"{max(u['本地钟读数'], u['原子钟读数'])} 一路随流，ONT-24 执法）")
+        L.append(f"- 证据：`{m['evidence']['evidence'][:11]}…`｜判定 {m['evidence']['verdict']}"
+                 f"｜producer {m['evidence']['producer']}"
+                 f"（EVI-03：账面只存 id 与判定，不存正文；独立复算自夹具期望面，不调组件）")
         L.append(f"- 验收：门 {m['gate']['gate']}｜期望 {p['gate']['verdict']}｜"
-                 f"实测 {m['gate']['verdict']}｜passed={'是' if m['gate']['passed'] else '否'}"
-                 f"（ONT-23：验收不过不通过）{unc_note}")
+                 f"实测 {m['gate']['verdict']}｜证据判 {m['gate']['evidence_verdict']}｜"
+                 f"passed={'是' if m['gate']['passed'] else '否'}"
+                 f"（ONT-23＋EVI-04：门判过且证据判过才过）{unc_note}")
         L.append("")
 
     L += ["## 二、偏差量化与归因", "",
@@ -456,7 +542,17 @@ def render_report(b: dict) -> str:
         L.append(f"- [{'PASS' if ok else 'FAIL'}] {name}" + (f"｜{detail}" if detail and not ok else ""))
     L.append("")
 
-    L += ["## 五、回炉记录（append-only：generated/ironbird/rework-log.ndjson）", ""]
+    L += ["## 五、证据节（EVI 执法面：独立复算×验收吃证据，RUL preflight-screws §二）", ""]
+    for m in b["meas"]:
+        e = m["evidence"]
+        L.append(f"- {m['task']['id']} {m['task']['component']['id']}："
+                 f"`{e['evidence']}`｜判定 {e['verdict']}｜producer {e['producer']}"
+                 f"｜门吃证据：verdict {m['gate']['verdict']} ∧ 证据 {m['gate']['evidence_verdict']}"
+                 f" → passed={'是' if m['gate']['passed'] else '否'}")
+    L.append("- 负例双证见 §四：组件自证（producer＝担断言者）拒（EVI-02）；gate 证据指空即红（EVI-03）。")
+    L.append("")
+
+    L += ["## 六、回炉记录（append-only：generated/ironbird/rework-log.ndjson）", ""]
     rounds = rework_rounds()
     if not rounds:
         L.append("- 尚无回炉轮（本批未演练；--drill 走五步制入账）。")
@@ -471,13 +567,17 @@ def render_report(b: dict) -> str:
             L.append(f"{DRILL_STEPS.index(s) + 1}. **{s}**：{json.dumps(body, ensure_ascii=False)}")
         L.append("")
 
-    L += ["## 六、限度（如实报，不夸口）", "",
+    L += ["## 七、限度（如实报，不夸口）", "",
           "- 铁鸟是 PoC 级模拟：地面联试不接真活；效应件读夹具非真 IO"
           "（open_file／read_bytes 读夹具数据件，payload 即字节源）；clock_pair 读夹具双源，非真钟。",
-          "- 效应件按记录不重算：原始值连同不确定度入账；不确定度只入账不参与传播。",
+          "- 不确定度随值传播并受 ONT-24 保守下界执法（出口包络 ≥ 进口包络）；"
+          "传播公式未立——设备侧取进口包络＝满足律的最小选择，候真实不确定度数据再修法"
+          "（RUL preflight-screws §一，修订 RUL iron-bird-env §五对应条目）。",
           "- 预测侧的纯件定值来自夹具记录（造夹具时机械算出并独立核验），预测侧不跑设备代码。",
+          "- 独立复算件只验「期望面满足门判据」，不重跑组件；组件本值的对表仍靠 §一 哈希对照"
+          "（证据的独立性边界见 RUL preflight-screws §二）。",
           "- pure(x) 正式定义候办（THM-04 传播律先行；自证以「纯件两跑同输出」最小口径执行）。",
-          "- 环境与口径全录：core/law/rulings/iron-bird-env.md。", ""]
+          "- 环境与口径全录：core/law/rulings/iron-bird-env.md；本批三螺丝：core/law/rulings/preflight-screws.md。", ""]
     return "\n".join(L) + "\n"
 
 

@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：layer-boundary｜公式 21 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：layer-boundary｜公式 22 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 7 处（逐条注释在公理上方）：
+  本册改写/降级 8 处（逐条注释在公理上方）：
     · ONT-01：type 注记 `In : …` 不是 Lean 类型，整枝略去
     · ONT-01：type 注记 `Out : …` 不是 Lean 类型，整枝略去
     · ONT-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -23,6 +23,7 @@
     · ONT-04：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-05：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · ONT-24：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -32,6 +33,7 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
+axiom uGe : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom D : U
@@ -68,8 +70,10 @@ axiom passed : U → Prop
 axiom plan.component : U → Prop
 axiom plan.of : U → U
 axiom project : U → Prop
+axiom pure : U → Prop
 axiom sig : U → U
 axiom spec : U → U
+axiom unc : U → U
 axiom verdict : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -174,3 +178,9 @@ axiom F_ONT_22 (c : U) : ((exec c) → (∀ d : U, ((Mem d (plan.of c)) → (Mem
 --   原文：passed(c) → verdict(gate(c)) = pass
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_ONT_23 (c pass : U) : ((passed c) → (Eq (verdict (gate c)) pass))
+
+-- [ONT-24] 纯设备不缩小不确定度
+--   原文：pure(d) → unc(out(d)) ≥ unc(consumed(d))
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ONT_24 (d : U) : ((pure d) → (uGe (unc (out d)) (unc (consumed d))))
