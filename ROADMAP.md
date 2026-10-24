@@ -29,8 +29,9 @@
 ## 阶段四：真机（Rust 核心）
 
 - 铁鸟验收单即真机规格书；Rust 核心过铁鸟同一套验收单；铁鸟保留为地面对照台。（2026-10-24 完成，见 D7：rust/sihankor-core 四模块——ledger 哈希链逐字节复刻／devices 七件照铭牌／gateway 唯一组合点执法／pcm 跑批；同一夹具、同一装配册，Rust 账本与铁鸟 Python 账本逐事件哈希一致且整本逐字节一致——4 任务 52 事件偏差 0；对表执法面 py/ironbird/crosscheck.py 进 gates 第十五道「真机对表」门；RUL rust-core-v0）
-- 意图层随真机需求扩语法（准入：有真货需要才扩）。（候 v1：未动工）
-- 验收：Rust 核心产出与铁鸟逐项对表一致（身份、账本链、事件流）。（事件流与账本链 2026-10-24 完成——逐事件哈希一致＋整本字节一致；身份派生暂留 Python 法源侧＝D7 口径，候 v1 补对表面）
+- 判卷机核心移植（身份计算面）——分词／解析／α-归一渲染／canon_free 第二规范形／ctx_version／content_parts／derive_identity／公理版本；权威不翻（身份计算权威仍是 Python，Rust 只证逐字节一致），语法扩展双侧同批纪律预立。（2026-10-24 完成，见 D10：lex／parse／alpha／identity 四核心模块＋boundary 进界面＋bin kernel-parity；95 条身份逐行逐字节一致 diff 零差、ctx_version 对九公理全部 512 组子集正逆双喂、cargo test 51 例全绿；第十七道「内核对表」门 py/kernel_check.py；RUL rust-core-v1）
+- 意图层随真机需求扩语法（准入：有真货需要才扩）。（候 v1：未动工——双侧同批纪律已预立于 RUL rust-core-v1 §四）
+- 验收：Rust 核心产出与铁鸟逐项对表一致（身份、账本链、事件流）。（事件流与账本链 2026-10-24 完成——逐事件哈希一致＋整本字节一致；身份 2026-10-24 完成——D10 内核对表 95/95 逐行逐字节一致，权威不翻）
 
 ## 贯穿红线
 
@@ -46,6 +47,7 @@
 - D6（阶段三第 2/3 条，2026-10-24）：铁鸟环境＋PCM＋首份偏差对照报告＋首轮回炉——七件设备按铭牌实现带自证（py/ironbird/devices.py）、两件组件按 ONT-10 三件齐装配（py/ironbird/plans.toml）、网关唯一组合点执法（ONT-03/04/15/16/17/22/23＋TID-03/04，py/ironbird/gateway.py）、PCM 双侧对照（预测侧＝法源＋夹具机械推出不跑设备；实测侧＝铁鸟真跑；py/ironbird/pcm.py）、铁鸟账 generated/ironbird/ledger.ndjson（哈希链复用 tide_poc 机制）；首跑 4 任务 15 台次零偏差；首轮回炉（实现漂移型：search_keyword 漂移件）注入→抓到（1 哈希偏差＋自证红）→归因→修设备→复验归零，五步入回炉账 rework-log.ndjson；gates 扩第十四道「铁鸟」门（PCM 全跑＋报告新鲜度＋零未处置偏差）；存量公式零指纹漂移；RUL iron-bird-env。
 - D7（阶段四，2026-10-24）：真机 Rust v0＝运行时内核（设备＋网关＋账本哈希链＋PCM 执行，rust/sihankor-core），身份派生与公式解析暂留 Python 法源侧（候 v1）；真机验收＝过铁鸟同一套 PCM 验收单——对同一夹具、同一装配册，Rust 事件流与铁鸟 Python 账本逐事件哈希一致（本批达成整本逐字节一致）；对表执法面 py/ironbird/crosscheck.py 进 gates 第十五道「真机对表」门（构建＋跑批＋逐事件对表零偏差＋双跑确定性＋报告新鲜度；负例双证：盘上篡改红、Rust 漂移注入红）；RUL rust-core-v0。
 - D8（首飞前地勤，2026-10-24）：三颗已知松螺丝收口（RUL preflight-screws）——①不确定度传播律：ONT-24（纯设备不缩小不确定度，只立下界不立传播公式）经通道入册；值带 unc 槽随流传播、网关 dev.record 前断言违者拒记，Python 与 Rust 双侧同步、第十五道门对表逐字节一致（56 事件偏差 0）；②证据族执法面：EVI-04（验收吃证据）入册＋新设备 independent_verifier（独立复算自夹具期望面，不调被验组件）产三值判定、账面只存引用（事件闭集五型→六型＋evidence）、gate 吃证据（无证据或非 pass 不得过）、PCM 报告加证据节、负例双证（自证拒／指空红）；③D1 收签流：signoff.py sign/reject 子命令落 human_signed/signoff_rejected 事件（政策 event_kinds 扩两员），红线三→五（老包无签红、签事件指空红），存量七包补签＋新两包同批签讫（九包全签）；词册补不确定度、符号表补 unc；存量公式零指纹漂移（92→94 只新增）。
+- D10（阶段四 v1，2026-10-24）：判卷机核心移植（RUL rust-core-v1）——lex／parse（与 Python 完全同一优先级与结合性）／alpha（render/canonical/canon_free，占位名口径照 AX-ALPHA.lean）／identity（content_parts/derive_identity/ctx_version/公理版本，编码链口径照 AX-HASH.lean）＋boundary 进界面（law_in/json_in，零新外部 crate、不加 serde）＋bin kernel-parity（全册重算出 rust-identities.tsv 带源哈希）；**权威不翻**（身份计算权威仍是 Python，Rust 只证逐字节一致；Rust 算出不一致先假定 Rust 错；翻权候另一裁定）；验收＝第十七道「内核对表」门（py/kernel_check.py：构建＋重算 95 条身份与 identities.tsv 逐行逐字节零差＋双跑确定性＋向量面 cargo test 全绿＋新鲜度）；向量件 generated/model/kernel-vectors.json 由 py/kernel_vectors.py 实跑产出（95 公式双规范形＋content_parts 原串＋9 公理版本＋512 组 ctx_version 正逆双喂＋退人档 3 例）；负例双证（Rust 占位名漂移注入门红三路、向量篡改不新鲜红）；语法扩展双侧同批纪律预立（单侧扩即红）；零分歧（Python 实现与 Lean 证书规格无不符）。
 
 ## 首飞记录（2026-10-22）
 

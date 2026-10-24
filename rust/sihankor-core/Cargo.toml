@@ -2,7 +2,7 @@
 name = "sihankor-core"
 version = "0.1.0"
 edition = "2021"
-description = "真机 Rust 核心 v0（运行时内核：设备＋网关＋账本哈希链＋PCM 执行；身份派生与公式解析暂留 Python 法源侧）——RUL rust-core-v0"
+description = "真机 Rust 核心（v0 运行时内核：设备＋网关＋账本哈希链＋PCM 执行——RUL rust-core-v0；v1 判卷机核心：分词＋解析＋α-归一＋身份派生，权威不翻只证逐字节一致——RUL rust-core-v1）"
 
 [lib]
 name = "sihankor_core"
@@ -12,9 +12,15 @@ path = "src/lib.rs"
 name = "sihankor-pcm"
 path = "src/bin/pcm.rs"
 
+[[bin]]
+name = "sihankor-kernel-parity"
+path = "src/bin/kernel-parity.rs"
+
 [dependencies]
-# 防腐层纪律（RUL rust-core-v0 §二）：外部 crate 只许出现在 src/boundary/——
-#   crypto.rs 用 sha2（sha256 摘要）、toml_in.rs 用 toml（法源侧数据件解析）；
-#   核心模块（canon／ledger／devices／gateway／pcm）一律自有类型，不认识这两个 crate。
+# 防腐层纪律（RUL rust-core-v0 §二、rust-core-v1 §三）：外部 crate 只许出现在
+#   src/boundary/——crypto.rs 用 sha2（sha256 摘要）、toml_in.rs 用 toml（法源侧
+#   数据件解析）；核心模块（lex／parse／alpha／identity／canon／ledger／devices／
+#   gateway／pcm）一律自有类型，不认识这两个 crate。serde 不进直接依赖
+#   （v1 的 JSON 读入面手写 json_in，不加 serde）。
 sha2 = "0.10"
 toml = "0.8"

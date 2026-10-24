@@ -1,0 +1,7567 @@
+{
+ "axioms": [
+  {
+   "axiom_id": "AX-ALPHA",
+   "canon": "∀ q0 . canon(rename(q0)) = canon(q0)",
+   "canon_free": "∀ q0 . canon(rename(q0)) = canon(q0)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-ALPHA.toml",
+   "statement": "∀ P . canon(rename(P)) = canon(P)",
+   "tier": "alpha_normalized",
+   "version": "37699e526629f3e5"
+  },
+  {
+   "axiom_id": "AX-APPEND",
+   "canon": "∀ q0 . aterm(q0) → (¬(∀ q1 . ∀ q2 . eval(q0, append(q1, q2)) = q1))",
+   "canon_free": "∀ q0 . aterm(q0) → (¬(∀ q1 . ∀ q2 . eval(q0, append(q1, q2)) = q1))",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-APPEND.toml",
+   "statement": "∀ d . aterm(d) → ¬∀ L . ∀ e . eval(d, append(L, e)) = L",
+   "tier": "alpha_normalized",
+   "version": "28af978d66f383fd"
+  },
+  {
+   "axiom_id": "AX-CANON-SUBSET",
+   "canon": "parseable(e) ∨ mark(e, unsupported)",
+   "canon_free": "parseable(qfv0) ∨ mark(qfv0, qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-CANON-SUBSET.toml",
+   "statement": "parseable(e) ∨ mark(e, unsupported)",
+   "tier": "alpha_normalized",
+   "version": "a16e585455548049"
+  },
+  {
+   "axiom_id": "AX-GLOSS",
+   "canon": "hash(pair(Phi, G)) = hash(Phi)",
+   "canon_free": "hash(pair(qfv0, qfv1)) = hash(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-GLOSS.toml",
+   "statement": "hash(pair(Phi, G)) = hash(Phi)",
+   "tier": "alpha_normalized",
+   "version": "4519f43a28e13b07"
+  },
+  {
+   "axiom_id": "AX-HASH",
+   "canon": "(content_hash(a) = content_hash(b)) ⟺ (a = b)",
+   "canon_free": "(content_hash(qfv0) = content_hash(qfv1)) ⟺ (qfv0 = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-HASH.toml",
+   "statement": "content_hash(a) = content_hash(b) ⟺ a = b",
+   "tier": "alpha_normalized",
+   "version": "d0838dc3f780b188"
+  },
+  {
+   "axiom_id": "AX-LEX",
+   "canon": "∀ q0 . registered(q0) → (terms(q0) ⊆ W)",
+   "canon_free": "∀ q0 . registered(q0) → (terms(q0) ⊆ qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-LEX.toml",
+   "statement": "∀ x . registered(x) → terms(x) ⊆ W",
+   "tier": "alpha_normalized",
+   "version": "d30fbf014295a930"
+  },
+  {
+   "axiom_id": "AX-ORPHAN-DEMO",
+   "canon": "witnessed(i) ∨ orphan(i)",
+   "canon_free": "witnessed(qfv0) ∨ orphan(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-ORPHAN-DEMO.toml",
+   "statement": "witnessed(i) ∨ orphan(i)",
+   "tier": "alpha_normalized",
+   "version": "6f66ccd59fc4b333"
+  },
+  {
+   "axiom_id": "AX-PAIRING",
+   "canon": "∀ q0 . (flow(q0) = 1) ⟺ (ebb(q0) = 1)",
+   "canon_free": "∀ q0 . (flow(q0) = 1) ⟺ (ebb(q0) = 1)",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-PAIRING.toml",
+   "statement": "∀ m . flow(m) = 1 ⟺ ebb(m) = 1",
+   "tier": "alpha_normalized",
+   "version": "cff1b504dd573cdc"
+  },
+  {
+   "axiom_id": "AX-REP",
+   "canon": "∀ q0 . ∀ q1 . (Rep(q0) ∧ Rep(q1)) → Rep(after(q0, q1))",
+   "canon_free": "∀ q0 . ∀ q1 . (Rep(q0) ∧ Rep(q1)) → Rep(after(q0, q1))",
+   "canon_free_tier": "alpha_normalized",
+   "file": "AX-REP.toml",
+   "statement": "∀ i . ∀ j . Rep(i) ∧ Rep(j) → Rep(after(i, j))",
+   "tier": "alpha_normalized",
+   "version": "101109b82a2990ce"
+  }
+ ],
+ "ctx_versions": [
+  {
+   "ctx_version": "e3b0c44298fc1c14",
+   "ctx_version_rev": "e3b0c44298fc1c14",
+   "ids": [],
+   "n": 0
+  },
+  {
+   "ctx_version": "e93a8026202a403f",
+   "ctx_version_rev": "e93a8026202a403f",
+   "ids": [
+    "AX-ALPHA"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "e96da0109dbe5a36",
+   "ctx_version_rev": "e96da0109dbe5a36",
+   "ids": [
+    "AX-APPEND"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "7718a555916453cb",
+   "ctx_version_rev": "7718a555916453cb",
+   "ids": [
+    "AX-CANON-SUBSET"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "3f526a54d7cb7217",
+   "ctx_version_rev": "3f526a54d7cb7217",
+   "ids": [
+    "AX-GLOSS"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "4779a0459396e810",
+   "ctx_version_rev": "4779a0459396e810",
+   "ids": [
+    "AX-HASH"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "317170a9bfe3cf92",
+   "ctx_version_rev": "317170a9bfe3cf92",
+   "ids": [
+    "AX-LEX"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "126aebd0a05320eb",
+   "ctx_version_rev": "126aebd0a05320eb",
+   "ids": [
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "ad1d49c647105c56",
+   "ctx_version_rev": "ad1d49c647105c56",
+   "ids": [
+    "AX-PAIRING"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "503d530826635412",
+   "ctx_version_rev": "503d530826635412",
+   "ids": [
+    "AX-REP"
+   ],
+   "n": 1
+  },
+  {
+   "ctx_version": "b76b59d922a2f58a",
+   "ctx_version_rev": "b76b59d922a2f58a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "f0269dcfa6bdee7a",
+   "ctx_version_rev": "f0269dcfa6bdee7a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "86d12f7171c095be",
+   "ctx_version_rev": "86d12f7171c095be",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "ab8da5b0f5ef84c5",
+   "ctx_version_rev": "ab8da5b0f5ef84c5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "5a88fae49e8fd752",
+   "ctx_version_rev": "5a88fae49e8fd752",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "95e5f84c7185195d",
+   "ctx_version_rev": "95e5f84c7185195d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "0f6535a8af5ca5f5",
+   "ctx_version_rev": "0f6535a8af5ca5f5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "2a109639c350432e",
+   "ctx_version_rev": "2a109639c350432e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "c0c462404b712f5a",
+   "ctx_version_rev": "c0c462404b712f5a",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "9bbed9125d4f9adc",
+   "ctx_version_rev": "9bbed9125d4f9adc",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "5252bdfd5ae48665",
+   "ctx_version_rev": "5252bdfd5ae48665",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "b09ba85edd9fb151",
+   "ctx_version_rev": "b09ba85edd9fb151",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "1403b8bdb7001e86",
+   "ctx_version_rev": "1403b8bdb7001e86",
+   "ids": [
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "7b85a0c7eeef1961",
+   "ctx_version_rev": "7b85a0c7eeef1961",
+   "ids": [
+    "AX-APPEND",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "15a6ead6667c8d54",
+   "ctx_version_rev": "15a6ead6667c8d54",
+   "ids": [
+    "AX-APPEND",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "bde4538d6bf75f84",
+   "ctx_version_rev": "bde4538d6bf75f84",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "d3fd326b745ca946",
+   "ctx_version_rev": "d3fd326b745ca946",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "d901d5a56cb43f36",
+   "ctx_version_rev": "d901d5a56cb43f36",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "9a1e45baf4a8d812",
+   "ctx_version_rev": "9a1e45baf4a8d812",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "4918d729d796f90b",
+   "ctx_version_rev": "4918d729d796f90b",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "295f5215bd3a0f1f",
+   "ctx_version_rev": "295f5215bd3a0f1f",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "efe52c6b92527bf3",
+   "ctx_version_rev": "efe52c6b92527bf3",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "ca55ddc4bb3a519c",
+   "ctx_version_rev": "ca55ddc4bb3a519c",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "3cf9a1ec67ff7fb5",
+   "ctx_version_rev": "3cf9a1ec67ff7fb5",
+   "ids": [
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "d2841b07a618da10",
+   "ctx_version_rev": "d2841b07a618da10",
+   "ids": [
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "a7dc231ea6c357ee",
+   "ctx_version_rev": "a7dc231ea6c357ee",
+   "ids": [
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "d7663967eef93b1a",
+   "ctx_version_rev": "d7663967eef93b1a",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "738ae7ea42a7bef0",
+   "ctx_version_rev": "738ae7ea42a7bef0",
+   "ids": [
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "aef5b2932f9f23be",
+   "ctx_version_rev": "aef5b2932f9f23be",
+   "ids": [
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "2e01d040831a6325",
+   "ctx_version_rev": "2e01d040831a6325",
+   "ids": [
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "64b84df4c8aa0db4",
+   "ctx_version_rev": "64b84df4c8aa0db4",
+   "ids": [
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "16796be923368f9a",
+   "ctx_version_rev": "16796be923368f9a",
+   "ids": [
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "50ec07b3e187791f",
+   "ctx_version_rev": "50ec07b3e187791f",
+   "ids": [
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "3c1c4f093785b19b",
+   "ctx_version_rev": "3c1c4f093785b19b",
+   "ids": [
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "53c7e4911b3e6acc",
+   "ctx_version_rev": "53c7e4911b3e6acc",
+   "ids": [
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "a3f3ae92cf66774b",
+   "ctx_version_rev": "a3f3ae92cf66774b",
+   "ids": [
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 2
+  },
+  {
+   "ctx_version": "4bfada997f5eaaf3",
+   "ctx_version_rev": "4bfada997f5eaaf3",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "c4922179ef0179d9",
+   "ctx_version_rev": "c4922179ef0179d9",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "230acdc367cc8b6d",
+   "ctx_version_rev": "230acdc367cc8b6d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a7c9d7edc095cb44",
+   "ctx_version_rev": "a7c9d7edc095cb44",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "588cca9fa82ce851",
+   "ctx_version_rev": "588cca9fa82ce851",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "d64f73a0d4f80eb6",
+   "ctx_version_rev": "d64f73a0d4f80eb6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "4c5b78fe67e5dcc5",
+   "ctx_version_rev": "4c5b78fe67e5dcc5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "21c5f55b3dc0f1e5",
+   "ctx_version_rev": "21c5f55b3dc0f1e5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "9653fea3b85ff4e2",
+   "ctx_version_rev": "9653fea3b85ff4e2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a25b8e898bdf28d5",
+   "ctx_version_rev": "a25b8e898bdf28d5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "b47169b1fc44f785",
+   "ctx_version_rev": "b47169b1fc44f785",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "96356a56c0d80ccd",
+   "ctx_version_rev": "96356a56c0d80ccd",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "d3acf38d0a0714d8",
+   "ctx_version_rev": "d3acf38d0a0714d8",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "b46ba2b185cee346",
+   "ctx_version_rev": "b46ba2b185cee346",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "2e98ecc6bac3ea86",
+   "ctx_version_rev": "2e98ecc6bac3ea86",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "e109fd19ac85964d",
+   "ctx_version_rev": "e109fd19ac85964d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "8bc78424197d8ef5",
+   "ctx_version_rev": "8bc78424197d8ef5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "75ee847e77424963",
+   "ctx_version_rev": "75ee847e77424963",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "0c64f08500dc016e",
+   "ctx_version_rev": "0c64f08500dc016e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "eaf10e9b4c5d4ef6",
+   "ctx_version_rev": "eaf10e9b4c5d4ef6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "c1fd18321d5c79a3",
+   "ctx_version_rev": "c1fd18321d5c79a3",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "ba26da87904db67f",
+   "ctx_version_rev": "ba26da87904db67f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1c78b3a2be7eab9c",
+   "ctx_version_rev": "1c78b3a2be7eab9c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "68f0bc0173396d82",
+   "ctx_version_rev": "68f0bc0173396d82",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "c61ad17ccecdf47c",
+   "ctx_version_rev": "c61ad17ccecdf47c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "36a919452bb5bb94",
+   "ctx_version_rev": "36a919452bb5bb94",
+   "ids": [
+    "AX-ALPHA",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "c98acfb66f67d5de",
+   "ctx_version_rev": "c98acfb66f67d5de",
+   "ids": [
+    "AX-ALPHA",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "fc0a81691693b24b",
+   "ctx_version_rev": "fc0a81691693b24b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "c7af8221a780a683",
+   "ctx_version_rev": "c7af8221a780a683",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "bc96d27d9794a8a9",
+   "ctx_version_rev": "bc96d27d9794a8a9",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1fa0f671a87233f7",
+   "ctx_version_rev": "1fa0f671a87233f7",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "f5ad0a337565b234",
+   "ctx_version_rev": "f5ad0a337565b234",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a114ce89eea111bc",
+   "ctx_version_rev": "a114ce89eea111bc",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "bd5ac94b354d34b0",
+   "ctx_version_rev": "bd5ac94b354d34b0",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "7501fd2e142c6da5",
+   "ctx_version_rev": "7501fd2e142c6da5",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "f7742d8f57d9c3a9",
+   "ctx_version_rev": "f7742d8f57d9c3a9",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "bced3720659ea509",
+   "ctx_version_rev": "bced3720659ea509",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "166fc4c25821e1fc",
+   "ctx_version_rev": "166fc4c25821e1fc",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "d27fe1bfc9ba0a41",
+   "ctx_version_rev": "d27fe1bfc9ba0a41",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1584d13084288caa",
+   "ctx_version_rev": "1584d13084288caa",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a5b23998bcc1729d",
+   "ctx_version_rev": "a5b23998bcc1729d",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "93f738b52bd3e4ed",
+   "ctx_version_rev": "93f738b52bd3e4ed",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "24c4c7e8650680f6",
+   "ctx_version_rev": "24c4c7e8650680f6",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "0995d120c712b024",
+   "ctx_version_rev": "0995d120c712b024",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "cdeef94f39562361",
+   "ctx_version_rev": "cdeef94f39562361",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "31ee62c01932308a",
+   "ctx_version_rev": "31ee62c01932308a",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "6857570f9b34153e",
+   "ctx_version_rev": "6857570f9b34153e",
+   "ids": [
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "ef7a051e60637ad2",
+   "ctx_version_rev": "ef7a051e60637ad2",
+   "ids": [
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1b70a7413859bb6c",
+   "ctx_version_rev": "1b70a7413859bb6c",
+   "ids": [
+    "AX-APPEND",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1b11c488408f205b",
+   "ctx_version_rev": "1b11c488408f205b",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "6d4ec555b88d1f20",
+   "ctx_version_rev": "6d4ec555b88d1f20",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "36a9fa963df9a056",
+   "ctx_version_rev": "36a9fa963df9a056",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a8b3944d00eeb8a3",
+   "ctx_version_rev": "a8b3944d00eeb8a3",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "00ba7ce33d36f220",
+   "ctx_version_rev": "00ba7ce33d36f220",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a1d08b854f5c7459",
+   "ctx_version_rev": "a1d08b854f5c7459",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "edaafc58a0374715",
+   "ctx_version_rev": "edaafc58a0374715",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1d89e6b9d15981ed",
+   "ctx_version_rev": "1d89e6b9d15981ed",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "2bfdec508895e8e5",
+   "ctx_version_rev": "2bfdec508895e8e5",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "43ffd7dae819e64d",
+   "ctx_version_rev": "43ffd7dae819e64d",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "ba74fdfbb61292a4",
+   "ctx_version_rev": "ba74fdfbb61292a4",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "0820494c31f50a88",
+   "ctx_version_rev": "0820494c31f50a88",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "19256eb25cc25a00",
+   "ctx_version_rev": "19256eb25cc25a00",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "912985a223d99aaf",
+   "ctx_version_rev": "912985a223d99aaf",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "152207b4acb09d33",
+   "ctx_version_rev": "152207b4acb09d33",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "8430f2ec961214eb",
+   "ctx_version_rev": "8430f2ec961214eb",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "077596dcd7e4e51f",
+   "ctx_version_rev": "077596dcd7e4e51f",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "92e0eeac2a030ab4",
+   "ctx_version_rev": "92e0eeac2a030ab4",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "ac69d8036c56e9b2",
+   "ctx_version_rev": "ac69d8036c56e9b2",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "218be147d6c0cd91",
+   "ctx_version_rev": "218be147d6c0cd91",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "fbe5eb4894457cf7",
+   "ctx_version_rev": "fbe5eb4894457cf7",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "dbd79a1c4502fa20",
+   "ctx_version_rev": "dbd79a1c4502fa20",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "ac4b62b27c4f8289",
+   "ctx_version_rev": "ac4b62b27c4f8289",
+   "ids": [
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a8ce2aead3ec283d",
+   "ctx_version_rev": "a8ce2aead3ec283d",
+   "ids": [
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "8e89a86130d31e96",
+   "ctx_version_rev": "8e89a86130d31e96",
+   "ids": [
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1e60f698f278efd0",
+   "ctx_version_rev": "1e60f698f278efd0",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "5b1894f6dd70c9df",
+   "ctx_version_rev": "5b1894f6dd70c9df",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1f8b8da6fc3fe624",
+   "ctx_version_rev": "1f8b8da6fc3fe624",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "a0b2684770c2732b",
+   "ctx_version_rev": "a0b2684770c2732b",
+   "ids": [
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "1020e3515b9fd57e",
+   "ctx_version_rev": "1020e3515b9fd57e",
+   "ids": [
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "9b3a3b8da79594d6",
+   "ctx_version_rev": "9b3a3b8da79594d6",
+   "ids": [
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "917bae6599d679fc",
+   "ctx_version_rev": "917bae6599d679fc",
+   "ids": [
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "dc5024dcae9c82fb",
+   "ctx_version_rev": "dc5024dcae9c82fb",
+   "ids": [
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "d32fc726d07e56b6",
+   "ctx_version_rev": "d32fc726d07e56b6",
+   "ids": [
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "328a08f977dac6c6",
+   "ctx_version_rev": "328a08f977dac6c6",
+   "ids": [
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 3
+  },
+  {
+   "ctx_version": "aa8be8e632f10f2d",
+   "ctx_version_rev": "aa8be8e632f10f2d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "6a732789c565c30d",
+   "ctx_version_rev": "6a732789c565c30d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "b94fe4978f820c74",
+   "ctx_version_rev": "b94fe4978f820c74",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "16546e76fe89f3ab",
+   "ctx_version_rev": "16546e76fe89f3ab",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ce0b67ff1ca0865f",
+   "ctx_version_rev": "ce0b67ff1ca0865f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "c1e4167c7cd6178d",
+   "ctx_version_rev": "c1e4167c7cd6178d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "a1a734a0489f5fed",
+   "ctx_version_rev": "a1a734a0489f5fed",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "2749504947d1e5fb",
+   "ctx_version_rev": "2749504947d1e5fb",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "7191835b3c5ac807",
+   "ctx_version_rev": "7191835b3c5ac807",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "72f7a1d620c6da28",
+   "ctx_version_rev": "72f7a1d620c6da28",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "2e6e3a22fc34ce56",
+   "ctx_version_rev": "2e6e3a22fc34ce56",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "7c22812aa37e708b",
+   "ctx_version_rev": "7c22812aa37e708b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f5455682afc6608b",
+   "ctx_version_rev": "f5455682afc6608b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "343314222cb3cb08",
+   "ctx_version_rev": "343314222cb3cb08",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "505efa89a8014b1b",
+   "ctx_version_rev": "505efa89a8014b1b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "80623fa692467904",
+   "ctx_version_rev": "80623fa692467904",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "1228cc892765dadb",
+   "ctx_version_rev": "1228cc892765dadb",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ae89e482a05b1a4d",
+   "ctx_version_rev": "ae89e482a05b1a4d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "be604904800d0988",
+   "ctx_version_rev": "be604904800d0988",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "8c45527b38650541",
+   "ctx_version_rev": "8c45527b38650541",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "8e7d0b2142552665",
+   "ctx_version_rev": "8e7d0b2142552665",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "7b5614fd12623b17",
+   "ctx_version_rev": "7b5614fd12623b17",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "aea1d19790972dbe",
+   "ctx_version_rev": "aea1d19790972dbe",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "202291c2e251b00a",
+   "ctx_version_rev": "202291c2e251b00a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ca9d914bc28a1133",
+   "ctx_version_rev": "ca9d914bc28a1133",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "4169906a4639b28b",
+   "ctx_version_rev": "4169906a4639b28b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f5acac1a14c78a6c",
+   "ctx_version_rev": "f5acac1a14c78a6c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "3fa102a67427e29f",
+   "ctx_version_rev": "3fa102a67427e29f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "c5b9edd49f6f2a00",
+   "ctx_version_rev": "c5b9edd49f6f2a00",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "c5d83f90905a8b54",
+   "ctx_version_rev": "c5d83f90905a8b54",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "abe927c741443440",
+   "ctx_version_rev": "abe927c741443440",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f1979f31222a8c64",
+   "ctx_version_rev": "f1979f31222a8c64",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "28a8dd42192aef91",
+   "ctx_version_rev": "28a8dd42192aef91",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "a5da1a872fa2a34f",
+   "ctx_version_rev": "a5da1a872fa2a34f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "87b9717b72c8663c",
+   "ctx_version_rev": "87b9717b72c8663c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ddc7adc178b135aa",
+   "ctx_version_rev": "ddc7adc178b135aa",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "e7436f09f3fa769e",
+   "ctx_version_rev": "e7436f09f3fa769e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "257c6fedab655123",
+   "ctx_version_rev": "257c6fedab655123",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "cfa0d109abc30b47",
+   "ctx_version_rev": "cfa0d109abc30b47",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "dff8b1d7412843de",
+   "ctx_version_rev": "dff8b1d7412843de",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "e2e3c09be871d998",
+   "ctx_version_rev": "e2e3c09be871d998",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "fcc520faffe238ef",
+   "ctx_version_rev": "fcc520faffe238ef",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "600bb926057151cb",
+   "ctx_version_rev": "600bb926057151cb",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "8c30d119ed8457f2",
+   "ctx_version_rev": "8c30d119ed8457f2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "51a777e2e1ca5bf2",
+   "ctx_version_rev": "51a777e2e1ca5bf2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "6ae99421185f1820",
+   "ctx_version_rev": "6ae99421185f1820",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "7c7b1f87ac606349",
+   "ctx_version_rev": "7c7b1f87ac606349",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f517d3e55c25621b",
+   "ctx_version_rev": "f517d3e55c25621b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "2c3ddd9cb6ca667a",
+   "ctx_version_rev": "2c3ddd9cb6ca667a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "a0a90b5690ce2998",
+   "ctx_version_rev": "a0a90b5690ce2998",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "39429036ab522429",
+   "ctx_version_rev": "39429036ab522429",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ef31e1592be46e7d",
+   "ctx_version_rev": "ef31e1592be46e7d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "cfc919a8c3525df6",
+   "ctx_version_rev": "cfc919a8c3525df6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "649fd869287435b1",
+   "ctx_version_rev": "649fd869287435b1",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "3744515206d179d8",
+   "ctx_version_rev": "3744515206d179d8",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "5f8d37079eac299b",
+   "ctx_version_rev": "5f8d37079eac299b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ef309cd521541922",
+   "ctx_version_rev": "ef309cd521541922",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "7d51996a83a3b0c5",
+   "ctx_version_rev": "7d51996a83a3b0c5",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "a74e42b0e8eb99d3",
+   "ctx_version_rev": "a74e42b0e8eb99d3",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "93ebfe2102563947",
+   "ctx_version_rev": "93ebfe2102563947",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "9f07ae0473b68c9a",
+   "ctx_version_rev": "9f07ae0473b68c9a",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "df96669cbeaf203e",
+   "ctx_version_rev": "df96669cbeaf203e",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "925b86c3d171795d",
+   "ctx_version_rev": "925b86c3d171795d",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "6ed603d7dcd804b4",
+   "ctx_version_rev": "6ed603d7dcd804b4",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ba759611cb93e402",
+   "ctx_version_rev": "ba759611cb93e402",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "138842e35209f6a5",
+   "ctx_version_rev": "138842e35209f6a5",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "248cc8b884d9a14e",
+   "ctx_version_rev": "248cc8b884d9a14e",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "106ae453cd4857d3",
+   "ctx_version_rev": "106ae453cd4857d3",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "711de7e6a66d32a4",
+   "ctx_version_rev": "711de7e6a66d32a4",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "7d243cd0f6d16f7f",
+   "ctx_version_rev": "7d243cd0f6d16f7f",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "6caed3b405cb08f2",
+   "ctx_version_rev": "6caed3b405cb08f2",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "70e2b6c83ef9133d",
+   "ctx_version_rev": "70e2b6c83ef9133d",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "acdd2051ee13d5cb",
+   "ctx_version_rev": "acdd2051ee13d5cb",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "4262f74e945439c7",
+   "ctx_version_rev": "4262f74e945439c7",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "180b58cf9f12d1f5",
+   "ctx_version_rev": "180b58cf9f12d1f5",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "226c1a85945964af",
+   "ctx_version_rev": "226c1a85945964af",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "baa3567426314485",
+   "ctx_version_rev": "baa3567426314485",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "569f6beb558e730d",
+   "ctx_version_rev": "569f6beb558e730d",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ca1c48b829ccd7ac",
+   "ctx_version_rev": "ca1c48b829ccd7ac",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f87f03cf92570f62",
+   "ctx_version_rev": "f87f03cf92570f62",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "4fffdea232e9a11e",
+   "ctx_version_rev": "4fffdea232e9a11e",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "16478b9056672d89",
+   "ctx_version_rev": "16478b9056672d89",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "530c7f568f1d2ccc",
+   "ctx_version_rev": "530c7f568f1d2ccc",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "fffbe2e77ff4605e",
+   "ctx_version_rev": "fffbe2e77ff4605e",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "2182b9c5e2d0509d",
+   "ctx_version_rev": "2182b9c5e2d0509d",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "47bc77ccaf9fe41c",
+   "ctx_version_rev": "47bc77ccaf9fe41c",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "c547d8d0f26acfbd",
+   "ctx_version_rev": "c547d8d0f26acfbd",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "fb3b9137d6c95d22",
+   "ctx_version_rev": "fb3b9137d6c95d22",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f350b586ff8cfd92",
+   "ctx_version_rev": "f350b586ff8cfd92",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "2722b01f57f570c4",
+   "ctx_version_rev": "2722b01f57f570c4",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "d11423d8b231e634",
+   "ctx_version_rev": "d11423d8b231e634",
+   "ids": [
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "9bd0355b98143e27",
+   "ctx_version_rev": "9bd0355b98143e27",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "c9ec5feeb158eff8",
+   "ctx_version_rev": "c9ec5feeb158eff8",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "a2edf7caabdb15bd",
+   "ctx_version_rev": "a2edf7caabdb15bd",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "4159fd0b71a31021",
+   "ctx_version_rev": "4159fd0b71a31021",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "600fc2e74548b476",
+   "ctx_version_rev": "600fc2e74548b476",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "21c2d837afa917af",
+   "ctx_version_rev": "21c2d837afa917af",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "09203a2aeed26761",
+   "ctx_version_rev": "09203a2aeed26761",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "1672eca97b61f372",
+   "ctx_version_rev": "1672eca97b61f372",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "925514e087811159",
+   "ctx_version_rev": "925514e087811159",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "8329f998737ac459",
+   "ctx_version_rev": "8329f998737ac459",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "ad37c2e3467e23f1",
+   "ctx_version_rev": "ad37c2e3467e23f1",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "26cec5de0665cf9f",
+   "ctx_version_rev": "26cec5de0665cf9f",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "bb1f850ce53031f9",
+   "ctx_version_rev": "bb1f850ce53031f9",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "f439beab80cedd09",
+   "ctx_version_rev": "f439beab80cedd09",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "0a7d8a12a372f57f",
+   "ctx_version_rev": "0a7d8a12a372f57f",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "4d87b400669af212",
+   "ctx_version_rev": "4d87b400669af212",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "3503a5936bf6ebab",
+   "ctx_version_rev": "3503a5936bf6ebab",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "5cef5e2b81fbda63",
+   "ctx_version_rev": "5cef5e2b81fbda63",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "eb2be78137cbbbde",
+   "ctx_version_rev": "eb2be78137cbbbde",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "13918553875a9d8d",
+   "ctx_version_rev": "13918553875a9d8d",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "e1068e593add2dea",
+   "ctx_version_rev": "e1068e593add2dea",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "710a1895d291104e",
+   "ctx_version_rev": "710a1895d291104e",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "b55495ab901069ce",
+   "ctx_version_rev": "b55495ab901069ce",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "a230881e649723da",
+   "ctx_version_rev": "a230881e649723da",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "9b70c088b3756195",
+   "ctx_version_rev": "9b70c088b3756195",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "6ff0cf108321d188",
+   "ctx_version_rev": "6ff0cf108321d188",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "40f57fbd86590b91",
+   "ctx_version_rev": "40f57fbd86590b91",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "5e5c7a0895fa646a",
+   "ctx_version_rev": "5e5c7a0895fa646a",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "46fbe6d1235ff752",
+   "ctx_version_rev": "46fbe6d1235ff752",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "3d20bc6a05e8becf",
+   "ctx_version_rev": "3d20bc6a05e8becf",
+   "ids": [
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "e5e068723fe7457f",
+   "ctx_version_rev": "e5e068723fe7457f",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "b9fde40ded057c4f",
+   "ctx_version_rev": "b9fde40ded057c4f",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "86af04365555160f",
+   "ctx_version_rev": "86af04365555160f",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "b2eafb1eea3de7e5",
+   "ctx_version_rev": "b2eafb1eea3de7e5",
+   "ids": [
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "2e1d38b5c7abdcb1",
+   "ctx_version_rev": "2e1d38b5c7abdcb1",
+   "ids": [
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 4
+  },
+  {
+   "ctx_version": "1daadbb47ef24514",
+   "ctx_version_rev": "1daadbb47ef24514",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "e9dc07e01482a160",
+   "ctx_version_rev": "e9dc07e01482a160",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "def10a77fc182532",
+   "ctx_version_rev": "def10a77fc182532",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "fe00ef87949d67a2",
+   "ctx_version_rev": "fe00ef87949d67a2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "ef00b83edfba35dd",
+   "ctx_version_rev": "ef00b83edfba35dd",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "702c9fbe6bac57c6",
+   "ctx_version_rev": "702c9fbe6bac57c6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "914d9f7d0c4eb73f",
+   "ctx_version_rev": "914d9f7d0c4eb73f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "ee69bf5f3dfe011d",
+   "ctx_version_rev": "ee69bf5f3dfe011d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "d6af9506586d4a8e",
+   "ctx_version_rev": "d6af9506586d4a8e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0e23817b1e4984fe",
+   "ctx_version_rev": "0e23817b1e4984fe",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "fbccd41c70e8587d",
+   "ctx_version_rev": "fbccd41c70e8587d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "8e05c3178241c244",
+   "ctx_version_rev": "8e05c3178241c244",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c211817c93ccea83",
+   "ctx_version_rev": "c211817c93ccea83",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "09b935001c2fa974",
+   "ctx_version_rev": "09b935001c2fa974",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c2bd62c2e2e6d787",
+   "ctx_version_rev": "c2bd62c2e2e6d787",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "41b43ea5bce32ca4",
+   "ctx_version_rev": "41b43ea5bce32ca4",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "cd6ca3ed58a88e8f",
+   "ctx_version_rev": "cd6ca3ed58a88e8f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b885dfd934fbe4f2",
+   "ctx_version_rev": "b885dfd934fbe4f2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c1985c4a894e8d83",
+   "ctx_version_rev": "c1985c4a894e8d83",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "a95b2e73398d52fb",
+   "ctx_version_rev": "a95b2e73398d52fb",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "71d35636bb06476e",
+   "ctx_version_rev": "71d35636bb06476e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "1c1cf80af2692634",
+   "ctx_version_rev": "1c1cf80af2692634",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "dede47d103f0e7a0",
+   "ctx_version_rev": "dede47d103f0e7a0",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "d864a7180d04cb54",
+   "ctx_version_rev": "d864a7180d04cb54",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "58b84f8313272055",
+   "ctx_version_rev": "58b84f8313272055",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "ee91a02356543791",
+   "ctx_version_rev": "ee91a02356543791",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0d3de43d79604269",
+   "ctx_version_rev": "0d3de43d79604269",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "022a98a126d04aa8",
+   "ctx_version_rev": "022a98a126d04aa8",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "fb917d4ffd707c21",
+   "ctx_version_rev": "fb917d4ffd707c21",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "5cd85be654abc4c1",
+   "ctx_version_rev": "5cd85be654abc4c1",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0d8e82a40fdfa654",
+   "ctx_version_rev": "0d8e82a40fdfa654",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b3495ab681e36298",
+   "ctx_version_rev": "b3495ab681e36298",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "f1585204f54d4f35",
+   "ctx_version_rev": "f1585204f54d4f35",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "acb91dcf9770823d",
+   "ctx_version_rev": "acb91dcf9770823d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b37338b8c0961616",
+   "ctx_version_rev": "b37338b8c0961616",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "5880974122a86832",
+   "ctx_version_rev": "5880974122a86832",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "a3f440a31f85dd69",
+   "ctx_version_rev": "a3f440a31f85dd69",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "d6396971db521fd3",
+   "ctx_version_rev": "d6396971db521fd3",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "bff39310bc9ad571",
+   "ctx_version_rev": "bff39310bc9ad571",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "9879b76de97fd57e",
+   "ctx_version_rev": "9879b76de97fd57e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "973f7038d6c80989",
+   "ctx_version_rev": "973f7038d6c80989",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "eae12928951479fd",
+   "ctx_version_rev": "eae12928951479fd",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0b01b2b5053ad0b2",
+   "ctx_version_rev": "0b01b2b5053ad0b2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c4f09e78779c31e8",
+   "ctx_version_rev": "c4f09e78779c31e8",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "2ff7c9423f180a60",
+   "ctx_version_rev": "2ff7c9423f180a60",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0cd8aff5b3d69745",
+   "ctx_version_rev": "0cd8aff5b3d69745",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0a7caaa3fa293dd6",
+   "ctx_version_rev": "0a7caaa3fa293dd6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c73f7ccadad7350e",
+   "ctx_version_rev": "c73f7ccadad7350e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "343fda4cb6b1d585",
+   "ctx_version_rev": "343fda4cb6b1d585",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b697bac0d828190a",
+   "ctx_version_rev": "b697bac0d828190a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "dfed1c28dcf40665",
+   "ctx_version_rev": "dfed1c28dcf40665",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "99058aaaf87c5fb7",
+   "ctx_version_rev": "99058aaaf87c5fb7",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "446a8e3724d7dd35",
+   "ctx_version_rev": "446a8e3724d7dd35",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "5705f0649f353c25",
+   "ctx_version_rev": "5705f0649f353c25",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "8984f704dfcc8e18",
+   "ctx_version_rev": "8984f704dfcc8e18",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "40498dfaaeaaf243",
+   "ctx_version_rev": "40498dfaaeaaf243",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "9216015908822374",
+   "ctx_version_rev": "9216015908822374",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "8bb44fb14d5845d2",
+   "ctx_version_rev": "8bb44fb14d5845d2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "21cced9e92dfe7cb",
+   "ctx_version_rev": "21cced9e92dfe7cb",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "6e64d75edad91c3b",
+   "ctx_version_rev": "6e64d75edad91c3b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "8102c4c9efd1b7cc",
+   "ctx_version_rev": "8102c4c9efd1b7cc",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "db0534e0b5006950",
+   "ctx_version_rev": "db0534e0b5006950",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "82a7fc8d7a2bd6e9",
+   "ctx_version_rev": "82a7fc8d7a2bd6e9",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "9affa15fd396f342",
+   "ctx_version_rev": "9affa15fd396f342",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "94cf2b8e983f327d",
+   "ctx_version_rev": "94cf2b8e983f327d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "e5212670d6d455d2",
+   "ctx_version_rev": "e5212670d6d455d2",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "396dfac3e60c5388",
+   "ctx_version_rev": "396dfac3e60c5388",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "8359dbbc92dd6508",
+   "ctx_version_rev": "8359dbbc92dd6508",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "1f19aa50be59bd33",
+   "ctx_version_rev": "1f19aa50be59bd33",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "fe86ab5fbe46bbe3",
+   "ctx_version_rev": "fe86ab5fbe46bbe3",
+   "ids": [
+    "AX-ALPHA",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "465adb8aea843d7c",
+   "ctx_version_rev": "465adb8aea843d7c",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "df3704f8f3d5f0b6",
+   "ctx_version_rev": "df3704f8f3d5f0b6",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "1959d8be713a0054",
+   "ctx_version_rev": "1959d8be713a0054",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "f03ed3a24ba1e518",
+   "ctx_version_rev": "f03ed3a24ba1e518",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "e59e99a12f664b65",
+   "ctx_version_rev": "e59e99a12f664b65",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b474453389429cd4",
+   "ctx_version_rev": "b474453389429cd4",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "a609dff9290655fa",
+   "ctx_version_rev": "a609dff9290655fa",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "6216df4cbd283aee",
+   "ctx_version_rev": "6216df4cbd283aee",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "842983fcd6b69902",
+   "ctx_version_rev": "842983fcd6b69902",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "370b0948587d21d6",
+   "ctx_version_rev": "370b0948587d21d6",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "3f97dc169a052f64",
+   "ctx_version_rev": "3f97dc169a052f64",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "892fa01000573203",
+   "ctx_version_rev": "892fa01000573203",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "3bea983433905ad3",
+   "ctx_version_rev": "3bea983433905ad3",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "43b4de75268f48b7",
+   "ctx_version_rev": "43b4de75268f48b7",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "644d8edbb05e05c4",
+   "ctx_version_rev": "644d8edbb05e05c4",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "5c132cadea2a589a",
+   "ctx_version_rev": "5c132cadea2a589a",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c2ed517dd60c4a8b",
+   "ctx_version_rev": "c2ed517dd60c4a8b",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c3b2ca64271530e4",
+   "ctx_version_rev": "c3b2ca64271530e4",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "16a6a94ccad139cc",
+   "ctx_version_rev": "16a6a94ccad139cc",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "ca58112642b5b2e5",
+   "ctx_version_rev": "ca58112642b5b2e5",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0cf0abd424c2f737",
+   "ctx_version_rev": "0cf0abd424c2f737",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "639b6023b02da04d",
+   "ctx_version_rev": "639b6023b02da04d",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "408b153f81b02608",
+   "ctx_version_rev": "408b153f81b02608",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "f2828954e0f49de0",
+   "ctx_version_rev": "f2828954e0f49de0",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "367f89731839f075",
+   "ctx_version_rev": "367f89731839f075",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "963ddf0d33ac2e24",
+   "ctx_version_rev": "963ddf0d33ac2e24",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "93f47bf8f7bf4609",
+   "ctx_version_rev": "93f47bf8f7bf4609",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b8c13514c8e1fc97",
+   "ctx_version_rev": "b8c13514c8e1fc97",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "8151b67902f8c860",
+   "ctx_version_rev": "8151b67902f8c860",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "d8ec4dc884fb8c66",
+   "ctx_version_rev": "d8ec4dc884fb8c66",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b317eaa4d14705ef",
+   "ctx_version_rev": "b317eaa4d14705ef",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "41f1807169490558",
+   "ctx_version_rev": "41f1807169490558",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "3d7834e8bfce804b",
+   "ctx_version_rev": "3d7834e8bfce804b",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c0e118a8e95c6076",
+   "ctx_version_rev": "c0e118a8e95c6076",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "5d38dec229deee28",
+   "ctx_version_rev": "5d38dec229deee28",
+   "ids": [
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "ba5496b16cd2ef2f",
+   "ctx_version_rev": "ba5496b16cd2ef2f",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0d5bf3090defa114",
+   "ctx_version_rev": "0d5bf3090defa114",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "d2e904c86de80bef",
+   "ctx_version_rev": "d2e904c86de80bef",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "05ba120a881f9361",
+   "ctx_version_rev": "05ba120a881f9361",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "b09545ef68521622",
+   "ctx_version_rev": "b09545ef68521622",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "36d0ccfaf989f8e4",
+   "ctx_version_rev": "36d0ccfaf989f8e4",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "fcffcb642938d64b",
+   "ctx_version_rev": "fcffcb642938d64b",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0ca5e60bec32ac2b",
+   "ctx_version_rev": "0ca5e60bec32ac2b",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "6a93986b965fe029",
+   "ctx_version_rev": "6a93986b965fe029",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "4c87ce4f1606b392",
+   "ctx_version_rev": "4c87ce4f1606b392",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "e815a13359c0b9b4",
+   "ctx_version_rev": "e815a13359c0b9b4",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "cb7f9861b0ac6119",
+   "ctx_version_rev": "cb7f9861b0ac6119",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "d0ae8dff0dae8029",
+   "ctx_version_rev": "d0ae8dff0dae8029",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "bc5456bcaadc09ef",
+   "ctx_version_rev": "bc5456bcaadc09ef",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "9a9ba473847956c5",
+   "ctx_version_rev": "9a9ba473847956c5",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "70216e96e1787583",
+   "ctx_version_rev": "70216e96e1787583",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "565825cd6dd8681d",
+   "ctx_version_rev": "565825cd6dd8681d",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "084a1aec8a343e95",
+   "ctx_version_rev": "084a1aec8a343e95",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "0fcbb89b10ea16dc",
+   "ctx_version_rev": "0fcbb89b10ea16dc",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "c1e550310ddbbb08",
+   "ctx_version_rev": "c1e550310ddbbb08",
+   "ids": [
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "ce772280b2e02477",
+   "ctx_version_rev": "ce772280b2e02477",
+   "ids": [
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 5
+  },
+  {
+   "ctx_version": "cc550c8f903e218d",
+   "ctx_version_rev": "cc550c8f903e218d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "ae100d41c877f1d4",
+   "ctx_version_rev": "ae100d41c877f1d4",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "67250b961f36c126",
+   "ctx_version_rev": "67250b961f36c126",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "6aefa686e93a8984",
+   "ctx_version_rev": "6aefa686e93a8984",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "33dd57ccfc2096e0",
+   "ctx_version_rev": "33dd57ccfc2096e0",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "7f61c90c4726c77a",
+   "ctx_version_rev": "7f61c90c4726c77a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "65e84c793a95076f",
+   "ctx_version_rev": "65e84c793a95076f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "056eea02a10be419",
+   "ctx_version_rev": "056eea02a10be419",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "af21ec58ac39a65f",
+   "ctx_version_rev": "af21ec58ac39a65f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "6c1997b8e9601963",
+   "ctx_version_rev": "6c1997b8e9601963",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "2a7539fc81f4e420",
+   "ctx_version_rev": "2a7539fc81f4e420",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "24d564f398a77f2a",
+   "ctx_version_rev": "24d564f398a77f2a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "031171bf44b9d75a",
+   "ctx_version_rev": "031171bf44b9d75a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "b37758974965ccf4",
+   "ctx_version_rev": "b37758974965ccf4",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "ca9633902d6fed25",
+   "ctx_version_rev": "ca9633902d6fed25",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "c6bc768a8c71140c",
+   "ctx_version_rev": "c6bc768a8c71140c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "b9d14472052a5c99",
+   "ctx_version_rev": "b9d14472052a5c99",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "e0adeb0af93b612c",
+   "ctx_version_rev": "e0adeb0af93b612c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a3b53a084d2ee410",
+   "ctx_version_rev": "a3b53a084d2ee410",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "37b98ee95e9f1700",
+   "ctx_version_rev": "37b98ee95e9f1700",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "453274140848ab12",
+   "ctx_version_rev": "453274140848ab12",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "71bb4bb9177c9ffc",
+   "ctx_version_rev": "71bb4bb9177c9ffc",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "5ea56fd44f84dfbf",
+   "ctx_version_rev": "5ea56fd44f84dfbf",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "6bd5b81b5cb6bc8a",
+   "ctx_version_rev": "6bd5b81b5cb6bc8a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "8ad2557b76c433e9",
+   "ctx_version_rev": "8ad2557b76c433e9",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "0afc62d10f667c74",
+   "ctx_version_rev": "0afc62d10f667c74",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "82338d286a4667b5",
+   "ctx_version_rev": "82338d286a4667b5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "cd3d12046dbc5914",
+   "ctx_version_rev": "cd3d12046dbc5914",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "1e081765c4819a0b",
+   "ctx_version_rev": "1e081765c4819a0b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "afaf6c6ea625e67f",
+   "ctx_version_rev": "afaf6c6ea625e67f",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "b702c87cd69d4946",
+   "ctx_version_rev": "b702c87cd69d4946",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "b21b982253999386",
+   "ctx_version_rev": "b21b982253999386",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "e217eae03d164c0d",
+   "ctx_version_rev": "e217eae03d164c0d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "4d5b6c7c112b421e",
+   "ctx_version_rev": "4d5b6c7c112b421e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "9e4334e37580c21b",
+   "ctx_version_rev": "9e4334e37580c21b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "ce76187021a3d2ec",
+   "ctx_version_rev": "ce76187021a3d2ec",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "2c5802ae982e4e56",
+   "ctx_version_rev": "2c5802ae982e4e56",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "076a391ed11ee87a",
+   "ctx_version_rev": "076a391ed11ee87a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a56cbe673d929677",
+   "ctx_version_rev": "a56cbe673d929677",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a481c8fbe50b6165",
+   "ctx_version_rev": "a481c8fbe50b6165",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "cc5b76bcdea3d21c",
+   "ctx_version_rev": "cc5b76bcdea3d21c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "d841ca122e724f74",
+   "ctx_version_rev": "d841ca122e724f74",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "dcf5236bb16c928e",
+   "ctx_version_rev": "dcf5236bb16c928e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "72d7792f1d909f65",
+   "ctx_version_rev": "72d7792f1d909f65",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "da457daa9320f460",
+   "ctx_version_rev": "da457daa9320f460",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "0fd80eafa6e1bd05",
+   "ctx_version_rev": "0fd80eafa6e1bd05",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "f1854391ce574015",
+   "ctx_version_rev": "f1854391ce574015",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "bc621d03bec27d75",
+   "ctx_version_rev": "bc621d03bec27d75",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a7e9d5d528ef167b",
+   "ctx_version_rev": "a7e9d5d528ef167b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "f9062f6bec55a784",
+   "ctx_version_rev": "f9062f6bec55a784",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "77d0c71c7342cd1b",
+   "ctx_version_rev": "77d0c71c7342cd1b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "6b18fcd8470d4f15",
+   "ctx_version_rev": "6b18fcd8470d4f15",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "d2a47e1acd6ad526",
+   "ctx_version_rev": "d2a47e1acd6ad526",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "03f7c8446f9812b1",
+   "ctx_version_rev": "03f7c8446f9812b1",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "7a481dd5846aaf10",
+   "ctx_version_rev": "7a481dd5846aaf10",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "0294c54aeeac3f0c",
+   "ctx_version_rev": "0294c54aeeac3f0c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "c7cdc44a26b1564f",
+   "ctx_version_rev": "c7cdc44a26b1564f",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "eb5016c3da8e2985",
+   "ctx_version_rev": "eb5016c3da8e2985",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "c402727fbf74d5f4",
+   "ctx_version_rev": "c402727fbf74d5f4",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "f3946fd0be6892e7",
+   "ctx_version_rev": "f3946fd0be6892e7",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "72c8b7ec0ce9d523",
+   "ctx_version_rev": "72c8b7ec0ce9d523",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "ebfa208159eff786",
+   "ctx_version_rev": "ebfa208159eff786",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "d5ae86f68909e9e0",
+   "ctx_version_rev": "d5ae86f68909e9e0",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "fd65a9e7c8df5bf3",
+   "ctx_version_rev": "fd65a9e7c8df5bf3",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a816445e2995321e",
+   "ctx_version_rev": "a816445e2995321e",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "534873d20bde1217",
+   "ctx_version_rev": "534873d20bde1217",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "c33bd56a6aa2c791",
+   "ctx_version_rev": "c33bd56a6aa2c791",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "b7c9c59181fc1217",
+   "ctx_version_rev": "b7c9c59181fc1217",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "fe89b2f0b57a7ecf",
+   "ctx_version_rev": "fe89b2f0b57a7ecf",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "4690270434046fd5",
+   "ctx_version_rev": "4690270434046fd5",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "f4ef8b58dfa3785a",
+   "ctx_version_rev": "f4ef8b58dfa3785a",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a9fa281886d8db7c",
+   "ctx_version_rev": "a9fa281886d8db7c",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "a619a2ae5fe964e2",
+   "ctx_version_rev": "a619a2ae5fe964e2",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "02f87af2abfc37bb",
+   "ctx_version_rev": "02f87af2abfc37bb",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "dd7ef12273edac78",
+   "ctx_version_rev": "dd7ef12273edac78",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "03a3feda9819b32e",
+   "ctx_version_rev": "03a3feda9819b32e",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "2115147a496d2a93",
+   "ctx_version_rev": "2115147a496d2a93",
+   "ids": [
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "4879693b04ad649d",
+   "ctx_version_rev": "4879693b04ad649d",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "18bea01c82ac1f38",
+   "ctx_version_rev": "18bea01c82ac1f38",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "053b354ac8169d7c",
+   "ctx_version_rev": "053b354ac8169d7c",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "626d3f1bda03a936",
+   "ctx_version_rev": "626d3f1bda03a936",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "ed85b795c98ad9e1",
+   "ctx_version_rev": "ed85b795c98ad9e1",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "0f45e6f49c294254",
+   "ctx_version_rev": "0f45e6f49c294254",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "98887e5830a9b40b",
+   "ctx_version_rev": "98887e5830a9b40b",
+   "ids": [
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 6
+  },
+  {
+   "ctx_version": "b47571494422f5b6",
+   "ctx_version_rev": "b47571494422f5b6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "ed03df80552b4a65",
+   "ctx_version_rev": "ed03df80552b4a65",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "30357c17108b19b3",
+   "ctx_version_rev": "30357c17108b19b3",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "1f7c41dfed34bd7d",
+   "ctx_version_rev": "1f7c41dfed34bd7d",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "da72175a5c7b8407",
+   "ctx_version_rev": "da72175a5c7b8407",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "c3ce679c0296e13b",
+   "ctx_version_rev": "c3ce679c0296e13b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "32c5d98add856245",
+   "ctx_version_rev": "32c5d98add856245",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "bab6ef617d130429",
+   "ctx_version_rev": "bab6ef617d130429",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "450456f7d42fe9fc",
+   "ctx_version_rev": "450456f7d42fe9fc",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "3d9643388721ac0b",
+   "ctx_version_rev": "3d9643388721ac0b",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "692ebff904d600fb",
+   "ctx_version_rev": "692ebff904d600fb",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "d0e6fb771e091393",
+   "ctx_version_rev": "d0e6fb771e091393",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "0bc67a85d4ebbdce",
+   "ctx_version_rev": "0bc67a85d4ebbdce",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "90f7e42bf364dcc4",
+   "ctx_version_rev": "90f7e42bf364dcc4",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "7662accd2dfbc3ff",
+   "ctx_version_rev": "7662accd2dfbc3ff",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "b24c0a476184f53a",
+   "ctx_version_rev": "b24c0a476184f53a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "d65e2a97884bfbd6",
+   "ctx_version_rev": "d65e2a97884bfbd6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "a52037a1f2845570",
+   "ctx_version_rev": "a52037a1f2845570",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "ee7f07a9907a90b5",
+   "ctx_version_rev": "ee7f07a9907a90b5",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "aee9b35508b86de9",
+   "ctx_version_rev": "aee9b35508b86de9",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "a7de240108a865cc",
+   "ctx_version_rev": "a7de240108a865cc",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "4334a122e7913882",
+   "ctx_version_rev": "4334a122e7913882",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "62cb3c0f21ce71b6",
+   "ctx_version_rev": "62cb3c0f21ce71b6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "e2913cffcd8a8111",
+   "ctx_version_rev": "e2913cffcd8a8111",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "6ecdb02843e4361c",
+   "ctx_version_rev": "6ecdb02843e4361c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "dd2029b1fd984f4c",
+   "ctx_version_rev": "dd2029b1fd984f4c",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "bfa552abadacbd97",
+   "ctx_version_rev": "bfa552abadacbd97",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "4bad79a5accb408a",
+   "ctx_version_rev": "4bad79a5accb408a",
+   "ids": [
+    "AX-ALPHA",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "0750d6407568fbd6",
+   "ctx_version_rev": "0750d6407568fbd6",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "aa97708bda7086d6",
+   "ctx_version_rev": "aa97708bda7086d6",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "ca0bc29074414e85",
+   "ctx_version_rev": "ca0bc29074414e85",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "f8ba4ea0b50a0a85",
+   "ctx_version_rev": "f8ba4ea0b50a0a85",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "883fd05e99aeb80a",
+   "ctx_version_rev": "883fd05e99aeb80a",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "9419bf962a850385",
+   "ctx_version_rev": "9419bf962a850385",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "007c15bd106d43db",
+   "ctx_version_rev": "007c15bd106d43db",
+   "ids": [
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "5861d67878296298",
+   "ctx_version_rev": "5861d67878296298",
+   "ids": [
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 7
+  },
+  {
+   "ctx_version": "79348172b2c05e9e",
+   "ctx_version_rev": "79348172b2c05e9e",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "a254974b9b2a55c6",
+   "ctx_version_rev": "a254974b9b2a55c6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "62bdefa730cd31b6",
+   "ctx_version_rev": "62bdefa730cd31b6",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "537612b6ba1e9cad",
+   "ctx_version_rev": "537612b6ba1e9cad",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "2709401e4cdf49dd",
+   "ctx_version_rev": "2709401e4cdf49dd",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "a6c8f881891edddc",
+   "ctx_version_rev": "a6c8f881891edddc",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "b3dbc411f082ac03",
+   "ctx_version_rev": "b3dbc411f082ac03",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "8c29fb11291ac0fd",
+   "ctx_version_rev": "8c29fb11291ac0fd",
+   "ids": [
+    "AX-ALPHA",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "2cac4e2a15320d42",
+   "ctx_version_rev": "2cac4e2a15320d42",
+   "ids": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 8
+  },
+  {
+   "ctx_version": "9723c3898ff9e990",
+   "ctx_version_rev": "9723c3898ff9e990",
+   "ids": [
+    "AX-ALPHA",
+    "AX-APPEND",
+    "AX-CANON-SUBSET",
+    "AX-GLOSS",
+    "AX-HASH",
+    "AX-LEX",
+    "AX-ORPHAN-DEMO",
+    "AX-PAIRING",
+    "AX-REP"
+   ],
+   "n": 9
+  }
+ ],
+ "formulas": [
+  {
+   "book": "evidence",
+   "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
+   "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown",
+   "fact_id": "EVI-01",
+   "identity": "si:7b4e6ce0246af902",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evidence",
+   "canon": "(producer(e) ≠ owner(claim)) ∧ (producer(e) ≠ executor(claim))",
+   "canon_free": "(producer(qfv0) ≠ owner(qfv1)) ∧ (producer(qfv0) ≠ executor(qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(producer(e) ≠ owner(claim)) ∧ (producer(e) ≠ executor(claim))|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)",
+   "fact_id": "EVI-02",
+   "identity": "si:f038d87ed2b70faa",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evidence",
+   "canon": "evidence(state(x)) ⊆ refs(x)",
+   "canon_free": "evidence(state(qfv0)) ⊆ refs(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "evidence(state(x)) ⊆ refs(x)|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "evidence(state(x)) ⊆ refs(x)",
+   "fact_id": "EVI-03",
+   "identity": "si:aa06907d69dc8521",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evidence",
+   "canon": "passed(c) → (ev(refs(gate(c)), gate(c)) = pass)",
+   "canon_free": "passed(qfv0) → (ev(refs(gate(qfv0)), gate(qfv0)) = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "passed(c) → (ev(refs(gate(c)), gate(c)) = pass)|aef5b2932f9f23be|si:7b4e6ce0246af902|si:80e4deead763e1e7",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "ONT-23",
+    "EVI-01"
+   ],
+   "expression": "passed(c) → ev(refs(gate(c)), gate(c)) = pass",
+   "fact_id": "EVI-04",
+   "identity": "si:4b09f8b61d051398",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "count(intent.hist.project(h, task)) ≤ intent.N_max",
+   "canon_free": "count(intent.hist.project(qfv0, qfv1)) ≤ qfv2",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "count(intent.hist.project(h, task)) ≤ intent.N_max|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "count(intent.hist.project(h, task)) ≤ intent.N_max",
+   "fact_id": "INT-01",
+   "identity": "si:55dc100e9d8ce822",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "(intent.cov(K, d) = 0) → (intent.state(x) ≠ intent.C)",
+   "canon_free": "(intent.cov(qfv0, qfv1) = 0) → (intent.state(qfv2) ≠ qfv3)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(intent.cov(K, d) = 0) → (intent.state(x) ≠ intent.C)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.cov(K, d) = 0 → intent.state(x) ≠ intent.C",
+   "fact_id": "INT-02",
+   "identity": "si:c66d051f33f07d0f",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.backtrack(s) → (intent.ev_ret(s) ≥ intent.theta(intent.kappa))",
+   "canon_free": "intent.backtrack(qfv0) → (intent.ev_ret(qfv0) ≥ intent.theta(qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.backtrack(s) → (intent.ev_ret(s) ≥ intent.theta(intent.kappa))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.backtrack(s) → intent.ev_ret(s) ≥ intent.theta(intent.kappa)",
+   "fact_id": "INT-03",
+   "identity": "si:69383c92a53c2b20",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.ask(q) ⟺ (intent.eig(q) > intent.cost(q))",
+   "canon_free": "intent.ask(qfv0) ⟺ (intent.eig(qfv0) > intent.cost(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.ask(q) ⟺ (intent.eig(q) > intent.cost(q))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.ask(q) ⟺ intent.eig(q) > intent.cost(q)",
+   "fact_id": "INT-04",
+   "identity": "si:2d6af243f2ca5a2e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "(intent.entropy(o) > intent.eps) → intent.flag(unknown)",
+   "canon_free": "(intent.entropy(qfv0) > qfv1) → intent.flag(qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(intent.entropy(o) > intent.eps) → intent.flag(unknown)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.entropy(o) > intent.eps → intent.flag(unknown)",
+   "fact_id": "INT-05",
+   "identity": "si:357ae14f53243f46",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.equiv(i1, i2) ⟺ (∀ q0 . intent.trace(q0, i1) = intent.trace(q0, i2))",
+   "canon_free": "intent.equiv(qfv0, qfv1) ⟺ (∀ q0 . intent.trace(q0, qfv0) = intent.trace(q0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.equiv(i1, i2) ⟺ (∀ q0 . intent.trace(q0, i1) = intent.trace(q0, i2))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)",
+   "fact_id": "INT-06",
+   "identity": "si:b6519d33620c4026",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))",
+   "canon_free": "((qfv0 : (qfv1 → qfv2)) ∧ (qfv3 : (qfv1 → qfv2))) ∧ (sig(qfv4) = (In(qfv4), Out(qfv4)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))",
+   "fact_id": "ONT-01",
+   "identity": "si:b66926dbec45d8a2",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "(imports(d) ⊆ I) ∧ (edge(D, D) = 0)",
+   "canon_free": "(imports(qfv0) ⊆ qfv1) ∧ (edge(qfv2, qfv2) = 0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(imports(d) ⊆ I) ∧ (edge(D, D) = 0)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "imports(d) ⊆ I ∧ edge(D, D) = 0",
+   "fact_id": "ONT-02",
+   "identity": "si:e936eef8f191dd86",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "(compose(c) = gateway(plan.of(c))) ∧ (plan.of(c) ⊆ D)",
+   "canon_free": "(compose(qfv0) = gateway(plan.of(qfv0))) ∧ (plan.of(qfv0) ⊆ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(compose(c) = gateway(plan.of(c))) ∧ (plan.of(c) ⊆ D)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D",
+   "fact_id": "ONT-03",
+   "identity": "si:e4e2632d6fa44dee",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "connect(dj, dk) ⟺ ((Out(dj) = In(dk)) ∨ (∃ q0 . sig(q0) = (Out(dj), In(dk))))",
+   "canon_free": "connect(qfv0, qfv1) ⟺ ((Out(qfv0) = In(qfv1)) ∨ (∃ q0 . sig(q0) = (Out(qfv0), In(qfv1))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "connect(dj, dk) ⟺ ((Out(dj) = In(dk)) ∨ (∃ q0 . sig(q0) = (Out(dj), In(dk))))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))",
+   "fact_id": "ONT-04",
+   "identity": "si:6d56bb3d31f488b1",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "∀ q0 . ∀ q1 . bridge(q0, q1) → (∃ q2 . sig(q2) = (q0, q1))",
+   "canon_free": "∀ q0 . ∀ q1 . bridge(q0, q1) → (∃ q2 . sig(q2) = (q0, q1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . bridge(q0, q1) → (∃ q2 . sig(q2) = (q0, q1))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)",
+   "fact_id": "ONT-05",
+   "identity": "si:c1628538fc211e1e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "convert(i) → (∃ q0 . after(q0, i) = id)",
+   "canon_free": "convert(qfv0) → (∃ q0 . after(q0, qfv0) = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "convert(i) → (∃ q0 . after(q0, i) = id)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "convert(i) → ∃ j . after(j, i) = id",
+   "fact_id": "ONT-06",
+   "identity": "si:80a40f2b80322a35",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "(project(i) ∨ normalize(i)) → (after(i, i) = i)",
+   "canon_free": "(project(qfv0) ∨ normalize(qfv0)) → (after(qfv0, qfv0) = qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(project(i) ∨ normalize(i)) → (after(i, i) = i)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "(project(i) ∨ normalize(i)) → after(i, i) = i",
+   "fact_id": "ONT-07",
+   "identity": "si:f852cd59eeb3868c",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "effect(i) → (sig(i) = (nil, Raw))",
+   "canon_free": "effect(qfv0) → (sig(qfv0) = (qfv1, qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "effect(i) → (sig(i) = (nil, Raw))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "effect(i) → sig(i) = (nil, Raw)",
+   "fact_id": "ONT-08",
+   "identity": "si:7f64bc5bc076de38",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "((convert(i) ∨ project(i)) ∨ normalize(i)) → ((i ∈ I) ∧ Rep(i))",
+   "canon_free": "((convert(qfv0) ∨ project(qfv0)) ∨ normalize(qfv0)) → ((qfv0 ∈ qfv1) ∧ Rep(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((convert(i) ∨ project(i)) ∨ normalize(i)) → ((i ∈ I) ∧ Rep(i))|503d530826635412",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [],
+   "expression": "(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)",
+   "fact_id": "ONT-09",
+   "identity": "si:0b7439f68b99863c",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "comp(c) ⟺ ((plan.component(c) ∧ param(c)) ∧ accepts(c))",
+   "canon_free": "comp(qfv0) ⟺ ((plan.component(qfv0) ∧ param(qfv0)) ∧ accepts(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "comp(c) ⟺ ((plan.component(c) ∧ param(c)) ∧ accepts(c))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)",
+   "fact_id": "ONT-10",
+   "identity": "si:870e4610f9140bf0",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "∀ q0 . ∀ q1 . (q1 ∈ edge.all(plan.of(q0))) → Rep(q1)",
+   "canon_free": "∀ q0 . ∀ q1 . (q1 ∈ edge.all(plan.of(q0))) → Rep(q1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . (q1 ∈ edge.all(plan.of(q0))) → Rep(q1)|503d530826635412|si:0b7439f68b99863c",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [
+    "ONT-09"
+   ],
+   "expression": "∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)",
+   "fact_id": "ONT-11",
+   "identity": "si:1baf5fe1207434b5",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "effect(i) ⟺ (In(i) = nil)",
+   "canon_free": "effect(qfv0) ⟺ (In(qfv0) = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "effect(i) ⟺ (In(i) = nil)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "effect(i) ⟺ In(i) = nil",
+   "fact_id": "ONT-12",
+   "identity": "si:6c6848bc817bd358",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "plan.component(c) ⟺ (plan.of(c) ⊆ D)",
+   "canon_free": "plan.component(qfv0) ⟺ (plan.of(qfv0) ⊆ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "plan.component(c) ⟺ (plan.of(c) ⊆ D)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "plan.component(c) ⟺ plan.of(c) ⊆ D",
+   "fact_id": "ONT-15",
+   "identity": "si:8cf0b71139a8e1ac",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "param(c) ⟺ (spec(c) ≠ nil)",
+   "canon_free": "param(qfv0) ⟺ (spec(qfv0) ≠ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "param(c) ⟺ (spec(c) ≠ nil)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "param(c) ⟺ spec(c) ≠ nil",
+   "fact_id": "ONT-16",
+   "identity": "si:fa42458f52660aa5",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "accepts(c) ⟺ (gate(c) ≠ nil)",
+   "canon_free": "accepts(qfv0) ⟺ (gate(qfv0) ≠ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "accepts(c) ⟺ (gate(c) ≠ nil)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "accepts(c) ⟺ gate(c) ≠ nil",
+   "fact_id": "ONT-17",
+   "identity": "si:c7af322043879b77",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "convert(i) ⟺ ((In(i) ≠ Out(i)) ∧ (∃ q0 . after(q0, i) = id))",
+   "canon_free": "convert(qfv0) ⟺ ((In(qfv0) ≠ Out(qfv0)) ∧ (∃ q0 . after(q0, qfv0) = qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "convert(i) ⟺ ((In(i) ≠ Out(i)) ∧ (∃ q0 . after(q0, i) = id))|503d530826635412",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [],
+   "expression": "convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id",
+   "fact_id": "ONT-18",
+   "identity": "si:e5d4af1b84cd0e1b",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "project(i) ⟺ ((In(i) = Out(i)) ∧ (after(i, i) = i))",
+   "canon_free": "project(qfv0) ⟺ ((In(qfv0) = Out(qfv0)) ∧ (after(qfv0, qfv0) = qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "project(i) ⟺ ((In(i) = Out(i)) ∧ (after(i, i) = i))|503d530826635412",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [],
+   "expression": "project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i",
+   "fact_id": "ONT-19",
+   "identity": "si:18ff3ecc8f37cbae",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "normalize(i) ⟺ ((canon(out(i)) = out(i)) ∧ (after(i, i) = i))",
+   "canon_free": "normalize(qfv0) ⟺ ((canon(out(qfv0)) = out(qfv0)) ∧ (after(qfv0, qfv0) = qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "normalize(i) ⟺ ((canon(out(i)) = out(i)) ∧ (after(i, i) = i))|503d530826635412",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [],
+   "expression": "normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i",
+   "fact_id": "ONT-20",
+   "identity": "si:6774128f56aaf765",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "bridge(f1, f2) ⟺ (∃ q0 . (convert(q0) ∧ (In(q0) = f1)) ∧ (Out(q0) = f2))",
+   "canon_free": "bridge(qfv0, qfv1) ⟺ (∃ q0 . (convert(q0) ∧ (In(q0) = qfv0)) ∧ (Out(q0) = qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "bridge(f1, f2) ⟺ (∃ q0 . (convert(q0) ∧ (In(q0) = f1)) ∧ (Out(q0) = f2))|503d530826635412",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [],
+   "expression": "bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2",
+   "fact_id": "ONT-21",
+   "identity": "si:f943c7389f4df9f4",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "exec(c) → (∀ q0 . (q0 ∈ plan.of(c)) → (dev.record(q0, hash(consumed(q0)), hash(out(q0))) ∈ L))",
+   "canon_free": "exec(qfv0) → (∀ q0 . (q0 ∈ plan.of(qfv0)) → (dev.record(q0, hash(consumed(q0)), hash(out(q0))) ∈ qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "exec(c) → (∀ q0 . (q0 ∈ plan.of(c)) → (dev.record(q0, hash(consumed(q0)), hash(out(q0))) ∈ L))|aef5b2932f9f23be|si:e4e2632d6fa44dee",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "ONT-03"
+   ],
+   "expression": "exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L",
+   "fact_id": "ONT-22",
+   "identity": "si:93a83cb6190953e3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "passed(c) → (verdict(gate(c)) = pass)",
+   "canon_free": "passed(qfv0) → (verdict(gate(qfv0)) = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "passed(c) → (verdict(gate(c)) = pass)|7718a555916453cb|si:c7af322043879b77",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "ONT-17"
+   ],
+   "expression": "passed(c) → verdict(gate(c)) = pass",
+   "fact_id": "ONT-23",
+   "identity": "si:80e4deead763e1e7",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "pure(d) → (unc(out(d)) ≥ unc(consumed(d)))",
+   "canon_free": "pure(qfv0) → (unc(out(qfv0)) ≥ unc(consumed(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "pure(d) → (unc(out(d)) ≥ unc(consumed(d)))|503d530826635412|si:3e02c6b96925b342",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [
+    "THM-04"
+   ],
+   "expression": "pure(d) → unc(out(d)) ≥ unc(consumed(d))",
+   "fact_id": "ONT-24",
+   "identity": "si:e5cf291b4664f104",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "plate(i) = (sig(i), spec(i), prov(i))",
+   "canon_free": "plate(qfv0) = (sig(qfv0), spec(qfv0), prov(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "plate(i) = (sig(i), spec(i), prov(i))|ab8da5b0f5ef84c5",
+   "ctx": [
+    "AX-HASH",
+    "AX-ALPHA"
+   ],
+   "derived": [],
+   "expression": "plate(i) = (sig(i), spec(i), prov(i))",
+   "fact_id": "NPL-01",
+   "identity": "si:efb93d63bb9971a2",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "dup(i, j) ⟺ ((sig(i) = sig(j)) ∧ (canon(spec(i)) = canon(spec(j))))",
+   "canon_free": "dup(qfv0, qfv1) ⟺ ((sig(qfv0) = sig(qfv1)) ∧ (canon(spec(qfv0)) = canon(spec(qfv1))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dup(i, j) ⟺ ((sig(i) = sig(j)) ∧ (canon(spec(i)) = canon(spec(j))))|ab8da5b0f5ef84c5|si:efb93d63bb9971a2",
+   "ctx": [
+    "AX-HASH",
+    "AX-ALPHA"
+   ],
+   "derived": [
+    "NPL-01"
+   ],
+   "expression": "dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))",
+   "fact_id": "NPL-02",
+   "identity": "si:e387f8ab87853ccd",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "suspect(i, j) → (human(i, j) ∧ (¬merge(i, j)))",
+   "canon_free": "suspect(qfv0, qfv1) → (human(qfv0, qfv1) ∧ (¬merge(qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "suspect(i, j) → (human(i, j) ∧ (¬merge(i, j)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "suspect(i, j) → human(i, j) ∧ ¬merge(i, j)",
+   "fact_id": "NPL-03",
+   "identity": "si:2daeb4bbb903bfa8",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "((sig(i) = sig(j)) ∧ (spec(i) ≠ spec(j))) → coexist(i, j)",
+   "canon_free": "((sig(qfv0) = sig(qfv1)) ∧ (spec(qfv0) ≠ spec(qfv1))) → coexist(qfv0, qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((sig(i) = sig(j)) ∧ (spec(i) ≠ spec(j))) → coexist(i, j)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)",
+   "fact_id": "NPL-04",
+   "identity": "si:94e3063128467ba8",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "(¬parseable(spec(i))) → (needs_human(i) ∧ (¬auto(spec(i))))",
+   "canon_free": "(¬parseable(spec(qfv0))) → (needs_human(qfv0) ∧ (¬auto(spec(qfv0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(¬parseable(spec(i))) → (needs_human(i) ∧ (¬auto(spec(i))))|ab8da5b0f5ef84c5",
+   "ctx": [
+    "AX-HASH",
+    "AX-ALPHA"
+   ],
+   "derived": [],
+   "expression": "¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))",
+   "fact_id": "NPL-05",
+   "identity": "si:b2d2a5a96365b573",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "(dedup = gate(reg)) ∧ audit.run(tide.process)",
+   "canon_free": "(qfv0 = gate(qfv1)) ∧ audit.run(qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(dedup = gate(reg)) ∧ audit.run(tide.process)|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "dedup = gate(reg) ∧ audit.run(tide.process)",
+   "fact_id": "NPL-06",
+   "identity": "si:50c9091b497b8504",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "suspect(i, j) ⟺ ((sig(i) = sig(j)) ∧ (¬dup(i, j)))",
+   "canon_free": "suspect(qfv0, qfv1) ⟺ ((sig(qfv0) = sig(qfv1)) ∧ (¬dup(qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "suspect(i, j) ⟺ ((sig(i) = sig(j)) ∧ (¬dup(i, j)))|7718a555916453cb|si:e387f8ab87853ccd",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-02"
+   ],
+   "expression": "suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)",
+   "fact_id": "NPL-07",
+   "identity": "si:86fe57f466adcef2",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "coexist(i, j) ⟺ (¬dup(i, j))",
+   "canon_free": "coexist(qfv0, qfv1) ⟺ (¬dup(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "coexist(i, j) ⟺ (¬dup(i, j))|7718a555916453cb|si:e387f8ab87853ccd",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-02"
+   ],
+   "expression": "coexist(i, j) ⟺ ¬dup(i, j)",
+   "fact_id": "NPL-08",
+   "identity": "si:1f078b2bd7eba854",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "merge(i, j) ⟺ dup(i, j)",
+   "canon_free": "merge(qfv0, qfv1) ⟺ dup(qfv0, qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "merge(i, j) ⟺ dup(i, j)|7718a555916453cb|si:e387f8ab87853ccd",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-02"
+   ],
+   "expression": "merge(i, j) ⟺ dup(i, j)",
+   "fact_id": "NPL-09",
+   "identity": "si:a975ae67ce7c266d",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "human(i, j) ⟺ (needs_human(i) ∨ needs_human(j))",
+   "canon_free": "human(qfv0, qfv1) ⟺ (needs_human(qfv0) ∨ needs_human(qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "human(i, j) ⟺ (needs_human(i) ∨ needs_human(j))|7718a555916453cb|si:2c32a6942b32411a",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-13"
+   ],
+   "expression": "human(i, j) ⟺ needs_human(i) ∨ needs_human(j)",
+   "fact_id": "NPL-10",
+   "identity": "si:e631a90cb062632a",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "parseable(x) ⟺ (canon(x) ≠ nil)",
+   "canon_free": "parseable(qfv0) ⟺ (canon(qfv0) ≠ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "parseable(x) ⟺ (canon(x) ≠ nil)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "parseable(x) ⟺ canon(x) ≠ nil",
+   "fact_id": "NPL-11",
+   "identity": "si:9a6475fdbf6828a3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "auto(s) ⟺ (parseable(s) ∧ (gate(s) ≠ nil))",
+   "canon_free": "auto(qfv0) ⟺ (parseable(qfv0) ∧ (gate(qfv0) ≠ qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "auto(s) ⟺ (parseable(s) ∧ (gate(s) ≠ nil))|7718a555916453cb|si:9a6475fdbf6828a3",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-11"
+   ],
+   "expression": "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil",
+   "fact_id": "NPL-12",
+   "identity": "si:b4ad9246c1b1bfd5",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "needs_human(i) ⟺ (¬auto(spec(i)))",
+   "canon_free": "needs_human(qfv0) ⟺ (¬auto(spec(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "needs_human(i) ⟺ (¬auto(spec(i)))|7718a555916453cb|si:b4ad9246c1b1bfd5",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-12"
+   ],
+   "expression": "needs_human(i) ⟺ ¬auto(spec(i))",
+   "fact_id": "NPL-13",
+   "identity": "si:2c32a6942b32411a",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "stored(r) ⟺ (r ∈ Registry)",
+   "canon_free": "stored(qfv0) ⟺ (qfv0 ∈ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "stored(r) ⟺ (r ∈ Registry)|e96da0109dbe5a36",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "stored(r) ⟺ r ∈ Registry",
+   "fact_id": "NPL-14",
+   "identity": "si:56bb44b89b0cb1c5",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "(src(form) ⊆ M) ∧ (prov(form) = hash(canon(material)))",
+   "canon_free": "(src(qfv0) ⊆ qfv1) ∧ (prov(qfv0) = hash(canon(qfv2)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(src(form) ⊆ M) ∧ (prov(form) = hash(canon(material)))|4779a0459396e810|si:18e16e0e04d582a1",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "GRA-02"
+   ],
+   "expression": "src(form) ⊆ M ∧ prov(form) = hash(canon(material))",
+   "fact_id": "RT-01",
+   "identity": "si:ab0626515e79b224",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "∀ q0 . minted(q0) → (∃ q1 . q0 ∈ trace(q1))",
+   "canon_free": "∀ q0 . minted(q0) → (∃ q1 . q0 ∈ trace(q1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . minted(q0) → (∃ q1 . q0 ∈ trace(q1))|ad1d49c647105c56|si:17419f6dfa4ccfa1",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "AUD-05"
+   ],
+   "expression": "∀ m . minted(m) → ∃ v . m ∈ trace(v)",
+   "fact_id": "RT-02",
+   "identity": "si:5b54230c235f9112",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "∀ q0 . terms(q0) ⊆ (terms(src(form.of(q0))) ∪ syms(form.of(q0)))",
+   "canon_free": "∀ q0 . terms(q0) ⊆ (terms(src(form.of(q0))) ∪ syms(form.of(q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . terms(q0) ⊆ (terms(src(form.of(q0))) ∪ syms(form.of(q0)))|317170a9bfe3cf92",
+   "ctx": [
+    "AX-LEX"
+   ],
+   "derived": [],
+   "expression": "∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))",
+   "fact_id": "RT-03",
+   "identity": "si:1443ec2c10b6ab09",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "∀ q0 . resolvable(trace(q0))",
+   "canon_free": "∀ q0 . resolvable(trace(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . resolvable(trace(q0))|ad1d49c647105c56|si:d5da165b37e0070b",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "AUD-04"
+   ],
+   "expression": "∀ v . resolvable(trace(v))",
+   "fact_id": "RT-04",
+   "identity": "si:8ed34f4077b357da",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "stale.test(form) ⟺ (prov(form) ≠ cur(material))",
+   "canon_free": "stale.test(qfv0) ⟺ (prov(qfv0) ≠ cur(qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(material))|4779a0459396e810|si:9b2e8ab53a103d51",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "THM-03"
+   ],
+   "expression": "stale.test(form) ⟺ prov(form) ≠ cur(material)",
+   "fact_id": "RT-05",
+   "identity": "si:10e5c24d8e176653",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "aligned(form) ⟺ ((covered(src(form)) ∧ (¬smuggle(view(form)))) ∧ (¬stale.test(form)))",
+   "canon_free": "aligned(qfv0) ⟺ ((covered(src(qfv0)) ∧ (¬smuggle(view(qfv0)))) ∧ (¬stale.test(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "aligned(form) ⟺ ((covered(src(form)) ∧ (¬smuggle(view(form)))) ∧ (¬stale.test(form)))|16796be923368f9a|si:1443ec2c10b6ab09|si:2a6069b339b1a7bb|si:5b54230c235f9112",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-LEX"
+   ],
+   "derived": [
+    "TID-05",
+    "RT-02",
+    "RT-03"
+   ],
+   "expression": "aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)",
+   "fact_id": "RT-06",
+   "identity": "si:b2511d3f9bfdb319",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "minted(m) ⟺ (∃ q0 . m ∈ src(q0))",
+   "canon_free": "minted(qfv0) ⟺ (∃ q0 . qfv0 ∈ src(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "minted(m) ⟺ (∃ q0 . m ∈ src(q0))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "minted(m) ⟺ ∃ f . m ∈ src(f)",
+   "fact_id": "RT-07",
+   "identity": "si:2517eb5263f00b6e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "covered(x) ⟺ (∀ q0 . minted(q0) → (q0 ∈ trace(x)))",
+   "canon_free": "covered(qfv0) ⟺ (∀ q0 . minted(q0) → (q0 ∈ trace(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "covered(x) ⟺ (∀ q0 . minted(q0) → (q0 ∈ trace(x)))|ad1d49c647105c56|si:5b54230c235f9112",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "RT-02"
+   ],
+   "expression": "covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)",
+   "fact_id": "RT-08",
+   "identity": "si:dc371787e8f7f8d2",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "resolvable(x) ⟺ (trace(x) ⊆ src(x))",
+   "canon_free": "resolvable(qfv0) ⟺ (trace(qfv0) ⊆ src(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "resolvable(x) ⟺ (trace(x) ⊆ src(x))|ad1d49c647105c56|si:8ed34f4077b357da",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "RT-04"
+   ],
+   "expression": "resolvable(x) ⟺ trace(x) ⊆ src(x)",
+   "fact_id": "RT-09",
+   "identity": "si:d24971532f061317",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "smuggle(v) ⟺ (∃ q0 . ((q0 ∈ terms(v)) ∧ (q0 ∉ syms(v))) ∧ (q0 ∉ terms(src(v))))",
+   "canon_free": "smuggle(qfv0) ⟺ (∃ q0 . ((q0 ∈ terms(qfv0)) ∧ (q0 ∉ syms(qfv0))) ∧ (q0 ∉ terms(src(qfv0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "smuggle(v) ⟺ (∃ q0 . ((q0 ∈ terms(v)) ∧ (q0 ∉ syms(v))) ∧ (q0 ∉ terms(src(v))))|317170a9bfe3cf92|si:1443ec2c10b6ab09",
+   "ctx": [
+    "AX-LEX"
+   ],
+   "derived": [
+    "RT-03"
+   ],
+   "expression": "smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))",
+   "fact_id": "RT-10",
+   "identity": "si:d1d77fbdeae144ab",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "(disp.pending(m) ∧ (¬disp.signed(m))) → (¬disp.derived(m))",
+   "canon_free": "(disp.pending(qfv0) ∧ (¬disp.signed(qfv0))) → (¬disp.derived(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(disp.pending(m) ∧ (¬disp.signed(m))) → (¬disp.derived(m))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)",
+   "fact_id": "RT-11",
+   "identity": "si:037e6a12ba2a1980",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "roundtrip-closure",
+   "canon": "disp.move(m, p, d) → logged(disp.record(m, p, d))",
+   "canon_free": "disp.move(qfv0, qfv1, qfv2) → logged(disp.record(qfv0, qfv1, qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "disp.move(m, p, d) → logged(disp.record(m, p, d))|e96da0109dbe5a36",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "disp.move(m, p, d) → logged(disp.record(m, p, d))",
+   "fact_id": "RT-12",
+   "identity": "si:a7d435910d2497dc",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "G = ((G_imp ∪ G_orch) ∪ G_prov)",
+   "canon_free": "qfv0 = ((qfv1 ∪ qfv2) ∪ qfv3)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "G = ((G_imp ∪ G_orch) ∪ G_prov)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "G = G_imp ∪ G_orch ∪ G_prov",
+   "fact_id": "GRA-01",
+   "identity": "si:afa6e8f705e6e3b5",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "G_prov = fold(L, invocation)",
+   "canon_free": "qfv0 = fold(qfv1, qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "G_prov = fold(L, invocation)|5252bdfd5ae48665",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "G_prov = fold(L, invocation)",
+   "fact_id": "GRA-02",
+   "identity": "si:18e16e0e04d582a1",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "¬(∃ q0 . stored(q0) ∧ reverse(q0, G))",
+   "canon_free": "¬(∃ q0 . stored(q0) ∧ reverse(q0, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "¬(∃ q0 . stored(q0) ∧ reverse(q0, G))|5252bdfd5ae48665",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "¬∃ r . stored(r) ∧ reverse(r, G)",
+   "fact_id": "GRA-03",
+   "identity": "si:c9a40ab05d9f6213",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "cycle(plan) → (reject(plan) ∧ acyclic(G))",
+   "canon_free": "cycle(qfv0) → (reject(qfv0) ∧ acyclic(qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "cycle(plan) → (reject(plan) ∧ acyclic(G))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "cycle(plan) → reject(plan) ∧ acyclic(G)",
+   "fact_id": "GRA-04",
+   "identity": "si:e414560b49ed0b6b",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "cycle(G) ⟺ (∃ q0 . ∃ q1 . edge(q0, q1) ∧ (q1 ∈ closure(G, q0)))",
+   "canon_free": "cycle(qfv0) ⟺ (∃ q0 . ∃ q1 . edge(q0, q1) ∧ (q1 ∈ closure(qfv0, q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "cycle(G) ⟺ (∃ q0 . ∃ q1 . edge(q0, q1) ∧ (q1 ∈ closure(G, q0)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)",
+   "fact_id": "GRA-06",
+   "identity": "si:1abd466c1c55f1bb",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "acyclic(G) ⟺ (¬cycle(G))",
+   "canon_free": "acyclic(qfv0) ⟺ (¬cycle(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "acyclic(G) ⟺ (¬cycle(G))|7718a555916453cb|si:1abd466c1c55f1bb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "GRA-06"
+   ],
+   "expression": "acyclic(G) ⟺ ¬cycle(G)",
+   "fact_id": "GRA-07",
+   "identity": "si:609b6776404c9042",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "dag(G) ⟺ (((acyclic(G) ∧ (¬cycle(G_orch))) ∧ (¬cycle(G_imp))) ∧ (¬cycle(G_prov)))",
+   "canon_free": "dag(qfv0) ⟺ (((acyclic(qfv0) ∧ (¬cycle(qfv1))) ∧ (¬cycle(qfv2))) ∧ (¬cycle(qfv3)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dag(G) ⟺ (((acyclic(G) ∧ (¬cycle(G_orch))) ∧ (¬cycle(G_imp))) ∧ (¬cycle(G_prov)))|7718a555916453cb|si:609b6776404c9042",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "GRA-07"
+   ],
+   "expression": "dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)",
+   "fact_id": "GRA-08",
+   "identity": "si:33d53c70d7a20251",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "derived_from(d, x) ⟺ (d ∈ closure(G_prov, x))",
+   "canon_free": "derived_from(qfv0, qfv1) ⟺ (qfv0 ∈ closure(qfv2, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "derived_from(d, x) ⟺ (d ∈ closure(G_prov, x))|5252bdfd5ae48665|si:18e16e0e04d582a1",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "GRA-02"
+   ],
+   "expression": "derived_from(d, x) ⟺ d ∈ closure(G_prov, x)",
+   "fact_id": "GRA-10",
+   "identity": "si:6f0283122e1e5324",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "reject(x) ⟺ (Tide(x) = rollback(x))",
+   "canon_free": "reject(qfv0) ⟺ (Tide(qfv0) = rollback(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "reject(x) ⟺ (Tide(x) = rollback(x))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "reject(x) ⟺ Tide(x) = rollback(x)",
+   "fact_id": "GRA-12",
+   "identity": "si:511d6f9e6c8abd8d",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "Affect(x) = closure(G, x)",
+   "canon_free": "Affect(qfv0) = closure(qfv1, qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "Affect(x) = closure(G, x)|4779a0459396e810|si:6d56bb3d31f488b1|si:afa6e8f705e6e3b5",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "GRA-01",
+    "ONT-04"
+   ],
+   "expression": "Affect(x) = closure(G, x)",
+   "fact_id": "TID-01",
+   "identity": "si:e69dc3be312090b8",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "wave(u, v) ⟺ (hash(v) ≠ hash(u))",
+   "canon_free": "wave(qfv0, qfv1) ⟺ (hash(qfv1) ≠ hash(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "wave(u, v) ⟺ (hash(v) ≠ hash(u))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "wave(u, v) ⟺ hash(v) ≠ hash(u)",
+   "fact_id": "TID-02",
+   "identity": "si:c359656ba7ab9e5e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "flow.record(p, u, out(p)) ∈ L",
+   "canon_free": "flow.record(qfv0, qfv1, out(qfv0)) ∈ qfv2",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "flow.record(p, u, out(p)) ∈ L|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "flow.record(p, u, out(p)) ∈ L",
+   "fact_id": "TID-03",
+   "identity": "si:9133df93edae1fe6",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "ebb.record(u, p, consumed(u), accept(u)) ∈ L",
+   "canon_free": "ebb.record(qfv0, qfv1, consumed(qfv0), accept(qfv0)) ∈ qfv2",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "ebb.record(u, p, consumed(u), accept(u)) ∈ L|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "ebb.record(u, p, consumed(u), accept(u)) ∈ L",
+   "fact_id": "TID-04",
+   "identity": "si:7ea656fa9b1487f6",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "closed.test(x) ⟺ ((paired(x) ∧ hash_ok(x)) ∧ pass_all(x))",
+   "canon_free": "closed.test(qfv0) ⟺ ((paired(qfv0) ∧ hash_ok(qfv0)) ∧ pass_all(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "closed.test(x) ⟺ ((paired(x) ∧ hash_ok(x)) ∧ pass_all(x))|aef5b2932f9f23be|si:7ea656fa9b1487f6|si:9133df93edae1fe6",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-03",
+    "TID-04"
+   ],
+   "expression": "closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)",
+   "fact_id": "TID-05",
+   "identity": "si:2a6069b339b1a7bb",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "(closed.test(x) → (Tide(x) = commit(x))) ∧ ((¬closed.test(x)) → (Tide(x) = rollback(x)))",
+   "canon_free": "(closed.test(qfv0) → (Tide(qfv0) = commit(qfv0))) ∧ ((¬closed.test(qfv0)) → (Tide(qfv0) = rollback(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(closed.test(x) → (Tide(x) = commit(x))) ∧ ((¬closed.test(x)) → (Tide(x) = rollback(x)))|aef5b2932f9f23be|si:2a6069b339b1a7bb",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-05"
+   ],
+   "expression": "(closed.test(x) → Tide(x) = commit(x)) ∧ (¬closed.test(x) → Tide(x) = rollback(x))",
+   "fact_id": "TID-06",
+   "identity": "si:2edbb6dc9b88b3fa",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "closed.value = fold(L, closure_check)",
+   "canon_free": "qfv0 = fold(qfv1, qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "closed.value = fold(L, closure_check)|aef5b2932f9f23be|si:2a6069b339b1a7bb",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-05"
+   ],
+   "expression": "closed.value = fold(L, closure_check)",
+   "fact_id": "TID-07",
+   "identity": "si:3430a87700f4cd0f",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "handwritten(x) → (¬(∃ q0 . derived_from(q0, x)))",
+   "canon_free": "handwritten(qfv0) → (¬(∃ q0 . derived_from(q0, qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "handwritten(x) → (¬(∃ q0 . derived_from(q0, x)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "handwritten(x) → ¬∃ d . derived_from(d, x)",
+   "fact_id": "TID-08",
+   "identity": "si:536b60d463d46cbb",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "accept(e) ⟺ (hash(consumed(e)) = hash(out(e)))",
+   "canon_free": "accept(qfv0) ⟺ (hash(consumed(qfv0)) = hash(out(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "accept(e) ⟺ (hash(consumed(e)) = hash(out(e)))|aef5b2932f9f23be",
+   "ctx": [
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "accept(e) ⟺ hash(consumed(e)) = hash(out(e))",
+   "fact_id": "TID-09",
+   "identity": "si:705cd330e7f36246",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "paired(x) ⟺ (∀ q0 . ∀ q1 . (q0 ∈ closure(G, x)) → ((flow.record(q0, q1, out(q0)) ∈ L) → (ebb.record(q1, q0, consumed(q1), accept(q1)) ∈ L)))",
+   "canon_free": "paired(qfv0) ⟺ (∀ q0 . ∀ q1 . (q0 ∈ closure(qfv1, qfv0)) → ((flow.record(q0, q1, out(q0)) ∈ qfv2) → (ebb.record(q1, q0, consumed(q1), accept(q1)) ∈ qfv2)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "paired(x) ⟺ (∀ q0 . ∀ q1 . (q0 ∈ closure(G, x)) → ((flow.record(q0, q1, out(q0)) ∈ L) → (ebb.record(q1, q0, consumed(q1), accept(q1)) ∈ L)))|7b85a0c7eeef1961|si:7ea656fa9b1487f6",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "TID-04"
+   ],
+   "expression": "paired(x) ⟺ ∀ p . ∀ u . p ∈ closure(G, x) → (flow.record(p, u, out(p)) ∈ L → ebb.record(u, p, consumed(u), accept(u)) ∈ L)",
+   "fact_id": "TID-10",
+   "identity": "si:7d722f722893d8f7",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "hash_ok(x) ⟺ (∀ q0 . (q0 ∈ edge.all(x)) → accept(q0))",
+   "canon_free": "hash_ok(qfv0) ⟺ (∀ q0 . (q0 ∈ edge.all(qfv0)) → accept(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "hash_ok(x) ⟺ (∀ q0 . (q0 ∈ edge.all(x)) → accept(q0))|aef5b2932f9f23be|si:c359656ba7ab9e5e",
+   "ctx": [
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "TID-02"
+   ],
+   "expression": "hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)",
+   "fact_id": "TID-11",
+   "identity": "si:e053e79e624af7c4",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "pass_all(x) ⟺ (∀ q0 . (q0 ∈ closure(G, x)) → (hash(recompute(q0)) = hash(out(q0))))",
+   "canon_free": "pass_all(qfv0) ⟺ (∀ q0 . (q0 ∈ closure(qfv1, qfv0)) → (hash(recompute(q0)) = hash(out(q0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "pass_all(x) ⟺ (∀ q0 . (q0 ∈ closure(G, x)) → (hash(recompute(q0)) = hash(out(q0))))|aef5b2932f9f23be|si:c359656ba7ab9e5e|si:e69dc3be312090b8",
+   "ctx": [
+    "AX-HASH",
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "TID-01",
+    "TID-02"
+   ],
+   "expression": "pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))",
+   "fact_id": "TID-12",
+   "identity": "si:981da198de0856f0",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "tide.run(x) = Tide(x)",
+   "canon_free": "tide.run(qfv0) = Tide(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "tide.run(x) = Tide(x)|aef5b2932f9f23be|si:2edbb6dc9b88b3fa",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-06"
+   ],
+   "expression": "tide.run(x) = Tide(x)",
+   "fact_id": "TID-14",
+   "identity": "si:9441290cdb06bfa0",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "dag(G) → (((count(flow.all) + count(ebb.all)) = (2 * count(edge.all(G)))) ∧ (recompute(u) ≤ 1))",
+   "canon_free": "dag(qfv0) → (((count(qfv1) + count(qfv2)) = (2 * count(edge.all(qfv0)))) ∧ (recompute(qfv3) ≤ 1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dag(G) → (((count(flow.all) + count(ebb.all)) = (2 * count(edge.all(G)))) ∧ (recompute(u) ≤ 1))|aef5b2932f9f23be|si:7ea656fa9b1487f6|si:9133df93edae1fe6",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-03",
+    "TID-04"
+   ],
+   "expression": "dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1",
+   "fact_id": "THM-01",
+   "identity": "si:a0a6680fb34fb604",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "state(tide.run(x)) = state(full(x))",
+   "canon_free": "state(tide.run(qfv0)) = state(full(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "state(tide.run(x)) = state(full(x))|4779a0459396e810|si:2edbb6dc9b88b3fa|si:c359656ba7ab9e5e",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-02",
+    "TID-06"
+   ],
+   "expression": "state(tide.run(x)) = state(full(x))",
+   "fact_id": "THM-02",
+   "identity": "si:1f41e874df70e383",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived(gloss, version)))",
+   "canon_free": "(¬closed.test(qfv0)) → ((hash(qfv1) = hash(qfv2)) ∧ (qfv3 = derived(qfv4, qfv5)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived(gloss, version)))|9bbed9125d4f9adc|si:2edbb6dc9b88b3fa",
+   "ctx": [
+    "AX-APPEND",
+    "AX-GLOSS"
+   ],
+   "derived": [
+    "TID-06"
+   ],
+   "expression": "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)",
+   "fact_id": "THM-03",
+   "identity": "si:9b2e8ab53a103d51",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "pure(C) ⟺ (∀ q0 . (q0 ∈ devices(C)) → pure(q0))",
+   "canon_free": "pure(qfv0) ⟺ (∀ q0 . (q0 ∈ devices(qfv0)) → pure(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "pure(C) ⟺ (∀ q0 . (q0 ∈ devices(C)) → pure(q0))|7718a555916453cb|si:7f64bc5bc076de38",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "ONT-08"
+   ],
+   "expression": "pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)",
+   "fact_id": "THM-04",
+   "identity": "si:3e02c6b96925b342",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "readonly(audit.process) ∧ idempotent(audit.process)",
+   "canon_free": "readonly(qfv0) ∧ idempotent(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "readonly(audit.process) ∧ idempotent(audit.process)|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "readonly(audit.process) ∧ idempotent(audit.process)",
+   "fact_id": "AUD-01",
+   "identity": "si:0c63f7af6964e896",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "orphan(i) ⟺ ((i ∈ Registry) ∧ (i ∉ Reach))",
+   "canon_free": "orphan(qfv0) ⟺ ((qfv0 ∈ qfv1) ∧ (qfv0 ∉ qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "orphan(i) ⟺ ((i ∈ Registry) ∧ (i ∉ Reach))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach",
+   "fact_id": "AUD-02",
+   "identity": "si:eba3be6313206b91",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "dead(e) ⟺ ((e ∈ G_orch) ∧ (¬witnessed(e)))",
+   "canon_free": "dead(qfv0) ⟺ ((qfv0 ∈ qfv1) ∧ (¬witnessed(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dead(e) ⟺ ((e ∈ G_orch) ∧ (¬witnessed(e)))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)",
+   "fact_id": "AUD-03",
+   "identity": "si:b16795200c85b4c2",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "hidden(e) ⟺ ((ebb.check(e) ∈ L) ∧ (¬(e ∈ G)))",
+   "canon_free": "hidden(qfv0) ⟺ ((ebb.check(qfv0) ∈ qfv1) ∧ (¬(qfv0 ∈ qfv2)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "hidden(e) ⟺ ((ebb.check(e) ∈ L) ∧ (¬(e ∈ G)))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G)",
+   "fact_id": "AUD-04",
+   "identity": "si:d5da165b37e0070b",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "audit_ok ⟺ (∀ q0 . (q0 ∈ Registry) → (witnessed(q0) ∧ (∀ q1 . (ebb.check(q1) ∈ L) → (q1 ∈ G))))",
+   "canon_free": "qfv0 ⟺ (∀ q0 . (q0 ∈ qfv1) → (witnessed(q0) ∧ (∀ q1 . (ebb.check(q1) ∈ qfv2) → (q1 ∈ qfv3))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "audit_ok ⟺ (∀ q0 . (q0 ∈ Registry) → (witnessed(q0) ∧ (∀ q1 . (ebb.check(q1) ∈ L) → (q1 ∈ G))))|ad1d49c647105c56|si:d5da165b37e0070b|si:eba3be6313206b91",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "AUD-02",
+    "AUD-04"
+   ],
+   "expression": "audit_ok ⟺ ∀ i . i ∈ Registry → witnessed(i) ∧ ∀ e . ebb.check(e) ∈ L → e ∈ G",
+   "fact_id": "AUD-05",
+   "identity": "si:17419f6dfa4ccfa1",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "readonly(x) ⟺ (hash(slice(L0, x)) = hash(slice(L1, x)))",
+   "canon_free": "readonly(qfv0) ⟺ (hash(slice(qfv1, qfv0)) = hash(slice(qfv2, qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "readonly(x) ⟺ (hash(slice(L0, x)) = hash(slice(L1, x)))|5252bdfd5ae48665",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))",
+   "fact_id": "AUD-06",
+   "identity": "si:69cb9eb6e8ba8cad",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "idempotent(x) ⟺ (after(x, x) = x)",
+   "canon_free": "idempotent(qfv0) ⟺ (after(qfv0, qfv0) = qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "idempotent(x) ⟺ (after(x, x) = x)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "idempotent(x) ⟺ after(x, x) = x",
+   "fact_id": "AUD-07",
+   "identity": "si:b60ed0e7a015d0a4",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "audit.run(x) ⟺ (readonly(x) ∧ idempotent(x))",
+   "canon_free": "audit.run(qfv0) ⟺ (readonly(qfv0) ∧ idempotent(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "audit.run(x) ⟺ (readonly(x) ∧ idempotent(x))|ad1d49c647105c56|si:69cb9eb6e8ba8cad|si:b60ed0e7a015d0a4",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "AUD-06",
+    "AUD-07"
+   ],
+   "expression": "audit.run(x) ⟺ readonly(x) ∧ idempotent(x)",
+   "fact_id": "AUD-08",
+   "identity": "si:8400dace37310b41",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "witnessed(x) ⟺ (∃ q0 . flow.record(x, q0, out(x)) ∈ L)",
+   "canon_free": "witnessed(qfv0) ⟺ (∃ q0 . flow.record(qfv0, q0, out(qfv0)) ∈ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "witnessed(x) ⟺ (∃ q0 . flow.record(x, q0, out(x)) ∈ L)|ad1d49c647105c56|si:b16795200c85b4c2",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "AUD-03"
+   ],
+   "expression": "witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L",
+   "fact_id": "AUD-10",
+   "identity": "si:a4c54378734be64a",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "derived(g, v) ⟺ (g ≠ v)",
+   "canon_free": "derived(qfv0, qfv1) ⟺ (qfv0 ≠ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "derived(g, v) ⟺ (g ≠ v)|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "derived(g, v) ⟺ g ≠ v",
+   "fact_id": "GRA-13",
+   "identity": "si:52247b7062c94f26",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "∀ q0 . repo.commit(q0) → signoff.signed(signoff.packet(q0))",
+   "canon_free": "∀ q0 . repo.commit(q0) → signoff.signed(signoff.packet(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . repo.commit(q0) → signoff.signed(signoff.packet(q0))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))",
+   "fact_id": "GRA-14",
+   "identity": "si:1cf5fbce0dc9de05",
+   "tier": "alpha_normalized"
+  }
+ ],
+ "human_cases": [
+  {
+   "canon": null,
+   "canon_free": null,
+   "canon_free_tier": "unsupported",
+   "expression": "A ⊕ B",
+   "fact_id": "HUMAN-CASE-1",
+   "identity": "human:HUMAN-CASE-1",
+   "tier": "unsupported"
+  },
+  {
+   "canon": null,
+   "canon_free": null,
+   "canon_free_tier": "unsupported",
+   "expression": "f(x,)",
+   "fact_id": "HUMAN-CASE-2",
+   "identity": "human:HUMAN-CASE-2",
+   "tier": "unsupported"
+  },
+  {
+   "canon": null,
+   "canon_free": null,
+   "canon_free_tier": "unsupported",
+   "expression": "a = b c",
+   "fact_id": "HUMAN-CASE-3",
+   "identity": "human:HUMAN-CASE-3",
+   "tier": "unsupported"
+  }
+ ],
+ "meta": {
+  "axioms": 9,
+  "ctx_versions": 512,
+  "formulas": 95,
+  "human_cases": 3,
+  "tool": "kernel_vectors"
+ },
+ "unsupported_axiom_version": [
+  {
+   "statement": "A ⊕ B",
+   "version": "8515f63fb2719df6"
+  },
+  {
+   "statement": "f(x,)",
+   "version": "7e5cff1b1ca2da22"
+  }
+ ]
+}

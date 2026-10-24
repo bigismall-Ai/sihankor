@@ -1,24 +1,36 @@
-//! sihankor-core——真机 Rust 核心 v0（D7 口径，RUL rust-core-v0）。
+//! sihankor-core——真机 Rust 核心（v0 运行时内核＋v1 判卷机核心）。
 //!
-//! 范围（运行时内核）：设备（七件照铭牌）＋网关（唯一组合点执法）＋账本哈希链
-//! （逐字节复刻 py/tide_poc.py 的 canonical_json＋sha16＋append_event）＋PCM 执行
-//! （跑铁鸟同一任务集）。身份派生与公式解析暂留 Python 法源侧（候 v1）。
+//! v0（D7 口径，RUL rust-core-v0）：设备（七件照铭牌）＋网关（唯一组合点执法）
+//! ＋账本哈希链（逐字节复刻 py/tide_poc.py 的 canonical_json＋sha16＋append_event）
+//! ＋PCM 执行（跑铁鸟同一任务集）。
 //!
-//! 红线：本 crate 零私设规则——装配册 py/ironbird/plans.toml、铭牌
-//! core/law/device-plates.toml、夹具 py/ironbird/fixtures/ 全部复用法源侧同一份数据，
-//! 口型与阈值不在 Rust 里复制第二份；行为全部对得上铁鸟法源编号
-//! （ONT-01/02/03/04/08/10/12/15/16/17/20/22/23/24＋TID-03/04＋EVI-01/02/03/04）。
+//! v1（判卷机核心移植，RUL rust-core-v1）：分词器（[`lex`]）＋解析器（[`parse`]，
+//! 与 Python 完全同一优先级与结合性）＋α-归一渲染与两个规范形（[`alpha`]：
+//! render/canonical/canon_free——占位名 q0,q1,…／qfv0,qfv1… 与 Python 一致）＋
+//! 身份派生（[`identity`]：content_parts/derive_identity/ctx_version/公理版本——
+//! 身份＝si:＋sha16(canon ‖ ctx_version ‖ 排序后上游身份)，分隔符 "|"）＋
+//! 公理版本（sha16(canon or statement)）。权威不翻：身份计算的权威仍是
+//! Python 法源侧（py/tide_poc.py）；Rust 面只证明逐字节一致（第十七道
+//! 「内核对表」门），翻权候另一裁定。
+//!
+//! 红线：本 crate 零私设规则——v0 面复用铁鸟同一组法源侧数据件；v1 面复用
+//! 模型书与公理册同一份数据文件，口型不在 Rust 里复制第二份；行为对得上
+//! Lean 证书口径（AX-ALPHA／AX-HASH 及其 -CHECK.md）。
 //!
 //! 防腐层：外部 crate（sha2/toml）只出现在 [`boundary`]；核心模块自有类型
 //! （[`canon::JVal`]、[`data::TVal`]、[`devices::Val`]、[`ledger::Event`]）。
 
+pub mod alpha;
 pub mod boundary;
 pub mod canon;
 pub mod data;
 pub mod devices;
 pub mod evidence;
 pub mod gateway;
+pub mod identity;
 pub mod ledger;
+pub mod lex;
+pub mod parse;
 pub mod pcm;
 
 use std::fmt;
