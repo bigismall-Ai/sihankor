@@ -1,8 +1,10 @@
-# 核签政策（signoff-policy）——风险分级与处置；判据住本件，代码（py/signoff.py）只求值。
+# 核签政策（signoff）——风险分级与处置；判据住本件，代码（py/signoff.py）只求值。
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（signoff.policy_version）。
-# 改一字即换版本：签过的事件立即对不上盘上政策件（红线一）。
+# 改一字即换版本：修订必须走裁定（[[superseded]] 声明修订链，老版本签的事件与包按其
+# 签发时口径验——冻结闭集，不回溯追改，见 RUL probe-layers §五）。
 # 授权链：RUL signoff-d0（人签政策）→ 本件 → 机器按政策执行、落 auto_signed 实例事件（人签政策、机器签实例）。
-#   签核包五件套（[packet] 段）：RUL signoff-d0 起步、RUL signoff-packet 补全。
+#   签核包五件套（[packet] 段）：RUL signoff-d0 起步、RUL signoff-packet 补全；
+#   近邻节＋处置事务＋审计回放（[neighbors] 段与事件扩员）：RUL probe-layers。
 # 事件台账：core/law/signoffs.ndjson（append-only，无时间戳无随机）。
 
 [policy]
@@ -10,10 +12,14 @@ id = "signoff-policy"
 ruling = "signoff-d0"
 on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
 dispositions = ["auto", "packet", "ruling"]   # 处置闭集：机器自动签／机器备签人点头／必须裁定
-event_kinds = ["auto_signed", "human_signed", "signoff_rejected"]
+event_kinds = ["auto_signed", "human_signed", "signoff_rejected",
+               "signoff_blocked_neighbor", "neighbor_escalated"]
 # 台账事件种类闭集；别的种类一律红。
 # human_signed／signoff_rejected＝D1 收签流（RUL preflight-screws §三：人签/驳包裁决，
 #   带 policy 引用与 prev 链，无时间戳无随机；一包一决——同包双签即红线三）。
+# signoff_blocked_neighbor／neighbor_escalated＝近邻处置事务的过程事件（RUL probe-layers §三）：
+#   前者＝withdraw 中断留痕（提示先撤草稿）、后者＝escalate 包转待人裁（gates 不红，stats 报数）；
+#   过程事件不是裁决，同一包可再走 sign（回炉后重签合法），不进「一包一决」判重面。
 
 # 机械信号词表（闭集）：classify 只产这些信号；本表与代码信号集双面绑（对不上即拒载）。
 [signals]
@@ -83,20 +89,68 @@ name = "删条目或退人档"
 disposition = "ruling"
 any_present = ["facts_removed", "tiers_demoted"]
 
-# 签核包五件套（[packet]，RUL signoff-packet）——包面字段闭集住本件，代码只求值。
-# 五件：变更清单／波及闭包／查重比对／人话 lint／RT 四检；basis 摘要键把五件绑进 packet_hash。
+# 签核包六件套（[packet]，RUL signoff-packet 五件＋RUL probe-layers 近邻节）——包面字段闭集
+# 住本件，代码只求值。六件：变更清单／波及闭包／查重比对／人话 lint／RT 四检／近邻节；
+# basis 摘要键把六件绑进 packet_hash。
 [packet]
-ruling = "signoff-packet"                              # 立制裁定指针
-sections = [                                           # 五件套章节（闭集，与代码双面绑）
-  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
+ruling = "signoff-packet"                              # 立制裁定指针（近邻节扩员见 probe-layers）
+sections = [                                           # 六件套章节（闭集，与代码双面绑）
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
 ]
 fields = [                                             # 包文件字段（闭集，与代码双面绑；多一键少一键即拒）
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [                                        # basis 摘要键（闭集）：逐项重算对表，篡改包内任一字段必红其一
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+store = "generated/model/signoff-packets"              # 包仓路径（intake --write 落包、check 扫包红查）
+
+# 近邻处置事务（RUL probe-layers §三）——判据全住本段，代码（py/signoff.py）只求值；
+# 近邻清单由机器经 py/probe.py 五层漏斗现算（L4/L5 合并去重），机器只列不判、处置归人。
+[neighbors]
+ruling = "probe-layers"
+topk = 8                                               # 包内近邻节每条公式收前 k 近邻
+sim_threshold = 0.80                                   # 签包时 sim ≥ 阈值的近邻逐条须带处置
+actions = ["distinct", "withdraw", "escalate"]         # 处置三值闭集（与代码双面绑）
+structural_words = [                                   # distinct 处置理由的地板词表：理由须含
+  "量化", "论域", "谓词", "函数", "变量", "换名", "同构",       # 符号表内符号名、词册词条或本表
+  "骨架", "符号", "上游", "派生", "公理", "身份", "指纹",       # 结构词之一——防纯空话
+  "波及", "闭包", "子集", "集合", "论断", "断言", "证据", "账本",
+]
+
+# 政策修订链（RUL probe-layers §五）——被本版取代的历史政策指纹（冻结闭集，不回溯追改）：
+# 老版本签的事件与包按下列签发时口径验（红线一认链上版本；包面四查按包内政策版本选表）；
+# 链上两版都是 probe 批之前的口径：五件套无近邻节、人签事件六键、basis 五摘要——
+# sp:ca1cd…＝铁鸟批产包时代（九包：EVI/ONT-22~24/RT-11~12），sp:3b24…＝首飞地勤起
+# 的人签时代（CTX-01~14＋GRA-14 十五包与全部 24 条人签事件）。
+[[superseded]]
+fingerprint = "sp:3b242332f778ea6a"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev"]
+packet_sections = ["changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check"]
+packet_fields = [
   "policy", "tier", "tier_name", "disposition", "basis",
   "changes", "change_detail", "identity_table", "signals",
   "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
   "packet_hash", "content_hash",
 ]
-digest_keys = [                                        # basis 摘要键（闭集）：逐项重算对表，篡改包内任一字段必红其一
+digest_keys = [
   "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
 ]
-store = "generated/model/signoff-packets"              # 包仓路径（intake --write 落包、check 扫包红查）
+
+[[superseded]]
+fingerprint = "sp:ca1cd6ecf5b74d2d"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev"]
+packet_sections = ["changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check"]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+]

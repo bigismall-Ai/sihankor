@@ -2,50 +2,71 @@
 """核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。
 
 用法：
-    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账与包仓五红线
+    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账与包仓六红线
     python3 py/signoff.py sign <packet_hash> --by <签名人> --reason <理由>
-                                  # D1 收签流：人签一个 packet 档签核包（RUL preflight-screws §三）
+                                  [--neighbor "<fid>:distinct:<why>" | --neighbor "<fid>:withdraw"
+                                   | --neighbor "<fid>:escalate"]…
+                                  # D1 收签流：人签一个 packet 档签核包（RUL preflight-screws §三）；
+                                  # 包内近邻 sim ≥ 阈值（政策 [neighbors].sim_threshold）的条目
+                                  # 逐条须带处置（RUL probe-layers §三），缺任一即拒签
     python3 py/signoff.py reject <packet_hash> --by <签名人> --reason <理由>
-                                  # 驳包：同样落台账（一包一决）
+                                  # 驳包：同样落台账（一包一决；驳包不带处置）
 退出码：0＝全绿/已落账；1＝有红/拒签；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
 判据全部住政策件 core/law/signoff-policy.toml（数据），代码只求值：
   - 分级判据（机械信号词表＋每档 all_absent／any_present，first-match）
     与处置（auto／packet／ruling）从政策件读入，代码不写死规则；
-  - 签核包五件套字段闭集（RUL signoff-packet）：变更清单／波及闭包／查重比对／
-    人话 lint／RT 四检——[packet] 段（sections／fields／digest_keys／store）与代码
-    双面绑，恰等才肯载；intake --write 落盘成功自动产包进包仓；
-  - 政策件版本＝全文哈希（机器派生，不写字面量，照公理册规矩）；
+  - 签核包六件套字段闭集（RUL signoff-packet 五件＋RUL probe-layers 近邻节）：
+    变更清单／波及闭包／查重比对／人话 lint／RT 四检／近邻节（L4/L5 合并去重，
+    经 py/probe.py 五层漏斗现算）——[packet] 段（sections／fields／digest_keys／store）
+    与代码双面绑，恰等才肯载；intake --write 落盘成功自动产包进包仓；
+  - 近邻处置事务（RUL probe-layers §三）：[neighbors] 段（topk／sim_threshold／actions／
+    structural_words）住政策件；签包时近邻由机器现算注入（build_packet 算好、签名时重算
+    对表——热集对不上即拒签，防提案方塞假近邻清单）；处置三值 distinct／withdraw／escalate；
+  - 政策件版本＝全文哈希（机器派生，不写字面量，照公理册规矩）；修订链 [[superseded]]
+    冻结历史口径——老版本签的事件与包按其签发时闭集验，不回溯追改（RUL probe-layers §五）；
   - 词表闭集双面绑：政策件声明的信号／变更种类与代码可产的集合必须恰等，
     对不上即拒载——改判据必须换政策，换政策必须再走裁定。
 
 函数面：
   classify(before, after)     纯函数：两份快照 → 档位＋处置＋信号＋变更清单
-  build_packet(...)           纯函数：签核包五件套——变更清单、波及闭包（tide_poc.affect
+  build_packet(...)           纯函数：签核包六件套——变更清单、波及闭包（tide_poc.affect
                              正向消费者闭包）、查重比对（canon／canon_free 双规范形）、
-                             人话 lint 逐条（gloss_lint 三前哨）、RT 四检（rt_check 四检面）；
-                             五摘要进 basis，packet_hash 绑事件体五件、content_hash 绑全包
+                             人话 lint 逐条（gloss_lint 三前哨）、RT 四检（rt_check 四检面）、
+                             近邻节（probe 五层漏斗 L4/L5 合并 topk，带相似度器铭牌）；
+                             六摘要进 basis，packet_hash 绑事件体、content_hash 绑全包
   write_packet_file(packet)   落包仓（intake --write 自动调）
-  check_packet_file(doc)      红线三·包面四查：字段闭集／五摘要重算／双哈希重算
+  check_packet_file(doc)      红线三·包面四查：字段闭集（按包内政策版本选表）／六摘要重算／
+                             双哈希重算
   sign_d0(before, after)      档位处置＝auto（现行 D0）且政策在场 → 向
                              core/law/signoffs.ndjson 追加 auto_signed 事件
-  check()                     扫台账与包仓执行三红线
+  sign_packet(...)            人签事务：包内近邻热集重算对表＋处置三值判定 →
+                             human_signed（处置全文进事件）／signoff_blocked_neighbor
+                             （withdraw 中断留痕）／neighbor_escalated（包转待人裁）
+  check()                     扫台账与包仓执行六红线（含红线六·审计回放）
 
-三红线（进 gates 核签门）扩为五（RUL preflight-screws §三）：
-  一、无政策引用（缺 id／缺版本）或政策版本对不上盘上政策件 → 红；
+六红线（前五道沿革见 RUL signoff-d0/signoff-packet/preflight-screws §三；红线六＝RUL probe-layers §四）：
+  一、无政策引用（缺 id／缺版本）或政策版本既非现版也不在 [[superseded]] 修订链 → 红；
   二、非 auto 档（按政策件求值，现行＝D0 之外全档）出现 auto_signed，
       或事件内变更种类越出所签档政策容许的种类 → 红；
-  三、packet_hash 重复（同包双签）／（auto_signed）与事件体字段重算不符（事件被改）／
-      prev 链（签前账本头）断 → 红；包仓逐包四查——篡改包内任一字段
-      （五件任一件、身份对比表、basis、字段闭集）重算必不符 → 红；
-  四、packet 档（现行 D1）包无签/驳事件且非本批新建（git HEAD 已收录）→ 红；
-  五、签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红。
+  三、packet_hash 查重（裁决事件面：human_signed／signoff_rejected；过程事件不进判重）、
+      （auto_signed）与事件体字段重算不符（事件被改）、prev 链（签前账本头）断 → 红；
+      包仓逐包四查——篡改包内任一字段（六件任一件、身份对比表、basis、字段闭集）
+      重算必不符 → 红；
+  四、packet 档（现行 D1）包无签/驳/escalate 事件且非本批新建（git HEAD 已收录）→ 红
+      （neighbor_escalated＝待人裁，豁免不红、stats 报数）；
+  五、签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红；
+  六、审计回放：已签事件（带近邻处置者）与**当前**重算的近邻清单对表——sim 仍超阈而无处置、
+      处置理由为空/纯空话、distinct 而今 L1/L2 现判重（后来真重了）、相似度器铭牌换装
+      未复审 → 红（负例三型夹具自证）。
 
-sign <packet_hash>（RUL preflight-screws §三）：D1 档包产出后的「人签」动作——
+sign <packet_hash>（RUL preflight-screws §三＋probe-layers §三）：D1 档包产出后的「人签」动作——
   落 human_signed 事件（带 policy 引用与 prev 链，无时间戳无随机）；reject 同理落
-  signoff_rejected（理由必填）；一包一决。与 transcriber --sign 的材料侧事件
-  同构不同账（材料侧 logged 记断言转正、签核侧 human_signed 记包裁决，两侧各记各的）。
+  signoff_rejected（理由必填）；一包一决。近邻处置事务：包内近邻 sim ≥ 阈值者逐条须带
+  --neighbor 处置——distinct（why 必填非空且过地板检查：含符号表内符号名、词册词条或
+  政策 structural_words 结构词之一）→ 处置全文进 human_signed；withdraw → 事务中断，
+  落 signoff_blocked_neighbor 提示先撤草稿；escalate → 落 neighbor_escalated 包转待人裁。
 
 事件与包均无时间戳、无随机：同一变更集在相同政策与相同账本头下重放，字节确定。
 限度（RUL signoff-d0 §四）：台账自查可证范围＝事件自洽性＋政策对表，
@@ -71,10 +92,19 @@ GENESIS = "0" * 16
 EVENT_KEYS = frozenset(
     {"kind", "policy", "tier", "disposition", "basis", "changes", "prev", "packet_hash"})
 BODY_KEYS = ("policy", "tier", "disposition", "basis", "changes")
-# 人签/驳事件（D1 收签流，RUL preflight-screws §三）：字段闭集——无时间戳无随机。
-HUMAN_EVENT_KEYS = frozenset(
+# 人签/驳事件（D1 收签流，RUL preflight-screws §三）：基础字段闭集——无时间戳无随机。
+# 现版人签事件可带 neighbors（近邻处置全文，RUL probe-layers §三）；修订链上的老版
+# 事件按老闭集（六键）验。
+HUMAN_EVENT_BASE_KEYS = frozenset(
     {"kind", "policy", "packet_hash", "signer", "reason", "prev"})
+HUMAN_EVENT_NEIGHBOR_KEYS = HUMAN_EVENT_BASE_KEYS | {"neighbors"}
 HUMAN_KINDS = frozenset({"human_signed", "signoff_rejected"})
+# 近邻处置事务的过程事件（RUL probe-layers §三）：withdraw 中断留痕／escalate 转待人裁。
+# 过程事件不是裁决——同一包可再走 sign（回炉后重签合法），不进「一包一决」判重面。
+PROCESS_KINDS = frozenset({"signoff_blocked_neighbor", "neighbor_escalated"})
+PROCESS_EVENT_KEYS = HUMAN_EVENT_NEIGHBOR_KEYS
+# 近邻处置三值（闭集）——与政策件 [neighbors].actions 双面绑，恰等才肯载。
+NEIGHBOR_ACTIONS = frozenset({"distinct", "withdraw", "escalate"})
 
 # 代码可产的机械信号（闭集）——与政策件 [signals] 双面绑，恰等才肯载。
 SIGNALS = frozenset({
@@ -93,18 +123,20 @@ _KIND_TO_SIGNAL = {
     "demoted": "tiers_demoted", "axiom": "axioms_changed",
 }
 
-# 签核包五件套章节（闭集，有序呈现）——与政策件 [packet].sections 双面绑。
-PACKET_SECTIONS = ("changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check")
-# 包文件字段（闭集）——与政策件 [packet].fields 双面绑；含五件章节与双哈希。
+# 签核包六件套章节（闭集，有序呈现）——与政策件 [packet].sections 双面绑。
+PACKET_SECTIONS = ("changes", "blast_closure", "dedup_scan", "gloss_lint",
+                   "rt_four_check", "neighbors")
+# 包文件字段（闭集）——与政策件 [packet].fields 双面绑；含六件章节与双哈希。
 PACKET_FIELDS = frozenset({
     "policy", "tier", "tier_name", "disposition", "basis",
     "changes", "change_detail", "identity_table", "signals",
-    "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check",
+    "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
     "packet_hash", "content_hash",
 })
-# basis 摘要键（闭集）：五件逐项绑进 packet_hash——篡改包内任一字段必红其一。
+# basis 摘要键（闭集）：六件逐项绑进 packet_hash——篡改包内任一字段必红其一。
 BASIS_DIGEST_KEYS = frozenset({
     "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+    "neighbors_digest",
 })
 
 
@@ -195,15 +227,15 @@ def _validate_policy(doc: dict) -> None:
             if k not in CHANGE_KINDS:
                 raise PolicyError(f"档位 {t['id']} 容许未声明变更种类 {k!r}")
 
-    # —— 签核包五件套段（RUL signoff-packet）：字段闭集双面绑 ——
+    # —— 签核包六件套段（RUL signoff-packet＋probe-layers 近邻节）：字段闭集双面绑 ——
     pkt = doc.get("packet")
     if not isinstance(pkt, dict):
-        raise PolicyError("缺 [packet] 段（签核包五件套字段闭集，RUL signoff-packet）")
+        raise PolicyError("缺 [packet] 段（签核包六件套字段闭集，RUL signoff-packet）")
     for f in ("ruling", "sections", "fields", "digest_keys", "store"):
         if f not in pkt:
             raise PolicyError(f"[packet] 缺 {f}")
     if sorted(pkt["sections"]) != sorted(PACKET_SECTIONS):
-        raise PolicyError(f"五件套章节与代码双面绑失败：政策 {sorted(pkt['sections'])}，"
+        raise PolicyError(f"六件套章节与代码双面绑失败：政策 {sorted(pkt['sections'])}，"
                           f"代码 {sorted(PACKET_SECTIONS)}——改章节必须换政策件并再走裁定")
     if set(pkt["fields"]) != PACKET_FIELDS:
         raise PolicyError(f"包字段闭集与代码双面绑失败：政策 {sorted(set(pkt['fields']))}，"
@@ -215,6 +247,74 @@ def _validate_policy(doc: dict) -> None:
     if not (isinstance(store, str) and store and not store.startswith("/")
             and ".." not in store):
         raise PolicyError(f"[packet] store 须为仓内相对路径，收到 {store!r}")
+
+    # —— 近邻处置事务段（RUL probe-layers §三）：判据住政策，代码只求值 ——
+    nb = doc.get("neighbors")
+    if not isinstance(nb, dict):
+        raise PolicyError("缺 [neighbors] 段（近邻处置事务，RUL probe-layers）")
+    for f in ("ruling", "topk", "sim_threshold", "actions", "structural_words"):
+        if f not in nb:
+            raise PolicyError(f"[neighbors] 缺 {f}")
+    if not (isinstance(nb["topk"], int) and nb["topk"] >= 1):
+        raise PolicyError(f"[neighbors] topk 须 ≥1 整数，收到 {nb['topk']!r}")
+    thr = nb["sim_threshold"]
+    if not (isinstance(thr, (int, float)) and not isinstance(thr, bool)
+            and 0.0 < float(thr) <= 1.0):
+        raise PolicyError(f"[neighbors] sim_threshold 须 (0,1] 内数，收到 {thr!r}")
+    if set(nb["actions"]) != NEIGHBOR_ACTIONS:
+        raise PolicyError(f"处置三值与代码双面绑失败：政策 {sorted(nb['actions'])}，"
+                          f"代码 {sorted(NEIGHBOR_ACTIONS)}——改处置集必须换政策件并再走裁定")
+    sw = nb["structural_words"]
+    if not (isinstance(sw, list) and sw
+            and all(isinstance(w, str) and w.strip() for w in sw)):
+        raise PolicyError("[neighbors] structural_words 须非空字符串表（distinct 理由地板词表）")
+
+    # —— 政策修订链（RUL probe-layers §五）：被取代版本＋其签发时冻结闭集 ——
+    seen_fp: set[str] = set()
+    for i, s in enumerate(doc.get("superseded", []), start=1):
+        tag = f"[[superseded]] 第 {i} 条"
+        for f in ("fingerprint", "human_event_keys", "packet_sections",
+                  "packet_fields", "digest_keys"):
+            if f not in s:
+                raise PolicyError(f"{tag} 缺 {f}")
+        fp = s["fingerprint"]
+        if not (isinstance(fp, str) and fp.startswith("sp:") and len(fp) == 19):
+            raise PolicyError(f"{tag} fingerprint 须形如 sp:<16hex>，收到 {fp!r}")
+        if fp in seen_fp:
+            raise PolicyError(f"{tag} fingerprint 重复：{fp}")
+        seen_fp.add(fp)
+        if set(s["human_event_keys"]) != HUMAN_EVENT_BASE_KEYS:
+            raise PolicyError(f"{tag} human_event_keys 须恰为老版人签六键闭集")
+        if not all(isinstance(s[k], list) and s[k] for k in ("packet_sections", "digest_keys")):
+            raise PolicyError(f"{tag} packet_sections／digest_keys 须非空列表")
+        if not isinstance(s["packet_fields"], list) or not s["packet_fields"]:
+            raise PolicyError(f"{tag} packet_fields 须非空列表")
+        if "neighbors" in s["packet_sections"] or "neighbors" in s["packet_fields"]:
+            raise PolicyError(f"{tag} 老版闭集不该有 neighbors（近邻节是现版口径）")
+
+
+def schema_for(policy: dict, fingerprint: str) -> dict | None:
+    """按政策版本取包/事件口径：现版→代码常量；修订链上版本→冻结闭集；其余→None（红）。
+
+    返回 {sections, fields, digest_keys, human_keys}；human_keys＝人签事件容许键集列表
+    （现版＝基础键或基础键+neighbors；老版＝恰基础键）。
+    """
+    if fingerprint == policy["_version"]:
+        return {"sections": PACKET_SECTIONS, "fields": PACKET_FIELDS,
+                "digest_keys": BASIS_DIGEST_KEYS,
+                "human_keys": [HUMAN_EVENT_BASE_KEYS, HUMAN_EVENT_NEIGHBOR_KEYS]}
+    for s in policy.get("superseded", []):
+        if s["fingerprint"] == fingerprint:
+            return {"sections": tuple(s["packet_sections"]),
+                    "fields": frozenset(s["packet_fields"]),
+                    "digest_keys": frozenset(s["digest_keys"]),
+                    "human_keys": [HUMAN_EVENT_BASE_KEYS]}
+    return None
+
+
+def known_fingerprints(policy: dict) -> set[str]:
+    """现版＋修订链上的全部政策指纹（红线一求值面）。"""
+    return {policy["_version"]} | {s["fingerprint"] for s in policy.get("superseded", [])}
 
 
 def load_policy(path: Path = DEFAULT_POLICY) -> dict:
@@ -483,7 +583,7 @@ def _synthesize_index(after: dict) -> str:
 
 
 def _rt_four_check(after: dict) -> dict:
-    """五件之五·RT 四检：调 rt_check 四检面（RT-02/03/04/05），对入库后状态出快照。"""
+    """六件之五·RT 四检：调 rt_check 四检面（RT-02/03/04/05），对入库后状态出快照。"""
     sys.path.insert(0, str(PY))
     import rt_check
 
@@ -496,12 +596,60 @@ def _rt_four_check(after: dict) -> dict:
     return {"problems": problems, "by_check": by_check, "stats": stats}
 
 
+_NEIGHBOR_KINDS = frozenset({"added", "expression", "context", "edge"})
+
+
+def _neighbors_section(before: dict, after: dict, changes: list[dict], pol: dict) -> dict:
+    """六件之六·近邻节（RUL probe-layers §二）：对本批动「血」的条目跑 probe 五层漏斗。
+
+    面＝before 快照（新条目要加入的那个语料世界），排除本批全部动血条目（防跟自己当
+    近邻）；每条收 L4/L5 合并去重 topk（k＝政策 [neighbors].topk），带相似度器铭牌——
+    换装（v2 分意器）即换铭牌哈希，审计对铭牌自动对表。纯求值，只列不判。
+    """
+    sys.path.insert(0, str(PY))
+    import probe
+
+    excl = sorted({ch["fact_id"] for ch in changes
+                   if set(ch["kinds"]) & _NEIGHBOR_KINDS})
+    face = probe.face_from_snapshot(before, exclude=frozenset(excl))
+    sym_names = probe.load_symbol_names()
+    topk = int(pol["neighbors"]["topk"])
+    by_fact = []
+    for fid in excl:
+        cur = after["facts"].get(fid)
+        if cur is None:            # removed：无从比
+            continue
+        texts = sorted(c["text"] for c in after["claims"]
+                       if fid in c.get("derived_to", []))
+        text = probe.corpus_text(cur["label"], cur["gloss"], texts)
+        res = probe.probe_one(cur["expression"], text, face, topk, sym_names)
+        by_fact.append({"fact_id": fid, "entries": res["merged"]})
+    return {"sim": probe.SIM_NAMEPLATE, "topk": topk, "by_fact": by_fact}
+
+
+def _current_face(exclude=frozenset()) -> dict:
+    """现算面：盘上模型书现读（审计回放的「当前」语料世界，缺省面用）。"""
+    return _neighbors_face_from(repo_snapshot(), exclude)
+
+
+def _blood_fids(doc: dict) -> list[str]:
+    """包内动了「血」的条目（近邻面对象）：added／expression／context／edge。"""
+    return sorted({ch["fact_id"] for ch in doc.get("changes", [])
+                   if set(ch.get("kinds", [])) & _NEIGHBOR_KINDS})
+
+
+def _neighbors_face_from(snapshot: dict, exclude=frozenset()) -> dict:
+    sys.path.insert(0, str(PY))
+    import probe
+    return probe.face_from_snapshot(snapshot, exclude=exclude)
+
+
 def build_packet(before: dict, after: dict, cls: dict | None = None,
                  policy: dict | None = None) -> dict:
-    """纯函数：签核包五件套——变更清单／波及闭包／查重比对／人话 lint／RT 四检。
+    """纯函数：签核包六件套——变更清单／波及闭包／查重比对／人话 lint／RT 四检／近邻节。
 
-    packet_hash 绑事件体五件（policy／tier／disposition／basis／changes），basis 的
-    五条摘要把五件套全部内容压进去；content_hash 再把整包字节绑死——篡改包内
+    packet_hash 绑事件体六件（policy／tier／disposition／basis／changes），basis 的
+    六条摘要把六件套全部内容压进去；content_hash 再把整包字节绑死——篡改包内
     任一字段，重算必不符（红线三）。
     """
     pol = policy if policy is not None else load_policy()
@@ -513,6 +661,7 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
     dedup = _dedup_scan(before, after, c["changes"])
     lint = _gloss_lint_rows(after, c["changes"])
     rt = _rt_four_check(after)
+    neighbors = _neighbors_section(before, after, c["changes"], pol)
     basis = {
         "facts": len(af),
         "identities_stable": sum(1 for fid in survive
@@ -522,6 +671,7 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
         "dedup_digest": "dd:" + sha16(_canon(dedup)),
         "lint_digest": "gl:" + sha16(_canon(lint)),
         "rt_digest": "rt:" + sha16(_canon(rt)),
+        "neighbors_digest": "nb:" + sha16(_canon(neighbors)),
     }
     policy_meta = {"id": pol["policy"]["id"], "version": pol["_version"]}
     packet = {
@@ -535,10 +685,11 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
                            "detail": ch["detail"]} for ch in c["changes"]],
         "identity_table": id_table,   # 身份对比表：fact_id、before、after
         "signals": {k: v for k, v in c["signals"].items() if v},
-        "blast_closure": blast,       # 五件之二：波及闭包（下游点名）
-        "dedup_scan": dedup,          # 五件之三：查重比对（判重／疑似／无撞）
-        "gloss_lint": lint,           # 五件之四：人话 lint 逐条
-        "rt_four_check": rt,          # 五件之五：RT 四检快照
+        "blast_closure": blast,       # 六件之二：波及闭包（下游点名）
+        "dedup_scan": dedup,          # 六件之三：查重比对（判重／疑似／无撞）
+        "gloss_lint": lint,           # 六件之四：人话 lint 逐条
+        "rt_four_check": rt,          # 六件之五：RT 四检快照
+        "neighbors": neighbors,       # 六件之六：近邻节（probe 漏斗 L4/L5，RUL probe-layers）
     }
     packet["packet_hash"] = _packet_hash(
         _hashed_body(policy_meta, c["tier"], c["disposition"], basis, packet["changes"]))
@@ -626,16 +777,120 @@ def _scan_packets(packet_dir: Path) -> dict[str, tuple[str, dict]]:
     return out
 
 
+def _parse_disposition(arg: str) -> tuple[dict, str | None]:
+    """--neighbor "<fid>:<action>[:<why>]" → ({fid, action, why}, 错话)。why 可含冒号。"""
+    parts = arg.split(":", 2)
+    if len(parts) < 2 or not parts[0].strip() or not parts[1].strip():
+        return {}, (f"处置格式须为 <fid>:<action>[:<why>]，收到 {arg!r}")
+    entry = {"fid": parts[0].strip(), "action": parts[1].strip(),
+             "why": parts[2].strip() if len(parts) > 2 else ""}
+    return entry, None
+
+
+def _hot_entries(entries: list[dict], threshold: float) -> dict[str, dict]:
+    """近邻清单里 sim ≥ 阈值的条目：{fid: entry}。"""
+    return {e["fid"]: e for e in entries if isinstance(e.get("sim"), (int, float))
+            and float(e["sim"]) >= threshold}
+
+
+def _why_floor(why: str, pol: dict) -> bool:
+    """distinct 处置理由的地板检查：含符号表内符号名、词册词条或政策结构词之一。
+
+    防纯空话（「就是不一样」过不了），不是质量检查——理由写得好不好归人。
+    """
+    if not why.strip():
+        return False
+    sys.path.insert(0, str(PY))
+    import probe
+    for name in probe.load_symbol_names():
+        if name and name in why:
+            return True
+    _alias2cn, term_names = probe.load_terms()
+    for name in term_names:
+        if len(name) >= 2 and name in why:
+            return True
+    return any(w in why for w in pol["neighbors"]["structural_words"])
+
+
+def _recompute_neighbors(doc: dict, pol: dict, face: dict | None = None,
+                         snap: dict | None = None) -> dict:
+    """注入防线的现算面：对包内动血条目，按当前语料世界重跑 probe 漏斗 L4/L5 合并 topk。
+
+    snap 缺省＝盘上模型书现读（含动血条目的当前身：表达式／标签／人话／断言）；
+    face 缺省＝由 snap 造面并排除包内动血条目（防跟自己当近邻）；夹具两者皆可注入。
+    返回与包内 neighbors.by_fact 同构的 {fact_id: entries}。
+    """
+    sys.path.insert(0, str(PY))
+    import probe
+
+    excl = _blood_fids(doc)
+    if snap is None:
+        snap = repo_snapshot()
+    if face is None:
+        face = _neighbors_face_from(snap, exclude=frozenset(excl))
+    sym_names = probe.load_symbol_names()
+    topk = int(pol["neighbors"]["topk"])
+    out: dict[str, list[dict]] = {}
+    for fid in excl:
+        cur = snap["facts"].get(fid)
+        if cur is None:
+            out[fid] = []
+            continue
+        texts = sorted(c["text"] for c in snap["claims"]
+                       if fid in c.get("derived_to", []))
+        text = probe.corpus_text(cur["label"], cur["gloss"], texts)
+        res = probe.probe_one(cur["expression"], text, face, topk, sym_names)
+        out[fid] = res["merged"]
+    return out
+
+
+def _dup_now(doc: dict, snap: dict, face: dict) -> dict[str, list[str]]:
+    """红线六用：包内动血条目而今 L1/L2 现判重的对点名（后来真重了）。"""
+    sys.path.insert(0, str(PY))
+    import probe
+
+    out: dict[str, list[str]] = {}
+    for fid in _blood_fids(doc):
+        expr = snap["facts"].get(fid, {}).get("expression")
+        if not expr:
+            continue
+        tier, canon = probe.tp.canonical(expr)
+        if tier != "alpha_normalized":
+            continue
+        _t, cf = probe.tp.canon_free(expr)
+        hits = []
+        for o, f in face["by_fid"].items():
+            if o == fid or f["canon"] is None:
+                continue
+            if f["canon"] == canon or (cf is not None and f["canon_free"] == cf):
+                hits.append(o)
+        if hits:
+            out[fid] = sorted(hits)
+    return out
+
+
 def sign_packet(packet_hash: str, by: str, reason: str,
                 kind: str = "human_signed",
+                dispositions: list[dict] | None = None,
                 ledger_path: Path = DEFAULT_LEDGER,
                 policy: dict | None = None,
-                packet_dir: Path | None = None) -> dict:
+                packet_dir: Path | None = None,
+                face: dict | None = None,
+                snap: dict | None = None) -> dict:
     """人签（human_signed）／驳（signoff_rejected）一个 D1 签核包，落台账一行。
 
     拒签一律零落账：包不在仓／包四查红／档位处置非 packet（auto 机器自签、
     ruling 走裁定，不对口）／同包已有签/驳事件（一包一决）／缺签名人／驳缺理由。
-    事件无时间戳无随机：{kind, policy{id,version}, packet_hash, signer, reason, prev}。
+    事件无时间戳无随机：{kind, policy{id,version}, packet_hash, signer, reason[, neighbors], prev}。
+
+    近邻处置事务（RUL probe-layers §三，只对现版政策的 sign）：
+      一、注入防线——包内近邻节由机器现算注入，签名时重算对表：stored 热集 ∪ 现算
+          热集（sim ≥ 政策阈值）内的 fid 逐条须带 --neighbor 处置，缺任一即拒签；
+          处置引用热集之外的 fid 即拒签（塞假清单／漏报都被热集对表顶回）；
+      二、三值后果——withdraw：事务中断，落 signoff_blocked_neighbor（提示先撤草稿）；
+          escalate：落 neighbor_escalated，包转待人裁（gates 不红、stats 报数）；
+          distinct：why 必填非空且过地板检查（符号名／词条／结构词之一），
+          处置全文进 human_signed 事件；驳回（reject）不带处置。
     """
     if kind not in HUMAN_KINDS:
         return {"decision": "REFUSED", "reason": f"事件种类 {kind!r} 不在收签流闭集"}
@@ -648,13 +903,25 @@ def sign_packet(packet_hash: str, by: str, reason: str,
     if not str(reason).strip():
         return {"decision": "REFUSED",
                 "reason": "缺理由（签/驳都必须留一句为什么，台账不收空头支票）"}
+    disps = [dict(d) for d in (dispositions or [])]
+    if disps and kind != "human_signed":
+        return {"decision": "REFUSED", "reason": "驳包（reject）不带近邻处置——先驳再说"}
+    for d in disps:
+        if d.get("action") not in NEIGHBOR_ACTIONS:
+            return {"decision": "REFUSED",
+                    "reason": f"处置三值闭集外：{d.get('action')!r}"
+                              f"（{sorted(NEIGHBOR_ACTIONS)}，政策 [neighbors].actions）"}
+        if d.get("action") == "distinct" and not _why_floor(d.get("why", ""), pol):
+            return {"decision": "REFUSED",
+                    "reason": f"distinct 处置缺理由或纯空话：{d.get('fid')}——why 须含"
+                              f"符号表内符号名、词册词条或政策结构词之一"}
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
     if packet_hash not in packets:
         return {"decision": "REFUSED",
                 "reason": f"packet_hash {packet_hash} 不在包仓（先经 intake --write 产包）"}
     tag, doc = packets[packet_hash]
-    bad = check_packet_file(doc, tag)
+    bad = check_packet_file(doc, tag, pol)
     if bad:
         return {"decision": "REFUSED", "reason": f"包 {tag} 四查红：{'；'.join(bad[:3])}"}
     ptiers = packet_tiers(pol)
@@ -668,13 +935,87 @@ def sign_packet(packet_hash: str, by: str, reason: str,
             return {"decision": "REFUSED",
                     "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口）"}
     prev = events[-1]["packet_hash"] if events else GENESIS
+
+    # —— 近邻处置事务（只对现版政策的包；修订链上老包按其口径签，无近邻面）——
+    nb = doc.get("neighbors")
+    if (isinstance(nb, dict) and nb.get("sim") is not None
+            and doc["policy"].get("version") == pol["_version"]):
+        threshold = float(pol["neighbors"]["sim_threshold"])
+        stored_hot: dict[str, dict] = {}
+        for row in nb.get("by_fact", []):
+            for fid, e in _hot_entries(row.get("entries", []), threshold).items():
+                stored_hot[fid] = e
+        recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
+        recomputed_hot: dict[str, dict] = {}
+        for _fid, entries in recomputed.items():
+            for fid, e in _hot_entries(entries, threshold).items():
+                recomputed_hot[fid] = e
+        required = sorted(set(stored_hot) | set(recomputed_hot))
+        given = {d["fid"]: d for d in disps}
+        unknown = sorted(set(given) - set(required))
+        if unknown:
+            return {"decision": "REFUSED",
+                    "reason": f"处置引用了热集之外的条目：{'、'.join(unknown)}"
+                              f"（处置只对 sim ≥ {threshold:g} 的近邻，逐条对号）"}
+        missing = [f for f in required if f not in given]
+        if missing:
+            hint = ""
+            if set(stored_hot) != set(recomputed_hot):
+                hint = ("（注入防线：包内热集与现算热集不等——塞假／漏报／语料已变，"
+                        "重产包或补处置后再签）")
+            return {"decision": "REFUSED",
+                    "reason": f"包 {tag} 近邻 sim ≥ {threshold:g} 者缺处置："
+                              f"{'、'.join(missing)}{hint}"}
+        # 三值后果（按首现序判定：withdraw 最先即中断）
+        for d in disps:
+            if d["action"] == "withdraw":
+                ev = {"kind": "signoff_blocked_neighbor",
+                      "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+                      "packet_hash": packet_hash, "signer": str(by).strip(),
+                      "reason": str(reason).strip(), "prev": prev,
+                      "neighbors": [_strip_when(d)]}
+                _append_event(ledger_path, ev)
+                return {"decision": "BLOCKED", "event": ev,
+                        "reason": f"近邻 {d['fid']} 处置 withdraw：事务中断——先撤草稿"
+                                  f"（未写盘删草稿；已写盘走裁定回退），事件已留痕"}
+        escalations = [d for d in disps if d["action"] == "escalate"]
+        if escalations:
+            ev = {"kind": "neighbor_escalated",
+                  "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+                  "packet_hash": packet_hash, "signer": str(by).strip(),
+                  "reason": str(reason).strip(), "prev": prev,
+                  "neighbors": [_strip_when(d) for d in escalations]}
+            _append_event(ledger_path, ev)
+            return {"decision": "ESCALATED", "event": ev,
+                    "reason": "近邻处置 escalate：包转待人裁（gates 不红，stats 报数）——"
+                              f"待人裁条目 {'、'.join(d['fid'] for d in escalations)}"}
+        ev = {"kind": kind,
+              "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+              "packet_hash": packet_hash, "signer": str(by).strip(),
+              "reason": str(reason).strip(), "prev": prev}
+        if disps:
+            ev["neighbors"] = [_strip_when(d) for d in disps]
+        _append_event(ledger_path, ev)
+        return {"decision": "SIGNED", "event": ev}
+
     ev = {"kind": kind,
           "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
           "packet_hash": packet_hash, "signer": str(by).strip(),
           "reason": str(reason).strip(), "prev": prev}
+    _append_event(ledger_path, ev)
+    return {"decision": "SIGNED" if kind == "human_signed" else "REJECTED", "event": ev}
+
+
+def _strip_when(d: dict) -> dict:
+    """处置进事件：{fid, action, why}（闭键；why 空串保留——withdraw/escalate 可无理由）。"""
+    return {"fid": d["fid"], "action": d["action"], "why": d.get("why", "")}
+
+
+def _append_event(ledger_path: Path, ev: dict) -> dict:
+    """台账唯一写入口（人签/驳/过程事件共用；无时间戳无随机）。"""
     with open(ledger_path, "a", encoding="utf-8") as f:
         f.write(_canon(ev) + "\n")
-    return {"decision": "SIGNED" if kind == "human_signed" else "REJECTED", "event": ev}
+    return ev
 
 
 def _git_committed(rel_path: str) -> bool:
@@ -700,15 +1041,24 @@ def write_packet_file(packet: dict, name: str, policy: dict | None = None) -> Pa
     return path
 
 
-def check_packet_file(doc: dict, tag: str) -> list[str]:
-    """红线三·包文件自洽四查：字段闭集／五摘要逐项重算／packet_hash／content_hash。
+def check_packet_file(doc: dict, tag: str, policy: dict | None = None) -> list[str]:
+    """红线三·包文件自洽四查：字段闭集／摘要逐项重算／packet_hash／content_hash。
 
     纯求值：只吃包内容，只吐红单。篡改包内任一字段，四查必红其一。
+    字段闭集与摘要键按**包内政策版本**选表（RUL probe-layers §五）：现版包按现版
+    六件套闭集；修订链上老版本包按其签发时冻结闭集——历史包零追改，照样四查。
     """
+    pol = policy if policy is not None else load_policy()
+    pref = doc.get("policy")
+    schema = (schema_for(pol, pref.get("version"))
+              if isinstance(pref, dict) and isinstance(pref.get("version"), str) else None)
+    if schema is None:
+        return [f"包 {tag} 政策版本 {pref.get('version') if isinstance(pref, dict) else None!r}"
+                f" 既非现版也不在修订链（sp:{pol['_version'][3:11]}…）"]
     got = set(doc)
-    if got != PACKET_FIELDS:
-        return [f"包 {tag} 字段不符闭集：多 {sorted(got - PACKET_FIELDS)}"
-                f" 少 {sorted(PACKET_FIELDS - got)}"]
+    if got != schema["fields"]:
+        return [f"包 {tag} 字段不符闭集（{pref.get('version')[:11]}… 口径）："
+                f"多 {sorted(got - schema['fields'])} 少 {sorted(schema['fields'] - got)}"]
     problems: list[str] = []
     basis, b = doc["basis"], {}
     id_table = doc["identity_table"]
@@ -718,9 +1068,10 @@ def check_packet_file(doc: dict, tag: str) -> list[str]:
         "dedup_digest": "dd:" + sha16(_canon(doc["dedup_scan"])),
         "lint_digest": "gl:" + sha16(_canon(doc["gloss_lint"])),
         "rt_digest": "rt:" + sha16(_canon(doc["rt_four_check"])),
+        "neighbors_digest": "nb:" + sha16(_canon(doc.get("neighbors"))),
     }
-    for k, v in want.items():
-        if basis.get(k) != v:
+    for k in schema["digest_keys"]:
+        if basis.get(k) != want[k]:
             problems.append(f"包 {tag} 摘要 {k} 与重算不符（对应件被改或哈希伪造）")
     stable = sum(1 for row in id_table if row[1] == row[2])
     if basis.get("identities_stable") != stable:
@@ -751,32 +1102,100 @@ def check_packets(packet_dir: Path | None = None,
         except (json.JSONDecodeError, OSError) as e:
             problems.append(f"包 {path.stem} 读不了：{e}")
             continue
-        problems += check_packet_file(doc, path.stem)
+        problems += check_packet_file(doc, path.stem, pol)
     return problems, n
 
 
 # ==========================================================================
-# 五、check：扫台账执行五红线（判据从政策件读入，代码只求值）
+# 五、红线六·审计回放（RUL probe-layers §四）：已签事件的近邻处置与当前重算对表
+# ==========================================================================
+def audit_neighbors(ev: dict, doc: dict, pol: dict,
+                    face: dict | None = None, snap: dict | None = None) -> list[str]:
+    """对一个带近邻处置的 human_signed 事件做审计回放，返回红单（空＝过）。
+
+    对表面（全按**当前**语料世界现算）：
+      一、包内相似度器铭牌 vs 现装铭牌——换装（v2 分意器）未复审即红；
+      二、现算热集（sim ≥ 阈值）逐条须有处置——「sim 仍超阈且无处置」即红；
+      三、处置理由为空/纯空话（地板检查）或 action 非 distinct（人签事件只收 distinct）即红；
+      四、distinct 而今 L1/L2 现判重（后来真重了）即红。
+    夹具可注入 face／snap（世界快照）；缺省＝盘上现况。
+    """
+    sys.path.insert(0, str(PY))
+    import probe
+
+    problems: list[str] = []
+    tag = ev.get("packet_hash", "?")[:14]
+    nb = doc.get("neighbors") or {}
+    if nb.get("sim") != probe.SIM_NAMEPLATE:
+        problems.append(f"事件 {tag} 包内相似度器铭牌 {nb.get('sim')!r} ≠ 现装 "
+                        f"{probe.SIM_NAMEPLATE}——换装后老处置未复审（RUL probe-layers §四）")
+        return problems
+    threshold = float(pol["neighbors"]["sim_threshold"])
+    if snap is None:
+        snap = repo_snapshot()
+    if face is None:
+        face = _neighbors_face_from(snap, exclude=frozenset(_blood_fids(doc)))
+    for fid in _blood_fids(doc):
+        if fid not in snap.get("facts", {}):
+            problems.append(f"事件 {tag} 包内动血条目 {fid} 已不在册——审计无从重算"
+                            f"（fail-closed：删公式走 D5 裁定并先了结本签）")
+            return problems
+    recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
+    recomputed_hot: dict[str, dict] = {}
+    for _fid, entries in recomputed.items():
+        for fid, e in _hot_entries(entries, threshold).items():
+            recomputed_hot[fid] = e
+    given = {d.get("fid"): d for d in (ev.get("neighbors") or [])
+             if isinstance(d, dict) and d.get("fid")}
+    dupmap = _dup_now(doc, snap, face)
+    for fid in sorted(recomputed_hot):
+        d = given.get(fid)
+        if d is None:
+            problems.append(f"事件 {tag} 近邻 {fid} 现算 sim ≥ {threshold:g}"
+                            f"（{float(recomputed_hot[fid]['sim']):.4f}）而无处置——"
+                            f"sim 仍超阈且无处置")
+            continue
+        if d.get("action") != "distinct":
+            problems.append(f"事件 {tag} 近邻 {fid} 处置 {d.get('action')!r} 不是 "
+                            f"distinct（人签事件只收 distinct；withdraw/escalate 走过程事件）")
+        elif not _why_floor(d.get("why", ""), pol):
+            problems.append(f"事件 {tag} 近邻 {fid} 处置理由为空/纯空话——"
+                            f"须含符号表内符号名、词册词条或政策结构词之一")
+    for fid in sorted(dupmap):
+        if any(isinstance(d, dict) and d.get("action") == "distinct"
+               for d in (ev.get("neighbors") or [])):
+            problems.append(f"事件 {tag} 近邻处置 distinct 而包内 {fid} 今 L1/L2 现判重"
+                            f"（撞 {'、'.join(dupmap[fid])}）——后来真重了，处置失据")
+    return problems
+
+
+# ==========================================================================
+# 五之二、check：扫台账执行六红线（判据从政策件读入，代码只求值）
 # ==========================================================================
 def check(ledger_path: Path = DEFAULT_LEDGER,
           policy: dict | None = None,
           packet_dir: Path | None = None,
-          is_committed=None) -> tuple[list[str], dict]:
-    """返回（问题列表，统计）。空列表＝五红线零红。
+          is_committed=None,
+          audit_face: dict | None = None,
+          audit_snap: dict | None = None) -> tuple[list[str], dict]:
+    """返回（问题列表，统计）。空列表＝六红线零红。
 
-    红线一：无政策引用或政策版本对不上盘上政策件；
+    红线一：无政策引用或政策版本既非现版也不在 [[superseded]] 修订链；
     红线二：非 auto 档出现 auto_signed 或变更种类越档；
-    红线三：packet_hash 重复／（auto_signed）与重算不符／prev 链断；
-            包仓逐包四查（RUL signoff-packet）；
-    红线四（RUL preflight-screws §三）：packet 档（现行 D1）包无签/驳事件
+    红线三：packet_hash 重复（裁决事件面）／（auto_signed）与重算不符／prev 链断；
+            包仓逐包四查（按包内政策版本选表，RUL signoff-packet＋probe-layers §五）；
+    红线四（RUL preflight-screws §三）：packet 档（现行 D1）包无签/驳/escalate 事件
             且非本批新建（is_committed 判 git HEAD，注入面供夹具）→ 红；
-    红线五：签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红。
+    红线五：签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红；
+    红线六（RUL probe-layers §四）：带近邻处置的已签事件审计回放——与当前重算的
+            近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）。
     """
     try:
         pol = policy if policy is not None else load_policy()
     except PolicyError as e:
         return [f"政策件不可载：{e}"], {"events": 0}
     autos = auto_tiers(pol)
+    fingerprints = known_fingerprints(pol)
     events, problems = load_events(ledger_path)
     seen: dict[str, int] = {}
     prev = GENESIS
@@ -786,16 +1205,19 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         kind = ev.get("kind")
         if kind not in pol["policy"]["event_kinds"]:
             problems.append(f"{tag} 事件种类 {kind!r} 不在政策 event_kinds 闭集")
-        # —— 红线一：政策引用对上盘上政策件 ——
+        # —— 红线一：政策引用对上盘上政策件（现版或修订链上的冻结版本）——
         pref = ev.get("policy")
         if not (isinstance(pref, dict) and pref.get("id") and pref.get("version")):
             problems.append(f"{tag} 事件无政策引用（缺 id 或版本）")
+            schema = None
         else:
+            schema = schema_for(pol, pref["version"])
             if pref["id"] != pol["policy"]["id"]:
                 problems.append(f"{tag} 政策 id 对不上（签 {pref['id']}，盘 {pol['policy']['id']}）")
-            if pref["version"] != pol["_version"]:
-                problems.append(f"{tag} 政策版本对不上盘上政策件"
-                                f"（签 {pref['version']}，盘 {pol['_version']}）")
+            if schema is None:
+                problems.append(f"{tag} 政策版本对不上盘上政策件（签 {pref['version']}，"
+                                f"盘 {pol['_version']}；修订链 "
+                                f"{[s['fingerprint'] for s in pol.get('superseded', [])]}）")
         # —— 红线二：auto_signed 只许 auto 档、变更种类不许越档 ——
         if kind == "auto_signed":
             n_auto += 1
@@ -824,12 +1246,14 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                     and all(isinstance(c, dict) and c.get("fact_id")
                             and isinstance(c.get("kinds"), list) for c in chs)):
                 problems.append(f"{tag} 事件体不合 schema（changes 缺 fact_id／kinds）")
-        # —— 红线三：packet_hash 查重、（auto_signed）重算、prev 链 ——
+        # —— 红线三：packet_hash 查重（裁决事件面：人签/驳与 auto 签）、（auto_signed）重算、prev 链 ——
         ph = ev.get("packet_hash")
-        if ph in seen:
-            problems.append(f"{tag} packet_hash 重复（与 #{seen[ph]} 同包双签）")
-        else:
-            seen[ph] = i
+        if kind in HUMAN_KINDS or kind == "auto_signed":
+            # 一包一决只对裁决事件；过程事件（blocked/escalated）可多条（回炉重签合法）
+            if ph in seen:
+                problems.append(f"{tag} packet_hash 重复（与 #{seen[ph]} 同包双签）")
+            else:
+                seen[ph] = i
         if kind == "auto_signed":
             # 事件体五件重算只对 auto_signed（人签事件的包体红查住红线五＋包仓四查）
             body = _hashed_body(ev.get("policy"), ev.get("tier"), ev.get("disposition"),
@@ -837,29 +1261,52 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
             if ph != _packet_hash(body):
                 problems.append(f"{tag} packet_hash 与重算不符（事件体被改或哈希伪造）")
         elif kind in HUMAN_KINDS:
-            # —— 红线五前半：人签事件体 schema ——
+            # —— 红线五前半：人签事件体 schema（按政策版本选闭集）——
             n_human += 1
-            if set(ev) != HUMAN_EVENT_KEYS:
-                problems.append(f"{tag} {kind} 事件体不合 schema（字段闭集 "
-                                f"{sorted(HUMAN_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            allowed_keys = (schema["human_keys"] if schema else [HUMAN_EVENT_BASE_KEYS])
+            if set(ev) not in [set(k) for k in allowed_keys]:
+                ver_tag = (pref.get("version", "?")[:11] + "…"
+                           if isinstance(pref, dict) and isinstance(pref.get("version"), str)
+                           else "?")
+                problems.append(f"{tag} {kind} 事件体不合 schema（{ver_tag} 口径容许 "
+                                f"{[sorted(k) for k in allowed_keys]}，实际 {sorted(ev)}）")
             if not str(ev.get("signer", "")).strip():
                 problems.append(f"{tag} {kind} 缺签名人")
             if kind == "signoff_rejected" and not str(ev.get("reason", "")).strip():
                 problems.append(f"{tag} signoff_rejected 缺理由")
+            if kind == "human_signed" and "neighbors" in ev:
+                bad_disp = [d for d in ev["neighbors"]
+                            if not (isinstance(d, dict) and d.get("fid")
+                                    and d.get("action") in NEIGHBOR_ACTIONS
+                                    and isinstance(d.get("why", ""), str))]
+                if bad_disp:
+                    problems.append(f"{tag} human_signed 处置体不合 schema（{bad_disp[:1]}："
+                                    f"须 {{fid, action∈{sorted(NEIGHBOR_ACTIONS)}, why}}）")
+        elif kind in PROCESS_KINDS:
+            # —— 过程事件 schema（withdraw 中断／escalate 转人裁，RUL probe-layers §三）——
+            if schema is None or set(ev) != set(PROCESS_EVENT_KEYS):
+                problems.append(f"{tag} {kind} 事件体不合 schema（字段闭集 "
+                                f"{sorted(PROCESS_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            if not str(ev.get("signer", "")).strip():
+                problems.append(f"{tag} {kind} 缺签名人")
+            if not str(ev.get("reason", "")).strip():
+                problems.append(f"{tag} {kind} 缺理由")
         if ev.get("prev") != prev:
             problems.append(f"{tag} prev 链断（对不上前一事件 packet_hash／签前账本头）")
         prev = ph
     # —— 红线三·包仓面：逐包四查（篡改包内任一字段必红其一）——
     packet_problems, n_packets = check_packets(packet_dir, pol)
     problems += packet_problems
-    # —— 红线四／五（RUL preflight-screws §三）：D1 收签流 ——
+    # —— 红线四／五（RUL preflight-screws §三＋probe-layers §三）：D1 收签流 ——
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
     committed = is_committed if is_committed is not None else _git_committed
-    decided = {ev.get("packet_hash") for ev in events if ev.get("kind") in HUMAN_KINDS}
-    # 红线五后半：签/驳事件指空（引用的 packet_hash 不在包仓）
+    decided = {ev.get("packet_hash") for ev in events
+               if ev.get("kind") in HUMAN_KINDS or ev.get("kind") == "neighbor_escalated"}
+    # 红线五后半：签/驳/过程事件指空（引用的 packet_hash 不在包仓）
     for i, ev in enumerate(events):
-        if ev.get("kind") in HUMAN_KINDS and ev.get("packet_hash") not in packets:
+        if (ev.get("kind") in HUMAN_KINDS or ev.get("kind") in PROCESS_KINDS) \
+                and ev.get("packet_hash") not in packets:
             problems.append(f"#{i} {ev.get('kind')} 引用的 packet_hash "
                             f"{ev.get('packet_hash')!r} 不在包仓（指空）")
     ptiers = packet_tiers(pol)
@@ -872,10 +1319,34 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                 unsigned_old.append(tag)
     if unsigned_old:
         problems.append(f"packet 档（{sorted(ptiers)}）包无签/驳事件且非本批新建："
-                        f"{'、'.join(unsigned_old)}（人点头入台账：signoff.py sign/reject）")
+                        f"{'、'.join(unsigned_old)}（人点头入台账：signoff.py sign/reject；"
+                        f"escalate 转待人裁亦豁免）")
+    # —— 红线六（RUL probe-layers §四）：现版包的已签事件审计回放（与当前重算对表）——
+    # 触发面＝事件的包是现版政策产的（带近邻节）；事件带没带处置都要审——带没带由
+    # 现算热集说了算（漏处置正是型一要抓的）。修订链上老包老签按其年代口径，不追改。
+    n_audited = 0
+    for i, ev in enumerate(events):
+        if ev.get("kind") != "human_signed":
+            continue
+        found = packets.get(ev.get("packet_hash"))
+        if found is None:
+            continue            # 指空已由红线五红过，不重复报
+        _ptag, pdoc = found
+        if pdoc.get("policy", {}).get("version") != pol["_version"]:
+            continue
+        n_audited += 1
+        problems += [f"红线六·#{i} {m}" for m in
+                     audit_neighbors(ev, pdoc, pol,
+                                     face=audit_face, snap=audit_snap)]
     stats = {"events": len(events), "auto_signed": n_auto,
              "human_signed": sum(1 for e in events if e.get("kind") == "human_signed"),
              "signoff_rejected": sum(1 for e in events if e.get("kind") == "signoff_rejected"),
+             "signoff_blocked_neighbor": sum(1 for e in events
+                                             if e.get("kind") == "signoff_blocked_neighbor"),
+             "neighbor_escalated": sum(1 for e in events
+                                       if e.get("kind") == "neighbor_escalated"),
+             "neighbor_audited": n_audited,
+             "superseded_chain": [s["fingerprint"] for s in pol.get("superseded", [])],
              "auto_tiers": sorted(autos), "packet_tiers": sorted(ptiers),
              "policy_version": pol["_version"],
              "packets": n_packets, "packet_store": pol["packet"]["store"]}
@@ -937,25 +1408,25 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         cls_lb["tier"] == "D0" and cls_lb["changes"][0]["kinds"] == ["label"],
         cls_lb["tier"])
 
-    # —— 五件套正例：D0 包（纯 gloss 改动）各件齐、判据来自政策件 ——
+    # —— 六件套正例：D0 包（纯 gloss 改动）各件齐、判据来自政策件 ——
     packet0 = build_packet(before, after, cls, pol)
     sections_present = all(k in packet0 for k in PACKET_SECTIONS)
-    rec("五件套正例·D0 包五件齐（字段闭集与政策双面绑）",
+    rec("六件套正例·D0 包五件齐（字段闭集与政策双面绑）",
         sections_present and set(packet0) == PACKET_FIELDS
         and sorted(pol["packet"]["sections"]) == sorted(PACKET_SECTIONS),
         f"字段 {sorted(set(packet0) ^ PACKET_FIELDS)}")
-    rec("五件套正例·D0 震不到下游（波及闭包如实为空）",
+    rec("六件套正例·D0 震不到下游（波及闭包如实为空）",
         packet0["blast_closure"] == [], str(packet0["blast_closure"]))
     lint0 = packet0["gloss_lint"]
-    rec("五件套正例·人话 lint 逐条（改动的 GRA-02 过三前哨）",
+    rec("六件套正例·人话 lint 逐条（改动的 GRA-02 过三前哨）",
         len(lint0) == 1 and lint0[0]["fact_id"] == "GRA-02" and lint0[0]["ok"],
         _canon(lint0))
-    rec("五件套正例·RT 四检零红（入库后状态快照）",
+    rec("六件套正例·RT 四检零红（入库后状态快照）",
         not packet0["rt_four_check"]["problems"],
         "；".join(packet0["rt_four_check"]["problems"][:3]))
-    rec("五件套正例·查重比对不扫纯 gloss 改动（无血不动刀）",
+    rec("六件套正例·查重比对不扫纯 gloss 改动（无血不动刀）",
         packet0["dedup_scan"] == [], str(packet0["dedup_scan"]))
-    rec("五件套正例·双哈希可重算（同料两包字节同）",
+    rec("六件套正例·双哈希可重算（同料两包字节同）",
         _canon(build_packet(before, after, cls, pol)) == _canon(packet0))
 
     with tempfile.TemporaryDirectory() as td:
@@ -996,7 +1467,7 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("红线三可杀·prev 链断（签前账本头对不上）", any("prev 链断" in x for x in p4),
             "；".join(p4[:3]))
 
-    # —— 五件套落包正负例：包仓四查（红线三包面，全部临时目录，不碰生产包仓）——
+    # —— 六件套落包正负例：包仓四查（红线三包面，全部临时目录，不碰生产包仓）——
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         store = td / "signoff-packets"
@@ -1068,6 +1539,14 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         f"tier={cls_add['tier']} disposition={cls_add['disposition']}")
     packet1 = build_packet(before, after_add, cls_add, pol)
     ph1 = packet1["packet_hash"]
+    rec("六件套正例·D1 包带近邻节（probe 漏斗现算、带铭牌、L4/L5 合并 topk）",
+        isinstance(packet1["neighbors"], dict)
+        and packet1["neighbors"]["sim"].startswith("sim:")
+        and packet1["neighbors"]["topk"] == pol["neighbors"]["topk"]
+        and [r["fact_id"] for r in packet1["neighbors"]["by_fact"]] == ["EVI-98"]
+        and all(set(e) == {"fid", "layer", "sim"}
+                for r in packet1["neighbors"]["by_fact"] for e in r["entries"]),
+        _canon(packet1["neighbors"])[:160])
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         store = td / "signoff-packets"
@@ -1077,22 +1556,31 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             encoding="utf-8")
         led = td / "signoffs.ndjson"
         r = sign_packet(ph1, by="夹具签名人", reason="D1 收签流正例：人签落账", ledger_path=led,
-                        policy=pol, packet_dir=store)
+                        policy=pol, packet_dir=store, snap=after_add)
         rec("D1 正例·sign 落 human_signed（一行、字段闭集、无时间戳无随机）",
             r["decision"] == "SIGNED" and led.exists()
             and len(led.read_text(encoding="utf-8").splitlines()) == 1
-            and set(r["event"]) == HUMAN_EVENT_KEYS
+            and set(r["event"]) == HUMAN_EVENT_BASE_KEYS
             and r["event"]["kind"] == "human_signed",
             r.get("reason", ""))
-        p, _st = check(led, pol, store, is_committed=lambda _rel: False)
-        rec("D1 正例·签过之后五红线零（新包豁免不启用）", not p, "；".join(p[:3]))
+        rec("D1 正例·近邻无热点不带处置面（热集空＝无 --neighbor 也签得动）",
+            r["decision"] == "SIGNED"
+            and not any(isinstance(e.get("sim"), (int, float))
+                        and float(e["sim"]) >= float(pol["neighbors"]["sim_threshold"])
+                        for row in packet1["neighbors"]["by_fact"]
+                        for e in row["entries"]),
+            "EVI-98 文本夹具语料，热集空")
+        p, _st = check(led, pol, store, is_committed=lambda _rel: False,
+                       audit_snap=after_add)
+        rec("D1 正例·签过之后六红线零（新包豁免不启用）", not p, "；".join(p[:3]))
         r2 = sign_packet(ph1, by="夹具签名人", reason="再签一次", ledger_path=led,
-                         policy=pol, packet_dir=store)
+                         policy=pol, packet_dir=store, snap=after_add)
         dup = td / "dup.ndjson"
         dup.write_text(led.read_text(encoding="utf-8")
                        + _canon({**r["event"], "prev": r["event"]["packet_hash"]}) + "\n",
                        encoding="utf-8")      # 强行再落一条同包事件（伪造重复）
-        p2, _st2 = check(dup, pol, store, is_committed=lambda _rel: False)
+        p2, _st2 = check(dup, pol, store, is_committed=lambda _rel: False,
+                         audit_snap=after_add)
         rec("红线三可杀·同包再签拒且强写重复即红（一包一决）",
             r2["decision"] == "REFUSED" and any("重复" in x for x in p2),
             r2.get("reason", ""))
@@ -1120,8 +1608,10 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("红线四可杀·老包无签/驳事件即红（非本批新建）",
             any("无签/驳事件" in x and "D1-OLD" in x for x in p_old), "；".join(p_old[:3]))
         r_old = sign_packet(packet_old["packet_hash"], by="夹具签名人",
-                            reason="补签老包", ledger_path=led, policy=pol, packet_dir=store)
-        p_old2, _st_old2 = check(led, pol, store, is_committed=lambda _rel: True)
+                            reason="补签老包", ledger_path=led, policy=pol, packet_dir=store,
+                            snap=after_old)
+        p_old2, _st_old2 = check(led, pol, store, is_committed=lambda _rel: True,
+                                 audit_snap=after_old)
         rec("红线四正例·老包补签即消红（D1-OLD 出红单）",
             r_old["decision"] == "SIGNED"
             and not any("D1-OLD" in x for x in p_old2), "；".join(p_old2[:3]))
@@ -1137,6 +1627,39 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         p_dangling, _st_d = check(dang, pol, empty_store, is_committed=lambda _rel: True)
         rec("红线五可杀·签事件指空即红（packet_hash 不在包仓）",
             any("不在包仓" in x for x in p_dangling), "；".join(p_dangling[:3]))
+        # 红线一可杀·修订链外版本：伪造链外政策版本的人签事件 → 红
+        offchain = _canon({"kind": "human_signed",
+                           "policy": {"id": pol["policy"]["id"], "version": "sp:aaaaaaaa00000000"},
+                           "packet_hash": ph1, "signer": "链外", "reason": "修订链外负例",
+                           "prev": GENESIS})
+        chain_led = td / "offchain.ndjson"
+        chain_led.write_text(offchain + "\n", encoding="utf-8")
+        p_off, _st_off = check(chain_led, pol, store, is_committed=lambda _rel: True)
+        rec("红线一可杀·政策版本不在现版也不在修订链即红",
+            any("政策版本对不上" in x for x in p_off), "；".join(p_off[:3]))
+        # 修订链过渡正例：老版口径的包（五件套无近邻节）按其版本冻结闭集四查零红
+        legacy = copy.deepcopy(packet1)
+        del legacy["neighbors"]
+        del legacy["basis"]["neighbors_digest"]
+        legacy["policy"] = {"id": pol["policy"]["id"],
+                            "version": pol["superseded"][0]["fingerprint"]}
+        legacy["packet_hash"] = _packet_hash(_hashed_body(
+            legacy["policy"], legacy["tier"], legacy["disposition"],
+            legacy["basis"], legacy["changes"]))
+        legacy["content_hash"] = _content_hash(legacy)
+        (store / "D1-LEGACY.json").write_text(
+            json.dumps(legacy, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        p_leg, _st_leg = check(led, pol, store, is_committed=lambda _rel: False)
+        rec("修订链正例·老版包按冻结闭集四查零红（存量 24 包零追改同机理）",
+            not any("D1-LEGACY" in x for x in p_leg), "；".join(x for x in p_leg if "D1-LEGACY" in x)[:120])
+        tampered_legacy = copy.deepcopy(legacy)
+        tampered_legacy["neighbors"] = {"sim": "sim:x", "topk": 8, "by_fact": []}
+        (store / "D1-LEGACY-BAD.json").write_text(_canon(tampered_legacy), encoding="utf-8")
+        p_leg2, _st_leg2 = check(led, pol, store, is_committed=lambda _rel: False)
+        rec("修订链可杀·老版包越其冻结闭集即红（塞近邻节）",
+            any("D1-LEGACY-BAD" in x and "字段不符闭集" in x for x in p_leg2),
+            "；".join(x for x in p_leg2 if "D1-LEGACY-BAD" in x)[:120])
         # auto 档包不对口：D0 包（若在仓）不收人签——用真 D0 包构造
         (store / "D0-FIXTURE.json").write_text(
             json.dumps(packet0, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
@@ -1146,6 +1669,171 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("D1 负例·auto 档包拒签（处置不对口：auto 机器自签、ruling 走裁定）",
             r6["decision"] == "REFUSED" and "处置非 packet" in r6.get("reason", ""),
             r6.get("reason", ""))
+
+    # —— 近邻处置事务正负例（RUL probe-layers §三；热包＝新公式文本全抄 GRA-02 语料 →
+    #     L5 相似度 1.0 ≥ 阈值，全程临时目录，不碰生产台账）——
+    gra02 = before["facts"]["GRA-02"]
+    g_texts = sorted(c["text"] for c in before["claims"]
+                     if "GRA-02" in c.get("derived_to", []))
+    after_hot = copy.deepcopy(before)
+    after_hot["facts"]["EVI-99"] = {
+        "expression": "x_hot = x_hot", "axiom_context": [], "derived_from": [],
+        "identity": "si:" + "c" * 16, "tier": "alpha_normalized",
+        "label": gra02["label"], "gloss": gra02["gloss"]}
+    after_hot["claims"] = list(before["claims"]) + [
+        {"id": "M-FIXTURE-HOT", "text": g_texts[0], "terms": [],
+         "disposition": "derived", "derived_to": ["EVI-99"]}]
+    cls_hot = classify(before, after_hot, pol)
+    packet_hot = build_packet(before, after_hot, cls_hot, pol)
+    ph_hot = packet_hot["packet_hash"]
+    hot_fids = sorted({e["fid"] for row in packet_hot["neighbors"]["by_fact"]
+                       for e in row["entries"]
+                       if float(e["sim"]) >= float(pol["neighbors"]["sim_threshold"])})
+    rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 上热集）",
+        cls_hot["tier"] == "D1" and hot_fids == ["GRA-02"],
+        f"hot={hot_fids}")
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        store = td / "signoff-packets"
+        store.mkdir(parents=True, exist_ok=True)
+        (store / "D1-HOT.json").write_text(
+            json.dumps(packet_hot, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led = td / "signoffs.ndjson"
+        # 负例一：热点近邻缺处置 → 拒签零落账
+        r_no = sign_packet(ph_hot, by="夹具签名人", reason="缺处置", ledger_path=led,
+                           policy=pol, packet_dir=store, snap=after_hot)
+        rec("处置事务负例·热点近邻缺处置即拒签（逼处置，不是请它看）",
+            r_no["decision"] == "REFUSED" and "GRA-02" in r_no.get("reason", "")
+            and not led.exists(), r_no.get("reason", ""))
+        # 负例二：distinct 缺理由／纯空话 → 拒签
+        r_fluff = sign_packet(ph_hot, by="夹具签名人", reason="空话处置", ledger_path=led,
+                              policy=pol, packet_dir=store, snap=after_hot,
+                              dispositions=[{"fid": "GRA-02", "action": "distinct", "why": "就是不一样"}])
+        r_empty = sign_packet(ph_hot, by="夹具签名人", reason="空理由", ledger_path=led,
+                              policy=pol, packet_dir=store, snap=after_hot,
+                              dispositions=[{"fid": "GRA-02", "action": "distinct", "why": "  "}])
+        rec("处置事务负例·distinct 缺理由或纯空话即拒签（地板检查）",
+            r_fluff["decision"] == "REFUSED" and r_empty["decision"] == "REFUSED",
+            f"{r_fluff.get('reason', '')}｜{r_empty.get('reason', '')}")
+        # 负例三：处置引用热集外条目 → 拒签
+        r_unknown = sign_packet(ph_hot, by="夹具签名人", reason="处置越热集", ledger_path=led,
+                                policy=pol, packet_dir=store, snap=after_hot,
+                                dispositions=[{"fid": "TID-01", "action": "distinct",
+                                               "why": "量化论域不同"}])
+        rec("处置事务负例·处置引用热集外条目即拒签（逐条对号）",
+            r_unknown["decision"] == "REFUSED" and "热集之外" in r_unknown.get("reason", ""),
+            r_unknown.get("reason", ""))
+        # 注入防线可杀：抹掉包内热点近邻并重算全套哈希（四查过）→ 签名时现算对表仍拒
+        inj = copy.deepcopy(packet_hot)
+        for row in inj["neighbors"]["by_fact"]:
+            row["entries"] = [e for e in row["entries"] if e["fid"] != "GRA-02"]
+        inj["basis"]["neighbors_digest"] = "nb:" + sha16(_canon(inj["neighbors"]))
+        inj["packet_hash"] = _packet_hash(_hashed_body(
+            inj["policy"], inj["tier"], inj["disposition"], inj["basis"], inj["changes"]))
+        inj["content_hash"] = _content_hash(inj)
+        (store / "D1-INJ.json").write_text(
+            json.dumps(inj, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        r_inj = sign_packet(inj["packet_hash"], by="夹具签名人", reason="塞假清单", ledger_path=led,
+                            policy=pol, packet_dir=store, snap=after_hot)
+        rec("注入防线可杀·抹热点近邻（哈希全套重算、包四查过）签名现算对表仍拒",
+            r_inj["decision"] == "REFUSED" and "注入防线" in r_inj.get("reason", "")
+            and "GRA-02" in r_inj.get("reason", ""), r_inj.get("reason", ""))
+        # withdraw：事务中断留痕（signoff_blocked_neighbor），不落 human_signed
+        led_w = td / "withdraw.ndjson"
+        r_w = sign_packet(ph_hot, by="夹具签名人", reason="先撤草稿", ledger_path=led_w,
+                          policy=pol, packet_dir=store, snap=after_hot,
+                          dispositions=[{"fid": "GRA-02", "action": "withdraw", "why": ""}])
+        rec("处置事务·withdraw 中断落 signoff_blocked_neighbor（提示先撤草稿）",
+            r_w["decision"] == "BLOCKED"
+            and r_w["event"]["kind"] == "signoff_blocked_neighbor"
+            and r_w["event"]["neighbors"] == [{"fid": "GRA-02", "action": "withdraw", "why": ""}]
+            and "先撤草稿" in r_w.get("reason", ""),
+            r_w.get("reason", ""))
+        p_w, _st_w = check(led_w, pol, store, is_committed=lambda _rel: True)
+        rec("withdraw 后果·包未决且非本批新建仍红（blocked 不豁免红线四）",
+            any("无签/驳事件" in x and "D1-HOT" in x for x in p_w), "；".join(p_w[:3]))
+        # escalate：包转待人裁（neighbor_escalated）——红线四豁免、不红（独立包仓防杂音）
+        store_e = td / "store-escalate"
+        store_e.mkdir()
+        (store_e / "D1-HOT.json").write_text(
+            json.dumps(packet_hot, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led_e0 = td / "escalate0.ndjson"
+        p_e0, _st_e0 = check(led_e0, pol, store_e, is_committed=lambda _rel: True)
+        led_e = td / "escalate.ndjson"
+        r_e = sign_packet(ph_hot, by="夹具签名人", reason="判不了交人裁", ledger_path=led_e,
+                          policy=pol, packet_dir=store_e, snap=after_hot,
+                          dispositions=[{"fid": "GRA-02", "action": "escalate", "why": ""}])
+        p_e, st_e = check(led_e, pol, store_e, is_committed=lambda _rel: True)
+        rec("处置事务·escalate 落 neighbor_escalated、包转待人裁不红（stats 报数）",
+            r_e["decision"] == "ESCALATED"
+            and r_e["event"]["kind"] == "neighbor_escalated"
+            and any("无签/驳事件" in x and "D1-HOT" in x for x in p_e0)
+            and not p_e and st_e.get("neighbor_escalated") == 1,
+            f"未决红先现={any('D1-HOT' in x for x in p_e0)}；签后={'；'.join(p_e[:2])}")
+        # 正例：distinct 带实理由 → human_signed，处置全文进事件
+        why = "量化论域不同：EVI-99 立的是执行者子集闭包，非 GRA-02 的血缘账本溯源"
+        r_ok = sign_packet(ph_hot, by="夹具签名人", reason="处置齐再签", ledger_path=led,
+                           policy=pol, packet_dir=store, snap=after_hot,
+                           dispositions=[{"fid": "GRA-02", "action": "distinct", "why": why}])
+        rec("处置事务正例·distinct 全文进 human_signed（一层不漏）",
+            r_ok["decision"] == "SIGNED"
+            and r_ok["event"]["neighbors"] == [{"fid": "GRA-02", "action": "distinct", "why": why}],
+            r_ok.get("reason", ""))
+        face_hot = _neighbors_face_from(after_hot, exclude=frozenset({"EVI-99"}))
+        p_ok, _st_ok = check(led, pol, store, is_committed=lambda _rel: False,
+                             audit_face=face_hot, audit_snap=after_hot)
+        rec("红线六正例·处置齐、理由实、无判重 → 审计回放零红",
+            not p_ok, "；".join(p_ok[:3]))
+        # 红线六可杀·型一：已签事件抹掉处置（sim 仍超阈而无处置）→ 红
+        ev_stripped = {k: v for k, v in r_ok["event"].items() if k != "neighbors"}
+        led_a1 = td / "audit1.ndjson"
+        led_a1.write_text(_canon(ev_stripped) + "\n", encoding="utf-8")
+        p_a1, _ = check(led_a1, pol, store, is_committed=lambda _rel: False,
+                        audit_face=face_hot, audit_snap=after_hot)
+        rec("红线六可杀·型一 sim 仍超阈而无处置即红",
+            any("无处置" in x for x in p_a1), "；".join(p_a1[:3]))
+        # 红线六可杀·型二：处置理由纯空话 → 红
+        ev_fluff = {**r_ok["event"],
+                    "neighbors": [{"fid": "GRA-02", "action": "distinct", "why": "好的"}]}
+        led_a2 = td / "audit2.ndjson"
+        led_a2.write_text(_canon(ev_fluff) + "\n", encoding="utf-8")
+        p_a2, _ = check(led_a2, pol, store, is_committed=lambda _rel: False,
+                        audit_face=face_hot, audit_snap=after_hot)
+        rec("红线六可杀·型二 处置理由纯空话即红",
+            any("纯空话" in x for x in p_a2), "；".join(p_a2[:3]))
+        # 红线六可杀·型三：distinct 而今 L1 现判重（后来真重了）→ 红
+        after_dup = copy.deepcopy(after_hot)
+        after_dup["facts"]["EVI-100"] = dict(after_hot["facts"]["EVI-99"],
+                                             identity="si:" + "d" * 16,
+                                             label="判重替身", gloss="与 EVI-99 同式判重替身。")
+        face_dup = _neighbors_face_from(after_dup, exclude=frozenset({"EVI-99"}))
+        p_a3, _ = check(led, pol, store, is_committed=lambda _rel: False,
+                        audit_face=face_dup, audit_snap=after_dup)
+        rec("红线六可杀·型三 distinct 而今 L1/L2 现判重即红（后来真重了）",
+            any("现判重" in x and "EVI-100" in x for x in p_a3), "；".join(p_a3[:3]))
+        # 红线六可杀·换装面：包内铭牌换哈希（重算全套哈希过四查）→ 审计红
+        swap = copy.deepcopy(packet_hot)
+        swap["neighbors"] = {**swap["neighbors"], "sim": "sim:ffffffffffffffff"}
+        swap["basis"]["neighbors_digest"] = "nb:" + sha16(_canon(swap["neighbors"]))
+        swap["packet_hash"] = _packet_hash(_hashed_body(
+            swap["policy"], swap["tier"], swap["disposition"], swap["basis"], swap["changes"]))
+        swap["content_hash"] = _content_hash(swap)
+        (store / "D1-SWAP.json").write_text(
+            json.dumps(swap, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led_swap = td / "swap.ndjson"
+        r_swap = sign_packet(swap["packet_hash"], by="夹具签名人", reason="换装负例",
+                             ledger_path=led_swap, policy=pol, packet_dir=store,
+                             snap=after_hot,
+                             dispositions=[{"fid": "GRA-02", "action": "distinct", "why": why}])
+        p_swap, _ = check(led_swap, pol, store, is_committed=lambda _rel: False,
+                          audit_face=face_hot, audit_snap=after_hot)
+        rec("红线六可杀·相似度器铭牌换哈希未复审即红（换装自动对表）",
+            r_swap["decision"] == "SIGNED"
+            and any("铭牌" in x for x in p_swap), "；".join(p_swap[:3]))
 
     # —— D2 负例：改一条旧公式表达式 ——
     after2 = copy.deepcopy(before)
@@ -1167,11 +1855,11 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
     after3["facts"][hub]["identity"] = "si:" + "e" * 16
     cls3 = classify(before, after3, pol)
     packet3 = build_packet(before, after3, cls3, pol)
-    rec("五件套正例·波及闭包点名全部直接下游（THM-03 ← RT-05）",
+    rec("六件套正例·波及闭包点名全部直接下游（THM-03 ← RT-05）",
         set(consumers[hub]) <= set(packet3["blast_closure"])
         and hub not in packet3["blast_closure"],
         f"closure={packet3['blast_closure']} 期望含 {consumers[hub]}")
-    rec("五件套正例·改表达式即进查重比对（判重结论报无撞或点名）",
+    rec("六件套正例·改表达式即进查重比对（判重结论报无撞或点名）",
         [d["fact_id"] for d in packet3["dedup_scan"]] == [hub]
         and packet3["dedup_scan"][0]["verdict"] == "无撞",
         _canon(packet3["dedup_scan"]))
@@ -1187,7 +1875,8 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
                   "closure_digest": "cl:" + "0" * 16,
                   "dedup_digest": "dd:" + "0" * 16,
                   "lint_digest": "gl:" + "0" * 16,
-                  "rt_digest": "rt:" + "0" * 16}
+                  "rt_digest": "rt:" + "0" * 16,
+                  "neighbors_digest": "nb:" + "0" * 16}
         # 假签一：如实带 D2 档 → 红线二（非 auto 档出现 auto_signed）
         forged = _build_event(pm, cls2["tier"], cls2["disposition"], basis2,
                               [{"fact_id": "THM-02", "kinds": ["expression"]}], GENESIS)
@@ -1281,13 +1970,16 @@ def cmd_check() -> int:
 
 
 def _cmd_sign(argv: list[str], kind: str) -> int:
-    """sign/reject 子命令：人签/驳一个 D1 包（RUL preflight-screws §三）。
-    用法：signoff.py sign <packet_hash> --by <签名人> --reason <理由>（reject 同形）。"""
-    ph, by, reason = None, None, None
+    """sign/reject 子命令：人签/驳一个 D1 包（RUL preflight-screws §三＋probe-layers §三）。
+    用法：signoff.py sign <packet_hash> --by <签名人> --reason <理由>
+                  [--neighbor "<fid>:distinct:<why>" | --neighbor "<fid>:withdraw"
+                   | --neighbor "<fid>:escalate"]…（reject 同形，不带 --neighbor）。"""
+    ph, by, reason, disps, usage_err = None, None, None, [], None
     rest = list(argv)
     if not rest:
         return emit("usage", f"{TOOL}.py {'sign' if kind == 'human_signed' else 'reject'}"
-                             " <packet_hash> --by <签名人> --reason <理由>", 2)
+                             " <packet_hash> --by <签名人> --reason <理由>"
+                             " [--neighbor <fid>:distinct:<why>|<fid>:withdraw|<fid>:escalate]…", 2)
     ph = rest.pop(0)
     while rest:
         a = rest.pop(0)
@@ -1295,13 +1987,26 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
             by = rest.pop(0)
         elif a == "--reason" and rest:
             reason = rest.pop(0)
+        elif a == "--neighbor" and rest:
+            entry, err = _parse_disposition(rest.pop(0))
+            if err:
+                usage_err = err
+            else:
+                disps.append(entry)
         else:
-            return emit("usage", f"不认识的参数 {a!r}（--by／--reason）", 2)
-    r = sign_packet(ph, by or "", reason or "", kind=kind)
-    if r["decision"] != "SIGNED" and r["decision"] != "REJECTED":
+            usage_err = f"不认识的参数 {a!r}（--by／--reason／--neighbor）"
+    if usage_err:
+        return emit("usage", usage_err, 2)
+    r = sign_packet(ph, by or "", reason or "", kind=kind, dispositions=disps)
+    if r["decision"] == "REFUSED":
         return emit("refused", {"packet_hash": ph, "reason": r["reason"],
                                 "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
     ev = r["event"]
+    if r["decision"] in ("BLOCKED", "ESCALATED"):
+        print(f"  已落 {ev['kind']}：{ev['packet_hash']}｜签名人 {ev['signer']}｜"
+              f"prev {ev['prev'][:11]}…")
+        return emit(r["decision"].lower(), {"event": ev, "reason": r.get("reason", ""),
+                                            "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
     print(f"  已落 {ev['kind']}：{ev['packet_hash']}｜签名人 {ev['signer']}｜prev {ev['prev'][:11]}…")
     return emit("ok", {"event": ev, "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
 
