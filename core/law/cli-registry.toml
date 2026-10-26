@@ -173,6 +173,13 @@ in_gates = false
 note = "纯生成器不进门（RUL scaffold-device §二）"
 
 [[cli]]
+name = "probe"
+path = "py/probe.py"
+usage = "近邻探针（probe）——五层漏斗把一句话或一份草稿对着全册公式列近邻，机器只列不判。"
+in_gates = false
+note = "只列不判不进门（RUL probe-layers）；签核包 neighbors 节与注入防线吃它的面"
+
+[[cli]]
 name = "sih"
 path = "py/sih.py"
 usage = "统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。"
