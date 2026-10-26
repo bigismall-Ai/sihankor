@@ -1,0 +1,24 @@
+# 眼睛政策（eye-policy）——眼睛插座的承重配方；判据住本件，代码（py/eyes/）只求值。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（eyes.policy_version）。
+# 改一字即换版本：改默认＝修订，必须再走裁定（RUL eye-socket），不许静默。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：被取代版本指纹入链、老包按其签发时
+# 口径验，不回溯追改；链上当前零条（首版）。
+# 授权链：RUL eye-socket（人签立制）→ 本件 → py/eyes/（插座与三眼）＋py/probe.py（热集）＋
+#   py/signoff.py（近邻节眼睛清单与红线六审计）按本件求值。
+
+[policy]
+id = "eye-policy"
+ruling = "eye-socket"
+ranker = "eye-ngram"                                # 默认定排者（恰一只；必须 deterministic——加载即拒非确定者）
+nominators = ["eye-scripted-judge", "eye-llm-judge"]  # 默认提名者名单（0..N；缺席如实记，probe 不瘫）
+hot_k = 3                                           # 热集＝定排者前 k 名 ∪ 各提名者追加提名（去重）
+floor_sim = 0.02                                    # 地板线：定排者第一名低于它＝热集空（与 signoff-policy [neighbors] 同数双对表）
+frozen_set = "py/eyes/fixtures/frozen-set.toml"     # 冻结考题组（每批全跑：定排者 diff 零、anchored 按录音）
+
+# LLM 端点与预算上限（eye-llm-judge 的承重配方；premium 档走端点入账录音）。
+[llm]
+endpoint = "http://127.0.0.1:8220/v1"               # openai-compatible 端点（同 runtime providers 接法）
+model = "qwen27b-v21-mm"
+timeout_seconds = 10
+budget_calls = 4                                    # 每场会话预算上限：调用次数
+budget_tokens = 8000                                # 每场会话预算上限：tokens（入账面录音 usage_tokens）

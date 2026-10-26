@@ -1,0 +1,65 @@
+# 冻结考题组（数据件）——固定输入 → 各眼必须给的期望提名（RUL eye-socket）。
+# 每批全跑（核签门经 signoff check → eyes.run_frozen_set 实跑）：
+#   定排者（ranker）每批全跑 diff 零（双跑逐字节同＋期望榜对表）；
+#   anchored 眼（eye-llm-judge）按录音 diff——端点可达＝真跑比录音（漂移即红）；
+#   端点不可达＝如实报缺席，录音面留夹具证（剧本演员代跑通路，fixture=true 录音）。
+# 改期望＝改考卷：随裁定走修订链（eye-policy 全文哈希换版），不许静默改题。
+
+# 首题＝eye 批验收硬标准一：AGT-13「上下文只记引用」→ eye-scripted-judge／eye-llm-judge
+# 须提 EVI-03；且定排者（eye-ngram）热集不得含 EVI-03——追加提名真起作用（承重证明）。
+[[case]]
+id = "FS-1"
+[case.input]
+fact_id = "AGT-13"
+semantic_label = "上下文只记引用"
+expression = "record(ctx(a, t)) → cited(ctx(a, t))"
+gloss = "上下文箱里的大块内容换成可解指针与短预览，全文原文放物件库。"
+claim = "上下文箱里的大块内容只记引用。"
+[case.expect]
+ranker_hot_excludes = ["EVI-03"]
+ranker_top3 = []            # 定排者榜首不设死榜（语料增长会让位次自然浮动），热集排他已承重
+"eye-scripted-judge" = ["EVI-03"]
+"eye-llm-judge" = ["EVI-03"]
+
+# 第二题＝eye 批验收硬标准二（sanity）：AGT-14 花费按上下文复算 → 定排者榜首仍 CTX-10
+# （定排者行为不变）；剧本／LLM 眼亦提 CTX-10。
+[[case]]
+id = "FS-2"
+[case.input]
+fact_id = "AGT-14"
+semantic_label = "花费按上下文复算"
+expression = "cost(ctx(a, t)) = spent(a, t)"
+gloss = "代理每轮花费可按上下文复算，不靠自报。"
+claim = "代理每轮花费可按上下文复算。"
+[case.expect]
+ranker_top1 = "CTX-10"
+"eye-scripted-judge" = ["CTX-10"]
+"eye-llm-judge" = ["CTX-10"]
+
+# 纯负例一：与全册无关的输入——各提名者必须提空、定排者热集空（首名不过地板线）。
+[[case]]
+id = "FS-3"
+[case.input]
+fact_id = "NEG-01"
+semantic_label = "番茄炒蛋"
+expression = "x = x"
+gloss = "番茄炒蛋先炒蛋后下番茄。"
+claim = "番茄炒蛋是家常菜。"
+[case.expect]
+ranker_hot_empty = true
+"eye-scripted-judge" = []
+"eye-llm-judge" = []
+
+# 纯负例二：同型再来一道（天气预报域）——同 FS-3 口径。
+[[case]]
+id = "FS-4"
+[case.input]
+fact_id = "NEG-02"
+semantic_label = "天气预报"
+expression = "p ∧ q"
+gloss = "明天多云转晴，气温十八度。"
+claim = "天气预报仅供参考。"
+[case.expect]
+ranker_hot_empty = true
+"eye-scripted-judge" = []
+"eye-llm-judge" = []

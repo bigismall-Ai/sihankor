@@ -88,3 +88,30 @@ sig = "py/context_assembler.py：<装配单> [--artifacts <物件库>] [--out <�
 spec = "按 core/law/context-kinds.toml 装载：未知 kind／份额和越界／单元预算不大于预览／untrusted 无复核 一律整册拒载；search／lazy 须检索命中，summary 须带可解 refs，filtered 须带可解原文指针；单节超 unit_budget_tokens 转指针卡（原文留库，卡带 ref／size_tokens／preview／trust／version），ref 指空即拒；按 budget_share 装箱，超份额按 drop 策略丢弃并逐条留痕；卡片按（种类序、id）固定排序，ctx_version＝规范形哈希；stale 判旧（含指针）、check_handoff 验子集＋明借。六型负例在 --check 实跑。"
 prov = "core/law/rulings/context-assembler.md"
 ruling = "context-assembler"
+
+# —— 眼睛插座三件（RUL eye-socket；watch=gate:核签＝核签门每批经 probe 热集／签核包近邻节／冻结考题组实跑）——
+# spec 写明 role／determinism（deterministic｜anchored）／cost（free｜cheap｜premium）／落点。
+
+[[plate]]
+id = "eye-ngram"
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（定排者：全册按字符 2/3/4-gram 余弦降序排序，纯 Python 确定离线）"
+spec = "role=ranker／determinism=deterministic／cost=free；L5 v1 原班迁入（行为不变，算法规格串与铭牌哈希承自 probe 批）；落点 py/eyes/ngram.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"
+
+[[plate]]
+id = "eye-llm-judge"
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why, response_hash}]（提名者：openai-compatible 端点借眼提「同构跨域」近邻，原始响应入录音面）"
+spec = "role=nominator／determinism=anchored／cost=premium；端点与预算住 core/law/eye-policy.toml [llm]（默认 http://127.0.0.1:8220/v1，同 runtime providers 接法）；端点不可达→缺席如实记，probe 不因借眼而瘫；录音住 generated/model/eye-recordings/（fixture 录音＝剧本演员代跑证）；落点 py/eyes/llm.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"
+
+[[plate]]
+id = "eye-scripted-judge"
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：按「同构跨域」剧本规则提名，规则住数据件 fixtures）"
+spec = "role=nominator／determinism=deterministic／cost=free；规则住 py/eyes/fixtures/scripted-rules.toml（正则命中→提名在册 fid＋why，代码零私设规则）；提名越册＝该眼拒用；落点 py/eyes/scripted.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"

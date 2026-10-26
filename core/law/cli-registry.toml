@@ -182,9 +182,9 @@ note = "纯生成器不进门（RUL scaffold-device §二）"
 [[cli]]
 name = "probe"
 path = "py/probe.py"
-usage = "近邻探针（probe）——五层漏斗把一句话或一份草稿对着全册公式列近邻，机器只列不判。"
+usage = "近邻探针（probe）——五层漏斗＋眼睛插座把一句话或草稿对着全册公式列近邻与追加提名。"
 in_gates = false
-note = "只列不判不进门（RUL probe-layers）；签核包 neighbors 节与注入防线吃它的面"
+note = "只列不判不进门（RUL probe-layers＋eye-socket）；签核包 neighbors 节与注入防线吃它的面；热集＝定排者前 k ∪ 提名（eye-policy）"
 
 [[cli]]
 name = "sih"
