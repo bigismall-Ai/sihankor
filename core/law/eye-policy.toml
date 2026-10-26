@@ -24,6 +24,6 @@ frozen_set = "py/eyes/fixtures/frozen-set.toml"     # 冻结考题组（每批�
 source_order = "SIH_ENV_then_policy"                # 端点来源优先级（契约住数据件）
 endpoint = ""                                       # 兜底端点：默认空＝不配不开眼（私货端口不入仓）
 model = ""
-timeout_seconds = 10
+timeout_seconds = 90                                   # 推理模型＋全册大 prompt：实测小载荷 6s，10s 必超时（D20 校准）
 budget_calls = 4                                    # 每场会话预算上限：调用次数
 budget_tokens = 8000                                # 每场会话预算上限：tokens（入账面录音 usage_tokens）
