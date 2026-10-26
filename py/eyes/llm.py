@@ -13,6 +13,7 @@ generated/model/eye-recordings/（文件名＝响应哈希；fixture 录音＝�
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.error
 import urllib.request
@@ -62,6 +63,18 @@ class LlmJudge:
             from . import load_policy
             policy = load_policy()
         self.llm = policy["llm"]
+        # 端点来源（RUL eye-endpoint）：先借 runtime 自己的配置约定
+        # （SIH_BASE_URL/SIH_MODEL/SIH_API_KEY——run_arm 喂真模型的同一套），
+        # 没设才退回本政策件的 endpoint/model。一处配置、两家共用。
+        env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
+        env_model = os.environ.get("SIH_MODEL", "").strip()
+        env_key = os.environ.get("SIH_API_KEY", "")
+        if env_base and env_model and self.llm.get("source_order", "SIH_ENV_then_policy") == "SIH_ENV_then_policy":
+            self.base, self.model, self.api_key, self.source = env_base, env_model, env_key, "runtime-env"
+        else:
+            self.base = str(self.llm["endpoint"]).rstrip("/")
+            self.model = str(self.llm["model"])
+            self.api_key, self.source = "", "policy"
         self.calls = 0
         self.tokens = 0
         self.transport = transport or _default_transport
@@ -80,10 +93,11 @@ class LlmJudge:
         if self.calls >= int(cfg["budget_calls"]) or self.tokens >= int(cfg["budget_tokens"]):
             raise EyeAbsent("预算上限")
         raw_response = self.transport(
-            f"{cfg['endpoint'].rstrip('/')}/chat/completions",
-            {"Content-Type": "application/json", "Authorization": "Bearer ",
+            f"{self.base}/chat/completions",
+            {"Content-Type": "application/json",
+             "Authorization": f"Bearer {self.api_key}".rstrip(),
              "x-opencode-session": SESSION_HEADER},
-            {"model": cfg["model"], "messages": self._messages(query, corpus),
+            {"model": self.model, "messages": self._messages(query, corpus),
              "temperature": 0},
             int(cfg["timeout_seconds"]))
         try:
@@ -99,7 +113,8 @@ class LlmJudge:
         if query.get("recordings_dir") is not None:
             write_recording({"eye": self.id, "response_hash": rh,
                              "query_hash": query_hash(query),
-                             "endpoint": cfg["endpoint"], "model": cfg["model"],
+                             "endpoint": self.base, "model": self.model,
+                             "endpoint_source": self.source,
                              "raw": raw, "usage_tokens": tokens,
                              "fixture": self.transport is not _default_transport},
                             query["recordings_dir"])
