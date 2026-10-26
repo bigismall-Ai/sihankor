@@ -13,7 +13,7 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
 - core/law/：agents-template.toml、cli-registry.toml、context-kinds.toml、coverage.toml、device-plates.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：7 本模型书＋_material/
-- py/：23 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- py/：24 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
@@ -29,16 +29,16 @@
 
 - 公式身份：111 条（generated/model/identities.tsv）
 - 材料断言：118 条（core/mathematical-model/_material/claims.toml）
-- 裁定：36 件（core/law/rulings/）
-- 铭牌：9 张——被组件引用＋值守面之外无人盯即红；声明值守 2 张（gate 1／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：18 道（py/gates.py GATES 现数）
-- CLI：24 件仓内（被门引 18 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
+- 裁定：38 件（core/law/rulings/）
+- 铭牌：10 张——被组件引用＋值守面之外无人盯即红；声明值守 3 张（gate 2／gateway 1）、封存 0（core/law/device-plates.toml）
+- 门：19 道（py/gates.py GATES 现数）
+- CLI：25 件仓内（被门引 19 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（18 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（19 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
@@ -57,8 +57,9 @@
 16. 内核对表 ← kernel-check（py/kernel_check.py）
 17. 提交门 ← hookgate（py/hookgate.py）
 18. 自报 ← guide（py/guide.py）
+19. 装配 ← context-assembler（py/context_assembler.py）
 
-命令（24 件仓内＋1 行指针）：
+命令（25 件仓内＋1 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -76,8 +77,9 @@
 - crosscheck（门） 真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。
 - kernel-check（门） 内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。
 - hookgate（门） 提交门（第十六道）：GRA-14 执法面的在位检查。
+- context-assembler（门） 上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 - guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
-- gates 总门禁（gates）——一条命令跑完十八道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完十九道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。

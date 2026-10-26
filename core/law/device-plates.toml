@@ -78,3 +78,13 @@ sig = "口：(组件, 任务) → 证据（独立复算件：从夹具期望面�
 spec = "铁鸟验收吃证用：只读装配声明与夹具期望面，产出 pass／fail／unknown；证据只存 id 与判定（EVI-03），账面零正文。"
 prov = "core/law/rulings/preflight-screws.md"
 ruling = "preflight-screws"
+
+# —— 上下文装配器（RUL context-assembler；法在册后开立，铭牌先于代码）——
+
+[[plate]]
+id = "context_assembler"
+watch = "gate:装配"
+sig = "py/context_assembler.py：<装配单> [--artifacts <物件库>] [--out <输出>]｜--check（口：装配单＋物件库 → 一轮上下文 cards／ctx_version／dropped）"
+spec = "按 core/law/context-kinds.toml 装载：未知 kind／份额和越界／单元预算不大于预览／untrusted 无复核 一律整册拒载；search／lazy 须检索命中，summary 须带可解 refs，filtered 须带可解原文指针；单节超 unit_budget_tokens 转指针卡（原文留库，卡带 ref／size_tokens／preview／trust／version），ref 指空即拒；按 budget_share 装箱，超份额按 drop 策略丢弃并逐条留痕；卡片按（种类序、id）固定排序，ctx_version＝规范形哈希；stale 判旧（含指针）、check_handoff 验子集＋明借。六型负例在 --check 实跑。"
+prov = "core/law/rulings/context-assembler.md"
+ruling = "context-assembler"

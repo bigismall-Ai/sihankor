@@ -1,16 +1,16 @@
-<!-- source: ironbird-acceptance@d267c3d904ee5865 · rust-ledger@19280a2cb15de431 -->
+<!-- source: ironbird-acceptance@91c86da9b9e08981 · rust-ledger@e7e2828816e0bd71 -->
 # 真机 PCM 跑批报告（Rust 核心 v0；生成物，勿手改）
 
 一句话结论：4 任务、15 台次设备调用、事件 56 条，账链自验绿；对表结论（与铁鸟 Python 账本逐事件对表）见 generated/ironbird/crosscheck.md。
 
 ## 批源指纹（铁鸟验收单同一组源——双源共用，RUL rust-core-v0 §四）
 
-- 铭牌 device-plates.toml：`d5730bd11ba8fb76`（RUL iron-bird-laws）
+- 铭牌 device-plates.toml：`47f8d125a3a320ef`（RUL iron-bird-laws）
 - 计划 py/ironbird/plans.toml：`55edcbd5da8a89f7`（ONT-10 三件齐）
 - 设备 py/ironbird/devices.py：`3fcbf6805cc8bd40`｜网关 py/ironbird/gateway.py：`96888b2308ff5fa1`（法源侧参考实现——本内核对其行为逐字节复刻）
 - 证据件 py/ironbird/evidence.py：`bc1ca6f7a2ee9ec6`（independent_verifier，RUL preflight-screws）
 - 夹具：card-a@`f97e09dc`、card-b@`cbb133ef`、card-c@`123c7952`、clock@`aaa7ab51`
-- Rust 账本 generated/ironbird/rust-ledger.ndjson：head `19280a2cb15de431`（事件 56 条，哈希链复刻 tide_poc 机制）
+- Rust 账本 generated/ironbird/rust-ledger.ndjson：head `e7e2828816e0bd71`（事件 56 条，哈希链复刻 tide_poc 机制）
 
 ## 一、逐任务执行（设备序列／每步进出口哈希／验收判定）
 

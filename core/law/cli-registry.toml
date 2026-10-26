@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；十八道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；十九道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -136,6 +136,13 @@ in_gates = true
 note = "门「提交门」"
 
 [[cli]]
+name = "context-assembler"
+path = "py/context_assembler.py"
+usage = "上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。"
+in_gates = true
+note = "门「装配」（--check：注册表失败关闭＋六型负例＋正例；RUL context-assembler）"
+
+[[cli]]
 name = "guide"
 path = "py/guide.py"
 usage = "自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。"
@@ -147,7 +154,7 @@ note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新�
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完十八道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完十九道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

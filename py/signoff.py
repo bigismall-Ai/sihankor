@@ -7,8 +7,9 @@
                                   [--neighbor "<fid>:distinct:<why>" | --neighbor "<fid>:withdraw"
                                    | --neighbor "<fid>:escalate"]…
                                   # D1 收签流：人签一个 packet 档签核包（RUL preflight-screws §三）；
-                                  # 包内近邻 sim ≥ 阈值（政策 [neighbors].sim_threshold）的条目
-                                  # 逐条须带处置（RUL probe-layers §三），缺任一即拒签
+                                  # 近邻前 hot_topk 名（政策 [neighbors]）逐条须带处置，缺任一即
+                                  # 拒签（RUL probe-layers §三／probe-trigger-relative）；清单内
+                                  # 热集外的条目可自愿处置，另落 neighbor_disposition 一行
     python3 py/signoff.py reject <packet_hash> --by <签名人> --reason <理由>
                                   # 驳包：同样落台账（一包一决；驳包不带处置）
 退出码：0＝全绿/已落账；1＝有红/拒签；2＝用法错或工具异常。
@@ -21,9 +22,12 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
     变更清单／波及闭包／查重比对／人话 lint／RT 四检／近邻节（L4/L5 合并去重，
     经 py/probe.py 五层漏斗现算）——[packet] 段（sections／fields／digest_keys／store）
     与代码双面绑，恰等才肯载；intake --write 落盘成功自动产包进包仓；
-  - 近邻处置事务（RUL probe-layers §三）：[neighbors] 段（topk／sim_threshold／actions／
+  - 近邻处置事务（RUL probe-layers §三）：[neighbors] 段（topk／hot_topk／floor_sim／actions／
     structural_words）住政策件；签包时近邻由机器现算注入（build_packet 算好、签名时重算
     对表——热集对不上即拒签，防提案方塞假近邻清单）；处置三值 distinct／withdraw／escalate；
+    热集＝每条公式近邻前 hot_topk 名（相对口径，与相似度器分数尺度解耦；第一名低于
+    floor_sim 即热集空——RUL probe-trigger-relative）；自愿处置只许引用机器清单内条目，
+    签后另落 neighbor_disposition 过程事件；
   - 政策件版本＝全文哈希（机器派生，不写字面量，照公理册规矩）；修订链 [[superseded]]
     冻结历史口径——老版本签的事件与包按其签发时闭集验，不回溯追改（RUL probe-layers §五）；
   - 词表闭集双面绑：政策件声明的信号／变更种类与代码可产的集合必须恰等，
@@ -103,6 +107,10 @@ HUMAN_KINDS = frozenset({"human_signed", "signoff_rejected"})
 # 过程事件不是裁决——同一包可再走 sign（回炉后重签合法），不进「一包一决」判重面。
 PROCESS_KINDS = frozenset({"signoff_blocked_neighbor", "neighbor_escalated"})
 PROCESS_EVENT_KEYS = HUMAN_EVENT_NEIGHBOR_KEYS
+# 自愿处置事件（RUL probe-trigger-relative）：热集之外、机器近邻清单之内的 distinct 记录。
+# 与过程事件同字段闭集；不是裁决，不进「一包一决」判重面。
+VOLUNTARY_KIND = "neighbor_disposition"
+VOLUNTARY_EVENT_KEYS = HUMAN_EVENT_NEIGHBOR_KEYS
 # 近邻处置三值（闭集）——与政策件 [neighbors].actions 双面绑，恰等才肯载。
 NEIGHBOR_ACTIONS = frozenset({"distinct", "withdraw", "escalate"})
 
@@ -252,15 +260,19 @@ def _validate_policy(doc: dict) -> None:
     nb = doc.get("neighbors")
     if not isinstance(nb, dict):
         raise PolicyError("缺 [neighbors] 段（近邻处置事务，RUL probe-layers）")
-    for f in ("ruling", "topk", "sim_threshold", "actions", "structural_words"):
+    for f in ("ruling", "topk", "hot_topk", "floor_sim", "actions", "structural_words"):
         if f not in nb:
             raise PolicyError(f"[neighbors] 缺 {f}")
     if not (isinstance(nb["topk"], int) and nb["topk"] >= 1):
         raise PolicyError(f"[neighbors] topk 须 ≥1 整数，收到 {nb['topk']!r}")
-    thr = nb["sim_threshold"]
-    if not (isinstance(thr, (int, float)) and not isinstance(thr, bool)
-            and 0.0 < float(thr) <= 1.0):
-        raise PolicyError(f"[neighbors] sim_threshold 须 (0,1] 内数，收到 {thr!r}")
+    if not (isinstance(nb["hot_topk"], int) and 1 <= nb["hot_topk"] <= nb["topk"]):
+        raise PolicyError(f"[neighbors] hot_topk 须 1..topk 内整数，收到 {nb['hot_topk']!r}")
+    floor = nb["floor_sim"]
+    if not (isinstance(floor, (int, float)) and not isinstance(floor, bool)
+            and 0.0 <= float(floor) < 1.0):
+        raise PolicyError(f"[neighbors] floor_sim 须 [0,1) 内数，收到 {floor!r}")
+    if VOLUNTARY_KIND not in doc["policy"]["event_kinds"]:
+        raise PolicyError(f"政策 event_kinds 缺 {VOLUNTARY_KIND}（自愿处置事件型）")
     if set(nb["actions"]) != NEIGHBOR_ACTIONS:
         raise PolicyError(f"处置三值与代码双面绑失败：政策 {sorted(nb['actions'])}，"
                           f"代码 {sorted(NEIGHBOR_ACTIONS)}——改处置集必须换政策件并再走裁定")
@@ -283,14 +295,27 @@ def _validate_policy(doc: dict) -> None:
         if fp in seen_fp:
             raise PolicyError(f"{tag} fingerprint 重复：{fp}")
         seen_fp.add(fp)
-        if set(s["human_event_keys"]) != HUMAN_EVENT_BASE_KEYS:
-            raise PolicyError(f"{tag} human_event_keys 须恰为老版人签六键闭集")
         if not all(isinstance(s[k], list) and s[k] for k in ("packet_sections", "digest_keys")):
             raise PolicyError(f"{tag} packet_sections／digest_keys 须非空列表")
         if not isinstance(s["packet_fields"], list) or not s["packet_fields"]:
             raise PolicyError(f"{tag} packet_fields 须非空列表")
-        if "neighbors" in s["packet_sections"] or "neighbors" in s["packet_fields"]:
-            raise PolicyError(f"{tag} 老版闭集不该有 neighbors（近邻节是现版口径）")
+        # 冻结闭集只许两种：近邻批之前（五件套）或近邻批之后（六件套含 neighbors）。
+        # 不按「有没有 neighbors」一刀切——修订链必须容得下近邻时代的再修订。
+        got = (frozenset(s["packet_sections"]), frozenset(s["packet_fields"]),
+               frozenset(s["digest_keys"]))
+        pre = (frozenset(set(PACKET_SECTIONS) - {"neighbors"}),
+               frozenset(PACKET_FIELDS - {"neighbors"}),
+               frozenset(BASIS_DIGEST_KEYS - {"neighbors_digest"}))
+        now = (frozenset(PACKET_SECTIONS), frozenset(PACKET_FIELDS),
+               frozenset(BASIS_DIGEST_KEYS))
+        if got not in (pre, now):
+            raise PolicyError(f"{tag} 冻结闭集不合两式（五件套或六件套含 neighbors），"
+                              f"收到 sections={sorted(s['packet_sections'])}")
+        want_human = (HUMAN_EVENT_BASE_KEYS if got == pre
+                      else HUMAN_EVENT_NEIGHBOR_KEYS)
+        if set(s["human_event_keys"]) != want_human:
+            raise PolicyError(f"{tag} human_event_keys 与冻结闭集不配"
+                              f"（{'六件套需带 neighbors' if got == now else '五件套六键'}）")
 
 
 def schema_for(policy: dict, fingerprint: str) -> dict | None:
@@ -305,10 +330,15 @@ def schema_for(policy: dict, fingerprint: str) -> dict | None:
                 "human_keys": [HUMAN_EVENT_BASE_KEYS, HUMAN_EVENT_NEIGHBOR_KEYS]}
     for s in policy.get("superseded", []):
         if s["fingerprint"] == fingerprint:
+            # 近邻时代的冻结闭集：neighbors 是可选件（热集空时可省），故容两式；
+            # 近邻批之前只容六键。
+            human = ([HUMAN_EVENT_BASE_KEYS, HUMAN_EVENT_NEIGHBOR_KEYS]
+                     if "neighbors" in s["packet_sections"]
+                     else [HUMAN_EVENT_BASE_KEYS])
             return {"sections": tuple(s["packet_sections"]),
                     "fields": frozenset(s["packet_fields"]),
                     "digest_keys": frozenset(s["digest_keys"]),
-                    "human_keys": [HUMAN_EVENT_BASE_KEYS]}
+                    "human_keys": human}
     return None
 
 
@@ -787,10 +817,27 @@ def _parse_disposition(arg: str) -> tuple[dict, str | None]:
     return entry, None
 
 
-def _hot_entries(entries: list[dict], threshold: float) -> dict[str, dict]:
-    """近邻清单里 sim ≥ 阈值的条目：{fid: entry}。"""
-    return {e["fid"]: e for e in entries if isinstance(e.get("sim"), (int, float))
-            and float(e["sim"]) >= threshold}
+def _hot_entries(entries: list[dict], topk: int, floor: float) -> dict[str, dict]:
+    """近邻清单前 topk 名（相对口径）：{fid: entry}；第一名低于保底线即空集。
+
+    不按绝对分数当触发器——分数尺度随相似度器换装而变，排名才稳（RUL probe-trigger-relative）。
+    """
+    ranked = [e for e in entries
+              if isinstance(e.get("sim"), (int, float)) and not isinstance(e.get("sim"), bool)]
+    ranked.sort(key=lambda e: -float(e["sim"]))
+    if not ranked or float(ranked[0]["sim"]) < floor:
+        return {}
+    return {e["fid"]: e for e in ranked[:topk]}
+
+
+def _listed_entries(nb: dict) -> dict[str, dict]:
+    """包内近邻清单（机器 topk 面）里的全部条目：{fid: entry}——自愿处置只许引用这里。"""
+    out: dict[str, dict] = {}
+    for row in nb.get("by_fact", []):
+        for e in row.get("entries", []):
+            if isinstance(e, dict) and e.get("fid"):
+                out.setdefault(e["fid"], e)
+    return out
 
 
 def _why_floor(why: str, pol: dict) -> bool:
@@ -940,23 +987,28 @@ def sign_packet(packet_hash: str, by: str, reason: str,
     nb = doc.get("neighbors")
     if (isinstance(nb, dict) and nb.get("sim") is not None
             and doc["policy"].get("version") == pol["_version"]):
-        threshold = float(pol["neighbors"]["sim_threshold"])
+        hot_topk = int(pol["neighbors"]["hot_topk"])
+        floor = float(pol["neighbors"]["floor_sim"])
         stored_hot: dict[str, dict] = {}
         for row in nb.get("by_fact", []):
-            for fid, e in _hot_entries(row.get("entries", []), threshold).items():
+            for fid, e in _hot_entries(row.get("entries", []), hot_topk, floor).items():
                 stored_hot[fid] = e
         recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
         recomputed_hot: dict[str, dict] = {}
         for _fid, entries in recomputed.items():
-            for fid, e in _hot_entries(entries, threshold).items():
+            for fid, e in _hot_entries(entries, hot_topk, floor).items():
                 recomputed_hot[fid] = e
         required = sorted(set(stored_hot) | set(recomputed_hot))
+        allowed = set(_listed_entries(nb))
+        for entries in recomputed.values():
+            allowed |= {e["fid"] for e in entries if isinstance(e, dict) and e.get("fid")}
         given = {d["fid"]: d for d in disps}
-        unknown = sorted(set(given) - set(required))
+        unknown = sorted(set(given) - allowed)
         if unknown:
             return {"decision": "REFUSED",
-                    "reason": f"处置引用了热集之外的条目：{'、'.join(unknown)}"
-                              f"（处置只对 sim ≥ {threshold:g} 的近邻，逐条对号）"}
+                    "reason": f"处置引用了近邻清单之外的条目：{'、'.join(unknown)}"
+                              f"（自愿只许引用机器 top{pol['neighbors']['topk']} 清单，"
+                              f"能自愿不能自编对象）"}
         missing = [f for f in required if f not in given]
         if missing:
             hint = ""
@@ -964,8 +1016,14 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                 hint = ("（注入防线：包内热集与现算热集不等——塞假／漏报／语料已变，"
                         "重产包或补处置后再签）")
             return {"decision": "REFUSED",
-                    "reason": f"包 {tag} 近邻 sim ≥ {threshold:g} 者缺处置："
+                    "reason": f"包 {tag} 近邻前 {hot_topk} 名缺处置："
                               f"{'、'.join(missing)}{hint}"}
+        voluntary = [d for d in disps if d["fid"] not in set(required)]
+        bad_vol = [d for d in voluntary if d["action"] != "distinct"]
+        if bad_vol:
+            return {"decision": "REFUSED",
+                    "reason": f"自愿处置只收 distinct（{bad_vol[0]['fid']} 用了 "
+                              f"{bad_vol[0]['action']}）——withdraw／escalate 只对热集条目"}
         # 三值后果（按首现序判定：withdraw 最先即中断）
         for d in disps:
             if d["action"] == "withdraw":
@@ -993,10 +1051,20 @@ def sign_packet(packet_hash: str, by: str, reason: str,
               "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
               "packet_hash": packet_hash, "signer": str(by).strip(),
               "reason": str(reason).strip(), "prev": prev}
-        if disps:
-            ev["neighbors"] = [_strip_when(d) for d in disps]
+        hot_disps = [d for d in disps if d["fid"] in set(required)]
+        if hot_disps:
+            ev["neighbors"] = [_strip_when(d) for d in hot_disps]
         _append_event(ledger_path, ev)
-        return {"decision": "SIGNED", "event": ev}
+        out = {"decision": "SIGNED", "event": ev}
+        if voluntary:
+            vev = {"kind": VOLUNTARY_KIND,
+                   "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+                   "packet_hash": packet_hash, "signer": str(by).strip(),
+                   "reason": str(reason).strip(), "prev": packet_hash,
+                   "neighbors": [_strip_when(d) for d in voluntary]}
+            _append_event(ledger_path, vev)
+            out["voluntary_event"] = vev
+        return out
 
     ev = {"kind": kind,
           "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
@@ -1115,7 +1183,8 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
 
     对表面（全按**当前**语料世界现算）：
       一、包内相似度器铭牌 vs 现装铭牌——换装（v2 分意器）未复审即红；
-      二、现算热集（sim ≥ 阈值）逐条须有处置——「sim 仍超阈且无处置」即红；
+      二、现算热集（每条近邻前 hot_topk 名，第一名须过保底线）逐条须有处置——
+          「仍在前 k 名而无处置」即红；
       三、处置理由为空/纯空话（地板检查）或 action 非 distinct（人签事件只收 distinct）即红；
       四、distinct 而今 L1/L2 现判重（后来真重了）即红。
     夹具可注入 face／snap（世界快照）；缺省＝盘上现况。
@@ -1130,7 +1199,8 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
         problems.append(f"事件 {tag} 包内相似度器铭牌 {nb.get('sim')!r} ≠ 现装 "
                         f"{probe.SIM_NAMEPLATE}——换装后老处置未复审（RUL probe-layers §四）")
         return problems
-    threshold = float(pol["neighbors"]["sim_threshold"])
+    hot_topk = int(pol["neighbors"]["hot_topk"])
+    floor = float(pol["neighbors"]["floor_sim"])
     if snap is None:
         snap = repo_snapshot()
     if face is None:
@@ -1143,17 +1213,18 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
     recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
     recomputed_hot: dict[str, dict] = {}
     for _fid, entries in recomputed.items():
-        for fid, e in _hot_entries(entries, threshold).items():
+        for fid, e in _hot_entries(entries, hot_topk, floor).items():
             recomputed_hot[fid] = e
     given = {d.get("fid"): d for d in (ev.get("neighbors") or [])
              if isinstance(d, dict) and d.get("fid")}
     dupmap = _dup_now(doc, snap, face)
-    for fid in sorted(recomputed_hot):
+    ranked = sorted(recomputed_hot, key=lambda f: -float(recomputed_hot[f]["sim"]))
+    for rank, fid in enumerate(ranked, start=1):
         d = given.get(fid)
         if d is None:
-            problems.append(f"事件 {tag} 近邻 {fid} 现算 sim ≥ {threshold:g}"
-                            f"（{float(recomputed_hot[fid]['sim']):.4f}）而无处置——"
-                            f"sim 仍超阈且无处置")
+            problems.append(f"事件 {tag} 近邻 {fid} 现算居前 {hot_topk} 名"
+                            f"（第 {rank} 名，sim {float(recomputed_hot[fid]['sim']):.4f}）"
+                            f"而无处置——热集无处置")
             continue
         if d.get("action") != "distinct":
             problems.append(f"事件 {tag} 近邻 {fid} 处置 {d.get('action')!r} 不是 "
@@ -1172,6 +1243,25 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
 # ==========================================================================
 # 五之二、check：扫台账执行六红线（判据从政策件读入，代码只求值）
 # ==========================================================================
+def audit_voluntary(ev: dict, doc: dict, pol: dict) -> list[str]:
+    """自愿处置事件回放（RUL probe-trigger-relative）：只收清单内条目、只收 distinct、理由过地板。"""
+    problems: list[str] = []
+    tag = ev.get("packet_hash", "?")[:14]
+    listed = _listed_entries(doc.get("neighbors") or {})
+    for d in ev.get("neighbors") or []:
+        fid = d.get("fid") if isinstance(d, dict) else None
+        if not fid:
+            problems.append(f"自愿处置事件 {tag} 处置体缺 fid")
+            continue
+        if fid not in listed:
+            problems.append(f"自愿处置事件 {tag} 条目 {fid} 不在机器近邻清单"
+                            f"（自愿只许引用清单，不能自编对象）")
+        if d.get("action") != "distinct":
+            problems.append(f"自愿处置事件 {tag} 条目 {fid} action "
+                            f"{d.get('action')!r} 非 distinct（自愿只收 distinct）")
+        elif not _why_floor(d.get("why", ""), pol):
+            problems.append(f"自愿处置事件 {tag} 条目 {fid} 理由为空/纯空话")
+    return problems
 def check(ledger_path: Path = DEFAULT_LEDGER,
           policy: dict | None = None,
           packet_dir: Path | None = None,
@@ -1291,6 +1381,15 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                 problems.append(f"{tag} {kind} 缺签名人")
             if not str(ev.get("reason", "")).strip():
                 problems.append(f"{tag} {kind} 缺理由")
+        elif kind == VOLUNTARY_KIND:
+            # —— 自愿处置事件 schema（RUL probe-trigger-relative）：与过程事件同字段闭集 ——
+            if schema is None or set(ev) != set(VOLUNTARY_EVENT_KEYS):
+                problems.append(f"{tag} {kind} 事件体不合 schema（字段闭集 "
+                                f"{sorted(VOLUNTARY_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            if not str(ev.get("signer", "")).strip():
+                problems.append(f"{tag} {kind} 缺签名人")
+            if not str(ev.get("reason", "")).strip():
+                problems.append(f"{tag} {kind} 缺理由")
         if ev.get("prev") != prev:
             problems.append(f"{tag} prev 链断（对不上前一事件 packet_hash／签前账本头）")
         prev = ph
@@ -1305,7 +1404,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                if ev.get("kind") in HUMAN_KINDS or ev.get("kind") == "neighbor_escalated"}
     # 红线五后半：签/驳/过程事件指空（引用的 packet_hash 不在包仓）
     for i, ev in enumerate(events):
-        if (ev.get("kind") in HUMAN_KINDS or ev.get("kind") in PROCESS_KINDS) \
+        if (ev.get("kind") in HUMAN_KINDS or ev.get("kind") in PROCESS_KINDS
+                or ev.get("kind") == VOLUNTARY_KIND) \
                 and ev.get("packet_hash") not in packets:
             problems.append(f"#{i} {ev.get('kind')} 引用的 packet_hash "
                             f"{ev.get('packet_hash')!r} 不在包仓（指空）")
@@ -1325,14 +1425,21 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     # 触发面＝事件的包是现版政策产的（带近邻节）；事件带没带处置都要审——带没带由
     # 现算热集说了算（漏处置正是型一要抓的）。修订链上老包老签按其年代口径，不追改。
     n_audited = 0
+    n_voluntary = 0
+    n_vol_items = 0
     for i, ev in enumerate(events):
-        if ev.get("kind") != "human_signed":
+        if ev.get("kind") not in ("human_signed", VOLUNTARY_KIND):
             continue
         found = packets.get(ev.get("packet_hash"))
         if found is None:
             continue            # 指空已由红线五红过，不重复报
         _ptag, pdoc = found
         if pdoc.get("policy", {}).get("version") != pol["_version"]:
+            continue
+        if ev.get("kind") == VOLUNTARY_KIND:
+            n_voluntary += 1
+            n_vol_items += len(ev.get("neighbors") or [])
+            problems += [f"红线六·自愿#{i} {m}" for m in audit_voluntary(ev, pdoc, pol)]
             continue
         n_audited += 1
         problems += [f"红线六·#{i} {m}" for m in
@@ -1345,6 +1452,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                                              if e.get("kind") == "signoff_blocked_neighbor"),
              "neighbor_escalated": sum(1 for e in events
                                        if e.get("kind") == "neighbor_escalated"),
+             "neighbor_disposition": n_voluntary,
+             "voluntary_items": n_vol_items,
              "neighbor_audited": n_audited,
              "superseded_chain": [s["fingerprint"] for s in pol.get("superseded", [])],
              "auto_tiers": sorted(autos), "packet_tiers": sorted(ptiers),
@@ -1372,6 +1481,15 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
 
     def rec(name: str, ok, detail: str = "") -> None:
         out.append((name, bool(ok), str(detail)))
+
+    def hot_disps(packet: dict, why: str = "量化论域不同：夹具按符号面分条，非同一断言") -> list[dict]:
+        """按现政策相对口径（前 hot_topk 名）给包内全部热集条目生成 distinct 处置。"""
+        got: list[dict] = []
+        for row in packet["neighbors"]["by_fact"]:
+            for fid in _hot_entries(row["entries"], pol["neighbors"]["hot_topk"],
+                                    pol["neighbors"]["floor_sim"]):
+                got.append({"fid": fid, "action": "distinct", "why": why})
+        return got
 
     prod_ledger_before = (DEFAULT_LEDGER.exists(),
                           DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b"")
@@ -1555,21 +1673,23 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             json.dumps(packet1, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8")
         led = td / "signoffs.ndjson"
+        r_nodisp = sign_packet(ph1, by="夹具签名人", reason="缺处置", ledger_path=led,
+                               policy=pol, packet_dir=store, snap=after_add)
+        rec("D1 负例·近邻前 hot_topk 名缺处置即拒签（相对口径每次都开火）",
+            r_nodisp["decision"] == "REFUSED" and not led.exists(), r_nodisp.get("reason", ""))
+        disps1 = hot_disps(packet1)
         r = sign_packet(ph1, by="夹具签名人", reason="D1 收签流正例：人签落账", ledger_path=led,
-                        policy=pol, packet_dir=store, snap=after_add)
+                        policy=pol, packet_dir=store, snap=after_add,
+                        dispositions=disps1)
         rec("D1 正例·sign 落 human_signed（一行、字段闭集、无时间戳无随机）",
             r["decision"] == "SIGNED" and led.exists()
             and len(led.read_text(encoding="utf-8").splitlines()) == 1
-            and set(r["event"]) == HUMAN_EVENT_BASE_KEYS
+            and set(r["event"]) == HUMAN_EVENT_NEIGHBOR_KEYS
             and r["event"]["kind"] == "human_signed",
             r.get("reason", ""))
-        rec("D1 正例·近邻无热点不带处置面（热集空＝无 --neighbor 也签得动）",
-            r["decision"] == "SIGNED"
-            and not any(isinstance(e.get("sim"), (int, float))
-                        and float(e["sim"]) >= float(pol["neighbors"]["sim_threshold"])
-                        for row in packet1["neighbors"]["by_fact"]
-                        for e in row["entries"]),
-            "EVI-98 文本夹具语料，热集空")
+        rec("D1 正例·热集处置全文进事件（前 hot_topk 名逐条）",
+            r["decision"] == "SIGNED" and len(r["event"].get("neighbors", [])) == len(disps1) > 0,
+            f"处置 {len(r.get('event', {}).get('neighbors', []))} 条")
         p, _st = check(led, pol, store, is_committed=lambda _rel: False,
                        audit_snap=after_add)
         rec("D1 正例·签过之后六红线零（新包豁免不启用）", not p, "；".join(p[:3]))
@@ -1609,7 +1729,7 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             any("无签/驳事件" in x and "D1-OLD" in x for x in p_old), "；".join(p_old[:3]))
         r_old = sign_packet(packet_old["packet_hash"], by="夹具签名人",
                             reason="补签老包", ledger_path=led, policy=pol, packet_dir=store,
-                            snap=after_old)
+                            snap=after_old, dispositions=hot_disps(packet_old))
         p_old2, _st_old2 = check(led, pol, store, is_committed=lambda _rel: True,
                                  audit_snap=after_old)
         rec("红线四正例·老包补签即消红（D1-OLD 出红单）",
@@ -1686,12 +1806,18 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
     cls_hot = classify(before, after_hot, pol)
     packet_hot = build_packet(before, after_hot, cls_hot, pol)
     ph_hot = packet_hot["packet_hash"]
-    hot_fids = sorted({e["fid"] for row in packet_hot["neighbors"]["by_fact"]
-                       for e in row["entries"]
-                       if float(e["sim"]) >= float(pol["neighbors"]["sim_threshold"])})
-    rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 上热集）",
-        cls_hot["tier"] == "D1" and hot_fids == ["GRA-02"],
+    hot_map = {}
+    for row in packet_hot["neighbors"]["by_fact"]:
+        hot_map.update(_hot_entries(row["entries"], pol["neighbors"]["hot_topk"],
+                                    pol["neighbors"]["floor_sim"]))
+    hot_fids = sorted(hot_map)
+    rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 居热集首名，前 3 名入热集）",
+        cls_hot["tier"] == "D1" and hot_fids[0] == "GRA-02"
+        and len(hot_fids) == min(pol["neighbors"]["hot_topk"],
+                                 len(packet_hot["neighbors"]["by_fact"][0]["entries"])),
         f"hot={hot_fids}")
+    hot_all = hot_disps(packet_hot)
+    hot_others = [d for d in hot_all if d["fid"] != "GRA-02"]
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         store = td / "signoff-packets"
@@ -1716,13 +1842,13 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("处置事务负例·distinct 缺理由或纯空话即拒签（地板检查）",
             r_fluff["decision"] == "REFUSED" and r_empty["decision"] == "REFUSED",
             f"{r_fluff.get('reason', '')}｜{r_empty.get('reason', '')}")
-        # 负例三：处置引用热集外条目 → 拒签
-        r_unknown = sign_packet(ph_hot, by="夹具签名人", reason="处置越热集", ledger_path=led,
+        # 负例三：处置引用机器清单之外的条目 → 拒签（自愿只许引用清单，不能自编对象）
+        r_unknown = sign_packet(ph_hot, by="夹具签名人", reason="处置越清单", ledger_path=led,
                                 policy=pol, packet_dir=store, snap=after_hot,
-                                dispositions=[{"fid": "TID-01", "action": "distinct",
+                                dispositions=[{"fid": "ZZZ-01", "action": "distinct",
                                                "why": "量化论域不同"}])
-        rec("处置事务负例·处置引用热集外条目即拒签（逐条对号）",
-            r_unknown["decision"] == "REFUSED" and "热集之外" in r_unknown.get("reason", ""),
+        rec("处置事务负例·处置引用近邻清单之外条目即拒签（能自愿不能自编）",
+            r_unknown["decision"] == "REFUSED" and "清单之外" in r_unknown.get("reason", ""),
             r_unknown.get("reason", ""))
         # 注入防线可杀：抹掉包内热点近邻并重算全套哈希（四查过）→ 签名时现算对表仍拒
         inj = copy.deepcopy(packet_hot)
@@ -1744,11 +1870,12 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         led_w = td / "withdraw.ndjson"
         r_w = sign_packet(ph_hot, by="夹具签名人", reason="先撤草稿", ledger_path=led_w,
                           policy=pol, packet_dir=store, snap=after_hot,
-                          dispositions=[{"fid": "GRA-02", "action": "withdraw", "why": ""}])
+                          dispositions=[{"fid": "GRA-02", "action": "withdraw", "why": ""}]
+                          + hot_others)
         rec("处置事务·withdraw 中断落 signoff_blocked_neighbor（提示先撤草稿）",
             r_w["decision"] == "BLOCKED"
             and r_w["event"]["kind"] == "signoff_blocked_neighbor"
-            and r_w["event"]["neighbors"] == [{"fid": "GRA-02", "action": "withdraw", "why": ""}]
+            and {"fid": "GRA-02", "action": "withdraw", "why": ""} in r_w["event"]["neighbors"]
             and "先撤草稿" in r_w.get("reason", ""),
             r_w.get("reason", ""))
         p_w, _st_w = check(led_w, pol, store, is_committed=lambda _rel: True)
@@ -1765,7 +1892,8 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         led_e = td / "escalate.ndjson"
         r_e = sign_packet(ph_hot, by="夹具签名人", reason="判不了交人裁", ledger_path=led_e,
                           policy=pol, packet_dir=store_e, snap=after_hot,
-                          dispositions=[{"fid": "GRA-02", "action": "escalate", "why": ""}])
+                          dispositions=[{"fid": "GRA-02", "action": "escalate", "why": ""}]
+                          + hot_others)
         p_e, st_e = check(led_e, pol, store_e, is_committed=lambda _rel: True)
         rec("处置事务·escalate 落 neighbor_escalated、包转待人裁不红（stats 报数）",
             r_e["decision"] == "ESCALATED"
@@ -1777,16 +1905,59 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         why = "量化论域不同：EVI-99 立的是执行者子集闭包，非 GRA-02 的血缘账本溯源"
         r_ok = sign_packet(ph_hot, by="夹具签名人", reason="处置齐再签", ledger_path=led,
                            policy=pol, packet_dir=store, snap=after_hot,
-                           dispositions=[{"fid": "GRA-02", "action": "distinct", "why": why}])
+                           dispositions=[{"fid": "GRA-02", "action": "distinct", "why": why}]
+                           + hot_others)
         rec("处置事务正例·distinct 全文进 human_signed（一层不漏）",
             r_ok["decision"] == "SIGNED"
-            and r_ok["event"]["neighbors"] == [{"fid": "GRA-02", "action": "distinct", "why": why}],
+            and {"fid": "GRA-02", "action": "distinct", "why": why} in r_ok["event"]["neighbors"]
+            and set(r_ok["event"]) == HUMAN_EVENT_NEIGHBOR_KEYS,
             r_ok.get("reason", ""))
         face_hot = _neighbors_face_from(after_hot, exclude=frozenset({"EVI-99"}))
         p_ok, _st_ok = check(led, pol, store, is_committed=lambda _rel: False,
                              audit_face=face_hot, audit_snap=after_hot)
         rec("红线六正例·处置齐、理由实、无判重 → 审计回放零红",
             not p_ok, "；".join(p_ok[:3]))
+        # —— 自愿处置（RUL probe-trigger-relative）：热集外、机器清单内 → 签后另落一行 ——
+        listed = _listed_entries(packet_hot["neighbors"])
+        cold = sorted(f for f in listed if f not in hot_map)
+        rec("自愿处置夹具·清单内确有热集外条目可自愿", bool(cold), f"cold={cold[:3]}")
+        if cold:
+            led_v = td / "voluntary.ndjson"
+            vwhy = "量化论域不同：自愿顺手记第 4 名以下，不是本条断言"
+            r_v = sign_packet(ph_hot, by="夹具签名人", reason="热集齐＋一条自愿",
+                              ledger_path=led_v, policy=pol, packet_dir=store, snap=after_hot,
+                              dispositions=hot_all + [{"fid": cold[0], "action": "distinct",
+                                                       "why": vwhy}])
+            lines_v = led_v.read_text(encoding="utf-8").splitlines()
+            ev_h, ev_v = json.loads(lines_v[0]), json.loads(lines_v[1])
+            rec("自愿处置正例·热集进 human_signed、自愿另落 neighbor_disposition（一账两行）",
+                r_v["decision"] == "SIGNED" and len(lines_v) == 2
+                and ev_h["kind"] == "human_signed" and ev_v["kind"] == VOLUNTARY_KIND
+                and [d["fid"] for d in ev_v["neighbors"]] == [cold[0]]
+                and cold[0] not in [d["fid"] for d in ev_h.get("neighbors", [])]
+                and ev_v["prev"] == ph_hot,
+                f"{ev_h['kind']}／{ev_v['kind']}／自愿 {[d['fid'] for d in ev_v['neighbors']]}")
+            p_v, _st_v = check(led_v, pol, store, is_committed=lambda _rel: False,
+                               audit_face=face_hot, audit_snap=after_hot)
+            rec("自愿处置正例·六红线零（自愿回放查清单与理由地板）",
+                not p_v, "；".join(p_v[:3]))
+            led_v2 = td / "voluntary-badaction.ndjson"
+            r_vw = sign_packet(ph_hot, by="夹具签名人", reason="自愿用 withdraw",
+                               ledger_path=led_v2, policy=pol, packet_dir=store,
+                               snap=after_hot,
+                               dispositions=hot_all + [{"fid": cold[0], "action": "withdraw",
+                                                        "why": ""}])
+            rec("自愿处置负例·自愿只收 distinct（withdraw 拒且零落账）",
+                r_vw["decision"] == "REFUSED" and not led_v2.exists(), r_vw.get("reason", ""))
+            bad_ev = dict(ev_v)
+            bad_ev["neighbors"] = [{"fid": "ZZZ-09", "action": "distinct",
+                                    "why": "量化论域不同"}]
+            led_vb = td / "voluntary-forged.ndjson"
+            led_vb.write_text(lines_v[0] + "\n" + _canon(bad_ev) + "\n", encoding="utf-8")
+            p_vb, _ = check(led_vb, pol, store, is_committed=lambda _rel: False,
+                            audit_face=face_hot, audit_snap=after_hot)
+            rec("红线六可杀·自愿处置引用清单外条目即红（自编对象）",
+                any("自编对象" in x for x in p_vb), "；".join(p_vb[:3]))
         # 红线六可杀·型一：已签事件抹掉处置（sim 仍超阈而无处置）→ 红
         ev_stripped = {k: v for k, v in r_ok["event"].items() if k != "neighbors"}
         led_a1 = td / "audit1.ndjson"
@@ -1828,7 +1999,8 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         r_swap = sign_packet(swap["packet_hash"], by="夹具签名人", reason="换装负例",
                              ledger_path=led_swap, policy=pol, packet_dir=store,
                              snap=after_hot,
-                             dispositions=[{"fid": "GRA-02", "action": "distinct", "why": why}])
+                             dispositions=[{"fid": "GRA-02", "action": "distinct", "why": why}]
+                             + hot_others)
         p_swap, _ = check(led_swap, pol, store, is_committed=lambda _rel: False,
                           audit_face=face_hot, audit_snap=after_hot)
         rec("红线六可杀·相似度器铭牌换哈希未复审即红（换装自动对表）",

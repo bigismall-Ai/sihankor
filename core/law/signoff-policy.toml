@@ -13,13 +13,15 @@ ruling = "signoff-d0"
 on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
 dispositions = ["auto", "packet", "ruling"]   # 处置闭集：机器自动签／机器备签人点头／必须裁定
 event_kinds = ["auto_signed", "human_signed", "signoff_rejected",
-               "signoff_blocked_neighbor", "neighbor_escalated"]
+               "signoff_blocked_neighbor", "neighbor_escalated", "neighbor_disposition"]
 # 台账事件种类闭集；别的种类一律红。
 # human_signed／signoff_rejected＝D1 收签流（RUL preflight-screws §三：人签/驳包裁决，
 #   带 policy 引用与 prev 链，无时间戳无随机；一包一决——同包双签即红线三）。
 # signoff_blocked_neighbor／neighbor_escalated＝近邻处置事务的过程事件（RUL probe-layers §三）：
 #   前者＝withdraw 中断留痕（提示先撤草稿）、后者＝escalate 包转待人裁（gates 不红，stats 报数）；
 #   过程事件不是裁决，同一包可再走 sign（回炉后重签合法），不进「一包一决」判重面。
+# neighbor_disposition＝自愿处置（RUL probe-trigger-relative）：签名后另落一行，只收
+#   热集之外、机器近邻清单（前 topk）之内的 distinct；能自愿，不能自编对象（防注入）。
 
 # 机械信号词表（闭集）：classify 只产这些信号；本表与代码信号集双面绑（对不上即拒载）。
 [signals]
@@ -113,8 +115,9 @@ store = "generated/model/signoff-packets"              # 包仓路径（intake -
 # 近邻清单由机器经 py/probe.py 五层漏斗现算（L4/L5 合并去重），机器只列不判、处置归人。
 [neighbors]
 ruling = "probe-layers"
-topk = 8                                               # 包内近邻节每条公式收前 k 近邻
-sim_threshold = 0.80                                   # 签包时 sim ≥ 阈值的近邻逐条须带处置
+topk = 8                                               # 包内近邻节每条公式收前 k 近邻（机器清单，自愿处置限此）
+hot_topk = 3                                           # 热集＝前 k 名必处置（相对口径，RUL probe-trigger-relative）
+floor_sim = 0.02                                       # 保底线：第一名也低于它＝无可比，热集可空
 actions = ["distinct", "withdraw", "escalate"]         # 处置三值闭集（与代码双面绑）
 structural_words = [                                   # distinct 处置理由的地板词表：理由须含
   "量化", "论域", "谓词", "函数", "变量", "换名", "同构",       # 符号表内符号名、词册词条或本表
@@ -153,4 +156,24 @@ packet_fields = [
 ]
 digest_keys = [
   "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+]
+
+# sp:bf27…＝近邻批首版（绝对阈值 sim_threshold=0.80；CTX-15/16 两包与两条人签事件）。
+#   本版起改用相对口径（hot_topk＋floor_sim）并自愿处置入同账——该版按六件套＋
+#   neighbors 闭集冻结，老包老签零追改。
+[[superseded]]
+fingerprint = "sp:bf27858ecfa03045"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
 ]

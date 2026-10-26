@@ -1,16 +1,16 @@
-<!-- source: ironbird@d267c3d904ee5865 · ledger@19280a2cb15de431 -->
+<!-- source: ironbird@91c86da9b9e08981 · ledger@e7e2828816e0bd71 -->
 # 铁鸟 PCM 偏差对照报告（生成物，勿手改）
 
 一句话结论：4 任务、15 台次设备调用，偏差 0（序列 0／哈希 0／闭合 0／验收 0）——本批零偏差，如实写零。
 
 ## 批源指纹（源哈希）
 
-- 铭牌 device-plates.toml：`d5730bd11ba8fb76`（七件＋独立复算件，RUL iron-bird-laws／preflight-screws）
+- 铭牌 device-plates.toml：`47f8d125a3a320ef`（七件＋独立复算件，RUL iron-bird-laws／preflight-screws）
 - 计划 py/ironbird/plans.toml：`55edcbd5da8a89f7`（两件组件，ONT-10 三件齐）
 - 设备 py/ironbird/devices.py：`3fcbf6805cc8bd40`｜网关 py/ironbird/gateway.py：`96888b2308ff5fa1`
 - 证据件 py/ironbird/evidence.py：`bc1ca6f7a2ee9ec6`（independent_verifier，RUL preflight-screws）
 - 夹具：card-a@`f97e09dc`、card-b@`cbb133ef`、card-c@`123c7952`、clock@`aaa7ab51`
-- 铁鸟账本 generated/ironbird/ledger.ndjson：head `19280a2cb15de431`（事件 56 条，哈希链复用 tide_poc 机制）
+- 铁鸟账本 generated/ironbird/ledger.ndjson：head `e7e2828816e0bd71`（事件 56 条，哈希链复用 tide_poc 机制）
 
 ## 一、逐任务对照（步骤序列／每步哈希／息消配对／验收判定）
 
