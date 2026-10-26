@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-14-a"
+fact = "CTX-14"
+expected = true
+note = "未超且已声明。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 3
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "declared"
+args = [10]
+value = true
+
+[[case]]
+id = "C-CTX-14-b"
+fact = "CTX-14"
+expected = false
+note = "超预算。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 12
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "declared"
+args = [10]
+value = true
+
+[[case]]
+id = "C-CTX-14-c"
+fact = "CTX-14"
+expected = false
+note = "预算没声明。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 3
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "declared"
+args = [10]
+value = false

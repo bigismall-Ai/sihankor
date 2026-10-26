@@ -5982,6 +5982,221 @@
  ],
  "formulas": [
   {
+   "book": "context",
+   "canon": "ctx(a, t) = assemble(sections(a, t))",
+   "canon_free": "ctx(qfv0, qfv1) = assemble(sections(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "ctx(a, t) = assemble(sections(a, t))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "ctx(a, t) = assemble(sections(a, t))",
+   "fact_id": "CTX-01",
+   "identity": "si:2e9bfacc3a728415",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "tokens(ctx(a, t)) ≤ budget(a)",
+   "canon_free": "tokens(ctx(qfv0, qfv1)) ≤ budget(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "tokens(ctx(a, t)) ≤ budget(a)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "tokens(ctx(a, t)) ≤ budget(a)",
+   "fact_id": "CTX-02",
+   "identity": "si:9cab0a71b113df5d",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "dropped(s, t) → logged(s)",
+   "canon_free": "dropped(qfv0, qfv1) → logged(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dropped(s, t) → logged(s)|e96da0109dbe5a36",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "dropped(s, t) → logged(s)",
+   "fact_id": "CTX-03",
+   "identity": "si:9b9c4f5f1a0be3bd",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "ctx_version(a, t) = hash(canonical(ctx(a, t)))",
+   "canon_free": "ctx_version(qfv0, qfv1) = hash(canonical(ctx(qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "ctx_version(a, t) = hash(canonical(ctx(a, t)))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "ctx_version(a, t) = hash(canonical(ctx(a, t)))",
+   "fact_id": "CTX-04",
+   "identity": "si:0ce4df5c054cecf3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "selected(s, t) → (∃ q0 . (query(q0, t) ∧ resolvable(q0)) ∧ match(q0, s))",
+   "canon_free": "selected(qfv0, qfv1) → (∃ q0 . (query(q0, qfv1) ∧ resolvable(q0)) ∧ match(q0, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "selected(s, t) → (∃ q0 . (query(q0, t) ∧ resolvable(q0)) ∧ match(q0, s))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)",
+   "fact_id": "CTX-05",
+   "identity": "si:4a7760f21813ba64",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "summary(x) → (ctx.refs(x) ⊆ ctx.refs(original(x)))",
+   "canon_free": "summary(qfv0) → (ctx.refs(qfv0) ⊆ ctx.refs(original(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "summary(x) → (ctx.refs(x) ⊆ ctx.refs(original(x)))|aef5b2932f9f23be|si:1443ec2c10b6ab09",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "RT-03"
+   ],
+   "expression": "summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))",
+   "fact_id": "CTX-06",
+   "identity": "si:c3a4fe03f9d5ce76",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "handoff(a, b, t) → (ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b)))",
+   "canon_free": "handoff(qfv0, qfv1, qfv2) → (ctx(qfv1, qfv2) ⊆ (ctx(qfv0, qfv2) ∪ shared(qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "handoff(a, b, t) → (ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))",
+   "fact_id": "CTX-07",
+   "identity": "si:3b3f64387ed8df89",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "decompose(x) → covers(subtasks(x), x)",
+   "canon_free": "decompose(qfv0) → covers(subtasks(qfv0), qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "decompose(x) → covers(subtasks(x), x)|7718a555916453cb|si:5b54230c235f9112",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "RT-02"
+   ],
+   "expression": "decompose(x) → covers(subtasks(x), x)",
+   "fact_id": "CTX-08",
+   "identity": "si:8bc3a027ee3fec55",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "tool_output(x) → (untrusted(x) ∧ (verifier(x) ≠ producer(x)))",
+   "canon_free": "tool_output(qfv0) → (untrusted(qfv0) ∧ (verifier(qfv0) ≠ producer(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "tool_output(x) → (untrusted(x) ∧ (verifier(x) ≠ producer(x)))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)",
+   "fact_id": "CTX-09",
+   "identity": "si:0674373a1d970eef",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "spent(a, t) = cost(ctx(a, t))",
+   "canon_free": "spent(qfv0, qfv1) = cost(ctx(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "spent(a, t) = cost(ctx(a, t))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "spent(a, t) = cost(ctx(a, t))",
+   "fact_id": "CTX-10",
+   "identity": "si:301c351aaedaeab9",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "selected(s, t) → (∃ q0 . intent(q0, t) ∧ serves(s, q0))",
+   "canon_free": "selected(qfv0, qfv1) → (∃ q0 . intent(q0, qfv1) ∧ serves(qfv0, q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "selected(s, t) → (∃ q0 . intent(q0, t) ∧ serves(s, q0))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)",
+   "fact_id": "CTX-11",
+   "identity": "si:cdaf86cd69a66818",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "stale(ctx(a, t)) ⟺ (∃ q0 . section(q0, ctx(a, t)) ∧ changed(q0, t))",
+   "canon_free": "stale(ctx(qfv0, qfv1)) ⟺ (∃ q0 . section(q0, ctx(qfv0, qfv1)) ∧ changed(q0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "stale(ctx(a, t)) ⟺ (∃ q0 . section(q0, ctx(a, t)) ∧ changed(q0, t))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)",
+   "fact_id": "CTX-12",
+   "identity": "si:63f2ea1ef90bad13",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "handoff(a, b, t) → declared(shared(a, b))",
+   "canon_free": "handoff(qfv0, qfv1, qfv2) → declared(shared(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "handoff(a, b, t) → declared(shared(a, b))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "handoff(a, b, t) → declared(shared(a, b))",
+   "fact_id": "CTX-13",
+   "identity": "si:2162d2c293e271fa",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "(tokens(ctx(a, t)) ≤ budget(a)) ∧ declared(budget(a))",
+   "canon_free": "(tokens(ctx(qfv0, qfv1)) ≤ budget(qfv0)) ∧ declared(budget(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(tokens(ctx(a, t)) ≤ budget(a)) ∧ declared(budget(a))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))",
+   "fact_id": "CTX-14",
+   "identity": "si:cc364e0d5e82fa10",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evidence",
    "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
    "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
@@ -7550,7 +7765,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 95,
+  "formulas": 109,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

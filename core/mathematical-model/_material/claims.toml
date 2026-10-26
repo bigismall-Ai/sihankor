@@ -724,3 +724,102 @@ text = "没有签核包的提交不许进仓。"
 terms = ["签核包"]
 disposition = "derived"
 derived_to = ["GRA-14"]
+
+
+[[claim]]
+id = "M-104"
+text = "一个代理一轮看到的上下文，由选中的小节装配而成。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-01"]
+
+[[claim]]
+id = "M-105"
+text = "上下文消耗的 token 不得超过该代理的预算，预算必须住章程数据件。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-02"]
+
+[[claim]]
+id = "M-106"
+text = "因预算被丢弃的上下文小节必须留痕。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-03"]
+
+[[claim]]
+id = "M-107"
+text = "每轮上下文有规范形指纹，装配序钉死，可重放。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-04"]
+
+[[claim]]
+id = "M-108"
+text = "进上下文的小节必须有可解的检索查询依据。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-05"]
+
+[[claim]]
+id = "M-109"
+text = "摘要只能引用原文已有的内容，不许编造。"
+terms = ["摘要"]
+disposition = "derived"
+derived_to = ["CTX-06"]
+
+[[claim]]
+id = "M-110"
+text = "交给子代理的上下文不得超出父代理已有的加显式共享。"
+terms = ["上下文", "交接"]
+disposition = "derived"
+derived_to = ["CTX-07"]
+
+[[claim]]
+id = "M-111"
+text = "分解出的子任务合起来必须覆盖原任务。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-08"]
+
+[[claim]]
+id = "M-112"
+text = "工具输出默认不可信，且必须由非生产者复核。"
+terms = ["证据"]
+disposition = "derived"
+derived_to = ["CTX-09"]
+
+[[claim]]
+id = "M-113"
+text = "本轮花费可按上下文复算，不靠自报。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-10"]
+
+[[claim]]
+id = "M-114"
+text = "选什么进上下文由意图坐标决定。"
+terms = ["上下文", "意图"]
+disposition = "derived"
+derived_to = ["CTX-11"]
+
+[[claim]]
+id = "M-115"
+text = "上下文的任一依赖小节变了，上下文即陈旧。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-12"]
+
+[[claim]]
+id = "M-116"
+text = "显式共享必须声明在数据件，隐性共享即走私。"
+terms = ["交接"]
+disposition = "derived"
+derived_to = ["CTX-13"]
+
+[[claim]]
+id = "M-117"
+text = "预算既不可越，也必须在数据件里声明。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-14"]

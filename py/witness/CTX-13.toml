@@ -1,0 +1,67 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-13-a"
+fact = "CTX-13"
+expected = true
+note = "共享已声明。"
+[case.assign]
+a = "a1"
+b = "b1"
+t = "t1"
+[[case.fn]]
+name = "handoff"
+args = ["a1", "b1", "t1"]
+value = true
+[[case.fn]]
+name = "shared"
+args = ["a1", "b1"]
+value = "sh1"
+[[case.fn]]
+name = "declared"
+args = ["sh1"]
+value = true
+
+[[case]]
+id = "C-CTX-13-b"
+fact = "CTX-13"
+expected = false
+note = "共享没声明。"
+[case.assign]
+a = "a1"
+b = "b1"
+t = "t1"
+[[case.fn]]
+name = "handoff"
+args = ["a1", "b1", "t1"]
+value = true
+[[case.fn]]
+name = "shared"
+args = ["a1", "b1"]
+value = "sh1"
+[[case.fn]]
+name = "declared"
+args = ["sh1"]
+value = false
+
+[[case]]
+id = "C-CTX-13-c"
+fact = "CTX-13"
+expected = true
+note = "另一组共享也声明了。"
+[case.assign]
+a = "a2"
+b = "b2"
+t = "t2"
+[[case.fn]]
+name = "handoff"
+args = ["a2", "b2", "t2"]
+value = true
+[[case.fn]]
+name = "shared"
+args = ["a2", "b2"]
+value = "sh2"
+[[case.fn]]
+name = "declared"
+args = ["sh2"]
+value = true

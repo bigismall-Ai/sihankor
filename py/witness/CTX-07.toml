@@ -1,0 +1,79 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-07-a"
+fact = "CTX-07"
+expected = true
+note = "子代理上下文在父∪共享里。"
+[case.assign]
+a = "a1"
+b = "b1"
+t = "t1"
+[[case.fn]]
+name = "handoff"
+args = ["a1", "b1", "t1"]
+value = true
+[[case.fn]]
+name = "ctx"
+args = ["b1", "t1"]
+value = ["s1"]
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = ["s1", "s2"]
+[[case.fn]]
+name = "shared"
+args = ["a1", "b1"]
+value = ["s3"]
+
+[[case]]
+id = "C-CTX-07-b"
+fact = "CTX-07"
+expected = false
+note = "子代理多出 s9。"
+[case.assign]
+a = "a1"
+b = "b1"
+t = "t1"
+[[case.fn]]
+name = "handoff"
+args = ["a1", "b1", "t1"]
+value = true
+[[case.fn]]
+name = "ctx"
+args = ["b1", "t1"]
+value = ["s9"]
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = ["s1"]
+[[case.fn]]
+name = "shared"
+args = ["a1", "b1"]
+value = []
+
+[[case]]
+id = "C-CTX-07-c"
+fact = "CTX-07"
+expected = true
+note = "没交接，不受约束。"
+[case.assign]
+a = "a1"
+b = "b1"
+t = "t1"
+[[case.fn]]
+name = "handoff"
+args = ["a1", "b1", "t1"]
+value = false
+[[case.fn]]
+name = "ctx"
+args = ["b1", "t1"]
+value = ["s9"]
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = ["s1"]
+[[case.fn]]
+name = "shared"
+args = ["a1", "b1"]
+value = []

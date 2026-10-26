@@ -1,0 +1,52 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-03-a"
+fact = "CTX-03"
+expected = true
+note = "丢了且记了。"
+[case.assign]
+s = "s1"
+t = "t1"
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "logged"
+args = ["s1"]
+value = true
+
+[[case]]
+id = "C-CTX-03-b"
+fact = "CTX-03"
+expected = false
+note = "丢了却没记：静默截断。"
+[case.assign]
+s = "s1"
+t = "t1"
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "logged"
+args = ["s1"]
+value = false
+
+[[case]]
+id = "C-CTX-03-c"
+fact = "CTX-03"
+expected = true
+note = "没丢，不需要记。"
+[case.assign]
+s = "s1"
+t = "t1"
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = false
+[[case.fn]]
+name = "logged"
+args = ["s1"]
+value = false

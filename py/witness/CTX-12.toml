@@ -1,0 +1,82 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-12-a"
+fact = "CTX-12"
+expected = true
+note = "依赖小节变了，上下文陈旧。"
+[case.assign]
+a = "a1"
+t = "t1"
+[case.domains]
+s = ["s1"]
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "stale"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "section"
+args = ["s1", "c1"]
+value = true
+[[case.fn]]
+name = "changed"
+args = ["s1", "t1"]
+value = true
+
+[[case]]
+id = "C-CTX-12-b"
+fact = "CTX-12"
+expected = false
+note = "小节变了，上下文却不陈旧。"
+[case.assign]
+a = "a1"
+t = "t1"
+[case.domains]
+s = ["s1"]
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "stale"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "section"
+args = ["s1", "c1"]
+value = true
+[[case.fn]]
+name = "changed"
+args = ["s1", "t1"]
+value = true
+
+[[case]]
+id = "C-CTX-12-c"
+fact = "CTX-12"
+expected = true
+note = "没有依赖小节变化，不陈旧。"
+[case.assign]
+a = "a1"
+t = "t1"
+[case.domains]
+s = ["s1"]
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "stale"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "section"
+args = ["s1", "c1"]
+value = false
+[[case.fn]]
+name = "changed"
+args = ["s1", "t1"]
+value = false

@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-04-a"
+fact = "CTX-04"
+expected = true
+note = "规范形哈希与登记版本一致。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "canonical"
+args = ["c1"]
+value = "cc1"
+[[case.fn]]
+name = "hash"
+args = ["cc1"]
+value = "v1"
+[[case.fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "v1"
+
+[[case]]
+id = "C-CTX-04-b"
+fact = "CTX-04"
+expected = false
+note = "哈希对不上登记版本。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "canonical"
+args = ["c1"]
+value = "cc1"
+[[case.fn]]
+name = "hash"
+args = ["cc1"]
+value = "v2"
+[[case.fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "v1"
+
+[[case]]
+id = "C-CTX-04-c"
+fact = "CTX-04"
+expected = true
+note = "换一版仍闭合。"
+[case.assign]
+a = "a2"
+t = "t2"
+[[case.fn]]
+name = "ctx"
+args = ["a2", "t2"]
+value = "c2"
+[[case.fn]]
+name = "canonical"
+args = ["c2"]
+value = "cc2"
+[[case.fn]]
+name = "hash"
+args = ["cc2"]
+value = "v2"
+[[case.fn]]
+name = "ctx_version"
+args = ["a2", "t2"]
+value = "v2"

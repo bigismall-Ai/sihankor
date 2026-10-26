@@ -1,0 +1,82 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-05-a"
+fact = "CTX-05"
+expected = true
+note = "有查询、可解、命中。"
+[case.assign]
+s = "s1"
+t = "t1"
+[case.domains]
+q = ["q1"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "query"
+args = ["q1", "t1"]
+value = true
+[[case.fn]]
+name = "resolvable"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "match"
+args = ["q1", "s1"]
+value = true
+
+[[case]]
+id = "C-CTX-05-b"
+fact = "CTX-05"
+expected = false
+note = "有查询可解但没命中。"
+[case.assign]
+s = "s1"
+t = "t1"
+[case.domains]
+q = ["q1"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "query"
+args = ["q1", "t1"]
+value = true
+[[case.fn]]
+name = "resolvable"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "match"
+args = ["q1", "s1"]
+value = false
+
+[[case]]
+id = "C-CTX-05-c"
+fact = "CTX-05"
+expected = true
+note = "没入选，不需要依据。"
+[case.assign]
+s = "s1"
+t = "t1"
+[case.domains]
+q = ["q1"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = false
+[[case.fn]]
+name = "query"
+args = ["q1", "t1"]
+value = false
+[[case.fn]]
+name = "resolvable"
+args = ["q1"]
+value = false
+[[case.fn]]
+name = "match"
+args = ["q1", "s1"]
+value = false

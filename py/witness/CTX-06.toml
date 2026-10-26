@@ -1,0 +1,73 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-06-a"
+fact = "CTX-06"
+expected = true
+note = "摘要引用是原文引用的子集。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "summary"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "ctx.refs"
+args = ["x1"]
+value = ["r1"]
+[[case.fn]]
+name = "original"
+args = ["x1"]
+value = "o1"
+[[case.fn]]
+name = "ctx.refs"
+args = ["o1"]
+value = ["r1", "r2"]
+
+[[case]]
+id = "C-CTX-06-b"
+fact = "CTX-06"
+expected = false
+note = "摘要引用了原文没有的 r3。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "summary"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "ctx.refs"
+args = ["x1"]
+value = ["r3"]
+[[case.fn]]
+name = "original"
+args = ["x1"]
+value = "o1"
+[[case.fn]]
+name = "ctx.refs"
+args = ["o1"]
+value = ["r1"]
+
+[[case]]
+id = "C-CTX-06-c"
+fact = "CTX-06"
+expected = true
+note = "不是摘要，不受约束。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "summary"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "ctx.refs"
+args = ["x1"]
+value = []
+[[case.fn]]
+name = "original"
+args = ["x1"]
+value = "o1"
+[[case.fn]]
+name = "ctx.refs"
+args = ["o1"]
+value = []

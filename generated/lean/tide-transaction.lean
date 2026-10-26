@@ -77,7 +77,7 @@ axiom edge : U → U → Prop
 axiom edge.all : U → U
 axiom flow.all : U
 axiom flow.record : U → U → U → U
-axiom fold : U → U → U
+axiom u_fold : U → U → U  -- 原 fold
 axiom full : U → U
 axiom handwritten : U → Prop
 axiom hash : U → U
@@ -114,7 +114,8 @@ axiom F_GRA_01 : (Eq G (uUnion (uUnion G_imp G_orch) G_prov))
 
 -- [GRA-02] 血缘出自账本
 --   原文：G_prov = fold(L, invocation)
-axiom F_GRA_02 (invocation : U) : (Eq G_prov (fold L invocation))
+--   注：`fold` 是 Lean 先占名，译作 `u_fold`
+axiom F_GRA_02 (invocation : U) : (Eq G_prov (u_fold L invocation))
 
 -- [GRA-03] 不存倒表
 --   原文：¬∃ r . stored(r) ∧ reverse(r, G)
@@ -173,7 +174,8 @@ axiom F_TID_06 (x : U) : (And ((closed.test x) → (Eq (Tide x) (commit x))) ((N
 
 -- [TID-07] 账本可判闭合
 --   原文：closed.value = fold(L, closure_check)
-axiom F_TID_07 (closure_check : U) : (Eq closed.value (fold L closure_check))
+--   注：`fold` 是 Lean 先占名，译作 `u_fold`
+axiom F_TID_07 (closure_check : U) : (Eq closed.value (u_fold L closure_check))
 
 -- [TID-08] 手写不上游
 --   原文：handwritten(x) → ¬∃ d . derived_from(d, x)

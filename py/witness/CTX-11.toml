@@ -1,0 +1,70 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-11-a"
+fact = "CTX-11"
+expected = true
+note = "小节服务一条意图。"
+[case.assign]
+s = "s1"
+t = "t1"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "intent"
+args = ["i1", "t1"]
+value = true
+[[case.fn]]
+name = "serves"
+args = ["s1", "i1"]
+value = true
+
+[[case]]
+id = "C-CTX-11-b"
+fact = "CTX-11"
+expected = false
+note = "小节不服务任何意图。"
+[case.assign]
+s = "s1"
+t = "t1"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "intent"
+args = ["i1", "t1"]
+value = true
+[[case.fn]]
+name = "serves"
+args = ["s1", "i1"]
+value = false
+
+[[case]]
+id = "C-CTX-11-c"
+fact = "CTX-11"
+expected = true
+note = "没入选，不受约束。"
+[case.assign]
+s = "s1"
+t = "t1"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = false
+[[case.fn]]
+name = "intent"
+args = ["i1", "t1"]
+value = false
+[[case.fn]]
+name = "serves"
+args = ["s1", "i1"]
+value = false

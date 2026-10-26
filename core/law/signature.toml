@@ -1686,3 +1686,333 @@ role = "primitive"
 type = ""
 term = ""
 note = "提交判据：一笔改动进 git 历史（GRA-14 引入，首飞立法；避撞 TID-06 的 commit 函数故加 repo. 前缀）。"
+
+[[symbol]]
+name = "ctx"
+kind = "function"
+arity = 2
+defined_in = "CTX-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "上下文装配；双读 1/2 元（单代理上下文／带轮次），候裁。"
+
+[[symbol]]
+name = "ctx_version"
+kind = "function"
+arity = 2
+defined_in = "CTX-04"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "上下文规范形指纹。"
+
+[[symbol]]
+name = "assemble"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "把小节集合装配成上下文。"
+
+[[symbol]]
+name = "sections"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "取出某代理某轮的可选小节集合。"
+
+[[symbol]]
+name = "tokens"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "上下文的 token 数。"
+
+[[symbol]]
+name = "budget"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理的 token 预算；预算住章程数据件。"
+
+[[symbol]]
+name = "dropped"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节在某轮因预算被丢弃。"
+
+[[symbol]]
+name = "ctx.refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "上下文／摘要的引用集合；前缀避撞 EVI-03 的 refs。"
+
+[[symbol]]
+name = "canonical"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "规范形（装配序钉死后的字节串）。"
+
+[[symbol]]
+name = "selected"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节在某轮被选入上下文。"
+
+[[symbol]]
+name = "query"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某轮存在某条检索查询。"
+
+[[symbol]]
+name = "match"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "查询命中某小节；机械面接分意器。"
+
+[[symbol]]
+name = "summary"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象是摘要。"
+
+[[symbol]]
+name = "original"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "摘要对应的原文。"
+
+[[symbol]]
+name = "handoff"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "父代理把任务交给子代理。"
+
+[[symbol]]
+name = "shared"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "父代理显式共享给子代理的小节集合。"
+
+[[symbol]]
+name = "decompose"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某任务被分解。"
+
+[[symbol]]
+name = "covers"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "子任务集合覆盖原任务；二元，避撞 RT-08 的一元 covered。"
+
+[[symbol]]
+name = "subtasks"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "分解出的子任务集合。"
+
+[[symbol]]
+name = "tool_output"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象是工具输出。"
+
+[[symbol]]
+name = "untrusted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象默认不可信。"
+
+[[symbol]]
+name = "verifier"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "复核某对象的代理。"
+
+[[symbol]]
+name = "spent"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理某轮的花费。"
+
+[[symbol]]
+name = "cost"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某上下文的开销。"
+
+[[symbol]]
+name = "intent"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象是某任务的意图坐标。"
+
+[[symbol]]
+name = "serves"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节服务某意图。"
+
+[[symbol]]
+name = "stale"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "上下文陈旧。"
+
+[[symbol]]
+name = "section"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节属于某上下文。"
+
+[[symbol]]
+name = "changed"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节在某轮之后发生变化。"
+
+[[symbol]]
+name = "declared"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象已在数据件中显式声明。"

@@ -1,0 +1,73 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-09-a"
+fact = "CTX-09"
+expected = true
+note = "工具输出不可信且由别人复核。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "tool_output"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "untrusted"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "verifier"
+args = ["x1"]
+value = "v1"
+[[case.fn]]
+name = "producer"
+args = ["x1"]
+value = "p1"
+
+[[case]]
+id = "C-CTX-09-b"
+fact = "CTX-09"
+expected = false
+note = "生产者自己复核。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "tool_output"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "untrusted"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "verifier"
+args = ["x1"]
+value = "p1"
+[[case.fn]]
+name = "producer"
+args = ["x1"]
+value = "p1"
+
+[[case]]
+id = "C-CTX-09-c"
+fact = "CTX-09"
+expected = true
+note = "不是工具输出，不受约束。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "tool_output"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "untrusted"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "verifier"
+args = ["x1"]
+value = "p1"
+[[case.fn]]
+name = "producer"
+args = ["x1"]
+value = "p1"

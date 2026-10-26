@@ -58,6 +58,26 @@ from tide_poc import ExprError, Parser, tokenize  # noqa: E402  式子解析器�
 
 # Lean 4 先占名（`id` 是核心函数，不能重声明）：改名后逐个留注释。
 PRELUDE_CLASH = {"id": "id_unit"}
+# Lean 4 保留字/关键字：`match`/`section` 等不能当标识符；统一加 `u_` 前缀。
+LEAN_RESERVED = {
+    "match", "section", "end", "fun", "let", "in", "where", "do", "if", "then",
+    "else", "have", "show", "by", "from", "open", "namespace", "structure",
+    "class", "instance", "theorem", "lemma", "def", "axiom", "variable",
+    "universe", "import", "private", "protected", "noncomputable", "partial",
+    "mutual", "deriving", "extends", "example", "abbrev", "opaque", "constant",
+    "attribute", "macro", "syntax", "notation", "infix", "prefix", "postfix",
+    "elab", "with", "at", "this", "Type", "Prop", "Sort", "sorry", "admit",
+    "calc", "suffices", "obtain", "rcases", "rintro", "intro", "exact", "apply",
+    "rw", "simp", "unfold", "fold", "specialize", "generalize", "clear",
+    "rename_i", "case", "next", "all_goals", "any_goals", "focus", "try",
+    "repeat", "first", "iterate", "assumption", "contradiction", "exfalso",
+    "by_contra", "by_cases", "split", "constructor", "injection", "inversion",
+    "subst", "omega", "linarith", "ring", "norm_num", "decide", "native_decide",
+    "rfl", "trivial", "tauto", "aesop", "dsimp", "change", "refine", "convert",
+    "ext", "funext", "propext", "Quot", "Classical", "unsafe", "inductive",
+    "coinductive", "export", "scoped", "local",
+}
+PRELUDE_CLASH.update({name: f"u_{name}" for name in LEAN_RESERVED})
 # 骨架零件（只保类型与元数，不表达语义）。
 CORE_STUBS = [
     ("U", "Type"),

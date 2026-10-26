@@ -1,0 +1,61 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-08-a"
+fact = "CTX-08"
+expected = true
+note = "子任务集合覆盖原任务。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "decompose"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "subtasks"
+args = ["x1"]
+value = "T1"
+[[case.fn]]
+name = "covers"
+args = ["T1", "x1"]
+value = true
+
+[[case]]
+id = "C-CTX-08-b"
+fact = "CTX-08"
+expected = false
+note = "子任务没覆盖原任务。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "decompose"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "subtasks"
+args = ["x1"]
+value = "T1"
+[[case.fn]]
+name = "covers"
+args = ["T1", "x1"]
+value = false
+
+[[case]]
+id = "C-CTX-08-c"
+fact = "CTX-08"
+expected = true
+note = "没分解，不受约束。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "decompose"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "subtasks"
+args = ["x1"]
+value = "T1"
+[[case.fn]]
+name = "covers"
+args = ["T1", "x1"]
+value = false

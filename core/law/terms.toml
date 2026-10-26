@@ -187,3 +187,35 @@ aliases = ["签核"]
 definition = "一笔变更入库时机器自动产出的证据包：变更清单、波及面、查重、人话检查、回溯四检。"
 status = "proposed"
 anchor = "工业实践：放行包（release packet）与审批证据包（approval evidence package）。"
+
+[[term]]
+id = "context"
+cn = "上下文"
+aliases = []
+definition = "代理在一轮里实际看到的内容集合；由选中的小节装配而成。"
+status = "proposed"
+anchor = "工业实践：大语言模型上下文窗口（context window）与上下文工程（context engineering）；操作系统进程上下文（process context）。"
+
+[[term]]
+id = "section"
+cn = "小节"
+aliases = []
+definition = "上下文里可按来源或用途切分的一段内容。"
+status = "proposed"
+anchor = "工业实践：文档分节（section）、提示词分段（prompt section）。"
+
+[[term]]
+id = "handoff"
+cn = "交接"
+aliases = []
+definition = "把任务与上下文从父代理交给子代理的动作。"
+status = "proposed"
+anchor = "工业实践：任务交接（handoff）、多代理交接协议（handoff protocol）。"
+
+[[term]]
+id = "summary"
+cn = "摘要"
+aliases = []
+definition = "对原文的压缩表示，只能引用原文里已有的内容。"
+status = "proposed"
+anchor = "工业实践：自动摘要（automatic summarization）、滚动摘要（rolling summary）。"

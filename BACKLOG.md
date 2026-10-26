@@ -45,6 +45,14 @@
 - [x] Rust v1 判卷机核心（2026-10-24 阶段四 v1 落，RUL rust-core-v1：分词／解析（与 Python 完全同一优先级与结合性）／α-归一渲染＋canon_free 第二规范形／身份派生（content_parts/derive_identity/ctx_version/公理版本——身份＝si:＋sha16(canon ‖ ctx_version ‖ 排序后上游身份)，分隔符 "|"）移植 rust/sihankor-core（lex/parse/alpha/identity 四核心模块＋boundary 进界面 law_in/json_in 零新外部 crate＋bin kernel-parity 全册重算带源哈希）；**权威不翻**——身份计算权威仍是 Python 法源，Rust 只证逐字节一致（Rust 算出不一致先假定 Rust 错，翻权条件候另一裁定）；验收＝第十七道「内核对表」门 py/kernel_check.py——95 条身份与 identities.tsv 逐行逐字节 diff 零差、向量面 cargo test 50 例全绿（kernel-vectors.json＝Python 实跑产出：95 公式双规范形＋content_parts 原串＋9 公理版本＋512 组 ctx_version 正逆双喂＋退人档 3 例）、双跑确定性＋新鲜度；负例双证（Rust 占位名漂移注入门红三路、向量篡改不新鲜红）；语法扩展双侧同批纪律预立（单侧扩即红）；本批零分歧、语法零改动、公式与公理零指纹漂移）
 - [x] 首飞前三螺丝（铁鸟批与总汇报挂账三缺口）（2026-10-24 落，RUL preflight-screws：①ONT-24 纯设备不缩小不确定度（只立下界不立传播公式，unc 扩册）经通道入册，值带 unc 槽随流传播、网关 dev.record 前断言违者拒记，Python／Rust 双侧同步、第十五道门对表 56 事件零偏差逐字节一致——收口 RUL iron-bird-env §五「不确定度只入账不传播」缺口；②EVI-04 验收吃证据入册＋新设备 independent_verifier 独立复算自夹具期望面（不调被验组件）产三值判定、账本事件闭集五型→六型（evidence 只存引用）、gate 吃证据（无证据或非 pass 不得过）、PCM 报告证据节、负例双证（自证拒 EVI-02／指空红 EVI-03）——收口证据族执法面缺口；③D1 收签流见核签自动化节。词册补不确定度；存量公式零指纹漂移 92→94 只新增）
 
+## 上下文管理（立法已入，执法候办）
+
+- [x] 上下文管理 14 条经 intake 入册（CTX-01～14；词册/符号/见证/Lean/视图/内核对表全绿；14 个 D1 包签讫；RUL context-entry，2026-10-26）
+- [ ] 上下文装配器设备：NPL-01 铭牌（口/规格/出处）＋预算住章程＋丢弃留痕＋`ctx_version` 规范形＋摘要保引用＋交接不扩权
+- [ ] C3 对照实验：C vs C3（同治理，只加上下文管理）；主指标修复率／tokens／无效读取／首轮命中
+- [ ] 2×2（网关×独立验收）与更多有效陷阱（候上下文设备批后）
+- [ ] Rust 编排/上下文移植（候语法双侧同批裁定；法源侧未定形前不动）
+
 ## 公理升格（axiom-upgrade 裁定待签；分诊账随批落盘）
 
 九条公理分诊（升格＝provenance 从立法裁定锚换成证明证书锚，语句不动则零指纹波）：

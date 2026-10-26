@@ -49,7 +49,7 @@ BOOK = {
     "TID": "tide-transaction.toml", "THM": "tide-transaction.toml",
     "GRA": "tide-transaction.toml", "AUD": "tide-transaction.toml",
     "RT": "roundtrip-closure.toml", "INT": "intent.toml",
-    "EVI": "evidence.toml",
+    "EVI": "evidence.toml", "CTX": "context.toml",
 }
 
 
@@ -239,6 +239,15 @@ def check_draft(draft: dict) -> tuple[list[str], dict]:
     return problems, info
 
 
+def _toml_scalar(value) -> str:
+    """TOML 标量：布尔/数字不加引号，字符串加引号；工具面保真，不改判据。"""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return f'"{value}"'
+
+
 def write_draft(draft: dict, info: dict) -> None:
     fid = draft["fact_id"]
     book = BOOK.get(fid.split("-")[0])
@@ -274,12 +283,21 @@ def write_draft(draft: dict, info: dict) -> None:
             witness.append("[case.assign]")
             for k, v in c["assign"].items():
                 witness.append(f'{k} = "{v}"')
+        if c.get("domains"):
+            witness.append("[case.domains]")
+            for k, v in c["domains"].items():
+                witness.append(f'{k} = [' + ", ".join(f'"{x}"' for x in v) + ']')
         for fn in c.get("fn", []):
             witness.append("[[case.fn]]")
             witness.append(f'name = "{fn["name"]}"')
-            witness.append('args = [' + ", ".join(f'"{a}"' for a in fn.get("args", [])) + ']')
+            witness.append('args = [' + ", ".join(_toml_scalar(a) for a in fn.get("args", [])) + ']')
             value = fn.get("value")
-            witness.append("value = " + (str(value).lower() if isinstance(value, bool) else f'"{value}"'))
+            if isinstance(value, bool):
+                witness.append("value = " + str(value).lower())
+            elif isinstance(value, (list, tuple)):
+                witness.append("value = [" + ", ".join(f'"{x}"' for x in value) + "]")
+            else:
+                witness.append("value = " + _toml_scalar(value))
         witness.append("")
     (PY / "witness" / f"{fid}.toml").write_text("\n".join(witness), encoding="utf-8")
 

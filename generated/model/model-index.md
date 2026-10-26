@@ -1,4 +1,4 @@
-<!-- source: ledger@142d3ba5bf7764e4 -->
+<!-- source: ledger@6a2c33c1f1900cc8 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
@@ -10,6 +10,20 @@
 - AUD-07｜跑两遍一个样｜alpha_normalized｜`idempotent(x) ⟺ after(x, x) = x`｜人话：连跑两遍跟跑一遍一个样。｜公理：AX-CANON-SUBSET｜回指：←M-039
 - AUD-08｜审一次｜alpha_normalized｜`audit.run(x) ⟺ readonly(x) ∧ idempotent(x)`｜人话：审一次就是只看不改且再跑照旧。｜公理：AX-PAIRING｜回指：←M-040
 - AUD-10｜跑过｜alpha_normalized｜`witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L`｜人话：账本里有过它流出的那一步。｜公理：AX-PAIRING｜回指：←M-028
+- CTX-01｜上下文分节装配｜alpha_normalized｜`ctx(a, t) = assemble(sections(a, t))`｜人话：上下文由选中的小节装配而成。｜公理：AX-CANON-SUBSET｜回指：←M-104
+- CTX-02｜预算不越（预算住章程）｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a)`｜人话：上下文不能超过代理的 token 预算。｜公理：AX-CANON-SUBSET｜回指：←M-105
+- CTX-03｜丢弃留痕｜alpha_normalized｜`dropped(s, t) → logged(s)`｜人话：被丢弃的小节必须留痕，不许静默截断。｜公理：AX-APPEND｜回指：←M-106
+- CTX-04｜上下文钉版（规范形）｜alpha_normalized｜`ctx_version(a, t) = hash(canonical(ctx(a, t)))`｜人话：每轮上下文有规范形指纹，可重放。｜公理：AX-HASH｜回指：←M-107
+- CTX-05｜入选有据（回指可解）｜alpha_normalized｜`selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)`｜人话：入选小节必须有可解查询依据。｜公理：AX-CANON-SUBSET｜回指：←M-108
+- CTX-06｜摘要保引用｜alpha_normalized｜`summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))`｜人话：摘要只能引用原文已有的内容。｜公理：AX-PAIRING、AX-HASH｜回指：←M-109
+- CTX-07｜交接不扩权｜alpha_normalized｜`handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))`｜人话：交给子代理的上下文不得超出父代理。｜公理：AX-CANON-SUBSET｜回指：←M-110
+- CTX-08｜分解要覆盖｜alpha_normalized｜`decompose(x) → covers(subtasks(x), x)`｜人话：子任务合起来必须覆盖原任务。｜公理：AX-CANON-SUBSET｜回指：←M-111
+- CTX-09｜工具输出不可信（须独立复核）｜alpha_normalized｜`tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)`｜人话：工具输出不可信，须非生产者复核。｜公理：AX-PAIRING｜回指：←M-112
+- CTX-10｜花费可复算｜alpha_normalized｜`spent(a, t) = cost(ctx(a, t))`｜人话：本轮花费可按上下文复算。｜公理：AX-HASH｜回指：←M-113
+- CTX-11｜装配服务意图｜alpha_normalized｜`selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)`｜人话：进什么上下文由意图坐标决定。｜公理：AX-CANON-SUBSET｜回指：←M-114
+- CTX-12｜陈旧传播｜alpha_normalized｜`stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)`｜人话：依赖小节一变，上下文就陈旧。｜公理：AX-HASH｜回指：←M-115
+- CTX-13｜交接声明显式｜alpha_normalized｜`handoff(a, b, t) → declared(shared(a, b))`｜人话：显式共享必须声明在数据件。｜公理：AX-CANON-SUBSET｜回指：←M-116
+- CTX-14｜预算双面｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))`｜人话：预算既不可越，也必须声明。｜公理：AX-CANON-SUBSET｜回指：←M-117
 - EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097

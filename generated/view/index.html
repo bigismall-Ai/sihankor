@@ -1,4 +1,4 @@
-<!-- source: identities@de2350336fab5432 template@vt:b2f7fbb88d925a6c -->
+<!-- source: identities@a33ef5cc077e42c0 template@vt:1c2ac8aff4c938d9 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@de2350336fab5432 template@vt:b2f7fbb88d925a6c · 公式 95 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@a33ef5cc077e42c0 template@vt:1c2ac8aff4c938d9 · 公式 109 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>95</div><div class=k>公式</div></div>
+<div class=card><div class='n '>109</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>95</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>109</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -154,6 +154,23 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-EVI-03'><td><code>EVI-03</code></td><td>状态只存引用</td><td><code>evidence(state(x)) ⊆ refs(x)</code><details><summary>人话</summary>状态里的证据只存引用，不存正文。</details></td><td><code>si:aa06907d6</code></td><td>✓ M-097</td><td>✓ EVI03-01、EVI03-02</td><td>←<a class=backref href="#m-M-097">M-097</a></td></tr>
 <tr id='f-EVI-04'><td><code>EVI-04</code></td><td>验收吃证据</td><td><code>passed(c) → ev(refs(gate(c)), gate(c)) = pass</code><details><summary>人话</summary>组件要过，门引用的证据必须判过；没有证据同样不得过。</details></td><td><code>si:4b09f8b61</code></td><td>✓ M-101</td><td>✓ EVI04-01、EVI04-02、EVI04-03</td><td>←<a class=backref href="#m-M-101">M-101</a></td></tr>
 </table>
+<h2>上下文管理（装配、预算、交接、摘要）　<code>context</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
+<tr id='f-CTX-01'><td><code>CTX-01</code></td><td>上下文分节装配</td><td><code>ctx(a, t) = assemble(sections(a, t))</code><details><summary>人话</summary>上下文由选中的小节装配而成。</details></td><td><code>si:2e9bfacc3</code></td><td>✓ M-104</td><td>✓ C-CTX-01-a、C-CTX-01-b、C-CTX-01-c</td><td>←<a class=backref href="#m-M-104">M-104</a></td></tr>
+<tr id='f-CTX-02'><td><code>CTX-02</code></td><td>预算不越（预算住章程）</td><td><code>tokens(ctx(a, t)) ≤ budget(a)</code><details><summary>人话</summary>上下文不能超过代理的 token 预算。</details></td><td><code>si:9cab0a71b</code></td><td>✓ M-105</td><td>✓ C-CTX-02-a、C-CTX-02-b、C-CTX-02-c</td><td>←<a class=backref href="#m-M-105">M-105</a></td></tr>
+<tr id='f-CTX-03'><td><code>CTX-03</code></td><td>丢弃留痕</td><td><code>dropped(s, t) → logged(s)</code><details><summary>人话</summary>被丢弃的小节必须留痕，不许静默截断。</details></td><td><code>si:9b9c4f5f1</code></td><td>✓ M-106</td><td>✓ C-CTX-03-a、C-CTX-03-b、C-CTX-03-c</td><td>←<a class=backref href="#m-M-106">M-106</a></td></tr>
+<tr id='f-CTX-04'><td><code>CTX-04</code></td><td>上下文钉版（规范形）</td><td><code>ctx_version(a, t) = hash(canonical(ctx(a, t)))</code><details><summary>人话</summary>每轮上下文有规范形指纹，可重放。</details></td><td><code>si:0ce4df5c0</code></td><td>✓ M-107</td><td>✓ C-CTX-04-a、C-CTX-04-b、C-CTX-04-c</td><td>←<a class=backref href="#m-M-107">M-107</a></td></tr>
+<tr id='f-CTX-05'><td><code>CTX-05</code></td><td>入选有据（回指可解）</td><td><code>selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)</code><details><summary>人话</summary>入选小节必须有可解查询依据。</details></td><td><code>si:4a7760f21</code></td><td>✓ M-108</td><td>✓ C-CTX-05-a、C-CTX-05-b、C-CTX-05-c</td><td>←<a class=backref href="#m-M-108">M-108</a></td></tr>
+<tr id='f-CTX-06'><td><code>CTX-06</code></td><td>摘要保引用</td><td><code>summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))</code><details><summary>人话</summary>摘要只能引用原文已有的内容。</details></td><td><code>si:c3a4fe03f</code></td><td>✓ M-109</td><td>✓ C-CTX-06-a、C-CTX-06-b、C-CTX-06-c</td><td>←<a class=backref href="#m-M-109">M-109</a></td></tr>
+<tr id='f-CTX-07'><td><code>CTX-07</code></td><td>交接不扩权</td><td><code>handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))</code><details><summary>人话</summary>交给子代理的上下文不得超出父代理。</details></td><td><code>si:3b3f64387</code></td><td>✓ M-110</td><td>✓ C-CTX-07-a、C-CTX-07-b、C-CTX-07-c</td><td>←<a class=backref href="#m-M-110">M-110</a></td></tr>
+<tr id='f-CTX-08'><td><code>CTX-08</code></td><td>分解要覆盖</td><td><code>decompose(x) → covers(subtasks(x), x)</code><details><summary>人话</summary>子任务合起来必须覆盖原任务。</details></td><td><code>si:8bc3a027e</code></td><td>✓ M-111</td><td>✓ C-CTX-08-a、C-CTX-08-b、C-CTX-08-c</td><td>←<a class=backref href="#m-M-111">M-111</a></td></tr>
+<tr id='f-CTX-09'><td><code>CTX-09</code></td><td>工具输出不可信（须独立复核）</td><td><code>tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)</code><details><summary>人话</summary>工具输出不可信，须非生产者复核。</details></td><td><code>si:0674373a1</code></td><td>✓ M-112</td><td>✓ C-CTX-09-a、C-CTX-09-b、C-CTX-09-c</td><td>←<a class=backref href="#m-M-112">M-112</a></td></tr>
+<tr id='f-CTX-10'><td><code>CTX-10</code></td><td>花费可复算</td><td><code>spent(a, t) = cost(ctx(a, t))</code><details><summary>人话</summary>本轮花费可按上下文复算。</details></td><td><code>si:301c351aa</code></td><td>✓ M-113</td><td>✓ C-CTX-10-a、C-CTX-10-b、C-CTX-10-c</td><td>←<a class=backref href="#m-M-113">M-113</a></td></tr>
+<tr id='f-CTX-11'><td><code>CTX-11</code></td><td>装配服务意图</td><td><code>selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)</code><details><summary>人话</summary>进什么上下文由意图坐标决定。</details></td><td><code>si:cdaf86cd6</code></td><td>✓ M-114</td><td>✓ C-CTX-11-a、C-CTX-11-b、C-CTX-11-c</td><td>←<a class=backref href="#m-M-114">M-114</a></td></tr>
+<tr id='f-CTX-12'><td><code>CTX-12</code></td><td>陈旧传播</td><td><code>stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)</code><details><summary>人话</summary>依赖小节一变，上下文就陈旧。</details></td><td><code>si:63f2ea1ef</code></td><td>✓ M-115</td><td>✓ C-CTX-12-a、C-CTX-12-b、C-CTX-12-c</td><td>←<a class=backref href="#m-M-115">M-115</a></td></tr>
+<tr id='f-CTX-13'><td><code>CTX-13</code></td><td>交接声明显式</td><td><code>handoff(a, b, t) → declared(shared(a, b))</code><details><summary>人话</summary>显式共享必须声明在数据件。</details></td><td><code>si:2162d2c29</code></td><td>✓ M-116</td><td>✓ C-CTX-13-a、C-CTX-13-b、C-CTX-13-c</td><td>←<a class=backref href="#m-M-116">M-116</a></td></tr>
+<tr id='f-CTX-14'><td><code>CTX-14</code></td><td>预算双面</td><td><code>tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))</code><details><summary>人话</summary>预算既不可越，也必须声明。</details></td><td><code>si:cc364e0d5</code></td><td>✓ M-117</td><td>✓ C-CTX-14-a、C-CTX-14-b、C-CTX-14-c</td><td>←<a class=backref href="#m-M-117">M-117</a></td></tr>
+</table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
 <tr id='m-M-001'><td><code>M-001</code></td><td>组件由计划、参数、验收三件构成。</td><td>组件、计划、参数、验收</td><td class=ok>derived</td><td><a href="#f-ONT-10"><code>ONT-10</code></a></td><td class=muted></td></tr>
@@ -258,6 +275,20 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-101'><td><code>M-101</code></td><td>组件要过验收，门状态里引用的那份独立证据必须判过；无证据或证据非 pass 一律不得过（证据族 EVI-01～03 的验收挂门消费者，铁鸟验收吃证口径）。</td><td>证据、验收</td><td class=ok>derived</td><td><a href="#f-EVI-04"><code>EVI-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-102'><td><code>M-102</code></td><td>没有签核包的提交不许进仓。</td><td>签核包</td><td class=ok>derived</td><td><a href="#f-GRA-14"><code>GRA-14</code></a></td><td class=muted>人审：去掉时间状语（元数据不入断言）；原话全文见 RUL first-flight。</td></tr>
 <tr id='m-M-103'><td><code>M-103</code></td><td>没有签核包的提交不许进仓。</td><td>签核包</td><td class=ok>derived</td><td><a href="#f-GRA-14"><code>GRA-14</code></a></td><td class=muted></td></tr>
+<tr id='m-M-104'><td><code>M-104</code></td><td>一个代理一轮看到的上下文，由选中的小节装配而成。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-01"><code>CTX-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-105'><td><code>M-105</code></td><td>上下文消耗的 token 不得超过该代理的预算，预算必须住章程数据件。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-02"><code>CTX-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-106'><td><code>M-106</code></td><td>因预算被丢弃的上下文小节必须留痕。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-03"><code>CTX-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-107'><td><code>M-107</code></td><td>每轮上下文有规范形指纹，装配序钉死，可重放。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-04"><code>CTX-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-108'><td><code>M-108</code></td><td>进上下文的小节必须有可解的检索查询依据。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-05"><code>CTX-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-109'><td><code>M-109</code></td><td>摘要只能引用原文已有的内容，不许编造。</td><td>摘要</td><td class=ok>derived</td><td><a href="#f-CTX-06"><code>CTX-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-110'><td><code>M-110</code></td><td>交给子代理的上下文不得超出父代理已有的加显式共享。</td><td>上下文、交接</td><td class=ok>derived</td><td><a href="#f-CTX-07"><code>CTX-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-111'><td><code>M-111</code></td><td>分解出的子任务合起来必须覆盖原任务。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-08"><code>CTX-08</code></a></td><td class=muted></td></tr>
+<tr id='m-M-112'><td><code>M-112</code></td><td>工具输出默认不可信，且必须由非生产者复核。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-CTX-09"><code>CTX-09</code></a></td><td class=muted></td></tr>
+<tr id='m-M-113'><td><code>M-113</code></td><td>本轮花费可按上下文复算，不靠自报。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-10"><code>CTX-10</code></a></td><td class=muted></td></tr>
+<tr id='m-M-114'><td><code>M-114</code></td><td>选什么进上下文由意图坐标决定。</td><td>上下文、意图</td><td class=ok>derived</td><td><a href="#f-CTX-11"><code>CTX-11</code></a></td><td class=muted></td></tr>
+<tr id='m-M-115'><td><code>M-115</code></td><td>上下文的任一依赖小节变了，上下文即陈旧。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-12"><code>CTX-12</code></a></td><td class=muted></td></tr>
+<tr id='m-M-116'><td><code>M-116</code></td><td>显式共享必须声明在数据件，隐性共享即走私。</td><td>交接</td><td class=ok>derived</td><td><a href="#f-CTX-13"><code>CTX-13</code></a></td><td class=muted></td></tr>
+<tr id='m-M-117'><td><code>M-117</code></td><td>预算既不可越，也必须在数据件里声明。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-14"><code>CTX-14</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

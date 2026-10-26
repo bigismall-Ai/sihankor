@@ -1,0 +1,106 @@
+# 上下文管理：静力学（装配、预算、交接、摘要）
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+# 本件按 2026-10-26 评审入册；条款见 py/witness/CTX-*.toml 与 RUL context-entry。
+
+[model]
+name = "context"
+
+[[formula]]
+fact_id = "CTX-01"
+semantic_label = "上下文分节装配"
+expression = "ctx(a, t) = assemble(sections(a, t))"
+gloss = "上下文由选中的小节装配而成。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-02"
+semantic_label = "预算不越（预算住章程）"
+expression = "tokens(ctx(a, t)) ≤ budget(a)"
+gloss = "上下文不能超过代理的 token 预算。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-03"
+semantic_label = "丢弃留痕"
+expression = "dropped(s, t) → logged(s)"
+gloss = "被丢弃的小节必须留痕，不许静默截断。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "CTX-04"
+semantic_label = "上下文钉版（规范形）"
+expression = "ctx_version(a, t) = hash(canonical(ctx(a, t)))"
+gloss = "每轮上下文有规范形指纹，可重放。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-05"
+semantic_label = "入选有据（回指可解）"
+expression = "selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)"
+gloss = "入选小节必须有可解查询依据。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-06"
+semantic_label = "摘要保引用"
+expression = "summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))"
+gloss = "摘要只能引用原文已有的内容。"
+derived_from = ["RT-03"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-07"
+semantic_label = "交接不扩权"
+expression = "handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))"
+gloss = "交给子代理的上下文不得超出父代理。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-08"
+semantic_label = "分解要覆盖"
+expression = "decompose(x) → covers(subtasks(x), x)"
+gloss = "子任务合起来必须覆盖原任务。"
+derived_from = ["RT-02"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-09"
+semantic_label = "工具输出不可信（须独立复核）"
+expression = "tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)"
+gloss = "工具输出不可信，须非生产者复核。"
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "CTX-10"
+semantic_label = "花费可复算"
+expression = "spent(a, t) = cost(ctx(a, t))"
+gloss = "本轮花费可按上下文复算。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-11"
+semantic_label = "装配服务意图"
+expression = "selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)"
+gloss = "进什么上下文由意图坐标决定。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-12"
+semantic_label = "陈旧传播"
+expression = "stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)"
+gloss = "依赖小节一变，上下文就陈旧。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-13"
+semantic_label = "交接声明显式"
+expression = "handoff(a, b, t) → declared(shared(a, b))"
+gloss = "显式共享必须声明在数据件。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-14"
+semantic_label = "预算双面"
+expression = "tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))"
+gloss = "预算既不可越，也必须声明。"
+axiom_context = ["AX-CANON-SUBSET"]

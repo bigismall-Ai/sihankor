@@ -51,7 +51,7 @@ axiom comp : U → Prop
 axiom compose : U → U
 axiom connect : U → U → Prop
 axiom consumed : U → U
-axiom convert : U → Prop
+axiom u_convert : U → Prop  -- 原 convert
 axiom dev.record : U → U → U → U
 axiom edge : U → U → Prop
 axiom edge.all : U → U
@@ -107,9 +107,10 @@ axiom F_ONT_05 : (∀ f1 : U, (∀ f2 : U, ((bridge f1 f2) → (∃ i : U, (Eq (
 
 -- [ONT-06] 换形可逆
 --   原文：convert(i) → ∃ j . after(j, i) = id
+--   注：`convert` 是 Lean 先占名，译作 `u_convert`
 --   注：`id` 是 Lean 先占名，译作 `id_unit`
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ONT_06 (i : U) : ((convert i) → (∃ j : U, (Eq (after j i) id_unit)))
+axiom F_ONT_06 (i : U) : ((u_convert i) → (∃ j : U, (Eq (after j i) id_unit)))
 
 -- [ONT-07] 投影归一幂等
 --   原文：(project(i) ∨ normalize(i)) → after(i, i) = i
@@ -124,8 +125,9 @@ axiom F_ONT_08 (i : U) : ((effect i) → (Eq (sig i) (Pair nil Raw)))
 
 -- [ONT-09] 表示态射生成元
 --   原文：(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)
+--   注：`convert` 是 Lean 先占名，译作 `u_convert`
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ONT_09 (i : U) : ((Or (Or (convert i) (project i)) (normalize i)) → (And (Mem i I) (Rep i)))
+axiom F_ONT_09 (i : U) : ((Or (Or (u_convert i) (project i)) (normalize i)) → (And (Mem i I) (Rep i)))
 
 -- [ONT-10] 组件三件齐
 --   原文：comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)
@@ -154,8 +156,9 @@ axiom F_ONT_17 (c : U) : (Iff (accepts c) (Ne (gate c) nil))
 
 -- [ONT-18] 换形即口不同且可逆
 --   原文：convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id
+--   注：`convert` 是 Lean 先占名，译作 `u_convert`
 --   注：`id` 是 Lean 先占名，译作 `id_unit`
-axiom F_ONT_18 (i : U) : (Iff (convert i) (And (Ne (In i) (Out i)) (∃ j : U, (Eq (after j i) id_unit))))
+axiom F_ONT_18 (i : U) : (Iff (u_convert i) (And (Ne (In i) (Out i)) (∃ j : U, (Eq (after j i) id_unit))))
 
 -- [ONT-19] 投影即同口且幂等
 --   原文：project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i
@@ -167,7 +170,8 @@ axiom F_ONT_20 (i : U) : (Iff (normalize i) (And (Eq (canon (out i)) (out i)) (E
 
 -- [ONT-21] 桥接两形
 --   原文：bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2
-axiom F_ONT_21 (f1 f2 : U) : (Iff (bridge f1 f2) (∃ i : U, (And (And (convert i) (Eq (In i) f1)) (Eq (Out i) f2))))
+--   注：`convert` 是 Lean 先占名，译作 `u_convert`
+axiom F_ONT_21 (f1 f2 : U) : (Iff (bridge f1 f2) (∃ i : U, (And (And (u_convert i) (Eq (In i) f1)) (Eq (Out i) f2))))
 
 -- [ONT-22] 执行必入账
 --   原文：exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L

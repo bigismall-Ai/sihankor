@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-01-a"
+fact = "CTX-01"
+expected = true
+note = "两节装配成一版。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "sections"
+args = ["a1", "t1"]
+value = "S1"
+[[case.fn]]
+name = "assemble"
+args = ["S1"]
+value = "c1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+
+[[case]]
+id = "C-CTX-01-b"
+fact = "CTX-01"
+expected = false
+note = "装配结果与登记上下文不一致。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "sections"
+args = ["a1", "t1"]
+value = "S1"
+[[case.fn]]
+name = "assemble"
+args = ["S1"]
+value = "c2"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+
+[[case]]
+id = "C-CTX-01-c"
+fact = "CTX-01"
+expected = true
+note = "换一组小节仍闭合。"
+[case.assign]
+a = "a2"
+t = "t2"
+[[case.fn]]
+name = "sections"
+args = ["a2", "t2"]
+value = "S2"
+[[case.fn]]
+name = "assemble"
+args = ["S2"]
+value = "c2"
+[[case.fn]]
+name = "ctx"
+args = ["a2", "t2"]
+value = "c2"
