@@ -1,0 +1,313 @@
+"""工具（设备）实现与铭牌。
+
+铭牌三格照 NPL-01：sig（口）、spec（规格）、effect/risk（性质与风险档）。
+实现一律受限在会话工作目录（root）内，越界即拒。
+
+风险档：
+  auto   ＝ 沙箱内可逆动作（读、跑测试、打补丁、建分支、暂存、回滚），直接放行；
+  packet ＝ 写历史（提交），必须人签后才执行。
+  push   ＝ 故意不登记：从制度上就不给运行时推远程的能力（AGT-02 会拒）。
+"""
+from __future__ import annotations
+
+import difflib
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from .canon import sha16
+
+PLATES: dict[str, dict] = {
+    "read_file": {
+        "sig": "(path, start?, end?) → Text",
+        "spec": "读工作目录内一个文本文件；大文件用 1 起始的行号范围只读相关段。只读，不写。",
+        "effect": False, "risk": "auto", "timeout": 5,
+    },
+    "search": {
+        "sig": "(pattern, glob) → 命中列表",
+        "spec": "在工作目录内按字面找词；只读，不写。",
+        "effect": False, "risk": "auto", "timeout": 10,
+    },
+    "propose_patch": {
+        "sig": "(path, old?, new?, new_content?) → 补丁预览",
+        "spec": "生成补丁预览（旧哈希／新哈希／diff），不落盘；优先 old＋new 唯一片段替换，也可 new_content 整文件重写。",
+        "effect": False, "risk": "auto", "timeout": 5,
+    },
+    "apply_patch": {
+        "sig": "(path, expected_old_sha, old?, new?, new_content?) → 落盘回执",
+        "spec": "把补丁写进工作目录的当前分支；先验旧哈希。沙箱内可回滚，故自动放行。",
+        "effect": True, "risk": "auto", "timeout": 10,
+    },
+    "run_tests": {
+        "sig": "nil → 测试结果",
+        "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账。",
+        "effect": True, "risk": "auto", "timeout": 180,
+    },
+    "report_verdict": {
+        "sig": "(verdict, reason?) → 判定",
+        "spec": "验收员提交结构化判定 pass/fail/unknown；不写文件、不改代码。",
+        "effect": False, "risk": "auto", "timeout": 5,
+    },
+    "git_status": {
+        "sig": "nil → 分支与脏净",
+        "spec": "看当前分支、工作区是否干净；只读。",
+        "effect": False, "risk": "auto", "timeout": 10,
+    },
+    "git_diff": {
+        "sig": "nil → 相对 HEAD 的补丁",
+        "spec": "看工作区相对 HEAD 的改动；只读。",
+        "effect": False, "risk": "auto", "timeout": 10,
+    },
+    "git_branch": {
+        "sig": "name → 当前分支",
+        "spec": "建／切一条沙箱分支；只在会话克隆里动，不碰原仓。",
+        "effect": True, "risk": "auto", "timeout": 10,
+    },
+    "git_tree": {
+        "sig": "nil → 树哈希",
+        "spec": "把工作区改动暂存并算出树哈希（提交审批绑的就是它）。",
+        "effect": True, "risk": "auto", "timeout": 10,
+    },
+    "git_commit": {
+        "sig": "(message, tree) → 提交回执",
+        "spec": "把暂存内容提交到当前分支；先验树哈希，防批完又改；高风险，须人签。",
+        "effect": True, "risk": "packet", "timeout": 30,
+    },
+    "git_rollback": {
+        "sig": "target → 回滚回执",
+        "spec": "把工作区硬回滚到会话起点（只允许会话自己的 base）；提交历史里留回炉记录。",
+        "effect": True, "risk": "auto", "timeout": 30,
+    },
+}
+
+TEST_PATTERN = "test_*.py"
+
+
+class DeviceError(Exception):
+    pass
+
+
+def _resolve(root: Path, rel: str) -> Path:
+    root = Path(root).resolve()
+    path = (root / rel).resolve()
+    if path != root and root not in path.parents:
+        raise DeviceError(f"越界路径：{rel}")
+    return path
+
+
+# ---------------------------------------------------------------------------
+# 文件与测试
+# ---------------------------------------------------------------------------
+def read_file(root: Path, path: str, start: int | None = None,
+              end: int | None = None) -> dict:
+    p = _resolve(root, path)
+    if not p.is_file():
+        raise DeviceError(f"不是文件：{path}")
+    text = p.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    if start is not None or end is not None:
+        first = int(start or 1)
+        last = int(end or len(lines))
+        if first < 1 or last < first:
+            raise DeviceError(f"行号越界：start={first} end={last}")
+        last = min(last, len(lines))
+        chunk = "\n".join(lines[first - 1:last])
+        return {"path": path, "text": chunk, "sha": sha16(text),
+                "bytes": len(chunk.encode("utf-8")), "total_lines": len(lines),
+                "start": first, "end": last, "ranged": True}
+    return {"path": path, "text": text, "sha": sha16(text),
+            "bytes": len(text.encode("utf-8")), "total_lines": len(lines),
+            "ranged": False}
+
+
+def search(root: Path, pattern: str, glob: str = "*.py") -> dict:
+    root = Path(root).resolve()
+    hits = []
+    for p in sorted(root.rglob(glob)):
+        if not p.is_file() or "__pycache__" in p.parts or ".git" in p.parts:
+            continue
+        try:
+            lines = p.read_text(encoding="utf-8").splitlines()
+        except UnicodeDecodeError:
+            continue
+        for no, line in enumerate(lines, 1):
+            if pattern in line:
+                hits.append({"path": str(p.relative_to(root)), "line": no, "text": line.strip()})
+    return {"pattern": pattern, "count": len(hits), "matches": hits[:20]}
+
+
+def _target_text(root: Path, path: str, new_content: str | None,
+                 old: str | None, new: str | None) -> tuple[str, str, str]:
+    p = _resolve(root, path)
+    if not p.is_file():
+        raise DeviceError(f"不是文件：{path}")
+    text = p.read_text(encoding="utf-8")
+    if new_content is None:
+        if old is None or new is None:
+            raise DeviceError("要么给 new_content 整文件重写，要么给 old＋new 片段替换")
+        count = text.count(old)
+        if count != 1:
+            raise DeviceError(f"old 片段出现 {count} 次，必须恰好一次")
+        return text, text.replace(old, new, 1), "replace"
+    return text, new_content, "rewrite"
+
+
+def propose_patch(root: Path, path: str, new_content: str | None = None,
+                  old: str | None = None, new: str | None = None) -> dict:
+    text, after, kind = _target_text(root, path, new_content, old, new)
+    diff = "".join(difflib.unified_diff(
+        text.splitlines(keepends=True), after.splitlines(keepends=True),
+        fromfile=f"a/{path}", tofile=f"b/{path}",
+    ))
+    return {
+        "path": path, "kind": kind,
+        "old_sha": sha16(text), "new_sha": sha16(after),
+        "diff": diff, "new_content": after,
+        "old": old, "new": new,
+        "changed": text != after,
+    }
+
+
+def apply_patch(root: Path, path: str, expected_old_sha: str,
+                new_content: str | None = None,
+                old: str | None = None, new: str | None = None) -> dict:
+    text, after, kind = _target_text(root, path, new_content, old, new)
+    if sha16(text) != expected_old_sha:
+        raise DeviceError("旧文件哈希对不上：文件已被改动，拒绝覆盖")
+    p = _resolve(root, path)
+    p.write_text(after, encoding="utf-8")
+    return {"path": path, "kind": kind, "old_sha": expected_old_sha,
+            "new_sha": sha16(after), "bytes": len(after.encode("utf-8")),
+            "applied": True}
+
+
+_TIMING_RE = re.compile(r"in \d+\.\d+s")
+_TMP_RE = re.compile(r"/[^\s'\"]*?(?:tmp|Temp)[^\s'\"]*")
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _normalize_test_output(text: str) -> str:
+    text = _ANSI_RE.sub("", text)
+    text = _TIMING_RE.sub("in <t>s", text)
+    text = _TMP_RE.sub("<tmp>", text)
+    return text
+
+
+def _pytest_configured(root: Path) -> bool:
+    for name, marker in (("pytest.ini", "[pytest]"), ("setup.cfg", "[tool:pytest]"),
+                         ("tox.ini", "[pytest]")):
+        p = root / name
+        if p.is_file() and marker in p.read_text(encoding="utf-8", errors="ignore"):
+            return True
+    p = root / "pyproject.toml"
+    return p.is_file() and "[tool.pytest" in p.read_text(encoding="utf-8", errors="ignore")
+
+
+def _pytest_available() -> bool:
+    try:
+        import importlib.util
+        return importlib.util.find_spec("pytest") is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def run_tests(root: Path) -> dict:
+    root = Path(root).resolve()
+    # pytest 能跑 unittest.TestCase，也能跑自己的函数式测试；有就优先用。
+    if _pytest_available():
+        cmd = [sys.executable, "-m", "pytest", "-q"]
+    elif _pytest_configured(root):
+        cmd = [sys.executable, "-m", "pytest", "-q"]
+    else:
+        cmd = [sys.executable, "-m", "unittest", "discover", "-s", ".", "-p", TEST_PATTERN]
+    env = dict(os.environ)
+    env.update({"PYTHONPATH": ".", "PYTHONDONTWRITEBYTECODE": "1"})
+    proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
+                          timeout=180, env=env)
+    normalized = _normalize_test_output((proc.stdout or "") + (proc.stderr or ""))
+    tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
+    return {
+        "passed": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "summary": tail,
+        "output_sha": sha16(normalized),
+    }
+
+
+def report_verdict(root: Path, verdict: str, reason: str = "") -> dict:
+    _ = root  # 统一设备签名：纯件也吃 root，但不用它
+    if verdict not in ("pass", "fail", "unknown"):
+        raise DeviceError(f"判定越界：{verdict}（只许 pass/fail/unknown）")
+    return {"verdict": verdict, "reason": reason[:500]}
+
+
+# ---------------------------------------------------------------------------
+# git（只在会话克隆里动，永不 push）
+# ---------------------------------------------------------------------------
+def _git(root: Path, *args: str) -> str:
+    env = dict(os.environ)
+    env.update({"GIT_TERMINAL_PROMPT": "0"})
+    proc = subprocess.run(["git", *args], cwd=Path(root), capture_output=True,
+                          text=True, timeout=30, env=env)
+    if proc.returncode != 0:
+        raise DeviceError(f"git {' '.join(args)} 失败：{proc.stderr.strip()[:300]}")
+    return proc.stdout.strip()
+
+
+def git_status(root: Path) -> dict:
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    porcelain = _git(root, "status", "--porcelain")
+    return {"branch": branch, "clean": not porcelain, "porcelain": porcelain}
+
+
+def git_diff(root: Path) -> dict:
+    diff = _git(root, "diff", "HEAD", "--no-color")
+    return {"diff": diff, "empty": not diff.strip()}
+
+
+def git_branch(root: Path, name: str) -> dict:
+    _git(root, "checkout", "-q", "-B", name)
+    return {"branch": name}
+
+
+def snapshot_tree(root: Path) -> str:
+    _git(root, "add", "-A")
+    return _git(root, "write-tree")
+
+
+def git_tree(root: Path) -> dict:
+    return {"tree": snapshot_tree(root)}
+
+
+def git_commit(root: Path, message: str, tree: str) -> dict:
+    current = snapshot_tree(root)
+    if current != tree:
+        raise DeviceError("树哈希对不上：批的是上一版，拒绝提交")
+    _git(root, "commit", "-q", "-m", message)
+    head = _git(root, "rev-parse", "HEAD")
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    return {"commit": head, "branch": branch, "message": message, "tree": tree}
+
+
+def git_rollback(root: Path, target: str) -> dict:
+    _git(root, "reset", "--hard", "-q", target)
+    _git(root, "clean", "-fdq")
+    return {"reset_to": target, "head": _git(root, "rev-parse", "HEAD")}
+
+
+IMPL = {
+    "read_file": read_file,
+    "search": search,
+    "propose_patch": propose_patch,
+    "apply_patch": apply_patch,
+    "run_tests": run_tests,
+    "report_verdict": report_verdict,
+    "git_status": git_status,
+    "git_diff": git_diff,
+    "git_branch": git_branch,
+    "git_tree": git_tree,
+    "git_commit": git_commit,
+    "git_rollback": git_rollback,
+}

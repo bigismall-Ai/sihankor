@@ -1,0 +1,48 @@
+# 真模型工牌（OpenCode Go 端点）。不含任何密钥：密钥走环境变量 SIH_API_KEY。
+# 预算约束：默认只用 DeepSeek V4.1 Flash（Go 里最便宜的一档）；免费模型当前不可用
+# （LongCat 2.5 上游 429、Beam Free 区域 403），所以 D 臂的验收员也用同一模型，
+# 「不同模型验收」这一维暂缓——报告里会如实标注这个混杂。
+#
+# 用法：
+#   export SIH_BASE_URL="https://opencode.ai/inference/go/openai/v1"
+#   export SIH_API_KEY="oc_sk_..."
+#   python3 bin/sih --agents agents/agents.go.toml run --task "..." --arm D
+
+[agent.writer]
+charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
+更不要通读测试文件）。用 propose_patch 的 old/new 做唯一片段替换（old 必须逐字来自文件、
+且只出现一次）。不要调用 apply_patch，不要提交。提完补丁就 final，说清改了什么。"""
+provider = "openai-compatible"
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
+budget = { calls = 30, tokens = 300000 }
+max_turns = 10
+
+[agent.writer_self]
+charter = """你是自验工：既改又验。调查阶段只读和提补丁（不要跑测试）；验收阶段跑 run_tests，
+然后必须调用 report_verdict(verdict="pass" 或 "fail", reason="...")，最后 final。
+不要调用 apply_patch，不要提交。"""
+provider = "openai-compatible"
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch", "run_tests",
+         "report_verdict"]
+budget = { calls = 40, tokens = 400000 }
+max_turns = 12
+
+[agent.applier]
+charter = "落盘员：只把已批准的补丁写进当前分支、把已批准的树提交；不调用模型。"
+provider = "scripted-writer"
+model = "demo"
+tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
+budget = { calls = 8, tokens = 100 }
+max_turns = 1
+
+[agent.verifier]
+charter = """你是验收员。只跑 run_tests，不改文件、不修代码。需要看代码时用 read_file 的
+start/end，不要通读大文件。跑完测试后必须调用
+report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结果。"""
+provider = "openai-compatible"
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
+budget = { calls = 20, tokens = 200000 }
+max_turns = 6

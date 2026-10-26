@@ -1,0 +1,162 @@
+# sih 运行时 · 多代理改代码（MVP）
+
+**一句话：三个 AI 在一份真 git 克隆里干活——写手提补丁、落盘员打进会话分支、
+独立验收员跑测试；提交进历史前必须你签字，签的是「那一版树」，签完能回滚。**
+
+对外接口冻结版见 [`API.md`](API.md)。
+
+---
+
+## 30 秒演示
+
+```bash
+cd runtime
+
+# 0. 造一个自建靶场 git 仓（三次提交，HEAD 是红的）
+python3 bin/make-playground
+
+# 1. 下命令：修掉 add 的回归
+python3 bin/sih run --task "修复 add 函数" --arm D
+#    → 写手提补丁 → 打进会话分支 → 独立验收 → 停在「待你签字提交」
+
+# 2. 看它想提交什么（diff + 测试证据 + 树哈希）
+python3 bin/sih forms
+
+# 3. 你签字，它提交到会话分支 sih/<会话号>
+python3 bin/sih approve ap:xxxxxxxxxxxx --by 你的名字 --reason "只改一行"
+
+# 4. 事后检查
+python3 bin/sih status --session <会话号>
+python3 bin/sih replay <会话号> --check     # 链、物件、字节三重体检
+python3 bin/sih rollback <会话号>           # 回滚到会话起点（原仓始终没被碰）
+python3 bin/sih view <会话号>               # 时间线
+```
+
+跑测试（20 例）：
+
+```bash
+cd runtime
+python3 -m unittest discover -s tests -v
+```
+
+---
+
+## 它到底做了什么
+
+| 角色 | 谁 | 能干什么 | 不能干什么 |
+|---|---|---|---|
+| 写手 | `writer` | 读文件、搜词、看 git、提补丁 | 不许落盘、不许提交 |
+| 落盘员 | `applier` | 打进当前分支、算树哈希、提交、回滚 | 没有审批不许提交 |
+| 验收员 | `verifier` | 跑测试、出「过/不过」 | 不许改文件、不许给自己打分 |
+| 门卫 | `gateway.py` | 所有工具/模型调用从这里过 | 越权、超预算、没签字一律拦 |
+| 账本 | `ledger.py` | 每步一条，哈希链串起来 | 改一个字节就对不上 |
+
+git 流程（`fix_bug` 计划）：
+
+```
+investigate（写手）→ apply（打进会话分支，自动）
+→ verify（独立验收）→ commit（写历史，必须人签；绑树哈希）
+```
+
+- **只在会话克隆里动**：`Engine.create` 把源仓 `git clone` 到 `.sessions/<id>/work`，
+  再开一条 `sih/<id>` 分支；原仓的 HEAD 和分支永远不变。
+- **`push` 根本没登记**：铭牌册里没有这个工具，调它直接 `AGT-02` 拒。
+- **提交绑树**：审批哈希含 `git write-tree` 的树哈希；批完又改一个字节，
+  就会重新要签，旧签字不作废也不顶用。
+- **验收不过不许提交**：门或证据不是 `pass`，任务直接失败，HEAD 停在起点。
+- **回滚**：`git reset --hard <会话起点>` + `git clean -fd`，账本里留一条
+  `session.rolled_back`。
+
+深层规矩（草案在 `law/agent-runtime.toml`）：AGT-01～12，覆盖章程、工具在册、
+每步入账、预算、轮数、委派不扩权、取消传播、验证独立、副作用人签、提交绑树、不推远程。
+
+---
+
+## 三种治理臂（给对照实验用）
+
+| 臂 | 计划 | 自证 | 提交审批 | 用途 |
+|---|---|---|---|---|
+| `--arm B` | `fix_bug_self` | 允许（一个人又写又验） | 自动放行 | 量「没有独立验收」的代价 |
+| `--arm C` | `fix_bug` | 拦 | 自动放行 | 量「独立验收」的增益 |
+| `--arm D` | `fix_bug` | 拦 | **必须人签** | 全治理（默认）；验收同模型（预算政策，不同模型留 v2） |
+
+裸臂 A（无网关、无账本、无独立验收）不在本运行时里跑，
+由 `experiments/exp-runtime-ab/run_arm.py` 直接调模型和工具。
+
+---
+
+## 目录
+
+```
+runtime/
+  bin/sih                 命令行入口
+  bin/make-playground     造自建靶场 git 仓
+  sihruntime/
+    canon.py              规范 JSON + sha16（与 py/tide_poc.py 同口径）
+    ledger.py             只追加哈希链账本
+    artifacts.py          内容寻址物件库（账本只存引用）
+    devices.py            工具实现 + 铭牌（文件/测试/git；push 故意不登记）
+    policy.py             代理工牌与小队计划（数据件，加载即验）
+    providers.py          模型端口：剧本演员 + OpenAI 兼容适配器
+    gateway.py            唯一副作用点（执法面）
+    engine.py             事件溯源调度器（账本是唯一事实源）
+    cli.py                run/forms/approve/status/replay/rollback/view
+  agents/
+    agents.toml           工牌（writer / writer_self / applier / verifier）
+    plan.toml             小队计划（fix_bug / fix_bug_self）
+  law/
+    agent-runtime.toml    AGT-01～12 草案（未入册）
+    rulings/agent-runtime-draft.md
+  tests/test_mvp.py       正例 5 + 负例 11 + 端口/守卫 4
+  API.md                  对外接口冻结版
+  .sessions/              运行时数据（gitignore）
+  .playground/            自建靶场（gitignore，可重建）
+```
+
+---
+
+## 接真模型
+
+把 `agents/agents.toml` 里的 `provider` 改成 `openai-compatible`，`model` 填模型名，
+再给环境变量（DeepSeek／vLLM／OpenAI 都通）：
+
+```bash
+# OpenCode Go 订阅端点（默认；本批只许 DeepSeek V4.1 Flash）
+export SIH_BASE_URL="https://opencode.ai/inference/go/openai/v1"
+export SIH_API_KEY="oc_sk_..."
+# 或 OpenCode Console 按量付费端点：
+# export SIH_BASE_URL="https://opencode.ai/inference/openai/v1"
+# 或任何 OpenAI 兼容端点：
+# export SIH_BASE_URL="https://api.deepseek.com/v1"
+# export SIH_API_KEY="sk-..."
+# 写手和验收员用不同模型（不同供应商）——D 臂才叫真独立；本批预算只许 DeepSeek，
+# 所以这一维暂缓（见 PREREG §二）。
+python3 bin/sih --agents agents/agents.go.toml run --task "修复 add 函数" --arm D
+```
+
+> OpenCode 的两种常见拒绝：`402 Insufficient account funds`＝账户余额不足（Console
+> 按量付费端点）；`403 FreeTierError`＝免费模型只能在 OpenCode 客户端里用。
+> **Go 订阅必须走 `/inference/go/openai/v1`**，走普通 `/inference/openai/v1`
+> 会按 Console 余额计费并可能 402。
+
+适配器只做最小映射（工具调用 → `tool` 动作，文本 → `final`），已用假 transport
+自测过；真模型联调尚未做。
+
+---
+
+## 限度（实话）
+
+- **单机、单会话、串行**：没有并发、取消、子代理委派（AGT-05/08 只立条款）。
+- **剧本演员**：默认写手/验收员是确定性脚本，演示机制不演示智能。
+- **审批是记名，不是密码学签名**：不可抵赖性本批不承诺。
+- **回滚是硬回滚**：会丢掉会话分支上未提交的改动（补丁物件仍在账本物件库里）。
+- **账本无时间戳**（为了确定性）；真实耗时需另记旁路日志。
+- **只改克隆**：不推远程、不碰原仓；接真仓的「推送/开 PR」不在本批。
+
+---
+
+## 下一步
+
+1. 真模型联调（两个不同供应商），跑 `experiments/exp-runtime-ab/` 的对照实验。
+2. 并发与取消（AGT-05/08 转执法）。
+3. 与仓里既有门禁的关系：运行时只跑廉价不变量，法源仓的 17 道门照旧。

@@ -1,0 +1,47 @@
+# 代理工牌（数据件，加载即验）
+# 三件齐（ONT-10 精神）：charter＝章程（职责与禁区）／执行参数（provider/model/tools/budget/max_turns）
+# / 验收在计划里挂（plan.toml 的 gate）。改工牌＝改数据，不改代码。
+#
+# 默认是剧本演员（scripted，离线）；实验跑真模型时 run_arm.py 会把 provider/model
+# 两行改写成 openai-compatible + SIH_MODEL，其它字段原样保留——所以这里的
+# charter 与 tools 对真模型同样有效。
+
+[agent.writer]
+charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
+更不要通读测试文件）。用 propose_patch 的 old/new 做唯一片段替换（old 必须逐字来自文件、
+且只出现一次）。不要调用 apply_patch，不要提交。提完补丁就 final，说清改了什么。"""
+provider = "scripted-writer"
+model = "demo"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
+budget = { calls = 30, tokens = 300000 }
+max_turns = 10
+
+# B 臂专用：同一个代理既写又验（用来量「没有独立验收」的代价）。
+[agent.writer_self]
+charter = """你是自验工：既改又验。调查阶段只读和提补丁（不要跑测试）；验收阶段跑 run_tests，
+然后必须调用 report_verdict(verdict="pass" 或 "fail", reason="...")，最后 final。
+不要调用 apply_patch，不要提交。"""
+provider = "scripted-self"
+model = "demo"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch", "run_tests",
+         "report_verdict"]
+budget = { calls = 40, tokens = 400000 }
+max_turns = 12
+
+[agent.applier]
+charter = "落盘员：只做一件事——把已批准的补丁写进当前分支、把已批准的树提交；没有审批不许提交。"
+provider = "scripted-writer"
+model = "demo"
+tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
+budget = { calls = 8, tokens = 100 }
+max_turns = 1
+
+[agent.verifier]
+charter = """你是验收员。只跑 run_tests，不改文件、不修代码。需要看代码时用 read_file 的
+start/end，不要通读大文件。跑完测试后必须调用
+report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结果。"""
+provider = "scripted-verifier"
+model = "demo"
+tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
+budget = { calls = 20, tokens = 200000 }
+max_turns = 6

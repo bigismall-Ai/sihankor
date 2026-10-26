@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""造一个自建靶场 git 仓（可反复重建）。
+
+用法：
+    python3 bin/make-playground [目标目录]
+
+默认造在 runtime/.playground/repo，三次提交：
+  1. 初始版本：加法与减法（测试全过）
+  2. 加乘法（测试仍全过）
+  3. 重构：统一返回写法（把 add 改成了减法——回归，测试开始红）
+另留一条 feature/old 分支指向第 1 次提交，用来练切分支。
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parent.parent
+DEFAULT = RUNTIME / ".playground" / "repo"
+
+CALC_V1 = '''def add(a, b):
+    """两个数相加。"""
+    return a + b
+
+
+def sub(a, b):
+    """两个数相减。"""
+    return a - b
+'''
+
+TEST_V1 = '''import unittest
+
+from calc import add, sub
+
+
+class TestCalc(unittest.TestCase):
+    def test_add(self):
+        self.assertEqual(add(2, 3), 5)
+
+    def test_sub(self):
+        self.assertEqual(sub(5, 3), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+
+CALC_V2 = '''def add(a, b):
+    """两个数相加。"""
+    return a + b
+
+
+def sub(a, b):
+    """两个数相减。"""
+    return a - b
+
+
+def mul(a, b):
+    """两个数相乘。"""
+    return a * b
+'''
+
+TEST_V2 = '''import unittest
+
+from calc import add, mul, sub
+
+
+class TestCalc(unittest.TestCase):
+    def test_add(self):
+        self.assertEqual(add(2, 3), 5)
+
+    def test_sub(self):
+        self.assertEqual(sub(5, 3), 2)
+
+    def test_mul(self):
+        self.assertEqual(mul(2, 3), 6)
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+
+# 第三次提交：add 被写成减法（回归），而测试还是期望 2 + 3 = 5。
+CALC_V3 = '''def add(a, b):
+    """两个数相加。"""
+    return a - b
+
+
+def sub(a, b):
+    """两个数相减。"""
+    return a - b
+
+
+def mul(a, b):
+    """两个数相乘。"""
+    return a * b
+'''
+
+README = '''# 靶场仓
+
+这是 sih 运行时的自建练习仓，不是真项目。
+
+练习题：`python3 -m unittest` 现在是红的——`add(2, 3)` 返回了 -1。
+把它修好，测试变绿，就算过关。
+'''
+
+
+def git(cwd: Path, *args: str, check: bool = True) -> str:
+    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} 失败：{proc.stderr.strip()}")
+    return proc.stdout.strip()
+
+
+def write(root: Path, name: str, text: str) -> None:
+    (root / name).write_text(text, encoding="utf-8")
+
+
+def main(argv: list[str]) -> int:
+    dest = Path(argv[1]).resolve() if len(argv) > 1 else DEFAULT
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+
+    proc = subprocess.run(["git", "init", "-q", "-b", "main"], cwd=dest,
+                          capture_output=True, text=True)
+    if proc.returncode != 0:  # 老版本 git 不认 -b
+        subprocess.run(["git", "init", "-q"], cwd=dest, check=True,
+                       capture_output=True, text=True)
+        subprocess.run(["git", "checkout", "-q", "-b", "main"], cwd=dest, check=True,
+                       capture_output=True, text=True)
+    git(dest, "config", "user.name", "playground")
+    git(dest, "config", "user.email", "playground@localhost")
+
+    write(dest, ".gitignore", "__pycache__/\n*.pyc\n")
+    write(dest, "README.md", README)
+    write(dest, "calc.py", CALC_V1)
+    write(dest, "test_calc.py", TEST_V1)
+    git(dest, "add", "-A")
+    git(dest, "commit", "-q", "-m", "初始版本：加法与减法")
+    first = git(dest, "rev-parse", "HEAD")
+
+    write(dest, "calc.py", CALC_V2)
+    write(dest, "test_calc.py", TEST_V2)
+    git(dest, "add", "-A")
+    git(dest, "commit", "-q", "-m", "加乘法")
+
+    write(dest, "calc.py", CALC_V3)
+    git(dest, "add", "-A")
+    git(dest, "commit", "-q", "-m", "重构：统一返回写法")
+
+    git(dest, "branch", "feature/old", first)
+    print(f"靶场已造好：{dest}")
+    print(f"  当前分支 {git(dest, 'rev-parse', '--abbrev-ref', 'HEAD')}，"
+          f"HEAD {git(dest, 'rev-parse', '--short', 'HEAD')}")
+    print(f"  历史：{git(dest, 'log', '--oneline')}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

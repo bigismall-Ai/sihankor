@@ -1,0 +1,352 @@
+"""最小切片的负例与正例（跑法见 runtime/README.md）。
+
+正例：写手提补丁 → 打进会话分支 → 独立验收 → 人签提交 → 可重放、可回滚。
+负例：未登记工具（含 push）、越权落盘、自证、预算越界、批完又改树、
+账本篡改、物件篡改、验收不过仍想提交、计划成环——每条都必须红。
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RUNTIME))
+
+from sihruntime.artifacts import Artifacts  # noqa: E402
+from sihruntime.canon import canonical_json  # noqa: E402
+from sihruntime.devices import PLATES  # noqa: E402
+from sihruntime.engine import Engine, EngineError  # noqa: E402
+from sihruntime.gateway import ApprovalRequired, Gateway, Reject  # noqa: E402
+from sihruntime.ledger import Ledger, LedgerError  # noqa: E402
+from sihruntime.policy import PolicyError, load_agents, load_plan  # noqa: E402
+from sihruntime.providers import OpenAICompatible  # noqa: E402
+
+AGENTS = {
+    "writer": {
+        "id": "writer", "charter": "写手", "provider": "scripted-writer", "model": "demo",
+        "tools": ["read_file", "propose_patch"], "budget": {"calls": 10, "tokens": 1000},
+        "max_turns": 4,
+    },
+    "verifier": {
+        "id": "verifier", "charter": "验收员", "provider": "scripted-verifier", "model": "demo",
+        "tools": ["read_file", "run_tests"], "budget": {"calls": 10, "tokens": 1000},
+        "max_turns": 4,
+    },
+    "applier": {
+        "id": "applier", "charter": "落盘员", "provider": "scripted-writer", "model": "demo",
+        "tools": ["apply_patch", "git_tree", "git_commit", "git_rollback"],
+        "budget": {"calls": 6, "tokens": 100}, "max_turns": 1,
+    },
+}
+
+
+def _git(cwd: Path, *args: str) -> str:
+    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr)
+    return proc.stdout.strip()
+
+
+def _make_repo(tmp: Path, expect: int = 5) -> Path:
+    repo = tmp / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.name", "fixture")
+    _git(repo, "config", "user.email", "fixture@localhost")
+    (repo / ".gitignore").write_text("__pycache__/\n*.pyc\n", encoding="utf-8")
+    (repo / "calc.py").write_text(
+        "def add(a, b):\n    return a - b\n\n\ndef sub(a, b):\n    return a - b\n",
+        encoding="utf-8")
+    (repo / "test_calc.py").write_text(
+        "import unittest\n\nfrom calc import add, sub\n\n\n"
+        "class TestCalc(unittest.TestCase):\n"
+        "    def test_add(self):\n"
+        f"        self.assertEqual(add(2, 3), {expect})\n\n"
+        "    def test_sub(self):\n"
+        "        self.assertEqual(sub(5, 3), 2)\n\n\n"
+        "if __name__ == '__main__':\n    unittest.main()\n",
+        encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "初始版本（含一个回归）")
+    return repo
+
+
+def _engine(tmp: Path, repo: Path) -> Engine:
+    return Engine(tmp / "run", demo_src=repo)
+
+
+def _gateway(tmp: Path, agents: dict | None = None, allow_self_verify=False,
+             require_approval=True):
+    work = tmp / "work"
+    work.mkdir(exist_ok=True)
+    (work / "calc.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
+    ledger = Ledger(tmp / "ledger.ndjson")
+    artifacts = Artifacts(tmp / "artifacts")
+    return Gateway(ledger, artifacts, agents or AGENTS, work,
+                   allow_self_verify=allow_self_verify,
+                   require_approval=require_approval), ledger
+
+
+class HappyPath(unittest.TestCase):
+    def test_full_arm_commit_and_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            repo = _make_repo(tmp)
+            base = _git(repo, "rev-parse", "HEAD")
+            eng = _engine(tmp, repo)
+            sid = eng.create("修复 add 函数", arm="D")
+
+            st = eng.state(sid)
+            self.assertEqual(st["done"], None)
+            self.assertIsNotNone(st["pending"])
+            self.assertEqual(st["pending"]["tool"], "git_commit")
+            self.assertIn("verify", st["done_steps"])
+
+            eng.approve(sid, st["pending"]["approval_id"], "moc", "测试已独立跑过")
+            st = eng.state(sid)
+            self.assertEqual(st["done"], "completed")
+
+            work = eng.session(sid).work
+            self.assertIn("return a + b", (work / "calc.py").read_text(encoding="utf-8"))
+            self.assertNotEqual(_git(work, "rev-parse", "HEAD"), base)
+            self.assertEqual(_git(work, "rev-parse", "--abbrev-ref", "HEAD"), st["branch"])
+            self.assertEqual(_git(repo, "rev-parse", "HEAD"), base, "原仓不许被碰")
+            self.assertTrue(eng.replay(sid)["ok"])
+
+    def test_arm_c_auto_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="C")
+            st = eng.state(sid)
+            self.assertEqual(st["done"], "completed")
+            events = [ev["type"] for ev in eng.session(sid).ledger.events]
+            self.assertIn("approval.auto_granted", events)
+            self.assertNotIn("approval.requested", events)
+            ev = next(e for e in st["evidence"])
+            self.assertEqual((ev["producer"], ev["subject"]), ("verifier", "writer"))
+
+    def test_arm_b_self_verify(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="B")
+            st = eng.state(sid)
+            self.assertEqual(st["plan"], "fix_bug_self")
+            self.assertEqual(st["done"], "completed")
+            ev = next(e for e in st["evidence"])
+            self.assertEqual(ev["producer"], ev["subject"])
+            self.assertEqual(ev["producer"], "writer_self")
+
+    def test_rollback_to_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="C")
+            base = eng.state(sid)["base_commit"]
+            eng.rollback(sid)
+            work = eng.session(sid).work
+            self.assertEqual(_git(work, "rev-parse", "HEAD"), base)
+            self.assertEqual(_git(work, "status", "--porcelain"), "")
+            self.assertIn("session.rolled_back",
+                          [ev["type"] for ev in eng.session(sid).ledger.events])
+
+    def test_verify_failure_blocks_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            repo = _make_repo(tmp, expect=6)  # 写手的修法救不了这条测试
+            base = _git(repo, "rev-parse", "HEAD")
+            eng = _engine(tmp, repo)
+            sid = eng.create("修复 add 函数", arm="C")
+            st = eng.state(sid)
+            self.assertEqual(st["done"], "failed")
+            self.assertEqual(st["gate"]["verdict"], "fail")
+            work = eng.session(sid).work
+            self.assertEqual(_git(work, "rev-parse", "HEAD"), base, "验收不过不许提交")
+
+
+class Negative(unittest.TestCase):
+    def test_push_is_not_registered(self):
+        self.assertNotIn("git_push", PLATES)
+        with tempfile.TemporaryDirectory() as tmp:
+            gw, _ = _gateway(Path(tmp))
+            with self.assertRaises(Reject) as ctx:
+                gw.invoke("writer", "git_push", {})
+            self.assertEqual(ctx.exception.rule, "AGT-02")
+
+    def test_device_error_is_returned_not_fatal(self):
+        """文件不存在这类设备错要回给模型让它重试，不能一棍子打死整个任务。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            gw, ledger = _gateway(Path(tmp))
+            result = gw.invoke("writer", "read_file", {"path": "nope.py"})
+            self.assertTrue(result.get("rejected"))
+            self.assertIn("不是文件", result["error"])
+            self.assertTrue(any(e["type"] == "tool.rejected" for e in ledger.events))
+
+    def test_writer_cannot_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gw, _ = _gateway(Path(tmp))
+            with self.assertRaises(Reject) as ctx:
+                gw.invoke("writer", "git_commit", {"message": "x", "tree": "y"})
+            self.assertEqual(ctx.exception.rule, "AGT-02")
+
+    def test_self_verification_blocked_in_full_arm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gw, _ = _gateway(Path(tmp))
+            with self.assertRaises(Reject) as ctx:
+                gw.record_evidence("writer", "tests_pass", "pass", "writer", [])
+            self.assertEqual(ctx.exception.rule, "EVI-02")
+
+    def test_self_verification_allowed_in_arm_b(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gw, _ = _gateway(Path(tmp), allow_self_verify=True)
+            eid = gw.record_evidence("writer", "tests_pass", "pass", "writer", [])
+            self.assertTrue(eid.startswith("ev:"))
+
+    def test_budget_exceeded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            agents = dict(AGENTS)
+            agents["writer"] = dict(AGENTS["writer"], budget={"calls": 1, "tokens": 1000})
+            gw, _ = _gateway(Path(tmp), agents)
+            gw.invoke("writer", "read_file", {"path": "calc.py"})
+            with self.assertRaises(Reject) as ctx:
+                gw.invoke("writer", "read_file", {"path": "calc.py"})
+            self.assertEqual(ctx.exception.rule, "AGT-06")
+
+    def test_commit_requires_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gw, _ = _gateway(Path(tmp))
+            with self.assertRaises(ApprovalRequired):
+                gw.invoke("applier", "git_commit", {"message": "x", "tree": "y"})
+
+    def test_approval_binds_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="D")
+            st = eng.state(sid)
+            aid = st["pending"]["approval_id"]
+            eng.approve(sid, aid, "moc", "批这一版", resume=False)
+
+            work = eng.session(sid).work
+            (work / "calc.py").write_text("def add(a, b):\n    return a * b\n", encoding="utf-8")
+            eng.advance(sid)
+            st = eng.state(sid)
+            self.assertIsNotNone(st["pending"])
+            self.assertNotEqual(st["pending"]["approval_id"], aid, "换了树就得重新签")
+
+    def test_ledger_tamper_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="C")
+            path = eng.session(sid).dir / "ledger.ndjson"
+            lines = path.read_text(encoding="utf-8").splitlines()
+            ev = json.loads(lines[3])
+            ev["payload"]["actor"] = "hacker"
+            lines[3] = canonical_json(ev)
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with self.assertRaises(LedgerError):
+                eng.state(sid)
+
+    def test_artifact_tamper_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="C")
+            self.assertTrue(eng.replay(sid)["ok"])
+            s = eng.session(sid)
+            ev = next(e for e in s.ledger.events if e["type"] == "tool.returned")
+            art = s.dir / "artifacts" / f"{ev['payload']['out_hash']}.json"
+            art.write_text(art.read_text(encoding="utf-8").replace("calc", "c4lc"),
+                           encoding="utf-8")
+            self.assertFalse(eng.replay(sid)["ok"])
+
+    def test_plan_cycle_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plan = Path(tmp) / "plan.toml"
+            plan.write_text(
+                "[plan.bad]\n"
+                "[[plan.bad.step]]\nid='a'\nagent='writer'\nneeds=['b']\n"
+                "[[plan.bad.step]]\nid='b'\nagent='writer'\nneeds=['a']\n",
+                encoding="utf-8")
+            agents = load_agents(RUNTIME / "agents" / "agents.toml")
+            with self.assertRaises(PolicyError):
+                load_plan(plan, agents)
+
+
+class ProviderPort(unittest.TestCase):
+    def test_tool_call_mapping(self):
+        seen = {}
+
+        def fake(url, headers, payload):
+            seen.update({"url": url, "headers": headers, "payload": payload})
+            return {
+                "choices": [{"message": {"tool_calls": [{
+                    "function": {"name": "read_file", "arguments": "{\"path\": \"calc.py\"}"}
+                }]}}],
+                "usage": {"total_tokens": 42},
+            }
+
+        provider = OpenAICompatible("http://x/v1", "k", "m", transport=fake)
+        resp = provider.complete({"agent": "writer", "charter": "c", "task": "t",
+                                  "history": [], "tools": ["read_file"]})
+        self.assertEqual(seen["url"], "http://x/v1/chat/completions")
+        self.assertEqual(seen["headers"]["Authorization"], "Bearer k")
+        self.assertEqual(seen["payload"]["model"], "m")
+        self.assertIn("tools", seen["payload"])
+        self.assertEqual(resp["action"], "tool")
+        self.assertEqual(resp["tool"], "read_file")
+        self.assertEqual(resp["args"]["path"], "calc.py")
+        self.assertEqual(resp["usage"]["tokens"], 42)
+
+    def test_final_mapping(self):
+        def fake(url, headers, payload):
+            return {"choices": [{"message": {"content": "done"}}],
+                    "usage": {"total_tokens": 10}}
+
+        provider = OpenAICompatible("http://x/v1", "k", "m", transport=fake)
+        resp = provider.complete({"agent": "w", "charter": "c", "task": "t",
+                                  "history": [], "tools": []})
+        self.assertEqual(resp["action"], "final")
+        self.assertEqual(resp["text"], "done")
+
+    def test_empty_tools_omitted(self):
+        seen = {}
+
+        def fake(url, headers, payload):
+            seen.update(payload)
+            return {"choices": [{"message": {"content": "ok"}}]}
+
+        provider = OpenAICompatible("http://x/v1", "k", "m", transport=fake)
+        provider.complete({"agent": "w", "charter": "c", "task": "t",
+                           "history": [], "tools": []})
+        self.assertNotIn("tools", seen)
+
+
+class EngineGuards(unittest.TestCase):
+    def test_empty_task_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = Engine(Path(tmp) / "run")
+            with self.assertRaises(EngineError):
+                eng.create("   ")
+
+    def test_unknown_plan_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = Engine(Path(tmp) / "run")
+            with self.assertRaises(EngineError):
+                eng.create("修 bug", plan_id="nope")
+
+    def test_arm_a_not_in_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = Engine(Path(tmp) / "run")
+            with self.assertRaises(EngineError):
+                eng.create("修 bug", arm="A")
+
+
+if __name__ == "__main__":
+    unittest.main()

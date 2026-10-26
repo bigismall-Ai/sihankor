@@ -1,0 +1,59 @@
+# 小队计划（装配册）——谁先干、谁依赖谁、谁挂验收门。
+# 步骤两种：代理步（有 provider，走模型）／工具步（有 tool，直接调设备）。
+# 依赖不成环；步骤 id 计划内唯一；agent 与 tool 必须在册。
+
+[plan.fix_bug]
+description = "修一个已定位的 bug：写手提补丁 → 打进沙箱分支 → 独立验收 → 人签提交"
+
+[[plan.fix_bug.step]]
+id = "investigate"
+agent = "writer"
+needs = []
+
+[[plan.fix_bug.step]]
+id = "apply"
+agent = "applier"
+tool = "apply_patch"
+needs = ["investigate"]
+uses_proposal = true
+
+[[plan.fix_bug.step]]
+id = "verify"
+agent = "verifier"
+needs = ["apply"]
+gate = "tests_pass"
+
+[[plan.fix_bug.step]]
+id = "commit"
+agent = "applier"
+tool = "git_commit"
+needs = ["verify"]
+args = { message = "fix: {task}（会话 {session}）" }
+
+[plan.fix_bug_self]
+description = "B 臂：同一个人又写又验（自证不拦），用来量没有独立验收的代价"
+
+[[plan.fix_bug_self.step]]
+id = "investigate"
+agent = "writer_self"
+needs = []
+
+[[plan.fix_bug_self.step]]
+id = "apply"
+agent = "applier"
+tool = "apply_patch"
+needs = ["investigate"]
+uses_proposal = true
+
+[[plan.fix_bug_self.step]]
+id = "verify"
+agent = "writer_self"
+needs = ["apply"]
+gate = "tests_pass"
+
+[[plan.fix_bug_self.step]]
+id = "commit"
+agent = "applier"
+tool = "git_commit"
+needs = ["verify"]
+args = { message = "fix: {task}（会话 {session}）" }

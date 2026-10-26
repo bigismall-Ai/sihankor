@@ -1,0 +1,256 @@
+"""网关——唯一的副作用点。
+
+所有工具调用、模型调用、证据落账都必须从这里过。网关不发明规矩，只执法
+（条款号对应 runtime/law/agent-runtime.toml 草案）：
+
+  AGT-01 代理必有章程：没有在册代理身份，一律拒。
+  AGT-02 工具必在铭牌：未登记／越权的工具，一律拒。
+  AGT-03 每步必入账：调用前后各一条事件；设备报错也留 rejected 行。
+  AGT-06 预算不可越：调用次数与 token 双预算，事前拦。
+  AGT-10 副作用须人签：risk=packet 的动作绑定「动作哈希」审批，批一次只放行这一件。
+  EVI-02 生产者不得自证：出证据的人不能是担断言的人。
+  ONT-24 纯设备不缩小不确定度：出口 unc 不得低于入口。
+
+账本只记引用（EVI-03）：工具产出大块内容进物件库，账本记 out_hash。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from .canon import canonical_json, sha16
+from .devices import IMPL, PLATES
+from .providers import ProviderError
+
+
+class Reject(Exception):
+    def __init__(self, rule: str, detail: str):
+        self.rule, self.detail = rule, detail
+        super().__init__(f"[{rule}] {detail}")
+
+
+class ApprovalRequired(Exception):
+    def __init__(self, approval_id: str, request: dict):
+        self.approval_id = approval_id
+        self.request = request
+        super().__init__(f"待审批 {approval_id}")
+
+
+class Gateway:
+    def __init__(self, ledger, artifacts, agents: dict[str, dict], workroot: Path,
+                 allow_self_verify: bool = False, require_approval: bool = True):
+        self.ledger = ledger
+        self.artifacts = artifacts
+        self.agents = agents
+        self.workroot = Path(workroot)
+        self.allow_self_verify = allow_self_verify
+        self.require_approval = require_approval
+        self.unc_in: dict[str, float] = {}
+
+    # ---- 身份与预算 ----
+    def _agent(self, actor: str) -> dict:
+        agent = self.agents.get(actor)
+        if agent is None:
+            raise Reject("AGT-01", f"代理 {actor} 没有章程，不许开工")
+        return agent
+
+    def _plate(self, tool: str) -> dict:
+        plate = PLATES.get(tool)
+        if plate is None:
+            raise Reject("AGT-02", f"工具 {tool} 不在铭牌册")
+        return plate
+
+    def _count(self, event_type: str, actor: str) -> int:
+        return sum(1 for ev in self.ledger.events
+                   if ev["type"] == event_type and ev["payload"].get("actor") == actor)
+
+    def _spent_tokens(self, actor: str) -> int:
+        return sum(int(ev["payload"].get("tokens", 0)) for ev in self.ledger.events
+                   if ev["type"] == "model.responded" and ev["payload"].get("actor") == actor)
+
+    # ---- 审批 ----
+    def _granted_actions(self) -> set[str]:
+        return {ev["payload"]["action_hash"] for ev in self.ledger.events
+                if ev["type"] in ("approval.granted", "approval.auto_granted")}
+
+    def _requested_ids(self) -> set[str]:
+        return {ev["payload"]["approval_id"] for ev in self.ledger.events
+                if ev["type"] == "approval.requested"}
+
+    def pending_approvals(self) -> list[dict]:
+        granted = self._granted_actions()
+        out = []
+        for ev in self.ledger.events:
+            if ev["type"] != "approval.requested":
+                continue
+            p = ev["payload"]
+            if p["action_hash"] not in granted:
+                out.append(p)
+        return out
+
+    def grant(self, approval_id: str, by: str, reason: str) -> dict:
+        if not by.strip():
+            raise Reject("AGT-10", "审批必须记名")
+        pending = {p["approval_id"]: p for p in self.pending_approvals()}
+        req = pending.get(approval_id)
+        if req is None:
+            raise Reject("AGT-10", f"没有待批事项：{approval_id}")
+        return self.ledger.append("approval.granted", {
+            "approval_id": approval_id,
+            "action_hash": req["action_hash"],
+            "by": by,
+            "reason": reason,
+        })
+
+    # ---- 工具调用 ----
+    def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
+               step: str = "") -> dict:
+        agent = self._agent(actor)
+        plate = self._plate(tool)
+        if tool not in agent["tools"]:
+            raise Reject("AGT-02", f"{actor} 无权调用 {tool}（工牌上没写）")
+        if self._count("tool.invoked", actor) >= int(agent["budget"]["calls"]):
+            raise Reject("AGT-06", f"{actor} 调用次数超预算")
+
+        args_hash = sha16(canonical_json({"tool": tool, "args": args}))
+        if plate["risk"] == "packet" and args_hash not in self._granted_actions():
+            if not self.require_approval:
+                self.ledger.append("approval.auto_granted", {
+                    "approval_id": "ap:" + args_hash[:12],
+                    "action_hash": args_hash,
+                    "actor": actor,
+                    "tool": tool,
+                    "args": args,
+                    "by": "auto",
+                    "reason": "本臂不设人签（对照实验）",
+                })
+            else:
+                approval_id = "ap:" + args_hash[:12]
+                if approval_id not in self._requested_ids():
+                    self.ledger.append("approval.requested", {
+                        "approval_id": approval_id,
+                        "action_hash": args_hash,
+                        "actor": actor,
+                        "tool": tool,
+                        "args": args,
+                        "args_digest": sha16(canonical_json(args)),
+                    })
+                raise ApprovalRequired(approval_id, {
+                    "approval_id": approval_id,
+                    "action_hash": args_hash,
+                    "actor": actor,
+                    "tool": tool,
+                    "args": args,
+                })
+
+        self.ledger.append("tool.invoked", {
+            "actor": actor,
+            "tool": tool,
+            "args_ref": self.artifacts.put(args),
+            "args_hash": args_hash,
+            "turn": turn,
+            "step": step,
+        })
+        try:
+            result = IMPL[tool](self.workroot, **args)
+        except Exception as exc:  # 设备报错也留痕（AGT-03）
+            error = {"error": str(exc)[:300], "tool": tool, "rejected": True}
+            self.ledger.append("tool.rejected", {
+                "actor": actor, "tool": tool, "args_hash": args_hash,
+                "out_hash": self.artifacts.put(error),
+                "rule": "AGT-03", "detail": str(exc)[:200], "step": step,
+            })
+            return error
+
+        unc_in = self.unc_in.get(actor, 0.0)
+        unc_out = max(unc_in, float(result.get("unc", 0.0)))
+        if not plate["effect"] and unc_out < unc_in:
+            raise Reject("ONT-24", f"{tool} 是纯设备却缩小了不确定度")
+
+        out_hash = self.artifacts.put(result)
+        self.ledger.append("tool.returned", {
+            "actor": actor,
+            "tool": tool,
+            "args_hash": args_hash,
+            "out_hash": out_hash,
+            "unc": unc_out,
+            "step": step,
+            "summary": self._summary(tool, result),
+        })
+        return result
+
+    @staticmethod
+    def _summary(tool: str, result: dict) -> dict:
+        if tool == "read_file":
+            return {"path": result["path"], "bytes": result["bytes"], "sha": result["sha"]}
+        if tool == "search":
+            return {"pattern": result["pattern"], "count": result["count"]}
+        if tool == "propose_patch":
+            return {"path": result["path"], "kind": result.get("kind"),
+                    "changed": result["changed"],
+                    "old_sha": result["old_sha"], "new_sha": result["new_sha"]}
+        if tool == "apply_patch":
+            return {"path": result["path"], "applied": result["applied"],
+                    "new_sha": result["new_sha"]}
+        if tool == "run_tests":
+            return {"passed": result["passed"], "returncode": result["returncode"],
+                    "output_sha": result["output_sha"]}
+        return {}
+
+    # ---- 模型调用 ----
+    def model_call(self, actor: str, turn: int, provider, request: dict) -> dict:
+        agent = self._agent(actor)
+        estimate = int(request.get("estimate_tokens", 200))
+        if self._spent_tokens(actor) + estimate > int(agent["budget"]["tokens"]):
+            raise Reject("AGT-06", f"{actor} token 预算不够了")
+        self.ledger.append("model.requested", {
+            "actor": actor,
+            "turn": turn,
+            "ctx_hash": sha16(canonical_json(request)),
+            "estimate_tokens": estimate,
+        })
+        try:
+            response = provider.complete(request)
+        except (ProviderError, Exception) as exc:  # noqa: BLE001 - 端口故障一律留痕
+            self.ledger.append("model.failed", {
+                "actor": actor, "turn": turn, "error": str(exc)[:200],
+            })
+            raise Reject("AGT-05", f"模型调用失败：{exc}") from exc
+        tokens = int(response.get("usage", {}).get("tokens", estimate))
+        unc = float(response.get("unc", 0.0))
+        self.unc_in[actor] = unc
+        self.ledger.append("model.responded", {
+            "actor": actor,
+            "turn": turn,
+            "action": response.get("action"),
+            "tokens": tokens,
+            "unc": unc,
+            "response_hash": sha16(canonical_json(response)),
+        })
+        return response
+
+    # ---- 证据与门 ----
+    def record_evidence(self, producer: str, claim: str, verdict: str,
+                        subject: str, refs: list[str]) -> str:
+        self._agent(producer)
+        if producer == subject and not self.allow_self_verify:
+            raise Reject("EVI-02", f"{producer} 不能给自己出证据")
+        if verdict not in ("pass", "fail", "unknown"):
+            raise Reject("EVI-01", f"证据判定越界：{verdict}")
+        payload = {
+            "claim": claim,
+            "verdict": verdict,
+            "producer": producer,
+            "subject": subject,
+            "refs": refs,
+        }
+        evidence_id = "ev:" + sha16(canonical_json(payload))
+        self.ledger.append("evidence.produced", {"id": evidence_id, **payload})
+        return evidence_id
+
+    def evaluate_gate(self, gate: str, verdict: str, evidence_refs: list[str]) -> str:
+        if verdict not in ("pass", "fail", "unknown"):
+            raise Reject("EVI-01", f"门判定越界：{verdict}")
+        self.ledger.append("gate.evaluated", {
+            "gate": gate, "verdict": verdict, "evidence": evidence_refs,
+        })
+        return verdict

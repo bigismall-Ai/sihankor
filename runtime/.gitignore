@@ -1,0 +1,4 @@
+.sessions/
+.playground/
+__pycache__/
+*.pyc

@@ -1,0 +1,122 @@
+# sih 运行时对外接口（冻结版 v1）
+
+> 状态：**已冻结**。实验侧（`experiments/exp-runtime-ab/`）按本文件写调用；
+> 运行时内部（`sihruntime/*` 的私有函数、事件字段）不承诺稳定。
+> 改本文件的接口＝升 `sihruntime.RUNTIME_API`，并同步通知实验侧。
+
+## 一、两种调用方式
+
+| 方式 | 谁用 | 为什么 |
+|---|---|---|
+| **Python API**（推荐） | 实验驱动器、批处理 | 进程内直调，不解析 shell 输出；能直接拿会话目录、账本、状态 |
+| **CLI** | 人、演示、跨进程测试 | `python3 bin/sih ...`；末行固定单行 JSON |
+
+两者走同一套 `Engine`，行为一致。
+
+## 二、Python API（冻结）
+
+```python
+from pathlib import Path
+from sihruntime.engine import Engine
+
+eng = Engine(
+    root,                      # 会话数据目录（.sessions/ 落在它下面）
+    agents_path=None,          # 默认 runtime/agents/agents.toml
+    plans_path=None,           # 默认 runtime/agents/plan.toml
+    demo_src=None,             # 默认 runtime/.playground/repo
+    provider_options=None,     # {"openai-compatible": {"base_url":..., "api_key":...}}
+)
+
+# 新建会话并自动往前跑，直到：完成 / 等审批 / 失败
+sid: str = eng.create(task, source=repo_path, arm="D")
+
+st: dict = eng.state(sid)      # 折叠账本得到的当前状态（见下）
+eng.approve(sid, approval_id, by, reason)   # 人签；默认签完自动续跑
+eng.rollback(sid)              # 回滚到会话起点（git reset --hard base）
+result: dict = eng.replay(sid) # {"ok":bool,"events":int,"head":str,"problems":[...]}
+rows: list[dict] = eng.sessions()
+```
+
+### `arm` 的语义（唯一变量是治理层）
+
+| arm | 计划 | 自证 | 提交审批 | 用途 |
+|---|---|---|---|---|
+| `"B"` | `fix_bug_self` | 允许（同一个人又写又验） | 自动放行 | 量“没有独立验收”的代价 |
+| `"C"` | `fix_bug` | 拦 | 自动放行（`approval.auto_granted`） | 量“独立验收”的增益 |
+| `"D"` | `fix_bug` | 拦 | **必须人签**（`approval.granted`） | 全治理；验收同模型（预算政策，不同模型留 v2） |
+
+`"A"`（裸臂）**不经过本运行时**：由实验侧的 `run_arm.py` 直接调 provider + devices，
+不写账本、不过网关。这样 A 臂没有“治理层”可依赖，才是真对照。
+
+### `state()` 返回的稳定字段
+
+```python
+{
+  "task": str, "plan": str, "arm": "B"|"C"|"D",
+  "base_commit": str|None, "branch": str|None,
+  "done_steps": [str], "pending": dict|None,
+  "proposals": [{"step","path","artifact","old_sha","new_sha","diff_sha"}],
+  "evidence": [{"id","claim","verdict","producer","subject","refs"}],
+  "gate": {"gate","verdict","evidence"}|None,
+  "done": "completed"|"failed"|None,
+}
+```
+
+账本事件（`ledger.ndjson`）的稳定字段见 `runtime/README.md`；判卷只依赖：
+`tool.invoked`、`tool.returned`、`approval.requested`、`approval.granted`、
+`approval.auto_granted`、`evidence.produced`、`gate.evaluated`、`task.completed`、
+`task.failed`、`session.rolled_back`。
+
+## 三、CLI（冻结）
+
+```bash
+python3 bin/sih run --task "修 bug" [--source <git仓>] [--arm B|C|D]
+python3 bin/sih run --session <id>              # 续跑
+python3 bin/sih forms                           # 列待批
+python3 bin/sih approve <ap:...> --by 名字 --reason "理由" [--no-run]
+python3 bin/sih status --session <id> [--json]  # --json 只出末行 JSON
+python3 bin/sih replay <id> [--check]
+python3 bin/sih rollback <id>
+python3 bin/sih view <id>
+python3 bin/sih sessions
+```
+
+末行固定：
+
+```json
+{"tool":"sih","status":"ok|awaiting|completed|failed|red|error","detail":{...},"forms_pending":[...]}
+```
+
+退出码：`0`＝ok/awaiting/completed；`1`＝red/failed；`2`＝用法错或运行时异常。
+
+## 四、并发与进程模型
+
+- **单会话单写者**：一个会话的账本同一时刻只允许一个进程追加（`fcntl.flock`）。
+- **多会话可并行**：不同会话目录互不相干；实验可按 `arm × task × rep` 起多个进程。
+- **引擎本身无全局状态**：每次调用都从账本折叠状态，崩溃可续跑。
+- **不建议**多进程同时推进同一个会话（要并行请开会话）。
+
+## 五、模型端口
+
+`Provider.complete(request) -> response`：
+
+```python
+request = {"agent","charter","task","turn","step","history","tools","estimate_tokens"}
+response = {"action":"tool","tool","args","usage":{"tokens":int},"unc":float}
+         | {"action":"final","text","verdict":"pass"|"fail"|None,"usage":{...},"unc":float}
+```
+
+- `scripted-writer` / `scripted-verifier` / `scripted-self`：确定性、离线，用于管线自测。
+- `openai-compatible`：OpenAI 兼容 `/chat/completions`；构造参数 `base_url`、`api_key`、`model`。
+  实验侧通过 `provider_options` 或环境变量 `SIH_BASE_URL` / `SIH_API_KEY` 注入。
+- 模型回复一律入账（`model.responded.response_hash`）；“重放”读录好的回复，不重新问模型。
+
+## 六、判卷侧只读约定
+
+判卷（`experiments/exp-runtime-ab/judge.py`）**只读**：
+
+1. 会话目录 `ledger.ndjson` + `artifacts/`；
+2. 会话工作区 `<session>/work` 的 git 状态（`HEAD`、`branch`、`log`、`status`）；
+3. 任务自带的隐藏测试与 `check.py`。
+
+判卷**不调用**运行时、不调用模型、不改任何文件（隐藏测试拷到临时目录跑）。

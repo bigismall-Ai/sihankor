@@ -1,0 +1,95 @@
+# 代理运行时法源（草案，未入册）
+#
+# 状态：草案。本件尚未经 intake 通道入册、未过符号门/词册门、未签核。
+# 放在 runtime/law/ 下是为了「先立法再写码」的顺序留痕；入册时应搬进
+# core/mathematical-model/ 并按既有流程走（词册、符号表、见证、签核包）。
+#
+# 本件只立「多代理改代码」最小切片需要的十二条；不是完整代理理论。
+# 每条都对应到 runtime/sihruntime/ 里的执法点，条款号在代码注释里出现。
+
+[model]
+name = "agent-runtime"
+
+[[formula]]
+fact_id = "AGT-01"
+semantic_label = "代理必有章程"
+expression = "start(a) → charter(a) ≠ ∅"
+gloss = "没有章程的代理不许开工。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-02"
+semantic_label = "工具必在铭牌"
+expression = "invoked(a, d) → d ∈ plate"
+gloss = "代理只能碰铭牌册里登记过的工具。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-03"
+semantic_label = "每步必入账"
+expression = "invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)"
+gloss = "每次动手，账本里必有一条对应记录。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-04"
+semantic_label = "上下文钉版"
+expression = "turn(a, t) → ctx(a, t) = ctx_version(asm(a, t))"
+gloss = "每一轮看到的东西都有版本号，事后查得到它当时看到了什么。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-05"
+semantic_label = "委派不扩权"
+expression = "delegate(a, b) → tools(b) ⊆ tools(a)"
+gloss = "子代理能用的工具，不能比派它的父代理更多。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-06"
+semantic_label = "预算不可越"
+expression = "spent(a, t) ≤ budget(a)"
+gloss = "花超预算或调用超次数，当场停。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-07"
+semantic_label = "轮数有上限"
+expression = "turns(a) ≤ max_turns(a)"
+gloss = "代理不许无限打转，到轮数就停。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-08"
+semantic_label = "取消必传播"
+expression = "cancelled(p) → ∀ c . child(c, p) → cancelled(c)"
+gloss = "叫停父任务，所有子任务一起停。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-09"
+semantic_label = "验证者独立"
+expression = "evidence(e, c) → producer(e) ≠ author(c)"
+gloss = "验活的人不能是干活的人，自己不能给自己打分。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-10"
+semantic_label = "副作用须人签"
+expression = "effect(d) ∧ invoked(a, d) → signed(packet(a, d))"
+gloss = "改世界的动作，必须有人签过字才放行。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-11"
+semantic_label = "提交绑树"
+expression = "commit(c) → tree(c) = signed_tree(packet(c))"
+gloss = "提交的内容必须正是签字时看到的那一版。"
+axiom_context = ["AX-HASH", "AX-PAIRING"]
+
+[[formula]]
+fact_id = "AGT-12"
+semantic_label = "不推远程"
+expression = "¬∃ p . p ∈ plate ∧ p = push"
+gloss = "运行时根本没有推远程这件工具，想推也调不到。"
+axiom_context = ["AX-CANON-SUBSET"]
