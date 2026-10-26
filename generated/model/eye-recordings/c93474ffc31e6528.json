@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"草稿说新增公式要带收签流夹具，与提交进仓必须带已签签核包同构：新增/入仓动作都以签核流转物为前置附件。\"}]}",
+  "response_hash": "rh:c93474ffc31e6528",
+  "usage_tokens": 5543
+}

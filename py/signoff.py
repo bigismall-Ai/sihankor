@@ -1602,6 +1602,19 @@ def _dir_digest(*dirs: Path, pattern: str = "*.toml") -> str:
 
 
 def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
+    import os as _os
+    _saved = _os.environ.get("SIH_EYE_OFFLINE")
+    _os.environ["SIH_EYE_OFFLINE"] = "1"   # 夹具隔离（D21 附）：网络眼缺席，不烧真钱不碰私货
+    try:
+        return _fixtures_inner(pol)
+    finally:
+        if _saved is None:
+            _os.environ.pop("SIH_EYE_OFFLINE", None)
+        else:
+            _os.environ["SIH_EYE_OFFLINE"] = _saved
+
+
+def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
     import copy
     import tempfile
 

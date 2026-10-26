@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"草稿把测试用新增公式绑到收签流夹具上，与提交必须带已签签核包才能进仓同构：被接纳件须附带签核前置件。\"},{\"fid\":\"EVI-04\",\"why\":\"收签流夹具作为测试放行条件，与验收门必须消费判过的独立证据同构：门/夹具都以外部签核证据为通过前提。\"},{\"fid\":\"TID-11\",\"why\":\"收签流的核心是逐条收下签收回执，与边上每条回执都要判收下同构：流程收口取决于每条回执被接受。\"}]}",
+  "response_hash": "rh:29ed9fb5968b94ba",
+  "usage_tokens": 10662
+}

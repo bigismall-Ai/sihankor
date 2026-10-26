@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ae5753b437f78627",
+  "raw": "{\"nominations\": [{\"fid\": \"TID-07\", \"why\": \"花费改由上下文复算，正如合拢与否改由重放账本判定：领域从花费/上下文换到闭合/账本，结构都是不靠自报而靠已有记录重算验证。\"}, {\"fid\": \"GRA-02\", \"why\": \"花费按上下文复算与血缘按账本折算同构：都把结论交给既有账本记录来算，不采信主体自报，只是从花费域换到血缘域。\"}]}",
+  "response_hash": "rh:9f5d1d23eddba95a",
+  "usage_tokens": 5378
+}

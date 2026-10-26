@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\": []}",
+  "response_hash": "rh:59b1ef239a3c251d",
+  "usage_tokens": 5792
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "runtime-env",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:b9ab1ede2f26f6dd",
+  "raw": "{\"nominations\":[{\"fid\":\"EVI-03\",\"why\":\"状态里的证据只存引用不存正文，与草稿上下文只记引用、正文外置物件库同构：都是引用替代内联正文。\"},{\"fid\":\"CTX-16\",\"why\":\"超预算输入不得整段内联、须以可解指针加短预览进入上下文，与草稿正文外置、上下文只留引用同构。\"},{\"fid\":\"RT-01\",\"why\":\"公式只认材料规范形指纹而非材料正文，与账本只记版本/引用、正文进物件库同构：消费者只持引用。\"}]}",
+  "response_hash": "rh:d92e14c4a1615cf7",
+  "usage_tokens": 5542
+}

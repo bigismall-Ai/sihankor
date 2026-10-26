@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ae5753b437f78627",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-07\",\"why\":\"草稿要求花费不靠自报而按上下文复算；TID-07 同样不靠声称，用重放账本独立判定合拢与否，结构同为“结果由可重放记录复算”。\"},{\"fid\":\"GRA-02\",\"why\":\"草稿把花费的计算依据落到上下文而非自报；GRA-02 把产出归属落到账本折算而非自称，结构同为“归属/结果由底层记录计算决定”。\"}]}",
+  "response_hash": "rh:008b672f06c52160",
+  "usage_tokens": 5704
+}

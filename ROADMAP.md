@@ -68,3 +68,5 @@
 - D18：eye-llm-judge 端点借 runtime 配置约定（SIH_* 环境变量优先，政策兜底；契约住 eye-policy source_order，录音记来源）——RUL eye-endpoint。
 - D19：eye-policy 兜底端点默认清空（本机私货端口不入仓——8220 是单机配置不是仓资产）；未配置＝闭集缺席「端点未配置」，配 SIH_* 即开眼；endpoint/model 须同空同填。
 - D20：Go 套餐真模型首跑收口——专属路径 /inference/go/openai/v1＋x-opencode-session 头＋模型名全小写；eye 超时 10→90s（推理模型实测小载荷 6s）；AGT-13 大考真题三答案齐（n-gram 挂／剧本过／真 LLM 过且多抓 CTX-16、RT-01 两条同构）。用量校准：单次探针 input≈3.9k（全册一次塞入的固有成本）＋output≈3.2k（推理链占九成，可见答案仅~300）≈7.1k/次＝runtime 单任务的 1/5～1/8；会话预算 8k 恰限一刀；瘦身候办：两段式省 input 但丢跨域召回（不建议）、非推理模型/分意器省 output（正解）。
+- D21：眼位三级来源 env→本地暗格→政策（仓根 eye-secret.local.toml，git 恒忽略、chmod 600）——钥匙落工作树不落 git，本仓任何窗跑 probe/签包眼自动亮；暗格坏了当没配走缺席闭集。实测：无 env 纯暗格供电，AGT-14 草稿撞墙（L1 字面 CTX-10＋LLM 眼另提 TID-07/GRA-02 两条深层同构）。
+- D21 附：SIH_EYE_OFFLINE=1 隔离开关——夹具/自检套此环境网络眼一律缺席（首战实录：暗格点亮真眼后签核夹具发起 90s 真调用炸炉，钩子当场拦下提交）；测试不烧真钱不碰私货，生产路径暗格照常供电（无 env 无 offline 实测 local-file 在场）。

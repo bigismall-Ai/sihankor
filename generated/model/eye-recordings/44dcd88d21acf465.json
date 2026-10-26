@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"草稿的测试新增靠收签流夹具，与进仓提交须带签核包同构：新增/提交前都要过签名收集这一道。\"}]}",
+  "response_hash": "rh:44dcd88d21acf465",
+  "usage_tokens": 9558
+}

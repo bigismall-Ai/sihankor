@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"同构：进入某流程/仓库前必须携带已收齐的签核凭证（收签流夹具 vs 签核包），领域不同但结构都是‘先收签再放行’。\"}]}",
+  "response_hash": "rh:0f0a369953d78809",
+  "usage_tokens": 5109
+}

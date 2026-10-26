@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-10\",\"why\":\"花费不靠自报而按上下文复算，正如产出不靠自称而按账本折算，都是可复算记录压过口头声明。\"},{\"fid\":\"TID-07\",\"why\":\"闭合状态靠重放账本判定，正如产出关系靠账本折算判定，权威都落在账本的可重放记录上。\"},{\"fid\":\"RT-07\",\"why\":\"是否炼过由公式认源料来定，正如谁产出过什么由账本认定，都是身份/关系交给权威记录判。\"}]}",
+  "response_hash": "rh:110a05285f335317",
+  "usage_tokens": 8130
+}

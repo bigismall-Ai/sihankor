@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"都是新增/入仓动作必须以签核流或签核包作为前置门，跨公式册与代码仓。\"},{\"fid\":\"EVI-04\",\"why\":\"都是测试/验收动作必须依赖独立证据或夹具并判过，跨公式新增与组件验收。\"}]}",
+  "response_hash": "rh:bb080f4589401657",
+  "usage_tokens": 6984
+}

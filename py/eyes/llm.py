@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import re
 import urllib.error
 import urllib.request
@@ -66,9 +67,26 @@ class LlmJudge:
         # 端点来源（RUL eye-endpoint）：先借 runtime 自己的配置约定
         # （SIH_BASE_URL/SIH_MODEL/SIH_API_KEY——run_arm 喂真模型的同一套），
         # 没设才退回本政策件的 endpoint/model。一处配置、两家共用。
-        env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
-        env_model = os.environ.get("SIH_MODEL", "").strip()
-        env_key = os.environ.get("SIH_API_KEY", "")
+        import tomllib as _tomllib
+        if os.environ.get("SIH_EYE_OFFLINE") == "1":
+            # 隔离开关（D21 附）：夹具/自检套此环境——网络眼（env 与暗格）一律缺席，
+            # 测试不烧真钱、不依赖机器私货；缺席闭集兜底，probe 不瘫。
+            env_base = env_model = loc_base = loc_model = ""
+            env_key = loc_key = ""
+        else:
+            env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
+            env_model = os.environ.get("SIH_MODEL", "").strip()
+            env_key = os.environ.get("SIH_API_KEY", "")
+            loc = Path(__file__).resolve().parent.parent.parent / "eye-secret.local.toml"
+            loc_base = loc_model = loc_key = ""
+            if loc.is_file():
+                try:
+                    d = _tomllib.loads(loc.read_text(encoding="utf-8")).get("llm", {})
+                    loc_base = str(d.get("base_url", "")).strip().rstrip("/")
+                    loc_model = str(d.get("model", "")).strip()
+                    loc_key = str(d.get("api_key", "")).strip()
+                except Exception:
+                    loc_base = loc_model = loc_key = ""
         pol_base = str(self.llm.get("endpoint", "")).strip().rstrip("/")
         pol_model = str(self.llm.get("model", "")).strip()
         self.api_key = ""
@@ -77,6 +95,8 @@ class LlmJudge:
             self.base, self.model, self.source = "fixture://scripted", "fixture-actor", "fixture"
         elif env_base and env_model:
             self.base, self.model, self.api_key, self.source = env_base, env_model, env_key, "runtime-env"
+        elif loc_base and loc_model:
+            self.base, self.model, self.api_key, self.source = loc_base, loc_model, loc_key, "local-file"
         elif pol_base and pol_model:
             self.base, self.model, self.source = pol_base, pol_model, "policy"
         else:

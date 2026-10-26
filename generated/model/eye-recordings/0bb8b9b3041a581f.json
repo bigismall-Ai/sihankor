@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-04\",\"why\":\"草稿是沿流程逐点收集签的夹具，TID-04 同样是沿流程要求每条边交回执落账，只是把签换成了回执。\"}]}",
+  "response_hash": "rh:0bb8b9b3041a581f",
+  "usage_tokens": 10255
+}
