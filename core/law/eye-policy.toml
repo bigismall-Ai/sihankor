@@ -16,13 +16,14 @@ floor_sim = 0.02                                    # 地板线：定排者第�
 frozen_set = "py/eyes/fixtures/frozen-set.toml"     # 冻结考题组（每批全跑：定排者 diff 零、anchored 按录音）
 
 # LLM 端点与预算上限（eye-llm-judge 的承重配方；premium 档走端点入账录音）。
-# 端点来源（RUL eye-endpoint，D18）：source_order＝SIH_ENV_then_policy——
+# 端点来源（RUL eye-endpoint，D18/D19）：source_order＝SIH_ENV_then_policy——
 #   先读 runtime 自己的配置约定 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY（run_arm 喂真模型同一套），
-#   没设才用下面的 endpoint/model 兜底。一处配置、两家共用；录音记 endpoint_source 溯源。
+#   没设才看下面的 endpoint/model。**默认无端点**（本机专属端点不入仓——克隆者拿到不该是坏的）：
+#   两处都空＝眼睛缺席「端点未配置」，probe 不瘫；要用就配 SIH_* 或在此显式填。录音记 endpoint_source。
 [llm]
 source_order = "SIH_ENV_then_policy"                # 端点来源优先级（契约住数据件）
-endpoint = "http://127.0.0.1:8220/v1"               # 兜底端点（SIH_* 未设时；本地 Q 席）
-model = "qwen27b-v21-mm"
+endpoint = ""                                       # 兜底端点：默认空＝不配不开眼（私货端口不入仓）
+model = ""
 timeout_seconds = 10
 budget_calls = 4                                    # 每场会话预算上限：调用次数
 budget_tokens = 8000                                # 每场会话预算上限：tokens（入账面录音 usage_tokens）

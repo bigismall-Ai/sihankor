@@ -39,7 +39,7 @@ RECORDINGS_DIR = ROOT / "generated" / "model" / "eye-recordings"
 ROLES = ("ranker", "nominator")
 DETERMINISMS = ("deterministic", "anchored")
 COSTS = ("free", "cheap", "premium")
-ABSENT_REASONS = ("端点不可达", "端点报错", "预算上限")
+ABSENT_REASONS = ("端点不可达", "端点报错", "预算上限", "端点未配置")
 REJECTED_REASONS = ("响应不合形",)          # 提名越册理由动态点名 fid，前缀固定
 
 EYE_KEYS = ("id", "role", "determinism", "cost")
@@ -162,11 +162,11 @@ def validate_policy(doc: dict, path: Path = POLICY_PATH) -> None:
     for f in ("endpoint", "model", "timeout_seconds", "budget_calls", "budget_tokens"):
         if f not in llm:
             raise EyeError(f"[llm] 缺 {f}")
-    if not (str(llm["endpoint"]).startswith("http://")
-            or str(llm["endpoint"]).startswith("https://")):
-        raise EyeError(f"[llm] endpoint 须 http(s) 端点，收到 {llm['endpoint']!r}")
-    if not str(llm["model"]).strip():
-        raise EyeError("[llm] model 不得为空")
+    ep = str(llm["endpoint"]).strip()
+    if ep and not (ep.startswith("http://") or ep.startswith("https://")):
+        raise EyeError(f"[llm] endpoint 非空时须 http(s) 端点，收到 {llm['endpoint']!r}")
+    if bool(ep) != bool(str(llm["model"]).strip()):
+        raise EyeError("[llm] endpoint 与 model 须同空同填（默认双空＝无兜底端点）")
     for f in ("timeout_seconds", "budget_calls", "budget_tokens"):
         v = llm[f]
         if not (isinstance(v, int) and not isinstance(v, bool) and v >= 1):

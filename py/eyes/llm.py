@@ -69,12 +69,19 @@ class LlmJudge:
         env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
         env_model = os.environ.get("SIH_MODEL", "").strip()
         env_key = os.environ.get("SIH_API_KEY", "")
-        if env_base and env_model and self.llm.get("source_order", "SIH_ENV_then_policy") == "SIH_ENV_then_policy":
+        pol_base = str(self.llm.get("endpoint", "")).strip().rstrip("/")
+        pol_model = str(self.llm.get("model", "")).strip()
+        self.api_key = ""
+        if transport is not None:
+            # 注入 transport＝夹具/剧本代跑：不要真端点（录音标 fixture）
+            self.base, self.model, self.source = "fixture://scripted", "fixture-actor", "fixture"
+        elif env_base and env_model:
             self.base, self.model, self.api_key, self.source = env_base, env_model, env_key, "runtime-env"
+        elif pol_base and pol_model:
+            self.base, self.model, self.source = pol_base, pol_model, "policy"
         else:
-            self.base = str(self.llm["endpoint"]).rstrip("/")
-            self.model = str(self.llm["model"])
-            self.api_key, self.source = "", "policy"
+            # 默认无端点（私货端口不入仓）：nominate 时按闭集理由缺席
+            self.base, self.model, self.source = "", "", "unconfigured"
         self.calls = 0
         self.tokens = 0
         self.transport = transport or _default_transport
@@ -90,6 +97,8 @@ class LlmJudge:
 
     def nominate(self, query: dict, corpus: list[dict]) -> list[dict]:
         cfg = self.llm
+        if not self.base:
+            raise EyeAbsent("端点未配置")
         if self.calls >= int(cfg["budget_calls"]) or self.tokens >= int(cfg["budget_tokens"]):
             raise EyeAbsent("预算上限")
         raw_response = self.transport(
