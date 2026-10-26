@@ -1,0 +1,10 @@
+{
+  "endpoint": "http://127.0.0.1:8220/v1",
+  "eye": "eye-llm-judge",
+  "fixture": true,
+  "model": "qwen27b-v21-mm",
+  "query_hash": "qh:c8c8544539fce77e",
+  "raw": "{\"nominations\": []}",
+  "response_hash": "rh:beeecb60f23e0519",
+  "usage_tokens": 96
+}

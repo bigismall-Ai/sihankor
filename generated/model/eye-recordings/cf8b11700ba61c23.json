@@ -1,0 +1,10 @@
+{
+  "endpoint": "http://127.0.0.1:8220/v1",
+  "eye": "eye-llm-judge",
+  "fixture": true,
+  "model": "qwen27b-v21-mm",
+  "query_hash": "qh:7b3c4df82f99e9f9",
+  "raw": "{\"nominations\": [{\"fid\": \"EVI-03\", \"why\": \"同构跨域：上下文只记引用与状态只存引用同构（引用换域不换构）\"}]}",
+  "response_hash": "rh:cf8b11700ba61c23",
+  "usage_tokens": 96
+}

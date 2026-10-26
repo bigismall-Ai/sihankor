@@ -1,0 +1,10 @@
+{
+  "endpoint": "http://127.0.0.1:8220/v1",
+  "eye": "eye-llm-judge",
+  "fixture": true,
+  "model": "qwen27b-v21-mm",
+  "query_hash": "qh:e68560468174084c",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-10\", \"why\": \"同构跨域：代理花费按上下文复算与 CTX-10 花费可复算同构\"}]}",
+  "response_hash": "rh:a3f4068575fb484e",
+  "usage_tokens": 96
+}

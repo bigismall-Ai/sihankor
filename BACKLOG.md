@@ -25,7 +25,10 @@
 - [x] 大潮审计三条红线：无政策引用的签／引用过期政策版本／非 auto 档出现 auto（2026-10-22 骨架批，进 gates 第十一道门「核签」：判据——auto 档集合、每档容许变更种类、事件种类闭集、政策指纹——全从政策件读入，代码只求值；原「D4D5 出现 auto」按政策口径改为「非 auto 档出现 auto」，现行＝D0 之外全档）
 - [x] 签核包近邻节＋近邻处置事务＋审计回放（2026-10-24 probe 批落，RUL probe-layers：build_packet 六件套之六 neighbors＝py/probe.py 五层漏斗 L4/L5 合并 topk=8（阈值 0.80 住政策件 [neighbors] 段）；sign 扩 --neighbor 处置三值——distinct（理由地板检查）全文进 human_signed、withdraw 落 signoff_blocked_neighbor 中断提示先撤草稿、escalate 落 neighbor_escalated 包转待人裁红线四豁免；注入防线＝签名时重算热集对表（抹热点重算全套哈希仍拒）；红线六审计回放＝与当前重算对表（无处置／纯空话／后来真重／换装未复审四型负例自证）；政策修订链 [[superseded]] 冻结历史口径——存量 24 事件 24 包零追改零重签照绿）
 - [ ] 待人裁面（escalate 后果）报数扩展：本批 stats 报数（signoff check 的 neighbor_escalated 计数），guide/coverage 面候后续批（RUL probe-layers §七挂账）
-- [ ] L5 语义近邻 v2：分意器换装（真分词＋词向量面替换字符 n-gram 代班）——接口已可插拔（sim_fn＋铭牌＝规格串哈希），换装＝换铭牌审计自动对表（RUL probe-layers §四）；换装批须复审存量带处置事件的近邻面
+- [ ] L5 语义近邻 v2：分意器换装（真分词＋词向量面替换字符 n-gram 代班）——接口已可插拔（插座化后＝换 eye-ngram 实现或另立 ranker 眼＋换规格串，铭牌随换审计自动对表）（RUL probe-layers §四＋eye-socket §六）；换装批须复审存量带处置事件的近邻面
+- [ ] LLM 眼真跑记录音一次（2026-10-24 eye 批立）：eye-llm-judge 端点 127.0.0.1:8220/v1 当批不可达＝全程如实缺席，录音面只留四份 fixture=true 夹具证（剧本演员代跑通路）；候端点上线首跑记 live 录音（fixture=false），此后同查询响应漂移即红（重录走裁定）。
+- [ ] 剧本规则扩员（2026-10-24 eye 批立）：eye-scripted-judge 同构跨域规则现两条（只记引用→EVI-03、花费复算→CTX-10，住 py/eyes/fixtures/scripted-rules.toml）；扩规则＝改数据件随裁定，冻结考题组盯住既有期望——改规则不改考题即红。
+- [ ] cheap 成本档未用（2026-10-24 eye 批立）：成本档闭集 free/cheap/premium，首装三只用 free/premium/free；候第一只 cheap 眼（如本地小模型）落档。
 - [ ] 其余红队绊线：LLM 判官只吃 canon 文本＋冻结样本防漂移；每批事件数硬上限；rollback 计数事件；缺 gloss 与陈旧超 N 批红计数
 
 ## 模型侧欠账（裁定里已记账的）
@@ -89,6 +92,8 @@
 - [x] 干跑与写回面脱节：`INT` 前缀干跑 PASS、`--write` 才崩。已补：前缀归宿前移进检查面（BOOK 无此本即拦）。
 
 ## 清账记录
+
+- 2026-10-24 eye 批（RUL eye-socket，两笔落地）：眼睛插座立制——第一笔 `py/eyes/`（统一接口 nominate(query, corpus)→[{fid,score,why}]＋角色二分：定排者恰一只必须确定性〔非确定注册即加载拒〕、提名者 0..N 允许锚定）＋三眼首装（eye-ngram＝L5 v1 原班迁入行为不变〔自检带榜与旧口径直算逐字节同回归件〕、eye-scripted-judge＝剧本演员规则住 fixtures/scripted-rules.toml、eye-llm-judge＝openai-compatible 借眼提名录音入账）＋配置件 core/law/eye-policy.toml（指纹＝全文哈希、修订链同 signoff-policy、与 [neighbors] 同数双对表不同数即拒载）＋probe 改造（热集＝定排者前 k ∪ 提名追加、--eye 换眼、眼睛清单记缺席）；第二笔冻结考题组 frozen-set.toml 四题每批全跑＋红线六适配（缺 eyes 清单红、清单缺在役眼红、确定眼现场重算对表、anchored 读录音对表）＋裁定 eye-socket.md。验收两硬标准：AGT-13 逼出 EVI-03 进必处置清单（EVI-03 不在 n-gram 前十，由 eye-scripted-judge 追加提名钉进热集，缺其处置即拒签）、AGT-14 仍被 n-gram 榜首命中（CTX-10 0.7859）。LLM 眼端点不可达全程如实缺席（录音面留四份 fixture 夹具证）。signoff-policy 零改动（存量 26 包 26 签零追改）；铁鸟/真机账随 device-plates 哈希换绑重渲（偏差 0）；公式公理零改动零指纹漂移（replay 111/111）。新留候办＝LLM 真跑记录音、剧本规则扩员、cheap 档未用（上方三条）。
 
 - 2026-10-24 CLI 批（RUL cli-registry，两笔落地）：CLI 注册表立制——core/law/cli-registry.toml 承重配方数据件（仓内 23 件 CLI 全数在册＋runtime 指针行 scope="runtime" 未收编，他窗在制不碰）＋共享加载器 py/cli_registry.py（sih／gates／guide 三方同一读法，键闭集校验失败关闭）＋sih 薄壳 py/sih.py（名→注册表转发、参数原样、退出码透传、未知名 2、无参即清单——壳里零私设规则）＋GATES 单一事实源（gates 表改「门名·注册表命令名·固定参数」三元组、路径运行时解析；门与册双向对齐查四型红＋内存负例三型自证；coverage 值守面 gate: 门名真身正则随 GATES 改形机械适配，判据不动）；第二笔 guide 自报 py/guide.py（三层：事实层全机械抽取现数／模板层 core/law/agents-template.toml 指路不抄原文／渲染层双模 --json）＋第十八道「自报」门（册盘对表＝册外幽灵 CLI 即红、usage 机械抄＝改头注释首行不同批改册即红、AGENTS 新鲜度＝手改即红；负例四型自证）＋仓根 AGENTS.md 生成物化首渲进 git（头标勿手改、数字渲染时现抽重渲即换血、渲染不回流＝AGENTS 不进自己的地图）；门数十七→十八；负例实跑记录：翻 in_gates→对齐查红、改 path→门跑失败红、AGENTS 篡 95→96→新鲜度红、幽灵 py/zz_smoke.py→册外红，验毕全还原 git diff 净；存量公式与公理零改动零指纹漂移（identities.tsv 未动、replay 对上）。新留候办＝runtime 收编并子命令化（远期走裁定）、同名 CLI 双门引用（对齐查现禁候裁）。
 - 2026-10-24 阶段四 v1（RUL rust-core-v1）：判卷机核心移植落地——crate 扩五模块（lex 分词／parse 解析／alpha 双规范形／identity 身份派生＋全册重算／boundary law_in＋json_in 进界面）＋bin sihankor-kernel-parity（读六本模型书＋九件公理册，重算 95 条身份与公理版本，出 rust-identities.tsv 带源哈希）；**权威不翻**（身份计算权威仍是 Python，Rust 只证逐字节一致；先假定 Rust 错纪律写进执法面）；向量件 py/kernel_vectors.py 实跑产 generated/model/kernel-vectors.json（95 公式 tier/canon/canon_free/content_parts 原串/identity＋9 公理 version＋512 组 ctx_version 正逆双喂＋退人档 3 例＋公理版本退人半边 2 例），Rust tests/kernel_parity.rs 逐条断言；cargo test 51 例全绿（lib 42〔v1 新 22〕＋kernel_parity 7＋parity 2）；第十七道「内核对表」门 py/kernel_check.py（构建＋重算 95/95 逐行逐字节零差＋双跑确定性＋cargo test＋新鲜度）；负例双证（Rust 占位名 q→Q 漂移注入→门红三路 67 行不一致＋不新鲜＋测试 3 败；向量 canon 篡一空格→新鲜度红）；gates 十七道全绿口径；语法扩展双侧同批纪律预立；本批零分歧（Python 实现与 Lean 证书规格无不符）、零语法改动、公式与公理零指纹漂移。新留候办＝翻权条件（连续多批绿＋向量随批扩＋真需求＋人签裁定）、非 ASCII Nd 数字复刻边界（语料零例，报错不猜）。

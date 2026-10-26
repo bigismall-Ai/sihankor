@@ -630,13 +630,17 @@ _NEIGHBOR_KINDS = frozenset({"added", "expression", "context", "edge"})
 
 
 def _neighbors_section(before: dict, after: dict, changes: list[dict], pol: dict) -> dict:
-    """六件之六·近邻节（RUL probe-layers §二）：对本批动「血」的条目跑 probe 五层漏斗。
+    """六件之六·近邻节（RUL probe-layers §二＋eye-socket §三）：对本批动「血」的条目
+    跑 probe 五层漏斗＋眼睛面。
 
     面＝before 快照（新条目要加入的那个语料世界），排除本批全部动血条目（防跟自己当
-    近邻）；每条收 L4/L5 合并去重 topk（k＝政策 [neighbors].topk），带相似度器铭牌——
-    换装（v2 分意器）即换铭牌哈希，审计对铭牌自动对表。纯求值，只列不判。
+    近邻）；每条收 L4/L5 合并去重 topk（k＝政策 [neighbors].topk）＋热集（定排者前
+    eye-policy hot_k 名 ∪ 各提名者追加提名）＋提名原文（anchored 带响应哈希），带
+    相似度器铭牌与眼睛清单（eye id＋铭牌哈希＋缺席如实记；换装／换眼对铭牌自动对表）。
+    纯求值，只列不判。
     """
     sys.path.insert(0, str(PY))
+    import eyes as eyes_mod
     import probe
 
     excl = sorted({ch["fact_id"] for ch in changes
@@ -644,6 +648,7 @@ def _neighbors_section(before: dict, after: dict, changes: list[dict], pol: dict
     face = probe.face_from_snapshot(before, exclude=frozenset(excl))
     sym_names = probe.load_symbol_names()
     topk = int(pol["neighbors"]["topk"])
+    session = eyes_mod.open_eyes()
     by_fact = []
     for fid in excl:
         cur = after["facts"].get(fid)
@@ -651,10 +656,17 @@ def _neighbors_section(before: dict, after: dict, changes: list[dict], pol: dict
             continue
         texts = sorted(c["text"] for c in after["claims"]
                        if fid in c.get("derived_to", []))
+        parts = {"label": cur["label"], "gloss": cur["gloss"], "claim": ""}
+        if parts["claim"] == "" and texts:
+            parts["claim"] = texts[0]
         text = probe.corpus_text(cur["label"], cur["gloss"], texts)
-        res = probe.probe_one(cur["expression"], text, face, topk, sym_names)
-        by_fact.append({"fact_id": fid, "entries": res["merged"]})
-    return {"sim": probe.SIM_NAMEPLATE, "topk": topk, "by_fact": by_fact}
+        res = probe.probe_one(cur["expression"], text, face, topk, sym_names,
+                              session=session, parts=parts)
+        by_fact.append({"fact_id": fid, "entries": res["merged"],
+                        "hot": res["hot"], "nominations": res["nominations"]})
+    return {"sim": probe.SIM_NAMEPLATE, "topk": topk,
+            "eye_policy": session.version, "eyes": session.report(),
+            "by_fact": by_fact}
 
 
 def _current_face(exclude=frozenset()) -> dict:
@@ -860,16 +872,21 @@ def _why_floor(why: str, pol: dict) -> bool:
 
 
 def _recompute_neighbors(doc: dict, pol: dict, face: dict | None = None,
-                         snap: dict | None = None) -> dict:
-    """注入防线的现算面：对包内动血条目，按当前语料世界重跑 probe 漏斗 L4/L5 合并 topk。
+                         snap: dict | None = None,
+                         session=None) -> dict[str, dict]:
+    """注入防线的现算面：对包内动血条目，按当前语料世界重跑 probe 漏斗＋眼睛面。
 
     snap 缺省＝盘上模型书现读（含动血条目的当前身：表达式／标签／人话／断言）；
-    face 缺省＝由 snap 造面并排除包内动血条目（防跟自己当近邻）；夹具两者皆可注入。
-    返回与包内 neighbors.by_fact 同构的 {fact_id: entries}。
+    face 缺省＝由 snap 造面并排除包内动血条目（防跟自己当近邻）；夹具两者皆可注入；
+    session 缺省＝按 eye-policy 开默认军（夹具可注入）。返回与包内 neighbors.by_fact
+    同构的 {fact_id: {"entries":…, "hot":…, "nominations":…}}。
     """
     sys.path.insert(0, str(PY))
+    import eyes as eyes_mod
     import probe
 
+    if session is None:
+        session = eyes_mod.open_eyes()
     excl = _blood_fids(doc)
     if snap is None:
         snap = repo_snapshot()
@@ -877,18 +894,37 @@ def _recompute_neighbors(doc: dict, pol: dict, face: dict | None = None,
         face = _neighbors_face_from(snap, exclude=frozenset(excl))
     sym_names = probe.load_symbol_names()
     topk = int(pol["neighbors"]["topk"])
-    out: dict[str, list[dict]] = {}
+    out: dict[str, dict] = {}
     for fid in excl:
         cur = snap["facts"].get(fid)
         if cur is None:
-            out[fid] = []
+            out[fid] = {"entries": [], "hot": [], "nominations": []}
             continue
         texts = sorted(c["text"] for c in snap["claims"]
                        if fid in c.get("derived_to", []))
+        parts = {"label": cur["label"], "gloss": cur["gloss"],
+                 "claim": texts[0] if texts else ""}
         text = probe.corpus_text(cur["label"], cur["gloss"], texts)
-        res = probe.probe_one(cur["expression"], text, face, topk, sym_names)
-        out[fid] = res["merged"]
+        res = probe.probe_one(cur["expression"], text, face, topk, sym_names,
+                              session=session, parts=parts)
+        out[fid] = {"entries": res["merged"], "hot": res["hot"],
+                    "nominations": res["nominations"]}
     return out
+
+
+def _packet_hot(nb: dict, pol: dict) -> dict[str, dict]:
+    """包内近邻节的热集（eye 面：row.hot；老形包退 [neighbors] 相对口径）。{fid: entry}。"""
+    hot: dict[str, dict] = {}
+    for row in nb.get("by_fact", []):
+        entries = row.get("entries", [])
+        if isinstance(row.get("hot"), list) and row["hot"]:
+            for h in row["hot"]:
+                if isinstance(h, dict) and h.get("fid"):
+                    hot[h["fid"]] = h
+        else:
+            hot.update(_hot_entries(entries, int(pol["neighbors"]["hot_topk"]),
+                                    float(pol["neighbors"]["floor_sim"])))
+    return hot
 
 
 def _dup_now(doc: dict, snap: dict, face: dict) -> dict[str, list[str]]:
@@ -987,21 +1023,23 @@ def sign_packet(packet_hash: str, by: str, reason: str,
     nb = doc.get("neighbors")
     if (isinstance(nb, dict) and nb.get("sim") is not None
             and doc["policy"].get("version") == pol["_version"]):
-        hot_topk = int(pol["neighbors"]["hot_topk"])
-        floor = float(pol["neighbors"]["floor_sim"])
-        stored_hot: dict[str, dict] = {}
-        for row in nb.get("by_fact", []):
-            for fid, e in _hot_entries(row.get("entries", []), hot_topk, floor).items():
-                stored_hot[fid] = e
+        stored_hot = _packet_hot(nb, pol)
         recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
         recomputed_hot: dict[str, dict] = {}
-        for _fid, entries in recomputed.items():
-            for fid, e in _hot_entries(entries, hot_topk, floor).items():
-                recomputed_hot[fid] = e
+        for _fid, row in recomputed.items():
+            for fid, h in {h.get("fid"): h for h in row.get("hot", [])
+                           if isinstance(h, dict) and h.get("fid")}.items():
+                recomputed_hot[fid] = h
         required = sorted(set(stored_hot) | set(recomputed_hot))
         allowed = set(_listed_entries(nb))
-        for entries in recomputed.values():
-            allowed |= {e["fid"] for e in entries if isinstance(e, dict) and e.get("fid")}
+        for row in nb.get("by_fact", []):
+            allowed |= {n["fid"] for n in row.get("nominations", [])
+                        if isinstance(n, dict) and n.get("fid")}
+        for row in recomputed.values():
+            allowed |= {e["fid"] for e in row.get("entries", [])
+                        if isinstance(e, dict) and e.get("fid")}
+            allowed |= {n["fid"] for n in row.get("nominations", [])
+                        if isinstance(n, dict) and n.get("fid")}
         given = {d["fid"]: d for d in disps}
         unknown = sorted(set(given) - allowed)
         if unknown:
@@ -1016,8 +1054,8 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                 hint = ("（注入防线：包内热集与现算热集不等——塞假／漏报／语料已变，"
                         "重产包或补处置后再签）")
             return {"decision": "REFUSED",
-                    "reason": f"包 {tag} 近邻前 {hot_topk} 名缺处置："
-                              f"{'、'.join(missing)}{hint}"}
+                    "reason": f"包 {tag} 热集（定排者前 {pol['neighbors']['hot_topk']} 名"
+                              f"∪追加提名）缺处置：{'、'.join(missing)}{hint}"}
         voluntary = [d for d in disps if d["fid"] not in set(required)]
         bad_vol = [d for d in voluntary if d["action"] != "distinct"]
         if bad_vol:
@@ -1188,8 +1226,19 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
       三、处置理由为空/纯空话（地板检查）或 action 非 distinct（人签事件只收 distinct）即红；
       四、distinct 而今 L1/L2 现判重（后来真重了）即红。
     夹具可注入 face／snap（世界快照）；缺省＝盘上现况。
+
+    眼睛面（RUL eye-socket §四·红线六适配）：
+      零、现版包缺眼睛清单（eyes）即红；清单缺在役眼（被抹掉的静默缺席）即红；
+      一、deterministic 眼现场重算对表——定排者榜 sim 逐条对（语料文本被改即红）
+          ＋确定提名者提名恰等对表（规则件／语料已变即红）；
+      二、anchored 眼读录音对表——响应哈希入包而录音不在场／指纹不自洽／提名与录音
+          不符即红；包说在场而提名无哈希、包说缺席而有提名即红；
+      三、现算热集（定排者前 k ∪ 追加提名）逐条须有处置——「仍在热集而无处置」即红；
+      四、处置理由为空/纯空话（地板检查）或 action 非 distinct 即红；
+      五、distinct 而今 L1/L2 现判重（后来真重了）即红。
     """
     sys.path.insert(0, str(PY))
+    import eyes as eyes_mod
     import probe
 
     problems: list[str] = []
@@ -1199,8 +1248,30 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
         problems.append(f"事件 {tag} 包内相似度器铭牌 {nb.get('sim')!r} ≠ 现装 "
                         f"{probe.SIM_NAMEPLATE}——换装后老处置未复审（RUL probe-layers §四）")
         return problems
-    hot_topk = int(pol["neighbors"]["hot_topk"])
-    floor = float(pol["neighbors"]["floor_sim"])
+    eye_shaped = isinstance(nb.get("eyes"), list) and bool(nb.get("eyes"))
+    if not eye_shaped:
+        problems.append(f"事件 {tag} 包内近邻节缺眼睛清单（eyes）——现版包必带眼睛清单"
+                        f"（eye id＋铭牌哈希＋缺席如实记，RUL eye-socket）")
+        return problems
+    # —— 眼睛清单查：清单必须罩住当值政策在役名单（抹掉一个提名者让它静默缺席即红）——
+    try:
+        epol = eyes_mod.load_policy()
+        roster_ids = {epol["policy"]["ranker"], *epol["policy"]["nominators"]}
+    except eyes_mod.EyeError as e:
+        return problems + [f"事件 {tag} 眼睛政策不可载：{e}"]
+    listed_ids = {e.get("id") for e in nb["eyes"] if isinstance(e, dict)}
+    gone = sorted(roster_ids - listed_ids)
+    if gone:
+        problems.append(f"事件 {tag} 眼睛清单缺在役眼：{'、'.join(gone)}"
+                        f"（缺席必须如实记「absent」，不许静默抹掉——配置说在役）")
+    listed_by_id = {e.get("id"): e for e in nb["eyes"] if isinstance(e, dict)}
+    det_ids = {eid for eid in listed_ids
+               if eid in eyes_mod.REGISTRY
+               and eyes_mod.REGISTRY[eid].determinism == "deterministic"}
+    anc_ids = {eid for eid in listed_ids
+               if eid in eyes_mod.REGISTRY
+               and eyes_mod.REGISTRY[eid].determinism == "anchored"}
+
     if snap is None:
         snap = repo_snapshot()
     if face is None:
@@ -1211,19 +1282,76 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
                             f"（fail-closed：删公式走 D5 裁定并先了结本签）")
             return problems
     recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
+    # —— deterministic 眼现场重算对表 ——
+    recompute_twice = _recompute_neighbors(doc, pol, face=face, snap=snap)
+    if eyes_mod.canon(recomputed) != eyes_mod.canon(recompute_twice):
+        problems.append(f"事件 {tag} 确定眼双跑 diff 非零（定排者/剧本眼非确定——底线被破）")
+    for row in nb.get("by_fact", []):
+        fid = row.get("fact_id")
+        rr = recomputed.get(fid, {})
+        stored_sims = {e["fid"]: e.get("sim") for e in row.get("entries", [])
+                       if isinstance(e, dict) and e.get("fid")}
+        fresh_sims = {e["fid"]: e.get("sim") for e in rr.get("entries", [])
+                      if isinstance(e, dict) and e.get("fid")}
+        for o in sorted(set(stored_sims) & set(fresh_sims)):
+            if stored_sims[o] != fresh_sims[o]:
+                problems.append(f"事件 {tag} 定排者重算漂移：{o} 包内 sim "
+                                f"{stored_sims[o]:.4f} ≠ 现算 {fresh_sims[o]:.4f}"
+                                f"（语料文本已被改——deterministic 眼现场重算对表）")
+        stored_det = sorted((n.get("fid"), n.get("by"), n.get("why"))
+                            for n in row.get("nominations", [])
+                            if isinstance(n, dict) and n.get("by") in det_ids)
+        fresh_det = sorted((n.get("fid"), n.get("by"), n.get("why"))
+                           for n in rr.get("nominations", [])
+                           if isinstance(n, dict) and n.get("by") in det_ids)
+        if stored_det != fresh_det:
+            problems.append(f"事件 {tag} 确定提名者漂移：包内 {stored_det[:2]} ≠ 现算 "
+                            f"{fresh_det[:2]}（规则件或语料已变——现场重算对表）")
+    # —— anchored 眼读录音对表 ——
+    for row in nb.get("by_fact", []):
+        fid = row.get("fact_id")
+        for n in row.get("nominations", []):
+            if not (isinstance(n, dict) and n.get("by") in anc_ids):
+                continue
+            eye_row = listed_by_id.get(n.get("by"), {})
+            rh = n.get("response_hash")
+            if not rh:
+                problems.append(f"事件 {tag} anchored 眼 {n.get('by')} 的提名 {n.get('fid')}"
+                                f"缺响应哈希（原始响应哈希必须入包——审计回放用）")
+                continue
+            problems += [f"事件 {tag} {m}" for m in eyes_mod.verify_recording(rh)]
+            rec = eyes_mod.read_recording(rh)
+            if rec is not None:
+                from eyes.llm import LlmJudge  # noqa: PLC0415  录音回放解析与真眼同源
+                got = sorted((x["fid"], x["why"]) for x in LlmJudge._parse(rec.get("raw", "")))
+                want = sorted((m.get("fid"), m.get("why"))
+                              for m in row.get("nominations", [])
+                              if isinstance(m, dict) and m.get("by") == n.get("by")
+                              and m.get("response_hash") == rh)
+                if got != want:
+                    problems.append(f"事件 {tag} 录音 {rh[:11]}… 回放提名 {got} ≠ 包内 "
+                                    f"{want}（提名与录音不符——anchored 眼读录音对表）")
+            if eye_row.get("status") != "present":
+                problems.append(f"事件 {tag} 眼睛清单记 {n.get('by')}="
+                                f"{eye_row.get('status')} 而包内却有它的提名（缺席不得提名）")
+    # 注：anchored 眼记在场而全包无其提名＝合法（模型可答「无同构」，空提名也是提名）；
+    # 缺席而有提名＝红（上面已抓）。
+
+    # —— 热集处置面（型一/二/三）——
     recomputed_hot: dict[str, dict] = {}
-    for _fid, entries in recomputed.items():
-        for fid, e in _hot_entries(entries, hot_topk, floor).items():
-            recomputed_hot[fid] = e
+    for _fid, rr in recomputed.items():
+        for h in rr.get("hot", []):
+            if isinstance(h, dict) and h.get("fid"):
+                recomputed_hot[h["fid"]] = h
     given = {d.get("fid"): d for d in (ev.get("neighbors") or [])
              if isinstance(d, dict) and d.get("fid")}
     dupmap = _dup_now(doc, snap, face)
-    ranked = sorted(recomputed_hot, key=lambda f: -float(recomputed_hot[f]["sim"]))
+    ranked = sorted(recomputed_hot, key=lambda f: -float(recomputed_hot[f].get("sim", 0.0)))
     for rank, fid in enumerate(ranked, start=1):
         d = given.get(fid)
         if d is None:
-            problems.append(f"事件 {tag} 近邻 {fid} 现算居前 {hot_topk} 名"
-                            f"（第 {rank} 名，sim {float(recomputed_hot[fid]['sim']):.4f}）"
+            problems.append(f"事件 {tag} 近邻 {fid} 现算居热集"
+                            f"（第 {rank} 名，sim {float(recomputed_hot[fid].get('sim', 0.0)):.4f}）"
                             f"而无处置——热集无处置")
             continue
         if d.get("action") != "distinct":
@@ -1483,12 +1611,16 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         out.append((name, bool(ok), str(detail)))
 
     def hot_disps(packet: dict, why: str = "量化论域不同：夹具按符号面分条，非同一断言") -> list[dict]:
-        """按现政策相对口径（前 hot_topk 名）给包内全部热集条目生成 distinct 处置。"""
+        """按包内热集（eye 面 row.hot；老形退相对口径）给全部热集条目生成 distinct 处置。"""
         got: list[dict] = []
         for row in packet["neighbors"]["by_fact"]:
-            for fid in _hot_entries(row["entries"], pol["neighbors"]["hot_topk"],
-                                    pol["neighbors"]["floor_sim"]):
-                got.append({"fid": fid, "action": "distinct", "why": why})
+            if isinstance(row.get("hot"), list) and row["hot"]:
+                for h in row["hot"]:
+                    got.append({"fid": h["fid"], "action": "distinct", "why": why})
+            else:
+                for fid in _hot_entries(row["entries"], pol["neighbors"]["hot_topk"],
+                                        pol["neighbors"]["floor_sim"]):
+                    got.append({"fid": fid, "action": "distinct", "why": why})
         return got
 
     prod_ledger_before = (DEFAULT_LEDGER.exists(),
@@ -1808,8 +1940,8 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
     ph_hot = packet_hot["packet_hash"]
     hot_map = {}
     for row in packet_hot["neighbors"]["by_fact"]:
-        hot_map.update(_hot_entries(row["entries"], pol["neighbors"]["hot_topk"],
-                                    pol["neighbors"]["floor_sim"]))
+        hot_map.update({h["fid"]: h for h in row.get("hot", [])
+                        if isinstance(h, dict) and h.get("fid")})
     hot_fids = sorted(hot_map)
     rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 居热集首名，前 3 名入热集）",
         cls_hot["tier"] == "D1" and hot_fids[0] == "GRA-02"
@@ -1850,10 +1982,13 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
         rec("处置事务负例·处置引用近邻清单之外条目即拒签（能自愿不能自编）",
             r_unknown["decision"] == "REFUSED" and "清单之外" in r_unknown.get("reason", ""),
             r_unknown.get("reason", ""))
-        # 注入防线可杀：抹掉包内热点近邻并重算全套哈希（四查过）→ 签名时现算对表仍拒
+        # 注入防线可杀：抹掉包内热点近邻（榜与热集齐抹）并重算全套哈希（四查过）→ 签名时现算对表仍拒
         inj = copy.deepcopy(packet_hot)
         for row in inj["neighbors"]["by_fact"]:
             row["entries"] = [e for e in row["entries"] if e["fid"] != "GRA-02"]
+            row["hot"] = [h for h in row.get("hot", []) if h.get("fid") != "GRA-02"]
+            row["nominations"] = [n for n in row.get("nominations", [])
+                                  if n.get("fid") != "GRA-02"]
         inj["basis"]["neighbors_digest"] = "nb:" + sha16(_canon(inj["neighbors"]))
         inj["packet_hash"] = _packet_hash(_hashed_body(
             inj["policy"], inj["tier"], inj["disposition"], inj["basis"], inj["changes"]))
@@ -2007,6 +2142,215 @@ def _fixtures(pol: dict) -> list[tuple[str, bool, str]]:
             r_swap["decision"] == "SIGNED"
             and any("铭牌" in x for x in p_swap), "；".join(p_swap[:3]))
 
+    # —— 眼睛插座正负例（RUL eye-socket；全程临时目录与内存夹具，不碰生产台账）——
+    import eyes as eyes_mod
+    import probe
+    from eyes.llm import LlmJudge as _LlmJudge
+
+    try:
+        epol = eyes_mod.load_policy()
+        rec("眼睛政策在场且自洽（定排者恰一只且确定、热集 k 与地板线同数双对表、修订链口径）",
+            epol["policy"]["ranker"] == "eye-ngram"
+            and epol["_version"].startswith("ep:")
+            and epol["policy"]["hot_k"] == pol["neighbors"]["hot_topk"]
+            and epol["policy"]["floor_sim"] == pol["neighbors"]["floor_sim"],
+            epol["_version"])
+    except eyes_mod.EyeError as e:
+        rec("眼睛政策在场且自洽（定排者恰一只且确定、热集 k 与地板线同数双对表、修订链口径）",
+            False, str(e))
+    frozen = eyes_mod.run_frozen_set()
+    rec("冻结考题组全绿（定排者每批全跑 diff 零＋期望榜；anchored 眼按录音——缺席时读夹具证）",
+        all(ok for _cid, ok, _d in frozen) and len(frozen) >= 5,
+        "；".join(f"{cid}:{d}" for cid, ok, d in frozen if not ok)[:160])
+
+    # 验收硬标准一（AGT-13 逼出 EVI-03 进必处置清单）：内存造 AGT-13 新增 → D1 包热集必含 EVI-03（via 提名者），
+    # 且 EVI-03 不在定排者前 k（追加提名真起作用）；eye-llm-judge 缺席如实记。
+    after_agt13 = copy.deepcopy(before)
+    after_agt13["facts"]["AGT-13"] = {
+        "expression": "record(ctx(a, t)) → cited(ctx(a, t))", "axiom_context": [],
+        "derived_from": [], "identity": "si:" + "1" * 16, "tier": "alpha_normalized",
+        "label": "上下文只记引用",
+        "gloss": "上下文箱里的大块内容换成可解指针与短预览，全文原文放物件库。"}
+    cls_agt13 = classify(before, after_agt13, pol)
+    packet_agt13 = build_packet(before, after_agt13, cls_agt13, pol)
+    row13 = next(r for r in packet_agt13["neighbors"]["by_fact"] if r["fact_id"] == "AGT-13")
+    hot13 = {h["fid"]: h for h in row13["hot"]}
+    rec("验收硬标准一·AGT-13 逼出 EVI-03 进必处置清单（提名者在 n-gram 榜单外追加提名真起作用）",
+        cls_agt13["tier"] == "D1" and "EVI-03" in hot13
+        and "eye-scripted-judge" in hot13["EVI-03"]["via"]
+        and not any(e["fid"] == "EVI-03" for e in row13["entries"]),
+        f"hot={sorted(hot13)}")
+    eyes13 = {e["id"]: e for e in packet_agt13["neighbors"]["eyes"]}
+    rec("验收硬标准一·眼睛清单与缺席如实（llm 缺席记 absent＋理由；铭牌哈希齐）",
+            set(eyes13) == {"eye-ngram", "eye-scripted-judge", "eye-llm-judge"}
+            and all(e["plate"].startswith("np:") for e in eyes13.values())
+            and eyes13["eye-llm-judge"]["status"] in ("present", "absent"),
+            eyes13["eye-llm-judge"].get("reason", "present"))
+    # 验收硬标准二（AGT-14 sanity）：定排者榜首仍 CTX-10（行为不变——冻结组 FS-2 另证，包面再证一手）
+    after_agt14 = copy.deepcopy(before)
+    after_agt14["facts"]["AGT-14"] = {
+        "expression": "cost(ctx(a, t)) = spent(a, t)", "axiom_context": [],
+        "derived_from": [], "identity": "si:" + "2" * 16, "tier": "alpha_normalized",
+        "label": "花费按上下文复算", "gloss": "代理每轮花费可按上下文复算，不靠自报。"}
+    packet_agt14 = build_packet(before, after_agt14, classify(before, after_agt14, pol), pol)
+    row14 = next(r for r in packet_agt14["neighbors"]["by_fact"] if r["fact_id"] == "AGT-14")
+    rec("验收硬标准二·AGT-14 仍被定排者榜首命中（CTX-10，n-gram 行为不变）",
+        row14["entries"] and row14["entries"][0]["fid"] == "CTX-10",
+        f"榜首 {row14['entries'][0]['fid'] if row14['entries'] else '∅'}")
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        store = td / "signoff-packets"
+        store.mkdir(parents=True, exist_ok=True)
+        (store / "D1-AGT13.json").write_text(
+            json.dumps(packet_agt13, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led = td / "signoffs.ndjson"
+        why13 = "量化论域不同：AGT-13 立的是上下文域引用化，EVI-03 是证据状态域——同构跨域非同一断言"
+        r13 = sign_packet(packet_agt13["packet_hash"], by="夹具签名人", reason="AGT-13 收签",
+                          ledger_path=led, policy=pol, packet_dir=store, snap=after_agt13,
+                          dispositions=hot_disps(packet_agt13, why=why13))
+        rec("验收硬标准一·签名面逼出 EVI-03 处置（缺它即拒签：只给定排者前 k 处置时必拒）",
+            r13["decision"] == "SIGNED"
+            and any(d["fid"] == "EVI-03" for d in r13["event"].get("neighbors", [])),
+            r13.get("reason", ""))
+        r13_no = sign_packet(packet_agt13["packet_hash"], by="夹具签名人",
+                             reason="漏掉 EVI-03 处置", ledger_path=td / "no.ndjson",
+                             policy=pol, packet_dir=store, snap=after_agt13,
+                             dispositions=[d for d in hot_disps(packet_agt13, why=why13)
+                                           if d["fid"] != "EVI-03"])
+        rec("验收硬标准一·缺 EVI-03 处置即拒签（追加提名把 EVI-03 钉进必处置清单）",
+            r13_no["decision"] == "REFUSED" and "EVI-03" in r13_no.get("reason", ""),
+            r13_no.get("reason", ""))
+        face13 = _neighbors_face_from(after_agt13, exclude=frozenset({"AGT-13"}))
+        p13, _st13 = check(led, pol, store, is_committed=lambda _rel: False,
+                           audit_face=face13, audit_snap=after_agt13)
+        rec("红线六正例·眼睛面包审计回放零红（清单齐、确定眼对表、anchored 缺席如实）",
+            not p13, "；".join(p13[:3]))
+
+    # 红线六可杀·N3（抹掉在役提名者）与缺眼睛清单：伪造包过四查、签名面被注入防线顶回，
+    # 强写人签事件（照包内热集给足处置）→ 审计回放照红——缺席必须如实记，不许静默抹掉。
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        store = td / "signoff-packets"
+        store.mkdir(parents=True, exist_ok=True)
+        face13 = _neighbors_face_from(after_agt13, exclude=frozenset({"AGT-13"}))
+        why13 = "量化论域不同：AGT-13 立的是上下文域引用化，EVI-03 是证据状态域——同构跨域非同一断言"
+
+        def _rehash(pk: dict) -> dict:
+            pk["basis"]["neighbors_digest"] = "nb:" + sha16(_canon(pk["neighbors"]))
+            pk["packet_hash"] = _packet_hash(_hashed_body(
+                pk["policy"], pk["tier"], pk["disposition"], pk["basis"], pk["changes"]))
+            pk["content_hash"] = _content_hash(pk)
+            return pk
+
+        ghost = copy.deepcopy(packet_agt13)
+        ghost["neighbors"] = {**ghost["neighbors"],
+                              "eyes": [e for e in ghost["neighbors"]["eyes"]
+                                       if e["id"] != "eye-scripted-judge"]}
+        for row in ghost["neighbors"]["by_fact"]:
+            row["nominations"] = []
+            row["hot"] = [h for h in row["hot"]
+                          if "eye-scripted-judge" not in h.get("via", [])]
+        _rehash(ghost)
+        (store / "D1-GHOST-EYE.json").write_text(
+            json.dumps(ghost, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        r_g = sign_packet(ghost["packet_hash"], by="夹具签名人", reason="抹眼负例",
+                          ledger_path=td / "g.ndjson", policy=pol, packet_dir=store,
+                          snap=after_agt13, dispositions=hot_disps(ghost, why=why13))
+        led_g = td / "ghost.ndjson"
+        ghost_disps = [{"fid": h["fid"], "action": "distinct", "why": why13}
+                       for row in ghost["neighbors"]["by_fact"] for h in row.get("hot", [])]
+        led_g.write_text(_canon({"kind": "human_signed",
+                                 "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+                                 "packet_hash": ghost["packet_hash"], "signer": "伪造",
+                                 "reason": "抹眼强签", "prev": GENESIS,
+                                 "neighbors": ghost_disps}) + "\n", encoding="utf-8")
+        p_g, _st_g = check(led_g, pol, store, is_committed=lambda _rel: False,
+                           audit_face=face13, audit_snap=after_agt13)
+        rec("红线六可杀·抹掉在役提名者让它静默缺席即红（配置说在役，清单缺员；签名面另被注入防线顶回）",
+            r_g["decision"] == "REFUSED"
+            and any("眼睛清单缺在役眼" in x and "eye-scripted-judge" in x for x in p_g),
+            f"sign={r_g.get('reason', '')[:60]}｜audit={'；'.join(x for x in p_g if '在役眼' in x)[:100]}")
+
+        bare = copy.deepcopy(packet_agt13)
+        bare["neighbors"] = {"sim": bare["neighbors"]["sim"],
+                             "topk": bare["neighbors"]["topk"],
+                             "by_fact": [{"fact_id": r["fact_id"], "entries": r["entries"]}
+                                         for r in bare["neighbors"]["by_fact"]]}
+        _rehash(bare)
+        (store / "D1-BARE-EYE.json").write_text(
+            json.dumps(bare, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led_b = td / "bare.ndjson"
+        bare_disps = [{"fid": e["fid"], "action": "distinct", "why": why13}
+                      for row in bare["neighbors"]["by_fact"] for e in row["entries"][:3]]
+        led_b.write_text(_canon({"kind": "human_signed",
+                                 "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+                                 "packet_hash": bare["packet_hash"], "signer": "伪造",
+                                 "reason": "缺清单强签", "prev": GENESIS,
+                                 "neighbors": bare_disps}) + "\n", encoding="utf-8")
+        p_b, _st_b = check(led_b, pol, store, is_committed=lambda _rel: False,
+                           audit_face=face13, audit_snap=after_agt13)
+        rec("红线六可杀·现版包缺眼睛清单即红（eyes 节是必带件）",
+            any("缺眼睛清单" in x for x in p_b),
+            "；".join(x for x in p_b if "眼睛清单" in x)[:120])
+
+    # anchored 眼录音对表负正例（临时录音面；llm 眼用剧本 transport 造真录音）
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        recs_dir = td / "eye-recordings"
+        parts13 = {"label": "上下文只记引用",
+                   "gloss": "上下文箱里的大块内容换成可解指针与短预览，全文原文放物件库。",
+                   "claim": "上下文箱里的大块内容只记引用。"}
+        fx = _LlmJudge(epol, transport=eyes_mod._scripted_transport)
+        fx_noms = fx.nominate({"expr": "record(ctx(a, t)) → cited(ctx(a, t))", **parts13,
+                               "recordings_dir": recs_dir}, [])
+        rh13 = fx_noms[0]["response_hash"]
+        rec("anchored 通路·剧本演员代跑落录音（fixture=true）＋指纹自洽＋提名回放",
+            [n["fid"] for n in fx_noms] == ["EVI-03"]
+            and not eyes_mod.verify_recording(rh13, recs_dir)
+            and (recs_dir / f"{rh13[3:]}.json").is_file(),
+            rh13)
+        # 包内假哈希（录音不在场）→ 红；缺席而有提名 → 红（内存直接喂 audit_neighbors）
+        fake_nb = {"sim": probe.SIM_NAMEPLATE, "topk": 8,
+                   "eye_policy": epol["_version"],
+                   "eyes": packet_agt13["neighbors"]["eyes"],
+                   "by_fact": [{"fact_id": "AGT-13", "entries": row13["entries"],
+                                "hot": row13["hot"],
+                                "nominations": [{"fid": "EVI-03", "by": "eye-llm-judge",
+                                                 "why": "假哈希",
+                                                 "response_hash": "rh:deadbeef00000000"}]}]}
+        fake_doc = {"changes": packet_agt13["changes"], "neighbors": fake_nb}
+        fake_ev = {"packet_hash": "ph:fake", "neighbors": hot_disps(packet_agt13, why=why13)}
+        probs_fake = audit_neighbors(fake_ev, fake_doc, pol, face=face13, snap=after_agt13)
+        rec("红线六可杀·anchored 提名响应哈希入包而录音不在场即红",
+            any("录音不在场" in x for x in probs_fake), "；".join(probs_fake[:3]))
+        absent_nb = copy.deepcopy(fake_nb)
+        absent_nb["eyes"] = [dict(e, status="absent", reason="端点不可达")
+                             if e["id"] == "eye-llm-judge" else e
+                             for e in absent_nb["eyes"]]
+        probs_absent = audit_neighbors(fake_ev, {"changes": packet_agt13["changes"],
+                                                 "neighbors": absent_nb}, pol,
+                                       face=face13, snap=after_agt13)
+        rec("红线六可杀·眼睛清单记缺席而包内却有它的提名即红（缺席不得提名）",
+            any("缺席不得提名" in x for x in probs_absent), "；".join(probs_absent[:3]))
+        # 真录音对表过：eye list 记 present＋提名带真哈希 → 该项零红（其余面照常查）
+        present_nb = copy.deepcopy(fake_nb)
+        present_nb["eyes"] = [dict(e, status="present") if e["id"] == "eye-llm-judge" else e
+                              for e in present_nb["eyes"]]
+        present_nb["by_fact"][0]["nominations"] = list(row13["nominations"]) + [
+            {"fid": "EVI-03", "by": "eye-llm-judge",
+             "why": [n for n in fx_noms if n["fid"] == "EVI-03"][0]["why"],
+             "response_hash": rh13}]
+        probs_present = audit_neighbors(
+            fake_ev, {"changes": packet_agt13["changes"], "neighbors": present_nb}, pol,
+            face=face13, snap=after_agt13)
+        rec("红线六正例·anchored 眼读录音对表过（在场＋真哈希＋提名与录音相符→该项零红）",
+            not any("录音" in x or "缺席不得提名" in x for x in probs_present),
+            "；".join(probs_present[:3]))
+
     # —— D2 负例：改一条旧公式表达式 ——
     after2 = copy.deepcopy(before)
     after2["facts"]["THM-02"]["expression"] = "a ≠ b"
@@ -2121,7 +2465,11 @@ def cmd_check() -> int:
                     not problems, "；".join(problems[:5])))
 
     if pol is not None:
-        results += _fixtures(pol)
+        try:
+            results += _fixtures(pol)
+        except Exception as e:  # noqa: BLE001  夹具崩＝红（眼睛面缺件即拒，不静默跳过）
+            results.append((f"夹具可跑完（眼睛面缺件即红，不静默跳过：{type(e).__name__}）",
+                            False, str(e)[:200]))
 
     passed = sum(1 for _, ok, _ in results if ok)
     for name, ok, detail in results:

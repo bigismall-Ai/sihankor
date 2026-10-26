@@ -500,7 +500,6 @@ def run_frozen_set(face: dict | None = None,
         by_eye: dict[str, list[str]] = {}
         for n in noms:
             by_eye.setdefault(n["by"], []).append(n["fid"])
-        hot = sess.hot(r1, noms)
         ranker_hot = sess.hot(r1, [])          # 定排者独奏面（排他／空集考题看这里）
         if expect.get("ranker_hot_empty") and ranker_hot:
             problems.append(f"纯负例定排者热集非空：{[h['fid'] for h in ranker_hot][:4]}"
