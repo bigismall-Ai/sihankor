@@ -52,7 +52,7 @@ cur	function	1	1
 cycle	predicate	1	6	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
-declared	predicate	1	2	
+declared	predicate	1	3	
 decompose	predicate	1	1	
 derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
@@ -89,6 +89,7 @@ human	predicate	2	2	NPL-10
 id	meta	0	2	
 idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
+inlined	predicate	1	1	
 intent	predicate	2	1	
 intent.ask	predicate	1	1	INT-04
 intent.backtrack	predicate	1	1	
@@ -103,6 +104,7 @@ intent.hist.project	function	2	1
 intent.state	function	1	1	
 intent.theta	function	1	1	
 intent.trace	function	2	2	
+kind_of	function	1	3	
 logged	predicate	1	2	
 match	predicate	2	1	
 merge	predicate	2	2	NPL-09
@@ -122,6 +124,7 @@ passed	predicate	1	2
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plate	function	1	1	NPL-01
+pointer	predicate	1	1	
 producer	function	1	3	
 project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01
@@ -129,15 +132,16 @@ pure	predicate	1	3	THM-04
 query	predicate	2	1	
 readonly	predicate	1	3	AUD-06
 recompute	function	1	2	
+ref	function	1	1	
 refs	function	1	2	
 reject	predicate	1	2	GRA-12
 repo.commit	predicate	1	1	
-resolvable	predicate	1	3	RT-09
+resolvable	predicate	1	4	RT-09
 reverse	predicate	2	1	
 rollback	function	1	2	
 section	predicate	2	1	
 sections	function	2	1	
-selected	predicate	2	2	
+selected	predicate	2	3	
 serves	predicate	2	1	
 shared	function	2	2	
 sig	function	1	11	ONT-01
@@ -158,10 +162,11 @@ suspect	predicate	2	2	NPL-07
 syms	function	1	2	
 terms	function	1	4	
 tide.run	function	1	2	TID-14
-tokens	function	1	2	
+tokens	function	1	4	
 tool_output	predicate	1	1	
 trace	function	1	4	
 unc	function	1	2	
+unit_budget	function	1	2	
 untrusted	predicate	1	1	
 verdict	function	1	1	
 verifier	function	1	1	

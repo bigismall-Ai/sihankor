@@ -2016,3 +2016,58 @@ role = "primitive"
 type = ""
 term = ""
 note = "某对象已在数据件中显式声明。"
+
+[[symbol]]
+name = "kind_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节的种类（指向种类注册表）。"
+
+[[symbol]]
+name = "unit_budget"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某类小节的单项 token 上限。"
+
+[[symbol]]
+name = "inlined"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节整段内联进上下文。"
+
+[[symbol]]
+name = "pointer"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节以指针卡片（引用＋短预览）进入上下文。"
+
+[[symbol]]
+name = "ref"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "指针卡片指向的物件引用。"

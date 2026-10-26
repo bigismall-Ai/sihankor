@@ -1,0 +1,109 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-16-a"
+fact = "CTX-16"
+expected = true
+note = "一千 token 在两千上限内，整段内联。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "inlined"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "tokens"
+args = ["s1"]
+value = 1000
+[[case.fn]]
+name = "kind_of"
+args = ["s1"]
+value = "snippet"
+[[case.fn]]
+name = "unit_budget"
+args = ["snippet"]
+value = 2000
+[[case.fn]]
+name = "pointer"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "ref"
+args = ["s1"]
+value = "r1"
+[[case.fn]]
+name = "resolvable"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-CTX-16-b"
+fact = "CTX-16"
+expected = true
+note = "五千 token 超两千上限，转指针且指针可解。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "inlined"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tokens"
+args = ["s1"]
+value = 5000
+[[case.fn]]
+name = "kind_of"
+args = ["s1"]
+value = "snippet"
+[[case.fn]]
+name = "unit_budget"
+args = ["snippet"]
+value = 2000
+[[case.fn]]
+name = "pointer"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "ref"
+args = ["s1"]
+value = "r1"
+[[case.fn]]
+name = "resolvable"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-CTX-16-c"
+fact = "CTX-16"
+expected = false
+note = "超限却没转指针。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "inlined"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tokens"
+args = ["s1"]
+value = 5000
+[[case.fn]]
+name = "kind_of"
+args = ["s1"]
+value = "snippet"
+[[case.fn]]
+name = "unit_budget"
+args = ["snippet"]
+value = 2000
+[[case.fn]]
+name = "pointer"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "ref"
+args = ["s1"]
+value = "r1"
+[[case.fn]]
+name = "resolvable"
+args = ["r1"]
+value = true

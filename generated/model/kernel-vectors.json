@@ -6197,6 +6197,41 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "context",
+   "canon": "selected(s, t) → declared(kind_of(s))",
+   "canon_free": "selected(qfv0, qfv1) → declared(kind_of(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "selected(s, t) → declared(kind_of(s))|7718a555916453cb|si:4a7760f21813ba64",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CTX-05"
+   ],
+   "expression": "selected(s, t) → declared(kind_of(s))",
+   "fact_id": "CTX-15",
+   "identity": "si:5a9802904316b745",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "(inlined(s) → (tokens(s) ≤ unit_budget(kind_of(s)))) ∧ ((tokens(s) > unit_budget(kind_of(s))) → (pointer(s) ∧ resolvable(ref(s))))",
+   "canon_free": "(inlined(qfv0) → (tokens(qfv0) ≤ unit_budget(kind_of(qfv0)))) ∧ ((tokens(qfv0) > unit_budget(kind_of(qfv0))) → (pointer(qfv0) ∧ resolvable(ref(qfv0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(inlined(s) → (tokens(s) ≤ unit_budget(kind_of(s)))) ∧ ((tokens(s) > unit_budget(kind_of(s))) → (pointer(s) ∧ resolvable(ref(s))))|d3fd326b745ca946|si:9cab0a71b113df5d",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-02"
+   ],
+   "expression": "(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))",
+   "fact_id": "CTX-16",
+   "identity": "si:84235e0a7a5cfa33",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evidence",
    "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
    "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
@@ -7765,7 +7800,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 109,
+  "formulas": 111,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

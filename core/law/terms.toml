@@ -219,3 +219,20 @@ aliases = []
 definition = "对原文的压缩表示，只能引用原文里已有的内容。"
 status = "proposed"
 anchor = "工业实践：自动摘要（automatic summarization）、滚动摘要（rolling summary）。"
+
+
+[[term]]
+id = "pointer"
+cn = "指针"
+aliases = []
+definition = "上下文里只放引用与短预览、原文留在物件库的占位卡片。"
+status = "proposed"
+anchor = "计算机科学：指针／引用（pointer/reference）；内容寻址存储（content-addressed storage）。"
+
+[[term]]
+id = "unit-budget"
+cn = "单元预算"
+aliases = []
+definition = "单个输入点（小节）允许内联进上下文的最大 token 数；超了必须转指针。"
+status = "proposed"
+anchor = "工业实践：上下文窗口预算（context window budget）、分块上限（chunk budget）。"

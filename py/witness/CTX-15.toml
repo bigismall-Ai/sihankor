@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-15-a"
+fact = "CTX-15"
+expected = true
+note = "选中 snippet，且 snippet 已在注册表声明。"
+[case.assign]
+s = "s1"
+t = "t1"
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s1"]
+value = "snippet"
+[[case.fn]]
+name = "declared"
+args = ["snippet"]
+value = true
+
+[[case]]
+id = "C-CTX-15-b"
+fact = "CTX-15"
+expected = false
+note = "选中了，但种类没在注册表声明。"
+[case.assign]
+s = "s1"
+t = "t1"
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s1"]
+value = "snippet"
+[[case.fn]]
+name = "declared"
+args = ["snippet"]
+value = false
+
+[[case]]
+id = "C-CTX-15-c"
+fact = "CTX-15"
+expected = true
+note = "没选中，不受约束。"
+[case.assign]
+s = "s1"
+t = "t1"
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = false
+[[case.fn]]
+name = "kind_of"
+args = ["s1"]
+value = "mystery"
+[[case.fn]]
+name = "declared"
+args = ["mystery"]
+value = false

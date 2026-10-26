@@ -104,3 +104,19 @@ semantic_label = "预算双面"
 expression = "tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))"
 gloss = "预算既不可越，也必须声明。"
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-15"
+semantic_label = "小节必有已声明种类"
+expression = "selected(s, t) → declared(kind_of(s))"
+gloss = "进上下文的小节必须有已声明的种类。"
+derived_from = ["CTX-05"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-16"
+semantic_label = "单元预算与指针"
+expression = "(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))"
+gloss = "单个输入点超预算就转指针，不许独占上下文。"
+derived_from = ["CTX-02"]
+axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]

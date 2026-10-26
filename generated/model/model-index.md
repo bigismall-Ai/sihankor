@@ -1,4 +1,4 @@
-<!-- source: ledger@6a2c33c1f1900cc8 -->
+<!-- source: ledger@94bcc74a038623d8 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
@@ -24,6 +24,8 @@
 - CTX-12｜陈旧传播｜alpha_normalized｜`stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)`｜人话：依赖小节一变，上下文就陈旧。｜公理：AX-HASH｜回指：←M-115
 - CTX-13｜交接声明显式｜alpha_normalized｜`handoff(a, b, t) → declared(shared(a, b))`｜人话：显式共享必须声明在数据件。｜公理：AX-CANON-SUBSET｜回指：←M-116
 - CTX-14｜预算双面｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))`｜人话：预算既不可越，也必须声明。｜公理：AX-CANON-SUBSET｜回指：←M-117
+- CTX-15｜小节必有已声明种类｜alpha_normalized｜`selected(s, t) → declared(kind_of(s))`｜人话：进上下文的小节必须有已声明的种类。｜公理：AX-CANON-SUBSET｜回指：←M-118
+- CTX-16｜单元预算与指针｜alpha_normalized｜`(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))`｜人话：单个输入点超预算就转指针，不许独占上下文。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-119
 - EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097

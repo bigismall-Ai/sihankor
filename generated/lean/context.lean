@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 14 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 16 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,12 +15,14 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 5 处（逐条注释在公理上方）：
+  本册改写/降级 7 处（逐条注释在公理上方）：
     · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
     · CTX-12：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
     · CTX-14：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-16：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-16：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -32,6 +34,7 @@ axiom Subset : U → U → Prop
 axiom uBool : U → Prop
 axiom uUnion : U → U → U
 axiom uLe : U → U → Prop
+axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom assemble : U → U
@@ -48,12 +51,16 @@ axiom decompose : U → Prop
 axiom dropped : U → U → Prop
 axiom handoff : U → U → U → Prop
 axiom hash : U → U
+axiom inlined : U → Prop
 axiom intent : U → U → U
+axiom kind_of : U → U
 axiom logged : U → Prop
 axiom u_match : U → U → Prop  -- 原 match
 axiom original : U → U
+axiom pointer : U → Prop
 axiom producer : U → U
 axiom query : U → U → Prop
+axiom ref : U → U
 axiom resolvable : U → Prop
 axiom u_section : U → U → U  -- 原 section
 axiom sections : U → U → U
@@ -66,6 +73,7 @@ axiom subtasks : U → U
 axiom summary : U → Prop
 axiom tokens : U → U
 axiom tool_output : U → Prop
+axiom unit_budget : U → U
 axiom untrusted : U → Prop
 axiom verifier : U → U
 
@@ -141,3 +149,15 @@ axiom F_CTX_13 (a b t : U) : ((handoff a b t) → (declared (shared a b)))
 --   原文：tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 axiom F_CTX_14 (a t : U) : (And (uLe (tokens (ctx a t)) (budget a)) (declared (budget a)))
+
+-- [CTX-15] 小节必有已声明种类
+--   原文：selected(s, t) → declared(kind_of(s))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_15 (s t : U) : ((selected s t) → (declared (kind_of s)))
+
+-- [CTX-16] 单元预算与指针
+--   原文：(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+axiom F_CTX_16 (s : U) : (And ((inlined s) → (uLe (tokens s) (unit_budget (kind_of s)))) ((uGt (tokens s) (unit_budget (kind_of s))) → (And (pointer s) (resolvable (ref s)))))

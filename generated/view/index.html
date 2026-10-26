@@ -1,4 +1,4 @@
-<!-- source: identities@a33ef5cc077e42c0 template@vt:1c2ac8aff4c938d9 -->
+<!-- source: identities@7e305f03cbe68936 template@vt:1c2ac8aff4c938d9 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@a33ef5cc077e42c0 template@vt:1c2ac8aff4c938d9 · 公式 109 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@7e305f03cbe68936 template@vt:1c2ac8aff4c938d9 · 公式 111 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>109</div><div class=k>公式</div></div>
+<div class=card><div class='n '>111</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>109</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>111</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -170,6 +170,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-12'><td><code>CTX-12</code></td><td>陈旧传播</td><td><code>stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)</code><details><summary>人话</summary>依赖小节一变，上下文就陈旧。</details></td><td><code>si:63f2ea1ef</code></td><td>✓ M-115</td><td>✓ C-CTX-12-a、C-CTX-12-b、C-CTX-12-c</td><td>←<a class=backref href="#m-M-115">M-115</a></td></tr>
 <tr id='f-CTX-13'><td><code>CTX-13</code></td><td>交接声明显式</td><td><code>handoff(a, b, t) → declared(shared(a, b))</code><details><summary>人话</summary>显式共享必须声明在数据件。</details></td><td><code>si:2162d2c29</code></td><td>✓ M-116</td><td>✓ C-CTX-13-a、C-CTX-13-b、C-CTX-13-c</td><td>←<a class=backref href="#m-M-116">M-116</a></td></tr>
 <tr id='f-CTX-14'><td><code>CTX-14</code></td><td>预算双面</td><td><code>tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))</code><details><summary>人话</summary>预算既不可越，也必须声明。</details></td><td><code>si:cc364e0d5</code></td><td>✓ M-117</td><td>✓ C-CTX-14-a、C-CTX-14-b、C-CTX-14-c</td><td>←<a class=backref href="#m-M-117">M-117</a></td></tr>
+<tr id='f-CTX-15'><td><code>CTX-15</code></td><td>小节必有已声明种类</td><td><code>selected(s, t) → declared(kind_of(s))</code><details><summary>人话</summary>进上下文的小节必须有已声明的种类。</details></td><td><code>si:5a9802904</code></td><td>✓ M-118</td><td>✓ C-CTX-15-a、C-CTX-15-b、C-CTX-15-c</td><td>←<a class=backref href="#m-M-118">M-118</a></td></tr>
+<tr id='f-CTX-16'><td><code>CTX-16</code></td><td>单元预算与指针</td><td><code>(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) &gt; unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))</code><details><summary>人话</summary>单个输入点超预算就转指针，不许独占上下文。</details></td><td><code>si:84235e0a7</code></td><td>✓ M-119</td><td>✓ C-CTX-16-a、C-CTX-16-b、C-CTX-16-c</td><td>←<a class=backref href="#m-M-119">M-119</a></td></tr>
 </table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
@@ -289,6 +291,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-115'><td><code>M-115</code></td><td>上下文的任一依赖小节变了，上下文即陈旧。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-12"><code>CTX-12</code></a></td><td class=muted></td></tr>
 <tr id='m-M-116'><td><code>M-116</code></td><td>显式共享必须声明在数据件，隐性共享即走私。</td><td>交接</td><td class=ok>derived</td><td><a href="#f-CTX-13"><code>CTX-13</code></a></td><td class=muted></td></tr>
 <tr id='m-M-117'><td><code>M-117</code></td><td>预算既不可越，也必须在数据件里声明。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-14"><code>CTX-14</code></a></td><td class=muted></td></tr>
+<tr id='m-M-118'><td><code>M-118</code></td><td>进上下文的每个小节都必须属于一个已在数据件声明的种类。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-15"><code>CTX-15</code></a></td><td class=muted></td></tr>
+<tr id='m-M-119'><td><code>M-119</code></td><td>单个输入点超过该类单元预算时，不得整段内联，必须以可解指针加短预览进入上下文。</td><td>上下文、指针、单元预算</td><td class=ok>derived</td><td><a href="#f-CTX-16"><code>CTX-16</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

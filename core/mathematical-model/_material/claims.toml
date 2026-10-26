@@ -823,3 +823,17 @@ text = "预算既不可越，也必须在数据件里声明。"
 terms = ["上下文"]
 disposition = "derived"
 derived_to = ["CTX-14"]
+
+[[claim]]
+id = "M-118"
+text = "进上下文的每个小节都必须属于一个已在数据件声明的种类。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-15"]
+
+[[claim]]
+id = "M-119"
+text = "单个输入点超过该类单元预算时，不得整段内联，必须以可解指针加短预览进入上下文。"
+terms = ["上下文", "指针", "单元预算"]
+disposition = "derived"
+derived_to = ["CTX-16"]
