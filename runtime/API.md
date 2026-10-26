@@ -67,6 +67,13 @@ rows: list[dict] = eng.sessions()
 `approval.auto_granted`、`evidence.produced`、`gate.evaluated`、`task.completed`、
 `task.failed`、`session.rolled_back`。
 
+上下文入账（`ctx@1` 会话，RUL context-ledger）：每轮模型调用前一条 `context.assembled`，
+稳定字段 `{actor, turn, step, ctx_version, ctx_ref, kinds_version, estimator, tokens,
+budget, sections[], dropped[], stale[]}`；`ctx_ref` 指向物件库正文，账本只存引用。
+`model.requested` 带 `ctx_version/ctx_ref/input_tokens/token_source`，
+`model.responded` 带 `output_tokens`；`sih replay --check` 复核配对、引用、种类、
+丢弃留痕与花费复算。
+
 ## 三、CLI（冻结）
 
 ```bash

@@ -42,7 +42,10 @@ def load_agents(path: Path) -> dict[str, dict]:
         budget = a["budget"]
         if not isinstance(budget, dict) or "calls" not in budget or "tokens" not in budget:
             raise PolicyError(f"代理 {name} 预算须含 calls 与 tokens")
-        if int(budget["calls"]) <= 0 or int(budget["tokens"]) <= 0:
+        if "context_tokens" not in budget:
+            raise PolicyError(f"代理 {name} 缺每轮上下文预算 context_tokens（CTX-14 预算须声明）")
+        if (int(budget["calls"]) <= 0 or int(budget["tokens"]) <= 0
+                or int(budget["context_tokens"]) <= 0):
             raise PolicyError(f"代理 {name} 预算必须为正")
         if int(a["max_turns"]) <= 0:
             raise PolicyError(f"代理 {name} max_turns 必须为正")

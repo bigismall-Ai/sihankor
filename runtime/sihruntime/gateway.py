@@ -64,8 +64,17 @@ class Gateway:
                    if ev["type"] == event_type and ev["payload"].get("actor") == actor)
 
     def _spent_tokens(self, actor: str) -> int:
-        return sum(int(ev["payload"].get("tokens", 0)) for ev in self.ledger.events
-                   if ev["type"] == "model.responded" and ev["payload"].get("actor") == actor)
+        """花费＝输入（装配面）＋输出（模型回），逐条从账本相加，不许自报（AGT-14／CTX-10）。"""
+        spend = 0
+        for ev in self.ledger.events:
+            p = ev["payload"]
+            if p.get("actor") != actor:
+                continue
+            if ev["type"] == "model.requested":
+                spend += int(p.get("input_tokens", 0))
+            elif ev["type"] == "model.responded":
+                spend += int(p.get("tokens", 0))
+        return spend
 
     # ---- 审批 ----
     def _granted_actions(self) -> set[str]:
@@ -197,16 +206,22 @@ class Gateway:
         return {}
 
     # ---- 模型调用 ----
-    def model_call(self, actor: str, turn: int, provider, request: dict) -> dict:
+    def model_call(self, actor: str, turn: int, provider, request: dict,
+                   ctx: dict | None = None) -> dict:
         agent = self._agent(actor)
-        estimate = int(request.get("estimate_tokens", 200))
-        if self._spent_tokens(actor) + estimate > int(agent["budget"]["tokens"]):
+        ctx = ctx or {}
+        input_tokens = int(ctx.get("tokens", request.get("estimate_tokens", 200)))
+        if self._spent_tokens(actor) + input_tokens > int(agent["budget"]["tokens"]):
             raise Reject("AGT-06", f"{actor} token 预算不够了")
         self.ledger.append("model.requested", {
             "actor": actor,
             "turn": turn,
             "ctx_hash": sha16(canonical_json(request)),
-            "estimate_tokens": estimate,
+            "ctx_version": ctx.get("ctx_version", ""),
+            "ctx_ref": ctx.get("ctx_ref", ""),
+            "input_tokens": input_tokens,
+            "token_source": ctx.get("token_source", "estimate"),
+            "estimate_tokens": input_tokens,
         })
         try:
             response = provider.complete(request)
@@ -215,7 +230,9 @@ class Gateway:
                 "actor": actor, "turn": turn, "error": str(exc)[:200],
             })
             raise Reject("AGT-05", f"模型调用失败：{exc}") from exc
-        tokens = int(response.get("usage", {}).get("tokens", estimate))
+        usage = response.get("usage") or {}
+        output_source = "provider" if "tokens" in usage else "estimate"
+        tokens = int(usage.get("tokens", input_tokens))
         unc = float(response.get("unc", 0.0))
         self.unc_in[actor] = unc
         self.ledger.append("model.responded", {
@@ -223,6 +240,8 @@ class Gateway:
             "turn": turn,
             "action": response.get("action"),
             "tokens": tokens,
+            "output_tokens": tokens,
+            "output_source": output_source,
             "unc": unc,
             "response_hash": sha16(canonical_json(response)),
         })

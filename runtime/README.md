@@ -67,8 +67,15 @@ investigate（写手）→ apply（打进会话分支，自动）
 - **回滚**：`git reset --hard <会话起点>` + `git clean -fd`，账本里留一条
   `session.rolled_back`。
 
-深层规矩（草案在 `law/agent-runtime.toml`）：AGT-01～12，覆盖章程、工具在册、
-每步入账、预算、轮数、委派不扩权、取消传播、验证独立、副作用人签、提交绑树、不推远程。
+深层规矩（草案在 `law/agent-runtime.toml`）：AGT-01～14，覆盖章程、工具在册、
+每步入账、预算、轮数、委派不扩权、取消传播、验证独立、副作用人签、提交绑树、不推远程，
+外加 AGT-13 上下文只记引用、AGT-14 花费按上下文复算（RUL context-ledger）。
+
+上下文接法（`ctx@1`）：每轮模型调用前先落 `context.assembled`（只存版本、引用与逐节账），
+正文进物件库；装配判据住 `core/law/context-kinds.toml`（法源侧），运行时只求值。
+每轮输入 token 记在 `model.requested.input_tokens`，输出记在
+`model.responded.output_tokens`，花费两段相加；`sih replay --check` 复核五道：
+配对、引用可取、种类在册、丢弃留痕、花费不越预算。旧会话（无 `ctx_schema`）豁免。
 
 ---
 
@@ -95,6 +102,7 @@ runtime/
     canon.py              规范 JSON + sha16（与 py/tide_poc.py 同口径）
     ledger.py             只追加哈希链账本
     artifacts.py          内容寻址物件库（账本只存引用）
+    context.py            上下文装配适配器（调法源侧装配器；账本只记 ctx_version／ctx_ref）
     devices.py            工具实现 + 铭牌（文件/测试/git；push 故意不登记）
     policy.py             代理工牌与小队计划（数据件，加载即验）
     providers.py          模型端口：剧本演员 + OpenAI 兼容适配器

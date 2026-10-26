@@ -17,6 +17,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import context as ctxmod
 from .artifacts import Artifacts
 from .canon import canonical_json, sha16
 from .gateway import ApprovalRequired, Gateway, Reject
@@ -40,6 +41,18 @@ class Session:
         self.ledger = Ledger(self.dir / "ledger.ndjson")
         self.artifacts = artifacts
         self.work = self.dir / "work"
+
+
+def spend_total(session: Session) -> int:
+    """花费口径（AGT-14／CTX-10）：输入（装配面）＋输出（模型回）逐条相加，与 verify 同一本账。"""
+    total = 0
+    for ev in session.ledger.events:
+        p = ev["payload"]
+        if ev["type"] == "model.requested":
+            total += int(p.get("input_tokens", 0))
+        elif ev["type"] == "model.responded":
+            total += int(p.get("output_tokens", p.get("tokens", 0)))
+    return total
 
 
 def fold(session: Session) -> dict:
@@ -167,6 +180,7 @@ class Engine:
         ledger.append("session.opened", {
             "task": task, "plan": plan_id, "source": str(src),
             "base_commit": base, "branch": branch, "arm": arm,
+            "ctx_schema": "ctx@1",
         })
         self.advance(sid)
         return sid
@@ -255,18 +269,30 @@ class Engine:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
         for turn in range(int(agent["max_turns"])):
-            request = {
-                "agent": agent["id"],
-                "charter": agent["charter"],
-                "task": st["task"],
-                "turn": turn,
-                "step": step["id"],
-                "session": s.dir.name,
-                "history": history,
-                "tools": agent["tools"],
-                "estimate_tokens": 200,
-            }
-            response = gw.model_call(agent["id"], turn, provider, request)
+            try:
+                built = ctxmod.assemble_for_turn(
+                    agent=agent, task=st["task"], history=history,
+                    session=s.dir.name, turn=turn, step=step["id"],
+                    artifacts_dir=s.dir / "artifacts",
+                    budget=int(agent["budget"]["context_tokens"]))
+            except ctxmod.ContextError as exc:
+                s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
+                return
+            blob = built["blob"]
+            ctx_ref = s.artifacts.put(blob)
+            ctx_ev = s.ledger.append("context.assembled", {
+                "actor": agent["id"], "turn": turn, "step": step["id"],
+                "ctx_version": blob["ctx_version"], "ctx_ref": ctx_ref,
+                "kinds_version": blob["kinds_version"],
+                "estimator": blob["estimator"], "tokens": blob["tokens"],
+                "budget": blob["budget"], "sections": blob["sections"],
+                "dropped": blob["dropped"], "stale": [],
+            })
+            request = dict(built["request"])
+            request["ctx_version"] = blob["ctx_version"]
+            request["ctx_ref"] = ctx_ref
+            response = gw.model_call(agent["id"], turn, provider, request,
+                                     ctx=ctx_ev["payload"])
 
             if response.get("action") == "tool":
                 result = gw.invoke(agent["id"], response["tool"], response.get("args", {}),
@@ -397,8 +423,7 @@ class Engine:
                 "rule": "AGT-08", "reason": "验收未过（门或证据不是 pass）",
             })
             return
-        tokens = sum(int(ev["payload"].get("tokens", 0)) for ev in s.ledger.events
-                     if ev["type"] == "model.responded")
+        tokens = spend_total(s)
         calls = sum(1 for ev in s.ledger.events if ev["type"] == "tool.invoked")
         s.ledger.append("task.completed", {
             "steps": list(st["done_steps"]), "tokens": tokens, "tool_calls": calls,
@@ -444,6 +469,10 @@ class Engine:
                 except Exception as exc:
                     ok = False
                     problems.append(f"补丁物件缺失/不符：{exc}")
+        budgets = {name: int(a["budget"]["tokens"]) for name, a in self.agents.items()}
+        problems += ctxmod.verify_session(s, budgets)
+        if problems:
+            ok = False
         text = (s.dir / "ledger.ndjson").read_text(encoding="utf-8")
         if text != s.ledger.render():
             ok = False

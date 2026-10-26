@@ -56,7 +56,9 @@
 - [x] 上下文管理 14 条经 intake 入册（CTX-01～14；词册/符号/见证/Lean/视图/内核对表全绿；14 个 D1 包签讫；RUL context-entry，2026-10-26）
 - [x] 上下文种类法两条入册（CTX-15 小节必有已声明种类、CTX-16 单元预算与指针）＋种类注册表 `core/law/context-kinds.toml`（13 种、未校准 v1；2 个 D1 包签讫；RUL context-probe-1，2026-10-26）
 - [x] 上下文装配器设备 v1（2026-10-26）：NPL-01 铭牌＋按 `context-kinds.toml` 装载（失败关闭：未知 kind／份额越界／单元预算≤预览／untrusted 无复核即拒载）＋单元超限转指针（原文留库、卡带 ref／size／preview／trust／version）＋丢弃留痕＋`ctx_version` 规范形＋摘要保引用＋交接子集＋陈旧判旧；六型负例实跑，门「装配」；RUL context-assembler
-- [ ] 装配器接真分词与计量面；`ctx_version` 接运行时账本；指针展开超预算的二级裁剪规则
+- [x] 上下文入账（2026-10-27）：runtime `ctx@1`——每轮 `context.assembled` 只存版本／引用／逐节账（正文进物件库）；`model.requested` 带 input_tokens、`model.responded` 带 output_tokens，花费两段相加；`sih replay --check` 五查（配对／引用／种类／丢弃留痕／花费）；旧会话豁免；RUL context-ledger
+- [ ] 装配器接真分词与计量面（换 `estimator` 铭牌，旧账按原铭牌读）；指针展开超预算的二级裁剪规则
+- [ ] 子代理交接 `shared` 字段执法（随委派批 AGT-05；本批只定字段位置）
 - [x] 近邻触发器改相对口径（2026-10-26）：热集＝每条近邻前 `hot_topk=3` 名必处置＋`floor_sim=0.02` 保底线，与引擎分数尺度解耦；每次签至少三条理由（RUL probe-trigger-relative）
 - [x] 自愿处置入同账：`neighbor_disposition` 事件型（同 ledger），只许引用机器近邻清单（前 8）之内、只收 distinct；能自愿不能自编对象
 - [ ] 校准 `hot_topk`／`floor_sim` 取值：候真会话与 C3 语料回来走修订链再校（结构不动，只调数）

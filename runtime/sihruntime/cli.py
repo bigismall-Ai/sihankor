@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from .canon import canonical_json
-from .engine import RUNTIME, Engine, EngineError, fold
+from .engine import RUNTIME, Engine, EngineError, fold, spend_total
 from .policy import PolicyError
 
 
@@ -69,8 +69,7 @@ def _session_summary(eng: Engine, sid: str) -> dict:
             paused_marked = True
         else:
             marks.append(f"{step['id']}·")
-    tokens = sum(int(ev["payload"].get("tokens", 0)) for ev in s.ledger.events
-                 if ev["type"] == "model.responded")
+    tokens = spend_total(s)
     calls = sum(1 for ev in s.ledger.events if ev["type"] == "tool.invoked")
     git = _git_info(s.work)
     return {

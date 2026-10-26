@@ -16,6 +16,7 @@ from pathlib import Path
 RUNTIME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RUNTIME))
 
+from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json  # noqa: E402
 from sihruntime.devices import PLATES  # noqa: E402
@@ -28,18 +29,18 @@ from sihruntime.providers import OpenAICompatible  # noqa: E402
 AGENTS = {
     "writer": {
         "id": "writer", "charter": "写手", "provider": "scripted-writer", "model": "demo",
-        "tools": ["read_file", "propose_patch"], "budget": {"calls": 10, "tokens": 1000},
+        "tools": ["read_file", "propose_patch"], "budget": {"calls": 10, "tokens": 8000, "context_tokens": 4000},
         "max_turns": 4,
     },
     "verifier": {
         "id": "verifier", "charter": "验收员", "provider": "scripted-verifier", "model": "demo",
-        "tools": ["read_file", "run_tests"], "budget": {"calls": 10, "tokens": 1000},
+        "tools": ["read_file", "run_tests"], "budget": {"calls": 10, "tokens": 8000, "context_tokens": 4000},
         "max_turns": 4,
     },
     "applier": {
         "id": "applier", "charter": "落盘员", "provider": "scripted-writer", "model": "demo",
         "tools": ["apply_patch", "git_tree", "git_commit", "git_rollback"],
-        "budget": {"calls": 6, "tokens": 100}, "max_turns": 1,
+        "budget": {"calls": 6, "tokens": 100, "context_tokens": 500}, "max_turns": 1,
     },
 }
 
@@ -346,6 +347,170 @@ class EngineGuards(unittest.TestCase):
             eng = Engine(Path(tmp) / "run")
             with self.assertRaises(EngineError):
                 eng.create("修 bug", arm="A")
+
+
+def _rewrite_ledger(session, mutate):
+    """按原序重放账本并落回盘（只供负例夹具改写单条事件，哈希链自动重算）。"""
+    path = session.dir / "ledger.ndjson"
+    events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+              if line.strip()]
+    tmp = session.dir / "ledger.rewrite"
+    tmp.unlink(missing_ok=True)
+    led = Ledger(tmp)
+    for ev in events:
+        new = mutate(ev)
+        if new is None:
+            continue
+        led.append(new["type"], new["payload"])
+    tmp.replace(path)
+
+
+class ContextLedger(unittest.TestCase):
+    """上下文入账（RUL context-ledger）：正例一条链，负例五型各红一次。"""
+
+    def _session(self, tmp):
+        eng = _engine(tmp, _make_repo(tmp))
+        sid = eng.create("修复 add 函数", arm="C")
+        return eng, eng.session(sid)
+
+    def test_ctx_events_pair_and_verify(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp)
+            ctx_evs = [e for e in sess.ledger.events if e["type"] == "context.assembled"]
+            reqs = [e for e in sess.ledger.events if e["type"] == "model.requested"]
+            self.assertTrue(ctx_evs and len(ctx_evs) == len(reqs))
+            for ev in reqs:
+                self.assertTrue(ev["payload"]["ctx_version"].startswith("ctx:"))
+                self.assertTrue(ev["payload"]["ctx_ref"])
+            blob = sess.artifacts.get(ctx_evs[0]["payload"]["ctx_ref"])
+            self.assertEqual(blob["ctx_version"], ctx_evs[0]["payload"]["ctx_version"])
+            spend = sum(e["payload"]["input_tokens"] for e in reqs) + sum(
+                e["payload"]["output_tokens"] for e in sess.ledger.events
+                if e["type"] == "model.responded")
+            self.assertGreater(spend, 0)
+            self.assertTrue(eng.replay(sess.dir.name)["ok"])
+
+    def test_missing_ctx_event_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp)
+            dropped = {"done": False}
+
+            def mutate(ev):
+                if ev["type"] == "context.assembled" and not dropped["done"]:
+                    dropped["done"] = True
+                    return None
+                return ev
+
+            _rewrite_ledger(sess, mutate)
+            res = eng.replay(sess.dir.name)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("无配对" in x for x in res["problems"]), res["problems"])
+
+    def test_ctx_ref_tamper_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp)
+            sess.artifacts.put  # 触碰一下属性，确保物件库就位
+
+            def mutate(ev):
+                if ev["type"] == "context.assembled":
+                    ev = json.loads(json.dumps(ev))
+                    ev["payload"]["ctx_ref"] = "0" * 16
+                    return ev
+                return ev
+
+            _rewrite_ledger(sess, mutate)
+            res = eng.replay(sess.dir.name)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("ctx_ref" in x for x in res["problems"]), res["problems"])
+
+    def test_undeclared_kind_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp)
+            ev = next(e for e in sess.ledger.events if e["type"] == "context.assembled")
+            blob = sess.artifacts.get(ev["payload"]["ctx_ref"])
+            blob["sections"][0]["kind"] = "mystery"
+            new_ref = sess.artifacts.put(blob)
+
+            key = (ev["payload"]["actor"], ev["payload"]["turn"])
+
+            def mutate(e):
+                if e["type"] == "context.assembled" and \
+                        (e["payload"].get("actor"), e["payload"].get("turn")) == key:
+                    e = json.loads(json.dumps(e))
+                    e["payload"]["ctx_ref"] = new_ref
+                return e
+
+            _rewrite_ledger(sess, mutate)
+            res = eng.replay(sess.dir.name)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("未在注册表声明" in x for x in res["problems"]), res["problems"])
+
+    def test_drop_without_trace_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp)
+            ev = next(e for e in sess.ledger.events if e["type"] == "context.assembled")
+            blob = sess.artifacts.get(ev["payload"]["ctx_ref"])
+            blob["candidates"].append("ghost:section")
+            new_ref = sess.artifacts.put(blob)
+
+            key = (ev["payload"]["actor"], ev["payload"]["turn"])
+
+            def mutate(e):
+                if e["type"] == "context.assembled" and \
+                        (e["payload"].get("actor"), e["payload"].get("turn")) == key:
+                    e = json.loads(json.dumps(e))
+                    e["payload"]["ctx_ref"] = new_ref
+                return e
+
+            _rewrite_ledger(sess, mutate)
+            res = eng.replay(sess.dir.name)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("既没装也没留痕" in x for x in res["problems"]), res["problems"])
+
+    def test_pointer_conversion_and_failclosed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            art = Artifacts(tmp / "artifacts")
+            big = "x" * 20000
+            out_hash = art.put({"text": big})
+            hist = [{"tool": "read_file", "args": {"path": "big.txt"},
+                     "result": {"text": big}, "out_hash": out_hash}]
+            agent = {"id": "writer", "charter": "写手", "tools": ["read_file"],
+                     "budget": {"calls": 5, "tokens": 5000, "context_tokens": 2000}}
+            built = ctxmod.assemble_for_turn(
+                agent=agent, task="修 bug", history=hist, session="s", turn=0,
+                step="investigate", artifacts_dir=tmp / "artifacts", budget=2000)
+            ptrs = [s for s in built["blob"]["sections"] if s["mode"] == "pointer"]
+            self.assertTrue(ptrs, built["blob"]["sections"])
+            self.assertLess(ptrs[0]["tokens"], 2000)
+            self.assertTrue(built["request"]["history"][0]["result"]["pointer"].startswith("artifact:"))
+            with self.assertRaises(ctxmod.ContextError):
+                ctxmod.assemble_for_turn(
+                    agent={"id": "w", "charter": "c", "tools": [],
+                           "budget": {"calls": 1, "tokens": 10}},
+                    task="t", history=[], session="s", turn=0, step="x",
+                    artifacts_dir=tmp / "artifacts", budget=0)
+
+    def test_spend_recompute_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp)
+
+            def mutate(ev):
+                if ev["type"] == "model.requested":
+                    ev = json.loads(json.dumps(ev))
+                    ev["payload"]["input_tokens"] = 10 ** 6
+                return ev
+
+            _rewrite_ledger(sess, mutate)
+            res = eng.replay(sess.dir.name)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("超 token 预算" in x for x in res["problems"]), res["problems"])
 
 
 if __name__ == "__main__":
