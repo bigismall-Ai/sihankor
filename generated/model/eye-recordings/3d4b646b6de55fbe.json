@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:160464538954f837",
+  "raw": "{\"nominations\": [{\"fid\": \"ANC-05\", \"why\": \"隔离态转退回也由该记录自带的复核条件与过期时限触发，是逐记录参数决定状态迁移，同构于回退读自身κ而非全局阈值。\"}, {\"fid\": \"AGT-07\", \"why\": \"代理是否继续打转由工牌声明的个体轮数上限闸住，逐代理阈值控制动作，同构于假设回退由自身κ控闸。\"}, {\"fid\": \"CTX-16\", \"why\": \"单个输入点按所属类单元预算决定是否转指针，逐记录/逐类预算阈值改变动作形态，同构于逐记录κ阈值控制回退。\"}]}",
+  "response_hash": "rh:3d4b646b6de55fbe",
+  "usage_tokens": 7790
+}

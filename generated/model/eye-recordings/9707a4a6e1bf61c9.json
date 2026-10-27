@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:fac75b0ef7e100be",
+  "raw": "{\"nominations\":[{\"fid\":\"ANC-01\",\"why\":\"锚点在册等价于五元齐备，局部一元不能替代整体齐备；同判同需四元组逐项同，包线互罩只是局部不能反推整体同。\"},{\"fid\":\"ONT-10\",\"why\":\"组件成立要求计划、参数、验收三件齐备缺一不可，结构上是整体同一强于局部具备，不能由局部覆盖反推整体同。\"},{\"fid\":\"NPL-02\",\"why\":\"同口同规格才判重，单同口只能疑似；正对应包线互罩不能反推四元组逐项同。\"},{\"fid\":\"AUD-05\",\"why\":\"审计过要求账与回执双向对齐，但双向对齐只是必要条件；同判同⇒双向收纳而反向不立。\"}]}",
+  "response_hash": "rh:9707a4a6e1bf61c9",
+  "usage_tokens": 15695
+}

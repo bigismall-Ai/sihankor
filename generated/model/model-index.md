@@ -1,4 +1,4 @@
-<!-- source: ledger@5707dd14c9f88000 -->
+<!-- source: ledger@de21872d0880dcad -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -80,6 +80,11 @@
 - INT-15｜回退尺｜alpha_normalized｜`intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))`｜人话：回退尺：两状态边缘后验的对数比，喂回退闸。｜公理：AX-CANON-SUBSET｜回指：←M-143
 - INT-16｜边缘态｜alpha_normalized｜`intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))`｜人话：边缘态：后验对意图求和，得状态边缘。｜公理：AX-CANON-SUBSET｜回指：←M-142
 - INT-17｜P9有限形｜alpha_normalized｜`intent.cum_mis(n, i) ≥ delta * n`｜人话：P9 有限形：累计失配增益不小于 δ 乘步数。｜公理：AX-CANON-SUBSET｜回指：←M-144
+- INT-18｜包线收纳｜alpha_normalized｜`intent.subsumes(i1, i2) ⟺ intent.envelope(i1) ⊆ intent.envelope(i2)`｜人话：收纳是单向包线包含：一方验收域整个落在另一方里。｜公理：AX-CANON-SUBSET｜回指：←M-154
+- INT-19｜判同含双向收纳｜alpha_normalized｜`intent.equiv(i1, i2) → intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1)`｜人话：判同必双向收纳：等价则两包线互罩。｜公理：AX-CANON-SUBSET｜回指：←M-155
+- INT-20｜塌缩闸｜alpha_normalized｜`intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)`｜人话：单向收纳不得判同：只罩一边不许当同一个。｜公理：AX-CANON-SUBSET｜回指：←M-156
+- INT-21｜假设承诺域｜alpha_normalized｜`0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1`｜人话：意图假设各带承诺强度，取值落在零到一。｜公理：AX-CANON-SUBSET｜回指：←M-157
+- INT-22｜假设回退随己闸｜alpha_normalized｜`intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))`｜人话：假设要回退，得过它自己承诺强度定的闸。｜公理：AX-CANON-SUBSET｜回指：←M-158
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

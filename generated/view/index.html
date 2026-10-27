@@ -1,4 +1,4 @@
-<!-- source: identities@4233b59a0070ec17 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@f39647ea49b66647 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@4233b59a0070ec17 template@vt:2e6b8a047864b9cf · 公式 144 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@f39647ea49b66647 template@vt:2e6b8a047864b9cf · 公式 149 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>144</div><div class=k>公式</div></div>
+<div class=card><div class='n '>149</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>144</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>149</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -157,6 +157,11 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-INT-15'><td><code>INT-15</code></td><td>回退尺</td><td><code>intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))</code><details><summary>人话</summary>回退尺：两状态边缘后验的对数比，喂回退闸。</details></td><td><code>si:490695666</code></td><td>✓ M-143</td><td>✓ C-INT-15-a、C-INT-15-b</td><td>←<a class=backref href="#m-M-143">M-143</a></td></tr>
 <tr id='f-INT-16'><td><code>INT-16</code></td><td>边缘态</td><td><code>intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))</code><details><summary>人话</summary>边缘态：后验对意图求和，得状态边缘。</details></td><td><code>si:ed7013436</code></td><td>✓ M-142</td><td>✓ C-INT-16-a、C-INT-16-b</td><td>←<a class=backref href="#m-M-142">M-142</a></td></tr>
 <tr id='f-INT-17'><td><code>INT-17</code></td><td>P9有限形</td><td><code>intent.cum_mis(n, i) ≥ delta * n</code><details><summary>人话</summary>P9 有限形：累计失配增益不小于 δ 乘步数。</details></td><td><code>si:f93c11a16</code></td><td>✓ M-144</td><td>✓ C-INT-17-a、C-INT-17-b</td><td>←<a class=backref href="#m-M-144">M-144</a></td></tr>
+<tr id='f-INT-18'><td><code>INT-18</code></td><td>包线收纳</td><td><code>intent.subsumes(i1, i2) ⟺ intent.envelope(i1) ⊆ intent.envelope(i2)</code><details><summary>人话</summary>收纳是单向包线包含：一方验收域整个落在另一方里。</details></td><td><code>si:32f25131e</code></td><td>✓ M-154</td><td>✓ C-INT-18-a、C-INT-18-b、C-INT-18-c、C-INT-18-d</td><td>←<a class=backref href="#m-M-154">M-154</a></td></tr>
+<tr id='f-INT-19'><td><code>INT-19</code></td><td>判同含双向收纳</td><td><code>intent.equiv(i1, i2) → intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1)</code><details><summary>人话</summary>判同必双向收纳：等价则两包线互罩。</details></td><td><code>si:4237fae88</code></td><td>✓ M-155</td><td>✓ C-INT-19-a、C-INT-19-b、C-INT-19-c</td><td>←<a class=backref href="#m-M-155">M-155</a></td></tr>
+<tr id='f-INT-20'><td><code>INT-20</code></td><td>塌缩闸</td><td><code>intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)</code><details><summary>人话</summary>单向收纳不得判同：只罩一边不许当同一个。</details></td><td><code>si:3a647735b</code></td><td>✓ M-156</td><td>✓ C-INT-20-a、C-INT-20-b、C-INT-20-c</td><td>←<a class=backref href="#m-M-156">M-156</a></td></tr>
+<tr id='f-INT-21'><td><code>INT-21</code></td><td>假设承诺域</td><td><code>0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1</code><details><summary>人话</summary>意图假设各带承诺强度，取值落在零到一。</details></td><td><code>si:7b3e7ef69</code></td><td>✓ M-157</td><td>✓ C-INT-21-a、C-INT-21-b、C-INT-21-c</td><td>←<a class=backref href="#m-M-157">M-157</a></td></tr>
+<tr id='f-INT-22'><td><code>INT-22</code></td><td>假设回退随己闸</td><td><code>intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))</code><details><summary>人话</summary>假设要回退，得过它自己承诺强度定的闸。</details></td><td><code>si:90cbcdd6e</code></td><td>✓ M-158</td><td>✓ C-INT-22-a、C-INT-22-b、C-INT-22-c</td><td>←<a class=backref href="#m-M-158">M-158</a></td></tr>
 </table>
 <h2>证据族（怎么判、谁来出、存什么）　<code>evidence</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -353,6 +358,11 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-151'><td><code>M-151</code></td><td>锚点证据按种类分型，闭集四值各有底座实例：proof＝Lean 证书（py/certificates.py 有证必绿）、check＝门红绿（py/gates.py）、trace＝眼窝录音面（generated/model/eye-recordings/）、stat＝PCM 报告（py/ironbird/pcm.py）。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-ANC-08"><code>ANC-08</code></a></td><td class=muted></td></tr>
 <tr id='m-M-152'><td><code>M-152</code></td><td>锚点 ε 元证据引用集里的每份证据必带种类且落在四值闭集内（分型寄存器口径），无种类的证据件不合形、判不了核验。</td><td>证据</td><td class=ok>derived</td><td><a href="#f-ANC-09"><code>ANC-09</code></a></td><td class=muted></td></tr>
 <tr id='m-M-153'><td><code>M-153</code></td><td>两条不可信输入通道（判同塔提名、LLM 提案）的出口必为候选对象加证据草案（判同卡即候选，py/intent_chain.py；提案落 drafts/ 待签草稿语义，py/scaffold.py），不得直触执行平面；收口执法挂网关（AGT-02 工具必在铭牌同款拦截，铭牌外工具网关直接拒）。</td><td>证据、人签</td><td class=ok>derived</td><td><a href="#f-ANC-10"><code>ANC-10</code></a></td><td class=muted></td></tr>
+<tr id='m-M-154'><td><code>M-154</code></td><td>判同与收纳两级分离的定侧面：收纳（⊑）立为意图包线的包含偏序——一方验收域整个罩住另一方即收纳；自反、传递而无对称，只可作归档位序不可作同一性（agent-framework/INTENT-EQUIV-DRAFT.md §一意图层形）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-18"><code>INT-18</code></a></td><td class=muted></td></tr>
+<tr id='m-M-155'><td><code>M-155</code></td><td>两级等价之桥（对表 INT-06 轨迹等价）：判同（≡）蕴含双向收纳（≡ ⇒ ⊑ 且 ⊒）——判同是更强的关系，四元组逐项同必包线互罩；反向不立：包线互罩不必四元组逐项同（agent-framework/INTENT-EQUIV-DRAFT.md §一：等价＝实现侧四元组逐项同，包线只是其一）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-19"><code>INT-19</code></a></td><td class=muted></td></tr>
+<tr id='m-M-156'><td><code>M-156</code></td><td>塌缩引理执法面：单向收纳（⊑ 而非 ⊒）禁判同——若把单向收纳当等价，经传递链任意同靶命题串成一「类」，同一性失效（agent-framework/INTENT-EQUIV-DRAFT.md §二）；旧训练映射 entailment→same 是工程借用不是公式正确，本式立其为违式。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-20"><code>INT-20</code></a></td><td class=muted></td></tr>
+<tr id='m-M-157'><td><code>M-157</code></td><td>意图假设账本形第一面：每条假设记录自带 κ 承诺强度字段，值域 [0,1] 闭区间——v5 原语二 S＝Σ×κ 的账本落地（research/INTENT-MODEL.md v5 §一原语二；立形不立实现，schema 承接 agent-framework/INTENT-EQUIV-DRAFT.md 补章三 IntentHypothesis）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-21"><code>INT-21</code></a></td><td class=muted></td></tr>
+<tr id='m-M-158'><td><code>M-158</code></td><td>意图假设账本形第二面：假设的状态迁移（回退）吃与 INT-03 同形的闸，但阈值 θ 读该假设自己带的 κ 而非全局值——v5 B3 迟滞口径的逐记录形（κ 越高闸越紧；κ 变更随记录入账对表 v5 B8）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-22"><code>INT-22</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

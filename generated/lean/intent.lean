@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 17 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 22 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 29 处（逐条注释在公理上方）：
+  本册改写/降级 32 处（逐条注释在公理上方）：
     · INT-01：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · INT-02：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · INT-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
@@ -45,6 +45,9 @@
     · INT-16：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · INT-17：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
     · INT-17：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · INT-21：数字字面量经 `uNum` 进论域（U 里没有原生数）
+    · INT-21：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · INT-22：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -84,12 +87,16 @@ axiom intent.cum_mis : U → U → U
 axiom intent.dbot : U → U
 axiom intent.eig : U → U
 axiom intent.entropy : U → U
+axiom intent.envelope : U → U
 axiom intent.eps : U
 axiom intent.equiv : U → U → Prop
 axiom intent.ev_mis : U → U → U → U
 axiom intent.ev_ret : U → U
 axiom intent.flag : U → Prop
 axiom intent.hist.project : U → U → U
+axiom intent.hyp.backtrack : U → Prop
+axiom intent.hyp.kappa : U → U
+axiom intent.hyp.state : U → U
 axiom intent.ind : U → U → U
 axiom intent.judge.admit : U → U → U → U → Prop
 axiom intent.judge.source : U → U
@@ -101,6 +108,7 @@ axiom intent.logr : U → U → U
 axiom intent.pi0 : U → U
 axiom intent.smax : U → U
 axiom intent.state : U → U
+axiom intent.subsumes : U → U → Prop
 axiom intent.theta : U → U
 axiom intent.trace : U → U → U
 axiom intent.tree.child : U → U → Prop
@@ -209,3 +217,29 @@ axiom F_INT_15 (t s2 s : U) : (Eq (intent.log_odds t s2 s) (intent.logr (intent.
 --   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
 --   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 axiom F_INT_17 (n i delta : U) : (uGe (intent.cum_mis n i) (uMul delta n))
+
+-- [INT-18] 包线收纳
+--   原文：intent.subsumes(i1, i2) ⟺ intent.envelope(i1) ⊆ intent.envelope(i2)
+axiom F_INT_18 (i1 i2 : U) : (Iff (intent.subsumes i1 i2) (Subset (intent.envelope i1) (intent.envelope i2)))
+
+-- [INT-19] 判同含双向收纳
+--   原文：intent.equiv(i1, i2) → intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_19 (i1 i2 : U) : ((intent.equiv i1 i2) → (And (intent.subsumes i1 i2) (intent.subsumes i2 i1)))
+
+-- [INT-20] 塌缩闸
+--   原文：intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_20 (i1 i2 : U) : ((And (intent.subsumes i1 i2) (Not (intent.subsumes i2 i1))) → (Not (intent.equiv i1 i2)))
+
+-- [INT-21] 假设承诺域
+--   原文：0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1
+--   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_INT_21 (h : U) : (And (uLe (uNum 0) (intent.hyp.kappa h)) (uLe (intent.hyp.kappa h) (uNum 1)))
+
+-- [INT-22] 假设回退随己闸
+--   原文：intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_22 (h : U) : ((intent.hyp.backtrack h) → (uGe (intent.ev_ret (intent.hyp.state h)) (intent.theta (intent.hyp.kappa h))))

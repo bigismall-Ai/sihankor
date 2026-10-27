@@ -6930,6 +6930,81 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "intent",
+   "canon": "intent.subsumes(i1, i2) ⟺ (intent.envelope(i1) ⊆ intent.envelope(i2))",
+   "canon_free": "intent.subsumes(qfv0, qfv1) ⟺ (intent.envelope(qfv0) ⊆ intent.envelope(qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.subsumes(i1, i2) ⟺ (intent.envelope(i1) ⊆ intent.envelope(i2))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.subsumes(i1, i2) ⟺ intent.envelope(i1) ⊆ intent.envelope(i2)",
+   "fact_id": "INT-18",
+   "identity": "si:32f25131e9c50ae9",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.equiv(i1, i2) → (intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1))",
+   "canon_free": "intent.equiv(qfv0, qfv1) → (intent.subsumes(qfv0, qfv1) ∧ intent.subsumes(qfv1, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.equiv(i1, i2) → (intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.equiv(i1, i2) → intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1)",
+   "fact_id": "INT-19",
+   "identity": "si:4237fae88181567e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "(intent.subsumes(i1, i2) ∧ (¬intent.subsumes(i2, i1))) → (¬intent.equiv(i1, i2))",
+   "canon_free": "(intent.subsumes(qfv0, qfv1) ∧ (¬intent.subsumes(qfv1, qfv0))) → (¬intent.equiv(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(intent.subsumes(i1, i2) ∧ (¬intent.subsumes(i2, i1))) → (¬intent.equiv(i1, i2))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)",
+   "fact_id": "INT-20",
+   "identity": "si:3a647735b275594e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "(0 ≤ intent.hyp.kappa(h)) ∧ (intent.hyp.kappa(h) ≤ 1)",
+   "canon_free": "(0 ≤ intent.hyp.kappa(qfv0)) ∧ (intent.hyp.kappa(qfv0) ≤ 1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(0 ≤ intent.hyp.kappa(h)) ∧ (intent.hyp.kappa(h) ≤ 1)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1",
+   "fact_id": "INT-21",
+   "identity": "si:7b3e7ef690c62aed",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.hyp.backtrack(h) → (intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h)))",
+   "canon_free": "intent.hyp.backtrack(qfv0) → (intent.ev_ret(intent.hyp.state(qfv0)) ≥ intent.theta(intent.hyp.kappa(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.hyp.backtrack(h) → (intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))",
+   "fact_id": "INT-22",
+   "identity": "si:90cbcdd6e2c07dc8",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "layer-boundary",
    "canon": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))",
    "canon_free": "((qfv0 : (qfv1 → qfv2)) ∧ (qfv3 : (qfv1 → qfv2))) ∧ (sig(qfv4) = (In(qfv4), Out(qfv4)))",
@@ -8341,7 +8416,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 144,
+  "formulas": 149,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

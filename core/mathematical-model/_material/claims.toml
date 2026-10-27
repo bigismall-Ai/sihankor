@@ -1069,3 +1069,38 @@ text = "两条不可信输入通道（判同塔提名、LLM 提案）的出口�
 terms = ["证据", "人签"]
 disposition = "derived"
 derived_to = ["ANC-10"]
+
+[[claim]]
+id = "M-154"
+text = "判同与收纳两级分离的定侧面：收纳（⊑）立为意图包线的包含偏序——一方验收域整个罩住另一方即收纳；自反、传递而无对称，只可作归档位序不可作同一性（agent-framework/INTENT-EQUIV-DRAFT.md §一意图层形）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-18"]
+
+[[claim]]
+id = "M-155"
+text = "两级等价之桥（对表 INT-06 轨迹等价）：判同（≡）蕴含双向收纳（≡ ⇒ ⊑ 且 ⊒）——判同是更强的关系，四元组逐项同必包线互罩；反向不立：包线互罩不必四元组逐项同（agent-framework/INTENT-EQUIV-DRAFT.md §一：等价＝实现侧四元组逐项同，包线只是其一）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-19"]
+
+[[claim]]
+id = "M-156"
+text = "塌缩引理执法面：单向收纳（⊑ 而非 ⊒）禁判同——若把单向收纳当等价，经传递链任意同靶命题串成一「类」，同一性失效（agent-framework/INTENT-EQUIV-DRAFT.md §二）；旧训练映射 entailment→same 是工程借用不是公式正确，本式立其为违式。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-20"]
+
+[[claim]]
+id = "M-157"
+text = "意图假设账本形第一面：每条假设记录自带 κ 承诺强度字段，值域 [0,1] 闭区间——v5 原语二 S＝Σ×κ 的账本落地（research/INTENT-MODEL.md v5 §一原语二；立形不立实现，schema 承接 agent-framework/INTENT-EQUIV-DRAFT.md 补章三 IntentHypothesis）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-21"]
+
+[[claim]]
+id = "M-158"
+text = "意图假设账本形第二面：假设的状态迁移（回退）吃与 INT-03 同形的闸，但阈值 θ 读该假设自己带的 κ 而非全局值——v5 B3 迟滞口径的逐记录形（κ 越高闸越紧；κ 变更随记录入账对表 v5 B8）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-22"]

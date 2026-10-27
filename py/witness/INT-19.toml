@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-19-a"
+fact = "INT-19"
+expected = true
+note = "判同且两向收纳都在账，桥成立。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["i2", "i1"]
+value = true
+
+[[case]]
+id = "C-INT-19-b"
+fact = "INT-19"
+expected = false
+note = "判同在账却只单向收纳，四元组不同还冒充等价，违桥即红。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["i2", "i1"]
+value = false
+
+[[case]]
+id = "C-INT-19-c"
+fact = "INT-19"
+expected = true
+note = "未判同，桥不起作用，双向收纳账面如何都不算违。"
+[case.assign]
+i1 = "i1"
+i2 = "i2"
+[[case.fn]]
+name = "intent.equiv"
+args = ["i1", "i2"]
+value = false
+[[case.fn]]
+name = "intent.subsumes"
+args = ["i1", "i2"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["i2", "i1"]
+value = false

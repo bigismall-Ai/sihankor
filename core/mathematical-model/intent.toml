@@ -130,3 +130,38 @@ expression = "intent.cum_mis(n, i) ≥ delta * n"
 gloss = "P9 有限形：累计失配增益不小于 δ 乘步数。"
 derived_from = ["INT-14"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-18"
+semantic_label = "包线收纳"
+expression = "intent.subsumes(i1, i2) ⟺ intent.envelope(i1) ⊆ intent.envelope(i2)"
+gloss = "收纳是单向包线包含：一方验收域整个落在另一方里。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-19"
+semantic_label = "判同含双向收纳"
+expression = "intent.equiv(i1, i2) → intent.subsumes(i1, i2) ∧ intent.subsumes(i2, i1)"
+gloss = "判同必双向收纳：等价则两包线互罩。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-20"
+semantic_label = "塌缩闸"
+expression = "intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)"
+gloss = "单向收纳不得判同：只罩一边不许当同一个。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-21"
+semantic_label = "假设承诺域"
+expression = "0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1"
+gloss = "意图假设各带承诺强度，取值落在零到一。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-22"
+semantic_label = "假设回退随己闸"
+expression = "intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))"
+gloss = "假设要回退，得过它自己承诺强度定的闸。"
+axiom_context = ["AX-CANON-SUBSET"]

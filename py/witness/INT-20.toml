@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-20-a"
+fact = "INT-20"
+expected = true
+note = "苹果橘子单向收纳进水果且判异，三态世界正确账。"
+[case.assign]
+i1 = "苹果橘子"
+i2 = "水果"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["苹果橘子", "水果"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["水果", "苹果橘子"]
+value = false
+[[case.fn]]
+name = "intent.equiv"
+args = ["苹果橘子", "水果"]
+value = false
+
+[[case]]
+id = "C-INT-20-b"
+fact = "INT-20"
+expected = false
+note = "单向收纳却记判同——旧映射蕴含即同义的病理账，违式即红。"
+[case.assign]
+i1 = "苹果橘子"
+i2 = "水果"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["苹果橘子", "水果"]
+value = true
+[[case.fn]]
+name = "intent.subsumes"
+args = ["水果", "苹果橘子"]
+value = false
+[[case.fn]]
+name = "intent.equiv"
+args = ["苹果橘子", "水果"]
+value = true
+
+[[case]]
+id = "C-INT-20-c"
+fact = "INT-20"
+expected = true
+note = "反向单向收纳（宽收纳窄记反了向）与判异并立，闸不起。"
+[case.assign]
+i1 = "水果"
+i2 = "苹果橘子"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["水果", "苹果橘子"]
+value = false
+[[case.fn]]
+name = "intent.subsumes"
+args = ["苹果橘子", "水果"]
+value = true
+[[case.fn]]
+name = "intent.equiv"
+args = ["水果", "苹果橘子"]
+value = false

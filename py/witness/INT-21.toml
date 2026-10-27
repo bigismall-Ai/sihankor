@@ -1,0 +1,37 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-21-a"
+fact = "INT-21"
+expected = true
+note = "承诺强度取半，落在域内。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+
+[[case]]
+id = "C-INT-21-b"
+fact = "INT-21"
+expected = false
+note = "承诺强度超出一，字段越域即红。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "3/2"
+
+[[case]]
+id = "C-INT-21-c"
+fact = "INT-21"
+expected = true
+note = "零承诺也在闭域内，下边界不排除。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "0"

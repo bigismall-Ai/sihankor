@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:b9ec8b9306ae592b",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-05\",\"why\":\"子代理工具面是父代理工具面的子集，正是单向包含偏序：父域罩住子域、不可反推为同一。\"},{\"fid\":\"CTX-07\",\"why\":\"子代理上下文不得超出父代理已有加显式共享，同构为父上下文包容子上下文的单向收纳关系。\"},{\"fid\":\"ONT-24\",\"why\":\"出口包络不小于进口包络即包络包含偏序，一方罩住另一方且只能作保守下界，不可当同一性。\"}]}",
+  "response_hash": "rh:c6f74d12cf3e2844",
+  "usage_tokens": 7043
+}

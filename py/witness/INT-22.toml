@@ -1,0 +1,85 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-22-a"
+fact = "INT-22"
+expected = true
+note = "回退证据半，低承诺（0.4）定闸 0.2，过闸。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "intent.hyp.backtrack"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "s1"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "0.4"
+[[case.fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.theta"
+args = ["0.4"]
+value = "0.2"
+
+[[case]]
+id = "C-INT-22-b"
+fact = "INT-22"
+expected = false
+note = "同一证据在高承诺（0.9）下闸收紧到 0.8，过不去还硬退即红。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "intent.hyp.backtrack"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "s1"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "0.9"
+[[case.fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.theta"
+args = ["0.9"]
+value = "0.8"
+
+[[case]]
+id = "C-INT-22-c"
+fact = "INT-22"
+expected = true
+note = "压根没回退，闸不必开，不算违约。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "intent.hyp.backtrack"
+args = ["h1"]
+value = false
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "s1"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "0.4"
+[[case.fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = "0.1"
+[[case.fn]]
+name = "intent.theta"
+args = ["0.4"]
+value = "0.2"

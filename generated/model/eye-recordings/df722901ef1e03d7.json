@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:70cbb0062ddabc65",
+  "raw": "{\"nominations\":[{\"fid\":\"ANC-09\",\"why\":\"同为『每条记录必须自带一个字段，且字段值落在受限闭集内，缺失或越界即不合形』的 schema 约束；证据种类换成了承诺强度。\"},{\"fid\":\"CTX-15\",\"why\":\"同为对集合中每个成员强制携带一个受声明域约束的属性字段；小节种类换成了假设的 κ 承诺强度。\"}]}",
+  "response_hash": "rh:df722901ef1e03d7",
+  "usage_tokens": 7671
+}

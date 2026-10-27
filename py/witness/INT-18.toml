@@ -1,0 +1,85 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-18-a"
+fact = "INT-18"
+expected = true
+note = "苹果橘子的包线整个落在水果的包线里，收纳判真与集合面一致。"
+[case.assign]
+i1 = "苹果橘子"
+i2 = "水果"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["苹果橘子", "水果"]
+value = true
+[[case.fn]]
+name = "intent.envelope"
+args = ["苹果橘子"]
+value = ["苹果", "橘子"]
+[[case.fn]]
+name = "intent.envelope"
+args = ["水果"]
+value = ["苹果", "橘子", "香蕉"]
+
+[[case]]
+id = "C-INT-18-b"
+fact = "INT-18"
+expected = false
+note = "集合面明明是反向包含（宽在左窄在右），收纳却判真，账面说谎即红。"
+[case.assign]
+i1 = "水果"
+i2 = "苹果橘子"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["水果", "苹果橘子"]
+value = true
+[[case.fn]]
+name = "intent.envelope"
+args = ["水果"]
+value = ["苹果", "橘子", "香蕉"]
+[[case.fn]]
+name = "intent.envelope"
+args = ["苹果橘子"]
+value = ["苹果", "橘子"]
+
+[[case]]
+id = "C-INT-18-c"
+fact = "INT-18"
+expected = false
+note = "两条包线逐项相同，包含为真，收纳却判假，漏记即红。"
+[case.assign]
+i1 = "苹果橘子"
+i2 = "苹果橘子二"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["苹果橘子", "苹果橘子二"]
+value = false
+[[case.fn]]
+name = "intent.envelope"
+args = ["苹果橘子"]
+value = ["苹果", "橘子"]
+[[case.fn]]
+name = "intent.envelope"
+args = ["苹果橘子二"]
+value = ["苹果", "橘子"]
+
+[[case]]
+id = "C-INT-18-d"
+fact = "INT-18"
+expected = true
+note = "左包线比右宽，包含不成立，收纳判假，两边一致。"
+[case.assign]
+i1 = "水果"
+i2 = "苹果橘子"
+[[case.fn]]
+name = "intent.subsumes"
+args = ["水果", "苹果橘子"]
+value = false
+[[case.fn]]
+name = "intent.envelope"
+args = ["水果"]
+value = ["苹果", "橘子", "香蕉"]
+[[case.fn]]
+name = "intent.envelope"
+args = ["苹果橘子"]
+value = ["苹果", "橘子"]

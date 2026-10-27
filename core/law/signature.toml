@@ -2532,6 +2532,66 @@ type = ""
 term = ""
 note = "Ev_ret 对向形 logr(P_s(t,s2), P_s(t,s))——回退尺的定义位（INT-03 的 ev_ret 是其包面 1 元用）。"
 
+# —— 意图模型（INT，判同收纳分离批：两级等价＋意图假设账本形）——
+# 判同（intent.equiv，INT-06 轨迹等价口径）不动；收纳另立 intent.subsumes。
+# 意图假设账本形三件：κ 承诺强度字段／状态字段／回退迁移动作（立形不立实现）。
+# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "intent.subsumes"
+kind = "predicate"
+arity = 2
+defined_in = "INT-18"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "包线收纳谓词（⊑ 单向：一方验收域罩住另一方）；布尔位出现按谓词记；左侧出现位：INT-18。"
+
+[[symbol]]
+name = "intent.envelope"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图的包线（验收域），集合值；项位被套用按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.hyp.kappa"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图假设记录自带的 κ 承诺强度字段（v5 原语二 S＝Σ×κ 的账本形）；项位被套用按函数记。"
+
+[[symbol]]
+name = "intent.hyp.state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图假设记录的状态字段（Σ 七态取值，喂 ev_ret）；项位被套用按函数记。"
+
+[[symbol]]
+name = "intent.hyp.backtrack"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图假设记录的回退迁移动作（状态迁移字段形的动作位）；布尔位出现按谓词记。"
+
 # —— 锚点代数（ANC，第一批：五元组、边契约、逐边五查、统一判定 D；
 #    docs/ANCHOR-DESIGN.md §2.3 最小条款，阶段 0 立法批）——
 # 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
