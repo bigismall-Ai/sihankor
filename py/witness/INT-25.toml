@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-25-a"
+fact = "INT-25"
+expected = true
+note = "状态迁移事件发生，账上有带 κ 与到达态的这一笔。"
+[case.assign]
+h = "h1"
+L = ["r1"]
+[[case.fn]]
+name = "intent.hypothesis.transitioned"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.trans.rec"
+args = ["h1", "1/2", "C"]
+value = "r1"
+
+[[case]]
+id = "C-INT-25-b"
+fact = "INT-25"
+expected = false
+note = "迁了账上却没这一笔：状态迁移漏记即红。"
+[case.assign]
+h = "h1"
+L = ["r7"]
+[[case.fn]]
+name = "intent.hypothesis.transitioned"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.trans.rec"
+args = ["h1", "1/2", "C"]
+value = "r1"
+
+[[case]]
+id = "C-INT-25-c"
+fact = "INT-25"
+expected = true
+note = "没有迁移事件就没有入账义务：空事件不追账。"
+[case.assign]
+h = "h1"
+L = ["r7"]
+[[case.fn]]
+name = "intent.hypothesis.transitioned"
+args = ["h1"]
+value = false
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.trans.rec"
+args = ["h1", "1/2", "C"]
+value = "r1"

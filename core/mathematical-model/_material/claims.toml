@@ -1104,3 +1104,31 @@ text = "意图假设账本形第二面：假设的状态迁移（回退）吃与
 terms = []
 disposition = "derived"
 derived_to = ["INT-22"]
+
+[[claim]]
+id = "M-159"
+text = "意图假设事件族入账面第一腿（立假设）：意图假设开设即入账——每笔立假设事件在账本落一条记录，随身带该假设的 κ 承诺强度值与状态字段（v5 原语二 S＝Σ×κ 的入账面；处置台账 D5 承接 agent-framework 预研件 A15b 已知差量）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-23"]
+
+[[claim]]
+id = "M-160"
+text = "意图假设事件族入账面第二腿（改 κ）：承诺强度一改即入账——每笔改 κ 事件在账本落一条记录，带改后 κ 值与当时状态（v5 B8「一切迁移与 κ 变更入账可重放」的 κ 腿）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-24"]
+
+[[claim]]
+id = "M-161"
+text = "意图假设事件族入账面第三腿（状态迁移）：意图迁移即入账——每笔状态迁移事件在账本落一条记录，带 κ 值与到达态；确认线越过的意图确认是迁移的一类触发（v5 B8 的迁移腿）。"
+terms = ["意图确认", "意图迁移"]
+disposition = "derived"
+derived_to = ["INT-25"]
+
+[[claim]]
+id = "M-162"
+text = "可重放腿：假设记录的 κ 与状态不另存——两字段＝重放账本算出的读数（intent.hyp.replay.kappa／state），账本与字段漂移即红；三事件入账记录是重放原料（对表 GRA-02 血缘出自账本；v5 B8「一切迁移与 κ 变更入账可重放」的账本形）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-26"]

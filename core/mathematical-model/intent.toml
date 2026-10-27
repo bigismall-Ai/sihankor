@@ -165,3 +165,32 @@ semantic_label = "假设回退随己闸"
 expression = "intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))"
 gloss = "假设要回退，得过它自己承诺强度定的闸。"
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-23"
+semantic_label = "立假设入账"
+expression = "intent.hypothesis.opened(h) → intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L"
+gloss = "立一条假设就入账一笔，κ 值与状态随行。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "INT-24"
+semantic_label = "改κ入账"
+expression = "intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L"
+gloss = "承诺强度一改就入账，改后 κ 值与状态随行。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "INT-25"
+semantic_label = "状态迁移入账"
+expression = "intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L"
+gloss = "状态一迁就入账，κ 值与到达态随行。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "INT-26"
+semantic_label = "假设账重放"
+expression = "intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)"
+gloss = "κ 与状态不另存，重放账本算出的读数就是。"
+derived_from = ["GRA-02", "INT-23", "INT-24", "INT-25"]
+axiom_context = ["AX-APPEND", "AX-HASH"]

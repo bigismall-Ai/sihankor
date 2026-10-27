@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-24-a"
+fact = "INT-24"
+expected = true
+note = "改 κ 事件发生，账上有带新 κ 与状态的这一笔。"
+[case.assign]
+h = "h1"
+L = ["r1"]
+[[case.fn]]
+name = "intent.hypothesis.kappa_changed"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "4/5"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.kappa.rec"
+args = ["h1", "4/5", "C"]
+value = "r1"
+
+[[case]]
+id = "C-INT-24-b"
+fact = "INT-24"
+expected = false
+note = "κ 改了账上却没这一笔：改 κ 漏记即红。"
+[case.assign]
+h = "h1"
+L = ["r8"]
+[[case.fn]]
+name = "intent.hypothesis.kappa_changed"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "4/5"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.kappa.rec"
+args = ["h1", "4/5", "C"]
+value = "r1"
+
+[[case]]
+id = "C-INT-24-c"
+fact = "INT-24"
+expected = true
+note = "没有改 κ 事件就没有入账义务：空事件不追账。"
+[case.assign]
+h = "h1"
+L = ["r8"]
+[[case.fn]]
+name = "intent.hypothesis.kappa_changed"
+args = ["h1"]
+value = false
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "4/5"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.kappa.rec"
+args = ["h1", "4/5", "C"]
+value = "r1"

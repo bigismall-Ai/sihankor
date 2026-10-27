@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-26-a"
+fact = "INT-26"
+expected = true
+note = "字段与重放读数两边对上：κ 与状态都出自账本。"
+[case.assign]
+h = "h1"
+L = "L0"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.replay.kappa"
+args = ["L0", "h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.replay.state"
+args = ["L0", "h1"]
+value = "C"
+
+[[case]]
+id = "C-INT-26-b"
+fact = "INT-26"
+expected = false
+note = "κ 字段与重放读数对不上：账本与字段漂移即红。"
+[case.assign]
+h = "h1"
+L = "L0"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.replay.kappa"
+args = ["L0", "h1"]
+value = "4/5"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.replay.state"
+args = ["L0", "h1"]
+value = "C"
+
+[[case]]
+id = "C-INT-26-c"
+fact = "INT-26"
+expected = false
+note = "状态字段与重放读数对不上：迁移漏账即红。"
+[case.assign]
+h = "h1"
+L = "L0"
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.replay.kappa"
+args = ["L0", "h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "C"
+[[case.fn]]
+name = "intent.hyp.replay.state"
+args = ["L0", "h1"]
+value = "U"

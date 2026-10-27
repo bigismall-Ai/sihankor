@@ -277,3 +277,19 @@ aliases = []
 definition = "叫停一个任务；父任务被撤销时子任务一并撤销（取消传播）。"
 status = "proposed"
 anchor = "结构化并发的取消传播（cancellation propagation in structured concurrency）。"
+
+[[term]]
+id = "intent-confirmation"
+cn = "意图确认"
+aliases = []
+definition = "假设的后验越过确认线，把意图状态认下来的一步。"
+status = "proposed"
+anchor = "公开锚：KAOS 需求工程标准术语（意图确认／intent confirmation，预研件 agent-framework D6 已核锚）。"
+
+[[term]]
+id = "intent-transition"
+cn = "意图迁移"
+aliases = []
+definition = "意图假设的状态从一个迁到另一个并落账的事件。"
+status = "proposed"
+anchor = "公开锚：KAOS 需求工程标准术语（意图迁移／intent transition，预研件 agent-framework D6 已核锚）。"

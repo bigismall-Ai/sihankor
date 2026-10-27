@@ -245,7 +245,8 @@ def run_task(task_path: Path, ctx: bool) -> int:
     topk = int(p["decision"]["cite_topk"])
     window = int(p["chain"]["window_tokens"])
 
-    log = {"arm": "C3" if ctx else "C", "drops": [], "fetches": [], "steps": []}
+    log = {"arm": "C3" if ctx else "C", "drops": [], "fetches": [], "steps": [],
+           "events": []}
 
     if ctx:
         packed, dropped, in_tok, overflow, ranked = pack_ctx(history, target, tower, p)
@@ -297,6 +298,7 @@ def run_task(task_path: Path, ctx: bool) -> int:
     # Φ 逐观察（rejected 态不进似然——参数件 emit.rejected_enters_likelihood）
     contrib: list[tuple[Fraction, str]] = []
     p9_cum = 0.0
+    confirmed = {i: False for i in intents}   # U 核迟滞面：确认后不再跳（v5 原语七）
     for x in packed:
         if x["h"].get("state") == "rejected" and not p["emit"].get("rejected_enters_likelihood"):
             continue
@@ -322,6 +324,17 @@ def run_task(task_path: Path, ctx: bool) -> int:
         qden = int(p["arithmetic"]["quantize_den"]) if "arithmetic" in p else 1
         if qden > 1:
             post = {c: quant(v, qden) for c, v in post.items()}
+        # D5 最小执法面：U 确认线越过的后验跃迁落 intent.hypothesis.transitioned
+        # 事件进链内运行日志（不进结果行——契约面不动；公式面 INT-25，事件型闭集
+        # 在 py/tide_poc.py EVENT_TYPES。跃迁判定与 U 核同读 upd 意图后验；
+        # 逐假设 κ 腿候 intent-chain v1——本链 v0 无逐假设 κ 字段，不伪造）。
+        for i in intents:
+            p_i = sum(upd[(i, ss)] for ss in states)
+            if not confirmed[i] and p_i >= confirm_th:
+                confirmed[i] = True
+                log["events"].append({"type": "intent.hypothesis.transitioned",
+                                      "h": i, "from": "U", "state": "C",
+                                      "post": str(p_i), "step": x["h"]["id"]})
         contrib.append((e * z, x["h"]["id"]))
         log["steps"].append({"h": x["h"]["id"], "z": str(z),
                              "post_same": str(sum(post[("same", s)] for s in states))})
@@ -362,7 +375,8 @@ def run_task(task_path: Path, ctx: bool) -> int:
     print("[chain-log] " + json.dumps(
         {"drops_n": len(log["drops"]), "fetches": log["fetches"],
          "p9_cum_mis": round(p9_cum, 3),
-         "pi0_same": str(pi["same"]), "z_last": log["steps"][-1]["z"] if log["steps"] else None},
+         "pi0_same": str(pi["same"]), "z_last": log["steps"][-1]["z"] if log["steps"] else None,
+         "hyp_events": log["events"]},
         ensure_ascii=False), file=sys.stderr)
     return 0
 

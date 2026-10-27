@@ -1,4 +1,4 @@
-<!-- source: ledger@de21872d0880dcad -->
+<!-- source: ledger@00351121079747f7 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -85,6 +85,10 @@
 - INT-20｜塌缩闸｜alpha_normalized｜`intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)`｜人话：单向收纳不得判同：只罩一边不许当同一个。｜公理：AX-CANON-SUBSET｜回指：←M-156
 - INT-21｜假设承诺域｜alpha_normalized｜`0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1`｜人话：意图假设各带承诺强度，取值落在零到一。｜公理：AX-CANON-SUBSET｜回指：←M-157
 - INT-22｜假设回退随己闸｜alpha_normalized｜`intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))`｜人话：假设要回退，得过它自己承诺强度定的闸。｜公理：AX-CANON-SUBSET｜回指：←M-158
+- INT-23｜立假设入账｜alpha_normalized｜`intent.hypothesis.opened(h) → intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：立一条假设就入账一笔，κ 值与状态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-159
+- INT-24｜改κ入账｜alpha_normalized｜`intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：承诺强度一改就入账，改后 κ 值与状态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-160
+- INT-25｜状态迁移入账｜alpha_normalized｜`intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：状态一迁就入账，κ 值与到达态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-161
+- INT-26｜假设账重放｜alpha_normalized｜`intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)`｜人话：κ 与状态不另存，重放账本算出的读数就是。｜公理：AX-APPEND、AX-HASH｜回指：←M-162
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

@@ -2592,6 +2592,98 @@ type = ""
 term = ""
 note = "意图假设记录的回退迁移动作（状态迁移字段形的动作位）；布尔位出现按谓词记。"
 
+# 意图事件族（D5 意图事件族入账批）：三事件谓词名与 py/tide_poc.py 事件型闭集的
+# 型串同名对表（册、码同名绑定，改名须贯通两处）；三入账形函数（三元：假设、κ、状态）
+# ＋两重放读数函数。元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "intent.hypothesis.opened"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "立假设事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
+
+[[symbol]]
+name = "intent.hypothesis.kappa_changed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "改κ事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
+
+[[symbol]]
+name = "intent.hypothesis.transitioned"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "状态迁移事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
+
+[[symbol]]
+name = "intent.hyp.open.rec"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条立假设（三元：假设、κ、状态）。"
+
+[[symbol]]
+name = "intent.hyp.kappa.rec"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条改κ（三元：假设、κ、状态）。"
+
+[[symbol]]
+name = "intent.hyp.trans.rec"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条状态迁移（三元：假设、κ、状态）。"
+
+[[symbol]]
+name = "intent.hyp.replay.kappa"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：重放账本读出该假设的 κ（二元：账本、假设）。"
+
+[[symbol]]
+name = "intent.hyp.replay.state"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：重放账本读出该假设的状态（二元：账本、假设）。"
+
 # —— 锚点代数（ANC，第一批：五元组、边契约、逐边五查、统一判定 D；
 #    docs/ANCHOR-DESIGN.md §2.3 最小条款，阶段 0 立法批）——
 # 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。

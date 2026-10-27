@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 22 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 26 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -68,6 +68,7 @@ axiom uGe : U → U → Prop
 axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+axiom L : U
 axiom count : U → U
 axiom intent.C : U
 axiom intent.N_max : U
@@ -96,7 +97,15 @@ axiom intent.flag : U → Prop
 axiom intent.hist.project : U → U → U
 axiom intent.hyp.backtrack : U → Prop
 axiom intent.hyp.kappa : U → U
+axiom intent.hyp.kappa.rec : U → U → U → U
+axiom intent.hyp.open.rec : U → U → U → U
+axiom intent.hyp.replay.kappa : U → U → U
+axiom intent.hyp.replay.state : U → U → U
 axiom intent.hyp.state : U → U
+axiom intent.hyp.trans.rec : U → U → U → U
+axiom intent.hypothesis.kappa_changed : U → Prop
+axiom intent.hypothesis.opened : U → Prop
+axiom intent.hypothesis.transitioned : U → Prop
 axiom intent.ind : U → U → U
 axiom intent.judge.admit : U → U → U → U → Prop
 axiom intent.judge.source : U → U
@@ -243,3 +252,22 @@ axiom F_INT_21 (h : U) : (And (uLe (uNum 0) (intent.hyp.kappa h)) (uLe (intent.h
 --   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_INT_22 (h : U) : ((intent.hyp.backtrack h) → (uGe (intent.ev_ret (intent.hyp.state h)) (intent.theta (intent.hyp.kappa h))))
+
+-- [INT-23] 立假设入账
+--   原文：intent.hypothesis.opened(h) → intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_23 (h : U) : ((intent.hypothesis.opened h) → (Mem (intent.hyp.open.rec h (intent.hyp.kappa h) (intent.hyp.state h)) L))
+
+-- [INT-24] 改κ入账
+--   原文：intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_24 (h : U) : ((intent.hypothesis.kappa_changed h) → (Mem (intent.hyp.kappa.rec h (intent.hyp.kappa h) (intent.hyp.state h)) L))
+
+-- [INT-25] 状态迁移入账
+--   原文：intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_25 (h : U) : ((intent.hypothesis.transitioned h) → (Mem (intent.hyp.trans.rec h (intent.hyp.kappa h) (intent.hyp.state h)) L))
+
+-- [INT-26] 假设账重放
+--   原文：intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)
+axiom F_INT_26 (h : U) : (And (Eq (intent.hyp.kappa h) (intent.hyp.replay.kappa L h)) (Eq (intent.hyp.state h) (intent.hyp.replay.state L h)))

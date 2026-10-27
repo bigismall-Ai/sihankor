@@ -1,4 +1,4 @@
-<!-- source: identities@f39647ea49b66647 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@56492a4277c79754 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@f39647ea49b66647 template@vt:2e6b8a047864b9cf · 公式 149 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@56492a4277c79754 template@vt:2e6b8a047864b9cf · 公式 153 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>149</div><div class=k>公式</div></div>
+<div class=card><div class='n '>153</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>149</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>153</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -162,6 +162,10 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-INT-20'><td><code>INT-20</code></td><td>塌缩闸</td><td><code>intent.subsumes(i1, i2) ∧ ¬intent.subsumes(i2, i1) → ¬intent.equiv(i1, i2)</code><details><summary>人话</summary>单向收纳不得判同：只罩一边不许当同一个。</details></td><td><code>si:3a647735b</code></td><td>✓ M-156</td><td>✓ C-INT-20-a、C-INT-20-b、C-INT-20-c</td><td>←<a class=backref href="#m-M-156">M-156</a></td></tr>
 <tr id='f-INT-21'><td><code>INT-21</code></td><td>假设承诺域</td><td><code>0 ≤ intent.hyp.kappa(h) ∧ intent.hyp.kappa(h) ≤ 1</code><details><summary>人话</summary>意图假设各带承诺强度，取值落在零到一。</details></td><td><code>si:7b3e7ef69</code></td><td>✓ M-157</td><td>✓ C-INT-21-a、C-INT-21-b、C-INT-21-c</td><td>←<a class=backref href="#m-M-157">M-157</a></td></tr>
 <tr id='f-INT-22'><td><code>INT-22</code></td><td>假设回退随己闸</td><td><code>intent.hyp.backtrack(h) → intent.ev_ret(intent.hyp.state(h)) ≥ intent.theta(intent.hyp.kappa(h))</code><details><summary>人话</summary>假设要回退，得过它自己承诺强度定的闸。</details></td><td><code>si:90cbcdd6e</code></td><td>✓ M-158</td><td>✓ C-INT-22-a、C-INT-22-b、C-INT-22-c</td><td>←<a class=backref href="#m-M-158">M-158</a></td></tr>
+<tr id='f-INT-23'><td><code>INT-23</code></td><td>立假设入账</td><td><code>intent.hypothesis.opened(h) → intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L</code><details><summary>人话</summary>立一条假设就入账一笔，κ 值与状态随行。</details></td><td><code>si:0152121d9</code></td><td>✓ M-159</td><td>✓ C-INT-23-a、C-INT-23-b、C-INT-23-c</td><td>←<a class=backref href="#m-M-159">M-159</a></td></tr>
+<tr id='f-INT-24'><td><code>INT-24</code></td><td>改κ入账</td><td><code>intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L</code><details><summary>人话</summary>承诺强度一改就入账，改后 κ 值与状态随行。</details></td><td><code>si:c9770e472</code></td><td>✓ M-160</td><td>✓ C-INT-24-a、C-INT-24-b、C-INT-24-c</td><td>←<a class=backref href="#m-M-160">M-160</a></td></tr>
+<tr id='f-INT-25'><td><code>INT-25</code></td><td>状态迁移入账</td><td><code>intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L</code><details><summary>人话</summary>状态一迁就入账，κ 值与到达态随行。</details></td><td><code>si:9de1a78e3</code></td><td>✓ M-161</td><td>✓ C-INT-25-a、C-INT-25-b、C-INT-25-c</td><td>←<a class=backref href="#m-M-161">M-161</a></td></tr>
+<tr id='f-INT-26'><td><code>INT-26</code></td><td>假设账重放</td><td><code>intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)</code><details><summary>人话</summary>κ 与状态不另存，重放账本算出的读数就是。</details></td><td><code>si:0ee5d7163</code></td><td>✓ M-162</td><td>✓ C-INT-26-a、C-INT-26-b、C-INT-26-c</td><td>←<a class=backref href="#m-M-162">M-162</a></td></tr>
 </table>
 <h2>证据族（怎么判、谁来出、存什么）　<code>evidence</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -363,6 +367,10 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-156'><td><code>M-156</code></td><td>塌缩引理执法面：单向收纳（⊑ 而非 ⊒）禁判同——若把单向收纳当等价，经传递链任意同靶命题串成一「类」，同一性失效（agent-framework/INTENT-EQUIV-DRAFT.md §二）；旧训练映射 entailment→same 是工程借用不是公式正确，本式立其为违式。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-20"><code>INT-20</code></a></td><td class=muted></td></tr>
 <tr id='m-M-157'><td><code>M-157</code></td><td>意图假设账本形第一面：每条假设记录自带 κ 承诺强度字段，值域 [0,1] 闭区间——v5 原语二 S＝Σ×κ 的账本落地（research/INTENT-MODEL.md v5 §一原语二；立形不立实现，schema 承接 agent-framework/INTENT-EQUIV-DRAFT.md 补章三 IntentHypothesis）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-21"><code>INT-21</code></a></td><td class=muted></td></tr>
 <tr id='m-M-158'><td><code>M-158</code></td><td>意图假设账本形第二面：假设的状态迁移（回退）吃与 INT-03 同形的闸，但阈值 θ 读该假设自己带的 κ 而非全局值——v5 B3 迟滞口径的逐记录形（κ 越高闸越紧；κ 变更随记录入账对表 v5 B8）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-22"><code>INT-22</code></a></td><td class=muted></td></tr>
+<tr id='m-M-159'><td><code>M-159</code></td><td>意图假设事件族入账面第一腿（立假设）：意图假设开设即入账——每笔立假设事件在账本落一条记录，随身带该假设的 κ 承诺强度值与状态字段（v5 原语二 S＝Σ×κ 的入账面；处置台账 D5 承接 agent-framework 预研件 A15b 已知差量）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-23"><code>INT-23</code></a></td><td class=muted></td></tr>
+<tr id='m-M-160'><td><code>M-160</code></td><td>意图假设事件族入账面第二腿（改 κ）：承诺强度一改即入账——每笔改 κ 事件在账本落一条记录，带改后 κ 值与当时状态（v5 B8「一切迁移与 κ 变更入账可重放」的 κ 腿）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-24"><code>INT-24</code></a></td><td class=muted></td></tr>
+<tr id='m-M-161'><td><code>M-161</code></td><td>意图假设事件族入账面第三腿（状态迁移）：意图迁移即入账——每笔状态迁移事件在账本落一条记录，带 κ 值与到达态；确认线越过的意图确认是迁移的一类触发（v5 B8 的迁移腿）。</td><td>意图确认、意图迁移</td><td class=ok>derived</td><td><a href="#f-INT-25"><code>INT-25</code></a></td><td class=muted></td></tr>
+<tr id='m-M-162'><td><code>M-162</code></td><td>可重放腿：假设记录的 κ 与状态不另存——两字段＝重放账本算出的读数（intent.hyp.replay.kappa／state），账本与字段漂移即红；三事件入账记录是重放原料（对表 GRA-02 血缘出自账本；v5 B8「一切迁移与 κ 变更入账可重放」的账本形）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-26"><code>INT-26</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

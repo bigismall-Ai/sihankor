@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-23-a"
+fact = "INT-23"
+expected = true
+note = "立假设事件发生，账上有带 κ 与状态的这一笔。"
+[case.assign]
+h = "h1"
+L = ["r1"]
+[[case.fn]]
+name = "intent.hypothesis.opened"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "U"
+[[case.fn]]
+name = "intent.hyp.open.rec"
+args = ["h1", "1/2", "U"]
+value = "r1"
+
+[[case]]
+id = "C-INT-23-b"
+fact = "INT-23"
+expected = false
+note = "事件发生了账上却没有：立假设漏记即红。"
+[case.assign]
+h = "h1"
+L = ["r9"]
+[[case.fn]]
+name = "intent.hypothesis.opened"
+args = ["h1"]
+value = true
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "U"
+[[case.fn]]
+name = "intent.hyp.open.rec"
+args = ["h1", "1/2", "U"]
+value = "r1"
+
+[[case]]
+id = "C-INT-23-c"
+fact = "INT-23"
+expected = true
+note = "没有立假设事件就没有入账义务：空事件不追账。"
+[case.assign]
+h = "h1"
+L = ["r9"]
+[[case.fn]]
+name = "intent.hypothesis.opened"
+args = ["h1"]
+value = false
+[[case.fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "U"
+[[case.fn]]
+name = "intent.hyp.open.rec"
+args = ["h1", "1/2", "U"]
+value = "r1"

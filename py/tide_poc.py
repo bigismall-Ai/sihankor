@@ -382,8 +382,28 @@ def canon_free(stmt: str) -> tuple[str, str | None]:
 # ==========================================================================
 LEDGER: list[dict] = []
 
+# 事件型闭集（fail-closed）：账本事件的合法型全集，别的型一律拒。
+# 存量 18 型按调用面分组照录（tide_poc 自身／ironbird 网关／ironbird PCM）；
+# intent.hypothesis.* 三型系 D5 意图事件族入账批扩员——公式面 INT-23..25 的
+# 事件谓词名与此处型串同名对表（册、码同名绑定，改名须贯通两处）。
+EVENT_TYPES = frozenset({
+    # tide_poc 自身（注册／人话／装载／潮汐／退役）
+    "register_rejected", "formula_registered", "identity_underivable",
+    "gloss_registered", "gloss_rejected", "load_rejected", "identity_updated",
+    "flow", "ebb", "tide_committed", "formula_retired",
+    # ironbird 网关（py/ironbird/gateway.py：执行必入账＋证据＋门）
+    "dev.record", "evidence", "gate",
+    # ironbird PCM（py/ironbird/pcm.py：批与钻）
+    "batch", "drill",
+    # 意图事件族（D5：立假设／改κ／状态迁移——每事件带 κ 值与状态）
+    "intent.hypothesis.opened", "intent.hypothesis.kappa_changed",
+    "intent.hypothesis.transitioned",
+})
+
 
 def append_event(type_: str, payload: dict) -> dict:
+    if type_ not in EVENT_TYPES:
+        raise ValueError(f"事件型 {type_!r} 不在闭集（fail-closed，不默认）")
     prev = LEDGER[-1]["hash"] if LEDGER else GENESIS
     body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     ev = {"type": type_, "payload": payload, "t": len(LEDGER),
@@ -1231,6 +1251,20 @@ def main() -> int:
     check("孤儿点名", orphans == ["AX-ORPHAN-DEMO"], str(orphans))
     check("隐边检出", hidden == [("TID-03", "AX-GLOSS")], str(hidden))
     del LEDGER[led_len:]  # 假边只作自测输入，不留在可重放的账本里
+
+    # —— 场景：事件型闭集执法（D5 意图事件族入账批扩员）——
+    led_len = len(LEDGER)
+    ev_new_ok = all(
+        append_event(t, {"h": "h1", "kappa": "1/2", "state": "U"})["type"] == t
+        for t in ("intent.hypothesis.opened", "intent.hypothesis.kappa_changed",
+                  "intent.hypothesis.transitioned"))
+    try:
+        append_event("intent.hypothesis.made_up", {"h": "h1"})   # 闭集外坏型
+        ev_bad_rejected = False
+    except ValueError:
+        ev_bad_rejected = True
+    check("事件型闭集执法（三型在册、坏型必拦）", ev_new_ok and ev_bad_rejected)
+    del LEDGER[led_len:]  # 自测事件不入可重放的账本
 
     # —— 场景：派生视图（确定、不回流、新鲜）——
     h_view = ledger_hash()

@@ -7005,6 +7005,75 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "intent",
+   "canon": "intent.hypothesis.opened(h) → (intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L)",
+   "canon_free": "intent.hypothesis.opened(qfv0) → (intent.hyp.open.rec(qfv0, intent.hyp.kappa(qfv0), intent.hyp.state(qfv0)) ∈ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.hypothesis.opened(h) → (intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L)|5252bdfd5ae48665",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "intent.hypothesis.opened(h) → intent.hyp.open.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L",
+   "fact_id": "INT-23",
+   "identity": "si:0152121d90ae91cc",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.hypothesis.kappa_changed(h) → (intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L)",
+   "canon_free": "intent.hypothesis.kappa_changed(qfv0) → (intent.hyp.kappa.rec(qfv0, intent.hyp.kappa(qfv0), intent.hyp.state(qfv0)) ∈ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.hypothesis.kappa_changed(h) → (intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L)|5252bdfd5ae48665",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L",
+   "fact_id": "INT-24",
+   "identity": "si:c9770e47208d1bb3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.hypothesis.transitioned(h) → (intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L)",
+   "canon_free": "intent.hypothesis.transitioned(qfv0) → (intent.hyp.trans.rec(qfv0, intent.hyp.kappa(qfv0), intent.hyp.state(qfv0)) ∈ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.hypothesis.transitioned(h) → (intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L)|5252bdfd5ae48665",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L",
+   "fact_id": "INT-25",
+   "identity": "si:9de1a78e30f38334",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "(intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h)) ∧ (intent.hyp.state(h) = intent.hyp.replay.state(L, h))",
+   "canon_free": "(intent.hyp.kappa(qfv0) = intent.hyp.replay.kappa(qfv1, qfv0)) ∧ (intent.hyp.state(qfv0) = intent.hyp.replay.state(qfv1, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h)) ∧ (intent.hyp.state(h) = intent.hyp.replay.state(L, h))|5252bdfd5ae48665|si:0152121d90ae91cc|si:18e16e0e04d582a1|si:9de1a78e30f38334|si:c9770e47208d1bb3",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "GRA-02",
+    "INT-23",
+    "INT-24",
+    "INT-25"
+   ],
+   "expression": "intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)",
+   "fact_id": "INT-26",
+   "identity": "si:0ee5d7163be6a0cc",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "layer-boundary",
    "canon": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))",
    "canon_free": "((qfv0 : (qfv1 → qfv2)) ∧ (qfv3 : (qfv1 → qfv2))) ∧ (sig(qfv4) = (In(qfv4), Out(qfv4)))",
@@ -8416,7 +8485,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 149,
+  "formulas": 153,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },
