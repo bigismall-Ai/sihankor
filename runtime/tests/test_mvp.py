@@ -370,7 +370,7 @@ class ContextLedger(unittest.TestCase):
 
     def _session(self, tmp):
         eng = _engine(tmp, _make_repo(tmp))
-        sid = eng.create("修复 add 函数", arm="C")
+        sid = eng.create("修复 add 函数", arm="C", ctx=True)
         return eng, eng.session(sid)
 
     def test_ctx_events_pair_and_verify(self):
@@ -390,6 +390,16 @@ class ContextLedger(unittest.TestCase):
                 if e["type"] == "model.responded")
             self.assertGreater(spend, 0)
             self.assertTrue(eng.replay(sess.dir.name)["ok"])
+
+    def test_default_arm_has_no_ctx_events(self):
+        """旧臂原样：不显式开 ctx 的会话不落 context.assembled，审计也不查它。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", arm="C")
+            sess = eng.session(sid)
+            self.assertFalse(any(e["type"] == "context.assembled" for e in sess.ledger.events))
+            self.assertTrue(eng.replay(sid)["ok"])
 
     def test_missing_ctx_event_red(self):
         with tempfile.TemporaryDirectory() as tmp:

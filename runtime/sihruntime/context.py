@@ -26,7 +26,7 @@ LAW_MODULE = Path(os.environ.get("SIH_CONTEXT_ASSEMBLER",
 KINDS = Path(os.environ.get("SIH_CONTEXT_KINDS",
                             ROOT / "core" / "law" / "context-kinds.toml"))
 ESTIMATOR = "est:chars4@1"
-LONG_TEXT = 200          # 超过这个长度的字符串一律以占位入上下文（原文住物件库）
+LONG_TEXT = 16000        # 约等于 tool-result 单元预算（4000 token×4 字符）；再长即转指针
 
 _MOD = None
 _REG = None

@@ -67,7 +67,7 @@ rows: list[dict] = eng.sessions()
 `approval.auto_granted`、`evidence.produced`、`gate.evaluated`、`task.completed`、
 `task.failed`、`session.rolled_back`。
 
-上下文入账（`ctx@1` 会话，RUL context-ledger）：每轮模型调用前一条 `context.assembled`，
+上下文入账（`ctx@1` 会话，`--ctx` 显式开；C3 实验臂用它，旧臂原样，RUL context-ledger）：每轮模型调用前一条 `context.assembled`，
 稳定字段 `{actor, turn, step, ctx_version, ctx_ref, kinds_version, estimator, tokens,
 budget, sections[], dropped[], stale[]}`；`ctx_ref` 指向物件库正文，账本只存引用。
 `model.requested` 带 `ctx_version/ctx_ref/input_tokens/token_source`，
@@ -77,7 +77,7 @@ budget, sections[], dropped[], stale[]}`；`ctx_ref` 指向物件库正文，账
 ## 三、CLI（冻结）
 
 ```bash
-python3 bin/sih run --task "修 bug" [--source <git仓>] [--arm B|C|D]
+python3 bin/sih run --task "修 bug" [--source <git仓>] [--arm B|C|D] [--ctx]
 python3 bin/sih run --session <id>              # 续跑
 python3 bin/sih forms                           # 列待批
 python3 bin/sih approve <ap:...> --by 名字 --reason "理由" [--no-run]

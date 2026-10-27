@@ -71,7 +71,7 @@ investigate（写手）→ apply（打进会话分支，自动）
 每步入账、预算、轮数、委派不扩权、取消传播、验证独立、副作用人签、提交绑树、不推远程，
 外加 AGT-13 上下文只记引用、AGT-14 花费按上下文复算（RUL context-ledger）。
 
-上下文接法（`ctx@1`）：每轮模型调用前先落 `context.assembled`（只存版本、引用与逐节账），
+上下文接法（`ctx@1`，`--ctx` 显式开；C3 实验臂用它，历史臂原样）：每轮模型调用前先落 `context.assembled`（只存版本、引用与逐节账），
 正文进物件库；装配判据住 `core/law/context-kinds.toml`（法源侧），运行时只求值。
 每轮输入 token 记在 `model.requested.input_tokens`，输出记在
 `model.responded.output_tokens`，花费两段相加；`sih replay --check` 复核五道：

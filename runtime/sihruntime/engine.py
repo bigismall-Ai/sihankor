@@ -61,7 +61,7 @@ def fold(session: Session) -> dict:
         "task": None, "plan": None, "base_commit": None, "branch": None, "arm": "D",
         "done_steps": [], "pending": None, "proposals": [],
         "evidence": [], "gate": None, "done": None,
-        "history": {}, "started_steps": set(),
+        "history": {}, "started_steps": set(), "ctx_schema": None,
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
@@ -73,6 +73,7 @@ def fold(session: Session) -> dict:
             st["task"], st["plan"] = p["task"], p["plan"]
             st["base_commit"], st["branch"] = p.get("base_commit"), p.get("branch")
             st["arm"] = p.get("arm", "D")
+            st["ctx_schema"] = p.get("ctx_schema")
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -148,7 +149,7 @@ class Engine:
 
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
-               source: Path | None = None, arm: str = "D") -> str:
+               source: Path | None = None, arm: str = "D", ctx: bool = False) -> str:
         if arm not in ("B", "C", "D"):
             raise EngineError(f"运行时只支持 B/C/D 臂（A 臂走裸跑器）：{arm}")
         plan_id = plan_id or ("fix_bug_self" if arm == "B" else "fix_bug")
@@ -177,11 +178,13 @@ class Engine:
             base, branch = None, None
 
         ledger = Ledger(sdir / "ledger.ndjson")
-        ledger.append("session.opened", {
+        opened = {
             "task": task, "plan": plan_id, "source": str(src),
             "base_commit": base, "branch": branch, "arm": arm,
-            "ctx_schema": "ctx@1",
-        })
+        }
+        if ctx:                                  # C3 实验臂显式开；旧臂原样（无 ctx_schema）
+            opened["ctx_schema"] = "ctx@1"
+        ledger.append("session.opened", opened)
         self.advance(sid)
         return sid
 
@@ -269,30 +272,44 @@ class Engine:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
         for turn in range(int(agent["max_turns"])):
-            try:
-                built = ctxmod.assemble_for_turn(
-                    agent=agent, task=st["task"], history=history,
-                    session=s.dir.name, turn=turn, step=step["id"],
-                    artifacts_dir=s.dir / "artifacts",
-                    budget=int(agent["budget"]["context_tokens"]))
-            except ctxmod.ContextError as exc:
-                s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
-                return
-            blob = built["blob"]
-            ctx_ref = s.artifacts.put(blob)
-            ctx_ev = s.ledger.append("context.assembled", {
-                "actor": agent["id"], "turn": turn, "step": step["id"],
-                "ctx_version": blob["ctx_version"], "ctx_ref": ctx_ref,
-                "kinds_version": blob["kinds_version"],
-                "estimator": blob["estimator"], "tokens": blob["tokens"],
-                "budget": blob["budget"], "sections": blob["sections"],
-                "dropped": blob["dropped"], "stale": [],
-            })
-            request = dict(built["request"])
-            request["ctx_version"] = blob["ctx_version"]
-            request["ctx_ref"] = ctx_ref
-            response = gw.model_call(agent["id"], turn, provider, request,
-                                     ctx=ctx_ev["payload"])
+            if st.get("ctx_schema") == "ctx@1":
+                try:
+                    built = ctxmod.assemble_for_turn(
+                        agent=agent, task=st["task"], history=history,
+                        session=s.dir.name, turn=turn, step=step["id"],
+                        artifacts_dir=s.dir / "artifacts",
+                        budget=int(agent["budget"]["context_tokens"]))
+                except ctxmod.ContextError as exc:
+                    s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
+                    return
+                blob = built["blob"]
+                ctx_ref = s.artifacts.put(blob)
+                ctx_ev = s.ledger.append("context.assembled", {
+                    "actor": agent["id"], "turn": turn, "step": step["id"],
+                    "ctx_version": blob["ctx_version"], "ctx_ref": ctx_ref,
+                    "kinds_version": blob["kinds_version"],
+                    "estimator": blob["estimator"], "tokens": blob["tokens"],
+                    "budget": blob["budget"], "sections": blob["sections"],
+                    "dropped": blob["dropped"], "stale": [],
+                })
+                request = dict(built["request"])
+                request["ctx_version"] = blob["ctx_version"]
+                request["ctx_ref"] = ctx_ref
+                response = gw.model_call(agent["id"], turn, provider, request,
+                                         ctx=ctx_ev["payload"])
+            else:
+                request = {
+                    "agent": agent["id"], "charter": agent["charter"],
+                    "task": st["task"], "turn": turn, "step": step["id"],
+                    "session": s.dir.name, "history": history,
+                    "tools": agent["tools"],
+                }
+                # 旧臂也记输入估算（同一估算器口径）——否则 C 与 C3 的 tokens 不可比。
+                estimate = ctxmod.est_tokens(canonical_json(request))
+                request["estimate_tokens"] = estimate
+                response = gw.model_call(agent["id"], turn, provider, request,
+                                         ctx={"tokens": estimate,
+                                              "token_source": "estimate"})
 
             if response.get("action") == "tool":
                 result = gw.invoke(agent["id"], response["tool"], response.get("args", {}),

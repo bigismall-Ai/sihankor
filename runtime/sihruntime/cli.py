@@ -1,6 +1,6 @@
 """命令行入口：sih。
 
-  sih run --task "修个 bug" [--source 仓] [--arm B|C|D]
+  sih run --task "修个 bug" [--source 仓] [--arm B|C|D] [--ctx]
   sih sessions / status / forms / approve / replay / rollback / view
 
 末行固定输出单行 JSON：{"tool":"sih","status":...,"detail":...,"forms_pending":[...]}
@@ -114,7 +114,7 @@ def cmd_run(args) -> int:
             print("A 臂不经过运行时：请用 experiments/exp-runtime-ab/run_arm.py --arm A", file=sys.stderr)
             return 2
         sid = eng.create(args.task, source=Path(args.source) if args.source else None,
-                         arm=args.arm)
+                         arm=args.arm, ctx=bool(getattr(args, "ctx", False)))
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -259,6 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--task", help="要干的活")
     p.add_argument("--source", help="源头 git 仓（默认 .playground/repo）")
     p.add_argument("--arm", default="D", choices=["B", "C", "D"], help="治理臂")
+    p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@1；C3 实验臂用）")
     p.add_argument("--session")
     p.set_defaults(func=cmd_run)
 
