@@ -12,7 +12,7 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
-- core/law/：agents-template.toml、cli-registry.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、intent-chain-params.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：9 本模型书＋_material/
+- core/law/：agents-template.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、intent-chain-params.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：9 本模型书＋_material/
 - py/：25 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
@@ -29,7 +29,7 @@
 
 - 公式身份：144 条（generated/model/identities.tsv）
 - 材料断言：151 条（core/mathematical-model/_material/claims.toml）
-- 裁定：45 件（core/law/rulings/）
+- 裁定：46 件（core/law/rulings/）
 - 铭牌：15 张——被组件引用＋值守面之外无人盯即红；声明值守 8 张（gate 7／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：20 道（py/gates.py GATES 现数）
 - CLI：26 件仓内（被门引 20 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
