@@ -46,6 +46,8 @@ KIND_KEYS = frozenset({
     "id", "source", "loading", "trust", "budget_share", "drop", "verify",
     "unit_budget_tokens", "pointer_preview_tokens", "expand_tool", "note",
 })
+# 可选键（有则验，无则无上限）：count_cap＝该类一次装配最多几节（INT-01 条数预算的执法面）。
+OPTIONAL_KIND_KEYS = frozenset({"count_cap"})
 SHARE_EPS = 1e-9
 POINTER_OVERHEAD = 8          # 指针卡自身字段的 token 估（固定、可复算）
 
@@ -94,7 +96,7 @@ def load_registry(path: Path = REGISTRY) -> dict:
         if not isinstance(row, dict):
             raise AssembleError(f"{tag} 不是表")
         missing = KIND_KEYS - set(row)
-        extra = set(row) - KIND_KEYS
+        extra = set(row) - KIND_KEYS - OPTIONAL_KIND_KEYS
         if missing:
             raise AssembleError(f"{tag} 缺字段 {sorted(missing)}")
         if extra:
@@ -117,6 +119,10 @@ def load_registry(path: Path = REGISTRY) -> dict:
                 and 0.0 < float(share) <= 1.0):
             raise AssembleError(f"kind {kid} 的 budget_share 须 (0,1] 内数")
         ub, pv = row["unit_budget_tokens"], row["pointer_preview_tokens"]
+        if "count_cap" in row and not (isinstance(row["count_cap"], int)
+                                       and not isinstance(row["count_cap"], bool)
+                                       and row["count_cap"] >= 1):
+            raise AssembleError(f"kind {kid} 的 count_cap 须 ≥1 整数（可选键，有则验）")
         if not (isinstance(ub, int) and ub >= 1):
             raise AssembleError(f"kind {kid} 的 unit_budget_tokens 须 ≥1 整数")
         if not (isinstance(pv, int) and pv >= 1):
@@ -294,7 +300,17 @@ def assemble(plan: dict, reg: dict, artifacts: Path) -> dict:
     for card in cards:
         k = reg["kinds"][card["kind"]]
         cap = int(math.floor(budget * float(k["budget_share"])))
-        used = sum(c["tokens"] for c in kept if c["kind"] == card["kind"])
+        same = [c for c in kept if c["kind"] == card["kind"]]
+        count_cap = k.get("count_cap")
+        if count_cap is not None and len(same) >= int(count_cap):
+            if k["drop"] == "never":
+                raise AssembleError(f"小节 {card['id']}（{card['kind']}）超条数上限"
+                                    f"（{len(same)} 已达 count_cap={count_cap}）且该类不可丢")
+            dropped.append({"id": card["id"], "kind": card["kind"],
+                            "tokens": card["tokens"], "why": "over-count",
+                            "policy": k["drop"]})
+            continue
+        used = sum(c["tokens"] for c in same)
         total_used = sum(c["tokens"] for c in kept)
         if used + card["tokens"] > cap or total_used + card["tokens"] > budget:
             if k["drop"] == "never":
@@ -458,6 +474,14 @@ def selftest() -> list[tuple[str, bool, str]]:
         except AssembleError as e:
             rec("注册表可杀·untrusted 却 verify=none 即拒载", "untru" in str(e).lower(), str(e))
 
+        bad = _fixture_registry()
+        bad["kind"][1]["count_cap"] = 0
+        try:
+            load_registry(_write_registry(bad, td))
+            rec("注册表可杀·count_cap 非正整数即拒载", False, "没抓住")
+        except AssembleError as e:
+            rec("注册表可杀·count_cap 非正整数即拒载", "count_cap" in str(e), str(e))
+
         # —— 装配正例：确定性、份额、丢弃留痕 ——
         plan = _fixture_plan()
         got1 = assemble(plan, good, art)
@@ -468,6 +492,26 @@ def selftest() -> list[tuple[str, bool, str]]:
         rec("装配正例·规范序（charter 先于 snippet，按种类序）",
             [c["kind"] for c in got1["sections"]] == ["charter", "snippet"],
             str([c["kind"] for c in got1["sections"]]))
+
+        # —— 条数上限（INT-01 执法面）：同类超过 count_cap 即按 drop 策略丢并留痕 ——
+        reg_cap = copy.deepcopy(good)
+        reg_cap["kinds"]["snippet"]["count_cap"] = 1
+        res_cap = assemble(_fixture_plan(extra=[{"id": "b.py#1-2", "kind": "snippet",
+                                                 "tokens": 10, "match": "hit",
+                                                 "source": "b.py:1-2", "content": "y",
+                                                 "version": "v1"}]), reg_cap, art)
+        rec("条数上限·同类超 count_cap 即丢并留痕（why=over-count）",
+            any(d["id"] == "b.py#1-2" and d["why"] == "over-count"
+                for d in res_cap["dropped"]),
+            canon(res_cap["dropped"]))
+        reg_cap["kinds"]["snippet"]["drop"] = "never"
+        try:
+            assemble(_fixture_plan(extra=[{"id": "c.py#1", "kind": "snippet", "tokens": 10,
+                                           "match": "hit", "source": "c.py:1",
+                                           "content": "z", "version": "v1"}]), reg_cap, art)
+            rec("条数上限·不可丢类超限即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("条数上限·不可丢类超限即拒装", "超条数上限" in str(e), str(e))
 
         # —— 六型负例 ——
         plan = _fixture_plan(extra=[{"id": "mystery", "kind": "unknown-kind",

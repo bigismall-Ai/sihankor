@@ -9,12 +9,15 @@
 #   数管松紧；真会话 PCM／复盘数据回来走修订链重校，不动公式。
 # 加载即验（失败关闭）：未知 kind、缺字段、budget_share 总和 > 1、
 #   unit_budget_tokens ≤ pointer_preview_tokens、untrusted 却 verify = "none"，
-#   一律拒载。本批只立结构与取值，判据形状在册；校验代码随装配器批落地——
-#   装配器未写前无人读本件，改行仍须走修订链，不许静默加行。
+#   一律拒载。校验与执法代码已落地（py/context_assembler.py：load_registry 失败关闭、
+#   assemble 同时执 token 与条数两头）；count_cap 为可选键（有则验）。改行仍须走修订链。
+# 修订记：context-kinds@2（RUL intent-history-bridge）加 intent-history 种类与 count_cap
+#   可选键，INT-01 的条数预算自此有执法面。
 
 [registry]
-schema = "context-kinds@1"
+schema = "context-kinds@2"
 ruling = "context-probe-1"
+revision = "intent-history-bridge"
 calibration = "uncalibrated-v1"
 note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。"
 
@@ -75,7 +78,7 @@ id = "tool-result"
 source = "设备调用"
 loading = "filtered"
 trust = "untrusted"
-budget_share = 0.20
+budget_share = 0.16
 drop = "summarize"
 verify = "independent"
 unit_budget_tokens = 4000
@@ -140,7 +143,7 @@ id = "history"
 source = "会话账本"
 loading = "summary"
 trust = "trusted"
-budget_share = 0.05
+budget_share = 0.04
 drop = "summarize"
 verify = "summary-refs"
 unit_budget_tokens = 2000
@@ -186,3 +189,17 @@ unit_budget_tokens = 4000
 pointer_preview_tokens = 300
 expand_tool = "expand"
 note = "计划、决策、排除方案、评审结论；持久化，context 只带摘要＋引用。"
+
+[[kind]]
+id = "intent-history"
+source = "意图历史投射（intent.hist.project）"
+loading = "search"
+trust = "trusted"
+budget_share = 0.05
+drop = "lowest"
+verify = "refs"
+unit_budget_tokens = 2000
+pointer_preview_tokens = 200
+expand_tool = "expand"
+count_cap = 12
+note = "INT-01 的执法面：条数上限 count_cap（未校准 v1，取 12）＋token 单元/份额两头同执；超限按 lowest 丢并留痕。"
