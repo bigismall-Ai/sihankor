@@ -456,9 +456,15 @@ def selftest() -> int:
                       if "(" not in m}, key=len, reverse=True)
         renamed = None
         for cand in ids:
-            trial = expr_f.replace(cand, "zz_selftest")
+            trial = re.sub(rf"\b{re.escape(cand)}\b", "zz_selftest", expr_f)
             t, c = tp.canonical(trial)
-            if t == "alpha_normalized" and c != by_fid[free_target]["canon"]:
+            if t != "alpha_normalized" or c == by_fid[free_target]["canon"]:
+                continue
+            # 换名样本必须是「自由变量换名」而非函数名换名：canon_free 须与靶同
+            # （陈病修复：旧版只查 canon 变，函数名换名也入围——canon_free 跟着变，
+            # L2 必不命中；AGT 批起潜伏，本批探装眼跑自测时现形）。
+            _, cf = tp.canon_free(trial)
+            if cf == by_fid[free_target]["canon_free"]:
                 renamed = trial
                 break
         if renamed is not None:
@@ -540,8 +546,9 @@ def selftest() -> int:
             and "EVI-03" in noms_fids,
             f"ranker_topk={ranker_topk}｜noms={noms_fids}")
         statuses = {e["id"]: e for e in r_eye["eyes"]}
-        rec("眼睛清单记缺席（缺席理由闭集：端点不可达/端点报错/预算上限）",
-            set(statuses) == {"eye-ngram", "eye-scripted-judge", "eye-llm-judge"}
+        roster = {epol["policy"]["ranker"], *epol["policy"]["nominators"]}
+        rec("眼睛清单记缺席（名册对政策；缺席理由闭集住 eyes.ABSENT_REASONS）",
+            set(statuses) == roster
             and all(e["status"] in ("present", "absent", "rejected") for e in statuses.values())
             and all(not e.get("reason") or e["reason"].split("：")[0] in
                     eyes.ABSENT_REASONS + eyes.REJECTED_REASONS

@@ -488,6 +488,7 @@ def run_frozen_set(face: dict | None = None,
         prior_live = _find_recording(qh, LlmJudge.id, False, recordings_dir)
         sess = open_eyes(recordings_dir=recordings_dir)
         problems: list[str] = []
+        notes: list[str] = []
         # —— 定排者：双跑 diff 零 ＋ 期望榜 ——
         r1 = sess.rank(inp.get("expression"), text, face, parts)
         r2 = sess.rank(inp.get("expression"), text, face, parts)
@@ -541,11 +542,16 @@ def run_frozen_set(face: dict | None = None,
                 continue
             got = by_eye.get(eye_id)
             st = sess.state.get(eye_id, {}).get("status", "不在册")
-            if st != "present" and want:
+            if st == "absent":
+                # 提名者缺席＝一等状态（RUL eye-socket：缺席如实记、probe 不瘫）——
+                # eye-c7tower 批起出现「有机型缺席」的确定性提名者（本机模型暗格），
+                # 缺席机器只记注不对表、armed 机器照常逐题对表（期望值随政策修订链冻结）。
+                notes.append(f"{eye_id} 缺席未对表（缺席如实记）")
+            elif st != "present" and want:
                 problems.append(f"{eye_id} 状态 {st}（期望提名 {sorted(want)}）")
             elif sorted(got or []) != sorted(want):
                 problems.append(f"{eye_id} 提名 {sorted(got or [])} ≠ 期望 {sorted(want)}")
-        rec(cid, not problems, "；".join(problems[:3]))
+        rec(cid, not problems, "；".join(problems[:3] or notes[:2]))
     rec("frozen-llm-absent", llm_status in ("present", "absent", "rejected"),
         f"eye-llm-judge 状态={llm_status}（缺席／在场都如实报）")
     return out
@@ -568,11 +574,13 @@ def _iter_recordings(recordings_dir: Path):
 from .ngram import NgramEye          # noqa: E402  定排者（L5 v1 原班迁入，行为不变）
 from .scripted import ScriptedJudge  # noqa: E402  提名者·剧本演员（规则住数据件 fixtures）
 from .llm import LlmJudge            # noqa: E402  提名者·锚定（openai-compatible 端点，录音入账）
+from .c7tower import C7TowerEye      # noqa: E402  提名者·判同塔（本地 ONNX，有机型缺席——裁定 intent-dock-1 乙项）
 
 REGISTRY: dict[str, type[Eye]] = {
     NgramEye.id: NgramEye,
     ScriptedJudge.id: ScriptedJudge,
     LlmJudge.id: LlmJudge,
+    C7TowerEye.id: C7TowerEye,
 }
 
 

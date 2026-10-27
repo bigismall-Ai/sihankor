@@ -3,3 +3,5 @@ __pycache__/
 rust/**/target/
 drafts/
 eye-secret.local.toml
+
+eye-onnx.local.toml

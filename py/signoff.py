@@ -1271,17 +1271,26 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
         problems.append(f"事件 {tag} 包内近邻节缺眼睛清单（eyes）——现版包必带眼睛清单"
                         f"（eye id＋铭牌哈希＋缺席如实记，RUL eye-socket）")
         return problems
-    # —— 眼睛清单查：清单必须罩住当值政策在役名单（抹掉一个提名者让它静默缺席即红）——
+    # —— 眼睛清单查：清单必须罩住**签发时**在役名单（老包按签发口径验——名册扩员
+    # 不追改老事件；老政策全文不入档，以包内 eye_policy 指纹辨新老：现版事件按
+    # 现名册全查，老版事件只查清单内眼在册且形合，不追新眼在不在清单）——
     try:
         epol = eyes_mod.load_policy()
         roster_ids = {epol["policy"]["ranker"], *epol["policy"]["nominators"]}
     except eyes_mod.EyeError as e:
         return problems + [f"事件 {tag} 眼睛政策不可载：{e}"]
     listed_ids = {e.get("id") for e in nb["eyes"] if isinstance(e, dict)}
-    gone = sorted(roster_ids - listed_ids)
-    if gone:
-        problems.append(f"事件 {tag} 眼睛清单缺在役眼：{'、'.join(gone)}"
-                        f"（缺席必须如实记「absent」，不许静默抹掉——配置说在役）")
+    signed_current = str(nb.get("eye_policy") or "") == str(epol.get("_version") or "")
+    if signed_current:
+        gone = sorted(roster_ids - listed_ids)
+        if gone:
+            problems.append(f"事件 {tag} 眼睛清单缺在役眼：{'、'.join(gone)}"
+                            f"（缺席必须如实记「absent」，不许静默抹掉——配置说在役）")
+    else:
+        unknown = sorted(listed_ids - set(eyes_mod.REGISTRY))
+        if unknown:
+            problems.append(f"事件 {tag} 眼睛清单含不在册眼：{'、'.join(unknown)}"
+                            f"（签发时口径下也不在册——清单可疑）")
     listed_by_id = {e.get("id"): e for e in nb["eyes"] if isinstance(e, dict)}
     det_ids = {eid for eid in listed_ids
                if eid in eyes_mod.REGISTRY
@@ -2216,10 +2225,16 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         and not any(e["fid"] == "EVI-03" for e in row13["entries"]),
         f"hot={sorted(hot13)}")
     eyes13 = {e["id"]: e for e in packet_agt13["neighbors"]["eyes"]}
-    rec("验收硬标准一·眼睛清单与缺席如实（llm 缺席记 absent＋理由；铭牌哈希齐）",
-            set(eyes13) == {"eye-ngram", "eye-scripted-judge", "eye-llm-judge"}
+    epol13 = eyes_mod.load_policy()
+    roster13 = {epol13["policy"]["ranker"], *epol13["policy"]["nominators"]}
+    absent13 = [e for e in eyes13.values() if e.get("status") == "absent"]
+    rec("验收硬标准一·眼睛清单与缺席如实（名册对政策；缺席记 absent＋闭集理由；铭牌哈希齐）",
+            set(eyes13) == roster13
             and all(e["plate"].startswith("np:") for e in eyes13.values())
-            and eyes13["eye-llm-judge"]["status"] in ("present", "absent"),
+            and all(e.get("status") in ("present", "absent", "rejected")
+                    for e in eyes13.values())
+            and all(str(e.get("reason", "")).split("：")[0] in eyes_mod.ABSENT_REASONS
+                    for e in absent13),
             eyes13["eye-llm-judge"].get("reason", "present"))
     # 验收硬标准二（AGT-14 sanity）：定排者榜首仍 CTX-10（行为不变——冻结组 FS-2 另证，包面再证一手）
     after_agt14 = copy.deepcopy(before)

@@ -115,3 +115,11 @@ sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：按�
 spec = "role=nominator／determinism=deterministic／cost=free；规则住 py/eyes/fixtures/scripted-rules.toml（正则命中→提名在册 fid＋why，代码零私设规则）；提名越册＝该眼拒用；落点 py/eyes/scripted.py"
 prov = "core/law/rulings/eye-socket.md"
 ruling = "eye-socket"
+
+[[plate]]
+id = "eye-c7tower"
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：c7 静态 int8 ONNX 对全册语义判分，过地板线的前 top_m 名入提名）"
+spec = "role=nominator／determinism=deterministic／cost=free；模型件与词表不入仓（D19 同精神），解析序 env（SIH_EYE_C7_ONNX／SIH_EYE_C7_VOCAB）→ 本机暗格 eye-onnx.local.toml → 政策缺省空＝缺席「端点未配置」；依赖 onnxruntime＋tokenizers 运行方自备，不可导入＝闭集缺席；打分接线逐字承 E2E-V4 worker（maxlen 128／批 16／emb 点积）；阈值住 core/law/eye-policy.toml [c7]（代码零私设）；落点 py/eyes/c7tower.py"
+prov = "core/law/rulings/intent-dock-1.md"
+ruling = "intent-dock-1"

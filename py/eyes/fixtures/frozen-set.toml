@@ -4,6 +4,9 @@
 #   anchored 眼（eye-llm-judge）按录音 diff——端点可达＝真跑比录音（漂移即红）；
 #   端点不可达＝如实报缺席，录音面留夹具证（剧本演员代跑通路，fixture=true 录音）。
 # 改期望＝改考卷：随裁定走修订链（eye-policy 全文哈希换版），不许静默改题。
+# eye-c7tower（裁定 intent-dock-1 乙项）：本地判同塔提名者，有机型缺席——armed 机器
+# 逐题对表下列期望；未配机器如实记「缺席未对表」不判红（缺席＝一等状态）。
+# 期望值＝2026-10-24 校准批实测（venv-c1，floor 0.50／top_m 3）。
 
 # 首题＝eye 批验收硬标准一：AGT-13「上下文只记引用」→ eye-scripted-judge／eye-llm-judge
 # 须提 EVI-03；且定排者（eye-ngram）热集不得含 EVI-03——追加提名真起作用（承重证明）。
@@ -20,6 +23,7 @@ ranker_hot_excludes = ["EVI-03"]
 ranker_top3 = []            # 定排者榜首不设死榜（语料增长会让位次自然浮动），热集排他已承重
 "eye-scripted-judge" = ["EVI-03"]
 "eye-llm-judge" = ["EVI-03"]
+"eye-c7tower" = ["AGT-13", "CTX-06", "CTX-16"]
 
 # 第二题＝eye 批验收硬标准二（sanity）：AGT-14 花费按上下文复算 → 定排者榜首仍 CTX-10
 # （定排者行为不变）；剧本／LLM 眼亦提 CTX-10。
@@ -35,6 +39,7 @@ claim = "代理每轮花费可按上下文复算。"
 ranker_top1 = "CTX-10"
 "eye-scripted-judge" = ["CTX-10"]
 "eye-llm-judge" = ["CTX-10"]
+"eye-c7tower" = ["CTX-10", "AGT-14", "CTX-02"]
 
 # 纯负例一：与全册无关的输入——各提名者必须提空、定排者热集空（首名不过地板线）。
 [[case]]
@@ -49,6 +54,7 @@ claim = "番茄炒蛋是家常菜。"
 ranker_hot_empty = true
 "eye-scripted-judge" = []
 "eye-llm-judge" = []
+"eye-c7tower" = []
 
 # 纯负例二：同型再来一道（天气预报域）——同 FS-3 口径。
 [[case]]
@@ -63,3 +69,4 @@ claim = "天气预报仅供参考。"
 ranker_hot_empty = true
 "eye-scripted-judge" = []
 "eye-llm-judge" = []
+"eye-c7tower" = []

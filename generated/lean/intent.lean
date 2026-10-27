@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 6 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 8 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -49,10 +49,15 @@ axiom intent.equiv : U → U → Prop
 axiom intent.ev_ret : U → U
 axiom intent.flag : U → Prop
 axiom intent.hist.project : U → U → U
+axiom intent.judge.admit : U → U → U → U → Prop
+axiom intent.judge.source : U → U
+axiom intent.judge.verdict : U → U → U → U
 axiom intent.kappa : U
 axiom intent.state : U → U
 axiom intent.theta : U → U
 axiom intent.trace : U → U → U
+axiom intent.tree.child : U → U → Prop
+axiom intent.tree.restatement : U → U → Prop
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -87,3 +92,13 @@ axiom F_INT_05 (o unknown : U) : ((uGt (intent.entropy o) intent.eps) → (inten
 -- [INT-06] 轨迹等价
 --   原文：intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)
 axiom F_INT_06 (i1 i2 : U) : (Iff (intent.equiv i1 i2) (∀ pi : U, (Eq (intent.trace pi i1) (intent.trace pi i2))))
+
+-- [INT-07] 判同双席位独立
+--   原文：intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_07 (seat1 seat2 a b : U) : ((intent.judge.admit seat1 seat2 a b) → (And (Ne (intent.judge.source seat1) (intent.judge.source seat2)) (Eq (intent.judge.verdict seat1 a b) (intent.judge.verdict seat2 a b))))
+
+-- [INT-08] 树良构不复述
+--   原文：intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_08 (p c : U) : ((intent.tree.child p c) → (Not (intent.tree.restatement p c)))

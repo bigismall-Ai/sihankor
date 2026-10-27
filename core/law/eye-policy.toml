@@ -10,7 +10,7 @@
 id = "eye-policy"
 ruling = "eye-socket"
 ranker = "eye-ngram"                                # 默认定排者（恰一只；必须 deterministic——加载即拒非确定者）
-nominators = ["eye-scripted-judge", "eye-llm-judge"]  # 默认提名者名单（0..N；缺席如实记，probe 不瘫）
+nominators = ["eye-scripted-judge", "eye-llm-judge", "eye-c7tower"]  # 默认提名者名单（0..N；缺席如实记，probe 不瘫；eye-c7tower＝本地判同塔，有机型缺席——裁定 intent-dock-1 乙项）
 hot_k = 3                                           # 热集＝定排者前 k 名 ∪ 各提名者追加提名（去重）
 floor_sim = 0.02                                    # 地板线：定排者第一名低于它＝热集空（与 signoff-policy [neighbors] 同数双对表）
 frozen_set = "py/eyes/fixtures/frozen-set.toml"     # 冻结考题组（每批全跑：定排者 diff 零、anchored 按录音）
@@ -27,3 +27,22 @@ model = ""
 timeout_seconds = 90                                   # 推理模型＋全册大 prompt：实测小载荷 6s，10s 必超时（D20 校准）
 budget_calls = 4                                    # 每场会话预算上限：调用次数
 budget_tokens = 8000                                # 每场会话预算上限：tokens（入账面录音 usage_tokens）
+
+# 判同塔（eye-c7tower 的承重配方；裁定 intent-dock-1 乙项）。模型件路径不入仓：
+# 解析序 env（SIH_EYE_C7_ONNX／SIH_EYE_C7_VOCAB）→ 本机暗格 eye-onnx.local.toml [c7]
+# → 下方缺省（空＝缺席「端点未配置」，克隆者拿到不该是坏的——D19 同精神）。
+# top_m／floor＝提名面参数（代码零私设）；floor 为法律语料上的实测校准值
+# （校准批 2026-10-24，venv-c1＋vocab 45bbac6b，四冻结题对全册 128 式：
+# 正例自身/同域 top1 0.72–0.86、域内次级 0.48–0.55、荒诞负例顶格 0.40——
+# 取 0.50 分水＝压噪声留语义层，top_m=3 截断控处置负担）。
+[c7]
+source_order = "ENV_then_local_then_policy"
+onnx = ""                                           # 本机暗格或 env 提供；默认空＝缺席
+vocab = ""                                          # BertWordPiece 词表（vocab.txt）
+top_m = 3
+floor = 0.50
+
+# 修订链（承 RUL eye-socket／probe-layers 口径：老包按其签发时政策口径验，不回溯追改）。
+[[superseded]]
+fingerprint = "ep:28a71340961c4619"
+why = "intent-dock-1 乙项：提名者名单加 eye-c7tower＋[c7] 配方段（首版政策入链）"
