@@ -6623,6 +6623,155 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "intent",
+   "canon": "intent.P_pred(t, i, s) = (Σ q0 ∈ S . intent.T(s, q0, o, i) * intent.P_post(tp, i, q0))",
+   "canon_free": "intent.P_pred(qfv0, qfv1, qfv2) = (Σ q0 ∈ qfv3 . intent.T(qfv2, q0, qfv4, qfv1) * intent.P_post(qfv5, qfv1, q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.P_pred(t, i, s) = (Σ q0 ∈ S . intent.T(s, q0, o, i) * intent.P_post(tp, i, q0))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.P_pred(t, i, s) = (Σ s2 ∈ S . intent.T(s, s2, o, i) * intent.P_post(tp, i, s2))",
+   "fact_id": "INT-09",
+   "identity": "si:f6d3e092b8d45793",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.Z(t) = (Σ q0 ∈ I . Σ q1 ∈ S . intent.P_emit(o, q0, q1) * intent.P_pred(t, q0, q1))",
+   "canon_free": "intent.Z(qfv0) = (Σ q0 ∈ qfv1 . Σ q1 ∈ qfv2 . intent.P_emit(qfv3, q0, q1) * intent.P_pred(qfv0, q0, q1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.Z(t) = (Σ q0 ∈ I . Σ q1 ∈ S . intent.P_emit(o, q0, q1) * intent.P_pred(t, q0, q1))|7718a555916453cb|si:f6d3e092b8d45793",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-09"
+   ],
+   "expression": "intent.Z(t) = (Σ i2 ∈ I . Σ s2 ∈ S . intent.P_emit(o, i2, s2) * intent.P_pred(t, i2, s2))",
+   "fact_id": "INT-10",
+   "identity": "si:a5379a2287407cf4",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.P_upd(t, i, s) = ((intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t))",
+   "canon_free": "intent.P_upd(qfv0, qfv1, qfv2) = ((intent.P_emit(qfv3, qfv1, qfv2) * intent.P_pred(qfv0, qfv1, qfv2)) / intent.Z(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.P_upd(t, i, s) = ((intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t))|7718a555916453cb|si:a5379a2287407cf4|si:f6d3e092b8d45793",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-09",
+    "INT-10"
+   ],
+   "expression": "intent.P_upd(t, i, s) = (intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t)",
+   "fact_id": "INT-11",
+   "identity": "si:40112f5bd978e1ae",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.P_post(t, i, s) = (Σ q0 ∈ S . intent.ind(intent.jump(q0, o, i), s) * intent.P_upd(t, i, q0))",
+   "canon_free": "intent.P_post(qfv0, qfv1, qfv2) = (Σ q0 ∈ qfv3 . intent.ind(intent.jump(q0, qfv4, qfv1), qfv2) * intent.P_upd(qfv0, qfv1, q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.P_post(t, i, s) = (Σ q0 ∈ S . intent.ind(intent.jump(q0, o, i), s) * intent.P_upd(t, i, q0))|7718a555916453cb|si:40112f5bd978e1ae",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-11"
+   ],
+   "expression": "intent.P_post(t, i, s) = (Σ s2 ∈ S . intent.ind(intent.jump(s2, o, i), s) * intent.P_upd(t, i, s2))",
+   "fact_id": "INT-12",
+   "identity": "si:9485e47632303f26",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.pi0(i) = (((1 - eps0) * intent.smax(i)) + (eps0 * intent.dbot(i)))",
+   "canon_free": "intent.pi0(qfv0) = (((1 - qfv1) * intent.smax(qfv0)) + (qfv1 * intent.dbot(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.pi0(i) = (((1 - eps0) * intent.smax(i)) + (eps0 * intent.dbot(i)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.pi0(i) = (1 - eps0) * intent.smax(i) + eps0 * intent.dbot(i)",
+   "fact_id": "INT-13",
+   "identity": "si:e1dd8c2a00d8a3cb",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))",
+   "canon_free": "intent.ev_mis(qfv0, qfv1, qfv2) = intent.logr(intent.P_emit(qfv0, qfv1, qfv2), intent.P_emit_bot(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))",
+   "fact_id": "INT-14",
+   "identity": "si:a7fa159fa30a493f",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.P_s(t, s) = (Σ q0 ∈ I . intent.P_post(t, q0, s))",
+   "canon_free": "intent.P_s(qfv0, qfv1) = (Σ q0 ∈ qfv2 . intent.P_post(qfv0, q0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.P_s(t, s) = (Σ q0 ∈ I . intent.P_post(t, q0, s))|7718a555916453cb|si:9485e47632303f26",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-12"
+   ],
+   "expression": "intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))",
+   "fact_id": "INT-16",
+   "identity": "si:ed7013436bf06ce2",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))",
+   "canon_free": "intent.log_odds(qfv0, qfv1, qfv2) = intent.logr(intent.P_s(qfv0, qfv1), intent.P_s(qfv0, qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))|7718a555916453cb|si:a7fa159fa30a493f|si:ed7013436bf06ce2",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-16",
+    "INT-14"
+   ],
+   "expression": "intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))",
+   "fact_id": "INT-15",
+   "identity": "si:4906956664ab33ce",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.cum_mis(n, i) ≥ (delta * n)",
+   "canon_free": "intent.cum_mis(qfv0, qfv1) ≥ (qfv2 * qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.cum_mis(n, i) ≥ (delta * n)|7718a555916453cb|si:a7fa159fa30a493f",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-14"
+   ],
+   "expression": "intent.cum_mis(n, i) ≥ delta * n",
+   "fact_id": "INT-17",
+   "identity": "si:f93c11a16962b8a4",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "layer-boundary",
    "canon": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))",
    "canon_free": "((qfv0 : (qfv1 → qfv2)) ∧ (qfv3 : (qfv1 → qfv2))) ∧ (sig(qfv4) = (In(qfv4), Out(qfv4)))",
@@ -8034,7 +8183,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 126,
+  "formulas": 135,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

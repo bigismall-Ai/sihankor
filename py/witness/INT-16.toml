@@ -1,0 +1,45 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-16-a"
+fact = "INT-16"
+expected = true
+note = "手算：16/61＋0＝16/61。"
+[case.assign]
+t = "t1"
+s = "s1"
+I = ["i1", "i2"]
+[[case.fn]]
+name = "intent.P_post"
+args = ["t1", "i1", "s1"]
+value = "16/61"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t1", "i2", "s1"]
+value = 0
+[[case.fn]]
+name = "intent.P_s"
+args = ["t1", "s1"]
+value = "16/61"
+
+[[case]]
+id = "C-INT-16-b"
+fact = "INT-16"
+expected = false
+note = "边缘值给错（30/61），必假。"
+[case.assign]
+t = "t1"
+s = "s1"
+I = ["i1", "i2"]
+[[case.fn]]
+name = "intent.P_post"
+args = ["t1", "i1", "s1"]
+value = "16/61"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t1", "i2", "s1"]
+value = 0
+[[case.fn]]
+name = "intent.P_s"
+args = ["t1", "s1"]
+value = "30/61"

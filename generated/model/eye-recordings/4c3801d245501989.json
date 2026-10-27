@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:4669c5e966801522",
+  "raw": "{\"nominations\": [{\"fid\": \"TID-03\", \"why\": \"每步涨潮必落一笔账，累计账目数随步数有线性下界，同构于每步 δ 正增益累成累计失配下界。\"}, {\"fid\": \"AGT-03\", \"why\": \"每次调用至少对应一条账本记录，累计记录数不少于调用次数，同构于单步下界累加得累计下界。\"}, {\"fid\": \"TID-10\", \"why\": \"每步涨潮都有回执且一条不少，累计回执数不少于步数，同构于每步正增益累加得到线性增长。\"}]}",
+  "response_hash": "rh:4c3801d245501989",
+  "usage_tokens": 8965
+}

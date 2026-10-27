@@ -2338,3 +2338,196 @@ role = "primitive"
 type = ""
 term = ""
 note = "子命题为本命题原句复述（良构拒因，E2E-V4 三桩 REJECT）。"
+
+# —— 意图模型（INT，第二批：识别机器本体——Φ/π₀/Ev/P9；裁定 intent-dock-1 丙项，
+#    语法 v2 Σ/有理算术首用；法源 research/INTENT-MODEL.md v5 §一/§二/§五）——
+# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed；分布与超越
+# 函数一律抽象符号（值只住见证表——docs/grammar-v2-design.md §二「三不做」）。
+# ev_ret／ev 相关首批既有目不重开（INT-03 在用 intent.ev_ret／intent.theta）。
+
+[[symbol]]
+name = "intent.P_pred"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "预测分布 P_t⁻(i,s⁻)；Φ 预测行左值。"
+
+[[symbol]]
+name = "intent.T"
+kind = "function"
+arity = 4
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "自发核 T(s⁻|s⁺,o_{<t},i)——抽象分布符号，值住见证表。"
+
+[[symbol]]
+name = "intent.P_post"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "跳后后验 P_t(i,s⁺)；Φ 跳变行左值。"
+
+[[symbol]]
+name = "intent.Z"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "归一分母（更新行的除子，全意图全状态似然加权加总）。"
+
+[[symbol]]
+name = "intent.P_upd"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "更新后已归一：P̃_t(i,s⁻)＝预测×似然÷Z。"
+
+[[symbol]]
+name = "intent.P_emit"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "发射 P(o|i,s⁻,k)——抽象分布符号。"
+
+[[symbol]]
+name = "intent.ind"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "指示函数：两值相等 1、否则 0（跳变行搬质量用）。"
+
+[[symbol]]
+name = "intent.jump"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "触发核 U: S×O×I→S（确定性映射，v5 原语七； Lean 面避 U 自遮蔽故名 jump）。"
+
+[[symbol]]
+name = "intent.pi0"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "先验 π₀(i)＝混地板合成（v5 原语九）。"
+
+[[symbol]]
+name = "intent.smax"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "Softmax(φ) 的 i 分量——超越函数抽象符号。"
+
+[[symbol]]
+name = "intent.dbot"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "δ_⊥(i)——⊥ 点质量，抽象符号。"
+
+[[symbol]]
+name = "intent.ev_mis"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "失配尺 Ev_mis（v5 导出件，喂 M1 监控）。"
+
+[[symbol]]
+name = "intent.logr"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "对数比 log(a/b)——超越函数抽象符号。"
+
+[[symbol]]
+name = "intent.P_emit_bot"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "⊥ 发射 P(o|⊥,k)＝参考测度 R 的抽象面。"
+
+[[symbol]]
+name = "intent.P_s"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边缘态后验 P_t(s)＝Σ_i P_t(i,s)（Ev_ret 的边缘化口径）。"
+
+[[symbol]]
+name = "intent.cum_mis"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "累计失配增益（P9 有限形的 E 项抽象面）。"
+
+[[symbol]]
+name = "intent.log_odds"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "Ev_ret 对向形 logr(P_s(t,s2), P_s(t,s))——回退尺的定义位（INT-03 的 ev_ret 是其包面 1 元用）。"

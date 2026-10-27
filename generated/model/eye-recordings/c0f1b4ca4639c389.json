@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:94e9c0d053a709d6",
+  "raw": "{\"nominations\": [{\"fid\": \"ONT-24\", \"why\": \"同为给残余量设一个不可被内部打分/处理抹掉的保守下界：出口不确定度包络不降，对应 ⊥ 先验质量有恒定地板。\"}]}",
+  "response_hash": "rh:c0f1b4ca4639c389",
+  "usage_tokens": 13220
+}

@@ -6,7 +6,7 @@ G	meta	0	16	GRA-01
 G_imp	meta	0	2	
 G_orch	meta	0	3	
 G_prov	meta	0	4	GRA-02
-I	meta	0	4	
+I	meta	0	6	
 In	meta	1	8	
 L	meta	0	11	
 L0	meta	0	2	
@@ -97,19 +97,36 @@ idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
 inlined	predicate	1	1	
 intent	predicate	2	1	
+intent.P_emit	function	3	3	
+intent.P_emit_bot	function	1	1	
+intent.P_post	predicate	3	3	INT-12
+intent.P_pred	function	3	3	INT-09
+intent.P_s	function	2	3	INT-16
+intent.P_upd	function	3	2	INT-11
+intent.T	function	4	1	
+intent.Z	function	1	2	INT-10
 intent.ask	predicate	1	1	INT-04
 intent.backtrack	predicate	1	1	
 intent.cost	function	1	1	
 intent.cov	function	2	1	
+intent.cum_mis	function	2	1	
+intent.dbot	function	1	1	
 intent.eig	function	1	1	
 intent.entropy	function	1	1	
 intent.equiv	predicate	2	1	INT-06
+intent.ev_mis	function	3	1	INT-14
 intent.ev_ret	function	1	1	
 intent.flag	predicate	1	1	
 intent.hist.project	function	2	1	
+intent.ind	function	2	1	
 intent.judge.admit	predicate	4	1	
 intent.judge.source	function	1	2	
 intent.judge.verdict	function	3	2	
+intent.jump	function	3	1	
+intent.log_odds	function	3	1	INT-15
+intent.logr	function	2	2	
+intent.pi0	function	1	1	INT-13
+intent.smax	function	1	1	
 intent.state	function	1	1	
 intent.theta	function	1	1	
 intent.trace	function	2	2	

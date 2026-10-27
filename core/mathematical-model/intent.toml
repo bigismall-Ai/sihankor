@@ -61,3 +61,72 @@ semantic_label = "树良构不复述"
 expression = "intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)"
 gloss = "子命题不得是本命题的原句复述。"
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-09"
+semantic_label = "预测行"
+expression = "intent.P_pred(t, i, s) = (Σ s2 ∈ S . intent.T(s, s2, o, i) * intent.P_post(tp, i, s2))"
+gloss = "预测行：上一步后验经自发核混合成跳前预测。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-10"
+semantic_label = "归一分母"
+expression = "intent.Z(t) = (Σ i2 ∈ I . Σ s2 ∈ S . intent.P_emit(o, i2, s2) * intent.P_pred(t, i2, s2))"
+gloss = "归一分母：各意图各状态的似然加权预测全加总。"
+derived_from = ["INT-09"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-11"
+semantic_label = "更新行"
+expression = "intent.P_upd(t, i, s) = (intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t)"
+gloss = "更新行：预测乘似然再除归一分母。"
+derived_from = ["INT-09", "INT-10"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-12"
+semantic_label = "跳变行"
+expression = "intent.P_post(t, i, s) = (Σ s2 ∈ S . intent.ind(intent.jump(s2, o, i), s) * intent.P_upd(t, i, s2))"
+gloss = "跳变行：确定性核推前，按指示函数搬概率质量。"
+derived_from = ["INT-11"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-13"
+semantic_label = "先验混地板"
+expression = "intent.pi0(i) = (1 - eps0) * intent.smax(i) + eps0 * intent.dbot(i)"
+gloss = "先验混地板：softmax 分量混入 ⊥ 的底质量。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-14"
+semantic_label = "失配尺"
+expression = "intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))"
+gloss = "失配尺：对 ⊥ 的对数似然比，开世界探针。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-16"
+semantic_label = "边缘态"
+expression = "intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))"
+gloss = "边缘态：后验对意图求和，得状态边缘。"
+derived_from = ["INT-12"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-15"
+semantic_label = "回退尺"
+expression = "intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))"
+gloss = "回退尺：两状态边缘后验的对数比，喂回退闸。"
+derived_from = ["INT-16", "INT-14"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-17"
+semantic_label = "P9有限形"
+expression = "intent.cum_mis(n, i) ≥ delta * n"
+gloss = "P9 有限形：累计失配增益不小于 δ 乘步数。"
+derived_from = ["INT-14"]
+axiom_context = ["AX-CANON-SUBSET"]

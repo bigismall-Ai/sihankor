@@ -1,4 +1,4 @@
-<!-- source: identities@c2d19df06a566fa4 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@743f2ec693d1d6fe template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@c2d19df06a566fa4 template@vt:2e6b8a047864b9cf · 公式 126 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@743f2ec693d1d6fe template@vt:2e6b8a047864b9cf · 公式 135 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>126</div><div class=k>公式</div></div>
+<div class=card><div class='n '>135</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>126</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>135</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -148,6 +148,15 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-INT-06'><td><code>INT-06</code></td><td>轨迹等价</td><td><code>intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)</code><details><summary>人话</summary>两个意图等价，看任何问法下轨迹是否一样。</details></td><td><code>si:b6519d336</code></td><td>✓ M-047</td><td>✓ C-INT-06-a、C-INT-06-b、C-INT-06-c、C-INT-06-d</td><td>←<a class=backref href="#m-M-047">M-047</a></td></tr>
 <tr id='f-INT-07'><td><code>INT-07</code></td><td>判同双席位独立</td><td><code>intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)</code><details><summary>人话</summary>判同放行：两席位不同源且判读一致，缺一不放。</details></td><td><code>si:37ffd5fd7</code></td><td>✓ M-134</td><td>✓ C-INT-07-a、C-INT-07-b、C-INT-07-c</td><td>←<a class=backref href="#m-M-134">M-134</a></td></tr>
 <tr id='f-INT-08'><td><code>INT-08</code></td><td>树良构不复述</td><td><code>intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)</code><details><summary>人话</summary>子命题不得是本命题的原句复述。</details></td><td><code>si:cd945e216</code></td><td>✓ M-135</td><td>✓ C-INT-08-a、C-INT-08-b</td><td>←<a class=backref href="#m-M-135">M-135</a></td></tr>
+<tr id='f-INT-09'><td><code>INT-09</code></td><td>预测行</td><td><code>intent.P_pred(t, i, s) = (Σ s2 ∈ S . intent.T(s, s2, o, i) * intent.P_post(tp, i, s2))</code><details><summary>人话</summary>预测行：上一步后验经自发核混合成跳前预测。</details></td><td><code>si:f6d3e092b</code></td><td>✓ M-136</td><td>✓ C-INT-09-a、C-INT-09-b</td><td>←<a class=backref href="#m-M-136">M-136</a></td></tr>
+<tr id='f-INT-10'><td><code>INT-10</code></td><td>归一分母</td><td><code>intent.Z(t) = (Σ i2 ∈ I . Σ s2 ∈ S . intent.P_emit(o, i2, s2) * intent.P_pred(t, i2, s2))</code><details><summary>人话</summary>归一分母：各意图各状态的似然加权预测全加总。</details></td><td><code>si:a5379a228</code></td><td>✓ M-137</td><td>✓ C-INT-10-a、C-INT-10-b</td><td>←<a class=backref href="#m-M-137">M-137</a></td></tr>
+<tr id='f-INT-11'><td><code>INT-11</code></td><td>更新行</td><td><code>intent.P_upd(t, i, s) = (intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t)</code><details><summary>人话</summary>更新行：预测乘似然再除归一分母。</details></td><td><code>si:40112f5bd</code></td><td>✓ M-138</td><td>✓ C-INT-11-a、C-INT-11-b</td><td>←<a class=backref href="#m-M-138">M-138</a></td></tr>
+<tr id='f-INT-12'><td><code>INT-12</code></td><td>跳变行</td><td><code>intent.P_post(t, i, s) = (Σ s2 ∈ S . intent.ind(intent.jump(s2, o, i), s) * intent.P_upd(t, i, s2))</code><details><summary>人话</summary>跳变行：确定性核推前，按指示函数搬概率质量。</details></td><td><code>si:9485e4763</code></td><td>✓ M-139</td><td>✓ C-INT-12-a、C-INT-12-b</td><td>←<a class=backref href="#m-M-139">M-139</a></td></tr>
+<tr id='f-INT-13'><td><code>INT-13</code></td><td>先验混地板</td><td><code>intent.pi0(i) = (1 - eps0) * intent.smax(i) + eps0 * intent.dbot(i)</code><details><summary>人话</summary>先验混地板：softmax 分量混入 ⊥ 的底质量。</details></td><td><code>si:e1dd8c2a0</code></td><td>✓ M-140</td><td>✓ C-INT-13-a、C-INT-13-b</td><td>←<a class=backref href="#m-M-140">M-140</a></td></tr>
+<tr id='f-INT-14'><td><code>INT-14</code></td><td>失配尺</td><td><code>intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))</code><details><summary>人话</summary>失配尺：对 ⊥ 的对数似然比，开世界探针。</details></td><td><code>si:a7fa159fa</code></td><td>✓ M-141</td><td>✓ C-INT-14-a、C-INT-14-b</td><td>←<a class=backref href="#m-M-141">M-141</a></td></tr>
+<tr id='f-INT-15'><td><code>INT-15</code></td><td>回退尺</td><td><code>intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))</code><details><summary>人话</summary>回退尺：两状态边缘后验的对数比，喂回退闸。</details></td><td><code>si:490695666</code></td><td>✓ M-143</td><td>✓ C-INT-15-a、C-INT-15-b</td><td>←<a class=backref href="#m-M-143">M-143</a></td></tr>
+<tr id='f-INT-16'><td><code>INT-16</code></td><td>边缘态</td><td><code>intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))</code><details><summary>人话</summary>边缘态：后验对意图求和，得状态边缘。</details></td><td><code>si:ed7013436</code></td><td>✓ M-142</td><td>✓ C-INT-16-a、C-INT-16-b</td><td>←<a class=backref href="#m-M-142">M-142</a></td></tr>
+<tr id='f-INT-17'><td><code>INT-17</code></td><td>P9有限形</td><td><code>intent.cum_mis(n, i) ≥ delta * n</code><details><summary>人话</summary>P9 有限形：累计失配增益不小于 δ 乘步数。</details></td><td><code>si:f93c11a16</code></td><td>✓ M-144</td><td>✓ C-INT-17-a、C-INT-17-b</td><td>←<a class=backref href="#m-M-144">M-144</a></td></tr>
 </table>
 <h2>证据族（怎么判、谁来出、存什么）　<code>evidence</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -326,6 +335,15 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-133'><td><code>M-133</code></td><td>代理每调用一次设备，账本里必有一条记录与（代理，设备）对应。</td><td>代理、证据</td><td class=ok>derived</td><td><a href="#f-AGT-03"><code>AGT-03</code></a></td><td class=muted></td></tr>
 <tr id='m-M-134'><td><code>M-134</code></td><td>判同放行须两个不同源席位对同一命题判定读一致——判官版证据独立（E2E-V4 双器一致 39/39 成文，裁定 intent-dock-1 随件）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-07"><code>INT-07</code></a></td><td class=muted></td></tr>
 <tr id='m-M-135'><td><code>M-135</code></td><td>拆树良构：子命题与父命题不得构成原句复述——E2E-V4 三桩 REJECT 的拒因成文（裁定 intent-dock-1 随件）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-08"><code>INT-08</code></a></td><td class=muted></td></tr>
+<tr id='m-M-136'><td><code>M-136</code></td><td>贝叶斯滤波第一行（v5 §二 Φ）：预测分布＝自发核对上一步后验的加权混合——识别机器的递推起点。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-09"><code>INT-09</code></a></td><td class=muted></td></tr>
+<tr id='m-M-137'><td><code>M-137</code></td><td>更新行的除子 Z：全意图×全状态上发射似然乘预测的总量（v5 §二更新行的归一化分母）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-10"><code>INT-10</code></a></td><td class=muted></td></tr>
+<tr id='m-M-138'><td><code>M-138</code></td><td>贝叶斯滤波第二行（v5 §二 Φ）：当前观察只进似然，更新分布＝预测×似然÷Z。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-11"><code>INT-11</code></a></td><td class=muted></td></tr>
+<tr id='m-M-139'><td><code>M-139</code></td><td>贝叶斯滤波第三行（v5 §二 Φ）：U 为确定性推前，质量按指示函数从跳前态搬到跳后态——κ 更新只走此路。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-12"><code>INT-12</code></a></td><td class=muted></td></tr>
+<tr id='m-M-140'><td><code>M-140</code></td><td>π₀ 混地板（v5 原语九）：⊥ 的先验质量不依赖打分函数——开世界残余有恒定地板，权重配置不学习。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-13"><code>INT-13</code></a></td><td class=muted></td></tr>
+<tr id='m-M-141'><td><code>M-141</code></td><td>Ev_mis（v5 导出件，喂 M1 监控）：观察在意图 i 与 ⊥ 下的对数似然比——开世界失配渐近可检测（P9）的计量面。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-14"><code>INT-14</code></a></td><td class=muted></td></tr>
+<tr id='m-M-142'><td><code>M-142</code></td><td>状态边缘后验 P_t(s)＝Σ_i P_t(i,s)（v5 Ev_ret 的边缘化口径：回退是系统的动作，系统不知道 i，禁全知视角条件化）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-16"><code>INT-16</code></a></td><td class=muted></td></tr>
+<tr id='m-M-143'><td><code>M-143</code></td><td>Ev_ret（v5 导出件，喂 B3/INT-03 回退闸）：后验赔率不是贝叶斯因子——θ(κ) 标定单位＝信念赔率，语义在案。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-15"><code>INT-15</code></a></td><td class=muted></td></tr>
+<tr id='m-M-144'><td><code>M-144</code></td><td>P9 的有限承重形（v5 §五定理、intent-dock-1 §四）：每步期望对数增益 δ&gt;0 则累计失配增益线性增长——极限定理本体住材料册，册里只立可检不等式。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-17"><code>INT-17</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

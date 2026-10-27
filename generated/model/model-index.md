@@ -1,4 +1,4 @@
-<!-- source: ledger@e9125b8e291db586 -->
+<!-- source: ledger@b12d1d7ac8333425 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -62,6 +62,15 @@
 - INT-06｜轨迹等价｜alpha_normalized｜`intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)`｜人话：两个意图等价，看任何问法下轨迹是否一样。｜公理：AX-CANON-SUBSET｜回指：←M-047
 - INT-07｜判同双席位独立｜alpha_normalized｜`intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)`｜人话：判同放行：两席位不同源且判读一致，缺一不放。｜公理：AX-CANON-SUBSET｜回指：←M-134
 - INT-08｜树良构不复述｜alpha_normalized｜`intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)`｜人话：子命题不得是本命题的原句复述。｜公理：AX-CANON-SUBSET｜回指：←M-135
+- INT-09｜预测行｜alpha_normalized｜`intent.P_pred(t, i, s) = (Σ s2 ∈ S . intent.T(s, s2, o, i) * intent.P_post(tp, i, s2))`｜人话：预测行：上一步后验经自发核混合成跳前预测。｜公理：AX-CANON-SUBSET｜回指：←M-136
+- INT-10｜归一分母｜alpha_normalized｜`intent.Z(t) = (Σ i2 ∈ I . Σ s2 ∈ S . intent.P_emit(o, i2, s2) * intent.P_pred(t, i2, s2))`｜人话：归一分母：各意图各状态的似然加权预测全加总。｜公理：AX-CANON-SUBSET｜回指：←M-137
+- INT-11｜更新行｜alpha_normalized｜`intent.P_upd(t, i, s) = (intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t)`｜人话：更新行：预测乘似然再除归一分母。｜公理：AX-CANON-SUBSET｜回指：←M-138
+- INT-12｜跳变行｜alpha_normalized｜`intent.P_post(t, i, s) = (Σ s2 ∈ S . intent.ind(intent.jump(s2, o, i), s) * intent.P_upd(t, i, s2))`｜人话：跳变行：确定性核推前，按指示函数搬概率质量。｜公理：AX-CANON-SUBSET｜回指：←M-139
+- INT-13｜先验混地板｜alpha_normalized｜`intent.pi0(i) = (1 - eps0) * intent.smax(i) + eps0 * intent.dbot(i)`｜人话：先验混地板：softmax 分量混入 ⊥ 的底质量。｜公理：AX-CANON-SUBSET｜回指：←M-140
+- INT-14｜失配尺｜alpha_normalized｜`intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))`｜人话：失配尺：对 ⊥ 的对数似然比，开世界探针。｜公理：AX-CANON-SUBSET｜回指：←M-141
+- INT-15｜回退尺｜alpha_normalized｜`intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))`｜人话：回退尺：两状态边缘后验的对数比，喂回退闸。｜公理：AX-CANON-SUBSET｜回指：←M-143
+- INT-16｜边缘态｜alpha_normalized｜`intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))`｜人话：边缘态：后验对意图求和，得状态边缘。｜公理：AX-CANON-SUBSET｜回指：←M-142
+- INT-17｜P9有限形｜alpha_normalized｜`intent.cum_mis(n, i) ≥ delta * n`｜人话：P9 有限形：累计失配增益不小于 δ 乘步数。｜公理：AX-CANON-SUBSET｜回指：←M-144
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

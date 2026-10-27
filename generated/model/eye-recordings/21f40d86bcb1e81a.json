@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:16b64d734bb64835",
+  "raw": "{\"nominations\": [{\"fid\": \"EVI-03\", \"why\": \"观察只以似然因子间接进入更新，证据只以引用间接进入状态：均为只留间接表示、不直接纳入原始正文的结构。\"}]}",
+  "response_hash": "rh:21f40d86bcb1e81a",
+  "usage_tokens": 11759
+}

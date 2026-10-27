@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:4f3186dcf92658ee",
+  "raw": "{\"nominations\":[{\"fid\":\"INT-14\",\"why\":\"INT-14 是 Ev_mis 失配尺，用意图 i 与 ⊥ 下的对数似然比作 M1 监控计量面；与草稿 Ev_ret 用两状态边缘后验对数比喂回退闸同构——都是 v5 导出的对数比证据尺驱动门/监控，只换回退与失配域。\"}]}",
+  "response_hash": "rh:9b7d995fa1d050ac",
+  "usage_tokens": 10115
+}

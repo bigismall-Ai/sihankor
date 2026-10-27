@@ -1,0 +1,53 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-14-a"
+fact = "INT-14"
+expected = true
+note = "抽象对数比值住表：logr(1/4,1/8)=1（即比为 2）。"
+[case.assign]
+o = "o1"
+i = "i1"
+s = "s1"
+[[case.fn]]
+name = "intent.P_emit"
+args = ["o1", "i1", "s1"]
+value = "1/4"
+[[case.fn]]
+name = "intent.P_emit_bot"
+args = ["o1"]
+value = "1/8"
+[[case.fn]]
+name = "intent.logr"
+args = ["1/4", "1/8"]
+value = 1
+[[case.fn]]
+name = "intent.ev_mis"
+args = ["o1", "i1", "s1"]
+value = 1
+
+[[case]]
+id = "C-INT-14-b"
+fact = "INT-14"
+expected = false
+note = "失配尺给错（0≠1），必假。"
+[case.assign]
+o = "o1"
+i = "i1"
+s = "s1"
+[[case.fn]]
+name = "intent.P_emit"
+args = ["o1", "i1", "s1"]
+value = "1/4"
+[[case.fn]]
+name = "intent.P_emit_bot"
+args = ["o1"]
+value = "1/8"
+[[case.fn]]
+name = "intent.logr"
+args = ["1/4", "1/8"]
+value = 1
+[[case.fn]]
+name = "intent.ev_mis"
+args = ["o1", "i1", "s1"]
+value = 0

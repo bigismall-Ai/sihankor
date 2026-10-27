@@ -1374,14 +1374,26 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
                 recomputed_hot[h["fid"]] = h
     given = {d.get("fid"): d for d in (ev.get("neighbors") or [])
              if isinstance(d, dict) and d.get("fid")}
+    # 处置覆盖按**包内冻结热集**核（老包按签发时口径验——语料增长后，后来入册的
+    # 新式挤进老包的现算热集不追签，如实记注；真判重另由 _dup_now 全册现算抓，
+    # 两不耽误——v2 语法批立法注记，intent-dock-1 丙项施工期发现）。
+    recorded_hot: set = set()
+    for rr in doc.get("neighbors", {}).get("by_fact", []) or []:
+        if isinstance(rr, dict):
+            recorded_hot |= {h.get("fid") for h in (rr.get("hot") or [])
+                             if isinstance(h, dict) and h.get("fid")}
     dupmap = _dup_now(doc, snap, face)
     ranked = sorted(recomputed_hot, key=lambda f: -float(recomputed_hot[f].get("sim", 0.0)))
+    latecomers: list[str] = []
     for rank, fid in enumerate(ranked, start=1):
         d = given.get(fid)
         if d is None:
-            problems.append(f"事件 {tag} 近邻 {fid} 现算居热集"
-                            f"（第 {rank} 名，sim {float(recomputed_hot[fid].get('sim', 0.0)):.4f}）"
-                            f"而无处置——热集无处置")
+            if fid in recorded_hot:
+                problems.append(f"事件 {tag} 近邻 {fid} 现算居热集"
+                                f"（第 {rank} 名，sim {float(recomputed_hot[fid].get('sim', 0.0)):.4f}）"
+                                f"而无处置——热集无处置")
+            else:
+                latecomers.append(f"{fid}(#{rank})")
             continue
         if d.get("action") != "distinct":
             problems.append(f"事件 {tag} 近邻 {fid} 处置 {d.get('action')!r} 不是 "

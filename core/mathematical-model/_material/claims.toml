@@ -943,3 +943,66 @@ text = "拆树良构：子命题与父命题不得构成原句复述——E2E-V4
 terms = []
 disposition = "derived"
 derived_to = ["INT-08"]
+
+[[claim]]
+id = "M-136"
+text = "贝叶斯滤波第一行（v5 §二 Φ）：预测分布＝自发核对上一步后验的加权混合——识别机器的递推起点。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-09"]
+
+[[claim]]
+id = "M-137"
+text = "更新行的除子 Z：全意图×全状态上发射似然乘预测的总量（v5 §二更新行的归一化分母）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-10"]
+
+[[claim]]
+id = "M-138"
+text = "贝叶斯滤波第二行（v5 §二 Φ）：当前观察只进似然，更新分布＝预测×似然÷Z。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-11"]
+
+[[claim]]
+id = "M-139"
+text = "贝叶斯滤波第三行（v5 §二 Φ）：U 为确定性推前，质量按指示函数从跳前态搬到跳后态——κ 更新只走此路。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-12"]
+
+[[claim]]
+id = "M-140"
+text = "π₀ 混地板（v5 原语九）：⊥ 的先验质量不依赖打分函数——开世界残余有恒定地板，权重配置不学习。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-13"]
+
+[[claim]]
+id = "M-141"
+text = "Ev_mis（v5 导出件，喂 M1 监控）：观察在意图 i 与 ⊥ 下的对数似然比——开世界失配渐近可检测（P9）的计量面。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-14"]
+
+[[claim]]
+id = "M-142"
+text = "状态边缘后验 P_t(s)＝Σ_i P_t(i,s)（v5 Ev_ret 的边缘化口径：回退是系统的动作，系统不知道 i，禁全知视角条件化）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-16"]
+
+[[claim]]
+id = "M-143"
+text = "Ev_ret（v5 导出件，喂 B3/INT-03 回退闸）：后验赔率不是贝叶斯因子——θ(κ) 标定单位＝信念赔率，语义在案。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-15"]
+
+[[claim]]
+id = "M-144"
+text = "P9 的有限承重形（v5 §五定理、intent-dock-1 §四）：每步期望对数增益 δ>0 则累计失配增益线性增长——极限定理本体住材料册，册里只立可检不等式。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-17"]

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ef607be75b3319fb",
+  "raw": "{\"nominations\":[{\"fid\":\"INT-04\",\"why\":\"都是对全可能结果做“概率×量”的加权求和得一个标量，只换了用途：问策期望信息量对代价，vs 贝叶斯更新分母作除子。\"},{\"fid\":\"INT-09\",\"why\":\"都是对全状态做“权重×分布”的加权混合/求和得到递推量，只换了递推步骤：预测行混合 vs 更新行分母。\"}]}",
+  "response_hash": "rh:0d80e56e755117be",
+  "usage_tokens": 11424
+}

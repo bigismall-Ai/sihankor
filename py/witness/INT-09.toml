@@ -1,0 +1,67 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-09-a"
+fact = "INT-09"
+expected = true
+note = "手算：1/2·1/3＋1/4·2/3＝1/6＋1/6＝1/3。"
+[case.assign]
+t = "t1"
+tp = "t0"
+i = "i1"
+s = "s1"
+o = "o1"
+S = ["s1", "s2"]
+[[case.fn]]
+name = "intent.T"
+args = ["s1", "s1", "o1", "i1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.T"
+args = ["s1", "s2", "o1", "i1"]
+value = "1/4"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t0", "i1", "s1"]
+value = "1/3"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t0", "i1", "s2"]
+value = "2/3"
+[[case.fn]]
+name = "intent.P_pred"
+args = ["t1", "i1", "s1"]
+value = "1/3"
+
+[[case]]
+id = "C-INT-09-b"
+fact = "INT-09"
+expected = false
+note = "同料但预测值给错（1/4≠1/3），必假。"
+[case.assign]
+t = "t1"
+tp = "t0"
+i = "i1"
+s = "s1"
+o = "o1"
+S = ["s1", "s2"]
+[[case.fn]]
+name = "intent.T"
+args = ["s1", "s1", "o1", "i1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.T"
+args = ["s1", "s2", "o1", "i1"]
+value = "1/4"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t0", "i1", "s1"]
+value = "1/3"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t0", "i1", "s2"]
+value = "2/3"
+[[case.fn]]
+name = "intent.P_pred"
+args = ["t1", "i1", "s1"]
+value = "1/4"

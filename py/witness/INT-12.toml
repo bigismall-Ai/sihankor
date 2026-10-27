@@ -1,0 +1,82 @@
+# 入库通道写入的见证夹具（v2 语法批勘正版：初版两处手算错已改——指示函数查表对错格、
+# 负例自身恰好为真；符号 intent.U 因 Lean 命名空间自遮蔽更名 intent.jump）。
+
+[[case]]
+id = "C-INT-12-a"
+fact = "INT-12"
+expected = true
+note = "手算：两跳前态都跳 s1，质量全搬 16/61＋3/61＝19/61。"
+[case.assign]
+t = "t1"
+i = "i1"
+s = "s1"
+o = "o1"
+S = ["s1", "s2"]
+[[case.fn]]
+name = "intent.jump"
+args = ["s1", "o1", "i1"]
+value = "s1"
+[[case.fn]]
+name = "intent.jump"
+args = ["s2", "o1", "i1"]
+value = "s1"
+[[case.fn]]
+name = "intent.ind"
+args = ["s1", "s1"]
+value = 1
+[[case.fn]]
+name = "intent.ind"
+args = ["s1", "s2"]
+value = 0
+[[case.fn]]
+name = "intent.P_upd"
+args = ["t1", "i1", "s1"]
+value = "16/61"
+[[case.fn]]
+name = "intent.P_upd"
+args = ["t1", "i1", "s2"]
+value = "3/61"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t1", "i1", "s1"]
+value = "19/61"
+
+[[case]]
+id = "C-INT-12-b"
+fact = "INT-12"
+expected = false
+note = "同 a 料但跳后值给错（16/61≠19/61），必假。"
+[case.assign]
+t = "t1"
+i = "i1"
+s = "s1"
+o = "o1"
+S = ["s1", "s2"]
+[[case.fn]]
+name = "intent.jump"
+args = ["s1", "o1", "i1"]
+value = "s1"
+[[case.fn]]
+name = "intent.jump"
+args = ["s2", "o1", "i1"]
+value = "s1"
+[[case.fn]]
+name = "intent.ind"
+args = ["s1", "s1"]
+value = 1
+[[case.fn]]
+name = "intent.ind"
+args = ["s1", "s2"]
+value = 0
+[[case.fn]]
+name = "intent.P_upd"
+args = ["t1", "i1", "s1"]
+value = "16/61"
+[[case.fn]]
+name = "intent.P_upd"
+args = ["t1", "i1", "s2"]
+value = "3/61"
+[[case.fn]]
+name = "intent.P_post"
+args = ["t1", "i1", "s1"]
+value = "16/61"

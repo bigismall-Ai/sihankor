@@ -1,0 +1,29 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-17-a"
+fact = "INT-17"
+expected = true
+note = "手算：1/2 ≥ 1/10·5＝1/2，贴线过。"
+[case.assign]
+n = 5
+i = "i1"
+delta = "1/10"
+[[case.fn]]
+name = "intent.cum_mis"
+args = ["5", "i1"]
+value = "1/2"
+
+[[case]]
+id = "C-INT-17-b"
+fact = "INT-17"
+expected = false
+note = "增益不足线（2/5＜1/2），必假。"
+[case.assign]
+n = 5
+i = "i1"
+delta = "1/10"
+[[case.fn]]
+name = "intent.cum_mis"
+args = ["5", "i1"]
+value = "2/5"

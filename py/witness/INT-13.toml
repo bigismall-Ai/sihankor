@@ -1,0 +1,43 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-13-a"
+fact = "INT-13"
+expected = true
+note = "手算：9/10·1/2＋1/10·1/100＝9/20＋1/1000＝451/1000。"
+[case.assign]
+i = "i1"
+eps0 = "1/10"
+[[case.fn]]
+name = "intent.smax"
+args = ["i1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.dbot"
+args = ["i1"]
+value = "1/100"
+[[case.fn]]
+name = "intent.pi0"
+args = ["i1"]
+value = "451/1000"
+
+[[case]]
+id = "C-INT-13-b"
+fact = "INT-13"
+expected = false
+note = "纯 softmax 无地板（值＝1/2），混地板必假。"
+[case.assign]
+i = "i1"
+eps0 = "1/10"
+[[case.fn]]
+name = "intent.smax"
+args = ["i1"]
+value = "1/2"
+[[case.fn]]
+name = "intent.dbot"
+args = ["i1"]
+value = "1/100"
+[[case.fn]]
+name = "intent.pi0"
+args = ["i1"]
+value = "1/2"

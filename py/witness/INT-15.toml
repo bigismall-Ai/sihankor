@@ -1,0 +1,53 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-15-a"
+fact = "INT-15"
+expected = true
+note = "边缘态 30/61 对 16/61 的对数比，抽象值住表。"
+[case.assign]
+t = "t1"
+s2 = "s2"
+s = "s1"
+[[case.fn]]
+name = "intent.P_s"
+args = ["t1", "s2"]
+value = "30/61"
+[[case.fn]]
+name = "intent.P_s"
+args = ["t1", "s1"]
+value = "16/61"
+[[case.fn]]
+name = "intent.logr"
+args = ["30/61", "16/61"]
+value = 1
+[[case.fn]]
+name = "intent.log_odds"
+args = ["t1", "s2", "s1"]
+value = 1
+
+[[case]]
+id = "C-INT-15-b"
+fact = "INT-15"
+expected = false
+note = "回退尺给错（0≠1），必假。"
+[case.assign]
+t = "t1"
+s2 = "s2"
+s = "s1"
+[[case.fn]]
+name = "intent.P_s"
+args = ["t1", "s2"]
+value = "30/61"
+[[case.fn]]
+name = "intent.P_s"
+args = ["t1", "s1"]
+value = "16/61"
+[[case.fn]]
+name = "intent.logr"
+args = ["30/61", "16/61"]
+value = 1
+[[case.fn]]
+name = "intent.log_odds"
+args = ["t1", "s2", "s1"]
+value = 0

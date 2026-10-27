@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 8 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 17 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,12 +15,36 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 5 处（逐条注释在公理上方）：
+  本册改写/降级 29 处（逐条注释在公理上方）：
     · INT-01：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · INT-02：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · INT-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · INT-04：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · INT-05：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · INT-09：量词 `Σ s2 ∈ …` 的论域约束略去（论域统一 U）
+    · INT-09：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · INT-09：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · INT-09：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · INT-10：量词 `Σ i2 ∈ …` 的论域约束略去（论域统一 U）
+    · INT-10：量词 `Σ s2 ∈ …` 的论域约束略去（论域统一 U）
+    · INT-10：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · INT-10：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · INT-10：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · INT-11：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · INT-11：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
+    · INT-12：量词 `Σ s2 ∈ …` 的论域约束略去（论域统一 U）
+    · INT-12：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · INT-12：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · INT-12：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · INT-13：数字字面量经 `uNum` 进论域（U 里没有原生数）
+    · INT-13：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
+    · INT-13：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · INT-13：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
+    · INT-16：量词 `Σ i2 ∈ …` 的论域约束略去（论域统一 U）
+    · INT-16：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · INT-16：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · INT-17：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · INT-17：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -30,6 +54,12 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom uNum : Nat → U
+axiom boolOf : Prop → U
+axiom uBool : U → Prop
+axiom uAdd : U → U → U
+axiom uSub : U → U → U
+axiom uMul : U → U → U
+axiom uDiv : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
 axiom uGt : U → U → Prop
@@ -38,21 +68,38 @@ axiom uGt : U → U → Prop
 axiom count : U → U
 axiom intent.C : U
 axiom intent.N_max : U
+axiom intent.P_emit : U → U → U → U
+axiom intent.P_emit_bot : U → U
+axiom intent.P_post : U → U → U → U
+axiom intent.P_pred : U → U → U → U
+axiom intent.P_s : U → U → U
+axiom intent.P_upd : U → U → U → U
+axiom intent.T : U → U → U → U → U
+axiom intent.Z : U → U
 axiom intent.ask : U → Prop
 axiom intent.backtrack : U → Prop
 axiom intent.cost : U → U
 axiom intent.cov : U → U → U
+axiom intent.cum_mis : U → U → U
+axiom intent.dbot : U → U
 axiom intent.eig : U → U
 axiom intent.entropy : U → U
 axiom intent.eps : U
 axiom intent.equiv : U → U → Prop
+axiom intent.ev_mis : U → U → U → U
 axiom intent.ev_ret : U → U
 axiom intent.flag : U → Prop
 axiom intent.hist.project : U → U → U
+axiom intent.ind : U → U → U
 axiom intent.judge.admit : U → U → U → U → Prop
 axiom intent.judge.source : U → U
 axiom intent.judge.verdict : U → U → U → U
+axiom intent.jump : U → U → U → U
 axiom intent.kappa : U
+axiom intent.log_odds : U → U → U → U
+axiom intent.logr : U → U → U
+axiom intent.pi0 : U → U
+axiom intent.smax : U → U
 axiom intent.state : U → U
 axiom intent.theta : U → U
 axiom intent.trace : U → U → U
@@ -102,3 +149,63 @@ axiom F_INT_07 (seat1 seat2 a b : U) : ((intent.judge.admit seat1 seat2 a b) →
 --   原文：intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_INT_08 (p c : U) : ((intent.tree.child p c) → (Not (intent.tree.restatement p c)))
+
+-- [INT-09] 预测行
+--   原文：intent.P_pred(t, i, s) = (Σ s2 ∈ S . intent.T(s, s2, o, i) * intent.P_post(tp, i, s2))
+--   注：量词 `Σ s2 ∈ …` 的论域约束略去（论域统一 U）
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+axiom F_INT_09 (t i s o tp : U) : (Eq (intent.P_pred t i s) (boolOf (∃ s2 : U, (uBool (uMul (intent.T s s2 o i) (intent.P_post tp i s2))))))
+
+-- [INT-10] 归一分母
+--   原文：intent.Z(t) = (Σ i2 ∈ I . Σ s2 ∈ S . intent.P_emit(o, i2, s2) * intent.P_pred(t, i2, s2))
+--   注：量词 `Σ i2 ∈ …` 的论域约束略去（论域统一 U）
+--   注：量词 `Σ s2 ∈ …` 的论域约束略去（论域统一 U）
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+axiom F_INT_10 (t o : U) : (Eq (intent.Z t) (boolOf (∃ i2 : U, (∃ s2 : U, (uBool (uMul (intent.P_emit o i2 s2) (intent.P_pred t i2 s2)))))))
+
+-- [INT-11] 更新行
+--   原文：intent.P_upd(t, i, s) = (intent.P_emit(o, i, s) * intent.P_pred(t, i, s)) / intent.Z(t)
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
+axiom F_INT_11 (t i s o : U) : (Eq (intent.P_upd t i s) (uDiv (uMul (intent.P_emit o i s) (intent.P_pred t i s)) (intent.Z t)))
+
+-- [INT-12] 跳变行
+--   原文：intent.P_post(t, i, s) = (Σ s2 ∈ S . intent.ind(intent.jump(s2, o, i), s) * intent.P_upd(t, i, s2))
+--   注：量词 `Σ s2 ∈ …` 的论域约束略去（论域统一 U）
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+axiom F_INT_12 (t i s o : U) : (Eq (intent.P_post t i s) (boolOf (∃ s2 : U, (uBool (uMul (intent.ind (intent.jump s2 o i) s) (intent.P_upd t i s2))))))
+
+-- [INT-13] 先验混地板
+--   原文：intent.pi0(i) = (1 - eps0) * intent.smax(i) + eps0 * intent.dbot(i)
+--   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
+--   注：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
+axiom F_INT_13 (i eps0 : U) : (Eq (intent.pi0 i) (uAdd (uMul (uSub (uNum 1) eps0) (intent.smax i)) (uMul eps0 (intent.dbot i))))
+
+-- [INT-14] 失配尺
+--   原文：intent.ev_mis(o, i, s) = intent.logr(intent.P_emit(o, i, s), intent.P_emit_bot(o))
+axiom F_INT_14 (o i s : U) : (Eq (intent.ev_mis o i s) (intent.logr (intent.P_emit o i s) (intent.P_emit_bot o)))
+
+-- [INT-16] 边缘态
+--   原文：intent.P_s(t, s) = (Σ i2 ∈ I . intent.P_post(t, i2, s))
+--   注：量词 `Σ i2 ∈ …` 的论域约束略去（论域统一 U）
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+axiom F_INT_16 (t s : U) : (Eq (intent.P_s t s) (boolOf (∃ i2 : U, (uBool (intent.P_post t i2 s)))))
+
+-- [INT-15] 回退尺
+--   原文：intent.log_odds(t, s2, s) = intent.logr(intent.P_s(t, s2), intent.P_s(t, s))
+axiom F_INT_15 (t s2 s : U) : (Eq (intent.log_odds t s2 s) (intent.logr (intent.P_s t s2) (intent.P_s t s)))
+
+-- [INT-17] P9有限形
+--   原文：intent.cum_mis(n, i) ≥ delta * n
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+axiom F_INT_17 (n i delta : U) : (uGe (intent.cum_mis n i) (uMul delta n))
