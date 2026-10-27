@@ -12,8 +12,8 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
-- core/law/：agents-template.toml、cli-registry.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：8 本模型书＋_material/
-- py/：24 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- core/law/：agents-template.toml、cli-registry.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、intent-chain-params.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：8 本模型书＋_material/
+- py/：25 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
