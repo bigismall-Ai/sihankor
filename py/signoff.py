@@ -12,6 +12,12 @@
                                   # 热集外的条目可自愿处置，另落 neighbor_disposition 一行
     python3 py/signoff.py reject <packet_hash> --by <签名人> --reason <理由>
                                   # 驳包：同样落台账（一包一决；驳包不带处置）
+    python3 py/signoff.py retract <ev:行指纹 | packet_hash> --by <签发人> --reason <撤因>
+                                  # 撤一条台账事件（tombstone）：追加 signoff_retracted 一行，
+                                  # 引用被撤行的行指纹＋该行 kind 与 packet_hash＋撤因＋签发人；
+                                  # 不删任何既有行（append-only 不破）。被撤行仍在账可追查，
+                                  # 但不再计入台账红线与热集对表；其「一包一决」资格同步失效
+                                  # （撤后重签合法）——误事件的正路，不手工删行
 退出码：0＝全绿/已落账；1＝有红/拒签；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -28,6 +34,18 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
     热集＝每条公式近邻前 hot_topk 名（相对口径，与相似度器分数尺度解耦；第一名低于
     floor_sim 即热集空——RUL probe-trigger-relative）；自愿处置只许引用机器清单内条目，
     签后另落 neighbor_disposition 过程事件；
+  - 验单两侧口径（同一公式两侧取面，不自创新概念）：机器清单＝包内记录∪现算。
+    签时（注入防线）必处置面＝包内记录热集∪现算热集、自愿清单＝包内记录清单∪
+    现算点名单（含提名）——拒签带待补清单（pending：fid＋出处），补齐即重签
+    （机器全量重验，免人工重推）；审计回放（红线六）覆盖按包内冻结热集、自愿
+    只认包内记录清单（语料增长不追签，后来者如实记注）。离线包＋同批连签时
+    现算面含兄弟式而包内记录不含——两侧差集的正路＝撤单（signoff_retracted）：
+    自愿行撤后不再计数，不手工删行；
+  - 撤单（signoff_retracted，误事件闭集修正·tombstone 形）：被撤行不再计入红线
+    一/二/三/五/六与热集对表（prev 物理链照验——行仍在链上）；红线四按未撤事件
+    算已决（被撤的 human_signed 不再算包已决，撤后重签合法）。撤单引用不存在的行、
+    重复撤同一行、撤单撤撤单、target 对不上被撤行 → 红；机械上不区分撤「未提交
+    自误」与「已提交治理动作」——权限在签发人纪律；
   - 政策件版本＝全文哈希（机器派生，不写字面量，照公理册规矩）；修订链 [[superseded]]
     冻结历史口径——老版本签的事件与包按其签发时闭集验，不回溯追改（RUL probe-layers §五）；
   - 词表闭集双面绑：政策件声明的信号／变更种类与代码可产的集合必须恰等，
@@ -63,7 +81,8 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
   五、签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红；
   六、审计回放：已签事件（带近邻处置者）与**当前**重算的近邻清单对表——sim 仍超阈而无处置、
       处置理由为空/纯空话、distinct 而今 L1/L2 现判重（后来真重了）、相似度器铭牌换装
-      未复审 → 红（负例三型夹具自证）。
+      未复审 → 红（负例三型夹具自证）。验单面＝包内冻结热集∪撤单生效集：被撤行
+      （signoff_retracted 引用）不再计入对表与各红线。
 
 sign <packet_hash>（RUL preflight-screws §三＋probe-layers §三）：D1 档包产出后的「人签」动作——
   落 human_signed 事件（带 policy 引用与 prev 链，无时间戳无随机）；reject 同理落
@@ -111,6 +130,15 @@ PROCESS_EVENT_KEYS = HUMAN_EVENT_NEIGHBOR_KEYS
 # 与过程事件同字段闭集；不是裁决，不进「一包一决」判重面。
 VOLUNTARY_KIND = "neighbor_disposition"
 VOLUNTARY_EVENT_KEYS = HUMAN_EVENT_NEIGHBOR_KEYS
+# 撤单事件（signoff_retracted，误事件闭集修正·tombstone 形）：引用被撤行的行指纹
+# （event_digest：ev: 全行哈希）＋该行 kind 与 packet_hash＋撤因＋签发人；追加一行、
+# 不删任何既有行（append-only 不破）。机械上不区分撤「未提交自误」与「已提交治理
+# 动作」——权限在签发人纪律；撤单不可撤（翻案走裁定）。被撤行不再计入台账红线与
+# 热集对表（行仍在，可追查），其「一包一决」资格同步失效（撤后重签合法）。
+RETRACT_KIND = "signoff_retracted"
+RETRACT_TARGET_KEYS = frozenset({"digest", "kind"})
+RETRACT_EVENT_KEYS = frozenset(
+    {"kind", "policy", "packet_hash", "target", "signer", "reason", "prev"})
 # 近邻处置三值（闭集）——与政策件 [neighbors].actions 双面绑，恰等才肯载。
 NEIGHBOR_ACTIONS = frozenset({"distinct", "withdraw", "escalate"})
 
@@ -273,6 +301,8 @@ def _validate_policy(doc: dict) -> None:
         raise PolicyError(f"[neighbors] floor_sim 须 [0,1) 内数，收到 {floor!r}")
     if VOLUNTARY_KIND not in doc["policy"]["event_kinds"]:
         raise PolicyError(f"政策 event_kinds 缺 {VOLUNTARY_KIND}（自愿处置事件型）")
+    if RETRACT_KIND not in doc["policy"]["event_kinds"]:
+        raise PolicyError(f"政策 event_kinds 缺 {RETRACT_KIND}（撤单事件型）")
     if set(nb["actions"]) != NEIGHBOR_ACTIONS:
         raise PolicyError(f"处置三值与代码双面绑失败：政策 {sorted(nb['actions'])}，"
                           f"代码 {sorted(NEIGHBOR_ACTIONS)}——改处置集必须换政策件并再走裁定")
@@ -984,8 +1014,9 @@ def sign_packet(packet_hash: str, by: str, reason: str,
 
     近邻处置事务（RUL probe-layers §三，只对现版政策的 sign）：
       一、注入防线——包内近邻节由机器现算注入，签名时重算对表：stored 热集 ∪ 现算
-          热集（sim ≥ 政策阈值）内的 fid 逐条须带 --neighbor 处置，缺任一即拒签；
-          处置引用热集之外的 fid 即拒签（塞假清单／漏报都被热集对表顶回）；
+          热集（sim ≥ 政策阈值）内的 fid 逐条须带 --neighbor 处置，缺任一即拒签
+          （拒签带待补清单 pending：fid＋出处包内/现算——补齐即重签，机器全量重验
+          免人工重推）；处置引用热集之外的 fid 即拒签（塞假清单／漏报都被热集对表顶回）；
       二、三值后果——withdraw：事务中断，落 signoff_blocked_neighbor（提示先撤草稿）；
           escalate：落 neighbor_escalated，包转待人裁（gates 不红、stats 报数）；
           distinct：why 必填非空且过地板检查（符号名／词条／结构词之一），
@@ -1029,10 +1060,14 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                 "reason": f"包档 {doc.get('tier')!r} 处置非 packet"
                           f"（收签流只对 {sorted(ptiers)} 档；auto 机器自签、ruling 走裁定）"}
     events, _bad_lines = load_events(ledger_path)
-    for ev in events:
+    retracted, _rsrc, _rfail = _resolve_retractions(events)
+    for j, ev in enumerate(events):
+        if j in retracted:
+            continue        # 已撤裁决不算数——误签正路：撤了再签（撤后重签合法）
         if (ev.get("kind") in HUMAN_KINDS and ev.get("packet_hash") == packet_hash):
             return {"decision": "REFUSED",
-                    "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口）"}
+                    "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口；"
+                              f"要翻案先 retract 该事件）"}
     prev = events[-1]["packet_hash"] if events else GENESIS
 
     # —— 近邻处置事务（只对现版政策的包；修订链上老包按其口径签，无近邻面）——
@@ -1073,7 +1108,11 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                         "重产包或补处置后再签）")
             return {"decision": "REFUSED",
                     "reason": f"包 {tag} 热集（定排者前 {pol['neighbors']['hot_topk']} 名"
-                              f"∪追加提名）缺处置：{'、'.join(missing)}{hint}"}
+                              f"∪追加提名）缺处置：{'、'.join(missing)}{hint}"
+                              f"——补齐即重签（机器全量重验，免人工重推）",
+                    "pending": [{"fid": f,
+                                 "src": "包内热集" if f in stored_hot else "现算热集"}
+                                for f in missing]}
         voluntary = [d for d in disps if d["fid"] not in set(required)]
         bad_vol = [d for d in voluntary if d["action"] != "distinct"]
         if bad_vol:
@@ -1113,6 +1152,9 @@ def sign_packet(packet_hash: str, by: str, reason: str,
         _append_event(ledger_path, ev)
         out = {"decision": "SIGNED", "event": ev}
         if voluntary:
+            packet_listed = set(_listed_entries(nb))
+            off_record = sorted(d["fid"] for d in voluntary
+                                if d["fid"] not in packet_listed)
             vev = {"kind": VOLUNTARY_KIND,
                    "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
                    "packet_hash": packet_hash, "signer": str(by).strip(),
@@ -1120,6 +1162,10 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                    "neighbors": [_strip_when(d) for d in voluntary]}
             _append_event(ledger_path, vev)
             out["voluntary_event"] = vev
+            if off_record:
+                # 验单两侧口径：签侧放行（包内∪现算）、审计只认包内记录清单——
+                # 包外自愿行会被红线六红，正路＝撤（retract）或下次免自愿。
+                out["voluntary_off_record"] = off_record
         return out
 
     ev = {"kind": kind,
@@ -1140,6 +1186,135 @@ def _append_event(ledger_path: Path, ev: dict) -> dict:
     with open(ledger_path, "a", encoding="utf-8") as f:
         f.write(_canon(ev) + "\n")
     return ev
+
+
+def event_digest(ev: dict) -> str:
+    """行指纹＝事件规范形全文哈希（ev: 前缀；撤单引用与对表用，无时间戳无随机）。"""
+    return "ev:" + sha16(_canon(ev))
+
+
+def _resolve_retractions(events: list[dict]) -> tuple[set[int], dict[int, int], dict[int, str]]:
+    """单遍解析撤单生效集（check 与 retract 共用）：返回（被撤行号集，
+    撤单行号→被撤行号，不生效撤单行号→红单）。
+
+    生效条件（全过才撤得动）：事件体合撤单 schema（键闭集＋target 形如
+    {digest: ev:<16hex>, kind}）＋签发人/撤因非空＋target 指到**更早的**实存行
+    且行指纹、kind、packet_hash 三处对上＋该行未被更早撤单撤过＋该行不是撤单
+    （撤单不可撤——翻案走裁定）。不生效者由 check 报红，不产生撤效果。
+    """
+    retracted: set[int] = set()
+    source: dict[int, int] = {}
+    failed: dict[int, str] = {}
+    digests = [event_digest(ev) if isinstance(ev, dict) else "" for ev in events]
+    for i, ev in enumerate(events):
+        if not isinstance(ev, dict) or ev.get("kind") != RETRACT_KIND:
+            continue
+        target = ev.get("target")
+        if set(ev) != RETRACT_EVENT_KEYS:
+            failed[i] = (f"#{i} {RETRACT_KIND} 事件体不合 schema（字段闭集 "
+                         f"{sorted(RETRACT_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            continue
+        if not str(ev.get("signer", "")).strip():
+            failed[i] = f"#{i} {RETRACT_KIND} 缺签发人"
+            continue
+        if not str(ev.get("reason", "")).strip():
+            failed[i] = f"#{i} {RETRACT_KIND} 缺撤因（撤单必须留一句为什么）"
+            continue
+        if not (isinstance(target, dict) and set(target) == RETRACT_TARGET_KEYS
+                and isinstance(target.get("digest"), str)
+                and target["digest"].startswith("ev:") and len(target["digest"]) == 19
+                and isinstance(target.get("kind"), str) and target["kind"]):
+            failed[i] = (f"#{i} {RETRACT_KIND} target 不合形"
+                         f"（须 {{digest: ev:<16hex>, kind: 被撤行事件种类}}）")
+            continue
+        j = next((k for k in range(i) if digests[k] == target["digest"]), None)
+        if j is None:
+            failed[i] = (f"#{i} {RETRACT_KIND} 引用不存在的行"
+                         f"（行指纹 {target['digest']} 在更早各行对不上）")
+            continue
+        if events[j].get("kind") == RETRACT_KIND:
+            failed[i] = f"#{i} {RETRACT_KIND} 撤单不可撤（target #{j} 也是撤单——翻案走裁定）"
+            continue
+        if j in retracted:
+            failed[i] = f"#{i} {RETRACT_KIND} 重复撤同一行（#{j} 已被更早撤单撤过）"
+            continue
+        if (events[j].get("kind") != target["kind"]
+                or events[j].get("packet_hash") != ev.get("packet_hash")):
+            failed[i] = (f"#{i} {RETRACT_KIND} 引用对不上（target 记 {target['kind']}/"
+                         f"{ev.get('packet_hash')}，#{j} 实为 {events[j].get('kind')}/"
+                         f"{events[j].get('packet_hash')}）")
+            continue
+        retracted.add(j)
+        source[i] = j
+    return retracted, source, failed
+
+
+def retract_event(target_ref: str, by: str, reason: str,
+                  ledger_path: Path = DEFAULT_LEDGER,
+                  policy: dict | None = None) -> dict:
+    """撤一条台账事件（误事件闭集修正·tombstone 形）：追加一行 signoff_retracted——
+    引用被撤行的行指纹（ev: 全行哈希）＋该行 kind 与 packet_hash＋撤因＋签发人；
+    **不删任何既有行**（append-only 不破），被撤行仍在账可追查。
+
+    审计语义：被撤行不再计入台账红线与热集对表；其「一包一决」资格同步失效
+    （被撤的 human_signed 不再算包已决——红线四复红、撤后重签合法）。
+    拒撤一律零落账：缺签发人／缺撤因／引用形不合／引用对不上任何行／
+    同 packet_hash 多行而引用不唯一（回报候选行指纹，换 ev: 指纹逐行撤）／
+    被撤行已被撤过（重复撤）／被撤行是撤单（撤单不可撤，翻案走裁定）。
+    """
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {"decision": "REFUSED", "reason": f"政策不在场或不合口径：{e}"}
+    if not str(by).strip():
+        return {"decision": "REFUSED", "reason": "缺签发人（撤单不得无名）"}
+    if not str(reason).strip():
+        return {"decision": "REFUSED", "reason": "缺撤因（撤单必须留一句为什么，台账不收空头支票）"}
+    if not ledger_path.exists():
+        return {"decision": "REFUSED", "reason": f"台账不在场：{ledger_path}"}
+    events, _bad = load_events(ledger_path)
+    retracted, _src, _fail = _resolve_retractions(events)
+    digests = [event_digest(ev) if isinstance(ev, dict) else "" for ev in events]
+    ref = str(target_ref).strip()
+    if ref.startswith("ev:"):
+        matches = [j for j in range(len(events))
+                   if isinstance(events[j], dict) and digests[j] == ref]
+    elif ref.startswith("ph:"):
+        matches = [j for j in range(len(events))
+                   if isinstance(events[j], dict)
+                   and events[j].get("packet_hash") == ref]
+    else:
+        return {"decision": "REFUSED",
+                "reason": "引用须为行指纹（ev:<16hex>，事件规范形哈希）或 packet_hash（ph:…）"}
+    if not matches:
+        return {"decision": "REFUSED", "reason": f"引用对不上任何台账行：{ref}"}
+    if all(j in retracted for j in matches):
+        return {"decision": "REFUSED",
+                "reason": "该行已被撤过（重复撤）：" + "、".join(f"#{j}" for j in matches)}
+    live = [j for j in matches
+            if j not in retracted and events[j].get("kind") != RETRACT_KIND]
+    if not live:
+        return {"decision": "REFUSED",
+                "reason": "撤单不可撤（target 是撤单——翻案走裁定）："
+                          + "、".join(f"#{j}" for j in matches)}
+    if len(live) > 1:
+        return {"decision": "REFUSED",
+                "reason": f"引用不唯一（{len(live)} 行同指纹／同包）——换行指纹（ev:…）逐行撤",
+                "candidates": [{"line": j, "digest": digests[j],
+                                "kind": events[j].get("kind")} for j in live]}
+    j = live[0]
+    if not isinstance(events[j].get("packet_hash"), str) or not events[j].get("kind"):
+        return {"decision": "REFUSED",
+                "reason": f"#{j} 形不合（缺 packet_hash 或 kind）无从引用——翻案走裁定"}
+    prev = events[-1]["packet_hash"] if events else GENESIS
+    ev = {"kind": RETRACT_KIND,
+          "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+          "packet_hash": events[j]["packet_hash"],
+          "target": {"digest": digests[j], "kind": events[j]["kind"]},
+          "signer": str(by).strip(), "reason": str(reason).strip(), "prev": prev}
+    _append_event(ledger_path, ev)
+    return {"decision": "RETRACTED", "event": ev, "line": j,
+            "target_kind": events[j]["kind"]}
 
 
 def _git_committed(rel_path: str) -> bool:
@@ -1447,7 +1622,12 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
             且非本批新建（is_committed 判 git HEAD，注入面供夹具）→ 红；
     红线五：签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红；
     红线六（RUL probe-layers §四）：带近邻处置的已签事件审计回放——与当前重算的
-            近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）。
+            近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）；
+            验单面＝包内冻结热集∪撤单生效集。
+
+    撤单（signoff_retracted）：被撤行不再计入红线一/二/三/五/六与热集对表
+    （prev 物理链照验——行仍在链上）；红线四按未撤事件算已决。撤单引用不存在
+    的行／重复撤同一行／撤单撤撤单／target 对不上被撤行 → 红（不生效）。
     """
     try:
         pol = policy if policy is not None else load_policy()
@@ -1456,10 +1636,20 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     autos = auto_tiers(pol)
     fingerprints = known_fingerprints(pol)
     events, problems = load_events(ledger_path)
+    # —— 撤单生效集（signoff_retracted 解析，tombstone）：被撤行不再计入台账红线
+    #    与热集对表（行仍在、可追查）；不生效撤单（指空／重复撤／撤撤单／对不上）即红 ——
+    retracted, retract_src, retract_fail = _resolve_retractions(events)
+    problems += [retract_fail[i] for i in sorted(retract_fail)]
     seen: dict[str, int] = {}
     prev = GENESIS
     n_auto = n_human = 0
     for i, ev in enumerate(events):
+        if i in retracted:
+            # 已撤行：不再计入台账红线与热集对表；prev 物理链照验（行仍在链上，链不断）。
+            if ev.get("prev") != prev:
+                problems.append(f"#{i} prev 链断（已撤行仍在物理链上，链不断）")
+            prev = ev.get("packet_hash")
+            continue
         tag = f"#{i}"
         kind = ev.get("kind")
         if kind not in pol["policy"]["event_kinds"]:
@@ -1569,10 +1759,14 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
     committed = is_committed if is_committed is not None else _git_committed
-    decided = {ev.get("packet_hash") for ev in events
-               if ev.get("kind") in HUMAN_KINDS or ev.get("kind") == "neighbor_escalated"}
-    # 红线五后半：签/驳/过程事件指空（引用的 packet_hash 不在包仓）
+    decided = {events[j].get("packet_hash") for j, ev in enumerate(events)
+               if j not in retracted
+               and (ev.get("kind") in HUMAN_KINDS or ev.get("kind") == "neighbor_escalated")}
+    # 红线五后半：签/驳/过程事件指空（引用的 packet_hash 不在包仓）。已撤行不计
+    # （撤一条指空行是合法治理）；撤单自身的 packet_hash 继承自被撤行，包仓在否不由撤单背书。
     for i, ev in enumerate(events):
+        if i in retracted or ev.get("kind") == RETRACT_KIND:
+            continue
         if (ev.get("kind") in HUMAN_KINDS or ev.get("kind") in PROCESS_KINDS
                 or ev.get("kind") == VOLUNTARY_KIND) \
                 and ev.get("packet_hash") not in packets:
@@ -1593,11 +1787,12 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     # —— 红线六（RUL probe-layers §四）：现版包的已签事件审计回放（与当前重算对表）——
     # 触发面＝事件的包是现版政策产的（带近邻节）；事件带没带处置都要审——带没带由
     # 现算热集说了算（漏处置正是型一要抓的）。修订链上老包老签按其年代口径，不追改。
+    # 验单面＝包内冻结热集∪撤单生效集：被撤行不对表（自愿行撤后不再计数）。
     n_audited = 0
     n_voluntary = 0
     n_vol_items = 0
     for i, ev in enumerate(events):
-        if ev.get("kind") not in ("human_signed", VOLUNTARY_KIND):
+        if i in retracted or ev.get("kind") not in ("human_signed", VOLUNTARY_KIND):
             continue
         found = packets.get(ev.get("packet_hash"))
         if found is None:
@@ -1615,13 +1810,21 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                      audit_neighbors(ev, pdoc, pol,
                                      face=audit_face, snap=audit_snap)]
     stats = {"events": len(events), "auto_signed": n_auto,
-             "human_signed": sum(1 for e in events if e.get("kind") == "human_signed"),
-             "signoff_rejected": sum(1 for e in events if e.get("kind") == "signoff_rejected"),
-             "signoff_blocked_neighbor": sum(1 for e in events
-                                             if e.get("kind") == "signoff_blocked_neighbor"),
-             "neighbor_escalated": sum(1 for e in events
-                                       if e.get("kind") == "neighbor_escalated"),
+             "human_signed": sum(1 for j, e in enumerate(events)
+                                 if j not in retracted
+                                 and e.get("kind") == "human_signed"),
+             "signoff_rejected": sum(1 for j, e in enumerate(events)
+                                     if j not in retracted
+                                     and e.get("kind") == "signoff_rejected"),
+             "signoff_blocked_neighbor": sum(1 for j, e in enumerate(events)
+                                             if j not in retracted
+                                             and e.get("kind") == "signoff_blocked_neighbor"),
+             "neighbor_escalated": sum(1 for j, e in enumerate(events)
+                                       if j not in retracted
+                                       and e.get("kind") == "neighbor_escalated"),
              "neighbor_disposition": n_voluntary,
+             "signoff_retracted": len(retract_src),
+             "retracted_lines": len(retracted),
              "voluntary_items": n_vol_items,
              "neighbor_audited": n_audited,
              "superseded_chain": [s["fingerprint"] for s in pol.get("superseded", [])],
@@ -1863,6 +2066,11 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
                                policy=pol, packet_dir=store, snap=after_add)
         rec("D1 负例·近邻前 hot_topk 名缺处置即拒签（相对口径每次都开火）",
             r_nodisp["decision"] == "REFUSED" and not led.exists(), r_nodisp.get("reason", ""))
+        rec("补处置一等动作·拒签带待补清单（pending：fid＋出处包内热集/现算热集）",
+            r_nodisp["decision"] == "REFUSED"
+            and bool(r_nodisp.get("pending"))
+            and all(p.get("src") in ("包内热集", "现算热集") for p in r_nodisp["pending"]),
+            _canon(r_nodisp.get("pending", []))[:120])
         disps1 = hot_disps(packet1)
         r = sign_packet(ph1, by="夹具签名人", reason="D1 收签流正例：人签落账", ledger_path=led,
                         policy=pol, packet_dir=store, snap=after_add,
@@ -2197,6 +2405,141 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("红线六可杀·相似度器铭牌换哈希未复审即红（换装自动对表）",
             r_swap["decision"] == "SIGNED"
             and any("铭牌" in x for x in p_swap), "；".join(p_swap[:3]))
+
+    # —— 撤单正负例（signoff_retracted，误事件闭集修正；全程临时目录，不碰生产台账）。
+    # 底本＝意图册二批自误自愿处置（提交 59094a1）：签包多带一条不在包内清单的自愿处置
+    # ——签侧放行（机器清单＝包内∪现算：建包面抽走 AUD-06 模拟「兄弟未落地」，签面
+    # 全量含 AUD-06 → 现算清单点名它）、审计只认包内清单 → 红线六红；当时只能提交前
+    # 手工删行（灰区），正路＝追加撤单行：被撤行不再计红线、行仍在可追查。
+    before_minus = copy.deepcopy(before)
+    del before_minus["facts"]["AUD-06"]
+    after_minus = copy.deepcopy(after_hot)
+    after_minus["facts"].pop("AUD-06")
+    after_minus["claims"] = [c for c in after_hot["claims"]
+                             if "AUD-06" not in c.get("derived_to", [])]
+    cls_asym = classify(before_minus, after_minus, pol)
+    packet_asym = build_packet(before_minus, after_minus, cls_asym, pol)
+    ph_asym = packet_asym["packet_hash"]
+    why_asym = "量化论域不同：AUD-06 审计域断言，非本夹具断言"
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        store = td / "signoff-packets"
+        store.mkdir(parents=True, exist_ok=True)
+        (store / "D1-ASYM.json").write_text(
+            json.dumps(packet_asym, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        led_a = td / "asym.ndjson"
+        r_a = sign_packet(ph_asym, by="夹具签名人", reason="不对称复演", ledger_path=led_a,
+                          policy=pol, packet_dir=store, snap=after_hot,
+                          dispositions=hot_disps(packet_asym)
+                          + [{"fid": "AUD-06", "action": "distinct", "why": why_asym}])
+        p_a, _st_a = check(led_a, pol, store, is_committed=lambda _rel: False,
+                           audit_face=face_hot, audit_snap=after_hot)
+        rec("验单不对称复演·签侧放行包外自愿（包内∪现算）而审计只认包内清单即红",
+            r_a["decision"] == "SIGNED"
+            and "AUD-06" in r_a.get("voluntary_off_record", [])
+            and any("AUD-06" in x and "不在机器近邻清单" in x for x in p_a),
+            f"sign={r_a['decision']}；red={'；'.join(x for x in p_a if 'AUD-06' in x)[:100]}")
+        # 正路：撤该自愿行（追加 tombstone，不删行）→ 六红线零
+        lines_a = led_a.read_text(encoding="utf-8").splitlines()
+        ev_vol_a = json.loads(lines_a[1])
+        r_ret = retract_event(event_digest(ev_vol_a), by="夹具签发人",
+                              reason="撤自误：包外自愿一条（59094a1 同型事故正路化）",
+                              ledger_path=led_a, policy=pol)
+        p_a2, st_a2 = check(led_a, pol, store, is_committed=lambda _rel: False,
+                            audit_face=face_hot, audit_snap=after_hot)
+        rec("撤单正例·追加 signoff_retracted 后被撤行不再计红线（不删行、prev 链不断）",
+            r_ret["decision"] == "RETRACTED"
+            and r_ret["event"]["kind"] == RETRACT_KIND
+            and r_ret["event"]["target"] == {"digest": event_digest(ev_vol_a),
+                                             "kind": VOLUNTARY_KIND}
+            and len(led_a.read_text(encoding="utf-8").splitlines()) == 3
+            and not p_a2
+            and st_a2.get("signoff_retracted") == 1
+            and st_a2.get("retracted_lines") == 1,
+            f"{'；'.join(p_a2[:2])}；retracted={st_a2.get('retracted_lines')}")
+        # 负例：重复撤同一行 → 拒撤零落账；强写重复撤单 → 红
+        r_dup = retract_event(event_digest(ev_vol_a), by="夹具签发人", reason="再撤一次",
+                              ledger_path=led_a, policy=pol)
+        led_dup = td / "dup-retract.ndjson"
+        led_dup.write_text(led_a.read_text(encoding="utf-8")
+                           + _canon({**r_ret["event"],
+                                     "prev": r_ret["event"]["packet_hash"]}) + "\n",
+                           encoding="utf-8")
+        p_dup, _ = check(led_dup, pol, store, is_committed=lambda _rel: False,
+                         audit_face=face_hot, audit_snap=after_hot)
+        rec("撤单可杀·重复撤同一行即红（且拒撤零落账）",
+            r_dup["decision"] == "REFUSED"
+            and len(led_a.read_text(encoding="utf-8").splitlines()) == 3
+            and any("重复撤同一行" in x for x in p_dup),
+            f"{r_dup.get('reason', '')}｜{'；'.join(p_dup[:2])}")
+        # 负例：引用不存在的行 → 拒撤零落账；强写 → 红
+        ghost_digest = "ev:" + "0" * 16
+        r_ghost = retract_event(ghost_digest, by="夹具签发人", reason="指空撤单",
+                                ledger_path=led_a, policy=pol)
+        led_ghost = td / "ghost-retract.ndjson"
+        led_ghost.write_text(_canon({"kind": RETRACT_KIND,
+                                     "policy": {"id": pol["policy"]["id"],
+                                                "version": pol["_version"]},
+                                     "packet_hash": "ph:" + "0" * 16,
+                                     "target": {"digest": ghost_digest,
+                                                "kind": "human_signed"},
+                                     "signer": "伪造", "reason": "指空撤单",
+                                     "prev": GENESIS}) + "\n", encoding="utf-8")
+        p_ghost, _ = check(led_ghost, pol, store, is_committed=lambda _rel: False)
+        rec("撤单可杀·引用不存在的行必红（行指纹对不上更早各行；拒撤零落账）",
+            r_ghost["decision"] == "REFUSED"
+            and any("引用不存在的行" in x for x in p_ghost),
+            f"{r_ghost.get('reason', '')}｜{'；'.join(p_ghost[:2])}")
+        # 负例：撤单撤撤单 → 拒撤零落账；强写 → 红（翻案走裁定）
+        r_rr = retract_event(event_digest(r_ret["event"]), by="夹具签发人",
+                             reason="撤撤单", ledger_path=led_a, policy=pol)
+        led_rr = td / "retract-retract.ndjson"
+        led_rr.write_text(led_a.read_text(encoding="utf-8")
+                          + _canon({"kind": RETRACT_KIND,
+                                    "policy": {"id": pol["policy"]["id"],
+                                               "version": pol["_version"]},
+                                    "packet_hash": r_ret["event"]["packet_hash"],
+                                    "target": {"digest": event_digest(r_ret["event"]),
+                                               "kind": RETRACT_KIND},
+                                    "signer": "伪造", "reason": "撤撤单",
+                                    "prev": r_ret["event"]["packet_hash"]}) + "\n",
+                          encoding="utf-8")
+        p_rr, _ = check(led_rr, pol, store, is_committed=lambda _rel: False,
+                        audit_face=face_hot, audit_snap=after_hot)
+        rec("撤单可杀·撤单不可撤即红（翻案走裁定；拒撤零落账）",
+            r_rr["decision"] == "REFUSED"
+            and any("撤单不可撤" in x for x in p_rr),
+            f"{r_rr.get('reason', '')}｜{'；'.join(p_rr[:2])}")
+        # 负例：撤单 schema 不合（缺 target）→ 红且不生效
+        led_br = td / "bad-retract.ndjson"
+        led_br.write_text(_canon({"kind": RETRACT_KIND,
+                                  "policy": {"id": pol["policy"]["id"],
+                                             "version": pol["_version"]},
+                                  "packet_hash": ph_asym, "signer": "伪造",
+                                  "reason": "缺 target", "prev": GENESIS}) + "\n",
+                          encoding="utf-8")
+        p_br, _ = check(led_br, pol, store, is_committed=lambda _rel: False)
+        rec("撤单可杀·事件体不合 schema 即红且不生效（缺 target）",
+            any("事件体不合 schema" in x for x in p_br), "；".join(p_br[:2]))
+        # 后果面：撤已决裁决 → 包回到未决（红线四复红）；撤后重签合法（一包一决不算双签）
+        r_ret2 = retract_event(event_digest(json.loads(lines_a[0])), by="夹具签发人",
+                               reason="误签撤回（红线四复红验单）", ledger_path=led_a,
+                               policy=pol)
+        p_a3, _ = check(led_a, pol, store, is_committed=lambda _rel: True,
+                        audit_face=face_hot, audit_snap=after_hot)
+        rec("撤单后果·被撤裁决不再算包已决（红线四复红）",
+            r_ret2["decision"] == "RETRACTED"
+            and any("无签/驳事件" in x and "D1-ASYM" in x for x in p_a3),
+            "；".join(p_a3[:2]))
+        r_resign = sign_packet(ph_asym, by="夹具签名人", reason="撤后重签", ledger_path=led_a,
+                               policy=pol, packet_dir=store, snap=after_hot,
+                               dispositions=hot_disps(packet_asym))
+        p_a4, _ = check(led_a, pol, store, is_committed=lambda _rel: False,
+                        audit_face=face_hot, audit_snap=after_hot)
+        rec("撤单正例·撤后重签过一包一决（被撤双签不红）",
+            r_resign["decision"] == "SIGNED" and not p_a4,
+            f"{r_resign.get('reason', '')}｜{'；'.join(p_a4[:2])}")
 
     # —— 眼睛插座正负例（RUL eye-socket；全程临时目录与内存夹具，不碰生产台账）——
     import eyes as eyes_mod
@@ -2582,6 +2925,7 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
     r = sign_packet(ph, by or "", reason or "", kind=kind, dispositions=disps)
     if r["decision"] == "REFUSED":
         return emit("refused", {"packet_hash": ph, "reason": r["reason"],
+                                "pending": r.get("pending", []),
                                 "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
     ev = r["event"]
     if r["decision"] in ("BLOCKED", "ESCALATED"):
@@ -2589,8 +2933,42 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
               f"prev {ev['prev'][:11]}…")
         return emit(r["decision"].lower(), {"event": ev, "reason": r.get("reason", ""),
                                             "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
+    if r.get("voluntary_off_record"):
+        print(f"  注：自愿处置 {'、'.join(r['voluntary_off_record'])} 不在包内记录清单——"
+              f"审计（红线六）只认包内清单，此行须撤（retract）或下次免自愿")
     print(f"  已落 {ev['kind']}：{ev['packet_hash']}｜签名人 {ev['signer']}｜prev {ev['prev'][:11]}…")
     return emit("ok", {"event": ev, "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
+
+
+def _cmd_retract(argv: list[str]) -> int:
+    """retract 子命令：撤一条台账事件（tombstone，不删行——误事件闭集修正正路）。
+    用法：signoff.py retract <ev:行指纹 | packet_hash> --by <签发人> --reason <撤因>。
+    引用 packet_hash 而多行同包时拒撤并回报候选行指纹（换 ev: 指纹逐行撤）。"""
+    if not argv:
+        return emit("usage", f"{TOOL}.py retract <ev:行指纹|packet_hash> --by <签发人>"
+                             " --reason <撤因>", 2)
+    ref, by, reason, usage_err = argv[0], None, None, None
+    rest = list(argv[1:])
+    while rest:
+        a = rest.pop(0)
+        if a == "--by" and rest:
+            by = rest.pop(0)
+        elif a == "--reason" and rest:
+            reason = rest.pop(0)
+        else:
+            usage_err = f"不认识的参数 {a!r}（--by／--reason）"
+    if usage_err:
+        return emit("usage", usage_err, 2)
+    r = retract_event(ref, by or "", reason or "")
+    if r["decision"] == "REFUSED":
+        return emit("refused", {"target": ref, "reason": r["reason"],
+                                "candidates": r.get("candidates", []),
+                                "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
+    ev = r["event"]
+    print(f"  已落 {ev['kind']}：撤 #{r['line']}（{r['target_kind']}｜{ev['packet_hash']}）｜"
+          f"签发人 {ev['signer']}｜prev {ev['prev'][:11]}…（被撤行仍在账，可追查）")
+    return emit("ok", {"event": ev, "retracted_line": r["line"],
+                       "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
 
 
 def main(argv: list[str]) -> int:
@@ -2601,10 +2979,13 @@ def main(argv: list[str]) -> int:
             return _cmd_sign(argv[1:], kind="human_signed")
         if argv[:1] == ["reject"]:
             return _cmd_sign(argv[1:], kind="signoff_rejected")
+        if argv[:1] == ["retract"]:
+            return _cmd_retract(argv[1:])
         if not argv:
             return emit("usage", "signoff.py check │ sign <packet_hash> --by <人> --reason <理由>"
-                                 " │ reject <packet_hash> --by <人> --reason <理由>", 2)
-        return emit("usage", "signoff.py check │ sign │ reject", 2)
+                                 " [--neighbor …] │ reject <packet_hash> --by <人> --reason <理由>"
+                                 " │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因>", 2)
+        return emit("usage", "signoff.py check │ sign │ reject │ retract", 2)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit("error", f"{type(e).__name__}: {e}", 2)
 

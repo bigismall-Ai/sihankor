@@ -13,7 +13,8 @@ ruling = "signoff-d0"
 on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
 dispositions = ["auto", "packet", "ruling"]   # 处置闭集：机器自动签／机器备签人点头／必须裁定
 event_kinds = ["auto_signed", "human_signed", "signoff_rejected",
-               "signoff_blocked_neighbor", "neighbor_escalated", "neighbor_disposition"]
+               "signoff_blocked_neighbor", "neighbor_escalated", "neighbor_disposition",
+               "signoff_retracted"]
 # 台账事件种类闭集；别的种类一律红。
 # human_signed／signoff_rejected＝D1 收签流（RUL preflight-screws §三：人签/驳包裁决，
 #   带 policy 引用与 prev 链，无时间戳无随机；一包一决——同包双签即红线三）。
@@ -22,6 +23,19 @@ event_kinds = ["auto_signed", "human_signed", "signoff_rejected",
 #   过程事件不是裁决，同一包可再走 sign（回炉后重签合法），不进「一包一决」判重面。
 # neighbor_disposition＝自愿处置（RUL probe-trigger-relative）：签名后另落一行，只收
 #   热集之外、机器近邻清单（前 topk）之内的 distinct；能自愿，不能自编对象（防注入）。
+# signoff_retracted＝撤单（误事件闭集修正，tombstone 形）：追加一行引用被撤行的行指纹
+#   （ev: 全行哈希）＋该行 kind 与 packet_hash＋撤因＋签发人，不删任何既有行
+#   （append-only 不破）；被撤行仍在账可追查，但不再计入台账红线与热集对表，
+#   其「一包一决」资格同步失效（撤后重签合法）。机械上不区分撤「未提交自误」与
+#   「已提交治理动作」——权限在签发人纪律；撤单不可撤（翻案走裁定）。
+#
+# 验单两侧口径（同一公式两侧取面：机器清单＝包内记录∪现算）——
+#   签时（注入防线，py/signoff.sign_packet）：必处置面＝包内记录热集∪现算热集、
+#     自愿清单＝包内记录清单∪现算点名单（含提名）；拒签带待补清单（pending），
+#     补齐即重签。审计回放（红线六，py/signoff.audit_*）：覆盖按包内冻结热集、
+#     自愿只认包内记录清单（语料增长不追签，后来者如实记注）。离线包＋同批连签时
+#     现算面含兄弟式而包内记录不含——两侧差集的正路＝撤单（signoff_retracted），
+#     不手工删行。
 
 # 机械信号词表（闭集）：classify 只产这些信号；本表与代码信号集双面绑（对不上即拒载）。
 [signals]
@@ -163,6 +177,27 @@ digest_keys = [
 #   neighbors 闭集冻结，老包老签零追改。
 [[superseded]]
 fingerprint = "sp:bf27858ecfa03045"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+
+# sp:8579…＝撤单批前版（相对口径时代、68 包 68 签 8 自愿全在此版下落账；意图册二批
+#   自误自愿处置事故〔提交 59094a1〕即此版时代——当时撤事件只能提交前手工删行）。
+#   本版起 event_kinds 扩员 signoff_retracted（撤单）——包面六件套与人签事件闭集
+#   零改动，照近邻时代闭集冻结，老包老签零追改。
+[[superseded]]
+fingerprint = "sp:857985d970ac980d"
 human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
 packet_sections = [
   "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
