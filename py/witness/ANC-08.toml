@@ -1,0 +1,33 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-ANC-08-a"
+fact = "ANC-08"
+expected = true
+note = "证据件种kind落在四值之「证明」档：闭集成立。"
+[case.assign]
+e = "E1"
+"anchor.ekind.proof" = "proof"
+"anchor.ekind.check" = "check"
+"anchor.ekind.trace" = "trace"
+"anchor.ekind.stat" = "stat"
+[[case.fn]]
+name = "anchor.ekind"
+args = ["E1"]
+value = "proof"
+
+[[case]]
+id = "C-ANC-08-b"
+fact = "ANC-08"
+expected = false
+note = "证据冒出四值之外的第五值「传闻」：闭集被破，必假。"
+[case.assign]
+e = "E1"
+"anchor.ekind.proof" = "proof"
+"anchor.ekind.check" = "check"
+"anchor.ekind.trace" = "trace"
+"anchor.ekind.stat" = "stat"
+[[case.fn]]
+name = "anchor.ekind"
+args = ["E1"]
+value = "hearsay"

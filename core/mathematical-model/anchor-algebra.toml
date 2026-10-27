@@ -7,6 +7,9 @@
 # 编号留空：ANC-07（拒绝留痕）——probe 撞墙：拒绝一等已由 GRA-12（判退即回滚）＋
 #   网关 tool.rejected 落账＋CTX-03 留痕族覆盖（差距分析 §2.5「已具备」），照 AGT-09
 #   撤件先例不入册，编号不补不重排；查重实录见锚点立法批提交信息。
+# 批二（ANC-08..10，阶段 0 余两组）：证据分型走 E1＋E2 组合（§2.4 选型——账本骨架
+#   复用、分型字段新增；四值底座实例指针住材料断言）；不可信通道收口一条（拍板 2，
+#   §3.2）——probe 无 L1-L3 撞墙、与网关法（AGT-02）对表不同件，无撤件。
 # 符号一律 anchor. 前缀避撞；零元常量 anchor.accept／anchor.reject／anchor.quarantine
 #   照 intent.C 口径（kind=function、arity=0、以裸名出现）。
 # 五元各元的底座落位指针（对表 ANCHOR-DESIGN §2.2 映射表）：τ＝口型（ONT-01/04）、
@@ -62,4 +65,28 @@ semantic_label = "一边拒整链退"
 expression = "(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject"
 gloss = "链上任一边不过，整链就退回。"
 derived_from = ["ANC-03", "TID-06"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-08"
+semantic_label = "证据分型闭集"
+expression = "anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat"
+gloss = "证据种类只有证明、检查、轨迹、统计四值。"
+derived_from = ["EVI-01"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-09"
+semantic_label = "证据件必带种类"
+expression = "anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))"
+gloss = "锚点带的每份证据都标了种类，且在四值闭集里。"
+derived_from = ["ANC-08", "EVI-03"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-10"
+semantic_label = "不可信通道收口"
+expression = "anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(c) ∧ ¬anchor.exec.touch(c))"
+gloss = "不可信通道出口必为候选对象加证据草案，碰不到执行面。"
+derived_from = ["AGT-02", "CTX-09"]
 axiom_context = ["AX-CANON-SUBSET"]

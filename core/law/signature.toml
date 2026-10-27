@@ -2789,3 +2789,118 @@ role = "primitive"
 type = ""
 term = "wiring"
 note = "链 L 的边全集（照 edge.all(x) 口径）。"
+
+# —— 锚点代数（ANC，第二批：证据分型＋不可信通道收口；docs/ANCHOR-DESIGN.md §2.3/§2.4
+#    阶段 0 余两组最小条款，锚点立法批二）—— 元数照公式调用点实记；type/term 留空
+#    （不编造）；status 全 proposed；零元常量照 intent.C 口径（kind=function、arity=0、
+#    以裸名出现，按零元用计）。
+
+[[symbol]]
+name = "anchor.ekind"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "证据件 e 的种类取值函数（ε 分型面，E2 候选）。"
+
+[[symbol]]
+name = "anchor.ekind.proof"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之证明（底座实例＝Lean 证书）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.ekind.check"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之检查（底座实例＝门红绿）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.ekind.trace"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之轨迹（底座实例＝眼窝录音面）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.ekind.stat"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之统计（底座实例＝PCM 报告）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.eps.refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "锚点 x 的 ε 元证据引用全集（照 refs(x) 口径，成员分型见 anchor.ekind）。"
+
+[[symbol]]
+name = "anchor.untrusted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "c 是不可信输入通道（判同塔提名、LLM 提案等，出口须经收口）。"
+
+[[symbol]]
+name = "anchor.candidate"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "通道 c 的出口已包成候选对象（待判定，不是结论）。"
+
+[[symbol]]
+name = "anchor.eps.draft"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "通道 c 的出口自带证据草案（未经核实的证明材料）。"
+
+[[symbol]]
+name = "anchor.exec.touch"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "通道 c 的产出直触执行平面（收口所禁）。"

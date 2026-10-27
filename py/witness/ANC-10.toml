@@ -1,0 +1,49 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-ANC-10-a"
+fact = "ANC-10"
+expected = true
+note = "判同塔提名通道出口包成候选对象＋证据草案，未直触执行面。"
+[case.assign]
+c = "ch1"
+[[case.fn]]
+name = "anchor.untrusted"
+args = ["ch1"]
+value = true
+[[case.fn]]
+name = "anchor.candidate"
+args = ["ch1"]
+value = true
+[[case.fn]]
+name = "anchor.eps.draft"
+args = ["ch1"]
+value = true
+[[case.fn]]
+name = "anchor.exec.touch"
+args = ["ch1"]
+value = false
+
+[[case]]
+id = "C-ANC-10-b"
+fact = "ANC-10"
+expected = false
+note = "LLM 提案绕过收口直触执行面：收口被破，必假。"
+[case.assign]
+c = "ch1"
+[[case.fn]]
+name = "anchor.untrusted"
+args = ["ch1"]
+value = true
+[[case.fn]]
+name = "anchor.candidate"
+args = ["ch1"]
+value = true
+[[case.fn]]
+name = "anchor.eps.draft"
+args = ["ch1"]
+value = true
+[[case.fn]]
+name = "anchor.exec.touch"
+args = ["ch1"]
+value = true

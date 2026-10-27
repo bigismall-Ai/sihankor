@@ -1,4 +1,4 @@
-<!-- source: ledger@c43a975ffa775a9f -->
+<!-- source: ledger@5707dd14c9f88000 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -20,6 +20,9 @@
 - ANC-04｜判定三值闭集｜alpha_normalized｜`anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine`｜人话：链判定只有收下、退回、隔离三值。｜公理：AX-CANON-SUBSET｜回指：←M-148
 - ANC-05｜隔离带复核与期限｜alpha_normalized｜`anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)`｜人话：隔离必带复核条件与期限，过期即退。｜公理：AX-HASH｜回指：←M-149
 - ANC-06｜一边拒整链退｜alpha_normalized｜`(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject`｜人话：链上任一边不过，整链就退回。｜公理：AX-CANON-SUBSET｜回指：←M-150
+- ANC-08｜证据分型闭集｜alpha_normalized｜`anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat`｜人话：证据种类只有证明、检查、轨迹、统计四值。｜公理：AX-CANON-SUBSET｜回指：←M-151
+- ANC-09｜证据件必带种类｜alpha_normalized｜`anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))`｜人话：锚点带的每份证据都标了种类，且在四值闭集里。｜公理：AX-CANON-SUBSET｜回指：←M-152
+- ANC-10｜不可信通道收口｜alpha_normalized｜`anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(c) ∧ ¬anchor.exec.touch(c))`｜人话：不可信通道出口必为候选对象加证据草案，碰不到执行面。｜公理：AX-CANON-SUBSET｜回指：←M-153
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
 - AUD-02｜结构孤儿｜alpha_normalized｜`orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach`｜人话：在册却没人用的，是影子。｜公理：AX-PAIRING｜回指：←M-074
 - AUD-03｜死边｜alpha_normalized｜`dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)`｜人话：挂了名从没跑过的边。｜公理：AX-PAIRING｜回指：←M-075

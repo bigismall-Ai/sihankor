@@ -1,0 +1,61 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-ANC-09-a"
+fact = "ANC-09"
+expected = true
+note = "两份证据各带种kind（证明、统计），逐份落在闭集里。"
+[case.assign]
+x = "A1"
+"anchor.ekind.proof" = "proof"
+"anchor.ekind.check" = "check"
+"anchor.ekind.trace" = "trace"
+"anchor.ekind.stat" = "stat"
+[case.domains]
+e = ["E1", "E2"]
+[[case.fn]]
+name = "anchor.eps"
+args = ["A1"]
+value = true
+[[case.fn]]
+name = "anchor.eps.refs"
+args = ["A1"]
+value = ["E1", "E2"]
+[[case.fn]]
+name = "anchor.ekind"
+args = ["E1"]
+value = "proof"
+[[case.fn]]
+name = "anchor.ekind"
+args = ["E2"]
+value = "stat"
+
+[[case]]
+id = "C-ANC-09-b"
+fact = "ANC-09"
+expected = false
+note = "E2 无种kind（传闻档）却留在锚点证据集里：不合形，必假。"
+[case.assign]
+x = "A1"
+"anchor.ekind.proof" = "proof"
+"anchor.ekind.check" = "check"
+"anchor.ekind.trace" = "trace"
+"anchor.ekind.stat" = "stat"
+[case.domains]
+e = ["E1", "E2"]
+[[case.fn]]
+name = "anchor.eps"
+args = ["A1"]
+value = true
+[[case.fn]]
+name = "anchor.eps.refs"
+args = ["A1"]
+value = ["E1", "E2"]
+[[case.fn]]
+name = "anchor.ekind"
+args = ["E1"]
+value = "proof"
+[[case.fn]]
+name = "anchor.ekind"
+args = ["E2"]
+value = "hearsay"

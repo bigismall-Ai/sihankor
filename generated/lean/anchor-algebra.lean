@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：anchor-algebra｜公式 6 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：anchor-algebra｜公式 9 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -26,9 +26,18 @@ axiom Subset : U → U → Prop
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom L : U
 axiom anchor.accept : U
+axiom anchor.candidate : U → Prop
 axiom anchor.edge.all : U → U
+axiom anchor.ekind : U → U
+axiom anchor.ekind.check : U
+axiom anchor.ekind.proof : U
+axiom anchor.ekind.stat : U
+axiom anchor.ekind.trace : U
 axiom anchor.eps : U → Prop
+axiom anchor.eps.draft : U → Prop
 axiom anchor.eps.ok : U → Prop
+axiom anchor.eps.refs : U → U
+axiom anchor.exec.touch : U → Prop
 axiom anchor.expired : U → Prop
 axiom anchor.expiry.on : U → Prop
 axiom anchor.fits : U → Prop
@@ -47,6 +56,7 @@ axiom anchor.review.on : U → Prop
 axiom anchor.sem : U → Prop
 axiom anchor.tau : U → Prop
 axiom anchor.theta : U → Prop
+axiom anchor.untrusted : U → Prop
 axiom anchor.verdict : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -77,3 +87,17 @@ axiom F_ANC_05 : ((Eq (anchor.verdict L) anchor.quarantine) → (And (And (ancho
 --   原文：(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_ANC_06 : ((∃ e : U, (And (Mem e (anchor.edge.all L)) (Not (anchor.pass e)))) → (Eq (anchor.verdict L) anchor.reject))
+
+-- [ANC-08] 证据分型闭集
+--   原文：anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat
+axiom F_ANC_08 (e : U) : (Or (Or (Or (Eq (anchor.ekind e) anchor.ekind.proof) (Eq (anchor.ekind e) anchor.ekind.check)) (Eq (anchor.ekind e) anchor.ekind.trace)) (Eq (anchor.ekind e) anchor.ekind.stat))
+
+-- [ANC-09] 证据件必带种类
+--   原文：anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ANC_09 (x : U) : ((anchor.eps x) → (∀ e : U, ((Mem e (anchor.eps.refs x)) → (Or (Or (Or (Eq (anchor.ekind e) anchor.ekind.proof) (Eq (anchor.ekind e) anchor.ekind.check)) (Eq (anchor.ekind e) anchor.ekind.trace)) (Eq (anchor.ekind e) anchor.ekind.stat)))))
+
+-- [ANC-10] 不可信通道收口
+--   原文：anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(c) ∧ ¬anchor.exec.touch(c))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ANC_10 (c : U) : ((anchor.untrusted c) → (And (And (anchor.candidate c) (anchor.eps.draft c)) (Not (anchor.exec.touch c))))

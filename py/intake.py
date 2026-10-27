@@ -249,6 +249,12 @@ def _toml_scalar(value) -> str:
     return f'"{value}"'
 
 
+def _toml_key(k: str) -> str:
+    """TOML 键：带点键加引号（裸点键会被读成嵌套表，照 INT-02 口径；
+    引号键与无点裸键语义同，只修键面不动其他语义）。"""
+    return f'"{k}"' if "." in k else k
+
+
 def write_draft(draft: dict, info: dict) -> None:
     fid = draft["fact_id"]
     book = BOOK.get(fid.split("-")[0])
@@ -284,17 +290,17 @@ def write_draft(draft: dict, info: dict) -> None:
             witness.append("[case.assign]")
             for k, v in c["assign"].items():
                 if isinstance(v, bool):
-                    witness.append(f'{k} = ' + str(v).lower())
+                    witness.append(f'{_toml_key(k)} = ' + str(v).lower())
                 elif isinstance(v, (list, tuple)):
-                    witness.append(f'{k} = [' + ", ".join(f'"{x}"' for x in v) + ']')
+                    witness.append(f'{_toml_key(k)} = [' + ", ".join(f'"{x}"' for x in v) + ']')
                 elif isinstance(v, (int, float)):
-                    witness.append(f'{k} = {v}')
+                    witness.append(f'{_toml_key(k)} = {v}')
                 else:
-                    witness.append(f'{k} = "{v}"')
+                    witness.append(f'{_toml_key(k)} = "{v}"')
         if c.get("domains"):
             witness.append("[case.domains]")
             for k, v in c["domains"].items():
-                witness.append(f'{k} = [' + ", ".join(f'"{x}"' for x in v) + ']')
+                witness.append(f'{_toml_key(k)} = [' + ", ".join(f'"{x}"' for x in v) + ']')
         for fn in c.get("fn", []):
             witness.append("[[case.fn]]")
             witness.append(f'name = "{fn["name"]}"')

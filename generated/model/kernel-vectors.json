@@ -6291,6 +6291,59 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "anchor-algebra",
+   "canon": "(((anchor.ekind(e) = anchor.ekind.proof) ∨ (anchor.ekind(e) = anchor.ekind.check)) ∨ (anchor.ekind(e) = anchor.ekind.trace)) ∨ (anchor.ekind(e) = anchor.ekind.stat)",
+   "canon_free": "(((anchor.ekind(qfv0) = qfv1) ∨ (anchor.ekind(qfv0) = qfv2)) ∨ (anchor.ekind(qfv0) = qfv3)) ∨ (anchor.ekind(qfv0) = qfv4)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(((anchor.ekind(e) = anchor.ekind.proof) ∨ (anchor.ekind(e) = anchor.ekind.check)) ∨ (anchor.ekind(e) = anchor.ekind.trace)) ∨ (anchor.ekind(e) = anchor.ekind.stat)|7718a555916453cb|si:7b4e6ce0246af902",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "EVI-01"
+   ],
+   "expression": "anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat",
+   "fact_id": "ANC-08",
+   "identity": "si:0eaf93df8c60f1de",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "anchor.eps(x) → (∀ q0 . (q0 ∈ anchor.eps.refs(x)) → ((((anchor.ekind(q0) = anchor.ekind.proof) ∨ (anchor.ekind(q0) = anchor.ekind.check)) ∨ (anchor.ekind(q0) = anchor.ekind.trace)) ∨ (anchor.ekind(q0) = anchor.ekind.stat)))",
+   "canon_free": "anchor.eps(qfv0) → (∀ q0 . (q0 ∈ anchor.eps.refs(qfv0)) → ((((anchor.ekind(q0) = qfv1) ∨ (anchor.ekind(q0) = qfv2)) ∨ (anchor.ekind(q0) = qfv3)) ∨ (anchor.ekind(q0) = qfv4)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "anchor.eps(x) → (∀ q0 . (q0 ∈ anchor.eps.refs(x)) → ((((anchor.ekind(q0) = anchor.ekind.proof) ∨ (anchor.ekind(q0) = anchor.ekind.check)) ∨ (anchor.ekind(q0) = anchor.ekind.trace)) ∨ (anchor.ekind(q0) = anchor.ekind.stat)))|7718a555916453cb|si:0eaf93df8c60f1de|si:aa06907d69dc8521",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "ANC-08",
+    "EVI-03"
+   ],
+   "expression": "anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))",
+   "fact_id": "ANC-09",
+   "identity": "si:8a5dfd93e746b581",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "anchor.untrusted(c) → ((anchor.candidate(c) ∧ anchor.eps.draft(c)) ∧ (¬anchor.exec.touch(c)))",
+   "canon_free": "anchor.untrusted(qfv0) → ((anchor.candidate(qfv0) ∧ anchor.eps.draft(qfv0)) ∧ (¬anchor.exec.touch(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "anchor.untrusted(c) → ((anchor.candidate(c) ∧ anchor.eps.draft(c)) ∧ (¬anchor.exec.touch(c)))|7718a555916453cb|si:0674373a1d970eef|si:80a59e99584209d3",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-02",
+    "CTX-09"
+   ],
+   "expression": "anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(c) ∧ ¬anchor.exec.touch(c))",
+   "fact_id": "ANC-10",
+   "identity": "si:d23593335a2a62fb",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "context",
    "canon": "ctx(a, t) = assemble(sections(a, t))",
    "canon_free": "ctx(qfv0, qfv1) = assemble(sections(qfv0, qfv1))",
@@ -8288,7 +8341,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 141,
+  "formulas": 144,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

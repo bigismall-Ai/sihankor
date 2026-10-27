@@ -23,9 +23,14 @@ accepts	predicate	1	2	ONT-17
 acyclic	predicate	1	3	GRA-07
 after	function	2	6	
 aligned	predicate	1	1	RT-06
+anchor.candidate	predicate	1	1	
 anchor.edge.all	function	1	1	
-anchor.eps	predicate	1	1	
+anchor.ekind	function	1	8	
+anchor.eps	predicate	1	2	
+anchor.eps.draft	predicate	1	1	
 anchor.eps.ok	predicate	1	1	
+anchor.eps.refs	function	1	1	
+anchor.exec.touch	predicate	1	1	
 anchor.expired	predicate	1	1	
 anchor.expiry.on	predicate	1	1	
 anchor.fits	predicate	1	1	
@@ -42,6 +47,7 @@ anchor.review.on	predicate	1	1
 anchor.sem	predicate	1	1	
 anchor.tau	predicate	1	1	
 anchor.theta	predicate	1	1	
+anchor.untrusted	predicate	1	1	
 anchor.verdict	function	1	6	
 assemble	function	1	1	
 audit.run	predicate	1	2	AUD-08

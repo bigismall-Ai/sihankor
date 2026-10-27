@@ -1048,3 +1048,24 @@ text = "链上任一边不过五查，整链判定即退回，不进执行。"
 terms = ["处置"]
 disposition = "derived"
 derived_to = ["ANC-06"]
+
+[[claim]]
+id = "M-151"
+text = "锚点证据按种类分型，闭集四值各有底座实例：proof＝Lean 证书（py/certificates.py 有证必绿）、check＝门红绿（py/gates.py）、trace＝眼窝录音面（generated/model/eye-recordings/）、stat＝PCM 报告（py/ironbird/pcm.py）。"
+terms = ["证据"]
+disposition = "derived"
+derived_to = ["ANC-08"]
+
+[[claim]]
+id = "M-152"
+text = "锚点 ε 元证据引用集里的每份证据必带种类且落在四值闭集内（分型寄存器口径），无种类的证据件不合形、判不了核验。"
+terms = ["证据"]
+disposition = "derived"
+derived_to = ["ANC-09"]
+
+[[claim]]
+id = "M-153"
+text = "两条不可信输入通道（判同塔提名、LLM 提案）的出口必为候选对象加证据草案（判同卡即候选，py/intent_chain.py；提案落 drafts/ 待签草稿语义，py/scaffold.py），不得直触执行平面；收口执法挂网关（AGT-02 工具必在铭牌同款拦截，铭牌外工具网关直接拒）。"
+terms = ["证据", "人签"]
+disposition = "derived"
+derived_to = ["ANC-10"]
