@@ -1,0 +1,56 @@
+# 意图链 v0 参数件（裁定 intent-chain-v0 §二：参数三档来源纪律）。
+# 每参数声明 source ∈ {tower-scored, hand-authored, uniform-v0}＋批注——值可溯源、不静默。
+# 改任何值＝换指纹（全文哈希，机器派生 icp: 前缀），走修订链（intent-chain-v0 同款口径）。
+
+[chain]
+id = "intent-chain-params"
+ruling = "intent-chain-v0"
+# 裸窗（token，chars4 估算器同口径）：C 臂拼全文越此线即 overflow、按头截断。
+window_tokens = 32000
+# 塔分数引擎：路径解析承 eye-c7tower 三级（env SIH_EYE_C7_ONNX/SIH_EYE_C7_VOCAB →
+# 本机暗格 eye-onnx.local.toml → 此处缺省空）。链对塔强依赖：缺席＝fail-closed 红。
+tower_onnx = ""
+tower_vocab = ""
+
+[prior] # π₀（INT-13）——tower-scored 档
+source = "tower-scored"
+note = "smax(i)＝塔对 (target.a,target.b) 的归一分：same 取 clamp(dot)，different 取 1−clamp(dot)；dbot＝ε₀ 常数。校准批：FS 冻结组同引擎。"
+eps0 = "1/100"          # dbot(i)：⊥ 地板（uniform-v0 常数档，v5 混地板）
+
+[emit] # P_emit（INT-10/11 的似然面）——tower-scored 档
+source = "tower-scored"
+note = "P_emit(o|i)∝tower(item_pair, target_pair) 的归一映射：e∈[0,1]，same 通道取 e、different 通道取 (1−e)；accepted 态全额、rejected 态按 c2 不进似然（只进已否面）。"
+rejected_enters_likelihood = false
+match_threshold = "4/5"   # 塔分越此线＝item 与 target 判为同一对（c1 锚定候选）
+
+[kernel_t] # intent.T（INT-09）——uniform-v0 档
+source = "uniform-v0"
+note = "未校准缺省平稳表：观察间隙状态以 tau 概率退回不确定态。训练版是 v1 另批的事。"
+tau = "1/20"
+
+[kernel_u] # intent.jump（INT-12 的 U 核）——hand-authored 档
+source = "hand-authored"
+note = "确定性状态机（v5 原语七）：不确定态遇后验越 confirm 线跳确认态；确认态不再跳（迟滞由 B3/INT-03 回退闸管，本链只报不回退）。"
+confirm_threshold = "4/5"
+
+[decision] # 判定面
+source = "hand-authored"
+note = "判定＝确认态多数后验；c1 锚定：投射内有 accepted 同对（塔分越 match_threshold）则判定从锚，锚 id 进 cited_decisions 首位。"
+accept_threshold = "1/2"
+cite_topk = 3
+# 后验贴线时的指针回取：投射丢档里有越 match_threshold 的 accepted 项而投射内无锚时，
+# 回取一条（expand，入 tokens.input 与运行日志）——ctx 臂的「要用再去取」面。
+fetch_on_miss = true
+
+[projection] # INT-01 执法面（context-kinds@2 intent-history）
+source = "hand-authored"
+note = "条数/单元/预览三值逐字承 core/law/context-kinds.toml [kind.intent-history]；此处只镜像不改（单一真相源在彼）。"
+count_cap = 12
+unit_budget_tokens = 2000
+pointer_preview_tokens = 200
+budget_share = "1/20"
+
+[arithmetic] # 算术纪律（裁定 intent-chain-v0 §三的落地面）
+source = "hand-authored"
+note = "精确有理（Fraction，无浮点）＋定点格量化：每步更新后重格到分母 quantize_den——防长链分母爆数字化（高档 4188 步实测踩中 Python 整数串安全限）；仍在有理域、确定可复算、可对册内夹具验算（夹具步数少，量化前后同值）。"
+quantize_den = 1000000

@@ -74,6 +74,7 @@ GATES = [
     ("提交门", "hookgate", []),
     ("自报", "guide", ["--check"]),
     ("装配", "context-assembler", ["--check"]),
+    ("意图链", "intent-chain", ["--selftest"]),
 ]
 
 

@@ -202,3 +202,10 @@ usage = "sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 g
 in_gates = false
 scope = "runtime"
 note = "指针行：主检出未跟踪目录（他窗在制），本 worktree 无此件；收编走裁定并子命令化（RUL cli-registry §一命名口径）"
+
+[[cli]]
+name = "intent-chain"
+path = "py/intent_chain.py"
+usage = "意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。"
+in_gates = true
+note = "门「意图链」（--selftest）"
