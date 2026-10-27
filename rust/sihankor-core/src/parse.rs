@@ -19,11 +19,13 @@
 
 use crate::lex::{ExprError, Tok};
 
-/// 量词种类（∀／∃）。
+/// 量词种类（∀／∃／Σ——Σ＝v2 语法有界求和，绑定形与量词同构，语义差在求值侧，
+/// 核内只算规范形故零特判；裁定 intent-dock-1 丙项，docs/grammar-v2-design.md）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QKind {
     Fa,
     Ex,
+    Sum,
 }
 
 impl QKind {
@@ -32,6 +34,7 @@ impl QKind {
         match self {
             QKind::Fa => '∀',
             QKind::Ex => '∃',
+            QKind::Sum => 'Σ',
         }
     }
 }
@@ -227,6 +230,10 @@ impl<'a> Parser<'a> {
             if v == "∃" {
                 self.i += 1;
                 return self.parse_quant(QKind::Ex);
+            }
+            if v == "Σ" {
+                self.i += 1;
+                return self.parse_quant(QKind::Sum);
             }
         }
         self.parse_atom()

@@ -11,7 +11,7 @@
 两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下六本模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
 
 地图（机械扫，今日盘况）：
-- 仓根：core／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
+- 仓根：core／docs／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
 - core/law/：agents-template.toml、cli-registry.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：8 本模型书＋_material/
 - py/：24 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）

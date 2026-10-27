@@ -80,7 +80,7 @@ class ExprError(Exception):
 ALIAS = (("<->", "⟺"), ("->", "→"), ("<=", "≤"), (">=", "≥"), ("!=", "≠"))
 TOKEN_RE = re.compile(
     r"\s*(?:(?P<num>\d+(?:\.\d+)?)"
-    r"|(?P<op>⟺|→|∧|∨|¬|≠|≤|≥|∈|∉|⊆|∪|∩|∀|∃|[=*/+\-^=<>,.:\(\)])"
+    r"|(?P<op>Σ|⟺|→|∧|∨|¬|≠|≤|≥|∈|∉|⊆|∪|∩|∀|∃|[=*/+\-^=<>,.:\(\)])"
     r"|(?P<ident>[A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9_'.]*))"
 )
 
@@ -200,6 +200,11 @@ class Parser:
             self.i += 1
             return ("un", "¬", self.parse_unary())
         if k == "op" and v in ("∀", "∃"):
+            self.i += 1
+            return self.parse_quant(v)
+        if k == "op" and v == "Σ":
+            # 语法 v2（裁定 intent-dock-1 丙项）：有界求和走量词同构节点
+            # （"quant","Σ",…）——render／canon_free／α 归一按符号参数化，零新机制。
             self.i += 1
             return self.parse_quant(v)
         return self.parse_atom()

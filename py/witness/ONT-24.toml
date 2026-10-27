@@ -1,4 +1,4 @@
-# 入库通道写入的见证夹具
+# 入库通道写入的见证夹具（v2 语法批：浮点值迁等值精确分数串——语义零变，无浮点纪律起算）
 
 [[case]]
 id = "ONT24-01"
@@ -22,11 +22,11 @@ value = "i1"
 [[case.fn]]
 name = "unc"
 args = ["o1"]
-value = 0.05
+value = "1/20"
 [[case.fn]]
 name = "unc"
 args = ["i1"]
-value = 0.05
+value = "1/20"
 
 [[case]]
 id = "ONT24-02"
@@ -50,11 +50,11 @@ value = "i2"
 [[case.fn]]
 name = "unc"
 args = ["o2"]
-value = 0.001
+value = "1/1000"
 [[case.fn]]
 name = "unc"
 args = ["i2"]
-value = 0.05
+value = "1/20"
 
 [[case]]
 id = "ONT24-03"
@@ -78,8 +78,8 @@ value = "i3"
 [[case.fn]]
 name = "unc"
 args = ["o3"]
-value = 0.001
+value = "1/1000"
 [[case.fn]]
 name = "unc"
 args = ["i3"]
-value = 0.05
+value = "1/20"

@@ -40,8 +40,10 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
+from fractions import Fraction
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -130,14 +132,52 @@ def key(v) -> str:
 
     列表与元组按同一种结构记（TOML 只有数组，公式里的元组必须能对上）；
     逐项递归，长度与次序都进键——顺序不同即不同值。
+    有理数（v2 语法）：整数形打整数、分数打 a/b（既约、分母为正）。
     """
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, Fraction):
+        return str(v.numerator) if v.denominator == 1 else f"{v.numerator}/{v.denominator}"
     if isinstance(v, (str, int, float)):
         return str(v)
     if isinstance(v, (list, tuple)):
         return "[" + ", ".join(key(x) for x in v) + "]"
     raise EvalError(f"解释表不支持这种实参：{v!r}")
+
+
+RAT_BOUND = 1 << 40   # v2 有理纪律：|分子|／分母 ≤ 2^40（先堵双核整型溢出）
+
+
+def _rat_ok(r: Fraction, where: str):
+    """有理结果过界即红（闭集，不产 ∞／静默截断）；整数形归一为 int（键与等值同构）。"""
+    if abs(r.numerator) > RAT_BOUND or r.denominator > RAT_BOUND:
+        raise EvalError(f"{where} 越界（有理纪律 |分子|／分母 ≤ 2^40）：{r}")
+    return int(r) if r.denominator == 1 else r
+
+
+def as_rat(v, where: str) -> Fraction:
+    """算术操作数（v2 精确有理）：int／Fraction 直收；字符串收 n｜a/b｜d.dd 三形
+    （十进制按精确分数脱糖）；布尔与浮点一律拒——全程无浮点是双核字节同源的桩。"""
+    if isinstance(v, bool):
+        raise EvalError(f"{where} 是布尔不是数：{v!r}")
+    if isinstance(v, Fraction):
+        return v
+    if isinstance(v, int):
+        return Fraction(v)
+    if isinstance(v, str):
+        s = v.strip()
+        if re.fullmatch(r"-?\d+", s):
+            if abs(int(s)) > RAT_BOUND:
+                raise EvalError(f"{where} 字面量越界（≤ 2^40）：{s}")
+            return Fraction(int(s))
+        if re.fullmatch(r"-?\d+/-?\d+", s):
+            num, den = int(s.split("/")[0]), int(s.split("/")[-1])
+            if den == 0:
+                raise EvalError(f"{where} 分母为零：{s}")
+            return _rat_ok(Fraction(num, den), where)
+        if re.fullmatch(r"-?\d+\.\d+", s):
+            return _rat_ok(Fraction(s), where)
+    raise EvalError(f"{where} 不是有理数：{v!r}")
 
 
 def as_num(v, where: str):
@@ -148,8 +188,13 @@ def as_num(v, where: str):
 
 
 def eval_num(text: str):
-    """数字字面量：整数读成 int，带小数点读成 float（字符串不做算术）。"""
-    return int(text) if text.isdigit() else float(text)
+    """数字字面量（v2 精确有理）：整数读 int（界内），小数精确脱糖 Fraction——全程无浮点。"""
+    if text.isdigit():
+        v = int(text)
+        if v > RAT_BOUND:
+            raise EvalError(f"字面量越界（≤ 2^40）：{text}")
+        return v
+    return _rat_ok(Fraction(text), "小数字面量")
 
 
 def as_bool(v, where: str) -> bool:
@@ -219,30 +264,40 @@ def ev(n, asg: dict, fns: dict, domains: dict):
                     seen.add(kk)
                     out.append(x)
             return out
-        if op in ("+", "*"):
+        if op in ("+", "-", "*", "/"):
             a = ev(n[2], asg, fns, domains)
             b = ev(n[3], asg, fns, domains)
             if op == "+" and isinstance(a, str) and isinstance(b, str):
                 return a + b            # 字符串拼接：按需；混型仍报错
-            a = as_num(a, f"{op} 左式")
-            b = as_num(b, f"{op} 右式")
-            return a + b if op == "+" else a * b
+            # v2 精确有理：四则全走 Fraction，除零闭集红，越 2^40 界闭集红。
+            ra, rb = as_rat(a, f"{op} 左式"), as_rat(b, f"{op} 右式")
+            if op == "+":
+                r = ra + rb
+            elif op == "-":
+                r = ra - rb
+            elif op == "*":
+                r = ra * rb
+            else:
+                if rb == 0:
+                    raise EvalError("/ 右式为零（本语言无 ∞／NaN——闭集红）")
+                r = ra / rb
+            return _rat_ok(r, op)
         if op in ("≤", "≥", "<", ">"):
-            a = ev(n[2], asg, fns, domains)
-            b = ev(n[3], asg, fns, domains)
+            a = as_rat(ev(n[2], asg, fns, domains), f"{op} 左式")
+            b = as_rat(ev(n[3], asg, fns, domains), f"{op} 右式")
             return {"≤": a <= b, "≥": a >= b, "<": a < b, ">": a > b}[op]
         raise EvalError(f"求值不支持这个运算符：{op}")
     raise EvalError(f"求值不支持这个节点：{k}")
 
 
-def ev_quant(n, asg: dict, fns: dict, domains: dict) -> bool:
+def ev_quant(n, asg: dict, fns: dict, domains: dict):
     q, binds, body = n[1], n[2], n[3]
     if not binds:
         raise EvalError("量词无绑定变量")
 
-    def rec(i: int, a: dict) -> list[bool]:
+    def rec(i: int, a: dict) -> list:
         if i == len(binds):
-            return [as_bool(ev(body, a, fns, domains), "量词体")]
+            return [ev(body, a, fns, domains)]
         name, dom = binds[i]
         if dom is not None:
             vals = as_coll(ev(dom, a, fns, domains), f"{name} 的量词域")
@@ -250,16 +305,23 @@ def ev_quant(n, asg: dict, fns: dict, domains: dict) -> bool:
             if name not in domains:
                 raise EvalError(f"量词域未声明：{name}（夹具须给有限域，禁隐式全域）")
             vals = as_coll(domains[name], f"{name} 的量词域")
+        # 域枚举序＝元素键文本升序（v2 确定性桩：∀/∃ 本序无感，Σ 的累加序由此钉死）
         out = []
-        for v in vals:
+        for v in sorted(vals, key=key):
             out += rec(i + 1, {**a, name: v})
         return out
 
-    results = rec(0, asg)
+    vals = rec(0, asg)
     if q == "∀":
-        return all(results)
+        return all(as_bool(v, "量词体") for v in vals)
     if q == "∃":
-        return any(results)
+        return any(as_bool(v, "量词体") for v in vals)
+    if q == "Σ":
+        # v2 有界求和：体须逐项有理，精确累加、逐步过界（空域＝0）。
+        total = Fraction(0)
+        for v in vals:
+            total = _rat_ok(total + as_rat(v, "Σ 体"), "Σ 累加")
+        return total
     raise EvalError(f"未知量词：{q}")
 
 
@@ -362,6 +424,42 @@ def eval_selftest() -> list[tuple[str, bool, str]]:
                 _row("gateway", [["d1", "d2"]], "G2"),
                 _row("compose", ["c1"], "G1")],
          "expect": False},
+        # v2 语法（裁定 intent-dock-1 丙项，docs/grammar-v2-design.md）：Σ 有界求和
+        # ＋精确有理。文法注记：Σ 体与量词体同贪婪（吃到最低优先级比较符为止），
+        # 求和结果作左操作数时须加括号。红蓝点逐条入永久绊线。
+        {"label": "Σ 正：分数字符串表值精确求和",
+         "expr": "(Σ x ∈ D . P(x)) = 3/4",
+         "assign": {"D": ["a", "b"]},
+         "fn": [_row("P", ["a"], "1/2"), _row("P", ["b"], "1/4")],
+         "expect": True},
+        {"label": "Σ 反：和不对即假",
+         "expr": "(Σ x ∈ D . P(x)) = 1/2",
+         "assign": {"D": ["a", "b"]},
+         "fn": [_row("P", ["a"], "1/2"), _row("P", ["b"], "1/4")],
+         "expect": False},
+        {"label": "Σ 边界：空域＝0（闭集定义）",
+         "expr": "(Σ x ∈ D . P(x)) = 0",
+         "assign": {"D": []},
+         "expect": True},
+        {"label": "Σ 确定序：域倒序写同果（枚举序＝键升序钉死）",
+         "expr": "(Σ x ∈ D . P(x) - Q(x)) = 0",
+         "assign": {"D": ["b", "a"]},
+         "fn": [_row("P", ["a"], "1/2"), _row("P", ["b"], "1/4"),
+                _row("Q", ["a"], "1/4"), _row("Q", ["b"], "1/2")],
+         "expect": True},
+        {"label": "Σ 边界：体非数报错",
+         "expr": "(Σ x ∈ D . P(x)) = 1",
+         "assign": {"D": ["a"]},
+         "fn": [_row("P", ["a"], "非数")],
+         "expect": "error"},
+        {"label": "有理 正：无浮点铁证（0.1+0.2=0.3——浮点必假，精确必真）",
+         "expr": "0.1 + 0.2 = 0.3", "assign": {}, "expect": True},
+        {"label": "有理 正：小数与分数同值",
+         "expr": "0.5 = 1/2", "assign": {}, "expect": True},
+        {"label": "除法 边界：除零闭集红（本语言无 ∞／NaN）",
+         "expr": "1 / 0 = 1", "assign": {}, "expect": "error"},
+        {"label": "有理 边界：字面量越 2^40 界闭集红",
+         "expr": "1099511627777 + 1 = 1", "assign": {}, "expect": "error"},
     ]
     out: list[tuple[str, bool, str]] = []
     for s in specs:
@@ -488,7 +586,9 @@ def main(argv: list[str]) -> int:
             if ok:
                 dead.append(c["id"])
         results.append(("自测·每条期望取反必红", not dead, "、".join(dead)))
-        results += eval_selftest()
+
+    # 求值器自测常跑（v2 语法批起：Σ／精确有理的红蓝点是常驻绊线，不只住 --selftest）
+    results += eval_selftest()
 
     for name, ok, detail in results:
         line = f"  [{'PASS' if ok else 'FAIL'}] {name}"

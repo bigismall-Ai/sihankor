@@ -281,6 +281,26 @@ mod tests {
     }
 
     #[test]
+    fn sum_binder_v2() {
+        // v2 语法（裁定 intent-dock-1 丙项）：Σ 走量词同构绑定，α 归一同法。
+        // Python: canonical("(Σ x ∈ D . P(x)) = 3/4") →
+        //   "(Σ q0 ∈ D . P(q0)) = (3 / 4)"——与 py/tide_poc.py 实跑逐字节同。
+        assert_eq!(
+            canonical("(Σ x ∈ D . P(x)) = 3/4"),
+            (Tier::AlphaNormalized, Some("(Σ q0 ∈ D . P(q0)) = (3 / 4)".into()))
+        );
+        // α-等价：换约束名同规范形；嵌套 Σ 号池外层先拿
+        assert_eq!(
+            canonical("Σ y ∈ D . P(y)"),
+            canonical("Σ x ∈ D . P(x)")
+        );
+        assert_eq!(
+            canonical("Σ x ∈ D . Σ y ∈ E . f(x, y)"),
+            (Tier::AlphaNormalized, Some("Σ q0 ∈ D . Σ q1 ∈ E . f(q0, q1)".into()))
+        );
+    }
+
+    #[test]
     fn parens_and_compound() {
         // 嵌套复合子项套括号；atom（id/call/num）不套
         // Python: canonical("(a ∧ b) ∨ c") → "(a ∧ b) ∨ c"（bin 子项套括号）
