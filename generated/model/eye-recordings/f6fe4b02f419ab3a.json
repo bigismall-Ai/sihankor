@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:c0200055f20b2816",
+  "raw": "{\"nominations\": [{\"fid\": \"INT-01\", \"why\": \"都是给累计产出/消耗设硬上界，数量不得超过上限。\"}, {\"fid\": \"INT-03\", \"why\": \"都是阈值闸门：量未达或越过阈值，动作即被阻断/停止。\"}, {\"fid\": \"GRA-04\", \"why\": \"都是硬不变量被违反时当场拒绝/中止。\"}]}",
+  "response_hash": "rh:f6fe4b02f419ab3a",
+  "usage_tokens": 11562
+}

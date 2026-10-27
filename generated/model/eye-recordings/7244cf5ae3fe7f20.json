@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\":[{\"fid\":\"ONT-22\",\"why\":\"把“代理调用设备”换成“总台跑组件”，结构同为每次执行或设备调用都必须在账本里有记录。\"},{\"fid\":\"TID-03\",\"why\":\"把“调用设备”换成“涨潮走步”，结构同为每走一步都必须落账。\"},{\"fid\":\"TID-04\",\"why\":\"把“每次调用”换成“落潮的每条边”，结构同为每个操作单元都必须交回执并落账。\"},{\"fid\":\"TID-10\",\"why\":\"把“每次调用”换成“每条涨潮步”，结构同为每一步都必须有对上的回执或记录，一条不少。\"}]}",
+  "response_hash": "rh:7244cf5ae3fe7f20",
+  "usage_tokens": 9026
+}

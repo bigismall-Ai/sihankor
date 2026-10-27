@@ -1,4 +1,4 @@
-<!-- source: identities@7706d124b34c7d91 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@c2d19df06a566fa4 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@7706d124b34c7d91 template@vt:2e6b8a047864b9cf · 公式 124 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@c2d19df06a566fa4 template@vt:2e6b8a047864b9cf · 公式 126 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>124</div><div class=k>公式</div></div>
+<div class=card><div class='n '>126</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>124</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>126</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -146,6 +146,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-INT-04'><td><code>INT-04</code></td><td>问策划算</td><td><code>intent.ask(q) ⟺ intent.eig(q) &gt; intent.cost(q)</code><details><summary>人话</summary>问要划算：信息量高过代价才开口。</details></td><td><code>si:2d6af243f</code></td><td>✓ M-045</td><td>✓ C-INT-04-a、C-INT-04-b、C-INT-04-c</td><td>←<a class=backref href="#m-M-045">M-045</a></td></tr>
 <tr id='f-INT-05'><td><code>INT-05</code></td><td>弥散标记</td><td><code>intent.entropy(o) &gt; intent.eps → intent.flag(unknown)</code><details><summary>人话</summary>后验太散就标认不出，不硬猜一个。</details></td><td><code>si:357ae14f5</code></td><td>✓ M-046</td><td>✓ C-INT-05-a、C-INT-05-b、C-INT-05-c</td><td>←<a class=backref href="#m-M-046">M-046</a></td></tr>
 <tr id='f-INT-06'><td><code>INT-06</code></td><td>轨迹等价</td><td><code>intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)</code><details><summary>人话</summary>两个意图等价，看任何问法下轨迹是否一样。</details></td><td><code>si:b6519d336</code></td><td>✓ M-047</td><td>✓ C-INT-06-a、C-INT-06-b、C-INT-06-c、C-INT-06-d</td><td>←<a class=backref href="#m-M-047">M-047</a></td></tr>
+<tr id='f-INT-07'><td><code>INT-07</code></td><td>判同双席位独立</td><td><code>intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)</code><details><summary>人话</summary>判同放行：两席位不同源且判读一致，缺一不放。</details></td><td><code>si:37ffd5fd7</code></td><td>✓ M-134</td><td>✓ C-INT-07-a、C-INT-07-b、C-INT-07-c</td><td>←<a class=backref href="#m-M-134">M-134</a></td></tr>
+<tr id='f-INT-08'><td><code>INT-08</code></td><td>树良构不复述</td><td><code>intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)</code><details><summary>人话</summary>子命题不得是本命题的原句复述。</details></td><td><code>si:cd945e216</code></td><td>✓ M-135</td><td>✓ C-INT-08-a、C-INT-08-b</td><td>←<a class=backref href="#m-M-135">M-135</a></td></tr>
 </table>
 <h2>证据族（怎么判、谁来出、存什么）　<code>evidence</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -322,6 +324,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-131'><td><code>M-131</code></td><td>每轮上下文入账时只记引用；该引用必须能在物件库取到原文。</td><td>上下文、指针</td><td class=ok>derived</td><td><a href="#f-AGT-13"><code>AGT-13</code></a></td><td class=muted></td></tr>
 <tr id='m-M-132'><td><code>M-132</code></td><td>一轮的花费等于该轮输入 token 加模型回来的输出 token，不靠自报。</td><td>上下文、参数</td><td class=ok>derived</td><td><a href="#f-AGT-14"><code>AGT-14</code></a></td><td class=muted></td></tr>
 <tr id='m-M-133'><td><code>M-133</code></td><td>代理每调用一次设备，账本里必有一条记录与（代理，设备）对应。</td><td>代理、证据</td><td class=ok>derived</td><td><a href="#f-AGT-03"><code>AGT-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-134'><td><code>M-134</code></td><td>判同放行须两个不同源席位对同一命题判定读一致——判官版证据独立（E2E-V4 双器一致 39/39 成文，裁定 intent-dock-1 随件）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-07"><code>INT-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-135'><td><code>M-135</code></td><td>拆树良构：子命题与父命题不得构成原句复述——E2E-V4 三桩 REJECT 的拒因成文（裁定 intent-dock-1 随件）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-08"><code>INT-08</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

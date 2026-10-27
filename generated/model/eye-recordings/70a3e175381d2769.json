@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\":[{\"fid\":\"NPL-14\",\"why\":\"产出归属由账本裁定，同构于存续资格由在册落定裁定：都是权威账本说了算。\"},{\"fid\":\"CTX-10\",\"why\":\"花费可由上下文复算而不靠自报，同构于产出由账本折算而不靠声明。\"},{\"fid\":\"TID-01\",\"why\":\"波及面沿图闭包现算，同构于产出归属由账本折算现算，都是关系查询不缓存。\"}]}",
+  "response_hash": "rh:70a3e175381d2769",
+  "usage_tokens": 6641
+}

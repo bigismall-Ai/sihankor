@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:194c78f501ec1e59",
+  "raw": "{\"nominations\":[{\"fid\":\"EVI-03\",\"why\":\"同构：状态里的证据只存引用不存正文，对应上下文入账只留引用；引用换域为物件库原文，只存不存正文的结构不变。\"}]}",
+  "response_hash": "rh:cb334edef4ae8e81",
+  "usage_tokens": 4546
+}

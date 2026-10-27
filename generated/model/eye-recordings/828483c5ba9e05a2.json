@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:937b140e8b1a5596",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-12\",\"why\":\"同为失效/撤销状态沿依赖关系传播：源节点一旦失效，所有依赖它的后代都随之失效。\"}]}",
+  "response_hash": "rh:828483c5ba9e05a2",
+  "usage_tokens": 9781
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"草稿把“新增公式”设为必须携带收签流夹具的准入动作，与“进仓提交必须携带已签签核包”同构：新增/进入受控集合须附签核件，仅换域为公式测试。\"}]}",
+  "response_hash": "rh:ab174b0726297fbe",
+  "usage_tokens": 8107
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:9e898abaf33f7e7b",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-15\",\"why\":\"上下文小节只能属于数据件已声明的种类，和代理只能调用铭牌册已声明的工具同构：未声明即不得进入。\"},{\"fid\":\"CTX-13\",\"why\":\"显式共享必须在数据件声明、隐性共享即走私，和工具必须在铭牌册声明、未声明不可调用同构。\"},{\"fid\":\"RT-03\",\"why\":\"人话里的词只能出自材料或公式，和工具只能出自铭牌册一样，都是来源/登记集合的成员资格闸。\"}]}",
+  "response_hash": "rh:12a7a9805d5bd629",
+  "usage_tokens": 10335
+}

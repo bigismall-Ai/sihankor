@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:c0200055f20b2816",
+  "raw": "{\"nominations\": [{\"fid\": \"AGT-07\", \"why\": \"同为累计用量受声明上限约束、到限即停的结构：轮数上限对应 token 预算，到轮数停对应超预算当场停。\"}]}",
+  "response_hash": "rh:ac74e1bb44aceac7",
+  "usage_tokens": 5000
+}

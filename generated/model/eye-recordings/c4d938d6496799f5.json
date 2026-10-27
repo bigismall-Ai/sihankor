@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"调用工具须先在铭牌册声明、未声明即不可调用，同“无章程即不得开工”的声明前置门。\"},{\"fid\":\"AGT-10\",\"why\":\"有副作用调用须有签署包才放行，同“无章程不得开工”的授权前置门。\"},{\"fid\":\"GRA-14\",\"why\":\"提交进仓须带已签核包、无包即拒绝，同“无章程即不许开工”的必需前置物。\"},{\"fid\":\"EVI-04\",\"why\":\"验收通过须有独立证据判过、无证据不得过，同“无章程不得开工”的通过前置门。\"},{\"fid\":\"INT-03\",\"why\":\"回退证据不到线就不许回退，同“无章程不得开工”的动作许可前置条件。\"},{\"fid\":\"CTX-15\",\"why\":\"上下文小节须属已声明种类才可进入，同“无章程不得开工”的声明准入结构。\"}]}",
+  "response_hash": "rh:c4d938d6496799f5",
+  "usage_tokens": 8133
+}

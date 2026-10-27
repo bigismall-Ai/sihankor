@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"提交进仓以签核包为必要凭据，缺包即禁止，对应代理开工以章程为必要声明，缺章程即禁止。\"},{\"fid\":\"EVI-04\",\"why\":\"验收通过以独立证据判过为必要凭据，无证据不得过，对应开工以章程为必要声明，无章程不得开工。\"},{\"fid\":\"CTX-15\",\"why\":\"小节进入上下文以已声明种类为必要前提，未声明种类不得入，对应代理开工以章程为必要声明，未声明不得开工。\"},{\"fid\":\"CTX-13\",\"why\":\"共享须显式声明在数据件，隐性共享即非法，对应代理须有章程声明才能开工，未声明即禁止。\"},{\"fid\":\"RT-11\",\"why\":\"待定断言无人签署不得算已炼成，对应无章程的代理不得开工，均把签署或声明作为许可的必要条件。\"}]}",
+  "response_hash": "rh:f8be8c16f0e1beed",
+  "usage_tokens": 12688
+}

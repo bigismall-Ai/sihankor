@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\": [{\"fid\": \"TID-03\", \"why\": \"把‘代理每次调用’换成‘涨潮每走一步’，结构都是逐事件强制落账。\"}, {\"fid\": \"ONT-22\", \"why\": \"从代理调设备换到总台跑组件，结构仍是每次设备调用必有一条账本记录。\"}, {\"fid\": \"TID-04\", \"why\": \"把‘每次动手’换成‘落潮每条边’，结构都是每个单位动作必须交回执入账。\"}, {\"fid\": \"TID-10\", \"why\": \"把‘每次调用有对应记录’换成‘每条涨潮步有对上回执’，结构都是一一配对、一条不少。\"}]}",
+  "response_hash": "rh:75481c83413be005",
+  "usage_tokens": 9310
+}

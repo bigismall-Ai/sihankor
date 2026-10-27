@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:9e898abaf33f7e7b",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-01\",\"why\":\"都以先有声明为行动前提：章程或铭牌声明是开工/调用的必要门，缺声明则动作被禁止。\"},{\"fid\":\"CTX-13\",\"why\":\"都把跨边界动作限定为显式声明项，未声明的隐性共享/调用即被视为走私或不可用。\"},{\"fid\":\"CTX-15\",\"why\":\"都要求被纳入或被使用的对象属于已声明集合，未声明的种类或工具不得进入。\"},{\"fid\":\"RT-03\",\"why\":\"都规定只能使用来自受准来源集的元素，来源外元素即走私或不可调用。\"}]}",
+  "response_hash": "rh:7ed143c3d78c1c5b",
+  "usage_tokens": 11890
+}

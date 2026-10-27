@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"工具未在铭牌册声明就不能调用，与代理无章程就不能开工同为“先声明后放行”的门槛结构。\"},{\"fid\":\"CTX-13\",\"why\":\"显式共享必须声明在数据件、隐性共享即走私，对应章程作为开工必要声明、未声明即不许开工。\"},{\"fid\":\"CTX-15\",\"why\":\"进入上下文的每个小节必须属于已声明种类，与代理必须有章程才能开工同属“缺声明则不得进入/开工”的结构。\"}]}",
+  "response_hash": "rh:789a31726d6f2648",
+  "usage_tokens": 9477
+}

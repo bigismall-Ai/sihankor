@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:404a6c5f8e3c08b3",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-09\",\"why\":\"都是两端/两时点的同一标识必须对得上：回执收到值对发出值，正如提交树对签核所见树。\"},{\"fid\":\"AGT-10\",\"why\":\"都把执行/提交动作绑定到事先签核的同一动作或版本，签核不覆盖或对不上则不许放行。\"},{\"fid\":\"RT-01\",\"why\":\"都以规范形指纹/版本来钉住对象，只认事先认定的那一版，换了版本就不是同一对象。\"}]}",
+  "response_hash": "rh:f0c69c4241eac081",
+  "usage_tokens": 11926
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ef1d462b20e1d502",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-07\",\"why\":\"把工具面换成上下文：父到子的委派只许收窄，子集不得超父代理。\"}]}",
+  "response_hash": "rh:1224c6777549dcf0",
+  "usage_tokens": 4912
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"提交进仓必须带已签签核包，与测试新增公式须由收签流夹具收签核流同构：新增或进仓都需签核凭证。\"}]}",
+  "response_hash": "rh:b694576ba3d4c105",
+  "usage_tokens": 5680
+}

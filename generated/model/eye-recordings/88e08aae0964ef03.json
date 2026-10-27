@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:f5bc51f072eb4712",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"进仓须带签核包，正如开工须有章程：缺少必备凭证即禁止进入/启动。\"},{\"fid\":\"EVI-04\",\"why\":\"无独立证据判过不得验收通过，正如无章程不得开工：缺少合规凭证则禁止放行。\"},{\"fid\":\"CTX-15\",\"why\":\"进上下文的小节必须已有声明种类，正如代理开工必须已有章程：先具备已声明资格才准入。\"},{\"fid\":\"INT-03\",\"why\":\"回退证据不到线就不许回退，正如没有章程就不许开工：动作被前置条件闸住。\"}]}",
+  "response_hash": "rh:88e08aae0964ef03",
+  "usage_tokens": 7838
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5287f7d427047163",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-07\",\"why\":\"合没合拢要靠重放账本判定，正如花费要靠上下文逐条复算，核心都是结论由底层记录重算而非自报。\"},{\"fid\":\"GRA-02\",\"why\":\"谁产出过什么由账本折算说了算，对应花费由输入输出明细折算相加，不采信声称。\"},{\"fid\":\"THM-02\",\"why\":\"增量跑完必须等于从头全算，和一轮花费必须按输入加输出逐条复算同构：总量可由组成项重新求得。\"},{\"fid\":\"RT-05\",\"why\":\"陈旧是由底层指纹比对算出来的，和花费不靠自报而由上下文计算得出同构：状态/数值须可复算。\"}]}",
+  "response_hash": "rh:a78ba5a9abbe02f2",
+  "usage_tokens": 7386
+}

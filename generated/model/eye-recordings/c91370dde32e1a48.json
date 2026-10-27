@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:253cea4b192cbe16",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"都是把改世界的动作/提交设为受签核包闸门：没有已签的签核包就不许放行或进仓。\"}]}",
+  "response_hash": "rh:c91370dde32e1a48",
+  "usage_tokens": 4894
+}

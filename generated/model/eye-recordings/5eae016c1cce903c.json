@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\":[{\"fid\":\"RT-07\",\"why\":\"炼过由公式认作源料判定，正如产出关系由账本折算判定：状态/关系由权威系统认定。\"},{\"fid\":\"NPL-14\",\"why\":\"存下来由在册落定判定，正如产出关系由账本判定：在册记录决定事实。\"},{\"fid\":\"CTX-10\",\"why\":\"花费由上下文复算而不靠自报，正如产出关系由账本折算而不靠声称：权威数据复算决定事实。\"}]}",
+  "response_hash": "rh:5eae016c1cce903c",
+  "usage_tokens": 8624
+}

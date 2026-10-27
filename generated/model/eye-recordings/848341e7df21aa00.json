@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5287f7d427047163",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-07\",\"why\":\"都把结论交给重放账本/上下文来判定，花费与闭合都拒绝靠主体自报。\"},{\"fid\":\"GRA-02\",\"why\":\"都由账本折算派生事实（花费或血缘），结构是“账本算出来，而非自己声明”。\"},{\"fid\":\"THM-02\",\"why\":\"都强调结果可由从头全量重算得到，增量等价与花费逐条复算同构。\"}]}",
+  "response_hash": "rh:848341e7df21aa00",
+  "usage_tokens": 8456
+}

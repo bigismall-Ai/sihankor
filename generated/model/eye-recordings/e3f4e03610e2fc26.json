@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:48b333e944069e62",
+  "raw": "{\"nominations\":[{\"fid\":\"AUD-05\",\"why\":\"把两个不同源席位的判读一致换成账与回执两头对齐，同为双源一致才放行。\"},{\"fid\":\"EVI-04\",\"why\":\"把双席独立判同一致换成独立证据判过，同为独立证据门槛、缺证或不过即不放行。\"}]}",
+  "response_hash": "rh:e3f4e03610e2fc26",
+  "usage_tokens": 6521
+}

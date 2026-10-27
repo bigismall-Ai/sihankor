@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:c0200055f20b2816",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-07\",\"why\":\"同样是累计用量不得超过声明上限、到限即停；草稿是 token 花费对预算，它是已用轮数对轮数上限。\"}]}",
+  "response_hash": "rh:565b3a10bc150e64",
+  "usage_tokens": 5255
+}

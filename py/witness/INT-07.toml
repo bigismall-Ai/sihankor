@@ -1,0 +1,94 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-07-a"
+fact = "INT-07"
+expected = true
+note = "两席位件不同源、判读一致，放行成立。"
+[case.assign]
+seat1 = "tower"
+seat2 = "cross"
+a = "想要分页"
+b = "想要翻页"
+[[case.fn]]
+name = "intent.judge.admit"
+args = ["tower", "cross", "想要分页", "想要翻页"]
+value = true
+[[case.fn]]
+name = "intent.judge.source"
+args = ["tower"]
+value = "c7-static-int8"
+[[case.fn]]
+name = "intent.judge.source"
+args = ["cross"]
+value = "c7x5-fp32"
+[[case.fn]]
+name = "intent.judge.verdict"
+args = ["tower", "想要分页", "想要翻页"]
+value = "different"
+[[case.fn]]
+name = "intent.judge.verdict"
+args = ["cross", "想要分页", "想要翻页"]
+value = "different"
+
+[[case]]
+id = "C-INT-07-b"
+fact = "INT-07"
+expected = false
+note = "两席位同一件模型（同源），判读一致也不放行——独立性缺位。"
+[case.assign]
+seat1 = "tower"
+seat2 = "tower2"
+a = "想要分页"
+b = "想要翻页"
+[[case.fn]]
+name = "intent.judge.admit"
+args = ["tower", "tower2", "想要分页", "想要翻页"]
+value = true
+[[case.fn]]
+name = "intent.judge.source"
+args = ["tower"]
+value = "same-pkg"
+[[case.fn]]
+name = "intent.judge.source"
+args = ["tower2"]
+value = "same-pkg"
+[[case.fn]]
+name = "intent.judge.verdict"
+args = ["tower", "想要分页", "想要翻页"]
+value = "different"
+[[case.fn]]
+name = "intent.judge.verdict"
+args = ["tower2", "想要分页", "想要翻页"]
+value = "different"
+
+[[case]]
+id = "C-INT-07-c"
+fact = "INT-07"
+expected = false
+note = "不同源但判读打架，不放行。"
+[case.assign]
+seat1 = "tower"
+seat2 = "cross"
+a = "想要分页"
+b = "想要分页"
+[[case.fn]]
+name = "intent.judge.admit"
+args = ["tower", "cross", "想要分页", "想要分页"]
+value = true
+[[case.fn]]
+name = "intent.judge.source"
+args = ["tower"]
+value = "c7-static-int8"
+[[case.fn]]
+name = "intent.judge.source"
+args = ["cross"]
+value = "c7x5-fp32"
+[[case.fn]]
+name = "intent.judge.verdict"
+args = ["tower", "想要分页", "想要分页"]
+value = "same"
+[[case.fn]]
+name = "intent.judge.verdict"
+args = ["cross", "想要分页", "想要分页"]
+value = "different"

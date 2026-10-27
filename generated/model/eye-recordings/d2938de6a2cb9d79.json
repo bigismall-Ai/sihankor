@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:6e2a8680f60087fe",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-02\",\"why\":\"把上下文 token 换成代理轮数、把预算换成工牌声明上限，结构都是“资源用量不得超过声明在数据件里的上限”。\"},{\"fid\":\"CTX-14\",\"why\":\"同为“上限不可越且上限必须在数据件中声明”的双重约束，只是把预算域换成轮数域。\"}]}",
+  "response_hash": "rh:d2938de6a2cb9d79",
+  "usage_tokens": 6499
+}

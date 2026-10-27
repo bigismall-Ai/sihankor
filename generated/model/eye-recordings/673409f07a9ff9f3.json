@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:194c78f501ec1e59",
+  "raw": "{\"nominations\":[{\"fid\":\"EVI-03\",\"why\":\"状态里的证据只存引用不存正文，与草稿上下文每轮只记引用且不存原文同构；引用换域，只存引用不存正文的结构不变。\"}]}",
+  "response_hash": "rh:673409f07a9ff9f3",
+  "usage_tokens": 5265
+}

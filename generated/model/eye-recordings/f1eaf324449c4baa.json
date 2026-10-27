@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:6e2a8680f60087fe",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-06\",\"why\":\"同为代理资源用量不得超过预算/上限、越限即停，只是 token 花费换成已用轮数。\"},{\"fid\":\"CTX-02\",\"why\":\"同为消耗量受代理声明上限约束且上限须住在声明载体，只是上下文 token 换成轮数。\"},{\"fid\":\"CTX-14\",\"why\":\"同为上限既不可越又必须在数据件中声明，只是预算换成轮数上限。\"}]}",
+  "response_hash": "rh:f1eaf324449c4baa",
+  "usage_tokens": 6546
+}

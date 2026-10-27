@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:8a23ca9a50346183",
+  "raw": "{\"nominations\": [{\"fid\": \"AGT-02\", \"why\": \"同为『未在登记册声明就不在可调用集合里』的封闭白名单结构。\"}, {\"fid\": \"CTX-15\", \"why\": \"同为『未在数据件声明其种类就不得进入可用集合』的准入结构。\"}, {\"fid\": \"NPL-14\", \"why\": \"同为『未在册登记就不算存在/存下来』的登记定义存在性结构。\"}]}",
+  "response_hash": "rh:41cc943e8223ded0",
+  "usage_tokens": 11459
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:a30b4ba7ede41c0a",
+  "raw": "{\"nominations\":[{\"fid\":\"EVI-03\",\"why\":\"两者都把事后可查的正文压成账上的一条引用/版本号，只存引用不存正文，再按引用还原原文。\"},{\"fid\":\"RT-12\",\"why\":\"两者都要求每次操作留痕，且痕迹可重放/回查，保证事后能复现当时状态。\"}]}",
+  "response_hash": "rh:e3e2216021496324",
+  "usage_tokens": 12143
+}

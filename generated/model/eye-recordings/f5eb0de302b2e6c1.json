@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ef1d462b20e1d502",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-07\",\"why\":\"同为委派/交接不扩权：子代理可用的资源面必须是父代理资源面的子集，草稿是工具面、CTX-07 是上下文面，结构一致。\"}]}",
+  "response_hash": "rh:f5eb0de302b2e6c1",
+  "usage_tokens": 4512
+}

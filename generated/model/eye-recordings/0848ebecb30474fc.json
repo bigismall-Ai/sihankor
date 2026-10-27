@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"同为动作前置声明门：工具须先在铭牌册声明，未声明即调不动；对应代理须先有章程声明，否则不许开工。\"},{\"fid\":\"GRA-14\",\"why\":\"同为缺失必要签核件即禁止动作：无签核包不许进仓，对应无章程不许开工。\"},{\"fid\":\"AGT-10\",\"why\":\"同为授权前置门：有副作用动作须先有签署包才放行，对应无章程声明不得启动。\"},{\"fid\":\"EVI-04\",\"why\":\"同为缺失必要凭据即不得通过/推进：无独立证据不得验收，对应无章程不得开工。\"}]}",
+  "response_hash": "rh:0848ebecb30474fc",
+  "usage_tokens": 10580
+}

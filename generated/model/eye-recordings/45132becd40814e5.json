@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:3f765d73541cdacb",
+  "raw": "{\"nominations\": [{\"fid\": \"NPL-02\", \"why\": \"同口同规格即判重拒登，和子命题与父命题原句复述即拒入树同构：相同身份/同形内容不能作为新条目通过。\"}, {\"fid\": \"EVI-02\", \"why\": \"证据生产者不得与断言者或执行者同一，和子命题不得与父命题同一同构：关系两端禁止自我重合、须保持独立。\"}]}",
+  "response_hash": "rh:45132becd40814e5",
+  "usage_tokens": 13486
+}

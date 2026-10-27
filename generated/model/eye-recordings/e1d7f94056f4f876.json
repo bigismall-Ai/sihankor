@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-10\",\"why\":\"花费不靠自报而由上下文复算，和产出归属不靠自述而由账本折算同构。\"},{\"fid\":\"TID-07\",\"why\":\"合拢与否由重放账本判定，正如谁产出过什么由账本判定，都是账本作准。\"}]}",
+  "response_hash": "rh:e1d7f94056f4f876",
+  "usage_tokens": 12106
+}

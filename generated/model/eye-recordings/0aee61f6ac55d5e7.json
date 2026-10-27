@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:8a23ca9a50346183",
+  "raw": "{\"nominations\":[{\"fid\":\"NPL-14\",\"why\":\"同构为「未在册即不算存在/不可用」：在册落定才算存下来，未登记为工具类的推远程也不在工具面存在。\"},{\"fid\":\"CTX-15\",\"why\":\"同构为「种类未声明即不可进入」：小节须属已声明种类，未登记为工具类的推远程也进不了工具面。\"}]}",
+  "response_hash": "rh:0aee61f6ac55d5e7",
+  "usage_tokens": 6664
+}

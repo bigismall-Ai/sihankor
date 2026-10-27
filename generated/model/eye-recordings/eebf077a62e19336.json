@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"把‘代理开工’换成‘提交进仓’、‘章程’换成‘签核包’，同为缺少前置声明件即禁止动作的准入门结构。\"},{\"fid\":\"AGT-10\",\"why\":\"把‘开工须有章程’换成‘副作用调用须有签署包’，同为动作放行前必须存在授权声明的门禁。\"},{\"fid\":\"EVI-04\",\"why\":\"把‘开工须有章程’换成‘验收须有独立证据判过’，同为先决声明或证据缺失则动作不得通过。\"}]}",
+  "response_hash": "rh:eebf077a62e19336",
+  "usage_tokens": 7448
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:937b140e8b1a5596",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-12\", \"why\": \"依赖小节一变上下文就陈旧，和父任务一撤销子任务就必须全撤一样，都是上游失效沿依赖/层级向下强制传播。\"}]}",
+  "response_hash": "rh:2d67b1ac4027ca82",
+  "usage_tokens": 5928
+}

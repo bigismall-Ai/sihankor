@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\": [{\"fid\": \"AUD-10\", \"why\": \"“跑过”由账本里流出的那一步认定，与“谁产出过”由账本折算认定同构：历史事实以账本记录为权威。\"}, {\"fid\": \"CTX-10\", \"why\": \"花费只按上下文复算、不靠自报，与血缘只按账本折算、不靠自述同构：事实由可复算记录裁定。\"}, {\"fid\": \"TID-07\", \"why\": \"合没合拢靠重放账本判定，与产出关系靠账本折算判定同构：状态均由账本重放裁定。\"}, {\"fid\": \"NPL-14\", \"why\": \"“存下来”由在册落定认定，与“产出过”由账本折算认定同构：存在与历史关系均以登记记录为权威。\"}]}",
+  "response_hash": "rh:f2a8adfdd8cad898",
+  "usage_tokens": 7382
+}

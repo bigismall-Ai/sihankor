@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\": [{\"fid\": \"AGT-02\", \"why\": \"同为‘动作前必须有声明，未声明即禁止’：工具未在铭牌册声明就不能调用，对应代理无章程不能开工。\"}, {\"fid\": \"AGT-10\", \"why\": \"同为‘动作须有签署件才放行’：副作用调用须有签署包，对应无章程不许开工。\"}, {\"fid\": \"GRA-14\", \"why\": \"同为‘缺失必要声明件则动作被闸住’：无签核包不许进仓，对应无章程不许开工。\"}, {\"fid\": \"CTX-15\", \"why\": \"同为‘进入/启动前须先有已声明归属’：小节须属已声明种类，对应代理须有章程声明。\"}, {\"fid\": \"EVI-04\", \"why\": \"同为‘缺必要凭据即不得通过/开工’：无独立证据或非 pass 不得验收，对应无章程不得开工。\"}]}",
+  "response_hash": "rh:157ea440701c8750",
+  "usage_tokens": 8661
+}

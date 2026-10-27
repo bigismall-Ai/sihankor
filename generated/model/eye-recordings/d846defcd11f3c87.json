@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5287f7d427047163",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-02\",\"why\":\"花费由上下文逐项复算与血缘由账本折算同构：都以系统记录为权威、不采信自报。\"},{\"fid\":\"THM-02\",\"why\":\"花费逐条相加等于整轮复算与增量跑完等于从头全算同构：分项累加结果须等价于全量重算。\"},{\"fid\":\"TID-07\",\"why\":\"花费不靠自报而按上下文复算与合拢不靠声明而重放账本判定同构：结论由可重放记录复原。\"}]}",
+  "response_hash": "rh:d846defcd11f3c87",
+  "usage_tokens": 6411
+}

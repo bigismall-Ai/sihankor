@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:f5bc51f072eb4712",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"同为缺少必备附件（签核包/章程）即禁止进入或开工的准入闸，结构是必需物缺失则动作被拒。\"}]}",
+  "response_hash": "rh:02c49d05956e6cf8",
+  "usage_tokens": 12749
+}

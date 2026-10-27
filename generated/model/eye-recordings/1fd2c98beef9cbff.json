@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\":[{\"fid\":\"AUD-10\",\"why\":\"“跑过”由账本里是否有流出步骤认定，等价于“谁产出过什么”由账本折算认定，只是审计域换血缘域。\"},{\"fid\":\"CTX-10\",\"why\":\"花费按上下文复算而不靠自报，和产出归属按账本折算而不靠自报同构，上下文域换血缘域。\"},{\"fid\":\"NPL-14\",\"why\":\"在册落定才算存下来，和账本落定才算有产出/血缘同构，登记域换血缘域。\"},{\"fid\":\"RT-07\",\"why\":\"被公式认作源料即算炼过，和谁产出过由账本认定同构，翻译域换血缘域。\"},{\"fid\":\"TID-07\",\"why\":\"合没合拢由重放账本判定，和产出历史由账本折算判定同构，潮汐域换血缘域。\"},{\"fid\":\"TID-08\",\"why\":\"手写身份不能当派生上游，即血缘上游须由账本/记录认定，和“血缘出自账本”同构，潮汐域换血缘域。\"}]}",
+  "response_hash": "rh:1fd2c98beef9cbff",
+  "usage_tokens": 12844
+}

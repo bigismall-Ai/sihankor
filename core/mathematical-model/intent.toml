@@ -1,5 +1,5 @@
 # 意图识别：从观察反推「要什么」（识别侧理论：十件原语＋三件导出）。
-# 法源：research/INTENT-MODEL.md（v5，工作区材料，未随本仓入 git——只作来历，不作运行时指针）。
+# 法源：research/INTENT-MODEL.md（v5，2026-10-24 起为正式法源引用——裁定 intent-dock-1；sha256 前 16＝5b32d563be3b9872 冻结于该裁定来源行，改版须换指纹升版）。
 # 符号一律 intent. 前缀：避撞既有论域记号 I／M／T（基础件集／材料断言集／知识投影）。
 # schema 同他册：fact_id／semantic_label／expression／axiom_context／gloss。
 
@@ -46,4 +46,18 @@ fact_id = "INT-06"
 semantic_label = "轨迹等价"
 expression = "intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)"
 gloss = "两个意图等价，看任何问法下轨迹是否一样。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-07"
+semantic_label = "判同双席位独立"
+expression = "intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)"
+gloss = "判同放行：两席位不同源且判读一致，缺一不放。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "INT-08"
+semantic_label = "树良构不复述"
+expression = "intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)"
+gloss = "子命题不得是本命题的原句复述。"
 axiom_context = ["AX-CANON-SUBSET"]

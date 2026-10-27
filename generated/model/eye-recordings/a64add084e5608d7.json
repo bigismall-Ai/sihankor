@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:9e898abaf33f7e7b",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-12\",\"why\":\"把“未在铭牌册声明就调不动”换成“运行时未登记的推远程工具不在工具面、想调也调不到”，同为未登记即不可调用。\"},{\"fid\":\"CTX-15\",\"why\":\"把“工具须在铭牌册声明”换成“进上下文的小节须属于已声明种类”，同为进入操作前须有登记声明。\"},{\"fid\":\"CTX-13\",\"why\":\"把“工具未声明不可调用”换成“显式共享须在数据件声明、隐性共享即走私”，同为未声明即不允许。\"},{\"fid\":\"NPL-14\",\"why\":\"把“声明在铭牌册才可调用”换成“在册落定才算存下来”，同为登记状态决定有效状态。\"},{\"fid\":\"AGT-01\",\"why\":\"把“工具须有铭牌声明才可调用”换成“代理须有章程声明才可开工”，同为先有声明才放行操作。\"}]}",
+  "response_hash": "rh:a64add084e5608d7",
+  "usage_tokens": 12014
+}

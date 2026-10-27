@@ -2280,3 +2280,61 @@ role = "primitive"
 type = ""
 term = ""
 note = "该轮模型回来的输出 token。"
+
+# —— 意图模型（INT，对接一批随件两式；裁定 intent-dock-1）——
+# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "intent.judge.admit"
+kind = "predicate"
+arity = 4
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "判同放行：两席位×命题对；布尔位出现按谓词记；左侧出现位：INT-07。"
+
+[[symbol]]
+name = "intent.judge.source"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "席位→模型件指纹（不同源判据）；E2E-V4 lineup 的 sha256 面。"
+
+[[symbol]]
+name = "intent.judge.verdict"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "席位×命题对→判读（same／different／unrelated…）。"
+
+[[symbol]]
+name = "intent.tree.child"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "拆树父子边：c 是 p 的子命题；左侧出现位：INT-08。"
+
+[[symbol]]
+name = "intent.tree.restatement"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "子命题为本命题原句复述（良构拒因，E2E-V4 三桩 REJECT）。"

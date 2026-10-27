@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:253cea4b192cbe16",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"同构：把「改世界的副作用动作」换成「提交进仓」，都要求动作前存在已签署的签核包才放行。\"}]}",
+  "response_hash": "rh:f9f4f28d78a2f602",
+  "usage_tokens": 4239
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:8a23ca9a50346183",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"同为“工具面未登记/未声明则该能力不存在、调不动”，只是把代理工具换成推远程工具。\"}]}",
+  "response_hash": "rh:030f7bb5a8e2fb07",
+  "usage_tokens": 4984
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:937b140e8b1a5596",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-12\", \"why\": \"同为先/父状态一变即沿依赖或包含关系强制传播到所有后代/依赖者：取消换陈旧、父任务换依赖小节。\"}]}",
+  "response_hash": "rh:01589d506fd84adc",
+  "usage_tokens": 6681
+}

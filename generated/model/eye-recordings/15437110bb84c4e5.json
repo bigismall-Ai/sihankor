@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"工具须先在铭牌册声明才能被调用，与代理须先有章程才能开工同构：前置声明缺失即阻断使用/开工。\"},{\"fid\":\"AGT-10\",\"why\":\"副作用动作须有签署包才放行，与开工须有章程声明同构：授权/声明物是动作的前置闸。\"},{\"fid\":\"GRA-14\",\"why\":\"提交无签核包不得进仓，与无章程不得开工同构：缺少必备声明/签核包即拒绝进入下一步。\"}]}",
+  "response_hash": "rh:15437110bb84c4e5",
+  "usage_tokens": 14010
+}

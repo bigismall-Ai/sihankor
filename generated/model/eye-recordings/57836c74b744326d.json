@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:6e2a8680f60087fe",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-06\",\"why\":\"同构为代理累计消耗到第t步不得超过预算、超限即停，轮数上限换成token预算。\"},{\"fid\":\"CTX-02\",\"why\":\"同构为代理侧资源消耗不得超过已声明预算，且预算须落在声明件；轮数上限换成上下文token预算。\"},{\"fid\":\"CTX-14\",\"why\":\"同构为上限不可越且上限必须在数据件显式声明，轮数上限/工牌换成预算/数据件。\"}]}",
+  "response_hash": "rh:57836c74b744326d",
+  "usage_tokens": 6931
+}

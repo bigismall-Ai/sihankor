@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\": [{\"fid\": \"TID-03\", \"why\": \"草稿是每次动手必对应一条账目，TID-03是涨潮每走一步必落账，动作步进与入账一一对应，仅换域。\"}, {\"fid\": \"TID-04\", \"why\": \"草稿按每次设备调用生成对应账记录，TID-04按每条边交回执并落账，都是动作对象与账目逐条对应。\"}, {\"fid\": \"ONT-22\", \"why\": \"草稿说代理每调用一次设备账本必有一条记录，ONT-22说总台跑组件时每台设备调用都要记账，同构为执行中的每次设备调用必入账。\"}]}",
+  "response_hash": "rh:00258f8903802dc0",
+  "usage_tokens": 6293
+}

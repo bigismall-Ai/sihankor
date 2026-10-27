@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:8a23ca9a50346183",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"两者都以声明册/铭牌册的成员资格作为可调用性前提：未声明即调不动。\"},{\"fid\":\"NPL-14\",\"why\":\"两者都把登记在册当作存在的前提，未在册则不算存下来或不存在。\"},{\"fid\":\"CTX-15\",\"why\":\"两者都规定集合成员必须是已声明种类或已登记类别，未声明即不得进入。\"}]}",
+  "response_hash": "rh:f447ae844d76a34b",
+  "usage_tokens": 6871
+}

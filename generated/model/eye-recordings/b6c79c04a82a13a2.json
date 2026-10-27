@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-07\",\"why\":\"把“产出/血缘由账本折算”换成“合拢与否由重放账本判定”，同为由账本派生状态而非自报。\"},{\"fid\":\"CTX-10\",\"why\":\"把“产出事实由账本复算”换成“花费由上下文复算、不靠自报”，同用可复算记录裁定事实。\"},{\"fid\":\"TID-08\",\"why\":\"手写身份不能当派生上游，与产出/血缘不能靠自报、须由账本派生同构。\"}]}",
+  "response_hash": "rh:b6c79c04a82a13a2",
+  "usage_tokens": 9996
+}

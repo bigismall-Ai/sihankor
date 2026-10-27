@@ -1,4 +1,4 @@
-<!-- source: ledger@86d01c1dbb31d75f -->
+<!-- source: ledger@e9125b8e291db586 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -60,6 +60,8 @@
 - INT-04｜问策划算｜alpha_normalized｜`intent.ask(q) ⟺ intent.eig(q) > intent.cost(q)`｜人话：问要划算：信息量高过代价才开口。｜公理：AX-CANON-SUBSET｜回指：←M-045
 - INT-05｜弥散标记｜alpha_normalized｜`intent.entropy(o) > intent.eps → intent.flag(unknown)`｜人话：后验太散就标认不出，不硬猜一个。｜公理：AX-CANON-SUBSET｜回指：←M-046
 - INT-06｜轨迹等价｜alpha_normalized｜`intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)`｜人话：两个意图等价，看任何问法下轨迹是否一样。｜公理：AX-CANON-SUBSET｜回指：←M-047
+- INT-07｜判同双席位独立｜alpha_normalized｜`intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)`｜人话：判同放行：两席位不同源且判读一致，缺一不放。｜公理：AX-CANON-SUBSET｜回指：←M-134
+- INT-08｜树良构不复述｜alpha_normalized｜`intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)`｜人话：子命题不得是本命题的原句复述。｜公理：AX-CANON-SUBSET｜回指：←M-135
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

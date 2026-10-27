@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"同构：调用工具前必须先有铭牌册登记声明，未声明则动作被禁止。\"},{\"fid\":\"AGT-10\",\"why\":\"同构：副作用动作前必须存在签署包，无签署即不放行。\"},{\"fid\":\"CTX-13\",\"why\":\"同构：共享前必须显式声明，未声明即视为走私而禁止。\"},{\"fid\":\"CTX-15\",\"why\":\"同构：小节进入上下文前必须属于已声明种类，未声明不得进入。\"},{\"fid\":\"EVI-04\",\"why\":\"同构：验收通过前必须有独立证据判过，无证据即不得过。\"},{\"fid\":\"GRA-14\",\"why\":\"同构：提交进仓前必须带签核包，无签核包不得进仓。\"},{\"fid\":\"RT-11\",\"why\":\"同构：未签的待定断言不得算已炼成，签名是状态升级的必要声明。\"},{\"fid\":\"ONT-23\",\"why\":\"同构：组件判通过以验收门判过为必要前置，门未过则不得通过。\"}]}",
+  "response_hash": "rh:c2d4e8c8a81482fa",
+  "usage_tokens": 10270
+}

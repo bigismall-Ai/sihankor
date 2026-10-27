@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\":[{\"fid\":\"ONT-22\",\"why\":\"同构于“每次调用设备都产生一条账记录”，只是把代理换成总台、把设备调用换成组件执行。\"},{\"fid\":\"TID-03\",\"why\":\"同构于“每步必入账”，只是把代理调用设备的动作换成涨潮传播的每一步。\"}]}",
+  "response_hash": "rh:6192002c49589717",
+  "usage_tokens": 8025
+}

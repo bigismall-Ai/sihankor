@@ -1,0 +1,35 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-INT-08-a"
+fact = "INT-08"
+expected = true
+note = "子命题是新拆出的点，不是复述，良构。"
+[case.assign]
+p = "支持分页浏览长列表"
+c = "分页参数计算"
+[[case.fn]]
+name = "intent.tree.child"
+args = ["支持分页浏览长列表", "分页参数计算"]
+value = true
+[[case.fn]]
+name = "intent.tree.restatement"
+args = ["支持分页浏览长列表", "分页参数计算"]
+value = false
+
+[[case]]
+id = "C-INT-08-b"
+fact = "INT-08"
+expected = false
+note = "子命题把本命题原句抄一遍，良构破——收表闸拒。"
+[case.assign]
+p = "支持分页浏览长列表"
+c = "支持分页浏览长列表"
+[[case.fn]]
+name = "intent.tree.child"
+args = ["支持分页浏览长列表", "支持分页浏览长列表"]
+value = true
+[[case.fn]]
+name = "intent.tree.restatement"
+args = ["支持分页浏览长列表", "支持分页浏览长列表"]
+value = true

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"同为缺必要签核声明即禁止放行：提交缺签核包不许进仓，对应代理缺章程不许开工。\"},{\"fid\":\"CTX-15\",\"why\":\"同为进入/开工前必须有数据件中的已声明资格：小节无已声明种类不得进上下文，代理无章程不得开工。\"},{\"fid\":\"RT-11\",\"why\":\"同为缺签署声明就不得算完成/放行：无人签的待定断言不得算炼成，对应无章程不许开工。\"},{\"fid\":\"EVI-04\",\"why\":\"同为缺独立证据/声明则不得过门：无证据或非 pass 不得验收通过，对应无章程不得开工。\"}]}",
+  "response_hash": "rh:bb1e1b8e418cfb86",
+  "usage_tokens": 9218
+}

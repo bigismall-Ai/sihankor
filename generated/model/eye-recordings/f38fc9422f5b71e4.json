@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:a30b4ba7ede41c0a",
+  "raw": "{\"nominations\":[{\"fid\":\"EVI-03\",\"why\":\"草稿把每轮上下文以版本号作账上引用、按引用取回原文，和状态只存证据引用不存正文同构。\"},{\"fid\":\"RT-12\",\"why\":\"草稿要求每轮上下文留版本痕且可事后按版本重放取回，和处置转移留痕、留痕可重放同构。\"}]}",
+  "response_hash": "rh:f38fc9422f5b71e4",
+  "usage_tokens": 14438
+}

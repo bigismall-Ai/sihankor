@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\": [{\"fid\": \"EVI-04\", \"why\": \"验收门消费独立证据流并据以判过，与收签流夹具接收签核流同构：都是门/夹具吃外部凭证流。\"}]}",
+  "response_hash": "rh:b22181e430c33cba",
+  "usage_tokens": 5724
+}

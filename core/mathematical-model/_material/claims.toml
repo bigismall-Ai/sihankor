@@ -929,3 +929,17 @@ text = "代理每调用一次设备，账本里必有一条记录与（代理，
 terms = ["代理", "证据"]
 disposition = "derived"
 derived_to = ["AGT-03"]
+
+[[claim]]
+id = "M-134"
+text = "判同放行须两个不同源席位对同一命题判定读一致——判官版证据独立（E2E-V4 双器一致 39/39 成文，裁定 intent-dock-1 随件）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-07"]
+
+[[claim]]
+id = "M-135"
+text = "拆树良构：子命题与父命题不得构成原句复述——E2E-V4 三桩 REJECT 的拒因成文（裁定 intent-dock-1 随件）。"
+terms = []
+disposition = "derived"
+derived_to = ["INT-08"]

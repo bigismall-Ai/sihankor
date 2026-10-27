@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:937b140e8b1a5596",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-12\",\"why\":\"依赖小节一变则上下文陈旧，和父任务撤销则子任务一并失效同构，都是上游状态变化向下游强制传播。\"},{\"fid\":\"TID-01\",\"why\":\"改动沿图正向闭包波及所有下游，和父任务撤销波及每一个子任务同构，都是变更沿层级/有向边传至全部后代。\"},{\"fid\":\"TID-06\",\"why\":\"不合拢则整体退回，和父任务被叫停则所有子任务一起撤销同构，都是整体失败触发全部组成项回退。\"}]}",
+  "response_hash": "rh:be789b0a225c1338",
+  "usage_tokens": 6657
+}

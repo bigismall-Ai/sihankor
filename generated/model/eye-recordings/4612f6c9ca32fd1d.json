@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\":[{\"fid\":\"TID-04\",\"why\":\"同为沿流逐边收集回执/签名的结构：签名换域为回执，收签夹具换域为落潮落账。\"},{\"fid\":\"TID-10\",\"why\":\"同为流中逐边回执/签名一条不缺的完备收集约束。\"}]}",
+  "response_hash": "rh:4612f6c9ca32fd1d",
+  "usage_tokens": 12629
+}

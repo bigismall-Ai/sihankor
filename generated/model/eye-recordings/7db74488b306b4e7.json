@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:8895b9adb0e9e4e4",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-15\", \"why\": \"进上下文的小节必须属于已声明种类，等同代理只能碰铭牌册登记过的工具：准入对象被限定在已声明/已登记集合内。\"}, {\"fid\": \"CTX-13\", \"why\": \"显式共享必须声明、隐性共享即走私，等同工具使用必须在铭牌册登记：未声明/未登记的交互一律不许。\"}]}",
+  "response_hash": "rh:7db74488b306b4e7",
+  "usage_tokens": 8691
+}

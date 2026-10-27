@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"把“开工前须有章程声明”换成“调用前须有铭牌声明”，都是缺失前置声明即禁止动作。\"},{\"fid\":\"AGT-10\",\"why\":\"把“开工须有章程”换成“副作用须有签署包”，都是动作执行前必须有前置授权/声明，否则不放行。\"},{\"fid\":\"GRA-14\",\"why\":\"把“没章程不许开工”换成“没签核包不许进仓”，都是缺前置文件/包则禁止进入流程。\"},{\"fid\":\"EVI-04\",\"why\":\"把“无章程不得开工”换成“无证据不得过验收”，都是门禁前置缺失即不得放行。\"},{\"fid\":\"CTX-15\",\"why\":\"把“代理开工须有章程声明”换成“进上下文须有已声明种类”，都是进入/开工前必须有已声明资格。\"}]}",
+  "response_hash": "rh:a1de40a47be6972c",
+  "usage_tokens": 8118
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5287f7d427047163",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-02\",\"why\":\"账本折算决定谁产出过什么，等同花费由上下文账逐项复算而非自报。\"},{\"fid\":\"TID-07\",\"why\":\"合没合拢靠重放账本判定，结构上是结论由账本复算而非声明。\"},{\"fid\":\"THM-02\",\"why\":\"增量跑完等于从头全算，结构上是局部累积结果须等于全量复算。\"},{\"fid\":\"AUD-10\",\"why\":\"是否跑过由账本里那一步判定，结构上是属性由账本记录存在性复算。\"}]}",
+  "response_hash": "rh:29597e8d30f5b3ab",
+  "usage_tokens": 5397
+}

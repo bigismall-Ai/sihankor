@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ef1d462b20e1d502",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-07\", \"why\": \"同为委派/交接不扩权：子代理所得上下文不得超出父代理已有范围，正如子代理工具面必须是父代理工具面的子集，仅把“工具面”换成“上下文面”。\"}]}",
+  "response_hash": "rh:596527db4e59a2e6",
+  "usage_tokens": 4748
+}

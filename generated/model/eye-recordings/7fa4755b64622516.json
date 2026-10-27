@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2aa0c176035132d9",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-10\", \"why\": \"花费由上下文复算而非自报，正如产出关系由账本折算而非自称，都是事实由可复算记录定夺。\"}, {\"fid\": \"TID-07\", \"why\": \"合拢与否由重放账本判定，正如谁产出过什么由账本折算判定，都是结论以账本重放为准。\"}, {\"fid\": \"RT-07\", \"why\": \"是否炼过由公式认源料决定，正如产出关系由账本决定，都是派生/加工身份由权威记录认定。\"}]}",
+  "response_hash": "rh:7fa4755b64622516",
+  "usage_tokens": 8000
+}

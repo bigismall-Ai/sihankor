@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:2296b252eaaa5525",
+  "raw": "{\"nominations\": [{\"fid\": \"EVI-04\", \"why\": \"草稿的『收签流夹具』与 EVI-04 的『验收挂门消费者』同构：都是挂在流程门上、消费收集到的签/证据的夹具或消费者。\"}]}",
+  "response_hash": "rh:dbc4a67fe7d62312",
+  "usage_tokens": 11975
+}

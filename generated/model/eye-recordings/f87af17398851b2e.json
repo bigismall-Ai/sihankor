@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\":[{\"fid\":\"ONT-22\",\"why\":\"把“代理调用设备”换成“总台跑组件时调用设备”，同样是每次执行动作都要逐条进账，记录与执行者—设备对应。\"},{\"fid\":\"TID-03\",\"why\":\"把“每次动手”换成“涨潮每走一步”，同样是过程每前进一步就必须落一条账，逐步与逐条记录一一对应。\"},{\"fid\":\"TID-04\",\"why\":\"把“代理调用设备”换成“落潮的每条边”，同样是每个执行单元必须交回一条对应回执并落账，单元与记录一一对应。\"}]}",
+  "response_hash": "rh:f87af17398851b2e",
+  "usage_tokens": 6274
+}

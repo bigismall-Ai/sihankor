@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\":[{\"fid\":\"ONT-22\",\"why\":\"每次设备调用都必须进账本，等同草稿的每次代理调用设备必有一条对应账。\"},{\"fid\":\"TID-03\",\"why\":\"涨潮每一步都要落账，是“每步必入账”的潮汐域版本。\"},{\"fid\":\"TID-04\",\"why\":\"落潮时每条边都要交回执落账，是每条操作/边对应一条账的版本。\"},{\"fid\":\"TID-10\",\"why\":\"每条涨潮步都有对上的回执且一条不少，同构于每次动手都有对应记录。\"},{\"fid\":\"RT-12\",\"why\":\"处置一转移就留账，把“动作—账目”一一对应换到处置域。\"},{\"fid\":\"CTX-03\",\"why\":\"每个被丢弃小节必须留痕，同构于每次操作必须留下对应记录。\"}]}",
+  "response_hash": "rh:715cd04b86316394",
+  "usage_tokens": 7413
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:404a6c5f8e3c08b3",
+  "raw": "{\"nominations\": [{\"fid\": \"TID-09\", \"why\": \"回执收到的值必须等于发出的值，与提交树必须等于签核时看到的树同构：动作产出的值须与参照快照相等。\"}]}",
+  "response_hash": "rh:0be72020e14db9f4",
+  "usage_tokens": 6700
+}

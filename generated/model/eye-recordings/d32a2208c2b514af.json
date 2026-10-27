@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:194c78f501ec1e59",
+  "raw": "{\"nominations\": [{\"fid\": \"EVI-03\", \"why\": \"把“上下文”换成“状态证据”：都只存引用、不存正文，引用换域而“只记引用不存正文”的结构不变。\"}]}",
+  "response_hash": "rh:d32a2208c2b514af",
+  "usage_tokens": 5835
+}

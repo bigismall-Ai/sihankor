@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-02\",\"why\":\"工具调用以铭牌册声明为必要前置，未声明即不可调用，同构于无章程不得开工的声明门。\"},{\"fid\":\"AGT-10\",\"why\":\"副作用调用以签署包为必要前置，无签署包不放行，同构于开工须有章程。\"},{\"fid\":\"CTX-13\",\"why\":\"显式共享须在数据件声明，隐性共享即走私，同构于未声明章程不得开工。\"},{\"fid\":\"CTX-15\",\"why\":\"小节入上下文须属于已声明种类，未声明种类不合法，同构于开工须有已声明章程。\"},{\"fid\":\"GRA-14\",\"why\":\"提交进仓须带签核包，无签核包即禁止，同构于无章程禁止开工。\"}]}",
+  "response_hash": "rh:fc7ff04ba9875930",
+  "usage_tokens": 8646
+}

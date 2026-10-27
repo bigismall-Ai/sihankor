@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ef1d462b20e1d502",
+  "raw": "{\"nominations\":[{\"fid\":\"CTX-07\",\"why\":\"同构：都是父代理向子代理委派时不得扩权，草稿把「上下文」换成「工具面」，核心结构仍是子代理范围必须是父代理已有范围的子集。\"}]}",
+  "response_hash": "rh:2a789ebd7fcdf071",
+  "usage_tokens": 4762
+}

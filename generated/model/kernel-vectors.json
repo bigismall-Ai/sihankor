@@ -6593,6 +6593,36 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "intent",
+   "canon": "intent.judge.admit(seat1, seat2, a, b) → ((intent.judge.source(seat1) ≠ intent.judge.source(seat2)) ∧ (intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)))",
+   "canon_free": "intent.judge.admit(qfv0, qfv1, qfv2, qfv3) → ((intent.judge.source(qfv0) ≠ intent.judge.source(qfv1)) ∧ (intent.judge.verdict(qfv0, qfv2, qfv3) = intent.judge.verdict(qfv1, qfv2, qfv3)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.judge.admit(seat1, seat2, a, b) → ((intent.judge.source(seat1) ≠ intent.judge.source(seat2)) ∧ (intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.judge.admit(seat1, seat2, a, b) → intent.judge.source(seat1) ≠ intent.judge.source(seat2) ∧ intent.judge.verdict(seat1, a, b) = intent.judge.verdict(seat2, a, b)",
+   "fact_id": "INT-07",
+   "identity": "si:37ffd5fd7bb15795",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "intent",
+   "canon": "intent.tree.child(p, c) → (¬intent.tree.restatement(p, c))",
+   "canon_free": "intent.tree.child(qfv0, qfv1) → (¬intent.tree.restatement(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.tree.child(p, c) → (¬intent.tree.restatement(p, c))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "intent.tree.child(p, c) → ¬intent.tree.restatement(p, c)",
+   "fact_id": "INT-08",
+   "identity": "si:cd945e216c85039e",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "layer-boundary",
    "canon": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))",
    "canon_free": "((qfv0 : (qfv1 → qfv2)) ∧ (qfv3 : (qfv1 → qfv2))) ∧ (sig(qfv4) = (In(qfv4), Out(qfv4)))",
@@ -8004,7 +8034,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 124,
+  "formulas": 126,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

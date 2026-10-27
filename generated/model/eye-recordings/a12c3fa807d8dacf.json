@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:253cea4b192cbe16",
+  "raw": "{\"nominations\": [{\"fid\": \"GRA-14\", \"why\": \"同为「改世界的动作必须携带/存在已签署的签核包才放行」：提交进仓与副作用设备调用换域，签核包前置放行的结构不变。\"}]}",
+  "response_hash": "rh:a12c3fa807d8dacf",
+  "usage_tokens": 6991
+}

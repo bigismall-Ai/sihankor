@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:8a23ca9a50346183",
+  "raw": "{\"nominations\": [{\"fid\": \"AGT-02\", \"why\": \"同样把可调用性绑定到登记/铭牌声明：未声明即不在工具面、调不到；草稿只是把对象换成远程推送工具。\"}]}",
+  "response_hash": "rh:e3badc90e1f12e54",
+  "usage_tokens": 6324
+}
