@@ -1,0 +1,52 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-06-a"
+fact = "AGT-06"
+expected = true
+note = "花费在预算内。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 3
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+
+[[case]]
+id = "C-AGT-06-b"
+fact = "AGT-06"
+expected = false
+note = "花费超预算。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 12
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+
+[[case]]
+id = "C-AGT-06-c"
+fact = "AGT-06"
+expected = true
+note = "刚好打平也算不越。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 10
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10

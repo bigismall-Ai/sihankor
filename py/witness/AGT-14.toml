@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-14-a"
+fact = "AGT-14"
+expected = true
+note = "输入七加输出三等于花费十。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 10
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 7
+[[case.fn]]
+name = "responded_tokens"
+args = ["a1", "t1"]
+value = 3
+
+[[case]]
+id = "C-AGT-14-b"
+fact = "AGT-14"
+expected = false
+note = "自报花费与两段之和对不上。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 11
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 7
+[[case.fn]]
+name = "responded_tokens"
+args = ["a1", "t1"]
+value = 3
+
+[[case]]
+id = "C-AGT-14-c"
+fact = "AGT-14"
+expected = true
+note = "零输入零输出，花费为零。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 0
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 0
+[[case.fn]]
+name = "responded_tokens"
+args = ["a1", "t1"]
+value = 0

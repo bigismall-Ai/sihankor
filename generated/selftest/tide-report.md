@@ -1,9 +1,21 @@
-<!-- source: ledger@e2875003f47e83df -->
+<!-- source: ledger@507ebff0287f86a9 -->
 # 潮汐报告（生成物，勿手改）
 
-变更 AX-CANON-SUBSET 波及 54 点：AUD-07、AUD-08、CTX-01、CTX-02、CTX-05、CTX-07、CTX-08、CTX-11、CTX-13、CTX-14、CTX-15、CTX-16、EVI-04、GRA-01、GRA-04、GRA-06、GRA-07、GRA-08、GRA-12、INT-01、INT-02、INT-03、INT-04、INT-05、INT-06、NPL-03、NPL-04、NPL-07、NPL-08、NPL-09、NPL-10、NPL-11、NPL-12、NPL-13、ONT-01、ONT-02、ONT-03、ONT-04、ONT-05、ONT-06、ONT-07、ONT-08、ONT-10、ONT-12、ONT-15、ONT-16、ONT-17、ONT-22、ONT-23、ONT-24、THM-04、TID-01、TID-08、TID-12
+变更 AX-CANON-SUBSET 波及 61 点：AGT-01、AGT-02、AGT-03、AGT-05、AGT-06、AGT-07、AGT-12、AUD-07、AUD-08、CTX-01、CTX-02、CTX-05、CTX-07、CTX-08、CTX-11、CTX-13、CTX-14、CTX-15、CTX-16、EVI-04、GRA-01、GRA-04、GRA-06、GRA-07、GRA-08、GRA-12、INT-01、INT-02、INT-03、INT-04、INT-05、INT-06、NPL-03、NPL-04、NPL-07、NPL-08、NPL-09、NPL-10、NPL-11、NPL-12、NPL-13、ONT-01、ONT-02、ONT-03、ONT-04、ONT-05、ONT-06、ONT-07、ONT-08、ONT-10、ONT-12、ONT-15、ONT-16、ONT-17、ONT-22、ONT-23、ONT-24、THM-04、TID-01、TID-08、TID-12
 
 涨 · 息：
+- AX-CANON-SUBSET → AGT-01（out=b0a8e925…）
+- AX-CANON-SUBSET → AGT-02（out=b0a8e925…）
+- AX-CANON-SUBSET → ONT-03（out=b0a8e925…）
+- AX-PAIRING → ONT-22（out=cff1b504…）
+- AX-HASH → ONT-22（out=d013799c…）
+- ONT-03 → ONT-22（out=si:1baaa…）
+- AX-APPEND → AGT-03（out=28af978d…）
+- ONT-22 → AGT-03（out=si:e61b1…）
+- AX-CANON-SUBSET → AGT-05（out=b0a8e925…）
+- AX-CANON-SUBSET → AGT-06（out=b0a8e925…）
+- AX-CANON-SUBSET → AGT-07（out=b0a8e925…）
+- AX-CANON-SUBSET → AGT-12（out=b0a8e925…）
 - AX-CANON-SUBSET → AUD-07（out=b0a8e925…）
 - AX-PAIRING → AUD-08（out=cff1b504…）
 - AUD-06 → AUD-08（out=si:9a142…）
@@ -60,7 +72,6 @@
 - NPL-13 → NPL-10（out=si:7999e…）
 - AX-CANON-SUBSET → ONT-01（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-02（out=b0a8e925…）
-- AX-CANON-SUBSET → ONT-03（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-04（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-05（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-06（out=b0a8e925…）
@@ -70,9 +81,6 @@
 - AX-CANON-SUBSET → ONT-12（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-15（out=b0a8e925…）
 - AX-CANON-SUBSET → ONT-16（out=b0a8e925…）
-- AX-PAIRING → ONT-22（out=cff1b504…）
-- AX-HASH → ONT-22（out=d013799c…）
-- ONT-03 → ONT-22（out=si:1baaa…）
 - AX-CANON-SUBSET → THM-04（out=b0a8e925…）
 - ONT-08 → THM-04（out=si:fc53c…）
 - AX-REP → ONT-24（out=101109b8…）
@@ -99,9 +107,6 @@
 - ONT-24 ⇢ THM-04（consumed=si:072a2…，pass）
 - THM-04 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - THM-04 ⇢ ONT-08（consumed=si:fc53c…，pass）
-- ONT-22 ⇢ AX-PAIRING（consumed=cff1b504…，pass）
-- ONT-22 ⇢ AX-HASH（consumed=d013799c…，pass）
-- ONT-22 ⇢ ONT-03（consumed=si:1baaa…，pass）
 - ONT-16 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - ONT-15 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - ONT-12 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
@@ -111,7 +116,6 @@
 - ONT-06 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - ONT-05 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - ONT-04 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
-- ONT-03 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - ONT-02 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - ONT-01 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 - NPL-10 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
@@ -168,5 +172,17 @@
 - AUD-08 ⇢ AUD-06（consumed=si:9a142…，pass）
 - AUD-08 ⇢ AUD-07（consumed=si:47dd1…，pass）
 - AUD-07 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-12 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-07 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-06 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-05 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-03 ⇢ AX-APPEND（consumed=28af978d…，pass）
+- AGT-03 ⇢ ONT-22（consumed=si:e61b1…，pass）
+- ONT-22 ⇢ AX-PAIRING（consumed=cff1b504…，pass）
+- ONT-22 ⇢ AX-HASH（consumed=d013799c…，pass）
+- ONT-22 ⇢ ONT-03（consumed=si:1baaa…，pass）
+- ONT-03 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-02 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
+- AGT-01 ⇢ AX-CANON-SUBSET（consumed=b0a8e925…，pass）
 
-闭合：commit；息 81 条、消 81 条
+闭合：commit；息 89 条、消 89 条

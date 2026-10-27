@@ -64,6 +64,12 @@ title = "上下文管理（装配、预算、交接、摘要）"
 book = "context"
 
 [[section]]
+id = "book-agent-runtime"
+kind = "book"
+title = "代理运行时（章程、预算、轮次、交接、提交）"
+book = "agent-runtime"
+
+[[section]]
 id = "material"
 kind = "material"
 title = "材料册（断言原文与落点，与公式行互链）"

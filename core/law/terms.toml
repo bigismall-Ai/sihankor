@@ -236,3 +236,44 @@ aliases = []
 definition = "单个输入点（小节）允许内联进上下文的最大 token 数；超了必须转指针。"
 status = "proposed"
 anchor = "工业实践：上下文窗口预算（context window budget）、分块上限（chunk budget）。"
+
+
+[[term]]
+id = "agent"
+cn = "代理"
+aliases = []
+definition = "带章程、工具面与预算，按轮次调用模型与设备完成任务的执行体。"
+status = "proposed"
+anchor = "多代理系统（multi-agent system）；自治代理（autonomous agent，Wooldridge & Jennings 1995）。"
+
+[[term]]
+id = "charter"
+cn = "章程"
+aliases = []
+definition = "代理的职责、禁区、可用工具与预算的声明数据件（工牌）。"
+status = "proposed"
+anchor = "组织治理章程（charter）；代理工牌（agent card）。"
+
+[[term]]
+id = "delegation"
+cn = "委派"
+aliases = []
+definition = "父代理把一段任务交给子代理执行；子代理的工具面不扩父代理。"
+status = "proposed"
+anchor = "委托—代理关系（principal–agent）；任务委派（task delegation）。"
+
+[[term]]
+id = "turn"
+cn = "轮次"
+aliases = []
+definition = "代理与模型的一次请求—响应；每轮上下文各有一个版本号。"
+status = "proposed"
+anchor = "对话轮次（dialogue turn）；回合制交互（turn-based interaction）。"
+
+[[term]]
+id = "cancellation"
+cn = "撤销"
+aliases = []
+definition = "叫停一个任务；父任务被撤销时子任务一并撤销（取消传播）。"
+status = "proposed"
+anchor = "结构化并发的取消传播（cancellation propagation in structured concurrency）。"

@@ -1,0 +1,52 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-02-a"
+fact = "AGT-02"
+expected = true
+note = "设备在册，调用放行。"
+[case.assign]
+a = "a1"
+d = "d1"
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["d1"]
+value = true
+
+[[case]]
+id = "C-AGT-02-b"
+fact = "AGT-02"
+expected = false
+note = "设备不在册，调用即违。"
+[case.assign]
+a = "a1"
+d = "d1"
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["d1"]
+value = false
+
+[[case]]
+id = "C-AGT-02-c"
+fact = "AGT-02"
+expected = true
+note = "没调用，不受约束。"
+[case.assign]
+a = "a1"
+d = "d1"
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = false
+[[case.fn]]
+name = "declared"
+args = ["d1"]
+value = false

@@ -66,6 +66,12 @@
 - [ ] 2×2（网关×独立验收）与更多有效陷阱（候上下文设备批后）
 - [ ] Rust 编排/上下文移植（候语法双侧同批裁定；法源侧未定形前不动）
 
+## 代理运行时法（已入册）
+
+- [x] `runtime/law/agent-runtime.toml` 经正门入册 `core/mathematical-model/agent-runtime.toml`（13 条；AGT-09 撤；13 包签讫；见证 277/277；RUL agent-runtime-enrolled，2026-10-27）
+- [x] `runtime/law/` 撤除，README 留指针：runtime 读法、不带法
+- [ ] 子代理委派与 `shared` 交接口径落地（随委派批；本册 AGT-05 只立工具面不扩权）
+
 ## 公理升格（axiom-upgrade 裁定待签；分诊账随批落盘）
 
 九条公理分诊（升格＝provenance 从立法裁定锚换成证明证书锚，语句不动则零指纹波）：

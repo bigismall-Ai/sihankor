@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:c0200055f20b2816",
+  "raw": "{\"nominations\": [{\"fid\": \"GRA-04\", \"why\": \"两者都是硬不变量被违反即当场中止：图不得出环、预算不得越界，出环则拒、超预算则停。\"}, {\"fid\": \"INT-01\", \"why\": \"两者都是某量不得超过上界的约束，只是把 token 花费不超过预算换成历史投射知识子集条数不超过上限。\"}]}",
+  "response_hash": "rh:9551f6bc987c24e4",
+  "usage_tokens": 9382
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:87992b381d6d591f",
+  "raw": "{\"nominations\":[{\"fid\":\"GRA-14\",\"why\":\"同为缺少先决凭据就禁止进入/开工的门禁结构：代理换成提交、章程换成签核包、开工换成进仓。\"}]}",
+  "response_hash": "rh:2ce9ca410081efc9",
+  "usage_tokens": 13306
+}

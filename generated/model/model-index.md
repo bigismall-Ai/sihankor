@@ -1,6 +1,19 @@
-<!-- source: ledger@94bcc74a038623d8 -->
+<!-- source: ledger@86d01c1dbb31d75f -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
+- AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
+- AGT-02｜工具必在铭牌｜alpha_normalized｜`invoked(a, d) → declared(d)`｜人话：代理只能调用已在铭牌册声明的工具。｜公理：AX-CANON-SUBSET｜回指：←M-121
+- AGT-03｜每步必入账｜alpha_normalized｜`invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)`｜人话：每次动手，账本里必有一条对应记录。｜公理：AX-APPEND｜回指：←M-133
+- AGT-04｜上下文钉版｜alpha_normalized｜`turn(a, t) → declared(ctx_version(a, t))`｜人话：每一轮看到的东西都有版本号，事后查得到。｜公理：AX-HASH｜回指：←M-123
+- AGT-05｜委派不扩权｜alpha_normalized｜`delegate(a, b) → tools(b) ⊆ tools(a)`｜人话：子代理能用的工具，不能比父代理更多。｜公理：AX-CANON-SUBSET｜回指：←M-124
+- AGT-06｜预算不可越｜alpha_normalized｜`spent(a, t) ≤ budget(a)`｜人话：花超预算，当场停。｜公理：AX-CANON-SUBSET｜回指：←M-125
+- AGT-07｜轮数有上限｜alpha_normalized｜`turns(a) ≤ max_turns(a)`｜人话：代理不许无限打转，到轮数就停。｜公理：AX-CANON-SUBSET｜回指：←M-126
+- AGT-08｜取消必传播｜alpha_normalized｜`cancelled(p) → ∀ c . child(c, p) → cancelled(c)`｜人话：叫停父任务，所有子任务一起停。｜公理：AX-APPEND｜回指：←M-127
+- AGT-10｜副作用须人签｜alpha_normalized｜`effect(d) ∧ invoked(a, d) → ∃ s . signed(s, d)`｜人话：改世界的动作，必须有人签过字才放行。｜公理：AX-PAIRING、AX-HASH｜回指：←M-128
+- AGT-11｜提交绑树｜alpha_normalized｜`committed(c) → tree(c) = signed_tree(c)`｜人话：提交的内容必须正是签字时看到的那一版。｜公理：AX-PAIRING、AX-HASH｜回指：←M-129
+- AGT-12｜不推远程｜alpha_normalized｜`¬∃ p . push_tool(p)`｜人话：运行时根本没有推远程这件工具，想推也调不到。｜公理：AX-CANON-SUBSET｜回指：←M-130
+- AGT-13｜上下文只记引用｜alpha_normalized｜`ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))`｜人话：账上只留版本与引用，引用必须指得到原文。｜公理：AX-HASH、AX-APPEND｜回指：←M-131
+- AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
 - AUD-02｜结构孤儿｜alpha_normalized｜`orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach`｜人话：在册却没人用的，是影子。｜公理：AX-PAIRING｜回指：←M-074
 - AUD-03｜死边｜alpha_normalized｜`dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)`｜人话：挂了名从没跑过的边。｜公理：AX-PAIRING｜回指：←M-075

@@ -2071,3 +2071,212 @@ role = "primitive"
 type = ""
 term = ""
 note = "指针卡片指向的物件引用。"
+
+[[symbol]]
+name = "start"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理开工（有章程才可开）。"
+
+[[symbol]]
+name = "charter"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理的章程（工牌文本）。"
+
+[[symbol]]
+name = "invoked"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 调用了设备 d。"
+
+[[symbol]]
+name = "rec"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本事件 e 的记录内容（代理, 设备）。"
+
+[[symbol]]
+name = "turn"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 的第 t 轮。"
+
+[[symbol]]
+name = "delegate"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 委派给代理 b。"
+
+[[symbol]]
+name = "tools"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理的可用工具集。"
+
+[[symbol]]
+name = "turns"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理已用轮数。"
+
+[[symbol]]
+name = "max_turns"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理轮数上限（工牌数据）。"
+
+[[symbol]]
+name = "cancelled"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "任务已撤销。"
+
+[[symbol]]
+name = "child"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "子任务关系。"
+
+[[symbol]]
+name = "author"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "断言的作者。"
+
+[[symbol]]
+name = "signed"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "签署人 s 签过动作 d 的包。"
+
+[[symbol]]
+name = "committed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "提交已发生。"
+
+[[symbol]]
+name = "tree"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "提交的树。"
+
+[[symbol]]
+name = "signed_tree"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "签核时看到的那棵树。"
+
+[[symbol]]
+name = "push_tool"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "推远程工具（运行时不得有）。"
+
+[[symbol]]
+name = "ctx_recorded"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该轮上下文已入账。"
+
+[[symbol]]
+name = "responded_tokens"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该轮模型回来的输出 token。"

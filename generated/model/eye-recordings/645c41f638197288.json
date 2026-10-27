@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5de89637743861a2",
+  "raw": "{\"nominations\":[{\"fid\":\"ONT-22\",\"why\":\"把代理调用设备换成总台跑组件时的设备调用，结构同为每次执行/设备调用都必须在账本留一条记录。\"},{\"fid\":\"TID-03\",\"why\":\"把代理每次动手换成涨潮每走一步，结构同为每个步骤都必须落账、步步有记录。\"},{\"fid\":\"TID-04\",\"why\":\"把代理-设备调用对换成潮汐传播中的边，结构同为每个关系单元都要交回执并落账。\"}]}",
+  "response_hash": "rh:645c41f638197288",
+  "usage_tokens": 11570
+}

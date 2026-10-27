@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:5287f7d427047163",
+  "raw": "{\"nominations\": [{\"fid\": \"GRA-02\", \"why\": \"花费不由自报而由上下文分项折算，正如血缘不由声称而由账本折算。\"}, {\"fid\": \"CTX-08\", \"why\": \"总花费由各轮输入输出逐条相加得到，正如原任务由子任务合起来覆盖。\"}]}",
+  "response_hash": "rh:b9fc4577c51005ca",
+  "usage_tokens": 8157
+}

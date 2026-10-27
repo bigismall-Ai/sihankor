@@ -837,3 +837,95 @@ text = "单个输入点超过该类单元预算时，不得整段内联，必须
 terms = ["上下文", "指针", "单元预算"]
 disposition = "derived"
 derived_to = ["CTX-16"]
+
+[[claim]]
+id = "M-120"
+text = "没有章程的代理不许开工：章程是开工的必要声明。"
+terms = ["代理", "章程"]
+disposition = "derived"
+derived_to = ["AGT-01"]
+
+[[claim]]
+id = "M-121"
+text = "代理调用的工具必须在铭牌册里声明过，没声明的调不动。"
+terms = ["代理"]
+disposition = "derived"
+derived_to = ["AGT-02"]
+
+[[claim]]
+id = "M-123"
+text = "代理每一轮的上下文都必须在账上留下版本号，事后按版本号查得到当时看到的内容。"
+terms = ["上下文", "版本"]
+disposition = "derived"
+derived_to = ["AGT-04"]
+
+[[claim]]
+id = "M-124"
+text = "委派给子代理的工具面必须是父代理工具面的子集。"
+terms = ["委派", "代理"]
+disposition = "derived"
+derived_to = ["AGT-05"]
+
+[[claim]]
+id = "M-125"
+text = "代理到第 t 轮为止花掉的 token 不得超过它的预算。"
+terms = ["代理", "参数"]
+disposition = "derived"
+derived_to = ["AGT-06"]
+
+[[claim]]
+id = "M-126"
+text = "代理已用轮数不得超过工牌声明的轮数上限。"
+terms = ["代理", "轮次"]
+disposition = "derived"
+derived_to = ["AGT-07"]
+
+[[claim]]
+id = "M-127"
+text = "父任务被撤销时，它的每一个子任务都必须一并撤销。"
+terms = ["撤销"]
+disposition = "derived"
+derived_to = ["AGT-08"]
+
+[[claim]]
+id = "M-128"
+text = "有副作用的设备被调用时，必须存在一个签署人签过该动作的包。"
+terms = ["人签", "处置"]
+disposition = "derived"
+derived_to = ["AGT-10"]
+
+[[claim]]
+id = "M-129"
+text = "提交发生则提交的树必须等于签核时看到的那棵树。"
+terms = ["签核包", "版本"]
+disposition = "derived"
+derived_to = ["AGT-11"]
+
+[[claim]]
+id = "M-130"
+text = "运行时不登记任何推远程工具：工具面里不存在推远程这一类。"
+terms = ["代理"]
+disposition = "derived"
+derived_to = ["AGT-12"]
+
+[[claim]]
+id = "M-131"
+text = "每轮上下文入账时只记引用；该引用必须能在物件库取到原文。"
+terms = ["上下文", "指针"]
+disposition = "derived"
+derived_to = ["AGT-13"]
+
+[[claim]]
+id = "M-132"
+text = "一轮的花费等于该轮输入 token 加模型回来的输出 token，不靠自报。"
+terms = ["上下文", "参数"]
+disposition = "derived"
+derived_to = ["AGT-14"]
+
+
+[[claim]]
+id = "M-133"
+text = "代理每调用一次设备，账本里必有一条记录与（代理，设备）对应。"
+terms = ["代理", "证据"]
+disposition = "derived"
+derived_to = ["AGT-03"]

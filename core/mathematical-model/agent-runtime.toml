@@ -1,0 +1,103 @@
+# 代理运行时：多代理改代码的最小切片（RUL agent-runtime-enrolled）
+# 来历：runtime/law/agent-runtime.toml 草案（先法后码的留痕），代码落地、自测全绿后经通道入册；
+#   草案原稿随入册删除，runtime 只读本法、不带法。
+# 本件只立运行时最小切片；不是完整代理理论。每条在 runtime/sihruntime/ 有执法点。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+
+[model]
+name = "agent-runtime"
+
+[[formula]]
+fact_id = "AGT-01"
+semantic_label = "代理必有章程"
+expression = "start(a) → declared(charter(a))"
+gloss = "没有章程的代理不许开工。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-02"
+semantic_label = "工具必在铭牌"
+expression = "invoked(a, d) → declared(d)"
+gloss = "代理只能调用已在铭牌册声明的工具。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-04"
+semantic_label = "上下文钉版"
+expression = "turn(a, t) → declared(ctx_version(a, t))"
+gloss = "每一轮看到的东西都有版本号，事后查得到。"
+derived_from = ["CTX-04"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-05"
+semantic_label = "委派不扩权"
+expression = "delegate(a, b) → tools(b) ⊆ tools(a)"
+gloss = "子代理能用的工具，不能比父代理更多。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-06"
+semantic_label = "预算不可越"
+expression = "spent(a, t) ≤ budget(a)"
+gloss = "花超预算，当场停。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-07"
+semantic_label = "轮数有上限"
+expression = "turns(a) ≤ max_turns(a)"
+gloss = "代理不许无限打转，到轮数就停。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-08"
+semantic_label = "取消必传播"
+expression = "cancelled(p) → ∀ c . child(c, p) → cancelled(c)"
+gloss = "叫停父任务，所有子任务一起停。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-10"
+semantic_label = "副作用须人签"
+expression = "effect(d) ∧ invoked(a, d) → ∃ s . signed(s, d)"
+gloss = "改世界的动作，必须有人签过字才放行。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-11"
+semantic_label = "提交绑树"
+expression = "committed(c) → tree(c) = signed_tree(c)"
+gloss = "提交的内容必须正是签字时看到的那一版。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-12"
+semantic_label = "不推远程"
+expression = "¬∃ p . push_tool(p)"
+gloss = "运行时根本没有推远程这件工具，想推也调不到。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-13"
+semantic_label = "上下文只记引用"
+expression = "ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))"
+gloss = "账上只留版本与引用，引用必须指得到原文。"
+axiom_context = ["AX-HASH", "AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-14"
+semantic_label = "花费按上下文复算"
+expression = "spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)"
+gloss = "花费等于装进去的加模型回来的，逐条相加。"
+derived_from = ["CTX-10"]
+axiom_context = ["AX-HASH"]
+
+
+[[formula]]
+fact_id = "AGT-03"
+semantic_label = "每步必入账"
+expression = "invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)"
+gloss = "每次动手，账本里必有一条对应记录。"
+derived_from = ["ONT-22"]
+axiom_context = ["AX-APPEND"]

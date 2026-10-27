@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-04-a"
+fact = "AGT-04"
+expected = true
+note = "该轮版本号已入账。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = true
+[[case.fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "v1"
+[[case.fn]]
+name = "declared"
+args = ["v1"]
+value = true
+
+[[case]]
+id = "C-AGT-04-b"
+fact = "AGT-04"
+expected = false
+note = "该轮版本号没入账。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = true
+[[case.fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "v1"
+[[case.fn]]
+name = "declared"
+args = ["v1"]
+value = false
+
+[[case]]
+id = "C-AGT-04-c"
+fact = "AGT-04"
+expected = true
+note = "不是这一轮，不受约束。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = false
+[[case.fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "v1"
+[[case.fn]]
+name = "declared"
+args = ["v1"]
+value = false

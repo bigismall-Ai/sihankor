@@ -1,0 +1,41 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-12-a"
+fact = "AGT-12"
+expected = true
+note = "工具面里没有推远程。"
+[case.domains]
+p = ["d1", "d2"]
+[[case.fn]]
+name = "push_tool"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "push_tool"
+args = ["d2"]
+value = false
+
+[[case]]
+id = "C-AGT-12-b"
+fact = "AGT-12"
+expected = false
+note = "工具面里出现了推远程。"
+[case.domains]
+p = ["d1", "d2"]
+[[case.fn]]
+name = "push_tool"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "push_tool"
+args = ["d2"]
+value = false
+
+[[case]]
+id = "C-AGT-12-c"
+fact = "AGT-12"
+expected = true
+note = "空工具面自然没有推远程。"
+[case.domains]
+p = []

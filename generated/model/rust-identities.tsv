@@ -1,4 +1,17 @@
 fact_id	tier	identity
+AGT-01	alpha_normalized	si:4f9c71d5e2fcc0e9
+AGT-02	alpha_normalized	si:80a59e99584209d3
+AGT-03	alpha_normalized	si:2b79c18b69845b91
+AGT-04	alpha_normalized	si:4083a329dd0c9bda
+AGT-05	alpha_normalized	si:243c2b2f64c4d35b
+AGT-06	alpha_normalized	si:86128e8bbe1ec777
+AGT-07	alpha_normalized	si:2c3615a590fca99f
+AGT-08	alpha_normalized	si:bfce646d3b75203a
+AGT-10	alpha_normalized	si:3d6b2f744b31bd50
+AGT-11	alpha_normalized	si:b302d74b631b6214
+AGT-12	alpha_normalized	si:4f86fe6405fcda46
+AGT-13	alpha_normalized	si:bf165b4c01302b28
+AGT-14	alpha_normalized	si:01ac90943aa2eec0
 AUD-01	alpha_normalized	si:0c63f7af6964e896
 AUD-02	alpha_normalized	si:eba3be6313206b91
 AUD-03	alpha_normalized	si:b16795200c85b4c2

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:9e898abaf33f7e7b",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-01\",\"why\":\"同样是‘无必要声明/章程则动作不许发生’，章程换域为铭牌声明。\"},{\"fid\":\"CTX-13\",\"why\":\"同样要求跨边界使用必须显式声明，未声明即走私/不可调用。\"},{\"fid\":\"CTX-15\",\"why\":\"同样是进入集合的每一项都必须有已声明种类/登记，否则不得进入。\"},{\"fid\":\"NPL-14\",\"why\":\"同样把在册登记当作存在/可用的必要条件，未在册不算数。\"},{\"fid\":\"RT-03\",\"why\":\"同样把可用项封闭在已声明来源内，来源外即走私/不可用。\"}]}",
+  "response_hash": "rh:c8a4281bfbbee97d",
+  "usage_tokens": 12460
+}

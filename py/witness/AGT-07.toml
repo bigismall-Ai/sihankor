@@ -1,0 +1,49 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-07-a"
+fact = "AGT-07"
+expected = true
+note = "轮数在上限内。"
+[case.assign]
+a = "a1"
+[[case.fn]]
+name = "turns"
+args = ["a1"]
+value = 2
+[[case.fn]]
+name = "max_turns"
+args = ["a1"]
+value = 4
+
+[[case]]
+id = "C-AGT-07-b"
+fact = "AGT-07"
+expected = false
+note = "轮数超上限。"
+[case.assign]
+a = "a1"
+[[case.fn]]
+name = "turns"
+args = ["a1"]
+value = 5
+[[case.fn]]
+name = "max_turns"
+args = ["a1"]
+value = 4
+
+[[case]]
+id = "C-AGT-07-c"
+fact = "AGT-07"
+expected = true
+note = "刚好到上限也允许。"
+[case.assign]
+a = "a1"
+[[case.fn]]
+name = "turns"
+args = ["a1"]
+value = 4
+[[case.fn]]
+name = "max_turns"
+args = ["a1"]
+value = 4

@@ -1,4 +1,4 @@
-<!-- source: identities@7e305f03cbe68936 template@vt:1c2ac8aff4c938d9 -->
+<!-- source: identities@7706d124b34c7d91 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@7e305f03cbe68936 template@vt:1c2ac8aff4c938d9 · 公式 111 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@7706d124b34c7d91 template@vt:2e6b8a047864b9cf · 公式 124 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>111</div><div class=k>公式</div></div>
+<div class=card><div class='n '>124</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>111</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>124</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -173,6 +173,22 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-15'><td><code>CTX-15</code></td><td>小节必有已声明种类</td><td><code>selected(s, t) → declared(kind_of(s))</code><details><summary>人话</summary>进上下文的小节必须有已声明的种类。</details></td><td><code>si:5a9802904</code></td><td>✓ M-118</td><td>✓ C-CTX-15-a、C-CTX-15-b、C-CTX-15-c</td><td>←<a class=backref href="#m-M-118">M-118</a></td></tr>
 <tr id='f-CTX-16'><td><code>CTX-16</code></td><td>单元预算与指针</td><td><code>(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) &gt; unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))</code><details><summary>人话</summary>单个输入点超预算就转指针，不许独占上下文。</details></td><td><code>si:84235e0a7</code></td><td>✓ M-119</td><td>✓ C-CTX-16-a、C-CTX-16-b、C-CTX-16-c</td><td>←<a class=backref href="#m-M-119">M-119</a></td></tr>
 </table>
+<h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
+<tr id='f-AGT-01'><td><code>AGT-01</code></td><td>代理必有章程</td><td><code>start(a) → declared(charter(a))</code><details><summary>人话</summary>没有章程的代理不许开工。</details></td><td><code>si:4f9c71d5e</code></td><td>✓ M-120</td><td>✓ C-AGT-01-a、C-AGT-01-b、C-AGT-01-c</td><td>←<a class=backref href="#m-M-120">M-120</a></td></tr>
+<tr id='f-AGT-02'><td><code>AGT-02</code></td><td>工具必在铭牌</td><td><code>invoked(a, d) → declared(d)</code><details><summary>人话</summary>代理只能调用已在铭牌册声明的工具。</details></td><td><code>si:80a59e995</code></td><td>✓ M-121</td><td>✓ C-AGT-02-a、C-AGT-02-b、C-AGT-02-c</td><td>←<a class=backref href="#m-M-121">M-121</a></td></tr>
+<tr id='f-AGT-03'><td><code>AGT-03</code></td><td>每步必入账</td><td><code>invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)</code><details><summary>人话</summary>每次动手，账本里必有一条对应记录。</details></td><td><code>si:2b79c18b6</code></td><td>✓ M-133</td><td>✓ C-AGT-03-a、C-AGT-03-b、C-AGT-03-c</td><td>←<a class=backref href="#m-M-133">M-133</a></td></tr>
+<tr id='f-AGT-04'><td><code>AGT-04</code></td><td>上下文钉版</td><td><code>turn(a, t) → declared(ctx_version(a, t))</code><details><summary>人话</summary>每一轮看到的东西都有版本号，事后查得到。</details></td><td><code>si:4083a329d</code></td><td>✓ M-123</td><td>✓ C-AGT-04-a、C-AGT-04-b、C-AGT-04-c</td><td>←<a class=backref href="#m-M-123">M-123</a></td></tr>
+<tr id='f-AGT-05'><td><code>AGT-05</code></td><td>委派不扩权</td><td><code>delegate(a, b) → tools(b) ⊆ tools(a)</code><details><summary>人话</summary>子代理能用的工具，不能比父代理更多。</details></td><td><code>si:243c2b2f6</code></td><td>✓ M-124</td><td>✓ C-AGT-05-a、C-AGT-05-b、C-AGT-05-c</td><td>←<a class=backref href="#m-M-124">M-124</a></td></tr>
+<tr id='f-AGT-06'><td><code>AGT-06</code></td><td>预算不可越</td><td><code>spent(a, t) ≤ budget(a)</code><details><summary>人话</summary>花超预算，当场停。</details></td><td><code>si:86128e8bb</code></td><td>✓ M-125</td><td>✓ C-AGT-06-a、C-AGT-06-b、C-AGT-06-c</td><td>←<a class=backref href="#m-M-125">M-125</a></td></tr>
+<tr id='f-AGT-07'><td><code>AGT-07</code></td><td>轮数有上限</td><td><code>turns(a) ≤ max_turns(a)</code><details><summary>人话</summary>代理不许无限打转，到轮数就停。</details></td><td><code>si:2c3615a59</code></td><td>✓ M-126</td><td>✓ C-AGT-07-a、C-AGT-07-b、C-AGT-07-c</td><td>←<a class=backref href="#m-M-126">M-126</a></td></tr>
+<tr id='f-AGT-08'><td><code>AGT-08</code></td><td>取消必传播</td><td><code>cancelled(p) → ∀ c . child(c, p) → cancelled(c)</code><details><summary>人话</summary>叫停父任务，所有子任务一起停。</details></td><td><code>si:bfce646d3</code></td><td>✓ M-127</td><td>✓ C-AGT-08-a、C-AGT-08-b、C-AGT-08-c</td><td>←<a class=backref href="#m-M-127">M-127</a></td></tr>
+<tr id='f-AGT-10'><td><code>AGT-10</code></td><td>副作用须人签</td><td><code>effect(d) ∧ invoked(a, d) → ∃ s . signed(s, d)</code><details><summary>人话</summary>改世界的动作，必须有人签过字才放行。</details></td><td><code>si:3d6b2f744</code></td><td>✓ M-128</td><td>✓ C-AGT-10-a、C-AGT-10-b、C-AGT-10-c</td><td>←<a class=backref href="#m-M-128">M-128</a></td></tr>
+<tr id='f-AGT-11'><td><code>AGT-11</code></td><td>提交绑树</td><td><code>committed(c) → tree(c) = signed_tree(c)</code><details><summary>人话</summary>提交的内容必须正是签字时看到的那一版。</details></td><td><code>si:b302d74b6</code></td><td>✓ M-129</td><td>✓ C-AGT-11-a、C-AGT-11-b、C-AGT-11-c</td><td>←<a class=backref href="#m-M-129">M-129</a></td></tr>
+<tr id='f-AGT-12'><td><code>AGT-12</code></td><td>不推远程</td><td><code>¬∃ p . push_tool(p)</code><details><summary>人话</summary>运行时根本没有推远程这件工具，想推也调不到。</details></td><td><code>si:4f86fe640</code></td><td>✓ M-130</td><td>✓ C-AGT-12-a、C-AGT-12-b、C-AGT-12-c</td><td>←<a class=backref href="#m-M-130">M-130</a></td></tr>
+<tr id='f-AGT-13'><td><code>AGT-13</code></td><td>上下文只记引用</td><td><code>ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))</code><details><summary>人话</summary>账上只留版本与引用，引用必须指得到原文。</details></td><td><code>si:bf165b4c0</code></td><td>✓ M-131</td><td>✓ C-AGT-13-a、C-AGT-13-b、C-AGT-13-c</td><td>←<a class=backref href="#m-M-131">M-131</a></td></tr>
+<tr id='f-AGT-14'><td><code>AGT-14</code></td><td>花费按上下文复算</td><td><code>spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)</code><details><summary>人话</summary>花费等于装进去的加模型回来的，逐条相加。</details></td><td><code>si:01ac90943</code></td><td>✓ M-132</td><td>✓ C-AGT-14-a、C-AGT-14-b、C-AGT-14-c</td><td>←<a class=backref href="#m-M-132">M-132</a></td></tr>
+</table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
 <tr id='m-M-001'><td><code>M-001</code></td><td>组件由计划、参数、验收三件构成。</td><td>组件、计划、参数、验收</td><td class=ok>derived</td><td><a href="#f-ONT-10"><code>ONT-10</code></a></td><td class=muted></td></tr>
@@ -293,6 +309,19 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-117'><td><code>M-117</code></td><td>预算既不可越，也必须在数据件里声明。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-14"><code>CTX-14</code></a></td><td class=muted></td></tr>
 <tr id='m-M-118'><td><code>M-118</code></td><td>进上下文的每个小节都必须属于一个已在数据件声明的种类。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-15"><code>CTX-15</code></a></td><td class=muted></td></tr>
 <tr id='m-M-119'><td><code>M-119</code></td><td>单个输入点超过该类单元预算时，不得整段内联，必须以可解指针加短预览进入上下文。</td><td>上下文、指针、单元预算</td><td class=ok>derived</td><td><a href="#f-CTX-16"><code>CTX-16</code></a></td><td class=muted></td></tr>
+<tr id='m-M-120'><td><code>M-120</code></td><td>没有章程的代理不许开工：章程是开工的必要声明。</td><td>代理、章程</td><td class=ok>derived</td><td><a href="#f-AGT-01"><code>AGT-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-121'><td><code>M-121</code></td><td>代理调用的工具必须在铭牌册里声明过，没声明的调不动。</td><td>代理</td><td class=ok>derived</td><td><a href="#f-AGT-02"><code>AGT-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-123'><td><code>M-123</code></td><td>代理每一轮的上下文都必须在账上留下版本号，事后按版本号查得到当时看到的内容。</td><td>上下文、版本</td><td class=ok>derived</td><td><a href="#f-AGT-04"><code>AGT-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-124'><td><code>M-124</code></td><td>委派给子代理的工具面必须是父代理工具面的子集。</td><td>委派、代理</td><td class=ok>derived</td><td><a href="#f-AGT-05"><code>AGT-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-125'><td><code>M-125</code></td><td>代理到第 t 轮为止花掉的 token 不得超过它的预算。</td><td>代理、参数</td><td class=ok>derived</td><td><a href="#f-AGT-06"><code>AGT-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-126'><td><code>M-126</code></td><td>代理已用轮数不得超过工牌声明的轮数上限。</td><td>代理、轮次</td><td class=ok>derived</td><td><a href="#f-AGT-07"><code>AGT-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-127'><td><code>M-127</code></td><td>父任务被撤销时，它的每一个子任务都必须一并撤销。</td><td>撤销</td><td class=ok>derived</td><td><a href="#f-AGT-08"><code>AGT-08</code></a></td><td class=muted></td></tr>
+<tr id='m-M-128'><td><code>M-128</code></td><td>有副作用的设备被调用时，必须存在一个签署人签过该动作的包。</td><td>人签、处置</td><td class=ok>derived</td><td><a href="#f-AGT-10"><code>AGT-10</code></a></td><td class=muted></td></tr>
+<tr id='m-M-129'><td><code>M-129</code></td><td>提交发生则提交的树必须等于签核时看到的那棵树。</td><td>签核包、版本</td><td class=ok>derived</td><td><a href="#f-AGT-11"><code>AGT-11</code></a></td><td class=muted></td></tr>
+<tr id='m-M-130'><td><code>M-130</code></td><td>运行时不登记任何推远程工具：工具面里不存在推远程这一类。</td><td>代理</td><td class=ok>derived</td><td><a href="#f-AGT-12"><code>AGT-12</code></a></td><td class=muted></td></tr>
+<tr id='m-M-131'><td><code>M-131</code></td><td>每轮上下文入账时只记引用；该引用必须能在物件库取到原文。</td><td>上下文、指针</td><td class=ok>derived</td><td><a href="#f-AGT-13"><code>AGT-13</code></a></td><td class=muted></td></tr>
+<tr id='m-M-132'><td><code>M-132</code></td><td>一轮的花费等于该轮输入 token 加模型回来的输出 token，不靠自报。</td><td>上下文、参数</td><td class=ok>derived</td><td><a href="#f-AGT-14"><code>AGT-14</code></a></td><td class=muted></td></tr>
+<tr id='m-M-133'><td><code>M-133</code></td><td>代理每调用一次设备，账本里必有一条记录与（代理，设备）对应。</td><td>代理、证据</td><td class=ok>derived</td><td><a href="#f-AGT-03"><code>AGT-03</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

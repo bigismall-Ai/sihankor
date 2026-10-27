@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:6e2a8680f60087fe",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-06\",\"why\":\"同为代理执行中资源消耗受预算封顶、超限即停的有限运行结构，只是把轮数换成 token。\"},{\"fid\":\"CTX-02\",\"why\":\"同为‘实际消耗不得超过声明预算’的封顶结构，预算须落在声明数据件，只是资源从轮数换成上下文 token。\"},{\"fid\":\"CTX-14\",\"why\":\"同为‘预算既不可越又须显式声明’的双重约束，把轮数上限换成通用预算。\"}]}",
+  "response_hash": "rh:6d7830fc5e2bce01",
+  "usage_tokens": 6266
+}

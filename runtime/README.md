@@ -67,7 +67,7 @@ investigate（写手）→ apply（打进会话分支，自动）
 - **回滚**：`git reset --hard <会话起点>` + `git clean -fd`，账本里留一条
   `session.rolled_back`。
 
-深层规矩（草案在 `law/agent-runtime.toml`）：AGT-01～14，覆盖章程、工具在册、
+深层规矩（法源：`core/mathematical-model/agent-runtime.toml`——runtime 读法、不带法；本目录不再存法）：AGT-01～14（AGT-09 撤，与 EVI-02 重复），覆盖章程、工具在册、
 每步入账、预算、轮数、委派不扩权、取消传播、验证独立、副作用人签、提交绑树、不推远程，
 外加 AGT-13 上下文只记引用、AGT-14 花费按上下文复算（RUL context-ledger）。
 
@@ -112,9 +112,7 @@ runtime/
   agents/
     agents.toml           工牌（writer / writer_self / applier / verifier）
     plan.toml             小队计划（fix_bug / fix_bug_self）
-  law/
-    agent-runtime.toml    AGT-01～12 草案（未入册）
-    rulings/agent-runtime-draft.md
+  （法源在仓根 core/mathematical-model/agent-runtime.toml——runtime 读法、不带法）
   tests/test_mvp.py       正例 5 + 负例 11 + 端口/守卫 4
   API.md                  对外接口冻结版
   .sessions/              运行时数据（gitignore）

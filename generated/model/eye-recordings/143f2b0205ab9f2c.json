@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:a30b4ba7ede41c0a",
+  "raw": "{\"nominations\":[{\"fid\":\"EVI-03\",\"why\":\"状态只存证据引用不存正文，与账上只留上下文版本号、按号回查当时内容同构：用引用/版本号指向内容而非内联正文。\"},{\"fid\":\"RT-12\",\"why\":\"处置转移留痕且痕可重放，与每轮上下文留版本号且事后可回查同构：事件发生即留下可复现的痕迹。\"},{\"fid\":\"TID-07\",\"why\":\"重放账本可判定合拢，与按账本版本号可查当时上下文同构：借账本回溯历史状态。\"}]}",
+  "response_hash": "rh:143f2b0205ab9f2c",
+  "usage_tokens": 8539
+}

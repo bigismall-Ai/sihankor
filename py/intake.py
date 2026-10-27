@@ -49,7 +49,7 @@ BOOK = {
     "TID": "tide-transaction.toml", "THM": "tide-transaction.toml",
     "GRA": "tide-transaction.toml", "AUD": "tide-transaction.toml",
     "RT": "roundtrip-closure.toml", "INT": "intent.toml",
-    "EVI": "evidence.toml", "CTX": "context.toml",
+    "EVI": "evidence.toml", "CTX": "context.toml", "AGT": "agent-runtime.toml",
 }
 
 
@@ -282,7 +282,14 @@ def write_draft(draft: dict, info: dict) -> None:
         if c.get("assign"):
             witness.append("[case.assign]")
             for k, v in c["assign"].items():
-                witness.append(f'{k} = "{v}"')
+                if isinstance(v, bool):
+                    witness.append(f'{k} = ' + str(v).lower())
+                elif isinstance(v, (list, tuple)):
+                    witness.append(f'{k} = [' + ", ".join(f'"{x}"' for x in v) + ']')
+                elif isinstance(v, (int, float)):
+                    witness.append(f'{k} = {v}')
+                else:
+                    witness.append(f'{k} = "{v}"')
         if c.get("domains"):
             witness.append("[case.domains]")
             for k, v in c["domains"].items():

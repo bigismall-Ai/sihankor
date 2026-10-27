@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:ef1d462b20e1d502",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-07\", \"why\": \"同构于「交接不扩权」：交给子代理的上下文不得超出父代理已有加显式共享，正如子代理工具面必须是父代理工具面的子集。\"}]}",
+  "response_hash": "rh:65570965fc93ba3d",
+  "usage_tokens": 4715
+}

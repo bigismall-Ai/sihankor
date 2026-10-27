@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:937b140e8b1a5596",
+  "raw": "{\"nominations\": [{\"fid\": \"CTX-12\", \"why\": \"上游依赖一变下游即陈旧，等价于父状态一变所有子任务一并失效的传播结构。\"}, {\"fid\": \"TID-01\", \"why\": \"改动沿正向闭包波及全部后代，正是叫停父任务时撤销传播到每个子任务的同构。\"}, {\"fid\": \"TID-06\", \"why\": \"整体不成立时全部步骤一并退回，对应父任务撤销时所有子任务一起取消的级联回滚结构。\"}]}",
+  "response_hash": "rh:2bd5c86034728431",
+  "usage_tokens": 6606
+}

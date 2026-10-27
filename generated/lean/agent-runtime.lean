@@ -1,0 +1,130 @@
+/-
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 13 条
+
+  目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
+  骨架零件（只保类型，不表达语义）：
+    U : Type                     —— 统一论域（参数与返回值同型）
+    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
+    uNum : Nat → U               —— 数字字面量进论域
+    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
+    boolOf : Prop → U            —— 谓词落到项位的过桥
+    uBool : U → Prop             —— 项落到布尔位的过桥
+    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
+    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
+
+  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
+        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
+
+  本册改写/降级 4 处（逐条注释在公理上方）：
+    · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
+    · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+-/
+
+set_option autoImplicit false
+
+-- ── 骨架零件 ──────────────────────────────────────────────
+axiom U : Type
+axiom Mem : U → U → Prop
+axiom Subset : U → U → Prop
+axiom Pair : U → U → U
+axiom uAdd : U → U → U
+axiom uLe : U → U → Prop
+
+-- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+axiom L : U
+axiom budget : U → U
+axiom cancelled : U → Prop
+axiom charter : U → U
+axiom child : U → U → Prop
+axiom committed : U → Prop
+axiom ctx : U → U → U
+axiom ctx_recorded : U → U → Prop
+axiom ctx_version : U → U → U
+axiom declared : U → Prop
+axiom delegate : U → U → Prop
+axiom effect : U → Prop
+axiom invoked : U → U → Prop
+axiom max_turns : U → U
+axiom push_tool : U → Prop
+axiom rec : U → U
+axiom ref : U → U
+axiom resolvable : U → Prop
+axiom responded_tokens : U → U → U
+axiom signed : U → U → Prop
+axiom signed_tree : U → U
+axiom spent : U → U → U
+axiom start : U → Prop
+axiom tokens : U → U
+axiom tools : U → U
+axiom tree : U → U
+axiom turn : U → U → Prop
+axiom turns : U → U
+
+-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
+
+-- [AGT-01] 代理必有章程
+--   原文：start(a) → declared(charter(a))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_01 (a : U) : ((start a) → (declared (charter a)))
+
+-- [AGT-02] 工具必在铭牌
+--   原文：invoked(a, d) → declared(d)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_02 (a d : U) : ((invoked a d) → (declared d))
+
+-- [AGT-04] 上下文钉版
+--   原文：turn(a, t) → declared(ctx_version(a, t))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_04 (a t : U) : ((turn a t) → (declared (ctx_version a t)))
+
+-- [AGT-05] 委派不扩权
+--   原文：delegate(a, b) → tools(b) ⊆ tools(a)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_05 (a b : U) : ((delegate a b) → (Subset (tools b) (tools a)))
+
+-- [AGT-06] 预算不可越
+--   原文：spent(a, t) ≤ budget(a)
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_AGT_06 (a t : U) : (uLe (spent a t) (budget a))
+
+-- [AGT-07] 轮数有上限
+--   原文：turns(a) ≤ max_turns(a)
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_AGT_07 (a : U) : (uLe (turns a) (max_turns a))
+
+-- [AGT-08] 取消必传播
+--   原文：cancelled(p) → ∀ c . child(c, p) → cancelled(c)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_08 (p : U) : ((cancelled p) → (∀ c : U, ((child c p) → (cancelled c))))
+
+-- [AGT-10] 副作用须人签
+--   原文：effect(d) ∧ invoked(a, d) → ∃ s . signed(s, d)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_10 (d a : U) : ((And (effect d) (invoked a d)) → (∃ s : U, (signed s d)))
+
+-- [AGT-11] 提交绑树
+--   原文：committed(c) → tree(c) = signed_tree(c)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_11 (c : U) : ((committed c) → (Eq (tree c) (signed_tree c)))
+
+-- [AGT-12] 不推远程
+--   原文：¬∃ p . push_tool(p)
+axiom F_AGT_12 : (Not (∃ p : U, (push_tool p)))
+
+-- [AGT-13] 上下文只记引用
+--   原文：ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ref (ctx a t))))
+
+-- [AGT-14] 花费按上下文复算
+--   原文：spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)
+--   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
+axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (tokens (ctx a t)) (responded_tokens a t)))
+
+-- [AGT-03] 每步必入账
+--   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec e) (Pair a d)))))

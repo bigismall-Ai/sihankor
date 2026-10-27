@@ -5982,6 +5982,210 @@
  ],
  "formulas": [
   {
+   "book": "agent-runtime",
+   "canon": "start(a) → declared(charter(a))",
+   "canon_free": "start(qfv0) → declared(charter(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "start(a) → declared(charter(a))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "start(a) → declared(charter(a))",
+   "fact_id": "AGT-01",
+   "identity": "si:4f9c71d5e2fcc0e9",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "invoked(a, d) → declared(d)",
+   "canon_free": "invoked(qfv0, qfv1) → declared(qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "invoked(a, d) → declared(d)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "invoked(a, d) → declared(d)",
+   "fact_id": "AGT-02",
+   "identity": "si:80a59e99584209d3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "turn(a, t) → declared(ctx_version(a, t))",
+   "canon_free": "turn(qfv0, qfv1) → declared(ctx_version(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "turn(a, t) → declared(ctx_version(a, t))|4779a0459396e810|si:0ce4df5c054cecf3",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-04"
+   ],
+   "expression": "turn(a, t) → declared(ctx_version(a, t))",
+   "fact_id": "AGT-04",
+   "identity": "si:4083a329dd0c9bda",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "delegate(a, b) → (tools(b) ⊆ tools(a))",
+   "canon_free": "delegate(qfv0, qfv1) → (tools(qfv1) ⊆ tools(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "delegate(a, b) → (tools(b) ⊆ tools(a))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "delegate(a, b) → tools(b) ⊆ tools(a)",
+   "fact_id": "AGT-05",
+   "identity": "si:243c2b2f64c4d35b",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "spent(a, t) ≤ budget(a)",
+   "canon_free": "spent(qfv0, qfv1) ≤ budget(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "spent(a, t) ≤ budget(a)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "spent(a, t) ≤ budget(a)",
+   "fact_id": "AGT-06",
+   "identity": "si:86128e8bbe1ec777",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "turns(a) ≤ max_turns(a)",
+   "canon_free": "turns(qfv0) ≤ max_turns(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "turns(a) ≤ max_turns(a)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "turns(a) ≤ max_turns(a)",
+   "fact_id": "AGT-07",
+   "identity": "si:2c3615a590fca99f",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "cancelled(p) → (∀ q0 . child(q0, p) → cancelled(q0))",
+   "canon_free": "cancelled(qfv0) → (∀ q0 . child(q0, qfv0) → cancelled(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "cancelled(p) → (∀ q0 . child(q0, p) → cancelled(q0))|e96da0109dbe5a36",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "cancelled(p) → ∀ c . child(c, p) → cancelled(c)",
+   "fact_id": "AGT-08",
+   "identity": "si:bfce646d3b75203a",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "(effect(d) ∧ invoked(a, d)) → (∃ q0 . signed(q0, d))",
+   "canon_free": "(effect(qfv0) ∧ invoked(qfv1, qfv0)) → (∃ q0 . signed(q0, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(effect(d) ∧ invoked(a, d)) → (∃ q0 . signed(q0, d))|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "effect(d) ∧ invoked(a, d) → ∃ s . signed(s, d)",
+   "fact_id": "AGT-10",
+   "identity": "si:3d6b2f744b31bd50",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "committed(c) → (tree(c) = signed_tree(c))",
+   "canon_free": "committed(qfv0) → (tree(qfv0) = signed_tree(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "committed(c) → (tree(c) = signed_tree(c))|aef5b2932f9f23be",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "committed(c) → tree(c) = signed_tree(c)",
+   "fact_id": "AGT-11",
+   "identity": "si:b302d74b631b6214",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "¬(∃ q0 . push_tool(q0))",
+   "canon_free": "¬(∃ q0 . push_tool(q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "¬(∃ q0 . push_tool(q0))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "¬∃ p . push_tool(p)",
+   "fact_id": "AGT-12",
+   "identity": "si:4f86fe6405fcda46",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))",
+   "canon_free": "ctx_recorded(qfv0, qfv1) → resolvable(ref(ctx(qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))|5252bdfd5ae48665",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))",
+   "fact_id": "AGT-13",
+   "identity": "si:bf165b4c01302b28",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "spent(a, t) = (tokens(ctx(a, t)) + responded_tokens(a, t))",
+   "canon_free": "spent(qfv0, qfv1) = (tokens(ctx(qfv0, qfv1)) + responded_tokens(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "spent(a, t) = (tokens(ctx(a, t)) + responded_tokens(a, t))|4779a0459396e810|si:301c351aaedaeab9",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-10"
+   ],
+   "expression": "spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)",
+   "fact_id": "AGT-14",
+   "identity": "si:01ac90943aa2eec0",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "invoked(a, d) → (∃ q0 . (q0 ∈ L) ∧ (rec(q0) = (a, d)))",
+   "canon_free": "invoked(qfv0, qfv1) → (∃ q0 . (q0 ∈ qfv2) ∧ (rec(q0) = (qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "invoked(a, d) → (∃ q0 . (q0 ∈ L) ∧ (rec(q0) = (a, d)))|e96da0109dbe5a36|si:93a83cb6190953e3",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [
+    "ONT-22"
+   ],
+   "expression": "invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)",
+   "fact_id": "AGT-03",
+   "identity": "si:2b79c18b69845b91",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "context",
    "canon": "ctx(a, t) = assemble(sections(a, t))",
    "canon_free": "ctx(qfv0, qfv1) = assemble(sections(qfv0, qfv1))",
@@ -7800,7 +8004,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 111,
+  "formulas": 124,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

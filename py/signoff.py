@@ -871,6 +871,22 @@ def _why_floor(why: str, pol: dict) -> bool:
     return any(w in why for w in pol["neighbors"]["structural_words"])
 
 
+
+def _deterministic_eyes(eyes_mod):
+    """审计/收签的重算面：只开确定性眼（定排者＋deterministic 提名者）。
+
+    锚定眼（LLM）不参与现场重算——它按录音对表（RUL eye-socket：deterministic 眼现场
+    重算、anchored 眼读录音）。否则每跑一次复核就多一套现场提名，热集不可复现。
+    """
+    epol = eyes_mod.load_policy()
+    ids = [epol["policy"]["ranker"]]
+    for eid in epol["policy"]["nominators"]:
+        row = eyes_mod.REGISTRY.get(eid)
+        if row is not None and row.determinism == "deterministic":
+            ids.append(eid)
+    return eyes_mod.open_eyes(select=ids)
+
+
 def _recompute_neighbors(doc: dict, pol: dict, face: dict | None = None,
                          snap: dict | None = None,
                          session=None) -> dict[str, dict]:
@@ -1024,7 +1040,9 @@ def sign_packet(packet_hash: str, by: str, reason: str,
     if (isinstance(nb, dict) and nb.get("sim") is not None
             and doc["policy"].get("version") == pol["_version"]):
         stored_hot = _packet_hot(nb, pol)
-        recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
+        import eyes as eyes_mod  # noqa: PLC0415  重算只用确定性眼（锚定眼按录音对表）
+        recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap,
+                                          session=_deterministic_eyes(eyes_mod))
         recomputed_hot: dict[str, dict] = {}
         for _fid, row in recomputed.items():
             for fid, h in {h.get("fid"): h for h in row.get("hot", [])
@@ -1281,9 +1299,11 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
             problems.append(f"事件 {tag} 包内动血条目 {fid} 已不在册——审计无从重算"
                             f"（fail-closed：删公式走 D5 裁定并先了结本签）")
             return problems
-    recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap)
-    # —— deterministic 眼现场重算对表 ——
-    recompute_twice = _recompute_neighbors(doc, pol, face=face, snap=snap)
+    recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap,
+                                      session=_deterministic_eyes(eyes_mod))
+    # —— deterministic 眼现场重算对表（锚定眼按录音对表，不参与现场重算）——
+    recompute_twice = _recompute_neighbors(doc, pol, face=face, snap=snap,
+                                           session=_deterministic_eyes(eyes_mod))
     if eyes_mod.canon(recomputed) != eyes_mod.canon(recompute_twice):
         problems.append(f"事件 {tag} 确定眼双跑 diff 非零（定排者/剧本眼非确定——底线被破）")
     for row in nb.get("by_fact", []):
@@ -1956,11 +1976,13 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         hot_map.update({h["fid"]: h for h in row.get("hot", [])
                         if isinstance(h, dict) and h.get("fid")})
     hot_fids = sorted(hot_map)
-    rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 居热集首名，前 3 名入热集）",
-        cls_hot["tier"] == "D1" and hot_fids[0] == "GRA-02"
-        and len(hot_fids) == min(pol["neighbors"]["hot_topk"],
-                                 len(packet_hot["neighbors"]["by_fact"][0]["entries"])),
-        f"hot={hot_fids}")
+    entries_hot = packet_hot["neighbors"]["by_fact"][0]["entries"]
+    rank_top = set(_hot_entries(entries_hot, pol["neighbors"]["hot_topk"],
+                                pol["neighbors"]["floor_sim"]))
+    top1 = max(entries_hot, key=lambda e: float(e["sim"]))["fid"] if entries_hot else ""
+    rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 居首名，定排者前 3 名必入热集）",
+        cls_hot["tier"] == "D1" and top1 == "GRA-02" and rank_top <= set(hot_fids),
+        f"hot={hot_fids} top3={sorted(rank_top)} top1={top1}")
     hot_all = hot_disps(packet_hot)
     hot_others = [d for d in hot_all if d["fid"] != "GRA-02"]
     with tempfile.TemporaryDirectory() as td:
@@ -2179,14 +2201,14 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
     # 验收硬标准一（AGT-13 逼出 EVI-03 进必处置清单）：内存造 AGT-13 新增 → D1 包热集必含 EVI-03（via 提名者），
     # 且 EVI-03 不在定排者前 k（追加提名真起作用）；eye-llm-judge 缺席如实记。
     after_agt13 = copy.deepcopy(before)
-    after_agt13["facts"]["AGT-13"] = {
+    after_agt13["facts"]["AGT-91"] = {
         "expression": "record(ctx(a, t)) → cited(ctx(a, t))", "axiom_context": [],
         "derived_from": [], "identity": "si:" + "1" * 16, "tier": "alpha_normalized",
         "label": "上下文只记引用",
         "gloss": "上下文箱里的大块内容换成可解指针与短预览，全文原文放物件库。"}
     cls_agt13 = classify(before, after_agt13, pol)
     packet_agt13 = build_packet(before, after_agt13, cls_agt13, pol)
-    row13 = next(r for r in packet_agt13["neighbors"]["by_fact"] if r["fact_id"] == "AGT-13")
+    row13 = next(r for r in packet_agt13["neighbors"]["by_fact"] if r["fact_id"] == "AGT-91")
     hot13 = {h["fid"]: h for h in row13["hot"]}
     rec("验收硬标准一·AGT-13 逼出 EVI-03 进必处置清单（提名者在 n-gram 榜单外追加提名真起作用）",
         cls_agt13["tier"] == "D1" and "EVI-03" in hot13
@@ -2201,12 +2223,12 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             eyes13["eye-llm-judge"].get("reason", "present"))
     # 验收硬标准二（AGT-14 sanity）：定排者榜首仍 CTX-10（行为不变——冻结组 FS-2 另证，包面再证一手）
     after_agt14 = copy.deepcopy(before)
-    after_agt14["facts"]["AGT-14"] = {
+    after_agt14["facts"]["AGT-92"] = {
         "expression": "cost(ctx(a, t)) = spent(a, t)", "axiom_context": [],
         "derived_from": [], "identity": "si:" + "2" * 16, "tier": "alpha_normalized",
         "label": "花费按上下文复算", "gloss": "代理每轮花费可按上下文复算，不靠自报。"}
     packet_agt14 = build_packet(before, after_agt14, classify(before, after_agt14, pol), pol)
-    row14 = next(r for r in packet_agt14["neighbors"]["by_fact"] if r["fact_id"] == "AGT-14")
+    row14 = next(r for r in packet_agt14["neighbors"]["by_fact"] if r["fact_id"] == "AGT-92")
     rec("验收硬标准二·AGT-14 仍被定排者榜首命中（CTX-10，n-gram 行为不变）",
         row14["entries"] and row14["entries"][0]["fid"] == "CTX-10",
         f"榜首 {row14['entries'][0]['fid'] if row14['entries'] else '∅'}")
@@ -2219,7 +2241,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             json.dumps(packet_agt13, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8")
         led = td / "signoffs.ndjson"
-        why13 = "量化论域不同：AGT-13 立的是上下文域引用化，EVI-03 是证据状态域——同构跨域非同一断言"
+        why13 = "量化论域不同：AGT-91 立的是上下文域引用化，EVI-03 是证据状态域——同构跨域非同一断言"
         r13 = sign_packet(packet_agt13["packet_hash"], by="夹具签名人", reason="AGT-13 收签",
                           ledger_path=led, policy=pol, packet_dir=store, snap=after_agt13,
                           dispositions=hot_disps(packet_agt13, why=why13))
@@ -2235,7 +2257,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("验收硬标准一·缺 EVI-03 处置即拒签（追加提名把 EVI-03 钉进必处置清单）",
             r13_no["decision"] == "REFUSED" and "EVI-03" in r13_no.get("reason", ""),
             r13_no.get("reason", ""))
-        face13 = _neighbors_face_from(after_agt13, exclude=frozenset({"AGT-13"}))
+        face13 = _neighbors_face_from(after_agt13, exclude=frozenset({"AGT-91"}))
         p13, _st13 = check(led, pol, store, is_committed=lambda _rel: False,
                            audit_face=face13, audit_snap=after_agt13)
         rec("红线六正例·眼睛面包审计回放零红（清单齐、确定眼对表、anchored 缺席如实）",
@@ -2247,8 +2269,8 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         td = Path(td)
         store = td / "signoff-packets"
         store.mkdir(parents=True, exist_ok=True)
-        face13 = _neighbors_face_from(after_agt13, exclude=frozenset({"AGT-13"}))
-        why13 = "量化论域不同：AGT-13 立的是上下文域引用化，EVI-03 是证据状态域——同构跨域非同一断言"
+        face13 = _neighbors_face_from(after_agt13, exclude=frozenset({"AGT-91"}))
+        why13 = "量化论域不同：AGT-91 立的是上下文域引用化，EVI-03 是证据状态域——同构跨域非同一断言"
 
         def _rehash(pk: dict) -> dict:
             pk["basis"]["neighbors_digest"] = "nb:" + sha16(_canon(pk["neighbors"]))

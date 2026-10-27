@@ -1,0 +1,61 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-11-a"
+fact = "AGT-11"
+expected = true
+note = "提交的树与签核树一致。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "committed"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "tree"
+args = ["c1"]
+value = "t1"
+[[case.fn]]
+name = "signed_tree"
+args = ["c1"]
+value = "t1"
+
+[[case]]
+id = "C-AGT-11-b"
+fact = "AGT-11"
+expected = false
+note = "提交的树与签核树不一致。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "committed"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "tree"
+args = ["c1"]
+value = "t2"
+[[case.fn]]
+name = "signed_tree"
+args = ["c1"]
+value = "t1"
+
+[[case]]
+id = "C-AGT-11-c"
+fact = "AGT-11"
+expected = true
+note = "没提交，不受约束。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "committed"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "tree"
+args = ["c1"]
+value = "t2"
+[[case.fn]]
+name = "signed_tree"
+args = ["c1"]
+value = "t1"

@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-13-a"
+fact = "AGT-13"
+expected = true
+note = "引用可解。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx_recorded"
+args = ["a1", "t1"]
+value = true
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "ref"
+args = ["c1"]
+value = "r1"
+[[case.fn]]
+name = "resolvable"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-AGT-13-b"
+fact = "AGT-13"
+expected = false
+note = "引用指空。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx_recorded"
+args = ["a1", "t1"]
+value = true
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "ref"
+args = ["c1"]
+value = "r1"
+[[case.fn]]
+name = "resolvable"
+args = ["r1"]
+value = false
+
+[[case]]
+id = "C-AGT-13-c"
+fact = "AGT-13"
+expected = true
+note = "没入账，不受约束。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx_recorded"
+args = ["a1", "t1"]
+value = false
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "ref"
+args = ["c1"]
+value = "r1"
+[[case.fn]]
+name = "resolvable"
+args = ["r1"]
+value = false

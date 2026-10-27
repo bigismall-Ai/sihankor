@@ -1,0 +1,75 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-08-a"
+fact = "AGT-08"
+expected = true
+note = "父撤了，子都撤。"
+[case.assign]
+p = "p1"
+[case.domains]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "cancelled"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "child"
+args = ["c1", "p1"]
+value = true
+[[case.fn]]
+name = "child"
+args = ["c2", "p1"]
+value = false
+[[case.fn]]
+name = "cancelled"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "cancelled"
+args = ["c2"]
+value = false
+
+[[case]]
+id = "C-AGT-08-b"
+fact = "AGT-08"
+expected = false
+note = "父撤了，有子没撤。"
+[case.assign]
+p = "p1"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "cancelled"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "child"
+args = ["c1", "p1"]
+value = true
+[[case.fn]]
+name = "cancelled"
+args = ["c1"]
+value = false
+
+[[case]]
+id = "C-AGT-08-c"
+fact = "AGT-08"
+expected = true
+note = "父没撤，子不受约束。"
+[case.assign]
+p = "p1"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "cancelled"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "child"
+args = ["c1", "p1"]
+value = true
+[[case.fn]]
+name = "cancelled"
+args = ["c1"]
+value = false

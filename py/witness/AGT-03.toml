@@ -1,0 +1,61 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-03-a"
+fact = "AGT-03"
+expected = true
+note = "账本里有一条对应记录。"
+[case.assign]
+a = "a1"
+d = "d1"
+L = ["e1", "e2"]
+[case.domains]
+e = ["e1", "e2"]
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+[[case.fn]]
+name = "rec"
+args = ["e1"]
+value = ["a1", "d1"]
+[[case.fn]]
+name = "rec"
+args = ["e2"]
+value = ["a2", "d2"]
+
+[[case]]
+id = "C-AGT-03-b"
+fact = "AGT-03"
+expected = false
+note = "账本里没有对应记录。"
+[case.assign]
+a = "a1"
+d = "d1"
+L = ["e2"]
+[case.domains]
+e = ["e2"]
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+[[case.fn]]
+name = "rec"
+args = ["e2"]
+value = ["a2", "d2"]
+
+[[case]]
+id = "C-AGT-03-c"
+fact = "AGT-03"
+expected = true
+note = "没调用，不要求记录。"
+[case.assign]
+a = "a1"
+d = "d1"
+L = []
+[case.domains]
+e = []
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = false
