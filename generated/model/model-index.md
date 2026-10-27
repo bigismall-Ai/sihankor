@@ -1,4 +1,4 @@
-<!-- source: ledger@b12d1d7ac8333425 -->
+<!-- source: ledger@c43a975ffa775a9f -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -14,6 +14,12 @@
 - AGT-12｜不推远程｜alpha_normalized｜`¬∃ p . push_tool(p)`｜人话：运行时根本没有推远程这件工具，想推也调不到。｜公理：AX-CANON-SUBSET｜回指：←M-130
 - AGT-13｜上下文只记引用｜alpha_normalized｜`ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))`｜人话：账上只留版本与引用，引用必须指得到原文。｜公理：AX-HASH、AX-APPEND｜回指：←M-131
 - AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
+- ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
+- ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
+- ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147
+- ANC-04｜判定三值闭集｜alpha_normalized｜`anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine`｜人话：链判定只有收下、退回、隔离三值。｜公理：AX-CANON-SUBSET｜回指：←M-148
+- ANC-05｜隔离带复核与期限｜alpha_normalized｜`anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)`｜人话：隔离必带复核条件与期限，过期即退。｜公理：AX-HASH｜回指：←M-149
+- ANC-06｜一边拒整链退｜alpha_normalized｜`(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject`｜人话：链上任一边不过，整链就退回。｜公理：AX-CANON-SUBSET｜回指：←M-150
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
 - AUD-02｜结构孤儿｜alpha_normalized｜`orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach`｜人话：在册却没人用的，是影子。｜公理：AX-PAIRING｜回指：←M-074
 - AUD-03｜死边｜alpha_normalized｜`dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)`｜人话：挂了名从没跑过的边。｜公理：AX-PAIRING｜回指：←M-075

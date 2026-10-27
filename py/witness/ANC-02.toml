@@ -1,0 +1,45 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-ANC-02-a"
+fact = "ANC-02"
+expected = true
+note = "边连两锚点，前后置契约都在。"
+[case.assign]
+e = "e1"
+x = "a1"
+y = "a2"
+[[case.fn]]
+name = "anchor.link"
+args = ["e1", "a1", "a2"]
+value = true
+[[case.fn]]
+name = "anchor.pre.on"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.post.on"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-ANC-02-b"
+fact = "ANC-02"
+expected = false
+note = "边在链上却没挂后置契约，必假。"
+[case.assign]
+e = "e1"
+x = "a1"
+y = "a2"
+[[case.fn]]
+name = "anchor.link"
+args = ["e1", "a1", "a2"]
+value = true
+[[case.fn]]
+name = "anchor.pre.on"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.post.on"
+args = ["e1"]
+value = false

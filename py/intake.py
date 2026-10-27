@@ -50,6 +50,7 @@ BOOK = {
     "GRA": "tide-transaction.toml", "AUD": "tide-transaction.toml",
     "RT": "roundtrip-closure.toml", "INT": "intent.toml",
     "EVI": "evidence.toml", "CTX": "context.toml", "AGT": "agent-runtime.toml",
+    "ANC": "anchor-algebra.toml",
 }
 
 

@@ -1,0 +1,32 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表，照 INT-02 口径）。
+
+[[case]]
+id = "C-ANC-04-a"
+fact = "ANC-04"
+expected = true
+note = "判值落在三档里的「收下」。"
+[case.assign]
+L = "L1"
+"anchor.accept" = "accept"
+"anchor.reject" = "reject"
+"anchor.quarantine" = "quarantine"
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "accept"
+
+[[case]]
+id = "C-ANC-04-b"
+fact = "ANC-04"
+expected = false
+note = "判值冒出第四档「再议」：三值被破，必假。"
+[case.assign]
+L = "L1"
+"anchor.accept" = "accept"
+"anchor.reject" = "reject"
+"anchor.quarantine" = "quarantine"
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "maybe"

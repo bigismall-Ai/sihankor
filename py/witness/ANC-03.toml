@@ -1,0 +1,65 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-ANC-03-a"
+fact = "ANC-03"
+expected = true
+note = "五查全真、边过关，等价成立。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "anchor.pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.fits"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.pre.holds"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.post.holds"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.phi.ok"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.eps.ok"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-ANC-03-b"
+fact = "ANC-03"
+expected = false
+note = "口型对不上却判过关：左真右假，必假。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "anchor.pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.fits"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "anchor.pre.holds"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.post.holds"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.phi.ok"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.eps.ok"
+args = ["e1"]
+value = true

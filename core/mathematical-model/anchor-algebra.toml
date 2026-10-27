@@ -1,0 +1,65 @@
+# 锚点代数（anchor-algebra）——运行时锚点链的最小条款：五元组、边契约、统一判定 D。
+# 法源：docs/ANCHOR-DESIGN.md §2.3 形式定义草案（阶段 0 只立最小条款，细化随阶段逐批入册，
+#   防 R2 过早锁死）；差距背景 docs/ANCHOR-GAP-ANALYSIS.md。已具备的底座件（潮汐全成或全退、
+#   判退即回滚、证据三值等）不重复立法，只以 derived_from 挂血缘。
+# 裁定落位：新立第 9 本册（ANCHOR-DESIGN 待决策 D1 建议案）；类型走签名代数＋边挂谓词契约
+#   （D2 选型，不引入细化类型）。编号不补不重排（intent-dock-1 同款规矩）。
+# 编号留空：ANC-07（拒绝留痕）——probe 撞墙：拒绝一等已由 GRA-12（判退即回滚）＋
+#   网关 tool.rejected 落账＋CTX-03 留痕族覆盖（差距分析 §2.5「已具备」），照 AGT-09
+#   撤件先例不入册，编号不补不重排；查重实录见锚点立法批提交信息。
+# 符号一律 anchor. 前缀避撞；零元常量 anchor.accept／anchor.reject／anchor.quarantine
+#   照 intent.C 口径（kind=function、arity=0、以裸名出现）。
+# 五元各元的底座落位指针（对表 ANCHOR-DESIGN §2.2 映射表）：τ＝口型（ONT-01/04）、
+#   S＝公理上下文子集＋词册域、φ＝确定性 fail-closed 判定算子（门/求值器）、
+#   ε＝分型证据引用集（EVI 族）、θ＝可校准参数子集（修订链承载）。
+# schema 同他册：fact_id／semantic_label／expression／axiom_context／gloss。
+
+[model]
+name = "anchor-algebra"
+
+[[formula]]
+fact_id = "ANC-01"
+semantic_label = "锚点五元齐"
+expression = "anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)"
+gloss = "锚点在册，当且仅当五个字段齐备。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-02"
+semantic_label = "边携带契约"
+expression = "anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)"
+gloss = "链上相邻锚点的边，必带前置后置契约。"
+derived_from = ["ONT-04"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-03"
+semantic_label = "逐边五查"
+expression = "anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)"
+gloss = "边上五查全过，这条边才算过关。"
+derived_from = ["TID-10", "TID-11", "TID-12"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-04"
+semantic_label = "判定三值闭集"
+expression = "anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine"
+gloss = "链判定只有收下、退回、隔离三值。"
+derived_from = ["EVI-01", "GRA-12"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ANC-05"
+semantic_label = "隔离带复核与期限"
+expression = "anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)"
+gloss = "隔离必带复核条件与期限，过期即退。"
+derived_from = ["GRA-13", "ANC-04"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "ANC-06"
+semantic_label = "一边拒整链退"
+expression = "(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject"
+gloss = "链上任一边不过，整链就退回。"
+derived_from = ["ANC-03", "TID-06"]
+axiom_context = ["AX-CANON-SUBSET"]

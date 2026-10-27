@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "query_hash": "qh:740902da0e2d3e0e",
+  "raw": "{\"nominations\": [{\"fid\": \"ONT-10\", \"why\": \"组件成立当且仅当计划、参数、验收三件齐备缺一不可，同锚点在册当且仅当五元齐备的元组完整性结构同构。\"}, {\"fid\": \"NPL-01\", \"why\": \"铭牌身份由口、规格、出处三格固定构成，同锚点由固定字段集合齐备构成的元组结构同构。\"}, {\"fid\": \"EVI-03\", \"why\": \"状态里的证据只存指向底座的引用而不存正文，同锚点各元以落位指针登记而不内嵌正文的引用结构同构。\"}]}",
+  "response_hash": "rh:cb94d9e8fdb042f4",
+  "usage_tokens": 11683
+}

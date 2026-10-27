@@ -1,0 +1,65 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-ANC-01-a"
+fact = "ANC-01"
+expected = true
+note = "五元全落位、在册，双向都成立。"
+[case.assign]
+x = "a1"
+[[case.fn]]
+name = "anchor.registered"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.tau"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.sem"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.phi"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.eps"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.theta"
+args = ["a1"]
+value = true
+
+[[case]]
+id = "C-ANC-01-b"
+fact = "ANC-01"
+expected = false
+note = "证据元缺位却算在册：等价不成立，必假。"
+[case.assign]
+x = "a1"
+[[case.fn]]
+name = "anchor.registered"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.tau"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.sem"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.phi"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "anchor.eps"
+args = ["a1"]
+value = false
+[[case.fn]]
+name = "anchor.theta"
+args = ["a1"]
+value = true

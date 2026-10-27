@@ -6186,6 +6186,111 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "anchor-algebra",
+   "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
+   "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)",
+   "fact_id": "ANC-01",
+   "identity": "si:0e521f15021357bf",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "anchor.link(e, x, y) → (anchor.pre.on(e) ∧ anchor.post.on(e))",
+   "canon_free": "anchor.link(qfv0, qfv1, qfv2) → (anchor.pre.on(qfv0) ∧ anchor.post.on(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "anchor.link(e, x, y) → (anchor.pre.on(e) ∧ anchor.post.on(e))|7718a555916453cb|si:6d56bb3d31f488b1",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "ONT-04"
+   ],
+   "expression": "anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)",
+   "fact_id": "ANC-02",
+   "identity": "si:be8be527b2bc7d67",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "anchor.pass(e) ⟺ ((((anchor.fits(e) ∧ anchor.pre.holds(e)) ∧ anchor.post.holds(e)) ∧ anchor.phi.ok(e)) ∧ anchor.eps.ok(e))",
+   "canon_free": "anchor.pass(qfv0) ⟺ ((((anchor.fits(qfv0) ∧ anchor.pre.holds(qfv0)) ∧ anchor.post.holds(qfv0)) ∧ anchor.phi.ok(qfv0)) ∧ anchor.eps.ok(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "anchor.pass(e) ⟺ ((((anchor.fits(e) ∧ anchor.pre.holds(e)) ∧ anchor.post.holds(e)) ∧ anchor.phi.ok(e)) ∧ anchor.eps.ok(e))|7718a555916453cb|si:7d722f722893d8f7|si:981da198de0856f0|si:e053e79e624af7c4",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "TID-10",
+    "TID-11",
+    "TID-12"
+   ],
+   "expression": "anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)",
+   "fact_id": "ANC-03",
+   "identity": "si:1d3091c1af7add61",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "((anchor.verdict(L) = anchor.accept) ∨ (anchor.verdict(L) = anchor.reject)) ∨ (anchor.verdict(L) = anchor.quarantine)",
+   "canon_free": "((anchor.verdict(qfv0) = qfv1) ∨ (anchor.verdict(qfv0) = qfv2)) ∨ (anchor.verdict(qfv0) = qfv3)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((anchor.verdict(L) = anchor.accept) ∨ (anchor.verdict(L) = anchor.reject)) ∨ (anchor.verdict(L) = anchor.quarantine)|7718a555916453cb|si:511d6f9e6c8abd8d|si:7b4e6ce0246af902",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "EVI-01",
+    "GRA-12"
+   ],
+   "expression": "anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine",
+   "fact_id": "ANC-04",
+   "identity": "si:eb0b44010a37a83c",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "(anchor.verdict(L) = anchor.quarantine) → ((anchor.review.on(L) ∧ anchor.expiry.on(L)) ∧ (anchor.expired(L) → (anchor.verdict(L) = anchor.reject)))",
+   "canon_free": "(anchor.verdict(qfv0) = qfv1) → ((anchor.review.on(qfv0) ∧ anchor.expiry.on(qfv0)) ∧ (anchor.expired(qfv0) → (anchor.verdict(qfv0) = qfv2)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(anchor.verdict(L) = anchor.quarantine) → ((anchor.review.on(L) ∧ anchor.expiry.on(L)) ∧ (anchor.expired(L) → (anchor.verdict(L) = anchor.reject)))|4779a0459396e810|si:52247b7062c94f26|si:eb0b44010a37a83c",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "GRA-13",
+    "ANC-04"
+   ],
+   "expression": "anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)",
+   "fact_id": "ANC-05",
+   "identity": "si:24ee2b8e0814ffa8",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "anchor-algebra",
+   "canon": "(∃ q0 . (q0 ∈ anchor.edge.all(L)) ∧ (¬anchor.pass(q0))) → (anchor.verdict(L) = anchor.reject)",
+   "canon_free": "(∃ q0 . (q0 ∈ anchor.edge.all(qfv0)) ∧ (¬anchor.pass(q0))) → (anchor.verdict(qfv0) = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(∃ q0 . (q0 ∈ anchor.edge.all(L)) ∧ (¬anchor.pass(q0))) → (anchor.verdict(L) = anchor.reject)|7718a555916453cb|si:1d3091c1af7add61|si:2edbb6dc9b88b3fa",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "ANC-03",
+    "TID-06"
+   ],
+   "expression": "(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject",
+   "fact_id": "ANC-06",
+   "identity": "si:c534021a8164f8fd",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "context",
    "canon": "ctx(a, t) = assemble(sections(a, t))",
    "canon_free": "ctx(qfv0, qfv1) = assemble(sections(qfv0, qfv1))",
@@ -8183,7 +8288,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 135,
+  "formulas": 141,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

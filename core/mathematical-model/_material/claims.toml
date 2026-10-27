@@ -1006,3 +1006,45 @@ text = "P9 的有限承重形（v5 §五定理、intent-dock-1 §四）：每步
 terms = []
 disposition = "derived"
 derived_to = ["INT-17"]
+
+[[claim]]
+id = "M-145"
+text = "锚点在册等价于口型、语义、判定、证据、参数五元齐备，各元给出底座落位指针。"
+terms = ["证据", "参数"]
+disposition = "derived"
+derived_to = ["ANC-01"]
+
+[[claim]]
+id = "M-146"
+text = "锚点链上相邻两锚点的边携带谓词级前置与后置契约，判定内核逐边求值。"
+terms = ["连线"]
+disposition = "derived"
+derived_to = ["ANC-02"]
+
+[[claim]]
+id = "M-147"
+text = "判定内核逐边求值：口型连接、前置、后置、判定算子、证据核验五查全过边才过关。"
+terms = ["验收", "证据"]
+disposition = "derived"
+derived_to = ["ANC-03"]
+
+[[claim]]
+id = "M-148"
+text = "链判定取值闭集为收下、退回、隔离三值，冒出第四值即违约。"
+terms = ["处置"]
+disposition = "derived"
+derived_to = ["ANC-04"]
+
+[[claim]]
+id = "M-149"
+text = "隔离态必须带复核条件与过期时限，过期按版本不等的陈旧口径机械转退回。"
+terms = ["陈旧", "版本"]
+disposition = "derived"
+derived_to = ["ANC-05"]
+
+[[claim]]
+id = "M-150"
+text = "链上任一边不过五查，整链判定即退回，不进执行。"
+terms = ["处置"]
+disposition = "derived"
+derived_to = ["ANC-06"]

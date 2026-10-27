@@ -1,0 +1,80 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表，照 INT-02 口径）。
+
+[[case]]
+id = "C-ANC-05-a"
+fact = "ANC-05"
+expected = true
+note = "隔离带复核带期限且未过期，三条款全守。"
+[case.assign]
+L = "L1"
+"anchor.reject" = "reject"
+"anchor.quarantine" = "quarantine"
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "quarantine"
+[[case.fn]]
+name = "anchor.review.on"
+args = ["L1"]
+value = true
+[[case.fn]]
+name = "anchor.expiry.on"
+args = ["L1"]
+value = true
+[[case.fn]]
+name = "anchor.expired"
+args = ["L1"]
+value = false
+
+[[case]]
+id = "C-ANC-05-b"
+fact = "ANC-05"
+expected = false
+note = "隔离却没挂过期时限，必假（expired 补表项：合取急求值，缺项即红不默认）。"
+[case.assign]
+L = "L1"
+"anchor.reject" = "reject"
+"anchor.quarantine" = "quarantine"
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "quarantine"
+[[case.fn]]
+name = "anchor.review.on"
+args = ["L1"]
+value = true
+[[case.fn]]
+name = "anchor.expiry.on"
+args = ["L1"]
+value = false
+[[case.fn]]
+name = "anchor.expired"
+args = ["L1"]
+value = false
+
+[[case]]
+id = "C-ANC-05-c"
+fact = "ANC-05"
+expected = false
+note = "隔离已过期却还停在隔离值（quarantine≠reject），必假。"
+[case.assign]
+L = "L1"
+"anchor.reject" = "reject"
+"anchor.quarantine" = "quarantine"
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "quarantine"
+[[case.fn]]
+name = "anchor.review.on"
+args = ["L1"]
+value = true
+[[case.fn]]
+name = "anchor.expiry.on"
+args = ["L1"]
+value = true
+[[case.fn]]
+name = "anchor.expired"
+args = ["L1"]
+value = true

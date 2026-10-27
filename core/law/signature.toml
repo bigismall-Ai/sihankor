@@ -2531,3 +2531,261 @@ role = "primitive"
 type = ""
 term = ""
 note = "Ev_ret 对向形 logr(P_s(t,s2), P_s(t,s))——回退尺的定义位（INT-03 的 ev_ret 是其包面 1 元用）。"
+
+# —— 锚点代数（ANC，第一批：五元组、边契约、逐边五查、统一判定 D；
+#    docs/ANCHOR-DESIGN.md §2.3 最小条款，阶段 0 立法批）——
+# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
+# 零元常量照 intent.C 口径（kind=function、arity=0、以裸名出现，按零元用计）。
+
+[[symbol]]
+name = "anchor.registered"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-01"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "锚点在册（五元齐的左值谓词）。"
+
+[[symbol]]
+name = "anchor.tau"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "τ 元落位：口型排序对＋域签（底座落位 ONT-01 In/Out 制）。"
+
+[[symbol]]
+name = "anchor.sem"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "S 元落位：公理上下文子集＋词册域（axiom_context 升格位）。"
+
+[[symbol]]
+name = "anchor.phi"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "φ 元落位：确定性可终止 fail-closed 判定算子指针。"
+
+[[symbol]]
+name = "anchor.eps"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "ε 元落位：分型证据引用集（EVI 族的锚点字段位）。"
+
+[[symbol]]
+name = "anchor.theta"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "parameter"
+note = "θ 元落位：可校准参数子集（修订链承载）。"
+
+[[symbol]]
+name = "anchor.link"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边 e 连锚点 x、y（链上相邻；底座唯一没有的图元素——谓词级边契约的载体）。"
+
+[[symbol]]
+name = "anchor.pre.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-02"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边携带前置谓词契约（ONT-04 的谓词化扩展面）。"
+
+[[symbol]]
+name = "anchor.post.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-02"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边携带后置谓词契约。"
+
+[[symbol]]
+name = "anchor.pass"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-03"
+status = "proposed"
+role = "primitive"
+type = ""
+term = "acceptance"
+note = "边过关（判定内核逐边五查的左值）。"
+
+[[symbol]]
+name = "anchor.fits"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "口型连接性成立（τ 检查，复用 ONT-04 字面相等执法）。"
+
+[[symbol]]
+name = "anchor.pre.holds"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "前置契约在源端成立（witness 有限赋值求值）。"
+
+[[symbol]]
+name = "anchor.post.holds"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "后置契约由判定内核复算成立。"
+
+[[symbol]]
+name = "anchor.phi.ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边上的 φ 判定放行。"
+
+[[symbol]]
+name = "anchor.eps.ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "边上的 ε 证据核验通过。"
+
+[[symbol]]
+name = "anchor.verdict"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "disposition"
+note = "链判定 D(L)——统一判定原语的取值面。"
+
+[[symbol]]
+name = "anchor.accept"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：判定三值之收下；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.reject"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：判定三值之退回；以裸名出现，按零元用计（与 GRA-12 的 reject(x) 不同名不同义）。"
+
+[[symbol]]
+name = "anchor.quarantine"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：判定三值之隔离；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.review.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-05"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "隔离态带复核条件。"
+
+[[symbol]]
+name = "anchor.expiry.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-05"
+status = "proposed"
+role = "primitive"
+type = ""
+term = "staleness"
+note = "隔离态带过期时限。"
+
+[[symbol]]
+name = "anchor.expired"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "staleness"
+note = "隔离已过期（口径挂 GRA-13：陈旧即版本不等，派生量不新立）。"
+
+[[symbol]]
+name = "anchor.edge.all"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "wiring"
+note = "链 L 的边全集（照 edge.all(x) 口径）。"

@@ -8,7 +8,7 @@ G_orch	meta	0	3
 G_prov	meta	0	4	GRA-02
 I	meta	0	6	
 In	meta	1	8	
-L	meta	0	11	
+L	meta	0	21	
 L0	meta	0	2	
 L1	meta	0	2	
 M	meta	0	1	
@@ -23,6 +23,26 @@ accepts	predicate	1	2	ONT-17
 acyclic	predicate	1	3	GRA-07
 after	function	2	6	
 aligned	predicate	1	1	RT-06
+anchor.edge.all	function	1	1	
+anchor.eps	predicate	1	1	
+anchor.eps.ok	predicate	1	1	
+anchor.expired	predicate	1	1	
+anchor.expiry.on	predicate	1	1	
+anchor.fits	predicate	1	1	
+anchor.link	predicate	3	1	
+anchor.pass	predicate	1	2	ANC-03
+anchor.phi	predicate	1	1	
+anchor.phi.ok	predicate	1	1	
+anchor.post.holds	predicate	1	1	
+anchor.post.on	predicate	1	1	
+anchor.pre.holds	predicate	1	1	
+anchor.pre.on	predicate	1	1	
+anchor.registered	predicate	1	1	ANC-01
+anchor.review.on	predicate	1	1	
+anchor.sem	predicate	1	1	
+anchor.tau	predicate	1	1	
+anchor.theta	predicate	1	1	
+anchor.verdict	function	1	6	
 assemble	function	1	1	
 audit.run	predicate	1	2	AUD-08
 audit_ok	predicate	0	1	AUD-05

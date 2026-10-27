@@ -1,0 +1,57 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量名改带引号键（TOML 直键会被读成嵌套表，照 INT-02 口径）。
+
+[[case]]
+id = "C-ANC-06-a"
+fact = "ANC-06"
+expected = true
+note = "两条边全过关：没有不过的边，整链不受罚（∃ 无内联域照 GRA-06 形，夹具给有限域）。"
+[case.assign]
+L = "L1"
+"anchor.reject" = "reject"
+[case.domains]
+e = ["e1", "e2"]
+[[case.fn]]
+name = "anchor.edge.all"
+args = ["L1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "anchor.pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "anchor.pass"
+args = ["e2"]
+value = true
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "accept"
+
+[[case]]
+id = "C-ANC-06-b"
+fact = "ANC-06"
+expected = false
+note = "e1 不过却判收下（accept≠reject），必假。"
+[case.assign]
+L = "L1"
+"anchor.reject" = "reject"
+"anchor.accept" = "accept"
+[case.domains]
+e = ["e1", "e2"]
+[[case.fn]]
+name = "anchor.edge.all"
+args = ["L1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "anchor.pass"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "anchor.pass"
+args = ["e2"]
+value = true
+[[case.fn]]
+name = "anchor.verdict"
+args = ["L1"]
+value = "accept"
