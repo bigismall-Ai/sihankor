@@ -293,3 +293,19 @@ aliases = []
 definition = "意图假设的状态从一个迁到另一个并落账的事件。"
 status = "proposed"
 anchor = "公开锚：KAOS 需求工程标准术语（意图迁移／intent transition，预研件 agent-framework D6 已核锚）。"
+
+[[term]]
+id = "equivalence"
+cn = "判同"
+aliases = ["equiv"]
+definition = "判两个意图是不是同一个（四元组逐项同）；判同必双向收纳（两包线互罩）。"
+status = "proposed"
+anchor = "公开锚：数学等价关系（equivalence relation，自反对称传递）；判读侧同一性（identity of indiscernibles 谱系）。"
+
+[[term]]
+id = "subsumption"
+cn = "收纳"
+aliases = ["subsume", "subsumes"]
+definition = "单向的包线包含：一方验收域整个落在另一方里；只可作位序，不作同一性。"
+status = "proposed"
+anchor = "公开锚：序理论拟序／偏序包含（quasiorder／containment）；描述逻辑与自动定理证明里的 subsumption 同谱系。"

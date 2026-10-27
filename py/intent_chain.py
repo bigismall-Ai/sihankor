@@ -5,7 +5,9 @@
 INT-09/10/11/12，--selftest 直接拿 py/witness/INT-09..12.toml 的夹具当单测跑。
 
 用法：
-    python3 py/intent_chain.py <task.json> [--ctx]    # 契约面（C4-RUNNER-CONTRACT §二）
+    python3 py/intent_chain.py <task.json> [--ctx|--no-ctx]
+        # 契约面（C4-RUNNER-CONTRACT §二）。ctx 缺省开（C4 判词，见 main 注释）；
+        # --no-ctx＝显式关的逃生门（两臂 C/C3 实验复跑仍可用 CLI 控制）。
     python3 py/intent_chain.py --selftest             # 夹具即单测（INT-09..12 逐式对表）
 退出码：0＝出一行结果；1＝链内红（塔缺席／参数坏／件不合形——fail-closed）；
 2＝用法错。stdout 末行恰单行 JSON；链内中间量（后验/Z/P9/丢弃账）走 stderr。
@@ -441,11 +443,18 @@ def selftest() -> int:
 
 def main(argv: list[str]) -> int:
     if not argv:
-        print("用法：intent_chain.py <task.json> [--ctx] | --selftest", file=sys.stderr)
+        print("用法：intent_chain.py <task.json> [--ctx|--no-ctx] | --selftest", file=sys.stderr)
         return 2
     if argv[0] == "--selftest":
         return selftest()
-    ctx = "--ctx" in argv[1:]
+    # ctx 缺省开——C4 批判词（experiments/exp-runtime-ab/REPORT-C4.md，2026-10 判读零
+    # LLM）：8 题×3 档×2 臂×3 次 144 格三档全过，质量面两臂同分，分开两臂的是可行性
+    # 与经济性（C 臂中/高档 48/48 格溢出、token 顶格 32k；C3 臂零溢出、token 中位
+    # ~450 恒平，省约 50–72 倍）——判「ctx 默认开」，缺省翻转为 True。
+    # 分域记判：本判词属意图链域（intent-history 投射）；C3 批在改代码域的
+    # 「ctx 显式关」判词维持不动，两域两判不混同（REPORT-C4 §〇/§三）。
+    # --ctx 仍受理（显式开，冗余无害）；--no-ctx＝显式关的逃生门。
+    ctx = "--no-ctx" not in argv[1:]
     try:
         return run_task(Path(argv[0]), ctx)
     except ChainError as e:

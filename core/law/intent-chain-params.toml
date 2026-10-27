@@ -5,6 +5,9 @@
 [chain]
 id = "intent-chain-params"
 ruling = "intent-chain-v0"
+# ctx 缺省开：C4 批判词（2026-10 判读零 LLM，experiments/exp-runtime-ab/REPORT-C4.md
+# ——三档全过判「ctx 默认开」，分域属意图链域；C3 批改代码域的「ctx 显式关」维持
+# 不动，两域两判不混同；CLI 缺省翻正在 py/intent_chain.py main，--no-ctx 显式关）。
 # 裸窗（token，chars4 估算器同口径）：C 臂拼全文越此线即 overflow、按头截断。
 window_tokens = 32000
 # 塔分数引擎：路径解析承 eye-c7tower 三级（env SIH_EYE_C7_ONNX/SIH_EYE_C7_VOCAB →
