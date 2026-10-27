@@ -1,0 +1,116 @@
+# 上下文种类上位分组（context-kind-groups）——预研件 C/T/H/K 四元对本仓 14 工程种类的上位分组映射。
+# 来历：预研件 agent-framework/ctxcond/SPEC-CTX-VERSION.md §2.1（ContextCard.kind ∈ {C,T,H,K}，
+#   出自条件位 P(I|U,C,T,H,K)）与本仓 core/law/context-kinds.toml（14 工程种类）原是两套正交
+#   分类学（对表详档＝docs/AGENTFW-COVERAGE.md §三，迁移第 0 号证据件）；RUL ctxcond-merge
+#   裁定合流：四元不另立，作为 14 种类的上位分组；本件即该裁定的映射数据件。
+# 单一生效源：本件——归组口径以本件为准；预研件侧 SPEC 是只读设计件，不在本仓法源目录冒名生效。
+# 授权链：RUL ctxcond-merge（人签立制）→ 本件 → 消费面（对表／导出用）；装配器不读本件。
+# 纪律：本件是映射数据件，不是执法面——上下文装载仍照 core/law/context-kinds.toml 求值，
+#   该件一行不动；改归组＝改映射，随裁定走修订链（照 context-kinds 家规矩，不许静默加行）。
+# version 不写字面量（照公理册规矩）：本件指纹＝全文哈希，机器派生。
+
+[registry]
+schema = "context-kind-groups@1"
+ruling = "ctxcond-merge"
+revision = "ctxcond-merge"
+spec_source = "agent-framework/ctxcond/SPEC-CTX-VERSION.md §2.1（四元＝P(I|U,C,T,H,K) 条件位；只读件）"
+kinds_source = "core/law/context-kinds.toml（context-kinds@2，14 工程种类）"
+note = "上位分组只作对表与导出；14 种类的装载／预算／信任执法键一切住 context-kinds.toml。"
+
+# —— 四组（上位语义轴；每组辖哪些 kind 见逐 kind 行）——
+
+[[group]]
+id = "C"
+label = "环境"
+origin = "条件位 C：判读时所处的既成环境事实"
+axis = "环境里摆着什么（静态既成面）：仓库地图、可用工具目录、环境原文片段"
+
+[[group]]
+id = "T"
+label = "任务目标"
+origin = "条件位 T：本轮要达成的目标"
+axis = "这趟要干什么：用户任务、意图坐标（选料罗盘）"
+
+[[group]]
+id = "H"
+label = "历史"
+origin = "条件位 H：过程记录（追加性）"
+axis = "过程记录的新旧两端：本轮原始输出、旧轮摘要、意图历史投射、进度文档"
+
+[[group]]
+id = "K"
+label = "共同知识"
+origin = "条件位 K：跨会话／跨代理的共同知识"
+axis = "不用追问就成立的共用底座：章程、项目规则、技能、记忆、交接明借"
+
+# —— 逐 kind 归组（每 kind 一行；id 与 context-kinds.toml 的 [[kind]].id 一一对应）——
+
+[[kind]]
+id = "repo-map"
+group = "C"
+note = "仓库结构与符号地图＝环境既成事实；对表报告记「C 无直配、repo-map 最近」，据此收 C 首件。"
+
+[[kind]]
+id = "tool-def"
+group = "C"
+note = "工具目录＝环境里可用的口，静态既成面归 C。"
+
+[[kind]]
+id = "snippet"
+group = "C"
+note = "文件片段＝环境原文的检索命中，归 C。"
+
+[[kind]]
+id = "task"
+group = "T"
+note = "用户消息＝本轮任务（对表报告粗映射 T↔task+intent，照录）。"
+
+[[kind]]
+id = "intent"
+group = "T"
+note = "意图坐标（I′）＝选料罗盘，目标面归 T（粗映射照录）。"
+
+[[kind]]
+id = "tool-result"
+group = "H"
+note = "设备调用输出＝过程记录的新端（history 是其旧端压缩），同轴归 H；非环境静态面。"
+
+[[kind]]
+id = "history"
+group = "H"
+note = "旧轮次摘要（粗映射 H↔history+intent-history+progress-doc，照录）。"
+
+[[kind]]
+id = "intent-history"
+group = "H"
+note = "意图历史投射（INT-01 执法面，context-kinds@2 新增；粗映射照录）。"
+
+[[kind]]
+id = "progress-doc"
+group = "H"
+note = "会话进度文档＝过程记录的持久化面（粗映射照录）。"
+
+[[kind]]
+id = "charter"
+group = "K"
+note = "代理章程（粗映射 K↔memory+charter+project-rule，照录）。"
+
+[[kind]]
+id = "project-rule"
+group = "K"
+note = "项目规则＝项目级共同知识（粗映射照录）。"
+
+[[kind]]
+id = "memory"
+group = "K"
+note = "跨会话记忆与材料断言（粗映射照录）。"
+
+[[kind]]
+id = "skill"
+group = "K"
+note = "技能＝可复用的做法知识，归 K。"
+
+[[kind]]
+id = "handoff-shared"
+group = "K"
+note = "交接明借＝跨代理共同知识（通道类：内容随交接声明定，按共用底座轴归 K）。"
