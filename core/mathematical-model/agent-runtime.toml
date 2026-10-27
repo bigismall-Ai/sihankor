@@ -2,6 +2,7 @@
 # 来历：runtime/law/agent-runtime.toml 草案（先法后码的留痕），代码落地、自测全绿后经通道入册；
 #   草案原稿随入册删除，runtime 只读本法、不带法。
 # 本件只立运行时最小切片；不是完整代理理论。每条在 runtime/sihruntime/ 有执法点。
+# 编号留空：AGT-09（验证者独立）与 EVI-02 同断言，入册时撤，编号不补不重排（RUL agent-runtime-enrolled）。
 # 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
 
 [model]
