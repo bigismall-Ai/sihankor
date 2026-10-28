@@ -1,36 +1,65 @@
 #!/usr/bin/env python3
 """人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）。
+三栏版（左导航·中展示·右聊天侧栏；桌面宽度优先）：
+    左＝组织架构（只读席位树：主编排 G 席·GLM-5.3／拆解 proposer·按会话实际／执行 worker·
+        按会话实际／语义眼 c7tower·启动时本地探测在线/离线，拿不到标未配置）＋项目列表
+        （项目可建、项目下模块可建、点模块＝切换当前工作模块；v1 不做删除/改名）；
+    中＝展示框（空态指引→锚点工作台→计划卡→执行进度→交付卡；退人红卡唯一打断面置顶；
+        极简顶条＝当前模块路径＋状态＋单飞占用注记）；
+    右＝聊天侧栏（当前模块聊天历史滚动＋上下文小节：锚点数/任务进度/干活人/全局单飞/
+        最近一次上下文装配字符数＋常驻底部输入框）。
 用法：
     python3 py/chat_web.py [--host <绑址>][--port <端口>][--ledger <会话账>][--root <引擎根>]
                            [--decomposer scripted|llm|deep][--worker llm|scripted]
                            [--workspace <目录>][--live]
-        # 起单页 Web（缺省 http://127.0.0.1:8317/，启动行打印可点 URL）。引擎＝
-        # chat_entry.ChatEngine（终端无关抽取件，TUI 与 Web 共用——同账同状态机）；
-        # 一切操作走会话账（schema ui-session@3），页面状态＝全账投影（GET /api/state，
-        # 前端 800ms 轮询；同账两拉逐字节同——投影无钟注入）。--host 0.0.0.0 时启动行
-        # 列出本机实际局域网 IP＋端口；干活隔离面缺省（写落 .chat-work/<sid>/，真仓只读；
-        # --live 才写真仓）；断线重启＝重放账面＋自动续跑（未毕任务续、隔离到期浮卡）。
+        # 起三栏单页 Web（缺省 http://127.0.0.1:8317/）。引擎＝chat_entry.ChatEngine
+        # （每模块一个实例、一个会话账——互相独立，多标签不串台）；一切会话操作走
+        # 会话账（schema ui-session@3，词表闭集零改动），页面状态＝全账投影
+        # （GET /api/state，前端 800ms 轮询；同账两拉逐字节同——投影无钟注入）。
+        # 断线重启＝重放账面＋自动续跑（未毕任务续、隔离到期浮卡）＋按管理面恢复项目/模块。
     python3 py/chat_web.py --selftest             # 离线自测：TUI 55 项等量迁绿＋端点全型＋
                                                   # state 投影确定性＋anchor/plan/escalate 走账＋
-                                                  # 页面关键控件＋--host 0.0.0.0 记对
+                                                  # 页面关键控件＋--host 0.0.0.0 记对＋
+                                                  # 项目/模块面（首跑初始化/建/切换/独立性/
+                                                  # 旧账重放/全局单飞/重启恢复）
 退出码：0＝ok；1＝自测有红；2＝用法错。stdout 末行恰单行 JSON。
 
-端点六型（路由闭集，越集 404）：
-    GET  /               单页（内联 CSS/JS，中文，零命令全点击；常驻顶栏＋消息流＋底输入条）
-    GET  /api/state      全账投影 JSON（schema chat-web@1；确定性序列化 sort_keys＋定分隔符）
-    POST /api/input      {"text"} → 意图/自由问（「链况」等照接；engine.submit_text 走账）
-    POST /api/anchor     {"op":"toggle|edit|delete|add","id","text"} → engine.anchor_op 走账
-    POST /api/plan       {"action":"plan|confirm|reject"} → 执行选中／确认开工／打回重挑
-    POST /api/escalate   {"answer":"y|n|q"} → 退人卡答（engine.escalate_answer＋踢续跑）
+数据模型（本批新增，管理面≠账本）：
+    <ledger 同目录>/web-projects.json —— {"projects":[{"id","name","modules":
+    [{"id","name","sid"}]}]}。项目/模块＝管理面状态（原子替换写）；模块首次选中时若无
+    sid → 经 ChatEngine 新建会话（账件 <ledger 同目录>/web-<sid>.ndjson），sid 记回
+    json；主账本（--ledger 件）＝默认模块的会话账（首跑主账本已有旧会话→默认模块绑旧
+    sid，历史承接到新界面；空账→开新会话——用户进来零配置可用）。chat 会话账
+    （ui-session@3 事件闭集）一字不动——管理数据不进账本；含 @1/@2 老行的账照常重放。
+    选择态由浏览器持有（localStorage 记选中模块 id），请求随带 module_id（缺省＝默认
+    模块）；刷新按上次选中模块恢复，聊天历史与工作台状态从账投影恢复（流＝账投影不破）。
 
-线程纪律：干活循环单飞（一条后台线程＋唤醒合并——两次踢并一次跑，防双跑重落账）；
-会话账逐事件加锁（LockedSession：append 原子、snapshot 一致）；操作面互斥（oplock）
-只罩单次操作不罩循环——循环跑着 /api/state 照样即时应答（页面投影只读账快照）。
-治理静默照 3b：循环机械事件只进账，页面只现自动判定一行、退人卡（唯一打扰面）与交付卡。
+端点十型（路由闭集，越集 404）：
+    GET  /               单页（内联 CSS/JS，中文，三栏全点击）
+    GET  /api/state      当前模块全账投影 JSON（?module=<id>，缺省默认模块；
+                         schema chat-web@2；确定性序列化 sort_keys＋定分隔符；
+                         另带 projects 树＋org 席位树＋busy 单飞面）
+    GET  /api/projects   列项目/模块/默认模块＋org（管理面只读投影）
+    POST /api/projects   {"name"} → 建项目
+    POST /api/modules    {"project_id","name"} → 建模块（不建会话——首次选中才绑）
+    POST /api/select     {"module_id"} → 选模块（未绑会话即建会话记回 json）
+    POST /api/input      {"module_id","text"} → 意图/自由问（engine.submit_text 走账）
+    POST /api/anchor     {"module_id","op":"toggle|edit|delete|add","id","text"} → 走账
+    POST /api/plan       {"module_id","action":"plan|confirm|reject"} → 执行选中／
+                         确认开工／打回重挑（confirm 受全局单飞约束：别的模块在跑即拒）
+    POST /api/escalate   {"module_id","answer":"y|n|q"} → 退人卡答＋踢续跑
+
+线程纪律：每模块一条干活循环后台线程（各持唤醒 Event）；全局 runlock 串行化一切
+resume()——同时最多一个 worker 在跑（原型约束，别的模块点「确认开工」即拒并如实提示
+「已有任务在跑（某项目·某模块）」）；会话账逐事件写锁（LockedSession：append 原子、
+snapshot 一致）；操作面互斥（oplock）只罩单次操作不罩循环——循环跑着 /api/state 照样
+即时应答。治理静默照 3b：循环机械事件只进账，页面只现自动判定一行、退人卡与交付卡。
 """
 from __future__ import annotations
 
 import json
+import os
+import re
 import socket
 import sys
 import threading
@@ -43,10 +72,11 @@ import chat_entry as ce
 import chat_worker as cw
 
 TOOL = "chat_web"
-STATE_SCHEMA = "chat-web@1"
+STATE_SCHEMA = "chat-web@2"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8317
 POLL_MS = 800                                   # 前端轮询周期（毫秒）
+BUSY_STATES = ("staged", "running", "escalate-wait")   # 单飞占用态（退人待答也占位）
 
 # 页面块型闭集（投影面；改块型＝改本闭集并同批过自测）
 BLOCK_KINDS = frozenset({
@@ -56,17 +86,21 @@ BLOCK_KINDS = frozenset({
 
 _INPUT_HINTS = {
     "idle": "输入一句话意图开拆，或问「链况 / 帮助」",
-    "anchor-edit": "锚点操作点卡片上的按钮；也可继续输新意图（开新一轮）或问「链况」",
-    "plan-review": "计划待确认：点计划卡里的「确认开工」或「打回重挑」",
+    "anchor-edit": "锚点操作点中间栏卡片上的按钮；也可继续输新意图（开新一轮）或问「链况」",
+    "plan-review": "计划待确认：点中间栏计划卡里的「确认开工」或「打回重挑」",
     "staged": "已打位，干活循环自动起跑；可问「链况」",
     "running": "自动干活中（治理静默，退人才打扰）；可问「链况」",
-    "escalate-wait": "退人待答：点退人卡里的按钮",
+    "escalate-wait": "退人待答：点中间栏置顶的退人卡按钮",
     "delivered": "已交付；可输新意图开新一轮",
 }
 
 
 class UsageError(Exception):
     """用法错（未知旗/缺值/越闭集）——main 捕获后走 _usage。"""
+
+
+class ModuleLookupError(Exception):
+    """模块/项目不在册（404 面）。"""
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -88,11 +122,16 @@ class ServerConfig:
         self.workspace = workspace
         self.live = live
 
+    @property
+    def projects_path(self) -> Path:
+        """管理面件（web-projects.json）＝ledger 同目录（非账本）。"""
+        return self.ledger.parent / "web-projects.json"
+
     def to_json(self) -> dict:
         return {"host": self.host, "port": self.port, "ledger": str(self.ledger),
                 "root": self.root or "", "decomposer": self.decomposer,
                 "worker": self.worker, "workspace": self.workspace or "",
-                "live": self.live}
+                "live": self.live, "projects": str(self.projects_path)}
 
 
 def make_config(argv: list[str]) -> ServerConfig:
@@ -178,6 +217,24 @@ class LockedSession(ce.Session):
     def snapshot(self) -> list[dict]:
         with self._wlock:
             return list(self.events)
+
+
+def _ledger_sid(path: Path) -> str | None:
+    """账内会话号（首个 session.opened 的 sid；无账/无开面＝None）。轻读面：逐行找到即止。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            for ln in f:
+                if not ln.strip():
+                    continue
+                try:
+                    ev = json.loads(ln)
+                except json.JSONDecodeError:
+                    return None
+                if isinstance(ev, dict) and ev.get("type") == "session.opened":
+                    return str(ev.get("payload", {}).get("sid", ""))
+    except OSError:
+        return None
+    return None
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -366,8 +423,10 @@ def web_blocks(events: list[dict]) -> list[dict]:
     return blocks
 
 
-def project_state(sess: LockedSession) -> dict:
-    """全账投影 → 页面状态 JSON（确定性：同账两投影逐字节同；无钟、无引擎内存）。"""
+def project_state(sess: LockedSession, *, module: dict, projects: list, org: list,
+                  busy: bool, busy_module: str) -> dict:
+    """全账投影 → 页面状态 JSON（确定性：同账两投影逐字节同；无钟、无引擎内存）。
+    module/projects/org/busy 由宿主快照传入（管理面与全局单飞面，非账内数据）。"""
     events = sess.snapshot()
     state = ce.ui_state(events)
     wb = ce.anchor_workbench(events)
@@ -385,9 +444,16 @@ def project_state(sess: LockedSession) -> dict:
             b["pending"] = (pend_seq is not None and b["seq"] == pend_seq)
     sid = next((str(e["payload"].get("sid", "")) for e in events
                 if e["type"] == "session.opened"), "")
+    ctx_chars = next((int(e["payload"].get("chars", 0)) for e in reversed(events)
+                      if e["type"] == "ctx.assembled"), None)
     return {
         "schema": STATE_SCHEMA,
         "sid": sid,
+        "module": module,
+        "projects": projects,
+        "org": org,
+        "busy": bool(busy),
+        "busy_module": busy_module,
         "state": state,
         "state_cn": ce._STATE_CN.get(state, state),
         "counts": _cycle(events),
@@ -401,65 +467,329 @@ def project_state(sess: LockedSession) -> dict:
         "plan": plan,
         "blocks": blocks,
         "input_hint": _INPUT_HINTS.get(state, ""),
+        "ctx_chars": ctx_chars,
     }
 
 
-def state_json(sess: LockedSession) -> str:
-    """确定性序列化（sort_keys＋定分隔符）——同账两拉逐字节同的自证面。"""
-    return json.dumps(project_state(sess), ensure_ascii=False, sort_keys=True,
-                      separators=(",", ":"))
+# ─────────────────────────────────────────────────────────────────────────
+# 管理面：web-projects.json（项目/模块/会话绑定——非账本；访问一律在宿主 oplock 下）
+# ─────────────────────────────────────────────────────────────────────────
+_PID = re.compile(r"p(\d+)$")
+_MID = re.compile(r"m(\d+)$")
+
+
+class ProjectStore:
+    """管理面状态件：{"projects":[{"id","name","modules":[{"id","name","sid"}]}]}。
+    原子替换写（tmp＋os.replace——半写不进盘）；形不合 fail-closed 拒载（不猜）。"""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self.projects: list[dict] = []
+        self._load()
+
+    def _load(self) -> None:
+        if not self.path.exists():
+            return
+        try:
+            doc = json.loads(self.path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError) as e:
+            raise RuntimeError(f"管理面件 {self.path} 读不得（fail-closed）：{e}") from e
+        projects = doc.get("projects") if isinstance(doc, dict) else None
+        if not isinstance(projects, list):
+            raise RuntimeError(f"管理面件 {self.path} 形不合（须 {{\"projects\":[…]}}）")
+        for p in projects:
+            if (not isinstance(p, dict) or not isinstance(p.get("id"), str)
+                    or not isinstance(p.get("name"), str)
+                    or not isinstance(p.get("modules"), list)):
+                raise RuntimeError(f"管理面件 {self.path} 项目行形不合：{p!r}")
+            for m in p["modules"]:
+                if (not isinstance(m, dict) or not isinstance(m.get("id"), str)
+                        or not isinstance(m.get("name"), str)
+                        or not isinstance(m.get("sid"), str)):
+                    raise RuntimeError(f"管理面件 {self.path} 模块行形不合：{m!r}")
+        self.projects = projects
+
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        tmp.write_text(json.dumps({"projects": self.projects}, ensure_ascii=False,
+                                  sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(tmp, self.path)
+
+    def next_project_id(self) -> str:
+        mx = max((int(_PID.match(p["id"]).group(1)) for p in self.projects
+                  if isinstance(p.get("id"), str) and _PID.fullmatch(p["id"])), default=0)
+        return f"p{mx + 1}"
+
+    def next_module_id(self) -> str:
+        mx = 0
+        for p in self.projects:
+            for m in p["modules"]:
+                if isinstance(m.get("id"), str) and _MID.fullmatch(m["id"]):
+                    mx = max(mx, int(_MID.fullmatch(m["id"]).group(1)))
+        return f"m{mx + 1}"
+
+    def find_module(self, module_id: str) -> tuple[dict | None, dict | None]:
+        for p in self.projects:
+            for m in p["modules"]:
+                if m["id"] == module_id:
+                    return p, m
+        return None, None
+
+    def snapshot(self) -> list:
+        return json.loads(json.dumps(self.projects))
+
+
+def module_face(p: dict, m: dict) -> dict:
+    return {"id": m["id"], "name": m["name"], "sid": str(m.get("sid", "")),
+            "project_id": p["id"], "project_name": p["name"]}
+
+
+def probe_eye() -> str:
+    """语义眼 c7tower 探测（本地文件面，零网络、不加载模型）：模型件与依赖齐＝在线，
+    否则离线（如实探测，不编数）。探测结果由宿主缓存一次。"""
+    try:
+        import importlib.util
+        from eyes import load_policy
+        from eyes.c7tower import C7TowerEye
+        eye = C7TowerEye(load_policy())
+        if not eye._onnx or not eye._vocab:            # noqa: SLF001 同仓内部探测面
+            return "离线"
+        if not Path(eye._onnx).is_file() or not Path(eye._vocab).is_file():   # noqa: SLF001
+            return "离线"
+        for mod in ("numpy", "onnxruntime", "tokenizers"):
+            if importlib.util.find_spec(mod) is None:
+                return "离线"
+        return "在线"
+    except Exception:
+        return "离线"
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# 宿主：单引擎＋单飞循环线程（唤醒合并）＋操作互斥
+# 宿主：多模块（每模块一引擎一循环线程）＋全局单飞 runlock＋操作互斥 oplock
 # ─────────────────────────────────────────────────────────────────────────
+class _Runtime:
+    """单模块运行时：引擎＋会话＋唤醒 Event（循环线程各持一份）。"""
+
+    def __init__(self, module_id: str, sid: str, sess, engine):
+        self.module_id = module_id
+        self.sid = sid
+        self.sess = sess
+        self.engine = engine
+        self.wake = threading.Event()
+
+
 class Host:
-    """Web 宿主：POST 操作互斥（oplock）；干活循环一条后台线程消费唤醒（合并踢）；
+    """Web 宿主（多模块）：POST 操作互斥（oplock）；每模块一条干活循环后台线程；全局
+    runlock 串行化一切 resume()——同时最多一个 worker 在跑（原型约束，busy 面如实）；
     引擎异常不杀线程（stderr 一行，流不瘫——probe 不瘫精神）。"""
 
-    def __init__(self, engine: ce.ChatEngine):
-        self.engine = engine
+    def __init__(self, cfg: ServerConfig, *, clock=time.time, worker_seat_factory=None,
+                 eye_probe=None):
+        self.cfg = cfg
+        self.clock = clock
         self.oplock = threading.RLock()
-        self._wake = threading.Event()
+        self.runlock = threading.Lock()            # 全局单飞：一次最多一个模块的循环在跑
+        self.store = ProjectStore(cfg.projects_path)
+        self.runtimes: dict[str, _Runtime] = {}
+        self._worker_seat_factory = worker_seat_factory   # f(sess, sid, module_id) → seat
+        self._eye_status = eye_probe() if eye_probe is not None else probe_eye()
+        self._sid_seq = 0
+        with self.oplock:
+            self._init_projects()
+            self._ensure_all_runtimes()
 
-    def kick(self) -> None:
-        self._wake.set()                              # 唤醒合并：连点也只并一次跑
+    # —— 首跑初始化与管理面 ——
+    def _init_projects(self) -> None:
+        """管理面无项目时建「默认项目＋默认模块」：默认模块绑主账本会话——主账本已有
+        旧会话→绑旧 sid（历史承接到新界面，含 @1/@2 老行照常重放）；空账→开新会话。"""
+        if self.store.projects:
+            return
+        sid = _ledger_sid(self.cfg.ledger)
+        if sid is None:
+            rt = self._build_runtime("m1", sid=None, ledger=self.cfg.ledger)
+            sid = rt.sid
+        self.store.projects = [{"id": "p1", "name": "默认项目",
+                                "modules": [{"id": "m1", "name": "默认模块", "sid": sid}]}]
+        self.store.save()
 
-    def start(self) -> None:
-        threading.Thread(target=self._loop, daemon=True, name="chat-web-runner").start()
+    def _default_module(self) -> tuple[dict, dict]:
+        """默认模块＝首项目首模块；一个都没有就补一个（保零配置可用）。"""
+        for p in self.store.projects:
+            for m in p["modules"]:
+                return p, m
+        if not self.store.projects:
+            self.store.projects.append({"id": self.store.next_project_id(),
+                                        "name": "默认项目", "modules": []})
+        p = self.store.projects[0]
+        m = {"id": self.store.next_module_id(), "name": "默认模块", "sid": ""}
+        p["modules"].append(m)
+        self.store.save()
+        return p, m
 
-    def _loop(self) -> None:
+    def _module_ledger(self, sid: str) -> Path:
+        """sid → 会话账件：主账本的会话→主账本；其余→<ledger 目录>/web-<sid>.ndjson。"""
+        if sid and sid == _ledger_sid(self.cfg.ledger):
+            return self.cfg.ledger
+        return self.cfg.ledger.parent / f"web-{sid}.ndjson"
+
+    def _new_sid(self) -> str:
+        """新会话号：钟面十六进制＋进程内序号（确定性、不撞已用 sid 与既有账件）。"""
+        used = {str(m.get("sid", "")) for p in self.store.projects for m in p["modules"]}
+        main_sid = _ledger_sid(self.cfg.ledger)
         while True:
-            self._wake.wait()
-            self._wake.clear()
-            try:
-                self.engine.resume()
-            except Exception as exc:                   # noqa: BLE001 宿主兜底：不杀线程
-                print(f"[chat-web] 干活循环异常（已兜住）：{exc}", file=sys.stderr, flush=True)
+            self._sid_seq += 1
+            sid = f"{format(int(self.clock()), 'x')}{self._sid_seq}"
+            if sid in used or sid == main_sid:
+                continue
+            if (self.cfg.ledger.parent / f"web-{sid}.ndjson").exists():
+                continue
+            return sid
 
+    # —— 运行时（引擎懒建：每模块一实例，会话互相独立）——
+    def _build_runtime(self, module_id: str, *, sid, ledger: Path) -> _Runtime:
+        if module_id in self.runtimes:
+            return self.runtimes[module_id]
+        fac = None
+        if self._worker_seat_factory is not None:
+            fac = lambda sess, s: self._worker_seat_factory(sess, s, module_id)  # noqa: E731
+        sess, engine = build_engine(self.cfg, clock=self.clock, ledger=ledger, sid=sid,
+                                    worker_seat_factory=fac)
+        real_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
+                         if e["type"] == "session.opened"), "")
+        rt = _Runtime(module_id, real_sid, sess, engine)
+        self.runtimes[module_id] = rt
+        threading.Thread(target=self._loop, args=(rt,), daemon=True,
+                         name=f"chat-web-runner-{module_id}").start()
+        return rt
+
+    def _ensure_runtime(self, m: dict) -> _Runtime:
+        return self._build_runtime(m["id"], sid=m.get("sid") or None,
+                                   ledger=self._module_ledger(str(m.get("sid", ""))))
+
+    def _ensure_all_runtimes(self) -> None:
+        for p in self.store.projects:
+            for m in p["modules"]:
+                if m.get("sid"):
+                    self._ensure_runtime(m)
+
+    def _loop(self, rt: _Runtime) -> None:
+        while True:
+            rt.wake.wait()
+            rt.wake.clear()
+            with self.runlock:                          # 全局单飞执法面
+                try:
+                    rt.engine.resume()
+                except Exception as exc:                 # noqa: BLE001 宿主兜底：不杀线程
+                    print(f"[chat-web] 干活循环异常（已兜住·{rt.module_id}）：{exc}",
+                          file=sys.stderr, flush=True)
+
+    def resume_needed(self) -> None:
+        """断线重启：各模块重放后，未毕任务（staged/running）与已交付（隔离到期面）踢续跑。"""
+        with self.oplock:
+            for rt in list(self.runtimes.values()):
+                if ce.ui_state(rt.sess.snapshot()) in ("staged", "running", "delivered"):
+                    rt.wake.set()
+
+    # —— 模块解析（缺省＝默认模块；未绑会话的模块首次解析即建会话记回 json）——
+    def resolve_module(self, module_id=None) -> tuple[dict, dict]:
+        with self.oplock:
+            if module_id in (None, ""):
+                p, m = self._default_module()
+            else:
+                p, m = self.store.find_module(str(module_id))
+                if m is None:
+                    raise ModuleLookupError(f"模块不在册：{module_id}")
+            if not m.get("sid"):
+                sid = self._new_sid()
+                self._build_runtime(m["id"], sid=sid,
+                                    ledger=self.cfg.ledger.parent / f"web-{sid}.ndjson")
+                m["sid"] = sid
+                self.store.save()
+            else:
+                self._ensure_runtime(m)
+            return p, m
+
+    # —— 全局单飞面 ——
+    def busy_face(self, except_module: str | None = None) -> tuple[bool, str]:
+        """任一模块在跑/待答（staged/running/escalate-wait）＝忙；返回 (busy, 展示名)。
+        except_module＝排除自身（确认开工的拒签面：别模块在跑才拒）。"""
+        with self.oplock:
+            for rt in list(self.runtimes.values()):
+                if except_module is not None and rt.module_id == except_module:
+                    continue
+                if ce.ui_state(rt.sess.snapshot()) in BUSY_STATES:
+                    p, m = self.store.find_module(rt.module_id)
+                    name = f"{p['name']}·{m['name']}" if m else rt.module_id
+                    return True, name
+        return False, ""
+
+    # —— 投影面 ——
+    def _org_face_seats(self, seats: dict) -> list[dict]:
+        dec, wor = str(seats.get("decomposer", "")), str(seats.get("worker", ""))
+        return [
+            {"role": "主编排", "who": "G 席（GLM-5.3）", "note": "编排席位（用户裁定）"},
+            {"role": "拆解", "who": "proposer·" + (dec if dec not in ("", "?") else "未配置"),
+             "note": "按当前会话实际"},
+            {"role": "执行", "who": "worker·" + (wor if wor not in ("", "?") else "未配置"),
+             "note": "按当前会话实际"},
+            {"role": "语义眼", "who": "c7tower·" + self._eye_status, "note": "启动时本地探测"},
+        ]
+
+    def _org_face(self, rt: _Runtime) -> list[dict]:
+        return self._org_face_seats(_seat_notes(rt.sess.snapshot()))
+
+    def state_face(self, module_id=None) -> dict:
+        with self.oplock:
+            p, m = self.resolve_module(module_id)
+            rt = self.runtimes[m["id"]]
+            busy, busy_name = self.busy_face()
+            return project_state(rt.sess, module=module_face(p, m),
+                                 projects=self.store.snapshot(),
+                                 org=self._org_face(rt), busy=busy, busy_module=busy_name)
+
+    def state_json_for(self, module_id=None) -> str:
+        """确定性序列化（sort_keys＋定分隔符）——同账两拉逐字节同的自证面。"""
+        return json.dumps(self.state_face(module_id), ensure_ascii=False, sort_keys=True,
+                          separators=(",", ":"))
+
+    def projects_face(self) -> dict:
+        with self.oplock:
+            p, m = self._default_module()
+            return {"projects": self.store.snapshot(), "default_module": m["id"],
+                    "org": self._org_face_seats({"decomposer": self.cfg.decomposer,
+                                                 "worker": self.cfg.worker})}
+
+    # —— 操作面 ——
     def op(self, fn, *args) -> str:
         """互斥罩单次结构化操作；返回错误/提示串（空＝成功）。"""
         with self.oplock:
             return fn(*args)
 
-    def state_json(self) -> str:
-        return state_json(self.engine.sess)
 
-
-def build_engine(cfg: ServerConfig, *, clock=time.time, worker_seat=None) -> tuple[LockedSession, ce.ChatEngine]:
-    """照 run_loop 同款装配：空账开面（session.opened＋开面注）＋拆解席＋干活人席。"""
-    sess = LockedSession(Path(cfg.ledger), clock=clock)
+def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
+                 worker_seat=None, worker_seat_factory=None) -> tuple[LockedSession, ce.ChatEngine]:
+    """照 run_loop 同款装配（可指定账件与 sid）：空账开面（session.opened＋开面注）＋
+    拆解席＋干活人席。worker_seat 直注（自测）；worker_seat_factory(sess, sid) 按会话现配
+    （多模块宿主逐会话各配一份——预算计数各会话独立）。"""
+    sess = LockedSession(Path(ledger if ledger is not None else cfg.ledger), clock=clock)
     if not sess.events:
-        sid = format(int(sess.clock()), "x")
-        sess.append("session.opened", {"sid": sid, "source": cfg.decomposer,
+        use_sid = sid or format(int(sess.clock()), "x")
+        sess.append("session.opened", {"sid": use_sid, "source": cfg.decomposer,
                                        "worker": cfg.worker})
         sess.append("hypothesis.progress", {"note": ce.OPEN_NOTE})
     seat = ce.DecomposerSeat(ce.make_seat(cfg.decomposer), ce.ScriptedDecomposer(),
                              lambda text: sess.append("hypothesis.progress", {"note": text}))
-    if worker_seat is None:
-        worker_seat = cw.make_worker_seat(
-            cfg.worker, lambda text: sess.append("hypothesis.progress", {"note": text}))
-    engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=worker_seat,
+    sess_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
+                     if e["type"] == "session.opened"), "")
+    if worker_seat is not None:
+        wseat = worker_seat
+    elif worker_seat_factory is not None:
+        wseat = worker_seat_factory(sess, sess_sid)
+    else:
+        wseat = cw.make_worker_seat(cfg.worker,
+                                    lambda text: sess.append("hypothesis.progress", {"note": text}))
+    engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=wseat,
                            root=Path(cfg.root) if cfg.root else None,
                            workspace=cfg.workspace, live=cfg.live, clock=clock)
     return sess, engine
@@ -478,7 +808,7 @@ class WebServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "chat-web/1"
+    server_version = "chat-web/2"
     protocol_version = "HTTP/1.1"
 
     @property
@@ -498,15 +828,22 @@ class Handler(BaseHTTPRequestHandler):
                    .encode("utf-8"), "application/json")
 
     def do_GET(self):                                  # noqa: N802（http.server 命名面）
-        path = urllib.parse.urlsplit(self.path).path
+        parts = urllib.parse.urlsplit(self.path)
+        path, q = parts.path, urllib.parse.parse_qs(parts.query)
         if path == "/":
             self._send(200, PAGE.encode("utf-8"), "text/html")
         elif path == "/api/state":
-            self._json({"ok": True, **json.loads(self.host.state_json())})
+            module_id = (q.get("module") or [None])[0]
+            try:
+                self._json({"ok": True, **json.loads(self.host.state_json_for(module_id))})
+            except ModuleLookupError as e:
+                self._json({"ok": False, "msg": str(e)}, 404)
+        elif path == "/api/projects":
+            self._json({"ok": True, **self.host.projects_face()})
         else:
             self._json({"ok": False, "msg": f"路由不在闭集：GET {path}"}, 404)
 
-    def do_POST(self):                                 # noqa: N802
+    def do_POST(self):                                  # noqa: N802
         path = urllib.parse.urlsplit(self.path).path
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n > 0 else b""
@@ -516,7 +853,46 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "msg": "请求体不是 JSON"}, 400)
         if not isinstance(req, dict):
             return self._json({"ok": False, "msg": "请求体不是 JSON 对象"}, 400)
-        eng, host = self.host.engine, self.host
+        host = self.host
+
+        # —— 管理面（项目/模块/选择；不带模块上下文）——
+        if path == "/api/projects":
+            name = str(req.get("name", "")).strip()
+            if not name:
+                return self._json({"ok": False, "msg": "（项目名为空——不建）"}, 400)
+            with host.oplock:
+                pid = host.store.next_project_id()
+                host.store.projects.append({"id": pid, "name": name, "modules": []})
+                host.store.save()
+            return self._json({"ok": True, "msg": "", "project": {"id": pid, "name": name}})
+        if path == "/api/modules":
+            pid, name = str(req.get("project_id", "")), str(req.get("name", "")).strip()
+            if not name:
+                return self._json({"ok": False, "msg": "（模块名为空——不建）"}, 400)
+            with host.oplock:
+                proj = next((p for p in host.store.projects if p["id"] == pid), None)
+                if proj is None:
+                    return self._json({"ok": False, "msg": f"项目不在册：{pid}"}, 404)
+                mid = host.store.next_module_id()
+                proj["modules"].append({"id": mid, "name": name, "sid": ""})
+                host.store.save()
+            return self._json({"ok": True, "msg": "",
+                               "module": {"id": mid, "name": name, "sid": ""}})
+        if path == "/api/select":
+            try:
+                p, m = host.resolve_module(str(req.get("module_id", "")))
+            except ModuleLookupError as e:
+                return self._json({"ok": False, "msg": str(e)}, 404)
+            return self._json({"ok": True, "msg": "", "module": module_face(p, m),
+                               "project": p["name"]})
+
+        # —— 会话操作面（模块上下文随请求带；缺省＝默认模块）——
+        try:
+            _, m = host.resolve_module(req.get("module_id"))
+        except ModuleLookupError as e:
+            return self._json({"ok": False, "msg": str(e)}, 404)
+        rt = host.runtimes[m["id"]]
+        eng = rt.engine
         if path == "/api/input":
             msg = host.op(eng.submit_text, str(req.get("text", "")))
         elif path == "/api/anchor":
@@ -527,15 +903,22 @@ class Handler(BaseHTTPRequestHandler):
             if action == "plan":
                 msg = host.op(eng.plan_build)
             elif action == "confirm":
-                msg = host.op(eng.plan_confirm)
-                host.kick()                            # 确认即自动进循环（后台单飞）
+                busy, busy_name = host.busy_face(except_module=m["id"])
+                if busy:
+                    msg = (f"已有任务在跑（{busy_name}）——一次只能跑一个任务，"
+                           "等它交付后再来确认")
+                else:
+                    msg = host.op(eng.plan_confirm)
+                    if msg == "":
+                        rt.wake.set()                  # 确认即自动进循环（后台单飞）
             elif action == "reject":
                 msg = host.op(eng.plan_reject)
             else:
                 return self._json({"ok": False, "msg": f"计划动作不在闭集 [plan, confirm, reject]：{action!r}"}, 400)
         elif path == "/api/escalate":
             msg = host.op(eng.escalate_answer, str(req.get("answer", "")))
-            host.kick()                                # 答完回自动循环
+            if msg == "":
+                rt.wake.set()                          # 答完回自动循环
         else:
             return self._json({"ok": False, "msg": f"路由不在闭集：POST {path}"}, 404)
         self._json({"ok": msg == "", "msg": msg})
@@ -544,7 +927,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def startup_lines(cfg: ServerConfig, port: int) -> list[str]:
+def startup_lines(cfg: ServerConfig, host: Host, port: int) -> list[str]:
     lines = []
     if cfg.host in ("0.0.0.0", "::"):
         ips = lan_ips()
@@ -555,20 +938,21 @@ def startup_lines(cfg: ServerConfig, port: int) -> list[str]:
         lines.append(f"chat_web 就绪（绑 {cfg.host} 全网卡 · 端口 {port}）：http://127.0.0.1:{port}/")
     else:
         lines.append(f"chat_web 就绪：http://{cfg.host}:{port}/ （Ctrl-C 停）")
+    n_p = len(host.store.projects)
+    n_m = sum(len(p["modules"]) for p in host.store.projects)
     lines.append(f"会话账 {cfg.ledger}（ui-session@3，页面＝账投影，前端 {POLL_MS}ms 轮询）")
+    lines.append(f"管理面 {cfg.projects_path}（{n_p} 项目/{n_m} 模块——非账本；"
+                 "左栏可建项目/模块，每模块一个独立会话）")
     return lines
 
 
 def serve(cfg: ServerConfig) -> int:
-    sess, engine = build_engine(cfg)
-    host = Host(engine)
+    host = Host(cfg)
     srv = WebServer((cfg.host, cfg.port), host, cfg)
     port = srv.server_address[1]
-    for ln in startup_lines(cfg, port):
+    for ln in startup_lines(cfg, host, port):
         print(ln, flush=True)
-    host.start()
-    if ce.ui_state(sess.snapshot()) in ("staged", "running", "delivered"):
-        host.kick()                                    # 断线重启：重放＋续跑
+    host.resume_needed()                               # 断线重启：重放＋续跑
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -576,41 +960,82 @@ def serve(cfg: ServerConfig) -> int:
     finally:
         srv.server_close()
         with host.oplock:
-            if sess.events and sess.events[-1]["type"] != "session.closed":
-                sess.append("session.closed", {})
+            for rt in list(host.runtimes.values()):
+                if rt.sess.events and rt.sess.events[-1]["type"] != "session.closed":
+                    rt.sess.append("session.closed", {})
     print(json.dumps({"tool": TOOL, "status": "ok",
-                      "detail": {"served": True, "port": port, **cfg.to_json()},
+                      "detail": {"served": True, "port": port,
+                                 "modules": len(host.runtimes), **cfg.to_json()},
                       "forms_pending": []}, ensure_ascii=False))
     return 0
 
 
 # ═════════════════════════════════════════════════════════════════════════
-# 单页前端（无构建：单 HTML 内联 CSS/JS，中文，零命令全点击；手机宽单列自适应）
+# 单页前端（无构建：单 HTML 内联 CSS/JS，中文，三栏全点击；桌面宽度优先）
 # ═════════════════════════════════════════════════════════════════════════
 PAGE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>聊天口 · 锚点工作台</title>
 <style>
 :root{--ok:#16a34a;--bad:#dc2626;--quar:#d97706;--dim:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--card:#fff;--me:#1f2937}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:#111827}
-#app{display:flex;flex-direction:column;height:100vh;max-width:860px;margin:0 auto}
-header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;background:#111827;color:#f9fafb;font-size:13px}
-header .sid{font-weight:600}
-header .sep{color:#4b5563}
-.v-accept{color:var(--ok);font-weight:600}.v-reject{color:var(--bad);font-weight:600}.v-quarantined{color:var(--quar);font-weight:600}
-header .v-accept,header .v-reject,header .v-quarantined{color:#4ade80,#f87171,#fbbf24}
-header .st{background:#374151;padding:1px 8px;border-radius:10px}
-#stream{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.bubble{max-width:78%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
+html,body{height:100%}
+body{margin:0;font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:#111827;overflow:hidden}
+#app{display:flex;height:100vh;min-width:1080px}
+/* 左导航 */
+#left{flex:0 0 240px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto}
+.brand{padding:12px 14px;font-weight:700;font-size:14px;background:#111827;color:#f9fafb}
+.nav-sec{padding:12px 14px 4px;font-size:12px;color:var(--dim);font-weight:700;letter-spacing:1px}
+.org{padding:0 8px 6px}
+.orow{display:flex;justify-content:space-between;gap:6px;padding:3px 6px;font-size:13px}
+.orow .orole{color:var(--dim)}
+.orow .owho{font-weight:600;text-align:right}
+.plist{padding:0 8px}
+.navp{display:flex;justify-content:space-between;align-items:center;padding:4px 6px;font-weight:600}
+.navm{padding:3px 6px 3px 22px;font-size:14px;color:#374151;cursor:pointer;border-radius:6px}
+.navm:hover{background:#f3f4f6}
+.navm.sel{background:#eef2ff;color:#1d4ed8;font-weight:700}
+.inline{display:flex;gap:6px;padding:2px 6px 6px}
+.inline input{flex:1;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;min-width:0}
+.nav-foot{margin-top:auto;padding:10px 12px;border-top:1px solid var(--line)}
+button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:#f9fafb}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.mini{padding:2px 10px;font-size:13px}
+button.ghost{background:transparent}
+button.wide{width:100%}
+button.primary{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700;padding:10px 16px;width:100%;margin-top:8px}
+button.primary:hover{background:#1d4ed8}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+button.quar{background:var(--quar);border-color:var(--quar);color:#fff}
+/* 中展示框 */
+#mid{flex:1;min-width:0;display:flex;flex-direction:column}
+#midbar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#111827;color:#f9fafb;font-size:13px}
+#midbar #crumb{font-weight:600}
+#midbar .st{background:#374151;padding:1px 8px;border-radius:10px}
+#midbar #busytag{background:#7f1d1d;padding:1px 8px;border-radius:10px}
+#work{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+/* 右聊天侧栏 */
+#right{flex:0 0 380px;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.bubble{max-width:86%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
 .bubble.me{align-self:flex-end;background:var(--me);color:#f9fafb;border-bottom-right-radius:4px}
-.bubble.sys{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bubble.sys{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
 .chain{font-size:13px;color:var(--dim);padding:0 4px}
 .chain.me{color:#111827;font-weight:600}
 .banner{text-align:center;color:var(--dim);font-size:12px}
+#ctxpanel{border-top:1px solid var(--line);padding:8px 14px;font-size:13px}
+.ctx-h{font-weight:700;margin-bottom:4px}
+.crow{display:flex;justify-content:space-between;padding:1px 0}
+.crow span{color:var(--dim)}
+#hintbar{padding:0 14px 6px;font-size:12px;color:var(--dim);border-top:1px dashed var(--line)}
+#right footer{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+#right footer #send{background:#111827;color:#fff;border-color:#111827;font-weight:700;white-space:nowrap}
+input[type=text]{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:0}
+/* 卡片（承旧风格令牌） */
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .card .card-h{font-weight:700;margin-bottom:6px}
 .card.wb{border-left:4px solid #2563eb}
@@ -618,6 +1043,7 @@ header .st{background:#374151;padding:1px 8px;border-radius:10px}
 .card.esc{border-left:4px solid var(--bad)}
 .card.esc.live{box-shadow:0 0 0 3px #fecaca}
 .card.deliver{border-left:4px solid var(--ok)}
+.card.guide{color:#374151}
 .arow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed var(--line)}
 .arow:last-of-type{border-bottom:none}
 .arow label{flex:1;display:flex;gap:6px;align-items:baseline;cursor:pointer;word-break:break-word}
@@ -627,60 +1053,54 @@ header .st{background:#374151;padding:1px 8px;border-radius:10px}
 .tau-code{background:#e0f2fe;color:#075985}.tau-config{background:#fef3c7;color:#92400e}
 .tau-test{background:#dcfce7;color:#166534}.tau-doc{background:#f3e8ff;color:#6b21a8}
 .addrow{display:flex;gap:6px;margin-bottom:8px}
-input[type=text]{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:0}
-button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;cursor:pointer}
-button:hover{background:#f9fafb}
-button.primary{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700;padding:10px 16px;width:100%;margin-top:8px}
-button.primary:hover{background:#1d4ed8}
-button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
-button.quar{background:var(--quar);border-color:var(--quar);color:#fff}
-button.mini{padding:2px 10px;font-size:13px}
-button.ghost{background:transparent}
+.tline{padding:2px 0}.erow{font-size:13px;color:var(--dim);padding:2px 0 2px 12px}
 .btnrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.prow{padding:2px 0}.erow{font-size:13px;color:var(--dim);padding:2px 0 2px 12px}
 .esc-detail{font-weight:600}.esc-hint{font-size:13px;color:var(--dim);margin:4px 0 2px}
 .trow{color:var(--dim)}
 .verdict{font-weight:600}.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
+.v-accept{color:var(--ok);font-weight:600}.v-reject{color:var(--bad);font-weight:600}.v-quarantined{color:var(--quar);font-weight:600}
 details.drow{border-bottom:1px dashed var(--line);padding:4px 0}
 details.drow summary{cursor:pointer;list-style:none}
 details.drow summary::before{content:"▸ "}
 details[open].drow summary::before{content:"▾ "}
 details.drow pre{background:#f9fafb;border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
 .foot{font-size:12px;color:var(--dim);margin-top:6px}
-footer{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
-footer #send{background:#111827;color:#fff;border-color:#111827;font-weight:700;white-space:nowrap}
-#hintbar{padding:0 14px 8px;background:var(--card);font-size:12px;color:var(--dim);border-top:1px solid var(--line)}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:#111827;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86vw}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:#111827;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86vw;z-index:9}
 #toast.show{opacity:.96}
-@media (max-width:640px){
- #app{max-width:100%}
- header{font-size:12px;gap:4px 10px}
- .bubble{max-width:92%}
- #stream{padding:10px}
-}
 </style>
 </head>
 <body>
 <div id="app">
- <header>
-  <span class="sid" id="sid">会话 —</span><span class="sep">｜</span>
-  <span id="prog">任务 0/0</span><span class="sep">｜</span>
-  <span id="verds"><span class="v-accept">收 0</span> <span class="v-reject">退 0</span> <span class="v-quarantined">隔 0</span></span><span class="sep">｜</span>
-  <span id="seats">拆解 —｜干活 —</span>
-  <span class="st" id="statecn">—</span>
- </header>
- <main id="stream"></main>
- <div id="hintbar"><span id="hint">连接中…</span></div>
- <footer>
-  <input type="text" id="box" placeholder="输入意图或问题（如：链况）" autocomplete="off">
-  <button id="send" onclick="send()">发送</button>
- </footer>
+ <nav id="left">
+  <div class="brand">聊天口 · 锚点工作台</div>
+  <div id="navbody"></div>
+ </nav>
+ <main id="mid">
+  <header id="midbar">
+   <span id="crumb">…</span><span class="st" id="mstate">—</span><span id="busytag" style="display:none"></span>
+  </header>
+  <div id="work"></div>
+ </main>
+ <aside id="right">
+  <div id="chat"></div>
+  <div id="ctxpanel"><div class="ctx-h">上下文</div><div id="ctxrows"></div></div>
+  <div id="hintbar"><span id="hint">连接中…</span></div>
+  <footer>
+   <input type="text" id="box" placeholder="输入意图或问题（如：链况）" autocomplete="off" disabled>
+   <button id="send" onclick="send()">发送</button>
+  </footer>
+ </aside>
 </div>
 <div id="toast"></div>
 <script>
 "use strict";
-var S=null, editing=null, localMarks=null, stick=true, T=null;
+var S=null, editing=null, localMarks=null, stick=true, T=null, current=null;
+var KEY="chat-web.module";
+var lastNav="", lastMid="", lastChat="", lastCtx="";
+var WORKKINDS={workbench:1,plan:1,task:1,verdict:1,task_done:1,escalate:1,delivery:1};
+var CHATKINDS={open:1,close:1,intent:1,query:1,chain:1};
+try{current=window.localStorage?localStorage.getItem(KEY):null;}catch(e){current=null;}
+if(!current)current=null;
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(T);T=setTimeout(function(){t.classList.remove("show");},3200);}
@@ -689,29 +1109,114 @@ function sameSet(a,b){if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.leng
 
 async function api(path,body){
   try{
-    var r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    var b=Object.assign({},body||{});
+    if(current&&path!=="/api/projects"&&path!=="/api/modules"&&path!=="/api/select")b.module_id=current;
+    var r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
     var j=await r.json();
     if(j&&j.msg)toast(j.msg);
   }catch(e){toast("请求失败（服务在吗？）");}
   poll();
 }
-function poll(){fetch("/api/state").then(function(r){return r.json();}).then(render).catch(function(){});}
+async function poll(){
+  try{
+    if(current===null){
+      var r0=await fetch("/api/projects");
+      var j=await r0.json();
+      if(j.ok)renderNavOnly(j);
+    }else{
+      var r=await fetch("/api/state?module="+encodeURIComponent(current));
+      var st=await r.json();
+      if(!st.ok){current=null;try{localStorage.removeItem(KEY);}catch(e){}
+        var r2=await fetch("/api/projects");var j2=await r2.json();if(j2.ok)renderNavOnly(j2);return;}
+      render(st);
+    }
+  }catch(e){}
+}
 function render(st){
   S=st;
   if(localMarks!==null&&sameSet(localMarks,st.workbench.marks))localMarks=null;
-  $("sid").textContent="会话 "+(st.sid||"—");
-  $("prog").textContent="任务 "+st.counts.done+"/"+st.counts.total;
-  $("verds").innerHTML='<span class="v-accept">收 '+st.counts.accept+'</span> <span class="v-reject">退 '+st.counts.reject+'</span> <span class="v-quarantined">隔 '+st.counts.quarantined+'</span>';
-  $("seats").textContent="拆解 "+st.seats.decomposer+"｜干活 "+st.seats.worker;
-  $("statecn").textContent=st.state_cn;
+  var navJ=JSON.stringify({p:st.projects,o:st.org,c:current});
+  if(navJ!==lastNav){lastNav=navJ;$("navbody").innerHTML=navHtml(st);}
+  $("crumb").textContent=st.module.project_name+" › "+st.module.name;
+  $("mstate").textContent=st.state_cn;
+  var bt=$("busytag");
+  if(st.busy){bt.style.display="";bt.textContent="任务在跑："+st.busy_module;}
+  else bt.style.display="none";
+  var midJ=JSON.stringify({m:st.module,s:st.state,w:st.workbench,pl:st.plan,c:st.counts,
+                           b:st.blocks.filter(function(x){return WORKKINDS[x.kind];}),
+                           pe:st.pending_escalation,busy:st.busy});
+  if(midJ!==lastMid){lastMid=midJ;$("work").innerHTML=midHtml(st);}
+  var chatJ=JSON.stringify(st.blocks.filter(function(x){return CHATKINDS[x.kind];}));
+  if(chatJ!==lastChat){lastChat=chatJ;$("chat").innerHTML=chatHtml(st);
+    if(stick)$("chat").scrollTop=$("chat").scrollHeight;}
+  var ctxJ=JSON.stringify({a:st.workbench.anchors.length,cd:st.counts,s:st.state_cn,
+                           w:st.seats.worker,b:st.busy,bm:st.busy_module,x:st.ctx_chars});
+  if(ctxJ!==lastCtx){lastCtx=ctxJ;$("ctxrows").innerHTML=ctxHtml(st);}
   $("hint").textContent=st.input_hint||"";
-  var h=[];
-  for(var i=0;i<st.blocks.length;i++)h.push(blockHtml(st.blocks[i]));
-  var m=$("stream");m.innerHTML=h.join("")||'<div class="banner">（空会话——输入一句话意图开拆）</div>';
-  var box=$("box");
-  box.placeholder=(st.state==="escalate-wait")?"退人待答：点上方退人卡的按钮（也可问「链况」）":"输入意图或问题（如：链况）";
+  var box=$("box");box.disabled=false;
+  box.placeholder=(st.state==="escalate-wait")?"退人待答：点中间栏置顶的退人卡按钮（也可问「链况」）":"输入意图或问题（如：链况）";
   if(editing!==null){var ei=$("edit-input");if(ei){ei.focus();ei.setSelectionRange(ei.value.length,ei.value.length);}}
-  if(stick)m.scrollTop=m.scrollHeight;
+}
+var GUIDE_MID='<div class="card guide"><div class="card-h">从这里开始</div>'
+ +'<ol style="margin:6px 0;padding-left:20px">'
+ +"<li>左上「项目」里点一个模块（或「＋新建项目」「＋模块」新建）</li>"
+ +"<li>在右下输入框打一句你想干的事，点「发送」</li>"
+ +"<li>拆出的锚点出现在这里：勾选、改、删、加</li>"
+ +"<li>点「执行选中」出计划 → 「确认开工」→ 这里看进度与交付</li>"
+ +"</ol></div>";
+var GUIDE_CHAT='<div class="banner">（先在左侧选一个模块，这里显示该模块的对话）</div>';
+function renderNavOnly(j){
+  var navJ=JSON.stringify({p:j.projects,o:j.org,c:null});
+  if(navJ!==lastNav){lastNav=navJ;$("navbody").innerHTML=navHtml({org:j.org,projects:j.projects});}
+  if(lastMid!==GUIDE_MID){lastMid=GUIDE_MID;$("work").innerHTML=GUIDE_MID;}
+  if(lastChat!==GUIDE_CHAT){lastChat=GUIDE_CHAT;$("chat").innerHTML=GUIDE_CHAT;}
+  if(lastCtx!==""){lastCtx="";$("ctxrows").innerHTML="";}
+  $("crumb").textContent="未选模块";
+  $("mstate").textContent="—";
+  $("busytag").style.display="none";
+  $("hint").textContent="先选一个模块";
+  $("box").disabled=true;
+}
+function navHtml(st){
+  var h='<div class="nav-sec">组织架构</div><div class="org">';
+  for(var i=0;i<st.org.length;i++){var o=st.org[i];
+    h+='<div class="orow"><span class="orole">'+esc(o.role)+'</span><span class="owho">'+esc(o.who)+'</span></div>';}
+  h+='</div><div class="nav-sec">项目</div><div class="plist">';
+  for(var j=0;j<st.projects.length;j++){var p=st.projects[j];
+    h+='<div class="navp"><span>▸ '+esc(p.name)+'</span><button class="mini" onclick="toggleNewModule(\''+p.id+'\')">＋模块</button></div>';
+    h+='<div class="inline" id="nm-'+p.id+'" style="display:none"><input id="nm-name-'+p.id+'" placeholder="新模块名" onkeydown="if(event.key===\'Enter\')createModule(\''+p.id+'\')"><button class="mini" onclick="createModule(\''+p.id+'\')">建</button></div>';
+    for(var k=0;k<p.modules.length;k++){var m=p.modules[k];
+      h+='<div class="navm'+(current===m.id?" sel":"")+'" onclick="selectModule(\''+m.id+'\')">'+esc(m.name)+'</div>';}}
+  h+='</div><div class="nav-foot"><button class="ghost wide" onclick="toggleNewProject()">＋新建项目</button>'
+   +'<div class="inline" id="np-row" style="display:none"><input id="np-name" placeholder="新项目名" onkeydown="if(event.key===\'Enter\')createProject()"><button class="mini" onclick="createProject()">建</button></div></div>';
+  return h;
+}
+function midHtml(st){
+  var pend=null,rest=[];
+  for(var i=0;i<st.blocks.length;i++){var b=st.blocks[i];
+    if(!WORKKINDS[b.kind])continue;
+    if(b.kind==="escalate"&&b.pending)pend=b;else rest.push(b);}
+  var h=pend?escalateHtml(pend):"";
+  for(var j=0;j<rest.length;j++)h+=blockHtml(rest[j]);
+  if(!h)h='<div class="card guide"><div class="card-h">这个模块还没开工</div>'
+   +"<div>在右下输入框打一句意图（例：「给工具加一个导出功能」），拆出的锚点会出现在这里。</div></div>";
+  return h;
+}
+function chatHtml(st){
+  var h=[];
+  for(var i=0;i<st.blocks.length;i++){var b=st.blocks[i];if(CHATKINDS[b.kind])h.push(blockHtml(b));}
+  return h.join("")||'<div class="banner">（还没有对话——在下面输入一句话意图）</div>';
+}
+function ctxHtml(st){
+  var rows=[["锚点在列",st.workbench.anchors.length],
+            ["任务进度",st.counts.done+"/"+st.counts.total],
+            ["当前状态",st.state_cn],
+            ["干活人",st.seats.worker],
+            ["全局任务",st.busy?("在跑："+st.busy_module):"空闲（一次只跑一个）"],
+            ["上下文（最近装配）",st.ctx_chars==null?"—":st.ctx_chars+" 字符"]];
+  var h="";
+  for(var i=0;i<rows.length;i++)h+='<div class="crow"><span>'+esc(rows[i][0])+"</span><b>"+esc(rows[i][1])+"</b></div>";
+  return h;
 }
 function blockHtml(b){
   switch(b.kind){
@@ -719,7 +1224,7 @@ function blockHtml(b){
    case "close":return '<div class="banner">— 会话关闭（页面＝账投影，重开即重放本账）—</div>';
    case "intent":return '<div class="bubble me">'+esc(b.text)+'</div>';
    case "query":return '<div class="bubble sys">答 ▸ '+esc(b.answer)+'</div>';
-   case "chain":return '<div class="chain'+(b.me?" me":"")+'">'+(b.me?"你 ▸ ":"链 ▸ ")+esc(b.text)+'</div>';
+   case "chain":return '<div class="chain'+(b.me?" me":"")+'">'+(b.me?"你 ▸ ":"链 ▸ ")+esc(b.text)+"</div>";
    case "task":return '<div class="trow">⏸ T'+b.no+" ["+esc(b.tau)+"] "+esc(b.text)+"</div>";
    case "verdict":return '<div class="verdict '+(b.ok?"ok":"bad")+'">'+(b.ok?"✔ ":"✖ ")+esc(b.text)+"</div>";
    case "task_done":
@@ -743,7 +1248,7 @@ function workbenchHtml(b){
   var mk=(localMarks!==null?localMarks:wb.marks);
   for(var j=0;j<mk.length;j++)marks[mk[j]]=1;
   var h='<div class="card wb"><div class="card-h">⚓ 锚点工作台（第 '+wb.round+" 轮 · "+wb.anchors.length+" 条）</div>";
-  h+='<div class="addrow"><input type="text" id="add-input" placeholder="＋添加锚点：一句话（τ 按关键词猜）"><button onclick="addAnchor()">＋添加锚点</button></div>';
+  h+='<div class="addrow"><input type="text" id="add-input" placeholder="＋添加锚点：一句话（类型按关键词猜）"><button onclick="addAnchor()">＋添加锚点</button></div>';
   var n=0;
   for(var k=0;k<wb.anchors.length;k++){var x=wb.anchors[k];
     if(editing===x.id){
@@ -760,16 +1265,18 @@ function workbenchHtml(b){
 function planHtml(b){
   var h='<div class="card plan"><div class="card-h">🗺 计划（'+b.tasks.length+" 任务 · "+b.edges.length+" 边）</div>";
   for(var i=0;i<b.tasks.length;i++){var t=b.tasks[i];
-    h+='<div class="prow">T'+t.no+' <span class="tau tau-'+esc(t.tau)+'">'+esc(t.tau)+"</span> "+esc(t.text)+"（"+esc(t.anchor)+"）</div>";}
+    h+='<div class="tline">T'+t.no+' <span class="tau tau-'+esc(t.tau)+'">'+esc(t.tau)+"</span> "+esc(t.text)+"（"+esc(t.anchor)+"）</div>";}
   for(var j=0;j<b.edges.length;j++){var e=b.edges[j];
     h+='<div class="erow">边 '+e["from"]+"→"+e.to+"（"+esc(e.pair)+"）"+esc(e.pre)+"｜"+esc(e.post)+"</div>";}
-  if(b.live)h+='<div class="btnrow"><button class="ok" onclick="confirmPlan()">确认开工</button><button class="ghost" onclick="rejectPlan()">打回重挑</button></div>';
+  if(b.live){
+    var dis=S.busy?' disabled title="已有任务在跑（一次只跑一个任务），等它交付后再确认"':"";
+    h+='<div class="btnrow"><button class="ok"'+dis+' onclick="confirmPlan()">确认开工</button><button class="ghost" onclick="rejectPlan()">打回重挑</button></div>';}
   return h+"</div>";
 }
 function escalateHtml(b){
   var h='<div class="card esc'+(b.pending?" live":"")+'"><div class="card-h">⚠ 退人卡（'+esc(b.trigger)+"）</div>";
   h+='<div class="esc-detail">'+esc(b.detail)+'</div><div class="esc-hint">'+esc(b.hint)+"</div>";
-  if(b.pending)h+='<div class="btnrow"><button class="ok" onclick="answer(\'y\')">收下（y）</button><button class="bad" onclick="answer(\'n\')">退回（n）</button><button class="quar" onclick="answer(\'q\')">隔离（q）</button></div>';
+  if(b.pending)h+='<div class="btnrow"><button class="ok" onclick="answer(\'y\')">同意（放行）</button><button class="bad" onclick="answer(\'n\')">否决</button><button class="quar" onclick="answer(\'q\')">隔离</button></div>';
   return h+"</div>";
 }
 function deliveryHtml(b){
@@ -781,6 +1288,15 @@ function deliveryHtml(b){
   h+='<div class="foot">工作区 '+esc(b.workspace||"—")+(b.live?"（--live：真仓直写已留前像）":"（隔离面：真仓零写入）")+"</div></div>";
   return h;
 }
+/* 左栏动作 */
+function toggleNewProject(){var r=$("np-row");r.style.display=(r.style.display==="none"?"":"none");if(r.style.display!=="none"){var i=$("np-name");i.value="";i.focus();}}
+function createProject(){var v=$("np-name").value.trim();if(!v){toast("（项目名为空——不建）");return;}$("np-row").style.display="none";api("/api/projects",{name:v});}
+function toggleNewModule(pid){var r=$("nm-"+pid);r.style.display=(r.style.display==="none"?"":"none");}
+function createModule(pid){var v=$("nm-name-"+pid).value.trim();if(!v){toast("（模块名为空——不建）");return;}$("nm-"+pid).style.display="none";api("/api/modules",{project_id:pid,name:v});}
+function selectModule(id){if(current===id)return;current=id;try{localStorage.setItem(KEY,id);}catch(e){}
+  editing=null;localMarks=null;lastNav=lastMid=lastChat=lastCtx="";
+  api("/api/select",{module_id:id});}
+/* 中栏动作 */
 function toggle(id,checked){
   var wb=S.workbench,mk=(localMarks!==null?localMarks:wb.marks).slice(),out=[],seen={};
   for(var i=0;i<mk.length;i++){if(mk[i]!==id&&!seen[mk[i]]){out.push(mk[i]);seen[mk[i]]=1;}}
@@ -796,12 +1312,13 @@ function doPlan(){api("/api/plan",{action:"plan"});}
 function confirmPlan(){api("/api/plan",{action:"confirm"});}
 function rejectPlan(){api("/api/plan",{action:"reject"});}
 function answer(a){api("/api/escalate",{answer:a});}
+/* 右栏动作 */
 async function send(){
   var b=$("box"),v=b.value.trim();if(!v)return;b.value="";
   await api("/api/input",{text:v});
 }
 $("box").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();send();}});
-$("stream").addEventListener("scroll",function(){var m=$("stream");stick=m.scrollHeight-m.scrollTop-m.clientHeight<60;});
+$("chat").addEventListener("scroll",function(){var m=$("chat");stick=m.scrollHeight-m.scrollTop-m.clientHeight<60;});
 poll();setInterval(poll,800);
 </script>
 </body>
@@ -846,17 +1363,17 @@ def selftest() -> int:
     rec("TUI 迁绿·chat_entry --selftest 55 项等量全绿（ChatEngine 抽取不破原面）",
         rc == 0 and "自测 55 项：全绿" in buf.getvalue())
 
-    # —— 测试服务器工装 ——
-    def start(td, *, worker_seat=None, host_addr="127.0.0.1", cfg_host=None):
-        cfg = ServerConfig(host=cfg_host or host_addr, port=0,
-                           ledger=Path(td) / "web-session.ndjson", root=str(td),
+    # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性）——
+    def start(td, *, worker_seat_factory=None, ledger_name="web-session.ndjson", cfg_host=None):
+        cfg = ServerConfig(host=cfg_host or "127.0.0.1", port=0,
+                           ledger=Path(td) / ledger_name, root=str(td),
                            decomposer="scripted", worker="scripted")
-        sess, engine = build_engine(cfg, clock=lambda: CLOCK, worker_seat=worker_seat)
-        h = Host(engine)
+        h = Host(cfg, clock=lambda: CLOCK, worker_seat_factory=worker_seat_factory,
+                 eye_probe=lambda: "离线")
         srv = WebServer((cfg.host, cfg.port), h, cfg)
         threading.Thread(target=srv.serve_forever, daemon=True).start()   # 服务循环
-        h.start()                                                        # 干活循环
-        return cfg, sess, engine, srv, f"http://127.0.0.1:{srv.server_address[1]}"
+        h.resume_needed()                                                 # 断线续跑面（新账无跑）
+        return cfg, h, srv, f"http://127.0.0.1:{srv.server_address[1]}"
 
     def get(url):
         with urllib.request.urlopen(url, timeout=15) as r:
@@ -869,14 +1386,14 @@ def selftest() -> int:
         with urllib.request.urlopen(req, timeout=15) as r:
             return r.status, r.read()
 
-    def wait_state(base, want, tries=40):
+    def wait_state(base, module, want, tries=160):
         for _ in range(tries):
-            _, raw = get(base + "/api/state")
-            st = json.loads(raw)
+            st = json.loads(get(base + "/api/state"
+                                + (f"?module={module}" if module else ""))[1])
             if st["state"] == want:
                 return st
             time.sleep(0.05)
-        return json.loads(get(base + "/api/state")[1])
+        return st
 
     class _FixedWorker:
         """固定提案演员：恒返同一提案（受保护面触发用；照 3b selftest 先例）。"""
@@ -885,34 +1402,47 @@ def selftest() -> int:
         def work(self, task, ctx):
             return dict(self.prop)
 
-    # 2) 页面单页：关键控件全在＋零外链零构建（禁 npm/框架/CDN 的机械面）
+    class _GateWorker:
+        """闸门演员：先等闸开，再按剧本演员产出（全局单飞约束的确定性测桩）。"""
+        def __init__(self, gate):
+            self.gate = gate
+            self.inner = cw.ScriptedWorker()
+        def work(self, task, ctx):
+            self.gate.wait()
+            return self.inner.work(task, ctx)
+
+    # 2–8) 单模块全流（默认模块＝主账本会话；旧 13 项的等量面）
     with tempfile.TemporaryDirectory() as td:
-        _, _, _, srv, base = start(td)
+        cfg, host, srv, base = start(td)
         try:
             code, page = get(base + "/")
             p = page.decode("utf-8")
-            keys = ("锚点工作台", "＋添加锚点", "执行选中", "确认开工", "打回重挑",
-                    "退人卡", "收下", "退回", "隔离", "交付卡", "发送", "链况",
-                    "会话", "任务", "拆解")
+            keys = ("组织架构", "项目", "＋新建项目", "＋模块", "锚点工作台", "＋添加锚点",
+                    "执行选中", "确认开工", "打回重挑", "退人卡", "同意", "否决", "隔离",
+                    "交付卡", "发送", "聊天", "上下文", "链况")
             no_external = ("src=\"http" not in p and "src='http" not in p
                            and "href=\"http" not in p and "<link" not in p
                            and "import " not in p and "npm" not in p.lower())
-            rec("页面·GET / 单页含关键控件（工作台/添加/执行/确认/打回/退人三键/交付/发送）",
+            rec("页面·GET / 三栏关键控件全在（左导航/中工作台计划退人交付/右聊天上下文发送）",
                 code == 200 and all(k in p for k in keys))
             rec("页面·零外链零构建（无 <link>/外源 src/import——内联 CSS/JS 单文件）",
                 no_external and "<style>" in p and "<script>" in p)
 
-            # 3) state 投影确定性：同账两拉逐字节同＋块型全在闭集
+            # state 投影确定性：同账两拉逐字节同＋块型全在闭集＋管理面/组织面在投影
             s1 = get(base + "/api/state")[1]
             s2 = get(base + "/api/state")[1]
             st = json.loads(s1)
             ok3 = (s1 == s2 and st["schema"] == STATE_SCHEMA
                    and st["state"] == "idle" and isinstance(st["blocks"], list)
                    and all(b["kind"] in BLOCK_KINDS for b in st["blocks"])
-                   and st["input_hint"])
-            rec("投影·GET /api/state 同账两拉逐字节同（无钟注入、块型全在闭集）", ok3)
+                   and st["input_hint"]
+                   and st["module"]["id"] == "m1" and st["module"]["sid"]
+                   and st["projects"][0]["name"] == "默认项目"
+                   and len(st["org"]) == 4 and st["org"][0]["who"] == "G 席（GLM-5.3）"
+                   and st["busy"] is False)
+            rec("投影·GET /api/state 同账两拉逐字节同（schema chat-web@2；块型闭集；"
+                "模块/项目树/组织树/单飞面在投影）", ok3)
 
-            # 4) POST /api/input：意图→拆解入列（scripted 六候选→四条入列）＋自由问照接
             post(base + "/api/input", {"text": "链况"})
             post(base + "/api/input", {"text": "想给聊天口加锚点工作台"})
             evs = json.loads(get(base + "/api/state")[1])
@@ -923,7 +1453,6 @@ def selftest() -> int:
                    and any(b["kind"] == "workbench" and b.get("live") for b in evs["blocks"]))
             rec("输入·POST /api/input 意图→拆解四条入列＋「链况」自由问照答（走账）", ok4)
 
-            # 5) POST /api/anchor 四操作走账（toggle 勾/去勾、edit 带 was、delete、add 猜 τ）
             post(base + "/api/anchor", {"op": "toggle", "id": "a2"})
             post(base + "/api/anchor", {"op": "toggle", "id": "a3"})
             post(base + "/api/anchor", {"op": "toggle", "id": "a3"})      # 去勾
@@ -946,7 +1475,6 @@ def selftest() -> int:
                    and r_bad["ok"] is False and r_empty["ok"] is False)
             rec("锚点·POST /api/anchor 四操作走账（勾/去勾双向、改带 was、删、加猜 τ；越闭集/空句拒）", ok5)
 
-            # 6) POST /api/plan：plan→plan-review→reject 打回（选中集保留）＋ plan 全流至交付
             post(base + "/api/plan", {"action": "plan"})                  # 用标记 a2（单锚）
             st = json.loads(get(base + "/api/state")[1])
             plan_block = [b for b in st["blocks"] if b["kind"] == "plan"][-1]
@@ -962,7 +1490,7 @@ def selftest() -> int:
 
             post(base + "/api/plan", {"action": "plan"})                  # 再交（仍用 a2）
             post(base + "/api/plan", {"action": "confirm"})               # 确认→后台循环→交付
-            st = wait_state(base, "delivered")
+            st = wait_state(base, None, "delivered")
             types = [e["type"] for e in ce.Session(Path(td) / "web-session.ndjson").events]
             deliv = [b for b in st["blocks"] if b["kind"] == "delivery"]
             ok6c = (st["state"] == "delivered" and st["counts"] == {"total": 1, "done": 1,
@@ -973,17 +1501,16 @@ def selftest() -> int:
                     and "evidence.checked" in types
                     and deliv and deliv[-1]["rows"][0]["evidence"] == "check:pass"
                     and deliv[-1]["rows"][0]["command"]
+                    and st["ctx_chars"] is not None and st["ctx_chars"] > 0
                     and (Path(td) / ".chat-work" / st["sid"]).is_dir()
                     and (Path(td) / ".chat-work" / st["sid"] / "notes").is_dir())
-            rec("计划·confirm→自动循环至交付（counts 1/1·task.done 走账·交付卡带命令硬证·工作区镜像落地）",
+            rec("计划·confirm→自动循环至交付（counts 1/1·交付卡带命令硬证·工作区镜像落地·上下文字符入面）",
                 ok6c)
 
-            # 7) 交付后再拉 state 两拉逐字节同（全流后投影仍确定）
             f1 = get(base + "/api/state")[1]
             f2 = get(base + "/api/state")[1]
             rec("投影·全流跑毕后同账两拉仍逐字节同", f1 == f2)
 
-            # 8) 提交新意图开新一轮（delivered→anchor-edit）
             post(base + "/api/input", {"text": "再来一个意图"})
             st = json.loads(get(base + "/api/state")[1])
             rec("轮次·交付后新意图开新一轮（delivered→anchor-edit 第 2 轮）",
@@ -997,36 +1524,30 @@ def selftest() -> int:
         sess = LockedSession(led, clock=lambda: CLOCK)
         sess.append("session.opened", {"sid": "w9", "source": "scripted", "worker": "scripted"})
         sess.append("hypothesis.progress", {"note": ce.OPEN_NOTE})
-        seat = ce.DecomposerSeat(ce.ScriptedDecomposer(), ce.ScriptedDecomposer(),
-                                 lambda t: sess.append("hypothesis.progress", {"note": t}))
-        wseat = cw.WorkerSeat(_FixedWorker({"path": "core/law/evil.toml", "content": "# 占位\n",
-                                            "note": "试闯法面"}), cw.ScriptedWorker(),
-                              lambda t: sess.append("hypothesis.progress", {"note": t}))
-        engine = ce.ChatEngine(sess, seat, lambda m: None, worker=wseat, root=Path(td),
-                               clock=lambda: CLOCK)
-        h = Host(engine)
-        cfg = ServerConfig(host="127.0.0.1", port=0, ledger=led, root=str(td),
-                           decomposer="scripted", worker="scripted")
-        srv = WebServer((cfg.host, cfg.port), h, cfg)
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
-        h.start()
+
+        def fac9(s, sid, module_id):
+            return cw.WorkerSeat(
+                _FixedWorker({"path": "core/law/evil.toml", "content": "# 占位\n",
+                              "note": "试闯法面"}), cw.ScriptedWorker(),
+                lambda t: s.append("hypothesis.progress", {"note": t}))
+
+        cfg, host, srv, base = start(td, worker_seat_factory=fac9, ledger_name="esc.ndjson")
         try:
-            post(base_url(srv) + "/api/input", {"text": "试闯法面"})
-            post(base_url(srv) + "/api/anchor", {"op": "add", "text": "配置 core/law 试闯政策"})
-            post(base_url(srv) + "/api/anchor", {"op": "toggle", "id": "a7"})   # τ=config
-            post(base_url(srv) + "/api/plan", {"action": "plan"})
-            st = wait_state(base_url(srv), "plan-review")
-            # 只勾了 a7（其余未勾）→ 单任务计划
-            post(base_url(srv) + "/api/plan", {"action": "confirm"})
-            st = wait_state(base_url(srv), "escalate-wait")
+            post(base + "/api/input", {"text": "试闯法面"})
+            post(base + "/api/anchor", {"op": "add", "text": "配置 core/law 试闯政策"})
+            post(base + "/api/anchor", {"op": "toggle", "id": "a7"})   # τ=config
+            post(base + "/api/plan", {"action": "plan"})
+            st = wait_state(base, None, "plan-review")
+            post(base + "/api/plan", {"action": "confirm"})
+            st = wait_state(base, None, "escalate-wait")
             esc_blocks = [b for b in st["blocks"] if b["kind"] == "escalate" and b["pending"]]
             ok9a = (st["state"] == "escalate-wait" and st["pending_escalation"]
                     and st["pending_escalation"]["trigger"] == "受保护面"
                     and "core/law/evil.toml" in st["pending_escalation"]["detail"]
                     and esc_blocks)
-            r_bad = json.loads(post(base_url(srv) + "/api/escalate", {"answer": "x"})[1])
-            post(base_url(srv) + "/api/escalate", {"answer": "y"})
-            st = wait_state(base_url(srv), "delivered")
+            r_bad = json.loads(post(base + "/api/escalate", {"answer": "x"})[1])
+            post(base + "/api/escalate", {"answer": "y"})
+            st = wait_state(base, None, "delivered")
             types = [e["type"] for e in ce.Session(led).events]
             ok9b = (r_bad["ok"] is False and "escalate.answered" in types
                     and st["counts"]["accept"] == 1
@@ -1044,8 +1565,7 @@ def selftest() -> int:
         cfg0.ledger = Path(td) / "l.ndjson"
         cfg0.root = str(td)
         cfg0.worker = "scripted"
-        _, engine0 = build_engine(cfg0, clock=lambda: CLOCK)
-        h0 = Host(engine0)
+        h0 = Host(cfg0, clock=lambda: CLOCK, eye_probe=lambda: "离线")
         srv0 = WebServer((cfg0.host, cfg0.port), h0, cfg0)
         try:
             ips = lan_ips()
@@ -1059,17 +1579,181 @@ def selftest() -> int:
         rec("绑址·--host 0.0.0.0 时 cfg 与 server.host 记对（缺省 127.0.0.1:8317；lan_ips 全真 IPv4）",
             ok10)
 
-    # 11) 路由闭集负例（GET/POST 越集 404）＋用法错负例
+    # 11) 路由闭集负例（GET/POST 越集 404）＋用法错负例＋管理面负例（空名 400／越册 404）
     with tempfile.TemporaryDirectory() as td:
-        _, _, _, srv, base = start(td)
+        _, _, srv, base = start(td)
         try:
             code404g = code_of(lambda: get(base + "/api/nope"))
             code404p = code_of(lambda: post(base + "/api/nope", {}))
             bad_flag = usage_flag(["--vibe"])
-            rec("闭集·路由越集 404＋未知旗用法错（fail-closed）",
-                code404g == 404 and code404p == 404 and bad_flag)
+            r400p = code_of(lambda: post(base + "/api/projects", {}))
+            r404m = code_of(lambda: post(base + "/api/select", {"module_id": "m999"}))
+            r404pr = code_of(lambda: post(base + "/api/modules",
+                                          {"project_id": "p999", "name": "x"}))
+            r404s = code_of(lambda: get(base + "/api/state?module=m999"))
+            rec("闭集·路由越集 404＋未知旗用法错＋管理面负例（空名 400／项目模块越册 404）",
+                code404g == 404 and code404p == 404 and bad_flag
+                and r400p == 400 and r404m == 404 and r404pr == 404 and r404s == 404)
         finally:
             srv.server_close()
+
+    # 12) 首跑初始化：projects.json 不存在→自动建「默认项目＋默认模块」（绑主账本会话）
+    with tempfile.TemporaryDirectory() as td:
+        _, host, srv, base = start(td)
+        try:
+            j = json.loads(get(base + "/api/projects")[1])
+            led_sid = _ledger_sid(Path(td) / "web-session.ndjson")
+            doc = json.loads((Path(td) / "web-projects.json").read_text(encoding="utf-8"))
+            want = {"projects": [{"id": "p1", "name": "默认项目",
+                                  "modules": [{"id": "m1", "name": "默认模块",
+                                               "sid": led_sid}]}]}
+            ok12 = (j["ok"] and j["default_module"] == "m1" and doc == want
+                    and j["projects"][0]["modules"][0]["sid"] == led_sid
+                    and led_sid == format(int(CLOCK), "x")
+                    and len(j["org"]) == 4 and j["org"][3]["who"] == "c7tower·离线")
+            rec("首跑·projects.json 不存在自动建默认项目＋默认模块（形状如规格；"
+                "默认模块绑主账本会话 sid；组织树四席在面）", ok12)
+        finally:
+            srv.server_close()
+
+    # 13–14) 项目/模块建与切换＋模块间独立＋新模块内「输入→锚点→计划」走通
+    with tempfile.TemporaryDirectory() as td:
+        _, host, srv, base = start(td)
+        try:
+            rp = json.loads(post(base + "/api/projects", {"name": "项目甲"})[1])
+            rm = json.loads(post(base + "/api/modules",
+                                 {"project_id": "p1", "name": "模块甲"})[1])
+            mid2 = rm["module"]["id"]
+            j = json.loads(get(base + "/api/projects")[1])
+            m2_listed = next((m for p in j["projects"] for m in p["modules"]
+                              if m["id"] == mid2), None)
+            ok13a = (rp["ok"] and rp["project"]["id"] == "p2"
+                     and rm["ok"] and mid2 == "m2" and rm["module"]["sid"] == ""
+                     and j["projects"][1]["modules"] == []
+                     and m2_listed == {"id": "m2", "name": "模块甲", "sid": ""})
+            rs = json.loads(post(base + "/api/select", {"module_id": mid2})[1])
+            sid2 = rs["module"]["sid"]
+            ok13b = (rs["ok"] and bool(sid2)
+                     and (Path(td) / f"web-{sid2}.ndjson").is_file()
+                     and json.loads(get(base + "/api/state?module=" + mid2)[1])["module"]["id"] == mid2)
+            rs1 = json.loads(post(base + "/api/select", {"module_id": "m1"})[1])
+            doc = json.loads((Path(td) / "web-projects.json").read_text(encoding="utf-8"))
+            m2_rec = next(m for p in doc["projects"] for m in p["modules"] if m["id"] == mid2)
+            ok13 = (ok13a and ok13b and rs1["ok"]
+                    and json.loads(get(base + "/api/state")[1])["module"]["id"] == "m1"
+                    and m2_rec["sid"] == sid2)
+            rec("项目·建项目/建模块/切换（api/projects、api/modules、api/select；"
+                "模块首次选中绑新会话记回 json、账件 web-<sid>.ndjson 落地）", ok13)
+
+            # 模块间独立：m1 有锚点历史；m2 空起→自己的意图；两边互不见
+            post(base + "/api/input", {"module_id": "m1", "text": "想给聊天口加锚点工作台"})
+            st1 = json.loads(get(base + "/api/state?module=m1")[1])
+            post(base + "/api/input", {"module_id": mid2, "text": "模块甲的独立意图"})
+            st2 = json.loads(get(base + "/api/state?module=" + mid2)[1])
+            st1b = json.loads(get(base + "/api/state?module=m1")[1])
+            txt1 = [b["text"] for b in st1b["blocks"] if b["kind"] == "intent"]
+            txt2 = [b["text"] for b in st2["blocks"] if b["kind"] == "intent"]
+            ok14a = (len(st1["workbench"]["anchors"]) == 4
+                     and st2["state"] == "anchor-edit"
+                     and len(st2["workbench"]["anchors"]) == 4
+                     and txt2 == ["模块甲的独立意图"]
+                     and txt1 == ["想给聊天口加锚点工作台"]
+                     and st1b["workbench"]["round"] == 1 and st2["workbench"]["round"] == 1
+                     and st1b["sid"] != st2["sid"])
+            post(base + "/api/plan", {"module_id": mid2, "action": "plan"})
+            st2 = json.loads(get(base + "/api/state?module=" + mid2)[1])
+            ok14b = (st2["state"] == "plan-review"
+                     and any(b["kind"] == "plan" and b.get("live") for b in st2["blocks"]))
+            rec("独立·模块间聊天历史与工作台互不串台＋新模块内「输入→锚点→计划」走通（scripted）",
+                ok14a and ok14b)
+        finally:
+            srv.server_close()
+
+    # 15) 含 @1 老行账本重放不崩（默认模块绑旧 sid；老卡行照渲；链况照答）
+    with tempfile.TemporaryDirectory() as td:
+        old = Path(td) / "old.ndjson"
+        old.write_text(
+            '{"payload": {"sid": "old1", "source": "scripted"}, "schema": "ui-session@1", "seq": 0, "type": "session.opened"}\n'
+            '{"payload": {"text": "修个词册切词的活"}, "schema": "ui-session@1", "seq": 1, "type": "intent.received"}\n'
+            '{"payload": {"card": 1, "contract": ["scaffold --selftest 绿"], "proposal": "给 py/scaffold.py 加 --out 参数"}, "schema": "ui-session@1", "seq": 2, "type": "candidate.received"}\n'
+            '{"payload": {"card": 1, "kind": "check", "note": "绿", "verdict": "pass"}, "schema": "ui-session@1", "seq": 3, "type": "evidence.attached"}\n'
+            '{"payload": {"card": 1, "reason": "先走通道", "verdict": "rejected"}, "schema": "ui-session@1", "seq": 4, "type": "verdict.decided"}\n',
+            encoding="utf-8")
+        _, host, srv, base = start(td, ledger_name="old.ndjson")
+        try:
+            st = json.loads(get(base + "/api/state")[1])
+            j = json.loads(get(base + "/api/projects")[1])
+            post(base + "/api/input", {"text": "链况"})
+            stq = json.loads(get(base + "/api/state")[1])
+            ok15 = (st["ok"] and st["state"] == "idle"
+                    and st["sid"] == "old1"
+                    and any("卡#1" in b.get("text", "") for b in st["blocks"])
+                    and "@1 老账" in "".join(b.get("text", "") for b in st["blocks"])
+                    and j["projects"][0]["modules"][0]["sid"] == "old1"
+                    and any(b["kind"] == "query" and "老账" in b["answer"] for b in stq["blocks"]))
+            rec("兼容·含 @1 老行账本重放不崩（默认模块绑旧 sid、老卡行照渲、链况照答）", ok15)
+        finally:
+            srv.server_close()
+
+    # 16–17) 全局单飞（并发约束）＋重启恢复（刷新重放的服务器侧面）
+    with tempfile.TemporaryDirectory() as td:
+        gate = threading.Event()
+
+        def fac16(s, sid, module_id):
+            if module_id == "m1":
+                return cw.WorkerSeat(_GateWorker(gate), cw.ScriptedWorker(),
+                                     lambda t: s.append("hypothesis.progress", {"note": t}))
+            return cw.make_worker_seat("scripted",
+                                       lambda t: s.append("hypothesis.progress", {"note": t}))
+
+        cfg, host, srv, base = start(td, worker_seat_factory=fac16)
+        try:
+            rm = json.loads(post(base + "/api/modules",
+                                 {"project_id": "p1", "name": "模块乙"})[1])
+            mid2 = rm["module"]["id"]
+            # m1：意图→勾一条→计划→确认（闸门关：循环卡在干活人处＝在跑）
+            post(base + "/api/input", {"module_id": "m1", "text": "想给聊天口加锚点工作台"})
+            post(base + "/api/anchor", {"module_id": "m1", "op": "toggle", "id": "a2"})
+            post(base + "/api/plan", {"module_id": "m1", "action": "plan"})
+            post(base + "/api/plan", {"module_id": "m1", "action": "confirm"})
+            st1 = json.loads(get(base + "/api/state?module=m1")[1])
+            okA = st1["state"] in ("staged", "running")
+            # m2：走到待确认，确认被拒（全局单飞：已有任务在跑）
+            post(base + "/api/select", {"module_id": mid2})
+            post(base + "/api/input", {"module_id": mid2, "text": "模块乙的独立意图"})
+            post(base + "/api/plan", {"module_id": mid2, "action": "plan"})
+            rb = json.loads(post(base + "/api/plan", {"module_id": mid2, "action": "confirm"})[1])
+            st2 = json.loads(get(base + "/api/state?module=" + mid2)[1])
+            okB = (rb["ok"] is False and "已有任务在跑" in rb["msg"]
+                   and "默认项目·默认模块" in rb["msg"]
+                   and st2["state"] == "plan-review" and st2["busy"] is True
+                   and st2["busy_module"] == "默认项目·默认模块")
+            # 放闸 → m1 交付 → m2 再确认照跑至交付
+            gate.set()
+            st1 = wait_state(base, "m1", "delivered")
+            rc = json.loads(post(base + "/api/plan", {"module_id": mid2, "action": "confirm"})[1])
+            st2 = wait_state(base, mid2, "delivered")
+            okC = rc["ok"] is True and st1["counts"]["accept"] == 1 \
+                and st2["counts"]["accept"] >= 1
+            rec("并发·全局单飞（m1 在跑时 m2 确认被拒＋busy 面如实；放行后两模块先后各自交付）",
+                okA and okB and okC)
+        finally:
+            srv.server_close()
+
+        # 17) 刷新重放：重启宿主（同账同管理面）→ 项目/模块/历史全恢复
+        cfg2, host2, srv2, base2 = start(td)
+        try:
+            j = json.loads(get(base2 + "/api/projects")[1])
+            st = json.loads(get(base2 + "/api/state?module=" + mid2)[1])
+            okR = (any(p["name"] == "默认项目" and any(m["name"] == "模块乙" for m in p["modules"])
+                       for p in j["projects"])
+                   and st["module"]["id"] == mid2 and st["module"]["sid"] == sid_of(host2, mid2)
+                   and any(b["kind"] == "intent" and "模块乙的独立意图" in b["text"]
+                           for b in st["blocks"])
+                   and st["state"] == "delivered")
+            rec("重放·重启宿主按管理面恢复（项目/模块/选中模块历史从账投影回来）", okR)
+        finally:
+            srv2.server_close()
 
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:
@@ -1082,6 +1766,13 @@ def selftest() -> int:
                       "detail": {"checks": len(results), "failed": failed},
                       "forms_pending": []}, ensure_ascii=False))
     return 0 if not failed else 1
+
+
+def sid_of(host: Host, module_id: str) -> str:
+    """自测辅助：宿主在册模块的会话号。"""
+    with host.oplock:
+        _, m = host.store.find_module(module_id)
+        return str(m.get("sid", "")) if m else ""
 
 
 def base_url(srv) -> str:
