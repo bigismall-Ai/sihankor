@@ -216,3 +216,10 @@ path = "py/chat_entry.py"
 usage = "人机交互入口 3b（chat_entry）——锚点工作台＋干活循环：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；流＝会话账投影。"
 in_gates = true
 note = "门「聊天口」（--selftest）"
+
+[[cli]]
+name = "chat-web"
+path = "py/chat_web.py"
+usage = "人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）。"
+in_gates = false
+note = "聊天口 Web 面：引擎＝chat_entry.ChatEngine 共用（同账同投影），铭牌 chat-web watch 挂「聊天口」门连带盯；非独立门（--selftest 离线自含）"

@@ -13,6 +13,9 @@
     python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／重放字节
 退出码：0＝ok；1＝自测有红（或会话账红）；2＝用法错。stdout 末行恰单行 JSON。
 非 TTY（管道）＝纯文本降档（测试面）：喂 stdin 行流出全流纯文本。
+引擎＝ChatEngine（终端无关抽取件：TUI 行输入面 feed 与 Web 结构化面
+submit_text/anchor_op/plan_build/plan_confirm/plan_reject/escalate_answer 共用，
+py/chat_web.py 为 Web 宿主——同账同投影，TUI 流与 Web 页面出自同一状态机）。
 
 新流五步（3b 全落：①②③承 3a；④自动抽上下文喂 LLM、⑤治理静默＋退人触发面闭集本批落地）：
   ① 对话输意图（idle 态一行一句；查询关键词仍答查询不拆解）
@@ -1015,10 +1018,18 @@ _A_OP = re.compile(r"a(\d+)$")
 _D_OP = re.compile(r"d(\d+)$")
 
 
-class Engine:
-    """驱动器：把一行输入按 ui_state 路由落账。一切操作先落账再重渲（流＝账投影）。
+class ChatEngine:
+    """引擎（终端无关，TUI 与 Web 共用——Web 面抽取自本类，TUI 原功能不破）：账＋
+    状态机＋worker 循环。一切操作先落账再投影（流/页面＝账投影）。两个操作面：
+      行输入面（TUI）：feed(line)——单行按 ui_state 路由，含子模式（改/加的次行＝
+      引擎内存不进账、断线即弃）与自动起循环（计划确认/退人答后内联 resume）。
+      结构化面（Web）：submit_text／anchor_op／plan_build／plan_confirm／plan_reject／
+      escalate_answer——一次一答不走子模式，不自动起循环（起循环归调用方：Web 宿主
+      踢后台线程），返回错误/提示串（空＝成功；不进账——同 err 面纪律）。
     3b：计划确认即起干活循环（Runner——y 之后不再逐步要人）；退人卡 y/n/q 答完回
     自动循环；断线重开（staged/running）自动续跑。"""
+
+    ANCHOR_OPS = ("toggle", "edit", "delete", "add")   # 锚点操作闭集（Web 面）
 
     def __init__(self, sess: Session, seat, err, worker=None, *,
                  root: Path | None = None, workspace: str | None = None,
@@ -1072,7 +1083,7 @@ class Engine:
         plan = build_plan(chosen)
         self.sess.append("plan.built", {"plan": wb["round"], "selected": ids, **plan})
 
-    def _confirm(self) -> None:
+    def _confirm(self, *, start: bool = True) -> None:
         pl = last_plan(self.sess.events)
         if pl is None:
             return
@@ -1083,7 +1094,8 @@ class Engine:
             self.sess.append("task.staged", {"plan": pl.get("plan", 1), "task": t["no"],
                                              "anchor": t["anchor"], "text": t["text"],
                                              "tau": t["tau"], "state": "T 位（干活循环即起）"})
-        self.resume()                                 # 确认即自动进循环（不再逐步要人）
+        if start:
+            self.resume()                             # 确认即自动进循环（不再逐步要人）
 
     # —— 主入口：一行输入 ——
     def feed(self, line: str) -> None:
@@ -1186,6 +1198,114 @@ class Engine:
                                         "answer": answer_query(kind, s.events)})
             return
         run_decomposition(s, self.seat, t)
+
+    # —— 结构化操作面（Web 宿主用；一次一答、不自动起循环、返回串不进账）——
+    def submit_text(self, text: str) -> str:
+        """文本框入口：只收意图与自由问（查询关键词照答）。查询任何态可答；
+        意图在 idle/delivered/anchor-edit 态收（anchor-edit 收＝开新一轮拆解）；
+        plan-review/escalate-wait/staged/running 态非查询给提示（该态动作走按钮）。"""
+        t = str(text).strip()
+        if not t:
+            return ""
+        s = self.sess
+        st = ui_state(s.events)
+        kind = classify(t)
+        if kind is not None:                          # 自由问任何态照答（判卷路径零 LLM）
+            s.append("intent.received", {"text": t})
+            s.append("query.answered", {"question": t, "kind": kind,
+                                        "answer": answer_query(kind, s.events)})
+            return ""
+        if st == "escalate-wait":
+            return "退人待答：" + ESCALATE_HINTS.get(
+                (self.runner().pending_escalation() or {}).get("trigger", ""), "y/n/q")
+        if st in ("staged", "running"):
+            return "自动干活中（治理静默——只有退人才打扰）；可问「链况」看进展"
+        if st == "plan-review":
+            return "计划待确认：点「确认开工」或「打回重挑」"
+        if t in KeyReader.KEYS:
+            return "（对话态无单键——直接打字输意图，或答查询：链况/投射/帮助）"
+        s.append("intent.received", {"text": t})
+        run_decomposition(s, self.seat, t)
+        return ""
+
+    def anchor_op(self, op: str, aid: str = "", text: str = "") -> str:
+        """锚点工作台操作（闭集 toggle/edit/delete/add，全走账）：toggle＝勾/去勾标记、
+        edit＝改一句话（带 was）、delete＝删、add＝加（τ 按关键词猜）。只在锚点编辑面。"""
+        if op not in self.ANCHOR_OPS:
+            return f"锚点操作不在闭集 {list(self.ANCHOR_OPS)}：{op!r}"
+        s = self.sess
+        st = ui_state(s.events)
+        if st != "anchor-edit":
+            return f"锚点操作只在锚点编辑面可用（当前态：{_STATE_CN.get(st, st)}）"
+        wb = anchor_workbench(s.events)
+        anchor = next((a for a in wb["anchors"] if a["id"] == str(aid or "")), None)
+        if op == "toggle":
+            if anchor is None:
+                return f"（{aid} 不在列）"
+            marks = set(wb["marks"]) ^ {anchor["id"]}      # 勾/去勾（对称差）
+            ids = [a["id"] for a in wb["anchors"] if a["id"] in marks]
+            s.append("anchor.selected", {"ids": ids, "stage": "mark"})
+            return ""
+        if op == "edit":
+            new = str(text or "").strip()
+            if anchor is None:
+                return f"（{aid} 不在列）"
+            if not new:
+                return "（新句为空——不改）"
+            s.append("anchor.edited", {"id": anchor["id"], "text": new, "was": anchor["text"]})
+            return ""
+        if op == "delete":
+            if anchor is None:
+                return f"（{aid} 不在列）"
+            s.append("anchor.deleted", {"id": anchor["id"], "text": anchor["text"]})
+            return ""
+        new = str(text or "").strip()                     # add：τ 按关键词猜、id 续号
+        if not new:
+            return "（新锚点句为空——不加）"
+        s.append("anchor.added", {"id": next_anchor_id(s.events), "text": new, "target": "",
+                                  "tau": guess_tau(new), "origin": "new"})
+        return ""
+
+    def plan_build(self) -> str:
+        """执行选中（锚点编辑面 → 规划）：用当前勾选（无勾选＝全选）交规划，
+        落 anchor.selected(handoff)＋plan.built → 态转 plan-review。"""
+        st = ui_state(self.sess.events)
+        if st != "anchor-edit":
+            return f"（规划只在锚点编辑面起——当前态：{_STATE_CN.get(st, st)}）"
+        if not anchor_workbench(self.sess.events)["anchors"]:
+            return "（锚点全删了——加一条，或直接输新意图重拆）"
+        self._handoff(use_marks=True)                 # 无标记＝全选（与 e 键同义）
+        return ""
+
+    def plan_confirm(self) -> str:
+        """确认开工（plan-review → 打 T 位；起循环归调用方）。"""
+        st = ui_state(self.sess.events)
+        if st != "plan-review":
+            return f"（无可确认计划——当前态：{_STATE_CN.get(st, st)}）"
+        self._confirm(start=False)
+        return ""
+
+    def plan_reject(self) -> str:
+        """打回重挑（plan-review → 锚点编辑面，选中集保留）。"""
+        st = ui_state(self.sess.events)
+        if st != "plan-review":
+            return f"（无可打回计划——当前态：{_STATE_CN.get(st, st)}）"
+        self.sess.append("hypothesis.progress",
+                         {"note": "计划打回——回锚点编辑面（选中集保留）"})
+        return ""
+
+    def escalate_answer(self, ans: str) -> str:
+        """退人卡答（闭集 y/n/q；答完落账，续跑归调用方）。"""
+        st = ui_state(self.sess.events)
+        if st != "escalate-wait":
+            return "（当前无退人卡待答）"
+        if ans not in ("y", "n", "q"):
+            return "（答案越闭集 y/n/q）"
+        self.runner().answer(ans)
+        return ""
+
+
+Engine = ChatEngine                                      # 旧名兼容（TUI 与自测沿用；Web 用正名）
 
 
 def drive(sess: Session, seat, line: str, *, engine: Engine | None = None) -> None:

@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:e87dc9423df512da",
+  "raw": "{\"path\":\"demo.py\",\"content\":\"def add(a, b):\\n    return a + b\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    print(\\\"1 + 2 =\\\", add(1, 2))\\n\",\"selfcheck\":\"将加法函数的减法实现改正为 a + b，保留原有入口输出逻辑。\"}",
+  "response_hash": "rh:9edd88f896bd77cc",
+  "task": 1,
+  "usage_tokens": 394
+}
