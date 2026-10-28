@@ -1,11 +1,12 @@
-"""提案员·LLM（chat_proposer，库件无 CLI 面）——人机交互入口 MVP-2 的提案源。
+"""提案员·LLM（chat_proposer，库件无 CLI 面）——提案源库件（MVP-2 落地；3a 起聊天口换锚点工作台
+形态、每卡必拍板流废弃——本件保留为 3b llm 拆解席的换装底座：缺席闭集/端点解析/录音面/出口降档
+照旧，缺席闭集与出口形仍入 chat_entry --selftest 库件面三断言）。
 
 ANCHOR-DESIGN 阶段 1「提案通道」落地：LLM 只作不可信提案生成器（法条 ANC-10 通道收口，
 core/mathematical-model/anchor-algebra.toml）——出口必为「候选对象＋证据草案」：每张卡＝
 一句话改动提案＋落点（候选对象）＋自报证据类型与内容（证据草案，标注为草案＝软证）。
-硬证 check 只能来自机械跑门/测试，LLM 自报的 check/proof 不认（本件构造时即降档 trace
-草案，收表执法面 chat_entry.vet_candidate 再兜一道）。机械收表、内环照判（三键 y/n/q
-人判拍板——LLM 碰不到执行面，ANC-10 的 ¬anchor.exec.touch(c)）。
+硬证 check 只能来自机械跑门/测试，LLM 自报的 check/proof 不认（构造时即降档 trace
+草案）。机械收表、内环照判（人判拍板——LLM 碰不到执行面，ANC-10 的 ¬anchor.exec.touch(c)）。
 
 接口（RUL chat-entry-mvp1 换装点，同 propose/done_note 接口换装、账与渲染零改动）：
     propose() -> 卡 dict｜None      下一张候选卡（形同 SCRIPT_CARDS 元素，另带 llm=True 标记）
