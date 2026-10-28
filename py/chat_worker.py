@@ -77,6 +77,29 @@ class WorkerError(Exception):
     """干活循环不合口径（越形/越闭集）——构造/调用即拒，fail-closed。"""
 
 
+class SessionBudget:
+    """会话共享预算（chat-entry 拆解检出接线批）：拆解（LlmDecomposer）与干活（LlmWorker）
+    共用一份调用/token 计数——拆解烧钱也吃同一份上限；退人③答 y 放行即加额（grant）。
+    未注入时各件自建私有份（先例面：budget_calls/budget_tokens 自守）。"""
+
+    def __init__(self, *, budget_calls: int = 4, budget_tokens: int = 8000):
+        self.budget_calls = int(budget_calls)
+        self.budget_tokens = int(budget_tokens)
+        self.calls = 0
+        self.tokens = 0
+
+    def over_line(self) -> bool:
+        return self.calls >= self.budget_calls or self.tokens >= self.budget_tokens
+
+    def spend(self, tokens: int) -> None:
+        self.calls += 1
+        self.tokens += int(tokens)
+
+    def grant(self, calls: int = 1, tokens: int = 2000) -> None:
+        self.budget_calls += calls
+        self.budget_tokens += tokens
+
+
 def _iso(ts: float) -> str:
     return _dt.datetime.fromtimestamp(ts).isoformat(timespec="seconds")
 
@@ -195,7 +218,7 @@ class LlmWorker:
     预算越线也走缺席闭集「预算上限」——由 Runner 截住转退人触发③（闭集复用不复立）。"""
 
     def __init__(self, *, policy_llm: dict | None = None, transport=None,
-                 recordings_dir: Path = RECORDINGS_DIR):
+                 recordings_dir: Path = RECORDINGS_DIR, budget: SessionBudget | None = None):
         self.transport = transport or cp._curl_transport
         if transport is not None:
             self.base, self.model = "fixture://scripted", "fixture-actor"
@@ -204,21 +227,27 @@ class LlmWorker:
             self.base, self.model, self.api_key, self.source = cp.resolve_endpoint(policy_llm)
         pol = policy_llm if policy_llm is not None else cp._policy_llm()
         self.timeout = int(pol.get("timeout_seconds", 90))
-        self.budget_calls = int(pol.get("budget_calls", 4))
-        self.budget_tokens = int(pol.get("budget_tokens", 8000))
-        self.calls = 0
-        self.tokens = 0
+        self.budget = budget if budget is not None else SessionBudget(
+            budget_calls=int(pol.get("budget_calls", 4)),
+            budget_tokens=int(pol.get("budget_tokens", 8000)))
         self.recordings_dir = Path(recordings_dir)
+
+    @property
+    def calls(self) -> int:
+        return self.budget.calls
+
+    @property
+    def tokens(self) -> int:
+        return self.budget.tokens
 
     def grant_budget(self, calls: int = 1, tokens: int = 2000) -> None:
         """退人③答 y：放行一次预算（上限上调如实记——下次越线再退人，不静默放量）。"""
-        self.budget_calls += calls
-        self.budget_tokens += tokens
+        self.budget.grant(calls, tokens)
 
     def work(self, task: dict, ctx: dict) -> dict:
         if not self.base:
             raise ProposerAbsent("端点未配置")
-        if self.calls >= self.budget_calls or self.tokens >= self.budget_tokens:
+        if self.budget.over_line():
             raise ProposerAbsent("预算上限")
         resp = self.transport(
             f"{self.base}/chat/completions",
@@ -235,8 +264,7 @@ class LlmWorker:
             tokens = int(resp.get("usage", {}).get("total_tokens", 0))
         except (KeyError, IndexError, TypeError, ValueError) as e:
             raise ProposerAbsent("响应不合形") from e
-        self.calls += 1
-        self.tokens += tokens
+        self.budget.spend(tokens)
         qh = cp.query_hash(ctx["text"])
         rh = cp.response_hash(qh, raw)
         cp.write_recording({"proposer": WORKER_HEADER, "response_hash": rh, "query_hash": qh,
@@ -327,12 +355,13 @@ class WorkerSeat:
 
 
 def make_worker_seat(name: str, note_sink, *, policy_llm: dict | None = None,
-                     transport=None, recordings_dir: Path = RECORDINGS_DIR):
+                     transport=None, recordings_dir: Path = RECORDINGS_DIR,
+                     budget: SessionBudget | None = None):
     if name == "scripted":
         return WorkerSeat(ScriptedWorker(), ScriptedWorker(), note_sink)
     if name == "llm":
         return WorkerSeat(LlmWorker(policy_llm=policy_llm, transport=transport,
-                                    recordings_dir=recordings_dir),
+                                    recordings_dir=recordings_dir, budget=budget),
                           ScriptedWorker(), note_sink)
     raise WorkerError(f"干活人不在闭集 [scripted, llm]：{name!r}")
 

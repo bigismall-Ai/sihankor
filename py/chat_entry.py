@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""人机交互入口 3b（chat_entry）——锚点工作台＋干活循环：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；流＝会话账投影。
+"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM 真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分）→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影。
+拆解检出接线批注：拆解源 llm 席＝LlmDecomposer（缺席闭集/录音面/与干活人共用会话预算），
+判同＝TowerJudger（canon 先行、塔分近邻、缺席退 canon-only），已否剔除锚点可救回（anchor.rescued）。
 用法：
     python3 py/chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] [--decomposer scripted|llm|deep]
                              [--worker llm|scripted] [--workspace <目录>] [--live]
         # 锚点工作台＋干活循环交互流。会话事件落独立会话账（缺省 ./chat-session.ndjson，
         # schema ui-session@3，兼容重放 ui-session@1/@2 老账）；流＝该账的投影：渲染器只读账
         # 重放出全流，同账必出同流字节；断线重开＝重放＋续跑（未毕任务自动续）。
-        # --decomposer 拆解源：scripted＝剧本演员（缺省）；llm/deep 拆解席未接线（候下批）。
+        # --decomposer 拆解源：scripted＝剧本演员（缺省，保测试稳定）；llm＝LLM 真拆解
+        # （拆解检出接线批——LlmDecomposer 照 chat_proposer 底座：缺席闭集五值/录音面/
+        # 与干活人共用会话预算；缺席回退剧本演员顶位＋一行如实记）；deep 席未接线。
+        # 判同塔＝塔桥（py/chat_tower_runner.py 跑在 SIH_TOWER_PYTHON 指定的带 onnxruntime
+        # 解释器里）——塔缺席退 canon-only＋一行如实记（probe 不瘫）。
         # --worker 干活人：llm＝LLM 干活（缺省；缺席闭集兜底回退剧本演员并如实记一行）；
         # --workspace 执行落盘缺省 .chat-work/<sid>/（真仓只读）；--live 才允许写真仓
         # （写前逐文件记 before 哈希）——缺省不 live＝不可信提案原则底线。
-    python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／重放字节
+    python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／
+                                                    # LlmDecomposer 缺席与回退／塔桥缺席退 canon-only／
+                                                    # 持久面装载回写救回／重放字节
 退出码：0＝ok；1＝自测有红（或会话账红）；2＝用法错。stdout 末行恰单行 JSON。
 非 TTY（管道）＝纯文本降档（测试面）：喂 stdin 行流出全流纯文本。
 引擎＝ChatEngine（终端无关抽取件：TUI 行输入面 feed 与 Web 结构化面
@@ -51,8 +59,11 @@ py/chat_web.py 为 Web 宿主——同账同投影，TUI 流与 Web 页面出自
      （py/chat_worker.py：Worker 抽上下文喂干活人→Executor 收表/执行/检查→Runner 五触发退人；
      全任务毕出交付卡：n/m 成、逐任务证据链一行、已否复用、工作区路径）。
 
-历史锚点与已否案＝3a 种子面（h12 取自 MVP-2 真跑意图「想给聊天口加会话导出功能」；
-r1＝改测试断言，改断言凑绿＝掩盖问题非修复）——持久面候下批（会话账跨账现算）。
+历史锚点与已否案＝持久面 core/law/chat-memory.toml（拆解检出接线批：[[history]] 已收锚点＋
+[[rejected]] 已否案＋[params].match_threshold＝4/5 塔阈；种子承 3a 种子面 h12/r1——h12 取自
+MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话开启读全件、回写＝判定落定时追加
+（task.done accept→history、reject→rejected，canon 去重幂等、原子替换写）；ChatMemory 缺省
+只读——run_loop 与 Web 宿主才挂可写份；已否剔除的锚点可〔救回〕（anchor.rescued 落账翻案）。
 
 会话账词表（ui-session@3 闭集，本头注释冻结；UI 事件自成一套，不碰 py/tide_poc.py 的
 21 型法账闭集——两账两词表零交集；改词表＝改本头注释并同批过自测）：
@@ -78,6 +89,8 @@ r1＝改测试断言，改断言凑绿＝掩盖问题非修复）——持久面
     anchor.derived                       拆解入列（一轮一事件：幸存锚点批＋计数）
     anchor.merged                        批内判同合并（kept/dropped＋why）
     anchor.flagged_rejected              已否同案剔除（⚠默认不占列表位）
+    anchor.rescued                       已否剔除翻案（救回入列——拆解检出接线批；
+                                           Web 灰条带〔救回〕→ origin rescued:r#）
     anchor.edited / anchor.deleted / anchor.added    编辑面三改（a改/d删/i加）
     anchor.selected                      选中集（mark＝连选标记／handoff＝交规划）
     plan.built / plan.confirmed          规划立卡／确认（打回走 hypothesis.progress 一行；
@@ -98,11 +111,15 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import os
 import re
 import shutil
 import sys
+import threading
 import time
+import tomllib
 import unicodedata
+from fractions import Fraction
 from pathlib import Path
 
 import chat_worker as cw                             # 干活循环库件（3b：Worker/Executor/Runner）
@@ -118,7 +135,7 @@ _EVENT_TYPES_3B = (
     "escalate.answered", "task.done",
 )
 _EVENT_TYPES_3A = (
-    "anchor.derived", "anchor.merged", "anchor.flagged_rejected",
+    "anchor.derived", "anchor.merged", "anchor.flagged_rejected", "anchor.rescued",
     "anchor.edited", "anchor.deleted", "anchor.added", "anchor.selected",
     "plan.built", "plan.confirmed", "task.staged",
 )
@@ -133,15 +150,15 @@ _EVENT_TYPES_LEGACY = (                            # @1 遗留型：新流不发
 EVENT_TYPES = frozenset(_EVENT_TYPES_3B + _EVENT_TYPES_3A + _EVENT_TYPES_BASE
                         + _EVENT_TYPES_LEGACY)
 LIST_SHAPING = frozenset({"anchor.derived", "anchor.edited", "anchor.deleted",
-                          "anchor.added"})        # 塑列表型：此后锚点列表卡重渲
+                          "anchor.added", "anchor.rescued"})   # 塑列表型：此后锚点列表卡重渲
 
 TAUS = ("code", "config", "doc", "test")          # τ 类型闭集（MVP 粗粒度四值）
 TAU_ORDER = {"code": 0, "config": 1, "test": 2, "doc": 3}   # 规划定序：code→config→test→doc
 ANCHOR_HINT = "（回车=全选｜编号连选如 1 3｜a改 d删 i加 e执行）"
 PLAN_HINT = "（y/回车 确认｜n 打回锚点编辑）"
-OPEN_NOTE = ("锚点工作台就绪（ui-session@3）：对话输意图 → 拆解判同归一成锚点（可改/删/加）"
-             "→ 按选中锚点规划 → 确认即自动干活（治理静默：机械判定只进流一行或账，"
-             "只有退人触发面才打扰）。流＝本会话账的投影。")
+OPEN_NOTE = ("锚点工作台就绪（ui-session@3）：对话输意图 → 拆解判同归一成锚点（可改/删/加，"
+             "已否同案默认剔除可救回）→ 按选中锚点规划 → 确认即自动干活（治理静默：机械判定"
+             "只进流一行或账，只有退人触发面才打扰）。流＝本会话账的投影。")
 
 # 边契约表（ANC-02：边必带前置∧后置；键＝(τ_from, τ_tau) 按定序可达对，缺对走缺省）
 EDGE_CONTRACTS = {
@@ -158,7 +175,8 @@ EDGE_CONTRACTS = {
 }
 EDGE_DEFAULT = ("前置：上游任务完成", "后置：下游开工条件成立")
 
-# 种子面：历史锚点与已否案（本批种子；3b 换持久面）
+# 种子面：历史锚点与已否案（3a 种子；持久面 core/law/chat-memory.toml 同款两条种子——
+# ChatMemory 装载时以此打底再叠文件面，文件不在/空件＝种子面等价）
 HISTORY_ANCHORS = [
     {"id": "h12", "text": "给聊天口加 --export：会话账重放渲成 Markdown 导出",
      "target": "py/chat_entry.py", "tau": "code"},
@@ -168,12 +186,21 @@ REJECTED_CASES = [
      "why": "用改断言凑绿＝掩盖问题非修复"},
 ]
 
+# 持久面与塔桥路径（拆解检出接线批）
+CHAT_MEMORY_PATH = cw.ROOT / "core" / "law" / "chat-memory.toml"
+TOWER_RUNNER = Path(__file__).resolve().parent / "chat_tower_runner.py"
+TOWER_PYTHON_DEFAULT = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
+TOWER_READ_TIMEOUT = 120                            # 塔桥单问读超时（秒）——模型加载余量
+TOWER_ABSENT = ("判同塔不在场",)                     # 塔缺席闭集（单值：桥起不来/死了/答非所问）
+
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 VCN = {"pass": "过", "fail": "败", "unknown": "不明"}
 KEY_HINT_TTY = "[y]收下 [n]退回 [q]隔离 [?]详情"      # @1 老卡渲染用（遗留面）
 KEY_HINT_FLAT = "按键 [y]收下 [n]退回 [q]隔离 [?]详情（Esc/回车跳过）"
-DECOMPOSER_ABSENT = ("席位未接线",)                    # 拆解席缺席闭集（llm/deep 席候下批接线）
+# 拆解席缺席闭集：席位未接线（3a 面，deep 席）＋五值照 proposer（llm 席＝LlmDecomposer 底座）
+DECOMPOSER_ABSENT = ("席位未接线", "端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形")
 DECOMPOSER_NAMES = ("scripted", "llm", "deep")
+DECOMPOSER_HEADER = "chat-decomposer"               # 拆解录音面 proposer 记名（proposal-recordings/）
 WORKER_NAMES = ("llm", "scripted")                    # 干活人闭集（llm 缺省；scripted 保底）
 ESCALATE_TRIGGERS = cw.ESCALATE_TRIGGERS              # 退人触发面闭集五值（规格⑤执法面）
 ESCALATE_HINTS = {                                    # 退人卡三键义（按触发面）
@@ -358,7 +385,8 @@ def canon_text(s: str) -> str:
 class CanonJudger:
     """判同塔占位（确定性实现）：判同＝canon 同文（INT-19 双向收纳的机械化最小面）；
     同案＝已否案关键词全在场（同案≠判同——只作剔除标记，不并锚；关键词部分重叠不判同＝
-    INT-20 塌缩闸）。3b 接判同塔：同 same/hit_history/hit_case 接口换装。"""
+    INT-20 塌缩闸）。拆解检出接线批：TowerJudger 同接口换装（canon 同文照 canon、
+    近邻走塔分）；本类仍是缺席回退面与离线测试缺省。"""
 
     def same(self, a_text: str, b_text: str) -> bool:
         """判同：canon 同文（⇒包线相等⇒双向收纳⇒equiv，INT-19）。"""
@@ -371,13 +399,151 @@ class CanonJudger:
         return None
 
     def hit_case(self, text: str, cases: list[dict]) -> dict | None:
-        """同案：已否案关键词全在场（如 r1「改测试断言」＝改＋断言）。"""
+        """同案：已否案关键词全在场（如 r1「改测试断言」＝改＋断言）；运行时回写案无
+        关键词面——签名句 canon 同文兜底（canon 同文⇒同案，仍不并锚只剔除标记）。"""
         t = str(text)
+        canon = canon_text(t)
         for c in cases:
             kws = [str(k) for k in c.get("keywords", []) if str(k)]
             if kws and all(k in t for k in kws):
                 return c
+            if canon and canon == canon_text(str(c.get("text", ""))):
+                return c
         return None
+
+
+class TowerAbsent(Exception):
+    """判同塔缺席（闭集单值「判同塔不在场」——桥起不来/死了/答非所问）——粘滞，退 canon-only。"""
+
+    def __init__(self):
+        super().__init__(TOWER_ABSENT[0])
+
+
+class TowerBridge:
+    """判同塔桥客户端：长活子进程（SIH_TOWER_PYTHON 指定的带 onnxruntime 解释器跑
+    py/chat_tower_runner.py），逐行一问一答（stdin JSON 对子列表 → stdout 分数数组，
+    clamp(dot)∈[0,1] 与 eye-c7tower/intent-chain 同口径）。懒启动（首问现起）；
+    起不来/EOF/答非所问/读超时＝TowerAbsent 粘滞（不重启不重试到好看）。"""
+
+    def __init__(self, python: str | None = None, runner: Path = TOWER_RUNNER):
+        self.python = python or os.environ.get("SIH_TOWER_PYTHON", "").strip() \
+            or TOWER_PYTHON_DEFAULT
+        self.runner = Path(runner)
+        self.proc = None
+        self.absent = False                          # 缺席粘滞（首败即定，本实例不回）
+        self._lock = threading.Lock()                # 逐问互斥（Web 宿主多模块共享一桥）
+
+    def scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """一对子列表一分（缺省 None 不出现——缺席即抛 TowerAbsent）。逐问互斥（共享桥）。"""
+        import select
+        import subprocess as _sp
+        with self._lock:
+            if self.absent:
+                raise TowerAbsent()
+            if self.proc is None:
+                try:
+                    self.proc = _sp.Popen(
+                        [self.python, str(self.runner)],
+                        stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE)
+                except OSError:
+                    self.absent = True
+                    raise TowerAbsent() from None
+            try:
+                req = json.dumps({"pairs": [[str(a), str(b)] for a, b in pairs]},
+                                 ensure_ascii=False) + "\n"
+                self.proc.stdin.write(req.encode("utf-8"))
+                self.proc.stdin.flush()
+                ready, _, _ = select.select([self.proc.stdout], [], [], TOWER_READ_TIMEOUT)
+                if not ready:
+                    self.absent = True
+                    raise TowerAbsent()
+                line = self.proc.stdout.readline()
+                if not line:
+                    self.absent = True                   # 桥死（EOF）
+                    raise TowerAbsent()
+                doc = json.loads(line.decode("utf-8"))
+                out = doc.get("scores") if isinstance(doc, dict) else None
+                if not isinstance(out, list) or len(out) != len(pairs):
+                    self.absent = True                   # 答非所问
+                    raise TowerAbsent()
+                return [float(x) for x in out]
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError):
+                self.absent = True
+                raise TowerAbsent() from None
+
+
+class TowerJudger:
+    """判同塔换装（CanonJudger 同接口——拆解检出接线批）：canon 同文照 canon（零成本确定性，
+    INT-19）；canon 不同文再走塔分——塔分≥match_threshold（core/law/chat-memory.toml
+    [params]，4/5 口径）＝判同／历史命中／已否同案（vs rejected 签名句）。塔缺席＝闭集
+    「判同塔不在场」粘滞——note_sink 一行如实记（仅首败一次）后 canon-only（probe 不瘫）。"""
+
+    def __init__(self, *, threshold: float = 0.8, bridge: TowerBridge | None = None,
+                 note_sink=None):
+        self.bridge = bridge if bridge is not None else TowerBridge()
+        self.threshold = float(threshold)
+        self._noted = False
+        self._note_sink = note_sink                  # callable(str) → 落 hypothesis.progress
+
+    def _scores(self, pairs: list[tuple[str, str]]) -> list[float] | None:
+        """塔分（缺席＝None——首败记一行后本会话 canon-only）。"""
+        try:
+            return self.bridge.scores(pairs)
+        except TowerAbsent:
+            if not self._noted:
+                self._noted = True
+                if self._note_sink is not None:
+                    self._note_sink("判同塔不在场（塔桥起不来或答非所问）——退 canon-only 判同"
+                                    "（canon 同文照判，近邻判重/历史命中/已否同案只走 canon 面，"
+                                    "如实记不瘫流）")
+            return None
+
+    def same(self, a_text: str, b_text: str) -> bool:
+        if not a_text:
+            return False
+        if canon_text(a_text) == canon_text(b_text):
+            return True                              # canon 同文＝确定性零成本先行
+        s = self._scores([(a_text, b_text)])
+        return s is not None and s[0] >= self.threshold
+
+    def hit_history(self, text: str, history: list[dict]) -> dict | None:
+        rest = []
+        for h in history:
+            if canon_text(text) == canon_text(str(h.get("text", ""))):
+                return h                             # canon 命中零成本
+            rest.append(h)
+        if not rest:
+            return None
+        s = self._scores([(text, str(h.get("text", ""))) for h in rest])
+        if s is None:
+            return None
+        best, best_s = None, self.threshold
+        for h, sc in zip(rest, s):
+            if sc >= best_s:
+                best, best_s = h, sc                 # 同分取先见（列序稳定）
+        return best
+
+    def hit_case(self, text: str, cases: list[dict]) -> dict | None:
+        t = str(text)
+        canon = canon_text(t)
+        rest = []
+        for c in cases:                              # 安全先：关键词面（canon-only 同款）
+            kws = [str(k) for k in c.get("keywords", []) if str(k)]
+            if kws and all(k in t for k in kws):
+                return c
+            if canon and canon == canon_text(str(c.get("text", ""))):
+                return c
+            rest.append(c)
+        if not rest:
+            return None
+        s = self._scores([(t, str(c.get("text", ""))) for c in rest])
+        if s is None:
+            return None
+        best, best_s = None, self.threshold
+        for c, sc in zip(rest, s):
+            if sc >= best_s:
+                best, best_s = c, sc                 # 同分取先见（列序稳定）
+        return best
 
 
 def guess_tau(text: str) -> str:
@@ -393,10 +559,166 @@ def guess_tau(text: str) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# 拆解源可插拔（DecomposerSeat 接口；3b 落 llm/deep 位——本批 stub 缺席回退）
+# 持久面：core/law/chat-memory.toml（[[history]] 已收锚点＋[[rejected]] 已否案＋[params]）
+# —— 装载＝会话开启读全件（种子打底再叠文件面）；回写＝判定落定时追加（原子替换写）；
+#    ChatMemory 缺省只读（自测直用面不落盘）——run_loop 与 Web 宿主才挂可写份。
+# ─────────────────────────────────────────────────────────────────────────
+def _toml_str(s) -> str:
+    return json.dumps(str(s), ensure_ascii=False)     # JSON 串转义与 TOML 基本串同面
+
+
+def _render_entry(kind: str, e: dict) -> list[str]:
+    lines = [f"[[{kind}]]"]
+    for k in ("id", "text", "target", "tau", "verdict", "why"):
+        if e.get(k) not in (None, ""):
+            lines.append(f"{k} = {_toml_str(e[k])}")
+    kws = [str(k) for k in e.get("keywords", []) if str(k)]
+    if kws:
+        lines.append("keywords = [" + ", ".join(_toml_str(k) for k in kws) + "]")
+    return lines
+
+
+def parse_threshold(v, default: str = "4/5") -> float:
+    """阈值解析（「4/5」分数形＝intent-chain match_threshold 同款口径；坏值退缺省）。"""
+    try:
+        return float(Fraction(str(v)))
+    except (ValueError, ZeroDivisionError):
+        return float(Fraction(default))
+
+
+class ChatMemory:
+    """持久面件（生成面 core/law/chat-memory.toml）：跨会话记忆——history 已收锚点
+    ＋rejected 已否案＋params.match_threshold（塔阈）。装载＝种子打底（HISTORY_ANCHORS/
+    REJECTED_CASES，文件不在/空件＝种子面等价）再叠文件面；回写＝remember_*（canon
+    去重幂等、原子替换写 tmp＋os.replace、头注行保留）；writable=False＝只读（缺省）。"""
+
+    def __init__(self, path: Path | None = None, *, writable: bool = False):
+        self.path = Path(path) if path is not None else CHAT_MEMORY_PATH
+        self.writable = bool(writable)
+        self.history: list[dict] = []
+        self.rejected: list[dict] = []
+        self.match_threshold = 0.8
+        self._header: list[str] = []
+        self._load()
+
+    # —— 装载 ——
+    def _load(self) -> None:
+        seed_h = [{"id": h["id"], "text": h["text"], "target": h.get("target", ""),
+                   "tau": h.get("tau", "code"), "verdict": "accept"}
+                  for h in HISTORY_ANCHORS]
+        seed_r = [dict(c) for c in REJECTED_CASES]
+        self.history, self.rejected = seed_h, seed_r
+        if not self.path.is_file():
+            return
+        text = self.path.read_text(encoding="utf-8")
+        head: list[str] = []
+        for ln in text.splitlines():
+            if ln.startswith("["):
+                break
+            head.append(ln)
+        self._header = head
+        try:
+            doc = tomllib.loads(text)
+        except (tomllib.TOMLDecodeError, OSError):
+            return                                  # 坏件＝种子面（只读不修——回写时整件重渲）
+        params = doc.get("params")
+        if isinstance(params, dict):
+            self.match_threshold = parse_threshold(params.get("match_threshold", "4/5"))
+        for h in doc.get("history", []):
+            if isinstance(h, dict) and h.get("id") and h.get("text"):
+                self._merge_entry(self.history, {"id": str(h["id"]),
+                                                 "text": str(h["text"]),
+                                                 "target": str(h.get("target", "")),
+                                                 "tau": str(h.get("tau", "code")),
+                                                 "verdict": str(h.get("verdict", "accept"))})
+        for c in doc.get("rejected", []):
+            if isinstance(c, dict) and c.get("id") and c.get("text"):
+                self._merge_entry(self.rejected, {"id": str(c["id"]),
+                                                  "text": str(c["text"]),
+                                                  "keywords": [str(k) for k in c.get("keywords", [])],
+                                                  "why": str(c.get("why", ""))})
+
+    @staticmethod
+    def _merge_entry(into: list[dict], entry: dict) -> None:
+        """并入一条（canon 同文去重——先见者留，后到者弃；幂等）。"""
+        if any(canon_text(entry["text"]) == canon_text(h.get("text", "")) for h in into):
+            return
+        into.append(entry)
+
+    # —— 回写 ——
+    def _next_id(self, entries: list[dict], prefix: str) -> str:
+        mx = 0
+        for e in entries:
+            m = re.fullmatch(prefix + r"(\d+)", str(e.get("id", "")))
+            if m:
+                mx = max(mx, int(m.group(1)))
+        return f"{prefix}{mx + 1}"
+
+    def remember_history(self, *, text: str, target: str = "", tau: str = "code",
+                         verdict: str = "accept") -> bool:
+        """已收锚点入册（canon 去重幂等）；返回是否新记。只读件不记（如实返 False）。"""
+        if not self.writable or not str(text).strip():
+            return False
+        entry = {"id": self._next_id(self.history, "h"), "text": str(text).strip(),
+                 "target": str(target or ""), "tau": str(tau), "verdict": str(verdict)}
+        if any(canon_text(entry["text"]) == canon_text(h.get("text", "")) for h in self.history):
+            return False
+        self.history.append(entry)
+        self._flush()
+        return True
+
+    def remember_rejected(self, *, text: str, why: str = "", keywords: list | None = None) -> bool:
+        """已退案入册（签名句＝锚点句；canon 去重幂等）；返回是否新记。"""
+        if not self.writable or not str(text).strip():
+            return False
+        entry = {"id": self._next_id(self.rejected, "r"), "text": str(text).strip(),
+                 "keywords": [str(k) for k in (keywords or [])],
+                 "why": str(why or "终判拒")}
+        if any(canon_text(entry["text"]) == canon_text(c.get("text", "")) for c in self.rejected):
+            return False
+        self.rejected.append(entry)
+        self._flush()
+        return True
+
+    def _flush(self) -> None:
+        """原子替换写（tmp＋os.replace；头注行保留——重渲只动数据段）。"""
+        lines = list(self._header) if self._header else ["# 聊天口持久面（chat-memory）——生成面。"]
+        lines += ["", "[params]",
+                  "# 判同塔阈值（chat 口径＝intent-chain [emit].match_threshold 同款「4/5」）",
+                  f"match_threshold = {_toml_str(_fraction_text(self.match_threshold))}", ""]
+        for h in self.history:
+            lines += _render_entry("history", h) + [""]
+        for c in self.rejected:
+            lines += _render_entry("rejected", c) + [""]
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        tmp.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+        os.replace(tmp, self.path)
+
+
+def _fraction_text(v: float) -> str:
+    """阈值回写形（0.8 → "4/5" 口径文本；非整分数如实退小数串）。"""
+    f = Fraction(v).limit_denominator(1000)
+    return f"{f.numerator}/{f.denominator}"
+
+
+def warm_tower(judger) -> None:
+    """塔桥预热（后台线程用）：起桥载模型与首问——把冷起 ~2s 挪出首条意图的等待；
+    缺席照实粘滞（首问即知，canon-only 如实记），预热失败不抛不重试。"""
+    bridge = getattr(judger, "bridge", None)
+    if bridge is None:
+        return
+    try:
+        bridge.scores([("预热", "预热")])
+    except Exception:
+        pass
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 拆解源可插拔（DecomposerSeat 接口；拆解检出接线批：llm 席＝LlmDecomposer 真件）
 # ─────────────────────────────────────────────────────────────────────────
 class DecomposerAbsent(Exception):
-    """拆解席缺席（闭集理由；照 MVP-2 ProposerAbsent 先例越集即拒）——回退剧本演员顶位。"""
+    """拆解席缺席（闭集理由＝席位未接线＋五值照 proposer；越集即拒）——回退剧本演员顶位。"""
 
     def __init__(self, reason: str):
         if reason not in DECOMPOSER_ABSENT:
@@ -427,8 +749,123 @@ class ScriptedDecomposer:
         ]
 
 
+# 拆解员 prompt 头（不可信通道；出口＝子命题列表 JSON）
+DECOMPOSER_PROMPT_HEAD = (
+    "你是拆解员（不可信通道）：给定用户一句话意图、历史锚点清单（已归一收下的锚点——你的子命题"
+    "若与其中某条语义相同，请逐字复述那条锚点句以便判同归一）、已否案清单（被否决的做法，"
+    "不得复述复用），把意图拆成可独立执行的子命题列表。每个子命题＝一句话人话（干什么、"
+    "为什么）＋落点（仓内文件路径，拿不准就空串）＋τ 类型猜测（code/config/doc/test 四选一）。"
+    "只回答 JSON，形如 "
+    '{"items": [{"text": "一句话", "target": "落点路径或空串", "tau": "code"}]}；'
+    '拆不出就 {"items": []}。'
+)
+
+
+def decomposer_face(intent: str, history: list[dict], rejected: list[dict]) -> str:
+    """拆解 prompt 面（机械拼装，零 LLM）：意图句＋历史锚点清单＋已否案清单。"""
+    lines = [f"用户意图：{str(intent)}",
+             "历史锚点清单（语义相同者请逐字复述其句以便归一）："]
+    lines += [f"· {h.get('id')}「{h.get('text', '')}」" for h in history] or ["· 无"]
+    lines.append("已否案清单（不得复述复用）：")
+    lines += [f"· {c.get('id')}「{c.get('text', '')}」——{c.get('why', '')}"
+              for c in rejected] or ["· 无"]
+    return "\n".join(lines)
+
+
+class LlmDecomposer:
+    """拆解席·LLM（chat_proposer 同款底座照抄：端点三级解析→共享预算→curl→解析→录音）。
+    意图句＋持久面（历史锚点清单＋已否案清单）喂 LLM，产子命题列表 JSON（每条：一句话＋
+    落点可选＋τ 猜测 code/config/doc/test）。越形＝整次缺席（缺席闭集五值照 proposer——
+    任一子命题缺一句话或 τ 越四值闭集，整次作废不降级收残）；SIH_EYE_OFFLINE=1＝缺席
+    「端点未配置」；录音面 proposal-recordings/ 续用（proposer=chat-decomposer）；
+    预算自守＝与干活人共用会话预算（SessionBudget——拆解烧钱也吃同一份上限）。"""
+
+    def __init__(self, *, policy_llm: dict | None = None, transport=None,
+                 recordings_dir: Path = cw.RECORDINGS_DIR,
+                 memory=None, budget: cw.SessionBudget | None = None):
+        """memory＝ChatMemory｜None（None＝喂 3a 种子面常量——库件直用面）；transport
+        可注入（fixture 端点，离线自测用——注入即 fixture 端点，录音标 fixture）。"""
+        cp = cw.cp
+        self.transport = transport or cp._curl_transport
+        if transport is not None:
+            self.base, self.model = "fixture://scripted", "fixture-actor"
+            self.api_key, self.source = "", "fixture"
+        else:
+            self.base, self.model, self.api_key, self.source = cp.resolve_endpoint(policy_llm)
+        pol = policy_llm if policy_llm is not None else cp._policy_llm()
+        self.timeout = int(pol.get("timeout_seconds", 90))
+        self.budget = budget if budget is not None else cw.SessionBudget(
+            budget_calls=int(pol.get("budget_calls", 4)),
+            budget_tokens=int(pol.get("budget_tokens", 8000)))
+        self.recordings_dir = Path(recordings_dir)
+        self.memory = memory
+
+    def decompose(self, intent: str) -> list[dict]:
+        cp = cw.cp
+        if not self.base:
+            raise DecomposerAbsent("端点未配置")
+        if self.budget.over_line():
+            raise DecomposerAbsent("预算上限")
+        history = self.memory.history if self.memory is not None else HISTORY_ANCHORS
+        rejected = self.memory.rejected if self.memory is not None else REJECTED_CASES
+        face = decomposer_face(str(intent), history, rejected)
+        resp = self.transport(
+            f"{self.base}/chat/completions",
+            {"Content-Type": "application/json",
+             "Authorization": f"Bearer {self.api_key}".rstrip(),
+             "x-opencode-session": DECOMPOSER_HEADER},
+            {"model": self.model,
+             "messages": [{"role": "system", "content": DECOMPOSER_PROMPT_HEAD},
+                          {"role": "user", "content": face}],
+             "temperature": 0},
+            self.timeout)
+        try:
+            raw = resp["choices"][0]["message"].get("content") or ""
+            tokens = int(resp.get("usage", {}).get("total_tokens", 0))
+        except (KeyError, IndexError, TypeError, ValueError) as e:
+            raise DecomposerAbsent("响应不合形") from e
+        self.budget.spend(tokens)
+        qh = cp.query_hash(face)
+        rh = cp.response_hash(qh, raw)
+        cp.write_recording({"proposer": DECOMPOSER_HEADER, "response_hash": rh,
+                            "query_hash": qh, "endpoint": self.base, "model": self.model,
+                            "endpoint_source": self.source, "raw": raw,
+                            "usage_tokens": tokens,
+                            "fixture": self.transport is not cp._curl_transport},
+                           self.recordings_dir)
+        return self._parse(raw)
+
+    @staticmethod
+    def _parse(raw: str) -> list[dict]:
+        """从模型回复抠子命题 JSON（容许前后杂文）；抠不出/越形＝整次缺席（不重试到好看）。
+
+        越形口径：非 JSON／顶层无 items 列表／任一子命题缺「一句话」或 τ 不在
+        code/config/doc/test 四值闭集——整次响应作废（缺席），不降级收残。"""
+        m = re.search(r"\{.*\}", raw, re.S)
+        if not m:
+            raise DecomposerAbsent("响应不合形")
+        try:
+            doc = json.loads(m.group(0))
+        except json.JSONDecodeError as e:
+            raise DecomposerAbsent("响应不合形") from e
+        items = doc.get("items") if isinstance(doc, dict) else None
+        if not isinstance(items, list):
+            raise DecomposerAbsent("响应不合形")
+        out = []
+        for c in items:
+            if not isinstance(c, dict):
+                raise DecomposerAbsent("响应不合形")
+            text = str(c.get("text", "")).strip()
+            target = str(c.get("target", "")).strip()
+            tau = str(c.get("tau", "")).strip().lower()
+            if not text or tau not in TAUS:
+                raise DecomposerAbsent("响应不合形")
+            out.append({"text": text, "target": target, "tau": tau})
+        return out
+
+
 class NotWiredSeat:
-    """未接线席位（llm/deep——3b 落位）：缺席闭集「席位未接线」。"""
+    """未接线席位（deep——缺席闭集「席位未接线」，3a 先例面保留）。"""
 
     def __init__(self, name: str):
         self.name = name
@@ -460,11 +897,16 @@ class DecomposerSeat:
             return self.active.decompose(intent)
 
 
-def make_seat(name: str):
+def make_seat(name: str, *, policy_llm: dict | None = None, transport=None,
+              recordings_dir: Path = cw.RECORDINGS_DIR, memory=None,
+              budget: cw.SessionBudget | None = None):
     if name == "scripted":
         return ScriptedDecomposer()
-    if name in ("llm", "deep"):
-        return NotWiredSeat(name)                      # 3b 落位：换 LlmDecomposer（接 chat_proposer）
+    if name == "llm":                                 # 拆解检出接线批：LLM 真拆解（proposer 底座）
+        return LlmDecomposer(policy_llm=policy_llm, transport=transport,
+                             recordings_dir=recordings_dir, memory=memory, budget=budget)
+    if name == "deep":
+        return NotWiredSeat(name)                     # 未接线席（缺席闭集「席位未接线」）
     raise SessionError(f"拆解源不在闭集 {list(DECOMPOSER_NAMES)}：{name!r}")
 
 
@@ -494,7 +936,7 @@ def next_anchor_id(events: list[dict]) -> str:
 
 def anchor_workbench(events: list[dict]) -> dict:
     """锚点工作台当前态（纯账投影）：{round, anchors, marks}。
-    anchors＝最近一轮 anchor.derived 后经 added/edited/deleted 演化的在列锚点。"""
+    anchors＝最近一轮 anchor.derived 后经 added/edited/deleted/rescued 演化的在列锚点。"""
     state = {"round": 0, "anchors": [], "marks": []}
     for e in events:
         t, p = e["type"], e["payload"]
@@ -516,9 +958,33 @@ def anchor_workbench(events: list[dict]) -> dict:
                     a["text"] = str(p.get("text", a["text"]))
         elif t == "anchor.deleted":
             state["anchors"] = [a for a in state["anchors"] if a["id"] != p.get("id")]
+        elif t == "anchor.rescued":
+            state["anchors"].append({"id": str(p["id"]), "text": str(p.get("text", "")),
+                                     "target": "", "tau": str(p.get("tau", "code")),
+                                     "origin": f"rescued:{p.get('case', '')}"})
         elif t == "anchor.selected":
             state["marks"] = [str(x) for x in p.get("ids", [])]
     return state
+
+
+def flagged_anchors(events: list[dict]) -> list[dict]:
+    """本轮已否剔除锚点（纯账投影，未救回的）：最后一个 anchor.derived 轮窗内的
+    anchor.flagged_rejected（本轮剔除事件在该轮 derived 之前落），减去已 anchor.rescued 的。"""
+    derived = [i for i, e in enumerate(events) if e["type"] == "anchor.derived"]
+    hi = derived[-1] if derived else len(events) - 1
+    lo = derived[-2] + 1 if len(derived) >= 2 else 0
+    rescued = {str(e["payload"].get("id")) for e in events if e["type"] == "anchor.rescued"}
+    out = []
+    for e in events[lo:hi + 1]:
+        if e["type"] != "anchor.flagged_rejected":
+            continue
+        p = e["payload"]
+        if str(p.get("id")) in rescued:
+            continue
+        out.append({"id": str(p.get("id")), "text": str(p.get("text", "")),
+                    "tau": str(p.get("tau", "test")), "case": str(p.get("case", "")),
+                    "case_text": str(p.get("case_text", "")), "why": str(p.get("why", ""))})
+    return out
 
 
 def ui_state(events: list[dict]) -> str:
@@ -587,11 +1053,17 @@ def last_plan(events: list[dict]) -> dict | None:
 # ─────────────────────────────────────────────────────────────────────────
 # 拆解回合：候选→（已否剔除→判同合并→历史归一）→入列（一切落账）
 # ─────────────────────────────────────────────────────────────────────────
-def run_decomposition(sess: Session, seat, intent_text: str) -> None:
+def run_decomposition(sess: Session, seat, intent_text: str, *,
+                      judger: CanonJudger | TowerJudger | None = None,
+                      memory: ChatMemory | None = None) -> None:
     """拆解一回（机械、确定性、判卷路径零 LLM）：查序＝已否同案（安全先）→批内判同→
-    历史命中；幸存者一批入列（anchor.derived 一事件带全锚点＋计数——渲染面一轮一卡）。"""
+    历史命中；幸存者一批入列（anchor.derived 一事件带全锚点＋计数——渲染面一轮一卡）。
+    judger＝判同件（None＝CanonJudger canon 面；TowerJudger＝canon 先行＋塔分近邻）；
+    memory＝持久面（None＝3a 种子面常量）。"""
     raw = seat.decompose(intent_text)
-    judger = CanonJudger()
+    judger = judger if judger is not None else CanonJudger()
+    history = memory.history if memory is not None else HISTORY_ANCHORS
+    rejected = memory.rejected if memory is not None else REJECTED_CASES
     wb = anchor_workbench(sess.events)
     nxt = int(next_anchor_id(sess.events)[1:])
     kept: list[dict] = []
@@ -603,7 +1075,7 @@ def run_decomposition(sess: Session, seat, intent_text: str) -> None:
         aid = f"a{nxt}"
         nxt += 1
         text = str(cand.get("text", "")).strip()
-        case = judger.hit_case(text, REJECTED_CASES)
+        case = judger.hit_case(text, rejected)
         if case is not None:
             n_flagged += 1
             sess.append("anchor.flagged_rejected", {
@@ -617,7 +1089,7 @@ def run_decomposition(sess: Session, seat, intent_text: str) -> None:
                 "kept": dup["id"], "dropped": aid, "text": text,
                 "why": "canon 同文判同（INT-19 双向收纳）"})
             continue
-        h = judger.hit_history(text, HISTORY_ANCHORS)
+        h = judger.hit_history(text, history)
         kept.append({"id": aid, "text": text, "target": str(cand.get("target", "")),
                      "tau": tau, "origin": (f"history:{h['id']}" if h else "new")})
     n_hist = sum(1 for k in kept if k["origin"] != "new")
@@ -716,8 +1188,11 @@ def answer_query(kind: str, events: list[dict]) -> str:
 # 渲染器：只读账重放出全流（同账必出同流字节；now=None 不注钟）
 # ─────────────────────────────────────────────────────────────────────────
 def _origin_note(a: dict) -> str:
-    if str(a.get("origin", "new")).startswith("history:"):
-        return f"（{a['origin'].split(':', 1)[1]}·已归一）"
+    origin = str(a.get("origin", "new"))
+    if origin.startswith("history:"):
+        return f"（{origin.split(':', 1)[1]}·已归一）"
+    if origin.startswith("rescued:"):
+        return f"（{origin.split(':', 1)[1]}·已救回）"
     return ""
 
 
@@ -969,6 +1444,13 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
                                   "origin": p.get("origin", "new")})
             blocks.append(f"{M.plus} 已加 {p['id']}：{p['text']}")
             blocks.append(render_anchor_card(wb, width=width, plain=plain, tty=tty))
+        elif t == "anchor.rescued":
+            wb["anchors"].append({"id": p["id"], "text": p.get("text", ""),
+                                  "target": "", "tau": p.get("tau", "code"),
+                                  "origin": f"rescued:{p.get('case', '')}"})
+            blocks.append(f"{M.plus} 已救回 {p['id']}：{p['text']}"
+                          f"（原剔除案 {p.get('case', '')}——翻案入列）")
+            blocks.append(render_anchor_card(wb, width=width, plain=plain, tty=tty))
         elif t == "anchor.selected":
             wb["marks"] = list(p.get("ids", []))
             if p.get("stage") == "mark":
@@ -1029,11 +1511,13 @@ class ChatEngine:
     3b：计划确认即起干活循环（Runner——y 之后不再逐步要人）；退人卡 y/n/q 答完回
     自动循环；断线重开（staged/running）自动续跑。"""
 
-    ANCHOR_OPS = ("toggle", "edit", "delete", "add")   # 锚点操作闭集（Web 面）
+    ANCHOR_OPS = ("toggle", "edit", "delete", "add", "rescue")   # 锚点操作闭集（Web 面；rescue＝已否救回）
 
     def __init__(self, sess: Session, seat, err, worker=None, *,
                  root: Path | None = None, workspace: str | None = None,
-                 live: bool = False, clock=time.time):
+                 live: bool = False, clock=time.time,
+                 judger: CanonJudger | TowerJudger | None = None,
+                 memory: ChatMemory | None = None):
         self.sess = sess
         self.seat = seat
         self.err = err                                # callable(str) → stderr 一次性提示（不进账）
@@ -1042,6 +1526,8 @@ class ChatEngine:
         self.workspace = workspace                    # 显式 --workspace（None＝.chat-work/<sid>）
         self.live = live
         self.clock = clock
+        self.judger = judger if judger is not None else CanonJudger()   # 判同件（塔换装位）
+        self.memory = memory                          # ChatMemory｜None（None＝种子面常量只读）
         self.pending = None                           # ("edit", n) | ("add",) —— 子模式态
         self._runner = None
 
@@ -1052,15 +1538,47 @@ class ChatEngine:
                         if e["type"] == "session.opened"), "x")
             ws = (self.root / self.workspace if self.workspace
                   else self.root / ".chat-work" / sid)
+            rejected = self.memory.rejected if self.memory is not None else REJECTED_CASES
             self._runner = cw.Runner(self.sess, self.worker, root=self.root, workspace=ws,
-                                     live=self.live, rejected_cases=REJECTED_CASES,
+                                     live=self.live, rejected_cases=rejected,
                                      clock=self.clock)
         return self._runner
 
     def resume(self) -> None:
-        """续跑干活循环（断线重开／退人答后由外部调用）。"""
+        """续跑干活循环（断线重开／退人答后由外部调用）；毕后顺手结持久面（判定落定回写）。"""
         if self.worker is not None:
-            self.runner().run()
+            try:
+                self.runner().run()
+            finally:
+                self._settle_memory()
+
+    # —— 持久面回写（判定落定时：task.done accept→history、reject→rejected；幂等）——
+    def _settle_memory(self) -> None:
+        mem = self.memory
+        if mem is None or not mem.writable:
+            return
+        plan_tasks: dict[int, dict] = {}
+        confirmed = False
+        for e in self.sess.events:
+            t, p = e["type"], e["payload"]
+            if t == "plan.built":
+                plan_tasks = {int(x.get("no", 0)): x for x in p.get("tasks", [])}
+                confirmed = False
+            elif t == "plan.confirmed":
+                confirmed = True
+            elif t == "task.done" and confirmed:
+                info = plan_tasks.get(int(p.get("task", 0)))
+                if info is None:
+                    continue
+                verdict = str(p.get("verdict", ""))
+                if verdict == "accept":
+                    mem.remember_history(text=str(info.get("text", "")),
+                                         target=str(info.get("target", "")),
+                                         tau=str(info.get("tau", "code")),
+                                         verdict=str(p.get("evidence", "accept")))
+                elif verdict == "reject":
+                    mem.remember_rejected(text=str(info.get("text", "")),
+                                          why=str(p.get("reason", "终判拒")))
 
     # —— 内部件 ——
     def _wb_anchor(self, n: int) -> dict | None:
@@ -1197,7 +1715,7 @@ class ChatEngine:
             s.append("query.answered", {"question": t, "kind": kind,
                                         "answer": answer_query(kind, s.events)})
             return
-        run_decomposition(s, self.seat, t)
+        run_decomposition(s, self.seat, t, judger=self.judger, memory=self.memory)
 
     # —— 结构化操作面（Web 宿主用；一次一答、不自动起循环、返回串不进账）——
     def submit_text(self, text: str) -> str:
@@ -1225,18 +1743,19 @@ class ChatEngine:
         if t in KeyReader.KEYS:
             return "（对话态无单键——直接打字输意图，或答查询：链况/投射/帮助）"
         s.append("intent.received", {"text": t})
-        run_decomposition(s, self.seat, t)
+        run_decomposition(s, self.seat, t, judger=self.judger, memory=self.memory)
         return ""
 
     def anchor_op(self, op: str, aid: str = "", text: str = "") -> str:
-        """锚点工作台操作（闭集 toggle/edit/delete/add，全走账）：toggle＝勾/去勾标记、
-        edit＝改一句话（带 was）、delete＝删、add＝加（τ 按关键词猜）。只在锚点编辑面。"""
+        """锚点工作台操作（闭集 toggle/edit/delete/add/rescue，全走账）：toggle＝勾/去勾标记、
+        edit＝改一句话（带 was）、delete＝删、add＝加（τ 按关键词猜）、rescue＝已否剔除翻案
+        （本轮 flagged 未救回的锚点救回入列，origin rescued:r#——翻案面最小）。只在锚点编辑面。"""
         if op not in self.ANCHOR_OPS:
             return f"锚点操作不在闭集 {list(self.ANCHOR_OPS)}：{op!r}"
         s = self.sess
         st = ui_state(s.events)
         if st != "anchor-edit":
-            return f"锚点操作只在锚点编辑面可用（当前态：{_STATE_CN.get(st, st)}）"
+            return f"锚点操作只在锚点编辑面可用（当前态：{_STATE_CN.get(st, st)})"
         wb = anchor_workbench(s.events)
         anchor = next((a for a in wb["anchors"] if a["id"] == str(aid or "")), None)
         if op == "toggle":
@@ -1258,6 +1777,15 @@ class ChatEngine:
             if anchor is None:
                 return f"（{aid} 不在列）"
             s.append("anchor.deleted", {"id": anchor["id"], "text": anchor["text"]})
+            return ""
+        if op == "rescue":
+            hit = next((f for f in flagged_anchors(s.events)
+                        if f["id"] == str(aid or "")), None)
+            if hit is None:
+                return f"（{aid} 不在本轮已否剔除清单——无可救回）"
+            s.append("anchor.rescued", {"id": hit["id"], "text": hit["text"],
+                                        "tau": hit["tau"], "case": hit["case"],
+                                        "case_text": hit["case_text"], "why": hit["why"]})
             return ""
         new = str(text or "").strip()                     # add：τ 按关键词猜、id 续号
         if not new:
@@ -1377,12 +1905,21 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
         sid = format(int(sess.clock()), "x")
         sess.append("session.opened", {"sid": sid, "source": decomposer, "worker": worker})
         sess.append("hypothesis.progress", {"note": OPEN_NOTE})
-    seat = DecomposerSeat(make_seat(decomposer), ScriptedDecomposer(),
-                          lambda text: sess.append("hypothesis.progress", {"note": text}))
+    memory = ChatMemory(writable=True)                # 持久面装载（core/law/chat-memory.toml）
+    budget = cw.SessionBudget()                       # 会话共享预算（拆解与干活共用一份）
+    seat = DecomposerSeat(
+        make_seat(decomposer, memory=memory, budget=budget), ScriptedDecomposer(),
+        lambda text: sess.append("hypothesis.progress", {"note": text}))
+    judger = TowerJudger(threshold=memory.match_threshold,
+                         note_sink=lambda text: sess.append("hypothesis.progress",
+                                                            {"note": text}))
+    threading.Thread(target=warm_tower, args=(judger,), daemon=True).start()   # 塔桥预热
     wseat = cw.make_worker_seat(
-        worker, lambda text: sess.append("hypothesis.progress", {"note": text}))
+        worker, lambda text: sess.append("hypothesis.progress", {"note": text}),
+        budget=budget)
     engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True),
-                    worker=wseat, workspace=workspace, live=live)
+                    worker=wseat, workspace=workspace, live=live,
+                    judger=judger, memory=memory)
     cursor = 0
 
     def pump() -> None:
@@ -1568,13 +2105,13 @@ def selftest() -> int:
         except SessionError:
             rec("拆解·τ 越闭集必拒（fail-closed）", True)
 
-    # 7) 缺席回退：未接线拆解席（llm/deep）→ 剧本顶位＋一行进流＋粘滞；确认即起循环
+    # 7) 缺席回退：未接线拆解席（deep——先例面保留）→ 剧本顶位＋一行进流＋粘滞；确认即起循环
     with tempfile.TemporaryDirectory() as td:
         led = Path(td) / "seat.ndjson"
         sess = Session(led, clock=lambda: CLOCK)
-        sess.append("session.opened", {"sid": "seat", "source": "llm"})
+        sess.append("session.opened", {"sid": "seat", "source": "deep"})
         sess.append("hypothesis.progress", {"note": OPEN_NOTE})
-        seat = DecomposerSeat(make_seat("llm"), ScriptedDecomposer(),
+        seat = DecomposerSeat(make_seat("deep"), ScriptedDecomposer(),
                               lambda text: sess.append("hypothesis.progress", {"note": text}))
         eng7 = Engine(sess, seat, lambda _m: None,
                       worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
@@ -1593,7 +2130,7 @@ def selftest() -> int:
                and len(anchor_workbench(sess.events)["anchors"]) == 4
                and anchor_workbench(sess.events)["round"] == 2
                and ui_state(sess.events) == "anchor-edit")
-        rec("接线·缺席回退走真实路径（一行进流·顶位照拆·粘滞不重记）", ok7)
+        rec("接线·未接线席缺席回退走真实路径（deep 席：一行进流·顶位照拆·粘滞不重记）", ok7)
 
     # 8) 编辑四操作走账＋规划＋态机（确定性桩全流程）
     with tempfile.TemporaryDirectory() as td:
@@ -2307,6 +2844,275 @@ def selftest() -> int:
             any("断线重入" in v.get("reason", "") for v in vas)
             and done and done[-1]["verdict"] == "accept"
             and (Path(td) / ".chat-work" / "re" / "stubs" / "z.py").is_file())
+
+    # ═══════════ 拆解检出接线批自测（LlmDecomposer／塔桥／持久面／救回——全离线）═══════════
+    # 37) LlmDecomposer 库件面（缺席五值/出口形/录音面/预算自守——offline＋fixture）
+    with tempfile.TemporaryDirectory() as td:
+        _prev_off = _os.environ.get("SIH_EYE_OFFLINE")
+        _os.environ["SIH_EYE_OFFLINE"] = "1"
+        try:
+            rec_dir = Path(td) / "rec"
+            d = LlmDecomposer(recordings_dir=rec_dir)     # 无端点（offline 隔离）
+            try:
+                d.decompose("给 demo.py 加乘法")
+                rec("拆解员库件·无端点必缺席（端点未配置，闭集）", False, "未抛缺席")
+            except DecomposerAbsent as e:
+                rec("拆解员库件·无端点必缺席（端点未配置，闭集）", e.reason == "端点未配置")
+
+            def _fx_dec(url, headers, payload, timeout):
+                raw = ('{"items": [{"text": "给 demo.py 加乘法函数", "target": "demo.py", '
+                       '"tau": "code"}, {"text": "补乘法测试", "target": "", "tau": "test"}]}')
+                return {"choices": [{"message": {"content": raw}}],
+                        "usage": {"total_tokens": 88}}
+
+            def _fx_badtau(url, headers, payload, timeout):
+                raw = '{"items": [{"text": "x", "target": "", "tau": "vibe"}]}'
+                return {"choices": [{"message": {"content": raw}}], "usage": {"total_tokens": 8}}
+
+            d2 = LlmDecomposer(transport=_fx_dec, recordings_dir=rec_dir)
+            items = d2.decompose("给 demo.py 加乘法")
+            ok37a = (items == [{"text": "给 demo.py 加乘法函数", "target": "demo.py", "tau": "code"},
+                               {"text": "补乘法测试", "target": "", "tau": "test"}])
+            d3 = LlmDecomposer(transport=_fx_badtau, recordings_dir=rec_dir)
+            try:
+                d3.decompose("x")
+                ok37b = False
+            except DecomposerAbsent as e:
+                ok37b = e.reason == "响应不合形"
+            recs = sorted(rec_dir.glob("*.json"))
+            ok37c = bool(recs) and json.loads(
+                recs[-1].read_text(encoding="utf-8"))["proposer"] == DECOMPOSER_HEADER
+            bud = cw.SessionBudget(budget_calls=1, budget_tokens=100)
+            d4 = LlmDecomposer(transport=_fx_dec, recordings_dir=rec_dir, budget=bud)
+            d4.decompose("一")
+            try:
+                d4.decompose("二")
+                ok37d = False
+            except DecomposerAbsent as e:
+                ok37d = e.reason == "预算上限"
+            rec("拆解员库件·出口形/越形缺席/录音面（chat-decomposer 记名）/预算自守",
+                ok37a and ok37b and ok37c and ok37d)
+            # prompt 面：意图＋历史清单＋已否清单机械拼装（含 id 与退因）
+            face = decomposer_face("想导出", HISTORY_ANCHORS, REJECTED_CASES)
+            rec("拆解员库件·prompt 面（意图＋历史 id＋已否 id 与退因机械拼装）",
+                "用户意图：想导出" in face and "h12" in face and "r1" in face
+                and "掩盖问题非修复" in face)
+        finally:
+            if _prev_off is None:
+                _os.environ.pop("SIH_EYE_OFFLINE", None)
+            else:
+                _os.environ["SIH_EYE_OFFLINE"] = _prev_off
+
+    # 38) llm 席·缺席回退（offline）＋fixture 真拆解走账
+    with tempfile.TemporaryDirectory() as td:
+        _prev_off = _os.environ.get("SIH_EYE_OFFLINE")
+        _os.environ["SIH_EYE_OFFLINE"] = "1"
+        try:
+            sess = Session(Path(td) / "llmseat.ndjson", clock=lambda: CLOCK)
+            sess.append("session.opened", {"sid": "ls", "source": "llm"})
+            sess.append("hypothesis.progress", {"note": OPEN_NOTE})
+            seat = DecomposerSeat(make_seat("llm"), ScriptedDecomposer(),
+                                  lambda t: sess.append("hypothesis.progress", {"note": t}))
+            eng = Engine(sess, seat, lambda _m: None,
+                         worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+            eng.feed("想给聊天口加锚点工作台")           # 缺席（端点未配置）→ 剧本顶位＋一行
+            notes = [e["payload"]["note"] for e in sess.events
+                     if e["type"] == "hypothesis.progress" and "拆解席缺席" in
+                     e["payload"].get("note", "")]
+            ok38a = (seat.absent_reason == "端点未配置" and len(notes) == 1
+                     and "端点未配置" in notes[0]
+                     and len(anchor_workbench(sess.events)["anchors"]) == 4)
+            eng.feed("再拆一个")                         # 粘滞：不重记
+            ok38a = ok38a and sum(1 for e in sess.events
+                                  if e["type"] == "hypothesis.progress"
+                                  and "拆解席缺席" in e["payload"].get("note", "")) == 1
+            # fixture 真拆解：LLM 两子命题（code＋test）→ 拆解走账 τ 可见
+            def _fx(url, headers, payload, timeout):
+                raw = ('{"items": [{"text": "给 demo.py 加乘法函数", "target": "demo.py",'
+                       ' "tau": "code"}, {"text": "补乘法函数的测试", "target": "",'
+                       ' "tau": "test"}]}')
+                return {"choices": [{"message": {"content": raw}}],
+                        "usage": {"total_tokens": 60}}
+
+            sess2 = Session(Path(td) / "llmreal.ndjson", clock=lambda: CLOCK)
+            sess2.append("session.opened", {"sid": "lr", "source": "llm"})
+            seat2 = DecomposerSeat(
+                make_seat("llm", transport=_fx, recordings_dir=Path(td) / "rec"),
+                ScriptedDecomposer(),
+                lambda t: sess2.append("hypothesis.progress", {"note": t}))
+            eng2 = Engine(sess2, seat2, lambda _m: None,
+                          worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+            eng2.feed("给 demo.py 加一个乘法函数并补测试")
+            wb = anchor_workbench(sess2.events)
+            derived = next(e["payload"] for e in sess2.events if e["type"] == "anchor.derived")
+            ok38b = (len(wb["anchors"]) == 2
+                     and [a["tau"] for a in wb["anchors"]] == ["code", "test"]
+                     and derived["candidates"] == 2 and derived["merged"] == 0)
+            rec("llm 席·缺席回退（offline 一行进流粘滞）＋fixture 真拆解走账（τ 可见）",
+                ok38a and ok38b)
+        finally:
+            if _prev_off is None:
+                _os.environ.pop("SIH_EYE_OFFLINE", None)
+            else:
+                _os.environ["SIH_EYE_OFFLINE"] = _prev_off
+
+    # 39) 塔桥缺席退 canon-only（粘滞＋一行如实记；canon 同文照判、近邻不判）
+    class _NoteSink:
+        def __init__(self):
+            self.notes: list[str] = []
+
+        def __call__(self, text: str) -> None:
+            self.notes.append(text)
+
+    with tempfile.TemporaryDirectory() as td:
+        sink = _NoteSink()
+        tj = TowerJudger(threshold=0.8, bridge=TowerBridge(python="/nonexistent/tower-python"),
+                         note_sink=sink)
+        ok39 = (tj.same("给锚点拆解链补 selftest 断言", "给锚点拆解链补 selftest 断言。 ") is True
+                and tj.same("加乘法函数", "补乘法测试") is False
+                and len(sink.notes) == 1 and "判同塔不在场" in sink.notes[0]
+                and tj.bridge.absent is True)
+        tj.same("再问一句", "塔缺席粘滞")                 # 粘滞：不重记
+        rec("塔桥·缺席退 canon-only（闭集「判同塔不在场」一行如实记·粘滞不重记·canon 照判）",
+            ok39 and len(sink.notes) == 1)
+
+    # 40) 塔换装三面（fixture 桥：判同／历史命中／已否同案 vs 签名句）
+    class _FxTower:
+        """fixture 塔：键 (a, b) → 分；缺省 0.0。"""
+        def __init__(self, table: dict):
+            self.table = dict(table)
+
+        def scores(self, pairs):
+            return [float(self.table.get((a, b), 0.0)) for a, b in pairs]
+
+    with tempfile.TemporaryDirectory() as td:
+        sink = _NoteSink()
+        fx = _FxTower({("加乘法函数", "新增乘法功能入口"): 0.91,
+                       ("加乘法函数", "改导出格式"): 0.42,
+                       ("把断言放宽一点", "改测试断言"): 0.88})
+        tj = TowerJudger(threshold=0.8, bridge=fx, note_sink=sink)
+        hist = [{"id": "h9", "text": "新增乘法功能入口", "verdict": "accept"},
+                {"id": "h8", "text": "改导出格式", "verdict": "accept"}]
+        cases = [{"id": "r7", "text": "改测试断言", "keywords": [], "why": "改断言凑绿"}]
+        ok40 = (tj.same("加乘法函数", "新增乘法功能入口") is True      # 塔分 0.91≥4/5 → 判同
+                and tj.same("加乘法函数", "改导出格式") is False      # 0.42 < 4/5 → 不判
+                and tj.hit_history("加乘法函数", hist)["id"] == "h9"  # 塔分历史命中
+                and tj.hit_history("加乘法函数", []) is None
+                and tj.hit_case("把断言放宽一点", cases)["id"] == "r7"  # 已否同案（vs 签名句）
+                and tj.hit_case("无关提案", cases) is None
+                and sink.notes == [])                              # 塔在场：零缺席记
+        rec("塔换装·fixture 桥三面（近邻判同/历史命中/已否同案 vs 签名句——阈值 4/5）", ok40)
+
+    # 41) 救回·翻案面走账（flagged 灰条 → anchor.rescued 入列 → 规划到交付；重复救回拒）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "rescue.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "rs", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        eng = Engine(sess, seat, lambda _m: None,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+        eng.feed("想给聊天口加锚点工作台")
+        ok41a = ([f["id"] for f in flagged_anchors(sess.events)] == ["a5"]
+                 and flagged_anchors(sess.events)[0]["case"] == "r1")
+        msg = eng.anchor_op("rescue", "a5")             # 救回 a5 → 入列 origin rescued:r1
+        again = eng.anchor_op("rescue", "a5")           # 已救回 → 拒
+        missing = eng.anchor_op("rescue", "a99")        # 不在清单 → 拒
+        wb = anchor_workbench(sess.events)
+        ok41b = (msg == "" and again != "" and missing != ""
+                 and next(a for a in wb["anchors"] if a["id"] == "a5")["origin"] == "rescued:r1"
+                 and flagged_anchors(sess.events) == []
+                 and "anchor.rescued" in [e["type"] for e in sess.events])
+        eng.feed("e")                                   # 全选交规划（含 a5）→ y → 交付
+        eng.feed("y")
+        flow = render_stream(sess.events, width=100, plain=True, tty=False)
+        dones = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        rec("救回·翻案面走账（anchor.rescued 入列 origin rescued:r1·重复救回拒·救回锚可规划到交付）",
+            ok41a and ok41b and len(dones) == 5 and ui_state(sess.events) == "delivered"
+            and "已救回 a5" in flow and "r1·已救回" in flow)
+
+    # 42) 持久面·仓内件装载（h12/r1 种子在册＋阈值 4/5）＋种子面等价（文件不在＝种子）
+    with tempfile.TemporaryDirectory() as td:
+        m = ChatMemory()                                # 仓内件（core/law/chat-memory.toml）
+        ok42a = ([h["id"] for h in m.history if h["id"] == "h12"]
+                 and [c["id"] for c in m.rejected if c["id"] == "r1"]
+                 and m.match_threshold == 0.8 and m.writable is False)
+        m2 = ChatMemory(Path(td) / "none.toml", writable=True)   # 文件不在＝种子面等价
+        ok42b = ([h["id"] for h in m2.history] == ["h12"]
+                 and [c["id"] for c in m2.rejected] == ["r1"])
+        rec("持久面·仓内件装载（h12/r1 种子在册、阈值 4/5＝0.8、缺省只读；文件不在＝种子面等价）",
+            ok42a and ok42b)
+
+    # 43) 持久面·回写与跨会话装载（accept→h13、reject→r2、幂等、重载命中、只读不落盘）
+    with tempfile.TemporaryDirectory() as td:
+        mem_path = Path(td) / "chat-memory.toml"
+        mem = ChatMemory(mem_path, writable=True)
+        sess = Session(Path(td) / "mem.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "mm", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        wseat = cw.WorkerSeat(
+            _QueueWorker([{"path": "stubs/ok.py", "content": "x = 1\n", "note": "好"}]),
+            cw.ScriptedWorker(),
+            lambda t: sess.append("hypothesis.progress", {"note": t}))
+        eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td), memory=mem)
+        eng.feed("第一件")                               # 意图 → 拆解（种子 r1 剔除照走）
+        eng.anchor_op("toggle", "a1")                   # 勾 a1（改主循环件）
+        eng.feed("e")
+        eng.feed("y")                                   # accept → resume → 回写 h13
+        ok43a = (mem_path.is_file()
+                 and any(h["id"] == "h13" and "接进锚点工作台主循环" in h["text"]
+                         and h["verdict"] == "check:pass" for h in mem.history))
+        eng.resume()                                    # 幂等：再结一次不重复记
+        ok43a = ok43a and sum(1 for h in mem.history if h["id"] == "h13") == 1
+        # reject 路：恒坏提案 → 重试尽 → n 终判拒 → 回写 r2（签名句＝锚点句）
+        sess2 = Session(Path(td) / "mem2.ndjson", clock=lambda: CLOCK)
+        sess2.append("session.opened", {"sid": "m2", "source": "scripted"})
+        wseat2 = cw.WorkerSeat(
+            _FixedWorker({"path": "stubs/bad.py", "content": "def f(:\n", "note": "坏"}),
+            cw.ScriptedWorker(),
+            lambda t: sess2.append("hypothesis.progress", {"note": t}))
+        eng2 = Engine(sess2, seat, lambda _m: None, worker=wseat2, root=Path(td), memory=mem)
+        eng2.feed("第二件")
+        eng2.anchor_op("toggle", "a1")
+        eng2.feed("e")
+        eng2.feed("y")                                  # 三试机械红 → 重试尽浮卡
+        eng2.feed("n")                                  # 终判拒 → 回写 r2
+        ok43b = any(c["id"] == "r2" and "接进锚点工作台主循环" in c["text"]
+                    and c["why"] for c in mem.rejected)
+        # 跨会话装载：新 ChatMemory 读同一件 → 历史命中（canon）与已否同案照走
+        m3 = ChatMemory(mem_path)
+        ok43c = (CanonJudger().hit_history("把「第一件」接进锚点工作台主循环（意图入流即拆解） ",
+                                           m3.history)["id"] == "h13"
+                 and CanonJudger().hit_case("把「第二件」接进锚点工作台主循环（意图入流即拆解）",
+                                             m3.rejected)["id"] == "r2"
+                 and m3.match_threshold == 0.8)
+        ro = ChatMemory(mem_path, writable=False)       # 只读件不落盘
+        before = mem_path.read_text(encoding="utf-8")
+        ro.remember_history(text="只读试探句", verdict="accept")
+        rec("持久面·回写与跨会话装载（accept→h13·reject→r2·幂等·重载命中·只读不落盘）",
+            ok43a and ok43b and ok43c
+            and mem_path.read_text(encoding="utf-8") == before)
+
+    # 44) 重放·含救回与回写的账重放同流字节（持久面在账外——不改流）
+    with tempfile.TemporaryDirectory() as td:
+        led = Path(td) / "replay.ndjson"
+        sess = Session(led, clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "rp", "source": "scripted"})
+        mem = ChatMemory(Path(td) / "mem.toml", writable=True)
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        eng = Engine(sess, seat, lambda _m: None,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None),
+                     root=Path(td), memory=mem)
+        for line in ("想给聊天口加锚点工作台", "d1", "d2", "d3"):
+            eng.feed(line)
+        eng.anchor_op("rescue", "a5")                   # 救回 → 入列
+        eng.feed("e")
+        eng.feed("y")
+        r1 = render_stream(sess.events, width=100, plain=True, tty=False)
+        r2 = render_stream(Session(led).events, width=100, plain=True, tty=False)
+        rec("重放·含救回与持久面回写的账重放同流字节（流＝账投影，记忆在账外不改流）",
+            r1 == r2 and "r1·已救回" in r1 and (Path(td) / "mem.toml").is_file())
 
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:

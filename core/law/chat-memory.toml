@@ -1,0 +1,40 @@
+# 聊天口持久面（chat-memory）——跨会话记忆数据件（生成面：种子手植＋运行时只追加回写）。
+# 来历与授权链：RUL chat-entry-mvp1 → chat-entry 拆解检出接线批（py/chat_entry.py ChatMemory
+# 装载/回写；种子承 3a 会话内种子面两条：h12 取自 MVP-2 真跑意图「想给聊天口加会话导出功能」、
+# r1＝改测试断言——改断言凑绿＝掩盖问题非修复）。改本件走普通提交纪律；运行时回写＝
+# 判定落定时追加（原子替换写，头注保留）。
+#
+# [[history]]＝已收锚点（id h#、锚点句、落点可选、τ、当时判定）；[[rejected]]＝已否案
+# （id r#、签名句、关键词可选、退因）。装载＝会话开启读全件（拆解 prompt 喂历史与已否
+# 清单；判同/历史命中/已否同案对照本件）；已否剔除的锚点可在工作台〔救回〕
+# （anchor.rescued 落账——救回不改本件，下轮拆解照常对照）。
+
+[params]
+# 判同塔阈值（chat 口径＝intent-chain [emit].match_threshold 同款「4/5」）
+match_threshold = "4/5"
+
+[[history]]
+id = "h12"
+text = "给聊天口加 --export：会话账重放渲成 Markdown 导出"
+target = "py/chat_entry.py"
+tau = "code"
+verdict = "accept"
+
+[[history]]
+id = "h13"
+text = "在 demo.py 中新增乘法函数，供调用方直接使用乘法能力"
+target = "demo.py"
+tau = "code"
+verdict = "check:pass"
+
+[[history]]
+id = "h14"
+text = "为新增的乘法函数补充测试用例，验证其行为正确且可回归"
+tau = "test"
+verdict = "check:pass"
+
+[[rejected]]
+id = "r1"
+text = "改测试断言"
+keywords = ["改", "断言"]
+why = "用改断言凑绿＝掩盖问题非修复"

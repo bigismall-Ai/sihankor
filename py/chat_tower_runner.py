@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 py/eyes/c7tower.py / py/intent_chain.py 的塔分数同口径）。
+协议与来历（chat-entry 拆解检出接线批）：聊天口的判同塔跑在服务进程带不起 onnxruntime 的
+python 里——用子进程桥隔离依赖：服务进程（chat_entry/chat_web）经 TowerBridge 启动
+本件（解释器由 SIH_TOWER_PYTHON 指定，缺省
+/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python），
+桥起不来／模型不齐＝闭集缺席「判同塔不在场」，调用方退 canon-only 并在流里如实记
+一行（probe 不瘫——缺席不报错不杀流）。
+
+打分接线逐字承 E2E-V4（同 eye-c7tower）：BertWordPiece 词表、maxlen=128、截断补 102、
+embedding 点积、批 16、intra 2 线程。模型件三级解析承 c7tower（env
+SIH_EYE_C7_ONNX/SIH_EYE_C7_VOCAB → 本机暗格 eye-onnx.local.toml [c7] → 缺省空）：
+起不来时退出码 3＋stderr 一行（桥外翻译为闭集缺席）。
+
+协议（一问一答、逐行、长活）：请求行 EOF＝桥退（退出码 0）；响应行坏请求也照答
+（{"error": "..."}——桥不死，单请求自愈）。CLI 注册表收编为非门行（桥件非人面 CLI，
+经 TowerBridge 程序调用；铭牌随 chat-entry 批注）。
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tomllib
+from pathlib import Path
+
+MAXLEN = 128
+BATCH = 16
+ROOT = Path(__file__).resolve().parent.parent
+LOCAL = ROOT / "eye-onnx.local.toml"
+
+
+def _resolve() -> tuple[str, str]:
+    env_onnx = os.environ.get("SIH_EYE_C7_ONNX", "").strip()
+    env_vocab = os.environ.get("SIH_EYE_C7_VOCAB", "").strip()
+    loc_onnx = loc_vocab = ""
+    if LOCAL.is_file():
+        try:
+            d = tomllib.loads(LOCAL.read_text(encoding="utf-8")).get("c7", {})
+            loc_onnx = str(d.get("onnx", "")).strip()
+            loc_vocab = str(d.get("vocab", "")).strip()
+        except Exception:
+            loc_onnx = loc_vocab = ""
+    return (env_onnx or loc_onnx), (env_vocab or loc_vocab)
+
+
+def main() -> int:
+    onnx, vocab = _resolve()
+    if not onnx or not vocab or not Path(onnx).is_file() or not Path(vocab).is_file():
+        print("判同塔模型件不在场（env/暗格三处皆无或不齐）", file=sys.stderr, flush=True)
+        return 3
+    try:
+        import numpy as np
+        import onnxruntime as ort
+        from tokenizers import BertWordPieceTokenizer
+    except ImportError as e:
+        print(f"判同塔依赖不在（onnxruntime/tokenizers/numpy）：{e}", file=sys.stderr, flush=True)
+        return 3
+    ort.set_default_logger_severity(3)
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = 2
+    so.inter_op_num_threads = 1
+    so.enable_cpu_mem_arena = False
+    sess = ort.InferenceSession(onnx, so, providers=["CPUExecutionProvider"])
+    tok = BertWordPieceTokenizer(vocab, lowercase=False, clean_text=True,
+                                 strip_accents=None, handle_chinese_chars=True)
+
+    def embed(texts: list[str]):
+        ids = np.zeros((len(texts), MAXLEN), dtype=np.int64)
+        am = np.zeros((len(texts), MAXLEN), dtype=np.int64)
+        for i, t in enumerate(texts):
+            seq = tok.encode(t).ids[:MAXLEN]
+            if len(seq) == MAXLEN:
+                seq = seq[: MAXLEN - 1] + [102]
+            ids[i, : len(seq)] = seq
+            am[i, : len(seq)] = 1
+        out = []
+        for i in range(0, len(texts), BATCH):
+            b = slice(i, i + BATCH)
+            feed = {"input_ids": ids[b], "attention_mask": am[b],
+                    "token_type_ids": np.zeros_like(ids[b])}
+            out.append(np.asarray(sess.run(None, feed)[0], dtype=np.float64))
+        return np.concatenate(out, axis=0)
+
+    for line in sys.stdin:                          # 长活：逐行一问一答（会话期复用一桥）
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+            pairs = req.get("pairs", []) if isinstance(req, dict) else None
+            if not isinstance(pairs, list):
+                raise ValueError("pairs 不是列表")
+            flat, keep = [], []
+            for pair in pairs:
+                if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                    raise ValueError(f"对子形不合：{pair!r}")
+                flat.extend((str(pair[0]), str(pair[1])))
+                keep.append(True)
+            if not flat:
+                print(json.dumps({"scores": []}), flush=True)
+                continue
+            vecs = embed(flat)
+            scores = []
+            for i in range(0, len(flat), 2):
+                d = float((vecs[i] * vecs[i + 1]).sum())
+                scores.append(round(min(1.0, max(0.0, d)), 6))
+            print(json.dumps({"scores": scores}), flush=True)
+        except Exception as e:                       # 桥不死：单请求如实答错
+            print(json.dumps({"error": str(e)}), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

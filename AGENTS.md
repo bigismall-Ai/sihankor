@@ -32,7 +32,7 @@
 - 裁定：47 件（core/law/rulings/）
 - 铭牌：17 张——被组件引用＋值守面之外无人盯即红；声明值守 10 张（gate 9／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：21 道（py/gates.py GATES 现数）
-- CLI：28 件仓内（被门引 21 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：29 件仓内（被门引 21 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -61,7 +61,7 @@
 20. 意图链 ← intent-chain（py/intent_chain.py）
 21. 聊天口 ← chat-entry（py/chat_entry.py）
 
-命令（28 件仓内＋1 行指针）：
+命令（29 件仓内＋1 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -88,8 +88,9 @@
 - probe 近邻探针（probe）——五层漏斗＋眼睛插座把一句话或草稿对着全册公式列近邻与追加提名。
 - sih 统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。
 - intent-chain（门） 意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。
-- chat-entry（门） 人机交互入口 3b（chat_entry）——锚点工作台＋干活循环：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；流＝会话账投影。
-- chat-web 人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）。
+- chat-entry（门） 人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM 真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分）→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影。
+- chat-web 人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕。
+- chat-tower-runner 判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 py/eyes/c7tower.py / py/intent_chain.py 的塔分数同口径）。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 
 ## 克隆者须知

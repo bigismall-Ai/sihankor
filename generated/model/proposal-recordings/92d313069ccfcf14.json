@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:2b332784d5258cbb",
+  "raw": "{\"path\": \"test/test_multiply.py\", \"content\": \"'''Regression tests for the newly added multiply() function.'''\\n\\nimport importlib\\nimport unittest\\n\\n\\ndef _find_multiply():\\n    candidates = (\\n        'multiply',\\n        'src.multiply',\\n        'app.multiply',\\n        'math_utils.multiply',\\n        'utils.multiply',\\n    )\\n    for module_name in candidates:\\n        try:\\n            module = importlib.import_module(module_name)\\n        except ImportError:\\n            continue\\n        func = getattr(module, 'multiply', None)\\n        if callable(func):\\n            return func\\n    raise ImportError('Could not locate multiply(); tried: ' + ', '.join(candidates))\\n\\n\\nclass MultiplyTests(unittest.TestCase):\\n    @classmethod\\n    def setUpClass(cls):\\n        cls.multiply = _find_multiply()\\n\\n    def test_positive_integers(self):\\n        self.assertEqual(self.multiply(6, 7), 42)\\n\\n    def test_zero(self):\\n        self.assertEqual(self.multiply(0, 123), 0)\\n        self.assertEqual(self.multiply(123, 0), 0)\\n\\n    def test_negative_numbers(self):\\n        self.assertEqual(self.multiply(-4, 5), -20)\\n        self.assertEqual(self.multiply(-4, -5), 20)\\n\\n    def test_identity(self):\\n        self.assertEqual(self.multiply(9, 1), 9)\\n        self.assertEqual(self.multiply(1, 9), 9)\\n\\n    def test_commutative(self):\\n        self.assertEqual(self.multiply(12, 8), self.multiply(8, 12))\\n\\n    def test_float(self):\\n        self.assertAlmostEqual(self.multiply(2.5, 4.0), 10.0)\\n\\n\\nif __name__ == '__main__':\\n    unittest.main()\\n\", \"selfcheck\": \"test/test_multiply.py 用 unittest 覆盖乘法正数、零、负数、交换律、单位元与浮点，py_compile 可通过且可回归。\"}",
+  "response_hash": "rh:92d313069ccfcf14",
+  "task": 2,
+  "usage_tokens": 4393
+}

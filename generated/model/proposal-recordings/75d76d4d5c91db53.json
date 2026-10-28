@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:d2730de5680d914b",
+  "raw": "{\"items\":[{\"text\": \"在 demo.py 中新增乘法函数，供调用方直接使用乘法能力\", \"target\": \"demo.py\", \"tau\": \"code\"}, {\"text\": \"为新增的乘法函数补充测试用例，验证其行为正确且可回归\", \"target\": \"\", \"tau\": \"test\"}]}",
+  "response_hash": "rh:75d76d4d5c91db53",
+  "usage_tokens": 594
+}

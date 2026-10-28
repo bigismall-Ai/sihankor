@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）。
+"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕。
 三栏版（左导航·中展示·右聊天侧栏；桌面宽度优先）：
     左＝组织架构（只读席位树：主编排 G 席·GLM-5.3／拆解 proposer·按会话实际／执行 worker·
         按会话实际／语义眼 c7tower·启动时本地探测在线/离线，拿不到标未配置）＋项目列表
@@ -17,11 +17,14 @@
         # 会话账（schema ui-session@3，词表闭集零改动），页面状态＝全账投影
         # （GET /api/state，前端 800ms 轮询；同账两拉逐字节同——投影无钟注入）。
         # 断线重启＝重放账面＋自动续跑（未毕任务续、隔离到期浮卡）＋按管理面恢复项目/模块。
-    python3 py/chat_web.py --selftest             # 离线自测：TUI 55 项等量迁绿＋端点全型＋
-                                                  # state 投影确定性＋anchor/plan/escalate 走账＋
+        # 拆解检出接线批：启动建议 --decomposer llm（真拆解＋判同塔去重＋跨会话记忆
+        # core/law/chat-memory.toml——持久面全宿主一份可写；判同塔＝塔桥共享一进程，
+        # SIH_TOWER_PYTHON 指定解释器；塔缺席退 canon-only＋一行如实记）；缺省 scripted
+        # 保测试稳定。
+    python3 py/chat_web.py --selftest             # 离线自测：TUI 65 项等量迁绿＋端点全型＋
+                                                  # state 投影确定性＋anchor·plan·escalate 走账＋
                                                   # 页面关键控件＋--host 0.0.0.0 记对＋
-                                                  # 项目/模块面（首跑初始化/建/切换/独立性/
-                                                  # 旧账重放/全局单飞/重启恢复）
+                                                  # 项目/模块面＋救回端到端
 退出码：0＝ok；1＝自测有红；2＝用法错。stdout 末行恰单行 JSON。
 
 数据模型（本批新增，管理面≠账本）：
@@ -44,7 +47,8 @@
     POST /api/modules    {"project_id","name"} → 建模块（不建会话——首次选中才绑）
     POST /api/select     {"module_id"} → 选模块（未绑会话即建会话记回 json）
     POST /api/input      {"module_id","text"} → 意图/自由问（engine.submit_text 走账）
-    POST /api/anchor     {"module_id","op":"toggle|edit|delete|add","id","text"} → 走账
+    POST /api/anchor     {"module_id","op":"toggle|edit|delete|add|rescue","id","text"} → 走账
+                         （rescue＝已否剔除翻案：灰条带〔救回〕→ anchor.rescued 落账入列）
     POST /api/plan       {"module_id","action":"plan|confirm|reject"} → 执行选中／
                          确认开工／打回重挑（confirm 受全局单飞约束：别的模块在跑即拒）
     POST /api/escalate   {"module_id","answer":"y|n|q"} → 退人卡答＋踢续跑
@@ -357,6 +361,10 @@ def web_blocks(events: list[dict]) -> list[dict]:
             blocks.append({"kind": "chain", "text": f"✂ 已删 {p.get('id')}：{p.get('text')}"})
         elif t == "anchor.added":
             blocks.append({"kind": "chain", "text": f"＋ 已加 {p.get('id')}：{p.get('text')}"})
+        elif t == "anchor.rescued":
+            blocks.append({"kind": "chain",
+                           "text": f"＋ 已救回 {p.get('id')}：{p.get('text')}"
+                                   f"（原剔除案 {p.get('case')}——翻案入列）"})
         elif t == "anchor.selected" and p.get("stage") == "handoff":
             blocks.append({"kind": "chain", "text": "✓ 已选 " + "、".join(p.get("ids", [])) + " 交规划"})
         elif t == "plan.built":
@@ -463,7 +471,7 @@ def project_state(sess: LockedSession, *, module: dict, projects: list, org: lis
                                 "hint": ce.ESCALATE_HINTS.get(str(pend.get("trigger", "")), "y｜n｜q")}
                                if pend is not None else None),
         "workbench": {"round": wb["round"], "marks": list(wb["marks"]),
-                      "anchors": wb["anchors"]},
+                      "anchors": wb["anchors"], "flagged": ce.flagged_anchors(events)},
         "plan": plan,
         "blocks": blocks,
         "input_hint": _INPUT_HINTS.get(state, ""),
@@ -546,23 +554,20 @@ def module_face(p: dict, m: dict) -> dict:
 
 
 def probe_eye() -> str:
-    """语义眼 c7tower 探测（本地文件面，零网络、不加载模型）：模型件与依赖齐＝在线，
-    否则离线（如实探测，不编数）。探测结果由宿主缓存一次。"""
+    """语义眼 c7tower 探测（本地文件面，零网络、不加载模型）：塔桥解释器（SIH_TOWER_PYTHON，
+    缺省 venv-c1）＋桥件＋模型件齐＝在线，否则离线（如实探测，不编数）。宿主缓存一次。"""
+    py = os.environ.get("SIH_TOWER_PYTHON", "").strip() or ce.TOWER_PYTHON_DEFAULT
+    if not Path(py).is_file() or not ce.TOWER_RUNNER.is_file():
+        return "离线"
     try:
-        import importlib.util
         from eyes import load_policy
-        from eyes.c7tower import C7TowerEye
-        eye = C7TowerEye(load_policy())
-        if not eye._onnx or not eye._vocab:            # noqa: SLF001 同仓内部探测面
+        from eyes.c7tower import _resolve                # noqa: SLF001 同仓探测面（文件解析复用）
+        onnx, vocab = _resolve(load_policy().get("c7", {}))
+        if not onnx or not vocab or not Path(onnx).is_file() or not Path(vocab).is_file():
             return "离线"
-        if not Path(eye._onnx).is_file() or not Path(eye._vocab).is_file():   # noqa: SLF001
-            return "离线"
-        for mod in ("numpy", "onnxruntime", "tokenizers"):
-            if importlib.util.find_spec(mod) is None:
-                return "离线"
-        return "在线"
     except Exception:
         return "离线"
+    return "在线"
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -585,7 +590,7 @@ class Host:
     引擎异常不杀线程（stderr 一行，流不瘫——probe 不瘫精神）。"""
 
     def __init__(self, cfg: ServerConfig, *, clock=time.time, worker_seat_factory=None,
-                 eye_probe=None):
+                 eye_probe=None, judger=None, memory=None):
         self.cfg = cfg
         self.clock = clock
         self.oplock = threading.RLock()
@@ -594,7 +599,16 @@ class Host:
         self.runtimes: dict[str, _Runtime] = {}
         self._worker_seat_factory = worker_seat_factory   # f(sess, sid, module_id) → seat
         self._eye_status = eye_probe() if eye_probe is not None else probe_eye()
+        # 持久面与塔桥全宿主一份（多模块共享：一记忆件一桥进程；缺省生产装配＝可写记忆＋塔换装，
+        # 自测注入 fixture judger/只读记忆保确定性）
+        self.memory = memory if memory is not None else ce.ChatMemory(writable=True)
+        self.bridge = ce.TowerBridge()
+        self._judger = judger
         self._sid_seq = 0
+        if self._judger is None:                     # 生产装配：塔桥后台预热（冷起 ~2s 挪出首问）
+            threading.Thread(target=ce.warm_tower, args=(ce.TowerJudger(
+                threshold=self.memory.match_threshold, bridge=self.bridge),),
+                daemon=True).start()
         with self.oplock:
             self._init_projects()
             self._ensure_all_runtimes()
@@ -646,7 +660,7 @@ class Host:
                 continue
             return sid
 
-    # —— 运行时（引擎懒建：每模块一实例，会话互相独立）——
+    # —— 运行时（引擎懒建：每模块一实例，会话互相独立；持久面与塔桥全宿主共享一份）——
     def _build_runtime(self, module_id: str, *, sid, ledger: Path) -> _Runtime:
         if module_id in self.runtimes:
             return self.runtimes[module_id]
@@ -654,7 +668,8 @@ class Host:
         if self._worker_seat_factory is not None:
             fac = lambda sess, s: self._worker_seat_factory(sess, s, module_id)  # noqa: E731
         sess, engine = build_engine(self.cfg, clock=self.clock, ledger=ledger, sid=sid,
-                                    worker_seat_factory=fac)
+                                    worker_seat_factory=fac, judger=self._judger,
+                                    memory=self.memory, tower_bridge=self.bridge)
         real_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
                          if e["type"] == "session.opened"), "")
         rt = _Runtime(module_id, real_sid, sess, engine)
@@ -768,18 +783,25 @@ class Host:
 
 
 def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
-                 worker_seat=None, worker_seat_factory=None) -> tuple[LockedSession, ce.ChatEngine]:
+                 worker_seat=None, worker_seat_factory=None, judger=None,
+                 memory=None, tower_bridge=None) -> tuple[LockedSession, ce.ChatEngine]:
     """照 run_loop 同款装配（可指定账件与 sid）：空账开面（session.opened＋开面注）＋
-    拆解席＋干活人席。worker_seat 直注（自测）；worker_seat_factory(sess, sid) 按会话现配
-    （多模块宿主逐会话各配一份——预算计数各会话独立）。"""
+    拆解席＋干活人席＋判同件＋持久面。worker_seat 直注（自测）；worker_seat_factory
+    (sess, sid) 按会话现配（多模块宿主逐会话各配一份——预算计数各会话独立）；judger 直注
+    （自测确定性）；缺省＝TowerJudger 塔换装（塔缺席退 canon-only＋一行如实记，bridge 可
+    注入共享桥进程）；memory 缺省＝可写持久面（core/law/chat-memory.toml——跨会话记忆）；
+    拆解与干活共用会话预算 SessionBudget 一份。"""
     sess = LockedSession(Path(ledger if ledger is not None else cfg.ledger), clock=clock)
     if not sess.events:
         use_sid = sid or format(int(sess.clock()), "x")
         sess.append("session.opened", {"sid": use_sid, "source": cfg.decomposer,
                                        "worker": cfg.worker})
         sess.append("hypothesis.progress", {"note": ce.OPEN_NOTE})
-    seat = ce.DecomposerSeat(ce.make_seat(cfg.decomposer), ce.ScriptedDecomposer(),
-                             lambda text: sess.append("hypothesis.progress", {"note": text}))
+    mem = memory if memory is not None else ce.ChatMemory(writable=True)
+    budget = cw.SessionBudget()
+    seat = ce.DecomposerSeat(
+        ce.make_seat(cfg.decomposer, memory=mem, budget=budget), ce.ScriptedDecomposer(),
+        lambda text: sess.append("hypothesis.progress", {"note": text}))
     sess_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
                      if e["type"] == "session.opened"), "")
     if worker_seat is not None:
@@ -788,10 +810,17 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
         wseat = worker_seat_factory(sess, sess_sid)
     else:
         wseat = cw.make_worker_seat(cfg.worker,
-                                    lambda text: sess.append("hypothesis.progress", {"note": text}))
+                                    lambda text: sess.append("hypothesis.progress", {"note": text}),
+                                    budget=budget)
+    if judger is None:
+        kw = {"bridge": tower_bridge} if tower_bridge is not None else {}
+        judger = ce.TowerJudger(threshold=mem.match_threshold,
+                                note_sink=lambda text: sess.append("hypothesis.progress",
+                                                                   {"note": text}), **kw)
     engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=wseat,
                            root=Path(cfg.root) if cfg.root else None,
-                           workspace=cfg.workspace, live=cfg.live, clock=clock)
+                           workspace=cfg.workspace, live=cfg.live, clock=clock,
+                           judger=judger, memory=mem)
     return sess, engine
 
 
@@ -1046,6 +1075,8 @@ input[type=text]{flex:1;padding:8px 10px;border:1px solid var(--line);border-rad
 .card.guide{color:#374151}
 .arow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed var(--line)}
 .arow:last-of-type{border-bottom:none}
+.arow.gray{opacity:.55;background:#f9fafb}
+.arow.gray .whyline{font-size:12px;color:var(--dim)}
 .arow label{flex:1;display:flex;gap:6px;align-items:baseline;cursor:pointer;word-break:break-word}
 .arow .aid{font-weight:700;color:#2563eb}
 .arow .ops{white-space:nowrap}
@@ -1104,7 +1135,10 @@ if(!current)current=null;
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(T);T=setTimeout(function(){t.classList.remove("show");},3200);}
-function originNote(a){return String(a.origin||"").indexOf("history:")===0?"（"+a.origin.split(":")[1]+"·已归一）":"";}
+function originNote(a){var o=String(a.origin||"");
+ if(o.indexOf("history:")===0)return "（"+o.split(":")[1]+"·已归一）";
+ if(o.indexOf("rescued:")===0)return "（"+o.split(":")[1]+"·已救回）";
+ return "";}
 function sameSet(a,b){if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;var x=a.slice().sort(),y=b.slice().sort();for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}
 
 async function api(path,body){
@@ -1259,6 +1293,10 @@ function workbenchHtml(b){
     h+='<div class="arow"><label><input type="checkbox" '+(ck?"checked":"")+' onchange="toggle(\''+x.id+'\',this.checked)"><span class="aid">'+esc(x.id)+'</span><span class="tau tau-'+esc(x.tau)+'">'+esc(x.tau)+"</span><span>"+esc(x.text)+originNote(x)+"</span></label>"
       +'<span class="ops"><button class="mini" onclick="startEdit(\''+x.id+'\')">改</button> <button class="mini" onclick="delAnchor(\''+x.id+'\')">删</button></span></div>';
   }
+  var fl=(wb.flagged||[]);
+  for(var g=0;g<fl.length;g++){var f=fl[g];
+    h+='<div class="arow gray"><span class="aid">'+esc(f.id)+'</span><span class="tau tau-'+esc(f.tau)+'">'+esc(f.tau)+'</span><span style="flex:1">'+esc(f.text)+'<span class="whyline">（已否同案 '+esc(f.case)+'·'+esc(f.why)+'——默认剔除）</span></span>'
+      +'<span class="ops"><button class="mini" onclick="rescueAnchor(\''+f.id+'\')">救回</button></span></div>';}
   h+='<button class="primary" onclick="doPlan()">'+(n>0?"执行选中 ("+n+")":"执行全部 ("+wb.anchors.length+")")+"</button></div>";
   return h;
 }
@@ -1307,6 +1345,7 @@ function toggle(id,checked){
 function startEdit(id){editing=id;render(S);}
 function saveEdit(id){var v=$("edit-input").value.trim();if(!v){toast("（新句为空——不改）");return;}editing=null;api("/api/anchor",{op:"edit",id:id,text:v});}
 function delAnchor(id){editing=null;api("/api/anchor",{op:"delete",id:id});}
+function rescueAnchor(id){api("/api/anchor",{op:"rescue",id:id});}
 function addAnchor(){var v=$("add-input").value.trim();if(!v){toast("（新锚点句为空——不加）");return;}api("/api/anchor",{op:"add",text:v});}
 function doPlan(){api("/api/plan",{action:"plan"});}
 function confirmPlan(){api("/api/plan",{action:"confirm"});}
@@ -1356,20 +1395,23 @@ def selftest() -> int:
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
 
-    # 1) TUI 55 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
+    # 1) TUI 65 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 55 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 55 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 65 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 65 项：全绿" in buf.getvalue())
 
-    # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性）——
+    # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
+    #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
+    #    会真起，自测必须离线确定性）——
     def start(td, *, worker_seat_factory=None, ledger_name="web-session.ndjson", cfg_host=None):
         cfg = ServerConfig(host=cfg_host or "127.0.0.1", port=0,
                            ledger=Path(td) / ledger_name, root=str(td),
                            decomposer="scripted", worker="scripted")
         h = Host(cfg, clock=lambda: CLOCK, worker_seat_factory=worker_seat_factory,
-                 eye_probe=lambda: "离线")
+                 eye_probe=lambda: "离线", judger=ce.CanonJudger(),
+                 memory=ce.ChatMemory(Path(td) / "mem.toml", writable=False))
         srv = WebServer((cfg.host, cfg.port), h, cfg)
         threading.Thread(target=srv.serve_forever, daemon=True).start()   # 服务循环
         h.resume_needed()                                                 # 断线续跑面（新账无跑）
@@ -1515,6 +1557,36 @@ def selftest() -> int:
             st = json.loads(get(base + "/api/state")[1])
             rec("轮次·交付后新意图开新一轮（delivered→anchor-edit 第 2 轮）",
                 st["state"] == "anchor-edit" and st["workbench"]["round"] == 2)
+        finally:
+            srv.server_close()
+
+    # 8b) 救回端到端（拆解检出接线批）：已否剔除灰条进投影 → POST rescue → 入列 rescued:r1
+    with tempfile.TemporaryDirectory() as td:
+        _, host, srv, base = start(td)
+        try:
+            post(base + "/api/input", {"text": "想给聊天口加锚点工作台"})
+            st = json.loads(get(base + "/api/state")[1])
+            fl = st["workbench"]["flagged"]
+            ok8a = (len(fl) == 1 and fl[0]["id"] == "a5" and fl[0]["case"] == "r1"
+                    and fl[0]["why"])
+            r = json.loads(post(base + "/api/anchor", {"op": "rescue", "id": "a5"})[1])
+            r_again = json.loads(post(base + "/api/anchor", {"op": "rescue", "id": "a5"})[1])
+            st = json.loads(get(base + "/api/state")[1])
+            a5 = next(a for a in st["workbench"]["anchors"] if a["id"] == "a5")
+            types = [e["type"] for e in ce.Session(Path(td) / "web-session.ndjson").events]
+            blocks_txt = "".join(b.get("text", "") for b in st["blocks"])
+            ok8b = (r["ok"] is True and r_again["ok"] is False
+                    and a5["origin"] == "rescued:r1"
+                    and st["workbench"]["flagged"] == []
+                    and "anchor.rescued" in types
+                    and "已救回 a5" in blocks_txt and "翻案入列" in blocks_txt)
+            # 救回锚可规划到交付（灰条翻案全流）
+            post(base + "/api/anchor", {"op": "toggle", "id": "a5"})
+            post(base + "/api/plan", {"action": "plan"})
+            post(base + "/api/plan", {"action": "confirm"})
+            st = wait_state(base, None, "delivered")
+            rec("救回·已否剔除灰条→POST rescue 入列（origin rescued:r1·重复救回拒·"
+                "救回锚可规划到交付）", ok8a and ok8b and st["counts"]["accept"] == 1)
         finally:
             srv.server_close()
 

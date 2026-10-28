@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:ad44f714ae8c4667",
+  "raw": "{\"path\":\"test/multiply.test.js\",\"content\":\"const multiplyModule = require('../src/multiply');\\nconst multiply = typeof multiplyModule === 'function' ? multiplyModule : multiplyModule.multiply;\\n\\ndescribe('multiply', () => {\\n  test('multiplies two positive integers', () => {\\n    expect(multiply(2, 3)).toBe(6);\\n  });\\n\\n  test('returns zero when either factor is zero', () => {\\n    expect(multiply(0, 5)).toBe(0);\\n    expect(multiply(5, 0)).toBe(0);\\n  });\\n\\n  test('handles negative numbers', () => {\\n    expect(multiply(-2, 3)).toBe(-6);\\n    expect(multiply(-2, -3)).toBe(6);\\n  });\\n\\n  test('is commutative', () => {\\n    expect(multiply(4, 7)).toBe(multiply(7, 4));\\n  });\\n});\\n\",\"selfcheck\":\"新增 test/multiply.test.js，覆盖乘法的正数、零、负数与交换律；路径不在 tests/ 等保护面内。\"}",
+  "response_hash": "rh:59f4b438c47ee628",
+  "task": 2,
+  "usage_tokens": 8645
+}
