@@ -1,0 +1,372 @@
+"""提案员·LLM（chat_proposer，库件无 CLI 面）——人机交互入口 MVP-2 的提案源。
+
+ANCHOR-DESIGN 阶段 1「提案通道」落地：LLM 只作不可信提案生成器（法条 ANC-10 通道收口，
+core/mathematical-model/anchor-algebra.toml）——出口必为「候选对象＋证据草案」：每张卡＝
+一句话改动提案＋落点（候选对象）＋自报证据类型与内容（证据草案，标注为草案＝软证）。
+硬证 check 只能来自机械跑门/测试，LLM 自报的 check/proof 不认（本件构造时即降档 trace
+草案，收表执法面 chat_entry.vet_candidate 再兜一道）。机械收表、内环照判（三键 y/n/q
+人判拍板——LLM 碰不到执行面，ANC-10 的 ¬anchor.exec.touch(c)）。
+
+接口（RUL chat-entry-mvp1 换装点，同 propose/done_note 接口换装、账与渲染零改动）：
+    propose() -> 卡 dict｜None      下一张候选卡（形同 SCRIPT_CARDS 元素，另带 llm=True 标记）
+    done_note(decided_count) -> str｜None   交卷尾注（列表派完且全判后）
+
+端点三级解析（照眼窝 py/eyes/llm.py 先例，RUL eye-endpoint「一处配置两家共用」）：
+    env（SIH_BASE_URL/SIH_MODEL/SIH_API_KEY——与眼窝同一套）
+    → 本机暗格 eye-secret.local.toml [llm]
+    → 政策缺省（core/law/eye-policy.toml [llm] endpoint/model，缺省空）
+    三处皆空＝闭集缺席「端点未配置」；SIH_EYE_OFFLINE=1 时 env 与暗格两级一律空
+    （隔离开关，测试不烧钱）。预算同 [llm] budget_calls/budget_tokens（会话内自守一份
+    计数）。录音记 endpoint_source。
+
+传输层＝curl 子进程（runtimes 侧教训：urllib 的客户端签名被端点边缘封禁 CF 1010，
+experiments/exp-runtime-ab/runs/_c3pin 的修法——同请求／同头／同超时，语义零改动；
+py/eyes/llm.py 现仍是 urllib 面，不抄）。
+
+原始响应入录音（照眼窝 anchored 先例）：响应全文＋哈希落 generated/model/proposal-recordings/
+（文件名＝响应哈希；query_hash＋raw 双料哈希——同响应异查询不撞档、同查询异响应必分档），
+可回放可审计（verify_recording 查录音在场＋指纹自洽）。
+
+缺席闭集 ProposerAbsent：端点未配置／端点不可达／端点报错／预算上限／响应不合形——
+解析失败/越形＝该次缺席如实记（不重试到好看）；缺席后由 chat_entry 的提案席回退剧本
+演员并如实记一行「提案员缺席原因」进流（probe 不瘫精神）。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOCAL_SECRET = ROOT / "eye-secret.local.toml"
+POLICY_PATH = ROOT / "core" / "law" / "eye-policy.toml"
+RECORDINGS_DIR = ROOT / "generated" / "model" / "proposal-recordings"
+SESSION_HEADER = "chat-proposer"
+
+ABSENT_REASONS = ("端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形")
+SELF_REPORT_KINDS = ("proof", "check", "trace", "stat")   # ANC-08 四值；proof/check 自报不认→降档
+
+
+class ProposerError(Exception):
+    """提案员不合口径（缺席理由越闭集）——构造/调用即拒，fail-closed。"""
+
+
+class ProposerAbsent(Exception):
+    """提案员缺席（闭集理由，照眼窝 EyeAbsent 先例）——如实记，chat_entry 回退剧本演员。"""
+
+    def __init__(self, reason: str):
+        if reason not in ABSENT_REASONS:
+            raise ProposerError(f"缺席理由越闭集：{reason!r}（{list(ABSENT_REASONS)}）")
+        self.reason = reason
+        super().__init__(reason)
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 哈希与录音面（本地实现，不 import 眼窝——工具件各自独立，法同 eyes 录音公式）
+# ─────────────────────────────────────────────────────────────────────────
+def sha16(s: str) -> str:
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]
+
+
+def canon(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True)
+
+
+def query_hash(prompt: str) -> str:
+    """查询指纹＝prompt 面哈希（任务意图＋已否清单＋约束清单拼串）。"""
+    return "qh:" + sha16(canon({"prompt": prompt}))
+
+
+def response_hash(qh: str, raw: str) -> str:
+    """录音指纹＝（查询哈希＋原始响应）双料哈希——同响应异查询不撞档、同查询异响应必分档。"""
+    return "rh:" + sha16(canon({"query_hash": qh, "raw": raw}))
+
+
+def write_recording(rec: dict, recordings_dir: Path = RECORDINGS_DIR) -> Path:
+    """录音落档（文件名＝响应哈希；内容确定，同哈希重写逐字节同——照眼窝 write_recording）。"""
+    recordings_dir.mkdir(parents=True, exist_ok=True)
+    path = recordings_dir / f"{rec['response_hash'][3:]}.json"
+    path.write_text(json.dumps(rec, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8")
+    return path
+
+
+def read_recording(rh: str, recordings_dir: Path = RECORDINGS_DIR) -> dict | None:
+    path = recordings_dir / f"{rh[3:]}.json"
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
+def verify_recording(rh: str, recordings_dir: Path = RECORDINGS_DIR) -> list[str]:
+    """审计对表一道：录音在场＋指纹自洽（哈希重算）。返回红单（空＝过）。"""
+    rec = read_recording(rh, recordings_dir)
+    if rec is None:
+        return [f"提案员录音不在场：{rh}（响应哈希已算，录音却找不到——审计无从回放）"]
+    if response_hash(rec.get("query_hash", ""), rec.get("raw", "")) != rh:
+        return [f"录音 {rh} 指纹不自洽（query_hash＋raw 重算≠文件名哈希——录音被改或伪造）"]
+    return []
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 端点三级解析（env → 本机暗格 → 政策缺省）与政策面
+# ─────────────────────────────────────────────────────────────────────────
+def _policy_llm() -> dict:
+    """读眼政策 [llm] 段（端点/模型/超时/预算缺省面；坏件＝空段→闭集缺席）。"""
+    try:
+        doc = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+    llm = doc.get("llm")
+    return llm if isinstance(llm, dict) else {}
+
+
+def resolve_endpoint(policy_llm: dict | None = None) -> tuple[str, str, str, str]:
+    """端点三级解析：返回 (base, model, api_key, source)。
+
+    SIH_EYE_OFFLINE=1＝隔离开关：env 与暗格两级一律空（测试不烧钱，缺席闭集兜底）。
+    三处皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」。
+    """
+    pol = policy_llm if policy_llm is not None else _policy_llm()
+    if os.environ.get("SIH_EYE_OFFLINE") == "1":
+        env_base = env_model = env_key = loc_base = loc_model = loc_key = ""
+    else:
+        env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
+        env_model = os.environ.get("SIH_MODEL", "").strip()
+        env_key = os.environ.get("SIH_API_KEY", "")
+        loc_base = loc_model = loc_key = ""
+        if LOCAL_SECRET.is_file():
+            try:
+                d = tomllib.loads(LOCAL_SECRET.read_text(encoding="utf-8")).get("llm", {})
+                loc_base = str(d.get("base_url", "")).strip().rstrip("/")
+                loc_model = str(d.get("model", "")).strip()
+                loc_key = str(d.get("api_key", "")).strip()
+            except Exception:
+                loc_base = loc_model = loc_key = ""
+    pol_base = str(pol.get("endpoint", "")).strip().rstrip("/")
+    pol_model = str(pol.get("model", "")).strip()
+    if env_base and env_model:
+        return env_base, env_model, env_key, "runtime-env"
+    if loc_base and loc_model:
+        return loc_base, loc_model, loc_key, "local-file"
+    if pol_base and pol_model:
+        return pol_base, pol_model, "", "policy"
+    return "", "", "", "unconfigured"
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 传输层：curl 子进程（_c3pin 修法——urllib 客户端签名被 CF 封禁，同请求/同头/同超时）
+# ─────────────────────────────────────────────────────────────────────────
+def _curl_transport(url: str, headers: dict, payload: dict, timeout: int) -> dict:
+    """curl 子进程 POST JSON：rc=22（--fail-with-body）＝端点报错；其余非零/起不来＝端点
+    不可达；HTTP 200 但正文非 JSON＝响应不合形（调用方归档为缺席）。"""
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    cmd = ["curl", "-sS", "--fail-with-body", "--max-time", str(int(timeout)),
+           "-X", "POST", url, "--data-binary", "@-"]
+    for k, v in headers.items():
+        cmd += ["-H", f"{k}: {v}"]
+    try:
+        proc = subprocess.run(cmd, input=data, capture_output=True, timeout=timeout + 10)
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as e:
+        raise ProposerAbsent("端点不可达") from e
+    if proc.returncode == 22:
+        raise ProposerAbsent("端点报错")
+    if proc.returncode != 0:
+        raise ProposerAbsent("端点不可达")
+    try:
+        return json.loads(proc.stdout.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise ProposerAbsent("响应不合形") from e
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# prompt 面：任务意图＋已否方案清单＋约束清单 → 只要候选列表 JSON
+# ─────────────────────────────────────────────────────────────────────────
+PROMPT_HEAD = (
+    "你是提案员（不可信通道）：给定当前任务意图、已否方案清单（已被否决的提案，不得复述"
+    "复用）、约束清单，产改动候选列表。每个候选＝一句话人话（改什么、为什么）＋落点（仓内"
+    "文件路径）＋自报证据类型（proof/check/trace/stat 四选一）与一句话证据内容（你自报的"
+    "证据只是草案，机器不认自报 check/proof 为硬证）。只回答 JSON，形如 "
+    '{"candidates": [{"proposal": "一句话", "target": "落点路径", '
+    '"evidence_kind": "trace", "evidence_note": "一句话"}]}；没有合适候选就 '
+    '{"candidates": []}。'
+)
+
+
+def prompt_face(events: list[dict]) -> str:
+    """prompt 面（机械拼装，零 LLM）：任务意图（最近 8 条）＋已否方案清单＋约束清单。
+
+    已否方案＝verdict.decided(rejected) 卡的提案与退因；约束清单＝已收下卡（accepted）
+    随行的契约条目——一切从会话账现算。
+    """
+    intents = [str(e["payload"].get("text", "")) for e in events
+               if e["type"] == "intent.received" and e["payload"].get("text")]
+    rejected, constraints = [], []
+    by_card = {e["payload"]["card"]: e["payload"] for e in events
+               if e["type"] == "candidate.received"}
+    for e in events:
+        if e["type"] != "verdict.decided":
+            continue
+        p = e["payload"]
+        card = by_card.get(p.get("card"))
+        if card is None:
+            continue
+        if p.get("verdict") == "rejected":
+            rejected.append(f"·「{card.get('proposal', '')}」——退因：{p.get('reason', '')}")
+        elif p.get("verdict") == "accepted":
+            constraints.extend(f"· {c}" for c in card.get("contract", []))
+    lines = ["任务意图："] + [f"· {t}" for t in intents[-8:]]
+    lines.append("已否方案（不得复用）：")
+    lines += rejected or ["· 无"]
+    lines.append("约束清单（已收下卡的契约）：")
+    lines += constraints or ["· 无"]
+    return "\n".join(lines)
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# LlmProposer：一次会话一次取件，整批进队列逐卡派发
+# ─────────────────────────────────────────────────────────────────────────
+class LlmProposer:
+    """LLM 提案员（不可信通道，ANC-10 出口形；RUL chat-entry-mvp1 换装点同接口）。
+
+    取件纪律：首个 intent.received 入流前不发调用（prompt 面要任务意图，空意图的取件
+    是白烧钱）；之后一次会话恰一次取件（预算自守），响应整批进队列逐卡派发；队列派完
+    ＝done。缺席＝ProposerAbsent（闭集理由）——构造不抛，缺席发生在 propose 时，
+    chat_entry 的提案席接住并回退剧本演员。
+    """
+
+    def __init__(self, events: list[dict], *, policy_llm: dict | None = None,
+                 transport=None, recordings_dir: Path = RECORDINGS_DIR):
+        """events＝会话事件活引用（propose 时现读意图/已否/约束面）；transport 可注入
+        （剧本演员代跑通路，离线自测用——注入即 fixture 端点，录音标 fixture）。"""
+        self._events = events
+        self.transport = transport or _curl_transport
+        if transport is not None:
+            self.base, self.model = "fixture://scripted", "fixture-actor"
+            self.api_key, self.source = "", "fixture"
+        else:
+            self.base, self.model, self.api_key, self.source = resolve_endpoint(policy_llm)
+        pol = policy_llm if policy_llm is not None else _policy_llm()
+        self.timeout = int(pol.get("timeout_seconds", 90))
+        self.budget_calls = int(pol.get("budget_calls", 4))
+        self.budget_tokens = int(pol.get("budget_tokens", 8000))
+        self.calls = 0
+        self.tokens = 0
+        self.recordings_dir = Path(recordings_dir)
+        self._queue: list[dict] = []
+        self._served = 0
+        self._fetched = False
+
+    def _messages(self, face: str) -> list[dict]:
+        return [{"role": "system", "content": PROMPT_HEAD},
+                {"role": "user", "content": face}]
+
+    def propose(self) -> dict | None:
+        if self._fetched and not self._queue:
+            return None                       # 取件已毕且队列派完＝done
+        if self._queue:
+            card = self._queue.pop(0)
+            self._served += 1
+            return card
+        if not any(e["type"] == "intent.received" and e["payload"].get("text")
+                   for e in self._events):
+            return None                       # 首个意图入流前不取件
+        self._fetch()                         # 缺席即抛 ProposerAbsent（闭集理由）
+        if not self._queue:
+            return None
+        card = self._queue.pop(0)
+        self._served += 1
+        return card
+
+    def done_note(self, decided_count: int) -> str | None:
+        if not self._fetched:
+            return None
+        if decided_count >= self._served:
+            return (f"提案员交卷（{self._served} 张候选，判 {decided_count}）——ANC-10 出口："
+                    "候选对象＋证据草案；硬证 check 只能来自机械跑门/测试，采纳前须机械复算。")
+        return None
+
+    def _fetch(self) -> None:
+        """一次取件：预算查→curl→解析→录音→整批入队。任何一步缺席即抛，不重试到好看。"""
+        self._fetched = True
+        if not self.base:
+            raise ProposerAbsent("端点未配置")
+        if self.calls >= self.budget_calls or self.tokens >= self.budget_tokens:
+            raise ProposerAbsent("预算上限")
+        face = prompt_face(self._events)     # prompt 面（取件时点冻结，录音与请求同面）
+        resp = self.transport(
+            f"{self.base}/chat/completions",
+            {"Content-Type": "application/json",
+             "Authorization": f"Bearer {self.api_key}".rstrip(),
+             "x-opencode-session": SESSION_HEADER},
+            {"model": self.model, "messages": self._messages(face), "temperature": 0},
+            self.timeout)
+        try:
+            raw = resp["choices"][0]["message"].get("content") or ""
+            tokens = int(resp.get("usage", {}).get("total_tokens", 0))
+        except (KeyError, IndexError, TypeError, ValueError) as e:
+            raise ProposerAbsent("响应不合形") from e
+        self.calls += 1
+        self.tokens += tokens
+        # 原始响应入录音（照眼窝 anchored 先例）：全文＋哈希，可回放可审计
+        qh = query_hash(face)
+        rh = response_hash(qh, raw)
+        write_recording({"proposer": SESSION_HEADER, "response_hash": rh, "query_hash": qh,
+                         "endpoint": self.base, "model": self.model,
+                         "endpoint_source": self.source, "raw": raw,
+                         "usage_tokens": tokens,
+                         "fixture": self.transport is not _curl_transport},
+                        self.recordings_dir)
+        self._queue = [self._card(c) for c in self._parse(raw)]
+
+    @staticmethod
+    def _parse(raw: str) -> list[dict]:
+        """从模型回复抠候选 JSON（容许前后杂文）；抠不出/越形＝该次缺席（不重试到好看）。
+
+        越形口径：非 JSON／顶层无 candidates 列表／任一候选缺「一句话＋落点＋自报证据类型
+        ＋证据内容」四必填或类型不在 ANC-08 四值闭集——整次响应作废（缺席），不降级收残。"""
+        m = re.search(r"\{.*\}", raw, re.S)
+        if not m:
+            raise ProposerAbsent("响应不合形")
+        try:
+            doc = json.loads(m.group(0))
+        except json.JSONDecodeError as e:
+            raise ProposerAbsent("响应不合形") from e
+        cands = doc.get("candidates") if isinstance(doc, dict) else None
+        if not isinstance(cands, list):
+            raise ProposerAbsent("响应不合形")
+        out = []
+        for c in cands:
+            if not isinstance(c, dict):
+                raise ProposerAbsent("响应不合形")
+            proposal = str(c.get("proposal", "")).strip()
+            target = str(c.get("target", "")).strip()
+            kind = str(c.get("evidence_kind", "")).strip()
+            note = str(c.get("evidence_note", "")).strip()
+            if not proposal or not target or kind not in SELF_REPORT_KINDS or not note:
+                raise ProposerAbsent("响应不合形")
+            out.append({"proposal": proposal, "target": target,
+                        "evidence_kind": kind, "evidence_note": note})
+        return out
+
+    @staticmethod
+    def _card(c: dict) -> dict:
+        """出口形（ANC-10）：候选对象（一句话＋落点）＋证据草案（自报类型与内容，标注
+        草案＝软证）。自报 check/proof 不认——降档 trace 草案（硬证只能来自机械跑门/测试）。"""
+        kind, note = c["evidence_kind"], c["evidence_note"]
+        if kind in ("check", "proof"):
+            evd = {"kind": "trace", "verdict": "unknown",
+                   "note": f"草案（自报 {kind} 不认——硬证只能来自机械跑门/测试）：{note}"}
+        else:
+            evd = {"kind": kind, "verdict": "unknown", "note": f"草案：{note}"}
+        return {"proposal": f"{c['proposal']}（落点：{c['target']}）",
+                "contract": ["证据为草案（软证）——采纳前须机械复算挂 check 证"],
+                "evidence": evd,
+                "llm": True}

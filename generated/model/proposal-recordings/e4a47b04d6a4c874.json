@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-proposer",
+  "query_hash": "qh:0390a489967a613d",
+  "raw": "{\"candidates\":[{\"proposal\":\"在聊天头部加“导出会话”按钮，点击后下载当前会话，因为用户需要一键离线保存聊天记录。\",\"target\":\"src/components/chat/ChatHeader.tsx\",\"evidence_kind\":\"trace\",\"evidence_note\":\"按钮点击调用导出函数并触发 Blob 下载，可在浏览器事件或控制台日志中观察到下载动作。\"},{\"proposal\":\"新增会话序列化工具，把当前会话消息统一转成 Markdown/JSON，因为导出逻辑需要复用并避免 UI 直接拼装文件内容。\",\"target\":\"src/lib/chat/exportSession.ts\",\"evidence_kind\":\"check\",\"evidence_note\":\"为序列化函数补单测，覆盖空会话、多角色消息、代码块和特殊字符的输出。\"},{\"proposal\":\"在聊天状态层暴露 exportCurrentSession，读取 activeSession 的标题与消息并生成导出内容，因为 UI 不应耦合会话数据结构。\",\"target\":\"src/stores/chatStore.ts\",\"evidence_kind\":\"trace\",\"evidence_note\":\"调用 exportCurrentSession 时读取当前 activeSession 并返回可下载的 Blob/字符串。\"},{\"proposal\":\"增加服务端导出路由按 sessionId 返回附件，因为需要统一校验会话归属并支持大会话稳定导出。\",\"target\":\"src/app/api/sessions/[id]/export/route.ts\",\"evidence_kind\":\"check\",\"evidence_note\":\"路由测试校验无权会话返回 403，合法会话返回带 Content-Disposition 的 Markdown/JSON 附件。\"}]}",
+  "response_hash": "rh:e4a47b04d6a4c874",
+  "usage_tokens": 1415
+}

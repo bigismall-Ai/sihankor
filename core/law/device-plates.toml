@@ -132,12 +132,12 @@ spec = "识别机器 v0 可执行件（裁定 intent-chain-v0）：Φ 四函数�
 prov = "core/law/rulings/intent-chain-v0.md"
 ruling = "intent-chain-v0"
 
-# —— 人机交互入口 MVP-1（RUL chat-entry-mvp1；提案源＝剧本演员占位，MVP-2 换提案员）——
+# —— 人机交互入口（RUL chat-entry-mvp1；MVP-2 已换装 LLM 提案员＝ANCHOR-DESIGN 阶段 1 提案通道）——
 
 [[plate]]
 id = "chat-entry"
 watch = "gate:聊天口"
-sig = "口：chat_entry.py [--ledger <会话账>][--width <列宽>][--plain] → 单列聊天流 stdout＋会话账 chat-session.ndjson 落事件；--selftest → 三档渲染／三键解析／非 TTY 降档／同账重放同流字节／隔离期限"
-spec = "人机交互入口 MVP-1：单列聊天流（人话／链进展／提案卡／执行卡／答问卡皆消息，零命令必经路，无侧栏无分屏）；提案卡三档自适应（≥100 全卡四层／70–99 紧凑三行／<70 单行保判定状态＋证据档＋三键三要素，非 TTY 纯文本降档＝测试面）；内联三键 y收/n退/q隔＋? 详情（Esc/回车跳过），隔离卡带复核条件与期限（倒计时读系统钟纯显示、不进账）；自然语言查询四类确定性应答（链况/走到哪、投射/历史、为什么退回/退因、帮助——应答从会话账现算，识别不了答 MVP-2 指针，不接 LLM）；流＝会话账投影（schema ui-session@1，事件词表十型文件头冻结自成一套，不碰 tide_poc 21 型法账闭集；渲染器只读账重放，同账必出同流字节，断线重开＝重放）；提案源＝剧本演员（确定性剧本 3 张卡：check 证收下／证据不合形退回／隔离带期限），proposer 可插拔——MVP-2 换装点（同 propose/done_note 接口换 LLM 提案员，账与渲染零改动）；emoji 可关（--plain 或环境无 UTF-8 退 [待判]/[收]/[退]/[隔]）；落点 py/chat_entry.py"
+sig = "口：chat_entry.py [--ledger <会话账>][--width <列宽>][--plain][--proposer llm|scripted] → 单列聊天流 stdout＋会话账 chat-session.ndjson 落事件；--selftest → 三档渲染／三键解析／非 TTY 降档／同账重放同流字节／隔离期限／提案员（缺席闭集／出口形／收表执法／录音哈希／缺席回退）"
+spec = "人机交互入口 MVP-1：单列聊天流（人话／链进展／提案卡／执行卡／答问卡皆消息，零命令必经路，无侧栏无分屏）；提案卡三档自适应（≥100 全卡四层／70–99 紧凑三行／<70 单行保判定状态＋证据档＋三键三要素，非 TTY 纯文本降档＝测试面）；内联三键 y收/n退/q隔＋? 详情（Esc/回车跳过），隔离卡带复核条件与期限（倒计时读系统钟纯显示、不进账）；自然语言查询四类确定性应答（链况/走到哪、投射/历史、为什么退回/退因、帮助——应答从会话账现算，识别不了答 MVP-2 指针，判卷路径零 LLM）；流＝会话账投影（schema ui-session@1，事件词表十型文件头冻结自成一套，不碰 tide_poc 21 型法账闭集；渲染器只读账重放，同账必出同流字节，断线重开＝重放）；emoji 可关（--plain 或环境无 UTF-8 退 [待判]/[收]/[退]/[隔]）；MVP-2 换装实况（ANCHOR-DESIGN 阶段 1「提案通道」，法条 ANC-10 通道收口）：--proposer llm|scripted（缺省 scripted 保底）——LlmProposer 落点 py/chat_proposer.py（库件无 CLI 面），LLM 只作不可信提案生成器，出口必为候选对象（一句话＋落点）＋证据草案（自报类型与内容标注草案＝软证，自报 check/proof 不认——硬证只能来自机械跑门/测试），prompt 面＝任务意图＋已否方案清单＋约束清单只要候选列表 JSON，解析失败/越形＝该次缺席如实记不重试；端点三级解析 env（SIH_BASE_URL/SIH_MODEL/SIH_API_KEY，与眼窝同一套）→ 本机暗格 eye-secret.local.toml → 政策缺省（eye-policy.toml [llm]，空＝闭集缺席「端点未配置」），SIH_EYE_OFFLINE=1 一律缺席；传输层 curl 子进程（urllib 被 CF 封禁的 _c3pin 修法）；原始响应全文＋哈希入录音 generated/model/proposal-recordings/（可回放可审计，verify 查指纹自洽）；收表执法（机械零 LLM）＝证据草案形检（缺草案补挂形检证标 ⚠证据不合形）＋已否复用检测（候选文本命中已退回卡文本标 ⚠已否复用）；LLM 缺席回退剧本演员顶位并如实记一行缺席原因进流（缺席闭集：端点未配置/端点不可达/端点报错/预算上限/响应不合形；probe 不瘫）；会话账 schema 与渲染器零改动（换装纪律）；落点 py/chat_entry.py＋py/chat_proposer.py"
 prov = "core/law/rulings/chat-entry-mvp1.md"
 ruling = "chat-entry-mvp1"

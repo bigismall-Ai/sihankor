@@ -2,10 +2,13 @@
 """人机交互入口 MVP-1（chat_entry）——单列聊天流 TUI：一切皆消息、零命令必经路、窄屏三档降档、流＝会话账投影。
 
 用法：
-    python3 py/chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain]
+    python3 py/chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] [--proposer llm|scripted]
         # 交互聊天流。会话事件落独立会话账（缺省 ./chat-session.ndjson，schema ui-session@1）；
         # 流＝该账的投影：渲染器只读账重放出全流，同账必出同流字节；断线重开＝重放。
-    python3 py/chat_entry.py --selftest             # 三档渲染／三键解析／非 TTY 降档／同账同流字节／隔离期限
+        # --proposer 提案源：scripted＝剧本演员（缺省保底）；llm＝LLM 提案员（MVP-2 换装，
+        # ANC-10 出口形——候选对象＋证据草案；端点三级解析与缺席闭集见 py/chat_proposer.py，
+        # 缺席时回退剧本演员并如实记一行缺席原因进流）。
+    python3 py/chat_entry.py --selftest             # 三档渲染／三键解析／非 TTY 降档／同账同流字节／隔离期限／提案员
 退出码：0＝ok；1＝自测有红（或会话账红）；2＝用法错。stdout 末行恰单行 JSON。
 非 TTY（管道）＝纯文本降档（测试面）：喂 stdin 行流（人话／查询／单键 y/n/q/?）出全流纯文本。
 
@@ -19,9 +22,11 @@
   4. 自然语言查询（确定性应答，MVP-1 不接 LLM）：链况/走到哪、投射/历史、为什么退回/退因、帮助
      四类关键词匹配；应答从会话账现算渲成答问卡；识别不了答「MVP-2 将接提案员」。
   5. 流＝会话账投影：会话事件落 chat-session.ndjson；渲染器只读账重放；同账必出同流字节。
-  6. 提案来源＝剧本演员（MVP-1 占位）：确定性剧本产 3 张卡（一张带 check 证收下、一张证据不合形
-     退回、一张隔离带期限）；proposer 可插拔——MVP-2 换装点（实现 propose/done_note 同接口即可换
-     LLM 提案员，账与渲染零改动）。
+  6. 提案来源＝可插拔（RUL chat-entry-mvp1 换装点；MVP-2 已换装 LLM 提案员）：剧本演员
+     （scripted，缺省保底）产 3 张卡；LlmProposer（llm，py/chat_proposer.py，ANCHOR-DESIGN
+     阶段 1「提案通道」落地）LLM 只作不可信提案生成器——出口必为候选对象＋证据草案（ANC-10），
+     机械收表（vet_candidate 形检＋已否复用检测）、内环照判；LLM 缺席回退剧本演员并如实记
+     一行缺席原因进流。会话账 schema 与渲染器零改动（换装纪律）。
   7. emoji 可关：--plain 或环境无 UTF-8 时退纯文本标记（[待判]/[收]/[退]/[隔]）。
 
 会话账词表（ui-session@1 闭集，本头注释冻结；UI 事件自成一套，不碰 py/tide_poc.py 的
@@ -48,6 +53,8 @@ import sys
 import time
 import unicodedata
 from pathlib import Path
+
+import chat_proposer as _cp          # 提案员·LLM（MVP-2 换装件；库件无 CLI 面）
 
 TOOL = "chat_entry"
 SCHEMA = "ui-session@1"
@@ -250,6 +257,76 @@ class ScriptedProposer:
 
 
 # ─────────────────────────────────────────────────────────────────────────
+# 收表执法（机械，零 LLM，ANC-10 通道收口）＋提案席（LLM 缺席回退剧本演员）
+# ─────────────────────────────────────────────────────────────────────────
+def rejected_cards(events: list[dict]) -> list[dict]:
+    """已否卡清单（从账现算）：[{card, proposal}]——已否复用检测的签名面。"""
+    by_card = {e["payload"]["card"]: e["payload"] for e in events
+               if e["type"] == "candidate.received"}
+    return [{"card": e["payload"]["card"],
+             "proposal": str(by_card[e["payload"]["card"]].get("proposal", ""))}
+            for e in events
+            if e["type"] == "verdict.decided" and e["payload"].get("verdict") == "rejected"
+            and e["payload"]["card"] in by_card]
+
+
+def vet_candidate(card: dict, rejected: list[dict]) -> dict:
+    """收表执法：候选进卡前过形检＋已否复用检测（纯函数，返回执法后的新卡，不改入参）。
+
+    - 证据草案形检（ANC-10 出口必带证据草案）：缺草案（无 evidence 或非 dict）→ 补挂
+      形检证（trace＋「证据草案缺失」注记），渲染层现成 _misfit 即标 ⚠证据不合形。
+    - LLM 自报 check/proof 不认（硬证 check 只能来自机械跑门/测试，EVI-02 生产者不得
+      自证先例）：llm 标记卡的证据若是 check/proof → 机械降档 trace 草案（注记自报类型
+      与「不认」理由）。非 LLM 卡（剧本卡）证据面照放——剧本的 check 证来自剧本夹具非自报。
+    - 已否复用检测：候选文本命中已退回卡提案文本（去空白同文）→ 提案文本尾注
+      ⚠已否复用（人判照判，标记只如实提示）。
+    - llm 标记不进账（会话账 schema 零改动——payload 只走 proposal/contract/quarantine）。
+    """
+    out = dict(card)
+    evd = out.get("evidence")
+    if not isinstance(evd, dict) or not evd:
+        out["evidence"] = {"kind": "trace", "verdict": "unknown",
+                           "note": "证据草案缺失——形检不合格（收卡须带证据草案）"}
+    elif out.get("llm") and str(evd.get("kind", "")) in ("check", "proof"):
+        out["evidence"] = {"kind": "trace", "verdict": "unknown",
+                           "note": f"自报 {evd.get('kind')} 不认（硬证只能来自机械跑门/测试）"
+                                 f"——{evd.get('note', '')}"}
+    text = str(out.get("proposal", "")).strip()
+    hit = next((r for r in rejected if text and str(r.get("proposal", "")).strip() == text), None)
+    if hit is not None:
+        out["proposal"] = f"{out['proposal']}｜⚠已否复用：与已退回卡#{hit['card']} 同案"
+    out.pop("llm", None)
+    return out
+
+
+class ProposerSeat:
+    """提案席（MVP-2 接线）：包一层缺席回退——LLM 缺席时回退剧本演员顶位，并如实记
+    一行「提案员缺席原因」进流（hypothesis.progress；probe 不瘫精神）。缺席粘滞：
+    首败即换席，本会话不再回 LLM。"""
+
+    def __init__(self, primary, fallback_factory, note_sink):
+        self.primary = primary
+        self.active = primary
+        self._fallback_factory = fallback_factory      # 延迟构造（换席时点才定 start 面）
+        self._note_sink = note_sink                    # callable(str) → 落 hypothesis.progress
+        self.absent_reason = ""
+
+    def propose(self) -> dict | None:
+        try:
+            return self.active.propose()
+        except _cp.ProposerAbsent as e:
+            if self.active is self.primary:
+                self.absent_reason = e.reason
+                self._note_sink(f"提案员缺席（原因：{e.reason}）——回退剧本演员顶位"
+                                "（缺席如实记，流不瘫）")
+                self.active = self._fallback_factory()
+            return self.active.propose()
+
+    def done_note(self, decided_count: int) -> str | None:
+        return self.active.done_note(decided_count)
+
+
+# ─────────────────────────────────────────────────────────────────────────
 # 查询面：关键词分类＋从账现算应答（MVP-1 不接 LLM）
 # ─────────────────────────────────────────────────────────────────────────
 def classify(text: str) -> str | None:
@@ -291,11 +368,15 @@ def _event_one_liner(e: dict) -> str:
 def answer_query(kind: str, events: list[dict]) -> str:
     """确定性应答：只读会话账现算（判卷路径零 LLM）。"""
     st = _stats(events)
+    src = next((str(e["payload"].get("source", "scripted")) for e in events
+                if e["type"] == "session.opened"), "scripted")
+    src_txt = ("LLM 提案员（MVP-2，ANC-10 出口：候选＋证据草案）" if src == "llm"
+               else "剧本演员（MVP-1 占位，MVP-2 换 LLM 提案员）")
     if kind == "chain":
         cur = f"卡#{st['pending'][0]}" if st["pending"] else "无"
         return (f"链况：人话 {st['intents']} 条｜提案卡 {st['cards']} 张"
                 f"（收 {st.get('accepted', 0)}／退 {st.get('rejected', 0)}／隔 {st.get('quarantined', 0)}）"
-                f"｜当前待判：{cur}｜提案源＝剧本演员（MVP-1 占位，MVP-2 换 LLM 提案员）")
+                f"｜当前待判：{cur}｜提案源＝{src_txt}")
     if kind == "projection":
         recent = "；".join(_event_one_liner(e) for e in events[-5:])
         return f"流＝会话账投影：账 {len(events)} 事件 → 本流（同账重放同流字节）。最近：{recent}"
@@ -465,12 +546,13 @@ def _apply_key(sess: Session, pend, key: str) -> None:
                                  "deadline": deadline, "condition": q["condition"]})
 
 
-def _maybe_present(sess: Session, prop: ScriptedProposer) -> bool:
+def _maybe_present(sess: Session, prop) -> bool:
     if pending_card(sess.events) is not None:
         return False
     card = prop.propose()
     if card is None:
         return False
+    card = vet_candidate(card, rejected_cards(sess.events))   # 收表执法（机械零 LLM）
     n = count_candidates(sess.events) + 1
     payload = {"card": n, "proposal": card["proposal"], "contract": list(card.get("contract", []))}
     if card.get("quarantine"):
@@ -553,7 +635,10 @@ def _emit(text: str) -> None:
 
 
 def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
-             tty: bool | None = None, proposer_cls=ScriptedProposer) -> int:
+             tty: bool | None = None, proposer: str = "scripted",
+             proposer_cls=ScriptedProposer) -> int:
+    if proposer not in ("scripted", "llm"):
+        raise SessionError(f"提案源不在闭集 {['scripted', 'llm']}：{proposer!r}")
     is_tty = (sys.stdin.isatty() and sys.stdout.isatty()) if tty is None else tty
     if not plain and not utf8_face(sys.stdout.encoding):
         plain = True                               # 环境无 UTF-8 自动退纯文本
@@ -562,10 +647,23 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     sess = Session(ledger)
     if not sess.events:
         sid = format(int(sess.clock()), "x")
-        sess.append("session.opened", {"sid": sid, "source": "scripted"})
+        sess.append("session.opened", {"sid": sid, "source": proposer})
         sess.append("hypothesis.progress", {
-            "note": "意图链就绪（ui-session@1）。提案源＝剧本演员（MVP-1 占位）；流＝本会话账的投影。"})
-    prop = proposer_cls(start=count_candidates(sess.events))
+            "note": ("意图链就绪（ui-session@1）。提案源＝LLM 提案员（MVP-2，ANC-10 出口："
+                      "候选对象＋证据草案）；流＝本会话账的投影。"
+                     if proposer == "llm" else
+                     "意图链就绪（ui-session@1）。提案源＝剧本演员（MVP-1 占位）；流＝本会话账的投影。")})
+    if proposer == "llm":
+        primary = _cp.LlmProposer(sess.events)     # 会话事件活引用：propose 时现读意图/已否/约束
+
+        def _absent_note(text: str) -> None:
+            sess.append("hypothesis.progress", {"note": text})
+
+        prop = ProposerSeat(primary,
+                            lambda: ScriptedProposer(start=count_candidates(sess.events)),
+                            _absent_note)
+    else:
+        prop = proposer_cls(start=count_candidates(sess.events))
     cursor = 0
 
     def pump(now: float | None) -> None:
@@ -614,7 +712,8 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# 自测：三档宽度渲染／三键解析／非 TTY 降档／同账重放同流字节／隔离期限渲染
+# 自测：三档宽度渲染／三键解析／非 TTY 降档／同账重放同流字节／隔离期限渲染／
+#       提案员·LLM（缺席闭集／出口形／收表执法／录音哈希／缺席回退——全离线）
 # ─────────────────────────────────────────────────────────────────────────
 def _build_scenario(td: Path, clock_ts: float) -> Path:
     """确定性桩（钟固定）：全剧本走一遍（y／?／n／q＋四类查询＋未识别），返回会话账路径。"""
@@ -755,6 +854,177 @@ def selftest() -> int:
             and any(q["kind"] == "rejection" and "卡#2" in q["answer"] for q in qas)
             and any(q["kind"] == "unknown" and q["answer"].startswith("MVP-2 将接提案员") for q in qas))
 
+    # 12–18) 提案员·LLM（MVP-2 换装）——全离线（SIH_EYE_OFFLINE=1：缺席闭集兜底，不烧真钱）
+    import os as _os
+    _offline_prev = _os.environ.get("SIH_EYE_OFFLINE")
+    _os.environ["SIH_EYE_OFFLINE"] = "1"
+    try:
+        INTENT = [{"schema": SCHEMA, "seq": 0, "type": "intent.received",
+                   "payload": {"text": "想给聊天口加会话导出功能"}}]
+
+        def _fx_transport(url, headers, payload, timeout):
+            """剧本演员 transport（代跑通路）：两条成形候选（trace 一条＋自报 check 一条）。"""
+            raw = ('{"candidates": ['
+                   '{"proposal": "给聊天口加 --export：会话账重放渲成 Markdown 导出", '
+                   '"target": "py/chat_entry.py", "evidence_kind": "trace", '
+                   '"evidence_note": "导出走重放面，同账同字节"}, '
+                   '{"proposal": "夜间自动跑全门、有红发值班群", "target": "py/gates.py", '
+                   '"evidence_kind": "check", "evidence_note": "自报 gates 冒烟绿"}]}')
+            return {"choices": [{"message": {"content": raw}}],
+                    "usage": {"total_tokens": 64}}
+
+        with tempfile.TemporaryDirectory() as td:
+            rec_dir = Path(td) / "rec"
+
+            # 12) 缺席路径：无端点必缺席不炸（离线开关下三级解析皆空）＋缺席理由闭集
+            p = _cp.LlmProposer(INTENT, recordings_dir=rec_dir)
+            try:
+                p.propose()
+                rec("提案员·无端点必缺席不炸（端点未配置）", False, "未抛缺席")
+            except _cp.ProposerAbsent as e:
+                rec("提案员·无端点必缺席不炸（端点未配置）", e.reason == "端点未配置")
+            try:
+                _cp.ProposerAbsent("瞎编的理由")
+                rec("提案员·缺席理由闭集（越集必拒）", False, "未拒")
+            except _cp.ProposerError:
+                rec("提案员·缺席理由闭集（越集必拒）", True)
+
+            # 13) 出口形（ANC-10）：候选对象（一句话＋落点）＋证据草案（草案＝软证；自报 check 不认）
+            p = _cp.LlmProposer(INTENT, transport=_fx_transport, recordings_dir=rec_dir)
+            c1 = p.propose()
+            c2 = p.propose()
+            ok13 = (c1 is not None and c2 is not None and c1.get("llm") is True
+                    and "（落点：py/chat_entry.py）" in c1["proposal"]
+                    and c1["evidence"]["kind"] == "trace"
+                    and c1["evidence"]["note"].startswith("草案：")
+                    and c2["evidence"]["kind"] == "trace"
+                    and "自报 check 不认" in c2["evidence"]["note"])
+            rec("提案员·出口形（候选＋落点＋证据草案；自报 check 降档 trace）", ok13)
+            rec("提案员·派完即 done（第三张 None＋交卷尾注）",
+                p.propose() is None and p.done_note(2) is not None
+                and "ANC-10 出口" in p.done_note(2) and p.done_note(1) is None)
+
+            # 14) 解析失败/越形＝该次缺席如实记（不重试到好看）
+            for name, raw in (("非 JSON", "这不是 JSON"),
+                              ("缺必填", '{"candidates": [{"proposal": "缺草案的候选", "target": "py/x.py"}]}'),
+                              ("类型越闭集", '{"candidates": [{"proposal": "x", "target": "y", '
+                                            '"evidence_kind": "vibe", "evidence_note": "z"}]}')):
+                try:
+                    _cp.LlmProposer._parse(raw)
+                    rec(f"提案员·越形必缺席（{name}）", False, "未拒")
+                except _cp.ProposerAbsent as e:
+                    rec(f"提案员·越形必缺席（{name}）", e.reason == "响应不合形")
+
+            # 15) 录音哈希自洽（全文＋哈希落档；篡改必红）
+            files = sorted(rec_dir.glob("*.json"))
+            ok15 = len(files) == 1
+            if ok15:
+                rh = "rh:" + files[0].stem
+                ok15 = (_cp.verify_recording(rh, rec_dir) == []
+                        and json.loads(files[0].read_text(encoding="utf-8")).get("fixture") is True
+                        and json.loads(files[0].read_text(encoding="utf-8")).get("raw"))
+                doc = json.loads(files[0].read_text(encoding="utf-8"))
+                doc["raw"] = doc["raw"] + "（被篡改）"
+                files[0].write_text(json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                                    encoding="utf-8")
+                ok15 = ok15 and _cp.verify_recording(rh, rec_dir) != []
+            rec("提案员·录音哈希自洽（在场＋指纹重算＋篡改必红）", ok15)
+
+            # 16) 收表执法·证据草案形检（带草案过／缺草案标 ⚠／自报 check 不认／剧本卡照放）
+            llm_ok = {"proposal": "P", "contract": [], "llm": True,
+                      "evidence": {"kind": "trace", "verdict": "unknown", "note": "草案：x"}}
+            llm_no = {"proposal": "P", "contract": [], "llm": True}
+            llm_chk = {"proposal": "P", "contract": [], "llm": True,
+                       "evidence": {"kind": "check", "verdict": "pass", "note": "自报硬"}}
+            scripted_chk = dict(SCRIPT_CARDS[0])
+            v1, v2, v3, v4 = (vet_candidate(llm_ok, []), vet_candidate(llm_no, []),
+                              vet_candidate(llm_chk, []), vet_candidate(scripted_chk, []))
+            b_flat = render_card({"card": 9, "proposal": v2["proposal"], "contract": []},
+                                 v2["evidence"], width=100, plain=True, tty=False)
+            rec("收表执法·带证据草案过（trace 照放、llm 标记不进卡面）",
+                v1["evidence"]["kind"] == "trace" and "llm" not in v1
+                and v1["proposal"] == "P")
+            rec("收表执法·缺证据草案补挂形检证（渲染现算 ⚠证据不合形）",
+                v2["evidence"]["kind"] == "trace" and "草案缺失" in v2["evidence"]["note"]
+                and "⚠证据不合形" in b_flat)
+            rec("收表执法·自报 check 不认（机械降档 trace，渲染现算软证非硬证）",
+                v3["evidence"]["kind"] == "trace" and "不认" in v3["evidence"]["note"])
+            rec("收表执法·剧本卡照放（MVP-1 兼容：check 证仍在＝硬证、无 ⚠）",
+                v4["evidence"]["kind"] == "check" and v4["proposal"] == SCRIPT_CARDS[0]["proposal"]
+                and "硬证" in render_card({"card": 1, "proposal": v4["proposal"],
+                                           "contract": []}, v4["evidence"],
+                                          width=40, plain=False, tty=True))
+
+            # 17) 收表执法·已否复用检测（命中 rejected 签名标 ⚠；不同文不标；去空白同文算命中）
+            rej = [{"card": 2, "proposal": " 把词册切词搬进 rust 内核（复用判卷机分词） "}]
+            hit = vet_candidate({"proposal": "把词册切词搬进 rust 内核（复用判卷机分词）",
+                                 "contract": [], "llm": True,
+                                 "evidence": {"kind": "trace", "verdict": "unknown", "note": "草案：x"}},
+                                rej)
+            miss = vet_candidate({"proposal": "完全不同的新提案", "contract": [],
+                                  "evidence": {"kind": "trace", "verdict": "unknown", "note": "草案：x"}},
+                                 rej)
+            rec("收表执法·已否复用检测（命中标 ⚠卡#n 同案／不命中不标）",
+                "⚠已否复用：与已退回卡#2 同案" in hit["proposal"]
+                and "⚠已否复用" not in miss["proposal"])
+
+            # 18) 接线·缺席回退（LLM 缺席→剧本演员顶位＋缺席原因一行进流；粘滞不重记）
+            led = Path(td) / "seat-session.ndjson"
+            sess = Session(led, clock=lambda: CLOCK)
+            sess.append("session.opened", {"sid": "seat", "source": "llm"})
+            sess.append("hypothesis.progress", {
+                "note": "意图链就绪（ui-session@1）。提案源＝LLM 提案员（MVP-2，ANC-10 出口："
+                        "候选对象＋证据草案）；流＝本会话账的投影。"})
+            sess.append("intent.received", {"text": "想给聊天口加导出"})
+
+            def _absent_count() -> int:
+                return sum(1 for e in sess.events if e["type"] == "hypothesis.progress"
+                           and "提案员缺席" in e["payload"].get("note", "")
+                           and "端点未配置" in e["payload"]["note"])
+
+            seat = ProposerSeat(_cp.LlmProposer(sess.events, recordings_dir=rec_dir),
+                                lambda: ScriptedProposer(start=count_candidates(sess.events)),
+                                lambda t: sess.append("hypothesis.progress", {"note": t}))
+            presented = _maybe_present(sess, seat)     # LLM 缺席→回退剧本演员，卡#1 上卡
+            n_absent_1 = _absent_count()
+            drive(sess, seat, "y")                     # 收卡#1
+            _maybe_present(sess, seat)                 # 剧本卡#2 上卡
+            drive(sess, seat, "n")                     # 退卡#2（证据不合形）——已否签名面就位
+            _maybe_present(sess, seat)                 # 剧本卡#3 上卡（顶位演员照跑）
+            drive(sess, seat, "q")                     # 隔卡#3
+
+            class _Stub:
+                """打桩提案员：吐一张命中已否签名的 LLM 卡（无证据草案）走真实收表路径。"""
+
+                def propose(self):
+                    return {"proposal": "把词册切词搬进 rust 内核（复用判卷机分词）",
+                            "contract": [], "llm": True}
+
+                def done_note(self, n):
+                    return None
+
+            _maybe_present(sess, _Stub())              # 桩卡#4：命中已否签名＋缺证据草案
+            cards = {e["payload"]["card"]: e["payload"] for e in sess.events
+                     if e["type"] == "candidate.received"}
+            evds = {e["payload"]["card"]: e["payload"] for e in sess.events
+                    if e["type"] == "evidence.attached"}
+            ok18 = (presented and seat.absent_reason == "端点未配置"
+                    and n_absent_1 == 1 and _absent_count() == 1   # 粘滞：缺席只记一次
+                    and cards[1]["proposal"] == SCRIPT_CARDS[0]["proposal"]
+                    and "⚠已否复用：与已退回卡#2 同案" in cards[4]["proposal"]
+                    and "草案缺失" in evds[4]["note"])
+            rec("接线·缺席回退＋收表执法走真实路径（缺席一行进流／顶位出卡／复用标记进卡）",
+                ok18)
+
+            # 19) llm 模式链况应答如实报提案源（从账现算）
+            rec("接线·链况应答随提案源现算（source=llm 如实报）",
+                "LLM 提案员" in answer_query("chain", sess.events))
+    finally:
+        if _offline_prev is None:
+            _os.environ.pop("SIH_EYE_OFFLINE", None)
+        else:
+            _os.environ["SIH_EYE_OFFLINE"] = _offline_prev
+
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:
         line = f"  [{'PASS' if ok else 'FAIL'}] {name}"
@@ -772,8 +1042,8 @@ def selftest() -> int:
 # 入口
 # ─────────────────────────────────────────────────────────────────────────
 def _usage() -> int:
-    print("用法：chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] | --selftest",
-          file=sys.stderr)
+    print("用法：chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] "
+          "[--proposer llm|scripted] | --selftest", file=sys.stderr)
     print(json.dumps({"tool": TOOL, "status": "usage", "detail": "chat_entry.py",
                       "forms_pending": []}, ensure_ascii=False))
     return 2
@@ -782,7 +1052,7 @@ def _usage() -> int:
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--selftest"]:
         return selftest()
-    ledger, width, plain = Path("chat-session.ndjson"), None, False
+    ledger, width, plain, proposer = Path("chat-session.ndjson"), None, False, "scripted"
     i = 0
     try:
         while i < len(argv):
@@ -795,13 +1065,18 @@ def main(argv: list[str]) -> int:
             elif a == "--width":
                 i += 1
                 width = int(argv[i])
+            elif a == "--proposer":
+                i += 1
+                proposer = argv[i].strip().lower()
+                if proposer not in ("llm", "scripted"):
+                    return _usage()
             else:
                 return _usage()
             i += 1
     except (IndexError, ValueError):
         return _usage()
     try:
-        return run_loop(ledger, width=width, plain=plain)
+        return run_loop(ledger, width=width, plain=plain, proposer=proposer)
     except SessionError as e:
         print(json.dumps({"tool": TOOL, "status": "reject", "detail": str(e),
                           "forms_pending": []}, ensure_ascii=False))
