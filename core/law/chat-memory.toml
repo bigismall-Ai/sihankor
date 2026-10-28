@@ -12,6 +12,25 @@
 [params]
 # 判同塔阈值（chat 口径＝intent-chain [emit].match_threshold 同款「4/5」）
 match_threshold = "4/5"
+# 判同双席位开关（本地四件套拆解接线批·INT-07 判同双席位独立：放行须两席位不同源且一致；
+#   true＝塔判同再过 c7x5 交叉席复核；交叉席缺席＝如实降塔单席记 reason，不冒充双席）
+dual_seat = true
+# 质检闸阈值（本地四件套拆解接线批·INT-08 树良构——子命题不得是本命题原句复述；
+#   源＝experiments/ft10d-ort/thresholds-ft10dv2.json 冻结件口径 sha 112d065599c236f7：
+#   ≥t_hi 同义＝复述拒、[t_lo,t_hi) 弃权放行、<t_lo 不同义放行——来源档 frozen-thresholds）
+gate_t_hi = 1.230408
+gate_t_lo = 0.751987
+
+# 四件模型件路径·参数缺省级（本地四件套拆解接线批；三级解析末位：
+# env SIH_CHAT_FILL_WIRING/SIH_CHAT_C7X_ONNX/SIH_CHAT_C7X_TOK/SIH_CHAT_GATE_ONNX/SIH_CHAT_GATE_TOK
+# → 本机暗格 eye-onnx.local.toml [chat-models] → 此处空缺省＝缺席闭集回退；
+# FT-9A 首选 lastcut 包、chain 包为备——换包只改暗格不进仓）
+[chat-models]
+fill_wiring = ""
+cross_onnx = ""
+cross_tok = ""
+gate_onnx = ""
+gate_tok = ""
 
 [[history]]
 id = "h12"

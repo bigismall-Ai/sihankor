@@ -637,15 +637,19 @@ class Host:
         self._worker_seat_factory = worker_seat_factory   # f(sess, sid, module_id) → seat
         self._eye_status = eye_probe() if eye_probe is not None else probe_eye()
         # 持久面与塔桥全宿主一份（多模块共享：一记忆件一桥进程；缺省生产装配＝可写记忆＋塔换装，
-        # 自测注入 fixture judger/只读记忆保确定性）
+        # 自测注入 fixture judger/只读记忆保确定性）；本地四件套批：判同交叉/闸桥全宿主一份
+        # （一进程双角色，每模块引擎共享；角色缺席独立降级如实记）
         self.memory = memory if memory is not None else ce.ChatMemory(writable=True)
         self.bridge = ce.TowerBridge()
+        self.judge_bridge = ce.JudgeBridge()
         self._judger = judger
         self._sid_seq = 0
         if self._judger is None:                     # 生产装配：塔桥后台预热（冷起 ~2s 挪出首问）
             threading.Thread(target=ce.warm_tower, args=(ce.TowerJudger(
                 threshold=self.memory.match_threshold, bridge=self.bridge),),
                 daemon=True).start()
+            threading.Thread(target=ce.warm_judge, args=(self.judge_bridge,),
+                             daemon=True).start()
         with self.oplock:
             self._init_projects()
             self._ensure_all_runtimes()
@@ -706,7 +710,9 @@ class Host:
             fac = lambda sess, s: self._worker_seat_factory(sess, s, module_id)  # noqa: E731
         sess, engine = build_engine(self.cfg, clock=self.clock, ledger=ledger, sid=sid,
                                     worker_seat_factory=fac, judger=self._judger,
-                                    memory=self.memory, tower_bridge=self.bridge)
+                                    memory=self.memory, tower_bridge=self.bridge,
+                                    judge_bridge=None if self._judger is not None
+                                    else self.judge_bridge)
         real_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
                          if e["type"] == "session.opened"), "")
         rt = _Runtime(module_id, real_sid, sess, engine)
@@ -821,13 +827,15 @@ class Host:
 
 def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
                  worker_seat=None, worker_seat_factory=None, judger=None,
-                 memory=None, tower_bridge=None) -> tuple[LockedSession, ce.ChatEngine]:
+                 memory=None, tower_bridge=None,
+                 judge_bridge=None) -> tuple[LockedSession, ce.ChatEngine]:
     """照 run_loop 同款装配（可指定账件与 sid）：空账开面（session.opened＋开面注）＋
-    拆解席＋干活人席＋判同件＋持久面。worker_seat 直注（自测）；worker_seat_factory
+    拆解席＋干活人席＋判同件＋质检闸＋持久面。worker_seat 直注（自测）；worker_seat_factory
     (sess, sid) 按会话现配（多模块宿主逐会话各配一份——预算计数各会话独立）；judger 直注
     （自测确定性）；缺省＝TowerJudger 塔换装（塔缺席退 canon-only＋一行如实记，bridge 可
-    注入共享桥进程）；memory 缺省＝可写持久面（core/law/chat-memory.toml——跨会话记忆）；
-    拆解与干活共用会话预算 SessionBudget 一份。"""
+    注入共享桥进程；本地四件套批：cross＝交叉席 c7x5 复核〔INT-07 双席位，judge_bridge
+    可注入共享〕＋GateKeeper 质检闸〔INT-08，同桥 gate 角色〕）；memory 缺省＝可写持久面
+    （core/law/chat-memory.toml——跨会话记忆）；拆解与干活共用会话预算 SessionBudget 一份。"""
     sess = LockedSession(Path(ledger if ledger is not None else cfg.ledger), clock=clock)
     if not sess.events:
         use_sid = sid or format(int(sess.clock()), "x")
@@ -836,9 +844,11 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
         sess.append("hypothesis.progress", {"note": ce.OPEN_NOTE})
     mem = memory if memory is not None else ce.ChatMemory(writable=True)
     budget = cw.SessionBudget()
+    # 拆解席回退链（本地四件套批）：deep→llm→scripted 逐跳（每跳一行如实记）
+    mids = (ce.make_seat("llm", memory=mem, budget=budget),) if cfg.decomposer == "deep" else ()
     seat = ce.DecomposerSeat(
         ce.make_seat(cfg.decomposer, memory=mem, budget=budget), ce.ScriptedDecomposer(),
-        lambda text: sess.append("hypothesis.progress", {"note": text}))
+        lambda text: sess.append("hypothesis.progress", {"note": text}), mids=mids)
     sess_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
                      if e["type"] == "session.opened"), "")
     if worker_seat is not None:
@@ -849,16 +859,24 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
         wseat = cw.make_worker_seat(cfg.worker,
                                     lambda text: sess.append("hypothesis.progress", {"note": text}),
                                     budget=budget)
+    gate = None
     if judger is None:
         kw = {"bridge": tower_bridge} if tower_bridge is not None else {}
+        jb = judge_bridge if judge_bridge is not None else ce.JudgeBridge()
+        kw["cross"] = jb                               # INT-07 交叉席（缺席独立降级如实记）
+        kw["dual"] = mem.dual_seat
         judger = ce.TowerJudger(threshold=mem.match_threshold,
                                 note_sink=lambda text: sess.append("hypothesis.progress",
                                                                    {"note": text}), **kw)
+        gate = ce.GateKeeper(t_hi=mem.gate_t_hi, t_lo=mem.gate_t_lo, bridge=jb,
+                             note_sink=lambda text: sess.append("hypothesis.progress",
+                                                                {"note": text}))
     answerer = ce.LlmAnswerer(budget=budget) if cfg.decomposer == "llm" else None   # 问句分流批
     engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=wseat,
                            root=Path(cfg.root) if cfg.root else None,
                            workspace=cfg.workspace, live=cfg.live, clock=clock,
-                           judger=judger, memory=mem, mode=cfg.mode, answerer=answerer)
+                           judger=judger, memory=mem, mode=cfg.mode, answerer=answerer,
+                           gate=gate)
     return sess, engine
 
 
@@ -1457,12 +1475,13 @@ def selftest() -> int:
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
 
-    # 1) TUI 74 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
+    # 1) TUI 80 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿；
+    #    本地四件套批 74→80：deep 席两跳回退/双席位/质检闸/参数面扩项）
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 74 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 74 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 80 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 80 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上

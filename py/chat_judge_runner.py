@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {"argmaxes": [int, ...]}＝c7x5 三类头；gate → {"logits": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。
+双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）
+→ stdout 逐行回 JSON 响应（cross → {"argmaxes": [int, ...]}；gate → {"logits": [float, ...]}）。
+
+协议与来历（聊天口·本地四件套拆解接线批）：判同塔补双席位（c7 塔照旧走
+py/chat_tower_runner.py 塔桥零改线；交叉席＝c7x5-cross——CRITERIA-C7X5 冻结式：交叉席
+只司矛盾 argmax==2 消费面、二元面一概不设线归塔）＋质检闸（ft10dv2＝INT-08 树良构
+复述检测）。服务进程带不起 onnxruntime，用子进程桥隔离依赖（塔桥先例）——交叉与闸
+同为拼对输入模型，合居一进程省一份运行时。解释器由 SIH_TOWER_PYTHON 指定（缺省
+experiments/ort-unify/.venv-c1/bin/python，与塔桥同 venv）；模型件三级解析（承 c7tower
+三级纪律）：env SIH_CHAT_C7X_ONNX/SIH_CHAT_C7X_TOK/SIH_CHAT_GATE_ONNX/SIH_CHAT_GATE_TOK
+→ 本机暗格 eye-onnx.local.toml [chat-models] → 参数件 core/law/chat-memory.toml
+[chat-models]（缺省空＝该席缺席）。
+
+打分接线逐字承 E2E-V4（e2e_ort_worker_v3.py，sha 29ba2e67 副本谱系）：
+  cross＝C7X 交叉席（fp32 件、c7x5-tokenizer.json 直用与训练分词逐位一致、maxlen 128
+  longest_first+padding、批 16、intra 2、arena 关、argmax==2 即矛盾）；
+  gate＝X3 部署形（fp16×批1×arena关×intra4×串行、base-macbert tokenizer、logit 高分=同义）。
+角色缺席＝该角色请求照答 {"error": "...不在场"}（桥不死）；两角色皆不在场＝退出码 3＋
+stderr 一行（桥外翻译为缺席）。坏请求照答错误（塔桥同款自愈面）。
+
+CLI 注册表收编为非门行（桥件非人面 CLI，经 JudgeBridge 程序调用；铭牌随 chat-entry 批注）。
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOCAL = ROOT / "eye-onnx.local.toml"
+PARAMS = ROOT / "core" / "law" / "chat-memory.toml"
+MAXLEN = 128
+CROSS_BATCH = 16          # E2E v3 口径
+GATE_BATCH = 1            # X3 部署参数：批1
+
+
+def _resolve() -> dict:
+    """模型件三级解析：env → 本机暗格 → 参数件缺省（承 c7tower 三级纪律；路径不硬编码）。"""
+    keys = ("cross_onnx", "cross_tok", "gate_onnx", "gate_tok")
+    out = {k: os.environ.get("SIH_CHAT_" + {
+        "cross_onnx": "C7X_ONNX", "cross_tok": "C7X_TOK",
+        "gate_onnx": "GATE_ONNX", "gate_tok": "GATE_TOK"}[k], "").strip() for k in keys}
+    for path in (LOCAL, PARAMS):
+        if not path.is_file():
+            continue
+        try:
+            d = tomllib.loads(path.read_text(encoding="utf-8")).get("chat-models", {})
+        except Exception:
+            continue
+        for k in keys:
+            if not out[k]:
+                out[k] = str(d.get(k, "")).strip()
+    return out
+
+
+class Cross:
+    """交叉席（C7X5-CROSS fp32）——逐字承 e2e_ort_worker_v3.C7X 交叉段（argmax 消费面）。"""
+
+    role = "cross"
+
+    def __init__(self, onnx: str, tokjson: str):
+        import numpy as np                                  # noqa: F401
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = 2                          # 交叉席双线程（v3 实测口径）
+        so.inter_op_num_threads = 1
+        so.enable_cpu_mem_arena = False                      # 批口红线＋arena 关（RSS 实测依据）
+        self.s = ort.InferenceSession(onnx, so, providers=["CPUExecutionProvider"])
+        self.tok = Tokenizer.from_file(tokjson)
+        self.tok.enable_truncation(max_length=MAXLEN, strategy="longest_first")
+        self.tok.enable_padding(length=MAXLEN)
+        self.names = [i.name for i in self.s.get_inputs()]
+
+    def score(self, pairs):
+        import numpy as np
+        argmaxes = []
+        for k in range(0, len(pairs), CROSS_BATCH):
+            chunk = pairs[k:k + CROSS_BATCH]
+            ids = np.zeros((len(chunk), MAXLEN), dtype=np.int64)
+            am = np.zeros((len(chunk), MAXLEN), dtype=np.int64)
+            tt = np.zeros((len(chunk), MAXLEN), dtype=np.int64)
+            for j, (a, b) in enumerate(chunk):
+                e = self.tok.encode(a, b)
+                L = min(len(e.ids), MAXLEN)
+                ids[j, :L] = e.ids[:L]
+                am[j, :L] = e.attention_mask[:L]
+                tt[j, :L] = e.type_ids[:L]
+            feed = {n: arr for n, arr in zip(self.names, (ids, am, tt))}
+            out = self.s.run(None, feed)[0]
+            argmaxes.extend(int(np.asarray(out[j]).argmax()) for j in range(len(chunk)))
+        return argmaxes
+
+
+class Gate:
+    """质检闸（ft10dv2 fp16）——逐字承 e2e_ort_worker_v3.Gate（X3 部署形：批1×arena关×intra4×串行）。"""
+
+    role = "gate"
+
+    def __init__(self, onnx: str, tokjson: str):
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = 4
+        so.inter_op_num_threads = 1
+        so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        providers = [("CPUExecutionProvider", {"enable_cpu_mem_arena": "0"})]
+        self.s = ort.InferenceSession(onnx, so, providers=providers)
+        self.tok = Tokenizer.from_file(tokjson)
+        self.tok.enable_truncation(max_length=MAXLEN, strategy="longest_first")
+        self.tok.enable_padding(length=MAXLEN)
+        self.names = [i.name for i in self.s.get_inputs()]
+
+    def score(self, pairs):
+        import numpy as np
+        logits = []
+        for k in range(0, len(pairs), GATE_BATCH):
+            chunk = pairs[k:k + GATE_BATCH]
+            ids = np.zeros((len(chunk), MAXLEN), dtype=np.int64)
+            am = np.zeros((len(chunk), MAXLEN), dtype=np.int64)
+            tt = np.zeros((len(chunk), MAXLEN), dtype=np.int64)
+            for j, (a, b) in enumerate(chunk):
+                e = self.tok.encode(a, b)
+                L = min(len(e.ids), MAXLEN)
+                ids[j, :L] = e.ids[:L]
+                am[j, :L] = e.attention_mask[:L]
+                tt[j, :L] = e.type_ids[:L]
+            feed = {n: arr for n, arr in zip(self.names, (ids, am, tt))}
+            out = self.s.run(None, feed)[0]
+            logits.extend(float(x) for x in np.asarray(out, dtype=np.float64).ravel())
+        return logits
+
+
+def main() -> int:
+    try:
+        import numpy as np                                    # noqa: F401
+        import onnxruntime as ort                             # noqa: F401
+        from tokenizers import Tokenizer                      # noqa: F401
+    except ImportError as e:
+        print(f"判同/闸桥依赖不在（onnxruntime/tokenizers/numpy）：{e}", file=sys.stderr, flush=True)
+        return 3
+    ort.set_default_logger_severity(3)
+    cfg = _resolve()
+    engines = {}
+    absent = {}
+    for cls, onnx_key, tok_key, label in (
+            (Cross, "cross_onnx", "cross_tok", "交叉席"),
+            (Gate, "gate_onnx", "gate_tok", "质检闸")):
+        onnx, tokjson = cfg[onnx_key], cfg[tok_key]
+        if not onnx or not tokjson or not Path(onnx).is_file() or not Path(tokjson).is_file():
+            absent[cls.role] = f"{label}模型件不在场（env/暗格/参数件三级皆空或不齐）"
+            continue
+        try:
+            engines[cls.role] = cls(onnx, tokjson)
+        except Exception as e:                                # noqa: BLE001
+            absent[cls.role] = f"{label}装载失败：{type(e).__name__}: {e}"
+    if not engines:
+        print("；".join(absent.values()) or "判同/闸桥无角色可起", file=sys.stderr, flush=True)
+        return 3
+    print(json.dumps({"hello": True, "roles": sorted(engines),
+                      "absent": {k: v for k, v in absent.items()}}), flush=True)
+    for line in sys.stdin:                                    # 长活：逐行一问一答
+        line = line.strip()
+        if not line:
+            continue
+        if line == "PING":
+            print(json.dumps({"pong": True}), flush=True)
+            continue
+        try:
+            req = json.loads(line)
+            role = req.get("role") if isinstance(req, dict) else None
+            pairs = req.get("pairs", []) if isinstance(req, dict) else None
+            if role not in ("cross", "gate"):
+                raise ValueError(f"role 不在闭集 cross|gate：{role!r}")
+            if not isinstance(pairs, list):
+                raise ValueError("pairs 不是列表")
+            flat = []
+            for pair in pairs:
+                if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                    raise ValueError(f"对子形不合：{pair!r}")
+                flat.append((str(pair[0]), str(pair[1])))
+            if role in absent:
+                print(json.dumps({"error": absent[role]}, ensure_ascii=False), flush=True)
+                continue
+            out = engines[role].score(flat)
+            key = "argmaxes" if role == "cross" else "logits"
+            print(json.dumps({key: out}, ensure_ascii=False), flush=True)
+        except Exception as e:                                # noqa: BLE001  桥不死
+            print(json.dumps({"error": str(e)}, ensure_ascii=False), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
