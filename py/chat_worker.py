@@ -1,0 +1,854 @@
+"""干活循环·库件（chat_worker，无 CLI 面）——人机交互入口 3b 落地（用户规格④⑤）：
+④系统自动抽上下文喂 LLM 干活（真改文件真跑检查）、⑤治理默认对人不可见、只有闭集
+触发面才退人审阅。3a 的 task.staged T 位由本件消费（锚点工作台确认计划即起循环）。
+
+两件设备：
+  Worker（干活人）——上下文自动抽取（落点文件全文≤2000 行截断记档／无落点＝任务句＋
+    同 τ 前序产出摘要＋任务句探针）＋干活调用（LlmWorker：LlmProposer 同款底座——
+    端点三级解析 env→本机暗格→政策缺省、缺席闭集五值、curl 子进程传输、录音面
+    generated/model/proposal-recordings/ 续用、预算自守 budget_calls/budget_tokens
+    先例）＋剧本演员保底（ScriptedWorker，缺席回退先例：顶位＋一行进流＋粘滞）。
+  Executor（执行器，安全优先）——工作区隔离缺省（文件写 .chat-work/<sid>/、检查在
+    工作区跑，真仓路径只读）；--live 旗才允许写真仓（写前逐文件记 before 哈希）；
+    收表执法（路径白名单外→退人①受保护面；.py 内容 lint＝py_compile→红自动拒）；
+    检查执法按 τ（code→py_compile；test→py_compile＋可跑测试文件跑之〔超时 60s〕；
+    config→toml 解析（非 .toml 退存在且非空）；doc→存在且非空）——命令、退出码、
+    输出尾部进事件＝check 型硬证（ANC-08/09：证据分型闭集、证据件必带种类）。
+
+治理静默＋退人触发面闭集（规格⑤执法面，五值；与 chat_entry 事件词表注释同批冻结）：
+    受保护面（①真仓写入非 --live〔绝对路径／越级路径即真仓写入面〕／路径在保护清单
+      tests/ core/law/ generated/〔含 .chat-work/ 自护〕）·软证落地（②无硬证而动作要
+      收口落地）·预算越线（③每会话 token/调用上限，先例 budget_calls/budget_tokens）
+      ·重试尽（④机械红重试上限 2 次毕）·隔离到期（⑤隔离期限过，ANC-05 过期即退）
+  自动收＝硬证绿∧白名单内∧预算内→verdict.auto(accept)，流里仅一行；自动退＝机械红
+  →verdict.auto(reject)＋LLM 重试（retry.counted）；退人卡＝y/n/q 三键，答完回自动
+  循环；全部判定进账（无声≠无痕）。
+
+事件族（ui-session@3 新增十一型，词表冻结面在 py/chat_entry.py 头注释）：
+    task.started / ctx.assembled / edit.proposed / edit.vetted / edit.executed /
+    evidence.checked / verdict.auto / retry.counted / escalate.surfaced /
+    escalate.answered / task.done
+
+断线重入纪律：提案正文只在引擎内存（账面只存指纹 sha——正文可从录音回放但不重放进
+执行面）；进程重启后续跑遇「有提案无判定」一律机械红退一试试重起（如实记，不猜正文）。
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import chat_proposer as cp          # 同款底座：缺席闭集/三级解析/curl 传输/录音面/哈希件
+
+ROOT = cp.ROOT
+RECORDINGS_DIR = cp.RECORDINGS_DIR
+ProposerAbsent = cp.ProposerAbsent  # 干活人缺席闭集＝提案员同款五值（照抄不复立）
+
+WORKER_HEADER = "chat-worker"
+MAX_CTX_LINES = 2000                # 上下文截断线：≤2000 行，超出截断记档
+RETRY_MAX = 2                       # 机械红重试上限（首试之外再试 2 次）
+QUARANTINE_HOURS = 72               # 隔离期限（ANC-05 带复核与期限；照 @1 卡先例 72h）
+CHECK_TIMEOUT = 60                  # 可跑测试文件超时（秒）
+TAIL_LEN = 200                      # 硬证输出尾部截长
+
+# 退人触发面闭集（五值；写进 chat_entry 事件词表注释同批冻结）
+ESCALATE_TRIGGERS = ("受保护面", "软证落地", "预算越线", "重试尽", "隔离到期")
+
+# 写白名单·保护清单（触发①受保护面）：tests/＝考卷面、core/law/＝法面、generated/＝
+# 生成物面（录音走 chat_proposer 库件自身，不经执行器白名单）；.chat-work/＝工作区
+# 自护（提案不得指工作区内部——那是执行器的落地盘，不是提案对象）。
+PROTECTED_PREFIXES = ("tests/", "core/law/", "generated/", ".chat-work/")
+
+# 干活人 prompt 头（不可信通道；出口＝目标路径＋完整新文件内容＋自检说明 JSON）
+WORKER_PROMPT_HEAD = (
+    "你是干活工人（不可信通道）：给定任务与上下文，产一次文件改动。只回答 JSON，形如 "
+    '{"path": "仓内相对路径", "content": "完整新文件内容（整文件重写，不出 diff）", '
+    '"selfcheck": "一句话自检说明"}。路径须在写白名单内（相对路径、不得越级、不得进 '
+    "tests/ core/law/ generated/ .chat-work/ 保护面）；已否提案不得复用；上下文给了落点"
+    "文件就基于它改。越形＝该次作废。"
+)
+
+
+class WorkerError(Exception):
+    """干活循环不合口径（越形/越闭集）——构造/调用即拒，fail-closed。"""
+
+
+def _iso(ts: float) -> str:
+    return _dt.datetime.fromtimestamp(ts).isoformat(timespec="seconds")
+
+
+def _ts(iso: str) -> float:
+    return _dt.datetime.fromisoformat(iso).timestamp()
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 写白名单：路径机械查（触发①受保护面的执法面）
+# ─────────────────────────────────────────────────────────────────────────
+def whitelist_problem(path: str) -> str | None:
+    """写白名单查：返回违规理由（None＝白名单内）。
+    绝对路径／越级（..）＝真仓/仓外写入面；保护清单前缀＝路径在保护面（均①受保护面）。"""
+    p = str(path or "").strip().replace("\\", "/")
+    if not p:
+        return "空路径"
+    if p.startswith("/") or re.match(r"^[A-Za-z]:", p):
+        return "绝对路径（真仓/仓外写入面）"
+    parts = [x for x in p.split("/") if x not in ("", ".")]
+    if not parts:
+        return "空路径"
+    if any(x == ".." for x in parts):
+        return "越级路径（..）"
+    norm = "/".join(parts)
+    for pref in PROTECTED_PREFIXES:
+        if norm == pref.rstrip("/") or norm.startswith(pref):
+            return f"路径在保护清单（{pref}…）"
+    return None
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 上下文自动抽取（规格④）：落点文件全文／无落点＝任务句＋同 τ 前序产出＋探针
+# ─────────────────────────────────────────────────────────────────────────
+def _read_capped(path: Path) -> tuple[str, bool, int]:
+    """读文件全文，超 MAX_CTX_LINES 行截断（截断记档返回：截文＋截断旗＋源文件行数）。"""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    lines = text.splitlines()
+    if len(lines) <= MAX_CTX_LINES:
+        return text, False, len(lines)
+    return "\n".join(lines[:MAX_CTX_LINES]) + "\n…（截断）", True, len(lines)
+
+
+def assemble_context(task: dict, *, events: list, plan: dict | None,
+                     rejected_cases: list, root: Path = ROOT) -> dict:
+    """机械拼上下文（零 LLM）：落点文件在场→全文（≤2000 行截断记档）；无落点→任务句＋
+    同 τ 前序任务产出摘要＋任务句提到的仓内现存文件（探针，如「修 demo.py 的 bug」）。
+    另附已否案清单（词册种子案＋本会话机械红退案）与边契约后置条款（ANC-02 边必带
+    post——本任务作为边尾的后置义务进上下文）。返回量面（行/字符/截断/指纹）。"""
+    target = str(task.get("target", "") or "").strip()
+    body: list[str] = [f"# 任务 T{task['no']}（τ={task['tau']}，锚 {task['anchor']}）",
+                       task["text"]]
+    original: str | None = None
+    source, truncated, nlines = "no-target", False, 0
+    if target and (root / target).is_file():
+        original, truncated, nlines = _read_capped(root / target)
+        nlines = min(nlines, MAX_CTX_LINES)          # 载入面行数（截断记档：truncated 旗）
+        source = "target-file"
+        body.append(f"# 落点文件 {target} 全文{'（超 2000 行截断）' if truncated else ''}")
+        body.append(original)
+    else:
+        if target:
+            body.append(f"# 落点 {target} 不在场（新建文件面）")
+        for m in re.findall(r"[A-Za-z0-9_./-]+\.[A-Za-z0-9]+", task["text"]):
+            if ".." in m or m.startswith("/"):
+                continue
+            if (root / m).is_file():
+                probe, ptrunc, plines = _read_capped(root / m)
+                original, truncated, nlines = probe, ptrunc, min(plines, MAX_CTX_LINES)
+                source = "text-probe"
+                body.append(f"# 任务句提到文件 {m} 全文{'（超 2000 行截断）' if ptrunc else ''}")
+                body.append(probe)
+                break
+        if plan:
+            done_ok = {p["task"] for e in events if e["type"] == "task.done"
+                       for p in [e["payload"]] if p.get("verdict") == "accept"}
+            prior = [t for t in plan.get("tasks", [])
+                     if t["tau"] == task["tau"] and t["no"] < task["no"]
+                     and t["no"] in done_ok]
+            if prior:
+                body.append("# 同 τ 前序任务产出（摘要）")
+                for t in prior:
+                    prop = next((e["payload"] for e in events
+                                 if e["type"] == "edit.proposed"
+                                 and e["payload"].get("task") == t["no"]), None)
+                    body.append(f"· T{t['no']} {t['text']}（落点 {prop.get('path') if prop else '—'}）")
+    body.append("# 已否案（不得复用）")
+    for c in rejected_cases:
+        body.append(f"·「{c['text']}」——{c['why']}")
+    for e in events:
+        if e["type"] == "verdict.auto" and e["payload"].get("verdict") == "reject":
+            prop = next((x["payload"] for x in events
+                         if x["type"] == "edit.proposed"
+                         and x["payload"].get("task") == e["payload"].get("task")
+                         and x["payload"].get("attempt") == e["payload"].get("attempt")), None)
+            if prop and not prop.get("no_change"):
+                body.append(f"· T{e['payload']['task']} 提案 {prop['path']}"
+                            f"（{e['payload'].get('reason', '机械红')}）")
+    if plan:
+        posts = [e["post"] for e in plan.get("edges", []) if e.get("to") == task["no"]]
+        if posts:
+            body.append("# 边契约后置条款（ANC-02）")
+            body.extend(f"· {p}" for p in posts)
+    text = "\n".join(body)
+    return {"source": source, "lines": nlines, "chars": len(text),
+            "truncated": truncated, "sha": cp.sha16(text), "text": text,
+            "original": original}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 干活人席位：LlmWorker（LLM）＋ScriptedWorker（剧本演员保底）＋缺席回退
+# ─────────────────────────────────────────────────────────────────────────
+class LlmWorker:
+    """干活人·LLM（LlmProposer 同款底座照抄：三级解析→预算→curl→解析→录音）。
+    出口＝{"path", "content", "note", "via": "llm"}；越形＝该次缺席（不重试到好看）。
+    预算越线也走缺席闭集「预算上限」——由 Runner 截住转退人触发③（闭集复用不复立）。"""
+
+    def __init__(self, *, policy_llm: dict | None = None, transport=None,
+                 recordings_dir: Path = RECORDINGS_DIR):
+        self.transport = transport or cp._curl_transport
+        if transport is not None:
+            self.base, self.model = "fixture://scripted", "fixture-actor"
+            self.api_key, self.source = "", "fixture"
+        else:
+            self.base, self.model, self.api_key, self.source = cp.resolve_endpoint(policy_llm)
+        pol = policy_llm if policy_llm is not None else cp._policy_llm()
+        self.timeout = int(pol.get("timeout_seconds", 90))
+        self.budget_calls = int(pol.get("budget_calls", 4))
+        self.budget_tokens = int(pol.get("budget_tokens", 8000))
+        self.calls = 0
+        self.tokens = 0
+        self.recordings_dir = Path(recordings_dir)
+
+    def grant_budget(self, calls: int = 1, tokens: int = 2000) -> None:
+        """退人③答 y：放行一次预算（上限上调如实记——下次越线再退人，不静默放量）。"""
+        self.budget_calls += calls
+        self.budget_tokens += tokens
+
+    def work(self, task: dict, ctx: dict) -> dict:
+        if not self.base:
+            raise ProposerAbsent("端点未配置")
+        if self.calls >= self.budget_calls or self.tokens >= self.budget_tokens:
+            raise ProposerAbsent("预算上限")
+        resp = self.transport(
+            f"{self.base}/chat/completions",
+            {"Content-Type": "application/json",
+             "Authorization": f"Bearer {self.api_key}".rstrip(),
+             "x-opencode-session": WORKER_HEADER},
+            {"model": self.model,
+             "messages": [{"role": "system", "content": WORKER_PROMPT_HEAD},
+                          {"role": "user", "content": ctx["text"]}],
+             "temperature": 0},
+            self.timeout)
+        try:
+            raw = resp["choices"][0]["message"].get("content") or ""
+            tokens = int(resp.get("usage", {}).get("total_tokens", 0))
+        except (KeyError, IndexError, TypeError, ValueError) as e:
+            raise ProposerAbsent("响应不合形") from e
+        self.calls += 1
+        self.tokens += tokens
+        qh = cp.query_hash(ctx["text"])
+        rh = cp.response_hash(qh, raw)
+        cp.write_recording({"proposer": WORKER_HEADER, "response_hash": rh, "query_hash": qh,
+                            "endpoint": self.base, "model": self.model,
+                            "endpoint_source": self.source, "raw": raw,
+                            "usage_tokens": tokens, "task": task.get("no"),
+                            "fixture": self.transport is not cp._curl_transport},
+                           self.recordings_dir)
+        doc = self._json(raw)
+        path = str(doc.get("path", "")).strip()
+        note = str(doc.get("selfcheck", "")).strip()
+        if not path or not note or "content" not in doc or not isinstance(doc["content"], str):
+            raise ProposerAbsent("响应不合形")
+        return {"path": path, "content": doc["content"], "note": note, "via": "llm"}
+
+    @staticmethod
+    def _json(raw: str) -> dict:
+        m = re.search(r"\{.*\}", raw, re.S)
+        if not m:
+            raise ProposerAbsent("响应不合形")
+        try:
+            doc = json.loads(m.group(0))
+        except json.JSONDecodeError as e:
+            raise ProposerAbsent("响应不合形") from e
+        if not isinstance(doc, dict):
+            raise ProposerAbsent("响应不合形")
+        return doc
+
+
+class ScriptedWorker:
+    """剧本演员（缺省保底，缺席回退先例）：确定性占位产出——落点 .py 文件在场且在
+    白名单内＝原样回附＋占位注记行；否则按 τ 产最小可过检件（code/test→stubs/<锚>-stub.py；
+    config/doc→notes/<锚>-note.md）。保护面落点改道 notes/stubs（演员不闯保护面）。"""
+
+    def work(self, task: dict, ctx: dict) -> dict:
+        target = str(task.get("target", "") or "").strip()
+        if (target and target.endswith(".py") and not whitelist_problem(target)
+                and ctx.get("original") is not None and not ctx.get("truncated")):
+            # 截断面不回附（超 2000 行的落点回附会带上截断标记——机械必红，不闯）
+            content = ctx["original"].rstrip("\n") + \
+                f"\n# 剧本演员占位回附（{task['anchor']}）\n"
+            return {"path": target, "content": content,
+                    "note": "剧本演员：落点原样回附＋占位注记", "via": "scripted"}
+        if task["tau"] in ("code", "test"):
+            path = f"stubs/{task['anchor']}-stub.py"
+            content = f"# 剧本演员占位（{task['text']}）\n"
+            if task["tau"] == "test":
+                content += "\n\ndef test_stub_true():\n    assert True\n"
+        else:
+            path = f"notes/{task['anchor']}-note.md"
+            content = f"# {task['text']}\n\n剧本演员占位产出。\n"
+        return {"path": path, "content": content,
+                "note": "剧本演员：最小可过检占位件", "via": "scripted"}
+
+
+class WorkerSeat:
+    """干活人席位（照 3a DecomposerSeat 纪律）：主席缺席→剧本演员顶位＋一行进流
+    （hypothesis.progress）；缺席粘滞：首败换席本会话不回。预算越线缺席由 Runner
+    截住（转退人③），不落回退面。"""
+
+    def __init__(self, primary, fallback, note_sink):
+        self.primary = primary
+        self.active = primary
+        self.fallback = fallback
+        self._note_sink = note_sink
+        self.absent_reason = ""
+
+    def work(self, task: dict, ctx: dict) -> dict:
+        try:
+            return self.active.work(task, ctx)
+        except ProposerAbsent as e:
+            if e.reason == "预算上限":
+                raise                          # 闭集值照传——Runner 转退人③
+            if self.active is self.primary:
+                self.absent_reason = e.reason
+                self._note_sink(f"干活人缺席（原因：{e.reason}）——回退剧本演员顶位"
+                                "（缺席如实记，流不瘫）")
+                self.active = self.fallback
+            return self.active.work(task, ctx)
+
+    def grant_budget(self, calls: int = 1, tokens: int = 2000) -> None:
+        if hasattr(self.primary, "grant_budget"):
+            self.primary.grant_budget(calls, tokens)
+
+    def usage(self) -> tuple[int, int]:
+        w = self.primary if self.active is self.primary else self.active
+        return (getattr(w, "calls", 0), getattr(w, "tokens", 0))
+
+
+def make_worker_seat(name: str, note_sink, *, policy_llm: dict | None = None,
+                     transport=None, recordings_dir: Path = RECORDINGS_DIR):
+    if name == "scripted":
+        return WorkerSeat(ScriptedWorker(), ScriptedWorker(), note_sink)
+    if name == "llm":
+        return WorkerSeat(LlmWorker(policy_llm=policy_llm, transport=transport,
+                                    recordings_dir=recordings_dir),
+                          ScriptedWorker(), note_sink)
+    raise WorkerError(f"干活人不在闭集 [scripted, llm]：{name!r}")
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Executor：收表执法（白名单＋lint）＋执行（工作区隔离缺省／--live 带前像）＋检查执法
+# ─────────────────────────────────────────────────────────────────────────
+class Executor:
+    """执行器（安全优先）：缺省一切写落工作区（真仓只读）；--live 才写真仓且写前逐文件
+    记 before 哈希。检查在工作区（live 时真仓）跑，命令＋退出码＋输出尾部＝check 硬证。"""
+
+    def __init__(self, root: Path, workspace: Path, *, live: bool = False):
+        self.root = Path(root)
+        self.workspace = Path(workspace)
+        self.live = live
+
+    def resolve(self, path: str) -> Path:
+        """落点解析：工作区镜像（缺省）／真仓（--live）。"""
+        return (self.root if self.live else self.workspace) / path
+
+    def vet(self, path: str, content: str) -> tuple[str, str]:
+        """收表：("pass"|"reject"|"block", 理由)。block＝白名单外（退人①）；
+        reject＝lint 红（自动拒）；pass＝收表过。非 .py 文件 lint 跳过。"""
+        problem = whitelist_problem(path)
+        if problem:
+            return ("block", problem)
+        if not str(path).endswith(".py"):
+            return ("pass", "白名单内·非 .py lint 跳过")
+        tmp = self.workspace / ".vet"
+        tmp.mkdir(parents=True, exist_ok=True)
+        vet_file = tmp / "proposal.py"
+        vet_file.write_text(content, encoding="utf-8")
+        try:
+            proc = subprocess.run([sys.executable, "-m", "py_compile", ".vet/proposal.py"],
+                                  capture_output=True, text=True, timeout=60,
+                                  cwd=str(self.workspace))
+        finally:
+            vet_file.unlink(missing_ok=True)
+        if proc.returncode != 0:
+            tail = (proc.stderr or proc.stdout or "").strip().splitlines()
+            return ("reject", "py_compile 红：" + (tail[-1] if tail else f"rc={proc.returncode}"))
+        return ("pass", "白名单内·py_compile 绿")
+
+    def write(self, path: str, content: str) -> dict:
+        """执行：写文件。live 写前逐文件记 before 哈希（事件留档）；隔离面记工作区镜像前像。"""
+        dest = self.resolve(path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        before = cp.sha16(dest.read_text(encoding="utf-8", errors="replace")) if dest.is_file() else ""
+        dest.write_text(content, encoding="utf-8")
+        ws_rel = ""
+        if not self.live:
+            try:
+                ws_rel = str(self.workspace.relative_to(self.root))
+            except ValueError:
+                ws_rel = str(self.workspace)
+        return {"live": self.live, "before_sha": before,
+                "after_sha": cp.sha16(content), "workspace": ws_rel}
+
+    def check(self, tau: str, path: str) -> dict:
+        """检查执法（τ 对应）：真跑命令，命令＋退出码＋输出尾部＝check 型硬证。
+        命令面用相对路径（cwd＝工作区/真仓）——账面字节确定（绝对路径随机器漂移）。"""
+        ws = self.root if self.live else self.workspace
+        py = sys.executable
+
+        def run(cmd: list[str], timeout: int = CHECK_TIMEOUT) -> dict:
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True,
+                                      timeout=timeout, cwd=str(ws))
+                out = ((proc.stdout or "") + (proc.stderr or "")).strip()
+                return {"kind": "check", "verdict": "pass" if proc.returncode == 0 else "fail",
+                        "command": " ".join(cmd), "exit": proc.returncode,
+                        "tail": out[-TAIL_LEN:]}
+            except subprocess.TimeoutExpired as e:
+                out = str(e.stdout or b"" or "") + str(e.stderr or b"" or "")
+                return {"kind": "check", "verdict": "fail", "command": " ".join(cmd),
+                        "exit": -1, "tail": (f"超时 {timeout}s；" + out)[-TAIL_LEN:]}
+
+        if tau in ("doc", "config") and not (tau == "config" and str(path).endswith(".toml")):
+            return run([py, "-c",
+                        "import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) > 0 else 1)",
+                        path])
+        if tau == "config":                      # .toml：机械解析
+            return run([py, "-c", "import tomllib,sys; tomllib.load(open(sys.argv[1], 'rb'))",
+                        path])
+        # code / test：py_compile 起步（硬证）；test 另跑可跑测试文件（超时 60s）
+        first = run([py, "-m", "py_compile", path])
+        if tau != "test" or first["verdict"] != "pass":
+            return first
+        try:
+            content = (ws / path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return first
+        if not (Path(path).name.startswith("test") or "def test_" in content
+                or "unittest" in content):
+            return first
+        second = run([py, path])
+        return {"kind": "check",
+                "verdict": "pass" if (first["verdict"] == "pass" and second["verdict"] == "pass")
+                else "fail",
+                "command": f"{first['command']}；{second['command']}", "exit": second["exit"],
+                "tail": (first["tail"] + "｜" + second["tail"])[-TAIL_LEN:]}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Runner：干活循环（账驱动、投影可续跑、五触发退人、治理静默）
+# ─────────────────────────────────────────────────────────────────────────
+def _last(events: list, type_: str, match=None) -> dict | None:
+    for e in reversed(events):
+        if e["type"] == type_ and (match is None or match(e["payload"])):
+            return e["payload"]
+    return None
+
+
+class Runner:
+    """干活循环：消费 task.staged（T 位）逐任务自动跑。一切状态从会话账投影（断线重开
+    ＝重放＋续跑）；退人卡＝唯一打扰面（五触发闭集）；自动收/自动退流里仅一行；
+    全部判定进账（无声≠无痕）。"""
+
+    def __init__(self, sess, seat, *, root: Path = ROOT, workspace: Path,
+                 live: bool = False, rejected_cases: list, clock=time.time):
+        self.sess = sess
+        self.seat = seat
+        self.root = Path(root)
+        self.workspace = Path(workspace)
+        self.executor = Executor(self.root, self.workspace, live=live)
+        self.rejected_cases = rejected_cases
+        self.clock = clock
+        self._pending_prop = None                    # (task, attempt, prop) 引擎内存（正文不进账）
+        self._ctx_cache: dict[tuple, dict] = {}
+
+    # —— 投影件（纯账现算）——
+    def plan(self) -> dict | None:
+        return _last(self.sess.events, "plan.built")
+
+    def tasks(self) -> list[dict]:
+        pl = self.plan()
+        return list(pl.get("tasks", [])) if pl else []
+
+    def done_of(self, no: int) -> dict | None:
+        """任务终态：该任务最后一个 task.done（隔离到期复核可翻案——后赢）。"""
+        out = None
+        for e in self.sess.events:
+            if e["type"] == "task.done" and e["payload"].get("task") == no:
+                out = e["payload"]
+        return out
+
+    def attempts_of(self, no: int) -> int:
+        return sum(1 for e in self.sess.events
+                   if e["type"] == "task.started" and e["payload"].get("task") == no)
+
+    def pending_escalation(self) -> dict | None:
+        """未答的退人卡（最后 surfaced 无 answered 跟随）。"""
+        for e in reversed(self.sess.events):
+            if e["type"] == "escalate.answered":
+                return None
+            if e["type"] == "escalate.surfaced":
+                return e["payload"]
+        return None
+
+    # —— 主入口：跑到无未毕任务或退人暂停 ——
+    def run(self) -> None:
+        while True:
+            if self.pending_escalation() is not None:
+                return                              # 退人待答：暂停（答完由引擎再调本循环）
+            if not self._surface_expired_quarantine():
+                return                              # 隔离到期退人（一次一张）
+            undone = [t for t in self.tasks() if self.done_of(t["no"]) is None]
+            if not undone:
+                return                              # 全毕：交付卡由渲染面投影
+            self._advance(undone[0])
+
+    def _surface(self, trigger: str, detail: str, task: int | None) -> None:
+        if trigger not in ESCALATE_TRIGGERS:
+            raise WorkerError(f"退人触发越闭集 {list(ESCALATE_TRIGGERS)}：{trigger!r}")
+        self.sess.append("escalate.surfaced", {"task": task, "trigger": trigger,
+                                               "detail": detail})
+
+    def _surface_expired_quarantine(self) -> bool:
+        """隔离到期查（ANC-05：过期即退——退人⑤复核；答 y/n 均落新终态、答 q 换新期限，
+        故不会重复浮面）。返回 False＝已浮面需暂停。"""
+        now = self.clock()
+        for t in self.tasks():
+            d = self.done_of(t["no"])
+            if d and d.get("verdict") == "quarantined":
+                try:
+                    expired = _ts(d["deadline"]) < now
+                except (KeyError, TypeError, ValueError):
+                    expired = False
+                if expired:
+                    self._surface("隔离到期",
+                                  f"T{t['no']} 隔离期限 {d['deadline']} 已过——复核："
+                                  f"{d.get('review', '')}", t["no"])
+                    return False
+        return True
+
+    # —— 单任务推进（投影步进：起试→上下文→提案→收表→执行→检查→判定）——
+    def _advance(self, task: dict) -> None:
+        no = task["no"]
+        attempt = self.attempts_of(no)
+        if attempt == 0 or _last(self.sess.events, "verdict.auto",
+                                 lambda p: p.get("task") == no
+                                 and p.get("attempt") == attempt) is not None:
+            attempt += 1                            # 新试（首试或末试已判）
+            self.sess.append("task.started",
+                             {"plan": (self.plan() or {}).get("plan", 1), "task": no,
+                              "tau": task["tau"], "target": task.get("target", ""),
+                              "attempt": attempt})
+        ctx = self._ensure_ctx(task, attempt)
+        prop_payload = _last(self.sess.events, "edit.proposed",
+                             lambda p: p.get("task") == no and p.get("attempt") == attempt)
+        if prop_payload is not None and prop_payload.get("no_change"):
+            return                                  # ②已浮面/已答（终态由答面落）
+        if prop_payload is None:
+            try:
+                prop = self.seat.work(task, ctx)
+            except ProposerAbsent as e:
+                if e.reason == "预算上限":
+                    calls, tokens = self.seat.usage()
+                    self._surface("预算越线",
+                                  f"干活人预算越线（已用 调用 {calls}·tokens {tokens}）", no)
+                    return
+                raise                               # 其余缺席已被席位接住（不可到）
+            if prop.get("no_change"):
+                self.sess.append("edit.proposed",
+                                 {"task": no, "attempt": attempt, "no_change": True,
+                                  "note": str(prop.get("note", "")),
+                                  "via": prop.get("via", "")})
+                self._surface("软证落地",
+                              f"T{no} 干活人报无改动（{prop.get('note', '')}）——"
+                              "无硬证而任务要收口", no)
+                return
+            self.sess.append("edit.proposed",
+                             {"task": no, "attempt": attempt, "path": prop["path"],
+                              "sha": cp.sha16(prop["content"]),
+                              "bytes": len(prop["content"].encode("utf-8")),
+                              "note": prop.get("note", ""), "via": prop.get("via", "")})
+            self._pending_prop = (task, attempt, prop)
+        elif (self._pending_prop is None or self._pending_prop[0]["no"] != no
+              or self._pending_prop[1] != attempt):
+            # 断线重入：提案正文不在场（账只存指纹）——机械红退一试重起，不猜正文
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "reject",
+                              "reason": "断线重入·提案正文不在场（重新起试）"})
+            self._retry_or_surface(task, attempt, "断线重入")
+            return
+        self._vet_execute_check(task, attempt)
+
+    def _ensure_ctx(self, task: dict, attempt: int) -> dict:
+        no = task["no"]
+        cached = self._ctx_cache.get((no, attempt))
+        if cached is not None:
+            return cached
+        p = _last(self.sess.events, "ctx.assembled",
+                  lambda q: q.get("task") == no and q.get("attempt") == attempt)
+        if p is not None:
+            # 重入面：从账时点前的前缀重拼（确定性——同任务同前缀同文）
+            idx = next(i for i, e in enumerate(self.sess.events)
+                       if e["type"] == "ctx.assembled"
+                       and e["payload"].get("task") == no
+                       and e["payload"].get("attempt") == attempt)
+            ctx = assemble_context(task, events=self.sess.events[:idx],
+                                   plan=self.plan(), rejected_cases=self.rejected_cases,
+                                   root=self.root)
+        else:
+            ctx = assemble_context(task, events=self.sess.events, plan=self.plan(),
+                                   rejected_cases=self.rejected_cases, root=self.root)
+            self.sess.append("ctx.assembled",
+                             {"task": no, "attempt": attempt, "source": ctx["source"],
+                              "lines": ctx["lines"], "chars": ctx["chars"],
+                              "truncated": ctx["truncated"], "ctx_sha": ctx["sha"]})
+        self._ctx_cache[(no, attempt)] = ctx
+        return ctx
+
+    # —— 收表→执行→检查→判定（一段机械流；①放行后续跑同路）——
+    def _vet_execute_check(self, task: dict, attempt: int) -> None:
+        no = task["no"]
+        prop = (self._pending_prop[2] if self._pending_prop is not None
+                and self._pending_prop[0]["no"] == no
+                and self._pending_prop[1] == attempt else None)
+        if prop is None:
+            raise WorkerError(f"T{no} 第 {attempt} 试提案正文不在场（不可执行——fail-closed）")
+        v = _last(self.sess.events, "edit.vetted",
+                  lambda p: p.get("task") == no and p.get("attempt") == attempt)
+        if v is None:
+            verdict, reason = self.executor.vet(prop["path"], prop["content"])
+            self.sess.append("edit.vetted", {"task": no, "attempt": attempt,
+                                             "verdict": verdict, "reason": reason})
+            v = {"verdict": verdict, "reason": reason}
+        if v["verdict"] == "block":
+            # ①受保护面：浮卡待答（答 y 放行续走；答 n/q 已落终态——done_of 不再进）
+            if self.pending_escalation() is not None:
+                return
+            answered = _last(self.sess.events, "escalate.answered",
+                             lambda p: p.get("task") == no and p.get("trigger") == "受保护面")
+            if answered is None or answered.get("answer") != "y":
+                self._surface("受保护面",
+                              f"T{no} 提案落点越白名单：{prop['path']}——{v['reason']}", no)
+                return                              # 未放行：停（答 y 后续跑本函数）
+        elif v["verdict"] == "reject":
+            if _last(self.sess.events, "verdict.auto",
+                     lambda p: p.get("task") == no and p.get("attempt") == attempt) is None:
+                self.sess.append("verdict.auto",
+                                 {"task": no, "attempt": attempt, "verdict": "reject",
+                                  "reason": v["reason"]})
+                self._retry_or_surface(task, attempt, v["reason"])
+            return
+        if _last(self.sess.events, "verdict.auto",
+                 lambda p: p.get("task") == no and p.get("attempt") == attempt) is not None:
+            return                                  # 该试已判（重入面）
+        ex = self.executor.write(prop["path"], prop["content"])
+        self.sess.append("edit.executed",
+                         {"task": no, "attempt": attempt, "path": prop["path"],
+                          "live": ex["live"], "before_sha": ex["before_sha"],
+                          "after_sha": ex["after_sha"], "workspace": ex["workspace"]})
+        ev = self.executor.check(task["tau"], prop["path"])
+        self.sess.append("evidence.checked",
+                         {"task": no, "attempt": attempt, "kind": ev["kind"],
+                          "verdict": ev["verdict"], "command": ev["command"],
+                          "exit": ev["exit"], "tail": ev["tail"]})
+        if ev["verdict"] == "pass":
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "accept",
+                              "reason": "检查绿（硬证 check·pass）"})
+            self.sess.append("task.done",
+                             {"task": no, "verdict": "accept",
+                              "attempts": self.attempts_of(no),
+                              "evidence": "check:pass", "path": prop["path"]})
+        else:
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "reject",
+                              "reason": f"检查红：{ev['command']} rc={ev['exit']}"})
+            self._retry_or_surface(task, attempt, "检查红")
+
+    def _retry_or_surface(self, task: dict, attempt: int, why: str) -> None:
+        no = task["no"]
+        if attempt <= RETRY_MAX:
+            self.sess.append("retry.counted",
+                             {"task": no, "attempt": attempt, "max": RETRY_MAX})
+        else:
+            self._surface("重试尽",
+                          f"T{no} 已试 {attempt} 试皆机械红（重试上限 {RETRY_MAX}·{why}）", no)
+
+    # —— 退人卡答（y/n/q 三键；答完由引擎再调 run() 回自动循环）——
+    ANSWER_NOTES = {
+        ("受保护面", "y"): "放行本次写入", ("受保护面", "n"): "拒本次提案（计一试）",
+        ("软证落地", "y"): "软证收下（如实记）", ("软证落地", "n"): "拒（计一试）",
+        ("预算越线", "y"): "放行一次预算（+1 调用/+2000 tokens）",
+        ("预算越线", "n"): "预算不放行（终判）", ("重试尽", "y"): "人力收下末次提案",
+        ("重试尽", "n"): "终判拒", ("隔离到期", "y"): "复核收下", ("隔离到期", "n"): "到期退（ANC-05）",
+    }
+
+    def answer(self, ans: str) -> None:
+        esc = self.pending_escalation()
+        if esc is None:
+            return
+        trigger, no = esc["trigger"], esc.get("task")
+        if ans not in ("y", "n", "q"):
+            return                                  # 键面外不落账（引擎面拦）
+        note = self.ANSWER_NOTES.get((trigger, ans), "隔离")
+        if ans == "q":
+            note = {"受保护面": "隔离：人工复核路径取舍", "软证落地": "隔离：人工补硬证后复核",
+                    "预算越线": "隔离：人工决定是否追加预算", "重试尽": "隔离：人工兜底改案后复核",
+                    "隔离到期": "再隔离一轮（复核条件照旧）"}[trigger]
+        self.sess.append("escalate.answered",
+                         {"task": no, "trigger": trigger, "answer": ans, "note": note})
+        if trigger == "受保护面":
+            if ans == "n":
+                self._reject_current(no, "白名单拒（人力 n）")
+            elif ans == "q":
+                self._quarantine(no, "提案落点越白名单，人工复核路径取舍")
+            # y＝放行：续跑走 run()（正文在引擎内存）
+        elif trigger == "软证落地":
+            if ans == "y":
+                self.sess.append("task.done",
+                                 {"task": no, "verdict": "accept",
+                                  "attempts": self.attempts_of(no),
+                                  "evidence": "trace:软证·人力放行", "path": "",
+                                  "reason": "无硬证软证收口（人力放行，如实记）"})
+            elif ans == "n":
+                self._reject_current(no, "软证不落地（人力 n）")
+            else:
+                self._quarantine(no, "无硬证收口，人工补硬证后复核")
+        elif trigger == "预算越线":
+            if ans == "y":
+                self.seat.grant_budget(1, 2000)     # 放行一次（下次越线再退人）
+            elif ans == "n":
+                self.sess.append("task.done",
+                                 {"task": no, "verdict": "reject",
+                                  "attempts": self.attempts_of(no), "evidence": "—",
+                                  "reason": "预算不放行（人力 n，终判）"})
+            else:
+                self._quarantine(no, "预算越线，人工决定是否追加预算")
+        elif trigger == "重试尽":
+            if ans == "y":
+                self._human_accept_last(no)
+            elif ans == "n":
+                self.sess.append("task.done",
+                                 {"task": no, "verdict": "reject",
+                                  "attempts": self.attempts_of(no),
+                                  "evidence": self._last_evidence(no),
+                                  "reason": "重试尽·终判拒（人力 n）"})
+            else:
+                self._quarantine(no, "重试尽，人工兜底改案后复核")
+        elif trigger == "隔离到期":
+            if ans == "y":
+                self.sess.append("task.done",
+                                 {"task": no, "verdict": "accept",
+                                  "attempts": self.attempts_of(no),
+                                  "evidence": self._last_evidence(no), "path": "",
+                                  "reason": "隔离到期复核收下（人力 y）"})
+            elif ans == "n":
+                self.sess.append("task.done",
+                                 {"task": no, "verdict": "reject",
+                                  "attempts": self.attempts_of(no),
+                                  "evidence": self._last_evidence(no),
+                                  "reason": "隔离到期未过复核——过期即退（ANC-05）"})
+            else:
+                self._quarantine(no, "到期再隔离一轮（复核条件照旧）")
+
+    # —— 答后辅助件 ——
+    def _reject_current(self, no: int, reason: str) -> None:
+        attempt = self.attempts_of(no)
+        self.sess.append("verdict.auto",
+                         {"task": no, "attempt": attempt, "verdict": "reject",
+                          "reason": reason})
+        task = next((t for t in self.tasks() if t["no"] == no), None)
+        if task is not None:
+            self._retry_or_surface(task, attempt, reason)
+
+    def _human_accept_last(self, no: int) -> None:
+        """④答 y：人力收下最后一次提案——若未执行先照落地（执行＋检查如实记），再收。"""
+        task = next((t for t in self.tasks() if t["no"] == no), None)
+        attempt = self.attempts_of(no)
+        executed = _last(self.sess.events, "edit.executed",
+                         lambda p: p.get("task") == no and p.get("attempt") == attempt)
+        if executed is None and task is not None and self._pending_prop is not None \
+                and self._pending_prop[0]["no"] == no and self._pending_prop[1] == attempt:
+            prop = self._pending_prop[2]
+            ex = self.executor.write(prop["path"], prop["content"])
+            self.sess.append("edit.executed",
+                             {"task": no, "attempt": attempt, "path": prop["path"],
+                              "live": ex["live"], "before_sha": ex["before_sha"],
+                              "after_sha": ex["after_sha"], "workspace": ex["workspace"]})
+            ev = self.executor.check(task["tau"], prop["path"])
+            self.sess.append("evidence.checked",
+                             {"task": no, "attempt": attempt, "kind": ev["kind"],
+                              "verdict": ev["verdict"], "command": ev["command"],
+                              "exit": ev["exit"], "tail": ev["tail"]})
+        self.sess.append("task.done",
+                         {"task": no, "verdict": "accept",
+                          "attempts": self.attempts_of(no),
+                          "evidence": self._last_evidence(no) + "·人力背书", "path":
+                          (executed or {}).get("path", ""),
+                          "reason": "重试尽·人力收下（如实记）"})
+
+    def _quarantine(self, no: int, review: str) -> None:
+        self.sess.append("task.done",
+                         {"task": no, "verdict": "quarantined",
+                          "attempts": self.attempts_of(no),
+                          "evidence": self._last_evidence(no),
+                          "review": review, "deadline": _iso(self.clock() + QUARANTINE_HOURS * 3600),
+                          "reason": "人力 q——隔离（ANC-05 带复核与期限）"})
+
+    def _last_evidence(self, no: int) -> str:
+        p = _last(self.sess.events, "evidence.checked", lambda q: q.get("task") == no)
+        if p is None:
+            return "trace:无机械检查"
+        return f"{p['kind']}:{p['verdict']}"
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# 交付卡数据（纯投影）：n/m 成、逐任务证据链、已否复用、工作区
+# ─────────────────────────────────────────────────────────────────────────
+def delivery_data(events: list) -> dict | None:
+    """最后一个已确认计划的交付数据；任一任务无终态→None（未毕不交付）。纯账现算。"""
+    confirmed_idx = -1
+    plan = None
+    for i, e in enumerate(events):
+        if e["type"] == "plan.built":
+            plan = e["payload"]
+        elif e["type"] == "plan.confirmed":
+            confirmed_idx, plan_at_confirm = i, plan
+    if confirmed_idx < 0 or not plan_at_confirm:
+        return None
+    tasks = list(plan_at_confirm.get("tasks", []))
+    if not tasks:
+        return None
+    done: dict[int, dict] = {}
+    for e in events[confirmed_idx + 1:]:
+        if e["type"] == "task.done":
+            done[e["payload"]["task"]] = e["payload"]
+    if any(t["no"] not in done for t in tasks):
+        return None
+    rows = []
+    for t in tasks:
+        d = done[t["no"]]
+        attempts = sum(1 for e in events[confirmed_idx + 1:]
+                       if e["type"] == "task.started" and e["payload"].get("task") == t["no"])
+        rows.append({"no": t["no"], "verdict": d.get("verdict"),
+                     "attempts": attempts or int(d.get("attempts", 1)),
+                     "evidence": d.get("evidence", "—"), "path": d.get("path", "")})
+    rejected_shas: set[str] = set()                 # 已否复用：机械红退案 sha 再入提案面
+    reuse = 0
+    last_prop: dict[tuple, str] = {}
+    for e in events[confirmed_idx + 1:]:
+        p = e["payload"]
+        if e["type"] == "edit.proposed" and not p.get("no_change"):
+            if p.get("sha") in rejected_shas:
+                reuse += 1
+            last_prop[(p.get("task"), p.get("attempt"))] = p.get("sha", "")
+        elif e["type"] == "verdict.auto" and p.get("verdict") == "reject":
+            sha = last_prop.get((p.get("task"), p.get("attempt")))
+            if sha:
+                rejected_shas.add(sha)
+    ws = _last(events, "edit.executed")
+    n = sum(1 for r in rows if r["verdict"] == "accept")
+    return {"n": n, "m": len(rows), "rows": rows, "reuse": reuse,
+            "workspace": (ws or {}).get("workspace", ""),
+            "live": (ws or {}).get("live", False)}

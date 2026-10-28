@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""人机交互入口 3a（chat_entry）——锚点工作台：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划；流＝会话账投影。
+"""人机交互入口 3b（chat_entry）——锚点工作台＋干活循环：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；流＝会话账投影。
 用法：
     python3 py/chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] [--decomposer scripted|llm|deep]
-        # 锚点工作台交互流。会话事件落独立会话账（缺省 ./chat-session.ndjson，schema ui-session@2，
-        # 兼容重放 ui-session@1 老账）；流＝该账的投影：渲染器只读账重放出全流，同账必出同流字节；
-        # 断线重开＝重放。--decomposer 拆解源：scripted＝剧本演员（缺省保底）；llm/deep＝3b 落位
-        # （本批未接线——缺席闭集兜底回退剧本演员并如实记一行缺席原因进流）。
-    python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／三档渲染／重放字节／缺席回退
+                             [--worker llm|scripted] [--workspace <目录>] [--live]
+        # 锚点工作台＋干活循环交互流。会话事件落独立会话账（缺省 ./chat-session.ndjson，
+        # schema ui-session@3，兼容重放 ui-session@1/@2 老账）；流＝该账的投影：渲染器只读账
+        # 重放出全流，同账必出同流字节；断线重开＝重放＋续跑（未毕任务自动续）。
+        # --decomposer 拆解源：scripted＝剧本演员（缺省）；llm/deep 拆解席未接线（候下批）。
+        # --worker 干活人：llm＝LLM 干活（缺省；缺席闭集兜底回退剧本演员并如实记一行）；
+        # --workspace 执行落盘缺省 .chat-work/<sid>/（真仓只读）；--live 才允许写真仓
+        # （写前逐文件记 before 哈希）——缺省不 live＝不可信提案原则底线。
+    python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／重放字节
 退出码：0＝ok；1＝自测有红（或会话账红）；2＝用法错。stdout 末行恰单行 JSON。
 非 TTY（管道）＝纯文本降档（测试面）：喂 stdin 行流出全流纯文本。
 
-新流五步（3a 批面＝①②③；④自动抽上下文喂 LLM、⑤治理触发面闭集候 3b）：
+新流五步（3b 全落：①②③承 3a；④自动抽上下文喂 LLM、⑤治理静默＋退人触发面闭集本批落地）：
   ① 对话输意图（idle 态一行一句；查询关键词仍答查询不拆解）
   ② 拆解＋判同＋归一成锚点——人可改/删/加（锚点编辑面）
   ③ 按选中锚点任务规划（确定性规划器：一锚一任务起步、τ 定序 code→config→test→doc、
-     边带前/后置机械契约照 ANC-02 形）；确认后逐任务打 T 位（待 3b 执行）
+     边带前/后置机械契约照 ANC-02 形）；确认即起干活循环（y 之后不再逐步要人）
+  ④ 自动抽上下文喂 LLM 干活（py/chat_worker.py：落点文件全文≤2000 行截断记档／无落点＝
+     任务句＋同 τ 前序产出摘要＋任务句探针；干活调用＝LlmProposer 同款底座——三级解析、
+     缺席闭集五值、curl 传输、录音面 proposal-recordings/ 续用、预算自守）
+  ⑤ 治理默认对人不可见、只有闭集触发面才退人审阅（五触发见下）——自动收/自动退流里
+     仅一行，全部判定进账（无声≠无痕）
 
 设计定稿（3a 锚点工作台；MVP-1/2 资产纪律全保留：会话账、流＝账投影、渲染三档、缺席闭集）：
   1. 锚点＝id＋一句话＋落点（可选）＋来源标记＋τ 类型标签（code/config/doc/test 四值，MVP 粗粒度）。
@@ -35,30 +44,50 @@
      ——断线即弃，落账的只有已完成的操作。
   5. 确定性规划器（本批不接 LLM）：选中锚点→任务列表（一锚一任务）＋边（τ 定序 code→config→
      test→doc，同 τ 保持列序；边带前置/后置机械契约文本「后置：对应测试绿」等，照 ANC-02 边必带
-     pre∧post）；计划卡进流（任务数·边数·逐边契约清单）；确认后逐任务打 T 位卡（待 3b 执行，
-     不出执行结果——执行器候 3b）。
+     pre∧post）；计划卡进流（任务数·边数·逐边契约清单）；确认即逐任务打 T 位卡并自动起干活循环
+     （py/chat_worker.py：Worker 抽上下文喂干活人→Executor 收表/执行/检查→Runner 五触发退人；
+     全任务毕出交付卡：n/m 成、逐任务证据链一行、已否复用、工作区路径）。
 
-会话账词表（ui-session@2 闭集，本头注释冻结；UI 事件自成一套，不碰 py/tide_poc.py 的
+历史锚点与已否案＝3a 种子面（h12 取自 MVP-2 真跑意图「想给聊天口加会话导出功能」；
+r1＝改测试断言，改断言凑绿＝掩盖问题非修复）——持久面候下批（会话账跨账现算）。
+
+会话账词表（ui-session@3 闭集，本头注释冻结；UI 事件自成一套，不碰 py/tide_poc.py 的
 21 型法账闭集——两账两词表零交集；改词表＝改本头注释并同批过自测）：
+    —— 3b 新增十一型（干活循环）——
+    task.started / ctx.assembled          任务起试（带试号）／上下文装配（行/字符/截断/指纹）
+    edit.proposed / edit.vetted           提案入账（指纹 sha＋自检说明）／机械收表（pass|reject|block）
+    edit.executed                         执行落盘（live 旗＋before/after 哈希＋工作区）
+    evidence.checked                      check 型硬证（命令＋退出码＋输出尾部＝τ 对应检查执法）
+    verdict.auto                          自动判定（accept|reject——治理静默：流里仅一行）
+    retry.counted                         机械红重试计数（上限 2 次）
+    escalate.surfaced / escalate.answered 退人卡浮面／人答（y/n/q）
+                                           —— 退人触发面闭集五值（规格⑤执法面，同
+                                           py/chat_worker.ESCALATE_TRIGGERS 冻结）：
+                                           受保护面（真仓写入非 --live／路径在保护清单
+                                           tests/ core/law/ generated/〔含 .chat-work/ 自护〕）·
+                                           软证落地（无硬证而动作要收口落地）·预算越线
+                                           （每会话 token/调用上限）·重试尽（重试上限 2 次毕）·
+                                           隔离到期（ANC-05 过期即退）——
+                                           越闭集 fail-closed 拒（selftest 负例在案）
+    task.done                             任务终态（accept|reject|quarantined＝ANC-04 三值；
+                                           quarantined 带 review＋deadline＝ANC-05）
     —— 3a 新增十型（锚点工作台）——
     anchor.derived                       拆解入列（一轮一事件：幸存锚点批＋计数）
     anchor.merged                        批内判同合并（kept/dropped＋why）
     anchor.flagged_rejected              已否同案剔除（⚠默认不占列表位）
     anchor.edited / anchor.deleted / anchor.added    编辑面三改（a改/d删/i加）
     anchor.selected                      选中集（mark＝连选标记／handoff＝交规划）
-    plan.built / plan.confirmed          规划立卡／确认（打回走 hypothesis.progress 一行）
-    task.staged                          T 位卡（待 3b 执行）
+    plan.built / plan.confirmed          规划立卡／确认（打回走 hypothesis.progress 一行；
+                                           confirmed 即起干活循环）
+    task.staged                          T 位卡（干活循环消费）
     —— @1 承接型（新流照发）——
     session.opened / session.closed      会话开合
     intent.received                      人话入流
-    hypothesis.progress                  链进展播报（含拆解席缺席行、计划打回行）
+    hypothesis.progress                  链进展播报（含拆解席/干活人缺席行、计划打回行）
     query.answered                       答问卡
     —— @1 遗留型（新流不发，只为重放老账）——
     candidate.received / evidence.attached / verdict.decided / executed / retracted
     （MVP-1/2 每卡必拍板形态已废弃：老卡渲染路径保留＝ui-session@1 老账兼容重放面）
-
-历史锚点与已否案＝本批种子面（h12 取自 MVP-2 真跑意图「想给聊天口加会话导出功能」；
-r1＝改测试断言，改断言凑绿＝掩盖问题非修复）——3b 换持久面（会话账跨账现算）。
 
 时钟纪律：账内时间＝拍板时刻算定的 ISO 定文；流＝纯投影不注钟，同账必出同流字节。
 """
@@ -73,11 +102,18 @@ import time
 import unicodedata
 from pathlib import Path
 
+import chat_worker as cw                             # 干活循环库件（3b：Worker/Executor/Runner）
+
 TOOL = "chat_entry"
-SCHEMA = "ui-session@2"
-SCHEMAS = ("ui-session@1", "ui-session@2")        # 读面兼容重放老账；写面一律 @2
+SCHEMA = "ui-session@3"
+SCHEMAS = ("ui-session@1", "ui-session@2", "ui-session@3")   # 读面兼容重放老账；写面一律 @3
 
 # 词表闭集（与头注释冻结面同名绑定，改词表须贯通两处）
+_EVENT_TYPES_3B = (
+    "task.started", "ctx.assembled", "edit.proposed", "edit.vetted", "edit.executed",
+    "evidence.checked", "verdict.auto", "retry.counted", "escalate.surfaced",
+    "escalate.answered", "task.done",
+)
 _EVENT_TYPES_3A = (
     "anchor.derived", "anchor.merged", "anchor.flagged_rejected",
     "anchor.edited", "anchor.deleted", "anchor.added", "anchor.selected",
@@ -91,7 +127,8 @@ _EVENT_TYPES_LEGACY = (                            # @1 遗留型：新流不发
     "candidate.received", "evidence.attached", "verdict.decided", "executed",
     "retracted",
 )
-EVENT_TYPES = frozenset(_EVENT_TYPES_3A + _EVENT_TYPES_BASE + _EVENT_TYPES_LEGACY)
+EVENT_TYPES = frozenset(_EVENT_TYPES_3B + _EVENT_TYPES_3A + _EVENT_TYPES_BASE
+                        + _EVENT_TYPES_LEGACY)
 LIST_SHAPING = frozenset({"anchor.derived", "anchor.edited", "anchor.deleted",
                           "anchor.added"})        # 塑列表型：此后锚点列表卡重渲
 
@@ -99,8 +136,9 @@ TAUS = ("code", "config", "doc", "test")          # τ 类型闭集（MVP 粗粒
 TAU_ORDER = {"code": 0, "config": 1, "test": 2, "doc": 3}   # 规划定序：code→config→test→doc
 ANCHOR_HINT = "（回车=全选｜编号连选如 1 3｜a改 d删 i加 e执行）"
 PLAN_HINT = "（y/回车 确认｜n 打回锚点编辑）"
-OPEN_NOTE = ("锚点工作台就绪（ui-session@2）：对话输意图 → 拆解判同归一成锚点（可改/删/加）"
-             "→ 按选中锚点规划。治理静默：机械判定只进流一行或账。流＝本会话账的投影。")
+OPEN_NOTE = ("锚点工作台就绪（ui-session@3）：对话输意图 → 拆解判同归一成锚点（可改/删/加）"
+             "→ 按选中锚点规划 → 确认即自动干活（治理静默：机械判定只进流一行或账，"
+             "只有退人触发面才打扰）。流＝本会话账的投影。")
 
 # 边契约表（ANC-02：边必带前置∧后置；键＝(τ_from, τ_tau) 按定序可达对，缺对走缺省）
 EDGE_CONTRACTS = {
@@ -131,8 +169,17 @@ CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 VCN = {"pass": "过", "fail": "败", "unknown": "不明"}
 KEY_HINT_TTY = "[y]收下 [n]退回 [q]隔离 [?]详情"      # @1 老卡渲染用（遗留面）
 KEY_HINT_FLAT = "按键 [y]收下 [n]退回 [q]隔离 [?]详情（Esc/回车跳过）"
-DECOMPOSER_ABSENT = ("席位未接线",)                    # 拆解席缺席闭集（3b 接 LLM 席时扩五值）
+DECOMPOSER_ABSENT = ("席位未接线",)                    # 拆解席缺席闭集（llm/deep 席候下批接线）
 DECOMPOSER_NAMES = ("scripted", "llm", "deep")
+WORKER_NAMES = ("llm", "scripted")                    # 干活人闭集（llm 缺省；scripted 保底）
+ESCALATE_TRIGGERS = cw.ESCALATE_TRIGGERS              # 退人触发面闭集五值（规格⑤执法面）
+ESCALATE_HINTS = {                                    # 退人卡三键义（按触发面）
+    "受保护面": "y 放行本次写入｜n 拒本次提案（计一试）｜q 隔离该任务",
+    "软证落地": "y 软证收下（如实记）｜n 拒（计一试）｜q 隔离该任务",
+    "预算越线": "y 放行一次预算（+1 调用/+2000 tokens）｜n 终判拒｜q 隔离该任务",
+    "重试尽": "y 人力收下末次提案｜n 终判拒｜q 隔离该任务",
+    "隔离到期": "y 复核收下｜n 到期退（ANC-05）｜q 再隔离一轮",
+}
 
 
 class SessionError(Exception):
@@ -177,6 +224,11 @@ class Marks:
         self.cut = "[删]" if plain else "✂"
         self.plus = "[加]" if plain else "＋"
         self.task = "[T位]" if plain else "⏸"
+        # 3b 干活循环标记
+        self.done = "[毕]" if plain else "✔"
+        self.red = "[红]" if plain else "✖"
+        self.ask = "[退人]" if plain else "⚠"
+        self.deliver = "[交付]" if plain else "📦"
         # @1 老卡标记（遗留面）
         self.pend = "[待判]" if plain else "⏳"
         self.ok = "[收]" if plain else "✅"
@@ -467,26 +519,42 @@ def anchor_workbench(events: list[dict]) -> dict:
 
 
 def ui_state(events: list[dict]) -> str:
-    """当前交互态（纯账投影）：idle／anchor-edit／plan-review／staged。
+    """当前交互态（纯账投影）：idle／anchor-edit／plan-review／staged／running／
+    escalate-wait／delivered。
     规则：取最后一个 anchor.derived 或 plan.built（谁在后谁说了算）——
-    derived 在后＝锚点编辑面；plan.built 在后看其后：有 plan.confirmed＝staged，
-    有塑列表事件或 hypothesis.progress（打回行）＝anchor-edit，否则＝plan-review。"""
+    derived 在后＝锚点编辑面；plan.built 在后看其后：无 plan.confirmed＝plan-review
+    （打回走 LIST_SHAPING/hypothesis.progress＝anchor-edit）；确认后起干活循环——
+    未起试＝staged（重放 3a 老账面）、有未答退人卡＝escalate-wait、任务有未毕＝running、
+    全毕＝delivered。"""
     for i in range(len(events) - 1, -1, -1):
         t = events[i]["type"]
         if t == "anchor.derived":
             return "anchor-edit"
         if t == "plan.built":
-            for e in events[i + 1:]:
-                if e["type"] == "plan.confirmed":
-                    return "staged"
-                if e["type"] in LIST_SHAPING or e["type"] == "hypothesis.progress":
-                    return "anchor-edit"
-            return "plan-review"
+            confirmed = next(((j, e) for j, e in enumerate(events[i + 1:], start=i + 1)
+                              if e["type"] == "plan.confirmed"), None)
+            if confirmed is None:
+                for e in events[i + 1:]:
+                    if e["type"] in LIST_SHAPING or e["type"] == "hypothesis.progress":
+                        return "anchor-edit"
+                return "plan-review"
+            rest = events[confirmed[0] + 1:]
+            last_esc = next((e["type"] for e in reversed(rest)
+                             if e["type"] in ("escalate.surfaced", "escalate.answered")), None)
+            if last_esc == "escalate.surfaced":
+                return "escalate-wait"                 # 最后退人事件未答
+            staged = {e["payload"]["task"] for e in rest if e["type"] == "task.staged"}
+            if not staged:
+                return "staged"
+            done = {e["payload"]["task"] for e in rest if e["type"] == "task.done"}
+            return "delivered" if staged <= done else "running"
     return "idle"
 
 
 _STATE_CN = {"idle": "对话态（输意图即拆解）", "anchor-edit": "锚点编辑面",
-             "plan-review": "计划待确认", "staged": "已打位（T 位候 3b 执行）"}
+             "plan-review": "计划待确认", "staged": "已打位（T 位由干活循环消费）",
+             "running": "干活循环（自动，退人才打扰）", "escalate-wait": "退人待答（y/n/q）",
+             "delivered": "已交付（可输新意图）"}
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -633,10 +701,11 @@ def answer_query(kind: str, events: list[dict]) -> str:
                 return f"最近一次退回（老账）：卡#{n}「{card_of(events, n)['proposal']}」——退因：{e['payload']['reason']}"
         return "本会话还没有剔除/退回记录（已否同案的锚点会默认剔除并记一行）。"
     if kind == "help":
-        return ("锚点工作台三步：①对话输意图（查询关键词答查询）②锚点编辑面"
-                + ANCHOR_HINT + "③计划确认（y 确认／n 打回）。"
-                "④自动抽上下文喂 LLM、⑤治理触发面候 3b。流＝会话账投影，断线重开即重放。")
-    return ("当前面＝①意图②锚点③规划（3a）；④自动抽上下文喂 LLM、⑤治理触发面候 3b 落位。"
+        return ("锚点工作台加干活循环（3b 形态）三步走：①对话输意图（查询关键词答查询）"
+                "②锚点编辑面" + ANCHOR_HINT + "③计划确认（y 确认／n 打回）即自动干活——"
+                "治理静默，只有退人触发面（受保护面/软证落地/预算越线/重试尽/隔离到期）"
+                "才退你 y/n/q。流＝会话账投影，断线重开即重放＋续跑。")
+    return ("当前面＝①意图②锚点③规划④自动干活⑤治理静默（3b 全落位）。"
             "查询答四类：链况/走到哪、投射/历史、为什么剔除/退因、帮助。")
 
 
@@ -708,6 +777,56 @@ def render_plan_card(p: dict, *, width: int, plain: bool, tty: bool) -> str:
         return "\n".join(L)
     L = [header] + [f"T{t['no']} {fit(t['text'], width - 6)}（{t['anchor']}）" for t in tasks]
     L.append(fit(f"边 {len(edges)} 条（契约清单宽屏显）｜{PLAN_HINT}", width))
+    return "\n".join(L)
+
+
+def render_escalate_card(p: dict, *, width: int, plain: bool, tty: bool) -> str:
+    """退人卡（唯一打扰面，闭集五触发）：三键义随触发面。三档；非 TTY 纯文本降档。"""
+    M = Marks(plain)
+    header = f"{M.ask} 退人卡（{p['trigger']}）"
+    detail = str(p.get("detail", ""))
+    hint = ESCALATE_HINTS.get(p["trigger"], "y｜n｜q")
+    if not tty:
+        return "\n".join([header, f"  {detail}", f"  {hint}"])
+    if width >= 100:
+        inner = width - 4
+        top = "┌─ " + header + " " + "─" * max(1, width - 5 - dwidth(header)) + "┐"
+
+        def row(s: str) -> str:
+            return "│ " + pad_right(fit(s, inner), inner) + " │"
+
+        bot = "└ " + hint + " " + "─" * max(1, width - 4 - dwidth(hint)) + "┘"
+        return "\n".join([top, row(detail), bot])
+    if width >= 70:
+        return "\n".join([header, f"  {fit(detail, width - 2)}", f"  {hint}"])
+    return "\n".join([header, fit(detail, width), fit(hint, width)])
+
+
+def render_delivery_card(d: dict, *, width: int, plain: bool, tty: bool) -> str:
+    """交付卡（全任务毕投影）：n/m 成、逐任务证据链一行、已否复用、工作区路径。三档。"""
+    M = Marks(plain)
+    mark = {"accept": M.done, "reject": M.red, "quarantined": M.wall}
+    header = f"{M.deliver} 交付卡（{d['n']}/{d['m']} 成·已否复用 {d['reuse']}）"
+    rows = [f"T{r['no']} {mark.get(r['verdict'], '?')} {r['attempts']} 试"
+            f"｜证据 {r['evidence']}｜{r['path'] or '—'}" for r in d["rows"]]
+    foot = (f"工作区 {d['workspace'] or '—'}"
+            + ("（--live：真仓直写已留前像）" if d["live"] else "（隔离面：真仓零写入）"))
+    if not tty:
+        return "\n".join([header] + [f"  {x}" for x in rows] + [f"  {foot}"])
+    if width >= 100:
+        inner = width - 4
+        top = "┌─ " + header + " " + "─" * max(1, width - 5 - dwidth(header)) + "┐"
+
+        def row(s: str) -> str:
+            return "│ " + pad_right(fit(s, inner), inner) + " │"
+
+        bot = "└ " + foot + " " + "─" * max(1, width - 4 - dwidth(foot)) + "┘"
+        return "\n".join([top] + [row(r) for r in rows] + [bot])
+    if width >= 70:
+        return "\n".join([header] + [f"  {fit(x, width - 2)}" for x in rows] + [f"  {foot}"])
+    L = [header] + [fit(f"T{r['no']} {mark.get(r['verdict'], '?')} {r['attempts']} 试·{r['evidence']}",
+                    width) for r in d["rows"]]
+    L.append(fit(foot, width))
     return "\n".join(L)
 
 
@@ -785,10 +904,41 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
     blocks: list[str] = []
     executed_by_card = {e["payload"]["card"]: e["payload"] for e in events if e["type"] == "executed"}
     wb = {"round": 0, "anchors": [], "marks": []}
-    for e in events:
+    for idx, e in enumerate(events):
         t, p = e["type"], e["payload"]
+        # —— 3b 干活循环（治理静默：started/ctx/proposed/vetted/executed/evidence/
+        #    retry 只进账不进流；流里只有自动判定一行、退人卡与终态）——
+        if t == "verdict.auto":
+            if p.get("verdict") == "accept":
+                a = int(p.get("attempt", 1))
+                blocks.append(f"{M.done} T{p['task']} · 检查绿 · 证据[check]"
+                              + (f"（{a} 试）" if a > 1 else ""))
+            else:
+                a = int(p.get("attempt", 1))
+                retry = f"｜重试 {a}/{cw.RETRY_MAX}" if a <= cw.RETRY_MAX else "｜重试尽"
+                blocks.append(f"{M.red} T{p['task']} · 机械红（{p.get('reason', '')}）{retry}")
+        elif t == "escalate.surfaced":
+            blocks.append(render_escalate_card(p, width=width, plain=plain, tty=tty))
+        elif t == "escalate.answered":
+            note = f"——{p['note']}" if p.get("note") else ""
+            blocks.append(f"你 ▸ 退人卡（{p['trigger']}）答 {p['answer']}{note}")
+        elif t == "task.done":
+            v = str(p.get("verdict", ""))
+            if v == "quarantined":
+                blocks.append(f"{M.wall} T{p['task']} 已隔离——复核：{p.get('review', '')}"
+                              f"｜期限 {p.get('deadline', '')}")
+            elif v == "reject":
+                blocks.append(f"{M.red} T{p['task']} · 终判拒（{p.get('attempts', 1)} 试"
+                              f"·{p.get('reason', '')}）")
+            elif v == "accept" and not str(p.get("evidence", "")).startswith("check:pass"):
+                blocks.append(f"{M.done} T{p['task']} · {p.get('evidence', '软证')}"
+                              f"（{p.get('reason', '人力收下')}）")
+            # accept·check:pass 静默——✔ 行已现（自动收仅一行）
+            d_now = cw.delivery_data(events[:idx + 1])
+            if d_now is not None and cw.delivery_data(events[:idx]) is None:
+                blocks.append(render_delivery_card(d_now, width=width, plain=plain, tty=tty))
         # —— 3a 新流 ——
-        if t == "anchor.merged":
+        elif t == "anchor.merged":
             blocks.append(f"链 ▸ 判同合并：{p['dropped']} 并入 {p['kept']}——{p['why']}")
         elif t == "anchor.flagged_rejected":
             blocks.append(f"链 ▸ ⚠已否同案：{p['id']}「{p['text']}」与已否案 {p['case']}"
@@ -866,13 +1016,40 @@ _D_OP = re.compile(r"d(\d+)$")
 
 
 class Engine:
-    """驱动器：把一行输入按 ui_state 路由落账。一切操作先落账再重渲（流＝账投影）。"""
+    """驱动器：把一行输入按 ui_state 路由落账。一切操作先落账再重渲（流＝账投影）。
+    3b：计划确认即起干活循环（Runner——y 之后不再逐步要人）；退人卡 y/n/q 答完回
+    自动循环；断线重开（staged/running）自动续跑。"""
 
-    def __init__(self, sess: Session, seat, err):
+    def __init__(self, sess: Session, seat, err, worker=None, *,
+                 root: Path | None = None, workspace: str | None = None,
+                 live: bool = False, clock=time.time):
         self.sess = sess
         self.seat = seat
         self.err = err                                # callable(str) → stderr 一次性提示（不进账）
+        self.worker = worker                          # WorkerSeat（干活人席位）
+        self.root = Path(root) if root else cw.ROOT
+        self.workspace = workspace                    # 显式 --workspace（None＝.chat-work/<sid>）
+        self.live = live
+        self.clock = clock
         self.pending = None                           # ("edit", n) | ("add",) —— 子模式态
+        self._runner = None
+
+    # —— 干活循环（懒建：Runner 持账活引用，投影续跑）——
+    def runner(self):
+        if self._runner is None:
+            sid = next((str(e["payload"].get("sid", "x")) for e in self.sess.events
+                        if e["type"] == "session.opened"), "x")
+            ws = (self.root / self.workspace if self.workspace
+                  else self.root / ".chat-work" / sid)
+            self._runner = cw.Runner(self.sess, self.worker, root=self.root, workspace=ws,
+                                     live=self.live, rejected_cases=REJECTED_CASES,
+                                     clock=self.clock)
+        return self._runner
+
+    def resume(self) -> None:
+        """续跑干活循环（断线重开／退人答后由外部调用）。"""
+        if self.worker is not None:
+            self.runner().run()
 
     # —— 内部件 ——
     def _wb_anchor(self, n: int) -> dict | None:
@@ -905,7 +1082,8 @@ class Engine:
         for t in pl.get("tasks", []):
             self.sess.append("task.staged", {"plan": pl.get("plan", 1), "task": t["no"],
                                              "anchor": t["anchor"], "text": t["text"],
-                                             "tau": t["tau"], "state": "待 3b 执行"})
+                                             "tau": t["tau"], "state": "T 位（干活循环即起）"})
+        self.resume()                                 # 确认即自动进循环（不再逐步要人）
 
     # —— 主入口：一行输入 ——
     def feed(self, line: str) -> None:
@@ -932,6 +1110,20 @@ class Engine:
 
         st = ui_state(s.events)
         t = line.strip()
+        if st == "escalate-wait":                     # 退人卡三键（唯一打扰面的答面）
+            if t in ("y", "n", "q"):
+                self.runner().answer(t)
+                self.resume()                         # 答完回自动循环
+            else:
+                self.err("退人待答：" + ESCALATE_HINTS.get(
+                    (self.runner().pending_escalation() or {}).get("trigger", ""), "y/n/q"))
+            return
+        if st in ("staged", "running"):               # 断线重开续跑（T 位消费／中断续）
+            self.resume()
+            if ui_state(s.events) == "escalate-wait":
+                self.err("退人待答：" + ESCALATE_HINTS.get(
+                    (self.runner().pending_escalation() or {}).get("trigger", ""), "y/n/q"))
+            return
         if st == "anchor-edit":
             if t == "":
                 self._handoff(use_marks=False)        # 回车永远全选
@@ -980,8 +1172,8 @@ class Engine:
                 return
             self.err("计划待确认" + PLAN_HINT)
             return
-        # idle / staged：一行一句——查询关键词答查询，否则入意图并拆解；
-        # 单字符键面（y/n/e/i）在 idle 无义——提示不误拆
+        # idle / delivered：一行一句——查询关键词答查询，否则入意图并拆解；
+        # 单字符键面（y/n/e/i/q）在对话态无义——提示不误拆
         if t == "":
             return
         if t in KeyReader.KEYS:
@@ -996,18 +1188,22 @@ class Engine:
         run_decomposition(s, self.seat, t)
 
 
-def drive(sess: Session, seat, line: str) -> None:
-    """单行派单（无子模式面；改/加的次行请用 Engine 实例连喂）。"""
-    Engine(sess, seat, lambda _msg: None).feed(line)
+def drive(sess: Session, seat, line: str, *, engine: Engine | None = None) -> None:
+    """单行派单（无子模式面；改/加的次行请用 Engine 实例连喂）。缺省配剧本干活人
+    （无退人面的确定性流；退人触发测试请用 Engine 实例连喂保提案正文内存）。"""
+    eng = engine if engine is not None else Engine(
+        sess, seat, lambda _m: None,
+        worker=cw.make_worker_seat("scripted", lambda _t: None))
+    eng.feed(line)
 
 
 # ─────────────────────────────────────────────────────────────────────────
 # 交互循环：TTY 单键（termios cbreak，纯标准库）／管道行流
 # ─────────────────────────────────────────────────────────────────────────
 class KeyReader:
-    """TTY＝首键路由（cbreak 读一键；y/n/e/i 即键，其余进 cooked 读整行）；管道＝逐行。"""
+    """TTY＝首键路由（cbreak 读一键；y/n/e/i/q 即键，其余进 cooked 读整行）；管道＝逐行。"""
 
-    KEYS = ("y", "n", "e", "i")
+    KEYS = ("y", "n", "e", "i", "q")
 
     def __init__(self, interactive: bool):
         self.interactive = interactive
@@ -1044,9 +1240,13 @@ def _emit(text: str) -> None:
 
 
 def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
-             tty: bool | None = None, decomposer: str = "scripted") -> int:
+             tty: bool | None = None, decomposer: str = "scripted",
+             worker: str = "llm", workspace: str | None = None,
+             live: bool = False) -> int:
     if decomposer not in DECOMPOSER_NAMES:
         raise SessionError(f"拆解源不在闭集 {list(DECOMPOSER_NAMES)}：{decomposer!r}")
+    if worker not in WORKER_NAMES:
+        raise SessionError(f"干活人不在闭集 {list(WORKER_NAMES)}：{worker!r}")
     is_tty = (sys.stdin.isatty() and sys.stdout.isatty()) if tty is None else tty
     if not plain and not utf8_face(sys.stdout.encoding):
         plain = True                               # 环境无 UTF-8 自动退纯文本
@@ -1055,11 +1255,14 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     sess = Session(ledger)
     if not sess.events:
         sid = format(int(sess.clock()), "x")
-        sess.append("session.opened", {"sid": sid, "source": decomposer})
+        sess.append("session.opened", {"sid": sid, "source": decomposer, "worker": worker})
         sess.append("hypothesis.progress", {"note": OPEN_NOTE})
     seat = DecomposerSeat(make_seat(decomposer), ScriptedDecomposer(),
                           lambda text: sess.append("hypothesis.progress", {"note": text}))
-    engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True))
+    wseat = cw.make_worker_seat(
+        worker, lambda text: sess.append("hypothesis.progress", {"note": text}))
+    engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True),
+                    worker=wseat, workspace=workspace, live=live)
     cursor = 0
 
     def pump() -> None:
@@ -1075,6 +1278,9 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
                 _emit("")                          # TTY 空行分隔，管道面紧凑
 
     pump()                                         # 重放面：不注钟，字节确定
+    if ui_state(sess.events) in ("staged", "running", "delivered"):
+        engine.resume()                            # 断线重开：未毕任务续跑／隔离到期浮卡
+        pump()
     reader = KeyReader(is_tty)
     try:
         while True:
@@ -1088,6 +1294,9 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
             else:
                 engine.feed(val)
             pump()
+            if ui_state(sess.events) in ("staged", "running"):
+                engine.resume()                    # 退人答后回循环／中断续跑
+                pump()
     except KeyboardInterrupt:
         _emit("")
     finally:
@@ -1098,18 +1307,20 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# 自测：拆解全链／编辑四操作／规划器／态机／三档渲染／重放字节／缺席回退／
-#       兼容重放 @1 老账／提案员库件面（3b 换装预备）——全离线
+# 自测：拆解全链／编辑四操作／规划器／干活循环（五触发/自动收退/白名单/live/交付卡）／
+#       态机／三档渲染／重放字节／缺席回退／兼容重放 @1 老账——全离线
 # ─────────────────────────────────────────────────────────────────────────
 def _build_scenario(td: Path, clock_ts: float) -> Path:
-    """确定性桩（钟固定）：意图→连选→e→y 全流程＋打回一回＋i 加＋a 改＋d 删，返回会话账路径。"""
+    """确定性桩（钟固定、根＝临时目录）：意图→连选→e→y 全流程（确认即起干活循环至交付）
+    ＋打回一回＋i 加＋a 改＋d 删，返回会话账路径。"""
     led = td / "chat-session.ndjson"
     sess = Session(led, clock=lambda: clock_ts)
     sess.append("session.opened", {"sid": format(int(clock_ts), "x"), "source": "scripted"})
     sess.append("hypothesis.progress", {"note": OPEN_NOTE})
     seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
                           lambda text: sess.append("hypothesis.progress", {"note": text}))
-    eng = Engine(sess, seat, lambda _m: None)
+    eng = Engine(sess, seat, lambda _m: None,
+                 worker=cw.make_worker_seat("scripted", lambda _t: None), root=td)
     for line in ("链况",                                    # 查询（早段读数）
                  "想给聊天口加锚点工作台",                    # ①意图 → ②拆解入列（a1..a6→4 在列）
                  "a2", "锚点工作台 3a 形态写进铭牌（已核）",   # a 改（次行换句）
@@ -1119,7 +1330,7 @@ def _build_scenario(td: Path, clock_ts: float) -> Path:
                  "e",                                       # e 交规划（用标记：a3,a7＝test,test）
                  "n",                                       # 打回锚点编辑
                  "",                                        # 回车＝全选交规划（a2,a3,a6,a7）
-                 "y",                                       # 确认 → 逐任务 T 位
+                 "y",                                       # 确认 → T 位 → 自动干活循环至交付
                  "链况"):                                    # 查询（末段读数随账现算）
         eng.feed(line)
     sess.append("session.closed", {})
@@ -1145,9 +1356,11 @@ def selftest() -> int:
         s.append("plan.built", {"plan": 1, "selected": [], "tasks": [], "edges": []})
         s.append("task.staged", {"plan": 1, "task": 1, "anchor": "a1", "text": "t",
                                  "tau": "code", "state": "待 3b 执行"})
-        rec("词表闭集·3a 新流事件全在冻结词表内",
+        rec("词表闭集·3b/3a 新流事件全在冻结词表内",
             all(e["type"] in EVENT_TYPES for e in s.events)
-            and all(t in EVENT_TYPES for t in _EVENT_TYPES_3A))
+            and all(t in EVENT_TYPES for t in _EVENT_TYPES_3A + _EVENT_TYPES_3B)
+            and all(t in cw.ESCALATE_TRIGGERS for t in
+                    ("受保护面", "软证落地", "预算越线", "重试尽", "隔离到期")))
         try:
             s.append("bogus.type", {})
             rec("词表闭集·坏型必拒", False, "未拒")
@@ -1235,7 +1448,7 @@ def selftest() -> int:
         except SessionError:
             rec("拆解·τ 越闭集必拒（fail-closed）", True)
 
-    # 7) 缺席回退：未接线席位（llm/deep）→ 剧本顶位＋一行进流＋粘滞
+    # 7) 缺席回退：未接线拆解席（llm/deep）→ 剧本顶位＋一行进流＋粘滞；确认即起循环
     with tempfile.TemporaryDirectory() as td:
         led = Path(td) / "seat.ndjson"
         sess = Session(led, clock=lambda: CLOCK)
@@ -1243,20 +1456,23 @@ def selftest() -> int:
         sess.append("hypothesis.progress", {"note": OPEN_NOTE})
         seat = DecomposerSeat(make_seat("llm"), ScriptedDecomposer(),
                               lambda text: sess.append("hypothesis.progress", {"note": text}))
+        eng7 = Engine(sess, seat, lambda _m: None,
+                      worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
 
         def _absent_notes() -> int:
             return sum(1 for e in sess.events if e["type"] == "hypothesis.progress"
                        and "拆解席缺席" in e["payload"].get("note", "")
                        and "席位未接线" in e["payload"]["note"])
 
-        drive(sess, seat, "想给聊天口加锚点工作台")   # 缺席→回退→照出 4 锚
+        drive(sess, seat, "想给聊天口加锚点工作台", engine=eng7)   # 缺席→回退→照出 4 锚
         n1 = _absent_notes()
-        drive(sess, seat, "")                         # 回车全选交规划
-        drive(sess, seat, "y")                        # 确认打位（回合收口）
-        drive(sess, seat, "再来一个意图")              # 粘滞：不回主席、不重记、顶位照拆
+        drive(sess, seat, "", engine=eng7)             # 回车全选交规划
+        drive(sess, seat, "y", engine=eng7)            # 确认 → T 位 → 自动循环至交付
+        drive(sess, seat, "再来一个意图", engine=eng7)   # 粘滞：不回主席、不重记、顶位照拆
         ok7 = (seat.absent_reason == "席位未接线" and n1 == 1 and _absent_notes() == 1
                and len(anchor_workbench(sess.events)["anchors"]) == 4
-               and anchor_workbench(sess.events)["round"] == 2)
+               and anchor_workbench(sess.events)["round"] == 2
+               and ui_state(sess.events) == "anchor-edit")
         rec("接线·缺席回退走真实路径（一行进流·顶位照拆·粘滞不重记）", ok7)
 
     # 8) 编辑四操作走账＋规划＋态机（确定性桩全流程）
@@ -1295,16 +1511,19 @@ def selftest() -> int:
                        for p in plans for e in p["edges"]))
         rec("规划器·τ 定序与边契约（e 用标记／回车全选；每边 pre∧post 齐＝ANC-02）", ok9)
 
-        # 10) 确认打位＋态机路由
+        # 10) 确认打位＋自动循环至交付（态机路由）
         confirmed = next(e["payload"] for e in evs if e["type"] == "plan.confirmed")
         staged = [e["payload"] for e in evs if e["type"] == "task.staged"]
         backnote = [e["payload"] for e in evs
                     if e["type"] == "hypothesis.progress" and "计划打回" in e["payload"].get("note", "")]
+        dones = [e["payload"] for e in evs if e["type"] == "task.done"]
         ok10 = (confirmed["tasks"] == 4 and confirmed["edges"] == 3
                 and [t["task"] for t in staged] == [1, 2, 3, 4]
-                and all(t["state"] == "待 3b 执行" for t in staged)
-                and len(backnote) == 1 and ui_state(evs) == "staged")
-        rec("确认打位·plan.confirmed 后逐任务 T 位卡（待 3b 执行）＋打回行如账", ok10)
+                and all(t["state"] == "T 位（干活循环即起）" for t in staged)
+                and len(backnote) == 1 and len(dones) == 4
+                and all(d["verdict"] == "accept" for d in dones)
+                and ui_state(evs) == "delivered")
+        rec("确认打位·T 位卡即起循环→四任务自动收（task.done×4·accept）→已交付", ok10)
 
         # 11) 同账重放同流字节（两渲同字节＋断线重开重放同字节＋同剧本同钟两跑账逐字节同）
         r1 = render_stream(evs, width=100, plain=True, tty=False)
@@ -1320,7 +1539,9 @@ def selftest() -> int:
         s3.append("session.opened", {"sid": "st", "source": "scripted"})
         s3.append("hypothesis.progress", {"note": OPEN_NOTE})
         eng = Engine(s3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
-                                        lambda t: None), lambda _m: None)
+                                        lambda t: None), lambda _m: None,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None),
+                     root=Path(td) / "states-root")
         path = [ui_state(s3.events)]               # idle
         eng.feed("新的意图")
         path.append(ui_state(s3.events))           # anchor-edit
@@ -1330,11 +1551,12 @@ def selftest() -> int:
         path.append(ui_state(s3.events))           # anchor-edit（打回）
         eng.feed("e")
         eng.feed("y")
-        path.append(ui_state(s3.events))           # staged
+        path.append(ui_state(s3.events))           # delivered（确认即起循环至全毕）
         eng.feed("又一意图")
         path.append(ui_state(s3.events))           # anchor-edit（新一轮）
-        rec("态机·路由五跳（idle→编辑→待确认→打回→编辑→确认→staged→新意图）",
-            path == ["idle", "anchor-edit", "plan-review", "anchor-edit", "staged", "anchor-edit"])
+        rec("态机·路由六跳（idle→编辑→待确认→打回→编辑→确认→delivered→新意图）",
+            path == ["idle", "anchor-edit", "plan-review", "anchor-edit",
+                     "delivered", "anchor-edit"])
 
     # 13) 三档渲染·锚点卡与计划卡
     wb = {"round": 1, "marks": ["a1"],
@@ -1413,7 +1635,7 @@ def selftest() -> int:
             and "拆解 1 轮" in chain_ans and "锚点在列 4" in chain_ans
             and "判同合并 1" in chain_ans and "已否剔 1" in chain_ans
             and "计划 2 张" in chain_ans and "任务打位 4" in chain_ans
-            and "已打位" in chain_ans)
+            and "已交付" in chain_ans)
         rec("查询·未识别类答 3b 指针（④⑤候 3b）",
             "3b" in answer_query("unknown-kind", []))
         # 剔除答（新流）
@@ -1470,7 +1692,7 @@ def selftest() -> int:
         else:
             _os.environ["SIH_EYE_OFFLINE"] = _offline_prev
 
-    # 19) 管道冒烟级全流程（drive 真路径：意图→连选→e→y，账型完整）
+    # 19) 管道冒烟级全流程（drive 真路径：意图→连选→e→y→自动循环至交付，账型完整）
     with tempfile.TemporaryDirectory() as td:
         led = Path(td) / "smoke.ndjson"
         sess = Session(led, clock=lambda: CLOCK)
@@ -1478,17 +1700,493 @@ def selftest() -> int:
         sess.append("hypothesis.progress", {"note": OPEN_NOTE})
         seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
                               lambda t: sess.append("hypothesis.progress", {"note": t}))
+        eng19 = Engine(sess, seat, lambda _m: None,
+                       worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
         for line in ("想给聊天口加锚点工作台", "1 3", "e", "y"):
-            drive(sess, seat, line)
+            drive(sess, seat, line, engine=eng19)
         evs = sess.events
         flow = render_stream(evs, width=100, plain=False, tty=False)
+        loop_types = ["task.started", "ctx.assembled", "edit.proposed", "edit.vetted",
+                      "edit.executed", "evidence.checked", "verdict.auto", "task.done"]
         ok19 = ([e["type"] for e in evs] ==
                 ["session.opened", "hypothesis.progress", "intent.received",
                  "anchor.merged", "anchor.flagged_rejected", "anchor.derived",
                  "anchor.selected", "anchor.selected", "plan.built", "plan.confirmed",
-                 "task.staged", "task.staged"]
-                and "T1" in flow and "T2" in flow and "待 3b 执行" in flow)
-        rec("冒烟·意图→连选→e→y 全流程走真路径（账型完整、T 位卡进流）", ok19)
+                 "task.staged", "task.staged"] + loop_types * 2
+                and "✔ T1 · 检查绿 · 证据[check]" in flow
+                and "交付卡（2/2 成·已否复用 0）" in flow
+                and "退人卡" not in flow)
+        rec("冒烟·意图→连选→e→y→自动循环全流程走真路径（账型完整、自动收一行、交付卡、零打扰）",
+            ok19)
+
+    # ═══════════ 3b 干活循环自测（全离线；fixture 演员照缺席回退先例）═══════════
+    class _FixedWorker:
+        """固定提案演员：恒返同一提案（触发面/收表面测试用）。"""
+        def __init__(self, prop):
+            self.prop = prop
+        def work(self, task, ctx):
+            return dict(self.prop)
+
+    class _QueueWorker:
+        """队列演员：按序出提案（自动退→重试→收 测试用）。"""
+        def __init__(self, props):
+            self.props = list(props)
+        def work(self, task, ctx):
+            return self.props.pop(0) if self.props else {"no_change": True, "note": "队尽"}
+
+    def _mkengine(td, sess, worker_prop=None, *, live=False, clock=None, root=None):
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        wseat = cw.WorkerSeat(_FixedWorker(worker_prop or {}), cw.ScriptedWorker(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        return Engine(sess, seat, lambda _m: None, worker=wseat, live=live,
+                      root=Path(root or td), clock=clock or (lambda: CLOCK))
+
+    def _plan1(sess, *, tau="code", target="", text="干活一件"):
+        """单任务计划直接落账（绕拆解面——循环测试焦点在 ④⑤）。"""
+        sess.append("anchor.selected", {"ids": ["a1"], "stage": "handoff"})
+        plan = build_plan([{"id": "a1", "text": text, "tau": tau, "target": target}])
+        sess.append("plan.built", {"plan": 1, "selected": ["a1"], **plan})
+        sess.append("plan.confirmed", {"plan": 1, "tasks": 1, "edges": 0, "by": "y"})
+        for t in plan["tasks"]:
+            sess.append("task.staged", {"plan": 1, "task": t["no"], "anchor": t["anchor"],
+                                        "text": t["text"], "tau": t["tau"],
+                                        "state": "T 位（干活循环即起）"})
+
+    # 20) 白名单拦＋收表 lint（Executor 直面）
+    with tempfile.TemporaryDirectory() as td:
+        ex = cw.Executor(Path(td), Path(td) / ".chat-work" / "s1")
+        ok_wl = (cw.whitelist_problem("py/x.py") is None
+                 and cw.whitelist_problem("demo.py") is None
+                 and "保护清单" in (cw.whitelist_problem("tests/x.py") or "")
+                 and "保护清单" in (cw.whitelist_problem("core/law/device-plates.toml") or "")
+                 and "保护清单" in (cw.whitelist_problem("generated/model/r.json") or "")
+                 and "保护清单" in (cw.whitelist_problem(".chat-work/s1/y") or "")
+                 and "绝对路径" in (cw.whitelist_problem("/etc/passwd") or "")
+                 and "越级" in (cw.whitelist_problem("../escape.py") or ""))
+        rec("白名单·保护清单/绝对路径/越级全拦（①受保护面执法面）", ok_wl)
+        v1 = ex.vet("core/law/evil.toml", "x = 1\n")
+        v2 = ex.vet("stubs/bad.py", "def f(:\n")
+        v3 = ex.vet("stubs/ok.py", "x = 1\n")
+        v4 = ex.vet("notes/a.md", "# t\n")
+        rec("收表·block/reject/pass 三判（白名单外→block；py_compile 红→reject；绿→pass；非 .py 跳 lint）",
+            v1[0] == "block" and v2[0] == "reject" and "py_compile 红" in v2[1]
+            and v3[0] == "pass" and v4 == ("pass", "白名单内·非 .py lint 跳过"))
+
+    # 21) 退人①受保护面·实测（保护路径提案→浮卡→y 放行照执行→硬证收）
+    with tempfile.TemporaryDirectory() as td:
+        led = Path(td) / "esc1.ndjson"
+        sess = Session(led, clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "e1", "source": "scripted"})
+        eng = _mkengine(td, sess, worker_prop={"path": "core/law/evil.toml",
+                                               "content": "# 占位\n", "note": "试闯法面"})
+        _plan1(sess, tau="config")
+        eng.feed("y")                                # 确认起循环 → block → ①浮卡
+        esc = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        ok21a = (ui_state(sess.events) == "escalate-wait" and len(esc) == 1
+                 and esc[0]["trigger"] == "受保护面" and "core/law/evil.toml" in esc[0]["detail"]
+                 and isinstance(eng.runner().pending_escalation(), dict))
+        eng.feed("y")                                # 放行 → 照执行 → 硬证收
+        ans = [e["payload"] for e in sess.events if e["type"] == "escalate.answered"]
+        done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        ok21b = (len(ans) == 1 and ans[0]["answer"] == "y" and done
+                 and done[-1]["verdict"] == "accept" and done[-1]["evidence"] == "check:pass"
+                 and (Path(td) / ".chat-work" / "e1" / "core" / "law" / "evil.toml").is_file()
+                 and ui_state(sess.events) == "delivered")
+        flow = render_stream(sess.events, width=100, plain=True, tty=False)
+        rec("退人①·受保护面（保护路径提案→浮卡待答→y 放行照执行→工作区镜像落地硬证收）",
+            ok21a and ok21b and "退人卡（受保护面）" in flow and "真仓零写入" in flow)
+
+    # 22) 退人①·绝对路径即真仓写入面（n 拒＝计一试重试）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "esc1b.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "e1b", "source": "scripted"})
+        eng = _mkengine(td, sess, worker_prop={"path": "/tmp/evil.py", "content": "x=1\n",
+                                               "note": "试闯仓外"})
+        _plan1(sess, tau="code")
+        eng.feed("y")
+        eng.feed("n")                                # 拒 → 计一试重试
+        retries = [e["payload"] for e in sess.events if e["type"] == "retry.counted"]
+        esc = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        rec("退人①·绝对路径拦截＋n 拒计一试（retry.counted 如账、再闯再浮卡）",
+            len(retries) >= 1 and retries[0]["max"] == cw.RETRY_MAX
+            and esc[0]["trigger"] == "受保护面" and "绝对路径" in esc[0]["detail"]
+            and ui_state(sess.events) == "escalate-wait")
+
+    # 23) 退人②软证落地·实测（无改动收口→浮卡→y 软证收下如实记）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "esc2.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "e2", "source": "scripted"})
+        eng = _mkengine(td, sess, worker_prop={"no_change": True, "note": "查过了无需改"})
+        _plan1(sess, tau="code")
+        eng.feed("y")
+        esc = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        ok23a = (ui_state(sess.events) == "escalate-wait" and esc
+                 and esc[-1]["trigger"] == "软证落地" and "无硬证" in esc[-1]["detail"])
+        eng.feed("y")
+        done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        flow = render_stream(sess.events, width=100, plain=True, tty=False)
+        rec("退人②·软证落地（无改动收口→浮卡→y 软证收下·trace 如实记不冒充硬证）",
+            ok23a and done and done[-1]["verdict"] == "accept"
+            and done[-1]["evidence"].startswith("trace:软证")
+            and "软证" in flow and ui_state(sess.events) == "delivered")
+
+    # 24) 退人③预算越线·实测（budget_calls=1 两任务→第二任务越线→y 放行一次→收）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "esc3.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "e3", "source": "scripted"})
+
+        def _fx(url, headers, payload, timeout):
+            raw = ('{"path": "stubs/fix.py", "content": "x = 1\\n", '
+                   '"selfcheck": "语法自检过"}')
+            return {"choices": [{"message": {"content": raw}}],
+                    "usage": {"total_tokens": 32}}
+
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        wseat = cw.make_worker_seat("llm", lambda t: sess.append("hypothesis.progress",
+                                                                 {"note": t}),
+                                    policy_llm={"budget_calls": 1, "budget_tokens": 8000,
+                                                "timeout_seconds": 5},
+                                    transport=_fx, recordings_dir=Path(td) / "rec")
+        eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
+        sess.append("anchor.selected", {"ids": ["a1", "a2"], "stage": "handoff"})
+        plan = build_plan([{"id": "a1", "text": "件一", "tau": "code", "target": ""},
+                           {"id": "a2", "text": "件二", "tau": "code", "target": ""}])
+        sess.append("plan.built", {"plan": 1, "selected": ["a1", "a2"], **plan})
+        sess.append("plan.confirmed", {"plan": 1, "tasks": 2, "edges": 1, "by": "y"})
+        for t in plan["tasks"]:
+            sess.append("task.staged", {"plan": 1, "task": t["no"], "anchor": t["anchor"],
+                                        "text": t["text"], "tau": t["tau"],
+                                        "state": "T 位（干活循环即起）"})
+        eng.feed("y")                                # 任务 1 过；任务 2 越线 → ③浮卡
+        esc = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        ok24a = (ui_state(sess.events) == "escalate-wait" and esc
+                 and esc[-1]["trigger"] == "预算越线")
+        eng.feed("y")                                # 放行一次预算 → 任务 2 收
+        ans = [e["payload"] for e in sess.events if e["type"] == "escalate.answered"]
+        dones = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        rec("退人③·预算越线（budget_calls=1 两任务→第二任务浮卡→y 放行一次→两任务全收）",
+            ok24a and len(ans) == 1 and "放行一次预算" in ans[0]["note"]
+            and len(dones) == 2 and all(d["verdict"] == "accept" for d in dones)
+            and ui_state(sess.events) == "delivered")
+
+    # 25) 退人④重试尽·实测（恒坏提案→3 试机械红→浮卡；n 终判拒 / y 人力收下两路）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "esc4.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "e4", "source": "scripted"})
+        eng = _mkengine(td, sess, worker_prop={"path": "stubs/bad.py",
+                                               "content": "def f(:\n", "note": "坏提案"})
+        _plan1(sess, tau="code")
+        eng.feed("y")
+        retries = [e["payload"] for e in sess.events if e["type"] == "retry.counted"]
+        esc = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        ok25a = (len(retries) == cw.RETRY_MAX and esc
+                 and esc[-1]["trigger"] == "重试尽" and ui_state(sess.events) == "escalate-wait")
+        eng.feed("n")
+        done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        flow = render_stream(sess.events, width=100, plain=True, tty=False)
+        rec("退人④·重试尽（2 次重试如账→第 3 试浮卡→n 终判拒·attempts=3 如账）",
+            ok25a and done and done[-1]["verdict"] == "reject"
+            and done[-1]["attempts"] == 3 and "重试 1/2" in flow and "重试 2/2" in flow
+            and "重试尽" in flow and ui_state(sess.events) == "delivered")
+        # ④ y 路：人力收下末次提案（先照落地＋检查如实记——坏件检查红也如实记）
+        sess2 = Session(Path(td) / "esc4y.ndjson", clock=lambda: CLOCK)
+        sess2.append("session.opened", {"sid": "e4y", "source": "scripted"})
+        eng2 = _mkengine(td, sess2, worker_prop={"path": "stubs/bad.py",
+                                                 "content": "def f(:\n", "note": "坏提案"})
+        _plan1(sess2, tau="code")
+        eng2.feed("y")
+        eng2.feed("y")                               # 重试尽 → 人力收下
+        done2 = [e["payload"] for e in sess2.events if e["type"] == "task.done"]
+        rec("退人④·y 人力收下（末次提案照落地＋check:fail 如实记·人力背书不冒充绿）",
+            done2 and done2[-1]["verdict"] == "accept"
+            and "check:fail" in done2[-1]["evidence"] and "人力背书" in done2[-1]["evidence"])
+
+    # 26) 退人⑤隔离到期·实测（q 隔离带期限→期限过→浮卡→n 到期退＝ANC-05）
+    with tempfile.TemporaryDirectory() as td:
+        T0 = 1790000000.0
+        sess = Session(Path(td) / "esc5.ndjson", clock=lambda: T0)
+        sess.append("session.opened", {"sid": "e5", "source": "scripted"})
+        eng = _mkengine(td, sess, worker_prop={"path": "tests/final.py", "content": "x=1\n",
+                                               "note": "试闯考卷面"}, clock=lambda: T0)
+        _plan1(sess, tau="code")
+        eng.feed("y")                                # ① 浮卡
+        eng.feed("q")                                # 隔离（期限＝T0+72h）
+        done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        ok26a = (done and done[-1]["verdict"] == "quarantined"
+                 and "review" in done[-1] and "deadline" in done[-1]
+                 and ui_state(sess.events) == "delivered")
+        # 断线重开（钟前移到期限后）：续跑即浮 ⑤
+        eng_late = _mkengine(td, sess, worker_prop=None, clock=lambda: T0 + 80 * 3600)
+        eng_late.resume()
+        esc = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        ok26b = (esc and esc[-1]["trigger"] == "隔离到期"
+                 and ui_state(sess.events) == "escalate-wait")
+        eng_late.feed("n")                           # 到期退（ANC-05）
+        done2 = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        rec("退人⑤·隔离到期（q 带期限→期限过浮卡→n 到期退＝ANC-05 过期即退）",
+            ok26a and ok26b and done2[-1]["verdict"] == "reject"
+            and "ANC-05" in done2[-1]["reason"])
+
+    # 27) 退人触发闭集·越集必拒＋干活人闭集
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "closed.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "cl", "source": "scripted"})
+        eng = _mkengine(td, sess)
+        try:
+            eng.runner()._surface("瞎编的触发", "x", 1)
+            rec("退人·触发面闭集越集必拒（fail-closed）", False, "未拒")
+        except cw.WorkerError:
+            rec("退人·触发面闭集越集必拒（fail-closed）", True)
+        try:
+            cw.make_worker_seat("vibe", lambda _t: None)
+            rec("干活人·席位闭集越集必拒", False, "未拒")
+        except cw.WorkerError:
+            rec("干活人·席位闭集越集必拒", True)
+
+    # 28) 自动收/自动退/重试（队列演员：坏→好；自动收恰一行）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "auto.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "au", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        wseat = cw.WorkerSeat(
+            _QueueWorker([{"path": "stubs/b1.py", "content": "def f(:\n", "note": "坏"},
+                          {"path": "stubs/b1.py", "content": "x = 1\n", "note": "好"}]),
+            cw.ScriptedWorker(),
+            lambda t: sess.append("hypothesis.progress", {"note": t}))
+        eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
+        _plan1(sess, tau="code")
+        eng.feed("y")
+        vas = [e["payload"] for e in sess.events if e["type"] == "verdict.auto"]
+        done = next(e["payload"] for e in sess.events if e["type"] == "task.done")
+        flow = render_stream(sess.events, width=100, plain=True, tty=False)
+        n_checked = sum(1 for ln in flow.splitlines() if "机械红" in ln)
+        n_ok = sum(1 for ln in flow.splitlines() if "检查绿" in ln)
+        rec("自动退/收·机械红自动拒＋重试（队列演员坏→好：reject→retry→accept·2 试·各恰一行）",
+            [v["verdict"] for v in vas] == ["reject", "accept"]
+            and done["attempts"] == 2 and done["evidence"] == "check:pass"
+            and n_checked == 1 and n_ok == 1 and "（2 试）" in flow)
+
+    # 29) 检查执法·τ 对应（code py_compile／test 名带 test 真跑／doc 存在非空）＝check 硬证
+    #     （chat_entry.py 本体不得含测试函数定义样／单测框架字样——否则剧本演员回附本体时误触可跑面）
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        ws = root / ".chat-work" / "s9"
+        ex = cw.Executor(root, ws)
+        (ws / "stubs").mkdir(parents=True)
+        (ws / "stubs" / "probe_ok.py").write_text(
+            "def probe_ok():\n    assert True\nprobe_ok()\nprint('ok-ran')\n", encoding="utf-8")
+        (ws / "stubs" / "test_bad.py").write_text(
+            "def probe_bad():\n    assert False\nprobe_bad()\n", encoding="utf-8")
+        (ws / "notes").mkdir(parents=True)
+        (ws / "notes" / "d.md").write_text("# 文\n", encoding="utf-8")
+        (ws / "notes" / "empty.md").write_text("", encoding="utf-8")
+        ev_code = ex.check("code", "stubs/probe_ok.py")
+        ev_not_run = ex.check("test", "stubs/probe_ok.py")   # 名不带 test 且无触发词＝只编译
+        ev_test_ok = ex.check("test", "stubs/probe_ok.py")
+        ev_test_bad = ex.check("test", "stubs/test_bad.py")  # 名带 test＝真跑（断言败→红）
+        ev_doc = ex.check("doc", "notes/d.md")
+        ev_doc_empty = ex.check("doc", "notes/empty.md")
+        rec("检查执法·τ 对应（code=py_compile；test=compile＋名带 test 真跑〔尾部进硬证〕；doc=存在非空）",
+            ev_code["kind"] == "check" and ev_code["verdict"] == "pass"
+            and "py_compile" in ev_code["command"] and ev_code["exit"] == 0
+            and ev_not_run["command"].count("py_compile") == 1 and "；" not in ev_not_run["command"]
+            and ev_test_ok["verdict"] == "pass"
+            and ev_test_bad["verdict"] == "fail" and ev_test_bad["exit"] == 1
+            and "AssertionError" in ev_test_bad["tail"]
+            and ev_doc["verdict"] == "pass" and ev_doc_empty["verdict"] == "fail")
+
+    # 30) --live 真写＋before 哈希；隔离面真仓零写入
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "repo"
+        root.mkdir()
+        (root / "app.py").write_text("x = 1\n", encoding="utf-8")
+        sess = Session(Path(td) / "live.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "lv", "source": "scripted"})
+        eng = _mkengine(td, sess, worker_prop={"path": "app.py", "content": "x = 2\n",
+                                               "note": "改值"}, live=True, root=root)
+        _plan1(sess, tau="code", target="app.py")
+        eng.feed("y")
+        ex = [e["payload"] for e in sess.events if e["type"] == "edit.executed"]
+        rec("--live·真写＋写前 before 哈希留档（真仓改值、before/after 如账）",
+            ex and ex[-1]["live"] is True and ex[-1]["before_sha"] == cw.cp.sha16("x = 1\n")
+            and ex[-1]["after_sha"] == cw.cp.sha16("x = 2\n")
+            and (root / "app.py").read_text(encoding="utf-8") == "x = 2\n")
+        # 隔离面（缺省）：真仓只读，写只落工作区镜像
+        root2 = Path(td) / "repo2"
+        root2.mkdir()
+        (root2 / "app.py").write_text("x = 1\n", encoding="utf-8")
+        sess2 = Session(Path(td) / "iso.ndjson", clock=lambda: CLOCK)
+        sess2.append("session.opened", {"sid": "iso", "source": "scripted"})
+        eng2 = _mkengine(td, sess2, worker_prop={"path": "app.py", "content": "x = 2\n",
+                                                 "note": "改值"}, root=root2)
+        _plan1(sess2, tau="code", target="app.py")
+        eng2.feed("y")
+        ex2 = [e["payload"] for e in sess2.events if e["type"] == "edit.executed"]
+        rec("隔离面·缺省不 live（真仓零写入、只写工作区镜像＝不可信提案底线）",
+            ex2 and ex2[-1]["live"] is False and ex2[-1]["workspace"] == ".chat-work/iso"
+            and (root2 / "app.py").read_text(encoding="utf-8") == "x = 1\n"
+            and (root2 / ".chat-work" / "iso" / "app.py").read_text(encoding="utf-8") == "x = 2\n")
+
+    # 31) 上下文装配·量面进事件（全文/截断/无落点摘要/已否案/后置条款）
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        big = root / "big.py"
+        big.write_text("\n".join(f"l{i} = {i}" for i in range(2500)) + "\n", encoding="utf-8")
+        task = {"no": 1, "anchor": "a1", "text": "改 big.py", "tau": "code", "target": "big.py"}
+        ctx = cw.assemble_context(task, events=[], plan=None,
+                                  rejected_cases=REJECTED_CASES, root=root)
+        ok31a = (ctx["source"] == "target-file" and ctx["truncated"] is True
+                 and ctx["lines"] == cw.MAX_CTX_LINES and "（截断）" in ctx["text"]
+                 and "改测试断言" in ctx["text"])       # 已否案清单附上
+        task2 = {"no": 2, "anchor": "a2", "text": "给 demo.py 修 bug 顺带写说明", "tau": "code",
+                 "target": ""}
+        (root / "demo.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
+        ctx2 = cw.assemble_context(task2, events=[], plan=None,
+                                   rejected_cases=REJECTED_CASES, root=root)
+        plan2 = {"tasks": [], "edges": [{"from": 1, "to": 2, "pair": "code→code",
+                                         "pre": "前置：上游改动已落", "post": "后置：本项改动对应测试绿"}]}
+        ctx3 = cw.assemble_context(task2, events=[], plan=plan2,
+                                    rejected_cases=REJECTED_CASES, root=root)
+        rec("上下文·落点全文 2000 行截断记档／无落点任务句探针带出 demo.py／后置条款附上",
+            ok31a and ctx2["source"] == "text-probe" and "return a - b" in ctx2["text"]
+            and "后置：本项改动对应测试绿" in ctx3["text"])
+
+    # 32) 干活人缺席回退（无端点→剧本顶位一行进流＋粘滞）
+    with tempfile.TemporaryDirectory() as td:
+        _prev_off = _os.environ.get("SIH_EYE_OFFLINE")
+        _os.environ["SIH_EYE_OFFLINE"] = "1"
+        try:
+            sess = Session(Path(td) / "wabs.ndjson", clock=lambda: CLOCK)
+            sess.append("session.opened", {"sid": "wa", "source": "scripted"})
+            seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                  lambda t: sess.append("hypothesis.progress", {"note": t}))
+            wseat = cw.make_worker_seat(
+                "llm", lambda t: sess.append("hypothesis.progress", {"note": t}),
+                recordings_dir=Path(td) / "rec")
+            eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
+            _plan1(sess)
+            eng.feed("y")
+            notes = [e["payload"].get("note", "") for e in sess.events
+                     if e["type"] == "hypothesis.progress" and "干活人缺席" in
+                     e["payload"].get("note", "")]
+            done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+            rec("干活人·缺席回退（无端点→剧本顶位·一行进流·任务照收＝probe 不瘫精神）",
+                len(notes) == 1 and "端点未配置" in notes[0]
+                and wseat.absent_reason == "端点未配置"
+                and done and done[-1]["verdict"] == "accept")
+        finally:
+            if _prev_off is None:
+                _os.environ.pop("SIH_EYE_OFFLINE", None)
+            else:
+                _os.environ["SIH_EYE_OFFLINE"] = _prev_off
+
+    # 33) 治理静默·循环机械事件只进账不进流（无声≠无痕）
+    with tempfile.TemporaryDirectory() as td:
+        led = _build_scenario(Path(td), CLOCK)
+        evs = Session(led).events
+        silent_types = ("task.started", "ctx.assembled", "edit.proposed", "edit.vetted",
+                        "edit.executed", "evidence.checked", "retry.counted")
+        flow = render_stream(evs, width=100, plain=False, tty=False)
+        ok33 = (all(e["type"] in EVENT_TYPES for e in evs if e["type"] in silent_types)
+                and sum(1 for e in evs if e["type"] in silent_types) >= 4 * 6
+                and "ctx.assembled" not in flow and "edit.proposed" not in flow
+                and sum(1 for ln in flow.splitlines() if "检查绿" in ln) == 4)
+        rec("治理静默·循环机械事件全进账零进流（自动收每任务恰一行·无声≠无痕）", ok33)
+
+    # 34) 交付卡三档渲染（n/m·逐任务证据链·已否复用·工作区）
+    with tempfile.TemporaryDirectory() as td:
+        led = _build_scenario(Path(td), CLOCK)
+        evs = Session(led).events
+        d = cw.delivery_data(evs)
+        b100 = render_delivery_card(d, width=100, plain=False, tty=True)
+        b80 = render_delivery_card(d, width=80, plain=False, tty=True)
+        b40 = render_delivery_card(d, width=40, plain=False, tty=True)
+        bf = render_delivery_card(d, width=100, plain=False, tty=False)
+        rows_ok = all(f"T{r['no']}" in b100 and r["evidence"] in b100 for r in d["rows"])
+        rec("交付卡·三档渲染（≥100 盒型／70–99 紧凑／<70 窄行；4/4·check:pass·工作区行）",
+            d["n"] == 4 and d["m"] == 4 and d["reuse"] == 0
+            and d["workspace"] == ".chat-work/" + format(int(CLOCK), "x")
+            and "┌" in b100 and rows_ok and ".chat-work" in b100
+            and "┌" not in b80 and "交付卡" in b80
+            and "┌" not in b40 and "T1" in b40 and "check:pass" in b40
+            and "┌" not in bf and "工作区" in bf)
+
+    # 35) LlmWorker 库件面（出口形/越形缺席/录音面续用/预算自守——transport 注入离线）
+    with tempfile.TemporaryDirectory() as td:
+        calls = {"n": 0}
+
+        def _fx(url, headers, payload, timeout):
+            calls["n"] += 1
+            raw = ('{"path": "stubs/w.py", "content": "y = 2\\n", "selfcheck": "自检过"}')
+            return {"choices": [{"message": {"content": raw}}],
+                    "usage": {"total_tokens": 40}}
+
+        w = cw.LlmWorker(policy_llm={"budget_calls": 2, "budget_tokens": 100},
+                         transport=_fx, recordings_dir=Path(td) / "rec")
+        prop = w.work({"no": 1, "tau": "code", "anchor": "a1", "text": "t",
+                       "target": ""}, {"text": "ctx"})
+        recs = sorted((Path(td) / "rec").glob("*.json"))
+        rh = "rh:" + recs[0].stem if recs else ""
+        ok35a = (prop["path"] == "stubs/w.py" and prop["content"] == "y = 2\n"
+                 and calls["n"] == 1 and rh and cw.cp.verify_recording(rh, Path(td) / "rec") == []
+                 and json.loads(recs[0].read_text(encoding="utf-8"))["proposer"] == "chat-worker")
+
+        def _fx_bad(url, headers, payload, timeout):
+            return {"choices": [{"message": {"content": "不是 JSON"}}], "usage": {}}
+
+        w2 = cw.LlmWorker(policy_llm={"budget_calls": 2, "budget_tokens": 100},
+                          transport=_fx_bad, recordings_dir=Path(td) / "rec2")
+        try:
+            w2.work({"no": 1, "tau": "code", "anchor": "a1", "text": "t", "target": ""},
+                    {"text": "ctx"})
+            ok35b = False
+        except cw.ProposerAbsent as e:
+            ok35b = e.reason == "响应不合形"
+        w3 = cw.LlmWorker(policy_llm={"budget_calls": 1, "budget_tokens": 100},
+                          transport=_fx, recordings_dir=Path(td) / "rec3")
+        w3.work({"no": 1, "tau": "code", "anchor": "a1", "text": "t", "target": ""},
+                {"text": "ctx"})
+        try:
+            w3.work({"no": 2, "tau": "code", "anchor": "a2", "text": "t", "target": ""},
+                    {"text": "ctx"})
+            ok35c = False
+        except cw.ProposerAbsent as e:
+            ok35c = e.reason == "预算上限"
+        rec("干活人库件·出口形/越形缺席/录音面续用/预算自守（chat-worker 录音哈希自洽）",
+            ok35a and ok35b and ok35c)
+
+    # 36) 断线重入·提案正文不在场（fresh Runner 续跑→机械红退一试重起，不猜正文）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "reentry.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "re", "source": "scripted"})
+        _plan1(sess, tau="code")
+        # 模拟中断在「提案已入账、判定未落」（进程死在收表前——正文只在引擎内存）
+        sess.append("task.started", {"plan": 1, "task": 1, "tau": "code", "target": "",
+                                     "attempt": 1})
+        sess.append("ctx.assembled", {"task": 1, "attempt": 1, "source": "no-target",
+                                      "lines": 0, "chars": 10, "truncated": False,
+                                      "ctx_sha": "ab"})
+        sess.append("edit.proposed", {"task": 1, "attempt": 1, "path": "stubs/z.py",
+                                      "sha": cw.cp.sha16("z = 1\n"), "bytes": 7,
+                                      "note": "断前提案", "via": "fixture"})
+        # 断线重开：新引擎新 Runner（正文内存丢失）→ 不猜正文，机械红退一试重起
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda t: sess.append("hypothesis.progress", {"note": t}))
+        wseat = cw.WorkerSeat(_QueueWorker([
+            {"path": "stubs/z.py", "content": "z = 2\n", "note": "重提"}]),
+            cw.ScriptedWorker(),
+            lambda t: sess.append("hypothesis.progress", {"note": t}))
+        eng2 = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
+        eng2.resume()
+        vas = [e["payload"] for e in sess.events if e["type"] == "verdict.auto"]
+        done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
+        rec("断线重入·正文丢失不猜（机械红如实记→重试重起→新提案照收）",
+            any("断线重入" in v.get("reason", "") for v in vas)
+            and done and done[-1]["verdict"] == "accept"
+            and (Path(td) / ".chat-work" / "re" / "stubs" / "z.py").is_file())
 
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:
@@ -1508,7 +2206,8 @@ def selftest() -> int:
 # ─────────────────────────────────────────────────────────────────────────
 def _usage() -> int:
     print("用法：chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] "
-          "[--decomposer scripted|llm|deep] | --selftest", file=sys.stderr)
+          "[--decomposer scripted|llm|deep] [--worker llm|scripted] [--workspace <目录>] "
+          "[--live] | --selftest", file=sys.stderr)
     print(json.dumps({"tool": TOOL, "status": "usage", "detail": "chat_entry.py",
                       "forms_pending": []}, ensure_ascii=False))
     return 2
@@ -1518,6 +2217,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--selftest"]:
         return selftest()
     ledger, width, plain, decomposer = Path("chat-session.ndjson"), None, False, "scripted"
+    worker, workspace, live = "llm", None, False
     i = 0
     try:
         while i < len(argv):
@@ -1535,13 +2235,24 @@ def main(argv: list[str]) -> int:
                 decomposer = argv[i].strip().lower()
                 if decomposer not in DECOMPOSER_NAMES:
                     return _usage()
+            elif a == "--worker":
+                i += 1
+                worker = argv[i].strip().lower()
+                if worker not in WORKER_NAMES:
+                    return _usage()
+            elif a == "--workspace":
+                i += 1
+                workspace = argv[i]
+            elif a == "--live":
+                live = True
             else:
                 return _usage()
             i += 1
     except (IndexError, ValueError):
         return _usage()
     try:
-        return run_loop(ledger, width=width, plain=plain, decomposer=decomposer)
+        return run_loop(ledger, width=width, plain=plain, decomposer=decomposer,
+                        worker=worker, workspace=workspace, live=live)
     except SessionError as e:
         print(json.dumps({"tool": TOOL, "status": "reject", "detail": str(e),
                           "forms_pending": []}, ensure_ascii=False))

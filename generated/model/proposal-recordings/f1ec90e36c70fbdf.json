@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:49fa37a42ec14b7e",
+  "raw": "{\"path\": \"demo.py\", \"content\": \"def add(a, b):\\n    return a + b\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    print(\\\"1+2 =\\\", add(1, 2))\\n\", \"selfcheck\": \"把 add 中的减号改为加号，保留原有结构与示例输出，未改动任何测试断言。\"}",
+  "response_hash": "rh:f1ec90e36c70fbdf",
+  "task": 1,
+  "usage_tokens": 347
+}

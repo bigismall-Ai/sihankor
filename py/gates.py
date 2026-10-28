@@ -35,8 +35,9 @@ stdout 末行输出单行 JSON。
  19. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
               RUL context-assembler）
  20. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
- 21. 聊天口    chat-entry --selftest（锚点工作台 3a：拆解全链／编辑四操作／规划器边契约／
-              三档渲染／同账重放同流字节／缺席回退／@1 老账兼容重放；RUL chat-entry-mvp1）
+ 21. 聊天口    chat-entry --selftest（锚点工作台＋干活循环 3b：拆解全链／编辑四操作／规划器
+              边契约／五触发退人闭集／自动收退重试／白名单与 --live／检查执法硬证／
+              交付卡三档／@1 老账兼容重放；RUL chat-entry-mvp1）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。

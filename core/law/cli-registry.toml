@@ -213,6 +213,6 @@ note = "门「意图链」（--selftest）"
 [[cli]]
 name = "chat-entry"
 path = "py/chat_entry.py"
-usage = "人机交互入口 3a（chat_entry）——锚点工作台：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划；流＝会话账投影。"
+usage = "人机交互入口 3b（chat_entry）——锚点工作台＋干活循环：对话输意图→拆解判同归一成锚点（可改/删/加）→按选中锚点任务规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；流＝会话账投影。"
 in_gates = true
 note = "门「聊天口」（--selftest）"
