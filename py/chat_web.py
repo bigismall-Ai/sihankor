@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）。
+"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（LLM 判官、缺席退句末问号启发），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。
 三栏版（左导航·中展示·右聊天侧栏；桌面宽度优先）：
     左＝组织架构（只读席位树：主编排 G 席·GLM-5.3／拆解 proposer·按会话实际／执行 worker·
         按会话实际／语义眼 c7tower·启动时本地探测在线/离线，拿不到标未配置）＋项目列表
@@ -365,6 +365,12 @@ def web_blocks(events: list[dict]) -> list[dict]:
             blocks.append({"kind": "chain", "text": str(p.get("note", ""))})
         elif t == "query.answered":
             blocks.append({"kind": "query", "answer": str(p.get("answer", ""))})
+        elif t == "intent.routed":                     # 问句分流批：分流一行进流
+            went = ("走答问路径" if p.get("kind") == "question" else "照旧拆解")
+            blocks.append({"kind": "chain",
+                           "text": f"意图分流：{p.get('kind')}（{went}·判官 {p.get('via')}）"})
+        elif t == "query.answered.llm":                 # 问句分流批：答问卡（问答员）
+            blocks.append({"kind": "query", "answer": str(p.get("answer", "")), "llm": True})
         elif t == "anchor.merged":
             blocks.append({"kind": "chain",
                            "text": f"判同合并：{p.get('dropped')} 并入 {p.get('kept')}——{p.get('why', '')}"})
@@ -848,10 +854,11 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
         judger = ce.TowerJudger(threshold=mem.match_threshold,
                                 note_sink=lambda text: sess.append("hypothesis.progress",
                                                                    {"note": text}), **kw)
+    answerer = ce.LlmAnswerer(budget=budget) if cfg.decomposer == "llm" else None   # 问句分流批
     engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=wseat,
                            root=Path(cfg.root) if cfg.root else None,
                            workspace=cfg.workspace, live=cfg.live, clock=clock,
-                           judger=judger, memory=mem, mode=cfg.mode)
+                           judger=judger, memory=mem, mode=cfg.mode, answerer=answerer)
     return sess, engine
 
 
@@ -1312,7 +1319,7 @@ function blockHtml(b){
    case "open":return '<div class="banner">— 会话开启 ui-session@3 · sid '+esc(b.sid)+' · 拆解源 '+esc(b.source)+' · 干活 '+esc(b.worker||"—")+' · 档位 '+esc(b.mode||"guided")+' —</div>';
    case "close":return '<div class="banner">— 会话关闭（页面＝账投影，重开即重放本账）—</div>';
    case "intent":return '<div class="bubble me">'+esc(b.text)+'</div>';
-   case "query":return '<div class="bubble sys">答 ▸ '+esc(b.answer)+'</div>';
+   case "query":return '<div class="bubble sys">答 ▸ '+(b.llm?"（问答员）":"")+esc(b.answer)+'</div>';
    case "chain":return '<div class="chain'+(b.me?" me":"")+'">'+(b.me?"你 ▸ ":"链 ▸ ")+esc(b.text)+"</div>";
    case "task":return '<div class="trow">⏸ T'+b.no+" ["+esc(b.tau)+"] "+esc(b.text)+"</div>";
    case "verdict":return '<div class="verdict '+(b.ok?"ok":"bad")+'">'+(b.ok?"✔ ":"✖ ")+esc(b.text)+"</div>";
@@ -1450,12 +1457,12 @@ def selftest() -> int:
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
 
-    # 1) TUI 70 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
+    # 1) TUI 74 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 70 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 70 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 74 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 74 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
@@ -1717,6 +1724,34 @@ def selftest() -> int:
                    and st2["counts"]["accept"] == 1)
             rec("档位·semi 端到端（输入停工作台一停〔活卡在投影〕；交规划即自动确认"
                 "by=auto:semi 零第二停到交付）", okA and okB)
+        finally:
+            srv.server_close()
+
+    # 8e) 问句分流端到端（问句分流批）：scripted 面（判官不在场→句末问号启发）问句→
+    #     答问路径不出任务（右栏答问卡＋分流行进流、无锚点无计划）；关键词问答照旧无分流行
+    with tempfile.TemporaryDirectory() as td:
+        _, host, srv, base = start(td)
+        try:
+            post(base + "/api/input", {"text": "你能帮我做什么？"})
+            st = json.loads(get(base + "/api/state")[1])
+            led = Path(td) / "web-session.ndjson"
+            types = [e["type"] for e in ce.Session(led).events]
+            chat_txt = "".join(b.get("text", "") + b.get("answer", "")
+                               for b in st["blocks"] if b["kind"] in ("query", "chain"))
+            ok8e = (st["state"] == "idle"                        # 不进流水线：态留对话
+                    and "intent.routed" in types and "query.answered" in types
+                    and not any(t in types for t in ("anchor.derived", "plan.built",
+                                                     "task.staged"))
+                    and any(b["kind"] == "query" and "问答员缺席" in b["answer"]
+                            for b in st["blocks"])
+                    and "意图分流：question（走答问路径·判官 heuristic）" in chat_txt
+                    and st["workbench"]["anchors"] == [])
+            post(base + "/api/input", {"text": "帮助"})          # 关键词问答照旧（无分流行）
+            st2 = json.loads(get(base + "/api/state")[1])
+            n_route2 = sum(1 for e in ce.Session(led).events if e["type"] == "intent.routed")
+            ok8e = ok8e and n_route2 == 1 and st2["state"] == "idle"
+            rec("问句分流·Web 端到端（问句→intent.routed question＋absent 答问卡进右栏·"
+                "零锚点零计划态留 idle；关键词问答照旧不走分流）", ok8e)
         finally:
             srv.server_close()
 

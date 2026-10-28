@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-answerer",
+  "query_hash": "qh:aeb424aa26850729",
+  "raw": "我可以按“锚点工作台”的流程协作：你先用对话说出意图，我协助把意图拆解为锚点（你可以修改、删除或补充，系统会自动合并相同意图，默认剔除被否定的同案，但可以恢复），再按你选中的锚点做规划，等你确认后自动执行。这个仓自述里的“这是什么仓”正文目前为空，因此我不清楚仓库的具体业务和细节；你可以在会话里补上目标或上下文，我再据此帮你梳理和推进。",
+  "response_hash": "rh:c9a490b6909b4626",
+  "usage_tokens": 398
+}

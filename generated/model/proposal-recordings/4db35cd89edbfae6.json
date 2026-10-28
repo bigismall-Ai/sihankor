@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:b6c12d931e1ab1fa",
+  "raw": "{\"intent_kind\": \"task\", \"items\": [{\"text\": \"在 docs/ 下撰写一份说明文档，讲清功能怎么用、参数与注意事项，方便读者上手\", \"target\": \"\", \"tau\": \"doc\"}]}",
+  "response_hash": "rh:4db35cd89edbfae6",
+  "usage_tokens": 949
+}

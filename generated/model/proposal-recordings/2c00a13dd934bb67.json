@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-answerer",
+  "query_hash": "qh:614f569c6e91699b",
+  "raw": "{\"answer\": \"我能按这个仓的自述面答问：说清这仓是什么（数学模型驱动范式的法源与执法面）、今日现数（153 条公式身份、160 条材料断言、47 件裁定、17 张铭牌、21 道门、29 件 CLI 加 1 行 runtime 指针），以及命令面怎么走——统一入口是 python3 py/sih.py <名>，从除漏跑到提交门、自报、装配、意图链、聊天口都能一条条点。聊天口五步流是：对话输意图 → 拆解判同归一成锚点（可改/删/加，已否同案默认剔除可救回）→ 按选中锚点规划 → 确认即自动干活；治理静默，只有退人触发面才打扰，流＝本会话账的投影。我是问答员（不可信通道），只依据自述面作答，不编造未提之事，也不动任何文件；要真干活请走那边的入口或命令面。\", \"meta\": \"不可信通道·只读答问\"}",
+  "response_hash": "rh:2c00a13dd934bb67",
+  "usage_tokens": 2722
+}

@@ -10,10 +10,14 @@
     先例）＋剧本演员保底（ScriptedWorker，缺席回退先例：顶位＋一行进流＋粘滞）。
   Executor（执行器，安全优先）——工作区隔离缺省（文件写 .chat-work/<sid>/、检查在
     工作区跑，真仓路径只读）；--live 旗才允许写真仓（写前逐文件记 before 哈希）；
-    收表执法（路径白名单外→退人①受保护面；.py 内容 lint＝py_compile→红自动拒）；
-    检查执法按 τ（code→py_compile；test→py_compile＋可跑测试文件跑之〔超时 60s〕；
-    config→toml 解析（非 .toml 退存在且非空）；doc→存在且非空）——命令、退出码、
-    输出尾部进事件＝check 型硬证（ANC-08/09：证据分型闭集、证据件必带种类）。
+    收表执法（路径白名单外→退人①受保护面；.py 内容 lint＝py_compile→红自动拒；
+    非 .py 不跑 py_compile——check 与 vet 同规）；
+    检查执法按落点扩展名族选型（问句分流批修正＝τ 与落点文件类型不校对：.py→
+    py_compile〔名带 test 或内容含测试框架字样再加真跑，超时 60s〕；.toml→toml 机械
+    解析；.md/.txt/.rst/无扩展名及其余扩展名→存在且非空）——τ 只作规划排序用，不进
+    执法面；τ 与扩展名族不符时按扩展名执法并在 evidence.checked 里记 tau_corrected
+    （原 τ→实际执法型），不判红不重试——命令、退出码、输出尾部进事件＝check 型硬证
+    （ANC-08/09：证据分型闭集、证据件必带种类）。
 
 治理静默＋退人触发面闭集（规格⑤执法面，五值；与 chat_entry 事件词表注释同批冻结）：
     受保护面（①真仓写入非 --live〔绝对路径／越级路径即真仓写入面〕／路径在保护清单
@@ -59,6 +63,14 @@ RETRY_MAX = 2                       # 机械红重试上限（首试之外再试
 QUARANTINE_HOURS = 72               # 隔离期限（ANC-05 带复核与期限；照 @1 卡先例 72h）
 CHECK_TIMEOUT = 60                  # 可跑测试文件超时（秒）
 TAIL_LEN = 200                      # 硬证输出尾部截长
+
+# 检查执法选型（问句分流批修正）：执法按落点扩展名族选型，τ 只作规划排序用——
+# .py→code 族（py_compile；看着像测试文件再真跑）／.toml→config 族（机械解析）／
+# 其余（.md/.txt/.rst/无扩展名/他扩展名）→doc 族（存在且非空）。τ 与扩展名族不符时
+# 按扩展名执法＋证据记 tau_corrected（原 τ→实际执法型），不判红不重试（与 vet 的
+# 「非 .py 不跑 py_compile」同规对齐）。
+ENFORCE_OF_EXT = {"py": "code", "toml": "config"}
+ENFORCE_OF_TAU = {"code": "code", "test": "code", "config": "config", "doc": "doc"}
 
 # 退人触发面闭集（五值；写进 chat_entry 事件词表注释同批冻结）
 ESCALATE_TRIGGERS = ("受保护面", "软证落地", "预算越线", "重试尽", "隔离到期")
@@ -426,8 +438,10 @@ class Executor:
                 "after_sha": cp.sha16(content), "workspace": ws_rel}
 
     def check(self, tau: str, path: str) -> dict:
-        """检查执法（τ 对应）：真跑命令，命令＋退出码＋输出尾部＝check 型硬证。
-        命令面用相对路径（cwd＝工作区/真仓）——账面字节确定（绝对路径随机器漂移）。"""
+        """检查执法（按落点扩展名族选型，问句分流批修正）：真跑命令，命令＋退出码＋
+        输出尾部＝check 型硬证；τ 与扩展名族不符时附 tau_corrected（原 τ→实际执法型）
+        ——按扩展名执法不判红不重试。命令面用相对路径（cwd＝工作区/真仓）——账面
+        字节确定（绝对路径随机器漂移）。"""
         ws = self.root if self.live else self.workspace
         py = sys.executable
 
@@ -444,30 +458,33 @@ class Executor:
                 return {"kind": "check", "verdict": "fail", "command": " ".join(cmd),
                         "exit": -1, "tail": (f"超时 {timeout}s；" + out)[-TAIL_LEN:]}
 
-        if tau in ("doc", "config") and not (tau == "config" and str(path).endswith(".toml")):
-            return run([py, "-c",
-                        "import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) > 0 else 1)",
-                        path])
-        if tau == "config":                      # .toml：机械解析
-            return run([py, "-c", "import tomllib,sys; tomllib.load(open(sys.argv[1], 'rb'))",
-                        path])
-        # code / test：py_compile 起步（硬证）；test 另跑可跑测试文件（超时 60s）
-        first = run([py, "-m", "py_compile", path])
-        if tau != "test" or first["verdict"] != "pass":
-            return first
-        try:
-            content = (ws / path).read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            return first
-        if not (Path(path).name.startswith("test") or "def test_" in content
-                or "unittest" in content):
-            return first
-        second = run([py, path])
-        return {"kind": "check",
-                "verdict": "pass" if (first["verdict"] == "pass" and second["verdict"] == "pass")
-                else "fail",
-                "command": f"{first['command']}；{second['command']}", "exit": second["exit"],
-                "tail": (first["tail"] + "｜" + second["tail"])[-TAIL_LEN:]}
+        ext = Path(str(path)).suffix.lower().lstrip(".")
+        enforce = ENFORCE_OF_EXT.get(ext, "doc")       # 扩展名族→执法型（缺省 doc 族）
+        if enforce == "config":                        # .toml：机械解析
+            ev = run([py, "-c", "import tomllib,sys; tomllib.load(open(sys.argv[1], 'rb'))",
+                      path])
+        elif enforce == "doc":                         # 文档族（.md/.txt/.rst/无扩展名…）：存在且非空
+            ev = run([py, "-c",
+                      "import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) > 0 else 1)",
+                      path])
+        else:                                          # code 族（.py）：py_compile 起步（硬证）
+            ev = first = run([py, "-m", "py_compile", path])
+            if first["verdict"] == "pass":
+                try:
+                    content = (ws / path).read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    content = ""
+                if Path(path).name.startswith("test") or "def test_" in content \
+                        or "unittest" in content:      # 看着像测试文件＝真跑（超时 60s）
+                    second = run([py, path])
+                    ev = {"kind": "check",
+                          "verdict": "pass" if second["verdict"] == "pass" else "fail",
+                          "command": f"{first['command']}；{second['command']}",
+                          "exit": second["exit"],
+                          "tail": (first["tail"] + "｜" + second["tail"])[-TAIL_LEN:]}
+        if ENFORCE_OF_TAU.get(str(tau), "code") != enforce:
+            ev["tau_corrected"] = f"{tau}→{enforce}"   # τ 纠偏留痕（不判红不重试）
+        return ev
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -655,6 +672,18 @@ class Runner:
         return ctx
 
     # —— 收表→执行→检查→判定（一段机械流；①放行后续跑同路）——
+    def _record_check(self, no: int, attempt: int, tau: str, path: str) -> dict:
+        """检查执法落账（evidence.checked）：命令＋退出码＋输出尾部＝check 硬证；τ 与
+        落点扩展名族不符时附 tau_corrected（原 τ→实际执法型，问句分流批——不判红）。"""
+        ev = self.executor.check(tau, path)
+        payload = {"task": no, "attempt": attempt, "kind": ev["kind"],
+                   "verdict": ev["verdict"], "command": ev["command"],
+                   "exit": ev["exit"], "tail": ev["tail"]}
+        if ev.get("tau_corrected"):
+            payload["tau_corrected"] = ev["tau_corrected"]
+        self.sess.append("evidence.checked", payload)
+        return ev
+
     def _vet_execute_check(self, task: dict, attempt: int) -> None:
         no = task["no"]
         win = self._win()
@@ -696,11 +725,7 @@ class Runner:
                          {"task": no, "attempt": attempt, "path": prop["path"],
                           "live": ex["live"], "before_sha": ex["before_sha"],
                           "after_sha": ex["after_sha"], "workspace": ex["workspace"]})
-        ev = self.executor.check(task["tau"], prop["path"])
-        self.sess.append("evidence.checked",
-                         {"task": no, "attempt": attempt, "kind": ev["kind"],
-                          "verdict": ev["verdict"], "command": ev["command"],
-                          "exit": ev["exit"], "tail": ev["tail"]})
+        ev = self._record_check(no, attempt, task["tau"], prop["path"])
         if ev["verdict"] == "pass":
             self.sess.append("verdict.auto",
                              {"task": no, "attempt": attempt, "verdict": "accept",
@@ -825,11 +850,7 @@ class Runner:
                              {"task": no, "attempt": attempt, "path": prop["path"],
                               "live": ex["live"], "before_sha": ex["before_sha"],
                               "after_sha": ex["after_sha"], "workspace": ex["workspace"]})
-            ev = self.executor.check(task["tau"], prop["path"])
-            self.sess.append("evidence.checked",
-                             {"task": no, "attempt": attempt, "kind": ev["kind"],
-                              "verdict": ev["verdict"], "command": ev["command"],
-                              "exit": ev["exit"], "tail": ev["tail"]})
+            self._record_check(no, attempt, task["tau"], prop["path"])
         self.sess.append("task.done",
                          {"task": no, "verdict": "accept",
                           "attempts": self.attempts_of(no),
