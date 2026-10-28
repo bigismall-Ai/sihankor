@@ -13,7 +13,7 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
 - core/law/：agents-template.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、intent-chain-params.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：9 本模型书＋_material/
-- py/：25 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- py/：26 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
@@ -29,16 +29,16 @@
 
 - 公式身份：153 条（generated/model/identities.tsv）
 - 材料断言：160 条（core/mathematical-model/_material/claims.toml）
-- 裁定：46 件（core/law/rulings/）
-- 铭牌：15 张——被组件引用＋值守面之外无人盯即红；声明值守 8 张（gate 7／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：20 道（py/gates.py GATES 现数）
-- CLI：26 件仓内（被门引 20 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
+- 裁定：47 件（core/law/rulings/）
+- 铭牌：16 张——被组件引用＋值守面之外无人盯即红；声明值守 9 张（gate 8／gateway 1）、封存 0（core/law/device-plates.toml）
+- 门：21 道（py/gates.py GATES 现数）
+- CLI：27 件仓内（被门引 21 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（20 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（21 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
@@ -59,8 +59,9 @@
 18. 自报 ← guide（py/guide.py）
 19. 装配 ← context-assembler（py/context_assembler.py）
 20. 意图链 ← intent-chain（py/intent_chain.py）
+21. 聊天口 ← chat-entry（py/chat_entry.py）
 
-命令（26 件仓内＋1 行指针）：
+命令（27 件仓内＋1 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -80,13 +81,14 @@
 - hookgate（门） 提交门（第十六道）：GRA-14 执法面的在位检查。
 - context-assembler（门） 上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 - guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
-- gates 总门禁（gates）——一条命令跑完十九道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完廿一道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
 - probe 近邻探针（probe）——五层漏斗＋眼睛插座把一句话或草稿对着全册公式列近邻与追加提名。
 - sih 统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。
 - intent-chain（门） 意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。
+- chat-entry（门） 人机交互入口 MVP-1（chat_entry）——单列聊天流 TUI：一切皆消息、零命令必经路、窄屏三档降档、流＝会话账投影。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 
 ## 克隆者须知

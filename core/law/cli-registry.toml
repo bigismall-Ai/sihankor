@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；十九道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；廿一道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -154,7 +154,7 @@ note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新�
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完十九道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完廿一道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 
@@ -209,3 +209,10 @@ path = "py/intent_chain.py"
 usage = "意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。"
 in_gates = true
 note = "门「意图链」（--selftest）"
+
+[[cli]]
+name = "chat-entry"
+path = "py/chat_entry.py"
+usage = "人机交互入口 MVP-1（chat_entry）——单列聊天流 TUI：一切皆消息、零命令必经路、窄屏三档降档、流＝会话账投影。"
+in_gates = true
+note = "门「聊天口」（--selftest）"

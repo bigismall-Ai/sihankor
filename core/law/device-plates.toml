@@ -131,3 +131,13 @@ sig = "口：intent_chain.py <task.json> [--ctx|--no-ctx] → 契约单行 JSON�
 spec = "识别机器 v0 可执行件（裁定 intent-chain-v0）：Φ 四函数逐式实现 INT-09..12；参数住 core/law/intent-chain-params.toml（三档来源：tower-scored／hand-authored／uniform-v0）；塔经 eye-c7tower 三级解析复用判同塔，缺席 fail-closed；算术＝精确有理＋定点格量化（分母 10⁶，防长链分母爆）；C 臂拼全文越窗即截如实记 overflow，C3 臂走 intent-history 投射（INT-01 执法＋指针回取）；落点 py/intent_chain.py"
 prov = "core/law/rulings/intent-chain-v0.md"
 ruling = "intent-chain-v0"
+
+# —— 人机交互入口 MVP-1（RUL chat-entry-mvp1；提案源＝剧本演员占位，MVP-2 换提案员）——
+
+[[plate]]
+id = "chat-entry"
+watch = "gate:聊天口"
+sig = "口：chat_entry.py [--ledger <会话账>][--width <列宽>][--plain] → 单列聊天流 stdout＋会话账 chat-session.ndjson 落事件；--selftest → 三档渲染／三键解析／非 TTY 降档／同账重放同流字节／隔离期限"
+spec = "人机交互入口 MVP-1：单列聊天流（人话／链进展／提案卡／执行卡／答问卡皆消息，零命令必经路，无侧栏无分屏）；提案卡三档自适应（≥100 全卡四层／70–99 紧凑三行／<70 单行保判定状态＋证据档＋三键三要素，非 TTY 纯文本降档＝测试面）；内联三键 y收/n退/q隔＋? 详情（Esc/回车跳过），隔离卡带复核条件与期限（倒计时读系统钟纯显示、不进账）；自然语言查询四类确定性应答（链况/走到哪、投射/历史、为什么退回/退因、帮助——应答从会话账现算，识别不了答 MVP-2 指针，不接 LLM）；流＝会话账投影（schema ui-session@1，事件词表十型文件头冻结自成一套，不碰 tide_poc 21 型法账闭集；渲染器只读账重放，同账必出同流字节，断线重开＝重放）；提案源＝剧本演员（确定性剧本 3 张卡：check 证收下／证据不合形退回／隔离带期限），proposer 可插拔——MVP-2 换装点（同 propose/done_note 接口换 LLM 提案员，账与渲染零改动）；emoji 可关（--plain 或环境无 UTF-8 退 [待判]/[收]/[退]/[隔]）；落点 py/chat_entry.py"
+prov = "core/law/rulings/chat-entry-mvp1.md"
+ruling = "chat-entry-mvp1"
