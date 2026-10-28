@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:44a85eed3cafc02b",
+  "raw": "{\"items\":[{\"text\":\"先定下这件小事具体做什么：从还没做过的小改动里挑一个自包含的（如新增一个简短工具函数），说清功能、放哪个文件、给谁用，免得动手时目标含糊\",\"target\":\"\",\"tau\":\"doc\"},{\"text\":\"按定下的方案在对应文件里写出实现，保持只增不改、不牵动既有逻辑，避免连带影响别的功能\",\"target\":\"\",\"tau\":\"code\"},{\"text\":\"为这次新增的行为补一条可重复跑的验证（测试用例或手工命令），确认它按预期工作、以后改动可回归\",\"target\":\"\",\"tau\":\"test\"}]}",
+  "response_hash": "rh:fbbdf7f07b195113",
+  "usage_tokens": 1440
+}

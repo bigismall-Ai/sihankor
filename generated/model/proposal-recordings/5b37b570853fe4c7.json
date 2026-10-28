@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:92b4366a5defdf6e",
+  "raw": "{\"items\": [{\"text\": \"在 demo.py 中新增乘法函数，供调用方直接使用乘法能力\", \"target\": \"demo.py\", \"tau\": \"code\"}]}",
+  "response_hash": "rh:5b37b570853fe4c7",
+  "usage_tokens": 547
+}

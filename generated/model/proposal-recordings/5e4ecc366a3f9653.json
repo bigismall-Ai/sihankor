@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:11e2d84703cc6fee",
+  "raw": "{\"items\": [{\"text\": \"在 notes.md 中撰写一段用法说明，讲清功能怎么用、参数与注意事项，方便读者上手\", \"target\": \"notes.md\", \"tau\": \"doc\"}, {\"text\": \"对照实际代码/命令行行为核对说明中的示例与参数，确保用法说明与实现一致、不误导读者\", \"target\": \"notes.md\", \"tau\": \"doc\"}]}",
+  "response_hash": "rh:5e4ecc366a3f9653",
+  "usage_tokens": 641
+}

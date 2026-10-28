@@ -29,6 +29,11 @@
     evidence.checked / verdict.auto / retry.counted / escalate.surfaced /
     escalate.answered / task.done
 
+计划窗（档位批修正）：任务号在计划内编号、跨轮复用（每轮都从 T1 起）——Runner 一切
+按 (task, attempt) 记账的投影（done_of/attempts_of/ctx/vetted/verdict 查）只在当前
+计划窗内看（自最后 plan.built 起的后缀）；此前单轮假设在多轮确认后会被别轮同号撞账
+（第二轮被第一轮的 task.done 误判已毕——auto 档多轮连跑必踩）。
+
 断线重入纪律：提案正文只在引擎内存（账面只存指纹 sha——正文可从录音回放但不重放进
 执行面）；进程重启后续跑遇「有提案无判定」一律机械红退一试试重起（如实记，不猜正文）。
 """
@@ -496,20 +501,31 @@ class Runner:
     def plan(self) -> dict | None:
         return _last(self.sess.events, "plan.built")
 
+    def _win(self) -> list[dict]:
+        """当前计划窗内的事件（自最后 plan.built 起）：任务号在计划内编号、跨轮复用
+        （每轮都从 T1 起）——一切按 (task, attempt) 记账的投影只在窗内看，别轮同号
+        不算本轮的账（档位批前的隐含单轮假设：多轮确认后第二轮会被第一轮的
+        task.done/ctx/vetted 撞号误判已毕——auto 档多轮连跑必踩，本批修正）。"""
+        idx = 0
+        for i, e in enumerate(self.sess.events):
+            if e["type"] == "plan.built":
+                idx = i
+        return self.sess.events[idx:]
+
     def tasks(self) -> list[dict]:
         pl = self.plan()
         return list(pl.get("tasks", [])) if pl else []
 
     def done_of(self, no: int) -> dict | None:
-        """任务终态：该任务最后一个 task.done（隔离到期复核可翻案——后赢）。"""
+        """任务终态：窗内该任务最后一个 task.done（隔离到期复核可翻案——后赢）。"""
         out = None
-        for e in self.sess.events:
+        for e in self._win():
             if e["type"] == "task.done" and e["payload"].get("task") == no:
                 out = e["payload"]
         return out
 
     def attempts_of(self, no: int) -> int:
-        return sum(1 for e in self.sess.events
+        return sum(1 for e in self._win()
                    if e["type"] == "task.started" and e["payload"].get("task") == no)
 
     def pending_escalation(self) -> dict | None:
@@ -560,8 +576,9 @@ class Runner:
     # —— 单任务推进（投影步进：起试→上下文→提案→收表→执行→检查→判定）——
     def _advance(self, task: dict) -> None:
         no = task["no"]
+        win = self._win()
         attempt = self.attempts_of(no)
-        if attempt == 0 or _last(self.sess.events, "verdict.auto",
+        if attempt == 0 or _last(win, "verdict.auto",
                                  lambda p: p.get("task") == no
                                  and p.get("attempt") == attempt) is not None:
             attempt += 1                            # 新试（首试或末试已判）
@@ -570,7 +587,7 @@ class Runner:
                               "tau": task["tau"], "target": task.get("target", ""),
                               "attempt": attempt})
         ctx = self._ensure_ctx(task, attempt)
-        prop_payload = _last(self.sess.events, "edit.proposed",
+        prop_payload = _last(win, "edit.proposed",
                              lambda p: p.get("task") == no and p.get("attempt") == attempt)
         if prop_payload is not None and prop_payload.get("no_change"):
             return                                  # ②已浮面/已答（终态由答面落）
@@ -611,17 +628,19 @@ class Runner:
 
     def _ensure_ctx(self, task: dict, attempt: int) -> dict:
         no = task["no"]
-        cached = self._ctx_cache.get((no, attempt))
+        ckey = ((self.plan() or {}).get("plan", 1), no, attempt)   # 窗键（跨轮同号不串缓存）
+        cached = self._ctx_cache.get(ckey)
         if cached is not None:
             return cached
-        p = _last(self.sess.events, "ctx.assembled",
+        p = _last(self._win(), "ctx.assembled",
                   lambda q: q.get("task") == no and q.get("attempt") == attempt)
         if p is not None:
-            # 重入面：从账时点前的前缀重拼（确定性——同任务同前缀同文）
-            idx = next(i for i, e in enumerate(self.sess.events)
-                       if e["type"] == "ctx.assembled"
-                       and e["payload"].get("task") == no
-                       and e["payload"].get("attempt") == attempt)
+            # 重入面：从账时点前的前缀重拼（确定性——同任务同前缀同文）；
+            # 同 (task, attempt) 跨轮撞号时取最后一处（窗内那处——窗是账的后缀）
+            idx = max(i for i, e in enumerate(self.sess.events)
+                      if e["type"] == "ctx.assembled"
+                      and e["payload"].get("task") == no
+                      and e["payload"].get("attempt") == attempt)
             ctx = assemble_context(task, events=self.sess.events[:idx],
                                    plan=self.plan(), rejected_cases=self.rejected_cases,
                                    root=self.root)
@@ -632,18 +651,19 @@ class Runner:
                              {"task": no, "attempt": attempt, "source": ctx["source"],
                               "lines": ctx["lines"], "chars": ctx["chars"],
                               "truncated": ctx["truncated"], "ctx_sha": ctx["sha"]})
-        self._ctx_cache[(no, attempt)] = ctx
+        self._ctx_cache[ckey] = ctx
         return ctx
 
     # —— 收表→执行→检查→判定（一段机械流；①放行后续跑同路）——
     def _vet_execute_check(self, task: dict, attempt: int) -> None:
         no = task["no"]
+        win = self._win()
         prop = (self._pending_prop[2] if self._pending_prop is not None
                 and self._pending_prop[0]["no"] == no
                 and self._pending_prop[1] == attempt else None)
         if prop is None:
             raise WorkerError(f"T{no} 第 {attempt} 试提案正文不在场（不可执行——fail-closed）")
-        v = _last(self.sess.events, "edit.vetted",
+        v = _last(win, "edit.vetted",
                   lambda p: p.get("task") == no and p.get("attempt") == attempt)
         if v is None:
             verdict, reason = self.executor.vet(prop["path"], prop["content"])
@@ -654,21 +674,21 @@ class Runner:
             # ①受保护面：浮卡待答（答 y 放行续走；答 n/q 已落终态——done_of 不再进）
             if self.pending_escalation() is not None:
                 return
-            answered = _last(self.sess.events, "escalate.answered",
+            answered = _last(win, "escalate.answered",
                              lambda p: p.get("task") == no and p.get("trigger") == "受保护面")
             if answered is None or answered.get("answer") != "y":
                 self._surface("受保护面",
                               f"T{no} 提案落点越白名单：{prop['path']}——{v['reason']}", no)
                 return                              # 未放行：停（答 y 后续跑本函数）
         elif v["verdict"] == "reject":
-            if _last(self.sess.events, "verdict.auto",
+            if _last(win, "verdict.auto",
                      lambda p: p.get("task") == no and p.get("attempt") == attempt) is None:
                 self.sess.append("verdict.auto",
                                  {"task": no, "attempt": attempt, "verdict": "reject",
                                   "reason": v["reason"]})
                 self._retry_or_surface(task, attempt, v["reason"])
             return
-        if _last(self.sess.events, "verdict.auto",
+        if _last(win, "verdict.auto",
                  lambda p: p.get("task") == no and p.get("attempt") == attempt) is not None:
             return                                  # 该试已判（重入面）
         ex = self.executor.write(prop["path"], prop["content"])

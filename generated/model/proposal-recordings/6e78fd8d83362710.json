@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:6bd4a195ac0ff119",
+  "raw": "{\"path\": null, \"content\": null, \"selfcheck\": \"无法落笔：本任务要求新增测试用例，唯一合法落点为 tests/（或 core/law/generated/.chat-work 等保护面），均在写白名单之外；按契约向保护面写入即越形作废，故不产出文件，请改派具备测试面写权的通道或调整白名单后再执行。\"}",
+  "response_hash": "rh:6e78fd8d83362710",
+  "task": 2,
+  "usage_tokens": 867
+}

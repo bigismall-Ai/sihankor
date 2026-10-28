@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕。
+"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）。
 三栏版（左导航·中展示·右聊天侧栏；桌面宽度优先）：
     左＝组织架构（只读席位树：主编排 G 席·GLM-5.3／拆解 proposer·按会话实际／执行 worker·
         按会话实际／语义眼 c7tower·启动时本地探测在线/离线，拿不到标未配置）＋项目列表
         （项目可建、项目下模块可建、点模块＝切换当前工作模块；v1 不做删除/改名）；
     中＝展示框（空态指引→锚点工作台→计划卡→执行进度→交付卡；退人红卡唯一打断面置顶；
-        极简顶条＝当前模块路径＋状态＋单飞占用注记）；
+        极简顶条＝当前模块路径＋状态＋档位三选一切换＋单飞占用注记）；
     右＝聊天侧栏（当前模块聊天历史滚动＋上下文小节：锚点数/任务进度/干活人/全局单飞/
         最近一次上下文装配字符数＋常驻底部输入框）。
 用法：
     python3 py/chat_web.py [--host <绑址>][--port <端口>][--ledger <会话账>][--root <引擎根>]
                            [--decomposer scripted|llm|deep][--worker llm|scripted]
-                           [--workspace <目录>][--live]
+                           [--workspace <目录>][--live][--mode guided|semi|auto]
         # 起三栏单页 Web（缺省 http://127.0.0.1:8317/）。引擎＝chat_entry.ChatEngine
         # （每模块一个实例、一个会话账——互相独立，多标签不串台）；一切会话操作走
         # 会话账（schema ui-session@3，词表闭集零改动），页面状态＝全账投影
@@ -21,10 +21,16 @@
         # core/law/chat-memory.toml——持久面全宿主一份可写；判同塔＝塔桥共享一进程，
         # SIH_TOWER_PYTHON 指定解释器；塔缺席退 canon-only＋一行如实记）；缺省 scripted
         # 保测试稳定。
-    python3 py/chat_web.py --selftest             # 离线自测：TUI 65 项等量迁绿＋端点全型＋
+        # 自主档位批：--mode 设初始档（缺省 guided；已有会话以账内最后一次切档为准）；
+        # 顶栏三选一切档即时生效走账（session.mode_changed）；auto 档锚点工作台仍显示
+        # （只读速览、不等待——拆解结果可见但流不停，人可事后翻账）；输入框句首
+        # 「这单直接干 …」＝本意图 auto、「这单先给我看 …」＝本意图 guided（仅当单生效
+        # 不落会话档，走账 intent_mode_override）。退人五触发任何档照停（法拦不住跳）。
+    python3 py/chat_web.py --selftest             # 离线自测：TUI 70 项等量迁绿＋端点全型＋
                                                   # state 投影确定性＋anchor·plan·escalate 走账＋
                                                   # 页面关键控件＋--host 0.0.0.0 记对＋
-                                                  # 项目/模块面＋救回端到端
+                                                  # 项目/模块面＋救回端到端＋
+                                                  # 自主档位端到端（切档/auto 零停/临时档/semi 一停）
 退出码：0＝ok；1＝自测有红；2＝用法错。stdout 末行恰单行 JSON。
 
 数据模型（本批新增，管理面≠账本）：
@@ -52,6 +58,8 @@
     POST /api/plan       {"module_id","action":"plan|confirm|reject"} → 执行选中／
                          确认开工／打回重挑（confirm 受全局单飞约束：别的模块在跑即拒）
     POST /api/escalate   {"module_id","answer":"y|n|q"} → 退人卡答＋踢续跑
+    POST /api/mode       {"module_id","mode":"guided|semi|auto"} → 切档（走账
+                         session.mode_changed、即时生效；越闭集 ok:false）
 
 线程纪律：每模块一条干活循环后台线程（各持唤醒 Event）；全局 runlock 串行化一切
 resume()——同时最多一个 worker 在跑（原型约束，别的模块点「确认开工」即拒并如实提示
@@ -89,7 +97,7 @@ BLOCK_KINDS = frozenset({
 })
 
 _INPUT_HINTS = {
-    "idle": "输入一句话意图开拆，或问「链况 / 帮助」",
+    "idle": "输入一句话意图开拆，或问「链况 / 帮助」；句首「这单直接干」＝本单全自主、「这单先给我看」＝本单引导",
     "anchor-edit": "锚点操作点中间栏卡片上的按钮；也可继续输新意图（开新一轮）或问「链况」",
     "plan-review": "计划待确认：点中间栏计划卡里的「确认开工」或「打回重挑」",
     "staged": "已打位，干活循环自动起跑；可问「链况」",
@@ -116,7 +124,8 @@ class ServerConfig:
     def __init__(self, *, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT,
                  ledger: Path = Path("chat-session.ndjson"), root: str | None = None,
                  decomposer: str = "scripted", worker: str = "llm",
-                 workspace: str | None = None, live: bool = False):
+                 workspace: str | None = None, live: bool = False,
+                 mode: str = "guided"):
         self.host = str(host)
         self.port = int(port)
         self.ledger = Path(ledger)
@@ -125,6 +134,7 @@ class ServerConfig:
         self.worker = worker
         self.workspace = workspace
         self.live = live
+        self.mode = mode
 
     @property
     def projects_path(self) -> Path:
@@ -135,7 +145,8 @@ class ServerConfig:
         return {"host": self.host, "port": self.port, "ledger": str(self.ledger),
                 "root": self.root or "", "decomposer": self.decomposer,
                 "worker": self.worker, "workspace": self.workspace or "",
-                "live": self.live, "projects": str(self.projects_path)}
+                "live": self.live, "mode": self.mode,
+                "projects": str(self.projects_path)}
 
 
 def make_config(argv: list[str]) -> ServerConfig:
@@ -174,6 +185,10 @@ def make_config(argv: list[str]) -> ServerConfig:
             cfg.workspace = val()
         elif a == "--live":
             cfg.live = True
+        elif a == "--mode":
+            cfg.mode = val().strip().lower()
+            if cfg.mode not in ce.MODES:
+                raise UsageError(f"档位不在闭集 {list(ce.MODES)}")
         else:
             raise UsageError(f"未知旗 {a!r}")
         i += 1
@@ -326,13 +341,26 @@ def web_blocks(events: list[dict]) -> list[dict]:
     for idx, e in enumerate(events):
         t, p = e["type"], e["payload"]
         if t == "session.opened":
+            gear = str(p.get("mode", ""))
             blocks.append({"kind": "open", "sid": str(p.get("sid", "")),
                            "source": str(p.get("source", "scripted")),
-                           "worker": str(p.get("worker", ""))})
+                           "worker": str(p.get("worker", "")),
+                           "mode": gear if gear in ce.MODES else "guided"})
         elif t == "session.closed":
             blocks.append({"kind": "close"})
         elif t == "intent.received":
             blocks.append({"kind": "intent", "text": str(p.get("text", ""))})
+        elif t == "session.mode_changed":               # 档位批：切档一行进流
+            blocks.append({"kind": "chain",
+                           "text": (f"档位切换：{p.get('from')}"
+                                    f"（{ce.MODE_SHORT.get(str(p.get('from', '')), '')}）"
+                                    f" → {p.get('to')}"
+                                    f"（{ce.MODE_SHORT.get(str(p.get('to', '')), '')}）")})
+        elif t == "intent_mode_override":               # 档位批：临时档一行进流
+            m = str(p.get("mode", ""))
+            blocks.append({"kind": "chain",
+                           "text": f"临时档：本单 {m}（{ce.MODE_SHORT.get(m, '')}）"
+                                   "——仅本意图生效，会话档不变"})
         elif t == "hypothesis.progress":
             blocks.append({"kind": "chain", "text": str(p.get("note", ""))})
         elif t == "query.answered":
@@ -454,6 +482,7 @@ def project_state(sess: LockedSession, *, module: dict, projects: list, org: lis
                 if e["type"] == "session.opened"), "")
     ctx_chars = next((int(e["payload"].get("chars", 0)) for e in reversed(events)
                       if e["type"] == "ctx.assembled"), None)
+    mode = ce.current_mode(events)                    # 档位＝纯账投影（老账＝guided）
     return {
         "schema": STATE_SCHEMA,
         "sid": sid,
@@ -464,6 +493,8 @@ def project_state(sess: LockedSession, *, module: dict, projects: list, org: lis
         "busy_module": busy_module,
         "state": state,
         "state_cn": ce._STATE_CN.get(state, state),
+        "mode": mode,
+        "mode_cn": ce.MODE_TIP.get(mode, mode),
         "counts": _cycle(events),
         "seats": _seat_notes(events),
         "pending_escalation": ({"task": pend.get("task"), "trigger": pend.get("trigger"),
@@ -795,7 +826,7 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
     if not sess.events:
         use_sid = sid or format(int(sess.clock()), "x")
         sess.append("session.opened", {"sid": use_sid, "source": cfg.decomposer,
-                                       "worker": cfg.worker})
+                                       "worker": cfg.worker, "mode": cfg.mode})
         sess.append("hypothesis.progress", {"note": ce.OPEN_NOTE})
     mem = memory if memory is not None else ce.ChatMemory(writable=True)
     budget = cw.SessionBudget()
@@ -820,7 +851,7 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
     engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=wseat,
                            root=Path(cfg.root) if cfg.root else None,
                            workspace=cfg.workspace, live=cfg.live, clock=clock,
-                           judger=judger, memory=mem)
+                           judger=judger, memory=mem, mode=cfg.mode)
     return sess, engine
 
 
@@ -924,6 +955,8 @@ class Handler(BaseHTTPRequestHandler):
         eng = rt.engine
         if path == "/api/input":
             msg = host.op(eng.submit_text, str(req.get("text", "")))
+            if msg == "" and ce.ui_state(rt.sess.snapshot()) in ("staged", "running"):
+                rt.wake.set()                  # auto 档意图全自主衔接：确认面已自动落账，踢循环
         elif path == "/api/anchor":
             msg = host.op(eng.anchor_op, str(req.get("op", "")),
                           str(req.get("id", "")), str(req.get("text", "")))
@@ -931,6 +964,8 @@ class Handler(BaseHTTPRequestHandler):
             action = str(req.get("action", ""))
             if action == "plan":
                 msg = host.op(eng.plan_build)
+                if msg == "" and ce.ui_state(rt.sess.snapshot()) in ("staged", "running"):
+                    rt.wake.set()              # semi 档交规划即自动确认：踢循环
             elif action == "confirm":
                 busy, busy_name = host.busy_face(except_module=m["id"])
                 if busy:
@@ -939,7 +974,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     msg = host.op(eng.plan_confirm)
                     if msg == "":
-                        rt.wake.set()                  # 确认即自动进循环（后台单飞）
+                        rt.wake.set()          # 确认即自动进循环（后台单飞）
             elif action == "reject":
                 msg = host.op(eng.plan_reject)
             else:
@@ -948,6 +983,8 @@ class Handler(BaseHTTPRequestHandler):
             msg = host.op(eng.escalate_answer, str(req.get("answer", "")))
             if msg == "":
                 rt.wake.set()                          # 答完回自动循环
+        elif path == "/api/mode":
+            msg = host.op(eng.set_mode, str(req.get("mode", "")))
         else:
             return self._json({"ok": False, "msg": f"路由不在闭集：POST {path}"}, 404)
         self._json({"ok": msg == "", "msg": msg})
@@ -1045,6 +1082,11 @@ button.quar{background:var(--quar);border-color:var(--quar);color:#fff}
 #midbar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#111827;color:#f9fafb;font-size:13px}
 #midbar #crumb{font-weight:600}
 #midbar .st{background:#374151;padding:1px 8px;border-radius:10px}
+#midbar #modebar{margin-left:auto;display:flex;gap:4px;align-items:center}
+#modebar .mlabel{color:#9ca3af;font-size:12px;margin-right:2px}
+#modebar .mbtn{padding:1px 10px;font-size:12px;border-radius:10px;border:1px solid #4b5563;background:transparent;color:#d1d5db}
+#modebar .mbtn:hover{background:#374151}
+#modebar .mbtn.on{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
 #midbar #busytag{background:#7f1d1d;padding:1px 8px;border-radius:10px}
 #work{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 /* 右聊天侧栏 */
@@ -1109,6 +1151,7 @@ details.drow pre{background:#f9fafb;border:1px solid var(--line);border-radius:6
  <main id="mid">
   <header id="midbar">
    <span id="crumb">…</span><span class="st" id="mstate">—</span><span id="busytag" style="display:none"></span>
+   <span id="modebar" title="档位只改「问你」的次数；退人五触发任何档照停"></span>
   </header>
   <div id="work"></div>
  </main>
@@ -1127,7 +1170,8 @@ details.drow pre{background:#f9fafb;border:1px solid var(--line);border-radius:6
 "use strict";
 var S=null, editing=null, localMarks=null, stick=true, T=null, current=null;
 var KEY="chat-web.module";
-var lastNav="", lastMid="", lastChat="", lastCtx="";
+var lastNav="", lastMid="", lastChat="", lastCtx="", lastMode="";
+var MODES=[["guided","引导"],["semi","半自主"],["auto","全自主"]];
 var WORKKINDS={workbench:1,plan:1,task:1,verdict:1,task_done:1,escalate:1,delivery:1};
 var CHATKINDS={open:1,close:1,intent:1,query:1,chain:1};
 try{current=window.localStorage?localStorage.getItem(KEY):null;}catch(e){current=null;}
@@ -1166,6 +1210,13 @@ async function poll(){
     }
   }catch(e){}
 }
+function modeHtml(st){
+  var h='<span class="mlabel">档位</span>';
+  for(var i=0;i<MODES.length;i++){var m=MODES[i];
+    h+='<button class="mbtn'+(st.mode===m[0]?" on":"")+'" title="'+esc(st.mode_cn||"")+'" onclick="setMode(\''+m[0]+'\')">'+m[1]+"</button>";}
+  return h;
+}
+function setMode(m){api("/api/mode",{mode:m});}
 function render(st){
   S=st;
   if(localMarks!==null&&sameSet(localMarks,st.workbench.marks))localMarks=null;
@@ -1173,6 +1224,9 @@ function render(st){
   if(navJ!==lastNav){lastNav=navJ;$("navbody").innerHTML=navHtml(st);}
   $("crumb").textContent=st.module.project_name+" › "+st.module.name;
   $("mstate").textContent=st.state_cn;
+  var mo=$("modebar");
+  if(mo){var mJ=JSON.stringify({m:st.mode,c:st.mode_cn});
+    if(mJ!==lastMode){lastMode=mJ;mo.innerHTML=modeHtml(st);}}
   var bt=$("busytag");
   if(st.busy){bt.style.display="";bt.textContent="任务在跑："+st.busy_module;}
   else bt.style.display="none";
@@ -1207,6 +1261,7 @@ function renderNavOnly(j){
   if(lastCtx!==""){lastCtx="";$("ctxrows").innerHTML="";}
   $("crumb").textContent="未选模块";
   $("mstate").textContent="—";
+  var mo=$("modebar");if(mo&&lastMode!==""){lastMode="";mo.innerHTML="";}
   $("busytag").style.display="none";
   $("hint").textContent="先选一个模块";
   $("box").disabled=true;
@@ -1254,7 +1309,7 @@ function ctxHtml(st){
 }
 function blockHtml(b){
   switch(b.kind){
-   case "open":return '<div class="banner">— 会话开启 ui-session@3 · sid '+esc(b.sid)+' · 拆解源 '+esc(b.source)+' · 干活 '+esc(b.worker||"—")+' —</div>';
+   case "open":return '<div class="banner">— 会话开启 ui-session@3 · sid '+esc(b.sid)+' · 拆解源 '+esc(b.source)+' · 干活 '+esc(b.worker||"—")+' · 档位 '+esc(b.mode||"guided")+' —</div>';
    case "close":return '<div class="banner">— 会话关闭（页面＝账投影，重开即重放本账）—</div>';
    case "intent":return '<div class="bubble me">'+esc(b.text)+'</div>';
    case "query":return '<div class="bubble sys">答 ▸ '+esc(b.answer)+'</div>';
@@ -1395,12 +1450,12 @@ def selftest() -> int:
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
 
-    # 1) TUI 65 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
+    # 1) TUI 70 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿）
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 65 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 65 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 70 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 70 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
@@ -1461,7 +1516,8 @@ def selftest() -> int:
             p = page.decode("utf-8")
             keys = ("组织架构", "项目", "＋新建项目", "＋模块", "锚点工作台", "＋添加锚点",
                     "执行选中", "确认开工", "打回重挑", "退人卡", "同意", "否决", "隔离",
-                    "交付卡", "发送", "聊天", "上下文", "链况")
+                    "交付卡", "发送", "聊天", "上下文", "链况", "档位", "引导", "半自主",
+                    "全自主", "setMode", "/api/mode")
             no_external = ("src=\"http" not in p and "src='http" not in p
                            and "href=\"http" not in p and "<link" not in p
                            and "import " not in p and "npm" not in p.lower())
@@ -1587,6 +1643,80 @@ def selftest() -> int:
             st = wait_state(base, None, "delivered")
             rec("救回·已否剔除灰条→POST rescue 入列（origin rescued:r1·重复救回拒·"
                 "救回锚可规划到交付）", ok8a and ok8b and st["counts"]["accept"] == 1)
+        finally:
+            srv.server_close()
+
+    # 8c) 自主档位端到端：顶栏切档走账＋auto 一句话零停到交付（工作台只读速览）＋
+    #     临时档（guided 会话句首「这单直接干」→ 本单 auto；会话档不变下一条照停）
+    with tempfile.TemporaryDirectory() as td:
+        ledg = Path(td) / "gear.ndjson"
+        _, host, srv, base = start(td, ledger_name="gear.ndjson")
+        try:
+            st0 = json.loads(get(base + "/api/state")[1])
+            r_bad = json.loads(post(base + "/api/mode", {"mode": "vibe"})[1])
+            r_same = json.loads(post(base + "/api/mode", {"mode": "guided"})[1])
+            okA = (st0["mode"] == "guided" and bool(st0["mode_cn"])
+                   and r_bad["ok"] is False and "档位不在闭集" in r_bad["msg"]
+                   and r_same["ok"] is True)                        # 同档幂等
+            r = json.loads(post(base + "/api/mode", {"mode": "auto"})[1])
+            st1 = json.loads(get(base + "/api/state")[1])
+            mcs = [e["payload"] for e in ce.Session(ledg).events
+                   if e["type"] == "session.mode_changed"]
+            okA = okA and r["ok"] is True and st1["mode"] == "auto" \
+                and mcs == [{"from": "guided", "to": "auto"}] \
+                and st1["blocks"][0].get("mode") == "guided"        # 开面档位进投影；切档即下笔
+            post(base + "/api/input", {"text": "想给聊天口加锚点工作台"})
+            st2 = wait_state(base, None, "delivered")               # 一句话 → 零停 → 交付卡
+            wb_blocks = [b for b in st2["blocks"] if b["kind"] == "workbench"]
+            conf = next(e["payload"] for e in ce.Session(ledg).events
+                        if e["type"] == "plan.confirmed")
+            okB = (st2["mode"] == "auto" and st2["counts"]["accept"] == 4
+                   and conf["by"] == "auto"
+                   and wb_blocks and wb_blocks[-1]["anchors"]        # 速览在投影
+                   and all(not b.get("live") for b in wb_blocks))    # 不等待＝非活卡（只读）
+            post(base + "/api/mode", {"mode": "guided"})
+            post(base + "/api/input", {"text": "这单直接干 再来一件事"})
+            st3 = None                                        # 第二轮毕＝账内第 2 张 plan.confirmed
+            for _ in range(160):
+                st3 = json.loads(get(base + "/api/state")[1])
+                evs = ce.Session(ledg).events
+                if (st3["state"] == "delivered"
+                        and sum(1 for e in evs if e["type"] == "plan.confirmed") >= 2):
+                    break
+                time.sleep(0.05)
+            evs = ce.Session(ledg).events
+            ovr = [e["payload"] for e in evs if e["type"] == "intent_mode_override"]
+            confs = [e["payload"] for e in evs if e["type"] == "plan.confirmed"]
+            okC = (ovr and ovr[-1]["mode"] == "auto" and st3["mode"] == "guided"
+                   and confs[-1]["by"] == "auto" and st3["counts"]["accept"] >= 1)
+            post(base + "/api/input", {"text": "第三件事"})
+            st4 = json.loads(get(base + "/api/state")[1])
+            okC = okC and st4["state"] == "anchor-edit"             # 会话档 guided：下一条照停工作台
+            rec("档位·顶栏切档与 auto 端到端（/api/mode 走账·越闭集拒·同档幂等；auto 一句话"
+                "零停到交付卡 by=auto·工作台只读速览在投影；句首「这单直接干」临时档落账、"
+                "会话档不变下一条照停）", okA and okB and okC)
+        finally:
+            srv.server_close()
+
+    # 8d) 自主档位·semi 端到端（一停：输入停锚点工作台；交规划即自动确认零第二停到交付）
+    with tempfile.TemporaryDirectory() as td:
+        ledg = Path(td) / "gear2.ndjson"
+        _, host, srv, base = start(td, ledger_name="gear2.ndjson")
+        try:
+            post(base + "/api/mode", {"mode": "semi"})
+            post(base + "/api/input", {"text": "想给聊天口加锚点工作台"})
+            st1 = json.loads(get(base + "/api/state")[1])
+            okA = (st1["mode"] == "semi" and st1["state"] == "anchor-edit"
+                   and any(b["kind"] == "workbench" and b.get("live") for b in st1["blocks"]))
+            post(base + "/api/anchor", {"op": "toggle", "id": "a2"})   # 把把关用足：只勾一条
+            post(base + "/api/plan", {"action": "plan"})               # 交规划 → 自动确认
+            st2 = wait_state(base, None, "delivered")                  # 无第二停
+            conf = next(e["payload"] for e in ce.Session(ledg).events
+                        if e["type"] == "plan.confirmed")
+            okB = (conf["by"] == "auto:semi" and st2["counts"]["total"] == 1
+                   and st2["counts"]["accept"] == 1)
+            rec("档位·semi 端到端（输入停工作台一停〔活卡在投影〕；交规划即自动确认"
+                "by=auto:semi 零第二停到交付）", okA and okB)
         finally:
             srv.server_close()
 

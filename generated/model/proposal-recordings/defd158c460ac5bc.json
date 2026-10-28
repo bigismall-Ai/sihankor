@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:67bf267d6f11d207",
+  "raw": "{\"items\":[{\"text\":\"在 utils.py 中新增日期格式化函数，把日期对象按统一格式转成字符串供调用方使用\",\"target\":\"utils.py\",\"tau\":\"code\"},{\"text\":\"为新增的日期格式化函数补充测试用例，验证正常日期和边界输入的格式化结果以防回归\",\"target\":\"\",\"tau\":\"test\"}]}",
+  "response_hash": "rh:defd158c460ac5bc",
+  "usage_tokens": 1125
+}

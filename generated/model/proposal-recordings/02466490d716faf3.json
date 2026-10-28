@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:1f43a0867e1d1a3b",
+  "raw": "{\"path\": \"utils.py\", \"content\": \"\\\"\\\"\\\"通用工具函数模块。\\\"\\\"\\\"\\n\\nfrom datetime import date, datetime\\n\\nDEFAULT_DATE_FORMAT = \\\"%Y-%m-%d\\\"\\n\\n\\ndef format_date(value, fmt=DEFAULT_DATE_FORMAT):\\n    \\\"\\\"\\\"把日期对象按统一格式转成字符串，供调用方使用。\\n\\n    参数：\\n        value: date / datetime 对象，或 ``None``。\\n        fmt:   strftime 格式串，默认 ``%Y-%m-%d``。\\n\\n    返回：\\n        str 或 ``None``（当 value 为 ``None`` 时透传 None，便于可选字段处理）。\\n\\n    异常：\\n        TypeError: value 既不是 date/datetime 也不是 None。\\n        ValueError: fmt 不是有效的格式串。\\n    \\\"\\\"\\\"\\n    if value is None:\\n        return None\\n    if not isinstance(value, (datetime, date)):\\n        raise TypeError(\\n            \\\"format_date() 需要 date 或 datetime 对象，实际传入 %r\\\" % (type(value).__name__,)\\n        )\\n    return value.strftime(fmt)\\n\", \"selfcheck\": \"新建 utils.py，仅新增 format_date：统一默认格式、None 透传、类型与格式校验，不触及测试/保护面\"}",
+  "response_hash": "rh:02466490d716faf3",
+  "task": 1,
+  "usage_tokens": 571
+}

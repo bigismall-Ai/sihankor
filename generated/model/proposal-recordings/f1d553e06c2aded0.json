@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:d4631a4cfc73f59a",
+  "raw": "{\"path\": \"demo.py\", \"content\": \"\\\"\\\"\\\"Demo 模块：提供基础算术能力，供调用方直接使用。\\\"\\\"\\\"\\n\\n\\ndef multiply(a, b):\\n    \\\"\\\"\\\"返回两个数的乘积。\\n\\n    >>> multiply(3, 4)\\n    12\\n    >>> multiply(-2, 5)\\n    -10\\n    \\\"\\\"\\\"\\n    return a * b\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    print(multiply(3, 4))\\n\", \"selfcheck\": \"新建 demo.py，仅新增 multiply 函数并附最小自测入口，未触碰任何既有断言或保护面。\"}",
+  "response_hash": "rh:f1d553e06c2aded0",
+  "task": 1,
+  "usage_tokens": 446
+}

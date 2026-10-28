@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:bf4d5d6d4565bf14",
+  "raw": "{\"path\": \"hello.py\", \"content\": \"# -*- coding: utf-8 -*-\\n\\\"\\\"\\\"简单问候模块，供调用方直接调用。\\\"\\\"\\\"\\n\\n\\ndef greet(name: str = \\\"世界\\\") -> str:\\n    \\\"\\\"\\\"返回问候语字符串。\\n\\n    参数:\\n        name: 被问候的名字，默认为“世界”。\\n\\n    返回:\\n        形如“你好，世界！”的问候语。\\n    \\\"\\\"\\\"\\n    return f\\\"你好，{name}！\\\"\\n\\n\\ndef say_hello(name: str = \\\"世界\\\") -> None:\\n    \\\"\\\"\\\"打印问候语，供调用方直接调用以输出。\\\"\\\"\\\"\\n    print(greet(name))\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    say_hello()\\n\", \"selfcheck\": \"新建 hello.py，仅含无副作用的 greet 与 say_hello 两个可调用接口，默认参数可直接调用，未触碰任何保护面。\"}",
+  "response_hash": "rh:b27ec74756cba87f",
+  "task": 1,
+  "usage_tokens": 527
+}

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-decomposer",
+  "query_hash": "qh:6bd913247310da0a",
+  "raw": "{\"items\": [{\"text\": \"在 hello.py 中新增打招呼函数，供调用方直接调用以输出问候语\", \"target\": \"hello.py\", \"tau\": \"code\"}]}",
+  "response_hash": "rh:d6080f8f30039d6f",
+  "usage_tokens": 910
+}

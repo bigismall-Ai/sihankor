@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:ad44f714ae8c4667",
+  "raw": "{\"path\":\"src/multiply.test.js\",\"content\":\"import test from 'node:test';\\nimport assert from 'node:assert/strict';\\nimport { multiply } from './multiply.js';\\n\\ntest('multiply returns product of two positive integers', () => {\\n  assert.equal(multiply(2, 3), 6);\\n});\\n\\ntest('multiply handles zero', () => {\\n  assert.equal(multiply(0, 5), 0);\\n  assert.equal(multiply(5, 0), 0);\\n});\\n\\ntest('multiply handles negative numbers', () => {\\n  assert.equal(multiply(-2, 3), -6);\\n  assert.equal(multiply(-2, -3), 6);\\n});\\n\\ntest('multiply handles decimals with a small tolerance', () => {\\n  assert.ok(Math.abs(multiply(0.1, 0.2) - 0.02) < Number.EPSILON * 10);\\n});\\n\\ntest('multiply is commutative', () => {\\n  assert.equal(multiply(7, 9), multiply(9, 7));\\n});\\n\\ntest('multiply regression: identity and large product', () => {\\n  assert.equal(multiply(1, 42), 42);\\n  assert.equal(multiply(12345, 6789), 83810205);\\n});\\n\",\"selfcheck\":\"新增测试文件覆盖正负数、零、小数、交换律与回归用例，未修改现有断言。\"}",
+  "response_hash": "rh:5bc2cb36505457d4",
+  "task": 2,
+  "usage_tokens": 1624
+}

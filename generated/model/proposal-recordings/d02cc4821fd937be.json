@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:3e9942e1355144ab",
+  "raw": "{\"path\": \"demo.py\", \"content\": \"\\\"\\\"\\\"Demo module: 基础算术能力。\\\"\\\"\\\"\\n\\n\\ndef multiply(a, b):\\n    \\\"\\\"\\\"返回 a 与 b 的乘积，供调用方直接使用乘法能力。\\\"\\\"\\\"\\n    return a * b\\n\", \"selfcheck\": \"新建 demo.py 仅含可直调的 multiply(a, b)，路径在白名单内且未复用已否提案。\"}",
+  "response_hash": "rh:d02cc4821fd937be",
+  "task": 1,
+  "usage_tokens": 448
+}

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM 真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分）→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影。
+"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM 真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分）→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）。
 拆解检出接线批注：拆解源 llm 席＝LlmDecomposer（缺席闭集/录音面/与干活人共用会话预算），
 判同＝TowerJudger（canon 先行、塔分近邻、缺席退 canon-only），已否剔除锚点可救回（anchor.rescued）。
 用法：
     python3 py/chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] [--decomposer scripted|llm|deep]
                              [--worker llm|scripted] [--workspace <目录>] [--live]
+                             [--mode guided|semi|auto]
         # 锚点工作台＋干活循环交互流。会话事件落独立会话账（缺省 ./chat-session.ndjson，
         # schema ui-session@3，兼容重放 ui-session@1/@2 老账）；流＝该账的投影：渲染器只读账
         # 重放出全流，同账必出同流字节；断线重开＝重放＋续跑（未毕任务自动续）。
@@ -16,9 +17,17 @@
         # --worker 干活人：llm＝LLM 干活（缺省；缺席闭集兜底回退剧本演员并如实记一行）；
         # --workspace 执行落盘缺省 .chat-work/<sid>/（真仓只读）；--live 才允许写真仓
         # （写前逐文件记 before 哈希）——缺省不 live＝不可信提案原则底线。
+        # --mode 自主档位（缺省 guided）：guided＝两停（锚点工作台＋计划确认）；
+        # semi＝一停（工作台照停、拆解把关归人，交规划即自动确认开工）；auto＝零停到
+        # 交付卡（拆解落定即全选交规划＋自动确认＋连贯执行——锚点工作台照渲但只作
+        # 速览不等待）。三档只改「问你」的次数，法拦不住跳：退人五触发与隔离面纪律
+        # 三档一字不动（--live 动受保护面照样退人）。档位住会话账（开面 mode 面＋
+        # 切档 session.mode_changed），断线重开承前档；已有会话以账内最后一次切档为准
+        # （显式 --mode guided 不回降已切档的会话）。
     python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／
                                                     # LlmDecomposer 缺席与回退／塔桥缺席退 canon-only／
-                                                    # 持久面装载回写救回／重放字节
+                                                    # 持久面装载回写救回／重放字节／
+                                                    # 自主档位三档·切档与临时档走账·auto 五触发照停
 退出码：0＝ok；1＝自测有红（或会话账红）；2＝用法错。stdout 末行恰单行 JSON。
 非 TTY（管道）＝纯文本降档（测试面）：喂 stdin 行流出全流纯文本。
 引擎＝ChatEngine（终端无关抽取件：TUI 行输入面 feed 与 Web 结构化面
@@ -65,6 +74,15 @@ MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话�
 （task.done accept→history、reject→rejected，canon 去重幂等、原子替换写）；ChatMemory 缺省
 只读——run_loop 与 Web 宿主才挂可写份；已否剔除的锚点可〔救回〕（anchor.rescued 落账翻案）。
 
+自主档位（档位批，用户已定设计照做）：三档闭集 guided／semi／auto，越闭集 fail-closed 拒，
+缺省 guided——档位住会话账（session.opened 带 mode 面＋切档走账 session.mode_changed 带旧档
+新档），纯账投影可重放、断线重开承前档。三档只改「问你」的次数、法拦不住跳：退人五触发
+（受保护面/软证落地/预算越线/重试尽/隔离到期）与隔离面纪律三档一字不动。semi＝plan_build 后
+自动 plan_confirm（拆解把关仍归人——锚点工作台照停）；auto＝锚点落定（拆解→判同去重→已否
+剔除后）自动全选＋plan_build＋confirm 连贯执行（零停到交付卡，锚点工作台只作只读速览不等待）。
+句首临时档（关键词识别、仅当单生效不落会话档、走账 intent_mode_override）：「这单直接干 …」
+＝本意图 auto、「这单先给我看 …」＝本意图 guided。
+
 会话账词表（ui-session@3 闭集，本头注释冻结；UI 事件自成一套，不碰 py/tide_poc.py 的
 21 型法账闭集——两账两词表零交集；改词表＝改本头注释并同批过自测）：
     —— 3b 新增十一型（干活循环）——
@@ -96,6 +114,11 @@ MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话�
     plan.built / plan.confirmed          规划立卡／确认（打回走 hypothesis.progress 一行；
                                            confirmed 即起干活循环）
     task.staged                          T 位卡（干活循环消费）
+    —— 档位批新增两型（档位住会话账、纯账投影）——
+    session.mode_changed                 档位切换（from→to；三值闭集 guided/semi/auto、
+                                           缺省 guided；同档幂等不落账）
+    intent_mode_override                 句首临时档（「这单直接干」→auto／「这单先给我看」
+                                           →guided——仅当单生效不落会话档）
     —— @1 承接型（新流照发）——
     session.opened / session.closed      会话开合
     intent.received                      人话入流
@@ -143,12 +166,15 @@ _EVENT_TYPES_BASE = (
     "session.opened", "session.closed", "intent.received", "hypothesis.progress",
     "query.answered",
 )
+_EVENT_TYPES_GEAR = (                                 # 档位批：档位住会话账（投影面）
+    "session.mode_changed", "intent_mode_override",
+)
 _EVENT_TYPES_LEGACY = (                            # @1 遗留型：新流不发，重放老账用
     "candidate.received", "evidence.attached", "verdict.decided", "executed",
     "retracted",
 )
 EVENT_TYPES = frozenset(_EVENT_TYPES_3B + _EVENT_TYPES_3A + _EVENT_TYPES_BASE
-                        + _EVENT_TYPES_LEGACY)
+                        + _EVENT_TYPES_GEAR + _EVENT_TYPES_LEGACY)
 LIST_SHAPING = frozenset({"anchor.derived", "anchor.edited", "anchor.deleted",
                           "anchor.added", "anchor.rescued"})   # 塑列表型：此后锚点列表卡重渲
 
@@ -210,6 +236,19 @@ ESCALATE_HINTS = {                                    # 退人卡三键义（按
     "重试尽": "y 人力收下末次提案｜n 终判拒｜q 隔离该任务",
     "隔离到期": "y 复核收下｜n 到期退（ANC-05）｜q 再隔离一轮",
 }
+
+# 自主档位（档位批）：三档闭集、缺省 guided——档位住会话账（opened 的 mode 面＋
+# session.mode_changed 切档），纯账投影；三档只改「问你」的次数，法拦不住跳
+# （退人五触发与隔离面纪律三档一字不动）。
+MODES = ("guided", "semi", "auto")
+MODE_SHORT = {"guided": "引导", "semi": "半自主", "auto": "全自主"}
+MODE_TIP = {
+    "guided": "引导：锚点工作台与计划确认两停",
+    "semi": "半自主：工作台一停（拆解把关归人），交规划即自动确认开工",
+    "auto": "全自主：零停到交付卡；退人五触发照停",
+}
+# 句首临时档关键词（仅当单生效不落会话档；走账 intent_mode_override）
+INTENT_MODE_KEYWORDS = (("这单直接干", "auto"), ("这单先给我看", "guided"))
 
 
 class SessionError(Exception):
@@ -681,8 +720,11 @@ class ChatMemory:
         return True
 
     def _flush(self) -> None:
-        """原子替换写（tmp＋os.replace；头注行保留——重渲只动数据段）。"""
+        """原子替换写（tmp＋os.replace；头注行保留——重渲只动数据段；头注尾空白先剥
+        ——装载把 [params] 前的空行一并收进头注，不剥则每重启回写多一行空行＝慢性漏）。"""
         lines = list(self._header) if self._header else ["# 聊天口持久面（chat-memory）——生成面。"]
+        while lines and not lines[-1].strip():
+            lines.pop()
         lines += ["", "[params]",
                   "# 判同塔阈值（chat 口径＝intent-chain [emit].match_threshold 同款「4/5」）",
                   f"match_threshold = {_toml_str(_fraction_text(self.match_threshold))}", ""]
@@ -1027,6 +1069,43 @@ _STATE_CN = {"idle": "对话态（输意图即拆解）", "anchor-edit": "锚点
 
 
 # ─────────────────────────────────────────────────────────────────────────
+# 自主档位（档位批）：档位住会话账——纯账投影，切档走账、临时档走账
+# ─────────────────────────────────────────────────────────────────────────
+def _mode_faced(events: list[dict]) -> bool:
+    """账内有无档位面（opened 带 mode 字段或任何 session.mode_changed）——老账＝False。"""
+    for e in events:
+        if e["type"] == "session.mode_changed":
+            return True
+        if e["type"] == "session.opened" and str(e["payload"].get("mode", "")) in MODES:
+            return True
+    return False
+
+
+def current_mode(events: list[dict]) -> str:
+    """当前档位（纯账投影）：最后 session.mode_changed 的 to；无则 session.opened 的
+    mode 面（档位批起开面记档）；老账两处皆无＝guided（缺省面等价）。越集值如实退缺省。"""
+    for e in reversed(events):
+        if e["type"] == "session.mode_changed":
+            m = str(e["payload"].get("to", ""))
+            return m if m in MODES else "guided"
+    for e in events:
+        if e["type"] == "session.opened":
+            m = str(e["payload"].get("mode", "guided"))
+            return m if m in MODES else "guided"
+    return "guided"
+
+
+def split_intent_mode(text: str) -> tuple[str | None, str]:
+    """句首临时档识别（仅当单生效）：「这单直接干 …」→ auto、「这单先给我看 …」→ guided。
+    返回 (override｜None, 意图余文)；关键词后仅分隔符/空白＝余文空（调用方拒）。"""
+    t = str(text).strip()
+    for kw, m in INTENT_MODE_KEYWORDS:
+        if t.startswith(kw):
+            return m, t[len(kw):].lstrip(" ：:，,、").strip()
+    return None, t
+
+
+# ─────────────────────────────────────────────────────────────────────────
 # 确定性规划器（本批不接 LLM）：选中锚点→任务＋边（τ 定序；边带 ANC-02 前后置契约）
 # ─────────────────────────────────────────────────────────────────────────
 def build_plan(selected: list[dict]) -> dict:
@@ -1158,9 +1237,11 @@ def answer_query(kind: str, events: list[dict]) -> str:
     if kind == "chain":
         state = ui_state(events)
         cur = f"卡#{st['pending'][0]}" if st["pending"] else "无"
+        mode = current_mode(events)
         return (f"链况：意图 {st['intents']} 条｜拆解 {st['rounds']} 轮·锚点在列 {st['anchors']}"
                 f"（累计入列 {st['derived']}·判同合并 {st['merged']}·已否剔 {st['flagged']}）"
                 f"｜计划 {st['plans']} 张·任务打位 {st['tasks']}｜当前态＝{_STATE_CN.get(state, state)}"
+                f"｜档位＝{mode}（{MODE_SHORT.get(mode, '')}）"
                 f"｜老账待判卡：{cur}｜拆解源＝{src}")
     if kind == "projection":
         recent = "；".join(_event_one_liner(e) for e in events[-5:])
@@ -1464,12 +1545,21 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
             blocks.append(f"T{p['task']} {M.task} {p['text']}（{p.get('state', '待 3b 执行')}）")
         # —— @1 承接型 ——
         elif t == "session.opened":
+            gear = (f" · 档位 {p.get('mode')}（{MODE_SHORT.get(str(p.get('mode', '')), '')}）"
+                    if str(p.get("mode", "")) in MODES else "")
             blocks.append(f"— 会话开启 {e.get('schema', SCHEMA)} · sid {p['sid']}"
-                          f" · 拆解源 {p.get('source', 'scripted')} —")
+                          f" · 拆解源 {p.get('source', 'scripted')}{gear} —")
         elif t == "session.closed":
             blocks.append("— 会话关闭（流＝账投影，断线重开即重放本账） —")
         elif t == "intent.received":
             blocks.append(f"你 ▸ {p['text']}")
+        elif t == "session.mode_changed":             # 档位批：切档一行进流
+            blocks.append(f"链 ▸ 档位切换：{p.get('from')}（{MODE_SHORT.get(str(p.get('from', '')), '')}）"
+                          f" → {p.get('to')}（{MODE_SHORT.get(str(p.get('to', '')), '')}）")
+        elif t == "intent_mode_override":             # 档位批：临时档一行进流
+            m = str(p.get("mode", ""))
+            blocks.append(f"链 ▸ 临时档：本单 {m}（{MODE_SHORT.get(m, '')}）"
+                          "——仅本意图生效，会话档不变")
         elif t == "hypothesis.progress":
             blocks.append(f"链 ▸ {p['note']}")
         elif t == "query.answered":
@@ -1506,10 +1596,14 @@ class ChatEngine:
       行输入面（TUI）：feed(line)——单行按 ui_state 路由，含子模式（改/加的次行＝
       引擎内存不进账、断线即弃）与自动起循环（计划确认/退人答后内联 resume）。
       结构化面（Web）：submit_text／anchor_op／plan_build／plan_confirm／plan_reject／
-      escalate_answer——一次一答不走子模式，不自动起循环（起循环归调用方：Web 宿主
-      踢后台线程），返回错误/提示串（空＝成功；不进账——同 err 面纪律）。
+      escalate_answer／set_mode——一次一答不走子模式，不自动起循环（起循环归调用方：
+      Web 宿主踢后台线程），返回错误/提示串（空＝成功；不进账——同 err 面纪律）。
     3b：计划确认即起干活循环（Runner——y 之后不再逐步要人）；退人卡 y/n/q 答完回
-    自动循环；断线重开（staged/running）自动续跑。"""
+    自动循环；断线重开（staged/running）自动续跑。
+    档位批：三档闭集 guided/semi/auto（缺省 guided，越集拒）——semi＝交规划即自动确认、
+    auto＝拆解落定即全选交规划＋自动确认＋连贯执行（零停到交付卡）；三档下退人五触发
+    与隔离面纪律一字不动；档位住会话账（set_mode 走账 session.mode_changed）；
+    句首临时档（「这单直接干/这单先给我看」）仅当单生效、走账 intent_mode_override。"""
 
     ANCHOR_OPS = ("toggle", "edit", "delete", "add", "rescue")   # 锚点操作闭集（Web 面；rescue＝已否救回）
 
@@ -1517,7 +1611,10 @@ class ChatEngine:
                  root: Path | None = None, workspace: str | None = None,
                  live: bool = False, clock=time.time,
                  judger: CanonJudger | TowerJudger | None = None,
-                 memory: ChatMemory | None = None):
+                 memory: ChatMemory | None = None,
+                 mode: str = "guided"):
+        if mode not in MODES:
+            raise SessionError(f"档位不在闭集 {list(MODES)}：{mode!r}（fail-closed，不默认）")
         self.sess = sess
         self.seat = seat
         self.err = err                                # callable(str) → stderr 一次性提示（不进账）
@@ -1530,6 +1627,42 @@ class ChatEngine:
         self.memory = memory                          # ChatMemory｜None（None＝种子面常量只读）
         self.pending = None                           # ("edit", n) | ("add",) —— 子模式态
         self._runner = None
+        # 自主档位（档位批）：账内已有档位面以账为准（断线重开承前档——显式 guided 旗
+        # 不回降已切档的会话）；老账无档位面而旗给了非缺省档→落一笔 mode_changed 如实记
+        # （缺省旗 guided 不动账＝先例面零破）；空账（尚未开面）只记内存——开面时由
+        # run_loop/Web 宿主把 mode 写进 session.opened。
+        self.mode = current_mode(sess.events)
+        if (self.mode != mode and not _mode_faced(sess.events)
+                and any(e["type"] == "session.opened" for e in sess.events)):
+            sess.append("session.mode_changed", {"from": self.mode, "to": mode})
+            self.mode = mode
+
+    def set_mode(self, m: str) -> str:
+        """切档（Web 顶栏/外部调用，即时生效）：走账 session.mode_changed（带旧档新档）；
+        同档幂等不落账；越闭集拒（返回串不进账——同 err 面纪律）。只影响此后的衔接
+        行为，不动在制轮次。"""
+        if m not in MODES:
+            return f"档位不在闭集 {list(MODES)}：{m!r}"
+        if m == self.mode:
+            return ""
+        self.sess.append("session.mode_changed", {"from": self.mode, "to": m})
+        self.mode = m
+        return ""
+
+    # —— 自主衔接（档位批：跳过的只是「问你」，退人五触发与隔离面纪律一字不动）——
+    def _auto_confirm_after_handoff(self, *, start: bool) -> None:
+        """半自主衔接：交规划后 plan-review 即自动确认（semi 档——拆解把关仍归人，
+        停的只有锚点工作台一道）。start＝TUI 面内联起循环；Web 面起循环归宿主（wake）。"""
+        if self.mode == "semi" and ui_state(self.sess.events) == "plan-review":
+            self._confirm(start=start, by="auto:semi")
+
+    def _autopilot(self, *, start: bool) -> None:
+        """全自主衔接：锚点落定（拆解→判同去重→已否剔除后）自动全选交规划＋自动确认＋
+        连贯执行——零停到交付卡；锚点工作台不等待（照渲但只作速览）；拆出零锚＝如实
+        停在锚点编辑面（无可执行件不硬跑）。"""
+        self._handoff(use_marks=False)
+        if ui_state(self.sess.events) == "plan-review":
+            self._confirm(start=start, by="auto")
 
     # —— 干活循环（懒建：Runner 持账活引用，投影续跑）——
     def runner(self):
@@ -1601,13 +1734,13 @@ class ChatEngine:
         plan = build_plan(chosen)
         self.sess.append("plan.built", {"plan": wb["round"], "selected": ids, **plan})
 
-    def _confirm(self, *, start: bool = True) -> None:
+    def _confirm(self, *, start: bool = True, by: str = "y") -> None:
         pl = last_plan(self.sess.events)
         if pl is None:
             return
         self.sess.append("plan.confirmed", {"plan": pl.get("plan", 1),
                                             "tasks": len(pl.get("tasks", [])),
-                                            "edges": len(pl.get("edges", [])), "by": "y"})
+                                            "edges": len(pl.get("edges", [])), "by": by})
         for t in pl.get("tasks", []):
             self.sess.append("task.staged", {"plan": pl.get("plan", 1), "task": t["no"],
                                              "anchor": t["anchor"], "text": t["text"],
@@ -1657,9 +1790,11 @@ class ChatEngine:
         if st == "anchor-edit":
             if t == "":
                 self._handoff(use_marks=False)        # 回车永远全选
+                self._auto_confirm_after_handoff(start=True)   # semi：交规划即自动确认起循环
                 return
             if t == "e":
                 self._handoff(use_marks=True)         # e 用当前标记（无标记＝全选）
+                self._auto_confirm_after_handoff(start=True)   # semi：同上
                 return
             if t == "i":
                 self.pending = ("add",)
@@ -1709,6 +1844,13 @@ class ChatEngine:
         if t in KeyReader.KEYS:
             self.err("（对话态无单键——直接打字输意图，或答查询：链况/投射/帮助）")
             return
+        override, rest = split_intent_mode(t)          # 句首临时档（仅当单生效，走账）
+        if override is not None and not rest:
+            self.err("（临时档关键词后要跟意图一句话——如「这单直接干 给 demo.py 加乘法」）")
+            return
+        if override is not None:
+            s.append("intent_mode_override", {"mode": override, "text": t})
+            t = rest
         s.append("intent.received", {"text": t})
         kind = classify(t)
         if kind is not None:
@@ -1716,6 +1858,8 @@ class ChatEngine:
                                         "answer": answer_query(kind, s.events)})
             return
         run_decomposition(s, self.seat, t, judger=self.judger, memory=self.memory)
+        if (override or self.mode) == "auto":          # auto 档/本单 auto：零停连贯执行
+            self._autopilot(start=True)
 
     # —— 结构化操作面（Web 宿主用；一次一答、不自动起循环、返回串不进账）——
     def submit_text(self, text: str) -> str:
@@ -1742,8 +1886,16 @@ class ChatEngine:
             return "计划待确认：点「确认开工」或「打回重挑」"
         if t in KeyReader.KEYS:
             return "（对话态无单键——直接打字输意图，或答查询：链况/投射/帮助）"
+        override, rest = split_intent_mode(t)          # 句首临时档（仅当单生效，走账）
+        if override is not None and not rest:
+            return "（临时档关键词后要跟意图一句话——如「这单直接干 给 demo.py 加乘法」）"
+        if override is not None:
+            s.append("intent_mode_override", {"mode": override, "text": t})
+            t = rest
         s.append("intent.received", {"text": t})
         run_decomposition(s, self.seat, t, judger=self.judger, memory=self.memory)
+        if (override or self.mode) == "auto":          # auto 档/本单 auto：零停连贯执行
+            self._autopilot(start=False)               # 起循环归 Web 宿主（wake）
         return ""
 
     def anchor_op(self, op: str, aid: str = "", text: str = "") -> str:
@@ -1796,13 +1948,15 @@ class ChatEngine:
 
     def plan_build(self) -> str:
         """执行选中（锚点编辑面 → 规划）：用当前勾选（无勾选＝全选）交规划，
-        落 anchor.selected(handoff)＋plan.built → 态转 plan-review。"""
+        落 anchor.selected(handoff)＋plan.built → 态转 plan-review；semi 档＝交规划即
+        自动确认开工（plan.confirmed＋T 位，起循环归调用方）。"""
         st = ui_state(self.sess.events)
         if st != "anchor-edit":
             return f"（规划只在锚点编辑面起——当前态：{_STATE_CN.get(st, st)}）"
         if not anchor_workbench(self.sess.events)["anchors"]:
             return "（锚点全删了——加一条，或直接输新意图重拆）"
         self._handoff(use_marks=True)                 # 无标记＝全选（与 e 键同义）
+        self._auto_confirm_after_handoff(start=False)
         return ""
 
     def plan_confirm(self) -> str:
@@ -1890,11 +2044,13 @@ def _emit(text: str) -> None:
 def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
              tty: bool | None = None, decomposer: str = "scripted",
              worker: str = "llm", workspace: str | None = None,
-             live: bool = False) -> int:
+             live: bool = False, mode: str = "guided") -> int:
     if decomposer not in DECOMPOSER_NAMES:
         raise SessionError(f"拆解源不在闭集 {list(DECOMPOSER_NAMES)}：{decomposer!r}")
     if worker not in WORKER_NAMES:
         raise SessionError(f"干活人不在闭集 {list(WORKER_NAMES)}：{worker!r}")
+    if mode not in MODES:
+        raise SessionError(f"档位不在闭集 {list(MODES)}：{mode!r}")
     is_tty = (sys.stdin.isatty() and sys.stdout.isatty()) if tty is None else tty
     if not plain and not utf8_face(sys.stdout.encoding):
         plain = True                               # 环境无 UTF-8 自动退纯文本
@@ -1903,7 +2059,8 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     sess = Session(ledger)
     if not sess.events:
         sid = format(int(sess.clock()), "x")
-        sess.append("session.opened", {"sid": sid, "source": decomposer, "worker": worker})
+        sess.append("session.opened", {"sid": sid, "source": decomposer, "worker": worker,
+                                       "mode": mode})
         sess.append("hypothesis.progress", {"note": OPEN_NOTE})
     memory = ChatMemory(writable=True)                # 持久面装载（core/law/chat-memory.toml）
     budget = cw.SessionBudget()                       # 会话共享预算（拆解与干活共用一份）
@@ -1919,7 +2076,7 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
         budget=budget)
     engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True),
                     worker=wseat, workspace=workspace, live=live,
-                    judger=judger, memory=memory)
+                    judger=judger, memory=memory, mode=mode)
     cursor = 0
 
     def pump() -> None:
@@ -3114,6 +3271,178 @@ def selftest() -> int:
         rec("重放·含救回与持久面回写的账重放同流字节（流＝账投影，记忆在账外不改流）",
             r1 == r2 and "r1·已救回" in r1 and (Path(td) / "mem.toml").is_file())
 
+    # ═══════════ 自主档位批自测（三档行为/五触发照停/切档与临时档走账/重放字节/缺省零破）═══════════
+    def _mkopen(sess, m: str = "guided") -> None:
+        """档位批测试桩：开面带 mode 面（免引擎构造时的切档对账事件）。"""
+        sess.append("session.opened", {"sid": sess.path.stem, "source": "scripted",
+                                       "mode": m})
+
+    # 45) 三档行为各一断言：guided 两停／semi 一停（交规划即自动确认）／auto 零停到交付卡
+    with tempfile.TemporaryDirectory() as td:
+        errs: list[str] = []
+        sess = Session(Path(td) / "g.ndjson", clock=lambda: CLOCK)
+        _mkopen(sess)
+        eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                          lambda t: None), errs.append,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+        eng.feed("意图甲")
+        s1 = ui_state(sess.events)                     # 停一：锚点编辑面
+        eng.feed("")                                   # 回车全选交规划
+        s2 = ui_state(sess.events)                     # 停二：计划待确认
+        eng.feed("y")
+        ok45a = (eng.mode == "guided" and s1 == "anchor-edit" and s2 == "plan-review"
+                 and ui_state(sess.events) == "delivered")
+        sess2 = Session(Path(td) / "s.ndjson", clock=lambda: CLOCK)
+        _mkopen(sess2, "semi")
+        eng2 = Engine(sess2, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                            lambda t: None), lambda _m: None,
+                      worker=cw.make_worker_seat("scripted", lambda _t: None),
+                      root=Path(td), mode="semi")
+        eng2.feed("意图乙")
+        t1 = ui_state(sess2.events)                    # 停一：锚点编辑面（拆解把关仍归人）
+        eng2.feed("e")                                 # 交规划 → 自动确认（无第二停）
+        conf = next(e["payload"] for e in sess2.events if e["type"] == "plan.confirmed")
+        ok45b = (t1 == "anchor-edit" and ui_state(sess2.events) == "delivered"
+                 and conf["by"] == "auto:semi")
+        sess3 = Session(Path(td) / "a.ndjson", clock=lambda: CLOCK)
+        _mkopen(sess3, "auto")
+        eng3 = Engine(sess3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                            lambda t: None), lambda _m: None,
+                      worker=cw.make_worker_seat("scripted", lambda _t: None),
+                      root=Path(td), mode="auto")
+        eng3.feed("意图丙")                             # 一句话 → 零停 → 交付卡
+        conf3 = next(e["payload"] for e in sess3.events if e["type"] == "plan.confirmed")
+        ok45c = (eng3.mode == "auto" and ui_state(sess3.events) == "delivered"
+                 and conf3["by"] == "auto")
+        flow3 = render_stream(sess3.events, width=100, plain=True, tty=False)
+        ok45c = ok45c and "交付卡" in flow3 and "[锚]" in flow3  # 工作台照渲（只读速览；纯文本标记）
+        rec("档位·三档行为各一断言（guided 两停／semi 一停〔交规划即自动确认 by=auto:semi〕／"
+            "auto 零停到交付卡〔by=auto、工作台照渲只作速览〕）", ok45a and ok45b and ok45c)
+
+    # 46) auto 档下五触发仍停（任选两触发证：①受保护面＋④重试尽——法拦不住跳）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "esc.ndjson", clock=lambda: CLOCK)
+        _mkopen(sess, "auto")
+        eng = _mkengine(td, sess, worker_prop={"path": "core/law/evil.toml",
+                                               "content": "# 占位\n", "note": "试闯法面"})
+        _plan1(sess, tau="config")
+        eng.feed("y")                                  # 起循环 → block → ①浮卡照停
+        esc1 = [e["payload"] for e in sess.events if e["type"] == "escalate.surfaced"]
+        ok46a = (eng.mode == "auto" and ui_state(sess.events) == "escalate-wait"
+                 and esc1 and esc1[-1]["trigger"] == "受保护面")
+        eng.feed("y")                                  # 放行 → 照执行 → 硬证收 → 交付
+        ok46a = ok46a and ui_state(sess.events) == "delivered"
+        sess2 = Session(Path(td) / "esc4.ndjson", clock=lambda: CLOCK)
+        _mkopen(sess2, "auto")
+        eng2 = _mkengine(td, sess2, worker_prop={"path": "stubs/bad.py",
+                                                 "content": "def f(:\n", "note": "坏提案"})
+        _plan1(sess2, tau="code")
+        eng2.feed("y")                                 # 三试机械红 → ④重试尽浮卡照停
+        esc2 = [e["payload"] for e in sess2.events if e["type"] == "escalate.surfaced"]
+        done = [e["payload"] for e in sess2.events if e["type"] == "task.done"]
+        ok46b = (eng2.mode == "auto" and ui_state(sess2.events) == "escalate-wait"
+                 and esc2 and esc2[-1]["trigger"] == "重试尽" and len(done) == 0)
+        eng2.feed("n")                                 # 终判拒 → 交付（拒如账）
+        done2 = [e["payload"] for e in sess2.events if e["type"] == "task.done"]
+        ok46b = ok46b and done2 and done2[-1]["verdict"] == "reject"
+        rec("档位·auto 下五触发仍停（①受保护面浮卡照停放行照执行＋④重试尽浮卡照停 n 终判拒）",
+            ok46a and ok46b)
+
+    # 47) 切档与临时档走账（set_mode from/to＋幂等＋越集拒；intent_mode_override 落账＋会话档不变）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "m.ndjson", clock=lambda: CLOCK)
+        _mkopen(sess)
+        errs = []
+        eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                          lambda t: None), errs.append,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+        bad = eng.set_mode("vibe")                     # 越闭集拒
+        r1 = eng.set_mode("auto")                      # guided → auto（走账）
+        r2 = eng.set_mode("auto")                      # 幂等（不落账）
+        r3 = eng.set_mode("semi")                      # auto → semi（走账）
+        mcs = [e["payload"] for e in sess.events if e["type"] == "session.mode_changed"]
+        ok47a = (bad != "" and r1 == "" and r2 == "" and r3 == ""
+                 and [ (m["from"], m["to"]) for m in mcs ] == [("guided", "auto"),
+                                                               ("auto", "semi")]
+                 and current_mode(sess.events) == "semi" and eng.mode == "semi")
+        eng.feed("这单直接干 给 demo.py 加乘法")         # 临时档 auto：本单零停到交付
+        ovr = [e["payload"] for e in sess.events if e["type"] == "intent_mode_override"]
+        intents = [e["payload"]["text"] for e in sess.events
+                   if e["type"] == "intent.received"]
+        ok47b = (ui_state(sess.events) == "delivered" and ovr
+                 and ovr[-1]["mode"] == "auto" and intents[-1] == "给 demo.py 加乘法"
+                 and current_mode(sess.events) == "semi" and eng.mode == "semi")
+        eng.feed("这单先给我看 再来一件")                 # auto 会话里的本单 guided：照停工作台
+        ovr2 = [e["payload"] for e in sess.events if e["type"] == "intent_mode_override"]
+        ok47c = (ui_state(sess.events) == "anchor-edit" and len(ovr2) == 2
+                 and ovr2[-1]["mode"] == "guided"
+                 and current_mode(sess.events) == "semi")
+        s3 = Session(Path(td) / "k.ndjson", clock=lambda: CLOCK)   # 裸关键词拒（idle 面）
+        _mkopen(s3)
+        errs3: list[str] = []
+        eng3 = Engine(s3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                         lambda t: None), errs3.append,
+                      worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+        eng3.feed("这单直接干")                          # 关键词后无余文 → 拒、零事件
+        ok47d = (errs3 and "临时档关键词后要跟意图" in errs3[-1]
+                 and not any(e["type"] in ("intent.received", "intent_mode_override")
+                             for e in s3.events))
+        rec("档位·切档与临时档走账（set_mode from→to 如账·同档幂等·越集拒；句首关键词落 "
+            "intent_mode_override·余文入流·仅当单生效会话档不变·裸关键词拒）",
+            ok47a and ok47b and ok47c and ok47d)
+
+    # 48) auto＋scripted 拆解全流重放字节确定（同剧本同钟两跑账逐字节同＋重放同流字节；
+    #     两轮连跑＝计划窗修正的回归面——第二轮任务号复用不撞第一轮的账）
+    with tempfile.TemporaryDirectory() as td:
+        def _auto_flow(led: Path, root: Path) -> None:
+            sess = Session(led, clock=lambda: CLOCK)
+            sess.append("session.opened", {"sid": "au2", "source": "scripted",
+                                           "mode": "auto"})
+            eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                              lambda t: None), lambda _m: None,
+                         worker=cw.make_worker_seat("scripted", lambda _t: None),
+                         root=root, mode="auto")
+            eng.feed("想给聊天口加锚点工作台")           # 第一轮：一句话 → 零停 → 交付卡
+            eng.feed("再来一件事")                       # 第二轮：交付后再一句 → 再交付
+
+        led1, led2 = Path(td) / "a1.ndjson", Path(td) / "a2.ndjson"
+        _auto_flow(led1, Path(td) / "r1")
+        _auto_flow(led2, Path(td) / "r2")
+        evs1 = Session(led1).events
+        confs = [e["payload"] for e in evs1 if e["type"] == "plan.confirmed"]
+        dones = [e["payload"] for e in evs1 if e["type"] == "task.done"]
+        ok48 = (len(confs) == 2 and len(dones) == 8
+                and all(c["by"] == "auto" for c in confs)
+                and ui_state(evs1) == "delivered")
+        f1 = render_stream(evs1, width=100, plain=True, tty=False)
+        f2 = render_stream(Session(led2).events, width=100, plain=True, tty=False)
+        ok48 = ok48 and led1.read_bytes() == led2.read_bytes() and f1 == f2
+        rec("档位·auto+scripted 拆解全流重放字节确定（两轮连跑各 4 任务全收＝计划窗不撞号；"
+            "两跑账逐字节同＋重放同流字节＋流带档位面）",
+            ok48 and "档位 auto（全自主）" in f1 and f1.count("交付卡") == 2)
+
+    # 49) 缺省档不受旗缺省影响（缺省 guided 零档位事件零破面；老账缺省构造不动账）
+    with tempfile.TemporaryDirectory() as td:
+        led = _build_scenario(Path(td), CLOCK)         # 缺省引擎（无 mode 面）＝guided 照旧
+        evs = Session(led).events
+        ok49a = not any(e["type"] in ("session.mode_changed", "intent_mode_override")
+                        for e in evs)
+        s2 = Session(Path(td) / "d.ndjson", clock=lambda: CLOCK)
+        s2.append("session.opened", {"sid": "d", "source": "scripted"})
+        n_before = len(s2.events)
+        eng = Engine(s2, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                        lambda t: None), lambda _m: None,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td))
+        ok49b = (eng.mode == "guided" and len(s2.events) == n_before
+                 and MODES[0] == "guided" and current_mode([]) == "guided")
+        try:
+            Engine(s2, ScriptedDecomposer(), lambda _m: None, mode="vibe")
+            ok49c = False
+        except SessionError:
+            ok49c = True
+        rec("档位·缺省档不受旗缺省影响（guided 缺省零档位事件两停照旧·老账缺省构造不动账·"
+            "引擎构造越闭集拒）", ok49a and ok49b and ok49c)
+
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:
         line = f"  [{'PASS' if ok else 'FAIL'}] {name}"
@@ -3133,7 +3462,7 @@ def selftest() -> int:
 def _usage() -> int:
     print("用法：chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] "
           "[--decomposer scripted|llm|deep] [--worker llm|scripted] [--workspace <目录>] "
-          "[--live] | --selftest", file=sys.stderr)
+          "[--live] [--mode guided|semi|auto] | --selftest", file=sys.stderr)
     print(json.dumps({"tool": TOOL, "status": "usage", "detail": "chat_entry.py",
                       "forms_pending": []}, ensure_ascii=False))
     return 2
@@ -3143,7 +3472,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--selftest"]:
         return selftest()
     ledger, width, plain, decomposer = Path("chat-session.ndjson"), None, False, "scripted"
-    worker, workspace, live = "llm", None, False
+    worker, workspace, live, mode = "llm", None, False, "guided"
     i = 0
     try:
         while i < len(argv):
@@ -3171,6 +3500,11 @@ def main(argv: list[str]) -> int:
                 workspace = argv[i]
             elif a == "--live":
                 live = True
+            elif a == "--mode":
+                i += 1
+                mode = argv[i].strip().lower()
+                if mode not in MODES:
+                    return _usage()
             else:
                 return _usage()
             i += 1
@@ -3178,7 +3512,7 @@ def main(argv: list[str]) -> int:
         return _usage()
     try:
         return run_loop(ledger, width=width, plain=plain, decomposer=decomposer,
-                        worker=worker, workspace=workspace, live=live)
+                        worker=worker, workspace=workspace, live=live, mode=mode)
     except SessionError as e:
         print(json.dumps({"tool": TOOL, "status": "reject", "detail": str(e),
                           "forms_pending": []}, ensure_ascii=False))
