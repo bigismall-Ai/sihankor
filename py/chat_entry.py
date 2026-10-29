@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，双席位一致才 admit）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，INT-07 两席一致才 admit、分歧候人裁），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
+"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
 拆解检出接线批注：拆解源 llm 席＝LlmDecomposer（缺席闭集/录音面/与干活人共用会话预算），
 判同＝TowerJudger（canon 先行、塔分近邻、缺席退 canon-only），已否剔除锚点可救回（anchor.rescued）。
 本地四件套批注：deep 席＝DeepDecomposer（FT-9A 填卡器子进程桥 py/chat_fill_runner.py 跑在
@@ -21,11 +21,12 @@ env SIH_CHAT_* → 暗格 eye-onnx.local.toml [chat-models] → 参数件 chat-m
         # 未配置、桥死＝端点报错、读超时＝端点不可达；回退序 deep→llm→scripted 每跳
         # 一行如实记、缺席粘滞）。
         # 判同塔＝塔桥（py/chat_tower_runner.py 跑在 SIH_TOWER_PYTHON 指定的带 onnxruntime
-        # 解释器里）——塔缺席退 canon-only＋一行如实记（probe 不瘫）。双席位（INT-07）：
-        # dual_seat 开（chat-memory [params]）时塔判同的对子再过交叉席（c7x5，只司矛盾
-        # argmax==2——CRITERIA-C7X5 冻结式）复核——两席一致才 admit；塔判同而交叉判矛盾
-        # ＝席位分歧，锚点扣留灰条（anchor.held reason 席位分歧）候人裁可救回，不流中
-        # 打断；交叉席缺席＝如实降塔单席记 reason 不冒充双席。质检闸（INT-08 树良构）：
+        # 解释器里）——塔缺席退 canon-only＋一行如实记（probe 不瘫）。双席位（CRITERIA-C7X5
+        # 冻结合并式，判同塔换装批 2026-10-28 调序）：先问塔——塔分≥match_threshold（chat-memory
+        # [params]，在役冻结件 t_hi 口径）＝格 same（同义 admit，交叉不问——同义面归塔）；
+        # 塔说「不同」（分<阈，含共形带内）才问交叉席（c7x5，只司矛盾 argmax==2）：argmax==2
+        # ＝格 contra（相反）、否则＝格 unrelated（不相关）——三格合并答案，admit＝格 same。
+        # 交叉席缺席＝如实降塔单席记 reason 不冒充双席（塔判异对子止步二元格 different）。质检闸（INT-08 树良构）：
         # 拆解产出锚点入列前过闸——子命题 vs 本命题复述检测（ft10dv2 拼对判分，阈值住
         # chat-memory [params].gate_t_hi/gate_t_lo＝冻结件口径）；红＝anchor.held（reason
         # 树良构）默认不入列灰条可救回（照已否先例）；闸缺席＝免闸＋一行如实记
@@ -48,7 +49,7 @@ env SIH_CHAT_* → 暗格 eye-onnx.local.toml [chat-models] → 参数件 chat-m
                                                     # 判官独立（deep/scripted 席判官自发 llm-solo·
                                                     # llm 席共用 llm-shared 不双烧·缺席原因入事件）／
                                                     # τ 纠偏（检查执法按扩展名族·tau_corrected 留痕）／
-                                                    # deep 席两跳回退／双席分歧灰条·一致 admit／
+                                                    # deep 席两跳回退／判同三格合并式·交叉缺席降单席／
                                                     # 质检闸拒复述·缺席免闸／参数缺省与保段
 退出码：0＝ok；1＝自测有红（或会话账红）；2＝用法错。stdout 末行恰单行 JSON。
 非 TTY（管道）＝纯文本降档（测试面）：喂 stdin 行流出全流纯文本。
@@ -92,7 +93,7 @@ py/chat_web.py 为 Web 宿主——同账同投影，TUI 流与 Web 页面出自
      全任务毕出交付卡：n/m 成、逐任务证据链一行、已否复用、工作区路径）。
 
 历史锚点与已否案＝持久面 core/law/chat-memory.toml（拆解检出接线批：[[history]] 已收锚点＋
-[[rejected]] 已否案＋[params].match_threshold＝4/5 塔阈；种子承 3a 种子面 h12/r1——h12 取自
+[[rejected]] 已否案＋[params].match_threshold＝在役冻结件 t_hi 塔阈（换装批 2026-10-28）；种子承 3a 种子面 h12/r1——h12 取自
 MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话开启读全件、回写＝判定落定时追加
 （task.done accept→history、reject→rejected，canon 去重幂等、原子替换写）；ChatMemory 缺省
 只读——run_loop 与 Web 宿主才挂可写份；已否剔除的锚点可〔救回〕（anchor.rescued 落账翻案）。
@@ -146,8 +147,9 @@ MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话�
                                            →guided——仅当单生效不落会话档）
     —— 本地四件套批新增一型（锚点扣留灰条——候人裁，可救回）——
     anchor.held                          锚点扣留（reason 闭集：树良构＝质检闸拒复述
-                                           〔INT-08〕／席位分歧＝判同塔判同而交叉席判矛盾
-                                           〔INT-07，不静默取一〕；默认不入列，灰条带
+                                           〔INT-08〕／席位分歧＝换装前合并式的历史面
+                                           〔老账重放兼容保留，换装批 2026-10-28 三格
+                                           合并式下不再新发〕；默认不入列，灰条带
                                            〔救回〕→ anchor.rescued 翻案入列；seats/gate
                                            分值留痕进 payload——judge.seats 面）
     —— 问句分流批新增两型（意图分流前置：问句不再被拆成任务「交付」文件）——
@@ -270,7 +272,9 @@ FILL_RUNNER = Path(__file__).resolve().parent / "chat_fill_runner.py"
 FILL_PYTHON_DEFAULT = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python"
 FILL_READ_TIMEOUT = 180                            # 填卡桥单问读超时（秒）——装载＋320tok 生成余量
 JUDGE_RUNNER = Path(__file__).resolve().parent / "chat_judge_runner.py"
-HELD_REASONS = ("树良构", "席位分歧")                # anchor.held 扣留理由闭集（灰条·候人裁·可救回）
+HELD_REASONS = ("树良构", "席位分歧")                # anchor.held 扣留理由闭集（灰条·候人裁·可救回；
+                                               # 席位分歧＝换装前合并式历史面——老账重放兼容保留，
+                                               # 三格合并式〔换装批 2026-10-28〕下不再新发）
 
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 VCN = {"pass": "过", "fail": "败", "unknown": "不明"}
@@ -673,16 +677,18 @@ class JudgeBridge:
 
 
 class TowerJudger:
-    """判同塔换装（CanonJudger 同接口——拆解检出接线批）：canon 同文照 canon（零成本确定性，
-    INT-19）；canon 不同文再走塔分——塔分≥match_threshold（core/law/chat-memory.toml
-    [params]，4/5 口径）＝判同／历史命中／已否同案（vs rejected 签名句）。塔缺席＝闭集
+    """判同塔换装（CanonJudger 同接口——拆解检出接线批；判同塔换装批 2026-10-28 调序为
+    CRITERIA-C7X5 冻结合并式）：canon 同文照 canon（零成本确定性，INT-19）＝格 same；
+    canon 不同文再走塔分——塔分≥match_threshold（core/law/chat-memory.toml [params]，
+    在役冻结件 t_hi 口径）＝格 same（同义 admit——同义面归塔，交叉不问）；塔分<阈＝塔
+    判异（含共形带内）才问交叉席（c7x5，只司矛盾 argmax==2）：argmax==2＝格 contra
+    （相反）、否则＝格 unrelated（不相关）——三格（same/contra/unrelated）合并答案，
+    admit＝格 same（判同＝历史命中／已否同案 vs rejected 签名句）。塔缺席＝闭集
     「判同塔不在场」粘滞——note_sink 一行如实记（仅首败一次）后 canon-only（probe 不瘫）。
-    本地四件套批·判同双席位（INT-07 判同双席位独立——两席不同源且一致才 admit）：塔席
-    （c7，照旧零改线）判 same 的对子再过交叉席（c7x5，不同源复核——冻结消费面 argmax==2
-    即矛盾）：交叉无矛盾＝两席一致 admit；交叉判矛盾＝席位分歧——不静默取一，交调用方
-    扣留候人裁（verdict.split）。交叉席缺席（单席在场）＝如实降塔单席并记 reason（首败
-    一次，不冒充双席）；dual=False（双席开关关）＝塔单席照旧。verdicts 进事件留痕
-    （judge.seats：两席分值与判定）。"""
+    交叉席缺席（单席在场）＝如实降塔单席并记 reason（首败一次，不冒充双席——塔判异
+    对子止步二元格 different）；dual=False（双席开关关）＝塔单席照旧。verdicts 进事件
+    留痕（judge.seats：塔分＋交叉 argmax＋合并格 grid）。塔席换装史：c7-negABC
+    s20261019 → c7-sib4ABC s20261028 int8_pc（EXAM-TOWSIB ①②全过、换塔不换线）。"""
 
     def __init__(self, *, threshold: float = 0.8, bridge: TowerBridge | None = None,
                  note_sink=None, cross: JudgeBridge | None = None, dual: bool = False):
@@ -708,7 +714,7 @@ class TowerJudger:
             return None
 
     def _cross(self, pairs: list[tuple[str, str]]) -> list[int] | None:
-        """交叉席 argmax（缺席＝None——dual 开且塔在场而交叉缺席时首败记一行降单席）。"""
+        """交叉席 argmax（缺席＝None——dual 开而交叉缺席时首败记一行降单席）。"""
         if not self.dual or self.cross is None:
             return None
         out = self.cross.cross_argmaxes(pairs)
@@ -716,24 +722,31 @@ class TowerJudger:
             self._cross_noted = True
             if self._note_sink is not None:
                 self._note_sink("判同交叉席不在场（桥起不来或件不在）——如实降塔单席"
-                                "（INT-07 双席位不冒充：塔判同照常 admit，无交叉复核，如实记不瘫流）")
+                                "（不冒充双席：塔判异对子止步二元格 different，无相反/不相关"
+                                " 分格，如实记不瘫流）")
         return out
 
     @staticmethod
     def _seat(score: float | None, same: bool | None, argmax=None) -> dict:
         """席位判定字（judge.seats 进事件面）：canon 同文＝canon 判（两席零成本免问）；
-        塔分低于阈＝塔判异（cross 不问——二元面归塔，CRITERIA-C7X5 冻结式）；塔判同＋
-        交叉 argmax==2＝席位分歧（split，不 admit）；塔判同＋交叉无矛盾＝两席一致 admit。"""
+        塔分≥阈＝格 same（同义 admit——交叉不问，同义面归塔）；塔判异（分<阈，含共形带
+        内）才问交叉：argmax==2＝格 contra（相反）、否则＝格 unrelated（不相关）——
+        CRITERIA-C7X5 冻结合并式；交叉未问（dual 关/缺席）＝二元格 different。"""
         tower = None if score is None else {"score": round(float(score), 6), "same": bool(same)}
         cross = None if argmax is None else {"argmax": int(argmax),
                                              "verdict": "contra" if int(argmax) == 2 else "noline"}
-        split = argmax is not None and int(argmax) == 2
-        return {"tower": tower, "cross": cross, "admit": bool(same) and not split,
-                "split": split}
+        if score is None:
+            grid = "same" if same else None          # canon 同文＝格 same；塔缺席＝无格
+        elif same:
+            grid = "same"
+        else:
+            grid = "contra" if argmax == 2 else (
+                "unrelated" if argmax is not None else "different")
+        return {"tower": tower, "cross": cross, "grid": grid, "admit": bool(same)}
 
     def judge_pair(self, a_text: str, b_text: str) -> dict:
-        """单对判定（席位判定字）：canon 同文→canon admit；否则塔分→低于阈塔判异；
-        达阈且 dual→交叉复核（矛盾＝split）。"""
+        """单对判定（席位判定字）：canon 同文→canon admit；否则塔分→达阈＝格 same admit；
+        低于阈（塔判异）且 dual→交叉分格（argmax==2＝contra／否则＝unrelated）。"""
         if not a_text:
             return self._seat(None, False)
         if canon_text(a_text) == canon_text(b_text):
@@ -741,15 +754,15 @@ class TowerJudger:
         s = self._scores([(a_text, b_text)])
         if s is None:
             return {"canon": False, **self._seat(None, None)}  # 塔缺席＝canon-only 判异
-        if s[0] < self.threshold:
-            return {"canon": False, **self._seat(s[0], False)}
+        if s[0] >= self.threshold:
+            return {"canon": False, **self._seat(s[0], True)}   # 塔判同＝格 same（交叉不问）
         am = self._cross([(a_text, b_text)]) if self.dual and self.cross is not None else None
         arg = am[0] if am is not None else None
-        return {"canon": False, **self._seat(s[0], True, arg)}
+        return {"canon": False, **self._seat(s[0], False, arg)}
 
     def judge_history(self, text: str, history: list[dict]) -> tuple[dict | None, dict | None]:
-        """历史命中扫描（canon 先行→塔分批→最佳达阈过交叉）：返回 (hit|None, verdict|None)——
-        verdict.split＝最佳塔命中被交叉判矛盾（席位分歧，调用方扣留候人裁）。"""
+        """历史命中扫描（canon 先行→塔分批→最佳达阈＝命中，格 same admit）：返回
+        (hit|None, verdict|None)。"""
         rest = []
         for h in history:
             if canon_text(text) == canon_text(str(h.get("text", ""))):
@@ -767,14 +780,11 @@ class TowerJudger:
         if best is None:
             return None, None
         v = self.judge_pair(text, str(best.get("text", "")))
-        if v["split"]:
-            v["versus"] = str(best.get("text", ""))  # 席位分歧＝不静默取一（对偶句留痕）
-            return None, v
         return (best if v["admit"] else None), v
 
     def judge_case(self, text: str, cases: list[dict]) -> tuple[dict | None, dict | None]:
         """已否同案扫描（安全先：关键词面/签名句 canon 确定性命中直返；余走塔分批→最佳
-        达阈过交叉）：返回 (case|None, verdict|None)——确定性命中 verdict=None（非席位面）。"""
+        达阈＝命中格 same）：返回 (case|None, verdict|None)——确定性命中 verdict=None（非席位面）。"""
         t = str(text)
         canon = canon_text(t)
         rest = []
@@ -797,9 +807,6 @@ class TowerJudger:
         if best is None:
             return None, None
         v = self.judge_pair(t, str(best.get("text", "")))
-        if v["split"]:
-            v["versus"] = str(best.get("text", ""))  # 席位分歧＝不静默取一（对偶句留痕）
-            return None, v
         return (best if v["admit"] else None), v
 
     # —— 兼容面（单问布尔形；judge_* 富面才是双席位消费口）——
@@ -916,16 +923,20 @@ class ChatMemory:
     [chat-models] 段＝四件模型件路径的参数缺省级（三级解析末位，缺省空＝缺席）——
     运行时只读不重渲（verbatim 保段：该段是静态部署面，运行时回写原样带过）。"""
 
-    DUAL_SEAT_DEFAULT = True                        # INT-07 双席位缺省开（缺席＝如实降单席）
+    DUAL_SEAT_DEFAULT = True                        # 双席位缺省开（缺席＝如实降单席）
     GATE_T_HI_DEFAULT = 1.230408                    # thresholds-ft10dv2.json 冻结件口径（sha 112d0655…）
     GATE_T_LO_DEFAULT = 0.751987
+    # 判同塔阈值缺省＝在役冻结件 t_hi 逐字（换装批 2026-10-28 换塔不换线；源＝
+    # models/ft8/furnace/deploy/thresholds_c7_negABC-s20261019_cf.json __total__ sha
+    # 7a20a75b…——EXAM-TOWSIB ①②在 c7-sib4ABC int8_pc 上验过该线；旧值 4/5＝0.8 退役）
+    MATCH_THRESHOLD_DEFAULT = 0.8607300519943237
 
     def __init__(self, path: Path | None = None, *, writable: bool = False):
         self.path = Path(path) if path is not None else CHAT_MEMORY_PATH
         self.writable = bool(writable)
         self.history: list[dict] = []
         self.rejected: list[dict] = []
-        self.match_threshold = 0.8
+        self.match_threshold = self.MATCH_THRESHOLD_DEFAULT
         self.dual_seat = self.DUAL_SEAT_DEFAULT
         self.gate_t_hi = self.GATE_T_HI_DEFAULT
         self.gate_t_lo = self.GATE_T_LO_DEFAULT
@@ -956,7 +967,8 @@ class ChatMemory:
             return                                  # 坏件＝种子面（只读不修——回写时整件重渲）
         params = doc.get("params")
         if isinstance(params, dict):
-            self.match_threshold = parse_threshold(params.get("match_threshold", "4/5"))
+            self.match_threshold = parse_threshold(
+                params.get("match_threshold", self.MATCH_THRESHOLD_DEFAULT))
             self.dual_seat = _as_bool(params.get("dual_seat"), self.DUAL_SEAT_DEFAULT)
             try:
                 self.gate_t_hi = float(params.get("gate_t_hi", self.GATE_T_HI_DEFAULT))
@@ -1047,10 +1059,12 @@ class ChatMemory:
         while lines and not lines[-1].strip():
             lines.pop()
         lines += ["", "[params]",
-                  "# 判同塔阈值（chat 口径＝intent-chain [emit].match_threshold 同款「4/5」）",
+                  "# 判同塔阈值（换装批 2026-10-28：t_hi＝在役冻结件逐字、换塔不换线——源＝"
+                  "thresholds_c7_negABC-s20261019_cf.json sha 7a20a75b…，EXAM-TOWSIB ①②在 "
+                  "c7-sib4ABC int8_pc 上验线；旧值 \"4/5\"＝0.8 系旧塔 c7-negABC 时代口径已退役）",
                   f"match_threshold = {_toml_str(_fraction_text(self.match_threshold))}",
-                  "# 判同双席位开关（本地四件套批·INT-07：true＝塔判同再过 c7x5 交叉复核；",
-                  "#   交叉席缺席＝如实降塔单席记 reason，不冒充双席）",
+                  "# 判同双席位开关（CRITERIA-C7X5 冻结合并式：true＝塔判异对子再过 c7x5 交叉分格",
+                  "#   相反/不相关；交叉席缺席＝如实降塔单席记 reason，不冒充双席）",
                   f"dual_seat = {'true' if self.dual_seat else 'false'}",
                   "# 质检闸阈值（本地四件套批·INT-08 复述检测；源＝experiments/ft10d-ort/",
                   "#   thresholds-ft10dv2.json 冻结件口径 sha 112d0655…：≥t_hi 同义拒、",
@@ -1071,9 +1085,12 @@ class ChatMemory:
 
 
 def _fraction_text(v: float) -> str:
-    """阈值回写形（0.8 → "4/5" 口径文本；非整分数如实退小数串）。"""
+    """阈值回写形（0.8 → "4/5" 口径文本；整分数出分数形、否则如实退小数串——换装批
+    t_hi 0.8607300519943237 非整分数，退小数逐字回写不丢精度）。"""
     f = Fraction(v).limit_denominator(1000)
-    return f"{f.numerator}/{f.denominator}"
+    if float(f) == float(v):
+        return f"{f.numerator}/{f.denominator}"
+    return repr(float(v))
 
 
 def warm_tower(judger) -> None:
@@ -2025,13 +2042,13 @@ def run_decomposition(sess: Session, seat, intent_text: str, *,
                       memory: ChatMemory | None = None,
                       gate: GateKeeper | None = None) -> None:
     """拆解一回（机械、确定性、判卷路径零 LLM）。查序＝质检闸（INT-08 复述检测，
-    本地四件套批）→已否同案（安全先）→批内判同（INT-07 双席位）→历史命中；幸存者
+    本地四件套批）→已否同案（安全先）→批内判同（三格合并式）→历史命中；幸存者
     一批入列（anchor.derived 一事件带全锚点＋计数——渲染面一轮一卡；闸读数过/拒进链行）。
-    席位分歧（塔判同而交叉判矛盾）＝anchor.held（reason 席位分歧）灰条候人裁——不静默
-    取一、不流中打断（escalate 语义的拆解阶段形态）；质检红＝anchor.held（reason
-    树良构）照已否先例默认不入列；两者皆可救回（anchor.rescued）。
+    判同＝CRITERIA-C7X5 冻结合并式（换装批 2026-10-28）：canon 同文/塔分达阈＝格 same
+    admit；塔判异才问交叉分格（contra/unrelated——不入列不合并，格值进 seats 留痕）。
+    质检红＝anchor.held（reason 树良构）照已否先例默认不入列；可救回（anchor.rescued）。
     judger＝判同件（None＝CanonJudger canon 面；TowerJudger＝canon 先行＋塔分近邻，
-    dual 时交叉席复核）；memory＝持久面（None＝3a 种子面常量）；gate＝质检闸
+    dual 时塔判异对子过交叉分格）；memory＝持久面（None＝3a 种子面常量）；gate＝质检闸
     （None＝无闸面——Engine 缺省不配，run_loop/Web 宿主才挂真闸）。"""
     raw = seat.decompose(intent_text)
     judger = judger if judger is not None else CanonJudger()
@@ -2067,52 +2084,32 @@ def run_decomposition(sess: Session, seat, intent_text: str, *,
                 continue
             else:
                 gate_pass += 1
-        # ② 已否同案（安全先；确定性命中照旧，塔分命中过交叉复核）
+        # ② 已否同案（安全先；确定性命中照旧，塔分命中＝格 same admit）
         case, seats = _judge_case(judger, text, rejected)
-        if seats is not None and seats.get("split"):
-            n_held += 1
-            sess.append("anchor.held", {
-                "id": aid, "text": text, "tau": tau, "reason": "席位分歧",
-                "why": "与已否案签名句判同席位分歧（塔判同而交叉判矛盾——INT-07 不静默取一，候人裁）",
-                "versus": str(seats.get("versus", "")), "seats": seats})
-            continue
         if case is not None:
             n_flagged += 1
             sess.append("anchor.flagged_rejected", {
                 "id": aid, "text": text, "tau": tau, "case": case["id"],
-                "case_text": case["text"], "why": case["why"]})
+                "case_text": case["text"], "why": case["why"],
+                **({"seats": seats} if seats is not None else {})})
             continue
-        # ③ 批内判同（INT-07 双席位：admit＝两席一致；分歧＝held）
+        # ③ 批内判同（三格合并式：格 same admit＝合并；contra/unrelated＝独立锚点）
         dup = dup_seats = None
         for k in kept:
             v = _judge_pair(judger, k["text"], text)
-            if v["admit"] or v["split"]:
+            if v["admit"]:
                 dup, dup_seats = k, v
                 break
-        if dup is not None and dup_seats.get("split"):
-            n_held += 1
-            sess.append("anchor.held", {
-                "id": aid, "text": text, "tau": tau, "reason": "席位分歧",
-                "why": "与批内锚点判同席位分歧（塔判同而交叉判矛盾——INT-07 不静默取一，候人裁）",
-                "versus": dup["text"], "seats": dup_seats})
-            continue
         if dup is not None:
             n_merged += 1
             sess.append("anchor.merged", {
                 "kept": dup["id"], "dropped": aid, "text": text,
                 "why": "canon 同文判同（INT-19 双向收纳）" if dup_seats.get("canon")
-                       else "塔分判同（INT-19 近邻）",
-                **({"seats": dup_seats} if dup_seats.get("cross") is not None else {})})
+                       else "塔分判同（INT-19 近邻，格 same）",
+                **({"seats": dup_seats} if dup_seats.get("tower") is not None else {})})
             continue
-        # ④ 历史命中（canon 先行；塔分命中过交叉复核——分歧＝held）
+        # ④ 历史命中（canon 先行；塔分命中＝格 same admit）
         h, h_seats = _judge_history(judger, text, history)
-        if h is None and h_seats is not None and h_seats.get("split"):
-            n_held += 1
-            sess.append("anchor.held", {
-                "id": aid, "text": text, "tau": tau, "reason": "席位分歧",
-                "why": "与历史锚点判同席位分歧（塔判同而交叉判矛盾——INT-07 不静默取一，候人裁）",
-                "versus": str(h_seats.get("versus", "")), "seats": h_seats})
-            continue
         kept.append({"id": aid, "text": text, "target": str(cand.get("target", "")),
                      "tau": tau, "origin": (f"history:{h['id']}" if h else "new")})
     n_hist = sum(1 for k in kept if k["origin"] != "new")
@@ -2126,8 +2123,9 @@ def _judge_pair(judger, a_text: str, b_text: str) -> dict:
     """判同单对（富面优先——TowerJudger.judge_pair 带席位；CanonJudger 退化 admit=canon）。"""
     if hasattr(judger, "judge_pair"):
         return judger.judge_pair(a_text, b_text)
+    same = judger.same(a_text, b_text)
     return {"canon": True, "tower": None, "cross": None,
-            "admit": judger.same(a_text, b_text), "split": False}
+            "grid": "same" if same else "different", "admit": same}
 
 
 def _judge_history(judger, text: str, history: list[dict]) -> tuple[dict | None, dict | None]:
@@ -3088,8 +3086,9 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
         make_seat(decomposer, memory=memory, budget=budget), ScriptedDecomposer(),
         lambda text: sess.append("hypothesis.progress", {"note": text}), mids=mids,
         router=router)
-    # 判同双席位＋质检闸（本地四件套批）：塔桥照旧＋JudgeBridge（交叉席 c7x5＋闸 ft10dv2
-    # 一进程双角色）；dual_seat 开＝塔判同再过交叉复核（INT-07，缺席如实降单席）。
+    # 判同双席位＋质检闸（本地四件套批；换装批 2026-10-28 三格合并式）：塔桥（新塔
+    # c7-sib4ABC，暗格 [chat-models] tower_*）＋JudgeBridge（交叉席 c7x5＋闸 ft10dv2
+    # 一进程双角色）；dual_seat 开＝塔判异对子过交叉分格 contra/unrelated（缺席如实降单席）。
     judge_bridge = JudgeBridge()
     judger = TowerJudger(threshold=memory.match_threshold,
                          note_sink=lambda text: sess.append("hypothesis.progress",
@@ -4213,14 +4212,14 @@ def selftest() -> int:
         hist = [{"id": "h9", "text": "新增乘法功能入口", "verdict": "accept"},
                 {"id": "h8", "text": "改导出格式", "verdict": "accept"}]
         cases = [{"id": "r7", "text": "改测试断言", "keywords": [], "why": "改断言凑绿"}]
-        ok40 = (tj.same("加乘法函数", "新增乘法功能入口") is True      # 塔分 0.91≥4/5 → 判同
-                and tj.same("加乘法函数", "改导出格式") is False      # 0.42 < 4/5 → 不判
+        ok40 = (tj.same("加乘法函数", "新增乘法功能入口") is True      # 塔分 0.91≥阈 → 判同
+                and tj.same("加乘法函数", "改导出格式") is False      # 0.42 < 阈 → 不判
                 and tj.hit_history("加乘法函数", hist)["id"] == "h9"  # 塔分历史命中
                 and tj.hit_history("加乘法函数", []) is None
                 and tj.hit_case("把断言放宽一点", cases)["id"] == "r7"  # 已否同案（vs 签名句）
                 and tj.hit_case("无关提案", cases) is None
                 and sink.notes == [])                              # 塔在场：零缺席记
-        rec("塔换装·fixture 桥三面（近邻判同/历史命中/已否同案 vs 签名句——阈值 4/5）", ok40)
+        rec("塔换装·fixture 桥三面（近邻判同/历史命中/已否同案 vs 签名句——阈值 0.8 fixture）", ok40)
 
     # ═══════════ 本地四件套拆解接线批自测（deep 席／双席位／质检闸——全离线 fixture）═══════════
     class _FxJudge:
@@ -4288,50 +4287,61 @@ def selftest() -> int:
         rec("deep 席库件·真实卡 prompt＋children 形解析（leaf 空/对象项/τ 规则；越形与截断整次缺席）",
             ok50a and ok50b and ok50c and ok50d and ok50e and ok50f)
 
-    # 51) 双席位·分歧灰条与一致 admit（fixture：塔 0.91 判同；交叉 argmax 2＝矛盾）
+    # 51) 双席位·三格合并式（换装批 2026-10-28：塔判同＝格 same admit 交叉不问；塔判异
+    #     才问交叉——argmax 2＝格 contra／否则＝格 unrelated，皆独立锚点不合并不扣留）
     with tempfile.TemporaryDirectory() as td:
         sess = Session(Path(td) / "dual.ndjson", clock=lambda: CLOCK)
         sess.append("session.opened", {"sid": "du", "source": "scripted"})
-        fx = _FxTower({("甲锚点", "甲锚点复述版"): 0.91, ("乙锚点", "乙锚点改写"): 0.93})
-        fxj = _FxJudge(cross={("乙锚点", "乙锚点改写"): 2})   # 乙对子交叉判矛盾；甲对子缺省 argmax 1
-        tj = TowerJudger(threshold=0.8, bridge=fx, cross=fxj, dual=True, note_sink=sink)
+        sink51 = _NoteSink()
+        # 塔表：甲对子 0.91≥阈＝same；乙/丙对子缺省 0.0<阈＝塔判异
+        fx = _FxTower({("甲锚点", "甲锚点复述版"): 0.91})
+        # 交叉表：乙对子 argmax 2＝contra；丙对子缺省 argmax 1＝unrelated
+        fxj = _FxJudge(cross={("乙锚点", "乙改写相反案"): 2})
+        tj = TowerJudger(threshold=0.8, bridge=fx, cross=fxj, dual=True, note_sink=sink51)
 
         class _TwoSeat:
             def decompose(self, intent):
                 return [{"text": "甲锚点", "target": "", "tau": "code"},
                         {"text": "甲锚点复述版", "target": "", "tau": "code"},
-                        {"text": "乙锚点", "target": "", "tau": "code"},
-                        {"text": "乙锚点改写", "target": "", "tau": "code"}]
+                        {"text": "乙改写相反案", "target": "", "tau": "code"},
+                        {"text": "丙不相关案", "target": "", "tau": "code"}]
 
         run_decomposition(sess, DecomposerSeat(_TwoSeat(), ScriptedDecomposer(),
                                                lambda t: None), "两席测试", judger=tj)
         helds = [e["payload"] for e in sess.events if e["type"] == "anchor.held"]
         merges = [e["payload"] for e in sess.events if e["type"] == "anchor.merged"]
         derived = next(e["payload"] for e in sess.events if e["type"] == "anchor.derived")
-        ok51 = (len(helds) == 1 and helds[0]["reason"] == "席位分歧"
-                and helds[0]["versus"] == "乙锚点"
-                and helds[0]["seats"]["tower"]["score"] == 0.93
-                and helds[0]["seats"]["cross"]["argmax"] == 2
-                and len(merges) == 1 and merges[0]["seats"]["cross"]["verdict"] == "noline"
-                and merges[0]["seats"]["tower"]["score"] == 0.91
-                and [a["id"] for a in derived["anchors"]] == ["a1", "a3"]
-                and derived["held"] == 1
-                and [f["id"] for f in flagged_anchors(sess.events)] == [helds[0]["id"]])
-        rec("双席位·分歧＝anchor.held 灰条（塔判同 0.93/交叉判矛盾 argmax 2——INT-07 不静默"
-            "取一）＋一致＝admit 合并带 seats 留痕", ok51)
+        v_same = tj.judge_pair("甲锚点", "甲锚点复述版")
+        v_contra = tj.judge_pair("乙锚点", "乙改写相反案")
+        v_unrel = tj.judge_pair("丙不相关案", "乙改写相反案")
+        ok51 = (v_same["grid"] == "same" and v_same["admit"] is True
+                and v_same["cross"] is None                # 塔判同：交叉不问（同义面归塔）
+                and v_contra["grid"] == "contra" and v_contra["admit"] is False
+                and v_contra["cross"]["argmax"] == 2
+                and v_unrel["grid"] == "unrelated" and v_unrel["admit"] is False
+                and len(merges) == 1 and merges[0]["seats"]["tower"]["score"] == 0.91
+                and merges[0]["seats"]["grid"] == "same"
+                and merges[0]["seats"]["cross"] is None
+                and helds == [] and derived["held"] == 0
+                and [a["id"] for a in derived["anchors"]] == ["a1", "a3", "a4"]
+                and sink51.notes == [])                    # 两席皆在场：零缺席记
+        rec("双席位·三格合并式（塔判同 0.91＝格 same admit 交叉不问；塔判异＋交叉 argmax 2＝格 contra／"
+            "否则格 unrelated——独立锚点不合并不扣留，grid/tower/cross 进 seats 留痕）", ok51)
 
-    # 52) 双席位·交叉席缺席降单席（记 reason 不冒充；塔照常 admit 无交叉复核）
+    # 52) 双席位·交叉席缺席降单席（记 reason 不冒充；塔判同照常 admit，塔判异止步二元格）
     with tempfile.TemporaryDirectory() as td:
         sink2 = _NoteSink()
         fx = _FxTower({("加乘法函数", "新增乘法功能入口"): 0.9})
         tj = TowerJudger(threshold=0.8, bridge=fx, cross=_FxJudge(cross=None), dual=True,
                          note_sink=sink2)
         ok52 = (tj.same("加乘法函数", "新增乘法功能入口") is True
+                and sink2.notes == []                    # 塔判同＝交叉不问：缺席尚不暴露
+                and tj.same("加乘法函数", "补导出测试") is False
                 and len(sink2.notes) == 1 and "交叉席不在场" in sink2.notes[0]
                 and "降塔单席" in sink2.notes[0]
-                and tj.same("加乘法函数", "补导出测试") is False)
+                and tj.judge_pair("加乘法函数", "补导出测试")["grid"] == "different")
         tj.same("再问", "再问")                        # 粘滞：不重记
-        rec("双席位·交叉席缺席如实降塔单席（一行 reason·INT-07 不冒充·粘滞不重记）",
+        rec("双席位·交叉席缺席如实降塔单席（一行 reason·不冒充·塔判异止步二元格 different·粘滞不重记）",
             ok52 and len(sink2.notes) == 1)
 
     # 53) 质检闸·拒复述灰条＋闸读数进链行＋救回（fixture 闸：复述对 logit 越线）
@@ -4461,16 +4471,17 @@ def selftest() -> int:
             ok41a and ok41b and len(dones) == 5 and ui_state(sess.events) == "delivered"
             and "已救回 a5" in flow and "r1·已救回" in flow)
 
-    # 42) 持久面·仓内件装载（h12/r1 种子在册＋阈值 4/5）＋种子面等价（文件不在＝种子）
+    # 42) 持久面·仓内件装载（h12/r1 种子在册＋阈值＝在役冻结件 t_hi）＋种子面等价（文件不在＝种子）
     with tempfile.TemporaryDirectory() as td:
         m = ChatMemory()                                # 仓内件（core/law/chat-memory.toml）
         ok42a = ([h["id"] for h in m.history if h["id"] == "h12"]
                  and [c["id"] for c in m.rejected if c["id"] == "r1"]
-                 and m.match_threshold == 0.8 and m.writable is False)
+                 and m.match_threshold == ChatMemory.MATCH_THRESHOLD_DEFAULT
+                 and m.writable is False)
         m2 = ChatMemory(Path(td) / "none.toml", writable=True)   # 文件不在＝种子面等价
         ok42b = ([h["id"] for h in m2.history] == ["h12"]
                  and [c["id"] for c in m2.rejected] == ["r1"])
-        rec("持久面·仓内件装载（h12/r1 种子在册、阈值 4/5＝0.8、缺省只读；文件不在＝种子面等价）",
+        rec("持久面·仓内件装载（h12/r1 种子在册、阈值＝在役冻结件 t_hi 0.8607…、缺省只读；文件不在＝种子面等价）",
             ok42a and ok42b)
 
     # 43) 持久面·回写与跨会话装载（accept→h13、reject→r2、幂等、重载命中、只读不落盘）
@@ -4516,7 +4527,7 @@ def selftest() -> int:
                                            m3.history)["id"] == "h13"
                  and CanonJudger().hit_case("把「第二件」接进锚点工作台主循环（意图入流即拆解）",
                                              m3.rejected)["id"] == "r2"
-                 and m3.match_threshold == 0.8)
+                 and m3.match_threshold == ChatMemory.MATCH_THRESHOLD_DEFAULT)
         ro = ChatMemory(mem_path, writable=False)       # 只读件不落盘
         before = mem_path.read_text(encoding="utf-8")
         ro.remember_history(text="只读试探句", verdict="accept")

@@ -8,9 +8,11 @@ python 里——用子进程桥隔离依赖：服务进程（chat_entry/chat_web
 一行（probe 不瘫——缺席不报错不杀流）。
 
 打分接线逐字承 E2E-V4（同 eye-c7tower）：BertWordPiece 词表、maxlen=128、截断补 102、
-embedding 点积、批 16、intra 2 线程。模型件三级解析承 c7tower（env
-SIH_EYE_C7_ONNX/SIH_EYE_C7_VOCAB → 本机暗格 eye-onnx.local.toml [c7] → 缺省空）：
-起不来时退出码 3＋stderr 一行（桥外翻译为闭集缺席）。
+embedding 点积、批 16、intra 2 线程。模型件解析四级（判同塔换装批 2026-10-28：聊天口塔席
+自 [c7] 共席位独立——[c7] 留立法墙提名眼与意图链照旧指旧塔，聊天口塔独走 chat 键）：
+env SIH_CHAT_TOWER_ONNX/SIH_CHAT_TOWER_VOCAB → 本机暗格 eye-onnx.local.toml
+[chat-models] tower_onnx/tower_tok → 本机暗格 [c7] onnx/vocab（换装前共席位兜底）→
+缺省空。起不来时退出码 3＋stderr 一行（桥外翻译为闭集缺席）。
 
 协议（一问一答、逐行、长活）：请求行 EOF＝桥退（退出码 0）；响应行坏请求也照答
 （{"error": "..."}——桥不死，单请求自愈）。CLI 注册表收编为非门行（桥件非人面 CLI，
@@ -31,17 +33,23 @@ LOCAL = ROOT / "eye-onnx.local.toml"
 
 
 def _resolve() -> tuple[str, str]:
-    env_onnx = os.environ.get("SIH_EYE_C7_ONNX", "").strip()
-    env_vocab = os.environ.get("SIH_EYE_C7_VOCAB", "").strip()
-    loc_onnx = loc_vocab = ""
+    """模型件解析（四级）：env SIH_CHAT_TOWER_* → 暗格 [chat-models] tower_* → 暗格 [c7]
+    （换装前共席位兜底——眼窝/意图链仍指旧塔，不受本桥影响）→ 缺省空。"""
+    env_onnx = os.environ.get("SIH_CHAT_TOWER_ONNX", "").strip()
+    env_vocab = os.environ.get("SIH_CHAT_TOWER_VOCAB", "").strip()
+    loc_onnx = loc_vocab = c7_onnx = c7_vocab = ""
     if LOCAL.is_file():
         try:
-            d = tomllib.loads(LOCAL.read_text(encoding="utf-8")).get("c7", {})
-            loc_onnx = str(d.get("onnx", "")).strip()
-            loc_vocab = str(d.get("vocab", "")).strip()
+            doc = tomllib.loads(LOCAL.read_text(encoding="utf-8"))
+            chat = doc.get("chat-models", {})
+            loc_onnx = str(chat.get("tower_onnx", "")).strip()
+            loc_vocab = str(chat.get("tower_tok", "")).strip()
+            c7 = doc.get("c7", {})
+            c7_onnx = str(c7.get("onnx", "")).strip()
+            c7_vocab = str(c7.get("vocab", "")).strip()
         except Exception:
-            loc_onnx = loc_vocab = ""
-    return (env_onnx or loc_onnx), (env_vocab or loc_vocab)
+            loc_onnx = loc_vocab = c7_onnx = c7_vocab = ""
+    return (env_onnx or loc_onnx or c7_onnx), (env_vocab or loc_vocab or c7_vocab)
 
 
 def main() -> int:

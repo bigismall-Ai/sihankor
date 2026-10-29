@@ -10,10 +10,14 @@
 # （anchor.rescued 落账——救回不改本件，下轮拆解照常对照）。
 
 [params]
-# 判同塔阈值（chat 口径＝intent-chain [emit].match_threshold 同款「4/5」）
-match_threshold = "4/5"
-# 判同双席位开关（本地四件套拆解接线批·INT-07 判同双席位独立：放行须两席位不同源且一致；
-#   true＝塔判同再过 c7x5 交叉席复核；交叉席缺席＝如实降塔单席记 reason，不冒充双席）
+# 判同塔阈值（判同塔换装批 2026-10-28：t_hi＝在役冻结件逐字、换塔不换线——源＝
+#   models/ft8/furnace/deploy/thresholds_c7_negABC-s20261019_cf.json __total__ sha
+#   7a20a75b…，EXAM-TOWSIB ①②在 c7-sib4ABC-s20261028 int8_pc 上验线；
+#   旧值 "4/5"＝0.8 系旧塔 c7-negABC-s20261019 时代口径，随塔退役留此注释存档）
+match_threshold = 0.8607300519943237
+# 判同双席位开关（CRITERIA-C7X5 冻结合并式，换装批 2026-10-28 调序：
+#   true＝塔判异对子再过 c7x5 交叉分格相反/不相关；
+#   交叉席缺席＝如实降塔单席记 reason，不冒充双席）
 dual_seat = true
 # 质检闸阈值（本地四件套拆解接线批·INT-08 树良构——子命题不得是本命题原句复述；
 #   源＝experiments/ft10d-ort/thresholds-ft10dv2.json 冻结件口径 sha 112d065599c236f7：
@@ -26,6 +30,8 @@ gate_t_lo = 0.751987
 # → 本机暗格 eye-onnx.local.toml [chat-models] → 此处空缺省＝缺席闭集回退；
 # FT-9A 首选 lastcut 包、chain 包为备——换包只改暗格不进仓）
 [chat-models]
+tower_onnx = ""
+tower_tok = ""
 fill_wiring = ""
 cross_onnx = ""
 cross_tok = ""

@@ -42,7 +42,8 @@ stdout 末行输出单行 JSON。
               三档行为·切档与临时档走账·auto 五触发照停／问句分流 task|question·
               答问路径与缺席兜底／判官独立（deep/scripted 席判官自发 llm-solo·llm 席共用
               llm-shared 不双烧·缺席原因入事件）／deep 席两跳回退 deep→llm→scripted／判同双席位
-              〔INT-07 一致 admit·分歧灰条候人裁·交叉缺席降单席〕／质检闸拒复述
+              〔CRITERIA-C7X5 三格合并式：塔判同＝格 same admit·塔判异才问交叉分格 contra/
+              unrelated·交叉缺席降单席——换装批 2026-10-28 塔席换 c7-sib4ABC〕／质检闸拒复述
               〔INT-08 树良构灰条可救回·缺席免闸〕／参数缺省与 [chat-models] 保段；RUL chat-entry-mvp1）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若

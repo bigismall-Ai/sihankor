@@ -837,8 +837,8 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
     拆解席＋干活人席＋判同件＋质检闸＋持久面。worker_seat 直注（自测）；worker_seat_factory
     (sess, sid) 按会话现配（多模块宿主逐会话各配一份——预算计数各会话独立）；judger 直注
     （自测确定性）；缺省＝TowerJudger 塔换装（塔缺席退 canon-only＋一行如实记，bridge 可
-    注入共享桥进程；本地四件套批：cross＝交叉席 c7x5 复核〔INT-07 双席位，judge_bridge
-    可注入共享〕＋GateKeeper 质检闸〔INT-08，同桥 gate 角色〕）；memory 缺省＝可写持久面
+    注入共享桥进程；本地四件套批：cross＝交叉席 c7x5 分格〔CRITERIA-C7X5 冻结合并式——
+    塔判异才问交叉，judge_bridge 可注入共享〕＋GateKeeper 质检闸〔INT-08，同桥 gate 角色〕）；memory 缺省＝可写持久面
     （core/law/chat-memory.toml——跨会话记忆）；拆解与干活共用会话预算 SessionBudget 一份；
     router 直注（自测确定性——判官独立批：判官独立件 LlmRouter 注入面）缺省＝decomposer
     非 llm 时自动配 ce.LlmRouter（判官自发一次调用，缺席才退启发式）。"""
