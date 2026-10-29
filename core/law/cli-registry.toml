@@ -213,14 +213,14 @@ note = "门「意图链」（--selftest）"
 [[cli]]
 name = "chat-entry"
 path = "py/chat_entry.py"
-usage = "人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，双席位一致才 admit）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（LLM 判官、缺席退句末问号启发），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，INT-07 两席一致才 admit、分歧候人裁），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。"
+usage = "人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，双席位一致才 admit）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，INT-07 两席一致才 admit、分歧候人裁），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。"
 in_gates = true
 note = "门「聊天口」（--selftest）"
 
 [[cli]]
 name = "chat-web"
 path = "py/chat_web.py"
-usage = "人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（LLM 判官、缺席退句末问号启发），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。"
+usage = "人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（判官独立批：llm 拆解席判官共用一次调用、deep/scripted 拆解席判官自发一次独立调用〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因入事件——build_engine 生产装配自动配判官），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。"
 in_gates = false
 note = "聊天口 Web 面：引擎＝chat_entry.ChatEngine 共用（同账同投影），铭牌 chat-web watch 挂「聊天口」门连带盯；非独立门（--selftest 离线自含）"
 

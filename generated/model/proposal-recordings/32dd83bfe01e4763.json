@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-answerer",
+  "query_hash": "qh:e11b6cc29dddf401",
+  "raw": "{\"answer\": \"我是这个聊天口的问答员：你问，我按自述面短答。我能解释本仓（sihankor）是什么——公式说了算、代码只执法、一切门禁 fail-closed；也能说清 21 道门与 py/sih.py 统一入口的命令面怎么用，以及聊天口五步流（输意图→拆锚点判同归一→按选中锚点规划→确认自动干活→静默治理）。问句走答问路径，只出答问卡，不出任务、不动任何文件；要真改东西得走任务路径，由拆解、规划、确认后自动执行。\"}",
+  "response_hash": "rh:32dd83bfe01e4763",
+  "usage_tokens": 3228
+}

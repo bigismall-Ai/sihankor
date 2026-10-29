@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（LLM 判官、缺席退句末问号启发），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。
+"""人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（判官独立批：llm 拆解席判官共用一次调用、deep/scripted 拆解席判官自发一次独立调用〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因入事件——build_engine 生产装配自动配判官），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。
 三栏版（左导航·中展示·右聊天侧栏；桌面宽度优先）：
     左＝组织架构（只读席位树：主编排 G 席·GLM-5.3／拆解 proposer·按会话实际／执行 worker·
         按会话实际／语义眼 c7tower·启动时本地探测在线/离线，拿不到标未配置）＋项目列表
@@ -367,8 +367,9 @@ def web_blocks(events: list[dict]) -> list[dict]:
             blocks.append({"kind": "query", "answer": str(p.get("answer", ""))})
         elif t == "intent.routed":                     # 问句分流批：分流一行进流
             went = ("走答问路径" if p.get("kind") == "question" else "照旧拆解")
+            lack = f"·缺席 {p['reason']}" if p.get("reason") else ""
             blocks.append({"kind": "chain",
-                           "text": f"意图分流：{p.get('kind')}（{went}·判官 {p.get('via')}）"})
+                           "text": f"意图分流：{p.get('kind')}（{went}·判官 {p.get('via')}{lack}）"})
         elif t == "query.answered.llm":                 # 问句分流批：答问卡（问答员）
             blocks.append({"kind": "query", "answer": str(p.get("answer", "")), "llm": True})
         elif t == "anchor.merged":
@@ -627,7 +628,7 @@ class Host:
     引擎异常不杀线程（stderr 一行，流不瘫——probe 不瘫精神）。"""
 
     def __init__(self, cfg: ServerConfig, *, clock=time.time, worker_seat_factory=None,
-                 eye_probe=None, judger=None, memory=None):
+                 eye_probe=None, judger=None, memory=None, router=None):
         self.cfg = cfg
         self.clock = clock
         self.oplock = threading.RLock()
@@ -638,11 +639,13 @@ class Host:
         self._eye_status = eye_probe() if eye_probe is not None else probe_eye()
         # 持久面与塔桥全宿主一份（多模块共享：一记忆件一桥进程；缺省生产装配＝可写记忆＋塔换装，
         # 自测注入 fixture judger/只读记忆保确定性）；本地四件套批：判同交叉/闸桥全宿主一份
-        # （一进程双角色，每模块引擎共享；角色缺席独立降级如实记）
+        # （一进程双角色，每模块引擎共享；角色缺席独立降级如实记）；判官独立批：router 直注
+        # fixture 判官保自测确定性（缺省 None → build_engine 生产装配自动配）
         self.memory = memory if memory is not None else ce.ChatMemory(writable=True)
         self.bridge = ce.TowerBridge()
         self.judge_bridge = ce.JudgeBridge()
         self._judger = judger
+        self._router = router
         self._sid_seq = 0
         if self._judger is None:                     # 生产装配：塔桥后台预热（冷起 ~2s 挪出首问）
             threading.Thread(target=ce.warm_tower, args=(ce.TowerJudger(
@@ -712,7 +715,8 @@ class Host:
                                     worker_seat_factory=fac, judger=self._judger,
                                     memory=self.memory, tower_bridge=self.bridge,
                                     judge_bridge=None if self._judger is not None
-                                    else self.judge_bridge)
+                                    else self.judge_bridge,
+                                    router=self._router)
         real_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
                          if e["type"] == "session.opened"), "")
         rt = _Runtime(module_id, real_sid, sess, engine)
@@ -828,14 +832,16 @@ class Host:
 def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
                  worker_seat=None, worker_seat_factory=None, judger=None,
                  memory=None, tower_bridge=None,
-                 judge_bridge=None) -> tuple[LockedSession, ce.ChatEngine]:
+                 judge_bridge=None, router=None) -> tuple[LockedSession, ce.ChatEngine]:
     """照 run_loop 同款装配（可指定账件与 sid）：空账开面（session.opened＋开面注）＋
     拆解席＋干活人席＋判同件＋质检闸＋持久面。worker_seat 直注（自测）；worker_seat_factory
     (sess, sid) 按会话现配（多模块宿主逐会话各配一份——预算计数各会话独立）；judger 直注
     （自测确定性）；缺省＝TowerJudger 塔换装（塔缺席退 canon-only＋一行如实记，bridge 可
     注入共享桥进程；本地四件套批：cross＝交叉席 c7x5 复核〔INT-07 双席位，judge_bridge
     可注入共享〕＋GateKeeper 质检闸〔INT-08，同桥 gate 角色〕）；memory 缺省＝可写持久面
-    （core/law/chat-memory.toml——跨会话记忆）；拆解与干活共用会话预算 SessionBudget 一份。"""
+    （core/law/chat-memory.toml——跨会话记忆）；拆解与干活共用会话预算 SessionBudget 一份；
+    router 直注（自测确定性——判官独立批：判官独立件 LlmRouter 注入面）缺省＝decomposer
+    非 llm 时自动配 ce.LlmRouter（判官自发一次调用，缺席才退启发式）。"""
     sess = LockedSession(Path(ledger if ledger is not None else cfg.ledger), clock=clock)
     if not sess.events:
         use_sid = sid or format(int(sess.clock()), "x")
@@ -844,11 +850,15 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
         sess.append("hypothesis.progress", {"note": ce.OPEN_NOTE})
     mem = memory if memory is not None else ce.ChatMemory(writable=True)
     budget = cw.SessionBudget()
-    # 拆解席回退链（本地四件套批）：deep→llm→scripted 逐跳（每跳一行如实记）
+    # 拆解席回退链（本地四件套批）：deep→llm→scripted 逐跳（每跳一行如实记）；
+    # 判官独立批：decomposer 非 llm 时配独立判官（缺席才退启发式，原因如实入事件）
     mids = (ce.make_seat("llm", memory=mem, budget=budget),) if cfg.decomposer == "deep" else ()
+    seat_router = (router if router is not None
+                   else (ce.LlmRouter(budget=budget) if cfg.decomposer != "llm" else None))
     seat = ce.DecomposerSeat(
         ce.make_seat(cfg.decomposer, memory=mem, budget=budget), ce.ScriptedDecomposer(),
-        lambda text: sess.append("hypothesis.progress", {"note": text}), mids=mids)
+        lambda text: sess.append("hypothesis.progress", {"note": text}), mids=mids,
+        router=seat_router)
     sess_sid = next((str(e["payload"].get("sid", "")) for e in sess.events
                      if e["type"] == "session.opened"), "")
     if worker_seat is not None:
@@ -871,7 +881,10 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
         gate = ce.GateKeeper(t_hi=mem.gate_t_hi, t_lo=mem.gate_t_lo, bridge=jb,
                              note_sink=lambda text: sess.append("hypothesis.progress",
                                                                 {"note": text}))
-    answerer = ce.LlmAnswerer(budget=budget) if cfg.decomposer == "llm" else None   # 问句分流批
+    # 答问员：llm/deep 席配真答问员（判官独立批——deep 席判 question 走答问路径也该真答；
+    # scripted＝自测面保任务形不配）；预算共份
+    answerer = (ce.LlmAnswerer(budget=budget)
+                if cfg.decomposer in ("llm", "deep") else None)
     engine = ce.ChatEngine(sess, seat, lambda msg: None, worker=wseat,
                            root=Path(cfg.root) if cfg.root else None,
                            workspace=cfg.workspace, live=cfg.live, clock=clock,
@@ -1475,24 +1488,31 @@ def selftest() -> int:
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
 
-    # 1) TUI 80 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿；
-    #    本地四件套批 74→80：deep 席两跳回退/双席位/质检闸/参数面扩项）
+    # 1) TUI 82 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿；
+    #    本地四件套批 74→80：deep 席两跳回退/双席位/质检闸/参数面扩项；
+    #    判官独立批 80→82：deep 席判官在场 llm-solo／缺席 heuristic 带原因）
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 80 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 80 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 82 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 82 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
-    #    会真起，自测必须离线确定性）——
+    #    会真起，自测必须离线确定性；判官独立批：判官注入缺席 fixture——build_engine
+    #    生产装配会在 scripted/deep 配真判官 LlmRouter，自测必须确定性缺席）——
+    def _dead_transport(url, headers, payload, timeout):
+        raise cw.cp.ProposerAbsent("端点未配置")     # fixture 判官缺席：heuristic 路径确定性
+
     def start(td, *, worker_seat_factory=None, ledger_name="web-session.ndjson", cfg_host=None):
         cfg = ServerConfig(host=cfg_host or "127.0.0.1", port=0,
                            ledger=Path(td) / ledger_name, root=str(td),
                            decomposer="scripted", worker="scripted")
         h = Host(cfg, clock=lambda: CLOCK, worker_seat_factory=worker_seat_factory,
                  eye_probe=lambda: "离线", judger=ce.CanonJudger(),
-                 memory=ce.ChatMemory(Path(td) / "mem.toml", writable=False))
+                 memory=ce.ChatMemory(Path(td) / "mem.toml", writable=False),
+                 router=ce.LlmRouter(transport=_dead_transport,
+                                     recordings_dir=Path(td) / "rec"))
         srv = WebServer((cfg.host, cfg.port), h, cfg)
         threading.Thread(target=srv.serve_forever, daemon=True).start()   # 服务循环
         h.resume_needed()                                                 # 断线续跑面（新账无跑）
@@ -1763,7 +1783,8 @@ def selftest() -> int:
                                                      "task.staged"))
                     and any(b["kind"] == "query" and "问答员缺席" in b["answer"]
                             for b in st["blocks"])
-                    and "意图分流：question（走答问路径·判官 heuristic）" in chat_txt
+                    and "意图分流：question（走答问路径·判官 heuristic·缺席 端点未配置）"
+                    in chat_txt
                     and st["workbench"]["anchors"] == [])
             post(base + "/api/input", {"text": "帮助"})          # 关键词问答照旧（无分流行）
             st2 = json.loads(get(base + "/api/state")[1])

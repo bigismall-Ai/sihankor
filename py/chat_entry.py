@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，双席位一致才 admit）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（LLM 判官、缺席退句末问号启发），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，INT-07 两席一致才 admit、分歧候人裁），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
+"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，双席位一致才 admit）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，INT-07 两席一致才 admit、分歧候人裁），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
 拆解检出接线批注：拆解源 llm 席＝LlmDecomposer（缺席闭集/录音面/与干活人共用会话预算），
 判同＝TowerJudger（canon 先行、塔分近邻、缺席退 canon-only），已否剔除锚点可救回（anchor.rescued）。
 本地四件套批注：deep 席＝DeepDecomposer（FT-9A 填卡器子进程桥 py/chat_fill_runner.py 跑在
@@ -45,6 +45,8 @@ env SIH_CHAT_* → 暗格 eye-onnx.local.toml [chat-models] → 参数件 chat-m
                                                     # 持久面装载回写救回／重放字节／
                                                     # 自主档位三档·切档与临时档走账·auto 五触发照停／
                                                     # 问句分流（task|question·答问路径·缺席兜底）／
+                                                    # 判官独立（deep/scripted 席判官自发 llm-solo·
+                                                    # llm 席共用 llm-shared 不双烧·缺席原因入事件）／
                                                     # τ 纠偏（检查执法按扩展名族·tau_corrected 留痕）／
                                                     # deep 席两跳回退／双席分歧灰条·一致 admit／
                                                     # 质检闸拒复述·缺席免闸／参数缺省与保段
@@ -281,6 +283,8 @@ DECOMPOSER_HEADER = "chat-decomposer"               # 拆解录音面 proposer �
 # 问句分流批：意图分流闭集（task|question）＋问答员录音面记名＋缺席兜底答（一行如实记）
 INTENT_KINDS = ("task", "question")
 ANSWERER_HEADER = "chat-answerer"                   # 答问员录音面 proposer 记名（proposal-recordings/）
+ROUTER_HEADER = "chat-router"                       # 判官录音面 proposer 记名（判官独立批）
+ROUTER_UNWIRED = "判官未接线"                        # 判官无 LLM 面可走时的 heuristic 缺因（手配席位面）
 ABSENT_ANSWER = ("这像是个问题，但问答员缺席（LLM 问答席不在场——如实记，不进流水线；"
                  "可问「帮助」看关键词问答面）")
 WORKER_NAMES = ("llm", "scripted")                    # 干活人闭集（llm 缺省；scripted 保底）
@@ -1654,6 +1658,89 @@ class LlmAnswerer:
         return answer
 
 
+# 判官独立批：意图分流判官 prompt 头（不可信通道）——只判 task|question 一件事
+ROUTER_PROMPT_HEAD = (
+    "你是意图分流判官（不可信通道）：给定用户一句话意图，判意图类别（闭集二值："
+    "task＝要动手改东西/产文件的任务；question＝只是问话求答，不该动任何文件、不该出子命题"
+    "——如「你能帮我做什么」「这是什么」这类没有问号的也是问句；反过来带问号的也可能是任务"
+    "「帮我把这个改了好吗」。句末有无问号不是判据，按意图本身判）。"
+    '只回答 JSON，形如 {"intent_kind": "task"} 或 {"intent_kind": "question"}。'
+)
+
+
+class LlmRouter:
+    """意图分流判官·LLM（判官独立批）：判官是独立岗位——decomposer 非 llm 时无 LLM 调用
+    可共（deep＝本地填卡、scripted＝剧本），判官不静默降级启发，自己发一次独立调用判
+    task|question（chat_proposer 同款底座：端点三级解析→共享预算→curl→解析→录音，录音面
+    proposal-recordings/ 续用 proposer=chat-router 记名）。LLM 缺席（闭集五值照 proposer）
+    才退启发式——DecomposerSeat.route 兜底，缺席原因如实进 intent.routed 事件。
+    llm 拆解席不配本件（route 与 decompose 共用一次调用，不白烧第二次）。"""
+
+    name = "判官（LLM）"
+
+    def __init__(self, *, policy_llm: dict | None = None, transport=None,
+                 recordings_dir: Path = cw.RECORDINGS_DIR,
+                 budget: cw.SessionBudget | None = None):
+        """transport 可注入（fixture 端点，离线自测用——注入即 fixture 端点，录音标 fixture）。"""
+        cp = cw.cp
+        self.transport = transport or cp._curl_transport
+        if transport is not None:
+            self.base, self.model = "fixture://scripted", "fixture-actor"
+            self.api_key, self.source = "", "fixture"
+        else:
+            self.base, self.model, self.api_key, self.source = cp.resolve_endpoint(policy_llm)
+        pol = policy_llm if policy_llm is not None else cp._policy_llm()
+        self.timeout = int(pol.get("timeout_seconds", 90))
+        self.budget = budget if budget is not None else cw.SessionBudget(
+            budget_calls=int(pol.get("budget_calls", 4)),
+            budget_tokens=int(pol.get("budget_tokens", 8000)))
+        self.recordings_dir = Path(recordings_dir)
+
+    def route(self, intent: str) -> str:
+        """判一次：返回 intent_kind∈{task, question}。任何一步缺席即抛 ProposerAbsent
+        （闭集五值）；抠不出 JSON／intent_kind 越闭集＝「响应不合形」整次缺席不降级收残。"""
+        cp = cw.cp
+        if not self.base:
+            raise cp.ProposerAbsent("端点未配置")
+        if self.budget.over_line():
+            raise cp.ProposerAbsent("预算上限")
+        face = f"用户意图：{str(intent)}"
+        resp = self.transport(
+            f"{self.base}/chat/completions",
+            {"Content-Type": "application/json",
+             "Authorization": f"Bearer {self.api_key}".rstrip(),
+             "x-opencode-session": ROUTER_HEADER},
+            {"model": self.model,
+             "messages": [{"role": "system", "content": ROUTER_PROMPT_HEAD},
+                          {"role": "user", "content": face}],
+             "temperature": 0},
+            self.timeout)
+        try:
+            raw = resp["choices"][0]["message"].get("content") or ""
+            tokens = int(resp.get("usage", {}).get("total_tokens", 0))
+        except (KeyError, IndexError, TypeError, ValueError) as e:
+            raise cp.ProposerAbsent("响应不合形") from e
+        self.budget.spend(tokens)
+        qh = cp.query_hash(face)
+        rh = cp.response_hash(qh, raw)
+        cp.write_recording({"proposer": ROUTER_HEADER, "response_hash": rh,
+                            "query_hash": qh, "endpoint": self.base, "model": self.model,
+                            "endpoint_source": self.source, "raw": raw,
+                            "usage_tokens": tokens,
+                            "fixture": self.transport is not cp._curl_transport},
+                           self.recordings_dir)
+        m = re.search(r"\{.*\}", raw, re.S)
+        if m:
+            try:
+                doc = json.loads(m.group(0))
+            except json.JSONDecodeError:
+                doc = None
+            kind = str(doc.get("intent_kind", "")).strip().lower() if isinstance(doc, dict) else ""
+            if kind in INTENT_KINDS:
+                return kind
+        raise cp.ProposerAbsent("响应不合形")
+
+
 class NotWiredSeat:
     """未接线席位占位（3a 先例面；deep 席自本地四件套批起已换真件 DeepDecomposer——
     本类只为外部注入面保留构造形，缺席闭集值「席位未接线」保留不删）。"""
@@ -1670,16 +1757,20 @@ class DecomposerSeat:
     如实记一行缺席原因进流（hypothesis.progress）；缺席粘滞：首败换席，本会话不回主席。
     本地四件套批：回退序成链 deep→llm→scripted（mids 注中继席，每跳一行如实记——
     deep 缺席先回退 LLM 席、LLM 席再缺席才到剧本演员；单跳旧形 primary→fallback 照旧）。
-    问句分流批：route()＝意图分流判官——主席在场且有判官面（LlmDecomposer.route）走
-    LLM 判（via=llm）；主席缺席（判不了）或本就是剧本演员（自测面任务形）退启发面
-    （via=heuristic：句末问号判问、否则照任务）；缺席换席记在 decompose 面（判 question
-    的不拆解、无换席面），route 缺席不粘滞换席。"""
+    问句分流批：route()＝意图分流判官；判官独立批修法——判官是独立岗位：在场席有判官面
+    （LlmDecomposer.route）走共用一次调用（via=llm-shared，缓存供紧接的拆解复用不双烧）；
+    在场席无判官面（deep 本地填卡／scripted 剧本——无 LLM 调用可共）且配了独立判官
+    （router=LlmRouter）时判官自己发一次独立调用（via=llm-solo，录音面 proposer=chat-router
+    ＋会话预算照走）；LLM 缺席才退启发面（via=heuristic＋缺席原因如实进 intent.routed 事件
+    ——问句分流批曾在 deep/scripted 席静默降级启发，无问号问句误判 task 进流水线＝本批病根）。
+    缺席换席记在 decompose 面（判 question 的不拆解、无换席面），route 缺席不粘滞换席。"""
 
-    def __init__(self, primary, fallback, note_sink, mids: tuple = ()):
+    def __init__(self, primary, fallback, note_sink, mids: tuple = (), router=None):
         self.primary = primary
         self.active = primary
         self.fallback = fallback
         self.mids = tuple(mids)                        # 中继席（deep→llm→scripted 的 llm 段）
+        self.router = router                           # 判官独立件 LlmRouter｜None（判官独立批）
         self._note_sink = note_sink                    # callable(str) → 落 hypothesis.progress
         self.absent_reason = ""
         self.absent_hops: list[str] = []               # 每跳缺席记（reason 一条一跳）
@@ -1687,17 +1778,28 @@ class DecomposerSeat:
     def _chain(self) -> list:
         return [self.primary] + list(self.mids) + [self.fallback]
 
-    def route(self, intent: str) -> tuple[str, str]:
-        """意图分流（问句分流批）：返回 (kind, via)。via=llm＝LLM 判官判的；
-        via=heuristic＝判官缺席/不在场的兜底启发（question_face：句末问号）。"""
-        if self.active is self.primary and hasattr(self.primary, "route"):
+    def route(self, intent: str) -> tuple[str, str, str]:
+        """意图分流（判官独立批）：返回 (kind, via, reason)。via=llm-shared＝与在场 LLM
+        拆解席共用一次调用；via=llm-solo＝判官独立调用（decomposer 非 llm 时判官自发一次）；
+        via=heuristic＝LLM 缺席/无判官面时的句末问号兜底（reason 记缺席原因——闭集五值照
+        proposer／拆解席缺席六值／ROUTER_UNWIRED＝手配席位根本没配判官）。"""
+        reason = ""
+        if hasattr(self.active, "route"):
             try:
-                kind = self.primary.route(intent)
+                kind = self.active.route(intent)      # 在场席有判官面：共用一次调用
                 if kind in INTENT_KINDS:
-                    return kind, "llm"
-            except DecomposerAbsent:
-                pass                                  # 判官缺席→启发面兜底（如实记 via）
-        return ("question" if question_face(intent) else "task"), "heuristic"
+                    return kind, "llm-shared", ""
+            except DecomposerAbsent as e:
+                reason = e.reason                      # 共用面缺席→试独立判官（judge 独立岗位）
+        if self.router is not None:
+            try:
+                kind = self.router.route(intent)      # 判官独立调用（不搭拆解席便车）
+                if kind in INTENT_KINDS:
+                    return kind, "llm-solo", ""
+            except cw.ProposerAbsent as e:
+                reason = e.reason
+        return ("question" if question_face(intent) else "task"), "heuristic", \
+            (reason or ROUTER_UNWIRED)
 
     def decompose(self, intent: str) -> list[dict]:
         chain = self._chain()
@@ -2428,7 +2530,8 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
         elif t == "intent.routed":                    # 问句分流批：分流一行进流
             went = ("走答问路径·不出任务不出锚点" if p.get("kind") == "question"
                     else "照旧拆解")
-            blocks.append(f"链 ▸ 意图分流：{p.get('kind')}（{went}·判官 {p.get('via')}）")
+            lack = f"·缺席 {p['reason']}" if p.get("reason") else ""
+            blocks.append(f"链 ▸ 意图分流：{p.get('kind')}（{went}·判官 {p.get('via')}{lack}）")
         elif t == "query.answered.llm":               # 问句分流批：答问卡（问答员）
             blocks.append(f"答 ▸（问答员）{p.get('answer')}")
         elif t == "session.mode_changed":             # 档位批：切档一行进流
@@ -2631,9 +2734,14 @@ class ChatEngine:
     # —— 意图分流前置（问句分流批）：classify 关键词问答之后、拆解之前 ——
     def _route_intent(self, t: str, override: str | None, *, start: bool) -> None:
         """先判 task|question（走账 intent.routed）：question → 答问路径（不出任务不出
-        锚点不进流水线，auto 档也不衔接）；task → 照旧拆解（auto/semi 衔接只挂 task 面）。"""
-        kind, via = self.seat.route(t)
-        self.sess.append("intent.routed", {"kind": kind, "via": via})
+        锚点不进流水线，auto 档也不衔接）；task → 照旧拆解（auto/semi 衔接只挂 task 面）。
+        判官独立批：via 三值如实（llm-shared 共用／llm-solo 判官自发／heuristic 兜底带
+        缺席原因）。"""
+        kind, via, reason = self.seat.route(t)
+        payload = {"kind": kind, "via": via}
+        if via == "heuristic":
+            payload["reason"] = reason                 # 缺席原因如实入事件（判官独立批）
+        self.sess.append("intent.routed", payload)
         if kind == "question":
             self._answer_question(t)
             return
@@ -2973,9 +3081,13 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     # 拆解席回退链（本地四件套批）：deep→llm→scripted 逐跳（每跳一行如实记）；
     # llm→scripted、scripted 单席照旧（mids 空）。
     mids = (make_seat("llm", memory=memory, budget=budget),) if decomposer == "deep" else ()
+    # 判官独立批：decomposer 非 llm 时无 LLM 调用可共——配独立判官自发一次调用
+    # （缺席才退启发式，原因如实入事件）；llm 拆解席走共用缓存路径不白烧第二次。
+    router = LlmRouter(budget=budget) if decomposer != "llm" else None
     seat = DecomposerSeat(
         make_seat(decomposer, memory=memory, budget=budget), ScriptedDecomposer(),
-        lambda text: sess.append("hypothesis.progress", {"note": text}), mids=mids)
+        lambda text: sess.append("hypothesis.progress", {"note": text}), mids=mids,
+        router=router)
     # 判同双席位＋质检闸（本地四件套批）：塔桥照旧＋JudgeBridge（交叉席 c7x5＋闸 ft10dv2
     # 一进程双角色）；dual_seat 开＝塔判同再过交叉复核（INT-07，缺席如实降单席）。
     judge_bridge = JudgeBridge()
@@ -2993,7 +3105,9 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     wseat = cw.make_worker_seat(
         worker, lambda text: sess.append("hypothesis.progress", {"note": text}),
         budget=budget)
-    answerer = LlmAnswerer(budget=budget) if decomposer == "llm" else None   # 问句分流批
+    # 答问员：llm/deep 拆解席配真答问员（判官独立批——deep 席判 question 走答问路径
+    # 也该真答，不只缺席一行；scripted＝自测面保任务形不配）；预算共份。
+    answerer = LlmAnswerer(budget=budget) if decomposer in ("llm", "deep") else None
     engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True),
                     worker=wseat, workspace=workspace, live=live,
                     judger=judger, memory=memory, mode=mode, answerer=answerer,
@@ -4615,7 +4729,8 @@ def selftest() -> int:
         eng.feed("你能帮我做什么？")                   # 问句（判官不在场→句末问号启发）
         routes = [e["payload"] for e in sess.events if e["type"] == "intent.routed"]
         qa = [e["payload"] for e in sess.events if e["type"] == "query.answered"]
-        ok50a = (routes == [{"kind": "question", "via": "heuristic"}]
+        ok50a = (routes == [{"kind": "question", "via": "heuristic",
+                             "reason": "判官未接线"}]
                  and len(qa) == 1 and qa[0]["kind"] == "absent"
                  and qa[0]["answer"].startswith("这像是个问题，但问答员缺席")
                  and not any(e["type"] in ("anchor.derived", "task.staged", "plan.built")
@@ -4667,7 +4782,7 @@ def selftest() -> int:
         eng.feed("你能帮我做什么？")                    # LLM 判 question → 答问卡
         qall = [e["payload"] for e in sess.events if e["type"] == "query.answered.llm"]
         ok51a = ([e["payload"] for e in sess.events if e["type"] == "intent.routed"]
-                 == [{"kind": "question", "via": "llm"}]
+                 == [{"kind": "question", "via": "llm-shared"}]
                  and len(qall) == 1 and "聊天口" in qall[0]["answer"] and qall[0]["via"] == "llm"
                  and not any(e["type"] in ("anchor.derived", "task.staged", "query.answered")
                              for e in sess.events)
@@ -4675,7 +4790,7 @@ def selftest() -> int:
         eng.feed("给 demo.py 加乘法函数")               # LLM 判 task → 拆解（缓存不双烧）
         wb = anchor_workbench(sess.events)
         ok51b = ([e["payload"] for e in sess.events if e["type"] == "intent.routed"][-1]
-                 == {"kind": "task", "via": "llm"}
+                 == {"kind": "task", "via": "llm-shared"}
                  and [a["tau"] for a in wb["anchors"]] == ["code"]
                  and dec_calls["n"] == 2)               # 两意图各一次（route+decompose 共用）
         # 答问员缺席（engine 无 answerer）→ absent 兜底一行如实记
@@ -4709,7 +4824,8 @@ def selftest() -> int:
             eng.feed("你能帮我做什么？")                # 判官缺席→启发判问；问答员缺席→兜底
             routes = [e["payload"] for e in sess.events if e["type"] == "intent.routed"]
             qa = [e["payload"] for e in sess.events if e["type"] == "query.answered"]
-            ok52a = (routes == [{"kind": "question", "via": "heuristic"}]
+            ok52a = (routes == [{"kind": "question", "via": "heuristic",
+                                 "reason": "端点未配置"}]
                      and len(qa) == 1 and qa[0]["kind"] == "absent"
                      and not any(e["type"] == "anchor.derived" for e in sess.events))
             eng.feed("再来一个任务意图")                  # 判不了型照任务→缺席回退剧本顶位
@@ -4727,6 +4843,109 @@ def selftest() -> int:
                 _os.environ.pop("SIH_EYE_OFFLINE", None)
             else:
                 _os.environ["SIH_EYE_OFFLINE"] = _prev_off
+
+    # 56) 判官独立·deep 席判官在场（判官独立批·fixture 演员注入）：无问号问句「你能帮我
+    #     做什么」via=llm-solo 判 question 不进流水线（答问卡照出零任务零锚点）；任务句
+    #     via=llm-solo task 照旧 deep 本地拆解；录音面 proposer=chat-router 记名、预算共份
+    with tempfile.TemporaryDirectory() as td:
+        rt_calls = {"n": 0, "headers": []}
+
+        def _fx_router(url, headers, payload, timeout):
+            rt_calls["n"] += 1
+            rt_calls["headers"].append(headers.get("x-opencode-session"))
+            face = payload["messages"][1]["content"]
+            raw = ('{"intent_kind": "question"}' if "你能帮我做什么" in face
+                   else '{"intent_kind": "task"}')
+            return {"choices": [{"message": {"content": raw}}],
+                    "usage": {"total_tokens": 10}}
+
+        def _fx_ans56(url, headers, payload, timeout):
+            return {"choices": [{"message": {"content":
+                    '{"answer": "我是聊天口：输意图我拆解干活，问句我直接答。"}'}}],
+                    "usage": {"total_tokens": 20}}
+
+        good = '{"children": ["给 demo.py 加乘法函数"], "leaf": false}'
+        budget = cw.SessionBudget()
+        seat = DecomposerSeat(
+            DeepDecomposer(bridge=_FxFill([{"ok": True, "content": good,
+                                            "truncated": False}] * 2)),
+            ScriptedDecomposer(), lambda t: None,
+            router=LlmRouter(transport=_fx_router, recordings_dir=Path(td) / "rec",
+                             budget=budget))
+        ans = LlmAnswerer(transport=_fx_ans56, recordings_dir=Path(td) / "rec", budget=budget)
+        sess = Session(Path(td) / "dr.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "dr", "source": "deep"})
+        eng = Engine(sess, seat, lambda _m: None,
+                     worker=cw.make_worker_seat("scripted", lambda _t: None), root=Path(td),
+                     answerer=ans)
+        eng.feed("你能帮我做什么")                    # 无问号问句——启发面误判 task＝本批病根
+        routes = [e["payload"] for e in sess.events if e["type"] == "intent.routed"]
+        qall = [e["payload"] for e in sess.events if e["type"] == "query.answered.llm"]
+        ok56a = (routes == [{"kind": "question", "via": "llm-solo"}]
+                 and len(qall) == 1 and "聊天口" in qall[0]["answer"]
+                 and not any(e["type"] in ("anchor.derived", "task.staged", "query.answered")
+                             for e in sess.events)
+                 and ui_state(sess.events) == "idle")   # 不进流水线：态留对话
+        eng.feed("给 demo.py 加乘法函数")               # 任务句照旧 deep 本地拆解
+        wb = anchor_workbench(sess.events)
+        recs = [json.loads(r.read_text(encoding="utf-8"))
+                for r in (Path(td) / "rec").glob("*.json")]
+        ok56b = ([e["payload"] for e in sess.events if e["type"] == "intent.routed"][-1]
+                 == {"kind": "task", "via": "llm-solo"}
+                 and [a["tau"] for a in wb["anchors"]] == ["code"]
+                 and rt_calls["n"] == 2                  # 两意图各判一次（判官独立岗位）
+                 and rt_calls["headers"] == [ROUTER_HEADER] * 2   # 判官独立记名 chat-router
+                 and sum(1 for r in recs if r["proposer"] == ROUTER_HEADER) == 2
+                 and all(r.get("fixture") is True for r in recs
+                         if r["proposer"] == ROUTER_HEADER))   # fixture 面如实标
+        rec("判官独立·deep 席判官在场（fixture：无问号问句 via=llm-solo 判 question 出答问卡"
+            "零任务零锚点态留 idle；任务句 llm-solo task 照旧本地拆解；录音 chat-router 记名）",
+            ok56a and ok56b)
+
+    # 57) 判官独立·deep 席判官缺席（offline）：via=heuristic 且 intent.routed 事件记缺席
+    #     原因（端点未配置）——启发面句末问号盲区如实（无问号问句判 task 照旧拆解＝兜底边界）
+    with tempfile.TemporaryDirectory() as td:
+        _prev_off57 = _os.environ.get("SIH_EYE_OFFLINE")
+        _os.environ["SIH_EYE_OFFLINE"] = "1"
+        try:
+            good = '{"children": ["给 demo.py 加乘法函数"], "leaf": false}'
+
+            def _mk57(led: str, sid: str):
+                budget = cw.SessionBudget()
+                seat = DecomposerSeat(
+                    DeepDecomposer(bridge=_FxFill([{"ok": True, "content": good,
+                                                    "truncated": False}])),
+                    ScriptedDecomposer(), lambda t: None,
+                    router=LlmRouter(recordings_dir=Path(td) / "rec", budget=budget))
+                sess = Session(Path(td) / led, clock=lambda: CLOCK)
+                sess.append("session.opened", {"sid": sid, "source": "deep"})
+                return sess, Engine(sess, seat, lambda _m: None,
+                                    worker=cw.make_worker_seat("scripted", lambda _t: None),
+                                    root=Path(td))
+
+            sess, eng = _mk57("da.ndjson", "da")
+            eng.feed("你能帮我做什么")                # 判官缺席→启发（无问号→task）→deep 拆解
+            routes = [e["payload"] for e in sess.events if e["type"] == "intent.routed"]
+            ok57a = (routes == [{"kind": "task", "via": "heuristic",
+                                 "reason": "端点未配置"}]
+                     and any(e["type"] == "anchor.derived" for e in sess.events))
+            sess2, eng2 = _mk57("da2.ndjson", "d2")
+            eng2.feed("你能帮我做什么？")              # 有问号→启发判问→答问员缺席兜底
+            qa2 = [e["payload"] for e in sess2.events if e["type"] == "query.answered"]
+            ok57b = ([e["payload"] for e in sess2.events
+                      if e["type"] == "intent.routed"]
+                     == [{"kind": "question", "via": "heuristic",
+                          "reason": "端点未配置"}]
+                     and len(qa2) == 1 and qa2[0]["kind"] == "absent"
+                     and not any(e["type"] == "anchor.derived" for e in sess2.events))
+            rec("判官独立·deep 席判官缺席（offline：heuristic 兜底＋缺席原因端点未配置如实"
+                "入事件；无问号问句误判 task 照旧拆解＝启发面盲区边界；有问号判问走答问兜底）",
+                ok57a and ok57b)
+        finally:
+            if _prev_off57 is None:
+                _os.environ.pop("SIH_EYE_OFFLINE", None)
+            else:
+                _os.environ["SIH_EYE_OFFLINE"] = _prev_off57
 
     # 53) τ 纠偏·检查执法按扩展名族（Executor 直面＋端到端：code 配 .md→doc 检查一次过）
     with tempfile.TemporaryDirectory() as td:
