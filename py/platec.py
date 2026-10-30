@@ -9,6 +9,8 @@
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
 判据：
+  · 声明面＝core/law/plates/<id>.toml（一设备一卡，人写）；聚合面 device-plates.toml 由本件生成，
+    与卡不一致即红（RUL plate-cards）；
   · 每张牌必有 id／sig／spec／prov／ruling／impl／spec_sections；
   · impl 形如 `<仓内相对路径>:<符号>`，文件存在、符号在该文件里真实存在（Python 走 AST）；
   · ruling 指向 core/law/rulings/<slug>.md 且已签发；prov 指向的裁定同样已签；
@@ -30,7 +32,9 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLATES = ROOT / "core" / "law" / "device-plates.toml"
+PLATES = ROOT / "core" / "law" / "device-plates.toml"          # 聚合面（生成物，手改即红）
+PLATES_DIR = ROOT / "core" / "law" / "plates"                  # 声明面（一设备一卡，人写）
+KEY_ORDER = ("id", "impl", "spec_sections", "watch", "sig", "spec", "prov", "ruling")
 RULINGS = ROOT / "core" / "law" / "rulings"
 MAP = ROOT / "generated" / "model" / "plate-map.tsv"
 POLICY = ROOT / "core" / "law" / "plate-policy.toml"
@@ -151,8 +155,46 @@ def render(rows: list[dict], root: Path = ROOT,
     return "\n".join(lines) + "\n", problems
 
 
-def load_rows(path: Path = PLATES) -> list[dict]:
-    doc = tomllib.loads(path.read_text(encoding="utf-8"))
+def tval(v) -> str:
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, list):
+        return "[" + ", ".join(tval(x) for x in v) + "]"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    raise TypeError(f"铭牌卡字段类型不支持：{type(v).__name__}")
+
+
+def render_aggregate(rows: list[dict], head: str) -> str:
+    """卡（声明面）→ 聚合面（生成物）：按 id 排序、键序固定，同料同字节。"""
+    out = [head.rstrip("\n"), ""]
+    for row in sorted(rows, key=lambda r: str(r.get("id", ""))):
+        out.append("[[plate]]")
+        keys = [k for k in KEY_ORDER if k in row] + [k for k in row if k not in KEY_ORDER]
+        out += [f"{k} = {tval(row[k])}" for k in keys]
+        out.append("")
+    return "\n".join(out)
+
+
+def load_card_rows(root: Path = ROOT) -> list[dict]:
+    """读声明面：core/law/plates/*.toml（一设备一卡）。"""
+    rows: list[dict] = []
+    for f in sorted((root / "core" / "law" / "plates").glob("*.toml")):
+        rows += tomllib.loads(f.read_text(encoding="utf-8")).get("plate", [])
+    return rows
+
+
+def plate_head(root: Path = ROOT) -> str:
+    p = root / "core" / "law" / "plates" / "_head.txt"
+    return p.read_text(encoding="utf-8") if p.is_file() else ""
+
+
+def load_rows(path: Path | None = None) -> list[dict]:
+    """读聚合面（生成物）——消费方与新鲜度对照用；源始终是 plates/ 卡。"""
+    p = path or PLATES
+    doc = tomllib.loads(p.read_text(encoding="utf-8"))
     return doc.get("plate", [])
 
 
@@ -181,9 +223,14 @@ def authority_findings(cwd: Path = ROOT, rev: str | None = None) -> list[str]:
     policy = load_policy(cwd)
     if not policy.get("change_requires_ruling", True):
         return []
-    register = str(policy.get("register", "core/law/device-plates.toml"))
+    register = str(policy.get("register", "core/law/plates"))
     names = changed_files(cwd, rev)
-    if names is None or register not in names:
+    if names is None:
+        return []
+    reg_dir = register.rstrip("/")
+    hit = (any(n.startswith(reg_dir + "/") for n in names)
+           if (cwd / reg_dir).is_dir() else register in names)
+    if not hit:
         return []
     where = "暂存面" if rev is None else f"{rev} 提交"
     changed_rulings = [n for n in names
@@ -192,7 +239,7 @@ def authority_findings(cwd: Path = ROOT, rev: str | None = None) -> list[str]:
     if not signed_changed:
         return [f"{where}改了 {register} 却没带同笔已签发裁定"
                 f"（RUL plate-authority §四：改牌必挂裁定）"]
-    refs = {str(r.get("ruling")) for r in load_rows(cwd / register)} if (cwd / register).is_file() else set()
+    refs = {str(r.get("ruling")) for r in load_card_rows(cwd)}
     allowed = set(map(str, policy.get("governing_rulings", []))) | refs
     slugs = [Path(n).stem for n in signed_changed]
     if not any(s in allowed for s in slugs):
@@ -205,13 +252,24 @@ def map_path_for(root: Path = ROOT) -> Path:
     return root / str(load_policy(root).get("map", "generated/model/plate-map.tsv"))
 
 
-def check(path: Path = PLATES, map_path: Path | None = None,
-          root: Path = ROOT, rev: str | None = "HEAD") -> tuple[list[str], bool, str]:
+def parts(root: Path = ROOT, map_path: Path | None = None,
+          rev: str | None = "HEAD") -> tuple[list[str], bool, bool, str]:
+    """（语义红单，索引新鲜，聚合面新鲜，索引正文）——语义与新鲜度分开，--write 只认语义。"""
     map_path = map_path or map_path_for(root)
-    rulings = root / "core" / "law" / "rulings"
-    text, problems = render(load_rows(path), root=root, rulings=rulings)
+    rows = load_card_rows(root)
+    text, problems = render(rows, root=root, rulings=root / "core" / "law" / "rulings")
     problems += authority_findings(cwd=root, rev=rev)
     fresh = map_path.is_file() and map_path.read_text(encoding="utf-8") == text
+    agg = root / "core" / "law" / "device-plates.toml"
+    agg_ok = agg.is_file() and agg.read_text(encoding="utf-8") == render_aggregate(rows, plate_head(root))
+    return problems, fresh, agg_ok, text
+
+
+def check(path: Path | None = None, map_path: Path | None = None,
+          root: Path = ROOT, rev: str | None = "HEAD") -> tuple[list[str], bool, str]:
+    problems, fresh, agg_ok, text = parts(root=root, map_path=map_path, rev=rev)
+    if not agg_ok:
+        problems.append("聚合面 core/law/device-plates.toml 与铭牌卡不一致（重跑 platec --write）")
     return problems, fresh, text
 
 
@@ -220,7 +278,7 @@ def main(argv: list[str]) -> int:
     if "--selftest" in args:
         return selftest()
     if "--write" in args:
-        problems, _fresh, text = check()
+        problems, _fresh, _agg_ok, text = parts()
         if problems:
             for p in problems:
                 print(f"  [RED] {p}")
@@ -228,7 +286,9 @@ def main(argv: list[str]) -> int:
         out = map_path_for(ROOT)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding="utf-8")
-        print(f"  已生成 {out.relative_to(ROOT)}（{len(text.splitlines()) - 1} 张牌）")
+        agg = ROOT / "core" / "law" / "device-plates.toml"
+        agg.write_text(render_aggregate(load_card_rows(ROOT), plate_head(ROOT)), encoding="utf-8")
+        print(f"  已生成 {out.relative_to(ROOT)}＋{agg.relative_to(ROOT)}（{len(text.splitlines()) - 1} 张牌）")
         return emit("ok", {"map": str(out.relative_to(ROOT))}, 0)
     if "--check" in args:
         problems, fresh, _text = check()
@@ -239,12 +299,13 @@ def main(argv: list[str]) -> int:
             print("  [RED] 铭牌索引不新鲜（重跑 platec --write）")
         if problems:
             return emit("reject", problems, 1)
-        print(f"  铭牌索引新鲜｜{len(load_rows())} 张牌｜impl／裁定／出处／锚点全可解")
-        return emit("ok", {"rows": len(load_rows())}, 0)
+        n = len(load_card_rows())
+        print(f"  铭牌索引与聚合面新鲜｜{n} 张牌｜impl／裁定／出处／锚点全可解")
+        return emit("ok", {"rows": n}, 0)
     if "--staged" in args:
         problems, fresh, _text = check(rev=None)
         names = changed_files(ROOT, None) or []
-        if "core/law/device-plates.toml" in names and not fresh:
+        if any(n.startswith("core/law/plates/") for n in names) and not fresh:
             problems.append("改了铭牌表但索引没重生成（重跑 platec --write 并一同暂存）")
         for p in problems:
             print(f"  [RED] {p}")
@@ -302,8 +363,11 @@ def selftest() -> int:
         # —— 改牌必挂裁定（真 git 小仓；不经真仓，不碰工作树）——
         repo = td / "repo"
         (repo / "core" / "law" / "rulings").mkdir(parents=True)
+        (repo / "core" / "law" / "plates").mkdir(parents=True)
         (repo / "core" / "mod.py").write_text("def foo():\n    pass\n", encoding="utf-8")
-        reg = repo / "core" / "law" / "device-plates.toml"
+        reg = repo / "core" / "law" / "plates" / "x.toml"
+        agg = repo / "core" / "law" / "device-plates.toml"
+        (repo / "core" / "law" / "plates" / "_head.txt").write_text("# 夹具头注\n", encoding="utf-8")
         rul = repo / "core" / "law" / "rulings" / "good.md"
         rul.write_text("# good\n\n本件已签发。\n\n## 一、判定\n\n- 立。\n\n## 二、设备契约\n\n- 铭牌 x。\n\n来源：自检夹具。\n",
                        encoding="utf-8")
@@ -313,6 +377,8 @@ def selftest() -> int:
                 '[[plate]]\nid = "x"\nimpl = "core/mod.py:foo"\nruling = "good"\n'
                 f'prov = "core/law/rulings/good.md"\nsig = "口：a → b"\nspec = "{spec}"\n'
                 'spec_sections = ["二"]\n', encoding="utf-8")
+            agg.write_text(render_aggregate(load_card_rows(repo), plate_head(repo)),
+                           encoding="utf-8")
 
         def git(*a: str) -> None:
             subprocess.run(["git", "-C", str(repo), "-c", "commit.gpgsign=false", *a],
@@ -349,6 +415,11 @@ def selftest() -> int:
             not authority_findings(cwd=repo, rev=None))
         git("commit", "-qm", "plate change with ruling")
         rec("正例·全量面同一笔提交复核也绿", not authority_findings(cwd=repo, rev="HEAD"))
+        agg.write_text(agg.read_text(encoding="utf-8").replace("规格四", "规格四·手改"),
+                       encoding="utf-8")
+        rec("负例·聚合面被手改即红", parts(root=repo)[2] is False)
+        write_plate("规格四")
+        rec("正例·重渲后聚合面回绿", parts(root=repo)[2] is True)
     print(f"  {'全绿' if ok else '有红'}｜platec 自检")
     return 0 if ok else 1
 

@@ -1,0 +1,11 @@
+# 铭牌卡：transcriber（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "transcriber"
+impl = "py/transcriber.py:main"
+spec_sections = ["二"]
+watch = "gate:誊写"
+sig = "py/transcriber.py：draft <口述文本> [--out <草稿>]｜--commit <草稿>｜--sign <M-xxx> --to <公式> --by <签名人>｜--check"
+spec = "誊写员 v1（纯机械，不接 LLM）：按句切块、编号预填、处置一律 pending、terms 对词册切词（切不出的标待补）；人审点头（resolved=true）后 --commit 落册；--sign 人签转 derived 并向 core/law/material-events.ndjson 落 logged 事件（RT-11／RT-12 设备面执法）"
+prov = "core/law/rulings/transcriber-v1.md"
+ruling = "transcriber-v1"

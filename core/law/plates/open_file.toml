@@ -1,0 +1,10 @@
+# 铭牌卡：open_file（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "open_file"
+impl = "py/ironbird/devices.py:dev_open_file"
+spec_sections = ["三"]
+sig = "口：nil → Raw（效应件：按路径把一个文件打开成可读字节源；照 ONT-08／ONT-12 无输入口）"
+spec = "铁鸟地面联试用：只读打开、不开写；拿不到文件即报错不猜。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"

@@ -1,0 +1,11 @@
+# 铭牌卡：eye-scripted-judge（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "eye-scripted-judge"
+impl = "py/eyes/scripted.py:ScriptedJudge"
+spec_sections = ["一"]
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：按「同构跨域」剧本规则提名，规则住数据件 fixtures）"
+spec = "role=nominator／determinism=deterministic／cost=free；规则住 py/eyes/fixtures/scripted-rules.toml（正则命中→提名在册 fid＋why，代码零私设规则）；提名越册＝该眼拒用；落点 py/eyes/scripted.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"

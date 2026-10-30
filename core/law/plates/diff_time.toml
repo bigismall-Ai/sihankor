@@ -1,0 +1,10 @@
+# 铭牌卡：diff_time（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "diff_time"
+impl = "py/ironbird/devices.py:dev_diff_time"
+spec_sections = ["三"]
+sig = "口：(读数一, 读数二) → 偏差量（计算件：算两次钟读数的差）"
+spec = "铁鸟地面联试用：纯减法，不做任何校准动作。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"

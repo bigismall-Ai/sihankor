@@ -1,0 +1,10 @@
+# 铭牌卡：clock_pair（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "clock_pair"
+impl = "py/ironbird/devices.py:dev_clock_pair"
+spec_sections = ["三"]
+sig = "口：nil → (本地钟读数, 原子钟读数, 对齐偏差)（效应件：一次读本地钟与原子钟并归一对齐；照 ONT-08／ONT-12 无输入口）"
+spec = "铁鸟地面联试用：只读时刻不写钟，两钟读数与对齐偏差一并吐出。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"

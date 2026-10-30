@@ -1,0 +1,10 @@
+# 铭牌卡：read_bytes（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "read_bytes"
+impl = "py/ironbird/devices.py:dev_read_bytes"
+spec_sections = ["三"]
+sig = "口：文件源 → Bytes（效应件：从字节源读出原始字节）"
+spec = "铁鸟地面联试用：逐段读原始字节，不解码不改内容。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"

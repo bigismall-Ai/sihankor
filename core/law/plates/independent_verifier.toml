@@ -1,0 +1,11 @@
+# 铭牌卡：independent_verifier（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "independent_verifier"
+impl = "py/ironbird/evidence.py:verify"
+spec_sections = ["二"]
+watch = "gateway:independent_verifier"
+sig = "口：(组件, 任务) → 证据（独立复算件：从夹具期望面重算组件验收判据，不调被验组件；EVI-01 三值／EVI-02 不得自证）"
+spec = "铁鸟验收吃证用：只读装配声明与夹具期望面，产出 pass／fail／unknown；证据只存 id 与判定（EVI-03），账面零正文。"
+prov = "core/law/rulings/preflight-screws.md"
+ruling = "preflight-screws"

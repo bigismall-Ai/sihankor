@@ -1,0 +1,10 @@
+# 铭牌卡：threshold_gate（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "threshold_gate"
+impl = "py/ironbird/devices.py:dev_threshold_gate"
+spec_sections = ["三"]
+sig = "口：(数值, 阈值) → 判定（计算件：数值过不过阈值，判定口径同证据三值常量）"
+spec = "铁鸟地面联试用：纯比较出过／不过，不碰被测的东西。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"

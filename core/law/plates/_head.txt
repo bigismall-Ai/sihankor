@@ -1,0 +1,13 @@
+# 设备铭牌（device-plates）——法源侧设备的登记门，按 NPL-01 三格（口、规格、出处）造册。
+# 本件是**聚合面（生成物）**：由 py/platec.py 从 core/law/plates/<id>.toml（声明面，一设备一卡）汇总，
+#   手改本件即红（新鲜度）。改铭牌＝改卡＋随裁定（RUL plate-change-guard），再重跑 platec --write。
+# NPL-01：plate(i) = (sig(i), spec(i), prov(i))——铭牌：口、规格、出处；NPL-02 机械判重（同口同规格登记即拒）。
+# version 不写字面量（照公理册规矩）：铭牌指纹＝本件全文哈希，机器派生（transcriber.plate_version）。
+# 授权链：RUL transcriber-v1（人签立制）→ 本件 → py/transcriber.py 按铭牌口径交付（--check 执「在场且三格齐」）。
+# sealed=true（可选字段，scaffold 批立）：封存豁免位——退役封存的铭牌不再要求被组件引用
+#   （覆盖门设备面执法＝AUD-02／AUD-05 孤儿纪律的设备面：每张在册铭牌必须被
+#   py/ironbird/plans.toml 至少一个组件引用，否则设备孤儿红；封存件不红但计数报告）。
+#   只认真布尔 true；写字面量他值按未封存论，格式红（py/coverage.py device_orphan_findings 执法）。
+# watch=<值守面>（可选字段，scaffold 批宽口径立）：非流水线设备的被盯凭据——gate:<门名>＝被该道门
+#   每批实跑；gateway:<角色>＝被网关以该身份实跑。值守面只认真身（门名对 GATES 清单、角色对
+#   ironbird 源码实存，py/coverage.py load_watch_refs 执法），指空即红。

@@ -1,4 +1,6 @@
 # 设备铭牌（device-plates）——法源侧设备的登记门，按 NPL-01 三格（口、规格、出处）造册。
+# 本件是**聚合面（生成物）**：由 py/platec.py 从 core/law/plates/<id>.toml（声明面，一设备一卡）汇总，
+#   手改本件即红（新鲜度）。改铭牌＝改卡＋随裁定（RUL plate-change-guard），再重跑 platec --write。
 # NPL-01：plate(i) = (sig(i), spec(i), prov(i))——铭牌：口、规格、出处；NPL-02 机械判重（同口同规格登记即拒）。
 # version 不写字面量（照公理册规矩）：铭牌指纹＝本件全文哈希，机器派生（transcriber.plate_version）。
 # 授权链：RUL transcriber-v1（人签立制）→ 本件 → py/transcriber.py 按铭牌口径交付（--check 执「在场且三格齐」）。
@@ -9,160 +11,6 @@
 # watch=<值守面>（可选字段，scaffold 批宽口径立）：非流水线设备的被盯凭据——gate:<门名>＝被该道门
 #   每批实跑；gateway:<角色>＝被网关以该身份实跑。值守面只认真身（门名对 GATES 清单、角色对
 #   ironbird 源码实存，py/coverage.py load_watch_refs 执法），指空即红。
-
-[[plate]]
-id = "transcriber"
-impl = "py/transcriber.py:main"
-spec_sections = ["二"]
-watch = "gate:誊写"
-sig = "py/transcriber.py：draft <口述文本> [--out <草稿>]｜--commit <草稿>｜--sign <M-xxx> --to <公式> --by <签名人>｜--check"
-spec = "誊写员 v1（纯机械，不接 LLM）：按句切块、编号预填、处置一律 pending、terms 对词册切词（切不出的标待补）；人审点头（resolved=true）后 --commit 落册；--sign 人签转 derived 并向 core/law/material-events.ndjson 落 logged 事件（RT-11／RT-12 设备面执法）"
-prov = "core/law/rulings/transcriber-v1.md"
-ruling = "transcriber-v1"
-
-# —— 铁鸟最小设备族预登（RUL iron-bird-laws §三；地面联试不接真活，组件与 find_card 不入铭牌）——
-
-[[plate]]
-id = "open_file"
-impl = "py/ironbird/devices.py:dev_open_file"
-spec_sections = ["三"]
-sig = "口：nil → Raw（效应件：按路径把一个文件打开成可读字节源；照 ONT-08／ONT-12 无输入口）"
-spec = "铁鸟地面联试用：只读打开、不开写；拿不到文件即报错不猜。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-[[plate]]
-id = "read_bytes"
-impl = "py/ironbird/devices.py:dev_read_bytes"
-spec_sections = ["三"]
-sig = "口：文件源 → Bytes（效应件：从字节源读出原始字节）"
-spec = "铁鸟地面联试用：逐段读原始字节，不解码不改内容。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-[[plate]]
-id = "normalize_text"
-impl = "py/ironbird/devices.py:dev_normalize_text"
-spec_sections = ["三"]
-sig = "口：Bytes → Text（归一件：原始字节归一成规范文本；照 ONT-20 输出规范且幂等）"
-spec = "铁鸟地面联试用：解码与空白归一，归一再归一不变。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-[[plate]]
-id = "search_keyword"
-impl = "py/ironbird/devices.py:dev_search_keyword"
-spec_sections = ["三"]
-sig = "口：(Text, 关键词) → 命中列表（计算件：在文本里找关键词）"
-spec = "铁鸟地面联试用：机械字面匹配，不做语义检索。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-[[plate]]
-id = "clock_pair"
-impl = "py/ironbird/devices.py:dev_clock_pair"
-spec_sections = ["三"]
-sig = "口：nil → (本地钟读数, 原子钟读数, 对齐偏差)（效应件：一次读本地钟与原子钟并归一对齐；照 ONT-08／ONT-12 无输入口）"
-spec = "铁鸟地面联试用：只读时刻不写钟，两钟读数与对齐偏差一并吐出。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-[[plate]]
-id = "diff_time"
-impl = "py/ironbird/devices.py:dev_diff_time"
-spec_sections = ["三"]
-sig = "口：(读数一, 读数二) → 偏差量（计算件：算两次钟读数的差）"
-spec = "铁鸟地面联试用：纯减法，不做任何校准动作。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-[[plate]]
-id = "threshold_gate"
-impl = "py/ironbird/devices.py:dev_threshold_gate"
-spec_sections = ["三"]
-sig = "口：(数值, 阈值) → 判定（计算件：数值过不过阈值，判定口径同证据三值常量）"
-spec = "铁鸟地面联试用：纯比较出过／不过，不碰被测的东西。"
-prov = "core/law/rulings/iron-bird-laws.md"
-ruling = "iron-bird-laws"
-
-# —— 首飞前三螺丝（证据族执法面；RUL preflight-screws §二）——
-
-[[plate]]
-id = "independent_verifier"
-impl = "py/ironbird/evidence.py:verify"
-spec_sections = ["二"]
-watch = "gateway:independent_verifier"
-sig = "口：(组件, 任务) → 证据（独立复算件：从夹具期望面重算组件验收判据，不调被验组件；EVI-01 三值／EVI-02 不得自证）"
-spec = "铁鸟验收吃证用：只读装配声明与夹具期望面，产出 pass／fail／unknown；证据只存 id 与判定（EVI-03），账面零正文。"
-prov = "core/law/rulings/preflight-screws.md"
-ruling = "preflight-screws"
-
-# —— 上下文装配器（RUL context-assembler；法在册后开立，铭牌先于代码）——
-
-[[plate]]
-id = "context_assembler"
-impl = "py/context_assembler.py:main"
-spec_sections = ["二"]
-watch = "gate:装配"
-sig = "py/context_assembler.py：<装配单> [--artifacts <物件库>] [--out <输出>]｜--check（口：装配单＋物件库 → 一轮上下文 cards／ctx_version／dropped）"
-spec = "按 core/law/context-kinds.toml 装载：未知 kind／份额和越界／单元预算不大于预览／untrusted 无复核 一律整册拒载；search／lazy 须检索命中，summary 须带可解 refs，filtered 须带可解原文指针；单节超 unit_budget_tokens 转指针卡（原文留库，卡带 ref／size_tokens／preview／trust／version），ref 指空即拒；按 budget_share 装箱，超份额按 drop 策略丢弃并逐条留痕；卡片按（种类序、id）固定排序，ctx_version＝规范形哈希；stale 判旧（含指针）、check_handoff 验子集＋明借。六型负例在 --check 实跑。"
-prov = "core/law/rulings/context-assembler.md"
-ruling = "context-assembler"
-
-# —— 眼睛插座三件（RUL eye-socket；watch=gate:核签＝核签门每批经 probe 热集／签核包近邻节／冻结考题组实跑）——
-# spec 写明 role／determinism（deterministic｜anchored）／cost（free｜cheap｜premium）／落点。
-
-[[plate]]
-id = "eye-ngram"
-impl = "py/eyes/ngram.py:NgramEye"
-spec_sections = ["一"]
-watch = "gate:核签"
-sig = "口：nominate(query, corpus) → [{fid, score, why}]（定排者：全册按字符 2/3/4-gram 余弦降序排序，纯 Python 确定离线）"
-spec = "role=ranker／determinism=deterministic／cost=free；L5 v1 原班迁入（行为不变，算法规格串与铭牌哈希承自 probe 批）；落点 py/eyes/ngram.py"
-prov = "core/law/rulings/eye-socket.md"
-ruling = "eye-socket"
-
-[[plate]]
-id = "eye-llm-judge"
-impl = "py/eyes/llm.py:LlmJudge"
-spec_sections = ["一"]
-watch = "gate:核签"
-sig = "口：nominate(query, corpus) → [{fid, score, why, response_hash}]（提名者：openai-compatible 端点借眼提「同构跨域」近邻，原始响应入录音面）"
-spec = "role=nominator／determinism=anchored／cost=premium；端点与预算住 core/law/eye-policy.toml [llm]（默认 http://127.0.0.1:8220/v1，同 runtime providers 接法）；端点不可达→缺席如实记，probe 不因借眼而瘫；录音住 generated/model/eye-recordings/（fixture 录音＝剧本演员代跑证）；落点 py/eyes/llm.py"
-prov = "core/law/rulings/eye-socket.md"
-ruling = "eye-socket"
-
-[[plate]]
-id = "eye-scripted-judge"
-impl = "py/eyes/scripted.py:ScriptedJudge"
-spec_sections = ["一"]
-watch = "gate:核签"
-sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：按「同构跨域」剧本规则提名，规则住数据件 fixtures）"
-spec = "role=nominator／determinism=deterministic／cost=free；规则住 py/eyes/fixtures/scripted-rules.toml（正则命中→提名在册 fid＋why，代码零私设规则）；提名越册＝该眼拒用；落点 py/eyes/scripted.py"
-prov = "core/law/rulings/eye-socket.md"
-ruling = "eye-socket"
-
-[[plate]]
-id = "eye-c7tower"
-impl = "py/eyes/c7tower.py:C7TowerEye"
-spec_sections = ["四"]
-watch = "gate:核签"
-sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：c7 静态 int8 ONNX 对全册语义判分，过地板线的前 top_m 名入提名）"
-spec = "role=nominator／determinism=deterministic／cost=free；模型件与词表不入仓（D19 同精神），解析序 env（SIH_EYE_C7_ONNX／SIH_EYE_C7_VOCAB）→ 本机暗格 eye-onnx.local.toml → 政策缺省空＝缺席「端点未配置」；依赖 onnxruntime＋tokenizers 运行方自备，不可导入＝闭集缺席；打分接线逐字承 E2E-V4 worker（maxlen 128／批 16／emb 点积）；阈值住 core/law/eye-policy.toml [c7]（代码零私设）；落点 py/eyes/c7tower.py"
-prov = "core/law/rulings/intent-dock-1.md"
-ruling = "intent-dock-1"
-
-[[plate]]
-id = "intent-chain"
-impl = "py/intent_chain.py:run_task"
-spec_sections = ["一"]
-watch = "gate:意图链"
-sig = "口：intent_chain.py <task.json> [--ctx|--no-ctx] → 契约单行 JSON（C4-RUNNER-CONTRACT §二；缺省 ctx 开〔C4 判词〕＋--no-ctx 显式关）；--selftest → INT-09..12 夹具即单测"
-spec = "识别机器 v0 可执行件（裁定 intent-chain-v0）：Φ 四函数逐式实现 INT-09..12；参数住 core/law/intent-chain-params.toml（三档来源：tower-scored／hand-authored／uniform-v0）；塔经 eye-c7tower 三级解析复用判同塔，缺席 fail-closed；算术＝精确有理＋定点格量化（分母 10⁶，防长链分母爆）；C 臂拼全文越窗即截如实记 overflow，C3 臂走 intent-history 投射（INT-01 执法＋指针回取）；落点 py/intent_chain.py"
-prov = "core/law/rulings/intent-chain-v0.md"
-ruling = "intent-chain-v0"
-
-# —— 人机交互入口（RUL chat-entry-mvp1；3a 已换锚点工作台形态——每卡必拍板形态废弃，④⑤候 3b）——
 
 [[plate]]
 id = "chat-entry"
@@ -183,3 +31,146 @@ sig = "口：chat_web.py [--host <绑址>][--port <端口>][--ledger <会话账>
 spec = "人机交互入口 Web 面（用户规格重派批：把聊天口做成 Web 全点击界面——五步规格不变 ①文本框输意图 ②锚点工作台勾选/改/删/加 ③按选中规划 ④自动干活 ⑤治理静默退人才呈现；零键盘命令、零第三方依赖＝纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）：引擎抽取＝py/chat_entry.py 抽出终端无关 ChatEngine（账＋状态机＋worker 循环，TUI 行输入面 feed 与 Web 结构化面共用——submit_text／anchor_op（闭集 toggle|edit|delete|add|rescue 全走账）／plan_build／plan_confirm／plan_reject／escalate_answer；结构化面错误/提示走返回串不进账；TUI 原功能不破）；后端 chat_web.py＝stdlib ThreadingHTTPServer＋线程纪律三件（干活循环单飞、LockedSession 逐事件写锁＋一致快照、操作面互斥只罩单次操作）；端点闭集（GET / 单页／GET /api/state／GET·POST /api/projects／POST /api/modules／POST /api/select／POST /api/input／POST /api/anchor（op 闭集含 rescue）／POST /api/plan（action 闭集 plan|confirm|reject）／POST /api/escalate），越集 404 fail-closed；前端 800ms 轮询、单 HTML 内联 CSS/JS 中文三栏版（左导航＝组织架构只读席位树〔语义眼 c7tower 启动时本地探测在线/离线——塔桥文件面探测：SIH_TOWER_PYTHON 解释器＋桥件＋模型件齐＝在线〕＋项目列表可建可切换；中＝展示框（锚点工作台活卡＝勾选列表＋每条〔改〕〔删〕＋顶部「＋添加锚点」＋底部「执行选中」＋已否剔除锚点灰条带（.arow.gray 半透明·已否同案注记·〔救回〕小按钮——拆解检出接线批翻案面：POST rescue → anchor.rescued 落账入列 origin rescued:r#、重复救回拒）、计划卡〔确认开工〕〔打回重挑〕、退人红卡置顶、交付卡逐任务证据行可展开）；右＝聊天侧栏＋上下文小节＋常驻输入框）；渲染＝账投影：project_state 纯函数无钟注入（同账两拉逐字节同，块型闭集 BLOCK_KINDS 冻结）、workbench 投影带 flagged（本轮已否剔除未救回清单——灰条渲染源）；治理静默（循环机械事件只进账零进流，自动判定仅一行）；断线重启＝重放账面＋自动续跑＋按管理面恢复项目/模块（web-projects.json 管理面非账本：原子替换写、形不合 fail-closed）；全局单飞 runlock（一次最多一个模块的循环在跑，busy 面如实）；拆解检出接线批：持久面与塔桥全宿主一份（一 ChatMemory 可写件〔core/law/chat-memory.toml——多模块共享跨会话记忆〕＋一 TowerBridge 桥进程〔逐问互斥共享〕，每模块引擎各配 TowerJudger〔缺席行落各自会话账〕；拆解与干活共用会话预算 SessionBudget）；自主档位批：顶栏三选一档位切换（guided 引导／semi 半自主／auto 全自主——POST /api/mode 走账 session.mode_changed 即时生效、越闭集 ok:false、同档幂等；/api/input 与 /api/plan plan 在 auto/semi 自动衔接后踢循环 wake）；auto 档锚点工作台仍显示（只读速览不等待——拆解结果可见但流不停，人可事后翻账）；输入框句首临时档「这单直接干 …」＝本意图 auto、「这单先给我看 …」＝本意图 guided（仅当单生效不落会话档、走账 intent_mode_override）；--mode 旗设初始档（已有会话以账内最后一次切档为准）；--host 0.0.0.0 时 server.host 原样记对并列本机实际局域网 IPv4（lan_ips 去重去 loopback）；问句分流批：问句分流与答问卡渲进 Web 面（intent.routed 一行进流 chain 块、query.answered.llm 答问卡进右栏聊天流带「（问答员）」注记；build_engine 在 --decomposer llm 时配 LlmAnswerer 与会话预算共用一份；判官独立批：decomposer≠llm 时 build_engine 生产装配自动配判官 LlmRouter（判官自发一次独立调用判 task|question〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因入事件——Web 自测注入 fixture 缺席判官保确定性）、答问员缺席一行如实记）；落点 py/chat_web.py（引擎件在 py/chat_entry.py ChatEngine）"
 prov = "core/law/rulings/chat-entry-mvp1.md"
 ruling = "chat-entry-mvp1"
+
+[[plate]]
+id = "clock_pair"
+impl = "py/ironbird/devices.py:dev_clock_pair"
+spec_sections = ["三"]
+sig = "口：nil → (本地钟读数, 原子钟读数, 对齐偏差)（效应件：一次读本地钟与原子钟并归一对齐；照 ONT-08／ONT-12 无输入口）"
+spec = "铁鸟地面联试用：只读时刻不写钟，两钟读数与对齐偏差一并吐出。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "context_assembler"
+impl = "py/context_assembler.py:main"
+spec_sections = ["二"]
+watch = "gate:装配"
+sig = "py/context_assembler.py：<装配单> [--artifacts <物件库>] [--out <输出>]｜--check（口：装配单＋物件库 → 一轮上下文 cards／ctx_version／dropped）"
+spec = "按 core/law/context-kinds.toml 装载：未知 kind／份额和越界／单元预算不大于预览／untrusted 无复核 一律整册拒载；search／lazy 须检索命中，summary 须带可解 refs，filtered 须带可解原文指针；单节超 unit_budget_tokens 转指针卡（原文留库，卡带 ref／size_tokens／preview／trust／version），ref 指空即拒；按 budget_share 装箱，超份额按 drop 策略丢弃并逐条留痕；卡片按（种类序、id）固定排序，ctx_version＝规范形哈希；stale 判旧（含指针）、check_handoff 验子集＋明借。六型负例在 --check 实跑。"
+prov = "core/law/rulings/context-assembler.md"
+ruling = "context-assembler"
+
+[[plate]]
+id = "diff_time"
+impl = "py/ironbird/devices.py:dev_diff_time"
+spec_sections = ["三"]
+sig = "口：(读数一, 读数二) → 偏差量（计算件：算两次钟读数的差）"
+spec = "铁鸟地面联试用：纯减法，不做任何校准动作。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "eye-c7tower"
+impl = "py/eyes/c7tower.py:C7TowerEye"
+spec_sections = ["四"]
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：c7 静态 int8 ONNX 对全册语义判分，过地板线的前 top_m 名入提名）"
+spec = "role=nominator／determinism=deterministic／cost=free；模型件与词表不入仓（D19 同精神），解析序 env（SIH_EYE_C7_ONNX／SIH_EYE_C7_VOCAB）→ 本机暗格 eye-onnx.local.toml → 政策缺省空＝缺席「端点未配置」；依赖 onnxruntime＋tokenizers 运行方自备，不可导入＝闭集缺席；打分接线逐字承 E2E-V4 worker（maxlen 128／批 16／emb 点积）；阈值住 core/law/eye-policy.toml [c7]（代码零私设）；落点 py/eyes/c7tower.py"
+prov = "core/law/rulings/intent-dock-1.md"
+ruling = "intent-dock-1"
+
+[[plate]]
+id = "eye-llm-judge"
+impl = "py/eyes/llm.py:LlmJudge"
+spec_sections = ["一"]
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why, response_hash}]（提名者：openai-compatible 端点借眼提「同构跨域」近邻，原始响应入录音面）"
+spec = "role=nominator／determinism=anchored／cost=premium；端点与预算住 core/law/eye-policy.toml [llm]（默认 http://127.0.0.1:8220/v1，同 runtime providers 接法）；端点不可达→缺席如实记，probe 不因借眼而瘫；录音住 generated/model/eye-recordings/（fixture 录音＝剧本演员代跑证）；落点 py/eyes/llm.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"
+
+[[plate]]
+id = "eye-ngram"
+impl = "py/eyes/ngram.py:NgramEye"
+spec_sections = ["一"]
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（定排者：全册按字符 2/3/4-gram 余弦降序排序，纯 Python 确定离线）"
+spec = "role=ranker／determinism=deterministic／cost=free；L5 v1 原班迁入（行为不变，算法规格串与铭牌哈希承自 probe 批）；落点 py/eyes/ngram.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"
+
+[[plate]]
+id = "eye-scripted-judge"
+impl = "py/eyes/scripted.py:ScriptedJudge"
+spec_sections = ["一"]
+watch = "gate:核签"
+sig = "口：nominate(query, corpus) → [{fid, score, why}]（提名者：按「同构跨域」剧本规则提名，规则住数据件 fixtures）"
+spec = "role=nominator／determinism=deterministic／cost=free；规则住 py/eyes/fixtures/scripted-rules.toml（正则命中→提名在册 fid＋why，代码零私设规则）；提名越册＝该眼拒用；落点 py/eyes/scripted.py"
+prov = "core/law/rulings/eye-socket.md"
+ruling = "eye-socket"
+
+[[plate]]
+id = "independent_verifier"
+impl = "py/ironbird/evidence.py:verify"
+spec_sections = ["二"]
+watch = "gateway:independent_verifier"
+sig = "口：(组件, 任务) → 证据（独立复算件：从夹具期望面重算组件验收判据，不调被验组件；EVI-01 三值／EVI-02 不得自证）"
+spec = "铁鸟验收吃证用：只读装配声明与夹具期望面，产出 pass／fail／unknown；证据只存 id 与判定（EVI-03），账面零正文。"
+prov = "core/law/rulings/preflight-screws.md"
+ruling = "preflight-screws"
+
+[[plate]]
+id = "intent-chain"
+impl = "py/intent_chain.py:run_task"
+spec_sections = ["一"]
+watch = "gate:意图链"
+sig = "口：intent_chain.py <task.json> [--ctx|--no-ctx] → 契约单行 JSON（C4-RUNNER-CONTRACT §二；缺省 ctx 开〔C4 判词〕＋--no-ctx 显式关）；--selftest → INT-09..12 夹具即单测"
+spec = "识别机器 v0 可执行件（裁定 intent-chain-v0）：Φ 四函数逐式实现 INT-09..12；参数住 core/law/intent-chain-params.toml（三档来源：tower-scored／hand-authored／uniform-v0）；塔经 eye-c7tower 三级解析复用判同塔，缺席 fail-closed；算术＝精确有理＋定点格量化（分母 10⁶，防长链分母爆）；C 臂拼全文越窗即截如实记 overflow，C3 臂走 intent-history 投射（INT-01 执法＋指针回取）；落点 py/intent_chain.py"
+prov = "core/law/rulings/intent-chain-v0.md"
+ruling = "intent-chain-v0"
+
+[[plate]]
+id = "normalize_text"
+impl = "py/ironbird/devices.py:dev_normalize_text"
+spec_sections = ["三"]
+sig = "口：Bytes → Text（归一件：原始字节归一成规范文本；照 ONT-20 输出规范且幂等）"
+spec = "铁鸟地面联试用：解码与空白归一，归一再归一不变。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "open_file"
+impl = "py/ironbird/devices.py:dev_open_file"
+spec_sections = ["三"]
+sig = "口：nil → Raw（效应件：按路径把一个文件打开成可读字节源；照 ONT-08／ONT-12 无输入口）"
+spec = "铁鸟地面联试用：只读打开、不开写；拿不到文件即报错不猜。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "read_bytes"
+impl = "py/ironbird/devices.py:dev_read_bytes"
+spec_sections = ["三"]
+sig = "口：文件源 → Bytes（效应件：从字节源读出原始字节）"
+spec = "铁鸟地面联试用：逐段读原始字节，不解码不改内容。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "search_keyword"
+impl = "py/ironbird/devices.py:dev_search_keyword"
+spec_sections = ["三"]
+sig = "口：(Text, 关键词) → 命中列表（计算件：在文本里找关键词）"
+spec = "铁鸟地面联试用：机械字面匹配，不做语义检索。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "threshold_gate"
+impl = "py/ironbird/devices.py:dev_threshold_gate"
+spec_sections = ["三"]
+sig = "口：(数值, 阈值) → 判定（计算件：数值过不过阈值，判定口径同证据三值常量）"
+spec = "铁鸟地面联试用：纯比较出过／不过，不碰被测的东西。"
+prov = "core/law/rulings/iron-bird-laws.md"
+ruling = "iron-bird-laws"
+
+[[plate]]
+id = "transcriber"
+impl = "py/transcriber.py:main"
+spec_sections = ["二"]
+watch = "gate:誊写"
+sig = "py/transcriber.py：draft <口述文本> [--out <草稿>]｜--commit <草稿>｜--sign <M-xxx> --to <公式> --by <签名人>｜--check"
+spec = "誊写员 v1（纯机械，不接 LLM）：按句切块、编号预填、处置一律 pending、terms 对词册切词（切不出的标待补）；人审点头（resolved=true）后 --commit 落册；--sign 人签转 derived 并向 core/law/material-events.ndjson 落 logged 事件（RT-11／RT-12 设备面执法）"
+prov = "core/law/rulings/transcriber-v1.md"
+ruling = "transcriber-v1"
