@@ -3,23 +3,27 @@
 
 用法：
     python3 py/platec.py --write     # 重生成 generated/model/plate-map.tsv
-    python3 py/platec.py --check     # 新鲜度＋落点＋裁定＋impl 解析（门禁用）
-    python3 py/platec.py --selftest  # 负例自检（坏 impl／未签裁定／缺字段／陈旧）
+    python3 py/platec.py --check     # 新鲜度＋落点＋裁定＋impl＋改牌门（门禁用）
+    python3 py/platec.py --staged    # 只判暂存面：改牌必挂同笔已签裁定＋索引新鲜（pre-commit 用）
+    python3 py/platec.py --selftest  # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧）
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
 判据：
-  · 每张牌必有 id／sig／spec／prov／ruling／impl；
+  · 每张牌必有 id／sig／spec／prov／ruling／impl／spec_sections；
   · impl 形如 `<仓内相对路径>:<符号>`，文件存在、符号在该文件里真实存在（Python 走 AST）；
   · ruling 指向 core/law/rulings/<slug>.md 且已签发；prov 指向的裁定同样已签；
-  · 索引＝机器生成，手改即红（新鲜度）。
+  · spec_sections 的每个锚点必须是所挂裁定里真实存在的 `## <锚点>、…` 章节；
+  · 索引＝机器生成，手改即红（新鲜度）；
+  · 改铭牌表必挂裁定（判据住 core/law/plate-policy.toml，RUL plate-change-guard）：
+    同笔提交里须有新增/修改且已签发的裁定，且该裁定是登记门治理裁定或被某张牌引用。
 """
 from __future__ import annotations
 
-import argparse
 import ast
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -29,10 +33,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PLATES = ROOT / "core" / "law" / "device-plates.toml"
 RULINGS = ROOT / "core" / "law" / "rulings"
 MAP = ROOT / "generated" / "model" / "plate-map.tsv"
+POLICY = ROOT / "core" / "law" / "plate-policy.toml"
 TOOL = "plate-map"
-REQUIRED = ("id", "sig", "spec", "prov", "ruling", "impl")
+REQUIRED = ("id", "sig", "spec", "prov", "ruling", "impl", "spec_sections")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-HEADER = "id\timpl\truling\tprov\tsig_sha16\tspec_sha16\twatch"
+HEADER = "id\timpl\truling\tprov\tsig_sha16\tspec_sha16\tspec_sections\twatch"
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -48,7 +53,8 @@ def sha16(text: str) -> str:
 def signed(p: Path) -> bool:
     if not p.is_file():
         return False
-    head = p.read_text(encoding="utf-8").splitlines()[0] if p.read_text(encoding="utf-8") else ""
+    text = p.read_text(encoding="utf-8")
+    head = text.splitlines()[0] if text else ""
     return not head.rstrip().endswith("（待签）")
 
 
@@ -67,6 +73,26 @@ def symbols_in(path: Path) -> set[str] | None:
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             out.add(node.target.id)
     return out
+
+
+def headings(text: str) -> list[str]:
+    return [ln[3:].strip() for ln in text.splitlines() if ln.startswith("## ")]
+
+
+def anchor_hits(anchor: str, heads: list[str]) -> bool:
+    pat = re.compile(rf"^{re.escape(anchor)}([、．.:：\s]|$)")
+    return any(pat.match(h) for h in heads)
+
+
+def section_problems(pid: str, secs, ruling_path: Path) -> list[str]:
+    if not isinstance(secs, list) or not secs or not all(
+            isinstance(s, str) and s.strip() for s in secs):
+        return [f"铭牌 {pid} 的 spec_sections 须为非空字符串列表，收到 {secs!r}"]
+    heads = headings(ruling_path.read_text(encoding="utf-8")) if ruling_path.is_file() else []
+    if not heads:
+        return [f"铭牌 {pid} 的 spec_sections 无处可锚：裁定 {ruling_path.name} 无章节"]
+    return [f"铭牌 {pid} 的 spec_sections 锚点 {s.strip()!r} 不在裁定 {ruling_path.name} 的章节里"
+            for s in secs if not anchor_hits(s.strip(), heads)]
 
 
 def row_problems(row: dict, root: Path = ROOT, rulings: Path = RULINGS) -> list[str]:
@@ -92,6 +118,8 @@ def row_problems(row: dict, root: Path = ROOT, rulings: Path = RULINGS) -> list[
         problems.append(f"铭牌 {pid} 的 ruling 不在场：{rp.name}")
     elif not signed(rp):
         problems.append(f"铭牌 {pid} 的 ruling 未签发：{rp.name}")
+    else:
+        problems += section_problems(pid, row.get("spec_sections"), rp)
     prov = Path(str(row["prov"]))
     if not prov.is_absolute():
         prov = root / prov
@@ -113,10 +141,12 @@ def render(rows: list[dict], root: Path = ROOT,
             problems.append(f"铭牌 id 重复：{pid}")
         seen.add(pid)
         problems += row_problems(row, root=root, rulings=rulings)
+        secs = row.get("spec_sections")
+        secs_s = ",".join(secs) if isinstance(secs, list) else str(secs or "")
         lines.append("\t".join([
             pid, str(row.get("impl", "")), str(row.get("ruling", "")),
             str(row.get("prov", "")), sha16(str(row.get("sig", ""))),
-            sha16(str(row.get("spec", ""))), str(row.get("watch", "")),
+            sha16(str(row.get("spec", ""))), secs_s, str(row.get("watch", "")),
         ]))
     return "\n".join(lines) + "\n", problems
 
@@ -126,8 +156,61 @@ def load_rows(path: Path = PLATES) -> list[dict]:
     return doc.get("plate", [])
 
 
-def check(path: Path = PLATES, map_path: Path = MAP) -> tuple[list[str], bool, str]:
-    text, problems = render(load_rows(path))
+def load_policy(root: Path = ROOT) -> dict:
+    p = root / "core" / "law" / "plate-policy.toml"
+    if not p.is_file():
+        return {}
+    return tomllib.loads(p.read_text(encoding="utf-8")).get("plate", {})
+
+
+def changed_files(cwd: Path, rev: str | None) -> list[str] | None:
+    """rev=None → 暂存面；rev='HEAD' → 该提交的改动。非 git 面或 git 失败 → None（跳过）。"""
+    args = ["git", "-C", str(cwd)]
+    if rev is None:
+        args += ["diff", "--cached", "--name-only", "--diff-filter=ACMR"]
+    else:
+        args += ["show", "--pretty=format:", "--name-only", "--diff-filter=ACMR", rev]
+    r = subprocess.run(args, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+
+
+def authority_findings(cwd: Path = ROOT, rev: str | None = None) -> list[str]:
+    """改牌必挂裁定：改登记表的那一笔，须同笔带已签发裁定（治理裁定或某张牌引用者）。"""
+    policy = load_policy(cwd)
+    if not policy.get("change_requires_ruling", True):
+        return []
+    register = str(policy.get("register", "core/law/device-plates.toml"))
+    names = changed_files(cwd, rev)
+    if names is None or register not in names:
+        return []
+    where = "暂存面" if rev is None else f"{rev} 提交"
+    changed_rulings = [n for n in names
+                       if n.startswith("core/law/rulings/") and n.endswith(".md")]
+    signed_changed = [n for n in changed_rulings if signed(cwd / n)]
+    if not signed_changed:
+        return [f"{where}改了 {register} 却没带同笔已签发裁定"
+                f"（RUL plate-authority §四：改牌必挂裁定）"]
+    refs = {str(r.get("ruling")) for r in load_rows(cwd / register)} if (cwd / register).is_file() else set()
+    allowed = set(map(str, policy.get("governing_rulings", []))) | refs
+    slugs = [Path(n).stem for n in signed_changed]
+    if not any(s in allowed for s in slugs):
+        return [f"{where}改了 {register}，但同笔裁定 {slugs} 既不是登记门治理裁定、也不被任何铭牌引用"
+                f"（RUL plate-change-guard）"]
+    return []
+
+
+def map_path_for(root: Path = ROOT) -> Path:
+    return root / str(load_policy(root).get("map", "generated/model/plate-map.tsv"))
+
+
+def check(path: Path = PLATES, map_path: Path | None = None,
+          root: Path = ROOT, rev: str | None = "HEAD") -> tuple[list[str], bool, str]:
+    map_path = map_path or map_path_for(root)
+    rulings = root / "core" / "law" / "rulings"
+    text, problems = render(load_rows(path), root=root, rulings=rulings)
+    problems += authority_findings(cwd=root, rev=rev)
     fresh = map_path.is_file() and map_path.read_text(encoding="utf-8") == text
     return problems, fresh, text
 
@@ -142,10 +225,11 @@ def main(argv: list[str]) -> int:
             for p in problems:
                 print(f"  [RED] {p}")
             return emit("reject", problems, 1)
-        MAP.parent.mkdir(parents=True, exist_ok=True)
-        MAP.write_text(text, encoding="utf-8")
-        print(f"  已生成 {MAP.relative_to(ROOT)}（{len(text.splitlines()) - 1} 张牌）")
-        return emit("ok", {"map": str(MAP.relative_to(ROOT))}, 0)
+        out = map_path_for(ROOT)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"  已生成 {out.relative_to(ROOT)}（{len(text.splitlines()) - 1} 张牌）")
+        return emit("ok", {"map": str(out.relative_to(ROOT))}, 0)
     if "--check" in args:
         problems, fresh, _text = check()
         for p in problems:
@@ -155,14 +239,24 @@ def main(argv: list[str]) -> int:
             print("  [RED] 铭牌索引不新鲜（重跑 platec --write）")
         if problems:
             return emit("reject", problems, 1)
-        print(f"  铭牌索引新鲜｜{len(load_rows())} 张牌｜impl／裁定／出处全可解")
+        print(f"  铭牌索引新鲜｜{len(load_rows())} 张牌｜impl／裁定／出处／锚点全可解")
         return emit("ok", {"rows": len(load_rows())}, 0)
-    print("用法：platec.py --write | --check | --selftest")
-    return emit("usage", "platec.py --write | --check | --selftest", 2)
+    if "--staged" in args:
+        problems, fresh, _text = check(rev=None)
+        names = changed_files(ROOT, None) or []
+        if "core/law/device-plates.toml" in names and not fresh:
+            problems.append("改了铭牌表但索引没重生成（重跑 platec --write 并一同暂存）")
+        for p in problems:
+            print(f"  [RED] {p}")
+        if problems:
+            return emit("reject", problems, 1)
+        print("  暂存面铭牌门绿（改牌则须同笔已签裁定＋索引新鲜）")
+        return emit("ok", {"staged": "plate-authority"}, 0)
+    print("用法：platec.py --write | --check | --staged | --selftest")
+    return emit("usage", "platec.py --write | --check | --staged | --selftest", 2)
 
 
 def selftest() -> int:
-    import tempfile
     ok = True
 
     def rec(name, cond, detail=""):
@@ -174,12 +268,14 @@ def selftest() -> int:
         td = Path(td)
         (td / "rulings").mkdir()
         (td / "mod.py").write_text("def foo():\n    pass\n", encoding="utf-8")
-        (td / "rulings" / "good.md").write_text("# good\n\n本件已签发。\n", encoding="utf-8")
-        (td / "rulings" / "draft.md").write_text("# draft（待签）\n", encoding="utf-8")
+        (td / "rulings" / "good.md").write_text(
+            "# good\n\n本件已签发。\n\n## 一、判定\n\n- 立。\n\n## 二、设备契约\n\n- 铭牌 x。\n\n来源：自检夹具。\n",
+            encoding="utf-8")
+        (td / "rulings" / "draft.md").write_text("# draft（待签）\n\n## 一、判定\n\n来源：自检夹具。\n", encoding="utf-8")
         good = {"id": "x", "sig": "口：a → b", "spec": "规格", "prov": str(td / "rulings" / "good.md"),
-                "ruling": "good", "impl": str(td / "mod.py") + ":foo"}
+                "ruling": "good", "impl": str(td / "mod.py") + ":foo", "spec_sections": ["二"]}
 
-        rec("正例·impl 符号与已签裁定齐",
+        rec("正例·impl 符号、已签裁定、锚点在册",
             not row_problems(dict(good), root=td, rulings=td / "rulings"))
         bad = dict(good, impl=str(td / "mod.py") + ":missing")
         rec("负例·impl 符号不存在即红",
@@ -190,12 +286,69 @@ def selftest() -> int:
         bad = dict(good); bad.pop("impl")
         rec("负例·缺字段即红",
             any("缺字段" in x for x in row_problems(bad, root=td, rulings=td / "rulings")))
+        bad = dict(good, spec_sections=["九"])
+        rec("负例·锚点不在裁定章节里即红",
+            any("锚点" in x for x in row_problems(bad, root=td, rulings=td / "rulings")))
+        bad = dict(good, spec_sections=[])
+        rec("负例·锚点空单即红",
+            any("spec_sections" in x for x in row_problems(bad, root=td, rulings=td / "rulings")))
         text, problems = render([good], root=td, rulings=td / "rulings")
         rec("正例·索引渲染确定（同料两次同字节）",
             render([good], root=td, rulings=td / "rulings")[0] == text and not problems)
         bad = dict(good, impl=str(td / "mod.py") + ":missing")
         rec("负例·坏牌进红单",
             bool(render([bad], root=td, rulings=td / "rulings")[1]))
+
+        # —— 改牌必挂裁定（真 git 小仓；不经真仓，不碰工作树）——
+        repo = td / "repo"
+        (repo / "core" / "law" / "rulings").mkdir(parents=True)
+        (repo / "core" / "mod.py").write_text("def foo():\n    pass\n", encoding="utf-8")
+        reg = repo / "core" / "law" / "device-plates.toml"
+        rul = repo / "core" / "law" / "rulings" / "good.md"
+        rul.write_text("# good\n\n本件已签发。\n\n## 一、判定\n\n- 立。\n\n## 二、设备契约\n\n- 铭牌 x。\n\n来源：自检夹具。\n",
+                       encoding="utf-8")
+
+        def write_plate(spec: str) -> None:
+            reg.write_text(
+                '[[plate]]\nid = "x"\nimpl = "core/mod.py:foo"\nruling = "good"\n'
+                f'prov = "core/law/rulings/good.md"\nsig = "口：a → b"\nspec = "{spec}"\n'
+                'spec_sections = ["二"]\n', encoding="utf-8")
+
+        def git(*a: str) -> None:
+            subprocess.run(["git", "-C", str(repo), "-c", "commit.gpgsign=false", *a],
+                           check=True, capture_output=True, text=True)
+
+        git("init", "-q")
+        git("config", "user.email", "selftest@example.invalid")
+        git("config", "user.name", "selftest")
+        write_plate("规格一")
+        git("add", "-A")
+        git("commit", "-qm", "base")
+        rec("正例·基线提交本身不改牌（无裁定要求）", not authority_findings(cwd=repo, rev="HEAD"))
+
+        write_plate("规格二")
+        git("add", "-A")
+        rec("负例·暂存面改牌无裁定即红",
+            any("改牌" in x or "裁定" in x for x in authority_findings(cwd=repo, rev=None)))
+        git("commit", "-qm", "plate change without ruling")
+        rec("负例·全量面（HEAD 提交）改牌无裁定即红",
+            any("裁定" in x for x in authority_findings(cwd=repo, rev="HEAD")))
+
+        write_plate("规格三")
+        (repo / "core" / "law" / "rulings" / "other.md").write_text(
+            "# other\n\n本件已签发。\n\n## 一、判定\n\n- 无关。\n\n来源：自检夹具。\n", encoding="utf-8")
+        git("add", "-A")
+        rec("负例·同笔裁定不被任何牌引用、也非治理裁定即红",
+            any("引用" in x for x in authority_findings(cwd=repo, rev=None)))
+
+        (repo / "core" / "law" / "rulings" / "other.md").unlink()
+        write_plate("规格四")
+        rul.write_text(rul.read_text(encoding="utf-8") + "- 改牌附注（同笔裁定）。\n", encoding="utf-8")
+        git("add", "-A")
+        rec("正例·改牌同笔带该牌所挂已签裁定即绿",
+            not authority_findings(cwd=repo, rev=None))
+        git("commit", "-qm", "plate change with ruling")
+        rec("正例·全量面同一笔提交复核也绿", not authority_findings(cwd=repo, rev="HEAD"))
     print(f"  {'全绿' if ok else '有红'}｜platec 自检")
     return 0 if ok else 1
 

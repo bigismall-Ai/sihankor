@@ -1,18 +1,18 @@
-id	impl	ruling	prov	sig_sha16	spec_sha16	watch
-chat-entry	py/chat_entry.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	cb229c26a3f9f7c4	070ca59c1a7c87b0	gate:聊天口
-chat-web	py/chat_web.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	4e31da9997edc28b	115b3c520c38069c	gate:聊天口
-clock_pair	py/ironbird/devices.py:dev_clock_pair	iron-bird-laws	core/law/rulings/iron-bird-laws.md	efba3c8f21884232	db43a6f14cb11ca4	
-context_assembler	py/context_assembler.py:main	context-assembler	core/law/rulings/context-assembler.md	9912b312b6113b97	c6d5783db2df45dd	gate:装配
-diff_time	py/ironbird/devices.py:dev_diff_time	iron-bird-laws	core/law/rulings/iron-bird-laws.md	ffaf281f0dfa1326	9ad7a9dfe5babe1f	
-eye-c7tower	py/eyes/c7tower.py:C7TowerEye	intent-dock-1	core/law/rulings/intent-dock-1.md	36cb9fbd340160b4	4dceae1569084426	gate:核签
-eye-llm-judge	py/eyes/llm.py:LlmJudge	eye-socket	core/law/rulings/eye-socket.md	6bfba7e6fe07a75b	34ae79c1246b149b	gate:核签
-eye-ngram	py/eyes/ngram.py:NgramEye	eye-socket	core/law/rulings/eye-socket.md	f01e579ea3d1e235	f26ce15895249def	gate:核签
-eye-scripted-judge	py/eyes/scripted.py:ScriptedJudge	eye-socket	core/law/rulings/eye-socket.md	645848153a3209ad	9242ad2fea4b8d26	gate:核签
-independent_verifier	py/ironbird/evidence.py:verify	preflight-screws	core/law/rulings/preflight-screws.md	f95f604a27cb4ccd	17fcf48fb47f758f	gateway:independent_verifier
-intent-chain	py/intent_chain.py:run_task	intent-chain-v0	core/law/rulings/intent-chain-v0.md	9ff50dda116e424c	34683c98479887e1	gate:意图链
-normalize_text	py/ironbird/devices.py:dev_normalize_text	iron-bird-laws	core/law/rulings/iron-bird-laws.md	1758e73a2d3ff3b9	edc3e72af1856c44	
-open_file	py/ironbird/devices.py:dev_open_file	iron-bird-laws	core/law/rulings/iron-bird-laws.md	a19b187d662559a0	09704601cc747454	
-read_bytes	py/ironbird/devices.py:dev_read_bytes	iron-bird-laws	core/law/rulings/iron-bird-laws.md	389e562c134e2313	dcdbd95729f59014	
-search_keyword	py/ironbird/devices.py:dev_search_keyword	iron-bird-laws	core/law/rulings/iron-bird-laws.md	17d51565adc2e437	8023140a6f1fc53b	
-threshold_gate	py/ironbird/devices.py:dev_threshold_gate	iron-bird-laws	core/law/rulings/iron-bird-laws.md	b8937d17067f51a9	3823dc498958f598	
-transcriber	py/transcriber.py:main	transcriber-v1	core/law/rulings/transcriber-v1.md	a7f3b528f5d974ab	321173ba9f98925d	gate:誊写
+id	impl	ruling	prov	sig_sha16	spec_sha16	spec_sections	watch
+chat-entry	py/chat_entry.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	cb229c26a3f9f7c4	070ca59c1a7c87b0	一	gate:聊天口
+chat-web	py/chat_web.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	4e31da9997edc28b	115b3c520c38069c	一	gate:聊天口
+clock_pair	py/ironbird/devices.py:dev_clock_pair	iron-bird-laws	core/law/rulings/iron-bird-laws.md	efba3c8f21884232	db43a6f14cb11ca4	三	
+context_assembler	py/context_assembler.py:main	context-assembler	core/law/rulings/context-assembler.md	9912b312b6113b97	c6d5783db2df45dd	二	gate:装配
+diff_time	py/ironbird/devices.py:dev_diff_time	iron-bird-laws	core/law/rulings/iron-bird-laws.md	ffaf281f0dfa1326	9ad7a9dfe5babe1f	三	
+eye-c7tower	py/eyes/c7tower.py:C7TowerEye	intent-dock-1	core/law/rulings/intent-dock-1.md	36cb9fbd340160b4	4dceae1569084426	四	gate:核签
+eye-llm-judge	py/eyes/llm.py:LlmJudge	eye-socket	core/law/rulings/eye-socket.md	6bfba7e6fe07a75b	34ae79c1246b149b	一	gate:核签
+eye-ngram	py/eyes/ngram.py:NgramEye	eye-socket	core/law/rulings/eye-socket.md	f01e579ea3d1e235	f26ce15895249def	一	gate:核签
+eye-scripted-judge	py/eyes/scripted.py:ScriptedJudge	eye-socket	core/law/rulings/eye-socket.md	645848153a3209ad	9242ad2fea4b8d26	一	gate:核签
+independent_verifier	py/ironbird/evidence.py:verify	preflight-screws	core/law/rulings/preflight-screws.md	f95f604a27cb4ccd	17fcf48fb47f758f	二	gateway:independent_verifier
+intent-chain	py/intent_chain.py:run_task	intent-chain-v0	core/law/rulings/intent-chain-v0.md	9ff50dda116e424c	34683c98479887e1	一	gate:意图链
+normalize_text	py/ironbird/devices.py:dev_normalize_text	iron-bird-laws	core/law/rulings/iron-bird-laws.md	1758e73a2d3ff3b9	edc3e72af1856c44	三	
+open_file	py/ironbird/devices.py:dev_open_file	iron-bird-laws	core/law/rulings/iron-bird-laws.md	a19b187d662559a0	09704601cc747454	三	
+read_bytes	py/ironbird/devices.py:dev_read_bytes	iron-bird-laws	core/law/rulings/iron-bird-laws.md	389e562c134e2313	dcdbd95729f59014	三	
+search_keyword	py/ironbird/devices.py:dev_search_keyword	iron-bird-laws	core/law/rulings/iron-bird-laws.md	17d51565adc2e437	8023140a6f1fc53b	三	
+threshold_gate	py/ironbird/devices.py:dev_threshold_gate	iron-bird-laws	core/law/rulings/iron-bird-laws.md	b8937d17067f51a9	3823dc498958f598	三	
+transcriber	py/transcriber.py:main	transcriber-v1	core/law/rulings/transcriber-v1.md	a7f3b528f5d974ab	321173ba9f98925d	二	gate:誊写

@@ -1,0 +1,16 @@
+# 铭牌政策件（plate-policy）——铭牌登记门的判据数据面。
+# 判据住本件，代码只求值（py/platec.py 读本件执法）；改判据＝改本件＋随裁定，不改码。
+# 权威链：RUL plate-authority（三权口径：裁定/公式＝立法权、潮汐账＝记录权、铭牌＝登记权）
+#        ＋ RUL plate-change-guard（改牌必挂裁定的两道执法面与 spec_sections 锚点面）。
+
+[plate]
+# 登记表：本件列的那张表一动，就触发「改牌必挂裁定」。
+register = "core/law/device-plates.toml"
+# 只读索引：机器生成，手改即红（新鲜度）；由 py/platec.py --write 重渲。
+map = "generated/model/plate-map.tsv"
+# 改牌必挂裁定：同笔提交里须有新增或修改且已签发的裁定。
+change_requires_ruling = true
+# 登记门治理裁定名册：同笔裁定落在名册内，或落在某张牌 ruling 字段里，才算“背书”。
+governing_rulings = ["plate-authority", "plate-change-guard"]
+# 锚点面：每张牌的 spec_sections 必须指向所挂裁定里真实存在的章节（只验存在，语义归人审）。
+require_spec_sections = true
