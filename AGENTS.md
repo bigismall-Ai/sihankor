@@ -13,7 +13,7 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
 - core/law/：agents-template.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、intent-chain-params.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml＋子目录 axioms、rebases、rulings；core/mathematical-model/：9 本模型书＋_material/
-- py/：32 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- py/：33 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
@@ -29,10 +29,10 @@
 
 - 公式身份：153 条（generated/model/identities.tsv）
 - 材料断言：160 条（core/mathematical-model/_material/claims.toml）
-- 裁定：47 件（core/law/rulings/）
+- 裁定：48 件（core/law/rulings/）
 - 铭牌：17 张——被组件引用＋值守面之外无人盯即红；声明值守 10 张（gate 9／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：21 道（py/gates.py GATES 现数）
-- CLI：31 件仓内（被门引 21 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：32 件仓内（被门引 21 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -61,7 +61,7 @@
 20. 意图链 ← intent-chain（py/intent_chain.py）
 21. 聊天口 ← chat-entry（py/chat_entry.py）
 
-命令（31 件仓内＋1 行指针）：
+命令（32 件仓内＋1 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -81,6 +81,7 @@
 - hookgate（门） 提交门（第十六道）：GRA-14 执法面的在位检查。
 - context-assembler（门） 上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 - guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
+- plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
 - gates 总门禁（gates）——一条命令跑完廿一道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。

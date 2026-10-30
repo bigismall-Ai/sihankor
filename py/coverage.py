@@ -21,11 +21,15 @@ stdout 末行输出单行 JSON。
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import sys
 import tomllib
 from pathlib import Path
+
+import platec  # 铭牌索引（只读映射）：新鲜度＋impl／裁定／出处
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = ROOT / "py"
@@ -233,6 +237,9 @@ def main(argv: list[str]) -> int:
     plan_devices, plan_errors = load_plan_devices()
     orphan_problems, sealed_ids = device_orphan_findings(plates, plan_devices, load_watch_refs())
     orphan_selftest = device_orphan_selftest()
+    map_problems, map_fresh, _map_text = platec.check()
+    with contextlib.redirect_stdout(io.StringIO()):
+        map_selftest_rc = platec.selftest()
 
     claim_covered = set(claims) & formulas
     witness_covered = set(witnesses) & formulas
@@ -257,7 +264,11 @@ def main(argv: list[str]) -> int:
 
     problems: list[str] = []
     problems += claim_errors + witness_errors + legacy_errors
-    problems += plate_errors + plan_errors + orphan_problems
+    problems += plate_errors + plan_errors + orphan_problems + map_problems
+    if not map_fresh:
+        problems.append("铭牌索引不新鲜（重跑 py/platec.py --write）")
+    if map_selftest_rc != 0:
+        problems.append("铭牌索引负例夹具红（platec --selftest）")
     if dangling_claim:
         problems.append(f"材料指向不在册公式：{'、'.join(dangling_claim)}")
     if dangling_witness:
@@ -277,6 +288,7 @@ def main(argv: list[str]) -> int:
     print(f"  铭牌 {len(plates)}｜被组件引用 {len(referenced)}｜封存 {len(sealed_ids)}"
           + (f"（{'、'.join(sealed_ids)}）" if sealed_ids else "")
           + f"｜孤儿 {len(orphan_ids)}"
+          + f"｜索引{'新鲜' if map_fresh else '陈旧'}"
           + (f"（{'、'.join(orphan_ids)}）" if orphan_ids else ""))
     for name, ok, detail in orphan_selftest:
         mark = "PASS" if ok else "FAIL"

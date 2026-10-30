@@ -152,6 +152,13 @@ note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新�
 # ——  在册不单独成门面（in_gates=false；被别件实跑或本就不是门）——
 
 [[cli]]
+name = "plate-map"
+path = "py/platec.py"
+usage = "铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。"
+in_gates = false
+note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签；负例自检）"
+
+[[cli]]
 name = "gates"
 path = "py/gates.py"
 usage = "总门禁（gates）——一条命令跑完廿一道门；任一红即红。"
