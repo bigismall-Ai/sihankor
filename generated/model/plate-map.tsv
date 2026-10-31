@@ -14,5 +14,6 @@ normalize_text	py/ironbird/devices.py:dev_normalize_text	iron-bird-laws	core/law
 open_file	py/ironbird/devices.py:dev_open_file	iron-bird-laws	core/law/rulings/iron-bird-laws.md	a19b187d662559a0	09704601cc747454	三	
 read_bytes	py/ironbird/devices.py:dev_read_bytes	iron-bird-laws	core/law/rulings/iron-bird-laws.md	389e562c134e2313	dcdbd95729f59014	三	
 search_keyword	py/ironbird/devices.py:dev_search_keyword	iron-bird-laws	core/law/rulings/iron-bird-laws.md	17d51565adc2e437	8023140a6f1fc53b	三	
+severity	py/severity.py:main	severe-testing	core/law/rulings/severe-testing.md	f143fa322274ec0d	e032dba16d16b5e3	二	gate:严酷
 threshold_gate	py/ironbird/devices.py:dev_threshold_gate	iron-bird-laws	core/law/rulings/iron-bird-laws.md	b8937d17067f51a9	3823dc498958f598	三	
 transcriber	py/transcriber.py:main	transcriber-v1	core/law/rulings/transcriber-v1.md	a7f3b528f5d974ab	321173ba9f98925d	二	gate:誊写

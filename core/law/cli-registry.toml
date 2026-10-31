@@ -149,6 +149,13 @@ usage = "自报家门（guide）——机器照法源与盘上实况自报今日
 in_gates = true
 note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新鲜度，负例四型自证）"
 
+[[cli]]
+name = "severity"
+path = "py/severity.py"
+usage = "严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。"
+in_gates = true
+note = "第廿二道门「严酷」（check：账本自洽＋认输条件＋严酷度不虚报＋状态现算＋负例自检）"
+
 # ——  在册不单独成门面（in_gates=false；被别件实跑或本就不是门）——
 
 [[cli]]
@@ -161,7 +168,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完廿一道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完廿二道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

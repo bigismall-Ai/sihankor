@@ -1,0 +1,11 @@
+# 铭牌卡：severity（一设备一卡，人写声明面；聚合面 core/law/device-plates.toml 由 py/platec.py 生成，手改即红）
+
+[[plate]]
+id = "severity"
+impl = "py/severity.py:main"
+spec_sections = ["二"]
+watch = "gate:严酷"
+sig = "口：severity.py check｜log <draft.json>｜show [claim]｜freeze <out.json> <file…> [--by 名]｜--selftest → 严酷台账（只追加）＋严酷度现算＋状态现算＋负例自检；stdout 末行单行 JSON"
+spec = "严酷检验台账：每次经验型检验记一条（test_id／claim／statement／kind／arm／would_concede／severity／evidence／outcome／scope／by＋prev/hash）。严酷度由证据字段现算（S0 只记录…S5 变异达标≥0.80）；声明与支撑不等即红（虚报、低报都红）；状态现算（falsified→已杀死；低于 S2→初步；support→存活；boundary→已知边界；inconclusive→无结论；存活/边界须带 scope）。账本 core/law/severe-tests.ndjson 只追加、哈希链、改中间一行即链断；freeze 把预注册与判卷件的 sha256 钉死，供 S2 起引用。判据住 core/law/severe-testing.toml，代码只求值。"
+prov = "core/law/rulings/severe-testing.md"
+ruling = "severe-testing"

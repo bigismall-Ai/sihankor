@@ -1,0 +1,51 @@
+# 严酷检验政策件（severe-testing）——判据住本件，代码只求值（RUL severe-testing）。
+# 五级严酷度：S0 只记录 → S5 变异测试达标；级别越高，越有资格说“这条经验公式还活着”。
+# 状态不存账：由「最近一条记录的结果＋严酷度」现算（存下来就会漂）。
+
+[policy]
+# 账本：只追加、哈希链（同 material-events 口径）。
+ledger = "core/law/severe-tests.ndjson"
+# 只收经验型假说；定义型靠证明、规范型靠门，不走本账。
+kind = "empirical"
+# 变异测试达标线（S5）：把实现改坏，检查必须抓得住 ≥80%。
+mutation_min = 0.80
+# 结果闭集。
+outcomes = ["support", "falsified", "inconclusive", "boundary"]
+
+# —— 严酷度分级（requires 为累积口径：高一级包含低一级的全部要求）——
+[[level]]
+id = "S0"
+label = "只记录"
+requires = []
+
+[[level]]
+id = "S1"
+label = "有对照臂"
+requires = ["control_arm"]
+
+[[level]]
+id = "S2"
+label = "预注册＋判据冻结"
+requires = ["control_arm", "prereg_sha", "criteria_sha"]
+
+[[level]]
+id = "S3"
+label = "盲判＋阴性对照＋留出"
+requires = ["control_arm", "prereg_sha", "criteria_sha", "blind", "negative_control", "holdout"]
+
+[[level]]
+id = "S4"
+label = "独立复现"
+requires = ["control_arm", "prereg_sha", "criteria_sha", "blind", "negative_control", "holdout", "replication"]
+
+[[level]]
+id = "S5"
+label = "变异测试达标"
+requires = ["control_arm", "prereg_sha", "criteria_sha", "blind", "negative_control", "holdout", "replication", "mutation_score"]
+
+# —— 状态现算规则 ——
+[state_rules]
+# 低于 S2 一律只算“初步”：单次跑、无冻结，不够格说“活着”。
+preliminary_max_severity = "S1"
+# 这些状态必须写清边界（换成别的题还成不成立）。
+require_scope = ["存活", "已知边界"]

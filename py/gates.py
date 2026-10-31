@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完廿一道门；任一红即红。
+"""总门禁（gates）——一条命令跑完廿二道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-廿一道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+廿二道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -45,6 +45,8 @@ stdout 末行输出单行 JSON。
               〔CRITERIA-C7X5 三格合并式：塔判同＝格 same admit·塔判异才问交叉分格 contra/
               unrelated·交叉缺席降单席——换装批 2026-10-28 塔席换 c7-sib4ABC〕／质检闸拒复述
               〔INT-08 树良构灰条可救回·缺席免闸〕／参数缺省与 [chat-models] 保段；RUL chat-entry-mvp1）
+ 22. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
+              〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
@@ -87,6 +89,7 @@ GATES = [
     ("装配", "context-assembler", ["--check"]),
     ("意图链", "intent-chain", ["--selftest"]),
     ("聊天口", "chat-entry", ["--selftest"]),
+    ("严酷", "severity", ["check"]),
 ]
 
 

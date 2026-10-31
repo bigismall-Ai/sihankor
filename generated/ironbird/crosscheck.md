@@ -1,4 +1,4 @@
-<!-- source: py@bc5e98e9d8bae085 · rust@9d2c667b26c7f3d8 · py-ledger@ac0caf7e9562c8f6 · rust-ledger@ac0caf7e9562c8f6 -->
+<!-- source: py@9cbe80f36c17f7e4 · rust@9d2c667b26c7f3d8 · py-ledger@0540c3007d480b20 · rust-ledger@0540c3007d480b20 -->
 # 真机对表报告（Rust 核心 v0 × 铁鸟 Python；生成物，勿手改）
 
 一句话结论：4 任务、56 事件，逐事件对表偏差 0 条、门面红 0 条，整本字节对照逐字节一致——真机过铁鸟验收单（RUL rust-core-v0：同一夹具、同一装配册，双源账本逐事件哈希一致）。
@@ -61,9 +61,9 @@
 
 ## 四、双源哈希
 
-- py@`bc5e98e9d8bae085`（铁鸟源指纹＝batch 事件同一组：铭牌／计划／设备／网关／夹具）
+- py@`9cbe80f36c17f7e4`（铁鸟源指纹＝batch 事件同一组：铭牌／计划／设备／网关／夹具）
 - rust@`9d2c667b26c7f3d8`（Rust crate 源哈希：Cargo.toml／Cargo.lock／src／tests 按路径序逐件）
-- py-ledger@`ac0caf7e9562c8f6`｜rust-ledger@`ac0caf7e9562c8f6`（双源账本头；双源各自链验绿）
+- py-ledger@`0540c3007d480b20`｜rust-ledger@`0540c3007d480b20`（双源账本头；双源各自链验绿）
 - 构建面：cargo build --release 绿（产物 target/ 不入仓）；双跑确定性：两跑字节同。
 
 ## 五、限度
