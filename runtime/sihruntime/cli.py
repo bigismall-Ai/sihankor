@@ -1,7 +1,7 @@
 """命令行入口：sih。
 
   sih run --task "修个 bug" [--source 仓] [--arm B|C|D] [--ctx]
-  sih sessions / status / forms / approve / replay / rollback / view
+  sih sessions / status / forms / approve / replay / replay-check / rollback / view
 
 末行固定输出单行 JSON：{"tool":"sih","status":...,"detail":...,"forms_pending":[...]}
 退出码：0＝ok/awaiting/completed；1＝红；2＝用法错或运行时异常。
@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from .canon import canonical_json
+from . import context as ctxmod
 from .engine import RUNTIME, Engine, EngineError, fold, spend_total
 from .policy import PolicyError
 
@@ -219,6 +220,37 @@ def cmd_replay(args) -> int:
     return 0
 
 
+def cmd_replay_check(args) -> int:
+    """批 3：重放比对（请求可复现性，不是模型输出复现）。"""
+    if args.turn is not None and args.turn < 0:
+        print("用法：sih replay-check <会话> [--turn N]（N 须 ≥0）", file=sys.stderr)
+        return 2
+    eng = _engine(args)
+    s = eng.session(args.session)
+    report = ctxmod.replay_check(s, turn=args.turn)
+    head = f"重放比对 {args.session}"
+    if args.turn is not None:
+        head += f"  t{args.turn}"
+    print(f"{head}：{'绿' if report['ok'] else '红'}")
+    print("  比对层：产物层＝装配产物（ctx blob：sections／dropped／tokens／kinds_version）；"
+          "账上 payload_hash 记的是外层请求层（request＋ctx_version＋ctx_ref），"
+          "本命令取原文重算，并把请求里的 ctx_ref 绑回重跑产物。")
+    for rec in report["turns"]:
+        if "ctx_ref_rerun" in rec:
+            print(f"  轮 t{rec['turn']} {rec['actor']}  产物 {rec['ctx_ref_rerun']}"
+                  f" ｜ ctx_version {rec['ctx_version_rerun']}"
+                  f" ｜ plan_hash {rec.get('plan_hash_actual', '—')[:16]}…"
+                  f" ｜ 请求层绑回产物：{'是' if rec.get('payload_bound_to_rerun') else '否'}")
+        else:
+            print(f"  轮 t{rec['turn']} {rec['actor']}  plan_ref {rec['plan_ref'] or '缺'}")
+    for problem in report["problems"]:
+        print("  - " + problem)
+    print(f"  边界：{report['boundary']}")
+    print(f"  回答面：核 {report['answers_checked']} 条回答记录自洽；{report['answer_note']}")
+    _emit("ok" if report["ok"] else "red", report)
+    return 0 if report["ok"] else 1
+
+
 def cmd_rollback(args) -> int:
     eng = _engine(args)
     st = eng.rollback(args.session)
@@ -286,6 +318,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("session")
     p.add_argument("--check", action="store_true", help="不一致时退出码 1")
     p.set_defaults(func=cmd_replay)
+
+    p = sub.add_parser("replay-check", help="重放比对（请求可复现性，不证模型输出）")
+    p.add_argument("session")
+    p.add_argument("--turn", type=int, default=None, help="只查这一轮（默认全查）")
+    p.set_defaults(func=cmd_replay_check)
 
     p = sub.add_parser("rollback", help="回滚到会话起点")
     p.add_argument("session")

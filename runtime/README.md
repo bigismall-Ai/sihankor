@@ -75,7 +75,17 @@ investigate（写手）→ apply（打进会话分支，自动）
 正文进物件库；装配判据住 `core/law/context-kinds.toml`（法源侧），运行时只求值。
 每轮输入 token 记在 `model.requested.input_tokens`，输出记在
 `model.responded.output_tokens`，花费两段相加；`sih replay --check` 复核五道：
-配对、引用可取、种类在册、丢弃留痕、花费不越预算。旧会话（无 `ctx_schema`）豁免。
+配对、引用可取、种类在册、丢弃留痕、花费不越预算。
+
+`schema` 闸（批 1a，SYNTHESIS2）：**不认识即红**。账本无 `session.opened`、或
+`ctx_schema` 缺失／不是字符串／不在已知闭集（今天只有 `ctx@1`）→ 复核报问题，不豁免
+（`None`／`""`／`0`／`False` 一律按不认识判）；扩 schema
+必须同笔提交带上它的校验器。唯一的放行口是**显式旧账白名单**：环境变量
+`SIH_CTX_LEGACY_WHITELIST` 指向仓内（`sihankor/` 下、不含软链）的一份 TOML，条目形
+`[[legacy]] session="s…" ledger_sha256="<整本账字节的 sha256>" why="…" signed_by="…"`，
+须 id 与内容哈希双双对上、`why` 非空；变量不设或文件不在场＝名单空＝不放行。
+**每个会话都进本复核**——旧臂（从未开 ctx 的会话）缺 `ctx_schema` 即红，只能走白名单；
+命中时向 `generated/ctx-legacy-whitelist.log` 追加一条留痕（时间用账本头代替，不写系统钟）。
 
 ---
 

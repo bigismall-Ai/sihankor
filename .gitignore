@@ -8,3 +8,4 @@ eye-onnx.local.toml
 chat-session.ndjson
 .chat-work/
 .sia/
+generated/ctx-legacy-whitelist.log

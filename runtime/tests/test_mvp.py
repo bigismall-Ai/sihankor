@@ -99,7 +99,7 @@ class HappyPath(unittest.TestCase):
             repo = _make_repo(tmp)
             base = _git(repo, "rev-parse", "HEAD")
             eng = _engine(tmp, repo)
-            sid = eng.create("修复 add 函数", arm="D")
+            sid = eng.create("修复 add 函数", arm="D", ctx=True)
 
             st = eng.state(sid)
             self.assertEqual(st["done"], None)
@@ -258,7 +258,7 @@ class Negative(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
-            sid = eng.create("修复 add 函数", arm="C")
+            sid = eng.create("修复 add 函数", arm="C", ctx=True)
             self.assertTrue(eng.replay(sid)["ok"])
             s = eng.session(sid)
             ev = next(e for e in s.ledger.events if e["type"] == "tool.returned")
@@ -391,15 +391,22 @@ class ContextLedger(unittest.TestCase):
             self.assertGreater(spend, 0)
             self.assertTrue(eng.replay(sess.dir.name)["ok"])
 
-    def test_default_arm_has_no_ctx_events(self):
-        """旧臂原样：不显式开 ctx 的会话不落 context.assembled，审计也不查它。"""
+    def test_default_arm_without_ctx_is_red(self):
+        """旧臂（不显式开 ctx）不再被分流豁免：账上无 ctx 事件，replay 必红。
+
+        批 1a 补洞后，`engine.replay` 对每个会话都调 `verify_session`；旧账缺
+        `ctx_schema` 只能走白名单（本测试不设白名单，即红）。口径迁移自原
+        `test_default_arm_has_no_ctx_events`——该测试的「旧臂原样」前提已废止。
+        """
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
             sid = eng.create("修复 add 函数", arm="C")
             sess = eng.session(sid)
             self.assertFalse(any(e["type"] == "context.assembled" for e in sess.ledger.events))
-            self.assertTrue(eng.replay(sid)["ok"])
+            res = eng.replay(sid)
+            self.assertFalse(res["ok"], "旧臂无 ctx_schema，未登记白名单必须红")
+            self.assertTrue(any("不认识" in x for x in res["problems"]), res["problems"])
 
     def test_missing_ctx_event_red(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -505,6 +512,36 @@ class ContextLedger(unittest.TestCase):
                            "budget": {"calls": 1, "tokens": 10}},
                     task="t", history=[], session="s", turn=0, step="x",
                     artifacts_dir=tmp / "artifacts", budget=0)
+
+    def test_duplicate_read_dedupes_and_long_result_pointers(self):
+        """迁移回归：长结果转指针（预览逐字原文）、重复读同结果去重、短结果内联原文。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            art = Artifacts(tmp / "artifacts")
+            big = "y" * 20000
+            small = {"text": "def add(a, b):\n    return a - b\n"}
+            hb, hs = art.put({"text": big}), art.put(small)
+            hist = [
+                {"tool": "read_file", "args": {"path": "big.txt"},
+                 "result": {"text": big}, "out_hash": hb},
+                {"tool": "read_file", "args": {"path": "big.txt"},
+                 "result": {"text": big}, "out_hash": hb},
+                {"tool": "read_file", "args": {"path": "calc.py"},
+                 "result": small, "out_hash": hs},
+            ]
+            agent = {"id": "writer", "charter": "写手", "tools": ["read_file"],
+                     "budget": {"calls": 5, "tokens": 5000, "context_tokens": 4000}}
+            built = ctxmod.assemble_for_turn(
+                agent=agent, task="修 bug", history=hist, session="s", turn=1,
+                step="investigate", artifacts_dir=tmp / "artifacts", budget=4000)
+            blob = built["blob"]
+            ptrs = [s for s in blob["sections"] if s["mode"] == "pointer"]
+            self.assertEqual([p["id"] for p in ptrs], [f"tool:{hb[:8]}"])
+            self.assertIn(ptrs[0]["id"],
+                          [d["id"] for d in blob["dropped"] if d["why"] == "duplicate-identical"])
+            self.assertEqual(built["request"]["history"][2]["result"], small,
+                             "短结果须内联完整原文，不许压缩成占位串")
+            self.assertTrue(blob["foreign_root"], "会话物件库在库根外，须显式标 foreign")
 
     def test_spend_recompute_red(self):
         with tempfile.TemporaryDirectory() as tmp:

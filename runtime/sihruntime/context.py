@@ -2,22 +2,35 @@
 
 判据不进口：种类的装载面、单元预算、份额、丢弃策略全部住
 `core/law/context-kinds.toml`，由 `py/context_assembler.py` 求值；本件只做三件事——
-把 charter／task／工具定义／工具结果／历史摘要翻成小节、把工具结果机械过滤一遍、
+把 charter／task／工具定义／工具结果／历史摘要翻成小节、把工具结果按长短翻成内联或指针、
 把装配结果整理成请求与账本事件面。
 
 用的法条：CTX-01 装配、CTX-02/14 预算、CTX-03 丢弃留痕、CTX-04 规范形、
-CTX-05 入选有据、CTX-09 工具结果不可信、CTX-15 种类已声明、CTX-16 单元超限转指针。
+CTX-05 入选有据、CTX-09 工具结果不可信、CTX-15 种类已声明、CTX-16 单元超限转指针、
+CTX-17 所见即所哈希（`ctx@2`：账上的 `payload_hash` 就是模型当时看到的原文的
+全宽 sha256，原文存物件库由 `payload_ref` 指路，复核重算必须对得上）。
+
+批 1b 补洞（三处）：
+  一 `ctx@1` 不再「已知即放行」——旧格式与不认识的 schema 同待遇，只认旧账白名单
+    （session id ＋ 整本账 sha256），降级改链必然失配；
+  二 载荷自证：重算指纹前先核对原文 JSON 的 `session`／`turn`／`agent` 与账本事件
+    字段一致，整对调包／跨会话调包即红；
+  三 见证必在：有 `payload_hash` 就必须有配对的 `model.requested.ctx_hash` 且对得上，
+    缺席即红（不许「缺失即跳过」）。
 """
 from __future__ import annotations
 
+import fcntl
+import hashlib
 import importlib.util
 import json
 import math
 import os
 import sys
+import tomllib
 from pathlib import Path
 
-from .canon import sha16
+from .canon import canonical_json, sha16
 from .devices import PLATES
 
 ROOT = Path(__file__).resolve().parents[2]          # sihankor/（仓根）
@@ -27,6 +40,24 @@ KINDS = Path(os.environ.get("SIH_CONTEXT_KINDS",
                             ROOT / "core" / "law" / "context-kinds.toml"))
 ESTIMATOR = "est:chars4@1"
 LONG_TEXT = 16000        # 约等于 tool-result 单元预算（4000 token×4 字符）；再长即转指针
+POINTER_PREVIEW = 600    # 指针卡预览字数：须逐字截自 ref 原文（tool-result 预览预算 300 token×4）
+
+# 已知账本 schema 闭集。**扩 schema 必须随裁定**（RUL context-ledger §三；
+# SYNTHESIS2 批 1：先把「不认识即红」立起来，再迁 schema）：新增版本的同一笔提交里
+# 必须同时加它的校验器，不许先开前向开关——否则 `verify_session` 的五道复核会被
+# 一句 `schema != "ctx@1" → 过` 静默关掉（BLUE2 K4）。
+#
+# ctx@2＝批 1b 执法面（CTX-17 所见即所哈希）：`context.assembled` 增
+# `payload_hash`（模型实际看到的 request 全宽 sha256）与 `payload_ref`（原文物件）。
+# ctx@1＝已知旧格式，但**不再无条件放行**（批 1b 补洞）：它与不认识的 schema 同待遇，
+# 只能走显式旧账白名单（session id ＋ 整本账 sha256）——否则「把 schema 改回 ctx@1
+# 再重算哈希链」就是一条正门，CTX-17 等于没装（BATCH1B-VERIFY 攻击 1）。
+CTX_SCHEMAS = ("ctx@1", "ctx@2")
+
+# 旧账白名单的指路环境变量。缺省不在场＝名单为空＝不放行（fail-closed）。
+LEGACY_WHITELIST_ENV = "SIH_CTX_LEGACY_WHITELIST"
+# 命中白名单的留痕账（append-only）：时间不写系统钟，用账本头（ledger head）代替。
+LEGACY_WHITELIST_LOG = ROOT / "generated" / "ctx-legacy-whitelist.log"
 
 _MOD = None
 _REG = None
@@ -47,7 +78,7 @@ def _assembler():
     if _MOD is not None:
         return _MOD
     if not LAW_MODULE.is_file():
-        raise ContextError(f"法源侧装配器不在场：{LAW_MODULE}（ctx@1 会话拒绝在无判据下开工）")
+        raise ContextError(f"法源侧装配器不在场：{LAW_MODULE}（ctx 会话拒绝在无判据下开工）")
     spec = importlib.util.spec_from_file_location("sih_context_assembler", LAW_MODULE)
     if spec is None or spec.loader is None:
         raise ContextError(f"装配器加载失败：{LAW_MODULE}")
@@ -76,7 +107,11 @@ def registry():
 
 
 def compact_result(result: dict) -> dict:
-    """工具结果机械过滤 v1：标量与短文本留，长文本以占位回指物件库。"""
+    """工具结果机械过滤 v0（已停用，仅留史）：长文本换成占位串。
+
+    占位串不是原文子串，装配器按 CTX-05／16 必拒（`BATCH0-VERIFY2` §四）。
+    现行路径见 `_tool_section`：长结果走指针、短结果内联原文。
+    """
     out: dict = {}
     for key, val in result.items():
         if isinstance(val, str) and len(val) > LONG_TEXT:
@@ -86,18 +121,243 @@ def compact_result(result: dict) -> dict:
     return out
 
 
+def _tool_section(item: dict) -> dict:
+    """一条工具历史 → 装配单小节（长结果走指针，短结果内联原文）。
+
+    长结果（规范 JSON 超过 LONG_TEXT 字）→ 指针节：原文只留会话物件库，卡上带
+    `ref`／`preview`／`size_tokens`；预览逐字截自原文前 POINTER_PREVIEW 字
+    （CTX-16：预览须是原文子串，调用方不许自造）。
+    短结果 → 内联节：`content` 用完整 JSON（不再压缩成占位串），逐字即原文。
+    `tokens` 同口径计入 content＋source（CTX-10：卡上进请求的字段都计量）。
+
+    `content`／`filtered_from` 两节都写：tool-result 的装载面是 `filtered`，
+    装配器对指针卡同样要求「带 filtered_from 且 content 是原文子串」；这里给的是
+    真切片（预览那 600 字），不是占位串——指针卡出箱时 content 不落卡。
+    """
+    out_hash = str(item.get("out_hash", ""))
+    source = str(item.get("tool", ""))
+    ref = f"artifact:{out_hash}.json"
+    full = json.dumps(item.get("result", {}), ensure_ascii=False, sort_keys=True)
+    tokens = est_tokens(full) + est_tokens(source)
+    preview = full[:POINTER_PREVIEW]
+    sec = {"id": f"tool:{out_hash[:8]}", "kind": "tool-result",
+           "tokens": tokens, "source": source, "match": "hit",
+           "trust": "untrusted", "version": out_hash, "ref": ref,
+           "preview": preview}
+    if len(full) > LONG_TEXT:
+        sec["mode"] = "pointer"
+        sec["content"] = preview
+    else:
+        sec["content"] = full            # 内联原文；超单元预算时装配器按 auto 转指针
+    sec["filtered_from"] = ref
+    return sec
+
+
 def _short_args(args: dict) -> str:
     body = json.dumps(args, ensure_ascii=False, sort_keys=True)
     return body if len(body) <= 60 else body[:57] + "…"
+
+
+def section_tokens(*parts: str) -> int:
+    """小节计量：卡上进请求的正文字段合计（content＋source＋serves）。
+
+    装配器按 ceil(合计字数/4) 收下界（CTX-10：不许只量 content、留 source 旁路），
+    这里同口径逐字段估再相加，恰好不低于该下界（空字段不占位）。
+    """
+    return sum(est_tokens(p) for p in parts if p)
+
+
+def payload_text(request: dict) -> str:
+    """模型所见原文的唯一序列化口径（CTX-17／CTX-04 同款规范形）。
+
+    与 `canon.canonical_json` 逐字同式：`json.dumps(ensure_ascii=False,
+    sort_keys=True)`——所以 `payload_hash` 的前 16 位必然等于网关
+    `model.requested.ctx_hash`（同一份 request 的同一套序列化）。
+    """
+    return json.dumps(request, ensure_ascii=False, sort_keys=True)
+
+
+def payload_hash_of(obj) -> str:
+    """原文（dict 或已序列化串）的全宽 sha256，64 位十六进制（CTX-17）。"""
+    text = obj if isinstance(obj, str) else payload_text(obj)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def seal_payload(store, request: dict) -> dict:
+    """把最终交给模型的 request 原文入物件库，返回 `payload_hash`／`payload_ref`。
+
+    写入口即自检（fail-closed）：入库再取回，规范形必须与送模型的原文逐字相同；
+    对不上就抛 ContextError，不许记一个「重放对不上」的指纹。
+    """
+    text = payload_text(request)
+    ref = store.put(request)
+    try:
+        back = payload_text(store.get(ref))
+    except Exception as exc:  # noqa: BLE001 — 物件库取不回即拒记
+        raise ContextError(f"载荷原文入库后取不回：{exc}（CTX-17 不记对不上的指纹）") from exc
+    if back != text:
+        raise ContextError("载荷原文入库后规范形变了（CTX-17：所见即所哈希，拒记）")
+    return {"payload_hash": payload_hash_of(text), "payload_ref": ref}
+
+
+def _payload_problems(session, i: int, p: dict) -> list[str]:
+    """单条 `context.assembled` 的 CTX-17 复核（ctx@2 专用），三道按序：
+
+    1. 字段形状：`payload_hash` 必须是 64 位十六进制、`payload_ref` 必在；
+    2. 载荷自证（**先于重算**）：原文 JSON 里的 `session`／`turn`／`agent` 必须与账本
+       事件字段一致——否则「同一份原文」可能来自别会话／别轮，指纹再自洽也是整对
+       调过包（BATCH1B-VERIFY 攻击 2c／2d）；
+    3. 重算：取原文规范序列化后 sha256 必须等于账上指纹。
+    """
+    problems: list[str] = []
+    recorded = p.get("payload_hash")
+    ref = p.get("payload_ref")
+    if not _valid_sha256(recorded):
+        problems.append(f"#{i} ctx@2 缺 payload_hash 或不是 64 位十六进制"
+                        f"（CTX-17 所见即所哈希）")
+    if not isinstance(ref, str) or not ref.strip():
+        problems.append(f"#{i} ctx@2 缺 payload_ref（CTX-17：原文须可重算）")
+    if problems:
+        return problems
+    try:
+        obj = session.artifacts.get(ref)
+    except Exception as exc:  # noqa: BLE001 — 取不到／物件被改都在这里红
+        return [f"#{i} payload_ref 取不到原文：{exc}（CTX-17：重算不了即红）"]
+    if not isinstance(obj, dict):
+        return [f"#{i} payload_ref 原文不是 JSON 表：{type(obj).__name__}"
+                f"（CTX-17：自证不了即红）"]
+    # 载荷自证：原文必须自报「我就是这个会话、这一轮、这个代理人」。
+    sid = Path(session.dir).name
+    if obj.get("session") != sid:
+        problems.append(f"#{i} 载荷原文自报 session={obj.get('session')!r} 与本会话 "
+                        f"{sid!r} 不符（CTX-17：跨会话调包）")
+    if obj.get("turn") != p.get("turn"):
+        problems.append(f"#{i} 载荷原文 turn={obj.get('turn')!r} 与事件 turn="
+                        f"{p.get('turn')!r} 不符（CTX-17：整对调包）")
+    if "agent" in obj and obj.get("agent") != p.get("actor"):
+        problems.append(f"#{i} 载荷原文 agent={obj.get('agent')!r} 与事件 actor="
+                        f"{p.get('actor')!r} 不符（CTX-17：整对调包）")
+    if problems:
+        return problems
+    actual = payload_hash_of(obj)
+    if actual.lower() != str(recorded).lower():
+        problems.append(f"#{i} 账上 payload_hash 与原文重算不符："
+                        f"记 {recorded}，算 {actual}（CTX-17 所见即所哈希）")
+    return problems
+
+
+def _looks_like_http_body(obj) -> bool:
+    """HTTP body 形判据（形状测试，不做判据推理）。
+
+    只回答一个问题：「这个物件库里，运行时到底有没有落过 HTTP body 面」。body
+    物件只由 `engine._record_rendered` 经 `artifacts.put` 写入，形与
+    `providers.render_request` 的 payload 同源：`model`（串）＋`messages`
+    （`role` 表数组）＋`temperature`／`tools` 之一。
+    """
+    if not isinstance(obj, dict):
+        return False
+    messages = obj.get("messages")
+    if not (isinstance(messages, list) and messages):
+        return False
+    if not isinstance(obj.get("model"), str):
+        return False
+    if not ("temperature" in obj or "tools" in obj):
+        return False
+    return all(isinstance(m, dict) and "role" in m for m in messages)
+
+
+def _library_has_body(session) -> bool:
+    """物件库里是否存有 HTTP body 形物件（用于「body 面被整片删掉」的判据）。"""
+    root = Path(getattr(session.artifacts, "root", "") or "")
+    if not root.is_dir():
+        return False
+    for path in sorted(root.glob("*.json")):
+        try:
+            obj = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if _looks_like_http_body(obj):
+            return True
+    return False
+
+
+def _render_body_problems(session, ctx_rows: list) -> list[str]:
+    """`ctx@2` 的 HTTP body 面复核（批 2B；对接批 2a 的 `model.rendered`）。
+
+    按批令：每条 `context.assembled` 必须能找到同 `(actor, turn)` 的
+    `model.rendered`，且 `body_ref` 取回后 `sha256(规范序列化)` == `body_hash`；
+    缺失／不符即红。另核 `body_hash` 64 hex 与 `renderer_version` 16 hex 的形状
+    （跨版本允许不等，版本面只判可读）。
+
+    **离线面（对象为剧本演员）**：剧本演员不发 HTTP body，`engine` 便不落
+    `model.rendered`——一张都没有不等于作弊。此时唯一的证据是物件库：若库里
+    存有 HTTP body 形物件而账上零条 `model.rendered`，说明 body 面被删，判红。
+    这条是形状证据而非不可自报锚，删事件连 body 物件一起删仍可绕过——留待
+    外部锚（见 BATCH2B-IMPL §留待项）。
+
+    与 `engine._render_problems` 的重复：批 2a §六留给 2B 的口径就是「只读这批
+    字段、由 ctx 复核再验一遍」，本函数因此**只读账与物件、不重渲染**（重渲染是
+    engine 侧那道，需要 provider 版本面）。两处判据同源于 `body_hash` 一项，不会漂。
+    """
+    problems: list[str] = []
+    events = session.ledger.events
+    rendered: dict[tuple, tuple[int, dict]] = {}
+    for i, ev in enumerate(events):
+        if ev["type"] != "model.rendered":
+            continue
+        p = ev["payload"]
+        key = (p.get("actor"), int(p.get("turn", -1)))
+        if key in rendered:
+            problems.append(f"#{i} 同一轮出现两条 model.rendered"
+                            f"（{key[0]} t{key[1]}；CTX-17：body 面一call一条）")
+        rendered[key] = (i, p)
+    if not rendered:
+        if _library_has_body(session):
+            problems.append("账上一条 model.rendered 都没有，物件库里却存有 HTTP body 形物件"
+                            "（CTX-17：body 面被删／账与物件不一致）")
+        return problems
+    for i, key, p in ctx_rows:
+        hit = rendered.get(key)
+        if hit is None:
+            problems.append(f"#{i} ctx@2 缺配对的 model.rendered（{key[0]} t{key[1]}；"
+                            f"CTX-17：HTTP body 面不许缺席）")
+            continue
+        j, rp = hit
+        body_hash = rp.get("body_hash")
+        ref = rp.get("body_ref")
+        if not _valid_sha256(body_hash):
+            problems.append(f"#{j} body_hash 不是 64 位十六进制"
+                            f"（CTX-17：body 面指纹须可重算）")
+            continue
+        if not (isinstance(ref, str) and ref.strip()):
+            problems.append(f"#{j} 缺 body_ref（CTX-17：body 原文须可重算）")
+            continue
+        if not _valid_hex(rp.get("renderer_version"), 16):
+            problems.append(f"#{j} renderer_version 不是 16 位十六进制"
+                            f"（CTX-17：渲染器版本须可读）")
+            continue
+        try:
+            obj = session.artifacts.get(ref)
+        except Exception as exc:  # noqa: BLE001 — 取不到／物件被改都在这里红
+            problems.append(f"#{j} body_ref 取不到原文：{exc}"
+                            f"（CTX-17：重算不了即红）")
+            continue
+        actual = hashlib.sha256(canonical_json(obj).encode("utf-8")).hexdigest()
+        if actual != str(body_hash).lower():
+            problems.append(f"#{j} 账上 body_hash 与物件重算不符：记 {body_hash}，"
+                            f"算 {actual}（CTX-17 所见即所哈希）")
+    return problems
 
 
 def build_sections(agent: dict, task: str, history: list[dict]) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
-                     "tokens": est_tokens(charter), "source": "agents.toml",
+                     "tokens": section_tokens(charter, "agents.toml"),
+                     "source": "agents.toml",
                      "content": charter, "version": sha16(charter)})
-    sections.append({"id": "task", "kind": "task", "tokens": est_tokens(task),
+    sections.append({"id": "task", "kind": "task",
+                     "tokens": section_tokens(task, "user"),
                      "source": "user", "content": task, "version": sha16(task)})
     for name in agent.get("tools", []):
         plate = PLATES.get(name)
@@ -105,7 +365,8 @@ def build_sections(agent: dict, task: str, history: list[dict]) -> list[dict]:
             continue
         text = f"{name}｜{plate['sig']}｜{plate['spec']}"
         sections.append({"id": f"tool-def:{name}", "kind": "tool-def",
-                         "tokens": est_tokens(text), "source": "devices.PLATES",
+                         "tokens": section_tokens(text, "devices.PLATES"),
+                         "source": "devices.PLATES",
                          "content": text, "match": "hit",
                          "query": f"charter:{agent['id']}", "version": sha16(text)})
     refs: list[str] = []
@@ -113,22 +374,15 @@ def build_sections(agent: dict, task: str, history: list[dict]) -> list[dict]:
         out_hash = str(item.get("out_hash", ""))
         if not out_hash:
             continue
-        ref = f"artifact:{out_hash}.json"
-        refs.append(ref)
-        full = json.dumps(item.get("result", {}), ensure_ascii=False, sort_keys=True)
-        body = json.dumps(compact_result(item.get("result", {})),
-                          ensure_ascii=False, sort_keys=True)
-        sections.append({"id": f"tool:{out_hash[:8]}", "kind": "tool-result",
-                         "tokens": est_tokens(full), "source": str(item.get("tool", "")),
-                         "content": body, "ref": ref, "filtered_from": ref,
-                         "match": "hit", "trust": "untrusted", "version": out_hash,
-                         "preview": body[:600]})
+        refs.append(f"artifact:{out_hash}.json")
+        sections.append(_tool_section(item))
     if refs:
         lines = [f"{item.get('tool')}({_short_args(item.get('args', {}))}) → "
                  f"{_result_note(item.get('result', {}))}" for item in history[-6:]]
         summary = "\n".join(lines)
         sections.append({"id": "history:summary", "kind": "history",
-                         "tokens": est_tokens(summary), "source": "ledger",
+                         "tokens": section_tokens(summary, "ledger"),
+                         "source": "ledger",
                          "content": summary, "refs": refs[-6:],
                          "version": sha16(summary)})
     return sections
@@ -141,18 +395,69 @@ def _result_note(result: dict) -> str:
     return "已返回"
 
 
+def _seal_plan(store, plan: dict) -> tuple[str, str]:
+    """把装配单（完整 plan）入物件库，返回 `(plan_ref, plan_hash)`（批 3 重放面）。
+
+    与 `seal_payload` 同一条 fail-closed 口径：入库即取回，规范形必须逐字相同，
+    否则不记一个重放时必然对不上的指纹。`plan_hash` 是规范 JSON 的全宽 sha256，
+    与 `payload_hash` 同一序列化口径（`payload_text`）。
+    """
+    text = payload_text(plan)
+    ref = store.put(plan)
+    try:
+        back = payload_text(store.get(ref))
+    except Exception as exc:  # noqa: BLE001 — 取不回即拒记
+        raise ContextError(f"装配单入库后取不回：{exc}（批 3：不留档就不许开装）") from exc
+    if back != text:
+        raise ContextError("装配单入库后规范形变了（批 3：重放锚必须是原文，拒记）")
+    return ref, payload_hash_of(text)
+
+
+def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
+    """装配结果 → 上账的上下文物件（`ctx_ref` 指向本件的规范形）。"""
+    cards = res["sections"]
+    return {
+        "ctx_version": res["ctx_version"],
+        "kinds_version": res["kinds_version"],
+        "estimator": ESTIMATOR,
+        "tokens": res["used_tokens"],
+        "budget": budget,
+        "token_source": "estimate",
+        # 库根来源标记：会话物件库在库根外（逃生口显式放行）；装配器若自报则透传
+        "foreign_root": bool(res.get("foreign_root", foreign)),
+        "sections": [{"id": c["id"], "kind": c["kind"], "mode": c["mode"],
+                      "tokens": c["tokens"], "version": c.get("version", ""),
+                      "trust": c.get("trust", "")} for c in cards],
+        "dropped": res["dropped"],
+        "candidates": [s["id"] for s in plan["section"]],
+    }
+
+
 def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: str,
                       turn: int, step: str, artifacts_dir: Path,
-                      budget: int) -> dict:
-    """装一轮上下文；返回 {blob, request}。拒装即抛 ContextError（不退回手拼上下文）。"""
+                      budget: int, store=None) -> dict:
+    """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
+
+    拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
+    装配前先把**完整装配单**（task／budget／section 全量）规范 JSON 入库，返回
+    `plan_ref`／`plan_hash`；`replay_check` 靠它重建「当时装的是什么」，而不是靠
+    改造后的现行工牌猜。
+    """
     if not isinstance(budget, int) or budget <= 0:
         raise ContextError(f"代理 {agent['id']} 未声明每轮上下文预算（CTX-02／CTX-14）")
     mod = _assembler()
     reg = registry()
     plan = {"task": {"budget": budget, "agent": agent["id"], "round": turn},
             "section": build_sections(agent, task, history)}
+    plan_ref, plan_hash = ("", "")
+    if store is not None:
+        plan_ref, plan_hash = _seal_plan(store, plan)
+    artifacts = Path(artifacts_dir)
     try:
-        res = mod.assemble(plan, reg, Path(artifacts_dir))
+        # 会话物件库在库根（generated/artifacts/）之外，须显式走逃生口；
+        # 同时记下 foreign 标记，随上下文物件落账（库根闸执法面在 assemble() 入口）。
+        _, foreign = mod.resolve_artifacts(artifacts, reg, allow_foreign=True)
+        res = mod.assemble(plan, reg, artifacts, allow_foreign=True)
     except mod.AssembleError as exc:
         raise ContextError(f"装配器拒装：{exc}") from exc
 
@@ -162,7 +467,7 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     for item in history:
         card = by_id.get(f"tool:{str(item.get('out_hash', ''))[:8]}")
         if card is None:
-            continue                      # 被丢弃或被指针替换：模型看不到原文
+            continue                      # 整节被丢弃：模型这一轮看不到这条结果
         if card["mode"] == "pointer":
             payload = {"pointer": card["ref"], "size_tokens": card["size_tokens"],
                        "preview": card.get("preview", "")}
@@ -184,33 +489,383 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                   if f"tool-def:{name}" in by_id],
         "estimate_tokens": res["used_tokens"],
     }
-    blob = {
-        "ctx_version": res["ctx_version"],
-        "kinds_version": res["kinds_version"],
-        "estimator": ESTIMATOR,
-        "tokens": res["used_tokens"],
-        "budget": budget,
-        "token_source": "estimate",
-        "sections": [{"id": c["id"], "kind": c["kind"], "mode": c["mode"],
-                      "tokens": c["tokens"], "version": c.get("version", ""),
-                      "trust": c.get("trust", "")} for c in cards],
-        "dropped": res["dropped"],
-        "candidates": [s["id"] for s in plan["section"]],
+    blob = _blob_of(res, plan, budget, foreign)
+    return {"blob": blob, "request": request,
+            "plan_ref": plan_ref, "plan_hash": plan_hash}
+
+
+REPLAY_LAYER = "assembler-product"
+REPLAY_BOUNDARY = ("本命令只证明『我们发出去的请求可复现』，不证明模型输出可复现；"
+                   "模型回答不参与装配指纹比对。")
+ANSWER_NOTE = ("运行时账上只记模型的 response_hash（16 位）／action／tokens，不存回答原文；"
+               "故回答面只核『记录自洽＋与请求配对』，不参与装配指纹比对。")
+
+
+def replay_check(session, turn: int | None = None) -> dict:
+    """批 3：重放比对——取该轮留档的装配单，用**当前**装配器重跑，比对指纹。
+
+    只回答一件事：**我们当时发出去的那份请求，今天还能不能原样装出来？**
+    不回答「模型当时为什么会那么答」（模型输出不在比对面内，见 `ANSWER_NOTE`）。
+
+    比对三道（每轮）：
+      1. `plan_hash`：账上留档的装配单指纹 vs 物件重算——不等即「plan 被改」；
+      2. `ctx_version`：账上 vs 重跑——不等即「产物变」（小节集合／预算面变了）；
+      3. `kinds_version`：账上 vs 现册——不等即「配置版本漂移」（注册表被改过）；
+    另核 `ctx_ref`（产物字节）与外层请求层的自洽：`payload_hash` 记的是
+    **外层请求**（request＋ctx_version＋ctx_ref），本命令取原文重算，并把请求里的
+    `ctx_ref` 绑回重跑产物——所以「请求层」与「产物层」不会各说各话。
+
+    任一项对不上 → `ok=False`，`problems` 里逐条指差在哪。`turn` 给定即只查该轮。
+    """
+    events = session.ledger.events
+    rows = [(i, ev["payload"]) for i, ev in enumerate(events)
+            if ev["type"] == "context.assembled"]
+    if turn is not None:
+        rows = [(i, p) for i, p in rows if int(p.get("turn", -1)) == int(turn)]
+    report = {
+        "ok": True,
+        "layer": REPLAY_LAYER,
+        "boundary": REPLAY_BOUNDARY,
+        "answer_note": ANSWER_NOTE,
+        "answers_checked": 0,
+        "turns": [],
+        "problems": [],
     }
-    return {"blob": blob, "request": request}
+    if not rows:
+        where = f" t{turn}" if turn is not None else ""
+        report["ok"] = False
+        report["problems"].append(
+            f"账上{where} 没有 context.assembled（没有可重放的装配单）")
+        return report
+
+    mod = _assembler()
+    reg = registry()
+    artifacts = Path(session.artifacts.root)
+    _, foreign = mod.resolve_artifacts(artifacts, reg, allow_foreign=True)
+
+    for i, p in rows:
+        t = int(p.get("turn", -1))
+        rec = {"index": i, "actor": p.get("actor"), "turn": t,
+               "plan_ref": p.get("plan_ref", ""),
+               "plan_hash_recorded": p.get("plan_hash", ""),
+               "payload_layer": "outer-request",
+               "problems": []}
+        problems: list[str] = rec["problems"]
+
+        ref = p.get("plan_ref")
+        if not (isinstance(ref, str) and ref.strip()):
+            problems.append(f"#{i} t{t} 缺 plan_ref（批 3 之前的会话未留档装配单，"
+                            f"无法重放；不是「跳过」）")
+            report["problems"] += problems
+            report["turns"].append(rec)
+            continue
+        try:
+            plan = session.artifacts.get(ref)
+        except Exception as exc:  # noqa: BLE001 — 取不到／被改都红
+            problems.append(f"#{i} t{t} plan 物件取不到或已被改：{exc}"
+                            f"（plan 被改／缺件）")
+            report["problems"] += problems
+            report["turns"].append(rec)
+            continue
+        if not isinstance(plan, dict):
+            problems.append(f"#{i} t{t} plan 物件不是 JSON 表（plan 被改）")
+            report["problems"] += problems
+            report["turns"].append(rec)
+            continue
+
+        actual_plan_hash = payload_hash_of(plan)
+        rec["plan_hash_actual"] = actual_plan_hash
+        if actual_plan_hash.lower() != str(p.get("plan_hash", "")).lower():
+            problems.append(f"#{i} t{t} plan 被改：账上 plan_hash="
+                            f"{p.get('plan_hash') or '缺'}，按物件重算={actual_plan_hash}"
+                            f"（装配单不是当时那份）")
+
+        try:
+            res = mod.assemble(plan, reg, artifacts, allow_foreign=True)
+        except Exception as exc:  # noqa: BLE001 — 重跑不了即红
+            problems.append(f"#{i} t{t} 重跑装配失败：{exc}"
+                            f"（配置或物件与当时不符）")
+            report["problems"] += problems
+            report["turns"].append(rec)
+            continue
+
+        rerun_version = res["ctx_version"]
+        recorded_version = p.get("ctx_version")
+        rec["ctx_version_recorded"] = recorded_version
+        rec["ctx_version_rerun"] = rerun_version
+        if rerun_version != recorded_version:
+            problems.append(f"#{i} t{t} 产物变：账上 ctx_version={recorded_version}，"
+                            f"重跑={rerun_version}（小节集合或预算面已变）")
+
+        rerun_kinds = res["kinds_version"]
+        recorded_kinds = p.get("kinds_version")
+        rec["kinds_version_recorded"] = recorded_kinds
+        rec["kinds_version_rerun"] = rerun_kinds
+        if rerun_kinds != recorded_kinds:
+            problems.append(f"#{i} t{t} 配置版本漂移：账上 kinds_version="
+                            f"{recorded_kinds}，现册={rerun_kinds}（注册表被改过）")
+
+        blob = _blob_of(res, plan, int(plan["task"]["budget"]),
+                        bool(res.get("foreign_root", foreign)))
+        rerun_ref = sha16(canonical_json(blob))
+        recorded_ref = p.get("ctx_ref", "")
+        rec["ctx_ref_recorded"] = recorded_ref
+        rec["ctx_ref_rerun"] = rerun_ref
+        if rerun_ref != recorded_ref:
+            problems.append(f"#{i} t{t} 产物字节不符：账上 ctx_ref={recorded_ref}，"
+                            f"重跑产物 sha16={rerun_ref}（装配产物变了）")
+
+        # 外层请求层：payload_hash 记的是 request（含 ctx_ref），取原文重算并把
+        # 请求里的 ctx_ref／ctx_version 绑回重跑产物，如实说明比对的是哪一层。
+        pref = p.get("payload_ref")
+        rec["payload_bound_to_rerun"] = False
+        if not (isinstance(pref, str) and pref.strip()):
+            problems.append(f"#{i} t{t} 缺 payload_ref（外层请求层核对不了；记录与物件不一致）")
+        else:
+            try:
+                req = session.artifacts.get(pref)
+            except Exception as exc:  # noqa: BLE001
+                req = None
+                problems.append(f"#{i} t{t} 外层请求原文取不到：{exc}（记录与物件不一致）")
+            if isinstance(req, dict):
+                if payload_hash_of(req).lower() != str(p.get("payload_hash", "")).lower():
+                    problems.append(f"#{i} t{t} 外层请求 payload_hash 与原文重算不符"
+                                    f"（记录与物件不一致）")
+                if req.get("ctx_ref") != recorded_ref:
+                    problems.append(f"#{i} t{t} 外层请求的 ctx_ref 与账上装配事件不符"
+                                    f"（记录与物件不一致）")
+                if req.get("ctx_version") != recorded_version:
+                    problems.append(f"#{i} t{t} 外层请求的 ctx_version 与账上装配事件不符"
+                                    f"（记录与物件不一致）")
+                rec["payload_bound_to_rerun"] = (
+                    req.get("ctx_ref") == rerun_ref
+                    and req.get("ctx_version") == rerun_version)
+
+        report["problems"] += problems
+        report["turns"].append(rec)
+
+    # 模型回答面：只核「记录自洽＋与请求配对」，不参与装配指纹比对。
+    requested_keys = {(ev["payload"].get("actor"), int(ev["payload"].get("turn", -1)))
+                      for ev in events if ev["type"] == "model.requested"}
+    for i, ev in enumerate(events):
+        if ev["type"] != "model.responded":
+            continue
+        p = ev["payload"]
+        if turn is not None and int(p.get("turn", -1)) != int(turn):
+            continue
+        report["answers_checked"] += 1
+        key = (p.get("actor"), int(p.get("turn", -1)))
+        if key not in requested_keys:
+            report["problems"].append(
+                f"#{i} model.responded 无配对 model.requested（回答记录不自洽）")
+        if not _valid_hex(p.get("response_hash"), 16):
+            report["problems"].append(
+                f"#{i} model.responded 缺 response_hash 或不是 16 位十六进制"
+                f"（回答记录不自洽）")
+
+    report["ok"] = not report["problems"]
+    return report
+
+
+def ledger_digest(session) -> str:
+    """账本内容哈希：整本 NDJSON 逐字节 sha256（白名单只认内容，不认自报字段）。
+
+    取不到（文件不在/读不了）即回空串——空串永不可能对上白名单条目，即不放行。
+    """
+    path = Path(getattr(session.ledger, "path", "") or "")
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def _whitelist_path_problem(path: Path) -> str | None:
+    """白名单路径必须在仓内且不含软链（批 1a 补洞）。
+
+    - 先做纯词法 abspath（不 resolve，避免软链被目标路径洗白）；
+    - 越出 `ROOT`（sihankor/）即拒；
+    - 从仓根到文件的每一段都查 `is_symlink()`，命中即拒。
+    """
+    try:
+        candidate = Path(os.path.abspath(str(path)))
+        root = Path(os.path.abspath(str(ROOT)))
+    except (OSError, ValueError) as exc:
+        return f"旧账白名单路径无法解析：{path}（{exc}；不放行）"
+    try:
+        rel = candidate.relative_to(root)
+    except ValueError:
+        return (f"旧账白名单路径越界：{candidate} 不在仓内 {root} 下（拒）")
+    cur = root
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return f"旧账白名单路径含软链：{cur}（拒）"
+    return None
+
+
+def _valid_hex(value, width: int) -> bool:
+    """定宽十六进制形状判据（64＝全宽 sha256，16＝指纹前段／渲染器版本）。"""
+    return (isinstance(value, str) and len(value) == width
+            and all(ch in "0123456789abcdefABCDEF" for ch in value))
+
+
+def _valid_sha256(value) -> bool:
+    return _valid_hex(value, 64)
+
+
+def legacy_whitelist() -> tuple[list[dict], list[str]]:
+    """读旧账白名单；返回 (合法条目, 问题)。缺省不在场＝条目空＝不放行。
+
+    路径从 `SIH_CTX_LEGACY_WHITELIST` 读；文件形（TOML，只认这几个键）：
+
+        [[legacy]]
+        session = "s0123456789"          # 逐 session id（目录名）
+        ledger_sha256 = "<64位十六进制>"  # 该会话账本整本内容哈希
+        why = "…"                        # 人读理由（必填、非空）
+        signed_by = "…"                  # 登记人（不参与匹配）
+
+    硬化（批 1a 补洞）：路径必须在仓内（`sihankor/` 下）且不含软链；
+    每条约目必须带非空 `why`；缺 why／路径越界／软链一律拒（不入合法条目，
+    同时报问题，整次复核红）。匹配只按「id ＋ 内容哈希」两项都对。
+    """
+    raw = os.environ.get(LEGACY_WHITELIST_ENV, "").strip()
+    if not raw:
+        return [], []                    # 缺省：没有白名单这回事
+    path = Path(raw)
+    path_problem = _whitelist_path_problem(path)
+    if path_problem:
+        return [], [path_problem]
+    if not path.is_file():
+        return [], [f"旧账白名单文件不在场：{path}（{LEGACY_WHITELIST_ENV} 指了路；不放行）"]
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return [], [f"旧账白名单读不了：{exc}（不放行）"]
+    entries = doc.get("legacy", [])
+    if not isinstance(entries, list):
+        return [], ["旧账白名单形状不合口径：`legacy` 须是条目数组（不放行）"]
+    clean: list[dict] = []
+    problems: list[str] = []
+    for n, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict):
+            problems.append(f"旧账白名单第 {n} 条不是表（拒）")
+            continue
+        bad: list[str] = []
+        if not isinstance(entry.get("session"), str) or not entry["session"].strip():
+            bad.append("缺 session")
+        if not _valid_sha256(entry.get("ledger_sha256")):
+            bad.append("ledger_sha256 不是 64 位十六进制")
+        if not isinstance(entry.get("why"), str) or not entry["why"].strip():
+            bad.append("缺 why（非空理由必填）")
+        if bad:
+            problems.append(f"旧账白名单第 {n} 条不合口径：{'；'.join(bad)}（拒）")
+            continue
+        clean.append(entry)
+    return clean, problems
+
+
+def _log_legacy_hit(session, digest: str, entry: dict) -> None:
+    """命中白名单落一条只追加留痕；时间用账本头代替，不写系统钟。"""
+    line = canonical_json({
+        "session": Path(session.dir).name,
+        "ledger_sha256": digest,
+        "at_ledger_head": session.ledger.head,
+        "why": str(entry.get("why", "")),
+        "signed_by": str(entry.get("signed_by", "")),
+    }) + "\n"
+    LEGACY_WHITELIST_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LEGACY_WHITELIST_LOG.open("a", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            fh.write(line)
+            fh.flush()
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def legacy_exempt(session, entries: list[dict]) -> bool:
+    """逐 id ＋ 账本内容哈希都对、且带非空 why 才放行（单一判据，无旁路）。
+
+    命中时写一条 `generated/ctx-legacy-whitelist.log`（append-only）。
+    """
+    sid = Path(session.dir).name
+    digest = ledger_digest(session)
+    if not digest:
+        return False
+    for e in entries:
+        if str(e.get("session", "")) != sid:
+            continue
+        if str(e.get("ledger_sha256", "")).lower() != digest:
+            continue
+        why = e.get("why")
+        if not isinstance(why, str) or not why.strip():
+            continue                      # 缺 why：不是合法条目，不放行
+        _log_legacy_hit(session, digest, e)
+        return True
+    return False
 
 
 def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
-    """ctx@1 会话的账本复核（RUL context-ledger §三）：空列表＝过。"""
+    """ctx 账本复核（RUL context-ledger §三）：空列表＝过。
+
+    schema 判据已从「自报键」反转成「不认识即红」（SYNTHESIS2 批 1／BLUE2 K4）：
+
+    - 账本无 `session.opened` → 红：连开档都没记，判不了 schema，不豁免；
+    - `ctx_schema` 必须 `isinstance(str)` **且**在 `CTX_SCHEMAS` 闭集内 → 否则红
+      （`None`／`""`／`0`／`False` 一律按「不认识」判，不做真值判断）；
+    - **`ctx@1` 也不放行**（批 1b 补洞）：已知旧格式只是「认得」，不是「可信」——
+      与不认识的 schema 同待遇，只认显式旧账白名单（`SIH_CTX_LEGACY_WHITELIST`），
+      须「逐 session id ＋ 账本内容哈希」双双对上（且条目带非空 `why`）；缺省
+      （变量不设/文件不在）＝不放行；命中落
+      `generated/ctx-legacy-whitelist.log`；
+    - `ctx@2` 走 CTX-17 四道：载荷字段形状、载荷自证（session／turn／agent 对齐事件）、
+      取原文重算 sha256 等于账上指纹；并强制见证——每条带 `payload_hash` 的
+      `context.assembled` 必须有配对的 `model.requested.ctx_hash` 且等于
+      `payload_hash` 前 16 位，缺席即红（不是「缺失即跳过」）。
+    - 批 2B 加第四道（HTTP body 面）：每条 `context.assembled` 必须找到同
+      `(actor, turn)` 的 `model.rendered`，且 `body_ref` 取回后规范序列化 sha256
+      等于 `body_hash`；缺失／不符即红（见 `_render_body_problems`）。
+
+    批 1a 补洞：`engine.replay` 对**每个会话**都调用本函数，不再有「账上零
+    ctx 痕迹＝旧臂」的分流。旧臂账本缺 `ctx_schema` → 红，只能走白名单。
+    """
     events = session.ledger.events
     problems: list[str] = []
     opened = next((e for e in events if e["type"] == "session.opened"), None)
-    if opened is None or opened["payload"].get("ctx_schema") != "ctx@1":
-        return problems                     # 旧会话豁免，不追改
+    if opened is None:
+        return ["账本无开启事件，无法判定 schema（不豁免）"]
+    ctx_evs = [e for e in events if e["type"] == "context.assembled"]
+    schema = opened["payload"].get("ctx_schema")
+    legacy_only = False
+    if schema == "ctx@1":
+        # 批 1b 补洞：旧格式不是豁免牌。降级改链后整本账哈希必变，白名单必然失配。
+        legacy_only = True
+        problems.append(f"ctx@1 旧格式不再无条件放行：须在旧账白名单登记"
+                        f"（session id ＋ 整本账 sha256；账上 {len(ctx_evs)} 条 "
+                        f"context.assembled；不放行）")
+    elif not (isinstance(schema, str) and schema in CTX_SCHEMAS):
+        legacy_only = True
+        if schema is None:
+            why = "session.opened 缺 ctx_schema"
+        elif not isinstance(schema, str):
+            why = f"ctx_schema 类型 {type(schema).__name__} 不是字符串"
+        else:
+            why = f"已知 {list(CTX_SCHEMAS)}"
+        problems.append(f"不认识的账本 schema：{schema!r}（{why}，"
+                        f"账上 {len(ctx_evs)} 条 context.assembled；不豁免）")
+    if legacy_only:
+        entries, wl_problems = legacy_whitelist()
+        problems += wl_problems
+        if wl_problems or not legacy_exempt(session, entries):
+            problems.append(f"旧账白名单未命中（session={Path(session.dir).name}，"
+                            f"账本哈希 {ledger_digest(session)}，缺省不放行）")
+            return problems
+        return []                        # 白名单命中：旧账冻结，不按现行 schema 复核
     mod = _assembler()
     reg = registry()
     declared = set(reg["kinds"])
     assembled: dict[tuple[str, int], dict] = {}
+    ctx_rows: list[tuple[int, tuple[str, int], dict]] = []
     for i, ev in enumerate(events):
         if ev["type"] == "context.assembled":
             p = ev["payload"]
@@ -218,6 +873,9 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
             if key in assembled:
                 problems.append(f"#{i} 同一轮出现两条 context.assembled（{key[0]} t{key[1]}）")
             assembled[key] = p
+            ctx_rows.append((i, key, p))
+            if schema == "ctx@2":
+                problems += _payload_problems(session, i, p)
             try:
                 blob = session.artifacts.get(p.get("ctx_ref", ""))
             except Exception as exc:  # noqa: BLE001
@@ -234,6 +892,7 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
                 if sid not in kept and sid not in dropped:
                     problems.append(f"#{i} 候选 {sid} 既没装也没留痕（CTX-03）")
     seen_req: dict[tuple[str, int], int] = {}
+    req_rows: dict[tuple[str, int], tuple[int, dict]] = {}
     spend: dict[str, int] = {}
     for i, ev in enumerate(events):
         if ev["type"] != "model.requested":
@@ -241,12 +900,36 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
         p = ev["payload"]
         key = (p.get("actor"), int(p.get("turn", -1)))
         seen_req[key] = seen_req.get(key, 0) + 1
+        req_rows.setdefault(key, (i, p))
         if key not in assembled:
             problems.append(f"#{i} model.requested 无配对 context.assembled（{key[0]} t{key[1]}）")
         elif p.get("ctx_version") != assembled[key].get("ctx_version"):
             problems.append(f"#{i} 请求的 ctx_version 与装配事件不符")
         spend[p.get("actor")] = spend.get(p.get("actor"), 0) + int(
             p.get("input_tokens", p.get("estimate_tokens", 0)))
+    if schema == "ctx@2":
+        # 见证必在：带指纹的装配事件必须有一条配对的请求见证，且 ctx_hash 对得上。
+        # 网关的 ctx_hash 是同一份 request 的 sha256 前 16 位（canon 同一序列化）；
+        # 缺失不再静默跳过——否则删掉见证事件就能让对表失效（BATCH1B-VERIFY 4a）。
+        for i, key, p in ctx_rows:
+            recorded = p.get("payload_hash")
+            if not _valid_sha256(recorded):
+                continue                 # 缺指纹已在 `_payload_problems` 报过
+            hit = req_rows.get(key)
+            if hit is None:
+                problems.append(f"#{i} context.assembled 缺配对的 model.requested.ctx_hash 见证"
+                                f"（{key[0]} t{key[1]}；CTX-17：见证不许缺席）")
+                continue
+            j, rp = hit
+            ctx_hash = rp.get("ctx_hash")
+            if not (isinstance(ctx_hash, str) and ctx_hash):
+                problems.append(f"#{j} model.requested 缺 ctx_hash 见证"
+                                f"（CTX-17：见证不许缺席，不是「缺失即跳过」）")
+            elif ctx_hash.lower() != str(recorded)[:16].lower():
+                problems.append(f"#{j} 模型请求的 ctx_hash {ctx_hash} 与 payload_hash 前 16 位"
+                                f"不符（CTX-17：所见非所记）")
+        # 批 2B：HTTP body 面（对接批 2a 的 `model.rendered`）。
+        problems += _render_body_problems(session, ctx_rows)
     for ev in events:
         if ev["type"] == "model.responded":
             a = ev["payload"].get("actor")

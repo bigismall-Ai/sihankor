@@ -4,6 +4,8 @@
   request  = {"agent","charter","task","turn","history","tools"}
   response = {"action":"tool","tool","args","say","usage","unc"}
            | {"action":"final","text","verdict","usage","unc"}
+  另带（真模型端口）：「dropped_history」「history_total」「history_kept」
+           「reshaped」「renderer_version」——截断不静默，供账本落痕（CTX-03）。
 
 本文件自带两个确定性的「剧本演员」（scripted-writer / scripted-verifier）：
 不接网、不花钱、每次跑一样——用来演示和自测机制。
@@ -14,6 +16,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import urllib.request
@@ -73,6 +76,56 @@ TOOL_SCHEMAS = {
 }
 
 
+# ---------------------------------------------------------------------------
+# 渲染器面（批 2a）：HTTP body 是「模型真正看到的字节」，所以它的每一处来源
+# 都要有版本指纹，并且与 body 一起落账（CTX-17 所见即所哈希）。
+#
+# renderer_version = sha256(规范 JSON{工具说明书＋阶段提示词＋消息形模板＋
+# JSON 序列化口径＋截断阈值})[:16]。
+# 同一输入两次调用必须同值；改这里任何一个字面量即换版本——跨版本的旧账不拿新
+# 消息形去重渲染（那样会把「当时的字节」判成伪造），只做物件自洽复核。
+# ---------------------------------------------------------------------------
+PROMPT_VERDICT_REQUIRED = (
+    "测试已经跑完。现在必须调用 report_verdict(verdict=\"pass\" 或 "
+    "\"fail\", reason=\"...\")，不要再读文件。"
+)
+PROMPT_STEP_INVESTIGATE = (
+    "【阶段】现在只做调查与提补丁：不要跑测试、不要落盘；"
+    "propose_patch 之后立即 final。"
+)
+PROMPT_STEP_VERIFY = (
+    "【阶段】现在是验收：跑 run_tests，然后必须调用 report_verdict；"
+    "不要改文件、不要再提补丁。"
+)
+
+# 消息形模板：真拼装时**用这张表**（不是只拿来算版本），所以改表即改所见字节。
+MESSAGE_SHAPE = {
+    "system": {"role": "system", "content": "$charter"},
+    "user": {"role": "user", "content": "$task"},
+    "assistant_tool_call": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [{
+            "id": "$call_id",
+            "type": "function",
+            "function": {"name": "$tool", "arguments": "$args_json"},
+        }],
+    },
+    "tool_result": {"role": "tool", "tool_call_id": "$call_id", "content": "$result_json"},
+    "prompt": {"role": "user", "content": "$prompt"},
+}
+
+# 消息内二次序列化的唯一口径（与 body 同一套规范形）：args／result 都按 sort_keys
+# 落字节，否则「内存里的 dict 顺序」会漏进模型所见字节、重放复现不了。
+JSON_OPTS = {"ensure_ascii": False, "sort_keys": True}
+
+HISTORY_WINDOW = 20       # 提示里保留的最近工具条目数；再早的条目必须落 dropped 账（CTX-03）
+READ_FILE_LIMIT = 20000   # read_file 回灌原文上限（超出截断并标记 reshaped）
+DIFF_LIMIT = 8000         # git_diff 回灌上限
+
+_PLACEHOLDER = re.compile(r"\$(\w+)")
+
+
 class ProviderError(Exception):
     pass
 
@@ -93,31 +146,186 @@ def _final(text: str, verdict: str | None = None, tokens: int = 80, unc: float =
     return response
 
 
-def _result_for_model(tool: str, result: dict) -> dict:
-    """喂回模型的工具结果：该给原文的给原文，该省的省（比如补丁不回灌整文件）。"""
+def _project_result(tool: str, result: dict) -> tuple[dict, list[str]]:
+    """喂回模型的工具结果投影；同时报出**丢掉／截断**了哪些字段（重塑记账）。
+
+    返回 `(投影, 丢字段名)`。第二个值非空＝模型看到的不是工具返回的原样，
+    调用方据此打 `reshaped` 标（本批只标记，不逐字段落账）。
+    """
     if tool == "read_file":
         text = result.get("text") or ""
-        clipped = len(text) > 20000
-        return {"path": result.get("path"),
-                "text": (text[:20000] + "\n…（已截断；用 start/end 读指定行）") if clipped else text,
-                "sha": result.get("sha"),
-                "total_lines": result.get("total_lines"),
-                "ranged": result.get("ranged", False),
-                "clipped": clipped}
+        clipped = len(text) > READ_FILE_LIMIT
+        projected = {
+            "path": result.get("path"),
+            "text": ((text[:READ_FILE_LIMIT] + "\n…（已截断；用 start/end 读指定行）")
+                     if clipped else text),
+            "sha": result.get("sha"),
+            "total_lines": result.get("total_lines"),
+            "ranged": result.get("ranged", False),
+            "clipped": clipped,
+        }
+        dropped = [k for k in result
+                   if k not in ("path", "text", "sha", "total_lines", "ranged")]
+        if clipped:
+            dropped.append("text")
+        return projected, dropped
     if tool == "propose_patch":
-        return {k: result.get(k) for k in
-                ("path", "kind", "changed", "old_sha", "new_sha", "diff")}
+        keys = ("path", "kind", "changed", "old_sha", "new_sha", "diff")
+        return ({k: result.get(k) for k in keys},
+                [k for k in result if k not in keys])
     if tool == "apply_patch":
-        return {k: result.get(k) for k in ("path", "applied", "new_sha", "kind")}
+        keys = ("path", "applied", "new_sha", "kind")
+        return ({k: result.get(k) for k in keys},
+                [k for k in result if k not in keys])
     if tool == "run_tests":
-        return {k: result.get(k) for k in ("passed", "returncode", "summary")}
+        keys = ("passed", "returncode", "summary")
+        return ({k: result.get(k) for k in keys},
+                [k for k in result if k not in keys])
     if tool == "report_verdict":
-        return {k: result.get(k) for k in ("verdict", "reason")}
-    if tool == "git_status":
-        return result
+        keys = ("verdict", "reason")
+        return ({k: result.get(k) for k in keys},
+                [k for k in result if k not in keys])
     if tool == "git_diff":
-        return {"diff": (result.get("diff") or "")[:8000], "empty": result.get("empty")}
-    return result
+        diff = result.get("diff") or ""
+        clipped = len(diff) > DIFF_LIMIT
+        projected = {"diff": diff[:DIFF_LIMIT], "empty": result.get("empty")}
+        dropped = [k for k in result if k not in ("diff", "empty")]
+        if clipped:
+            dropped.append("diff")
+        return projected, dropped
+    return result, []
+
+
+def _result_for_model(tool: str, result: dict) -> dict:
+    """喂回模型的工具结果：该给原文的给原文，该省的省（比如补丁不回灌整文件）。"""
+    return _project_result(tool, result)[0]
+
+
+def _fill(value, values: dict):
+    """把消息形模板里的 `$name` 占位一次替换掉（单趟，插入值里再出现占位不再展开）。"""
+    if isinstance(value, str):
+        return _PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), value)
+    if isinstance(value, list):
+        return [_fill(item, values) for item in value]
+    if isinstance(value, dict):
+        return {key: _fill(item, values) for key, item in value.items()}
+    return value
+
+
+def _message(shape: str, **values) -> dict:
+    return _fill(MESSAGE_SHAPE[shape], values)
+
+
+def tool_specs(allowed: list[str]) -> list[dict]:
+    specs = []
+    for name in allowed:
+        schema = TOOL_SCHEMAS.get(name)
+        if schema is None:
+            continue
+        specs.append({
+            "type": "function",
+            "function": {"name": name, **schema},
+        })
+    return specs
+
+
+def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
+    """request → 真发出去的消息表；顺带算清历史截断账与重塑标。
+
+    返回 `(messages, dropped_history, reshaped)`：
+      - `dropped_history = {"count": n, "out_hashes": [...]}`——`history[-20:]`
+        以外被截掉的条目（CTX-03：不许静默截断）；
+      - `reshaped`——`_project_result` 丢过字段或截过文本即为 True。
+    """
+    history = request.get("history", [])
+    head = history[:max(0, len(history) - HISTORY_WINDOW)]
+    kept = history[-HISTORY_WINDOW:]
+    messages = [
+        _message("system", charter=request.get("charter", "")),
+        _message("user", task=request.get("task", "")),
+    ]
+    reshaped = False
+    for idx, item in enumerate(kept):
+        call_id = f"call_{idx}"
+        projected, dropped_fields = _project_result(item["tool"], item.get("result", {}))
+        if dropped_fields:
+            reshaped = True
+        messages.append(_message(
+            "assistant_tool_call", call_id=call_id, tool=item["tool"],
+            args_json=json.dumps(item.get("args", {}), **JSON_OPTS)))
+        messages.append(_message(
+            "tool_result", call_id=call_id,
+            result_json=json.dumps(projected, **JSON_OPTS)))
+    if (request.get("agent") in ("verifier", "writer_self") and history
+            and history[-1]["tool"] == "run_tests"):
+        messages.append(_message("prompt", prompt=PROMPT_VERDICT_REQUIRED))
+    # 分阶段钉死行为：B 臂的同一个人既写又验，最容易在「调查阶段」抢跑去跑测试，
+    # 结果把「补丁还没落盘」的失败当成验收失败，越查越乱。
+    step = request.get("step", "")
+    if step == "investigate":
+        messages.append(_message("prompt", prompt=PROMPT_STEP_INVESTIGATE))
+    elif step == "verify":
+        messages.append(_message("prompt", prompt=PROMPT_STEP_VERIFY))
+    dropped_history = {
+        "count": len(head),
+        "out_hashes": [str(item.get("out_hash", "")) for item in head],
+    }
+    return messages, dropped_history, reshaped
+
+
+def renderer_manifest() -> dict:
+    """渲染器的判据面：工具说明书、阶段提示词、消息形模板、截断阈值。"""
+    return {
+        "tool_schemas": TOOL_SCHEMAS,
+        "prompts": {
+            "verdict_required": PROMPT_VERDICT_REQUIRED,
+            "investigate": PROMPT_STEP_INVESTIGATE,
+            "verify": PROMPT_STEP_VERIFY,
+        },
+        "message_shape": MESSAGE_SHAPE,
+        "json": dict(JSON_OPTS),
+        "limits": {
+            "history_window": HISTORY_WINDOW,
+            "read_file": READ_FILE_LIMIT,
+            "diff": DIFF_LIMIT,
+        },
+    }
+
+
+def renderer_version() -> str:
+    """渲染器指纹（16 hex）：同一输入稳定，改一个提示词／模板／阈值即变。"""
+    text = json.dumps(renderer_manifest(), ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def render_request(request: dict, model: str = "") -> dict:
+    """纯渲染：request → 最终 HTTP body（不接网、不写状态，重放可重算）。
+
+    返回 `payload`（transport 原样收）与 `body`（**真正发出去的规范 JSON 字节**）、
+    `body_hash`（64 hex 全宽 sha256）、`renderer_version`、截断账与重塑标。
+    """
+    messages, dropped_history, reshaped = build_messages(request)
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0,
+    }
+    specs = tool_specs(request.get("tools", []))
+    if specs:
+        payload["tools"] = specs
+        payload["tool_choice"] = "auto"
+    body = json.dumps(payload, **JSON_OPTS)
+    history = request.get("history", [])
+    return {
+        "payload": payload,
+        "body": body,
+        "body_hash": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "renderer_version": renderer_version(),
+        "dropped_history": dropped_history,
+        "history_total": len(history),
+        "history_kept": len(history[-HISTORY_WINDOW:]),
+        "reshaped": reshaped,
+    }
 
 
 class ScriptedWriter:
@@ -202,7 +410,8 @@ class ScriptedSelf:
 # 真模型端口：OpenAI 兼容 /chat/completions（DeepSeek、vLLM、OpenAI 都通）
 # ---------------------------------------------------------------------------
 def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120) -> dict:
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    # 规范 JSON（sort_keys）＝账上 `last_body` 的同一套序列化：发出去的字节就是被哈希的字节。
+    data = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     headers = {"User-Agent": "sih-runtime/0.2", **headers}
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -221,78 +430,22 @@ class OpenAICompatible:
         self.model = model
         self.session = session
         self.transport = transport or _http_json
+        # 批 2a 契约面：complete() 每次都会重设这三项（供 engine 落账／复核）。
+        self.last_body = ""            # 最后一轮真正发出去的 HTTP body（规范 JSON 字符串）
+        self.last_body_hash = ""       # 它的全宽 sha256（64 hex；CTX-17）
+        self.renderer_version = ""     # 渲染器指纹（16 hex；改提示词／模板即变）
 
-    def _tool_specs(self, allowed: list[str]) -> list[dict]:
-        specs = []
-        for name in allowed:
-            schema = TOOL_SCHEMAS.get(name)
-            if schema is None:
-                continue
-            specs.append({
-                "type": "function",
-                "function": {"name": name, **schema},
-            })
-        return specs
+    def render(self, request: dict) -> dict:
+        """纯渲染（不接网、不改 last_*）：request → 最终 body 与账目，供重放复核。"""
+        return render_request(request, self.model)
 
     def complete(self, request: dict) -> dict:
-        history = request.get("history", [])
-        messages = [
-            {"role": "system", "content": request.get("charter", "")},
-            {"role": "user", "content": request.get("task", "")},
-        ]
-        # 把工具调用历史按 OpenAI 的工具消息形喂回去——模型必须看见真实结果，
-        # 不能只给它哈希（否则它会反复读同一个文件）。
-        for idx, item in enumerate(history[-20:]):
-            call_id = f"call_{idx}"
-            messages.append({
-                "role": "assistant",
-                "content": "",
-                "tool_calls": [{
-                    "id": call_id,
-                    "type": "function",
-                    "function": {
-                        "name": item["tool"],
-                        "arguments": json.dumps(item.get("args", {}), ensure_ascii=False),
-                    },
-                }],
-            })
-            messages.append({
-                "role": "tool",
-                "tool_call_id": call_id,
-                "content": json.dumps(_result_for_model(item["tool"], item.get("result", {})),
-                                      ensure_ascii=False),
-            })
-        if (request.get("agent") in ("verifier", "writer_self") and history
-                and history[-1]["tool"] == "run_tests"):
-            messages.append({
-                "role": "user",
-                "content": "测试已经跑完。现在必须调用 report_verdict(verdict=\"pass\" 或 "
-                           "\"fail\", reason=\"...\")，不要再读文件。",
-            })
-        # 分阶段钉死行为：B 臂的同一个人既写又验，最容易在「调查阶段」抢跑去跑测试，
-        # 结果把「补丁还没落盘」的失败当成验收失败，越查越乱。
-        step = request.get("step", "")
-        if step == "investigate":
-            messages.append({
-                "role": "user",
-                "content": "【阶段】现在只做调查与提补丁：不要跑测试、不要落盘；"
-                           "propose_patch 之后立即 final。",
-            })
-        elif step == "verify":
-            messages.append({
-                "role": "user",
-                "content": "【阶段】现在是验收：跑 run_tests，然后必须调用 report_verdict；"
-                           "不要改文件、不要再提补丁。",
-            })
-        payload = {
-            "model": self.model,
-            "messages": messages,
-            "temperature": 0,
-        }
-        specs = self._tool_specs(request.get("tools", []))
-        if specs:
-            payload["tools"] = specs
-            payload["tool_choice"] = "auto"
+        built = self.render(request)
+        # 「所见即所哈希」：先把**真正要发出去的字节**定稿并记在自己身上，
+        # transport 收到的是同一个 payload（_http_json 用同一套规范 JSON）。
+        self.last_body = built["body"]
+        self.last_body_hash = built["body_hash"]
+        self.renderer_version = built["renderer_version"]
         raw = self.transport(
             f"{self.base_url}/chat/completions",
             {
@@ -300,7 +453,7 @@ class OpenAICompatible:
                 "Authorization": f"Bearer {self.api_key}",
                 "x-opencode-session": request.get("session") or self.session,
             },
-            payload,
+            built["payload"],
         )
         try:
             message = raw["choices"][0]["message"]
@@ -314,9 +467,17 @@ class OpenAICompatible:
                 args = json.loads(fn.get("arguments") or "{}")
             except json.JSONDecodeError as exc:
                 raise ProviderError(f"工具参数不是 JSON：{fn.get('arguments')}") from exc
-            return _tool(fn["name"], args, say=message.get("content") or "",
-                         tokens=usage["tokens"], unc=0.2)
-        return _final(message.get("content") or "", tokens=usage["tokens"], unc=0.2)
+            response = _tool(fn["name"], args, say=message.get("content") or "",
+                             tokens=usage["tokens"], unc=0.2)
+        else:
+            response = _final(message.get("content") or "", tokens=usage["tokens"], unc=0.2)
+        # 截断／重塑不静默：交回 engine 落账（CTX-03），调用方接口不变。
+        response["dropped_history"] = built["dropped_history"]
+        response["history_total"] = built["history_total"]
+        response["history_kept"] = built["history_kept"]
+        response["reshaped"] = built["reshaped"]
+        response["renderer_version"] = built["renderer_version"]
+        return response
 
 
 PROVIDERS = {

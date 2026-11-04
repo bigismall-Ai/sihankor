@@ -11,6 +11,7 @@ fix_bug 计划（git 版）：
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -23,7 +24,7 @@ from .canon import canonical_json, sha16
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
 from .policy import load_agents, load_plan
-from .providers import make_provider
+from .providers import make_provider, render_request, renderer_version as provider_renderer_version
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
@@ -135,6 +136,11 @@ def _git(cwd: Path, *args: str) -> str:
     return proc.stdout.strip()
 
 
+def _is_sha256(value) -> bool:
+    return (isinstance(value, str) and len(value) == 64
+            and all(ch in "0123456789abcdefABCDEF" for ch in value))
+
+
 class Engine:
     def __init__(self, root: Path, agents_path: Path | None = None,
                  plans_path: Path | None = None, demo_src: Path | None = None,
@@ -183,7 +189,7 @@ class Engine:
             "base_commit": base, "branch": branch, "arm": arm,
         }
         if ctx:                                  # C3 实验臂显式开；旧臂原样（无 ctx_schema）
-            opened["ctx_schema"] = "ctx@1"
+            opened["ctx_schema"] = "ctx@2"       # 批 1b：ctx@2＝CTX-17 所见即所哈希
         ledger.append("session.opened", opened)
         self.advance(sid)
         return sid
@@ -272,18 +278,26 @@ class Engine:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
         for turn in range(int(agent["max_turns"])):
-            if st.get("ctx_schema") == "ctx@1":
+            if st.get("ctx_schema") in ctxmod.CTX_SCHEMAS:
                 try:
                     built = ctxmod.assemble_for_turn(
                         agent=agent, task=st["task"], history=history,
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
-                        budget=int(agent["budget"]["context_tokens"]))
+                        budget=int(agent["budget"]["context_tokens"]),
+                        store=s.artifacts)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
                     return
                 blob = built["blob"]
                 ctx_ref = s.artifacts.put(blob)
+                # CTX-17：先把**最终要交给模型的 request**（含版本与引用指针）定稿，
+                # 再记它的全宽 sha256；原文进物件库，账上只记指纹与引用。
+                # 顺序有讲究：ctx_ref 是 blob 的摘要而 blob 不引用 payload，故无环。
+                request = dict(built["request"])
+                request["ctx_version"] = blob["ctx_version"]
+                request["ctx_ref"] = ctx_ref
+                seal = ctxmod.seal_payload(s.artifacts, request)
                 ctx_ev = s.ledger.append("context.assembled", {
                     "actor": agent["id"], "turn": turn, "step": step["id"],
                     "ctx_version": blob["ctx_version"], "ctx_ref": ctx_ref,
@@ -291,10 +305,11 @@ class Engine:
                     "estimator": blob["estimator"], "tokens": blob["tokens"],
                     "budget": blob["budget"], "sections": blob["sections"],
                     "dropped": blob["dropped"], "stale": [],
+                    # 批 3：装配单留档（plan_ref 指原文，plan_hash 是它的全宽 sha256），
+                    # 供 `sih replay-check` 重跑装配比对——只证请求可复现，不证输出可复现。
+                    "plan_ref": built["plan_ref"], "plan_hash": built["plan_hash"],
+                    **seal,
                 })
-                request = dict(built["request"])
-                request["ctx_version"] = blob["ctx_version"]
-                request["ctx_ref"] = ctx_ref
                 response = gw.model_call(agent["id"], turn, provider, request,
                                          ctx=ctx_ev["payload"])
             else:
@@ -310,6 +325,9 @@ class Engine:
                 response = gw.model_call(agent["id"], turn, provider, request,
                                          ctx={"tokens": estimate,
                                               "token_source": "estimate"})
+
+            # 批 2a：把**真正发出去的 HTTP body**连同截断账交给会话账本。
+            self._record_rendered(s, agent, step, turn, provider, response)
 
             if response.get("action") == "tool":
                 result = gw.invoke(agent["id"], response["tool"], response.get("args", {}),
@@ -337,6 +355,42 @@ class Engine:
                 return
         s.ledger.append("task.failed", {
             "rule": "AGT-07", "reason": f"{agent['id']} 超过最大轮数",
+        })
+
+    def _record_rendered(self, s: Session, agent: dict, step: dict, turn: int,
+                         provider, response: dict) -> None:
+        """body 入物件库＋落 `model.rendered`（CTX-17／CTX-03）。
+
+        为什么是配对事件而不是塞进 `model.requested`：网关在**调用模型之前**就落
+        `model.requested`（gateway.py：预算须事前拦），那时 body 还不存在；
+        `gateway.py` 不在批 2a 允许改动面。故 body 面落成紧邻的配对事件
+        （同 actor／turn／step），与 `model.requested` 合读即得完整请求面。
+        剧本演员不发 HTTP body（无 `last_body`），不落此事件。
+        """
+        body = getattr(provider, "last_body", "")
+        body_hash = getattr(provider, "last_body_hash", "")
+        if not isinstance(body, str) or not body or not body_hash:
+            return
+        try:
+            payload = json.loads(body)
+        except json.JSONDecodeError as exc:
+            raise EngineError(f"HTTP body 不是 JSON：{exc}") from exc
+        # 写入口即自检：物件库取回再规范序列化，必须与发出去的字节逐字相同。
+        body_ref = s.artifacts.put(payload)
+        if canonical_json(s.artifacts.get(body_ref)) != body:
+            raise EngineError("HTTP body 入库后规范形变了（CTX-17：不记对不上的指纹）")
+        if hashlib.sha256(body.encode("utf-8")).hexdigest() != body_hash:
+            raise EngineError("端口自报的 body_hash 与 body 重算不符（CTX-17）")
+        dropped = response.get("dropped_history") or {}
+        s.ledger.append("model.rendered", {
+            "actor": agent["id"], "turn": turn, "step": step["id"],
+            "body_hash": body_hash, "body_ref": body_ref,
+            "renderer_version": str(getattr(provider, "renderer_version", "")),
+            "dropped_history": int(dropped.get("count", 0)),
+            "dropped_out_hashes": [str(x) for x in (dropped.get("out_hashes") or [])],
+            "history_total": int(response.get("history_total", 0)),
+            "history_kept": int(response.get("history_kept", 0)),
+            "reshaped": bool(response.get("reshaped", False)),
         })
 
     def _on_final(self, s: Session, st: dict, step: dict, agent: dict,
@@ -469,6 +523,98 @@ class Engine:
         return fold(s)
 
     # ---- 重放与体检 ----
+    def _render_problems(self, session: Session) -> list[str]:
+        """`model.rendered` 复核（CTX-17 所见即所哈希／CTX-03 丢弃留痕）。
+
+        三道：
+          1. body 物件可取、规范形重算 sha256 等于账上 64 位指纹（账只是引用，原文在物件库）；
+          2. 截断记账可复算：`history_total - history_kept` 必须等于 `dropped_history`，
+             真截了却记 0 即红（静默截断）；`dropped_out_hashes` 长度须与计数一致；
+          3. 与 request 的绑定：同 renderer_version 时按存储的原 request 重渲染，
+             body_hash 必须对得上——只改 body 再重算 body_hash 也会在这里被抓住。
+             跨版本（提示词／模板已改）不重渲染，只做 1、2 两道（旧账不按新消息形判伪造）。
+        """
+        problems: list[str] = []
+        events = session.ledger.events
+        requested: dict[tuple, dict] = {}
+        assembled: dict[tuple, dict] = {}
+        for ev in events:
+            p = ev["payload"]
+            # 配对口径同网关：`model.requested` 只记 actor／turn（无 step），故同键。
+            key = (p.get("actor"), p.get("turn"))
+            if ev["type"] == "model.requested":
+                requested.setdefault(key, p)
+            elif ev["type"] == "context.assembled":
+                assembled.setdefault(key, p)
+        current = provider_renderer_version()
+        for i, ev in enumerate(events):
+            if ev["type"] != "model.rendered":
+                continue
+            p = ev["payload"]
+            key = (p.get("actor"), p.get("turn"))
+            if key not in requested:
+                problems.append(f"#{i} model.rendered 无配对 model.requested"
+                                f"（{key[0]} t{key[1]}）")
+            body_hash = p.get("body_hash")
+            ref = p.get("body_ref")
+            if not _is_sha256(body_hash):
+                problems.append(f"#{i} body_hash 不是 64 位十六进制（CTX-17 所见即所哈希）")
+                continue
+            if not isinstance(ref, str) or not ref.strip():
+                problems.append(f"#{i} 缺 body_ref（CTX-17：HTTP body 原文须可重算）")
+                continue
+            ver = p.get("renderer_version")
+            if not (isinstance(ver, str) and len(ver) == 16
+                    and all(c in "0123456789abcdefABCDEF" for c in ver)):
+                problems.append(f"#{i} renderer_version 不是 16 位十六进制（CTX-17：版本须可读）")
+                continue
+            try:
+                obj = session.artifacts.get(ref)
+            except Exception as exc:  # noqa: BLE001 — 取不到／被改都在这里红
+                problems.append(f"#{i} body_ref 取不到原文：{exc}（CTX-17：重算不了即红）")
+                continue
+            actual = hashlib.sha256(canonical_json(obj).encode("utf-8")).hexdigest()
+            if actual != str(body_hash).lower():
+                problems.append(f"#{i} 账上 body_hash 与物件重算不符：记 {body_hash}，"
+                                f"算 {actual}（CTX-17 所见即所哈希）")
+                continue
+            total, kept = p.get("history_total"), p.get("history_kept")
+            dropped = p.get("dropped_history")
+            hashes = p.get("dropped_out_hashes", [])
+            if not all(isinstance(x, int) for x in (total, kept, dropped)):
+                problems.append(f"#{i} 截断记账字段缺失或不是整数（CTX-03 丢弃留痕）")
+            else:
+                expected = max(0, total - kept)
+                if expected and dropped != expected:
+                    problems.append(f"#{i} 历史 {total} 条只留 {kept} 条，应记丢 "
+                                    f"{expected} 条，账上 {dropped}（CTX-03 丢弃留痕）")
+                if expected and dropped == 0:
+                    problems.append(f"#{i} 历史被截 {expected} 条却记 dropped_history=0"
+                                    f"（CTX-03：静默截断）")
+                if isinstance(hashes, list) and len(hashes) != dropped:
+                    problems.append(f"#{i} dropped_out_hashes 长度 {len(hashes)} 与 "
+                                    f"dropped_history {dropped} 不符（CTX-03：截断账不可数）")
+            if ver != current:
+                continue                 # 跨版本：只验物件自洽，不拿新消息形判旧账
+            ctxp = assembled.get(key)
+            if not ctxp or not ctxp.get("payload_ref"):
+                continue
+            try:
+                stored_request = session.artifacts.get(ctxp["payload_ref"])
+            except Exception:            # 取不到 request：台账复核那侧已红，不重复报
+                continue
+            if not isinstance(stored_request, dict):
+                continue
+            try:
+                rebuilt = render_request(stored_request, str(obj.get("model", "")))
+            except Exception as exc:  # noqa: BLE001 — 原文坏了也必须报红，不许崩掉体检
+                problems.append(f"#{i} 无法按账上 request 重渲染：{exc}（CTX-17）")
+                continue
+            if rebuilt["body_hash"] != str(body_hash).lower():
+                problems.append(f"#{i} 按账上 request 重渲染的 body 与 body_hash 不符"
+                                f"（CTX-17：所见非所记）")
+        return problems
+
     def replay(self, sid: str) -> dict:
         s = self.session(sid)
         ok = s.ledger.verify()
@@ -487,7 +633,11 @@ class Engine:
                     ok = False
                     problems.append(f"补丁物件缺失/不符：{exc}")
         budgets = {name: int(a["budget"]["tokens"]) for name, a in self.agents.items()}
+        # 批 1a 补洞：**每个会话都进 ctx 复核**，取消「账上零 ctx 痕迹＝旧臂」分流。
+        # 旧臂缺 ctx_schema 一律红；唯一放行口是 verify_session 里的显式白名单
+        # （逐 session id ＋整本账 sha256，且条目带非空 why）。
         problems += ctxmod.verify_session(s, budgets)
+        problems += self._render_problems(s)       # 批 2a：HTTP body 面（CTX-17／CTX-03）
         if problems:
             ok = False
         text = (s.dir / "ledger.ndjson").read_text(encoding="utf-8")
