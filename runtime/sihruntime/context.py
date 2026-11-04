@@ -52,7 +52,10 @@ POINTER_PREVIEW = 600    # 指针卡预览字数：须逐字截自 ref 原文（
 # ctx@1＝已知旧格式，但**不再无条件放行**（批 1b 补洞）：它与不认识的 schema 同待遇，
 # 只能走显式旧账白名单（session id ＋ 整本账 sha256）——否则「把 schema 改回 ctx@1
 # 再重算哈希链」就是一条正门，CTX-17 等于没装（BATCH1B-VERIFY 攻击 1）。
-CTX_SCHEMAS = ("ctx@1", "ctx@2")
+# none＝批 4A 开工声明：**本单故意不用上下文**（`Engine.create(ctx=False)` 落此值）。
+# 它与「缺字段」不是一回事：缺字段＝记录被抹／判不了，仍红；none＝有声明，
+# 只要求账上没有装配面（context.assembled／model.rendered），出现即自相矛盾。
+CTX_SCHEMAS = ("none", "ctx@1", "ctx@2")
 
 # 旧账白名单的指路环境变量。缺省不在场＝名单为空＝不放行（fail-closed）。
 LEGACY_WHITELIST_ENV = "SIH_CTX_LEGACY_WHITELIST"
@@ -497,8 +500,32 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
 REPLAY_LAYER = "assembler-product"
 REPLAY_BOUNDARY = ("本命令只证明『我们发出去的请求可复现』，不证明模型输出可复现；"
                    "模型回答不参与装配指纹比对。")
-ANSWER_NOTE = ("运行时账上只记模型的 response_hash（16 位）／action／tokens，不存回答原文；"
-               "故回答面只核『记录自洽＋与请求配对』，不参与装配指纹比对。")
+ANSWER_NOTE = ("运行时把模型回答正文存入会话物件库（`response_ref`），账上同时记全宽 "
+               "`response_sha256`；回答面核『记录自洽＋与请求配对＋原文可重算』，"
+               "不参与装配指纹比对。旧账无 `response_ref` 的不追（报告里单列）。")
+NOT_APPLICABLE_NOTE = "本单未启用上下文，无法检查装配面。"
+
+
+def _answer_record_problems(events, turn: int | None) -> tuple[int, list[str]]:
+    """回答记录面：只核「记录自洽＋与请求配对」，不碰装配指纹（批 3 口径）。"""
+    count = 0
+    problems: list[str] = []
+    requested_keys = {(ev["payload"].get("actor"), int(ev["payload"].get("turn", -1)))
+                      for ev in events if ev["type"] == "model.requested"}
+    for i, ev in enumerate(events):
+        if ev["type"] != "model.responded":
+            continue
+        p = ev["payload"]
+        if turn is not None and int(p.get("turn", -1)) != int(turn):
+            continue
+        count += 1
+        key = (p.get("actor"), int(p.get("turn", -1)))
+        if key not in requested_keys:
+            problems.append(f"#{i} model.responded 无配对 model.requested（回答记录不自洽）")
+        if not _valid_hex(p.get("response_hash"), 16):
+            problems.append(f"#{i} model.responded 缺 response_hash 或不是 16 位十六进制"
+                            f"（回答记录不自洽）")
+    return count, problems
 
 
 def replay_check(session, turn: int | None = None) -> dict:
@@ -524,6 +551,8 @@ def replay_check(session, turn: int | None = None) -> dict:
         rows = [(i, p) for i, p in rows if int(p.get("turn", -1)) == int(turn)]
     report = {
         "ok": True,
+        "applicable": True,
+        "ctx_schema": None,
         "layer": REPLAY_LAYER,
         "boundary": REPLAY_BOUNDARY,
         "answer_note": ANSWER_NOTE,
@@ -531,6 +560,19 @@ def replay_check(session, turn: int | None = None) -> dict:
         "turns": [],
         "problems": [],
     }
+    opened = next((ev for ev in events if ev["type"] == "session.opened"), None)
+    schema = opened["payload"].get("ctx_schema") if opened else None
+    report["ctx_schema"] = schema
+    if schema == "none":
+        # 批 4A：none 会话没有装配面可查——如实说「不适用」，不拿「没装」当红。
+        report["applicable"] = False
+        report["layer"] = "not-applicable"
+        report["boundary"] = NOT_APPLICABLE_NOTE
+        count, problems = _answer_record_problems(events, turn)
+        report["answers_checked"] = count
+        report["problems"] += problems
+        report["ok"] = not report["problems"]
+        return report
     if not rows:
         where = f" t{turn}" if turn is not None else ""
         report["ok"] = False
@@ -645,23 +687,9 @@ def replay_check(session, turn: int | None = None) -> dict:
         report["turns"].append(rec)
 
     # 模型回答面：只核「记录自洽＋与请求配对」，不参与装配指纹比对。
-    requested_keys = {(ev["payload"].get("actor"), int(ev["payload"].get("turn", -1)))
-                      for ev in events if ev["type"] == "model.requested"}
-    for i, ev in enumerate(events):
-        if ev["type"] != "model.responded":
-            continue
-        p = ev["payload"]
-        if turn is not None and int(p.get("turn", -1)) != int(turn):
-            continue
-        report["answers_checked"] += 1
-        key = (p.get("actor"), int(p.get("turn", -1)))
-        if key not in requested_keys:
-            report["problems"].append(
-                f"#{i} model.responded 无配对 model.requested（回答记录不自洽）")
-        if not _valid_hex(p.get("response_hash"), 16):
-            report["problems"].append(
-                f"#{i} model.responded 缺 response_hash 或不是 16 位十六进制"
-                f"（回答记录不自洽）")
+    count, problems = _answer_record_problems(events, turn)
+    report["answers_checked"] = count
+    report["problems"] += problems
 
     report["ok"] = not report["problems"]
     return report
@@ -805,6 +833,70 @@ def legacy_exempt(session, entries: list[dict]) -> bool:
     return False
 
 
+def answer_audit(session) -> tuple[list[str], list[int]]:
+    """回答留底复核（批 4A）：有 `response_ref` 就取回原文重算全宽 sha256。
+
+    返回 `(problems, legacy_rows)`：
+
+    - `problems`：物件取不回／被改、`response_sha256` 形状不合或与原文重算不符、
+      `model.answered` 无配对 `model.responded`——一律红（不算「缺失即跳过」）；
+    - `legacy_rows`：`model.responded` 找不到同 `(actor, turn)` 的 `model.answered`
+      的行号——这是**批 4A 之前的旧账**（当时只记 16 位 `response_hash`）。
+      旧账不追红，但必须列进报告，不能悄悄当「已核过」。
+
+    口径与 CTX-17 同源：物件库是内容寻址（`sha16` 文件名），本函数再按账上全宽
+    `response_sha256` 复算一遍——两把尺子都过才算留底成立。
+    """
+    events = session.ledger.events
+    problems: list[str] = []
+    legacy_rows: list[int] = []
+    answered: set[tuple] = set()
+    for ev in events:
+        p = ev["payload"]
+        if ev["type"] == "model.answered" and isinstance(p.get("response_ref"), str) \
+                and p.get("response_ref").strip():
+            answered.add((p.get("actor"), int(p.get("turn", -1))))
+    responded: set[tuple] = set()
+    for i, ev in enumerate(events):
+        p = ev["payload"]
+        if ev["type"] == "model.responded":
+            key = (p.get("actor"), int(p.get("turn", -1)))
+            responded.add(key)
+            if key not in answered:
+                legacy_rows.append(i)
+            continue
+        if "response_ref" not in p:
+            continue                        # 非回答事件，不管
+        if ev["type"] != "model.answered":
+            problems.append(f"#{i} {ev['type']} 带了 response_ref 却不是回答留底事件"
+                            f"（批 4A：回答面只认 model.answered）")
+            continue
+        key = (p.get("actor"), int(p.get("turn", -1)))
+        if key not in responded:
+            problems.append(f"#{i} model.answered 无配对 model.responded"
+                            f"（{key[0]} t{key[1]}；回答记录不自洽）")
+        recorded = p.get("response_sha256")
+        if not _valid_sha256(recorded):
+            problems.append(f"#{i} 回答留底缺 response_sha256 或不是 64 位十六进制"
+                            f"（批 4A：回答原文须可重算）")
+            continue
+        ref = p.get("response_ref")
+        if not isinstance(ref, str) or not ref.strip():
+            problems.append(f"#{i} 回答留底缺 response_ref（批 4A：原文须可重算）")
+            continue
+        try:
+            obj = session.artifacts.get(ref)
+        except Exception as exc:  # noqa: BLE001 — 取不到／被改都在这里红
+            problems.append(f"#{i} response_ref 取不到回答原文：{exc}"
+                            f"（批 4A：回答留底缺失或被改）")
+            continue
+        actual = hashlib.sha256(canonical_json(obj).encode("utf-8")).hexdigest()
+        if actual != str(recorded).lower():
+            problems.append(f"#{i} 账上 response_sha256 与回答物件重算不符："
+                            f"记 {recorded}，算 {actual}（批 4A：回答被改）")
+    return problems, legacy_rows
+
+
 def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
     """ctx 账本复核（RUL context-ledger §三）：空列表＝过。
 
@@ -836,6 +928,19 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
         return ["账本无开启事件，无法判定 schema（不豁免）"]
     ctx_evs = [e for e in events if e["type"] == "context.assembled"]
     schema = opened["payload"].get("ctx_schema")
+    if schema == "none":
+        # 批 4A：none 是**显式声明**（本单故意不用上下文），不是「判不了」。
+        # 只核一件事：声明与账面相不矛盾——账上零装配面即绿（不适用），
+        # 出现 context.assembled／model.rendered 即红（声明说不用，账上却装了）。
+        assembly = [e["type"] for e in events
+                    if e["type"] in ("context.assembled", "model.rendered")]
+        problems = []
+        if assembly:
+            kinds = "、".join(sorted(set(assembly)))
+            problems.append(f"ctx_schema='none' 声明本单未启用上下文，账上却出现 "
+                            f"{len(assembly)} 条装配面事件（{kinds}；自相矛盾）")
+        problems += answer_audit(session)[0]
+        return problems
     legacy_only = False
     if schema == "ctx@1":
         # 批 1b 补洞：旧格式不是豁免牌。降级改链后整本账哈希必变，白名单必然失配。
@@ -938,4 +1043,6 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
         cap = int(agent_budgets.get(actor, 0))
         if cap and used > cap:
             problems.append(f"{actor} 花费 {used} 超 token 预算 {cap}（AGT-06／CTX-10）")
+    # 批 4A：回答留底复核（有 response_ref 就必须能取回并重算；旧账无字段只列不追）。
+    problems += answer_audit(session)[0]
     return problems

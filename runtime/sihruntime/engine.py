@@ -188,8 +188,10 @@ class Engine:
             "task": task, "plan": plan_id, "source": str(src),
             "base_commit": base, "branch": branch, "arm": arm,
         }
-        if ctx:                                  # C3 实验臂显式开；旧臂原样（无 ctx_schema）
-            opened["ctx_schema"] = "ctx@2"       # 批 1b：ctx@2＝CTX-17 所见即所哈希
+        # 批 4A 开工声明：ctx=True 落 ctx@2；ctx=False 也**必须落 "none"**——
+        # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。
+        # 缺字段仍然红（verify_session 不认），只有显式 none 才走「不适用」。
+        opened["ctx_schema"] = "ctx@2" if ctx else "none"
         ledger.append("session.opened", opened)
         self.advance(sid)
         return sid
@@ -278,7 +280,7 @@ class Engine:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
         for turn in range(int(agent["max_turns"])):
-            if st.get("ctx_schema") in ctxmod.CTX_SCHEMAS:
+            if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                 try:
                     built = ctxmod.assemble_for_turn(
                         agent=agent, task=st["task"], history=history,
@@ -326,8 +328,14 @@ class Engine:
                                          ctx={"tokens": estimate,
                                               "token_source": "estimate"})
 
+            # 批 4A：模型回答正文入物件库，账上记 response_ref＋全宽 response_sha256。
+            self._record_answer(s, agent, step, turn, response)
+
             # 批 2a：把**真正发出去的 HTTP body**连同截断账交给会话账本。
-            self._record_rendered(s, agent, step, turn, provider, response)
+            # 批 4A：body 面只属 ctx@2（none 会话不落 model.rendered，否则会被
+            # verify_session 判成「声明不用、账上却装了」的自相矛盾）。
+            if st.get("ctx_schema") == "ctx@2":
+                self._record_rendered(s, agent, step, turn, provider, response)
 
             if response.get("action") == "tool":
                 result = gw.invoke(agent["id"], response["tool"], response.get("args", {}),
@@ -355,6 +363,34 @@ class Engine:
                 return
         s.ledger.append("task.failed", {
             "rule": "AGT-07", "reason": f"{agent['id']} 超过最大轮数",
+        })
+
+    def _record_answer(self, s: Session, agent: dict, step: dict, turn: int,
+                       response: dict) -> None:
+        """把模型回答正文存入会话物件库，账上记 `response_ref` 与全宽 `response_sha256`。
+
+        为什么不在 `gateway.model_call` 里顺手做：`gateway.py` 不在批 4A 允许改动面。
+        故回答留底落成紧邻 `model.responded` 的配对事件 `model.answered`（同
+        actor／turn／step）：旧 16 位 `response_hash` 原样留在 `model.responded`，
+        新全宽指纹与原文指针在 `model.answered`——旧读者不受影响，新复核有原文可算。
+
+        写入口即自检（fail-closed）：入库再取回，规范形必须与回答原文逐字相同；
+        对不上就抛 EngineError，不许记一个「复核时必然对不上」的指针。
+        """
+        text = canonical_json(response)
+        ref = s.artifacts.put(response)
+        try:
+            back = canonical_json(s.artifacts.get(ref))
+        except Exception as exc:  # noqa: BLE001 — 取不回即拒记
+            raise EngineError(f"回答原文入库后取不回：{exc}（批 4A：不记对不上的指纹）") from exc
+        if back != text:
+            raise EngineError("回答原文入库后规范形变了（批 4A：不留对不上的指纹）")
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        s.ledger.append("model.answered", {
+            "actor": agent["id"], "turn": turn, "step": step["id"],
+            "response_ref": ref, "response_sha256": digest,
+            # 旧 16 位口径兼容：与 model.responded.response_hash 同源（同一序列化前 16 位）。
+            "response_hash": digest[:16],
         })
 
     def _record_rendered(self, s: Session, agent: dict, step: dict, turn: int,
@@ -619,6 +655,8 @@ class Engine:
         s = self.session(sid)
         ok = s.ledger.verify()
         problems = [] if ok else ["哈希链对不上"]
+        opened = next((ev for ev in s.ledger.events if ev["type"] == "session.opened"), None)
+        schema = opened["payload"].get("ctx_schema") if opened else None
         for ev in s.ledger.events:
             if ev["type"] == "tool.returned":
                 try:
@@ -637,7 +675,15 @@ class Engine:
         # 旧臂缺 ctx_schema 一律红；唯一放行口是 verify_session 里的显式白名单
         # （逐 session id ＋整本账 sha256，且条目带非空 why）。
         problems += ctxmod.verify_session(s, budgets)
-        problems += self._render_problems(s)       # 批 2a：HTTP body 面（CTX-17／CTX-03）
+        # 批 4A：none 会话的装配面「不适用」，body 面亦无（_record_rendered 只跑 ctx@2）；
+        # 其余 schema 照旧核 HTTP body 面（CTX-17／CTX-03）。
+        ctx_note = ""
+        if schema == "none":
+            ctx_note = "不适用（本单未启用上下文）"
+        else:
+            problems += self._render_problems(s)
+        # 旧账（批 4A 之前只记 16 位 response_hash）不追红，但列进报告。
+        _, answers_without_ref = ctxmod.answer_audit(s)
         if problems:
             ok = False
         text = (s.dir / "ledger.ndjson").read_text(encoding="utf-8")
@@ -650,4 +696,6 @@ class Engine:
             ok = False
             problems.append(f"折叠失败：{exc}")
         return {"ok": ok, "events": len(s.ledger.events), "head": s.ledger.head,
+                "ctx_schema": schema, "ctx_applicable": schema != "none",
+                "ctx_note": ctx_note, "answers_without_ref": answers_without_ref,
                 "problems": problems}

@@ -212,6 +212,10 @@ def cmd_replay(args) -> int:
     result = eng.replay(args.session)
     print(f"重放 {args.session}：{'绿' if result['ok'] else '红'}  "
           f"{result['events']} 事件  头 {result['head']}")
+    if result.get("ctx_note"):
+        print(f"  上下文面：{result['ctx_note']}")
+    for idx in result.get("answers_without_ref") or []:
+        print(f"  旧账回答 #{idx} 无 response_ref（批 4A 之前只记 16 位；不追）")
     for problem in result["problems"]:
         print("  - " + problem)
     _emit("ok" if result["ok"] else "red", result)
@@ -232,9 +236,12 @@ def cmd_replay_check(args) -> int:
     if args.turn is not None:
         head += f"  t{args.turn}"
     print(f"{head}：{'绿' if report['ok'] else '红'}")
-    print("  比对层：产物层＝装配产物（ctx blob：sections／dropped／tokens／kinds_version）；"
-          "账上 payload_hash 记的是外层请求层（request＋ctx_version＋ctx_ref），"
-          "本命令取原文重算，并把请求里的 ctx_ref 绑回重跑产物。")
+    if report.get("applicable") is False:
+        print("  装配面：不适用（本单未启用上下文）")
+    else:
+        print("  比对层：产物层＝装配产物（ctx blob：sections／dropped／tokens／kinds_version）；"
+              "账上 payload_hash 记的是外层请求层（request＋ctx_version＋ctx_ref），"
+              "本命令取原文重算，并把请求里的 ctx_ref 绑回重跑产物。")
     for rec in report["turns"]:
         if "ctx_ref_rerun" in rec:
             print(f"  轮 t{rec['turn']} {rec['actor']}  产物 {rec['ctx_ref_rerun']}"
@@ -291,7 +298,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--task", help="要干的活")
     p.add_argument("--source", help="源头 git 仓（默认 .playground/repo）")
     p.add_argument("--arm", default="D", choices=["B", "C", "D"], help="治理臂")
-    p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@1；C3 实验臂用）")
+    p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@2；不开也落 ctx_schema=none）")
     p.add_argument("--session")
     p.set_defaults(func=cmd_run)
 

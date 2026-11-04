@@ -391,22 +391,24 @@ class ContextLedger(unittest.TestCase):
             self.assertGreater(spend, 0)
             self.assertTrue(eng.replay(sess.dir.name)["ok"])
 
-    def test_default_arm_without_ctx_is_red(self):
-        """旧臂（不显式开 ctx）不再被分流豁免：账上无 ctx 事件，replay 必红。
+    def test_default_arm_without_ctx_not_applicable(self):
+        """批 4A：不开 ctx 也落 `ctx_schema="none"`——装配面「不适用」判绿。
 
-        批 1a 补洞后，`engine.replay` 对每个会话都调 `verify_session`；旧账缺
-        `ctx_schema` 只能走白名单（本测试不设白名单，即红）。口径迁移自原
-        `test_default_arm_has_no_ctx_events`——该测试的「旧臂原样」前提已废止。
+        与「缺 ctx_schema」分开：故意不用（none）＝有声明、绿；
+        记录被抹（缺字段）＝判不了、红。旧口径「零 ctx 痕迹必红」本测试已迁移。
         """
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
             sid = eng.create("修复 add 函数", arm="C")
             sess = eng.session(sid)
+            self.assertEqual(sess.ledger.events[0]["payload"].get("ctx_schema"), "none",
+                             "不开 ctx 也必须留下开工声明")
             self.assertFalse(any(e["type"] == "context.assembled" for e in sess.ledger.events))
             res = eng.replay(sid)
-            self.assertFalse(res["ok"], "旧臂无 ctx_schema，未登记白名单必须红")
-            self.assertTrue(any("不认识" in x for x in res["problems"]), res["problems"])
+            self.assertTrue(res["ok"], res["problems"])
+            self.assertFalse(res["ctx_applicable"])
+            self.assertIn("不适用（本单未启用上下文）", res["ctx_note"])
 
     def test_missing_ctx_event_red(self):
         with tempfile.TemporaryDirectory() as tmp:
