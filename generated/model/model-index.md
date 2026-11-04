@@ -1,4 +1,4 @@
-<!-- source: ledger@00351121079747f7 -->
+<!-- source: ledger@d905dda1b6c8f360 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -48,6 +48,7 @@
 - CTX-14｜预算双面｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))`｜人话：预算既不可越，也必须声明。｜公理：AX-CANON-SUBSET｜回指：←M-117
 - CTX-15｜小节必有已声明种类｜alpha_normalized｜`selected(s, t) → declared(kind_of(s))`｜人话：进上下文的小节必须有已声明的种类。｜公理：AX-CANON-SUBSET｜回指：←M-118
 - CTX-16｜单元预算与指针｜alpha_normalized｜`(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))`｜人话：单个输入点超预算就转指针，不许独占上下文。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-119
+- CTX-17｜所见即所哈希｜alpha_normalized｜`payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))`｜人话：账上记的指纹，就是模型当时看到的原文的哈希。｜公理：AX-HASH｜回指：←M-163
 - EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097

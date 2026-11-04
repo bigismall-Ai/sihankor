@@ -120,3 +120,11 @@ expression = "(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens
 gloss = "单个输入点超预算就转指针，不许独占上下文。"
 derived_from = ["CTX-02"]
 axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-17"
+semantic_label = "所见即所哈希"
+expression = "payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))"
+gloss = "账上记的指纹，就是模型当时看到的原文的哈希。"
+derived_from = ["CTX-04"]
+axiom_context = ["AX-HASH"]

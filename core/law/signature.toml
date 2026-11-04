@@ -3056,3 +3056,40 @@ role = "primitive"
 type = ""
 term = ""
 note = "通道 c 的产出直触执行平面（收口所禁）。"
+
+# —— 上下文族（CTX-17 所见即所哈希；批 1b 法层）——
+# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
+# recorded 与既有 ctx_recorded 不同名不同义（后者只说上下文已入账，本名说指纹已记账）。
+
+[[symbol]]
+name = "payload_hash"
+kind = "function"
+arity = 2
+defined_in = "CTX-17"
+status = "proposed"
+role = "defined"
+type = ""
+term = "payload-hash"
+note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
+
+[[symbol]]
+name = "payload"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理某轮实际看到的原文（二元：代理、轮次）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "recorded"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本已记下该载荷指纹（三元：代理、轮次、指纹）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；与 ctx_recorded 不同名不同义。"

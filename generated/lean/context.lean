@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 16 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 17 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -57,9 +57,12 @@ axiom kind_of : U → U
 axiom logged : U → Prop
 axiom u_match : U → U → Prop  -- 原 match
 axiom original : U → U
+axiom payload : U → U → U
+axiom payload_hash : U → U → U
 axiom pointer : U → Prop
 axiom producer : U → U
 axiom query : U → U → Prop
+axiom recorded : U → U → U → Prop
 axiom ref : U → U
 axiom resolvable : U → Prop
 axiom u_section : U → U → U  -- 原 section
@@ -161,3 +164,7 @@ axiom F_CTX_15 (s t : U) : ((selected s t) → (declared (kind_of s)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 --   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
 axiom F_CTX_16 (s : U) : (And ((inlined s) → (uLe (tokens s) (unit_budget (kind_of s)))) ((uGt (tokens s) (unit_budget (kind_of s))) → (And (pointer s) (resolvable (ref s)))))
+
+-- [CTX-17] 所见即所哈希
+--   原文：payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))
+axiom F_CTX_17 (a t : U) : (And (Eq (payload_hash a t) (hash (payload a t))) (recorded a t (payload_hash a t)))

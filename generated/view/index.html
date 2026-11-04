@@ -1,4 +1,4 @@
-<!-- source: identities@56492a4277c79754 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@6e4180f49d73fd5b template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@56492a4277c79754 template@vt:2e6b8a047864b9cf · 公式 153 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@6e4180f49d73fd5b template@vt:2e6b8a047864b9cf · 公式 154 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>153</div><div class=k>公式</div></div>
+<div class=card><div class='n '>154</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>153</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>154</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -192,6 +192,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-14'><td><code>CTX-14</code></td><td>预算双面</td><td><code>tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))</code><details><summary>人话</summary>预算既不可越，也必须声明。</details></td><td><code>si:cc364e0d5</code></td><td>✓ M-117</td><td>✓ C-CTX-14-a、C-CTX-14-b、C-CTX-14-c</td><td>←<a class=backref href="#m-M-117">M-117</a></td></tr>
 <tr id='f-CTX-15'><td><code>CTX-15</code></td><td>小节必有已声明种类</td><td><code>selected(s, t) → declared(kind_of(s))</code><details><summary>人话</summary>进上下文的小节必须有已声明的种类。</details></td><td><code>si:5a9802904</code></td><td>✓ M-118</td><td>✓ C-CTX-15-a、C-CTX-15-b、C-CTX-15-c</td><td>←<a class=backref href="#m-M-118">M-118</a></td></tr>
 <tr id='f-CTX-16'><td><code>CTX-16</code></td><td>单元预算与指针</td><td><code>(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) &gt; unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))</code><details><summary>人话</summary>单个输入点超预算就转指针，不许独占上下文。</details></td><td><code>si:84235e0a7</code></td><td>✓ M-119</td><td>✓ C-CTX-16-a、C-CTX-16-b、C-CTX-16-c</td><td>←<a class=backref href="#m-M-119">M-119</a></td></tr>
+<tr id='f-CTX-17'><td><code>CTX-17</code></td><td>所见即所哈希</td><td><code>payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))</code><details><summary>人话</summary>账上记的指纹，就是模型当时看到的原文的哈希。</details></td><td><code>si:efb3e23fc</code></td><td>✓ M-163</td><td>✓ C-CTX-17-a、C-CTX-17-b、C-CTX-17-c、C-CTX-17-d</td><td>←<a class=backref href="#m-M-163">M-163</a></td></tr>
 </table>
 <h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -371,6 +372,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-160'><td><code>M-160</code></td><td>意图假设事件族入账面第二腿（改 κ）：承诺强度一改即入账——每笔改 κ 事件在账本落一条记录，带改后 κ 值与当时状态（v5 B8「一切迁移与 κ 变更入账可重放」的 κ 腿）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-24"><code>INT-24</code></a></td><td class=muted></td></tr>
 <tr id='m-M-161'><td><code>M-161</code></td><td>意图假设事件族入账面第三腿（状态迁移）：意图迁移即入账——每笔状态迁移事件在账本落一条记录，带 κ 值与到达态；确认线越过的意图确认是迁移的一类触发（v5 B8 的迁移腿）。</td><td>意图确认、意图迁移</td><td class=ok>derived</td><td><a href="#f-INT-25"><code>INT-25</code></a></td><td class=muted></td></tr>
 <tr id='m-M-162'><td><code>M-162</code></td><td>可重放腿：假设记录的 κ 与状态不另存——两字段＝重放账本算出的读数（intent.hyp.replay.kappa／state），账本与字段漂移即红；三事件入账记录是重放原料（对表 GRA-02 血缘出自账本；v5 B8「一切迁移与 κ 变更入账可重放」的账本形）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-26"><code>INT-26</code></a></td><td class=muted></td></tr>
+<tr id='m-M-163'><td><code>M-163</code></td><td>账上记的指纹，就是模型当时看到的原文的哈希。</td><td>上下文、载荷指纹</td><td class=ok>derived</td><td><a href="#f-CTX-17"><code>CTX-17</code></a></td><td class=muted>出处：批 1b 法层（所见即所哈希）；对表 CTX-04 规范形指纹与 AGT-13 每轮只记引用。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -1132,3 +1132,11 @@ text = "可重放腿：假设记录的 κ 与状态不另存——两字段＝�
 terms = []
 disposition = "derived"
 derived_to = ["INT-26"]
+
+[[claim]]
+id = "M-163"
+text = "账上记的指纹，就是模型当时看到的原文的哈希。"
+terms = ["上下文", "载荷指纹"]
+disposition = "derived"
+derived_to = ["CTX-17"]
+note = "出处：批 1b 法层（所见即所哈希）；对表 CTX-04 规范形指纹与 AGT-13 每轮只记引用。"

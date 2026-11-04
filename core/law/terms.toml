@@ -309,3 +309,11 @@ aliases = ["subsume", "subsumes"]
 definition = "单向的包线包含：一方验收域整个落在另一方里；只可作位序，不作同一性。"
 status = "proposed"
 anchor = "公开锚：序理论拟序／偏序包含（quasiorder／containment）；描述逻辑与自动定理证明里的 subsumption 同谱系。"
+
+[[term]]
+id = "payload-hash"
+cn = "载荷指纹"
+aliases = ["payload_hash", "payload hash"]
+definition = "模型一轮实际看到的原文按内容算出的哈希。"
+status = "proposed"
+anchor = "内容寻址（content addressing）：RFC 6920 ni 标识、Git／IPFS 的哈希寻址；哈希链见 Merkle 1979 与区块链所用的 hash chain。"

@@ -114,7 +114,7 @@ gate	function	1	6
 gateway	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
-hash	function	1	14	
+hash	function	1	15	
 hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
 human	predicate	2	2	NPL-10
@@ -190,6 +190,8 @@ param	predicate	1	2	ONT-16
 parseable	predicate	1	3	NPL-11
 pass_all	predicate	1	2	TID-12
 passed	predicate	1	2	
+payload	function	2	1	
+payload_hash	function	2	2	CTX-17
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plate	function	1	1	NPL-01
@@ -203,6 +205,7 @@ query	predicate	2	1
 readonly	predicate	1	3	AUD-06
 rec	function	1	1	
 recompute	function	1	2	
+recorded	predicate	3	1	
 ref	function	1	2	
 refs	function	1	2	
 reject	predicate	1	2	GRA-12

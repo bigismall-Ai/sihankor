@@ -1,0 +1,101 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-17-a"
+fact = "CTX-17"
+expected = true
+note = "同一份原文：账上记的指纹等于原文的哈希，且该指纹已记账。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "payload"
+args = ["a1", "t1"]
+value = "body-abc"
+[[case.fn]]
+name = "hash"
+args = ["body-abc"]
+value = "sha-abc"
+[[case.fn]]
+name = "payload_hash"
+args = ["a1", "t1"]
+value = "sha-abc"
+[[case.fn]]
+name = "recorded"
+args = ["a1", "t1", "sha-abc"]
+value = true
+
+[[case]]
+id = "C-CTX-17-b"
+fact = "CTX-17"
+expected = true
+note = "换了一份原文：指纹随原文变，账上记的仍是这份原文的哈希。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "payload"
+args = ["a1", "t1"]
+value = "body-xyz"
+[[case.fn]]
+name = "hash"
+args = ["body-xyz"]
+value = "sha-xyz"
+[[case.fn]]
+name = "payload_hash"
+args = ["a1", "t1"]
+value = "sha-xyz"
+[[case.fn]]
+name = "recorded"
+args = ["a1", "t1", "sha-xyz"]
+value = true
+
+[[case]]
+id = "C-CTX-17-c"
+fact = "CTX-17"
+expected = false
+note = "账上记的指纹对不上原文的哈希（记的是另一份原文的指纹）。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "payload"
+args = ["a1", "t1"]
+value = "body-xyz"
+[[case.fn]]
+name = "hash"
+args = ["body-xyz"]
+value = "sha-xyz"
+[[case.fn]]
+name = "payload_hash"
+args = ["a1", "t1"]
+value = "sha-abc"
+[[case.fn]]
+name = "recorded"
+args = ["a1", "t1", "sha-abc"]
+value = true
+
+[[case]]
+id = "C-CTX-17-d"
+fact = "CTX-17"
+expected = false
+note = "指纹算对了却没记账（未记录即违）。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "payload"
+args = ["a1", "t1"]
+value = "body-abc"
+[[case.fn]]
+name = "hash"
+args = ["body-abc"]
+value = "sha-abc"
+[[case.fn]]
+name = "payload_hash"
+args = ["a1", "t1"]
+value = "sha-abc"
+[[case.fn]]
+name = "recorded"
+args = ["a1", "t1", "sha-abc"]
+value = false

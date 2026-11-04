@@ -6594,6 +6594,23 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "context",
+   "canon": "(payload_hash(a, t) = hash(payload(a, t))) ∧ recorded(a, t, payload_hash(a, t))",
+   "canon_free": "(payload_hash(qfv0, qfv1) = hash(payload(qfv0, qfv1))) ∧ recorded(qfv0, qfv1, payload_hash(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(payload_hash(a, t) = hash(payload(a, t))) ∧ recorded(a, t, payload_hash(a, t))|4779a0459396e810|si:0ce4df5c054cecf3",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-04"
+   ],
+   "expression": "payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))",
+   "fact_id": "CTX-17",
+   "identity": "si:efb3e23fcddd4438",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evidence",
    "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
    "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
@@ -8485,7 +8502,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 153,
+  "formulas": 154,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },
