@@ -15,7 +15,7 @@ charter = """你是写手。先 search 定位，再用 read_file 的 start/end �
 provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
-budget = { calls = 30, tokens = 300000 }
+budget = { calls = 30, tokens = 300000, context_tokens = 8000 }
 max_turns = 10
 
 [agent.writer_self]
@@ -26,7 +26,7 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch", "run_tests",
          "report_verdict"]
-budget = { calls = 40, tokens = 400000 }
+budget = { calls = 40, tokens = 400000, context_tokens = 8000 }
 max_turns = 12
 
 [agent.applier]
@@ -34,7 +34,7 @@ charter = "落盘员：只把已批准的补丁写进当前分支、把已批准
 provider = "scripted-writer"
 model = "demo"
 tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
-budget = { calls = 8, tokens = 100 }
+budget = { calls = 8, tokens = 100, context_tokens = 1000 }
 max_turns = 1
 
 [agent.verifier]
@@ -44,5 +44,5 @@ report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结
 provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
-budget = { calls = 20, tokens = 200000 }
+budget = { calls = 20, tokens = 200000, context_tokens = 8000 }
 max_turns = 6
