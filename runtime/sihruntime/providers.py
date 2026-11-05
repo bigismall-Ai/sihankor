@@ -34,6 +34,18 @@ TOOL_SCHEMAS = {
             "required": ["path"],
         },
     },
+    "expand": {
+        "description": "按行取回指针卡指向的原文（指针卡里有 pointer 与 total_lines）。大结果被压成指针时，用它取回需要的那几行。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "ref": {"type": "string", "description": "指针卡里的 pointer 值（artifact:...）"},
+                "start": {"type": "integer", "description": "起始行（1 起，含）"},
+                "end": {"type": "integer", "description": "结束行（含；省略＝到末尾）"},
+            },
+            "required": ["ref"],
+        },
+    },
     "search": {
         "description": "在工作目录里按字面找词",
         "parameters": {

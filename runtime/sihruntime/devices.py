@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import difflib
+import json
 import os
 import re
 import subprocess
@@ -19,11 +20,25 @@ from pathlib import Path
 
 from .canon import sha16
 
+# 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
+# 行段拿回来；但取回不许成为绕过上下文预算的后门（CTX-22 展开计费），所以单次
+# 取回有硬顶：行数与字符数两头同执，超出即截断并在返回里如实标 `truncated`。
+EXPAND_MAX_LINES = 4000
+EXPAND_MAX_CHARS = 20000
+
 PLATES: dict[str, dict] = {
     "read_file": {
         "sig": "(path, start?, end?) → Text",
         "spec": "读工作目录内一个文本文件；大文件用 1 起始的行号范围只读相关段。只读，不写。",
         "effect": False, "risk": "auto", "timeout": 5,
+    },
+    "expand": {
+        "sig": "(ref, start?, end?) → 原文行段",
+        "spec": "按行取回指针卡（artifact:<sha16>.json）里的原文；1 起行号，可省 end 表示到末尾。"
+                "单次最多 4000 行／20000 字符，超出即截断并标 truncated＋实际范围；只读，不写。",
+        "effect": False, "risk": "auto", "timeout": 5,
+        # 需要会话物件库（store）：网关分发时注入，模型入参里不许自带。
+        "store": True,
     },
     "search": {
         "sig": "(pattern, glob) → 命中列表",
@@ -120,6 +135,135 @@ def read_file(root: Path, path: str, start: int | None = None,
     return {"path": path, "text": text, "sha": sha16(text),
             "bytes": len(text.encode("utf-8")), "total_lines": len(lines),
             "ranged": False}
+
+
+def _value_text(value) -> str | None:
+    """值 → 可按行切的正文；不是文本（或空文本）就返回 None。
+
+    工具结果里的长内容常见两种装法：一个长字符串（read_file 的 `text`、
+    git_diff 的 `diff`），或一串输出行（run_tests 的 `summary`）。两种都按
+    `\n` 拼成同一份行文本，行号才对得上人看到的文件行。
+    """
+    if isinstance(value, str):
+        return value or None
+    if isinstance(value, list) and value and all(isinstance(x, str) for x in value):
+        return "\n".join(value)
+    return None
+
+
+def document_text(obj) -> tuple[str, str]:
+    """物件 →（按行可切的正文, 来源字段名）。
+
+    指针卡的「原文」是工具结果物件。真正要按行取回的通常是其中那个长文本字段，
+    所以这里机械地挑：字符串物件用它自己；字典挑**最长的文本字段**（平手按字段名
+    排序，结果可复现）；没有文本字段才退回规范 JSON。expand 与指针卡的
+    `total_lines` 共用本函数——两边口径必须同一份，否则卡上说 200 行、取回却
+    越界，模型会以为读完了。
+    """
+    if isinstance(obj, str):
+        return obj, ""
+    if isinstance(obj, dict):
+        candidates = []
+        for key in sorted(obj):
+            text = _value_text(obj[key])
+            if text is not None:
+                candidates.append((len(text), key, text))
+        if candidates:
+            _, key, text = max(candidates, key=lambda row: (row[0], row[1]))
+            return text, key
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True), ""
+
+
+_ARTIFACT_DIGEST_RE = re.compile(r"[0-9a-f]{16}")
+
+
+def _expand_digest(ref: str) -> str:
+    """指针卡 ref → 物件库摘要；形不合即拒（不让 expand 变成任意读文件的口子）。"""
+    if not isinstance(ref, str) or not ref.strip():
+        raise DeviceError("expand 缺 ref：请把指针卡里的 pointer 值（artifact:<sha16>.json）原样传回")
+    head, _, rest = ref.strip().partition(":")
+    if head != "artifact":
+        raise DeviceError(f"expand 只认 artifact:<sha16>.json（指针卡 pointer），收到 {ref!r}")
+    name = rest.strip()
+    if name.endswith(".json"):
+        name = name[:-5]
+    if not _ARTIFACT_DIGEST_RE.fullmatch(name):
+        raise DeviceError(f"expand 的 ref 形不合：{ref!r}（摘要须 16 位十六进制）")
+    return name
+
+
+def expand(root: Path, ref: str, start: int = 1, end: int | None = None,
+           *, store=None) -> dict:
+    """按行取回指针卡指向的原文（1 起行号；end 省略即到末尾）。
+
+    只从**会话物件库**取件（`Artifacts.get` 会重算哈希并核对 inode 登记），不读
+    工作区文件、不接受任意路径。单次取回受 `EXPAND_MAX_LINES`／`EXPAND_MAX_CHARS`
+    双顶约束；超顶截断，返回里标 `truncated` 与**实际** `start`／`end`，并给
+    `next_start` 供续读——取回多少次都要继续走网关、继续记调用与结果物件。
+    """
+    _ = root  # 统一设备签名：expand 只读物件库，不碰工作目录
+    if store is None:
+        raise DeviceError("expand 只能在网关内调用（需要会话物件库；无库不取件）")
+    digest = _expand_digest(ref)
+    obj = store.get(digest)                     # 取不到／被改即抛，错误原文上抛给网关留痕
+    doc, field = document_text(obj)
+    lines = doc.splitlines()
+    total = len(lines)
+
+    if isinstance(start, bool) or not isinstance(start, int):
+        try:
+            start = int(start)
+        except (TypeError, ValueError) as exc:
+            raise DeviceError(f"start 须为整数行号（1 起），收到 {start!r}") from exc
+    if start < 1:
+        raise DeviceError(f"行号越界：start={start}（行号 1 起）")
+    if total == 0:
+        raise DeviceError(f"原文没有可切的行：{ref!r}（total_lines=0）")
+    if start > total:
+        raise DeviceError(f"行号越界：start={start}，全文只有 {total} 行（要续读请从 1 起）")
+    if end is None:
+        end = total
+    else:
+        if isinstance(end, bool) or not isinstance(end, int):
+            try:
+                end = int(end)
+            except (TypeError, ValueError) as exc:
+                raise DeviceError(f"end 须为整数行号，收到 {end!r}") from exc
+        if end < start:
+            raise DeviceError(f"行号越界：end={end} 小于 start={start}")
+
+    requested_end = min(end, total)
+    last = min(requested_end, start + EXPAND_MAX_LINES - 1)
+    # 字符顶：逐行累到超顶为止（至少留一行，保证每次都能前进）。
+    chars = 0
+    cut = start
+    for no in range(start, last + 1):
+        line = lines[no - 1]
+        add = len(line) + (1 if no > start else 0)
+        if chars + add > EXPAND_MAX_CHARS and no > start:
+            break
+        chars += add
+        cut = no
+    text = "\n".join(lines[start - 1:cut])
+    truncated = cut < requested_end
+    partial = False
+    if len(text) > EXPAND_MAX_CHARS:
+        # 单行超顶的兜底：行切片本身守不住字符顶，这里硬截，并标「半行」。
+        text = text[:EXPAND_MAX_CHARS]
+        truncated, partial = True, True
+    result = {
+        "ref": ref, "start": start, "end": cut, "total_lines": total,
+        "text": text, "sha": sha16(doc), "field": field,
+        "bytes": len(text.encode("utf-8")), "truncated": truncated,
+        "requested_end": end,
+    }
+    if partial:
+        result["truncated_by"] = "chars"
+        result["partial_line"] = True
+    elif truncated:
+        result["truncated_by"] = "chars" if cut < last else "lines"
+        result["next_start"] = cut + 1
+    return result
 
 
 def search(root: Path, pattern: str, glob: str = "*.py") -> dict:
@@ -299,6 +443,7 @@ def git_rollback(root: Path, target: str) -> dict:
 
 IMPL = {
     "read_file": read_file,
+    "expand": expand,
     "search": search,
     "propose_patch": propose_patch,
     "apply_patch": apply_patch,

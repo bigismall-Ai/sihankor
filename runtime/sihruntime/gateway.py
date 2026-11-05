@@ -159,8 +159,15 @@ class Gateway:
             "turn": turn,
             "step": step,
         })
+        # 批 5：需要会话物件库的设备（expand）由网关注入 store——模型入参里自带
+        # store 一律拒（否则模型可指定任意库根读件）。
+        if plate.get("store") and "store" in args:
+            raise Reject("AGT-02", f"{tool} 的 store 由网关注入，入参不许自带")
         try:
-            result = IMPL[tool](self.workroot, **args)
+            if plate.get("store"):
+                result = IMPL[tool](self.workroot, store=self.artifacts, **args)
+            else:
+                result = IMPL[tool](self.workroot, **args)
         except Exception as exc:  # 设备报错也留痕（AGT-03）
             error = {"error": str(exc)[:300], "tool": tool, "rejected": True}
             self.ledger.append("tool.rejected", {
@@ -191,6 +198,10 @@ class Gateway:
     def _summary(tool: str, result: dict) -> dict:
         if tool == "read_file":
             return {"path": result["path"], "bytes": result["bytes"], "sha": result["sha"]}
+        if tool == "expand":
+            return {"ref": result["ref"], "start": result["start"],
+                    "end": result["end"], "total_lines": result["total_lines"],
+                    "truncated": result.get("truncated", False)}
         if tool == "search":
             return {"pattern": result["pattern"], "count": result["count"]}
         if tool == "propose_patch":

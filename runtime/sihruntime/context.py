@@ -31,7 +31,7 @@ import tomllib
 from pathlib import Path
 
 from .canon import canonical_json, sha16
-from .devices import PLATES
+from .devices import PLATES, document_text
 
 ROOT = Path(__file__).resolve().parents[2]          # sihankor/（仓根）
 LAW_MODULE = Path(os.environ.get("SIH_CONTEXT_ASSEMBLER",
@@ -472,8 +472,17 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         if card is None:
             continue                      # 整节被丢弃：模型这一轮看不到这条结果
         if card["mode"] == "pointer":
+            # 批 5：指针卡补「总行数／总字节」——模型据此知道 expand 能取到哪
+            # （行号 1 起，end 省略到末尾），不用盲猜范围。口径与 expand 同源：
+            # 都用 devices.document_text 切出的同一份正文算行数。
+            payload_full = json.dumps(item.get("result", {}), ensure_ascii=False,
+                                      sort_keys=True)
+            doc, _field = document_text(item.get("result", {}))
             payload = {"pointer": card["ref"], "size_tokens": card["size_tokens"],
-                       "preview": card.get("preview", "")}
+                       "preview": card.get("preview", ""),
+                       "total_lines": len(doc.splitlines()),
+                       "size_bytes": len(payload_full.encode("utf-8")),
+                       "expand_tool": card.get("expand_tool") or "expand"}
         else:
             payload = json.loads(card["content"])
         request_history.append({"tool": item.get("tool"), "args": item.get("args", {}),
