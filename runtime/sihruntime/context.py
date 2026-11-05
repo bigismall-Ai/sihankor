@@ -76,6 +76,62 @@ def est_tokens(text: str) -> int:
     return max(1, int(math.ceil(len(text) / 4)))
 
 
+def normalize_path(path: str, root=None) -> str:
+    """材料路径规范化（CTX-18 取数覆盖的同一把尺子）。
+
+    - 反斜杠统一成 posix 斜杠，去掉开头的 ``./``；
+    - 绝对路径按工作目录折成相对路径；越出工作目录即回空串（外部库不算材料）；
+    - ``..`` 只在本层内消，越出根即回空串。
+
+    `expand` 映射不到源文件时按 ref（``artifact:<sha16>.json``）记，本函数原样
+    保留这种非文件路径，所以「按 ref 记」也能参与同一套集合比较。
+    """
+    if not isinstance(path, str):
+        return ""
+    raw = path.strip().strip('"\'')
+    if not raw:
+        return ""
+    p = Path(raw)
+    if p.is_absolute():
+        if root is None:
+            return p.as_posix()
+        try:
+            p = p.resolve().relative_to(Path(root).resolve())
+        except (OSError, ValueError):
+            return ""
+    parts: list[str] = []
+    for part in p.as_posix().split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return ""
+            parts.pop()
+        else:
+            parts.append(part)
+    return "/".join(parts)
+
+
+def _normalized_set(paths, root=None) -> set[str]:
+    return {n for n in (normalize_path(x, root) for x in (paths or [])) if n}
+
+
+def covers_read(evidence_req, read, root=None) -> bool:
+    """CTX-18：要求读的每一条都在已读集合里（相对路径规范化后比较）。"""
+    return _normalized_set(evidence_req, root) <= _normalized_set(read, root)
+
+
+def missing_required(evidence_req, read, root=None) -> list[str]:
+    """CTX-18／19 的差集：要求读的减已读的（去重、保序、规范化）。"""
+    got = _normalized_set(read, root)
+    out: list[str] = []
+    for raw in evidence_req or []:
+        n = normalize_path(raw, root)
+        if n and n not in got and n not in out:
+            out.append(n)
+    return out
+
+
 def _assembler():
     global _MOD
     if _MOD is not None:
@@ -438,13 +494,17 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
 
 def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: str,
                       turn: int, step: str, artifacts_dir: Path,
-                      budget: int, store=None) -> dict:
+                      budget: int, store=None, notices: list[str] | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
     装配前先把**完整装配单**（task／budget／section 全量）规范 JSON 入库，返回
     `plan_ref`／`plan_hash`；`replay_check` 靠它重建「当时装的是什么」，而不是靠
     改造后的现行工牌猜。
+
+    批 7：`notices` 是运行时喂回的用户消息（如 `final.rejected` 的 missing 清单）。
+    只在非空时进 request（空表不写字段，旧账的载荷面不因本批漂移）；它不属于装配
+    单小节，但属于模型所见原文，故随 request 一起被 `payload_hash` 盖住。
     """
     if not isinstance(budget, int) or budget <= 0:
         raise ContextError(f"代理 {agent['id']} 未声明每轮上下文预算（CTX-02／CTX-14）")
@@ -501,6 +561,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                   if f"tool-def:{name}" in by_id],
         "estimate_tokens": res["used_tokens"],
     }
+    clean_notices = [str(n) for n in (notices or []) if str(n).strip()]
+    if clean_notices:
+        request["notices"] = clean_notices
     blob = _blob_of(res, plan, budget, foreign)
     return {"blob": blob, "request": request,
             "plan_ref": plan_ref, "plan_hash": plan_hash}

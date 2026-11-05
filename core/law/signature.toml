@@ -3093,3 +3093,84 @@ role = "primitive"
 type = ""
 term = ""
 note = "账本已记下该载荷指纹（三元：代理、轮次、指纹）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；与 ctx_recorded 不同名不同义。"
+
+# —— 上下文模型（CTX-18／CTX-19：取数覆盖与不足留清单；批 7 法层）——
+# covered 已被 RT-08 占用（一元，部署覆盖），本批二元「读全」另立 covers_read，免一名两义；
+# E 不单立裸名，改 evidence_req，避与元语言记号 D／I／L 混淆。
+
+[[symbol]]
+name = "final"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理已交最终答复（一元）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "covers_read"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。"
+
+[[symbol]]
+name = "evidence_req"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理本轮该读的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位；不单立 E 裸名，避与 D／I／L 元语言记号混淆。"
+
+[[symbol]]
+name = "read"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理本轮实际读过的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "declared_unknown"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理明说「没读全／不知道」（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "missing"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "要求读而没读到的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；其口径见 CTX-19 的逐元等价式。"
+
+[[symbol]]
+name = "arg"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"

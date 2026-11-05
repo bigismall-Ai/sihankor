@@ -1,0 +1,162 @@
+# 入库通道写入的见证夹具
+# E（evidence_req）的来源：失败测试堆栈涉及的文件；missing 是要求读而没读到的差集。
+
+[[case]]
+id = "C-CTX-19-a"
+fact = "CTX-19"
+expected = true
+note = "说不知道，账上记的缺失清单对得上：要求 f1、f2，只读了 f2，差 f1。"
+[case.assign]
+a = "a1"
+L = ["e1"]
+[case.domains]
+e = ["e1"]
+d = ["f1", "f2"]
+[[case.fn]]
+name = "declared_unknown"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "missing"
+args = ["a1"]
+value = ["f1"]
+[[case.fn]]
+name = "arg"
+args = ["e1"]
+value = ["a1", ["f1"]]
+[[case.fn]]
+name = "evidence_req"
+args = ["a1"]
+value = ["f1", "f2"]
+[[case.fn]]
+name = "read"
+args = ["a1"]
+value = ["f2"]
+
+[[case]]
+id = "C-CTX-19-b"
+fact = "CTX-19"
+expected = true
+note = "没声明不知道：记账义务不触发（前件为假），账上记了也对得上。"
+[case.assign]
+a = "a2"
+L = ["e2"]
+[case.domains]
+e = ["e2"]
+d = ["f1"]
+[[case.fn]]
+name = "declared_unknown"
+args = ["a2"]
+value = false
+[[case.fn]]
+name = "missing"
+args = ["a2"]
+value = ["f1"]
+[[case.fn]]
+name = "arg"
+args = ["e2"]
+value = ["a2", ["f1"]]
+[[case.fn]]
+name = "evidence_req"
+args = ["a2"]
+value = ["f1"]
+[[case.fn]]
+name = "read"
+args = ["a2"]
+value = []
+
+[[case]]
+id = "C-CTX-19-c"
+fact = "CTX-19"
+expected = false
+note = "说不知道，但账上记的缺失清单是另一份（记 f2、实差 f1）：清单对不上即违。"
+[case.assign]
+a = "a3"
+L = ["e3"]
+[case.domains]
+e = ["e3"]
+d = ["f1"]
+[[case.fn]]
+name = "declared_unknown"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "missing"
+args = ["a3"]
+value = ["f1"]
+[[case.fn]]
+name = "arg"
+args = ["e3"]
+value = ["a3", ["f2"]]
+[[case.fn]]
+name = "evidence_req"
+args = ["a3"]
+value = ["f1"]
+[[case.fn]]
+name = "read"
+args = ["a3"]
+value = []
+
+[[case]]
+id = "C-CTX-19-d"
+fact = "CTX-19"
+expected = false
+note = "说不知道，清单也记了，但清单里塞了已经读过的 f1（不是真缺失）：差集算错即违。"
+[case.assign]
+a = "a4"
+L = ["e4"]
+[case.domains]
+e = ["e4"]
+d = ["f1", "f2"]
+[[case.fn]]
+name = "declared_unknown"
+args = ["a4"]
+value = true
+[[case.fn]]
+name = "missing"
+args = ["a4"]
+value = ["f1"]
+[[case.fn]]
+name = "arg"
+args = ["e4"]
+value = ["a4", ["f1"]]
+[[case.fn]]
+name = "evidence_req"
+args = ["a4"]
+value = ["f1", "f2"]
+[[case.fn]]
+name = "read"
+args = ["a4"]
+value = ["f1", "f2"]
+
+[[case]]
+id = "C-CTX-19-e"
+fact = "CTX-19"
+expected = false
+note = "说了不知道却根本没记账本（L 里没有载体）：缺清单记录即违。"
+[case.assign]
+a = "a5"
+L = []
+[case.domains]
+e = ["e5"]
+d = ["f1"]
+[[case.fn]]
+name = "declared_unknown"
+args = ["a5"]
+value = true
+[[case.fn]]
+name = "missing"
+args = ["a5"]
+value = ["f1"]
+[[case.fn]]
+name = "arg"
+args = ["e5"]
+value = ["a5", ["f1"]]
+[[case.fn]]
+name = "evidence_req"
+args = ["a5"]
+value = ["f1"]
+[[case.fn]]
+name = "read"
+args = ["a5"]
+value = []

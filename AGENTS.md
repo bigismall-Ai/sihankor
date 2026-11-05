@@ -27,8 +27,8 @@
 
 ## 今日现数（机械抽取，勿抄进别处）
 
-- 公式身份：154 条（generated/model/identities.tsv）
-- 材料断言：161 条（core/mathematical-model/_material/claims.toml）
+- 公式身份：156 条（generated/model/identities.tsv）
+- 材料断言：163 条（core/mathematical-model/_material/claims.toml）
 - 裁定：51 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：22 道（py/gates.py GATES 现数）

@@ -1,0 +1,142 @@
+# 入库通道写入的见证夹具
+# E 的来源：失败测试堆栈涉及的文件（evidence_req）；read 是收起工前实际打开读过的文件。
+
+[[case]]
+id = "C-CTX-18-a"
+fact = "CTX-18"
+expected = true
+note = "收工了：堆栈涉及的 a.py、b.py 都读过，覆盖成立。"
+[case.assign]
+a = "a1"
+[[case.fn]]
+name = "final"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "evidence_req"
+args = ["a1"]
+value = ["a.py", "b.py"]
+[[case.fn]]
+name = "read"
+args = ["a1"]
+value = ["a.py", "b.py"]
+[[case.fn]]
+name = "covers_read"
+args = [["a.py", "b.py"], ["a.py", "b.py"]]
+value = true
+[[case.fn]]
+name = "declared_unknown"
+args = ["a1"]
+value = false
+
+[[case]]
+id = "C-CTX-18-b"
+fact = "CTX-18"
+expected = true
+note = "还没收工：覆盖义务不触发（前件为假）。"
+[case.assign]
+a = "a2"
+[[case.fn]]
+name = "final"
+args = ["a2"]
+value = false
+[[case.fn]]
+name = "evidence_req"
+args = ["a2"]
+value = ["a.py"]
+[[case.fn]]
+name = "read"
+args = ["a2"]
+value = []
+[[case.fn]]
+name = "covers_read"
+args = [["a.py"], []]
+value = false
+[[case.fn]]
+name = "declared_unknown"
+args = ["a2"]
+value = false
+
+[[case]]
+id = "C-CTX-18-c"
+fact = "CTX-18"
+expected = false
+note = "收工了却漏读 b.py，也没声明不知道：取数不覆盖即违。"
+[case.assign]
+a = "a3"
+[[case.fn]]
+name = "final"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "evidence_req"
+args = ["a3"]
+value = ["a.py", "b.py"]
+[[case.fn]]
+name = "read"
+args = ["a3"]
+value = ["a.py"]
+[[case.fn]]
+name = "covers_read"
+args = [["a.py", "b.py"], ["a.py"]]
+value = false
+[[case.fn]]
+name = "declared_unknown"
+args = ["a3"]
+value = false
+
+[[case]]
+id = "C-CTX-18-d"
+fact = "CTX-18"
+expected = false
+note = "收工了却一个文件都没读，也没声明不知道：空读过不了覆盖。"
+[case.assign]
+a = "a4"
+[[case.fn]]
+name = "final"
+args = ["a4"]
+value = true
+[[case.fn]]
+name = "evidence_req"
+args = ["a4"]
+value = ["a.py"]
+[[case.fn]]
+name = "read"
+args = ["a4"]
+value = []
+[[case.fn]]
+name = "covers_read"
+args = [["a.py"], []]
+value = false
+[[case.fn]]
+name = "declared_unknown"
+args = ["a4"]
+value = false
+
+[[case]]
+id = "C-CTX-18-e"
+fact = "CTX-18"
+expected = true
+note = "收工了确实没读全，但明说了不知道：走显式声明这一支，不判违。"
+[case.assign]
+a = "a5"
+[[case.fn]]
+name = "final"
+args = ["a5"]
+value = true
+[[case.fn]]
+name = "evidence_req"
+args = ["a5"]
+value = ["a.py"]
+[[case.fn]]
+name = "read"
+args = ["a5"]
+value = []
+[[case.fn]]
+name = "covers_read"
+args = [["a.py"], []]
+value = false
+[[case.fn]]
+name = "declared_unknown"
+args = ["a5"]
+value = true

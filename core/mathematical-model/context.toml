@@ -128,3 +128,19 @@ expression = "payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payloa
 gloss = "账上记的指纹，就是模型当时看到的原文的哈希。"
 derived_from = ["CTX-04"]
 axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-18"
+semantic_label = "取数覆盖"
+expression = "final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)"
+gloss = "要么把该读的都读过，要么明说没读全。"
+derived_from = ["CTX-08", "CTX-05"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-19"
+semantic_label = "不足必留清单"
+expression = "declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))"
+gloss = "说不知道时，必须把差哪些一起记下来。"
+derived_from = ["CTX-18", "CTX-03"]
+axiom_context = ["AX-APPEND"]

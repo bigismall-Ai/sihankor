@@ -31,6 +31,10 @@ DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
 DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
+# 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
+# 用尽仍不覆盖、也不声明不足，就判 task.failed{rule:"CTX-18"}。
+EVIDENCE_RETRIES = 3
+
 
 class EngineError(Exception):
     pass
@@ -63,6 +67,8 @@ def fold(session: Session) -> dict:
         "done_steps": [], "pending": None, "proposals": [],
         "evidence": [], "gate": None, "done": None,
         "history": {}, "started_steps": set(), "ctx_schema": None,
+        # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
+        "evidence_req": [], "read": [], "declared_unknown": [], "final_rejected": [],
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
@@ -114,6 +120,14 @@ def fold(session: Session) -> dict:
             st["done_steps"].append(p["step"])
         elif t == "evidence.produced":
             st["evidence"].append(p)
+        elif t == "evidence.required":
+            st["evidence_req"].extend(str(x) for x in p.get("files", []))
+        elif t == "evidence.read":
+            st["read"].append(p)
+        elif t == "unknown.declared":
+            st["declared_unknown"].append(p)
+        elif t == "final.rejected":
+            st["final_rejected"].append(p)
         elif t == "gate.evaluated":
             st["gate"] = p
         elif t == "task.completed":
@@ -280,6 +294,9 @@ class Engine:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
         for turn in range(int(agent["max_turns"])):
+            # 批 7：被拒的 final 把差集作为下一条用户消息喂回（账上已有
+            # final.rejected，不另造记忆；重启后仍从账本现算）。
+            notices = self._missing_notices(s, agent["id"], step["id"])
             if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                 try:
                     built = ctxmod.assemble_for_turn(
@@ -287,7 +304,7 @@ class Engine:
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
                         budget=int(agent["budget"]["context_tokens"]),
-                        store=s.artifacts)
+                        store=s.artifacts, notices=notices)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
                     return
@@ -322,6 +339,8 @@ class Engine:
                     "tools": agent["tools"],
                 }
                 # 旧臂也记输入估算（同一估算器口径）——否则 C 与 C3 的 tokens 不可比。
+                if notices:
+                    request["notices"] = notices
                 estimate = ctxmod.est_tokens(canonical_json(request))
                 request["estimate_tokens"] = estimate
                 response = gw.model_call(agent["id"], turn, provider, request,
@@ -338,20 +357,34 @@ class Engine:
                 self._record_rendered(s, agent, step, turn, provider, response)
 
             if response.get("action") == "tool":
-                result = gw.invoke(agent["id"], response["tool"], response.get("args", {}),
+                args = response.get("args", {})
+                result = gw.invoke(agent["id"], response["tool"], args,
                                    turn=turn, step=step["id"])
+                # 批 7：读账与需求账在工具返回后落（gateway 不在本批改动面）。
+                result = self._after_tool(s, agent, step, turn, response["tool"],
+                                          args, result)
                 history.append({
                     "tool": response["tool"],
-                    "args": response.get("args", {}),
+                    "args": args,
                     "result": result,
                     "out_hash": s.artifacts.put(result),
                 })
                 st["history"][agent["id"]] = history
                 continue
 
+            # 批 7：writer 交卷前过 CTX-18／19 闸；拒收则下一轮带差集重试。
+            if self._reject_final(s, step, agent, turn, response):
+                continue
             self._on_final(s, st, step, agent, response, history, gw)
             return
-        # 轮数用尽：如果这是挂门的验收步、且测试已经真跑过，就按最后一次测试结果收口，
+        # 轮数用尽：批 7 的拒收若已发生且仍未覆盖／未声明，按 CTX-18 收口，
+        # 不许被下面的「按最后一次测试结果收口」兜掉。
+        if self._has_final_rejection(s, agent["id"], step["id"]):
+            s.ledger.append("task.failed", {
+                "rule": "CTX-18", "reason": "取数覆盖重试用尽（未覆盖也未声明不足）",
+            })
+            return
+        # 如果这是挂门的验收步、且测试已经真跑过，就按最后一次测试结果收口，
         # 不让模型的啰嗦把整单活判死。
         if step.get("gate"):
             runs = [h for h in history if h["tool"] == "run_tests"]
@@ -364,6 +397,217 @@ class Engine:
         s.ledger.append("task.failed", {
             "rule": "AGT-07", "reason": f"{agent['id']} 超过最大轮数",
         })
+
+    # ---- 批 7：取数覆盖（CTX-18）与不足清单（CTX-19）----
+    @staticmethod
+    def _is_writer(agent: dict) -> bool:
+        """交卷受取数覆盖约束的岗位：写手（含自验工）或显式挂了 evidence_gate。"""
+        return (agent.get("evidence_gate") is True
+                or str(agent.get("id", "")).startswith("writer"))
+
+    @staticmethod
+    def _read_paths(st: dict, actor: str | None = None) -> list[str]:
+        out: list[str] = []
+        for p in st.get("read", []):
+            if actor is not None and p.get("actor") != actor:
+                continue
+            n = ctxmod.normalize_path(str(p.get("path", "")))
+            if n and n not in out:
+                out.append(n)
+        return out
+
+    @staticmethod
+    def _required_paths(st: dict) -> list[str]:
+        out: list[str] = []
+        for raw in st.get("evidence_req", []):
+            n = ctxmod.normalize_path(str(raw))
+            if n and n not in out:
+                out.append(n)
+        return out
+
+    @staticmethod
+    def _notice_text(rule: str, missing: list[str]) -> str:
+        return (f"【{rule} 取数覆盖】上一轮交卷被拒：还差这些材料没读："
+                f"{'、'.join(missing)}。请先 read_file／dump／expand 把材料补读，"
+                "或调用 declare_unknown(reason, missing=[...]) 如实声明差集"
+                "（missing 必须逐项等于『要求读的减已读的』）。")
+
+    def _missing_notices(self, s: Session, actor: str, step: str) -> list[str]:
+        st = fold(s)
+        rows = [p for p in st.get("final_rejected", [])
+                if p.get("actor") == actor and p.get("step") == step]
+        if not rows:
+            return []
+        last = rows[-1]
+        missing = [str(x) for x in (last.get("missing") or []) if str(x).strip()]
+        if not missing:
+            return []
+        rule = str(last.get("rule") or "CTX-18")
+        # 账上已存当时喂回原文就用它；旧账没有该字段则按同一口径重算。
+        text = last.get("notice")
+        if not (isinstance(text, str) and text.strip()):
+            text = self._notice_text(rule, missing)
+        return [text]
+
+    def _has_final_rejection(self, s: Session, actor: str, step: str) -> bool:
+        st = fold(s)
+        return any(p.get("actor") == actor and p.get("step") == step
+                   for p in st.get("final_rejected", []))
+
+    def _expand_source(self, s: Session, ref) -> str | None:
+        """expand 的 ref → 源文件路径（映射不到返回 None，调用方按 ref 记）。"""
+        raw = str(ref or "").strip()
+        if not (raw.startswith("artifact:") and raw.endswith(".json")):
+            return None
+        digest = raw[len("artifact:"):-len(".json")]
+        st = fold(s)
+        for items in st.get("history", {}).values():
+            for item in items:
+                if item.get("out_hash") != digest:
+                    continue
+                if item.get("tool") not in ("read_file", "dump"):
+                    continue
+                path = (item.get("args") or {}).get("path") \
+                    or (item.get("result") or {}).get("path")
+                if path:
+                    return str(path)
+        return None
+
+    def _after_tool(self, s: Session, agent: dict, step: dict, turn: int,
+                    tool: str, args: dict, result: dict) -> dict:
+        """工具返回后落取数账（读账／需求账／不足声明）；返回可能被改写的结果。"""
+        actor = agent["id"]
+        if tool == "declare_unknown":
+            return self._handle_declaration(s, agent, step, turn, args, result)
+        if result.get("rejected"):
+            return result
+        if tool in ("read_file", "dump"):
+            raw = result.get("path") or args.get("path")
+            path = ctxmod.normalize_path(str(raw or ""), s.work)
+            if path:
+                s.ledger.append("evidence.read", {
+                    "actor": actor, "step": step["id"], "turn": turn,
+                    "tool": tool, "path": path, "raw_path": str(raw or ""),
+                })
+        elif tool == "expand":
+            ref = str(result.get("ref") or args.get("ref") or "")
+            mapped = self._expand_source(s, ref)
+            path = ctxmod.normalize_path(mapped, s.work) if mapped else ref
+            if path:
+                s.ledger.append("evidence.read", {
+                    "actor": actor, "step": step["id"], "turn": turn,
+                    "tool": "expand", "path": path, "ref": ref,
+                    "mapped": bool(mapped),
+                })
+        elif tool == "run_tests" and not result.get("passed"):
+            files: list[str] = []
+            for raw in result.get("stack_files", []) or []:
+                n = ctxmod.normalize_path(str(raw), s.work)
+                if n and n not in files:
+                    files.append(n)
+            if files:
+                s.ledger.append("evidence.required", {
+                    "actor": actor, "step": step["id"], "turn": turn,
+                    "tool": "run_tests", "files": files,
+                    # 来源 run：这次 run_tests 结果物件的摘要（账本只记引用）。
+                    "source_run": s.artifacts.put(result),
+                })
+        return result
+
+    def _handle_declaration(self, s: Session, agent: dict, step: dict, turn: int,
+                            args: dict, result: dict) -> dict:
+        """校验 declare_unknown 的差集（CTX-19）；不合即落 unknown.rejected。"""
+        actor = agent["id"]
+        st = fold(s)
+        expected = ctxmod.missing_required(
+            self._required_paths(st), self._read_paths(st, actor))
+        reason = str(args.get("reason", "")).strip()
+        missing = args.get("missing", None)
+        detail = ""
+        got: list[str] = []
+        if result.get("rejected"):
+            detail = str(result.get("error") or "declare_unknown 被设备拒")
+        elif not isinstance(missing, list):
+            detail = "declare_unknown 缺 missing（必须列出差集，空表也须显式给）"
+        else:
+            got = [ctxmod.normalize_path(str(x), s.work) for x in missing]
+            got = [x for x in got if x]
+            if sorted(set(got)) != sorted(set(expected)):
+                detail = (f"missing 与差集不符：声明 {got}，"
+                          f"按账本应为 {expected}（CTX-19）")
+        if detail:
+            s.ledger.append("unknown.rejected", {
+                "actor": actor, "step": step["id"], "turn": turn,
+                "rule": "CTX-19", "reason": reason, "missing": got,
+                "missing_expected": expected, "detail": detail,
+            })
+            return {"rejected": True, "rule": "CTX-19", "error": detail,
+                    "missing_expected": expected}
+        s.ledger.append("unknown.declared", {
+            "actor": actor, "step": step["id"], "turn": turn,
+            "reason": reason, "missing": expected, "source": "tool",
+        })
+        return result
+
+    def _reject_final(self, s: Session, step: dict, agent: dict, turn: int,
+                      response: dict) -> bool:
+        """交卷闸：返回 True＝拒收（下一轮回炉），False＝放行。
+
+        放行条件（CTX-18）：要求集为空、或已覆盖、或已声明不足。声明不足必须带
+        与账本差集一致的 `missing`（CTX-19）；final 自带 `unknown:true` 也走同一
+        校验。写手岗位未覆盖又没声明 → 落 `final.rejected{rule:CTX-18}`；重试
+        `EVIDENCE_RETRIES` 次仍不过 → 抛 Reject，由 advance 落 `task.failed`。
+        """
+        actor = agent["id"]
+        st = fold(s)
+        required = self._required_paths(st)
+        read = self._read_paths(st, actor)
+        missing = ctxmod.missing_required(required, read)
+
+        if response.get("unknown") is True:
+            raw = response.get("missing")
+            got = [] if not isinstance(raw, list) else [
+                n for n in (ctxmod.normalize_path(str(x), s.work) for x in raw) if n]
+            if not isinstance(raw, list) or sorted(set(got)) != sorted(set(missing)):
+                s.ledger.append("final.rejected", {
+                    "rule": "CTX-19", "actor": actor, "step": step["id"],
+                    "turn": turn, "missing": got, "missing_expected": missing,
+                    "detail": "final 声明 unknown 但 missing 与账本差集不符",
+                    "notice": self._notice_text("CTX-19", missing or got),
+                })
+                return True
+            s.ledger.append("unknown.declared", {
+                "actor": actor, "step": step["id"], "turn": turn,
+                "reason": str(response.get("text", ""))[:500],
+                "missing": missing, "source": "final",
+            })
+            return False
+
+        if not self._is_writer(agent):
+            return False
+        # 声明也按「当前差集」复核：声明后要求集又变（新失败堆栈）时，旧声明的
+        # missing 已不等于现在的 req\read，不能再当免死牌（CTX-19）。
+        declared = False
+        for p in st.get("declared_unknown", []):
+            if p.get("actor") != actor:
+                continue
+            got = [n for n in (ctxmod.normalize_path(str(x), s.work)
+                               for x in (p.get("missing") or [])) if n]
+            if sorted(set(got)) == sorted(set(missing)):
+                declared = True
+        if not required or not missing or declared:
+            return False
+
+        prior = sum(1 for p in st.get("final_rejected", [])
+                    if p.get("actor") == actor and p.get("step") == step["id"])
+        s.ledger.append("final.rejected", {
+            "rule": "CTX-18", "actor": actor, "step": step["id"], "turn": turn,
+            "missing": missing, "required": required, "read": read,
+            "notice": self._notice_text("CTX-18", missing),
+        })
+        if prior + 1 >= EVIDENCE_RETRIES:
+            raise Reject("CTX-18", f"取数覆盖重试用尽：还差 {'、'.join(missing)}")
+        return True
 
     def _record_answer(self, s: Session, agent: dict, step: dict, turn: int,
                        response: dict) -> None:

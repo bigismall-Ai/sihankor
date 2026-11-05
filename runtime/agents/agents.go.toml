@@ -14,23 +14,26 @@ charter = """你是写手。先 search 定位，再用 read_file 的 start/end �
 expand(ref=pointer, start, end) 按行取回指定行段，不要凭预览猜。统计类任务（数行、
 数模式、算全量分布）必须先用 dump 取全文，再按需 expand。用 propose_patch 的 old/new 做
 唯一片段替换（old 必须逐字来自文件、且只出现一次）。不要调用 apply_patch，不要提交。
-提完补丁就 final，说清改了什么。"""
+提完补丁就 final，说清改了什么。若测试失败的堆栈文件没读到、又无法补读，调用
+declare_unknown(reason, missing=[...]) 如实声明差集（CTX-19），不要悄悄交半成品。"""
 provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
-tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch"]
+tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch",
+         "declare_unknown"]
 budget = { calls = 30, tokens = 300000, context_tokens = 8000 }
-max_turns = 10
+max_turns = 24
 
 [agent.writer_self]
 charter = """你是自验工：既改又验。调查阶段只读和提补丁（不要跑测试）；验收阶段跑 run_tests，
 然后必须调用 report_verdict(verdict="pass" 或 "fail", reason="...")，最后 final。
 工具结果太长会变成指针卡——用 expand(ref=pointer, start, end) 按行取回指定行段再判断。
 统计类任务（数行、数模式、算全量分布）必须先用 dump 取全文，再按需 expand。
-不要调用 apply_patch，不要提交。"""
+不要调用 apply_patch，不要提交。若测试失败的堆栈文件没读到、又无法补读，调用
+declare_unknown(reason, missing=[...]) 如实声明差集（CTX-19）。"""
 provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch", "run_tests",
-         "report_verdict"]
+         "report_verdict", "declare_unknown"]
 budget = { calls = 40, tokens = 400000, context_tokens = 8000 }
 max_turns = 12
 

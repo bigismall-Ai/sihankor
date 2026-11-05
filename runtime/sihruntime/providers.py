@@ -84,6 +84,20 @@ TOOL_SCHEMAS = {
         "description": "在工作目录跑测试",
         "parameters": {"type": "object", "properties": {}},
     },
+    "declare_unknown": {
+        "description": "交卷前如实声明没读全：missing 必须逐项等于『要求读的减已读的』（CTX-19）",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "reason": {"type": "string", "description": "为什么没读全"},
+                "missing": {
+                    "type": "array", "items": {"type": "string"},
+                    "description": "差集清单（要求读但没读到的文件）",
+                },
+            },
+            "required": ["reason", "missing"],
+        },
+    },
     "report_verdict": {
         "description": "验收员提交结构化判定（只许 pass/fail/unknown）",
         "parameters": {
@@ -278,6 +292,10 @@ def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
         messages.append(_message(
             "tool_result", call_id=call_id,
             result_json=json.dumps(projected, **JSON_OPTS)))
+    # 批 7：运行时喂回的用户消息（被拒 final 的差集清单），在历史之后、阶段提示之前。
+    for notice in request.get("notices") or []:
+        if isinstance(notice, str) and notice.strip():
+            messages.append(_message("prompt", prompt=notice))
     if (request.get("agent") in ("verifier", "writer_self") and history
             and history[-1]["tool"] == "run_tests"):
         messages.append(_message("prompt", prompt=PROMPT_VERDICT_REQUIRED))

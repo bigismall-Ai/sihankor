@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 17 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 19 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 7 处（逐条注释在公理上方）：
+  本册改写/降级 8 处（逐条注释在公理上方）：
     · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
@@ -23,6 +23,7 @@
     · CTX-14：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-16：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-16：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · CTX-19：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 -/
 
 set_option autoImplicit false
@@ -31,24 +32,31 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
+axiom Pair : U → U → U
 axiom uBool : U → Prop
 axiom uUnion : U → U → U
 axiom uLe : U → U → Prop
 axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+axiom L : U
+axiom arg : U → U
 axiom assemble : U → U
 axiom budget : U → U
 axiom canonical : U → U
 axiom changed : U → U → Prop
 axiom cost : U → U
 axiom covers : U → U → Prop
+axiom covers_read : U → U → Prop
 axiom ctx : U → U → U
 axiom ctx.refs : U → U
 axiom ctx_version : U → U → U
 axiom declared : U → Prop
+axiom declared_unknown : U → Prop
 axiom decompose : U → Prop
 axiom dropped : U → U → Prop
+axiom evidence_req : U → U
+axiom final : U → Prop
 axiom handoff : U → U → U → Prop
 axiom hash : U → U
 axiom inlined : U → Prop
@@ -56,12 +64,14 @@ axiom intent : U → U → U
 axiom kind_of : U → U
 axiom logged : U → Prop
 axiom u_match : U → U → Prop  -- 原 match
+axiom missing : U → U
 axiom original : U → U
 axiom payload : U → U → U
 axiom payload_hash : U → U → U
 axiom pointer : U → Prop
 axiom producer : U → U
 axiom query : U → U → Prop
+axiom read : U → U
 axiom recorded : U → U → U → Prop
 axiom ref : U → U
 axiom resolvable : U → Prop
@@ -168,3 +178,14 @@ axiom F_CTX_16 (s : U) : (And ((inlined s) → (uLe (tokens s) (unit_budget (kin
 -- [CTX-17] 所见即所哈希
 --   原文：payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))
 axiom F_CTX_17 (a t : U) : (And (Eq (payload_hash a t) (hash (payload a t))) (recorded a t (payload_hash a t)))
+
+-- [CTX-18] 取数覆盖
+--   原文：final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_18 (a : U) : ((final a) → (Or (covers_read (evidence_req a) (read a)) (declared_unknown a)))
+
+-- [CTX-19] 不足必留清单
+--   原文：declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_19 (a : U) : ((declared_unknown a) → (∃ e : U, (And (And (Mem e L) (Eq (arg e) (Pair a (missing a)))) (∀ d : U, (Iff (Mem d (missing a)) (And (Mem d (evidence_req a)) (Not (Mem d (read a)))))))))

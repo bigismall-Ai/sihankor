@@ -1140,3 +1140,19 @@ terms = ["上下文", "载荷指纹"]
 disposition = "derived"
 derived_to = ["CTX-17"]
 note = "出处：批 1b 法层（所见即所哈希）；对表 CTX-04 规范形指纹与 AGT-13 每轮只记引用。"
+
+[[claim]]
+id = "M-164"
+text = "收工时要么把该读的材料都读过，要么明说没读全。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-18"]
+note = "出处：批 7 法层（取数覆盖）；E 指失败测试堆栈涉及的文件，见 py/witness/CTX-18.toml。"
+
+[[claim]]
+id = "M-165"
+text = "说不知道时，必须把差哪些材料一起记进账本。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-19"]
+note = "出处：批 7 法层（不足必留清单）；差集口径见 CTX-19 逐元等价式与 py/witness/CTX-19.toml。"

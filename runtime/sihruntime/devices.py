@@ -63,8 +63,15 @@ PLATES: dict[str, dict] = {
     },
     "run_tests": {
         "sig": "nil → 测试结果",
-        "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账。",
+        "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账；"
+                "失败时附带失败堆栈涉及的源文件 `stack_files`（相对工作目录，CTX-18 取数口径）。",
         "effect": True, "risk": "auto", "timeout": 180,
+    },
+    "declare_unknown": {
+        "sig": "(reason, missing) → 不足声明",
+        "spec": "明说「没读全」：reason 必填，missing 必须逐项等于『要求读的减已读的』"
+                "（CTX-19 不足必留清单）；差集不符即拒。只记账，不写文件。",
+        "effect": False, "risk": "auto", "timeout": 5,
     },
     "report_verdict": {
         "sig": "(verdict, reason?) → 判定",
@@ -294,7 +301,12 @@ def expand(root: Path, ref: str, start: int = 1, end: int | None = None,
 
 
 def search(root: Path, pattern: str, glob: str = "*.py") -> dict:
+    """按正则搜索（非法正则退回字面子串）；`datarow\\(` 这类写法可命中。"""
     root = Path(root).resolve()
+    try:
+        rx = re.compile(pattern)
+    except re.error:
+        rx = None
     hits = []
     for p in sorted(root.rglob(glob)):
         if not p.is_file() or "__pycache__" in p.parts or ".git" in p.parts:
@@ -304,7 +316,7 @@ def search(root: Path, pattern: str, glob: str = "*.py") -> dict:
         except UnicodeDecodeError:
             continue
         for no, line in enumerate(lines, 1):
-            if pattern in line:
+            if (rx.search(line) if rx else pattern in line):
                 hits.append({"path": str(p.relative_to(root)), "line": no, "text": line.strip()})
     return {"pattern": pattern, "count": len(hits), "matches": hits[:20]}
 
@@ -384,6 +396,60 @@ def _pytest_available() -> bool:
         return False
 
 
+_TRACEBACK_FILE_RE = re.compile(r'File "(?P<path>[^"]+)", line \d+')
+_PYTEST_FILE_RE = re.compile(r'^\s*(?P<path>[^\s:][^:\n]*?\.py):(?P<line>\d+)(?::|\s|$)', re.M)
+
+
+def _source_rel(raw: str, root: Path) -> str | None:
+    """堆栈里的文件路径 → 工作目录内相对路径（posix 斜杠）；越界即丢。"""
+    raw = (raw or "").strip().strip('"\'')
+    if not raw:
+        return None
+    p = Path(raw)
+    if p.is_absolute():
+        try:
+            p = p.resolve().relative_to(Path(root).resolve())
+        except (OSError, ValueError):
+            return None
+    rel = p.as_posix()
+    while rel.startswith("./"):
+        rel = rel[2:]
+    parts: list[str] = []
+    for part in rel.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+        else:
+            parts.append(part)
+    rel = "/".join(parts)
+    return rel or None
+
+
+def extract_stack_files(output: str, root: Path) -> list[str]:
+    """从测试输出里抽失败堆栈涉及的源文件（去重、保序、折相对路径）。
+
+    认两种写法：
+      unittest  ``File "/abs/repo/src/x.py", line 12, in f``
+      pytest    ``src/x.py:12: in f``
+    只收工作目录内的文件；标准库／site-packages 等越界路径丢弃。原始输出必须先
+    于 `_normalize_test_output` 抽取——归一化会把临时目录洗成 ``<tmp>``，路径就没了。
+    """
+    root = Path(root).resolve()
+    seen: list[str] = []
+    for match in _TRACEBACK_FILE_RE.finditer(output or ""):
+        rel = _source_rel(match.group("path"), root)
+        if rel and rel not in seen:
+            seen.append(rel)
+    for match in _PYTEST_FILE_RE.finditer(output or ""):
+        rel = _source_rel(match.group("path"), root)
+        if rel and rel not in seen:
+            seen.append(rel)
+    return seen
+
+
 def run_tests(root: Path) -> dict:
     root = Path(root).resolve()
     # pytest 能跑 unittest.TestCase，也能跑自己的函数式测试；有就优先用。
@@ -397,14 +463,37 @@ def run_tests(root: Path) -> dict:
     env.update({"PYTHONPATH": ".", "PYTHONDONTWRITEBYTECODE": "1"})
     proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
                           timeout=180, env=env)
-    normalized = _normalize_test_output((proc.stdout or "") + (proc.stderr or ""))
+    raw = (proc.stdout or "") + (proc.stderr or "")
+    normalized = _normalize_test_output(raw)
     tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
+    passed = proc.returncode == 0
     return {
-        "passed": proc.returncode == 0,
+        "passed": passed,
         "returncode": proc.returncode,
         "summary": tail,
+        # CTX-18：失败的堆栈文件就是「该读的材料」的机器来源；从原始输出抽，
+        # 不受临时目录归一化影响。
+        "stack_files": [] if passed else extract_stack_files(raw, root),
         "output_sha": sha16(normalized),
     }
+
+
+def declare_unknown(root: Path, reason: str, missing: list | None = None) -> dict:
+    """不足声明（CTX-19）：只做形状校验；差集对不对由运行时按账本判。
+
+    `missing` 必须显式给出（空表也合法，但字段不许缺）——「没说差哪些」不能被
+    当成「差集为空」，否则声明就成了一张万能免死牌。
+    """
+    _ = root  # 统一设备签名
+    if not isinstance(reason, str) or not reason.strip():
+        raise DeviceError("declare_unknown 缺 reason（必须写清为什么没读全）")
+    if missing is None:
+        raise DeviceError("declare_unknown 缺 missing（必须列出差哪些材料）")
+    if not isinstance(missing, list) or not all(
+            isinstance(x, str) and x.strip() for x in missing):
+        raise DeviceError("declare_unknown 的 missing 须是字符串数组（空表也须显式给）")
+    return {"declared": True, "reason": reason.strip()[:500],
+            "missing": [x.strip() for x in missing]}
 
 
 def report_verdict(root: Path, verdict: str, reason: str = "") -> dict:
@@ -476,6 +565,7 @@ IMPL = {
     "propose_patch": propose_patch,
     "apply_patch": apply_patch,
     "run_tests": run_tests,
+    "declare_unknown": declare_unknown,
     "report_verdict": report_verdict,
     "git_status": git_status,
     "git_diff": git_diff,
