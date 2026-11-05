@@ -32,6 +32,12 @@ PLATES: dict[str, dict] = {
         "spec": "读工作目录内一个文本文件；大文件用 1 起始的行号范围只读相关段。只读，不写。",
         "effect": False, "risk": "auto", "timeout": 5,
     },
+    "dump": {
+        "sig": "(path) → 全文",
+        "spec": "一次读工作目录内一个文本文件的**全文**（不设 start/end，不截行）。大文件也照返："
+                "结果过长时装配器会把它压成指针卡，再用 expand 按行取回。只读，不写。",
+        "effect": False, "risk": "auto", "timeout": 10,
+    },
     "expand": {
         "sig": "(ref, start?, end?) → 原文行段",
         "spec": "按行取回指针卡（artifact:<sha16>.json）里的原文；1 起行号，可省 end 表示到末尾。"
@@ -135,6 +141,27 @@ def read_file(root: Path, path: str, start: int | None = None,
     return {"path": path, "text": text, "sha": sha16(text),
             "bytes": len(text.encode("utf-8")), "total_lines": len(lines),
             "ranged": False}
+
+
+def dump(root: Path, path: str) -> dict:
+    """读工作目录内一个文件的**全文**（一次全给，不设 start/end）。
+
+    两处用途：
+      一 统计类任务（数行、数模式、算全量分布）必须拿全量才能算对，按行读会漏；
+      二 **故意制造大结果**——全量进上下文时，超单元预算就被装配器压成指针卡，
+        模型只能靠 `expand` 按行取回，用来验证「大结果必转指针」这条链真能救场。
+    返回 `{path, text, lines, sha}`：`lines` 与 `expand` 同口径（`splitlines`），
+    `sha` 是全文 `sha16`，可核对多次 dump／expand 是否同源。只读，不写。
+    """
+    p = _resolve(root, path)
+    if not p.is_file():
+        raise DeviceError(f"不是文件：{path}")
+    try:
+        text = p.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise DeviceError(f"不是 UTF-8 文本文件：{path}") from exc
+    return {"path": path, "text": text, "lines": len(text.splitlines()),
+            "sha": sha16(text)}
 
 
 def _value_text(value) -> str | None:
@@ -443,6 +470,7 @@ def git_rollback(root: Path, target: str) -> dict:
 
 IMPL = {
     "read_file": read_file,
+    "dump": dump,
     "expand": expand,
     "search": search,
     "propose_patch": propose_patch,

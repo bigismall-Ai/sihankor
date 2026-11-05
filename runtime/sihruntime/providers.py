@@ -34,6 +34,16 @@ TOOL_SCHEMAS = {
             "required": ["path"],
         },
     },
+    "dump": {
+        "description": "一次取全文（整份文件，不给 start/end）。大文件会被压成指针卡，需用 expand 取回指定行段。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "工作目录内的文件路径"},
+            },
+            "required": ["path"],
+        },
+    },
     "expand": {
         "description": "按行取回指针卡指向的原文（指针卡里有 pointer 与 total_lines）。大结果被压成指针时，用它取回需要的那几行。",
         "parameters": {

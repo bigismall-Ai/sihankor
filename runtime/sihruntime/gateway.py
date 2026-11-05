@@ -198,6 +198,8 @@ class Gateway:
     def _summary(tool: str, result: dict) -> dict:
         if tool == "read_file":
             return {"path": result["path"], "bytes": result["bytes"], "sha": result["sha"]}
+        if tool == "dump":
+            return {"path": result["path"], "lines": result["lines"], "sha": result["sha"]}
         if tool == "expand":
             return {"ref": result["ref"], "start": result["start"],
                     "end": result["end"], "total_lines": result["total_lines"],
