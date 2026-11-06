@@ -89,7 +89,8 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                 if not isinstance(step.get("uses_proposal", False), bool):
                     raise PolicyError(f"计划 {name} 的步骤 {sid} 的 uses_proposal 必须是布尔")
         _check_acyclic(name, steps)
-        plans[name] = {"id": name, "description": raw.get("description", ""), "steps": steps}
+        plans[name] = {"id": name, "description": raw.get("description", ""),
+                       "profile": str(raw.get("profile", "") or ""), "steps": steps}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans

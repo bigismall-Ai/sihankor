@@ -31,6 +31,7 @@ from .providers import make_provider, render_request, renderer_version as provid
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
 DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
+DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
@@ -43,6 +44,7 @@ EVIDENCE_RETRIES = 3
 PREFLIGHT_PLAN_ID = "fix_bug_pre"
 PREFLIGHT_PLAN = {
     "description": "预检（零模型）→ 写手按定位卡调查 → 落盘 → 独立验收 → 人签提交",
+    "profile": "long_horizon_bugfix",
     "steps": [
         {"id": "preflight", "agent": "preflight", "tool": "preflight", "needs": []},
         {"id": "investigate", "agent": "writer", "needs": ["preflight"]},
@@ -192,9 +194,43 @@ class Engine:
         # 批 8B：预检计划缺席即补（数据件里另有定义时以数据件为准）。
         self.plans.setdefault(PREFLIGHT_PLAN_ID,
                               {"id": PREFLIGHT_PLAN_ID, **PREFLIGHT_PLAN})
+        # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
+        self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
         self.source = Path(demo_src or DEFAULT_DEMO)
         self.provider_options = provider_options or {}
         self._providers: dict[str, object] = {}
+
+    @staticmethod
+    def _load_ctx_profiles(path: Path) -> dict[str, dict]:
+        """`ctx-profiles.toml` → {名字: {context_tokens, basis}}（坏文件不崩，回落手牌）。"""
+        try:
+            import tomllib
+            doc = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        out: dict[str, dict] = {}
+        for name, row in (doc.get("profile") or {}).items():
+            if not isinstance(row, dict):
+                continue
+            try:
+                tokens = int(row.get("context_tokens", 0))
+            except (TypeError, ValueError):
+                continue
+            if tokens > 0:
+                out[str(name)] = {"context_tokens": tokens,
+                                  "basis": str(row.get("basis", ""))}
+        return out
+
+    def _ctx_budget(self, agent: dict, plan: dict) -> int:
+        """有效上下文窗口（批 12）：计划上的 `profile` 优先，缺省／未知名回落手牌。
+
+        为什么按计划取：32k 是「长程修 bug 类」的实测值，不是通用最优；把数字写在
+        手牌上会让它冒充通用默认。计划是任务类别的载体，预算跟着计划走。
+        """
+        base = int(agent["budget"]["context_tokens"])
+        name = str((plan or {}).get("profile") or "")
+        row = self.ctx_profiles.get(name) if name else None
+        return int(row["context_tokens"]) if row else base
 
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
@@ -235,6 +271,10 @@ class Engine:
         # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。
         # 缺字段仍然红（verify_session 不认），只有显式 none 才走「不适用」。
         opened["ctx_schema"] = "ctx@2" if ctx else "none"
+        plan_row = self.plans.get(plan_id) or {}
+        opened["ctx_profile"] = str(plan_row.get("profile") or "")
+        if ctx:
+            opened["ctx_budget"] = self._ctx_budget(self.agents["writer"], plan_row)
         ledger.append("session.opened", opened)
         self.advance(sid)
         return sid
@@ -357,7 +397,7 @@ class Engine:
                         agent=agent, task=st["task"], history=history,
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
-                        budget=int(agent["budget"]["context_tokens"]),
+                        budget=self._ctx_budget(agent, self.plans[st["plan"]]),
                         store=s.artifacts, notices=notices,
                         locators=locator, test_evidence=test_evidence,
                         ctx_binding=ctx_binding)

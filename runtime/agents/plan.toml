@@ -4,6 +4,8 @@
 
 [plan.fix_bug]
 description = "修一个已定位的 bug：写手提补丁 → 打进沙箱分支 → 独立验收 → 人签提交"
+# 上下文窗口按**任务类别**取（批 12）：不写就用手牌上的 context_tokens。
+profile = "long_horizon_bugfix"
 
 [[plan.fix_bug.step]]
 id = "investigate"
@@ -32,6 +34,7 @@ args = { message = "fix: {task}（会话 {session}）" }
 
 [plan.fix_bug_self]
 description = "B 臂：同一个人又写又验（自证不拦），用来量没有独立验收的代价"
+profile = "long_horizon_bugfix"
 
 [[plan.fix_bug_self.step]]
 id = "investigate"
