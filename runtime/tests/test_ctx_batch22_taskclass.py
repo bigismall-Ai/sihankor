@@ -213,8 +213,12 @@ class DefaultUnchanged(unittest.TestCase):
             self.assertEqual(opened["task_class"], "")
             self.assertEqual(opened["gate"], "tests_pass")
             self.assertEqual(st["done"], "completed")
-            # 账本面：旧键集一个不少、一个不多（新增只有批 22 的两键）。
-            self.assertEqual(set(opened), OPENED_KEYS_BEFORE | {"task_class", "gate"})
+            # 账本面：旧键集一个不少、一个不多（新增只有批 22 的两键，批 29A 加
+            # `tool_specs_source`——默认无外部工具表，值为 builtin）。
+            self.assertEqual(set(opened),
+                             OPENED_KEYS_BEFORE | {"task_class", "gate",
+                                                   "runtime_commit", "tool_specs_source"})
+            self.assertEqual(opened["tool_specs_source"], "builtin")
             # 旧证据面不变：tests_pass 不传 detail，证据 payload 不许多出键。
             for ev in st["evidence"]:
                 self.assertNotIn("detail", ev)
