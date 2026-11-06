@@ -13,7 +13,7 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
     expression → tier／canon／canon_free／content_parts 原串／identity
     （身份含上游身份——按 tide_poc 注册链实算）；
   - axioms：每条 [[axiom]] statement → tier／canon／canon_free／version；
-  - ctx_versions：九条公理的全部子集（2^9＝512 组，含空集）——
+  - ctx_versions：全部公理的全部子集（2^n 组，含空集）——
     ctx_version(sorted ids) 与逆序喂入双算（sorted 吸收顺序的实证面）；
   - human_cases：退人档口径（解析不了 → unsupported 档、身份＝human: 前缀）；
   - unsupported_axiom_version：公理版本退人半边（sha16(statement) 吃原文）。
@@ -80,7 +80,7 @@ def build_vectors() -> dict:
             "identity": f["identity"],
         })
 
-    # —— ctx_version 全子集（2^9＝512 组，含空集；正逆双喂证 sorted 吸收顺序）——
+    # —— ctx_version 全子集（2^n 组，含空集；正逆双喂证 sorted 吸收顺序）——
     all_ids = sorted(tp.AXIOMS)
     ctx_versions = []
     for k in range(len(all_ids) + 1):

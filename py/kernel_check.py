@@ -20,7 +20,7 @@
   3. 对表：rust-identities.tsv 与 Python 面 identities.tsv 逐行逐字节 diff 零差
      （＝95 条身份逐行一致）；向量面（cargo test 含 tests/kernel_parity.rs）全绿
      ——canonical／canon_free 对全部 95 条表达式、ctx_version 对全部公理组合
-     （512 组正逆双喂）、content_parts 原串、退人档口径逐条一致；
+     （全部公理子集正逆双喂）、content_parts 原串、退人档口径逐条一致；
   4. 新鲜度：盘上 rust-identities.tsv 与重跑一致、kernel-vectors.json 重产一致。
 Rust 若算出任何不一致，先假定 Rust 错、对照 Python 修 Rust；Python 法源一字不动。
 """

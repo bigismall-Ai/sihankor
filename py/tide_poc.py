@@ -1245,12 +1245,22 @@ def main() -> int:
     check("旧人话判陈旧（派生量）", g is not None and stale)
 
     # —— 场景：审计（绕过声明的消费 → 隐边；无人引用 → 孤儿）——
+    # 坏样本只在内存里造，不占法源条目（RUL orphan-axiom-retirement）
     led_len = len(LEDGER)
+    fake_orphan = "TMP-ORPHAN"
+    _tier, fake_canon = canonical("witnessed(i) ∨ orphan(i)")
+    AXIOMS[fake_orphan] = {"statement": "witnessed(i) ∨ orphan(i)",
+                           "canon": fake_canon, "version": sha16(fake_canon),
+                           "provenance": {}}
     append_event("ebb", {"from": "TID-03", "to": "AX-GLOSS", "consumed": "bypass", "accept": True})
-    orphans, hidden, dead = audit()
-    check("孤儿点名", orphans == ["AX-ORPHAN-DEMO"], str(orphans))
-    check("隐边检出", hidden == [("TID-03", "AX-GLOSS")], str(hidden))
+    fx_orphans, fx_hidden, _fx_dead = audit()
+    check("孤儿点名", fx_orphans == [fake_orphan], str(fx_orphans))
+    check("隐边检出", fx_hidden == [("TID-03", "AX-GLOSS")], str(fx_hidden))
     del LEDGER[led_len:]  # 假边只作自测输入，不留在可重放的账本里
+    del AXIOMS[fake_orphan]
+
+    # —— 现况审计（报告用；坏样本已撤，不把夹具当盘况）——
+    orphans, hidden, dead = audit()
 
     # —— 场景：事件型闭集执法（D5 意图事件族入账批扩员）——
     led_len = len(LEDGER)

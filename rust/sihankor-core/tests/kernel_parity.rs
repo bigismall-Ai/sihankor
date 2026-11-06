@@ -3,7 +3,7 @@
 //!
 //! 向量来源：generated/model/kernel-vectors.json（py/kernel_vectors.py 实跑
 //! py/tide_poc.py 法源产出——95 条公式〔tier/canon/canon_free/content_parts/identity〕
-//! ＋9 条公理〔version〕＋512 组 ctx_version〔九公理全部子集，正逆双喂〕
+//! ＋全部公理〔version〕＋ 2^n 组 ctx_version〔全部公理子集，正逆双喂〕
 //! ＋退人档 3 例＋公理版本退人半边 2 例）。权威不翻：向量面由 Python 法源定义。
 
 use sihankor_core::alpha::{canonical, canon_free, Tier};
@@ -216,8 +216,8 @@ fn axioms_version_and_both_normal_forms_match_python() {
 }
 
 #[test]
-fn ctx_version_all_512_subsets_match_python() {
-    // 九条公理的全部子集（含空集）：正序喂入对上 Python；逆序喂入双侧都吸收
+fn ctx_version_all_subsets_match_python() {
+    // 全部公理的全部子集（含空集）：正序喂入对上 Python；逆序喂入双侧都吸收
     let v = vectors();
     let axioms = version_table(&v);
     let mut n = 0usize;
@@ -237,7 +237,8 @@ fn ctx_version_all_512_subsets_match_python() {
         assert_eq!(ctx_version(&rev), want, "Rust 逆序喂入不同（{ids:?}）");
         n += 1;
     }
-    assert_eq!(n, 512, "应为 2^9＝512 组（九公理全部子集，含空集）");
+    assert_eq!(n, 1usize << axioms.len(),
+               "应为 2^n 组（全部公理子集，含空集；n＝公理条数）");
 }
 
 #[test]

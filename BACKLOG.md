@@ -39,7 +39,7 @@
 - [ ] THM-04 的 C→Comp 可选改名；THM-03 derived(gloss,version) 与 derived_from 词根撞名（候办不动存量指纹）
 - [x] ONT-10／ONT-11 组件构成入册（2026-10-22，材料锚＋见证已挂）
 - [x] 隐边 TID-03→AX-GLOSS 看一眼（2026-10-22 清账核证：测试夹具残留，非真依赖——TID-03 本位 axiom_context 只有 AX-PAIRING/AX-HASH；该边只在 tide_poc 自测里生成、验完即删，源码注释明言「假边只作自测输入，不留在可重放的账本里」）
-- [ ] AX-ORPHAN-DEMO 处置（演示孤儿，暂留）
+- [x] AX-ORPHAN-DEMO 处置（2026-11-07 退役，RUL orphan-axiom-retirement；孤儿检测改内存夹具）
 
 ## 大件（方向已定未动工）
 
@@ -80,7 +80,7 @@
 |---|---|---|
 | AX-APPEND | 可升格 | 追加不可逆（¬∃d. d(append(L,e))=L）是结构归纳可证题；试金石首选（Lean 文件另一代理并行在做） |
 | AX-GLOSS | 可升格 | hash(pair(Phi,G))=hash(Phi) 在理想哈希模型内可证 |
-| AX-ORPHAN-DEMO | 可升格 | 见证／孤儿二分可证；另注：演示孤儿，退役候裁定——升格与否不预判退役 |
+| AX-ORPHAN-DEMO | 已退役 | 演示孤儿，2026-11-07 出册（RUL orphan-axiom-retirement）；升格与否随之失效 |
 | AX-ALPHA | 半升格 | α-不变性性质可证（实现面已由 prop_tests 测）；q0,q1 记法选择永留 |
 | AX-CANON-SUBSET | 半升格 | 可解析性对子集封闭性质可证；解析器子集边界是选择永留 |
 | AX-REP | 半升格 | 可逆／幂等两律可测可证；闭包半句永留立法（layer-split 裁定） |
@@ -92,7 +92,7 @@
 
 - [x] 现在做：分诊账（本节）＋性质测试 `py/prop_tests.py`（AX-ALPHA 真语料 42 条换名测试 10 测 32 跳＋AX-REP 三律样本 32 检；注明测的是实现不是理想）
 - [x] 随试金石立：证书 schema 挂首证、CI 验货门转执法（2026-10-22 清账核证：c96b042 首证挂接——AX-APPEND.toml provenance 带 certificate 指针与 sha256；Lean 门 certificates.py 进十道门常绿；77102f3 入库自动跑 Lean）
-- [ ] 候核心冻结：其余可升格公理 Lean 化铺开（AX-GLOSS、AX-ORPHAN-DEMO）；AX-PAIRING/AX-LEX 运行时不变量入遥测；半升格三条挂性质测试证书（证据档）
+- [ ] 候核心冻结：其余可升格公理 Lean 化铺开（AX-GLOSS）；AX-PAIRING/AX-LEX 运行时不变量入遥测；半升格三条挂性质测试证书（证据档）
 
 ## 入库通道测试抓到的洞（2026-10-22，已修）
 
