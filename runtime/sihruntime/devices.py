@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import deque
 from pathlib import Path
 
 from .canon import sha16
@@ -36,6 +37,13 @@ EXPAND_MAX_CHARS = 20000
 MAX_FRAMES = 8
 LOCATOR_MAX_ENTRIES = 3
 MAX_SPAN_LINES = 60
+# 批 9：测试帧 → 被测源码的一跳扩散。条目行段以定义行为中心取 ±N 行
+# （2N+1=41 ≤ MAX_SPAN_LINES，长函数也不越界）。
+IMPORT_SPAN_LINES = 20
+# 批 10：二跳＝在模块内引用图上从一跳条目再扩散。深度上限 2（tabulate 实测
+# 需要经过一条模块级赋值边才能到 _asciidoc_row）；候选只收模块顶层 def/class。
+GRAPH_MAX_DEPTH = 2
+TASK_WORD_MIN = 3
 
 PLATES: dict[str, dict] = {
     "read_file": {
@@ -635,14 +643,409 @@ def extract_frames(output: str, root: Path) -> list[dict]:
     return frames
 
 
+def _parse_py(root: Path, rel: str) -> ast.Module | None:
+    try:
+        return ast.parse((Path(root) / rel).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return None
+
+
+def _line_count(root: Path, rel: str) -> int:
+    try:
+        return max(1, len((Path(root) / rel).read_text(encoding="utf-8").splitlines()))
+    except (OSError, UnicodeDecodeError):
+        return 1
+
+
+# 批 9：扩散只往仓内走。依赖目录／缓存目录里即便有同名模块也不算「被测源码」。
+_SKIP_DIRS = {".git", ".hg", ".svn", ".venv", "venv", "env", "site-packages",
+              "node_modules", "build", "dist", "__pycache__", ".pytest_cache",
+              ".tox", ".mypy_cache", ".ruff_cache"}
+
+
+def _module_files(root: Path, dotted: str) -> list[str]:
+    """点分模块名 → 仓内文件（`x/y.py` 或 `x/y/__init__.py`）；越界／依赖目录即空。"""
+    dotted = str(dotted or "").strip(".")
+    if not dotted:
+        return []
+    base = Path(root).joinpath(*dotted.split("."))
+    out: list[str] = []
+    for cand in (base.with_suffix(".py"), base / "__init__.py"):
+        try:
+            rel = cand.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if any(part in _SKIP_DIRS for part in rel.split("/")):
+            continue
+        if cand.is_file() and rel not in out:
+            out.append(rel)
+    return out
+
+
+def _module_defs(root: Path, rel: str) -> list[dict]:
+    """模块顶层函数／类定义（`{name,lineno,end}`，按定义行排序）。"""
+    tree = _parse_py(root, rel)
+    if tree is None:
+        return []
+    out: list[dict] = []
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        name = str(getattr(node, "name", "") or "")
+        lineno = int(getattr(node, "lineno", 0) or 0)
+        end = int(getattr(node, "end_lineno", lineno) or lineno)
+        if name and lineno:
+            out.append({"name": name, "lineno": lineno, "end": end})
+    return sorted(out, key=lambda d: d["lineno"])
+
+
+def _def_span(root: Path, rel: str, lineno: int, end_lineno: int) -> tuple[int, int]:
+    """定义行 → 卡面行段：定义行为中心 ±IMPORT_SPAN_LINES，夹在文件内。
+
+    若这段覆盖整份文件，收窄到定义体本身（避免「全文件当卡」；恒 ≤41≤60 行）。
+    """
+    total = _line_count(root, rel)
+    start = max(1, lineno - IMPORT_SPAN_LINES)
+    end = min(total, lineno + IMPORT_SPAN_LINES)
+    if start == 1 and end == total and total > 1:
+        start = max(1, lineno)
+        end = min(total, max(start, end_lineno))
+    if end < lineno:
+        end = min(total, lineno)
+    return start, end
+
+
+def _task_words(task: str) -> list[str]:
+    """任务文本 → 排序用词（小写、非字母数字切、长度≥3、保序去重）。"""
+    words: list[str] = []
+    for raw in re.split(r"[^0-9a-z]+", str(task or "").lower()):
+        if len(raw) >= TASK_WORD_MIN and raw not in words:
+            words.append(raw)
+    return words
+
+
+def _lex_score(symbol: str, words: list[str]) -> int:
+    """符号名（小写）里命中的任务词个数（子串命中，一词只计一次）。"""
+    name = str(symbol or "").lower()
+    return sum(1 for w in words if w in name)
+
+
+def _assign_targets(node: ast.AST) -> list[str]:
+    """赋值目标里的名字（含元组／列表解包；属性／下标目标不算模块级名字）。"""
+    out: list[str] = []
+    if isinstance(node, ast.Name):
+        out.append(node.id)
+    elif isinstance(node, (ast.Tuple, ast.List)):
+        for elt in node.elts:
+            out.extend(_assign_targets(elt))
+    elif isinstance(node, ast.Starred):
+        out.extend(_assign_targets(node.value))
+    return out
+
+
+def _module_reference_graph(root: Path, rel: str) -> tuple[dict[str, set[str]], dict[str, ast.AST]]:
+    """模块内引用图（纯 ast）：节点＝顶层 def/class 名＋模块级赋值目标名。
+
+    边＝函数／类体里出现的 `ast.Name`、模块级赋值右值里的 `ast.Name`；
+    `ast.Attribute` 只收 attr 落在本模块节点集里的（自引用 `mod.f` 少见，可选）。
+    返回 `(edges, defs)`：`defs` 只含顶层 def/class（二跳候选的闭集）。
+    """
+    tree = _parse_py(root, rel)
+    if tree is None:
+        return {}, {}
+
+    nodes: set[str] = set()
+    defs: dict[str, ast.AST] = {}
+    blocks: list[tuple[str, ast.AST]] = []
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            name = str(getattr(node, "name", "") or "")
+            if not name:
+                continue
+            nodes.add(name)
+            defs[name] = node
+            blocks.append((name, node))
+            continue
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            values = node.value if isinstance(node.value, ast.AST) else None
+            targets: list[ast.AST] = []
+            if isinstance(node, ast.Assign):
+                targets = list(node.targets)
+            else:
+                if node.target is not None:
+                    targets = [node.target]
+            if values is None or not targets:
+                continue
+            for target in targets:
+                for name in _assign_targets(target):
+                    nodes.add(name)
+                    blocks.append((name, values))
+
+    edges: dict[str, set[str]] = {name: set() for name in nodes}
+    for src, block in blocks:
+        for sub in ast.walk(block):
+            if isinstance(sub, ast.Name):
+                if sub.id in nodes:
+                    edges[src].add(sub.id)
+            elif isinstance(sub, ast.Attribute) and sub.attr in nodes:
+                edges[src].add(sub.attr)
+    return edges, defs
+
+
+def reference_neighbor_entries(root: Path, neighbors: list[dict],
+                               task: str = "",
+                               limit: int | None = None) -> list[dict]:
+    """一跳条目 → 模块内引用图再扩散（批 10 的二跳，纯 ast、零模型）。
+
+    规则：
+      1. 同一模块内建图：顶层 def/class 名＋模块级赋值目标名；边＝函数体／类体
+         与赋值右值里的 `ast.Name`（及同模块 `Attribute.attr`）；
+      2. 从一跳条目出发 BFS，深度 ≤GRAPH_MAX_DEPTH；有 `match=="call"` 的入口
+         时只从这些强入口出发（入口优先）；
+      3. 候选只保留模块顶层 def/class，且排除一跳已给出的 (path,symbol)；
+      4. 二跳候选的 `hop` 恒为 2（相对测试帧是第二跳），`tier` 继承起点的
+         match 等级（call=0／weak-call=1／import=2）；
+      5. reason 只写规则 id：命中任务词→"任务词命中"，否则"调用图2跳"。
+    """
+    root = Path(root).resolve()
+    words = _task_words(task)
+    by_module: dict[str, list[dict]] = {}
+    for entry in neighbors or []:
+        rel = str(entry.get("path") or "")
+        if rel:
+            by_module.setdefault(rel, []).append(entry)
+
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for mod_rel, entries in by_module.items():
+        edges, defs = _module_reference_graph(root, mod_rel)
+        if not edges or not defs:
+            continue
+        strong = [e for e in entries if e.get("match") == "call"]
+        starts = strong or list(entries)
+        already = {(mod_rel, str(e.get("symbol") or "")) for e in entries}
+        for start in starts:
+            source = str(start.get("symbol") or "")
+            if source not in edges:
+                continue
+            tier = {"call": 0, "weak-call": 1}.get(str(start.get("match") or ""), 2)
+            dist = {source: 0}
+            queue: deque[str] = deque([source])
+            while queue:
+                cur = queue.popleft()
+                depth = dist[cur]
+                if depth >= GRAPH_MAX_DEPTH:
+                    continue
+                for nxt in sorted(edges.get(cur, ())):
+                    if nxt in dist:
+                        continue
+                    dist[nxt] = depth + 1
+                    queue.append(nxt)
+                    if nxt not in defs:
+                        continue
+                    key = (mod_rel, nxt)
+                    if key in already or key in seen:
+                        continue
+                    seen.add(key)
+                    dnode = defs[nxt]
+                    lineno = int(getattr(dnode, "lineno", 0) or 0)
+                    if not lineno:
+                        continue
+                    end_lineno = int(getattr(dnode, "end_lineno", lineno) or lineno)
+                    start_line, end_line = _def_span(root, mod_rel, lineno, end_lineno)
+                    lex = _lex_score(nxt, words)
+                    out.append({
+                        "path": mod_rel, "symbol": nxt, "lineno": lineno,
+                        "span": [start_line, end_line],
+                        "reason": "任务词命中" if lex else "调用图2跳",
+                        "hop": 2, "tier": tier, "_lex": lex,
+                    })
+    return out[:limit] if limit else out
+
+
+def _called_names(tree: ast.Module) -> set[str]:
+    """测试里的调用表达式名（`f()` 取 Name，`mod.f()` 取 Attribute 的 f）。"""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name):
+            names.add(func.id)
+        elif isinstance(func, ast.Attribute):
+            names.add(func.attr)
+    return names
+
+
+def _package_prefix(rel: str, level: int) -> str:
+    """相对导入（level≥1）→ 点分前缀（按测试文件所在目录逐级上溯）。"""
+    base = Path(rel).parent
+    for _ in range(max(0, level - 1)):
+        base = base.parent
+    return ".".join(p for p in base.as_posix().split("/") if p and p != ".")
+
+
+def _import_sites(root: Path, rel: str) -> list[tuple[str, str | None]]:
+    """测试文件的 import 面 → [(模块相对路径, 符号名或 None)]（保序、去重）。
+
+    - `import a.b`            → a/b.py 或 a/b/__init__.py，符号 None（按调用名筛）；
+    - `from a.b import f`     → 先试子模块 a/b/f，再试 a/b.py 里的符号 f；
+    - `from .x import f`      → 相对导入按测试文件所在包折算前缀；
+    - `from a.b import *`     → 同 `import a.b`（按调用名筛）。
+    """
+    tree = _parse_py(root, rel)
+    if tree is None:
+        return []
+    nodes = [n for n in ast.walk(tree)
+             if isinstance(n, (ast.Import, ast.ImportFrom))]
+    nodes.sort(key=lambda n: (int(getattr(n, "lineno", 0) or 0),
+                              int(getattr(n, "col_offset", 0) or 0)))
+    out: list[tuple[str, str | None]] = []
+
+    def add(module: str, symbol: str | None) -> None:
+        for mod_rel in _module_files(root, module):
+            item = (mod_rel, symbol)
+            if item not in out:
+                out.append(item)
+
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                add(alias.name, None)
+            continue
+        module = str(node.module or "")
+        if node.level:
+            prefix = _package_prefix(rel, int(node.level))
+            module = f"{prefix}.{module}" if prefix and module else (prefix or module)
+        for alias in node.names:
+            if alias.name == "*":
+                add(module, None)
+                continue
+            # 子模块优先（`from pkg import mod` 的 mod 常是模块）
+            add(f"{module}.{alias.name}" if module else alias.name, None)
+            add(module, alias.name)
+    return out
+
+
+def import_neighbor_entries(root: Path, frames: list[dict],
+                            limit: int = LOCATOR_MAX_ENTRIES * 4) -> list[dict]:
+    """测试帧 → import 的仓内模块 → 函数／类定义（批 9 的一跳扩散）。
+
+    返回条目带内部键 `match`（"call"／"import"），由 `locator_entries` 排序后
+    再剥成纯卡面。规则（零模型、纯静态）：
+      1. 只从 `selectable=False` 的测试帧出发（测试名不进卡，也不当扩散源）；
+      2. 只认仓内模块（标准库／第三方解析不到仓内文件即丢）；
+      3. `from m import f` 收 m 里的 f；`import m`／`from m import *` 只收被
+         调用名（`f()`／`m.f()`）命中的顶层定义；
+      4. 行段＝定义行为中心 ±IMPORT_SPAN_LINES，夹在文件内；覆盖整份文件时
+         收窄到定义体（避免「全文件当卡」）；
+      5. 上限 LIMIT 条，先被调用、后被导入。
+    """
+    root = Path(root).resolve()
+    test_files: list[str] = []
+    for f in frames or []:
+        rel = str(f.get("path") or "")
+        if rel and _is_test_path(rel) and rel not in test_files:
+            test_files.append(rel)
+    if not test_files:
+        return []
+
+    strong: set[str] = set()   # 失败测试函数内的调用（最强信号）
+    weak: set[str] = set()     # 同一测试文件里任何位置的调用（次强）
+    # 真仓的测试文件会调用几十个符号（如 tabulate 的 test_output.py），只按整文件
+    # 收名称会让真正失败那一条被挤掉；故先按帧行段收窄到失败测试函数。
+    spans_by_file: dict[str, list[tuple[int, int]]] = {}
+    for f in frames or []:
+        rel = str(f.get("path") or "")
+        if not rel or not _is_test_path(rel):
+            continue
+        try:
+            start = int(f.get("start", 0) or 0)
+            end = int(f.get("end", 0) or 0)
+        except (TypeError, ValueError):
+            start = end = 0
+        spans_by_file.setdefault(rel, []).append((start, end))
+    for test_rel in test_files:
+        tree = _parse_py(root, test_rel)
+        if tree is None:
+            continue
+        weak |= _called_names(tree)
+        spans = [s for s in spans_by_file.get(test_rel, []) if s[1] >= s[0] > 0]
+        if not spans:
+            strong |= _called_names(tree)
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            lineno = int(getattr(node, "lineno", 0) or 0)
+            if not any(start <= lineno <= end for start, end in spans):
+                continue
+            func = node.func
+            if isinstance(func, ast.Name):
+                strong.add(func.id)
+            elif isinstance(func, ast.Attribute):
+                strong.add(func.attr)
+
+    raw: list[tuple[int, int, int, dict]] = []
+    order = 0
+    seen: set[tuple[str, str]] = set()
+    for test_rel in test_files:
+        for mod_rel, symbol in _import_sites(root, test_rel):
+            if _is_test_path(mod_rel) or mod_rel == test_rel:
+                continue
+            if mod_rel in test_files:
+                continue
+            defs = _module_defs(root, mod_rel)
+            picked: list[tuple[dict, str]] = []
+            if symbol is not None:
+                target = next((d for d in defs if d["name"] == symbol), None)
+                if target is None:
+                    continue
+                picked.append((target, symbol))
+            else:
+                picked = [(d, d["name"]) for d in defs if d["name"] in weak]
+            for d, name in picked:
+                key = (mod_rel, d["name"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                lineno = d["lineno"]
+                start, end = _def_span(root, mod_rel, lineno, d["end"])
+                if name in strong:
+                    tier, match = 0, "call"
+                elif name in weak:
+                    tier, match = 1, "weak-call"
+                else:
+                    tier, match = 2, "import"
+                entry = {"path": mod_rel, "symbol": d["name"], "lineno": lineno,
+                         "span": [start, end], "reason": "导入邻居",
+                         "match": match}
+                raw.append((tier, order, lineno, entry))
+            order += 1
+
+    raw.sort(key=lambda row: (row[0], row[1], row[2]))
+    return [row[3] for row in raw[:limit]]
+
+
 def locator_entries(frames: list[dict],
-                    limit: int = LOCATOR_MAX_ENTRIES) -> list[dict]:
+                    limit: int = LOCATOR_MAX_ENTRIES,
+                    root: Path | None = None,
+                    task: str = "") -> list[dict]:
     """帧表 → 定位卡条目（≤limit 条，{path,symbol,lineno,span,reason}）。
 
-    reason 只写规则 id（堆栈命中／同文件符号／导入邻居），**不写测试名与期望值**：
-    卡是方向不是答案。只收可选中（非测试）且 rank∈{0,1} 的帧；行段越界即丢。
+    reason 只写规则 id（堆栈命中／导入邻居／调用图2跳／任务词命中），**不写测试名
+    与期望值**：卡是方向不是答案。只收可选中（非测试）且 rank∈{0,1} 的帧；
+    行段越界即丢。
+
+    批 9：传 `root` 时再走一跳扩散（测试帧 → import 的仓内模块 → 被导入的
+    函数／类定义）。
+    批 10：一跳条目再走模块内引用图二跳（深度≤2），候选只收顶层 def/class；
+    排序公式恒为 `(-lex, tier, hop, lineno)`：
+      lex＝任务文本词在符号名里的命中个数；tier＝call 0／weak-call 1／import 2
+      （二跳继承起点）；hop＝一跳 1／二跳 2；末位按定义行升序。空任务时 lex
+      全为 0，退化回批 9 的「被调用 > 被导入」结构序。
     """
-    out: list[dict] = []
+    stack: list[dict] = []
     for f in frames or []:
         if not f.get("selectable") or f.get("rank") not in (0, 1):
             continue
@@ -654,8 +1057,40 @@ def locator_entries(frames: list[dict],
                  "span": [start, end], "reason": "堆栈命中"}
         if not (entry["path"] and entry["symbol"] and entry["lineno"]):
             continue
-        if entry not in out:
-            out.append(entry)
+        if entry not in stack:
+            stack.append(entry)
+
+    if root is None:
+        return stack[:limit]
+
+    words = _task_words(task)
+    neighbors = import_neighbor_entries(Path(root), frames)
+    expanded = reference_neighbor_entries(Path(root), neighbors, task=task)
+
+    tier_of = {"call": 0, "weak-call": 1, "import": 2}
+    rows: list[dict] = []
+    for entry in stack:
+        row = dict(entry)
+        row.update({"hop": 1, "tier": 0, "_lex": _lex_score(row["symbol"], words)})
+        rows.append(row)
+    for entry in neighbors:
+        row = dict(entry)
+        row.update({"hop": 1, "tier": tier_of.get(str(entry.get("match")), 2),
+                    "_lex": _lex_score(row["symbol"], words)})
+        rows.append(row)
+    rows.extend(expanded)
+    rows.sort(key=lambda e: (-int(e.get("_lex", 0)), int(e["tier"]),
+                             int(e["hop"]), int(e["lineno"])))
+
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for entry in rows:
+        key = (entry["path"], entry["symbol"])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({k: entry[k] for k in
+                    ("path", "symbol", "lineno", "span", "reason")})
         if len(out) >= limit:
             break
     return out
@@ -703,7 +1138,8 @@ def _git_porcelain(root: Path) -> str | None:
     return proc.stdout
 
 
-def preflight(root: Path, selector: str | None = None) -> dict:
+def preflight(root: Path, selector: str | None = None,
+              task: str = "") -> dict:
     """零模型预检（CTX-18／CTX-20 的喂料步）。
 
     做四件事：
@@ -745,7 +1181,7 @@ def preflight(root: Path, selector: str | None = None) -> dict:
         "summary": run["summary"],
         "stack": stack,
         "frames": frames,
-        "locator": locator_entries(frames),
+        "locator": locator_entries(frames, root=root, task=task),
         "stack_files": list(run.get("stack_files") or []),
         "output_sha": run["output_sha"],
         "clean": True,

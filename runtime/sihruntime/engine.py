@@ -327,7 +327,7 @@ class Engine:
             notices = self._missing_notices(s, agent["id"], step["id"])
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
-            locator = self._locator_seed(s) if str(agent["id"]).startswith("writer") else None
+            locator = self._locator_seed(s, st) if str(agent["id"]).startswith("writer") else None
             ctx_binding = None
             if locator:
                 ctx_binding = self._ctx_binding(s, st, step, agent["id"], turn, locator)
@@ -495,8 +495,15 @@ class Engine:
             text = self._notice_text(rule, missing)
         return [text]
 
-    def _locator_seed(self, s: Session) -> dict | None:
-        """最近一条 builder 面的预检证据 → 定位卡种子（没有即 None）。"""
+    def _locator_seed(self, s: Session, st: dict | None = None) -> dict | None:
+        """最近一条 builder 面的预检证据 → 定位卡种子（没有即 None）。
+
+        批 9：preflight 已把「测试帧 → import 的仓内符号」一跳扩散写进
+        `locator`，这里**优先用这些条目**；旧账（只有 frames）回放时按同一
+        规则在会话工作树上现算，不让旧会话的卡继续空着。
+        批 10：现算时把任务文本一并传入（任务词参与二跳排序）。
+        """
+        task = str((st or fold(s)).get("task") or "")
         for ev in reversed(s.ledger.events):
             if ev["type"] != "evidence.required":
                 continue
@@ -505,7 +512,8 @@ class Engine:
                 continue
             entries = list(p.get("locator") or [])
             if not entries and p.get("frames"):
-                entries = locator_entries(list(p["frames"]))
+                entries = locator_entries(list(p["frames"]), root=s.work,
+                                          task=task)
             source_run = str(p.get("source_run") or "")
             if not entries or not source_run:
                 continue
@@ -832,6 +840,10 @@ class Engine:
         agent_id = step["agent"]
         tool = step["tool"]
         args = dict(step.get("args", {}))
+        if tool == "preflight":
+            # 批 10：任务词参与二跳排序——preflight 设备本身不读会话，任务文本
+            # 由编排层显式传入（模型入参里自带的 task 不覆盖会话任务）。
+            args.setdefault("task", str(st.get("task") or ""))
 
         if step.get("uses_proposal"):
             if not st["proposals"]:
