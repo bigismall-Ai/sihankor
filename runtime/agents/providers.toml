@@ -1,0 +1,29 @@
+# 模型端口名录（批 13）：一个 OpenAI 兼容适配器，多家人接。
+#
+# 为什么要有这张表：模型端口在代码里只有一个 `openai-compatible`，靠环境变量
+# `SIH_BASE_URL` 指到哪儿算哪儿——换供应商要改环境、改工牌、还容易把两臂跑成
+# 两个模型而不自知。名录把「供应商 = 名字 + 地址 + 钥匙环境变量」写成数据件，
+# 工牌只写名字；比对两臂时开工声明会记下真实 provider/model。
+#
+# 纪律：
+#   1. 钥匙只写**环境变量名**，绝不写钥匙本身（本仓进 git）；
+#   2. 同名 provider 换地址＝换供应商，必须改名字，不许偷偷换；
+#   3. 换供应商＝换掉「模型」这个自变量，两臂必须同时换，并在报告里单独立一局。
+
+[provider.opencode-go]
+kind = "openai-compatible"
+base_url = "https://opencode.ai/inference/go/openai/v1"
+api_key_env = "OPENCODE_GO_KEY"
+note = "聚合网关：30 个模型（deepseek-v4.1-flash／glm-5.3／kimi-k3／qwen3.8-*／gpt-6-luna…）。实测 429 多为上游过载，带 Retry-After。"
+
+[provider.minimax]
+kind = "openai-compatible"
+base_url = "https://api.minimax.chat/v1"
+api_key_env = "MINIMAX_API_KEY"
+note = "MiniMax 直连；模型名 MiniMax-M3.1-Flash／MiniMax-M3（2026-11-06 探针：0.9s、ping 207 token）。"
+
+[provider.local-qwen]
+kind = "openai-compatible"
+base_url = "http://127.0.0.1:8220/v1"
+api_key_env = ""
+note = "Q 席本地 vLLM（qwen27b-v21-mm）。本机未起时 probe 会报连不上——那是正常的，不是配错。"

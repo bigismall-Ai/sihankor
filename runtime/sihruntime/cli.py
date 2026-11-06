@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -36,7 +37,8 @@ def _engine(args) -> Engine:
     return Engine(Path(args.root),
                   agents_path=Path(args.agents) if args.agents else None,
                   plans_path=Path(args.plans) if args.plans else None,
-                  provider_options=options)
+                  provider_options=options,
+                  provider_override=os.environ.get("SIH_PROVIDER", ""))
 
 
 def _git_info(work: Path) -> dict:
@@ -339,7 +341,67 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("view", help="时间线")
     p.add_argument("session")
     p.set_defaults(func=cmd_view)
+
+    p = sub.add_parser("probe", help="跑批前探模型端口（供应商健康检查）")
+    p.add_argument("--provider", default=None, help="名录里的名字；不给就全探")
+    p.add_argument("--model", default=None, help="覆盖模型名")
+    p.add_argument("--times", type=int, default=3, help="每家连探几次（默认 3）")
+    p.set_defaults(func=cmd_probe)
     return parser
+
+
+def cmd_probe(args) -> int:
+    """跑批前的健康探针（批 13）：给每家供应商发最小请求，报状态与延迟。
+
+    为什么要它：429 是**上游过载**（服务端事实，body 写着 `[overloaded]`），不是本地
+    配额。开跑前连探 `--times` 次全绿再开批，别拿“样本被 429 吃掉”当实验结论。
+    直接走 `_http_json`（不经过渲染器契约）——探针只要确认链路通。
+    """
+    from .providers import _http_json
+
+    eng = _engine(args)
+    names = [args.provider] if args.provider else list(eng.providers)
+    if not names:
+        _emit("error", {"error": "providers.toml 里没有可用项"})
+        return 2
+    rows = []
+    worst = "ok"
+    for name in names:
+        row = eng.providers.get(name)
+        if row is None:
+            rows.append({"provider": name, "status": "unknown_provider"})
+            worst = "error"
+            continue
+        key_env = row.get("api_key_env") or ""
+        key = os.environ.get(key_env, "") if key_env else ""
+        model = args.model or {"opencode-go": "deepseek-v4.1-flash",
+                               "minimax": "MiniMax-M3.1-Flash",
+                               "local-qwen": "qwen3.8-27b"}.get(name, "")
+        codes: list[str] = []
+        secs: list[float] = []
+        for _ in range(max(1, int(args.times))):
+            headers = {"Content-Type": "application/json",
+                       "x-opencode-session": "probe"}
+            if key:
+                headers["Authorization"] = f"Bearer {key}"
+            body = {"model": model, "messages": [{"role": "user", "content": "ping"}],
+                    "max_tokens": 4}
+            t0 = time.time()
+            try:
+                _http_json(f"{row['base_url']}/chat/completions", headers, body,
+                           timeout=60, _retry=0)
+                codes.append("ok")
+            except Exception as exc:  # noqa: BLE001 —— 探针不挑异常类型，报出来即可
+                codes.append(str(exc)[:120])
+                worst = "error"
+            secs.append(round(time.time() - t0, 2))
+        ok_n = sum(1 for c in codes if c == "ok")
+        rows.append({"provider": name, "model": model,
+                     "status": "ok" if ok_n == len(codes) else "error",
+                     "ok": f"{ok_n}/{len(codes)}", "seconds": secs,
+                     "errors": [c for c in codes if c != "ok"][:3]})
+    _emit(worst, {"rows": rows})
+    return 0 if worst == "ok" else 1
 
 
 def main(argv: list[str] | None = None) -> int:

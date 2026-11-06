@@ -32,6 +32,7 @@ RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
 DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
 DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
+DEFAULT_PROVIDERS = RUNTIME / "agents" / "providers.toml"
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
@@ -186,7 +187,9 @@ def _is_sha256(value) -> bool:
 class Engine:
     def __init__(self, root: Path, agents_path: Path | None = None,
                  plans_path: Path | None = None, demo_src: Path | None = None,
-                 provider_options: dict | None = None):
+                 provider_options: dict | None = None,
+                 providers_path: Path | None = None,
+                 provider_override: str = ""):
         self.root = Path(root)
         self.sessions_dir = self.root / ".sessions"
         self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
@@ -196,9 +199,32 @@ class Engine:
                               {"id": PREFLIGHT_PLAN_ID, **PREFLIGHT_PLAN})
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
+        # 批 13：供应商名录（名字 → 地址＋钥匙环境变量）。环境变量仍是最高优先级，
+        # 老路（SIH_BASE_URL 直指）一字不改。
+        self.providers = self._load_providers(Path(providers_path or DEFAULT_PROVIDERS))
+        self.provider_override = str(provider_override or "")
         self.source = Path(demo_src or DEFAULT_DEMO)
         self.provider_options = provider_options or {}
         self._providers: dict[str, object] = {}
+
+    @staticmethod
+    def _load_providers(path: Path) -> dict[str, dict]:
+        """`providers.toml` → {名字: {kind, base_url, api_key_env}}（坏文件不崩，回落环境变量）。"""
+        try:
+            import tomllib
+            doc = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        out: dict[str, dict] = {}
+        for name, row in (doc.get("provider") or {}).items():
+            if not isinstance(row, dict) or not row.get("base_url"):
+                continue
+            out[str(name)] = {
+                "kind": str(row.get("kind", "openai-compatible")),
+                "base_url": str(row["base_url"]),
+                "api_key_env": str(row.get("api_key_env", "") or ""),
+            }
+        return out
 
     @staticmethod
     def _load_ctx_profiles(path: Path) -> dict[str, dict]:
@@ -345,7 +371,29 @@ class Engine:
                        require_approval=(arm == "D"))
 
     def _provider(self, agent: dict):
-        name = agent["provider"]
+        """工牌上的 provider 名字 → 端口实例。
+
+        解析顺序（批 13）：
+          1. `SIH_PROVIDER`／`provider_override` 指定的名录项（整局换供应商，不改工牌）；
+          2. 工牌自带的 provider 名在名录里；
+          3. 老路：`openai-compatible` ＋ 环境变量 `SIH_BASE_URL`／`SIH_API_KEY`。
+        钥匙只从**环境变量**读（名录里写的是变量名），不落盘、不进账。
+        """
+        name = str(agent["provider"])
+        wanted = self.provider_override or name
+        row = self.providers.get(wanted)
+        if row is not None:
+            key_env = row.get("api_key_env") or ""
+            options = {
+                "base_url": row["base_url"],
+                "api_key": os.environ.get(key_env, "") if key_env else "",
+                "model": agent.get("model", ""),
+            }
+            cache_key = "profile|" + canonical_json({"provider": wanted, **options})
+            if cache_key not in self._providers:
+                self._providers[cache_key] = make_provider(row.get("kind", "openai-compatible"),
+                                                           **options)
+            return self._providers[cache_key]
         options = dict(self.provider_options.get(name, {}))
         options.setdefault("model", agent.get("model", ""))
         key = name + "|" + canonical_json(options)
