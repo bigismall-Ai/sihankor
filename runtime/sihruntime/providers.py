@@ -490,6 +490,12 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
                 raise
             _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
             attempt += 1
+        except (TimeoutError, ConnectionError):
+            # 读超时／连接断在 urlopen 之后抛（不是 URLError 包着），同样是传输层。
+            if attempt >= limit:
+                raise
+            _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+            attempt += 1
 
 
 class OpenAICompatible:
