@@ -20,7 +20,10 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch",
          "declare_unknown"]
-budget = { calls = 30, tokens = 300000, context_tokens = 8000 }
+budget = { calls = 30, tokens = 600000, context_tokens = 8000 }
+# 单会话 token 上限（批 15 实测）：MiniMax-M3.1-Flash 每轮约 17k（8k 输出＋9k 输入），
+# 24 轮需 ~408k；原来 300k 会在第 18 轮硬停（账上“token 预算不够了”），
+# 而当时上下文已 0 逐出——限制它的不是窗口，是这道闸。
 # 这个数是**手牌兜底**，不是通用默认：真正的窗口按计划上的 `profile` 取
 # （见 agents/ctx-profiles.toml；长程修 bug 类＝32000，实测见该文件 basis）。
 # 没标 profile 的计划走这一档，未测类别不许拿长程档的数冒充。
