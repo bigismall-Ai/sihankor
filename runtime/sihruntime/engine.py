@@ -301,6 +301,14 @@ class Engine:
         opened["ctx_profile"] = str(plan_row.get("profile") or "")
         if ctx:
             opened["ctx_budget"] = self._ctx_budget(self.agents["writer"], plan_row)
+        # 批 13：把**实际用的端口**落账（名字＋地址＋模型）。没有这三项，事后只能靠
+        # 记忆判断“这单跑的是哪家”——F13 换供应商时就差点分不清。
+        writer = self.agents["writer"]
+        wanted = self.provider_override or str(writer.get("provider", ""))
+        row = self.providers.get(wanted) or {}
+        opened["provider"] = wanted
+        opened["provider_base"] = row.get("base_url") or os.environ.get("SIH_BASE_URL", "")
+        opened["model"] = os.environ.get("SIH_MODEL") or str(writer.get("model", ""))
         ledger.append("session.opened", opened)
         self.advance(sid)
         return sid
