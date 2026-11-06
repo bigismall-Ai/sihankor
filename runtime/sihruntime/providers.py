@@ -18,7 +18,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import time
+import urllib.error
 import urllib.request
 
 TOOL_SCHEMAS = {
@@ -449,13 +452,44 @@ class ScriptedSelf:
 # ---------------------------------------------------------------------------
 # 真模型端口：OpenAI 兼容 /chat/completions（DeepSeek、vLLM、OpenAI 都通）
 # ---------------------------------------------------------------------------
-def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120) -> dict:
+# 限流与网络抖动是**传输层**的事，不是策略结果（2026-11-06 实验教训：F4–F6 有 7 单
+# 死在 HTTP 429 上，分母被污染）。这里做指数退避重试：429/5xx/连接错误才重试，
+# 4xx 其余（400/401/403/404…）立刻抛——配错钥匙重试没有意义。
+# 重试次数可用 `SIH_HTTP_RETRY` 覆盖（0＝不重试，测试用）；睡眠函数可注入。
+RETRY_CODES = frozenset({429, 500, 502, 503, 504})
+RETRY_SLEEPS = (5, 10, 20, 30, 45, 60)
+
+
+def _retry_limit() -> int:
+    try:
+        return max(0, int(os.environ.get("SIH_HTTP_RETRY", "6")))
+    except ValueError:
+        return 6
+
+
+def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
+               _sleep=time.sleep, _retry: int | None = None) -> dict:
     # 规范 JSON（sort_keys）＝账上 `last_body` 的同一套序列化：发出去的字节就是被哈希的字节。
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     headers = {"User-Agent": "sih-runtime/0.2", **headers}
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    limit = _retry_limit() if _retry is None else max(0, int(_retry))
+    attempt = 0
+    while True:
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            # 只有限流与 5xx 值得重试；其余 4xx 是真错（钥匙／模型名／请求体）。
+            if exc.code not in RETRY_CODES or attempt >= limit:
+                raise
+            _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+            attempt += 1
+        except urllib.error.URLError:
+            if attempt >= limit:
+                raise
+            _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+            attempt += 1
 
 
 class OpenAICompatible:
