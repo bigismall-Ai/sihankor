@@ -45,6 +45,12 @@ EVIDENCE_RETRIES = 3
 # 判重只认**成功且带 span** 的 evidence.read（缺段的不算），文件变过即照常给全文。
 REPEAT_NOTICE_MAX_TOKENS = 120   # 短提示预算：用 context.est_tokens 估（4 字≈1 token）
 
+# 批 14B（止血加强）：严格判重只能拦「同 path＋同 span」，实测模型重读的行段是
+# **近似**的（240-310 → 240-320 → 230-310 → …），所以改按**重叠增量**：把本次
+# 请求的行段减去「本会话同一文件（同 sha）已交付过的行段」，只回新增那几行。
+# 增量若超过原请求正文的这个比例，就干脆给全文——拼得太零碎反而看不懂。
+INCREMENT_KEEP_RATIO = 0.60
+
 # 批 8B（CTX-20）：预检计划。`fix_bug`／`fix_bug_self` 一字不动——新链路只挂在
 # 新计划 id 上，旧臂的字节面不漂。计划若在 plan.toml 里另有定义，以数据件为准；
 # 这里只在缺席时补一件，保证「preflight → investigate」的开工序在代码面可跑。
@@ -723,36 +729,111 @@ class Engine:
                     return str(path)
         return None
 
-    # ---- 批 14：重复读判重（止血）----
+    # ---- 批 14／14B：重复读判重（止血 ＋ 重叠增量）----
     @staticmethod
-    def _prior_same_read(s: Session, actor: str, path: str,
-                         start: int, end: int, file_sha: str) -> dict | None:
-        """账本里找「同一 actor、同一 path＋span、同一 file_sha」的首次成功读。
+    def _span_pairs(raw) -> list[list[int]]:
+        """把账上行段（`[[s,e],…]` 或 `{"start","end"}`）规整成 `[[s,e],…]`。"""
+        out: list[list[int]] = []
+        items = raw if isinstance(raw, (list, tuple)) else [raw]
+        for item in items:
+            start = end = None
+            if isinstance(item, dict):
+                start, end = item.get("start"), item.get("end")
+            elif isinstance(item, (list, tuple)) and len(item) == 2:
+                start, end = item
+            try:
+                first, last = int(start), int(end)
+            except (TypeError, ValueError):
+                continue
+            if last >= first >= 1:
+                out.append([first, last])
+        return out
 
-        只认 `evidence.read` 且非 invalid、带 span 的行；返回最早一条（用于报
-        「第 N 轮读过」）。文件 sha 对不上（工作树被改过）就不算重复。
+    @staticmethod
+    def _merge_spans(spans) -> list[list[int]]:
+        """行段并集：重叠或首尾相接的并成一段（`[1,5]＋[6,9]` → `[1,9]`）。"""
+        out: list[list[int]] = []
+        for first, last in sorted(list(seg) for seg in spans):
+            if out and first <= out[-1][1] + 1:
+                out[-1][1] = max(out[-1][1], last)
+            else:
+                out.append([first, last])
+        return out
+
+    @staticmethod
+    def _subtract_span(start: int, end: int, covered) -> list[list[int]]:
+        """`[start,end]` 减去已覆盖的行段，返回剩下的行段（可能为空）。"""
+        out: list[list[int]] = []
+        cur = start
+        for first, last in covered:
+            if last < cur:
+                continue
+            if first > end:
+                break
+            if first > cur:
+                out.append([cur, min(first - 1, end)])
+            cur = max(cur, last + 1)
+            if cur > end:
+                break
+        if cur <= end:
+            out.append([cur, end])
+        return [seg for seg in out if seg[0] <= seg[1]]
+
+    @classmethod
+    def _delivered_reads(cls, s: Session, actor: str, path: str,
+                         file_sha: str) -> list[tuple[int, list[list[int]]]]:
+        """本会话本 actor 在同一文件（同 sha）上**已交付过的行段**，按账上顺序。
+
+        只认成功（非 invalid）、带行段、且 `file_sha` 对得上的 `evidence.read`
+        （`read_file`／`dump`；`expand` 的行号是物件文档坐标，不是源文件行号，不收）。
+        `delivered` 是那次**真正交付**的行段（批 14B 起落账），旧账没有就退回 `span`。
+        文件一变 sha 就不匹配 → 历史交付自动作废，照常给全文。
         """
         if not file_sha:
-            return None
+            return []
+        out: list[tuple[int, list[list[int]]]] = []
         for ev in s.ledger.events:
             if ev["type"] != "evidence.read":
                 continue
             p = ev["payload"]
             if p.get("actor") != actor or p.get("invalid"):
                 continue
+            if p.get("tool") not in ("read_file", "dump"):
+                continue
             if ctxmod.normalize_path(str(p.get("path", "")), s.work) != path:
                 continue
-            span = p.get("span") or {}
-            try:
-                if int(span.get("start")) != start or int(span.get("end")) != end:
-                    continue
-            except (TypeError, ValueError):
-                continue
+            span = p.get("span") if isinstance(p.get("span"), dict) else {}
             got_sha = str(p.get("file_sha") or span.get("file_sha") or "")
             if got_sha != file_sha:
                 continue
-            return p
-        return None
+            spans = cls._span_pairs(p["delivered"] if "delivered" in p else span)
+            if spans:
+                out.append((int(p.get("turn", 0) or 0), cls._merge_spans(spans)))
+        return out
+
+    @classmethod
+    def _covering_turn(cls, history, start: int, end: int) -> int:
+        """报「第 N 轮读过」：优先取最早把整个请求盖住的那次读。"""
+        for turn, spans in history:
+            if not cls._subtract_span(start, end, spans):
+                return turn
+        return history[0][0] if history else 0
+
+    @staticmethod
+    def _slice_text(text: str, offset: int, spans) -> str:
+        """从设备返回的请求正文里按行号切出指定行段（`offset`＝正文首行行号）。"""
+        lines = text.split("\n")
+        out: list[str] = []
+        for first, last in spans:
+            out.extend(lines[max(0, first - offset): max(0, last - offset + 1)])
+        return "\n".join(out)
+
+    @staticmethod
+    def _increment_notice(path: str, spans) -> str:
+        """增量头一行：说清「这次只给新增的那几行」。"""
+        disp = path if len(path) <= 80 else "…" + path[-79:]
+        seg = "、".join(f"{first}-{last}" for first, last in spans)
+        return f"【增量】{disp} 本次新增 {seg}（其余行已读过）"
 
     @classmethod
     def _repeat_notice(cls, path: str, start: int, end: int,
@@ -766,16 +847,21 @@ class Engine:
 
     def _dedup_read(self, s: Session, agent: dict, step: dict, turn: int,
                     tool: str, args: dict) -> dict | None:
-        """`read_file` 判重：重复读回短提示并照常落两笔账；否则返回 None 走网关。
+        """`read_file` 判重＋重叠增量：已读过的行段不再回，只回**新增**那几行。
 
         命中条件（三条全中）：
-          1. 同一 actor 已有同一 path＋同一行段（span.start/end）的成功读；
-          2. 当前整份文件的 sha16 与那次账上的 file_sha 相同（文件没变）；
+          1. 本会话同一 actor 在同一 path 上已有**成功读**，且整份文件 `file_sha`
+             与那次相同（文件没变）——文件一变历史交付作废；
+          2. 本次请求的行段与已交付行段有重叠（全新一段照常给全文）；
           3. 这次调用本身是合法的 read_file（有权、未超调用预算）。
-        文件变过 → None（新内容，照常给全文）；不同 path／span → None。
-        短提示不是白给：`tool.invoked`＋`tool.returned` 与网关同形各落一条，
-        `summary` 标 `repeated:true`；`_after_tool` 再落 `evidence.read{repeated:true}`，
-        所以取数覆盖账照旧成立（CTX-18 不被这条止血规则打漏）。
+        本次 `[start,end]` 减去已交付行段：
+          - 还有剩余 → 只回剩余行段，头一行标 `【增量】…`；剩余正文若超过原请求
+            正文的 `INCREMENT_KEEP_RATIO`（60%），就干脆给全文（返回 None 走网关，
+            行为一字不变，省得拼得零碎反而看不懂）；
+          - 全被覆盖 → 回批 14 的短提示（`【已读过】…`），`delivered` 记空。
+        账照落：`tool.invoked`＋`tool.returned` 与网关同形各一条，`summary` 标
+        `incremental`／`repeated`；`_after_tool` 再落 `evidence.read`，其中
+        `delivered` 记本次**实际交付**的行段——下一次判重就靠这条账。
         """
         if tool != "read_file" or "read_file" not in agent.get("tools", []):
             return None
@@ -802,20 +888,57 @@ class Engine:
             start, end = int(span.get("start")), int(span.get("end"))
         except (TypeError, ValueError):
             return None
-        prior = self._prior_same_read(s, agent["id"], path, start, end, file_sha)
-        if prior is None:
-            return None
+        history = self._delivered_reads(s, agent["id"], path, file_sha)
+        if not history:
+            return None                       # 首次读：照常全量（账由 _after_tool 落）
+        covered = self._merge_spans([seg for _, spans in history for seg in spans])
+        remaining = self._subtract_span(start, end, covered)
 
-        notice = self._repeat_notice(path, start, end, prior, file_sha)
+        if not remaining:
+            # 全被覆盖：批 14 的短提示，正文不给，`delivered` 记空（一行都没新给）。
+            prior_turn = self._covering_turn(history, start, end)
+            notice = self._repeat_notice(path, start, end, {"turn": prior_turn},
+                                         file_sha)
+            result = dict(current)
+            result.update({
+                "text": notice,
+                "bytes": len(notice.encode("utf-8")),
+                "repeated": True,
+                "repeated_turn": int(prior_turn),
+                "repeated_of": file_sha,
+                "delivered": [],
+            })
+            self._record_read_call(s, agent, step, turn, tool, args, result, {
+                "repeated": True, "path": path,
+                "bytes": result["bytes"], "sha": file_sha[:8],
+                "delivered": [],
+            })
+            return result
+
+        increment = self._slice_text(current["text"], start, remaining)
+        whole = len(current["text"].encode("utf-8"))
+        if whole and len(increment.encode("utf-8")) > INCREMENT_KEEP_RATIO * whole:
+            return None                       # 新增占大头：干脆给全文
+        text = f"{self._increment_notice(path, remaining)}\n{increment}"
         result = dict(current)
         result.update({
-            "text": notice,
-            "bytes": len(notice.encode("utf-8")),
-            "repeated": True,
-            "repeated_turn": int(prior.get("turn", 0)),
-            "repeated_of": file_sha,
+            "text": text,
+            "bytes": len(text.encode("utf-8")),
+            "incremental": True,
+            "incremental_of": file_sha,
+            "delivered": remaining,
+            "repeated": False,
         })
-        # 两笔账与网关同形：fold 能从 args_ref 还原入参、从 out_hash 取回短结果。
+        self._record_read_call(s, agent, step, turn, tool, args, result, {
+            "incremental": True, "path": path, "bytes": result["bytes"],
+            "sha": file_sha[:8], "delivered": remaining,
+        })
+        return result
+
+    def _record_read_call(self, s: Session, agent: dict, step: dict, turn: int,
+                          tool: str, args: dict, result: dict,
+                          summary: dict) -> None:
+        """按网关同形补两笔账：fold 能从 args_ref 还原入参、从 out_hash 取回结果。"""
         args_hash = sha16(canonical_json({"tool": tool, "args": args}))
         s.ledger.append("tool.invoked", {
             "actor": agent["id"], "tool": tool,
@@ -826,10 +949,8 @@ class Engine:
         s.ledger.append("tool.returned", {
             "actor": agent["id"], "tool": tool, "args_hash": args_hash,
             "out_hash": out_hash, "unc": 0.0, "step": step["id"],
-            "summary": {"repeated": True, "path": path,
-                        "bytes": result["bytes"], "sha": file_sha[:8]},
+            "summary": summary,
         })
-        return result
 
     def _after_tool(self, s: Session, agent: dict, step: dict, turn: int,
                     tool: str, args: dict, result: dict) -> dict:
@@ -859,6 +980,14 @@ class Engine:
                     # 批 14：重复读照旧算「读过」（覆盖账成立），但打标留痕。
                     if result.get("repeated"):
                         row["repeated"] = True
+                    # 批 14B：记本次**实际交付**的行段（增量／全量／短提示都记），
+                    # 下一次判重就按这条账减已读行段。
+                    if "delivered" in result:
+                        row["delivered"] = self._span_pairs(result["delivered"])
+                    else:
+                        row["delivered"] = self._span_pairs(span)
+                    if result.get("incremental"):
+                        row["incremental"] = True
                 else:
                     # 缺段单列「仪表缺口」：不进分母、不记 0、不红进程。
                     row.update({"invalid": True,
