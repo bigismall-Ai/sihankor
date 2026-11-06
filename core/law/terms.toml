@@ -239,6 +239,14 @@ anchor = "工业实践：上下文窗口预算（context window budget）、分�
 
 
 [[term]]
+id = "locator-card"
+cn = "定位卡"
+aliases = ["locator"]
+definition = "本轮给代理的一小组位置条目：路径、符号、行段，外加一句为何在此。"
+status = "proposed"
+anchor = "软件工程：缺陷定位（fault localization）、失败堆栈定位（stack trace localization）；IDE 的就近跳转（go to location）。"
+
+[[term]]
 id = "agent"
 cn = "代理"
 aliases = []

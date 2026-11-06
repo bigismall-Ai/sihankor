@@ -21,6 +21,7 @@ from pathlib import Path
 from . import context as ctxmod
 from .artifacts import Artifacts
 from .canon import canonical_json, sha16
+from .devices import locator_entries
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
 from .policy import load_agents, load_plan
@@ -34,6 +35,23 @@ DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
 # 用尽仍不覆盖、也不声明不足，就判 task.failed{rule:"CTX-18"}。
 EVIDENCE_RETRIES = 3
+
+# 批 8B（CTX-20）：预检计划。`fix_bug`／`fix_bug_self` 一字不动——新链路只挂在
+# 新计划 id 上，旧臂的字节面不漂。计划若在 plan.toml 里另有定义，以数据件为准；
+# 这里只在缺席时补一件，保证「preflight → investigate」的开工序在代码面可跑。
+PREFLIGHT_PLAN_ID = "fix_bug_pre"
+PREFLIGHT_PLAN = {
+    "description": "预检（零模型）→ 写手按定位卡调查 → 落盘 → 独立验收 → 人签提交",
+    "steps": [
+        {"id": "preflight", "agent": "preflight", "tool": "preflight", "needs": []},
+        {"id": "investigate", "agent": "writer", "needs": ["preflight"]},
+        {"id": "apply", "agent": "applier", "tool": "apply_patch",
+         "needs": ["investigate"], "uses_proposal": True},
+        {"id": "verify", "agent": "verifier", "needs": ["apply"], "gate": "tests_pass"},
+        {"id": "commit", "agent": "applier", "tool": "git_commit", "needs": ["verify"],
+         "args": {"message": "fix: {task}（会话 {session}）"}},
+    ],
+}
 
 
 class EngineError(Exception):
@@ -68,7 +86,8 @@ def fold(session: Session) -> dict:
         "evidence": [], "gate": None, "done": None,
         "history": {}, "started_steps": set(), "ctx_schema": None,
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
-        "evidence_req": [], "read": [], "declared_unknown": [], "final_rejected": [],
+        "evidence_req": [], "evidence_required": [],
+        "read": [], "declared_unknown": [], "final_rejected": [],
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
@@ -121,6 +140,7 @@ def fold(session: Session) -> dict:
         elif t == "evidence.produced":
             st["evidence"].append(p)
         elif t == "evidence.required":
+            st["evidence_required"].append(p)
             st["evidence_req"].extend(str(x) for x in p.get("files", []))
         elif t == "evidence.read":
             st["read"].append(p)
@@ -139,6 +159,11 @@ def fold(session: Session) -> dict:
         if action_hash not in granted:
             st["pending"] = req
             break
+    # 批 8B（CTX-21）：读数留段单列——缺 span 记 invalid，不进分母、不记 0、不红进程。
+    rows = st.get("read", [])
+    invalid = sum(1 for p in rows if p.get("invalid") or not p.get("span"))
+    st["read_span"] = {"total": len(rows), "invalid": invalid,
+                       "invalid_rate": (invalid / len(rows)) if rows else 0.0}
     return st
 
 
@@ -163,6 +188,9 @@ class Engine:
         self.sessions_dir = self.root / ".sessions"
         self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
         self.plans = load_plan(Path(plans_path or DEFAULT_PLAN), self.agents)
+        # 批 8B：预检计划缺席即补（数据件里另有定义时以数据件为准）。
+        self.plans.setdefault(PREFLIGHT_PLAN_ID,
+                              {"id": PREFLIGHT_PLAN_ID, **PREFLIGHT_PLAN})
         self.source = Path(demo_src or DEFAULT_DEMO)
         self.provider_options = provider_options or {}
         self._providers: dict[str, object] = {}
@@ -297,6 +325,12 @@ class Engine:
             # 批 7：被拒的 final 把差集作为下一条用户消息喂回（账上已有
             # final.rejected，不另造记忆；重启后仍从账本现算）。
             notices = self._missing_notices(s, agent["id"], step["id"])
+            # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
+            # 卡是方向不是答案——条目里没有测试名、没有期望值。
+            locator = self._locator_seed(s) if str(agent["id"]).startswith("writer") else None
+            ctx_binding = None
+            if locator:
+                ctx_binding = self._ctx_binding(s, st, step, agent["id"], turn, locator)
             if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                 try:
                     built = ctxmod.assemble_for_turn(
@@ -304,7 +338,8 @@ class Engine:
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
                         budget=int(agent["budget"]["context_tokens"]),
-                        store=s.artifacts, notices=notices)
+                        store=s.artifacts, notices=notices,
+                        locators=locator, ctx_binding=ctx_binding)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
                     return
@@ -417,12 +452,23 @@ class Engine:
         return out
 
     @staticmethod
-    def _required_paths(st: dict) -> list[str]:
+    def _required_paths(st: dict, actor: str | None = None) -> list[str]:
+        """要求读的材料路径（CTX-18）；按 `audience` 过滤（批 8B／P0a′）。
+
+        `evidence.required` 若带 `audience`，只喂给该观众：preflight 的失败堆栈是
+        `audience="builder"` 的证据面（喂装配器出定位卡），**不是写手的取数差集**——
+        否则差集经 notices 把堆栈路径泄给写手，定位卡就没有信息差可言。
+        无 audience 的旧事件照旧对所有人生效。
+        """
         out: list[str] = []
-        for raw in st.get("evidence_req", []):
-            n = ctxmod.normalize_path(str(raw))
-            if n and n not in out:
-                out.append(n)
+        for row in st.get("evidence_required", []):
+            aud = row.get("audience")
+            if actor is not None and aud and aud not in ("all", actor):
+                continue
+            for raw in row.get("files", []):
+                n = ctxmod.normalize_path(str(raw))
+                if n and n not in out:
+                    out.append(n)
         return out
 
     @staticmethod
@@ -448,6 +494,40 @@ class Engine:
         if not (isinstance(text, str) and text.strip()):
             text = self._notice_text(rule, missing)
         return [text]
+
+    def _locator_seed(self, s: Session) -> dict | None:
+        """最近一条 builder 面的预检证据 → 定位卡种子（没有即 None）。"""
+        for ev in reversed(s.ledger.events):
+            if ev["type"] != "evidence.required":
+                continue
+            p = ev["payload"]
+            if p.get("audience") != "builder":
+                continue
+            entries = list(p.get("locator") or [])
+            if not entries and p.get("frames"):
+                entries = locator_entries(list(p["frames"]))
+            source_run = str(p.get("source_run") or "")
+            if not entries or not source_run:
+                continue
+            return {"entries": entries, "source_run": source_run, "event": ev}
+        return None
+
+    @staticmethod
+    def _ctx_binding(s: Session, st: dict, step: dict, actor: str, turn: int,
+                     locator: dict) -> dict:
+        """q 六元绑定＋event_sha256＋source_run（CTX-20／R3-FINAL B3）。"""
+        ev = locator.get("event") or {}
+        return {
+            "instance": str(st.get("instance") or s.dir.name),
+            "session": s.dir.name,
+            "turn": int(turn),
+            "actor": str(actor),
+            "step": str(step.get("id", "")),
+            "arm": str(st.get("arm") or "D"),
+            "event_sha256": hashlib.sha256(
+                canonical_json(ev).encode("utf-8")).hexdigest(),
+            "source_run": str(locator.get("source_run", "")),
+        }
 
     def _has_final_rejection(self, s: Session, actor: str, step: str) -> bool:
         st = fold(s)
@@ -485,20 +565,50 @@ class Engine:
             raw = result.get("path") or args.get("path")
             path = ctxmod.normalize_path(str(raw or ""), s.work)
             if path:
-                s.ledger.append("evidence.read", {
-                    "actor": actor, "step": step["id"], "turn": turn,
-                    "tool": tool, "path": path, "raw_path": str(raw or ""),
-                })
+                span = result.get("span") if isinstance(result.get("span"), dict) else None
+                row = {"actor": actor, "step": step["id"], "turn": turn,
+                       "tool": tool, "path": path, "raw_path": str(raw or "")}
+                if span:
+                    # 批 8B（CTX-21）：读数留段——行段＋整份文件 sha16 一并入账。
+                    row.update({
+                        "span": span,
+                        "file_sha": str(span.get("file_sha") or result.get("sha") or ""),
+                        "span_basis": str(result.get("span_basis") or
+                                          ("whole-file" if not result.get("ranged")
+                                           else "ranged")),
+                        "whole": (tool == "dump" or not bool(result.get("ranged"))),
+                    })
+                else:
+                    # 缺段单列「仪表缺口」：不进分母、不记 0、不红进程。
+                    row.update({"invalid": True,
+                                "file_sha": str(result.get("sha") or "")})
+                s.ledger.append("evidence.read", row)
         elif tool == "expand":
             ref = str(result.get("ref") or args.get("ref") or "")
             mapped = self._expand_source(s, ref)
             path = ctxmod.normalize_path(mapped, s.work) if mapped else ref
+            if mapped and isinstance(result.get("span"), dict):
+                # 源文件坐标：设备只认物件库，映射回工作区的路径由运行时补。
+                result["span"].setdefault("source_path", path)
             if path:
-                s.ledger.append("evidence.read", {
-                    "actor": actor, "step": step["id"], "turn": turn,
-                    "tool": "expand", "path": path, "ref": ref,
-                    "mapped": bool(mapped),
-                })
+                span = result.get("span") if isinstance(result.get("span"), dict) else None
+                row = {"actor": actor, "step": step["id"], "turn": turn,
+                       "tool": "expand", "path": path, "ref": ref,
+                       "mapped": bool(mapped)}
+                if span:
+                    row.update({
+                        "span": span,
+                        "file_sha": str(span.get("file_sha") or result.get("sha") or ""),
+                        "span_basis": str(result.get("span_basis") or "artifact-doc"),
+                        "whole": (int(span.get("start", 0)) == 1
+                                  and int(span.get("end", -1)) ==
+                                  int(span.get("total_lines", -2))
+                                  and not result.get("truncated")),
+                    })
+                else:
+                    row.update({"invalid": True,
+                                "file_sha": str(result.get("sha") or "")})
+                s.ledger.append("evidence.read", row)
         elif tool == "run_tests" and not result.get("passed"):
             files: list[str] = []
             for raw in result.get("stack_files", []) or []:
@@ -520,7 +630,7 @@ class Engine:
         actor = agent["id"]
         st = fold(s)
         expected = ctxmod.missing_required(
-            self._required_paths(st), self._read_paths(st, actor))
+            self._required_paths(st, actor), self._read_paths(st, actor))
         reason = str(args.get("reason", "")).strip()
         missing = args.get("missing", None)
         detail = ""
@@ -560,7 +670,7 @@ class Engine:
         """
         actor = agent["id"]
         st = fold(s)
-        required = self._required_paths(st)
+        required = self._required_paths(st, actor)
         read = self._read_paths(st, actor)
         missing = ctxmod.missing_required(required, read)
 
@@ -746,9 +856,29 @@ class Engine:
         result = gw.invoke(agent_id, tool, args, step=step["id"])
         if result.get("rejected"):
             s.ledger.append("task.failed", {
-                "rule": "AGT-03", "reason": result.get("error", "工具失败"),
+                "rule": "PREFLIGHT" if tool == "preflight" else "AGT-03",
+                "reason": result.get("error", "工具失败"),
             })
             return
+        if tool == "preflight":
+            # 批 8B：preflight 是零模型步——只落证据（audience=builder），不落任何
+            # model.requested。空白失败即无 stack，也照落一条（空表＝这次预检没抓到
+            # 帧，不是「没跑」）。
+            stack = list(result.get("stack") or [])
+            files: list[str] = []
+            for row in stack:
+                n = ctxmod.normalize_path(str(row.get("path", "")), s.work)
+                if n and n not in files:
+                    files.append(n)
+            s.ledger.append("evidence.required", {
+                "actor": agent_id, "step": step["id"], "turn": 0,
+                "tool": "preflight", "files": files, "stack": stack,
+                "frames": list(result.get("frames") or []),
+                "locator": list(result.get("locator") or []),
+                # 来源 run：预检结果物件的摘要（账本只记引用；derivation=ev:<这个>）。
+                "source_run": s.artifacts.put(result),
+                "audience": "builder",
+            })
         s.ledger.append("step.finished", {
             "step": step["id"], "agent": agent_id,
             "final": self._result_text(tool, result),
@@ -756,6 +886,10 @@ class Engine:
 
     @staticmethod
     def _result_text(tool: str, result: dict) -> str:
+        if tool == "preflight":
+            return (f"预检{'过' if result.get('passed') else '不过'}："
+                    f"stack {len(result.get('stack') or [])} 帧，"
+                    f"locator {len(result.get('locator') or [])} 条，树未动")
         if tool == "apply_patch":
             return f"已落盘 {result.get('path')}（{result.get('new_sha')}）"
         if tool == "git_commit":

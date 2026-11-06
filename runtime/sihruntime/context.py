@@ -41,6 +41,9 @@ KINDS = Path(os.environ.get("SIH_CONTEXT_KINDS",
 ESTIMATOR = "est:chars4@1"
 LONG_TEXT = 16000        # 约等于 tool-result 单元预算（4000 token×4 字符）；再长即转指针
 POINTER_PREVIEW = 600    # 指针卡预览字数：须逐字截自 ref 原文（tool-result 预览预算 300 token×4）
+# 批 8B（CTX-20）：定位卡的上限照注册表 locator 行（unit 120／preview 40 token）。
+LOCATOR_UNIT_TOKENS = 120
+LOCATOR_PREVIEW_CHARS = 40 * 4
 
 # 已知账本 schema 闭集。**扩 schema 必须随裁定**（RUL context-ledger §三；
 # SYNTHESIS2 批 1：先把「不认识即红」立起来，再迁 schema）：新增版本的同一笔提交里
@@ -408,7 +411,71 @@ def _render_body_problems(session, ctx_rows: list) -> list[str]:
     return problems
 
 
-def build_sections(agent: dict, task: str, history: list[dict]) -> list[dict]:
+def locator_text(entries: list[dict]) -> str:
+    """定位卡条目 → 一行一条的卡面（只含规则 id，不含测试名与期望值）。"""
+    lines: list[str] = []
+    for e in entries or []:
+        path = str(e.get("path", "")).strip()
+        symbol = str(e.get("symbol", "")).strip()
+        reason = str(e.get("reason", "")).strip() or "堆栈命中"
+        try:
+            lineno = int(e.get("lineno", 0))
+        except (TypeError, ValueError):
+            continue
+        span = e.get("span") or [lineno, lineno]
+        try:
+            start, end = int(span[0]), int(span[1])
+        except (TypeError, ValueError, IndexError):
+            start, end = lineno, lineno
+        if not (path and symbol and lineno):
+            continue
+        lines.append(f"{path}:{symbol}:{lineno} [{start}-{end}] {reason}")
+    return "\n".join(lines)
+
+
+def locator_section(entries: list[dict], source_run: str,
+                    store=None) -> dict | None:
+    """定位卡小节（CTX-20）：kind=locator、loading 由注册表定 derived。
+
+    - token 由 `section_tokens` 真算（content＋source 同口径）；
+    - 超 120 自动转指针卡（ref 指向物件库里的条目原文，preview 逐字截自原文）；
+      **不整单死**——装配器按 lowest 丢或留指针卡，都逐条留痕；
+    - derivation 绑本会话预检事件：`ev:<source_run>`。
+    """
+    text = locator_text(entries)
+    source_run = str(source_run or "").strip()
+    if not text or not source_run:
+        return None
+    source = "evidence.required"
+    tokens = section_tokens(text, source)
+    sec = {
+        "id": f"locator:{source_run}",
+        "kind": "locator",
+        "tokens": tokens,
+        "source": source,
+        "content": text,
+        "version": sha16(text),
+        "derivation": f"ev:{source_run}",
+    }
+    if tokens > LOCATOR_UNIT_TOKENS:
+        # 超单元：转指针。预览须逐字出自 ref 原文（装配器按规范 JSON 取原文）。
+        # 没有物件库就宁可不发卡，也不发一张装不进去的卡把整轮拖死。
+        if store is None:
+            return None
+        sec["mode"] = "pointer"
+        obj = {"entries": list(entries), "text": text}
+        digest = store.put(obj)
+        original = canonical_json(obj)
+        sec["ref"] = f"artifact:{digest}.json"
+        sec["preview"] = original[:LOCATOR_PREVIEW_CHARS].strip()
+        # 指针卡计量按 ref 原文折算；真算值不得低于该下界（CTX-10）。
+        floor = max(1, int(math.ceil(len(original) / 4)))
+        sec["tokens"] = max(tokens, floor)
+    return sec
+
+
+def build_sections(agent: dict, task: str, history: list[dict],
+                   store=None, locator: dict | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -418,6 +485,11 @@ def build_sections(agent: dict, task: str, history: list[dict]) -> list[dict]:
     sections.append({"id": "task", "kind": "task",
                      "tokens": section_tokens(task, "user"),
                      "source": "user", "content": task, "version": sha16(task)})
+    if locator:
+        sec = locator_section(locator.get("entries") or [],
+                              locator.get("source_run", ""), store)
+        if sec is not None:
+            sections.append(sec)
     for name in agent.get("tools", []):
         plate = PLATES.get(name)
         if plate is None:
@@ -486,7 +558,10 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
         "foreign_root": bool(res.get("foreign_root", foreign)),
         "sections": [{"id": c["id"], "kind": c["kind"], "mode": c["mode"],
                       "tokens": c["tokens"], "version": c.get("version", ""),
-                      "trust": c.get("trust", "")} for c in cards],
+                      "trust": c.get("trust", ""),
+                      # 批 8B（CTX-20）：凭据随卡进账（derived 无 derivation 即拒装，
+                      # 账上必须留得住这条凭据，复核才不是「相信产物自报」）。
+                      "derivation": c.get("derivation", "")} for c in cards],
         "dropped": res["dropped"],
         "candidates": [s["id"] for s in plan["section"]],
     }
@@ -494,7 +569,9 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
 
 def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: str,
                       turn: int, step: str, artifacts_dir: Path,
-                      budget: int, store=None, notices: list[str] | None = None) -> dict:
+                      budget: int, store=None, notices: list[str] | None = None,
+                      locators: dict | None = None,
+                      ctx_binding: dict | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -510,8 +587,14 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         raise ContextError(f"代理 {agent['id']} 未声明每轮上下文预算（CTX-02／CTX-14）")
     mod = _assembler()
     reg = registry()
-    plan = {"task": {"budget": budget, "agent": agent["id"], "round": turn},
-            "section": build_sections(agent, task, history)}
+    task_plan = {"budget": budget, "agent": agent["id"], "round": turn}
+    if ctx_binding:
+        # 批 8B（R3-FINAL B3）：q 六元绑定＋event_sha256＋source_run 随装配单留档；
+        # 卡由本会话自己的堆栈现算，不靠调用方自报。
+        task_plan["ctx"] = dict(ctx_binding)
+    plan = {"task": task_plan,
+            "section": build_sections(agent, task, history,
+                                      store=store, locator=locators)}
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)
@@ -564,6 +647,15 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     clean_notices = [str(n) for n in (notices or []) if str(n).strip()]
     if clean_notices:
         request["notices"] = clean_notices
+    if locators and locators.get("entries"):
+        # 出卡才写 locator 键（无卡轮不写，旧账载荷面不因本批漂移）。
+        loc_id = f"locator:{str(locators.get('source_run', '')).strip()}"
+        card = by_id.get(loc_id)
+        if card is not None:
+            text = (card.get("content", "") if card.get("mode") == "inline"
+                    else card.get("preview", ""))
+            request["locator"] = {"text": text,
+                                  "derivation": card.get("derivation", "")}
     blob = _blob_of(res, plan, budget, foreign)
     return {"blob": blob, "request": request,
             "plan_ref": plan_ref, "plan_hash": plan_hash}

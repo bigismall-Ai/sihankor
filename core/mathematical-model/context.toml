@@ -144,3 +144,19 @@ expression = "declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a
 gloss = "说不知道时，必须把差哪些一起记下来。"
 derived_from = ["CTX-18", "CTX-03"]
 axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "CTX-20"
+semantic_label = "定位有据"
+expression = "locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)"
+gloss = "定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。"
+derived_from = ["CTX-05", "CTX-18"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-21"
+semantic_label = "读数留段"
+expression = "read_span(a, f, span) → logged_span(a, f, span)"
+gloss = "读了哪一段就要记哪一段。"
+derived_from = ["CTX-18", "AGT-03"]
+axiom_context = ["AX-APPEND", "AX-HASH"]

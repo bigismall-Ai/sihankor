@@ -3,7 +3,7 @@
 
 用法：
     python3 py/context_assembler.py <装配单> [--artifacts <库根子目录>] [--out <输出文件>] [--allow-foreign-root]
-    python3 py/context_assembler.py --check      # 自检：注册表失败关闭＋八十二项负例/正例
+    python3 py/context_assembler.py --check      # 自检：注册表失败关闭＋九十五项负例/正例
     python3 py/context_assembler.py --registry <注册表> --check   # 夹具换册（自检用）
 退出码：0＝装配成功／自检全绿；1＝拒装／自检红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结果先落 --out（缺省 stdout 之前打印）。
@@ -37,6 +37,11 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
     tool: 或 tool/ 前缀：命中则 kind 必须是 tool-result（不许把工具输出改标成 snippet 换信任）。
     注：`tool :` 这类插空格形规范化后不匹配前缀，按普通 source 处理——这是词法收窄，不是根因。
   - CTX-12 陈旧传播：卡片带 version，上游版本一变即判旧（stale 面，含指针卡）；
+  - CTX-20 定位有据：`loading="derived"` 的小节（第 15 种 locator）必须带 `derivation`——
+    形如 `artifact:<sha16>.json`（种子物件）或 `ev:<id>`（本会话账本事件），缺失／空串／形不合
+    即拒装；derived 不常驻、不靠检索命中，凭据就是 derivation 本身（现算再比的前半截）。
+  - 装配单键闭集：小节只认一份白名单（SECTION_KEYS，含 derivation），多余键即拒装
+    （fail-closed：不许「闸装在没有字段的地方」，也不许拼写走私出一个静默忽略的键）。
   - CTX-07／13 交接：check_handoff 验子上下文 ⊆ 父上下文 ∪ 明借清单。
 装配单格式见 py/context_assembler.py 头注与 --check 夹具；token 数由调用方给（本器不猜分词）。
 """
@@ -57,7 +62,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "core" / "law" / "context-kinds.toml"
 
 TOOL = "context-assembler"
-LOADINGS = frozenset({"resident", "lazy", "search", "filtered", "summary"})
+LOADINGS = frozenset({"resident", "lazy", "search", "filtered", "summary", "derived"})
 TRUSTS = frozenset({"trusted", "trusted-schema", "untrusted"})
 DROPS = frozenset({"never", "lowest", "summarize"})
 VERIFIES = frozenset({"guide", "intent", "schema", "independent", "spec",
@@ -69,6 +74,17 @@ KIND_KEYS = frozenset({
 })
 # 可选键（有则验，无则无上限）：count_cap＝该类一次装配最多几节（INT-01 条数预算的执法面）。
 OPTIONAL_KIND_KEYS = frozenset({"count_cap"})
+# 装配单小节键闭集（失败关闭）：小节只许出现这些键，多余键即拒装——防「闸装在没有字段的地方」
+# （R3-RED S1③：原先未知键被静默忽略，derivation 这种承重字段传了也不生效）。derivation＝
+# CTX-20 的现算凭据（仅 loading="derived" 的小节必填；别的种类带上也照原样进卡）。
+SECTION_KEYS = frozenset({
+    "id", "kind", "tokens", "content", "source", "serves", "mode", "trust",
+    "version", "query", "match", "refs", "ref", "preview", "filtered_from",
+    "derivation",
+})
+# derivation 两种合法形：种子物件（sha16 命名的 JSON）／本会话账本事件（ev:<id>）。
+DERIVATION_ARTIFACT_RE = re.compile(r"artifact:[0-9a-f]{16}\.json")
+DERIVATION_EVENT_RE = re.compile(r"ev:[A-Za-z0-9._:#-]+")
 SHARE_EPS = 1e-9
 POINTER_OVERHEAD = 8          # 指针卡自身字段的 token 估（固定、可复算）
 DEFAULT_ARTIFACTS = Path("generated") / "artifacts"   # 库根（只许此处或其子目录；见 resolve_artifacts）
@@ -436,6 +452,10 @@ def canonical_source(sec: dict, sid: str) -> str:
 def _section_checks(sec: dict, reg: dict) -> dict:
     if not isinstance(sec, dict):
         raise AssembleError("装配单 [[section]] 须是表（标量／数组不是小节）")
+    extra = set(sec) - SECTION_KEYS
+    if extra:
+        raise AssembleError(f"小节多字段 {sorted(extra)}（装配单键闭集，防拼写走私与"
+                            f"静默忽略：承重字段名写错就等于闸没装；认得的键见 SECTION_KEYS）")
     sid = sec.get("id")
     if not (isinstance(sid, str) and sid.strip()):
         raise AssembleError("小节缺 id")
@@ -483,6 +503,13 @@ def _section_checks(sec: dict, reg: dict) -> dict:
             raise AssembleError(f"小节 {sid} 的 source {source!r} 是工具输出，却记成 "
                                 f"kind={kind!r}（工具输出必须记 tool-result；"
                                 f"CTX-09：洗种类不能换信任）")
+    derivation = sec.get("derivation", "")
+    if derivation is None:
+        derivation = ""
+    if not isinstance(derivation, str):
+        raise AssembleError(f"小节 {sid} 的 derivation 须是字符串（给的是 "
+                            f"{type(derivation).__name__}；CTX-20：凭据不可非串，"
+                            f"否则前后比对无从复算）")
     return {"id": sid, "kind": kind, "tokens": tokens, "mode": mode,
             "trust": sec.get("trust", kind_trust),
             "version": str(sec.get("version", "")),
@@ -490,7 +517,8 @@ def _section_checks(sec: dict, reg: dict) -> dict:
             "match": sec.get("match", ""), "refs": list(sec.get("refs", [])),
             "content": content, "source": source,
             "ref": sec.get("ref", ""), "preview": sec.get("preview", ""),
-            "filtered_from": sec.get("filtered_from", "")}
+            "filtered_from": sec.get("filtered_from", ""),
+            "derivation": derivation}
 
 
 def _admissible(card: dict, reg: dict, artifacts: Path) -> None:
@@ -500,6 +528,20 @@ def _admissible(card: dict, reg: dict, artifacts: Path) -> None:
     if loading in ("search", "lazy") and card["match"] != "hit":
         raise AssembleError(f"小节 {card['id']}（{card['kind']}／{loading}）未检索命中就装入"
                             f"（match={card['match']!r}；CTX-05）")
+    if loading == "derived":
+        der = card["derivation"]
+        if not der.strip():
+            raise AssembleError(f"小节 {card['id']}（{card['kind']}／derived）缺 derivation"
+                                f"（CTX-20：定位有据——derived 不常驻、不靠检索命中，"
+                                f"必须写明现算凭据 artifact:<sha16>.json 或 ev:<id>；"
+                                f"缺凭据即拒装，不许拿「装进去再说」冒充有据）")
+        if der != der.strip():
+            raise AssembleError(f"小节 {card['id']} 的 derivation {der!r} 带首尾空白"
+                                f"（CTX-20：凭据须逐字可复算，本器只拒不改写）")
+        if not (DERIVATION_ARTIFACT_RE.fullmatch(der) or DERIVATION_EVENT_RE.fullmatch(der)):
+            raise AssembleError(f"小节 {card['id']} 的 derivation {der!r} 形不合"
+                                f"（CTX-20：只认 artifact:<sha16>.json（sha16＝16 位小写十六进制）"
+                                f"或 ev:<id>（账本事件 id）；别的写法一律拒）")
     if loading == "summary":
         if not card["refs"]:
             raise AssembleError(f"小节 {card['id']} 是摘要却无 refs（CTX-06：摘要只许引用原文）")
@@ -580,12 +622,17 @@ def _make_card(card: dict, reg: dict, artifacts: Path) -> dict:
                "preview_tokens": int(math.ceil(len(preview) / 4)),
                "preview": preview, "trust": card["trust"], "version": card["version"],
                "serves": card["serves"], "expand_tool": k["expand_tool"]}
+        if card["derivation"]:
+            # 第二张卡（指针）同样带凭据：只加在 inline 会被这一步无声吞掉（R3-RED S1）
+            ptr["derivation"] = card["derivation"]
         ptr["tokens"] = ptr["preview_tokens"] + POINTER_OVERHEAD
         return ptr
     out = {"id": card["id"], "kind": card["kind"], "mode": "inline",
            "source": card["source"], "content": card["content"],
            "tokens": card["tokens"], "trust": card["trust"], "version": card["version"],
            "serves": card["serves"]}
+    if card["derivation"]:
+        out["derivation"] = card["derivation"]       # 第一张卡（inline）带凭据
     return out
 
 
@@ -698,7 +745,7 @@ def check_handoff(parent: list[dict], child: list[dict], shared: list[str]) -> N
 
 
 # ==========================================================================
-# 五、自检：注册表失败关闭＋八十二项负例/正例（坏料一律内存夹具，不碰盘上注册表）
+# 五、自检：注册表失败关闭＋九十五项负例/正例（坏料一律内存夹具，不碰盘上注册表）
 # ==========================================================================
 def _fixture_registry() -> dict:
     return {
@@ -706,7 +753,7 @@ def _fixture_registry() -> dict:
                      "calibration": "uncalibrated-v1"},
         "kind": [
             {"id": "charter", "source": "条", "loading": "resident", "trust": "trusted",
-             "budget_share": 0.2, "drop": "never", "verify": "guide",
+             "budget_share": 0.19, "drop": "never", "verify": "guide",
              "unit_budget_tokens": 100, "pointer_preview_tokens": 20,
              "expand_tool": "expand", "note": "夹具"},
             {"id": "snippet", "source": "文件", "loading": "search", "trust": "trusted",
@@ -718,9 +765,15 @@ def _fixture_registry() -> dict:
              "unit_budget_tokens": 60, "pointer_preview_tokens": 10,
              "expand_tool": "expand", "note": "夹具"},
             {"id": "tool-result", "source": "设备", "loading": "filtered",
-             "trust": "untrusted", "budget_share": 0.3, "drop": "summarize",
+             "trust": "untrusted", "budget_share": 0.29, "drop": "summarize",
              "verify": "independent", "unit_budget_tokens": 60,
              "pointer_preview_tokens": 10, "expand_tool": "expand", "note": "夹具"},
+            # 第五种：法层第 15 种 locator（loading="derived"，CTX-20 的执法面）
+            {"id": "locator", "source": "失败堆栈／preflight 证据", "loading": "derived",
+             "trust": "trusted", "budget_share": 0.02, "drop": "lowest",
+             "verify": "symbols", "unit_budget_tokens": 120,
+             "pointer_preview_tokens": 40, "expand_tool": "read_file_range",
+             "count_cap": 3, "note": "夹具"},
         ],
     }
 
@@ -783,7 +836,7 @@ def selftest() -> list[tuple[str, bool, str]]:
         (art / "a.py").write_text("def add(a,b):\n  return a+b\n", encoding="utf-8")
 
         good = load_registry(_write_registry(_fixture_registry(), td))
-        rec("注册表正例·四 kinds 合规加载（指纹随全文）",
+        rec("注册表正例·五 kinds 合规加载（指纹随全文）",
             len(good["kinds"]) == len(_fixture_registry()["kind"])
             and good["version"].startswith("ck:"), good["version"])
 
@@ -1372,6 +1425,84 @@ def selftest() -> list[tuple[str, bool, str]]:
         except AssembleError as e:
             rec("负例·换 inode 且换内容即拒装（CTX-16）",
                 "内容摘要" in str(e) and "换过文件" in str(e), str(e)[:160])
+
+        # ==================================================================
+        # 批 8A：法层第 15 种 locator（loading="derived"）——CTX-20 定位有据
+        # ==================================================================
+        # 装得进去：derived 只认 derivation，不要求 match="hit"（它不靠检索命中）
+        der_ok = {"id": "loc1", "kind": "locator", "tokens": 5,
+                  "derivation": "artifact:0123456789abcdef.json",
+                  "source": "stack", "content": "a.py:3"}
+        res_der = _asm(_fixture_plan(budget=1000, extra=[dict(der_ok)]), good, art)
+        card_der = next((c for c in res_der["sections"] if c["id"] == "loc1"), None)
+        rec("正例·derived 小节（locator）可装且卡上留 derivation（CTX-20）",
+            card_der is not None
+            and card_der["derivation"] == "artifact:0123456789abcdef.json"
+            and card_der["mode"] == "inline",
+            canon(card_der)[:200])
+        # 凭据进 ctx_version：改 derivation 而同内容 ⇒ 版本必须不一样（否则凭据不进身份）
+        res_der2 = _asm(_fixture_plan(budget=1000, extra=[dict(der_ok,
+                                                              derivation="ev:round-7-stack")]),
+                        good, art)
+        rec("正例·derivation 进 ctx_version（同内容异凭据版本不同，CTX-20／CTX-04）",
+            res_der2["ctx_version"] != res_der["ctx_version"],
+            f"{res_der['ctx_version']} / {res_der2['ctx_version']}")
+        # 指针卡这条路也要带凭据（R3-RED S1：只加 inline 会被第二张卡吞掉）
+        res_ptr_der = _asm(_fixture_plan(budget=8000, extra=[
+            {"id": "loc-big", "kind": "locator", "tokens": 200,
+             "derivation": "ev:round-7-stack", "source": "stack",
+             "ref": "artifact:big.txt", "version": "v1"}]), good, art)
+        ptr_der = next((c for c in res_ptr_der["sections"] if c["id"] == "loc-big"), None)
+        rec("正例·derived 转指针后卡上仍有 derivation（两处键闭集都加）",
+            ptr_der is not None and ptr_der["mode"] == "pointer"
+            and ptr_der.get("derivation") == "ev:round-7-stack",
+            canon(ptr_der)[:200])
+        # 缺凭据即拒（法层 derived 的唯一入口凭据）
+        for bad_der, tag in ((None, "缺 derivation"), ("", "空串"),
+                             ("  ", "全空白"),
+                             ("artifact:xyz.json", "artifact 非 sha16"),
+                             ("artifact:0123456789ABCDEF.json", "sha16 大写"),
+                             ("ev:", "事件 id 空")):
+            sec = {"id": "loc-bad", "kind": "locator", "tokens": 5,
+                   "source": "stack", "content": "a.py:3"}
+            if bad_der is not None:
+                sec["derivation"] = bad_der
+            try:
+                _asm(_fixture_plan(extra=[sec]), good, art)
+                rec(f"负例·derived {tag} 即拒装", False, "没抓住")
+            except AssembleError as e:
+                rec(f"负例·derived {tag} 即拒装（CTX-20）", "CTX-20" in str(e), str(e))
+        # 非字符串或空串：type 面也不许混过（TOML 数组／整数）
+        for bad_der, tag in ((["artifact:0123456789abcdef.json"], "TOML 数组"),
+                             (5, "整数")):
+            try:
+                _asm(_fixture_plan(extra=[{"id": "loc-bad2", "kind": "locator",
+                                           "tokens": 5, "source": "stack",
+                                           "content": "a.py:3", "derivation": bad_der}]),
+                     good, art)
+                rec(f"负例·derived derivation 是{tag} 即拒装", False, "没抓住")
+            except AssembleError as e:
+                rec(f"负例·derived derivation 是{tag} 即拒装（CTX-20）",
+                    "字符串" in str(e), str(e))
+        # 装配单键闭集：未知键不再静默忽略（R3-RED S1③：闸装在没有字段的地方）
+        try:
+            _asm(_fixture_plan(extra=[{"id": "typo", "kind": "locator", "tokens": 5,
+                                       "source": "stack", "content": "a.py:3",
+                                       "derivaton": "artifact:0123456789abcdef.json"}]),
+                 good, art)
+            rec("负例·小节未知键（derivation 拼错）即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("负例·小节未知键即拒装（键闭集，防拼写走私）",
+                "多字段" in str(e) and "derivaton" in str(e), str(e))
+        # 正常种类带 derivation 也不吞（键闭集对全种类一致，不进 derived 分支也留在卡上）
+        res_plain_der = _asm(_fixture_plan(extra=[
+            {"id": "dup-der", "kind": "snippet", "tokens": 5, "match": "hit",
+             "source": "s", "content": "x", "derivation": "ev:e1",
+             "version": "v1"}]), good, art)
+        plain_der = next((c for c in res_plain_der["sections"] if c["id"] == "dup-der"), None)
+        rec("正例·非 derived 小节带 derivation 也留在卡上（不静默吞键）",
+            plain_der is not None and plain_der.get("derivation") == "ev:e1",
+            canon(plain_der)[:200])
 
     return out
 

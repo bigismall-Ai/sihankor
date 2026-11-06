@@ -1,4 +1,4 @@
-<!-- source: identities@a5fc41496bbf9ec0 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@e46365556d7f1148 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@a5fc41496bbf9ec0 template@vt:2e6b8a047864b9cf · 公式 156 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@e46365556d7f1148 template@vt:2e6b8a047864b9cf · 公式 158 条 · 公理 9 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>156</div><div class=k>公式</div></div>
+<div class=card><div class='n '>158</div><div class=k>公式</div></div>
 <div class=card><div class='n '>9</div><div class=k>公理</div></div>
-<div class=card><div class='n '>156</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>158</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -195,6 +195,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-17'><td><code>CTX-17</code></td><td>所见即所哈希</td><td><code>payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))</code><details><summary>人话</summary>账上记的指纹，就是模型当时看到的原文的哈希。</details></td><td><code>si:efb3e23fc</code></td><td>✓ M-163</td><td>✓ C-CTX-17-a、C-CTX-17-b、C-CTX-17-c、C-CTX-17-d</td><td>←<a class=backref href="#m-M-163">M-163</a></td></tr>
 <tr id='f-CTX-18'><td><code>CTX-18</code></td><td>取数覆盖</td><td><code>final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)</code><details><summary>人话</summary>要么把该读的都读过，要么明说没读全。</details></td><td><code>si:1991ac016</code></td><td>✓ M-164</td><td>✓ C-CTX-18-a、C-CTX-18-b、C-CTX-18-c、C-CTX-18-d、C-CTX-18-e</td><td>←<a class=backref href="#m-M-164">M-164</a></td></tr>
 <tr id='f-CTX-19'><td><code>CTX-19</code></td><td>不足必留清单</td><td><code>declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))</code><details><summary>人话</summary>说不知道时，必须把差哪些一起记下来。</details></td><td><code>si:04d457569</code></td><td>✓ M-165</td><td>✓ C-CTX-19-a、C-CTX-19-b、C-CTX-19-c、C-CTX-19-d、C-CTX-19-e</td><td>←<a class=backref href="#m-M-165">M-165</a></td></tr>
+<tr id='f-CTX-20'><td><code>CTX-20</code></td><td>定位有据</td><td><code>locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)</code><details><summary>人话</summary>定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。</details></td><td><code>si:25a16969b</code></td><td>✓ M-166</td><td>✓ C-CTX-20-a、C-CTX-20-b、C-CTX-20-c、C-CTX-20-d、C-CTX-20-e</td><td>←<a class=backref href="#m-M-166">M-166</a></td></tr>
+<tr id='f-CTX-21'><td><code>CTX-21</code></td><td>读数留段</td><td><code>read_span(a, f, span) → logged_span(a, f, span)</code><details><summary>人话</summary>读了哪一段就要记哪一段。</details></td><td><code>si:41eff9e75</code></td><td>✓ M-167</td><td>✓ C-CTX-21-a、C-CTX-21-b、C-CTX-21-c、C-CTX-21-d</td><td>←<a class=backref href="#m-M-167">M-167</a></td></tr>
 </table>
 <h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -377,6 +379,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-163'><td><code>M-163</code></td><td>账上记的指纹，就是模型当时看到的原文的哈希。</td><td>上下文、载荷指纹</td><td class=ok>derived</td><td><a href="#f-CTX-17"><code>CTX-17</code></a></td><td class=muted>出处：批 1b 法层（所见即所哈希）；对表 CTX-04 规范形指纹与 AGT-13 每轮只记引用。</td></tr>
 <tr id='m-M-164'><td><code>M-164</code></td><td>收工时要么把该读的材料都读过，要么明说没读全。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-18"><code>CTX-18</code></a></td><td class=muted>出处：批 7 法层（取数覆盖）；E 指失败测试堆栈涉及的文件，见 py/witness/CTX-18.toml。</td></tr>
 <tr id='m-M-165'><td><code>M-165</code></td><td>说不知道时，必须把差哪些材料一起记进账本。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-19"><code>CTX-19</code></a></td><td class=muted>出处：批 7 法层（不足必留清单）；差集口径见 CTX-19 逐元等价式与 py/witness/CTX-19.toml。</td></tr>
+<tr id='m-M-166'><td><code>M-166</code></td><td>定位卡上的每一条，都必须命中本轮该读的证据需求；不许凭空指路。</td><td>上下文、定位卡</td><td class=ok>derived</td><td><a href="#f-CTX-20"><code>CTX-20</code></a></td><td class=muted>出处：批 8 法层（定位有据，案源 R3-FINAL §二）；q 的范围就是本轮 evidence_req，跨实例的需求不在其中，见 py/witness/CTX-20.toml。</td></tr>
+<tr id='m-M-167'><td><code>M-167</code></td><td>读了文件的哪一段，就必须在账上留下那一段。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-21"><code>CTX-21</code></a></td><td class=muted>出处：批 8 法层（读数留段，案源 R3-FINAL §二）；缺段只记仪表缺口，不当成「读了没命中」，见 py/witness/CTX-21.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

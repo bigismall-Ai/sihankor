@@ -1,0 +1,160 @@
+# 入库通道写入的见证夹具
+# entries(a)＝本轮给该代理装上的定位卡条目（每条＝路径＋符号＋行段＋为何在此）；
+# evidence_req(a)＝本轮该读的材料（来源：失败测试堆栈），口径同 CTX-18；
+# hits(e,q)＝条目 e 命中了需求 q（路径、符号、行段三项对得上且有界）。
+# q 的范围就是本轮的 evidence_req——别的实例的需求压根不在里头，这是「跨实例即违」的机制。
+
+[[case]]
+id = "C-CTX-20-a"
+fact = "CTX-20"
+expected = true
+note = "正常：卡上两条（a.py 的 parse、b.py 的 load），各自命中本轮的两条需求。"
+[case.assign]
+a = "a1"
+[case.domains]
+e = ["e1", "e2"]
+q = ["r1", "r2"]
+[[case.fn]]
+name = "locator"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "entries"
+args = ["a1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "evidence_req"
+args = ["a1"]
+value = ["r1", "r2"]
+[[case.fn]]
+name = "hits"
+args = ["e1", "r1"]
+value = true
+[[case.fn]]
+name = "hits"
+args = ["e1", "r2"]
+value = false
+[[case.fn]]
+name = "hits"
+args = ["e2", "r1"]
+value = false
+[[case.fn]]
+name = "hits"
+args = ["e2", "r2"]
+value = true
+
+[[case]]
+id = "C-CTX-20-b"
+fact = "CTX-20"
+expected = true
+note = "本轮没装定位卡：前件为假，义务不触发。"
+[case.assign]
+a = "a2"
+[case.domains]
+e = ["e1"]
+q = ["r1"]
+[[case.fn]]
+name = "locator"
+args = ["a2"]
+value = false
+[[case.fn]]
+name = "entries"
+args = ["a2"]
+value = []
+[[case.fn]]
+name = "evidence_req"
+args = ["a2"]
+value = ["r1"]
+[[case.fn]]
+name = "hits"
+args = ["e1", "r1"]
+value = false
+
+[[case]]
+id = "C-CTX-20-c"
+fact = "CTX-20"
+expected = false
+note = "凭空指路：卡上第二条 c.py 的 render 在本轮证据需求里找不到落点，仍装上了。"
+[case.assign]
+a = "a3"
+[case.domains]
+e = ["e1", "e2"]
+q = ["r1"]
+[[case.fn]]
+name = "locator"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "entries"
+args = ["a3"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "evidence_req"
+args = ["a3"]
+value = ["r1"]
+[[case.fn]]
+name = "hits"
+args = ["e1", "r1"]
+value = true
+[[case.fn]]
+name = "hits"
+args = ["e2", "r1"]
+value = false
+
+[[case]]
+id = "C-CTX-20-d"
+fact = "CTX-20"
+expected = false
+note = "跨实例：卡上这条来自上一次会话的堆栈（rx），在别处能命中；本轮证据需求只有 r1，故不命中即违。"
+[case.assign]
+a = "a4"
+[case.domains]
+e = ["e9"]
+q = ["r1", "rx"]
+[[case.fn]]
+name = "locator"
+args = ["a4"]
+value = true
+[[case.fn]]
+name = "entries"
+args = ["a4"]
+value = ["e9"]
+[[case.fn]]
+name = "evidence_req"
+args = ["a4"]
+value = ["r1"]
+[[case.fn]]
+name = "hits"
+args = ["e9", "r1"]
+value = false
+[[case.fn]]
+name = "hits"
+args = ["e9", "rx"]
+value = true
+
+[[case]]
+id = "C-CTX-20-e"
+fact = "CTX-20"
+expected = true
+note = "空卡：一条都没装（∀ 空域为真）；条目数上限另有 count_cap 管，本条只管「装了就得有据」。"
+[case.assign]
+a = "a5"
+[case.domains]
+e = ["e1"]
+q = ["r1"]
+[[case.fn]]
+name = "locator"
+args = ["a5"]
+value = true
+[[case.fn]]
+name = "entries"
+args = ["a5"]
+value = []
+[[case.fn]]
+name = "evidence_req"
+args = ["a5"]
+value = ["r1"]
+[[case.fn]]
+name = "hits"
+args = ["e1", "r1"]
+value = true

@@ -1156,3 +1156,19 @@ terms = ["上下文"]
 disposition = "derived"
 derived_to = ["CTX-19"]
 note = "出处：批 7 法层（不足必留清单）；差集口径见 CTX-19 逐元等价式与 py/witness/CTX-19.toml。"
+
+[[claim]]
+id = "M-166"
+text = "定位卡上的每一条，都必须命中本轮该读的证据需求；不许凭空指路。"
+terms = ["上下文", "定位卡"]
+disposition = "derived"
+derived_to = ["CTX-20"]
+note = "出处：批 8 法层（定位有据，案源 R3-FINAL §二）；q 的范围就是本轮 evidence_req，跨实例的需求不在其中，见 py/witness/CTX-20.toml。"
+
+[[claim]]
+id = "M-167"
+text = "读了文件的哪一段，就必须在账上留下那一段。"
+terms = ["上下文"]
+disposition = "derived"
+derived_to = ["CTX-21"]
+note = "出处：批 8 法层（读数留段，案源 R3-FINAL §二）；缺段只记仪表缺口，不当成「读了没命中」，见 py/witness/CTX-21.toml。"

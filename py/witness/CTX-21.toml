@@ -1,0 +1,80 @@
+# 入库通道写入的见证夹具
+# read_span(a, f, span)＝代理 a 读了文件 f 的 span 这段；
+# logged_span(a, f, span)＝这次读数在账上留了文件、行段与版本指纹。
+# 缺段（读了没记）不判成「读了没命中」，只判本条违（R3-FINAL 负例 8：账上记 invalid，进程不红）。
+
+[[case]]
+id = "C-CTX-21-a"
+fact = "CTX-21"
+expected = true
+note = "正常：读了 a.py 的 10-20 行，账上同一段也留了（含版本指纹）。"
+[case.assign]
+a = "a1"
+f = "a.py"
+span = "10-20"
+[[case.fn]]
+name = "read_span"
+args = ["a1", "a.py", "10-20"]
+value = true
+[[case.fn]]
+name = "logged_span"
+args = ["a1", "a.py", "10-20"]
+value = true
+
+[[case]]
+id = "C-CTX-21-b"
+fact = "CTX-21"
+expected = true
+note = "没读：前件为假，留段义务不触发。"
+[case.assign]
+a = "a2"
+f = "a.py"
+span = "10-20"
+[[case.fn]]
+name = "read_span"
+args = ["a2", "a.py", "10-20"]
+value = false
+[[case.fn]]
+name = "logged_span"
+args = ["a2", "a.py", "10-20"]
+value = false
+
+[[case]]
+id = "C-CTX-21-c"
+fact = "CTX-21"
+expected = false
+note = "读数缺段：读了 b.py 的 5-12，账上没有这一段（当轮 evidence.read 缺 span）即违。"
+[case.assign]
+a = "a3"
+f = "b.py"
+span = "5-12"
+[[case.fn]]
+name = "read_span"
+args = ["a3", "b.py", "5-12"]
+value = true
+[[case.fn]]
+name = "logged_span"
+args = ["a3", "b.py", "5-12"]
+value = false
+
+[[case]]
+id = "C-CTX-21-d"
+fact = "CTX-21"
+expected = false
+note = "记错段：读的是 c.py 的 5-12，账上却把整份 1-80 当那段记了——段对不上即违。"
+[case.assign]
+a = "a4"
+f = "c.py"
+span = "5-12"
+[[case.fn]]
+name = "read_span"
+args = ["a4", "c.py", "5-12"]
+value = true
+[[case.fn]]
+name = "logged_span"
+args = ["a4", "c.py", "5-12"]
+value = false
+[[case.fn]]
+name = "logged_span"
+args = ["a4", "c.py", "1-80"]
+value = true

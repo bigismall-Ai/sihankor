@@ -13,13 +13,20 @@
 #   assemble 同时执 token 与条数两头）；count_cap 为可选键（有则验）。改行仍须走修订链。
 # 修订记：context-kinds@2（RUL intent-history-bridge）加 intent-history 种类与 count_cap
 #   可选键，INT-01 的条数预算自此有执法面。
+# 修订记：context-kinds@3（批 8 法层，案源 experiments/ctx-compiler-redblue/R3-FINAL.md §二，
+#   **人签待签**——本件先按文案落数据，签核与装配器同步另走一道）：
+#   ① loading 值闭集加 derived（＝由本轮证据现算、不落常驻也不靠检索命中的一类装载）；
+#   ② 加第 15 种 locator（定位卡），份额 .02 由 repo-map .10→.08 让出，总和仍 1.00；
+#   ③ 加载即验增一条（执法面在装配器里）：id == "locator" 而 loading ≠ "derived" ⇒ 整册拒载，
+#      堵「一行数据把有据执法的种类改回常驻」这个后门。
+#   未做：其余 13 种的 CTX-05 执法（R3-FINAL §一做五件，不做此项）。
 
 [registry]
-schema = "context-kinds@2"
+schema = "context-kinds@3"
 ruling = "context-probe-1"
-revision = "intent-history-bridge"
+revision = "locator-card-batch8"
 calibration = "uncalibrated-v1"
-note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。"
+note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。@3 的 locator 四项取值（.02／3 条／120／40）照 R3-FINAL §一，仍是拍的数，待真会话 PCM 重校。"
 
 [[kind]]
 id = "charter"
@@ -117,13 +124,27 @@ id = "repo-map"
 source = "仓库扫描 / 符号表"
 loading = "lazy"
 trust = "trusted"
-budget_share = 0.10
+budget_share = 0.08
 drop = "lowest"
 verify = "symbols"
 unit_budget_tokens = 4000
 pointer_preview_tokens = 300
 expand_tool = "expand"
-note = "文件与符号地图；只装与意图相关的部分。"
+note = "文件与符号地图；只装与意图相关的部分。@3 起份额由 .10 让到 .08，让出的 .02 给定位卡。"
+
+[[kind]]
+id = "locator"
+source = "失败堆栈 / preflight 证据（derivation 重算）"
+loading = "derived"
+trust = "trusted"
+budget_share = 0.02
+drop = "lowest"
+verify = "symbols"
+unit_budget_tokens = 120
+pointer_preview_tokens = 40
+expand_tool = "read_file_range"
+count_cap = 3
+note = "定位卡：由本轮失败堆栈现算的位置条目（path＋symbol＋lineno＋行段＋reason），每一条都须命中本轮 evidence_req（CTX-20）。derived＝不常驻、不靠检索命中，装之前按 derivation 重算再比；条数 3、单元 120、预览 40，超了按 lowest 丢并逐条留痕。"
 
 [[kind]]
 id = "snippet"

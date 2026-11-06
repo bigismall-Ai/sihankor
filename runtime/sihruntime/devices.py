@@ -10,12 +10,16 @@
 """
 from __future__ import annotations
 
+import ast
 import difflib
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from .canon import sha16
@@ -25,6 +29,13 @@ from .canon import sha16
 # 取回有硬顶：行数与字符数两头同执，超出即截断并在返回里如实标 `truncated`。
 EXPAND_MAX_LINES = 4000
 EXPAND_MAX_CHARS = 20000
+
+# 批 8B（CTX-20）：定位卡的来源面。抽帧上限与单条目行段上限照 R3-FINAL §二：
+#   MAX_FRAMES＝一次失败最多留几帧；LOCATOR_MAX_ENTRIES＝卡上最多几条；
+#   MAX_SPAN_LINES＝单条目行段（end-start+1）不超过 60 行（全文件当卡即拒）。
+MAX_FRAMES = 8
+LOCATOR_MAX_ENTRIES = 3
+MAX_SPAN_LINES = 60
 
 PLATES: dict[str, dict] = {
     "read_file": {
@@ -65,6 +76,13 @@ PLATES: dict[str, dict] = {
         "sig": "nil → 测试结果",
         "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账；"
                 "失败时附带失败堆栈涉及的源文件 `stack_files`（相对工作目录，CTX-18 取数口径）。",
+        "effect": True, "risk": "auto", "timeout": 180,
+    },
+    "preflight": {
+        "sig": "nil → 预检结果",
+        "spec": "零模型预检：跑一次项目测试、抽失败堆栈帧（path／symbol／lineno／行段）、"
+                "清 .pytest_cache 与 __pycache__，并断言工作树字节不变；不调模型、不改树。"
+                "失败堆栈只喂给装配侧的 builder 面（audience=builder），不进写手的取数差集。",
         "effect": True, "risk": "auto", "timeout": 180,
     },
     "declare_unknown": {
@@ -135,19 +153,29 @@ def read_file(root: Path, path: str, start: int | None = None,
         raise DeviceError(f"不是文件：{path}")
     text = p.read_text(encoding="utf-8")
     lines = text.splitlines()
+    file_sha = sha16(text)
+    total = len(lines)
     if start is not None or end is not None:
         first = int(start or 1)
-        last = int(end or len(lines))
+        last = int(end or total)
         if first < 1 or last < first:
             raise DeviceError(f"行号越界：start={first} end={last}")
-        last = min(last, len(lines))
+        last = min(last, total)
         chunk = "\n".join(lines[first - 1:last])
-        return {"path": path, "text": chunk, "sha": sha16(text),
-                "bytes": len(chunk.encode("utf-8")), "total_lines": len(lines),
-                "start": first, "end": last, "ranged": True}
-    return {"path": path, "text": text, "sha": sha16(text),
-            "bytes": len(text.encode("utf-8")), "total_lines": len(lines),
-            "ranged": False}
+        return {"path": path, "text": chunk, "sha": file_sha,
+                "bytes": len(chunk.encode("utf-8")), "total_lines": total,
+                "start": first, "end": last, "ranged": True,
+                # 批 8B（CTX-21 读数留段）：成功读就留行段与版本指纹；
+                # file_sha 是**整份文件** sha16（不是片段的），confirmation 才对得上源。
+                "span": {"start": first, "end": last, "total_lines": total,
+                         "file_sha": file_sha},
+                "span_basis": "ranged"}
+    return {"path": path, "text": text, "sha": file_sha,
+            "bytes": len(text.encode("utf-8")), "total_lines": total,
+            "ranged": False,
+            "span": {"start": 1, "end": total, "total_lines": total,
+                     "file_sha": file_sha},
+            "span_basis": "whole-file"}
 
 
 def dump(root: Path, path: str) -> dict:
@@ -159,6 +187,7 @@ def dump(root: Path, path: str) -> dict:
         模型只能靠 `expand` 按行取回，用来验证「大结果必转指针」这条链真能救场。
     返回 `{path, text, lines, sha}`：`lines` 与 `expand` 同口径（`splitlines`），
     `sha` 是全文 `sha16`，可核对多次 dump／expand 是否同源。只读，不写。
+    批 8B：另带 `span`（整份文件行段＋file_sha），供 CTX-21 读数留段。
     """
     p = _resolve(root, path)
     if not p.is_file():
@@ -167,8 +196,9 @@ def dump(root: Path, path: str) -> dict:
         text = p.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         raise DeviceError(f"不是 UTF-8 文本文件：{path}") from exc
-    return {"path": path, "text": text, "lines": len(text.splitlines()),
-            "sha": sha16(text)}
+    digest = sha16(text)
+    lines = len(text.splitlines())
+    return {"path": path, "text": text, "lines": lines, "sha": digest}
 
 
 def _value_text(value) -> str | None:
@@ -290,6 +320,12 @@ def expand(root: Path, ref: str, start: int = 1, end: int | None = None,
         "text": text, "sha": sha16(doc), "field": field,
         "bytes": len(text.encode("utf-8")), "truncated": truncated,
         "requested_end": end,
+        # 批 8B（CTX-21）：expand 也留段——source_path 由 engine 按 ref 映射回源
+        # 文件后补（设备只认物件库，不碰工作区）；file_sha 是**整份原文**的 sha16。
+        "span": {"start": start, "end": cut, "total_lines": total,
+                 "file_sha": sha16(doc)},
+        "span_basis": "artifact-doc",
+        "doc_sha": sha16(doc),
     }
     if partial:
         result["truncated_by"] = "chars"
@@ -399,6 +435,15 @@ def _pytest_available() -> bool:
 _TRACEBACK_FILE_RE = re.compile(r'File "(?P<path>[^"]+)", line \d+')
 _PYTEST_FILE_RE = re.compile(r'^\s*(?P<path>[^\s:][^:\n]*?\.py):(?P<line>\d+)(?::|\s|$)', re.M)
 
+# 批 8B（CTX-20）：带函数名的两种堆栈行。unittest 走 `File "...", line N, in f`；
+# pytest 走 `path.py:N: in f`。只认有函数名的帧——定位卡条目必须有 symbol 才准入
+# （R3-FINAL §四 负例 2：只给 path＋行段 ⇒ 拒装）。
+_FRAME_UNITTEST_RE = re.compile(
+    r'File "(?P<path>[^"]+)", line (?P<line>\d+), in (?P<func>[^\n]+)')
+_FRAME_PYTEST_RE = re.compile(
+    r'^\s*(?P<path>[^\s:][^:\n]*?\.py):(?P<line>\d+):'
+    r'(?:\s+in\s+(?P<func>[^\n]+))?', re.M)
+
 
 def _source_rel(raw: str, root: Path) -> str | None:
     """堆栈里的文件路径 → 工作目录内相对路径（posix 斜杠）；越界即丢。"""
@@ -450,19 +495,33 @@ def extract_stack_files(output: str, root: Path) -> list[str]:
     return seen
 
 
-def run_tests(root: Path) -> dict:
+def run_tests(root: Path, *, no_cache: bool = False,
+              selector: str | None = None) -> dict:
     root = Path(root).resolve()
     # pytest 能跑 unittest.TestCase，也能跑自己的函数式测试；有就优先用。
-    if _pytest_available():
-        cmd = [sys.executable, "-m", "pytest", "-q"]
-    elif _pytest_configured(root):
+    use_pytest = _pytest_available() or _pytest_configured(root)
+    if use_pytest:
         cmd = [sys.executable, "-m", "pytest", "-q"]
     else:
         cmd = [sys.executable, "-m", "unittest", "discover", "-s", ".", "-p", TEST_PATTERN]
+    if no_cache and use_pytest:
+        # 批 8B preflight：不留 .pytest_cache（工作树字节须与跑前一致）。
+        cmd[3:3] = ["-p", "no:cacheprovider"]
+    if selector and use_pytest:
+        cmd.append(str(selector))
     env = dict(os.environ)
     env.update({"PYTHONPATH": ".", "PYTHONDONTWRITEBYTECODE": "1"})
-    proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
-                          timeout=180, env=env)
+    pycache_tmp = None
+    if no_cache:
+        # 字节码也赶到仓外：否则 pytest/unittest 仍可能在源树旁写 __pycache__。
+        pycache_tmp = tempfile.mkdtemp(prefix="sih-pycache-")
+        env["PYTHONPYCACHEPREFIX"] = pycache_tmp
+    try:
+        proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
+                              timeout=180, env=env)
+    finally:
+        if pycache_tmp:
+            shutil.rmtree(pycache_tmp, ignore_errors=True)
     raw = (proc.stdout or "") + (proc.stderr or "")
     normalized = _normalize_test_output(raw)
     tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
@@ -474,7 +533,224 @@ def run_tests(root: Path) -> dict:
         # CTX-18：失败的堆栈文件就是「该读的材料」的机器来源；从原始输出抽，
         # 不受临时目录归一化影响。
         "stack_files": [] if passed else extract_stack_files(raw, root),
+        # 批 8B（CTX-20）：带函数名与行段的帧（AST 定 start/end），供定位卡现算。
+        "frames": [] if passed else extract_frames(raw, root),
         "output_sha": sha16(normalized),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 批 8B：失败堆栈 → 帧 → 定位卡（零模型，只由本会话账本事件绑定）
+# ---------------------------------------------------------------------------
+def _is_test_path(rel: str) -> bool:
+    """测试文件判据：定位卡条目不许出现测试名（R3-FINAL §三 工牌／§四 负例）。"""
+    parts = rel.split("/")
+    name = parts[-1] if parts else rel
+    return (name.startswith("test_") or name.endswith("_test.py")
+            or name == "conftest.py" or "tests" in parts[:-1]
+            or "test" in parts[:-1])
+
+
+def _symbol_span(root: Path, rel: str, lineno: int) -> tuple[int, int, str] | None:
+    """行号 → 所在函数／类的行段（AST 定 start/end；长函数夹到 ≤60 行）。
+
+    CTX-20 要求条目行段落在帧行段之内且不超过 60 行；这里先取最小包围定义，
+    再以出错行为中心夹窗，保证 span 含 lineno 且仍在定义体内。
+    """
+    p = Path(root) / rel
+    try:
+        tree = ast.parse(p.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return None
+    best: tuple[int, int, str] | None = None
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        start = int(getattr(node, "lineno", 0) or 0)
+        end = int(getattr(node, "end_lineno", 0) or 0)
+        if not (start and end and start <= lineno <= end):
+            continue
+        if best is None or (end - start) < (best[1] - best[0]):
+            best = (start, end, str(getattr(node, "name", "")))
+    if best is None:
+        return None
+    start, end, name = best
+    if end - start + 1 > MAX_SPAN_LINES:
+        start = max(start, lineno - 2)
+        end = min(end, start + MAX_SPAN_LINES - 1)
+        if end < lineno:
+            end = lineno
+            start = max(best[0], end - MAX_SPAN_LINES + 1)
+    return start, end, name
+
+
+def extract_frames(output: str, root: Path) -> list[dict]:
+    """失败输出 → 帧表（去重保序，最多 MAX_FRAMES 条）。
+
+    帧＝{path, lineno, symbol, origin, start, end, selectable, rank}：
+      - path 折成工作目录内相对路径（越界／标准库即丢）；
+      - symbol 取堆栈的 `in f`，AST 能定段就用 AST 的函数名；
+      - rank 0/1 只给前两条**非测试**帧（R3-FINAL §六：选择自由度仍留在这里）；
+      - 测试帧 selectable=False（条目不许带测试名）。
+    """
+    root = Path(root).resolve()
+    hits: list[dict] = []
+    seen: set[tuple[str, int]] = set()
+
+    def add(raw_path: str, raw_line, func: str, origin: str) -> None:
+        try:
+            lineno = int(raw_line)
+        except (TypeError, ValueError):
+            return
+        rel = _source_rel(raw_path, root)
+        if not rel or (rel, lineno) in seen:
+            return
+        seen.add((rel, lineno))
+        span = _symbol_span(root, rel, lineno)
+        if span:
+            start, end, name = span
+        else:
+            start = max(1, lineno - 1)
+            end = lineno
+            name = ""
+        symbol = (name or str(func or "").strip() or "?")
+        is_test = _is_test_path(rel)
+        hits.append({"path": rel, "lineno": lineno, "symbol": symbol,
+                     "origin": origin, "start": start, "end": end,
+                     "selectable": not is_test})
+
+    for m in _FRAME_UNITTEST_RE.finditer(output or ""):
+        add(m.group("path"), m.group("line"), m.group("func"), "unittest")
+    for m in _FRAME_PYTEST_RE.finditer(output or ""):
+        add(m.group("path"), m.group("line"), m.group("func"), "pytest")
+
+    frames = hits[:MAX_FRAMES]
+    rank = 0
+    for f in frames:
+        if f["selectable"] and rank < 2:
+            f["rank"] = rank
+            rank += 1
+        else:
+            f["rank"] = 2
+    return frames
+
+
+def locator_entries(frames: list[dict],
+                    limit: int = LOCATOR_MAX_ENTRIES) -> list[dict]:
+    """帧表 → 定位卡条目（≤limit 条，{path,symbol,lineno,span,reason}）。
+
+    reason 只写规则 id（堆栈命中／同文件符号／导入邻居），**不写测试名与期望值**：
+    卡是方向不是答案。只收可选中（非测试）且 rank∈{0,1} 的帧；行段越界即丢。
+    """
+    out: list[dict] = []
+    for f in frames or []:
+        if not f.get("selectable") or f.get("rank") not in (0, 1):
+            continue
+        start, end = int(f.get("start", 0)), int(f.get("end", 0))
+        if start < 1 or end < start or end - start + 1 > MAX_SPAN_LINES:
+            continue
+        entry = {"path": str(f.get("path", "")), "symbol": str(f.get("symbol", "")),
+                 "lineno": int(f.get("lineno", 0)),
+                 "span": [start, end], "reason": "堆栈命中"}
+        if not (entry["path"] and entry["symbol"] and entry["lineno"]):
+            continue
+        if entry not in out:
+            out.append(entry)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _purge_caches(root: Path) -> None:
+    """清 .pytest_cache 与所有 __pycache__（preflight 的「不改树」前提）。"""
+    root = Path(root)
+    shutil.rmtree(root / ".pytest_cache", ignore_errors=True)
+    for path in root.rglob("__pycache__"):
+        if ".git" in path.parts:
+            continue
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def _tree_digest(root: Path) -> str:
+    """工作树字节摘要（跳 .git／缓存目录）：preflight 跑前跑后必须同值。"""
+    root = Path(root).resolve()
+    h = hashlib.sha256()
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root)
+        if ".git" in rel.parts or "__pycache__" in rel.parts \
+                or ".pytest_cache" in rel.parts:
+            continue
+        if p.is_dir():
+            continue
+        h.update(rel.as_posix().encode("utf-8") + b"\0")
+        try:
+            h.update(p.read_bytes())
+        except OSError:
+            h.update(b"<unreadable>")
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def _git_porcelain(root: Path) -> str | None:
+    """git 工作区清单；不是 git 仓返回 None（用 _tree_digest 兜底）。"""
+    try:
+        proc = subprocess.run(["git", "status", "--porcelain"], cwd=Path(root),
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+def preflight(root: Path, selector: str | None = None) -> dict:
+    """零模型预检（CTX-18／CTX-20 的喂料步）。
+
+    做四件事：
+      1. 清缓存后给工作树拍字节快照；
+      2. 调 `run_tests(root, no_cache=True)` 真跑一次（-p no:cacheprovider＋
+         字节码写到仓外）；
+      3. 从原始输出抽失败帧、生成 ≤3 条定位条目；
+      4. 再清缓存、再拍快照，**字节一变即 preflight 失败**（不落半个证据）。
+
+    返回 `{passed, returncode, summary, stack, frames, locator, clean, ...}`。
+    `stack` 只留 {path,symbol,lineno}（账本用的最小面），`frames`／`locator`
+    给装配侧现算。全程不调模型、不写源文件。
+    """
+    root = Path(root).resolve()
+    _purge_caches(root)
+    before = _tree_digest(root)
+    before_git = _git_porcelain(root)
+    run = run_tests(root, no_cache=True, selector=selector)
+    _purge_caches(root)
+    after = _tree_digest(root)
+    after_git = _git_porcelain(root)
+
+    changed: list[str] = []
+    if before != after:
+        changed.append("tree-bytes")
+    if before_git is not None and after_git is not None and before_git != after_git:
+        changed.append("git-status")
+    if changed:
+        raise DeviceError(
+            f"preflight 失败：工作树在预检中被改动（{changed}）；"
+            f"拒绝把染过的证据交给写手")
+
+    frames = list(run.get("frames") or [])
+    stack = [{"path": f["path"], "symbol": f["symbol"], "lineno": f["lineno"]}
+             for f in frames]
+    return {
+        "passed": run["passed"],
+        "returncode": run["returncode"],
+        "summary": run["summary"],
+        "stack": stack,
+        "frames": frames,
+        "locator": locator_entries(frames),
+        "stack_files": list(run.get("stack_files") or []),
+        "output_sha": run["output_sha"],
+        "clean": True,
+        "tree_sha": after,
+        "audience": "builder",
     }
 
 
@@ -565,6 +841,7 @@ IMPL = {
     "propose_patch": propose_patch,
     "apply_patch": apply_patch,
     "run_tests": run_tests,
+    "preflight": preflight,
     "declare_unknown": declare_unknown,
     "report_verdict": report_verdict,
     "git_status": git_status,

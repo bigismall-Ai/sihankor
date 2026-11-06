@@ -6647,6 +6647,43 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "context",
+   "canon": "locator(a) → (∀ q0 . (q0 ∈ entries(a)) → (∃ q1 . (q1 ∈ evidence_req(a)) ∧ hits(q0, q1)))",
+   "canon_free": "locator(qfv0) → (∀ q0 . (q0 ∈ entries(qfv0)) → (∃ q1 . (q1 ∈ evidence_req(qfv0)) ∧ hits(q0, q1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "locator(a) → (∀ q0 . (q0 ∈ entries(a)) → (∃ q1 . (q1 ∈ evidence_req(a)) ∧ hits(q0, q1)))|7718a555916453cb|si:1991ac016d6d8993|si:4a7760f21813ba64",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CTX-05",
+    "CTX-18"
+   ],
+   "expression": "locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)",
+   "fact_id": "CTX-20",
+   "identity": "si:25a16969bc2fb3a0",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "read_span(a, f, span) → logged_span(a, f, span)",
+   "canon_free": "read_span(qfv0, qfv1, qfv2) → logged_span(qfv0, qfv1, qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "read_span(a, f, span) → logged_span(a, f, span)|5252bdfd5ae48665|si:1991ac016d6d8993|si:2b79c18b69845b91",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-18",
+    "AGT-03"
+   ],
+   "expression": "read_span(a, f, span) → logged_span(a, f, span)",
+   "fact_id": "CTX-21",
+   "identity": "si:41eff9e75a88dfcf",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evidence",
    "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
    "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
@@ -8538,7 +8575,7 @@
  "meta": {
   "axioms": 9,
   "ctx_versions": 512,
-  "formulas": 156,
+  "formulas": 158,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

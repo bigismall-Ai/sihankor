@@ -3174,3 +3174,64 @@ role = "primitive"
 type = ""
 term = ""
 note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"
+
+# —— 上下文模型（CTX-20／CTX-21：定位有据与读数留段；批 8 法层）——
+# 撞名核：read（一元，已读集合）与 recorded（三元，载荷指纹已记账）均在册且义不同，
+#   本批的三元「读了哪一段」「该行段已记账」另立 read_span／logged_span，免一名两义；
+#   logged（一元，丢弃留痕，CTX-03）亦已在册，故不叫 logged。
+# span 不立名：它是段值（夹具里当实参变量），照既有口径「纯项位裸名不入册」处理。
+
+[[symbol]]
+name = "locator"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "本轮给该代理装了定位卡（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；卡里条目见 entries，有据口径见 CTX-20。"
+
+[[symbol]]
+name = "entries"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该代理本轮定位卡上的条目集合（一元：代理）；项位被套用，按函数记；条目＝路径＋符号＋行段＋为何在此。"
+
+[[symbol]]
+name = "hits"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "定位条目命中本轮的一条证据需求（二元：条目、需求）；含路径、符号、行段三项对得上且有界，口径见 CTX-20。"
+
+[[symbol]]
+name = "read_span"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该代理读了某文件的某一段（三元：代理、文件、行段）；布尔位出现，按谓词记；与一元 read（已读集合）不同名不同义。"
+
+[[symbol]]
+name = "logged_span"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该次读数已在账上留下文件、行段与版本指纹（三元：代理、文件、行段）；与 recorded（载荷指纹）、logged（丢弃留痕）不同名不同义。"

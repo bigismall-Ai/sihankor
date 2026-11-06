@@ -9,7 +9,7 @@
 #   python3 bin/sih --agents agents/agents.go.toml run --task "..." --arm D
 
 [agent.writer]
-charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
+charter = """你是写手。开工会给你一张定位卡（locator），按卡先读；卡可不信，但请先看。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
 更不要通读测试文件）。工具结果太长会变成指针卡（pointer＋total_lines）——要看具体内容时用
 expand(ref=pointer, start, end) 按行取回指定行段，不要凭预览猜。统计类任务（数行、
 数模式、算全量分布）必须先用 dump 取全文，再按需 expand。用 propose_patch 的 old/new 做
@@ -22,6 +22,15 @@ tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "pro
          "declare_unknown"]
 budget = { calls = 30, tokens = 300000, context_tokens = 8000 }
 max_turns = 24
+
+[agent.preflight]
+charter = """你是预检工（零模型）：只跑一次 preflight，把失败堆栈帧交给装配侧做定位卡。
+不改文件、不提补丁、不调模型；预检结果只喂 builder 面。"""
+provider = "scripted-writer"
+model = "demo"
+tools = ["preflight"]
+budget = { calls = 2, tokens = 100, context_tokens = 1000 }
+max_turns = 1
 
 [agent.writer_self]
 charter = """你是自验工：既改又验。调查阶段只读和提补丁（不要跑测试）；验收阶段跑 run_tests，
