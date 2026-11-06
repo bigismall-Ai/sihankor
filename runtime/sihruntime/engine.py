@@ -597,6 +597,24 @@ class Engine:
                     "out_hash": s.artifacts.put(result),
                 })
                 st["history"][agent["id"]] = history
+                # 批 17：机械交卷——本步已提满两版补丁就收工。实测 MiniMax 在
+                # “提了会被催 final”之后改成连提 8–10 版、永不 final；催是催不动的，
+                # 只能由装配侧定停。留两版＝够它改一次错。
+                if response["tool"] == "propose_patch":
+                    made = sum(1 for ev in s.ledger.events
+                               if ev["type"] == "tool.invoked"
+                               and ev["payload"].get("actor") == agent["id"]
+                               and ev["payload"].get("step") == step["id"]
+                               and ev["payload"].get("tool") == "propose_patch")
+                    if made >= 2:
+                        s.ledger.append("step.auto_finished", {
+                            "step": step["id"], "agent": agent["id"],
+                            "proposals": made, "rule": "AGT-07",
+                            "reason": "本步补丁版数到顶（2），机械收口交验收"})
+                        self._on_final(s, st, step, agent, {
+                            "text": f"（机械交卷：本步已提 {made} 版补丁，按最后一版交验收）",
+                        }, history, gw)
+                        return
                 continue
 
             # 批 7：writer 交卷前过 CTX-18／19 闸；拒收则下一轮带差集重试。
