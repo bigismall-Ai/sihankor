@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -331,6 +332,10 @@ class Engine:
             seed = self._locator_seed(s, st) if str(agent["id"]).startswith("writer") else None
             locator = seed if seed and seed.get("entries") else None
             test_evidence = seed.get("test_evidence") if seed else None
+            # 批 12 对照开关：`SIH_TEST_CTX=0` 关掉“失败测试源码进上下文”，
+            # 用来量这一注入本身的疗效（不关就是默认开）。
+            if os.environ.get("SIH_TEST_CTX", "1") == "0":
+                test_evidence = None
             ctx_binding = None
             if locator or test_evidence:
                 ctx_binding = self._ctx_binding(s, st, step, agent["id"], turn, seed)
