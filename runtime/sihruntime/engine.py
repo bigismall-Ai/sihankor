@@ -381,13 +381,15 @@ class Engine:
         """
         name = str(agent["provider"])
         wanted = self.provider_override or name
+        # 批 13：`SIH_MODEL` 整局换模型名（不改工牌）——换供应商时两臂同换，才好比。
+        model = os.environ.get("SIH_MODEL") or agent.get("model", "")
         row = self.providers.get(wanted)
         if row is not None:
             key_env = row.get("api_key_env") or ""
             options = {
                 "base_url": row["base_url"],
                 "api_key": os.environ.get(key_env, "") if key_env else "",
-                "model": agent.get("model", ""),
+                "model": model,
             }
             cache_key = "profile|" + canonical_json({"provider": wanted, **options})
             if cache_key not in self._providers:
@@ -395,7 +397,7 @@ class Engine:
                                                            **options)
             return self._providers[cache_key]
         options = dict(self.provider_options.get(name, {}))
-        options.setdefault("model", agent.get("model", ""))
+        options.setdefault("model", model)
         key = name + "|" + canonical_json(options)
         if key not in self._providers:
             self._providers[key] = make_provider(name, **options)
