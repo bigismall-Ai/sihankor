@@ -327,10 +327,13 @@ class Engine:
             notices = self._missing_notices(s, agent["id"], step["id"])
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
-            locator = self._locator_seed(s, st) if str(agent["id"]).startswith("writer") else None
+            # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
+            seed = self._locator_seed(s, st) if str(agent["id"]).startswith("writer") else None
+            locator = seed if seed and seed.get("entries") else None
+            test_evidence = seed.get("test_evidence") if seed else None
             ctx_binding = None
-            if locator:
-                ctx_binding = self._ctx_binding(s, st, step, agent["id"], turn, locator)
+            if locator or test_evidence:
+                ctx_binding = self._ctx_binding(s, st, step, agent["id"], turn, seed)
             if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                 try:
                     built = ctxmod.assemble_for_turn(
@@ -339,7 +342,8 @@ class Engine:
                         artifacts_dir=s.dir / "artifacts",
                         budget=int(agent["budget"]["context_tokens"]),
                         store=s.artifacts, notices=notices,
-                        locators=locator, ctx_binding=ctx_binding)
+                        locators=locator, test_evidence=test_evidence,
+                        ctx_binding=ctx_binding)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
                     return
@@ -496,12 +500,15 @@ class Engine:
         return [text]
 
     def _locator_seed(self, s: Session, st: dict | None = None) -> dict | None:
-        """最近一条 builder 面的预检证据 → 定位卡种子（没有即 None）。
+        """最近一条 builder 面的预检证据 → 定位卡／测试证据种子（没有即 None）。
 
         批 9：preflight 已把「测试帧 → import 的仓内符号」一跳扩散写进
         `locator`，这里**优先用这些条目**；旧账（只有 frames）回放时按同一
         规则在会话工作树上现算，不让旧会话的卡继续空着。
         批 10：现算时把任务文本一并传入（任务词参与二跳排序）。
+        批 12：同一条证据里的 `test_evidence`（只记引用＋元数据）在这里取回物件
+        正文，随种子一起交给装配器；没有定位条目、但有测试证据时也照样出种子
+        （纯断言失败的测试根本没有可选中帧）。
         """
         task = str((st or fold(s)).get("task") or "")
         for ev in reversed(s.ledger.events):
@@ -514,11 +521,41 @@ class Engine:
             if not entries and p.get("frames"):
                 entries = locator_entries(list(p["frames"]), root=s.work,
                                           task=task)
+            test_evidence = self._test_evidence_payload(s, p.get("test_evidence"))
             source_run = str(p.get("source_run") or "")
-            if not entries or not source_run:
+            if not source_run or (not entries and not test_evidence):
                 continue
-            return {"entries": entries, "source_run": source_run, "event": ev}
+            return {"entries": entries, "source_run": source_run, "event": ev,
+                    "test_evidence": test_evidence}
         return None
+
+    @staticmethod
+    def _test_evidence_payload(s: Session, row) -> dict | None:
+        """账上 `test_evidence` 引用 → 正文（取不回即当没有；不许把整轮拖死）。
+
+        账上只留 `{path, symbol, span, artifact}`（CTX-17 所见即所哈希：正文进
+        物件库）；这里按 `artifact` 取回，并把渲染好的 `text` 一并带上，装配器
+        用它出小节、按 `filtered_from` 核对原文子集。
+        """
+        if not isinstance(row, dict):
+            return None
+        ref = str(row.get("artifact") or "").strip()
+        if not (ref.startswith("artifact:") and ref.endswith(".json")):
+            return None
+        digest = ref[len("artifact:"):-len(".json")]
+        try:
+            obj = s.artifacts.get(digest)
+        except Exception:               # noqa: BLE001 — 取不到＝这条证据不可用
+            return None
+        if not isinstance(obj, dict):
+            return None
+        text = str(obj.get("text") or "")
+        if not text.strip():
+            return None
+        return {"path": str(row.get("path") or obj.get("path") or ""),
+                "symbol": str(row.get("symbol") or obj.get("symbol") or ""),
+                "span": row.get("span") or obj.get("span") or {},
+                "artifact": ref, "text": text}
 
     @staticmethod
     def _ctx_binding(s: Session, st: dict, step: dict, actor: str, turn: int,
@@ -882,11 +919,35 @@ class Engine:
                 n = ctxmod.normalize_path(str(row.get("path", "")), s.work)
                 if n and n not in files:
                     files.append(n)
+            # 批 12（测试也是上下文）：失败测试源码进物件库，账上只留引用——与
+            # 「所见即所哈希」同一条口径（账不抄正文，正文由 artifact 摘要指路）。
+            test_row: dict = {}
+            te = result.get("test_evidence")
+            if isinstance(te, dict) and te.get("symbol") and te.get("source_text"):
+                evidence_text = ctxmod.test_evidence_text(te)
+                if evidence_text:
+                    payload = {
+                        "path": str(te.get("path") or ""),
+                        "symbol": str(te.get("symbol") or ""),
+                        "span": te.get("span") or {},
+                        "source_text": str(te.get("source_text") or ""),
+                        "failure_excerpt": str(te.get("failure_excerpt") or ""),
+                        # text＝装配面实际注入的同一份正文（截到 2500 字），
+                        # 供 filtered_from 做「卡上 content 是原文子集」的核对。
+                        "text": evidence_text,
+                    }
+                    digest = s.artifacts.put(payload)
+                    test_row = {"path": payload["path"],
+                                "symbol": payload["symbol"],
+                                "span": payload["span"],
+                                "artifact": f"artifact:{digest}.json"}
             s.ledger.append("evidence.required", {
                 "actor": agent_id, "step": step["id"], "turn": 0,
                 "tool": "preflight", "files": files, "stack": stack,
                 "frames": list(result.get("frames") or []),
                 "locator": list(result.get("locator") or []),
+                # 批 12：只有引用与元数据（正文在上面的物件里）。
+                "test_evidence": test_row,
                 # 来源 run：预检结果物件的摘要（账本只记引用；derivation=ev:<这个>）。
                 "source_run": s.artifacts.put(result),
                 "audience": "builder",
@@ -899,9 +960,11 @@ class Engine:
     @staticmethod
     def _result_text(tool: str, result: dict) -> str:
         if tool == "preflight":
+            te = result.get("test_evidence") if isinstance(result.get("test_evidence"), dict) else {}
+            test_note = f"，测试证据 {te.get('symbol')}" if te.get("symbol") else ""
             return (f"预检{'过' if result.get('passed') else '不过'}："
                     f"stack {len(result.get('stack') or [])} 帧，"
-                    f"locator {len(result.get('locator') or [])} 条，树未动")
+                    f"locator {len(result.get('locator') or [])} 条{test_note}，树未动")
         if tool == "apply_patch":
             return f"已落盘 {result.get('path')}（{result.get('new_sha')}）"
         if tool == "git_commit":

@@ -44,6 +44,14 @@ IMPORT_SPAN_LINES = 20
 # 需要经过一条模块级赋值边才能到 _asciidoc_row）；候选只收模块顶层 def/class。
 GRAPH_MAX_DEPTH = 2
 TASK_WORD_MIN = 3
+# 批 12（测试也是上下文）：失败测试源码与断言失败段的取材上限。函数本体不预截
+# （账上留的是「这一个测试函数」的原文），总长 2500 字的注入截断在装配面
+# （`context.TEST_EVIDENCE_LIMIT`）；失败摘录按 pytest 输出原地截。
+# 批 12 修正③：一次跑可能有多条测试同时红（#408 就是 2–3 条），只截第一块会让
+# 「注入的源码」和「注入的期望值」说两个测试。窗口放大到能装下前几块，注入时再按
+# 测试名切回单块（见 `_excerpt_for`，切出来仍只 40 行）。
+FAILURE_EXCERPT_MAX_LINES = 160
+FAILURE_EXCERPT_MAX_CHARS = 12000
 
 PLATES: dict[str, dict] = {
     "read_file": {
@@ -90,7 +98,8 @@ PLATES: dict[str, dict] = {
         "sig": "nil → 预检结果",
         "spec": "零模型预检：跑一次项目测试、抽失败堆栈帧（path／symbol／lineno／行段）、"
                 "清 .pytest_cache 与 __pycache__，并断言工作树字节不变；不调模型、不改树。"
-                "失败堆栈只喂给装配侧的 builder 面（audience=builder），不进写手的取数差集。",
+                "失败时另带 `test_evidence`：最内层测试帧所在**那一个测试函数**的完整源码"
+                "与断言失败段（只喂 builder 面，不进写手的取数差集）。",
         "effect": True, "risk": "auto", "timeout": 180,
     },
     "declare_unknown": {
@@ -422,6 +431,37 @@ def _normalize_test_output(text: str) -> str:
     return text
 
 
+def _failure_excerpt(output: str) -> str:
+    """pytest／unittest 输出 → 断言失败段（批 12）。
+
+    起点＝第一条 `E   ...`（pytest 的失败明细）或含 ``AssertionError`` 的行；
+    从那里向下最多 `FAILURE_EXCERPT_MAX_LINES` 行、`FAILURE_EXCERPT_MAX_CHARS`
+    字符（**多块都收**，由 `_excerpt_for` 按测试名切单块）。找不到断言段就回空串——
+    调用方只带测试源码，不硬凑一段「失败」。
+    """
+    lines = (output or "").splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        text = line.strip()
+        if text.startswith("E ") or "AssertionError" in text:
+            start = i
+            break
+    if start is None:
+        return ""
+    picked: list[str] = []
+    used = 0
+    for line in lines[start:start + FAILURE_EXCERPT_MAX_LINES]:
+        add = len(line) + (1 if picked else 0)
+        if used + add > FAILURE_EXCERPT_MAX_CHARS:
+            room = FAILURE_EXCERPT_MAX_CHARS - used - (1 if picked else 0)
+            if room > 0:
+                picked.append(line[:room])
+            break
+        picked.append(line)
+        used += add
+    return "\n".join(picked).strip()
+
+
 def _pytest_configured(root: Path) -> bool:
     for name, marker in (("pytest.ini", "[pytest]"), ("setup.cfg", "[tool:pytest]"),
                          ("tox.ini", "[pytest]")):
@@ -504,7 +544,7 @@ def extract_stack_files(output: str, root: Path) -> list[str]:
 
 
 def run_tests(root: Path, *, no_cache: bool = False,
-              selector: str | None = None) -> dict:
+              selector: str | None = None, excerpt: bool = False) -> dict:
     root = Path(root).resolve()
     # pytest 能跑 unittest.TestCase，也能跑自己的函数式测试；有就优先用。
     use_pytest = _pytest_available() or _pytest_configured(root)
@@ -534,7 +574,7 @@ def run_tests(root: Path, *, no_cache: bool = False,
     normalized = _normalize_test_output(raw)
     tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
     passed = proc.returncode == 0
-    return {
+    result = {
         "passed": passed,
         "returncode": proc.returncode,
         "summary": tail,
@@ -545,6 +585,10 @@ def run_tests(root: Path, *, no_cache: bool = False,
         "frames": [] if passed else extract_frames(raw, root),
         "output_sha": sha16(normalized),
     }
+    if excerpt and not passed:
+        # 批 12：只有预检面取失败断言段；普通 run_tests 的工具结果不因本批变胖。
+        result["failure_excerpt"] = _failure_excerpt(raw)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -655,6 +699,132 @@ def _line_count(root: Path, rel: str) -> int:
         return max(1, len((Path(root) / rel).read_text(encoding="utf-8").splitlines()))
     except (OSError, UnicodeDecodeError):
         return 1
+
+
+# ---------------------------------------------------------------------------
+# 批 12：「测试也是上下文」——失败测试函数的完整源码＋它自己的失败断言段
+# ---------------------------------------------------------------------------
+def _test_function_def(root: Path, rel: str, lineno: int) -> tuple[str, int, int] | None:
+    """行号 → 所在测试函数（含类方法）的**完整**定义段。
+
+    与 `_symbol_span` 的分工：那个给定位卡用（以出错行为中心夹到 ≤60 行）；这里要的
+    是**函数本体**（批 12 要求整段源码），故不夹窗。取最小包围的 FunctionDef／
+    AsyncFunctionDef；类体上的断言（少见）退回最小包围 ClassDef。
+    """
+    tree = _parse_py(root, rel)
+    if tree is None:
+        return None
+    best: tuple[int, int, str] | None = None
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        start = int(getattr(node, "lineno", 0) or 0)
+        end = int(getattr(node, "end_lineno", 0) or 0)
+        if not (start and end and start <= lineno <= end):
+            continue
+        if best is None or (end - start) < (best[1] - best[0]):
+            best = (start, end, str(getattr(node, "name", "")))
+    if best is None:
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            start = int(getattr(node, "lineno", 0) or 0)
+            end = int(getattr(node, "end_lineno", 0) or 0)
+            if start and end and start <= lineno <= end:
+                if best is None or (end - start) < (best[1] - best[0]):
+                    best = (start, end, str(getattr(node, "name", "")))
+    if best is None:
+        return None
+    return best[2], best[0], best[1]
+
+
+def _excerpt_for(output: str, symbol: str, limit: int = 40) -> str:
+    """pytest 输出 → **该测试函数**那一段失败块（批 12 修正）。
+
+    多测试同错时（本仓 #408 就是两条测试一起红），整段 excerpt 的第一块讲的可能是
+    另一个测试，贴到卡上会让模型对着 A 的期望改 B。pytest 的失败块以
+    `___… test_name ___…` 分隔，这里按名字切；切不到就退回整段（并在调用方标注）。
+    """
+    text = str(output or "")
+    if not symbol:
+        return text.strip()
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if not s or not s.startswith("_"):
+            continue
+        # 形如 `________ test_foo ________`；也接受 `____ TestCls.test_foo ____`
+        core = s.strip("_ ").strip()
+        if core.endswith(symbol) or core == symbol or core.split(".")[-1] == symbol:
+            start = i
+            break
+    if start is None:
+        return text.strip()
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        s = lines[j].strip()
+        if s.startswith("_") and s.strip("_ ").strip() and set(s.replace(" ", "")) <= {"_"}:
+            end = j
+            break
+    block = "\n".join(lines[start:end]).strip()
+    return "\n".join(block.splitlines()[:limit])
+
+
+def extract_test_evidence(root: Path, frames: list[dict],
+                          excerpt: str = "") -> dict:
+    """失败帧 → 测试证据：**只带最内层那个测试侧帧所在的那一个测试函数**。
+
+    取法（安全约束：不带整个测试文件、不带同文件别的测试）：
+      1. 只认 `selectable=False` 且路径是测试文件的帧（`_is_test_path`）；
+      2. 取**最内层**的那一帧＝堆栈里最后出现的那一帧（离失败点最近，通常就是
+         失败的测试函数本身）；
+      3. 用 AST 找该行所在的函数／类方法定义，按 lineno/end_lineno 切出**完整**
+         函数源码（不夹窗、不带相邻函数）。
+    返回 `{path, symbol, span:{start,end}, source_text, failure_excerpt}`；
+    没有测试帧、AST 定不到函数或文件读不了，一律回空表（负例：不注入、不许崩）。
+    """
+    root = Path(root).resolve()
+    text_excerpt = str(excerpt or "")
+    test_frames = [f for f in (frames or [])
+                   if f.get("selectable") is False
+                   and str(f.get("path") or "")
+                   and _is_test_path(str(f.get("path") or ""))]
+    if not test_frames:
+        return {}
+    # 批 12 修正②：源码与摘录必须讲**同一个测试**。优先挑「名字出现在摘录里」的最内层
+    # 测试帧；都匹配不上就退回最内层那帧，但**不带摘录**（宁缺不错配——拿 A 的期望去
+    # 改 B 比不给更坏）。
+    frame = test_frames[-1]
+    for f in reversed(test_frames):
+        sym = str(f.get("symbol") or "")
+        if sym and sym in text_excerpt:
+            frame = f
+            break
+    rel = str(frame["path"])
+    try:
+        lineno = int(frame.get("lineno") or 0)
+    except (TypeError, ValueError):
+        return {}
+    found = _test_function_def(root, rel, lineno)
+    if found is None:
+        return {}
+    symbol, start, end = found
+    try:
+        lines = (Path(root) / rel).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return {}
+    if start < 1 or end < start or end > len(lines):
+        return {}
+    return {
+        "path": rel,
+        "symbol": symbol or str(frame.get("symbol") or ""),
+        "span": {"start": start, "end": end},
+        "source_text": "\n".join(lines[start - 1:end]),
+        # 批 12 修正：excerpt 要**对得上这个测试**，否则卡上会拿 A 的期望去改 B。
+        "failure_excerpt": (_excerpt_for(text_excerpt, symbol)
+                            if (symbol or "") in text_excerpt else ""),
+    }
 
 
 # 批 9：扩散只往仓内走。依赖目录／缓存目录里即便有同名模块也不算「被测源码」。
@@ -1146,18 +1316,19 @@ def preflight(root: Path, selector: str | None = None,
       1. 清缓存后给工作树拍字节快照；
       2. 调 `run_tests(root, no_cache=True)` 真跑一次（-p no:cacheprovider＋
          字节码写到仓外）；
-      3. 从原始输出抽失败帧、生成 ≤3 条定位条目；
+      3. 从原始输出抽失败帧、生成 ≤3 条定位条目；批 12 另抽**最内层测试帧所在
+         的那个测试函数**的完整源码与断言失败段（`test_evidence`）；
       4. 再清缓存、再拍快照，**字节一变即 preflight 失败**（不落半个证据）。
 
-    返回 `{passed, returncode, summary, stack, frames, locator, clean, ...}`。
-    `stack` 只留 {path,symbol,lineno}（账本用的最小面），`frames`／`locator`
-    给装配侧现算。全程不调模型、不写源文件。
+    返回 `{passed, returncode, summary, stack, frames, locator, test_evidence, clean, ...}`。
+    `stack` 只留 {path,symbol,lineno}（账本用的最小面），`frames`／`locator`／
+    `test_evidence` 给装配侧现算。全程不调模型、不写源文件。
     """
     root = Path(root).resolve()
     _purge_caches(root)
     before = _tree_digest(root)
     before_git = _git_porcelain(root)
-    run = run_tests(root, no_cache=True, selector=selector)
+    run = run_tests(root, no_cache=True, selector=selector, excerpt=True)
     _purge_caches(root)
     after = _tree_digest(root)
     after_git = _git_porcelain(root)
@@ -1182,6 +1353,9 @@ def preflight(root: Path, selector: str | None = None,
         "stack": stack,
         "frames": frames,
         "locator": locator_entries(frames, root=root, task=task),
+        # 批 12：只带这一根测试函数的源码＋它自己的失败输出（空表＝没有失败测试帧）。
+        "test_evidence": extract_test_evidence(root, frames,
+                                               run.get("failure_excerpt") or ""),
         "stack_files": list(run.get("stack_files") or []),
         "output_sha": run["output_sha"],
         "clean": True,

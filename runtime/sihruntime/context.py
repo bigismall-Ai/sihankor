@@ -26,6 +26,7 @@ import importlib.util
 import json
 import math
 import os
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -44,6 +45,9 @@ POINTER_PREVIEW = 600    # 指针卡预览字数：须逐字截自 ref 原文（
 # 批 8B（CTX-20）：定位卡的上限照注册表 locator 行（unit 120／preview 40 token）。
 LOCATOR_UNIT_TOKENS = 120
 LOCATOR_PREVIEW_CHARS = 40 * 4
+# 批 12（测试也是上下文）：失败测试源码注入的总长上限（头＋源码＋失败摘录）。
+# 份额不另开洞——这一节标 kind=tool-result，走注册表既有 .16 份额与 drop 策略。
+TEST_EVIDENCE_LIMIT = 2500
 
 # 已知账本 schema 闭集。**扩 schema 必须随裁定**（RUL context-ledger §三；
 # SYNTHESIS2 批 1：先把「不认识即红」立起来，再迁 schema）：新增版本的同一笔提交里
@@ -474,8 +478,71 @@ def locator_section(entries: list[dict], source_run: str,
     return sec
 
 
+def test_evidence_text(evidence: dict, limit: int = TEST_EVIDENCE_LIMIT) -> str:
+    """测试证据 → 注入正文：一行头＋测试函数源码＋失败摘录（批 12）。
+
+    头形 `path:symbol [start-end]`；源码取自 preflight 抽出的**那一个**测试函数；
+    失败摘录是 pytest 的断言段（可能为空）。总长硬截到 `limit` 字符（默认 2500）。
+    只含一个测试函数——不带整个测试文件、不带同文件别的测试。
+    """
+    evidence = evidence if isinstance(evidence, dict) else {}
+    path = str(evidence.get("path") or "").strip()
+    symbol = str(evidence.get("symbol") or "").strip()
+    source = str(evidence.get("source_text") or "").strip()
+    excerpt = str(evidence.get("failure_excerpt") or "").strip()
+    span = evidence.get("span") if isinstance(evidence.get("span"), dict) else {}
+    try:
+        start = int(span.get("start", 0))
+        end = int(span.get("end", 0))
+    except (TypeError, ValueError):
+        start = end = 0
+    if not (path and symbol and source):
+        return ""
+    parts = [f"{path}:{symbol} [{start}-{end}]", source]
+    if excerpt:
+        parts.append("--- 失败摘录 ---\n" + excerpt)
+    return "\n".join(parts)[:limit]
+
+
+def _test_section_id(symbol: str) -> str:
+    """测试证据小节 id → `test:<symbol>`；符号名压成 id 白名单字符（CTX id 规范）。"""
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", str(symbol or "").strip()).strip("_")
+    return f"test:{safe or 'unknown'}"
+
+
+def test_evidence_section(evidence: dict, store=None) -> dict | None:
+    """测试证据小节（批 12）：kind=tool-result、source=preflight:run_tests。
+
+    CTX-09：工具输出必须标 tool-result（不许洗成 snippet 换信任）；CTX-16：正文留
+    物件库、卡上只是子集。装配器要求 `filtered` 的 content 逐字出自 `filtered_from`
+    原文，而物件库原文是规范 JSON——所以 content 用**规范 JSON 文本**装正文（与
+    工具结果同口径），装配单落定后由 `assemble_for_turn` 解码成纯文本交给模型。
+    没有正文／没有物件引用就不出节（负例：不注入、不崩）。
+    """
+    if not isinstance(evidence, dict) or store is None:
+        return None
+    text = str(evidence.get("text") or "").strip()
+    ref = str(evidence.get("artifact") or "").strip()
+    symbol = str(evidence.get("symbol") or "").strip()
+    if not (text and symbol and ref.startswith("artifact:") and ref.endswith(".json")):
+        return None
+    content = json.dumps(text, ensure_ascii=False)
+    source = "preflight:run_tests"
+    return {
+        "id": _test_section_id(symbol),
+        "kind": "tool-result",
+        "tokens": section_tokens(content, source, "task"),
+        "source": source,
+        "serves": "task",
+        "content": content,
+        "version": sha16(text),
+        "filtered_from": ref,
+    }
+
+
 def build_sections(agent: dict, task: str, history: list[dict],
-                   store=None, locator: dict | None = None) -> list[dict]:
+                   store=None, locator: dict | None = None,
+                   test_evidence: dict | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -488,6 +555,11 @@ def build_sections(agent: dict, task: str, history: list[dict],
     if locator:
         sec = locator_section(locator.get("entries") or [],
                               locator.get("source_run", ""), store)
+        if sec is not None:
+            sections.append(sec)
+    if test_evidence:
+        # 批 12：开臂把失败测试的源码直接装进来（kind=tool-result，走既有份额）。
+        sec = test_evidence_section(test_evidence, store)
         if sec is not None:
             sections.append(sec)
     for name in agent.get("tools", []):
@@ -571,6 +643,7 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       turn: int, step: str, artifacts_dir: Path,
                       budget: int, store=None, notices: list[str] | None = None,
                       locators: dict | None = None,
+                      test_evidence: dict | None = None,
                       ctx_binding: dict | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
@@ -593,8 +666,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         # 卡由本会话自己的堆栈现算，不靠调用方自报。
         task_plan["ctx"] = dict(ctx_binding)
     plan = {"task": task_plan,
-            "section": build_sections(agent, task, history,
-                                      store=store, locator=locators)}
+            "section": build_sections(agent, task, history, store=store,
+                                      locator=locators,
+                                      test_evidence=test_evidence)}
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)
@@ -630,6 +704,34 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
             payload = json.loads(card["content"])
         request_history.append({"tool": item.get("tool"), "args": item.get("args", {}),
                                 "result": payload, "out_hash": item.get("out_hash")})
+    # 批 12：测试证据只在这一节真被装进去时才交给模型（被份额挤掉就一起消失，
+    # 不另开旁路）。正文以**工具结果**的形喂给渲染器（它只认 history），故这里
+    # 追加一条 `preflight:run_tests` 的结果条目；卡上的 content 是同一份正文的
+    # 规范 JSON，解码后才落进消息，计量与 CTX-09 分类都不变。
+    test_card = next((c for c in cards
+                      if c["kind"] == "tool-result"
+                      and str(c["id"]).startswith("test:")), None)
+    test_meta: dict | None = None
+    if test_card is not None and isinstance(test_evidence, dict):
+        if test_card["mode"] == "inline":
+            try:
+                test_text = json.loads(test_card["content"])
+            except (TypeError, json.JSONDecodeError):
+                test_text = ""
+        else:
+            test_text = str(test_card.get("preview", ""))
+        meta = {"path": str(test_evidence.get("path") or ""),
+                "symbol": str(test_evidence.get("symbol") or ""),
+                "span": test_evidence.get("span") or {},
+                "artifact": str(test_evidence.get("artifact") or "")}
+        if test_text:
+            request_history.append({
+                "tool": "preflight:run_tests", "args": {},
+                "result": {"source": "preflight:run_tests", "text": test_text,
+                           **meta},
+                "out_hash": "",
+            })
+            test_meta = dict(meta)
     charter_card = by_id.get(f"charter:{agent['id']}")
     task_card = by_id.get("task")
     request = {
@@ -644,6 +746,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                   if f"tool-def:{name}" in by_id],
         "estimate_tokens": res["used_tokens"],
     }
+    if test_meta:
+        # 批 12：证据引用随请求留档（正文在同一条 history 结果里，不重复占预算）。
+        request["test_evidence"] = test_meta
     clean_notices = [str(n) for n in (notices or []) if str(n).strip()]
     if clean_notices:
         request["notices"] = clean_notices
