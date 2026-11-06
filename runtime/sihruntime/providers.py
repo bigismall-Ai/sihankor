@@ -460,6 +460,24 @@ RETRY_CODES = frozenset({429, 500, 502, 503, 504})
 RETRY_SLEEPS = (5, 10, 20, 30, 45, 60)
 
 
+def _retry_after(headers) -> float:
+    """服务端给的等待时长（`retry-after-ms` 优先，其次 `Retry-After` 秒）。
+
+    实测 opencode 网关在“上游过载”时回 `Retry-After: 3` ＋ `retry-after-ms: 2078`，
+    跟着它走比自定的 5/10/20 更贴合；夹在 1–60 秒，防被异常值拖死。
+    """
+    try:
+        raw_ms = headers.get("retry-after-ms") if headers else None
+        if raw_ms:
+            return max(1.0, min(60.0, float(raw_ms) / 1000.0))
+        raw = headers.get("Retry-After") if headers else None
+        if raw:
+            return max(1.0, min(60.0, float(raw)))
+    except (TypeError, ValueError):
+        pass
+    return 0.0
+
+
 def _retry_limit() -> int:
     try:
         return max(0, int(os.environ.get("SIH_HTTP_RETRY", "6")))
@@ -482,8 +500,18 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
         except urllib.error.HTTPError as exc:
             # 只有限流与 5xx 值得重试；其余 4xx 是真错（钥匙／模型名／请求体）。
             if exc.code not in RETRY_CODES or attempt >= limit:
-                raise
-            _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+                # 账上只留 "Too Many Requests" 判不了因：把服务端原文（如
+                # `[overloaded] the server is overloaded`）一起带上去。
+                try:
+                    body = exc.read().decode("utf-8", "replace")[:200]
+                except (OSError, AttributeError):
+                    body = ""
+                reason = f"{exc.reason}｜{body}" if body else str(exc.reason)
+                raise urllib.error.HTTPError(exc.url, exc.code, reason,
+                                             exc.headers, None) from None
+            # 服务端说等多久就等多久（有 header 时），没有才用自定退避。
+            _sleep(_retry_after(exc.headers)
+                   or RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
             attempt += 1
         except urllib.error.URLError:
             if attempt >= limit:
