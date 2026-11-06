@@ -20,7 +20,11 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch",
          "declare_unknown"]
-budget = { calls = 30, tokens = 300000, context_tokens = 8000 }
+budget = { calls = 30, tokens = 300000, context_tokens = 32000 }
+# 批 11（2026-11-06，待签裁定 RULING-CTX-BUDGET.md）：8000 → 32000。理由不是拍脑袋：
+# tool-result 份额 .16 × 8000 ＝ 1280 token，只够 2 次读；第 3 次读起前面的代码被
+# over-share 逐出，模型看不见自己刚读的码也看不见失败断言 —— 实测 8k 时开臂 0/3、
+# 32k 时 6/6（不开 5/6）。这个数是目标窗口，不是模型上限。
 max_turns = 24
 
 [agent.preflight]
@@ -43,7 +47,7 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch", "run_tests",
          "report_verdict", "declare_unknown"]
-budget = { calls = 40, tokens = 400000, context_tokens = 8000 }
+budget = { calls = 40, tokens = 400000, context_tokens = 32000 }
 max_turns = 12
 
 [agent.applier]
@@ -63,5 +67,5 @@ report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结
 provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "run_tests", "git_diff", "report_verdict"]
-budget = { calls = 20, tokens = 200000, context_tokens = 8000 }
+budget = { calls = 20, tokens = 200000, context_tokens = 32000 }
 max_turns = 6
