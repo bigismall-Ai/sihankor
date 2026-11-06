@@ -15,6 +15,8 @@
 """
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 
 from .canon import canonical_json, sha16
@@ -53,11 +55,22 @@ class Gateway:
             raise Reject("AGT-01", f"代理 {actor} 没有章程，不许开工")
         return agent
 
-    def _plate(self, tool: str) -> dict:
-        plate = PLATES.get(tool)
-        if plate is None:
-            raise Reject("AGT-02", f"工具 {tool} 不在铭牌册")
-        return plate
+    def _plate(self, tool: str) -> str:
+        """工具名 → 铭牌册里的规范名（批 12：容忍 `前缀:`／`前缀/` 的写法）。
+
+        F10 实测有一次模型把工具写成 `preflight:dump`（大概是学上下文里小节 id 的
+        `test:…` 形状），整单就按 AGT-02 判死——白丢一个样本。这里只在**后缀恰好
+        等于册内工具名**时归一，并记一条 `tool.alias` 留痕；其余仍拒。
+        """
+        if tool in PLATES:
+            return tool
+        tail = re.split(r"[:/]", str(tool))[-1].strip()
+        if tail and tail != tool and tail in PLATES:
+            self.ledger.append("tool.alias", {
+                "requested": str(tool), "used": tail,
+                "reason": "后缀命中铭牌册（模型把工具名写成了 前缀:工具 形）"})
+            return tail
+        raise Reject("AGT-02", f"工具 {tool} 不在铭牌册")
 
     def _count(self, event_type: str, actor: str) -> int:
         return sum(1 for ev in self.ledger.events
@@ -114,7 +127,8 @@ class Gateway:
     def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
                step: str = "") -> dict:
         agent = self._agent(actor)
-        plate = self._plate(tool)
+        tool = self._plate(tool)
+        plate = PLATES[tool]
         if tool not in agent["tools"]:
             raise Reject("AGT-02", f"{actor} 无权调用 {tool}（工牌上没写）")
         if self._count("tool.invoked", actor) >= int(agent["budget"]["calls"]):
