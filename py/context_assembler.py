@@ -3,7 +3,7 @@
 
 用法：
     python3 py/context_assembler.py <装配单> [--artifacts <库根子目录>] [--out <输出文件>] [--allow-foreign-root]
-    python3 py/context_assembler.py --check      # 自检：注册表失败关闭＋九十五项负例/正例
+    python3 py/context_assembler.py --check      # 自检：注册表失败关闭＋负例/正例（项数现算）
     python3 py/context_assembler.py --registry <注册表> --check   # 夹具换册（自检用）
 退出码：0＝装配成功／自检全绿；1＝拒装／自检红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结果先落 --out（缺省 stdout 之前打印）。
@@ -43,6 +43,12 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
   - 装配单键闭集：小节只认一份白名单（SECTION_KEYS，含 derivation），多余键即拒装
     （fail-closed：不许「闸装在没有字段的地方」，也不许拼写走私出一个静默忽略的键）。
   - CTX-07／13 交接：check_handoff 验子上下文 ⊆ 父上下文 ∪ 明借清单。
+  - 批 15 份额覆盖（按任务类别）：`assemble(..., share_overrides=...)` 可给一张
+    {kind: share} 覆盖表，替代该 kind 的 budget_share 算 cap；**默认值仍住法册不动**。
+    失败关闭：未知 kind／非数／∉(0,1]／推算覆盖后合计 > 1+1e-9 一律拒装；
+    生效只改 `cap = share × budget`，count_cap／drop／留痕不变；结果记 `share_overrides`。
+    重放面：`share_overrides` 缺省时读 `plan["task"]["share_overrides"]`（装配单自带覆盖，
+    重跑才可比），显式传参优先。
 装配单格式见 py/context_assembler.py 头注与 --check 夹具；token 数由调用方给（本器不猜分词）。
 """
 from __future__ import annotations
@@ -636,12 +642,47 @@ def _make_card(card: dict, reg: dict, artifacts: Path) -> dict:
     return out
 
 
-def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False) -> dict:
+def _resolve_share_overrides(plan: dict, overrides, reg: dict) -> dict[str, float]:
+    """份额覆盖表（批 15）：只改 cap 的乘数，不改法册默认值。
+
+    `overrides is None` 时读装配单 `task.share_overrides`（重放面：计划自带覆盖，
+    重跑才可比）；显式传参优先。失败关闭：未知 kind／非数／∉(0,1]／覆盖后合计 >1 即拒。
+    """
+    if overrides is None:
+        task = plan.get("task")
+        overrides = task.get("share_overrides") if isinstance(task, dict) else None
+    if overrides is None:
+        return {}
+    if not isinstance(overrides, dict):
+        raise AssembleError(f"share_overrides 须是表（kind→份额），给的是 {type(overrides).__name__}")
+    unknown = sorted(set(overrides) - set(reg["kinds"]))
+    if unknown:
+        raise AssembleError(f"share_overrides 含未在册 kind {unknown}（未知种类不许私设份额）")
+    clean: dict[str, float] = {}
+    for kid, val in overrides.items():
+        if not (isinstance(val, (int, float)) and not isinstance(val, bool)):
+            raise AssembleError(f"share_overrides[{kid!r}] 须是数（给的是 {type(val).__name__}）")
+        share = float(val)
+        if not (0.0 < share <= 1.0):
+            raise AssembleError(f"share_overrides[{kid!r}]={share} 须在 (0,1] 内（零、负数、超 1 均拒）")
+        clean[str(kid)] = share
+    total = sum(clean.get(kid, float(row["budget_share"])) for kid, row in reg["kinds"].items())
+    if total > 1.0 + SHARE_EPS:
+        raise AssembleError(f"share_overrides 覆盖后份额合计 {total:.6f} > 1（越界，拒载）")
+    return dict(sorted(clean.items()))
+
+
+def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
+             share_overrides: dict[str, float] | None = None) -> dict:
     """装一轮上下文。
 
     库根闸住本函数入口（不只在 main()）：runtime 直调也过同一道闸；库外路径必须显式
     `allow_foreign=True`（默认拒）。同 id 且全字段同一内容的两节＝同一件事读两遍，
     去重合并并记 `dropped(why="duplicate-identical")`；同 id 内容不同即拒。
+
+    批 15：`share_overrides` 给一张按任务类别的份额覆盖表（kind→share），只改
+    `cap = share × budget` 的乘数；法册 `budget_share` 默认值不动。表缺省时读装配单
+    `task.share_overrides`（重放面）。覆盖表校验失败关闭（见 `_resolve_share_overrides`）。
     """
     task = plan.get("task")
     if not isinstance(task, dict):
@@ -649,6 +690,7 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False) -> d
     budget = task.get("budget")
     if not (isinstance(budget, int) and budget > 0):
         raise AssembleError("[task] budget 须正整数（这轮上下文预算）")
+    shares = _resolve_share_overrides(plan, share_overrides, reg)
     raw = plan.get("section")
     if not isinstance(raw, list) or not raw:
         raise AssembleError("装配单无任何 [[section]]（空上下文不是装配结果）")
@@ -685,7 +727,8 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False) -> d
     kept: list[dict] = []
     for card in cards:
         k = reg["kinds"][card["kind"]]
-        cap = int(math.floor(budget * float(k["budget_share"])))
+        share = shares.get(card["kind"], float(k["budget_share"]))
+        cap = int(math.floor(budget * share))
         same = [c for c in kept if c["kind"] == card["kind"]]
         count_cap = k.get("count_cap")
         if count_cap is not None and len(same) >= int(count_cap):
@@ -719,6 +762,7 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False) -> d
     return {"ctx_version": version, "budget": budget, "used_tokens": used_total,
             "sections": kept, "dropped": dropped, "by_kind": by_kind,
             "kinds_version": reg["version"],
+            "share_overrides": dict(shares),
             "calibration": reg["meta"]["calibration"]}
 
 
@@ -745,7 +789,7 @@ def check_handoff(parent: list[dict], child: list[dict], shared: list[str]) -> N
 
 
 # ==========================================================================
-# 五、自检：注册表失败关闭＋九十五项负例/正例（坏料一律内存夹具，不碰盘上注册表）
+# 五、自检：注册表失败关闭＋负例/正例（项数现算；坏料一律内存夹具，不碰盘上注册表）
 # ==========================================================================
 def _fixture_registry() -> dict:
     return {
@@ -811,12 +855,14 @@ def _fixture_plan(budget: int = 100, extra: list[dict] | None = None) -> dict:
     return plan
 
 
-def _asm(plan: dict, reg: dict, artifacts, allow_foreign: bool = True) -> dict:
+def _asm(plan: dict, reg: dict, artifacts, allow_foreign: bool = True,
+         share_overrides: dict | None = None) -> dict:
     """自检专用入口：夹具全住 tempfile（库外），显式走逃生口。
 
     库外默认拒另有一条负例（直接调全局 `assemble(...)` 不带参），别把这个口子当成默认行为。
     """
-    return assemble(plan, reg, artifacts, allow_foreign=allow_foreign)
+    return assemble(plan, reg, artifacts, allow_foreign=allow_foreign,
+                    share_overrides=share_overrides)
 
 
 def selftest() -> list[tuple[str, bool, str]]:
@@ -1279,6 +1325,54 @@ def selftest() -> list[tuple[str, bool, str]]:
         rec("份额正例·超份额按 drop 策略丢弃并逐条留痕（CTX-03）",
             any(d["id"] == "c.py#1-2" and d["why"] == "over-share" for d in res["dropped"]),
             canon(res["dropped"]))
+
+        # —— 批 15：份额覆盖（按任务类别重排，只改 cap 乘数；法册默认值不动）——
+        # 夹具：snippet 默认 .4×100＝40 → 两节各 20 恰好装下；覆盖到 .15 → cap 15，两节都装不下。
+        plan2 = _fixture_plan(extra=[{"id": "s2", "kind": "snippet", "tokens": 20,
+                                      "match": "hit", "source": "s.py:1-2",
+                                      "content": "y", "version": "v1"}])
+        res_base = _asm(plan2, good, art)
+        rec("份额覆盖回归·不传覆盖时 snippet 两节照旧装下（cap 40）",
+            sum(c["tokens"] for c in res_base["sections"] if c["kind"] == "snippet") == 40,
+            canon(res_base["by_kind"]))
+        res_ov = _asm(plan2, good, art,
+                      share_overrides={"snippet": 0.15, "charter": 0.44})
+        rec("份额覆盖·cap=share×budget 生效（snippet .15×100＝15，20 token 节被逐）",
+            res_ov["by_kind"].get("snippet", 0) == 0
+            and all(d["why"] == "over-share" for d in res_ov["dropped"]),
+            canon(res_ov["dropped"]))
+        rec("份额覆盖·结果记下 share_overrides（供账本与复盘）",
+            res_ov["share_overrides"] == {"charter": 0.44, "snippet": 0.15},
+            canon(res_ov.get("share_overrides")))
+        plan_fb = _fixture_plan(extra=[{"id": "s2", "kind": "snippet", "tokens": 20,
+                                        "match": "hit", "source": "s.py:1-2",
+                                        "content": "y", "version": "v1"}])
+        plan_fb["task"]["share_overrides"] = {"snippet": 0.15, "charter": 0.44}
+        res_fb = _asm(plan_fb, good, art)          # 不传参：读装配单自带覆盖（重放面）
+        rec("份额覆盖·装配单自带覆盖可重放（plan.task.share_overrides）",
+            res_fb["by_kind"].get("snippet", 0) == 0
+            and res_fb["share_overrides"] == {"charter": 0.44, "snippet": 0.15},
+            canon(res_fb.get("share_overrides")))
+        try:
+            _asm(plan2, good, art, share_overrides={"no-such-kind": 0.1})
+            rec("份额覆盖负例·未知 kind 即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("份额覆盖负例·未知 kind 即拒装（不许私设种类）",
+                "未在册" in str(e), str(e))
+        try:
+            _asm(plan2, good, art, share_overrides={"snippet": 0.41})   # 默认总和 1.00 → 1.01
+            rec("份额覆盖负例·覆盖后合计 >1 即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("份额覆盖负例·覆盖后合计 >1 即拒装（合计须仍 1.00）",
+                "合计" in str(e) and "> 1" in str(e), str(e))
+        for bad_val in (0.0, -0.1):
+            try:
+                _asm(plan2, good, art,
+                     share_overrides={"snippet": 0.4, "charter": 0.19, "history": bad_val})
+                rec(f"份额覆盖负例·份额 {bad_val} 即拒装", False, "没抓住")
+            except AssembleError as e:
+                rec(f"份额覆盖负例·份额 {bad_val} 即拒装（须在 (0,1]）",
+                    "须在 (0,1]" in str(e), str(e))
 
         # —— 摘要引用、过滤原文、交接越权 ——
         plan = _fixture_plan(extra=[{"id": "sum1", "kind": "history", "tokens": 10,

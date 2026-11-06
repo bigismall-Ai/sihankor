@@ -640,6 +640,8 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
                       # 账上必须留得住这条凭据，复核才不是「相信产物自报」）。
                       "derivation": c.get("derivation", "")} for c in cards],
         "dropped": res["dropped"],
+        # 批 15：份额覆盖表随产物进账（复盘看得出这一轮用了哪张表；缺省为空表）。
+        "share_overrides": dict(res.get("share_overrides") or {}),
         "candidates": [s["id"] for s in plan["section"]],
     }
 
@@ -649,7 +651,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       budget: int, store=None, notices: list[str] | None = None,
                       locators: dict | None = None,
                       test_evidence: dict | None = None,
-                      ctx_binding: dict | None = None) -> dict:
+                      ctx_binding: dict | None = None,
+                      share_overrides: dict[str, float] | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -660,12 +663,18 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     批 7：`notices` 是运行时喂回的用户消息（如 `final.rejected` 的 missing 清单）。
     只在非空时进 request（空表不写字段，旧账的载荷面不因本批漂移）；它不属于装配
     单小节，但属于模型所见原文，故随 request 一起被 `payload_hash` 盖住。
+
+    批 15：`share_overrides` 是按任务类别的份额覆盖表（来自计划 profile）；原样写进
+    装配单 `task.share_overrides`（重放面：重跑装配时从同一份 plan 取回覆盖），并显式
+    传给装配器。缺省不写字段——旧装配单的规范形不因本批漂移。
     """
     if not isinstance(budget, int) or budget <= 0:
         raise ContextError(f"代理 {agent['id']} 未声明每轮上下文预算（CTX-02／CTX-14）")
     mod = _assembler()
     reg = registry()
     task_plan = {"budget": budget, "agent": agent["id"], "round": turn}
+    if share_overrides:
+        task_plan["share_overrides"] = dict(share_overrides)
     if ctx_binding:
         # 批 8B（R3-FINAL B3）：q 六元绑定＋event_sha256＋source_run 随装配单留档；
         # 卡由本会话自己的堆栈现算，不靠调用方自报。
@@ -682,7 +691,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         # 会话物件库在库根（generated/artifacts/）之外，须显式走逃生口；
         # 同时记下 foreign 标记，随上下文物件落账（库根闸执法面在 assemble() 入口）。
         _, foreign = mod.resolve_artifacts(artifacts, reg, allow_foreign=True)
-        res = mod.assemble(plan, reg, artifacts, allow_foreign=True)
+        res = mod.assemble(plan, reg, artifacts, allow_foreign=True,
+                           share_overrides=share_overrides)
     except mod.AssembleError as exc:
         raise ContextError(f"装配器拒装：{exc}") from exc
 

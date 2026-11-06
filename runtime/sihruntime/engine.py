@@ -240,7 +240,7 @@ class Engine:
 
     @staticmethod
     def _load_ctx_profiles(path: Path) -> dict[str, dict]:
-        """`ctx-profiles.toml` → {名字: {context_tokens, basis}}（坏文件不崩，回落手牌）。"""
+        """`ctx-profiles.toml` → {名字: {context_tokens, basis, shares}}（坏文件不崩，回落手牌）。"""
         try:
             import tomllib
             doc = tomllib.loads(Path(path).read_text(encoding="utf-8"))
@@ -255,8 +255,16 @@ class Engine:
             except (TypeError, ValueError):
                 continue
             if tokens > 0:
+                shares = {}
+                raw_shares = row.get("shares")
+                if isinstance(raw_shares, dict):
+                    for kind, val in raw_shares.items():
+                        if (isinstance(val, (int, float)) and not isinstance(val, bool)
+                                and 0.0 < float(val) <= 1.0):
+                            shares[str(kind)] = float(val)
                 out[str(name)] = {"context_tokens": tokens,
-                                  "basis": str(row.get("basis", ""))}
+                                  "basis": str(row.get("basis", "")),
+                                  "shares": shares}
         return out
 
     def _ctx_budget(self, agent: dict, plan: dict) -> int:
@@ -269,6 +277,16 @@ class Engine:
         name = str((plan or {}).get("profile") or "")
         row = self.ctx_profiles.get(name) if name else None
         return int(row["context_tokens"]) if row else base
+
+    def _ctx_shares(self, plan: dict) -> dict[str, float]:
+        """有效份额覆盖表（批 15）：计划 profile 上的 `shares` 子表，缺省为空表。
+
+        只重排本档内的份额（合计仍 1.00），不动全局法册 `budget_share`；装配器对
+        未知 kind／合计越界失败关闭——这里只做「取表」，不做第二套判据。
+        """
+        name = str((plan or {}).get("profile") or "")
+        row = self.ctx_profiles.get(name) if name else None
+        return dict(row.get("shares") or {}) if row else {}
 
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
@@ -313,6 +331,7 @@ class Engine:
         opened["ctx_profile"] = str(plan_row.get("profile") or "")
         if ctx:
             opened["ctx_budget"] = self._ctx_budget(self.agents["writer"], plan_row)
+            opened["ctx_shares"] = self._ctx_shares(plan_row)
         # 批 13：把**实际用的端口**落账（名字＋地址＋模型）。没有这三项，事后只能靠
         # 记忆判断“这单跑的是哪家”——F13 换供应商时就差点分不清。
         writer = self.agents["writer"]
@@ -470,7 +489,8 @@ class Engine:
                         budget=self._ctx_budget(agent, self.plans[st["plan"]]),
                         store=s.artifacts, notices=notices,
                         locators=locator, test_evidence=test_evidence,
-                        ctx_binding=ctx_binding)
+                        ctx_binding=ctx_binding,
+                        share_overrides=self._ctx_shares(self.plans[st["plan"]]))
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
                     return
