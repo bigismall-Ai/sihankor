@@ -114,7 +114,8 @@ def cmd_run(args) -> int:
         if args.arm == "A":
             print("A 臂不经过运行时：请用 experiments/exp-runtime-ab/run_arm.py --arm A", file=sys.stderr)
             return 2
-        sid = eng.create(args.task, source=Path(args.source) if args.source else None,
+        sid = eng.create(args.task, plan_id=os.environ.get("SIH_PLAN") or None,
+                         source=Path(args.source) if args.source else None,
                          arm=args.arm, ctx=bool(getattr(args, "ctx", False)))
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
