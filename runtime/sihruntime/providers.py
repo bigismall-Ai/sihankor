@@ -279,8 +279,16 @@ def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
     history = request.get("history", [])
     head = history[:max(0, len(history) - HISTORY_WINDOW)]
     kept = history[-HISTORY_WINDOW:]
+    # 批 17（重大修正）：定位卡此前只写进 `request["locator"]`、装配单上也有，
+    # 但**渲染器从来不读它**——模型从头到尾没看见过这张卡（F13–F19 全部如此）。
+    # 现在拼进 system：先身份、再约束、再方向、再任务。卡是方向不是答案。
+    charter = request.get("charter", "")
+    loc_text = str((request.get("locator") or {}).get("text") or "").strip()
+    if loc_text:
+        charter = (str(charter).rstrip() + "\n\n【定位卡】\n"
+                   "（方向不是答案；卡可不信，但请先看这三条再决定读哪儿）\n" + loc_text).strip()
     messages = [
-        _message("system", charter=request.get("charter", "")),
+        _message("system", charter=charter),
         _message("user", task=request.get("task", "")),
     ]
     reshaped = False
