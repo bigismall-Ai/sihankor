@@ -545,15 +545,45 @@ def test_evidence_section(evidence: dict, store=None) -> dict | None:
     }
 
 
+def constraint_sections(constraints: list[dict] | None) -> list[dict]:
+    """计划约束 → `kind="project-rule"` 小节（批 16）。
+
+    形状：`{id: "rule:<id>", kind: "project-rule", source: "plan.toml",
+    tokens: 真算, content: text, version: sha16(text)}`。`project-rule` 在注册表里
+    是 resident／never（常驻、不许静默丢），所以计划没写约束就一条都不出——这里
+    绝不补默认，免得对照臂被悄悄污染。
+    """
+    sections: list[dict] = []
+    for row in constraints or []:
+        if not isinstance(row, dict):
+            continue
+        cid = str(row.get("id", "")).strip()
+        text = str(row.get("text", "")).strip()
+        if not (cid and text):
+            continue
+        sections.append({
+            "id": f"rule:{cid}",
+            "kind": "project-rule",
+            "tokens": section_tokens(text, "plan.toml"),
+            "source": "plan.toml",
+            "content": text,
+            "version": sha16(text),
+        })
+    return sections
+
+
 def build_sections(agent: dict, task: str, history: list[dict],
                    store=None, locator: dict | None = None,
-                   test_evidence: dict | None = None) -> list[dict]:
+                   test_evidence: dict | None = None,
+                   constraints: list[dict] | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
                      "tokens": section_tokens(charter, "agents.toml"),
                      "source": "agents.toml",
                      "content": charter, "version": sha16(charter)})
+    # 批 16：先身份、再规矩、再任务。约束紧跟 charter，任务排最后。
+    sections.extend(constraint_sections(constraints))
     sections.append({"id": "task", "kind": "task",
                      "tokens": section_tokens(task, "user"),
                      "source": "user", "content": task, "version": sha16(task)})
@@ -652,6 +682,7 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       locators: dict | None = None,
                       test_evidence: dict | None = None,
                       ctx_binding: dict | None = None,
+                      constraints: list[dict] | None = None,
                       share_overrides: dict[str, float] | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
@@ -682,7 +713,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     plan = {"task": task_plan,
             "section": build_sections(agent, task, history, store=store,
                                       locator=locators,
-                                      test_evidence=test_evidence)}
+                                      test_evidence=test_evidence,
+                                      constraints=constraints)}
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)
@@ -749,10 +781,23 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
             test_meta = dict(meta)
     charter_card = by_id.get(f"charter:{agent['id']}")
     task_card = by_id.get("task")
+    # 批 16：约束节真的装进这一轮时，规矩必须进模型所见原文——否则装配单上有、
+    # 模型看不到，等于没约束。规矩拼在 system（charter）之后、task 之前：先身份、
+    # 再规矩、再任务；request 另记 `rules`（id 清单）供事后核对。
+    rule_cards = [c for c in cards
+                  if c["kind"] == "project-rule"
+                  and str(c["id"]).startswith("rule:")]
+    charter_text = (charter_card.get("content", "") if charter_card
+                    and charter_card["mode"] == "inline" else "")
+    if rule_cards:
+        rules_text = "\n".join(
+            (c.get("content", "") if c["mode"] == "inline" else c.get("preview", ""))
+            for c in rule_cards).strip()
+        if rules_text:
+            charter_text = (charter_text.rstrip() + "\n\n【本步约束】\n" + rules_text).strip()
     request = {
         "agent": agent["id"],
-        "charter": (charter_card.get("content", "") if charter_card
-                    and charter_card["mode"] == "inline" else ""),
+        "charter": charter_text,
         "task": (task_card.get("content", "") if task_card
                  and task_card["mode"] == "inline" else ""),
         "turn": turn, "step": step, "session": session,
@@ -761,6 +806,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                   if f"tool-def:{name}" in by_id],
         "estimate_tokens": res["used_tokens"],
     }
+    if rule_cards:
+        # 批 16：机器可读的约束清单（正文已在 system 里，不重复占字节）。
+        request["rules"] = [str(c["id"]) for c in rule_cards]
     if test_meta:
         # 批 12：证据引用随请求留档（正文在同一条 history 结果里，不重复占预算）。
         request["test_evidence"] = test_meta

@@ -60,3 +60,40 @@ agent = "applier"
 tool = "git_commit"
 needs = ["verify"]
 args = { message = "fix: {task}（会话 {session}）" }
+
+# ---------------------------------------------------------------------------
+# 批 16（进程约束）：把「什么时候停、什么时候动手」做成可审计的数据件。
+# 实测（#408，MiniMax-M3.1-Flash 8 单全败）：材料齐（定位卡＋失败测试）但每轮
+# 输出从 2,233 涨到 27,702 token、30–53 万 token 仍 0 个补丁——缺的不是上下文，
+# 是行为规矩。约束按计划挂，装配时作为 kind="project-rule" 小节（resident／
+# never）装给该计划的**每一个代理步**，紧跟 charter 之后（先身份、再规矩、再任务）。
+#
+# 本表是「约束覆盖件」：不写步骤，步骤仍由 engine.PREFLIGHT_PLAN 兜底（默认
+# agents.toml 里没有 preflight 工牌，数据件这里只承载可审计的约束段）；两份
+# 约束必须逐条一致（tests/test_ctx_batch16_constraints.py 会盯）。
+# ---------------------------------------------------------------------------
+[plan.fix_bug_pre]
+
+[[plan.fix_bug_pre.constraint]]
+id = "step-budget"
+text = "本步共 24 轮；第 6 轮前必须交出第一版补丁（propose_patch），先交再改。"
+
+[[plan.fix_bug_pre.constraint]]
+id = "no-reread"
+text = "同一个文件的同一段不要读第二遍：工具会回【已读过】或【增量】，看到就别再读；换一段，或直接动手改。"
+
+[[plan.fix_bug_pre.constraint]]
+id = "note-then-act"
+text = "每次读完文件，先用一句话写下结论（哪个函数、哪一行、为什么错），再决定下一步；不要重复叙述已知内容。"
+
+[[plan.fix_bug_pre.constraint]]
+id = "scope"
+text = "只改与被测行为直接相关的函数；不重构、不改格式、不动测试文件。"
+
+[[plan.fix_bug_pre.constraint]]
+id = "hand-in"
+text = "本步不能跑测试；补丁提交即 final，由验收员跑测试。"
+
+[[plan.fix_bug_pre.constraint]]
+id = "brevity"
+text = "输出从简：先给一句结论，再调工具；不要长篇推理，重复已知信息。"

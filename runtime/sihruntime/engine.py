@@ -58,6 +58,24 @@ PREFLIGHT_PLAN_ID = "fix_bug_pre"
 PREFLIGHT_PLAN = {
     "description": "预检（零模型）→ 写手按定位卡调查 → 落盘 → 独立验收 → 人签提交",
     "profile": "long_horizon_bugfix",
+    # 批 16：约束兜底（与 agents/plan.toml 的 [plan.fix_bug_pre] 逐条一致）。
+    # 数据件在场时以数据件为准；这里保证代码面单跑也有同一套规矩。
+    "constraints": [
+        {"id": "step-budget",
+         "text": "本步共 24 轮；第 6 轮前必须交出第一版补丁（propose_patch），先交再改。"},
+        {"id": "no-reread",
+         "text": "同一个文件的同一段不要读第二遍：工具会回【已读过】或【增量】，"
+                 "看到就别再读；换一段，或直接动手改。"},
+        {"id": "note-then-act",
+         "text": "每次读完文件，先用一句话写下结论（哪个函数、哪一行、为什么错），"
+                 "再决定下一步；不要重复叙述已知内容。"},
+        {"id": "scope",
+         "text": "只改与被测行为直接相关的函数；不重构、不改格式、不动测试文件。"},
+        {"id": "hand-in",
+         "text": "本步不能跑测试；补丁提交即 final，由验收员跑测试。"},
+        {"id": "brevity",
+         "text": "输出从简：先给一句结论，再调工具；不要长篇推理，重复已知信息。"},
+    ],
     "steps": [
         {"id": "preflight", "agent": "preflight", "tool": "preflight", "needs": []},
         {"id": "investigate", "agent": "writer", "needs": ["preflight"]},
@@ -206,9 +224,15 @@ class Engine:
         self.sessions_dir = self.root / ".sessions"
         self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
         self.plans = load_plan(Path(plans_path or DEFAULT_PLAN), self.agents)
-        # 批 8B：预检计划缺席即补（数据件里另有定义时以数据件为准）。
-        self.plans.setdefault(PREFLIGHT_PLAN_ID,
-                              {"id": PREFLIGHT_PLAN_ID, **PREFLIGHT_PLAN})
+        # 批 8B／批 16：预检计划缺席即补（数据件里另有定义时以数据件为准）。
+        # 批 16：数据件可以用「约束覆盖件」只写 constraint、不写步骤；此时步骤仍
+        # 由代码兜底，约束以数据件为准（两处必须一致，测试会盯）。
+        overlay = self.plans.get(PREFLIGHT_PLAN_ID) or {}
+        if not overlay.get("steps"):
+            merged = {"id": PREFLIGHT_PLAN_ID, **PREFLIGHT_PLAN}
+            if overlay.get("constraints"):
+                merged["constraints"] = [dict(c) for c in overlay["constraints"]]
+            self.plans[PREFLIGHT_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
         # 批 13：供应商名录（名字 → 地址＋钥匙环境变量）。环境变量仍是最高优先级，
@@ -332,6 +356,11 @@ class Engine:
         if ctx:
             opened["ctx_budget"] = self._ctx_budget(self.agents["writer"], plan_row)
             opened["ctx_shares"] = self._ctx_shares(plan_row)
+        # 批 16：约束随开工留痕——事后能判这单带没带约束。不开臂＝空表（对照臂
+        # 不许被约束污染），装配了才有 id 清单。
+        opened["constraints"] = (
+            sorted(str(c.get("id", "")) for c in (plan_row.get("constraints") or [])
+                   if str(c.get("id", "")).strip()) if ctx else [])
         # 批 13：把**实际用的端口**落账（名字＋地址＋模型）。没有这三项，事后只能靠
         # 记忆判断“这单跑的是哪家”——F13 换供应商时就差点分不清。
         writer = self.agents["writer"]
@@ -490,6 +519,7 @@ class Engine:
                         store=s.artifacts, notices=notices,
                         locators=locator, test_evidence=test_evidence,
                         ctx_binding=ctx_binding,
+                        constraints=self.plans[st["plan"]].get("constraints"),
                         share_overrides=self._ctx_shares(self.plans[st["plan"]]))
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})

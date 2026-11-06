@@ -55,12 +55,43 @@ def load_agents(path: Path) -> dict[str, dict]:
     return agents
 
 
+def _load_constraints(plan_name: str, raw: dict) -> list[dict]:
+    """计划上的约束段（批 16）：`[[plan.<id>.constraint]]` → [{id, text}]。
+
+    约束是「进程规矩」的可审计数据件（几步内交卷／别重读／别长篇），装配时
+    由运行时作为 `kind="project-rule"` 小节注入。这里只做形状校验并把规范化
+    后的表交出去——注入策略不在这里私设。
+    """
+    rows = raw.get("constraint", [])
+    if rows is None:
+        return []
+    if not isinstance(rows, list):
+        raise PolicyError(f"计划 {plan_name} 的 constraint 须是条目数组")
+    out: list[dict] = []
+    seen: set[str] = set()
+    for i, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise PolicyError(f"计划 {plan_name} 第 {i} 条约束不是表")
+        cid = str(row.get("id", "")).strip()
+        text = str(row.get("text", "")).strip()
+        if not cid:
+            raise PolicyError(f"计划 {plan_name} 第 {i} 条约束缺 id")
+        if not text:
+            raise PolicyError(f"计划 {plan_name} 的约束 {cid} 缺 text")
+        if cid in seen:
+            raise PolicyError(f"计划 {plan_name} 的约束 id 重复：{cid}")
+        seen.add(cid)
+        out.append({"id": cid, "text": text})
+    return out
+
+
 def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
     doc = _load_toml(path)
     plans: dict[str, dict] = {}
     for name, raw in doc.get("plan", {}).items():
         steps = raw.get("step", [])
-        if not steps:
+        constraints = _load_constraints(name, raw)
+        if not steps and not constraints:
             raise PolicyError(f"计划 {name} 没有步骤")
         seen: set[str] = set()
         for step in steps:
@@ -90,7 +121,8 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                     raise PolicyError(f"计划 {name} 的步骤 {sid} 的 uses_proposal 必须是布尔")
         _check_acyclic(name, steps)
         plans[name] = {"id": name, "description": raw.get("description", ""),
-                       "profile": str(raw.get("profile", "") or ""), "steps": steps}
+                       "profile": str(raw.get("profile", "") or ""), "steps": steps,
+                       "constraints": constraints}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans
