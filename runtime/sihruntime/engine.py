@@ -408,6 +408,15 @@ class Engine:
         # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。
         # 缺字段仍然红（verify_session 不认），只有显式 none 才走「不适用」。
         opened["ctx_schema"] = "ctx@2" if ctx else "none"
+        # 批 23：把运行时代码版本钉进开工声明——基准批必须能说清“用的是哪一版代码”。
+        # 取运行时仓 HEAD；不是 git 仓（如打包发行）就记 unknown，不许编。
+        try:
+            proc = subprocess.run(["git", "-C", str(RUNTIME), "rev-parse", "HEAD"],
+                                  capture_output=True, text=True, timeout=10)
+            opened["runtime_commit"] = (proc.stdout.strip() if proc.returncode == 0
+                                        else "unknown")
+        except (OSError, subprocess.SubprocessError):
+            opened["runtime_commit"] = "unknown"
         plan_row = dict(self.plans.get(plan_id) or {})
         # 批 22：类别定义覆盖计划里的预算档／判据；不指定类别＝计划自带（旧行为）。
         gate_name = plan_gate(plan_row)
