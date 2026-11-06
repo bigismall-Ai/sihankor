@@ -14,7 +14,7 @@
   ✅ 派生文字视图：模板填充、字节确定、缺格标缺、不回流、与已提交版对表（git HEAD）
   ✅ 回指列：索引每条公式行印材料断言号（←M-xxx／无锚 ←∅；RT-02/03/04 的输入），
      照 D 三规矩——两渲字节同、不回流（只读材料册不写账）、不编造（无锚印 ∅ 不造号）
-  ✅ 审计两点：结构孤儿、隐边（大潮全档缓做）
+  ✅ 审计三点：结构孤儿、隐边、死边（全档大潮逐公理掀潮，只看不改）
   ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）
   ✅ 退人隔离：解析不了的式子默认无签名，不自动记成「人已确认」
   ✅ 账本可重放：事件落盘 generated/selftest/ledger.ndjson，重放身份表＝现态
@@ -925,15 +925,54 @@ def reconcile_identities(rows: dict[str, tuple[str, str]], events,
 # ==========================================================================
 # 六、审计两点：结构孤儿、隐边
 # ==========================================================================
-def audit():
+def audit(extra_declared=()):
     referenced = {a for f in REG.values() for a in f["ctx"]}
     orphans = sorted(set(AXIOMS) - referenced)
     declared = {(f["fact_id"], p) for f in REG.values() for p in f["ctx"] + f["derived"]}
+    declared |= set(extra_declared)
     witnessed = {(ev["payload"]["from"], ev["payload"]["to"])
                  for ev in LEDGER if ev["type"] == "ebb"}
     hidden = sorted(e for e in witnessed if e not in declared)
     dead = sorted(declared - witnessed)
     return orphans, hidden, dead
+
+
+def full_tide_audit(extra_declared=()) -> dict:
+    """全档大潮检测（AUD-01：只看不改）：逐公理掀一次潮，数声明边的见证面。
+
+    每条公理换一个可解析的等价变体（原式 ∧ 原式）掀潮，让波及闭包内的每条
+    声明边都真实走一遍息／消；跑完把公理、身份、账本、潮汐栈全部还原——
+    账本哈希与身份表不变（readonly），两跑同果（idempotent）。
+    extra_declared 只给自测造坏样本用（造一条没有潮能到达的声明边）。
+    """
+    snap_axioms = {k: dict(v) for k, v in AXIOMS.items()}
+    snap_reg = {k: dict(v) for k, v in REG.items()}
+    led_len, tides_len = len(LEDGER), len(TIDES)
+    h0 = ledger_hash()
+    ids0 = {k: v["identity"] for k, v in REG.items()}
+    declared = {(f["fact_id"], p) for f in REG.values() for p in f["ctx"] + f["derived"]}
+    declared |= set(extra_declared)
+    runs = []
+    try:
+        for aid in sorted(AXIOMS):
+            stmt = AXIOMS[aid]["statement"]
+            try:
+                res = tide(aid, f"({stmt}) ∧ ({stmt})")
+                runs.append({"axiom": aid, "verdict": res["verdict"],
+                             "affected": len(res["affected"])})
+            except Exception as e:  # 解析不了即如实记，不吞
+                runs.append({"axiom": aid, "verdict": "error", "detail": str(e)})
+        orphans, hidden, dead = audit(extra_declared)
+    finally:
+        AXIOMS.clear(); AXIOMS.update(snap_axioms)
+        REG.clear(); REG.update(snap_reg)
+        del LEDGER[led_len:]
+        del TIDES[tides_len:]
+        rebuild_edges()
+    readonly = (ledger_hash() == h0
+                and all(REG[k]["identity"] == v for k, v in ids0.items()))
+    return {"runs": runs, "declared": len(declared), "dead": dead,
+            "orphans": orphans, "hidden": hidden, "readonly": readonly}
 
 
 # ==========================================================================
@@ -1259,8 +1298,19 @@ def main() -> int:
     del LEDGER[led_len:]  # 假边只作自测输入，不留在可重放的账本里
     del AXIOMS[fake_orphan]
 
-    # —— 现况审计（报告用；坏样本已撤，不把夹具当盘况）——
-    orphans, hidden, dead = audit()
+    # —— 大潮全档：逐公理掀潮，实测死边清零（只看不改，跑完还原）——
+    full1 = full_tide_audit()
+    full2 = full_tide_audit()
+    check("大潮全档·每条公理都掀得动（全 commit、无解析失败）",
+          all(r["verdict"] == "commit" for r in full1["runs"]),
+          str([r for r in full1["runs"] if r["verdict"] != "commit"]))
+    check("大潮全档·死边清零", full1["dead"] == [], str(full1["dead"][:5]))
+    check("大潮全档·只看不改（账本与身份还原）", full1["readonly"])
+    check("大潮全档·幂等（两跑同果）", full1 == full2)
+    bad = full_tide_audit(extra_declared=[("TMP-NO-WAVE", "AX-NONE")])
+    check("闸可杀·无潮可及的声明边被判死",
+          bad["dead"] == [("TMP-NO-WAVE", "AX-NONE")], str(bad["dead"][:5]))
+    orphans, hidden, dead = full1["orphans"], full1["hidden"], full1["dead"]
 
     # —— 场景：事件型闭集执法（D5 意图事件族入账批扩员）——
     led_len = len(LEDGER)
@@ -1350,7 +1400,7 @@ def main() -> int:
           f"{res_cross['verdict']}；来源 "
           f"{sorted({SOURCE[f] for f in res_cross['affected']})}")
     print(f"档位：{dict(tiers)}｜孤儿：{orphans}｜隐边：{hidden}｜死边 {len(dead)} 条"
-          f"（未潮及的声明边，大潮全档缓做）")
+          f"（全档大潮：{len(full1['runs'])} 条公理逐条掀潮，已清零）")
     print()
     passed = sum(1 for _, ok, _ in RESULTS if ok)
     for name, ok, detail in RESULTS:
