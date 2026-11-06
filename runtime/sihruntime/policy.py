@@ -120,12 +120,70 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                 if not isinstance(step.get("uses_proposal", False), bool):
                     raise PolicyError(f"计划 {name} 的步骤 {sid} 的 uses_proposal 必须是布尔")
         _check_acyclic(name, steps)
+        # 批 19：测试节点选择器（空格分隔的 pytest 节点参数，如
+        # "tests/test_x.py::test_a tests/test_x.py::test_b"）。空串＝跑整个项目
+        # （旧行为不变）。环境变量 SIH_TEST_SELECTOR 优先于这里。
+        selector = raw.get("test_selector", "")
+        if not isinstance(selector, str):
+            raise PolicyError(f"计划 {name} 的 test_selector 必须是字符串")
         plans[name] = {"id": name, "description": raw.get("description", ""),
                        "profile": str(raw.get("profile", "") or ""), "steps": steps,
-                       "constraints": constraints}
+                       "constraints": constraints,
+                       "test_selector": selector.strip()}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans
+
+
+#: 任务类别（批 22）数据件的合法字段集。多一个字段就是坏件——不允许「顺手塞元数据」。
+TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command"})
+
+
+def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
+               gate_names) -> dict[str, dict]:
+    """`agents/tasks.toml` → {类别名: 定义}，加载即验（失败关闭）。
+
+    任务类别是「接缝」不是能力：它只把 计划／预算档（profile）／判据（gate）
+    绑成一个名字。**未知字段、未知 plan／profile／gate 一律拒**；`gate="command"`
+    必须给 `command`。文件不存在＝本仓没有类别表（空表），不凭空造默认。
+    """
+    path = Path(path)
+    if not path.exists():
+        return {}
+    doc = _load_toml(path)
+    known_gates = {str(g) for g in gate_names}
+    tasks: dict[str, dict] = {}
+    for name, raw in (doc.get("task") or {}).items():
+        if not isinstance(raw, dict):
+            raise PolicyError(f"任务类别 {name} 不是表")
+        unknown = sorted(set(raw) - TASK_FIELDS)
+        if unknown:
+            raise PolicyError(f"任务类别 {name} 有未知字段：{'、'.join(unknown)}")
+        for key in ("description", "plan", "profile", "gate"):
+            if key not in raw or not str(raw[key]).strip():
+                raise PolicyError(f"任务类别 {name} 缺字段 {key}")
+        plan = str(raw["plan"]).strip()
+        if plan not in plans:
+            raise PolicyError(f"任务类别 {name} 指向未知计划：{plan}")
+        profile = str(raw["profile"]).strip()
+        if profile not in profiles:
+            raise PolicyError(f"任务类别 {name} 指向未知预算档：{profile}")
+        gate = str(raw["gate"]).strip()
+        if gate not in known_gates:
+            raise PolicyError(f"任务类别 {name} 指向未知判据：{gate}")
+        command = raw.get("command")
+        if command is not None and not isinstance(command, str):
+            raise PolicyError(f"任务类别 {name} 的 command 必须是字符串")
+        if gate == "command" and not str(command or "").strip():
+            raise PolicyError(f"任务类别 {name} 用 command 判据但没给 command")
+        tasks[name] = {
+            "description": str(raw["description"]).strip(),
+            "plan": plan,
+            "profile": profile,
+            "gate": gate,
+            "command": str(command).strip() if command else "",
+        }
+    return tasks
 
 
 def _check_acyclic(plan_name: str, steps: list[dict]) -> None:

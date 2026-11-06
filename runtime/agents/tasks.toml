@@ -1,0 +1,21 @@
+# 任务类别（批 22）——把「哪类任务用哪套计划／预算档／判据」变成数据。
+#
+# 字段：description／plan／profile／gate，可选 command（gate = "command" 时必填）。
+# 加载即验（policy.load_tasks）：未知字段、未知 plan／profile／gate 一律拒。
+# 不指定类别（sih run 不给 --task-class、也没设 SIH_TASK）时本表完全不参与，
+# 计划／预算档／判据与批 21 及以前逐字节一致。
+#
+# 判据在 sihruntime/gates.py 注册：tests_pass／nodes_pass／command。
+
+[task.bugfix]
+description = "单仓修 bug：调查→落盘→独立验收→人签提交"
+plan    = "fix_bug_pre"
+profile = "long_horizon_bugfix"
+gate    = "tests_pass"
+
+[task.bugfix_nodes]
+description = "同上，但按指定 pytest 节点验收（SWE-bench 口径）"
+plan    = "fix_bug_pre"
+profile = "long_horizon_bugfix"
+gate    = "nodes_pass"
+# 节点清单来自 SIH_TEST_SELECTOR（优先）或计划上的 test_selector。

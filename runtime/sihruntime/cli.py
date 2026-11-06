@@ -38,7 +38,10 @@ def _engine(args) -> Engine:
                   agents_path=Path(args.agents) if args.agents else None,
                   plans_path=Path(args.plans) if args.plans else None,
                   provider_options=options,
-                  provider_override=os.environ.get("SIH_PROVIDER", ""))
+                  provider_override=os.environ.get("SIH_PROVIDER", ""),
+                  tasks_path=Path(args.tasks) if getattr(args, "tasks", None) else None,
+                  task_class=(getattr(args, "task_class", "") or
+                              os.environ.get("SIH_TASK", "")))
 
 
 def _git_info(work: Path) -> dict:
@@ -88,6 +91,8 @@ def _session_summary(eng: Engine, sid: str) -> dict:
         "base_commit": st["base_commit"],
         "branch": st["branch"],
         "pending": (st["pending"] or {}).get("approval_id"),
+        "task_class": st.get("task_class", ""),
+        "gate": st.get("gate_name", ""),
         **git,
     }
 
@@ -108,7 +113,7 @@ def cmd_run(args) -> int:
     eng = _engine(args)
     if args.session:
         sid = args.session
-        eng.advance(sid)
+        eng.advance(sid, max_steps=args.max_steps)
     else:
         if not args.task:
             print("用法：sih run --task \"要干的活\" [--source 仓] [--arm B|C|D]", file=sys.stderr)
@@ -118,7 +123,8 @@ def cmd_run(args) -> int:
             return 2
         sid = eng.create(args.task, plan_id=os.environ.get("SIH_PLAN") or None,
                          source=Path(args.source) if args.source else None,
-                         arm=args.arm, ctx=bool(getattr(args, "ctx", False)))
+                         arm=args.arm, ctx=bool(getattr(args, "ctx", False)),
+                         max_steps=args.max_steps)
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -131,7 +137,8 @@ def cmd_sessions(args) -> int:
     rows = eng.sessions()
     for row in rows:
         state = row["done"] or (f"待批 {row['pending']}" if row["pending"] else "进行中")
-        print(f"{row['id']}  臂 {row.get('arm', '?')}  {state}  {row['task']}")
+        extra = f"  类别 {row['task_class']}｜判据 {row['gate']}" if row.get("task_class") else ""
+        print(f"{row['id']}  臂 {row.get('arm', '?')}  {state}  {row['task']}{extra}")
     _emit("ok", {"sessions": rows})
     return 0
 
@@ -145,6 +152,8 @@ def cmd_status(args) -> int:
     st = eng.state(sid)
     if not args.json:
         _print_summary(eng, sid)
+        if st.get("task_class") or st.get("gate_name"):
+            print(f"任务类别 {st.get('task_class') or '—'}：判据 {st.get('gate_name') or '—'}")
         if st["gate"]:
             print(f"验收门 {st['gate']['gate']}：{st['gate']['verdict']}")
         for ev in st["evidence"]:
@@ -295,6 +304,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", default=str(RUNTIME), help="运行根目录（默认 runtime/）")
     parser.add_argument("--agents", help="代理工牌文件（默认 runtime/agents/agents.toml）")
     parser.add_argument("--plans", help="计划文件（默认 runtime/agents/plan.toml）")
+    parser.add_argument("--tasks", help="任务类别表（默认与计划件同目录的 tasks.toml）")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="新建或续跑一个会话")
@@ -302,6 +312,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--source", help="源头 git 仓（默认 .playground/repo）")
     p.add_argument("--arm", default="D", choices=["B", "C", "D"], help="治理臂")
     p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@2；不开也落 ctx_schema=none）")
+    p.add_argument("--task-class", default="",
+                   help="任务类别（agents/tasks.toml）；不指定＝旧行为。也可用环境变量 SIH_TASK")
+    p.add_argument("--max-steps", type=int, default=40,
+                   help="本轮最多推进几步（默认 40＝推到底）；批 19 干跑预检用 1（只跑 preflight，不调模型）")
     p.add_argument("--session")
     p.set_defaults(func=cmd_run)
 

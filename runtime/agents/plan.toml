@@ -73,6 +73,10 @@ args = { message = "fix: {task}（会话 {session}）" }
 # 约束必须逐条一致（tests/test_ctx_batch16_constraints.py 会盯）。
 # ---------------------------------------------------------------------------
 [plan.fix_bug_pre]
+# 批 19：只跑指定的 pytest 节点（空格分隔；空串＝跑整个项目）。SWE-bench 用
+# 题目的 FAIL_TO_PASS 节点填这里，或跑批时用环境变量 SIH_TEST_SELECTOR 覆盖。
+# preflight 与验收门的 run_tests 都按它跑；实际值记进 session.opened.test_selector。
+test_selector = ""
 
 [[plan.fix_bug_pre.constraint]]
 id = "step-budget"

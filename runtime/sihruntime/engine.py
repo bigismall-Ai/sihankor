@@ -20,18 +20,21 @@ import time
 from pathlib import Path
 
 from . import context as ctxmod
+from . import gates as gatesmod
 from .artifacts import Artifacts
 from .canon import canonical_json, sha16
 from .devices import locator_entries, read_file as device_read_file
+from .devices import run_tests as device_run_tests
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
-from .policy import load_agents, load_plan
+from .policy import PolicyError, load_agents, load_plan, load_tasks
 from .providers import make_provider, render_request, renderer_version as provider_renderer_version
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
 DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
 DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
+DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
 DEFAULT_PROVIDERS = RUNTIME / "agents" / "providers.toml"
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
@@ -58,6 +61,8 @@ PREFLIGHT_PLAN_ID = "fix_bug_pre"
 PREFLIGHT_PLAN = {
     "description": "预检（零模型）→ 写手按定位卡调查 → 落盘 → 独立验收 → 人签提交",
     "profile": "long_horizon_bugfix",
+    # 批 19：测试节点选择器（数据件里另有定义时以数据件为准）。
+    "test_selector": "",
     # 批 16：约束兜底（与 agents/plan.toml 的 [plan.fix_bug_pre] 逐条一致）。
     # 数据件在场时以数据件为准；这里保证代码面单跑也有同一套规矩。
     "constraints": [
@@ -92,6 +97,26 @@ class EngineError(Exception):
     pass
 
 
+def resolve_test_selector(plan_row: dict) -> str:
+    """测试节点选择器（批 19）：环境变量 SIH_TEST_SELECTOR > 计划字段 > 空。
+
+    返回值直接当 pytest 的节点参数串用（空格分隔）；空串＝旧行为（整项目）。
+    """
+    env = os.environ.get("SIH_TEST_SELECTOR", "").strip()
+    if env:
+        return env
+    return str((plan_row or {}).get("test_selector", "") or "").strip()
+
+
+def plan_gate(plan_row: dict) -> str:
+    """计划自带的验收判据名（批 22）：第一个挂门的步骤。没有＝空串。"""
+    for step in (plan_row or {}).get("steps") or []:
+        gate = str(step.get("gate") or "").strip()
+        if gate:
+            return gate
+    return ""
+
+
 class Session:
     def __init__(self, sdir: Path, artifacts: Artifacts):
         self.dir = Path(sdir)
@@ -119,6 +144,10 @@ def fold(session: Session) -> dict:
         "done_steps": [], "pending": None, "proposals": [],
         "evidence": [], "gate": None, "done": None,
         "history": {}, "started_steps": set(), "ctx_schema": None,
+        # 批 19：本单实际使用的测试节点选择器（空串＝整项目）。
+        "test_selector": "",
+        # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
+        "task_class": "", "gate_name": "",
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
         "evidence_req": [], "evidence_required": [],
         "read": [], "declared_unknown": [], "final_rejected": [],
@@ -134,6 +163,9 @@ def fold(session: Session) -> dict:
             st["base_commit"], st["branch"] = p.get("base_commit"), p.get("branch")
             st["arm"] = p.get("arm", "D")
             st["ctx_schema"] = p.get("ctx_schema")
+            st["test_selector"] = str(p.get("test_selector", "") or "")
+            st["task_class"] = str(p.get("task_class", "") or "")
+            st["gate_name"] = str(p.get("gate", "") or "")
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -219,7 +251,9 @@ class Engine:
                  plans_path: Path | None = None, demo_src: Path | None = None,
                  provider_options: dict | None = None,
                  providers_path: Path | None = None,
-                 provider_override: str = ""):
+                 provider_override: str = "",
+                 tasks_path: Path | None = None,
+                 task_class: str = ""):
         self.root = Path(root)
         self.sessions_dir = self.root / ".sessions"
         self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
@@ -232,9 +266,20 @@ class Engine:
             merged = {"id": PREFLIGHT_PLAN_ID, **PREFLIGHT_PLAN}
             if overlay.get("constraints"):
                 merged["constraints"] = [dict(c) for c in overlay["constraints"]]
+            # 批 19：数据件只写约束、不写步骤时，test_selector 仍以数据件为准。
+            merged["test_selector"] = str(overlay.get("test_selector", "") or "")
             self.plans[PREFLIGHT_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
+        # 批 22：任务类别表（任务类别 → 计划／预算档／判据）。数据件默认与计划件同目录：
+        # 自带计划件（测试夹具）就带自己的类别表，没有＝空表；显式 tasks_path 优先。
+        resolved_tasks = (Path(tasks_path) if tasks_path else
+                          (Path(plans_path).parent / "tasks.toml" if plans_path
+                           else DEFAULT_TASKS))
+        self.tasks = load_tasks(resolved_tasks, self.plans, self.ctx_profiles,
+                                gatesmod.gate_names())
+        # 命令行／环境给的类别（cli 已合并 --task-class 与 SIH_TASK）；create 可再覆盖。
+        self.task_class = str(task_class or "").strip()
         # 批 13：供应商名录（名字 → 地址＋钥匙环境变量）。环境变量仍是最高优先级，
         # 老路（SIH_BASE_URL 直指）一字不改。
         self.providers = self._load_providers(Path(providers_path or DEFAULT_PROVIDERS))
@@ -314,9 +359,21 @@ class Engine:
 
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
-               source: Path | None = None, arm: str = "D", ctx: bool = False) -> str:
+               source: Path | None = None, arm: str = "D", ctx: bool = False,
+               max_steps: int = 40, task_class: str = "") -> str:
         if arm not in ("B", "C", "D"):
             raise EngineError(f"运行时只支持 B/C/D 臂（A 臂走裸跑器）：{arm}")
+        # 批 22：类别解析优先级＝命令行／环境 > 计划自带（旧行为）。
+        # 给了类别：计划、预算档、判据都按类别定义；不给：一切照旧。
+        tc = (task_class or self.task_class or "").strip()
+        defn: dict = {}
+        if tc:
+            defn = self.tasks.get(tc) or {}
+            if not defn:
+                raise PolicyError(
+                    f"没有这个任务类别：{tc}（在册：{'、'.join(sorted(self.tasks)) or '无'}）")
+            if not plan_id:
+                plan_id = str(defn["plan"])
         plan_id = plan_id or ("fix_bug_self" if arm == "B" else "fix_bug")
         if plan_id not in self.plans:
             raise EngineError(f"没有这个计划：{plan_id}")
@@ -351,7 +408,12 @@ class Engine:
         # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。
         # 缺字段仍然红（verify_session 不认），只有显式 none 才走「不适用」。
         opened["ctx_schema"] = "ctx@2" if ctx else "none"
-        plan_row = self.plans.get(plan_id) or {}
+        plan_row = dict(self.plans.get(plan_id) or {})
+        # 批 22：类别定义覆盖计划里的预算档／判据；不指定类别＝计划自带（旧行为）。
+        gate_name = plan_gate(plan_row)
+        if tc:
+            plan_row["profile"] = str(defn["profile"])
+            gate_name = str(defn["gate"])
         opened["ctx_profile"] = str(plan_row.get("profile") or "")
         if ctx:
             opened["ctx_budget"] = self._ctx_budget(self.agents["writer"], plan_row)
@@ -361,6 +423,13 @@ class Engine:
         opened["constraints"] = (
             sorted(str(c.get("id", "")) for c in (plan_row.get("constraints") or [])
                    if str(c.get("id", "")).strip()) if ctx else [])
+        # 批 19：本单按哪些测试节点判卷（空串＝整项目）。冻结在开档里，事后可判；
+        # 装配时由网关注入 preflight 与 run_tests 的 selector 参数。
+        opened["test_selector"] = resolve_test_selector(plan_row)
+        # 批 22：任务类别与判据名冻结在开档里（不指定类别＝空串／计划自带判据名）。
+        # 旧字段一个不动，只加这两键。
+        opened["task_class"] = tc
+        opened["gate"] = gate_name
         # 批 13：把**实际用的端口**落账（名字＋地址＋模型）。没有这三项，事后只能靠
         # 记忆判断“这单跑的是哪家”——F13 换供应商时就差点分不清。
         writer = self.agents["writer"]
@@ -370,7 +439,7 @@ class Engine:
         opened["provider_base"] = row.get("base_url") or os.environ.get("SIH_BASE_URL", "")
         opened["model"] = os.environ.get("SIH_MODEL") or str(writer.get("model", ""))
         ledger.append("session.opened", opened)
-        self.advance(sid)
+        self.advance(sid, max_steps=max_steps)
         return sid
 
     def session(self, sid: str) -> Session:
@@ -390,7 +459,8 @@ class Engine:
             st = fold(s)
             out.append({"id": sdir.name, "task": st["task"], "done": st["done"],
                         "pending": (st["pending"] or {}).get("approval_id"),
-                        "branch": st["branch"], "arm": st["arm"]})
+                        "branch": st["branch"], "arm": st["arm"],
+                        "task_class": st["task_class"], "gate": st["gate_name"]})
         return out
 
     def state(self, sid: str) -> dict:
@@ -434,9 +504,17 @@ class Engine:
     def _gateway(self, s: Session, st: dict | None = None) -> Gateway:
         state = st or fold(s)
         arm = state.get("arm", "D")
+        # 批 19：把本单的测试节点选择器作为设备默认参数注入——preflight 与验收门
+        # 的 run_tests 都走同一条口径（空串不注入，旧行为不变）。
+        selector = str(state.get("test_selector", "") or "").strip()
+        defaults = {}
+        if selector:
+            defaults = {"preflight": {"selector": selector},
+                        "run_tests": {"selector": selector}}
         return Gateway(s.ledger, s.artifacts, self.agents, s.work,
                        allow_self_verify=(arm == "B"),
-                       require_approval=(arm == "D"))
+                       require_approval=(arm == "D"),
+                       tool_defaults=defaults)
 
     def _provider(self, agent: dict):
         """工牌上的 provider 名字 → 端口实例。
@@ -631,7 +709,7 @@ class Engine:
             return
         # 如果这是挂门的验收步、且测试已经真跑过，就按最后一次测试结果收口，
         # 不让模型的啰嗦把整单活判死。
-        if step.get("gate"):
+        if self._step_gate(st, step):
             runs = [h for h in history if h["tool"] == "run_tests"]
             if runs:
                 verdict = "pass" if runs[-1]["result"].get("passed") else "fail"
@@ -1280,21 +1358,24 @@ class Engine:
                 "diff_sha": sha16(prop.get("diff", "")),
             })
 
-        gate = step.get("gate")
+        gate = self._step_gate(st, step)
         if gate:
-            verdict = response.get("verdict")
-            if verdict is None:
-                reports = [h for h in history if h["tool"] == "report_verdict"]
-                if reports:
-                    verdict = reports[-1]["result"].get("verdict")
-            if verdict is None:
-                runs = [h for h in history if h["tool"] == "run_tests"]
-                if runs:
-                    verdict = "pass" if runs[-1]["result"].get("passed") else "fail"
-            verdict = verdict or "unknown"
+            # 批 22：判据查注册表（tests_pass／nodes_pass／command）；tests_pass 的
+            # 判定来源与旧代码逐条一致（自报 → report_verdict → 最后 run_tests）。
+            eval_step = dict(step)
+            eval_step["_gate_ctx"] = {
+                "verdict": response.get("verdict"),
+                "history": history,
+                "selector": str(st.get("test_selector", "") or ""),
+                "command": self._gate_command(st),
+            }
+            outcome = gatesmod.evaluate(gate, s.work, agent, eval_step,
+                                        self._run_tests_fn(s))
+            verdict = outcome["verdict"]
             refs = [h["out_hash"] for h in history if h["tool"] == "run_tests"]
             subject = self._subject_agent(st, step)
-            evidence_id = gw.record_evidence(agent["id"], gate, verdict, subject, refs)
+            evidence_id = gw.record_evidence(agent["id"], gate, verdict, subject, refs,
+                                             detail=outcome.get("detail") or None)
             gw.evaluate_gate(gate, verdict, [evidence_id])
 
         s.ledger.append("step.finished", {
@@ -1310,6 +1391,31 @@ class Engine:
             if planned["id"] == produced_step:
                 return planned["agent"]
         return ""
+
+    # ---- 批 22：任务类别 → 判据 ----
+    def _step_gate(self, st: dict, step: dict) -> str:
+        """这一步该用哪个判据：只在步骤本来就挂门时才返回（不新增门）。
+
+        给了任务类别＝类别的 gate 覆盖计划步骤上的 gate（同一个验收位换判据）；
+        没给＝步骤自己的（旧行为）。
+        """
+        if not str(step.get("gate") or "").strip():
+            return ""
+        tc = str(st.get("task_class") or "").strip()
+        if tc:
+            defn = self.tasks.get(tc) or {}
+            if defn.get("gate"):
+                return str(defn["gate"])
+        return str(step.get("gate") or "")
+
+    def _gate_command(self, st: dict) -> str:
+        tc = str(st.get("task_class") or "").strip()
+        defn = self.tasks.get(tc) or {}
+        return str(defn.get("command") or "")
+
+    @staticmethod
+    def _run_tests_fn(s: Session):
+        return lambda selector=None: device_run_tests(s.work, selector=selector)
 
     # ---- 工具步（不经过模型：落盘、提交、回滚）----
     def _run_tool_step(self, s: Session, st: dict, step: dict) -> None:

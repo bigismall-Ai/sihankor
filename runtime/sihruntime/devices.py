@@ -546,19 +546,27 @@ def extract_stack_files(output: str, root: Path) -> list[str]:
 def run_tests(root: Path, *, no_cache: bool = False,
               selector: str | None = None, excerpt: bool = False) -> dict:
     root = Path(root).resolve()
+    # 批 19：SWE-bench 实例的 pytest 在题目专属 venv 里；`SIH_TEST_PYTHON` 指向
+    # 那个解释器（不设就是当前解释器，旧行为不变）。箱里没有 SIH_TEST_PYTHON 时
+    # 输出逐字节不变。
+    test_py = os.environ.get("SIH_TEST_PYTHON", "").strip() or sys.executable
     # pytest 能跑 unittest.TestCase，也能跑自己的函数式测试；有就优先用。
-    use_pytest = _pytest_available() or _pytest_configured(root)
+    use_pytest = (os.environ.get("SIH_TEST_PYTHON", "").strip() != ""
+                  or _pytest_available() or _pytest_configured(root))
     if use_pytest:
-        cmd = [sys.executable, "-m", "pytest", "-q"]
+        cmd = [test_py, "-m", "pytest", "-q"]
     else:
-        cmd = [sys.executable, "-m", "unittest", "discover", "-s", ".", "-p", TEST_PATTERN]
+        cmd = [test_py, "-m", "unittest", "discover", "-s", ".", "-p", TEST_PATTERN]
     if no_cache and use_pytest:
         # 批 8B preflight：不留 .pytest_cache（工作树字节须与跑前一致）。
         cmd[3:3] = ["-p", "no:cacheprovider"]
     if selector and use_pytest:
         cmd.append(str(selector))
     env = dict(os.environ)
-    env.update({"PYTHONPATH": ".", "PYTHONDONTWRITEBYTECODE": "1"})
+    # src 布局的仓（pytest/sphinx 等）测试要 import 仓内包，src 必须排在最前；
+    # 专题 venv 的 editable 安装指向批 18 的旧工作树，不能让它抢在前头。
+    paths = ["."] + (["src"] if (root / "src").is_dir() else [])
+    env.update({"PYTHONPATH": os.pathsep.join(paths), "PYTHONDONTWRITEBYTECODE": "1"})
     pycache_tmp = None
     if no_cache:
         # 字节码也赶到仓外：否则 pytest/unittest 仍可能在源树旁写 __pycache__。

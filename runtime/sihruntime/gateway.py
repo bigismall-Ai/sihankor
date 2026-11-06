@@ -39,13 +39,17 @@ class ApprovalRequired(Exception):
 
 class Gateway:
     def __init__(self, ledger, artifacts, agents: dict[str, dict], workroot: Path,
-                 allow_self_verify: bool = False, require_approval: bool = True):
+                 allow_self_verify: bool = False, require_approval: bool = True,
+                 tool_defaults: dict[str, dict] | None = None):
         self.ledger = ledger
         self.artifacts = artifacts
         self.agents = agents
         self.workroot = Path(workroot)
         self.allow_self_verify = allow_self_verify
         self.require_approval = require_approval
+        # 批 19：按工具名给的默认参数（如 run_tests/preflight 的 selector）。
+        # 只补缺席的键，模型显式给的参数仍优先；入参与账本照常留痕。
+        self.tool_defaults = {k: dict(v) for k, v in (tool_defaults or {}).items()}
         self.unc_in: dict[str, float] = {}
 
     # ---- 身份与预算 ----
@@ -133,6 +137,12 @@ class Gateway:
             raise Reject("AGT-02", f"{actor} 无权调用 {tool}（工牌上没写）")
         if self._count("tool.invoked", actor) >= int(agent["budget"]["calls"]):
             raise Reject("AGT-06", f"{actor} 调用次数超预算")
+
+        defaults = self.tool_defaults.get(tool)
+        if defaults:
+            args = dict(args or {})
+            for key, value in defaults.items():
+                args.setdefault(key, value)
 
         args_hash = sha16(canonical_json({"tool": tool, "args": args}))
         if plate["risk"] == "packet" and args_hash not in self._granted_actions():
@@ -276,7 +286,7 @@ class Gateway:
 
     # ---- 证据与门 ----
     def record_evidence(self, producer: str, claim: str, verdict: str,
-                        subject: str, refs: list[str]) -> str:
+                        subject: str, refs: list[str], detail: dict | None = None) -> str:
         self._agent(producer)
         if producer == subject and not self.allow_self_verify:
             raise Reject("EVI-02", f"{producer} 不能给自己出证据")
@@ -289,6 +299,10 @@ class Gateway:
             "subject": subject,
             "refs": refs,
         }
+        # 批 22：判据的输出摘要随证据落账（command 判据必须）。旧的 tests_pass 不传
+        # detail，payload 与旧账逐字节一致——不指定任务类别时证据 id 不漂。
+        if detail:
+            payload["detail"] = detail
         evidence_id = "ev:" + sha16(canonical_json(payload))
         self.ledger.append("evidence.produced", {"id": evidence_id, **payload})
         return evidence_id
