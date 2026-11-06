@@ -18,9 +18,16 @@ note = "聚合网关：30 个模型（deepseek-v4.1-flash／glm-5.3／kimi-k3／
 
 [provider.minimax]
 kind = "openai-compatible"
-base_url = "https://api.minimax.chat/v1"
+base_url = "https://api.minimax.cn/v1"
 api_key_env = "MINIMAX_API_KEY"
-note = "MiniMax 直连；模型名 MiniMax-M3.1-Flash／MiniMax-M3（2026-11-06 探针：0.9s、ping 207 token）。"
+note = """MiniMax 官方（用户控制台给的地址，2026-11-06 实测 200 / 1.05s）。
+四个域名别搞混（同一把钥匙实测）：
+  api.minimax.cn      → 200　**官方，用这个**（控制台 OpenAI 兼容页给的就是它）
+  api.minimaxi.com    → 200　同一后端（openplatform-api.xaminim.com）
+  api.minimax.chat    → 200　旧域名，同后端；**F13/F14 当时打的是这个**，账单页可能对不上
+  api.minimax.io      → 401　国际区，这把钥匙不适用
+协议：OpenAI 兼容（/v1/chat/completions）；另有 Anthropic 兼容入口 /anthropic，本适配器不走那条。
+模型：MiniMax-M3.1-Flash／MiniMax-M3。"""
 
 [provider.local-qwen]
 kind = "openai-compatible"

@@ -22,7 +22,7 @@ from pathlib import Path
 from . import context as ctxmod
 from .artifacts import Artifacts
 from .canon import canonical_json, sha16
-from .devices import locator_entries
+from .devices import locator_entries, read_file as device_read_file
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
 from .policy import load_agents, load_plan
@@ -38,6 +38,12 @@ DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
 # 用尽仍不覆盖、也不声明不足，就判 task.failed{rule:"CTX-18"}。
 EVIDENCE_RETRIES = 3
+
+# 批 14（止血）：重复读判重。同一 actor 同一 path＋span、且整份文件 sha 未变，
+# 就不再把全文塞回上下文，改回一条短提示。实测（#408）：16 次读里 14 次是重复，
+# tool-result 份额从第 8 轮起装不下，模型看不见刚读过的料只能再读——闭环。
+# 判重只认**成功且带 span** 的 evidence.read（缺段的不算），文件变过即照常给全文。
+REPEAT_NOTICE_MAX_TOKENS = 120   # 短提示预算：用 context.est_tokens 估（4 字≈1 token）
 
 # 批 8B（CTX-20）：预检计划。`fix_bug`／`fix_bug_self` 一字不动——新链路只挂在
 # 新计划 id 上，旧臂的字节面不漂。计划若在 plan.toml 里另有定义，以数据件为准；
@@ -512,8 +518,12 @@ class Engine:
 
             if response.get("action") == "tool":
                 args = response.get("args", {})
-                result = gw.invoke(agent["id"], response["tool"], args,
-                                   turn=turn, step=step["id"])
+                # 批 14：重复读先判重——同一 path＋span 且文件未变，就不再回全文。
+                result = self._dedup_read(s, agent, step, turn,
+                                          response["tool"], args)
+                if result is None:
+                    result = gw.invoke(agent["id"], response["tool"], args,
+                                       turn=turn, step=step["id"])
                 # 批 7：读账与需求账在工具返回后落（gateway 不在本批改动面）。
                 result = self._after_tool(s, agent, step, turn, response["tool"],
                                           args, result)
@@ -713,6 +723,114 @@ class Engine:
                     return str(path)
         return None
 
+    # ---- 批 14：重复读判重（止血）----
+    @staticmethod
+    def _prior_same_read(s: Session, actor: str, path: str,
+                         start: int, end: int, file_sha: str) -> dict | None:
+        """账本里找「同一 actor、同一 path＋span、同一 file_sha」的首次成功读。
+
+        只认 `evidence.read` 且非 invalid、带 span 的行；返回最早一条（用于报
+        「第 N 轮读过」）。文件 sha 对不上（工作树被改过）就不算重复。
+        """
+        if not file_sha:
+            return None
+        for ev in s.ledger.events:
+            if ev["type"] != "evidence.read":
+                continue
+            p = ev["payload"]
+            if p.get("actor") != actor or p.get("invalid"):
+                continue
+            if ctxmod.normalize_path(str(p.get("path", "")), s.work) != path:
+                continue
+            span = p.get("span") or {}
+            try:
+                if int(span.get("start")) != start or int(span.get("end")) != end:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            got_sha = str(p.get("file_sha") or span.get("file_sha") or "")
+            if got_sha != file_sha:
+                continue
+            return p
+        return None
+
+    @classmethod
+    def _repeat_notice(cls, path: str, start: int, end: int,
+                       prior: dict, file_sha: str) -> str:
+        """短提示原文（≤120 token）：只说「读过、没变」，并给下一步去处。"""
+        disp = path if len(path) <= 80 else "…" + path[-79:]
+        round_no = int(prior.get("turn", 0)) + 1      # 账上 turn 是 0 起，报给模型按 1 起
+        return (f"【已读过】{disp} {start}-{end}（第 {round_no} 轮读过，"
+                f"文件未改，sha={file_sha[:8]}）\n"
+                "内容不再重复；需要重看请换一段，或直接用 propose_patch 动手。")
+
+    def _dedup_read(self, s: Session, agent: dict, step: dict, turn: int,
+                    tool: str, args: dict) -> dict | None:
+        """`read_file` 判重：重复读回短提示并照常落两笔账；否则返回 None 走网关。
+
+        命中条件（三条全中）：
+          1. 同一 actor 已有同一 path＋同一行段（span.start/end）的成功读；
+          2. 当前整份文件的 sha16 与那次账上的 file_sha 相同（文件没变）；
+          3. 这次调用本身是合法的 read_file（有权、未超调用预算）。
+        文件变过 → None（新内容，照常给全文）；不同 path／span → None。
+        短提示不是白给：`tool.invoked`＋`tool.returned` 与网关同形各落一条，
+        `summary` 标 `repeated:true`；`_after_tool` 再落 `evidence.read{repeated:true}`，
+        所以取数覆盖账照旧成立（CTX-18 不被这条止血规则打漏）。
+        """
+        if tool != "read_file" or "read_file" not in agent.get("tools", []):
+            return None
+        raw = args.get("path")
+        if not isinstance(raw, str) or not raw.strip():
+            return None
+        path = ctxmod.normalize_path(raw, s.work)
+        if not path:
+            return None
+        # 调用预算照网关口径先探一下：超了就让网关按 AGT-06 正常拒（不在这里吞）。
+        calls = sum(1 for ev in s.ledger.events
+                    if ev["type"] == "tool.invoked"
+                    and ev["payload"].get("actor") == agent["id"])
+        if calls >= int(agent["budget"]["calls"]):
+            return None
+        try:
+            current = device_read_file(s.work, raw,
+                                       args.get("start"), args.get("end"))
+        except Exception:            # noqa: BLE001 — 路径／行号有问题交给网关原路留痕
+            return None
+        span = current.get("span") if isinstance(current.get("span"), dict) else {}
+        file_sha = str(span.get("file_sha") or current.get("sha") or "")
+        try:
+            start, end = int(span.get("start")), int(span.get("end"))
+        except (TypeError, ValueError):
+            return None
+        prior = self._prior_same_read(s, agent["id"], path, start, end, file_sha)
+        if prior is None:
+            return None
+
+        notice = self._repeat_notice(path, start, end, prior, file_sha)
+        result = dict(current)
+        result.update({
+            "text": notice,
+            "bytes": len(notice.encode("utf-8")),
+            "repeated": True,
+            "repeated_turn": int(prior.get("turn", 0)),
+            "repeated_of": file_sha,
+        })
+        # 两笔账与网关同形：fold 能从 args_ref 还原入参、从 out_hash 取回短结果。
+        args_hash = sha16(canonical_json({"tool": tool, "args": args}))
+        s.ledger.append("tool.invoked", {
+            "actor": agent["id"], "tool": tool,
+            "args_ref": s.artifacts.put(args),
+            "args_hash": args_hash, "turn": turn, "step": step["id"],
+        })
+        out_hash = s.artifacts.put(result)
+        s.ledger.append("tool.returned", {
+            "actor": agent["id"], "tool": tool, "args_hash": args_hash,
+            "out_hash": out_hash, "unc": 0.0, "step": step["id"],
+            "summary": {"repeated": True, "path": path,
+                        "bytes": result["bytes"], "sha": file_sha[:8]},
+        })
+        return result
+
     def _after_tool(self, s: Session, agent: dict, step: dict, turn: int,
                     tool: str, args: dict, result: dict) -> dict:
         """工具返回后落取数账（读账／需求账／不足声明）；返回可能被改写的结果。"""
@@ -738,6 +856,9 @@ class Engine:
                                            else "ranged")),
                         "whole": (tool == "dump" or not bool(result.get("ranged"))),
                     })
+                    # 批 14：重复读照旧算「读过」（覆盖账成立），但打标留痕。
+                    if result.get("repeated"):
+                        row["repeated"] = True
                 else:
                     # 缺段单列「仪表缺口」：不进分母、不记 0、不红进程。
                     row.update({"invalid": True,

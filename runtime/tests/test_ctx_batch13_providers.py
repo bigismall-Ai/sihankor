@@ -40,7 +40,7 @@ class ProviderRegistryTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"MINIMAX_API_KEY": "k-test"}):
             prov = self.engine._provider({"provider": "minimax",
                                           "model": "MiniMax-M3.1-Flash"})
-        self.assertEqual(prov.base_url, "https://api.minimax.chat/v1")
+        self.assertEqual(prov.base_url, "https://api.minimax.cn/v1")  # 官方地址（控制台给的）
         self.assertEqual(prov.api_key, "k-test")
         self.assertEqual(prov.model, "MiniMax-M3.1-Flash")
 
