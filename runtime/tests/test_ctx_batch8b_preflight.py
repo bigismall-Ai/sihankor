@@ -214,7 +214,8 @@ class _LocatorProvider:
             "notices": list(request.get("notices") or []),
             "locator": request.get("locator"),
         })
-        if not request.get("history"):
+        if not any(h.get("tool") == "read_file"
+                   for h in (request.get("history") or [])):
             text = (request.get("locator") or {}).get("text", "")
             path = text.split(":", 1)[0] if ":" in text else "src/x.py"
             return _tool("read_file", {"path": path, "start": 1, "end": 5})
