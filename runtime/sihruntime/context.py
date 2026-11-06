@@ -526,7 +526,13 @@ def test_evidence_section(evidence: dict, store=None) -> dict | None:
     """
     if not isinstance(evidence, dict) or store is None:
         return None
-    text = str(evidence.get("text") or "").strip()
+    # 批 21（bug 修复）：这里**不许 strip**。原文是物件库里的规范 JSON，装配器按
+    # CTX-05 校验「content 逐字出自 filtered_from 原文」；测试源码一旦以空白结尾
+    # （pylint-7277 以 9 个空格收尾、pytest-8399 以 "\nE   " 收尾），strip 之后
+    # json.dumps 就不再是原文子串，整单在装配阶段被拒（0 模型调用）。
+    text = str(evidence.get("text") or "")
+    if not text.strip():
+        return None
     ref = str(evidence.get("artifact") or "").strip()
     symbol = str(evidence.get("symbol") or "").strip()
     if not (text and symbol and ref.startswith("artifact:") and ref.endswith(".json")):
