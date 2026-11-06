@@ -1,10 +1,12 @@
 #!/bin/sh
 # GRA-14 执法面：没有已签核包不许提交（RUL first-flight）
-# 快速面双查（RUL hook-lean 升级，用户 2026-10-26 明令）：
+# 快速面三查（RUL hook-lean 先例；潮汐事务按 RUL tide-poc 的自检面）：
 #   一、核签红线（未签包／越权签／包账不符）任一红即拦；
 #   二、Lean 骨架（lean_sketch --all：全册公式类型与元数一致）任一红即拦——
-#      懒路「落盘→直接提交」从此进不来；找不到 lean 也拦（失败关闭，不开懒门）。
-# 全量面照旧走 py/gates.py（十八道）。
+#      懒路「落盘→直接提交」从此进不来；找不到 lean 也拦（失败关闭，不开懒门）；
+#   三、潮汐事务（tide_poc --hook：自检＋全档大潮）任一红即拦——身份、账本、
+#      夹具、死边面都过一遍；--hook 口径下正脸新鲜度对暂存区比对（HEAD 是父提交）。
+# 全量面照旧走 py/gates.py（廿二道）。
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
 export PATH
@@ -26,6 +28,15 @@ if [ $? -ne 0 ]; then
   echo "[Lean 骨架拦] 公式骨架类型检查红（形状错了，最早一道闸）："
   echo "$out" | tail -8
   echo "处置：改公式草稿或符号表元数后重跑 python3 py/lean_sketch.py --all 至绿。"
+  exit 1
+fi
+
+# 潮汐事务门：自检＋全档大潮（身份/账本/夹具/死边任一红即拦）。
+out=$(env PYTHONPATH=py python3 py/tide_poc.py --hook 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[潮汐事务拦] 潮汐自检红（身份/账本/全档大潮/夹具任一红）："
+  echo "$out" | tail -8
+  echo "处置：照输出修法源；重渲 generated/ 后 git add；改既有公式须带 core/law/rebases/ 申报。"
   exit 1
 fi
 

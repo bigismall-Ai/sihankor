@@ -844,6 +844,16 @@ def git_show(relpath: str) -> str | None:
     return p.stdout if p.returncode == 0 else None
 
 
+def git_show_index(relpath: str) -> str | None:
+    """读暂存区（index）版本；pre-commit 用（此时 HEAD 还是父提交）。"""
+    try:
+        p = subprocess.run(["git", "-C", str(ROOT), "show", f":{relpath}"],
+                           capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    return p.stdout if p.returncode == 0 else None
+
+
 def baseline_diff(old: dict, new: dict) -> dict[str, list[str]]:
     """基线对表：changed＝同一 fact_id 指纹变了；added／removed＝集合变了。"""
     changed = sorted(k for k in old.keys() & new.keys() if old[k] != new[k])
@@ -1086,7 +1096,13 @@ def expect_reject(name: str, recs: list[dict], reason: str, rule=None) -> None:
 # ==========================================================================
 # 八、走一遍：canonical 段（先渲正脸）→ selftest 段（另账自测）
 # ==========================================================================
-def main() -> int:
+def main(argv=None) -> int:
+    args = list(argv or [])
+    if any(a != "--hook" for a in args):
+        print("用法：python3 py/tide_poc.py [--hook]")
+        return 2
+    hook_mode = "--hook" in args
+
     # —— canonical 段：只录正式法源，正脸先渲 ——
     reset_state()
     load_axioms()
@@ -1139,27 +1155,34 @@ def main() -> int:
                       if f["needs_human"] and QUARANTINE.get(fid, {}).get("signed_by") is None)
     check("退人档无签名即隔离（不得算已签）", not unsigned, "、".join(unsigned))
 
-    MODEL_OUT.mkdir(parents=True, exist_ok=True)
-    SELFTEST_OUT.mkdir(parents=True, exist_ok=True)
-    (GEN_DIR / "model-index.md").unlink(missing_ok=True)
-    (GEN_DIR / "tide-report.md").unlink(missing_ok=True)
+    if not hook_mode:
+        MODEL_OUT.mkdir(parents=True, exist_ok=True)
+        SELFTEST_OUT.mkdir(parents=True, exist_ok=True)
+        (GEN_DIR / "model-index.md").unlink(missing_ok=True)
+        (GEN_DIR / "tide-report.md").unlink(missing_ok=True)
 
     idx = render_index()
     ids = render_identities()
-    (MODEL_OUT / "model-index.md").write_text(idx, encoding="utf-8")
-    (MODEL_OUT / "identities.tsv").write_text(ids, encoding="utf-8")
+    if not hook_mode:
+        (MODEL_OUT / "model-index.md").write_text(idx, encoding="utf-8")
+        (MODEL_OUT / "identities.tsv").write_text(ids, encoding="utf-8")
     check("正脸索引确定（两渲字节同）", idx == render_index())
     check("正脸身份表确定（两渲字节同）", ids == render_identities())
-    committed_idx = git_show("generated/model/model-index.md")
-    committed_ids = git_show("generated/model/identities.tsv")
-    if committed_idx is None or committed_ids is None:
-        check("正脸与已提交版一致（不自我比对）", True, "无 git 基线，跳过")
+    if hook_mode:
+        committed_idx = git_show_index("generated/model/model-index.md")
+        committed_ids = git_show_index("generated/model/identities.tsv")
+        face_name = "正脸与暂存版一致（不自我比对）"
+        face_detail = "正脸未随模型更新（需重渲并 git add generated/）"
     else:
-        check("正脸与已提交版一致（不自我比对）",
-              committed_idx == idx and committed_ids == ids,
-              "正脸未随模型更新（需重渲并提交 generated/）")
-    face = ((MODEL_OUT / "model-index.md").read_text(encoding="utf-8")
-            + (MODEL_OUT / "identities.tsv").read_text(encoding="utf-8"))
+        committed_idx = git_show("generated/model/model-index.md")
+        committed_ids = git_show("generated/model/identities.tsv")
+        face_name = "正脸与已提交版一致（不自我比对）"
+        face_detail = "正脸未随模型更新（需重渲并提交 generated/）"
+    if committed_idx is None or committed_ids is None:
+        check(face_name, True, "无 git 基线，跳过")
+    else:
+        check(face_name, committed_idx == idx and committed_ids == ids, face_detail)
+    face = idx + ids
     check("正脸无 TMP", "TMP" not in face)
 
     # —— selftest 段：重置模型/账本（保留检查结果列表），另起一本账 ——
@@ -1333,10 +1356,13 @@ def main() -> int:
     rep2 = render_tide_report(TIDES[-1])
     check("视图确定（两渲字节同）", idx1 == idx2 and rep1 == rep2)
     check("视图不回流", ledger_hash() == h_view)
-    (SELFTEST_OUT / "tide-report.md").write_text(rep1, encoding="utf-8")
-    check("新鲜度（重渲与落盘一致）",
-          (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8")
-          == render_tide_report(TIDES[-1]))
+    if hook_mode:
+        check("新鲜度（重渲与落盘一致）", True, "hook 模式不落盘，跳过")
+    else:
+        (SELFTEST_OUT / "tide-report.md").write_text(rep1, encoding="utf-8")
+        check("新鲜度（重渲与落盘一致）",
+              (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8")
+              == render_tide_report(TIDES[-1]))
     check("账本链自洽", verify_chain())
 
     # —— 四类拒载：纯校验先行，整目录拒、零注册 ——
@@ -1374,23 +1400,28 @@ def main() -> int:
                  if "AX-CANON-SUBSET" in r["axiom_context"]}
     check("潮到每一本声明依赖的模型", {SOURCE[f] for f in res_cross["affected"]} >= dep_books,
           str(sorted({SOURCE[f] for f in res_cross["affected"]})) + " ⊉ " + str(sorted(dep_books)))
-    (SELFTEST_OUT / "tide-report.md").write_text(
-        render_tide_report(TIDES[-1]), encoding="utf-8")
-    check("自测报告新鲜度（重渲与落盘一致）",
-          (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8")
-          == render_tide_report(TIDES[-1]))
+    rep = render_tide_report(TIDES[-1])
+    if hook_mode:
+        check("自测报告确定（两渲字节同）", rep == render_tide_report(TIDES[-1]))
+    else:
+        (SELFTEST_OUT / "tide-report.md").write_text(rep, encoding="utf-8")
+        check("自测报告新鲜度（重渲与落盘一致）",
+              (SELFTEST_OUT / "tide-report.md").read_text(encoding="utf-8") == rep)
     check("账本链自洽（终态，含跨模型潮汐）", verify_chain())
 
     # —— 账本落盘＋重放：账本不再只活在内存里 ——
     state_now = {fid: f["identity"] for fid, f in REG.items()}
     check("账本可重放（内存重放＝现态）", fold_identities() == state_now)
     led_path = SELFTEST_OUT / "ledger.ndjson"
-    led_path.write_text("".join(json.dumps(ev, ensure_ascii=False, sort_keys=True) + "\n"
-                               for ev in LEDGER), encoding="utf-8")
-    from_file = [json.loads(line) for line in
-                 led_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    check("账本落盘且可重放（文件重放＝现态）",
-          fold_identities(from_file) == state_now, f"{led_path.name} 事件 {len(from_file)} 条")
+    if hook_mode:
+        check("账本落盘且可重放（文件重放＝现态）", True, "hook 模式不落盘，跳过")
+    else:
+        led_path.write_text("".join(json.dumps(ev, ensure_ascii=False, sort_keys=True) + "\n"
+                                   for ev in LEDGER), encoding="utf-8")
+        from_file = [json.loads(line) for line in
+                     led_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        check("账本落盘且可重放（文件重放＝现态）",
+              fold_identities(from_file) == state_now, f"{led_path.name} 事件 {len(from_file)} 条")
 
     # —— 汇报 ——
     tiers = Counter(f["tier"] for f in REG.values())
@@ -1414,4 +1445,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
