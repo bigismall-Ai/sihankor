@@ -326,6 +326,18 @@ class Engine:
             # 批 7：被拒的 final 把差集作为下一条用户消息喂回（账上已有
             # final.rejected，不另造记忆；重启后仍从账本现算）。
             notices = self._missing_notices(s, agent["id"], step["id"])
+            # 批 12 修正⑤：写手本步不能跑测试，继续改也看不到反馈。已经交过补丁还
+            # 在改的（F10 实测 9–12 版、全都没交卷），用一条纪律提示催它 final。
+            if step["id"] == "investigate":
+                made = sum(1 for ev in s.ledger.events
+                           if ev["type"] == "tool.invoked"
+                           and ev["payload"].get("actor") == agent["id"]
+                           and ev["payload"].get("step") == step["id"]
+                           and ev["payload"].get("tool") == "propose_patch")
+                if made and turn > 0:
+                    notices = list(notices) + [
+                        f"【交卷纪律】你已经提过 {made} 版补丁。本步不能跑测试，再改也看不到"
+                        "反馈；请立刻 final 交卷，说清改了什么。"]
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。

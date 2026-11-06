@@ -498,7 +498,12 @@ def test_evidence_text(evidence: dict, limit: int = TEST_EVIDENCE_LIMIT) -> str:
         start = end = 0
     if not (path and symbol and source):
         return ""
-    parts = [f"{path}:{symbol} [{start}-{end}]", source]
+    # 批 12 修正④：这一节每轮都在，长得像"刚跑出来的测试结果"，实测模型会当成
+    # 反馈、反复改补丁不停手（F10：4 单首版补丁本来就对，却在 24 轮里改了 9–12 版）。
+    # 加一行静态说明，并明确它不随轮更新。
+    head = (f"{path}:{symbol} [{start}-{end}]\n"
+            "（开工前预检采集的失败测试，静态材料；不是你本轮跑出来的结果，之后不会更新）")
+    parts = [head, source]
     if excerpt:
         parts.append("--- 失败摘录 ---\n" + excerpt)
     return "\n".join(parts)[:limit]
