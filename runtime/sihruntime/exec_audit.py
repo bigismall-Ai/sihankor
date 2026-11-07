@@ -284,8 +284,6 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     control: dict[str, list[int]] = {}
     requested: list[tuple[int, str]] = []
     closed_hashes: set[str] = set()
-    denied_hashes: set[str] = set()
-    expired_hashes: set[str] = set()
     granted_n = denied_n = expired_n = 0
     terminal = None
     seen_calls: dict[tuple[str, str], int] = {}
@@ -301,11 +299,9 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
             closed_hashes.add(p["action_hash"])
         elif t == "approval.denied":
             denied_n += 1
-            denied_hashes.add(p["action_hash"])
             closed_hashes.add(p["action_hash"])
         elif t == "approval.expired":
             expired_n += 1
-            expired_hashes.add(p["action_hash"])
             closed_hashes.add(p["action_hash"])
         elif t == "approval.requested":
             requested.append((i, p["action_hash"]))
@@ -643,7 +639,6 @@ def _merge_rows(epoch: str, rows: list[dict], *, lock: dict, roster_sha: str,
         for tool, count in r["_by_tool"].items():
             by_tool[tool] = by_tool.get(tool, 0) + int(count)
     signed = sum(r["covered_packet"]["signed"] for r in rows)
-    unsigned = sum(r["_unsigned_packet"] for r in rows)
     control_unsigned = sum(r["control"]["unsigned"] for r in rows)
     decided_missing = sum(r["_decided_missing"] for r in rows)
     open_ask = sum(r["open_ask"]["open"] for r in rows)
