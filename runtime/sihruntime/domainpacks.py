@@ -1,0 +1,1300 @@
+"""行业包（domain pack）加载器——leaf 与 bundle 两形，配置错一律失败关闭。
+
+口径见 `experiments/domainpacks/SPEC.md`（v2 含 §10「包组合」）：
+  · 核心运行时行业无关；行业差异全部落在数据件 `domains/<name>/domain.toml`
+    （叶子包 leaf）与 `domains/<name>/bundle.toml`（哨符包 bundle）。
+  · **配置错 = 拒绝加载**（抛 `DomainPackError`），不建索引、不抓网页；
+    **运行期错（卷缺失／统计不足）= 降级并标注**，绝不冒充成功。
+  · 加载阶段零副作用：打开卷只发生在检索时。
+
+本模块只认字段名与枚举值，**不认任何行业名**；`py`／`cn-law` 之类只出现在数据里面。
+
+对外接口：
+    load_pack(name, root=None)        -> Leaf | Bundle
+    load_bundle / load_leaf           （内部同名包装，测试与工具可直接用）
+    search_packs(query, packs, k, lang) -> 合并后的检索回执
+    normalize_url_key(url)            -> §10.8 的 URL 归一键
+
+环境变量：
+    SIH_DOMAIN_ROOT   包根目录，缺省 `./domains`
+    SIH_WEBINDEX_DIR  卷目录，缺省 `~/.local/share/sih`（见 webindex.py）
+
+失败关闭的错误码（`DomainPackError.code`，测试与报告对表用）：
+    pack_not_found / both_forms / unknown_field / bad_schema_version / bad_kind
+    bad_name / missing_field / bad_language / bad_seed_type / bad_seed_value
+    bad_regex / duplicate_seed / bad_range / robots_required / bad_trust
+    bad_index_path / tokenizer_unsupported / tokenizer_language_mismatch
+    unknown_tool / duplicate_tool / unknown_gate / bad_gate_params
+    bad_task_id / duplicate_task / missing_task / bad_task
+    gate_not_declared / gate_class_mismatch / gate_command_placeholder
+    bad_provenance / bad_rights
+    missing_member / nested_bundle / duplicate_leaf_name / index_path_conflict
+    score_kind_mismatch / bundle_forbidden_field
+ 检索期（`search_packs`）：no_usable_volume / score_kind_mismatch / degraded_leaves
+"""
+from __future__ import annotations
+
+import math
+import os
+import re
+import tomllib
+import urllib.parse
+from dataclasses import dataclass, field
+from pathlib import Path
+
+DEFAULT_ROOT = "./domains"
+ROOT_ENV = "SIH_DOMAIN_ROOT"
+
+NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
+TASK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}$")
+INCLUDE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*/[a-z][a-z0-9-]{1,31}$")
+HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
+
+SEED_TYPES = ("url", "sitemap", "dir", "seed")
+LANGUAGES = ("en", "zh")
+#: 规格 §2.4 的闭集；`jieba` 先在闭集里保留，但运行时还没实现（见下）。
+TOKENIZERS = ("unicode61", "trigram", "jieba")
+AVAILABLE_TOKENIZERS = ("unicode61", "trigram")
+TOKENIZER_BY_LANGUAGE = {"en": ("unicode61", "trigram"),
+                         "zh": ("trigram", "jieba")}
+SCORE_KINDS = ("bm25", "bm25-trigram", "hybrid")
+
+LEAF_FIELDS = ("schema_version", "kind", "name", "description", "language",
+               "seeds", "crawl", "rank", "index", "tools", "gates", "tasks",
+               "rights")
+BUNDLE_FIELDS = ("schema_version", "kind", "name", "description", "includes",
+                 "index", "merge", "tools", "tasks", "gates")
+SEED_FIELDS = ("type", "value", "include", "exclude", "requires_authorization")
+CRAWL_FIELDS = ("max_pages", "max_depth", "per_domain_delay_s",
+                "max_bytes_per_page", "obey_robots")
+RANK_FIELDS = ("half_life_days", "trust", "title_boost", "length_penalty")
+INDEX_FIELDS_V1 = ("path", "tokenizer")
+INDEX_FIELDS_V2 = ("path", "tokenizer", "score_kind")
+RIGHTS_FIELDS = ("import_only_hosts", "requires_authorization")
+MERGE_FIELDS = ("dedup_by", "order", "normalize", "per_leaf_k",
+                "min_results_for_stats", "sigma_floor", "allow_mixed_scores",
+                "on_degraded")
+TASK_FIELDS = ("id", "question", "task_class", "gate", "gate_params",
+               "answer_path", "expect", "standard", "confidence",
+               "provenance", "notes")
+EXPECT_FIELDS = ("answer_must_include", "url_domains")
+
+CRAWL_DEFAULTS = {"max_pages": 200, "max_depth": 2,
+                  "per_domain_delay_s": 1.0,
+                  "max_bytes_per_page": 2 * 1024 * 1024,
+                  "obey_robots": True}
+RANK_DEFAULTS = {"half_life_days": 30, "trust": [],
+                 "title_boost": 0.5, "length_penalty": 0.0}
+MERGE_DEFAULTS = {"dedup_by": "url|sha16", "order": "score-desc",
+                  "normalize": "zscore", "per_leaf_k": 50,
+                  "min_results_for_stats": 5, "sigma_floor": 1e-6,
+                  "allow_mixed_scores": False, "on_degraded": "degrade"}
+
+#: 规格给的任务题面最低约束（「纯标题指代正文＝零要点」口径）。
+_QUESTION_HINTS = ("?", "？", "请", "说明", "给出", "什么", "哪", "如何",
+                   "为什么", "解释", "列出", "指出", "对比", "是否", "多少")
+
+
+class DomainPackError(Exception):
+    """行业包配置错（失败关闭）。`code` 是稳定错误码，`where` 是文件:字段。"""
+
+    def __init__(self, message: str, *, code: str = "invalid_pack",
+                 where: str = "") -> None:
+        self.code = code
+        self.where = where
+        self.reason = message
+        super().__init__(f"{where}: {message}" if where else message)
+
+
+def _fail(code: str, where: str, message: str):
+    raise DomainPackError(message, code=code, where=where)
+
+
+# ---------------------------------------------------------------------------
+# 小工具：读表、字段白名单、类型与范围
+# ---------------------------------------------------------------------------
+def domain_root(root=None) -> Path:
+    raw = root if root is not None else (os.environ.get(ROOT_ENV) or DEFAULT_ROOT)
+    return Path(str(raw)).expanduser()
+
+
+def _read_toml(path: Path) -> dict:
+    try:
+        with path.open("rb") as handle:
+            data = tomllib.load(handle)
+    except FileNotFoundError:
+        _fail("pack_not_found", str(path), "文件不存在")
+    except tomllib.TOMLDecodeError as exc:
+        _fail("bad_toml", str(path), f"不是合法 TOML（{exc}）")
+    except OSError as exc:
+        _fail("bad_toml", str(path), f"读不了（{exc}）")
+    if not isinstance(data, dict):
+        _fail("bad_toml", str(path), "顶层不是表")
+    return data
+
+
+def _table(data, where: str) -> dict:
+    if not isinstance(data, dict):
+        _fail("bad_type", where, "必须是表")
+    return data
+
+
+def _fields(data: dict, where: str, allowed) -> None:
+    unknown = sorted(set(data) - set(allowed))
+    if unknown:
+        _fail("unknown_field", where,
+              f"未知字段 {unknown}（允许：{list(allowed)}）")
+
+
+def _required(data: dict, where: str, key: str):
+    if key not in data or data[key] in (None, "", []):
+        _fail("missing_field", f"{where}.{key}", "必填字段缺失")
+    return data[key]
+
+
+def _string(value, where: str, *, allow_empty=False) -> str:
+    if not isinstance(value, str):
+        _fail("bad_type", where, f"必须是字符串（收到 {type(value).__name__}）")
+    if not allow_empty and not value.strip():
+        _fail("missing_field", where, "不能为空")
+    return value
+
+
+def _bool(value, where: str) -> bool:
+    if not isinstance(value, bool):
+        _fail("bad_type", where, "必须是布尔值")
+    return value
+
+
+def _int(value, where: str, lo: int, hi: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        _fail("bad_range", where, f"必须是整数（收到 {value!r}）")
+    if value < lo or value > hi:
+        _fail("bad_range", where, f"必须在 {lo}..{hi}（收到 {value}）")
+    return value
+
+
+def _number(value, where: str, lo: float, hi: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        _fail("bad_range", where, f"必须是数字（收到 {value!r}）")
+    number = float(value)
+    if number < lo or number > hi:
+        _fail("bad_range", where, f"必须在 {lo}..{hi}（收到 {number}）")
+    return number
+
+
+def _regex(pattern, where: str) -> str:
+    text = _string(pattern, where, allow_empty=True)
+    try:
+        re.compile(text)
+    except re.error as exc:
+        _fail("bad_regex", where, f"正则编译失败（{exc}）")
+    return text
+
+
+def _host(value, where: str) -> str:
+    text = _string(value, where)
+    low = text.lower()
+    if text != low:
+        _fail("bad_trust", where, f"主机名必须小写（{text!r}）")
+    if any(ch in text for ch in "/:@?#") or not HOST_RE.match(text):
+        _fail("bad_trust", where, f"不是纯主机名（{text!r}）")
+    return text
+
+
+def _is_http_url(value: str) -> bool:
+    parts = urllib.parse.urlsplit(value)
+    if parts.scheme.lower() not in ("http", "https"):
+        return False
+    return bool(parts.netloc) and "@" not in parts.netloc
+
+
+# ---------------------------------------------------------------------------
+# 数据物件
+# ---------------------------------------------------------------------------
+@dataclass
+class Seed:
+    type: str
+    value: str
+    include: str = ".*"
+    exclude: str | None = None
+    requires_authorization: bool = False
+    #: `dir` 型解析后的绝对路径（其它型为空）
+    resolved: str = ""
+    _include_re: re.Pattern = field(repr=False, default=re.compile(".*"))
+    _exclude_re: re.Pattern | None = field(repr=False, default=None)
+
+    def matches(self, subject: str) -> bool:
+        """先 include 后 exclude（exclude 优先）。"""
+        if not self._include_re.search(subject):
+            return False
+        if self._exclude_re is not None and self._exclude_re.search(subject):
+            return False
+        return True
+
+    def as_row(self) -> dict:
+        return {"type": self.type, "value": self.value,
+                "include": self.include, "exclude": self.exclude,
+                "requires_authorization": self.requires_authorization,
+                "resolved": self.resolved}
+
+
+@dataclass
+class Leaf:
+    name: str
+    path: Path
+    path_id: str
+    description: str = ""
+    language: str = "en"
+    seeds: list[Seed] = field(default_factory=list)
+    crawl: dict = field(default_factory=lambda: dict(CRAWL_DEFAULTS))
+    rank: dict = field(default_factory=lambda: dict(RANK_DEFAULTS))
+    index: dict = field(default_factory=dict)
+    tools: list[str] = field(default_factory=list)
+    gates: dict = field(default_factory=dict)
+    tasks: list[dict] = field(default_factory=list)
+    rights: dict = field(default_factory=dict)
+    schema_version: int = 1
+    kind: str = "leaf"
+
+    @property
+    def short(self) -> str:
+        return self.name
+
+    @property
+    def tokenizer(self) -> str:
+        return self.index.get("tokenizer") or "unicode61"
+
+    @property
+    def score_kind(self) -> str:
+        return self.index.get("score_kind") or "bm25"
+
+    def volume_path(self) -> Path:
+        """卷路径：SIH_WEBINDEX_DIR > index.path > SIH_WEBINDEX_DIR 默认目录。
+
+        环境变量是部署面（测试／换机）的显式覆盖，优先于数据件里的 `index.path`；
+        两者都没写时按 `webindex-<leaf>.sqlite` 落 `~/.local/share/sih/`。
+        """
+        base = (os.environ.get("SIH_WEBINDEX_DIR") or "").strip()
+        if base:
+            return Path(base).expanduser() / f"webindex-{self.name}.sqlite"
+        explicit = self.index.get("path")
+        if explicit:
+            return Path(str(explicit)).expanduser()
+        from . import webindex
+        return webindex.pack_path(self.name)
+
+    @property
+    def task_ids(self) -> list[str]:
+        return [task["id"] for task in self.tasks]
+
+
+@dataclass
+class Bundle:
+    name: str
+    path: Path
+    path_id: str
+    description: str = ""
+    includes: list[str] = field(default_factory=list)
+    leaves: list[Leaf] = field(default_factory=list)
+    merge: dict = field(default_factory=lambda: dict(MERGE_DEFAULTS))
+    tools: list[str] = field(default_factory=list)
+    tasks: list[str] = field(default_factory=list)
+    gates: dict = field(default_factory=dict)
+    schema_version: int = 2
+    kind: str = "bundle"
+
+    @property
+    def short(self) -> str:
+        return self.name
+
+    @property
+    def trust(self) -> list[str]:
+        """有效 trust ＝ 成员 rank.trust 的并集（只读派生，不可覆盖）。"""
+        seen: list[str] = []
+        for leaf in self.leaves:
+            for host in leaf.rank.get("trust") or []:
+                if host not in seen:
+                    seen.append(host)
+        return seen
+
+
+# ---------------------------------------------------------------------------
+# leaf 校验
+# ---------------------------------------------------------------------------
+def _load_seeds(data: dict, file: Path, pack_dir: Path) -> list[Seed]:
+    raw = data.get("seeds")
+    if not isinstance(raw, list) or not raw:
+        _fail("missing_field", f"{file}.seeds", "至少要有 1 项种子")
+    seeds: list[Seed] = []
+    seen: set[tuple[str, str]] = set()
+    for index, item in enumerate(raw):
+        where = f"{file}.seeds[{index}]"
+        _table(item, where)
+        _fields(item, where, SEED_FIELDS)
+        type_ = _string(_required(item, where, "type"), f"{where}.type")
+        if type_ not in SEED_TYPES:
+            _fail("bad_seed_type", f"{where}.type",
+                  f"只允许 {list(SEED_TYPES)}（收到 {type_!r}）")
+        value = _string(_required(item, where, "value"), f"{where}.value")
+        include = _regex(item.get("include", ".*"), f"{where}.include")
+        exclude = item.get("exclude")
+        exclude = (None if exclude is None
+                   else _regex(exclude, f"{where}.exclude"))
+        requires_auth = _bool(item.get("requires_authorization", False),
+                              f"{where}.requires_authorization")
+        resolved = ""
+        if type_ == "dir":
+            candidate = Path(value).expanduser()
+            if not candidate.is_absolute():
+                candidate = pack_dir / candidate
+            candidate = candidate.resolve() if candidate.exists() else candidate
+            if candidate.exists() and not candidate.is_dir():
+                _fail("bad_seed_value", f"{where}.value",
+                      f"dir 不是目录：{value}")
+            if not candidate.exists() and not requires_auth:
+                _fail("bad_seed_value", f"{where}.value",
+                      f"dir 不存在：{candidate}（人工导入种子可写 requires_authorization=true）")
+            resolved = str(candidate)
+            key = (type_, resolved)
+        else:
+            if not _is_http_url(value):
+                _fail("bad_seed_value", f"{where}.value",
+                      f"{type_} 需要绝对 http(s) URL（收到 {value!r}）")
+            key = (type_, value)
+        if key in seen:
+            _fail("duplicate_seed", f"{where}",
+                  f"重复种子（{type_}: {key[1]}）")
+        seen.add(key)
+        seeds.append(Seed(type=type_, value=value, include=include,
+                          exclude=exclude,
+                          requires_authorization=requires_auth,
+                          resolved=resolved,
+                          _include_re=re.compile(include),
+                          _exclude_re=(re.compile(exclude)
+                                       if exclude is not None else None)))
+    return seeds
+
+
+def _load_crawl(data: dict, file: Path) -> dict:
+    where = f"{file}.crawl"
+    raw = data.get("crawl", {})
+    _table(raw, where)
+    _fields(raw, where, CRAWL_FIELDS)
+    out = dict(CRAWL_DEFAULTS)
+    if "max_pages" in raw:
+        out["max_pages"] = _int(raw["max_pages"], f"{where}.max_pages",
+                                1, 10000)
+    if "max_depth" in raw:
+        out["max_depth"] = _int(raw["max_depth"], f"{where}.max_depth", 0, 8)
+    if "per_domain_delay_s" in raw:
+        out["per_domain_delay_s"] = _number(
+            raw["per_domain_delay_s"], f"{where}.per_domain_delay_s", 1.0, 60.0)
+    if "max_bytes_per_page" in raw:
+        out["max_bytes_per_page"] = _int(
+            raw["max_bytes_per_page"], f"{where}.max_bytes_per_page",
+            1024, 10 * 1024 * 1024)
+    if "obey_robots" in raw:
+        if _bool(raw["obey_robots"], f"{where}.obey_robots") is not True:
+            _fail("robots_required", f"{where}.obey_robots",
+                  "只许 true（不许把违规抓取写进数据件）")
+        out["obey_robots"] = True
+    return out
+
+
+def _load_rank(data: dict, file: Path) -> dict:
+    where = f"{file}.rank"
+    raw = data.get("rank", {})
+    _table(raw, where)
+    _fields(raw, where, RANK_FIELDS)
+    out = dict(RANK_DEFAULTS)
+    if "half_life_days" in raw:
+        out["half_life_days"] = _number(raw["half_life_days"],
+                                        f"{where}.half_life_days",
+                                        1e-9, 3650.0)
+    if "trust" in raw:
+        items = raw["trust"]
+        if not isinstance(items, list) or len(items) > 100:
+            _fail("bad_trust", f"{where}.trust",
+                  "必须是 ≤100 项的数组")
+        seen: list[str] = []
+        for index, item in enumerate(items):
+            host = _host(item, f"{where}.trust[{index}]")
+            if host in seen:
+                _fail("bad_trust", f"{where}.trust[{index}]",
+                      f"重复主机名（{host}）")
+            seen.append(host)
+        out["trust"] = seen
+    if "title_boost" in raw:
+        out["title_boost"] = _number(raw["title_boost"],
+                                     f"{where}.title_boost", 0.0, 5.0)
+    if "length_penalty" in raw:
+        value = _number(raw["length_penalty"], f"{where}.length_penalty",
+                        0.0, 5.0)
+        if value != 0.0:
+            _fail("bad_range", f"{where}.length_penalty",
+                  "运行时未实现长度惩罚，只许 0.0（失败关闭，不静默忽略）")
+        out["length_penalty"] = 0.0
+    return out
+
+
+def _load_index(data: dict, file: Path, version: int,
+                language: str, name: str) -> dict:
+    where = f"{file}.index"
+    raw = data.get("index", {})
+    _table(raw, where)
+    _fields(raw, where, INDEX_FIELDS_V2 if version >= 2 else INDEX_FIELDS_V1)
+    tokenizer = raw.get("tokenizer", "unicode61")
+    tokenizer = _string(tokenizer, f"{where}.tokenizer")
+    if tokenizer not in TOKENIZERS:
+        _fail("tokenizer_unsupported", f"{where}.tokenizer",
+              f"只允许 {list(TOKENIZERS)}（收到 {tokenizer!r}）")
+    if tokenizer not in AVAILABLE_TOKENIZERS:
+        _fail("tokenizer_unsupported", f"{where}.tokenizer",
+              f"运行时还没有 {tokenizer}（已实现：{list(AVAILABLE_TOKENIZERS)}）")
+    allowed = TOKENIZER_BY_LANGUAGE.get(language, ())
+    if tokenizer not in allowed:
+        _fail("tokenizer_language_mismatch", f"{where}.tokenizer",
+              f"language={language!r} 只许 {list(allowed)}（收到 {tokenizer!r}）")
+    score_kind = raw.get("score_kind", "bm25")
+    score_kind = _string(score_kind, f"{where}.score_kind")
+    if score_kind not in SCORE_KINDS:
+        _fail("bad_type", f"{where}.score_kind",
+              f"只允许 {list(SCORE_KINDS)}（收到 {score_kind!r}）")
+    path_raw = raw.get("path")
+    if path_raw is None:
+        from . import webindex
+        path = webindex.pack_path(name)
+    else:
+        text = _string(path_raw, f"{where}.path")
+        path = Path(text).expanduser()
+        if not path.is_absolute():
+            _fail("bad_index_path", f"{where}.path",
+                  f"必须是绝对路径（收到 {text!r}）")
+        if path.suffix != ".sqlite":
+            _fail("bad_index_path", f"{where}.path",
+                  f"后缀必须是 .sqlite（收到 {path.name!r}）")
+        if path.is_dir():
+            _fail("bad_index_path", f"{where}.path",
+                  f"指向的是目录：{path}")
+    return {"path": str(path), "tokenizer": tokenizer,
+            "score_kind": score_kind}
+
+
+def _load_tools(data: dict, file: Path) -> list[str]:
+    from .devices import PLATES
+    raw = data.get("tools")
+    if not isinstance(raw, list) or not raw:
+        _fail("missing_field", f"{file}.tools", "至少要有 1 项工具")
+    out: list[str] = []
+    for index, item in enumerate(raw):
+        where = f"{file}.tools[{index}]"
+        tool = _string(item, where)
+        if tool not in PLATES:
+            _fail("unknown_tool", where,
+                  f"工具不在 devices.PLATES：{tool!r}")
+        if tool in out:
+            _fail("duplicate_tool", where, f"重复工具（{tool}）")
+        out.append(tool)
+    return out
+
+
+def _load_gates(data: dict, file: Path) -> dict:
+    from .gates import GATES
+    raw = data.get("gates", {})
+    _table(raw, f"{file}.gates")
+    out: dict[str, dict] = {}
+    for name, params in raw.items():
+        where = f"{file}.gates.{name}"
+        if name not in GATES:
+            _fail("unknown_gate", where, f"判据不在 gates.GATES：{name!r}")
+        _table(params, where)
+        out[name] = _gate_params(name, params, where, pack_level=True)
+    return out
+
+
+def _gate_params(name: str, params: dict, where: str, *,
+                 pack_level: bool) -> dict:
+    if name == "tests_pass":
+        if params:
+            _fail("bad_gate_params", where, "tests_pass 不接受任何参数")
+        return {}
+    if name == "nodes_pass":
+        _fields(params, where, ("selector",))
+        selector = params.get("selector", "")
+        selector = _string(selector, f"{where}.selector", allow_empty=True)
+        if "\n" in selector:
+            _fail("bad_gate_params", f"{where}.selector", "不得含换行")
+        return {"selector": selector}
+    # command
+    _fields(params, where, ("command",))
+    if "command" not in params:
+        # 包级允许空表：命令由任务级 gate_params 提供；最终合并后再验。
+        if pack_level:
+            return {}
+        _fail("gate_command_placeholder", f"{where}.command",
+              "command 判据必须有命令")
+    command = _string(params["command"], f"{where}.command").strip()
+    if not command or command == "true":
+        _fail("gate_command_placeholder", f"{where}.command",
+              "最终命令为空或占位 true")
+    return {"command": command}
+
+
+def _load_tasks(data: dict, file: Path, pack_dir: Path,
+                gates: dict, catalog: dict) -> list[dict]:
+    raw = data.get("tasks")
+    if not isinstance(raw, list) or not raw:
+        _fail("missing_field", f"{file}.tasks", "至少要有 1 条任务")
+    out: list[dict] = []
+    seen: list[str] = []
+    for index, item in enumerate(raw):
+        where = f"{file}.tasks[{index}]"
+        task_id = _string(item, where)
+        if not TASK_ID_RE.match(task_id):
+            _fail("bad_task_id", where, f"id 形如 ^[a-z0-9][a-z0-9-]{{1,63}}$（收到 {task_id!r}）")
+        if task_id in seen:
+            _fail("duplicate_task", where, f"重复任务（{task_id}）")
+        seen.append(task_id)
+        task_file = pack_dir / "tasks" / f"{task_id}.toml"
+        if not task_file.is_file():
+            _fail("missing_task", str(task_file), "任务件不存在")
+        task = _load_task(task_file, task_id, gates, catalog)
+        out.append(task)
+    return out
+
+
+def _load_task(task_file: Path, task_id: str, gates: dict,
+               catalog: dict) -> dict:
+    from .gates import GATES
+    data = _read_toml(task_file)
+    _fields(data, str(task_file), TASK_FIELDS)
+    got_id = _string(_required(data, str(task_file), "id"),
+                     f"{task_file}.id")
+    if got_id != task_id:
+        _fail("bad_task", f"{task_file}.id",
+              f"id 与文件名不一致（文件中是 {got_id!r}）")
+    question = _string(_required(data, str(task_file), "question"),
+                       f"{task_file}.question")
+    if len(question) > 4000:
+        _fail("bad_task", f"{task_file}.question", "超过 4000 字符")
+    if not any(hint in question for hint in _QUESTION_HINTS):
+        _fail("bad_task", f"{task_file}.question",
+              "题面没有问句或指令词（纯标题式空话＝零要点）")
+    task_class = _string(_required(data, str(task_file), "task_class"),
+                         f"{task_file}.task_class")
+    if task_class not in catalog:
+        _fail("bad_task", f"{task_file}.task_class",
+              f"任务类别不在 agents/tasks.toml：{task_class!r}")
+    gate = _string(_required(data, str(task_file), "gate"),
+                   f"{task_file}.gate")
+    if gate not in GATES:
+        _fail("unknown_gate", f"{task_file}.gate",
+              f"判据不在 gates.GATES：{gate!r}")
+    if gate not in gates:
+        _fail("gate_not_declared", f"{task_file}.gate",
+              f"任务引用的判据未在 domain.gates 声明：{gate}")
+    class_gate = catalog[task_class].get("gate")
+    if class_gate and gate != class_gate:
+        _fail("gate_class_mismatch", f"{task_file}.gate",
+              f"类别 {task_class} 的判据是 {class_gate!r}，任务写的是 {gate!r}")
+    params = data.get("gate_params", {})
+    _table(params, f"{task_file}.gate_params")
+    if gate == "command":
+        if "command" in params:
+            merged = _gate_params("command", params,
+                                  f"{task_file}.gate_params",
+                                  pack_level=False)
+        else:
+            # 任务没给命令时用包级默认；两者都没有＝占位 true，必须拒载。
+            inherited = gates.get(gate) or {}
+            command = str(inherited.get("command") or "").strip()
+            if not command or command == "true":
+                _fail("gate_command_placeholder",
+                      f"{task_file}.gate_params",
+                      "任务与包级都没有可用的 command")
+            merged = {"command": command}
+    else:
+        merged = dict(gates.get(gate) or {})
+        merged.update(_gate_params(gate, params,
+                                   f"{task_file}.gate_params",
+                                   pack_level=False))
+
+    answer_path = data.get("answer_path", "answer.md")
+    answer_path = _string(answer_path, f"{task_file}.answer_path")
+    if ".." in Path(answer_path).parts or Path(answer_path).is_absolute():
+        _fail("bad_task", f"{task_file}.answer_path",
+              f"必须是工作区内的相对路径（收到 {answer_path!r}）")
+    expect = data.get("expect", {})
+    _table(expect, f"{task_file}.expect")
+    _fields(expect, f"{task_file}.expect", EXPECT_FIELDS)
+    for key in ("answer_must_include", "url_domains"):
+        if key in expect:
+            items = expect[key]
+            if not isinstance(items, list) or not all(
+                    isinstance(one, str) for one in items):
+                _fail("bad_task", f"{task_file}.expect.{key}",
+                      "必须是字符串数组")
+    standard = data.get("standard", "silver")
+    standard = _string(standard, f"{task_file}.standard")
+    if standard not in ("gold", "silver"):
+        _fail("bad_task", f"{task_file}.standard",
+              f"只允许 gold／silver（收到 {standard!r}）")
+    confidence = data.get("confidence", "medium")
+    confidence = _string(confidence, f"{task_file}.confidence")
+    if confidence not in ("high", "medium", "low"):
+        _fail("bad_task", f"{task_file}.confidence",
+              f"只允许 high／medium／low（收到 {confidence!r}）")
+    provenance = data.get("provenance", [])
+    if not isinstance(provenance, list) or not all(
+            isinstance(one, str) for one in provenance):
+        _fail("bad_provenance", f"{task_file}.provenance", "必须是字符串数组")
+    if standard in ("gold", "silver") and not provenance:
+        _fail("bad_provenance", f"{task_file}.provenance",
+              f"standard={standard} 时 provenance 必须非空")
+    for index, item in enumerate(provenance):
+        if not (_is_http_url(item) or item.startswith("file:")):
+            _fail("bad_provenance", f"{task_file}.provenance[{index}]",
+                  f"必须是 http(s) URL 或 file: 路径（收到 {item!r}）")
+    notes = data.get("notes", "")
+    notes = _string(notes, f"{task_file}.notes", allow_empty=True)
+    if len(notes) > 1000:
+        _fail("bad_task", f"{task_file}.notes", "超过 1000 字符")
+    return {"id": task_id, "question": question, "task_class": task_class,
+            "gate": gate, "gate_params": merged,
+            "answer_path": answer_path, "expect": expect,
+            "standard": standard, "confidence": confidence,
+            "provenance": provenance, "notes": notes,
+            "file": str(task_file)}
+
+
+def _load_rights(data: dict, file: Path, version: int) -> dict:
+    raw = data.get("rights", {})
+    _table(raw, f"{file}.rights")
+    _fields(raw, f"{file}.rights", RIGHTS_FIELDS)
+    out = {"import_only_hosts": [], "requires_authorization": False}
+    if "import_only_hosts" in raw:
+        items = raw["import_only_hosts"]
+        if not isinstance(items, list):
+            _fail("bad_rights", f"{file}.rights.import_only_hosts",
+                  "必须是主机名数组")
+        hosts: list[str] = []
+        for index, item in enumerate(items):
+            host = _host(item, f"{file}.rights.import_only_hosts[{index}]")
+            if host in hosts:
+                _fail("bad_rights",
+                      f"{file}.rights.import_only_hosts[{index}]",
+                      f"重复主机名（{host}）")
+            hosts.append(host)
+        out["import_only_hosts"] = hosts
+    if "requires_authorization" in raw:
+        out["requires_authorization"] = _bool(
+            raw["requires_authorization"], f"{file}.rights.requires_authorization")
+    return out
+
+
+def _load_leaf(pack_dir: Path, *, path_id: str, catalog: dict) -> Leaf:
+    file = pack_dir / "domain.toml"
+    data = _read_toml(file)
+    where = str(file)
+    _fields(data, where, LEAF_FIELDS)
+    version = data.get("schema_version", 1)
+    if isinstance(version, bool) or version not in (1, 2):
+        _fail("bad_schema_version", f"{where}.schema_version",
+              f"只认 1 或 2（收到 {version!r}）")
+    kind = data.get("kind")
+    if kind is not None and kind != "leaf":
+        _fail("bad_kind", f"{where}.kind",
+              f"schema_version={version} 只允许 kind=\"leaf\"（收到 {kind!r}）")
+    if version == 2 and kind != "leaf":
+        _fail("bad_kind", f"{where}.kind",
+              "schema_version=2 必须显式写 kind=\"leaf\"")
+    name = _string(_required(data, where, "name"), f"{where}.name")
+    if not NAME_RE.match(name):
+        _fail("bad_name", f"{where}.name",
+              f"形如 ^[a-z][a-z0-9-]{{1,31}}$（收到 {name!r}）")
+    if name != pack_dir.name:
+        _fail("bad_name", f"{where}.name",
+              f"必须等于包目录名 {pack_dir.name!r}（收到 {name!r}）")
+    description = data.get("description", "")
+    description = _string(description, f"{where}.description",
+                          allow_empty=True)
+    if len(description) > 500 or any(ord(ch) < 32 and ch not in "\t"
+                                    for ch in description):
+        _fail("bad_type", f"{where}.description",
+              "≤500 字符且不含控制字符")
+    language = _string(_required(data, where, "language"),
+                       f"{where}.language")
+    if language not in LANGUAGES:
+        _fail("bad_language", f"{where}.language",
+              f"只允许 {list(LANGUAGES)}（收到 {language!r}）")
+    seeds = _load_seeds(data, file, pack_dir)
+    crawl = _load_crawl(data, file)
+    rank = _load_rank(data, file)
+    index = _load_index(data, file, version, language, name)
+    tools = _load_tools(data, file)
+    gates = _load_gates(data, file)
+    tasks = _load_tasks(data, file, pack_dir, gates, catalog)
+    rights = _load_rights(data, file, version) if version >= 2 else {
+        "import_only_hosts": [], "requires_authorization": False}
+    return Leaf(name=name, path=pack_dir, path_id=path_id,
+                description=description, language=language, seeds=seeds,
+                crawl=crawl, rank=rank, index=index, tools=tools,
+                gates=gates, tasks=tasks, rights=rights,
+                schema_version=version, kind="leaf")
+
+
+# ---------------------------------------------------------------------------
+# bundle 校验
+# ---------------------------------------------------------------------------
+def _load_merge(data: dict, file: Path) -> dict:
+    raw = data.get("merge", {})
+    where = f"{file}.merge"
+    _table(raw, where)
+    _fields(raw, where, MERGE_FIELDS)
+    out = dict(MERGE_DEFAULTS)
+    if "dedup_by" in raw:
+        value = _string(raw["dedup_by"], f"{where}.dedup_by")
+        if value not in ("url", "sha16", "url|sha16"):
+            _fail("bad_range", f"{where}.dedup_by",
+                  f"只允许 url／sha16／url|sha16（收到 {value!r}）")
+        out["dedup_by"] = value
+    if "order" in raw:
+        value = _string(raw["order"], f"{where}.order")
+        if value != "score-desc":
+            _fail("bad_range", f"{where}.order",
+                  f"v2 只允许 score-desc（收到 {value!r}）")
+        out["order"] = value
+    if "normalize" in raw:
+        value = _string(raw["normalize"], f"{where}.normalize")
+        if value not in ("zscore", "minmax"):
+            _fail("bad_range", f"{where}.normalize",
+                  f"只允许 zscore／minmax（收到 {value!r}）")
+        out["normalize"] = value
+    if "per_leaf_k" in raw:
+        out["per_leaf_k"] = _int(raw["per_leaf_k"], f"{where}.per_leaf_k",
+                                 1, 500)
+    if "min_results_for_stats" in raw:
+        out["min_results_for_stats"] = _int(
+            raw["min_results_for_stats"], f"{where}.min_results_for_stats",
+            1, 100)
+    if "sigma_floor" in raw:
+        value = _number(raw["sigma_floor"], f"{where}.sigma_floor", 0.0, 1e9)
+        if value <= 0:
+            _fail("bad_range", f"{where}.sigma_floor", "必须 > 0")
+        out["sigma_floor"] = value
+    if "allow_mixed_scores" in raw:
+        out["allow_mixed_scores"] = _bool(raw["allow_mixed_scores"],
+                                          f"{where}.allow_mixed_scores")
+    if "on_degraded" in raw:
+        value = _string(raw["on_degraded"], f"{where}.on_degraded")
+        if value not in ("degrade", "fail"):
+            _fail("bad_range", f"{where}.on_degraded",
+                  f"只允许 degrade／fail（收到 {value!r}）")
+        out["on_degraded"] = value
+    return out
+
+
+def _load_bundle(pack_dir: Path, *, path_id: str, catalog: dict,
+                 root: Path) -> Bundle:
+    file = pack_dir / "bundle.toml"
+    data = _read_toml(file)
+    where = str(file)
+    _fields(data, where, BUNDLE_FIELDS)
+    for key in ("seeds", "crawl", "rank", "language"):
+        if key in data:
+            _fail("bundle_forbidden_field", f"{where}.{key}",
+                  "bundle 不抓、不排、不设语言（成员各自为政）")
+    version = _required(data, where, "schema_version")
+    if isinstance(version, bool) or version != 2:
+        _fail("bad_schema_version", f"{where}.schema_version",
+              f"bundle 必须 schema_version=2（收到 {version!r}）")
+    kind = _string(_required(data, where, "kind"), f"{where}.kind")
+    if kind != "bundle":
+        _fail("bad_kind", f"{where}.kind",
+              f"bundle.toml 的 kind 必须是 \"bundle\"（收到 {kind!r}）")
+    name = _string(_required(data, where, "name"), f"{where}.name")
+    if not NAME_RE.match(name):
+        _fail("bad_name", f"{where}.name",
+              f"形如 ^[a-z][a-z0-9-]{{1,31}}$（收到 {name!r}）")
+    if name != pack_dir.name:
+        _fail("bad_name", f"{where}.name",
+              f"必须等于包目录名 {pack_dir.name!r}（收到 {name!r}）")
+    description = data.get("description", "")
+    description = _string(description, f"{where}.description",
+                          allow_empty=True)
+
+    raw_index = data.get("index")
+    if not isinstance(raw_index, dict):
+        _fail("missing_field", f"{where}.index", "bundle 必须写 [index]")
+    _fields(raw_index, f"{where}.index", ("mode",))
+    mode = _string(_required(raw_index, f"{where}.index", "mode"),
+                   f"{where}.index.mode")
+    if mode != "per-leaf":
+        _fail("bad_range", f"{where}.index.mode",
+              f"bundle 只许 per-leaf（收到 {mode!r}）")
+
+    merge = _load_merge(data, file)
+
+    includes = data.get("includes")
+    if not isinstance(includes, list) or not includes:
+        _fail("missing_field", f"{where}.includes", "至少要有 1 个成员")
+    seen_includes: list[str] = []
+    for index, item in enumerate(includes):
+        inc = _string(item, f"{where}.includes[{index}]")
+        if not INCLUDE_RE.match(inc):
+            _fail("bad_name", f"{where}.includes[{index}]",
+                  f"形如 ^[a-z0-9][a-z0-9-]*/[a-z][a-z0-9-]{{1,31}}$（收到 {inc!r}）")
+        if inc in seen_includes:
+            _fail("duplicate_seed", f"{where}.includes[{index}]",
+                  f"重复成员（{inc}）")
+        seen_includes.append(inc)
+
+    leaves: list[Leaf] = []
+    for inc in includes:
+        member_dir = (root / inc).expanduser()
+        has_domain = (member_dir / "domain.toml").is_file()
+        has_bundle = (member_dir / "bundle.toml").is_file()
+        if has_bundle:
+            _fail("nested_bundle", str(member_dir),
+                  f"{inc} 是 bundle；v2 不做树，成员必须是 leaf")
+        if not has_domain:
+            _fail("missing_member", str(member_dir),
+                  f"成员 {inc} 缺 domain.toml")
+        head = _read_toml(member_dir / "domain.toml")
+        if head.get("kind") == "bundle":
+            _fail("nested_bundle", str(member_dir / "domain.toml"),
+                  f"{inc} 的 kind=bundle；v2 不做树，成员必须是 leaf")
+        leaves.append(_load_leaf(member_dir, path_id=inc, catalog=catalog))
+
+    # 跨成员约束（全部成员通过后才查，SPEC §10.10 第 3 步）
+    shorts: list[str] = []
+    volumes: list[str] = []
+    for leaf in leaves:
+        if leaf.name in shorts:
+            _fail("duplicate_leaf_name", str(leaf.path),
+                  f"成员短名重复：{leaf.name}")
+        shorts.append(leaf.name)
+        volume = str(leaf.volume_path())
+        if volume in volumes:
+            _fail("index_path_conflict", str(leaf.path),
+                  f"两个成员指向同一卷：{volume}")
+        volumes.append(volume)
+    kinds = sorted({leaf.score_kind for leaf in leaves})
+    if len(kinds) > 1 and not merge["allow_mixed_scores"]:
+        _fail("score_kind_mismatch", where,
+              f"成员 score_kind 不一致 {kinds}；确需混合请显式写 "
+              "allow_mixed_scores = true")
+
+    union_tools: list[str] = []
+    for leaf in leaves:
+        for tool in leaf.tools:
+            if tool not in union_tools:
+                union_tools.append(tool)
+    if "tools" in data:
+        raw_tools = data["tools"]
+        if not isinstance(raw_tools, list) or not raw_tools:
+            _fail("bad_type", f"{where}.tools", "必须是工具名数组")
+        tools: list[str] = []
+        for index, item in enumerate(raw_tools):
+            tool = _string(item, f"{where}.tools[{index}]")
+            if tool not in union_tools:
+                _fail("unknown_tool", f"{where}.tools[{index}]",
+                      f"不在成员并集里：{tool!r}")
+            if tool in tools:
+                _fail("duplicate_tool", f"{where}.tools[{index}]",
+                      f"重复工具（{tool}）")
+            tools.append(tool)
+    else:
+        tools = union_tools
+
+    union_tasks: list[str] = []
+    for leaf in leaves:
+        for task_id in leaf.task_ids:
+            if task_id not in union_tasks:
+                union_tasks.append(task_id)
+    if "tasks" in data:
+        raw_tasks = data["tasks"]
+        if not isinstance(raw_tasks, list) or not raw_tasks:
+            _fail("bad_type", f"{where}.tasks", "必须是任务 id 数组")
+        tasks: list[str] = []
+        for index, item in enumerate(raw_tasks):
+            task_id = _string(item, f"{where}.tasks[{index}]")
+            extra = pack_dir / "tasks" / f"{task_id}.toml"
+            if task_id not in union_tasks and not extra.is_file():
+                _fail("missing_task", f"{where}.tasks[{index}]",
+                      f"不在成员任务并集里，也没有 bundle 级任务件：{task_id}")
+            if task_id in tasks:
+                _fail("duplicate_task", f"{where}.tasks[{index}]",
+                      f"重复任务（{task_id}）")
+            tasks.append(task_id)
+    else:
+        tasks = union_tasks
+
+    gates = _load_gates(data, file)
+    return Bundle(name=name, path=pack_dir, path_id=path_id,
+                  description=description, includes=seen_includes,
+                  leaves=leaves, merge=merge, tools=tools, tasks=tasks,
+                  gates=gates)
+
+
+# ---------------------------------------------------------------------------
+# 对外加载口
+# ---------------------------------------------------------------------------
+def _catalog(tasks_catalog=None) -> dict:
+    """读任务类别表（agents/tasks.toml），返回 类别 → 配置 的映射。"""
+    path = (Path(tasks_catalog).expanduser() if tasks_catalog
+            else Path(__file__).resolve().parent.parent / "agents" / "tasks.toml")
+    data = _read_toml(path)
+    table = data.get("task")
+    if not isinstance(table, dict):
+        _fail("bad_task", str(path), "缺 [task] 表")
+    return table
+
+
+def _locate(root: Path, name: str) -> tuple[Path, str]:
+    """把包名解析成目录。短名（`py`）允许落在 `root/<组>/<短名>`（一层）。
+
+    返回 (目录, path_id)；path_id 是相对包根的 POSIX 路径（`<组>/<短名>`），
+    检索回执的 missing／degraded 列表用它，短名只用于卷名与结果 `leaf` 字段。
+    """
+    given = Path(str(name)).expanduser()
+    if given.is_absolute():
+        direct = given
+    elif "/" in str(name).strip("/"):
+        direct = root / given
+    else:
+        direct = root / given
+        if not ((direct / "domain.toml").is_file()
+                or (direct / "bundle.toml").is_file()):
+            # 一层发现：leaf 短名全局唯一（SPEC §10.4），组目录不固定。
+            hits = sorted(child / given.name for child in root.iterdir()
+                          if child.is_dir()
+                          and (child / given.name / "domain.toml").is_file())
+            if len(hits) > 1:
+                _fail("duplicate_leaf_name", str(root),
+                      f"短名 {name!r} 在多个组下出现："
+                      + "、".join(str(hit) for hit in hits))
+            if len(hits) == 1:
+                direct = hits[0]
+    try:
+        path_id = direct.resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError):
+        path_id = str(name)
+    return direct, path_id
+
+
+def load_pack(name: str, root=None, *, tasks_catalog=None):
+    """按名字或相对路径加载一个包：`domain.toml` → Leaf，`bundle.toml` → Bundle。
+
+    `name` 可以是短名（包根下一层自动发现）、组内路径（`<组>/<短名>`）
+    或组名（加载该组的 bundle）。
+    """
+    root_path = domain_root(root)
+    pack_dir, path_id = _locate(root_path, name)
+    pack_dir = pack_dir.resolve() if pack_dir.exists() else pack_dir
+    has_leaf = (pack_dir / "domain.toml").is_file()
+    has_bundle = (pack_dir / "bundle.toml").is_file()
+    if has_leaf and has_bundle:
+        _fail("both_forms", str(pack_dir),
+              "同一目录不得同时存在 domain.toml 与 bundle.toml")
+    if not has_leaf and not has_bundle:
+        _fail("pack_not_found", str(pack_dir),
+              f"既没有 domain.toml 也没有 bundle.toml")
+    catalog = _catalog(tasks_catalog)
+    if has_bundle:
+        return _load_bundle(pack_dir, path_id=path_id, catalog=catalog,
+                            root=root_path)
+    return _load_leaf(pack_dir, path_id=path_id, catalog=catalog)
+
+
+def load_leaf(name: str, root=None, *, tasks_catalog=None) -> Leaf:
+    pack = load_pack(name, root, tasks_catalog=tasks_catalog)
+    if not isinstance(pack, Leaf):
+        _fail("bad_kind", str(pack.path), f"{name} 是 bundle，不是 leaf")
+    return pack
+
+
+# ---------------------------------------------------------------------------
+# 跨包检索：去重 → 归一 → 重排（SPEC §10.5–§10.9）
+# ---------------------------------------------------------------------------
+def normalize_url_key(url: str) -> str:
+    """§10.8 的 URL 归一键：小写 scheme/host、去 fragment、去跟踪参数、
+    去尾部 `/`、`http`→`https`；**不合并** `www.` 与非 `www.`。"""
+    text = str(url or "").strip()
+    if not text:
+        return ""
+    parts = urllib.parse.urlsplit(text)
+    host = (parts.hostname or "").lower()
+    if not host:
+        return text
+    path = parts.path or "/"
+    if path != "/":
+        path = path.rstrip("/")
+    pairs = [(key, value) for key, value in
+             urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+             if not key.lower().startswith("utm_")
+             and key.lower() not in ("gclid", "fbclid")]
+    query = urllib.parse.urlencode(pairs)
+    return urllib.parse.urlunsplit(("https", host, path, query, ""))
+
+
+def _trust_hit(url: str, trust: list[str]) -> bool:
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if not host:
+        return False
+    for item in trust:
+        if host == item or host.endswith("." + item):
+            return True
+    return False
+
+
+def _collect_packs(packs, root, tasks_catalog) -> tuple[list[Leaf], dict, list[str]]:
+    names = [packs] if isinstance(packs, str) else list(packs or [])
+    if not names:
+        _fail("pack_not_found", "", "packs 不能为空")
+    leaves: list[Leaf] = []
+    merge = dict(MERGE_DEFAULTS)
+    bundles: list[Bundle] = []
+    seen_paths: set[str] = set()
+    for name in names:
+        pack = load_pack(str(name), root, tasks_catalog=tasks_catalog)
+        if isinstance(pack, Bundle):
+            bundles.append(pack)
+            members = pack.leaves
+        else:
+            members = [pack]
+        for leaf in members:
+            key = str(leaf.path.resolve())
+            if key in seen_paths:
+                continue
+            seen_paths.add(key)
+            leaves.append(leaf)
+    if bundles:
+        merge = dict(bundles[0].merge)
+    trust: list[str] = []
+    for leaf in leaves:
+        for host in leaf.rank.get("trust") or []:
+            if host not in trust:
+                trust.append(host)
+    return leaves, merge, trust
+
+
+def _volume_scores(leaf: Leaf, query: str, k: int,
+                   lang: str | None) -> tuple[list[dict], str, str]:
+    """查一卷。返回 (rows, reason, score_kind)；reason 非空＝该卷降级。"""
+    from . import webindex
+    volume = leaf.volume_path()
+    if not Path(volume).is_file():
+        return [], "volume_missing", ""
+    try:
+        meta = webindex.read_pack_meta(volume)
+    except webindex.WebIndexError:
+        return [], "volume_unreadable", ""
+    if not meta:
+        return [], "meta_mismatch", ""
+    if (meta.get("pack_name") not in (None, "", leaf.name)
+            or meta.get("tokenizer") != leaf.tokenizer
+            or str(meta.get("schema_version")) != str(leaf.schema_version)
+            or meta.get("score_kind") != leaf.score_kind):
+        return [], "meta_mismatch", str(meta.get("score_kind") or "")
+    try:
+        rows = webindex.local_search(query, k=k, path=volume, lang=lang,
+                                     pack=leaf.name)
+    except webindex.WebIndexError:
+        return [], "volume_unreadable", ""
+    except Exception:  # 单卷检索抛异常 → 该卷记 error，其余继续（§10.9 第 11 条）
+        return [], "error", ""
+    out: list[dict] = []
+    for row in rows:
+        out.append({"leaf": leaf.name, "leaf_path": leaf.path_id,
+                    "title": row.get("title", ""), "url": row.get("url", ""),
+                    "snippet": row.get("snippet", ""),
+                    "published": row.get("published"),
+                    "fetched_at": row.get("fetched_at", ""),
+                    "sha16": row.get("sha16", ""),
+                    "score_raw": float(row.get("score") or 0.0),
+                    "domain": row.get("domain", "")})
+    return out, "", leaf.score_kind
+
+
+def _zscore(rows: list[dict], min_n: int, sigma_floor: float) -> bool:
+    """按卷算 z（就地写 `z`）。统计不足返回 False（调用方打 no_stats）。"""
+    scores = [row["score_raw"] for row in rows]
+    n = len(scores)
+    if n == 0:
+        return True
+    if n < min_n:
+        for row in rows:
+            row["z"] = 0.0
+        return False
+    mu = sum(scores) / n
+    var = sum((score - mu) ** 2 for score in scores) / n
+    sigma = math.sqrt(var)
+    if sigma <= sigma_floor:
+        for row in rows:
+            row["z"] = 0.0
+        return False
+    for row in rows:
+        row["z"] = (row["score_raw"] - mu) / sigma
+    return True
+
+
+def _dedup(rows: list[dict], by: str) -> tuple[list[dict], bool]:
+    """§10.8 两遍去重。返回 (合并后的条目, 是否降级)。"""
+    degraded = False
+    entries: list[dict] = [dict(row, hits=[row["leaf"]], duplicates=[],
+                                flags=list(row.get("flags") or []))
+                           for row in rows]
+
+    def better(left: dict, right: dict) -> dict:
+        if right["z"] > left["z"]:
+            winner, loser = right, left
+        elif right["z"] < left["z"]:
+            winner, loser = left, right
+        else:
+            winner, loser = (left, right) if left["url"] <= right["url"] \
+                else (right, left)
+        merged = dict(winner)
+        merged["hits"] = sorted(set(left["hits"]) | set(right["hits"]))
+        merged["duplicates"] = (left["duplicates"] + right["duplicates"]
+                                + [loser["url"]])
+        merged["flags"] = sorted(set(left["flags"]) | set(right["flags"]))
+        return merged
+
+    if by in ("url", "url|sha16"):
+        bucket: dict[str, dict] = {}
+        for entry in entries:
+            key = normalize_url_key(entry["url"])
+            if not key:
+                key = entry["url"]
+            if key in bucket:
+                bucket[key] = better(bucket[key], entry)
+            else:
+                bucket[key] = entry
+        entries = list(bucket.values())
+
+    if by in ("sha16", "url|sha16"):
+        if any(not entry["sha16"] for entry in entries):
+            degraded = True
+        else:
+            bucket2: dict[str, dict] = {}
+            for entry in entries:
+                key = entry["sha16"]
+                if key in bucket2:
+                    bucket2[key] = better(bucket2[key], entry)
+                else:
+                    bucket2[key] = entry
+            entries = list(bucket2.values())
+    return entries, degraded
+
+
+def search_packs(query: str, packs, k: int = 8, lang: str | None = None, *,
+                 root=None, tasks_catalog=None) -> dict:
+    """跨包检索：各卷独立查 → 去重 → z-score 归一 → 分降序重排。
+
+    降级不报错（`partial`／`missing_leaves`／`no_stats`）；全部卷不可用才抛
+    `DomainPackError(code="no_usable_volume")`。
+    """
+    try:
+        limit = int(k)
+    except (TypeError, ValueError):
+        _fail("bad_type", "k", f"k 必须是整数（收到 {k!r}）")
+    if limit < 1:
+        _fail("bad_type", "k", f"k 必须 ≥ 1（收到 {limit}）")
+    leaves, merge, trust = _collect_packs(packs, root, tasks_catalog)
+    if not leaves:
+        _fail("no_usable_volume", "", "成员列表为空")
+
+    rows: list[dict] = []
+    missing: list[str] = []
+    degraded: list[dict] = []
+    no_stats: list[str] = []
+    usable = 0
+    kinds: list[str] = []
+    for leaf in leaves:
+        volume_rows, reason, score_kind = _volume_scores(
+            leaf, query, merge["per_leaf_k"], lang)
+        if reason:
+            degraded.append({"leaf": leaf.path_id, "reason": reason})
+            if reason == "volume_missing":
+                missing.append(leaf.path_id)
+            continue
+        usable += 1
+        if score_kind:
+            kinds.append(score_kind)
+        if not volume_rows:
+            # 卷可用但这道题没有命中：不算降级（与「索引没建」是两回事）
+            continue
+        if not _zscore(volume_rows, merge["min_results_for_stats"],
+                       merge["sigma_floor"]):
+            no_stats.append(leaf.path_id)
+            for row in volume_rows:
+                row["flags"] = list(row.get("flags") or []) + ["no_stats"]
+        rows.extend(volume_rows)
+
+    if usable == 0:
+        _fail("no_usable_volume", "",
+              "所有成员卷都不可用：" + "、".join(
+                  f"{item['leaf']}({item['reason']})" for item in degraded))
+
+    distinct = sorted(set(kinds))
+    mixed = len(distinct) > 1
+    if mixed and not merge["allow_mixed_scores"]:
+        _fail("score_kind_mismatch", "",
+              f"可用卷 score_kind 不一致 {distinct}；"
+              "确需混合请显式 allow_mixed_scores = true")
+
+    entries, dedup_degraded = _dedup(rows, merge["dedup_by"])
+    for entry in entries:
+        entry["trust_hit"] = _trust_hit(entry["url"], trust)
+
+    entries.sort(key=lambda entry: (
+        -round(entry["z"], 12),
+        0 if entry["trust_hit"] else 1,
+        len(entry["url"]),
+        entry["leaf"],
+        entry["url"],
+    ))
+
+    results = []
+    for entry in entries[:limit]:
+        results.append({
+            "title": entry["title"],
+            "url": entry["url"],
+            "snippet": entry["snippet"],
+            "published": entry["published"],
+            "fetched_at": entry["fetched_at"],
+            "engine": "local",
+            "leaf": entry["leaf"],
+            "leaf_path": entry["leaf_path"],
+            "score_raw": round(entry["score_raw"], 6),
+            "score": round(entry["z"], 6),
+            "sha16": entry["sha16"],
+            "domain": entry["domain"],
+            "trust": bool(entry["trust_hit"]),
+            "hits": entry["hits"],
+            "duplicates": entry["duplicates"],
+            "flags": entry["flags"],
+        })
+
+    partial = bool(missing or no_stats)
+    if merge["on_degraded"] == "fail" and (missing or no_stats):
+        _fail("degraded_leaves", "",
+              f"on_degraded=fail，但有降级卷：缺失 {missing}，统计不足 {no_stats}")
+    return {
+        "query": str(query),
+        "packs": [pack.path_id for pack in leaves],
+        "results": results,
+        "count": len(results),
+        "k": limit,
+        "engine": "local",
+        "partial": partial,
+        "missing_leaves": missing,
+        "degraded_leaves": degraded,
+        "no_stats": no_stats,
+        "normalize_degraded": bool(no_stats),
+        "mixed_scores": bool(mixed),
+        "dedup_degraded": bool(dedup_degraded),
+        "status": "degraded" if partial else "ok",
+    }

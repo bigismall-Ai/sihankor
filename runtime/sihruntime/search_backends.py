@@ -335,8 +335,14 @@ def score_rows(query: str, rows: list[dict]) -> list[dict]:
 
 
 def search(query: str, k: int = 8, backend: str | None = None,
-           freshness: str | None = None, *, transport=None) -> dict:
-    """跑一次搜索并归一。缺配置／后端错一律抛 SearchBackendError（不返回空）。"""
+           freshness: str | None = None, *, packs=None, lang: str | None = None,
+           transport=None) -> dict:
+    """跑一次搜索并归一。缺配置／后端错一律抛 SearchBackendError（不返回空）。
+
+    `packs=[...]`（leaf 名或 bundle 名）走跨包检索：各卷独立查 → 去重 →
+    z-score 归一 → 重排（SPEC v2 §10）；降级由回执的 `partial`／
+    `missing_leaves`／`no_stats` 标注，只有全部卷不可用才报错。
+    """
     text = str(query or "").strip()
     if not text:
         raise SearchBackendError("websearch 缺 query（搜索词不能为空）")
@@ -346,6 +352,28 @@ def search(query: str, k: int = 8, backend: str | None = None,
         raise SearchBackendError(f"websearch 的 k 必须是整数：{k!r}") from exc
     if cap < 1 or cap > MAX_RESULTS:
         raise SearchBackendError(f"websearch 的 k 必须在 1..{MAX_RESULTS}：{cap}")
+    if packs:
+        name = pick_backend(backend)
+        if name != "local":
+            raise SearchBackendError(
+                f"packs 只支持 local 后端（收到 backend={name!r}）")
+        from . import domainpacks
+        try:
+            out = domainpacks.search_packs(text, packs, k=cap, lang=lang)
+        except domainpacks.DomainPackError as exc:
+            raise SearchBackendError(str(exc)) from exc
+        except Exception as exc:
+            raise SearchBackendError(f"跨包检索失败：{exc}") from exc
+        out.update({"backend": "local", "k": cap, "count":
+                    len(out.get("results") or []),
+                    "fetched_at": _now_iso()})
+        text_rows = out.get("results") or []
+        if rerank_enabled():
+            text_rows = score_rows(text, text_rows)
+            out["results"] = text_rows
+            out["count"] = len(text_rows)
+        out["reranked"] = rerank_enabled()
+        return out
     name = pick_backend(backend)
     try:
         rows = BACKENDS[name]["run"](text, cap, freshness, transport)

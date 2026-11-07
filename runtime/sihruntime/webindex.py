@@ -18,10 +18,13 @@
   · 每次抓取写 crawl_log（url、status、bytes、sha16、时间、结果）。
 
 索引位置：默认 ~/.local/share/sih/webindex.sqlite；SIH_WEBINDEX_PATH 可覆盖。
+包卷位置：SIH_WEBINDEX_DIR（默认 ~/.local/share/sih/）＋ webindex-<leaf>.sqlite；
+`pack=` 参数把 lang／pack 两列与 pack_meta 写进卷，供跨包检索过滤与对表。
 域可信度白名单：SIH_WEBINDEX_TRUST=example.com,docs.example.org（默认中性）。
 """
 from __future__ import annotations
 
+import gzip
 import html
 import html.parser
 import json
@@ -52,6 +55,10 @@ ALLOWED_TYPES = ("text/html", "application/xhtml+xml",
 TEXT_SUFFIXES = {".html": "text/html", ".htm": "text/html",
                  ".txt": "text/plain", ".md": "text/markdown",
                  ".markdown": "text/markdown"}
+#: 目录遍历时跳过的目录（SPEC §2.1）。
+SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__"})
+#: 建卷时允许的分词器闭集（jieba 未实现，加载器会拒）。
+TOKENIZERS = ("unicode61", "trigram")
 
 #: 测试可替换的时间／睡眠钩子（生产行为不变）。
 _sleep = time.sleep
@@ -62,11 +69,16 @@ class WebIndexError(Exception):
     """索引层错误（缺索引、SQLite 坏、源不存在等）。"""
 
 
-SCHEMA = """
+_BASE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS sources (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   kind TEXT NOT NULL,
   locator TEXT NOT NULL,
+  include TEXT,
+  exclude TEXT,
+  requires_auth INTEGER NOT NULL DEFAULT 0,
+  pack TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT '',
   added_at TEXT NOT NULL,
   updated_at TEXT,
   status TEXT NOT NULL DEFAULT 'pending',
@@ -81,13 +93,11 @@ CREATE TABLE IF NOT EXISTS docs (
   title TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL,
   content_sha16 TEXT NOT NULL UNIQUE,
+  lang TEXT NOT NULL DEFAULT '',
+  pack TEXT NOT NULL DEFAULT '',
   fetched_at TEXT NOT NULL,
   published TEXT
 );
-CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
-  doc_id UNINDEXED, title, body, tokenize='unicode61'
-);
-CREATE VIRTUAL TABLE IF NOT EXISTS docs_vocab USING fts5vocab(docs_fts, 'row');
 CREATE TABLE IF NOT EXISTS crawl_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   source_id INTEGER,
@@ -99,22 +109,119 @@ CREATE TABLE IF NOT EXISTS crawl_log (
   outcome TEXT NOT NULL,
   note TEXT
 );
+CREATE TABLE IF NOT EXISTS pack_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 """
+
+#: 兼容旧调用方：默认分词器的完整建表脚本（真正建卷走 `_connect` 的参数化路径）。
+SCHEMA = _BASE_SCHEMA + (
+    "CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5("
+    "doc_id UNINDEXED, title, body, tokenize='unicode61');"
+    "CREATE VIRTUAL TABLE IF NOT EXISTS docs_vocab USING fts5vocab(docs_fts, 'row');"
+)
+
+_FTS_SQL = ("CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5("
+            "doc_id UNINDEXED, title, body, tokenize='{tokenizer}')")
+_VOCAB_SQL = "CREATE VIRTUAL TABLE IF NOT EXISTS docs_vocab USING fts5vocab(docs_fts, 'row')"
+
+#: 老卷补列（批 42 建的卷没有 lang／pack／include 等列）。
+_ADD_COLUMNS = {
+    "docs": {"lang": "TEXT NOT NULL DEFAULT ''",
+             "pack": "TEXT NOT NULL DEFAULT ''"},
+    "sources": {"include": "TEXT", "exclude": "TEXT",
+                "requires_auth": "INTEGER NOT NULL DEFAULT 0",
+                "pack": "TEXT NOT NULL DEFAULT ''",
+                "lang": "TEXT NOT NULL DEFAULT ''"},
+}
 
 
 def index_path() -> Path:
-    """索引路径：SIH_WEBINDEX_PATH 优先，否则 ~/.local/share/sih/webindex.sqlite。"""
+    """默认索引路径：SIH_WEBINDEX_PATH 优先，否则 ~/.local/share/sih/webindex.sqlite。
+
+    这个口**只服务无包运行**（SPEC §5.6）；包卷走 `pack_path`，不许被
+    环境变量串到同一卷。
+    """
     override = (os.environ.get("SIH_WEBINDEX_PATH") or "").strip()
     if override:
         return Path(override).expanduser()
     return Path(os.path.expanduser("~")) / ".local" / "share" / "sih" / "webindex.sqlite"
 
 
+def pack_path(pack: str) -> Path:
+    """包卷路径：SIH_WEBINDEX_DIR（默认 ~/.local/share/sih/）＋ webindex-<leaf>.sqlite。"""
+    base = (os.environ.get("SIH_WEBINDEX_DIR") or "").strip()
+    root = (Path(base).expanduser() if base
+            else Path(os.path.expanduser("~")) / ".local" / "share" / "sih")
+    return root / f"webindex-{pack}.sqlite"
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _connect(path: str | Path | None = None) -> tuple[sqlite3.Connection, Path]:
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {str(row[1]) for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _fts_tokenizer(conn: sqlite3.Connection) -> str:
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name='docs_fts'").fetchone()
+    if not row or not row[0]:
+        return ""
+    match = re.search(r"tokenize\s*=\s*'([^']+)'", str(row[0]), re.I)
+    if match:
+        return match.group(1)
+    match = re.search(r"tokenize\s*=\s*\"([^\"]+)\"", str(row[0]), re.I)
+    if match:
+        return match.group(1)
+    match = re.search(r"tokenize\s*=\s*([\w]+)", str(row[0]), re.I)
+    return match.group(1) if match else ""
+
+
+def read_pack_meta(path: str | Path) -> dict:
+    """读卷的 pack_meta（只读，不建文件）；没有这张表或没写过返回 {}。"""
+    db = Path(path).expanduser()
+    if not db.is_file():
+        raise WebIndexError(f"卷不存在：{db}")
+    try:
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    except sqlite3.Error as exc:
+        raise WebIndexError(f"打不开卷：{db}（{exc}）") from exc
+    try:
+        rows = conn.execute("SELECT key, value FROM pack_meta").fetchall()
+    except sqlite3.Error:
+        return {}
+    finally:
+        conn.close()
+    return {str(key): str(value) for key, value in rows}
+
+
+def _write_pack_meta(conn: sqlite3.Connection, pack: str, tokenizer: str,
+                     schema_version, score_kind: str) -> None:
+    try:
+        rows = dict(conn.execute("SELECT key, value FROM pack_meta").fetchall())
+    except sqlite3.Error:
+        rows = {}
+    current = rows.get("pack_name")
+    if current and current != pack:
+        raise WebIndexError(
+            f"卷已属于包 {current!r}，不能当 {pack!r} 的卷用：{pack_path(pack)}")
+    wanted = {"pack_name": pack, "tokenizer": tokenizer,
+              "schema_version": str(schema_version),
+              "score_kind": score_kind or "bm25"}
+    if "built_at" not in rows:
+        wanted["built_at"] = _now()
+    for key, value in wanted.items():
+        if rows.get(key) != value:
+            conn.execute("INSERT OR REPLACE INTO pack_meta(key, value) "
+                         "VALUES(?,?)", (key, value))
+
+
+def _connect(path: str | Path | None = None, *, tokenizer: str | None = None,
+             pack: str | None = None, score_kind: str | None = None,
+             schema_version=2) -> tuple[sqlite3.Connection, Path]:
     p = Path(path).expanduser() if path else index_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -123,12 +230,39 @@ def _connect(path: str | Path | None = None) -> tuple[sqlite3.Connection, Path]:
         raise WebIndexError(f"打不开索引：{p}（{exc}）") from exc
     conn.row_factory = sqlite3.Row
     try:
-        conn.executescript(SCHEMA)
+        conn.executescript(_BASE_SCHEMA)
+        for table, columns in _ADD_COLUMNS.items():
+            have = _columns(conn, table)
+            for name, spec in columns.items():
+                if name not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {spec}")
+        existing = conn.execute(
+            "SELECT name FROM sqlite_master WHERE name='docs_fts'").fetchone()
+        if existing is None:
+            chosen = tokenizer or "unicode61"
+            if chosen not in TOKENIZERS:
+                raise WebIndexError(
+                    f"分词器未实现：{chosen}（已实现：{list(TOKENIZERS)}）")
+            conn.execute(_FTS_SQL.format(tokenizer=chosen))
+        else:
+            built = _fts_tokenizer(conn)
+            if tokenizer and built and tokenizer != built:
+                raise WebIndexError(
+                    f"卷分词器不符：卷里是 {built}，包要求 {tokenizer}（换卷，不做原地迁移）")
+        conn.execute(_VOCAB_SQL)
+        if pack:
+            with conn:
+                _write_pack_meta(conn, pack, tokenizer or "unicode61",
+                                 schema_version, score_kind or "bm25")
     except sqlite3.Error as exc:
         conn.close()
         raise WebIndexError(
             f"建索引失败（需要 SQLite FTS5 支持）：{exc}") from exc
+    except WebIndexError:
+        conn.close()
+        raise
     return conn, p
+
 
 
 # ---------------------------------------------------------------------------
@@ -326,34 +460,93 @@ def _expect_one(**kwargs) -> tuple[str, str]:
     return kind, norm
 
 
+def _add_row(conn, kind: str, locator: str, *, include=None, exclude=None,
+             requires_auth: bool = False, pack: str = "",
+             lang: str = "") -> dict:
+    row = conn.execute(
+        "SELECT id FROM sources WHERE kind=? AND locator=?",
+        (kind, locator)).fetchone()
+    if row is not None:
+        return {"source_id": int(row["id"]), "kind": kind, "locator": locator,
+                "added": False}
+    cur = conn.execute(
+        "INSERT INTO sources(kind, locator, include, exclude, requires_auth,"
+        " pack, lang, added_at, status) VALUES(?,?,?,?,?,?,?,?,?)",
+        (kind, locator, include, exclude, 1 if requires_auth else 0,
+         pack, lang, _now(), "pending"))
+    return {"source_id": int(cur.lastrowid), "kind": kind, "locator": locator,
+            "added": True}
+
+
+def _pack_for(name: str, root=None):
+    from . import domainpacks
+    return domainpacks.load_leaf(name, root)
+
+
 def add(url: str | None = None, sitemap: str | None = None,
         dir: str | None = None, seed=None,
-        path: str | Path | None = None) -> dict:
-    """加一个源；已存在同 kind＋locator 时返回原 id（added=False）。"""
+        path: str | Path | None = None, *, pack: str | None = None,
+        root=None) -> dict:
+    """加一个源；已存在同 kind＋locator 时返回原 id（added=False）。
+
+    `pack=<leaf>` 时：卷路径按包定（`SIH_WEBINDEX_DIR/webindex-<leaf>.sqlite`），
+    分词器／score_kind／pack／lang 一并写进卷；省略 url／sitemap／dir／seed
+    则把该包 `seeds[]` 全部登记（include／exclude／requires_authorization 一并落库）。
+    """
+    if pack:
+        leaf = _pack_for(pack, root)
+        db = Path(path).expanduser() if path else leaf.volume_path()
+        conn, db = _connect(db, tokenizer=leaf.tokenizer, pack=leaf.name,
+                            score_kind=leaf.score_kind,
+                            schema_version=leaf.schema_version)
+        try:
+            if all(value in (None, "", []) for value in
+                   (url, sitemap, dir, seed)):
+                rows = []
+                with conn:
+                    for item in leaf.seeds:
+                        locator = (item.resolved if item.type == "dir"
+                                   else item.value)
+                        rows.append(_add_row(
+                            conn, item.type, locator,
+                            include=item.include, exclude=item.exclude,
+                            requires_auth=item.requires_authorization,
+                            pack=leaf.name, lang=leaf.language))
+                return {"pack": leaf.name, "path": str(db), "kind": "pack",
+                        "added": sum(1 for row in rows if row["added"]),
+                        "sources": [row["source_id"] for row in rows]}
+            kind, locator = _expect_one(url=url, sitemap=sitemap, dir=dir,
+                                        seed=seed)
+            with conn:
+                row = _add_row(conn, kind, locator, pack=leaf.name,
+                               lang=leaf.language)
+            row.update({"pack": leaf.name, "path": str(db)})
+            return row
+        finally:
+            conn.close()
     kind, locator = _expect_one(url=url, sitemap=sitemap, dir=dir, seed=seed)
     conn, db = _connect(path)
     try:
         with conn:
-            row = conn.execute(
-                "SELECT id FROM sources WHERE kind=? AND locator=?",
-                (kind, locator)).fetchone()
-            if row is not None:
-                return {"source_id": int(row["id"]), "kind": kind,
-                        "locator": locator, "added": False,
-                        "path": str(db)}
-            cur = conn.execute(
-                "INSERT INTO sources(kind, locator, added_at, status) "
-                "VALUES(?,?,?,?)", (kind, locator, _now(), "pending"))
-            return {"source_id": int(cur.lastrowid), "kind": kind,
-                    "locator": locator, "added": True, "path": str(db)}
+            row = _add_row(conn, kind, locator)
+        row["path"] = str(db)
+        return row
     finally:
         conn.close()
 
 
 def drop(source_id: int | None = None, locator: str | None = None,
-         url: str | None = None, path: str | Path | None = None) -> dict:
-    """删源并连带删它的文档；也可只给 url 删单篇。"""
-    conn, _ = _connect(path)
+         url: str | None = None, path: str | Path | None = None, *,
+         pack: str | None = None, root=None) -> dict:
+    """删源并连带删它的文档；也可只给 url 删单篇。
+
+    `pack=<leaf>`：在对应卷上操作；不给 source_id／locator／url 时删该包全部源。
+    """
+    db = None
+    if pack:
+        leaf = _pack_for(pack, root)
+        db = Path(path).expanduser() if path else leaf.volume_path()
+    conn, _ = _connect(db if db is not None else path)
     try:
         ids: list[int] = []
         if source_id is not None:
@@ -378,8 +571,14 @@ def drop(source_id: int | None = None, locator: str | None = None,
                 conn.execute("DELETE FROM docs_fts WHERE doc_id=?", (row["id"],))
                 conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
             return {"dropped_sources": 0, "dropped_docs": 1}
+        elif pack:
+            rows = conn.execute("SELECT id FROM sources WHERE pack=?",
+                                (pack,)).fetchall()
+            ids = [int(row["id"]) for row in rows]
+            if not ids:
+                raise WebIndexError(f"包没有已登记的源：{pack}")
         else:
-            raise WebIndexError("drop 需要 source_id／locator／url 之一")
+            raise WebIndexError("drop 需要 source_id／locator／url 之一（或 pack 清包）")
         docs = 0
         with conn:
             for sid in ids:
@@ -397,9 +596,14 @@ def drop(source_id: int | None = None, locator: str | None = None,
         conn.close()
 
 
-def stats(path: str | Path | None = None) -> dict:
-    """文档数、词项数、最近更新时间、占用字节。"""
-    conn, db = _connect(path)
+def stats(path: str | Path | None = None, *, pack: str | None = None,
+          root=None) -> dict:
+    """文档数、词项数、最近更新时间、占用字节；包卷另报 pack_meta。"""
+    db = None
+    if pack:
+        leaf = _pack_for(pack, root)
+        db = Path(path).expanduser() if path else leaf.volume_path()
+    conn, db = _connect(db if db is not None else path)
     try:
         docs = int(conn.execute("SELECT count(*) FROM docs").fetchone()[0])
         sources = int(conn.execute("SELECT count(*) FROM sources").fetchone()[0])
@@ -409,24 +613,43 @@ def stats(path: str | Path | None = None) -> dict:
             terms = 0
         latest = conn.execute("SELECT max(fetched_at) FROM docs").fetchone()[0] or ""
         log_rows = int(conn.execute("SELECT count(*) FROM crawl_log").fetchone()[0])
+        try:
+            meta = {str(key): str(value) for key, value in
+                    conn.execute("SELECT key, value FROM pack_meta").fetchall()}
+        except sqlite3.Error:
+            meta = {}
     finally:
         conn.close()
     size = db.stat().st_size if db.is_file() else 0
     wal = db.with_name(db.name + "-wal")
     if wal.is_file():
         size += wal.stat().st_size
-    return {"path": str(db), "docs": docs, "sources": sources, "terms": terms,
-            "latest": latest, "bytes": int(size), "crawl_log": log_rows}
+    out = {"path": str(db), "docs": docs, "sources": sources, "terms": terms,
+           "latest": latest, "bytes": int(size), "crawl_log": log_rows,
+           "pack_meta": meta}
+    if meta.get("pack_name"):
+        out["pack"] = meta["pack_name"]
+    return out
+
 
 
 # ---------------------------------------------------------------------------
 # 爬虫
 # ---------------------------------------------------------------------------
 class _Crawler:
-    def __init__(self, conn: sqlite3.Connection, max_pages: int, depth: int):
+    def __init__(self, conn: sqlite3.Connection, max_pages: int, depth: int,
+                 *, min_interval: float = MIN_INTERVAL,
+                 max_bytes: int = MAX_PAGE_BYTES, pack=None):
         self.conn = conn
         self.max_pages = max_pages
         self.depth = depth
+        self.min_interval = max(MIN_INTERVAL, float(min_interval))
+        self.max_bytes = int(max_bytes)
+        self.pack = pack
+        self.lang = pack.language if pack is not None else ""
+        self.pack_name = pack.name if pack is not None else ""
+        self.import_only = set((pack.rights or {}).get("import_only_hosts") or []
+                               ) if pack is not None else set()
         self.pages = 0
         self.indexed = 0
         self.duplicates = 0
@@ -434,6 +657,7 @@ class _Crawler:
         self.errors = 0
         self._robots: dict[str, urllib.robotparser.RobotFileParser] = {}
         self._last: dict[str, float] = {}
+        self._blocked: set[tuple[int, str]] = set()
 
     def log(self, source_id, url, status, nbytes, digest, outcome, note=""):
         self.conn.execute(
@@ -441,6 +665,45 @@ class _Crawler:
             " VALUES(?,?,?,?,?,?,?,?)",
             (source_id, url, int(status), int(nbytes), digest, _now(),
              outcome, note[:300]))
+
+    def block(self, source_id, subject: str, outcome: str, note: str = "") -> None:
+        """记一次被拦（同一 (源,主体) 只记一次，免得日志刷屏）。"""
+        key = (int(source_id or 0), str(subject))
+        if key in self._blocked:
+            return
+        self._blocked.add(key)
+        self.skipped += 1
+        self.log(source_id, subject, 0, 0, "", outcome, note)
+
+    def admit(self, source, subject: str, *, is_dir: bool = False) -> bool:
+        """抓取展开的机械闸：import_only 主机 → 丢；include／exclude → 过滤。
+
+        `import_only_hosts` 命中即丢并记 `rights-import-only`（SPEC §10.3），
+        **不靠「没写进种子」这种君子协定**。
+        """
+        source_id = int(source["id"])
+        if not is_dir:
+            host = _domain(subject)
+            if host and host in self.import_only:
+                self.block(source_id, subject, "rights-import-only", host)
+                return False
+        include = source["include"] if "include" in source.keys() else None
+        exclude = source["exclude"] if "exclude" in source.keys() else None
+        if include:
+            try:
+                if not re.search(str(include), subject):
+                    self.block(source_id, subject, "filtered-out", "include")
+                    return False
+            except re.error:
+                pass
+        if exclude:
+            try:
+                if re.search(str(exclude), subject):
+                    self.block(source_id, subject, "filtered-out", "exclude")
+                    return False
+            except re.error:
+                pass
+        return True
 
     def _robots_for(self, url: str):
         parts = urllib.parse.urlsplit(url)
@@ -472,7 +735,7 @@ class _Crawler:
             delay = float(delay or 0)
         except (TypeError, ValueError):
             delay = 0.0
-        return max(MIN_INTERVAL, delay)
+        return max(self.min_interval, delay)
 
     def _pace(self, url: str) -> None:
         domain = _domain(url)
@@ -485,11 +748,16 @@ class _Crawler:
                 _sleep(wait)
         self._last[domain] = _monotonic()
 
-    def page(self, source_id, url: str, depth_left: int) -> list[str]:
+    def page(self, source_id, url: str, depth_left: int,
+             source=None) -> list[str]:
         norm = normalize_url(url)
         if not norm:
             self.skipped += 1
             self.log(source_id, url, 0, 0, "", "bad-url")
+            return []
+        # 二次防线：展开时已拦过，这里再拦一次（防重定向后串到禁抓主机）。
+        if _domain(norm) in self.import_only:
+            self.block(source_id, norm, "rights-import-only", _domain(norm))
             return []
         if not self.allowed(norm):
             self.skipped += 1
@@ -515,8 +783,8 @@ class _Crawler:
             self.log(source_id, final, status, nbytes, "",
                      "skipped-media", ctype)
             return []
-        over = nbytes > MAX_PAGE_BYTES
-        body = body[:MAX_PAGE_BYTES]
+        over = nbytes > self.max_bytes
+        body = body[:self.max_bytes]
         text = body.decode(_charset(resp["headers"]), errors="replace")
         links: list[str] = []
         if ctype in ("text/html", "application/xhtml+xml"):
@@ -534,7 +802,8 @@ class _Crawler:
             return []
         digest = sha16(title + "\n" + content)
         outcome = _index_doc(self.conn, source_id, final, title, content,
-                             digest, _now())
+                             digest, _now(), lang=self.lang,
+                             pack=self.pack_name)
         if outcome == "indexed":
             self.indexed += 1
         else:
@@ -544,11 +813,14 @@ class _Crawler:
         return links if depth_left > 0 else []
 
 
-def _index_doc(conn, source_id, url, title, body, digest, fetched_at) -> str:
+def _index_doc(conn, source_id, url, title, body, digest, fetched_at, *,
+               lang: str = "", pack: str = "") -> str:
     row = conn.execute("SELECT id, content_sha16 FROM docs WHERE url=?",
                        (url,)).fetchone()
     if row is not None:
         if row["content_sha16"] == digest:
+            conn.execute("UPDATE docs SET lang=?, pack=? WHERE id=?",
+                         (lang, pack, row["id"]))
             return "duplicate"
         conn.execute("DELETE FROM docs_fts WHERE doc_id=?", (row["id"],))
         conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
@@ -557,25 +829,38 @@ def _index_doc(conn, source_id, url, title, body, digest, fetched_at) -> str:
     if other is not None:
         return "duplicate"
     cur = conn.execute(
-        "INSERT INTO docs(source_id,url,domain,title,body,content_sha16,fetched_at)"
-        " VALUES(?,?,?,?,?,?,?)",
-        (source_id, url, _domain(url), title, body, digest, fetched_at))
+        "INSERT INTO docs(source_id,url,domain,title,body,content_sha16,"
+        "lang,pack,fetched_at) VALUES(?,?,?,?,?,?,?,?,?)",
+        (source_id, url, _domain(url), title, body, digest, lang, pack,
+         fetched_at))
     conn.execute("INSERT INTO docs_fts(doc_id,title,body) VALUES(?,?,?)",
                  (cur.lastrowid, title, body))
     return "indexed"
+
+
+def _decode_sitemap(body: bytes, locator: str) -> str:
+    """解 sitemap 正文：`.xml.gz` 或 gzip magic 自动解压（MDN 用）。"""
+    path = urllib.parse.urlsplit(str(locator)).path.lower()
+    if path.endswith(".gz") or body[:2] == b"\x1f\x8b":
+        try:
+            body = gzip.decompress(body)
+        except (OSError, EOFError):
+            pass
+    return body.decode("utf-8", errors="replace")
 
 
 def _sitemap_urls(locator: str, max_urls: int = 1000) -> list[str]:
     resp = _fetch(locator)
     if resp["status"] != 200:
         raise WebIndexError(f"sitemap 抓取失败 HTTP {resp['status']}：{locator}")
-    text = resp["body"].decode("utf-8", errors="replace")
+    text = _decode_sitemap(resp["body"], locator)
     locs = [html.unescape(item.strip())
             for item in re.findall(r"<loc>\s*(.*?)\s*</loc>", text, re.S)]
     urls: list[str] = []
     nested: list[str] = []
     for item in locs:
-        if item.lower().endswith(".xml"):
+        low = item.lower().split("?", 1)[0]
+        if low.endswith(".xml") or low.endswith(".xml.gz"):
             nested.append(item)
         else:
             urls.append(item)
@@ -583,7 +868,7 @@ def _sitemap_urls(locator: str, max_urls: int = 1000) -> list[str]:
         resp = _fetch(child)
         if resp["status"] != 200:
             continue
-        child_text = resp["body"].decode("utf-8", errors="replace")
+        child_text = _decode_sitemap(resp["body"], child)
         urls.extend(html.unescape(item.strip()) for item in
                     re.findall(r"<loc>\s*(.*?)\s*</loc>", child_text, re.S))
         if len(urls) >= max_urls:
@@ -591,11 +876,23 @@ def _sitemap_urls(locator: str, max_urls: int = 1000) -> list[str]:
     return [item for item in (normalize_url(u) for u in urls) if item][:max_urls]
 
 
-def _crawl_dir(crawler: _Crawler, source_id: int, root: Path) -> None:
+def _crawl_dir(crawler: _Crawler, source, root: Path) -> None:
+    source_id = int(source["id"])
+    root = root.resolve()
     for path in sorted(root.rglob("*")):
         if crawler.pages >= crawler.max_pages:
             break
+        if path.is_dir():
+            continue
+        if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
+            continue
         if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
+            continue
+        try:
+            rel = path.relative_to(root).as_posix()
+        except ValueError:
+            rel = path.name
+        if not crawler.admit(source, rel, is_dir=True):
             continue
         crawler.pages += 1
         ctype = TEXT_SUFFIXES[path.suffix.lower()]
@@ -605,8 +902,8 @@ def _crawl_dir(crawler: _Crawler, source_id: int, root: Path) -> None:
             crawler.errors += 1
             crawler.log(source_id, path.as_uri(), 0, 0, "", "read-error", str(exc))
             continue
-        over = len(raw) > MAX_PAGE_BYTES
-        raw = raw[:MAX_PAGE_BYTES]
+        over = len(raw) > crawler.max_bytes
+        raw = raw[:crawler.max_bytes]
         text = raw.decode("utf-8", errors="replace")
         url = path.resolve().as_uri()
         if ctype == "text/html":
@@ -619,7 +916,8 @@ def _crawl_dir(crawler: _Crawler, source_id: int, root: Path) -> None:
             continue
         digest = sha16(title + "\n" + content)
         outcome = _index_doc(crawler.conn, source_id, url, title, content,
-                             digest, _now())
+                             digest, _now(), lang=crawler.lang,
+                             pack=crawler.pack_name)
         if outcome == "indexed":
             crawler.indexed += 1
         else:
@@ -628,9 +926,28 @@ def _crawl_dir(crawler: _Crawler, source_id: int, root: Path) -> None:
                     "truncated" if over else "")
 
 
-def crawl(source_id: int | None = None, max_pages: int = DEFAULT_MAX_PAGES,
-          depth: int = DEFAULT_DEPTH, path: str | Path | None = None) -> dict:
-    """对已加源抓取（增量）。页数／深度是本次硬顶；串行＝单域名并发 1。"""
+def crawl(source_id: int | None = None, max_pages: int | None = None,
+          depth: int | None = None, path: str | Path | None = None, *,
+          pack: str | None = None, root=None) -> dict:
+    """对已加源抓取（增量）。页数／深度是本次硬顶；串行＝单域名并发 1。
+
+    `pack=<leaf>`：在包卷上抓该包登记的源，参数缺省值取自 `domain.toml`
+    的 `crawl{}`；`rights.import_only_hosts` 与种子 `requires_authorization`
+    在这里机械拦截（分别记 `rights-import-only`／`import-only`）。
+    """
+    leaf = None
+    db = None
+    if pack:
+        leaf = _pack_for(pack, root)
+        db = Path(path).expanduser() if path else leaf.volume_path()
+        if max_pages is None:
+            max_pages = leaf.crawl["max_pages"]
+        if depth is None:
+            depth = leaf.crawl["max_depth"]
+    if max_pages is None:
+        max_pages = DEFAULT_MAX_PAGES
+    if depth is None:
+        depth = DEFAULT_DEPTH
     try:
         max_pages = int(max_pages)
         depth = int(depth)
@@ -640,8 +957,16 @@ def crawl(source_id: int | None = None, max_pages: int = DEFAULT_MAX_PAGES,
         raise WebIndexError("max_pages 必须 ≥ 1")
     if depth < 0:
         raise WebIndexError("depth 必须 ≥ 0")
-    conn, db = _connect(path)
-    crawler = _Crawler(conn, max_pages, depth)
+    conn, db = _connect(db if db is not None else path,
+                        tokenizer=leaf.tokenizer if leaf else None,
+                        pack=leaf.name if leaf else None,
+                        score_kind=leaf.score_kind if leaf else None,
+                        schema_version=leaf.schema_version if leaf else 2)
+    crawler = _Crawler(
+        conn, max_pages, depth,
+        min_interval=(leaf.crawl["per_domain_delay_s"] if leaf else MIN_INTERVAL),
+        max_bytes=(leaf.crawl["max_bytes_per_page"] if leaf else MAX_PAGE_BYTES),
+        pack=leaf)
     try:
         if source_id is not None:
             rows = conn.execute("SELECT * FROM sources WHERE id=?",
@@ -651,17 +976,47 @@ def crawl(source_id: int | None = None, max_pages: int = DEFAULT_MAX_PAGES,
         else:
             rows = conn.execute("SELECT * FROM sources ORDER BY id").fetchall()
         if not rows:
-            raise WebIndexError("没有可抓的源：先 webindex add ...")
+            raise WebIndexError("没有可抓的源：先 webindex add ..."
+                                + (f" {pack}" if pack else ""))
+        failures: list[dict] = []
         with conn:
             for source in rows:
+                if crawler.pages >= max_pages:
+                    break
                 kind = source["kind"]
                 locator = source["locator"]
                 sid = int(source["id"])
+                if leaf is not None and ("requires_auth" in source.keys()) \
+                        and int(source["requires_auth"] or 0):
+                    # 人工导入种子：crawl 阶段跳过，记 import-only（SPEC §10.3）
+                    crawler.block(sid, locator, "import-only",
+                                  "requires_authorization")
+                    conn.execute(
+                        "UPDATE sources SET updated_at=?, status=? WHERE id=?",
+                        (_now(), "import-only", sid))
+                    continue
                 if kind == "dir":
-                    _crawl_dir(crawler, sid, Path(locator))
+                    directory = Path(locator)
+                    if not directory.is_dir():
+                        crawler.block(sid, locator, "dir-missing")
+                        continue
+                    _crawl_dir(crawler, source, directory)
                 else:
                     if kind == "sitemap":
-                        seeds = _sitemap_urls(locator)
+                        try:
+                            seeds = _sitemap_urls(locator)
+                        except WebIndexError as exc:
+                            # 单个源失败不许整次 crawl 崩掉（SPEC §6.3）
+                            crawler.errors += 1
+                            failures.append({"source_id": sid,
+                                             "locator": locator,
+                                             "reason": str(exc)})
+                            crawler.log(sid, locator, 0, 0, "",
+                                        "sitemap-error", str(exc))
+                            conn.execute(
+                                "UPDATE sources SET updated_at=?, status=? "
+                                "WHERE id=?", (_now(), "incomplete", sid))
+                            continue
                     elif kind == "seed":
                         seeds = [u for u in locator.splitlines() if u]
                     else:
@@ -669,6 +1024,8 @@ def crawl(source_id: int | None = None, max_pages: int = DEFAULT_MAX_PAGES,
                     # 单页与 sitemap 列出的 URL 都当叶子；seed 才按 depth 扩散。
                     limit_depth = 0 if kind in ("url", "sitemap") else depth
                     for seed in seeds:
+                        if not crawler.admit(source, seed):
+                            continue
                         queue: deque[tuple[str, int]] = deque([(seed, 0)])
                         seen: set[str] = set()
                         while queue and crawler.pages < max_pages:
@@ -677,20 +1034,26 @@ def crawl(source_id: int | None = None, max_pages: int = DEFAULT_MAX_PAGES,
                                 continue
                             seen.add(current)
                             links = crawler.page(sid, current,
-                                                 limit_depth - level)
+                                                 limit_depth - level,
+                                                 source=source)
                             if crawler.pages >= max_pages:
                                 break
                             if level < limit_depth:
                                 for link in links:
-                                    if link not in seen:
-                                        queue.append((link, level + 1))
+                                    if link in seen:
+                                        continue
+                                    if not crawler.admit(source, link):
+                                        continue
+                                    queue.append((link, level + 1))
                 conn.execute("UPDATE sources SET updated_at=?, status=? WHERE id=?",
                              (_now(), "ok", sid))
         return {"path": str(db), "sources": len(rows), "pages": crawler.pages,
                 "indexed": crawler.indexed, "duplicates": crawler.duplicates,
                 "skipped": crawler.skipped, "errors": crawler.errors,
                 "max_pages": max_pages, "depth": depth,
-                "stats": stats(path)}
+                "pack": leaf.name if leaf else "",
+                "ok": not failures, "failures": failures,
+                "stats": stats(db)}
     finally:
         conn.close()
 
@@ -763,13 +1126,21 @@ def _snippet(body: str, query: str, width: int = 240) -> str:
 
 
 def local_search(query: str, k: int = 8, freshness: str | None = None,
-                 path: str | Path | None = None) -> list[dict]:
-    """查本地索引：bm25 ＋ 标题命中 ＋ 新鲜度 ＋ 域可信度。空索引明确报错。"""
-    db = Path(path).expanduser() if path else index_path()
+                 path: str | Path | None = None, *, lang: str | None = None,
+                 pack: str | None = None) -> list[dict]:
+    """查本地索引：bm25 ＋ 标题命中 ＋ 新鲜度 ＋ 域可信度。空索引明确报错。
+
+    `lang`／`pack` 过滤在 SQL 层做（不取回来再筛）；`pack` 不给路径时按
+    SIH_WEBINDEX_DIR/webindex-<pack>.sqlite 取卷。
+    """
+    if path is None and pack:
+        db = pack_path(pack)
+    else:
+        db = Path(path).expanduser() if path else index_path()
     if not db.is_file():
         raise WebIndexError(
             f"local 索引不存在：{db}；先跑 webindex add ... 再 crawl"
-            "（或用 SIH_WEBINDEX_PATH 指定）")
+            "（或用 SIH_WEBINDEX_DIR／SIH_WEBINDEX_PATH 指定）")
     try:
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     except sqlite3.Error as exc:
@@ -780,12 +1151,20 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         if total == 0:
             raise WebIndexError("local 索引为空：先跑 webindex add ... 再 crawl")
         expr = _match_expr(query)
+        sql = ("SELECT d.*, bm25(docs_fts) AS rank FROM docs_fts "
+               "JOIN docs d ON d.id = docs_fts.doc_id "
+               "WHERE docs_fts MATCH ?")
+        params: list = [expr]
+        if lang:
+            sql += " AND d.lang = ?"
+            params.append(str(lang))
+        if pack:
+            sql += " AND d.pack = ?"
+            params.append(str(pack))
+        sql += " ORDER BY rank LIMIT ?"
+        params.append(max(k * 5, 20))
         try:
-            rows = conn.execute(
-                "SELECT d.*, bm25(docs_fts) AS rank FROM docs_fts "
-                "JOIN docs d ON d.id = docs_fts.doc_id "
-                "WHERE docs_fts MATCH ? ORDER BY rank LIMIT ?",
-                (expr, max(k * 5, 20))).fetchall()
+            rows = conn.execute(sql, params).fetchall()
         except sqlite3.Error as exc:
             raise WebIndexError(f"检索失败：{exc}") from exc
     finally:
@@ -801,16 +1180,24 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         fresh = math.exp(-age / 30.0)
         trust = 0.2 if row["domain"] in trusted else 0.0
         score = base + 0.5 * _title_hit(query, row["title"]) + 0.3 * fresh + trust
-        out.append({
+        item = {
             "title": row["title"],
             "url": row["url"],
             "snippet": _snippet(row["body"], query),
-            "score": round(score, 4),
+            # 12 位：跨包 z 归一看卷内相对差；4 位会把 bm25 的微小差值抹平
+            # （FTS5 的 bm25 在卷内常在 1e-6 量级），抹平后 σ≈0 → 假 no_stats。
+            "score": round(score, 12),
             "published": row["published"],
             "fetched_at": row["fetched_at"],
             "sha16": row["content_sha16"],
             "engine": "local",
             "domain": row["domain"],
-        })
+        }
+        keys = row.keys()
+        if "leaf" not in item and "pack" in keys:
+            item["pack"] = row["pack"]
+        if "lang" in keys:
+            item["lang"] = row["lang"]
+        out.append(item)
     out.sort(key=lambda item: item["score"], reverse=True)
     return out[:k]

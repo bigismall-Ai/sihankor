@@ -121,6 +121,11 @@ TOOL_SCHEMAS = {
                             "description": "后端名（缺省读 SIH_SEARCH_BACKEND，再缺省 local）"},
                 "freshness": {"type": "string",
                               "description": "新鲜度提示（day/week/month/year，可选）"},
+                "packs": {"type": "array", "items": {"type": "string"},
+                          "description": "跨包检索：leaf 名或 bundle 名；结果按各卷 "
+                                         "z-score 归一后合并，降级标 partial"},
+                "lang": {"type": "string", "enum": ["en", "zh"],
+                         "description": "按文档语言过滤（SQL 层，可选）"},
             },
             "required": ["query"],
         },
@@ -128,12 +133,15 @@ TOOL_SCHEMAS = {
     "webindex": {
         "description": "自研搜索索引：add 加源（url／sitemap／dir／seed 之一）、"
                        "crawl 增量抓取（守 robots.txt、限速、去重）、stats 看数目、"
-                       "drop 删源。索引默认在 ~/.local/share/sih/webindex.sqlite。",
+                       "drop 删源。pack=<leaf> 时操作包卷"
+                       "（SIH_WEBINDEX_DIR/webindex-<leaf>.sqlite）。",
         "parameters": {
             "type": "object",
             "properties": {
                 "op": {"type": "string",
                        "enum": ["add", "crawl", "stats", "drop"]},
+                "pack": {"type": "string",
+                         "description": "行业包叶子名（add 省略其它源参数时登记该包全部种子）"},
                 "url": {"type": "string", "description": "add 单页源"},
                 "sitemap": {"type": "string", "description": "add 站点地图源"},
                 "dir": {"type": "string", "description": "add 本地文档目录"},
@@ -141,8 +149,8 @@ TOOL_SCHEMAS = {
                          "description": "add 一组起始 URL"},
                 "source_id": {"type": "integer", "description": "crawl／drop 指定源"},
                 "locator": {"type": "string", "description": "drop 按源地址删"},
-                "max_pages": {"type": "integer", "description": "本次抓取页数上限（缺省 200）"},
-                "depth": {"type": "integer", "description": "抓取深度（缺省 2）"},
+                "max_pages": {"type": "integer", "description": "本次抓取页数上限（缺省取包配置或 200）"},
+                "depth": {"type": "integer", "description": "抓取深度（缺省取包配置或 2）"},
             },
             "required": ["op"],
         },

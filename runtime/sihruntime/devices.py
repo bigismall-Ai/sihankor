@@ -119,23 +119,27 @@ PLATES: dict[str, dict] = {
         "effect": False, "risk": "auto", "timeout": 40,
     },
     "websearch": {
-        "sig": "(query, k=8, backend?, freshness?) → 搜索结果",
+        "sig": "(query, k=8, backend?, freshness?, packs?, lang?) → 搜索结果",
         "spec": "多后端搜索：默认 local＝查我们自建的 SQLite＋FTS5 索引（用 webindex "
                 "建索引）；也可选 searxng（需 SIH_SEARCH_URL）或 tavily／brave／exa／"
                 "serper（各需对应 API key 环境变量）。选择顺序＝参数 backend > "
                 "SIH_SEARCH_BACKEND > local。结果统一为 {title,url,snippet,score?,"
                 "published?,engine}，最多 k 条；缺配置即报错，不静默返回空。"
+                "packs=[leaf 或 bundle 名] 走跨包检索（各卷独立查→去重→z-score 归一"
+                "→重排，降级标 partial／missing_leaves／no_stats）；lang 过滤在 SQL 层。"
                 "SIH_SEARCH_RERANK=1 时再做一次词面／新鲜度重排。只读，不写文件。",
         "effect": False, "risk": "auto", "timeout": 40,
     },
     "webindex": {
-        "sig": "(op, url?, sitemap?, dir?, seed?, source_id?, locator?, max_pages=200, depth=2) → 索引回执",
+        "sig": "(op, pack?, url?, sitemap?, dir?, seed?, source_id?, locator?, max_pages?, depth?) → 索引回执",
         "spec": "自研搜索索引四操作：add 加源（url 单页／sitemap 站点地图／dir 本地"
                 "文档目录／seed 一组 URL）；crawl 对已加源增量抓取（守 robots.txt 与 "
                 "Crawl-delay，单域名串行、间隔≥1 秒，页数上限 200、深度 2、单页 2MB，"
                 "只收 html/plain/markdown，URL 规范化＋同内容 sha16 去重，逐页落 "
                 "crawl_log）；stats 报文档数／词项数／最近更新／占用字节；drop 删源"
-                "（连带文档）。索引默认 ~/.local/share/sih/webindex.sqlite，"
+                "（连带文档）。pack=<leaf> 时改在包卷 SIH_WEBINDEX_DIR/webindex-<leaf>"
+                ".sqlite 上操作，参数缺省取自包 domain.toml，rights.import_only_hosts "
+                "在展开时机械拦截。默认索引 ~/.local/share/sih/webindex.sqlite，"
                 "SIH_WEBINDEX_PATH 可覆盖；仓里不存索引文件。",
         "effect": True, "risk": "auto", "timeout": 300,
     },
@@ -756,12 +760,18 @@ def webfetch(root: Path, url: str, format: str = "markdown",
 # 绝不静默返回空。后端细节全在 `search_backends`（注册表式，见该文件）。
 # ---------------------------------------------------------------------------
 def websearch(root: Path, query: str, k: int = 8, backend: str | None = None,
-              freshness: str | None = None, *, transport=None) -> dict:
-    """多后端搜索；结果统一成 `{title,url,snippet,published?,engine}`。"""
+              freshness: str | None = None, packs=None, lang: str | None = None,
+              *, transport=None) -> dict:
+    """多后端搜索；结果统一成 `{title,url,snippet,published?,engine}`。
+
+    `packs=[...]`（leaf 名或 bundle 名）走跨包检索（SPEC v2 §10）；`lang`
+    过滤在卷的 SQL 层做。
+    """
     _ = root
     try:
         return search_backends.search(query, k=k, backend=backend,
-                                      freshness=freshness, transport=transport)
+                                      freshness=freshness, packs=packs,
+                                      lang=lang, transport=transport)
     except search_backends.SearchBackendError as exc:
         raise DeviceError(str(exc)) from exc
 
@@ -770,18 +780,21 @@ def webindex(root: Path, op: str, url: str | None = None,
              sitemap: str | None = None, dir: str | None = None,
              seed=None, source_id: int | None = None,
              locator: str | None = None,
-             max_pages: int = 200, depth: int = 2) -> dict:
+             max_pages: int | None = None, depth: int | None = None,
+             pack: str | None = None) -> dict:
     """自研索引的四个操作：add／crawl／stats／drop。
 
-    `dir` 相对路径按会话工作区解析；绝对路径也必须在工作区内（模型不能借
-    索引工具扫全盘）。其余 locator 是 URL，不碰工作区。
+    `pack=<leaf>` 时操作对应包卷（SIH_WEBINDEX_DIR/webindex-<leaf>.sqlite），
+    缺省的 max_pages／depth／分词器／限速取自该包 domain.toml。`dir` 相对路径
+    按会话工作区解析；绝对路径也必须在工作区内（模型不能借索引工具扫全盘）。
+    包定义里的 `dir` 种子由加载器按包目录解析，不走本越界检查。
     """
     from . import webindex as store
 
     try:
         if op == "add":
             local = dir
-            if local:
+            if local and not pack:
                 candidate = Path(local)
                 if candidate.is_absolute():
                     resolved = candidate.resolve()
@@ -791,18 +804,25 @@ def webindex(root: Path, op: str, url: str | None = None,
                     local = str(resolved)
                 else:
                     local = str(_resolve(root, local))
-            return store.add(url=url, sitemap=sitemap, dir=local, seed=seed)
+            return store.add(url=url, sitemap=sitemap, dir=local, seed=seed,
+                             pack=pack)
         if op == "crawl":
             return store.crawl(source_id=source_id, max_pages=max_pages,
-                               depth=depth)
+                               depth=depth, pack=pack)
         if op == "stats":
-            return store.stats()
+            return store.stats(pack=pack)
         if op == "drop":
-            return store.drop(source_id=source_id, locator=locator, url=url)
+            return store.drop(source_id=source_id, locator=locator, url=url,
+                              pack=pack)
     except DeviceError:
         raise
     except store.WebIndexError as exc:
         raise DeviceError(str(exc)) from exc
+    except Exception as exc:
+        from . import domainpacks
+        if isinstance(exc, domainpacks.DomainPackError):
+            raise DeviceError(str(exc)) from exc
+        raise
     raise DeviceError(
         f"webindex 的 op 只许 add／crawl／stats／drop：{op!r}")
 
