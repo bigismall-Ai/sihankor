@@ -8,7 +8,7 @@ G_orch	meta	0	3
 G_prov	meta	0	4	GRA-02
 I	meta	0	6	
 In	meta	1	8	
-L	meta	0	27	
+L	meta	0	28	
 L0	meta	0	2	
 L1	meta	0	2	
 M	meta	0	1	
@@ -57,7 +57,7 @@ auto	predicate	1	3	NPL-12
 bridge	predicate	2	2	ONT-21
 budget	function	1	4	
 cancelled	predicate	1	2	
-canon	function	1	5	
+canon	function	1	8	
 canonical	function	1	1	
 changed	predicate	2	1	
 charter	function	1	1	
@@ -85,7 +85,9 @@ cur	function	1	1
 cycle	predicate	1	6	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
-declared	predicate	1	6	
+declared	predicate	1	8	
+declared_effect	function	1	3	
+declared_risk	function	1	3	
 declared_unknown	predicate	1	2	
 decompose	predicate	1	1	
 delegate	predicate	2	1	
@@ -106,6 +108,7 @@ edge	predicate	2	2
 edge.all	function	1	3	
 effect	predicate	1	3	ONT-12
 entries	function	1	1	
+epoch	function	1	6	AGT-16
 ev	function	2	4	
 evidence	function	1	1	
 evidence_req	function	1	3	
@@ -120,7 +123,7 @@ gate	function	1	6
 gateway	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
-hash	function	1	15	
+hash	function	1	18	
 hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
 hits	predicate	2	1	
@@ -178,9 +181,10 @@ intent.theta	function	1	2
 intent.trace	function	2	2	
 intent.tree.child	predicate	2	1	
 intent.tree.restatement	predicate	2	1	
-invoked	predicate	2	3	
+invoked	predicate	2	4	
 kind_of	function	1	3	
 locator	predicate	1	1	
+lock	function	1	1	
 logged	predicate	1	2	
 logged_span	predicate	3	1	
 match	predicate	2	1	
@@ -205,6 +209,9 @@ payload_hash	function	2	2	CTX-17
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plate	function	1	1	NPL-01
+plate_at	function	2	1	
+plate_sha	function	1	1	
+plate_table	function	1	1	
 pointer	predicate	1	1	
 producer	function	1	3	
 project	predicate	1	3	ONT-19
@@ -215,21 +222,24 @@ query	predicate	2	1
 read	function	1	2	
 read_span	predicate	3	1	
 readonly	predicate	1	3	AUD-06
-rec	function	1	1	
+rec	function	1	2	
 recompute	function	1	2	
 recorded	predicate	3	1	
 ref	function	1	2	
 refs	function	1	2	
 reject	predicate	1	2	GRA-12
 repo.commit	predicate	1	1	
+report	function	1	2	
 resolvable	predicate	1	5	RT-09
 responded_tokens	function	2	1	
 reverse	predicate	2	1	
 rollback	function	1	2	
+sealed	predicate	1	2	AGT-15
 section	predicate	2	1	
 sections	function	2	1	
 selected	predicate	2	3	
 serves	predicate	2	1	
+sess	function	1	1	
 shared	function	2	2	
 sig	function	1	11	ONT-01
 signed	predicate	2	1	
@@ -246,8 +256,10 @@ stale.test	predicate	1	2	RT-05
 start	predicate	1	1	
 state	function	1	3	
 stored	predicate	1	2	NPL-14
+subj	function	1	2	
 subtasks	function	1	1	
 summary	predicate	1	1	
+summed	predicate	2	1	
 suspect	predicate	2	2	NPL-07
 syms	function	1	2	
 terms	function	1	4	

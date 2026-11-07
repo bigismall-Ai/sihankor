@@ -1,0 +1,167 @@
+# 批 24 立法见证夹具（案源 experiments/ctx-compiler-redblue/E-LAW-DRAFT.toml；两正一反）
+
+[[case]]
+id = "C-AGT-16-a"
+fact = "AGT-16"
+expected = true
+note = "两个纪元各算各的：锁表自证成立，跨纪元报告不合并。"
+[case.assign]
+s = "sa"
+s1 = "sb1"
+s2 = "sb2"
+[[case.fn]]
+name = "plate_table"
+args = ["sa"]
+value = "t1"
+[[case.fn]]
+name = "canon"
+args = ["t1"]
+value = "ct1"
+[[case.fn]]
+name = "hash"
+args = ["ct1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sa"]
+value = "e1"
+[[case.fn]]
+name = "lock"
+args = ["e1"]
+value = "l1"
+[[case.fn]]
+name = "canon"
+args = ["l1"]
+value = "cl1"
+[[case.fn]]
+name = "hash"
+args = ["cl1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sb1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sb2"]
+value = "e2"
+[[case.fn]]
+name = "report"
+args = ["sb1"]
+value = "r1"
+[[case.fn]]
+name = "report"
+args = ["sb2"]
+value = "r2"
+[[case.fn]]
+name = "summed"
+args = ["r1", "r2"]
+value = false
+
+[[case]]
+id = "C-AGT-16-b"
+fact = "AGT-16"
+expected = true
+note = "同一纪元的两份报告可以合并：纪元相等使跨纪元禁令空过。"
+[case.assign]
+s = "sa"
+s1 = "sc"
+s2 = "sc"
+[[case.fn]]
+name = "plate_table"
+args = ["sa"]
+value = "t1"
+[[case.fn]]
+name = "canon"
+args = ["t1"]
+value = "ct1"
+[[case.fn]]
+name = "hash"
+args = ["ct1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sa"]
+value = "e1"
+[[case.fn]]
+name = "lock"
+args = ["e1"]
+value = "l1"
+[[case.fn]]
+name = "canon"
+args = ["l1"]
+value = "cl1"
+[[case.fn]]
+name = "hash"
+args = ["cl1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sc"]
+value = "e1"
+[[case.fn]]
+name = "report"
+args = ["sc"]
+value = "r3"
+[[case.fn]]
+name = "summed"
+args = ["r3", "r3"]
+value = true
+
+[[case]]
+id = "C-AGT-16-c"
+fact = "AGT-16"
+expected = false
+note = "锁表被改一格：hash(canon(lock(epoch))) 不再等于纪元本身。"
+[case.assign]
+s = "sa"
+s1 = "sb1"
+s2 = "sb2"
+[[case.fn]]
+name = "plate_table"
+args = ["sa"]
+value = "t1"
+[[case.fn]]
+name = "canon"
+args = ["t1"]
+value = "ct1"
+[[case.fn]]
+name = "hash"
+args = ["ct1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sa"]
+value = "e1"
+[[case.fn]]
+name = "lock"
+args = ["e1"]
+value = "l1"
+[[case.fn]]
+name = "canon"
+args = ["l1"]
+value = "cl1"
+[[case.fn]]
+name = "hash"
+args = ["cl1"]
+value = "e9"
+[[case.fn]]
+name = "epoch"
+args = ["sb1"]
+value = "e1"
+[[case.fn]]
+name = "epoch"
+args = ["sb2"]
+value = "e2"
+[[case.fn]]
+name = "report"
+args = ["sb1"]
+value = "r1"
+[[case.fn]]
+name = "report"
+args = ["sb2"]
+value = "r2"
+[[case.fn]]
+name = "summed"
+args = ["r1", "r2"]
+value = false

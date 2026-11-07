@@ -1,4 +1,4 @@
-<!-- source: ledger@d79808911732fa64 -->
+<!-- source: ledger@d191b76d05376904 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -14,6 +14,8 @@
 - AGT-12｜不推远程｜alpha_normalized｜`¬∃ p . push_tool(p)`｜人话：运行时根本没有推远程这件工具，想推也调不到。｜公理：AX-CANON-SUBSET｜回指：←M-130
 - AGT-13｜上下文只记引用｜alpha_normalized｜`ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))`｜人话：账上只留版本与引用，引用必须指得到原文。｜公理：AX-HASH、AX-APPEND｜回指：←M-131
 - AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
+- AGT-15｜执行面自述｜alpha_normalized｜`(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))`｜人话：每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。｜公理：AX-HASH、AX-APPEND｜回指：←M-168
+- AGT-16｜纪元分表｜alpha_normalized｜`epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))`｜人话：改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。｜公理：AX-HASH｜回指：←M-169
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147

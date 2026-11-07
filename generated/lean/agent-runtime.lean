@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 13 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 15 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,11 +15,12 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 4 处（逐条注释在公理上方）：
+  本册改写/降级 5 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · AGT-15：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 -/
 
 set_option autoImplicit false
@@ -36,6 +37,7 @@ axiom uLe : U → U → Prop
 axiom L : U
 axiom budget : U → U
 axiom cancelled : U → Prop
+axiom canon : U → U
 axiom charter : U → U
 axiom child : U → U → Prop
 axiom committed : U → Prop
@@ -43,19 +45,32 @@ axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
 axiom ctx_version : U → U → U
 axiom declared : U → Prop
+axiom declared_effect : U → U
+axiom declared_risk : U → U
 axiom delegate : U → U → Prop
 axiom effect : U → Prop
+axiom epoch : U → U
+axiom hash : U → U
 axiom invoked : U → U → Prop
+axiom lock : U → U
 axiom max_turns : U → U
+axiom plate_at : U → U → U
+axiom plate_sha : U → U
+axiom plate_table : U → U
 axiom push_tool : U → Prop
 axiom rec : U → U
 axiom ref : U → U
+axiom report : U → U
 axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
+axiom sealed : U → Prop
+axiom sess : U → U
 axiom signed : U → U → Prop
 axiom signed_tree : U → U
 axiom spent : U → U → U
 axiom start : U → Prop
+axiom subj : U → U
+axiom summed : U → U → Prop
 axiom tokens : U → U
 axiom tools : U → U
 axiom tree : U → U
@@ -128,3 +143,14 @@ axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (tokens (ctx a t)) (responded_t
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec e) (Pair a d)))))
+
+-- [AGT-15] 执行面自述
+--   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec x) (Pair a d))) (sealed x)))))
+
+-- [AGT-16] 纪元分表
+--   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_16 (s s1 s2 : U) : (And (And (Eq (epoch s) (hash (canon (plate_table s)))) (Eq (hash (canon (lock (epoch s)))) (epoch s))) ((Ne (epoch s1) (epoch s2)) → (Not (summed (report s1) (report s2)))))
