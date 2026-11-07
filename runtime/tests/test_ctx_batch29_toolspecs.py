@@ -39,7 +39,7 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # 版本随说明书换；固定请求不含这两件，故 body 哈希逐字节不变（上面那行仍是旧值）。
 # 批 40-B：再添 shell／background_job／ask_user 三件；同理，固定请求不含它们，
 # body 哈希不变，只有说明书指纹换版。
-GOLDEN_RENDERER_VERSION = "3850a3f45be9de73"
+GOLDEN_RENDERER_VERSION = "70b387a21e34408e"
 
 FIXED_REQUEST = {
     "agent": "writer",

@@ -72,6 +72,81 @@ TOOL_SCHEMAS = {
             "required": ["pattern"],
         },
     },
+    "glob": {
+        "description": "按路径模式列文件（不是搜内容）：支持 *／**／?，结果相对工作目录；"
+                       "默认跳过 .git／node_modules／.venv／__pycache__，按路径排序，"
+                       "limit 默认 200，超了标 truncated。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "pattern": {"type": "string",
+                            "description": "相对路径模式，例如 **/*.py"},
+                "base": {"type": "string",
+                         "description": "起始目录（相对工作目录，缺省 .）"},
+                "limit": {"type": "integer",
+                          "description": "最多返回多少条（缺省 200）"},
+            },
+            "required": ["pattern"],
+        },
+    },
+    "webfetch": {
+        "description": "抓一个 http/https 页面并转正文。markdown＝去 script/style 的朴素文本，"
+                       "text＝原文。只许公网地址（拒私网／环回），最多跟 3 次重定向，"
+                       "体积上限 2MB；返回 status／content／truncated／fetched_at／sha16。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string"},
+                "format": {"type": "string", "enum": ["markdown", "text"],
+                           "description": "缺省 markdown"},
+                "max_chars": {"type": "integer",
+                              "description": "正文最多多少字符（缺省 20000）"},
+            },
+            "required": ["url"],
+        },
+    },
+    "websearch": {
+        "description": "搜索。默认 local＝查我们自建的索引（先用 webindex add／crawl 建）；"
+                       "也可选 searxng（需 SIH_SEARCH_URL）或 tavily／brave／exa／serper"
+                       "（各需自己的 API key 环境变量）。结果统一为 title／url／snippet"
+                       "／score／published／engine。缺配置即报错。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "k": {"type": "integer", "description": "最多几条（缺省 8）"},
+                "backend": {"type": "string",
+                            "enum": ["local", "searxng", "tavily", "brave",
+                                     "exa", "serper"],
+                            "description": "后端名（缺省读 SIH_SEARCH_BACKEND，再缺省 local）"},
+                "freshness": {"type": "string",
+                              "description": "新鲜度提示（day/week/month/year，可选）"},
+            },
+            "required": ["query"],
+        },
+    },
+    "webindex": {
+        "description": "自研搜索索引：add 加源（url／sitemap／dir／seed 之一）、"
+                       "crawl 增量抓取（守 robots.txt、限速、去重）、stats 看数目、"
+                       "drop 删源。索引默认在 ~/.local/share/sih/webindex.sqlite。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "op": {"type": "string",
+                       "enum": ["add", "crawl", "stats", "drop"]},
+                "url": {"type": "string", "description": "add 单页源"},
+                "sitemap": {"type": "string", "description": "add 站点地图源"},
+                "dir": {"type": "string", "description": "add 本地文档目录"},
+                "seed": {"type": "array", "items": {"type": "string"},
+                         "description": "add 一组起始 URL"},
+                "source_id": {"type": "integer", "description": "crawl／drop 指定源"},
+                "locator": {"type": "string", "description": "drop 按源地址删"},
+                "max_pages": {"type": "integer", "description": "本次抓取页数上限（缺省 200）"},
+                "depth": {"type": "integer", "description": "抓取深度（缺省 2）"},
+            },
+            "required": ["op"],
+        },
+    },
     "propose_patch": {
         "description": "生成补丁预览。优先用 old/new 做唯一片段替换（old 必须在文件里恰好出现一次）；也可以给 new_content 整文件重写。",
         "parameters": {

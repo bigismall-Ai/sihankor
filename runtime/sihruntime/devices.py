@@ -16,18 +16,26 @@ from __future__ import annotations
 import ast
 import difflib
 import hashlib
+import html.parser
+import ipaddress
 import json
 import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import deque
+from datetime import datetime, timezone
 from pathlib import Path
 
+from . import search_backends
 from .canon import canonical_json, sha16
 
 # 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
@@ -58,6 +66,14 @@ TASK_WORD_MIN = 3
 FAILURE_EXCERPT_MAX_LINES = 160
 FAILURE_EXCERPT_MAX_CHARS = 12000
 
+# 批 42：出网两件与路径枚举的硬顶。全部是**只读**上界，不换纪元锁表。
+GLOB_LIMIT_DEFAULT = 200
+GLOB_SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__"})
+FETCH_TIMEOUT = 30
+FETCH_MAX_REDIRECTS = 3
+FETCH_MAX_BYTES = 2 * 1024 * 1024
+FETCH_USER_AGENT = "sihankor-webfetch/1.0"
+
 PLATES: dict[str, dict] = {
     "read_file": {
         "sig": "(path, start?, end?) → Text",
@@ -82,6 +98,45 @@ PLATES: dict[str, dict] = {
         "sig": "(pattern, glob) → 命中列表",
         "spec": "在工作目录内按字面找词；只读，不写。",
         "effect": False, "risk": "auto", "timeout": 10,
+    },
+    # 批 42（P0 工具面）：glob／webfetch／websearch 只读；webindex 写索引。
+    # 四件风险档都是 auto：不写工作区、不发不可逆外部动作。
+    "glob": {
+        "sig": "(pattern, base=\".\", limit=200) → 文件清单",
+        "spec": "按路径模式列文件（支持 *／**／?）；结果相对会话工作区，越界即拒；"
+                "默认跳过 .git／node_modules／.venv／__pycache__；路径字典序，"
+                "limit 默认 200，超出标 truncated。只读，不写。",
+        "effect": False, "risk": "auto", "timeout": 15,
+    },
+    "webfetch": {
+        "sig": "(url, format=\"markdown\", max_chars=20000) → 网页正文",
+        "spec": "抓一个 http/https 页面并转正文（markdown＝去 script/style 的朴素文本，"
+                "text＝原文）。SSRF 防护：只许 http/https，DNS 解析后逐 IP 拒私网／"
+                "环回／保留段，重定向逐跳重验（最多 3 次）；超时 30 秒，体积上限 "
+                "2MB，正文按 max_chars 截。返回 url／final_url／status／content／"
+                "truncated／fetched_at／sha16。只读，不写文件。",
+        "effect": False, "risk": "auto", "timeout": 40,
+    },
+    "websearch": {
+        "sig": "(query, k=8, backend?, freshness?) → 搜索结果",
+        "spec": "多后端搜索：默认 local＝查我们自建的 SQLite＋FTS5 索引（用 webindex "
+                "建索引）；也可选 searxng（需 SIH_SEARCH_URL）或 tavily／brave／exa／"
+                "serper（各需对应 API key 环境变量）。选择顺序＝参数 backend > "
+                "SIH_SEARCH_BACKEND > local。结果统一为 {title,url,snippet,score?,"
+                "published?,engine}，最多 k 条；缺配置即报错，不静默返回空。"
+                "SIH_SEARCH_RERANK=1 时再做一次词面／新鲜度重排。只读，不写文件。",
+        "effect": False, "risk": "auto", "timeout": 40,
+    },
+    "webindex": {
+        "sig": "(op, url?, sitemap?, dir?, seed?, source_id?, locator?, max_pages=200, depth=2) → 索引回执",
+        "spec": "自研搜索索引四操作：add 加源（url 单页／sitemap 站点地图／dir 本地"
+                "文档目录／seed 一组 URL）；crawl 对已加源增量抓取（守 robots.txt 与 "
+                "Crawl-delay，单域名串行、间隔≥1 秒，页数上限 200、深度 2、单页 2MB，"
+                "只收 html/plain/markdown，URL 规范化＋同内容 sha16 去重，逐页落 "
+                "crawl_log）；stats 报文档数／词项数／最近更新／占用字节；drop 删源"
+                "（连带文档）。索引默认 ~/.local/share/sih/webindex.sqlite，"
+                "SIH_WEBINDEX_PATH 可覆盖；仓里不存索引文件。",
+        "effect": True, "risk": "auto", "timeout": 300,
     },
     "propose_patch": {
         "sig": "(path, old?, new?, new_content?) → 补丁预览",
@@ -448,6 +503,307 @@ def search(root: Path, pattern: str, glob: str = "*.py") -> dict:
             if (rx.search(line) if rx else pattern in line):
                 hits.append({"path": str(p.relative_to(root)), "line": no, "text": line.strip()})
     return {"pattern": pattern, "count": len(hits), "matches": hits[:20]}
+
+
+# ---------------------------------------------------------------------------
+# 批 42（P0 工具面）：glob —— 按路径模式列文件（不是搜内容）。
+#
+# 与 `search` 的分工：search 找「文件里有什么」，glob 找「有哪些文件」。模式
+# 支持 `*`／`**`／`?`（pathlib 口径）；结果一律相对会话工作区，越界、`..`、
+# 绝对路径全部拒绝。默认跳过 .git／node_modules／.venv／__pycache__，
+# 排序按路径字典序，limit 默认 200（超出即截断并如实标 truncated）。
+# ---------------------------------------------------------------------------
+def glob_paths(root: Path, pattern: str, base: str = ".",
+               limit: int = GLOB_LIMIT_DEFAULT) -> dict:
+    """按路径模式列文件，返回 `{paths:[{path,size,mtime}], truncated, ...}`。"""
+    root = Path(root).resolve()
+    if not isinstance(pattern, str) or not pattern.strip():
+        raise DeviceError("glob 缺 pattern（例如 **/*.py）")
+    pat = pattern.strip()
+    if pat.startswith("/") or pat.startswith("~") or Path(pat).is_absolute():
+        raise DeviceError(f"glob 的 pattern 必须是相对路径：{pattern!r}")
+    if any(part == ".." for part in Path(pat).parts):
+        raise DeviceError(f"glob 的 pattern 不许含 '..'：{pattern!r}")
+    base_dir = _resolve(root, str(base or "."))
+    if not base_dir.is_dir():
+        raise DeviceError(f"glob 的 base 不是目录：{base}")
+    try:
+        cap = int(limit)
+    except (TypeError, ValueError) as exc:
+        raise DeviceError(f"glob 的 limit 必须是整数：{limit!r}") from exc
+    if cap < 1:
+        raise DeviceError(f"glob 的 limit 必须 ≥ 1：{cap}")
+    rows: list[dict] = []
+    try:
+        candidates = base_dir.glob(pat)
+        for p in candidates:
+            if not p.is_file():
+                continue
+            rp = p.resolve()
+            if rp != root and root not in rp.parents:
+                continue
+            rel = rp.relative_to(root)
+            if any(part in GLOB_SKIP_DIRS for part in rel.parts):
+                continue
+            st = rp.stat()
+            rows.append({"path": rel.as_posix(), "size": int(st.st_size),
+                         "mtime": int(st.st_mtime)})
+    except (OSError, ValueError) as exc:
+        raise DeviceError(f"glob 失败：{exc}") from exc
+    rows.sort(key=lambda row: row["path"])
+    truncated = len(rows) > cap
+    rows = rows[:cap]
+    return {"pattern": pat, "base": str(base or "."), "paths": rows,
+            "count": len(rows), "limit": cap, "truncated": truncated}
+
+
+# ---------------------------------------------------------------------------
+# 批 42：webfetch —— 只读抓一个 http(s) 页面。
+#
+# SSRF 防护是**三道**：先查 scheme 只许 http/https；再解析主机名拿 IP（不是看
+# 字符串，防 DNS 把内网名指到公网或反过来）；每个解析结果都必须是全局地址
+# （私网／环回／链路本地／保留段一律拒）。重定向逐跳重验（最多 3 次），不靠
+# urllib 自动跟——自动跟会绕过校验。体积硬顶 2MB，正文再按 max_chars 截。
+# 代理走系统环境（HTTP_PROXY／HTTPS_PROXY 有设就用，没设直连）。
+# ---------------------------------------------------------------------------
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """关掉自动重定向：由 webfetch 自己逐跳校验后再跟。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _default_fetch_transport(url: str, timeout: int) -> dict:
+    """默认出网口：urllib＋系统代理＋不自动重定向。返回 {status, headers, body}。"""
+    req = urllib.request.Request(url, headers={"User-Agent": FETCH_USER_AGENT})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler(), _NoRedirect)
+    try:
+        resp = opener.open(req, timeout=timeout)
+        return {"status": int(getattr(resp, "status", 0) or 0),
+                "headers": dict(resp.headers or {}),
+                "body": resp.read(FETCH_MAX_BYTES + 1)}
+    except urllib.error.HTTPError as exc:
+        return {"status": int(exc.code or 0),
+                "headers": dict(exc.headers or {}),
+                "body": exc.read(FETCH_MAX_BYTES + 1)}
+
+
+def _public_url(url: str) -> str:
+    """scheme＋DNS 解析后的 IP 段校验；不合法即 DeviceError（失败关闭）。"""
+    if not isinstance(url, str) or not url.strip():
+        raise DeviceError("webfetch 缺 url")
+    text = url.strip()
+    parts = urllib.parse.urlsplit(text)
+    if parts.scheme.lower() not in ("http", "https"):
+        raise DeviceError(f"webfetch 只允许 http/https：{text!r}")
+    host = parts.hostname
+    if not host:
+        raise DeviceError(f"webfetch 的 url 没有主机名：{text!r}")
+    port = parts.port or (443 if parts.scheme.lower() == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except (socket.gaierror, UnicodeError) as exc:
+        raise DeviceError(f"webfetch 解析主机失败：{host}") from exc
+    for info in infos:
+        addr = info[4][0]
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError as exc:
+            raise DeviceError(f"webfetch 拿到非法地址：{addr}") from exc
+        if not ip.is_global:
+            raise DeviceError(
+                f"webfetch 拒绝私网／保留地址：{host} → {ip}")
+    return text
+
+
+def _decode_body(body: bytes, headers: dict) -> str:
+    charset = ""
+    content_type = ""
+    for key, value in (headers or {}).items():
+        if str(key).lower() == "content-type":
+            content_type = str(value)
+            break
+    match = re.search(r"charset=([\w.-]+)", content_type, re.I)
+    if match:
+        charset = match.group(1)
+    try:
+        return body.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        return body.decode("utf-8", errors="replace")
+
+
+_BLOCK_TAGS = frozenset({
+    "p", "div", "br", "hr", "tr", "table", "section", "article", "header",
+    "footer", "main", "aside", "nav", "pre", "blockquote", "ul", "ol", "li",
+    "h1", "h2", "h3", "h4", "h5", "h6",
+})
+_SKIP_TAGS = frozenset({"script", "style", "noscript", "template"})
+
+
+class _HTMLToText(html.parser.HTMLParser):
+    """朴素 HTML→文本：去 script/style，块级标签换行，列表项前加 "- "。"""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.chunks: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if tag in _SKIP_TAGS:
+            self._skip += 1
+        elif tag == "li":
+            self.chunks.append("\n- ")
+        elif tag in _BLOCK_TAGS:
+            self.chunks.append("\n")
+
+    def handle_startendtag(self, tag, attrs):
+        if tag.lower() in _BLOCK_TAGS or tag.lower() == "li":
+            self.chunks.append("\n")
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if tag in _SKIP_TAGS:
+            if self._skip:
+                self._skip -= 1
+        elif tag in _BLOCK_TAGS:
+            self.chunks.append("\n")
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.chunks.append(data)
+
+
+def _html_to_text(text: str) -> str:
+    parser = _HTMLToText()
+    try:
+        parser.feed(text)
+        parser.close()
+    except Exception:  # 坏 HTML 不致命：已解析的部分照用
+        pass
+    raw = "".join(parser.chunks)
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in raw.splitlines()]
+    out: list[str] = []
+    for line in lines:
+        if line or (out and out[-1]):
+            out.append(line)
+    return "\n".join(out).strip()
+
+
+def webfetch(root: Path, url: str, format: str = "markdown",
+             max_chars: int = 20000, *, transport=None) -> dict:
+    """抓一个 http(s) 页面，返回 `{url,final_url,status,content,truncated,fetched_at,sha16}`。
+
+    `format`：markdown＝去脚本样式的朴素正文（保留标题／列表／链接文本），
+    text＝原始正文。`transport` 是测试缝（默认走 urllib），模型入参里给不了
+    可调用对象，故不影响生产安全边界。
+    """
+    _ = root  # 统一设备签名：出网不碰工作区
+    if format not in ("markdown", "text"):
+        raise DeviceError(f"webfetch 的 format 只许 markdown/text：{format!r}")
+    try:
+        cap = int(max_chars)
+    except (TypeError, ValueError) as exc:
+        raise DeviceError(f"webfetch 的 max_chars 必须是整数：{max_chars!r}") from exc
+    if cap < 1:
+        raise DeviceError(f"webfetch 的 max_chars 必须 ≥ 1：{cap}")
+    current = _public_url(url)
+    original = current
+    fetched = transport or _default_fetch_transport
+    redirects = 0
+    while True:
+        try:
+            resp = fetched(current, FETCH_TIMEOUT)
+        except DeviceError:
+            raise
+        except Exception as exc:  # 网层错误一律归一成设备错
+            raise DeviceError(f"webfetch 抓取失败：{exc}") from exc
+        status = int(resp.get("status") or 0)
+        headers = dict(resp.get("headers") or {})
+        if status in (301, 302, 303, 307, 308):
+            location = ""
+            for key, value in headers.items():
+                if str(key).lower() == "location":
+                    location = str(value)
+                    break
+            if not location:
+                raise DeviceError(f"webfetch 收到 {status} 重定向但没给 Location")
+            if redirects >= FETCH_MAX_REDIRECTS:
+                raise DeviceError(f"webfetch 重定向超过 {FETCH_MAX_REDIRECTS} 次")
+            current = _public_url(urllib.parse.urljoin(current, location))
+            redirects += 1
+            continue
+        body = bytes(resp.get("body") or b"")
+        break
+    over_bytes = len(body) > FETCH_MAX_BYTES
+    body = body[:FETCH_MAX_BYTES]
+    text = _decode_body(body, headers)
+    content = _html_to_text(text) if format == "markdown" else text
+    truncated = over_bytes
+    if len(content) > cap:
+        content = content[:cap]
+        truncated = True
+    return {"url": original, "final_url": current, "status": status,
+            "content": content, "truncated": truncated,
+            "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "sha16": sha16(content), "bytes": len(body), "format": format}
+
+
+# ---------------------------------------------------------------------------
+# 批 42：websearch —— 多后端（默认 local＝自建索引，外部 API 可选）。
+# 选择顺序：入参 backend > SIH_SEARCH_BACKEND > local；缺配置就明确报错，
+# 绝不静默返回空。后端细节全在 `search_backends`（注册表式，见该文件）。
+# ---------------------------------------------------------------------------
+def websearch(root: Path, query: str, k: int = 8, backend: str | None = None,
+              freshness: str | None = None, *, transport=None) -> dict:
+    """多后端搜索；结果统一成 `{title,url,snippet,published?,engine}`。"""
+    _ = root
+    try:
+        return search_backends.search(query, k=k, backend=backend,
+                                      freshness=freshness, transport=transport)
+    except search_backends.SearchBackendError as exc:
+        raise DeviceError(str(exc)) from exc
+
+
+def webindex(root: Path, op: str, url: str | None = None,
+             sitemap: str | None = None, dir: str | None = None,
+             seed=None, source_id: int | None = None,
+             locator: str | None = None,
+             max_pages: int = 200, depth: int = 2) -> dict:
+    """自研索引的四个操作：add／crawl／stats／drop。
+
+    `dir` 相对路径按会话工作区解析；绝对路径也必须在工作区内（模型不能借
+    索引工具扫全盘）。其余 locator 是 URL，不碰工作区。
+    """
+    from . import webindex as store
+
+    try:
+        if op == "add":
+            local = dir
+            if local:
+                candidate = Path(local)
+                if candidate.is_absolute():
+                    resolved = candidate.resolve()
+                    root_resolved = Path(root).resolve()
+                    if resolved != root_resolved and root_resolved not in resolved.parents:
+                        raise DeviceError(f"webindex 的 dir 越界：{dir}")
+                    local = str(resolved)
+                else:
+                    local = str(_resolve(root, local))
+            return store.add(url=url, sitemap=sitemap, dir=local, seed=seed)
+        if op == "crawl":
+            return store.crawl(source_id=source_id, max_pages=max_pages,
+                               depth=depth)
+        if op == "stats":
+            return store.stats()
+        if op == "drop":
+            return store.drop(source_id=source_id, locator=locator, url=url)
+    except DeviceError:
+        raise
+    except store.WebIndexError as exc:
+        raise DeviceError(str(exc)) from exc
+    raise DeviceError(
+        f"webindex 的 op 只许 add／crawl／stats／drop：{op!r}")
 
 
 def _target_text(root: Path, path: str, new_content: str | None,
@@ -2351,6 +2707,10 @@ IMPL = {
     "dump": dump,
     "expand": expand,
     "search": search,
+    "glob": glob_paths,
+    "webfetch": webfetch,
+    "websearch": websearch,
+    "webindex": webindex,
     "propose_patch": propose_patch,
     "apply_patch": apply_patch,
     "run_tests": run_tests,

@@ -432,6 +432,24 @@ class Gateway:
                     "truncated": result.get("truncated", False)}
         if tool == "search":
             return {"pattern": result["pattern"], "count": result["count"]}
+        if tool == "glob":
+            return {"pattern": result.get("pattern"), "count": result.get("count"),
+                    "truncated": bool(result.get("truncated"))}
+        # 批 42：出网两件的账本摘要必须带 url／status／sha16——事后能按账
+        # 复核「抓的是哪一页、成没成、内容指纹是多少」。
+        if tool == "webfetch":
+            return {"url": result.get("final_url") or result.get("url"),
+                    "status": result.get("status"),
+                    "sha16": result.get("sha16"),
+                    "truncated": bool(result.get("truncated"))}
+        if tool == "websearch":
+            rows = result.get("results") or []
+            urls = [str(row.get("url") or "") for row in rows]
+            return {"url": urls[0] if urls else "",
+                    "status": result.get("status", "ok"),
+                    "sha16": sha16(canonical_json(rows)),
+                    "backend": result.get("backend"),
+                    "count": result.get("count", len(rows))}
         if tool == "propose_patch":
             return {"path": result["path"], "kind": result.get("kind"),
                     "changed": result["changed"],
