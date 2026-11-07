@@ -102,3 +102,17 @@ expression = "invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)"
 gloss = "每次动手，账本里必有一条对应记录。"
 derived_from = ["ONT-22"]
 axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-15"
+semantic_label = "执行面自述"
+expression = "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))"
+gloss = "每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。"
+axiom_context = ["AX-HASH", "AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-16"
+semantic_label = "纪元分表"
+expression = "epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))"
+gloss = "改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。"
+axiom_context = ["AX-HASH"]

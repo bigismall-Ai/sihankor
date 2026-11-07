@@ -23,7 +23,7 @@ import tempfile
 from collections import deque
 from pathlib import Path
 
-from .canon import sha16
+from .canon import canonical_json, sha16
 
 # 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
 # 行段拿回来；但取回不许成为绕过上下文预算的后门（CTX-22 展开计费），所以单次
@@ -146,6 +146,29 @@ PLATES: dict[str, dict] = {
 }
 
 TEST_PATTERN = "test_*.py"
+
+
+# ---------------------------------------------------------------------------
+# 批 23（执行层 v1）：铭牌表与纪元指纹。
+#
+# 只做两个**纯函数**，铭牌值一个不动（E-FINAL V2／§三 devices 行）。
+# 口径：
+#   plate_table()       = {tool: {effect, risk}} 全表（只取被审的两格）
+#   plate_table_sha16() = sha16(canonical_json(plate_table()))
+# 改 spec／timeout／store 不换纪元（它们不进分母）；改 effect／risk 一行即换。
+# ---------------------------------------------------------------------------
+PLATE_AUDIT_FIELDS = ("effect", "risk")
+
+
+def plate_table() -> dict[str, dict]:
+    """被审铭牌面：每个工具的 effect／risk 两格（排序交给 canonical_json）。"""
+    return {tool: {k: plate[k] for k in PLATE_AUDIT_FIELDS}
+            for tool, plate in PLATES.items()}
+
+
+def plate_table_sha16() -> str:
+    """铭牌表指纹：纪元名 `exec@2:<这个>` 的后半段。"""
+    return sha16(canonical_json(plate_table()))
 
 
 class DeviceError(Exception):

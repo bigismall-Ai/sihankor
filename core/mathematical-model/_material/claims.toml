@@ -1172,3 +1172,19 @@ terms = ["上下文"]
 disposition = "derived"
 derived_to = ["CTX-21"]
 note = "出处：批 8 法层（读数留段，案源 R3-FINAL §二）；缺段只记仪表缺口，不当成「读了没命中」，见 py/witness/CTX-21.toml。"
+
+[[claim]]
+id = "M-168"
+text = "每次动手前，执行方要在账上自报当时那张铭牌的写法；事后不许拿今天的表反推。"
+terms = ["代理", "载荷指纹"]
+disposition = "derived"
+derived_to = ["AGT-15"]
+note = "出处：批 24 法层（执行面自述，案源 E-LAW-DRAFT.toml）；封口式 sealed 与调用义务见 py/witness/AGT-15.toml。"
+
+[[claim]]
+id = "M-169"
+text = "铭牌表改一行就换一个纪元，不同纪元的报告不许合成一个数；锁表自身也要对上自己的哈希。"
+terms = ["代理", "版本"]
+disposition = "derived"
+derived_to = ["AGT-16"]
+note = "出处：批 24 法层（纪元分表，案源 E-LAW-DRAFT.toml）；纪元构造与锁表自证见 py/witness/AGT-16.toml。"

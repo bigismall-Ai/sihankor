@@ -1,0 +1,2324 @@
+{
+  "created_at": "2026-11-07T15:14:50+0800",
+  "epoch": "exec@0",
+  "plate_table": {
+    "apply_patch": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "declare_unknown": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "dump": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "expand": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_branch": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "git_commit": {
+      "effect": true,
+      "risk": "packet"
+    },
+    "git_diff": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_rollback": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "git_status": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_tree": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "preflight": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "propose_patch": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "read_file": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "report_verdict": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "run_tests": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "search": {
+      "effect": false,
+      "risk": "auto"
+    }
+  },
+  "sessions": {
+    "s006bdf5d3b": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "dc15fd836ce512e31fc371a3f13bc52e4cc12306a83288cc27c39c684f325df6",
+      "terminal": "failed"
+    },
+    "s01d817d200": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "f1fae58e0594f9d54975d793ce47b9fca3b67817e8daf1c79287656982637877",
+      "terminal": "failed"
+    },
+    "s048950ab08": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "034e444745c030554373628a74a9c625f922f44be6f1da8db4e4a24200f61d5f",
+      "terminal": "failed"
+    },
+    "s05bbe29965": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "34ec79b2357a39067a4e41e149df4a75b12c420d14cf53148007dd420f5d44ce",
+      "terminal": "failed"
+    },
+    "s05df5f9757": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "4ff983e457bdcad1295b0e12108311ccf8070f3fd68bd2ad232598c72fe235ef",
+      "terminal": "none"
+    },
+    "s06254234a4": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "07aef0d724afb6f15339512b692dc5e7bbd27f318604191786eb3744b3f2c77b",
+      "terminal": "none"
+    },
+    "s0802b4b836": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "8e12e96c6f043d324db9920a9e8fcf8f07e2211c64715ff6647134b6e71c8197",
+      "terminal": "none"
+    },
+    "s086bc1bd07": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "0eefe256cf64408ed4ad6169968e83ab2149168adfc9d0d2b310cf029bc2fcf9",
+      "terminal": "failed"
+    },
+    "s097820f75d": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "5e4e3bf37a0dfd86c36994b0fc7fcd9051d755927efd92abed63eb64ffe396c4",
+      "terminal": "failed"
+    },
+    "s09f1423b99": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "f4026f35ab5eb3ec36eb5678867cc9b1a7e9031584ccd01c95cfa53cc1e0f687",
+      "terminal": "failed"
+    },
+    "s0b24978414": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "c69f33e8441f375fc210302d8c60902d085a0c604c95e7d2f5f40d914b9d9b05",
+      "terminal": "failed"
+    },
+    "s0c3a8ffb1d": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "fe0b36fbf45950681ab8bacc991b69f06ef097bf419fd4f9306a9fd2e107b32d",
+      "terminal": "none"
+    },
+    "s0cec4535a2": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "2bba328559222e5f655924af40ba51269afd1c7bf7740b17b9be4ff9185525bd",
+      "terminal": "failed"
+    },
+    "s0d15ae8161": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "3c4e809ce1516380579c01d6de9d44d83fe7d8529a7e96f0f7d2865f3775e385",
+      "terminal": "completed"
+    },
+    "s0df9756689": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "1357dc6809b2858d65f8cc070fe0716db4eabd578a16bfba15cf299de1bb54ee",
+      "terminal": "none"
+    },
+    "s0f29590d41": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "de6ef6d1afe0e04a4c2a343624fc938ef18f100620e24c019ef720c0de7b85e0",
+      "terminal": "completed"
+    },
+    "s10d71be85b": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "3cc461a0373c3fb6da1b679c796167bfb62188adce4d91aa802d0b0a7bc4b771",
+      "terminal": "failed"
+    },
+    "s1131982420": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "1a63c55e53fd30c63ef9b1bf559de308d75c9db1d077f6327851184e23310779",
+      "terminal": "failed"
+    },
+    "s120cb843d5": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "966c3a373871ada677b9bee8c870c5e08cdc995b5dd665ad2cd1ad73638692a8",
+      "terminal": "failed"
+    },
+    "s124b831ef3": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "7f229b39665af4c90a49286533d44de7f30fc23d4831adcdee848cd143afaf2c",
+      "terminal": "completed"
+    },
+    "s1418f4cb77": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 3
+      },
+      "calls": 4,
+      "ledger_sha256": "549d5e04fcd6cd2c9567c076fcb6cc34bf538d81d14772701328759db8b198de",
+      "terminal": "failed"
+    },
+    "s14f071847c": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "5f28041748816eaffc9211287deb3194398d952dcecb48c0ce74aca4047ecf66",
+      "terminal": "failed"
+    },
+    "s1747c00ade": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 4
+      },
+      "calls": 6,
+      "ledger_sha256": "b9a48cbc976f5a15fa4f767360e8a86cfc6be944bbb25432b3fb806a497056af",
+      "terminal": "none"
+    },
+    "s17870c1d13": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "3efd232b9c779f73e585efe0e522b2a668f113059a50dfd42b4020f3f28f5583",
+      "terminal": "none"
+    },
+    "s17c5cb07b1": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "139d339d540b69ea86c09f99eda876b2d4b3a6a466d2ed72b08dff154cbd1e4c",
+      "terminal": "none"
+    },
+    "s18f4700bf7": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "d1216e96958f02e49304c460137be3ec8f6a6dda991e589d68a5717a981358ec",
+      "terminal": "none"
+    },
+    "s190b1fbdb9": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "4ef7c640e9f51939189919be52d3dee5aa86f12c2a75f3c565139b91703a2df3",
+      "terminal": "failed"
+    },
+    "s192bd33eb7": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "fe0c09b78fde33cadf1b644dde436650e2c1e836707f072b51b7eff45ef0ba2e",
+      "terminal": "none"
+    },
+    "s195bd2d421": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "6ec5cfd220eb491aef498bc959864494d89ca264d3343778a4ef0c239e41394a",
+      "terminal": "failed"
+    },
+    "s19fa371239": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "4565be97013bc12d698fbd95a4ddef0c1fa327fb3d127b0f59f53b0b46db5150",
+      "terminal": "failed"
+    },
+    "s1c370664eb": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "86a77aadae346648a695b42c90379d55d48710f02036e09d91295191b8c6c422",
+      "terminal": "failed"
+    },
+    "s1f6ff533a9": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "54887aa871c342553b7472bc73d5ef2c6b992518ce528af26a00f3e8363d89dd",
+      "terminal": "none"
+    },
+    "s236c35dd85": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "5d419cd9d7382a9b035c03cfd8e52f679fafa3759022131a413bea2a4e026e15",
+      "terminal": "completed"
+    },
+    "s27695a0d9a": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "683e7427661bcb3a4e2e37f19428df1da6082d6ea4656005915d1b2677784598",
+      "terminal": "failed"
+    },
+    "s28b6cab1cc": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "17f7ea0866a4b607c64889eead77de97919bf814a7bfd54b7b6a54377cfdd937",
+      "terminal": "failed"
+    },
+    "s290f1bc040": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "791cb4aca49d33fe63aad540cb9459747bded3c497128f52caf8b06fb47364fd",
+      "terminal": "completed"
+    },
+    "s2987a9d44b": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 3,
+      "ledger_sha256": "2ac69ab5974851cec6892f78fe704219632ec1cb51392daa2d696c16ff3dd151",
+      "terminal": "none"
+    },
+    "s29c7db68ca": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "2f3e761dc143db34623bfd3a2ef163b9e7eeb5f31d2208da84f92f0f8437d414",
+      "terminal": "none"
+    },
+    "s2a2ef410e3": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "9abcffed70884630c34a0761e78e112da791423cbe309c19e089f03a2df9fbc7",
+      "terminal": "completed"
+    },
+    "s2b341c5f5e": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "79239c8aeb1492af6df92063b527e12d8c1657ca9b5c11cff32d150e2fe87532",
+      "terminal": "none"
+    },
+    "s2c629c292d": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "a3c99accd5d0c192488249ad4152c21e6562c7e7266a8b1be1a1e7be6d37dc3f",
+      "terminal": "failed"
+    },
+    "s2e11ca63c4": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "5e6c922771b6a2a5a9454a458c0b192962fe502ccafe0798caf12c849494171b",
+      "terminal": "none"
+    },
+    "s2f21adc412": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "522ae71f5119bfe2451231137052f1a465d3c81eeca663baee686de8cc9c5d01",
+      "terminal": "failed"
+    },
+    "s31f37853f6": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "5b8dcb6704dcd2d2927fc4d7ce0c5119817d3140fd7739f3fe4112f482694dec",
+      "terminal": "failed"
+    },
+    "s327bc10485": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "efde5a84f3e83e78fb0d692e0c50dc75d0a29305a0ba1ee2dda941dcd5e7f6b6",
+      "terminal": "none"
+    },
+    "s332fc61160": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "427afc3d6fb635bbd6d94a00354c1495dec939476503bcf157da009c3b317306",
+      "terminal": "failed"
+    },
+    "s3576f65e74": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "01035b58a1e6814bc1ae8e2a5da32b6ef74df4e266cdef7618e2e7f5c3edd116",
+      "terminal": "failed"
+    },
+    "s376ae2bd19": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "9ee2c6a64832693483539cafff7ef21550e1cf3b087d4bdb2fd3f35d2992e436",
+      "terminal": "none"
+    },
+    "s389118c8bb": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "47844211520ddf7f437f8b8eff5676c3d09596407b6030f711f7ea372f263ae5",
+      "terminal": "none"
+    },
+    "s409d79589f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "5ee64b79b0719547d36298e84e00f797b21cb3776fac210a35fe4f0623c2b96a",
+      "terminal": "none"
+    },
+    "s4203372b7f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "5d1186c123976f7b7ac06d5204d8af69a8233f4f248c2aa26340e06eca004c48",
+      "terminal": "none"
+    },
+    "s44a15e2209": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "b9a482aeb0910ba513f5b328c3a1b3507e19718e3b7a55cd970de8c974cbbd7e",
+      "terminal": "failed"
+    },
+    "s456b754e52": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "42db7bb8ee89f1e1a5487c0fbebdef30897947689e94701cc93fb50b2a13b8e0",
+      "terminal": "none"
+    },
+    "s456c934626": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "91723fc4161c4ef1baab256d3a74721ac08bcb76f890b6a82f23e40378953070",
+      "terminal": "failed"
+    },
+    "s463963c5c5": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "fa8b22ada54ec79162fd5c9366b31a2b6edeeeaf2c9012ff64a33b9e9ff0bde6",
+      "terminal": "completed"
+    },
+    "s47d1434207": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "c2653e3f5abc77db16182c486496197fc1f42ec436782288bcc4b59847369e84",
+      "terminal": "failed"
+    },
+    "s4812d6fb2a": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "088d359c99d0591301d93e3de527ae395d35d4c2e35e983a72f4e9683484a7b7",
+      "terminal": "failed"
+    },
+    "s48b440a102": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "f35eacfb0f7ae83e53f965db13e08e8008a6a0acdd6e7253dfabfef038a87536",
+      "terminal": "failed"
+    },
+    "s4aa1678e8d": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "14a12b452325ac3f8fb74e503aba733dd49b84ef2c9a2c7b73a83bbc9b854c71",
+      "terminal": "failed"
+    },
+    "s4b1a7f8b82": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "f496f887c8293f68e5e1391b89f578d9216ef64df81992721eda80f4ae0d3aed",
+      "terminal": "none"
+    },
+    "s4b216e6303": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "7c2600bbb964bb57a55cec2f5c3cfd04c4c13a1b506cec4d4ee1900dffc6b47a",
+      "terminal": "failed"
+    },
+    "s4b85dabda0": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "4fc8e5f565f1e342d444dc3aff1ca5293ab4cd48ed37b8d48f9133b123120df1",
+      "terminal": "none"
+    },
+    "s4c0ade3865": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "ee43fb9282bbe545edb1ca69dce42f157a27c570ad6d184afc2adf45ebc23c0b",
+      "terminal": "failed"
+    },
+    "s4c74365a2b": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "11b98ba8e14e6e602e8ebd29f59f97539746faf7bee68488f0d8ba649d6f9a76",
+      "terminal": "none"
+    },
+    "s4e0065d0c6": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "d2012c82f49e6b4a52e5051e8f70d6e9d1de74413e3b8b88861f35c126a7ffe4",
+      "terminal": "none"
+    },
+    "s4e00dc1993": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "084a3d7478bc75d72b70accf8ca32a60016bdd0e2739ee891f0a9ea7946492d1",
+      "terminal": "failed"
+    },
+    "s4fe3d93f50": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 1
+      },
+      "calls": 4,
+      "ledger_sha256": "3472eebbf3ae595f5bb3eb67735999f3a2c4f6627459ca6d4faab6238a86852f",
+      "terminal": "none"
+    },
+    "s50f5039e2b": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "4e57805e9fedc94aebfeb7db684c26b98887fd25838f07290882380d32d04c7e",
+      "terminal": "none"
+    },
+    "s521c64aabd": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "05e604837a50060e5a01b8bee5b802545c670245fac9328109bcd796f6b50e79",
+      "terminal": "none"
+    },
+    "s5304fb2862": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "c4595a0d0210aa69b3d36bfe62c88700908ad834a8710645189b76f947db6e61",
+      "terminal": "failed"
+    },
+    "s53129ccd1f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "9140a2d398b99ae76f1349b0176dbd259bc45de8a539ecad6621893275e1d22b",
+      "terminal": "none"
+    },
+    "s535de01b0f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "2b063c6182a584e5622ced05ad209ea7d3b946b3d5a2e6daf5523c039d8e08d6",
+      "terminal": "completed"
+    },
+    "s548a3c6eb2": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "9daaec670d407c502a50c1d61381f7c2c7640a95041baaa9aef10066326e8718",
+      "terminal": "completed"
+    },
+    "s54f9ebb4d1": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "6fda3f175071605ef49cf83c6457843236bbf11fc329540843a2bf03b5fd3303",
+      "terminal": "failed"
+    },
+    "s56ebe66d8f": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "9c83c042187e5dab17fcf4ff97c80e1ad700c3297cf6458f67c03238815bd428",
+      "terminal": "failed"
+    },
+    "s57af943361": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "597a31c1688108bda6a5c9629da189eb49bbb8a5f288793d759146d97daf6cb9",
+      "terminal": "failed"
+    },
+    "s57be37c5e6": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "c841142082963a7ced3174fc1cbaf99b44417ea54cf76bfccab3411618ec019d",
+      "terminal": "failed"
+    },
+    "s57f45ca372": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "6c3f944748ae0f0064a6cd7bd193839733282c03ced8afef17824ffd24e8906c",
+      "terminal": "none"
+    },
+    "s581da32c65": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "c36160f07aab0f2f401e436018d5cc72ebd997a66e7b1a8ca58c78a9a88d64d7",
+      "terminal": "none"
+    },
+    "s5871b6e4b6": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 3
+      },
+      "calls": 4,
+      "ledger_sha256": "2ee519f61f448fc332ed9254470afdda4f8dbc441ae268b377e2bed01ccbd847",
+      "terminal": "failed"
+    },
+    "s5a10d70141": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "024ca4fe79fd61d954eded1cf955526d316035936c359bc45e907fe1107b051a",
+      "terminal": "none"
+    },
+    "s5afbbbc4a4": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "be77ba60efa74cf36614f12c57bb3d80f47bfebcb024cdd85f3b455ed4783d33",
+      "terminal": "failed"
+    },
+    "s5e8e666376": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "fab54a956316e368d7d8d1c8b0ca260c79a381c9caf1932b7e7a67b30ba3414c",
+      "terminal": "none"
+    },
+    "s61783fe52b": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "ca698925a90ba40cfc9a3ec61d719fced15d6034d9b832bfd2eb99c66ad1199a",
+      "terminal": "failed"
+    },
+    "s6403d443e1": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "7819683a9720370c5ba17f80720eefe87d0c6ce1795286b38f6b36a2efb2a3c0",
+      "terminal": "none"
+    },
+    "s6846977208": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "04e5de3a0b5a28aa7dbb48b17ddc3085e2b9bbd1461ca01eb34e0934a7c50fb2",
+      "terminal": "completed"
+    },
+    "s6ae3418679": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "65bbf44b7f34bd0b9ed5251ae9bc1f34caba6fea472133b1e882d3a85415574c",
+      "terminal": "failed"
+    },
+    "s6ca4226678": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "022aa9c6266397cf7fa87fabdf7b3f709ad953d348b8780103f15f63d813b476",
+      "terminal": "none"
+    },
+    "s6e73ef446e": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "21c96eaca05a994d9daaae89e75d52aa69dba4307e9f1bb4506afbb3c7eb869b",
+      "terminal": "none"
+    },
+    "s718b49a62e": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "a288b3904ce43785e2f5405c238a52907ba6b6f6ee3745c4517af1f29cc5f019",
+      "terminal": "failed"
+    },
+    "s747292be5e": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "b45715ff066b0e70e89e5b0b6138b8bcb710f02bbc6fc1d73404b96f18dae249",
+      "terminal": "failed"
+    },
+    "s7533e22822": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "64706556433e7fff7731deac63a0fcaeec8529406898016a3ee22b52a9bcf135",
+      "terminal": "none"
+    },
+    "s75e127a78b": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "c67c5d19c4e77c5491d42219e3f85c6e9986f8aed09b788496561d6df74fc812",
+      "terminal": "none"
+    },
+    "s761865f6ed": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "2e5966419aeb1b0a3d7f0f82bd13ff2a2be7583815de50e7902e17d5c49c81a6",
+      "terminal": "none"
+    },
+    "s766b6fa160": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "1d303427bbce551cb2453453e3c7948e295f632e9c0e166d8a7b21dcda4e91a6",
+      "terminal": "failed"
+    },
+    "s76f403d571": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "1a5323bb3f2ae30247ed1768423ffb4ee0bac41d766b87566134e18f14b84f5a",
+      "terminal": "none"
+    },
+    "s770b94041c": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "34f8df36f1d8b4833b53a3155d7042fa27b6e2e3853907b51a568641b972374c",
+      "terminal": "none"
+    },
+    "s786bc4cde9": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "de56249c886b9bb2895d10c67c43166e21feb13a73ec4af5458feb11aabb375f",
+      "terminal": "failed"
+    },
+    "s788a15b272": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "b358dde2936f410e52e63d54c899022d8eaef2513092e57e20702e79c60cc27f",
+      "terminal": "none"
+    },
+    "s79237364cd": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 1
+      },
+      "calls": 5,
+      "ledger_sha256": "19f7a78e0e2a5748254262c004d0ba66f869053f1b395bfd8f07c22f9d1f70dd",
+      "terminal": "completed"
+    },
+    "s79ec9977e1": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "a7c0dc6b569b029f19a8456cd52ce0294efd7f4735856985437bde7e5564b989",
+      "terminal": "none"
+    },
+    "s7a12f1d82b": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "bb193976b0d17636783f1a5e5b33675e7b46546ff9ad7c70e09deb6202c1c23d",
+      "terminal": "none"
+    },
+    "s7b02a559fc": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "283cc4f4141b3c72a92db2770a36560288ddbcba00aae377feedaf74206999a6",
+      "terminal": "failed"
+    },
+    "s7bafb9c8c9": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "e4ea26cab006d54b893104ff774c7c1c0cf01b08f98771b339ca1605c78fe046",
+      "terminal": "none"
+    },
+    "s7cf9d55a70": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "64f710b212b04562fcc42155cf297d98a436889fabdfd32c36f39ab38ad6b2f5",
+      "terminal": "failed"
+    },
+    "s7db897f6c2": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "1a611313647d5beb897369e3bddb8d1d70d84ba1b98c77115ca91dcb7528e1b3",
+      "terminal": "failed"
+    },
+    "s7dda861e2e": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "49b3e576266f5f81ab0a8caed033b06137db56635b535e7a5d94766fd5dcd75b",
+      "terminal": "failed"
+    },
+    "s7ea01ea3f7": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "119c27bad2610e5ef007c5b5d0cd64da7d988297c9440692a03e5879339da312",
+      "terminal": "none"
+    },
+    "s7eae91069e": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "29d481c21d5395ab4622140d7f478f9374d65ae79d37b64e2e9b0e5e8358c7de",
+      "terminal": "failed"
+    },
+    "s809ab053ef": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "9e9f14b2b8c3d9be79a916a4ecdea36f774f927aad4d1bd678e5c67782d55e61",
+      "terminal": "failed"
+    },
+    "s8292ce1b0f": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "a3c3dff8a7a9b5fe15c9ad150b447059732f41e1b3b76abf3975e51edf6699ce",
+      "terminal": "failed"
+    },
+    "s83b7581637": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "56e5c9584bd726b86744f7f0115bca42548074d9d875f8b152142a4a33e68e74",
+      "terminal": "failed"
+    },
+    "s8470978f46": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "fb841ee00e76deb695e6eaec08f6a49e41523d82922a416b00336a08b00718a6",
+      "terminal": "failed"
+    },
+    "s850e02f36d": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 3
+      },
+      "calls": 4,
+      "ledger_sha256": "fb096040db9e9ef043b25b03f537a0a71e7dc850fbc2ac6a56c0c105ed6e6e08",
+      "terminal": "failed"
+    },
+    "s8530c483dc": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "48536852bcaf243dfd545c4f16452fb65172be9c0e0d83a0ade1c89251de015b",
+      "terminal": "completed"
+    },
+    "s85a73200b3": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "d6c67c43f92c1628c5ab8992de45b96c5dcf478d157101deaee38432ec2fe7d8",
+      "terminal": "failed"
+    },
+    "s85dedbf2bd": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "defdb838b4124f948e06afd9bad2945af505aaf2625024256accd36b1492f7be",
+      "terminal": "failed"
+    },
+    "s869f5ef925": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "2d0e0bd38a9ec739bd765301259e7ddc46a1709d917a5cba3f8f76583e916781",
+      "terminal": "none"
+    },
+    "s875612a1f7": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "3ea079052de0b0a153be46e47d4017f59f78bc806acb2fc4d30d40a0a23ba42b",
+      "terminal": "failed"
+    },
+    "s8785014ebb": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 3
+      },
+      "calls": 4,
+      "ledger_sha256": "ce54af494f5470201646988dfc9ff2bcbe55660be42fc94df7cb23276254fed9",
+      "terminal": "failed"
+    },
+    "s8818baec95": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "7b2dd8c641685768c830736b5c9716d26795de832bdb2fc553f6779c84ee107a",
+      "terminal": "none"
+    },
+    "s89274905bc": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "f09bdd43f2fe91596dc770af7624bf485d4154a70ee2de9b7ee28bff5e817d3e",
+      "terminal": "failed"
+    },
+    "s8ba872d48d": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "14d994e956ba5056fbf772e16cdd0cba4cc5d2fc161df579d0642b1cb22f325c",
+      "terminal": "none"
+    },
+    "s8ba8fb5ed2": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "9fbade2f1a4d79ed3d6a12994d7aa4fd323a2a0e1adf0945a7ba04ca53477dbf",
+      "terminal": "failed"
+    },
+    "s8d004ff2cf": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "97bbb225c14cfa7db0cbf61cca2ab9c1074481119b15834272d48a43e084d961",
+      "terminal": "failed"
+    },
+    "s8d7e7145f2": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "0c99477a9901777e48e6070154cd05a5dfb0580747c80c9bf2d557346b113da9",
+      "terminal": "failed"
+    },
+    "s8f702c4472": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "0015b8ba98d64219f399212724d031029de2861ab4db0a3f865b616c85c7d151",
+      "terminal": "failed"
+    },
+    "s9002c0d226": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "f29d56394c5659fafa1ed8a6b11b6ade2cfe69722d034ab7a7b8ee11f3222692",
+      "terminal": "none"
+    },
+    "s91c7dcdcc0": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "59bb0d7bd6344283b6cc932a441ca97097a414ff749cff9d17fa922398410862",
+      "terminal": "failed"
+    },
+    "s91dade71d4": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "fef3f844742c41a2bde7646ae96efeb1aedfdf8b90555a1ff41549233ef7312a",
+      "terminal": "none"
+    },
+    "s936f62480f": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "cdd7ee749179ae644a330ca25ca54ec90ea1ba9773988cfa44f0c69a67eaa49f",
+      "terminal": "failed"
+    },
+    "s95394a91e8": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "ce38efe6ce3d0bc8536d93515360d7dc5d9f45bec85db453eb7387aa4d6b75f1",
+      "terminal": "failed"
+    },
+    "s95a66821f6": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "37f3d5070c6aea6b2baa08c3d66b27054153474d00f6502e43c919795f8b59be",
+      "terminal": "none"
+    },
+    "s9885f5329b": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "786dd664ec57cef835f4271dd36c51b5de4fa793847ba978470f468f5e383039",
+      "terminal": "failed"
+    },
+    "s98e325471f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "49858faf47137ac8b345067693026c355ff90f002cf947ba7a35e9757ca54d60",
+      "terminal": "completed"
+    },
+    "s9a106ef6ac": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "661902bfb4b24e665b01f3e68c62b8b9c7558d3dcbc454899d75a1cd39b93e72",
+      "terminal": "failed"
+    },
+    "s9afc041e41": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "2cf1b8e852b23f2af783d918c1bd4c801dda359536887c24b1a84aeed4a1811c",
+      "terminal": "failed"
+    },
+    "s9b89ea806d": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "57213270924574a9b6fc450d930b89c6f7a40fe65761dd8a026e86b6d25ffcaf",
+      "terminal": "none"
+    },
+    "s9cb38dc703": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "829ba8e1b1ec950cdd1bd22f2ccd2fb9721b9fcf83a3bdcb71826115e3ea5584",
+      "terminal": "none"
+    },
+    "s9d4f3ed764": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "5cf4bcb57b0b371bcffab411e3f733d3241b9edb00ba7ee6dff0e7345f78f1b1",
+      "terminal": "failed"
+    },
+    "s9f0e91cdd5": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "a7089044b919feb7c4c6b11e6d9aaf2d334cc7430b04f8e91a87873974c3da05",
+      "terminal": "none"
+    },
+    "sa04c7f1683": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "2a84ececce853766f8e0845e809d6b29e39429e076d245bb10416ba491b2cab0",
+      "terminal": "completed"
+    },
+    "sa0ea08d16a": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "e7bd4bde0298f201cb4bdacb3f241a50af8f7b9a28d44e029ff881d04f997107",
+      "terminal": "none"
+    },
+    "sa0f646b3e9": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "0227e0b8ffbc42ebed20fed9261bf9590432cc6e1e8fe06d7413ce5325809202",
+      "terminal": "failed"
+    },
+    "sa3d638e63f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "7ff5aced80bbd3f5be37861933d054b7094fb37f1a9972570e2c12d5ef9d73a9",
+      "terminal": "none"
+    },
+    "sa516d9b65f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "54e444d715db372494d9ed0ea1f0d69d4766ee88f024c8f7fdb2c593a2c5a6a9",
+      "terminal": "none"
+    },
+    "sa782633008": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 3
+      },
+      "calls": 4,
+      "ledger_sha256": "a1cf510f03141455440213d43dc6bc455bc6be1adbc623555d2f211906e8b7c5",
+      "terminal": "failed"
+    },
+    "sa871c28f84": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "e295853425135e7aa0257ee784523499f39118229a31519f669826e20066ae53",
+      "terminal": "failed"
+    },
+    "sa99558a851": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 1
+      },
+      "calls": 2,
+      "ledger_sha256": "1ea160bf30a2cd4ce218c900e38e8e317660ae2b490ad01ae1272f492b3d9004",
+      "terminal": "failed"
+    },
+    "saa02491815": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 1
+      },
+      "calls": 2,
+      "ledger_sha256": "1f4fd54f30c922a28ee4327f5a2c5ea8e71fbfa02ac25f669d640a7c64e603c8",
+      "terminal": "failed"
+    },
+    "sac63e1af3d": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "e5eda2f66b9d14f70c54b3005375cd3e017c4d7108b16ff82009c9b0641b1ff3",
+      "terminal": "none"
+    },
+    "sad4ed441df": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "43da9620ac4eaa7eba6a6716a1eecf072c5b33d61c0b8370c5e9c5b9be6c013b",
+      "terminal": "none"
+    },
+    "sad54d5bcc4": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "eae696c13f7094384749f3b4ea42efabc9fb84a27417950e7f04ac6b992d26cc",
+      "terminal": "failed"
+    },
+    "saf046dfa1f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "58f3c52f2acea87bd3de9b3c04b40d6bb3bd09781e5c10e3f4ba683a756e2beb",
+      "terminal": "none"
+    },
+    "saf224d3f59": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "f598ba2ad0d9f68e537ef7330c4c894612f3feefe9e57ec5585a20245676120f",
+      "terminal": "failed"
+    },
+    "saf9e96e270": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 3,
+      "ledger_sha256": "85930d565218e1559e33c9ce05c31bcf904f0e56774bc185cf867202468fceec",
+      "terminal": "none"
+    },
+    "sb0b774c586": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "6d49e5258b3c3dacdcf29d03b391fe50a8cae97a9df3f5477e59eccfebbf809c",
+      "terminal": "none"
+    },
+    "sb100b17875": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "6bf4423b3fe39c8fd7d4b1a6e76987cf3cb6c1087b21229c314768adf11f9177",
+      "terminal": "failed"
+    },
+    "sb1161fcf1c": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "8d0073feb2e5de961ace1e94f59164b4afe8065cec30ebc646b4e9d39d32079f",
+      "terminal": "failed"
+    },
+    "sb1752c5be9": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "a29c3c7ab77f9749dda6662638d035334cd8cb4ecc20e917ea1b7606702f1415",
+      "terminal": "failed"
+    },
+    "sb28a4c2e68": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "run_tests": 3
+      },
+      "calls": 4,
+      "ledger_sha256": "99d77adae5f3936b1e59abde71b2abea910147eb0e82add0229e937a3635032d",
+      "terminal": "failed"
+    },
+    "sb32a6fef75": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "2bae7f0edde5d05a76c4f1aa4e1e0b397e95fb6daedb0221b2795580f1b675f7",
+      "terminal": "failed"
+    },
+    "sb40056552a": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "88aad4f4806f09142b15fd9b2bdbe372b1d974a824b479bbe3d3ac14e8145e5d",
+      "terminal": "failed"
+    },
+    "sb538a63cda": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "f6ac56fa940a51d1c15d813afa140394b0cd2143cc7ff887cd6cc9b51bfa9d9e",
+      "terminal": "none"
+    },
+    "sb550355e23": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "bdeb52d7b2ec11bbcc59c393a07efdefb85400fd7fc3e2df31f3fed614e4b682",
+      "terminal": "failed"
+    },
+    "sb657c1fd0c": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "e8d35706b15d5aee92537f0d351e2e240af1b286aeb4232b3453a195983bad8d",
+      "terminal": "failed"
+    },
+    "sb8ae51de48": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "cbd900f326919c3578f25fa1f56bf95b070ed56cb9b144491fde00ceca346ecd",
+      "terminal": "failed"
+    },
+    "sba481dacf5": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "1e8fe598bed6af25037dec289907427462f5e275851330d1cbe41887d303b33d",
+      "terminal": "completed"
+    },
+    "sbaba3e6e8c": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "aa17350c4b6ff132a3250d07bbba30552eb9970c1dfbafeb711e8793f1c9b50b",
+      "terminal": "none"
+    },
+    "sbbefd7b4fc": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "c01a1583a0e6de79aba818ac814de3ab73b084e06cbc78da229d05d84f2bcebb",
+      "terminal": "failed"
+    },
+    "sbe19a9a678": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "ad515f40a17e738ad29bd89be7334a2451641b2badbd9dcb0f20ba6ffa24c552",
+      "terminal": "failed"
+    },
+    "sc0b698caf3": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "51510f031f3408407bccc05a6274e22ab0ad45bf0bd65a99eb7be1be1e206a8c",
+      "terminal": "failed"
+    },
+    "sc0f9c7b07c": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "fac89c1dd1e6591af583d7c2486985b1373dafb37cdef21daa9152b87011185a",
+      "terminal": "none"
+    },
+    "sc123efcf70": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "67fc459696179c7c4b9c7e6543b27ab12e031a441cd1c030428ad56e62ad87c1",
+      "terminal": "none"
+    },
+    "sc204608253": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "0c497b4586b2983a623cabbffee340ef5441d9005acac84313cadbe77a0ffc22",
+      "terminal": "failed"
+    },
+    "sc25856426d": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "7b9b3f0ba74fb27225687dde6baa5b94cf956d23bb8ff11f7884eb64f29d7cbb",
+      "terminal": "failed"
+    },
+    "sc2a8c1fe6a": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "cf92912ed65f26a03fb8f05f576e023fb85da81e22e656ca33f2bc75ce70957a",
+      "terminal": "failed"
+    },
+    "sc2e78431f3": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "198071f01dd1c66d4fb85ab6eed0e1f2075deac178a065372f41374d927b9cdd",
+      "terminal": "none"
+    },
+    "sc2f3a31c8f": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "fc59c8f1e68dd9f1ee7bb6c8a4cfbbc4f8358494c3b9350f7bfe94751d92ca8a",
+      "terminal": "none"
+    },
+    "sc332fed802": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "72b723d090d6afdcdeac87b91b475bca8823cf5c64d274f66dfbdfc259715b79",
+      "terminal": "none"
+    },
+    "sc42af9a4b0": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "e7a038ac214e533adc36ecc2699eb405ff505ec649c6225dc5dab96b00b2e9d7",
+      "terminal": "none"
+    },
+    "sc4796b772b": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "5fb9dfa5f3f23ccbe366a776f4f4308f7ce75ba8fddbf709965012e6538c0129",
+      "terminal": "failed"
+    },
+    "sc5105b22f6": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "756fd3350020751fa44e428a918143f7fee905a507330e07786187e9abc1c870",
+      "terminal": "none"
+    },
+    "sc56ee4059b": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "437cd99aa85f8a0bbcb9d3a02356fbcb9025717e55fccaf6201b16ce7f084d0d",
+      "terminal": "failed"
+    },
+    "sc5df894df1": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "6dbaa92f4d0b0c638cb374136faada7c1ed9a0a75d3f9ab39d9f876cbf97bb80",
+      "terminal": "failed"
+    },
+    "sc81d81563e": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 3,
+      "ledger_sha256": "3f196e850ea47894f7ae44b892612b0b10a05581b8bf6dd3080efeea644b25ef",
+      "terminal": "none"
+    },
+    "sc8444ed962": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "acc50d3df538f19b50affcc9a49da1a83c5682253b96c9033325837a296edda9",
+      "terminal": "failed"
+    },
+    "sc8cd2f69b0": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "7a05bbec2e7c13c49500daf56fa4d102c0f88f1fc66aff00622c6c50302a597d",
+      "terminal": "failed"
+    },
+    "sca4e72ae04": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "9323a47eb5cce8c9a425ad9d50a9d05af399741074fe891757a9d00829f7a43c",
+      "terminal": "none"
+    },
+    "sca55c0c1c4": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "60adac63c3b86e2a0a54b2c9d92b864a1c1cf8c86a1e8ff0b41bf2db45bea399",
+      "terminal": "none"
+    },
+    "scfaae4d1bd": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "7037185171f4909ff4087b703d3f7c353a94eae75a971487ae0ba0e7bbc195b3",
+      "terminal": "none"
+    },
+    "sd01e777d70": {
+      "arm": "C",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 4,
+      "ledger_sha256": "d86ab9f3e83633a08e8880a11127a69bee970b4e7247c1dab302def4326cdb76",
+      "terminal": "completed"
+    },
+    "sd1747e65e8": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "68a85365bb45366ab190827772d9ae0f03e6f9febffaadd573b3ec633a1744b3",
+      "terminal": "none"
+    },
+    "sd26f4fe3b2": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "334e6bcc3055d7936b33a91d1aa9365fd44dea9453e6be9b9178d7dd9c6b8199",
+      "terminal": "failed"
+    },
+    "sd38f23300d": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "bb98ed5a3f1a4a5081f02450daceb79d92721bbce30a7a8dd0a2f816391864fc",
+      "terminal": "failed"
+    },
+    "sd4eacc9da4": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "8c0415de7d232071ee4b83a19230bac4afba9551359119e5fb8c29d19b8a4abc",
+      "terminal": "failed"
+    },
+    "sd55ba2ab2f": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 2,
+        "run_tests": 3
+      },
+      "calls": 7,
+      "ledger_sha256": "8d78fddefdd722f523dd79720804c299a37101ee9ca08db8388a6d4cdce775f5",
+      "terminal": "completed"
+    },
+    "sd5763eddac": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "ad08bcd8def2fa9bbfe026f77aa6f8156d770c587c5485a9adcc08beb3d3fed9",
+      "terminal": "none"
+    },
+    "sd749c8af7a": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "98007506c7db58b068a0fc2394b0097aa87a24e0bcbc70c24b6ad03e0b87f34e",
+      "terminal": "none"
+    },
+    "sd9350971c3": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "098e22c977a2336d812f5e91f9bf713fde579d9c1a4d44e28e95dfca681a7831",
+      "terminal": "none"
+    },
+    "sdd93ca98eb": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "9f8e11e8eeaed63719b1ed6447935cb5c2302c5be98a894d4c579026ff103d32",
+      "terminal": "none"
+    },
+    "sde00d36342": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "51afc9dab3d4c2ddb7d71c92239b61d26f7709a29f73d8a9f64b96dc366c3961",
+      "terminal": "failed"
+    },
+    "se137c93ec3": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "3e06ac2ede3fe2828dc02715a478571b36d3a3cd8e76e5a0fd458a3ca10f931e",
+      "terminal": "failed"
+    },
+    "se1f5e416cb": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "fe9a0a10f0522058cb478ecb09f95f1252b472129d1712d00b46b7ab1a4fe54c",
+      "terminal": "failed"
+    },
+    "se28610a849": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "28e990cfd802938a0705fbd3a13f6081f76ee95725e8aef0b1f74973c1b70ced",
+      "terminal": "failed"
+    },
+    "se451724a91": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "bee097ef4c7a41e70aee84f0e4c6bbed5271b93705b9b665f4ba07ce350785e6",
+      "terminal": "failed"
+    },
+    "se58c1eaa44": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "e91ff2aa0af80d3052b0e524709e745f36a49a7c71228f5f28d3a3aeb3118264",
+      "terminal": "failed"
+    },
+    "se91bb910e6": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "92884c47826b93e44ae8e1ebcc4a8f0850ca1da025544861111012b2b8a8c7b0",
+      "terminal": "failed"
+    },
+    "se9fcd08f84": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "1af65d0e2a2bfa766f3ce5dad1ba261acf3adb6b93c1b91a30047f410dc743f2",
+      "terminal": "failed"
+    },
+    "sea5a410802": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "a0b07385d319c67d1d4d3036d83e85c9dca03b47ed81557997506f42b81b96ef",
+      "terminal": "failed"
+    },
+    "seb7444df9f": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "8587d8872bdd85324f099b3fbb7a9e0a1c09476f91194b586cac63488a4f6178",
+      "terminal": "failed"
+    },
+    "sed5c9aa3ea": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "e43c48178efffa713f5e9e90be20549f9c7a19c85caa6625290262ff4896d672",
+      "terminal": "none"
+    },
+    "sede56b608f": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "feb941b17d818ce56c1fb23716368bf2609150fe206c955f28a1b634943bdcb1",
+      "terminal": "failed"
+    },
+    "sf0f7e58ce5": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "04e274f5e4de8a4e60aac197476fac9093ec60485fc447c087914bd155f3cf52",
+      "terminal": "none"
+    },
+    "sf127816aca": {
+      "arm": "C",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 4,
+      "ledger_sha256": "26cf7819766f4775d1174e0d177b0d5cde8becf6aeb25f38b8afbc9551c1e4ad",
+      "terminal": "completed"
+    },
+    "sf30bbc0ff7": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "202ee8587b1172836a6173ae054f737d06ec36e1b2adf04ece15b301f8b36c7e",
+      "terminal": "none"
+    },
+    "sf4e8bbd915": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 3,
+      "ledger_sha256": "e678a8159b15476a1213ec8bbccb53b2b19d5ea6abb46a3801f869e12847e689",
+      "terminal": "none"
+    },
+    "sf8778d829c": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "7b45d8b2b7ba6f3b9332674f2e0455be150a10ec2e377bf7aa6be5a4b2362ef8",
+      "terminal": "failed"
+    },
+    "sfa8b2ca326": {
+      "arm": "C",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 4,
+      "ledger_sha256": "e918d2828a50d34737edb59fb299562c25c6f71695206971567b485934a72d22",
+      "terminal": "completed"
+    },
+    "sfaaf1b5683": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 3,
+      "ledger_sha256": "7415ba0c372c7da716c9c099a926703426e957685ebb11736babe26927d84a78",
+      "terminal": "none"
+    },
+    "sfb08080c94": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "preflight": 1,
+        "run_tests": 3
+      },
+      "calls": 6,
+      "ledger_sha256": "397693f922ccc5addad2d6562c1d30fb543af32b92a78366983d5995417fbcb1",
+      "terminal": "none"
+    },
+    "sfbb17696e0": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 3
+      },
+      "calls": 5,
+      "ledger_sha256": "144a54f1d0c9cd7b81a55ef54bcd5d2c867871dfe8e9854e28a394e4aec3215c",
+      "terminal": "none"
+    },
+    "sfc44413b4d": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "de2185ce79735478909ba330f32859d37168f638abba7cc020b5ac80c0fc9c61",
+      "terminal": "failed"
+    },
+    "sfcb947b6ff": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "6fbdebc0d809af2f5c5dbf3bae64636e35bf25c8fd0b76fa55b16f54e13b4b07",
+      "terminal": "failed"
+    },
+    "sfd694fb446": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "c4f1d899dd6d4953260faa43b85431fe5014caf5fcecca4bcf945059c31d8fc9",
+      "terminal": "failed"
+    },
+    "sfedcb2221a": {
+      "arm": "D",
+      "by_tool": {
+        "preflight": 1
+      },
+      "calls": 1,
+      "ledger_sha256": "628cec1635f7e98a8103b566b2c87eba34a51bb1665a62c1c4d7bde7c833c464",
+      "terminal": "failed"
+    },
+    "sff0f2af308": {
+      "arm": "D",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_tree": 1,
+        "run_tests": 2
+      },
+      "calls": 4,
+      "ledger_sha256": "14fd304a527ed2ea916e071b42c31a878bfb3c3dd5e030d81b280ab3818e4307",
+      "terminal": "none"
+    },
+    "sff47becbe4": {
+      "arm": "D",
+      "by_tool": {},
+      "calls": 0,
+      "ledger_sha256": "f2cd0b17a3c321c817c9c7b69397170cf8ec2da976b9aadece228a0e8cf24a7e",
+      "terminal": "failed"
+    },
+    "sff841585dc": {
+      "arm": "C",
+      "by_tool": {
+        "apply_patch": 1,
+        "git_commit": 1,
+        "git_tree": 1,
+        "run_tests": 1
+      },
+      "calls": 4,
+      "ledger_sha256": "637f3e0eac72793dbbd27aff5c83f9ca41b5642b642e857d3f7fd71073292fb0",
+      "terminal": "completed"
+    }
+  },
+  "totals": {
+    "arm": {
+      "C": 4,
+      "D": 225
+    },
+    "auto_granted": 4,
+    "by_tool": {
+      "apply_patch": 120,
+      "git_commit": 20,
+      "git_tree": 123,
+      "preflight": 88,
+      "run_tests": 334
+    },
+    "calls": 685,
+    "granted": 16,
+    "open": 87,
+    "requested": 103,
+    "sessions": 229,
+    "terminal": {
+      "completed": 20,
+      "failed": 120,
+      "none": 89
+    }
+  },
+  "why": "旧账（无 exec_schema）白名单：id＋整本账 sha256 双匹配才认；名单外且无 exec_schema ⇒ fail-closed。"
+}

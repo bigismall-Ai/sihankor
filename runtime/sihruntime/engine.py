@@ -20,10 +20,12 @@ import time
 from pathlib import Path
 
 from . import context as ctxmod
+from . import exec_audit as execaudit
 from . import gates as gatesmod
 from .artifacts import Artifacts
 from .canon import canonical_json, sha16
-from .devices import locator_entries, read_file as device_read_file
+from .devices import locator_entries, plate_table, plate_table_sha16
+from .devices import read_file as device_read_file
 from .devices import run_tests as device_run_tests
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
@@ -37,6 +39,9 @@ DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
 DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
 DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
 DEFAULT_PROVIDERS = RUNTIME / "agents" / "providers.toml"
+DEFAULT_SIGNERS = RUNTIME / "agents" / "signers.toml"
+DEFAULT_CONTROL_ROSTER = RUNTIME / "agents" / "control-sessions.txt"
+DEFAULT_PLATES_LOCK = RUNTIME / "agents" / "plates.lock.json"
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
@@ -145,15 +150,19 @@ def fold(session: Session) -> dict:
         "done_steps": [], "pending": None, "proposals": [],
         "evidence": [], "gate": None, "done": None,
         "history": {}, "started_steps": set(), "ctx_schema": None,
-        # 批 19：本单实际使用的测试节点选择器（空串＝整项目）。
-        "test_selector": "",
-        # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
-        "task_class": "", "gate_name": "",
+        # 批 23（执行层 v1）：纪元／对照名单／自证开关（旧会话没有这三键 → 空/假）。
+        "exec_schema": "", "control_ref": "", "allow_self_verify": False,
         # 批 29A：本单工具菜单来源（旧会话没有这键 → 空串；新增会话必为
         # 文件名／inline／builtin 之一）。
         "tool_specs_source": "",
         # 批 32：本单思考档位（旧会话没有这键 → 空串＝不设）。
         "reasoning_effort": "",
+        # 批 26：副作用须人签开关（旧会话没有此键 → False，与旧行为一致）。
+        "require_sign_for_effects": False,
+        # 批 19：本单实际使用的测试节点选择器（空串＝整项目）。
+        "test_selector": "",
+        # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
+        "task_class": "", "gate_name": "",
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
         "evidence_req": [], "evidence_required": [],
         "read": [], "declared_unknown": [], "final_rejected": [],
@@ -169,11 +178,18 @@ def fold(session: Session) -> dict:
             st["base_commit"], st["branch"] = p.get("base_commit"), p.get("branch")
             st["arm"] = p.get("arm", "D")
             st["ctx_schema"] = p.get("ctx_schema")
+            st["exec_schema"] = str(p.get("exec_schema", "") or "")
+            st["control_ref"] = str(p.get("control_ref", "") or "")
+            st["allow_self_verify"] = bool(p.get("allow_self_verify", False))
+            st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
             st["test_selector"] = str(p.get("test_selector", "") or "")
             st["task_class"] = str(p.get("task_class", "") or "")
             st["gate_name"] = str(p.get("gate", "") or "")
             st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
             st["reasoning_effort"] = str(p.get("reasoning_effort", "") or "")
+            # 批 26：政策开关随开档冻结；旧会话缺键＝False（行为同旧）。
+            st["require_sign_for_effects"] = bool(
+                p.get("require_sign_for_effects", False))
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -261,9 +277,23 @@ class Engine:
                  providers_path: Path | None = None,
                  provider_override: str = "",
                  tasks_path: Path | None = None,
-                 task_class: str = ""):
+                 task_class: str = "",
+                 allow_self_verify: bool = False,
+                 control_roster: Path | None = None,
+                 signers_path: Path | None = None,
+                 plates_lock: Path | None = None):
         self.root = Path(root)
         self.sessions_dir = self.root / ".sessions"
+        # 批 23（E-FINAL V5）：自证开关从臂里拆出来，独立、显式、入账。
+        self.allow_self_verify = bool(allow_self_verify)
+        # 批 23：对照名单（跑前入 git）／签人册／铭牌锁表。测试把 root 指到 tmp 时，
+        # 锁表也跟着落 tmp，不污染仓内 lock。
+        self.control_roster = Path(control_roster or os.environ.get("SIH_CONTROL_ROSTER")
+                                   or DEFAULT_CONTROL_ROSTER)
+        self.signers_path = Path(signers_path or os.environ.get("SIH_SIGNERS")
+                                 or DEFAULT_SIGNERS)
+        self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
+                                or (self.root / "agents" / "plates.lock.json"))
         self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
         self.plans = load_plan(Path(plans_path or DEFAULT_PLAN), self.agents)
         # 批 8B／批 16：预检计划缺席即补（数据件里另有定义时以数据件为准）。
@@ -365,12 +395,42 @@ class Engine:
         row = self.ctx_profiles.get(name) if name else None
         return dict(row.get("shares") or {}) if row else {}
 
+    # ---- 铭牌锁表（批 23，E-FINAL V2）----
+    def _ensure_lock(self, epoch: str) -> None:
+        """把本纪元铭牌表写进锁表（只追加、不覆盖、入 git）。
+
+        自证式：`sha16(canon(lock[epoch])) == epoch`（exec@2 形）；对照纪元另用
+        `sha16(canon({plate_sha,id,roster_sha}))`。已存在的纪元一字不改。
+        """
+        table = plate_table()
+        doc: dict = {}
+        if self.plates_lock.is_file():
+            try:
+                doc = json.loads(self.plates_lock.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                doc = {}
+            if not isinstance(doc, dict):
+                doc = {}
+        if epoch in doc and isinstance(doc[epoch], dict):
+            return
+        doc[epoch] = table
+        self.plates_lock.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.plates_lock.with_suffix(self.plates_lock.suffix + ".tmp")
+        tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=False) + "\n",
+                       encoding="utf-8")
+        tmp.replace(self.plates_lock)
+
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
                source: Path | None = None, arm: str = "D", ctx: bool = False,
-               max_steps: int = 40, task_class: str = "") -> str:
+               max_steps: int = 40, task_class: str = "",
+               mode: str = "prod", control_id: str = "",
+               allow_self_verify: bool | None = None,
+               batch_manifest: Path | None = None) -> str:
+        # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
+        # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
-            raise EngineError(f"运行时只支持 B/C/D 臂（A 臂走裸跑器）：{arm}")
+            raise EngineError(f"运行时只接受 B/C/D 臂值（历史字段）：{arm}")
         # 批 22：类别解析优先级＝命令行／环境 > 计划自带（旧行为）。
         # 给了类别：计划、预算档、判据都按类别定义；不给：一切照旧。
         tc = (task_class or self.task_class or "").strip()
@@ -382,7 +442,7 @@ class Engine:
                     f"没有这个任务类别：{tc}（在册：{'、'.join(sorted(self.tasks)) or '无'}）")
             if not plan_id:
                 plan_id = str(defn["plan"])
-        plan_id = plan_id or ("fix_bug_self" if arm == "B" else "fix_bug")
+        plan_id = plan_id or "fix_bug"
         if plan_id not in self.plans:
             raise EngineError(f"没有这个计划：{plan_id}")
         if not task.strip():
@@ -457,6 +517,42 @@ class Engine:
         # 只记来源不记全表（全表在请求原文里，账本只留指针与指纹）。
         opened["tool_specs_source"] = str(
             (self.tasks.get(tc) or {}).get("tool_specs_source") or "builtin") if tc else "builtin"
+        # 批 26：副作用须人签开关——按任务类别定义带入，缺省 False；无论真假都
+        # 入账（旧会话缺此键按 False 读，审计面不猜）。不指定类别＝False＝旧行为。
+        opened["require_sign_for_effects"] = bool(
+            defn.get("require_sign_for_effects", False))
+        # 批 23（执行层 v1）：自证开关独立入账（不再藏在臂里）。
+        opened["allow_self_verify"] = (
+            self.allow_self_verify if allow_self_verify is None else bool(allow_self_verify))
+        # 批 23（E-FINAL V2／V5）：纪元＝铭牌表哈希。改一行 effect／risk 即换表哈希，
+        # 旧账与新账在审计里分表，绝不相加。对照臂走 `exec@ctl:<hash>`，id 必须在
+        # **跑前入 git** 的 control-sessions.txt 里；未命中＝与生产完全一样。
+        control_ref = ""
+        if str(mode) == "control" and str(control_id).strip():
+            candidate = str(control_id).strip()
+            if candidate in execaudit.load_roster(self.control_roster):
+                control_ref = candidate
+        if control_ref:
+            ctl_hash = sha16(canonical_json({
+                "plate_sha": plate_table_sha16(),
+                "id": control_ref,
+                "roster_sha": execaudit.roster_sha16(self.control_roster),
+            }))
+            opened["exec_schema"] = execaudit.CTL_PREFIX + ctl_hash
+            opened["control_ref"] = control_ref
+        else:
+            opened["exec_schema"] = execaudit.EPOCH2_PREFIX + plate_table_sha16()
+        self._ensure_lock(str(opened["exec_schema"]))
+        # 批 23（E-FINAL V8）：批名单（跑前入 git）的指纹冻进开工声明——会话层分母
+        # 事后可与 manifest 对表（删账本即查得出）。
+        if batch_manifest is not None:
+            try:
+                doc = json.loads(Path(batch_manifest).read_text(encoding="utf-8"))
+                opened["batch_manifest_sha16"] = sha16(canonical_json(doc))
+                opened["batch_manifest_entries"] = len(
+                    doc.get("sessions", doc) if isinstance(doc, dict) else doc)
+            except (OSError, json.JSONDecodeError) as exc:
+                raise EngineError(f"批名单读不了：{exc}") from exc
         # 批 13：把**实际用的端口**落账（名字＋地址＋模型）。没有这三项，事后只能靠
         # 记忆判断“这单跑的是哪家”——F13 换供应商时就差点分不清。
         writer = self.agents["writer"]
@@ -499,6 +595,9 @@ class Engine:
             s = self.session(sid)
             st = fold(s)
             if st["done"] or st["pending"]:
+                # 批 23（E-FINAL V6）：终局记录写在**所有出口**（含 :491 早返回），
+                # 不是挂在循环尾那个到不了的 return。
+                self._audit_terminal(s, st)
                 return st
             if st["gate"] and st["gate"]["verdict"] != "pass":
                 self._finish(s, st)
@@ -516,7 +615,44 @@ class Engine:
                 continue
             except Reject as exc:
                 s.ledger.append("task.failed", {"rule": exc.rule, "reason": exc.detail})
-        return fold(self.session(sid))
+        s = self.session(sid)
+        st = fold(s)
+        # 步数用尽不是出口，是「没走完」——照样落终局记录（INCOMPLETE）。
+        self._audit_terminal(s, st)
+        return st
+
+    def _audit_terminal(self, s: Session, st: dict) -> None:
+        """在终局（done 或挂起）写一条 `exec.audited`；幂等键 (sid, terminal_t)。
+
+        - 只在终局写：跑一半（既没 done 也没 pending）不写；
+        - 幂等：账上有同 terminal_t 的记录就不再写（terminal_t 取最后一条非审计事件）；
+        - 先判 INCOMPLETE 后跑完变 PASS 时两条都留，验收读**最后一条**。
+        """
+        events = s.ledger.events
+        if not events:
+            return
+        terminal = st.get("done") in ("completed", "failed")
+        pending = st.get("pending") is not None
+        if not terminal and not pending:
+            return
+        terminal_t = max((ev["t"] for ev in events if ev["type"] != "exec.audited"),
+                         default=-1)
+        existing = [ev for ev in events if ev["type"] == "exec.audited"]
+        if existing and existing[-1]["payload"].get("terminal_t") == terminal_t:
+            return
+        verdict = execaudit.session_verdict(
+            events, execaudit.load_signers(self.signers_path),
+            execaudit.load_roster(self.control_roster))
+        s.ledger.append("exec.audited", {
+            "verdict": verdict["verdict"],
+            "epoch": str(st.get("exec_schema") or ""),
+            "open_ask": verdict["open_ask"],
+            "unsigned_packet": verdict["unsigned_packet"],
+            "decided_missing": verdict["decided_missing"],
+            "terminal": verdict["terminal"],
+            "terminal_t": terminal_t,
+            "why": verdict["reasons"],
+        })
 
     def _next_step(self, st: dict) -> dict | None:
         done = set(st["done_steps"])
@@ -530,17 +666,20 @@ class Engine:
 
     def _gateway(self, s: Session, st: dict | None = None) -> Gateway:
         state = st or fold(s)
-        arm = state.get("arm", "D")
-        # 批 19：把本单的测试节点选择器作为设备默认参数注入——preflight 与验收门
-        # 的 run_tests 都走同一条口径（空串不注入，旧行为不变）。
+        # 批 23（E-FINAL V5）：`arm` 不再是免签钥匙——require_approval 恒 True；
+        # 对照臂只经 create() 的冻结名单命中（control_ref 非空）才可达。
+        # 自证是独立开关（allow_self_verify），同样显式入账。
         selector = str(state.get("test_selector", "") or "").strip()
         defaults = {}
         if selector:
             defaults = {"preflight": {"selector": selector},
                         "run_tests": {"selector": selector}}
         return Gateway(s.ledger, s.artifacts, self.agents, s.work,
-                       allow_self_verify=(arm == "B"),
-                       require_approval=(arm == "D"),
+                       allow_self_verify=bool(state.get("allow_self_verify", False)),
+                       require_approval=True,
+                       control_ref=str(state.get("control_ref") or ""),
+                       require_sign_for_effects=bool(
+                           state.get("require_sign_for_effects", False)),
                        tool_defaults=defaults)
 
     def _provider(self, agent: dict):

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""冻结执行面清单（批 23，E-FINAL V3／V8）——跑前入 git 的会话层分母。
+
+只做两件事，全部机械：
+
+  一 `--freeze <会话目录> --out <json>`：把该目录下每本账的
+     {calls, by_tool, ledger_sha256, terminal, arm} 与总量冻成 JSON（epoch=exec@0）。
+     审计读这张表，**不读今天的 devices.py**——改铭牌一行，旧账读数不变。
+  二 `--seed-lock`：把**当前**铭牌表写进 runtime/agents/plates.lock.json（只追加；
+     已有纪元一字不改）。纪元名＝`exec@2:`＋sha16(canon(表))。
+
+用法（在 runtime/ 下）：
+    python3 bin/freeze-exec-manifest --freeze ../.sessions --out reports/frozen-229.json
+    python3 bin/freeze-exec-manifest --seed-lock
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RUNTIME))
+
+from sihruntime.canon import GENESIS, canonical_json, chain_hash, sha16  # noqa: E402
+from sihruntime.devices import plate_table  # noqa: E402
+
+
+def _verify(events: list[dict]) -> bool:
+    prev = GENESIS
+    for i, ev in enumerate(events):
+        if ev.get("t") != i or ev.get("prev") != prev:
+            return False
+        if ev.get("hash") != chain_hash(prev, ev.get("type", ""), ev.get("payload", {})):
+            return False
+        prev = ev["hash"]
+    return True
+
+
+def freeze(sessions_dir: Path, out: Path) -> dict:
+    table = plate_table()
+    effect_tools = {tool for tool, row in table.items() if row.get("effect")}
+    sessions: dict[str, dict] = {}
+    by_tool: dict[str, int] = {}
+    totals = {"calls": 0, "requested": 0, "granted": 0, "auto_granted": 0,
+              "open": 0, "terminal": {"completed": 0, "failed": 0, "none": 0},
+              "arm": {}}
+    for sdir in sorted(p for p in sessions_dir.iterdir() if p.is_dir()):
+        lp = sdir / "ledger.ndjson"
+        if not lp.is_file():
+            continue
+        raw = lp.read_bytes()
+        events = [json.loads(line) for line in raw.decode("utf-8").splitlines()
+                  if line.strip()]
+        if not _verify(events):
+            raise SystemExit(f"账本链校验失败，拒绝冻结：{lp}")
+        opened = next((ev["payload"] for ev in events
+                       if ev["type"] == "session.opened"), None)
+        if opened is None:
+            continue
+        calls = 0
+        per_tool: dict[str, int] = {}
+        requested: dict[str, str] = {}
+        closed: set[str] = set()
+        terminal = None
+        for ev in events:
+            t, p = ev["type"], ev["payload"]
+            if t == "tool.invoked" and p.get("tool") in effect_tools:
+                calls += 1
+                per_tool[p["tool"]] = per_tool.get(p["tool"], 0) + 1
+            elif t == "approval.requested":
+                requested[p["action_hash"]] = p["approval_id"]
+                totals["requested"] += 1
+            elif t == "approval.granted":
+                closed.add(p["action_hash"])
+                totals["granted"] += 1
+            elif t == "approval.auto_granted":
+                closed.add(p["action_hash"])
+                totals["auto_granted"] += 1
+            elif t in ("approval.denied", "approval.expired"):
+                closed.add(p["action_hash"])
+            elif t == "task.completed":
+                terminal = "completed"
+            elif t == "task.failed":
+                terminal = "failed"
+        open_n = sum(1 for h in requested if h not in closed)
+        totals["open"] += open_n
+        totals["terminal"][terminal or "none"] += 1
+        arm = str(opened.get("arm", "D"))
+        totals["arm"][arm] = totals["arm"].get(arm, 0) + 1
+        totals["calls"] += calls
+        for k, v in per_tool.items():
+            by_tool[k] = by_tool.get(k, 0) + v
+        sessions[sdir.name] = {
+            "calls": calls,
+            "by_tool": per_tool,
+            "ledger_sha256": hashlib.sha256(raw).hexdigest(),
+            "terminal": terminal or "none",
+            "arm": arm,
+        }
+    doc = {
+        "epoch": "exec@0",
+        "created_at": __import__("time").strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "why": ("旧账（无 exec_schema）白名单：id＋整本账 sha256 双匹配才认；"
+                "名单外且无 exec_schema ⇒ fail-closed。"),
+        "plate_table": table,
+        "sessions": sessions,
+        "totals": {**totals, "sessions": len(sessions),
+                   "by_tool": dict(sorted(by_tool.items()))},
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                   encoding="utf-8")
+    return doc
+
+
+def seed_lock(lock: Path) -> str:
+    table = plate_table()
+    epoch = "exec@2:" + sha16(canonical_json(table))
+    doc: dict = {}
+    if lock.is_file():
+        doc = json.loads(lock.read_text(encoding="utf-8"))
+    if epoch not in doc:
+        doc[epoch] = table
+        lock.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8")
+    return epoch
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="freeze-exec-manifest")
+    parser.add_argument("--freeze", default="", help="会话目录（.sessions）")
+    parser.add_argument("--out", default=str(RUNTIME / "reports" / "frozen-229.json"))
+    parser.add_argument("--seed-lock", action="store_true",
+                        help="把当前铭牌表写进 agents/plates.lock.json（只追加）")
+    args = parser.parse_args(argv)
+    if args.seed_lock:
+        print("lock epoch:", seed_lock(RUNTIME / "agents" / "plates.lock.json"))
+    if args.freeze:
+        doc = freeze(Path(args.freeze), Path(args.out))
+        print(json.dumps({"frozen": str(args.out), "sessions": len(doc["sessions"]),
+                          "calls": doc["totals"]["calls"]}, ensure_ascii=False))
+        return 0
+    return 0 if args.seed_lock else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -3104,6 +3104,37 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "(sealed(e) ⟺ (((declared(declared_effect(e)) ∧ declared(declared_risk(e))) ∧ ((declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)))) ∧ (plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e))))))) ∧ (invoked(a, d) → (∃ q0 . ((q0 ∈ L) ∧ (rec(q0) = (a, d))) ∧ sealed(q0)))",
+   "canon_free": "(sealed(qfv0) ⟺ (((declared(declared_effect(qfv0)) ∧ declared(declared_risk(qfv0))) ∧ ((declared_effect(qfv0), declared_risk(qfv0)) = plate_at(epoch(sess(qfv0)), subj(qfv0)))) ∧ (plate_sha(qfv0) = hash(canon((subj(qfv0), declared_effect(qfv0), declared_risk(qfv0))))))) ∧ (invoked(qfv1, qfv2) → (∃ q0 . ((q0 ∈ qfv3) ∧ (rec(q0) = (qfv1, qfv2))) ∧ sealed(q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(sealed(e) ⟺ (((declared(declared_effect(e)) ∧ declared(declared_risk(e))) ∧ ((declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)))) ∧ (plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e))))))) ∧ (invoked(a, d) → (∃ q0 . ((q0 ∈ L) ∧ (rec(q0) = (a, d))) ∧ sealed(q0)))|5252bdfd5ae48665",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))",
+   "fact_id": "AGT-15",
+   "identity": "si:67fb511ab52323ae",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "((epoch(s) = hash(canon(plate_table(s)))) ∧ (hash(canon(lock(epoch(s)))) = epoch(s))) ∧ ((epoch(s1) ≠ epoch(s2)) → (¬summed(report(s1), report(s2))))",
+   "canon_free": "((epoch(qfv0) = hash(canon(plate_table(qfv0)))) ∧ (hash(canon(lock(epoch(qfv0)))) = epoch(qfv0))) ∧ ((epoch(qfv1) ≠ epoch(qfv2)) → (¬summed(report(qfv1), report(qfv2))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((epoch(s) = hash(canon(plate_table(s)))) ∧ (hash(canon(lock(epoch(s)))) = epoch(s))) ∧ ((epoch(s1) ≠ epoch(s2)) → (¬summed(report(s1), report(s2))))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))",
+   "fact_id": "AGT-16",
+   "identity": "si:32aad0dd1428cba0",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -5493,7 +5524,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 158,
+  "formulas": 160,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

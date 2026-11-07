@@ -1,0 +1,208 @@
+# 批 24 立法见证夹具（案源 experiments/ctx-compiler-redblue/E-LAW-DRAFT.toml；两正一反）
+
+[[case]]
+id = "C-AGT-15-a"
+fact = "AGT-15"
+expected = true
+note = "调用先自报三格，自报值与纪元铭牌表一致，指纹也对得上。"
+[case.assign]
+e = "e1"
+a = "a1"
+d = "d1"
+L = ["e1"]
+[case.domains]
+x = ["e1"]
+[[case.fn]]
+name = "sealed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "declared_effect"
+args = ["e1"]
+value = "de1"
+[[case.fn]]
+name = "declared_risk"
+args = ["e1"]
+value = "dr1"
+[[case.fn]]
+name = "declared"
+args = ["de1"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["dr1"]
+value = true
+[[case.fn]]
+name = "sess"
+args = ["e1"]
+value = "ss1"
+[[case.fn]]
+name = "epoch"
+args = ["ss1"]
+value = "ep1"
+[[case.fn]]
+name = "subj"
+args = ["e1"]
+value = "su1"
+[[case.fn]]
+name = "plate_at"
+args = ["ep1", "su1"]
+value = ["de1", "dr1"]
+[[case.fn]]
+name = "plate_sha"
+args = ["e1"]
+value = "ps1"
+[[case.fn]]
+name = "canon"
+args = [["su1", "de1", "dr1"]]
+value = "cc1"
+[[case.fn]]
+name = "hash"
+args = ["cc1"]
+value = "ps1"
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+[[case.fn]]
+name = "rec"
+args = ["e1"]
+value = ["a1", "d1"]
+
+[[case]]
+id = "C-AGT-15-b"
+fact = "AGT-15"
+expected = true
+note = "没调用则无义务：自述与铭牌仍对得上，蕴含左边为假整条仍真。"
+[case.assign]
+e = "e2"
+a = "a1"
+d = "d1"
+L = []
+[case.domains]
+x = []
+[[case.fn]]
+name = "sealed"
+args = ["e2"]
+value = true
+[[case.fn]]
+name = "declared_effect"
+args = ["e2"]
+value = "de2"
+[[case.fn]]
+name = "declared_risk"
+args = ["e2"]
+value = "dr2"
+[[case.fn]]
+name = "declared"
+args = ["de2"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["dr2"]
+value = true
+[[case.fn]]
+name = "sess"
+args = ["e2"]
+value = "ss2"
+[[case.fn]]
+name = "epoch"
+args = ["ss2"]
+value = "ep2"
+[[case.fn]]
+name = "subj"
+args = ["e2"]
+value = "su2"
+[[case.fn]]
+name = "plate_at"
+args = ["ep2", "su2"]
+value = ["de2", "dr2"]
+[[case.fn]]
+name = "plate_sha"
+args = ["e2"]
+value = "ps2"
+[[case.fn]]
+name = "canon"
+args = [["su2", "de2", "dr2"]]
+value = "cc2"
+[[case.fn]]
+name = "hash"
+args = ["cc2"]
+value = "ps2"
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = false
+
+[[case]]
+id = "C-AGT-15-c"
+fact = "AGT-15"
+expected = false
+note = "自述与铭牌都对得上，但账上没有本次调用的封口记录：义务落空。"
+[case.assign]
+e = "e1"
+a = "a1"
+d = "d1"
+L = ["e2"]
+[case.domains]
+x = ["e2"]
+[[case.fn]]
+name = "sealed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "declared_effect"
+args = ["e1"]
+value = "de1"
+[[case.fn]]
+name = "declared_risk"
+args = ["e1"]
+value = "dr1"
+[[case.fn]]
+name = "declared"
+args = ["de1"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["dr1"]
+value = true
+[[case.fn]]
+name = "sess"
+args = ["e1"]
+value = "ss1"
+[[case.fn]]
+name = "epoch"
+args = ["ss1"]
+value = "ep1"
+[[case.fn]]
+name = "subj"
+args = ["e1"]
+value = "su1"
+[[case.fn]]
+name = "plate_at"
+args = ["ep1", "su1"]
+value = ["de1", "dr1"]
+[[case.fn]]
+name = "plate_sha"
+args = ["e1"]
+value = "ps1"
+[[case.fn]]
+name = "canon"
+args = [["su1", "de1", "dr1"]]
+value = "cc1"
+[[case.fn]]
+name = "hash"
+args = ["cc1"]
+value = "ps1"
+[[case.fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+[[case.fn]]
+name = "rec"
+args = ["e2"]
+value = ["a2", "d2"]
+[[case.fn]]
+name = "sealed"
+args = ["e2"]
+value = true

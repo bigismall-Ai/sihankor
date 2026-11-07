@@ -23,14 +23,16 @@
 5. 超限转指针但 ref 缺／取不到原文 → 拒装（指针指空）；
 6. 指针卡带上游版本：上游版本一变即判旧（CTX-12，别让指针成死快照）。
 
-另加注册表失败关闭四型：kind 缺字段、份额和越界、单元预算不大于预览、untrusted 却 verify=none——一律整册拒载。正例面：同入同出（两跑字节同）、规范序、超份额丢弃留痕、摘要引用取不到即拒、交接越权即拒、交接子集不拒。
+另加注册表失败关闭五型：kind 缺字段、份额和越界、单元预算不大于预览、untrusted 却 verify=none、id=locator 却非 derived——一律整册拒载。正例面：同入同出（两跑字节同）、规范序、超份额丢弃留痕、摘要引用取不到即拒、交接越权即拒、交接子集不拒。
 
 ## 四、注册表失败关闭具体口径
 
 - 键闭集：`id／source／loading／trust／budget_share／drop／verify／unit_budget_tokens／pointer_preview_tokens／expand_tool／note`，多一键或少一键即拒（防拼写走私）。
-- 取值闭集：`loading ∈ {resident, lazy, search, filtered, summary}`、`trust ∈ {trusted, trusted-schema, untrusted}`、`drop ∈ {never, lowest, summarize}`、`verify ∈ {guide, intent, schema, independent, spec, symbols, source, summary-refs, refs, declared, none}`；代码与数据双面绑，改值必须换注册表并走修订链。
-- 结构约束：id 唯一、`0 < budget_share ≤ 1`、份额和 ≤ 1、`unit_budget_tokens ≥ 1`、`pointer_preview_tokens ≥ 1` 且 `< unit_budget_tokens`、untrusted 的 verify 不得为 none。
-- 注册表指纹＝全文哈希（`ck:` 前缀，机器派生）；装配结果带回 `kinds_version`，换了注册表即可追溯。
+- 取值闭集：`loading ∈ {resident, lazy, search, filtered, summary, derived}`、`trust ∈ {trusted, trusted-schema, untrusted}`、`drop ∈ {never, lowest, summarize}`、`verify ∈ {guide, intent, schema, independent, spec, symbols, source, summary-refs, refs, declared, none}`；代码与数据双面绑，改值必须换注册表并走修订链。
+- 结构约束：id 唯一、`0 < budget_share ≤ 1`、份额和 ≤ 1、`unit_budget_tokens ≥ 1`、`pointer_preview_tokens ≥ 1` 且 `< unit_budget_tokens`、untrusted 的 verify 不得为 none、`id == "locator"` 的 loading 必须为 `derived`。
+- 注册表指纹＝整份文件字节哈希（`ck:` 前缀，机器派生；注释与空白同算——改一字即换指纹）；装配结果带回 `kinds_version`，换了注册表即可追溯。
+- 两个时点：**加载即验**只验注册表本体（上列各条）；**未声明 kind** 不在加载面（加载时手上没有小节），在装配入口第一条拒（CTX-15）。声明与执法对表见 RUL header-claims 与 `core/law/header-claims.toml`。
+- 限度（如实声明，不做假承诺）：`verify` 现值只作结构检查，按值执行的复核未实现；`drop="summarize"` 当前与 `lowest` 同效（直接丢，不生成摘要）；CTX-20 只验 `derivation` 形，locator 条目是否命中本轮 `evidence_req` 未在运行时校验。三条列候办，见 RUL header-claims。
 
 ## 五、取舍与限度
 

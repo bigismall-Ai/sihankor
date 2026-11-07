@@ -1,4 +1,4 @@
-<!-- source: identities@e46365556d7f1148 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@6adae705687f7d31 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@e46365556d7f1148 template@vt:2e6b8a047864b9cf · 公式 158 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@6adae705687f7d31 template@vt:2e6b8a047864b9cf · 公式 160 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>158</div><div class=k>公式</div></div>
+<div class=card><div class='n '>160</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>158</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>160</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -213,6 +213,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-12'><td><code>AGT-12</code></td><td>不推远程</td><td><code>¬∃ p . push_tool(p)</code><details><summary>人话</summary>运行时根本没有推远程这件工具，想推也调不到。</details></td><td><code>si:4f86fe640</code></td><td>✓ M-130</td><td>✓ C-AGT-12-a、C-AGT-12-b、C-AGT-12-c</td><td>←<a class=backref href="#m-M-130">M-130</a></td></tr>
 <tr id='f-AGT-13'><td><code>AGT-13</code></td><td>上下文只记引用</td><td><code>ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))</code><details><summary>人话</summary>账上只留版本与引用，引用必须指得到原文。</details></td><td><code>si:bf165b4c0</code></td><td>✓ M-131</td><td>✓ C-AGT-13-a、C-AGT-13-b、C-AGT-13-c</td><td>←<a class=backref href="#m-M-131">M-131</a></td></tr>
 <tr id='f-AGT-14'><td><code>AGT-14</code></td><td>花费按上下文复算</td><td><code>spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)</code><details><summary>人话</summary>花费等于装进去的加模型回来的，逐条相加。</details></td><td><code>si:01ac90943</code></td><td>✓ M-132</td><td>✓ C-AGT-14-a、C-AGT-14-b、C-AGT-14-c</td><td>←<a class=backref href="#m-M-132">M-132</a></td></tr>
+<tr id='f-AGT-15'><td><code>AGT-15</code></td><td>执行面自述</td><td><code>(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))</code><details><summary>人话</summary>每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。</details></td><td><code>si:67fb511ab</code></td><td>✓ M-168</td><td>✓ C-AGT-15-a、C-AGT-15-b、C-AGT-15-c</td><td>←<a class=backref href="#m-M-168">M-168</a></td></tr>
+<tr id='f-AGT-16'><td><code>AGT-16</code></td><td>纪元分表</td><td><code>epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))</code><details><summary>人话</summary>改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。</details></td><td><code>si:32aad0dd1</code></td><td>✓ M-169</td><td>✓ C-AGT-16-a、C-AGT-16-b、C-AGT-16-c</td><td>←<a class=backref href="#m-M-169">M-169</a></td></tr>
 </table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
@@ -381,6 +383,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-165'><td><code>M-165</code></td><td>说不知道时，必须把差哪些材料一起记进账本。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-19"><code>CTX-19</code></a></td><td class=muted>出处：批 7 法层（不足必留清单）；差集口径见 CTX-19 逐元等价式与 py/witness/CTX-19.toml。</td></tr>
 <tr id='m-M-166'><td><code>M-166</code></td><td>定位卡上的每一条，都必须命中本轮该读的证据需求；不许凭空指路。</td><td>上下文、定位卡</td><td class=ok>derived</td><td><a href="#f-CTX-20"><code>CTX-20</code></a></td><td class=muted>出处：批 8 法层（定位有据，案源 R3-FINAL §二）；q 的范围就是本轮 evidence_req，跨实例的需求不在其中，见 py/witness/CTX-20.toml。</td></tr>
 <tr id='m-M-167'><td><code>M-167</code></td><td>读了文件的哪一段，就必须在账上留下那一段。</td><td>上下文</td><td class=ok>derived</td><td><a href="#f-CTX-21"><code>CTX-21</code></a></td><td class=muted>出处：批 8 法层（读数留段，案源 R3-FINAL §二）；缺段只记仪表缺口，不当成「读了没命中」，见 py/witness/CTX-21.toml。</td></tr>
+<tr id='m-M-168'><td><code>M-168</code></td><td>每次动手前，执行方要在账上自报当时那张铭牌的写法；事后不许拿今天的表反推。</td><td>代理、载荷指纹</td><td class=ok>derived</td><td><a href="#f-AGT-15"><code>AGT-15</code></a></td><td class=muted>出处：批 24 法层（执行面自述，案源 E-LAW-DRAFT.toml）；封口式 sealed 与调用义务见 py/witness/AGT-15.toml。</td></tr>
+<tr id='m-M-169'><td><code>M-169</code></td><td>铭牌表改一行就换一个纪元，不同纪元的报告不许合成一个数；锁表自身也要对上自己的哈希。</td><td>代理、版本</td><td class=ok>derived</td><td><a href="#f-AGT-16"><code>AGT-16</code></a></td><td class=muted>出处：批 24 法层（纪元分表，案源 E-LAW-DRAFT.toml）；纪元构造与锁表自证见 py/witness/AGT-16.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

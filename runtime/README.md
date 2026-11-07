@@ -16,7 +16,7 @@ cd runtime
 python3 bin/make-playground
 
 # 1. 下命令：修掉 add 的回归
-python3 bin/sih run --task "修复 add 函数" --arm D
+python3 bin/sih run --task "修复 add 函数"
 #    → 写手提补丁 → 打进会话分支 → 独立验收 → 停在「待你签字提交」
 
 # 2. 看它想提交什么（diff + 测试证据 + 树哈希）
@@ -89,16 +89,28 @@ investigate（写手）→ apply（打进会话分支，自动）
 
 ---
 
-## 三种治理臂（给对照实验用）
+## 治理开关（批 23 起：免签不再住在一个臂名里）
 
-| 臂 | 计划 | 自证 | 提交审批 | 用途 |
-|---|---|---|---|---|
-| `--arm B` | `fix_bug_self` | 允许（一个人又写又验） | 自动放行 | 量「没有独立验收」的代价 |
-| `--arm C` | `fix_bug` | 拦 | 自动放行 | 量「独立验收」的增益 |
-| `--arm D` | `fix_bug` | 拦 | **必须人签** | 全治理（默认）；验收同模型（预算政策，不同模型留 v2） |
+| 开关 | 语义 |
+|---|---|
+| （缺省） | 生产：提交**恒须人签**（`require_approval=True`，没有命令行钥匙能关掉） |
+| `--allow-self-verify` | 允许同一个人既写又验（独立开关、入账；计划用 `--plan fix_bug_self`） |
+| `--mode control --control-id <id>` | 对照臂：`id` 必须在**跑前入 git** 的 `agents/control-sessions.txt` 里；命中走 `exec@ctl` 纪元，照记「未签」；未命中＝与生产完全一样 |
 
+历史 `--arm B/C/D` 已从命令行删除；`arm` 只作为旧账字段保留（读账仍认，放行不再看它）。
 裸臂 A（无网关、无账本、无独立验收）不在本运行时里跑，
 由 `experiments/exp-runtime-ab/run_arm.py` 直接调模型和工具。
+
+## 执行面审计（批 23）
+
+```bash
+python3 bin/sih audit --sessions .sessions --retro        # 文本：三数并列＋八出口
+python3 bin/sih audit --sessions .sessions --json         # 报告 JSON（键闭集）
+```
+
+报告**必须**同时打 `exec@0`（旧账，冻结清单）与 `exec@2:<铭牌表哈希>`（本批）两行；
+`covered_packet`／`decided_all`／`gap_auto`／`open_ask` 缺一行即报告无效，禁止合并成
+一个「总合规率」。空分母只报 `n/a`。挂起会话判 `INCOMPLETE`，不许 PASS。
 
 ---
 
@@ -147,7 +159,7 @@ export SIH_API_KEY="oc_sk_..."
 # export SIH_API_KEY="sk-..."
 # 写手和验收员用不同模型（不同供应商）——D 臂才叫真独立；本批预算只许 DeepSeek，
 # 所以这一维暂缓（见 PREREG §二）。
-python3 bin/sih --agents agents/agents.go.toml run --task "修复 add 函数" --arm D
+python3 bin/sih --agents agents/agents.go.toml run --task "修复 add 函数"
 ```
 
 > OpenCode 的两种常见拒绝：`402 Insufficient account funds`＝账户余额不足（Console

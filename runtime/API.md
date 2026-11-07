@@ -28,7 +28,7 @@ eng = Engine(
 )
 
 # 新建会话并自动往前跑，直到：完成 / 等审批 / 失败
-sid: str = eng.create(task, source=repo_path, arm="D")
+sid: str = eng.create(task, source=repo_path)   # 生产：提交恒须人签
 
 st: dict = eng.state(sid)      # 折叠账本得到的当前状态（见下）
 eng.approve(sid, approval_id, by, reason)   # 人签；默认签完自动续跑
@@ -37,22 +37,31 @@ result: dict = eng.replay(sid) # {"ok":bool,"events":int,"head":str,"problems":[
 rows: list[dict] = eng.sessions()
 ```
 
-### `arm` 的语义（唯一变量是治理层）
+### 治理开关（批 23，E-FINAL V5）
 
-| arm | 计划 | 自证 | 提交审批 | 用途 |
-|---|---|---|---|---|
-| `"B"` | `fix_bug_self` | 允许（同一个人又写又验） | 自动放行 | 量“没有独立验收”的代价 |
-| `"C"` | `fix_bug` | 拦 | 自动放行（`approval.auto_granted`） | 量“独立验收”的增益 |
-| `"D"` | `fix_bug` | 拦 | **必须人签**（`approval.granted`） | 全治理；验收同模型（预算政策，不同模型留 v2） |
+| 开关 | 语义 |
+|---|---|
+| 缺省 | 生产：`require_approval=True` 恒定；没有命令行开关能关掉 |
+| `mode="control", control_id="<id>"` | 对照臂：id 必须命中**跑前入 git** 的 `agents/control-sessions.txt`；命中记 `exec@ctl:<hash>`＋`control_ref`，未命中＝生产 |
+| `allow_self_verify=True` | 允许同一个人又写又验（独立开关、入账；计划另用 `plan_id="fix_bug_self"`） |
+| `arm="B"|"C"|"D"` | **仅历史字段**：写进 `session.opened` 供旧账比对，不再影响放行或计划选择 |
 
 `"A"`（裸臂）**不经过本运行时**：由实验侧的 `run_arm.py` 直接调 provider + devices，
 不写账本、不过网关。这样 A 臂没有“治理层”可依赖，才是真对照。
+
+### 执行面纪元（批 23）
+
+`session.opened.exec_schema = "exec@2:"+sha16(canon({tool:{effect,risk}}))`；改一行
+`effect`／`risk` 即换纪元，旧账新账在审计里分表、**禁止相加**。锁表
+`agents/plates.lock.json` 只追加、入 git，自证式 `sha16(canon(lock[epoch]))==epoch`。
+`tool.invoked` 另带执行时自述 `effect`／`risk`／`plate_sha16` 三键。
 
 ### `state()` 返回的稳定字段
 
 ```python
 {
-  "task": str, "plan": str, "arm": "B"|"C"|"D",
+  "task": str, "plan": str, "arm": "B"|"C"|"D",   # arm 仅历史字段
+  "exec_schema": str, "control_ref": str, "allow_self_verify": bool,
   "base_commit": str|None, "branch": str|None,
   "done_steps": [str], "pending": dict|None,
   "proposals": [{"step","path","artifact","old_sha","new_sha","diff_sha"}],
@@ -77,7 +86,8 @@ budget, sections[], dropped[], stale[]}`；`ctx_ref` 指向物件库正文，账
 ## 三、CLI（冻结）
 
 ```bash
-python3 bin/sih run --task "修 bug" [--source <git仓>] [--arm B|C|D] [--ctx]
+python3 bin/sih run --task "修 bug" [--source <git仓>] [--ctx]
+                 [--mode prod|control --control-id <名单内id>] [--allow-self-verify]
 python3 bin/sih run --session <id>              # 续跑
 python3 bin/sih forms                           # 列待批
 python3 bin/sih approve <ap:...> --by 名字 --reason "理由" [--no-run]
@@ -86,6 +96,7 @@ python3 bin/sih replay <id> [--check]
 python3 bin/sih rollback <id>
 python3 bin/sih view <id>
 python3 bin/sih sessions
+python3 bin/sih audit --sessions <目录> [--retro] [--json]
 ```
 
 末行固定：
@@ -99,7 +110,7 @@ python3 bin/sih sessions
 ## 四、并发与进程模型
 
 - **单会话单写者**：一个会话的账本同一时刻只允许一个进程追加（`fcntl.flock`）。
-- **多会话可并行**：不同会话目录互不相干；实验可按 `arm × task × rep` 起多个进程。
+- **多会话可并行**：不同会话目录互不相干；实验可按 `mode × task × rep` 起多个进程。
 - **引擎本身无全局状态**：每次调用都从账本折叠状态，崩溃可续跑。
 - **不建议**多进程同时推进同一个会话（要并行请开会话）。
 

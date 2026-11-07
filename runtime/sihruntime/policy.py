@@ -139,8 +139,10 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
 #: 任务类别（批 22）数据件的合法字段集。多一个字段就是坏件——不允许「顺手塞元数据」。
 #: 批 29A 加 `tool_specs`（外部工具表文件）／`tool_specs_inline`（内联同形 JSON）：
 #: 由任务类别决定「发给模型的工具菜单」，不再只认写死的 bugfix 16 件。
+#: 批 26 加 `require_sign_for_effects`（副作用须人签的政策开关，缺省 false）。
 TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
-                         "tool_specs", "tool_specs_inline", "reasoning_effort"})
+                         "tool_specs", "tool_specs_inline", "reasoning_effort",
+                         "require_sign_for_effects"})
 
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
@@ -259,6 +261,11 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             raise PolicyError(
                 f"任务类别 {name} 的 reasoning_effort 不在可选集内：{effort!r}"
                 f"（可选：{'、'.join(sorted(REASONING_EFFORTS))}）")
+        # 批 26：副作用须人签开关。缺省 false；显式给就必须是布尔（"true"／1 都拒）。
+        sign_flag = raw.get("require_sign_for_effects", False)
+        if not isinstance(sign_flag, bool):
+            raise PolicyError(
+                f"任务类别 {name} 的 require_sign_for_effects 必须是布尔")
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
@@ -270,6 +277,7 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             "tool_specs_source": spec_source,
             # 批 32：空串＝本类别不指定思考档位（走供应商默认）。
             "reasoning_effort": effort,
+            "require_sign_for_effects": sign_flag,
         }
     return tasks
 

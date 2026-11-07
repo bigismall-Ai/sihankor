@@ -2,7 +2,7 @@ id	impl	ruling	prov	sig_sha16	spec_sha16	spec_sections	watch
 chat-entry	py/chat_entry.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	cb229c26a3f9f7c4	070ca59c1a7c87b0	一	gate:聊天口
 chat-web	py/chat_web.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	4e31da9997edc28b	115b3c520c38069c	一	gate:聊天口
 clock_pair	py/ironbird/devices.py:dev_clock_pair	iron-bird-laws	core/law/rulings/iron-bird-laws.md	efba3c8f21884232	db43a6f14cb11ca4	三	
-context_assembler	py/context_assembler.py:main	context-assembler	core/law/rulings/context-assembler.md	9912b312b6113b97	c6d5783db2df45dd	二	gate:装配
+context_assembler	py/context_assembler.py:main	context-assembler	core/law/rulings/context-assembler.md	9912b312b6113b97	361898d1b44f7168	二	gate:装配
 diff_time	py/ironbird/devices.py:dev_diff_time	iron-bird-laws	core/law/rulings/iron-bird-laws.md	ffaf281f0dfa1326	9ad7a9dfe5babe1f	三	
 eye-c7tower	py/eyes/c7tower.py:C7TowerEye	intent-dock-1	core/law/rulings/intent-dock-1.md	36cb9fbd340160b4	4dceae1569084426	四	gate:核签
 eye-llm-judge	py/eyes/llm.py:LlmJudge	eye-socket	core/law/rulings/eye-socket.md	6bfba7e6fe07a75b	34ae79c1246b149b	一	gate:核签
