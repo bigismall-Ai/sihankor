@@ -1,0 +1,89 @@
+# 头注声明对表（header-claims）——把法册头注里能承重的每一句，绑到一个**机器检查 id**；
+# 判据住本件与所锚法册，检查实现住 py/claim_checks.py，门住 py/header_claims.py（第廿三道）。
+# 来历：批 25 红队实测「法册头注说一套、代码做另一套」——六处漂移（硬缺、假指纹、时点错位、
+#   三个无消费者）。处置见 RUL header-claims；本件是防漂门的判据面，不是又一份散文。
+#
+# 写法（键闭集：id／where／anchor／claim／check／status；多一键少一键即红）：
+#   id     连字符小写，全局唯一；
+#   where  声明所在的法册件（仓内相对路径）；
+#   anchor 该件里**逐字出现**的那一句（锚点失配＝头注改了表没改＝红）；
+#   claim  声明的短述（人读用，不承重）；
+#   check  机器检查 id，必须登记在 py/claim_checks.py，且门每次真跑；
+#   status implemented＝已补实现；declared-limit＝声明已收窄到「做不到就说做不到」。
+#
+# 纪律：改法册那句声明＝同批改本表（anchor 会当场红）；新增 check＝同批挂一条 claim
+#   （登记却无人引用也算漂：白写的检查等于假门）。未实现的承诺只许进 [[todo]]，
+#   不许留在声明里冒充已做。
+
+[meta]
+schema = "header-claims@1"
+ruling = "header-claims"
+note = "六条声明对应批 25 六处漂移；三条补实现、三条收窄声明并各列候办。"
+
+[[claim]]
+id = "H-1"
+where = "core/law/context-kinds.toml"
+anchor = "id == \"locator\" 而 loading ≠ \"derived\" ⇒ 整册拒载（加载时验）"
+claim = "locator 必须 derived；写错即整册拒载（加载时，不是装配时）。"
+check = "locator_derived_at_load"
+status = "implemented"
+
+[[claim]]
+id = "H-2"
+where = "core/law/context-kinds.toml"
+anchor = "注册表指纹＝本件全文哈希（含注释与空白），不是只哈希 kinds 行"
+claim = "kinds_version＝整份文件字节哈希：只改注释也换指纹。"
+check = "registry_full_file_hash"
+status = "implemented"
+
+[[claim]]
+id = "H-3"
+where = "core/law/context-kinds.toml"
+anchor = "未声明种类：装配入口第一验（CTX-15），加载面不验（加载时没有小节）"
+claim = "未知 kind 在装配入口第一条拒，不在加载面拒（加载时手上没有小节）。"
+check = "unknown_kind_at_entry"
+status = "implemented"
+
+[[claim]]
+id = "H-4"
+where = "core/law/context-kinds.toml"
+anchor = "verify 只作结构检查（闭集＋untrusted 不得 none），按值执行的复核未实现"
+claim = "verify 字段只做结构检查；按值执行复核（guide／independent 等）未实现。"
+check = "verify_structural_only"
+status = "declared-limit"
+
+[[claim]]
+id = "H-5"
+where = "core/law/context-kinds.toml"
+anchor = "drop = \"summarize\" 当前与 lowest 同效：超份额直接丢，不生成摘要"
+claim = "drop=summarize 当前就是直接丢（留 policy 痕迹），不生成摘要。"
+check = "drop_summarize_is_plain_drop"
+status = "declared-limit"
+
+[[claim]]
+id = "H-6"
+where = "core/law/context-kinds.toml"
+anchor = "CTX-20 运行时只验 derivation 形，条目不校验是否命中本轮 evidence_req"
+claim = "装配器只验 derivation 形；locator 条目是否命中 evidence_req 未在运行时校验。"
+check = "derived_derivation_shape_only"
+status = "declared-limit"
+
+# —— 候办（明确「没做」，不是承诺；必带 what／why_not／next）——
+
+[[todo]]
+id = "H-4"
+what = "按 verify 值执行复核（guide／intent／schema／independent／spec／symbols／source／summary-refs／refs／declared）"
+why_not = "复核面要逐个接消费者（guide 对章程、symbols 对符号表、independent 要非生产者席位），跨件契约未定；批 25 只做声明收窄，不做半个复核。"
+next = "先落 independent（工具结果非生产者复核）与 summary-refs（refs 可解）两条，其余按消费者所需排序。"
+
+[[todo]]
+id = "H-5"
+what = "drop=summarize 真生成摘要卡（带 refs，超份额时替代直接丢）"
+why_not = "摘要要本地摘句器或再烧一次模型；装配器是纯机械件、零 LLM，摘要忠实还须见证面。"
+next = "定摘要器接口（本地摘句／调用方给摘要）＋摘要卡 refs 走 CTX-06 可解校验，再改 drop 语义。"
+
+[[todo]]
+id = "H-6"
+what = "CTX-20 运行时校验：locator 每条命中本轮 evidence_req（路径／符号／行段三项且有界）"
+why_not = "装配单小节现在没有 evidence_req 字段；加字段要同批改装配器键闭集、runtime 装配单与见证夹具，估 >30 行，批 25 不做半个闸。"
+next = "section 加 evidence_req（列表）→ locator 内容行解析（path:symbol:lineno [a-b]）→ hits 判据；先在 CTX-20 见证夹具把口径钉死。"

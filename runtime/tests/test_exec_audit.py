@@ -184,7 +184,8 @@ class A3Conservation(_Case):
         self.assertEqual(sum(row["by_tool"].values()), row["calls"]["effect"])
         self.assertEqual(row["by_tool"], {"git_commit": 1, "run_tests": 1})
         self.assertEqual(row["covered_packet"], {"signed": 1, "denom": 1, "fail": 0})
-        self.assertEqual(row["gap_auto"], {"unsigned": 1, "denom": 2})
+        self.assertEqual(row["gap_auto"],
+                         {"unsigned": 1, "auto_bypassed": 0, "denom": 2})
 
     def test_frozen_manifest_reproduces_known_totals(self):
         doc = json.loads((RUNTIME / "reports" / "frozen-229.json").read_text(encoding="utf-8"))

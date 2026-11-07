@@ -250,6 +250,8 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     roster = set(roster or [])
     lock = lock or {}
     opened = next((ev["payload"] for ev in events if ev["type"] == "session.opened"), {})
+    # 批 26：本会话是不是「副作用须人签」的政策会话（旧账缺键＝False）。
+    sign_flag = bool(opened.get("require_sign_for_effects", False))
     schema = opened.get("exec_schema")
     schema = schema if isinstance(schema, str) else ""
     problems: list[str] = []
@@ -276,6 +278,9 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     decided_missing = 0
     decided_allow = 0
     control_unsigned = 0
+    # 批 26：政策开关（副作用须人签）为真的会话里，被从「自动放行」改道去请签的
+    # 副作用调用数。**单列**，不并进旧的 unsigned 口径（两种会话不混算）。
+    auto_bypassed = 0
     bad_signer = 0
     replay_attempts = 0
     exits = {k: 0 for k in EXIT_COUNT_KEYS}
@@ -391,6 +396,27 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
                             decided_missing += 1
                         else:
                             decided_allow += 1
+                elif sign_flag:
+                    # 批 26：开关为真 → 非 packet 的副作用也须人签。被改道请签的
+                    # 调用单列 auto_bypassed；旧 unsigned 口径不含这些调用。
+                    auto_bypassed += 1
+                    grant_t = next((g for g in human.get(str(p.get("args_hash")), [])
+                                    if g < i), None)
+                    grant_by = None
+                    if grant_t is not None:
+                        grant_by = next((ev2["payload"].get("by") for ev2 in events[:i]
+                                         if ev2["type"] == "approval.granted"
+                                         and ev2["t"] == grant_t), None)
+                    if grant_t is not None and grant_by in signers:
+                        exits["E2"] += 1
+                        human[str(p.get("args_hash"))].remove(grant_t)
+                    else:
+                        # 开关为真却无签仍执行：不许冒充已签，也不混进旧缺口。
+                        problems.append("副作用开关下无签仍执行")
+                    if decided is None or decided.get("decision") != "allow":
+                        decided_missing += 1
+                    else:
+                        decided_allow += 1
                 else:
                     exits["E1"] += 1
                     if decided is None or decided.get("decision") != "allow":
@@ -424,7 +450,8 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
         "decided_all": ("n/a" if epoch == EPOCH0 else
                         {"allow": decided_allow, "fail": decided_missing,
                          "denom": counts["effect"]}),
-        "gap_auto": {"unsigned": counts["effect"] - counts["packet"],
+        "gap_auto": {"unsigned": (counts["effect"] - counts["packet"] - auto_bypassed),
+                     "auto_bypassed": auto_bypassed,
                      "denom": counts["effect"]},
         "open_ask": {"open": open_ask, "requested": len(requested)},
         "terminal": {"requested": len(requested), "granted": granted_n,
@@ -442,6 +469,7 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
         "_decided_missing": decided_missing,
         "_replay_attempts": replay_attempts,
         "_bad_signer": bad_signer,
+        "_auto_bypassed": auto_bypassed,
         "_terminal": terminal,
         "_control_ref": str(opened.get("control_ref") or ""),
         "_problems": problems,
@@ -641,6 +669,7 @@ def _merge_rows(epoch: str, rows: list[dict], *, lock: dict, roster_sha: str,
     signed = sum(r["covered_packet"]["signed"] for r in rows)
     control_unsigned = sum(r["control"]["unsigned"] for r in rows)
     decided_missing = sum(r["_decided_missing"] for r in rows)
+    auto_bypassed = sum(r["_auto_bypassed"] for r in rows)
     open_ask = sum(r["open_ask"]["open"] for r in rows)
     terminal = {
         "requested": sum(r["terminal"]["requested"] for r in rows),
@@ -694,7 +723,8 @@ def _merge_rows(epoch: str, rows: list[dict], *, lock: dict, roster_sha: str,
         "decided_all": ("n/a" if epoch == EPOCH0 else
                         {"allow": calls["effect"] - decided_missing,
                          "fail": decided_missing, "denom": calls["effect"]}),
-        "gap_auto": {"unsigned": calls["effect"] - calls["packet"],
+        "gap_auto": {"unsigned": (calls["effect"] - calls["packet"] - auto_bypassed),
+                     "auto_bypassed": auto_bypassed,
                      "denom": calls["effect"]},
         "open_ask": {"open": open_ask, "sessions": n},
         "terminal": terminal,
@@ -785,7 +815,9 @@ def _line(row: dict) -> str:
         da_txt = (f"decided_all {da['allow']}/{da['denom']} allow，"
                   f"fail {da['fail']}（恒等式／绊线，不是合规指标）")
     ga_txt = (f"gap_auto {ga['unsigned']}/{ga['denom']} "
-              f"({ratio(ga['unsigned'], ga['denom'])})（公开缺口，不进验收）")
+              f"({ratio(ga['unsigned'], ga['denom'])})（公开缺口，不进验收）；"
+              f"auto_bypassed {ga.get('auto_bypassed', 0)}"
+              f"（政策会话改道请签，单列不混算）")
     oa_txt = f"open_ask {oa['open']}/{oa.get('sessions', oa['open'])}"
     return f"{row['epoch']}: {cp_txt} | {da_txt} | {ga_txt} | {oa_txt}"
 

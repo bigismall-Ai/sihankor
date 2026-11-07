@@ -157,6 +157,8 @@ def fold(session: Session) -> dict:
         "test_selector": "",
         # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
         "task_class": "", "gate_name": "",
+        # 批 26：副作用须人签开关（旧会话没有此键 → False，与旧行为一致）。
+        "require_sign_for_effects": False,
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
         "evidence_req": [], "evidence_required": [],
         "read": [], "declared_unknown": [], "final_rejected": [],
@@ -179,6 +181,9 @@ def fold(session: Session) -> dict:
             st["test_selector"] = str(p.get("test_selector", "") or "")
             st["task_class"] = str(p.get("task_class", "") or "")
             st["gate_name"] = str(p.get("gate", "") or "")
+            # 批 26：政策开关随开档冻结；旧会话缺键＝False（行为同旧）。
+            st["require_sign_for_effects"] = bool(
+                p.get("require_sign_for_effects", False))
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -496,6 +501,10 @@ class Engine:
         # 旧字段一个不动，只加这两键。
         opened["task_class"] = tc
         opened["gate"] = gate_name
+        # 批 26：副作用须人签开关——按任务类别定义带入，缺省 False；无论真假都
+        # 入账（旧会话缺此键按 False 读，审计面不猜）。不指定类别＝False＝旧行为。
+        opened["require_sign_for_effects"] = bool(
+            defn.get("require_sign_for_effects", False))
         # 批 23（执行层 v1）：自证开关独立入账（不再藏在臂里）。
         opened["allow_self_verify"] = (
             self.allow_self_verify if allow_self_verify is None else bool(allow_self_verify))
@@ -655,6 +664,8 @@ class Engine:
                        allow_self_verify=bool(state.get("allow_self_verify", False)),
                        require_approval=True,
                        control_ref=str(state.get("control_ref") or ""),
+                       require_sign_for_effects=bool(
+                           state.get("require_sign_for_effects", False)),
                        tool_defaults=defaults)
 
     def _provider(self, agent: dict):

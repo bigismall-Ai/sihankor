@@ -1,7 +1,10 @@
 # 任务类别（批 22）——把「哪类任务用哪套计划／预算档／判据」变成数据。
 #
-# 字段：description／plan／profile／gate，可选 command（gate = "command" 时必填）。
-# 加载即验（policy.load_tasks）：未知字段、未知 plan／profile／gate 一律拒。
+# 字段：description／plan／profile／gate，可选 command（gate = "command" 时必填）、
+# require_sign_for_effects（布尔，缺省 false；批 26：为 true 时该类别所有
+# effect=true 的工具调用一律请人签，网关的自动放行支路失效）。
+# 加载即验（policy.load_tasks）：未知字段、未知 plan／profile／gate、非布尔的
+# require_sign_for_effects 一律拒。
 # 不指定类别（sih run 不给 --task-class、也没设 SIH_TASK）时本表完全不参与，
 # 计划／预算档／判据与批 21 及以前逐字节一致。
 #
@@ -12,6 +15,8 @@ description = "单仓修 bug：调查→落盘→独立验收→人签提交"
 plan    = "fix_bug_pre"
 profile = "long_horizon_bugfix"
 gate    = "tests_pass"
+# 缺省即 false（显式写出来只为把政策面摊开；两种写法加载结果相同）。
+require_sign_for_effects = false
 
 [task.bugfix_nodes]
 description = "同上，但按指定 pytest 节点验收（SWE-bench 口径）"
@@ -19,3 +24,15 @@ plan    = "fix_bug_pre"
 profile = "long_horizon_bugfix"
 gate    = "nodes_pass"
 # 节点清单来自 SIH_TEST_SELECTOR（优先）或计划上的 test_selector。
+
+# 批 26 占位类别：GUI／网页复刻类（判据走 command）。
+# 注意：plan／profile／gate 先指向现有可用值，`command = "true"` 是**占位命令**，
+# 只为让本件能加载并让判据有位可挂；真正接 GUI 复刻任务时再换计划与命令。
+# 本类别把 require_sign_for_effects 打开：所有 effect=true 的调用（含预检）都要人签。
+[task.gui_web]
+description = "GUI/网页复刻类，判据走 command"
+plan    = "fix_bug_pre"
+profile = "long_horizon_bugfix"
+gate    = "command"
+command = "true"
+require_sign_for_effects = true

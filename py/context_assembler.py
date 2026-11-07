@@ -13,12 +13,20 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
   - CTX-16 单元预算与指针：单节 tokens 超该类 unit_budget_tokens 即转指针卡（原文留物件库，
     卡上只放 ref／size_tokens／preview，trust 与 version 继承）；指针 ref 不可解即拒装；
   - CTX-02／14 总额预算：按 budget_share 分份额，超份额按 drop 策略丢弃并逐条留痕（CTX-03）；
+    **drop="summarize" 当前与 lowest 同效＝直接丢，不生成摘要**（批 25 声明收窄，候办 H-5）；
   - CTX-04 规范形：卡片按（种类序、id）固定排序，ctx_version＝规范形哈希，同入同出；
   - CTX-05 入选有据：search／lazy 类必须 match="hit"（未检索命中即拒装），filtered 类须带
     filtered_from 且可解；
   - CTX-06 摘要保引用：summary 类必须带 refs，且 refs 全部可解（引用原文，不许编）；
   - CTX-09 不可信：指针继承原 kind 的 trust；untrusted 的 verify 不得为 none（加载即验）；
     trust 随种类，调用方给的 trust 与种类值不符即拒（不许自报高信）；
+  - 注册表加载即验（失败关闭）：kind 键闭集／取值闭集／份额和／单元预算与预览／
+    untrusted 与 verify=none／id="locator" 而非 derived，一律整册拒载；
+    **未声明 kind 不在加载面**（加载时手上没有小节），在装配入口第一条拒（CTX-15）；
+  - 注册表指纹 kinds_version＝注册表**整份文件字节**哈希（ck: 前缀，注释与空白也算）：
+    改一字即换指纹；不是只哈希 kinds 行（批 25 补实现，红队实测旧实现改注释不换指纹）；
+  - verify 字段只作结构检查（闭集＋untrusted 不得 none）；按值执行的复核未实现
+    （批 25 声明收窄，候办 H-4：guide／intent／independent 等复核面尚未落地）；
   - CTX-10／04 计量与身份：content 非空时必须是 str，且 tokens ≥ max(1, ceil(len/4))；**计量同时
     覆盖 content、source、serves**（三字段合计、同一口径，非字符串即拒）——超长 source／serves
     不许报 1 token 过关；指针卡的 size_tokens 同样有下界（按 ref 原文＋serves 折算）。
@@ -39,7 +47,8 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
   - CTX-12 陈旧传播：卡片带 version，上游版本一变即判旧（stale 面，含指针卡）；
   - CTX-20 定位有据：`loading="derived"` 的小节（第 15 种 locator）必须带 `derivation`——
     形如 `artifact:<sha16>.json`（种子物件）或 `ev:<id>`（本会话账本事件），缺失／空串／形不合
-    即拒装；derived 不常驻、不靠检索命中，凭据就是 derivation 本身（现算再比的前半截）。
+    即拒装；derived 不常驻、不靠检索命中，凭据就是 derivation 本身。**本器只验凭据的形**：
+    条目是否命中本轮 evidence_req 未在运行时校验（批 25 声明收窄，候办 H-6）。
   - 装配单键闭集：小节只认一份白名单（SECTION_KEYS，含 derivation），多余键即拒装
     （fail-closed：不许「闸装在没有字段的地方」，也不许拼写走私出一个静默忽略的键）。
   - CTX-07／13 交接：check_handoff 验子上下文 ⊆ 父上下文 ∪ 明借清单。
@@ -69,6 +78,10 @@ REGISTRY = ROOT / "core" / "law" / "context-kinds.toml"
 
 TOOL = "context-assembler"
 LOADINGS = frozenset({"resident", "lazy", "search", "filtered", "summary", "derived"})
+# 法层硬约束（批 25 补实现，红队实测「只有声明、没有实现」）：这些 id 的 loading 必须是
+# derived——数据面写错一个词（把定位卡改回常驻／检索类）即整册拒载，堵「改一行数据
+# 绕过有据执法」的后门。id 在码里闭集列出（法册原文就是 id == "locator"）。
+DERIVED_REQUIRED_KINDS = frozenset({"locator"})
 TRUSTS = frozenset({"trusted", "trusted-schema", "untrusted"})
 DROPS = frozenset({"never", "lowest", "summarize"})
 VERIFIES = frozenset({"guide", "intent", "schema", "independent", "spec",
@@ -123,11 +136,17 @@ def canon(obj) -> str:
 # 一、注册表加载（失败关闭：一样不合口径即整册拒载）
 # ==========================================================================
 def load_registry(path: Path = REGISTRY) -> dict:
+    # 指纹吃整份文件字节（含注释／空白）：先读字节，再解码解析——两次读盘会让
+    # 「哈希的这一版」和「解析的那一版」有机会不是同一份。
     try:
-        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
     except FileNotFoundError as e:
         raise AssembleError(f"种类注册表不在场：{path}") from e
-    except tomllib.TOMLDecodeError as e:
+    except OSError as e:
+        raise AssembleError(f"种类注册表读不了：{e}") from e
+    try:
+        doc = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
         raise AssembleError(f"种类注册表读不了：{e}") from e
     reg = doc.get("registry")
     if not isinstance(reg, dict):
@@ -181,6 +200,11 @@ def load_registry(path: Path = REGISTRY) -> dict:
                                 f"（否则指针卡比原文还大）")
         if row["trust"] == "untrusted" and row["verify"] == "none":
             raise AssembleError(f"kind {kid} 标 untrusted 却 verify=none（不可信必须有人验）")
+        if kid in DERIVED_REQUIRED_KINDS and row["loading"] != "derived":
+            raise AssembleError(
+                f"kind {kid} 的 loading 须为 derived（给的是 {row['loading']!r}；"
+                f"法层：id == \"locator\" 而 loading ≠ \"derived\" ⇒ 整册拒载——"
+                f"定位卡只能由本轮证据现算，不许改回常驻或检索类）")
         if not (isinstance(row["expand_tool"], str) and row["expand_tool"].strip()):
             raise AssembleError(f"kind {kid} 的 expand_tool 须非空字符串")
         total += float(share)
@@ -189,7 +213,7 @@ def load_registry(path: Path = REGISTRY) -> dict:
         raise AssembleError(f"budget_share 总和 {total:.4f} > 1（份额越界，拒载）")
     order = {kid: i for i, kid in enumerate(kinds)}
     return {"meta": dict(reg), "kinds": kinds, "order": order,
-            "version": "ck:" + sha16(canon({"registry": reg, "kind": list(rows)}))}
+            "version": "ck:" + hashlib.sha256(raw).hexdigest()[:16]}
 
 
 # ==========================================================================
@@ -672,6 +696,21 @@ def _resolve_share_overrides(plan: dict, overrides, reg: dict) -> dict[str, floa
     return dict(sorted(clean.items()))
 
 
+def _check_plan_kinds(raw: list, reg: dict) -> None:
+    """装配入口第一验：每条小节必须是表、且种类已在册（不大包大揽其余字段检查）。
+
+    其余字段仍由 `_section_checks` 逐条查（那一步在收料循环里，与去重、可装性检查同批）；
+    本函数只保证「未知 kind」这个错先于别的错报出来，口径与法册声明一致。
+    """
+    for sec in raw:
+        if not isinstance(sec, dict):
+            raise AssembleError("装配单 [[section]] 须是表（标量／数组不是小节）")
+        kind = sec.get("kind")
+        if kind not in reg["kinds"]:
+            raise AssembleError(f"小节 {sec.get('id')!r} 的种类 {kind!r} 未在注册表声明"
+                                f"（CTX-15：装配入口第一验，不猜、不落默认）")
+
+
 def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
              share_overrides: dict[str, float] | None = None) -> dict:
     """装一轮上下文。
@@ -690,10 +729,15 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
     budget = task.get("budget")
     if not (isinstance(budget, int) and budget > 0):
         raise AssembleError("[task] budget 须正整数（这轮上下文预算）")
-    shares = _resolve_share_overrides(plan, share_overrides, reg)
     raw = plan.get("section")
     if not isinstance(raw, list) or not raw:
         raise AssembleError("装配单无任何 [[section]]（空上下文不是装配结果）")
+    # 未声明 kind 在装配入口第一验（CTX-15）：先于份额覆盖与库根闸——免得「坏料＋坏覆盖」
+    # 时被后一道闸的错误串盖住，门与声明才对得上（批 25：头注原写「加载即验」，加载时
+    # 手上没有小节，无从验未知 kind；声明已改成两时点，这里把装配时点前移到入口）。
+    _check_plan_kinds(raw, reg)
+    shares = _resolve_share_overrides(plan, share_overrides, reg)
+
     # 库根：与 CLI 面同一道闸（库里 / 库外显式逃生口），此处不再信任调用方给的目录
     if artifacts is None:
         artifacts = canonical_artifacts_root(reg)
@@ -927,6 +971,33 @@ def selftest() -> list[tuple[str, bool, str]]:
             rec("注册表可杀·count_cap 非正整数即拒载", False, "没抓住")
         except AssembleError as e:
             rec("注册表可杀·count_cap 非正整数即拒载", "count_cap" in str(e), str(e))
+
+        # —— 批 25：把红队实测的两处「说一套做一套」补成实现，并各留负例 ——
+        # 1) 硬缺：locator 必须 derived（旧实现只在头注写着，代码不查）
+        bad = _fixture_registry()
+        next(r for r in bad["kind"] if r["id"] == "locator")["loading"] = "resident"
+        try:
+            load_registry(_write_registry(bad, td))
+            rec("注册表可杀·locator 非 derived 即拒载（批 25 硬缺）", False, "没抓住")
+        except AssembleError as e:
+            rec("注册表可杀·locator 非 derived 即拒载（批 25 硬缺）",
+                "derived" in str(e) and "locator" in str(e), str(e))
+        # 对照：同一条把 loading 改回 derived 就必须放行（负例不是靠整册全拒蒙对）
+        ok_loc = load_registry(_write_registry(_fixture_registry(), td))
+        rec("注册表正例·locator 保持 derived 照常加载",
+            ok_loc["kinds"]["locator"]["loading"] == "derived", ok_loc["version"])
+
+        # 2) 假声明：指纹须是**整份文件**哈希——只改注释也必须换指纹
+        #    （旧实现哈希 kinds 行/结构，改注释不换指纹，红队改副本仍 LOADED ok）
+        hpath = _write_registry(_fixture_registry(), td)
+        h_before = load_registry(hpath)["version"]
+        h_same = load_registry(hpath)["version"]
+        hpath.write_text(hpath.read_text(encoding="utf-8") + "# 只改注释一个字\n",
+                         encoding="utf-8")
+        h_after = load_registry(hpath)["version"]
+        rec("注册表正例·指纹＝全文哈希（只改注释也换指纹；改前同文同指纹）",
+            h_before == h_same and h_after != h_before and h_before.startswith("ck:"),
+            f"{h_before} / {h_after}")
 
         # —— 装配正例：确定性、份额、丢弃留痕 ——
         plan = _fixture_plan()
@@ -1597,6 +1668,29 @@ def selftest() -> list[tuple[str, bool, str]]:
         rec("正例·非 derived 小节带 derivation 也留在卡上（不静默吞键）",
             plain_der is not None and plain_der.get("derivation") == "ev:e1",
             canon(plain_der)[:200])
+
+        # —— 批 25 声明面：未声明 kind 的时点（装配入口第一验，先于份额覆盖）——
+        try:
+            _asm(_fixture_plan(extra=[{"id": "mystery", "kind": "unknown-kind",
+                                       "tokens": 5, "match": "hit"}]),
+                 good, art, share_overrides={"charter": 2.0})
+            rec("负例·未声明 kind 在装配入口第一验（先于份额覆盖校验）", False, "没抓住")
+        except AssembleError as e:
+            rec("负例·未声明 kind 在装配入口第一验（先于份额覆盖校验）",
+                "未在注册表声明" in str(e), str(e))
+
+        # —— 批 25 声明面：drop=summarize 当前＝直接丢（不生成摘要，留 policy 痕迹）——
+        reg_sum = copy.deepcopy(good)
+        reg_sum["kinds"]["snippet"]["drop"] = "summarize"
+        res_sum = _asm(_fixture_plan(extra=[{"id": "b.py#1-3", "kind": "snippet",
+                                             "tokens": 35, "match": "hit",
+                                             "source": "b.py", "content": "y",
+                                             "version": "v1"}]), reg_sum, art)
+        rec("正例·drop=summarize 当前＝直接丢（留 policy=summarize，无摘要；批 25 声明面）",
+            any(d["id"] == "b.py#1-3" and d["policy"] == "summarize"
+                for d in res_sum["dropped"])
+            and not any(c["id"] == "b.py#1-3" for c in res_sum["sections"]),
+            canon(res_sum["dropped"]))
 
     return out
 

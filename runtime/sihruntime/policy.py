@@ -136,7 +136,9 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
 
 
 #: 任务类别（批 22）数据件的合法字段集。多一个字段就是坏件——不允许「顺手塞元数据」。
-TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command"})
+#: 批 26：新增可选 `require_sign_for_effects`（副作用须人签的政策开关，缺省 false）。
+TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
+                         "require_sign_for_effects"})
 
 
 def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
@@ -176,12 +178,18 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             raise PolicyError(f"任务类别 {name} 的 command 必须是字符串")
         if gate == "command" and not str(command or "").strip():
             raise PolicyError(f"任务类别 {name} 用 command 判据但没给 command")
+        # 批 26：副作用须人签开关。缺省 false；显式给就必须是布尔（"true"／1 都拒）。
+        sign_flag = raw.get("require_sign_for_effects", False)
+        if not isinstance(sign_flag, bool):
+            raise PolicyError(
+                f"任务类别 {name} 的 require_sign_for_effects 必须是布尔")
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
             "profile": profile,
             "gate": gate,
             "command": str(command).strip() if command else "",
+            "require_sign_for_effects": sign_flag,
         }
     return tasks
 

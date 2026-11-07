@@ -222,7 +222,8 @@ class DefaultUnchanged(unittest.TestCase):
                              OPENED_KEYS_BEFORE | {"task_class", "gate",
                                                    "runtime_commit", "tool_specs_source",
                                                    "exec_schema", "allow_self_verify",
-                                                   "control_ref"})
+                                                   "control_ref",
+                                                   "require_sign_for_effects"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
             self.assertTrue(opened["exec_schema"].startswith("exec@ctl:"))
             self.assertEqual(opened["control_ref"], CONTROL_ID)
@@ -413,11 +414,17 @@ class TasksFileShape(unittest.TestCase):
             eng = Engine(Path(tmp) / "run")
             tasks = load_tasks(DEFAULT_TASKS, eng.plans, eng.ctx_profiles,
                                gatesmod.gate_names())
-            self.assertEqual(sorted(tasks), ["bugfix", "bugfix_nodes"])
+            # 批 26 新增占位类别 gui_web；前两条定义逐字段不变。
+            self.assertEqual(sorted(tasks), ["bugfix", "bugfix_nodes", "gui_web"])
             self.assertEqual(tasks["bugfix"]["plan"], "fix_bug_pre")
             self.assertEqual(tasks["bugfix"]["profile"], "long_horizon_bugfix")
             self.assertEqual(tasks["bugfix"]["gate"], "tests_pass")
             self.assertEqual(tasks["bugfix_nodes"]["gate"], "nodes_pass")
+            # 批 26：缺省 false；gui_web 占位类别显式 true。
+            self.assertFalse(tasks["bugfix"]["require_sign_for_effects"])
+            self.assertFalse(tasks["bugfix_nodes"]["require_sign_for_effects"])
+            self.assertTrue(tasks["gui_web"]["require_sign_for_effects"])
+            self.assertEqual(tasks["gui_web"]["gate"], "command")
 
 
 if __name__ == "__main__":

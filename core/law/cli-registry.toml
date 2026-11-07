@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；廿一道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；廿三道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -156,6 +156,13 @@ usage = "严酷检验台账（severity）——把每次检验的严酷度与结
 in_gates = true
 note = "第廿二道门「严酷」（check：账本自洽＋认输条件＋严酷度不虚报＋状态现算＋负例自检）"
 
+[[cli]]
+name = "header-claims"
+path = "py/header_claims.py"
+usage = "防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。"
+in_gates = true
+note = "第廿三道门「防漂」（--check：声明↔检查对表＋锚点在位＋检查真跑＋无人引用即红；负例五型自证；RUL header-claims）"
+
 # ——  在册不单独成门面（in_gates=false；被别件实跑或本就不是门）——
 
 [[cli]]
@@ -168,7 +175,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完廿二道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完廿三道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

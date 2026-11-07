@@ -1,16 +1,24 @@
 # 上下文小节种类注册表（context-kinds）——上下文里能装哪几种小节、每种怎么装；
 # 判据住本件，装配器只按本件求值、零私设规则。
-# version 不写字面量（照公理册规矩）：注册表指纹＝本件全文哈希，机器派生
+# version 不写字面量（照公理册规矩）：注册表指纹＝本件全文哈希（含注释与空白），机器派生
 # （context.kinds_version）；改一字即换指纹，装配器按新面求值。
 # 授权链：RUL context-probe-1（人签立制）→ 本件 → 装配器按本件装载（人签取值、机器按值装）。
 # 家：core/law/（承重配方区，与 signoff-policy、view-template 同列）。改行＝改执法面，
 #   走政策件修订链（裁定声明 [[superseded]] 或不加行地改值随裁定），不许静默加行。
 # 校准：v1 数值是拍的，未跑真会话实测撑腰——法管结构（声明、不越、超了转指针），
 #   数管松紧；真会话 PCM／复盘数据回来走修订链重校，不动公式。
-# 加载即验（失败关闭）：未知 kind、缺字段、budget_share 总和 > 1、
-#   unit_budget_tokens ≤ pointer_preview_tokens、untrusted 却 verify = "none"，
-#   一律拒载。校验与执法代码已落地（py/context_assembler.py：load_registry 失败关闭、
-#   assemble 同时执 token 与条数两头）；count_cap 为可选键（有则验）。改行仍须走修订链。
+# 加载即验（失败关闭）：缺字段、budget_share 总和 > 1、unit_budget_tokens ≤
+#   pointer_preview_tokens、untrusted 却 verify = "none"、id = "locator" 而 loading ≠ "derived"，
+#   一律整册拒载（py/context_assembler.py:load_registry 执法）。count_cap 为可选键（有则验）。
+# 时点：加载即验只验注册表本体；未声明种类在装配入口第一验（CTX-15）——加载时手上没有小节，
+#   硬在加载面验「未知 kind」只能是假门（批 25 改声明）。
+# 声明—执法对表（批 25 防漂门 core/law/header-claims.toml 逐条绑定；改本块须同批改该表）：
+#   ① 注册表指纹＝本件全文哈希（含注释与空白），不是只哈希 kinds 行。
+#   ② 未声明种类：装配入口第一验（CTX-15），加载面不验（加载时没有小节）。
+#   ③ id == "locator" 而 loading ≠ "derived" ⇒ 整册拒载（加载时验）。
+#   ④ verify 只作结构检查（闭集＋untrusted 不得 none），按值执行的复核未实现（候办 H-4）。
+#   ⑤ drop = "summarize" 当前与 lowest 同效：超份额直接丢，不生成摘要（候办 H-5）。
+#   ⑥ CTX-20 运行时只验 derivation 形，条目不校验是否命中本轮 evidence_req（候办 H-6）。
 # 修订记：context-kinds@2（RUL intent-history-bridge）加 intent-history 种类与 count_cap
 #   可选键，INT-01 的条数预算自此有执法面。
 # 修订记：context-kinds@3（批 8 法层，案源 experiments/ctx-compiler-redblue/R3-FINAL.md §二，
@@ -20,11 +28,15 @@
 #   ③ 加载即验增一条（执法面在装配器里）：id == "locator" 而 loading ≠ "derived" ⇒ 整册拒载，
 #      堵「一行数据把有据执法的种类改回常驻」这个后门。
 #   未做：其余 13 种的 CTX-05 执法（R3-FINAL §一做五件，不做此项）。
+# 修订记：context-kinds@4（批 25 红蓝对表，RUL header-claims）：六处「头注说一套、代码做一套」
+#   逐条处置——①②③补实现（全文指纹、locator 加载即验、未知 kind 前移到装配入口），
+#   ④⑤⑥收窄声明（verify 按值复核／summarize 摘要化／CTX-20 条目命中校验均未实现，列候办）。
+#   本次指纹随全文改字号重算（预期变化，不是漂移）。
 
 [registry]
-schema = "context-kinds@3"
+schema = "context-kinds@4"
 ruling = "context-probe-1"
-revision = "locator-card-batch8"
+revision = "header-claims-batch25"
 calibration = "uncalibrated-v1"
 note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。@3 的 locator 四项取值（.02／3 条／120／40）照 R3-FINAL §一，仍是拍的数，待真会话 PCM 重校。"
 
@@ -144,7 +156,7 @@ unit_budget_tokens = 120
 pointer_preview_tokens = 40
 expand_tool = "read_file_range"
 count_cap = 3
-note = "定位卡：由本轮失败堆栈现算的位置条目（path＋symbol＋lineno＋行段＋reason），每一条都须命中本轮 evidence_req（CTX-20）。derived＝不常驻、不靠检索命中，装之前按 derivation 重算再比；条数 3、单元 120、预览 40，超了按 lowest 丢并逐条留痕。"
+note = "定位卡：由本轮失败堆栈现算的位置条目（path＋symbol＋lineno＋行段＋reason），每一条都须命中本轮 evidence_req（CTX-20 的要求；装配器只验 derivation 形，条目命中校验未实现，见候办 H-6）。derived＝不常驻、不靠检索命中，装之前按 derivation 重算再比；条数 3、单元 120、预览 40，超了按 lowest 丢并逐条留痕。"
 
 [[kind]]
 id = "snippet"

@@ -6,6 +6,6 @@ impl = "py/context_assembler.py:main"
 spec_sections = ["二"]
 watch = "gate:装配"
 sig = "py/context_assembler.py：<装配单> [--artifacts <物件库>] [--out <输出>]｜--check（口：装配单＋物件库 → 一轮上下文 cards／ctx_version／dropped）"
-spec = "按 core/law/context-kinds.toml 装载：未知 kind／份额和越界／单元预算不大于预览／untrusted 无复核 一律整册拒载；search／lazy 须检索命中，summary 须带可解 refs，filtered 须带可解原文指针；单节超 unit_budget_tokens 转指针卡（原文留库，卡带 ref／size_tokens／preview／trust／version），ref 指空即拒；按 budget_share 装箱，超份额按 drop 策略丢弃并逐条留痕；卡片按（种类序、id）固定排序，ctx_version＝规范形哈希；stale 判旧（含指针）、check_handoff 验子集＋明借。六型负例在 --check 实跑。"
+spec = "按 core/law/context-kinds.toml 装载：缺字段／份额和越界／单元预算不大于预览／untrusted 无复核／locator 非 derived 一律整册拒载（加载时）；未声明 kind 在装配入口第一条拒（CTX-15）；search／lazy 须检索命中，summary 须带可解 refs，filtered 须带可解原文指针；单节超 unit_budget_tokens 转指针卡（原文留库，卡带 ref／size_tokens／preview／trust／version），ref 指空即拒；按 budget_share 装箱，超份额按 drop 策略丢弃并逐条留痕（summarize 当前与 lowest 同效）；卡片按（种类序、id）固定排序，ctx_version＝规范形哈希；kinds_version＝注册表整份文件字节哈希；stale 判旧（含指针）、check_handoff 验子集＋明借。六型负例在 --check 实跑。声明与执法对表见 RUL header-claims。"
 prov = "core/law/rulings/context-assembler.md"
 ruling = "context-assembler"

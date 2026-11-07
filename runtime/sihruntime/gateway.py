@@ -41,7 +41,8 @@ class Gateway:
     def __init__(self, ledger, artifacts, agents: dict[str, dict], workroot: Path,
                  allow_self_verify: bool = False, require_approval: bool = True,
                  tool_defaults: dict[str, dict] | None = None,
-                 control_ref: str = ""):
+                 control_ref: str = "",
+                 require_sign_for_effects: bool = False):
         self.ledger = ledger
         self.artifacts = artifacts
         self.agents = agents
@@ -54,6 +55,10 @@ class Gateway:
         # 批 23（E-FINAL V5）：对照臂唯一入口——跑前入 git 的冻结名单命中后，
         # 引擎才把 control_ref 传进来；未命中＝空串＝与生产完全一样。
         self.control_ref = str(control_ref or "")
+        # 批 26：按任务类别的政策开关（缺省 false＝旧行为逐字节不变）。为真时
+        # **任何** effect=true 的调用都先请人签——自动放行支路（含对照臂与测试
+        # 开关）一律失效。它只收紧，不放宽：已有人签的仍照签放行。
+        self.require_sign_for_effects = bool(require_sign_for_effects)
         # 批 19：按工具名给的默认参数（如 run_tests/preflight 的 selector）。
         # 只补缺席的键，模型显式给的参数仍优先；入参与账本照常留痕。
         self.tool_defaults = {k: dict(v) for k, v in (tool_defaults or {}).items()}
@@ -184,6 +189,36 @@ class Gateway:
             "detail": str(detail)[:200], "turn": turn, "step": step,
         })
 
+    def _ask(self, actor: str, tool: str, args: dict, args_hash: str,
+             approval_id: str, turn: int, step: str, *,
+             via: str = "packet") -> None:
+        """E3 ask-pending 的唯一落点：写判定、落请求、停。
+
+        批 26：`via="sign-flag"` 用于政策开关（副作用一律请签）的场景；默认
+        `via="packet"` 与旧账逐字节一致。
+        """
+        self._decide({
+            "actor": actor, "tool": tool, "decision": "ask",
+            "via": via, "approval_id": approval_id,
+            "args_hash": args_hash, "turn": turn, "step": step,
+        })
+        if approval_id not in self._requested_ids():
+            self.ledger.append("approval.requested", {
+                "approval_id": approval_id,
+                "action_hash": args_hash,
+                "actor": actor,
+                "tool": tool,
+                "args": args,
+                "args_digest": sha16(canonical_json(args)),
+            })
+        raise ApprovalRequired(approval_id, {
+            "approval_id": approval_id,
+            "action_hash": args_hash,
+            "actor": actor,
+            "tool": tool,
+            "args": args,
+        })
+
     def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
                step: str = "") -> dict:
         requested = str(tool)
@@ -233,15 +268,22 @@ class Gateway:
         # 也不该在账上多一条 allow（否则「∀x∈tool.invoked」会把只读调用算进分母）。
         if not effect:
             pass
+        elif (risk == "packet" or self.require_sign_for_effects) and \
+                self._human_grants().get(args_hash):
+            # E2 allow-signed：签发在调用之前（g.t < x.t），签只覆盖这一个 hash。
+            # 批 26：开关为真时，非 packet 的副作用也只认人签（签过才放行）。
+            self._decide({
+                "actor": actor, "tool": tool, "decision": "allow",
+                "via": "packet", "approval_id": approval_id,
+                "args_hash": args_hash, "turn": turn, "step": step,
+            })
+        elif self.require_sign_for_effects:
+            # 批 26（政策开关）：副作用一律请签。自动放行支路全部失效——
+            # 对照臂（control_ref）与直调网关的 require_approval=False 都不例外。
+            self._ask(actor, tool, args, args_hash, approval_id, turn, step,
+                      via="sign-flag")
         elif risk == "packet":
-            if self._human_grants().get(args_hash):
-                # E2 allow-signed：签发在调用之前（g.t < x.t），签只覆盖这一个 hash。
-                self._decide({
-                    "actor": actor, "tool": tool, "decision": "allow",
-                    "via": "packet", "approval_id": approval_id,
-                    "args_hash": args_hash, "turn": turn, "step": step,
-                })
-            elif self.control_ref:
+            if self.control_ref:
                 # E7 control-unsigned：命中跑前冻结名单，单列纪元，照记未签。
                 self.ledger.append("approval.auto_granted", {
                     "approval_id": approval_id,
@@ -277,27 +319,8 @@ class Gateway:
                 })
             else:
                 # E3 ask-pending：判定写 ask，再落请求，然后停。
-                self._decide({
-                    "actor": actor, "tool": tool, "decision": "ask",
-                    "via": "packet", "approval_id": approval_id,
-                    "args_hash": args_hash, "turn": turn, "step": step,
-                })
-                if approval_id not in self._requested_ids():
-                    self.ledger.append("approval.requested", {
-                        "approval_id": approval_id,
-                        "action_hash": args_hash,
-                        "actor": actor,
-                        "tool": tool,
-                        "args": args,
-                        "args_digest": sha16(canonical_json(args)),
-                    })
-                raise ApprovalRequired(approval_id, {
-                    "approval_id": approval_id,
-                    "action_hash": args_hash,
-                    "actor": actor,
-                    "tool": tool,
-                    "args": args,
-                })
+                self._ask(actor, tool, args, args_hash, approval_id, turn, step,
+                          via="packet")
         else:
             # E1 allow-auto：沙箱内可逆动作。
             self._decide({
