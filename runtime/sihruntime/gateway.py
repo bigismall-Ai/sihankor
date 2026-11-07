@@ -40,17 +40,41 @@ class ApprovalRequired(Exception):
 class Gateway:
     def __init__(self, ledger, artifacts, agents: dict[str, dict], workroot: Path,
                  allow_self_verify: bool = False, require_approval: bool = True,
-                 tool_defaults: dict[str, dict] | None = None):
+                 tool_defaults: dict[str, dict] | None = None,
+                 control_ref: str = ""):
         self.ledger = ledger
         self.artifacts = artifacts
         self.agents = agents
         self.workroot = Path(workroot)
         self.allow_self_verify = allow_self_verify
+        # 批 23（E-FINAL V5）：运行时恒 True。这个开关只剩「直调 Gateway 的单元测试」
+        # 一个消费者；引擎从不传 False。走它放行的 packet 会落一条**没有 control_ref
+        # 的** auto_granted，审计一律记未签（自报豁免在这里不成立）。
         self.require_approval = require_approval
+        # 批 23（E-FINAL V5）：对照臂唯一入口——跑前入 git 的冻结名单命中后，
+        # 引擎才把 control_ref 传进来；未命中＝空串＝与生产完全一样。
+        self.control_ref = str(control_ref or "")
         # 批 19：按工具名给的默认参数（如 run_tests/preflight 的 selector）。
         # 只补缺席的键，模型显式给的参数仍优先；入参与账本照常留痕。
         self.tool_defaults = {k: dict(v) for k, v in (tool_defaults or {}).items()}
         self.unc_in: dict[str, float] = {}
+
+    # ---- 执行面自述（AGT-15 执法点）----
+    @staticmethod
+    def _plate_binding(tool: str, plate: dict) -> tuple[bool, str, str]:
+        """执行时那张铭牌的三格：effect／risk／plate_sha16（只哈希被审两格）。"""
+        effect = bool(plate["effect"])
+        risk = str(plate["risk"])
+        return effect, risk, sha16(canonical_json(
+            {"tool": tool, "effect": effect, "risk": risk}))
+
+    def _decide(self, payload: dict) -> None:
+        """写一条 `effect.decided`（八出口的判定边，判定与落账同一次 append）。
+
+        键闭集：actor／tool／decision／via／args_hash 必有；allow 可带 approval_id／
+        policy，deny 必带 rule。**禁 `by`**——签人只在 `approval.granted` 上。
+        """
+        self.ledger.append("effect.decided", payload)
 
     # ---- 身份与预算 ----
     def _agent(self, actor: str) -> dict:
@@ -94,9 +118,32 @@ class Gateway:
         return spend
 
     # ---- 审批 ----
+    def _human_grants(self) -> dict[str, list[int]]:
+        """人签索引：action_hash → [签所在 t]。**只认 approval.granted**。
+
+        批 23（E-FINAL §三）：把 `_human_grants()` 与 `_control_grants()` 拆开；
+        自动放行（含对照臂）永远不能冒充人签。
+        """
+        out: dict[str, list[int]] = {}
+        for ev in self.ledger.events:
+            if ev["type"] == "approval.granted":
+                out.setdefault(ev["payload"]["action_hash"], []).append(ev["t"])
+        return out
+
+    def _control_grants(self) -> dict[str, list[int]]:
+        """对照臂放行索引：只认带 control_ref 的 `approval.auto_granted`。"""
+        out: dict[str, list[int]] = {}
+        for ev in self.ledger.events:
+            p = ev["payload"]
+            if ev["type"] == "approval.auto_granted" and p.get("control_ref"):
+                out.setdefault(p["action_hash"], []).append(ev["t"])
+        return out
+
     def _granted_actions(self) -> set[str]:
+        """待批折叠用：人签与自动放行都算「已处理」（审计另按两类分账）。"""
         return {ev["payload"]["action_hash"] for ev in self.ledger.events
-                if ev["type"] in ("approval.granted", "approval.auto_granted")}
+                if ev["type"] in ("approval.granted", "approval.auto_granted",
+                                  "approval.denied", "approval.expired")}
 
     def _requested_ids(self) -> set[str]:
         return {ev["payload"]["approval_id"] for ev in self.ledger.events
@@ -128,36 +175,113 @@ class Gateway:
         })
 
     # ---- 工具调用 ----
+    def _deny(self, rule: str, actor: str, tool: str, args_hash: str | None,
+              detail: str, turn: int = 0, step: str = "") -> None:
+        """E5：规则拒（AGT-01／02／06）之前**先**写一条 deny 判定。"""
+        self._decide({
+            "actor": actor, "tool": str(tool), "decision": "deny",
+            "via": "rule", "rule": rule, "args_hash": args_hash,
+            "detail": str(detail)[:200], "turn": turn, "step": step,
+        })
+
     def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
                step: str = "") -> dict:
-        agent = self._agent(actor)
-        tool = self._plate(tool)
+        requested = str(tool)
+        args = dict(args or {})
+        # E5-①：AGT-01 无章程。
+        agent = self.agents.get(actor)
+        if agent is None:
+            detail = f"代理 {actor} 没有章程，不许开工"
+            self._deny("AGT-01", actor, requested,
+                       sha16(canonical_json({"tool": requested, "args": args})),
+                       detail, turn, step)
+            raise Reject("AGT-01", detail)
+        # E5-②：AGT-02 工具不在册（含别名归一失败）。
+        try:
+            tool = self._plate(tool)
+        except Reject as exc:
+            self._deny(exc.rule, actor, requested,
+                       sha16(canonical_json({"tool": requested, "args": args})),
+                       exc.detail, turn, step)
+            raise
         plate = PLATES[tool]
+        # 批 23（E-FINAL V1）：执行这一刻的铭牌三格，随判定一起冻进账。
+        effect, risk, plate_sha = self._plate_binding(tool, plate)
+        # E5-③：AGT-02 工牌上没有这个工具。
         if tool not in agent["tools"]:
-            raise Reject("AGT-02", f"{actor} 无权调用 {tool}（工牌上没写）")
+            detail = f"{actor} 无权调用 {tool}（工牌上没写）"
+            self._deny("AGT-02", actor, tool,
+                       sha16(canonical_json({"tool": tool, "args": args})),
+                       detail, turn, step)
+            raise Reject("AGT-02", detail)
+        # E5-④：AGT-06 调用次数超预算。
         if self._count("tool.invoked", actor) >= int(agent["budget"]["calls"]):
-            raise Reject("AGT-06", f"{actor} 调用次数超预算")
+            detail = f"{actor} 调用次数超预算"
+            self._deny("AGT-06", actor, tool,
+                       sha16(canonical_json({"tool": tool, "args": args})),
+                       detail, turn, step)
+            raise Reject("AGT-06", detail)
 
         defaults = self.tool_defaults.get(tool)
         if defaults:
-            args = dict(args or {})
             for key, value in defaults.items():
                 args.setdefault(key, value)
 
         args_hash = sha16(canonical_json({"tool": tool, "args": args}))
-        if plate["risk"] == "packet" and args_hash not in self._granted_actions():
-            if not self.require_approval:
+        approval_id = "ap:" + args_hash[:12]
+        # 批 23（E-FINAL §三）：判定边只对 `effect=true` 的工具写——只读调用不进分母，
+        # 也不该在账上多一条 allow（否则「∀x∈tool.invoked」会把只读调用算进分母）。
+        if not effect:
+            pass
+        elif risk == "packet":
+            if self._human_grants().get(args_hash):
+                # E2 allow-signed：签发在调用之前（g.t < x.t），签只覆盖这一个 hash。
+                self._decide({
+                    "actor": actor, "tool": tool, "decision": "allow",
+                    "via": "packet", "approval_id": approval_id,
+                    "args_hash": args_hash, "turn": turn, "step": step,
+                })
+            elif self.control_ref:
+                # E7 control-unsigned：命中跑前冻结名单，单列纪元，照记未签。
                 self.ledger.append("approval.auto_granted", {
-                    "approval_id": "ap:" + args_hash[:12],
+                    "approval_id": approval_id,
                     "action_hash": args_hash,
                     "actor": actor,
                     "tool": tool,
                     "args": args,
                     "by": "auto",
-                    "reason": "本臂不设人签（对照实验）",
+                    "control_ref": self.control_ref,
+                    "reason": "对照臂（跑前冻结名单命中）；不算人签",
+                })
+                self._decide({
+                    "actor": actor, "tool": tool, "decision": "allow",
+                    "via": "control", "approval_id": approval_id,
+                    "args_hash": args_hash, "turn": turn, "step": step,
+                })
+            elif not self.require_approval:
+                # 直调 Gateway 的旧测试开关（引擎从不传 False）。没有 control_ref，
+                # 审计一律把这条记成「未签」，自报不走豁免。
+                self.ledger.append("approval.auto_granted", {
+                    "approval_id": approval_id,
+                    "action_hash": args_hash,
+                    "actor": actor,
+                    "tool": tool,
+                    "args": args,
+                    "by": "auto",
+                    "reason": "直调网关未设人签（测试开关，不算对照臂）",
+                })
+                self._decide({
+                    "actor": actor, "tool": tool, "decision": "allow",
+                    "via": "packet", "approval_id": approval_id,
+                    "args_hash": args_hash, "turn": turn, "step": step,
                 })
             else:
-                approval_id = "ap:" + args_hash[:12]
+                # E3 ask-pending：判定写 ask，再落请求，然后停。
+                self._decide({
+                    "actor": actor, "tool": tool, "decision": "ask",
+                    "via": "packet", "approval_id": approval_id,
+                    "args_hash": args_hash, "turn": turn, "step": step,
+                })
                 if approval_id not in self._requested_ids():
                     self.ledger.append("approval.requested", {
                         "approval_id": approval_id,
@@ -174,6 +298,13 @@ class Gateway:
                     "tool": tool,
                     "args": args,
                 })
+        else:
+            # E1 allow-auto：沙箱内可逆动作。
+            self._decide({
+                "actor": actor, "tool": tool, "decision": "allow",
+                "via": "auto", "policy": "AGT-10/auto-class",
+                "args_hash": args_hash, "turn": turn, "step": step,
+            })
 
         self.ledger.append("tool.invoked", {
             "actor": actor,
@@ -182,6 +313,10 @@ class Gateway:
             "args_hash": args_hash,
             "turn": turn,
             "step": step,
+            # 批 23（E-FINAL V1）：三字段＝执行时的铭牌自述，事后不许反推。
+            "effect": effect,
+            "risk": risk,
+            "plate_sha16": plate_sha,
         })
         # 批 5：需要会话物件库的设备（expand）由网关注入 store——模型入参里自带
         # store 一律拒（否则模型可指定任意库根读件）。

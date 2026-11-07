@@ -1,0 +1,18 @@
+# 签人册（批 23，E-FINAL §三）：`approval.granted.by` 只有在这张册里的人签
+# 才算 covered_packet 的分子。`by:"auto"` 或册外名字一律不计（负例 N8 冒名签）。
+#
+# 覆盖历史 16 条人签（实验员 14／experimenter 1／moc 1）——旧账不追溯重分类，
+# 但这三个名字必须在册，否则 exec@0 的 16/20 会读成 0/20。
+# 改本件＝改判据：随裁定改，并在提交信息里写理由（本件入 git，改动可查）。
+
+[[signer]]
+name = "实验员"
+why = "历史人签 14 条（exec@0）"
+
+[[signer]]
+name = "experimenter"
+why = "历史人签 1 条（exec@0）"
+
+[[signer]]
+name = "moc"
+why = "历史人签 1 条（exec@0）＋当前仓主"

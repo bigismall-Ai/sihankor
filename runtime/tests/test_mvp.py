@@ -15,7 +15,9 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RUNTIME))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _control_env import CONTROL_ID  # noqa: E402
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json  # noqa: E402
@@ -118,11 +120,12 @@ class HappyPath(unittest.TestCase):
             self.assertEqual(_git(repo, "rev-parse", "HEAD"), base, "原仓不许被碰")
             self.assertTrue(eng.replay(sid)["ok"])
 
-    def test_arm_c_auto_commit(self):
+    def test_control_unsigned_auto_commit(self):
+        """批 23：对照臂改「跑前冻结名单」——不再有 --arm C 这把免签钥匙。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
-            sid = eng.create("修复 add 函数", arm="C")
+            sid = eng.create("修复 add 函数", mode="control", control_id=CONTROL_ID)
             st = eng.state(sid)
             self.assertEqual(st["done"], "completed")
             events = [ev["type"] for ev in eng.session(sid).ledger.events]
@@ -131,11 +134,24 @@ class HappyPath(unittest.TestCase):
             ev = next(e for e in st["evidence"])
             self.assertEqual((ev["producer"], ev["subject"]), ("verifier", "writer"))
 
+    def test_control_id_not_in_roster_is_prod(self):
+        """名单外的 id ⇒ 与生产完全一样（停等签字，不放行）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数", mode="control", control_id="not-in-roster")
+            st = eng.state(sid)
+            self.assertIsNotNone(st["pending"])
+            self.assertEqual(st["pending"]["tool"], "git_commit")
+
     def test_arm_b_self_verify(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
-            sid = eng.create("修复 add 函数", arm="B")
+            # 批 23：自证是独立开关，不再由 arm B 暗中打开；计划要显式点名。
+            sid = eng.create("修复 add 函数", plan_id="fix_bug_self",
+                             mode="control", control_id=CONTROL_ID,
+                             allow_self_verify=True)
             st = eng.state(sid)
             self.assertEqual(st["plan"], "fix_bug_self")
             self.assertEqual(st["done"], "completed")
@@ -155,6 +171,44 @@ class HappyPath(unittest.TestCase):
             self.assertEqual(_git(work, "status", "--porcelain"), "")
             self.assertIn("session.rolled_back",
                           [ev["type"] for ev in eng.session(sid).ledger.events])
+
+    def test_batch_manifest_fingerprint_in_opened(self):
+        """批 23（V8）：批名单指纹冻进 session.opened（会话层分母可对表）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            manifest = tmp / "manifest.json"
+            manifest.write_text(json.dumps({"epoch": "batch-1",
+                                            "sessions": ["s1", "s2"]}),
+                                encoding="utf-8")
+            sid = eng.create("修复 add 函数", batch_manifest=manifest)
+            opened = next(ev["payload"] for ev in eng.session(sid).ledger.events
+                          if ev["type"] == "session.opened")
+            self.assertEqual(opened["batch_manifest_entries"], 2)
+            self.assertEqual(len(opened["batch_manifest_sha16"]), 16)
+
+    def test_exec_audited_only_at_terminal_and_idempotent(self):
+        """批 23（V6）：挂起判 INCOMPLETE；重复推进不重复记；验收读最后一条。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng = _engine(tmp, _make_repo(tmp))
+            sid = eng.create("修复 add 函数")
+            audited = [ev for ev in eng.session(sid).ledger.events
+                       if ev["type"] == "exec.audited"]
+            self.assertEqual(len(audited), 1)
+            self.assertEqual(audited[0]["payload"]["verdict"], "INCOMPLETE")
+            eng.advance(sid)
+            eng.advance(sid)
+            audited = [ev for ev in eng.session(sid).ledger.events
+                       if ev["type"] == "exec.audited"]
+            self.assertEqual(len(audited), 1, "同一终局不许重复记（幂等键 sid+terminal_t）")
+            st = eng.state(sid)
+            eng.approve(sid, st["pending"]["approval_id"], "moc", "签")
+            audited = [ev for ev in eng.session(sid).ledger.events
+                       if ev["type"] == "exec.audited"]
+            self.assertEqual(len(audited), 2, "终局变化要留新记录（旧记录不可改）")
+            self.assertEqual(audited[-1]["payload"]["verdict"], "PASS")
+            self.assertEqual(eng.state(sid)["done"], "completed")
 
     def test_verify_failure_blocks_commit(self):
         with tempfile.TemporaryDirectory() as tmp:

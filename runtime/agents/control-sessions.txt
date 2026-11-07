@@ -1,0 +1,12 @@
+# 对照名单（批 23，E-FINAL V5）——**跑之前**入 git 的冻结名单。
+#
+# 一 id 一行，`#` 开头是注释。命中规则：
+#   sih run --mode control --control-id <id>
+#   id 在本件里 ⇒ session.opened.exec_schema = "exec@ctl:<hash>"，control_ref=<id>；
+#   id 不在本件里 ⇒ 与生产完全一样（require_approval 恒 True，auto_granted 一律 FAIL）。
+#
+# 这份文件就是「免签」的唯一凭据：它是一笔 git diff，不是代理敲得出来的开关。
+# 代理不许写本件；由实验员在开跑前写、提交，然后才跑。
+#
+# 历史 4 条对照臂（arm=C，exec@0）**不追溯重分类**，永久留在 exec@0 行：
+#   16/20＝80%，4 条未签天天打印。本件从空开始——新对照走新纪元。

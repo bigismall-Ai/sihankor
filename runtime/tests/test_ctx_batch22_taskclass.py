@@ -21,7 +21,9 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RUNTIME))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _control_env import CONTROL_ID  # noqa: E402
 from sihruntime import gates as gatesmod  # noqa: E402
 from sihruntime.cli import build_parser  # noqa: E402
 from sihruntime.engine import Engine, fold  # noqa: E402
@@ -184,7 +186,8 @@ def _run(tmp: Path, *, task_class: str = "", selector: str = "") -> tuple[Engine
     if selector:
         os.environ["SIH_TEST_SELECTOR"] = selector
     eng = Engine(tmp / "run", agents_path=agents, demo_src=repo)
-    sid = eng.create("修复 add 函数", arm="C", task_class=task_class)
+    sid = eng.create("修复 add 函数", mode="control", control_id=CONTROL_ID,
+                     task_class=task_class)
     return eng, sid
 
 
@@ -213,12 +216,17 @@ class DefaultUnchanged(unittest.TestCase):
             self.assertEqual(opened["task_class"], "")
             self.assertEqual(opened["gate"], "tests_pass")
             self.assertEqual(st["done"], "completed")
-            # 账本面：旧键集一个不少、一个不多（新增只有批 22 的两键，批 29A 加
-            # `tool_specs_source`——默认无外部工具表，值为 builtin）。
+            # 账本面：旧键集一个不少、一个不多（批 22 两键＋批 23 三键：
+            # exec_schema／allow_self_verify 与 29A 遗留的 tool_specs_source）。
             self.assertEqual(set(opened),
                              OPENED_KEYS_BEFORE | {"task_class", "gate",
-                                                   "runtime_commit", "tool_specs_source"})
+                                                   "runtime_commit", "tool_specs_source",
+                                                   "exec_schema", "allow_self_verify",
+                                                   "control_ref"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
+            self.assertTrue(opened["exec_schema"].startswith("exec@ctl:"))
+            self.assertEqual(opened["control_ref"], CONTROL_ID)
+            self.assertFalse(opened["allow_self_verify"])
             # 旧证据面不变：tests_pass 不传 detail，证据 payload 不许多出键。
             for ev in st["evidence"]:
                 self.assertNotIn("detail", ev)
@@ -363,7 +371,8 @@ class CommandGate(unittest.TestCase):
         (tmp / "tasks.toml").write_text(TASKS_CMD, encoding="utf-8")
         eng = Engine(tmp / "run", agents_path=tmp / "agents.toml",
                      plans_path=tmp / "plan.toml", demo_src=repo)
-        sid = eng.create("跑命令判据", arm="C", task_class=task_class)
+        sid = eng.create("跑命令判据", mode="control", control_id=CONTROL_ID,
+                         task_class=task_class)
         return eng, sid
 
     def test_true_command_passes(self):

@@ -1,7 +1,7 @@
 """命令行入口：sih。
 
-  sih run --task "修个 bug" [--source 仓] [--arm B|C|D] [--ctx]
-  sih sessions / status / forms / approve / replay / replay-check / rollback / view
+  sih run --task "修个 bug" [--source 仓] [--mode prod|control] [--ctx]
+  sih sessions / status / forms / approve / replay / replay-check / rollback / view / audit
 
 末行固定输出单行 JSON：{"tool":"sih","status":...,"detail":...,"forms_pending":[...]}
 退出码：0＝ok/awaiting/completed；1＝红；2＝用法错或运行时异常。
@@ -41,7 +41,8 @@ def _engine(args) -> Engine:
                   provider_override=os.environ.get("SIH_PROVIDER", ""),
                   tasks_path=Path(args.tasks) if getattr(args, "tasks", None) else None,
                   task_class=(getattr(args, "task_class", "") or
-                              os.environ.get("SIH_TASK", "")))
+                              os.environ.get("SIH_TASK", "")),
+                  allow_self_verify=bool(getattr(args, "allow_self_verify", False)))
 
 
 def _git_info(work: Path) -> dict:
@@ -116,15 +117,18 @@ def cmd_run(args) -> int:
         eng.advance(sid, max_steps=args.max_steps)
     else:
         if not args.task:
-            print("用法：sih run --task \"要干的活\" [--source 仓] [--arm B|C|D]", file=sys.stderr)
-            return 2
-        if args.arm == "A":
-            print("A 臂不经过运行时：请用 experiments/exp-runtime-ab/run_arm.py --arm A", file=sys.stderr)
+            print("用法：sih run --task \"要干的活\" [--source 仓] "
+                  "[--mode prod|control --control-id <名单内 id>]", file=sys.stderr)
             return 2
         sid = eng.create(args.task, plan_id=os.environ.get("SIH_PLAN") or None,
                          source=Path(args.source) if args.source else None,
-                         arm=args.arm, ctx=bool(getattr(args, "ctx", False)),
-                         max_steps=args.max_steps)
+                         ctx=bool(getattr(args, "ctx", False)),
+                         max_steps=args.max_steps,
+                         mode=str(getattr(args, "mode", "prod") or "prod"),
+                         control_id=str(getattr(args, "control_id", "") or ""),
+                         batch_manifest=(Path(args.batch_manifest)
+                                         if getattr(args, "batch_manifest", "")
+                                         else None))
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -299,6 +303,31 @@ def _latest_session(eng: Engine) -> str | None:
     return rows[-1]["id"] if rows else None
 
 
+def cmd_audit(args) -> int:
+    """执行面审计（批 23，E-FINAL §2.4）：三数并列＋八出口闭集。
+
+    `--json` 只打印报告本体（键闭集，没有外壳）；文本模式末行仍守 CLI 约定。
+    退出码：PASS／INCOMPLETE＝0（INCOMPLETE 不是绿，但也不是红），FAIL＝1。
+    """
+    from . import exec_audit
+
+    sessions = Path(args.sessions) if args.sessions else Path(args.root) / ".sessions"
+    report = exec_audit.audit_dir(
+        sessions,
+        manifest_path=Path(args.manifest) if args.manifest else None,
+        lock_path=Path(args.lock) if args.lock else None,
+        signers_path=Path(args.signers) if args.signers else None,
+        roster_path=Path(args.roster) if args.roster else None,
+        retro=bool(args.retro),
+    )
+    if args.json:
+        print(exec_audit.render_json(report))
+    else:
+        print(exec_audit.render_text(report))
+        _emit("ok" if report["verdict"] in ("PASS", "INCOMPLETE") else "red", report)
+    return 0 if report["verdict"] in ("PASS", "INCOMPLETE") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sih", description="多代理改代码最小切片")
     parser.add_argument("--root", default=str(RUNTIME), help="运行根目录（默认 runtime/）")
@@ -310,7 +339,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("run", help="新建或续跑一个会话")
     p.add_argument("--task", help="要干的活")
     p.add_argument("--source", help="源头 git 仓（默认 .playground/repo）")
-    p.add_argument("--arm", default="D", choices=["B", "C", "D"], help="治理臂")
+    p.add_argument("--mode", default="prod", choices=["prod", "control"],
+                   help="prod＝生产（恒人签）；control＝对照臂（id 须在跑前入 git 的名单）")
+    p.add_argument("--control-id", default="",
+                   help="对照臂 id（agents/control-sessions.txt 里的一行；未命中＝生产）")
+    p.add_argument("--allow-self-verify", action="store_true",
+                   help="允许同一个人既写又验（独立开关，不再藏在 --arm B 里）")
+    p.add_argument("--batch-manifest", default="",
+                   help="批名单 JSON（跑前入 git；指纹记进 session.opened，V8）")
     p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@2；不开也落 ctx_schema=none）")
     p.add_argument("--task-class", default="",
                    help="任务类别（agents/tasks.toml）；不指定＝旧行为。也可用环境变量 SIH_TASK")
@@ -355,6 +391,17 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("view", help="时间线")
     p.add_argument("session")
     p.set_defaults(func=cmd_view)
+
+    p = sub.add_parser("audit", help="执行面审计（三数并列＋八出口闭集）")
+    p.add_argument("--sessions", default="", help="会话目录（默认 <root>/.sessions）")
+    p.add_argument("--manifest", default="", help="跑前入 git 的会话清单（A5 单调）")
+    p.add_argument("--lock", default="", help="plates.lock.json 路径")
+    p.add_argument("--signers", default="", help="签人册路径")
+    p.add_argument("--roster", default="", help="对照名单路径")
+    p.add_argument("--retro", action="store_true",
+                   help="旧账复现（默认清单＝reports/frozen-229.json）")
+    p.add_argument("--json", action="store_true", help="只出报告 JSON（键闭集）")
+    p.set_defaults(func=cmd_audit)
 
     p = sub.add_parser("probe", help="跑批前探模型端口（供应商健康检查）")
     p.add_argument("--provider", default=None, help="名录里的名字；不给就全探")

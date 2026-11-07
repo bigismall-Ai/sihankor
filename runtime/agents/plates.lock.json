@@ -1,0 +1,68 @@
+{
+  "exec@2:62f3fe578314b91a": {
+    "read_file": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "dump": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "expand": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "search": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "propose_patch": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "apply_patch": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "run_tests": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "preflight": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "declare_unknown": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "report_verdict": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_status": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_diff": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_branch": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "git_tree": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "git_commit": {
+      "effect": true,
+      "risk": "packet"
+    },
+    "git_rollback": {
+      "effect": true,
+      "risk": "auto"
+    }
+  }
+}
