@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from . import context as ctxmod
+from . import devices
 from . import exec_audit as execaudit
 from . import gates as gatesmod
 from .artifacts import Artifacts
@@ -1069,22 +1070,80 @@ class Engine:
                     f"回答：{answer}\n请据此继续本步。"]
         return []
 
-    def _missing_notices(self, s: Session, actor: str, step: str) -> list[str]:
-        st = fold(s)
-        rows = [p for p in st.get("final_rejected", [])
-                if p.get("actor") == actor and p.get("step") == step]
-        if not rows:
-            return []
-        last = rows[-1]
-        missing = [str(x) for x in (last.get("missing") or []) if str(x).strip()]
-        if not missing:
-            return []
+    def _step_row(self, st: dict, step: str) -> dict:
+        """按步骤 id 取计划行（旧会话取不到就空表；只用于算门名）。"""
+        for row in (self.plans.get(st.get("plan")) or {}).get("steps") or []:
+            if str(row.get("id") or "") == str(step):
+                return row
+        return {}
+
+    @staticmethod
+    def _rejection_delivered(events, idx: int, rejection: dict,
+                             actor: str) -> bool:
+        """这条拒收的提示是否**已经投递过**（只读账本，重放也得出同一答案）。
+
+        判据：该 `final.rejected` 之后已经出现过至少一次同 actor 的
+        `model.requested`——那一轮请求就是带着这条提示发出去的（提示在
+        `model_call` 之前装配，所以「之后有请求」≡「提示已随请求发出」）。
+        `model.requested` 按网关既有口径不记 step，同 actor 即算本步下一轮；
+        拒收事件带 turn 时再核一遍 turn 单调（防账上乱序）。
+        """
+        turn = rejection.get("turn")
+        for ev in events[idx + 1:]:
+            if ev["type"] != "model.requested":
+                continue
+            p = ev["payload"]
+            if p.get("actor") != actor:
+                continue
+            if isinstance(turn, int) and isinstance(p.get("turn"), int) \
+                    and p["turn"] <= turn:
+                continue
+            return True
+        return False
+
+    def _rejection_notice(self, s: Session, actor: str, step: str,
+                          last: dict) -> str | None:
+        """按**投递时**的账本现算提示文本；已经没什么可催的就返回 None。
+
+        批 44：过期提示不许重放（TB cargo41 里模型被「本会话没有成功的 present
+        声明」反复催，present 了 21 次仍出不来）。MOD-06 用设备同一套收尾三检
+        重算（present／新鲜度／验证／门都按现在的账本），CTX-18／19 重算差集。
+        """
         rule = str(last.get("rule") or "CTX-18")
-        # 账上已存当时喂回原文就用它；旧账没有该字段则按同一口径重算。
-        text = last.get("notice")
-        if not (isinstance(text, str) and text.strip()):
-            text = self._notice_text(rule, missing)
-        return [text]
+        st = fold(s)
+        if rule == "MOD-06":
+            call = last.get("call")
+            # 旧账没有调用入参：只能沿用当时那条原文（旧账重放不受影响）。
+            if not isinstance(call, dict):
+                text = last.get("notice")
+                return text if isinstance(text, str) and text.strip() else None
+            gate = self._step_gate(st, self._step_row(st, step)) if step else ""
+            missing, reasons = devices.task_done_checks(
+                s.work, s.ledger, summary=call.get("summary"),
+                validation=call.get("validation"), step_gate=gate)
+            return devices.task_done_notice(missing, reasons) if missing else None
+        current = ctxmod.missing_required(self._required_paths(st, actor),
+                                          self._read_paths(st, actor))
+        if not current:
+            return None
+        return self._notice_text(rule, current)
+
+    def _missing_notices(self, s: Session, actor: str, step: str) -> list[str]:
+        events = s.ledger.events
+        idx = -1
+        last: dict | None = None
+        for i, ev in enumerate(events):
+            if ev["type"] != "final.rejected":
+                continue
+            p = ev["payload"]
+            if p.get("actor") == actor and p.get("step") == step:
+                idx, last = i, p
+        if last is None or idx < 0:
+            return []
+        if self._rejection_delivered(events, idx, last, actor):
+            return []
+        text = self._rejection_notice(s, actor, step, last)
+        return [text] if text else []
 
     def _locator_seed(self, s: Session, st: dict | None = None) -> dict | None:
         """最近一条 builder 面的预检证据 → 定位卡／测试证据种子（没有即 None）。

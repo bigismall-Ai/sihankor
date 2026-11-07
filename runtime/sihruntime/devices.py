@@ -19,6 +19,7 @@ import hashlib
 import html.parser
 import ipaddress
 import json
+import math
 import os
 import re
 import shutil
@@ -2054,16 +2055,29 @@ def present(root: Path, files, note: str = "", *, ledger=None,
     return {"presented": len(rows), "files": rows, "unmatched": []}
 
 
+def task_done_notice(missing: list[str], reasons: list[str]) -> str:
+    """收尾拒收的提示文本（`task_done` 落账与引擎投递共用同一口径）。"""
+    return (f"【MOD-06 交付】task_done 被拒：{'；'.join(reasons)}。"
+            f"缺：{'、'.join(missing)}。补齐后再调用 task_done。")
+
+
 def _task_done_reject(ledger, actor: str, step: str,
-                      missing: list[str], reasons: list[str]) -> None:
-    """拒收：落 `final.rejected`（带 missing 清单），下一轮由引擎喂回模型。"""
-    notice = (f"【MOD-06 交付】task_done 被拒：{'；'.join(reasons)}。"
-              f"缺：{'、'.join(missing)}。补齐后再调用 task_done。")
+                      missing: list[str], reasons: list[str],
+                      call: dict | None = None) -> None:
+    """拒收：落 `final.rejected`（带 missing 清单），下一轮由引擎喂回模型。
+
+    批 44：`call` 记下本次调用的入参（summary／validation），让引擎**投递时**
+    能按当时的账本重算提示文本（不再复读那条已经过期的原文）。
+    """
+    notice = task_done_notice(missing, reasons)
     if ledger is not None:
-        ledger.append("final.rejected", {
+        payload = {
             "rule": "MOD-06", "actor": actor, "step": step,
             "missing": missing, "reasons": reasons, "notice": notice,
-        })
+        }
+        if call is not None:
+            payload["call"] = call
+        ledger.append("final.rejected", payload)
     raise DeviceError("task_done 被拒：" + "；".join(reasons))
 
 
@@ -2123,24 +2137,8 @@ def _validation_rows(validation) -> list[dict]:
     return rows
 
 
-def task_done(root: Path, summary: str, validation=None, *, ledger=None,
-              actor: str = "", step: str = "",
-              step_gate: str = "") -> dict:
-    """收尾判定：交付等式（present＋新鲜度）＋验证说明＋门，全过才放行。
-
-    任一不过 → 落 `final.rejected{rule:"MOD-06", missing:[...]}` 并抛 DeviceError。
-    全过 → 落 `task.done`，引擎沿既有 `_finish` 路径把会话置为 completed。
-    """
-    if ledger is None:
-        raise DeviceError("task_done 只能在网关内调用（需要会话账本）")
-    if not isinstance(summary, str) or not summary.strip():
-        _task_done_reject(ledger, actor, step, ["summary:missing"],
-                          ["summary 必须非空"])
-    root = Path(root).resolve()
-    reasons: list[str] = []
-    missing: list[str] = []
-
-    # 一 交付等式：至少一次成功 present，且声明过的文件此刻仍在、sha 未变。
+def _presented_rows(ledger) -> dict[str, dict]:
+    """账上所有成功 present 声明过的交付物（按路径取最后一条）。"""
     presented: dict[str, dict] = {}
     for ev in ledger.events:
         if ev["type"] != "evidence.presented":
@@ -2148,6 +2146,24 @@ def task_done(root: Path, summary: str, validation=None, *, ledger=None,
         for row in ev["payload"].get("files") or []:
             if isinstance(row, dict) and row.get("path"):
                 presented[str(row["path"])] = dict(row)
+    return presented
+
+
+def task_done_checks(root: Path, ledger, *, summary, validation=None,
+                     step_gate: str = "") -> tuple[list[str], list[str]]:
+    """收尾三检（只算、不落账）：返回 `(missing, reasons)`。
+
+    批 44：`task_done` 与引擎的提示投递共用这一处——拒收之后模型补上了
+    present／验证／门，提示文本就按**投递时**的账本重算，不再复读过期原文。
+    """
+    if not isinstance(summary, str) or not summary.strip():
+        return ["summary:missing"], ["summary 必须非空"]
+    root = Path(root).resolve()
+    reasons: list[str] = []
+    missing: list[str] = []
+
+    # 一 交付等式：至少一次成功 present，且声明过的文件此刻仍在、sha 未变。
+    presented = _presented_rows(ledger)
     if not presented:
         missing.append("present:missing")
         reasons.append("本会话没有成功的 present 声明")
@@ -2195,11 +2211,30 @@ def task_done(root: Path, summary: str, validation=None, *, ledger=None,
         elif str(rows[-1].get("verdict") or "") != "pass":
             missing.append(f"gate:{gate_name}:not-pass")
             reasons.append(f"门 {gate_name} 未判 pass（最近判定：{rows[-1].get('verdict')}）")
+    return missing, reasons
 
+
+def task_done(root: Path, summary: str, validation=None, *, ledger=None,
+              actor: str = "", step: str = "",
+              step_gate: str = "") -> dict:
+    """收尾判定：交付等式（present＋新鲜度）＋验证说明＋门，全过才放行。
+
+    任一不过 → 落 `final.rejected{rule:"MOD-06", missing:[...]}` 并抛 DeviceError。
+    全过 → 落 `task.done`，引擎沿既有 `_finish` 路径把会话置为 completed。
+    """
+    if ledger is None:
+        raise DeviceError("task_done 只能在网关内调用（需要会话账本）")
+    missing, reasons = task_done_checks(
+        root, ledger, summary=summary, validation=validation, step_gate=step_gate)
     if missing:
-        _task_done_reject(ledger, actor, step, missing, reasons)
+        _task_done_reject(ledger, actor, step, missing, reasons,
+                          call={"summary": summary if isinstance(summary, str) else "",
+                                "validation": validation})
 
+    presented = _presented_rows(ledger)
     files = [presented[rel] for rel in sorted(presented)]
+    validation_rows = _validation_rows(validation)
+    gate_name = str(step_gate or "").strip()
     payload = {
         "summary": summary.strip(),
         "files": files,
@@ -2227,6 +2262,34 @@ SHELL_OUT_MAX = 8192       # 单条输出上限（stdout／stderr 各算一份�
 SHELL_OUT_HEAD = 6144      # 留头部 6KB
 SHELL_OUT_TAIL = 2048      # 留尾部 2KB
 SHELL_TIMEOUT_S = 120      # 缺省时限（秒）
+#: 批 44：模型给的时限一律夹在区间内。实测（TB sound-change-cascade）模型给过
+#: `timeout_s=3000`，一条命令吃光整个时间盒、零产物——时限不再由模型随意放大。
+SHELL_TIMEOUT_MIN = 1
+SHELL_TIMEOUT_MAX = 300
+BG_TIMEOUT_MIN = 1
+BG_TIMEOUT_MAX = 1800
+
+
+def _clamp_timeout(value, *, default, low: float,
+                   high: float) -> tuple[float | None, float | None]:
+    """`(requested, applied)`——请求值原样留痕，生效值夹进 `[low, high]`。
+
+    `value is None` 表示调用方没给时限：shell 退回缺省 120 秒；background_job
+    的缺省是「不限时」（`applied` 为 `None`，不自动杀）。
+    """
+    if value is None:
+        if default is None:
+            return None, None
+        requested = float(default)
+    else:
+        try:
+            requested = float(value)
+        except (TypeError, ValueError) as exc:
+            raise DeviceError(f"timeout_s 须为数字（秒），收到 {value!r}") from exc
+        if not math.isfinite(requested):
+            raise DeviceError(f"timeout_s 须为有限数（秒），收到 {value!r}")
+    return requested, min(max(requested, float(low)), float(high))
+
 
 #: 危险模式清单：id → 正则。命中的**那一次调用**按 packet 走审批；铭牌档不变。
 #: 只做「提高审批档」，不做「禁止」——禁什么由人签决定，不在设备里私设禁令。
@@ -2328,12 +2391,11 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     root = Path(root).resolve()
     if not isinstance(cmd, str) or not cmd.strip():
         raise DeviceError("shell 缺 cmd（命令不能为空）")
-    try:
-        limit = float(SHELL_TIMEOUT_S if timeout_s is None else timeout_s)
-    except (TypeError, ValueError) as exc:
-        raise DeviceError(f"timeout_s 须为数字（秒），收到 {timeout_s!r}") from exc
-    if limit <= 0:
-        raise DeviceError(f"timeout_s 须为正数，收到 {timeout_s!r}")
+    # 批 44：请求值原样留痕，生效值夹进 [1, 300]（缺省 120）——模型不能再用
+    # 一个超大时限把整条时间盒吃光。
+    requested, applied = _clamp_timeout(
+        timeout_s, default=SHELL_TIMEOUT_S,
+        low=SHELL_TIMEOUT_MIN, high=SHELL_TIMEOUT_MAX)
     workdir = _resolve(root, str(cwd or "."))
     if not workdir.is_dir():
         raise DeviceError(f"cwd 不是目录：{cwd!r}")
@@ -2344,10 +2406,12 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
                             stderr=subprocess.PIPE, env=_clean_env(),
                             start_new_session=True)
     timed_out = False
+    killed_after: float | None = None
     try:
-        raw_out, raw_err = proc.communicate(timeout=limit)
+        raw_out, raw_err = proc.communicate(timeout=applied)
     except subprocess.TimeoutExpired:
         timed_out = True
+        killed_after = time.time() - started
         _kill_group(proc)
         raw_out, raw_err = proc.communicate()
     duration_ms = int((time.time() - started) * 1000)
@@ -2364,7 +2428,11 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
         "stderr": stderr,
         "duration_ms": duration_ms,
         "timeout": timed_out,
-        "timeout_s": limit,
+        "timed_out": timed_out,
+        "killed_after_s": round(killed_after, 3) if killed_after is not None else None,
+        "timeout_s": applied,          # 旧字段保留：现在它就是生效值
+        "requested_timeout_s": requested,
+        "applied_timeout_s": applied,
         "out_sha": digest,
         "truncated": {"stdout": out_meta, "stderr": err_meta},
     }
@@ -2461,6 +2529,7 @@ def _bg_refresh(meta_path: Path, meta: dict) -> dict:
         meta["finished"] = True
         meta["exit_code"] = int(code)
         meta["timed_out"] = True
+        meta["killed_after_s"] = round(time.time() - started, 3)
         _write_json(meta_path, meta)
         return meta
     code = _bg_exit_code(int(meta.get("pid") or 0))
@@ -2537,14 +2606,9 @@ def _bg_rows(bg: Path) -> list[dict]:
 def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
     if not isinstance(cmd, str) or not cmd.strip():
         raise DeviceError("background_job start 缺 cmd（命令不能为空）")
-    limit = None
-    if timeout_s is not None:
-        try:
-            limit = float(timeout_s)
-        except (TypeError, ValueError) as exc:
-            raise DeviceError(f"timeout_s 须为数字（秒），收到 {timeout_s!r}") from exc
-        if limit <= 0:
-            raise DeviceError(f"timeout_s 须为正数，收到 {timeout_s!r}")
+    # 批 44：给的时限夹进 [1, 1800]；没给＝不限时（旧行为）。
+    requested, limit = _clamp_timeout(
+        timeout_s, default=None, low=BG_TIMEOUT_MIN, high=BG_TIMEOUT_MAX)
     stamp = time.time_ns()
     job_id = "j" + sha16(f"{cmd}|{stamp}")[:10]
     suffix = 0
@@ -2564,11 +2628,14 @@ def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
     (bg / f"{job_id}.pid").write_text(f"{proc.pid}\n", encoding="utf-8")
     meta = {"job_id": job_id, "cmd": cmd, "pid": int(proc.pid),
             "cwd": str(root), "started_at": time.time(), "timeout_s": limit,
+            "requested_timeout_s": requested,
             "finished": False, "exit_code": None, "read_to": 0}
     _write_json(_bg_meta_path(bg, job_id), meta)
     return {"op": "start", "job_id": job_id, "pid": int(proc.pid),
             "log": f"bg/{job_id}.log", "pid_file": f"bg/{job_id}.pid",
-            "cmd": cmd, "running": True, "exit_code": None}
+            "cmd": cmd, "running": True, "exit_code": None,
+            "timeout_s": limit, "requested_timeout_s": requested,
+            "applied_timeout_s": limit}
 
 
 def _bg_output(root: Path, bg: Path, job_id) -> dict:
@@ -2596,6 +2663,10 @@ def _bg_output(root: Path, bg: Path, job_id) -> dict:
         "truncated": meta_cut,
         "running": not bool(meta.get("finished")),
         "exit_code": meta.get("exit_code"),
+        "timed_out": bool(meta.get("timed_out")),
+        "killed_after_s": meta.get("killed_after_s"),
+        "requested_timeout_s": meta.get("requested_timeout_s"),
+        "applied_timeout_s": meta.get("timeout_s"),
     }
 
 
