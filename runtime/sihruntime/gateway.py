@@ -471,13 +471,22 @@ class Gateway:
         # validation 能引用模型在工具返回里**看得见**的那个值（见 devices
         # `_verification_hashes`）。
         if tool == "shell":
+            # 批 44：时限的请求值与生效值都进账——事后能核「模型要了多久、实际给了多久」。
             return {"exit_code": result.get("exit_code"),
                     "duration_ms": result.get("duration_ms"),
                     "timeout": bool(result.get("timeout")),
+                    "timed_out": bool(result.get("timed_out", result.get("timeout"))),
+                    "killed_after_s": result.get("killed_after_s"),
+                    "requested_timeout_s": result.get("requested_timeout_s"),
+                    "applied_timeout_s": result.get("applied_timeout_s"),
                     "out_sha": result.get("out_sha")}
         if tool == "background_job":
             return {"op": result.get("op"), "job_id": result.get("job_id"),
                     "exit_code": result.get("exit_code"),
+                    "timed_out": bool(result.get("timed_out")),
+                    "killed_after_s": result.get("killed_after_s"),
+                    "requested_timeout_s": result.get("requested_timeout_s"),
+                    "applied_timeout_s": result.get("applied_timeout_s"),
                     "out_sha": result.get("out_sha")}
         if tool == "ask_user":
             return {"question_id": result.get("question_id"),

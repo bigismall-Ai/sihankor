@@ -283,14 +283,17 @@ class BackgroundJobDevice(unittest.TestCase):
         self.assertFalse(row["running"])
 
     def test_timeout_s_kills_job_on_output(self):
+        # 批 44：时限夹在 [1, 1800]，所以夹具按 1 秒起、等 1.4 秒再看。
         started = background_job(self.work, "start", cmd="sleep 30",
-                                 timeout_s=0.2, session_dir=self.sess)
+                                 timeout_s=1, session_dir=self.sess)
         job_id = started["job_id"]
         pid = started["pid"]
-        time.sleep(0.45)
+        self.assertEqual(started["applied_timeout_s"], 1)
+        time.sleep(1.4)
         out = background_job(self.work, "output", job_id=job_id,
                              session_dir=self.sess)
         self.assertFalse(out["running"])
+        self.assertTrue(out["timed_out"])
         self.assertIsNotNone(out["exit_code"])
         self.assertTrue(_wait_for(lambda: not _pid_alive(pid)))
 
