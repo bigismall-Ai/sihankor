@@ -133,6 +133,10 @@ class HappyPath(unittest.TestCase):
             self.assertNotIn("approval.requested", events)
             ev = next(e for e in st["evidence"])
             self.assertEqual((ev["producer"], ev["subject"]), ("verifier", "writer"))
+            # 对照会话的终局判决：名单命中 ⇒ 未被当成「名单外冒名」。
+            audited = [e for e in eng.session(sid).ledger.events
+                       if e["type"] == "exec.audited"]
+            self.assertEqual(audited[-1]["payload"]["verdict"], "PASS")
 
     def test_control_id_not_in_roster_is_prod(self):
         """名单外的 id ⇒ 与生产完全一样（停等签字，不放行）。"""

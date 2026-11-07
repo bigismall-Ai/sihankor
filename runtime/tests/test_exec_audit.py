@@ -511,6 +511,31 @@ class Shape(_Case):
         self.assertIn("0/0 (n/a)", text)
         self.assertNotIn("100.0%", text)
 
+    def test_control_epoch_does_not_join_production_conjunction(self):
+        """exec@ctl 只公开：对照纪元有未签 packet 也不把生产批判决拖成 FAIL。"""
+        self.roster.write_text("# roster\nctl-1\n", encoding="utf-8")
+        roster_sha = EA.roster_sha16(self.roster)
+        ctl = "exec@ctl:" + sha16(canonical_json(
+            {"plate_sha": sha16(canonical_json(TABLE)), "id": "ctl-1",
+             "roster_sha": roster_sha}))
+        events = [
+            ("session.opened", _opened(exec_schema=ctl, control_ref="ctl-1")),
+            ("approval.auto_granted", {"approval_id": "ap:h", "action_hash": "h",
+                                       "actor": "applier", "tool": "git_commit",
+                                       "args": {}, "by": "auto",
+                                       "control_ref": "ctl-1"}),
+            ("effect.decided", _allow("git_commit", "h", via="control")),
+            ("tool.invoked", _invoked("git_commit", "h")),
+            ("tool.returned", _returned("git_commit", "h")),
+            ("task.completed", {"steps": [], "tokens": 0, "tool_calls": 1}),
+        ]
+        _write(self.sessions, "s1", events)
+        self._lock(extra={ctl: TABLE})
+        report = self.audit()
+        self.assertEqual(self.row(report, ctl)["verdict"], "FAIL")  # 照实：1 条未签
+        self.assertNotEqual(report["verdict"], "FAIL", "对照纪元不进生产合取")
+        self.assertEqual(report["verdict"], "INCOMPLETE")
+
     def test_exits_are_a_closed_set_with_event_and_terminal(self):
         self.assertEqual(set(EA.EXITS), {"E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"})
         for name, row in EA.EXITS.items():

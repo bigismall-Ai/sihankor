@@ -453,9 +453,13 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     return row
 
 
-def session_verdict(events: list[dict], signers: list[str] | None = None) -> dict:
-    """引擎写 `exec.audited` 用：一本账 → 判决（payload 只读，不读铭牌）。"""
-    row = audit_session("", events, signers=signers)
+def session_verdict(events: list[dict], signers: list[str] | None = None,
+                    roster: list[str] | None = None) -> dict:
+    """引擎写 `exec.audited` 用：一本账 → 判决（payload 只读，不读铭牌）。
+
+    `roster`＝跑前冻结名单：对照纪元要核 control_ref 命中（不给＝空名单＝判红）。
+    """
+    row = audit_session("", events, signers=signers, roster=roster)
     problems = row["_problems"]
     unsigned = row["_unsigned_packet"]
     missing = row["_decided_missing"]
@@ -595,8 +599,11 @@ def audit_dir(sessions_dir, *, manifest_path=None, lock_path=None,
                     row["reasons"].append("A5 冻结清单对不上（删账／截断／少计）")
                     row["verdict"] = "FAIL"
 
-    # 批判决只由有数据（sessions>0）的行决定；空占位行只报 n/a。
-    data_verdicts = [r["verdict"] for r in epochs if r["sessions"] > 0]
+    # 批判决只由有数据（sessions>0）的生产行决定：
+    #   - 空占位行只报 n/a；
+    #   - `exec@ctl` 只公开、**不进生产合取**（E-FINAL §五：新对照独立纪元）。
+    data_verdicts = [r["verdict"] for r in epochs
+                     if r["sessions"] > 0 and not r["epoch"].startswith(CTL_PREFIX)]
     if not manifest_report["ok"]:
         verdict = "FAIL"
     elif "FAIL" in data_verdicts:

@@ -618,7 +618,8 @@ class Engine:
         if existing and existing[-1]["payload"].get("terminal_t") == terminal_t:
             return
         verdict = execaudit.session_verdict(
-            events, execaudit.load_signers(self.signers_path))
+            events, execaudit.load_signers(self.signers_path),
+            execaudit.load_roster(self.control_roster))
         s.ledger.append("exec.audited", {
             "verdict": verdict["verdict"],
             "epoch": str(st.get("exec_schema") or ""),
