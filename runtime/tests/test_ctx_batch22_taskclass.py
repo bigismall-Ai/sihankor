@@ -217,8 +217,11 @@ class DefaultUnchanged(unittest.TestCase):
             # `tool_specs_source`——默认无外部工具表，值为 builtin）。
             self.assertEqual(set(opened),
                              OPENED_KEYS_BEFORE | {"task_class", "gate",
-                                                   "runtime_commit", "tool_specs_source"})
+                                                   "runtime_commit", "tool_specs_source",
+                                                   "reasoning_effort"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
+            # 批 32：不指定类别且不设环境变量 → 档位空串（不设）。
+            self.assertEqual(opened["reasoning_effort"], "")
             # 旧证据面不变：tests_pass 不传 detail，证据 payload 不许多出键。
             for ev in st["evidence"]:
                 self.assertNotIn("detail", ev)

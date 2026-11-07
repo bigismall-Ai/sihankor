@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import json
 import tomllib
 from pathlib import Path
 
@@ -136,7 +137,63 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
 
 
 #: 任务类别（批 22）数据件的合法字段集。多一个字段就是坏件——不允许「顺手塞元数据」。
-TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command"})
+#: 批 29A 加 `tool_specs`（外部工具表文件）／`tool_specs_inline`（内联同形 JSON）：
+#: 由任务类别决定「发给模型的工具菜单」，不再只认写死的 bugfix 16 件。
+TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
+                         "tool_specs", "tool_specs_inline", "reasoning_effort"})
+
+#: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
+#: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
+REASONING_EFFORTS = frozenset({"low", "medium", "high"})
+
+
+def _validate_tool_specs(specs, where: str) -> None:
+    """外部工具表形状校验（失败关闭）：OpenAI `[{"type":"function","function":…}]`。
+
+    只验**发得出去**所需的最少形状：条目是表、type 是 function、function 里有
+    非空 name；名字不许重复（重复会让适配器分不清该调哪个）。参数 schema 原样
+    放行——那是任务方的契约，运行时不改写。
+    """
+    if not isinstance(specs, list):
+        raise PolicyError(f"{where} 的 tool_specs 必须是数组")
+    seen: set[str] = set()
+    for i, row in enumerate(specs, 1):
+        if not isinstance(row, dict):
+            raise PolicyError(f"{where} 的 tool_specs 第 {i} 项不是表")
+        if row.get("type") != "function":
+            raise PolicyError(f"{where} 的 tool_specs 第 {i} 项 type 须是 function")
+        fn = row.get("function")
+        if not isinstance(fn, dict):
+            raise PolicyError(f"{where} 的 tool_specs 第 {i} 项缺 function 表")
+        name = fn.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise PolicyError(f"{where} 的 tool_specs 第 {i} 项 function.name 为空")
+        if name in seen:
+            raise PolicyError(f"{where} 的 tool_specs 里工具名重复：{name}")
+        seen.add(name)
+
+
+def _load_tool_specs_file(base: Path, rel: str, task: str) -> list[dict]:
+    """读任务类别指向的工具表文件（相对 tasks.toml 所在目录，越界即拒）。
+
+    加载即验、失败关闭：文件缺失／不是 JSON／形状不对都在**建 Engine 时**抛，
+    不拖到第一轮模型调用才炸（那时账上已经开了档，更难收拾）。
+    """
+    rel_path = Path(rel)
+    if rel_path.is_absolute():
+        raise PolicyError(f"任务类别 {task} 的 tool_specs 必须是相对路径：{rel}")
+    base_dir = Path(base).resolve()
+    target = (base_dir / rel_path).resolve()
+    if target != base_dir and base_dir not in target.parents:
+        raise PolicyError(f"任务类别 {task} 的 tool_specs 越出任务目录：{rel}")
+    if not target.is_file():
+        raise PolicyError(f"任务类别 {task} 的 tool_specs 文件不存在：{rel}（失败关闭）")
+    try:
+        doc = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PolicyError(f"任务类别 {task} 的 tool_specs 不是合法 JSON：{rel}：{exc}") from exc
+    _validate_tool_specs(doc, f"任务类别 {task}")
+    return doc
 
 
 def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
@@ -176,12 +233,43 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             raise PolicyError(f"任务类别 {name} 的 command 必须是字符串")
         if gate == "command" and not str(command or "").strip():
             raise PolicyError(f"任务类别 {name} 用 command 判据但没给 command")
+        # 批 29A：外部工具表（文件或内联，二选一；都给＝坏件）。
+        spec_file = raw.get("tool_specs")
+        spec_inline = raw.get("tool_specs_inline")
+        if spec_file is not None and spec_inline is not None:
+            raise PolicyError(f"任务类别 {name} 同时给了 tool_specs 与 tool_specs_inline")
+        specs: list[dict] | None = None
+        spec_source = ""
+        if spec_file is not None:
+            if not isinstance(spec_file, str) or not spec_file.strip():
+                raise PolicyError(f"任务类别 {name} 的 tool_specs 必须是非空字符串路径")
+            rel = spec_file.strip()
+            specs = _load_tool_specs_file(path.parent, rel, name)
+            spec_source = rel
+        elif spec_inline is not None:
+            _validate_tool_specs(spec_inline, f"任务类别 {name}")
+            specs = spec_inline
+            spec_source = "inline"
+        # 批 32：思考档位（可选；给了就必须是低／中／高之一，未知值失败关闭）。
+        effort = raw.get("reasoning_effort")
+        if effort is not None and not isinstance(effort, str):
+            raise PolicyError(f"任务类别 {name} 的 reasoning_effort 必须是字符串")
+        effort = str(effort or "").strip()
+        if effort and effort not in REASONING_EFFORTS:
+            raise PolicyError(
+                f"任务类别 {name} 的 reasoning_effort 不在可选集内：{effort!r}"
+                f"（可选：{'、'.join(sorted(REASONING_EFFORTS))}）")
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
             "profile": profile,
             "gate": gate,
             "command": str(command).strip() if command else "",
+            # None＝本类别不声明外部工具表（走内置白名单，旧请求体逐字节不变）。
+            "tool_specs": specs,
+            "tool_specs_source": spec_source,
+            # 批 32：空串＝本类别不指定思考档位（走供应商默认）。
+            "reasoning_effort": effort,
         }
     return tasks
 

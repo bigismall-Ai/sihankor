@@ -2,6 +2,8 @@
 
 统一接口：complete(request) → response
   request  = {"agent","charter","task","turn","history","tools"}
+             可选 `tool_specs`：外部工具表（OpenAI schema 数组），原样发出、
+             不查白名单（批 29A）；不给就走内置白名单旧路径。
   response = {"action":"tool","tool","args","say","usage","unc"}
            | {"action":"final","text","verdict","usage","unc"}
   另带（真模型端口）：「dropped_history」「history_total」「history_kept」
@@ -162,6 +164,28 @@ HISTORY_WINDOW = 20       # 提示里保留的最近工具条目数；再早的�
 READ_FILE_LIMIT = 20000   # read_file 回灌原文上限（超出截断并标记 reshaped）
 DIFF_LIMIT = 8000         # git_diff 回灌上限
 
+#: 批 32：思考档位（供应商口径的 `reasoning_effort`）。只在**显式给出**时才进
+#: 请求体；不设＝payload 与批 31 及以前逐字节一致。可选值按供应商实测收敛为三档
+#: （`minimal` 未纳入：本批只做可配与低档验证，不扩大取值面）。
+REASONING_EFFORTS = ("low", "medium", "high")
+
+
+def normalize_reasoning_effort(value) -> str:
+    """档位取值的唯一归一／校验口：空＝不设；不认识的值失败关闭。
+
+    不在这里写默认值——「不设」是一种合法状态（旧账面逐字节不变的必要条件），
+    与「设成 medium」必须能分开。
+    """
+    if value is None:
+        return ""
+    text = str(value).strip()
+    if not text:
+        return ""
+    if text not in REASONING_EFFORTS:
+        raise ProviderError(
+            f"未知思考档位：{text!r}（可选：{'、'.join(REASONING_EFFORTS)}）")
+    return text
+
 _PLACEHOLDER = re.compile(r"\$(\w+)")
 
 
@@ -255,16 +279,42 @@ def _message(shape: str, **values) -> dict:
     return _fill(MESSAGE_SHAPE[shape], values)
 
 
+#: 只在引擎／网关里执行、**从不发给模型**的铭牌（批 29A）。
+#:
+#: 这些名字历来在 `tool_specs()` 里被静默跳过，所以「bugfix 请求体」里从来没有
+#: 它们——要保持旧字节面，就不能把它们改成发出去。但它们也不是「不认识的名字」，
+#: 故显式登记（点名册在 `devices.PLATES`；本表∪`TOOL_SCHEMAS` 必须覆盖整册，
+#: 测试 `test_ctx_batch29_toolspecs` 盯着）。真正的未知名字（不在两边）一律报错：
+#: 静默丢工具会让模型收到一张缺工具的菜单，事后无从判断是「没给」还是「丢过」。
+ENGINE_ONLY_TOOLS = frozenset({
+    "apply_patch", "preflight",
+    "git_status", "git_diff", "git_branch", "git_tree", "git_commit", "git_rollback",
+})
+
+
 def tool_specs(allowed: list[str]) -> list[dict]:
+    """工牌工具名 → OpenAI 工具表；遇到既不认识也非引擎专用的名字即拒。
+
+    批 29A 前的病根：不认识的工具名在这里被 `continue` 静默丢掉——工牌上写了
+    `frobnicate`，模型却只收到半张菜单，账上也没有任何痕迹。现在改成失败关闭，
+    错误里点名缺哪一个（静默丢工具＝适配器与工牌对不上却没人知道）。
+    """
     specs = []
+    missing = []
     for name in allowed:
         schema = TOOL_SCHEMAS.get(name)
         if schema is None:
+            if name not in ENGINE_ONLY_TOOLS:
+                missing.append(str(name))
             continue
         specs.append({
             "type": "function",
             "function": {"name": name, **schema},
         })
+    if missing:
+        raise ProviderError(
+            "模型工具表里有点不出的名字：" + "、".join(missing)
+            + "（既不在 TOOL_SCHEMAS，也不在 ENGINE_ONLY_TOOLS）")
     return specs
 
 
@@ -361,7 +411,18 @@ def render_request(request: dict, model: str = "") -> dict:
         "messages": messages,
         "temperature": 0,
     }
-    specs = tool_specs(request.get("tools", []))
+    # 批 32：思考档位。只有请求显式带 `reasoning_effort`（且非空）才进 payload；
+    # 没这个键／空串＝**一个字节也不加**，与批 31 及以前的请求体逐字节一致。
+    effort = normalize_reasoning_effort(request.get("reasoning_effort"))
+    if effort:
+        payload["reasoning_effort"] = effort
+    # 批 29A：请求自带 tool_specs（任务类别声明的外部工具表）时**原样发出**——
+    # 不查白名单、不改写，连空表也照发（显式「不给工具」不能被回落成「给内置工具」）。
+    # 没有这个键＝旧路径，一字节不动。
+    if "tool_specs" in request:
+        specs = request["tool_specs"]
+    else:
+        specs = tool_specs(request.get("tools", []))
     if specs:
         payload["tools"] = specs
         payload["tool_choice"] = "auto"
@@ -576,6 +637,21 @@ class OpenAICompatible:
         except (KeyError, IndexError) as exc:
             raise ProviderError(f"模型回复形状不对：{raw}") from exc
         usage = {"tokens": int(raw.get("usage", {}).get("total_tokens", 0))}
+        # 批 32：把供应商的用量拆分写全（此前只取 total_tokens，缓存与思考两项被丢）。
+        # 口径：`tokens` 保持旧义（总 token），新字段只是**如实抄录**；供应商没给
+        # 的字段记 0，不推算、不编（`prompt_tokens` 缺失时也不拿 total−completion 倒推）。
+        raw_usage = raw.get("usage") or {}
+        def _int_field(mapping, key):
+            try:
+                return max(0, int(mapping.get(key, 0) or 0))
+            except (TypeError, ValueError, AttributeError):
+                return 0
+        usage["prompt_tokens"] = _int_field(raw_usage, "prompt_tokens")
+        usage["completion_tokens"] = _int_field(raw_usage, "completion_tokens")
+        usage["cached_tokens"] = _int_field(
+            raw_usage.get("prompt_tokens_details") or {}, "cached_tokens")
+        usage["reasoning_tokens"] = _int_field(
+            raw_usage.get("completion_tokens_details") or {}, "reasoning_tokens")
         calls = message.get("tool_calls") or []
         if calls:
             fn = calls[0]["function"]
@@ -587,6 +663,8 @@ class OpenAICompatible:
                              tokens=usage["tokens"], unc=0.2)
         else:
             response = _final(message.get("content") or "", tokens=usage["tokens"], unc=0.2)
+        # 批 32：把完整用量（含拆分字段）随响应交给网关落账；`tokens` 仍在这张表里。
+        response["usage"] = usage
         # 截断／重塑不静默：交回 engine 落账（CTX-03），调用方接口不变。
         response["dropped_history"] = built["dropped_history"]
         response["history_total"] = built["history_total"]

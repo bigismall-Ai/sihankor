@@ -28,7 +28,8 @@ from .devices import run_tests as device_run_tests
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
 from .policy import PolicyError, load_agents, load_plan, load_tasks
-from .providers import make_provider, render_request, renderer_version as provider_renderer_version
+from .providers import (make_provider, normalize_reasoning_effort,
+                        render_request, renderer_version as provider_renderer_version)
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
@@ -148,6 +149,11 @@ def fold(session: Session) -> dict:
         "test_selector": "",
         # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
         "task_class": "", "gate_name": "",
+        # 批 29A：本单工具菜单来源（旧会话没有这键 → 空串；新增会话必为
+        # 文件名／inline／builtin 之一）。
+        "tool_specs_source": "",
+        # 批 32：本单思考档位（旧会话没有这键 → 空串＝不设）。
+        "reasoning_effort": "",
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
         "evidence_req": [], "evidence_required": [],
         "read": [], "declared_unknown": [], "final_rejected": [],
@@ -166,6 +172,8 @@ def fold(session: Session) -> dict:
             st["test_selector"] = str(p.get("test_selector", "") or "")
             st["task_class"] = str(p.get("task_class", "") or "")
             st["gate_name"] = str(p.get("gate", "") or "")
+            st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
+            st["reasoning_effort"] = str(p.get("reasoning_effort", "") or "")
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -435,10 +443,20 @@ class Engine:
         # 批 19：本单按哪些测试节点判卷（空串＝整项目）。冻结在开档里，事后可判；
         # 装配时由网关注入 preflight 与 run_tests 的 selector 参数。
         opened["test_selector"] = resolve_test_selector(plan_row)
-        # 批 22：任务类别与判据名冻结在开档里（不指定类别＝空串／计划自带判据名）。
+        # 批 32：任务类别与判据名冻结在开档里（不指定类别＝空串／计划自带判据名）。
         # 旧字段一个不动，只加这两键。
         opened["task_class"] = tc
         opened["gate"] = gate_name
+        # 批 32：思考档位。优先级＝环境变量 SIH_REASONING_EFFORT > 任务类别字段 > 不设。
+        # 空串＝不设（payload 不加键，旧账面逐字节不变）；未知值失败关闭（不为跑而猜）。
+        effort = os.environ.get("SIH_REASONING_EFFORT", "").strip()
+        if not effort and tc:
+            effort = str((self.tasks.get(tc) or {}).get("reasoning_effort") or "")
+        opened["reasoning_effort"] = normalize_reasoning_effort(effort)
+        # 批 29A：本单的工具菜单从哪来——任务类别给的 JSON 文件名／inline／builtin。
+        # 只记来源不记全表（全表在请求原文里，账本只留指针与指纹）。
+        opened["tool_specs_source"] = str(
+            (self.tasks.get(tc) or {}).get("tool_specs_source") or "builtin") if tc else "builtin"
         # 批 13：把**实际用的端口**落账（名字＋地址＋模型）。没有这三项，事后只能靠
         # 记忆判断“这单跑的是哪家”——F13 换供应商时就差点分不清。
         writer = self.agents["writer"]
@@ -559,11 +577,23 @@ class Engine:
         return self._providers[key]
 
     # ---- 代理步 ----
+    def _task_tool_specs(self, st: dict) -> list[dict] | None:
+        """本单任务类别声明的外部工具表；None＝没声明（走内置白名单旧路径）。
+
+        `tool_specs` 只影响**发给模型**的工具菜单与 render；工具**执行**仍归
+        网关／引擎既有分派（批 29A 不造通用执行器）。
+        """
+        tc = str(st.get("task_class") or "").strip()
+        if not tc:
+            return None
+        return (self.tasks.get(tc) or {}).get("tool_specs")
+
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
         gw = self._gateway(s, st)
         provider = self._provider(agent)
         history = st["history"].get(agent["id"], [])
+        specs = self._task_tool_specs(st)
         if step["id"] not in st["started_steps"]:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
@@ -626,6 +656,12 @@ class Engine:
                 request = dict(built["request"])
                 request["ctx_version"] = blob["ctx_version"]
                 request["ctx_ref"] = ctx_ref
+                if specs is not None:
+                    request["tool_specs"] = specs
+                # 批 32：档位随开档冻结（空串＝不设，不写键）。
+                effort = str(st.get("reasoning_effort") or "").strip()
+                if effort:
+                    request["reasoning_effort"] = effort
                 seal = ctxmod.seal_payload(s.artifacts, request)
                 ctx_ev = s.ledger.append("context.assembled", {
                     "actor": agent["id"], "turn": turn, "step": step["id"],
@@ -648,6 +684,12 @@ class Engine:
                     "session": s.dir.name, "history": history,
                     "tools": agent["tools"],
                 }
+                if specs is not None:
+                    request["tool_specs"] = specs
+                # 批 32：档位随开档冻结（空串＝不设，不写键）。
+                effort = str(st.get("reasoning_effort") or "").strip()
+                if effort:
+                    request["reasoning_effort"] = effort
                 # 旧臂也记输入估算（同一估算器口径）——否则 C 与 C3 的 tokens 不可比。
                 if notices:
                     request["notices"] = notices

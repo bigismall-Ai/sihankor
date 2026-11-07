@@ -272,7 +272,7 @@ class Gateway:
         tokens = int(usage.get("tokens", input_tokens))
         unc = float(response.get("unc", 0.0))
         self.unc_in[actor] = unc
-        self.ledger.append("model.responded", {
+        payload = {
             "actor": actor,
             "turn": turn,
             "action": response.get("action"),
@@ -281,7 +281,14 @@ class Gateway:
             "output_source": output_source,
             "unc": unc,
             "response_hash": sha16(canonical_json(response)),
-        })
+        }
+        # 批 32：供应商给了用量拆分就照抄（字段名固定）；没给＝不写，旧账面不变。
+        # `tokens` 旧义不动——含缓存的总量，跨批可比。
+        for key in ("prompt_tokens", "completion_tokens", "cached_tokens",
+                    "reasoning_tokens"):
+            if key in usage:
+                payload[key] = int(usage.get(key) or 0)
+        self.ledger.append("model.responded", payload)
         return response
 
     # ---- 证据与门 ----
