@@ -1,7 +1,8 @@
 """命令行入口：sih。
 
   sih run --task "修个 bug" [--source 仓] [--mode prod|control] [--ctx]
-  sih sessions / status / forms / approve / replay / replay-check / rollback / view / audit
+  sih sessions / status / forms / approve / answer / replay / replay-check /
+      rollback / view / audit
 
 末行固定输出单行 JSON：{"tool":"sih","status":...,"detail":...,"forms_pending":[...]}
 退出码：0＝ok/awaiting/completed；1＝红；2＝用法错或运行时异常。
@@ -79,11 +80,21 @@ def _session_summary(eng: Engine, sid: str) -> dict:
     tokens = spend_total(s)
     calls = sum(1 for ev in s.ledger.events if ev["type"] == "tool.invoked")
     git = _git_info(s.work)
+    question = st.get("pending_input") or {}
+    if st["done"]:
+        state = st["done"]
+    elif st["pending"]:
+        state = "awaiting_approval"
+    elif question:
+        # 批 40-B：问人是与审批平级的另一种停法（不混用同一个键）。
+        state = "awaiting_input"
+    else:
+        state = "running"
     return {
         "session": sid,
         "task": st["task"],
         "arm": st["arm"],
-        "state": st["done"] or ("awaiting_approval" if st["pending"] else "running"),
+        "state": state,
         "steps": " ".join(marks),
         "tool_calls": calls,
         "tokens": tokens,
@@ -92,6 +103,9 @@ def _session_summary(eng: Engine, sid: str) -> dict:
         "base_commit": st["base_commit"],
         "branch": st["branch"],
         "pending": (st["pending"] or {}).get("approval_id"),
+        "pending_input": question.get("question_id"),
+        "question": question.get("question"),
+        "options": question.get("options"),
         "task_class": st.get("task_class", ""),
         "gate": st.get("gate_name", ""),
         **git,
@@ -108,6 +122,15 @@ def _print_summary(eng: Engine, sid: str) -> None:
     print(f"{git}  ｜  工具调用 {s['tool_calls']} 次 ｜ tokens {s['tokens']} ｜ 账本 {s['events']} 事件")
     if s["pending"]:
         print(f"待你签字：{s['pending']}（跑 sih forms 看详情）")
+    if s.get("pending_input"):
+        print(f"待你回答：{s['question']}（题号 {s['pending_input']}）")
+        if s.get("options"):
+            print(f"   可选：{'、'.join(s['options'])}")
+        print(f"   作答：sih answer {s['session']} \"你的回答\"")
+
+
+def _awaiting_state(summary: dict) -> bool:
+    return summary["state"] in ("completed", "awaiting_approval", "awaiting_input")
 
 
 def cmd_run(args) -> int:
@@ -133,14 +156,21 @@ def cmd_run(args) -> int:
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
     _emit(summary["state"], summary, forms)
-    return 0 if summary["state"] in ("completed", "awaiting_approval") else 1
+    return 0 if _awaiting_state(summary) else 1
 
 
 def cmd_sessions(args) -> int:
     eng = _engine(args)
     rows = eng.sessions()
     for row in rows:
-        state = row["done"] or (f"待批 {row['pending']}" if row["pending"] else "进行中")
+        if row["done"]:
+            state = row["done"]
+        elif row["pending"]:
+            state = f"待批 {row['pending']}"
+        elif row.get("pending_input"):
+            state = f"待答 {_short(row.get('question') or '', 40)}"
+        else:
+            state = "进行中"
         extra = f"  类别 {row['task_class']}｜判据 {row['gate']}" if row.get("task_class") else ""
         print(f"{row['id']}  臂 {row.get('arm', '?')}  {state}  {row['task']}{extra}")
     _emit("ok", {"sessions": rows})
@@ -163,7 +193,8 @@ def cmd_status(args) -> int:
         for ev in st["evidence"]:
             print(f"证据 {ev['id']}  {ev['claim']}={ev['verdict']}  出证人 {ev['producer']}  被验 {ev['subject']}")
     _emit("ok", _session_summary(eng, sid),
-          [st["pending"]["approval_id"]] if st["pending"] else [])
+          [st["pending"]["approval_id"]] if st["pending"]
+          else ([st["pending_input"]["question_id"]] if st["pending_input"] else []))
     return 0
 
 
@@ -180,10 +211,15 @@ def cmd_forms(args) -> int:
         forms.append(req["approval_id"])
         print(f"待批 {req['approval_id']}  会话 {row['id']}  臂 {st['arm']}  动作 {req['tool']}")
         inner = req.get("args", {})
+        if req.get("danger"):
+            # 批 40-B：危险命令被动态提到 packet 档时，审批单上直接写清命中哪条规则。
+            print(f"   ⚠ 危险模式：{'、'.join(req['danger'])}")
         if inner.get("message"):
             print(f"   提交说明：{inner['message']}")
         if inner.get("tree"):
             print(f"   树哈希：{inner['tree']}")
+        if inner.get("cmd"):
+            print(f"   命令：{inner['cmd']}")
         if proposal:
             try:
                 diff = s.artifacts.get(proposal["artifact"]).get("diff", "")
@@ -194,6 +230,14 @@ def cmd_forms(args) -> int:
         for ev in st["evidence"]:
             print(f"   验收：{ev['claim']}={ev['verdict']}（出证人 {ev['producer']}）")
         print(f"   签字：sih approve {req['approval_id']} --by 你的名字 --reason \"理由\"")
+    for row in eng.sessions():
+        if not row.get("pending_input"):
+            continue
+        forms.append(row["pending_input"])
+        print(f"待答 {row['pending_input']}  会话 {row['id']}  问题 {row['question']}")
+        if row.get("options"):
+            print(f"   可选：{'、'.join(row['options'])}")
+        print(f"   作答：sih answer {row['id']} \"你的回答\"")
     if not forms:
         print("没有待批事项。")
     _emit("ok" if not forms else "awaiting", {"pending": forms}, forms)
@@ -220,7 +264,29 @@ def cmd_approve(args) -> int:
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
     _emit(summary["state"], summary, forms)
-    return 0 if summary["state"] in ("completed", "awaiting_approval") else 1
+    return 0 if _awaiting_state(summary) else 1
+
+
+def cmd_answer(args) -> int:
+    """回答 ask_user 的提问（批 40-B）：落 question.answered 并续跑。"""
+    eng = _engine(args)
+    sid = args.session
+    if not sid:
+        rows = [row for row in eng.sessions() if row.get("pending_input")]
+        if not rows:
+            print("没有待回答的问题", file=sys.stderr)
+            return 2
+        sid = rows[-1]["id"]
+    try:
+        eng.answer(sid, args.text, by=args.by, resume=not args.no_run)
+    except Exception as exc:  # noqa: BLE001
+        print(f"答不了：{exc}", file=sys.stderr)
+        return 1
+    summary = _session_summary(eng, sid)
+    _print_summary(eng, sid)
+    forms = [summary["pending_input"]] if summary.get("pending_input") else []
+    _emit(summary["state"], summary, forms)
+    return 0 if _awaiting_state(summary) else 1
 
 
 def cmd_replay(args) -> int:
@@ -373,6 +439,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--session")
     p.add_argument("--no-run", action="store_true", help="只签字，不续跑")
     p.set_defaults(func=cmd_approve)
+
+    p = sub.add_parser("answer", help="回答会话里的一道提问（awaiting_input）")
+    p.add_argument("text", help="回答正文")
+    p.add_argument("--session", help="会话 id（省略＝最近一个待答会话）")
+    p.add_argument("--by", default="", help="作答人（可省）")
+    p.add_argument("--no-run", action="store_true", help="只记账，不续跑")
+    p.set_defaults(func=cmd_answer)
 
     p = sub.add_parser("replay", help="重放体检")
     p.add_argument("session")

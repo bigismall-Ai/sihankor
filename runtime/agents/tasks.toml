@@ -40,3 +40,14 @@ profile = "long_horizon_bugfix"
 gate    = "command"
 command = "true"
 require_sign_for_effects = true
+
+# 批 40-A（MOD-06）：交付/重建类。计划走 recreate_loop（builder 带 present／
+# task_done），判据走 command；`command` 仍是占位真值，真正接 Terminal-Bench
+# 时由任务方给验收命令（或改成 tests_pass／nodes_pass）。不加签核开关：present
+# 与 task_done 都是只读＋记账（risk=auto），不写文件。
+[task."task.recreate"]
+description = "交付/重建类：present 声明交付物＋task_done 机械收尾"
+plan    = "recreate_loop"
+profile = "long_horizon_bugfix"
+gate    = "command"
+command = "true"

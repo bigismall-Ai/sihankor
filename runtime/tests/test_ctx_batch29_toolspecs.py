@@ -35,7 +35,11 @@ from sihruntime.providers import (  # noqa: E402
 
 #: 改前快照（批 29A 之前，用同一份固定请求现算）：请求体 sha256 与渲染器指纹。
 GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db023261d"
-GOLDEN_RENDERER_VERSION = "23c1c54dffe6005d"
+# 批 40-A：TOOL_SCHEMAS 新增 present／task_done（工具说明书是渲染器指纹的组成部分），
+# 版本随说明书换；固定请求不含这两件，故 body 哈希逐字节不变（上面那行仍是旧值）。
+# 批 40-B：再添 shell／background_job／ask_user 三件；同理，固定请求不含它们，
+# body 哈希不变，只有说明书指纹换版。
+GOLDEN_RENDERER_VERSION = "3850a3f45be9de73"
 
 FIXED_REQUEST = {
     "agent": "writer",

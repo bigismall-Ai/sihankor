@@ -7,6 +7,9 @@
   auto   ＝ 沙箱内可逆动作（读、跑测试、打补丁、建分支、暂存、回滚），直接放行；
   packet ＝ 写历史（提交），必须人签后才执行。
   push   ＝ 故意不登记：从制度上就不给运行时推远程的能力（AGT-02 会拒）。
+
+批 40-B：`shell`／`background_job` 的铭牌档恒为 `auto`（不换纪元锁表），但**命中
+危险模式的那一次调用**由网关按 `packet` 走人签（见 `risk_hits`／gateway.invoke）。
 """
 from __future__ import annotations
 
@@ -17,9 +20,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from collections import deque
 from pathlib import Path
 
@@ -142,6 +147,54 @@ PLATES: dict[str, dict] = {
         "sig": "target → 回滚回执",
         "spec": "把工作区硬回滚到会话起点（只允许会话自己的 base）；提交历史里留回炉记录。",
         "effect": True, "risk": "auto", "timeout": 30,
+    },
+    "present": {
+        "sig": "(files, note?) → 交付声明",
+        "spec": "声明「这些文件是本次交付物」。每项只给 path（kind 可省＝自动判）；"
+                "存在性、内容哈希与 git 实际改动集合三者机械对账，多报／少报都拒。"
+                "只读＋记账，不写文件。",
+        "effect": False, "risk": "auto", "timeout": 15,
+        # 会话账本由网关注入（evidence.presented 要落到本会话账上）。
+        "session": True,
+    },
+    "task_done": {
+        "sig": "(summary, validation?) → 收尾判定",
+        "spec": "收尾闸：本会话至少一次成功 present、交付物此刻仍在且 sha 未变、"
+                "validation 逐条对上账本里真跑过的 run_tests／shell／background_job 输出、"
+                "当前步骤挂了 gate 时该门已判 pass。全满足才落 task.done 并让会话完成。",
+        "effect": False, "risk": "auto", "timeout": 10,
+        "session": True,
+    },
+    # ------------------------------------------------------------------
+    # 批 40-B（P0 工具面）：跑命令／后台作业／问人。三件也让 TB 适配器不用再
+    # 自己在启动器里私补 `run_shell`（批 34 的临时做法收归设备面）。
+    # ------------------------------------------------------------------
+    "shell": {
+        "sig": "(cmd, cwd=\".\", timeout_s=120) → 执行回执",
+        "spec": "在会话工作区内跑一条命令（/bin/sh -lc）：cwd 不得越界，超时即杀进程组；"
+                "stdout／stderr 各截到 8KB（头 6KB＋尾 2KB，中间标 …truncated N bytes…）；"
+                "子进程环境清掉 SIH_* 与 *_KEY／*_TOKEN（钥匙不漏进输出）。默认 auto；"
+                "命中危险模式时该次调用按 packet 须人签。"
+                "返回 {exit_code, stdout, stderr, duration_ms, out_sha, timeout}。",
+        "effect": True, "risk": "auto", "timeout": 900,
+    },
+    "background_job": {
+        "sig": "(op, job_id?, cmd?, timeout_s?) → 后台作业回执",
+        "spec": "后台作业四操作：start 起一条命令（日志 bg/<job_id>.log、pid bg/<job_id>.pid，"
+                "返回短 hash 的 job_id）；list 列作业；output 取增量（上次读到哪、这次新增多少，"
+                "带 out_sha）；kill 杀进程组并返回最终退出码。start 的 cmd 命中危险模式同样按"
+                "packet 须人签；会话收尾自动 kill 所有未结束作业并落 bg.reaped。",
+        "effect": True, "risk": "auto", "timeout": 60,
+        # 会话目录由网关注入（bg/ 落在 work 之外，否则会被 present 当成交付物）。
+        "session_dir": True,
+    },
+    "ask_user": {
+        "sig": "(question, options?, default?) → 待答回执",
+        "spec": "向人提问并暂停会话（状态转 awaiting_input，与 awaiting_approval 平级）；"
+                "落 question.asked。人用 `sih answer <会话> <回答>` 作答后，答案作为下一轮"
+                "notices 第一条喂回，会话继续。只记账，不写文件。",
+        "effect": False, "risk": "auto", "timeout": 5,
+        "session": True,
     },
 }
 
@@ -1474,6 +1527,825 @@ def git_rollback(root: Path, target: str) -> dict:
     return {"reset_to": target, "head": _git(root, "rev-parse", "HEAD")}
 
 
+# ---------------------------------------------------------------------------
+# 批 40-A（MOD-06）：交付物声明（present）与收尾闸（task_done）。
+#
+# 判据三条（缺一即拒）：
+#   一 集合等式：present 声明的文件集合 ≡ git 会话起点→现在的实际改动集合；
+#   二 内容谓词：每项存在性符合 kind，内容哈希由设备算（模型只给 path）；
+#   三 新鲜度：task_done 时交付物仍在且 sha 未变，验证说明逐条对得上账本。
+# 设备只读＋记账；账本由网关按铭牌上的 `session` 标记注入（模型入参不许自带）。
+# ---------------------------------------------------------------------------
+PRESENT_KINDS = ("created", "modified", "deleted")
+#: 能出「验证说明」的工具：跑测试、跑命令、后台作业的输出摘要。
+VERIFICATION_TOOLS = ("run_tests", "shell", "background_job")
+
+
+def _git_bytes(root: Path, *args: str) -> bytes:
+    """跑一条只读 git，返回原始字节（路径里有空格／引号时也不拆错）。"""
+    env = dict(os.environ)
+    env.update({"GIT_TERMINAL_PROMPT": "0"})
+    proc = subprocess.run(["git", *args], cwd=Path(root), capture_output=True,
+                          timeout=30, env=env)
+    if proc.returncode != 0:
+        detail = proc.stderr.decode("utf-8", "replace").strip()[:300]
+        raise DeviceError(f"git {' '.join(args)} 失败：{detail}")
+    return proc.stdout
+
+
+def _blob_sha(path: Path) -> str:
+    """文件内容指纹：与 `sha16(text)` 对 UTF-8 文本逐字同值，二进制也不炸。"""
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def _ledger_opened(ledger) -> dict:
+    if ledger is None:
+        return {}
+    for ev in ledger.events:
+        if ev["type"] == "session.opened":
+            return dict(ev["payload"])
+    return {}
+
+
+def _session_base(root: Path, ledger, base_commit: str | None = None) -> str:
+    """会话起点：显式参数 > 账本 session.opened.base_commit > 当前 HEAD。"""
+    base = str(base_commit or "").strip()
+    if not base:
+        base = str(_ledger_opened(ledger).get("base_commit") or "").strip()
+    if not base:
+        try:
+            base = _git(root, "rev-parse", "HEAD").strip()
+        except DeviceError:
+            base = ""
+    return base
+
+
+def _base_paths(root: Path, base: str) -> set[str]:
+    raw = _git_bytes(root, "ls-tree", "-r", "-z", "--name-only", base)
+    return {p for p in raw.decode("utf-8", "surrogateescape").split("\0") if p}
+
+
+def _base_blob_sha(root: Path, base: str, rel: str) -> str:
+    raw = _git_bytes(root, "show", f"{base}:{rel}")
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def _actual_changes(root: Path, base: str) -> dict[str, str]:
+    """会话起点→现在的实际改动：{相对路径: created/modified/deleted}。
+
+    来源＝`git diff --name-status -z --no-renames <base>`（与 `--stat` 同源）
+    ＋`git ls-files --others --exclude-standard -z`（未跟踪的新文件）。
+    .gitignore 内的缓存／临时件不参与，避免把机器噪声算成交付物。
+    """
+    if not base:
+        raise DeviceError("present 需要 git 会话起点（本会话没有 base_commit，无法对账）")
+    out: dict[str, str] = {}
+    raw = _git_bytes(root, "diff", "--name-status", "-z", "--no-renames",
+                     base, "--")
+    parts = raw.decode("utf-8", "surrogateescape").split("\0")
+    for i in range(0, len(parts) - 1, 2):
+        status, path = parts[i], parts[i + 1]
+        if not path:
+            continue
+        code = status[:1]
+        out[path] = ("created" if code == "A" else
+                     "deleted" if code == "D" else "modified")
+    untracked = _git_bytes(root, "ls-files", "--others", "--exclude-standard", "-z")
+    for path in untracked.decode("utf-8", "surrogateescape").split("\0"):
+        if path:
+            out[path] = "created"
+    return out
+
+
+def present(root: Path, files, note: str = "", *, ledger=None,
+            actor: str = "", step: str = "", base_commit: str | None = None) -> dict:
+    """声明本次交付物，并与 git 实际改动集合机械对账。
+
+    模型只给 `path`（`kind` 可省，设备按会话起点自动判）；哈希由设备算。
+    `kind` 省略时：起点没有现已有＝created；起点有且内容变＝modified；
+    起点有现无＝deleted。声明集合与实际改动集合必须**相等**（多报／少报都拒）。
+    成功后落 `evidence.presented{files, note, proof:"git-verified"}`。
+    """
+    root = Path(root).resolve()
+    if not isinstance(files, list) or not files:
+        raise DeviceError("present 的 files 必须是非空数组（每项 {path, kind?}）")
+    if not isinstance(note, str):
+        raise DeviceError("present 的 note 必须是字符串")
+    base = _session_base(root, ledger, base_commit)
+    if not base:
+        raise DeviceError("present 需要 git 会话起点（本会话没有 base_commit，无法对账）")
+    actual = _actual_changes(root, base)
+    in_base = _base_paths(root, base)
+
+    declared: dict[str, str] = {}
+    rows: list[dict] = []
+    for idx, item in enumerate(files, 1):
+        if not isinstance(item, dict):
+            raise DeviceError(f"present 第 {idx} 项不是表（应为 {{path, kind?}}）")
+        raw_path = item.get("path")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            raise DeviceError(f"present 第 {idx} 项缺 path")
+        kind = item.get("kind")
+        if kind is not None and kind not in PRESENT_KINDS:
+            raise DeviceError(
+                f"present 第 {idx} 项 kind 越界：{kind!r}（只许 created/modified/deleted）")
+        candidate = root / raw_path
+        if candidate.is_symlink():
+            raise DeviceError(f"present 第 {idx} 项是符号链接，拒收：{raw_path}")
+        path = _resolve(root, raw_path)
+        if path.is_dir():
+            raise DeviceError(f"present 第 {idx} 项是目录，不是文件：{raw_path}")
+        rel = path.relative_to(root).as_posix()
+        exists = path.is_file()
+        if kind in ("created", "modified") and not exists:
+            raise DeviceError(f"present 第 {idx} 项声明 {kind}，但文件不存在：{rel}")
+        if kind == "deleted" and exists:
+            raise DeviceError(f"present 第 {idx} 项声明 deleted，但文件仍存在：{rel}")
+
+        if exists:
+            current_sha = _blob_sha(path)
+            if rel in in_base:
+                old_sha = _base_blob_sha(root, base, rel)
+                auto_kind = "modified" if current_sha != old_sha else "unchanged"
+            else:
+                auto_kind = "created"
+        else:
+            current_sha = _base_blob_sha(root, base, rel) if rel in in_base else ""
+            auto_kind = "deleted" if rel in in_base else "missing"
+
+        if auto_kind in ("unchanged", "missing"):
+            raise DeviceError(
+                f"present 第 {idx} 项没有改动（相对会话起点）：{rel}"
+                f"（{'内容未变' if auto_kind == 'unchanged' else '起点也没有这个文件'}）")
+        if kind is not None and kind != auto_kind:
+            raise DeviceError(
+                f"present 第 {idx} 项 kind 不符：声明 {kind}，实际 {auto_kind}（{rel}）")
+        if rel in declared:
+            raise DeviceError(f"present 第 {idx} 项重复声明：{rel}")
+        declared[rel] = auto_kind
+        rows.append({"path": rel, "kind": auto_kind, "sha": current_sha})
+
+    extra = sorted(set(actual) - set(declared))
+    missing = sorted(set(declared) - set(actual))
+    if extra or missing:
+        raise DeviceError(
+            "交付集合与 git 实际改动不相等："
+            f"多报（没有实际改动）{extra or '无'}；少报（改了但没声明）{missing or '无'}")
+
+    payload = {"files": rows, "note": note, "proof": "git-verified"}
+    if ledger is not None:
+        ledger.append("evidence.presented", payload)
+    return {"presented": len(rows), "files": rows, "unmatched": []}
+
+
+def _task_done_reject(ledger, actor: str, step: str,
+                      missing: list[str], reasons: list[str]) -> None:
+    """拒收：落 `final.rejected`（带 missing 清单），下一轮由引擎喂回模型。"""
+    notice = (f"【MOD-06 交付】task_done 被拒：{'；'.join(reasons)}。"
+              f"缺：{'、'.join(missing)}。补齐后再调用 task_done。")
+    if ledger is not None:
+        ledger.append("final.rejected", {
+            "rule": "MOD-06", "actor": actor, "step": step,
+            "missing": missing, "reasons": reasons, "notice": notice,
+        })
+    raise DeviceError("task_done 被拒：" + "；".join(reasons))
+
+
+def _verification_hashes(ledger) -> set[str]:
+    """账本里真跑过的验证事件的可用摘要集合（task_done 的 validation 对账面）。
+
+    两种都认：`tool.returned.out_hash`（结果物件摘要）与结果里的输出摘要
+    （`out_sha`／`output_sha`，网关摘要面同时抄进 `tool.returned.summary`）——
+    后者是模型在工具返回里**看得见**的值，才可能被原样引用；前者是账本指针，
+    由运行时内部使用。
+    """
+    out: set[str] = set()
+    for ev in ledger.events:
+        if ev["type"] != "tool.returned":
+            continue
+        payload = ev["payload"]
+        if payload.get("tool") not in VERIFICATION_TOOLS:
+            continue
+        out.add(str(payload.get("out_hash") or ""))
+        summary = payload.get("summary") or {}
+        if isinstance(summary, dict):
+            for key in ("out_sha", "output_sha"):
+                value = summary.get(key)
+                if value:
+                    out.add(str(value))
+    out.discard("")
+    return out
+
+
+def _validation_rows(validation) -> list[dict]:
+    """validation 归一：list[str]／list[{label,out_hash}]／{label: out_hash}。"""
+    if validation is None:
+        return []
+    raw = validation
+    if isinstance(raw, str):
+        raw = [raw]
+    if isinstance(raw, dict):
+        raw = [{"label": str(k), "out_hash": v} for k, v in raw.items()]
+    if not isinstance(raw, list):
+        raise DeviceError("validation 须是字符串数组、{标签: out_hash} 表或省略")
+    rows: list[dict] = []
+    for idx, item in enumerate(raw, 1):
+        if isinstance(item, str):
+            label, digest = "", item
+        elif isinstance(item, dict) and item.get("out_hash") is not None:
+            label, digest = str(item.get("label") or ""), item.get("out_hash")
+        else:
+            raise DeviceError(f"validation 第 {idx} 项形状不对（应为 out_hash 或 {{label, out_hash}}）")
+        digest = str(digest or "").strip()
+        if digest.startswith("artifact:"):
+            digest = digest[len("artifact:"):]
+        if digest.endswith(".json"):
+            digest = digest[:-5]
+        if not digest:
+            raise DeviceError(f"validation 第 {idx} 项 out_hash 为空")
+        rows.append({"label": label, "out_hash": digest})
+    return rows
+
+
+def task_done(root: Path, summary: str, validation=None, *, ledger=None,
+              actor: str = "", step: str = "",
+              step_gate: str = "") -> dict:
+    """收尾判定：交付等式（present＋新鲜度）＋验证说明＋门，全过才放行。
+
+    任一不过 → 落 `final.rejected{rule:"MOD-06", missing:[...]}` 并抛 DeviceError。
+    全过 → 落 `task.done`，引擎沿既有 `_finish` 路径把会话置为 completed。
+    """
+    if ledger is None:
+        raise DeviceError("task_done 只能在网关内调用（需要会话账本）")
+    if not isinstance(summary, str) or not summary.strip():
+        _task_done_reject(ledger, actor, step, ["summary:missing"],
+                          ["summary 必须非空"])
+    root = Path(root).resolve()
+    reasons: list[str] = []
+    missing: list[str] = []
+
+    # 一 交付等式：至少一次成功 present，且声明过的文件此刻仍在、sha 未变。
+    presented: dict[str, dict] = {}
+    for ev in ledger.events:
+        if ev["type"] != "evidence.presented":
+            continue
+        for row in ev["payload"].get("files") or []:
+            if isinstance(row, dict) and row.get("path"):
+                presented[str(row["path"])] = dict(row)
+    if not presented:
+        missing.append("present:missing")
+        reasons.append("本会话没有成功的 present 声明")
+    stale: list[str] = []
+    for rel in sorted(presented):
+        row = presented[rel]
+        try:
+            path = _resolve(root, rel)
+        except DeviceError:
+            stale.append(rel)
+            continue
+        kind = str(row.get("kind") or "")
+        if kind == "deleted":
+            if path.exists():
+                stale.append(rel)
+        elif not path.is_file() or _blob_sha(path) != str(row.get("sha") or ""):
+            stale.append(rel)
+    if stale:
+        missing.extend(f"deliverable:{p}:stale" for p in stale)
+        reasons.append(f"交付物在声明后被改动或消失：{'、'.join(stale)}")
+
+    # 二 验证说明：逐条对应账本里真实发生过的 run_tests／shell／background_job 输出。
+    try:
+        validation_rows = _validation_rows(validation)
+    except DeviceError as exc:
+        validation_rows = []
+        missing.append("validation:shape")
+        reasons.append(str(exc))
+    verified = _verification_hashes(ledger)
+    unmatched = [row["out_hash"] for row in validation_rows
+                 if row["out_hash"] not in verified]
+    if unmatched:
+        missing.extend(f"validation:{d}:not-found" for d in unmatched)
+        reasons.append(f"验证说明对不上账本里的真实验证事件：{'、'.join(unmatched)}")
+
+    # 三 门：只有当前步骤挂了 gate 才查；拿最近一条同门 gate.evaluated 核对。
+    gate_name = str(step_gate or "").strip()
+    if gate_name:
+        rows = [ev["payload"] for ev in ledger.events
+                if ev["type"] == "gate.evaluated"
+                and str(ev["payload"].get("gate") or "") == gate_name]
+        if not rows:
+            missing.append(f"gate:{gate_name}:not-evaluated")
+            reasons.append(f"当前步骤挂了门 {gate_name}，但账本里没有该门的判定")
+        elif str(rows[-1].get("verdict") or "") != "pass":
+            missing.append(f"gate:{gate_name}:not-pass")
+            reasons.append(f"门 {gate_name} 未判 pass（最近判定：{rows[-1].get('verdict')}）")
+
+    if missing:
+        _task_done_reject(ledger, actor, step, missing, reasons)
+
+    files = [presented[rel] for rel in sorted(presented)]
+    payload = {
+        "summary": summary.strip(),
+        "files": files,
+        "validation": validation_rows,
+        "gate": gate_name or None,
+        "proof": "mechanical",
+    }
+    ledger.append("task.done", payload)
+    return {"done": True, "accepted": True, "summary": payload["summary"],
+            "files": [row["path"] for row in files],
+            "validation": validation_rows, "gate": gate_name or None}
+
+
+# ---------------------------------------------------------------------------
+# 批 40-B（P0 工具面一）：shell —— 在会话工作区内跑命令
+#
+# 五条判据（缺一即不成立）：
+#   一 位置：cwd 必须在会话工作区内（越界即拒，与其它设备同一把 `_resolve` 尺）；
+#   二 时限：超时杀**进程组**（start_new_session），不留孤儿；
+#   三 体积：stdout／stderr 各截到 8KB（头 6KB＋尾 2KB，中间标丢弃字节数）；
+#   四 环境：清掉 SIH_* 与 *_KEY／*_TOKEN，钥匙不漏进子进程输出；
+#   五 风险：命中危险模式的那一次调用按 packet 走人签（`risk_hits` 由网关消费）。
+# ---------------------------------------------------------------------------
+SHELL_OUT_MAX = 8192       # 单条输出上限（stdout／stderr 各算一份）
+SHELL_OUT_HEAD = 6144      # 留头部 6KB
+SHELL_OUT_TAIL = 2048      # 留尾部 2KB
+SHELL_TIMEOUT_S = 120      # 缺省时限（秒）
+
+#: 危险模式清单：id → 正则。命中的**那一次调用**按 packet 走审批；铭牌档不变。
+#: 只做「提高审批档」，不做「禁止」——禁什么由人签决定，不在设备里私设禁令。
+#: 命令词一律按**命令段起点**锚定（`cmd`、`a && cmd`、`a | cmd`、子壳开头），
+#: 避免 `cat reboot.log` 这种文件名被当成关机命令。
+_CMD_HEAD = r"(?:^|[;&|`(\n])\s*"
+DANGEROUS_RULES: tuple[tuple[str, re.Pattern], ...] = (
+    ("rm-rf-root", re.compile(
+        r"\brm\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*"
+        r"|-[A-Za-z]*[fF][A-Za-z]*[rR][A-Za-z]*"
+        r"|--recursive\s+--force|--force\s+--recursive)\s+/(?:\*|(?:\s|$))")),
+    ("mkfs", re.compile(_CMD_HEAD + r"mkfs(?:\.\w+)?\b")),
+    ("dd-of-device", re.compile(r"\bdd\b[^\n]*\bof=/dev/")),
+    ("sudo", re.compile(_CMD_HEAD + r"sudo\b")),
+    ("curl-pipe-shell", re.compile(
+        r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|k|d)?sh\b")),
+    ("chmod-777-root", re.compile(
+        r"\bchmod\s+(?:-[A-Za-z]+\s+)*777\s+/(?:\*|(?:\s|$))")),
+    ("shutdown", re.compile(_CMD_HEAD + r"shutdown\b")),
+    ("reboot", re.compile(_CMD_HEAD + r"reboot\b")),
+)
+
+#: 一次调用带命令串的工具（start 之外的 op 不看 cmd）。
+_CMD_TOOLS = ("shell", "background_job")
+
+
+def risk_hits(tool: str, args: dict) -> list[str]:
+    """这次调用命中的危险规则 id 列表（空表＝按铭牌档；非空＝当次按 packet）。
+
+    网关只消费本函数的结果：铭牌表（纪元锁表）一个字节不动，所以 `tool.invoked`
+    里 `risk` 仍记 `auto`（自洽性 A2 对得上），另记 `call_risk="packet"` 与
+    `danger=[...]` 留痕。
+    """
+    if tool not in _CMD_TOOLS:
+        return []
+    args = args or {}
+    if tool == "background_job" and str(args.get("op") or "").strip() != "start":
+        return []
+    cmd = str(args.get("cmd") or "")
+    if not cmd.strip():
+        return []
+    return [rule for rule, pattern in DANGEROUS_RULES if pattern.search(cmd)]
+
+
+def _clean_env() -> dict[str, str]:
+    """给子进程的环境：清掉 SIH_* 与 *_KEY／*_TOKEN。
+
+    运行时自己的钥匙（供应商 key 等）一律是 SIH_API_KEY 这类名字；别的工具也可能
+    把钥匙放在 `FOO_KEY`／`FOO_TOKEN`。子进程能 `env` 出整份环境，所以这不是
+    「少给一个变量」的洁癖，是把钥匙挡在输出之外。
+    """
+    out: dict[str, str] = {}
+    for key, value in os.environ.items():
+        if key.startswith("SIH_"):
+            continue
+        if key.endswith("_KEY") or key.endswith("_TOKEN"):
+            continue
+        out[key] = value
+    return out
+
+
+def _truncate_output(raw: bytes) -> tuple[str, dict]:
+    """原始字节 → (上限内文本, 截断账)。头 6KB＋尾 2KB，中间标丢弃字节数。"""
+    total = len(raw)
+    if total <= SHELL_OUT_MAX:
+        return raw.decode("utf-8", "replace"), {
+            "bytes": total, "truncated": False, "dropped_bytes": 0}
+    head = raw[:SHELL_OUT_HEAD].decode("utf-8", "replace")
+    tail = raw[-SHELL_OUT_TAIL:].decode("utf-8", "replace")
+    dropped = total - SHELL_OUT_HEAD - SHELL_OUT_TAIL
+    text = f"{head}\n…truncated {dropped} bytes…\n{tail}"
+    return text, {"bytes": total, "truncated": True, "dropped_bytes": dropped,
+                  "head_bytes": SHELL_OUT_HEAD, "tail_bytes": SHELL_OUT_TAIL}
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    """杀进程组（start_new_session 起的命令自带一个组），失败再退回单杀。"""
+    try:
+        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+    except (OSError, ProcessLookupError):
+        try:
+            proc.kill()
+        except OSError:  # pragma: no cover - 进程刚好自己退了
+            pass
+
+
+def _rel_cwd(root: Path, path: Path) -> str:
+    rel = path.relative_to(root).as_posix()
+    return rel or "."
+
+
+def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT_S) -> dict:
+    """在会话工作区内跑一条命令（`/bin/sh -lc`），返回可核对的执行回执。
+
+    `out_sha` 是**完整输出**（stdout＋stderr，未截断）的摘要，供 `task_done` 的
+    `validation` 引用；账号里另有一条 `tool.returned`（out_hash 指向结果物件），
+    task_done 两种都认。
+    """
+    root = Path(root).resolve()
+    if not isinstance(cmd, str) or not cmd.strip():
+        raise DeviceError("shell 缺 cmd（命令不能为空）")
+    try:
+        limit = float(SHELL_TIMEOUT_S if timeout_s is None else timeout_s)
+    except (TypeError, ValueError) as exc:
+        raise DeviceError(f"timeout_s 须为数字（秒），收到 {timeout_s!r}") from exc
+    if limit <= 0:
+        raise DeviceError(f"timeout_s 须为正数，收到 {timeout_s!r}")
+    workdir = _resolve(root, str(cwd or "."))
+    if not workdir.is_dir():
+        raise DeviceError(f"cwd 不是目录：{cwd!r}")
+
+    started = time.time()
+    proc = subprocess.Popen(["/bin/sh", "-lc", cmd], cwd=workdir,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, env=_clean_env(),
+                            start_new_session=True)
+    timed_out = False
+    try:
+        raw_out, raw_err = proc.communicate(timeout=limit)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _kill_group(proc)
+        raw_out, raw_err = proc.communicate()
+    duration_ms = int((time.time() - started) * 1000)
+
+    stdout, out_meta = _truncate_output(raw_out or b"")
+    stderr, err_meta = _truncate_output(raw_err or b"")
+    digest = sha16((raw_out or b"").decode("utf-8", "replace")
+                   + "\x00" + (raw_err or b"").decode("utf-8", "replace"))
+    return {
+        "cmd": cmd,
+        "cwd": _rel_cwd(root, workdir),
+        "exit_code": int(proc.returncode if proc.returncode is not None else -1),
+        "stdout": stdout,
+        "stderr": stderr,
+        "duration_ms": duration_ms,
+        "timeout": timed_out,
+        "timeout_s": limit,
+        "out_sha": digest,
+        "truncated": {"stdout": out_meta, "stderr": err_meta},
+    }
+
+
+# ---------------------------------------------------------------------------
+# 批 40-B（P0 工具面二）：background_job —— 后台起／查／杀
+#
+# 日志与 pid 落**会话目录**（`<会话>/bg/`），不落工作区：落工作区会被 present
+# 当成交付物的实际改动（集合等式直接判多报）。元数据 `bg/<job_id>.json` 只记
+# 读游标、pid、退出码——`output` 的「增量」靠它。
+# ---------------------------------------------------------------------------
+def _bg_dir(session_dir) -> Path:
+    path = Path(session_dir) / "bg"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _read_json(path: Path) -> dict:
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _write_json(path: Path, doc: dict) -> None:
+    path = Path(path)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(doc, ensure_ascii=False, sort_keys=True) + "\n",
+                   encoding="utf-8")
+    tmp.replace(path)
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+#: 本进程起过的后台作业（pid → Popen）。只为两件事：退出码可回填、Popen 在
+#: 子进程还活着时不被 GC 报警（作业是**故意脱手**的，不以对象生命周期为准）。
+_BG_PROCS: dict[int, subprocess.Popen] = {}
+
+
+def _bg_forget(pid: int, code: int) -> None:
+    proc = _BG_PROCS.pop(int(pid), None)
+    if proc is not None:
+        proc.returncode = int(code)
+
+
+def _bg_exit_code(pid: int) -> int | None:
+    """子进程退出码：能 wait 就 wait；不是自己的孩子就看还活不活。
+
+    `None` ＝还在跑。不是本进程的子进程且已不存在 → -1（退出码未知，不编）。
+    """
+    if pid <= 0:
+        return -1
+    try:
+        done, status = os.waitpid(pid, os.WNOHANG)
+    except ChildProcessError:
+        code = -1 if not _pid_alive(pid) else None
+        if code is not None:
+            _bg_forget(pid, code)
+        return code
+    except OSError:  # pragma: no cover
+        code = -1 if not _pid_alive(pid) else None
+        if code is not None:
+            _bg_forget(pid, code)
+        return code
+    if done == pid:
+        try:
+            code = int(os.waitstatus_to_exitcode(status))
+        except ValueError:  # pragma: no cover
+            code = -1
+        _bg_forget(pid, code)
+        return code
+    return None
+
+
+def _bg_refresh(meta_path: Path, meta: dict) -> dict:
+    """把还在跑／刚退出／已超时的状态落回元数据；返回刷新后的 meta。"""
+    if meta.get("finished"):
+        return meta
+    limit = meta.get("timeout_s")
+    started = float(meta.get("started_at") or 0.0)
+    if limit and started and (time.time() - started) > float(limit):
+        # 起作业时给了 timeout_s：超时即杀，账上标 timed_out（不留到会话收尾）。
+        code = _bg_kill(int(meta.get("pid") or 0))
+        meta["finished"] = True
+        meta["exit_code"] = int(code)
+        meta["timed_out"] = True
+        _write_json(meta_path, meta)
+        return meta
+    code = _bg_exit_code(int(meta.get("pid") or 0))
+    if code is None:
+        return meta
+    meta["finished"] = True
+    meta["exit_code"] = int(code)
+    _write_json(meta_path, meta)
+    return meta
+
+
+def _bg_kill(pid: int) -> int:
+    """杀进程组；等它退（最多 5 秒），返回退出码。"""
+    if pid > 0:
+        try:
+            os.killpg(os.getpgid(pid), signal.SIGTERM)
+        except (OSError, ProcessLookupError):
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+    deadline = time.time() + 5.0
+    while time.time() < deadline:
+        code = _bg_exit_code(pid)
+        if code is not None:
+            return int(code)
+        time.sleep(0.05)
+    if pid > 0:
+        try:
+            os.killpg(os.getpgid(pid), signal.SIGKILL)
+        except (OSError, ProcessLookupError):
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+    code = _bg_exit_code(pid)
+    return int(code) if code is not None else -1
+
+
+def _bg_meta_path(bg: Path, job_id: str) -> Path:
+    return bg / f"{job_id}.json"
+
+
+def _bg_require(bg: Path, job_id: str) -> tuple[Path, dict]:
+    job_id = str(job_id or "").strip()
+    if not job_id or "/" in job_id or job_id.startswith("."):
+        raise DeviceError(f"background_job 的 job_id 形不合：{job_id!r}")
+    path = _bg_meta_path(bg, job_id)
+    if not path.is_file():
+        raise DeviceError(f"没有这个后台作业：{job_id}")
+    return path, _read_json(path)
+
+
+def _bg_rows(bg: Path) -> list[dict]:
+    rows: list[dict] = []
+    for path in sorted(bg.glob("*.json")):
+        meta = _read_json(path)
+        if not meta:
+            continue
+        meta = _bg_refresh(path, meta)
+        log = bg / f"{path.stem}.log"
+        rows.append({
+            "job_id": str(meta.get("job_id") or path.stem),
+            "pid": int(meta.get("pid") or 0),
+            "cmd": str(meta.get("cmd") or ""),
+            "running": not bool(meta.get("finished")),
+            "exit_code": meta.get("exit_code"),
+            "bytes": log.stat().st_size if log.is_file() else 0,
+            "read_to": int(meta.get("read_to") or 0),
+        })
+    return rows
+
+
+def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
+    if not isinstance(cmd, str) or not cmd.strip():
+        raise DeviceError("background_job start 缺 cmd（命令不能为空）")
+    limit = None
+    if timeout_s is not None:
+        try:
+            limit = float(timeout_s)
+        except (TypeError, ValueError) as exc:
+            raise DeviceError(f"timeout_s 须为数字（秒），收到 {timeout_s!r}") from exc
+        if limit <= 0:
+            raise DeviceError(f"timeout_s 须为正数，收到 {timeout_s!r}")
+    stamp = time.time_ns()
+    job_id = "j" + sha16(f"{cmd}|{stamp}")[:10]
+    suffix = 0
+    while _bg_meta_path(bg, job_id).exists():
+        suffix += 1
+        job_id = "j" + sha16(f"{cmd}|{stamp}|{suffix}")[:10]
+    log_path = bg / f"{job_id}.log"
+    log_fh = log_path.open("wb")
+    try:
+        proc = subprocess.Popen(["/bin/sh", "-lc", cmd], cwd=Path(root),
+                                stdin=subprocess.DEVNULL, stdout=log_fh,
+                                stderr=subprocess.STDOUT, env=_clean_env(),
+                                start_new_session=True)
+    finally:
+        log_fh.close()
+    _BG_PROCS[int(proc.pid)] = proc
+    (bg / f"{job_id}.pid").write_text(f"{proc.pid}\n", encoding="utf-8")
+    meta = {"job_id": job_id, "cmd": cmd, "pid": int(proc.pid),
+            "cwd": str(root), "started_at": time.time(), "timeout_s": limit,
+            "finished": False, "exit_code": None, "read_to": 0}
+    _write_json(_bg_meta_path(bg, job_id), meta)
+    return {"op": "start", "job_id": job_id, "pid": int(proc.pid),
+            "log": f"bg/{job_id}.log", "pid_file": f"bg/{job_id}.pid",
+            "cmd": cmd, "running": True, "exit_code": None}
+
+
+def _bg_output(root: Path, bg: Path, job_id) -> dict:
+    _ = root
+    path, meta = _bg_require(bg, job_id)
+    meta = _bg_refresh(path, meta)
+    log_path = bg / f"{path.stem}.log"
+    raw = log_path.read_bytes() if log_path.is_file() else b""
+    total = len(raw)
+    start = min(max(0, int(meta.get("read_to") or 0)), total)
+    chunk_raw = raw[start:total]
+    chunk, meta_cut = _truncate_output(chunk_raw)
+    meta["read_to"] = total
+    _write_json(path, meta)
+    return {
+        "op": "output",
+        "job_id": str(meta.get("job_id") or path.stem),
+        "chunk": chunk,
+        "new_bytes": len(chunk_raw),
+        "read_from": start,
+        "read_to": total,
+        "total_bytes": total,
+        "chunk_sha": sha16(chunk_raw.decode("utf-8", "replace")),
+        "out_sha": sha16(raw.decode("utf-8", "replace")),
+        "truncated": meta_cut,
+        "running": not bool(meta.get("finished")),
+        "exit_code": meta.get("exit_code"),
+    }
+
+
+def _bg_kill_job(bg: Path, job_id) -> dict:
+    path, meta = _bg_require(bg, job_id)
+    pid = int(meta.get("pid") or 0)
+    was_running = not bool(meta.get("finished"))
+    code = _bg_kill(pid) if was_running else int(meta.get("exit_code") or 0)
+    meta["finished"] = True
+    meta["exit_code"] = int(code)
+    _write_json(path, meta)
+    return {"op": "kill", "job_id": str(meta.get("job_id") or path.stem),
+            "killed": bool(was_running), "pid": pid, "exit_code": int(code),
+            "out_sha": sha16((bg / f"{path.stem}.log").read_bytes().decode(
+                "utf-8", "replace")) if (bg / f"{path.stem}.log").is_file() else ""}
+
+
+def background_job(root: Path, op: str, job_id: str | None = None,
+                   cmd: str | None = None, timeout_s: float | None = None,
+                   *, session_dir=None) -> dict:
+    """后台作业四操作：start／list／output／kill（日志与 pid 落会话目录 bg/）。"""
+    op = str(op or "").strip()
+    if op not in ("start", "list", "output", "kill"):
+        raise DeviceError(
+            f"background_job 的 op 越界：{op!r}（只许 start/list/output/kill）")
+    if session_dir is None:
+        raise DeviceError("background_job 只能在网关内调用（需要会话目录；无目录不落日志与 pid）")
+    bg = _bg_dir(session_dir)
+    if op == "start":
+        return _bg_start(Path(root), bg, cmd, timeout_s)
+    if op == "list":
+        return {"op": "list", "jobs": _bg_rows(bg)}
+    if op == "output":
+        return _bg_output(Path(root), bg, job_id)
+    return _bg_kill_job(bg, job_id)
+
+
+def reap_background_jobs(session_dir) -> list[str]:
+    """会话收尾：kill 所有还在跑的后台作业，返回被杀掉的 job_id 列表。
+
+    已退出的作业只把状态补回元数据（不算「被杀」）；`<会话>/bg/` 不存在＝干净。
+    """
+    bg = Path(session_dir) / "bg"
+    if not bg.is_dir():
+        return []
+    killed: list[str] = []
+    for path in sorted(bg.glob("*.json")):
+        meta = _read_json(path)
+        if not meta:
+            continue
+        meta = _bg_refresh(path, meta)
+        if meta.get("finished"):
+            continue
+        job_id = str(meta.get("job_id") or path.stem)
+        _bg_kill_job(bg, job_id)
+        killed.append(job_id)
+    return killed
+
+
+# ---------------------------------------------------------------------------
+# 批 40-B（P0 工具面三）：ask_user —— 问人并暂停
+#
+# 状态机与审批同构但**不混用**：审批走 pending（awaiting_approval），问人走
+# pending_input（awaiting_input）。设备只落 `question.asked`；停在哪一步由引擎
+# 折叠账本得出，作答走 `Engine.answer`（落 `question.answered`）再续跑。
+# ---------------------------------------------------------------------------
+def ask_user(root: Path, question: str, options=None, default=None, *,
+             ledger=None, actor: str = "", step: str = "") -> dict:
+    """向人提问：落 `question.asked`，返回题号与选项；会话随即转 awaiting_input。"""
+    _ = root  # 统一设备签名：只记账，不碰工作区
+    if ledger is None:
+        raise DeviceError("ask_user 只能在网关内调用（需要会话账本）")
+    if not isinstance(question, str) or not question.strip():
+        raise DeviceError("ask_user 缺 question（问题不能为空）")
+    opts: list[str] | None = None
+    if options is not None:
+        if not isinstance(options, list) or not options:
+            raise DeviceError("ask_user 的 options 必须是非空字符串数组（省略＝自由作答）")
+        opts = []
+        for idx, item in enumerate(options, 1):
+            if not isinstance(item, str) or not item.strip():
+                raise DeviceError(f"ask_user 的 options 第 {idx} 项须为非空字符串")
+            opts.append(item.strip())
+    fallback = None
+    if default is not None:
+        if not isinstance(default, str) or not default.strip():
+            raise DeviceError("ask_user 的 default 须为非空字符串（省略＝不预设）")
+        fallback = default.strip()
+        if opts is not None and fallback not in opts:
+            raise DeviceError(f"ask_user 的 default 不在 options 里：{fallback!r}")
+    question_id = "q:" + sha16(canonical_json({
+        "question": question.strip(), "options": opts, "step": step,
+        "n": len(ledger.events)}))[:12]
+    ledger.append("question.asked", {
+        "question_id": question_id,
+        "question": question.strip(),
+        "options": opts,
+        "default": fallback,
+        "actor": actor,
+        "step": step,
+    })
+    return {"asked": True, "question_id": question_id,
+            "question": question.strip(), "options": opts, "default": fallback,
+            "status": "awaiting_input"}
+
+
 IMPL = {
     "read_file": read_file,
     "dump": dump,
@@ -1491,4 +2363,9 @@ IMPL = {
     "git_tree": git_tree,
     "git_commit": git_commit,
     "git_rollback": git_rollback,
+    "present": present,
+    "task_done": task_done,
+    "shell": shell,
+    "background_job": background_job,
+    "ask_user": ask_user,
 }

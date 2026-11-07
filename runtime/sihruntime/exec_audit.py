@@ -90,6 +90,10 @@ EXEC2_EVENT_TYPES = {
     "unknown.declared", "final.rejected", "gate.evaluated",
     "context.assembled", "model.requested", "model.responded", "model.failed",
     "model.rendered", "plan.started", "session.rolled_back",
+    # 批 40-A（交付链）与批 40-B（跑命令／后台作业／问人）：活跑账本会出现这些
+    # 事件，白名单必须与设备面同步；漏登记即「活跑把白名单撑破」。
+    "evidence.presented", "task.done",
+    "question.asked", "question.answered", "question.delivered", "bg.reaped",
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"

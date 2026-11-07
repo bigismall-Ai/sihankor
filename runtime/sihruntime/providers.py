@@ -114,6 +114,87 @@ TOOL_SCHEMAS = {
             "required": ["verdict"],
         },
     },
+    "present": {
+        "description": "声明本次交付物：每项只给 path（kind 可省，设备自动判 created/modified/deleted）；"
+                       "声明集合必须恰好等于 git 实际改动集合，多报／少报都拒。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "files": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "path": {"type": "string"},
+                            "kind": {"type": "string",
+                                     "enum": ["created", "modified", "deleted"]},
+                        },
+                        "required": ["path"],
+                    },
+                },
+                "note": {"type": "string"},
+            },
+            "required": ["files"],
+        },
+    },
+    "task_done": {
+        "description": "收尾闸：交付物已 present 且未再改动，validation 逐条对上真实验证事件，"
+                       "当前步骤的门已 pass。全满足才收工。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "summary": {"type": "string"},
+                "validation": {
+                    "oneOf": [
+                        {"type": "array", "items": {"type": "string"}},
+                        {"type": "object", "additionalProperties": {"type": "string"}},
+                    ],
+                },
+            },
+            "required": ["summary"],
+        },
+    },
+    "shell": {
+        "description": "在会话工作区内执行一条 shell 命令（/bin/sh -lc）；cwd 不得越界，"
+                       "超时即杀；stdout/stderr 各截到 8KB；返回 exit_code/stdout/stderr/out_sha。"
+                       "危险命令（sudo、rm -rf / 等）会转人签。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "cmd": {"type": "string", "description": "要执行的命令"},
+                "cwd": {"type": "string", "description": "相对会话工作区的目录（缺省 .）"},
+                "timeout_s": {"type": "number", "description": "超时秒数（缺省 120）"},
+            },
+            "required": ["cmd"],
+        },
+    },
+    "background_job": {
+        "description": "后台作业：start 起命令（返回 job_id）、list 列作业、"
+                       "output 取增量（上次读到哪、这次新增多少）、kill 杀进程组。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "op": {"type": "string", "enum": ["start", "list", "output", "kill"]},
+                "job_id": {"type": "string", "description": "start 返回的作业号"},
+                "cmd": {"type": "string", "description": "op=start 时的命令"},
+                "timeout_s": {"type": "number", "description": "作业时限（秒，可省）"},
+            },
+            "required": ["op"],
+        },
+    },
+    "ask_user": {
+        "description": "向人提问并暂停会话（awaiting_input）；人作答后答案会作为下一条提示喂回。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string"},
+                "options": {"type": "array", "items": {"type": "string"},
+                            "description": "可选答案（省略＝自由作答）"},
+                "default": {"type": "string", "description": "默认答案（须在 options 里）"},
+            },
+            "required": ["question"],
+        },
+    },
 }
 
 

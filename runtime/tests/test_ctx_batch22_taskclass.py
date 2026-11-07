@@ -417,8 +417,10 @@ class TasksFileShape(unittest.TestCase):
             eng = Engine(Path(tmp) / "run")
             tasks = load_tasks(DEFAULT_TASKS, eng.plans, eng.ctx_profiles,
                                gatesmod.gate_names())
-            # 批 26 新增占位类别 gui_web；前两条定义逐字段不变。
-            self.assertEqual(sorted(tasks), ["bugfix", "bugfix_nodes", "gui_web"])
+            # 批 26 新增占位类别 gui_web；批 40-A 新增 task.recreate。
+            # 前两条定义逐字段不变。
+            self.assertEqual(sorted(tasks),
+                             ["bugfix", "bugfix_nodes", "gui_web", "task.recreate"])
             self.assertEqual(tasks["bugfix"]["plan"], "fix_bug_pre")
             self.assertEqual(tasks["bugfix"]["profile"], "long_horizon_bugfix")
             self.assertEqual(tasks["bugfix"]["gate"], "tests_pass")

@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 
 from .canon import canonical_json, sha16
-from .devices import IMPL, PLATES
+from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError
 
 
@@ -42,7 +42,8 @@ class Gateway:
                  allow_self_verify: bool = False, require_approval: bool = True,
                  tool_defaults: dict[str, dict] | None = None,
                  control_ref: str = "",
-                 require_sign_for_effects: bool = False):
+                 require_sign_for_effects: bool = False,
+                 session_ctx: dict | None = None):
         self.ledger = ledger
         self.artifacts = artifacts
         self.agents = agents
@@ -59,6 +60,9 @@ class Gateway:
         # **任何** effect=true 的调用都先请人签——自动放行支路（含对照臂与测试
         # 开关）一律失效。它只收紧，不放宽：已有人签的仍照签放行。
         self.require_sign_for_effects = bool(require_sign_for_effects)
+        # 批 40-A：会话面工具（present／task_done）需要的上下文——账本本来就挂在
+        # 网关上，另带当前步骤的门名（task_done 只查「当前步骤挂了 gate」那一种）。
+        self.session_ctx = dict(session_ctx or {})
         # 批 19：按工具名给的默认参数（如 run_tests/preflight 的 selector）。
         # 只补缺席的键，模型显式给的参数仍优先；入参与账本照常留痕。
         self.tool_defaults = {k: dict(v) for k, v in (tool_defaults or {}).items()}
@@ -191,32 +195,41 @@ class Gateway:
 
     def _ask(self, actor: str, tool: str, args: dict, args_hash: str,
              approval_id: str, turn: int, step: str, *,
-             via: str = "packet") -> None:
+             via: str = "packet", danger: list[str] | None = None) -> None:
         """E3 ask-pending 的唯一落点：写判定、落请求、停。
 
         批 26：`via="sign-flag"` 用于政策开关（副作用一律请签）的场景；默认
         `via="packet"` 与旧账逐字节一致。
+        批 40-B：`danger` 非空＝这次调用命中了危险模式（动态提到 packet 档）；
+        只在这种情况下才多两键，旧账一个字节不动。
         """
-        self._decide({
+        decided = {
             "actor": actor, "tool": tool, "decision": "ask",
             "via": via, "approval_id": approval_id,
             "args_hash": args_hash, "turn": turn, "step": step,
-        })
+        }
+        if danger:
+            decided["danger"] = list(danger)
+        self._decide(decided)
         if approval_id not in self._requested_ids():
-            self.ledger.append("approval.requested", {
+            request = {
                 "approval_id": approval_id,
                 "action_hash": args_hash,
                 "actor": actor,
                 "tool": tool,
                 "args": args,
                 "args_digest": sha16(canonical_json(args)),
-            })
+            }
+            if danger:
+                request["danger"] = list(danger)
+            self.ledger.append("approval.requested", request)
         raise ApprovalRequired(approval_id, {
             "approval_id": approval_id,
             "action_hash": args_hash,
             "actor": actor,
             "tool": tool,
             "args": args,
+            **({"danger": list(danger)} if danger else {}),
         })
 
     def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
@@ -264,25 +277,32 @@ class Gateway:
 
         args_hash = sha16(canonical_json({"tool": tool, "args": args}))
         approval_id = "ap:" + args_hash[:12]
+        # 批 40-B：命中危险模式的那一次调用按 packet 走人签。铭牌表（纪元锁表）
+        # 不动——`tool.invoked` 里 risk 仍记铭牌档 auto，另记 call_risk／danger。
+        danger = risk_hits(tool, args)
+        call_risk = "packet" if danger else risk
         # 批 23（E-FINAL §三）：判定边只对 `effect=true` 的工具写——只读调用不进分母，
         # 也不该在账上多一条 allow（否则「∀x∈tool.invoked」会把只读调用算进分母）。
         if not effect:
             pass
-        elif (risk == "packet" or self.require_sign_for_effects) and \
+        elif (call_risk == "packet" or self.require_sign_for_effects) and \
                 self._human_grants().get(args_hash):
             # E2 allow-signed：签发在调用之前（g.t < x.t），签只覆盖这一个 hash。
             # 批 26：开关为真时，非 packet 的副作用也只认人签（签过才放行）。
-            self._decide({
+            decided = {
                 "actor": actor, "tool": tool, "decision": "allow",
                 "via": "packet", "approval_id": approval_id,
                 "args_hash": args_hash, "turn": turn, "step": step,
-            })
+            }
+            if danger:
+                decided["danger"] = list(danger)
+            self._decide(decided)
         elif self.require_sign_for_effects:
             # 批 26（政策开关）：副作用一律请签。自动放行支路全部失效——
             # 对照臂（control_ref）与直调网关的 require_approval=False 都不例外。
             self._ask(actor, tool, args, args_hash, approval_id, turn, step,
-                      via="sign-flag")
-        elif risk == "packet":
+                      via="sign-flag", danger=danger)
+        elif call_risk == "packet":
             if self.control_ref:
                 # E7 control-unsigned：命中跑前冻结名单，单列纪元，照记未签。
                 self.ledger.append("approval.auto_granted", {
@@ -320,7 +340,7 @@ class Gateway:
             else:
                 # E3 ask-pending：判定写 ask，再落请求，然后停。
                 self._ask(actor, tool, args, args_hash, approval_id, turn, step,
-                          via="packet")
+                          via="packet", danger=danger)
         else:
             # E1 allow-auto：沙箱内可逆动作。
             self._decide({
@@ -329,7 +349,7 @@ class Gateway:
                 "args_hash": args_hash, "turn": turn, "step": step,
             })
 
-        self.ledger.append("tool.invoked", {
+        invoked = {
             "actor": actor,
             "tool": tool,
             "args_ref": self.artifacts.put(args),
@@ -340,13 +360,37 @@ class Gateway:
             "effect": effect,
             "risk": risk,
             "plate_sha16": plate_sha,
-        })
+        }
+        # 批 40-B：命中危险模式的那一次调用单列（铭牌档仍是 auto，纪元锁表自洽）。
+        if danger:
+            invoked["call_risk"] = "packet"
+            invoked["danger"] = list(danger)
+        self.ledger.append("tool.invoked", invoked)
         # 批 5：需要会话物件库的设备（expand）由网关注入 store——模型入参里自带
         # store 一律拒（否则模型可指定任意库根读件）。
         if plate.get("store") and "store" in args:
             raise Reject("AGT-02", f"{tool} 的 store 由网关注入，入参不许自带")
+        # 批 40-A：会话面设备（present／task_done）由网关注入账本与当前步骤；
+        # 模型入参里自带这些键同样拒——判据的原料不能由被审的人递。
+        if plate.get("session") and ({"ledger", "actor", "step", "step_gate"} & set(args)):
+            raise Reject("AGT-02", f"{tool} 的会话上下文由网关注入，入参不许自带")
+        # 批 40-B：background_job 的会话目录（bg/ 落这里）同样由网关注入。
+        if plate.get("session_dir"):
+            if "session_dir" in args:
+                raise Reject("AGT-02", f"{tool} 的会话目录由网关注入，入参不许自带")
+            if not self.session_ctx.get("session_dir"):
+                raise Reject("AGT-02", f"{tool} 需要会话目录，但网关注入面里没有")
         try:
-            if plate.get("store"):
+            if plate.get("session"):
+                extra = {"ledger": self.ledger, "actor": actor, "step": step,
+                         "step_gate": str(self.session_ctx.get("step_gate") or "")}
+                if tool != "task_done":
+                    extra.pop("step_gate", None)
+                result = IMPL[tool](self.workroot, **args, **extra)
+            elif plate.get("session_dir"):
+                result = IMPL[tool](self.workroot, **args,
+                                    session_dir=self.session_ctx["session_dir"])
+            elif plate.get("store"):
                 result = IMPL[tool](self.workroot, store=self.artifacts, **args)
             else:
                 result = IMPL[tool](self.workroot, **args)
@@ -398,6 +442,28 @@ class Gateway:
         if tool == "run_tests":
             return {"passed": result["passed"], "returncode": result["returncode"],
                     "output_sha": result["output_sha"]}
+        if tool == "present":
+            return {"presented": result.get("presented", 0),
+                    "files": [row.get("path") for row in result.get("files") or []]}
+        if tool == "task_done":
+            return {"done": bool(result.get("done")),
+                    "accepted": bool(result.get("accepted")),
+                    "gate": result.get("gate")}
+        # 批 40-B：三件新工具的摘要面——`out_sha` 抄进账本，让 task_done 的
+        # validation 能引用模型在工具返回里**看得见**的那个值（见 devices
+        # `_verification_hashes`）。
+        if tool == "shell":
+            return {"exit_code": result.get("exit_code"),
+                    "duration_ms": result.get("duration_ms"),
+                    "timeout": bool(result.get("timeout")),
+                    "out_sha": result.get("out_sha")}
+        if tool == "background_job":
+            return {"op": result.get("op"), "job_id": result.get("job_id"),
+                    "exit_code": result.get("exit_code"),
+                    "out_sha": result.get("out_sha")}
+        if tool == "ask_user":
+            return {"question_id": result.get("question_id"),
+                    "status": result.get("status")}
         return {}
 
     # ---- 模型调用 ----

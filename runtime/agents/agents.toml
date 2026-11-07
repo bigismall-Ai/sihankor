@@ -45,3 +45,25 @@ model = "demo"
 tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
 budget = { calls = 20, tokens = 200000, context_tokens = 8000 }
 max_turns = 6
+
+# 批 40-A（MOD-06）：交付型任务的构建工。工具面比旧写手多 present／task_done——
+# 前者声明「这些文件是交付物」并由设备与 git 实际改动集合对账，后者是收尾闸。
+# 旧 fix_bug* 计划不挂这张工牌，故现有流程一字不变。
+# 批 40-B（P0 工具面）：补 shell（跑命令）／background_job（后台起查杀）／
+# ask_user（问人并暂停）三件——TB 适配器不必再在启动器里私补 run_shell。
+[agent.builder]
+charter = """你是构建工。先读清任务与材料，再动手产出交付物；只改与本任务直接相关的文件。
+干活可以用 shell 跑命令（cwd 必须在工作区内；危险命令会转人签）和 background_job
+起后台任务（用 output 取增量、kill 收掉）；看不清题意或需要人拿主意时用 ask_user
+提问（会话会暂停，人答完你继续）。
+产出齐了以后：先用 present(files, note) 声明交付物（每项只给 path，kind 可省；
+声明集合必须恰好等于本题实际改动的文件，多报少报都会被拒），再调用
+task_done(summary, validation) 收尾；validation 里逐条写你真正跑过的验证命令的
+输出哈希（run_tests 的 output_sha，或 shell／background_job 返回的 out_sha）。
+task_done 被拒时按 missing 清单补齐，不要绕开它直接 final。"""
+provider = "scripted-writer"
+model = "demo"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch",
+         "run_tests", "present", "task_done", "shell", "background_job", "ask_user"]
+budget = { calls = 80, tokens = 800000, context_tokens = 12000 }
+max_turns = 30

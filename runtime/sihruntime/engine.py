@@ -26,6 +26,7 @@ from .artifacts import Artifacts
 from .canon import canonical_json, sha16
 from .devices import locator_entries, plate_table, plate_table_sha16
 from .devices import read_file as device_read_file
+from .devices import reap_background_jobs
 from .devices import run_tests as device_run_tests
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
@@ -99,6 +100,26 @@ PREFLIGHT_PLAN = {
 }
 
 
+# ---------------------------------------------------------------------------
+# 批 40-A（MOD-06）：交付型计划。与 fix_bug_pre 同一条接缝——数据件只写元数据
+# 与约束，步骤在这里兜底；这样自带工牌的测试夹具加载默认计划件时，不会因为
+# 缺 builder 工牌而整册拒载（load_plan 只验数据件里的步骤）。
+# verify 是可选步：task_done 全过时引擎在 build 步直接 _finish，走不到它。
+# ---------------------------------------------------------------------------
+RECREATE_PLAN_ID = "recreate_loop"
+RECREATE_PLAN = {
+    "description": "交付型：构建工产出并 present／task_done →（可选）独立验收",
+    "profile": "long_horizon_bugfix",
+    "test_selector": "",
+    "constraints": [],
+    "steps": [
+        {"id": "build", "agent": "builder", "needs": []},
+        {"id": "verify", "agent": "verifier", "needs": ["build"],
+         "gate": "tests_pass", "optional": True},
+    ],
+}
+
+
 class EngineError(Exception):
     pass
 
@@ -163,6 +184,11 @@ def fold(session: Session) -> dict:
         "test_selector": "",
         # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
         "task_class": "", "gate_name": "",
+        # 批 40-A（MOD-06）：交付物声明账（present）与收尾事件。
+        "presented": [], "task_done": None,
+        # 批 40-B：问人（awaiting_input）。`pending_input` 与 `pending`（审批）
+        # 平级但分开——两套停法不许混用同一个键。
+        "questions": [], "pending_input": None,
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
         "evidence_req": [], "evidence_required": [],
         "read": [], "declared_unknown": [], "final_rejected": [],
@@ -240,6 +266,13 @@ def fold(session: Session) -> dict:
             st["final_rejected"].append(p)
         elif t == "gate.evaluated":
             st["gate"] = p
+        elif t == "evidence.presented":
+            st["presented"].append(p)
+        elif t == "task.done":
+            st["task_done"] = p
+            st["done"] = "completed"
+        elif t == "question.asked":
+            st["questions"].append(p)
         elif t == "task.completed":
             st["done"] = "completed"
         elif t == "task.failed":
@@ -248,6 +281,15 @@ def fold(session: Session) -> dict:
     for action_hash, req in requested.items():
         if action_hash not in granted:
             st["pending"] = req
+            break
+    # 批 40-B：待答问题（与待批同构）。作答＝账上出现同题号的 question.answered；
+    # 按提问先后取第一条未作答的（一次只停一道题）。
+    answered = {str(ev["payload"].get("question_id") or "")
+                for ev in session.ledger.events
+                if ev["type"] == "question.answered"}
+    for row in st["questions"]:
+        if str(row.get("question_id") or "") not in answered:
+            st["pending_input"] = row
             break
     # 批 8B（CTX-21）：读数留段单列——缺 span 记 invalid，不进分母、不记 0、不红进程。
     rows = st.get("read", [])
@@ -307,6 +349,18 @@ class Engine:
             # 批 19：数据件只写约束、不写步骤时，test_selector 仍以数据件为准。
             merged["test_selector"] = str(overlay.get("test_selector", "") or "")
             self.plans[PREFLIGHT_PLAN_ID] = merged
+        # 批 40-A：交付型计划同一条兜底——数据件只写约束时，步骤由代码补齐。
+        recreate = self.plans.get(RECREATE_PLAN_ID) or {}
+        if not recreate.get("steps"):
+            merged = {"id": RECREATE_PLAN_ID, **RECREATE_PLAN}
+            if recreate.get("constraints"):
+                merged["constraints"] = [dict(c) for c in recreate["constraints"]]
+            if recreate.get("description"):
+                merged["description"] = str(recreate["description"])
+            if recreate.get("profile"):
+                merged["profile"] = str(recreate["profile"])
+            merged["test_selector"] = str(recreate.get("test_selector", "") or "")
+            self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
         # 批 22：任务类别表（任务类别 → 计划／预算档／判据）。数据件默认与计划件同目录：
@@ -580,8 +634,11 @@ class Engine:
                 continue
             s = Session(sdir, Artifacts(sdir / "artifacts"))
             st = fold(s)
+            question = st.get("pending_input") or {}
             out.append({"id": sdir.name, "task": st["task"], "done": st["done"],
                         "pending": (st["pending"] or {}).get("approval_id"),
+                        "pending_input": question.get("question_id"),
+                        "question": question.get("question"),
                         "branch": st["branch"], "arm": st["arm"],
                         "task_class": st["task_class"], "gate": st["gate_name"]})
         return out
@@ -594,9 +651,10 @@ class Engine:
         for _ in range(max_steps):
             s = self.session(sid)
             st = fold(s)
-            if st["done"] or st["pending"]:
+            if st["done"] or st["pending"] or st["pending_input"]:
                 # 批 23（E-FINAL V6）：终局记录写在**所有出口**（含 :491 早返回），
                 # 不是挂在循环尾那个到不了的 return。
+                # 批 40-B：awaiting_input（问人）也是终局出口，一并留审计。
                 self._audit_terminal(s, st)
                 return st
             if st["gate"] and st["gate"]["verdict"] != "pass":
@@ -632,7 +690,7 @@ class Engine:
         if not events:
             return
         terminal = st.get("done") in ("completed", "failed")
-        pending = st.get("pending") is not None
+        pending = st.get("pending") is not None or st.get("pending_input") is not None
         if not terminal and not pending:
             return
         terminal_t = max((ev["t"] for ev in events if ev["type"] != "exec.audited"),
@@ -664,7 +722,8 @@ class Engine:
                 return step
         return None
 
-    def _gateway(self, s: Session, st: dict | None = None) -> Gateway:
+    def _gateway(self, s: Session, st: dict | None = None,
+                 step: dict | None = None) -> Gateway:
         state = st or fold(s)
         # 批 23（E-FINAL V5）：`arm` 不再是免签钥匙——require_approval 恒 True；
         # 对照臂只经 create() 的冻结名单命中（control_ref 非空）才可达。
@@ -680,7 +739,13 @@ class Engine:
                        control_ref=str(state.get("control_ref") or ""),
                        require_sign_for_effects=bool(
                            state.get("require_sign_for_effects", False)),
-                       tool_defaults=defaults)
+                       tool_defaults=defaults,
+                       # 批 40-A：task_done 只查「当前步骤挂了 gate」那一种门；
+                       # 门名按任务类别覆盖后的同一口径（_step_gate）算。
+                       # 批 40-B：background_job 的 bg/ 落会话目录（work 之外）。
+                       session_ctx={"step_gate": self._step_gate(state, step)
+                                    if step else "",
+                                    "session_dir": str(s.dir)})
 
     def _provider(self, agent: dict):
         """工牌上的 provider 名字 → 端口实例。
@@ -729,7 +794,7 @@ class Engine:
 
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
-        gw = self._gateway(s, st)
+        gw = self._gateway(s, st, step)
         provider = self._provider(agent)
         history = st["history"].get(agent["id"], [])
         specs = self._task_tool_specs(st)
@@ -739,7 +804,9 @@ class Engine:
         for turn in range(int(agent["max_turns"])):
             # 批 7：被拒的 final 把差集作为下一条用户消息喂回（账上已有
             # final.rejected，不另造记忆；重启后仍从账本现算）。
-            notices = self._missing_notices(s, agent["id"], step["id"])
+            # 批 40-B：人答的问题排在最前（第一条 notices），只喂一次。
+            notices = self._input_notices(s, agent["id"], step["id"])
+            notices = notices + self._missing_notices(s, agent["id"], step["id"])
             # 批 12 修正⑤：写手本步不能跑测试，继续改也看不到反馈。已经交过补丁还
             # 在改的（F10 实测 9–12 版、全都没交卷），用一条纪律提示催它 final。
             if step["id"] == "investigate":
@@ -865,6 +932,18 @@ class Engine:
                     "out_hash": s.artifacts.put(result),
                 })
                 st["history"][agent["id"]] = history
+                # 批 40-A（MOD-06）：task_done 机械判据全过 → 走既有 _finish 收尾
+                # （落 task.completed；task.done 事件已由设备落账）。被拒时设备已落
+                # final.rejected，下一轮由 _missing_notices 把原因喂回模型。
+                if response["tool"] == "ask_user":
+                    # 批 40-B：问人是**停点**，不是普通工具——本步就地停住，
+                    # 由 advance 的 fold 看到 pending_input 后退出（状态 awaiting_input）。
+                    return
+                if response["tool"] == "task_done" and result.get("accepted"):
+                    # st 是本轮调用前的快照；先补上收尾事实，_finish 才认账。
+                    st["task_done"] = result
+                    self._finish(s, st)
+                    return
                 # 批 17：机械交卷——本步已提满两版补丁就收工。实测 MiniMax 在
                 # “提了会被催 final”之后改成连提 8–10 版、永不 final；催是催不动的，
                 # 只能由装配侧定停。留两版＝够它改一次错。
@@ -955,6 +1034,40 @@ class Engine:
                 f"{'、'.join(missing)}。请先 read_file／dump／expand 把材料补读，"
                 "或调用 declare_unknown(reason, missing=[...]) 如实声明差集"
                 "（missing 必须逐项等于『要求读的减已读的』）。")
+
+    def _input_notices(self, s: Session, actor: str, step: str) -> list[str]:
+        """已作答但还没喂给模型的问答 → 一条 notice（每轮最多喂一条）。
+
+        「喂过了」不看内存，看账：`question.delivered` 落一次就不再喂。答案只对
+        当前 actor／step 的那道题生效（同一会话里的旧题不串台）。
+        """
+        events = s.ledger.events
+        delivered = {str(ev["payload"].get("question_id") or "")
+                     for ev in events if ev["type"] == "question.delivered"}
+        for ev in events:
+            if ev["type"] != "question.answered":
+                continue
+            payload = ev["payload"]
+            qid = str(payload.get("question_id") or "")
+            if not qid or qid in delivered:
+                continue
+            asked = next((row["payload"] for row in events
+                          if row["type"] == "question.asked"
+                          and str(row["payload"].get("question_id") or "") == qid), None)
+            if asked is None:
+                continue
+            if str(asked.get("actor") or "") not in ("", actor) or \
+                    str(asked.get("step") or "") not in ("", step):
+                continue
+            answer = str(payload.get("answer") or "").strip()
+            if not answer:
+                continue
+            s.ledger.append("question.delivered", {
+                "question_id": qid, "actor": actor, "step": step, "turn": 0,
+            })
+            return [f"【回答】你问的问题已有人回答。\n问题：{asked.get('question')}\n"
+                    f"回答：{answer}\n请据此继续本步。"]
+        return []
 
     def _missing_notices(self, s: Session, actor: str, step: str) -> list[str]:
         st = fold(s)
@@ -1609,7 +1722,7 @@ class Engine:
 
     # ---- 工具步（不经过模型：落盘、提交、回滚）----
     def _run_tool_step(self, s: Session, st: dict, step: dict) -> None:
-        gw = self._gateway(s, st)
+        gw = self._gateway(s, st, step)
         agent_id = step["agent"]
         tool = step["tool"]
         args = dict(step.get("args", {}))
@@ -1709,8 +1822,34 @@ class Engine:
             return f"已回滚到 {result.get('reset_to', '')[:12]}"
         return json.dumps(result, ensure_ascii=False)[:180]
 
+    def _plan_requires_task_done(self, st: dict) -> bool:
+        """计划里只要有工牌带 task_done，收尾就必须有 task.done（MOD-06 执法）。
+
+        旧计划（fix_bug*）的写手／验收员工牌都没有这件，故行为逐字节不变；
+        新计划（recreate_loop 的 builder）带它，就不能靠一句 final 蒙混收工。
+        """
+        plan = self.plans.get(str(st.get("plan") or "")) or {}
+        for step in plan.get("steps") or []:
+            agent = self.agents.get(str(step.get("agent") or "")) or {}
+            if "task_done" in (agent.get("tools") or []):
+                return True
+        return False
+
     def _finish(self, s: Session, st: dict) -> None:
         if st["done"]:
+            return
+        # 批 40-B：收尾先清后台作业——没被 kill 的子进程会挂在会话之后，
+        # 账上留一条 bg.reaped（空表不落事件，旧账一字不动）。
+        reaped = reap_background_jobs(s.dir)
+        if reaped:
+            s.ledger.append("bg.reaped", {"job_ids": list(reaped),
+                                          "killed": len(reaped)})
+        if not st.get("task_done") and self._plan_requires_task_done(st):
+            s.ledger.append("task.failed", {
+                "rule": "MOD-06",
+                "reason": "本计划的工牌带 task_done，但收尾前没有一次成功的 task_done"
+                          "（交付等式未判，不许 completed）",
+            })
             return
         gate = st["gate"]
         evidence_pass = any(e["verdict"] == "pass" for e in st["evidence"])
@@ -1731,6 +1870,30 @@ class Engine:
         s = self.session(sid)
         gw = self._gateway(s)
         gw.grant(approval_id, by, reason)
+        if resume:
+            self.advance(sid)
+        return fold(self.session(sid))
+
+    # ---- 问人作答（批 40-B）----
+    def answer(self, sid: str, text: str, by: str = "",
+               resume: bool = True) -> dict:
+        """回答 ask_user 的问题：落 `question.answered`，再续跑。
+
+        只认账上真有的待答题（与 approve 同构：判据来自账本，不来自入参）。
+        """
+        s = self.session(sid)
+        st = fold(s)
+        pending = st.get("pending_input")
+        if not pending:
+            raise EngineError("这个会话没有待回答的问题")
+        answer = str(text or "").strip()
+        if not answer:
+            raise EngineError("回答不能为空")
+        s.ledger.append("question.answered", {
+            "question_id": str(pending.get("question_id") or ""),
+            "answer": answer,
+            "by": str(by or ""),
+        })
         if resume:
             self.advance(sid)
         return fold(self.session(sid))
