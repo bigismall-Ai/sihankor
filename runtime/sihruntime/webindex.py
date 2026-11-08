@@ -6,8 +6,16 @@
 
 三层：
   爬虫层  add（url／sitemap／dir／seed）→ crawl（增量、去重、守 robots）
-  索引层  SQLite 表 docs＋FTS5 虚表 docs_fts（标题、正文两列）
+  索引层  SQLite 表 docs（只存 body_sha16）＋ FTS5 contentless（倒排）
   排序层  bm25 归一 ＋ 加权词覆盖 ＋ 标题命中 ＋ 域可信度 ＋ 新鲜度
+
+正文存放（批 61）：正文压进卷旁的 blobstore（`<卷名>.blobs/`，zstd＋可选
+训练字典），`docs` 只留 `body_sha16`；检索时按 sha16 取回、缺失即报错。
+FTS 用 `content=''`（contentless）＋ `rowid＝docs.id`：倒排只存一份，正文
+不再被 FTS 影子表抄第二遍；snippet 本来就是 Python 从正文截的，不受影响。
+链接图（批 61）：不再落逐边 `page_links`，改 `doc_links` 每页一行压缩邻接
+（zstd／gzip 一块）；检索不读它，只有爬虫扩散时 `_unpack_targets` 按需解包，
+`webindex rebuild-links` 可重建。
 
 抓取红线：
   · 尊重 robots.txt（urllib.robotparser）与 Crawl-delay；
@@ -19,7 +27,7 @@
 
 批 49 抓取／排序接线（BATCH49-CRAWL.md）：
   · 链接扩散：种子页与 sitemap 根页都从正文 `<a href>` BFS 同域扩散，
-    深度 ≤ max_depth、页数 ≤ max_pages；链接集合落 `page_links` 表；
+    深度 ≤ max_depth、页数 ≤ max_pages；链接集合落 `doc_links`（压缩邻接）；
   · 增量：crawl_log.visited_at 记最后一次成功抓取；未过
     `crawl.revisit_days`（默认 7 天）的 URL 不重抓，但**仍沿上次记下的
     链接继续扩散**（所以新增页只要被重抓的页链到就能发现）；
@@ -41,6 +49,7 @@ import math
 import os
 import re
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -51,6 +60,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .canon import sha16
+from . import blobstore as _blobs
 
 MAX_PAGE_BYTES = 2 * 1024 * 1024
 DEFAULT_MAX_PAGES = 200
@@ -123,7 +133,7 @@ CREATE TABLE IF NOT EXISTS docs (
   url TEXT NOT NULL UNIQUE,
   domain TEXT NOT NULL,
   title TEXT NOT NULL DEFAULT '',
-  body TEXT NOT NULL,
+  body_sha16 TEXT NOT NULL DEFAULT '',
   content_sha16 TEXT NOT NULL UNIQUE,
   lang TEXT NOT NULL DEFAULT '',
   pack TEXT NOT NULL DEFAULT '',
@@ -142,12 +152,12 @@ CREATE TABLE IF NOT EXISTS crawl_log (
   outcome TEXT NOT NULL,
   note TEXT
 );
-CREATE TABLE IF NOT EXISTS page_links (
+CREATE TABLE IF NOT EXISTS doc_links (
   source_id INTEGER NOT NULL DEFAULT 0,
   from_url TEXT NOT NULL,
-  to_url TEXT NOT NULL,
+  targets BLOB NOT NULL,
   seen_at TEXT NOT NULL,
-  PRIMARY KEY(source_id, from_url, to_url)
+  PRIMARY KEY(source_id, from_url)
 );
 CREATE TABLE IF NOT EXISTS pack_meta (
   key TEXT PRIMARY KEY,
@@ -158,18 +168,27 @@ CREATE TABLE IF NOT EXISTS pack_meta (
 #: 兼容旧调用方：默认分词器的完整建表脚本（真正建卷走 `_connect` 的参数化路径）。
 SCHEMA = _BASE_SCHEMA + (
     "CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5("
-    "doc_id UNINDEXED, title, body, tokenize='unicode61');"
+    "title, body, content='', contentless_delete=1, tokenize='unicode61');"
     "CREATE VIRTUAL TABLE IF NOT EXISTS docs_vocab USING fts5vocab(docs_fts, 'row');"
 )
 
+#: 正文只进 blobstore：FTS 用 contentless（`content=''`）＋ rowid＝docs.id。
+#: `contentless_delete=1` 让删除走普通 `DELETE ... WHERE rowid=?`（SQLite ≥3.43），
+#: 不必把原文再喂回 FTS 做 'delete' 指令。
 _FTS_SQL = ("CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5("
-            "doc_id UNINDEXED, title, body, tokenize='{tokenizer}')")
+            "title, body, content='', contentless_delete=1, "
+            "tokenize='{tokenizer}')")
+#: 迁移期老卷（正文还在 docs.body）用 external content，先删影子副本再搬正文。
+_FTS_EXTERNAL_SQL = ("CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5("
+                     "title, body, content='docs', content_rowid='id', "
+                     "tokenize='{tokenizer}')")
 _VOCAB_SQL = "CREATE VIRTUAL TABLE IF NOT EXISTS docs_vocab USING fts5vocab(docs_fts, 'row')"
 
 #: 老卷补列（批 42 建的卷没有 lang／pack／include 等列）。
 _ADD_COLUMNS = {
     "docs": {"lang": "TEXT NOT NULL DEFAULT ''",
-             "pack": "TEXT NOT NULL DEFAULT ''"},
+             "pack": "TEXT NOT NULL DEFAULT ''",
+             "body_sha16": "TEXT NOT NULL DEFAULT ''"},
     "sources": {"include": "TEXT", "exclude": "TEXT",
                 "requires_auth": "INTEGER NOT NULL DEFAULT 0",
                 "pack": "TEXT NOT NULL DEFAULT ''",
@@ -222,6 +241,148 @@ def _fts_tokenizer(conn: sqlite3.Connection) -> str:
     return match.group(1) if match else ""
 
 
+def _fts_mode(conn: sqlite3.Connection) -> str:
+    """docs_fts 的正文模式：contentless／external／legacy（默认影子副本）。"""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name='docs_fts'").fetchone()
+    if not row or not row[0]:
+        return ""
+    sql = str(row[0]).lower()
+    if "content=''" in sql.replace(" ", "") or 'content=""' in sql.replace(" ", ""):
+        return "contentless"
+    if re.search(r"content\s*=", sql):
+        return "external"
+    return "legacy"
+
+
+def _fts_docid_column(conn: sqlite3.Connection) -> str:
+    """FTS 里能直接对上 docs.id 的列名（老卷是 doc_id，新卷是 rowid）。"""
+    return "doc_id" if _fts_mode(conn) == "legacy" else "rowid"
+
+
+# ---------------------------------------------------------------------------
+# 正文 blobstore（批 61）：docs 只存 body_sha16，正文经 blobstore 取回
+# ---------------------------------------------------------------------------
+def _db_path(conn: sqlite3.Connection) -> Path | None:
+    try:
+        for row in conn.execute("PRAGMA database_list").fetchall():
+            if str(row[1]) == "main" and row[2]:
+                return Path(str(row[2]))
+    except sqlite3.Error:
+        pass
+    return None
+
+
+_STORES: dict[str, _blobs.BlobStore] = {}
+_STORES_LOCK = threading.Lock()
+
+
+def _blob_store(conn: sqlite3.Connection | None = None) -> _blobs.BlobStore:
+    """卷旁的压缩库：`<卷名>.blobs/`；`SIH_BLOBSTORE_DIR` 设了就用全局库。
+
+    跟卷同放是为了测试/分发不串用户目录，也便于整包一起搬。
+    """
+    env = (os.environ.get(_blobs.ENV_DIR) or "").strip()
+    if env:
+        return _blobs._default()
+    db = _db_path(conn) if conn is not None else None
+    if db is None:
+        return _blobs._default()
+    root = db.with_name(db.name + ".blobs")
+    key = str(root.resolve())
+    with _STORES_LOCK:
+        store = _STORES.get(key)
+        if store is None:
+            store = _blobs.BlobStore(root)
+            _STORES[key] = store
+        return store
+
+
+def _store_body(body: str, conn: sqlite3.Connection | None = None,
+                dict_sha16: str | None = None) -> str:
+    """把正文压进 blobstore，返回 sha16；失败一律抛，不许静默降级。"""
+    try:
+        info = _blob_store(conn).put(str(body or "").encode("utf-8"),
+                                     kind="text", dict_sha16=dict_sha16)
+    except _blobs.BlobStoreError as exc:
+        raise WebIndexError(f"正文写入 blobstore 失败：{exc}") from exc
+    return str(info["sha16"])
+
+
+def _load_body(sha16: str, conn: sqlite3.Connection | None = None) -> str:
+    """按 sha16 取回正文；缺失／损坏／非 UTF-8 都明确报错（失败关闭）。"""
+    sha = str(sha16 or "")
+    if not sha:
+        raise WebIndexError(
+            "正文缺失：docs 行没有 body_sha16（卷未迁移或数据损坏）")
+    try:
+        data = _blob_store(conn).get(sha)
+    except _blobs.BlobStoreError as exc:
+        raise WebIndexError(
+            f"正文 blob 缺失或损坏：{sha}（{exc}）；先跑 webindex migrate 修复") from exc
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise WebIndexError(f"正文 blob 不是合法 UTF-8：{sha}") from exc
+
+
+def _row_body(row, conn: sqlite3.Connection | None = None) -> str:
+    """从查询行取正文：新卷走 body_sha16→blobstore，老卷直接读 body。"""
+    keys = row.keys() if hasattr(row, "keys") else ()
+    sha = row["body_sha16"] if "body_sha16" in keys else ""
+    if sha:
+        return _load_body(sha, conn)
+    if "body" in keys and row["body"]:
+        return str(row["body"])
+    raise WebIndexError("正文缺失：文档行既没有 body_sha16 也没有 body")
+
+
+# ---------------------------------------------------------------------------
+# 链接图（批 61）：每页一行压缩邻接，扩散时按需解包
+# ---------------------------------------------------------------------------
+_LINK_ZSTD = b"\x01"
+_LINK_GZIP = b"\x02"
+_LINK_RAW = b"\x00"
+
+
+def _pack_targets(targets: list[str]) -> bytes:
+    """一页的出链压成一块：zstd（有就用）／gzip 兜底，带 1 字节魔数。"""
+    raw = "\n".join(dict.fromkeys(item for item in targets if item)).encode("utf-8")
+    backend = _blobs.zstd_backend()
+    if backend is not None:
+        try:
+            return _LINK_ZSTD + backend.compress(raw, 9, None)
+        except Exception:  # noqa: BLE001 —— 压不了就走 gzip，不丢图
+            pass
+    return _LINK_GZIP + gzip.compress(raw, compresslevel=6, mtime=0)
+
+
+def _unpack_targets(blob) -> list[str]:
+    """解一页的出链块；格式不认／缺后端 → 明确报错，不返回空图冒充成功。"""
+    if not blob:
+        return []
+    data = bytes(blob)
+    magic, payload = data[:1], data[1:]
+    if magic == _LINK_ZSTD:
+        backend = _blobs.zstd_backend()
+        if backend is None:
+            raise WebIndexError("链接图是 zstd 压的，但本机没有 zstd 后端")
+        try:
+            raw = backend.decompress(payload, None)
+        except Exception as exc:  # noqa: BLE001
+            raise WebIndexError(f"链接图损坏：{exc}") from exc
+    elif magic == _LINK_GZIP:
+        try:
+            raw = gzip.decompress(payload)
+        except OSError as exc:
+            raise WebIndexError(f"链接图损坏：{exc}") from exc
+    elif magic == _LINK_RAW:
+        raw = payload
+    else:
+        raise WebIndexError("链接图格式不认识（魔数缺失）")
+    return [line for line in raw.decode("utf-8").split("\n") if line]
+
+
 def read_pack_meta(path: str | Path) -> dict:
     """读卷的 pack_meta（只读，不建文件）；没有这张表或没写过返回 {}。"""
     db = Path(path).expanduser()
@@ -272,28 +433,41 @@ def _connect(path: str | Path | None = None, *, tokenizer: str | None = None,
         raise WebIndexError(f"打不开索引：{p}（{exc}）") from exc
     conn.row_factory = sqlite3.Row
     try:
-        conn.executescript(_BASE_SCHEMA)
-        for table, columns in _ADD_COLUMNS.items():
-            have = _columns(conn, table)
-            for name, spec in columns.items():
-                if name not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {spec}")
-        existing = conn.execute(
-            "SELECT name FROM sqlite_master WHERE name='docs_fts'").fetchone()
-        if existing is None:
-            chosen = tokenizer or "unicode61"
-            if chosen not in TOKENIZERS:
-                raise WebIndexError(
-                    f"分词器未实现：{chosen}（已实现：{list(TOKENIZERS)}）")
-            conn.execute(_FTS_SQL.format(tokenizer=chosen))
-        else:
-            built = _fts_tokenizer(conn)
-            if tokenizer and built and tokenizer != built:
-                raise WebIndexError(
-                    f"卷分词器不符：卷里是 {built}，包要求 {tokenizer}（换卷，不做原地迁移）")
-        conn.execute(_VOCAB_SQL)
-        if pack:
-            with conn:
+        with conn:
+            conn.executescript(_BASE_SCHEMA)
+            for table, columns in _ADD_COLUMNS.items():
+                have = _columns(conn, table)
+                for name, spec in columns.items():
+                    if name not in have:
+                        conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {spec}")
+            # 老卷（正文还在 docs.body）先降到 external content：删影子副本但不动正文；
+            # 新卷正文只在 blobstore，FTS 走 contentless。
+            has_body = "body" in _columns(conn, "docs")
+            existing = conn.execute(
+                "SELECT name FROM sqlite_master WHERE name='docs_fts'").fetchone()
+            if existing is None:
+                chosen = tokenizer or "unicode61"
+                if chosen not in TOKENIZERS:
+                    raise WebIndexError(
+                        f"分词器未实现：{chosen}（已实现：{list(TOKENIZERS)}）")
+                sql = _FTS_EXTERNAL_SQL if has_body else _FTS_SQL
+                conn.execute(sql.format(tokenizer=chosen))
+            else:
+                built = _fts_tokenizer(conn)
+                if tokenizer and built and tokenizer != built:
+                    raise WebIndexError(
+                        f"卷分词器不符：卷里是 {built}，包要求 {tokenizer}（换卷，不做原地迁移）")
+                if _fts_mode(conn) == "legacy":
+                    chosen = tokenizer or built or "unicode61"
+                    conn.execute("DROP TABLE IF EXISTS docs_vocab")
+                    conn.execute("DROP TABLE IF EXISTS docs_fts")
+                    sql = _FTS_EXTERNAL_SQL if has_body else _FTS_SQL
+                    conn.execute(sql.format(tokenizer=chosen))
+                    if has_body:
+                        conn.execute("INSERT INTO docs_fts(rowid,title,body) "
+                                     "SELECT id,title,body FROM docs")
+            conn.execute(_VOCAB_SQL)
+            if pack:
                 _write_pack_meta(conn, pack, tokenizer or "unicode61",
                                  schema_version, score_kind or "bm25")
     except sqlite3.Error as exc:
@@ -672,8 +846,9 @@ def drop(source_id: int | None = None, locator: str | None = None,
             if row is None:
                 raise WebIndexError(f"文档不存在：{url}")
             with conn:
-                conn.execute("DELETE FROM docs_fts WHERE doc_id=?", (row["id"],))
+                conn.execute("DELETE FROM docs_fts WHERE rowid=?", (row["id"],))
                 conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
+                conn.execute("DELETE FROM doc_links WHERE from_url=?", (norm,))
             return {"dropped_sources": 0, "dropped_docs": 1}
         elif pack_name:
             rows = conn.execute("SELECT id FROM sources WHERE pack=?",
@@ -689,15 +864,199 @@ def drop(source_id: int | None = None, locator: str | None = None,
                 rows = conn.execute("SELECT id FROM docs WHERE source_id=?",
                                     (sid,)).fetchall()
                 for row in rows:
-                    conn.execute("DELETE FROM docs_fts WHERE doc_id=?",
+                    conn.execute("DELETE FROM docs_fts WHERE rowid=?",
                                  (row["id"],))
                     docs += 1
                 conn.execute("DELETE FROM docs WHERE source_id=?", (sid,))
+                conn.execute("DELETE FROM doc_links WHERE source_id=?", (sid,))
                 conn.execute("DELETE FROM crawl_log WHERE source_id=?", (sid,))
                 conn.execute("DELETE FROM sources WHERE id=?", (sid,))
         return {"dropped_sources": len(ids), "dropped_docs": docs}
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# 批 61：结构迁移（正文进 blobstore／FTS contentless／链接图压缩）与导出
+# ---------------------------------------------------------------------------
+def migrate(path: str | Path | None = None, *, vacuum: bool = True) -> dict:
+    """把老卷迁到新结构：正文只留 blobstore、FTS 去影子副本、链接图压缩。
+
+    幂等：已经迁过的卷再跑只会重压链接图并按需 VACUUM。
+    """
+    db = Path(path).expanduser() if path else index_path()
+    if not db.is_file():
+        raise WebIndexError(f"卷不存在：{db}")
+    before = db.stat().st_size
+    conn, _ = _connect(db)
+    moved = 0
+    try:
+        columns = _columns(conn, "docs")
+        if "body" in columns:
+            rows = conn.execute(
+                "SELECT id, body, body_sha16 FROM docs").fetchall()
+            samples = [str(row["body"] or "").encode("utf-8") for row in rows
+                       if str(row["body"] or "")]
+            dict_sha16 = None
+            if len(samples) >= 16 and sum(len(item) for item in samples) >= 65536:
+                try:  # 迁移时整卷可训练字典；正文压得更狠（批 60 实测 3.38×）
+                    dict_sha16 = _blob_store(conn).train_dict(samples, 131072)
+                except _blobs.BlobStoreError:
+                    dict_sha16 = None
+            with conn:
+                for row in rows:
+                    sha = str(row["body_sha16"] or "")
+                    if not sha:
+                        sha = _store_body(str(row["body"] or ""), conn,
+                                          dict_sha16)
+                        conn.execute(
+                            "UPDATE docs SET body_sha16=? WHERE id=?",
+                            (sha, row["id"]))
+                        moved += 1
+                conn.execute("ALTER TABLE docs DROP COLUMN body")
+        # FTS 重建成 contentless（正文从 blobstore 按 rowid 回查）
+        tokenizer = _fts_tokenizer(conn) or "unicode61"
+        with conn:
+            conn.execute("DROP TABLE IF EXISTS docs_vocab")
+            conn.execute("DROP TABLE IF EXISTS docs_fts")
+            conn.execute(_FTS_SQL.format(tokenizer=tokenizer))
+            for row in conn.execute(
+                    "SELECT id, title, body_sha16 FROM docs").fetchall():
+                conn.execute(
+                    "INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)",
+                    (row["id"], row["title"], _load_body(row["body_sha16"], conn)))
+            conn.execute(_VOCAB_SQL)
+        # 老链接表 → 压缩邻接；有就从老表搬，没有就原地重压
+        links = _migrate_links(conn)
+        conn.commit()
+    finally:
+        conn.close()
+    if vacuum:
+        conn, _ = _connect(db)
+        try:
+            conn.execute("VACUUM")
+        finally:
+            conn.close()
+    after = db.stat().st_size
+    return {"path": str(db), "bytes_before": int(before),
+            "bytes_after": int(after), "bytes_saved": int(before - after),
+            "bodies_moved": moved, "links": links,
+            "fts": "contentless", "vacuumed": bool(vacuum)}
+
+
+def _migrate_links(conn: sqlite3.Connection) -> dict:
+    """把 page_links（若有）搬进 doc_links 并删除老表；否则原地重压。"""
+    edges = 0
+    pages = 0
+    try:
+        legacy = conn.execute(
+            "SELECT name FROM sqlite_master WHERE name='page_links'").fetchone()
+    except sqlite3.Error:
+        legacy = None
+    with conn:
+        if legacy is not None:
+            rows = conn.execute(
+                "SELECT source_id, from_url, to_url FROM page_links "
+                "ORDER BY source_id, from_url").fetchall()
+            grouped: dict[tuple[int, str], list[str]] = {}
+            for row in rows:
+                grouped.setdefault((int(row["source_id"]),
+                                    str(row["from_url"])), []).append(
+                                        str(row["to_url"]))
+            stamp = _now()
+            for (sid, from_url), targets in grouped.items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO doc_links(source_id,from_url,"
+                    "targets,seen_at) VALUES(?,?,?,?)",
+                    (sid, from_url, _pack_targets(targets), stamp))
+                pages += 1
+                edges += len(targets)
+            conn.execute("DROP TABLE page_links")
+        else:
+            rows = conn.execute(
+                "SELECT rowid, source_id, from_url, targets FROM doc_links"
+            ).fetchall()
+            for row in rows:
+                targets = _unpack_targets(row["targets"])
+                conn.execute(
+                    "UPDATE doc_links SET targets=? WHERE rowid=?",
+                    (_pack_targets(targets), row["rowid"]))
+                pages += 1
+                edges += len(targets)
+    return {"pages": pages, "edges": edges}
+
+
+def rebuild_links(path: str | Path | None = None, *, vacuum: bool = False) -> dict:
+    """按需重建链接图：把老表搬进来或把现有邻接重新压成规范块。
+
+    检索不读链接图；只有爬虫扩散时才会 `_unpack_targets` 按需解包。
+    """
+    db = Path(path).expanduser() if path else index_path()
+    if not db.is_file():
+        raise WebIndexError(f"卷不存在：{db}")
+    before = db.stat().st_size
+    conn, _ = _connect(db)
+    try:
+        stats = _migrate_links(conn)
+        conn.commit()
+    finally:
+        conn.close()
+    if vacuum:
+        conn, _ = _connect(db)
+        try:
+            conn.execute("VACUUM")
+        finally:
+            conn.close()
+    after = db.stat().st_size
+    return {"path": str(db), "pages": stats["pages"],
+            "edges": stats["edges"], "bytes_before": int(before),
+            "bytes_after": int(after)}
+
+
+def export(path: str | Path | None = None, out: str | Path | None = None, *,
+           codec: str = "zstd", level: int | None = None) -> dict:
+    """把整卷压成一份冷档（导出/分发用）；支持 brotli-11，热路径不碰它。"""
+    db = Path(path).expanduser() if path else index_path()
+    if not db.is_file():
+        raise WebIndexError(f"卷不存在：{db}")
+    conn = sqlite3.connect(str(db), timeout=15)
+    try:
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    except sqlite3.Error:
+        pass
+    finally:
+        conn.close()
+    raw = db.read_bytes()
+    name = codec.lower()
+    if name == "brotli":
+        try:
+            import brotli  # type: ignore
+        except ImportError as exc:
+            raise WebIndexError("导出 brotli 需要 `brotli` 库（未安装）") from exc
+        payload = brotli.compress(raw, quality=int(level or 11))
+        suffix = ".br"
+    elif name == "zstd":
+        backend = _blobs.zstd_backend()
+        if backend is None:
+            raise WebIndexError("导出 zstd 需要 zstd 后端（未安装）")
+        payload = backend.compress(raw, int(level or 19), None)
+        suffix = ".zst"
+    elif name == "gzip":
+        payload = gzip.compress(raw, compresslevel=int(level or 9), mtime=0)
+        suffix = ".gz"
+    elif name == "none":
+        payload = raw
+        suffix = ""
+    else:
+        raise WebIndexError(
+            f"导出编码器未实现：{codec}（已实现：zstd／brotli／gzip／none）")
+    target = (Path(out).expanduser() if out
+              else db.with_name(db.name + suffix))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(payload)
+    return {"path": str(target), "codec": name, "bytes_in": len(raw),
+            "bytes_out": len(payload),
+            "ratio": round(len(raw) / len(payload), 3) if payload else 0.0}
 
 
 def _crawl_breakdown(conn: sqlite3.Connection) -> dict[int, dict]:
@@ -909,13 +1268,13 @@ class _Crawler:
         links: dict[tuple[int, str], list[str]] = {}
         try:
             rows = self.conn.execute(
-                "SELECT source_id, from_url, to_url FROM page_links "
-                "ORDER BY rowid").fetchall()
+                "SELECT source_id, from_url, targets FROM doc_links "
+                "ORDER BY source_id, from_url").fetchall()
         except sqlite3.Error:
             rows = []
         for row in rows:
-            links.setdefault((int(row["source_id"]), str(row["from_url"])),
-                             []).append(str(row["to_url"]))
+            links[(int(row["source_id"]), str(row["from_url"]))] = \
+                _unpack_targets(row["targets"])
         self._visited = visited
         self._links = links
 
@@ -943,14 +1302,10 @@ class _Crawler:
             return
         self._load_state()
         uniq = list(dict.fromkeys(item for item in links if item))
-        self.conn.execute("DELETE FROM page_links WHERE source_id=? AND "
-                          "from_url=?", (int(source_id), norm))
-        stamp = _now()
-        for target in uniq:
-            self.conn.execute(
-                "INSERT OR REPLACE INTO page_links(source_id,from_url,to_url,"
-                "seen_at) VALUES(?,?,?,?)",
-                (int(source_id), norm, target, stamp))
+        self.conn.execute(
+            "INSERT OR REPLACE INTO doc_links(source_id,from_url,targets,"
+            "seen_at) VALUES(?,?,?,?)",
+            (int(source_id), norm, _pack_targets(uniq), _now()))
         if self._links is not None:
             self._links[(int(source_id), norm)] = uniq
 
@@ -1111,18 +1466,28 @@ def _index_doc(conn, source_id, url, title, body, digest, fetched_at, *,
             conn.execute("UPDATE docs SET lang=?, pack=? WHERE id=?",
                          (lang, pack, row["id"]))
             return "duplicate"
-        conn.execute("DELETE FROM docs_fts WHERE doc_id=?", (row["id"],))
+        conn.execute("DELETE FROM docs_fts WHERE rowid=?", (row["id"],))
         conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
     other = conn.execute("SELECT id FROM docs WHERE content_sha16=?",
                          (digest,)).fetchone()
     if other is not None:
         return "duplicate"
-    cur = conn.execute(
-        "INSERT INTO docs(source_id,url,domain,title,body,content_sha16,"
-        "lang,pack,fetched_at) VALUES(?,?,?,?,?,?,?,?,?)",
-        (source_id, url, _domain(url), title, body, digest, lang, pack,
-         fetched_at))
-    conn.execute("INSERT INTO docs_fts(doc_id,title,body) VALUES(?,?,?)",
+    body_sha16 = _store_body(body, conn)
+    columns = _columns(conn, "docs")
+    if "body" in columns:  # 老卷还没迁完：body 列 NOT NULL，只能写空串占位
+        cur = conn.execute(
+            "INSERT INTO docs(source_id,url,domain,title,body,body_sha16,"
+            "content_sha16,lang,pack,fetched_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (source_id, url, _domain(url), title, "", body_sha16, digest,
+             lang, pack, fetched_at))
+    else:
+        cur = conn.execute(
+            "INSERT INTO docs(source_id,url,domain,title,body_sha16,"
+            "content_sha16,lang,pack,fetched_at) VALUES(?,?,?,?,?,?,?,?,?)",
+            (source_id, url, _domain(url), title, body_sha16, digest, lang,
+             pack, fetched_at))
+    conn.execute("INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)",
                  (cur.lastrowid, title, body))
     return "indexed"
 
@@ -1740,8 +2105,8 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         terms = _query_terms(query, tokenizer)
         expr = _match_expr(query, tokenizer)
         sql = ("SELECT d.*, bm25(docs_fts) AS rank FROM docs_fts "
-               "JOIN docs d ON d.id = docs_fts.doc_id "
-               "WHERE docs_fts MATCH ?")
+               "JOIN docs d ON d.id = docs_fts." + _fts_docid_column(conn) +
+               " WHERE docs_fts MATCH ?")
         params: list = [expr]
         if lang:
             sql += " AND d.lang = ?"
@@ -1753,6 +2118,8 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         params.append(max(k * 5, 20))
         try:
             rows = conn.execute(sql, params).fetchall()
+            # 正文在 conn 关掉前取回（blobstore 路径要从连接里解析）
+            bodies = [_row_body(row, conn) for row in rows]
         except sqlite3.Error as exc:
             raise WebIndexError(f"检索失败：{exc}") from exc
     finally:
@@ -1764,6 +2131,7 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
     hi = max(raw_scores) if raw_scores else 0.0
     out: list[dict] = []
     for i, row in enumerate(rows):
+        body = bodies[i]
         age = _age_days(row["fetched_at"])
         if max_days is not None and age > max_days:
             continue
@@ -1772,7 +2140,7 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         else:
             bm25_norm = 1.0
         title_hit = _weighted_hit(terms, row["title"])
-        coverage = _weighted_hit(terms, f"{row['title']} {row['body']}")
+        coverage = _weighted_hit(terms, f"{row['title']} {body}")
         fresh = math.exp(-age / float(cfg["half_life_days"]))
         trust_hit = _trust_hit(row["domain"], cfg["trust"])
         score = (bm25_norm
@@ -1783,7 +2151,7 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         item = {
             "title": row["title"],
             "url": row["url"],
-            "snippet": _snippet(row["body"], query),
+            "snippet": _snippet(body, query),
             # 12 位：跨包 z 归一看卷内相对差；4 位会把 bm25 的微小差值抹平
             # （FTS5 的 bm25 在卷内常在 1e-6 量级），抹平后 σ≈0 → 假 no_stats。
             "score": round(score, 12),

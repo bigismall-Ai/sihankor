@@ -15,7 +15,7 @@
   十  代码标识符加权（查 `__exit__` 时含该标识符的页排前）
   十一 webindex stats 数字正确
   十二 CLI `sih webindex add/crawl/stats/drop --pack` 出单行 JSON
-  十三 页面链接集合落 page_links（增量沿旧边扩散的依据）
+  十三 页面链接集合落 doc_links（压缩邻接；增量沿旧边扩散的依据）
 """
 from __future__ import annotations
 
@@ -249,8 +249,10 @@ class Incremental(_Base):
         self.assertIn(self.base + "/new", self.urls())
         conn = sqlite3.connect(self.db)
         try:
-            body = conn.execute("SELECT body FROM docs WHERE url=?",
-                                (self.base + "/a",)).fetchone()[0]
+            row = conn.execute(
+                "SELECT body_sha16 FROM docs WHERE url=?",
+                (self.base + "/a",)).fetchone()
+            body = webindex._load_body(row[0], conn)
         finally:
             conn.close()
         self.assertIn("changed", body)
@@ -262,9 +264,11 @@ class Incremental(_Base):
         self.crawl(depth=1, max_pages=10)
         conn = sqlite3.connect(self.db)
         try:
-            rows = conn.execute(
-                "SELECT from_url, to_url FROM page_links ORDER BY to_url"
-            ).fetchall()
+            rows = []
+            for row in conn.execute(
+                    "SELECT source_id, from_url, targets FROM doc_links"):
+                for to_url in webindex._unpack_targets(row[2]):
+                    rows.append((row[1], to_url))
         finally:
             conn.close()
         self.assertIn((self.base + "/", self.base + "/a"), rows)

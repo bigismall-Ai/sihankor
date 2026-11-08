@@ -395,8 +395,10 @@ def cmd_audit(args) -> int:
 
 
 def cmd_webindex(args) -> int:
-    """自研索引的四个操作（批 49）：add／crawl／stats／drop。
+    """自研索引的操作（批 49 四件＋批 61 三件）。
 
+    批 61：`migrate`（正文进 blobstore／FTS contentless／链接图压缩）、
+    `rebuild-links`（按需重建链接图）、`export`（导出冷档，可选 brotli-11）。
     输出末行单行 JSON（与 `bin/sih` 其他命令一致）。`--pack <leaf>` 时卷与
     参数取自包的 domain.toml；`--root` 是行业包根（domainpacks 目录）。
     """
@@ -424,6 +426,14 @@ def cmd_webindex(args) -> int:
             out = store.drop(source_id=args.source_id, locator=args.locator,
                              url=args.url, path=args.path, pack=args.pack,
                              root=root)
+        elif op == "migrate":
+            out = store.migrate(path=args.path, vacuum=not args.no_vacuum)
+        elif op == "rebuild-links":
+            out = store.rebuild_links(path=args.path,
+                                      vacuum=bool(args.vacuum))
+        elif op == "export":
+            out = store.export(path=args.path, out=args.out,
+                               codec=args.codec, level=args.level)
         else:
             raise store.WebIndexError(f"webindex 未知操作：{op!r}")
     except store.WebIndexError as exc:
@@ -571,6 +581,25 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--locator", default=None)
     d.add_argument("--url", default=None)
     d.set_defaults(func=cmd_webindex)
+
+    m = wi.add_parser("migrate", help="批61：正文进 blobstore／FTS contentless／链接图压缩")
+    m.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
+    m.add_argument("--no-vacuum", action="store_true", help="迁完不 VACUUM")
+    m.set_defaults(func=cmd_webindex)
+
+    rl = wi.add_parser("rebuild-links", help="批61：按需重建链接图（扩散前用）")
+    rl.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
+    rl.add_argument("--vacuum", action="store_true", help="重建后 VACUUM")
+    rl.set_defaults(func=cmd_webindex)
+
+    ex = wi.add_parser("export", help="批61：导出整卷冷档（可选 brotli-11）")
+    ex.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
+    ex.add_argument("--out", default=None, help="输出文件（缺省按编码器加后缀）")
+    ex.add_argument("--codec", default="zstd",
+                    choices=("zstd", "brotli", "gzip", "none"),
+                    help="导出编码器（热路径仍用 zstd）")
+    ex.add_argument("--level", type=int, default=None, help="压缩级别")
+    ex.set_defaults(func=cmd_webindex)
     return parser
 
 
