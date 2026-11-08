@@ -64,9 +64,11 @@ LEAF_FIELDS = ("schema_version", "kind", "name", "description", "language",
                "rights")
 BUNDLE_FIELDS = ("schema_version", "kind", "name", "description", "includes",
                  "index", "merge", "tools", "tasks", "gates")
-SEED_FIELDS = ("type", "value", "include", "exclude", "requires_authorization")
+SEED_FIELDS = ("type", "value", "include", "exclude", "requires_authorization",
+               "max_depth")
 CRAWL_FIELDS = ("max_pages", "max_depth", "per_domain_delay_s",
-                "max_bytes_per_page", "obey_robots", "revisit_days")
+                "max_bytes_per_page", "obey_robots", "revisit_days",
+                "per_source_max_pages")
 RANK_FIELDS = ("half_life_days", "trust", "title_boost", "length_penalty",
                "trust_boost")
 INDEX_FIELDS_V1 = ("path", "tokenizer")
@@ -83,7 +85,9 @@ EXPECT_FIELDS = ("answer_must_include", "url_domains")
 CRAWL_DEFAULTS = {"max_pages": 200, "max_depth": 2,
                   "per_domain_delay_s": 1.0,
                   "max_bytes_per_page": 2 * 1024 * 1024,
-                  "obey_robots": True, "revisit_days": 7}
+                  "obey_robots": True, "revisit_days": 7,
+                  #: 0／None＝自动：ceil(max_pages / 本次源数)，轮转调度（批 53）
+                  "per_source_max_pages": None}
 RANK_DEFAULTS = {"half_life_days": 30, "trust": [],
                  "title_boost": 0.5, "length_penalty": 0.0,
                  "trust_boost": 0.2}
@@ -221,6 +225,8 @@ class Seed:
     include: str = ".*"
     exclude: str | None = None
     requires_authorization: bool = False
+    #: 本种子的深度覆盖（None＝沿用 `crawl.max_depth`，批 53）
+    max_depth: int | None = None
     #: `dir` 型解析后的绝对路径（其它型为空）
     resolved: str = ""
     _include_re: re.Pattern = field(repr=False, default=re.compile(".*"))
@@ -238,6 +244,7 @@ class Seed:
         return {"type": self.type, "value": self.value,
                 "include": self.include, "exclude": self.exclude,
                 "requires_authorization": self.requires_authorization,
+                "max_depth": self.max_depth,
                 "resolved": self.resolved}
 
 
@@ -345,6 +352,9 @@ def _load_seeds(data: dict, file: Path, pack_dir: Path) -> list[Seed]:
                    else _regex(exclude, f"{where}.exclude"))
         requires_auth = _bool(item.get("requires_authorization", False),
                               f"{where}.requires_authorization")
+        max_depth = None
+        if "max_depth" in item:
+            max_depth = _int(item["max_depth"], f"{where}.max_depth", 0, 8)
         resolved = ""
         if type_ == "dir":
             candidate = Path(value).expanduser()
@@ -371,6 +381,7 @@ def _load_seeds(data: dict, file: Path, pack_dir: Path) -> list[Seed]:
         seeds.append(Seed(type=type_, value=value, include=include,
                           exclude=exclude,
                           requires_authorization=requires_auth,
+                          max_depth=max_depth,
                           resolved=resolved,
                           _include_re=re.compile(include),
                           _exclude_re=(re.compile(exclude)
@@ -404,6 +415,10 @@ def _load_crawl(data: dict, file: Path) -> dict:
     if "revisit_days" in raw:
         out["revisit_days"] = _int(raw["revisit_days"],
                                    f"{where}.revisit_days", 0, 3650)
+    if "per_source_max_pages" in raw:
+        out["per_source_max_pages"] = _int(
+            raw["per_source_max_pages"], f"{where}.per_source_max_pages", 1,
+            10000)
     return out
 
 

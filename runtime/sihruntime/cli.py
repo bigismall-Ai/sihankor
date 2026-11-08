@@ -416,7 +416,8 @@ def cmd_webindex(args) -> int:
             out = store.crawl(source_id=args.source_id,
                               max_pages=args.max_pages, depth=args.depth,
                               path=args.path, pack=args.pack, root=root,
-                              revisit_days=args.revisit_days)
+                              revisit_days=args.revisit_days,
+                              per_source_max_pages=args.per_source_max_pages)
         elif op == "stats":
             out = store.stats(path=args.path, pack=args.pack, root=root)
         elif op == "drop":
@@ -556,6 +557,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--depth", type=int, default=None)
     c.add_argument("--revisit-days", type=float, default=None,
                    help="增量窗口天数（0＝每轮重抓；缺省取包 crawl.revisit_days）")
+    c.add_argument("--per-source-max-pages", type=int, default=None,
+                   help="每源页配额（缺省：max_pages／源数向上取整；轮转调度）")
     c.set_defaults(func=cmd_webindex)
 
     s = wi.add_parser("stats", help="卷统计")

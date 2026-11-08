@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS sources (
   requires_auth INTEGER NOT NULL DEFAULT 0,
   pack TEXT NOT NULL DEFAULT '',
   lang TEXT NOT NULL DEFAULT '',
+  max_depth INTEGER,
   added_at TEXT NOT NULL,
   updated_at TEXT,
   status TEXT NOT NULL DEFAULT 'pending',
@@ -172,7 +173,8 @@ _ADD_COLUMNS = {
     "sources": {"include": "TEXT", "exclude": "TEXT",
                 "requires_auth": "INTEGER NOT NULL DEFAULT 0",
                 "pack": "TEXT NOT NULL DEFAULT ''",
-                "lang": "TEXT NOT NULL DEFAULT ''"},
+                "lang": "TEXT NOT NULL DEFAULT ''",
+                "max_depth": "INTEGER"},
     "crawl_log": {"visited_at": "TEXT NOT NULL DEFAULT ''"},
 }
 
@@ -502,7 +504,7 @@ def _expect_one(**kwargs) -> tuple[str, str]:
 
 def _add_row(conn, kind: str, locator: str, *, include=None, exclude=None,
              requires_auth: bool = False, pack: str = "",
-             lang: str = "") -> dict:
+             lang: str = "", max_depth: int | None = None) -> dict:
     row = conn.execute(
         "SELECT id FROM sources WHERE kind=? AND locator=?",
         (kind, locator)).fetchone()
@@ -511,9 +513,10 @@ def _add_row(conn, kind: str, locator: str, *, include=None, exclude=None,
                 "added": False}
     cur = conn.execute(
         "INSERT INTO sources(kind, locator, include, exclude, requires_auth,"
-        " pack, lang, added_at, status) VALUES(?,?,?,?,?,?,?,?,?)",
+        " pack, lang, max_depth, added_at, status)"
+        " VALUES(?,?,?,?,?,?,?,?,?,?)",
         (kind, locator, include, exclude, 1 if requires_auth else 0,
-         pack, lang, _now(), "pending"))
+         pack, lang, max_depth, _now(), "pending"))
     return {"source_id": int(cur.lastrowid), "kind": kind, "locator": locator,
             "added": True}
 
@@ -554,7 +557,8 @@ def add(url: str | None = None, sitemap: str | None = None,
                             conn, item.type, locator,
                             include=item.include, exclude=item.exclude,
                             requires_auth=item.requires_authorization,
-                            pack=leaf.name, lang=leaf.language))
+                            pack=leaf.name, lang=leaf.language,
+                            max_depth=item.max_depth))
                 return {"pack": leaf.name, "path": str(db), "kind": "pack",
                         "added": sum(1 for row in rows if row["added"]),
                         "sources": [row["source_id"] for row in rows]}
@@ -641,9 +645,79 @@ def drop(source_id: int | None = None, locator: str | None = None,
         conn.close()
 
 
+def _crawl_breakdown(conn: sqlite3.Connection) -> dict[int, dict]:
+    """按源汇总 crawl_log（批 53：每源抓了多少／命中多少／跳过多少）。
+
+    口径：
+      · `pages`＝真的发过请求的页（indexed／duplicate／http-error／
+        skipped-media／empty；robots／filtered／import-only 在取页前就被拦，不算）；
+      · `skipped`＝取页前或解析阶段被跳过（fresh／robots／include／exclude／
+        媒体／空页／import-only 等）；
+      · `errors` 单列（http-error／read-error／sitemap-error），不混进 skipped。
+    """
+    buckets: dict[int, dict] = {}
+
+    def bucket(sid: int) -> dict:
+        return buckets.setdefault(sid, {
+            "pages": 0, "indexed": 0, "duplicates": 0, "errors": 0,
+            "skipped": 0, "skipped_fresh": 0, "skipped_robots": 0,
+            "skipped_include": 0, "skipped_exclude": 0,
+            "skipped_media": 0, "skipped_empty": 0, "skipped_other": 0})
+
+    try:
+        rows = conn.execute(
+            "SELECT source_id, outcome, note FROM crawl_log").fetchall()
+    except sqlite3.Error:
+        rows = []
+    for row in rows:
+        sid = int(row["source_id"] or 0)
+        item = bucket(sid)
+        outcome = str(row["outcome"] or "")
+        note = str(row["note"] or "")
+        if outcome == "indexed":
+            item["pages"] += 1
+            item["indexed"] += 1
+        elif outcome == "duplicate":
+            item["pages"] += 1
+            item["duplicates"] += 1
+        elif outcome == "http-error":
+            item["pages"] += 1
+            item["errors"] += 1
+        elif outcome == "skipped-media":
+            item["pages"] += 1
+            item["skipped"] += 1
+            item["skipped_media"] += 1
+        elif outcome == "empty":
+            item["pages"] += 1
+            item["skipped"] += 1
+            item["skipped_empty"] += 1
+        elif outcome == "robots-denied":
+            item["skipped"] += 1
+            item["skipped_robots"] += 1
+        elif outcome == "skipped-fresh":
+            item["skipped"] += 1
+            item["skipped_fresh"] += 1
+        elif outcome == "filtered-out":
+            item["skipped"] += 1
+            if note == "exclude":
+                item["skipped_exclude"] += 1
+            else:
+                item["skipped_include"] += 1
+        elif outcome in ("read-error", "sitemap-error"):
+            item["errors"] += 1
+        else:
+            item["skipped"] += 1
+            item["skipped_other"] += 1
+    return buckets
+
+
 def stats(path: str | Path | None = None, *, pack: str | None = None,
           root=None) -> dict:
-    """文档数、词项数、最近更新时间、占用字节；包卷另报 pack_meta。"""
+    """文档数、词项数、最近更新时间、占用字节；包卷另报 pack_meta。
+
+    批 53 起同一回执里给 `by_source[]`：每源 pages／indexed／duplicates／
+    skipped（fresh／robots／include／exclude 分项）／errors。
+    """
     db = None
     if pack:
         leaf = _pack_for(pack, root)
@@ -663,6 +737,26 @@ def stats(path: str | Path | None = None, *, pack: str | None = None,
                     conn.execute("SELECT key, value FROM pack_meta").fetchall()}
         except sqlite3.Error:
             meta = {}
+        breakdown = _crawl_breakdown(conn)
+        try:
+            source_rows = conn.execute(
+                "SELECT id, kind, locator, pack FROM sources ORDER BY id"
+            ).fetchall()
+        except sqlite3.Error:
+            source_rows = []
+        zero = {"pages": 0, "indexed": 0, "duplicates": 0, "errors": 0,
+                "skipped": 0, "skipped_fresh": 0, "skipped_robots": 0,
+                "skipped_include": 0, "skipped_exclude": 0,
+                "skipped_media": 0, "skipped_empty": 0, "skipped_other": 0}
+        by_source = []
+        for row in source_rows:
+            sid = int(row["id"])
+            item = dict(zero)
+            item.update(breakdown.get(sid, {}))
+            item.update({"source_id": sid, "kind": str(row["kind"]),
+                         "locator": str(row["locator"]),
+                         "pack": str(row["pack"] or "")})
+            by_source.append(item)
     finally:
         conn.close()
     size = db.stat().st_size if db.is_file() else 0
@@ -671,7 +765,7 @@ def stats(path: str | Path | None = None, *, pack: str | None = None,
         size += wal.stat().st_size
     out = {"path": str(db), "docs": docs, "sources": sources, "terms": terms,
            "latest": latest, "bytes": int(size), "crawl_log": log_rows,
-           "pack_meta": meta}
+           "pack_meta": meta, "by_source": by_source}
     if meta.get("pack_name"):
         out["pack"] = meta["pack_name"]
     return out
@@ -994,69 +1088,104 @@ def _sitemap_urls(locator: str, max_urls: int = 1000) -> list[str]:
     return [item for item in (normalize_url(u) for u in urls) if item][:max_urls]
 
 
-def _crawl_dir(crawler: _Crawler, source, root: Path) -> None:
-    source_id = int(source["id"])
+def _crawl_dir_files(source, root: Path) -> list[Path]:
+    """列出目录种子要收的文件（跳过 SKIP_DIRS 与不收的后缀）。"""
     root = root.resolve()
+    files: list[Path] = []
     for path in sorted(root.rglob("*")):
-        if crawler.pages >= crawler.max_pages:
-            break
         if path.is_dir():
             continue
         if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue
         if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
             continue
-        try:
-            rel = path.relative_to(root).as_posix()
-        except ValueError:
-            rel = path.name
-        if not crawler.admit(source, rel, is_dir=True):
-            continue
-        crawler.pages += 1
-        ctype = TEXT_SUFFIXES[path.suffix.lower()]
-        try:
-            raw = path.read_bytes()
-        except OSError as exc:
-            crawler.errors += 1
-            crawler.log(source_id, path.as_uri(), 0, 0, "", "read-error", str(exc))
-            continue
-        over = len(raw) > crawler.max_bytes
-        raw = raw[:crawler.max_bytes]
-        text = raw.decode("utf-8", errors="replace")
-        url = path.resolve().as_uri()
-        if ctype == "text/html":
-            title, content, _ = _parse_page(text)
-        else:
-            title, content = _plain_title(text), _clean_lines(text)
-        if not content:
-            crawler.skipped += 1
-            crawler.log(source_id, url, 200, len(raw), "", "empty")
-            continue
-        digest = sha16(title + "\n" + content)
-        outcome = _index_doc(crawler.conn, source_id, url, title, content,
-                             digest, _now(), lang=crawler.lang,
-                             pack=crawler.pack_name)
-        if outcome == "indexed":
-            crawler.indexed += 1
-        else:
-            crawler.duplicates += 1
-        crawler.log(source_id, url, 200, len(raw), digest, outcome,
-                    "truncated" if over else "")
+        files.append(path)
+    return files
+
+
+def _crawl_dir_one(crawler: _Crawler, source, root: Path, path: Path) -> None:
+    """收目录种子里的一篇（批 53：由轮转调度器逐篇驱动）。"""
+    source_id = int(source["id"])
+    try:
+        rel = path.relative_to(root).as_posix()
+    except ValueError:
+        rel = path.name
+    if not crawler.admit(source, rel, is_dir=True):
+        return
+    crawler.pages += 1
+    ctype = TEXT_SUFFIXES[path.suffix.lower()]
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        crawler.errors += 1
+        crawler.log(source_id, path.as_uri(), 0, 0, "", "read-error", str(exc))
+        return
+    over = len(raw) > crawler.max_bytes
+    raw = raw[:crawler.max_bytes]
+    text = raw.decode("utf-8", errors="replace")
+    url = path.resolve().as_uri()
+    if ctype == "text/html":
+        title, content, _ = _parse_page(text)
+    else:
+        title, content = _plain_title(text), _clean_lines(text)
+    if not content:
+        crawler.skipped += 1
+        crawler.log(source_id, url, 200, len(raw), "", "empty")
+        return
+    digest = sha16(title + "\n" + content)
+    outcome = _index_doc(crawler.conn, source_id, url, title, content,
+                         digest, _now(), lang=crawler.lang,
+                         pack=crawler.pack_name)
+    if outcome == "indexed":
+        crawler.indexed += 1
+    else:
+        crawler.duplicates += 1
+    crawler.log(source_id, url, 200, len(raw), digest, outcome,
+                "truncated" if over else "")
+
+
+class _SourceState:
+    """一个源在一次 crawl 里的调度状态（批 53：轮转用）。"""
+
+    __slots__ = ("source", "sid", "kind", "limit_depth", "queue", "seen",
+                 "files", "root", "file_index", "pages", "done")
+
+    def __init__(self, source, kind: str, limit_depth: int):
+        self.source = source
+        self.sid = int(source["id"])
+        self.kind = kind
+        self.limit_depth = max(0, int(limit_depth))
+        self.queue: deque[tuple[str, int]] = deque()
+        self.seen: set[str] = set()
+        self.files: list[Path] = []
+        self.root: Path | None = None
+        self.file_index = 0
+        self.pages = 0
+        self.done = False
 
 
 def crawl(source_id: int | None = None, max_pages: int | None = None,
           depth: int | None = None, path: str | Path | None = None, *,
           pack: str | None = None, root=None,
-          revisit_days: float | None = None) -> dict:
-    """对已加源抓取（增量）。页数／深度是本次硬顶；串行＝单域名并发 1。
+          revisit_days: float | None = None,
+          per_source_max_pages: int | None = None) -> dict:
+    """对已加源抓取（增量）。`max_pages` 是本次总硬顶；串行＝单域名并发 1。
 
     `pack=<leaf>`：在包卷上抓该包登记的源，参数缺省值取自 `domain.toml`
     的 `crawl{}`；`rights.import_only_hosts` 与种子 `requires_authorization`
     在这里机械拦截（分别记 `rights-import-only`／`import-only`）。
 
+    批 53 调度（每源配额＋轮转）：
+      · `per_source_max_pages`＝每源配额；不给时取 `max_pages / 本次源数`
+        向上取整（也可在包 `crawl.per_source_max_pages` 显式给）；
+      · 各源队列轮流取一页（round-robin），单源用尽配额即暂停、其它源继续，
+        因此多源包不会被第一个源吃光预算；
+      · 深度按源覆盖：`seeds[].max_depth` 优先，缺省沿用 `crawl.max_depth`
+        （`url` 型单页恒为 0）。
+
     `revisit_days`：增量窗口（缺省取包的 `crawl.revisit_days`，无包＝7 天，
-    0＝每轮都重抓）。窗口内的 URL 不重抓，但仍沿 `page_links` 里上次记下的
-    链接继续扩散。
+    0＝每轮都重抓）。窗口内的 URL 不重抓（记 `skipped-fresh`），但仍沿
+    `page_links` 里上次记下的链接继续扩散。
     """
     leaf = None
     db = None
@@ -1069,6 +1198,8 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
             depth = leaf.crawl["max_depth"]
         if revisit_days is None:
             revisit_days = leaf.crawl.get("revisit_days", DEFAULT_REVISIT_DAYS)
+        if per_source_max_pages is None:
+            per_source_max_pages = leaf.crawl.get("per_source_max_pages")
     if max_pages is None:
         max_pages = DEFAULT_MAX_PAGES
     if depth is None:
@@ -1079,14 +1210,19 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
         max_pages = int(max_pages)
         depth = int(depth)
         revisit_days = float(revisit_days)
+        per_source_max_pages = (None if per_source_max_pages in (None, "", 0)
+                                else int(per_source_max_pages))
     except (TypeError, ValueError) as exc:
-        raise WebIndexError("max_pages／depth／revisit_days 必须是数字") from exc
+        raise WebIndexError(
+            "max_pages／depth／revisit_days／per_source_max_pages 必须是数字") from exc
     if max_pages < 1:
         raise WebIndexError("max_pages 必须 ≥ 1")
     if depth < 0:
         raise WebIndexError("depth 必须 ≥ 0")
     if revisit_days < 0:
         raise WebIndexError("revisit_days 必须 ≥ 0")
+    if per_source_max_pages is not None and per_source_max_pages < 1:
+        raise WebIndexError("per_source_max_pages 必须 ≥ 1")
     conn, db = _connect(db if db is not None else path,
                         tokenizer=leaf.tokenizer if leaf else None,
                         pack=leaf.name if leaf else None,
@@ -1109,10 +1245,20 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
             raise WebIndexError("没有可抓的源：先 webindex add ..."
                                 + (f" {pack}" if pack else ""))
         failures: list[dict] = []
+        states: list[_SourceState] = []
+
+        def _seed_depth(source) -> int:
+            """每源深度：sources.max_depth（种子覆盖）> 全局 depth。"""
+            try:
+                own = source["max_depth"]
+            except (IndexError, KeyError):
+                own = None
+            if own is None:
+                return depth
+            return max(0, int(own))
+
         with conn:
             for source in rows:
-                if crawler.pages >= max_pages:
-                    break
                 kind = source["kind"]
                 locator = source["locator"]
                 sid = int(source["id"])
@@ -1125,73 +1271,122 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
                         "UPDATE sources SET updated_at=?, status=? WHERE id=?",
                         (_now(), "import-only", sid))
                     continue
+                state = _SourceState(
+                    source, kind,
+                    0 if kind == "url" else _seed_depth(source))
                 if kind == "dir":
                     directory = Path(locator)
                     if not directory.is_dir():
                         crawler.block(sid, locator, "dir-missing")
                         continue
-                    _crawl_dir(crawler, source, directory)
+                    state.root = directory.resolve()
+                    state.files = _crawl_dir_files(source, state.root)
+                    if not state.files:
+                        state.done = True
+                    states.append(state)
+                    continue
+                if kind == "sitemap":
+                    try:
+                        seeds = _sitemap_urls(locator)
+                    except WebIndexError as exc:
+                        # 单个源失败不许整次 crawl 崩掉（SPEC §6.3）
+                        crawler.errors += 1
+                        failures.append({"source_id": sid,
+                                         "locator": locator,
+                                         "reason": str(exc)})
+                        crawler.log(sid, locator, 0, 0, "",
+                                    "sitemap-error", str(exc))
+                        conn.execute(
+                            "UPDATE sources SET updated_at=?, status=? "
+                            "WHERE id=?", (_now(), "incomplete", sid))
+                        continue
+                elif kind == "seed":
+                    seeds = [u for u in locator.splitlines() if u]
                 else:
-                    if kind == "sitemap":
-                        try:
-                            seeds = _sitemap_urls(locator)
-                        except WebIndexError as exc:
-                            # 单个源失败不许整次 crawl 崩掉（SPEC §6.3）
-                            crawler.errors += 1
-                            failures.append({"source_id": sid,
-                                             "locator": locator,
-                                             "reason": str(exc)})
-                            crawler.log(sid, locator, 0, 0, "",
-                                        "sitemap-error", str(exc))
-                            conn.execute(
-                                "UPDATE sources SET updated_at=?, status=? "
-                                "WHERE id=?", (_now(), "incomplete", sid))
-                            continue
-                    elif kind == "seed":
-                        seeds = [u for u in locator.splitlines() if u]
-                    else:
-                        seeds = [locator]
-                    # url 型单页仍是叶子；seed 与 sitemap 列出的页都按 depth 扩散
-                    #（批 49：sitemap 只列版本根页时，靠正文链接补全文档面）。
-                    limit_depth = 0 if kind == "url" else depth
-                    queue: deque[tuple[str, int]] = deque()
-                    for seed in seeds:
-                        norm_seed = normalize_url(seed)
-                        if not norm_seed or not crawler.admit(source, norm_seed):
-                            continue
-                        queue.append((norm_seed, 0))
-                    seen: set[str] = set()
-                    while queue and crawler.pages < max_pages:
-                        current, level = queue.popleft()
-                        if current in seen:
-                            continue
-                        seen.add(current)
-                        if crawler.fresh(current):
-                            # 未过期：不重抓，但仍沿上次的链接集合继续扩散。
-                            crawler.skipped_fresh += 1
-                            links = crawler.stored_links(sid, current)
-                        else:
-                            links = crawler.page(sid, current,
-                                                 limit_depth - level,
-                                                 source=source)
-                        if crawler.pages >= max_pages or level >= limit_depth:
-                            continue
-                        for link in links:
-                            if link in seen:
-                                continue
-                            if not crawler.admit(source, link):
-                                continue
-                            queue.append((link, level + 1))
+                    seeds = [locator]
+                for seed in seeds:
+                    norm_seed = normalize_url(seed)
+                    if not norm_seed or not crawler.admit(source, norm_seed):
+                        continue
+                    state.queue.append((norm_seed, 0))
+                if not state.queue:
+                    state.done = True
+                states.append(state)
+
+            # ---- 每源配额（缺省：总预算 ÷ 源数，向上取整）----------------
+            if per_source_max_pages is not None:
+                quota = per_source_max_pages
+            elif states:
+                quota = max(1, math.ceil(max_pages / len(states)))
+            else:
+                quota = max_pages
+
+            def _advance(state: _SourceState) -> bool:
+                """推进该源一步；返回 False 表示该源已无活可干。"""
+                if state.done:
+                    return False
+                if state.kind == "dir":
+                    if state.file_index >= len(state.files):
+                        return False
+                    current = state.files[state.file_index]
+                    state.file_index += 1
+                    _crawl_dir_one(crawler, state.source, state.root, current)
+                    return True
+                if not state.queue:
+                    return False
+                current, level = state.queue.popleft()
+                if current in state.seen:
+                    return True
+                state.seen.add(current)
+                if crawler.fresh(current):
+                    # 未过期：不重抓，但仍沿上次的链接集合继续扩散。
+                    crawler.skipped_fresh += 1
+                    crawler.log(state.sid, current, 0, 0, "",
+                                "skipped-fresh")
+                    links = crawler.stored_links(state.sid, current)
+                else:
+                    links = crawler.page(state.sid, current,
+                                         state.limit_depth - level,
+                                         source=state.source)
+                if level >= state.limit_depth:
+                    return True
+                for link in links:
+                    if link in state.seen:
+                        continue
+                    if not crawler.admit(state.source, link):
+                        continue
+                    state.queue.append((link, level + 1))
+                return True
+
+            # ---- 轮转调度（round-robin）-------------------------------
+            pointer = 0
+            while states and crawler.pages < max_pages:
+                if all(state.done or state.pages >= quota for state in states):
+                    break
+                state = states[pointer % len(states)]
+                pointer += 1
+                if state.done or state.pages >= quota:
+                    continue
+                before = crawler.pages
+                alive = _advance(state)
+                if crawler.pages > before:
+                    state.pages += crawler.pages - before
+                if not alive:
+                    state.done = True
+            for state in states:
                 conn.execute("UPDATE sources SET updated_at=?, status=? WHERE id=?",
-                             (_now(), "ok", sid))
+                             (_now(), "ok", state.sid))
+        by_source = stats(db)["by_source"]
         return {"path": str(db), "sources": len(rows), "pages": crawler.pages,
                 "indexed": crawler.indexed, "duplicates": crawler.duplicates,
                 "skipped": crawler.skipped, "errors": crawler.errors,
                 "skipped_fresh": crawler.skipped_fresh,
                 "max_pages": max_pages, "depth": depth,
+                "per_source_max_pages": quota,
                 "revisit_days": revisit_days,
                 "pack": leaf.name if leaf else "",
                 "ok": not failures, "failures": failures,
+                "by_source": by_source,
                 "stats": stats(db)}
     finally:
         conn.close()
