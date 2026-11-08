@@ -199,6 +199,8 @@ def fold(session: Session) -> dict:
         # 默认截止轮兜底（轮数覆盖缺键即不覆盖）。
         "artifact_deadline_turn": DEFAULT_ARTIFACT_DEADLINE_TURN,
         "max_turns_override": 0,
+        # 批 51：产物清单（旧会话没有此键 → 空表＝不查件）。
+        "required_artifacts": [],
         # 批 40-A（MOD-06）：交付物声明账（present）与收尾事件。
         "presented": [], "task_done": None,
         # 批 40-B：问人（awaiting_input）。`pending_input` 与 `pending`（审批）
@@ -232,6 +234,12 @@ def fold(session: Session) -> dict:
             st["artifact_deadline_turn"] = int(
                 p.get("artifact_deadline_turn", DEFAULT_ARTIFACT_DEADLINE_TURN))
             st["max_turns_override"] = int(p.get("max_turns_override", 0) or 0)
+            st["required_artifacts"] = [
+                {"path": str(r.get("path") or ""),
+                 "min_bytes": int(r.get("min_bytes") or 0)}
+                for r in (p.get("required_artifacts") or [])
+                if isinstance(r, dict) and str(r.get("path") or "").strip()
+            ]
             # 批 26：政策开关随开档冻结；旧会话缺键＝False（行为同旧）。
             st["require_sign_for_effects"] = bool(
                 p.get("require_sign_for_effects", False))
@@ -591,6 +599,15 @@ class Engine:
         opened["artifact_deadline_turn"] = int(deadline)
         # 0＝不覆盖工牌 max_turns；只覆盖轮数，预算（calls／tokens）仍按工牌。
         opened["max_turns_override"] = int(defn.get("max_turns_override") or 0)
+        # 批 51：产物清单随开档冻结——只记路径与门槛（不记正文、不记来源）。
+        # 没声明（None／空表）就不加键，旧账与旧类别的 payload 逐字节不变。
+        required_artifacts = [
+            {"path": str(row["path"]), "min_bytes": int(row["min_bytes"])}
+            for row in (defn.get("required_artifacts") or [])
+            if isinstance(row, dict) and str(row.get("path") or "").strip()
+        ]
+        if required_artifacts:
+            opened["required_artifacts"] = required_artifacts
         # 批 32：思考档位。优先级＝环境变量 SIH_REASONING_EFFORT > 任务类别字段 > 不设。
         # 空串＝不设（payload 不加键，旧账面逐字节不变）；未知值失败关闭（不为跑而猜）。
         effort = os.environ.get("SIH_REASONING_EFFORT", "").strip()
@@ -822,16 +839,38 @@ class Engine:
             return None
         return (self.tasks.get(tc) or {}).get("tool_specs")
 
-    def _artifact_notice(self, s: Session, deadline: int, turn: int) -> str | None:
-        """产物截止提醒（批 48）——**每轮按现状现算**，不存记忆、不复读。
+    def _artifact_notice(self, s: Session, deadline: int, turn: int,
+                         required: list[dict] | None = None) -> str | None:
+        """产物截止提醒（批 48 从零到一；批 51 按清单列缺件）——每轮现算。
 
-        条件三条同时成立才出：`deadline > 0`（0＝关）、`turn + 1 >= deadline`
-        （从该轮起）、本会话账上还没有任何成功的 `write_file`／`edit_file`／
-        `present`（只看 `tool.returned`——设备报错走 `tool.rejected`，不算产物）。
-        已写过一次即返回 None：提醒只催「从零到一」，不催「一改到二」。
+        条件：`deadline > 0` 且 `turn + 1 >= deadline`（从该轮起）。
+
+        - 有产物清单（批 51）：按当前工作区现状列出**还缺哪几个**——已有件不列、
+          件够大不列、全部齐了返回 None；每轮重算，不存记忆、不复读旧句。
+        - 没清单（旧类别）：沿用批 48 语义——本会话还没有任何成功的
+          `write_file`／`edit_file`／`present` 时提醒「先落一版」，写过即停。
         """
         if deadline <= 0 or turn + 1 < deadline:
             return None
+        required = [r for r in (required or [])
+                    if isinstance(r, dict) and str(r.get("path") or "").strip()]
+        if required:
+            short = devices.artifact_shortfalls(s.work, required)
+            if not short:
+                return None
+            parts: list[str] = []
+            for row in short:
+                rel = row["path"]
+                if row["reason"] == "too_small":
+                    parts.append(
+                        f"{rel}（太小：{row['size']} B < {row['min_bytes']} B）")
+                elif row["reason"] == "missing":
+                    parts.append(f"{rel}（缺失）")
+                else:
+                    parts.append(f"{rel}（不在工作区）")
+            return (f"已第 {turn + 1} 轮，产物清单还缺 {len(short)} 个："
+                    f"{'、'.join(parts)}。用 write_file 补齐（已有的不必重写），"
+                    "补齐后再 task_done；清单里每件都要真的落在工作区。")
         for ev in s.ledger.events:
             if ev["type"] == "tool.returned" and \
                     str(ev["payload"].get("tool") or "") in ARTIFACT_TOOLS:
@@ -877,7 +916,8 @@ class Engine:
                         "停止继续读：立刻用 propose_patch 交一版（把不确定的细节留给验收反馈）。"]
             # 批 48：产物截止——从声明轮起每轮按现状现算；写过文件即不再出现。
             artifact_notice = self._artifact_notice(
-                s, int(st.get("artifact_deadline_turn") or 0), turn)
+                s, int(st.get("artifact_deadline_turn") or 0), turn,
+                st.get("required_artifacts") or [])
             if artifact_notice:
                 notices = list(notices) + [artifact_notice]
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；

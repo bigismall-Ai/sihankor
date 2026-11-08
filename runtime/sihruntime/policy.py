@@ -147,7 +147,9 @@ TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
                          "tool_specs", "tool_specs_inline", "reasoning_effort",
                          "require_sign_for_effects",
                          # 批 48：产物截止轮（0＝关）与轮数覆盖（不覆盖预算）。
-                         "artifact_deadline_turn", "max_turns_override"})
+                         "artifact_deadline_turn", "max_turns_override",
+                         # 批 51：产物清单（路径＋最小字节数）。
+                         "required_artifacts"})
 
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
@@ -166,6 +168,64 @@ def _optional_int(raw: dict, key: str, where: str, *, minimum: int,
         bound = f"[{minimum}, {maximum}]" if maximum is not None else f">= {minimum}"
         raise PolicyError(f"{where} 的 {key} 越界：{value}（须 {bound}）")
     return value
+
+
+def _validate_required_artifacts(raw, where: str) -> list[dict] | None:
+    """产物清单校验（批 51，失败关闭）。
+
+    形状：`[{path = "相对工作区路径", min_bytes = 0}, …]`。字段闭集只许这两个；
+    `path` 非空、不得绝对、不得用 `..` 越出工作区；`min_bytes` 为 ≥0 的整数。
+    返回归一化后的清单（path 去冗余段）；没声明＝None。
+    """
+    value = raw.get("required_artifacts")
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise PolicyError(f"{where} 的 required_artifacts 必须是数组")
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for idx, item in enumerate(value, 1):
+        if not isinstance(item, dict):
+            raise PolicyError(f"{where} 的 required_artifacts 第 {idx} 项不是表")
+        unknown = sorted(set(item) - {"path", "min_bytes"})
+        if unknown:
+            raise PolicyError(
+                f"{where} 的 required_artifacts 第 {idx} 项有未知字段："
+                f"{'、'.join(unknown)}")
+        path = item.get("path")
+        if not isinstance(path, str) or not path.strip():
+            raise PolicyError(f"{where} 的 required_artifacts 第 {idx} 项 path 为空")
+        raw_path = path.strip()
+        if Path(raw_path).is_absolute():
+            raise PolicyError(
+                f"{where} 的 required_artifacts 第 {idx} 项 path 不得为绝对路径：{raw_path}")
+        parts: list[str] = []
+        for part in Path(raw_path).parts:
+            if part in ("", "."):
+                continue
+            if part == "..":
+                if not parts:
+                    raise PolicyError(
+                        f"{where} 的 required_artifacts 第 {idx} 项 path 越界：{raw_path}")
+                parts.pop()
+            else:
+                parts.append(part)
+        norm = "/".join(parts)
+        if not norm:
+            raise PolicyError(f"{where} 的 required_artifacts 第 {idx} 项 path 为空")
+        if norm in seen:
+            raise PolicyError(
+                f"{where} 的 required_artifacts 里路径重复：{norm}")
+        seen.add(norm)
+        min_bytes = item.get("min_bytes", 0)
+        if isinstance(min_bytes, bool) or not isinstance(min_bytes, int):
+            raise PolicyError(
+                f"{where} 的 required_artifacts 第 {idx} 项 min_bytes 必须是整数")
+        if min_bytes < 0:
+            raise PolicyError(
+                f"{where} 的 required_artifacts 第 {idx} 项 min_bytes 越界：{min_bytes}")
+        rows.append({"path": norm, "min_bytes": min_bytes})
+    return rows
 
 
 def _validate_tool_specs(specs, where: str) -> None:
@@ -291,6 +351,8 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
                                  f"任务类别 {name}", minimum=0)
         max_turns_override = _optional_int(raw, "max_turns_override",
                                            f"任务类别 {name}", minimum=1)
+        required_artifacts = _validate_required_artifacts(
+            raw, f"任务类别 {name}")
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
@@ -306,6 +368,8 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             # 批 48：None＝本类别没声明（计划值／默认值兜底）。
             "artifact_deadline_turn": deadline,
             "max_turns_override": max_turns_override,
+            # 批 51：None＝本类别没声明产物清单（不查件）。
+            "required_artifacts": required_artifacts,
         }
     return tasks
 

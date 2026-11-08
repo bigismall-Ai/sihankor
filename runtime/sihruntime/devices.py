@@ -305,10 +305,21 @@ class DeviceError(Exception):
 
 
 def _resolve(root: Path, rel: str) -> Path:
+    """把入参路径解析成**真实绝对路径**，再判断是否落在会话工作区内。
+
+    批 51：先 `Path.resolve()`（绝对路径原样解析、相对路径从工作区解析、
+    沿途符号链接一并解开），再拿解析后的路径做归属判断。因此：
+
+    - 工作区内的绝对路径（模型在 TB 里写 `/app/x`，适配器映射后的真实路径）
+      放行；
+    - 工作区外的绝对路径、`..` 越界、指向工作区外的符号链接一律拒；
+    - 错误里写清解析后的落点与工作区根，便于模型一次看懂该往哪写。
+    """
     root = Path(root).resolve()
-    path = (root / rel).resolve()
+    raw = Path(rel)
+    path = raw.resolve() if raw.is_absolute() else (root / raw).resolve()
     if path != root and root not in path.parents:
-        raise DeviceError(f"越界路径：{rel}")
+        raise DeviceError(f"越界：{path} 不在 {root}")
     return path
 
 
@@ -889,12 +900,13 @@ def apply_patch(root: Path, path: str, expected_old_sha: str,
 
 
 def _write_target(root: Path, path: str) -> Path:
-    """写类设备的统一落点校验：工作区内、非符号链接、不是目录。"""
+    """写类设备的统一落点校验：先解析真实路径，再判工作区内、不是目录。
+
+    批 51：符号链接不再「见链即拒」——解析后落在工作区内就放行（写到的
+    是链接指向的真实文件），解析后越界才拒（由 `_resolve` 统一判）。
+    """
     if not isinstance(path, str) or not path.strip():
         raise DeviceError("path 不能为空")
-    raw = Path(root) / path
-    if raw.is_symlink():
-        raise DeviceError(f"符号链接拒写：{path}")
     p = _resolve(root, path)
     if p.exists() and not p.is_file():
         raise DeviceError(f"不是普通文件，拒写：{path}")
@@ -2177,6 +2189,52 @@ def present(root: Path, files, note: str = "", *, ledger=None,
     return {"presented": len(rows), "files": rows, "unmatched": []}
 
 
+def artifact_shortfalls(root: Path, required) -> list[dict]:
+    """按清单现算缺件（只读、不落账）：`[{path, min_bytes, size, reason}]`。
+
+    reason 闭集：`missing`（文件不存在／不是普通文件）、`too_small`
+    （存在但字节数不够门槛）、`out_of_workspace`（清单路径解析后越界）。
+    顺序照清单原序；全部满足时返回空表——调用方据此决定还提不提醒。
+    """
+    root = Path(root).resolve()
+    rows: list[dict] = []
+    for item in required or []:
+        if not isinstance(item, dict):
+            continue
+        rel = str(item.get("path") or "")
+        min_bytes = int(item.get("min_bytes") or 0)
+        try:
+            path = _resolve(root, rel)
+        except DeviceError:
+            rows.append({"path": rel, "min_bytes": min_bytes,
+                         "size": 0, "reason": "out_of_workspace"})
+            continue
+        if not path.is_file():
+            rows.append({"path": rel, "min_bytes": min_bytes,
+                         "size": 0, "reason": "missing"})
+            continue
+        size = path.stat().st_size
+        if size < min_bytes:
+            rows.append({"path": rel, "min_bytes": min_bytes,
+                         "size": size, "reason": "too_small"})
+    return rows
+
+
+def _declared_required_artifacts(ledger) -> list[dict]:
+    """从账本开档声明里读产物清单（只记 path／min_bytes；旧账没有＝空表）。"""
+    rows: list[dict] = []
+    for ev in ledger.events:
+        if ev["type"] != "session.opened":
+            continue
+        raw = ev["payload"].get("required_artifacts")
+        if not isinstance(raw, list):
+            continue
+        rows = [{"path": str(r.get("path") or ""),
+                 "min_bytes": int(r.get("min_bytes") or 0)}
+                for r in raw if isinstance(r, dict) and str(r.get("path") or "").strip()]
+    return rows
+
+
 def task_done_notice(missing: list[str], reasons: list[str]) -> str:
     """收尾拒收的提示文本（`task_done` 落账与引擎投递共用同一口径）。"""
     return (f"【MOD-06 交付】task_done 被拒：{'；'.join(reasons)}。"
@@ -2306,6 +2364,22 @@ def task_done_checks(root: Path, ledger, *, summary, validation=None,
     if stale:
         missing.extend(f"deliverable:{p}:stale" for p in stale)
         reasons.append(f"交付物在声明后被改动或消失：{'、'.join(stale)}")
+
+    # 一·二 产物清单（批 51）：任务类别点名的每一件都必须存在，且字节数达门槛。
+    # 清单从 `session.opened.required_artifacts` 现读——判据原料随开档冻结，
+    # 不看模型自报、也不看内存里的可变状态。
+    for row in artifact_shortfalls(root, _declared_required_artifacts(ledger)):
+        rel = row["path"]
+        if row["reason"] == "missing":
+            missing.append(f"artifact:{rel}:missing")
+            reasons.append(f"缺产物文件 {rel}（门槛 {row['min_bytes']} B）")
+        elif row["reason"] == "too_small":
+            missing.append(f"artifact:{rel}:too_small")
+            reasons.append(
+                f"产物文件 {rel} 太小：{row['size']} B < {row['min_bytes']} B")
+        else:
+            missing.append(f"artifact:{rel}:out_of_workspace")
+            reasons.append(f"产物路径越界：{rel} 不在工作区内")
 
     # 二 验证说明：逐条对应账本里真实发生过的 run_tests／shell／background_job 输出。
     try:
