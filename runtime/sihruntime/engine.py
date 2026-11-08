@@ -112,6 +112,7 @@ RECREATE_PLAN = {
     "description": "交付型：构建工产出并 present／task_done →（可选）独立验收",
     "profile": "long_horizon_bugfix",
     "test_selector": "",
+    "artifact_deadline_turn": None,
     "constraints": [],
     "steps": [
         {"id": "build", "agent": "builder", "needs": []},
@@ -119,6 +120,15 @@ RECREATE_PLAN = {
          "gate": "tests_pass", "optional": True},
     ],
 }
+
+# ---------------------------------------------------------------------------
+# 批 48（产物截止）：TB 三题 0 分的直接原因是模型 100 轮全在 shell 里内联分析、
+# 工作区一个字节没落。补了 write_file／edit_file 之后还要一条机械截止：从第 N 轮
+# 起，若本会话**还没有任何**成功的产物动作，每轮按现状现算一条提醒；写过一次就
+# 不再复读。N 默认 15，0＝关；任务类别优先于计划（两处都可有）。
+# ---------------------------------------------------------------------------
+DEFAULT_ARTIFACT_DEADLINE_TURN = 15
+ARTIFACT_TOOLS = ("write_file", "edit_file", "present")
 
 
 class EngineError(Exception):
@@ -185,6 +195,10 @@ def fold(session: Session) -> dict:
         "test_selector": "",
         # 批 22：任务类别与验收判据名（旧会话没有这两键 → 空串，不猜）。
         "task_class": "", "gate_name": "",
+        # 批 48：产物截止轮（0＝关）与轮数覆盖（0＝不覆盖）；旧会话缺键按
+        # 默认截止轮兜底（轮数覆盖缺键即不覆盖）。
+        "artifact_deadline_turn": DEFAULT_ARTIFACT_DEADLINE_TURN,
+        "max_turns_override": 0,
         # 批 40-A（MOD-06）：交付物声明账（present）与收尾事件。
         "presented": [], "task_done": None,
         # 批 40-B：问人（awaiting_input）。`pending_input` 与 `pending`（审批）
@@ -214,6 +228,10 @@ def fold(session: Session) -> dict:
             st["gate_name"] = str(p.get("gate", "") or "")
             st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
             st["reasoning_effort"] = str(p.get("reasoning_effort", "") or "")
+            # 批 48：旧会话缺这两键→默认截止轮／不覆盖（不猜，但给旧账一个可读值）。
+            st["artifact_deadline_turn"] = int(
+                p.get("artifact_deadline_turn", DEFAULT_ARTIFACT_DEADLINE_TURN))
+            st["max_turns_override"] = int(p.get("max_turns_override", 0) or 0)
             # 批 26：政策开关随开档冻结；旧会话缺键＝False（行为同旧）。
             st["require_sign_for_effects"] = bool(
                 p.get("require_sign_for_effects", False))
@@ -361,6 +379,7 @@ class Engine:
             if recreate.get("profile"):
                 merged["profile"] = str(recreate["profile"])
             merged["test_selector"] = str(recreate.get("test_selector", "") or "")
+            merged["artifact_deadline_turn"] = recreate.get("artifact_deadline_turn")
             self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
@@ -562,6 +581,16 @@ class Engine:
         # 旧字段一个不动，只加这两键。
         opened["task_class"] = tc
         opened["gate"] = gate_name
+        # 批 48：产物截止轮与轮数覆盖随开档冻结，事后可判这单的规则。
+        # 解析优先级＝任务类别 > 计划 > 默认 15；0＝关。
+        deadline = defn.get("artifact_deadline_turn")
+        if deadline is None:
+            deadline = plan_row.get("artifact_deadline_turn")
+        if deadline is None:
+            deadline = DEFAULT_ARTIFACT_DEADLINE_TURN
+        opened["artifact_deadline_turn"] = int(deadline)
+        # 0＝不覆盖工牌 max_turns；只覆盖轮数，预算（calls／tokens）仍按工牌。
+        opened["max_turns_override"] = int(defn.get("max_turns_override") or 0)
         # 批 32：思考档位。优先级＝环境变量 SIH_REASONING_EFFORT > 任务类别字段 > 不设。
         # 空串＝不设（payload 不加键，旧账面逐字节不变）；未知值失败关闭（不为跑而猜）。
         effort = os.environ.get("SIH_REASONING_EFFORT", "").strip()
@@ -793,6 +822,24 @@ class Engine:
             return None
         return (self.tasks.get(tc) or {}).get("tool_specs")
 
+    def _artifact_notice(self, s: Session, deadline: int, turn: int) -> str | None:
+        """产物截止提醒（批 48）——**每轮按现状现算**，不存记忆、不复读。
+
+        条件三条同时成立才出：`deadline > 0`（0＝关）、`turn + 1 >= deadline`
+        （从该轮起）、本会话账上还没有任何成功的 `write_file`／`edit_file`／
+        `present`（只看 `tool.returned`——设备报错走 `tool.rejected`，不算产物）。
+        已写过一次即返回 None：提醒只催「从零到一」，不催「一改到二」。
+        """
+        if deadline <= 0 or turn + 1 < deadline:
+            return None
+        for ev in s.ledger.events:
+            if ev["type"] == "tool.returned" and \
+                    str(ev["payload"].get("tool") or "") in ARTIFACT_TOOLS:
+                return None
+        return (f"已第 {turn + 1} 轮，你还没写过任何产物文件。"
+                "先 write_file 落一版最小可用产物，再做分析或优化；"
+                "分析不产出文件不算交付。")
+
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
         gw = self._gateway(s, st, step)
@@ -802,7 +849,8 @@ class Engine:
         if step["id"] not in st["started_steps"]:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
-        for turn in range(int(agent["max_turns"])):
+        max_turns = int(st.get("max_turns_override") or 0) or int(agent["max_turns"])
+        for turn in range(max_turns):
             # 批 7：被拒的 final 把差集作为下一条用户消息喂回（账上已有
             # final.rejected，不另造记忆；重启后仍从账本现算）。
             # 批 40-B：人答的问题排在最前（第一条 notices），只喂一次。
@@ -827,6 +875,11 @@ class Engine:
                     notices = list(notices) + [
                         f"【轮次纪律】现在是第 {turn + 1} 轮，你还没有交出任何补丁。"
                         "停止继续读：立刻用 propose_patch 交一版（把不确定的细节留给验收反馈）。"]
+            # 批 48：产物截止——从声明轮起每轮按现状现算；写过文件即不再出现。
+            artifact_notice = self._artifact_notice(
+                s, int(st.get("artifact_deadline_turn") or 0), turn)
+            if artifact_notice:
+                notices = list(notices) + [artifact_notice]
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。

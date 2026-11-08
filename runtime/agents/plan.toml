@@ -111,6 +111,8 @@ text = "输出从简：先给一句结论，再调工具；不要长篇推理，
 [plan.recreate_loop]
 description = "交付型：构建工产出并 present／task_done →（可选）独立验收"
 profile = "long_horizon_bugfix"
+# 批 48：产物截止轮（0＝关）。任务类别同名键优先；此处与 task.recreate 同为 15。
+artifact_deadline_turn = 15
 
 # 步骤由 engine 的 RECREATE_PLAN 兜底（与 fix_bug_pre 同一条接缝）：数据件这里
 # 只放约束与元数据，好处是「自带工牌的测试夹具」加载默认计划件时不会因缺

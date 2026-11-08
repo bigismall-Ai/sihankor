@@ -51,3 +51,10 @@ plan    = "recreate_loop"
 profile = "long_horizon_bugfix"
 gate    = "command"
 command = "true"
+# 批 48：TB 三题 0 分的直接原因是 100 轮零产物（全在 shell 里内联分析）。
+# 从第 15 轮起，若本会话还没有任何成功的 write_file／edit_file／present，
+# 每轮按现状现算一条提醒；写过一次即停（0＝关）。
+artifact_deadline_turn = 15
+# 难任务的轮数按类别放宽：覆盖工牌 max_turns（builder 30→150），
+# **不覆盖预算**——calls／tokens 仍按工牌（builder calls=80）。
+max_turns_override = 150

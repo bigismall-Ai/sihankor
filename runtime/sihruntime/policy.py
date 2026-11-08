@@ -130,7 +130,10 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
         plans[name] = {"id": name, "description": raw.get("description", ""),
                        "profile": str(raw.get("profile", "") or ""), "steps": steps,
                        "constraints": constraints,
-                       "test_selector": selector.strip()}
+                       "test_selector": selector.strip(),
+                       # 批 48：产物截止轮（0＝关；缺省不写键，由引擎按默认 15 兜底）。
+                       "artifact_deadline_turn": _optional_int(
+                           raw, "artifact_deadline_turn", f"计划 {name}", minimum=0)}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans
@@ -142,11 +145,27 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
 #: 批 26 加 `require_sign_for_effects`（副作用须人签的政策开关，缺省 false）。
 TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
                          "tool_specs", "tool_specs_inline", "reasoning_effort",
-                         "require_sign_for_effects"})
+                         "require_sign_for_effects",
+                         # 批 48：产物截止轮（0＝关）与轮数覆盖（不覆盖预算）。
+                         "artifact_deadline_turn", "max_turns_override"})
 
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
 REASONING_EFFORTS = frozenset({"low", "medium", "high"})
+
+
+def _optional_int(raw: dict, key: str, where: str, *, minimum: int,
+                  maximum: int | None = None) -> int | None:
+    """可选整数字段（批 48）：缺省 None；布尔不是整数，显式拒。"""
+    value = raw.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise PolicyError(f"{where} 的 {key} 必须是整数")
+    if value < minimum or (maximum is not None and value > maximum):
+        bound = f"[{minimum}, {maximum}]" if maximum is not None else f">= {minimum}"
+        raise PolicyError(f"{where} 的 {key} 越界：{value}（须 {bound}）")
+    return value
 
 
 def _validate_tool_specs(specs, where: str) -> None:
@@ -266,6 +285,12 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
         if not isinstance(sign_flag, bool):
             raise PolicyError(
                 f"任务类别 {name} 的 require_sign_for_effects 必须是布尔")
+        # 批 48：「产物截止」轮（0＝关；缺省不声明，引擎按默认 15）与轮数覆盖
+        # （覆盖工牌 max_turns，不覆盖预算——tokens／calls 仍按工牌）。
+        deadline = _optional_int(raw, "artifact_deadline_turn",
+                                 f"任务类别 {name}", minimum=0)
+        max_turns_override = _optional_int(raw, "max_turns_override",
+                                           f"任务类别 {name}", minimum=1)
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
@@ -278,6 +303,9 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             # 批 32：空串＝本类别不指定思考档位（走供应商默认）。
             "reasoning_effort": effort,
             "require_sign_for_effects": sign_flag,
+            # 批 48：None＝本类别没声明（计划值／默认值兜底）。
+            "artifact_deadline_turn": deadline,
+            "max_turns_override": max_turns_override,
         }
     return tasks
 

@@ -172,6 +172,40 @@ TOOL_SCHEMAS = {
         "description": "在工作目录跑测试",
         "parameters": {"type": "object", "properties": {}},
     },
+    # 批 48：构建工的两只手。此前只有 shell，模型把成果全塞在 `python3 - <<PY`
+    # 的 stdout 里，工作区一个字节没落——100 轮零产物。
+    "write_file": {
+        "description": "把内容写进工作区里的文件（新建／整体覆盖／追加）。"
+                       "这是落产物文件的首选；不要用 shell heredoc 代写。"
+                       "父目录默认自动创建。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "相对工作区的路径"},
+                "content": {"type": "string", "description": "文件完整内容"},
+                "mode": {"type": "string", "enum": ["overwrite", "append"],
+                         "description": "缺省 overwrite；append 追加到现有内容后面"},
+                "create_dirs": {"type": "boolean",
+                                "description": "缺省 true：父目录不存在时自动创建"},
+            },
+            "required": ["path", "content"],
+        },
+    },
+    "edit_file": {
+        "description": "把文件里的一段唯一文本替换成新文本。old 必须在文件里恰好出现 "
+                       "count 次（缺省 1），否则拒绝并告诉你实际出现几次。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "相对工作区的路径"},
+                "old": {"type": "string", "description": "要被替换的原样片段"},
+                "new": {"type": "string", "description": "替换成的新片段"},
+                "count": {"type": "integer",
+                          "description": "期望出现次数（缺省 1）"},
+            },
+            "required": ["path", "old", "new"],
+        },
+    },
     "declare_unknown": {
         "description": "交卷前如实声明没读全：missing 必须逐项等于『要求读的减已读的』（CTX-19）",
         "parameters": {

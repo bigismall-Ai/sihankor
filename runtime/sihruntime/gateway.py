@@ -457,6 +457,16 @@ class Gateway:
         if tool == "apply_patch":
             return {"path": result["path"], "applied": result["applied"],
                     "new_sha": result["new_sha"]}
+        # 批 48：落盘的账本面必须带 path／sha16／bytes——事后按账能核「哪个文件、
+        # 多大、内容指纹是多少」，也是产物截止提醒的现算依据（tool.returned 即成功）。
+        if tool == "write_file":
+            return {"path": result.get("path"), "sha16": result.get("sha16"),
+                    "bytes": result.get("bytes"), "mode": result.get("mode"),
+                    "created": bool(result.get("created"))}
+        if tool == "edit_file":
+            return {"path": result.get("path"),
+                    "replaced": result.get("replaced"),
+                    "sha16": result.get("sha16")}
         if tool == "run_tests":
             return {"passed": result["passed"], "returncode": result["returncode"],
                     "output_sha": result["output_sha"]}

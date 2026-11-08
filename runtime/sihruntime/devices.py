@@ -153,6 +153,22 @@ PLATES: dict[str, dict] = {
         "spec": "把补丁写进工作目录的当前分支；先验旧哈希。沙箱内可回滚，故自动放行。",
         "effect": True, "risk": "auto", "timeout": 10,
     },
+    # 批 48（TB 零产物根因）：构建工缺一双「写文件的手」——只有 shell 时模型
+    # 整场用 `python3 - <<PY` 内联分析，100 轮零产物。两件设备只碰会话工作区，
+    # 越界即拒；沙箱内可回滚，故自动放行（与 apply_patch 同档）。
+    "write_file": {
+        "sig": "(path, content, mode=\"overwrite\", create_dirs=true) → 落盘回执",
+        "spec": "把 content 写进工作目录内的文件：mode=overwrite 整体覆盖、append 追加；"
+                "create_dirs 缺省 true 自动建父目录。覆盖前若文件已存在，返回 prev_sha16。"
+                "返回 {path, bytes, sha16, mode, created}；只写工作区，越界即拒。",
+        "effect": True, "risk": "auto", "timeout": 10,
+    },
+    "edit_file": {
+        "sig": "(path, old, new, count=1) → 替换回执",
+        "spec": "在文件里做唯一片段替换：old 必须恰好出现 count 次，否则拒（错误里写明"
+                "实际出现几次）。返回 {path, replaced, sha16}；越界即拒。",
+        "effect": True, "risk": "auto", "timeout": 10,
+    },
     "run_tests": {
         "sig": "nil → 测试结果",
         "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账；"
@@ -870,6 +886,92 @@ def apply_patch(root: Path, path: str, expected_old_sha: str,
     return {"path": path, "kind": kind, "old_sha": expected_old_sha,
             "new_sha": sha16(after), "bytes": len(after.encode("utf-8")),
             "applied": True}
+
+
+def _write_target(root: Path, path: str) -> Path:
+    """写类设备的统一落点校验：工作区内、非符号链接、不是目录。"""
+    if not isinstance(path, str) or not path.strip():
+        raise DeviceError("path 不能为空")
+    raw = Path(root) / path
+    if raw.is_symlink():
+        raise DeviceError(f"符号链接拒写：{path}")
+    p = _resolve(root, path)
+    if p.exists() and not p.is_file():
+        raise DeviceError(f"不是普通文件，拒写：{path}")
+    return p
+
+
+def write_file(root: Path, path: str, content: str, mode: str = "overwrite",
+               create_dirs: bool = True) -> dict:
+    """把 `content` 写进工作区内的文件（新建／整体覆盖／追加）。
+
+    批 48：构建工此前只有 `shell`，模型把分析全塞进 `python3 - <<PY`，100 轮零
+    产物。本设备只做一件事——把字符串落到会话工作区里的一个文件，路径越界即拒
+    （与其它设备同一把 `_resolve` 尺）。沙箱内可回滚，故与 `apply_patch` 同档
+    自动放行。
+    """
+    if not isinstance(content, str):
+        raise DeviceError("write_file 的 content 必须是字符串")
+    if mode not in ("overwrite", "append"):
+        raise DeviceError(f"write_file 的 mode 越界：{mode!r}（只许 overwrite/append）")
+    if not isinstance(create_dirs, bool):
+        raise DeviceError("write_file 的 create_dirs 必须是布尔")
+    p = _write_target(root, path)
+    existed = p.is_file()
+    prev_sha = _blob_sha(p) if existed else ""
+    if mode == "overwrite":
+        data = content.encode("utf-8")
+    else:
+        data = (p.read_bytes() if existed else b"") + content.encode("utf-8")
+    if create_dirs:
+        p.parent.mkdir(parents=True, exist_ok=True)
+    elif not p.parent.is_dir():
+        raise DeviceError(f"父目录不存在（create_dirs=false）：{path}")
+    try:
+        p.write_bytes(data)
+    except OSError as exc:
+        raise DeviceError(f"写文件失败：{path}（{exc}）") from exc
+    result = {
+        "path": p.relative_to(Path(root).resolve()).as_posix(),
+        "bytes": len(data),
+        "sha16": _blob_sha(p),
+        "mode": mode,
+        "created": not existed,
+    }
+    if existed and prev_sha:
+        result["prev_sha16"] = prev_sha
+    return result
+
+
+def edit_file(root: Path, path: str, old: str, new: str, count: int = 1) -> dict:
+    """在文件里做唯一片段替换：`old` 必须恰好出现 `count` 次。
+
+    次数不符一律拒（错误里写明实际出现几次）——不做「找第一个就换」这种静默
+    兜底：模型以为改的是唯一一处，实际上同样的片段出现两次时，悄悄改一处会让
+    另一半继续错，而账上看不出。
+    """
+    if not isinstance(old, str) or not old:
+        raise DeviceError("edit_file 的 old 必须是非空字符串")
+    if not isinstance(new, str):
+        raise DeviceError("edit_file 的 new 必须是字符串")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        raise DeviceError(f"edit_file 的 count 必须是正整数，收到 {count!r}")
+    p = _write_target(root, path)
+    if not p.is_file():
+        raise DeviceError(f"不是文件：{path}")
+    try:
+        text = p.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise DeviceError(f"edit_file 只改 UTF-8 文本文件：{path}") from exc
+    hits = text.count(old)
+    if hits != count:
+        raise DeviceError(
+            f"edit_file 片段在 {path} 里出现 {hits} 次（要求恰好 {count} 次）；"
+            "请换一段更具体的 old，或把 count 改成实际次数")
+    after = text.replace(old, new, count)
+    p.write_text(after, encoding="utf-8")
+    return {"path": p.relative_to(Path(root).resolve()).as_posix(),
+            "replaced": hits, "sha16": _blob_sha(p)}
 
 
 _TIMING_RE = re.compile(r"in \d+\.\d+s")
@@ -2804,6 +2906,8 @@ IMPL = {
     "webindex": webindex,
     "propose_patch": propose_patch,
     "apply_patch": apply_patch,
+    "write_file": write_file,
+    "edit_file": edit_file,
     "run_tests": run_tests,
     "preflight": preflight,
     "declare_unknown": declare_unknown,
