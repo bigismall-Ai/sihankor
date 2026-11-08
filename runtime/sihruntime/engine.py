@@ -127,7 +127,7 @@ RECREATE_PLAN = {
 # 起，若本会话**还没有任何**成功的产物动作，每轮按现状现算一条提醒；写过一次就
 # 不再复读。N 默认 15，0＝关；任务类别优先于计划（两处都可有）。
 # ---------------------------------------------------------------------------
-DEFAULT_ARTIFACT_DEADLINE_TURN = 15
+DEFAULT_ARTIFACT_DEADLINE_TURN = 5
 ARTIFACT_TOOLS = ("write_file", "edit_file", "present")
 
 
@@ -869,14 +869,16 @@ class Engine:
                 else:
                     parts.append(f"{rel}（不在工作区）")
             return (f"已第 {turn + 1} 轮，产物清单还缺 {len(short)} 个："
-                    f"{'、'.join(parts)}。用 write_file 补齐（已有的不必重写），"
-                    "补齐后再 task_done；清单里每件都要真的落在工作区。")
+                    f"{'、'.join(parts)}。先落最小可运行版本，再迭代；用 write_file "
+                    "补齐（已有的不必重写），补齐后再 task_done；清单里每件都要真的"
+                    "落在工作区（题面点名 /app/xxx 就写到工作区顶层的 xxx，不要放进"
+                    " work/ 之类子目录）。")
         for ev in s.ledger.events:
             if ev["type"] == "tool.returned" and \
                     str(ev["payload"].get("tool") or "") in ARTIFACT_TOOLS:
                 return None
         return (f"已第 {turn + 1} 轮，你还没写过任何产物文件。"
-                "先 write_file 落一版最小可用产物，再做分析或优化；"
+                "先落最小可运行版本，再迭代——用 write_file 写一版最小可用产物；"
                 "分析不产出文件不算交付。")
 
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:

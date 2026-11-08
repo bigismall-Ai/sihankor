@@ -10,7 +10,7 @@
   三 edit_file 命中 0 次／2 次都拒、命中 1 次成功；
   四 edit_file 越界路径拒；
   五 present 能识别 write_file 新建的文件（交付等式不被误拒）；
-  六 产物截止：第 15 轮前不出现、第 15 轮起出现、写过之后消失；
+  六 产物截止：第 5 轮前不出现、第 5 轮起出现、写过之后消失；
   七 max_turns_override 覆盖工牌轮数、不覆盖预算（载荷预算仍按工牌）；
   八 旧 fix_bug* 工牌与原计划一字不动（回归）。
 
@@ -287,25 +287,25 @@ class ArtifactDeadline(unittest.TestCase):
         wanted = "你还没写过任何产物文件"
         return [n for call in calls for n in call["notices"] if wanted in n]
 
-    def test_deadline_absent_before_turn_15(self):
+    def test_deadline_absent_before_turn_5(self):
         with tempfile.TemporaryDirectory() as tmp:
             _, _, calls = self._run(Path(tmp), provider=_LoopProvider,
-                                    max_turns=14)
-        first_fourteen = [c for c in calls if c["turn"] + 1 <= 14]
-        self.assertEqual(len(first_fourteen), 14)
-        self.assertEqual(self._artifact_notices(first_fourteen), [])
+                                    max_turns=4)
+        first_four = [c for c in calls if c["turn"] + 1 <= 4]
+        self.assertEqual(len(first_four), 4)
+        self.assertEqual(self._artifact_notices(first_four), [])
 
-    def test_deadline_appears_from_turn_15(self):
+    def test_deadline_appears_from_turn_5(self):
         with tempfile.TemporaryDirectory() as tmp:
             _, _, calls = self._run(Path(tmp), provider=_LoopProvider,
-                                    max_turns=16)
+                                    max_turns=6)
         by_turn = {c["turn"]: c["notices"] for c in calls}
-        self.assertEqual(self._artifact_notices([{"notices": by_turn[13]}]), [])
-        for turn in (14, 15):
+        self.assertEqual(self._artifact_notices([{"notices": by_turn[3]}]), [])
+        for turn in (4, 5):
             notices = [n for n in by_turn[turn] if "你还没写过任何产物文件" in n]
             self.assertEqual(notices, [
                 f"已第 {turn + 1} 轮，你还没写过任何产物文件。"
-                "先 write_file 落一版最小可用产物，再做分析或优化；"
+                "先落最小可运行版本，再迭代——用 write_file 写一版最小可用产物；"
                 "分析不产出文件不算交付。"])
 
     def test_deadline_disappears_after_first_write(self):
@@ -339,7 +339,7 @@ class ArtifactDeadline(unittest.TestCase):
                           if ev["type"] == "session.opened")
             st = fold(engine.session(sid))
         self.assertEqual(opened["max_turns_override"], 3)
-        self.assertEqual(opened["artifact_deadline_turn"], 15)
+        self.assertEqual(opened["artifact_deadline_turn"], 5)
         self.assertEqual(len(calls), 3)
         self.assertEqual([c["turn"] for c in calls], [0, 1, 2])
         # 覆盖的只是轮数：工牌预算（calls／tokens）原样留在工牌上。

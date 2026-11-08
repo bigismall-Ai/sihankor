@@ -549,6 +549,12 @@ class Gateway:
                     "reasoning_tokens"):
             if key in usage:
                 payload[key] = int(usage.get(key) or 0)
+        # 批 62：只在真发生过重试时写字段（旧账面不受影响）——跑批后按
+        # `http_retries`／`tool_args_retried` 数重试，不靠看日志猜。
+        if int(response.get("http_retries") or 0) > 0:
+            payload["http_retries"] = int(response["http_retries"])
+        if response.get("tool_args_retried"):
+            payload["tool_args_retried"] = True
         self.ledger.append("model.responded", payload)
         return response
 

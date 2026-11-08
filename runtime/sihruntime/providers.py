@@ -726,6 +726,24 @@ class ScriptedSelf:
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
 RETRY_SLEEPS = (5, 10, 20, 30, 45, 60)
 
+# 批 62：读超时／连接断与限流分开计上限——传输层只再试一次（首发＋1 次重试）。
+# 批 55 的 foodstuff 单在第 20 轮撞上 MiniMax 读超时，旧的 6 次重试把一次
+# 卡死的调用拖成十几分钟，仍然失败；这里按「重试一次」收口，避免吃光时间盒。
+TIMEOUT_RETRY_LIMIT = 2
+
+# 批 62：模型返回的 tool_call 参数 JSON 被截断（多半是 content 太长）时，
+# 同一轮**再问一次**，并把这条提示塞进本轮消息；不直接把整单判死（批 55
+# bun-sourcemap-leak 第 84 次调用即因此拿 AGT-05 终止）。
+TRUNCATION_HINT = (
+    "【工具参数被截断】上一次 tool_call 的 arguments 不是完整 JSON（内容太长被截断）。"
+    "请缩短参数：先落最小可运行版本，或用更短的内容分次写（write_file 先写骨架，"
+    "再用 edit_file 补关键片段）；不要一次塞入整份大文件。现在请重新发出这次工具调用。"
+)
+
+# 本文件最近一次 HTTP 调用的传输层重试次数（0＝没重试）；`complete()` 抄进响应，
+# 网关按需落账，跑批时可直接从 ledger 数「这次调用重试过几次」。
+LAST_HTTP_RETRIES = 0
+
 
 def _retry_after(headers) -> float:
     """服务端给的等待时长（`retry-after-ms` 优先，其次 `Retry-After` 秒）。
@@ -759,7 +777,22 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
     headers = {"User-Agent": "sih-runtime/0.2", **headers}
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     limit = _retry_limit() if _retry is None else max(0, int(_retry))
+    global LAST_HTTP_RETRIES
+    LAST_HTTP_RETRIES = 0
     attempt = 0
+    # 读超时／连接断单独计数：上限 TIMEOUT_RETRY_LIMIT（默认首发＋1 次重试），
+    # 与 429/5xx 的 `limit` 互不占用。
+    timeout_attempt = 0
+
+    def _retry_transport(*, is_timeout: bool) -> None:
+        nonlocal attempt, timeout_attempt
+        global LAST_HTTP_RETRIES
+        _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+        attempt += 1
+        if is_timeout:
+            timeout_attempt += 1
+        LAST_HTTP_RETRIES += 1
+
     while True:
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -780,17 +813,21 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
             _sleep(_retry_after(exc.headers)
                    or RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
             attempt += 1
-        except urllib.error.URLError:
-            if attempt >= limit:
+            LAST_HTTP_RETRIES += 1
+        except urllib.error.URLError as exc:
+            is_timeout = isinstance(getattr(exc, "reason", None),
+                                    (TimeoutError, ConnectionError))
+            if is_timeout:
+                if timeout_attempt >= TIMEOUT_RETRY_LIMIT - 1:
+                    raise
+            elif attempt >= limit:
                 raise
-            _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
-            attempt += 1
+            _retry_transport(is_timeout=is_timeout)
         except (TimeoutError, ConnectionError):
             # 读超时／连接断在 urlopen 之后抛（不是 URLError 包着），同样是传输层。
-            if attempt >= limit:
+            if timeout_attempt >= TIMEOUT_RETRY_LIMIT - 1:
                 raise
-            _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
-            attempt += 1
+            _retry_transport(is_timeout=True)
 
 
 class OpenAICompatible:
@@ -815,25 +852,51 @@ class OpenAICompatible:
         return render_request(request, self.model)
 
     def complete(self, request: dict) -> dict:
-        built = self.render(request)
-        # 「所见即所哈希」：先把**真正要发出去的字节**定稿并记在自己身上，
-        # transport 收到的是同一个 payload（_http_json 用同一套规范 JSON）。
-        self.last_body = built["body"]
-        self.last_body_hash = built["body_hash"]
-        self.renderer_version = built["renderer_version"]
-        raw = self.transport(
-            f"{self.base_url}/chat/completions",
-            {
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}",
-                "x-opencode-session": request.get("session") or self.session,
-            },
-            built["payload"],
-        )
-        try:
-            message = raw["choices"][0]["message"]
-        except (KeyError, IndexError) as exc:
-            raise ProviderError(f"模型回复形状不对：{raw}") from exc
+        # 批 62：工具参数 JSON 截断时同一轮再问一次。重试请求在 `notices` 末尾
+        # 追加一条短提示（render 会把它拼成一条 user 消息），不另起一轮、不改
+        # 工具表；第二次仍不是完整 JSON 才按 AGT-05 失败。
+        global LAST_HTTP_RETRIES
+        retried_args = False
+        while True:
+            built = self.render(request)
+            # 「所见即所哈希」：先把**真正要发出去的字节**定稿并记在自己身上，
+            # transport 收到的是同一个 payload（_http_json 用同一套规范 JSON）。
+            self.last_body = built["body"]
+            self.last_body_hash = built["body_hash"]
+            self.renderer_version = built["renderer_version"]
+            LAST_HTTP_RETRIES = 0
+            raw = self.transport(
+                f"{self.base_url}/chat/completions",
+                {
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self.api_key}",
+                    "x-opencode-session": request.get("session") or self.session,
+                },
+                built["payload"],
+            )
+            try:
+                message = raw["choices"][0]["message"]
+            except (KeyError, IndexError) as exc:
+                raise ProviderError(f"模型回复形状不对：{raw}") from exc
+            calls = message.get("tool_calls") or []
+            if not calls:
+                response = _final(message.get("content") or "")
+                break
+            fn = calls[0]["function"]
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except json.JSONDecodeError as exc:
+                if not retried_args:
+                    retried_args = True
+                    request = dict(request)
+                    request["notices"] = list(request.get("notices") or []) + [
+                        TRUNCATION_HINT]
+                    continue
+                raise ProviderError(
+                    f"工具参数不是 JSON：{fn.get('arguments')}") from exc
+            response = _tool(fn["name"], args, say=message.get("content") or "",
+                             unc=0.2)
+            break
         usage = {"tokens": int(raw.get("usage", {}).get("total_tokens", 0))}
         # 批 32：把供应商的用量拆分写全（此前只取 total_tokens，缓存与思考两项被丢）。
         # 口径：`tokens` 保持旧义（总 token），新字段只是**如实抄录**；供应商没给
@@ -850,17 +913,6 @@ class OpenAICompatible:
             raw_usage.get("prompt_tokens_details") or {}, "cached_tokens")
         usage["reasoning_tokens"] = _int_field(
             raw_usage.get("completion_tokens_details") or {}, "reasoning_tokens")
-        calls = message.get("tool_calls") or []
-        if calls:
-            fn = calls[0]["function"]
-            try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except json.JSONDecodeError as exc:
-                raise ProviderError(f"工具参数不是 JSON：{fn.get('arguments')}") from exc
-            response = _tool(fn["name"], args, say=message.get("content") or "",
-                             tokens=usage["tokens"], unc=0.2)
-        else:
-            response = _final(message.get("content") or "", tokens=usage["tokens"], unc=0.2)
         # 批 32：把完整用量（含拆分字段）随响应交给网关落账；`tokens` 仍在这张表里。
         response["usage"] = usage
         # 截断／重塑不静默：交回 engine 落账（CTX-03），调用方接口不变。
@@ -869,6 +921,11 @@ class OpenAICompatible:
         response["history_kept"] = built["history_kept"]
         response["reshaped"] = built["reshaped"]
         response["renderer_version"] = built["renderer_version"]
+        # 批 62：把「传输层重试了几次」与「工具参数是否截断重试过」交给网关，
+        # 跑批后能从 ledger 直接数，不靠猜。
+        response["http_retries"] = LAST_HTTP_RETRIES
+        if retried_args:
+            response["tool_args_retried"] = True
         return response
 
 

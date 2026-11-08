@@ -15,7 +15,7 @@
   六 清单齐全 → task_done 通过；
   七 清单字段闭集／path 非空非绝对不越界／min_bytes ≥0；
   八 session.opened 只记清单路径与门槛；
-  九 第 15 轮起按现状列缺件，补齐后不再列（已有件不列）；
+  九 第 5 轮起按现状列缺件，补齐后不再列（已有件不列）；
   十 旧 fix_bug* 工牌与计划不变（回归）。
 
 跑法：`cd runtime && python3 -m unittest discover -s tests`
@@ -248,7 +248,7 @@ plan = "loop"
 profile = "long_horizon_bugfix"
 gate = "command"
 command = "true"
-artifact_deadline_turn = 15
+artifact_deadline_turn = 5
 {extra}"""
 
 
@@ -299,13 +299,13 @@ class ArtifactNotices(_TmpCase):
         self.assertEqual(fold(engine.session(sid))["required_artifacts"],
                          opened["required_artifacts"])
 
-    def test_notice_lists_only_missing_from_turn_15(self):
+    def test_notice_lists_only_missing_from_turn_5(self):
         _, _, calls = self._run(writes={0: ("out.txt", "v1\n")},
                                 extra=self.REQUIRED)
         by_turn = self._artifact_lines(calls)
-        for turn in range(0, 14):
+        for turn in range(0, 4):
             self.assertEqual(by_turn.get(turn, []), [])
-        for turn in (14, 15, 16):
+        for turn in (4, 5, 6):
             lines = by_turn[turn]
             self.assertEqual(len(lines), 1)
             self.assertIn(f"已第 {turn + 1} 轮", lines[0])
@@ -314,12 +314,12 @@ class ArtifactNotices(_TmpCase):
 
     def test_notice_disappears_after_required_file_written(self):
         _, _, calls = self._run(
-            writes={0: ("out.txt", "v1\n"), 15: ("requirements.txt", "pyx\n")},
+            writes={0: ("out.txt", "v1\n"), 5: ("requirements.txt", "pyx\n")},
             extra=self.REQUIRED)
         by_turn = self._artifact_lines(calls)
-        self.assertEqual(len(by_turn[14]), 1)   # 缺 requirements
-        self.assertEqual(len(by_turn[15]), 1)   # 本轮调用前还没写
-        self.assertEqual(by_turn[16], [])       # 写完即不再列
+        self.assertEqual(len(by_turn[4]), 1)   # 第 5 轮起：缺 requirements
+        self.assertEqual(len(by_turn[5]), 1)   # 本轮调用前还没写
+        self.assertEqual(by_turn[6], [])        # 写完即不再列
 
 
 class LegacyFixBugUnchanged(unittest.TestCase):
