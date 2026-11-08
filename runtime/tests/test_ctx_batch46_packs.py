@@ -49,38 +49,67 @@ command = 'test -f answer.md && grep -qF "自测" answer.md'
 """
 
 
-def _leaf_toml(name: str, *, tokenizer="unicode61", score_kind="bm25",
-               language="en", seeds="", rights="", description="测试叶") -> str:
+def _source_toml(name: str, *, language="en", seeds="", rights="") -> str:
+    return f"""
+schema_version = 2
+kind = "web"
+name = "{name}"
+description = "测试源"
+language = "{language}"
+license = "test"
+
+{seeds}
+{rights}
+
+[crawl]
+max_pages = 100
+max_depth = 2
+per_domain_delay_s = 1.0
+obey_robots = true
+
+[rank]
+trust = []
+"""
+
+
+def _leaf_toml(name: str, *, source: str, description="测试叶") -> str:
     return f"""
 schema_version = 2
 kind = "leaf"
 name = "{name}"
 description = "{description}"
-language = "{language}"
+language = "en"
+
+uses = [
+  {{ source = "{source}", weight = 1.0, half_life_days = 30 }},
+]
 
 tools = ["read_file", "websearch"]
 tasks = ["self-task"]
-
-{seeds}
-{rights}
-
-[index]
-tokenizer = "{tokenizer}"
-score_kind = "{score_kind}"
 
 [gates.command]
 """
 
 
-def _make_leaf(root: Path, name: str, *, parent: str = "", **kwargs) -> Path:
+def _make_leaf(root: Path, name: str, *, parent: str = "", seeds="",
+               rights="", language="en", tokenizer=None, score_kind=None,
+               description="测试叶", **kwargs) -> Path:
     pack_dir = root / parent / name if parent else root / name
     (pack_dir / "tasks").mkdir(parents=True, exist_ok=True)
-    if not kwargs.get("seeds"):
-        # 没有别的种子时给一条绝对 URL 种子（v1 要求 seeds 至少 1 项）
-        kwargs["seeds"] = ('[[seeds]]\ntype = "url"\n'
-                           f'value = "https://example.test/{name}/seed"\n')
-    (pack_dir / "domain.toml").write_text(_leaf_toml(name, **kwargs),
-                                          encoding="utf-8")
+    if not seeds:
+        # 没有别的种子时给一条绝对 URL 种子（源必须有 seeds）
+        seeds = ('[[seeds]]\ntype = "url"\n'
+                 f'value = "https://example.test/{name}/seed"\n')
+    source_language = "zh" if (tokenizer in ("trigram", "jieba")
+                               or score_kind == "bm25-trigram") else language
+    source_dir = root.parent / "sources" / name
+    source_dir.mkdir(parents=True, exist_ok=True)
+    (source_dir / "source.toml").write_text(
+        _source_toml(name, language=source_language, seeds=seeds,
+                     rights=rights), encoding="utf-8")
+    (pack_dir / "domain.toml").write_text(
+        _leaf_toml(name, source=name, description=description),
+        encoding="utf-8")
     (pack_dir / "tasks" / "self-task.toml").write_text(
         TASK_TOML.format(id="self-task"), encoding="utf-8")
     return pack_dir
@@ -173,7 +202,11 @@ class LoadTests(_Env):
         self.assertEqual(leaf.name, "py")
         self.assertEqual(leaf.language, "en")
         self.assertEqual(len(leaf.tasks), 6)
-        self.assertTrue(str(leaf.volume_path()).endswith("webindex-py.sqlite"))
+        self.assertEqual([use.source for use in leaf.uses],
+                         ["local-repo", "python-docs", "pytest-docs",
+                          "packaging-spec"])
+        self.assertTrue(str(leaf.volume_path()).endswith(
+            "webindex-src-local-repo.sqlite"))
         self.assertEqual([seed.type for seed in leaf.seeds],
                          ["dir", "dir", "sitemap", "sitemap", "sitemap"])
         bundle = domainpacks.load_pack("coding", REAL_ROOT)
@@ -185,13 +218,20 @@ class LoadTests(_Env):
         self.assertIn("docs.python.org", bundle.trust)
         legal = domainpacks.load_pack("legal", REAL_ROOT)
         self.assertEqual(legal.leaves[0].tokenizer, "trigram")
-        self.assertEqual(legal.leaves[0].rights["import_only_hosts"],
-                         ["flk.npc.gov.cn"])
+        flk = domainpacks.load_source("flk-corpus", REAL_ROOT)
+        self.assertEqual(flk.kind, "corpus")
+        self.assertEqual(flk.rights["import_only_hosts"], ["flk.npc.gov.cn"])
         # 人工导入占位种子：目录不存在是合法的
-        placeholder = [seed for seed in legal.leaves[0].seeds
+        placeholder = [seed for seed in flk.seeds
                        if seed.requires_authorization]
         self.assertEqual(len(placeholder), 1)
         self.assertEqual(placeholder[0].type, "dir")
+        # 同一份 court-spp 卷被 cn-interp 与 cn-case 共用（只建一份）
+        shared = {str(use.resolved.volume_path())
+                  for leaf in legal.leaves[1:]
+                  for use in leaf.uses}
+        self.assertEqual(shared, {str(
+            domainpacks.load_source("court-spp", REAL_ROOT).volume_path())})
 
     def test_unknown_field_rejected(self):
         pack_dir = _make_leaf(self.root, "aa", seeds="")
@@ -211,20 +251,22 @@ class LoadTests(_Env):
             domainpacks.load_pack("aa")
         self.assertEqual(ctx.exception.code, "bad_seed_type")
 
-    def test_tokenizer_closed_set_and_language_pairing(self):
-        _make_leaf(self.root, "aa", tokenizer="weird")
-        with self.assertRaises(domainpacks.DomainPackError) as ctx:
-            domainpacks.load_pack("aa")
-        self.assertEqual(ctx.exception.code, "tokenizer_unsupported")
-        _make_leaf(self.root, "bb", tokenizer="unicode61", language="zh")
+    def test_source_language_drives_tokenizer(self):
+        # 批 57：分词器不再是行业配置，由源语言决定（zh→trigram，en→unicode61）。
+        _make_leaf(self.root, "aa", tokenizer="trigram",
+                   score_kind="bm25-trigram")
+        leaf = domainpacks.load_pack("aa")
+        source = leaf.uses[0].resolved
+        self.assertEqual(source.language, "zh")
+        self.assertEqual(source.tokenizer, "trigram")
+        self.assertEqual(source.score_kind, "bm25-trigram")
+        _make_leaf(self.root, "bb")
+        source_file = (self.tmp / "sources" / "bb" / "source.toml")
+        source_file.write_text(source_file.read_text(encoding="utf-8").replace(
+            'language = "en"', 'language = "fr"'), encoding="utf-8")
         with self.assertRaises(domainpacks.DomainPackError) as ctx:
             domainpacks.load_pack("bb")
-        self.assertEqual(ctx.exception.code, "tokenizer_language_mismatch")
-        # jieba 在闭集里但运行时没实现 → 仍拒
-        _make_leaf(self.root, "cc", tokenizer="jieba", language="zh")
-        with self.assertRaises(domainpacks.DomainPackError) as ctx:
-            domainpacks.load_pack("cc")
-        self.assertEqual(ctx.exception.code, "tokenizer_unsupported")
+        self.assertEqual(ctx.exception.code, "bad_language")
 
     def test_bundle_missing_member_rejected(self):
         _make_leaf(self.root, "aa", parent="bb")
@@ -276,8 +318,8 @@ def _build_two_volumes(root: Path, volumes: Path):
                    "alpha alpha alpha alpha alpha", "en"))
     docs_b.append(("https://b.test/copy", "copied",
                    "alpha alpha alpha alpha", "en"))
-    _make_volume(volumes / "webindex-aa.sqlite", docs_a, pack="aa")
-    _make_volume(volumes / "webindex-bb.sqlite", docs_b, pack="bb")
+    _make_volume(volumes / "webindex-src-aa.sqlite", docs_a, pack="aa")
+    _make_volume(volumes / "webindex-src-bb.sqlite", docs_b, pack="bb")
     return docs_a, docs_b
 
 
@@ -332,10 +374,10 @@ class MergeTests(_Env):
         _make_leaf(self.root, "aa", parent="bundle")
         _make_leaf(self.root, "bb", parent="bundle")
         _make_bundle(self.root, "bundle", ["bundle/aa", "bundle/bb"])
-        _make_volume(self.volumes / "webindex-aa.sqlite",
+        _make_volume(self.volumes / "webindex-src-aa.sqlite",
                      _docs("a", [1, 2, 3, 4, 5, 6]), pack="aa")
         # bb 只有 2 条 → n<5，统计不足
-        _make_volume(self.volumes / "webindex-bb.sqlite",
+        _make_volume(self.volumes / "webindex-src-bb.sqlite",
                      _docs("b", [3, 4]), pack="bb")
         out = domainpacks.search_packs("alpha", ["bundle"], k=20)
         self.assertTrue(out["partial"])
@@ -351,13 +393,14 @@ class MergeTests(_Env):
         _make_leaf(self.root, "aa", parent="bundle")
         _make_leaf(self.root, "bb", parent="bundle")
         _make_bundle(self.root, "bundle", ["bundle/aa", "bundle/bb"])
-        _make_volume(self.volumes / "webindex-aa.sqlite",
+        _make_volume(self.volumes / "webindex-src-aa.sqlite",
                      _docs("a", [1, 2, 3, 4, 5, 6]), pack="aa")
         out = domainpacks.search_packs("alpha", ["bundle"], k=10)
         self.assertTrue(out["partial"])
         self.assertEqual(out["missing_leaves"], ["bundle/bb"])
-        self.assertEqual(out["degraded_leaves"],
-                         [{"leaf": "bundle/bb", "reason": "volume_missing"}])
+        self.assertEqual(out["degraded_leaves"], [{
+            "leaf": "bundle/bb", "source": "bb",
+            "reason": "volume_missing"}])
         self.assertTrue(out["results"])
 
     def test_all_volumes_missing_fails_closed(self):
@@ -370,19 +413,21 @@ class MergeTests(_Env):
 
     def test_lang_filter_is_in_sql(self):
         _make_leaf(self.root, "aa")
-        _make_volume(self.volumes / "webindex-aa.sqlite", [
+        _make_volume(self.volumes / "webindex-src-aa.sqlite", [
             ("https://a.test/en", "english", "alpha onlyenglish", "en"),
             ("https://a.test/zh", "中文", "alpha 只有中文", "zh"),
         ], pack="aa")
         hits = webindex.local_search("alpha", path=self.volumes /
-                                     "webindex-aa.sqlite", lang="zh")
+                                     "webindex-src-aa.sqlite", lang="zh")
         self.assertEqual([item["url"] for item in hits],
                          ["https://a.test/zh"])
         self.assertTrue(hits[0]["lang"] == "zh")
         none = webindex.local_search("onlyenglish", path=self.volumes /
-                                     "webindex-aa.sqlite", lang="zh")
+                                     "webindex-src-aa.sqlite", lang="zh")
         self.assertEqual(none, [])
-        via_pack = webindex.local_search("alpha", pack="aa", lang="en")
+        via_pack = webindex.local_search(
+            "alpha", path=self.volumes / "webindex-src-aa.sqlite",
+            pack="aa", lang="en")
         self.assertEqual([item["url"] for item in via_pack],
                          ["https://a.test/en"])
 
@@ -436,7 +481,7 @@ class CrawlGuardTests(_Env):
             self.assertEqual(added["added"], 1)
             result = webindex.crawl(pack="aa", max_pages=10)
         self.assertEqual(result["indexed"], 1)
-        conn, _ = webindex._connect(self.volumes / "webindex-aa.sqlite")
+        conn, _ = webindex._connect(self.volumes / "webindex-src-aa.sqlite")
         try:
             urls = [row[0] for row in conn.execute("SELECT url FROM docs")]
             log = conn.execute(
@@ -492,7 +537,7 @@ class CrawlGuardTests(_Env):
         with mock.patch.object(webindex, "_fetch", fake_fetch):
             result = webindex.crawl(pack="aa", max_pages=5)
         self.assertEqual(result["indexed"], 0)
-        conn, _ = webindex._connect(self.volumes / "webindex-aa.sqlite")
+        conn, _ = webindex._connect(self.volumes / "webindex-src-aa.sqlite")
         try:
             log = conn.execute(
                 "SELECT outcome FROM crawl_log").fetchall()

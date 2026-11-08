@@ -526,6 +526,21 @@ def _pack_for(name: str, root=None):
     return domainpacks.load_leaf(name, root)
 
 
+def _pack_sources(leaf) -> list:
+    """行业包引用的源（去重）——一个源只建一份卷，行业包本身不建卷。"""
+    return list(getattr(leaf, "sources", []) or [])
+
+
+def _one_source(leaf, root=None):
+    sources = _pack_sources(leaf)
+    if not sources:
+        raise WebIndexError("行业包没有可用源：先写 uses = [{ source = ... }]")
+    if len(sources) > 1:
+        raise WebIndexError(
+            "该行业引用多个源，请用 --source <源名> 指定单源操作（或按源分次跑）")
+    return sources[0]
+
+
 def add(url: str | None = None, sitemap: str | None = None,
         dir: str | None = None, seed=None,
         path: str | Path | None = None, *, pack: str | None = None,
@@ -541,34 +556,58 @@ def add(url: str | None = None, sitemap: str | None = None,
     """
     if pack:
         leaf = _pack_for(pack, root)
-        db = Path(path).expanduser() if path else leaf.volume_path()
-        conn, db = _connect(db, tokenizer=leaf.tokenizer, pack=leaf.name,
-                            score_kind=leaf.score_kind,
-                            schema_version=leaf.schema_version)
+        sources = _pack_sources(leaf)
+        if not sources:
+            raise WebIndexError("行业包没有可用源：先写 uses = [{ source = ... }]")
+        if all(value in (None, "", []) for value in (url, sitemap, dir, seed)):
+            reports = []
+            total = 0
+            for source in sources:
+                db = Path(path).expanduser() if path else source.volume_path()
+                conn, db = _connect(db, tokenizer=source.tokenizer,
+                                    pack=source.name,
+                                    score_kind=source.score_kind,
+                                    schema_version=2)
+                try:
+                    rows = []
+                    with conn:
+                        for item in source.seeds:
+                            locator = (item.resolved if item.type == "dir"
+                                       else item.value)
+                            rows.append(_add_row(
+                                conn, item.type, locator,
+                                include=item.include, exclude=item.exclude,
+                                requires_auth=item.requires_authorization,
+                                pack=source.name, lang=source.language,
+                                max_depth=item.max_depth))
+                finally:
+                    conn.close()
+                added = sum(1 for row in rows if row["added"])
+                total += added
+                reports.append({"source": source.name, "path": str(db),
+                                "added": added,
+                                "sources": [row["source_id"] for row in rows]})
+            first = reports[0]["path"] if len(reports) == 1 else [
+                item["path"] for item in reports]
+            return {"pack": leaf.name, "path": first, "kind": "pack",
+                    "added": total,
+                    "sources": [item["source"] for item in reports],
+                    "source_ids": [sid for item in reports
+                                   for sid in item["sources"]],
+                    "volumes": reports}
+        source = _one_source(leaf)
+        db = Path(path).expanduser() if path else source.volume_path()
+        conn, db = _connect(db, tokenizer=source.tokenizer, pack=source.name,
+                            score_kind=source.score_kind, schema_version=2)
         try:
-            if all(value in (None, "", []) for value in
-                   (url, sitemap, dir, seed)):
-                rows = []
-                with conn:
-                    for item in leaf.seeds:
-                        locator = (item.resolved if item.type == "dir"
-                                   else item.value)
-                        rows.append(_add_row(
-                            conn, item.type, locator,
-                            include=item.include, exclude=item.exclude,
-                            requires_auth=item.requires_authorization,
-                            pack=leaf.name, lang=leaf.language,
-                            max_depth=item.max_depth))
-                return {"pack": leaf.name, "path": str(db), "kind": "pack",
-                        "added": sum(1 for row in rows if row["added"]),
-                        "sources": [row["source_id"] for row in rows]}
             kind, locator = _expect_one(url=url, sitemap=sitemap, dir=dir,
                                         seed=seed)
             with conn:
                 row = _add_row(conn, kind, locator, include=include,
-                               exclude=exclude, pack=leaf.name,
-                               lang=leaf.language)
-            row.update({"pack": leaf.name, "path": str(db)})
+                               exclude=exclude, pack=source.name,
+                               lang=source.language)
+            row.update({"pack": leaf.name, "source": source.name,
+                        "path": str(db)})
             return row
         finally:
             conn.close()
@@ -594,7 +633,23 @@ def drop(source_id: int | None = None, locator: str | None = None,
     db = None
     if pack:
         leaf = _pack_for(pack, root)
-        db = Path(path).expanduser() if path else leaf.volume_path()
+        sources = _pack_sources(leaf)
+        if not sources:
+            raise WebIndexError("行业包没有可用源")
+        if len(sources) > 1 and path is None:
+            total_sources = 0
+            total_docs = 0
+            for source in sources:
+                one = drop(source_id=source_id, locator=locator, url=url,
+                           path=source.volume_path(), root=root)
+                total_sources += int(one.get("dropped_sources") or 0)
+                total_docs += int(one.get("dropped_docs") or 0)
+            return {"dropped_sources": total_sources,
+                    "dropped_docs": total_docs}
+        db = Path(path).expanduser() if path else sources[0].volume_path()
+        pack_name = sources[0].name
+    else:
+        pack_name = None
     conn, _ = _connect(db if db is not None else path)
     try:
         ids: list[int] = []
@@ -620,9 +675,9 @@ def drop(source_id: int | None = None, locator: str | None = None,
                 conn.execute("DELETE FROM docs_fts WHERE doc_id=?", (row["id"],))
                 conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
             return {"dropped_sources": 0, "dropped_docs": 1}
-        elif pack:
+        elif pack_name:
             rows = conn.execute("SELECT id FROM sources WHERE pack=?",
-                                (pack,)).fetchall()
+                                (pack_name,)).fetchall()
             ids = [int(row["id"]) for row in rows]
             if not ids:
                 raise WebIndexError(f"包没有已登记的源：{pack}")
@@ -721,7 +776,29 @@ def stats(path: str | Path | None = None, *, pack: str | None = None,
     db = None
     if pack:
         leaf = _pack_for(pack, root)
-        db = Path(path).expanduser() if path else leaf.volume_path()
+        sources = _pack_sources(leaf)
+        if not sources:
+            raise WebIndexError("行业包没有可用源")
+        if len(sources) > 1 and path is None:
+            volumes = []
+            total = {"docs": 0, "sources": 0, "terms": 0, "crawl_log": 0,
+                     "bytes": 0}
+            for source in sources:
+                one = stats(path=source.volume_path(), root=root)
+                volumes.append({"source": source.name,
+                                "path": one["path"], "docs": one["docs"],
+                                "terms": one["terms"],
+                                "bytes": one["bytes"]})
+                for key in total:
+                    total[key] += int(one.get(key) or 0)
+            return {"path": [item["path"] for item in volumes],
+                    "docs": total["docs"], "sources": total["sources"],
+                    "terms": total["terms"], "latest": "",
+                    "bytes": total["bytes"],
+                    "crawl_log": total["crawl_log"],
+                    "pack_meta": {}, "by_source": [],
+                    "pack": leaf.name, "volumes": volumes}
+        db = Path(path).expanduser() if path else sources[0].volume_path()
     conn, db = _connect(db if db is not None else path)
     try:
         docs = int(conn.execute("SELECT count(*) FROM docs").fetchone()[0])
@@ -1168,7 +1245,8 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
           depth: int | None = None, path: str | Path | None = None, *,
           pack: str | None = None, root=None,
           revisit_days: float | None = None,
-          per_source_max_pages: int | None = None) -> dict:
+          per_source_max_pages: int | None = None,
+          _leaf=None) -> dict:
     """对已加源抓取（增量）。`max_pages` 是本次总硬顶；串行＝单域名并发 1。
 
     `pack=<leaf>`：在包卷上抓该包登记的源，参数缺省值取自 `domain.toml`
@@ -1189,8 +1267,54 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
     """
     leaf = None
     db = None
-    if pack:
-        leaf = _pack_for(pack, root)
+    if _leaf is not None:
+        # 内部：按源分卷抓（每个源只抓一次、只存一份卷）。
+        leaf = _leaf
+        db = Path(path).expanduser() if path else leaf.volume_path()
+        if max_pages is None:
+            max_pages = leaf.crawl["max_pages"]
+        if depth is None:
+            depth = leaf.crawl["max_depth"]
+        if revisit_days is None:
+            revisit_days = leaf.crawl.get("revisit_days", DEFAULT_REVISIT_DAYS)
+        if per_source_max_pages is None:
+            per_source_max_pages = leaf.crawl.get("per_source_max_pages")
+    elif pack:
+        domain = _pack_for(pack, root)
+        sources = _pack_sources(domain)
+        if not sources:
+            raise WebIndexError("行业包没有可用源")
+        if len(sources) > 1 and path is None:
+            parts = []
+            for source in sources:
+                parts.append(crawl(source_id=source_id, max_pages=max_pages,
+                                   depth=depth, pack=None, root=root,
+                                   revisit_days=revisit_days,
+                                   per_source_max_pages=per_source_max_pages,
+                                   _leaf=source))
+            total = {key: sum(int(part.get(key) or 0) for part in parts)
+                     for key in ("pages", "indexed", "duplicates",
+                                 "skipped", "errors", "skipped_fresh")}
+            by_source = [row for part in parts
+                         for row in (part.get("by_source") or [])]
+            failures = [row for part in parts
+                        for row in (part.get("failures") or [])]
+            return {"path": [part["path"] for part in parts],
+                    "sources": sum(int(part.get("sources") or 0)
+                                   for part in parts),
+                    **total,
+                    "max_pages": max_pages, "depth": depth,
+                    "per_source_max_pages": None,
+                    "revisit_days": revisit_days, "pack": domain.name,
+                    "ok": all(bool(part.get("ok")) for part in parts),
+                    "failures": failures, "by_source": by_source,
+                    "volumes": [{"source": source.name,
+                                 "path": part["path"]}
+                                for source, part in zip(sources, parts)],
+                    "stats": {"docs": sum(int(
+                        (part.get("stats") or {}).get("docs") or 0)
+                        for part in parts)}}
+        leaf = sources[0]
         db = Path(path).expanduser() if path else leaf.volume_path()
         if max_pages is None:
             max_pages = leaf.crawl["max_pages"]

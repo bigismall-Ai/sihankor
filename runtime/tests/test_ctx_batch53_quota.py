@@ -39,7 +39,27 @@ command = 'test -f answer.md'
 """
 
 
-def _leaf_toml(name: str, seeds: str, crawl: str = "") -> str:
+def _source_toml(name: str, seeds: str, crawl: str = "") -> str:
+    crawl = crawl or ("[crawl]\nmax_pages = 200\nmax_depth = 2\n"
+                      "per_domain_delay_s = 1.0\nobey_robots = true")
+    return f"""
+schema_version = 2
+kind = "web"
+name = "{name}"
+description = "批 53 测试源"
+language = "en"
+license = "test"
+
+{seeds}
+
+{crawl}
+
+[rank]
+trust = []
+"""
+
+
+def _leaf_toml(name: str, source: str) -> str:
     return f"""
 schema_version = 2
 kind = "leaf"
@@ -47,16 +67,12 @@ name = "{name}"
 description = "批 53 测试叶"
 language = "en"
 
+uses = [
+  {{ source = "{source}", weight = 1.0, half_life_days = 30 }},
+]
+
 tools = ["webindex"]
 tasks = ["self-task"]
-
-{seeds}
-
-{crawl}
-
-[index]
-tokenizer = "unicode61"
-score_kind = "bm25"
 
 [gates.command]
 """
@@ -65,7 +81,11 @@ score_kind = "bm25"
 def _make_leaf(root: Path, name: str, seeds: str, crawl: str = "") -> Path:
     pack = root / name
     (pack / "tasks").mkdir(parents=True, exist_ok=True)
-    (pack / "domain.toml").write_text(_leaf_toml(name, seeds, crawl),
+    source_dir = root / "sources" / name
+    source_dir.mkdir(parents=True, exist_ok=True)
+    (source_dir / "source.toml").write_text(
+        _source_toml(name, seeds, crawl), encoding="utf-8")
+    (pack / "domain.toml").write_text(_leaf_toml(name, name),
                                       encoding="utf-8")
     (pack / "tasks" / "self-task.toml").write_text(TASK_TOML, encoding="utf-8")
     return pack
@@ -252,7 +272,7 @@ class PerSourceDepth(_Base):
         added = webindex.add(pack="qd", root=str(pack_root))
         self.assertEqual(added["added"], 2)
         conn, db = webindex._connect(Path(os.environ["SIH_WEBINDEX_DIR"])
-                                     / "webindex-qd.sqlite")
+                                     / "webindex-src-qd.sqlite")
         try:
             depths = [row[0] for row in conn.execute(
                 "SELECT max_depth FROM sources ORDER BY id").fetchall()]

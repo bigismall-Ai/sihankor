@@ -410,15 +410,15 @@ class Cli(_Base):
         (pack / "tasks").mkdir(parents=True)
         (pack / "tasks" / "self-task.toml").write_text(
             TASK_TOML, encoding="utf-8")
-        (pack / "domain.toml").write_text(f"""
+        source = root / "sources" / "demo"
+        source.mkdir(parents=True)
+        (source / "source.toml").write_text(f"""
 schema_version = 2
-kind = "leaf"
+kind = "web"
 name = "demo"
-description = "测试叶"
+description = "测试源"
 language = "en"
-
-tools = ["webindex"]
-tasks = ["self-task"]
+license = "test"
 
 [[seeds]]
 type = "url"
@@ -430,12 +430,21 @@ max_depth = 0
 per_domain_delay_s = 1.0
 
 [rank]
-half_life_days = 180
 trust = ["127.0.0.1"]
+""", encoding="utf-8")
+        (pack / "domain.toml").write_text("""
+schema_version = 2
+kind = "leaf"
+name = "demo"
+description = "测试叶"
+language = "en"
 
-[index]
-tokenizer = "unicode61"
-score_kind = "bm25"
+uses = [
+  { source = "demo", weight = 1.0, half_life_days = 180 },
+]
+
+tools = ["webindex"]
+tasks = ["self-task"]
 
 [gates.command]
 """, encoding="utf-8")
