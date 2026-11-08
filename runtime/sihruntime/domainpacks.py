@@ -66,8 +66,9 @@ BUNDLE_FIELDS = ("schema_version", "kind", "name", "description", "includes",
                  "index", "merge", "tools", "tasks", "gates")
 SEED_FIELDS = ("type", "value", "include", "exclude", "requires_authorization")
 CRAWL_FIELDS = ("max_pages", "max_depth", "per_domain_delay_s",
-                "max_bytes_per_page", "obey_robots")
-RANK_FIELDS = ("half_life_days", "trust", "title_boost", "length_penalty")
+                "max_bytes_per_page", "obey_robots", "revisit_days")
+RANK_FIELDS = ("half_life_days", "trust", "title_boost", "length_penalty",
+               "trust_boost")
 INDEX_FIELDS_V1 = ("path", "tokenizer")
 INDEX_FIELDS_V2 = ("path", "tokenizer", "score_kind")
 RIGHTS_FIELDS = ("import_only_hosts", "requires_authorization")
@@ -82,9 +83,10 @@ EXPECT_FIELDS = ("answer_must_include", "url_domains")
 CRAWL_DEFAULTS = {"max_pages": 200, "max_depth": 2,
                   "per_domain_delay_s": 1.0,
                   "max_bytes_per_page": 2 * 1024 * 1024,
-                  "obey_robots": True}
+                  "obey_robots": True, "revisit_days": 7}
 RANK_DEFAULTS = {"half_life_days": 30, "trust": [],
-                 "title_boost": 0.5, "length_penalty": 0.0}
+                 "title_boost": 0.5, "length_penalty": 0.0,
+                 "trust_boost": 0.2}
 MERGE_DEFAULTS = {"dedup_by": "url|sha16", "order": "score-desc",
                   "normalize": "zscore", "per_leaf_k": 50,
                   "min_results_for_stats": 5, "sigma_floor": 1e-6,
@@ -399,6 +401,9 @@ def _load_crawl(data: dict, file: Path) -> dict:
             _fail("robots_required", f"{where}.obey_robots",
                   "只许 true（不许把违规抓取写进数据件）")
         out["obey_robots"] = True
+    if "revisit_days" in raw:
+        out["revisit_days"] = _int(raw["revisit_days"],
+                                   f"{where}.revisit_days", 0, 3650)
     return out
 
 
@@ -435,6 +440,9 @@ def _load_rank(data: dict, file: Path) -> dict:
             _fail("bad_range", f"{where}.length_penalty",
                   "运行时未实现长度惩罚，只许 0.0（失败关闭，不静默忽略）")
         out["length_penalty"] = 0.0
+    if "trust_boost" in raw:
+        out["trust_boost"] = _number(raw["trust_boost"],
+                                     f"{where}.trust_boost", 0.0, 5.0)
     return out
 
 
@@ -1100,7 +1108,7 @@ def _volume_scores(leaf: Leaf, query: str, k: int,
         return [], "meta_mismatch", str(meta.get("score_kind") or "")
     try:
         rows = webindex.local_search(query, k=k, path=volume, lang=lang,
-                                     pack=leaf.name)
+                                     pack=leaf.name, rank=leaf.rank)
     except webindex.WebIndexError:
         return [], "volume_unreadable", ""
     except Exception:  # 单卷检索抛异常 → 该卷记 error，其余继续（§10.9 第 11 条）

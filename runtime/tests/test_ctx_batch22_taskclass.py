@@ -217,14 +217,17 @@ class DefaultUnchanged(unittest.TestCase):
             self.assertEqual(opened["gate"], "tests_pass")
             self.assertEqual(st["done"], "completed")
             # 账本面：旧键集一个不少、一个不多（批 22 两键＋批 23 三键：
-            # exec_schema／allow_self_verify 与 29A 遗留的 tool_specs_source）。
+            # exec_schema／allow_self_verify 与 29A 遗留的 tool_specs_source；
+            # 批 48 两键：artifact_deadline_turn／max_turns_override）。
             self.assertEqual(set(opened),
                              OPENED_KEYS_BEFORE | {"task_class", "gate",
                                                    "runtime_commit", "tool_specs_source",
                                                    "reasoning_effort",
                                                    "exec_schema", "allow_self_verify",
                                                    "control_ref",
-                                                   "require_sign_for_effects"})
+                                                   "require_sign_for_effects",
+                                                   "artifact_deadline_turn",
+                                                   "max_turns_override"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
             # 批 32：不指定类别且不设环境变量 → 档位空串（不设）。
             self.assertEqual(opened["reasoning_effort"], "")

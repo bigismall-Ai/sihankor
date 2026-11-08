@@ -394,6 +394,54 @@ def cmd_audit(args) -> int:
     return 0 if report["verdict"] in ("PASS", "INCOMPLETE") else 1
 
 
+def cmd_webindex(args) -> int:
+    """自研索引的四个操作（批 49）：add／crawl／stats／drop。
+
+    输出末行单行 JSON（与 `bin/sih` 其他命令一致）。`--pack <leaf>` 时卷与
+    参数取自包的 domain.toml；`--root` 是行业包根（domainpacks 目录）。
+    """
+    from . import webindex as store
+
+    op = args.wi_op
+    root = args.pack_root
+    try:
+        if op == "add":
+            seeds = args.seed or []
+            seed = seeds if len(seeds) > 1 else (seeds[0] if seeds else None)
+            out = store.add(url=args.url, sitemap=args.sitemap, dir=args.dir,
+                            seed=seed, path=args.path, pack=args.pack,
+                            root=root, include=args.include,
+                            exclude=args.exclude)
+        elif op == "crawl":
+            out = store.crawl(source_id=args.source_id,
+                              max_pages=args.max_pages, depth=args.depth,
+                              path=args.path, pack=args.pack, root=root,
+                              revisit_days=args.revisit_days)
+        elif op == "stats":
+            out = store.stats(path=args.path, pack=args.pack, root=root)
+        elif op == "drop":
+            out = store.drop(source_id=args.source_id, locator=args.locator,
+                             url=args.url, path=args.path, pack=args.pack,
+                             root=root)
+        else:
+            raise store.WebIndexError(f"webindex 未知操作：{op!r}")
+    except store.WebIndexError as exc:
+        print(f"出错：{exc}", file=sys.stderr)
+        _emit("error", {"error": str(exc), "op": op})
+        return 2
+    except Exception as exc:  # noqa: BLE001 —— 包加载错也照实报出
+        from .domainpacks import DomainPackError
+        if isinstance(exc, DomainPackError):
+            print(f"出错：{exc}", file=sys.stderr)
+            _emit("error", {"error": str(exc), "op": op})
+            return 2
+        raise
+    out = dict(out)
+    out["op"] = op
+    _emit("ok", out)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sih", description="多代理改代码最小切片")
     parser.add_argument("--root", default=str(RUNTIME), help="运行根目录（默认 runtime/）")
@@ -481,6 +529,45 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", default=None, help="覆盖模型名")
     p.add_argument("--times", type=int, default=3, help="每家连探几次（默认 3）")
     p.set_defaults(func=cmd_probe)
+
+    p = sub.add_parser("webindex", help="自研索引：add／crawl／stats／drop")
+    wi = p.add_subparsers(dest="wi_op", required=True)
+
+    def _common(sp):
+        sp.add_argument("--pack", default=None, help="行业包叶名（如 py）")
+        sp.add_argument("--root", dest="pack_root", default=None,
+                        help="行业包根（experiments/domainpacks 目录）")
+        sp.add_argument("--path", default=None, help="卷路径（覆盖包卷）")
+
+    a = wi.add_parser("add", help="登记源（pack 省略源＝登记包内全部种子）")
+    _common(a)
+    a.add_argument("--url")
+    a.add_argument("--sitemap")
+    a.add_argument("--dir")
+    a.add_argument("--seed", action="append", help="可重复；省略类型时按 seed 扩散")
+    a.add_argument("--include", default=None, help="只跟命中该正则的 URL")
+    a.add_argument("--exclude", default=None, help="命中该正则的 URL 不跟")
+    a.set_defaults(func=cmd_webindex)
+
+    c = wi.add_parser("crawl", help="抓取（增量：revisit_days 内的不重抓）")
+    _common(c)
+    c.add_argument("--source-id", type=int, default=None)
+    c.add_argument("--max-pages", type=int, default=None)
+    c.add_argument("--depth", type=int, default=None)
+    c.add_argument("--revisit-days", type=float, default=None,
+                   help="增量窗口天数（0＝每轮重抓；缺省取包 crawl.revisit_days）")
+    c.set_defaults(func=cmd_webindex)
+
+    s = wi.add_parser("stats", help="卷统计")
+    _common(s)
+    s.set_defaults(func=cmd_webindex)
+
+    d = wi.add_parser("drop", help="删源（连带文档）或删单篇")
+    _common(d)
+    d.add_argument("--source-id", type=int, default=None)
+    d.add_argument("--locator", default=None)
+    d.add_argument("--url", default=None)
+    d.set_defaults(func=cmd_webindex)
     return parser
 
 

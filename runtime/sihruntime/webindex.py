@@ -7,7 +7,7 @@
 三层：
   爬虫层  add（url／sitemap／dir／seed）→ crawl（增量、去重、守 robots）
   索引层  SQLite 表 docs＋FTS5 虚表 docs_fts（标题、正文两列）
-  排序层  bm25() ＋ 标题命中 0.5 ＋ 新鲜度 0.3*exp(-age/30) ＋ 域可信度
+  排序层  bm25 归一 ＋ 加权词覆盖 ＋ 标题命中 ＋ 域可信度 ＋ 新鲜度
 
 抓取红线：
   · 尊重 robots.txt（urllib.robotparser）与 Crawl-delay；
@@ -16,6 +16,15 @@
   · 只收 text/html／text/plain／text/markdown，其余跳过并落账；
   · URL 规范化（去 fragment、去 utm_*），同内容 sha16 去重；
   · 每次抓取写 crawl_log（url、status、bytes、sha16、时间、结果）。
+
+批 49 抓取／排序接线（BATCH49-CRAWL.md）：
+  · 链接扩散：种子页与 sitemap 根页都从正文 `<a href>` BFS 同域扩散，
+    深度 ≤ max_depth、页数 ≤ max_pages；链接集合落 `page_links` 表；
+  · 增量：crawl_log.visited_at 记最后一次成功抓取；未过
+    `crawl.revisit_days`（默认 7 天）的 URL 不重抓，但**仍沿上次记下的
+    链接继续扩散**（所以新增页只要被重抓的页链到就能发现）；
+  · 排序：`rank.half_life_days`／`trust`／`trust_boost`／`title_boost`
+    从包配置进打分（见 `_rank_config`），归一方式见 `local_search` 文档。
 
 索引位置：默认 ~/.local/share/sih/webindex.sqlite；SIH_WEBINDEX_PATH 可覆盖。
 包卷位置：SIH_WEBINDEX_DIR（默认 ~/.local/share/sih/）＋ webindex-<leaf>.sqlite；
@@ -46,6 +55,12 @@ from .canon import sha16
 MAX_PAGE_BYTES = 2 * 1024 * 1024
 DEFAULT_MAX_PAGES = 200
 DEFAULT_DEPTH = 2
+DEFAULT_REVISIT_DAYS = 7.0
+DEFAULT_HALF_LIFE_DAYS = 30.0
+DEFAULT_TITLE_BOOST = 0.5
+DEFAULT_TRUST_BOOST = 0.2
+#: 加权词覆盖在总分里的系数（查询侧标识符 token 权重 ×3，见 `_query_terms`）。
+COVERAGE_BOOST = 1.0
 MIN_INTERVAL = 1.0
 FETCH_TIMEOUT = 15
 MAX_REDIRECTS = 3
@@ -59,6 +74,22 @@ TEXT_SUFFIXES = {".html": "text/html", ".htm": "text/html",
 SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__"})
 #: 建卷时允许的分词器闭集（jieba 未实现，加载器会拒）。
 TOKENIZERS = ("unicode61", "trigram")
+
+#: 英文停用词（只用于打分权重置 0，**不删原词、不改查询字符串**）。
+STOPWORDS_EN = frozenset("""
+a an the and or but with as of to in on at for from by is are was were be
+been being this that these those it its if then than so such not no do does
+did can could should would may might will shall have has had i you he she we
+they what which who whom whose when where why how all any both each few more
+most other some only own same too very just about into over after before
+under again further once here there also than upon within without between
+during through above below up down out off
+""".split())
+
+#: 中文虚词（整段 CJK 只由这些字组成时才视为停用；不做分词）。
+STOPWORDS_ZH_CHARS = frozenset(
+    "的了和在与及或也就都而被把对从到为用由中上下里吗呢吧啊呀这那"
+    "请说明什怎如何是否能否可以给出列出解释指出对比多少谁")
 
 #: 测试可替换的时间／睡眠钩子（生产行为不变）。
 _sleep = time.sleep
@@ -106,8 +137,16 @@ CREATE TABLE IF NOT EXISTS crawl_log (
   bytes INTEGER NOT NULL DEFAULT 0,
   sha16 TEXT NOT NULL DEFAULT '',
   at TEXT NOT NULL,
+  visited_at TEXT NOT NULL DEFAULT '',
   outcome TEXT NOT NULL,
   note TEXT
+);
+CREATE TABLE IF NOT EXISTS page_links (
+  source_id INTEGER NOT NULL DEFAULT 0,
+  from_url TEXT NOT NULL,
+  to_url TEXT NOT NULL,
+  seen_at TEXT NOT NULL,
+  PRIMARY KEY(source_id, from_url, to_url)
 );
 CREATE TABLE IF NOT EXISTS pack_meta (
   key TEXT PRIMARY KEY,
@@ -134,6 +173,7 @@ _ADD_COLUMNS = {
                 "requires_auth": "INTEGER NOT NULL DEFAULT 0",
                 "pack": "TEXT NOT NULL DEFAULT ''",
                 "lang": "TEXT NOT NULL DEFAULT ''"},
+    "crawl_log": {"visited_at": "TEXT NOT NULL DEFAULT ''"},
 }
 
 
@@ -486,12 +526,15 @@ def _pack_for(name: str, root=None):
 def add(url: str | None = None, sitemap: str | None = None,
         dir: str | None = None, seed=None,
         path: str | Path | None = None, *, pack: str | None = None,
-        root=None) -> dict:
+        root=None, include: str | None = None,
+        exclude: str | None = None) -> dict:
     """加一个源；已存在同 kind＋locator 时返回原 id（added=False）。
 
     `pack=<leaf>` 时：卷路径按包定（`SIH_WEBINDEX_DIR/webindex-<leaf>.sqlite`），
     分词器／score_kind／pack／lang 一并写进卷；省略 url／sitemap／dir／seed
     则把该包 `seeds[]` 全部登记（include／exclude／requires_authorization 一并落库）。
+
+    `include`／`exclude`：抓取展开时的正则闸（只对本次登记的源生效）。
     """
     if pack:
         leaf = _pack_for(pack, root)
@@ -518,7 +561,8 @@ def add(url: str | None = None, sitemap: str | None = None,
             kind, locator = _expect_one(url=url, sitemap=sitemap, dir=dir,
                                         seed=seed)
             with conn:
-                row = _add_row(conn, kind, locator, pack=leaf.name,
+                row = _add_row(conn, kind, locator, include=include,
+                               exclude=exclude, pack=leaf.name,
                                lang=leaf.language)
             row.update({"pack": leaf.name, "path": str(db)})
             return row
@@ -528,7 +572,8 @@ def add(url: str | None = None, sitemap: str | None = None,
     conn, db = _connect(path)
     try:
         with conn:
-            row = _add_row(conn, kind, locator)
+            row = _add_row(conn, kind, locator, include=include,
+                           exclude=exclude)
         row["path"] = str(db)
         return row
     finally:
@@ -639,13 +684,15 @@ def stats(path: str | Path | None = None, *, pack: str | None = None,
 class _Crawler:
     def __init__(self, conn: sqlite3.Connection, max_pages: int, depth: int,
                  *, min_interval: float = MIN_INTERVAL,
-                 max_bytes: int = MAX_PAGE_BYTES, pack=None):
+                 max_bytes: int = MAX_PAGE_BYTES, pack=None,
+                 revisit_days: float = DEFAULT_REVISIT_DAYS):
         self.conn = conn
         self.max_pages = max_pages
         self.depth = depth
         self.min_interval = max(MIN_INTERVAL, float(min_interval))
         self.max_bytes = int(max_bytes)
         self.pack = pack
+        self.revisit_days = max(0.0, float(revisit_days))
         self.lang = pack.language if pack is not None else ""
         self.pack_name = pack.name if pack is not None else ""
         self.import_only = set((pack.rights or {}).get("import_only_hosts") or []
@@ -655,16 +702,86 @@ class _Crawler:
         self.duplicates = 0
         self.skipped = 0
         self.errors = 0
+        self.skipped_fresh = 0
         self._robots: dict[str, urllib.robotparser.RobotFileParser] = {}
         self._last: dict[str, float] = {}
         self._blocked: set[tuple[int, str]] = set()
+        self._visited: dict[str, datetime] | None = None
+        self._links: dict[tuple[int, str], list[str]] | None = None
 
-    def log(self, source_id, url, status, nbytes, digest, outcome, note=""):
+    def log(self, source_id, url, status, nbytes, digest, outcome, note="",
+            visited: bool = False):
+        stamp = _now()
         self.conn.execute(
-            "INSERT INTO crawl_log(source_id,url,status,bytes,sha16,at,outcome,note)"
-            " VALUES(?,?,?,?,?,?,?,?)",
-            (source_id, url, int(status), int(nbytes), digest, _now(),
-             outcome, note[:300]))
+            "INSERT INTO crawl_log(source_id,url,status,bytes,sha16,at,"
+            "visited_at,outcome,note) VALUES(?,?,?,?,?,?,?,?,?)",
+            (source_id, url, int(status), int(nbytes), digest, stamp,
+             stamp if visited else "", outcome, note[:300]))
+
+    # ---- 增量状态 -----------------------------------------------------
+    def _load_state(self) -> None:
+        """一次 crawl 只读一次：每 URL 的最后成功访问时刻＋已记下的链接集合。"""
+        if self._visited is not None:
+            return
+        visited: dict[str, datetime] = {}
+        try:
+            rows = self.conn.execute(
+                "SELECT url, max(COALESCE(NULLIF(visited_at,''), at)) AS seen "
+                "FROM crawl_log WHERE outcome IN ('indexed','duplicate') "
+                "GROUP BY url").fetchall()
+        except sqlite3.Error:
+            rows = []
+        for row in rows:
+            when = _parse_time(row["seen"])
+            if when is not None:
+                visited[str(row["url"])] = when
+        links: dict[tuple[int, str], list[str]] = {}
+        try:
+            rows = self.conn.execute(
+                "SELECT source_id, from_url, to_url FROM page_links "
+                "ORDER BY rowid").fetchall()
+        except sqlite3.Error:
+            rows = []
+        for row in rows:
+            links.setdefault((int(row["source_id"]), str(row["from_url"])),
+                             []).append(str(row["to_url"]))
+        self._visited = visited
+        self._links = links
+
+    def fresh(self, url: str) -> bool:
+        """该 URL 上次成功抓取是否未过 `revisit_days`（0＝每次都抓）。"""
+        if self.revisit_days <= 0:
+            return False
+        self._load_state()
+        when = self._visited.get(normalize_url(url)) if self._visited else None
+        if when is None:
+            return False
+        age = (datetime.now(timezone.utc) - when).total_seconds() / 86400.0
+        return 0 <= age < self.revisit_days
+
+    def stored_links(self, source_id: int, url: str) -> list[str]:
+        """上次抓这一页时记下的同域链接（跳过重抓仍能沿旧边继续扩散）。"""
+        self._load_state()
+        if not self._links:
+            return []
+        return list(self._links.get((int(source_id), normalize_url(url)), []))
+
+    def remember_links(self, source_id: int, url: str, links: list[str]) -> None:
+        norm = normalize_url(url)
+        if not norm:
+            return
+        self._load_state()
+        uniq = list(dict.fromkeys(item for item in links if item))
+        self.conn.execute("DELETE FROM page_links WHERE source_id=? AND "
+                          "from_url=?", (int(source_id), norm))
+        stamp = _now()
+        for target in uniq:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO page_links(source_id,from_url,to_url,"
+                "seen_at) VALUES(?,?,?,?)",
+                (int(source_id), norm, target, stamp))
+        if self._links is not None:
+            self._links[(int(source_id), norm)] = uniq
 
     def block(self, source_id, subject: str, outcome: str, note: str = "") -> None:
         """记一次被拦（同一 (源,主体) 只记一次，免得日志刷屏）。"""
@@ -808,9 +925,10 @@ class _Crawler:
             self.indexed += 1
         else:
             self.duplicates += 1
+        self.remember_links(source_id, final, links)
         self.log(source_id, final, status, nbytes, digest, outcome,
-                 "truncated" if over else "")
-        return links if depth_left > 0 else []
+                 "truncated" if over else "", visited=True)
+        return links
 
 
 def _index_doc(conn, source_id, url, title, body, digest, fetched_at, *,
@@ -928,12 +1046,17 @@ def _crawl_dir(crawler: _Crawler, source, root: Path) -> None:
 
 def crawl(source_id: int | None = None, max_pages: int | None = None,
           depth: int | None = None, path: str | Path | None = None, *,
-          pack: str | None = None, root=None) -> dict:
+          pack: str | None = None, root=None,
+          revisit_days: float | None = None) -> dict:
     """对已加源抓取（增量）。页数／深度是本次硬顶；串行＝单域名并发 1。
 
     `pack=<leaf>`：在包卷上抓该包登记的源，参数缺省值取自 `domain.toml`
     的 `crawl{}`；`rights.import_only_hosts` 与种子 `requires_authorization`
     在这里机械拦截（分别记 `rights-import-only`／`import-only`）。
+
+    `revisit_days`：增量窗口（缺省取包的 `crawl.revisit_days`，无包＝7 天，
+    0＝每轮都重抓）。窗口内的 URL 不重抓，但仍沿 `page_links` 里上次记下的
+    链接继续扩散。
     """
     leaf = None
     db = None
@@ -944,19 +1067,26 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
             max_pages = leaf.crawl["max_pages"]
         if depth is None:
             depth = leaf.crawl["max_depth"]
+        if revisit_days is None:
+            revisit_days = leaf.crawl.get("revisit_days", DEFAULT_REVISIT_DAYS)
     if max_pages is None:
         max_pages = DEFAULT_MAX_PAGES
     if depth is None:
         depth = DEFAULT_DEPTH
+    if revisit_days is None:
+        revisit_days = DEFAULT_REVISIT_DAYS
     try:
         max_pages = int(max_pages)
         depth = int(depth)
+        revisit_days = float(revisit_days)
     except (TypeError, ValueError) as exc:
-        raise WebIndexError("max_pages／depth 必须是整数") from exc
+        raise WebIndexError("max_pages／depth／revisit_days 必须是数字") from exc
     if max_pages < 1:
         raise WebIndexError("max_pages 必须 ≥ 1")
     if depth < 0:
         raise WebIndexError("depth 必须 ≥ 0")
+    if revisit_days < 0:
+        raise WebIndexError("revisit_days 必须 ≥ 0")
     conn, db = _connect(db if db is not None else path,
                         tokenizer=leaf.tokenizer if leaf else None,
                         pack=leaf.name if leaf else None,
@@ -966,7 +1096,7 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
         conn, max_pages, depth,
         min_interval=(leaf.crawl["per_domain_delay_s"] if leaf else MIN_INTERVAL),
         max_bytes=(leaf.crawl["max_bytes_per_page"] if leaf else MAX_PAGE_BYTES),
-        pack=leaf)
+        pack=leaf, revisit_days=revisit_days)
     try:
         if source_id is not None:
             rows = conn.execute("SELECT * FROM sources WHERE id=?",
@@ -1021,36 +1151,45 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
                         seeds = [u for u in locator.splitlines() if u]
                     else:
                         seeds = [locator]
-                    # 单页与 sitemap 列出的 URL 都当叶子；seed 才按 depth 扩散。
-                    limit_depth = 0 if kind in ("url", "sitemap") else depth
+                    # url 型单页仍是叶子；seed 与 sitemap 列出的页都按 depth 扩散
+                    #（批 49：sitemap 只列版本根页时，靠正文链接补全文档面）。
+                    limit_depth = 0 if kind == "url" else depth
+                    queue: deque[tuple[str, int]] = deque()
                     for seed in seeds:
-                        if not crawler.admit(source, seed):
+                        norm_seed = normalize_url(seed)
+                        if not norm_seed or not crawler.admit(source, norm_seed):
                             continue
-                        queue: deque[tuple[str, int]] = deque([(seed, 0)])
-                        seen: set[str] = set()
-                        while queue and crawler.pages < max_pages:
-                            current, level = queue.popleft()
-                            if current in seen:
-                                continue
-                            seen.add(current)
+                        queue.append((norm_seed, 0))
+                    seen: set[str] = set()
+                    while queue and crawler.pages < max_pages:
+                        current, level = queue.popleft()
+                        if current in seen:
+                            continue
+                        seen.add(current)
+                        if crawler.fresh(current):
+                            # 未过期：不重抓，但仍沿上次的链接集合继续扩散。
+                            crawler.skipped_fresh += 1
+                            links = crawler.stored_links(sid, current)
+                        else:
                             links = crawler.page(sid, current,
                                                  limit_depth - level,
                                                  source=source)
-                            if crawler.pages >= max_pages:
-                                break
-                            if level < limit_depth:
-                                for link in links:
-                                    if link in seen:
-                                        continue
-                                    if not crawler.admit(source, link):
-                                        continue
-                                    queue.append((link, level + 1))
+                        if crawler.pages >= max_pages or level >= limit_depth:
+                            continue
+                        for link in links:
+                            if link in seen:
+                                continue
+                            if not crawler.admit(source, link):
+                                continue
+                            queue.append((link, level + 1))
                 conn.execute("UPDATE sources SET updated_at=?, status=? WHERE id=?",
                              (_now(), "ok", sid))
         return {"path": str(db), "sources": len(rows), "pages": crawler.pages,
                 "indexed": crawler.indexed, "duplicates": crawler.duplicates,
                 "skipped": crawler.skipped, "errors": crawler.errors,
+                "skipped_fresh": crawler.skipped_fresh,
                 "max_pages": max_pages, "depth": depth,
+                "revisit_days": revisit_days,
                 "pack": leaf.name if leaf else "",
                 "ok": not failures, "failures": failures,
                 "stats": stats(db)}
@@ -1061,16 +1200,73 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
 # ---------------------------------------------------------------------------
 # 检索与排序
 # ---------------------------------------------------------------------------
+_CJK_TOKEN = re.compile(r"[\u3400-\u9fff]+")
+
+
 def _terms(query: str) -> list[str]:
+    """切检索词（snippet／旧调用用；不含权重）。"""
     return [t for t in re.findall(r"[\w]+", str(query or "").lower())
             if len(t) > 1]
 
 
-def _match_expr(query: str) -> str:
-    terms = _terms(query)
+def _is_identifier(raw: str) -> bool:
+    """代码标识符形状：dunder／snake_case／dotted／字母数字混排（PEP440）。"""
+    core = raw.strip("._")
+    if not core:
+        return False
+    if "_" in raw or "." in raw.strip("."):
+        return True
+    return bool(re.search(r"[a-z]\d|\d[a-z]", core))
+
+
+def _query_terms(query: str, tokenizer: str = "unicode61") -> list[dict]:
+    """查询 → 带权词表（`[{"token", "weight"}]`）。
+
+    权重口径：代码标识符 ×3；英文停用词 0（仍留在表里，只是不打分也不进
+    MATCH 式，除非整句都是停用词）；中文虚词整段为 0。trigram 卷整段保留
+    （不切英文标点），unicode61 卷按 `[^a-z0-9]` 切开再入表。
+    """
+    text = str(query or "").lower()
+    terms: list[dict] = []
+    index: dict[str, int] = {}
+
+    def remember(token: str, weight: float) -> None:
+        if len(token) < 2:
+            return
+        if token in index:
+            if weight > terms[index[token]]["weight"]:
+                terms[index[token]]["weight"] = weight
+            return
+        index[token] = len(terms)
+        terms.append({"token": token, "weight": float(weight)})
+
+    for match in re.finditer(r"[a-z0-9_.]+|[\u3400-\u9fff]+", text):
+        raw = match.group(0)
+        if not any(ch.isalnum() for ch in raw):
+            continue
+        if _CJK_TOKEN.fullmatch(raw):
+            stop = all(ch in STOPWORDS_ZH_CHARS for ch in raw)
+            remember(raw, 0.0 if stop else 1.0)
+            continue
+        ident = _is_identifier(raw)
+        if tokenizer == "trigram":
+            weight = 0.0 if raw in STOPWORDS_EN else (3.0 if ident else 1.0)
+            remember(raw, weight)
+            continue
+        parts = [part for part in re.split(r"[^a-z0-9]+", raw) if part]
+        weight = (3.0 if ident else
+                  (0.0 if raw in STOPWORDS_EN else 1.0))
+        for part in parts:
+            remember(part, weight)
+    return terms
+
+
+def _match_expr(query: str, tokenizer: str = "unicode61") -> str:
+    terms = _query_terms(query, tokenizer)
     if not terms:
         raise WebIndexError("搜索词里没有可检索的词项")
-    quoted = ['"' + term.replace('"', '""') + '"' for term in terms]
+    chosen = [item for item in terms if item["weight"] > 0] or terms
+    quoted = ['"' + item["token"].replace('"', '""') + '"' for item in chosen]
     return " OR ".join(dict.fromkeys(quoted))
 
 
@@ -1099,7 +1295,20 @@ def _freshness_days(freshness: str | None) -> float | None:
     return table.get(str(freshness or "").strip().lower())
 
 
+def _weighted_hit(terms: list[dict], haystack: str) -> float:
+    """加权命中率：命中词的权重和 ÷ 全部正权词的权重和（0..1）。"""
+    positive = [item for item in terms if item["weight"] > 0]
+    total = sum(item["weight"] for item in positive)
+    if total <= 0:
+        return 0.0
+    hay = str(haystack or "").lower()
+    got = sum(item["weight"] for item in positive
+              if item["token"] in hay)
+    return got / total
+
+
 def _title_hit(query: str, title: str) -> float:
+    """兼容旧调用：未加权标题命中率（新排序走 `_weighted_hit`）。"""
     terms = _terms(query)
     if not terms:
         return 0.0
@@ -1110,6 +1319,49 @@ def _title_hit(query: str, title: str) -> float:
 def _trusted() -> set[str]:
     raw = (os.environ.get("SIH_WEBINDEX_TRUST") or "").strip()
     return {item.strip().lower() for item in raw.split(",") if item.strip()}
+
+
+def _trust_hit(domain: str, trust) -> bool:
+    """域命中 trust 白名单：`host == 项` 或 `host.endswith("." + 项)`。"""
+    host = str(domain or "").lower()
+    if not host:
+        return False
+    for item in trust or []:
+        item = str(item).strip().lower()
+        if item and (host == item or host.endswith("." + item)):
+            return True
+    return False
+
+
+def _rank_config(rank: dict | None) -> dict:
+    """包级排序参数 → 运行时配置；无包时用默认＋`SIH_WEBINDEX_TRUST`。"""
+    cfg = {"half_life_days": DEFAULT_HALF_LIFE_DAYS,
+           "trust": [], "title_boost": DEFAULT_TITLE_BOOST,
+           "trust_boost": DEFAULT_TRUST_BOOST}
+    if rank:
+        try:
+            value = float(rank.get("half_life_days", cfg["half_life_days"]))
+            if value > 0:
+                cfg["half_life_days"] = value
+        except (TypeError, ValueError):
+            pass
+        try:
+            value = float(rank.get("title_boost", cfg["title_boost"]))
+            if value >= 0:
+                cfg["title_boost"] = value
+        except (TypeError, ValueError):
+            pass
+        try:
+            value = float(rank.get("trust_boost", cfg["trust_boost"]))
+            if value >= 0:
+                cfg["trust_boost"] = value
+        except (TypeError, ValueError):
+            pass
+        cfg["trust"] = [str(item).strip().lower()
+                        for item in (rank.get("trust") or []) if str(item).strip()]
+    else:
+        cfg["trust"] = sorted(_trusted())
+    return cfg
 
 
 def _snippet(body: str, query: str, width: int = 240) -> str:
@@ -1127,8 +1379,23 @@ def _snippet(body: str, query: str, width: int = 240) -> str:
 
 def local_search(query: str, k: int = 8, freshness: str | None = None,
                  path: str | Path | None = None, *, lang: str | None = None,
-                 pack: str | None = None) -> list[dict]:
-    """查本地索引：bm25 ＋ 标题命中 ＋ 新鲜度 ＋ 域可信度。空索引明确报错。
+                 pack: str | None = None, rank: dict | None = None) -> list[dict]:
+    """查本地索引；排序参数来自 `rank{}`（批 49 接线）。
+
+    打分（越大越好，全在候选池 `max(k*5,20)` 内算）：
+
+        bm25_norm = (raw - min) / (max - min)         raw = -bm25()
+                     全部相等时取 1.0                  （bm25() 是负值：越负越好）
+        title_hit = Σ(命中标题的词权重) / Σ(正权词权重)
+        coverage  = Σ(命中标题或正文的词权重) / Σ(正权词权重)
+        freshness = exp(-age_days / half_life_days)   age 取 docs.fetched_at
+        trust_hit = 1 当域名命中 rank.trust（host==项 或 .项 结尾），否则 0
+
+        score = bm25_norm + 1.0*coverage + title_boost*title_hit
+                + trust_boost*trust_hit + 1.0*freshness
+
+    标识符加权（查询侧 ×3）通过 `coverage`／`title_hit` 生效；停用词权重 0，
+    只从 MATCH 式里去掉，不改原 query 字符串。
 
     `lang`／`pack` 过滤在 SQL 层做（不取回来再筛）；`pack` 不给路径时按
     SIH_WEBINDEX_DIR/webindex-<pack>.sqlite 取卷。
@@ -1150,7 +1417,9 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         total = int(conn.execute("SELECT count(*) FROM docs").fetchone()[0])
         if total == 0:
             raise WebIndexError("local 索引为空：先跑 webindex add ... 再 crawl")
-        expr = _match_expr(query)
+        tokenizer = _fts_tokenizer(conn)
+        terms = _query_terms(query, tokenizer)
+        expr = _match_expr(query, tokenizer)
         sql = ("SELECT d.*, bm25(docs_fts) AS rank FROM docs_fts "
                "JOIN docs d ON d.id = docs_fts.doc_id "
                "WHERE docs_fts MATCH ?")
@@ -1170,16 +1439,28 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
     finally:
         conn.close()
     max_days = _freshness_days(freshness)
-    trusted = _trusted()
+    cfg = _rank_config(rank)
+    raw_scores = [-float(row["rank"] or 0.0) for row in rows]
+    lo = min(raw_scores) if raw_scores else 0.0
+    hi = max(raw_scores) if raw_scores else 0.0
     out: list[dict] = []
-    for row in rows:
+    for i, row in enumerate(rows):
         age = _age_days(row["fetched_at"])
         if max_days is not None and age > max_days:
             continue
-        base = -float(row["rank"] or 0.0)
-        fresh = math.exp(-age / 30.0)
-        trust = 0.2 if row["domain"] in trusted else 0.0
-        score = base + 0.5 * _title_hit(query, row["title"]) + 0.3 * fresh + trust
+        if hi > lo:
+            bm25_norm = (raw_scores[i] - lo) / (hi - lo)
+        else:
+            bm25_norm = 1.0
+        title_hit = _weighted_hit(terms, row["title"])
+        coverage = _weighted_hit(terms, f"{row['title']} {row['body']}")
+        fresh = math.exp(-age / float(cfg["half_life_days"]))
+        trust_hit = _trust_hit(row["domain"], cfg["trust"])
+        score = (bm25_norm
+                 + COVERAGE_BOOST * coverage
+                 + float(cfg["title_boost"]) * title_hit
+                 + (float(cfg["trust_boost"]) if trust_hit else 0.0)
+                 + fresh)
         item = {
             "title": row["title"],
             "url": row["url"],
@@ -1187,6 +1468,11 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
             # 12 位：跨包 z 归一看卷内相对差；4 位会把 bm25 的微小差值抹平
             # （FTS5 的 bm25 在卷内常在 1e-6 量级），抹平后 σ≈0 → 假 no_stats。
             "score": round(score, 12),
+            "bm25_norm": round(bm25_norm, 6),
+            "coverage": round(coverage, 6),
+            "title_hit": round(title_hit, 6),
+            "trust_hit": bool(trust_hit),
+            "freshness": round(fresh, 6),
             "published": row["published"],
             "fetched_at": row["fetched_at"],
             "sha16": row["content_sha16"],
@@ -1199,5 +1485,5 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         if "lang" in keys:
             item["lang"] = row["lang"]
         out.append(item)
-    out.sort(key=lambda item: item["score"], reverse=True)
+    out.sort(key=lambda item: (item["score"], item["url"]), reverse=True)
     return out[:k]
