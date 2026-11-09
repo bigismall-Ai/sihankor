@@ -1,0 +1,35 @@
+# 批 66 基础设施法源见证（BLOB-05 单一写径）：artifact 写入必过 blobstore。
+
+[[case]]
+id = "C-BLOB-05-a"
+fact = "BLOB-05"
+expected = true
+note = "a1 写 artifact，同一份内容 b1 也写进了 blobstore。"
+[case.domains]
+a = ["a1"]
+b = ["a1"]
+[[case.fn]]
+name = "artifact_written"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "blob_written"
+args = ["a1"]
+value = true
+
+[[case]]
+id = "C-BLOB-05-b"
+fact = "BLOB-05"
+expected = false
+note = "artifact 写了、blobstore 里却没有同一份内容：旁路出现。"
+[case.domains]
+a = ["a1"]
+b = ["a1"]
+[[case.fn]]
+name = "artifact_written"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "blob_written"
+args = ["a1"]
+value = false

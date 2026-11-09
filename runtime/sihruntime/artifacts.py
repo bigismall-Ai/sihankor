@@ -28,6 +28,17 @@
 留待项（本批不解决）：登记账与物件库同盘同权限，能改物件的人也能改登记账
 （与账本无密钥同源）。真正的外部锚只能是白名单整本账 sha256／仓的签名面
 （见 BATCH2B-IMPL §留待项）。
+
+批 66：所有留档过 blobstore（基础设施）
+--------------------------------------
+`put(obj)` 的规范 JSON 字节先落 `BlobStore`（库在 `<root>/.blobs/`），块键＝
+sha16(规范 JSON)，再把同一份字节镜像到老的 `<root>/<sha16>.json` 并登记 inode。
+镜像只为兼容批 2B 的老读法／旧目录工具（原文件永不由本层删除）；真实来源是
+blobstore。`get(ref)` 先读 blobstore，带 `.json` 的旧文件仍在时再核对镜像与
+inode 登记——字节不符或 inode 被换即拒（老负例照旧红）。blobstore 无此块时
+**只回退读老路径**，两处都没有即 `ArtifactError`（失败关闭，不返回空物件）。
+`migrate()` 把老 `*.json` 灌进 blobstore、原文件保留，返回条目增长账。
+对外引用形仍是 `artifact:<sha16>.json`／裸 sha16，账本旧引用一律可解析。
 """
 from __future__ import annotations
 
@@ -37,7 +48,12 @@ import json
 import os
 from pathlib import Path
 
+from . import blobstore
 from .canon import canonical_json, sha16
+
+BLOB_DIR = ".blobs"
+ARTIFACT_PREFIX = "artifact:"
+ARTIFACT_SUFFIX = ".json"
 
 # 库根下的 inode 登记账（append-only）。名字与法源侧 `context_assembler.INODE_LEDGER`
 # 逐字相同：同一个库根，两侧读写同一本账（字段名也照它）。
@@ -49,12 +65,56 @@ class ArtifactError(Exception):
 
 
 class Artifacts:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, blob_root: Path | None = None):
         self.root = Path(root)
+        # 批 66：基础设施库（每会话一个，落在物件库根下的 .blobs/）。
+        self._blob_root = Path(blob_root) if blob_root is not None else self.root / BLOB_DIR
+        self._blobs: blobstore.BlobStore | None = None
         # 最近一次 get 走了「未登记老物件补登记」这条路的留痕（批 2B）。
         self.last_legacy = False
         # 本实例上所有 legacy 补登记的 relative_path（append-only，内存面）。
         self.legacy_hits: list[str] = []
+
+    # ---- blobstore 接入（批 66）----
+    @property
+    def blobs(self) -> blobstore.BlobStore:
+        """本物件库的 blobstore；首次访问才开 SQLite（旧只读库不白付建库钱）。"""
+        if self._blobs is None:
+            self._blobs = blobstore.BlobStore(self._blob_root)
+        return self._blobs
+
+    @property
+    def store(self) -> blobstore.BlobStore:
+        """`blobs` 的别名，给人／测试一眼看出「留档过它」。"""
+        return self.blobs
+
+    def close(self) -> None:
+        if self._blobs is not None:
+            self._blobs.close()
+            self._blobs = None
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:  # noqa: BLE001 — 解释器收尾／临时目录已删时不吵
+            pass
+
+    @staticmethod
+    def _digest_of(ref) -> str:
+        """`artifact:<sha16>.json`／`<sha16>.json`／裸 sha16 → sha16；形状不合即拒。"""
+        raw = str(ref or "").strip()
+        if raw.startswith(ARTIFACT_PREFIX):
+            raw = raw[len(ARTIFACT_PREFIX):]
+        if raw.endswith(ARTIFACT_SUFFIX):
+            raw = raw[:-len(ARTIFACT_SUFFIX)]
+        if len(raw) != 16 or any(ch not in "0123456789abcdef" for ch in raw.lower()):
+            raise ArtifactError(f"物件引用形状不合：{ref!r}（要 artifact:<16 位十六进制>.json）")
+        return raw.lower()
+
+    @staticmethod
+    def ref(digest: str) -> str:
+        """规范外引形；账本与指针卡一律用这个形。"""
+        return f"{ARTIFACT_PREFIX}{digest}{ARTIFACT_SUFFIX}"
 
     # ---- inode 登记账（读／写）----
     @property
@@ -113,16 +173,25 @@ class Artifacts:
 
     # ---- 写 ----
     def put(self, obj) -> str:
-        """规范形入物件库，返回 sha16 摘要；落盘即登记（批 2B 契约一）。"""
+        """规范形先入 blobstore，再镜像老路径；返回 sha16 摘要（批 66／批 2B）。
+
+        单一写径：任何 artifact 写入都必须先过 `blobstore.put`。镜像文件只为兼容
+        老目录读法，真实来源是 blobstore；原文件不会被本层删除。
+        """
         body = canonical_json(obj)
         digest = sha16(body)
         path = self.root / f"{digest}.json"
         data = body.encode("utf-8")
+        # 老镜像若已被换成别的内容，先拒（不要在拒写前把新块塞进 blobstore）。
         if path.exists():
             current = path.read_bytes()
             if current != data:
-                # 内容寻址：文件名就是内容摘要。同名不同内容＝库里已经是别的东西。
                 raise ArtifactError(f"同名物件内容不符：{digest}（CTX-16：库已损坏或物件被换过，拒写）")
+        # BLOB-05：artifact 写入 ⇒ 必过 blobstore。同内容重复 put 是幂等命中。
+        rec = self.blobs.put(data, kind="artifact")
+        if rec["sha16"] != digest:  # 理论不可达：同一规范字节同一 sha16
+            raise ArtifactError(f"blobstore 返回的键不符：{digest} ≠ {rec['sha16']}")
+        if path.exists():
             self._ensure_registered(path.name, path, data)
             return digest
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -162,27 +231,98 @@ class Artifacts:
 
     # ---- 读 ----
     def get(self, digest: str, meta: dict | None = None):
-        """取件：内容寻址重算＋(dev, ino, sha256) 对登记（批 2B 契约二）。
+        """取件：先读 blobstore，老路径仍可回退；内容寻址重算＋inode 对登记。
 
-        `meta` 可传一个 dict：返回时写上 `{"legacy": True/False}`——未登记老物件
-        补登记那一次为真（契约要求的「返回体标记」；不改动返回的 obj 本身，
-        否则内容寻址会被污染）。
+        批 66：新物件真实来源是 blobstore。老 `*.json` 目录文件还在时照批 2B
+        核对镜像字节与 `(dev, ino, sha256)` 登记（篡改／换 inode 仍红）；只有
+        老文件、blobstore 无此块时走回退读老路径（未登记则补登记一次）。
+        `meta` 返回时写 `{"legacy": True/False}`，不改动返回的 obj 本身。
         """
-        path = self.root / f"{digest}.json"
-        if not path.exists():
-            raise ArtifactError(f"物件不存在：{digest}")
-        try:
-            data = path.read_bytes()
-        except OSError as exc:
-            raise ArtifactError(f"物件读不了：{digest}（{exc}）") from exc
+        digest = self._digest_of(digest)
+        path = self.root / f"{digest}{ARTIFACT_SUFFIX}"
+        from_blob = self.blobs.has(digest)
+        data: bytes | None = None
+        if from_blob:
+            try:
+                data = self.blobs.get(digest)
+            except blobstore.BlobStoreError as exc:
+                raise ArtifactError(f"blobstore 取块失败：{digest}（{exc}；失败关闭）") from exc
+        if path.exists():
+            try:
+                mirror = path.read_bytes()
+            except OSError as exc:
+                raise ArtifactError(f"物件读不了：{digest}（{exc}）") from exc
+            if data is not None and mirror != data:
+                raise ArtifactError(
+                    f"老镜像与 blobstore 块不符：{digest}（镜像被换过，拒读）")
+            data = mirror if data is None else data
+        elif data is not None:
+            # 已登记的 artifact 镜像被删＝留档面被拆了一块，失败关闭（老负例照旧红）。
+            # 未经本层登记、只直接灌进 blobstore 的块仍可按块读（无镜像承诺）。
+            if self._load_ledger().get(f"{digest}{ARTIFACT_SUFFIX}") is not None:
+                raise ArtifactError(
+                    f"物件镜像缺失：{digest}{ARTIFACT_SUFFIX}（blobstore 有块但登记面已承诺镜像，拒读）")
+        if data is None:
+            raise ArtifactError(f"物件不存在：{digest}（blobstore 无块，老路径也无文件）")
         try:
             obj = json.loads(data.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ArtifactError(f"物件不是 JSON：{digest}（{exc}）") from exc
         if sha16(canonical_json(obj)) != digest:
             raise ArtifactError(f"物件哈希不符：{digest}")
-        self._check_registration(path.name, path, data, meta)
+        if path.exists():
+            self._check_registration(path.name, path, data, meta)
+        elif meta is not None:
+            meta["legacy"] = False
         return obj
+
+    # ---- 迁移（批 66）----
+    def migrate(self) -> dict:
+        """把老 `<root>/*.json` 灌进 blobstore；原文件保留不删（可重复跑）。
+
+        只收规范形且文件名与内容摘要对得上的文件；坏件记进 `bad`，不静默算迁移。
+        返回 `{scanned, migrated, already, bad, entries_before, entries_after}`。
+        """
+        before = self.blobs.stats()["entries"]
+        scanned = migrated = already = 0
+        bad: list[dict] = []
+        if not self.root.is_dir():
+            return {"scanned": 0, "migrated": 0, "already": 0, "bad": [],
+                    "entries_before": before, "entries_after": before}
+        for path in sorted(self.root.glob(f"*{ARTIFACT_SUFFIX}")):
+            if not path.is_file():
+                continue
+            scanned += 1
+            digest = path.stem
+            try:
+                data = path.read_bytes()
+                obj = json.loads(data.decode("utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                bad.append({"path": path.name, "reason": f"读不了或不是 JSON：{exc}"})
+                continue
+            body = canonical_json(obj)
+            if sha16(body) != digest:
+                bad.append({"path": path.name, "reason": "文件名与内容摘要不符"})
+                continue
+            blob = body.encode("utf-8")
+            if data != blob:
+                bad.append({"path": path.name, "reason": "老文件不是规范形"})
+                continue
+            existed = self.blobs.has(digest)
+            self.blobs.put(blob, kind="artifact")
+            # 迁移即登记：老文件保留，登记账与新写同口径（不再补 legacy）。
+            try:
+                self._ensure_registered(path.name, path, data)
+            except ArtifactError as exc:
+                bad.append({"path": path.name, "reason": f"inode 登记失败：{exc}"})
+                continue
+            if existed:
+                already += 1
+            else:
+                migrated += 1
+        return {"scanned": scanned, "migrated": migrated, "already": already,
+                "bad": bad, "entries_before": before,
+                "entries_after": self.blobs.stats()["entries"]}
 
     def _check_registration(self, rel: str, path: Path, data: bytes,
                             meta: dict | None = None) -> None:

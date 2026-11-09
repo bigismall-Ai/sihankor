@@ -1188,3 +1188,43 @@ terms = ["代理", "版本"]
 disposition = "derived"
 derived_to = ["AGT-16"]
 note = "出处：批 24 法层（纪元分表，案源 E-LAW-DRAFT.toml）；纪元构造与锁表自证见 py/witness/AGT-16.toml。"
+
+[[claim]]
+id = "M-170"
+text = "存进去再取出来，必须逐字节还是原来那份。"
+terms = []
+disposition = "derived"
+derived_to = ["BLOB-01"]
+note = "出处：批 66 基础设施法层（BLOB-01 往返恒等）；代码契约 runtime/sihruntime/blobstore.py，见证 py/witness/BLOB-01.toml。"
+
+[[claim]]
+id = "M-171"
+text = "同一内容只有一个地址，不同内容不会共用一个地址。"
+terms = []
+disposition = "derived"
+derived_to = ["BLOB-02"]
+note = "出处：批 66（BLOB-02 内容寻址）；碰撞按密码学假设，sha16 撞车但全宽 sha256 不同即拒，见 py/witness/BLOB-02.toml。"
+
+[[claim]]
+id = "M-172"
+text = "已存地址的内容不可改：同内容重复写是空操作，不同内容写同一地址必须拒绝。"
+terms = []
+disposition = "derived"
+derived_to = ["BLOB-03"]
+note = "出处：批 66（BLOB-03 不可变）；失败语义与见证见 py/witness/BLOB-03.toml。"
+
+[[claim]]
+id = "M-173"
+text = "回收只删无引用的块，而且每删一块都要留下地址、字节数、原因、查过的引用数四格账。"
+terms = []
+disposition = "derived"
+derived_to = ["BLOB-04"]
+note = "出处：批 66（BLOB-04 回收可审）；设备面 collect()／gc_log，见证 py/witness/BLOB-04.toml。"
+
+[[claim]]
+id = "M-174"
+text = "物件库的每次写入都必须先经过 blobstore，没有第二条旁路。"
+terms = []
+disposition = "derived"
+derived_to = ["BLOB-05"]
+note = "出处：批 66（BLOB-05 单一写径）；artifacts.put 先 blobstore.put 再镜像，见证 py/witness/BLOB-05.toml。"

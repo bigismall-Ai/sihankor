@@ -1,0 +1,46 @@
+# 共享压缩存储（blobstore）：基础设施不变量
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+# 本件按 2026-11-09 实施批 66 入册；状态 alpha／人签待签。
+# 契约位置 runtime/sihruntime/blobstore.py；登记 runtime/agents/infra.toml。
+# 这是基础设施法源，不是模型可见工具：不挂 devices.PLATES、不进工具路由。
+
+[model]
+name = "blobstore"
+status = "alpha"
+signoff = "人签待签"
+
+[[formula]]
+fact_id = "BLOB-01"
+semantic_label = "往返恒等"
+expression = "∀ b . get(put(b)) = b"
+gloss = "存进去再取出来必须逐字节还是原来那份；压缩／字典都不许改一个字节。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "BLOB-02"
+semantic_label = "内容寻址"
+expression = "∀ b1 . ∀ b2 . (put(b1) = put(b2) ⟺ b1 = b2)"
+gloss = "同一内容只有一个地址，不同内容不会共用一个地址（碰撞按密码学假设）。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "BLOB-03"
+semantic_label = "不可变（重复写幂等，异内容拒）"
+expression = "∀ i . ∀ b . ∀ c . (blob_stored(i, b) ∧ c = b → unchanged(write_at(i, c))) ∧ (blob_stored(i, b) ∧ c ≠ b → reject(write_at(i, c)))"
+gloss = "已存地址的内容不可改：同内容重复写＝空操作，不同内容写同一地址＝拒绝。"
+axiom_context = ["AX-HASH", "AX-APPEND"]
+
+[[formula]]
+fact_id = "BLOB-04"
+semantic_label = "回收可审"
+expression = "∀ i . collected(i) → (¬referenced(i) ∧ ∃ r . r ∈ GC ∧ r = (i, bytes_of(i), reason_of(i), refs_checked_of(i)))"
+gloss = "回收只删无引用的块，而且每删一块都要留下（地址、字节数、原因、查过的引用数）四格账。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "BLOB-05"
+semantic_label = "单一写径（artifact 写入必过 blobstore）"
+expression = "∀ a . artifact_written(a) → ∃ b . blob_written(b) ∧ a = b"
+gloss = "物件库的每次写入都必须先经过 blobstore，没有第二条旁路。"
+derived_from = ["BLOB-01", "BLOB-02"]
+axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]

@@ -1,4 +1,4 @@
-<!-- source: ledger@d191b76d05376904 -->
+<!-- source: ledger@f899df0d8a76b0e2 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -34,6 +34,11 @@
 - AUD-07｜跑两遍一个样｜alpha_normalized｜`idempotent(x) ⟺ after(x, x) = x`｜人话：连跑两遍跟跑一遍一个样。｜公理：AX-CANON-SUBSET｜回指：←M-039
 - AUD-08｜审一次｜alpha_normalized｜`audit.run(x) ⟺ readonly(x) ∧ idempotent(x)`｜人话：审一次就是只看不改且再跑照旧。｜公理：AX-PAIRING｜回指：←M-040
 - AUD-10｜跑过｜alpha_normalized｜`witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L`｜人话：账本里有过它流出的那一步。｜公理：AX-PAIRING｜回指：←M-028
+- BLOB-01｜往返恒等｜alpha_normalized｜`∀ b . get(put(b)) = b`｜人话：存进去再取出来必须逐字节还是原来那份；压缩／字典都不许改一个字节。｜公理：AX-HASH｜回指：←M-170
+- BLOB-02｜内容寻址｜alpha_normalized｜`∀ b1 . ∀ b2 . (put(b1) = put(b2) ⟺ b1 = b2)`｜人话：同一内容只有一个地址，不同内容不会共用一个地址（碰撞按密码学假设）。｜公理：AX-HASH｜回指：←M-171
+- BLOB-03｜不可变（重复写幂等，异内容拒）｜alpha_normalized｜`∀ i . ∀ b . ∀ c . (blob_stored(i, b) ∧ c = b → unchanged(write_at(i, c))) ∧ (blob_stored(i, b) ∧ c ≠ b → reject(write_at(i, c)))`｜人话：已存地址的内容不可改：同内容重复写＝空操作，不同内容写同一地址＝拒绝。｜公理：AX-HASH、AX-APPEND｜回指：←M-172
+- BLOB-04｜回收可审｜alpha_normalized｜`∀ i . collected(i) → (¬referenced(i) ∧ ∃ r . r ∈ GC ∧ r = (i, bytes_of(i), reason_of(i), refs_checked_of(i)))`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-173
+- BLOB-05｜单一写径（artifact 写入必过 blobstore）｜alpha_normalized｜`∀ a . artifact_written(a) → ∃ b . blob_written(b) ∧ a = b`｜人话：物件库的每次写入都必须先经过 blobstore，没有第二条旁路。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-174
 - CTX-01｜上下文分节装配｜alpha_normalized｜`ctx(a, t) = assemble(sections(a, t))`｜人话：上下文由选中的小节装配而成。｜公理：AX-CANON-SUBSET｜回指：←M-104
 - CTX-02｜预算不越（预算住章程）｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a)`｜人话：上下文不能超过代理的 token 预算。｜公理：AX-CANON-SUBSET｜回指：←M-105
 - CTX-03｜丢弃留痕｜alpha_normalized｜`dropped(s, t) → logged(s)`｜人话：被丢弃的小节必须留痕，不许静默截断。｜公理：AX-APPEND｜回指：←M-106

@@ -50,12 +50,16 @@ anchor.theta	predicate	1	1
 anchor.untrusted	predicate	1	1	
 anchor.verdict	function	1	6	
 arg	function	1	1	
+artifact_written	predicate	1	1	
 assemble	function	1	1	
 audit.run	predicate	1	2	AUD-08
 audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	3	NPL-12
+blob_stored	predicate	2	2	
+blob_written	predicate	1	1	
 bridge	predicate	2	2	ONT-21
 budget	function	1	4	
+bytes_of	function	1	1	
 cancelled	predicate	1	2	
 canon	function	1	8	
 canonical	function	1	1	
@@ -65,6 +69,7 @@ child	predicate	2	1
 closed.test	predicate	1	4	TID-05
 closure	function	2	5	
 coexist	predicate	2	2	NPL-08
+collected	predicate	1	1	
 commit	function	1	1	
 committed	predicate	1	1	
 comp	predicate	1	1	ONT-10
@@ -121,6 +126,7 @@ form.of	function	1	2
 full	function	1	1	
 gate	function	1	6	
 gateway	function	1	1	
+get	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
 hash	function	1	18	
@@ -218,16 +224,20 @@ project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01
 pure	predicate	1	3	THM-04
 push_tool	predicate	1	1	
+put	function	1	3	
 query	predicate	2	1	
 read	function	1	2	
 read_span	predicate	3	1	
 readonly	predicate	1	3	AUD-06
+reason_of	function	1	1	
 rec	function	1	2	
 recompute	function	1	2	
 recorded	predicate	3	1	
 ref	function	1	2	
+referenced	predicate	1	1	
 refs	function	1	2	
-reject	predicate	1	2	GRA-12
+refs_checked_of	function	1	1	
+reject	predicate	1	3	GRA-12
 repo.commit	predicate	1	1	
 report	function	1	2	
 resolvable	predicate	1	5	RT-09
@@ -272,6 +282,7 @@ tree	function	1	1
 turn	predicate	2	1	
 turns	function	1	1	
 unc	function	1	2	
+unchanged	predicate	1	1	
 unit_budget	function	1	2	
 untrusted	predicate	1	1	
 verdict	function	1	1	
@@ -279,3 +290,4 @@ verifier	function	1	1
 view	function	1	1	
 wave	predicate	2	1	TID-02
 witnessed	predicate	1	3	AUD-10
+write_at	function	2	2	

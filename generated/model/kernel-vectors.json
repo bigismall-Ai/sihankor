@@ -3293,6 +3293,86 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "blobstore",
+   "canon": "∀ q0 . get(put(q0)) = q0",
+   "canon_free": "∀ q0 . get(put(q0)) = q0",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . get(put(q0)) = q0|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "∀ b . get(put(b)) = b",
+   "fact_id": "BLOB-01",
+   "identity": "si:f4a795d02a337129",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "blobstore",
+   "canon": "∀ q0 . ∀ q1 . (put(q0) = put(q1)) ⟺ (q0 = q1)",
+   "canon_free": "∀ q0 . ∀ q1 . (put(q0) = put(q1)) ⟺ (q0 = q1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . (put(q0) = put(q1)) ⟺ (q0 = q1)|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "∀ b1 . ∀ b2 . (put(b1) = put(b2) ⟺ b1 = b2)",
+   "fact_id": "BLOB-02",
+   "identity": "si:16a986d788c240d1",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "blobstore",
+   "canon": "∀ q0 . ∀ q1 . ∀ q2 . ((blob_stored(q0, q1) ∧ (q2 = q1)) → unchanged(write_at(q0, q2))) ∧ ((blob_stored(q0, q1) ∧ (q2 ≠ q1)) → reject(write_at(q0, q2)))",
+   "canon_free": "∀ q0 . ∀ q1 . ∀ q2 . ((blob_stored(q0, q1) ∧ (q2 = q1)) → unchanged(write_at(q0, q2))) ∧ ((blob_stored(q0, q1) ∧ (q2 ≠ q1)) → reject(write_at(q0, q2)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . ∀ q2 . ((blob_stored(q0, q1) ∧ (q2 = q1)) → unchanged(write_at(q0, q2))) ∧ ((blob_stored(q0, q1) ∧ (q2 ≠ q1)) → reject(write_at(q0, q2)))|5252bdfd5ae48665",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "∀ i . ∀ b . ∀ c . (blob_stored(i, b) ∧ c = b → unchanged(write_at(i, c))) ∧ (blob_stored(i, b) ∧ c ≠ b → reject(write_at(i, c)))",
+   "fact_id": "BLOB-03",
+   "identity": "si:70d18c74793a2532",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "blobstore",
+   "canon": "∀ q0 . collected(q0) → ((¬referenced(q0)) ∧ (∃ q1 . (q1 ∈ GC) ∧ (q1 = (q0, bytes_of(q0), reason_of(q0), refs_checked_of(q0)))))",
+   "canon_free": "∀ q0 . collected(q0) → ((¬referenced(q0)) ∧ (∃ q1 . (q1 ∈ qfv0) ∧ (q1 = (q0, bytes_of(q0), reason_of(q0), refs_checked_of(q0)))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . collected(q0) → ((¬referenced(q0)) ∧ (∃ q1 . (q1 ∈ GC) ∧ (q1 = (q0, bytes_of(q0), reason_of(q0), refs_checked_of(q0)))))|e96da0109dbe5a36",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "∀ i . collected(i) → (¬referenced(i) ∧ ∃ r . r ∈ GC ∧ r = (i, bytes_of(i), reason_of(i), refs_checked_of(i)))",
+   "fact_id": "BLOB-04",
+   "identity": "si:fe4a77a83a5acf30",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "blobstore",
+   "canon": "∀ q0 . artifact_written(q0) → (∃ q1 . blob_written(q1) ∧ (q0 = q1))",
+   "canon_free": "∀ q0 . artifact_written(q0) → (∃ q1 . blob_written(q1) ∧ (q0 = q1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . artifact_written(q0) → (∃ q1 . blob_written(q1) ∧ (q0 = q1))|d3fd326b745ca946|si:16a986d788c240d1|si:f4a795d02a337129",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "derived": [
+    "BLOB-01",
+    "BLOB-02"
+   ],
+   "expression": "∀ a . artifact_written(a) → ∃ b . blob_written(b) ∧ a = b",
+   "fact_id": "BLOB-05",
+   "identity": "si:59201b4d4d6aa819",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "context",
    "canon": "ctx(a, t) = assemble(sections(a, t))",
    "canon_free": "ctx(qfv0, qfv1) = assemble(sections(qfv0, qfv1))",
@@ -5524,7 +5604,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 160,
+  "formulas": 165,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

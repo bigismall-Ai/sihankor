@@ -1,0 +1,94 @@
+# 批 66 基础设施法源见证（BLOB-04 回收可审）：只删无引用＋四格账。
+
+[[case]]
+id = "C-BLOB-04-a"
+fact = "BLOB-04"
+expected = true
+note = "i1 无引用，回收记录四格对得上。"
+[case.domains]
+i = ["i1"]
+r = [["i1", "100", "unreferenced", ["ref-a"]]]
+[case.assign]
+GC = [["i1", "100", "unreferenced", ["ref-a"]]]
+[[case.fn]]
+name = "collected"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "referenced"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "bytes_of"
+args = ["i1"]
+value = "100"
+[[case.fn]]
+name = "reason_of"
+args = ["i1"]
+value = "unreferenced"
+[[case.fn]]
+name = "refs_checked_of"
+args = ["i1"]
+value = ["ref-a"]
+
+[[case]]
+id = "C-BLOB-04-b"
+fact = "BLOB-04"
+expected = false
+note = "i1 还有引用却被回收：只删无引用这条破。"
+[case.domains]
+i = ["i1"]
+r = [["i1", "100", "unreferenced", ["ref-a"]]]
+[case.assign]
+GC = [["i1", "100", "unreferenced", ["ref-a"]]]
+[[case.fn]]
+name = "collected"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "referenced"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "bytes_of"
+args = ["i1"]
+value = "100"
+[[case.fn]]
+name = "reason_of"
+args = ["i1"]
+value = "unreferenced"
+[[case.fn]]
+name = "refs_checked_of"
+args = ["i1"]
+value = ["ref-a"]
+
+[[case]]
+id = "C-BLOB-04-c"
+fact = "BLOB-04"
+expected = false
+note = "回收了却没有四格账（GC 空）：不可审。"
+[case.domains]
+i = ["i1"]
+r = []
+[case.assign]
+GC = []
+[[case.fn]]
+name = "collected"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "referenced"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "bytes_of"
+args = ["i1"]
+value = "100"
+[[case.fn]]
+name = "reason_of"
+args = ["i1"]
+value = "unreferenced"
+[[case.fn]]
+name = "refs_checked_of"
+args = ["i1"]
+value = ["ref-a"]

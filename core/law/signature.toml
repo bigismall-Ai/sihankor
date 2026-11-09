@@ -3366,3 +3366,135 @@ role = "primitive"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "artifact_written"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "blob_stored"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-03）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "blob_written"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "bytes_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-04 回收记录字节数）。"
+
+[[symbol]]
+name = "collected"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "get"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-01 取块）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "put"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-01／02 写块）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "reason_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-04 回收原因）。"
+
+[[symbol]]
+name = "referenced"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "refs_checked_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-04 查过的引用数）。"
+
+[[symbol]]
+name = "write_at"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-03 对已存地址的写尝试）。"
+
+[[symbol]]
+name = "unchanged"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-03 同内容重复写不改内容）；无左侧出现位（原始符号，定义候裁）。"

@@ -1,0 +1,33 @@
+# 批 66 基础设施法源见证（BLOB-01 往返恒等）：一正一反。
+
+[[case]]
+id = "C-BLOB-01-a"
+fact = "BLOB-01"
+expected = true
+note = "存 b1 得到 i1，取 i1 逐字节回到 b1。"
+[case.domains]
+b = ["b1"]
+[[case.fn]]
+name = "put"
+args = ["b1"]
+value = "i1"
+[[case.fn]]
+name = "get"
+args = ["i1"]
+value = "b1"
+
+[[case]]
+id = "C-BLOB-01-b"
+fact = "BLOB-01"
+expected = false
+note = "取回来变成了 b2：压缩／字典改了字节，整条不成立。"
+[case.domains]
+b = ["b1"]
+[[case.fn]]
+name = "put"
+args = ["b1"]
+value = "i1"
+[[case.fn]]
+name = "get"
+args = ["i1"]
+value = "b2"

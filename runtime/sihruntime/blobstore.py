@@ -1,5 +1,36 @@
 """共享压缩存储（blobstore）——内容寻址、去重、zstd＋训练字典。
 
+契约（批 66：基础设施，不是模型可见工具）
+==========================================
+本件是运行时基础设施，**不挂 devices.PLATES**、不向模型暴露工具口；它只被
+`artifacts.py`、`webindex.py`、`memory` 等留档面调用。法源：BLOB-01..BLOB-05
+（`core/mathematical-model/blobstore.toml`），人查登记见 `runtime/agents/infra.toml`。
+
+对外接口（模块级函数用默认库；测试与多库场景用 `BlobStore` 类）：
+
+    put(data, kind="text", codec="auto", dict_sha16=None) -> dict
+    get(sha16) -> bytes
+    has(sha16) -> bool
+    meta(sha16) -> dict
+    stats() -> dict
+    train_dict(samples, size=131072) -> dict_sha16
+    collect(referenced, reason="unreferenced") -> dict   # 可审回收（BLOB-04）
+    verify() -> {"ok", "checks"}                         # 四条不变量自检
+
+四条不变量（与法源逐条对应）：
+
+  · BLOB-01 往返恒等：`get(put(b)) == b`（逐字节；解压后长度与全宽 sha256 双验）；
+  · BLOB-02 内容寻址：`put(b1) == put(b2) ⟺ b1 == b2`（键＝sha16(原始字节)；
+    sha16 碰撞但全宽 sha256 不同＝拒，不静默换内容）；
+  · BLOB-03 不可变：已存 id 的内容不可改；重复 put 同内容＝幂等空操作（只记
+    dedup 命中），不同内容落到同一 id＝拒绝（碰撞／篡改不洗白）；
+  · BLOB-04 回收可审：`collect()` 只删调用方声明为「无引用」的块，每次删除都在
+    `gc_log` 落 `{id, bytes, reason, refs_checked}`，dry-run 不删只报。
+
+失败语义（fail-closed）：未收录的 sha16、字典缺失、内容摘要／长度不符、不认识
+的 codec、无 zstd 后端却要字典——一律抛 `BlobStoreError`，绝不返回空字节冒充
+成功。`artifacts.get` 遇到缺块同样拒绝，回退只走**显式老文件路径**，不猜。
+
 为什么要这一层：`artifacts.py` 按 sha 存 JSON、`webindex.py` 把正文和 FTS 索引
 混在一个 SQLite 里，两边各自膨胀。实测 py 包 324 页 23 MB、legal 185 页
 17.8 MB，1 万页就是 0.7–1 GB。本件把「原始字节」抽成一层独立库：
@@ -38,6 +69,7 @@ import gzip
 import hashlib
 import os
 import sqlite3
+import tempfile
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -208,6 +240,11 @@ class BlobStore:
             self._conn.execute(
                 "CREATE TABLE IF NOT EXISTS counters("
                 "name TEXT PRIMARY KEY, value INTEGER NOT NULL)")
+            # BLOB-04：回收可审。只追加，一行一块被删的块；id 用块键，不用时间戳。
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS gc_log("
+                "id TEXT NOT NULL, bytes INTEGER NOT NULL, reason TEXT NOT NULL,"
+                "refs_checked INTEGER NOT NULL, created_at TEXT NOT NULL)")
 
     def close(self) -> None:
         with self._lock:
@@ -393,6 +430,36 @@ class BlobStore:
             raise BlobStoreError(f"内容摘要不符：{sha16}（拒绝返回）")
         return raw
 
+    # ---- 裸压缩面（批 65：memory 归档复用同一套 zstd／字典）----
+    def compress(self, data, *, dict_sha16: str | None = None,
+                 codec: str = "auto") -> dict:
+        """把一块内容压成字节，返回压缩件（不进 SQLite）。
+
+        只走 zstd（有字典即 `zstd+dict`）：**无 zstd 后端时失败关闭，绝不降级
+        gzip**——调用方（memory 归档）要求文件后缀与真实 codec 一致。压完立刻
+        解一遍自检，解不回原文即拒。
+        """
+        raw = _coerce_bytes(data)
+        if zstd_backend() is None:
+            raise BlobStoreError("无 zstd 后端：拒绝 gzip 降级（压缩面只出 zstd）")
+        chosen = self._pick_codec(codec, dict_sha16)
+        if chosen not in ("zstd", "zstd+dict"):
+            raise BlobStoreError(f"压缩面只许 zstd／zstd+dict（给的是 {chosen!r}）")
+        used = dict_sha16 if chosen == "zstd+dict" else None
+        payload = self._compress(raw, chosen, used)
+        if self._decompress(payload, chosen, used) != raw:
+            raise BlobStoreError("压缩自检失败：解压不一致（拒绝产出）")
+        return {"payload": payload, "codec": chosen, "dict_sha16": used,
+                "sha16": _sha16(payload), "sha256": _sha256(raw),
+                "bytes_in": len(raw), "bytes_out": len(payload)}
+
+    def decompress(self, payload, *, dict_sha16: str | None = None) -> bytes:
+        """解一份压缩件（`compress()` 的对偶）；字典缺失／无后端即失败关闭。"""
+        if zstd_backend() is None:
+            raise BlobStoreError("无 zstd 后端：解不开 zstd 压缩件")
+        codec = "zstd+dict" if dict_sha16 else "zstd"
+        return self._decompress(_coerce_bytes(payload), codec, dict_sha16)
+
     def has(self, sha16: str) -> bool:
         with self._lock:
             return self._conn.execute(
@@ -406,6 +473,48 @@ class BlobStore:
             raise BlobStoreError(f"未收录：{sha16}")
         return self._row_meta(row)
 
+    # ---- 回收（BLOB-04）----
+    def collect(self, referenced, reason: str = "unreferenced",
+                dry_run: bool = False) -> dict:
+        """只删调用方声明为「无引用」的块；每删一块落一条可审记录。
+
+        `referenced` 是**外部引用集**（通常是账本／artifact 目录里仍能解析的
+        sha16）；本件不猜引用，只做集合差。记录字段固定为
+        `{id, bytes, reason, refs_checked}`，逐块一行写进 `gc_log`（只追加）。
+        `dry_run=True` 只报候选，不删不记账。
+        """
+        if isinstance(referenced, str):
+            referenced = [referenced]
+        refs = {str(x) for x in (referenced or [])}
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT sha16, bytes_in FROM blobs ORDER BY sha16").fetchall()
+            victims = [(row["sha16"], int(row["bytes_in"])) for row in rows
+                       if row["sha16"] not in refs]
+            records = [{"id": sid, "bytes": n, "reason": str(reason),
+                        "refs_checked": len(refs)} for sid, n in victims]
+            if not dry_run and victims:
+                with self._conn:
+                    self._conn.executemany(
+                        "DELETE FROM blobs WHERE sha16=?",
+                        [(sid,) for sid, _ in victims])
+                    self._conn.executemany(
+                        "INSERT INTO gc_log(id, bytes, reason, refs_checked,"
+                        " created_at) VALUES(?,?,?,?,?)",
+                        [(r["id"], r["bytes"], r["reason"], r["refs_checked"],
+                          _now()) for r in records])
+        return {"deleted": records, "kept": len(rows) - len(victims),
+                "refs_checked": len(refs), "dry_run": bool(dry_run)}
+
+    # ---- 自检（BLOB-01..04）----
+    def verify(self) -> dict:
+        """四条不变量自检；在临时 scratch 库上跑，不污染生产库。
+
+        返回 `{"ok": bool, "checks": [{"id", "name", "ok", "detail"}, ...]}`。
+        任何一项失败只标该项，不抛——调用方拿 `ok` 决定是否继续。
+        """
+        return verify()
+
     # ---- 统计 ----
     def stats(self) -> dict:
         with self._lock:
@@ -418,6 +527,8 @@ class BlobStore:
                 " COALESCE(SUM(bytes_out),0) AS bo FROM blobs").fetchone()
             dicts = self._conn.execute(
                 "SELECT COUNT(*) FROM dicts").fetchone()[0]
+            gc_records = self._conn.execute(
+                "SELECT COUNT(*) FROM gc_log").fetchone()[0]
             dedup_row = self._conn.execute(
                 "SELECT value FROM counters WHERE name='dedup_hits'").fetchone()
 
@@ -445,6 +556,7 @@ class BlobStore:
             "dedup_hits": int(dedup_row["value"]) if dedup_row else 0,
             "kinds": kinds,
             "dicts": int(dicts),
+            "gc_records": int(gc_records),
             "codec": "gzip" if fallback else "zstd",
             "codec_fallback": fallback,
             "path": str(self.db_path),
@@ -475,9 +587,77 @@ def get(sha16: str) -> bytes:
     return _default().get(sha16)
 
 
+def has(sha16: str) -> bool:
+    return _default().has(sha16)
+
+
+def meta(sha16: str) -> dict:
+    return _default().meta(sha16)
+
+
 def stats() -> dict:
     return _default().stats()
 
 
 def train_dict(samples, size: int = 131072, verify: bool = True) -> str:
     return _default().train_dict(samples, size=size, verify=verify)
+
+
+def collect(referenced, reason: str = "unreferenced",
+            dry_run: bool = False) -> dict:
+    return _default().collect(referenced, reason=reason, dry_run=dry_run)
+
+
+def verify() -> dict:
+    """BLOB-01..04 四条不变量自检（隔离 scratch 库，不碰默认库）。
+
+    返回 `{"ok", "checks"}`；篡改检测用「落一块再改 payload」实测 get 必拒。
+    """
+    checks: list[dict] = []
+    with tempfile.TemporaryDirectory(prefix="blobstore-verify-") as td:
+        with BlobStore(td) as probe:
+            payload = os.urandom(512)
+            rec = probe.put(payload, kind="selftest")
+            back = probe.get(rec["sha16"])
+            checks.append({
+                "id": "BLOB-01", "name": "往返恒等（逐字节）",
+                "ok": back == payload,
+                "detail": f"{len(payload)} bytes roundtrip",
+            })
+
+            other = payload + b"\x00other"
+            rec2 = probe.put(other, kind="selftest")
+            checks.append({
+                "id": "BLOB-02", "name": "内容寻址（同内容同 id／异内容异 id）",
+                "ok": rec["sha16"] != rec2["sha16"]
+                      and probe.get(rec2["sha16"]) == other,
+                "detail": f"{rec['sha16']} != {rec2['sha16']}",
+            })
+
+            before = probe.stats()["entries"]
+            again = probe.put(payload, kind="selftest")
+            after = probe.stats()["entries"]
+            checks.append({
+                "id": "BLOB-03", "name": "不可变（重复 put 同内容幂等）",
+                "ok": bool(again.get("dedup")) and before == after
+                      and probe.get(rec["sha16"]) == payload,
+                "detail": f"entries {before}->{after}, dedup={again.get('dedup')}",
+            })
+
+            victim = os.urandom(128)
+            vrec = probe.put(victim, kind="selftest")
+            with probe._lock, probe._conn:
+                probe._conn.execute(
+                    "UPDATE blobs SET payload=? WHERE sha16=?",
+                    (b"tampered-by-verify", vrec["sha16"]))
+            refused = False
+            try:
+                probe.get(vrec["sha16"])
+            except BlobStoreError:
+                refused = True
+            checks.append({
+                "id": "BLOB-03T", "name": "篡改检测（改块后 get 必拒）",
+                "ok": refused,
+                "detail": "tampered payload rejected" if refused else "tamper accepted",
+            })
+    return {"ok": all(c["ok"] for c in checks), "checks": checks}

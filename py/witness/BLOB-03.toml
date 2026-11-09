@@ -1,0 +1,91 @@
+# 批 66 基础设施法源见证（BLOB-03 不可变）：同内容空操作／异内容拒。
+
+[[case]]
+id = "C-BLOB-03-a"
+fact = "BLOB-03"
+expected = true
+note = "i1 已存 b1：再写同一内容 b1 是空操作，写别的内容 c2 被拒。"
+[case.domains]
+i = ["i1"]
+b = ["b1"]
+c = ["b1", "c2"]
+[[case.fn]]
+name = "blob_stored"
+args = ["i1", "b1"]
+value = true
+[[case.fn]]
+name = "write_at"
+args = ["i1", "b1"]
+value = "w1"
+[[case.fn]]
+name = "write_at"
+args = ["i1", "c2"]
+value = "w2"
+[[case.fn]]
+name = "unchanged"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "unchanged"
+args = ["w2"]
+value = true
+[[case.fn]]
+name = "reject"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "reject"
+args = ["w2"]
+value = true
+
+[[case]]
+id = "C-BLOB-03-b"
+fact = "BLOB-03"
+expected = false
+note = "同内容重写居然改了地址内容（unchanged 为假）：不可变破。"
+[case.domains]
+i = ["i1"]
+b = ["b1"]
+c = ["b1"]
+[[case.fn]]
+name = "blob_stored"
+args = ["i1", "b1"]
+value = true
+[[case.fn]]
+name = "write_at"
+args = ["i1", "b1"]
+value = "w1"
+[[case.fn]]
+name = "unchanged"
+args = ["w1"]
+value = false
+[[case.fn]]
+name = "reject"
+args = ["w1"]
+value = true
+
+[[case]]
+id = "C-BLOB-03-c"
+fact = "BLOB-03"
+expected = false
+note = "不同内容写同一地址却被收下（reject 为假）：必须拒。"
+[case.domains]
+i = ["i1"]
+b = ["b1"]
+c = ["c2"]
+[[case.fn]]
+name = "blob_stored"
+args = ["i1", "b1"]
+value = true
+[[case.fn]]
+name = "write_at"
+args = ["i1", "c2"]
+value = "w2"
+[[case.fn]]
+name = "unchanged"
+args = ["w2"]
+value = true
+[[case.fn]]
+name = "reject"
+args = ["w2"]
+value = false

@@ -1,0 +1,32 @@
+# 基础设施登记（批 66）——给人查，不是模型工具面。
+#
+# blobstore 是运行时基础设施：不挂 devices.PLATES、不进工具路由、不进任务类别
+# 的工具表。它只被留档面（artifacts／webindex／memory）调用。法源是
+# core/mathematical-model/blobstore.toml（BLOB-01..05，状态 alpha，人签待签）。
+# 本件只登记「叫什么、哪版、契约在哪、代码在哪、谁在盯」，不重复法条正文。
+
+[infra.blobstore]
+name = "blobstore"
+version = "1.0.0-alpha"
+kind = "infrastructure"
+model_visible = false
+in_plates = false
+status = "alpha"
+signoff = "人签待签"
+law = "core/mathematical-model/blobstore.toml"
+contract = "runtime/sihruntime/blobstore.py::module-docstring"
+code = "runtime/sihruntime/blobstore.py"
+entrypoints = [
+  "put(data, kind=\"text\", codec=\"auto\", dict_sha16=None) -> dict",
+  "get(sha16) -> bytes",
+  "has(sha16) -> bool",
+  "meta(sha16) -> dict",
+  "stats() -> dict",
+  "train_dict(samples, size=131072) -> dict_sha16",
+  "collect(referenced, reason=\"unreferenced\", dry_run=False) -> dict",
+  "verify() -> {ok, checks}",
+]
+invariants = ["BLOB-01", "BLOB-02", "BLOB-03", "BLOB-04"]
+single_write_path = "BLOB-05"
+watch = "runtime/tests/test_ctx_batch66_blobinfra.py"
+note = "失败关闭：缺块／字典缺失／摘要不符一律抛 BlobStoreError；artifacts.get 缺块抛 ArtifactError，老文件只走显式回退。"

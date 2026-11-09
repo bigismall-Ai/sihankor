@@ -1,0 +1,35 @@
+# 批 66 基础设施法源见证（BLOB-02 内容寻址）：同内容同址／异内容异址。
+
+[[case]]
+id = "C-BLOB-02-a"
+fact = "BLOB-02"
+expected = true
+note = "b1、b2 是两个不同内容，各自有不同地址。"
+[case.domains]
+b1 = ["b1", "b2"]
+b2 = ["b1", "b2"]
+[[case.fn]]
+name = "put"
+args = ["b1"]
+value = "i1"
+[[case.fn]]
+name = "put"
+args = ["b2"]
+value = "i2"
+
+[[case]]
+id = "C-BLOB-02-b"
+fact = "BLOB-02"
+expected = false
+note = "不同内容被塞进同一个地址（碰撞被当成合法）：双向等价破一条。"
+[case.domains]
+b1 = ["b1", "b2"]
+b2 = ["b1", "b2"]
+[[case.fn]]
+name = "put"
+args = ["b1"]
+value = "i1"
+[[case.fn]]
+name = "put"
+args = ["b2"]
+value = "i1"
