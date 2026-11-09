@@ -257,17 +257,19 @@ TOOL_SCHEMAS = {
     "memory": {
         "description": "长期记忆（append-only）：read 检索（query 可选，k=10）、append 留存、"
                        "edit 追加新 revision、forget 追加墓碑、stats 看各 scope 统计、"
-                       "compact 按留存分数淘汰到每 scope 200 条。近重复（Jaccard≥0.8）"
-                       "自动合并为 edit；project scope 落工作区 .sih/memory.jsonl。",
+                       "compact 按留存分数淘汰到每 scope 200 条并把 WAL 压进 archive"
+                       "（zstd＋字典，不用 gzip）、verify 按压缩件 sha16 解压复核。"
+                       "近重复（Jaccard≥0.8）自动合并为 edit；project scope 落工作区 "
+                       ".sih/memory.jsonl（WAL；另有 snapshot 与 archive/）。",
         "parameters": {
             "type": "object",
             "properties": {
                 "action": {"type": "string",
                            "enum": ["read", "append", "edit", "forget",
-                                    "stats", "compact"]},
+                                    "stats", "compact", "verify"]},
                 "scope": {"type": "string",
                           "enum": ["agent", "project", "user"],
-                          "description": "agent＝跨项目代理经验；project＝本项目；user＝跨项目用户偏好"},
+                          "description": "agent＝跨项目代理经验；project＝本项目；user＝跨项目用户偏好；stats／verify 可省"},
                 "text": {"type": "string",
                          "description": "append 的正文；edit 的新版本；read 的检索词"},
                 "id": {"type": "string", "description": "edit／forget 的目标 id"},
@@ -278,8 +280,10 @@ TOOL_SCHEMAS = {
                                "description": "0–1，缺省 0.6"},
                 "reason": {"type": "string", "description": "forget 的原因"},
                 "k": {"type": "integer", "description": "read 返回条数，缺省 10"},
+                "archive": {"type": "string",
+                            "description": "verify 的压缩件 sha16（compact 回执里的 archive_sha16）"},
             },
-            "required": ["action", "scope"],
+            "required": ["action"],
         },
     },
     "declare_unknown": {

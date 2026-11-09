@@ -935,6 +935,16 @@ class Engine:
             ctx_binding = None
             if locator or test_evidence:
                 ctx_binding = self._ctx_binding(s, st, step, agent["id"], turn, seed)
+            # 批 65：记忆检索词＝任务文本＋最近一轮用户话（已答问题的最新回答，
+            # 账上现算；没有就只用任务）。只影响注入节，不写进模型请求的别处。
+            recent_user = ""
+            for ev in reversed(s.ledger.events):
+                if ev["type"] == "question.answered":
+                    recent_user = str(ev["payload"].get("answer") or "").strip()
+                    if recent_user:
+                        break
+            memory_query = "\n".join(
+                part for part in (str(st.get("task") or ""), recent_user) if part)
             if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                 try:
                     built = ctxmod.assemble_for_turn(
@@ -946,7 +956,8 @@ class Engine:
                         locators=locator, test_evidence=test_evidence,
                         ctx_binding=ctx_binding,
                         constraints=self.plans[st["plan"]].get("constraints"),
-                        share_overrides=self._ctx_shares(self.plans[st["plan"]]))
+                        share_overrides=self._ctx_shares(self.plans[st["plan"]]),
+                        memory_root=s.work, memory_query=memory_query)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
                     return
@@ -976,6 +987,9 @@ class Engine:
                     # 供 `sih replay-check` 重跑装配比对——只证请求可复现，不证输出可复现。
                     "plan_ref": built["plan_ref"], "plan_hash": built["plan_hash"],
                     **seal,
+                    # 批 65：命中的记忆 id 清单（无命中不写键，旧账面不漂移）。
+                    **({"memory_ids": built["memory_ids"]}
+                       if built.get("memory_ids") else {}),
                 })
                 response = gw.model_call(agent["id"], turn, provider, request,
                                          ctx=ctx_ev["payload"])

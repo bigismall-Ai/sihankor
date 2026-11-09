@@ -45,7 +45,9 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # 批 63：新增 worktree 三件与 symbol_search；固定请求不含它们，body 哈希
 # 仍逐字节不变，只有说明书指纹换版。
 # 批 64：新增 memory；同理，固定请求不含它，body 哈希不变，只有指纹换版。
-GOLDEN_RENDERER_VERSION = "bb867bc39fd48fae"
+# 批 65：memory 增 verify 动作与 archive 参数、compact 写明归档；固定请求不含
+# memory，body 哈希仍逐字节不变，只有说明书指纹换版。
+GOLDEN_RENDERER_VERSION = "1f0f43f541c3e8eb"
 
 FIXED_REQUEST = {
     "agent": "writer",

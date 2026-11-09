@@ -514,12 +514,15 @@ class Gateway:
             return {"query": result.get("query"), "kind": result.get("kind"),
                     "count": result.get("count"), "total": result.get("total"),
                     "truncated": bool(result.get("truncated"))}
-        # 批 64：memory 的摘要面——动作、scope、目标 id 与条数。
+        # 批 64／65：memory 的摘要面——动作、scope、目标 id、条数与归档指纹。
         if tool == "memory":
             return {"action": result.get("action"), "scope": result.get("scope"),
                     "id": result.get("id"), "count": result.get("count"),
                     "merged": bool(result.get("merged")),
-                    "jaccard": result.get("jaccard")}
+                    "jaccard": result.get("jaccard"),
+                    "archive_sha16": result.get("archive_sha16"),
+                    "retired_count": result.get("retired_count"),
+                    "ok": result.get("ok")}
         return {}
 
     # ---- 模型调用 ----

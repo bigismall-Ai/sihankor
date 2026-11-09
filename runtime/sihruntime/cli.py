@@ -19,6 +19,7 @@ from pathlib import Path
 
 from .canon import canonical_json
 from . import context as ctxmod
+from . import devices as devmod
 from .engine import RUNTIME, Engine, EngineError, fold, spend_total
 from .policy import PolicyError
 
@@ -600,7 +601,40 @@ def build_parser() -> argparse.ArgumentParser:
                     help="导出编码器（热路径仍用 zstd）")
     ex.add_argument("--level", type=int, default=None, help="压缩级别")
     ex.set_defaults(func=cmd_webindex)
+
+    # 批 65：记忆库运维（compact／stats／verify），末行单行 JSON。
+    p = sub.add_parser("memory", help="记忆库：compact／stats／verify")
+    mp = p.add_subparsers(dest="memory_op", required=True)
+    mc = mp.add_parser("compact", help="合并快照＋WAL，归档并清空 WAL")
+    mc.add_argument("--scope", default="project",
+                    choices=["agent", "project", "user"])
+    mc.set_defaults(func=cmd_memory)
+    ms = mp.add_parser("stats", help="各 scope 条数／均分／WAL 水位／归档数")
+    ms.add_argument("--scope", default="", choices=["", "agent", "project", "user"])
+    ms.set_defaults(func=cmd_memory)
+    mv = mp.add_parser("verify", help="按压缩件 sha16 解压复核")
+    mv.add_argument("--archive", required=True, help="compact 回执里的 archive_sha16")
+    mv.add_argument("--scope", default="", choices=["", "agent", "project", "user"])
+    mv.set_defaults(func=cmd_memory)
     return parser
+
+
+def cmd_memory(args) -> int:
+    """记忆库运维：project 以 `--root` 指工作区（默认 runtime/ 本身）。"""
+    root = Path(args.root)
+    try:
+        if args.memory_op == "compact":
+            detail = devmod.memory(root, "compact", args.scope)
+        elif args.memory_op == "stats":
+            detail = devmod.memory(root, "stats", args.scope)
+        else:
+            detail = devmod.memory(root, "verify", args.scope,
+                                   archive=args.archive)
+    except devmod.DeviceError as exc:
+        _emit("error", {"error": str(exc)})
+        return 1
+    _emit("ok", detail)
+    return 0
 
 
 def cmd_probe(args) -> int:

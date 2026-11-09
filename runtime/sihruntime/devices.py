@@ -30,6 +30,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -37,7 +38,7 @@ from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import search_backends
+from . import blobstore, search_backends
 from .canon import canonical_json, sha16
 
 # 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
@@ -257,17 +258,21 @@ PLATES: dict[str, dict] = {
                 "不敏感），results 按 score 降序取前 k；单次扫描超时 10 秒。只读。",
         "effect": False, "risk": "auto", "timeout": 15,
     },
-    # 批 64：memory——薄接口，留存模型在设备背后。append-only 存储；read 按
-    # BM25×时效衰减排序；append 先做 token-set 近重复合并；compact 按容量淘汰。
+    # 批 64／65：memory——薄接口，留存模型在设备背后。append-only 存储；read 按
+    # BM25×时效衰减排序；append 先做 token-set 近重复合并；compact 按容量淘汰并把
+    # WAL 压进归档；verify 解压复核；装配面由运行时注入前 5 条（每条 ≤40 字）。
     "memory": {
-        "sig": "(action, scope, text?, id?, kind?, confidence?, reason?) → 回执",
-        "spec": "长期记忆五操作：read（query?／k=10，按 BM25×score 排序）、append"
+        "sig": "(action, scope, text?, id?, kind?, confidence?, reason?, archive?) → 回执",
+        "spec": "长期记忆：read（query?／k=10，按 BM25×score 排序）、append"
                 "（text 必填，kind 缺省 lesson，confidence 缺省 0.6）、edit（id＋新 text，"
                 "追加新 revision）、forget（id＋reason，追加墓碑）、stats（每 scope 条数／"
-                "均分／最近更新）、compact（按分值淘汰到每 scope K=200）。存储只追加："
-                "scope=agent／project／user；project 落工作区 .sih/memory.jsonl。"
+                "均分／最近更新／WAL 水位）、compact（按分值淘汰到每 scope K=200，"
+                "WAL 超 5MB 或 1 万行触发；快照原子替换＋WAL 压进 archive（zstd＋字典），"
+                "落 memory.compacted）、verify（archive＝压缩件 sha16，解压后 sha256 复核，"
+                "不符即失败关闭）。存储只追加：scope=agent／project／user；project 落"
+                "工作区 .sih/memory.jsonl（WAL）＋.sih/memory.snapshot.jsonl＋.sih/archive/。"
                 "近重复（token-set Jaccard ≥0.8）不新增，改走 edit。",
-        "effect": True, "risk": "auto", "timeout": 10,
+        "effect": True, "risk": "auto", "timeout": 20,
         "session": True,
     },
     "present": {
@@ -2347,11 +2352,15 @@ def symbol_search(root: Path, query: str, kind: str = "def", k: int = 20,
 
 
 # ---------------------------------------------------------------------------
-# 批 64：memory —— 薄工具、模型在背后。
+# 批 64：memory —— 薄工具、模型在背后。（批 65 接通读侧注入＋写侧压缩归档）
 #
 # 存储（append-only，可审计）：
 #   $SIH_MEMORY_DIR/{agent,user}.jsonl（缺省 ~/.local/share/sih/memory/）
 #   <工作区>/.sih/memory.jsonl（project scope，不自动进 git）
+#   批 65：上面这条就是 WAL（别名 <名>.wal.jsonl 指向同一文件）；另有
+#     <名>.snapshot.jsonl（活跃集快照）与 archive/<scope>-<yyyy-mm>.jsonl.zst
+#     （WAL 原文走 blobstore 的 zstd＋字典压缩）＋ .dict.sha16（字典指纹）
+#     ＋ archive/index.jsonl（压缩件 sha16／raw_sha256 台账）。
 # 每行一条记录／事件；edit 追加同一 id 的新 revision，forget 追加墓碑，**不原地改**。
 #
 # 留存模型（判据全部可在账上复算）：
@@ -2364,9 +2373,11 @@ def symbol_search(root: Path, query: str, kind: str = "def", k: int = 20,
 #   去重：token-set Jaccard ≥ 0.8 → 不新增，改 edit 旧条目
 #   容量：每 scope K=200，compact 时按 score 从低到高淘汰
 #   检索：BM25(query,text) × score(t) 排序
+#   注入（批 65）：同一排序取前 5 条，每条压到 ≤40 字，带 id／scope／age／source；
+#     无命中不出节。归档触发：WAL > 5MB 或 > 10000 行（~/.config/sih/memory.toml 可覆盖）。
 # ---------------------------------------------------------------------------
 MEMORY_SCOPES = ("agent", "project", "user")
-MEMORY_ACTIONS = ("read", "append", "edit", "forget", "stats", "compact")
+MEMORY_ACTIONS = ("read", "append", "edit", "forget", "stats", "compact", "verify")
 MEMORY_KINDS = ("pref", "fact", "rule", "lesson")
 MEMORY_TAU_DAYS = {"agent": 90.0, "project": 180.0, "user": 365.0}
 MEMORY_CAPACITY = 200
@@ -2376,6 +2387,14 @@ MEMORY_DEFAULT_CONFIDENCE = 0.6
 MEMORY_DEFAULT_K = 10
 MEMORY_BM25_K1 = 1.5
 MEMORY_BM25_B = 0.75
+# 批 65：注入面（读侧）——任务文本命中的前 5 条，每条压到 ≤40 字。
+MEMORY_INJECT_LIMIT = 5
+MEMORY_INJECT_CHARS = 40
+# 批 65：压缩归档（写侧）——WAL 超过任一阈值即可 compact。
+MEMORY_WAL_MAX_BYTES = 5 * 1024 * 1024
+MEMORY_WAL_MAX_LINES = 10000
+MEMORY_CONFIG_ENV = "SIH_MEMORY_CONFIG"
+MEMORY_CONFIG_PATH = "~/.config/sih/memory.toml"
 #: 「仅本任务」标记：命中即 durability=0.5。
 MEMORY_LOCAL_MARKERS = (
     "this task", "this session", "this file", "for now", "temporary",
@@ -2418,11 +2437,51 @@ def _memory_base_dir() -> Path:
     return Path(raw).expanduser()
 
 
-def _memory_path(root: Path, scope: str) -> Path:
-    """scope → 单个 jsonl。project 固定落工作区 .sih/memory.jsonl。"""
+def _memory_scope_dir(root: Path, scope: str) -> Path:
+    """scope 的家目录：project 在工作区 `.sih/`，另两档在 `SIH_MEMORY_DIR`。"""
     if scope == "project":
-        return (Path(root).resolve() / ".sih" / "memory.jsonl")
-    return _memory_base_dir() / f"{scope}.jsonl"
+        return Path(root).resolve() / ".sih"
+    return _memory_base_dir()
+
+
+def _memory_stem(scope: str) -> str:
+    return "memory" if scope == "project" else scope
+
+
+def _memory_wal_path(root: Path, scope: str) -> Path:
+    """WAL：沿用批 64 的 `<scope>.jsonl`（它就是追加日志；批 65 起显式当 WAL）。
+
+    另有一份 `<scope>.wal.jsonl` 兼容别名指向同一文件（见 `_memory_ensure_alias`），
+    不复制内容、不重复占盘。
+    """
+    return _memory_scope_dir(root, scope) / f"{_memory_stem(scope)}.jsonl"
+
+
+def _memory_wal_alias_path(root: Path, scope: str) -> Path:
+    return _memory_scope_dir(root, scope) / f"{_memory_stem(scope)}.wal.jsonl"
+
+
+def _memory_snapshot_path(root: Path, scope: str) -> Path:
+    """活跃集快照（compact 后重写；读路径＝snapshot 在前、WAL 在后）。"""
+    return _memory_scope_dir(root, scope) / f"{_memory_stem(scope)}.snapshot.jsonl"
+
+
+def _memory_archive_dir(root: Path, scope: str) -> Path:
+    return _memory_scope_dir(root, scope) / "archive"
+
+
+def _memory_ensure_alias(root: Path, scope: str) -> None:
+    """建 `<scope>.wal.jsonl` → `<scope>.jsonl` 的软链接（兼容面，失败不致命）。"""
+    alias = _memory_wal_alias_path(root, scope)
+    wal = _memory_wal_path(root, scope)
+    try:
+        if alias.exists() or alias.is_symlink():
+            return
+        alias.parent.mkdir(parents=True, exist_ok=True)
+        alias.symlink_to(wal.name)
+    except OSError:
+        # 不支持软链接的文件系统上省掉别名；正名仍是 WAL 那一个文件。
+        return
 
 
 def _memory_read_all(path: Path) -> list[dict]:
@@ -2453,6 +2512,12 @@ def _memory_latest(records: list[dict]) -> dict[str, dict]:
 def _memory_active(records: list[dict]) -> list[dict]:
     return [row for row in _memory_latest(records).values()
             if not row.get("deleted")]
+
+
+def _memory_records(root: Path, scope: str) -> list[dict]:
+    """读一个 scope 的全部记录：快照在前、WAL 在后（同 id 后者覆盖前者）。"""
+    return (_memory_read_all(_memory_snapshot_path(root, scope))
+            + _memory_read_all(_memory_wal_path(root, scope)))
 
 
 def _memory_append_line(path: Path, record: dict) -> None:
@@ -2650,32 +2715,421 @@ def _memory_append_revision(root: Path, scope: str, old: dict, text: str, *,
     })
     if deleted:
         new["reason"] = reason or "forgotten"
-    _memory_append_line(_memory_path(root, scope), new)
+    _memory_append_line(_memory_wal_path(root, scope), new)
+    _memory_ensure_alias(root, scope)
     return new
+
+
+# ---------------------------------------------------------------------------
+# 批 65：读侧注入（检索前 5 条、每条 ≤40 字）与写侧压缩归档（zstd＋字典）。
+# ---------------------------------------------------------------------------
+def _memory_limits() -> dict:
+    """WAL 阈值：`~/.config/sih/memory.toml` 可覆盖，环境变量优先（测试用）。"""
+    limits = {"wal_max_bytes": int(MEMORY_WAL_MAX_BYTES),
+              "wal_max_lines": int(MEMORY_WAL_MAX_LINES)}
+    raw = os.environ.get(MEMORY_CONFIG_ENV) or MEMORY_CONFIG_PATH
+    path = Path(raw).expanduser()
+    if path.is_file():
+        try:
+            doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+            raise DeviceError(f"memory 配置读不了：{path}: {exc}") from exc
+        section = doc.get("memory", doc)
+        if not isinstance(section, dict):
+            raise DeviceError(f"memory 配置 [memory] 须是表：{path}")
+        for key in ("wal_max_bytes", "wal_max_lines"):
+            if key in section:
+                value = section[key]
+                if not (isinstance(value, int) and not isinstance(value, bool)
+                        and value > 0):
+                    raise DeviceError(f"memory 配置 {key} 须为正整数：{value!r}")
+                limits[key] = int(value)
+    for env, key in (("SIH_MEMORY_WAL_MAX_BYTES", "wal_max_bytes"),
+                     ("SIH_MEMORY_WAL_MAX_LINES", "wal_max_lines")):
+        value = os.environ.get(env)
+        if value is None or not value.strip():
+            continue
+        try:
+            number = int(value)
+        except ValueError as exc:
+            raise DeviceError(f"{env} 须为整数：{value!r}") from exc
+        if number <= 0:
+            raise DeviceError(f"{env} 须为正整数：{number}")
+        limits[key] = number
+    return limits
+
+
+def _memory_wal_stats(path: Path) -> dict:
+    if not path.exists():
+        return {"bytes": 0, "lines": 0}
+    data = path.read_bytes()
+    return {"bytes": len(data), "lines": data.count(b"\n")}
+
+
+def _memory_wal_over_threshold(root: Path, scope: str) -> bool:
+    """WAL 是否越过归档阈值（>5MB 或 >10000 行）。"""
+    stats = _memory_wal_stats(_memory_wal_path(root, scope))
+    limits = _memory_limits()
+    if stats["bytes"] > limits["wal_max_bytes"]:
+        return True
+    if stats["bytes"] < limits["wal_max_lines"] * 40:
+        return False            # 任何一条记录都远大于 40 字节，不可能到行数线
+    return stats["lines"] > limits["wal_max_lines"]
+
+
+def _memory_write_atomic(path: Path, data) -> None:
+    """临时文件＋os.replace：同目录原子替换（写入中途崩也不留半份）。"""
+    payload = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".tmp.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def _memory_clip(text: str, limit: int = MEMORY_INJECT_CHARS) -> str:
+    """压到 ≤limit 字；超出截断并补 `…`（总长仍 ≤limit）。"""
+    value = str(text or "")
+    if len(value) <= limit:
+        return value
+    return value[: max(0, limit - 1)] + "…"
+
+
+def memory_retrieve(root: Path, query: str, *, limit: int = MEMORY_INJECT_LIMIT,
+                    max_chars: int = MEMORY_INJECT_CHARS,
+                    scopes=MEMORY_SCOPES,
+                    now: datetime | None = None) -> list[dict]:
+    """跨 scope 检索：rank = BM25(query, text) × score(t)，只留 BM25>0。
+
+    返回注入所需的窄行：`id`（sha16 前 8）、`scope`、`age_days`、`source`、
+    `text`（≤max_chars）、`score`／`bm25`／`rank`。无命中返回空表——调用方据此
+    不出节（不许塞空节或占位）。
+    """
+    query = str(query or "").strip()
+    if not query:
+        return []
+    moment = now or _memory_now()
+    rows: list[tuple[str, dict, dict]] = []
+    for scope in scopes:
+        for row in _memory_active(_memory_records(Path(root), scope)):
+            rows.append((scope, row, _memory_score(row, now=moment)))
+    if not rows:
+        return []
+    bm25 = _memory_bm25(query, [row for _, row, _ in rows])
+    ranked: list[tuple[float, str, dict, dict, float]] = []
+    for index, (scope, row, score) in enumerate(rows):
+        if bm25[index] <= 0:
+            continue
+        rank = float(bm25[index]) * float(score["score"])
+        ranked.append((rank, scope, row, score, float(bm25[index])))
+    ranked.sort(key=lambda item: (-item[0], str(item[2].get("id", ""))))
+    out: list[dict] = []
+    try:
+        cap = max(0, int(limit))
+    except (TypeError, ValueError):
+        cap = MEMORY_INJECT_LIMIT
+    for rank, scope, row, score, bm in ranked[:cap]:
+        out.append({
+            "id": str(row.get("id", ""))[:8],
+            "full_id": str(row.get("id", "")),
+            "scope": scope,
+            "age_days": int(score["age_days"]),
+            "source": str(row.get("source") or "memory"),
+            "text": _memory_clip(row.get("text", ""), max_chars),
+            "kind": row.get("kind"),
+            "score": round(float(score["score"]), 6),
+            "bm25": round(bm, 6),
+            "rank": round(float(rank), 6),
+        })
+    return out
+
+
+def memory_section_text(rows: list[dict]) -> str:
+    """注入小节正文：一行一条，带 id／scope／age／source（模型可直接读）。"""
+    return "\n".join(
+        f"- {row['id']} [{row['scope']}/{int(row['age_days'])}d "
+        f"{row['source']}] {row['text']}" for row in rows)
+
+
+def _memory_train_dict(store, samples: list[bytes]) -> str:
+    """训一份归档字典；样本太少／训练失败时返回空串（退无字典 zstd，不降级）。"""
+    cleaned = [s for s in samples if s]
+    if len(cleaned) < 8:
+        if not cleaned:
+            return ""
+        cleaned = (cleaned * ((8 // len(cleaned)) + 1))[:8]
+    total = sum(len(s) for s in cleaned)
+    size = min(65536, max(256, total // 16))
+    try:
+        return store.train_dict(cleaned, size=size, verify=True)
+    except blobstore.BlobStoreError:
+        return ""
+
+
+def _memory_index_path(root: Path, scope: str) -> Path:
+    return _memory_archive_dir(root, scope) / "index.jsonl"
+
+
+def _memory_index_append(root: Path, scope: str, entry: dict) -> None:
+    path = _memory_index_path(root, scope)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n"
+    with path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            handle.write(line)
+            handle.flush()
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _memory_index_entries(root: Path, scope: str) -> list[dict]:
+    path = _memory_index_path(root, scope)
+    if not path.exists():
+        return []
+    rows: list[dict] = []
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise DeviceError(f"memory 归档索引损坏：{path}:{lineno}: {exc}") from exc
+        if not isinstance(row, dict) or not row.get("archive_sha16"):
+            raise DeviceError(f"memory 归档索引第 {lineno} 行不是合法记录：{path}")
+        rows.append(row)
+    return rows
+
+
+def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
+                    step: str = "", source: str = "", auto: bool = False) -> dict:
+    """合并 snapshot＋WAL → 重写 snapshot → 归档 WAL（zstd＋字典）→ 清空 WAL。"""
+    root = Path(root).resolve()
+    moment = _memory_now()
+    snapshot = _memory_snapshot_path(root, scope)
+    wal = _memory_wal_path(root, scope)
+    _memory_ensure_alias(root, scope)
+    records = (_memory_read_all(snapshot) + _memory_read_all(wal))
+    latest = _memory_latest(records)
+    all_before = sorted(latest.values(), key=lambda row: str(row.get("id", "")))
+    active = [row for row in all_before if not row.get("deleted")]
+
+    scored = sorted(
+        ((_memory_score(row, now=moment)["score"], row) for row in active),
+        key=lambda item: (item[0], item[1]["id"]))
+    before = len(active)
+    excess = max(0, before - MEMORY_CAPACITY)
+    evicted_rows = scored[:excess]
+    evicted_ids = {str(row["id"]) for _, row in evicted_rows}
+    # 容量淘汰照批 64 的 append-only 口径：先追加墓碑（deleted=true），
+    # 归档收进去、快照不再留；retired_ids 因此逐条有墓碑可对。
+    evicted: list[dict] = []
+    for value, row in evicted_rows:
+        new = _memory_append_revision(
+            root, scope, row, row.get("text", ""), source=source,
+            now=moment, deleted=True, reason="compact:capacity")
+        score = _memory_score(new, now=moment)
+        _memory_log(ledger, action="forget", scope=scope,
+                    record_id=row["id"], value=score, score=score,
+                    actor=actor, step=step, revision=new["revision"],
+                    source=source, reason="compact:capacity", compact=True)
+        evicted.append({"id": row["id"], "text": row.get("text", ""),
+                        "score": round(float(value), 6),
+                        "V": round(float(_memory_value(row)["V"]), 6),
+                        "revision": new["revision"]})
+    after_active = [row for row in active if str(row["id"]) not in evicted_ids]
+    after_active.sort(key=lambda row: str(row.get("id", "")))
+
+    # 墓碑（已忘＋本轮容量淘汰）＝退场集合；与归档里的删除记录逐条对得上。
+    retired = {str(row["id"]) for row in all_before if row.get("deleted")}
+    retired |= evicted_ids
+    retired_ids = sorted(retired)
+    before_sha = hashlib.sha256(
+        canonical_json(all_before).encode("utf-8")).hexdigest()
+    after_sha = hashlib.sha256(
+        canonical_json(after_active).encode("utf-8")).hexdigest()
+
+    # 墓碑追加之后才读 WAL 原文：归档收的是「旧账＋本轮淘汰墓碑」。
+    raw = wal.read_bytes() if wal.exists() else b""
+    # 1）重写 snapshot（只留活跃集；原子替换）。
+    body = "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
+                   for row in after_active)
+    _memory_write_atomic(snapshot, body)
+    # 2）归档 WAL 原文（有内容才归档），再清空 WAL（原子）。
+    archive_sha16 = ""
+    compressed_sha16 = ""
+    raw_sha256 = ""
+    dict_sha16 = ""
+    archive_path = ""
+    if raw:
+        raw_sha256 = hashlib.sha256(raw).hexdigest()
+        archive_dir = _memory_archive_dir(root, scope)
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        store = blobstore.BlobStore(archive_dir / "_blobs")
+        try:
+            samples = [line.encode("utf-8") for line in
+                       raw.decode("utf-8", "replace").splitlines() if line.strip()]
+            samples += [line.encode("utf-8") for line in
+                        body.splitlines() if line.strip()]
+            dict_sha16 = _memory_train_dict(store, samples)
+            info = store.compress(raw, dict_sha16=dict_sha16 or None)
+        finally:
+            store.close()
+        payload = info["payload"]
+        compressed_sha16 = info["sha16"]
+        archive_sha16 = compressed_sha16
+        month = moment.strftime("%Y-%m")
+        stem = f"{scope}-{month}"
+        candidate = archive_dir / f"{stem}.jsonl.zst"
+        serial = 2
+        while candidate.exists():
+            candidate = archive_dir / f"{stem}-{serial}.jsonl.zst"
+            serial += 1
+        _memory_write_atomic(candidate, payload)
+        dict_file = archive_dir / (candidate.name[: -len(".jsonl.zst")]
+                                   + ".dict.sha16")
+        _memory_write_atomic(dict_file, dict_sha16 + "\n" if dict_sha16 else "")
+        archive_path = candidate.relative_to(archive_dir).as_posix()
+        entry = {
+            "scope": scope, "month": month, "path": archive_path,
+            "archive_sha16": archive_sha16,
+            "compressed_sha16": compressed_sha16,
+            "raw_sha256": raw_sha256,
+            "dict_sha16": dict_sha16,
+            "codec": info["codec"],
+            "wal_bytes": len(raw),
+            "wal_lines": raw.count(b"\n"),
+            "snapshot_entries": len(after_active),
+            "before": before, "after": len(after_active),
+            "evicted_ids": sorted(evicted_ids),
+            "retired_ids": retired_ids,
+            "created_at": _memory_iso(moment),
+        }
+        _memory_index_append(root, scope, entry)
+    _memory_write_atomic(wal, b"")
+
+    payload = {
+        "scope": scope, "before_sha": before_sha, "after_sha": after_sha,
+        "retired_ids": retired_ids, "retired_count": len(retired_ids),
+        "archive_sha16": archive_sha16,
+        "compressed_sha16": compressed_sha16, "raw_sha256": raw_sha256,
+        "dict_sha16": dict_sha16, "archive_path": archive_path,
+        "before": before, "after": len(after_active),
+        "evicted": len(evicted_ids), "auto": bool(auto),
+        "wal_bytes": len(raw), "snapshot_entries": len(after_active),
+        "actor": actor, "step": step,
+        "source": source or _memory_source(actor, step),
+    }
+    if ledger is not None:
+        ledger.append("memory.compacted", payload)
+    return {"action": "compact", "scope": scope,
+            "capacity": MEMORY_CAPACITY,
+            "before": before, "after": len(after_active),
+            "evicted": evicted, "count": len(evicted),
+            "retired_ids": retired_ids, "retired_count": len(retired_ids),
+            "before_sha": before_sha, "after_sha": after_sha,
+            "archive_sha16": archive_sha16,
+            "compressed_sha16": compressed_sha16,
+            "raw_sha256": raw_sha256, "dict_sha16": dict_sha16,
+            "archive_path": archive_path,
+            "wal_cleared": True, "tau_days": MEMORY_TAU_DAYS[scope]}
+
+
+def _memory_verify(root: Path, target: str, scope: str = "") -> dict:
+    """按压缩件 sha16 找回归档：解压后 sha256 必须与记录一致，否则失败关闭。"""
+    target = str(target or "").strip()
+    if not target:
+        raise DeviceError("memory verify 必须给 archive（压缩件 sha16）")
+    scopes = (scope,) if scope else MEMORY_SCOPES
+    hit: tuple[str, dict] | None = None
+    for name in scopes:
+        for row in _memory_index_entries(Path(root), name):
+            if target in (row.get("archive_sha16"), row.get("compressed_sha16")):
+                hit = (name, row)
+                break
+        if hit is not None:
+            break
+    if hit is None:
+        raise DeviceError(f"memory verify 找不到归档：{target}")
+    name, row = hit
+    archive_dir = _memory_archive_dir(Path(root), name)
+    path = archive_dir / str(row.get("path") or "")
+    if not path.is_file():
+        raise DeviceError(f"归档文件不在场：{path}（verify 失败关闭）")
+    payload = path.read_bytes()
+    actual_sha16 = hashlib.sha256(payload).hexdigest()[:16]
+    if actual_sha16 != str(row.get("archive_sha16")):
+        raise DeviceError(
+            f"归档压缩件指纹不符：记 {row.get('archive_sha16')}，算 {actual_sha16}"
+            f"（{path}；verify 失败关闭）")
+    dict_sha16 = str(row.get("dict_sha16") or "")
+    dict_file = archive_dir / (path.name[: -len(".jsonl.zst")] + ".dict.sha16")
+    if not dict_file.is_file():
+        raise DeviceError(f"归档字典指纹文件不在场：{dict_file}（verify 失败关闭）")
+    recorded_dict = dict_file.read_text(encoding="utf-8").strip()
+    if recorded_dict != dict_sha16:
+        raise DeviceError(
+            f"归档字典指纹不符：索引 {dict_sha16!r}，文件 {recorded_dict!r}"
+            f"（verify 失败关闭）")
+    store = blobstore.BlobStore(archive_dir / "_blobs")
+    try:
+        raw = store.decompress(payload, dict_sha16=dict_sha16 or None)
+    except blobstore.BlobStoreError as exc:
+        raise DeviceError(f"归档解压失败：{exc}（verify 失败关闭）") from exc
+    finally:
+        store.close()
+    actual_sha256 = hashlib.sha256(raw).hexdigest()
+    if actual_sha256 != str(row.get("raw_sha256")):
+        raise DeviceError(
+            f"归档原文摘要不符：记 {row.get('raw_sha256')}，算 {actual_sha256}"
+            f"（verify 失败关闭）")
+    if len(raw) != int(row.get("wal_bytes", len(raw))):
+        raise DeviceError(
+            f"归档原文长度不符：记 {row.get('wal_bytes')}，解出 {len(raw)}"
+            f"（verify 失败关闭）")
+    return {"action": "verify", "ok": True, "scope": name,
+            "archive_sha16": actual_sha16,
+            "compressed_sha16": str(row.get("compressed_sha16") or actual_sha16),
+            "raw_sha256": actual_sha256, "dict_sha16": dict_sha16,
+            "codec": row.get("codec", ""), "path": str(path),
+            "bytes": len(payload), "raw_bytes": len(raw),
+            "wal_lines": raw.count(b"\n")}
 
 
 def memory(root: Path, action: str, scope: str = "", text: str | None = None,
            id: str | None = None, kind: str | None = None,
            confidence: float | None = None, reason: str | None = None,
-           k: int = MEMORY_DEFAULT_K, *,
+           k: int = MEMORY_DEFAULT_K, archive: str | None = None, *,
            ledger=None, actor: str = "", step: str = "") -> dict:
     """长期记忆五操作；所有判据见本节顶部注释。"""
     root = Path(root).resolve()
     action_name = _memory_check_action(action)
-    # stats 允许不指定 scope（一次报全三档）；其余动作必须点名一个 scope。
-    if action_name == "stats" and not str(scope or "").strip():
+    # stats 报全三档、verify 可按 sha16 跨档找——两者允许不指定 scope；
+    # 其余动作必须点名一个 scope（防拿统计／校验当免校验后门）。
+    if action_name in ("stats", "verify") and not str(scope or "").strip():
         scope_name = ""
     else:
         scope_name = _memory_check_scope(scope)
     source = _memory_source(actor, step)
+
+    def after_write() -> None:
+        if _memory_wal_over_threshold(root, scope_name):
+            _memory_compact(root, scope_name, ledger=ledger, actor=actor,
+                            step=step, source=source, auto=True)
 
     if action_name == "append":
         value_text = _memory_check_text(text)
         kind_name = _memory_check_kind(kind)
         conf = _memory_check_confidence(confidence)
         moment = _memory_now()
-        path = _memory_path(root, scope_name)
-        records = _memory_read_all(path)
+        path = _memory_wal_path(root, scope_name)
+        records = _memory_records(root, scope_name)
         best: dict | None = None
         best_jaccard = 0.0
         for row in _memory_active(records):
@@ -2694,6 +3148,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
                         actor=actor, step=step, revision=merged["revision"],
                         source=source, requested_action="append",
                         merged=True, jaccard=round(best_jaccard, 6))
+            after_write()
             return {"action": "edit", "requested_action": "append",
                     "merged": True, "jaccard": round(best_jaccard, 6),
                     **_memory_result(merged, score)}
@@ -2707,11 +3162,13 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             "revision": 1, "deleted": False,
         }
         _memory_append_line(path, record)
+        _memory_ensure_alias(root, scope_name)
         score = _memory_score(record, now=moment)
         _memory_log(ledger, action="append", scope=scope_name,
                     record_id=record_id, value=score, score=score,
                     actor=actor, step=step, revision=1, source=source,
                     jaccard=round(best_jaccard, 6))
+        after_write()
         return {"action": "append", "jaccard": round(best_jaccard, 6),
                 **_memory_result(record, score)}
 
@@ -2719,8 +3176,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         record_id = str(id or "").strip()
         if not record_id:
             raise DeviceError(f"memory 的 {action_name} 必须给 id")
-        path = _memory_path(root, scope_name)
-        latest = _memory_latest(_memory_read_all(path))
+        latest = _memory_latest(_memory_records(root, scope_name))
         old = latest.get(record_id)
         if old is None or old.get("deleted"):
             raise DeviceError(f"memory 的 id 不存在（或已遗忘）：{record_id}")
@@ -2734,6 +3190,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
                         record_id=record_id, value=score, score=score,
                         actor=actor, step=step, revision=new["revision"],
                         source=source, reason=reason_text)
+            after_write()
             return {"action": "forget", "id": record_id, "scope": scope_name,
                     "deleted": True, "revision": new["revision"],
                     "reason": reason_text, "updated_at": new["updated_at"]}
@@ -2749,6 +3206,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
                     record_id=record_id, value=score, score=score,
                     actor=actor, step=step, revision=new["revision"],
                     source=source, jaccard=round(jaccard, 6))
+        after_write()
         return {"action": "edit", "jaccard": round(jaccard, 6),
                 **_memory_result(new, score)}
 
@@ -2760,7 +3218,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             raise DeviceError(f"memory 的 k 必须是整数：{k!r}") from exc
         if limit < 1:
             raise DeviceError(f"memory 的 k 必须 ≥ 1：{limit}")
-        rows = _memory_active(_memory_read_all(_memory_path(root, scope_name)))
+        rows = _memory_active(_memory_records(root, scope_name))
         moment = _memory_now()
         scored = [(row, _memory_score(row, now=moment)) for row in rows]
         if query:
@@ -2788,12 +3246,14 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         if str(scope or "").strip():
             _memory_check_scope(scope)
         moment = _memory_now()
+        limits = _memory_limits()
         scopes: dict[str, dict] = {}
         for name in MEMORY_SCOPES:
-            records = _memory_read_all(_memory_path(root, name))
+            records = _memory_records(root, name)
             latest = list(_memory_latest(records).values())
             active = [row for row in latest if not row.get("deleted")]
             scores = [_memory_score(row, now=moment)["score"] for row in active]
+            wal = _memory_wal_stats(_memory_wal_path(root, name))
             scopes[name] = {
                 "entries": len(active),
                 "tombstones": len(latest) - len(active),
@@ -2803,40 +3263,26 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
                     default=""),
                 "capacity": MEMORY_CAPACITY,
                 "tau_days": MEMORY_TAU_DAYS[name],
-                "path": str(_memory_path(root, name)),
+                "wal_bytes": wal["bytes"], "wal_lines": wal["lines"],
+                "wal_over_threshold": _memory_wal_over_threshold(root, name),
+                "archives": len(_memory_index_entries(root, name)),
+                "wal_max_bytes": limits["wal_max_bytes"],
+                "wal_max_lines": limits["wal_max_lines"],
+                "path": str(_memory_wal_path(root, name)),
+                "snapshot_path": str(_memory_snapshot_path(root, name)),
             }
         return {"action": "stats", "scope": scope_name or "all",
                 "scopes": scopes,
                 "total_entries": sum(v["entries"] for v in scopes.values())}
 
-    # compact
-    path = _memory_path(root, scope_name)
-    rows = _memory_active(_memory_read_all(path))
-    moment = _memory_now()
-    scored = sorted(
-        ((_memory_score(row, now=moment)["score"], row) for row in rows),
-        key=lambda item: (item[0], item[1]["id"]))
-    before = len(scored)
-    excess = max(0, before - MEMORY_CAPACITY)
-    evicted = []
-    for score_value, row in scored[:excess]:
-        new = _memory_append_revision(
-            root, scope_name, row, row.get("text", ""), source=source,
-            now=moment, deleted=True, reason="compact:capacity")
-        score = _memory_score(new, now=moment)
-        _memory_log(ledger, action="forget", scope=scope_name,
-                    record_id=row["id"], value=score, score=score,
-                    actor=actor, step=step, revision=new["revision"],
-                    source=source, reason="compact:capacity",
-                    compact=True)
-        evicted.append({"id": row["id"], "text": row.get("text", ""),
-                        "score": round(float(score_value), 6),
-                        "V": round(float(_memory_value(row)["V"]), 6),
-                        "revision": new["revision"]})
-    return {"action": "compact", "scope": scope_name,
-            "capacity": MEMORY_CAPACITY, "before": before,
-            "after": before - len(evicted), "evicted": evicted,
-            "count": len(evicted), "tau_days": MEMORY_TAU_DAYS[scope_name]}
+    if action_name == "verify":
+        return _memory_verify(root, str(archive or id or ""), scope_name)
+
+    if action_name == "compact":
+        return _memory_compact(root, scope_name, ledger=ledger, actor=actor,
+                               step=step, source=source)
+
+    raise DeviceError(f"memory 的 action 未处理：{action_name!r}")
 
 
 # ---------------------------------------------------------------------------

@@ -32,7 +32,8 @@ import tomllib
 from pathlib import Path
 
 from .canon import canonical_json, sha16
-from .devices import PLATES, document_text
+from .devices import (PLATES, document_text, memory_retrieve,
+                      memory_section_text)
 
 ROOT = Path(__file__).resolve().parents[2]          # sihankor/（仓根）
 LAW_MODULE = Path(os.environ.get("SIH_CONTEXT_ASSEMBLER",
@@ -578,10 +579,39 @@ def constraint_sections(constraints: list[dict] | None) -> list[dict]:
     return sections
 
 
+def memory_section(memory_root, query: str, *, limit: int = 5,
+                   max_chars: int = 40) -> dict | None:
+    """批 65：记忆注入小节（kind=memory，loading=search 须 match=hit）。
+
+    排序＝BM25(任务＋最近用户话, 记忆文本) × score(t)，取前 5 条；每条压到
+    ≤40 字并带 id（sha16 前 8）／scope／age／source。**无命中返回 None**——
+    不塞空节、不放占位。小节 id 里带上命中 id 列表，装配账上看得见命中了谁。
+    """
+    if memory_root is None:
+        return None
+    rows = memory_retrieve(memory_root, query, limit=limit, max_chars=max_chars)
+    if not rows:
+        return None
+    text = memory_section_text(rows)
+    ids = ".".join(row["id"] for row in rows)
+    return {
+        "id": f"memory:{ids}",
+        "kind": "memory",
+        "tokens": section_tokens(text, "memory", "task"),
+        "source": "memory",
+        "serves": "task",
+        "content": text,
+        "match": "hit",
+        "query": str(query or "")[:400],
+        "version": sha16(text),
+    }
+
+
 def build_sections(agent: dict, task: str, history: list[dict],
                    store=None, locator: dict | None = None,
                    test_evidence: dict | None = None,
-                   constraints: list[dict] | None = None) -> list[dict]:
+                   constraints: list[dict] | None = None,
+                   memory_root=None, memory_query: str = "") -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -593,6 +623,10 @@ def build_sections(agent: dict, task: str, history: list[dict],
     sections.append({"id": "task", "kind": "task",
                      "tokens": section_tokens(task, "user"),
                      "source": "user", "content": task, "version": sha16(task)})
+    # 批 65：记忆小节紧跟任务（检索命中才出；无命中不出节）。
+    mem = memory_section(memory_root, memory_query or task)
+    if mem is not None:
+        sections.append(mem)
     if locator:
         sec = locator_section(locator.get("entries") or [],
                               locator.get("source_run", ""), store)
@@ -660,7 +694,14 @@ def _seal_plan(store, plan: dict) -> tuple[str, str]:
 def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
     """装配结果 → 上账的上下文物件（`ctx_ref` 指向本件的规范形）。"""
     cards = res["sections"]
-    return {
+    # 批 65：记忆小节的 id 形如 `memory:<id1>.<id2>…`，从卡本身派生命中清单，
+    # 重放时同一张 plan 卡派生同一份列表（不另读盘、不加不可复现的字段）。
+    memory_ids: list[str] = []
+    for card in cards:
+        if card["kind"] == "memory" and str(card["id"]).startswith("memory:"):
+            memory_ids.extend(x for x in str(card["id"])[len("memory:"):].split(".")
+                              if x)
+    blob = {
         "ctx_version": res["ctx_version"],
         "kinds_version": res["kinds_version"],
         "estimator": ESTIMATOR,
@@ -680,7 +721,10 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
         "share_overrides": dict(res.get("share_overrides") or {}),
         "candidates": [s["id"] for s in plan["section"]],
     }
-
+    if memory_ids:
+        # 只在真有命中时加键：旧会话（无记忆）的产物字节不因本批漂移。
+        blob["memory_ids"] = memory_ids
+    return blob
 
 def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: str,
                       turn: int, step: str, artifacts_dir: Path,
@@ -689,7 +733,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       test_evidence: dict | None = None,
                       ctx_binding: dict | None = None,
                       constraints: list[dict] | None = None,
-                      share_overrides: dict[str, float] | None = None) -> dict:
+                      share_overrides: dict[str, float] | None = None,
+                      memory_root=None, memory_query: str = "") -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -720,7 +765,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
             "section": build_sections(agent, task, history, store=store,
                                       locator=locators,
                                       test_evidence=test_evidence,
-                                      constraints=constraints)}
+                                      constraints=constraints,
+                                      memory_root=memory_root,
+                                      memory_query=memory_query)}
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)
@@ -830,9 +877,25 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                     else card.get("preview", ""))
             request["locator"] = {"text": text,
                                   "derivation": card.get("derivation", "")}
+    # 批 65：记忆小节真被装进这一轮时，命中清单与正文随请求留档（账上
+    # `sections` 看 id／tokens，`memory_ids` 看命中了谁）。
+    mem_card = next((c for c in cards
+                     if c["kind"] == "memory"
+                     and str(c["id"]).startswith("memory:")), None)
+    if mem_card is not None:
+        mem_text = (mem_card.get("content", "")
+                    if mem_card.get("mode") == "inline"
+                    else mem_card.get("preview", ""))
+        request["memory"] = {
+            "ids": [x for x in str(mem_card["id"])[len("memory:"):].split(".")
+                    if x],
+            "tokens": mem_card.get("tokens", 0),
+            "text": mem_text,
+        }
     blob = _blob_of(res, plan, budget, foreign)
     return {"blob": blob, "request": request,
-            "plan_ref": plan_ref, "plan_hash": plan_hash}
+            "plan_ref": plan_ref, "plan_hash": plan_hash,
+            "memory_ids": list(blob.get("memory_ids") or [])}
 
 
 REPLAY_LAYER = "assembler-product"
