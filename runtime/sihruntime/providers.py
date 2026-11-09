@@ -206,6 +206,82 @@ TOOL_SCHEMAS = {
             "required": ["path", "old", "new"],
         },
     },
+    "worktree_create": {
+        "description": "在会话工作区同级目录建一块 sih-wt-<name> 实验 worktree（detached，"
+                       "不落在工作区内）。name 只许小写字母数字与连字符；重名即拒。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string",
+                         "description": "worktree 名（[a-z0-9][a-z0-9-]{0,40}）"},
+                "base": {"type": "string",
+                         "description": "基点 commit／ref，缺省 HEAD"},
+            },
+            "required": ["name"],
+        },
+    },
+    "worktree_list": {
+        "description": "列出已登记 worktree（path／head／branch 等），current=true 的是"
+                       "当前会话工作区。只读。",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    "worktree_remove": {
+        "description": "删一块我们建的 sih-wt-* worktree（必须在会话工作区外）。干净才删；"
+                       "有未提交改动时 force=False 即拒并列出脏文件，force=True 强删需人签。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "要删的 worktree 路径"},
+                "force": {"type": "boolean",
+                          "description": "缺省 false；true＝强删脏 worktree（按 packet 审批）"},
+            },
+            "required": ["path"],
+        },
+    },
+    "symbol_search": {
+        "description": "用 Python AST 搜符号（不接 LSP）：kind=def 找函数／类定义，ref 找"
+                       "名字引用，call 找调用点。匹配精确>前缀>子串，按 score 降序取前 k 条。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "要找的符号名"},
+                "kind": {"type": "string", "enum": ["def", "ref", "call"],
+                         "description": "缺省 def"},
+                "k": {"type": "integer", "description": "最多几条（缺省 20）"},
+                "path_prefix": {"type": "string",
+                                "description": "只看该相对路径前缀下的文件（缺省不限）"},
+            },
+            "required": ["query"],
+        },
+    },
+    "memory": {
+        "description": "长期记忆（append-only）：read 检索（query 可选，k=10）、append 留存、"
+                       "edit 追加新 revision、forget 追加墓碑、stats 看各 scope 统计、"
+                       "compact 按留存分数淘汰到每 scope 200 条。近重复（Jaccard≥0.8）"
+                       "自动合并为 edit；project scope 落工作区 .sih/memory.jsonl。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string",
+                           "enum": ["read", "append", "edit", "forget",
+                                    "stats", "compact"]},
+                "scope": {"type": "string",
+                          "enum": ["agent", "project", "user"],
+                          "description": "agent＝跨项目代理经验；project＝本项目；user＝跨项目用户偏好"},
+                "text": {"type": "string",
+                         "description": "append 的正文；edit 的新版本；read 的检索词"},
+                "id": {"type": "string", "description": "edit／forget 的目标 id"},
+                "kind": {"type": "string",
+                         "enum": ["pref", "fact", "rule", "lesson"],
+                         "description": "缺省 lesson"},
+                "confidence": {"type": "number",
+                               "description": "0–1，缺省 0.6"},
+                "reason": {"type": "string", "description": "forget 的原因"},
+                "k": {"type": "integer", "description": "read 返回条数，缺省 10"},
+            },
+            "required": ["action", "scope"],
+        },
+    },
     "declare_unknown": {
         "description": "交卷前如实声明没读全：missing 必须逐项等于『要求读的减已读的』（CTX-19）",
         "parameters": {

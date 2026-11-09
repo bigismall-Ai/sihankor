@@ -69,6 +69,8 @@ model = "demo"
 tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
          "git_status", "git_diff", "propose_patch",
          "write_file", "edit_file",
+         "worktree_create", "worktree_list", "worktree_remove", "symbol_search",
+         "memory",
          "run_tests", "present", "task_done", "shell", "background_job", "ask_user"]
 budget = { calls = 80, tokens = 800000, context_tokens = 12000 }
 max_turns = 30

@@ -501,6 +501,25 @@ class Gateway:
         if tool == "ask_user":
             return {"question_id": result.get("question_id"),
                     "status": result.get("status")}
+        # 批 63：worktree 三件与符号检索的摘要面。
+        if tool == "worktree_create":
+            return {"path": result.get("path"), "name": result.get("name"),
+                    "base_commit": result.get("base_commit")}
+        if tool == "worktree_list":
+            return {"count": result.get("count"),
+                    "session_worktree": result.get("session_worktree")}
+        if tool == "worktree_remove":
+            return {"path": result.get("path"), "forced": bool(result.get("forced"))}
+        if tool == "symbol_search":
+            return {"query": result.get("query"), "kind": result.get("kind"),
+                    "count": result.get("count"), "total": result.get("total"),
+                    "truncated": bool(result.get("truncated"))}
+        # 批 64：memory 的摘要面——动作、scope、目标 id 与条数。
+        if tool == "memory":
+            return {"action": result.get("action"), "scope": result.get("scope"),
+                    "id": result.get("id"), "count": result.get("count"),
+                    "merged": bool(result.get("merged")),
+                    "jaccard": result.get("jaccard")}
         return {}
 
     # ---- 模型调用 ----

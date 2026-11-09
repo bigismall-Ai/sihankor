@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import difflib
+import fcntl
 import hashlib
 import html.parser
 import ipaddress
@@ -223,6 +224,51 @@ PLATES: dict[str, dict] = {
         "sig": "target → 回滚回执",
         "spec": "把工作区硬回滚到会话起点（只允许会话自己的 base）；提交历史里留回炉记录。",
         "effect": True, "risk": "auto", "timeout": 30,
+    },
+    # 批 63：worktree 三件＋AST 符号检索。建／删默认 auto；remove 带 force=True
+    # 的那一次由 risk_hits 动态提到 packet（人签），铭牌档不变。
+    "worktree_create": {
+        "sig": "(name, base=\"HEAD\") → {path, base_commit, name}",
+        "spec": "在会话工作区**同级目录**建 `sih-wt-<name>`（detached，不落工作区内）；"
+                "name 只许 [a-z0-9][a-z0-9-]{0,40}，同名已存在即拒。返回 path／"
+                "base_commit／name 并落 worktree.created。",
+        "effect": True, "risk": "auto", "timeout": 30,
+        "session": True,
+    },
+    "worktree_list": {
+        "sig": "nil → {worktrees, count, session_worktree}",
+        "spec": "解析 git worktree list --porcelain，返回每块 worktree 的 path／head／"
+                "branch?／bare?，并用 current 标出当前会话工作区。只读。",
+        "effect": False, "risk": "auto", "timeout": 10,
+    },
+    "worktree_remove": {
+        "sig": "(path, force=False) → 删除回执",
+        "spec": "只删我们建的 `sih-wt-*`（且不在会话工作区内、已在 git 登记）；"
+                "干净才删。脏或含未跟踪文件时 force=False 即拒并列出脏文件；"
+                "force=True 强删并落 worktree.force_removed（该次按 packet 人签）。",
+        "effect": True, "risk": "auto", "timeout": 30,
+        "session": True,
+    },
+    "symbol_search": {
+        "sig": "(query, kind=\"def\", k=20, path_prefix=\"\") → {results, ...}",
+        "spec": "标准库 ast 符号检索（不接 LSP）：扫工作区内 .py，默认跳过 .git／"
+                "node_modules／.venv／__pycache__／build／dist。kind=def（函数／类定义）"
+                "｜ref（名字引用）｜call（调用点）。匹配精确>前缀>子串（敏感优先再"
+                "不敏感），results 按 score 降序取前 k；单次扫描超时 10 秒。只读。",
+        "effect": False, "risk": "auto", "timeout": 15,
+    },
+    # 批 64：memory——薄接口，留存模型在设备背后。append-only 存储；read 按
+    # BM25×时效衰减排序；append 先做 token-set 近重复合并；compact 按容量淘汰。
+    "memory": {
+        "sig": "(action, scope, text?, id?, kind?, confidence?, reason?) → 回执",
+        "spec": "长期记忆五操作：read（query?／k=10，按 BM25×score 排序）、append"
+                "（text 必填，kind 缺省 lesson，confidence 缺省 0.6）、edit（id＋新 text，"
+                "追加新 revision）、forget（id＋reason，追加墓碑）、stats（每 scope 条数／"
+                "均分／最近更新）、compact（按分值淘汰到每 scope K=200）。存储只追加："
+                "scope=agent／project／user；project 落工作区 .sih/memory.jsonl。"
+                "近重复（token-set Jaccard ≥0.8）不新增，改走 edit。",
+        "effect": True, "risk": "auto", "timeout": 10,
+        "session": True,
     },
     "present": {
         "sig": "(files, note?) → 交付声明",
@@ -2019,6 +2065,781 @@ def git_rollback(root: Path, target: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# 批 63：worktree 三件——给构建工一块会话工作区**之外**的并行实验地。
+#
+# 隔离不变量（机械判，不是口头约定）：
+#   一 新 worktree 只落在会话工作区的**同级目录** `sih-wt-<name>`；
+#   二 name 只许 `[a-z0-9][a-z0-9-]{0,40}`（禁路径分隔符、禁 `..`、禁大写）；
+#   三 解析后的目标路径不得等于或位于会话工作区内部（含符号链接解开后）；
+#   四 同名目标已存在（目录或已登记 worktree）一律拒；
+#   五 remove 只删 basename 以 `sih-wt-` 开头且不在会话工作区内的已登记 worktree。
+# 设备只做薄接口：建／列／删三件事，脏净判断交给 git status，不做额外策略。
+# ---------------------------------------------------------------------------
+WORKTREE_PREFIX = "sih-wt-"
+WORKTREE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
+
+
+def _worktree_target(root: Path, name: str) -> Path:
+    """name → 同级目录下的真实绝对路径；名字或落点违例即拒。"""
+    root = Path(root).resolve()
+    if not isinstance(name, str) or not WORKTREE_NAME_RE.fullmatch(name):
+        raise DeviceError(
+            f"worktree 名字非法：{name!r}（只许 [a-z0-9][a-z0-9-]{{0,40}}）")
+    target = (root.parent / f"{WORKTREE_PREFIX}{name}").resolve()
+    # 隔离不变量：目标不得在会话工作区内部（root 本身或其后代）。
+    if target == root or root in target.parents:
+        raise DeviceError(f"隔离不变量失败：{target} 落在会话工作区 {root} 内部")
+    return target
+
+
+def _worktree_records(root: Path) -> list[dict]:
+    """解析 `git worktree list --porcelain`，返回登记的 worktree 记录。"""
+    out = _git(root, "worktree", "list", "--porcelain")
+    records: list[dict] = []
+    current: dict = {}
+    for line in out.splitlines():
+        if not line.strip():
+            if current:
+                records.append(current)
+                current = {}
+            continue
+        key, _, value = line.partition(" ")
+        if key == "worktree":
+            current["path"] = value
+        elif key == "HEAD":
+            current["head"] = value
+        elif key == "branch":
+            current["branch"] = value
+            current["branch_name"] = value.removeprefix("refs/heads/")
+        elif key == "bare":
+            current["bare"] = True
+        elif key == "detached":
+            current["detached"] = True
+    if current:
+        records.append(current)
+    return records
+
+
+def _worktree_log(ledger, event: str, payload: dict) -> None:
+    """落账（直调设备时没有账本＝不记；网关内由铭牌 session 注入）。"""
+    if ledger is not None:
+        ledger.append(event, payload)
+
+
+def worktree_create(root: Path, name: str, base: str = "HEAD", *,
+                    ledger=None, actor: str = "", step: str = "") -> dict:
+    """建一块同级 worktree（detached HEAD）；返回 path／base_commit／name。"""
+    root = Path(root).resolve()
+    target = _worktree_target(root, name)
+    if target.exists():
+        raise DeviceError(f"同名 worktree 已存在：{target}")
+    if any(Path(row.get("path", "")).resolve() == target
+           for row in _worktree_records(root)):
+        raise DeviceError(f"同名 worktree 已登记：{target}")
+    base_ref = str(base or "HEAD").strip() or "HEAD"
+    base_commit = _git(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}")
+    _git(root, "worktree", "add", "--detach", str(target), base_commit)
+    result = {"path": str(target), "base_commit": base_commit,
+              "name": name, "base": base_ref}
+    _worktree_log(ledger, "worktree.created", {
+        "name": name, "path": str(target), "base": base_ref,
+        "base_commit": base_commit, "actor": actor, "step": step,
+    })
+    return result
+
+
+def worktree_list(root: Path) -> dict:
+    """列已登记 worktree，并标出哪一块是当前会话工作区。"""
+    root = Path(root).resolve()
+    session_root = Path(_git(root, "rev-parse", "--show-toplevel")).resolve()
+    records = _worktree_records(root)
+    rows = []
+    for rec in records:
+        path = str(rec.get("path") or "")
+        row = {
+            "path": path,
+            "head": rec.get("head", ""),
+            "current": bool(path) and Path(path).resolve() == session_root,
+        }
+        if "branch" in rec:
+            row["branch"] = rec["branch"]
+            row["branch_name"] = rec.get("branch_name", "")
+        if rec.get("bare"):
+            row["bare"] = True
+        if rec.get("detached"):
+            row["detached"] = True
+        rows.append(row)
+    current = next((row["path"] for row in rows if row["current"]), "")
+    return {"worktrees": rows, "count": len(rows),
+            "session_worktree": current}
+
+
+def worktree_remove(root: Path, path: str, force: bool = False, *,
+                    ledger=None, actor: str = "", step: str = "") -> dict:
+    """删一块**我们建的** worktree：干净才删；脏则拒绝或 force 删并单列落账。"""
+    root = Path(root).resolve()
+    if not isinstance(path, str) or not path.strip():
+        raise DeviceError("worktree_remove 缺 path")
+    raw = Path(path)
+    target = raw.resolve() if raw.is_absolute() else (root / raw).resolve()
+    if target == root or root in target.parents:
+        raise DeviceError(f"隔离不变量失败：{target} 落在会话工作区 {root} 内部")
+    if not target.name.startswith(WORKTREE_PREFIX):
+        raise DeviceError(
+            f"只允许删我们建的 worktree（basename 须以 {WORKTREE_PREFIX!r} 开头）：{target}")
+    registered = {Path(row.get("path", "")).resolve()
+                  for row in _worktree_records(root)}
+    if target not in registered:
+        raise DeviceError(f"不是已登记的 worktree：{target}")
+    dirty = ""
+    if target.is_dir():
+        try:
+            dirty = _git(target, "status", "--porcelain")
+        except DeviceError:
+            dirty = ""
+    if dirty and not force:
+        files = [line[3:].strip() for line in dirty.splitlines() if line.strip()]
+        raise DeviceError(
+            "worktree 不干净，拒绝删除（force=True 可强删）："
+            + "、".join(files[:20])
+            + (f"（共 {len(files)} 项）" if len(files) > 20 else ""))
+    args = ["worktree", "remove"]
+    if force:
+        args.append("--force")
+    _git(root, *args, str(target))
+    event = "worktree.force_removed" if force else "worktree.removed"
+    _worktree_log(ledger, event, {
+        "path": str(target), "force": bool(force),
+        "dirty": bool(dirty), "actor": actor, "step": step,
+    })
+    return {"removed": True, "path": str(target), "forced": bool(force),
+            "dirty": bool(dirty)}
+
+
+# ---------------------------------------------------------------------------
+# 批 63：symbol_search —— 用标准库 ast 做符号检索（不接 LSP）。
+#
+# 扫会话工作区内的 .py；跳过 .git／node_modules／.venv／__pycache__／build／dist。
+# 三种面：def＝函数／类定义；ref＝名字引用（ast.Name 的 Load）；call＝调用点。
+# 打分三档：精确 > 前缀 > 子串；同档内大小写敏感优先，再退化到不敏感。
+# 结果是 `results` 列表（按 score 降序取前 k），不是顶层列表——设备出口统一是
+# 字典，网关才能记 unc／摘要。缓存键＝git HEAD＋全树 mtime 求和（进程内）。
+# ---------------------------------------------------------------------------
+SYMBOL_SKIP_DIRS = frozenset({
+    ".git", "node_modules", ".venv", "__pycache__", "build", "dist",
+})
+SYMBOL_MAX_SECONDS = 10.0
+SYMBOL_KINDS = ("def", "ref", "call")
+_SYMBOL_CACHE: dict[tuple[str, str, int], list[tuple[str, str, int, str]]] = {}
+_SYMBOL_CACHE_MAX = 32
+
+
+def _symbol_score(symbol: str, query: str) -> int:
+    """精确 100／90，前缀 80／70，子串 60／50（先敏感后不敏感）；不中 0。"""
+    if symbol == query:
+        return 100
+    if symbol.lower() == query.lower():
+        return 90
+    if symbol.startswith(query):
+        return 80
+    if symbol.lower().startswith(query.lower()):
+        return 70
+    if query in symbol:
+        return 60
+    if query.lower() in symbol.lower():
+        return 50
+    return 0
+
+
+def _symbol_entries(root: Path, deadline: float) -> list[tuple[str, str, int, str]]:
+    """全树 AST 索引（带进程内缓存）：(相对路径, symbol, lineno, kind) 列表。"""
+    root = Path(root).resolve()
+    try:
+        head = _git(root, "rev-parse", "HEAD")
+    except (DeviceError, OSError, subprocess.SubprocessError):
+        head = ""
+    paths: list[Path] = []
+    mtime_sum = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        # 显式噪声目录之外，所有点目录（.sessions／.playground 等运行时生成态）
+        # 也一并剪掉——它们不是任务源码，扫进去只会拖慢首扫并污染结果。
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in SYMBOL_SKIP_DIRS and not d.startswith("."))
+        for filename in sorted(filenames):
+            if not filename.endswith(".py"):
+                continue
+            path = Path(dirpath) / filename
+            try:
+                mtime_sum += int(path.stat().st_mtime)
+            except OSError:
+                continue
+            paths.append(path)
+    key = (str(root), head, mtime_sum)
+    cached = _SYMBOL_CACHE.get(key)
+    if cached is not None:
+        return cached
+    entries: list[tuple[str, str, int, str]] = []
+    for path in paths:
+        if time.monotonic() > deadline:
+            raise DeviceError(f"symbol_search 超时（>{SYMBOL_MAX_SECONDS:g}s）")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            continue
+        rel = path.relative_to(root).as_posix()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                entries.append((rel, node.name, int(node.lineno), "def"))
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                entries.append((rel, node.id, int(node.lineno), "ref"))
+            elif isinstance(node, ast.Call):
+                func = node.func
+                if isinstance(func, ast.Name):
+                    entries.append((rel, func.id, int(node.lineno), "call"))
+                elif isinstance(func, ast.Attribute):
+                    entries.append((rel, func.attr, int(node.lineno), "call"))
+    if len(_SYMBOL_CACHE) >= _SYMBOL_CACHE_MAX:
+        _SYMBOL_CACHE.clear()
+    _SYMBOL_CACHE[key] = entries
+    return entries
+
+
+def symbol_search(root: Path, query: str, kind: str = "def", k: int = 20,
+                  path_prefix: str = "") -> dict:
+    """按名字找定义／引用／调用点；返回 results（score 降序，前 k 条）。"""
+    root = Path(root).resolve()
+    if not isinstance(query, str) or not query.strip():
+        raise DeviceError("symbol_search 缺 query（不能为空）")
+    q = query.strip()
+    kind_name = str(kind or "def")
+    if kind_name not in SYMBOL_KINDS:
+        raise DeviceError(f"symbol_search 的 kind 非法：{kind!r}（只许 def/ref/call）")
+    try:
+        cap = int(k)
+    except (TypeError, ValueError) as exc:
+        raise DeviceError(f"symbol_search 的 k 必须是整数：{k!r}") from exc
+    if cap < 1:
+        raise DeviceError(f"symbol_search 的 k 必须 ≥ 1：{cap}")
+    prefix = str(path_prefix or "").replace("\\", "/").lstrip("./")
+    deadline = time.monotonic() + SYMBOL_MAX_SECONDS
+    rows = []
+    for path, symbol, lineno, entry_kind in _symbol_entries(root, deadline):
+        if entry_kind != kind_name:
+            continue
+        if prefix and not path.startswith(prefix):
+            continue
+        score = _symbol_score(symbol, q)
+        if not score:
+            continue
+        rows.append({"path": path, "symbol": symbol, "lineno": lineno,
+                     "kind": entry_kind, "score": score})
+    rows.sort(key=lambda row: (-row["score"], row["path"],
+                               row["lineno"], row["symbol"]))
+    truncated = len(rows) > cap
+    results = rows[:cap]
+    return {"query": q, "kind": kind_name, "results": results,
+            "count": len(results), "total": len(rows), "truncated": truncated}
+
+
+# ---------------------------------------------------------------------------
+# 批 64：memory —— 薄工具、模型在背后。
+#
+# 存储（append-only，可审计）：
+#   $SIH_MEMORY_DIR/{agent,user}.jsonl（缺省 ~/.local/share/sih/memory/）
+#   <工作区>/.sih/memory.jsonl（project scope，不自动进 git）
+# 每行一条记录／事件；edit 追加同一 id 的新 revision，forget 追加墓碑，**不原地改**。
+#
+# 留存模型（判据全部可在账上复算）：
+#   V = 0.5*support + 0.3*durability + 0.2*behavior_change
+#     support         = confidence
+#     durability      = 1 跨任务可复用 / 0.5 仅本任务（看文本里的任务局部标记）
+#     behavior_change = 1 会改未来默认行为 / 0.5 只是背景信息（按 kind＋祈使标记）
+#   score(t) = V * exp(-(t-created_at)/tau_scope)
+#   tau = agent 90 天 / project 180 天 / user 365 天
+#   去重：token-set Jaccard ≥ 0.8 → 不新增，改 edit 旧条目
+#   容量：每 scope K=200，compact 时按 score 从低到高淘汰
+#   检索：BM25(query,text) × score(t) 排序
+# ---------------------------------------------------------------------------
+MEMORY_SCOPES = ("agent", "project", "user")
+MEMORY_ACTIONS = ("read", "append", "edit", "forget", "stats", "compact")
+MEMORY_KINDS = ("pref", "fact", "rule", "lesson")
+MEMORY_TAU_DAYS = {"agent": 90.0, "project": 180.0, "user": 365.0}
+MEMORY_CAPACITY = 200
+MEMORY_DEDUP_JACCARD = 0.8
+MEMORY_DEFAULT_KIND = "lesson"
+MEMORY_DEFAULT_CONFIDENCE = 0.6
+MEMORY_DEFAULT_K = 10
+MEMORY_BM25_K1 = 1.5
+MEMORY_BM25_B = 0.75
+#: 「仅本任务」标记：命中即 durability=0.5。
+MEMORY_LOCAL_MARKERS = (
+    "this task", "this session", "this file", "for now", "temporary",
+    "本任务", "本次任务", "这次任务", "本次会话", "临时", "暂时",
+)
+#: 「会改默认行为」的祈使标记：lesson 命中即 behavior_change=1.0。
+MEMORY_BEHAVIOR_MARKERS = (
+    "always", "never", "must", "should", "prefer", "avoid", "do not",
+    "don't", "务必", "一律", "永远", "总是", "必须", "优先", "禁止", "不要",
+)
+_MEMORY_TOKEN_RE = re.compile(r"[a-z0-9_]+|[\u4e00-\u9fff]")
+
+
+def _memory_now() -> datetime:
+    """当前时刻（UTC）。测试可替换本函数以冻结时间。"""
+    return datetime.now(timezone.utc)
+
+
+def _memory_iso(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _memory_parse_time(value) -> datetime:
+    text = str(value or "").strip()
+    if not text:
+        raise DeviceError("memory 记录缺 created_at／updated_at")
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise DeviceError(f"memory 时间戳解析失败：{value!r}") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _memory_base_dir() -> Path:
+    raw = os.environ.get("SIH_MEMORY_DIR") or "~/.local/share/sih/memory"
+    return Path(raw).expanduser()
+
+
+def _memory_path(root: Path, scope: str) -> Path:
+    """scope → 单个 jsonl。project 固定落工作区 .sih/memory.jsonl。"""
+    if scope == "project":
+        return (Path(root).resolve() / ".sih" / "memory.jsonl")
+    return _memory_base_dir() / f"{scope}.jsonl"
+
+
+def _memory_read_all(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    records: list[dict] = []
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise DeviceError(f"memory 账本损坏：{path}:{lineno}: {exc}") from exc
+        if not isinstance(record, dict) or not record.get("id"):
+            raise DeviceError(f"memory 账本第 {lineno} 行不是合法记录")
+        records.append(record)
+    return records
+
+
+def _memory_latest(records: list[dict]) -> dict[str, dict]:
+    """按行序回放：同一 id 的最后一条 revision 即当前版本（墓碑也算版本）。"""
+    latest: dict[str, dict] = {}
+    for record in records:
+        latest[str(record["id"])] = record
+    return latest
+
+
+def _memory_active(records: list[dict]) -> list[dict]:
+    return [row for row in _memory_latest(records).values()
+            if not row.get("deleted")]
+
+
+def _memory_append_line(path: Path, record: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"
+    with path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            handle.write(line)
+            handle.flush()
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _memory_tokens(text: str) -> set[str]:
+    return set(_MEMORY_TOKEN_RE.findall(str(text or "").lower()))
+
+
+def _memory_token_list(text: str) -> list[str]:
+    return _MEMORY_TOKEN_RE.findall(str(text or "").lower())
+
+
+def _memory_jaccard(left: str, right: str) -> float:
+    a, b = _memory_tokens(left), _memory_tokens(right)
+    if not a and not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+def _memory_value(record: dict) -> dict:
+    """V 与三个分量：全部由记录自身机械算出，账上可逐项复算。"""
+    confidence = float(record.get("confidence", MEMORY_DEFAULT_CONFIDENCE))
+    kind = str(record.get("kind") or MEMORY_DEFAULT_KIND)
+    low = str(record.get("text") or "").lower()
+    local = any(marker in low for marker in MEMORY_LOCAL_MARKERS)
+    durability = 0.5 if local else 1.0
+    if kind in ("rule", "pref"):
+        behavior = 1.0
+    elif kind == "fact":
+        behavior = 0.5
+    else:  # lesson
+        behavior = 1.0 if any(m in low for m in MEMORY_BEHAVIOR_MARKERS) else 0.5
+    value = 0.5 * confidence + 0.3 * durability + 0.2 * behavior
+    return {"V": value, "support": confidence, "durability": durability,
+            "behavior_change": behavior}
+
+
+def _memory_score(record: dict, *, now: datetime | None = None,
+                  tau_days: float | None = None) -> dict:
+    """score(t) = V * exp(-(t-created_at)/tau_scope)。"""
+    scope = str(record.get("scope") or "")
+    tau = float(MEMORY_TAU_DAYS.get(scope, MEMORY_TAU_DAYS["project"])
+                if tau_days is None else tau_days)
+    moment = now or _memory_now()
+    created = _memory_parse_time(record.get("created_at"))
+    age_days = max(0.0, (moment - created).total_seconds() / 86400.0)
+    parts = _memory_value(record)
+    score = parts["V"] * math.exp(-age_days / tau)
+    return {**parts, "score": score, "age_days": age_days, "tau_days": tau}
+
+
+def _memory_bm25(query: str, rows: list[dict]) -> list[float]:
+    """标准 BM25（k1=1.5,b=0.75）；返回与 rows 同序的分数。"""
+    q_tokens = _memory_token_list(query)
+    if not q_tokens or not rows:
+        return [0.0 for _ in rows]
+    docs = [_memory_token_list(row.get("text", "")) for row in rows]
+    total = len(docs)
+    avgdl = sum(len(doc) for doc in docs) / total if total else 0.0
+    scores = [0.0 for _ in rows]
+    for token in sorted(set(q_tokens)):
+        df = sum(1 for doc in docs if token in doc)
+        if not df:
+            continue
+        idf = math.log(1.0 + (total - df + 0.5) / (df + 0.5))
+        for index, doc in enumerate(docs):
+            tf = doc.count(token)
+            if not tf:
+                continue
+            denom = tf + MEMORY_BM25_K1 * (
+                1.0 - MEMORY_BM25_B + MEMORY_BM25_B * len(doc) / (avgdl or 1.0))
+            scores[index] += idf * tf * (MEMORY_BM25_K1 + 1.0) / denom
+    return scores
+
+
+def _memory_source(actor: str = "", step: str = "") -> str:
+    who = str(actor or "").strip()
+    where = str(step or "").strip()
+    if who and where:
+        return f"{who}@{where}"
+    return who or "memory"
+
+
+def _memory_check_scope(scope) -> str:
+    value = str(scope or "").strip()
+    if value not in MEMORY_SCOPES:
+        raise DeviceError(f"memory 的 scope 非法：{scope!r}（只许 agent/project/user）")
+    return value
+
+
+def _memory_check_action(action) -> str:
+    value = str(action or "").strip()
+    if value not in MEMORY_ACTIONS:
+        raise DeviceError(
+            f"memory 的 action 非法：{action!r}（只许 {'/'.join(MEMORY_ACTIONS)}）")
+    return value
+
+
+def _memory_check_text(text) -> str:
+    if not isinstance(text, str) or not text.strip():
+        raise DeviceError("memory 的 text 不能为空")
+    return text.strip()
+
+
+def _memory_check_kind(kind, *, default: str = MEMORY_DEFAULT_KIND) -> str:
+    value = str(kind or default).strip()
+    if value not in MEMORY_KINDS:
+        raise DeviceError(
+            f"memory 的 kind 非法：{kind!r}（只许 pref/fact/rule/lesson）")
+    return value
+
+
+def _memory_check_confidence(confidence) -> float:
+    if confidence is None:
+        return MEMORY_DEFAULT_CONFIDENCE
+    try:
+        value = float(confidence)
+    except (TypeError, ValueError) as exc:
+        raise DeviceError(f"memory 的 confidence 须为数字：{confidence!r}") from exc
+    if not 0.0 <= value <= 1.0:
+        raise DeviceError(f"memory 的 confidence 越界（须 0–1）：{confidence!r}")
+    return value
+
+
+def _memory_log(ledger, *, action: str, scope: str, record_id: str,
+                value: dict, score: dict, actor: str = "", step: str = "",
+                **extra) -> None:
+    """落一条 memory.changed：V／score／Jaccard 都写进账，事后可复算。"""
+    if ledger is None:
+        return
+    payload = {
+        "id": record_id, "scope": scope, "action": action,
+        "V": round(float(value["V"]), 6),
+        "score": round(float(score["score"]), 6),
+        "support": value["support"],
+        "durability": value["durability"],
+        "behavior_change": value["behavior_change"],
+        "tau_days": score["tau_days"],
+        "revision": int(extra.pop("revision", 1)),
+        "actor": actor,
+        "step": step,
+        "source": extra.pop("source", _memory_source(actor, step)),
+    }
+    payload.update(extra)
+    ledger.append("memory.changed", payload)
+
+
+def _memory_result(record: dict, score: dict, **extra) -> dict:
+    row = {
+        "id": record["id"], "scope": record["scope"],
+        "text": record.get("text", ""), "kind": record.get("kind"),
+        "source": record.get("source", ""),
+        "confidence": record.get("confidence"),
+        "created_at": record.get("created_at"),
+        "updated_at": record.get("updated_at"),
+        "revision": record.get("revision", 1),
+        "deleted": bool(record.get("deleted")),
+        "V": round(float(score["V"]), 6),
+        "score": round(float(score["score"]), 6),
+        "tau_days": score["tau_days"],
+    }
+    if record.get("reason"):
+        row["reason"] = record["reason"]
+    row.update(extra)
+    return row
+
+
+def _memory_append_revision(root: Path, scope: str, old: dict, text: str, *,
+                            kind: str | None = None,
+                            confidence: float | None = None,
+                            source: str = "", now: datetime | None = None,
+                            deleted: bool = False,
+                            reason: str = "") -> dict:
+    moment = now or _memory_now()
+    new = dict(old)
+    new.update({
+        "text": text,
+        "kind": kind or old.get("kind") or MEMORY_DEFAULT_KIND,
+        "confidence": (float(confidence) if confidence is not None
+                       else float(old.get("confidence", MEMORY_DEFAULT_CONFIDENCE))),
+        "updated_at": _memory_iso(moment),
+        "revision": int(old.get("revision", 1)) + 1,
+        "deleted": bool(deleted),
+        "source": source or old.get("source") or "memory",
+    })
+    if deleted:
+        new["reason"] = reason or "forgotten"
+    _memory_append_line(_memory_path(root, scope), new)
+    return new
+
+
+def memory(root: Path, action: str, scope: str = "", text: str | None = None,
+           id: str | None = None, kind: str | None = None,
+           confidence: float | None = None, reason: str | None = None,
+           k: int = MEMORY_DEFAULT_K, *,
+           ledger=None, actor: str = "", step: str = "") -> dict:
+    """长期记忆五操作；所有判据见本节顶部注释。"""
+    root = Path(root).resolve()
+    action_name = _memory_check_action(action)
+    # stats 允许不指定 scope（一次报全三档）；其余动作必须点名一个 scope。
+    if action_name == "stats" and not str(scope or "").strip():
+        scope_name = ""
+    else:
+        scope_name = _memory_check_scope(scope)
+    source = _memory_source(actor, step)
+
+    if action_name == "append":
+        value_text = _memory_check_text(text)
+        kind_name = _memory_check_kind(kind)
+        conf = _memory_check_confidence(confidence)
+        moment = _memory_now()
+        path = _memory_path(root, scope_name)
+        records = _memory_read_all(path)
+        best: dict | None = None
+        best_jaccard = 0.0
+        for row in _memory_active(records):
+            ratio = _memory_jaccard(value_text, row.get("text", ""))
+            if ratio > best_jaccard:
+                best, best_jaccard = row, ratio
+        if best is not None and best_jaccard >= MEMORY_DEDUP_JACCARD:
+            # 近重复：不新增，改为 edit 旧条目（只追加新 revision）。
+            merged = _memory_append_revision(
+                root, scope_name, best, value_text, kind=kind_name,
+                confidence=max(float(best.get("confidence", 0.0)), conf),
+                source=source, now=moment)
+            score = _memory_score(merged, now=moment)
+            _memory_log(ledger, action="edit", scope=scope_name,
+                        record_id=merged["id"], value=score, score=score,
+                        actor=actor, step=step, revision=merged["revision"],
+                        source=source, requested_action="append",
+                        merged=True, jaccard=round(best_jaccard, 6))
+            return {"action": "edit", "requested_action": "append",
+                    "merged": True, "jaccard": round(best_jaccard, 6),
+                    **_memory_result(merged, score)}
+        created = _memory_iso(moment)
+        record_id = sha16(canonical_json({
+            "scope": scope_name, "text": value_text, "created_at": created}))
+        record = {
+            "id": record_id, "scope": scope_name, "text": value_text,
+            "kind": kind_name, "source": source, "confidence": conf,
+            "created_at": created, "updated_at": created,
+            "revision": 1, "deleted": False,
+        }
+        _memory_append_line(path, record)
+        score = _memory_score(record, now=moment)
+        _memory_log(ledger, action="append", scope=scope_name,
+                    record_id=record_id, value=score, score=score,
+                    actor=actor, step=step, revision=1, source=source,
+                    jaccard=round(best_jaccard, 6))
+        return {"action": "append", "jaccard": round(best_jaccard, 6),
+                **_memory_result(record, score)}
+
+    if action_name in ("edit", "forget"):
+        record_id = str(id or "").strip()
+        if not record_id:
+            raise DeviceError(f"memory 的 {action_name} 必须给 id")
+        path = _memory_path(root, scope_name)
+        latest = _memory_latest(_memory_read_all(path))
+        old = latest.get(record_id)
+        if old is None or old.get("deleted"):
+            raise DeviceError(f"memory 的 id 不存在（或已遗忘）：{record_id}")
+        if action_name == "forget":
+            reason_text = str(reason or "").strip() or "forgotten"
+            new = _memory_append_revision(
+                root, scope_name, old, old.get("text", ""), source=source,
+                deleted=True, reason=reason_text)
+            score = _memory_score(new)
+            _memory_log(ledger, action="forget", scope=scope_name,
+                        record_id=record_id, value=score, score=score,
+                        actor=actor, step=step, revision=new["revision"],
+                        source=source, reason=reason_text)
+            return {"action": "forget", "id": record_id, "scope": scope_name,
+                    "deleted": True, "revision": new["revision"],
+                    "reason": reason_text, "updated_at": new["updated_at"]}
+        value_text = _memory_check_text(text)
+        new = _memory_append_revision(
+            root, scope_name, old, value_text, kind=kind,
+            confidence=_memory_check_confidence(confidence)
+            if confidence is not None else None,
+            source=source)
+        score = _memory_score(new)
+        jaccard = _memory_jaccard(value_text, old.get("text", ""))
+        _memory_log(ledger, action="edit", scope=scope_name,
+                    record_id=record_id, value=score, score=score,
+                    actor=actor, step=step, revision=new["revision"],
+                    source=source, jaccard=round(jaccard, 6))
+        return {"action": "edit", "jaccard": round(jaccard, 6),
+                **_memory_result(new, score)}
+
+    if action_name == "read":
+        query = str(text or "").strip()
+        try:
+            limit = int(k)
+        except (TypeError, ValueError) as exc:
+            raise DeviceError(f"memory 的 k 必须是整数：{k!r}") from exc
+        if limit < 1:
+            raise DeviceError(f"memory 的 k 必须 ≥ 1：{limit}")
+        rows = _memory_active(_memory_read_all(_memory_path(root, scope_name)))
+        moment = _memory_now()
+        scored = [(row, _memory_score(row, now=moment)) for row in rows]
+        if query:
+            bm25 = _memory_bm25(query, [row for row, _ in scored])
+        else:
+            bm25 = [0.0 for _ in scored]
+        ranked = []
+        for index, (row, score) in enumerate(scored):
+            if query and bm25[index] <= 0:
+                continue
+            rank = (bm25[index] * score["score"]) if query else score["score"]
+            ranked.append((rank, row, score, bm25[index]))
+        ranked.sort(key=lambda item: (-item[0], item[1]["id"]))
+        results = [_memory_result(row, score,
+                                  **({"bm25": round(float(bm), 6),
+                                      "rank": round(float(rank), 6)}
+                                     if query else {}))
+                   for rank, row, score, bm in ranked[:limit]]
+        return {"action": "read", "scope": scope_name, "query": query,
+                "k": limit, "results": results, "count": len(results),
+                "total": len(ranked)}
+
+    if action_name == "stats":
+        # stats 一律报全三档（scope 仍按闭集校验，防止拿 stats 当免校验后门）。
+        if str(scope or "").strip():
+            _memory_check_scope(scope)
+        moment = _memory_now()
+        scopes: dict[str, dict] = {}
+        for name in MEMORY_SCOPES:
+            records = _memory_read_all(_memory_path(root, name))
+            latest = list(_memory_latest(records).values())
+            active = [row for row in latest if not row.get("deleted")]
+            scores = [_memory_score(row, now=moment)["score"] for row in active]
+            scopes[name] = {
+                "entries": len(active),
+                "tombstones": len(latest) - len(active),
+                "avg_score": round(sum(scores) / len(scores), 6) if scores else 0.0,
+                "last_updated": max(
+                    (str(row.get("updated_at") or "") for row in latest),
+                    default=""),
+                "capacity": MEMORY_CAPACITY,
+                "tau_days": MEMORY_TAU_DAYS[name],
+                "path": str(_memory_path(root, name)),
+            }
+        return {"action": "stats", "scope": scope_name or "all",
+                "scopes": scopes,
+                "total_entries": sum(v["entries"] for v in scopes.values())}
+
+    # compact
+    path = _memory_path(root, scope_name)
+    rows = _memory_active(_memory_read_all(path))
+    moment = _memory_now()
+    scored = sorted(
+        ((_memory_score(row, now=moment)["score"], row) for row in rows),
+        key=lambda item: (item[0], item[1]["id"]))
+    before = len(scored)
+    excess = max(0, before - MEMORY_CAPACITY)
+    evicted = []
+    for score_value, row in scored[:excess]:
+        new = _memory_append_revision(
+            root, scope_name, row, row.get("text", ""), source=source,
+            now=moment, deleted=True, reason="compact:capacity")
+        score = _memory_score(new, now=moment)
+        _memory_log(ledger, action="forget", scope=scope_name,
+                    record_id=row["id"], value=score, score=score,
+                    actor=actor, step=step, revision=new["revision"],
+                    source=source, reason="compact:capacity",
+                    compact=True)
+        evicted.append({"id": row["id"], "text": row.get("text", ""),
+                        "score": round(float(score_value), 6),
+                        "V": round(float(_memory_value(row)["V"]), 6),
+                        "revision": new["revision"]})
+    return {"action": "compact", "scope": scope_name,
+            "capacity": MEMORY_CAPACITY, "before": before,
+            "after": before - len(evicted), "evicted": evicted,
+            "count": len(evicted), "tau_days": MEMORY_TAU_DAYS[scope_name]}
+
+
+# ---------------------------------------------------------------------------
 # 批 40-A（MOD-06）：交付物声明（present）与收尾闸（task_done）。
 #
 # 判据三条（缺一即拒）：
@@ -2519,9 +3340,13 @@ def risk_hits(tool: str, args: dict) -> list[str]:
     里 `risk` 仍记 `auto`（自洽性 A2 对得上），另记 `call_risk="packet"` 与
     `danger=[...]` 留痕。
     """
+    args = args or {}
+    # 批 63：worktree_remove 的 force=True 是「不可逆强删」，只把这一次调用提到
+    # packet（人签）；铭牌档仍是 auto，纪元锁表不动。
+    if tool == "worktree_remove" and bool(args.get("force")):
+        return ["worktree-force"]
     if tool not in _CMD_TOOLS:
         return []
-    args = args or {}
     if tool == "background_job" and str(args.get("op") or "").strip() != "start":
         return []
     cmd = str(args.get("cmd") or "")
@@ -2992,6 +3817,11 @@ IMPL = {
     "git_tree": git_tree,
     "git_commit": git_commit,
     "git_rollback": git_rollback,
+    "worktree_create": worktree_create,
+    "worktree_list": worktree_list,
+    "worktree_remove": worktree_remove,
+    "symbol_search": symbol_search,
+    "memory": memory,
     "present": present,
     "task_done": task_done,
     "shell": shell,
