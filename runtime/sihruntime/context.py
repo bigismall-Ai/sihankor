@@ -673,6 +673,46 @@ def _result_note(result: dict) -> str:
     return "已返回"
 
 
+def _blocks_of(cards: list[dict]) -> list[dict]:
+    """批 68：装配单里的小节 → 渲染块 `[{kind, text, order}]`（装配即送达）。
+
+    为什么要有这一步：此前装配（assemble）与渲染（render）之间没有契约，装配单上
+    有 `mode="inline"` 的小节，渲染器不认识就静默丢——locator（批 17）与 memory
+    （批 67）两次同形。现在把该进消息面的正文原样抬成块，交给
+    `providers.build_messages` 按 `render_policy.toml` 拼；去向是政策件的数据，
+    不再靠渲染器逐个 if/else 认识。
+
+    - inline 小节：`text = content`（逐字，不改写、不改序）；
+    - pointer 小节：不给正文（正文在 ref 后面），给 `ref`＋`preview`——模型要能拿
+      指针去 expand，也要看见该看的那几行；
+    - `to="channel"` 的种类（tool-def／tool-result／history）不进块：它们各有既有
+      通道（tools 表／逐条 history 消息／账上摘要），进块只会重复占预算；
+    - policy 里**没有**的 kind 照进块：渲染时失败关闭，逼新种类先定去向。
+    """
+    from .renderpolicy import load as load_render_policy
+
+    policy = load_render_policy()
+    blocks: list[dict] = []
+    for card in cards:
+        kind = str(card.get("kind") or "")
+        row = policy.get(kind)
+        if row is not None and row["to"] == "channel":
+            continue
+        mode = card.get("mode")
+        if mode == "inline":
+            text = str(card.get("content", ""))
+        elif mode == "pointer":
+            text = "\n".join(x for x in
+                             (str(card.get("ref") or ""),
+                              str(card.get("preview") or "")) if x)
+        else:
+            continue                       # 未知 mode：装配器只出 inline／pointer
+        if not text.strip():
+            continue
+        blocks.append({"kind": kind, "text": text, "order": len(blocks)})
+    return blocks
+
+
 def _seal_plan(store, plan: dict) -> tuple[str, str]:
     """把装配单（完整 plan）入物件库，返回 `(plan_ref, plan_hash)`（批 3 重放面）。
 
@@ -858,6 +898,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         "tools": [name for name in agent.get("tools", [])
                   if f"tool-def:{name}" in by_id],
         "estimate_tokens": res["used_tokens"],
+        # 批 68（装配即送达）：把该进消息面的小节正文原样抬成渲染块——
+        # 渲染器只按 render_policy.toml 拼，不再逐个 if/else 认识 kind。
+        "blocks": _blocks_of(cards),
     }
     if rule_cards:
         # 批 16：机器可读的约束清单（正文已在 system 里，不重复占字节）。

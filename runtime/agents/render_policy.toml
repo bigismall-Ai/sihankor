@@ -1,0 +1,63 @@
+# 渲染去向政策（批 68）——装配单上的小节怎么变成模型看到的原文
+#
+# 病根：批 17 的 locator 与批 67 的 memory 都是「装配单上有、账本里有、模型从没
+# 见过」——渲染器按 if/else 逐个认识 kind，新种类一律静默丢。本表把「去向」变成
+# 数据：渲染器只按表拼消息，表里没声明的 kind → 当场报错（失败关闭，不许静默丢）。
+#
+# 槽闭集：
+#   system       —— 拼进 system 消息（身份／规矩／记忆／方向）
+#   user         —— 拼进 user 消息（任务正文）
+#   user_prefix  —— 拼进 user 消息最前面（在任务正文之前）
+#   history      —— 作为一条 prompt 消息排在历史之后（runtime 喂回的话）
+#   channel      —— 有专门通道送达（正文不进消息面），见每条 note
+#
+# order：同一个槽里按 order 升序；同 kind 的多个小节保持装配顺序、只出一个表头。
+# header／note：可选，数据件里的标签（不许在代码里写死表头）。
+
+[[slot]]
+kind = "charter"          # 身份
+to = "system"
+order = 10
+
+[[slot]]
+kind = "project-rule"     # 本步约束（批 16）
+to = "system"
+order = 20
+header = "本步约束"
+
+[[slot]]
+kind = "memory"           # 记忆命中（批 65，批 67 发现没送达）
+to = "system"
+order = 30
+header = "记忆"
+
+[[slot]]
+kind = "locator"          # 定位卡（批 17 发现没送达）
+to = "system"
+order = 40
+header = "定位卡"
+note = "（方向不是答案；卡可不信，但请先看这三条再决定读哪儿）"
+
+[[slot]]
+kind = "task"             # 任务正文
+to = "user"
+order = 10
+
+# ---- 专门通道（正文不进消息面；登记在这里＝豁免是数据，不是隐藏分支）----
+
+[[slot]]
+kind = "tool-def"
+to = "channel"
+note = "工具说明书走 payload.tools（providers.TOOL_SCHEMAS），不重复进消息"
+
+[[slot]]
+kind = "tool-result"
+to = "channel"
+note = "工具结果按条进 history 消息；长结果是指针卡（ref＋preview）"
+
+[[slot]]
+kind = "history"
+to = "channel"
+note = "历史摘要只做账；原始结果已逐条在 history 消息里"
+
+# 未在此声明的内联小节 → 渲染失败关闭（新种类请先在此决定去向，再放上线）。

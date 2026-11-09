@@ -26,6 +26,8 @@ import time
 import urllib.error
 import urllib.request
 
+from .renderpolicy import RenderPolicyError, load as load_render_policy
+
 TOOL_SCHEMAS = {
     "read_file": {
         "description": "读工作目录里的文本文件；大文件请用 start/end 只读相关行（1 起始，end 含）",
@@ -596,6 +598,94 @@ def tool_specs(allowed: list[str]) -> list[dict]:
     return specs
 
 
+class RenderError(Exception):
+    """渲染面装不了：小节 kind 未在 `render_policy.toml` 声明（失败关闭，不静默丢）。"""
+
+
+def _block_parts(blk, idx: int) -> tuple[str, str]:
+    """取一块的 `(kind, text)`；形状不对即拒（不猜）。"""
+    if not isinstance(blk, dict):
+        raise RenderError(f"blocks[{idx}] 不是表（给的是 {type(blk).__name__}）")
+    kind = blk.get("kind")
+    if not isinstance(kind, str) or not kind.strip():
+        raise RenderError(f"blocks[{idx}] 缺 kind")
+    text = blk.get("text")
+    if not isinstance(text, str):
+        raise RenderError(f"blocks[{idx}]（kind={kind!r}）的 text 须是字符串")
+    return kind.strip(), text
+
+
+def _group_texts(entries: list[tuple], policy: dict) -> list[str]:
+    """同 kind 的块合成一段（表头只出一次），段与段之间由调用方用空行分隔。"""
+    out: list[str] = []
+    i = 0
+    while i < len(entries):
+        kind = entries[i][2]
+        j = i
+        while j < len(entries) and entries[j][2] == kind:
+            j += 1
+        row = policy[kind]
+        parts: list[str] = []
+        if row.get("header"):
+            parts.append(f"【{row['header']}】")
+        if row.get("note"):
+            parts.append(str(row["note"]))
+        parts.append("\n".join(entry[3] for entry in entries[i:j]))
+        out.append("\n".join(parts))
+        i = j
+    return out
+
+
+def _slot_text(entries: list[tuple], policy: dict) -> str:
+    return "\n\n".join(_group_texts(entries, policy))
+
+
+def _policy_head(request: dict, blocks: list) -> tuple[list[dict], list[dict]]:
+    """批 68：有 `blocks` 时**只按政策件**拼消息头（零 if/else 特例）。
+
+    `render_policy.toml` 说每个 kind 进哪个槽、排第几；表里没声明的 kind 直接报错
+    ——批 17 的 locator 与批 67 的 memory 就是「装配了、渲染器不认识、静默丢」，
+    这条失败关闭把同类病堵死在装配与渲染的交接处。
+
+    返回 `(头部消息[system, user], 历史槽消息[])`；后者排在历史之后、提醒之前。
+    """
+    if not isinstance(blocks, list):
+        raise RenderError(f"request['blocks'] 须是列表（给的是 {type(blocks).__name__}）")
+    try:
+        policy = load_render_policy()
+    except RenderPolicyError as exc:
+        raise RenderError(f"渲染政策件读不了：{exc}") from exc
+    entries: list[tuple] = []
+    for idx, blk in enumerate(blocks):
+        kind, text = _block_parts(blk, idx)
+        row = policy.get(kind)
+        if row is None:
+            raise RenderError(
+                f"kind={kind!r} 未在 render_policy.toml 声明去向（失败关闭："
+                f"装配单上的小节不许静默丢；请先在政策件里定 system／user／"
+                f"user_prefix／history／channel）")
+        if row["to"] == "channel":
+            continue                      # 有专门通道送达（政策件里显式登记）
+        if not text.strip():
+            continue                      # 空小节＝没有正文可送，不占位
+        entries.append((row["order"], idx, kind, text))
+    entries.sort(key=lambda e: (e[0], e[1]))     # policy 的 order 小的先出现
+    slots: dict[str, list[tuple]] = {"system": [], "user": [],
+                                     "user_prefix": [], "history": []}
+    for entry in entries:
+        slots[policy[entry[2]]["to"]].append(entry)
+    system_text = _slot_text(slots["system"], policy)
+    user_text = _slot_text(slots["user"], policy) or str(request.get("task", ""))
+    prefix = _slot_text(slots["user_prefix"], policy)
+    if prefix:
+        user_text = f"{prefix}\n\n{user_text}".strip() if user_text else prefix
+    head = [_message("system", charter=system_text),
+            _message("user", task=user_text)]
+    tail = [_message("prompt", prompt=text)
+            for text in _group_texts(slots["history"], policy) if text.strip()]
+    return head, tail
+
+
 def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
     """request → 真发出去的消息表；顺带算清历史截断账与重塑标。
 
@@ -603,22 +693,31 @@ def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
       - `dropped_history = {"count": n, "out_hashes": [...]}`——`history[-20:]`
         以外被截掉的条目（CTX-03：不许静默截断）；
       - `reshaped`——`_project_result` 丢过字段或截过文本即为 True。
+
+    批 68：`request["blocks"]` 在 → 消息头**只按 `render_policy.toml` 拼**
+    （装配即送达：inline 小节正文必须逐字进 payload）；不在 → 老路径
+    （charter／task／history）逐字节不变，旧账与旧臂不受影响。
     """
     history = request.get("history", [])
-    head = history[:max(0, len(history) - HISTORY_WINDOW)]
+    head_dropped = history[:max(0, len(history) - HISTORY_WINDOW)]
     kept = history[-HISTORY_WINDOW:]
-    # 批 17（重大修正）：定位卡此前只写进 `request["locator"]`、装配单上也有，
-    # 但**渲染器从来不读它**——模型从头到尾没看见过这张卡（F13–F19 全部如此）。
-    # 现在拼进 system：先身份、再约束、再方向、再任务。卡是方向不是答案。
-    charter = request.get("charter", "")
-    loc_text = str((request.get("locator") or {}).get("text") or "").strip()
-    if loc_text:
-        charter = (str(charter).rstrip() + "\n\n【定位卡】\n"
-                   "（方向不是答案；卡可不信，但请先看这三条再决定读哪儿）\n" + loc_text).strip()
-    messages = [
-        _message("system", charter=charter),
-        _message("user", task=request.get("task", "")),
-    ]
+    if "blocks" in request:
+        messages, tail_prompts = _policy_head(request, request.get("blocks"))
+    else:
+        # 批 17（历史修正）：定位卡只写进 `request["locator"]`、装配单上也有，但
+        # 渲染器从来不读它——模型从头到尾没看见过这张卡。老路径保留这段拼接原样
+        # （旧账逐字节可复现）；新路径走 policy，不再是这里的特例。
+        charter = request.get("charter", "")
+        loc_text = str((request.get("locator") or {}).get("text") or "").strip()
+        if loc_text:
+            charter = (str(charter).rstrip() + "\n\n【定位卡】\n"
+                       "（方向不是答案；卡可不信，但请先看这三条再决定读哪儿）\n"
+                       + loc_text).strip()
+        messages = [
+            _message("system", charter=charter),
+            _message("user", task=request.get("task", "")),
+        ]
+        tail_prompts = []
     reshaped = False
     for idx, item in enumerate(kept):
         call_id = f"call_{idx}"
@@ -631,6 +730,8 @@ def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
         messages.append(_message(
             "tool_result", call_id=call_id,
             result_json=json.dumps(projected, **JSON_OPTS)))
+    # 批 68：政策件里指向 `history` 槽的块，排在历史条目之后、提醒之前。
+    messages.extend(tail_prompts)
     # 批 7：运行时喂回的用户消息（被拒 final 的差集清单），在历史之后、阶段提示之前。
     for notice in request.get("notices") or []:
         if isinstance(notice, str) and notice.strip():
@@ -646,14 +747,14 @@ def build_messages(request: dict) -> tuple[list[dict], dict, bool]:
     elif step == "verify":
         messages.append(_message("prompt", prompt=PROMPT_STEP_VERIFY))
     dropped_history = {
-        "count": len(head),
-        "out_hashes": [str(item.get("out_hash", "")) for item in head],
+        "count": len(head_dropped),
+        "out_hashes": [str(item.get("out_hash", "")) for item in head_dropped],
     }
     return messages, dropped_history, reshaped
 
 
 def renderer_manifest() -> dict:
-    """渲染器的判据面：工具说明书、阶段提示词、消息形模板、截断阈值。"""
+    """渲染器的判据面：工具说明书、阶段提示词、消息形模板、截断阈值、渲染政策。"""
     return {
         "tool_schemas": TOOL_SCHEMAS,
         "prompts": {
@@ -663,6 +764,8 @@ def renderer_manifest() -> dict:
         },
         "message_shape": MESSAGE_SHAPE,
         "json": dict(JSON_OPTS),
+        # 批 68：kind→槽的去向表也是渲染判据——改表必须改指纹（版本不撒谎）。
+        "render_policy": load_render_policy(),
         "limits": {
             "history_window": HISTORY_WINDOW,
             "read_file": READ_FILE_LIMIT,
