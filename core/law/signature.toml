@@ -3498,3 +3498,64 @@ role = "primitive"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记（BLOB-03 同内容重复写不改内容）；无左侧出现位（原始符号，定义候裁）。"
+
+# —— 上下文模型（CTX-22：装配即送达；批 69 法层）——
+# 撞名核：declared／kind_of 已在册（CTX-13／CTX-15）；payload 已在册（CTX-17，二元）。
+#   inlined（一元，CTX-16）只断言小节形态；本批 inline(a,s) 是「本轮以 inline 模式
+#   装给 a」的二元关系，论域多一个代理位，故另立名，不在一名两义之列。
+#   text／render 在本表先查重：均无同名行。
+
+[[symbol]]
+name = "inline"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "本轮把小节 s 以 inline 模式装给代理 a（二元：代理、小节）；与一元 inlined（小节形态）不同名不同义。"
+
+[[symbol]]
+name = "appears"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某段正文逐字出现在某份载荷里（二元：载荷、正文）；按整串比对，不做模糊匹配。"
+
+[[symbol]]
+name = "render"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该代理本轮最终发给模型的载荷（一元：代理）；项位被套用，按函数记；其哈希口径见 CTX-17 的 payload_hash。"
+
+[[symbol]]
+name = "text"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节装入的正文原文（一元：小节）；项位被套用，按函数记；逐字送达的判据即整串相等。"
+
+[[symbol]]
+name = "rejected"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "本轮对代理 a 的小节 s 的渲染被拒（二元：代理、小节）；失败关闭的落点，被拒即不产出载荷。"

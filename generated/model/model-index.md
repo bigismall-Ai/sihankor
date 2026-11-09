@@ -1,4 +1,4 @@
-<!-- source: ledger@f899df0d8a76b0e2 -->
+<!-- source: ledger@334f9d9e0cc4d5aa -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -60,6 +60,7 @@
 - CTX-19｜不足必留清单｜alpha_normalized｜`declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))`｜人话：说不知道时，必须把差哪些一起记下来。｜公理：AX-APPEND｜回指：←M-165
 - CTX-20｜定位有据｜alpha_normalized｜`locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)`｜人话：定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。｜公理：AX-CANON-SUBSET｜回指：←M-166
 - CTX-21｜读数留段｜alpha_normalized｜`read_span(a, f, span) → logged_span(a, f, span)`｜人话：读了哪一段就要记哪一段。｜公理：AX-APPEND、AX-HASH｜回指：←M-167
+- CTX-22｜装配即送达｜alpha_normalized｜`(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))`｜人话：装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。｜公理：AX-CANON-SUBSET｜回指：←M-175
 - EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097

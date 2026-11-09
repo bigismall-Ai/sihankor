@@ -1,0 +1,342 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-22-a1"
+fact = "CTX-22"
+expected = true
+note = "charter 已声明且内联：身份正文逐字进 payload，未被拒。"
+[case.assign]
+a = "a1"
+s = "s-charter"
+[[case.fn]]
+name = "inline"
+args = ["a1", "s-charter"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-charter"]
+value = "charter"
+[[case.fn]]
+name = "declared"
+args = ["charter"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a1"]
+value = "body-a1"
+[[case.fn]]
+name = "text"
+args = ["s-charter"]
+value = "你是本步的执行代理。"
+[[case.fn]]
+name = "appears"
+args = ["body-a1", "你是本步的执行代理。"]
+value = true
+[[case.fn]]
+name = "rejected"
+args = ["a1", "s-charter"]
+value = false
+
+[[case]]
+id = "C-CTX-22-a2"
+fact = "CTX-22"
+expected = true
+note = "task 已声明且内联：任务正文逐字进 payload。"
+[case.assign]
+a = "a1"
+s = "s-task"
+[[case.fn]]
+name = "inline"
+args = ["a1", "s-task"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-task"]
+value = "task"
+[[case.fn]]
+name = "declared"
+args = ["task"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a1"]
+value = "body-a1"
+[[case.fn]]
+name = "text"
+args = ["s-task"]
+value = "把 calc.py 的加法修好。"
+[[case.fn]]
+name = "appears"
+args = ["body-a1", "把 calc.py 的加法修好。"]
+value = true
+[[case.fn]]
+name = "rejected"
+args = ["a1", "s-task"]
+value = false
+
+[[case]]
+id = "C-CTX-22-a3"
+fact = "CTX-22"
+expected = true
+note = "project-rule 已声明且内联：本步约束逐字进 payload。"
+[case.assign]
+a = "a1"
+s = "s-rule"
+[[case.fn]]
+name = "inline"
+args = ["a1", "s-rule"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-rule"]
+value = "project-rule"
+[[case.fn]]
+name = "declared"
+args = ["project-rule"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a1"]
+value = "body-a1"
+[[case.fn]]
+name = "text"
+args = ["s-rule"]
+value = "只改 calc.py，不动测试。"
+[[case.fn]]
+name = "appears"
+args = ["body-a1", "只改 calc.py，不动测试。"]
+value = true
+[[case.fn]]
+name = "rejected"
+args = ["a1", "s-rule"]
+value = false
+
+[[case]]
+id = "C-CTX-22-a4"
+fact = "CTX-22"
+expected = true
+note = "memory 已声明且内联：批 67 的病位——记忆正文逐字进 payload。"
+[case.assign]
+a = "a1"
+s = "s-memory"
+[[case.fn]]
+name = "inline"
+args = ["a1", "s-memory"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-memory"]
+value = "memory"
+[[case.fn]]
+name = "declared"
+args = ["memory"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a1"]
+value = "body-a1"
+[[case.fn]]
+name = "text"
+args = ["s-memory"]
+value = "MEM-SENTINEL-69：上次改过 calc.py 的边界。"
+[[case.fn]]
+name = "appears"
+args = ["body-a1", "MEM-SENTINEL-69：上次改过 calc.py 的边界。"]
+value = true
+[[case.fn]]
+name = "rejected"
+args = ["a1", "s-memory"]
+value = false
+
+[[case]]
+id = "C-CTX-22-a5"
+fact = "CTX-22"
+expected = true
+note = "locator 已声明且内联：批 17 的病位——定位卡正文逐字进 payload。"
+[case.assign]
+a = "a1"
+s = "s-locator"
+[[case.fn]]
+name = "inline"
+args = ["a1", "s-locator"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-locator"]
+value = "locator"
+[[case.fn]]
+name = "declared"
+args = ["locator"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a1"]
+value = "body-a1"
+[[case.fn]]
+name = "text"
+args = ["s-locator"]
+value = "calc.py:1-12 的 add 是失败堆栈的落点。"
+[[case.fn]]
+name = "appears"
+args = ["body-a1", "calc.py:1-12 的 add 是失败堆栈的落点。"]
+value = true
+[[case.fn]]
+name = "rejected"
+args = ["a1", "s-locator"]
+value = false
+
+[[case]]
+id = "C-CTX-22-b"
+fact = "CTX-22"
+expected = true
+note = "未知 kind 未在政策件声明：渲染当场被拒，这是失败关闭的正条。"
+[case.assign]
+a = "a1"
+s = "s-unknown"
+[[case.fn]]
+name = "inline"
+args = ["a1", "s-unknown"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-unknown"]
+value = "custom-x"
+[[case.fn]]
+name = "declared"
+args = ["custom-x"]
+value = false
+[[case.fn]]
+name = "render"
+args = ["a1"]
+value = ""
+[[case.fn]]
+name = "text"
+args = ["s-unknown"]
+value = "新种类正文。"
+[[case.fn]]
+name = "appears"
+args = ["", "新种类正文。"]
+value = false
+[[case.fn]]
+name = "rejected"
+args = ["a1", "s-unknown"]
+value = true
+
+[[case]]
+id = "C-CTX-22-c"
+fact = "CTX-22"
+expected = false
+note = "未知 kind 未声明、渲染也没拒（静默丢）：违——失败关闭没执行。"
+[case.assign]
+a = "a2"
+s = "s-unknown"
+[[case.fn]]
+name = "inline"
+args = ["a2", "s-unknown"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-unknown"]
+value = "custom-x"
+[[case.fn]]
+name = "declared"
+args = ["custom-x"]
+value = false
+[[case.fn]]
+name = "render"
+args = ["a2"]
+value = "body-a2"
+[[case.fn]]
+name = "text"
+args = ["s-unknown"]
+value = "新种类正文。"
+[[case.fn]]
+name = "appears"
+args = ["body-a2", "新种类正文。"]
+value = false
+[[case.fn]]
+name = "rejected"
+args = ["a2", "s-unknown"]
+value = false
+
+[[case]]
+id = "C-CTX-22-d"
+fact = "CTX-22"
+expected = false
+note = "memory 已声明且内联，但 payload 里找不到正文——批 67 的同形病，违。"
+[case.assign]
+a = "a3"
+s = "s-memory"
+[[case.fn]]
+name = "inline"
+args = ["a3", "s-memory"]
+value = true
+[[case.fn]]
+name = "kind_of"
+args = ["s-memory"]
+value = "memory"
+[[case.fn]]
+name = "declared"
+args = ["memory"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a3"]
+value = "body-a3"
+[[case.fn]]
+name = "text"
+args = ["s-memory"]
+value = "MEM-SENTINEL-69：上次改过 calc.py 的边界。"
+[[case.fn]]
+name = "appears"
+args = ["body-a3", "MEM-SENTINEL-69：上次改过 calc.py 的边界。"]
+value = false
+[[case.fn]]
+name = "rejected"
+args = ["a3", "s-memory"]
+value = false
+
+[[case]]
+id = "C-CTX-22-e"
+fact = "CTX-22"
+expected = true
+note = "指针卡（mode=pointer）：本条不要求正文进 payload，只带 ref 与 preview 即不算违例。"
+[case.assign]
+a = "a4"
+s = "s-pointer"
+[[case.fn]]
+name = "inline"
+args = ["a4", "s-pointer"]
+value = false
+[[case.fn]]
+name = "kind_of"
+args = ["s-pointer"]
+value = "snippet"
+[[case.fn]]
+name = "declared"
+args = ["snippet"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["a4"]
+value = "body-a4"
+[[case.fn]]
+name = "text"
+args = ["s-pointer"]
+value = "整份大文件的正文（不在 payload 里）。"
+[[case.fn]]
+name = "appears"
+args = ["body-a4", "整份大文件的正文（不在 payload 里）。"]
+value = false
+[[case.fn]]
+name = "rejected"
+args = ["a4", "s-pointer"]
+value = false
+[[case.fn]]
+name = "appears"
+args = ["body-a4", "ref:art-9f2c"]
+value = true
+[[case.fn]]
+name = "appears"
+args = ["body-a4", "preview:def add(a, b): …"]
+value = true

@@ -3713,6 +3713,24 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "context",
+   "canon": "((inline(a, s) ∧ declared(kind_of(s))) → appears(render(a), text(s))) ∧ ((inline(a, s) ∧ (¬declared(kind_of(s)))) → rejected(a, s))",
+   "canon_free": "((inline(qfv0, qfv1) ∧ declared(kind_of(qfv1))) → appears(render(qfv0), text(qfv1))) ∧ ((inline(qfv0, qfv1) ∧ (¬declared(kind_of(qfv1)))) → rejected(qfv0, qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((inline(a, s) ∧ declared(kind_of(s))) → appears(render(a), text(s))) ∧ ((inline(a, s) ∧ (¬declared(kind_of(s)))) → rejected(a, s))|7718a555916453cb|si:4a7760f21813ba64|si:efb3e23fcddd4438",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CTX-17",
+    "CTX-05"
+   ],
+   "expression": "(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))",
+   "fact_id": "CTX-22",
+   "identity": "si:ed5d894d19cc8506",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evidence",
    "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
    "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
@@ -5604,7 +5622,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 165,
+  "formulas": 166,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

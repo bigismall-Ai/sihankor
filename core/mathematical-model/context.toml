@@ -160,3 +160,11 @@ expression = "read_span(a, f, span) → logged_span(a, f, span)"
 gloss = "读了哪一段就要记哪一段。"
 derived_from = ["CTX-18", "AGT-03"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-22"
+semantic_label = "装配即送达"
+expression = "(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))"
+gloss = "装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。"
+derived_from = ["CTX-17", "CTX-05"]
+axiom_context = ["AX-CANON-SUBSET"]

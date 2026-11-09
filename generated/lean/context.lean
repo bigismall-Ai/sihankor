@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 21 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 22 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -40,6 +40,7 @@ axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom L : U
+axiom appears : U → U → Prop
 axiom arg : U → U
 axiom assemble : U → U
 axiom budget : U → U
@@ -61,6 +62,7 @@ axiom final : U → Prop
 axiom handoff : U → U → U → Prop
 axiom hash : U → U
 axiom hits : U → U → Prop
+axiom u_inline : U → U → Prop  -- 原 inline
 axiom inlined : U → Prop
 axiom intent : U → U → U
 axiom kind_of : U → U
@@ -79,6 +81,8 @@ axiom read : U → U
 axiom read_span : U → U → U → Prop
 axiom recorded : U → U → U → Prop
 axiom ref : U → U
+axiom rejected : U → U → Prop
+axiom render : U → U
 axiom resolvable : U → Prop
 axiom u_section : U → U → U  -- 原 section
 axiom sections : U → U → U
@@ -89,6 +93,7 @@ axiom spent : U → U → U
 axiom stale : U → Prop
 axiom subtasks : U → U
 axiom summary : U → Prop
+axiom text : U → U
 axiom tokens : U → U
 axiom tool_output : U → Prop
 axiom unit_budget : U → U
@@ -204,3 +209,9 @@ axiom F_CTX_20 (a : U) : ((locator a) → (∀ e : U, ((Mem e (entries a)) → (
 --   原文：read_span(a, f, span) → logged_span(a, f, span)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_CTX_21 (a f span : U) : ((read_span a f span) → (logged_span a f span))
+
+-- [CTX-22] 装配即送达
+--   原文：(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))
+--   注：`inline` 是 Lean 先占名，译作 `u_inline`
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_22 (a s : U) : (And ((And (u_inline a s) (declared (kind_of s))) → (appears (render a) (text s))) ((And (u_inline a s) (Not (declared (kind_of s)))) → (rejected a s)))

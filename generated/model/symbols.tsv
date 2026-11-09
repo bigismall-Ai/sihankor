@@ -49,6 +49,7 @@ anchor.tau	predicate	1	1
 anchor.theta	predicate	1	1	
 anchor.untrusted	predicate	1	1	
 anchor.verdict	function	1	6	
+appears	predicate	2	1	
 arg	function	1	1	
 artifact_written	predicate	1	1	
 assemble	function	1	1	
@@ -90,7 +91,7 @@ cur	function	1	1
 cycle	predicate	1	6	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
-declared	predicate	1	8	
+declared	predicate	1	10	
 declared_effect	function	1	3	
 declared_risk	function	1	3	
 declared_unknown	predicate	1	2	
@@ -137,6 +138,7 @@ human	predicate	2	2	NPL-10
 id	meta	0	2	
 idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
+inline	predicate	2	2	
 inlined	predicate	1	1	
 intent	predicate	2	1	
 intent.P_emit	function	3	3	
@@ -188,7 +190,7 @@ intent.trace	function	2	2
 intent.tree.child	predicate	2	1	
 intent.tree.restatement	predicate	2	1	
 invoked	predicate	2	4	
-kind_of	function	1	3	
+kind_of	function	1	5	
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
@@ -238,6 +240,8 @@ referenced	predicate	1	1
 refs	function	1	2	
 refs_checked_of	function	1	1	
 reject	predicate	1	3	GRA-12
+rejected	predicate	2	1	
+render	function	1	1	
 repo.commit	predicate	1	1	
 report	function	1	2	
 resolvable	predicate	1	5	RT-09
@@ -273,6 +277,7 @@ summed	predicate	2	1
 suspect	predicate	2	2	NPL-07
 syms	function	1	2	
 terms	function	1	4	
+text	function	1	1	
 tide.run	function	1	2	TID-14
 tokens	function	1	5	
 tool_output	predicate	1	1	

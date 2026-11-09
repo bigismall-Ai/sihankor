@@ -1,4 +1,4 @@
-<!-- source: identities@77c7ee62ba390dca template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@87161179f37309a4 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@77c7ee62ba390dca template@vt:2e6b8a047864b9cf · 公式 165 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@87161179f37309a4 template@vt:2e6b8a047864b9cf · 公式 166 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>165</div><div class=k>公式</div></div>
+<div class=card><div class='n '>166</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>165</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>166</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -197,6 +197,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-19'><td><code>CTX-19</code></td><td>不足必留清单</td><td><code>declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))</code><details><summary>人话</summary>说不知道时，必须把差哪些一起记下来。</details></td><td><code>si:04d457569</code></td><td>✓ M-165</td><td>✓ C-CTX-19-a、C-CTX-19-b、C-CTX-19-c、C-CTX-19-d、C-CTX-19-e</td><td>←<a class=backref href="#m-M-165">M-165</a></td></tr>
 <tr id='f-CTX-20'><td><code>CTX-20</code></td><td>定位有据</td><td><code>locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)</code><details><summary>人话</summary>定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。</details></td><td><code>si:25a16969b</code></td><td>✓ M-166</td><td>✓ C-CTX-20-a、C-CTX-20-b、C-CTX-20-c、C-CTX-20-d、C-CTX-20-e</td><td>←<a class=backref href="#m-M-166">M-166</a></td></tr>
 <tr id='f-CTX-21'><td><code>CTX-21</code></td><td>读数留段</td><td><code>read_span(a, f, span) → logged_span(a, f, span)</code><details><summary>人话</summary>读了哪一段就要记哪一段。</details></td><td><code>si:41eff9e75</code></td><td>✓ M-167</td><td>✓ C-CTX-21-a、C-CTX-21-b、C-CTX-21-c、C-CTX-21-d</td><td>←<a class=backref href="#m-M-167">M-167</a></td></tr>
+<tr id='f-CTX-22'><td><code>CTX-22</code></td><td>装配即送达</td><td><code>(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))</code><details><summary>人话</summary>装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。</details></td><td><code>si:ed5d894d1</code></td><td>✓ M-175</td><td>✓ C-CTX-22-a1、C-CTX-22-a2、C-CTX-22-a3、C-CTX-22-a4、C-CTX-22-a5、C-CTX-22-b、C-CTX-22-c、C-CTX-22-d、C-CTX-22-e</td><td>←<a class=backref href="#m-M-175">M-175</a></td></tr>
 </table>
 <h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -390,6 +391,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-172'><td><code>M-172</code></td><td>已存地址的内容不可改：同内容重复写是空操作，不同内容写同一地址必须拒绝。</td><td>—</td><td class=ok>derived</td><td><a href="#f-BLOB-03"><code>BLOB-03</code></a></td><td class=muted>出处：批 66（BLOB-03 不可变）；失败语义与见证见 py/witness/BLOB-03.toml。</td></tr>
 <tr id='m-M-173'><td><code>M-173</code></td><td>回收只删无引用的块，而且每删一块都要留下地址、字节数、原因、查过的引用数四格账。</td><td>—</td><td class=ok>derived</td><td><a href="#f-BLOB-04"><code>BLOB-04</code></a></td><td class=muted>出处：批 66（BLOB-04 回收可审）；设备面 collect()／gc_log，见证 py/witness/BLOB-04.toml。</td></tr>
 <tr id='m-M-174'><td><code>M-174</code></td><td>物件库的每次写入都必须先经过 blobstore，没有第二条旁路。</td><td>—</td><td class=ok>derived</td><td><a href="#f-BLOB-05"><code>BLOB-05</code></a></td><td class=muted>出处：批 66（BLOB-05 单一写径）；artifacts.put 先 blobstore.put 再镜像，见证 py/witness/BLOB-05.toml。</td></tr>
+<tr id='m-M-175'><td><code>M-175</code></td><td>装配单上以内联方式装入的小节，只要其种类已在渲染策略中声明，正文就必须逐字出现在最终载荷里；种类未声明即拒绝整次渲染，不许静默丢弃。</td><td>上下文、小节、指针、载荷指纹</td><td class=ok>derived</td><td><a href="#f-CTX-22"><code>CTX-22</code></a></td><td class=muted>出处：批 69 立法（CTX-22 装配即送达）；两次同形事故＝批 17 locator／批 67 memory 装配单有而 payload 无，批 68 修渲染，批 69 入册；失败关闭在 runtime/sihruntime/renderpolicy.py 与 providers._policy_head；见证 py/witness/CTX-22.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

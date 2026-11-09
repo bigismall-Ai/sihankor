@@ -1228,3 +1228,11 @@ terms = []
 disposition = "derived"
 derived_to = ["BLOB-05"]
 note = "出处：批 66（BLOB-05 单一写径）；artifacts.put 先 blobstore.put 再镜像，见证 py/witness/BLOB-05.toml。"
+
+[[claim]]
+id = "M-175"
+text = "装配单上以内联方式装入的小节，只要其种类已在渲染策略中声明，正文就必须逐字出现在最终载荷里；种类未声明即拒绝整次渲染，不许静默丢弃。"
+terms = ["上下文", "小节", "指针", "载荷指纹"]
+disposition = "derived"
+derived_to = ["CTX-22"]
+note = "出处：批 69 立法（CTX-22 装配即送达）；两次同形事故＝批 17 locator／批 67 memory 装配单有而 payload 无，批 68 修渲染，批 69 入册；失败关闭在 runtime/sihruntime/renderpolicy.py 与 providers._policy_head；见证 py/witness/CTX-22.toml。"
