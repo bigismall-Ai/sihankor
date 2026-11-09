@@ -126,7 +126,20 @@ class TwoHopFixture(unittest.TestCase):
                 self.assertNotIn(banned, blob)
 
 
-@unittest.skipUnless(TARGET.is_dir(), "真实靶场 /tmp/swe-tabulate 不存在")
+def _target_ready() -> bool:
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(TARGET), "rev-parse", "HEAD"],
+                           capture_output=True, text=True, timeout=10)
+        # 必须是 SWE-bench 题面那个 base（本地构造的提交，上游仓里没有）——
+        # 否则堆栈与行号都对不上，测了也是假绿。
+        return r.returncode == 0 and r.stdout.strip().startswith("4fa9127")
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+@unittest.skipUnless(_target_ready(),
+                     "真实靶场 /tmp/swe-tabulate 不可用（外部依赖，缺则跳过）")
 class RealTarget(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

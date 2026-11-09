@@ -616,7 +616,66 @@ def build_parser() -> argparse.ArgumentParser:
     mv.add_argument("--archive", required=True, help="compact 回执里的 archive_sha16")
     mv.add_argument("--scope", default="", choices=["", "agent", "project", "user"])
     mv.set_defaults(func=cmd_memory)
+
+    # 批 70：知识包新鲜度——status／update／confirm（用前或显式命令才探，无守护进程）。
+    p = sub.add_parser("pack", help="知识包：status／update／confirm")
+    pp = p.add_subparsers(dest="pack_op", required=True)
+    ps = pp.add_parser("status", help="按 TTL 判 fresh|stale|unknown（抽样探活）")
+    ps.add_argument("--pack", required=True, help="源名（sources/<name>/source.toml）")
+    ps.add_argument("--root", dest="pack_root", default=None,
+                    help="数据根（含 sources/ 与 domains/）")
+    ps.add_argument("--no-probe", action="store_true", help="只按 TTL 判，不发探活请求")
+    ps.add_argument("--sample-rate", type=float, default=None,
+                    help="覆盖抽样率（默认取 refresh.sample_rate）")
+    ps.set_defaults(func=cmd_pack)
+
+    pu = pp.add_parser("update", help="增量更新：只重抓变了／新增的页")
+    pu.add_argument("--pack", required=True, help="源名")
+    pu.add_argument("--root", dest="pack_root", default=None)
+    pu.add_argument("--auto", action="store_true", help="自动更新（不绕过法规确认闸）")
+    pu.set_defaults(func=cmd_pack)
+
+    pc = pp.add_parser("confirm", help="人签确认（法规类更新前先跑）")
+    pc.add_argument("--pack", required=True, help="源名")
+    pc.add_argument("--root", dest="pack_root", default=None)
+    pc.add_argument("--by", required=True, help="谁签")
+    pc.add_argument("--note", required=True, help="为什么签")
+    pc.set_defaults(func=cmd_pack)
     return parser
+
+
+def cmd_pack(args) -> int:
+    """批 70：包清单版本／TTL 探活／增量更新／人签确认。"""
+    from . import domainpacks, freshpack
+
+    try:
+        source = domainpacks.load_source(args.pack, args.pack_root)
+        if args.pack_op == "status":
+            transport = None if args.no_probe else freshpack.HttpTransport(
+                timeout=float((getattr(source, "fetch", {}) or {}).get(
+                    "timeout_s", 15)))
+            row = freshpack.status(source, transport=transport,
+                                   sample_rate=args.sample_rate)
+            print("source            ttl  age_days  mode              "
+                  "sampled  changed  verdict")
+            print(freshpack.status_line(row))
+            _emit("ok", row)
+            return 0
+        if args.pack_op == "update":
+            event = freshpack.update(source, auto=bool(args.auto))
+            _emit("ok", event)
+            return 0
+        event = freshpack.confirm(source, args.by, args.note)
+        _emit("ok", event)
+        return 0
+    except domainpacks.DomainPackError as exc:
+        print(f"出错：{exc}", file=sys.stderr)
+        _emit("error", {"error": str(exc), "code": exc.code, "op": args.pack_op})
+        return 2
+    except freshpack.FreshpackError as exc:
+        print(f"出错：{exc}", file=sys.stderr)
+        _emit("error", {"error": str(exc), "code": exc.code, "op": args.pack_op})
+        return 1 if exc.code == "confirmation_required" else 2
 
 
 def cmd_memory(args) -> int:

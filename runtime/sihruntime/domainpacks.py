@@ -85,7 +85,7 @@ BUNDLE_FIELDS = ("schema_version", "kind", "name", "description", "includes",
                  "index", "merge", "tools", "tasks", "gates")
 SOURCE_FIELDS = ("schema_version", "kind", "name", "description", "language",
                  "license", "seeds", "crawl", "fetch", "health", "rank",
-                 "rights")
+                 "rights", "refresh")
 SOURCE_RIGHTS_FIELDS = ("import_only_hosts",)
 USE_FIELDS = ("source", "weight", "half_life_days", "filter")
 FETCH_FIELDS = ("timeout_s", "retries", "backoff_s", "respect_retry_after",
@@ -100,6 +100,12 @@ RANK_FIELDS = ("half_life_days", "trust", "title_boost", "length_penalty",
                "trust_boost")
 #: 源内只声明可信域；半衰期/权重属于行业订阅（uses[]）。
 SOURCE_RANK_FIELDS = ("trust",)
+#: 批 70：源刷新策略（按类型写进各 source.toml：文档 7 天／法规 30 天／新闻 1 天）。
+REFRESH_FIELDS = ("ttl_days", "check_mode", "sample_rate",
+                  "requires_confirmation")
+REFRESH_MODES = ("etag", "lastmod", "version_page", "sitemap_lastmod")
+REFRESH_DEFAULTS = {"ttl_days": 7.0, "check_mode": "etag",
+                    "sample_rate": 0.05, "requires_confirmation": False}
 INDEX_FIELDS_V1 = ("path", "tokenizer")
 INDEX_FIELDS_V2 = ("path", "tokenizer", "score_kind")
 RIGHTS_FIELDS = ("import_only_hosts", "requires_authorization")
@@ -321,6 +327,7 @@ class Source:
     rank: dict = field(default_factory=lambda: dict(SOURCE_RANK_DEFAULTS))
     rights: dict = field(default_factory=lambda: {
         "import_only_hosts": [], "requires_authorization": False})
+    refresh: dict = field(default_factory=lambda: dict(REFRESH_DEFAULTS))
     schema_version: int = 2
 
     @property
@@ -914,6 +921,35 @@ def _load_source_rights(data: dict, file: Path) -> dict:
     return out
 
 
+def _load_refresh(data: dict, file: Path) -> dict:
+    """批 70：源刷新策略；未知键／越界值一律拒（失败关闭）。"""
+    where = f"{file}.refresh"
+    raw = data.get("refresh", {})
+    if not isinstance(raw, dict):
+        _fail("bad_type", where, "必须是表")
+    unknown = sorted(set(raw) - set(REFRESH_FIELDS))
+    if unknown:
+        _fail("unknown_field", where,
+              f"未知字段 {unknown}（允许：{list(REFRESH_FIELDS)}）")
+    out = dict(REFRESH_DEFAULTS)
+    if "ttl_days" in raw:
+        out["ttl_days"] = _number(raw["ttl_days"], f"{where}.ttl_days",
+                                  0.01, 3650.0)
+    if "check_mode" in raw:
+        mode = _string(raw["check_mode"], f"{where}.check_mode")
+        if mode not in REFRESH_MODES:
+            _fail("bad_check_mode", f"{where}.check_mode",
+                  f"只允许 {list(REFRESH_MODES)}（收到 {mode!r}）")
+        out["check_mode"] = mode
+    if "sample_rate" in raw:
+        out["sample_rate"] = _number(raw["sample_rate"],
+                                     f"{where}.sample_rate", 0.0, 1.0)
+    if "requires_confirmation" in raw:
+        out["requires_confirmation"] = _bool(
+            raw["requires_confirmation"], f"{where}.requires_confirmation")
+    return out
+
+
 def _load_fetch(data: dict, file: Path) -> dict:
     """fetch 本批只定义/校验（批 58 才接运行时）。任何非法值＝拒载。"""
     where = f"{file}.fetch"
@@ -1019,10 +1055,12 @@ def load_source(name: str, root=None, *, stack: tuple[str, ...] = ()) -> Source:
     health = _load_health(data, file)
     rank = _load_source_rank(data, file)
     rights = _load_source_rights(data, file)
+    refresh = _load_refresh(data, file)
     return Source(name=got, path=source_dir, path_id=path_id, kind=kind,
                   description=description, language=language, license=license_,
                   seeds=seeds, crawl=crawl, fetch=fetch, health=health,
-                  rank=rank, rights=rights, schema_version=version)
+                  rank=rank, rights=rights, refresh=refresh,
+                  schema_version=version)
 
 
 def _load_uses(data: dict, file: Path, root: Path) -> list[Use]:
@@ -1677,8 +1715,21 @@ def search_packs(query: str, packs, k: int = 8, lang: str | None = None, *,
         entry["url"],
     ))
 
+    # 批 70：检索回执带清单版本与新鲜度（只读 TTL，不联网）。
+    from . import freshpack
+    receipts: dict[str, dict] = {}
+    for leaf in leaves:
+        for use in leaf.uses:
+            source = use.resolved
+            if source is None or source.name in receipts:
+                continue
+            receipts[source.name] = freshpack.receipt(source)
+
     results = []
     for entry in entries[:limit]:
+        fresh = receipts.get(entry.get("source", ""), {
+            "pack_version": "", "built_at": "", "stale": True,
+            "age_days": None})
         results.append({
             "title": entry["title"],
             "url": entry["url"],
@@ -1700,6 +1751,10 @@ def search_packs(query: str, packs, k: int = 8, lang: str | None = None, *,
             "hits": entry["hits"],
             "duplicates": entry["duplicates"],
             "flags": entry["flags"],
+            "pack_version": fresh["pack_version"],
+            "built_at": fresh["built_at"],
+            "stale": fresh["stale"],
+            "age_days": fresh["age_days"],
         })
 
     partial = bool(missing or no_stats)
@@ -1721,5 +1776,7 @@ def search_packs(query: str, packs, k: int = 8, lang: str | None = None, *,
         "normalize_degraded": bool(no_stats),
         "mixed_scores": bool(mixed),
         "dedup_degraded": bool(dedup_degraded),
+        "freshness": receipts,
+        "stale": any(item.get("stale") for item in receipts.values()),
         "status": "degraded" if partial else "ok",
     }
