@@ -170,10 +170,10 @@ class TermCodecTests(unittest.TestCase):
 
     def test_tokenize_gives_stable_tokens(self):
         self.assertEqual(self.codec.tokenize("合同"),
-                         ["t%d" % self.codec.stable_id("合同")])
+                         [self.codec.marker(self.codec.stable_id("合同"))])
         self.assertEqual(self.codec.tokenize("合同 刑法"),
-                         ["t%d" % self.codec.stable_id("合同"),
-                          "t%d" % self.codec.stable_id("刑法")])
+                         [self.codec.marker(self.codec.stable_id("合同")),
+                          self.codec.marker(self.codec.stable_id("刑法"))])
         self.assertEqual(self.codec.tokenize("无关词"), [])
 
     def test_learn_vocab_keeps_seeds(self):

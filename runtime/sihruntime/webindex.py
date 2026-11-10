@@ -454,41 +454,61 @@ def _meta_rows(conn: sqlite3.Connection) -> dict:
         return {}
 
 
+def _words_sha16(words) -> str:
+    """规范词汇表指纹：id 结构只由这份词表决定（顺序敏感，先规范排序）。"""
+    return sha16(json.dumps(list(words), ensure_ascii=False))
+
+
 def _terms_payload(vocab) -> tuple[str, str]:
     """词表 → (canonical JSON 串, sha16)。同一份词表必得同一摘要。
 
-    批 72：额外把每个词面的小写形式登记成别名——查询侧统一小写后仍能命中
-    大写／驼峰标识符（FTS 的 unicode61 本来就大小写不敏感，这里补上同等能力）。
+    批 74：payload 只存**一份**规范词汇表（`words[]`，按 utf-8 字节序）＋它的
+    指纹 `vocab_sha16`＋`id_rule`。id 从 `words[]` 的序位派生，索引侧与查询侧
+    重建必得同一 id。别名另存 `aliases`（只影响匹配，不影响 id）。大小写变体
+    不再靠小写别名，而由编码器统一折叠（`Patch`／`patch`／`PATCH` 同一 id）。
     """
-    entries: list[list] = []
-    seen: set[str] = set()
-    for canonical, aliases in _termcodec.normalize_vocab(vocab):
+    entries = _termcodec.normalize_vocab(vocab)
+    words = _termcodec.canonical_words(entries)
+    owner_of = {word.casefold(): word for word in words}
+    alias_map: dict[str, list[str]] = {}
+    for canonical, aliases in entries:
         canonical = str(canonical)
-        if not canonical or canonical in seen:
+        if not canonical:
             continue
-        seen.add(canonical)
-        extra: list[str] = []
-        for surface in [canonical] + [str(a) for a in aliases]:
-            for form in (surface, surface.lower()):
-                if form and form != canonical and form not in extra:
-                    extra.append(form)
-        entries.append([canonical, extra])
-    payload = json.dumps({"v": _termcodec.VERSION, "name": "webindex-terms",
-                          "terms": entries},
-                         ensure_ascii=False, sort_keys=True)
+        owner = owner_of.get(canonical.casefold())
+        if owner is None:
+            continue
+        bucket = alias_map.setdefault(owner, [])
+        for alias in aliases:
+            alias = str(alias)
+            if alias and alias != owner and alias not in bucket:
+                bucket.append(alias)
+    aliases_out = {word: sorted(alias_map[word],
+                                key=lambda item: item.encode("utf-8"))
+                   for word in sorted(alias_map,
+                                      key=lambda item: item.encode("utf-8"))}
+    vocab_sha = _words_sha16(words)
+    payload = json.dumps(
+        {"v": _termcodec.VERSION, "name": "webindex-terms",
+         "id_rule": _termcodec.ID_RULE, "vocab_sha16": vocab_sha,
+         "words": words, "aliases": aliases_out},
+        ensure_ascii=False, sort_keys=True)
     return payload, sha16(payload)
 
 
 def _parse_terms(payload: str, expected_sha: str, version) -> _termcodec.TermCodec:
-    """词表串 → 编码器；摘要／版本／结构任何一项不符都失败关闭。"""
+    """词表串 → 编码器；摘要／版本／结构任何一项不符都失败关闭。
+
+    批 74：新 payload 必须有 `id_rule=="sorted-v1"` 且 `vocab_sha16` 与
+    `words[]` 重算一致。旧 payload（无 `id_rule`、走 `terms` 字段）仍可读，
+    标记 `legacy` 并按旧登记序建码器——旧索引不因升级而查不了。
+    """
     if not payload:
         raise TermsError("词表缺失：卷声明了 terms_sha16 但没存词表（失败关闭）")
     if sha16(payload) != str(expected_sha or ""):
         raise TermsError("词表损坏：terms 内容与 terms_sha16 不符（失败关闭）")
     try:
         data = json.loads(payload)
-        rows = data["terms"]
-        vocab = [(str(row[0]), [str(a) for a in (row[1] or [])]) for row in rows]
         frame_version = int(data.get("v", -1))
     except Exception as exc:  # noqa: BLE001 —— 结构坏一律拒，不猜
         raise TermsError(f"词表结构损坏：{exc}") from exc
@@ -498,7 +518,42 @@ def _parse_terms(payload: str, expected_sha: str, version) -> _termcodec.TermCod
     if frame_version != _termcodec.VERSION:
         raise TermsError(
             f"词表版本不符：卷 v{frame_version}，本机 v{_termcodec.VERSION}（拒绝查询）")
-    return _termcodec.TermCodec(vocab, version=frame_version, name="webindex-terms")
+
+    if "id_rule" not in data:
+        # 旧卷：老 payload 只有 terms，id 按登记顺序；标 legacy 走老路径。
+        try:
+            rows = data["terms"]
+            vocab = [(str(row[0]), [str(a) for a in (row[1] or [])])
+                     for row in rows]
+        except Exception as exc:  # noqa: BLE001
+            raise TermsError(f"旧词表结构损坏：{exc}") from exc
+        return _termcodec.TermCodec(vocab, version=frame_version,
+                                    name="webindex-terms", id_rule="legacy")
+
+    rule = str(data.get("id_rule") or "")
+    if rule != _termcodec.ID_RULE:
+        raise TermsError(
+            f"id 规则不符：卷 {rule!r}，本机 {_termcodec.ID_RULE!r}（失败关闭）")
+    try:
+        words = data["words"]
+        aliases = data.get("aliases") or {}
+        if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
+            raise TypeError("words 不是字符串列表")
+        if not isinstance(aliases, dict):
+            raise TypeError("aliases 不是对象")
+        vocab_sha = str(data.get("vocab_sha16") or "")
+    except Exception as exc:  # noqa: BLE001
+        raise TermsError(f"词表结构损坏：{exc}") from exc
+    if not vocab_sha:
+        raise TermsError("词表缺 vocab_sha16（失败关闭）")
+    if _words_sha16(words) != vocab_sha:
+        raise TermsError("词表指纹不符：words 与 vocab_sha16 不一致（失败关闭）")
+    if words != _termcodec.canonical_words(words):
+        raise TermsError("词表不是规范序：words 未按 utf-8 排序／大小写折叠（失败关闭）")
+    vocab = [(word, [str(a) for a in (aliases.get(word) or [])])
+             for word in words]
+    return _termcodec.TermCodec(vocab, version=frame_version,
+                                name="webindex-terms")
 
 
 def _read_terms(conn: sqlite3.Connection):
@@ -555,7 +610,8 @@ def _terms_file(source=None, leaf=None) -> Path | None:
 def _write_terms(conn: sqlite3.Connection, payload: str, sha: str,
                  source: str, codec: _termcodec.TermCodec) -> None:
     rows = {"terms_sha16": sha, "terms": payload,
-            "terms_version": str(codec.version), "terms_source": source}
+            "terms_version": str(codec.version), "terms_source": source,
+            "terms_id_rule": str(codec.id_rule)}
     for key, value in rows.items():
         conn.execute("INSERT OR REPLACE INTO pack_meta(key, value) VALUES(?,?)",
                      (key, value))
@@ -632,8 +688,11 @@ def _finalize_terms(conn: sqlite3.Connection, *, terms=None, terms_path=None,
         stats = _remask_docs(conn, codec, sha)
         status = "rebuilt"
     _write_terms(conn, payload, sha, origin, codec)
-    report = {"status": status, "terms_sha16": sha, "terms": len(vocab),
+    report = {"status": status, "terms_sha16": sha,
+              "terms": len(codec.words) if codec.words else len(vocab),
               "terms_source": origin, "terms_version": codec.version,
+              "id_rule": codec.id_rule,
+              "vocab_sha16": _words_sha16(codec.words) if codec.words else "",
               **stats}
     conn.execute("INSERT OR REPLACE INTO pack_meta(key, value) VALUES(?,?)",
                  (TERMS_STATS_KEY, json.dumps(
@@ -2397,7 +2456,12 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
             raise WebIndexError("local 索引为空：先跑 webindex add ... 再 crawl")
         tokenizer = _fts_tokenizer(conn)
         codec, _meta = _read_terms(conn)
-        terms_state = "present" if codec is not None else "absent"
+        if codec is None:
+            terms_state = "absent"
+        elif codec.id_rule == "legacy":
+            terms_state = "legacy"
+        else:
+            terms_state = "present"
         terms = _query_terms(query, tokenizer, codec)
         expr = _match_expr(query, tokenizer, codec)
         sql = ("SELECT d.*, bm25(docs_fts) AS rank FROM docs_fts "

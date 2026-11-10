@@ -16,9 +16,11 @@
 
   · **帧内 id**（`encode(text)` 默认）：只给本文用到的词面编号 1..k，
     1 字节 varint 为主，帧最小；表随帧存。
-  · **全局 id**（`encode(text, stable=True)`）：按词表登记顺序固定编号，
-    跨文档一致——建索引与查索引必须用同一份词表，才能用 id 命中词。
-    包里多块共享一张表时用 `encode_shared()`＋`decode_shared()`，表只存一份。
+  · **全局 id**（`encode(text, stable=True)`）：从**规范词汇表**派生——
+    正词按 utf-8 字节序排序后取 1 基序位（`id_rule="sorted-v1"`），
+    检索标记写作 `t{base36(序位)}`。索引侧与查询侧各自重建必得同一 id；
+    旧卷可用 `id_rule="legacy"` 按登记序读。包里多块共享一张表时用
+    `encode_shared()`＋`decode_shared()`，表只存一份。
 
 词表输入：`[(canonical, [alias, ...]), ...]`；可从 `load_vocab(path)`
 读 JSON／TOML（`[[term]]` 的 `cn`/`aliases`），或 `learn_vocab(texts)` 从语料
@@ -39,6 +41,10 @@ VERSION = 1
 MARKER = 0x00
 CJK_RE = re.compile(r"[\u3400-\u9fff]+")
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+#: id 规则（批 74）：全局 id 只从**规范词汇表**派生，索引侧与查询侧各自重建
+#: 也必得同一 id。`sorted-v1`＝正词按 utf-8 字节序排序后从 1 编号。
+ID_RULE = "sorted-v1"
+_B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
 class TermCodecError(Exception):
@@ -52,6 +58,48 @@ def _sha16(data: bytes) -> str:
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _base36(n: int) -> str:
+    """非负整数 → base36（0-9a-z）。id 标记用，宽度由 `marker` 零填充。"""
+    n = int(n)
+    if n < 0:
+        raise TermCodecError(f"id 不能为负：{n}")
+    if n == 0:
+        return "0"
+    out: list[str] = []
+    while n:
+        n, rem = divmod(n, 36)
+        out.append(_B36[rem])
+    return "".join(reversed(out))
+
+
+def _fold_byte(byte: int) -> int:
+    """ASCII 大写折叠成小写；其余字节原样（中文 UTF-8 不受影响）。"""
+    return byte + 32 if 65 <= byte <= 90 else byte
+
+
+def _fold_bytes(data: bytes) -> bytes:
+    return bytes(_fold_byte(byte) for byte in data)
+
+
+def canonical_words(vocab) -> list[str]:
+    """规范词汇表：正词按大小写折叠去重，再按 utf-8 字节序排序。
+
+    id 只从这份表派生（`t{base36(序位)}`），所以输入词表如何排列都不影响 id；
+    大小写变体（`Patch`／`patch`／`PATCH`）折叠到同一个键。代表词取同键下
+    utf-8 字节序最小的写法，保证可复现。
+    """
+    chosen: dict[str, str] = {}
+    for canonical, _aliases in normalize_vocab(vocab):
+        word = str(canonical)
+        if not word:
+            continue
+        key = word.casefold()
+        current = chosen.get(key)
+        if current is None or word.encode("utf-8") < current.encode("utf-8"):
+            chosen[key] = word
+    return sorted(chosen.values(), key=lambda word: word.encode("utf-8"))
 
 
 def _as_bytes(text) -> bytes:
@@ -216,15 +264,60 @@ def learn_vocab(texts, limit: int = 2000, seeds=(), min_freq: int = 2,
 class TermCodec:
     """一份词表＋一套编码器。编码与查询共用同一实例（全局 id 才一致）。"""
 
-    def __init__(self, vocab, version: int = VERSION, name: str = "terms"):
+    def __init__(self, vocab, version: int = VERSION, name: str = "terms",
+                 id_rule: str = ID_RULE):
         self.version = int(version)
         self.name = str(name)
+        self.id_rule = str(id_rule)
         self.entries = normalize_vocab(vocab)
-        # 全局 id：按词表登记顺序，正词在前、别名在后；同词面只登记一次。
-        self._surfaces: list[str] = []
+        if self.id_rule == "legacy":
+            self._init_legacy()
+        elif self.id_rule == ID_RULE:
+            self._init_sorted()
+        else:
+            raise TermCodecError(f"id 规则不认识：{id_rule}")
+        # 两套 trie：`_trie` 精确匹配（二进制编码必须无损）；`_trie_fold` 做
+        # ASCII 大小写折叠（检索面 mask／tokenize，索引与查询同口径）。
+        self._trie = self._build_trie(self._surface_pairs, fold=False)
+        self._trie_fold = self._build_trie(self._mask_pairs, fold=True)
+
+    def _init_sorted(self) -> None:
+        """规范序编号：id＝规范词汇表里的 1 基序位，别名折叠到正词 id。"""
+        self.words = canonical_words(self.entries)
+        self._surfaces = list(self.words)
+        key_id = {word.casefold(): index + 1
+                  for index, word in enumerate(self.words)}
+        self._surface_canonical = {index + 1: word
+                                   for index, word in enumerate(self.words)}
+        # 正词／别名全部登记到同一个规范 id（大小写折叠后作键）。
         self._surface_id: dict[bytes, int] = {}
-        self._surface_canonical: dict[int, str] = {}
-        self._ascii_edge: dict[bytes, tuple[bool, bool]] = {}
+        ordered = sorted(self.entries,
+                         key=lambda item: (item[0].casefold(),
+                                           item[0].encode("utf-8")))
+        mask_pairs: list[tuple[bytes, int]] = []
+        for canonical, aliases in ordered:
+            ident = key_id.get(canonical.casefold())
+            if ident is None:
+                continue
+            surfaces = [canonical] + [str(alias) for alias in aliases]
+            for surface in surfaces:
+                if not surface:
+                    continue
+                encoded = surface.encode("utf-8")
+                self._surface_id.setdefault(_fold_bytes(encoded), ident)
+                mask_pairs.append((encoded, ident))
+        self._surface_pairs = [(word.encode("utf-8"), index + 1)
+                               for index, word in enumerate(self.words)]
+        self._mask_pairs = sorted(set(mask_pairs),
+                                  key=lambda pair: (pair[0], pair[1]))
+
+    def _init_legacy(self) -> None:
+        """旧卷口径（id_rule 缺失）：按登记顺序编号，保持旧索引可读。"""
+        self.words = []
+        self._surfaces = []
+        self._surface_id = {}
+        self._surface_canonical = {}
+        pairs: list[tuple[bytes, int]] = []
         for canonical, aliases in self.entries:
             for surface in [canonical] + list(aliases):
                 if not surface:
@@ -236,26 +329,32 @@ class TermCodec:
                 self._surfaces.append(surface)
                 self._surface_id[encoded] = ident
                 self._surface_canonical[ident] = canonical
-                self._ascii_edge[encoded] = (
-                    _is_ident_byte(encoded[:1]), _is_ident_byte(encoded[-1:]))
-        self._trie = self._build_trie()
+                pairs.append((encoded, ident))
+        self._surface_pairs = pairs
+        self._mask_pairs = pairs
 
     # ---- 字节 trie（最长匹配；ASCII 边缘做词边界）----
-    def _build_trie(self):
-        if not self._surface_id:
+    @staticmethod
+    def _build_trie(pairs, *, fold: bool):
+        if not pairs:
             return None
         # 键是字节值（0..255）；0 作终止符（词面本身不可能含 NUL）。
         trie: dict = {}
-        for surface, ident in self._surface_id.items():
+        for surface, ident in pairs:
+            key = _fold_bytes(surface) if fold else surface
             node = trie
-            for byte in surface:
+            for byte in key:
                 node = node.setdefault(byte, {})
-            node[0] = ident
+            if 0 in node:
+                node[0] = min(int(node[0]), int(ident))
+            else:
+                node[0] = int(ident)
         return trie
 
-    def _match_at(self, raw: bytes, start: int) -> tuple[int, int] | None:
+    def _match_at(self, raw: bytes, start: int,
+                  fold: bool = False) -> tuple[int, int] | None:
         """从 start 找最长词面；返回 (id, end)，没有就 None。"""
-        trie = self._trie
+        trie = self._trie_fold if fold else self._trie
         if trie is None:
             return None
         node = trie
@@ -263,14 +362,16 @@ class TermCodec:
         n = len(raw)
         best: tuple[int, int] | None = None
         while i < n:
-            node = node.get(raw[i])
+            byte = _fold_byte(raw[i]) if fold else raw[i]
+            node = node.get(byte)
             if not isinstance(node, dict):   # 撞上终止符（含字面 NUL 的 0）
                 break
             i += 1
             ident = node.get(0)
             if ident is not None:
-                surface = self._surfaces[ident - 1].encode("utf-8")
-                head_ascii, tail_ascii = self._ascii_edge[surface]
+                encoded = self._surfaces[ident - 1].encode("utf-8")
+                head_ascii = _is_ident_byte(encoded[:1])
+                tail_ascii = _is_ident_byte(encoded[-1:])
                 if head_ascii and start > 0 and _is_ident_byte(raw[start - 1:start]):
                     continue
                 if tail_ascii and i < n and _is_ident_byte(raw[i:i + 1]):
@@ -278,24 +379,26 @@ class TermCodec:
                 best = (ident, i)
         return best
 
-    def _matches_at(self, raw: bytes, start: int):
+    def _matches_at(self, raw: bytes, start: int, fold: bool = False):
         """从 start 起沿 trie 走，产出**所有**词面（含前缀），不跳过长词里的短词。"""
-        trie = self._trie
+        trie = self._trie_fold if fold else self._trie
         if trie is None:
             return
         node = trie
         i = start
         n = len(raw)
         while i < n:
-            node = node.get(raw[i])
+            byte = _fold_byte(raw[i]) if fold else raw[i]
+            node = node.get(byte)
             if not isinstance(node, dict):
                 break
             i += 1
             ident = node.get(0)
             if ident is None:
                 continue
-            surface = self._surfaces[ident - 1].encode("utf-8")
-            head_ascii, tail_ascii = self._ascii_edge[surface]
+            encoded = self._surfaces[ident - 1].encode("utf-8")
+            head_ascii = _is_ident_byte(encoded[:1])
+            tail_ascii = _is_ident_byte(encoded[-1:])
             if head_ascii and start > 0 and _is_ident_byte(raw[start - 1:start]):
                 continue
             if tail_ascii and i < n and _is_ident_byte(raw[i:i + 1]):
@@ -317,7 +420,10 @@ class TermCodec:
         return _sha16(self.table_json(table))
 
     def stable_id(self, surface: str) -> int | None:
-        return self._surface_id.get(surface.encode("utf-8"))
+        encoded = _as_bytes(surface)
+        if self.id_rule != "legacy":
+            encoded = _fold_bytes(encoded)
+        return self._surface_id.get(encoded)
 
     def table_json(self, used: dict[int, str] | None = None) -> bytes:
         """表随块存的那张表（canonical JSON utf-8）。`used` 为空＝全表。"""
@@ -488,19 +594,30 @@ class TermCodec:
 
     # ---- 检索面 ----
     def canonical_id(self, surface: str) -> int | None:
-        """词面 → 正词 id（别名折叠到正词；不登记返回 None）。"""
-        ident = self._surface_id.get(_as_bytes(surface))
+        """词面 → 正词 id（别名／大小写变体折叠到正词；不登记返回 None）。"""
+        ident = self.stable_id(surface)
         if ident is None:
             return None
+        if self.id_rule != "legacy":
+            return ident                      # 规范序 id 本身就是正词 id
         canonical = self._surface_canonical.get(ident)
         if canonical is None:
             return ident
         return self._surface_id.get(canonical.encode("utf-8"), ident)
 
-    @staticmethod
-    def marker(ident: int, width: int = 3) -> str:
-        """检索标记：`t`＋零填充 id（≥4 字符，trigram 也能索引）。"""
-        return f"t{int(ident):0{width}d}"
+    def marker(self, ident: int, width: int = 3) -> str:
+        """检索标记：`t`＋规范序 id。
+
+        批 74：id 用 base36（`t{base36(index)}`），左侧补 0 到 `width`，保证
+        标记 ≥4 字符（trigram 能索引）。旧卷（legacy）沿用十进制零填充，
+        让旧索引继续可读。
+        """
+        if self.id_rule == "legacy":
+            return f"t{int(ident):0{width}d}"
+        text = _base36(int(ident))
+        if len(text) < width:
+            text = text.rjust(width, "0")
+        return "t" + text
 
     def mask(self, text, width: int = 3, stats: dict | None = None,
              prefixes: bool = False) -> str:
@@ -524,7 +641,7 @@ class TermCodec:
         replaced = 0
         saved = 0
         while i < n:
-            match = self._match_at(raw, i)
+            match = self._match_at(raw, i, fold=True)
             if match is None:
                 out.append(raw[i])
                 i += 1
@@ -532,7 +649,7 @@ class TermCodec:
             ident, end = match
             if prefixes:
                 longest = end - i
-                for sub_ident, sub_end in self._matches_at(raw, i):
+                for sub_ident, sub_end in self._matches_at(raw, i, fold=True):
                     if sub_end - i >= longest:
                         continue
                     folded = (self.canonical_id(self._surfaces[sub_ident - 1])
@@ -563,8 +680,8 @@ class TermCodec:
         raw = _as_bytes(text)
         tokens: list[str] = []
         for start in range(len(raw)):
-            for ident, _end in self._matches_at(raw, start):
-                tokens.append(f"t{ident}")
+            for ident, _end in self._matches_at(raw, start, fold=True):
+                tokens.append(self.marker(ident))
         return tokens
 
     def search_text(self, text) -> str:
