@@ -2548,7 +2548,7 @@ def _memory_ensure_alias(root: Path, scope: str) -> None:
     try:
         if alias.exists() or alias.is_symlink():
             return
-        alias.parent.mkdir(parents=True, exist_ok=True)
+        alias.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         alias.symlink_to(wal.name)
     except OSError:
         # 不支持软链接的文件系统上省掉别名；正名仍是 WAL 那一个文件。
@@ -2592,7 +2592,7 @@ def _memory_records(root: Path, scope: str) -> list[dict]:
 
 
 def _memory_append_line(path: Path, record: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     line = json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"
     with path.open("a+", encoding="utf-8") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
@@ -2851,7 +2851,7 @@ def _memory_wal_over_threshold(root: Path, scope: str) -> bool:
 def _memory_write_atomic(path: Path, data) -> None:
     """临时文件＋os.replace：同目录原子替换（写入中途崩也不留半份）。"""
     payload = data.encode("utf-8") if isinstance(data, str) else bytes(data)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".tmp.", dir=str(path.parent))
     try:
         with os.fdopen(fd, "wb") as handle:
@@ -2949,7 +2949,7 @@ def _memory_index_path(root: Path, scope: str) -> Path:
 
 def _memory_index_append(root: Path, scope: str, entry: dict) -> None:
     path = _memory_index_path(root, scope)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     line = json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n"
     with path.open("a+", encoding="utf-8") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
@@ -3177,8 +3177,13 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
            id: str | None = None, kind: str | None = None,
            confidence: float | None = None, reason: str | None = None,
            k: int = MEMORY_DEFAULT_K, archive: str | None = None, *,
-           ledger=None, actor: str = "", step: str = "") -> dict:
-    """长期记忆五操作；所有判据见本节顶部注释。"""
+           source: str = "", ledger=None, actor: str = "",
+           step: str = "") -> dict:
+    """长期记忆五操作；所有判据见本节顶部注释。
+
+    批 84：`source` 可显式给（CLI `sih memory add --source` 用）；不给仍按
+    `actor@step` 现算，模型侧工具行为逐字节不变。
+    """
     root = Path(root).resolve()
     action_name = _memory_check_action(action)
     # stats 报全三档、verify 可按 sha16 跨档找——两者允许不指定 scope；
@@ -3187,12 +3192,12 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         scope_name = ""
     else:
         scope_name = _memory_check_scope(scope)
-    source = _memory_source(actor, step)
+    origin = str(source or "").strip() or _memory_source(actor, step)
 
     def after_write() -> None:
         if _memory_wal_over_threshold(root, scope_name):
             _memory_compact(root, scope_name, ledger=ledger, actor=actor,
-                            step=step, source=source, auto=True)
+                            step=step, source=origin, auto=True)
 
     if action_name == "append":
         value_text = _memory_check_text(text)
@@ -3212,12 +3217,12 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             merged = _memory_append_revision(
                 root, scope_name, best, value_text, kind=kind_name,
                 confidence=max(float(best.get("confidence", 0.0)), conf),
-                source=source, now=moment)
+                source=origin, now=moment)
             score = _memory_score(merged, now=moment)
             _memory_log(ledger, action="edit", scope=scope_name,
                         record_id=merged["id"], value=score, score=score,
                         actor=actor, step=step, revision=merged["revision"],
-                        source=source, requested_action="append",
+                        source=origin, requested_action="append",
                         merged=True, jaccard=round(best_jaccard, 6))
             after_write()
             return {"action": "edit", "requested_action": "append",
@@ -3228,7 +3233,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             "scope": scope_name, "text": value_text, "created_at": created}))
         record = {
             "id": record_id, "scope": scope_name, "text": value_text,
-            "kind": kind_name, "source": source, "confidence": conf,
+            "kind": kind_name, "source": origin, "confidence": conf,
             "created_at": created, "updated_at": created,
             "revision": 1, "deleted": False,
         }
@@ -3237,7 +3242,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         score = _memory_score(record, now=moment)
         _memory_log(ledger, action="append", scope=scope_name,
                     record_id=record_id, value=score, score=score,
-                    actor=actor, step=step, revision=1, source=source,
+                    actor=actor, step=step, revision=1, source=origin,
                     jaccard=round(best_jaccard, 6))
         after_write()
         return {"action": "append", "jaccard": round(best_jaccard, 6),
@@ -3254,13 +3259,13 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         if action_name == "forget":
             reason_text = str(reason or "").strip() or "forgotten"
             new = _memory_append_revision(
-                root, scope_name, old, old.get("text", ""), source=source,
+                root, scope_name, old, old.get("text", ""), source=origin,
                 deleted=True, reason=reason_text)
             score = _memory_score(new)
             _memory_log(ledger, action="forget", scope=scope_name,
                         record_id=record_id, value=score, score=score,
                         actor=actor, step=step, revision=new["revision"],
-                        source=source, reason=reason_text)
+                        source=origin, reason=reason_text)
             after_write()
             return {"action": "forget", "id": record_id, "scope": scope_name,
                     "deleted": True, "revision": new["revision"],
@@ -3270,13 +3275,13 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             root, scope_name, old, value_text, kind=kind,
             confidence=_memory_check_confidence(confidence)
             if confidence is not None else None,
-            source=source)
+            source=origin)
         score = _memory_score(new)
         jaccard = _memory_jaccard(value_text, old.get("text", ""))
         _memory_log(ledger, action="edit", scope=scope_name,
                     record_id=record_id, value=score, score=score,
                     actor=actor, step=step, revision=new["revision"],
-                    source=source, jaccard=round(jaccard, 6))
+                    source=origin, jaccard=round(jaccard, 6))
         after_write()
         return {"action": "edit", "jaccard": round(jaccard, 6),
                 **_memory_result(new, score)}
@@ -3351,7 +3356,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
 
     if action_name == "compact":
         return _memory_compact(root, scope_name, ledger=ledger, actor=actor,
-                               step=step, source=source)
+                               step=step, source=origin)
 
     raise DeviceError(f"memory 的 action 未处理：{action_name!r}")
 

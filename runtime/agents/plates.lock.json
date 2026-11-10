@@ -64,5 +64,139 @@
       "effect": true,
       "risk": "auto"
     }
+  },
+  "exec@2:dc94f12aa99989f0": {
+    "read_file": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "dump": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "expand": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "search": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "glob": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "webfetch": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "websearch": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "webindex": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "propose_patch": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "apply_patch": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "write_file": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "edit_file": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "run_tests": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "preflight": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "intent_decompose": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "declare_unknown": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "report_verdict": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_status": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_diff": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "git_branch": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "git_tree": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "git_commit": {
+      "effect": true,
+      "risk": "packet"
+    },
+    "git_rollback": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "worktree_create": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "worktree_list": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "worktree_remove": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "symbol_search": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "memory": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "present": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "task_done": {
+      "effect": false,
+      "risk": "auto"
+    },
+    "shell": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "background_job": {
+      "effect": true,
+      "risk": "auto"
+    },
+    "ask_user": {
+      "effect": false,
+      "risk": "auto"
+    }
   }
 }

@@ -448,6 +448,39 @@ def _is_sha256(value) -> bool:
             and all(ch in "0123456789abcdefABCDEF" for ch in value))
 
 
+def _sync_project_memory(src: Path, work: Path) -> None:
+    """批 84：把源头工作区的 `.sih/` 带进会话工作区（开工前写的记忆能赶上注入）。
+
+    git clone 只带跟踪文件，`.sih/`（默认忽略）不会过去；非 git 源头的 copytree
+    已带过来，这里再合并一次也无害。只复制、不改源头文件；落到工作区的
+    `.git/info/exclude`（不入 git、不动跟踪文件）避免 `.sih/` 把树弄脏。
+    """
+    source = Path(src) / ".sih"
+    if not source.is_dir():
+        return
+    target = Path(work) / ".sih"
+    if target.exists():
+        # 非 git 源头的 copytree 已经带过来了；不重复合并（别名是软链接，不硬写）。
+        return
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, target, symlinks=True)
+    except OSError:
+        # 记忆不是开工会话的必要件：复制失败不阻断开仓（读不到就按没有处理）。
+        return
+    exclude = Path(work) / ".git" / "info" / "exclude"
+    if not exclude.parent.is_dir():
+        return
+    try:
+        text = exclude.read_text(encoding="utf-8") if exclude.is_file() else ""
+        if not any(line.strip() in (".sih/", ".sih")
+                   for line in text.splitlines()):
+            sep = "" if not text or text.endswith("\n") else "\n"
+            exclude.write_text(text + sep + ".sih/\n", encoding="utf-8")
+    except OSError:
+        return
+
+
 class Engine:
     def __init__(self, root: Path, agents_path: Path | None = None,
                  plans_path: Path | None = None, demo_src: Path | None = None,
@@ -666,6 +699,8 @@ class Engine:
             shutil.copytree(src, sdir / "work",
                             ignore=shutil.ignore_patterns("__pycache__", ".git"))
             base, branch = None, None
+        # 批 84：开工前写进源头 `.sih/` 的 project 记忆，开仓时带进工作区。
+        _sync_project_memory(src, sdir / "work")
 
         ledger = Ledger(sdir / "ledger.ndjson")
         opened = {
