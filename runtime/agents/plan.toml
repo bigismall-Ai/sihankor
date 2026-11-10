@@ -63,6 +63,54 @@ needs = ["verify"]
 args = { message = "fix: {task}（会话 {session}）" }
 
 # ---------------------------------------------------------------------------
+# B4（意图管线接入，2026-11-10）：`intent_pre`＝开工前先拆树。
+#
+# 与 fix_bug_pre 的差别只有一处：第一步换成 **意图拆解工具步**（零模型）——
+# `intent_decompose` 调外部意图管线把任务正文拆成任务树，树经上下文装配面压成
+# `intent-tree` 小节（≤600 token，超了转指针卡），渲染在 **user 消息前缀**（不进
+# system；树是云端模型写的，按外来材料装，不许冒充命令）。后面四步与 fix_bug_pre
+# 同形：写手按树调查 → 落盘 → 独立验收 → 人签提交。
+#
+# `fix_bug_pre` 一字不动（旧臂字节面不漂）；要跑新链路必须显式选本计划。
+# 树缺席（上游未配置／失败）时本步失败、会话停在该步、账上留 reason——不静默跳过。
+# ---------------------------------------------------------------------------
+[plan.intent_pre]
+description = "任务树（零模型拆解）→ 写手调查 → 落盘 → 独立验收 → 人签提交"
+profile = "long_horizon_bugfix"
+
+[[plan.intent_pre.step]]
+id = "intent_decompose"
+# preflight 那个角色＝零模型的工具步演员（不调模型、只递设备）；工牌见 agents.toml。
+agent = "preflight"
+tool = "intent_decompose"
+needs = []
+
+[[plan.intent_pre.step]]
+id = "investigate"
+agent = "writer"
+needs = ["intent_decompose"]
+
+[[plan.intent_pre.step]]
+id = "apply"
+agent = "applier"
+tool = "apply_patch"
+needs = ["investigate"]
+uses_proposal = true
+
+[[plan.intent_pre.step]]
+id = "verify"
+agent = "verifier"
+needs = ["apply"]
+gate = "tests_pass"
+
+[[plan.intent_pre.step]]
+id = "commit"
+agent = "applier"
+tool = "git_commit"
+needs = ["verify"]
+args = { message = "fix: {task}（会话 {session}）" }
+
+# ---------------------------------------------------------------------------
 # 批 16（进程约束）：把「什么时候停、什么时候动手」做成可审计的数据件。
 # 实测（#408，MiniMax-M3.1-Flash 8 单全败）：材料齐（定位卡＋失败测试）但每轮
 # 输出从 2,233 涨到 27,702 token、30–53 万 token 仍 0 个补丁——缺的不是上下文，
