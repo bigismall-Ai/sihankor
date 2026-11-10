@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: bf74d6c09b43242c -->
+<!-- inputs_sha: 9fceed4348c6ae7a -->
 
 # 运行时手册（机械投影）
 
@@ -40,7 +40,7 @@
 | git_status | 看当前分支、工作区是否干净；只读。 | builder、implementer、implementer_self |
 | git_tree | 把工作区改动暂存并算出树哈希（提交审批绑的就是它）。 | applier |
 | glob | 按路径模式列文件（支持 *／**／?）；结果相对会话工作区，越界即拒；默认跳过 .git／node_modules／.venv／__pycache__；路径字典序，limit 默认 200，超出标 truncated。 | builder |
-| intent_decompose | 调外部意图拆解管线（`intentpipe` 子进程协议，命令由 SIH_INTENTPIPE_CMD 给出）把一句话需求拆成任务树。 | preflight |
+| intent_decompose | 把一句话需求拆成任务树（M1 起默认走本仓本地管线：出卡→填卡→收表三闸→挂枝；模型只经 provider 层，可用 SIH_BASE_URL／SIH_API_KEY 指端口）。 | preflight |
 | memory | 长期记忆：read（query?／k=10，按 BM25×score 排序）、append（text 必填，kind 缺省 lesson，confidence 缺省 0.6）、edit（id＋新 text，追加新 revision）、forget（id＋reason，追加墓碑）、stats（每 scope 条数／均分／最近更新／WAL 水位）、compact（按分值淘汰到每 scope K=200，WAL 超 5MB 或 1 万行触发；快照原子替换＋WAL 压进 archive（zstd＋字典），落 memory.compacted）、verify（archive＝压缩件 sha16，解压后 sha256 复核，不符即失败关闭）。 | builder |
 | preflight | 零模型预检：跑一次项目测试、抽失败堆栈帧（path／symbol／lineno／行段）、清 .pytest_cache 与 __pycache__，并断言工作树字节不变；不调模型、不改树。 | preflight |
 | present | 声明「这些文件是本次交付物」。 | builder |
