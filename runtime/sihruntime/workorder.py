@@ -29,10 +29,11 @@ LEGACY_WHITELIST_ENV = "SIH_WO_LEGACY_WHITELIST"
 # 意图事件账（AGT-17 的来源假设状态面）——py/intent_events.py 写、本件只读。
 INTENT_EVENTS_ENV = "SIH_INTENT_EVENTS"
 INTENT_EVENTS_PATH = ROOT / "core" / "law" / "intent-events.ndjson"
-
-#: AGT-17 的认准态值（intent.state(h) = intent.C）。这是意图状态词表的值
-#: （intent_chain states ["U","C"]／INT-12 跳变目标），不是政策件闭集——算法常数类。
-CONFIRMED_STATE = "C"
+# 假设生命周期参数件（[hypothesis] 段：κ 两值＋状态词）——认准态词现读、缺件即拒
+# （假设链接账批 law/intent-hypothesis-e2e，2026-11-10）。与 py/intent_events.py 的
+# 同式读法零 import 对表（测试钉同值）。
+INTENT_PARAMS_ENV = "SIH_INTENT_PARAMS"
+INTENT_PARAMS_PATH = ROOT / "core" / "law" / "intent-chain-params.toml"
 
 
 class WorkorderError(Exception):
@@ -165,8 +166,51 @@ def _intent_events_path() -> Path:
     return Path(os.environ.get(INTENT_EVENTS_ENV, "") or INTENT_EVENTS_PATH)
 
 
+def hypothesis_params(path: Path | None = None) -> dict:
+    """读参数件 [hypothesis] 段（κ 两值＋状态词两枚）——与 py/intent_events.hyp_params
+    同式（零 import，对表测试钉同值）。缺件/缺段/缺键/κ 越承诺域/状态词空或同词
+    ＝ WorkorderError（fail-closed，不许硬编码兜底）。"""
+    p = Path(path) if path is not None else Path(
+        os.environ.get(INTENT_PARAMS_ENV, "") or INTENT_PARAMS_PATH)
+    try:
+        doc = tomllib.loads(p.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise WorkorderError(f"假设参数件读不了（fail-closed）：{p}：{exc}") from exc
+    if not isinstance(doc.get("hypothesis"), dict):
+        raise WorkorderError(f"假设参数件缺 [hypothesis] 段（fail-closed）：{p}")
+    sec = doc["hypothesis"]
+    try:
+        out = {"kappa_initial": str(sec["kappa_initial"]),
+               "kappa_confirmed": str(sec["kappa_confirmed"]),
+               "state_unconfirmed": str(sec["state_unconfirmed"]),
+               "state_confirmed": str(sec["state_confirmed"])}
+    except (KeyError, TypeError) as exc:
+        raise WorkorderError(
+            f"假设参数件 [hypothesis] 段缺键（fail-closed）：{exc}") from exc
+    from fractions import Fraction
+    for key in ("kappa_initial", "kappa_confirmed"):
+        try:
+            v = Fraction(out[key])
+        except (ValueError, ZeroDivisionError) as exc:
+            raise WorkorderError(
+                f"假设参数件 {key} 不是有理数串：{out[key]!r}") from exc
+        if not (0 <= v <= 1):
+            raise WorkorderError(
+                f"假设参数件 {key} 越承诺域 [0,1]（INT-21）：{out[key]!r}")
+    if not out["state_unconfirmed"] or not out["state_confirmed"] \
+            or out["state_unconfirmed"] == out["state_confirmed"]:
+        raise WorkorderError(
+            f"假设参数件状态词不合口径（须两枚非空异词）：{out!r}")
+    return out
+
+
+def confirmed_state() -> str:
+    """认准态词（AGT-17 的 intent.C）从参数件 [hypothesis] 现读——缺件/缺段即拒。"""
+    return hypothesis_params()["state_confirmed"]
+
+
 def hypothesis_confirmed(h: str) -> tuple[bool, str, str]:
-    """来源假设认准没有（AGT-17：intent.state(h) = intent.C）。
+    """来源假设认准没有（AGT-17：intent.state(h) = intent.C——C 字面住参数件）。
 
     重放意图事件账取该假设最新 (state, kappa)；账不在场／假设不在账＝未认准
     （fail-closed：不猜、不放行）。返回 (认准?, kappa串, 说明)。
@@ -174,6 +218,7 @@ def hypothesis_confirmed(h: str) -> tuple[bool, str, str]:
     h = str(h or "").strip()
     if not h:
         return False, "", "source_hyp 为空"
+    want_state = confirmed_state()                     # 认准态词现读（fail-closed）
     p = _intent_events_path()
     if not p.is_file():
         return False, "", f"意图事件账不在场：{p}（假设状态无从对表）"
@@ -200,8 +245,8 @@ def hypothesis_confirmed(h: str) -> tuple[bool, str, str]:
         if ev.get("hash") != want or ev.get("prev") != prev:
             raise WorkorderError("意图事件账哈希链断（fail-closed，不认准）")
         prev = str(ev.get("hash") or "")
-    if state != CONFIRMED_STATE:
-        return False, kappa, f"假设 {h} 现态 {state!r}≠认准（{CONFIRMED_STATE}）"
+    if state != want_state:
+        return False, kappa, f"假设 {h} 现态 {state!r}≠认准（{want_state}）"
     return True, kappa, ""
 
 

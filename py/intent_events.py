@@ -24,6 +24,17 @@
                  {"h": "h1", "kappa": "1/2", "state": "C"})
     replay_hypotheses(load_events())   # → {"h1": {"kappa": "1/2", "state": "C"}}
 环境变量 SIH_INTENT_EVENTS 覆盖账位（测试用）；缺省 core/law/intent-events.ndjson。
+
+假设生命周期执法面（假设链接账批 law/intent-hypothesis-e2e，2026-11-10）：
+    open_hypothesis / confirm_hypothesis / backtrack_hypothesis 三助手把
+    INT-23（开立）/INT-24（改κ）/INT-25（迁移）接进真实 chat 流——κ 两值与状态词
+    全从 core/law/intent-chain-params.toml [hypothesis] 段现读（环境变量
+    SIH_INTENT_PARAMS 覆盖件位），缺件/缺段/缺键＝IntentLedgerError fail-closed，
+    不许硬编码。幂等口径：同 h 已在账不重写 opened（判同合并 same＝并入既有假设，
+    不另立假设、不写重复 opened——一意图一假设，批内多锚点与逐轮重拆都不破此口径）；
+    同 h 已认准不重落 transitioned（重复确认重放语义不漂）；已 U 不重落回迁。
+    runtime 读账侧（sihruntime/workorder.py）持同式参数读法与哈希链读法（零 import，
+    对表测试钉同值同读数）。
 本件不设命令行入口（不是 CLI、不上 cli-registry 册）——自检经 intent-chain 的
 selftest 进程内调 _selftest()，册外 CLI 红线（自报门册盘对表）即由此起。
 """
@@ -32,11 +43,17 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tomllib
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER_ENV = "SIH_INTENT_EVENTS"
 LEDGER = ROOT / "core" / "law" / "intent-events.ndjson"
+# 假设生命周期参数件（[hypothesis] 段：κ 两值＋状态词）——写侧现读、缺件即红。
+# 与 runtime/sihruntime/workorder.py 的同式读法零 import 对表（测试钉同值）。
+HYP_PARAMS_ENV = "SIH_INTENT_PARAMS"
+HYP_PARAMS = ROOT / "core" / "law" / "intent-chain-params.toml"
 GENESIS = "0" * 16
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -133,12 +150,155 @@ def hypothesis_state(h: str, path: Path | None = None) -> tuple[str, str]:
     return (row["state"], row["kappa"]) if row else ("", "")
 
 
+# ─────────────────────────────────────────────────────────────────────────
+# 假设生命周期执法面（INT-23/24/25）：κ 两值与状态词全从参数件现读（fail-closed）
+# ─────────────────────────────────────────────────────────────────────────
+
+def _validated_params(out: dict) -> dict:
+    """校验 [hypothesis] 四键（κ 有理且在承诺域 [0,1]；状态词两枚非空异词）——
+    文件读法与 dict 直传共走此检（判据住法源，直传也不许绕）。"""
+    for key in ("kappa_initial", "kappa_confirmed"):
+        try:
+            v = Fraction(out[key])
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+            raise IntentLedgerError(
+                f"假设参数 {key} 缺或不是有理数串：{out.get(key)!r}") from exc
+        if not (0 <= v <= 1):
+            raise IntentLedgerError(
+                f"假设参数 {key} 越承诺域 [0,1]（INT-21）：{out[key]!r}")
+    if not out.get("state_unconfirmed") or not out.get("state_confirmed") \
+            or out["state_unconfirmed"] == out["state_confirmed"]:
+        raise IntentLedgerError(
+            f"假设参数状态词不合口径（须两枚非空异词）：{out!r}")
+    return out
+
+
+def hyp_params(path: Path | None = None) -> dict:
+    """读参数件 [hypothesis] 段：κ 两值＋状态词两枚。
+
+    缺件/缺段/缺键/κ 不合成有理数或越 INT-21 承诺域 [0,1]/状态词空或同词
+    ＝ IntentLedgerError（fail-closed，不许硬编码兜底）。
+    """
+    p = Path(path) if path is not None else Path(
+        os.environ.get(HYP_PARAMS_ENV, "") or HYP_PARAMS)
+    try:
+        doc = tomllib.loads(p.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise IntentLedgerError(
+            f"假设参数件读不了（fail-closed）：{p}：{exc}") from exc
+    if not isinstance(doc.get("hypothesis"), dict):
+        raise IntentLedgerError(
+            f"假设参数件缺 [hypothesis] 段（fail-closed）：{p}")
+    sec = doc["hypothesis"]
+    try:
+        out = {"kappa_initial": str(sec["kappa_initial"]),
+               "kappa_confirmed": str(sec["kappa_confirmed"]),
+               "state_unconfirmed": str(sec["state_unconfirmed"]),
+               "state_confirmed": str(sec["state_confirmed"])}
+    except (KeyError, TypeError) as exc:
+        raise IntentLedgerError(
+            f"假设参数件 [hypothesis] 段缺键（fail-closed）：{exc}") from exc
+    return _validated_params(out)
+
+
+def _live_params(params: dict | None) -> dict:
+    """生命周期助手的参数入口：直传 dict 也过检（不绕法源校验）。"""
+    return _validated_params(dict(params)) if params is not None else hyp_params()
+
+
+def open_hypothesis(h: str, *, path: Path | None = None,
+                    params: dict | None = None) -> str:
+    """锚点立卡→开立假设（INT-23）：落 opened(h, κ₀, U)。
+
+    幂等口径（判同合并 same＝并入既有假设）：h 已在账＝不另立假设、不写重复
+    opened，返回 "merged"；新开返回 "opened"。κ₀ 与 U 词从参数件现读。
+    """
+    h = str(h)
+    if not h:
+        raise IntentLedgerError("假设 id 为空——开立无从落账")
+    p = _live_params(params)
+    state, _ = hypothesis_state(h, path)
+    if state:
+        return "merged"
+    append_event(KIND_OF_ROLE["opened"],
+                 {"h": h, "kappa": p["kappa_initial"],
+                  "state": p["state_unconfirmed"]}, path=path)
+    return "opened"
+
+
+def confirm_hypothesis(h: str, *, path: Path | None = None,
+                       params: dict | None = None) -> str:
+    """人确认计划→改κ＋迁认准态（INT-24/25）：κ 升 kappa_confirmed（若变），
+    再落 transitioned(h, κ_确认, C)。
+
+    幂等保护：h 已在认准态＝不重落迁移（重复确认重放语义不漂）；若 κ 与确认值
+    不一致仍补 kappa_changed（账读数如实）。h 不在账＝返回 "absent" 不造史（立卡
+    漏开即红，由调用方如实记——封口面自然未认准拒）。返回落账型串（"+"连）。
+    """
+    h = str(h)
+    p = _live_params(params)
+    state, kappa = hypothesis_state(h, path)
+    if not state:
+        return "absent"
+    wrote: list[str] = []
+    if kappa != p["kappa_confirmed"]:
+        append_event(KIND_OF_ROLE["kappa_changed"],
+                     {"h": h, "kappa": p["kappa_confirmed"], "state": state},
+                     path=path)
+        wrote.append("kappa_changed")
+    if state != p["state_confirmed"]:
+        append_event(KIND_OF_ROLE["transitioned"],
+                     {"h": h, "kappa": p["kappa_confirmed"],
+                      "state": p["state_confirmed"]}, path=path)
+        wrote.append("transitioned")
+    return "+".join(wrote) if wrote else "none"
+
+
+def backtrack_hypothesis(h: str, *, path: Path | None = None,
+                         params: dict | None = None) -> str:
+    """打回→迁回不确定态（INT-25，留痕不删史）：落 transitioned(h, κ₀, U)——
+    承诺随打回落回低承诺（κ 回 kappa_initial，随行进迁移笔）。
+
+    幂等：已在 U 不重落；不在账＝"absent" 不造史。返回 "transitioned"/"none"/
+    "absent"。
+    """
+    h = str(h)
+    p = _live_params(params)
+    state, _ = hypothesis_state(h, path)
+    if not state:
+        return "absent"
+    if state == p["state_unconfirmed"]:
+        return "none"
+    append_event(KIND_OF_ROLE["transitioned"],
+                 {"h": h, "kappa": p["kappa_initial"],
+                  "state": p["state_unconfirmed"]}, path=path)
+    return "transitioned"
+
+
 def _selftest() -> int:
-    """最小自检：追加→重放→防篡改（红得起来）。"""
+    """最小自检：追加→重放→防篡改→生命周期三助手（红得起来）。"""
     import tempfile
 
     ok = True
     with tempfile.TemporaryDirectory() as td:
+        # 生命周期夹具参数件（hermetic：不依赖仓内真件；真件读法由对表测试钉）
+        pp = Path(td) / "hyp-params.toml"
+        pp.write_text('[hypothesis]\nkappa_initial = "1/100"\nkappa_confirmed = "1"\n'
+                      'state_unconfirmed = "U"\nstate_confirmed = "C"\n',
+                      encoding="utf-8")
+        prm = hyp_params(pp)
+        if prm != {"kappa_initial": "1/100", "kappa_confirmed": "1",
+                   "state_unconfirmed": "U", "state_confirmed": "C"}:
+            print("  [FAIL] 参数件读法四键对不上")
+            ok = False
+        else:
+            print("  [PASS] 参数件 [hypothesis] 四键现读（κ 两值＋状态词两枚）")
+        try:
+            hyp_params(Path(td) / "absent.toml")
+            print("  [FAIL] 缺件未拒")
+            ok = False
+        except IntentLedgerError:
+            print("  [PASS] 参数件缺件必拒（fail-closed）")
         p = Path(td) / "intent-events.ndjson"
         trans = KIND_OF_ROLE.get("transitioned", "")
         append_event(trans, {"h": "t1:same", "kappa": "3/4", "state": "C"}, path=p)
@@ -170,5 +330,33 @@ def _selftest() -> int:
             ok = False
         except IntentLedgerError:
             print("  [PASS] 改一字链断（append-only 哈希链）")
+        # 生命周期三助手（独立账，免上面链断污染）
+        lp = Path(td) / "life.ndjson"
+        r1 = open_hypothesis("ih:abc", path=lp, params=prm)
+        s1, k1 = hypothesis_state("ih:abc", path=lp)
+        r2 = open_hypothesis("ih:abc", path=lp, params=prm)      # 判同合并口径：不另立
+        ok_life = (r1 == "opened" and (s1, k1) == ("U", "1/100") and r2 == "merged")
+        c1 = confirm_hypothesis("ih:abc", path=lp, params=prm)
+        s2, k2 = hypothesis_state("ih:abc", path=lp)
+        c2 = confirm_hypothesis("ih:abc", path=lp, params=prm)   # 幂等：重复确认不重落
+        ok_life &= (c1 == "kappa_changed+transitioned"
+                    and (s2, k2) == ("C", "1") and c2 == "none")
+        b1 = backtrack_hypothesis("ih:abc", path=lp, params=prm)
+        s3, k3 = hypothesis_state("ih:abc", path=lp)
+        b2 = backtrack_hypothesis("ih:abc", path=lp, params=prm)  # 幂等：已 U 不重落
+        ok_life &= (b1 == "transitioned" and (s3, k3) == ("U", "1/100") and b2 == "none")
+        absent = confirm_hypothesis("ih:ghost", path=lp, params=prm)
+        ok_life &= absent == "absent"
+        print(f"  [{'PASS' if ok_life else 'FAIL'}] 生命周期：开立 U/κ₀→合并不另立→"
+              f"确认 κ↑＋C→重复确认幂等→打回 U/κ₀→重复打回幂等→不在账不造史")
+        ok &= ok_life
+        try:
+            open_hypothesis("ih:x", path=lp,
+                            params={"kappa_initial": "9", "kappa_confirmed": "1",
+                                    "state_unconfirmed": "U", "state_confirmed": "C"})
+            print("  [FAIL] κ 越域未拒")
+            ok = False
+        except IntentLedgerError:
+            print("  [PASS] κ 越承诺域 [0,1] 必拒（INT-21）")
     print(f"  intent_events 自检：{'全绿' if ok else '有红'}")
     return 0 if ok else 1

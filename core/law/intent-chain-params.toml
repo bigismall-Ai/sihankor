@@ -1,6 +1,9 @@
 # 意图链 v0 参数件（裁定 intent-chain-v0 §二：参数三档来源纪律）。
 # 每参数声明 source ∈ {tower-scored, hand-authored, uniform-v0}＋批注——值可溯源、不静默。
 # 改任何值＝换指纹（全文哈希，机器派生 icp: 前缀），走修订链（intent-chain-v0 同款口径）。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条。[hypothesis] 段系
+#   假设生命周期批（law/intent-hypothesis-e2e，2026-11-10）首版新增——不取代任何旧值
+#   （既有各段一字未动）；此后改本段任何值照首行规矩走修订链。
 
 [chain]
 id = "intent-chain-params"
@@ -52,6 +55,14 @@ count_cap = 12
 unit_budget_tokens = 2000
 pointer_preview_tokens = 200
 budget_share = "1/20"
+
+[hypothesis] # 意图假设生命周期（INT-23/24/25 执法面；chat 写侧＋runtime 读侧共用）——hand-authored 档
+source = "hand-authored"
+note = "未确认低承诺、人确认满承诺：开立 κ＝kappa_initial，人确认计划 κ 升 kappa_confirmed 并迁认准态，打回回落 κ＝kappa_initial 并迁回不确定态（留痕不删史）。依据＝INT-21 承诺域 [0,1] 与 INT-22 回退闸随κ（κ 越高回退越难——确认满承诺即回退最难）；数值是缺省档候校准。状态词 state_unconfirmed/state_confirmed 与意图链状态词表同源（U/C，INT-12 跳变目标）。两侧（py/intent_events 写侧、sihruntime/workorder 读侧）零 import 各持同式读法，缺件/缺段＝fail-closed 拒，对表测试钉同值。"
+kappa_initial = "1/100"    # κ₀：未确认低承诺（INT-23 立假设随行值）
+kappa_confirmed = "1"      # κ_确认：人确认计划后的满承诺（INT-24 改κ目标值）
+state_unconfirmed = "U"    # 不确定态（intent_chain states 同源）
+state_confirmed = "C"      # 认准态（AGT-17 开工判据 intent.state(h)=intent.C 的 C 字面住址）
 
 [arithmetic] # 算术纪律（裁定 intent-chain-v0 §三的落地面）
 source = "hand-authored"

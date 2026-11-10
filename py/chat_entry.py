@@ -174,6 +174,14 @@ MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话�
                                          workorder-p<计划号>.json，供 sih run --workorder 吃；
                                          封口拒〔假设未认准/包线空〕只进 err 不进账，计划照旧跑
                                          ——聊天口自己的循环是旧执法面，工单约束的是下游运行时）
+    —— 假设链接账批（law/intent-hypothesis-e2e，2026-11-10；不新增会话事件型）——
+    意图假设生命周期（INT-23/24/25）经侧账 core/law/intent-events.ndjson 执法：
+    拆解有锚点入列→opened(h,κ₀,U)；plan.confirmed→kappa_changed（若变）＋
+    transitioned(C)〔幂等：重复确认不重落〕；计划打回→transitioned 回 U（κ 回缺省，
+    留痕不删史）。h＝ih:+sha256(意图全文)[:12]（一意图一假设）；判同合并 same＝并入
+    既有假设不另立（同文重拆幂等，不写重复 opened）。κ 两值与状态词 U/C 从
+    core/law/intent-chain-params.toml [hypothesis] 现读（缺件/缺段＝fail-closed，一行
+    hypothesis.progress 如实记、循环照跑——工单面自然未认准拒）。
     —— @1 遗留型（新流不发，只为重放老账）——
     candidate.received / evidence.attached / verdict.decided / executed / retracted
     （MVP-1/2 每卡必拍板形态已废弃：老卡渲染路径保留＝ui-session@1 老账兼容重放面）
@@ -282,6 +290,29 @@ CHAT_MEMORY_PATH = cw.ROOT / "core" / "law" / "chat-memory.toml"
 # workorder-policy.toml——封口时现读，本件不抄闭集；读不了即不封口（fail-closed）。
 WORKORDER_POLICY = cw.ROOT / "core" / "law" / "workorder-policy.toml"
 WO_HYP_PREFIX = "ih:"        # 聊天口意图的假设 id＝ih:+sha256(意图全文)[:12]（意图事件账键）
+# 假设链接账批（law/intent-hypothesis-e2e，2026-11-10）：意图假设生命周期接进真实
+# chat 流——立卡开立（INT-23）／确认改κ＋迁认准（INT-24/25）／打回迁回（INT-25）。
+# κ 两值与状态词 U/C 全从 core/law/intent-chain-params.toml [hypothesis] 段现读
+# （intent_events.hyp_params，缺件/缺段＝fail-closed——写不进就一行 hypothesis.progress
+# 如实记，工单面自然未认准拒，会话循环照跑：聊天口自己的循环是旧执法面，工单约束
+# 的是下游运行时）。口径：一意图一假设（h＝意图全文哈希）；批内判同合并 same＝并入
+# 既有假设不另立（不写重复 opened）；同 h 重复确认/重复打回幂等不重落迁移。
+
+
+def hyp_id(intent_text: str) -> str:
+    """意图假设 id：ih:+sha256(意图全文)[:12]——唯一派生式，封口/确认/打回/开立同源。"""
+    text = str(intent_text)
+    return WO_HYP_PREFIX + hashlib.sha256(text.encode("utf-8")).hexdigest()[:12] \
+        if text else ""
+
+
+def source_hyp(events: list[dict]) -> str:
+    """工单来源假设 id：最近一条 intent.received 的全文派生（与封口读数同式）。"""
+    intent_text = next((str(e["payload"].get("text", "")) for e in reversed(events)
+                        if e["type"] == "intent.received"), "")
+    return hyp_id(intent_text)
+
+
 TOWER_RUNNER = Path(__file__).resolve().parent / "chat_tower_runner.py"
 TOWER_PYTHON_DEFAULT = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
 TOWER_READ_TIMEOUT = 120                            # 塔桥单问读超时（秒）——模型加载余量
@@ -2136,6 +2167,17 @@ def run_decomposition(sess: Session, seat, intent_text: str, *,
         "round": wb["round"] + 1, "candidates": len(raw), "merged": n_merged,
         "flagged": n_flagged, "history": n_hist, "anchors": kept,
         "held": n_held, "gate_pass": gate_pass, "gate_reject": gate_reject})
+    # 假设链接账批（INT-23）：新锚点 admit 进工作台→侧账开立意图假设 opened(h,κ₀,U)。
+    # 一意图一假设；kept 空（本轮无一锚点入列）＝无假设开立。判同合并的候选并入本意图
+    # 既有假设（批内合并进 kept、同文重拆进「h 已在账」幂等面）——都不另立假设。
+    if kept:
+        try:
+            import intent_events as _ie
+            _ie.open_hypothesis(hyp_id(intent_text))
+        except Exception as exc:  # noqa: BLE001 — 账红＝如实记一行，工单面自然未认准拒
+            sess.append("hypothesis.progress", {
+                "note": f"意图假设开立写不进（fail-closed）：{exc}"
+                        "——工单面将未认准拒（如实）"})
 
 
 def _judge_pair(judger, a_text: str, b_text: str) -> dict:
@@ -2745,6 +2787,7 @@ class ChatEngine:
         self.sess.append("plan.confirmed", {"plan": pl.get("plan", 1),
                                             "tasks": len(pl.get("tasks", [])),
                                             "edges": len(pl.get("edges", [])), "by": by})
+        self._confirm_source_hypothesis()             # 假设链接账：κ 升＋迁认准（先于封口）
         for t in pl.get("tasks", []):
             self.sess.append("task.staged", {"plan": pl.get("plan", 1), "task": t["no"],
                                              "anchor": t["anchor"], "text": t["text"],
@@ -2753,12 +2796,42 @@ class ChatEngine:
         if start:
             self.resume()                             # 确认即自动进循环（不再逐步要人）
 
+    # —— 假设链接账批（INT-23/24/25）：来源假设生命周期——chat 流三钩子 ——
+    def _confirm_source_hypothesis(self) -> None:
+        """plan.confirmed→对工单来源假设落 kappa_changed（若 κ 变）＋transitioned(C)
+        （幂等：已认准不重落迁移——重复确认重放语义不漂）。写不进（参数缺/账红）＝一行
+        hypothesis.progress 如实记，不阻断会话循环（工单面自然未认准拒）。"""
+        h = source_hyp(self.sess.events)
+        if not h:
+            return
+        try:
+            import intent_events as _ie
+            _ie.confirm_hypothesis(h)
+        except Exception as exc:  # noqa: BLE001 — 账红＝如实记一行，不阻断旧执法面
+            self.sess.append("hypothesis.progress", {
+                "note": f"意图假设确认写不进（fail-closed）：{exc}"
+                        "——工单面将未认准拒（如实）"})
+
+    def _backtrack_source_hypothesis(self) -> None:
+        """打回→来源假设 transitioned 回 U（κ 回缺省低承诺；留痕不删历史）。幂等：
+        已 U 不重落。写不进＝一行如实记（同上口径）。"""
+        h = source_hyp(self.sess.events)
+        if not h:
+            return
+        try:
+            import intent_events as _ie
+            _ie.backtrack_hypothesis(h)
+        except Exception as exc:  # noqa: BLE001 — 账红＝如实记一行，不阻断旧执法面
+            self.sess.append("hypothesis.progress", {
+                "note": f"意图假设打回写不进（fail-closed）：{exc}（如实）"})
+
     # —— 工单批（AGT-17）：工单出生——plan.confirmed 后立即封包线快照（fail-closed）——
     def _birth_workorder(self, pl: dict) -> None:
         """封包线快照：字段照 workorder-policy.toml 求值；政策件读不了即不封口。
 
         - source_hyp/kappa_at_seal：读意图事件账（core/law/intent-events.ndjson，
-          SIH_INTENT_EVENTS 可覆盖）里本意图假设的现态——未认准（state≠C）或不在账
+          SIH_INTENT_EVENTS 可覆盖）里本意图假设的现态——未认准（state≠认准态词，
+          从 intent-chain-params.toml [hypothesis] 现读）或不在账
           →封口拒（AGT-17：没认准不许开工），只进 err 不进账；
         - accept_cmds：按确认计划逐任务机械编译（同 chat_worker.Executor.check 的
           扩展名族选型：code 族 py_compile／config 族 tomllib 解析／doc 族非空），
@@ -2783,18 +2856,16 @@ class ChatEngine:
             self.err(f"工单未封口：政策件事件词表缺 .sealed 型（kinds={kinds}）")
             return
         compiled_prov = next((p for p in provenance_set if p == "compiled"), "")
-        intent_text = next((str(e["payload"].get("text", "")) for e in reversed(self.sess.events)
-                            if e["type"] == "intent.received"), "")
-        h = WO_HYP_PREFIX + hashlib.sha256(intent_text.encode("utf-8")).hexdigest()[:12] \
-            if intent_text else ""
+        h = source_hyp(self.sess.events)              # ih:+sha256(意图全文)[:12]（唯一派生式）
         try:
             import intent_events as _ie
+            confirmed_word = _ie.hyp_params()["state_confirmed"]   # 认准态词现读（fail-closed）
             state, kappa = _ie.hypothesis_state(h)
-        except Exception as exc:  # noqa: BLE001 — 账读不了＝未认准（fail-closed）
-            self.err(f"工单未封口：意图事件账读不了（AGT-17 不猜）：{exc}")
+        except Exception as exc:  # noqa: BLE001 — 账/参数读不了＝未认准（fail-closed）
+            self.err(f"工单未封口：意图事件账或参数读不了（AGT-17 不猜）：{exc}")
             return
-        if state != "C" or not kappa:
-            self.err(f"工单未封口：来源假设未认准（h={h or '∅'} state={state!r}≠C，"
+        if state != confirmed_word or not kappa:
+            self.err(f"工单未封口：来源假设未认准（h={h or '∅'} state={state!r}≠{confirmed_word}，"
                      "AGT-17：没认准不许开工）")
             return
         try:
@@ -2963,6 +3034,7 @@ class ChatEngine:
                 self._confirm()
                 return
             if t == "n":
+                self._backtrack_source_hypothesis()   # 假设链接账：打回迁回 U（幂等留痕）
                 s.append("hypothesis.progress",
                          {"note": "计划打回——回锚点编辑面（选中集保留）"})
                 return
@@ -3099,6 +3171,7 @@ class ChatEngine:
         st = ui_state(self.sess.events)
         if st != "plan-review":
             return f"（无可打回计划——当前态：{_STATE_CN.get(st, st)}）"
+        self._backtrack_source_hypothesis()           # 假设链接账：打回迁回 U（幂等留痕）
         self.sess.append("hypothesis.progress",
                          {"note": "计划打回——回锚点编辑面（选中集保留）"})
         return ""
@@ -3310,6 +3383,11 @@ def selftest() -> int:
         results.append((name, bool(ok), str(detail)))
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
+    # 假设链接账批：自测全局隔离意图事件账——拆解/确认钩子会写侧账，不许碰真件
+    # core/law/intent-events.ndjson（检 54/55 另有局部覆盖，prev/restore 照套）。
+    _ie_tmp = tempfile.TemporaryDirectory()
+    _prev_ie_global = _os.environ.get("SIH_INTENT_EVENTS")
+    _os.environ["SIH_INTENT_EVENTS"] = str(Path(_ie_tmp.name) / "intent-events.ndjson")
 
     # 1–4) 词表闭集与账面
     with tempfile.TemporaryDirectory() as td:
@@ -3700,7 +3778,8 @@ def selftest() -> int:
                 ["session.opened", "hypothesis.progress", "intent.received",
                  "intent.routed", "anchor.merged", "anchor.flagged_rejected",
                  "anchor.derived", "anchor.selected", "anchor.selected", "plan.built",
-                 "plan.confirmed", "task.staged", "task.staged"] + loop_types * 2
+                 "plan.confirmed", "task.staged", "task.staged", "workorder.sealed"]
+                + loop_types * 2
                 and "✔ T1 · 检查绿 · 证据[check]" in flow
                 and "交付卡（2/2 成·已否复用 0）" in flow
                 and "退人卡" not in flow)
@@ -5197,6 +5276,135 @@ def selftest() -> int:
                 _os.environ.pop("SIH_INTENT_EVENTS", None)
             else:
                 _os.environ["SIH_INTENT_EVENTS"] = _prev_ie54
+
+    # 55) 假设链接账（law/intent-hypothesis-e2e，INT-23/24/25 执法面）：生命周期接进
+    #     真实 chat 流——立卡开立→U 态封口拒→确认 κ↑＋C（封口真吃到）→幂等→同文重拆
+    #     不另立→打回回 U→打回后封口拒→参数缺段 fail-closed。
+    with tempfile.TemporaryDirectory() as td:
+        led = Path(td) / "life.ndjson"
+        sess = Session(led, clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "life", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda text: sess.append("hypothesis.progress", {"note": text}))
+        errs55: list[str] = []
+        eng = ChatEngine(sess, seat, errs55.append,
+                         worker=cw.make_worker_seat("scripted", lambda _t: None), root=td)
+        intent_text = "给聊天口接假设生命周期"
+        _ie55p = Path(td) / "intent-events.ndjson"
+        _prev_ie55 = _os.environ.get("SIH_INTENT_EVENTS")
+        _os.environ["SIH_INTENT_EVENTS"] = str(_ie55p)
+        try:
+            import intent_events as _ie55
+            h55 = hyp_id(intent_text)
+            prm55 = _ie55.hyp_params()
+            hyp_types55 = lambda rows, role: [  # noqa: E731 — 侧账按型过滤的局部读法
+                r for r in rows if r["type"] == _ie55.KIND_OF_ROLE[role]]
+            # 55a 锚点立卡→开立 opened(h, κ₀, U)：一意图一假设，恰一笔 opened
+            eng.feed(intent_text)
+            st55, ka55 = _ie55.hypothesis_state(h55, path=_ie55p)
+            rows55 = _ie55.load_events(_ie55p)
+            ok55a = ((st55, ka55) == (prm55["state_unconfirmed"], prm55["kappa_initial"])
+                     and len(hyp_types55(rows55, "opened")) == 1)
+            rec("假设链·锚点立卡→opened(h,κ₀,U)（一意图一假设恰一笔）", ok55a,
+                f"state={st55!r} kappa={ka55!r}")
+            # 55b 判同合并口径：同文重拆（同 h）→不另立假设不写重复 opened
+            run_decomposition(sess, seat, intent_text)
+            rows55 = _ie55.load_events(_ie55p)
+            rec("假设链·判同合并 same＝并入既有假设（同文重拆不写重复 opened）",
+                len(hyp_types55(rows55, "opened")) == 1
+                and len(hyp_types55(rows55, "kappa_changed")) == 0
+                and len(hyp_types55(rows55, "transitioned")) == 0)
+            # 55c U 态封口拒（负例①真流程位）：规划立了没确认→封口必拒
+            eng.feed("")                                 # anchor-edit → 全选交规划 → plan-review
+            errs55.clear()
+            eng._birth_workorder(last_plan(sess.events))
+            rec("假设链·U 态封口拒（确认前封口必拒，AGT-17）",
+                not any(e["type"] == "workorder.sealed" for e in sess.events)
+                and any("≠" in x and "未认准" in x for x in errs55))
+            # 55d 人确认计划→κ 升＋迁 C（先于封口——封口吃到 C 与确认 κ）；工单真封上
+            pl55 = last_plan(sess.events)
+            errs55.clear()
+            eng.feed("y")                                # plan-review → 确认（起循环至交付）
+            st55, ka55 = _ie55.hypothesis_state(h55, path=_ie55p)
+            rows55 = _ie55.load_events(_ie55p)
+            sealed55 = [e["payload"] for e in sess.events
+                        if e["type"] == "workorder.sealed"]
+            snap55 = led.parent / f"workorder-p{pl55.get('plan', 1)}.json"
+            ok55d = ((st55, ka55) == (prm55["state_confirmed"], prm55["kappa_confirmed"])
+                     and len(hyp_types55(rows55, "kappa_changed")) == 1
+                     and len(hyp_types55(rows55, "transitioned")) == 1
+                     and sealed55 and not errs55
+                     and sealed55[0]["source_hyp"] == h55
+                     and sealed55[0]["kappa_at_seal"] == float(
+                         Fraction(prm55["kappa_confirmed"]))
+                     and snap55.is_file())
+            rec("假设链·确认→kappa_changed＋transitioned(C)→封口吃到（κ_at_seal＝确认值）",
+                ok55d, f"state={st55!r} kappa={ka55!r}；{'；'.join(errs55)}")
+            # 55e 幂等：同 h 已认准重复确认不重落（重放语义不漂）
+            n55 = len(_ie55.load_events(_ie55p))
+            again55 = _ie55.confirm_hypothesis(h55, path=_ie55p, params=prm55)
+            rec("假设链·重复确认幂等（不重落迁移/改κ）",
+                again55 == "none" and len(_ie55.load_events(_ie55p)) == n55)
+            # 55f 打回回 U（真流程）：交付后同文重拆→交规划→n 打回→transitioned 回 U/κ₀
+            st_before55 = ui_state(sess.events)
+            eng.feed(intent_text)                       # delivered → 同文重拆（不另立）
+            eng.feed("")                                # 交规划 → plan-review
+            eng.feed("n")                               # 打回 → 迁回 U（留痕不删史）
+            st55, ka55 = _ie55.hypothesis_state(h55, path=_ie55p)
+            rows55 = _ie55.load_events(_ie55p)
+            trans55 = hyp_types55(rows55, "transitioned")
+            rec("假设链·打回→transitioned 回 U/κ₀（留痕不删史；同文重拆仍不另立）",
+                st_before55 == "delivered"
+                and (st55, ka55) == (prm55["state_unconfirmed"], prm55["kappa_initial"])
+                and len(hyp_types55(rows55, "opened")) == 1
+                and len(trans55) == 2
+                and trans55[-1]["payload"]["state"] == prm55["state_unconfirmed"],
+                f"打回前态={st_before55} state={st55!r} kappa={ka55!r}")
+            # 55g 打回后封口拒（负例②）：回 U 的假设再封口必拒（封口数不增）
+            eng.feed("")                                # 再交规划 → plan-review
+            seals55 = sum(1 for e in sess.events if e["type"] == "workorder.sealed")
+            errs55.clear()
+            eng._birth_workorder(last_plan(sess.events))
+            rec("假设链·打回回 U 后再封口拒（AGT-17 未认准不开工）",
+                seals55 == sum(1 for e in sess.events if e["type"] == "workorder.sealed")
+                and any("未认准" in x for x in errs55))
+            # 55h 参数件缺 [hypothesis] 段＝fail-closed（负例④ chat 侧）：开立/确认拒，
+            #     封口拒（读不了参数即不封口），会话循环一行如实记不崩
+            badp55 = Path(td) / "no-hyp.toml"
+            badp55.write_text("[chain]\nid = \"x\"\n", encoding="utf-8")
+            _prev_hp55 = _os.environ.get("SIH_INTENT_PARAMS")
+            _os.environ["SIH_INTENT_PARAMS"] = str(badp55)
+            try:
+                raised55 = False
+                try:
+                    _ie55.open_hypothesis("ih:param55")
+                except _ie55.IntentLedgerError:
+                    raised55 = True
+                n_note55 = sum(1 for e in sess.events if e["type"] == "hypothesis.progress"
+                               and "写不进" in str(e["payload"].get("note", "")))
+                run_decomposition(sess, seat, "参数缺段时的新意图")
+                notes55 = [str(e["payload"].get("note", "")) for e in sess.events
+                           if e["type"] == "hypothesis.progress"]
+                rec("假设链·参数缺 [hypothesis] 段＝fail-closed（开立拒＋拆解一行如实记）",
+                    raised55
+                    and any("假设参数件缺 [hypothesis] 段" in x for x in notes55))
+            finally:
+                if _prev_hp55 is None:
+                    _os.environ.pop("SIH_INTENT_PARAMS", None)
+                else:
+                    _os.environ["SIH_INTENT_PARAMS"] = _prev_hp55
+        finally:
+            if _prev_ie55 is None:
+                _os.environ.pop("SIH_INTENT_EVENTS", None)
+            else:
+                _os.environ["SIH_INTENT_EVENTS"] = _prev_ie55
+
+    # 假设链接账批：还原全局意图事件账隔离（进程将退，守卫不漏面）
+    if _prev_ie_global is None:
+        _os.environ.pop("SIH_INTENT_EVENTS", None)
+    else:
+        _os.environ["SIH_INTENT_EVENTS"] = _prev_ie_global
+    _ie_tmp.cleanup()
 
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:
