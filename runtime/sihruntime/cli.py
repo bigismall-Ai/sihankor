@@ -592,6 +592,42 @@ def cmd_webindex(args) -> int:
     return 0
 
 
+def cmd_handbook(args) -> int:
+    """机械投影运行时手册：默认写 docs/HANDBOOK.md，`--check` 逐字节对表。"""
+    from . import handbook
+
+    root = Path(args.handbook_root) if args.handbook_root else handbook.repo_root()
+    out = Path(args.out) if args.out else root / handbook.DEFAULT_OUT
+    try:
+        if args.check:
+            result = handbook.check_document(root, out)
+            detail = {"out": handbook.display_path(out, root),
+                      "ok": result.ok, "missing": result.missing}
+            if result.ok:
+                print(f"一致：{detail['out']}")
+                _emit("ok", detail)
+                return 0
+            if result.missing:
+                print(f"缺文件：{detail['out']}（先跑 sih handbook 生成）",
+                      file=sys.stderr)
+                _emit("error", detail)
+                return 2
+            print(result.diff)
+            detail["diff"] = result.diff
+            _emit("mismatch", detail)
+            return 1
+        written = handbook.write_document(root, out)
+        detail = {"out": handbook.display_path(written, root),
+                  "bytes": written.stat().st_size}
+        print(f"已生成：{detail['out']}")
+        _emit("ok", detail)
+        return 0
+    except handbook.HandbookError as exc:
+        print(f"出错：{exc}", file=sys.stderr)
+        _emit("error", {"error": str(exc)})
+        return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sih", description="多代理改代码最小切片")
     parser.add_argument("--root", default=str(RUNTIME), help="运行根目录（默认 runtime/）")
@@ -675,6 +711,14 @@ def build_parser() -> argparse.ArgumentParser:
                    help="旧账复现（默认清单＝reports/frozen-229.json）")
     p.add_argument("--json", action="store_true", help="只出报告 JSON（键闭集）")
     p.set_defaults(func=cmd_audit)
+
+    p = sub.add_parser("handbook", help="机械投影运行时手册（docs/HANDBOOK.md）")
+    p.add_argument("--out", default=None, help="输出路径（默认 docs/HANDBOOK.md）")
+    p.add_argument("--check", action="store_true",
+                   help="现算与盘上逐字节比较，不一致退出 1")
+    p.add_argument("--root", dest="handbook_root", default=None,
+                   help="输入根（默认本仓根）")
+    p.set_defaults(func=cmd_handbook)
 
     p = sub.add_parser("probe", help="跑批前探模型端口（供应商健康检查）")
     p.add_argument("--provider", default=None, help="名录里的名字；不给就全探")

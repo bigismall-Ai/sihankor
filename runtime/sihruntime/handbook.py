@@ -1,0 +1,541 @@
+"""机械投影：把运行时的能力面／工具／法条／渲染策略／判据汇成一份手册。
+
+本模块只读输入件、只生成文本。输出是投影，不是事实源：
+
+    sih handbook                 # 写 docs/HANDBOOK.md
+    sih handbook --check         # 现算与盘上逐字节比较，不一致退出 1
+    sih handbook --out PATH      # 改输出位置
+    sih handbook --root PATH     # 改输入根（默认本仓根）
+
+纪律：
+  - 所有列表按稳定键排序（能力面／工具名字典序，法条按编号前缀＋数值序）；
+  - 不含时间戳、不含绝对路径、不含随机；
+  - 同一输入两次生成逐字节相同；
+  - 输入清单固定，`inputs_sha` 绑全部输入文件内容的规范拼接。
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import difflib
+import hashlib
+import json
+import re
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from .canon import sha16
+from .policy import canonical_capability
+
+DEFAULT_OUT = "docs/HANDBOOK.md"
+
+HEADER = (
+    "<!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；"
+    "手改会在下次生成被覆盖。 -->"
+)
+
+#: 固定输入（全部只读）。signoff-policy 只用来定位包仓，不参与正文。
+FIXED_INPUTS = (
+    "runtime/agents/capabilities.toml",
+    "runtime/agents/plan.toml",
+    "runtime/agents/tasks.toml",
+    "runtime/agents/render_policy.toml",
+    "core/mathematical-model/context.toml",
+    "core/mathematical-model/blobstore.toml",
+    "core/law/signoffs.ndjson",
+    "core/law/signoff-policy.toml",
+    "runtime/sihruntime/devices.py",
+    "runtime/sihruntime/gates.py",
+)
+
+SIGNED_KINDS = frozenset({"human_signed", "auto_signed"})
+
+SECTIONS = (
+    "## 1. 概览",
+    "## 2. 能力面表",
+    "## 3. 工具表",
+    "## 4. 法条表",
+    "## 5. 渲染策略表",
+    "## 6. 判据注册表",
+    "## 7. 待签清单",
+)
+
+
+class HandbookError(Exception):
+    """输入缺失或形状不合——失败关闭，不生成半份手册。"""
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    ok: bool
+    missing: bool
+    diff: str
+
+
+def repo_root() -> Path:
+    """本仓根：runtime/sihruntime/handbook.py → 上三级。"""
+    return Path(__file__).resolve().parents[2]
+
+
+# ---------------------------------------------------------------------------
+# 只读装载
+# ---------------------------------------------------------------------------
+
+
+def _read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise HandbookError(f"读不了输入文件 {path}：{exc}") from exc
+
+
+def _read_toml(path: Path) -> dict:
+    try:
+        return tomllib.loads(_read_text(path))
+    except tomllib.TOMLDecodeError as exc:
+        raise HandbookError(f"输入不是合法 TOML {path}：{exc}") from exc
+
+
+def _read_ndjson(path: Path) -> list[dict]:
+    rows = []
+    for lineno, line in enumerate(_read_text(path).splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise HandbookError(f"{path} 第 {lineno} 行不是 JSON：{exc}") from exc
+        if not isinstance(row, dict):
+            raise HandbookError(f"{path} 第 {lineno} 行不是对象")
+        rows.append(row)
+    return rows
+
+
+def _load_plates(path: Path) -> dict[str, dict]:
+    """从 devices.py 的 PLATES 字面量取工具总表（不 import、不执行设备代码）。"""
+    tree = ast.parse(_read_text(path), filename=str(path))
+    for node in tree.body:
+        target = None
+        value = None
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            target, value = node.target.id, node.value
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1:
+            tgt = node.targets[0]
+            if isinstance(tgt, ast.Name):
+                target, value = tgt.id, node.value
+        if target == "PLATES" and value is not None:
+            try:
+                plates = ast.literal_eval(value)
+            except (ValueError, SyntaxError) as exc:
+                raise HandbookError(f"{path} 的 PLATES 不是字面量：{exc}") from exc
+            if not isinstance(plates, dict):
+                raise HandbookError(f"{path} 的 PLATES 不是表")
+            return plates
+    raise HandbookError(f"{path} 里找不到 PLATES")
+
+
+def _load_gates(path: Path) -> dict[str, str]:
+    """从 gates.py 取判据名 → 函数名，再从函数 docstring 取语义首句。"""
+    tree = ast.parse(_read_text(path), filename=str(path))
+    funcs: dict[str, str] = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            funcs[node.name] = ast.get_docstring(node) or ""
+    mapping = None
+    for node in tree.body:
+        target = None
+        value = None
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            target, value = node.target.id, node.value
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1:
+            tgt = node.targets[0]
+            if isinstance(tgt, ast.Name):
+                target, value = tgt.id, node.value
+        if target == "GATES" and value is not None:
+            mapping = value
+            break
+    if not isinstance(mapping, ast.Dict):
+        raise HandbookError(f"{path} 里找不到 GATES 字典")
+    rows = {}
+    for key_node, value_node in zip(mapping.keys, mapping.values):
+        if not isinstance(key_node, ast.Constant) or not isinstance(key_node.value, str):
+            continue
+        if not isinstance(value_node, ast.Name):
+            continue
+        rows[key_node.value] = _first_sentence(
+            funcs.get(value_node.id, "")) or "—"
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# 稳定键与文本工具
+# ---------------------------------------------------------------------------
+
+
+def _first_sentence(text: str) -> str:
+    text = " ".join(str(text or "").split())
+    if not text:
+        return ""
+    for sep in ("。", "！", "？"):
+        pos = text.find(sep)
+        if pos >= 0:
+            return text[: pos + 1]
+    match = re.search(r"\.(?:\s|$)", text)
+    if match:
+        return text[: match.end()].strip()
+    return text
+
+
+def _fact_key(fid: str) -> tuple:
+    match = re.match(r"^([A-Za-z]+)-(\d+)$", fid)
+    if match:
+        return (match.group(1), int(match.group(2)), fid)
+    return (fid, 10**9, fid)
+
+
+def _cell(value) -> str:
+    text = " ".join(str(value if value is not None else "").split())
+    return text.replace("|", "\\|")
+
+
+def _join(values, empty: str = "—") -> str:
+    items = sorted({str(v) for v in values if str(v)})
+    return "、".join(items) if items else empty
+
+
+# ---------------------------------------------------------------------------
+# 输入模型
+# ---------------------------------------------------------------------------
+
+
+def _packet_store(root: Path) -> Path:
+    policy = _read_toml(root / "core/law/signoff-policy.toml")
+    packet = policy.get("packet") or {}
+    store = packet.get("store") or "generated/model/signoff-packets"
+    return root / str(store)
+
+
+def _signed_facts(root: Path) -> set[str]:
+    """已签法条：人签／自动签事件所指签核包里的 changes.fact_id 并集。"""
+    events = _read_ndjson(root / "core/law/signoffs.ndjson")
+    store = _packet_store(root)
+    packets: dict[str, dict] = {}
+    if store.is_dir():
+        for path in sorted(store.glob("*.json")):
+            try:
+                doc = json.loads(_read_text(path))
+            except json.JSONDecodeError as exc:
+                raise HandbookError(f"签核包不是合法 JSON {path}：{exc}") from exc
+            if isinstance(doc, dict) and isinstance(doc.get("packet_hash"), str):
+                packets[doc["packet_hash"]] = doc
+    signed: set[str] = set()
+    for event in events:
+        if event.get("kind") not in SIGNED_KINDS:
+            continue
+        packet_hash = event.get("packet_hash")
+        packet = packets.get(packet_hash)
+        if packet is None:
+            raise HandbookError(
+                f"签核台账引用了包仓里没有的 packet_hash：{packet_hash}")
+        for change in packet.get("changes") or []:
+            fid = change.get("fact_id") if isinstance(change, dict) else None
+            if isinstance(fid, str) and fid:
+                signed.add(fid)
+    return signed
+
+
+def _law_rows(root: Path, signed: set[str]) -> list[dict]:
+    rows = []
+    for rel in ("core/mathematical-model/context.toml",
+                "core/mathematical-model/blobstore.toml"):
+        doc = _read_toml(root / rel)
+        for formula in doc.get("formula") or []:
+            if not isinstance(formula, dict):
+                continue
+            fid = str(formula.get("fact_id") or "")
+            if not fid:
+                continue
+            rows.append({
+                "id": fid,
+                "label": str(formula.get("semantic_label") or ""),
+                "status": "已签" if fid in signed else "待签",
+            })
+    rows.sort(key=lambda row: _fact_key(row["id"]))
+    return rows
+
+
+def _capability_rows(root: Path) -> list[dict]:
+    caps_doc = _read_toml(root / "runtime/agents/capabilities.toml")
+    raw_caps = caps_doc.get("capability") or {}
+    caps: dict[str, dict] = {}
+    for name, definition in raw_caps.items():
+        if not isinstance(definition, dict):
+            continue
+        caps[canonical_capability(name)] = {
+            "name": canonical_capability(name),
+            "source_id": str(name),
+            "tools": list(definition.get("tools") or []),
+            "budget": dict(definition.get("budget") or {}),
+        }
+
+    plans_doc = _read_toml(root / "runtime/agents/plan.toml")
+    locations: dict[str, set[str]] = {name: set() for name in caps}
+    criteria: dict[str, set[str]] = {name: set() for name in caps}
+    for plan_id, plan in (plans_doc.get("plan") or {}).items():
+        if not isinstance(plan, dict):
+            continue
+        for step in plan.get("step") or []:
+            if not isinstance(step, dict):
+                continue
+            requested = step.get("capability") or step.get("agent")
+            if not requested:
+                continue
+            cname = canonical_capability(requested)
+            if cname not in caps:
+                continue
+            locations[cname].add(f"{plan_id}:{step.get('id', '?')}")
+            if step.get("gate"):
+                criteria[cname].add(str(step["gate"]))
+
+    tasks_doc = _read_toml(root / "runtime/agents/tasks.toml")
+    plan_gates: dict[str, set[str]] = {}
+    for _task_id, task in (tasks_doc.get("task") or {}).items():
+        if not isinstance(task, dict):
+            continue
+        plan_id = str(task.get("plan") or "")
+        if task.get("gate"):
+            plan_gates.setdefault(plan_id, set()).add(str(task["gate"]))
+    for cname, locs in locations.items():
+        for loc in locs:
+            plan_id = loc.split(":", 1)[0]
+            criteria[cname].update(plan_gates.get(plan_id, set()))
+
+    rows = []
+    for name in sorted(caps):
+        budget = caps[name]["budget"]
+        rows.append({
+            "name": name,
+            "tools": len(caps[name]["tools"]),
+            "tool_list": list(caps[name]["tools"]),
+            "budget": "/".join(str(budget.get(key, "—")) for key in
+                               ("calls", "tokens", "context_tokens")),
+            "criteria": _join(criteria[name]),
+            "locations": _join(locations[name]),
+        })
+    return rows
+
+
+def _tool_rows(root: Path, caps: list[dict]) -> list[dict]:
+    plates = _load_plates(root / "runtime/sihruntime/devices.py")
+    members: dict[str, set[str]] = {}
+    for cap in caps:
+        for tool in cap["tool_list"]:
+            members.setdefault(str(tool), set()).add(cap["name"])
+    rows = []
+    for tool in sorted(plates):
+        plate = plates[tool] if isinstance(plates[tool], dict) else {}
+        rows.append({
+            "name": tool,
+            "purpose": _first_sentence(plate.get("spec") or "") or "—",
+            "capabilities": _join(members.get(tool, set())),
+        })
+    return rows
+
+
+def _render_rows(root: Path) -> list[dict]:
+    doc = _read_toml(root / "runtime/agents/render_policy.toml")
+    rows = []
+    for slot in doc.get("slot") or []:
+        if not isinstance(slot, dict):
+            continue
+        order = slot.get("order")
+        rows.append({
+            "kind": str(slot.get("kind") or ""),
+            "to": str(slot.get("to") or ""),
+            "order": int(order) if isinstance(order, int) else None,
+        })
+    rows.sort(key=lambda row: (row["to"], row["order"] is None,
+                               row["order"] or 0, row["kind"]))
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# 指纹与渲染
+# ---------------------------------------------------------------------------
+
+
+def input_files(root: Path) -> list[Path]:
+    """本次生成实际读取的全部输入（固定件＋签核包仓里的包）。"""
+    paths = []
+    for rel in FIXED_INPUTS:
+        path = root / rel
+        if not path.is_file():
+            raise HandbookError(f"缺输入文件：{rel}")
+        paths.append(path)
+    store = _packet_store(root)
+    if store.is_dir():
+        paths.extend(sorted(path for path in store.glob("*.json") if path.is_file()))
+    return paths
+
+
+def inputs_sha(root: Path) -> str:
+    """输入指纹：相对路径＋文件内容摘要的规范拼接，再取 sha16。"""
+    lines = []
+    for path in input_files(root):
+        rel = path.relative_to(root).as_posix()
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        lines.append(f"{rel}\t{digest}")
+    lines.sort()
+    return sha16("\n".join(lines))
+
+
+def build_model(root: Path) -> dict:
+    """现算手册模型（测试可直接对模型断言，不必解析 Markdown）。"""
+    caps = _capability_rows(root)
+    signed = _signed_facts(root)
+    laws = _law_rows(root, signed)
+    return {
+        "caps": caps,
+        "tools": _tool_rows(root, caps),
+        "laws": laws,
+        "render": _render_rows(root),
+        "gates": _load_gates(root / "runtime/sihruntime/gates.py"),
+        "signed": sum(1 for row in laws if row["status"] == "已签"),
+        "unsigned": sum(1 for row in laws if row["status"] == "待签"),
+    }
+
+
+def render(root: Path | None = None) -> str:
+    root = Path(root) if root is not None else repo_root()
+    model = build_model(root)
+    lines = [HEADER, f"<!-- inputs_sha: {inputs_sha(root)} -->", "",
+             "# 运行时手册（机械投影）", ""]
+
+    lines += [SECTIONS[0], ""]
+    lines.append(f"- 工具总数：{len(model['tools'])}")
+    lines.append(f"- 能力面数：{len(model['caps'])}")
+    lines.append(f"- 法条数：{len(model['laws'])}")
+    lines.append(f"- 已签：{model['signed']}")
+    lines.append(f"- 未签：{model['unsigned']}")
+    lines.append("")
+
+    lines += [SECTIONS[1], "",
+              "| 能力面 | 工具数 | 预算(calls/tokens/ctx) | 判据 | 挂在哪张计划的哪步 |",
+              "|---|---|---|---|---|"]
+    for row in model["caps"]:
+        lines.append("| " + " | ".join((
+            _cell(row["name"]), str(row["tools"]), _cell(row["budget"]),
+            _cell(row["criteria"]), _cell(row["locations"]))) + " |")
+    lines.append("")
+
+    lines += [SECTIONS[2], "",
+              "| 工具 | 一句话用途 | 出现在哪些能力面 |",
+              "|---|---|---|"]
+    for row in model["tools"]:
+        lines.append("| " + " | ".join((
+            _cell(row["name"]), _cell(row["purpose"]),
+            _cell(row["capabilities"]))) + " |")
+    lines.append("")
+
+    lines += [SECTIONS[3], "",
+              "| 编号 | 一句话 | 状态 |",
+              "|---|---|---|"]
+    for row in model["laws"]:
+        lines.append("| " + " | ".join((
+            _cell(row["id"]), _cell(row["label"]), row["status"])) + " |")
+    lines.append("")
+
+    lines += [SECTIONS[4], "",
+              "| kind | 槽位 | 顺序 |",
+              "|---|---|---|"]
+    for row in model["render"]:
+        lines.append("| " + " | ".join((
+            _cell(row["kind"]), _cell(row["to"]),
+            "—" if row["order"] is None else str(row["order"]))) + " |")
+    lines.append("")
+
+    lines += [SECTIONS[5], "",
+              "| 名字 | 语义一句 |",
+              "|---|---|"]
+    for name in sorted(model["gates"]):
+        lines.append("| " + " | ".join((
+            _cell(name), _cell(model["gates"][name]))) + " |")
+    lines.append("")
+
+    lines += [SECTIONS[6], ""]
+    pending = [row for row in model["laws"] if row["status"] == "待签"]
+    if pending:
+        for row in pending:
+            lines.append(f"- {row['id']}　{row['label']}")
+    else:
+        lines.append("（无）")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def write_document(root: Path | None = None, out: Path | None = None) -> Path:
+    root = Path(root) if root is not None else repo_root()
+    out = Path(out) if out is not None else root / DEFAULT_OUT
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(root), encoding="utf-8")
+    return out
+
+
+def check_document(root: Path | None = None, out: Path | None = None) -> CheckResult:
+    root = Path(root) if root is not None else repo_root()
+    out = Path(out) if out is not None else root / DEFAULT_OUT
+    expected = render(root)
+    if not out.is_file():
+        return CheckResult(ok=False, missing=True, diff="")
+    actual = out.read_text(encoding="utf-8")
+    if actual == expected:
+        return CheckResult(ok=True, missing=False, diff="")
+    diff_lines = list(difflib.unified_diff(
+        actual.splitlines(), expected.splitlines(),
+        fromfile="disk", tofile="computed", lineterm="", n=3))
+    return CheckResult(ok=False, missing=False,
+                       diff="\n".join(diff_lines[:20]))
+
+
+def display_path(path: Path, root: Path) -> str:
+    """命令行回执里尽量写相对路径，不把绝对路径带进用户面。"""
+    try:
+        return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+    except (ValueError, OSError):
+        return Path(path).name
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="sih handbook",
+                                     description="机械投影运行时手册")
+    parser.add_argument("--out", default=None, help=f"输出路径（默认 {DEFAULT_OUT}）")
+    parser.add_argument("--check", action="store_true",
+                        help="现算与盘上逐字节比较，不一致退出 1")
+    parser.add_argument("--root", default=None, help="输入根（默认本仓根）")
+    args = parser.parse_args(argv)
+    root = Path(args.root) if args.root else repo_root()
+    out = Path(args.out) if args.out else root / DEFAULT_OUT
+    try:
+        if args.check:
+            result = check_document(root, out)
+            if result.ok:
+                print(f"一致：{display_path(out, root)}")
+                return 0
+            if result.missing:
+                print(f"缺文件：{display_path(out, root)}（先跑 sih handbook 生成）",
+                      file=sys.stderr)
+                return 2
+            print(result.diff)
+            return 1
+        written = write_document(root, out)
+        print(f"已生成：{display_path(written, root)}")
+        return 0
+    except HandbookError as exc:
+        print(f"出错：{exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
