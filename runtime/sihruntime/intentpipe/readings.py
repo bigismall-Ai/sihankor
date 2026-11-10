@@ -5,6 +5,9 @@
 其余键是本管线的运行账：
 
     nodes        节点数（契约默认键，值＝len(tree["nodes"])）
+    edges        边数（顶层键，供 `intent.compiled` 等记账面直读）
+    branches     一级分支数（根的直接子节点数）
+    depth        最大深度（根＝0，与 `metrics` 同值）
     tree_sha16   树指纹（契约默认键，值＝contract.tree_sha16(tree)，16 位）
     calls        调模型次数（上游填卡累计，含重试）
     tokens       token 用量（上游累计）
@@ -46,6 +49,9 @@ def assemble(tree, *, calls: int = 0, tokens: int = 0,
     metrics_block = metrics.tree_metrics(t)
     readings = {
         "nodes": metrics_block["nodes"],
+        "edges": metrics_block["edges"],
+        "branches": metrics_block["branches"],
+        "depth": metrics_block["depth"],
         "tree_sha16": tree_sha16(t.to_dict()),
         "calls": int(calls),
         "tokens": int(tokens),

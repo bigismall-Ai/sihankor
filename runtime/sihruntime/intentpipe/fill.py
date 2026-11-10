@@ -43,10 +43,11 @@ class FillError(Exception):
 
 
 def build_request(prompt: str, max_tokens: int = DEFAULT_MAX_TOKENS,
-                  *, session: str = "intent-fill") -> dict:
+                  *, session: str = "intent-fill",
+                  reasoning_effort: str = "") -> dict:
     if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
         raise FillError("max_tokens 须为正整数", "bad_input")
-    return {
+    request = {
         "agent": "intent-fill",
         "charter": FILL_CHARTER,
         "task": prompt,
@@ -56,6 +57,12 @@ def build_request(prompt: str, max_tokens: int = DEFAULT_MAX_TOKENS,
         "max_tokens": max_tokens,
         "session": session,
     }
+    # 批 32 口径：只在显式给出档位时才进请求体（空串＝一个字节也不加）；
+    # 取值合法性与 `providers.normalize_reasoning_effort` 同口径（失败关闭）。
+    effort = str(reasoning_effort or "").strip()
+    if effort:
+        request["reasoning_effort"] = effort
+    return request
 
 
 def _response_text(response) -> str:
@@ -115,7 +122,8 @@ def _call(provider, transport, request: dict) -> dict:
 def fill_card(card, *, provider=None, transport=None,
               max_tokens: int = DEFAULT_MAX_TOKENS,
               retries: int = RETRY_ON_TRUNCATION,
-              session: str = "intent-fill") -> dict:
+              session: str = "intent-fill",
+              reasoning_effort: str = "") -> dict:
     """填一张卡；`card` 可以是 `cards.Card` 或现成题面字符串。"""
     base_prompt = card.prompt() if isinstance(card, cards.Card) else str(card)
     if not base_prompt.strip():
@@ -129,7 +137,8 @@ def fill_card(card, *, provider=None, transport=None,
     while True:
         attempts += 1
         response = _call(provider, transport,
-                         build_request(prompt, max_tokens, session=session))
+                         build_request(prompt, max_tokens, session=session,
+                                       reasoning_effort=reasoning_effort))
         text = _response_text(response)
         tokens += _response_tokens(response)
         stop = _stop_reason(response)
@@ -178,4 +187,7 @@ def from_env(**options):
     provider = provider_from_env()
     if provider is None:
         return None
+    # 思考档位与引擎同源（`SIH_REASONING_EFFORT`）；不设＝请求体不出现该键。
+    options.setdefault("reasoning_effort",
+                       os.environ.get("SIH_REASONING_EFFORT", "").strip())
     return from_provider(provider, **options)
