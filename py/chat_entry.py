@@ -1288,16 +1288,19 @@ class LlmDecomposer:
         history = self.memory.history if self.memory is not None else HISTORY_ANCHORS
         rejected = self.memory.rejected if self.memory is not None else REJECTED_CASES
         face = decomposer_face(str(intent), history, rejected)
-        resp = self.transport(
-            f"{self.base}/chat/completions",
-            {"Content-Type": "application/json",
-             "Authorization": f"Bearer {self.api_key}".rstrip(),
-             "x-opencode-session": DECOMPOSER_HEADER},
-            {"model": self.model,
-             "messages": [{"role": "system", "content": DECOMPOSER_PROMPT_HEAD},
-                          {"role": "user", "content": face}],
-             "temperature": 0},
-            self.timeout)
+        try:
+            resp = self.transport(
+                f"{self.base}/chat/completions",
+                {"Content-Type": "application/json",
+                 "Authorization": f"Bearer {self.api_key}".rstrip(),
+                 "x-opencode-session": DECOMPOSER_HEADER},
+                {"model": self.model,
+                 "messages": [{"role": "system", "content": DECOMPOSER_PROMPT_HEAD},
+                              {"role": "user", "content": face}],
+                 "temperature": 0},
+                self.timeout)
+        except cp.ProposerAbsent as e:                 # 传输层缺席（闭集五值照 proposer）翻成
+            raise DecomposerAbsent(e.reason) from e    # 拆解席缺席——回退路只接 DecomposerAbsent
         try:
             raw = resp["choices"][0]["message"].get("content") or ""
             tokens = int(resp.get("usage", {}).get("total_tokens", 0))
