@@ -80,6 +80,10 @@ EXITS: dict[str, dict] = {
 EXIT_COUNT_KEYS = ("E1", "E2", "E3a", "E3b", "E3c", "E4", "E5", "E6", "E7", "E8")
 
 #: 活跑白名单（V9）：账本里只许出现这些事件类型，多一个即回滚。
+#: ★ 新增事件型必须人签（R3-FINAL 待签 #4）：本集合是运行时账本的**唯一闭集**，
+#:   每增／删一型都要在施工单上列名并由用户签核；被审方（写码一方）不得自行扩容。
+#:   执法者＝runtime/tests/test_event_closure.py（L1：可达事件型 − 本白名单 == 0，
+#:   且动态 append 点必须先在 DYNAMIC_LEDGER_SITES 登记）。
 EXEC2_EVENT_TYPES = {
     "session.opened", "tool.alias", "effect.decided", "tool.invoked",
     "tool.returned", "tool.rejected", "approval.requested", "approval.granted",
@@ -96,6 +100,31 @@ EXEC2_EVENT_TYPES = {
     "question.asked", "question.answered", "question.delivered", "bg.reaped",
     # 批 78（一轮多调用）：批量执行账与审批挂起延后账。
     "tools.batched", "tools.deferred",
+    # 意图接入 B2（R3-FINAL 待签 #4，2026-11-10）：一次登记 14 型（39→53）——
+    #   新 7＋worktree 3＋漂移 4。漏一型＝账上有一类结局看不见。
+    # `intent.*` 5 型：B1/B3 的拆解步产出，status／fold／I5 判读消费。
+    "intent.compiled", "intent.degraded", "intent.skipped", "intent.reused",
+    "intent.budget.exceeded",
+    # `external.*` 2 型：B3 的 gateway.external_call 调前／调后各一条（成本锚）。
+    "external.requested", "external.called",
+    # `worktree.*` 3 型：devices 的 worktree_create／worktree_remove 动态落账。
+    "worktree.created", "worktree.removed", "worktree.force_removed",
+    # 漂移补登：早已在账上、白名单漏登的 4 型（R2-BLUE RB-5 实扫）。
+    # 不先补就开 L1 执法，活跑立刻红。
+    "memory.changed", "memory.compacted", "model.answered", "unknown.rejected",
+}
+
+#: 白名单里「预留无产出」的三型：E3b（人驳）／E3c（超时）／plan.started——
+#: 事件名先占位，账上暂无生产者。L1 扫描器单列这三型，不当作「漏登」。
+RESERVED_EVENT_TYPES = {"approval.denied", "approval.expired", "plan.started"}
+
+#: 动态 append 点登记（L1 执法）：键＝`<仓内相对路径>::<所在函数>`，值＝该点可产出的
+#: 事件型闭集。**新增动态点必须先在此登记，否则 L1 红**（新增事件型同样须人签，
+#: 见 EXEC2_EVENT_TYPES 上方注释）。
+DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
+    "runtime/sihruntime/devices.py::_worktree_log": {
+        "worktree.created", "worktree.removed", "worktree.force_removed",
+    },
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"
