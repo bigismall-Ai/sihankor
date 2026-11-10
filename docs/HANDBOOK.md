@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 0eb2c1dd716c10b4 -->
+<!-- inputs_sha: 271956f00d71f1b2 -->
 
 # 运行时手册（机械投影）
 
@@ -20,7 +20,7 @@
 | checker | 4 | 20/200000/8000 | tests_pass | fix_bug:verify、intent_pre:verify |
 | implementer | 5 | 30/300000/12000 | — | fix_bug:investigate、intent_pre:investigate |
 | implementer_self | 7 | 40/400000/12000 | tests_pass | fix_bug_self:investigate、fix_bug_self:verify |
-| preflight | 2 | 4/100/2000 | — | intent_pre:intent_decompose |
+| preflight | 2 | 4/300000/2000 | — | intent_pre:intent_decompose |
 
 ## 3. 工具表
 

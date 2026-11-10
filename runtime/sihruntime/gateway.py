@@ -562,6 +562,18 @@ class Gateway:
                     "archive_sha16": result.get("archive_sha16"),
                     "retired_count": result.get("retired_count"),
                     "ok": result.get("ok")}
+        # B6（2026-11-10）：意图拆解的回执摘要——B5 实测这里曾只记 `{}`，外部
+        # 用量只活在链司机自己的账上；把树形与云端读数抄进账（正文仍走物件库）。
+        if tool == "intent_decompose":
+            rd = result.get("readings") if isinstance(result.get("readings"), dict) else {}
+            return {"ok": bool(result.get("ok")),
+                    "nodes": rd.get("nodes"), "depth": rd.get("depth"),
+                    "edges": rd.get("edges"),
+                    "tree_sha16": rd.get("tree_sha16"),
+                    "pipeline_sha": result.get("pipeline_sha"),
+                    "cloud_calls": rd.get("cloud_calls", 0),
+                    "cloud_tokens": rd.get("cloud_tokens", 0),
+                    "cache_hit": bool(rd.get("cache_hit"))}
         return {}
 
     # ---- 工单批次对表（AGT-18，工单批执法面）----

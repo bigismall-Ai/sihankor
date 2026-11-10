@@ -36,7 +36,7 @@ from .policy import (PolicyError, canonical_capability, load_agents,
                      load_capability_set, load_plan, load_tasks)
 from . import workorder as womod
 from .workorder import WorkorderError
-from .providers import (make_provider, normalize_reasoning_effort,
+from .providers import (ProviderError, make_provider, normalize_reasoning_effort,
                         render_request, renderer_version as provider_renderer_version)
 
 RUNTIME = Path(__file__).resolve().parent.parent
@@ -214,6 +214,42 @@ class Session:
         self.ledger = Ledger(self.dir / "ledger.ndjson")
         self.artifacts = artifacts
         self.work = self.dir / "work"
+
+
+def _int_or_zero(value) -> int:
+    """宽松取整：坏值／None 一律 0（读数面不因一个脏字段整单失败）。"""
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _intent_usage(readings: dict) -> tuple[int, int, int]:
+    """意图管线读数 → `(tokens_in, tokens_out, calls)`（B6 记账口径）。
+
+    上游（契约没有固定用量字段，`readings` 是自由表）常见的三种写法都认：
+      - 交付包包装：`cloud_tokens_in`／`cloud_tokens_out`／`cloud_tokens`／`cloud_calls`；
+      - 通用：`tokens_in`／`tokens_out`（或 `prompt_tokens`／`completion_tokens`）；
+      - 只有总数 `tokens`／`cloud_tokens`：拆不出来就整笔记到 out（总数不丢）。
+    `calls` 缺省 0＝「没报调用次数」，不等于「没调用」——只要 token 非 0 仍会记账。
+    """
+    def pick(*keys: str) -> int:
+        for key in keys:
+            if key in readings and readings.get(key) not in (None, ""):
+                value = _int_or_zero(readings.get(key))
+                if value:
+                    return value
+        return 0
+
+    tokens_in = pick("cloud_tokens_in", "tokens_in", "prompt_tokens", "input_tokens")
+    tokens_out = pick("cloud_tokens_out", "tokens_out", "completion_tokens",
+                      "output_tokens")
+    total = pick("cloud_tokens", "tokens", "total_tokens")
+    if total > tokens_in + tokens_out:
+        tokens_out += total - tokens_in - tokens_out
+    elif total and total < tokens_in + tokens_out:
+        total = tokens_in + tokens_out
+    return tokens_in, tokens_out, pick("cloud_calls", "calls")
 
 
 def spend_total(session: Session) -> int:
@@ -978,11 +1014,29 @@ class Engine:
                 self._providers[cache_key] = make_provider(row.get("kind", "openai-compatible"),
                                                            **options)
             return self._providers[cache_key]
-        options = dict(self.provider_options.get(name, {}))
+        # B6（2026-11-10）：名录外的覆盖名必须在 `provider_options` 里按 **wanted**
+        # 找。此前按工牌原名 `name` 找，`SIH_PROVIDER=openai-compatible`（+ 老路
+        # `SIH_BASE_URL`）对写 `scripted-writer` 的工牌等于没生效——静默退回剧本
+        # 演员，一个字节都不出本机（B5-LIVE §5.2）。现在：覆盖名优先，找不到才退
+        # 回工牌名；两者都没有 → make_provider 失败关闭（不静默换端口）。
+        options = dict(self.provider_options.get(wanted) or {})
+        if not options and wanted != name:
+            options = dict(self.provider_options.get(name, {}))
         options.setdefault("model", model)
-        key = name + "|" + canonical_json(options)
+        if wanted == "openai-compatible":
+            # 老路口径：名录外直接用环境变量指地址与钥匙（CLI 已按同一份环境变量
+            # 填 provider_options；直调 Engine 的调用方没填时这里兜底）。
+            if not options.get("base_url"):
+                options["base_url"] = os.environ.get("SIH_BASE_URL", "")
+            if not options.get("api_key"):
+                options["api_key"] = os.environ.get("SIH_API_KEY", "")
+            if not options.get("base_url"):
+                raise ProviderError(
+                    "SIH_PROVIDER=openai-compatible 但没给地址：设 SIH_BASE_URL "
+                    "或在 provider_options 里给 base_url（不静默退回剧本演员）")
+        key = wanted + "|" + canonical_json(options)
         if key not in self._providers:
-            self._providers[key] = make_provider(name, **options)
+            self._providers[key] = make_provider(wanted, **options)
         return self._providers[key]
 
     # ---- 代理步 ----
@@ -2256,6 +2310,73 @@ class Engine:
         return lambda selector=None: device_run_tests(s.work, selector=selector)
 
     # ---- 工具步（不经过模型：落盘、提交、回滚）----
+    def _intent_receipt(self, s: Session, gw: Gateway, step: dict,
+                        result: dict | None, error: str = "") -> None:
+        """B6（2026-11-10）：意图拆解的外部用量 → B3 记账面（回执记账）。
+
+        设备拿不到网关（`intent_decompose(root, text, options, ledger, actor, step)`
+        没有 gateway 形参），所以由引擎在工具回执处补一层：树到手后把
+        `readings` 里的云端用量转成 `external.requested`＋`external.called`
+        （`gateway.external_call` 内已有单次／工牌／每会话三档预算与「先拒后账」），
+        再按结局落 `intent.compiled`／`intent.reused`／`intent.degraded`——status
+        报表的 `connected` 只认这两族事件（B3），没有它们就永远 false（B5-LIVE）。
+
+        失败分支只落 `intent.degraded`（带 reason）：设备本身已 fail-closed 返回
+        `rejected`，引擎照旧 `task.failed`；这条只是让「做了但没成」在报表里看得见。
+        """
+        actor = step["agent"]
+        step_id = step["id"]
+        if error:
+            s.ledger.append("intent.degraded", {
+                "actor": actor, "step": step_id, "name": "intent_decompose",
+                "reason": str(error)[:300], "phase": "decompose",
+            })
+            return
+        result = result or {}
+        readings = result.get("readings")
+        readings = dict(readings) if isinstance(readings, dict) else {}
+        tokens_in, tokens_out, calls = _intent_usage(readings)
+        tokens = tokens_in + tokens_out
+        cache_hit = bool(readings.get("cache_hit"))
+        pipeline_sha = str(result.get("pipeline_sha") or "")
+        tree_sha16 = str(readings.get("tree_sha16") or "")
+        echo = {
+            "actor": actor, "step": step_id, "name": "intent_decompose",
+            "contract": "intent-contract@1",
+            "pipeline_sha": pipeline_sha, "tree_sha16": tree_sha16,
+            "case_id": str(readings.get("case_id") or ""),
+            "case_seq": readings.get("case_seq"),
+            "nodes": _int_or_zero(readings.get("nodes")),
+            "depth": _int_or_zero(readings.get("depth")),
+            "edges": _int_or_zero(readings.get("edges")),
+        }
+        if cache_hit and not (calls or tokens):
+            # 同题缓存命中：不再调外部、不重复计费（B2 的 `intent.reused` 语义）。
+            s.ledger.append("intent.reused", {**echo, "cache_hit": True})
+            return
+        if calls or tokens:
+            # 凭实报账：设备已在外面跑完，这里补 requested（调前锚）→ called（实付）。
+            gw.external_call(actor, "intent_decompose", tokens_in, tokens_out, {
+                "step": step_id,
+                "source": "intentpipe.readings",
+                "case_id": echo["case_id"], "case_seq": echo["case_seq"],
+                "cache_hit": cache_hit,
+                "calls": calls,
+                "driver_sec": readings.get("driver_sec"),
+                "pipeline_sha": pipeline_sha, "tree_sha16": tree_sha16,
+                "usage_reported": bool(tokens),
+            })
+        s.ledger.append("intent.compiled", {
+            **echo,
+            "producer": "external-intent-pipeline",
+            "calls": calls, "tokens": tokens,
+            "tokens_in": tokens_in, "tokens_out": tokens_out,
+            "cache_hit": cache_hit,
+            "input_match": readings.get("input_match"),
+            "input_substituted": bool(readings.get("input_substituted")),
+            "driver_sec": readings.get("driver_sec"),
+        })
+
     def _run_tool_step(self, s: Session, st: dict, step: dict) -> None:
         gw = self._gateway(s, st, step)
         agent_id = step["agent"]
@@ -2287,6 +2408,11 @@ class Engine:
             args = {"message": message, "tree": tree}
 
         result = gw.invoke(agent_id, tool, args, step=step["id"])
+        if tool == "intent_decompose":
+            # B6：回执记账（外部 token 进同一本花费账＋intent.* 结局入账）。
+            self._intent_receipt(s, gw, step, result,
+                                 str(result.get("error") or "") if result.get("rejected")
+                                 else "")
         if result.get("rejected"):
             s.ledger.append("task.failed", {
                 "rule": "PREFLIGHT" if tool == "preflight" else "AGT-03",
