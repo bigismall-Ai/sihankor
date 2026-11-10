@@ -6,6 +6,17 @@
 # 两行改写成 openai-compatible + SIH_MODEL，其它字段原样保留——所以这里的
 # charter 与 tools 对真模型同样有效。
 
+# B4（2026-11-10）：零模型工具步的演员。它**永远不调模型**（工牌上的都是引擎驱动的
+# 工具步设备），存在只为让计划里的工具步有章程可挂（网关 AGT-01／AGT-02 要工牌）。
+# `preflight` 步（fix_bug_pre）与 `intent_decompose` 步（intent_pre）都挂这张牌。
+[agent.preflight]
+charter = "零模型步：只把设备跑一遍并把结果如实交回（预检／意图拆解），不调模型、不写源文件。"
+provider = "scripted-writer"
+model = "demo"
+tools = ["preflight", "intent_decompose"]
+budget = { calls = 4, tokens = 100, context_tokens = 2000 }
+max_turns = 1
+
 [agent.writer]
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
 更不要通读测试文件）。用 propose_patch 的 old/new 做唯一片段替换（old 必须逐字来自文件、

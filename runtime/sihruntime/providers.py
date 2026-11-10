@@ -568,6 +568,9 @@ def _message(shape: str, **values) -> dict:
 #: 静默丢工具会让模型收到一张缺工具的菜单，事后无从判断是「没给」还是「丢过」。
 ENGINE_ONLY_TOOLS = frozenset({
     "apply_patch", "preflight",
+    # B4（2026-11-10）：意图拆解是**计划里的零模型工具步**，不是模型可选工具——
+    # 与 preflight 同档（引擎驱动、模型工牌里不出现）。
+    "intent_decompose",
     "git_status", "git_diff", "git_branch", "git_tree", "git_commit", "git_rollback",
 })
 
