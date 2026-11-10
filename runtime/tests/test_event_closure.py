@@ -234,8 +234,11 @@ class EventClosureL1(unittest.TestCase):
         result = check()
         self.assertTrue(result["ok"], result["problems"])
         self.assertEqual(result["missing"], [])
-        # 可达面 = 40 个字面量 + worktree 3 个动态名（B2 前后不变）。
-        self.assertEqual(result["reachable_n"], 43)
+        # 可达面 = 40 个字面量 + worktree 3 个动态名 = 43；
+        # B3 落产 external.requested／external.called／intent.budget.exceeded → 46；
+        # B3 报表夹具（test_intent_b3_metering.py）落 intent.compiled／degraded／
+        # skipped 三型 → 49（扫描器扫全仓 *.py，测试夹具也算可达面，如实计数）。
+        self.assertEqual(result["reachable_n"], 49)
 
     def test_whitelist_is_53_after_b2(self):
         self.assertEqual(len(EXEC2_EVENT_TYPES), 53)
@@ -248,11 +251,12 @@ class EventClosureL1(unittest.TestCase):
         self.assertEqual(result["reserved_known"],
                          sorted({"approval.denied", "approval.expired",
                                  "plan.started"}))
-        # B3 尚未产出 external.*、B1/B3 尚未产出 intent.* → 这 7 型点名待产。
-        self.assertTrue({"intent.compiled", "intent.degraded", "intent.skipped",
-                         "intent.reused", "intent.budget.exceeded",
-                         "external.requested", "external.called"}
-                        <= set(result["declared_not_produced"]))
+        # B3 已产出 external.* 与 intent.budget.exceeded（+ 夹具落了 compiled／
+        # degraded／skipped）；只剩 intent.reused 尚无生产者，点名「待产」。
+        self.assertIn("intent.reused", result["declared_not_produced"])
+        self.assertFalse({"external.requested", "external.called",
+                          "intent.budget.exceeded"}
+                         & set(result["declared_not_produced"]))
 
     def test_dynamic_site_must_be_registered(self):
         result = check(dynamic_sites={})

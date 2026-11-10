@@ -31,12 +31,15 @@ from .devices import reap_background_jobs
 from .devices import run_tests as device_run_tests
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
-from .policy import PolicyError, load_agents, load_plan, load_tasks
+from .policy import (PolicyError, canonical_capability, load_agents,
+                     load_capability_set, load_plan, load_tasks)
 from .providers import (make_provider, normalize_reasoning_effort,
                         render_request, renderer_version as provider_renderer_version)
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
+#: 批 81：能力面定义件（新名）；缺省加载优先它，agents.toml 作兼容别名。
+DEFAULT_CAPABILITIES = RUNTIME / "agents" / "capabilities.toml"
 DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
 DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
 DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
@@ -150,6 +153,18 @@ RECREATE_PLAN = {
 DEFAULT_ARTIFACT_DEADLINE_TURN = 5
 ARTIFACT_TOOLS = ("write_file", "edit_file", "present")
 
+#: B3（R3-FINAL 批 4）：真单／夹具单标记。环境变量与 CLI 旗标同名同义；
+#: 旧账没有 `fixture` 键＝`unmarked`（不进真单分母，也不冒充夹具单）。
+FIXTURE_ENV = "SIH_FIXTURE"
+_TRUE_WORDS = {"1", "true", "yes", "on"}
+
+
+def resolve_fixture(flag: bool | None = None) -> bool:
+    """`session.opened.fixture` 的唯一解析口：显式参数 > 环境变量 > 缺省 False。"""
+    if flag is not None:
+        return bool(flag)
+    return os.environ.get(FIXTURE_ENV, "").strip().lower() in _TRUE_WORDS
+
 
 class EngineError(Exception):
     pass
@@ -184,7 +199,8 @@ class Session:
 
 
 def spend_total(session: Session) -> int:
-    """花费口径（AGT-14／CTX-10）：输入（装配面）＋输出（模型回）逐条相加，与 verify 同一本账。"""
+    """花费口径（AGT-14／CTX-10）：输入（装配面）＋输出（模型回）＋外部调用，
+    逐条相加，与 verify 同一本账。B3：外部调用（`external.called`）与模型调用同账。"""
     total = 0
     for ev in session.ledger.events:
         p = ev["payload"]
@@ -192,6 +208,8 @@ def spend_total(session: Session) -> int:
             total += int(p.get("input_tokens", 0))
         elif ev["type"] == "model.responded":
             total += int(p.get("output_tokens", p.get("tokens", 0)))
+        elif ev["type"] == "external.called":
+            total += int(p.get("tokens", 0))
     return total
 
 
@@ -383,7 +401,12 @@ class Engine:
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
                                 or (self.root / "agents" / "plates.lock.json"))
-        self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
+        if agents_path is None:
+            self.agents, self.capability_notice = load_capability_set(
+                DEFAULT_CAPABILITIES.parent)
+        else:
+            self.agents = load_agents(Path(agents_path))
+            self.capability_notice = ""
         self.plans = load_plan(Path(plans_path or DEFAULT_PLAN), self.agents)
         # 批 8B／批 16：预检计划缺席即补（数据件里另有定义时以数据件为准）。
         # 批 16：数据件可以用「约束覆盖件」只写 constraint、不写步骤；此时步骤仍
@@ -528,7 +551,8 @@ class Engine:
                max_steps: int = 40, task_class: str = "",
                mode: str = "prod", control_id: str = "",
                allow_self_verify: bool | None = None,
-               batch_manifest: Path | None = None) -> str:
+               batch_manifest: Path | None = None,
+               fixture: bool | None = None) -> str:
         # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
         # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
@@ -573,6 +597,10 @@ class Engine:
         opened = {
             "task": task, "plan": plan_id, "source": str(src),
             "base_commit": base, "branch": branch, "arm": arm,
+            # B3（R3-FINAL 批 4）：真单／夹具单标记随开档冻结——缺省 false；
+            # `sih run --fixture` 或环境变量 SIH_FIXTURE=1 置真。旧账没有这一键
+            # ＝`unmarked`（报表里单列，不进真单分母）。
+            "fixture": resolve_fixture(fixture),
         }
         # 批 4A 开工声明：ctx=True 落 ctx@2；ctx=False 也**必须落 "none"**——
         # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。
@@ -602,6 +630,17 @@ class Engine:
         opened["constraints"] = (
             sorted(str(c.get("id", "")) for c in (plan_row.get("constraints") or [])
                    if str(c.get("id", "")).strip()) if ctx else [])
+        # 批 81：本单用到哪些能力面（语义名，按计划步骤首次出现序去重）。
+        # 旧字段一个不动，只加这一键；旧计划 agent=writer 归一成 implementer。
+        capabilities_used: list[str] = []
+        for step in plan_row.get("steps") or []:
+            name = str(step.get("capability") or step.get("agent") or "").strip()
+            if not name:
+                continue
+            name = canonical_capability(name)
+            if name not in capabilities_used:
+                capabilities_used.append(name)
+        opened["capabilities_used"] = capabilities_used
         # 批 19：本单按哪些测试节点判卷（空串＝整项目）。冻结在开档里，事后可判；
         # 装配时由网关注入 preflight 与 run_tests 的 selector 参数。
         opened["test_selector"] = resolve_test_selector(plan_row)
