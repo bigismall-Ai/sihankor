@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import difflib
 import fcntl
+import fnmatch
 import hashlib
 import html.parser
 import ipaddress
@@ -2129,8 +2130,141 @@ def git_branch(root: Path, name: str) -> dict:
     return {"branch": name}
 
 
+# ---------------------------------------------------------------------------
+# 缓存护栏（病灶：M5 验收单 sfd21094d91 的 `git add -A` 把验收跑测试生成的
+# __pycache__/*.pyc 二进制一并暂存进提交）。
+#
+# 三机关，全在会话克隆本地——不碰源仓、不碰 `.gitignore` 内容：
+#   一 `snapshot_tree` 前幂等补齐 `.git/info/exclude`（只补缺的模式，已覆盖一字不动）；
+#   二 `add -A` 后防御性 `git reset --` 掉命中的缓存路径，保证它们不进索引；
+#   三 `git_commit` 前硬检：索引里仍有缓存路径即拒（可执行错误串）。
+# 覆盖判定：`.git/info/exclude` 或根 `.gitignore` 任一覆盖全部模式即通过。
+# ---------------------------------------------------------------------------
+CACHE_PATTERNS = (
+    "__pycache__/",
+    "*.pyc",
+    "*.pyo",
+    ".pytest_cache/",
+    ".mypy_cache/",
+    ".ruff_cache/",
+    ".tox/",
+    ".coverage",
+    "htmlcov/",
+)
+CACHE_EXCLUDE_HEADER = "# sihruntime 缓存护栏（snapshot_tree 自动追加，勿删）"
+
+
+def _cache_match(path: str) -> bool:
+    """缓存路径判定：目录模式命中任一段，文件模式命中末段或整条路径。"""
+    text = str(path).replace("\\", "/").strip("/")
+    if not text:
+        return False
+    parts = text.split("/")
+    name = parts[-1]
+    for pattern in CACHE_PATTERNS:
+        if pattern.endswith("/"):
+            want = pattern[:-1]
+            if any(fnmatch.fnmatchcase(part, want) for part in parts[:-1]):
+                return True
+        elif fnmatch.fnmatchcase(name, pattern) or fnmatch.fnmatchcase(text, pattern):
+            return True
+    return False
+
+
+def _git_dir(root: Path) -> Path:
+    return Path(_git(root, "rev-parse", "--absolute-git-dir")).resolve()
+
+
+def _ignore_lines(path: Path) -> list[str]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return []
+    return [line.strip() for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+
+
+def _pattern_norm(line: str) -> str:
+    text = line.strip()
+    if not text or text.startswith("!") or text.startswith("#"):
+        return ""
+    if text.startswith("/"):
+        text = text[1:]
+    return text.rstrip("/")
+
+
+def _covered_patterns(lines: list[str]) -> set[str]:
+    covered = {_pattern_norm(line) for line in lines}
+    covered.discard("")
+    return covered
+
+
+def cache_ignore_status(root: Path) -> dict:
+    """判缓存忽略覆盖：exclude 或根 .gitignore 任一全覆盖即 covered。"""
+    root = Path(root)
+    git_dir = _git_dir(root)
+    exclude = git_dir / "info" / "exclude"
+    gitignore = root / ".gitignore"
+    covered = (_covered_patterns(_ignore_lines(exclude))
+               | _covered_patterns(_ignore_lines(gitignore)))
+    missing = [p for p in CACHE_PATTERNS if _pattern_norm(p) not in covered]
+    return {
+        "covered": not missing,
+        "missing": missing,
+        "exclude": str(exclude),
+        "gitignore": str(gitignore),
+        "template": "\n".join((CACHE_EXCLUDE_HEADER, *CACHE_PATTERNS)),
+    }
+
+
+def cache_ignore_guard(root: Path) -> dict:
+    """忽略覆盖硬检：两边都不覆盖即拒，错误串带可直接粘贴的模板。"""
+    status = cache_ignore_status(root)
+    if not status["covered"]:
+        missing = "、".join(status["missing"][:5])
+        raise DeviceError(
+            f"缓存文件不得提交：{missing} 无忽略覆盖。请在根 .gitignore 或 "
+            f"{status['exclude']} 原样粘贴以下模板：\n{status['template']}")
+    return status
+
+
+def _ensure_cache_exclude(root: Path) -> dict:
+    """幂等补齐 `.git/info/exclude`；水满则一字不动（不碰源仓／.gitignore）。"""
+    status = cache_ignore_status(root)
+    if status["covered"]:
+        return status
+    exclude = Path(status["exclude"])
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    existing = (exclude.read_text(encoding="utf-8", errors="replace")
+                if exclude.exists() else "")
+    head = existing.rstrip()
+    block: list[str] = []
+    if CACHE_EXCLUDE_HEADER not in head.splitlines():
+        block.append(CACHE_EXCLUDE_HEADER)
+    block.extend(status["missing"])
+    text = (head + "\n\n" if head else "") + "\n".join(block) + "\n"
+    exclude.write_text(text, encoding="utf-8")
+    return cache_ignore_status(root)
+
+
+def _staged_cache_hits(root: Path) -> list[str]:
+    """索引里命中的缓存路径（`git ls-files -z` 机械过滤）。"""
+    out = _git(root, "ls-files", "-z")
+    return [path for path in out.split("\0") if path and _cache_match(path)]
+
+
+def _unstage_cache(root: Path) -> list[str]:
+    """防御性出索引：命中的缓存路径逐条 `git reset --`，工作区文件不动。"""
+    hits = _staged_cache_hits(root)
+    for start in range(0, len(hits), 100):
+        _git(root, "reset", "-q", "--", *hits[start:start + 100])
+    return hits
+
+
 def snapshot_tree(root: Path) -> str:
+    _ensure_cache_exclude(root)
     _git(root, "add", "-A")
+    _unstage_cache(root)
     return _git(root, "write-tree")
 
 
@@ -2139,6 +2273,12 @@ def git_tree(root: Path) -> dict:
 
 
 def git_commit(root: Path, message: str, tree: str) -> dict:
+    hits = _staged_cache_hits(root)
+    if hits:
+        raise DeviceError(
+            f"缓存文件不得提交：{'、'.join(hits[:5])}；已在 .git/info/exclude 覆盖，"
+            "请检查是否被强制 add（如 git add -f）")
+    cache_ignore_guard(root)
     current = snapshot_tree(root)
     if current != tree:
         raise DeviceError("树哈希对不上：批的是上一版，拒绝提交")
