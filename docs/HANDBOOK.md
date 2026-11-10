@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 32ba46e93530b3b0 -->
+<!-- inputs_sha: eb02d42f34ff7d63 -->
 
 # 运行时手册（机械投影）
 
@@ -10,6 +10,11 @@
 - 法条数：27
 - 已签：27
 - 未签：0
+- 资产数：5
+- 资产已签：5
+- 资产漂移：0
+- 资产未签：0
+- 资产缺失：0
 
 ## 2. 能力面表
 
@@ -117,3 +122,13 @@
 ## 7. 待签清单
 
 （无）
+
+## 8. 资产表
+
+| 资产 | 路径 | 指针 | 现值 | 依据 | 状态 |
+|---|---|---|---|---|---|
+| A1 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.context_tokens | 32000 | F7/F8 与 F11/F12：16k 1/3、32k 6/6、64k 2/3 | 已签 |
+| A2 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.shares.tool-result | 0.45 | 批 15：32k 下 tool-result 份额 .16→.45，读进来的料留得住 | 已签 |
+| A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 已签 |
+| A4 | runtime/agents/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 已签 |
+| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:cdc746fa14b0a650c70bb381e0d0e99c67c729f842f6166cc19f86a250bd2495 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移 | 已签 |

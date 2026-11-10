@@ -46,6 +46,7 @@ FIXED_INPUTS = (
     "core/mathematical-model/blobstore.toml",
     "core/law/signoffs.ndjson",
     "core/law/signoff-policy.toml",
+    "core/law/assets.toml",
     "runtime/sihruntime/devices.py",
     "runtime/sihruntime/gates.py",
 )
@@ -60,6 +61,7 @@ SECTIONS = (
     "## 5. 渲染策略表",
     "## 6. 判据注册表",
     "## 7. 待签清单",
+    "## 8. 资产表",
 )
 
 
@@ -217,9 +219,8 @@ def _packet_store(root: Path) -> Path:
     return root / str(store)
 
 
-def _signed_facts(root: Path) -> set[str]:
-    """已签法条：人签／自动签事件所指签核包里的 changes.fact_id 并集。"""
-    events = _read_ndjson(root / "core/law/signoffs.ndjson")
+def _packet_docs(root: Path) -> dict[str, dict]:
+    """包仓全量：{packet_hash: doc}（只读；坏包即失败关闭）。"""
     store = _packet_store(root)
     packets: dict[str, dict] = {}
     if store.is_dir():
@@ -230,6 +231,13 @@ def _signed_facts(root: Path) -> set[str]:
                 raise HandbookError(f"签核包不是合法 JSON {path}：{exc}") from exc
             if isinstance(doc, dict) and isinstance(doc.get("packet_hash"), str):
                 packets[doc["packet_hash"]] = doc
+    return packets
+
+
+def _signed_facts(root: Path) -> set[str]:
+    """已签法条：人签／自动签事件所指签核包里的 changes.fact_id 并集（资产条目另算）。"""
+    events = _read_ndjson(root / "core/law/signoffs.ndjson")
+    packets = _packet_docs(root)
     signed: set[str] = set()
     for event in events:
         if event.get("kind") not in SIGNED_KINDS:
@@ -241,9 +249,110 @@ def _signed_facts(root: Path) -> set[str]:
                 f"签核台账引用了包仓里没有的 packet_hash：{packet_hash}")
         for change in packet.get("changes") or []:
             fid = change.get("fact_id") if isinstance(change, dict) else None
-            if isinstance(fid, str) and fid:
+            if isinstance(fid, str) and fid and not fid.startswith("assert:"):
                 signed.add(fid)
     return signed
+
+
+def _asset_detail(doc: dict) -> dict | None:
+    """资产包内的签名记录（change_detail 的 detail）；非资产包＝None。"""
+    for change in doc.get("changes") or []:
+        if not isinstance(change, dict):
+            continue
+        fid = str(change.get("fact_id") or "")
+        if not fid.startswith("assert:"):
+            continue
+        for row in doc.get("change_detail") or []:
+            if isinstance(row, dict) and row.get("fact_id") == fid:
+                detail = row.get("detail")
+                if isinstance(detail, dict):
+                    return detail
+    return None
+
+
+def _event_digest(ev: dict) -> str:
+    """行指纹（与 py/signoff.event_digest 同式：规范形全文哈希，ev: 前缀）。"""
+    return "ev:" + sha16(json.dumps(ev, ensure_ascii=False, sort_keys=True))
+
+
+def _asset_now(root: Path, entry: dict) -> tuple[object, str]:
+    """资产现盘现值与文件 sha256；path／pointer 不在场即失败关闭。"""
+    path = root / str(entry.get("path") or "")
+    if not path.is_file():
+        raise HandbookError(f"资产 {entry.get('id')} 的 path 不在场：{entry.get('path')}")
+    data = path.read_bytes()
+    file_sha = hashlib.sha256(data).hexdigest()
+    pointer = str(entry.get("pointer") or "")
+    if pointer == "<whole-file>":
+        return "sha256:" + file_sha, file_sha
+    try:
+        doc = tomllib.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise HandbookError(f"资产 {entry.get('id')} 的 path 不是合法 TOML：{exc}") from exc
+    cur = doc
+    for part in pointer.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            raise HandbookError(f"资产 {entry.get('id')} 的 pointer 不在场：{pointer}")
+        cur = cur[part]
+    return cur, file_sha
+
+
+def _asset_rows(root: Path) -> list[dict]:
+    """资产表：声明 → 现盘 → 已签包，逐条算 已签／漂移／未签／缺失。"""
+    doc = _read_toml(root / "core/law/assets.toml")
+    raw = doc.get("asset") or []
+    if not isinstance(raw, list):
+        raise HandbookError("core/law/assets.toml 的 asset 不是表数组")
+    events = _read_ndjson(root / "core/law/signoffs.ndjson")
+    packets = _packet_docs(root)
+    retracted = {ev["target"]["digest"] for ev in events
+                 if ev.get("kind") == "signoff_retracted"
+                 and isinstance(ev.get("target"), dict)
+                 and isinstance(ev["target"].get("digest"), str)}
+    latest: dict[str, int] = {}
+    for i, ev in enumerate(events):
+        if ev.get("kind") != "human_signed" or _event_digest(ev) in retracted:
+            continue
+        packet = packets.get(ev.get("packet_hash"))
+        if packet is None:
+            continue
+        for change in packet.get("changes") or []:
+            if not isinstance(change, dict):
+                continue
+            fid = str(change.get("fact_id") or "")
+            if fid.startswith("assert:"):
+                latest[fid[len("assert:"):]] = i
+    rows = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise HandbookError("core/law/assets.toml 的 asset 条目不是表")
+        aid = str(entry.get("id") or "")
+        row = {"id": aid, "path": str(entry.get("path") or ""),
+               "pointer": str(entry.get("pointer") or ""),
+               "declared": entry.get("value"), "current": None,
+               "basis": str(entry.get("basis") or ""), "status": "unsigned"}
+        try:
+            current, file_sha = _asset_now(root, entry)
+        except HandbookError:
+            row["status"] = "missing"
+            rows.append(row)
+            continue
+        row["current"] = current
+        if current != entry.get("value"):
+            row["status"] = "drift"
+        elif aid in latest:
+            ev = events[latest[aid]]
+            detail = _asset_detail(packets[ev["packet_hash"]]) or {}
+            if (detail.get("value") == current
+                    and detail.get("file_sha256") == file_sha
+                    and detail.get("path") == entry.get("path")
+                    and detail.get("pointer") == entry.get("pointer")):
+                row["status"] = "signed"
+            else:
+                row["status"] = "drift"
+        rows.append(row)
+    rows.sort(key=lambda row: _fact_key(row["id"]))
+    return rows
 
 
 def _law_rows(root: Path, signed: set[str]) -> list[dict]:
@@ -396,6 +505,10 @@ def build_model(root: Path) -> dict:
     caps = _capability_rows(root)
     signed = _signed_facts(root)
     laws = _law_rows(root, signed)
+    assets = _asset_rows(root)
+    counts = {"signed": 0, "drift": 0, "unsigned": 0, "missing": 0}
+    for row in assets:
+        counts[row["status"]] = counts.get(row["status"], 0) + 1
     return {
         "caps": caps,
         "tools": _tool_rows(root, caps),
@@ -404,6 +517,8 @@ def build_model(root: Path) -> dict:
         "gates": _load_gates(root / "runtime/sihruntime/gates.py"),
         "signed": sum(1 for row in laws if row["status"] == "已签"),
         "unsigned": sum(1 for row in laws if row["status"] == "待签"),
+        "assets": assets,
+        "asset_counts": counts,
     }
 
 
@@ -419,6 +534,12 @@ def render(root: Path | None = None) -> str:
     lines.append(f"- 法条数：{len(model['laws'])}")
     lines.append(f"- 已签：{model['signed']}")
     lines.append(f"- 未签：{model['unsigned']}")
+    ac = model["asset_counts"]
+    lines.append(f"- 资产数：{len(model['assets'])}")
+    lines.append(f"- 资产已签：{ac.get('signed', 0)}")
+    lines.append(f"- 资产漂移：{ac.get('drift', 0)}")
+    lines.append(f"- 资产未签：{ac.get('unsigned', 0)}")
+    lines.append(f"- 资产缺失：{ac.get('missing', 0)}")
     lines.append("")
 
     lines += [SECTIONS[1], "",
@@ -471,6 +592,20 @@ def render(root: Path | None = None) -> str:
             lines.append(f"- {row['id']}　{row['label']}")
     else:
         lines.append("（无）")
+    lines.append("")
+
+    lines += [SECTIONS[7], "",
+              "| 资产 | 路径 | 指针 | 现值 | 依据 | 状态 |",
+              "|---|---|---|---|---|---|"]
+    status_cn = {"signed": "已签", "drift": "漂移",
+                 "unsigned": "未签", "missing": "缺失"}
+    for row in model["assets"]:
+        lines.append("| " + " | ".join((
+            _cell(row["id"]), _cell(row["path"]), _cell(row["pointer"]),
+            _cell(row["current"]), _cell(row["basis"]),
+            status_cn.get(row["status"], row["status"]))) + " |")
+    if not model["assets"]:
+        lines.append("| — | — | — | — | — | — |")
     lines.append("")
     return "\n".join(lines)
 

@@ -120,6 +120,7 @@ def _write_minimal(root: Path) -> None:
         "core/mathematical-model/blobstore.toml": BLOB,
         "core/law/signoffs.ndjson": "",
         "core/law/signoff-policy.toml": SIGNPOL,
+        "core/law/assets.toml": "",
     }
     for rel, content in files.items():
         path = root / rel

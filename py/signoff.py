@@ -18,6 +18,10 @@
                                   # 不删任何既有行（append-only 不破）。被撤行仍在账可追查，
                                   # 但不再计入台账红线与热集对表；其「一包一决」资格同步失效
                                   # （撤后重签合法）——误事件的正路，不手工删行
+    python3 py/signoff.py asset <声明 id>
+                                  # 批 87 资产面：读 core/law/assets.toml → 校验 path 里
+                                  # pointer 的现值 == 声明值 → 产 assert:<id> 包进包仓；
+                                  # 签名仍走 sign <packet_hash>（kind=human_signed）
 退出码：0＝全绿/已落账；1＝有红/拒签；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -397,6 +401,292 @@ def auto_tiers(pol: dict) -> dict[str, dict]:
 def packet_tiers(pol: dict) -> dict[str, dict]:
     """政策里处置＝packet 的档位（现行＝D1；人签收签流只对这类档，由政策求值）。"""
     return {t["id"]: t for t in pol["tier"] if t["disposition"] == "packet"}
+
+
+# ==========================================================================
+# 一之二、资产声明（批 87）：参数值与数据件也能签
+#   ——数据件不是法条，签核面照样收：声明一条资产＝{id, path, pointer, value,
+#   basis}，包记文件 sha256＋指针现值；签后文件或字段一变，check 报「资产漂移」，
+#   该条不再算已签（失败关闭，不静默通过）。声明件住 core/law/assets.toml，
+#   代码只求值；制造包走 `signoff.py asset <id>`，签名走既有 `signoff.py sign`。
+# ==========================================================================
+ASSET_DECLARATION = LAW / "assets.toml"
+ASSET_WHOLE_FILE = "<whole-file>"
+ASSET_PREFIX = "assert:"
+
+
+class AssetError(Exception):
+    """资产声明不合口径／现盘与声明不符／指针读不到——一律失败关闭。"""
+
+
+def load_assets(path: Path | None = None) -> dict[str, dict]:
+    """读资产声明件；返回 {id: entry}。缺件／缺字段／重名／路径出仓即拒载。"""
+    p = path if path is not None else ASSET_DECLARATION
+    try:
+        doc = tomllib.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError as e:
+        raise AssetError(f"资产声明件不在场：{p}") from e
+    except tomllib.TOMLDecodeError as e:
+        raise AssetError(f"资产声明件不是合法 TOML：{e}") from e
+    rows = doc.get("asset")
+    if not isinstance(rows, list):
+        raise AssetError("资产声明件缺 [[asset]] 表")
+    out: dict[str, dict] = {}
+    for i, row in enumerate(rows, start=1):
+        tag = f"[[asset]] 第 {i} 条"
+        if not isinstance(row, dict):
+            raise AssetError(f"{tag} 不是表")
+        for f in ("id", "path", "pointer", "value", "basis"):
+            if f not in row:
+                raise AssetError(f"{tag} 缺 {f}")
+        aid = row["id"]
+        if not (isinstance(aid, str) and aid.strip()):
+            raise AssetError(f"{tag} id 须非空字符串")
+        if aid in out:
+            raise AssetError(f"{tag} id 重复：{aid}")
+        rel = row["path"]
+        if not (isinstance(rel, str) and rel and not rel.startswith("/")
+                and ".." not in Path(rel).parts):
+            raise AssetError(f"{tag} path 须仓内相对路径，收到 {rel!r}")
+        if not (isinstance(row["pointer"], str) and row["pointer"].strip()):
+            raise AssetError(f"{tag} pointer 须非空字符串")
+        if not (isinstance(row["basis"], str) and row["basis"].strip()):
+            raise AssetError(f"{tag} basis 须非空字符串（哪几局读数支撑）")
+        if not isinstance(row["value"], (str, int, float)) or isinstance(row["value"], bool):
+            raise AssetError(f"{tag} value 须字符串／整数／浮点数")
+        out[aid] = dict(row)
+    return out
+
+
+def _asset_path(entry: dict, root: Path | None = None) -> Path:
+    base = Path(root) if root is not None else ROOT
+    path = base / entry["path"]
+    if not path.is_file():
+        raise AssetError(f"资产 {entry['id']} 的 path 不在场：{entry['path']}")
+    return path
+
+
+def _resolve_pointer(doc, pointer: str, aid: str):
+    cur = doc
+    for part in pointer.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            raise AssetError(f"资产 {aid} 的 pointer 不在场：{pointer}（断在 {part}）")
+        cur = cur[part]
+    return cur
+
+
+def asset_current(entry: dict, root: Path | None = None) -> dict:
+    """现盘现值：整件资产值＝sha256:<64hex>；字段资产值＝TOML 指针处的值。"""
+    path = _asset_path(entry, root)
+    data = path.read_bytes()
+    file_sha = hashlib.sha256(data).hexdigest()
+    pointer = entry["pointer"]
+    if pointer == ASSET_WHOLE_FILE:
+        value = "sha256:" + file_sha
+    else:
+        try:
+            doc = tomllib.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+            raise AssetError(f"资产 {entry['id']} 的 path 不是合法 TOML：{e}") from e
+        value = _resolve_pointer(doc, pointer, entry["id"])
+    return {"value": value, "file_sha256": file_sha, "path": entry["path"],
+            "pointer": pointer}
+
+
+def _asset_change(doc: dict) -> dict | None:
+    """包内资产声明条目（changes[].fact_id 形如 assert:<id>）；非资产包＝None。"""
+    for ch in doc.get("changes") or []:
+        if isinstance(ch, dict) and str(ch.get("fact_id", "")).startswith(ASSET_PREFIX):
+            return ch
+    return None
+
+
+def asset_ids_in_packet(doc: dict) -> list[str]:
+    out = []
+    for ch in doc.get("changes") or []:
+        if isinstance(ch, dict):
+            fid = str(ch.get("fact_id", ""))
+            if fid.startswith(ASSET_PREFIX):
+                out.append(fid[len(ASSET_PREFIX):])
+    return out
+
+
+def _asset_detail(doc: dict) -> dict | None:
+    ch = _asset_change(doc)
+    if ch is None:
+        return None
+    for row in doc.get("change_detail") or []:
+        if isinstance(row, dict) and row.get("fact_id") == ch.get("fact_id"):
+            detail = row.get("detail")
+            return detail if isinstance(detail, dict) else None
+    return None
+
+
+def build_asset_packet(asset_id: str, declaration_path: Path | None = None,
+                       policy: dict | None = None,
+                       root: Path | None = None) -> dict:
+    """纯函数：读声明 → 校验 path 里 pointer 的现值 == 声明值 → 产资产签核包。
+
+    包与 D1 包同字段闭集（check_packet_file 照旧四查）；资产元数据（文件 sha256、
+    声明值、指针、basis）住 change_detail，签名后文件或字段一变即由 check_assets
+    报漂移。声明与现盘不符即拒产包（失败关闭，不带病签）。
+    """
+    pol = policy if policy is not None else load_policy()
+    entries = load_assets(declaration_path)
+    if asset_id not in entries:
+        raise AssetError(f"资产声明件里没有 id={asset_id!r}")
+    entry = entries[asset_id]
+    cur = asset_current(entry, root)
+    if cur["value"] != entry["value"]:
+        raise AssetError(f"资产 {asset_id} 声明值与现盘不符：声明 {entry['value']!r}，"
+                         f"现盘 {cur['value']!r}（{entry['path']}::{entry['pointer']}）")
+    fid = ASSET_PREFIX + asset_id
+    detail = {"asset_id": asset_id, "path": entry["path"], "pointer": entry["pointer"],
+              "declared": entry["value"], "value": cur["value"],
+              "file_sha256": cur["file_sha256"], "basis": entry["basis"],
+              "note": str(entry.get("note", ""))}
+    identity_table = [[fid, cur["file_sha256"], cur["file_sha256"]]]
+    empty: list = []
+    neighbors = {"sim": None, "topk": int(pol["neighbors"]["topk"]),
+                 "eye_policy": None, "eyes": [], "by_fact": []}
+    rt = {"problems": [], "by_check": {}, "stats": {}}
+    basis = {
+        "facts": 0,
+        "identities_stable": 1,
+        "identities_digest": "idx:" + sha16(_canon(identity_table)),
+        "closure_digest": "cl:" + sha16(_canon(empty)),
+        "dedup_digest": "dd:" + sha16(_canon(empty)),
+        "lint_digest": "gl:" + sha16(_canon(empty)),
+        "rt_digest": "rt:" + sha16(_canon(rt)),
+        "neighbors_digest": "nb:" + sha16(_canon(neighbors)),
+    }
+    policy_meta = {"id": pol["policy"]["id"], "version": pol["_version"]}
+    changes = [{"fact_id": fid, "kinds": []}]
+    packet = {
+        "policy": policy_meta,
+        "tier": "D1",
+        "tier_name": f"资产声明（{fid}）",
+        "disposition": "packet",
+        "basis": basis,
+        "changes": changes,
+        "change_detail": [{"fact_id": fid, "kinds": [], "detail": detail}],
+        "identity_table": identity_table,
+        "signals": {},
+        "blast_closure": empty,
+        "dedup_scan": empty,
+        "gloss_lint": empty,
+        "rt_four_check": rt,
+        "neighbors": neighbors,
+    }
+    packet["packet_hash"] = _packet_hash(
+        _hashed_body(policy_meta, packet["tier"], packet["disposition"], basis, changes))
+    packet["content_hash"] = _content_hash(packet)
+    return packet
+
+
+def write_asset_packet(asset_id: str, declaration_path: Path | None = None,
+                       policy: dict | None = None, root: Path | None = None,
+                       store: Path | None = None) -> tuple[dict, Path]:
+    """产包并落包仓（名字 assert-<id>.json）；返回（包，路径）。"""
+    pol = policy if policy is not None else load_policy()
+    packet = build_asset_packet(asset_id, declaration_path, pol, root)
+    path = write_packet_file(packet, f"assert-{asset_id}", pol, store=store)
+    return packet, path
+
+
+def _latest_asset_signatures(events: list[dict], packets: dict[str, tuple[str, dict]],
+                             retracted: set[int]) -> dict[str, int]:
+    """资产 id → 最后一条未撤人签事件的行号（按台账顺序，后签覆盖先签）。"""
+    latest: dict[str, int] = {}
+    for i, ev in enumerate(events):
+        if i in retracted or ev.get("kind") != "human_signed":
+            continue
+        found = packets.get(ev.get("packet_hash"))
+        if found is None:
+            continue
+        for aid in asset_ids_in_packet(found[1]):
+            latest[aid] = i
+    return latest
+
+
+def check_assets(declaration_path: Path | None = None,
+                 ledger_path: Path = DEFAULT_LEDGER,
+                 packet_dir: Path | None = None,
+                 policy: dict | None = None,
+                 root: Path | None = None) -> tuple[list[str], list[dict]]:
+    """资产声明 vs 现盘＋已签包：逐条 ok／drift／missing／unsigned。
+
+    状态语义：
+      - signed   ：有未撤人签事件，且现盘文件 sha256／字段值／path／pointer 与包内
+                   签名记录逐项相同；
+      - drift    ：声明值与现盘不符，或签后文件／字段／目标变了（签名失效）；
+      - missing  ：声明件缺字段、path 不在场、指针读不到（失败关闭，不静默通过）；
+      - unsigned ：声明在场但尚无资产签核事件（不红，报数）。
+    drift 与 missing 进红单；unsigned 只报数。
+    """
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return [f"政策件不可载：{e}"], []
+    try:
+        entries = load_assets(declaration_path)
+    except AssetError as e:
+        return [f"资产声明不可载：{e}"], []
+    store = packet_dir if packet_dir is not None else packet_store(pol)
+    packets = _scan_packets(store)
+    events, bad = load_events(ledger_path)
+    problems = list(bad)
+    retracted, _src, _fail = _resolve_retractions(events)
+    latest = _latest_asset_signatures(events, packets, retracted)
+    rows: list[dict] = []
+    for aid in sorted(entries):
+        entry = entries[aid]
+        row = {"id": aid, "path": entry["path"], "pointer": entry["pointer"],
+               "declared": entry["value"], "basis": entry["basis"],
+               "note": str(entry.get("note", "")), "current": None,
+               "file_sha256": None, "status": "unsigned", "packet_hash": None,
+               "event_line": None}
+        try:
+            cur = asset_current(entry, root)
+        except AssetError as e:
+            row["status"] = "missing"
+            problems.append(f"资产声明缺失：{aid} {e}——失败关闭")
+            rows.append(row)
+            continue
+        row.update({"current": cur["value"], "file_sha256": cur["file_sha256"]})
+        if cur["value"] != entry["value"]:
+            row["status"] = "drift"
+            problems.append(f"资产漂移：{aid} 声明值 {entry['value']!r} ≠ 现盘 "
+                            f"{cur['value']!r}（{entry['path']}::{entry['pointer']}）")
+            rows.append(row)
+            continue
+        if aid not in latest:
+            rows.append(row)
+            continue
+        idx = latest[aid]
+        ev = events[idx]
+        doc = packets[ev["packet_hash"]][1]
+        detail = _asset_detail(doc) or {}
+        row["packet_hash"] = ev["packet_hash"]
+        row["event_line"] = idx + 1
+        drift: list[str] = []
+        if detail.get("value") != cur["value"]:
+            drift.append(f"字段值 签 {detail.get('value')!r} → 现 {cur['value']!r}")
+        if detail.get("file_sha256") != cur["file_sha256"]:
+            drift.append(f"文件 sha 签 {str(detail.get('file_sha256'))[:12]}… → "
+                         f"现 {cur['file_sha256'][:12]}…")
+        if detail.get("path") != entry["path"]:
+            drift.append(f"path 签 {detail.get('path')!r} → 现 {entry['path']!r}")
+        if detail.get("pointer") != entry["pointer"]:
+            drift.append(f"pointer 签 {detail.get('pointer')!r} → 现 {entry['pointer']!r}")
+        if drift:
+            row["status"] = "drift"
+            problems.append(f"资产漂移：{aid} 签后目标已变（{'；'.join(drift)}；"
+                            f"包 {ev['packet_hash']} 失效，须重产重签）")
+        else:
+            row["status"] = "signed"
+        rows.append(row)
+    return problems, rows
 
 
 # ==========================================================================
@@ -1330,9 +1620,13 @@ def _git_committed(rel_path: str) -> bool:
         return True
 
 
-def write_packet_file(packet: dict, name: str, policy: dict | None = None) -> Path:
-    """把签核包写进包仓（intake --write 落盘成功后自动调；JSON 排键确定，字节可重放）。"""
-    store = packet_store(policy)
+def write_packet_file(packet: dict, name: str, policy: dict | None = None,
+                      store: Path | None = None) -> Path:
+    """把签核包写进包仓（intake --write 落盘成功后自动调；JSON 排键确定，字节可重放）。
+
+    store 缺省＝政策件 [packet].store；夹具可注入临时包仓（不碰生产包仓）。
+    """
+    store = store if store is not None else packet_store(policy)
     store.mkdir(parents=True, exist_ok=True)
     path = store / f"{name}.json"
     path.write_text(json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2)
@@ -1611,7 +1905,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
           packet_dir: Path | None = None,
           is_committed=None,
           audit_face: dict | None = None,
-          audit_snap: dict | None = None) -> tuple[list[str], dict]:
+          audit_snap: dict | None = None,
+          assets_path: Path | None = None,
+          asset_root: Path | None = None) -> tuple[list[str], dict]:
     """返回（问题列表，统计）。空列表＝六红线零红。
 
     红线一：无政策引用或政策版本既非现版也不在 [[superseded]] 修订链；
@@ -1624,6 +1920,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     红线六（RUL probe-layers §四）：带近邻处置的已签事件审计回放——与当前重算的
             近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）；
             验单面＝包内冻结热集∪撤单生效集。
+    资产节（批 87）：core/law/assets.toml 逐条 vs 现盘与已签包——声明值、文件 sha、
+            path、pointer 任一不符即「资产漂移」；声明 path／pointer 不在场即缺失（红）；
+            尚无签核事件只报 unsigned（不红）。
 
     撤单（signoff_retracted）：被撤行不再计入红线一/二/三/五/六与热集对表
     （prev 物理链照验——行仍在链上）；红线四按未撤事件算已决。撤单引用不存在
@@ -1798,6 +2097,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         if found is None:
             continue            # 指空已由红线五红过，不重复报
         _ptag, pdoc = found
+        if _asset_change(pdoc) is not None:
+            continue        # 资产包无公式面，不走近邻审计（资产漂移另在资产节查）
         if pdoc.get("policy", {}).get("version") != pol["_version"]:
             continue
         if ev.get("kind") == VOLUNTARY_KIND:
@@ -1809,6 +2110,18 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         problems += [f"红线六·#{i} {m}" for m in
                      audit_neighbors(ev, pdoc, pol,
                                      face=audit_face, snap=audit_snap)]
+    # —— 资产声明 vs 现盘（批 87）：逐条 ok／drift／missing／unsigned ——
+    # 声明件本身不可载、声明 path／pointer 不在场、签后文件或字段变了 → 进红单；
+    # 尚无签核事件只报 unsigned，不红（资产可以先声明后签）。
+    asset_problems, asset_rows = check_assets(
+        declaration_path=assets_path, ledger_path=ledger_path,
+        packet_dir=packet_dir, policy=pol, root=asset_root)
+    problems += asset_problems
+    asset_counts = {"total": len(asset_rows)}
+    for status in ("signed", "drift", "missing", "unsigned"):
+        asset_counts[status] = sum(1 for row in asset_rows if row["status"] == status)
+    asset_counts["rows"] = asset_rows
+    asset_counts["problems"] = asset_problems
     stats = {"events": len(events), "auto_signed": n_auto,
              "human_signed": sum(1 for j, e in enumerate(events)
                                  if j not in retracted
@@ -1830,7 +2143,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
              "superseded_chain": [s["fingerprint"] for s in pol.get("superseded", [])],
              "auto_tiers": sorted(autos), "packet_tiers": sorted(ptiers),
              "policy_version": pol["_version"],
-             "packets": n_packets, "packet_store": pol["packet"]["store"]}
+             "packets": n_packets, "packet_store": pol["packet"]["store"],
+             "assets": asset_counts}
     return problems, stats
 
 
@@ -2869,6 +3183,22 @@ def cmd_check() -> int:
                     f"{stats.get('events', 0)} 事件；包仓 {stats.get('packets', 0)} 包）",
                     not problems, "；".join(problems[:5])))
 
+    assets = stats.get("assets") or {}
+    arows = assets.get("rows") or []
+    results.append((f"资产声明 vs 现盘（{assets.get('total', 0)} 条；已签 "
+                    f"{assets.get('signed', 0)}／漂移 {assets.get('drift', 0)}／未签 "
+                    f"{assets.get('unsigned', 0)}／缺失 {assets.get('missing', 0)}）",
+                    not assets.get("problems"),
+                    "；".join(assets.get("problems", [])[:5])))
+    if arows:
+        print("  资产声明 vs 现盘：")
+        for row in arows:
+            mark = {"signed": "ok", "drift": "drift",
+                    "missing": "missing", "unsigned": "unsigned"}.get(
+                        row.get("status"), row.get("status"))
+            print(f"    [{mark}] {row['id']} {row['path']}::{row['pointer']} "
+                  f"= {row.get('current')!r}（{row.get('status')}）")
+
     if pol is not None:
         try:
             results += _fixtures(pol)
@@ -2940,6 +3270,29 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
     return emit("ok", {"event": ev, "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
 
 
+def _cmd_asset(argv: list[str]) -> int:
+    """asset 子命令：读资产声明 → 校验现值 == 声明值 → 产包进包仓（批 87）。
+    用法：signoff.py asset <声明 id>（如 A1）；签名仍走 sign <packet_hash>。"""
+    if len(argv) != 1 or not argv[0].strip():
+        return emit("usage", f"{TOOL}.py asset <声明 id>（如 A1；签名仍走 sign <packet_hash>）", 2)
+    aid = argv[0].strip()
+    try:
+        packet, path = write_asset_packet(aid)
+    except AssetError as e:
+        return emit("refused", {"asset": aid, "reason": str(e)}, 1)
+    detail = _asset_detail(packet) or {}
+    try:
+        shown = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        shown = path.name
+    print(f"  已产资产包：{packet['packet_hash']}｜{aid} {detail.get('path')}::"
+          f"{detail.get('pointer')} = {detail.get('value')!r}｜sha256 "
+          f"{str(detail.get('file_sha256'))[:12]}…")
+    return emit("ok", {"asset": aid, "packet_hash": packet["packet_hash"],
+                       "packet": shown, "value": detail.get("value"),
+                       "file_sha256": detail.get("file_sha256")}, 0)
+
+
 def _cmd_retract(argv: list[str]) -> int:
     """retract 子命令：撤一条台账事件（tombstone，不删行——误事件闭集修正正路）。
     用法：signoff.py retract <ev:行指纹 | packet_hash> --by <签发人> --reason <撤因>。
@@ -2981,11 +3334,14 @@ def main(argv: list[str]) -> int:
             return _cmd_sign(argv[1:], kind="signoff_rejected")
         if argv[:1] == ["retract"]:
             return _cmd_retract(argv[1:])
+        if argv[:1] == ["asset"]:
+            return _cmd_asset(argv[1:])
         if not argv:
             return emit("usage", "signoff.py check │ sign <packet_hash> --by <人> --reason <理由>"
                                  " [--neighbor …] │ reject <packet_hash> --by <人> --reason <理由>"
-                                 " │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因>", 2)
-        return emit("usage", "signoff.py check │ sign │ reject │ retract", 2)
+                                 " │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因>"
+                                 " │ asset <声明 id>", 2)
+        return emit("usage", "signoff.py check │ sign │ reject │ retract │ asset", 2)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit("error", f"{type(e).__name__}: {e}", 2)
 
