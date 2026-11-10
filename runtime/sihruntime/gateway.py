@@ -25,6 +25,31 @@ from .providers import ProviderError
 from . import workorder as womod
 from .workorder import WorkorderError
 
+#: 意图接入 B3（R3-FINAL 批 4）：外部调用计费的缺省上限（单次／每会话）。
+#:
+#: 两个数都是**观测值**（uncalibrated，不是校准过的闸）——按 R3-FINAL 待签 #3，
+#: 每会话 `decompose` 1 次是真闸，270k 只作预登记：打这个数只标 `over_bound`，
+#: 不判死。单次上限是硬拒（单笔超预算不进账，先拒再记拒）。数据件可在工牌的
+#: `budget.external_call_tokens`／`budget.external_session_tokens` 里覆写。
+DEFAULT_EXTERNAL_CALL_TOKENS = 150_000
+DEFAULT_EXTERNAL_SESSION_TOKENS = 270_000
+
+
+def external_bounds(agent: dict) -> dict:
+    """工牌上的外部调用上限：缺字段／坏值一律回落缺省观测值（不让坏数据卡死）。"""
+    budget = (agent or {}).get("budget") or {}
+
+    def _pos(key: str, fallback: int) -> int:
+        try:
+            value = int(budget.get(key, fallback))
+        except (TypeError, ValueError):
+            return fallback
+        return value if value > 0 else fallback
+
+    return {"single_call": _pos("external_call_tokens", DEFAULT_EXTERNAL_CALL_TOKENS),
+            "session": _pos("external_session_tokens", DEFAULT_EXTERNAL_SESSION_TOKENS),
+            "calibration": "observed/uncalibrated"}
+
 
 class Reject(Exception):
     def __init__(self, rule: str, detail: str):
@@ -116,7 +141,10 @@ class Gateway:
                    if ev["type"] == event_type and ev["payload"].get("actor") == actor)
 
     def _spent_tokens(self, actor: str) -> int:
-        """花费＝输入（装配面）＋输出（模型回），逐条从账本相加，不许自报（AGT-14／CTX-10）。"""
+        """花费＝输入（装配面）＋输出（模型回）＋外部调用，逐条从账本相加，不许自报
+        （AGT-14／CTX-10）。B3：外部调用与模型调用**同一本账**——工牌 token 预算
+        是总闸，不按来源分两套。
+        """
         spend = 0
         for ev in self.ledger.events:
             p = ev["payload"]
@@ -126,7 +154,16 @@ class Gateway:
                 spend += int(p.get("input_tokens", 0))
             elif ev["type"] == "model.responded":
                 spend += int(p.get("tokens", 0))
+            elif ev["type"] == "external.called":
+                # 只认 `called`（实付）；`requested` 是调前上界，不入账。
+                spend += int(p.get("tokens", 0))
         return spend
+
+    def _external_spent(self, actor: str) -> int:
+        """本会话该 actor 已花的外部调用 token（只从 `external.called` 现算）。"""
+        return sum(int(ev["payload"].get("tokens", 0)) for ev in self.ledger.events
+                   if ev["type"] == "external.called"
+                   and ev["payload"].get("actor") == actor)
 
     # ---- 审批 ----
     def _human_grants(self) -> dict[str, list[int]]:
@@ -631,6 +668,109 @@ class Gateway:
             payload["tool_args_retried"] = True
         self.ledger.append("model.responded", payload)
         return response
+
+    # ---- 外部调用计费（B3）----
+    def external_call(self, actor: str, name: str, tokens_in: int, tokens_out: int,
+                      meta: dict | None = None, call=None) -> dict:
+        """记一笔外部调用（意图拆解设备等）的成本锚，并计入同一本花费账。
+
+        两型事件（B2 已登记，`exec_audit.EXEC2_EVENT_TYPES`）：
+          - `external.requested`：**调前**落上界（本次允许花多少＋本会话已花多少），
+            这是「我允许你花多少」的锚，永远先落；
+          - `external.called`：**调后**落实付（tokens_in／tokens_out／tokens 合计），
+            `spend_total`／`_spent_tokens` 只认这一型。
+
+        预算语义（与 `model_call` 对齐：**先拒后账**——拒的调用不写 `called`、
+        一分钱不进 spend）：
+          - 工牌 `budget.tokens`：硬拒（与 model_call 同一条口径，外部与模型共用）；
+          - 单次上限 `budget.external_call_tokens`（缺省 150000，观测值）：硬拒；
+          - 每会话上限 `budget.external_session_tokens`（缺省 270000，观测值）：
+            **不判死**——照常记账并标 `over_bound: true`，另落一条
+            `intent.budget.exceeded{kind:"session_bound", fatal:false}` 供审计。
+
+        `call` 可省：给了就在两条事件之间真跑（上界锚在前、实付在后）；返回值里
+        带 `usage`（tokens_in／input_tokens、tokens_out／output_tokens）时以实付为准。
+        不含 `call` 时视为调用方已在外面跑完，凭实报账（仍是 requested→called 顺序）。
+        """
+        agent = self._agent(actor)
+        name = str(name)
+        try:
+            tokens_in = int(tokens_in)
+            tokens_out = int(tokens_out)
+        except (TypeError, ValueError) as exc:
+            raise Reject("AGT-06", "外部调用的 token 记数必须是整数") from exc
+        if tokens_in < 0 or tokens_out < 0:
+            raise Reject("AGT-06", "外部调用的 token 记数不能为负")
+        meta = dict(meta or {})
+        bounds = external_bounds(agent)
+        single = int(bounds["single_call"])
+        session_cap = int(bounds["session"])
+        spent_before = self._external_spent(actor)
+        tokens = tokens_in + tokens_out
+        self.ledger.append("external.requested", {
+            "actor": actor,
+            "name": name,
+            "tokens_in": tokens_in,
+            "tokens_out": tokens_out,
+            "tokens": tokens,
+            "bound_tokens": min(single, max(0, session_cap - spent_before)),
+            "single_cap": single,
+            "session_cap": session_cap,
+            "session_spent_before": spent_before,
+            "meta": meta,
+        })
+
+        def _reject(kind: str, cap: int, detail: str):
+            # 先拒后账：拒的调用不写 external.called，spend 一分不加；
+            # 但要留一条可审的拒绝记录（否则「拒了多少、拒在哪」看不见）。
+            self.ledger.append("intent.budget.exceeded", {
+                "actor": actor, "name": name, "kind": kind,
+                "tokens": tokens, "tokens_in": tokens_in, "tokens_out": tokens_out,
+                "cap_tokens": cap, "single_cap": single,
+                "session_cap": session_cap, "session_spent_before": spent_before,
+                "fatal": True, "meta": meta,
+            })
+            raise Reject("AGT-06", detail)
+
+        if tokens > single:
+            _reject("single_call", single,
+                    f"外部调用 {name} 单次 {tokens} token 超单次上限 {single}")
+        workcard = int(agent["budget"]["tokens"])
+        if self._spent_tokens(actor) + tokens > workcard:
+            _reject("workcard", workcard,
+                    f"{actor} token 预算不够了（外部调用 {name}）")
+
+        result = None
+        if call is not None:
+            result = call()
+            usage = result.get("usage") if isinstance(result, dict) else None
+            if isinstance(usage, dict):
+                tokens_in = int(usage.get("tokens_in",
+                                          usage.get("input_tokens", tokens_in)))
+                tokens_out = int(usage.get("tokens_out",
+                                           usage.get("output_tokens", tokens_out)))
+                tokens = tokens_in + tokens_out
+
+        spent_after = spent_before + tokens
+        over_bound = spent_after > session_cap
+        self.ledger.append("external.called", {
+            "actor": actor, "name": name,
+            "tokens_in": tokens_in, "tokens_out": tokens_out, "tokens": tokens,
+            "spend_before": spent_before, "spend_after": spent_after,
+            "single_cap": single, "session_cap": session_cap,
+            "over_bound": over_bound, "ok": True, "meta": meta,
+        })
+        if over_bound:
+            # 每会话上限＝预登记观测（不判死）：只标 budget_over，供审计／报表看。
+            self.ledger.append("intent.budget.exceeded", {
+                "actor": actor, "name": name, "kind": "session_bound",
+                "tokens": tokens, "cap_tokens": session_cap,
+                "spend_after": spent_after, "over_by": spent_after - session_cap,
+                "fatal": False, "meta": meta,
+            })
+        return {"ok": True, "name": name, "tokens": tokens,
+                "spend_after": spent_after, "over_bound": over_bound,
+                "result": result}
 
     # ---- 证据与门 ----
     def record_evidence(self, producer: str, claim: str, verdict: str,

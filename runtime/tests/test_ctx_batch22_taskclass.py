@@ -51,7 +51,7 @@ max_turns = 10
 charter = "预检工（零模型）：只跑一次 preflight。"
 provider = "scripted-writer"
 model = "demo"
-tools = ["preflight"]
+tools = ["preflight", "intent_decompose"]
 budget = { calls = 2, tokens = 100, context_tokens = 1000 }
 max_turns = 1
 
@@ -218,7 +218,8 @@ class DefaultUnchanged(unittest.TestCase):
             self.assertEqual(st["done"], "completed")
             # 账本面：旧键集一个不少、一个不多（批 22 两键＋批 23 三键：
             # exec_schema／allow_self_verify 与 29A 遗留的 tool_specs_source；
-            # 批 48 两键：artifact_deadline_turn／max_turns_override）。
+            # 批 48 两键：artifact_deadline_turn／max_turns_override；
+            # B3 一键：fixture（真单／夹具单标记，缺省 false））。
             self.assertEqual(set(opened),
                              OPENED_KEYS_BEFORE | {"task_class", "gate",
                                                    "runtime_commit", "tool_specs_source",
@@ -227,7 +228,11 @@ class DefaultUnchanged(unittest.TestCase):
                                                    "control_ref",
                                                    "require_sign_for_effects",
                                                    "artifact_deadline_turn",
-                                                   "max_turns_override"})
+                                                   "max_turns_override",
+                                                   # 批 81：本单用到哪些能力面。
+                                                   "capabilities_used",
+                                                   # B3：真单／夹具单标记。
+                                                   "fixture"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
             # 批 32：不指定类别且不设环境变量 → 档位空串（不设）。
             self.assertEqual(opened["reasoning_effort"], "")

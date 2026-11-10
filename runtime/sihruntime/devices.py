@@ -185,6 +185,18 @@ PLATES: dict[str, dict] = {
                 "与断言失败段（只喂 builder 面，不进写手的取数差集）。",
         "effect": True, "risk": "auto", "timeout": 180,
     },
+    # B4（2026-11-10）：意图管线工具步。`effect=False`（只读、不改工作区）、
+    # `risk="auto"`（零模型步，无副作用），`timeout=600`（云端拆解慢，比别的设备宽）。
+    # `session=True`：要读会话账本里的任务正文（模型入参里给不了会话上下文）。
+    "intent_decompose": {
+        "sig": "(text) → {ok, tree, readings, pipeline_sha}",
+        "spec": "调外部意图拆解管线（`intentpipe` 子进程协议，命令由 SIH_INTENTPIPE_CMD "
+                "给出）把一句话需求拆成任务树。text 缺省取本会话任务正文；"
+                "失败关闭：未配置／起不来／超时／非零退出／输出形状不合／空树一律报错，"
+                "不静默返回空树。只读，不写工作区。",
+        "effect": False, "risk": "auto", "timeout": 600,
+        "session": True,
+    },
     "declare_unknown": {
         "sig": "(reason, missing) → 不足声明",
         "spec": "明说「没读全」：reason 必填，missing 必须逐项等于『要求读的减已读的』"
@@ -1988,6 +2000,65 @@ def preflight(root: Path, selector: str | None = None,
         "tree_sha": after,
         "audience": "builder",
     }
+
+
+# ---------------------------------------------------------------------------
+# B4（意图管线接入，2026-11-10）：`intent_decompose` 是**零模型工具步**——把一句话
+# 需求交给外部意图拆解管线（`intentpipe.adapter` 走子进程往返），拿回一棵任务树，
+# 交给上下文装配面压成 `intent-tree` 小节。三处纪律：
+#   一 不 import 上游、不装 onnx、不调云端：只经适配器的 stdin/stdout 协议；
+#   二 失败关闭：上游未配置／起不来／超时／非零／坏形状／空树一律 `DeviceError`——
+#     **不静默返回空树**（否则下游会把「没接上」当成「没有树」继续跑）；
+#   三 只读：不写工作区、不落盘（树进会话物件库由网关做）。
+INTENT_TIMEOUT_S = 600
+
+
+def _ledger_task(ledger) -> str:
+    """会话任务正文（只读账本 `session.opened.task`；没有就空串）。"""
+    for ev in reversed(list(getattr(ledger, "events", None) or [])):
+        if ev.get("type") != "session.opened":
+            continue
+        return str((ev.get("payload") or {}).get("task") or "").strip()
+    return ""
+
+
+def intent_decompose(root: Path, text: str | None = None, *,
+                     options: dict | None = None,
+                     ledger=None, actor: str = "", step: str = "") -> dict:
+    """把一句话需求拆成任务树（B4）：`(text) → {ok, tree, readings, pipeline_sha}`。
+
+    `text` 缺省取本会话 `session.opened.task`（工具步由网关注入 ledger，模型入参里
+    给不了会话账）。`options` 原样透传给上游契约（字段闭集见 `intentpipe.contract`）。
+
+    失败一律 `DeviceError` 并写明闭集 reason（`upstream_unavailable`／`over_budget`／
+    `bad_input`／`domain_violation`／`structure_invalid`），不返回半个树。
+    """
+    _ = root  # 统一设备签名：意图管线不碰工作区
+    _ = (actor, step)  # 网关注入的会话面（本设备只读 ledger，不用这两格）
+    from .intentpipe import adapter
+
+    body = text if isinstance(text, str) and text.strip() else _ledger_task(ledger)
+    if not body:
+        raise DeviceError(
+            "intent_decompose 缺 text：入参没给，账上也没有 session.opened.task")
+    if options is not None and not isinstance(options, dict):
+        raise DeviceError("intent_decompose 的 options 须是表")
+    opts = dict(options or {})
+    opts.setdefault("timeout_s", INTENT_TIMEOUT_S)
+    out = adapter.run("decompose", {"text": body, "options": opts})
+    if not out.get("ok"):
+        reason = str(out.get("reason") or "upstream_unavailable")
+        details = [str(row.get("detail") or "") for row in (out.get("errors") or [])
+                   if isinstance(row, dict)]
+        detail = "；".join(d for d in details if d) or "上游没给合规答复"
+        raise DeviceError(f"意图管线拆解失败（{reason}）：{detail}")
+    tree = out.get("tree")
+    if not isinstance(tree, dict) or not tree.get("nodes"):
+        # 契约已经拦过；这里再 fail-closed 一次（空树不许冒充「拆解完成」）。
+        raise DeviceError("意图管线返回空树（structure_invalid：nodes 为空）")
+    return {"ok": True, "tree": tree,
+            "readings": dict(out.get("readings") or {}),
+            "pipeline_sha": str(out.get("pipeline_sha") or "")}
 
 
 def declare_unknown(root: Path, reason: str, missing: list | None = None) -> dict:
@@ -4255,6 +4326,7 @@ IMPL = {
     "edit_file": edit_file,
     "run_tests": run_tests,
     "preflight": preflight,
+    "intent_decompose": intent_decompose,
     "declare_unknown": declare_unknown,
     "report_verdict": report_verdict,
     "git_status": git_status,

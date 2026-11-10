@@ -25,35 +25,116 @@ def _load_toml(path: Path) -> dict:
         raise PolicyError(f"读不了政策件 {path}：{exc}") from exc
 
 
-def load_agents(path: Path) -> dict[str, dict]:
+#: 批 81：能力面（capability）与旧工牌（agent）的语义名对照。
+#:
+#: 运行时不该有「人」的概念：每一步需要的是「被授予的工具＋预算＋判据＋约束」。
+#: 新计划写 `capability = "implementer"`，旧计划写 `agent = "writer"`；两种写法
+#: 都认，内部统一成 capability。**行为不变**：定义文件里的旧 id 仍是运行时的
+#: actor 名，这里只做语义名解析，不改工具面、预算与轮数。
+CAPABILITY_ALIASES: dict[str, str] = {
+    "implementer": "writer",
+    "checker": "verifier",
+    "implementer_self": "writer_self",
+}
+_CAPABILITY_CANONICAL: dict[str, str] = {
+    old: new for new, old in CAPABILITY_ALIASES.items()}
+
+
+def canonical_capability(name: str) -> str:
+    """语义能力面名：旧 id（writer／verifier／writer_self）→ 新名（implementer…）。
+
+    其余名字原样返回（builder／applier／preflight 等新旧同形）。
+    """
+    return _CAPABILITY_CANONICAL.get(str(name), str(name))
+
+
+def resolve_capability(name: str, capabilities: dict[str, dict]) -> str | None:
+    """把计划里的能力面名解析成定义文件里的 id；解析不到返回 None。
+
+    先认精确同名；再按语义别名双向认（新名↔旧 id）。定义文件可只写旧名，
+    也可只写新名——计划引用另一侧仍能落到同一张能力面。
+    """
+    name = str(name)
+    if name in capabilities:
+        return name
+    for candidate in (CAPABILITY_ALIASES.get(name), _CAPABILITY_CANONICAL.get(name)):
+        if candidate and candidate in capabilities:
+            return candidate
+    return None
+
+
+def _validate_capability(name: str, raw: dict) -> dict:
+    """单张能力面的加载即验（字段面与旧工牌一致，行为不变）。"""
+    a = {"id": name, **raw}
+    for key in ("charter", "provider", "tools", "budget", "max_turns"):
+        if key not in a:
+            raise PolicyError(f"能力面 {name} 缺字段 {key}")
+    if not str(a["charter"]).strip():
+        raise PolicyError(f"能力面 {name} 章程为空")
+    if not a["tools"]:
+        raise PolicyError(f"能力面 {name} 没给工具")
+    for tool in a["tools"]:
+        if tool not in PLATES:
+            raise PolicyError(f"能力面 {name} 用了铭牌册外的工具：{tool}")
+    budget = a["budget"]
+    if not isinstance(budget, dict) or "calls" not in budget or "tokens" not in budget:
+        raise PolicyError(f"能力面 {name} 预算须含 calls 与 tokens")
+    if "context_tokens" not in budget:
+        raise PolicyError(f"能力面 {name} 缺每轮上下文预算 context_tokens（CTX-14 预算须声明）")
+    if (int(budget["calls"]) <= 0 or int(budget["tokens"]) <= 0
+            or int(budget["context_tokens"]) <= 0):
+        raise PolicyError(f"能力面 {name} 预算必须为正")
+    if int(a["max_turns"]) <= 0:
+        raise PolicyError(f"能力面 {name} max_turns 必须为正")
+    return a
+
+
+def load_capabilities(path: Path) -> dict[str, dict]:
+    """读一份能力面定义（`[capability.x]` 新形／`[agent.x]` 旧形都认）。
+
+    同一文件里两种表同时出现时，**capability 表优先**（旧 agent 表只作兼容
+    别名）；同名定义以 capability 为准。返回 {id: 定义}，加载即验。
+    """
     doc = _load_toml(path)
-    agents: dict[str, dict] = {}
-    for name, raw in doc.get("agent", {}).items():
-        a = {"id": name, **raw}
-        for key in ("charter", "provider", "tools", "budget", "max_turns"):
-            if key not in a:
-                raise PolicyError(f"代理 {name} 缺字段 {key}")
-        if not str(a["charter"]).strip():
-            raise PolicyError(f"代理 {name} 章程为空")
-        if not a["tools"]:
-            raise PolicyError(f"代理 {name} 没给工具")
-        for tool in a["tools"]:
-            if tool not in PLATES:
-                raise PolicyError(f"代理 {name} 用了铭牌册外的工具：{tool}")
-        budget = a["budget"]
-        if not isinstance(budget, dict) or "calls" not in budget or "tokens" not in budget:
-            raise PolicyError(f"代理 {name} 预算须含 calls 与 tokens")
-        if "context_tokens" not in budget:
-            raise PolicyError(f"代理 {name} 缺每轮上下文预算 context_tokens（CTX-14 预算须声明）")
-        if (int(budget["calls"]) <= 0 or int(budget["tokens"]) <= 0
-                or int(budget["context_tokens"]) <= 0):
-            raise PolicyError(f"代理 {name} 预算必须为正")
-        if int(a["max_turns"]) <= 0:
-            raise PolicyError(f"代理 {name} max_turns 必须为正")
-        agents[name] = a
-    if not agents:
-        raise PolicyError(f"{path} 里没有代理")
-    return agents
+    capability_table = doc.get("capability") or {}
+    agent_table = doc.get("agent") or {}
+    if not isinstance(capability_table, dict) or not isinstance(agent_table, dict):
+        raise PolicyError(f"{path} 的 capability／agent 必须是表")
+    merged: dict[str, dict] = dict(agent_table)
+    merged.update(capability_table)  # 批 81：capability 优先
+    capabilities: dict[str, dict] = {}
+    for name, raw in merged.items():
+        if not isinstance(raw, dict):
+            raise PolicyError(f"能力面 {name} 不是表")
+        capabilities[name] = _validate_capability(name, raw)
+    if not capabilities:
+        raise PolicyError(f"{path} 里没有能力面")
+    return capabilities
+
+
+def load_capability_set(directory: Path) -> tuple[dict[str, dict], str]:
+    """按目录解析能力面定义：`capabilities.toml` 优先，`agents.toml` 兼容兜底。
+
+    两件同时存在（迁移期）→ 以 `capabilities.toml` 为准，并返回一条提示；
+    提示只描述口径，不写盘、不影响加载。
+    """
+    directory = Path(directory)
+    new_path = directory / "capabilities.toml"
+    old_path = directory / "agents.toml"
+    if new_path.is_file():
+        notice = ""
+        if old_path.is_file():
+            notice = (f"同时存在 {new_path.name} 与 {old_path.name}："
+                      f"以 {new_path.name} 为准，{old_path.name} 仅作兼容别名")
+        return load_capabilities(new_path), notice
+    if old_path.is_file():
+        return load_capabilities(old_path), ""
+    raise PolicyError(f"{directory} 里既没有 capabilities.toml 也没有 agents.toml")
+
+
+def load_agents(path: Path) -> dict[str, dict]:
+    """旧入口（兼容别名）：等价于 :func:`load_capabilities`。"""
+    return load_capabilities(path)
 
 
 def _load_constraints(plan_name: str, raw: dict) -> list[dict]:
@@ -96,15 +177,36 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
             raise PolicyError(f"计划 {name} 没有步骤")
         seen: set[str] = set()
         for step in steps:
-            for key in ("id", "agent"):
-                if key not in step:
-                    raise PolicyError(f"计划 {name} 有步骤缺 {key}")
+            if not isinstance(step, dict):
+                raise PolicyError(f"计划 {name} 有步骤不是表")
+            if "id" not in step:
+                raise PolicyError(f"计划 {name} 有步骤缺 id")
             sid = step["id"]
             if sid in seen:
                 raise PolicyError(f"计划 {name} 步骤重名：{sid}")
             seen.add(sid)
-            if step["agent"] not in agents:
-                raise PolicyError(f"计划 {name} 的步骤 {sid} 指向未知代理：{step['agent']}")
+            # 批 81：步骤引用能力面。新写法 capability=，旧写法 agent= 兼容；
+            # 同一步两种都写＝口径混用，失败关闭（不猜以哪个为准）。
+            has_capability = "capability" in step
+            has_agent = "agent" in step
+            if has_capability and has_agent:
+                raise PolicyError(
+                    f"计划 {name} 的步骤 {sid} 同时给了 agent 与 capability"
+                    f"（两种写法不许混用，失败关闭）")
+            if not has_capability and not has_agent:
+                raise PolicyError(
+                    f"计划 {name} 的步骤 {sid} 缺 capability（旧写法 agent 兼容）")
+            requested = step["capability"] if has_capability else step["agent"]
+            if not isinstance(requested, str) or not requested.strip():
+                raise PolicyError(f"计划 {name} 的步骤 {sid} 的能力面名必须是非空字符串")
+            resolved = resolve_capability(requested, agents)
+            if resolved is None:
+                raise PolicyError(
+                    f"计划 {name} 的步骤 {sid} 指向未知能力面：{requested}")
+            # 内部统一到 capability：capability＝语义名（implementer／checker…），
+            # agent＝定义文件里的 id（运行时兼容镜像，账上 actor 名逐字节不变）。
+            step["capability"] = canonical_capability(resolved)
+            step["agent"] = resolved
             for need in step.get("needs", []):
                 if need not in {s["id"] for s in steps}:
                     raise PolicyError(f"计划 {name} 的步骤 {sid} 依赖不存在：{need}")
@@ -114,8 +216,8 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                 tool = step["tool"]
                 if tool not in PLATES:
                     raise PolicyError(f"计划 {name} 的步骤 {sid} 用了铭牌册外的工具：{tool}")
-                if tool not in agents[step["agent"]]["tools"]:
-                    raise PolicyError(f"计划 {name} 的步骤 {sid}：{step['agent']} 没被授予 {tool}")
+                if tool not in agents[resolved]["tools"]:
+                    raise PolicyError(f"计划 {name} 的步骤 {sid}：{step['capability']} 没被授予 {tool}")
                 if not isinstance(step.get("args", {}), dict):
                     raise PolicyError(f"计划 {name} 的步骤 {sid} 的 args 必须是表")
                 if not isinstance(step.get("uses_proposal", False), bool):

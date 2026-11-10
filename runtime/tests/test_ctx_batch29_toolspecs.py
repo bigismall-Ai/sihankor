@@ -51,7 +51,9 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # memory，body 哈希仍逐字节不变，只有说明书指纹换版。
 # 批 68：渲染判据面新增 `render_policy`（kind→槽的去向表）；固定请求不带
 # `blocks`（老路径），body 哈希仍逐字节不变，只有判据面指纹换版。
-GOLDEN_RENDERER_VERSION = "9023e68f33f487fe"
+# B4（2026-11-10）：`render_policy` 加 intent-tree 一行（树 → user_prefix）；固定请求
+# 不只不带 blocks，也没有树，body 哈希仍逐字节不变，只有判据面指纹换版。
+GOLDEN_RENDERER_VERSION = "7a13c3fd96b082d8"
 
 FIXED_REQUEST = {
     "agent": "writer",

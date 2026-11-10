@@ -32,11 +32,21 @@
 #   逐条处置——①②③补实现（全文指纹、locator 加载即验、未知 kind 前移到装配入口），
 #   ④⑤⑥收窄声明（verify 按值复核／summarize 摘要化／CTX-20 条目命中校验均未实现，列候办）。
 #   本次指纹随全文改字号重算（预期变化，不是漂移）。
+# 修订记：context-kinds@5（intent 7 天版 B0；**待签已获批准（2026-11-10 用户批准 7 天版 P′ 案）**，
+#   案源 experiments/intent-integration-review/R3-FINAL-7D.md §二／§三）：
+#   ① intent 份额 .05→.02：全仓零生产者（没人往里写），借 3% 给任务树；单元上限 1000→600——
+#      份额降到 2% 后 32k 窗口可用额度只剩 640，不降上限将来一有生产者就因单元超额度整轮拒装（CTX-02）；
+#   ② 加第 16 种 intent-tree（任务树）：derived／untrusted／.03／count_cap 1／单元 600／
+#      预览 120／drop lowest／verify declared——树是云端模型写的，按外来不可信材料装，
+#      渲染位置在 user_prefix 不进系统提示（不许冒充命令）；
+#   ③ 只搬不增：其余 14 种取值一字不动，法册合计仍 1.00；长效档覆盖表不含 intent／intent-tree，
+#      覆盖后合计仍 1.00（逐档复算见 experiments/intent-integration-review/B0-REPORT.md）。
+#   本次指纹随全文改字号重算（预期变化，不是漂移）。
 
 [registry]
-schema = "context-kinds@4"
+schema = "context-kinds@5"
 ruling = "context-probe-1"
-revision = "header-claims-batch25"
+revision = "intent-b0-7d"
 calibration = "uncalibrated-v1"
 note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。@3 的 locator 四项取值（.02／3 条／120／40）照 R3-FINAL §一，仍是拍的数，待真会话 PCM 重校。"
 
@@ -71,13 +81,13 @@ id = "intent"
 source = "intent.toml / 填卡器"
 loading = "resident"
 trust = "trusted"
-budget_share = 0.05
+budget_share = 0.02
 drop = "never"
 verify = "intent"
-unit_budget_tokens = 1000
+unit_budget_tokens = 600
 pointer_preview_tokens = 150
 expand_tool = "expand"
-note = "意图坐标（I′）；选料的罗盘。"
+note = "意图坐标（I′）；选料的罗盘。@5 起份额 .05→.02（借 3% 给任务树），单元 1000→600——2% × 32k＝640，上限不降则一有生产者即单元超额度（CTX-02）。"
 
 [[kind]]
 id = "tool-def"
@@ -236,3 +246,17 @@ pointer_preview_tokens = 200
 expand_tool = "expand"
 count_cap = 12
 note = "INT-01 的执法面：条数上限 count_cap（未校准 v1，取 12）＋token 单元/份额两头同执；超限按 lowest 丢并留痕。"
+
+[[kind]]
+id = "intent-tree"
+source = "intent pipeline"
+loading = "derived"
+trust = "untrusted"
+budget_share = 0.03
+drop = "lowest"
+verify = "declared"
+unit_budget_tokens = 600
+pointer_preview_tokens = 120
+expand_tool = "expand"
+count_cap = 1
+note = "任务树（第 16 种，@5 新增）：由意图管线现算的树摘要，一轮只放一棵。derived＝不常驻、不靠检索命中，凭 derivation（管线指纹＋树哈希）现算；untrusted＝树由云端模型写，按外来不可信材料装，须带来源声明（verify=declared）才收，不许冒充命令；渲染位置在 user_prefix，不进系统提示。单元 600／预览 120，超了转指针卡；drop=lowest＝挤不下时它先走，不抢既有小节。"

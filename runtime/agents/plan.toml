@@ -1,60 +1,109 @@
-# 小队计划（装配册）——谁先干、谁依赖谁、谁挂验收门。
-# 步骤两种：代理步（有 provider，走模型）／工具步（有 tool，直接调设备）。
-# 依赖不成环；步骤 id 计划内唯一；agent 与 tool 必须在册。
+# 小队计划（装配册）——哪张能力面先干、谁依赖谁、谁挂验收门。
+# 步骤两种：能力面步（有 provider，走模型）／工具步（有 tool，直接调设备）。
+# 批 81：步骤引用能力面写 capability=；旧写法 agent= 仍兼容，两种不许同一步混用。
+# 依赖不成环；步骤 id 计划内唯一；capability 与 tool 必须在册。
 
 [plan.fix_bug]
-description = "修一个已定位的 bug：写手提补丁 → 打进沙箱分支 → 独立验收 → 人签提交"
+description = "修一个已定位的 bug：实施工提补丁 → 打进沙箱分支 → 独立验收 → 人签提交"
 # 上下文窗口按**任务类别**取（批 12）：不写就用手牌上的 context_tokens。
 profile = "long_horizon_bugfix"
 
 [[plan.fix_bug.step]]
 id = "investigate"
-agent = "writer"
+capability = "implementer"
 needs = []
 
 [[plan.fix_bug.step]]
 id = "apply"
-agent = "applier"
+capability = "applier"
 tool = "apply_patch"
 needs = ["investigate"]
 uses_proposal = true
 
 [[plan.fix_bug.step]]
 id = "verify"
-agent = "verifier"
+capability = "checker"
 needs = ["apply"]
 gate = "tests_pass"
 
 [[plan.fix_bug.step]]
 id = "commit"
-agent = "applier"
+capability = "applier"
 tool = "git_commit"
 needs = ["verify"]
 args = { message = "fix: {task}（会话 {session}）" }
 
 [plan.fix_bug_self]
-description = "B 臂：同一个人又写又验（自证不拦），用来量没有独立验收的代价"
+description = "B 臂：同一张能力面又写又验（自证不拦），用来量没有独立验收的代价"
 profile = "long_horizon_bugfix"
 
 [[plan.fix_bug_self.step]]
 id = "investigate"
-agent = "writer_self"
+capability = "implementer_self"
 needs = []
 
 [[plan.fix_bug_self.step]]
 id = "apply"
-agent = "applier"
+capability = "applier"
 tool = "apply_patch"
 needs = ["investigate"]
 uses_proposal = true
 
 [[plan.fix_bug_self.step]]
 id = "verify"
-agent = "writer_self"
+capability = "implementer_self"
 needs = ["apply"]
 gate = "tests_pass"
 
 [[plan.fix_bug_self.step]]
+id = "commit"
+capability = "applier"
+tool = "git_commit"
+needs = ["verify"]
+args = { message = "fix: {task}（会话 {session}）" }
+
+# ---------------------------------------------------------------------------
+# B4（意图管线接入，2026-11-10）：`intent_pre`＝开工前先拆树。
+#
+# 与 fix_bug_pre 的差别只有一处：第一步换成 **意图拆解工具步**（零模型）——
+# `intent_decompose` 调外部意图管线把任务正文拆成任务树，树经上下文装配面压成
+# `intent-tree` 小节（≤600 token，超了转指针卡），渲染在 **user 消息前缀**（不进
+# system；树是云端模型写的，按外来材料装，不许冒充命令）。后面四步与 fix_bug_pre
+# 同形：写手按树调查 → 落盘 → 独立验收 → 人签提交。
+#
+# `fix_bug_pre` 一字不动（旧臂字节面不漂）；要跑新链路必须显式选本计划。
+# 树缺席（上游未配置／失败）时本步失败、会话停在该步、账上留 reason——不静默跳过。
+# ---------------------------------------------------------------------------
+[plan.intent_pre]
+description = "任务树（零模型拆解）→ 写手调查 → 落盘 → 独立验收 → 人签提交"
+profile = "long_horizon_bugfix"
+
+[[plan.intent_pre.step]]
+id = "intent_decompose"
+# preflight 那个角色＝零模型的工具步演员（不调模型、只递设备）；工牌见 agents.toml。
+agent = "preflight"
+tool = "intent_decompose"
+needs = []
+
+[[plan.intent_pre.step]]
+id = "investigate"
+agent = "writer"
+needs = ["intent_decompose"]
+
+[[plan.intent_pre.step]]
+id = "apply"
+agent = "applier"
+tool = "apply_patch"
+needs = ["investigate"]
+uses_proposal = true
+
+[[plan.intent_pre.step]]
+id = "verify"
+agent = "verifier"
+needs = ["apply"]
+gate = "tests_pass"
+
+[[plan.intent_pre.step]]
 id = "commit"
 agent = "applier"
 tool = "git_commit"
@@ -66,7 +115,7 @@ args = { message = "fix: {task}（会话 {session}）" }
 # 实测（#408，MiniMax-M3.1-Flash 8 单全败）：材料齐（定位卡＋失败测试）但每轮
 # 输出从 2,233 涨到 27,702 token、30–53 万 token 仍 0 个补丁——缺的不是上下文，
 # 是行为规矩。约束按计划挂，装配时作为 kind="project-rule" 小节（resident／
-# never）装给该计划的**每一个代理步**，紧跟 charter 之后（先身份、再规矩、再任务）。
+# never）装给该计划的**每一个能力面步**，紧跟 charter 之后（先身份、再规矩、再任务）。
 #
 # 本表是「约束覆盖件」：不写步骤，步骤仍由 engine.PREFLIGHT_PLAN 兜底（默认
 # agents.toml 里没有 preflight 工牌，数据件这里只承载可审计的约束段）；两份

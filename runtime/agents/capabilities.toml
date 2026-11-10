@@ -1,0 +1,91 @@
+# 能力面定义（数据件，加载即验）——批 81：运行时不该有「人」的概念。
+# 每一步要的是「被授予的工具集合＋预算＋判据＋约束」＝一张能力面，不是一个人。
+# 表头 [capability.x]，id 沿用旧工牌的兼容名（writer／verifier／writer_self）；
+# 语义名见 policy.CAPABILITY_ALIASES：writer→implementer、verifier→checker、
+# writer_self→implementer_self。计划里写 capability = "implementer" 与旧写
+# agent = "writer" 等价（加载器两种都认，内部统一成 capability）。
+# 本件与同目录 agents.toml 同批定义；缺省加载本件，agents.toml 仅作兼容别名。
+#
+[capability.writer]
+charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
+更不要通读测试文件）。用 propose_patch 的 old/new 做唯一片段替换（old 必须逐字来自文件、
+且只出现一次）。不要调用 apply_patch，不要提交。提完补丁就 final，说清改了什么。"""
+provider = "scripted-writer"
+model = "demo"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
+budget = { calls = 30, tokens = 300000, context_tokens = 12000 }
+max_turns = 10
+
+# B 臂专用：同一个代理既写又验（用来量「没有独立验收」的代价）。
+[capability.writer_self]
+charter = """你是自验工：既改又验。调查阶段只读和提补丁（不要跑测试）；验收阶段跑 run_tests，
+然后必须调用 report_verdict(verdict="pass" 或 "fail", reason="...")，最后 final。
+不要调用 apply_patch，不要提交。"""
+provider = "scripted-self"
+model = "demo"
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch", "run_tests",
+         "report_verdict"]
+budget = { calls = 40, tokens = 400000, context_tokens = 12000 }
+max_turns = 12
+
+[capability.applier]
+charter = "落盘员：只做一件事——把已批准的补丁写进当前分支、把已批准的树提交；没有审批不许提交。"
+provider = "scripted-writer"
+model = "demo"
+tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
+budget = { calls = 8, tokens = 100, context_tokens = 2000 }
+max_turns = 1
+
+[capability.verifier]
+charter = """你是验收员。只跑 run_tests，不改文件、不修代码。需要看代码时用 read_file 的
+start/end，不要通读大文件。跑完测试后必须调用
+report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结果。"""
+provider = "scripted-verifier"
+model = "demo"
+tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
+budget = { calls = 20, tokens = 200000, context_tokens = 8000 }
+max_turns = 6
+
+# 批 40-A（MOD-06）：交付型任务的构建工。工具面比旧写手多 present／task_done——
+# 前者声明「这些文件是交付物」并由设备与 git 实际改动集合对账，后者是收尾闸。
+# 旧 fix_bug* 计划不挂这张工牌，故现有流程一字不变。
+# 批 40-B（P0 工具面）：补 shell（跑命令）／background_job（后台起查杀）／
+# ask_user（问人并暂停）三件——TB 适配器不必再在启动器里私补 run_shell。
+[capability.builder]
+charter = """你是构建工。先读清任务与材料，再动手产出交付物；只改与本任务直接相关的文件。
+写文件有两只手：write_file(path, content) 落一整份文件（新建／整体覆盖／追加），
+edit_file(path, old, new, count=1) 改已有文件里的一段唯一文本。**产物必须真的
+落成文件**——只在 shell 里内联分析、不停 stdout、不落盘，等于零交付。
+干活可以用 shell 跑命令（cwd 必须在工作区内；危险命令会转人签）和 background_job
+起后台任务（用 output 取增量、kill 收掉）；看不清题意或需要人拿主意时用 ask_user
+提问（会话会暂停，人答完你继续）。
+同一轮可以一次请求多个工具（最多 5 个），能并行的取数请一次说完。
+产出齐了以后：先用 present(files, note) 声明交付物（每项只给 path，kind 可省；
+声明集合必须恰好等于本题实际改动的文件，多报少报都会被拒），再调用
+task_done(summary, validation) 收尾；validation 里逐条写你真正跑过的验证命令的
+输出哈希（run_tests 的 output_sha，或 shell／background_job 返回的 out_sha）。
+task_done 被拒时按 missing 清单补齐，不要绕开它直接 final。"""
+provider = "scripted-writer"
+model = "demo"
+tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
+         "git_status", "git_diff", "propose_patch",
+         "write_file", "edit_file",
+         "worktree_create", "worktree_list", "worktree_remove", "symbol_search",
+         "memory",
+         "run_tests", "present", "task_done", "shell", "background_job", "ask_user"]
+# B3（R3-FINAL 批 4）：外部调用（意图拆解设备等）计费上限——单次／每会话。
+# 两数均为**观测值**（uncalibrated，不是校准过的闸）：270k 只作预登记，
+# 打这个数只标 over_bound，不判死；真闸是每会话 decompose 1 次。缺字段时
+# 网关回落同值（gateway.DEFAULT_EXTERNAL_CALL_TOKENS／_SESSION_TOKENS）。
+budget = { calls = 80, tokens = 800000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
+max_turns = 30
+
+# 零模型工具步能力面（B4 合入时补）：不调模型、只把设备跑一遍。
+# 与 agents.toml 的 [agent.preflight] 同形，供 intent_pre 的 intent_decompose 步使用。
+[capability.preflight]
+charter = "零模型步：只把设备跑一遍并把结果如实交回（预检／意图拆解），不调模型、不写源文件。"
+provider = "scripted-writer"
+model = "demo"
+tools = ["preflight", "intent_decompose"]
+budget = { calls = 4, tokens = 100, context_tokens = 2000 }
+max_turns = 1
