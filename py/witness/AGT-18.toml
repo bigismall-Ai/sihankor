@@ -1,0 +1,91 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-18-a"
+fact = "AGT-18"
+expected = true
+note = "跑着两个批次，快照哈希与封口哈希对得上：考题没变。"
+[case.assign]
+s = "s1"
+[case.domains]
+b = ["b1", "b2"]
+[[case.fn]]
+name = "wo.batches"
+args = ["s1"]
+value = ["b1", "b2"]
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "wo.hash"
+args = ["wo1"]
+value = "hA"
+[[case.fn]]
+name = "open"
+args = ["s1"]
+value = "ev1"
+[[case.fn]]
+name = "wo.sealed_hash"
+args = ["ev1"]
+value = "hA"
+
+[[case]]
+id = "C-AGT-18-b"
+fact = "AGT-18"
+expected = false
+note = "负例：快照哈希与封口哈希对不上——考题被动过，违例。"
+[case.assign]
+s = "s1"
+[case.domains]
+b = ["b1", "b2"]
+[[case.fn]]
+name = "wo.batches"
+args = ["s1"]
+value = ["b1", "b2"]
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "wo.hash"
+args = ["wo1"]
+value = "hB"
+[[case.fn]]
+name = "open"
+args = ["s1"]
+value = "ev1"
+[[case.fn]]
+name = "wo.sealed_hash"
+args = ["ev1"]
+value = "hA"
+
+[[case]]
+id = "C-AGT-18-c"
+fact = "AGT-18"
+expected = true
+note = "还没跑批次（空批次集）：冻结义务未触发，整条真。"
+[case.assign]
+s = "s2"
+[case.domains]
+b = ["b1"]
+[[case.fn]]
+name = "wo.batches"
+args = ["s2"]
+value = []
+[[case.fn]]
+name = "wo"
+args = ["s2"]
+value = "wo2"
+[[case.fn]]
+name = "wo.hash"
+args = ["wo2"]
+value = "hC"
+[[case.fn]]
+name = "open"
+args = ["s2"]
+value = "ev2"
+[[case.fn]]
+name = "wo.sealed_hash"
+args = ["ev2"]
+value = "hD"

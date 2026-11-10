@@ -1236,3 +1236,35 @@ terms = ["上下文", "小节", "指针", "载荷指纹"]
 disposition = "derived"
 derived_to = ["CTX-22"]
 note = "出处：批 69 立法（CTX-22 装配即送达）；两次同形事故＝批 17 locator／批 67 memory 装配单有而 payload 无，批 68 修渲染，批 69 入册；失败关闭在 runtime/sihruntime/renderpolicy.py 与 providers._policy_head；见证 py/witness/CTX-22.toml。"
+
+[[claim]]
+id = "M-176"
+text = "开工吃的必须是认准态意图假设的验收包线封口快照：来源假设在认准态、验收包线非空、每条验收命令带来源标记、快照已封口。"
+terms = ["工单", "意图", "验收"]
+disposition = "derived"
+derived_to = ["AGT-17"]
+note = "出处：工单批立法面（分支 law/workorder-roundtable，2026-11-10）；语义来历＝INT-02 覆盖缺失不确认＋INT-18 包线收纳（法源 intent.toml 随裁定 intent-dock-1 入册）；包线快照五格与来源标记闭集住 core/law/workorder-policy.toml；见证 py/witness/AGT-17.toml。"
+
+[[claim]]
+id = "M-177"
+text = "工单封口即冻结：跑批全程工单快照哈希必须等于封口哈希，对不上即作废。"
+terms = ["工单"]
+disposition = "derived"
+derived_to = ["AGT-18"]
+note = "出处：工单批立法面；词项面一律 wo. 前缀（sealed 已被 AGT-15 铭牌面用，避撞）；封口哈希冻结锚与作废事件（workorder.voided）住 core/law/workorder-policy.toml；见证 py/witness/AGT-18.toml。"
+
+[[claim]]
+id = "M-178"
+text = "会话做完的唯一有效说法是工单包线里的验收命令对交付物判过；干活方自报完成不算数。"
+terms = ["工单", "验收"]
+disposition = "derived"
+derived_to = ["AGT-19"]
+note = "出处：工单批立法面；语义来历＝EVI 册 EVI-02 生产者不得自证（evidence.toml 随裁定 iron-bird-laws 入册）＋首飞 GRA-14 先例（没有已签核包不许提交——自报完成不算数的既有执法面）；判值三值口径照 EVI-01；见证 py/witness/AGT-19.toml。"
+
+[[claim]]
+id = "M-179"
+text = "验收不过的批次，账上必留一条事件引用，记下哪条命令、什么输出；只存引用不存正文。"
+terms = ["工单", "验收"]
+disposition = "derived"
+derived_to = ["AGT-20"]
+note = "出处：工单批立法面；语义来历＝EVI 册 EVI-03 状态只存引用＋AGT-03 每步必入账的留证先例；事件面（batch.judged，verdict 三值）住 core/law/workorder-policy.toml；见证 py/witness/AGT-20.toml。"

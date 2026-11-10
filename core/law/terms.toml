@@ -325,3 +325,19 @@ aliases = ["payload_hash", "payload hash"]
 definition = "模型一轮实际看到的原文按内容算出的哈希。"
 status = "proposed"
 anchor = "内容寻址（content addressing）：RFC 6920 ni 标识、Git／IPFS 的哈希寻址；哈希链见 Merkle 1979 与区块链所用的 hash chain。"
+
+[[term]]
+id = "workorder"
+cn = "工单"
+aliases = ["work order", "wo"]
+definition = "认准态意图假设的验收包线封口快照。"
+status = "proposed"
+anchor = "公开术语：工单与工作流系统（work order）。"
+
+[[term]]
+id = "roundtable"
+cn = "圆桌"
+aliases = []
+definition = "红蓝对抗＋机械计票的合议审。"
+status = "proposed"
+anchor = "公开术语：红队蓝队对抗（red team/blue team exercise）＋合议（panel deliberation）。"

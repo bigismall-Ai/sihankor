@@ -9,3 +9,6 @@ chat-session.ndjson
 .chat-work/
 .sia/
 generated/ctx-legacy-whitelist.log
+
+# 圆桌席位暗格（roundtable-policy [seat_discovery]；不入仓）
+seats.local.toml

@@ -1,0 +1,198 @@
+# 入库通道写入的见证夹具
+# 通道写入后补：带点常量 intent.C 在式里裸名出现＝自由常量，须带引号键入 assign（照 INT-02 口径），不走解释表。
+
+[[case]]
+id = "C-AGT-17-a"
+fact = "AGT-17"
+expected = true
+note = "开工合法：包线来自认准态假设 h1、包线两条验收都带来源、快照已封口、哈希对得上。"
+[case.assign]
+s = "s1"
+"intent.C" = "C1"
+[case.domains]
+h = ["h1"]
+k = ["c1"]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "start"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.envelope"
+args = ["h1"]
+value = "env1"
+[[case.fn]]
+name = "wo.snap"
+args = ["env1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.state"
+args = ["h1"]
+value = "C1"
+[[case.fn]]
+name = "wo.accept"
+args = ["h1"]
+value = ["c1", "c2"]
+[[case.fn]]
+name = "wo.provenance"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "wo.provenance"
+args = ["c2"]
+value = true
+[[case.fn]]
+name = "wo.sealed"
+args = ["wo1"]
+value = true
+
+[[case]]
+id = "C-AGT-17-b"
+fact = "AGT-17"
+expected = false
+note = "负例：验收 c2 没带来源标记——包线里有一条裸验收，开工即违例。"
+[case.assign]
+s = "s1"
+"intent.C" = "C1"
+[case.domains]
+h = ["h1"]
+k = ["c1"]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "start"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.envelope"
+args = ["h1"]
+value = "env1"
+[[case.fn]]
+name = "wo.snap"
+args = ["env1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.state"
+args = ["h1"]
+value = "C1"
+[[case.fn]]
+name = "wo.accept"
+args = ["h1"]
+value = ["c1", "c2"]
+[[case.fn]]
+name = "wo.provenance"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "wo.provenance"
+args = ["c2"]
+value = false
+[[case.fn]]
+name = "wo.sealed"
+args = ["wo1"]
+value = true
+
+[[case]]
+id = "C-AGT-17-c"
+fact = "AGT-17"
+expected = false
+note = "负例：包线是空的——没有验收命令还开工，违非空腿。"
+[case.assign]
+s = "s1"
+"intent.C" = "C1"
+[case.domains]
+h = ["h1"]
+k = ["c1"]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "start"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.envelope"
+args = ["h1"]
+value = "env1"
+[[case.fn]]
+name = "wo.snap"
+args = ["env1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.state"
+args = ["h1"]
+value = "C1"
+[[case.fn]]
+name = "wo.accept"
+args = ["h1"]
+value = []
+[[case.fn]]
+name = "wo.provenance"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "wo.provenance"
+args = ["c2"]
+value = true
+[[case.fn]]
+name = "wo.sealed"
+args = ["wo1"]
+value = true
+
+[[case]]
+id = "C-AGT-17-d"
+fact = "AGT-17"
+expected = true
+note = "没开工则无义务：start 为假，蕴含左边假整条仍真（快照对不上也不违例）。"
+[case.assign]
+s = "s2"
+"intent.C" = "C1"
+[case.domains]
+h = ["h1"]
+k = ["c1"]
+c = ["c1"]
+[[case.fn]]
+name = "start"
+args = ["s2"]
+value = false
+[[case.fn]]
+name = "wo"
+args = ["s2"]
+value = "wo9"
+[[case.fn]]
+name = "wo.sealed"
+args = ["wo9"]
+value = false
+[[case.fn]]
+name = "intent.envelope"
+args = ["h1"]
+value = "env1"
+[[case.fn]]
+name = "wo.snap"
+args = ["env1"]
+value = "wo1"
+[[case.fn]]
+name = "intent.state"
+args = ["h1"]
+value = "C1"
+[[case.fn]]
+name = "wo.accept"
+args = ["h1"]
+value = ["c1"]
+[[case.fn]]
+name = "wo.provenance"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "wo.sealed"
+args = ["wo1"]
+value = true

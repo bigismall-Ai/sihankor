@@ -1,0 +1,44 @@
+# 工单政策（workorder-policy）——工单的包线快照、来源标记与事件词表；判据住本件，执法面只求值。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希（含注释与空白），机器派生
+#   （workorder.policy_version，前缀 wp:）；改一字即换版本：修订必须走裁定（[[superseded]]
+#   声明修订链，老版本签的事件与包按其签发时口径验——冻结闭集，不回溯追改）。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条（首版）。
+# 来历：工单批立法面草案（分支 law/workorder-roundtable，2026-11-10）——语义已由主编排
+#   定稿（用户已批），法源 AGT-17~20（core/mathematical-model/agent-runtime.toml）；
+#   本件收三件闭集：包线快照字段／来源标记／事件词表。人签立法与终签留给用户
+#   （签核包待签状态，本批不 sign）。
+# 授权链：人签裁定（待立；暂记 workorder-law，裁定正文由 ruling 设备渲）→ 本件 →
+#   执法面（未落码——本批只立法面；消费者候办，落码时加载即验、失败关闭）。
+# 加载即验（失败关闭，消费者落码时执法）：字段闭集缺一即拒载；provenance 越闭集即拒；
+#   accept_cmds 空数组即拒（包线非空，AGT-17）；sealed_hash 缺位即拒（未封口不许开工）；
+#   事件 kind 越 [events] 闭集即拒；batch.judged 的 verdict 越三值即拒。
+
+[policy]
+id = "workorder-policy"
+ruling = "workorder-law"                    # 待人签（草案先行；签核包 AGT-17~20 待签）
+law_refs = ["AGT-17", "AGT-18", "AGT-19", "AGT-20"]   # 本件承重的法条面
+terms = ["工单"]                             # 词册锚（core/law/terms.toml）
+
+# 包线快照字段闭集——工单封口时定格的快照恰有这五格，多一格少一格即拒。
+[workorder]
+envelope_fields = [
+  "source_hyp",       # 来源假设 id（intent.hypothesis；开工吃的包线由哪条假设的 envelope 定格）
+  "kappa_at_seal",    # 封口时 κ 值（intent.hyp.kappa(h)，0≤κ≤1 照 INT-21；封口后假设再动不追改快照）
+  "accept_cmds",      # 验收命令数组，每条 {cmd, provenance}；空数组即拒（AGT-17：包线非空）
+  "output_schema",    # 交付物的输出模式（验收命令的判值对象形）
+  "sealed_hash",      # 封口哈希（wo.sealed_hash；冻结锚——跑批期重算对不上即作废，AGT-18）
+]
+accept_cmd_fields = ["cmd", "provenance"]   # 每条验收命令恰两格：命令文本＋来源标记
+# 来源标记闭集（对齐银标制——标准答案可由 LLM 起草但须逐条标记出处，2026-11-07 用户裁定）：
+#   user＝用户亲给／compiled＝机械编译自法源／llm-proposed:human-confirmed＝LLM 起草、人已确认。
+provenance = ["user", "compiled", "llm-proposed:human-confirmed"]
+
+# 事件词表闭集扩员——账本（L，append-only）在工单面新增三型；越型即红（fail-closed）。
+[events]
+kinds = ["workorder.sealed", "workorder.voided", "batch.judged"]
+# workorder.sealed：工单封口——随身带包线快照五格与 sealed_hash；封口即冻结（AGT-18）。
+# workorder.voided：工单作废——封口哈希对不上（考题变了）或假设退回认准态以下；
+#   作废不删账（append-only），后续批次不得再挂该工单。
+# batch.judged：批次判卷——verdict 三值闭集照 EVI-01（pass／fail／unknown）；
+#   验收不过的批次必留哪条命令、什么输出（AGT-20），只存引用不存正文（EVI-03 口径）。
+verdict_values = ["pass", "fail", "unknown"]

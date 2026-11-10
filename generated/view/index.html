@@ -1,4 +1,4 @@
-<!-- source: identities@87161179f37309a4 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@aa2b8e5b30725a77 template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@87161179f37309a4 template@vt:2e6b8a047864b9cf · 公式 166 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@aa2b8e5b30725a77 template@vt:2e6b8a047864b9cf · 公式 170 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>166</div><div class=k>公式</div></div>
+<div class=card><div class='n '>170</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>166</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>170</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -216,6 +216,10 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-14'><td><code>AGT-14</code></td><td>花费按上下文复算</td><td><code>spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)</code><details><summary>人话</summary>花费等于装进去的加模型回来的，逐条相加。</details></td><td><code>si:01ac90943</code></td><td>✓ M-132</td><td>✓ C-AGT-14-a、C-AGT-14-b、C-AGT-14-c</td><td>←<a class=backref href="#m-M-132">M-132</a></td></tr>
 <tr id='f-AGT-15'><td><code>AGT-15</code></td><td>执行面自述</td><td><code>(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))</code><details><summary>人话</summary>每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。</details></td><td><code>si:67fb511ab</code></td><td>✓ M-168</td><td>✓ C-AGT-15-a、C-AGT-15-b、C-AGT-15-c</td><td>←<a class=backref href="#m-M-168">M-168</a></td></tr>
 <tr id='f-AGT-16'><td><code>AGT-16</code></td><td>纪元分表</td><td><code>epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))</code><details><summary>人话</summary>改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。</details></td><td><code>si:32aad0dd1</code></td><td>✓ M-169</td><td>✓ C-AGT-16-a、C-AGT-16-b、C-AGT-16-c</td><td>←<a class=backref href="#m-M-169">M-169</a></td></tr>
+<tr id='f-AGT-17'><td><code>AGT-17</code></td><td>工单闭集</td><td><code>start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))</code><details><summary>人话</summary>没认准不许开工，包线非空、每条验收标来源、已封口。</details></td><td><code>si:aa1e3b783</code></td><td>✓ M-176</td><td>✓ C-AGT-17-a、C-AGT-17-b、C-AGT-17-c、C-AGT-17-d</td><td>←<a class=backref href="#m-M-176">M-176</a></td></tr>
+<tr id='f-AGT-18'><td><code>AGT-18</code></td><td>封口即冻结</td><td><code>∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))</code><details><summary>人话</summary>跑的过程考题一个字不能变，对不上即作废。</details></td><td><code>si:3807022ac</code></td><td>✓ M-177</td><td>✓ C-AGT-18-a、C-AGT-18-b、C-AGT-18-c</td><td>←<a class=backref href="#m-M-177">M-177</a></td></tr>
+<tr id='f-AGT-19'><td><code>AGT-19</code></td><td>验收即心跳</td><td><code>completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass</code><details><summary>人话</summary>做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。</details></td><td><code>si:bd5bd3c14</code></td><td>✓ M-178</td><td>✓ C-AGT-19-a、C-AGT-19-b、C-AGT-19-c</td><td>←<a class=backref href="#m-M-178">M-178</a></td></tr>
+<tr id='f-AGT-20'><td><code>AGT-20</code></td><td>失败留证</td><td><code>wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))</code><details><summary>人话</summary>验收不过的批次，账上必留哪条命令、什么输出，只存引用。</details></td><td><code>si:076179b25</code></td><td>✓ M-179</td><td>✓ C-AGT-20-a、C-AGT-20-b、C-AGT-20-c</td><td>←<a class=backref href="#m-M-179">M-179</a></td></tr>
 </table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
@@ -392,6 +396,10 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-173'><td><code>M-173</code></td><td>回收只删无引用的块，而且每删一块都要留下地址、字节数、原因、查过的引用数四格账。</td><td>—</td><td class=ok>derived</td><td><a href="#f-BLOB-04"><code>BLOB-04</code></a></td><td class=muted>出处：批 66（BLOB-04 回收可审）；设备面 collect()／gc_log，见证 py/witness/BLOB-04.toml。</td></tr>
 <tr id='m-M-174'><td><code>M-174</code></td><td>物件库的每次写入都必须先经过 blobstore，没有第二条旁路。</td><td>—</td><td class=ok>derived</td><td><a href="#f-BLOB-05"><code>BLOB-05</code></a></td><td class=muted>出处：批 66（BLOB-05 单一写径）；artifacts.put 先 blobstore.put 再镜像，见证 py/witness/BLOB-05.toml。</td></tr>
 <tr id='m-M-175'><td><code>M-175</code></td><td>装配单上以内联方式装入的小节，只要其种类已在渲染策略中声明，正文就必须逐字出现在最终载荷里；种类未声明即拒绝整次渲染，不许静默丢弃。</td><td>上下文、小节、指针、载荷指纹</td><td class=ok>derived</td><td><a href="#f-CTX-22"><code>CTX-22</code></a></td><td class=muted>出处：批 69 立法（CTX-22 装配即送达）；两次同形事故＝批 17 locator／批 67 memory 装配单有而 payload 无，批 68 修渲染，批 69 入册；失败关闭在 runtime/sihruntime/renderpolicy.py 与 providers._policy_head；见证 py/witness/CTX-22.toml。</td></tr>
+<tr id='m-M-176'><td><code>M-176</code></td><td>开工吃的必须是认准态意图假设的验收包线封口快照：来源假设在认准态、验收包线非空、每条验收命令带来源标记、快照已封口。</td><td>工单、意图、验收</td><td class=ok>derived</td><td><a href="#f-AGT-17"><code>AGT-17</code></a></td><td class=muted>出处：工单批立法面（分支 law/workorder-roundtable，2026-11-10）；语义来历＝INT-02 覆盖缺失不确认＋INT-18 包线收纳（法源 intent.toml 随裁定 intent-dock-1 入册）；包线快照五格与来源标记闭集住 core/law/workorder-policy.toml；见证 py/witness/AGT-17.toml。</td></tr>
+<tr id='m-M-177'><td><code>M-177</code></td><td>工单封口即冻结：跑批全程工单快照哈希必须等于封口哈希，对不上即作废。</td><td>工单</td><td class=ok>derived</td><td><a href="#f-AGT-18"><code>AGT-18</code></a></td><td class=muted>出处：工单批立法面；词项面一律 wo. 前缀（sealed 已被 AGT-15 铭牌面用，避撞）；封口哈希冻结锚与作废事件（workorder.voided）住 core/law/workorder-policy.toml；见证 py/witness/AGT-18.toml。</td></tr>
+<tr id='m-M-178'><td><code>M-178</code></td><td>会话做完的唯一有效说法是工单包线里的验收命令对交付物判过；干活方自报完成不算数。</td><td>工单、验收</td><td class=ok>derived</td><td><a href="#f-AGT-19"><code>AGT-19</code></a></td><td class=muted>出处：工单批立法面；语义来历＝EVI 册 EVI-02 生产者不得自证（evidence.toml 随裁定 iron-bird-laws 入册）＋首飞 GRA-14 先例（没有已签核包不许提交——自报完成不算数的既有执法面）；判值三值口径照 EVI-01；见证 py/witness/AGT-19.toml。</td></tr>
+<tr id='m-M-179'><td><code>M-179</code></td><td>验收不过的批次，账上必留一条事件引用，记下哪条命令、什么输出；只存引用不存正文。</td><td>工单、验收</td><td class=ok>derived</td><td><a href="#f-AGT-20"><code>AGT-20</code></a></td><td class=muted>出处：工单批立法面；语义来历＝EVI 册 EVI-03 状态只存引用＋AGT-03 每步必入账的留证先例；事件面（batch.judged，verdict 三值）住 core/law/workorder-policy.toml；见证 py/witness/AGT-20.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

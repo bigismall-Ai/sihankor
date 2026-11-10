@@ -1,4 +1,4 @@
-<!-- source: ledger@334f9d9e0cc4d5aa -->
+<!-- source: ledger@674a7e54975cf2ea -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -16,6 +16,10 @@
 - AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
 - AGT-15｜执行面自述｜alpha_normalized｜`(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))`｜人话：每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。｜公理：AX-HASH、AX-APPEND｜回指：←M-168
 - AGT-16｜纪元分表｜alpha_normalized｜`epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))`｜人话：改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。｜公理：AX-HASH｜回指：←M-169
+- AGT-17｜工单闭集｜alpha_normalized｜`start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))`｜人话：没认准不许开工，包线非空、每条验收标来源、已封口。｜公理：AX-CANON-SUBSET｜回指：←M-176
+- AGT-18｜封口即冻结｜alpha_normalized｜`∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))`｜人话：跑的过程考题一个字不能变，对不上即作废。｜公理：AX-HASH｜回指：←M-177
+- AGT-19｜验收即心跳｜alpha_normalized｜`completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass`｜人话：做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。｜公理：AX-HASH｜回指：←M-178
+- AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147

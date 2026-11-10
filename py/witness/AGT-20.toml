@@ -1,0 +1,93 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-20-a"
+fact = "AGT-20"
+expected = true
+note = "批次 b1 验收不过，账上有事件 e1 指着（b1, c1, 输出）：三格都对上号。"
+[case.assign]
+b = "b1"
+c = "c1"
+L = "L1"
+[case.domains]
+e = ["e1", "e2"]
+[[case.fn]]
+name = "wo.failed"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "refs"
+args = ["L1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "rec"
+args = ["e1"]
+value = ["b1", "c1", "out1"]
+[[case.fn]]
+name = "rec"
+args = ["e2"]
+value = ["zz"]
+[[case.fn]]
+name = "output"
+args = ["b1"]
+value = "out1"
+
+[[case]]
+id = "C-AGT-20-b"
+fact = "AGT-20"
+expected = false
+note = "负例：账上有事件但记的不是这批这条命令的输出——留证落空。"
+[case.assign]
+b = "b1"
+c = "c1"
+L = "L1"
+[case.domains]
+e = ["e1", "e2"]
+[[case.fn]]
+name = "wo.failed"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "refs"
+args = ["L1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "rec"
+args = ["e1"]
+value = ["b1", "c9", "out1"]
+[[case.fn]]
+name = "rec"
+args = ["e2"]
+value = ["b1", "c1", "out9"]
+[[case.fn]]
+name = "output"
+args = ["b1"]
+value = "out1"
+
+[[case]]
+id = "C-AGT-20-c"
+fact = "AGT-20"
+expected = true
+note = "批次没失败则无留证义务：wo.failed 为假，整条真。"
+[case.assign]
+b = "b2"
+c = "c1"
+L = "L1"
+[case.domains]
+e = ["e1"]
+[[case.fn]]
+name = "wo.failed"
+args = ["b2"]
+value = false
+[[case.fn]]
+name = "refs"
+args = ["L1"]
+value = ["e1"]
+[[case.fn]]
+name = "rec"
+args = ["e1"]
+value = ["zz"]
+[[case.fn]]
+name = "output"
+args = ["b2"]
+value = "out2"

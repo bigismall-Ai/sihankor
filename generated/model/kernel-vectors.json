@@ -3135,6 +3135,74 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "start(s) → (∃ q0 . ((((wo(s) = wo.snap(intent.envelope(q0))) ∧ (intent.state(q0) = intent.C)) ∧ (∃ q1 . q1 ∈ wo.accept(q0))) ∧ (∀ q2 . (q2 ∈ wo.accept(q0)) → wo.provenance(q2))) ∧ wo.sealed(wo(s)))",
+   "canon_free": "start(qfv0) → (∃ q0 . ((((wo(qfv0) = wo.snap(intent.envelope(q0))) ∧ (intent.state(q0) = qfv1)) ∧ (∃ q1 . q1 ∈ wo.accept(q0))) ∧ (∀ q2 . (q2 ∈ wo.accept(q0)) → wo.provenance(q2))) ∧ wo.sealed(wo(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "start(s) → (∃ q0 . ((((wo(s) = wo.snap(intent.envelope(q0))) ∧ (intent.state(q0) = intent.C)) ∧ (∃ q1 . q1 ∈ wo.accept(q0))) ∧ (∀ q2 . (q2 ∈ wo.accept(q0)) → wo.provenance(q2))) ∧ wo.sealed(wo(s)))|7718a555916453cb|si:32f25131e9c50ae9|si:c66d051f33f07d0f",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-02",
+    "INT-18"
+   ],
+   "expression": "start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))",
+   "fact_id": "AGT-17",
+   "identity": "si:aa1e3b783ee0e630",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "∀ q0 . (q0 ∈ wo.batches(s)) → (wo.hash(wo(s)) = wo.sealed_hash(open(s)))",
+   "canon_free": "∀ q0 . (q0 ∈ wo.batches(qfv0)) → (wo.hash(wo(qfv0)) = wo.sealed_hash(open(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (q0 ∈ wo.batches(s)) → (wo.hash(wo(s)) = wo.sealed_hash(open(s)))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))",
+   "fact_id": "AGT-18",
+   "identity": "si:3807022acd2b6c43",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "completed(s) → (∃ q0 . (q0 ∈ wo.accept(wo(s))) ∧ (ev(q0, deliverable(s)) = pass))",
+   "canon_free": "completed(qfv0) → (∃ q0 . (q0 ∈ wo.accept(wo(qfv0))) ∧ (ev(q0, deliverable(qfv0)) = qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "completed(s) → (∃ q0 . (q0 ∈ wo.accept(wo(s))) ∧ (ev(q0, deliverable(s)) = pass))|4779a0459396e810|si:f038d87ed2b70faa",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "EVI-02"
+   ],
+   "expression": "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass",
+   "fact_id": "AGT-19",
+   "identity": "si:bd5bd3c14f1893be",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "wo.failed(b) → (∃ q0 . (q0 ∈ refs(L)) ∧ (rec(q0) = (b, c, output(b))))",
+   "canon_free": "wo.failed(qfv0) → (∃ q0 . (q0 ∈ refs(qfv1)) ∧ (rec(q0) = (qfv0, qfv2, output(qfv0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "wo.failed(b) → (∃ q0 . (q0 ∈ refs(L)) ∧ (rec(q0) = (b, c, output(b))))|5252bdfd5ae48665|si:aa06907d69dc8521",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "EVI-03"
+   ],
+   "expression": "wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))",
+   "fact_id": "AGT-20",
+   "identity": "si:076179b25338449c",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -5622,7 +5690,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 166,
+  "formulas": 170,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

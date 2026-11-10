@@ -116,3 +116,34 @@ semantic_label = "纪元分表"
 expression = "epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))"
 gloss = "改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。"
 axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-17"
+semantic_label = "工单闭集"
+expression = "start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))"
+gloss = "没认准不许开工，包线非空、每条验收标来源、已封口。"
+derived_from = ["INT-02", "INT-18"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-18"
+semantic_label = "封口即冻结"
+expression = "∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))"
+gloss = "跑的过程考题一个字不能变，对不上即作废。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-19"
+semantic_label = "验收即心跳"
+expression = "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass"
+gloss = "做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。"
+derived_from = ["EVI-02"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "AGT-20"
+semantic_label = "失败留证"
+expression = "wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))"
+gloss = "验收不过的批次，账上必留哪条命令、什么输出，只存引用。"
+derived_from = ["EVI-03"]
+axiom_context = ["AX-HASH", "AX-APPEND"]

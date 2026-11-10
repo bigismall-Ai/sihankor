@@ -1,0 +1,102 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-19-a"
+fact = "AGT-19"
+expected = true
+note = "宣称做完，包线里验收 c1 对交付物判过：成立。"
+[case.assign]
+s = "s1"
+pass = "pass"
+[case.domains]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "completed"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "wo.accept"
+args = ["wo1"]
+value = ["c1", "c2"]
+[[case.fn]]
+name = "deliverable"
+args = ["s1"]
+value = "dv1"
+[[case.fn]]
+name = "ev"
+args = ["c1", "dv1"]
+value = "pass"
+[[case.fn]]
+name = "ev"
+args = ["c2", "dv1"]
+value = "fail"
+
+[[case]]
+id = "C-AGT-19-b"
+fact = "AGT-19"
+expected = false
+note = "负例：两条验收全判不过却宣称做完——自报不算完成。"
+[case.assign]
+s = "s1"
+pass = "pass"
+[case.domains]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "completed"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+[[case.fn]]
+name = "wo.accept"
+args = ["wo1"]
+value = ["c1", "c2"]
+[[case.fn]]
+name = "deliverable"
+args = ["s1"]
+value = "dv1"
+[[case.fn]]
+name = "ev"
+args = ["c1", "dv1"]
+value = "fail"
+[[case.fn]]
+name = "ev"
+args = ["c2", "dv1"]
+value = "fail"
+
+[[case]]
+id = "C-AGT-19-c"
+fact = "AGT-19"
+expected = true
+note = "没宣称做完则无义务：completed 为假，验收全不过也不违例。"
+[case.assign]
+s = "s2"
+pass = "pass"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "completed"
+args = ["s2"]
+value = false
+[[case.fn]]
+name = "wo"
+args = ["s2"]
+value = "wo2"
+[[case.fn]]
+name = "wo.accept"
+args = ["wo2"]
+value = ["c1"]
+[[case.fn]]
+name = "deliverable"
+args = ["s2"]
+value = "dv2"
+[[case.fn]]
+name = "ev"
+args = ["c1", "dv2"]
+value = "fail"

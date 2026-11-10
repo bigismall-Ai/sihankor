@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 15 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 19 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,12 +15,13 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 5 处（逐条注释在公理上方）：
+  本册改写/降级 6 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-15：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 -/
 
 set_option autoImplicit false
@@ -41,6 +42,7 @@ axiom canon : U → U
 axiom charter : U → U
 axiom child : U → U → Prop
 axiom committed : U → Prop
+axiom completed : U → Prop
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
 axiom ctx_version : U → U → U
@@ -48,18 +50,26 @@ axiom declared : U → Prop
 axiom declared_effect : U → U
 axiom declared_risk : U → U
 axiom delegate : U → U → Prop
+axiom deliverable : U → U
 axiom effect : U → Prop
 axiom epoch : U → U
+axiom ev : U → U → U
 axiom hash : U → U
+axiom intent.C : U
+axiom intent.envelope : U → U
+axiom intent.state : U → U
 axiom invoked : U → U → Prop
 axiom lock : U → U
 axiom max_turns : U → U
+axiom u_open : U → U  -- 原 open
+axiom output : U → U
 axiom plate_at : U → U → U
 axiom plate_sha : U → U
 axiom plate_table : U → U
 axiom push_tool : U → Prop
 axiom rec : U → U
 axiom ref : U → U
+axiom refs : U → U
 axiom report : U → U
 axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
@@ -76,6 +86,15 @@ axiom tools : U → U
 axiom tree : U → U
 axiom turn : U → U → Prop
 axiom turns : U → U
+axiom wo : U → U
+axiom wo.accept : U → U
+axiom wo.batches : U → U
+axiom wo.failed : U → Prop
+axiom wo.hash : U → U
+axiom wo.provenance : U → Prop
+axiom wo.sealed : U → Prop
+axiom wo.sealed_hash : U → U
+axiom wo.snap : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -154,3 +173,25 @@ axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (decl
 --   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_16 (s s1 s2 : U) : (And (And (Eq (epoch s) (hash (canon (plate_table s)))) (Eq (hash (canon (lock (epoch s)))) (epoch s))) ((Ne (epoch s1) (epoch s2)) → (Not (summed (report s1) (report s2)))))
+
+-- [AGT-17] 工单闭集
+--   原文：start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_17 (s : U) : ((start s) → (∃ h : U, (And (And (And (And (Eq (wo s) (wo.snap (intent.envelope h))) (Eq (intent.state h) intent.C)) (∃ k : U, (Mem k (wo.accept h)))) (∀ c : U, ((Mem c (wo.accept h)) → (wo.provenance c)))) (wo.sealed (wo s)))))
+
+-- [AGT-18] 封口即冻结
+--   原文：∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))
+--   注：`open` 是 Lean 先占名，译作 `u_open`
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_18 (s : U) : (∀ b : U, ((Mem b (wo.batches s)) → (Eq (wo.hash (wo s)) (wo.sealed_hash (u_open s)))))
+
+-- [AGT-19] 验收即心跳
+--   原文：completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_19 (s pass : U) : ((completed s) → (∃ c : U, (And (Mem c (wo.accept (wo s))) (Eq (ev c (deliverable s)) pass))))
+
+-- [AGT-20] 失败留证
+--   原文：wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))

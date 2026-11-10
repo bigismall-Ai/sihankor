@@ -1,0 +1,59 @@
+# 圆桌政策（roundtable-policy）——圆桌合议审的档位、席位发现、收口线与降级兜底；判据住本件。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希（含注释与空白），机器派生
+#   （roundtable.policy_version，前缀 rp:）；改一字即换版本：修订必须走裁定（[[superseded]]
+#   声明修订链，老版本签的事件与包按其签发时口径验——冻结闭集，不回溯追改）。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条（首版）。
+# 来历：工单批立法面草案（分支 law/workorder-roundtable，2026-11-10）——语义已由主编排
+#   定稿（用户已批）；词册锚「圆桌」（红蓝对抗＋机械计票的合议审）。人签立法与终签留给
+#   用户（签核包待签状态，本批不 sign）。
+# 授权链：人签裁定（待立；暂记 roundtable-law，裁定正文由 ruling 设备渲）→ 本件 →
+#   执法面（未落码——本批只立法面；消费者候办，落码时加载即验、失败关闭）。
+# 加载即验（失败关闭，消费者落码时执法）：档位越 [modes] 闭集即拒；xseat 档开审时多席位
+#   key 不全在场即拒（不许静默降单席）；gate_lines 缺任一线即拒；换档未起纪元即拒
+#   （旧账新账禁合并对表）。
+
+# 档位闭集——圆桌审只在两档里跑；换档＝换纪元（epoch 口径照 AGT-16：改档即换表，
+# 旧账新账审计分表，禁合并成一个数）。
+[modes]
+default = "singleseat"
+kinds = ["singleseat", "xseat"]
+# singleseat＝单席自审（缺省）：机械计票＋单席判读，应然类与贴边照 [fallback] 转人。
+# xseat＝跨源圆桌：多席位（不同底座）同题对抗；开审前提＝[seat_discovery] 解析出的
+#   多席位 key 全在场，缺席即不开（不许静默降单席冒充圆桌——fail-closed）。
+
+# 席位发现三级（key 不入仓：克隆者拿到不该是坏的）——解析序照 eye-policy [c7] 口径：
+#   先 env（SIH_SEAT_*），后本机暗格（seats.local.toml 的 [seat-models]），后政策缺省（空）。
+#   三级全空＝xseat 不可开（缺席如实记，不瘫 singleseat）。
+[seat_discovery]
+source_order = "ENV_then_local_then_policy"
+env_prefix = "SIH_SEAT_"
+local_plate = "seats.local.toml"      # 本机暗格（gitignore，不入仓）；段名 [seat-models]
+local_section = "seat-models"
+policy_default = ""                   # 政策缺省空＝不指名席位（D19 同精神）
+
+# 本机暗格缺省面（同 eye-policy [llm] 口径：默认空＝不配置；要用就在暗格或 env 显式填）。
+[seat-models]
+seats = []                            # 席位名→端点/模型的映射入暗格，政策面恒空
+
+# 收口线（数值照抄 facet m-gatesplit 批实测，不重拍）。
+[gate_lines]
+flip_tolerance = 0.20                 # 反转容差：改问法读数摆动超过它＝结论不稳
+unsure_redline = 0.34                 # 不确定红线： unsure 占比越线＝判读面失守
+edge_band = 0.10                      # 贴边带：落在线两侧这个带内＝贴边（照 [fallback] 转人）
+oos_to_human = 0.30                   # 超纲转人：超纲（out-of-scope）检出超三成＝整批转人
+note = "出处：facet m-gatesplit 批实测、终签 b4c6bf4c、judge/docs/contract.md；oos_to_human 同源另线。"
+
+# 降级兜底——singleseat 档下（无跨源对抗）三类一律转人，不许机器自断：
+[fallback]
+to_human = [
+  "normative_full",                   # 应然类命题全量转人（无对抗席兜底，机器不独断应然）
+  "edge_band",                        # 贴边转人（读数落在 gate_lines.edge_band 带内）
+  "out_of_scope",                     # 超纲转人（检出超纲照 oos_to_human 线整批转人）
+]
+monitor = "转人率按档分表监控（singleseat／xseat 各记各的数，换档分表照 [modes] 禁合并）"
+
+# 圆桌审定义——靶与判定与终签。
+[roundtable]
+target = "signoff-packet"             # 靶＝签核包（generated/model/signoff-packets/ 的包面）
+verdicts = "gate_lines"               # 判定三态照 [gate_lines] 收口线（贴边/超线/过线）
+final_sign = "human"                  # 终签恒人签——facet 冒签实测在案（机器终签不可收敛），不设机器终签档

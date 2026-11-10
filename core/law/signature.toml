@@ -3559,3 +3559,147 @@ role = "primitive"
 type = ""
 term = ""
 note = "本轮对代理 a 的小节 s 的渲染被拒（二元：代理、小节）；失败关闭的落点，被拒即不产出载荷。"
+
+# —— 工单族（wo. 前缀避撞 AGT-15 铭牌面 sealed；AGT-17~20 批）——
+[[symbol]]
+name = "wo"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "workorder"
+note = "开工所吃的工单快照（一元：会话）；即认准态意图假设的验收包线封口快照。"
+
+[[symbol]]
+name = "wo.snap"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "workorder"
+note = "把意图假设的验收包线定格成工单快照（一元：包线）。"
+
+[[symbol]]
+name = "wo.accept"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "acceptance"
+note = "工单包线里的验收命令集（一元：包线或工单快照）；成员须逐条带来源标记。"
+
+[[symbol]]
+name = "wo.provenance"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该验收命令带来源标记（user／compiled／llm-proposed:human-confirmed，闭集住 workorder-policy）。"
+
+[[symbol]]
+name = "wo.sealed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "工单快照已封口（词项面带 wo. 前缀，与 AGT-15 铭牌面 sealed 不同名不同义）。"
+
+[[symbol]]
+name = "wo.hash"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "工单快照的内容哈希（一元：工单快照）；封口后重算须仍等于封口哈希。"
+
+[[symbol]]
+name = "wo.sealed_hash"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "封口事件留下的工单哈希（一元：开工事件）；冻结锚，对不上即作废。"
+
+[[symbol]]
+name = "wo.batches"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该会话在工单下跑出的批次集（一元：会话）。"
+
+[[symbol]]
+name = "wo.failed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该批次验收未过（一元：批次）。"
+
+[[symbol]]
+name = "open"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话的开工事件（一元：会话）；封口哈希记在该事件上。"
+
+[[symbol]]
+name = "completed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话宣称做完（一元：会话）；唯一有效说法是包线验收判过（AGT-19），自报不算。"
+
+[[symbol]]
+name = "deliverable"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话的交付物（一元：会话）；验收命令在该物上判值。"
+
+[[symbol]]
+name = "output"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "批次的输出（一元：批次）；验收不过时随事件引用入账（只存引用，不存正文）。"
