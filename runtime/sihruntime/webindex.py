@@ -67,6 +67,7 @@ MAX_PAGE_BYTES = 2 * 1024 * 1024
 DEFAULT_MAX_PAGES = 200
 DEFAULT_DEPTH = 2
 DEFAULT_REVISIT_DAYS = 7.0
+DEFAULT_SITEMAP_MAX_ENTRIES = 5000
 DEFAULT_HALF_LIFE_DAYS = 30.0
 DEFAULT_TITLE_BOOST = 0.5
 DEFAULT_TRUST_BOOST = 0.2
@@ -1830,31 +1831,82 @@ def _decode_sitemap(body: bytes, locator: str) -> str:
     return body.decode("utf-8", errors="replace")
 
 
-def _sitemap_urls(locator: str, max_urls: int = 1000) -> list[str]:
+def _sitemap_entries(text: str) -> list[tuple[str, str, object]]:
+    """解析 sitemap：返回 `[(kind, loc, lastmod_dt|None)]`。
+
+    kind 为 `url`（正文页）或 `sitemap`（子图）。没有 `<lastmod>` 的条目
+    返回 None；排序时排在 dated 条目之后（保持原顺序）。
+    """
+    entries: list[tuple[str, str, object]] = []
+    seen: set[tuple[str, str]] = set()
+    for kind, body in re.findall(
+            r"<(url|sitemap)\b[^>]*>(.*?)</\1>", text, re.S | re.I):
+        kinds = kind.lower()
+        loc_match = re.search(r"<loc>\s*(.*?)\s*</loc>", body, re.S | re.I)
+        if not loc_match:
+            continue
+        loc = html.unescape(loc_match.group(1).strip())
+        if not loc:
+            continue
+        when = None
+        lastmod = re.search(r"<lastmod>\s*(.*?)\s*</lastmod>",
+                            body, re.S | re.I)
+        if lastmod:
+            when = _parse_time(html.unescape(lastmod.group(1).strip()))
+        key = (kinds, loc)
+        if key in seen:
+            continue
+        seen.add(key)
+        entries.append((kinds, loc, when))
+    if entries:
+        return entries
+    # 兼容极简 sitemap：只有 <loc>，没有 <url> 包裹。
+    return [("url", html.unescape(item.strip()), None)
+            for item in re.findall(r"<loc>\s*(.*?)\s*</loc>", text, re.S)]
+
+
+def _sitemap_sort(entries: list[tuple]):
+    """lastmod 倒序；无 lastmod 的条目保持原顺序排在后面。"""
+    dated = [item for item in entries if item[-1] is not None]
+    undated = [item for item in entries if item[-1] is None]
+    dated.sort(key=lambda item: item[-1], reverse=True)
+    return dated + undated
+
+
+def _sitemap_urls(locator: str, max_urls: int = 5000, *,
+                  include: re.Pattern | None = None,
+                  exclude: re.Pattern | None = None,
+                  max_children: int = 10) -> list[str]:
+    """展开 sitemap：先过滤（include/exclude），再按 lastmod 倒序截断。"""
     resp = _fetch(locator)
     if resp["status"] != 200:
         raise WebIndexError(f"sitemap 抓取失败 HTTP {resp['status']}：{locator}")
     text = _decode_sitemap(resp["body"], locator)
-    locs = [html.unescape(item.strip())
-            for item in re.findall(r"<loc>\s*(.*?)\s*</loc>", text, re.S)]
-    urls: list[str] = []
-    nested: list[str] = []
-    for item in locs:
-        low = item.lower().split("?", 1)[0]
-        if low.endswith(".xml") or low.endswith(".xml.gz"):
-            nested.append(item)
-        else:
-            urls.append(item)
-    for child in nested[:10]:
+    entries = _sitemap_entries(text)
+    pages = [(loc, when) for kind, loc, when in entries if kind == "url"]
+    nested = [(loc, when) for kind, loc, when in entries if kind == "sitemap"]
+    for child, _when in _sitemap_sort(nested)[:max_children]:
         resp = _fetch(child)
         if resp["status"] != 200:
             continue
         child_text = _decode_sitemap(resp["body"], child)
-        urls.extend(html.unescape(item.strip()) for item in
-                    re.findall(r"<loc>\s*(.*?)\s*</loc>", child_text, re.S))
+        pages.extend((loc, when) for kind, loc, when in
+                     _sitemap_entries(child_text) if kind == "url")
+    urls: list[str] = []
+    seen: set[str] = set()
+    for loc, _when in _sitemap_sort(pages):
+        norm = normalize_url(loc)
+        if not norm or norm in seen:
+            continue
+        if include is not None and not include.search(norm):
+            continue
+        if exclude is not None and exclude.search(norm):
+            continue
+        seen.add(norm)
+        urls.append(norm)
         if len(urls) >= max_urls:
             break
-    return [item for item in (normalize_url(u) for u in urls) if item][:max_urls]
+    return urls
 
 
 def _crawl_dir_files(source, root: Path) -> list[Path]:
@@ -2105,8 +2157,17 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
                     continue
                 if kind == "sitemap":
                     try:
-                        seeds = _sitemap_urls(locator)
-                    except WebIndexError as exc:
+                        include_re = (re.compile(source["include"])
+                                      if source["include"] else None)
+                        exclude_re = (re.compile(source["exclude"])
+                                      if source["exclude"] else None)
+                        max_entries = (leaf.sitemap["max_entries"]
+                                       if leaf is not None else
+                                       DEFAULT_SITEMAP_MAX_ENTRIES)
+                        seeds = _sitemap_urls(
+                            locator, max_entries,
+                            include=include_re, exclude=exclude_re)
+                    except (WebIndexError, re.error) as exc:
                         # 单个源失败不许整次 crawl 崩掉（SPEC §6.3）
                         crawler.errors += 1
                         failures.append({"source_id": sid,
@@ -2371,10 +2432,13 @@ def _trust_hit(domain: str, trust) -> bool:
 
 
 def _rank_config(rank: dict | None) -> dict:
-    """包级排序参数 → 运行时配置；无包时用默认＋`SIH_WEBINDEX_TRUST`。"""
+    """包级排序参数 → 运行时配置；无包时用默认＋`SIH_WEBINDEX_TRUST`。
+
+    批 75：`title_penalty` 为可选的标题降权规则；数据缺省为空（不惩罚）。
+    """
     cfg = {"half_life_days": DEFAULT_HALF_LIFE_DAYS,
            "trust": [], "title_boost": DEFAULT_TITLE_BOOST,
-           "trust_boost": DEFAULT_TRUST_BOOST}
+           "trust_boost": DEFAULT_TRUST_BOOST, "title_penalty": None}
     if rank:
         try:
             value = float(rank.get("half_life_days", cfg["half_life_days"]))
@@ -2396,9 +2460,36 @@ def _rank_config(rank: dict | None) -> dict:
             pass
         cfg["trust"] = [str(item).strip().lower()
                         for item in (rank.get("trust") or []) if str(item).strip()]
+        cfg["title_penalty"] = _compile_title_penalty(
+            rank.get("title_penalty"))
     else:
         cfg["trust"] = sorted(_trusted())
     return cfg
+
+
+def _compile_title_penalty(raw) -> tuple[re.Pattern, float] | None:
+    """把 `title_penalty` 数据（字符串或 {pattern, factor}）编译成规则。"""
+    if raw in (None, "", {}):
+        return None
+    if isinstance(raw, str):
+        pattern, factor = raw, 0.6
+    elif isinstance(raw, dict):
+        pattern = str(raw.get("pattern") or "")
+        try:
+            factor = float(raw.get("factor", 0.6))
+        except (TypeError, ValueError) as exc:
+            raise WebIndexError(f"title_penalty.factor 必须是数字：{raw!r}") from exc
+    else:
+        raise WebIndexError(
+            f"title_penalty 必须是字符串或 {{pattern, factor}}：{raw!r}")
+    if not pattern.strip():
+        return None
+    if not 0.0 <= factor <= 1.0:
+        raise WebIndexError(f"title_penalty.factor 必须在 0..1：{factor}")
+    try:
+        return re.compile(pattern, re.I), factor
+    except re.error as exc:
+        raise WebIndexError(f"title_penalty.pattern 非法正则：{exc}") from exc
 
 
 def _snippet(body: str, query: str, width: int = 240) -> str:
@@ -2430,6 +2521,8 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
 
         score = bm25_norm + 1.0*coverage + title_boost*title_hit
                 + trust_boost*trust_hit + 1.0*freshness
+        # 批 75：标题命中 title_penalty.pattern 时整分 × factor（数据配置，默认不惩罚）。
+        title_penalty = 1.0（未配置）／factor（命中）
 
     标识符加权（查询侧 ×3）通过 `coverage`／`title_hit` 生效；停用词权重 0，
     只从 MATCH 式里去掉，不改原 query 字符串。
@@ -2508,6 +2601,11 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
                  + float(cfg["title_boost"]) * title_hit
                  + (float(cfg["trust_boost"]) if trust_hit else 0.0)
                  + fresh)
+        penalty = 1.0
+        rule = cfg.get("title_penalty")
+        if rule is not None and rule[0].search(str(row["title"] or "")):
+            penalty = float(rule[1])
+            score *= penalty
         item = {
             "title": row["title"],
             "url": row["url"],
@@ -2515,6 +2613,7 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
             # 12 位：跨包 z 归一看卷内相对差；4 位会把 bm25 的微小差值抹平
             # （FTS5 的 bm25 在卷内常在 1e-6 量级），抹平后 σ≈0 → 假 no_stats。
             "score": round(score, 12),
+            "title_penalty": round(penalty, 6),
             "bm25_norm": round(bm25_norm, 6),
             "coverage": round(coverage, 6),
             "title_hit": round(title_hit, 6),

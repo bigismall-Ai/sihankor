@@ -84,8 +84,8 @@ LEGACY_LEAF_FIELDS = {
 BUNDLE_FIELDS = ("schema_version", "kind", "name", "description", "includes",
                  "index", "merge", "tools", "tasks", "gates")
 SOURCE_FIELDS = ("schema_version", "kind", "name", "description", "language",
-                 "license", "seeds", "crawl", "fetch", "health", "rank",
-                 "rights", "refresh")
+                 "license", "seeds", "crawl", "sitemap", "fetch", "health",
+                 "rank", "rights", "refresh")
 SOURCE_RIGHTS_FIELDS = ("import_only_hosts",)
 USE_FIELDS = ("source", "weight", "half_life_days", "filter")
 FETCH_FIELDS = ("timeout_s", "retries", "backoff_s", "respect_retry_after",
@@ -98,8 +98,6 @@ CRAWL_FIELDS = ("max_pages", "max_depth", "per_domain_delay_s",
                 "per_source_max_pages")
 RANK_FIELDS = ("half_life_days", "trust", "title_boost", "length_penalty",
                "trust_boost")
-#: 源内只声明可信域；半衰期/权重属于行业订阅（uses[]）。
-SOURCE_RANK_FIELDS = ("trust",)
 #: 批 70：源刷新策略（按类型写进各 source.toml：文档 7 天／法规 30 天／新闻 1 天）。
 REFRESH_FIELDS = ("ttl_days", "check_mode", "sample_rate",
                   "requires_confirmation")
@@ -126,7 +124,13 @@ CRAWL_DEFAULTS = {"max_pages": 200, "max_depth": 2,
 RANK_DEFAULTS = {"half_life_days": 30, "trust": [],
                  "title_boost": 0.5, "length_penalty": 0.0,
                  "trust_boost": 0.2}
-SOURCE_RANK_DEFAULTS = {"trust": []}
+#: 源内只声明可信域与标题权重／降权；半衰期/权重属于行业订阅（uses[]）。
+SOURCE_RANK_FIELDS = ("trust", "title_penalty", "title_boost")
+SOURCE_RANK_DEFAULTS = {"trust": [], "title_penalty": None,
+                        "title_boost": None}
+#: sitemap 展开上限（批 75）：先按 include/exclude 过滤，再按 lastmod 倒序截断。
+SITEMAP_FIELDS = ("max_entries",)
+SITEMAP_DEFAULTS = {"max_entries": 5000}
 #: fetch／health 本批只定义与校验；运行时行为留批 58（失败关闭，不许静默忽略）。
 FETCH_DEFAULTS = {"timeout_s": 15, "retries": 2, "backoff_s": 1.0,
                   "respect_retry_after": True,
@@ -322,6 +326,7 @@ class Source:
     license: str = ""
     seeds: list[Seed] = field(default_factory=list)
     crawl: dict = field(default_factory=lambda: dict(CRAWL_DEFAULTS))
+    sitemap: dict = field(default_factory=lambda: dict(SITEMAP_DEFAULTS))
     fetch: dict = field(default_factory=lambda: dict(FETCH_DEFAULTS))
     health: dict = field(default_factory=lambda: dict(HEALTH_DEFAULTS))
     rank: dict = field(default_factory=lambda: dict(SOURCE_RANK_DEFAULTS))
@@ -580,6 +585,20 @@ def _load_crawl(data: dict, file: Path) -> dict:
         out["per_source_max_pages"] = _int(
             raw["per_source_max_pages"], f"{where}.per_source_max_pages", 1,
             10000)
+    return out
+
+
+def _load_sitemap(data: dict, file: Path) -> dict:
+    """sitemap 展开上限；缺省 5000。"""
+    where = f"{file}.sitemap"
+    raw = data.get("sitemap", {})
+    if not isinstance(raw, dict):
+        _fail("bad_type", where, "必须是表")
+    _fields(raw, where, SITEMAP_FIELDS)
+    out = dict(SITEMAP_DEFAULTS)
+    if "max_entries" in raw:
+        out["max_entries"] = _int(raw["max_entries"],
+                                  f"{where}.max_entries", 1, 200000)
     return out
 
 
@@ -877,6 +896,33 @@ def _load_rights(data: dict, file: Path, version: int) -> dict:
     return out
 
 
+def _load_title_penalty(raw, where: str):
+    """标题降权规则：字符串（默认 factor=0.6）或 {pattern, factor} 表。
+
+    返回 `None` 表示不惩罚。正则先编译，坏正则失败关闭。
+    """
+    if raw is None:
+        return None
+    factor = 0.6
+    if isinstance(raw, str):
+        pattern = raw
+    elif isinstance(raw, dict):
+        _fields(raw, where, ("pattern", "factor"))
+        pattern = _string(_required(raw, where, "pattern"),
+                          f"{where}.pattern")
+        if "factor" in raw:
+            factor = _number(raw["factor"], f"{where}.factor", 0.0, 1.0)
+    else:
+        _fail("bad_type", where, "title_penalty 必须是字符串或表")
+    if not pattern.strip():
+        return None
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        _fail("bad_regex", f"{where}.pattern", f"非法正则：{exc}")
+    return {"pattern": pattern, "factor": float(factor)}
+
+
 def _load_source_rank(data: dict, file: Path) -> dict:
     where = f"{file}.rank"
     raw = data.get("rank", {})
@@ -895,6 +941,12 @@ def _load_source_rank(data: dict, file: Path) -> dict:
                       f"重复主机名（{host}）")
             seen.append(host)
         out["trust"] = seen
+    if "title_penalty" in raw:
+        out["title_penalty"] = _load_title_penalty(
+            raw["title_penalty"], f"{where}.title_penalty")
+    if "title_boost" in raw:
+        out["title_boost"] = _number(raw["title_boost"],
+                                     f"{where}.title_boost", 0.0, 5.0)
     return out
 
 
@@ -1051,6 +1103,7 @@ def load_source(name: str, root=None, *, stack: tuple[str, ...] = ()) -> Source:
         _fail("bad_fetch", f"{where}.license", "license ≤100 字符")
     seeds = _load_seeds(data, file, source_dir)
     crawl = _load_crawl(data, file)
+    sitemap = _load_sitemap(data, file)
     fetch = _load_fetch(data, file)
     health = _load_health(data, file)
     rank = _load_source_rank(data, file)
@@ -1058,8 +1111,8 @@ def load_source(name: str, root=None, *, stack: tuple[str, ...] = ()) -> Source:
     refresh = _load_refresh(data, file)
     return Source(name=got, path=source_dir, path_id=path_id, kind=kind,
                   description=description, language=language, license=license_,
-                  seeds=seeds, crawl=crawl, fetch=fetch, health=health,
-                  rank=rank, rights=rights, refresh=refresh,
+                  seeds=seeds, crawl=crawl, sitemap=sitemap, fetch=fetch,
+                  health=health, rank=rank, rights=rights, refresh=refresh,
                   schema_version=version)
 
 
@@ -1518,7 +1571,10 @@ def _source_rows(source: Source, query: str, k: int, lang: str | None,
             or meta.get("score_kind") != source.score_kind):
         return [], "meta_mismatch", str(meta.get("score_kind") or "")
     rank = {"half_life_days": half_life_days,
-            "trust": list(source.rank.get("trust") or [])}
+            "trust": list(source.rank.get("trust") or []),
+            "title_penalty": source.rank.get("title_penalty")}
+    if source.rank.get("title_boost") is not None:
+        rank["title_boost"] = source.rank["title_boost"]
     try:
         rows = webindex.local_search(query, k=k, path=volume, lang=lang,
                                      pack=source.name, rank=rank)
