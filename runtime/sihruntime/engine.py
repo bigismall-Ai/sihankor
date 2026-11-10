@@ -66,6 +66,22 @@ INCREMENT_KEEP_RATIO = 0.60
 # 只落一条 notice 告知「上一轮只执行了前 5 个」（方案 B：不做脚本执行）。
 MAX_CALLS_PER_TURN = 5
 
+
+def max_calls_per_turn() -> int:
+    """本轮生效的一轮多调用上限：默认 `MAX_CALLS_PER_TURN`（5）。
+
+    批 79：只为实验留一个开关——`SIH_MAX_TOOLCALLS=1` 即退回「一轮一个」。
+    不设／设坏／设小于 1 一律回默认 5（读环境，不缓存；单跑单进程无所谓）。
+    """
+    raw = os.environ.get("SIH_MAX_TOOLCALLS", "").strip()
+    if not raw:
+        return MAX_CALLS_PER_TURN
+    try:
+        value = int(raw)
+    except ValueError:
+        return MAX_CALLS_PER_TURN
+    return value if value >= 1 else MAX_CALLS_PER_TURN
+
 # 批 8B（CTX-20）：预检计划。`fix_bug`／`fix_bug_self` 一字不动——新链路只挂在
 # 新计划 id 上，旧臂的字节面不漂。计划若在 plan.toml 里另有定义，以数据件为准；
 # 这里只在缺席时补一件，保证「preflight → investigate」的开工序在代码面可跑。
@@ -1142,8 +1158,9 @@ class Engine:
         """
         actor = agent["id"]
         requested = len(calls)
-        kept = list(calls[:MAX_CALLS_PER_TURN])
-        dropped = list(calls[MAX_CALLS_PER_TURN:])
+        limit = max_calls_per_turn()
+        kept = list(calls[:limit])
+        dropped = list(calls[limit:])
         executed = rejected = skipped = 0
         deferred: list[dict] = []
         deferred_reason = ""
@@ -1248,7 +1265,7 @@ class Engine:
                               for row in dropped)
             parts.append(
                 f"上一轮一次请求了 {requested} 个工具调用，只执行了前 "
-                f"{MAX_CALLS_PER_TURN} 个；以下 {len(dropped)} 个被丢弃：{names}。"
+                f"{limit} 个；以下 {len(dropped)} 个被丢弃：{names}。"
                 "请下一轮按需重新发出。")
         if skipped_names:
             parts.append(
