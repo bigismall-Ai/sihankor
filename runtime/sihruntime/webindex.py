@@ -61,6 +61,7 @@ from pathlib import Path
 
 from .canon import sha16
 from . import blobstore as _blobs
+from . import termcodec as _termcodec
 
 MAX_PAGE_BYTES = 2 * 1024 * 1024
 DEFAULT_MAX_PAGES = 200
@@ -85,6 +86,17 @@ SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__"})
 #: 建卷时允许的分词器闭集（jieba 未实现，加载器会拒）。
 TOKENIZERS = ("unicode61", "trigram")
 
+#: 批 72：词表（termcodec）——建索引与查询共用同一份，版本不符／缺件即失败关闭。
+TERMS_LIMIT = 2000          # 统计生成时的词表上限
+TERMS_MIN_FREQ = 2          # 统计生成的最低词频
+TERMS_WIDTH = 3             # 标记 id 零填充宽度（`t007` 4 字符，trigram 可索引）
+TERMS_META_KEY = "terms_sha16"
+TERMS_PAYLOAD_KEY = "terms"
+TERMS_VERSION_KEY = "terms_version"
+TERMS_SOURCE_KEY = "terms_source"
+TERMS_STATS_KEY = "terms_stats"
+TERMS_FILE = "terms.toml"
+
 #: 英文停用词（只用于打分权重置 0，**不删原词、不改查询字符串**）。
 STOPWORDS_EN = frozenset("""
 a an the and or but with as of to in on at for from by is are was were be
@@ -108,6 +120,10 @@ _monotonic = time.monotonic
 
 class WebIndexError(Exception):
     """索引层错误（缺索引、SQLite 坏、源不存在等）。"""
+
+
+class TermsError(WebIndexError):
+    """词表错误：缺件／损坏／版本不符／摘要不符——一律失败关闭，不静默降级。"""
 
 
 _BASE_SCHEMA = """
@@ -158,6 +174,10 @@ CREATE TABLE IF NOT EXISTS doc_links (
   targets BLOB NOT NULL,
   seen_at TEXT NOT NULL,
   PRIMARY KEY(source_id, from_url)
+);
+CREATE TABLE IF NOT EXISTS doc_terms (
+  doc_id INTEGER PRIMARY KEY,
+  terms_sha16 TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS pack_meta (
   key TEXT PRIMARY KEY,
@@ -420,6 +440,234 @@ def _write_pack_meta(conn: sqlite3.Connection, pack: str, tokenizer: str,
         if rows.get(key) != value:
             conn.execute("INSERT OR REPLACE INTO pack_meta(key, value) "
                          "VALUES(?,?)", (key, value))
+
+
+# ---------------------------------------------------------------------------
+# 词表（批 72）：建索引与查询共用同一份 termcodec 词表
+# ---------------------------------------------------------------------------
+def _meta_rows(conn: sqlite3.Connection) -> dict:
+    """读 pack_meta；老卷没这张表＝空表（＝旧库，走老路径）。"""
+    try:
+        return {str(key): str(value) for key, value in
+                conn.execute("SELECT key, value FROM pack_meta").fetchall()}
+    except sqlite3.Error:
+        return {}
+
+
+def _terms_payload(vocab) -> tuple[str, str]:
+    """词表 → (canonical JSON 串, sha16)。同一份词表必得同一摘要。
+
+    批 72：额外把每个词面的小写形式登记成别名——查询侧统一小写后仍能命中
+    大写／驼峰标识符（FTS 的 unicode61 本来就大小写不敏感，这里补上同等能力）。
+    """
+    entries: list[list] = []
+    seen: set[str] = set()
+    for canonical, aliases in _termcodec.normalize_vocab(vocab):
+        canonical = str(canonical)
+        if not canonical or canonical in seen:
+            continue
+        seen.add(canonical)
+        extra: list[str] = []
+        for surface in [canonical] + [str(a) for a in aliases]:
+            for form in (surface, surface.lower()):
+                if form and form != canonical and form not in extra:
+                    extra.append(form)
+        entries.append([canonical, extra])
+    payload = json.dumps({"v": _termcodec.VERSION, "name": "webindex-terms",
+                          "terms": entries},
+                         ensure_ascii=False, sort_keys=True)
+    return payload, sha16(payload)
+
+
+def _parse_terms(payload: str, expected_sha: str, version) -> _termcodec.TermCodec:
+    """词表串 → 编码器；摘要／版本／结构任何一项不符都失败关闭。"""
+    if not payload:
+        raise TermsError("词表缺失：卷声明了 terms_sha16 但没存词表（失败关闭）")
+    if sha16(payload) != str(expected_sha or ""):
+        raise TermsError("词表损坏：terms 内容与 terms_sha16 不符（失败关闭）")
+    try:
+        data = json.loads(payload)
+        rows = data["terms"]
+        vocab = [(str(row[0]), [str(a) for a in (row[1] or [])]) for row in rows]
+        frame_version = int(data.get("v", -1))
+    except Exception as exc:  # noqa: BLE001 —— 结构坏一律拒，不猜
+        raise TermsError(f"词表结构损坏：{exc}") from exc
+    if version is not None and int(version) != frame_version:
+        raise TermsError(
+            f"词表版本不符：卷 terms_version={version}，词表 v={frame_version}")
+    if frame_version != _termcodec.VERSION:
+        raise TermsError(
+            f"词表版本不符：卷 v{frame_version}，本机 v{_termcodec.VERSION}（拒绝查询）")
+    return _termcodec.TermCodec(vocab, version=frame_version, name="webindex-terms")
+
+
+def _read_terms(conn: sqlite3.Connection):
+    """读卷里的词表 → (codec|None, meta)。无 terms_sha16＝旧库，返回 (None, meta)。
+
+    声明了词表却缺件／损坏／版本不符 → 抛 `TermsError`（失败关闭，不静默降级）。
+    """
+    meta = _meta_rows(conn)
+    sha = str(meta.get(TERMS_META_KEY) or "")
+    if not sha:
+        return None, meta
+    codec = _parse_terms(meta.get(TERMS_PAYLOAD_KEY) or "", sha,
+                         meta.get(TERMS_VERSION_KEY))
+    return codec, meta
+
+
+def _learn_terms(texts, limit: int = TERMS_LIMIT, min_freq: int = TERMS_MIN_FREQ,
+                 seeds=()) -> list[tuple[str, list[str]]]:
+    """从语料统计生成词表（高频中文 2–4 字词＋代码标识符，去停用词）。"""
+    vocab = _termcodec.learn_vocab(texts, limit=max(1, int(limit)),
+                                   seeds=seeds, min_freq=max(1, int(min_freq)))
+    out: list[tuple[str, list[str]]] = []
+    for surface, aliases in vocab:
+        if not surface:
+            continue
+        if surface in set(seeds or ()):          # 种子强制留
+            out.append((surface, aliases))
+            continue
+        if all(ch in STOPWORDS_ZH_CHARS for ch in surface):
+            continue                              # 中文虚词整词是停用词
+        if surface.lower() in STOPWORDS_EN:
+            continue                              # 英文停用词
+        out.append((surface, aliases))
+    return out
+
+
+def _terms_file(source=None, leaf=None) -> Path | None:
+    """源的 `terms.toml`（先源目录，再包目录）；没有返回 None。"""
+    candidates: list[Path] = []
+    base = getattr(source, "path", None) if source is not None else None
+    if base is not None:
+        candidates.append(Path(base) / TERMS_FILE)
+    if leaf is not None:
+        candidates.append(Path(getattr(leaf, "path", "")).parent / TERMS_FILE)
+    for path in candidates:
+        try:
+            if path.is_file():
+                return path
+        except OSError:
+            continue
+    return None
+
+
+def _write_terms(conn: sqlite3.Connection, payload: str, sha: str,
+                 source: str, codec: _termcodec.TermCodec) -> None:
+    rows = {"terms_sha16": sha, "terms": payload,
+            "terms_version": str(codec.version), "terms_source": source}
+    for key, value in rows.items():
+        conn.execute("INSERT OR REPLACE INTO pack_meta(key, value) VALUES(?,?)",
+                     (key, value))
+
+
+def _remask_docs(conn: sqlite3.Connection, codec: _termcodec.TermCodec,
+                 sha: str, *, only_stale: bool = False) -> dict:
+    """按词表重写 FTS 正文（原文仍只在 blobstore）；返回编码统计。"""
+    done: set[int] = set()
+    if only_stale:
+        done = {int(row[0]) for row in conn.execute(
+            "SELECT doc_id FROM doc_terms WHERE terms_sha16=?", (sha,))}
+    stats = {"docs": 0, "skipped": 0, "replaced": 0, "saved_bytes": 0,
+             "text_bytes_before": 0, "text_bytes_after": 0}
+    rows = conn.execute(
+        "SELECT id, title, body_sha16 FROM docs ORDER BY id").fetchall()
+    for row in rows:
+        doc_id = int(row["id"])
+        if doc_id in done:
+            stats["skipped"] += 1
+            continue
+        title = str(row["title"] or "")
+        body = _load_body(row["body_sha16"], conn)
+        local: dict = {}
+        fts_title = codec.mask(title, TERMS_WIDTH, local, prefixes=True)
+        fts_body = codec.mask(body, TERMS_WIDTH, local, prefixes=True)
+        conn.execute("DELETE FROM docs_fts WHERE rowid=?", (doc_id,))
+        conn.execute("INSERT INTO docs_fts(rowid, title, body) VALUES(?,?,?)",
+                     (doc_id, fts_title, fts_body))
+        conn.execute("INSERT OR REPLACE INTO doc_terms(doc_id, terms_sha16)"
+                     " VALUES(?,?)", (doc_id, sha))
+        stats["docs"] += 1
+        stats["replaced"] += int(local.get("replaced") or 0)
+        stats["saved_bytes"] += int(local.get("saved_bytes") or 0)
+        stats["text_bytes_before"] += len((title + body).encode("utf-8"))
+        stats["text_bytes_after"] += len((fts_title + fts_body).encode("utf-8"))
+    return stats
+
+
+def _finalize_terms(conn: sqlite3.Connection, *, terms=None, terms_path=None,
+                    limit: int = TERMS_LIMIT, min_freq: int = TERMS_MIN_FREQ,
+                    seeds=(), force: bool = False) -> dict:
+    """定词表并重写 FTS：建索引侧的唯一入口（crawl 收尾 / rebuild-terms）。
+
+    词表来源优先级：显式词表（dict／路径）→ `terms.toml` → 从卷内正文统计生成。
+    """
+    if terms is not None:
+        vocab = _termcodec.load_vocab(terms)
+        origin = "file"
+    elif terms_path is not None and Path(terms_path).is_file():
+        vocab = _termcodec.load_vocab(terms_path)
+        origin = f"file:{Path(terms_path).name}"
+    else:
+        rows = conn.execute(
+            "SELECT body_sha16 FROM docs ORDER BY id").fetchall()
+        if not rows:
+            # 空卷不写空词表（否则「有词表」与「无词表」混淆）。
+            return {"status": "empty", "terms_sha16": "", "terms": 0,
+                    "terms_source": "none", "terms_version": _termcodec.VERSION,
+                    "docs": 0, "skipped": 0, "replaced": 0,
+                    "saved_bytes": 0, "text_bytes_before": 0,
+                    "text_bytes_after": 0}
+        texts = [_load_body(row[0], conn) for row in rows]
+        vocab = _learn_terms(texts, limit=limit, min_freq=min_freq, seeds=seeds)
+        origin = "learned"
+    payload, sha = _terms_payload(vocab)
+    codec = _termcodec.TermCodec(vocab, version=_termcodec.VERSION,
+                                 name="webindex-terms")
+    meta = _meta_rows(conn)
+    if not force and meta.get(TERMS_META_KEY) == sha:
+        stats = _remask_docs(conn, codec, sha, only_stale=True)
+        status = "unchanged" if stats["docs"] == 0 else "remasked"
+    else:
+        stats = _remask_docs(conn, codec, sha)
+        status = "rebuilt"
+    _write_terms(conn, payload, sha, origin, codec)
+    report = {"status": status, "terms_sha16": sha, "terms": len(vocab),
+              "terms_source": origin, "terms_version": codec.version,
+              **stats}
+    conn.execute("INSERT OR REPLACE INTO pack_meta(key, value) VALUES(?,?)",
+                 (TERMS_STATS_KEY, json.dumps(
+                     {key: report[key] for key in
+                      ("docs", "replaced", "saved_bytes",
+                       "text_bytes_before", "text_bytes_after")},
+                     sort_keys=True)))
+    return report
+
+
+def rebuild_terms(path: str | Path | None = None, *, terms=None,
+                  limit: int = TERMS_LIMIT, min_freq: int = TERMS_MIN_FREQ,
+                  seeds=(), pack: str | None = None,
+                  vacuum: bool = False) -> dict:
+    """重建一卷的词表与 FTS（批 72）；旧库补词表也走这里。"""
+    db = (Path(path).expanduser() if path
+          else pack_path(pack) if pack else index_path())
+    if not db.is_file():
+        raise WebIndexError(f"卷不存在：{db}")
+    limit = TERMS_LIMIT if limit is None else int(limit)
+    min_freq = TERMS_MIN_FREQ if min_freq is None else int(min_freq)
+    conn, db = _connect(db)
+    try:
+        with conn:
+            report = _finalize_terms(conn, terms=terms, limit=limit,
+                                     min_freq=min_freq, seeds=seeds,
+                                     force=True)
+        if vacuum:
+            conn.execute("VACUUM")
+        report["path"] = str(db)
+        report["bytes"] = db.stat().st_size
+        return report
+    finally:
+        conn.close()
 
 
 def _connect(path: str | Path | None = None, *, tokenizer: str | None = None,
@@ -847,6 +1095,7 @@ def drop(source_id: int | None = None, locator: str | None = None,
                 raise WebIndexError(f"文档不存在：{url}")
             with conn:
                 conn.execute("DELETE FROM docs_fts WHERE rowid=?", (row["id"],))
+                conn.execute("DELETE FROM doc_terms WHERE doc_id=?", (row["id"],))
                 conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
                 conn.execute("DELETE FROM doc_links WHERE from_url=?", (norm,))
             return {"dropped_sources": 0, "dropped_docs": 1}
@@ -865,6 +1114,8 @@ def drop(source_id: int | None = None, locator: str | None = None,
                                     (sid,)).fetchall()
                 for row in rows:
                     conn.execute("DELETE FROM docs_fts WHERE rowid=?",
+                                 (row["id"],))
+                    conn.execute("DELETE FROM doc_terms WHERE doc_id=?",
                                  (row["id"],))
                     docs += 1
                 conn.execute("DELETE FROM docs WHERE source_id=?", (sid,))
@@ -1215,8 +1466,10 @@ class _Crawler:
     def __init__(self, conn: sqlite3.Connection, max_pages: int, depth: int,
                  *, min_interval: float = MIN_INTERVAL,
                  max_bytes: int = MAX_PAGE_BYTES, pack=None,
-                 revisit_days: float = DEFAULT_REVISIT_DAYS):
+                 revisit_days: float = DEFAULT_REVISIT_DAYS,
+                 codec=None):
         self.conn = conn
+        self.codec = codec
         self.max_pages = max_pages
         self.depth = depth
         self.min_interval = max(MIN_INTERVAL, float(min_interval))
@@ -1446,7 +1699,7 @@ class _Crawler:
         digest = sha16(title + "\n" + content)
         outcome = _index_doc(self.conn, source_id, final, title, content,
                              digest, _now(), lang=self.lang,
-                             pack=self.pack_name)
+                             pack=self.pack_name, codec=self.codec)
         if outcome == "indexed":
             self.indexed += 1
         else:
@@ -1458,7 +1711,8 @@ class _Crawler:
 
 
 def _index_doc(conn, source_id, url, title, body, digest, fetched_at, *,
-               lang: str = "", pack: str = "") -> str:
+               lang: str = "", pack: str = "",
+               codec: "_termcodec.TermCodec | None" = None) -> str:
     row = conn.execute("SELECT id, content_sha16 FROM docs WHERE url=?",
                        (url,)).fetchone()
     if row is not None:
@@ -1467,6 +1721,7 @@ def _index_doc(conn, source_id, url, title, body, digest, fetched_at, *,
                          (lang, pack, row["id"]))
             return "duplicate"
         conn.execute("DELETE FROM docs_fts WHERE rowid=?", (row["id"],))
+        conn.execute("DELETE FROM doc_terms WHERE doc_id=?", (row["id"],))
         conn.execute("DELETE FROM docs WHERE id=?", (row["id"],))
     other = conn.execute("SELECT id FROM docs WHERE content_sha16=?",
                          (digest,)).fetchone()
@@ -1487,8 +1742,21 @@ def _index_doc(conn, source_id, url, title, body, digest, fetched_at, *,
             "content_sha16,lang,pack,fetched_at) VALUES(?,?,?,?,?,?,?,?,?)",
             (source_id, url, _domain(url), title, body_sha16, digest, lang,
              pack, fetched_at))
+    fts_title, fts_body = title, body
+    if codec is not None:
+        # 批 72：FTS 存编码后的文本（原文照旧只进 blobstore）。
+        fts_title = codec.mask(title, TERMS_WIDTH, prefixes=True)
+        fts_body = codec.mask(body, TERMS_WIDTH, prefixes=True)
     conn.execute("INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)",
-                 (cur.lastrowid, title, body))
+                 (cur.lastrowid, fts_title, fts_body))
+    if codec is not None:
+        try:
+            sha = _meta_rows(conn).get(TERMS_META_KEY) or ""
+        except sqlite3.Error:
+            sha = ""
+        if sha:
+            conn.execute("INSERT OR REPLACE INTO doc_terms(doc_id, terms_sha16)"
+                         " VALUES(?,?)", (cur.lastrowid, sha))
     return "indexed"
 
 
@@ -1577,7 +1845,7 @@ def _crawl_dir_one(crawler: _Crawler, source, root: Path, path: Path) -> None:
     digest = sha16(title + "\n" + content)
     outcome = _index_doc(crawler.conn, source_id, url, title, content,
                          digest, _now(), lang=crawler.lang,
-                         pack=crawler.pack_name)
+                         pack=crawler.pack_name, codec=crawler.codec)
     if outcome == "indexed":
         crawler.indexed += 1
     else:
@@ -1717,11 +1985,13 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
                         pack=leaf.name if leaf else None,
                         score_kind=leaf.score_kind if leaf else None,
                         schema_version=leaf.schema_version if leaf else 2)
+    # 批 72：卷里已有词表就用同一份编码新页；收尾再定词表并补齐旧页。
+    codec, _ = _read_terms(conn)
     crawler = _Crawler(
         conn, max_pages, depth,
         min_interval=(leaf.crawl["per_domain_delay_s"] if leaf else MIN_INTERVAL),
         max_bytes=(leaf.crawl["max_bytes_per_page"] if leaf else MAX_PAGE_BYTES),
-        pack=leaf, revisit_days=revisit_days)
+        pack=leaf, revisit_days=revisit_days, codec=codec)
     try:
         if source_id is not None:
             rows = conn.execute("SELECT * FROM sources WHERE id=?",
@@ -1865,6 +2135,10 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
             for state in states:
                 conn.execute("UPDATE sources SET updated_at=?, status=? WHERE id=?",
                              (_now(), "ok", state.sid))
+            terms_report = _finalize_terms(
+                conn, terms_path=_terms_file(
+                    _pack_sources(leaf)[0] if leaf is not None
+                    and _pack_sources(leaf) else None, leaf))
         by_source = stats(db)["by_source"]
         return {"path": str(db), "sources": len(rows), "pages": crawler.pages,
                 "indexed": crawler.indexed, "duplicates": crawler.duplicates,
@@ -1876,6 +2150,7 @@ def crawl(source_id: int | None = None, max_pages: int | None = None,
                 "pack": leaf.name if leaf else "",
                 "ok": not failures, "failures": failures,
                 "by_source": by_source,
+                "terms": terms_report,
                 "stats": stats(db)}
     finally:
         conn.close()
@@ -1903,31 +2178,50 @@ def _is_identifier(raw: str) -> bool:
     return bool(re.search(r"[a-z]\d|\d[a-z]", core))
 
 
-def _query_terms(query: str, tokenizer: str = "unicode61") -> list[dict]:
-    """查询 → 带权词表（`[{"token", "weight"}]`）。
+def _query_terms(query: str, tokenizer: str = "unicode61",
+                 codec=None) -> list[dict]:
+    """查询 → 带权词表（`[{"token", "weight", "match"}]`）。
 
     权重口径：代码标识符 ×3；英文停用词 0（仍留在表里，只是不打分也不进
     MATCH 式，除非整句都是停用词）；中文虚词整段为 0。trigram 卷整段保留
     （不切英文标点），unicode61 卷按 `[^a-z0-9]` 切开再入表。
+
+    批 72：给了词表 `codec` 时，**整块命中词表的 query 片段**换成编码标记
+    （`token` 保留原文供打分与 snippet，`match` 是进 MATCH 的串）；没命中
+    词表的片段走老口径（原样匹配，英文／代码不受影响）。
     """
     text = str(query or "").lower()
     terms: list[dict] = []
     index: dict[str, int] = {}
 
-    def remember(token: str, weight: float) -> None:
+    def remember(token: str, weight: float, match: str | None = None) -> None:
         if len(token) < 2:
             return
         if token in index:
-            if weight > terms[index[token]]["weight"]:
-                terms[index[token]]["weight"] = weight
+            slot = terms[index[token]]
+            if weight > slot["weight"]:
+                slot["weight"] = weight
+            if match is not None:
+                slot["match"] = match
             return
         index[token] = len(terms)
-        terms.append({"token": token, "weight": float(weight)})
+        terms.append({"token": token, "weight": float(weight),
+                      "match": match if match is not None else token})
 
     for match in re.finditer(r"[a-z0-9_.]+|[\u3400-\u9fff]+", text):
         raw = match.group(0)
         if not any(ch.isalnum() for ch in raw):
             continue
+        if codec is not None:
+            masked = codec.mask(raw, TERMS_WIDTH)
+            if masked != raw:
+                if _CJK_TOKEN.fullmatch(raw):
+                    stop = all(ch in STOPWORDS_ZH_CHARS for ch in raw)
+                    remember(raw, 0.0 if stop else 1.0, masked)
+                else:
+                    weight = 0.0 if raw in STOPWORDS_EN else 3.0
+                    remember(raw, weight, masked)
+                continue
         if _CJK_TOKEN.fullmatch(raw):
             stop = all(ch in STOPWORDS_ZH_CHARS for ch in raw)
             remember(raw, 0.0 if stop else 1.0)
@@ -1945,12 +2239,12 @@ def _query_terms(query: str, tokenizer: str = "unicode61") -> list[dict]:
     return terms
 
 
-def _match_expr(query: str, tokenizer: str = "unicode61") -> str:
-    terms = _query_terms(query, tokenizer)
+def _match_expr(query: str, tokenizer: str = "unicode61", codec=None) -> str:
+    terms = _query_terms(query, tokenizer, codec)
     if not terms:
         raise WebIndexError("搜索词里没有可检索的词项")
     chosen = [item for item in terms if item["weight"] > 0] or terms
-    quoted = ['"' + item["token"].replace('"', '""') + '"' for item in chosen]
+    quoted = ['"' + item["match"].replace('"', '""') + '"' for item in chosen]
     return " OR ".join(dict.fromkeys(quoted))
 
 
@@ -2102,8 +2396,10 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
         if total == 0:
             raise WebIndexError("local 索引为空：先跑 webindex add ... 再 crawl")
         tokenizer = _fts_tokenizer(conn)
-        terms = _query_terms(query, tokenizer)
-        expr = _match_expr(query, tokenizer)
+        codec, _meta = _read_terms(conn)
+        terms_state = "present" if codec is not None else "absent"
+        terms = _query_terms(query, tokenizer, codec)
+        expr = _match_expr(query, tokenizer, codec)
         sql = ("SELECT d.*, bm25(docs_fts) AS rank FROM docs_fts "
                "JOIN docs d ON d.id = docs_fts." + _fts_docid_column(conn) +
                " WHERE docs_fts MATCH ?")
@@ -2165,6 +2461,7 @@ def local_search(query: str, k: int = 8, freshness: str | None = None,
             "sha16": row["content_sha16"],
             "engine": "local",
             "domain": row["domain"],
+            "terms": terms_state,
         }
         keys = row.keys()
         if "leaf" not in item and "pack" in keys:

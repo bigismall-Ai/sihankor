@@ -487,6 +487,73 @@ class TermCodec:
         return bytes(out)
 
     # ---- 检索面 ----
+    def canonical_id(self, surface: str) -> int | None:
+        """词面 → 正词 id（别名折叠到正词；不登记返回 None）。"""
+        ident = self._surface_id.get(_as_bytes(surface))
+        if ident is None:
+            return None
+        canonical = self._surface_canonical.get(ident)
+        if canonical is None:
+            return ident
+        return self._surface_id.get(canonical.encode("utf-8"), ident)
+
+    @staticmethod
+    def marker(ident: int, width: int = 3) -> str:
+        """检索标记：`t`＋零填充 id（≥4 字符，trigram 也能索引）。"""
+        return f"t{int(ident):0{width}d}"
+
+    def mask(self, text, width: int = 3, stats: dict | None = None,
+             prefixes: bool = False) -> str:
+        """检索面就地替换：命中的词面换成 `t<id>` 标记，**其余字节原样保留**。
+
+        与 `encode()` 的替换范围完全一致（同一 trie、同一最长匹配、同一
+        ASCII 词边界），只是把二进制 `0x00+varint` 换成可直接进 FTS 的
+        ASCII 标记——建索引与查询必须用同一份词表，两边 mask 结果才能对上。
+
+        `prefixes=True`（建索引侧）：正文换成最长匹配标记串后，**另在半角
+        空格后附上该位置所有更短前缀词面的标记**——这样「刑法」这种两字词
+        嵌在「刑法修正」里也能被单个两字查询命中。前缀标记放在末尾而不是
+        插在原位，保证查询侧按最长匹配 mask 出来的串仍是正文的连续子串。
+        `stats` 给了就累计替换次数与节省字节（utf-8 口径）。
+        """
+        raw = _as_bytes(text)
+        out = bytearray()
+        extra: list[bytes] = []
+        n = len(raw)
+        i = 0
+        replaced = 0
+        saved = 0
+        while i < n:
+            match = self._match_at(raw, i)
+            if match is None:
+                out.append(raw[i])
+                i += 1
+                continue
+            ident, end = match
+            if prefixes:
+                longest = end - i
+                for sub_ident, sub_end in self._matches_at(raw, i):
+                    if sub_end - i >= longest:
+                        continue
+                    folded = (self.canonical_id(self._surfaces[sub_ident - 1])
+                              or sub_ident)
+                    extra.append(self.marker(folded, width).encode("ascii"))
+                    replaced += 1
+                    saved -= len(self.marker(folded, width))
+            surface = self._surfaces[ident - 1]
+            folded = self.canonical_id(surface) or ident
+            token = self.marker(folded, width).encode("ascii")
+            out += token
+            replaced += 1
+            saved += (end - i) - len(token)
+            i = end
+        if extra:
+            out += b" " + b" ".join(extra)
+        if stats is not None:
+            stats["replaced"] = int(stats.get("replaced", 0)) + replaced
+            stats["saved_bytes"] = int(stats.get("saved_bytes", 0)) + saved
+        return out.decode("utf-8")
+
     def tokenize(self, text) -> list[str]:
         """把文本里命中的词换成稳定 token（`t<id>`），供 FTS 索引／查询。
 

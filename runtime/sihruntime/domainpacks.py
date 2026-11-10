@@ -1548,7 +1548,8 @@ def _use_scores(leaf: Leaf, use: Use, rows: list[dict]) -> list[dict]:
                     "fetched_at": row.get("fetched_at", ""),
                     "sha16": row.get("sha16", ""),
                     "score_raw": float(row.get("score") or 0.0),
-                    "domain": row.get("domain", "")})
+                    "domain": row.get("domain", ""),
+                    "terms": row.get("terms", "")})
     return out
 
 
@@ -1747,6 +1748,7 @@ def search_packs(query: str, packs, k: int = 8, lang: str | None = None, *,
             "score_z": round(entry["z"], 6),
             "sha16": entry["sha16"],
             "domain": entry["domain"],
+            "terms": entry.get("terms", ""),
             "trust": bool(entry["trust_hit"]),
             "hits": entry["hits"],
             "duplicates": entry["duplicates"],

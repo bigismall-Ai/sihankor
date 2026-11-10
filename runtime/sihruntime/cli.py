@@ -432,6 +432,12 @@ def cmd_webindex(args) -> int:
         elif op == "rebuild-links":
             out = store.rebuild_links(path=args.path,
                                       vacuum=bool(args.vacuum))
+        elif op == "rebuild-terms":
+            out = store.rebuild_terms(path=args.path, terms=args.terms,
+                                      limit=args.limit,
+                                      min_freq=args.min_freq,
+                                      seeds=args.seed or (),
+                                      pack=args.pack, vacuum=bool(args.vacuum))
         elif op == "export":
             out = store.export(path=args.path, out=args.out,
                                codec=args.codec, level=args.level)
@@ -592,6 +598,18 @@ def build_parser() -> argparse.ArgumentParser:
     rl.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
     rl.add_argument("--vacuum", action="store_true", help="重建后 VACUUM")
     rl.set_defaults(func=cmd_webindex)
+
+    rt = wi.add_parser("rebuild-terms",
+                       help="批72：重建词表（termcodec）与编码后的 FTS")
+    _common(rt)
+    rt.add_argument("--terms", default=None,
+                    help="词表文件（terms.toml／JSON）；不给则从卷内正文统计生成")
+    rt.add_argument("--limit", type=int, default=None, help="词表上限（缺省 2000）")
+    rt.add_argument("--min-freq", dest="min_freq", type=int, default=None,
+                    help="统计生成的最低词频（缺省 2）")
+    rt.add_argument("--seed", action="append", help="强制入表的词（可重复）")
+    rt.add_argument("--vacuum", action="store_true", help="重建后 VACUUM")
+    rt.set_defaults(func=cmd_webindex)
 
     ex = wi.add_parser("export", help="批61：导出整卷冷档（可选 brotli-11）")
     ex.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
