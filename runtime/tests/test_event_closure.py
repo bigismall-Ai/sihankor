@@ -237,13 +237,19 @@ class EventClosureL1(unittest.TestCase):
         # 可达面 = 40 个字面量 + worktree 3 个动态名 = 43；
         # B3 落产 external.requested／external.called／intent.budget.exceeded → 46；
         # B3 报表夹具（test_intent_b3_metering.py）落 intent.compiled／degraded／
-        # skipped 三型 → 49（扫描器扫全仓 *.py，测试夹具也算可达面，如实计数）。
-        self.assertEqual(result["reachable_n"], 49)
+        # skipped 三型 → 49（扫描器扫全仓 *.py，测试夹具也算可达面，如实计数）；
+        # 工单批（AGT-17~20）动态点三处落 workorder.sealed／voided＋batch.judged
+        # → 52。
+        self.assertEqual(result["reachable_n"], 52)
 
-    def test_whitelist_is_53_after_b2(self):
-        self.assertEqual(len(EXEC2_EVENT_TYPES), 53)
+    def test_whitelist_is_56_after_workorder_batch(self):
+        # 承 B2 的 53 钉（test_whitelist_is_53_after_b2）：工单批 +3＝56。
+        self.assertEqual(len(EXEC2_EVENT_TYPES), 56)
         self.assertTrue(BATCH_TYPES <= EXEC2_EVENT_TYPES,
                         sorted(BATCH_TYPES - EXEC2_EVENT_TYPES))
+        # 工单批三型逐型钉住，删一型即红。
+        self.assertTrue({"workorder.sealed", "workorder.voided",
+                         "batch.judged"} <= EXEC2_EVENT_TYPES)
 
     def test_reserved_three_named(self):
         result = check()
@@ -275,7 +281,7 @@ class EventClosureL1(unittest.TestCase):
         self.assertIn(removed, source)
         copy = source.replace(removed, "")
         mutated = _constant_from_text(copy, "EXEC2_EVENT_TYPES")
-        self.assertEqual(len(mutated), 50)  # 53 − 3
+        self.assertEqual(len(mutated), 53)  # 56 − 3（工单批 +3 后）
         result = check(whitelist=mutated)
         self.assertFalse(result["ok"])
         self.assertEqual(result["missing"],

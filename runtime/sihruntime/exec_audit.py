@@ -112,6 +112,9 @@ EXEC2_EVENT_TYPES = {
     # 漂移补登：早已在账上、白名单漏登的 4 型（R2-BLUE RB-5 实扫）。
     # 不先补就开 L1 执法，活跑立刻红。
     "memory.changed", "memory.compacted", "model.answered", "unknown.rejected",
+    # 工单批（AGT-17~20，2026-11-10，四包已签）：三型全部动态落账（事件名从
+    # workorder-policy.toml [events] 现读），闭集口径＝政策件 verdict 三值。
+    "workorder.sealed", "workorder.voided", "batch.judged",
 }
 
 #: 白名单里「预留无产出」的三型：E3b（人驳）／E3c（超时）／plan.started——
@@ -125,6 +128,10 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     "runtime/sihruntime/devices.py::_worktree_log": {
         "worktree.created", "worktree.removed", "worktree.force_removed",
     },
+    # 工单批三动态点：事件名政策件现读，各点恰产一型。
+    "runtime/sihruntime/engine.py::create": {"workorder.sealed"},
+    "runtime/sihruntime/engine.py::_judge_and_finish": {"batch.judged"},
+    "runtime/sihruntime/gateway.py::check_workorder": {"workorder.voided"},
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"
