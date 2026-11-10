@@ -82,10 +82,14 @@ max_turns = 30
 
 # 零模型工具步能力面（B4 合入时补）：不调模型、只把设备跑一遍。
 # 与 agents.toml 的 [agent.preflight] 同形，供 intent_pre 的 intent_decompose 步使用。
+# B6（2026-11-10）：`tokens` 从 100 提到 300000——外部意图拆解的一次真实用量
+# （一案 7 万量级）走 `gateway.external_call` 时与模型调用**同一本花费账**（B3 口径），
+# 100 token 会把每一次真实拆解在调后判死（实测 AGT-06/workcard）。本步仍不调模型，
+# 这个数只是外部调用的工牌总闸；单次上限 150k／每会话 270k 另由外部预算字段管。
 [capability.preflight]
 charter = "零模型步：只把设备跑一遍并把结果如实交回（预检／意图拆解），不调模型、不写源文件。"
 provider = "scripted-writer"
 model = "demo"
 tools = ["preflight", "intent_decompose"]
-budget = { calls = 4, tokens = 100, context_tokens = 2000 }
+budget = { calls = 4, tokens = 300000, context_tokens = 2000 }
 max_turns = 1

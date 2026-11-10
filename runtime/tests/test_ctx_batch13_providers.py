@@ -61,5 +61,55 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(prov.base_url, "http://example.invalid/v1")
 
 
+class ProviderOverrideB6Test(unittest.TestCase):
+    """B6（2026-11-10）：覆盖名必须真生效，不许静默退回剧本演员（B5-LIVE §5.2）。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _engine(self, **kw):
+        return Engine(Path(self.tmp.name),
+                      agents_path=RUNTIME / "agents" / "capabilities.toml", **kw)
+
+    def test_override_openai_compatible_beats_scripted_card(self):
+        # 工牌写 scripted-writer（剧本演员），整局覆盖成 openai-compatible +
+        # provider_options：此前拿到的是 ScriptedWriter（静默退回），现在必须真端口。
+        from sihruntime.providers import OpenAICompatible
+        eng = self._engine(provider_override="openai-compatible",
+                           provider_options={"openai-compatible": {
+                               "base_url": "http://127.0.0.1:8791/v1",
+                               "api_key": "k-shim"}})
+        with mock.patch.dict(os.environ, {"SIH_MODEL": "MiniMax-M3.1-Flash"}, clear=False):
+            prov = eng._provider({"provider": "scripted-writer", "model": "demo"})
+        self.assertIsInstance(prov, OpenAICompatible)
+        self.assertEqual(prov.base_url, "http://127.0.0.1:8791/v1")
+        self.assertEqual(prov.api_key, "k-shim")
+        self.assertEqual(prov.model, "MiniMax-M3.1-Flash")
+
+    def test_no_override_behaviour_unchanged(self):
+        from sihruntime.providers import ScriptedWriter
+        eng = self._engine(provider_options={"openai-compatible": {
+            "base_url": "http://127.0.0.1:8791/v1", "api_key": "k"}})
+        prov = eng._provider({"provider": "scripted-writer", "model": "demo"})
+        self.assertIsInstance(prov, ScriptedWriter)
+
+    def test_override_openai_compatible_falls_back_to_env_base_url(self):
+        from sihruntime.providers import OpenAICompatible
+        eng = self._engine(provider_override="openai-compatible")
+        with mock.patch.dict(os.environ, {"SIH_BASE_URL": "http://env.invalid/v1",
+                                          "SIH_API_KEY": "k-env"}, clear=False):
+            prov = eng._provider({"provider": "scripted-writer", "model": "demo"})
+        self.assertIsInstance(prov, OpenAICompatible)
+        self.assertEqual(prov.base_url, "http://env.invalid/v1")
+        self.assertEqual(prov.api_key, "k-env")
+
+    def test_unknown_override_fails_closed(self):
+        from sihruntime.providers import ProviderError
+        eng = self._engine(provider_override="no-such-provider")
+        with self.assertRaises(ProviderError):
+            eng._provider({"provider": "scripted-writer", "model": "demo"})
+
+
 if __name__ == "__main__":
     unittest.main()

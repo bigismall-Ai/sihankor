@@ -240,7 +240,10 @@ class EventClosureL1(unittest.TestCase):
         # skipped 三型 → 49（扫描器扫全仓 *.py，测试夹具也算可达面，如实计数）；
         # 工单批（AGT-17~20）动态点三处落 workorder.sealed／voided＋batch.judged
         # → 52。
-        self.assertEqual(result["reachable_n"], 52)
+        # B6（2026-11-10）：engine 落 intent.compiled／degraded／reused（回执记账），
+        # 最后一型 `intent.reused` 也有生产者 → 53；白名单里只剩三型 reserved
+        # 无产出（approval.denied／approval.expired／plan.started）。
+        self.assertEqual(result["reachable_n"], 53)
 
     def test_whitelist_is_56_after_workorder_batch(self):
         # 承 B2 的 53 钉（test_whitelist_is_53_after_b2）：工单批 +3＝56。
@@ -257,11 +260,12 @@ class EventClosureL1(unittest.TestCase):
         self.assertEqual(result["reserved_known"],
                          sorted({"approval.denied", "approval.expired",
                                  "plan.started"}))
-        # B3 已产出 external.* 与 intent.budget.exceeded（+ 夹具落了 compiled／
-        # degraded／skipped）；只剩 intent.reused 尚无生产者，点名「待产」。
-        self.assertIn("intent.reused", result["declared_not_produced"])
+        # B6 起 `intent.reused` 也有生产者（同题缓存命中）——白名单里除三型
+        # reserved 外，其余全部可达；`declared_not_produced` 应为空。
+        self.assertEqual(result["declared_not_produced"], [])
         self.assertFalse({"external.requested", "external.called",
-                          "intent.budget.exceeded"}
+                          "intent.budget.exceeded", "intent.compiled",
+                          "intent.degraded", "intent.reused"}
                          & set(result["declared_not_produced"]))
 
     def test_dynamic_site_must_be_registered(self):
