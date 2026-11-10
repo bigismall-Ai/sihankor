@@ -64,7 +64,7 @@ _ROOT_TEMPLATE = """\
 - faces：本节点声明的承接面 id（自己起名，如 f1、f2），每个承接面将来挂一条子卡；
 - children：每个承接面恰好一条子卡，face 必须取自 faces，同面不许重复；
 - leaf：根卡固定填 false；
-- claims：可省；槽位只能填 {slots}，取值按槽位闭集。{feedback}"""
+- claims：可省（不确定就整个省略）；{claims}。{feedback}"""
 
 _CHILD_TEMPLATE = """\
 根任务：{parent_title}
@@ -75,11 +75,11 @@ _CHILD_TEMPLATE = """\
 
 请只回一个 JSON 对象（形状：{schema}）：
 - title：这条叶子任务一句话（不超过 30 字，能单独验收）；
-- covers：只能填 {points} 里的 id；
+- covers：必须原样包含以下全部 id：{points}（不许缺、不许自己造）；
 - faces：叶子固定填空表 []；
 - children：叶子固定填空表 []；
 - leaf：叶子固定填 true；
-- claims：可省；槽位只能填 {slots}，取值按槽位闭集。{feedback}"""
+- claims：可省（不确定就整个省略）；{claims}。{feedback}"""
 
 TEMPLATES = {"root": _ROOT_TEMPLATE, "child": _CHILD_TEMPLATE}
 
@@ -136,12 +136,18 @@ def _feedback_block(card: Card) -> str:
     return f"\n前答被拒（收表闸），请逐条改掉：\n{lines}"
 
 
+def _claims_hint() -> str:
+    """claims 槽位与取值的闭集提示（与 `validate` 的判据同源，只此一份）。"""
+    rows = [f"{slot}={'/'.join(values)}" for slot, values in CLAIM_SLOTS.items()]
+    return "若填，槽位与取值只能是 " + "、".join(rows)
+
+
 def prompt_for(card: Card) -> str:
     template = TEMPLATES[card.kind]
     return template.format(
         text=card.text,
         points="、".join(card.points),
-        slots="、".join(sorted(CLAIM_SLOTS)),
+        claims=_claims_hint(),
         schema=ANSWER_SCHEMA_HINT,
         parent_title=card.parent_title or card.text,
         card_title=card.card_title or card.text,
