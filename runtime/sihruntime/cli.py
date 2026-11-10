@@ -1,10 +1,12 @@
 """命令行入口：sih。
 
-  sih run --task "修个 bug" [--source 仓] [--mode prod|control] [--ctx]
+  sih run --task "修个 bug" [--source 仓] [--mode prod|control] [--ctx] [--fixture]
   sih sessions / status / forms / approve / answer / replay / replay-check /
       rollback / view / audit
 
 末行固定输出单行 JSON：{"tool":"sih","status":...,"detail":...,"forms_pending":[...]}
+`status --json` 的 detail 里带只读块 `intent_report`（B3：会话数／intent.* 计数／
+外部 token／真单夹具分开；零数据 connected=false 且 exit 0）。
 退出码：0＝ok/awaiting/completed；1＝红；2＝用法错或运行时异常。
 """
 from __future__ import annotations
@@ -21,6 +23,8 @@ from .canon import canonical_json
 from . import context as ctxmod
 from . import devices as devmod
 from .engine import RUNTIME, Engine, EngineError, fold, spend_total
+from .gateway import (DEFAULT_EXTERNAL_CALL_TOKENS,
+                      DEFAULT_EXTERNAL_SESSION_TOKENS)
 from .policy import PolicyError
 
 
@@ -152,7 +156,10 @@ def cmd_run(args) -> int:
                          control_id=str(getattr(args, "control_id", "") or ""),
                          batch_manifest=(Path(args.batch_manifest)
                                          if getattr(args, "batch_manifest", "")
-                                         else None))
+                                         else None),
+                         # B3：旗标为真即夹具单；否则交给环境变量 SIH_FIXTURE=1，
+                         # 两者都没有＝真单（缺省 false）。
+                         fixture=(True if getattr(args, "fixture", False) else None))
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -178,11 +185,133 @@ def cmd_sessions(args) -> int:
     return 0
 
 
+INTENT_SCHEMA = "intent-report@1"
+
+#: 事件型 → 报表计数键（B2 登记的 5 型；B3 报表只读消费）。
+INTENT_EVENT_KEYS = {
+    "intent.compiled": "compiled",
+    "intent.degraded": "degraded",
+    "intent.skipped": "skipped",
+    "intent.reused": "reused",
+    "intent.budget.exceeded": "budget_exceeded",
+}
+
+#: 会话归口三栏：真单／夹具单／未标记（旧账缺 `fixture` 键）。
+KIND_LABELS = ("real", "fixture", "unmarked")
+
+
+def _intent_bucket() -> dict:
+    return {"sessions": 0, "compiled": 0, "degraded": 0, "skipped": 0,
+            "reused": 0, "budget_exceeded": 0,
+            "external_calls": 0, "external_tokens": 0,
+            "over_bound_sessions": 0}
+
+
+def _ratio_text(num: int, den: int) -> str | None:
+    """比率文本：分母为 0 → None（不报 0、不报 100%）；六位后去尾零。"""
+    if not den:
+        return None
+    text = f"{num / den:.6f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def intent_report(eng: Engine) -> dict:
+    """扫 `.sessions/` 出只读报表：会话数／intent.* 计数／外部 token／真夹具分开。
+
+    归口（B3，R3-FINAL 批 4）：
+      - 真单（`fixture: false`）进分母；夹具单（`true`）单列、分母恒 0；
+      - 旧账没有 `fixture` 键 → `unmarked`，不进分母、不冒充真单；
+      - 零数据 → `connected=false`（「没接上」与「接上了但全跳过」分得开）。
+
+    只读账本，不写账、不改会话（`status` 只读）。
+    """
+    buckets = {kind: _intent_bucket() for kind in KIND_LABELS}
+    totals = _intent_bucket()
+    unreadable = 0
+    connected = False
+    root = eng.sessions_dir
+    if root.is_dir():
+        for sdir in sorted(root.iterdir()):
+            if not (sdir / "ledger.ndjson").is_file():
+                continue
+            try:
+                events = eng.session(sdir.name).ledger.events
+            except Exception:  # 账本坏了不拖垮报表（计坏件数，不当 0 读）
+                unreadable += 1
+                continue
+            opened = next((ev["payload"] for ev in events
+                           if ev["type"] == "session.opened"), {})
+            if "fixture" not in opened:
+                kind = "unmarked"
+            elif opened.get("fixture") is True:
+                kind = "fixture"
+            elif opened.get("fixture") is False:
+                kind = "real"
+            else:
+                kind = "unmarked"  # 非法值不冒充真单
+            bucket = buckets[kind]
+            for target in (bucket, totals):
+                target["sessions"] += 1
+            external_tokens = 0
+            over_bound = False
+            for ev in events:
+                key = INTENT_EVENT_KEYS.get(ev["type"])
+                if key:
+                    bucket[key] += 1
+                    totals[key] += 1
+                    connected = True
+                if ev["type"] == "external.called":
+                    external_tokens += int(ev["payload"].get("tokens", 0))
+                    bucket["external_calls"] += 1
+                    totals["external_calls"] += 1
+                    over_bound = over_bound or bool(ev["payload"].get("over_bound"))
+                    connected = True
+            for target in (bucket, totals):
+                target["external_tokens"] += external_tokens
+                if over_bound:
+                    target["over_bound_sessions"] += 1
+    real = buckets["real"]
+    return {
+        "schema": INTENT_SCHEMA,
+        "connected": connected,
+        "sessions": totals["sessions"],
+        "unreadable": unreadable,
+        "totals": totals,
+        "by_kind": buckets,
+        "denominator": real["sessions"],
+        "degraded_ratio": _ratio_text(real["degraded"], real["sessions"]),
+        "bounds": {"single_call": DEFAULT_EXTERNAL_CALL_TOKENS,
+                   "session": DEFAULT_EXTERNAL_SESSION_TOKENS,
+                   "calibration": "observed/uncalibrated"},
+        "note": ("只读报表：零数据＝未接通；夹具单不进真单分母；旧账 unmarked 单列；"
+                 "「装配可达」不等于「已送达」"),
+    }
+
+
+def _intent_line(report: dict) -> str:
+    totals = report["totals"]
+    kinds = report["by_kind"]
+    head = ("未接通（零数据）" if not report["connected"]
+            else (f"compiled {totals['compiled']} / degraded {totals['degraded']}"
+                  f" / skipped {totals['skipped']}"))
+    ratio = report["degraded_ratio"] if report["denominator"] else "n/a"
+    return (f"意图接缝：{head}｜会话 {report['sessions']}"
+            f"（真单 {kinds['real']['sessions']}／夹具 {kinds['fixture']['sessions']}"
+            f"／未标记 {kinds['unmarked']['sessions']}）"
+            f"｜外部 token {totals['external_tokens']}｜降级率 {ratio}")
+
+
 def cmd_status(args) -> int:
     eng = _engine(args)
     sid = args.session or _latest_session(eng)
+    report = intent_report(eng)
     if not sid:
+        if args.json:
+            # 零数据也是合法读数：connected=false，exit 0（不当用法错误）。
+            _emit("ok", {"session": None, "intent_report": report})
+            return 0
         print("没有会话", file=sys.stderr)
+        print(_intent_line(report))
         return 2
     st = eng.state(sid)
     if not args.json:
@@ -193,7 +322,10 @@ def cmd_status(args) -> int:
             print(f"验收门 {st['gate']['gate']}：{st['gate']['verdict']}")
         for ev in st["evidence"]:
             print(f"证据 {ev['id']}  {ev['claim']}={ev['verdict']}  出证人 {ev['producer']}  被验 {ev['subject']}")
-    _emit("ok", _session_summary(eng, sid),
+        print(_intent_line(report))
+    summary = _session_summary(eng, sid)
+    summary["intent_report"] = report
+    _emit("ok", summary,
           [st["pending"]["approval_id"]] if st["pending"]
           else ([st["pending_input"]["question_id"]] if st["pending_input"] else []))
     return 0
@@ -479,6 +611,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="允许同一个人既写又验（独立开关，不再藏在 --arm B 里）")
     p.add_argument("--batch-manifest", default="",
                    help="批名单 JSON（跑前入 git；指纹记进 session.opened，V8）")
+    p.add_argument("--fixture", action="store_true",
+                   help="夹具单标记（落 session.opened.fixture=true；也可用环境变量 SIH_FIXTURE=1）")
     p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@2；不开也落 ctx_schema=none）")
     p.add_argument("--task-class", default="",
                    help="任务类别（agents/tasks.toml）；不指定＝旧行为。也可用环境变量 SIH_TASK")

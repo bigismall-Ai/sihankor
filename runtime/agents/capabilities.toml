@@ -73,5 +73,9 @@ tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
          "worktree_create", "worktree_list", "worktree_remove", "symbol_search",
          "memory",
          "run_tests", "present", "task_done", "shell", "background_job", "ask_user"]
-budget = { calls = 80, tokens = 800000, context_tokens = 12000 }
+# B3（R3-FINAL 批 4）：外部调用（意图拆解设备等）计费上限——单次／每会话。
+# 两数均为**观测值**（uncalibrated，不是校准过的闸）：270k 只作预登记，
+# 打这个数只标 over_bound，不判死；真闸是每会话 decompose 1 次。缺字段时
+# 网关回落同值（gateway.DEFAULT_EXTERNAL_CALL_TOKENS／_SESSION_TOKENS）。
+budget = { calls = 80, tokens = 800000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
 max_turns = 30

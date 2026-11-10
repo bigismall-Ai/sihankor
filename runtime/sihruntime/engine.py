@@ -153,6 +153,18 @@ RECREATE_PLAN = {
 DEFAULT_ARTIFACT_DEADLINE_TURN = 5
 ARTIFACT_TOOLS = ("write_file", "edit_file", "present")
 
+#: B3（R3-FINAL 批 4）：真单／夹具单标记。环境变量与 CLI 旗标同名同义；
+#: 旧账没有 `fixture` 键＝`unmarked`（不进真单分母，也不冒充夹具单）。
+FIXTURE_ENV = "SIH_FIXTURE"
+_TRUE_WORDS = {"1", "true", "yes", "on"}
+
+
+def resolve_fixture(flag: bool | None = None) -> bool:
+    """`session.opened.fixture` 的唯一解析口：显式参数 > 环境变量 > 缺省 False。"""
+    if flag is not None:
+        return bool(flag)
+    return os.environ.get(FIXTURE_ENV, "").strip().lower() in _TRUE_WORDS
+
 
 class EngineError(Exception):
     pass
@@ -187,7 +199,8 @@ class Session:
 
 
 def spend_total(session: Session) -> int:
-    """花费口径（AGT-14／CTX-10）：输入（装配面）＋输出（模型回）逐条相加，与 verify 同一本账。"""
+    """花费口径（AGT-14／CTX-10）：输入（装配面）＋输出（模型回）＋外部调用，
+    逐条相加，与 verify 同一本账。B3：外部调用（`external.called`）与模型调用同账。"""
     total = 0
     for ev in session.ledger.events:
         p = ev["payload"]
@@ -195,6 +208,8 @@ def spend_total(session: Session) -> int:
             total += int(p.get("input_tokens", 0))
         elif ev["type"] == "model.responded":
             total += int(p.get("output_tokens", p.get("tokens", 0)))
+        elif ev["type"] == "external.called":
+            total += int(p.get("tokens", 0))
     return total
 
 
@@ -536,7 +551,8 @@ class Engine:
                max_steps: int = 40, task_class: str = "",
                mode: str = "prod", control_id: str = "",
                allow_self_verify: bool | None = None,
-               batch_manifest: Path | None = None) -> str:
+               batch_manifest: Path | None = None,
+               fixture: bool | None = None) -> str:
         # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
         # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
@@ -581,6 +597,10 @@ class Engine:
         opened = {
             "task": task, "plan": plan_id, "source": str(src),
             "base_commit": base, "branch": branch, "arm": arm,
+            # B3（R3-FINAL 批 4）：真单／夹具单标记随开档冻结——缺省 false；
+            # `sih run --fixture` 或环境变量 SIH_FIXTURE=1 置真。旧账没有这一键
+            # ＝`unmarked`（报表里单列，不进真单分母）。
+            "fixture": resolve_fixture(fixture),
         }
         # 批 4A 开工声明：ctx=True 落 ctx@2；ctx=False 也**必须落 "none"**——
         # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。

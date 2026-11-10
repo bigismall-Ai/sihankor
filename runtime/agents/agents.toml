@@ -77,5 +77,7 @@ tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
          "worktree_create", "worktree_list", "worktree_remove", "symbol_search",
          "memory",
          "run_tests", "present", "task_done", "shell", "background_job", "ask_user"]
-budget = { calls = 80, tokens = 800000, context_tokens = 12000 }
+# B3（R3-FINAL 批 4）：外部调用计费上限——与 capabilities.toml 同批同值
+# （本件只是兼容别名，改能力面请改 capabilities.toml）。
+budget = { calls = 80, tokens = 800000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
 max_turns = 30
