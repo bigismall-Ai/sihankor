@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: bf74d6c09b43242c -->
+<!-- inputs_sha: eb02d42f34ff7d63 -->
 
 # 运行时手册（机械投影）
 
@@ -8,8 +8,13 @@
 - 工具总数：33
 - 能力面数：6
 - 法条数：27
-- 已签：17
-- 未签：10
+- 已签：27
+- 未签：0
+- 资产数：5
+- 资产已签：5
+- 资产漂移：0
+- 资产未签：0
+- 资产缺失：0
 
 ## 2. 能力面表
 
@@ -40,7 +45,7 @@
 | git_status | 看当前分支、工作区是否干净；只读。 | builder、implementer、implementer_self |
 | git_tree | 把工作区改动暂存并算出树哈希（提交审批绑的就是它）。 | applier |
 | glob | 按路径模式列文件（支持 *／**／?）；结果相对会话工作区，越界即拒；默认跳过 .git／node_modules／.venv／__pycache__；路径字典序，limit 默认 200，超出标 truncated。 | builder |
-| intent_decompose | 调外部意图拆解管线（`intentpipe` 子进程协议，命令由 SIH_INTENTPIPE_CMD 给出）把一句话需求拆成任务树。 | preflight |
+| intent_decompose | 把一句话需求拆成任务树（M1 起默认走本仓本地管线：出卡→填卡→收表三闸→挂枝；模型只经 provider 层，可用 SIH_BASE_URL／SIH_API_KEY 指端口）。 | preflight |
 | memory | 长期记忆：read（query?／k=10，按 BM25×score 排序）、append（text 必填，kind 缺省 lesson，confidence 缺省 0.6）、edit（id＋新 text，追加新 revision）、forget（id＋reason，追加墓碑）、stats（每 scope 条数／均分／最近更新／WAL 水位）、compact（按分值淘汰到每 scope K=200，WAL 超 5MB 或 1 万行触发；快照原子替换＋WAL 压进 archive（zstd＋字典），落 memory.compacted）、verify（archive＝压缩件 sha16，解压后 sha256 复核，不符即失败关闭）。 | builder |
 | preflight | 零模型预检：跑一次项目测试、抽失败堆栈帧（path／symbol／lineno／行段）、清 .pytest_cache 与 __pycache__，并断言工作树字节不变；不调模型、不改树。 | preflight |
 | present | 声明「这些文件是本次交付物」。 | builder |
@@ -64,11 +69,11 @@
 
 | 编号 | 一句话 | 状态 |
 |---|---|---|
-| BLOB-01 | 往返恒等 | 待签 |
-| BLOB-02 | 内容寻址 | 待签 |
-| BLOB-03 | 不可变（重复写幂等，异内容拒） | 待签 |
-| BLOB-04 | 回收可审 | 待签 |
-| BLOB-05 | 单一写径（artifact 写入必过 blobstore） | 待签 |
+| BLOB-01 | 往返恒等 | 已签 |
+| BLOB-02 | 内容寻址 | 已签 |
+| BLOB-03 | 不可变（重复写幂等，异内容拒） | 已签 |
+| BLOB-04 | 回收可审 | 已签 |
+| BLOB-05 | 单一写径（artifact 写入必过 blobstore） | 已签 |
 | CTX-01 | 上下文分节装配 | 已签 |
 | CTX-02 | 预算不越（预算住章程） | 已签 |
 | CTX-03 | 丢弃留痕 | 已签 |
@@ -85,11 +90,11 @@
 | CTX-14 | 预算双面 | 已签 |
 | CTX-15 | 小节必有已声明种类 | 已签 |
 | CTX-16 | 单元预算与指针 | 已签 |
-| CTX-17 | 所见即所哈希 | 待签 |
-| CTX-18 | 取数覆盖 | 待签 |
-| CTX-19 | 不足必留清单 | 待签 |
-| CTX-20 | 定位有据 | 待签 |
-| CTX-21 | 读数留段 | 待签 |
+| CTX-17 | 所见即所哈希 | 已签 |
+| CTX-18 | 取数覆盖 | 已签 |
+| CTX-19 | 不足必留清单 | 已签 |
+| CTX-20 | 定位有据 | 已签 |
+| CTX-21 | 读数留段 | 已签 |
 | CTX-22 | 装配即送达 | 已签 |
 
 ## 5. 渲染策略表
@@ -116,13 +121,14 @@
 
 ## 7. 待签清单
 
-- BLOB-01　往返恒等
-- BLOB-02　内容寻址
-- BLOB-03　不可变（重复写幂等，异内容拒）
-- BLOB-04　回收可审
-- BLOB-05　单一写径（artifact 写入必过 blobstore）
-- CTX-17　所见即所哈希
-- CTX-18　取数覆盖
-- CTX-19　不足必留清单
-- CTX-20　定位有据
-- CTX-21　读数留段
+（无）
+
+## 8. 资产表
+
+| 资产 | 路径 | 指针 | 现值 | 依据 | 状态 |
+|---|---|---|---|---|---|
+| A1 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.context_tokens | 32000 | F7/F8 与 F11/F12：16k 1/3、32k 6/6、64k 2/3 | 已签 |
+| A2 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.shares.tool-result | 0.45 | 批 15：32k 下 tool-result 份额 .16→.45，读进来的料留得住 | 已签 |
+| A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 已签 |
+| A4 | runtime/agents/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 已签 |
+| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:cdc746fa14b0a650c70bb381e0d0e99c67c729f842f6166cc19f86a250bd2495 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移 | 已签 |

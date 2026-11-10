@@ -1,5 +1,10 @@
 """外部命令适配：把意图管线当子进程用，零 import 对方代码。
 
+**兼容／回退面**（M1 起）：默认链路走本仓本地 `pipeline`，不 import 本件；只有
+显式设了 `SIH_INTENTPIPE_CMD` 才走这里（旧外部上游／应急回退）。因此本件是全包
+唯一允许 import `subprocess` 的模块——M4 的静态扫描把这一点钉成硬例（见
+`runtime/tests/test_intent_m4_independence.py`）。
+
 往返协议（本件与上游的唯一接口，一行 JSON 进、一行 JSON 出）：
 
     stdin   {"mode": "decompose"|"validate", "payload": {...}}

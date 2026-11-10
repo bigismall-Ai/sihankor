@@ -12,7 +12,7 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／generated／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
-- core/law/：agents-template.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、header-claims.toml、intent-chain-params.toml、plate-policy.toml、roundtable-policy.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
+- core/law/：agents-template.toml、assets.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、plate-policy.toml、roundtable-policy.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
 - py/：37 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
@@ -29,7 +29,7 @@
 
 - 公式身份：170 条（generated/model/identities.tsv）
 - 材料断言：177 条（core/mathematical-model/_material/claims.toml）
-- 裁定：56 件（core/law/rulings/）
+- 裁定：57 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：23 道（py/gates.py GATES 现数）
 - CLI：34 件仓内（被门引 23 件）＋1 行 runtime 指针（core/law/cli-registry.toml）

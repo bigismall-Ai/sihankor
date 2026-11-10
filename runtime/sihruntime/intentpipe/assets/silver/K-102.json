@@ -1,0 +1,1 @@
+{"id":"K-102","groups":[{"label":"健身打卡App","points":["做一个记录健身打卡的手机 App"],"children":[{"label":"一键打卡","points":["每天一键打卡"]},{"label":"累计天数","points":["自动累计打卡天数"]},{"label":"打卡提醒","points":["再加每日打卡提醒"]}]}],"order":[],"notes":"二级树：App本体为根子，功能挂其下","disagreement":["历史数据出图表看趋势——尺判background，我判要点（应入图表组）"]}
