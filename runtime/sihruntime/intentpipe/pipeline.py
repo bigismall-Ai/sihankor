@@ -30,8 +30,9 @@ import time
 from ..canon import canonical_json, sha16
 from . import attach, cards, fold as fold_mod, validate
 from . import fill as fill_mod
+from . import readings as readings_mod
 from .contract import (ContractError, check_input, check_tree, failure,
-                       normalize_output, resolve_budget, tree_sha16)
+                       normalize_output, resolve_budget)
 from .tree import Tree, TreeError
 
 PIPELINE_NAME = "sih-intent-local@1"
@@ -260,9 +261,14 @@ def decompose(text, fill=None, budget: dict | None = None, *,
                         "ledger_sha16": folded["ledger_sha16"],
                         "invariants": folded["invariants"]["ok"]}
     readings["elapsed_ms"] = elapsed_ms()
-    readings["nodes"] = len(folded_tree["nodes"])
-    readings["tree_sha16"] = tree_sha16(folded_tree)
     readings["pipeline_sha"] = PIPELINE_SHA
+    # 结构读数（节点/边/分支/深度/粒度）＋calls/tokens/耗时统一由 readings 装配；
+    # `nodes`／`tree_sha16` 与契约默认口径同值（契约侧仍会兜底一次）。
+    readings.update(readings_mod.assemble(
+        folded_tree,
+        calls=readings["calls"],
+        tokens=readings["tokens"],
+        elapsed_ms=readings["elapsed_ms"]))
     data = {
         "ok": True,
         "mode": "decompose",
