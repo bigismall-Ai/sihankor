@@ -29,9 +29,12 @@ from .devices import locator_entries, plate_table, plate_table_sha16
 from .devices import read_file as device_read_file
 from .devices import reap_background_jobs
 from .devices import run_tests as device_run_tests
+from .devices import shell as device_shell
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
 from .policy import PolicyError, load_agents, load_plan, load_tasks
+from . import workorder as womod
+from .workorder import WorkorderError
 from .providers import (make_provider, normalize_reasoning_effort,
                         render_request, renderer_version as provider_renderer_version)
 
@@ -65,6 +68,21 @@ INCREMENT_KEEP_RATIO = 0.60
 # 批 78：一轮多调用上限。模型一次最多请求 5 个工具；超出部分不执行，
 # 只落一条 notice 告知「上一轮只执行了前 5 个」（方案 B：不做脚本执行）。
 MAX_CALLS_PER_TURN = 5
+
+# 工单批（AGT-17~20）：事件名从政策件现读（不硬编码进 fold 的判词）——政策件
+# 读不了＝空表＝工单面关闭（create 会先拒，不会出现「封了口却认不出」的会话）。
+_wo_events_cache: dict[str, dict[str, str]] = {}
+
+
+def wo_event_kinds() -> dict[str, str]:
+    """工单事件名（角色→名，从 workorder-policy.toml 现读；按路径小缓存）。"""
+    key = str(womod.policy_path())
+    if key not in _wo_events_cache:
+        try:
+            _wo_events_cache[key] = womod.event_kinds(womod.load_policy())
+        except WorkorderError:
+            _wo_events_cache[key] = {}
+    return _wo_events_cache[key]
 
 # 批 8B（CTX-20）：预检计划。`fix_bug`／`fix_bug_self` 一字不动——新链路只挂在
 # 新计划 id 上，旧臂的字节面不漂。计划若在 plan.toml 里另有定义，以数据件为准；
@@ -213,10 +231,17 @@ def fold(session: Session) -> dict:
         # 批 7（CTX-18／CTX-19）：取数三本账（都从只追加事件现算）。
         "evidence_req": [], "evidence_required": [],
         "read": [], "declared_unknown": [], "final_rejected": [],
+        # 工单批（AGT-17~20）：开档即冻结的工单指纹（session.opened 带的，独立于
+        # 事件名识别——政策件中途坏掉也不许静默按旧会话收工）；封口包线／作废旗／
+        # 批次判卷（旧会话没有这四键 → 空，行为逐字节不变）。
+        "workorder_sealed": "", "workorder": None, "wo_ref": "",
+        "workorder_voided": False, "batch_judged": [],
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
     granted: set[str] = set()
+    # 工单事件名从政策件现读（fold 内只比名，不载第二套闭集）。
+    wo_kinds = wo_event_kinds()
 
     for ev in session.ledger.events:
         t, p = ev["type"], ev["payload"]
@@ -247,6 +272,9 @@ def fold(session: Session) -> dict:
             # 批 26：政策开关随开档冻结；旧会话缺键＝False（行为同旧）。
             st["require_sign_for_effects"] = bool(
                 p.get("require_sign_for_effects", False))
+            # 工单批：开档即冻结的工单指纹与工单件引用（无工单会话缺键＝空串）。
+            st["workorder_sealed"] = str(p.get("workorder", "") or "")
+            st["wo_ref"] = str(p.get("wo_ref", "") or "")
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -304,6 +332,13 @@ def fold(session: Session) -> dict:
             st["done"] = "completed"
         elif t == "question.asked":
             st["questions"].append(p)
+        elif wo_kinds and t == wo_kinds.get("sealed"):
+            st["workorder"] = p
+            st["wo_ref"] = str(p.get("wo_ref") or "")
+        elif wo_kinds and t == wo_kinds.get("voided"):
+            st["workorder_voided"] = True
+        elif wo_kinds and t == wo_kinds.get("judged"):
+            st["batch_judged"].append(p)
         elif t == "task.completed":
             st["done"] = "completed"
         elif t == "task.failed":
@@ -512,7 +547,8 @@ class Engine:
                max_steps: int = 40, task_class: str = "",
                mode: str = "prod", control_id: str = "",
                allow_self_verify: bool | None = None,
-               batch_manifest: Path | None = None) -> str:
+               batch_manifest: Path | None = None,
+               workorder=None) -> str:
         # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
         # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
@@ -533,6 +569,9 @@ class Engine:
             raise EngineError(f"没有这个计划：{plan_id}")
         if not task.strip():
             raise EngineError("任务不能为空")
+        # 工单批（AGT-17）：开仓前认准包线——给了工单（对象或引用）就按政策件
+        # 校验封口；旧 str 任务只走显式白名单豁免，变量不设＝名单空＝一律拒。
+        wo_envelope, wo_ref = self._admit_workorder(task, workorder)
         src = Path(source or self.source).resolve()
         if not src.exists():
             raise EngineError(f"源头不存在：{src}（先跑 python3 bin/make-playground）")
@@ -666,7 +705,21 @@ class Engine:
         opened["provider"] = wanted
         opened["provider_base"] = row.get("base_url") or os.environ.get("SIH_BASE_URL", "")
         opened["model"] = os.environ.get("SIH_MODEL") or str(writer.get("model", ""))
+        # 工单批：工单指纹与件引用冻进开档（无工单会话不加键，旧账面逐字节不变）。
+        if wo_envelope is not None:
+            opened["workorder"] = wo_envelope["sealed_hash"]
+            if wo_ref:
+                opened["wo_ref"] = wo_ref
         ledger.append("session.opened", opened)
+        # 工单批（AGT-17）：账本落 workorder.sealed——事件名从政策件现读；
+        # 随身带包线快照五格与 sealed_hash，快照正文另入物件库（账上记引用）。
+        if wo_envelope is not None:
+            arts = Artifacts(sdir / "artifacts")
+            sealed_payload = dict(wo_envelope)
+            sealed_payload["snapshot_ref"] = "artifact:" + arts.put(dict(wo_envelope)) + ".json"
+            if wo_ref:
+                sealed_payload["wo_ref"] = wo_ref
+            ledger.append(wo_event_kinds()["sealed"], sealed_payload)
         self.advance(sid, max_steps=max_steps)
         return sid
 
@@ -675,6 +728,35 @@ class Engine:
         if not sdir.is_dir():
             raise EngineError(f"没有这个会话：{sid}")
         return Session(sdir, Artifacts(sdir / "artifacts"))
+
+    # ---- 工单批（AGT-17）：开仓前认准包线 ----
+    @staticmethod
+    def _admit_workorder(task: str, workorder) -> tuple[dict | None, str]:
+        """工单准入：给了工单（对象或引用）按政策件校验封口；旧 str 任务只认白名单。
+
+        返回 (envelope, wo_ref)——无工单（白名单豁免的旧任务）＝(None, "")。
+        不合口径一律 EngineError（fail-closed，会话目录一个字节不落）。
+        """
+        if workorder is None:
+            ok, note = womod.legacy_task_allowed(str(task))
+            if not ok:
+                raise EngineError(
+                    f"AGT-17：旧 str 任务不开工（{note}）——带 workorder（对象或"
+                    " JSON 件路径）或将任务全文登记进白名单")
+            return None, ""
+        try:
+            envelope, wo_ref = womod.resolve_workorder(workorder)
+            policy = womod.load_policy()
+            problems = womod.validate_envelope(envelope, policy)
+            if problems:
+                raise WorkorderError("包线不合口径：" + "；".join(problems))
+            confirmed, _kappa, why = womod.hypothesis_confirmed(
+                envelope.get("source_hyp"))
+            if not confirmed:
+                raise WorkorderError(f"AGT-17：来源假设未认准——{why}")
+        except WorkorderError as exc:
+            raise EngineError(str(exc)) from exc
+        return envelope, wo_ref
 
     def sessions(self) -> list[dict]:
         out = []
@@ -699,6 +781,9 @@ class Engine:
 
     # ---- 推进 ----
     def advance(self, sid: str, max_steps: int = 40) -> dict:
+        # 工单批（AGT-18）：每次 advance＝一个批次，批次开始先对表——封口哈希
+        # 对不上即作废＋任务失败，不静默继续。无工单会话零行为变化。
+        self._check_workorder_batch(sid)
         for _ in range(max_steps):
             s = self.session(sid)
             st = fold(s)
@@ -729,6 +814,21 @@ class Engine:
         # 步数用尽不是出口，是「没走完」——照样落终局记录（INCOMPLETE）。
         self._audit_terminal(s, st)
         return st
+
+    def _check_workorder_batch(self, sid: str) -> None:
+        """AGT-18 批次对表（网关执法）：工单会话每批开始重算对表；对不上→
+        网关已落 workorder.voided，这里落 task.failed 收口。"""
+        s = self.session(sid)
+        st = fold(s)
+        if not st.get("workorder_sealed") or st.get("done") \
+                or st.get("workorder_voided"):
+            return
+        gw = self._gateway(s, st)
+        try:
+            gw.check_workorder(st.get("workorder") or {}, str(st.get("wo_ref") or ""),
+                               str(st.get("workorder_sealed") or ""))
+        except Reject as exc:
+            s.ledger.append("task.failed", {"rule": exc.rule, "reason": exc.detail})
 
     def _audit_terminal(self, s: Session, st: dict) -> None:
         """在终局（done 或挂起）写一条 `exec.audited`；幂等键 (sid, terminal_t)。
@@ -1059,8 +1159,10 @@ class Engine:
                         return
                     if response["tool"] == "task_done" and result.get("accepted"):
                         # st 是本轮调用前的快照；先补上收尾事实，_finish 才认账。
+                        # 工单批（AGT-19）：收工判定源换掉——task_done 全过不再直接
+                        # 收工，先跑包线内验收命令落 batch.judged，pass 才许 completed。
                         st["task_done"] = result
-                        self._finish(s, st)
+                        self._judge_and_finish(s, st)
                         return
                     # 批 17：机械交卷——本步已提满两版补丁就收工。实测 MiniMax 在
                     # “提了会被催 final”之后改成连提 8–10 版、永不 final；催是催不动的，
@@ -1090,7 +1192,7 @@ class Engine:
                     return
                 if batch["stop"] == "task_done":
                     st["task_done"] = batch["result"]
-                    self._finish(s, st)
+                    self._judge_and_finish(s, st)
                     return
                 if batch["stop"] == "auto_finish":
                     self._on_final(s, st, step, agent, batch["response"],
@@ -2213,6 +2315,77 @@ class Engine:
                 return True
         return False
 
+    # ---- 工单批（AGT-19／AGT-20）：收工判定源＝包线内验收命令 ----
+    def _judge_and_finish(self, s: Session, st: dict) -> None:
+        """task_done 全过后的收工口（工单批）：无工单会话＝旧行为直收；工单会话
+        先逐条跑包线内验收命令（现有 shell 工具面）落 batch.judged（verdict 三值：
+        退出码 0＝pass、非 0＝fail、命令跑不了＝unknown），pass 才许 completed；
+        fail／unknown 落 AGT-20 失败证据（引用式：命令全文＋输出进物件库，账上
+        只存引用）并 task.failed。"""
+        if not st.get("workorder_sealed"):
+            self._finish(s, st)
+            return
+        try:
+            policy = womod.load_policy()
+            kinds = womod.event_kinds(policy)
+        except WorkorderError as exc:
+            s.ledger.append("task.failed", {
+                "rule": "AGT-19", "reason": f"判卷判据读不了（fail-closed）：{exc}"})
+            return
+        # 封口包线：优先账上 sealed 事件折叠面；政策名识别不了时回退工单件重读。
+        envelope = st.get("workorder")
+        if envelope is None:
+            wo_ref = str(st.get("wo_ref") or "")
+            try:
+                envelope = womod.read_workorder_file(wo_ref) if wo_ref else None
+            except WorkorderError:
+                envelope = None
+        if not isinstance(envelope, dict):
+            s.ledger.append("task.failed", {
+                "rule": "AGT-19",
+                "reason": "封口包线取不回（sealed 事件认不出且无工单件可读）"})
+            return
+        # verdict 名照 EVI-01 协议字面（pass／fail／unknown，与 record_evidence
+        # 同款）；越政策件 verdict_values 闭集即判据失效——fail-closed 收口。
+        for value in ("pass", "fail", "unknown"):
+            if value not in policy["verdict_values"]:
+                s.ledger.append("task.failed", {
+                    "rule": "AGT-19",
+                    "reason": f"政策件 verdict_values 缺协议值 {value!r}："
+                              f"{policy['verdict_values']}"})
+                return
+        judged_rows: list[dict] = []
+        for row in envelope.get("accept_cmds") or []:
+            if not isinstance(row, dict):
+                continue
+            cmd = str(row.get("cmd") or "")
+            verdict, receipt = self._run_accept_cmd(s, cmd)
+            evidence = {"cmd": cmd, "provenance": str(row.get("provenance") or ""),
+                        "receipt": receipt, "rule": "AGT-20"}
+            judged_rows.append(s.ledger.append(kinds["judged"], {
+                "verdict": verdict,
+                "exit_code": receipt.get("exit_code"),
+                "evidence_ref": "artifact:" + s.artifacts.put(evidence) + ".json",
+                "sealed_hash": str(envelope.get("sealed_hash") or ""),
+            })["payload"])
+        # 不 refold：账上 task.done 事件会把 done 折成 completed、_finish 早退。
+        # 把判卷现算表补进调用方传入的 st（task_done 已补、done 仍空）再收口；
+        # 重放面同口径——fold 按事件序折 batch_judged，task.failed 在后即终局。
+        st = dict(st)
+        st["batch_judged"] = judged_rows
+        self._finish(s, st)
+
+    @staticmethod
+    def _run_accept_cmd(s: Session, cmd: str) -> tuple[str, dict]:
+        """跑一条包线内验收命令（devices.shell，会话工作区内）：退出码 0＝pass、
+        非 0＝fail、命令跑不了（设备拒／OS 错）＝unknown。"""
+        try:
+            receipt = device_shell(s.work, cmd)
+            verdict = "pass" if int(receipt.get("exit_code", -1)) == 0 else "fail"
+            return verdict, receipt
+        except Exception as exc:  # noqa: BLE001 — 命令跑不了＝unknown，留证不炸
+            return "unknown", {"error": str(exc)[:300], "cmd": cmd, "exit_code": None}
+
     def _finish(self, s: Session, st: dict) -> None:
         if st["done"]:
             return
@@ -2229,6 +2402,18 @@ class Engine:
                           "（交付等式未判，不许 completed）",
             })
             return
+        # 工单批（AGT-19 验收即心跳）：工单会话收工必须账上有 batch.judged pass
+        # ——干活方自报完成不算，包线内验收命令没判过就不许 completed。
+        if st.get("workorder_sealed"):
+            judged_pass = any(str(p.get("verdict") or "") == "pass"
+                              for p in st.get("batch_judged") or [])
+            if not judged_pass:
+                s.ledger.append("task.failed", {
+                    "rule": "AGT-19",
+                    "reason": "工单会话无 batch.judged pass（包线内验收命令没判过，"
+                              "不许 completed）",
+                })
+                return
         gate = st["gate"]
         evidence_pass = any(e["verdict"] == "pass" for e in st["evidence"])
         if gate and (gate["verdict"] != "pass" or not evidence_pass):

@@ -1,0 +1,262 @@
+"""工单执法面（workorder）——判据住 core/law/workorder-policy.toml，本件只求值。
+
+工单批执法面（分支 law/workorder-roundtable，2026-11-10）第 2/3/4 处改动的共底。
+法源：AGT-17~20（core/mathematical-model/agent-runtime.toml，立法面已落 commit 9f8b13c）；
+政策件收三件闭集（包线快照字段／来源标记／事件词表）——**本件不硬编码闭集**，
+一切字段名、来源标记、事件名、verdict 值都从政策件现读；加载失败＝拒绝（fail-closed，
+政策件头注释「加载即验」节）。
+
+三处消费：
+  engine.create   开仓前校验（字段闭集合规＋sealed_hash 重算对上＋来源假设认准 AGT-17）
+  gateway         批次对表（重算对不上→workorder.voided，AGT-18）
+  engine._finish  收工判定（包线内验收命令→batch.judged，AGT-19／AGT-20）
+"""
+from __future__ import annotations
+
+import json
+import os
+import tomllib
+from pathlib import Path
+
+from .canon import canonical_json, sha16
+
+ROOT = Path(__file__).resolve().parents[2]          # sihankor/（仓根，与 context.py 同口径）
+POLICY_ENV = "SIH_WORKORDER_POLICY"
+POLICY_PATH = ROOT / "core" / "law" / "workorder-policy.toml"
+# 旧 str 任务白名单（照 SIH_CTX_LEGACY_WHITELIST 同款结构）：变量不设或文件不在
+# ＝名单空＝旧任务一律拒（fail-closed）。
+LEGACY_WHITELIST_ENV = "SIH_WO_LEGACY_WHITELIST"
+# 意图事件账（AGT-17 的来源假设状态面）——py/intent_events.py 写、本件只读。
+INTENT_EVENTS_ENV = "SIH_INTENT_EVENTS"
+INTENT_EVENTS_PATH = ROOT / "core" / "law" / "intent-events.ndjson"
+
+#: AGT-17 的认准态值（intent.state(h) = intent.C）。这是意图状态词表的值
+#: （intent_chain states ["U","C"]／INT-12 跳变目标），不是政策件闭集——算法常数类。
+CONFIRMED_STATE = "C"
+
+
+class WorkorderError(Exception):
+    """工单不合口径：fail-closed，不开仓／不判卷。"""
+
+
+def policy_path() -> Path:
+    return Path(os.environ.get(POLICY_ENV, "") or POLICY_PATH)
+
+
+def load_policy(path: Path | None = None) -> dict:
+    """加载政策件并取三件闭集（失败关闭——工单面无判据不执法）。"""
+    p = Path(path) if path is not None else policy_path()
+    try:
+        doc = tomllib.loads(p.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise WorkorderError(f"工单政策件读不了（fail-closed）：{p}：{exc}") from exc
+    try:
+        envelope_fields = [str(x) for x in doc["workorder"]["envelope_fields"]]
+        accept_cmd_fields = [str(x) for x in doc["workorder"]["accept_cmd_fields"]]
+        provenance = [str(x) for x in doc["workorder"]["provenance"]]
+        kinds = [str(x) for x in doc["events"]["kinds"]]
+        verdict_values = [str(x) for x in doc["events"]["verdict_values"]]
+    except (KeyError, TypeError) as exc:
+        raise WorkorderError(f"工单政策件缺闭集段（fail-closed）：{exc}") from exc
+    return {"envelope_fields": envelope_fields, "accept_cmd_fields": accept_cmd_fields,
+            "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values}
+
+
+def event_kinds(policy: dict) -> dict[str, str]:
+    """事件词表 → 结构角色名（封口/作废/判卷）。按尾段（最后一个 `.` 后）对应，
+    名字本体从政策件 [events].kinds 现读——政策件改词，执法面自动跟（不匹配即拒）。"""
+    out: dict[str, str] = {}
+    for kind in policy["kinds"]:
+        tail = kind.rsplit(".", 1)[-1]
+        out[tail] = kind
+    for role in ("sealed", "voided", "judged"):
+        if role not in out:
+            raise WorkorderError(
+                f"工单政策件事件词表缺 .{role} 型（kinds={policy['kinds']}）")
+    return out
+
+
+def envelope_sha16(envelope: dict) -> str:
+    """封口哈希：包线快照（除 sealed_hash 自身——哈希不能哈希自己）canonical JSON
+    全文哈希，照仓里 sha16 口径（canon.py，与账本链同式）。"""
+    body = {k: v for k, v in envelope.items() if k != "sealed_hash"}
+    return sha16(canonical_json(body))
+
+
+def validate_envelope(envelope, policy: dict) -> list[str]:
+    """包线快照合不合口径（政策件三闭集逐条求值）；返回问题清单（空＝合规）。"""
+    if not isinstance(envelope, dict):
+        return [f"包线快照不是表：{type(envelope).__name__}"]
+    problems: list[str] = []
+    want = set(policy["envelope_fields"])
+    got = set(envelope)
+    missing = sorted(want - got)
+    extra = sorted(got - want)
+    if missing:
+        problems.append(f"包线字段缺 {missing}（闭集恰 {sorted(want)}）")
+    if extra:
+        problems.append(f"包线字段多 {extra}（闭集恰 {sorted(want)}）")
+    if missing:
+        return problems                      # 缺字段时后面判不了，先报缺
+    if not str(envelope.get("source_hyp") or "").strip():
+        problems.append("source_hyp 为空（AGT-17：开工吃的包线须挂来源假设）")
+    kappa = envelope.get("kappa_at_seal")
+    if isinstance(kappa, bool) or not isinstance(kappa, (int, float)) \
+            or not (0.0 <= float(kappa) <= 1.0):
+        problems.append(f"kappa_at_seal 越值域（0≤κ≤1，INT-21）：{kappa!r}")
+    cmds = envelope.get("accept_cmds")
+    if not isinstance(cmds, list) or not cmds:
+        problems.append("accept_cmds 为空（AGT-17：包线非空）")
+    else:
+        cmd_fields = set(policy["accept_cmd_fields"])
+        for i, row in enumerate(cmds, 1):
+            if not isinstance(row, dict):
+                problems.append(f"accept_cmds 第 {i} 条不是表")
+                continue
+            bad = sorted(set(row) ^ cmd_fields)
+            if bad:
+                problems.append(f"accept_cmds 第 {i} 条字段不符闭集（差 {bad}）")
+                continue
+            if not str(row.get("cmd") or "").strip():
+                problems.append(f"accept_cmds 第 {i} 条 cmd 为空")
+            if row.get("provenance") not in policy["provenance"]:
+                problems.append(
+                    f"accept_cmds 第 {i} 条 provenance 越闭集 "
+                    f"（{row.get('provenance')!r} 不在 {policy['provenance']}）")
+    if envelope.get("output_schema") is None:
+        problems.append("output_schema 缺位（验收命令的判值对象形）")
+    sealed = envelope.get("sealed_hash")
+    if not isinstance(sealed, str) or not sealed.strip():
+        problems.append("sealed_hash 缺位（AGT-17：未封口不许开工）")
+    elif sealed != envelope_sha16(envelope):
+        problems.append(f"sealed_hash 与重算不符：记 {sealed}，算 {envelope_sha16(envelope)}")
+    return problems
+
+
+def resolve_workorder(workorder) -> tuple[dict, str]:
+    """工单引用（JSON 件路径）或对象 → (envelope, wo_ref)；引用读不了即拒。"""
+    if isinstance(workorder, dict):
+        return dict(workorder), ""
+    p = Path(workorder)
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise WorkorderError(f"工单件读不了（fail-closed）：{p}：{exc}") from exc
+    if not isinstance(doc, dict):
+        raise WorkorderError(f"工单件不是表：{p}")
+    return doc, str(p)
+
+
+def read_workorder_file(wo_ref: str) -> dict:
+    """批次对表用：按引用重读工单件（读不了即拒——不许静默继续，AGT-18）。"""
+    p = Path(wo_ref)
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise WorkorderError(f"工单件重读失败（AGT-18 对不了表）：{wo_ref}：{exc}") from exc
+    if not isinstance(doc, dict):
+        raise WorkorderError(f"工单件不是表：{wo_ref}")
+    return doc
+
+
+# ---- 意图事件账（只读面；写者＝py/intent_events.py，口径 sha16(prev|type|canon)) ----
+
+def _intent_events_path() -> Path:
+    return Path(os.environ.get(INTENT_EVENTS_ENV, "") or INTENT_EVENTS_PATH)
+
+
+def hypothesis_confirmed(h: str) -> tuple[bool, str, str]:
+    """来源假设认准没有（AGT-17：intent.state(h) = intent.C）。
+
+    重放意图事件账取该假设最新 (state, kappa)；账不在场／假设不在账＝未认准
+    （fail-closed：不猜、不放行）。返回 (认准?, kappa串, 说明)。
+    """
+    h = str(h or "").strip()
+    if not h:
+        return False, "", "source_hyp 为空"
+    p = _intent_events_path()
+    if not p.is_file():
+        return False, "", f"意图事件账不在场：{p}（假设状态无从对表）"
+    import hashlib
+    state, kappa = "", ""
+    prev = "0" * 16
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise WorkorderError(f"意图事件账坏行（fail-closed）：{exc}") from exc
+        payload = ev.get("payload") or {}
+        if not isinstance(payload, dict):
+            raise WorkorderError("意图事件账坏行：payload 不是表（fail-closed）")
+        if str(payload.get("h") or "") == h:
+            state = str(payload.get("state") or "")
+            kappa = str(payload.get("kappa") or "")
+        # 哈希链逐行验（与 py/intent_events 同式）：账被改过就不许开工
+        body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        want = hashlib.sha256((prev + "|" + str(ev.get("type") or "") + "|" + body)
+                              .encode("utf-8")).hexdigest()[:16]
+        if ev.get("hash") != want or ev.get("prev") != prev:
+            raise WorkorderError("意图事件账哈希链断（fail-closed，不认准）")
+        prev = str(ev.get("hash") or "")
+    if state != CONFIRMED_STATE:
+        return False, kappa, f"假设 {h} 现态 {state!r}≠认准（{CONFIRMED_STATE}）"
+    return True, kappa, ""
+
+
+# ---- 旧 str 任务白名单（照 SIH_CTX_LEGACY_WHITELIST 同款结构）----
+
+def legacy_whitelist() -> tuple[list[dict], list[str]]:
+    """读旧任务白名单；返回 (合法条目, 问题)。变量不设／文件不在＝条目空＝不放行。
+
+    文件形（TOML，只认这几个键）：
+
+        [[legacy]]
+        task_sha16 = "<16位十六进制：任务全文 sha16>"
+        why = "…"            # 人读理由（必填、非空）
+        signed_by = "…"      # 登记人（不参与匹配）
+    """
+    raw = os.environ.get(LEGACY_WHITELIST_ENV, "").strip()
+    if not raw:
+        return [], []                    # 缺省：没有白名单这回事
+    path = Path(raw)
+    if not path.is_file():
+        return [], [f"旧任务白名单文件不在场：{path}（{LEGACY_WHITELIST_ENV} 指了路；不放行）"]
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return [], [f"旧任务白名单读不了：{exc}（不放行）"]
+    entries = doc.get("legacy", [])
+    if not isinstance(entries, list):
+        return [], ["旧任务白名单形状不合口径：`legacy` 须是条目数组（不放行）"]
+    clean: list[dict] = []
+    problems: list[str] = []
+    for n, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict):
+            problems.append(f"旧任务白名单第 {n} 条不是表（拒）")
+            continue
+        bad: list[str] = []
+        digest = entry.get("task_sha16")
+        if not isinstance(digest, str) or len(digest) != 16 \
+                or not all(ch in "0123456789abcdefABCDEF" for ch in digest):
+            bad.append("task_sha16 不是 16 位十六进制")
+        if not isinstance(entry.get("why"), str) or not entry["why"].strip():
+            bad.append("缺 why（非空理由必填）")
+        if bad:
+            problems.append(f"旧任务白名单第 {n} 条不合口径：{'；'.join(bad)}（拒）")
+            continue
+        clean.append(entry)
+    return clean, problems
+
+
+def legacy_task_allowed(task: str) -> tuple[bool, str]:
+    """旧 str 任务在不在白名单（逐条 task_sha16 对上＋why 非空）。"""
+    clean, problems = legacy_whitelist()
+    if problems:
+        return False, "；".join(problems)
+    digest = sha16(task)
+    for entry in clean:
+        if entry["task_sha16"].lower() == digest:
+            return True, str(entry.get("signed_by", ""))
+    return False, f"旧 str 任务不在白名单（task_sha16={digest}；SIH_WO_LEGACY_WHITELIST）"

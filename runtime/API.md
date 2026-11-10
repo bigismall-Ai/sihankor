@@ -1,8 +1,10 @@
-# sih 运行时对外接口（冻结版 v1）
+# sih 运行时对外接口（冻结版 v2）
 
 > 状态：**已冻结**。实验侧（`experiments/exp-runtime-ab/`）按本文件写调用；
 > 运行时内部（`sihruntime/*` 的私有函数、事件字段）不承诺稳定。
 > 改本文件的接口＝升 `sihruntime.RUNTIME_API`，并同步通知实验侧。
+> v2（工单批，AGT-17~20）＝增量：`create(workorder=…)`／`sih run --workorder`／
+> 工单三事件（§七）；不碰工单的旧调用行为不变（旧 str 任务改走白名单，fail-closed）。
 
 ## 一、两种调用方式
 
@@ -75,6 +77,12 @@ rows: list[dict] = eng.sessions()
 `tool.invoked`、`tool.returned`、`approval.requested`、`approval.granted`、
 `approval.auto_granted`、`evidence.produced`、`gate.evaluated`、`task.completed`、
 `task.failed`、`session.rolled_back`。
+工单会话（RUNTIME_API 2，增量）另有三型：`workorder.sealed`（封口，随身带包线
+快照五格与 `sealed_hash`，快照正文另入物件库）、`workorder.voided`（AGT-18 批次
+对表不上即作废，append-only 不删账）、`batch.judged`（verdict 三值
+pass／fail／unknown；fail／unknown 的命令全文与输出进物件库，账上只存
+`evidence_ref` 引用）。判据住 `core/law/workorder-policy.toml`（字段闭集／来源
+标记／事件词表／verdict 三值），事件名以政策件为准。
 
 上下文入账（`ctx@1` 会话，`--ctx` 显式开；C3 实验臂用它，旧臂原样，RUL context-ledger）：每轮模型调用前一条 `context.assembled`，
 稳定字段 `{actor, turn, step, ctx_version, ctx_ref, kinds_version, estimator, tokens,
@@ -129,7 +137,7 @@ response = {"action":"tool","tool","args","usage":{"tokens":int},"unc":float}
   实验侧通过 `provider_options` 或环境变量 `SIH_BASE_URL` / `SIH_API_KEY` 注入。
 - 模型回复一律入账（`model.responded.response_hash`）；“重放”读录好的回复，不重新问模型。
 
-## 六、判卷侧只读约定
+## 七、工单面（RUNTIME_API 2，增量——AGT-17~20）
 
 判卷（`experiments/exp-runtime-ab/judge.py`）**只读**：
 
@@ -138,3 +146,27 @@ response = {"action":"tool","tool","args","usage":{"tokens":int},"unc":float}
 3. 任务自带的隐藏测试与 `check.py`。
 
 判卷**不调用**运行时、不调用模型、不改任何文件（隐藏测试拷到临时目录跑）。
+
+## 七、工单面（RUNTIME_API 2，增量——AGT-17~20）
+
+```python
+sid = eng.create("修复 add 函数", source=repo, workorder=wo)   # wo＝dict 或 JSON 件路径
+```
+
+```bash
+python3 bin/sih run --workorder <工单 JSON 件> [--task "描述"]   # --task 缺省＝工单指纹
+```
+
+- 开仓前校验（fail-closed）：包线字段闭集（`workorder-policy.toml` 五格）＋
+  `sealed_hash` 重算对上＋来源假设认准（意图事件账 `core/law/intent-events.ndjson`
+  里该假设 state=C）；不合即拒，会话目录不落。
+- 跑批期（AGT-18）：每批开始重算工单哈希对封口哈希；对不上→`workorder.voided`
+  ＋任务失败，不静默继续。
+- 收工（AGT-19）：`task_done` 全过不直接收工——引擎逐条跑包线内验收命令落
+  `batch.judged`（exit 0＝pass／非 0＝fail／跑不了＝unknown），pass 才
+  `task.completed`；fail／unknown 留 AGT-20 失败证据（引用式）。
+- **旧 str 任务白名单**：不带工单的 `create(task_str, …)` 只认环境变量
+  `SIH_WO_LEGACY_WHITELIST` 指向的仓内 TOML（条目
+  `task_sha16`＋`why`＋`signed_by`，照 `SIH_CTX_LEGACY_WHITELIST` 同款结构）；
+  变量不设或文件不在＝名单空＝旧任务一律拒。
+

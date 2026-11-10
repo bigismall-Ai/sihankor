@@ -166,6 +166,14 @@ MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话�
     intent.received                      人话入流
     hypothesis.progress                  链进展播报（含拆解席/干活人缺席行、计划打回行）
     query.answered                       答问卡
+    —— 工单批新增一型（AGT-17 工单出生，2026-11-10）——
+    workorder.sealed                     工单封口（plan.confirmed 后立即封包线快照：
+                                         事件名与包线字段闭集住 core/law/workorder-policy.toml，
+                                         封口时从政策件现读名字与判据——政策件读不了即不封口
+                                         〔fail-closed〕；快照件落会话账同目录
+                                         workorder-p<计划号>.json，供 sih run --workorder 吃；
+                                         封口拒〔假设未认准/包线空〕只进 err 不进账，计划照旧跑
+                                         ——聊天口自己的循环是旧执法面，工单约束的是下游运行时）
     —— @1 遗留型（新流不发，只为重放老账）——
     candidate.received / evidence.attached / verdict.decided / executed / retracted
     （MVP-1/2 每卡必拍板形态已废弃：老卡渲染路径保留＝ui-session@1 老账兼容重放面）
@@ -175,6 +183,7 @@ MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话�
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import json
 import os
 import re
@@ -217,12 +226,18 @@ _EVENT_TYPES_ROUTE = (                                # 问句分流批：意图
 _EVENT_TYPES_HELD = (                                 # 本地四件套批：锚点扣留灰条（候人裁）
     "anchor.held",
 )
+_EVENT_TYPES_WO = (                                   # 工单批：工单出生（AGT-17）
+    "workorder.sealed",                               # 与 workorder-policy.toml [events] 同名对表；
+                                                       # 封口时从政策件现读名字（政策件改名→本闭集
+                                                       # 匹配不上→封口拒，不漂）
+)
 _EVENT_TYPES_LEGACY = (                            # @1 遗留型：新流不发，重放老账用
     "candidate.received", "evidence.attached", "verdict.decided", "executed",
     "retracted",
 )
 EVENT_TYPES = frozenset(_EVENT_TYPES_3B + _EVENT_TYPES_3A + _EVENT_TYPES_BASE
                         + _EVENT_TYPES_GEAR + _EVENT_TYPES_ROUTE + _EVENT_TYPES_HELD
+                        + _EVENT_TYPES_WO
                         + _EVENT_TYPES_LEGACY)
 LIST_SHAPING = frozenset({"anchor.derived", "anchor.edited", "anchor.deleted",
                           "anchor.added", "anchor.rescued"})   # 塑列表型：此后锚点列表卡重渲
@@ -263,6 +278,10 @@ REJECTED_CASES = [
 
 # 持久面与塔桥路径（拆解检出接线批）
 CHAT_MEMORY_PATH = cw.ROOT / "core" / "law" / "chat-memory.toml"
+# 工单批（AGT-17）：政策件与假设 id 派生前缀。包线字段闭集／来源标记／事件名全住
+# workorder-policy.toml——封口时现读，本件不抄闭集；读不了即不封口（fail-closed）。
+WORKORDER_POLICY = cw.ROOT / "core" / "law" / "workorder-policy.toml"
+WO_HYP_PREFIX = "ih:"        # 聊天口意图的假设 id＝ih:+sha256(意图全文)[:12]（意图事件账键）
 TOWER_RUNNER = Path(__file__).resolve().parent / "chat_tower_runner.py"
 TOWER_PYTHON_DEFAULT = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
 TOWER_READ_TIMEOUT = 120                            # 塔桥单问读超时（秒）——模型加载余量
@@ -2515,6 +2534,10 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
             blocks.append(f"链 ▸ 计划已确认（{p.get('tasks', 0)} 任务·{p.get('edges', 0)} 边）——逐任务打位")
         elif t == "task.staged":
             blocks.append(f"T{p['task']} {M.task} {p['text']}（{p.get('state', '待 3b 执行')}）")
+        elif t == "workorder.sealed":                # 工单批：封口一行进流（治理静默面）
+            blocks.append(f"链 ▸ 工单封口 {p.get('sealed_hash', '')}（假设 {p.get('source_hyp')}"
+                          f"·κ {p.get('kappa_at_seal')}·验收 {p.get('cmds', 0)} 条·"
+                          f"快照 {p.get('snapshot')}）——封口即冻结")
         # —— @1 承接型 ——
         elif t == "session.opened":
             gear = (f" · 档位 {p.get('mode')}（{MODE_SHORT.get(str(p.get('mode', '')), '')}）"
@@ -2726,8 +2749,100 @@ class ChatEngine:
             self.sess.append("task.staged", {"plan": pl.get("plan", 1), "task": t["no"],
                                              "anchor": t["anchor"], "text": t["text"],
                                              "tau": t["tau"], "state": "T 位（干活循环即起）"})
+        self._birth_workorder(pl)
         if start:
             self.resume()                             # 确认即自动进循环（不再逐步要人）
+
+    # —— 工单批（AGT-17）：工单出生——plan.confirmed 后立即封包线快照（fail-closed）——
+    def _birth_workorder(self, pl: dict) -> None:
+        """封包线快照：字段照 workorder-policy.toml 求值；政策件读不了即不封口。
+
+        - source_hyp/kappa_at_seal：读意图事件账（core/law/intent-events.ndjson，
+          SIH_INTENT_EVENTS 可覆盖）里本意图假设的现态——未认准（state≠C）或不在账
+          →封口拒（AGT-17：没认准不许开工），只进 err 不进账；
+        - accept_cmds：按确认计划逐任务机械编译（同 chat_worker.Executor.check 的
+          扩展名族选型：code 族 py_compile／config 族 tomllib 解析／doc 族非空），
+          provenance="compiled"；无落点任务编译不出命令＝包线空→封口拒（AGT-17 包线非空）；
+        - sealed_hash＝包线（除哈希自身）canonical JSON 全文哈希，照仓里 sha16 口径
+          （与 runtime/sihruntime/workorder.envelope_sha16 同式——两件同口径不 import）；
+        - 快照件落会话账同目录 workorder-p<计划号>.json（不进交付工作区——present
+          集合等式不认它）；workorder.sealed 事件落本会话账（名字从政策件现读）。
+        """
+        try:
+            import tomllib as _tl
+            doc = _tl.loads(WORKORDER_POLICY.read_text(encoding="utf-8"))
+            fields = [str(x) for x in doc["workorder"]["envelope_fields"]]
+            cmd_fields = [str(x) for x in doc["workorder"]["accept_cmd_fields"]]
+            provenance_set = [str(x) for x in doc["workorder"]["provenance"]]
+            kinds = [str(x) for x in doc["events"]["kinds"]]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            self.err(f"工单未封口：政策件读不了（fail-closed）：{WORKORDER_POLICY}：{exc}")
+            return
+        sealed_kind = next((k for k in kinds if k.rsplit(".", 1)[-1] == "sealed"), "")
+        if not sealed_kind:
+            self.err(f"工单未封口：政策件事件词表缺 .sealed 型（kinds={kinds}）")
+            return
+        compiled_prov = next((p for p in provenance_set if p == "compiled"), "")
+        intent_text = next((str(e["payload"].get("text", "")) for e in reversed(self.sess.events)
+                            if e["type"] == "intent.received"), "")
+        h = WO_HYP_PREFIX + hashlib.sha256(intent_text.encode("utf-8")).hexdigest()[:12] \
+            if intent_text else ""
+        try:
+            import intent_events as _ie
+            state, kappa = _ie.hypothesis_state(h)
+        except Exception as exc:  # noqa: BLE001 — 账读不了＝未认准（fail-closed）
+            self.err(f"工单未封口：意图事件账读不了（AGT-17 不猜）：{exc}")
+            return
+        if state != "C" or not kappa:
+            self.err(f"工单未封口：来源假设未认准（h={h or '∅'} state={state!r}≠C，"
+                     "AGT-17：没认准不许开工）")
+            return
+        try:
+            kappa_num = float(Fraction(kappa))
+        except (ValueError, ZeroDivisionError):
+            self.err(f"工单未封口：κ 不是有理数串：{kappa!r}")
+            return
+        accept_cmds = []
+        targets: list[str] = []
+        for t in pl.get("tasks", []):
+            target = str(t.get("target") or "").strip()
+            if not target:
+                continue
+            ext = Path(target).suffix.lower().lstrip(".")
+            enforce = cw.ENFORCE_OF_EXT.get(ext, "doc")
+            if enforce == "config":
+                cmd = (f"python3 -c \"import tomllib,sys; "
+                       f"tomllib.load(open(sys.argv[1], 'rb'))\" {target}")
+            elif enforce == "doc":
+                cmd = (f"python3 -c \"import os,sys; sys.exit(0 if "
+                       f"os.path.getsize(sys.argv[1]) > 0 else 1)\" {target}")
+            else:
+                cmd = f"python3 -m py_compile {target}"
+            accept_cmds.append({"cmd": cmd, "provenance": compiled_prov})
+            targets.append(target)
+        if not accept_cmds:
+            self.err("工单未封口：确认计划编译不出验收命令（任务全无落点）——"
+                     "AGT-17：包线非空，不封口")
+            return
+        if not compiled_prov or len(cmd_fields) != 2 or len(fields) != 5:
+            self.err("工单未封口：政策件闭集不合口径（fail-closed）")
+            return
+        envelope = {
+            "source_hyp": h,
+            "kappa_at_seal": kappa_num,
+            "accept_cmds": accept_cmds,
+            "output_schema": {"targets": targets},
+        }
+        body = json.dumps(envelope, ensure_ascii=False, sort_keys=True)
+        envelope["sealed_hash"] = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
+        snapshot = self.sess.path.parent / f"workorder-p{pl.get('plan', 1)}.json"
+        snapshot.write_text(json.dumps(envelope, ensure_ascii=False, sort_keys=True) + "\n",
+                            encoding="utf-8")
+        self.sess.append(sealed_kind, {
+            "plan": pl.get("plan", 1), "source_hyp": h, "kappa_at_seal": kappa_num,
+            "sealed_hash": envelope["sealed_hash"],
+            "snapshot": snapshot.name, "cmds": len(accept_cmds),
+        })
 
     # —— 意图分流前置（问句分流批）：classify 关键词问答之后、拆解之前 ——
     def _route_intent(self, t: str, override: str | None, *, start: bool) -> None:
@@ -4998,6 +5113,90 @@ def selftest() -> int:
                  and (root / ".chat-work" / "tc" / "docs" / "usage.md").is_file())
         rec("τ 纠偏·检查执法按扩展名族（code+.md→doc 非空检查一次过＋tau_corrected 留痕；"
             "config+.toml 对族无纠偏；无扩展名→doc；端到端零重试零退人）", ok53a and ok53b)
+
+    # 54) 工单出生（工单批 AGT-17）：政策件缺席/假设未认准→封口拒；认准→事件+快照件+
+    #     sealed_hash 重算对上；空包线（任务无落点）→封口拒。
+    with tempfile.TemporaryDirectory() as td:
+        led = Path(td) / "wo.ndjson"
+        sess = Session(led, clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "wo", "source": "scripted"})
+        intent_text = "给聊天口加工单出生"
+        sess.append("intent.received", {"text": intent_text})
+        eng = ChatEngine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                              lambda t: None),
+                         lambda t: None, root=Path(td))
+        plan54 = {"plan": 1, "edges": [],
+                  "tasks": [{"no": 1, "anchor": "a1", "text": "写 x.py", "tau": "code",
+                             "target": "src/x.py"}]}
+        _prev_ie54 = _os.environ.get("SIH_INTENT_EVENTS")
+        _ie54 = Path(td) / "intent-events.ndjson"
+        _os.environ["SIH_INTENT_EVENTS"] = str(_ie54)
+        _prev_wp54 = WORKORDER_POLICY
+        try:
+            # 54a 政策件缺席 → 封口拒（fail-closed，无事件无快照）
+            errs: list[str] = []
+            eng.err = errs.append
+            globals()["WORKORDER_POLICY"] = Path(td) / "absent-policy.toml"
+            eng._birth_workorder(plan54)
+            rec("工单出生·政策件读不了即不封口（fail-closed 无事件无快照）",
+                not any(e["type"] == "workorder.sealed" for e in sess.events)
+                and errs and errs[-1].startswith("工单未封口"))
+            globals()["WORKORDER_POLICY"] = _prev_wp54
+            # 54b 假设未认准（账上无此假设）→ 封口拒
+            errs.clear()
+            eng._birth_workorder(plan54)
+            rec("工单出生·来源假设不在账＝未认准→封口拒（AGT-17）",
+                not any(e["type"] == "workorder.sealed" for e in sess.events)
+                and any("未认准" in x for x in errs))
+            # 54c 假设停 U 态（开了没迁）→ 封口拒
+            import intent_events as _ie54m
+            _h54 = WO_HYP_PREFIX + hashlib.sha256(
+                intent_text.encode("utf-8")).hexdigest()[:12]
+            _ie54m.append_event(_ie54m.KIND_OF_ROLE["opened"],
+                                {"h": _h54, "kappa": "1/2", "state": "U"}, path=_ie54)
+            errs.clear()
+            eng._birth_workorder(plan54)
+            rec("工单出生·假设 state=U≠认准（intent.C）→封口拒",
+                not any(e["type"] == "workorder.sealed" for e in sess.events)
+                and any("≠C" in x for x in errs))
+            # 54d 认准（U→C）→ 封口：事件+快照件+sealed_hash 重算对上
+            _ie54m.append_event(_ie54m.KIND_OF_ROLE["transitioned"],
+                                {"h": _h54, "kappa": "1/2", "state": "C"}, path=_ie54)
+            errs.clear()
+            eng._birth_workorder(plan54)
+            sealed54 = [e["payload"] for e in sess.events
+                        if e["type"] == "workorder.sealed"]
+            snap54 = led.parent / "workorder-p1.json"
+            ok54 = bool(sealed54) and snap54.is_file() and not errs
+            if ok54:
+                env54 = json.loads(snap54.read_text(encoding="utf-8"))
+                body54 = {k: v for k, v in env54.items() if k != "sealed_hash"}
+                want54 = hashlib.sha256(json.dumps(
+                    body54, ensure_ascii=False, sort_keys=True)
+                    .encode("utf-8")).hexdigest()[:16]
+                ok54 = (sealed54[0]["source_hyp"] == _h54
+                        and sealed54[0]["sealed_hash"] == want54 == env54["sealed_hash"]
+                        and sealed54[0]["kappa_at_seal"] == 0.5
+                        and env54["accept_cmds"][0]["cmd"].endswith("py_compile src/x.py")
+                        and env54["accept_cmds"][0]["provenance"] == "compiled"
+                        and env54["output_schema"] == {"targets": ["src/x.py"]})
+            rec("工单出生·认准即封口（事件+快照件+sealed_hash 重算对上+验收命令机械编译）",
+                ok54, "；".join(errs))
+            # 54e 空包线（任务全无落点编译不出命令）→ 封口拒
+            errs.clear()
+            eng._birth_workorder({"plan": 2, "edges": [],
+                                  "tasks": [{"no": 1, "anchor": "a1", "text": "泛泛而谈",
+                                             "tau": "doc", "target": ""}]})
+            rec("工单出生·无落点编译不出验收命令→包线空→封口拒（AGT-17 包线非空）",
+                not any(e["type"] == "workorder.sealed"
+                        for e in sess.events if e["payload"].get("plan") == 2)
+                and any("包线非空" in x for x in errs))
+        finally:
+            globals()["WORKORDER_POLICY"] = _prev_wp54
+            if _prev_ie54 is None:
+                _os.environ.pop("SIH_INTENT_EVENTS", None)
+            else:
+                _os.environ["SIH_INTENT_EVENTS"] = _prev_ie54
 
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:

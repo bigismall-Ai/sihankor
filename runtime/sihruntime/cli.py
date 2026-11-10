@@ -140,11 +140,25 @@ def cmd_run(args) -> int:
         sid = args.session
         eng.advance(sid, max_steps=args.max_steps)
     else:
-        if not args.task:
+        workorder = (Path(args.workorder) if getattr(args, "workorder", "") else None)
+        if not args.task and not workorder:
             print("用法：sih run --task \"要干的活\" [--source 仓] "
-                  "[--mode prod|control --control-id <名单内 id>]", file=sys.stderr)
+                  "[--mode prod|control --control-id <名单内 id>] "
+                  "[--workorder <工单 JSON 件>]", file=sys.stderr)
             return 2
-        sid = eng.create(args.task, plan_id=os.environ.get("SIH_PLAN") or None,
+        # 工单批（AGT-17）：带 --workorder 开工（任务描述缺省＝工单指纹）；
+        # 不带工单的旧 str 任务走 SIH_WO_LEGACY_WHITELIST 白名单（fail-closed）。
+        task = args.task or ""
+        if workorder is not None and not task.strip():
+            from .workorder import resolve_workorder, load_policy, \
+                validate_envelope, envelope_sha16
+            envelope, _ = resolve_workorder(workorder)
+            problems = validate_envelope(envelope, load_policy())
+            if problems:
+                print("工单不合口径：" + "；".join(problems), file=sys.stderr)
+                return 2
+            task = f"工单 {envelope_sha16(envelope)}"
+        sid = eng.create(task, plan_id=os.environ.get("SIH_PLAN") or None,
                          source=Path(args.source) if args.source else None,
                          ctx=bool(getattr(args, "ctx", False)),
                          max_steps=args.max_steps,
@@ -152,7 +166,8 @@ def cmd_run(args) -> int:
                          control_id=str(getattr(args, "control_id", "") or ""),
                          batch_manifest=(Path(args.batch_manifest)
                                          if getattr(args, "batch_manifest", "")
-                                         else None))
+                                         else None),
+                         workorder=workorder)
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -469,7 +484,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="新建或续跑一个会话")
-    p.add_argument("--task", help="要干的活")
+    p.add_argument("--task", help="要干的活（不带 --workorder 时须在旧任务白名单内）")
+    p.add_argument("--workorder", default="",
+                   help="工单 JSON 件（包线快照五格＋sealed_hash；AGT-17 开工须认准包线）")
     p.add_argument("--source", help="源头 git 仓（默认 .playground/repo）")
     p.add_argument("--mode", default="prod", choices=["prod", "control"],
                    help="prod＝生产（恒人签）；control＝对照臂（id 须在跑前入 git 的名单）")

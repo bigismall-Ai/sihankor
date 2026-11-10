@@ -327,9 +327,12 @@ def run_task(task_path: Path, ctx: bool) -> int:
         if qden > 1:
             post = {c: quant(v, qden) for c, v in post.items()}
         # D5 最小执法面：U 确认线越过的后验跃迁落 intent.hypothesis.transitioned
-        # 事件进链内运行日志（不进结果行——契约面不动；公式面 INT-25，事件型闭集
-        # 在 py/tide_poc.py EVENT_TYPES。跃迁判定与 U 核同读 upd 意图后验；
-        # 逐假设 κ 腿候 intent-chain v1——本链 v0 无逐假设 κ 字段，不伪造）。
+        # 事件（公式面 INT-25，事件型闭集在 py/tide_poc.py EVENT_TYPES）。跃迁判定与
+        # U 核同读 upd 意图后验。工单批（2026-11-10）：事件从链内运行日志接进正式
+        # 账本 core/law/intent-events.ndjson（append-only 哈希链；账读不了/链断＝链内红
+        # fail-closed）；账上不抄运行日志的 from/post/step 三键——事件体照 INT-25
+        # 见证夹具口径恰 (h, kappa, state)。逐假设 κ 腿候 intent-chain v1——本链 v0
+        # 无逐假设 κ 语义字段，kappa 记跃迁时刻意图后验（精确有理串），如实不伪造。
         for i in intents:
             p_i = sum(upd[(i, ss)] for ss in states)
             if not confirmed[i] and p_i >= confirm_th:
@@ -337,6 +340,13 @@ def run_task(task_path: Path, ctx: bool) -> int:
                 log["events"].append({"type": "intent.hypothesis.transitioned",
                                       "h": i, "from": "U", "state": "C",
                                       "post": str(p_i), "step": x["h"]["id"]})
+                try:
+                    import intent_events
+                    trans = intent_events.KIND_OF_ROLE.get("transitioned", "")
+                    intent_events.append_event(trans, {
+                        "h": f"{task['id']}:{i}", "kappa": str(p_i), "state": "C"})
+                except Exception as exc:  # noqa: BLE001 — 账红＝链红，不降级
+                    raise ChainError(f"意图事件账写不进（fail-closed）：{exc}") from exc
         contrib.append((e * z, x["h"]["id"]))
         log["steps"].append({"h": x["h"]["id"], "z": str(z),
                              "post_same": str(sum(post[("same", s)] for s in states))})
@@ -388,6 +398,11 @@ def run_task(task_path: Path, ctx: bool) -> int:
 # ─────────────────────────────────────────────────────────────────────────
 def selftest() -> int:
     import witness as wt
+
+    # 工单批（2026-11-10）：意图事件账自检先跑——跃迁事件接账的写入/重放/防篡改面。
+    import intent_events
+    if intent_events._selftest() != 0:
+        return 1
 
     def fn_table(case):
         return {(r["name"], tuple(wt.key(a) for a in r.get("args", []))): r["value"]

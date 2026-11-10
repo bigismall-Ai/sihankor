@@ -22,6 +22,8 @@ from pathlib import Path
 from .canon import canonical_json, sha16
 from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError
+from . import workorder as womod
+from .workorder import WorkorderError
 
 
 class Reject(Exception):
@@ -524,6 +526,56 @@ class Gateway:
                     "retired_count": result.get("retired_count"),
                     "ok": result.get("ok")}
         return {}
+
+    # ---- 工单批次对表（AGT-18，工单批执法面）----
+    def check_workorder(self, sealed_payload: dict, wo_ref: str = "",
+                        opened_hash: str = "") -> None:
+        """批次开始时重算工单哈希与封口哈希对表（封口即冻结，AGT-18）。
+
+        对表三道：①工单件（wo_ref）或快照物件重算 sealed_hash 对封口；②件内自带
+        sealed_hash 与封口一致；③封口与开档冻结指纹一致。任一对不上→落
+        workorder.voided（事件名从 workorder-policy.toml 现读）＋Reject——不静默
+        继续。无工单会话不调本方法（旧行为逐字节不变）。
+        """
+        sealed_hash = str((sealed_payload or {}).get("sealed_hash") or "") \
+            or str(opened_hash or "")
+        current = None
+        problems: list[str] = []
+        if wo_ref:
+            try:
+                current = womod.read_workorder_file(wo_ref)
+            except WorkorderError as exc:
+                problems.append(f"工单件重读失败：{exc}")
+        else:
+            ref = str((sealed_payload or {}).get("snapshot_ref") or "")
+            if ref.startswith("artifact:") and ref.endswith(".json"):
+                try:
+                    current = self.artifacts.get(ref[len("artifact:"):-len(".json")])
+                except Exception as exc:  # noqa: BLE001 — 取不回即对不了表
+                    problems.append(f"快照物件取不回：{exc}")
+            else:
+                problems.append("既无工单件引用也无快照物件，对不了表")
+        if current is not None:
+            recomputed = womod.envelope_sha16(current)
+            if recomputed != sealed_hash:
+                problems.append(f"包线重算 {recomputed} ≠ 封口 {sealed_hash}（考题变了）")
+            if str(current.get("sealed_hash") or "") != sealed_hash:
+                problems.append("工单自带 sealed_hash 与封口不符")
+        if opened_hash and sealed_hash != str(opened_hash):
+            problems.append(f"封口与开档指纹不符（{sealed_hash} ≠ {opened_hash}）")
+        if not problems:
+            return
+        detail = "工单对不了表：" + "；".join(problems)[:200]
+        try:
+            kinds = womod.event_kinds(womod.load_policy())
+        except WorkorderError:
+            # 政策件连事件名都读不出：不落 voided 事件，但任务照拒（引擎落 task.failed）。
+            raise Reject("AGT-18", detail + "（且政策件读不了，voided 事件名无从取）") from None
+        self.ledger.append(kinds["voided"], {
+            "sealed_hash": sealed_hash,
+            "reason": "；".join(problems)[:300],
+        })
+        raise Reject("AGT-18", detail)
 
     # ---- 模型调用 ----
     def model_call(self, actor: str, turn: int, provider, request: dict,

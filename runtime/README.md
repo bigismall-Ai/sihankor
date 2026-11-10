@@ -112,6 +112,25 @@ python3 bin/sih audit --sessions .sessions --json         # 报告 JSON（键闭
 `covered_packet`／`decided_all`／`gap_auto`／`open_ask` 缺一行即报告无效，禁止合并成
 一个「总合规率」。空分母只报 `n/a`。挂起会话判 `INCOMPLETE`，不许 PASS。
 
+## 工单面（AGT-17~20，RUNTIME_API 2 增量）
+
+判据住 `core/law/workorder-policy.toml`（包线快照字段闭集五格／来源标记三值／
+事件词表三型／verdict 三值）——runtime 只求值，不带法。三道执法：
+
+- **开工须认准**（AGT-17）：`create(workorder=<dict 或 JSON 件>)` 开仓前验字段闭集
+  ＋`sealed_hash` 重算＋来源假设认准（意图事件账 `core/law/intent-events.ndjson`
+  该假设 state=C，账不在场＝未认准）；不带工单的旧 str 任务只认
+  `SIH_WO_LEGACY_WHITELIST` 白名单（照 `SIH_CTX_LEGACY_WHITELIST` 同款结构，
+  条目 `task_sha16`＋`why`＋`signed_by`；变量不设＝名单空＝一律拒）。
+- **封口即冻结**（AGT-18）：每批（`advance`）开始网关重算工单哈希对封口哈希，
+  对不上→`workorder.voided`＋任务失败。
+- **验收即心跳／失败留证**（AGT-19／20）：`task_done` 全过先跑包线内验收命令落
+  `batch.judged`（exit 0=pass／非 0=fail／跑不了=unknown），pass 才 completed；
+  fail／unknown 的命令全文＋输出进物件库，账上只存 `evidence_ref`。
+
+工单出生在 `py/chat_entry.py`（plan.confirmed 后封包线快照，政策件读不了即不封）；
+负例五型见 `tests/test_workorder.py`。
+
 ---
 
 ## 目录
