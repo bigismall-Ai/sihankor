@@ -1,0 +1,89 @@
+# 意图管线法（intent-pipeline-law）——**已签／已入册（2026-11-11）**
+#
+# 状态：SIGNED（2026-11-11 用户签准；由主编排按授权迁入本路径）
+# 签核原话："同意签、清理，并且再跑一次"（2026-11-11 会话）
+# 消费者：runtime/sihruntime/intentpipe/**（加载即验、失败关闭）；第 2 条单案上限
+#   的执法面在 M5 后由 intent_decompose 调用处按本件取值。
+# 生效：2026-11-11 起；执法面见各 clause 的 consumer 名与 runtime/sihruntime/intentpipe/**。
+#
+# 三条主张（每条一正一反见证，见证正文见同目录 PROPOSAL-WITNESS.md）：
+#   1 域界：判官只判「卡片类」；通用意图一律走云，不偷偷本地判。
+#   2 预算：单案与月度双上限；先拒后账，超限不落半棵树。
+#   3 失败关闭：三闸不过且重试用尽 → ok=false＋闭集 reason，绝不交空树/半树。
+#
+# 授权链：人签裁定（core/law/rulings/intent-pipeline-law.md）→ 本件 → 执法面（代码已按 1/3 行事；
+#   第 2 条的单案上限只在 M4 验证脚本里临时执行，尚未进运行时——签后由人落码）。
+
+[policy]
+id = "intent-pipeline-law"
+status = "signed"                   # signed（2026-11-11 用户签准）
+ruling = "intent-pipeline-law"      # 裁定正文见 core/law/rulings/intent-pipeline-law.md
+owner = "user"                      # 只有人能签；LLM 起草不算签
+drafted_by = "D 席实施工（opencode／DeepSeek-4.1-Flash）"
+drafted_on = "2026-11-11"
+batch = "M4"
+target_path = "core/law/intent-pipeline-law.toml"
+predecessors = ["intent-chain-params.toml", "workorder-policy.toml"]
+witness_file = "experiments/intent-integration-review/PROPOSAL-WITNESS.md"
+# 签核前 core/law/ 不得出现本件；出现即说明有人越权迁移。
+forbidden_until_signed = ["core/law/intent-pipeline-law.toml"]
+
+# ── 一 域界：判官只判卡片类，通用走云 ──────────────────────────────────────
+[[clause]]
+id = "domain-boundary"
+title = "域界：判官只判卡片类，通用意图走云"
+rule = """
+本地判官（ONNX 小模型／规则件）只判「卡片类」输入：本仓意图管线的卡协议
+（root／child 卡、covers 要点、faces 承接面、claims 闭集）。卡片类之外的
+通用自然语言意图（开放域问答、创作、跨领域规划）一律走云端大模型端口；
+判官不得越界判通用意图，也不得把「判不了」伪装成「判过」。
+"""
+allowed_inputs = ["card"]           # 判官准入闭集（只此一类）
+bypass_rule = "非 card 类 → 直接走云端 provider；不排队、不降级、不本地猜"
+forbidden = [
+  "判官对开放域意图出 pass/fail（越界判）",
+  "判不了时回 pass（把缺席伪装成通过）",
+  "本地管线静默接管通用意图（用户没选本地却走本地）",
+]
+witness = { positive = "W1-pos", negative = "W1-neg" }
+
+# ── 二 预算：单案／月度双上限（先拒后账） ──────────────────────────────────
+[[clause]]
+id = "budget"
+title = "预算：单案与月度双上限，先拒后账"
+rule = """
+每次意图拆解（一案）与每个自然月（累计）都必须有硬上限；计数口径＝上游
+实际 token（含重试）。触限时先拒后账：拒的调用不写 external.called、不落
+半棵树；只留一条可审的拒绝记录（intent.budget.exceeded，fatal=true）。
+上限是数据，不是注释：签后由运行时从本件读取，不许散落在 if 里。
+"""
+single_case_tokens = 120000         # M4 真跑实测 2262～3083 token；上限留 40 倍余量
+monthly_tokens = 3000000            # 按单案上限 120k × 25 案/月
+single_call_tokens = 150000         # 与 gateway.external_bounds 缺省一致（观测值）
+counting = "上游 readings.tokens（total_tokens 累计，含截断重试）"
+on_exceed = "拒绝并落 intent.budget.exceeded{fatal:true}；不写 external.called；不交树"
+witness = { positive = "W2-pos", negative = "W2-neg" }
+
+# ── 三 失败关闭：三闸不过且重试用尽 → ok=false ──────────────────────────────
+[[clause]]
+id = "fail-closed"
+title = "失败关闭：三闸不过且重试用尽即 ok=false"
+rule = """
+收表三闸（format／coverage／contradiction）任一不过 → 打回重问；重试用尽仍
+不过，或端口未配／端口非文本／树不合契约 → 一律 ok=false 并给闭集 reason
+（bad_input／over_budget／domain_violation／upstream_unavailable／
+structure_invalid）。禁止返回空树、半棵树或「看起来成功」的默认树——
+下游必须能区分「没接上」与「没有树」。
+"""
+gates = ["format", "coverage", "contradiction"]
+max_retries = 2                     # 初答 + 2 次重问（validate.MAX_REJECTS）
+failure_reasons = [
+  "bad_input", "over_budget", "domain_violation",
+  "upstream_unavailable", "structure_invalid",
+]
+forbidden = [
+  "重试用尽仍返回 ok=true",
+  "返回 nodes=[] 的空树冒充拆解完成",
+  "只返回部分子卡（半棵树）当成功",
+]
+witness = { positive = "W3-pos", negative = "W3-neg" }
