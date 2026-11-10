@@ -1,19 +1,23 @@
-"""本地意图管线：一句话 → 一棵树（M1 最小闭环，零外部进程）。
+"""本地意图管线：一句话 → 一棵树（M1 最小闭环 ＋ M2 折叠层，零外部进程）。
 
-编排（两级，M1 不做折叠）：
+编排（三级：出卡／收表／挂枝 → 折叠）：
 
     出根卡 → 填 → 收表三闸 ─┬─ 不过：打回重问（≤2 次）
                             └─ 过：按挂枝规则表挂子卡
                                              ↓
     子卡逐张填 → 三闸（兄弟/祖先一起判矛盾）─┬─ 不过：只重问被拒的卡（≤2 次）
-                                             └─ 过：树收口 → 契约输出
+                                             └─ 过：树收口
+                                                     ↓
+    折叠（四段律 P1 同承接面并／P2 近面并／P3 空卡删／P4 层折叠兜底）
+                                                     ↓
+                                              契约输出
 
 输出形复用 `contract.py`（字段闭集、失败枚举、树校验同一份判据）：
     {ok, mode, tree, readings, rejected, errors, pipeline_sha}
 失败一律 `ok=false`＋闭集 `reason`：填卡端口没配／三次不过闸 → `upstream_unavailable`；
 树不合 → `structure_invalid`；输入不合 → `bad_input`／`over_budget`／`domain_violation`。
 
-`pipeline_sha`＝管线指纹（模板、要点、三闸规则表、挂枝规则表、填卡参数）取 sha16：
+`pipeline_sha`＝管线指纹（模板、要点、三闸规则表、挂枝规则表、填卡参数、折叠策略）取 sha16：
 **判据变、指纹就变**，账上能看出这一单跑的是哪套判据。
 
 `fill` 是可注入的取答函数（`fill.from_provider／from_transport／from_env`）；
@@ -24,10 +28,10 @@ from __future__ import annotations
 import time
 
 from ..canon import canonical_json, sha16
-from . import attach, cards, validate
+from . import attach, cards, fold as fold_mod, validate
 from . import fill as fill_mod
-from .contract import (ContractError, check_input, failure, normalize_output,
-                       resolve_budget)
+from .contract import (ContractError, check_input, check_tree, failure,
+                       normalize_output, resolve_budget, tree_sha16)
 from .tree import Tree, TreeError
 
 PIPELINE_NAME = "sih-intent-local@1"
@@ -46,6 +50,8 @@ def fingerprint() -> dict:
         "gates": list(validate.GATE_TABLE),
         "contradiction": list(validate.CONTRADICTION_RULES),
         "attach": list(attach.ATTACH_RULES),
+        "fold": {"phases": list(fold_mod.PHASE_RULES),
+                 "policy": dict(fold_mod.DEFAULT_POLICY)},
         "max_tokens": fill_mod.DEFAULT_MAX_TOKENS,
         "retry_on_truncation": fill_mod.RETRY_ON_TRUNCATION,
     }
@@ -195,8 +201,13 @@ def _fail(reason: str, detail: str, readings: dict, rejected=None) -> dict:
 
 
 def decompose(text, fill=None, budget: dict | None = None, *,
-              options: dict | None = None) -> dict:
-    """一句话需求 → 一棵树（契约输出）。全离线（注入脚本 fill 即零网络）。"""
+              options: dict | None = None,
+              policy: dict | None = None) -> dict:
+    """一句话需求 → 一棵树（契约输出）。全离线（注入脚本 fill 即零网络）。
+
+    `policy`＝折叠策略（P1/P2/P3/P4 开关＋`p2_threshold`／`max_children`），
+    缺省＝`fold.DEFAULT_POLICY`（四段全开，阈值 0.8／上限 8）。
+    """
     started = time.monotonic()
     readings = _new_readings()
 
@@ -221,6 +232,7 @@ def decompose(text, fill=None, budget: dict | None = None, *,
                     "未配置填卡端口：设 SIH_BASE_URL／SIH_API_KEY，或直接注入 fill")
         tree, rejected = _build_root_children(body, fill, readings)
         tree.validate()
+        folded = fold_mod.fold(tree, policy)
     except fill_mod.FillError as exc:
         readings["elapsed_ms"] = elapsed_ms()
         return _fail(exc.reason, exc.detail, readings)
@@ -230,15 +242,31 @@ def decompose(text, fill=None, budget: dict | None = None, *,
     except TreeError as exc:
         readings["elapsed_ms"] = elapsed_ms()
         return _fail(exc.reason, exc.detail, readings)
+    except fold_mod.FoldError as exc:
+        readings["elapsed_ms"] = elapsed_ms()
+        return _fail(exc.reason, exc.detail, readings)
 
+    folded_tree = folded["tree"]
+    try:
+        check_tree(folded_tree, b)
+    except ContractError as exc:
+        readings["elapsed_ms"] = elapsed_ms()
+        return _fail(exc.reason, exc.detail, readings)
+
+    readings["fold"] = {"phases": dict(folded["readings"]["phases"]),
+                        "events": folded["readings"]["events"],
+                        "changed": folded["readings"]["changed"],
+                        "policy": dict(folded["readings"]["policy"]),
+                        "ledger_sha16": folded["ledger_sha16"],
+                        "invariants": folded["invariants"]["ok"]}
     readings["elapsed_ms"] = elapsed_ms()
-    readings["nodes"] = len(tree)
-    readings["tree_sha16"] = tree.tree_sha()
+    readings["nodes"] = len(folded_tree["nodes"])
+    readings["tree_sha16"] = tree_sha16(folded_tree)
     readings["pipeline_sha"] = PIPELINE_SHA
     data = {
         "ok": True,
         "mode": "decompose",
-        "tree": tree.to_dict(),
+        "tree": folded_tree,
         "readings": readings,
         "rejected": rejected,
         "errors": [],
