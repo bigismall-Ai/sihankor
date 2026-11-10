@@ -190,9 +190,11 @@ PLATES: dict[str, dict] = {
     # `session=True`：要读会话账本里的任务正文（模型入参里给不了会话上下文）。
     "intent_decompose": {
         "sig": "(text) → {ok, tree, readings, pipeline_sha}",
-        "spec": "调外部意图拆解管线（`intentpipe` 子进程协议，命令由 SIH_INTENTPIPE_CMD "
-                "给出）把一句话需求拆成任务树。text 缺省取本会话任务正文；"
-                "失败关闭：未配置／起不来／超时／非零退出／输出形状不合／空树一律报错，"
+        "spec": "把一句话需求拆成任务树（M1 起默认走本仓本地管线：出卡→填卡→"
+                "收表三闸→挂枝；模型只经 provider 层，可用 SIH_BASE_URL／"
+                "SIH_API_KEY 指端口）。显式设 SIH_INTENTPIPE_CMD 才走外部子进程"
+                "回退面（默认不用）。text 缺省取本会话任务正文；"
+                "失败关闭：端口未配／重问用尽／输出形状不合／空树一律报错，"
                 "不静默返回空树。只读，不写工作区。",
         "effect": False, "risk": "auto", "timeout": 600,
         "session": True,
@@ -2003,13 +2005,16 @@ def preflight(root: Path, selector: str | None = None,
 
 
 # ---------------------------------------------------------------------------
-# B4（意图管线接入，2026-11-10）：`intent_decompose` 是**零模型工具步**——把一句话
-# 需求交给外部意图拆解管线（`intentpipe.adapter` 走子进程往返），拿回一棵任务树，
-# 交给上下文装配面压成 `intent-tree` 小节。三处纪律：
-#   一 不 import 上游、不装 onnx、不调云端：只经适配器的 stdin/stdout 协议；
-#   二 失败关闭：上游未配置／起不来／超时／非零／坏形状／空树一律 `DeviceError`——
+# B4（意图管线接入，2026-11-10）＋M1（本地重编排，2026-11-10）：`intent_decompose`
+# 是**零模型工具步**——一句话需求 → 一棵任务树，交给上下文装配面压成 `intent-tree`
+# 小节。M1 起默认走**本仓本地管线**（`intentpipe.pipeline`：出卡→填卡→三闸→挂枝），
+# 不再起外部子进程。四处纪律：
+#   一 默认本地：管线、卡协议、三闸、挂枝规则全在本仓，模型只经 provider 层；
+#   二 `SIH_INTENTPIPE_CMD` 显式配了才走 `intentpipe.adapter` 子进程（保留的兼容／
+#     回退面，默认不用）——没配就绝不静默换路；
+#   三 失败关闭：端口未配／重问用尽／坏形状／空树一律 `DeviceError`——
 #     **不静默返回空树**（否则下游会把「没接上」当成「没有树」继续跑）；
-#   三 只读：不写工作区、不落盘（树进会话物件库由网关做）。
+#   四 只读：不写工作区、不落盘（树进会话物件库由网关做）。
 INTENT_TIMEOUT_S = 600
 
 
@@ -2025,17 +2030,20 @@ def _ledger_task(ledger) -> str:
 def intent_decompose(root: Path, text: str | None = None, *,
                      options: dict | None = None,
                      ledger=None, actor: str = "", step: str = "") -> dict:
-    """把一句话需求拆成任务树（B4）：`(text) → {ok, tree, readings, pipeline_sha}`。
+    """把一句话需求拆成任务树（B4／M1）：`(text) → {ok, tree, readings, pipeline_sha}`。
 
     `text` 缺省取本会话 `session.opened.task`（工具步由网关注入 ledger，模型入参里
-    给不了会话账）。`options` 原样透传给上游契约（字段闭集见 `intentpipe.contract`）。
+    给不了会话账）。`options` 走本仓契约的字段闭集（见 `intentpipe.contract`）。
+
+    默认走本地管线（`intentpipe.pipeline`）；只有显式设了 `SIH_INTENTPIPE_CMD`
+    才走保留的 `intentpipe.adapter` 子进程（兼容／回退面）。
 
     失败一律 `DeviceError` 并写明闭集 reason（`upstream_unavailable`／`over_budget`／
     `bad_input`／`domain_violation`／`structure_invalid`），不返回半个树。
     """
     _ = root  # 统一设备签名：意图管线不碰工作区
     _ = (actor, step)  # 网关注入的会话面（本设备只读 ledger，不用这两格）
-    from .intentpipe import adapter
+    from .intentpipe import adapter, fill, pipeline
 
     body = text if isinstance(text, str) and text.strip() else _ledger_task(ledger)
     if not body:
@@ -2044,8 +2052,14 @@ def intent_decompose(root: Path, text: str | None = None, *,
     if options is not None and not isinstance(options, dict):
         raise DeviceError("intent_decompose 的 options 须是表")
     opts = dict(options or {})
-    opts.setdefault("timeout_s", INTENT_TIMEOUT_S)
-    out = adapter.run("decompose", {"text": body, "options": opts})
+    cmd = os.environ.get("SIH_INTENTPIPE_CMD", "").strip()
+    if cmd:
+        # 回退面（默认不用）：外部命令的 stdin/stdout 协议。
+        opts.setdefault("timeout_s", INTENT_TIMEOUT_S)
+        out = adapter.run("decompose", {"text": body, "options": opts})
+    else:
+        out = pipeline.decompose(body, fill=fill.from_env(),
+                                 options=opts or None)
     if not out.get("ok"):
         reason = str(out.get("reason") or "upstream_unavailable")
         details = [str(row.get("detail") or "") for row in (out.get("errors") or [])
