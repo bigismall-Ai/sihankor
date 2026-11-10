@@ -43,6 +43,14 @@ kind = "task"             # 任务正文
 to = "user"
 order = 10
 
+# B4（2026-11-10）：任务树。**只在 user_prefix，不进 system**——树是外部模型写的，
+# 放系统提示里等于让模型给自己下命令。正文自带反注入横幅（context.INTENT_BANNER）。
+[[slot]]
+kind = "intent-tree"
+to = "user_prefix"
+order = 10
+header = "任务树"
+
 # ---- 专门通道（正文不进消息面；登记在这里＝豁免是数据，不是隐藏分支）----
 
 [[slot]]

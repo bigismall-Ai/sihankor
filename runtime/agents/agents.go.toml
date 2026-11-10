@@ -31,10 +31,11 @@ max_turns = 24
 
 [agent.preflight]
 charter = """你是预检工（零模型）：只跑一次 preflight，把失败堆栈帧交给装配侧做定位卡。
-不改文件、不提补丁、不调模型；预检结果只喂 builder 面。"""
+不改文件、不提补丁、不调模型；预检结果只喂 builder 面。
+intent_decompose 是 intent_pre 计划的开工步（同样零模型：只递设备给意图管线）。"""
 provider = "scripted-writer"
 model = "demo"
-tools = ["preflight"]
+tools = ["preflight", "intent_decompose"]
 budget = { calls = 2, tokens = 100, context_tokens = 1000 }
 max_turns = 1
 

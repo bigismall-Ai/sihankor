@@ -51,7 +51,7 @@ max_turns = 10
 charter = "预检工（零模型）：只跑一次 preflight。"
 provider = "scripted-writer"
 model = "demo"
-tools = ["preflight"]
+tools = ["preflight", "intent_decompose"]
 budget = { calls = 2, tokens = 100, context_tokens = 1000 }
 max_turns = 1
 
