@@ -24,6 +24,8 @@
                  {"h": "h1", "kappa": "1/2", "state": "C"})
     replay_hypotheses(load_events())   # → {"h1": {"kappa": "1/2", "state": "C"}}
 环境变量 SIH_INTENT_EVENTS 覆盖账位（测试用）；缺省 core/law/intent-events.ndjson。
+本件不设命令行入口（不是 CLI、不上 cli-registry 册）——自检经 intent-chain 的
+selftest 进程内调 _selftest()，册外 CLI 红线（自报门册盘对表）即由此起。
 """
 from __future__ import annotations
 
@@ -170,7 +172,3 @@ def _selftest() -> int:
             print("  [PASS] 改一字链断（append-only 哈希链）")
     print(f"  intent_events 自检：{'全绿' if ok else '有红'}")
     return 0 if ok else 1
-
-
-if __name__ == "__main__":
-    sys.exit(_selftest())
