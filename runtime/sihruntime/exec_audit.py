@@ -94,6 +94,8 @@ EXEC2_EVENT_TYPES = {
     # 事件，白名单必须与设备面同步；漏登记即「活跑把白名单撑破」。
     "evidence.presented", "task.done",
     "question.asked", "question.answered", "question.delivered", "bg.reaped",
+    # 批 78（一轮多调用）：批量执行账与审批挂起延后账。
+    "tools.batched", "tools.deferred",
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"

@@ -62,6 +62,10 @@ REPEAT_NOTICE_MAX_TOKENS = 120   # 短提示预算：用 context.est_tokens 估�
 # 增量若超过原请求正文的这个比例，就干脆给全文——拼得太零碎反而看不懂。
 INCREMENT_KEEP_RATIO = 0.60
 
+# 批 78：一轮多调用上限。模型一次最多请求 5 个工具；超出部分不执行，
+# 只落一条 notice 告知「上一轮只执行了前 5 个」（方案 B：不做脚本执行）。
+MAX_CALLS_PER_TURN = 5
+
 # 批 8B（CTX-20）：预检计划。`fix_bug`／`fix_bug_self` 一字不动——新链路只挂在
 # 新计划 id 上，旧臂的字节面不漂。计划若在 plan.toml 里另有定义，以数据件为准；
 # 这里只在缺席时补一件，保证「preflight → investigate」的开工序在代码面可跑。
@@ -896,6 +900,8 @@ class Engine:
             # final.rejected，不另造记忆；重启后仍从账本现算）。
             # 批 40-B：人答的问题排在最前（第一条 notices），只喂一次。
             notices = self._input_notices(s, agent["id"], step["id"])
+            # 批 78：上一轮多调用的丢弃／跳过错条／审批挂起提示（只喂一次）。
+            notices = notices + self._batch_notices(s, agent["id"], step["id"])
             notices = notices + self._missing_notices(s, agent["id"], step["id"])
             # 批 12 修正⑤：写手本步不能跑测试，继续改也看不到反馈。已经交过补丁还
             # 在改的（F10 实测 9–12 版、全都没交卷），用一条纪律提示催它 final。
@@ -1025,53 +1031,71 @@ class Engine:
                 self._record_rendered(s, agent, step, turn, provider, response)
 
             if response.get("action") == "tool":
-                args = response.get("args", {})
-                # 批 14：重复读先判重——同一 path＋span 且文件未变，就不再回全文。
-                result = self._dedup_read(s, agent, step, turn,
-                                          response["tool"], args)
-                if result is None:
-                    result = gw.invoke(agent["id"], response["tool"], args,
-                                       turn=turn, step=step["id"])
-                # 批 7：读账与需求账在工具返回后落（gateway 不在本批改动面）。
-                result = self._after_tool(s, agent, step, turn, response["tool"],
-                                          args, result)
-                history.append({
-                    "tool": response["tool"],
-                    "args": args,
-                    "result": result,
-                    "out_hash": s.artifacts.put(result),
-                })
-                st["history"][agent["id"]] = history
-                # 批 40-A（MOD-06）：task_done 机械判据全过 → 走既有 _finish 收尾
-                # （落 task.completed；task.done 事件已由设备落账）。被拒时设备已落
-                # final.rejected，下一轮由 _missing_notices 把原因喂回模型。
-                if response["tool"] == "ask_user":
-                    # 批 40-B：问人是**停点**，不是普通工具——本步就地停住，
-                    # 由 advance 的 fold 看到 pending_input 后退出（状态 awaiting_input）。
+                if not response.get("calls"):
+                    # 旧路径：一次只请求一个工具（批 78 前的行为，一字不动）。
+                    args = response.get("args", {})
+                    # 批 14：重复读先判重——同一 path＋span 且文件未变，就不再回全文。
+                    result = self._dedup_read(s, agent, step, turn,
+                                              response["tool"], args)
+                    if result is None:
+                        result = gw.invoke(agent["id"], response["tool"], args,
+                                           turn=turn, step=step["id"])
+                    # 批 7：读账与需求账在工具返回后落（gateway 不在本批改动面）。
+                    result = self._after_tool(s, agent, step, turn, response["tool"],
+                                              args, result)
+                    history.append({
+                        "tool": response["tool"],
+                        "args": args,
+                        "result": result,
+                        "out_hash": s.artifacts.put(result),
+                    })
+                    st["history"][agent["id"]] = history
+                    # 批 40-A（MOD-06）：task_done 机械判据全过 → 走既有 _finish 收尾
+                    # （落 task.completed；task.done 事件已由设备落账）。被拒时设备已落
+                    # final.rejected，下一轮由 _missing_notices 把原因喂回模型。
+                    if response["tool"] == "ask_user":
+                        # 批 40-B：问人是**停点**，不是普通工具——本步就地停住，
+                        # 由 advance 的 fold 看到 pending_input 后退出（状态 awaiting_input）。
+                        return
+                    if response["tool"] == "task_done" and result.get("accepted"):
+                        # st 是本轮调用前的快照；先补上收尾事实，_finish 才认账。
+                        st["task_done"] = result
+                        self._finish(s, st)
+                        return
+                    # 批 17：机械交卷——本步已提满两版补丁就收工。实测 MiniMax 在
+                    # “提了会被催 final”之后改成连提 8–10 版、永不 final；催是催不动的，
+                    # 只能由装配侧定停。留两版＝够它改一次错。
+                    if response["tool"] == "propose_patch":
+                        made = sum(1 for ev in s.ledger.events
+                                   if ev["type"] == "tool.invoked"
+                                   and ev["payload"].get("actor") == agent["id"]
+                                   and ev["payload"].get("step") == step["id"]
+                                   and ev["payload"].get("tool") == "propose_patch")
+                        if made >= 2:
+                            s.ledger.append("step.auto_finished", {
+                                "step": step["id"], "agent": agent["id"],
+                                "proposals": made, "rule": "AGT-07",
+                                "reason": "本步补丁版数到顶（2），机械收口交验收"})
+                            self._on_final(s, st, step, agent, {
+                                "text": f"（机械交卷：本步已提 {made} 版补丁，按最后一版交验收）",
+                            }, history, gw)
+                            return
+                    continue
+
+                # 批 78：一轮多调用——按模型给的顺序逐个过网关／判重／取数账，
+                # 单条被拒不牵连同批其它条；审批挂起与本轮剩余调用另记。
+                batch = self._run_tool_batch(s, st, agent, step, turn,
+                                             response["calls"], history, gw)
+                if batch["stop"] == "ask_user":
                     return
-                if response["tool"] == "task_done" and result.get("accepted"):
-                    # st 是本轮调用前的快照；先补上收尾事实，_finish 才认账。
-                    st["task_done"] = result
+                if batch["stop"] == "task_done":
+                    st["task_done"] = batch["result"]
                     self._finish(s, st)
                     return
-                # 批 17：机械交卷——本步已提满两版补丁就收工。实测 MiniMax 在
-                # “提了会被催 final”之后改成连提 8–10 版、永不 final；催是催不动的，
-                # 只能由装配侧定停。留两版＝够它改一次错。
-                if response["tool"] == "propose_patch":
-                    made = sum(1 for ev in s.ledger.events
-                               if ev["type"] == "tool.invoked"
-                               and ev["payload"].get("actor") == agent["id"]
-                               and ev["payload"].get("step") == step["id"]
-                               and ev["payload"].get("tool") == "propose_patch")
-                    if made >= 2:
-                        s.ledger.append("step.auto_finished", {
-                            "step": step["id"], "agent": agent["id"],
-                            "proposals": made, "rule": "AGT-07",
-                            "reason": "本步补丁版数到顶（2），机械收口交验收"})
-                        self._on_final(s, st, step, agent, {
-                            "text": f"（机械交卷：本步已提 {made} 版补丁，按最后一版交验收）",
-                        }, history, gw)
-                        return
+                if batch["stop"] == "auto_finish":
+                    self._on_final(s, st, step, agent, batch["response"],
+                                   history, gw)
+                    return
                 continue
 
             # 批 7：writer 交卷前过 CTX-18／19 闸；拒收则下一轮带差集重试。
@@ -1099,6 +1123,166 @@ class Engine:
         s.ledger.append("task.failed", {
             "rule": "AGT-07", "reason": f"{agent['id']} 超过最大轮数",
         })
+
+    # ---- 批 78：一轮多调用 ----
+    def _run_tool_batch(self, s: Session, st: dict, agent: dict, step: dict,
+                        turn: int, calls: list[dict], history: list[dict],
+                        gw) -> dict:
+        """按顺序执行一轮里的多个工具调用，返回停点信号。
+
+        每一条都各自过 `_dedup_read` → `gateway.invoke`（风险分级／审批／次数
+        预算）→ `_after_tool`；结果按调用顺序进 history。语义：
+
+        - 上限 `MAX_CALLS_PER_TURN`：超出部分不执行，计入 skipped 并留 notice；
+        - 单条被拒（AGT-01／02／06 等）：其余照跑，被拒条以结构化错误进 history；
+        - 单条参数不完整（provider 已标 `skipped`）：跳过并进 history，不牵连别条；
+        - 审批挂起（packet）：从该条起本轮剩余调用全部不执行，落 `tools.deferred`，
+          由人签后**下一轮**由模型重新发出（不静默丢、也不擅自代跑）；
+        - ask_user 是停点：其后调用同样落 `tools.deferred`，等回答后下一轮重发。
+        """
+        actor = agent["id"]
+        requested = len(calls)
+        kept = list(calls[:MAX_CALLS_PER_TURN])
+        dropped = list(calls[MAX_CALLS_PER_TURN:])
+        executed = rejected = skipped = 0
+        deferred: list[dict] = []
+        deferred_reason = ""
+        deferred_at = -1
+        approval_exc = None
+        stop = ""
+        stop_result = None
+        stop_response = None
+        skipped_names: list[str] = []
+
+        def _record(name: str, args: dict, result: dict) -> None:
+            history.append({
+                "tool": name,
+                "args": args,
+                "result": result,
+                "out_hash": s.artifacts.put(result),
+            })
+            st["history"][actor] = history
+
+        for idx, call in enumerate(kept):
+            name = str(call.get("name") or "")
+            args = call.get("args") if isinstance(call.get("args"), dict) else {}
+            if call.get("skipped") or call.get("error"):
+                # 参数 JSON 不完整的单条：跳过，但让模型看到这一条为什么没跑。
+                skipped += 1
+                skipped_names.append(name or "未命名调用")
+                _record(name, args, {
+                    "rejected": True, "skipped": True, "rule": "AGT-05",
+                    "tool": name,
+                    "error": str(call.get("error") or "工具参数不是完整 JSON"),
+                })
+                continue
+            try:
+                result = self._dedup_read(s, agent, step, turn, name, args)
+                if result is None:
+                    result = gw.invoke(actor, name, args, turn=turn,
+                                       step=step["id"])
+            except ApprovalRequired as exc:
+                # packet：本条未执行，本轮剩余全部延后（含本条）。
+                deferred = kept[idx:]
+                deferred_reason = "approval"
+                deferred_at = idx
+                approval_exc = exc
+                break
+            except Reject as exc:
+                # 规则拒：只废这一条，后面照跑；模型下一轮看得到原因。
+                rejected += 1
+                _record(name, args, {
+                    "rejected": True, "rule": exc.rule,
+                    "error": exc.detail, "tool": name,
+                })
+                continue
+            executed += 1
+            result = self._after_tool(s, agent, step, turn, name, args, result)
+            _record(name, args, result)
+            if name == "ask_user":
+                deferred = kept[idx + 1:]
+                deferred_reason = "awaiting_input"
+                deferred_at = idx + 1
+                stop = "ask_user"
+                break
+            if name == "task_done" and result.get("accepted"):
+                stop, stop_result = "task_done", result
+                break
+            if name == "propose_patch":
+                made = sum(1 for ev in s.ledger.events
+                           if ev["type"] == "tool.invoked"
+                           and ev["payload"].get("actor") == actor
+                           and ev["payload"].get("step") == step["id"]
+                           and ev["payload"].get("tool") == "propose_patch")
+                if made >= 2:
+                    s.ledger.append("step.auto_finished", {
+                        "step": step["id"], "agent": actor,
+                        "proposals": made, "rule": "AGT-07",
+                        "reason": "本步补丁版数到顶（2），机械收口交验收"})
+                    stop = "auto_finish"
+                    stop_response = {
+                        "text": f"（机械交卷：本步已提 {made} 版补丁，按最后一版交验收）",
+                    }
+                    break
+
+        skipped += len(dropped)
+        if deferred:
+            s.ledger.append("tools.deferred", {
+                "actor": actor, "step": step["id"], "turn": turn,
+                "reason": deferred_reason,
+                "from_index": deferred_at,
+                # 审批挂起：绑定到那条待批请求，事后能与 approval.granted 对上。
+                **({"approval_id": approval_exc.approval_id}
+                   if approval_exc is not None else {}),
+                "deferred": [
+                    {"id": str(row.get("id") or ""),
+                     "name": str(row.get("name") or ""),
+                     "args": row.get("args") if isinstance(row.get("args"), dict) else {}}
+                    for row in deferred
+                ],
+            })
+
+        parts: list[str] = []
+        if dropped:
+            names = "、".join(str(row.get("name") or "未命名调用")
+                              for row in dropped)
+            parts.append(
+                f"上一轮一次请求了 {requested} 个工具调用，只执行了前 "
+                f"{MAX_CALLS_PER_TURN} 个；以下 {len(dropped)} 个被丢弃：{names}。"
+                "请下一轮按需重新发出。")
+        if skipped_names:
+            parts.append(
+                f"上一轮有 {len(skipped_names)} 个调用因参数不是完整 JSON 被跳过："
+                f"{'、'.join(skipped_names)}；其它调用照常执行。")
+        if deferred:
+            names = "、".join(str(row.get("name") or "未命名调用")
+                              for row in deferred)
+            if deferred_reason == "approval":
+                parts.append(
+                    f"上一轮审批挂起（{approval_exc.approval_id}）：从第 "
+                    f"{deferred_at + 1} 个起共 {len(deferred)} 个调用未执行：{names}。"
+                    "审批通过后请重新发出这些调用。")
+            else:
+                parts.append(
+                    f"上一轮问人暂停：其后 {len(deferred)} 个调用未执行：{names}。"
+                    "收到回答后请重新发出这些调用。")
+
+        batch_payload = {
+            "actor": actor, "step": step["id"], "turn": turn,
+            "requested": requested, "executed": executed,
+            "rejected": rejected, "skipped": skipped,
+        }
+        if dropped:
+            batch_payload["dropped"] = [
+                str(row.get("name") or "未命名调用") for row in dropped]
+        notice = "\n".join(parts)
+        if notice:
+            batch_payload["notice"] = notice
+        s.ledger.append("tools.batched", batch_payload)
+
+        if approval_exc is not None:
+            raise approval_exc
+        return {"stop": stop, "result": stop_result, "response": stop_response}
 
     # ---- 批 7：取数覆盖（CTX-18）与不足清单（CTX-19）----
     @staticmethod
@@ -1177,6 +1361,32 @@ class Engine:
             })
             return [f"【回答】你问的问题已有人回答。\n问题：{asked.get('question')}\n"
                     f"回答：{answer}\n请据此继续本步。"]
+        return []
+
+    def _batch_notices(self, s: Session, actor: str, step: str) -> list[str]:
+        """批 78：还没投递给模型的 `tools.batched.notice`（每根提示只喂一次）。
+
+        投递判据与 `_rejection_delivered` 同口径：该事件之后已出现同 actor 的
+        `model.requested`，就说明那一轮请求带着这条提示发出去过了。提示本身不
+        存内存，重放账本得同一答案。
+        """
+        events = s.ledger.events
+        for i in range(len(events) - 1, -1, -1):
+            ev = events[i]
+            if ev["type"] != "tools.batched":
+                continue
+            p = ev["payload"]
+            if str(p.get("actor") or "") not in ("", actor) or \
+                    str(p.get("step") or "") not in ("", step):
+                continue
+            text = str(p.get("notice") or "").strip()
+            if not text:
+                continue
+            if any(e["type"] == "model.requested"
+                   and e["payload"].get("actor") == actor
+                   for e in events[i + 1:]):
+                continue
+            return [text]
         return []
 
     def _step_row(self, st: dict, step: str) -> dict:

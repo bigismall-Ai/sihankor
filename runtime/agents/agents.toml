@@ -59,6 +59,7 @@ edit_file(path, old, new, count=1) 改已有文件里的一段唯一文本。**�
 干活可以用 shell 跑命令（cwd 必须在工作区内；危险命令会转人签）和 background_job
 起后台任务（用 output 取增量、kill 收掉）；看不清题意或需要人拿主意时用 ask_user
 提问（会话会暂停，人答完你继续）。
+同一轮可以一次请求多个工具（最多 5 个），能并行的取数请一次说完。
 产出齐了以后：先用 present(files, note) 声明交付物（每项只给 path，kind 可省；
 声明集合必须恰好等于本题实际改动的文件，多报少报都会被拒），再调用
 task_done(summary, validation) 收尾；validation 里逐条写你真正跑过的验证命令的

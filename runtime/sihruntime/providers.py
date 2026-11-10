@@ -1065,20 +1065,61 @@ class OpenAICompatible:
             if not calls:
                 response = _final(message.get("content") or "")
                 break
-            fn = calls[0]["function"]
-            try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except json.JSONDecodeError as exc:
-                if not retried_args:
-                    retried_args = True
-                    request = dict(request)
-                    request["notices"] = list(request.get("notices") or []) + [
-                        TRUNCATION_HINT]
+            # 批 78：一轮可请求多个工具（OpenAI 协议天然支持）。逐个解析；
+            # 单条参数 JSON 不完整时不牵连同批其它条——先按批 62 的口径整批
+            # 重问一次；仍不完整且**只有这一条**时照旧失败（单调用行为不变），
+            # 多条时把坏条标成 skipped，交给引擎跳过并记账。
+            parsed: list[dict] = []
+            bad: list[dict] = []
+            for idx, call in enumerate(calls):
+                fn = call.get("function") or {}
+                arg_raw = fn.get("arguments")
+                try:
+                    args = json.loads(arg_raw or "{}")
+                    if not isinstance(args, dict):
+                        raise ValueError("arguments 不是 JSON 对象")
+                except (json.JSONDecodeError, ValueError, TypeError) as exc:
+                    row = {
+                        "id": str(call.get("id") or f"call_{idx}"),
+                        "name": str(fn.get("name") or ""),
+                        "arguments": arg_raw if isinstance(arg_raw, str) else "",
+                        "args": {},
+                        "skipped": True,
+                        "error": f"工具参数不是完整 JSON：{exc}",
+                    }
+                    parsed.append(row)
+                    bad.append(row)
                     continue
+                parsed.append({
+                    "id": str(call.get("id") or f"call_{idx}"),
+                    "name": str(fn.get("name") or ""),
+                    "arguments": arg_raw if isinstance(arg_raw, str) else "{}",
+                    "args": args,
+                    "skipped": False,
+                })
+            if bad and not retried_args:
+                retried_args = True
+                request = dict(request)
+                request["notices"] = list(request.get("notices") or []) + [
+                    TRUNCATION_HINT]
+                continue
+            if bad and len(calls) == 1:
                 raise ProviderError(
-                    f"工具参数不是 JSON：{fn.get('arguments')}") from exc
-            response = _tool(fn["name"], args, say=message.get("content") or "",
-                             unc=0.2)
+                    f"工具参数不是 JSON：{bad[0]['arguments']}")
+            if len(calls) == 1:
+                # 单调用：响应形状与批 62 完全一致（不加 calls 键）。
+                one = parsed[0]
+                response = _tool(one["name"], one["args"],
+                                 say=message.get("content") or "", unc=0.2)
+                response["call_id"] = one["id"]
+            else:
+                # 批 78：多调用——`tool`／`args` 仍指向第一条可执行调用（旧消费者
+                # 只读这两个键不会看到空），完整清单在 `calls`。
+                valid = [row for row in parsed if not row["skipped"]]
+                first = valid[0] if valid else parsed[0]
+                response = _tool(first["name"], first["args"],
+                                 say=message.get("content") or "", unc=0.2)
+                response["calls"] = parsed
             break
         usage = {"tokens": int(raw.get("usage", {}).get("total_tokens", 0))}
         # 批 32：把供应商的用量拆分写全（此前只取 total_tokens，缓存与思考两项被丢）。
