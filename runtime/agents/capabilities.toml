@@ -79,3 +79,13 @@ tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
 # 网关回落同值（gateway.DEFAULT_EXTERNAL_CALL_TOKENS／_SESSION_TOKENS）。
 budget = { calls = 80, tokens = 800000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
 max_turns = 30
+
+# 零模型工具步能力面（B4 合入时补）：不调模型、只把设备跑一遍。
+# 与 agents.toml 的 [agent.preflight] 同形，供 intent_pre 的 intent_decompose 步使用。
+[capability.preflight]
+charter = "零模型步：只把设备跑一遍并把结果如实交回（预检／意图拆解），不调模型、不写源文件。"
+provider = "scripted-writer"
+model = "demo"
+tools = ["preflight", "intent_decompose"]
+budget = { calls = 4, tokens = 100, context_tokens = 2000 }
+max_turns = 1
