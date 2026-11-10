@@ -227,7 +227,9 @@ class DefaultUnchanged(unittest.TestCase):
                                                    "control_ref",
                                                    "require_sign_for_effects",
                                                    "artifact_deadline_turn",
-                                                   "max_turns_override"})
+                                                   "max_turns_override",
+                                                   # 批 81：本单用到哪些能力面。
+                                                   "capabilities_used"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
             # 批 32：不指定类别且不设环境变量 → 档位空串（不设）。
             self.assertEqual(opened["reasoning_effort"], "")

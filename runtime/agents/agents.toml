@@ -1,3 +1,7 @@
+# 兼容别名（批 81）：本件是旧工牌文件，保留原条目供旧代码／旧计划加载。
+# 权威定义已迁到同目录 capabilities.toml（表头 [capability.x]）；缺省加载器
+# 优先 capabilities.toml，本件与它同批定义。新代码不要在这里改能力面。
+#
 # 代理工牌（数据件，加载即验）
 # 三件齐（ONT-10 精神）：charter＝章程（职责与禁区）／执行参数（provider/model/tools/budget/max_turns）
 # / 验收在计划里挂（plan.toml 的 gate）。改工牌＝改数据，不改代码。

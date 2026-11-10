@@ -31,12 +31,15 @@ from .devices import reap_background_jobs
 from .devices import run_tests as device_run_tests
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
-from .policy import PolicyError, load_agents, load_plan, load_tasks
+from .policy import (PolicyError, canonical_capability, load_agents,
+                     load_capability_set, load_plan, load_tasks)
 from .providers import (make_provider, normalize_reasoning_effort,
                         render_request, renderer_version as provider_renderer_version)
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
+#: 批 81：能力面定义件（新名）；缺省加载优先它，agents.toml 作兼容别名。
+DEFAULT_CAPABILITIES = RUNTIME / "agents" / "capabilities.toml"
 DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
 DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
 DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
@@ -383,7 +386,12 @@ class Engine:
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
                                 or (self.root / "agents" / "plates.lock.json"))
-        self.agents = load_agents(Path(agents_path or DEFAULT_AGENTS))
+        if agents_path is None:
+            self.agents, self.capability_notice = load_capability_set(
+                DEFAULT_CAPABILITIES.parent)
+        else:
+            self.agents = load_agents(Path(agents_path))
+            self.capability_notice = ""
         self.plans = load_plan(Path(plans_path or DEFAULT_PLAN), self.agents)
         # 批 8B／批 16：预检计划缺席即补（数据件里另有定义时以数据件为准）。
         # 批 16：数据件可以用「约束覆盖件」只写 constraint、不写步骤；此时步骤仍
@@ -602,6 +610,17 @@ class Engine:
         opened["constraints"] = (
             sorted(str(c.get("id", "")) for c in (plan_row.get("constraints") or [])
                    if str(c.get("id", "")).strip()) if ctx else [])
+        # 批 81：本单用到哪些能力面（语义名，按计划步骤首次出现序去重）。
+        # 旧字段一个不动，只加这一键；旧计划 agent=writer 归一成 implementer。
+        capabilities_used: list[str] = []
+        for step in plan_row.get("steps") or []:
+            name = str(step.get("capability") or step.get("agent") or "").strip()
+            if not name:
+                continue
+            name = canonical_capability(name)
+            if name not in capabilities_used:
+                capabilities_used.append(name)
+        opened["capabilities_used"] = capabilities_used
         # 批 19：本单按哪些测试节点判卷（空串＝整项目）。冻结在开档里，事后可判；
         # 装配时由网关注入 preflight 与 run_tests 的 selector 参数。
         opened["test_selector"] = resolve_test_selector(plan_row)
