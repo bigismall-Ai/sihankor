@@ -13,8 +13,6 @@ generated/model/eye-recordings/（文件名＝响应哈希；fixture 录音＝�
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 import re
 import urllib.error
 import urllib.request
@@ -59,49 +57,31 @@ class LlmJudge:
     spec = "llm:openai-compatible/chat/completions:temp=0:anchored-recording"
 
     def __init__(self, policy: dict | None = None, transport=None):
-        """政策给出端点/模型/预算；transport 可注入（剧本演员代跑通路，离线自测用）。"""
+        """政策给出预算；端点经席位注册件（RUL model-seats-law）；transport 可注入
+        （剧本演员代跑通路，离线自测用）。"""
         if policy is None:
             from . import load_policy
             policy = load_policy()
         self.llm = policy["llm"]
-        # 端点来源（RUL eye-endpoint）：先借 runtime 自己的配置约定
-        # （SIH_BASE_URL/SIH_MODEL/SIH_API_KEY——run_arm 喂真模型的同一套），
-        # 没设才退回本政策件的 endpoint/model。一处配置、两家共用。
-        import tomllib as _tomllib
-        if os.environ.get("SIH_EYE_OFFLINE") == "1":
-            # 隔离开关（D21 附）：夹具/自检套此环境——网络眼（env 与暗格）一律缺席，
-            # 测试不烧真钱、不依赖机器私货；缺席闭集兜底，probe 不瘫。
-            env_base = env_model = loc_base = loc_model = ""
-            env_key = loc_key = ""
-        else:
-            env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
-            env_model = os.environ.get("SIH_MODEL", "").strip()
-            env_key = os.environ.get("SIH_API_KEY", "")
-            loc = Path(__file__).resolve().parent.parent.parent / "eye-secret.local.toml"
-            loc_base = loc_model = loc_key = ""
-            if loc.is_file():
-                try:
-                    d = _tomllib.loads(loc.read_text(encoding="utf-8")).get("llm", {})
-                    loc_base = str(d.get("base_url", "")).strip().rstrip("/")
-                    loc_model = str(d.get("model", "")).strip()
-                    loc_key = str(d.get("api_key", "")).strip()
-                except Exception:
-                    loc_base = loc_model = loc_key = ""
-        pol_base = str(self.llm.get("endpoint", "")).strip().rstrip("/")
-        pol_model = str(self.llm.get("model", "")).strip()
+        # 端点来源（席位配置批 2026-11-11 起，RUL model-seats-law）：经席位注册件统一解析
+        # （py/seats.py——eye-llm 角色缺省席 opencode-go：env 旧名 SIH_BASE_URL/SIH_MODEL/
+        # SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指 eye-secret [llm]、注册件
+        # 缺省空——行为等价，一处配置两家共用口径不变；source 老词表映射兼容录音面）。
+        import seats as _seats
+        _doc = _seats.load_registry()
         self.api_key = ""
         if transport is not None:
             # 注入 transport＝夹具/剧本代跑：不要真端点（录音标 fixture）
             self.base, self.model, self.source = "fixture://scripted", "fixture-actor", "fixture"
-        elif env_base and env_model:
-            self.base, self.model, self.api_key, self.source = env_base, env_model, env_key, "runtime-env"
-        elif loc_base and loc_model:
-            self.base, self.model, self.api_key, self.source = loc_base, loc_model, loc_key, "local-file"
-        elif pol_base and pol_model:
-            self.base, self.model, self.source = pol_base, pol_model, "policy"
         else:
-            # 默认无端点（私货端口不入仓）：nominate 时按闭集理由缺席
-            self.base, self.model, self.source = "", "", "unconfigured"
+            r = _seats.resolve(_seats.default_seat("eye-llm", doc=_doc), doc=_doc)
+            if r.base_url:
+                self.base, self.model = r.base_url, r.model
+                self.api_key = r.api_key
+                self.source = _seats.legacy_source(r.source, doc=_doc)
+            else:
+                # 默认无端点（私货端口不入仓）：nominate 时按闭集理由缺席
+                self.base, self.model, self.source = "", "", "unconfigured"
         self.calls = 0
         self.tokens = 0
         self.transport = transport or _default_transport

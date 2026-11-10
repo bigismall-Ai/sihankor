@@ -3761,6 +3761,44 @@ def selftest() -> int:
         else:
             _os.environ["SIH_EYE_OFFLINE"] = _offline_prev
 
+    # 18b) 席位面（席位配置批，RUL model-seats-law）：chat 四席底座经席位注册件统一解析
+    #   （chat_proposer.resolve_endpoint → seats.resolve；旧 env 名经席位 legacy_env 继续认）。
+    import seats as _seats
+    _seats_doc = _seats.load_registry()
+    rec("席位·注册件装载即验＋角色缺省席在册（chat 四席与 eye-llm 同席）",
+        _seats_doc["_version"].startswith("ms:")
+        and _seats.default_seat("chat-decomposer", doc=_seats_doc)
+        == _seats.default_seat("eye-llm", doc=_seats_doc)
+        and _seats.default_seat("chat-worker", doc=_seats_doc)
+        == _seats.default_seat("chat-router", doc=_seats_doc))
+    _r_absent = _seats.resolve(_seats.default_seat("chat-decomposer", doc=_seats_doc),
+                               env={"SIH_EYE_OFFLINE": "1"}, doc=_seats_doc)
+    rec("席位·三级全空缺席闭集如实（端点未配置，source=absent 不静默）",
+        _r_absent.source == "absent" and _r_absent.absent_reason == "端点未配置")
+    _prev_se = {k: _os.environ.get(k) for k in
+                ("SIH_EYE_OFFLINE", "SIH_BASE_URL", "SIH_MODEL", "SIH_API_KEY")}
+    _os.environ.pop("SIH_EYE_OFFLINE", None)
+    _os.environ["SIH_BASE_URL"] = "https://seat-fx.example/v1"
+    _os.environ["SIH_MODEL"] = "seat-fx-model"
+    _os.environ["SIH_API_KEY"] = "k-seat-fx"
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            ld = LlmDecomposer(recordings_dir=Path(td) / "rec")
+            rec("席位·旧 env 名兼容（LlmDecomposer 经席位解析：env 级命中＋老词表 source）",
+                ld.base == "https://seat-fx.example/v1" and ld.model == "seat-fx-model"
+                and ld.source == "runtime-env" and ld.api_key == "k-seat-fx")
+            try:
+                _seats.resolve("no-such-seat", env={}, doc=_seats_doc)
+                rec("席位·未注册席位名 fail-closed 拒", False, "未拒")
+            except _seats.SeatsError:
+                rec("席位·未注册席位名 fail-closed 拒", True)
+    finally:
+        for k, v in _prev_se.items():
+            if v is None:
+                _os.environ.pop(k, None)
+            else:
+                _os.environ[k] = v
+
     # 19) 管道冒烟级全流程（drive 真路径：意图→连选→e→y→自动循环至交付，账型完整）
     with tempfile.TemporaryDirectory() as td:
         led = Path(td) / "smoke.ndjson"

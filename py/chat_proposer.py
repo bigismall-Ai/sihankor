@@ -12,13 +12,14 @@ core/mathematical-model/anchor-algebra.toml）——出口必为「候选对象�
     propose() -> 卡 dict｜None      下一张候选卡（形同 SCRIPT_CARDS 元素，另带 llm=True 标记）
     done_note(decided_count) -> str｜None   交卷尾注（列表派完且全判后）
 
-端点三级解析（照眼窝 py/eyes/llm.py 先例，RUL eye-endpoint「一处配置两家共用」）：
-    env（SIH_BASE_URL/SIH_MODEL/SIH_API_KEY——与眼窝同一套）
-    → 本机暗格 eye-secret.local.toml [llm]
-    → 政策缺省（core/law/eye-policy.toml [llm] endpoint/model，缺省空）
-    三处皆空＝闭集缺席「端点未配置」；SIH_EYE_OFFLINE=1 时 env 与暗格两级一律空
-    （隔离开关，测试不烧钱）。预算同 [llm] budget_calls/budget_tokens（会话内自守一份
-    计数）。录音记 endpoint_source。
+端点三级解析（席位配置批 2026-11-11 起经席位注册件 core/law/model-seats.toml 统一，
+RUL model-seats-law；旧径 env→暗格 eye-secret.local.toml [llm]→政策缺省收拢为
+seats.resolve——chat-decomposer 角色缺省席 opencode-go：env 旧名 SIH_BASE_URL/
+SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指 eye-secret [llm]、
+注册件缺省空）：
+    三级皆空＝闭集缺席「端点未配置」；SIH_EYE_OFFLINE=1 时 env 与本地两级一律空
+    （隔离开关，测试不烧钱）。预算同 eye-policy [llm] budget_calls/budget_tokens
+    （会话内自守一份计数）。录音记 endpoint_source（老词表映射兼容）。
 
 传输层＝curl 子进程（runtimes 侧教训：urllib 的客户端签名被端点边缘封禁 CF 1010，
 experiments/exp-runtime-ab/runs/_c3pin 的修法——同请求／同头／同超时，语义零改动；
@@ -43,7 +44,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCAL_SECRET = ROOT / "eye-secret.local.toml"
 POLICY_PATH = ROOT / "core" / "law" / "eye-policy.toml"
 RECORDINGS_DIR = ROOT / "generated" / "model" / "proposal-recordings"
 SESSION_HEADER = "chat-proposer"
@@ -132,34 +132,20 @@ def _policy_llm() -> dict:
 def resolve_endpoint(policy_llm: dict | None = None) -> tuple[str, str, str, str]:
     """端点三级解析：返回 (base, model, api_key, source)。
 
-    SIH_EYE_OFFLINE=1＝隔离开关：env 与暗格两级一律空（测试不烧钱，缺席闭集兜底）。
-    三处皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」。
+    席位配置批（2026-11-11，RUL model-seats-law）起经席位注册件统一解析（py/seats.py）：
+    席位＝注册件 [defaults].seat_of_role 的 chat-decomposer 席（chat 四席底座共用一个
+    端点解析；旧 env 名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认，
+    行为等价）。SIH_EYE_OFFLINE=1＝隔离开关照旧：env 与本地两级一律空（测试不烧钱）。
+    三级皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」；
+    source 经注册件 [schema].legacy_sources 映射回老录音面词表（runtime-env/local-file/
+    policy/unconfigured，录音兼容）。policy_llm 参数保留（预算/超时另读，端点不再读它）。
     """
-    pol = policy_llm if policy_llm is not None else _policy_llm()
-    if os.environ.get("SIH_EYE_OFFLINE") == "1":
-        env_base = env_model = env_key = loc_base = loc_model = loc_key = ""
-    else:
-        env_base = os.environ.get("SIH_BASE_URL", "").rstrip("/")
-        env_model = os.environ.get("SIH_MODEL", "").strip()
-        env_key = os.environ.get("SIH_API_KEY", "")
-        loc_base = loc_model = loc_key = ""
-        if LOCAL_SECRET.is_file():
-            try:
-                d = tomllib.loads(LOCAL_SECRET.read_text(encoding="utf-8")).get("llm", {})
-                loc_base = str(d.get("base_url", "")).strip().rstrip("/")
-                loc_model = str(d.get("model", "")).strip()
-                loc_key = str(d.get("api_key", "")).strip()
-            except Exception:
-                loc_base = loc_model = loc_key = ""
-    pol_base = str(pol.get("endpoint", "")).strip().rstrip("/")
-    pol_model = str(pol.get("model", "")).strip()
-    if env_base and env_model:
-        return env_base, env_model, env_key, "runtime-env"
-    if loc_base and loc_model:
-        return loc_base, loc_model, loc_key, "local-file"
-    if pol_base and pol_model:
-        return pol_base, pol_model, "", "policy"
-    return "", "", "", "unconfigured"
+    import seats
+    doc = seats.load_registry()
+    r = seats.resolve(seats.default_seat("chat-decomposer", doc=doc), doc=doc)
+    if not r.base_url:
+        return "", "", "", "unconfigured"
+    return r.base_url, r.model, r.api_key, seats.legacy_source(r.source, doc=doc)
 
 
 # ─────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,125 @@
+# 席位注册件（model-seats）——模型接入的唯一配置面；判据住本件，代码（py/seats.py）只求值。
+# version 不写字面量（照公理册规矩）：注册件指纹＝本件全文哈希，机器派生（前缀 ms:，
+#   py/seats.py registry_version）；改一字即换版本：改席位＝修订，必须走裁定
+#   （RUL model-seats-law），不许静默。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：被取代版本指纹入链、老包按其
+#   签发时口径验，不回溯追改；链上当前零条（首版）。
+# 授权链：RUL model-seats-law（待签）→ 本件 → py/seats.py（装载即验＋统一解析＋探活）
+#   ＋py/chat_proposer.py（chat 四席底座）＋py/eyes/llm.py（eye-llm-judge）＋
+#   roundtable-policy [seat_discovery]（圆桌席位发现指针）按本件求值。
+# 来历（席位配置批，分支 law/model-seats，2026-11-11）：模型接入原四处散装——
+#   eye-secret.local.toml [llm]（眼睛/对话拆解席）、eye-onnx.local.toml [chat-models]
+#   （本地小模型）、runtime/agents/providers.toml＋SIH_* 环境变量（引擎干活席）、
+#   roundtable-policy [seat_discovery]（圆桌席位、立法时现空置）——本件立为唯一配置面。
+#
+# 三级解析（全席统一，承 eye-policy [c7] / RUL eye-endpoint 口径）：
+#   ① env 级——新名 SIH_SEAT_<名>_BASE_URL/_MODEL/_API_KEY（前缀住 [schema].env_prefix，
+#     名转大写、连字符转下划线）；各席另可声明 legacy_env 旧名（旧 SIH_* 名继续认，向后
+#     兼容——RUL eye-endpoint「一处配置两家共用」先例）；一级内 base 与 model 齐才算成。
+#   ② 本地私密层——local_file＋section（钥匙与私货端口不入仓：克隆者拿到不该是坏的，
+#     D19 同精神）；缺省落点 seats.local.toml [seat.<名>]（gitignore 暗格）。
+#   ③ 本件缺省——base_url 视为半私密可留空（空＝该级不成立）；单机本地服务地址
+#     （127.0.0.1）不算私密可入册。
+#   隔离开关 SIH_EYE_OFFLINE=1＝env 与本地两级一律空（测试不烧钱，照 eye 口径）。
+# 加载即验（失败关闭，py/seats.py 执法）：kind/role/source/缺席原因越 [schema] 闭集即拒、
+#   字段缺/形错即拒、同名撞即拒、local-runner 带 auth_env 即拒、openai 席位带 files 即拒、
+#   local-runner files 空即拒、legacy_env/files 键越形即拒。
+
+[schema]
+id = "model-seats"
+ruling = "model-seats-law"
+env_prefix = "SIH_SEAT_"                       # 新名前缀：<前缀><名大写>_BASE_URL/_MODEL/_API_KEY
+default_local_file = "seats.local.toml"        # 本地私密层缺省落点（段名 [seat.<名>]，gitignore）
+kinds = ["openai-compatible", "local-runner"]
+roles = ["chat-decomposer", "chat-router", "chat-answerer", "chat-worker", "eye-llm", "roundtable", "engine"]
+sources = ["env", "local-file", "policy-default", "absent"]   # 解析来源闭集（缺席原因空者才可用）
+absent_reasons = ["端点未配置", "钥匙未配置", "模型未配置", "模型件不在场", "席位停用"]  # 承 DecomposerAbsent 口径
+probe_results = ["alive", "未配置", "端点不可达", "钥匙无效", "钥匙过期", "端点报错"]
+legacy_sources = { env = "runtime-env", "local-file" = "local-file", "policy-default" = "policy", absent = "unconfigured" }  # 老录音面 endpoint_source 词表映射（兼容）
+# 探活判据（py/seats.py 只求值）：GET <base_url>+probe_path、超时秒、401/403 状态即钥匙面
+#   失败——响应体 error.{auth_error_fields 各字段}（type/code/message）拼串匹配：含过期
+#   标记→「钥匙过期」（优先判）、含无效标记→「钥匙无效」、认不出按「钥匙无效」记原文
+#   摘要；其余非 200→「端点报错」留原文摘要；传输起不来→「端点不可达」。
+#   字段集依据＝真跑证据（2026-11-11 opencode 网关 401 实体：type=authentication_error、
+#   code=api_key_expired——过期标记住 code 不住 type，只扫 type 必误判）。
+probe_path = "/models"
+probe_timeout_seconds = 5
+auth_error_status = [401, 403]
+auth_error_fields = ["type", "code", "message"]
+key_expired_marks = ["expired"]
+key_invalid_marks = ["invalid", "unauthorized", "permission", "denied", "auth"]
+
+# 角色缺省席（消费面据此选席，代码零席位字面量）：chat 四席（拆解/判官/答问/干活）与
+#   eye-llm 现共用 opencode-go（暗格 [llm] 现役钥匙——注册件只指 local_source 不动该件）。
+#   roundtable/engine 两角色本批不派缺省席（圆桌现空置；engine 走 runtime providers 对表）。
+[defaults]
+seat_of_role = { chat-decomposer = "opencode-go", chat-router = "opencode-go", chat-answerer = "opencode-go", chat-worker = "opencode-go", "eye-llm" = "opencode-go" }
+
+# —— 首版登记（如实照盘面 2026-11-11；本地私密层与钥匙现值不入册）——
+
+[[seat]]
+name = "opencode-go"
+kind = "openai-compatible"
+model = "deepseek-v4.1-flash"                  # 本件缺省级模型（env/本地私密层可覆盖）
+base_url = ""                                  # 半私密：聚合网关地址不入仓（env/本地私密层提供）
+auth_env = "OPENCODE_GO_KEY"                   # 钥匙环境变量名（与 runtime providers 同名；只写名不写值）
+local_file = "eye-secret.local.toml"           # 本地私密层＝用户现役暗格（[llm] 段：base_url/model/api_key）——本批不动它一个字节
+section = "llm"
+roles = ["chat-decomposer", "chat-worker", "eye-llm"]
+enabled = true
+legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }  # 旧 env 名继续认（chat 四席与眼窝现役通道）
+
+[[seat]]
+name = "minimax"
+kind = "openai-compatible"
+model = "MiniMax-M3.1-Flash"
+base_url = "https://api.minimax.cn/v1"         # 官方公开地址（照 runtime providers 在册口径，不算私密）
+auth_env = "MINIMAX_API_KEY"
+roles = ["engine"]
+enabled = true
+# 现无钥匙＝如实缺席（list/probe 报「钥匙未配置／未配置」，不静默）。
+
+[[seat]]
+name = "local-qwen"
+kind = "openai-compatible"
+model = "qwen27b-v21-mm"
+base_url = "http://127.0.0.1:8220/v1"          # 单机本地服务地址不算私密（D19 同精神）
+auth_env = ""                                  # 本地 vLLM 不验钥匙
+roles = ["engine"]
+enabled = true
+# 现未起＝探活如实报「端点不可达」（本机正常态，不是配错——照 runtime providers 注记口径）。
+
+# 本地三件套（local-runner）：模型件路径解析照 eye-onnx.local.toml [chat-models] 现状——
+#   env（files 里声明的旧名）→ 暗格 [chat-models] → 空＝缺席「模型件不在场」。桥件
+#   （chat_fill/tower/judge_runner）装载面照旧不走本件（判同塔桥另有暗格 [c7] 换装前
+#   共席位兜底一级，本件只记主路三级）；本件三行供 seats list/probe 点名与探活。
+
+[[seat]]
+name = "chat-tower"
+kind = "local-runner"
+model = "c7-sib4ABC int8_pc"                   # 判同塔（换装批 2026-10-28 现役塔）
+local_file = "eye-onnx.local.toml"
+section = "chat-models"
+roles = ["chat-worker"]
+enabled = true
+files = [ { key = "tower_onnx", env = "SIH_CHAT_TOWER_ONNX" }, { key = "tower_tok", env = "SIH_CHAT_TOWER_VOCAB" } ]
+
+[[seat]]
+name = "chat-fill"
+kind = "local-runner"
+model = "FT-9A"                                # 填卡器（deep 席本地拆解，零 token 断网可用）
+local_file = "eye-onnx.local.toml"
+section = "chat-models"
+roles = ["chat-decomposer"]
+enabled = true
+files = [ { key = "fill_wiring", env = "SIH_CHAT_FILL_WIRING" } ]
+
+[[seat]]
+name = "chat-judge"
+kind = "local-runner"
+model = "c7x5+ft10dv2"                         # 判同交叉席（三类头）＋质检闸（拼对高分同义）
+local_file = "eye-onnx.local.toml"
+section = "chat-models"
+roles = ["chat-worker"]
+enabled = true
+files = [ { key = "cross_onnx", env = "SIH_CHAT_C7X_ONNX" }, { key = "cross_tok", env = "SIH_CHAT_C7X_TOK" }, { key = "gate_onnx", env = "SIH_CHAT_GATE_ONNX" }, { key = "gate_tok", env = "SIH_CHAT_GATE_TOK" } ]

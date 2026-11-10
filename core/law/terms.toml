@@ -341,3 +341,11 @@ aliases = []
 definition = "红蓝对抗＋机械计票的合议审。"
 status = "proposed"
 anchor = "公开术语：红队蓝队对抗（red team/blue team exercise）＋合议（panel deliberation）。"
+
+[[term]]
+id = "model-seat"
+cn = "模型席位"
+aliases = ["seat"]
+definition = "模型接入的注册单位：名、类别、模型、钥匙来源、角色，一处登记全仓共用。"
+status = "proposed"
+anchor = "工业实践：代理框架的 provider/model 配置面（OpenCode providers、Codex model_providers）；近似锚：推理服务端点（inference endpoint）。"

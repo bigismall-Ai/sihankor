@@ -11,12 +11,16 @@
 #   3. 换供应商＝换掉「模型」这个自变量，两臂必须同时换，并在报告里单独立一局。
 
 [provider.opencode-go]
+# seat 对表注记（席位配置批，RUL model-seats-law）：本行对应席位注册件
+# core/law/model-seats.toml 的同名席位（对表测试 runtime/tests/test_seat_parity.py 双向盯）。
+seat = "opencode-go"
 kind = "openai-compatible"
 base_url = "https://opencode.ai/inference/go/openai/v1"
 api_key_env = "OPENCODE_GO_KEY"
 note = "聚合网关：30 个模型（deepseek-v4.1-flash／glm-5.3／kimi-k3／qwen3.8-*／gpt-6-luna…）。实测 429 多为上游过载，带 Retry-After。"
 
 [provider.minimax]
+seat = "minimax"
 kind = "openai-compatible"
 base_url = "https://api.minimax.cn/v1"
 api_key_env = "MINIMAX_API_KEY"
@@ -30,6 +34,7 @@ note = """MiniMax 官方（用户控制台给的地址，2026-11-06 实测 200 /
 模型：MiniMax-M3.1-Flash／MiniMax-M3。"""
 
 [provider.local-qwen]
+seat = "local-qwen"
 kind = "openai-compatible"
 base_url = "http://127.0.0.1:8220/v1"
 api_key_env = ""

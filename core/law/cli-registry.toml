@@ -265,3 +265,10 @@ path = "py/chat_judge_runner.py"
 usage = "判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{\"role\": \"cross\"|\"gate\", \"pairs\": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {\"argmaxes\": [int, ...]}＝c7x5 三类头；gate → {\"logits\": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。"
 in_gates = false
 note = "聊天口判同交叉席＋质检闸桥件（本地四件套拆解接线批）：经 JudgeBridge 程序调用非人面 CLI（解释器 SIH_TOWER_PYTHON 指定、缺省 venv-c1）；铭牌随 chat-entry 批注、非独立门"
+
+[[cli]]
+name = "seats"
+path = "py/seats.py"
+usage = "席位注册件装载与统一解析器（seats）——模型接入唯一配置面（core/law/model-seats.toml）的执法面。"
+in_gates = false
+note = "席位配置批（RUL model-seats-law）：list 全席位一表（绝不印钥匙值）／probe 逐席真探活（结果闭集：401 响应体 type 字段分类钥匙过期/无效）；探活不写账；--selftest 负例五型自证；非独立门"
