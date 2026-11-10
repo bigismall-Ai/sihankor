@@ -8,6 +8,7 @@ eye-onnx.local.toml
 chat-session.ndjson
 .chat-work/
 .sia/
+.sih/
 generated/ctx-legacy-whitelist.log
 
 # 圆桌席位暗格（roundtable-policy [seat_discovery]；不入仓）

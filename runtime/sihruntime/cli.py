@@ -816,18 +816,45 @@ def build_parser() -> argparse.ArgumentParser:
     ex.set_defaults(func=cmd_webindex)
 
     # 批 65：记忆库运维（compact／stats／verify），末行单行 JSON。
-    p = sub.add_parser("memory", help="记忆库：compact／stats／verify")
+    # 批 84：加 `add`／`list`——不经过会话也能写／读 project scope（开工前用）。
+    p = sub.add_parser("memory", help="记忆库：add／list／compact／stats／verify")
     mp = p.add_subparsers(dest="memory_op", required=True)
+
+    def _mem_common(sp):
+        sp.add_argument("--workspace", default=None,
+                        help="工作区（project scope 落 <工作区>/.sih/；缺省＝当前目录）")
+        sp.add_argument("--scope", default=None,
+                        help="agent＝跨项目代理经验；project＝本项目；user＝跨项目偏好"
+                             "（闭集，非法值由设备拒）")
+
+    ma = mp.add_parser("add", help="追加一条记忆（可开工前写 project scope，不经过会话）")
+    _mem_common(ma)
+    ma.add_argument("--text", required=True, help="记忆正文（空串拒）")
+    ma.add_argument("--kind", default=None,
+                    help="pref／fact／rule／lesson（缺省 lesson）")
+    ma.add_argument("--confidence", default=None, help="0–1（缺省 0.6）")
+    ma.add_argument("--source", default="raw:manual",
+                    help="来源标记（缺省 raw:manual）")
+    ma.set_defaults(func=cmd_memory)
+
+    ml = mp.add_parser("list", help="列记忆（scope 省略＝三档合并按分数取前 k）")
+    _mem_common(ml)
+    ml.add_argument("--k", default=20, type=int, help="最多几条（缺省 20）")
+    ml.set_defaults(func=cmd_memory)
+
     mc = mp.add_parser("compact", help="合并快照＋WAL，归档并清空 WAL")
-    mc.add_argument("--scope", default="project",
-                    choices=["agent", "project", "user"])
+    _mem_common(mc)
     mc.set_defaults(func=cmd_memory)
     ms = mp.add_parser("stats", help="各 scope 条数／均分／WAL 水位／归档数")
-    ms.add_argument("--scope", default="", choices=["", "agent", "project", "user"])
+    ms.add_argument("--workspace", default=None,
+                    help="工作区（缺省＝当前目录；project scope 看这里）")
+    ms.add_argument("--scope", default="", help="只看这一档（省略＝三档）")
     ms.set_defaults(func=cmd_memory)
     mv = mp.add_parser("verify", help="按压缩件 sha16 解压复核")
     mv.add_argument("--archive", required=True, help="compact 回执里的 archive_sha16")
-    mv.add_argument("--scope", default="", choices=["", "agent", "project", "user"])
+    mv.add_argument("--workspace", default=None,
+                    help="工作区（缺省＝当前目录）")
+    mv.add_argument("--scope", default="", help="只看这一档（省略＝跨档找）")
     mv.set_defaults(func=cmd_memory)
 
     # 批 70：知识包新鲜度——status／update／confirm（用前或显式命令才探，无守护进程）。
@@ -891,20 +918,98 @@ def cmd_pack(args) -> int:
         return 1 if exc.code == "confirmation_required" else 2
 
 
-def cmd_memory(args) -> int:
-    """记忆库运维：project 以 `--root` 指工作区（默认 runtime/ 本身）。"""
-    root = Path(args.root)
+def _memory_workspace(args) -> Path:
+    """批 84：project scope 的工作区——显式 `--workspace` > 当前目录。
+
+    旧子命令（compact／verify）没有 `--workspace` 时仍走全局 `--root`，保持
+    批 65 的旧用法；`add`／`list`／`stats` 缺省看当前目录（开工前就在仓里跑）。
+    """
+    explicit = getattr(args, "workspace", None)
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    if getattr(args, "memory_op", "") in ("add", "list", "stats"):
+        return Path.cwd().resolve()
+    return Path(args.root)
+
+
+def _ensure_sih_gitignored(workspace: Path) -> bool:
+    """工作区有 `.gitignore` 且没忽略 `.sih/` 时补一行（只补这一条）。"""
+    path = Path(workspace) / ".gitignore"
+    if not path.is_file():
+        return False
     try:
-        if args.memory_op == "compact":
-            detail = devmod.memory(root, "compact", args.scope)
-        elif args.memory_op == "stats":
-            detail = devmod.memory(root, "stats", args.scope)
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    for line in text.splitlines():
+        if line.strip() in (".sih/", ".sih", "/.sih/"):
+            return False
+    try:
+        sep = "" if not text or text.endswith("\n") else "\n"
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(sep + ".sih/\n")
+    except OSError:
+        return False
+    return True
+
+
+def _memory_cli_confidence(value):
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise devmod.DeviceError(
+            f"memory 的 confidence 须为数字：{value!r}") from exc
+
+
+def cmd_memory(args) -> int:
+    """记忆库：add／list／compact／stats／verify（末行单行 JSON）。
+
+    批 84：`add` 与 `list` 不经过会话——别人刚 clone 下来可以先记 project 约定，
+    再开会话；开仓时 `.sih/` 随工作区带过去（engine._sync_project_memory）。
+    """
+    root = _memory_workspace(args)
+    try:
+        op = args.memory_op
+        if op == "add":
+            scope = args.scope or "project"
+            if not root.is_dir():
+                raise devmod.DeviceError(f"工作区不存在：{root}")
+            detail = devmod.memory(
+                root, "append", scope, text=args.text, kind=args.kind,
+                confidence=_memory_cli_confidence(args.confidence),
+                source=args.source)
+            detail = dict(detail, workspace=str(root),
+                          path=str(devmod._memory_wal_path(root, scope)))
+            if scope == "project":
+                detail["gitignore_added"] = _ensure_sih_gitignored(root)
+        elif op == "list":
+            k = int(args.k)
+            if k < 1:
+                raise devmod.DeviceError(f"memory 的 k 必须 ≥ 1：{k}")
+            scopes = [args.scope] if args.scope else list(devmod.MEMORY_SCOPES)
+            results = []
+            for scope in scopes:
+                read = devmod.memory(root, "read", scope, text="", k=k)
+                results.extend(read["results"])
+            results.sort(key=lambda row: (-float(row.get("score") or 0.0),
+                                         str(row.get("id") or "")))
+            results = results[:k]
+            detail = {"action": "list", "scope": args.scope or "all",
+                      "k": k, "workspace": str(root),
+                      "count": len(results), "results": results}
+        elif op == "stats":
+            detail = devmod.memory(root, "stats", args.scope or "")
+            detail = dict(detail, workspace=str(root))
+        elif op == "compact":
+            detail = devmod.memory(root, "compact", args.scope or "project")
         else:
-            detail = devmod.memory(root, "verify", args.scope,
+            detail = devmod.memory(root, "verify", args.scope or "",
                                    archive=args.archive)
     except devmod.DeviceError as exc:
-        _emit("error", {"error": str(exc)})
-        return 1
+        _emit("error", {"error": str(exc), "op": args.memory_op})
+        return 2
     _emit("ok", detail)
     return 0
 
