@@ -243,16 +243,23 @@ class EventClosureL1(unittest.TestCase):
         # B6（2026-11-10）：engine 落 intent.compiled／degraded／reused（回执记账），
         # 最后一型 `intent.reused` 也有生产者 → 53；白名单里只剩三型 reserved
         # 无产出（approval.denied／approval.expired／plan.started）。
-        self.assertEqual(result["reachable_n"], 53)
+        # 守卫批一（2026-11-11，RUL guard-law）：+2 型——`approval.batch_granted`
+        # （批签回执，gateway.grant_batch 字面量落账）＋`guard.blocked`（绊线细节
+        # 事件，gateway._guard_blocked 动态落账）→ 55。
+        self.assertEqual(result["reachable_n"], 55)
 
-    def test_whitelist_is_56_after_workorder_batch(self):
-        # 承 B2 的 53 钉（test_whitelist_is_53_after_b2）：工单批 +3＝56。
-        self.assertEqual(len(EXEC2_EVENT_TYPES), 56)
+    def test_whitelist_is_58_after_guard_batch(self):
+        # 承 B2 的 53 钉与工单批 +3＝56；守卫批一 +2（guard.blocked／
+        # approval.batch_granted）＝58。
+        self.assertEqual(len(EXEC2_EVENT_TYPES), 58)
         self.assertTrue(BATCH_TYPES <= EXEC2_EVENT_TYPES,
                         sorted(BATCH_TYPES - EXEC2_EVENT_TYPES))
         # 工单批三型逐型钉住，删一型即红。
         self.assertTrue({"workorder.sealed", "workorder.voided",
                          "batch.judged"} <= EXEC2_EVENT_TYPES)
+        # 守卫批一两型逐型钉住，删一型即红。
+        self.assertTrue({"guard.blocked", "approval.batch_granted"}
+                        <= EXEC2_EVENT_TYPES)
 
     def test_reserved_three_named(self):
         result = check()
@@ -285,7 +292,7 @@ class EventClosureL1(unittest.TestCase):
         self.assertIn(removed, source)
         copy = source.replace(removed, "")
         mutated = _constant_from_text(copy, "EXEC2_EVENT_TYPES")
-        self.assertEqual(len(mutated), 53)  # 56 − 3（工单批 +3 后）
+        self.assertEqual(len(mutated), 55)  # 58 − 3（工单批 +3 后）
         result = check(whitelist=mutated)
         self.assertFalse(result["ok"])
         self.assertEqual(result["missing"],

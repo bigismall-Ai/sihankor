@@ -115,6 +115,11 @@ EXEC2_EVENT_TYPES = {
     # 工单批（AGT-17~20，2026-11-10，四包已签）：三型全部动态落账（事件名从
     # workorder-policy.toml [events] 现读），闭集口径＝政策件 verdict 三值。
     "workorder.sealed", "workorder.voided", "batch.judged",
+    # 守卫批一（2026-11-11，RUL guard-law）：两型——
+    #   `guard.blocked`＝绊线细节事件（动态落账；事件名从 guard-policy.toml [event].name
+    #     现读）；体形只三格 {kind, rule_id, len_bucket}，**绝不落原文与对象哈希**。
+    #   `approval.batch_granted`＝批签回执（一批一 args 哈希清单；上限住政策件 [batch] 段）。
+    "guard.blocked", "approval.batch_granted",
 }
 
 #: 白名单里「预留无产出」的三型：E3b（人驳）／E3c（超时）／plan.started——
@@ -132,6 +137,8 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     "runtime/sihruntime/engine.py::create": {"workorder.sealed"},
     "runtime/sihruntime/engine.py::_judge_and_finish": {"batch.judged"},
     "runtime/sihruntime/gateway.py::check_workorder": {"workorder.voided"},
+    # 守卫批一：绊线细节事件（事件名从 guard-policy.toml [event].name 现读）。
+    "runtime/sihruntime/gateway.py::_guard_blocked": {"guard.blocked"},
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"

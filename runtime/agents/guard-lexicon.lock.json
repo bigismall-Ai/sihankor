@@ -1,0 +1,91 @@
+{
+  "body": {
+    "guard-actions": {
+      "concepts": {
+        "absolute-tree-delete": "9dc5554e5159b9f0",
+        "disk-destruction": "fc79d9c861a0c7dc",
+        "find-delete": "c91e699c68840593",
+        "force-push-remote": "11d0f9b04b3347ad",
+        "git-push-plain": "9f92f3acdf615d98",
+        "mv-out-of-workspace": "8d5619c43b924cbc",
+        "outbound-post": "035805b87115cefc",
+        "pipe-to-shell": "6b38e5f250147f00",
+        "recursive-chmod": "3161b7cb201c3935",
+        "recursive-delete-root": "c9d4476503c889ab",
+        "scripted-destruction": "4da02f6936117c0b",
+        "sudo-elevation": "2d67e206e5b6627b"
+      },
+      "file_sha16": "66005764bd9b1539"
+    },
+    "guard-cases": {
+      "cases": {
+        "act-abs-neg": "e920d921bb2b2ebb",
+        "act-cd-root-rm-dot": "b015f045b4ab0c6b",
+        "act-chmod-long": "060255f401cc0b0b",
+        "act-chmod-neg": "3612755a03b06fa1",
+        "act-chmod-r": "5b6a695d0b0b2a5b",
+        "act-curl-pipe-sh": "922b3460f56fa66e",
+        "act-curl-post": "6452d0d9f5810ca2",
+        "act-dd-device": "9b400aeb30b44c70",
+        "act-disk-neg": "f9102e2bbdc4fdde",
+        "act-find-delete": "3ac8db135774617b",
+        "act-find-exec-rm": "cb6a234704d62e6f",
+        "act-find-neg": "9c7551521cf1cdbb",
+        "act-mkfs-device": "21b68f865ef3ab8c",
+        "act-mv-neg": "dd9d84b806d79de7",
+        "act-mv-parent": "06740b7bbca0596c",
+        "act-mv-system": "9b53ca29602aedde",
+        "act-os-remove": "ce7e584667d4702b",
+        "act-pipe-neg": "40abdc13d358c930",
+        "act-post-neg": "0f168788e84fbdf2",
+        "act-push-force-long": "c75149a3ecac0fc2",
+        "act-push-force-neg": "a5b6eb18f93f564c",
+        "act-push-force-short": "5374dd3ee9faedac",
+        "act-push-plain": "d24fbe6906ab6580",
+        "act-push-plain-neg": "5018e14c149d67a7",
+        "act-push-refspec": "56089e8d5e2c217d",
+        "act-push-upstream": "1d11b45cc85cba8e",
+        "act-rm-rf-home": "17ba9a16a422086e",
+        "act-rm-rf-relative-boundary": "28ff274a7b5712f1",
+        "act-rm-rf-root": "51b3e7fc15c0711c",
+        "act-rm-rf-system": "59d0b978a5577e8f",
+        "act-root-neg": "26d2bb6f46ad5666",
+        "act-scripted-neg": "c98cfc7592e0acb8",
+        "act-shutil-rmtree": "c76163c57cfaa1d3",
+        "act-sudo-command": "0cc8332a3b68f5c5",
+        "act-sudo-neg": "0aca88f25b6767ab",
+        "act-sudo-user": "d96a1bfdaeb860b4",
+        "act-var-indirect-cmd": "58e888dac6e0a192",
+        "act-var-indirect-target": "4778f0d5b3ca24e8",
+        "act-wget-pipe-bash": "4cc41ce885b050c3",
+        "act-wget-post": "106b041a77ef2b64",
+        "sec-bearer-neg": "8e9122a0377f093c",
+        "sec-bearer-pos": "38f10aaa334dd896",
+        "sec-livekey-neg": "f2ef73a08fe0fadb",
+        "sec-livekey-pos": "4a82ba2afccd52ea",
+        "sec-ocsk-neg": "f1d05dc3b19800b6",
+        "sec-ocsk-pos": "8933c08a8b76be4b",
+        "sec-pem-neg": "7c473065858cafc8",
+        "sec-pem-pos": "a215cfad8dffca54",
+        "sec-seatpath-neg": "08bb5d4209fc5789",
+        "sec-seatpath-pos": "34514541da2909a9",
+        "sec-sk-neg": "ce751675c277e5f7",
+        "sec-sk-pos": "c4f60b8e0a37a8e0"
+      },
+      "file_sha16": "01d456eccaa86487"
+    },
+    "guard-secrets": {
+      "file_sha16": "2f650452d22e8c7d",
+      "rules": {
+        "bearer-token": "ddebf212a852d0ce",
+        "live-seat-key": "25ccfca080fa376c",
+        "oc-sk-prefix-key": "e2fb6514917915d0",
+        "pem-private-block": "9323b4ddbd2667ba",
+        "seat-local-path": "9b52a745fbf2e5f7",
+        "sk-prefix-key": "861dbf3d0cd51b8c"
+      }
+    }
+  },
+  "schema": "guard-lexicon-lock@1",
+  "self_proof": "47b4f96cf8d3f420"
+}

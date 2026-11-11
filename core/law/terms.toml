@@ -349,3 +349,19 @@ aliases = ["seat"]
 definition = "模型接入的注册单位：名、类别、模型、钥匙来源、角色，一处登记全仓共用。"
 status = "proposed"
 anchor = "工业实践：代理框架的 provider/model 配置面（OpenCode providers、Codex model_providers）；近似锚：推理服务端点（inference endpoint）。"
+
+[[term]]
+id = "guard"
+cn = "守卫"
+aliases = ["guardrail"]
+definition = "装在出网与执行面上的两道闸：出网内容闸（秘密命中就改写后放行）与毁灭闸（按人签词典分档：拒或升人签）。"
+status = "proposed"
+anchor = "工业实践：DLP 与内容安全过滤（data loss prevention / content filtering）产品中的出网检查与拦截策略；近似锚：Tripwire 绊线（tripwire）——只报警不阻断的那一类告警装置。"
+
+[[term]]
+id = "tripwire"
+cn = "绊线"
+aliases = []
+definition = "守卫命中时留痕的那条细事件：只记规则号与长度档，不落原文与对象哈希。"
+status = "proposed"
+anchor = "近似锚：Tripwire 绊线（tripwire）——工业实践里的入侵告警装置；公开术语：tripwire（绊线／触发线）。"

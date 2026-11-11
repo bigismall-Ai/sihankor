@@ -1,0 +1,31 @@
+# 守卫政策件（guard-policy）——守卫的运行面口径：批签剂量阀＋绊线事件体形。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 gg:）。
+# 修订链 [[superseded]]：被取代版本指纹入链、老包按其签发时口径验，不回溯追改；
+#   链上当前零条（首版）。
+# 授权链：RUL guard-law（待签）→ 本件 → runtime/sihruntime/gateway.py（批签与疲劳计数）
+#   ＋py/guard.py＋runtime/sihruntime/guard.py（事件体形）按本件求值。
+# 来历（守卫批一，分支 law/guard-gates，2026-11-11）：VERDICT 击 9「审批疲劳无剂量」——
+#   收：批签（一批一 args 哈希清单、带上限）＋疲劳计数入账＋同会话第 N 签强制升级确认形态。
+
+[schema]
+id = "guard-policy"
+ruling = "guard-law"
+fingerprint_prefix = "gg:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+
+[batch]
+# 批签（人签一批放行多件）：一批最多签几件——超限即拒（不给无限大的一批）。
+max_size = 8
+# 疲劳计数：同会话累计人签到第 N 次起，放行须填理由（升级确认形态）。
+fatigue_threshold = 3
+# 越阈值时理由为空＝拒（不许无理由连签；理由进 approval.granted 留痕）。
+reason_required = true
+
+[event]
+# 绊线事件（guard.blocked）体形：只三格——**绝不落对象哈希或原文**（VERDICT 击 7）。
+# kind 取值＝哪一族规则命中（由词典侧标签决定，代码不私设闭集）。
+kind_labels = { secret = "secret", action = "action" }
+# 事件名（登记进 runtime/sihruntime/exec_audit.py 的 EXEC2_EVENT_TYPES）。
+name = "guard.blocked"
+# 判定边的 via 标签（守卫判定走网关既有的 effect.decided 单一入口）。
+via = "guard"

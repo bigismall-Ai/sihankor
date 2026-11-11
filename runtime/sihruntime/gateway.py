@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 
 from pathlib import Path
@@ -22,6 +23,7 @@ from pathlib import Path
 from .canon import canonical_json, sha16
 from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError
+from . import guard as guardmod
 from . import workorder as womod
 from .workorder import WorkorderError
 
@@ -94,6 +96,8 @@ class Gateway:
         # 只补缺席的键，模型显式给的参数仍优先；入参与账本照常留痕。
         self.tool_defaults = {k: dict(v) for k, v in (tool_defaults or {}).items()}
         self.unc_in: dict[str, float] = {}
+        # 批一（守卫批）：守卫懒装一次（词典漂了＝拒载＝这台设备不干活）。
+        self._guard_obj = None
 
     # ---- 执行面自述（AGT-15 执法点）----
     @staticmethod
@@ -111,6 +115,93 @@ class Gateway:
         policy，deny 必带 rule。**禁 `by`**——签人只在 `approval.granted` 上。
         """
         self.ledger.append("effect.decided", payload)
+
+    # ---- 守卫批一：双岗（出网内容闸＋毁灭闸）----
+    def _guard(self):
+        """守卫（懒装一次）。词典／锁表漂了＝拒载＝这台设备不干活（fail-closed）。"""
+        if self._guard_obj is None:
+            try:
+                self._guard_obj = guardmod.load(
+                    live_keys=guardmod.live_keys_from_providers())
+            except guardmod.GuardError as exc:
+                self._guard_or_raise(exc)
+        return self._guard_obj
+
+    def _guard_or_raise(self, exc: Exception) -> None:
+        """守卫装载失败的落点：拒（fail-closed，不降级放行）。"""
+        raise Reject("GUARD-00", f"守卫装载失败（词典漂了＝拒载）：{exc}") from None
+
+    def _guard_batch_policy(self) -> dict:
+        """批签剂量阀口径（政策件 [batch] 段）。"""
+        try:
+            return guardmod.batch_policy()
+        except guardmod.GuardError as exc:
+            self._guard_or_raise(exc)
+            return {}
+
+    def _guard_blocked(self, kind: str, rule_id: str, length: int) -> None:
+        """绊线：guard.blocked 细节事件——只规则号与长度档，**绝不落原文与对象哈希**。"""
+        g = self._guard()
+        event = dict((g.policy or {}).get("event") or {})
+        labels = dict(event.get("kind_labels") or {})
+        name = str(event.get("name") or "")
+        self.ledger.append(name, {
+            "kind": str(labels.get(kind) or kind),
+            "rule_id": str(rule_id),
+            "len_bucket": g.len_bucket(int(length)),
+        })
+
+    def _guard_secrets(self, tool: str, args: dict) -> dict:
+        """秘密闸（出网内容闸）：出网面上的秘密 → **就地改写**成占位符后放行。
+
+        命中片段不出网；原件留本地（args 落物件库的是改写后的）；账上只落规则号与长度档。
+        """
+        g = self._guard()
+        for surf in g.tool_surfaces(tool, args):
+            field = surf["field"]
+            if field not in args:
+                continue
+            value = args.get(field)
+            if isinstance(value, (dict, list)):
+                text = canonical_json(value)
+            elif value is None:
+                continue
+            else:
+                text = str(value)
+            if not text:
+                continue
+            hits = g.scan(surf["surface"], text)
+            if not hits:
+                continue
+            redacted = g.redact(text, hits)
+            if isinstance(value, (dict, list)):
+                try:
+                    args[field] = json.loads(redacted)
+                except json.JSONDecodeError:
+                    continue
+            else:
+                args[field] = redacted
+            for hit in hits:
+                self._guard_blocked("secret", str(hit["rule_id"]), int(hit["length"]))
+        return args
+
+    def _guard_outbound(self, request: dict) -> dict:
+        """模型出站体的秘密闸：命中就地改写后放行（供应商收到的是改写后的请求）。"""
+        g = self._guard()
+        for surf in g.tool_surfaces("model_call", {}):
+            text = canonical_json(request)
+            hits = g.scan(surf["surface"], text)
+            if not hits:
+                return request
+            redacted = g.redact(text, hits)
+            try:
+                out = json.loads(redacted)
+            except json.JSONDecodeError:
+                return request
+            for hit in hits:
+                self._guard_blocked("secret", str(hit["rule_id"]), int(hit["length"]))
+            return out
+        return request
 
     # ---- 身份与预算 ----
     def _agent(self, actor: str) -> dict:
@@ -211,6 +302,11 @@ class Gateway:
     def grant(self, approval_id: str, by: str, reason: str) -> dict:
         if not by.strip():
             raise Reject("AGT-10", "审批必须记名")
+        self._check_fatigue(1, reason)
+        return self._grant_one(approval_id, by, reason)
+
+    def _grant_one(self, approval_id: str, by: str, reason: str) -> dict:
+        """人签一件（不含疲劳检查——批签按整批算一次）。"""
         pending = {p["approval_id"]: p for p in self.pending_approvals()}
         req = pending.get(approval_id)
         if req is None:
@@ -221,6 +317,64 @@ class Gateway:
             "by": by,
             "reason": reason,
         })
+
+    def _signed_count(self) -> int:
+        """同会话累计人签数（疲劳计数——从账上现算，不自报）。"""
+        return sum(1 for ev in self.ledger.events if ev["type"] == "approval.granted")
+
+    def _check_fatigue(self, count: int, reason: str) -> None:
+        """审批疲劳：同会话人签越阈值＝升级确认形态（放行须填理由）。
+
+        口径住政策件 [batch] 段（fatigue_threshold／reason_required），代码零闭集字面量。
+        """
+        policy = self._guard_batch_policy()
+        try:
+            threshold = int(policy.get("fatigue_threshold") or 0)
+        except (TypeError, ValueError):
+            threshold = 0
+        if not threshold or not policy.get("reason_required"):
+            return
+        signed = self._signed_count()
+        if signed + int(count) <= threshold:
+            return
+        if str(reason).strip():
+            return
+        raise Reject("AGT-10",
+                     f"同会话已签 {signed} 次（阈值 {threshold}）——须填理由才放行"
+                     "（升级确认形态）")
+
+    def grant_batch(self, approval_ids: list[str], by: str, reason: str) -> dict:
+        """批签：一批多件人签（上限住政策件 [batch] 段；账上一批一 args 哈希清单）。
+
+        VERDICT 击 9：批签带上限（不给无限大的一批）＋疲劳计数入账＋越阈值须填理由。
+        """
+        if not by.strip():
+            raise Reject("AGT-10", "审批必须记名")
+        ids = [str(a) for a in (approval_ids or [])]
+        if not ids:
+            raise Reject("AGT-10", "批签空批（没有待批事项）")
+        policy = self._guard_batch_policy()
+        try:
+            max_size = int(policy.get("max_size") or 0)
+        except (TypeError, ValueError):
+            max_size = 0
+        if max_size and len(ids) > max_size:
+            raise Reject("AGT-10",
+                         f"批签超上限（{len(ids)} 件 > {max_size} 件）——拆批再签")
+        # 疲劳按整批算一次（不签一半留一半）。
+        self._check_fatigue(len(ids), reason)
+        granted = [self._grant_one(a, by, reason) for a in ids]
+        hashes = [str((ev.get("payload") or {}).get("action_hash") or "")
+                  for ev in granted]
+        batch_id = "gb:" + sha16(canonical_json(hashes))
+        self.ledger.append("approval.batch_granted", {
+            "batch_id": batch_id,
+            "by": by,
+            "reason": str(reason)[:200],
+            "size": len(ids),
+            "action_hashes": hashes,
+        })
+        return {"batch_id": batch_id, "size": len(ids), "action_hashes": hashes}
 
     # ---- 工具调用 ----
     def _deny(self, rule: str, actor: str, tool: str, args_hash: str | None,
@@ -234,13 +388,16 @@ class Gateway:
 
     def _ask(self, actor: str, tool: str, args: dict, args_hash: str,
              approval_id: str, turn: int, step: str, *,
-             via: str = "packet", danger: list[str] | None = None) -> None:
+             via: str = "packet", danger: list[str] | None = None,
+             rule: str = "") -> None:
         """E3 ask-pending 的唯一落点：写判定、落请求、停。
 
         批 26：`via="sign-flag"` 用于政策开关（副作用一律请签）的场景；默认
         `via="packet"` 与旧账逐字节一致。
         批 40-B：`danger` 非空＝这次调用命中了危险模式（动态提到 packet 档）；
         只在这种情况下才多两键，旧账一个字节不动。
+        守卫批一：`via="guard"`＝毁灭闸升签（词典命中）；`rule` 带上命中规则号，
+        人签时看得见是哪条规则把他拦下的。
         """
         decided = {
             "actor": actor, "tool": tool, "decision": "ask",
@@ -249,6 +406,8 @@ class Gateway:
         }
         if danger:
             decided["danger"] = list(danger)
+        if rule:
+            decided["rule"] = str(rule)
         self._decide(decided)
         if approval_id not in self._requested_ids():
             request = {
@@ -261,6 +420,8 @@ class Gateway:
             }
             if danger:
                 request["danger"] = list(danger)
+            if rule:
+                request["rule"] = str(rule)
             self.ledger.append("approval.requested", request)
         raise ApprovalRequired(approval_id, {
             "approval_id": approval_id,
@@ -269,6 +430,7 @@ class Gateway:
             "tool": tool,
             "args": args,
             **({"danger": list(danger)} if danger else {}),
+            **({"rule": str(rule)} if rule else {}),
         })
 
     def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
@@ -314,12 +476,47 @@ class Gateway:
             for key, value in defaults.items():
                 args.setdefault(key, value)
 
+        # 批一（守卫批）：秘密闸先过——出网面上的秘密就地改写（改写后才算 args_hash，
+        # 账上与物件库里都不留原文）。
+        args = self._guard_secrets(tool, args)
+
         args_hash = sha16(canonical_json({"tool": tool, "args": args}))
         approval_id = "ap:" + args_hash[:12]
         # 批 40-B：命中危险模式的那一次调用按 packet 走人签。铭牌表（纪元锁表）
         # 不动——`tool.invoked` 里 risk 仍记铭牌档 auto，另记 call_risk／danger。
         danger = risk_hits(tool, args)
         call_risk = "packet" if danger else risk
+        # 批一（守卫批）：毁灭闸——词典 deny 档＝拒（人签禁令清单）；ask／suspicious 档
+        # ＝升人签（设备不私设禁令）。优先序＝守卫拒＞守卫升签＞铭牌档。
+        g = self._guard()
+        for surf in g.tool_surfaces(tool, args, action=True):
+            text = str(args.get(surf["field"]) or "")
+            if not text.strip():
+                continue
+            verdict = g.evaluate(surf["surface"], text)
+            decision = str(verdict.get("decision") or "allow")
+            if decision == "allow":
+                continue
+            rule_id = str(verdict.get("rule") or "")
+            form_id = str(verdict.get("form") or "")
+            if decision == "deny":
+                self._decide({
+                    "actor": actor, "tool": tool, "decision": "deny",
+                    "via": str(((g.policy or {}).get("event") or {}).get("via") or "guard"),
+                    "rule": rule_id, "args_hash": args_hash,
+                    "turn": turn, "step": step,
+                    "detail": f"毁灭闸命中（{rule_id}／{form_id}）"[:200],
+                })
+                self._guard_blocked("action", rule_id, len(text))
+                raise Reject(rule_id,
+                             f"毁灭闸命中：{rule_id}（{form_id}）——词典人签禁令，不放行")
+            # 人签已覆盖这一件（签名盖 args_hash）就不再重复请签——签过一次即放行。
+            if self._human_grants().get(args_hash):
+                continue
+            self._ask(actor, tool, args, args_hash, approval_id, turn, step,
+                      via=str(((g.policy or {}).get("event") or {}).get("via") or "guard"),
+                      danger=danger, rule=rule_id)
+            break
         # 批 23（E-FINAL §三）：判定边只对 `effect=true` 的工具写——只读调用不进分母，
         # 也不该在账上多一条 allow（否则「∀x∈tool.invoked」会把只读调用算进分母）。
         if not effect:
@@ -634,6 +831,9 @@ class Gateway:
         input_tokens = int(ctx.get("tokens", request.get("estimate_tokens", 200)))
         if self._spent_tokens(actor) + input_tokens > int(agent["budget"]["tokens"]):
             raise Reject("AGT-06", f"{actor} token 预算不够了")
+        # 批一（守卫批）：模型出站体的秘密闸——命中就地改写后放行（供应商收到的是
+        # 改写后的请求；账上只留规则号与长度档）。
+        request = self._guard_outbound(request)
         self.ledger.append("model.requested", {
             "actor": actor,
             "turn": turn,

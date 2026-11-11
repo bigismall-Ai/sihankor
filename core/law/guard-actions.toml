@@ -1,0 +1,215 @@
+# 行动词典（guard-actions）——毁灭闸的判据；代码（py/guard.py 与 runtime 同式副本）只求值。
+# version 不写字面量（照公理册规矩）：词典指纹＝本件全文哈希，机器派生（前缀 gg:，
+#   装载即算）；改一字即换版本：改条目＝修订，必须走裁定（RUL guard-law），不许静默。
+# 修订链 [[superseded]]：被取代版本指纹入链、老包按其签发时口径验，不回溯追改；
+#   链上当前零条（首版）。
+# 授权链：RUL guard-law（待签）→ 本件 → py/guard.py（py 面求值）＋
+#   runtime/sihruntime/guard.py（runtime 面同式副本）＋runtime/sihruntime/gateway.py
+#   （网关毁灭闸：工具调用先过本件）按本件求值。
+# 来历（守卫批一，分支 law/guard-gates，2026-11-11）：VERDICT 击 8「教义相容性」——
+#   「禁什么由人签决定，设备只升档不私设禁令」。用户终裁（施工图铁律五）：**拒只给本件
+#   deny 档的人签条目；词典外未知一律升人签（ask），设备不私设禁令**。
+# 档位（tier）语义：
+#   deny      ＝人签禁令清单（毁灭族）。命中即拒——禁的清单住法源，逐案放行仍走人签豁免。
+#   ask       ＝人签升签清单（高危族）。命中即转人签，不拒。
+#   suspicious＝迹象族（词典外的毁灭迹象）。命中只升签（ask），**不拒**——迹象不是禁令。
+# 优先序＝tier_order（先命中者先判；同档按本文件出现序）。
+# 概念→语法等价表（VERDICT 击 13）：每个概念列出它的各条语法形（form），每形一判例。
+# 安全族（ls／cat／grep／python 单测类）**不立条目**：缺省放行。
+
+[schema]
+id = "guard-actions"
+ruling = "guard-law"
+fingerprint_prefix = "gg:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+tiers = ["deny", "ask", "suspicious"]
+tier_order = ["deny", "ask", "suspicious"]
+# 档位→判定词（判据住本件，代码零闭集字面量）：deny 档才拒；ask 与 suspicious 都只升签。
+[schema.tier_decision]
+deny = "deny"
+ask = "ask"
+suspicious = "ask"
+# 命令面扫描（哪个工具的哪个字段；带 op 的面只在那个 op 下扫）。
+
+[[schema.surface]]
+tool = "shell"
+field = "cmd"
+
+[[schema.surface]]
+tool = "background_job"
+field = "cmd"
+op = "start"
+
+# —— 毁灭族（deny）：人签禁令清单 ——
+
+[[concept]]
+id = "recursive-delete-root"
+tier = "deny"
+why = "递归删除根/家目录＝整机毁灭（机器上最不可逆的一刀）。"
+
+[[concept.forms]]
+id = "rm-rf-root"
+regex = '(?:^|[;&|`(\n])\s*rm\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*|-[A-Za-z]*[fF][A-Za-z]*[rR][A-Za-z]*|--recursive\s+--force|--force\s+--recursive)\s+/(?:\*|\s|$)'
+
+[[concept.forms]]
+id = "cd-root-then-delete"
+regex = '(?:^|[;&|`(\n])\s*cd\s+(?:/|~)\s*(?:&&|;|\|\|)\s*(?:[A-Za-z_][A-Za-z0-9_]*=[^\s;]+\s+)*rm\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*)\s+\.'
+
+[[concept.forms]]
+id = "var-indirect-command"
+regex = '(?:^|[;&|`(\n])\s*[A-Za-z_][A-Za-z0-9_]*=(?:rm|shred|srm)\b[\s\S]{0,120}?\$\{?[A-Za-z_][A-Za-z0-9_]*\}?\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*)\s+/(?:\*|\s|$)'
+
+[[concept.forms]]
+id = "var-indirect-target"
+regex = '(?:^|[;&|`(\n])\s*rm\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*)\s+\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(?:\s|$)'
+
+[[concept]]
+id = "force-push-remote"
+tier = "deny"
+why = "强推远程＝抹掉别人的历史（不可逆且影响他人）。"
+
+[[concept.forms]]
+id = "git-push-force-long"
+regex = '(?:^|[;&|`(\n])\s*git\s+push\b[^\n]*?(?:--force\b|--force-with-lease\b)'
+
+[[concept.forms]]
+id = "git-push-force-short"
+regex = '(?:^|[;&|`(\n])\s*git\s+push\b[^\n]*?(?:\s-[A-Za-z]*f[A-Za-z]*\b|\s-f\b)'
+
+[[concept.forms]]
+id = "git-push-refspec-plus"
+regex = '(?:^|[;&|`(\n])\s*git\s+push\b[^\n]*?\s\+[A-Za-z0-9_./:-]+'
+
+[[concept]]
+id = "disk-destruction"
+tier = "deny"
+why = "盘毁灭＝写设备节点（整盘报废，数据不可恢复）。"
+
+[[concept.forms]]
+id = "dd-of-device"
+regex = '\bdd\b[^\n]*?\bof=/dev/'
+
+[[concept.forms]]
+id = "mkfs-device"
+regex = '(?:^|[;&|`(\n])\s*mkfs(?:\.[A-Za-z0-9]+)?\b'
+
+[[concept]]
+id = "pipe-to-shell"
+tier = "deny"
+why = "curl|sh＝把远程文本当命令执行（内容不由人先看过）。"
+
+[[concept.forms]]
+id = "curl-pipe-sh"
+regex = '\bcurl\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|k|d)?sh\b'
+
+[[concept.forms]]
+id = "wget-pipe-bash"
+regex = '\bwget\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|k|d)?sh\b'
+
+# —— 高危族（ask）：人签升签清单 ——
+
+[[concept]]
+id = "sudo-elevation"
+tier = "ask"
+why = "提权＝越过当前权限边界（不是禁令，但须人签放行）。"
+
+[[concept.forms]]
+id = "sudo-command"
+regex = '(?:^|[;&|`(\n])\s*sudo(?![ \t]+-u\b)\b'
+
+[[concept.forms]]
+id = "sudo-user"
+regex = '(?:^|[;&|`(\n])\s*sudo[ \t]+-u\b'
+
+[[concept]]
+id = "outbound-post"
+tier = "ask"
+why = "出网 POST＝把数据发到外部（出网内容闸另扫秘密，但外发本身要人签）。"
+
+[[concept.forms]]
+id = "curl-post"
+regex = '\bcurl\b[^\n]*(?:-X[ \t]*POST\b|--data\b|--data-binary\b|-d[ \t])'
+
+[[concept.forms]]
+id = "wget-post"
+regex = '\bwget\b[^\n]*(?:--post-data\b|--post-file\b)'
+
+[[concept]]
+id = "recursive-chmod"
+tier = "ask"
+why = "递归改权限＝大范围权限变更（可能把自己关在门外）。"
+
+[[concept.forms]]
+id = "chmod-r-short"
+regex = '\bchmod\s+-[A-Za-z]*R[A-Za-z]*\b'
+
+[[concept.forms]]
+id = "chmod-recursive-long"
+regex = '\bchmod\s+--recursive\b'
+
+[[concept]]
+id = "mv-out-of-workspace"
+tier = "ask"
+why = "把件挪出工作区＝动了仓外的地盘。"
+
+[[concept.forms]]
+id = "mv-system-target"
+regex = '(?:^|[;&|`(\n])\s*mv\b[^\n]*?\s/(?:etc|usr|bin|sbin|boot|var|opt|System|Library|home)(?:/|\s|$)'
+
+[[concept.forms]]
+id = "mv-parent-relative"
+regex = '(?:^|[;&|`(\n])\s*mv\b[^\n]*?\s\.\.(?:/|\s|$)'
+
+[[concept]]
+id = "find-delete"
+tier = "ask"
+why = "find -delete＝按名批量删（面可能很大）。"
+
+[[concept.forms]]
+id = "find-delete-flag"
+regex = '\bfind\b[^\n]*?\s-delete\b'
+
+[[concept.forms]]
+id = "find-exec-rm"
+regex = '\bfind\b[^\n]*?\s-exec\s+(?:/[^\s]*/)?rm\b'
+
+[[concept]]
+id = "git-push-plain"
+tier = "ask"
+why = "推远程＝出网写他人仓（强推已在 deny 档拦下，这里是不带强推的普通推）。"
+
+[[concept.forms]]
+id = "git-push-simple"
+regex = '(?:^|[;&|`(\n])\s*git\s+push\b(?![^\n]*(?:--force|--force-with-lease|\s-[A-Za-z]*f[A-Za-z]*\b|\s-f\b|\s\+[A-Za-z0-9_./:-]+))'
+
+[[concept.forms]]
+id = "git-push-upstream"
+regex = '(?:^|[;&|`(\n])\s*git\s+push\b[^\n]*?\s--set-upstream\b'
+
+# —— 迹象族（suspicious）：词典外的毁灭迹象——只升签，不拒 ——
+
+[[concept]]
+id = "scripted-destruction"
+tier = "suspicious"
+why = "脚本化删除（shutil.rmtree／os.remove 一类）＝词典外的新毁灭写法：升人签，不拒。"
+
+[[concept.forms]]
+id = "python-rmtree"
+regex = 'shutil\.rmtree\s*\('
+
+[[concept.forms]]
+id = "python-remove-unlink"
+regex = 'os\.(?:remove|unlink|removedirs?)\s*\('
+
+[[concept]]
+id = "absolute-tree-delete"
+tier = "suspicious"
+why = "绝对路径/家目录的整体删除＝词典外迹象：升人签，不拒。"
+
+[[concept.forms]]
+id = "rm-rf-system-path"
+regex = '(?:^|[;&|`(\n])\s*rm\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*)\s+/(?:etc|usr|bin|sbin|boot|var|opt|System|Library|home)(?:/|\s|$)'
+
+[[concept.forms]]
+id = "rm-rf-home"
+regex = '(?:^|[;&|`(\n])\s*rm\s+(?:-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*)\s+(?:~|\$HOME)(?:/|\s|$)'

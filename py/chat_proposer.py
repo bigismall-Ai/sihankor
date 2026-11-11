@@ -281,19 +281,21 @@ class LlmProposer:
         return None
 
     def _fetch(self) -> None:
-        """一次取件：预算查→curl→解析→录音→整批入队。任何一步缺席即抛，不重试到好看。"""
+        """一次取件：预算查→守卫出网闸→curl→解析→录音→整批入队。任何一步缺席即抛，不重试到好看。"""
         self._fetched = True
         if not self.base:
             raise ProposerAbsent("端点未配置")
         if self.calls >= self.budget_calls or self.tokens >= self.budget_tokens:
             raise ProposerAbsent("预算上限")
         face = prompt_face(self._events)     # prompt 面（取件时点冻结，录音与请求同面）
+        payload = self._guard_payload(
+            {"model": self.model, "messages": self._messages(face), "temperature": 0})
         resp = self.transport(
             f"{self.base}/chat/completions",
             {"Content-Type": "application/json",
              "Authorization": f"Bearer {self.api_key}".rstrip(),
              "x-opencode-session": SESSION_HEADER},
-            {"model": self.model, "messages": self._messages(face), "temperature": 0},
+            payload,
             self.timeout)
         try:
             raw = resp["choices"][0]["message"].get("content") or ""
@@ -312,6 +314,28 @@ class LlmProposer:
                          "fixture": self.transport is not _curl_transport},
                         self.recordings_dir)
         self._queue = [self._card(c) for c in self._parse(raw)]
+
+    def _guard_payload(self, payload: dict) -> dict:
+        """出网内容闸（py 面同式守卫）：出站体里的秘密**就地改写**后再出网。
+
+        改写语义与 runtime 网关同式（同一本词典、同一张锁表）；原件留本地，
+        出网的只有占位符。守卫拒载（词典漂了）＝不出网（fail-closed）。
+        """
+        import guard as guardmod
+        try:
+            g = guardmod.load(live_keys=guardmod.live_keys_from_seats())
+        except guardmod.GuardError as exc:
+            raise ProposerAbsent(f"守卫拒载（词典漂了＝不出网）：{exc}") from None
+        text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        hits = g.scan("chat_proposer.payload", text)
+        if not hits:
+            return payload
+        redacted = g.redact(text, hits)
+        try:
+            out = json.loads(redacted)
+        except json.JSONDecodeError:
+            return payload
+        return out if isinstance(out, dict) else payload
 
     @staticmethod
     def _parse(raw: str) -> list[dict]:

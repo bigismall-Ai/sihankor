@@ -399,6 +399,24 @@ def _auth_error_text(body: str, fields: list[str]) -> str:
     return " ".join(parts).lower()
 
 
+def _guard_url_block(url: str) -> str:
+    """出网 URL 过路径级规则（守卫批一）：命中即不出网。返回拦截理由（空串＝放行）。
+
+    **Bearer 头不扫**——那正是钥匙的合法用途（装配面的钥匙不外泄，只是不当秘密查）；
+    URL 里的本地私密件路径才是泄露路径本身。守卫拒载＝拦（fail-closed：不出网）。
+    """
+    import guard as guardmod
+    try:
+        g = guardmod.load()
+    except guardmod.GuardError as exc:
+        return f"守卫拒载（词典漂了＝不出网）：{exc}"
+    hits = g.scan("seats_probe.url", url)
+    if hits:
+        rules = "、".join(sorted({str(h.get("rule_id")) for h in hits}))
+        return f"URL 含受保护本地路径（规则 {rules}），未出网（守卫拦截）"
+    return ""
+
+
 def probe(res: SeatResolution, *, transport=None, doc: dict | None = None) -> dict:
     """逐席真探活：返回 {"seat", "result", "detail"}——result 越闭集在装载即验面拦。"""
     d = doc if doc is not None else load_registry()
@@ -423,6 +441,10 @@ def probe(res: SeatResolution, *, transport=None, doc: dict | None = None) -> di
     if res.api_key:
         headers["Authorization"] = f"Bearer {res.api_key}"
     url = res.base_url + schema["probe_path"]
+    blocked = _guard_url_block(url)
+    if blocked:
+        out["result"], out["detail"] = "端点报错", blocked
+        return out
     try:
         status, body = transport(url, headers, int(schema["probe_timeout_seconds"]))
     except _Unreachable as e:

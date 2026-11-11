@@ -267,6 +267,13 @@ in_gates = false
 note = "聊天口判同交叉席＋质检闸桥件（本地四件套拆解接线批）：经 JudgeBridge 程序调用非人面 CLI（解释器 SIH_TOWER_PYTHON 指定、缺省 venv-c1）；铭牌随 chat-entry 批注、非独立门"
 
 [[cli]]
+name = "guard"
+path = "py/guard.py"
+usage = "守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。"
+in_gates = false
+note = "守卫批一（RUL guard-law，待签）：--selftest 判例回放＋规则↔考题双射＋变异对照（离线自含）；--relock 重铸词典锁表（漂了要 --force）；词典住法源、runtime 面另有同式副本（runtime/sihruntime/guard.py），非独立门"
+
+[[cli]]
 name = "seats"
 path = "py/seats.py"
 usage = "席位注册件装载与统一解析器（seats）——模型接入唯一配置面（core/law/model-seats.toml）的执法面。"
