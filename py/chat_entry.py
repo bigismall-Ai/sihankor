@@ -3761,38 +3761,70 @@ def selftest() -> int:
         else:
             _os.environ["SIH_EYE_OFFLINE"] = _offline_prev
 
-    # 18b) 席位面（席位配置批，RUL model-seats-law）：chat 四席底座经席位注册件统一解析
-    #   （chat_proposer.resolve_endpoint → seats.resolve；旧 env 名经席位 legacy_env 继续认）。
+    # 18b) 席位面（席位配置批，RUL model-seats-law；同日搬家批：席位册搬进 .sih/seats.toml
+    #   仓配置面·机器本地·不进 git，法源只留薄政策 core/law/seat-policy.toml）：chat 四席底座
+    #   经席位册统一解析（chat_proposer.resolve_endpoint → seats.resolve；旧 env 名经席位
+    #   legacy_env 继续认）。
     import seats as _seats
     _seats_doc = _seats.load_registry()
-    rec("席位·注册件装载即验＋角色缺省席在册（chat 四席与 eye-llm 同席）",
-        _seats_doc["_version"].startswith("ms:")
-        and _seats.default_seat("chat-decomposer", doc=_seats_doc)
-        == _seats.default_seat("eye-llm", doc=_seats_doc)
-        and _seats.default_seat("chat-worker", doc=_seats_doc)
-        == _seats.default_seat("chat-router", doc=_seats_doc))
-    _r_absent = _seats.resolve(_seats.default_seat("chat-decomposer", doc=_seats_doc),
-                               env={"SIH_EYE_OFFLINE": "1"}, doc=_seats_doc)
-    rec("席位·三级全空缺席闭集如实（端点未配置，source=absent 不静默）",
-        _r_absent.source == "absent" and _r_absent.absent_reason == "端点未配置")
+    if _seats_doc.get("_clone"):
+        # 克隆态：册子与兼容道皆不在场＝零席位＝如实缺席——工具照跑（剧本兜底），不瘫工具
+        rec("席位·克隆态零席位如实缺席（册子不在场＝端点未配置，工具照跑）",
+            _seats.seat_rows(_seats_doc) == [] and _seats_doc.get("_path") is None)
+        rec("席位·克隆态端点解析照跑（resolve_endpoint 如实返空，不瘫工具）",
+            cw.cp.resolve_endpoint() == ("", "", "", "unconfigured"))
+    else:
+        rec("席位·本机席位册装载即验过（册子住 .sih/，指纹前缀照薄政策声明）",
+            _seats_doc["_version"].startswith(
+                _seats.load_policy()["schema"]["registry_fingerprint_prefix"]))
+    # 夹具册子段：真册子已搬进 .sih/（机器本地），断言不挂盘面——夹具自造册子（临时目录）
+    _FX_REG = """[defaults]
+seat_of_role = { chat-decomposer = "fx-go", chat-router = "fx-go", chat-answerer = "fx-go", chat-worker = "fx-go", "eye-llm" = "fx-go" }
+
+[[seat]]
+name = "fx-go"
+kind = "openai-compatible"
+model = "seat-fx-model"
+base_url = ""
+auth_env = "FX_GO_KEY"
+roles = ["chat-decomposer", "chat-router", "chat-answerer", "chat-worker", "eye-llm"]
+enabled = true
+legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }
+"""
     _prev_se = {k: _os.environ.get(k) for k in
                 ("SIH_EYE_OFFLINE", "SIH_BASE_URL", "SIH_MODEL", "SIH_API_KEY")}
     _os.environ.pop("SIH_EYE_OFFLINE", None)
     _os.environ["SIH_BASE_URL"] = "https://seat-fx.example/v1"
     _os.environ["SIH_MODEL"] = "seat-fx-model"
     _os.environ["SIH_API_KEY"] = "k-seat-fx"
+    _orig_loader = _seats.load_registry
     try:
         with tempfile.TemporaryDirectory() as td:
+            _fx = Path(td) / ".sih" / "seats.toml"
+            _fx.parent.mkdir(parents=True, exist_ok=True)
+            _fx.write_text(_FX_REG, encoding="utf-8")
+            _fdoc = _seats.load_registry(root=Path(td))
+            rec("席位·角色缺省席可解（chat 四席与 eye-llm 同席）",
+                _seats.default_seat("chat-decomposer", doc=_fdoc)
+                == _seats.default_seat("eye-llm", doc=_fdoc)
+                and _seats.default_seat("chat-worker", doc=_fdoc)
+                == _seats.default_seat("chat-router", doc=_fdoc))
+            _r_absent = _seats.resolve(_seats.default_seat("chat-decomposer", doc=_fdoc),
+                                       env={"SIH_EYE_OFFLINE": "1"}, doc=_fdoc)
+            rec("席位·解析序全空缺席闭集如实（端点未配置，source=absent 不静默）",
+                _r_absent.source == "absent" and _r_absent.absent_reason == "端点未配置")
+            _seats.load_registry = lambda *a, **k: _fdoc     # 夹具册子替身（只在本段内）
             ld = LlmDecomposer(recordings_dir=Path(td) / "rec")
             rec("席位·旧 env 名兼容（LlmDecomposer 经席位解析：env 级命中＋老词表 source）",
                 ld.base == "https://seat-fx.example/v1" and ld.model == "seat-fx-model"
                 and ld.source == "runtime-env" and ld.api_key == "k-seat-fx")
             try:
-                _seats.resolve("no-such-seat", env={}, doc=_seats_doc)
+                _seats.resolve("no-such-seat", env={}, doc=_fdoc)
                 rec("席位·未注册席位名 fail-closed 拒", False, "未拒")
             except _seats.SeatsError:
                 rec("席位·未注册席位名 fail-closed 拒", True)
     finally:
+        _seats.load_registry = _orig_loader
         for k, v in _prev_se.items():
             if v is None:
                 _os.environ.pop(k, None)

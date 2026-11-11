@@ -68,24 +68,24 @@
         "sec-pem-neg": "7c473065858cafc8",
         "sec-pem-pos": "a215cfad8dffca54",
         "sec-seatpath-neg": "08bb5d4209fc5789",
-        "sec-seatpath-pos": "34514541da2909a9",
+        "sec-seatpath-pos": "351c82f3f403492f",
         "sec-sk-neg": "ce751675c277e5f7",
         "sec-sk-pos": "c4f60b8e0a37a8e0"
       },
-      "file_sha16": "01d456eccaa86487"
+      "file_sha16": "2e4c320f97a882a9"
     },
     "guard-secrets": {
-      "file_sha16": "2f650452d22e8c7d",
+      "file_sha16": "837c6326c85f16e5",
       "rules": {
         "bearer-token": "ddebf212a852d0ce",
         "live-seat-key": "25ccfca080fa376c",
         "oc-sk-prefix-key": "e2fb6514917915d0",
         "pem-private-block": "9323b4ddbd2667ba",
-        "seat-local-path": "9b52a745fbf2e5f7",
+        "seat-local-path": "317724478efd7df8",
         "sk-prefix-key": "861dbf3d0cd51b8c"
       }
     }
   },
   "schema": "guard-lexicon-lock@1",
-  "self_proof": "47b4f96cf8d3f420"
+  "self_proof": "5dbe44a470193542"
 }

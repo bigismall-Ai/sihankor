@@ -57,25 +57,32 @@ class LlmJudge:
     spec = "llm:openai-compatible/chat/completions:temp=0:anchored-recording"
 
     def __init__(self, policy: dict | None = None, transport=None):
-        """政策给出预算；端点经席位注册件（RUL model-seats-law）；transport 可注入
+        """政策给出预算；端点经席位册（RUL model-seats-law）；transport 可注入
         （剧本演员代跑通路，离线自测用）。"""
         if policy is None:
             from . import load_policy
             policy = load_policy()
         self.llm = policy["llm"]
-        # 端点来源（席位配置批 2026-11-11 起，RUL model-seats-law）：经席位注册件统一解析
-        # （py/seats.py——eye-llm 角色缺省席 opencode-go：env 旧名 SIH_BASE_URL/SIH_MODEL/
-        # SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指 eye-secret [llm]、注册件
-        # 缺省空——行为等价，一处配置两家共用口径不变；source 老词表映射兼容录音面）。
+        # 端点来源（席位配置批 2026-11-11 起，RUL model-seats-law；同日搬家批：席位册搬进
+        # .sih/seats.toml 仓配置面，法源只留薄政策 seat-policy.toml）：经席位册统一解析
+        # （py/seats.py——eye-llm 角色缺省席由册子 [defaults].seat_of_role 指派：env 旧名
+        # SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指
+        # eye-secret [llm]、册内联优先——行为等价，一处配置两家共用口径不变；source 老词表
+        # 映射兼容录音面）。
         import seats as _seats
-        _doc = _seats.load_registry()
         self.api_key = ""
         if transport is not None:
             # 注入 transport＝夹具/剧本代跑：不要真端点（录音标 fixture）
             self.base, self.model, self.source = "fixture://scripted", "fixture-actor", "fixture"
         else:
-            r = _seats.resolve(_seats.default_seat("eye-llm", doc=_doc), doc=_doc)
-            if r.base_url:
+            try:
+                _doc = _seats.load_registry()
+                r = _seats.resolve(_seats.default_seat("eye-llm", doc=_doc), doc=_doc)
+            except _seats.SeatsError:
+                # 克隆态零席位／角色未派席＝如实缺席（端点未配置），不瘫工具
+                _doc = None
+                r = None
+            if r is not None and r.base_url:
                 self.base, self.model = r.base_url, r.model
                 self.api_key = r.api_key
                 self.source = _seats.legacy_source(r.source, doc=_doc)

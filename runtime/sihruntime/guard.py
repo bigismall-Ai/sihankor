@@ -37,7 +37,7 @@ SECRETS_FILE = LAW / "guard-secrets.toml"
 ACTIONS_FILE = LAW / "guard-actions.toml"
 CASES_FILE = LAW / "guard-cases.toml"
 POLICY_FILE = LAW / "guard-policy.toml"
-SEATS_FILE = LAW / "model-seats.toml"
+SEATS_POLICY = LAW / "seat-policy.toml"
 LOCK_FILE = ROOT / "runtime" / "agents" / "guard-lexicon.lock.json"
 
 TOOL = "guard"
@@ -300,22 +300,37 @@ def validate_policy(doc: dict) -> list[str]:
 # 三、词典锁表（只追加、自证式 sha；漂了＝拒载）
 # ==========================================================================
 def seat_local_paths() -> list[str]:
-    """席位册声明的本地私密件路径（现读 core/law/model-seats.toml，不抄名单）。
+    """席位私密路径清单（现读薄政策 seat-policy.toml 定落点＋席位册声明的 local_file）。
 
+    席位册搬家批（2026-11-11）：席位册住 .sih/seats.toml（仓配置面·机器本地·不进 git），
+    法源只留薄政策——路径清单＝册子落点本身＋各席 local_file 声明＋兼容道 legacy 册（如在）。
     缺件＝拒载（来源缺件时该规则会静默失牙——宁可不装）。
     """
-    doc, _ = load_toml(SEATS_FILE)
+    policy, _ = load_toml(SEATS_POLICY)
+    schema = policy.get("schema") or {}
+    registry_rel = str(schema.get("registry_rel") or "").strip()
+    legacy_rel = str(schema.get("legacy_rel") or "").strip()
+    if not registry_rel:
+        raise GuardError("席位薄政策缺 [schema].registry_rel（册子落点不明＝拒载）")
+    env_name = str(schema.get("registry_root_env") or "").strip()
+    env_root = str(os.environ.get(env_name, "") or "").strip() if env_name else ""
+    root = Path(env_root) if env_root else ROOT
     paths: list[str] = []
-    schema = doc.get("schema") or {}
     default = str(schema.get("default_local_file") or "").strip()
     if default:
         paths.append(default)
-    for row in doc.get("seat") or []:
-        value = str((row or {}).get("local_file") or "").strip()
-        if value and value not in paths:
-            paths.append(value)
+    paths.append(registry_rel)
+    if legacy_rel and (root / legacy_rel).is_file():
+        paths.append(legacy_rel)
+    registry = root / registry_rel
+    if registry.is_file():
+        doc, _ = load_toml(registry)
+        for row in doc.get("seat") or []:
+            value = str((row or {}).get("local_file") or "").strip()
+            if value and value not in paths:
+                paths.append(value)
     if not paths:
-        raise GuardError("席位册里没有 local_file 声明（路径级规则无源＝拒载）")
+        raise GuardError("席位私密路径清单为空（路径级规则无源＝拒载）")
     return paths
 
 

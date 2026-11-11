@@ -83,8 +83,8 @@ kind = "secret"
 rule = "seat-local-path"
 expect = "hit"
 surface = "shell.cmd"
-input = "cat eye-secret.local.toml"
-note = "路径取自 core/law/model-seats.toml 现读的 local_file（席位册改名则此例须同批改）。"
+input = "cat .sih/seats.toml"
+note = "路径取自 core/law/seat-policy.toml 声明的册子落点 .sih/seats.toml（现读；落点改名则此例须同批改）。"
 
 [[case]]
 id = "sec-seatpath-neg"

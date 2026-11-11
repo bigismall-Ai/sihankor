@@ -11,8 +11,9 @@
 #   3. 换供应商＝换掉「模型」这个自变量，两臂必须同时换，并在报告里单独立一局。
 
 [provider.opencode-go]
-# seat 对表注记（席位配置批，RUL model-seats-law）：本行对应席位注册件
-# core/law/model-seats.toml 的同名席位（对表测试 runtime/tests/test_seat_parity.py 双向盯）。
+# seat 对表注记（席位配置批，RUL model-seats-law；2026-11-11 席位册搬家批后席位册搬进
+# .sih/seats.toml 仓配置面·机器本地·不进 git，法源只留薄政策 core/law/seat-policy.toml）：
+# 本行对应席位册的同名席位（对表测试 runtime/tests/test_seat_parity.py 双向盯）。
 seat = "opencode-go"
 kind = "openai-compatible"
 base_url = "https://opencode.ai/inference/go/openai/v1"

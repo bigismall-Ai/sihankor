@@ -12,14 +12,16 @@ core/mathematical-model/anchor-algebra.toml）——出口必为「候选对象�
     propose() -> 卡 dict｜None      下一张候选卡（形同 SCRIPT_CARDS 元素，另带 llm=True 标记）
     done_note(decided_count) -> str｜None   交卷尾注（列表派完且全判后）
 
-端点三级解析（席位配置批 2026-11-11 起经席位注册件 core/law/model-seats.toml 统一，
-RUL model-seats-law；旧径 env→暗格 eye-secret.local.toml [llm]→政策缺省收拢为
-seats.resolve——chat-decomposer 角色缺省席 opencode-go：env 旧名 SIH_BASE_URL/
-SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指 eye-secret [llm]、
-注册件缺省空）：
-    三级皆空＝闭集缺席「端点未配置」；SIH_EYE_OFFLINE=1 时 env 与本地两级一律空
-    （隔离开关，测试不烧钱）。预算同 eye-policy [llm] budget_calls/budget_tokens
-    （会话内自守一份计数）。录音记 endpoint_source（老词表映射兼容）。
+端点解析（席位配置批 2026-11-11 起经席位册统一，RUL model-seats-law；2026-11-11 搬家批
+后席位册住 .sih/seats.toml（仓配置面·机器本地·不进 git），法源只留薄政策
+core/law/seat-policy.toml——解析序与闭集住政策，席位清单／端点／模型名／钥匙住 .sih/；
+旧径 env→暗格 eye-secret.local.toml [llm]→册内联收拢为 seats.resolve——chat-decomposer
+角色缺省席由册子 [defaults].seat_of_role 指派：env 旧名 SIH_BASE_URL/SIH_MODEL/
+SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指 eye-secret [llm]、册内联优先）：
+    解析序皆空＝闭集缺席「端点未配置」；册子不在场（克隆态零席位）或角色未派席＝同样
+    如实缺席「端点未配置」（不瘫工具——剧本兜底）；SIH_EYE_OFFLINE=1 时 env 与私密层
+    两级一律空（隔离开关，测试不烧钱）。预算同 eye-policy [llm] budget_calls/
+    budget_tokens（会话内自守一份计数）。录音记 endpoint_source（老词表映射兼容）。
 
 传输层＝curl 子进程（runtimes 侧教训：urllib 的客户端签名被端点边缘封禁 CF 1010，
 experiments/exp-runtime-ab/runs/_c3pin 的修法——同请求／同头／同超时，语义零改动；
@@ -132,17 +134,23 @@ def _policy_llm() -> dict:
 def resolve_endpoint(policy_llm: dict | None = None) -> tuple[str, str, str, str]:
     """端点三级解析：返回 (base, model, api_key, source)。
 
-    席位配置批（2026-11-11，RUL model-seats-law）起经席位注册件统一解析（py/seats.py）：
-    席位＝注册件 [defaults].seat_of_role 的 chat-decomposer 席（chat 四席底座共用一个
+    席位配置批（2026-11-11，RUL model-seats-law）起经席位册统一解析（py/seats.py）：
+    席位＝册子 [defaults].seat_of_role 的 chat-decomposer 席（chat 四席底座共用一个
     端点解析；旧 env 名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认，
-    行为等价）。SIH_EYE_OFFLINE=1＝隔离开关照旧：env 与本地两级一律空（测试不烧钱）。
-    三级皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」；
-    source 经注册件 [schema].legacy_sources 映射回老录音面词表（runtime-env/local-file/
-    policy/unconfigured，录音兼容）。policy_llm 参数保留（预算/超时另读，端点不再读它）。
+    行为等价）。SIH_EYE_OFFLINE=1＝隔离开关照旧：env 与私密层两级一律空（测试不烧钱）。
+    解析序皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」；
+    册子不在场（克隆态零席位）或角色未派席＝同样如实缺席（不瘫工具，剧本兜底）；
+    source 经薄政策 [schema].legacy_sources 映射回老录音面词表（runtime-env/sih-file/
+    local-file/legacy-law/unconfigured，录音兼容）。policy_llm 参数保留（预算/超时另读，
+    端点不再读它）。
     """
     import seats
-    doc = seats.load_registry()
-    r = seats.resolve(seats.default_seat("chat-decomposer", doc=doc), doc=doc)
+    try:
+        doc = seats.load_registry()
+        r = seats.resolve(seats.default_seat("chat-decomposer", doc=doc), doc=doc)
+    except seats.SeatsError:
+        # 克隆态零席位／角色未派席＝如实缺席（端点未配置），不瘫工具（提案席回退剧本演员）
+        return "", "", "", "unconfigured"
     if not r.base_url:
         return "", "", "", "unconfigured"
     return r.base_url, r.model, r.api_key, seats.legacy_source(r.source, doc=doc)

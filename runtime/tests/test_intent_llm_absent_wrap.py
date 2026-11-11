@@ -100,9 +100,29 @@ class CliExitZero(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         import shutil
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        # 席位册搬家批（2026-11-11）：席位数据行住 .sih/seats.toml（机器本地·不进 git），
+        #   旧 env 名（SIH_BASE_URL 等）须经席位自己的 legacy_env 映射才认——故本负例自造
+        #   一份临时席位册（落点由薄政策声明的环境变量 SIH_SEATS_ROOT 指向，只换根不换落点），
+        #   端点照旧指不可达本地口：curl rc≠22 → 端点不可达。
+        seats_root = tmp / "seats-root"
+        (seats_root / ".sih").mkdir(parents=True)
+        (seats_root / ".sih" / "seats.toml").write_text(
+            '[defaults]\n'
+            'seat_of_role = { chat-decomposer = "fx-go" }\n\n'
+            '[[seat]]\n'
+            'name = "fx-go"\n'
+            'kind = "openai-compatible"\n'
+            'model = "fixture-absent"\n'
+            'base_url = ""\n'
+            'auth_env = "FX_GO_KEY"\n'
+            'roles = ["chat-decomposer"]\n'
+            'enabled = true\n'
+            'legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL",'
+            ' api_key = "SIH_API_KEY" }\n', encoding="utf-8")
         env = dict(os.environ)
         env.update(SIH_BASE_URL="http://127.0.0.1:9",       # 拒连口：curl rc≠22 → 端点不可达
                    SIH_MODEL="fixture-absent",
+                   SIH_SEATS_ROOT=str(seats_root),          # 席位册根目录覆盖（临时册子·不进 git）
                    SIH_INTENT_EVENTS=str(tmp / "intent-events.ndjson"),
                    SIH_TOWER_PYTHON=str(tmp / "no-such-python"),  # 塔桥/闸桥快断缺席（不载本地模型）
                    NO_PROXY="*",                              # 代理不劫持本地口

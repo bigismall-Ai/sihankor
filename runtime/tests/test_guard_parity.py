@@ -98,6 +98,11 @@ class GuardParityTest(unittest.TestCase):
         self.assertEqual(self.py.LOCK_FILE, self.rt.LOCK_FILE)
         self.assertTrue(self.rt.LOCK_FILE.is_file(), "词典锁表缺件")
 
+    def test_same_seat_local_paths(self):
+        """席位册搬家批：两面席位私密路径清单同源（路径级规则的现读源一样）。"""
+        self.assertEqual(self.py.seat_local_paths(), self.rt.seat_local_paths(),
+                         "两面席位私密路径清单不同源")
+
     def test_same_fingerprints(self):
         live = ["k-fixture-live-key-0123456789"]
         self.assertEqual(self.py.load(live_keys=live).versions,

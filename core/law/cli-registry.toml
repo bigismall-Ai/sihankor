@@ -276,6 +276,6 @@ note = "守卫批一（RUL guard-law，待签）：--selftest 判例回放＋规
 [[cli]]
 name = "seats"
 path = "py/seats.py"
-usage = "席位注册件装载与统一解析器（seats）——模型接入唯一配置面（core/law/model-seats.toml）的执法面。"
+usage = "席位册装载与统一解析器（seats）——模型接入仓配置面（.sih/seats.toml）的执法面；法源只留薄政策 seat-policy。"
 in_gates = false
-note = "席位配置批（RUL model-seats-law）：list 全席位一表（绝不印钥匙值）／probe 逐席真探活（结果闭集：401 响应体 type 字段分类钥匙过期/无效）；探活不写账；--selftest 负例五型自证；非独立门"
+note = "席位配置批（RUL model-seats-law）＋2026-11-11 席位册搬家批：席位册搬进 .sih/（机器本地·不进 git），法源只留薄政策 core/law/seat-policy.toml；list 全席位一表（绝不印钥匙值）／probe 逐席真探活（结果闭集：401 响应体 type 字段分类钥匙过期/无效）；探活不写账；--selftest 负例自证（克隆态零席位／内联钥匙／legacy 兼容道／闭集越集拒）；非独立门"

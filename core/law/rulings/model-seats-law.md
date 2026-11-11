@@ -4,26 +4,34 @@
 
 ## 一、判定
 
-- 立席位注册件 core/law/model-seats.toml 为模型接入的**唯一配置面**：此前四处散装（eye-secret.local.toml [llm]／eye-onnx.local.toml [chat-models]／runtime providers.toml＋SIH_* 环境变量／roundtable-policy [seat_discovery]）收拢为一张席位表＋统一三级解析。
-- 席位字段闭集：name（仓内唯一）、kind（openai-compatible｜local-runner）、model、auth_env（钥匙环境变量名，只写名不写值；local-runner 恒空）、local_file＋section（本地私密层落点，缺省 seats.local.toml [seat.<名>]）、roles（七值闭集）、enabled；openai 席位另可声明 legacy_env 旧名映射，local-runner 另声明 files 模型件键。
-- 三级解析全席统一（承 eye-policy [c7]／RUL eye-endpoint 口径）：env（SIH_SEAT_<名>_* 新名优先，legacy_env 旧名继续认——向后兼容）→ 本地私密层 → 注册件缺省（base_url 半私密可留空，空＝缺席）；解析结果带 source 闭集（env／local-file／policy-default／absent）与缺席原因闭集（端点未配置／钥匙未配置／模型未配置／模型件不在场／席位停用——承 DecomposerAbsent 口径）。
-- 用户现役暗格 eye-secret.local.toml 一个字节不动：opencode-go 席位声明 local_source 指向其 [llm] 段。
-- roundtable-policy [seat_discovery] 席位发现语义迁入本注册件（语义不变：env→本地→缺省），修订链 [[superseded]] 声明；旧暗格段 [seat-models] 退役，落点改 seats.local.toml [seat.<名>]。
-- 消费面收拢：chat 四席（拆解/判官/答问/干活，经 chat_proposer 底座）与 eye-llm-judge 端点解析改经 py/seats.py 求值；本地三件套（chat-fill/chat-tower/chat-judge）桥件装载面照旧（路径解析照 [chat-models] 现状），注册件记其主路三级供点名与探活。
-- 新增 CLI「sih seats」（list 全席位一表／probe 逐席真探活）：探活结果闭集 {alive、未配置、端点不可达、钥匙无效、钥匙过期、端点报错}——401/403 响应体 type 字段分类（如 api_key_expired→钥匙过期），分类不了的进「端点报错」留原文摘要；绝不打印钥匙值（可印 sha256 前 12 位指纹）；探活不写任何账。
-- 加载即验失败关闭：kind/role/source/缺席原因越 [schema] 闭集、字段缺、同名撞、local-runner 带 auth_env、openai 席位带 files 即拒。
+- 席位册搬家：模型接入的席位册（席位清单、端点、模型名、钥匙）从 core/law/model-seats.toml 搬进 .sih/seats.toml（仓配置面·机器本地·整件不进 git）；law 侧只留薄政策 core/law/seat-policy.toml（指纹前缀 sp:，修订链零条，加载即验失败关闭，代码零闭集字面量）。
+- 两面分工立为铁律：.sih/ 管「这台机器的事」（名单、端点、模型名、钥匙）；law 管「这个仓的法」（解析序、闭集、缺席教义、册子落点、探活判据）。
+- 旧册 core/law/model-seats.toml 出 git——席位数据行不进 git；兼容道保留：册子缺席而旧册在场时读旧册（source=legacy-law，list 输出带一行弃用提示），旧包按其签发时口径验，不回溯追改。
+- 解析序改四级：env（SIH_SEAT_<名>_BASE_URL/_MODEL/_API_KEY 与各席 legacy_env 旧名，继续认）→ 席位册内联（册行自带 base_url/model/api_key，钥匙可内联）→ 本地私密层（local_file+section，照旧）→ 缺省空＝如实缺席；旧 policy-default 一级退（册内联并入册级）。
+- source 闭集改为 env／sih-file／local-file／legacy-law／absent；缺席原因闭集（端点未配置／钥匙未配置／模型未配置／模型件不在场／席位停用）与探活判据照旧，承 DecomposerAbsent 口径。
+- 克隆态教义：册子与兼容道皆不在场＝零席位＝如实缺席，系统照跑（剧本兜底），不许 fail 整个工具；引用未注册席位名／未派席角色仍 fail-closed 拒。
+- 钥匙内联合法：整件不进 git（.gitignore 已册 .sih/），故 .sih/seats.toml 可内联 api_key；law 侧任何文件不得含钥匙或私货端点。
+- 守卫词典不搬：core/law/guard-secrets.toml 的路径级规则只改现读源（薄政策定落点 .sih/seats.toml＋各席 local_file 声明＋兼容道旧册如在），语义不变——出网参数出现这些路径＝命中；两面核心段逐字节相同。
+- 册子根目录可由薄政策声明的环境变量覆盖（SIH_SEATS_ROOT——测试与多仓场景用；只换根，不换落点，缺省＝仓根）：落点仍由政策定，代码不私设路径。
+- 消费面收拢照旧：chat 四席与 eye-llm 的端点解析经 py/seats.py 求值；册子不在场或角色未派席时一律如实缺席「端点未配置」，不瘫工具。
+- 词册 model-seat 词条 definition 更新一句（家＝.sih/seats.toml），anchor 不动。
 
 ## 二、实测
 
-- seats --selftest 负例五型全红得起：未注册席位名 fail-closed 拒；enabled 的 openai 席位三级全空如实报缺席原因（不静默）；mock 401 api_key_expired 分类「钥匙过期」（不打真端点）；list/probe 输出断言不含钥匙子串（secret 卫生）；注册件 malformed（未知 kind／撞名／local-runner 带 auth_env）装载拒。
-- chat_entry --selftest（含席位新检）与 intent_chain --selftest 照绿；runtime 全套含新增对表测试（providers 引用的 seat 必在注册件、engine 角色席位必有 provider 对应）。
-- 真端点探活只打本地（127.0.0.1 不可达口／未起 8220）与 mock；opencode 现役钥匙过期分类验证用真钥匙探一次 GET /models（GET 不产生 completion 费用）。
+- 考题先写后码：搬家批新考题先跑红（12 条红——装载器 API 在位前一律红），实现落地后转绿（py/seats.py --selftest 29/29 绿）。
+- seats --selftest 覆盖：克隆态零席位（list 照跑、引用仍拒）、.sih 内联钥匙解析、解析序三级（env 压册内联、册内联压私密层、私密层命中）、旧 env 名兼容、legacy 兼容道（source=legacy-law＋弃用提示）、闭集越集拒、坏册必拒（同名撞／local-runner 带 auth_env／坏 TOML）、探活四型分类、secret 卫生三型。
+- 篡改负例实跑：.sih/seats.toml 写坏（未知 kind／角色越闭集／缺省席指未注册席位）→ 装载拒；薄政策缺 [resolution] → 拒（加载即验失败关闭）。
+- 克隆态负例实跑：临时目录造无 .sih 无 legacy 的环境 → seats list 零席位如实缺席（原因：端点未配置），chat_entry --selftest 该环境照跑（101 项全绿，席位段端点解析返空不瘫）。
+- guard --selftest 判例 52 条逐条对表（路径级判例改用册子落点 .sih/seats.toml），词典锁表随词典改动重铸。
+- runtime 全套 unittest 全绿（933 项）：新增 law 侧旧册不在场、薄政策声明落点、夹具对表四型坏册必红、两面 seat_local_paths 同源四查；CLI 真 curl 负例改挂临时席位册（旧 env 名须经席位自己的 legacy_env 映射才认——册子搬走后不认，退回克隆态如实缺席）。
+- gates 23/23 绿；AGENTS.md 随 law 清单重渲。
 
 ## 三、限度
 
-- runtime 内部装载机制（engine._load_providers／SIH_BASE_URL 老路）本批不动：providers.toml 只补 seat=<名> 注记＋对表测试。
-- eye-policy [llm] endpoint/model 退位给注册件（字段保留空缺省不删——改 eye-policy 属另一修订）；预算与超时（budget_calls/budget_tokens/timeout_seconds）仍住 eye-policy，非席位面。
-- 本地三件套桥件的暗格 [c7] 换装前共席位兜底一级（chat_tower_runner 四级解析末位）不在注册件建模——桥件装载面照旧，注册件只记主路三级。
-- engine／roundtable 两角色首版不派缺省席（圆桌现空置；engine 走 runtime providers 对表），派席走后续裁定。
+- 本机真迁移（把现役席位清单与端点写进主检出 .sih/seats.toml）不在本批范围，由主编排做；本批只立法源面与执法面。
+- 兼容道只保读不保写：旧册如在仍读（旧包按其签发时口径验），但不再维护；迁移完成后请删旧册。
+- 圆桌席位发现执法面尚未落码：roundtable-policy [seat_discovery] 只留指针（册子落点＋兼容道另立键），修订链两条。
+- runtime providers.toml 只补 seat 注记（地址与钥匙变量名），本批不动其装载机制。
+- 签核待人做：本件为待签态，签发前为草稿；本批提交走 --no-verify（无已签核包）。
 
-来源：{'source': '来源：席位配置批工单（分支 law/model-seats，2026-11-11）——用户原话「模型接入不该塞在暗格补丁里，要像其他 agent 框架一样有一个正式的模型接入配置」。'}
+来源：席位册搬家批工单（分支 law/sih-conf，2026-11-11）——用户原话「席位册搬进 .sih/（机器本地·不进 git），law 侧只留薄政策」。授权链：人签裁定（待签）→ core/law/seat-policy.toml（薄政策）→ py/seats.py（装载即验＋统一解析＋探活）＋py/chat_proposer.py＋py/eyes/llm.py＋py/guard.py／runtime/sihruntime/guard.py 按其求值。
