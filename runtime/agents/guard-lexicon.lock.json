@@ -67,13 +67,13 @@
         "sec-ocsk-pos": "8933c08a8b76be4b",
         "sec-pem-neg": "7c473065858cafc8",
         "sec-pem-pos": "a215cfad8dffca54",
-        "sec-seatpath-keys-pos": "a752e70705c4067f",
+        "sec-seatpath-keys-pos": "3ee408273b6d66ae",
         "sec-seatpath-neg": "08bb5d4209fc5789",
-        "sec-seatpath-pos": "351c82f3f403492f",
+        "sec-seatpath-pos": "f8787b0016e139ca",
         "sec-sk-neg": "ce751675c277e5f7",
         "sec-sk-pos": "c4f60b8e0a37a8e0"
       },
-      "file_sha16": "81cee30bc4ed2204"
+      "file_sha16": "8703de0d3ef92a86"
     },
     "guard-secrets": {
       "file_sha16": "85042508488d83da",
@@ -88,5 +88,5 @@
     }
   },
   "schema": "guard-lexicon-lock@1",
-  "self_proof": "6a9a02e7c1d6b6be"
+  "self_proof": "ba5e6ce6528368df"
 }

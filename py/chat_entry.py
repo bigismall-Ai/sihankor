@@ -3777,26 +3777,25 @@ def selftest() -> int:
         rec("席位·本机席位册装载即验过（册子住 .sih/，指纹前缀照薄政策声明）",
             _seats_doc["_version"].startswith(
                 _seats.load_policy()["schema"]["registry_fingerprint_prefix"]))
-    # 夹具册子段：真册子已搬进 .sih/（机器本地），断言不挂盘面——夹具自造册子＋接入件
-    #   （临时目录；接入件＝一条完整接入：厂家/协议/端点/模型/钥匙）
-    _FX_REG = """[defaults]
-seat_of_role = { chat-decomposer = "fx-go", chat-router = "fx-go", chat-answerer = "fx-go", chat-worker = "fx-go", "eye-llm" = "fx-go" }
-
-[[seat]]
-name = "fx-go"
-kind = "openai-compatible"
-access = "fx-cloud"
-auth_env = "FX_GO_KEY"
-roles = ["chat-decomposer", "chat-router", "chat-answerer", "chat-worker", "eye-llm"]
-enabled = true
-legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }
+    # 夹具册子段：真册子已搬进 .sih/（机器本地），断言不挂盘面——夹具自造派席表＋接入件
+    #   （临时目录；终版批：接入件一段＝一条通道，模型嵌段下；派席表＝[seats] 映射表）
+    _FX_REG = """[seats]
+chat-decomposer = "fx-cloud"
+chat-router     = "fx-cloud"
+chat-answerer   = "fx-cloud"
+chat-worker     = "fx-cloud"
+eye-llm         = "fx-cloud"
 """
     _FX_ACCESS = """[fx-cloud]
-vendor = "FxCloud"
-protocol = "openai-compatible"
-base_url = ""
-model = "seat-fx-model"
-api_key = ""
+vendor        = "FxCloud"
+protocol      = "openai-compatible"
+base_url      = ""
+api_key       = ""
+default_model = "seat-fx-model"
+legacy_env    = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }
+
+[fx-cloud.model."seat-fx-model"]
+note = "夹具模型"
 """
     _prev_se = {k: _os.environ.get(k) for k in
                 ("SIH_EYE_OFFLINE", "SIH_BASE_URL", "SIH_MODEL", "SIH_API_KEY")}

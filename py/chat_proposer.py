@@ -15,11 +15,12 @@ core/mathematical-model/anchor-algebra.toml）——出口必为「候选对象�
 端点解析（席位配置批 2026-11-11 起经席位册统一，RUL model-seats-law；2026-11-11 搬家批
 后席位册住 .sih/seats.toml（机器本地·不进 git），法源只留薄政策
 core/law/seat-policy.toml；同日接入件批后接入件升格为完整接入 .sih/keys.toml（一条＝
-一家：厂家/协议/端点/模型/钥匙五键齐），席位册退为纯派席（哪条接入干什么活）——
-解析序与闭集住政策，接入身份（端点/模型/钥匙）住 .sih/keys.toml，席位清单住 .sih/seats.toml；
-旧径 env→暗格→册内联收拢为 seats.resolve——chat-decomposer 角色缺省席由册子
-[defaults].seat_of_role 指派：env 旧名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位
-legacy_env 继续认、env 压过接入件）：
+一家：厂家/协议/端点/模型/钥匙五键齐）；同日接入件格式终版批后终版：接入件一段＝一条通道
+（模型嵌在段的 model 子表下），.sih/seats.toml 退为派席表（只有 [seats] 一张 KV 映射：
+角色→接入名/接入名/模型名）——
+解析序与闭集住政策，接入身份（端点/模型/钥匙）住接入件那一段，派席住角色→引用表；
+旧径 env→暗格→册内联收拢为 seats.resolve——chat-decomposer 角色缺省席由派席表指派：
+env 旧名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经接入段 legacy_env 继续认、env 压过接入件）：
     解析序皆空＝闭集缺席「端点未配置」；席位册不在场（克隆态零席位）或角色未派席＝同样
     如实缺席「端点未配置」（不瘫工具——剧本兜底）；SIH_EYE_OFFLINE=1 时 env 与接入件的
     钥匙两级一律空（隔离开关，测试不烧钱）。预算同 eye-policy [llm] budget_calls/
@@ -137,12 +138,13 @@ def resolve_endpoint(policy_llm: dict | None = None) -> tuple[str, str, str, str
     """端点两级解析：返回 (base, model, api_key, source)。
 
     席位配置批（2026-11-11，RUL model-seats-law）起经席位册统一解析（py/seats.py）；同日
-    接入件批：接入身份（端点/模型/钥匙）住接入件 .sih/keys.toml，席位册退为纯派席。
-    席位＝册子 [defaults].seat_of_role 的 chat-decomposer 席（chat 四席底座共用一个
-    端点解析；旧 env 名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认，
+    接入件批与格式终版批：接入身份（端点/模型/钥匙）住接入件 .sih/keys.toml 的那一段，
+    派席表 .sih/seats.toml 只有 [seats] 一张角色→接入引用映射表。
+    席位＝派席表里 chat-decomposer 角色所指的那条接入（chat 四席底座共用一个
+    端点解析；旧 env 名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经接入段 legacy_env 继续认，
     行为等价）。SIH_EYE_OFFLINE=1＝隔离开关照旧：env 与接入件的钥匙两级一律空（测试不烧钱）。
     解析序皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」；
-    席位册不在场（克隆态零席位）或角色未派席＝同样如实缺席（不瘫工具，剧本兜底）；
+    派席表不在场（克隆态零席位）或角色未派＝同样如实缺席（不瘫工具，剧本兜底）；
     source 经薄政策 [schema].legacy_sources 映射回老录音面词表（runtime-env/sih-file/
     unconfigured，录音兼容）。policy_llm 参数保留（预算/超时另读，端点不再读它）。
     """

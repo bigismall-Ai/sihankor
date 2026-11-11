@@ -346,7 +346,7 @@ anchor = "公开术语：红队蓝队对抗（red team/blue team exercise）＋�
 id = "model-seat"
 cn = "模型席位"
 aliases = ["seat"]
-definition = "模型接入的注册单位：接入住 .sih/keys.toml（厂家/协议/端点/模型/钥匙五键齐），席位册只派席。"
+definition = "模型接入的注册单位：接入住 .sih/keys.toml（一条＝一通道，模型嵌段下），派席表只派角色。"
 status = "proposed"
 anchor = "工业实践：代理框架的 provider/model 配置面（OpenCode providers、Codex model_providers）；近似锚：推理服务端点（inference endpoint）。"
 

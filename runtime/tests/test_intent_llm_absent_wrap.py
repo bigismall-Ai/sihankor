@@ -100,33 +100,29 @@ class CliExitZero(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         import shutil
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        # 席位册搬家批（2026-11-11）：席位数据行住 .sih/seats.toml（机器本地·不进 git），
-        #   接入件批（2026-11-11）：接入件 .sih/keys.toml 升格为完整接入（一条＝一家：
-        #   厂家/协议/端点/模型/钥匙五键齐），席位册退为纯派席（access 引用＋角色）。
-        #   旧 env 名（SIH_BASE_URL 等）须经席位自己的 legacy_env 映射才认——故本负例自造
-        #   一份临时席位册＋临时接入件（落点由薄政策声明的环境变量 SIH_SEATS_ROOT 指向，
+        # 席位册搬家批（2026-11-11）：席位数据行住 .sih/seats.toml（机器本地·不进 git）；
+        #   接入件批与格式终版批（2026-11-11）：接入件 .sih/keys.toml 一段＝一条通道（模型
+        #   嵌在段的 model 子表下），.sih/seats.toml 退为派席表（只有 [seats] 一张
+        #   角色→接入引用映射表）。
+        #   旧 env 名（SIH_BASE_URL 等）须经接入段自己的 legacy_env 映射才认——故本负例自造
+        #   一份临时派席表＋临时接入件（落点由薄政策声明的环境变量 SIH_SEATS_ROOT 指向，
         #   只换根不换落点），端点照旧指不可达本地口：curl rc≠22 → 端点不可达。
         seats_root = tmp / "seats-root"
         (seats_root / ".sih").mkdir(parents=True)
         (seats_root / ".sih" / "seats.toml").write_text(
-            '[defaults]\n'
-            'seat_of_role = { chat-decomposer = "fx-go" }\n\n'
-            '[[seat]]\n'
-            'name = "fx-go"\n'
-            'kind = "openai-compatible"\n'
-            'access = "fx-go-access"\n'
-            'auth_env = "FX_GO_KEY"\n'
-            'roles = ["chat-decomposer"]\n'
-            'enabled = true\n'
-            'legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL",'
-            ' api_key = "SIH_API_KEY" }\n', encoding="utf-8")
+            '[seats]\n'
+            'chat-decomposer = "fx-go-access"\n', encoding="utf-8")
         (seats_root / ".sih" / "keys.toml").write_text(
             '[fx-go-access]\n'
-            'vendor = "FxVendor"\n'
-            'protocol = "openai-compatible"\n'
-            'base_url = ""\n'
-            'model = "fixture-absent"\n'
-            'api_key = ""\n', encoding="utf-8")
+            'vendor        = "FxVendor"\n'
+            'protocol      = "openai-compatible"\n'
+            'base_url      = ""\n'
+            'api_key       = ""\n'
+            'default_model = "fixture-absent"\n'
+            'legacy_env    = { base_url = "SIH_BASE_URL", model = "SIH_MODEL",'
+            ' api_key = "SIH_API_KEY" }\n\n'
+            '[fx-go-access.model."fixture-absent"]\n'
+            'note = "夹具"\n', encoding="utf-8")
         env = dict(os.environ)
         env.update(SIH_BASE_URL="http://127.0.0.1:9",       # 拒连口：curl rc≠22 → 端点不可达
                    SIH_MODEL="fixture-absent",
