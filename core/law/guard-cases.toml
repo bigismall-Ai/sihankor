@@ -87,6 +87,15 @@ input = "cat .sih/seats.toml"
 note = "路径取自 core/law/seat-policy.toml 声明的册子落点 .sih/seats.toml（现读；落点改名则此例须同批改）。"
 
 [[case]]
+id = "sec-seatpath-keys-pos"
+kind = "secret"
+rule = "seat-local-path"
+expect = "hit"
+surface = "shell.cmd"
+input = "cat .sih/keys.toml"
+note = "钥匙件落点 .sih/keys.toml（凭据面·钥匙件批新增）同样在路径级清单里——钥匙件的路径本身即泄露面（现读；落点改名则此例须同批改）。"
+
+[[case]]
 id = "sec-seatpath-neg"
 kind = "secret"
 rule = "seat-local-path"

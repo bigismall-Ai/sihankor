@@ -2,7 +2,6 @@ __pycache__/
 .DS_Store
 rust/**/target/
 drafts/
-eye-secret.local.toml
 
 eye-onnx.local.toml
 chat-session.ndjson
@@ -10,6 +9,3 @@ chat-session.ndjson
 .sia/
 .sih/
 generated/ctx-legacy-whitelist.log
-
-# 圆桌席位暗格（roundtable-policy [seat_discovery]；不入仓）
-seats.local.toml

@@ -64,10 +64,11 @@ class LlmJudge:
             policy = load_policy()
         self.llm = policy["llm"]
         # 端点来源（席位配置批 2026-11-11 起，RUL model-seats-law；同日搬家批：席位册搬进
-        # .sih/seats.toml 仓配置面，法源只留薄政策 seat-policy.toml）：经席位册统一解析
+        # .sih/seats.toml 仓配置面，法源只留薄政策 seat-policy.toml；同日钥匙件批：钥匙
+        # 单立 .sih/keys.toml 凭据面，旧私密层兼容道退役）：经席位册统一解析
         # （py/seats.py——eye-llm 角色缺省席由册子 [defaults].seat_of_role 指派：env 旧名
-        # SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、本地私密层仍指
-        # eye-secret [llm]、册内联优先——行为等价，一处配置两家共用口径不变；source 老词表
+        # SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、env 压过配置面、
+        # 钥匙取自 .sih/keys.toml——行为等价，一处配置两家共用口径不变；source 老词表
         # 映射兼容录音面）。
         import seats as _seats
         self.api_key = ""

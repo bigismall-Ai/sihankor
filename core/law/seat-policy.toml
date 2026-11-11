@@ -1,11 +1,13 @@
-# 席位薄政策（seat-policy）——模型接入的「法」面：解析序、闭集、缺席教义、册子落点。
+# 席位薄政策（seat-policy）——模型接入的「法」面：解析序、闭集、缺席教义、册子落点、职责二分。
 # 本件**不装席位清单、不装端点、不装模型名、不装钥匙**——那些是「这台机器的事」，住
-#   .sih/seats.toml（仓配置面·机器本地·整件不进 git；.gitignore 已册）。law 只管
-#   「这个仓的法」：怎么解析、什么算合法、缺席算什么、册子落在哪。
+#   .sih/seats.toml（配置面·机器本地·整件不进 git；.gitignore 已册）
+#   .sih/keys.toml（凭据面·机器本地·整件不进 git）
+#   law 只管「这个仓的法」：怎么解析、什么算合法、缺席算什么、册子落在哪、两面各管什么。
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 sp:，
 #   py/seats.py policy_version）；改一字即换版本：改判据＝修订，必须走裁定
 #   （RUL model-seats-law），不许静默。
-# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条（本件首版）。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上一条（钥匙件批 2026-11-11：
+#   解析序两级化＋职责二分校验——见文末）。
 # 授权链：RUL model-seats-law（待签）→ 本件 → py/seats.py（装载即验＋统一解析＋探活）
 #   ＋py/chat_proposer.py（chat 四席底座）＋py/eyes/llm.py（eye-llm）＋py/guard.py 与
 #   runtime/sihruntime/guard.py（路径级规则的现读源）按本件求值。
@@ -13,6 +15,10 @@
 #   （名单＋端点＋模型名＋钥匙变量名）混在法源侧；搬家后法源只留本件（薄政策），
 #   席位册搬进 .sih/（不进 git）。旧册留作兼容道（core/law/model-seats.toml——不在 git，
 #   如在则读，source=legacy-law，输出带一行弃用提示）。
+# 钥匙件批（用户 2026-11-11 原话「钥匙的文件要单独一个放钥匙的地方」「eye-secret 要退役」）：
+#   钥匙单立 .sih/keys.toml（凭据面）；席位册退回纯配置面（钥匙值出现在册＝装载拒）；
+#   eye-secret 兼容道（local_file/section 私密层）整个拆除——openai 席位不再有私密层，
+#   local-runner 的模型件路径声明（files/local_file）照旧（那是模型件不是钥匙）。
 
 [schema]
 id = "seat-policy"
@@ -20,17 +26,19 @@ ruling = "model-seats-law"
 fingerprint_prefix = "sp:"                # 本件指纹前缀（机器派生；代码不写字面量前缀）
 registry_fingerprint_prefix = "sr:"       # 席位册指纹前缀（.sih/seats.toml 全文哈希）
 env_prefix = "SIH_SEAT_"                 # 新名前缀：<前缀><名大写>_BASE_URL/_MODEL/_API_KEY
-default_local_file = "seats.local.toml"  # 本地私密层缺省落点（段名 [seat.<名>]，gitignore 暗格）
-registry_rel = ".sih/seats.toml"         # 席位册落点（仓配置面·机器本地·不进 git）
+registry_rel = ".sih/seats.toml"         # 席位册落点（配置面·机器本地·不进 git）
+keys_rel = ".sih/keys.toml"             # 钥匙件落点（凭据面·机器本地·不进 git）
 legacy_rel = "core/law/model-seats.toml"  # 兼容道落点（legacy 册如在则读；不进 git）
 registry_root_env = "SIH_SEATS_ROOT"    # 册子根目录覆盖（测试与多仓场景用；缺省＝仓根；只换根，不换落点）
 registry_sources = { sih = "sih-file", legacy = "legacy-law" }   # 册子来源→source 名映射
 kinds = ["openai-compatible", "local-runner"]
+model_file_kind = "local-runner"       # 带模型件路径声明的类别（local_file/files）——路径级规则的现读源
 roles = ["chat-decomposer", "chat-router", "chat-answerer", "chat-worker", "eye-llm", "roundtable", "engine"]
-sources = ["env", "sih-file", "local-file", "legacy-law", "absent"]   # 解析来源闭集（缺席原因空者才可用）
+sources = ["env", "sih-file", "legacy-law", "absent"]   # 端点来源闭集（local-file 随私密层退役而退）
+key_sources = ["env", "keys-file", "absent"]             # 钥匙来源闭集（钥匙不再与端点同源，分开记）
 absent_reasons = ["端点未配置", "钥匙未配置", "模型未配置", "模型件不在场", "席位停用"]  # 承 DecomposerAbsent 口径
 probe_results = ["alive", "未配置", "端点不可达", "钥匙无效", "钥匙过期", "端点报错"]
-legacy_sources = { env = "runtime-env", "sih-file" = "sih-file", "local-file" = "local-file", "legacy-law" = "legacy-law", absent = "unconfigured" }  # 老录音面 endpoint_source 词表映射（兼容）
+legacy_sources = { env = "runtime-env", "sih-file" = "sih-file", "legacy-law" = "legacy-law", absent = "unconfigured" }  # 老录音面 endpoint_source 词表映射（兼容）
 legacy_env_keys = ["base_url", "model", "api_key"]                # 席位 legacy_env 键闭集
 # 探活判据（py/seats.py 只求值）：GET <base_url>+probe_path、超时秒、401/403 状态即钥匙面
 #   失败——响应体 error.{auth_error_fields 各字段}（type/code/message）拼串匹配：含过期
@@ -45,14 +53,31 @@ auth_error_fields = ["type", "code", "message"]
 key_expired_marks = ["expired"]
 key_invalid_marks = ["invalid", "unauthorized", "permission", "denied", "auth"]
 
-# 解析序（判据住本件，代码现读——零闭集字面量）：①env（SIH_SEAT_<名>_BASE_URL/_MODEL/
-#   _API_KEY 与各席 legacy_env 旧名）→ ②席位册内联（.sih/seats.toml 行自带的 base_url/
-#   model/api_key；兼容道 legacy 册同形，source 记 legacy-law）→ ③本地私密层
-#   （local_file+section，照旧）→ 缺省空＝如实缺席。册内联压过私密层：同一台机器的
-#   册子是这台机器的当面，私密层是兜底暗格。
+# 职责二分（钥匙件批 2026-11-11 新增判据）：两面各管一面，越界即装载拒（fail-closed）。
+#   配置面 .sih/seats.toml：名/类别/模型/端点/角色/钥匙引用（auth_env／legacy_env 变量名）；
+#   凭据面 .sih/keys.toml：只有钥匙值（[seat.<名>] api_key）——端点/模型不许进凭据面。
+# 对称校验：席位册出现钥匙值字段＝拒；钥匙件出现非 api_key 字段＝拒（端点/模型同罪）。
+[split]
+registry_role = "配置面：名/类别/模型/端点/角色/钥匙引用；钥匙值出现即装载拒。"
+keys_role = "凭据面：只有钥匙值（[seat.<名>] api_key）；端点/模型出现即装载拒。"
+registry_forbidden_fields = ["api_key", "apikey", "api-token", "token", "secret", "password"]
+keys_allowed_fields = ["api_key"]
+keys_section_prefix = "seat"           # 钥匙件段前缀（段形 [seat.<席位名>]）
+
+# 解析序（判据住本件，代码现读——零闭集字面量）：
+#   钥匙面两级——①env（SIH_SEAT_<名>_API_KEY 新名约定 → 席位 auth_env 钥匙引用 →
+#     各席 legacy_env 旧名，照旧）→ ②钥匙件 .sih/keys.toml [seat.<名>] api_key；
+#     两级皆空＝如实「钥匙未配置」（端点在场时）。旧私密层（eye-secret/local_file/section）
+#     整级拆除——文件退役后不在场，概念亦不再读。
+#   端点/模型面——env 级（SIH_SEAT_<名>_BASE_URL/_MODEL 与 legacy_env 旧名）压过席位册
+#     配置面（.sih/seats.toml 或兼容道 legacy 册的 base_url/model）；皆空＝如实「端点未配置」。
+# 两面各记各的来源：source＝端点来源（env/sih-file/legacy-law/absent）；key_source＝钥匙来源
+#   （env/keys-file/absent）——钥匙不再与端点同源，分开记才不骗人。
 [resolution]
-order = ["env", "registry", "local-file"]
-source_of = { env = "env", registry = "sih-file", "local-file" = "local-file" }
+order = ["env", "keys"]                                    # 钥匙面解析序两级：env → .sih/keys.toml
+endpoint_order = ["env", "registry"]                       # 端点面解析序：env → 席位册配置面
+source_of = { env = "env", registry = "sih-file" }          # 端点级→端点来源名（闭集 sources；册子来源由 schema.registry_sources 复核）
+key_source_of = { env = "env", keys = "keys-file" }         # 钥匙级→钥匙来源名（闭集 key_sources）
 absent_source = "absent"
 reason_of = { no_endpoint = "端点未配置", no_key = "钥匙未配置", no_model = "模型未配置", no_model_file = "模型件不在场", disabled = "席位停用" }
 
@@ -63,5 +88,11 @@ results = { alive = "alive", unconfigured = "未配置", unreachable = "端点�
 # 克隆态教义（搬家批新增判据）：册子（.sih/seats.toml）与兼容道（legacy）皆不在场
 #   ＝零席位＝如实缺席——系统照跑（剧本兜底），不许 fail 整个工具；缺席原因照闭集记
 #   「端点未配置」。克隆者拿到不该是坏的：仓里没有这台机器的钥匙与端点，不是配置错。
+#   钥匙件不在场另说：那是「钥匙未配置」（端点在场时），不是零席位。
 [clone]
 doctrine = "无 .sih/seats.toml 且无 legacy 册＝零席位＝如实缺席，系统照跑（剧本兜底），不许 fail 整个工具。"
+
+# 修订链（承 RUL model-seats-law 口径：老包按其签发时政策口径验，不回溯追改）。
+[[superseded]]
+fingerprint = "sp:a2efc311fdd1d090"
+why = "钥匙件批（2026-11-11）：[resolution] 解析序三级（env→册内联→私密层）改两级（env→.sih/keys.toml）；钥匙单立凭据面（席位册夹带钥匙值即装载拒，钥匙件夹带端点/模型同拒）；[schema] 增 keys_rel/key_sources，退 default_local_file 与 local-file 来源（eye-secret 兼容道拆除）"

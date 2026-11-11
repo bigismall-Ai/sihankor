@@ -300,32 +300,36 @@ def validate_policy(doc: dict) -> list[str]:
 # 三、词典锁表（只追加、自证式 sha；漂了＝拒载）
 # ==========================================================================
 def seat_local_paths() -> list[str]:
-    """席位私密路径清单（现读薄政策 seat-policy.toml 定落点＋席位册声明的 local_file）。
+    """席位私密路径清单（现读薄政策 seat-policy.toml 定落点＋模型件路径声明）。
 
-    席位册搬家批（2026-11-11）：席位册住 .sih/seats.toml（仓配置面·机器本地·不进 git），
-    法源只留薄政策——路径清单＝册子落点本身＋各席 local_file 声明＋兼容道 legacy 册（如在）。
+    钥匙件批（2026-11-11）：钥匙单立 .sih/keys.toml（凭据面），席位册 .sih/seats.toml
+    退为纯配置面——路径清单＝钥匙件落点＋席位册落点＋各席模型件路径声明（local-runner
+    专用：模型件不是钥匙，但路径本身仍是私密路径）＋兼容道 legacy 册（如在）。
+    本地私密层兼容道已退役——不再进清单（文件退役后不在场）。
     缺件＝拒载（来源缺件时该规则会静默失牙——宁可不装）。
     """
     policy, _ = load_toml(SEATS_POLICY)
     schema = policy.get("schema") or {}
     registry_rel = str(schema.get("registry_rel") or "").strip()
+    keys_rel = str(schema.get("keys_rel") or "").strip()
     legacy_rel = str(schema.get("legacy_rel") or "").strip()
-    if not registry_rel:
-        raise GuardError("席位薄政策缺 [schema].registry_rel（册子落点不明＝拒载）")
+    if not registry_rel or not keys_rel:
+        raise GuardError("席位薄政策缺 [schema].registry_rel/keys_rel（落点不明＝拒载）")
     env_name = str(schema.get("registry_root_env") or "").strip()
     env_root = str(os.environ.get(env_name, "") or "").strip() if env_name else ""
     root = Path(env_root) if env_root else ROOT
     paths: list[str] = []
-    default = str(schema.get("default_local_file") or "").strip()
-    if default:
-        paths.append(default)
+    paths.append(keys_rel)
     paths.append(registry_rel)
     if legacy_rel and (root / legacy_rel).is_file():
         paths.append(legacy_rel)
+    model_file_kind = str(schema.get("model_file_kind") or "").strip()
     registry = root / registry_rel
     if registry.is_file():
         doc, _ = load_toml(registry)
         for row in doc.get("seat") or []:
+            if model_file_kind and str((row or {}).get("kind") or "") != model_file_kind:
+                continue
             value = str((row or {}).get("local_file") or "").strip()
             if value and value not in paths:
                 paths.append(value)

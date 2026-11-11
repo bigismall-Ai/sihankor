@@ -1,4 +1,4 @@
-"""席位对表（席位配置批，RUL model-seats-law；2026-11-11 搬家批修订）：providers.toml ↔ 席位册双向盯。
+"""席位对表（席位配置批，RUL model-seats-law；2026-11-11 搬家批修订、钥匙件批再修订）：providers.toml ↔ 席位册双向盯。
 
 搬家批之后**席位册住 .sih/seats.toml**（机器本地·整件不进 git），law 侧只留薄政策
 core/law/seat-policy.toml；克隆态（无 .sih 无 legacy）＝零席位＝如实缺席。故本测试分两段：
@@ -7,6 +7,12 @@ core/law/seat-policy.toml；克隆态（无 .sih 无 legacy）＝零席位＝如
      册子不在场＝如实记「无册可比」（跳过，不拿空集自称绿）。
   ② 夹具对表——永远跑：自造册子（临时目录·不进 git）跑同一套对表函数，坏册必红
      （闸可杀，不自证）。
+
+钥匙件批（2026-11-11）后**职责二分**：.sih/seats.toml＝配置面（名/类别/模型/端点/角色/
+钥匙引用），.sih/keys.toml＝凭据面（只有钥匙值）。本测试盯三件事：
+  A. 薄政策声明两面落点与职责二分闭集（keys_rel ＋ [split]）；
+  B. 夹具席位册是**纯配置面**——带钥匙值字段即违（职责二分，装载拒）；
+  C. providers ↔ 席位册双向对表（口径同旧，源换新）。
 
 对表两向（口径同旧，源换新）：
   1. providers 行引用的 seat 注记必在席位册在册——引用未注册席位即红；
@@ -28,6 +34,8 @@ ROOT = RUNTIME.parent
 # → 皆不在场＝克隆态零席位。
 REGISTRY_REL = ".sih/seats.toml"
 LEGACY_REL = "core/law/model-seats.toml"
+# 钥匙件落点（钥匙件批）：凭据面 .sih/keys.toml——只有钥匙值，无端点无模型。
+KEYS_REL = ".sih/keys.toml"
 
 # 夹具席位册（合成件：端点与 providers 同值以便对表；整件只在临时目录，不进 git）。
 FIXTURE_REGISTRY = """[defaults]
@@ -122,6 +130,27 @@ class SeatParityTest(unittest.TestCase):
         pol = tomllib.loads((ROOT / "core" / "law" / "seat-policy.toml").read_text(encoding="utf-8"))
         self.assertEqual(pol["schema"]["registry_rel"], REGISTRY_REL)
         self.assertEqual(pol["schema"]["legacy_rel"], LEGACY_REL)
+
+    def test_seat_policy_declares_keys_landing_and_split(self):
+        """钥匙件批：钥匙件落点与职责二分闭集由政策声明（两面各管一面）。"""
+        pol = tomllib.loads((ROOT / "core" / "law" / "seat-policy.toml").read_text(encoding="utf-8"))
+        self.assertEqual(pol["schema"]["keys_rel"], KEYS_REL)
+        split = pol["split"]
+        self.assertIn("api_key", split["registry_forbidden_fields"])
+        self.assertEqual(split["keys_allowed_fields"], ["api_key"])
+        self.assertEqual(split["keys_section_prefix"], "seat")
+        # 解析序两级：env → 钥匙件；钥匙来源与端点来源分两张闭集
+        self.assertEqual(pol["resolution"]["order"], ["env", "keys"])
+        self.assertIn("keys-file", pol["schema"]["key_sources"])
+        self.assertNotIn("local-file", pol["schema"]["sources"])
+
+    def test_fixture_registry_is_config_surface_only(self):
+        """职责二分：席位册是纯配置面——夹具席位行不得带钥匙值字段。"""
+        forbidden = {"api_key", "apikey", "api-token", "token", "secret", "password"}
+        for name, row in self._fixture_seats().items():
+            for field in forbidden:
+                self.assertNotIn(field, row,
+                                 f"席位 {name!r} 带钥匙值字段 {field!r}（职责二分：钥匙住 {KEYS_REL}）")
 
     def test_live_registry_matches_providers(self):
         path = _registry_path()

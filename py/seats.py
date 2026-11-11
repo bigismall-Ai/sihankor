@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""席位册装载与统一解析器（seats）——模型接入仓配置面（.sih/seats.toml）的执法面；法源只留薄政策 seat-policy。
+"""席位册装载与统一解析器（seats）——模型接入仓配置面（.sih/seats.toml）＋凭据面（.sih/keys.toml）的执法面；法源只留薄政策 seat-policy。
 
 用法：
     python3 py/seats.py list                     # 全席位一表（名/类别/模型/角色/钥匙来源/解析来源/缺席原因）
@@ -9,22 +9,28 @@
 探活不写任何账（只读探测，结果如实报，缺席态＝正常读数不是违例）。
 
 两面分工（铁律：.sih/ 管这台机器的事，law 管这个仓的法）：
-    法源薄政策 core/law/seat-policy.toml——判据面：解析序、闭集（kind/role/source/缺席
-      原因）、缺席教义、册子落点、探活判据；加载即验失败关闭（代码零闭集字面量）。
-    仓配置面 .sih/seats.toml——席位册本体：席位清单、端点、模型名、钥匙（可内联 api_key）；
-      机器本地，整件不进 git（.gitignore 已册），钥匙值永不进 law 侧任何文件。
+    法源薄政策 core/law/seat-policy.toml——判据面：解析序、闭集（kind/role/source/钥匙来源/
+      缺席原因）、缺席教义、册子落点、职责二分、探活判据；加载即验失败关闭（代码零闭集字面量）。
+    仓配置面 .sih/seats.toml——席位册本体（配置面）：席位清单、端点、模型名、角色、钥匙引用
+      （auth_env／legacy_env 变量名）；机器本地，整件不进 git（.gitignore 已册）。
+    仓凭据面 .sih/keys.toml——钥匙件本体（凭据面）：只有钥匙值（[seat.<名>] api_key）；
+      机器本地，整件不进 git。**职责二分**：钥匙值出现在席位册＝装载拒；端点/模型出现在
+      钥匙件＝装载拒（对称校验，判据住 seat-policy [split]）。
     册子落点缺席时走兼容道 legacy core/law/model-seats.toml（如在；source=legacy-law，
       输出带一行弃用提示）；两者皆不在场＝克隆态零席位＝如实缺席，工具照跑（剧本兜底），
       不许 fail 整个工具。册子根目录可由薄政策声明的环境变量覆盖（SIH_SEATS_ROOT——
       测试与多仓场景用；只换根，不换落点；缺省＝仓根）。
 
-解析序（判据住 seat-policy [resolution].order，现读）：
-    env（SIH_SEAT_<名>_BASE_URL/_MODEL/_API_KEY 与各席 legacy_env 旧名，向后兼容）
-    → 席位册内联（.sih/seats.toml 行自带的 base_url/model/api_key）
-    → 本地私密层（local_file+section，缺省 seats.local.toml [seat.<名>]；钥匙不入仓）
-    → 缺省空＝如实缺席（缺席原因闭集：端点未配置／钥匙未配置／模型未配置／模型件不在场／
-      席位停用）。隔离开关 SIH_EYE_OFFLINE=1＝env 与私密层两级一律空（测试不烧钱，照 eye 口径）。
-    解析结果带 source 闭集（env／sih-file／local-file／legacy-law／absent）。
+解析序（判据住 seat-policy [resolution]，现读；两面各记各的来源）：
+    端点/模型面：env（SIH_SEAT_<名>_BASE_URL/_MODEL 与各席 legacy_env 旧名，向后兼容）
+      → 席位册配置面（.sih/seats.toml 或兼容道 legacy 册的 base_url/model）
+      → 缺省空＝如实缺席（端点未配置）。来源记 source（env/sih-file/legacy-law/absent）。
+    钥匙面：env（SIH_SEAT_<名>_API_KEY 新名约定 → 席位 auth_env 钥匙引用 → 各席 legacy_env
+      旧名）→ 钥匙件 .sih/keys.toml [seat.<名>] api_key → 缺省空＝如实缺席（钥匙未配置）。
+      来源记 key_source（env/keys-file/absent）。**旧本地私密层兼容道已退役**（local_file/
+      section 私密层整级拆除——文件退役后不在场，概念亦不再读）；local-runner 席位的模型件
+      路径声明（files/local_file）照旧（那是模型件不是钥匙）。
+    隔离开关 SIH_EYE_OFFLINE=1＝env 与钥匙件两级一律空（测试不烧钱，照 eye 口径）。
 
 secret 卫生：钥匙值不进任何输出/日志/异常串（__repr__ 与探活摘要一律抹除；可印
 sha256 前 12 位指纹）。
@@ -93,9 +99,9 @@ def registry_version(schema: dict, text: str) -> str:
 
 POLICY_SCHEMA_FIELDS = (
     "id", "ruling", "fingerprint_prefix", "registry_fingerprint_prefix", "env_prefix",
-    "default_local_file", "registry_rel", "legacy_rel", "registry_root_env",
-    "registry_sources", "kinds",
-    "roles", "sources", "absent_reasons", "probe_results", "legacy_sources",
+    "registry_rel", "keys_rel", "legacy_rel", "registry_root_env",
+    "registry_sources", "kinds", "model_file_kind",
+    "roles", "sources", "key_sources", "absent_reasons", "probe_results", "legacy_sources",
     "legacy_env_keys", "probe_path", "probe_timeout_seconds", "auth_error_status",
     "auth_error_fields", "key_expired_marks", "key_invalid_marks",
 )
@@ -111,10 +117,12 @@ def validate_policy(doc: dict, path: Path) -> None:
             raise SeatsError(f"席位政策 [schema] 缺 {f}")
     if schema["id"] != "seat-policy":
         raise SeatsError(f"席位政策 [schema] id 须为 seat-policy，收到 {schema['id']!r}")
-    for f in ("kinds", "roles", "sources", "absent_reasons", "probe_results",
+    for f in ("kinds", "roles", "sources", "key_sources", "absent_reasons", "probe_results",
               "legacy_env_keys", "auth_error_fields"):
         if not _strlist(schema[f]):
             raise SeatsError(f"席位政策 [schema] {f} 须为非空字符串表")
+    if schema["model_file_kind"] not in _strlist(schema["kinds"]):
+        raise SeatsError("席位政策 [schema] model_file_kind 须在 kinds 闭集内")
     if not isinstance(schema["auth_error_status"], list) or not schema["auth_error_status"]:
         raise SeatsError("席位政策 [schema] auth_error_status 须为非空表")
     if (not isinstance(schema["legacy_sources"], dict)
@@ -132,7 +140,7 @@ def validate_policy(doc: dict, path: Path) -> None:
         raise SeatsError("席位政策 [schema] probe_timeout_seconds 须 ≥1 整数")
     if not (isinstance(schema["probe_path"], str) and schema["probe_path"].startswith("/")):
         raise SeatsError("席位政策 [schema] probe_path 须以 / 起的路径（如 /models）")
-    for f in ("registry_rel", "legacy_rel", "env_prefix", "default_local_file",
+    for f in ("registry_rel", "keys_rel", "legacy_rel", "env_prefix",
               "registry_root_env"):
         if not (isinstance(schema[f], str) and schema[f].strip()):
             raise SeatsError(f"席位政策 [schema] {f} 须为非空字符串")
@@ -146,23 +154,46 @@ def validate_policy(doc: dict, path: Path) -> None:
     order = _strlist(resolution.get("order"))
     if not order:
         raise SeatsError("席位政策 [resolution] order 须为非空字符串表")
+    endpoint_order = _strlist(resolution.get("endpoint_order"))
+    if not endpoint_order:
+        raise SeatsError("席位政策 [resolution] endpoint_order 须为非空字符串表")
     source_of = resolution.get("source_of")
     if not isinstance(source_of, dict) or not source_of:
-        raise SeatsError("席位政策 [resolution] source_of 缺（各级→source 名映射）")
-    for level in order:
+        raise SeatsError("席位政策 [resolution] source_of 缺（端点级→来源名映射）")
+    for level in endpoint_order:
         if level not in source_of:
             raise SeatsError(f"席位政策 [resolution] source_of 缺级 {level!r}")
         if source_of[level] not in schema["sources"]:
             raise SeatsError(f"席位政策 [resolution] source_of[{level!r}] 越 sources 闭集")
+    key_source_of = resolution.get("key_source_of")
+    if not isinstance(key_source_of, dict) or not key_source_of:
+        raise SeatsError("席位政策 [resolution] key_source_of 缺（钥匙级→来源名映射）")
+    for level in order:
+        if level not in key_source_of:
+            raise SeatsError(f"席位政策 [resolution] key_source_of 缺级 {level!r}")
+        if key_source_of[level] not in schema["key_sources"]:
+            raise SeatsError(f"席位政策 [resolution] key_source_of[{level!r}] 越 key_sources 闭集")
     if not (isinstance(resolution.get("absent_source"), str)
-            and resolution["absent_source"] in schema["sources"]):
-        raise SeatsError("席位政策 [resolution] absent_source 须在 sources 闭集内")
+            and resolution["absent_source"] in schema["sources"]
+            and resolution["absent_source"] in schema["key_sources"]):
+        raise SeatsError("席位政策 [resolution] absent_source 须在 sources 与 key_sources 闭集内")
     reason_of = resolution.get("reason_of")
     if not isinstance(reason_of, dict) or not reason_of:
         raise SeatsError("席位政策 [resolution] reason_of 缺（缺席原因映射）")
     for k, v in reason_of.items():
         if v not in schema["absent_reasons"]:
             raise SeatsError(f"席位政策 [resolution] reason_of[{k!r}]={v!r} 越缺席原因闭集")
+
+    # 职责二分（钥匙件批新增判据）：两面各管什么的闭集与段形——缺即拒载。
+    split = doc.get("split")
+    if not isinstance(split, dict):
+        raise SeatsError("席位政策缺 [split]（钥匙件/席位册职责二分校验）")
+    for f in ("registry_forbidden_fields", "keys_allowed_fields"):
+        if not _strlist(split.get(f)):
+            raise SeatsError(f"席位政策 [split] {f} 须为非空字符串表")
+    for f in ("keys_section_prefix", "registry_role", "keys_role"):
+        if not (isinstance(split.get(f), str) and split[f].strip()):
+            raise SeatsError(f"席位政策 [split] {f} 须为非空字符串")
 
     probe = doc.get("probe")
     if not isinstance(probe, dict):
@@ -210,11 +241,12 @@ def load_policy(path: Path = POLICY_FILE) -> dict:
 # 二、席位册装载即验（册子住 .sih/；缺席→legacy 兼容道→克隆态零席位）
 # ==========================================================================
 def validate_registry(doc: dict, path: Path, pol: dict) -> None:
-    """席位册装载即验（失败关闭）：闭集越界/字段缺/同名撞/kind 混装即抛 SeatsError。"""
+    """席位册装载即验（失败关闭）：闭集越界/字段缺/同名撞/kind 混装/职责越界即抛 SeatsError。"""
     schema = pol["schema"]
     kinds = _strlist(schema["kinds"])
     roles = _strlist(schema["roles"])
     legacy_env_keys = _strlist(schema["legacy_env_keys"])
+    forbidden = _strlist(pol["split"]["registry_forbidden_fields"])
 
     seats = doc.get("seat")
     if seats is None:
@@ -226,6 +258,11 @@ def validate_registry(doc: dict, path: Path, pol: dict) -> None:
         tag = f"第 {i} 席 [[seat]]"
         if not isinstance(row, dict):
             raise SeatsError(f"{tag} 须为表")
+        # 职责二分：席位册＝配置面，钥匙值字段一律拒（凭据面住 .sih/keys.toml）
+        for f in forbidden:
+            if f in row:
+                raise SeatsError(f"{tag} 带 {f!r} 即拒（职责二分：席位册是配置面，"
+                                 "钥匙值住 .sih/keys.toml）")
         for f in ("name", "kind", "model", "roles", "enabled"):
             if f not in row:
                 raise SeatsError(f"{tag} 缺 {f}（席位字段闭集）")
@@ -248,7 +285,7 @@ def validate_registry(doc: dict, path: Path, pol: dict) -> None:
                 raise SeatsError(f"{tag} role={r!r} 越闭集 {roles}")
         if not isinstance(row["enabled"], bool):
             raise SeatsError(f"{tag} enabled 须为真布尔")
-        for opt in ("local_file", "section", "api_key"):
+        for opt in ("local_file", "section"):
             if opt in row and (not isinstance(row[opt], str) or not row[opt].strip()):
                 raise SeatsError(f"{tag} {opt} 须为非空字符串")
         if kind == "local-runner":
@@ -256,6 +293,9 @@ def validate_registry(doc: dict, path: Path, pol: dict) -> None:
                 raise SeatsError(f"{tag} local-runner 带 auth_env 即拒（本地模型件不验钥匙）")
             if "base_url" in row or "legacy_env" in row:
                 raise SeatsError(f"{tag} local-runner 带 base_url/legacy_env 即拒（kind 混装）")
+            if "local_file" not in row:
+                raise SeatsError(f"{tag} local-runner 缺 local_file（模型件声明落点——"
+                                 "代码不私设默认落点，路径须席位自报）")
             files = row.get("files")
             if (not isinstance(files, list) or not files):
                 raise SeatsError(f"{tag} local-runner files 须为非空表（模型件键）")
@@ -271,6 +311,10 @@ def validate_registry(doc: dict, path: Path, pol: dict) -> None:
         else:  # openai-compatible
             if "files" in row:
                 raise SeatsError(f"{tag} openai 席位带 files 即拒（kind 混装）")
+            for opt in ("local_file", "section"):
+                if opt in row:
+                    raise SeatsError(f"{tag} openai 席位带 {opt} 即拒（私密层已退役："
+                                     "钥匙住 .sih/keys.toml，端点/模型住本册）")
             base = str(row.get("base_url", ""))
             if base and not (base.startswith("http://") or base.startswith("https://")):
                 raise SeatsError(f"{tag} base_url 非空时须 http(s) 端点，收到 {base!r}")
@@ -343,6 +387,82 @@ def seat_rows(doc: dict) -> list[dict]:
     return doc.get("seat") or []
 
 
+# ==========================================================================
+# 三、钥匙件装载即验（凭据面 .sih/keys.toml：只有钥匙值；不在场＝如实缺席）
+# ==========================================================================
+def validate_keys(doc: dict, path: Path, pol: dict) -> None:
+    """钥匙件装载即验（失败关闭）：只许 [seat.<名>] 段、段内只许 api_key 键。
+
+    职责二分（seat-policy [split]）：凭据面只有钥匙值——端点/模型是配置面字段，
+    出现在钥匙件即拒（对称校验：席位册夹带钥匙值同拒）。
+    """
+    split = pol["split"]
+    head = str(split["keys_section_prefix"]).strip()
+    allowed = _strlist(split["keys_allowed_fields"])
+    if not head or "." in head:
+        raise SeatsError("席位政策 [split] keys_section_prefix 须为单段表名（如 seat）")
+    for k in doc:
+        if k != head:
+            raise SeatsError(f"钥匙件顶层键 {k!r} 不合形（只许 [{head}.<席位名>] 段）")
+    seats = doc.get(head)
+    if seats is None:
+        return
+    if not isinstance(seats, dict):
+        raise SeatsError(f"钥匙件段 [{head}] 须为表")
+    for name, body in seats.items():
+        if not isinstance(body, dict):
+            raise SeatsError(f"钥匙件段 [{head}.{name}] 须为表")
+        for k, v in body.items():
+            if k not in allowed:
+                raise SeatsError(f"钥匙件段 [{head}.{name}] 键 {k!r} 越形（只许 {allowed}——"
+                                 "端点/模型是配置面字段，不许进凭据面）")
+            if not isinstance(v, str) or not v.strip():
+                raise SeatsError(f"钥匙件段 [{head}.{name}].{k} 须为非空字符串")
+
+
+def load_keys(*, policy: dict | None = None, root: Path | None = None) -> dict:
+    """装载钥匙件（凭据面 .sih/keys.toml）：装载即验失败关闭；不在场＝如实缺席（不瘫工具）。
+
+    返回 {"seat": {<席位名>: {api_key: 值}}, "_present": bool, "_path": Path|None, ...}。
+    钥匙值只在内存里过——不进任何输出/日志（secret 卫生照旧）。
+    """
+    pol = policy if policy is not None else load_policy()
+    schema = pol["schema"]
+    if root is None:
+        env_name = str(schema.get("registry_root_env") or "").strip()
+        env_root = str(os.environ.get(env_name, "") or "").strip() if env_name else ""
+        root = Path(env_root) if env_root else Path(pol["_root"])
+    base = Path(root)
+    path = base / schema["keys_rel"]
+    head = str(pol["split"]["keys_section_prefix"]).strip()
+    doc: dict = {"seat": {}, "_present": False, "_path": None,
+                 "_root": base, "_policy": pol, "schema": schema}
+    if not path.is_file():
+        return doc
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SeatsError(f"钥匙件读不了：{path}（{exc}）") from None
+    try:
+        raw = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise SeatsError(f"钥匙件 TOML 解析失败：{path}（{exc}）") from None
+    validate_keys(raw, path, pol)
+    doc["seat"] = raw.get(head) or {}
+    doc["_present"] = True
+    doc["_path"] = path
+    return doc
+
+
+def keys_value(kdoc: dict, name: str) -> str:
+    """钥匙件里某席的钥匙值（段＝[seat.<席位名>]；不在场＝空串——缺席如实，不猜）。"""
+    body = (kdoc.get("seat") or {}).get(name)
+    if not isinstance(body, dict):
+        return ""
+    value = body.get("api_key", "")
+    return value.strip() if isinstance(value, str) else ""
+
+
 def find_seat(doc: dict, name: str) -> dict:
     for row in seat_rows(doc):
         if row["name"] == name:
@@ -370,7 +490,7 @@ def legacy_source(source: str, doc: dict | None = None) -> str:
 
 
 # ==========================================================================
-# 三、统一解析（解析序现读薄政策：env → 席位册内联 → 本地私密层 → 缺省空）
+# 四、统一解析（端点面 env → 席位册配置面；钥匙面 env → 钥匙件 .sih/keys.toml）
 # ==========================================================================
 @dataclass
 class SeatResolution:
@@ -382,7 +502,8 @@ class SeatResolution:
     model: str = ""
     api_key: str = ""
     paths: dict = field(default_factory=dict)   # local-runner：模型件键→路径
-    source: str = ""                            # 薄政策 sources 闭集
+    source: str = ""                            # 薄政策 sources 闭集（端点来源）
+    key_source: str = ""                        # 薄政策 key_sources 闭集（钥匙来源）
     absent_reason: str = ""                     # 薄政策 absent_reasons 闭集（空＝在场）
 
     def key_fingerprint(self) -> str:
@@ -394,6 +515,7 @@ class SeatResolution:
                 f"enabled={self.enabled!r}, base_url={self.base_url!r}, "
                 f"model={self.model!r}, api_key=<redacted fp:{self.key_fingerprint() or '-'}>, "
                 f"paths={self.paths!r}, source={self.source!r}, "
+                f"key_source={self.key_source!r}, "
                 f"absent_reason={self.absent_reason!r})")
 
 
@@ -401,8 +523,8 @@ def _offline(env: dict) -> bool:
     return env.get(OFFLINE_ENV) == "1"
 
 
-def _read_local(root: Path, local_file: str, section: str) -> dict:
-    """读本地私密层一段（坏件/缺件＝空段，照暗格先例——克隆者拿到不该是坏的）。"""
+def _read_model_files(root: Path, local_file: str, section: str) -> dict:
+    """读模型件声明一段（local-runner 专用：模型件路径声明，不是钥匙；坏件/缺件＝空段）。"""
     p = root / local_file
     if not p.is_file():
         return {}
@@ -413,59 +535,41 @@ def _read_local(root: Path, local_file: str, section: str) -> dict:
     return d if isinstance(d, dict) else {}
 
 
-def _level_env(row: dict, d: dict, env: dict, offline: bool) -> list[tuple]:
-    """env 级：新名 SIH_SEAT_<名>_* 优先，各席 legacy_env 旧名继续认（向后兼容）。"""
-    schema = d["schema"]
-    source = d["_policy"]["resolution"]["source_of"]["env"]
+def _env_values(row: dict, d: dict, env: dict, offline: bool) -> tuple[str, str, str]:
+    """env 级取值（新名约定 → 席位 auth_env 钥匙引用 → legacy_env 旧名）：返回 (base, model, key)。
+
+    向后兼容照旧：各席 legacy_env 旧名继续认；auth_env 是席位自报的钥匙引用（配置面
+    只存变量名，不存值）——env 里认得出就用它。
+    """
     if offline:
-        return [(source, "", "", "")]
+        return "", "", ""
+    schema = d["schema"]
     prefix = schema["env_prefix"]
     uname = row["name"].upper().replace("-", "_")
-    out = [(source,
-            env.get(f"{prefix}{uname}_BASE_URL", "").rstrip("/"),
-            env.get(f"{prefix}{uname}_MODEL", "").strip(),
-            env.get(f"{prefix}{uname}_API_KEY", ""))]
+    base = env.get(f"{prefix}{uname}_BASE_URL", "").rstrip("/")
+    model = env.get(f"{prefix}{uname}_MODEL", "").strip()
+    key = env.get(f"{prefix}{uname}_API_KEY", "")
+    if not key:
+        key = env.get(str(row.get("auth_env", "") or ""), "")     # 席位自报的钥匙引用
     le = row.get("legacy_env", {}) or {}
     if le:
-        out.append((source,
-                    env.get(le["base_url"], "").rstrip("/") if "base_url" in le else "",
-                    env.get(le["model"], "").strip() if "model" in le else "",
-                    env.get(le["api_key"], "") if "api_key" in le else ""))
-    return out
+        if not base and "base_url" in le:
+            base = env.get(le["base_url"], "").rstrip("/")
+        if not model and "model" in le:
+            model = env.get(le["model"], "").strip()
+        if not key and "api_key" in le:
+            key = env.get(le["api_key"], "")
+    return base, model, key
 
 
-def _level_registry(row: dict, d: dict, env: dict, offline: bool) -> list[tuple]:
-    """席位册内联级：册子行自带的 base_url/model/api_key（.sih 内联；legacy 册同形）。"""
-    resolution = d["_policy"]["resolution"]
-    source = resolution["source_of"]["registry"]
-    origin = d.get("_origin") or ""
-    source = d["schema"]["registry_sources"].get(origin, source)
-    return [(source,
-             str(row.get("base_url", "")).strip().rstrip("/"),
-             str(row.get("model", "")).strip(),
-             str(row.get("api_key", "")).strip())]
+def resolve(name: str, *, env: dict | None = None, doc: dict | None = None,
+            keys: dict | None = None) -> SeatResolution:
+    """席位解析（openai：端点面 env→席位册配置面；钥匙面 env→钥匙件 .sih/keys.toml；
+    local-runner：模型件键逐键 env→模型件声明）。缺席如实记 absent_reason（不静默）。
 
-
-def _level_local(row: dict, d: dict, env: dict, offline: bool) -> list[tuple]:
-    """本地私密层：local_file+section（缺省 seats.local.toml [seat.<名>]）。"""
-    schema = d["schema"]
-    source = d["_policy"]["resolution"]["source_of"]["local-file"]
-    if offline:
-        return [(source, "", "", "")]
-    loc = _read_local(d["_root"], row.get("local_file", schema["default_local_file"]),
-                      row.get("section", f"seat.{row['name']}"))
-    return [(source,
-             str(loc.get("base_url", "")).strip().rstrip("/"),
-             str(loc.get("model", "")).strip(),
-             str(loc.get("api_key", "")).strip())]
-
-
-LEVELS = {"env": _level_env, "registry": _level_registry, "local-file": _level_local}
-
-
-def resolve(name: str, *, env: dict | None = None, doc: dict | None = None) -> SeatResolution:
-    """席位解析（openai：解析序现读薄政策，一级内 base+model 齐才算成；
-    local-runner：模型件键逐键 env→私密层）。缺席如实记 absent_reason（不静默）。"""
+    两面各记各的来源：source＝端点来源（env/sih-file/legacy-law/absent）；
+    key_source＝钥匙来源（env/keys-file/absent）——钥匙不再与端点同源。
+    """
     d = doc if doc is not None else load_registry()
     row = find_seat(d, name)
     env = dict(os.environ) if env is None else dict(env)
@@ -473,33 +577,55 @@ def resolve(name: str, *, env: dict | None = None, doc: dict | None = None) -> S
     resolution = d["_policy"]["resolution"]
     reasons = resolution["reason_of"]
     if not row["enabled"]:
-        res.source, res.absent_reason = resolution["absent_source"], reasons["disabled"]
+        res.source = resolution["absent_source"]
+        res.key_source = resolution["absent_source"]
+        res.absent_reason = reasons["disabled"]
         return res
     schema = d["schema"]
     offline = _offline(env)
     if row["kind"] == "openai-compatible":
-        levels: list[tuple] = []
-        for level in resolution["order"]:
-            builder = LEVELS.get(level)
-            if builder is None:
-                raise SeatsError(f"解析序含未知级 {level!r}（越薄政策闭集）")
-            levels.extend(builder(row, d, env, offline))
-        for source, base, model, key in levels:
-            if base and model:
-                res.source, res.absent_reason = source, ""
-                res.base_url, res.model, res.api_key = base, model, key
-                if row.get("auth_env") and not key:
-                    res.absent_reason = reasons["no_key"]   # 端点在场钥匙缺席＝如实（探活/点名面可见）
-                return res
-        res.source = resolution["absent_source"]
-        any_base = any(b for _, b, _, _ in levels)
-        res.absent_reason = reasons["no_model"] if any_base else reasons["no_endpoint"]
+        # 端点/模型面：按薄政策 endpoint_order 逐级取值（一级内 base+model 齐才算成——不混源）
+        env_base, env_model, env_key = _env_values(row, d, env, offline)
+        reg_base = str(row.get("base_url", "")).strip().rstrip("/")
+        reg_model = str(row.get("model", "")).strip()
+        base, model = "", ""
+        ep_source = resolution["absent_source"]
+        for level in resolution["endpoint_order"]:
+            if level == "env":
+                b, m, level_source = env_base, env_model, resolution["source_of"]["env"]
+            elif level == "registry":
+                b, m = reg_base, reg_model
+                level_source = schema["registry_sources"].get(d.get("_origin") or "",
+                                                            resolution["source_of"]["registry"])
+            else:
+                raise SeatsError(f"端点解析序含未知级 {level!r}（越薄政策闭集）")
+            if b and m:
+                base, model, ep_source = b, m, level_source
+                break
+        # 钥匙面：env 级压过钥匙件 .sih/keys.toml（[seat.<名>] api_key）
+        kdoc = keys if keys is not None else load_keys(policy=d["_policy"], root=d["_root"])
+        file_key = "" if offline else keys_value(kdoc, name)
+        key = env_key or file_key
+        res.base_url, res.model, res.api_key = base, model, key
+        # 来源各记各的：端点面（env 级／册子来源）／钥匙面（env 级／钥匙件）
+        res.key_source = (resolution["key_source_of"]["env"] if env_key
+                          else resolution["key_source_of"]["keys"] if file_key
+                          else resolution["absent_source"])
+        if base and model:
+            res.source = ep_source
+            res.absent_reason = ""
+            if row.get("auth_env") and not key:
+                res.absent_reason = reasons["no_key"]   # 端点在场钥匙缺席＝如实（探活/点名面可见）
+        else:
+            res.source = resolution["absent_source"]
+            res.absent_reason = (reasons["no_model"] if (base or env_base or reg_base)
+                                 else reasons["no_endpoint"])
         return res
-    # local-runner：模型件键逐键 env（新名→旧名）→ 私密层
+    # local-runner：模型件键逐键 env（新名→旧名）→ 模型件声明段
     prefix = schema["env_prefix"]
     uname = name.upper().replace("-", "_")
-    loc = {} if offline else _read_local(d["_root"], row.get("local_file", schema["default_local_file"]),
-                                         row.get("section", f"seat.{row['name']}"))
+    loc = {} if offline else _read_model_files(d["_root"], row["local_file"],
+                                               row.get("section", f"seat.{row['name']}"))
     from_env = True
     complete = True
     for fr in row["files"]:
@@ -515,16 +641,19 @@ def resolve(name: str, *, env: dict | None = None, doc: dict | None = None) -> S
     res.model = row["model"]
     if complete:
         res.source = (resolution["source_of"]["env"] if from_env
-                      else resolution["source_of"]["local-file"])
+                      else schema["registry_sources"].get(d.get("_origin") or "",
+                                                         resolution["source_of"]["registry"]))
+        res.key_source = resolution["absent_source"]   # local-runner 不涉钥匙（本地模型件）
         res.absent_reason = ""
     else:
         res.source = resolution["absent_source"]
+        res.key_source = resolution["absent_source"]
         res.absent_reason = reasons["no_model_file"]
     return res
 
 
 # ==========================================================================
-# 四、探活（openai：GET /models；local-runner：查模型件在不在；结果闭集住薄政策）
+# 五、探活（openai：GET /models；local-runner：查模型件在不在；结果闭集住薄政策）
 # ==========================================================================
 class _Unreachable(Exception):
     """传输起不来/超时（curl 非零）——端点不可达。"""
@@ -679,18 +808,21 @@ def cmd_list(doc: dict | None = None) -> int:
     print(f"席位册 {d['_path']}（指纹 {d['_version']}·来源 {d['_source']}）")
     print("".join(_pad(h, w) for h, w in
                   (("席位", 16), ("类别", 19), ("模型", 21), ("角色", 44),
-                   ("钥匙env", 18), ("本地层", 32), ("解析", 15), ("缺席原因", 12))))
+                   ("钥匙env", 18), ("模型件", 24), ("端点源", 12), ("钥匙源", 12),
+                   ("缺席原因", 12))))
     absent = []
     for row in seat_rows(d):
         res = resolve(row["name"], doc=d)
         roles = ",".join(row["roles"])
         key_env = row.get("auth_env", "") or "-"
-        local = f"{row.get('local_file', schema['default_local_file'])}[{row.get('section', 'seat.' + row['name'])}]"
+        # 模型件列：local-runner 的模型件路径声明（那是模型件不是钥匙）；openai 席位无此项
+        local = (f"{row['local_file']}[{row.get('section', 'seat.' + row['name'])}]"
+                 if row.get("local_file") else "-")
         fp = res.key_fingerprint()
         line = "".join(_pad(c, w) for c, w in
                        ((row["name"], 16), (row["kind"], 19), (row["model"], 21),
-                        (roles, 44), (key_env, 18), (local, 32), (res.source, 15),
-                        (res.absent_reason or "-", 12)))
+                        (roles, 44), (key_env, 18), (local, 24), (res.source, 12),
+                        (res.key_source, 12), (res.absent_reason or "-", 12)))
         print(line + (f"（钥匙指纹 {fp}）" if fp else ""))
         if res.absent_reason:
             absent.append(f"{row['name']}:{res.absent_reason}")
@@ -735,48 +867,11 @@ def selftest() -> int:
 
     # ———————————————————— 席位册搬家批（2026-11-11）新考题 ————————————————————
     # 考题先写后码：这批新例在实现落地前必红（闸可杀，不自证）。
-    FIXTURE_REGISTRY = """# 夹具席位册（合成件：非本机真席位清单；端点皆假域名）
-[defaults]
-seat_of_role = { chat-decomposer = "fx-go", chat-router = "fx-go", chat-answerer = "fx-go", chat-worker = "fx-go", "eye-llm" = "fx-go" }
-
-[[seat]]
-name = "fx-go"
-kind = "openai-compatible"
-model = "fx-model"
-base_url = ""
-auth_env = "FX_GO_KEY"
-local_file = "fx-secret.local.toml"
-section = "llm"
-roles = ["chat-decomposer", "chat-worker", "eye-llm"]
-enabled = true
-legacy_env = { base_url = "FX_LEGACY_BASE_URL", model = "FX_LEGACY_MODEL", api_key = "FX_LEGACY_API_KEY" }
-
-[[seat]]
-name = "fx-inline"
-kind = "openai-compatible"
-model = "fx-inline-model"
-base_url = "https://inline.example/v1"
-api_key = "k-inline-secret"
-roles = ["engine"]
-enabled = true
-
-[[seat]]
-name = "fx-local"
-kind = "local-runner"
-model = "fx-local-model"
-local_file = "fx-models.local.toml"
-section = "chat-models"
-roles = ["chat-worker"]
-enabled = true
-files = [ { key = "model_onnx", env = "FX_MODEL_ONNX" }, { key = "model_tok", env = "FX_MODEL_TOK" } ]
-"""
-
     FIXTURE_LEGACY = """# 夹具 legacy 席位册（兼容道专用：core/law/model-seats.toml 旧形状）
 [schema]
 id = "model-seats"
 ruling = "model-seats-law"
 env_prefix = "SIH_SEAT_"
-default_local_file = "seats.local.toml"
 kinds = ["openai-compatible", "local-runner"]
 roles = ["chat-decomposer", "chat-router", "chat-answerer", "chat-worker", "eye-llm", "roundtable", "engine"]
 
@@ -807,16 +902,205 @@ enabled = true
         p.write_text(text, encoding="utf-8")
         return Path(td)
 
+    # ———————————————————— 钥匙件批（2026-11-11）新考题 ————————————————————
+    # 考题先写后码：这批新例在实现落地前必红（闸可杀，不自证）。
+    # 职责二分：.sih/seats.toml＝配置面（名/类别/模型/端点/角色/钥匙引用）；
+    #           .sih/keys.toml＝凭据面（只有钥匙值，无端点无模型）；两面越界即装载拒。
+    FIXTURE_REGISTRY = """# 夹具席位册（配置面·合成件：非本机真席位清单；端点皆假域名；不含钥匙值）
+[defaults]
+seat_of_role = { chat-decomposer = "fx-go", chat-router = "fx-go", chat-answerer = "fx-go", chat-worker = "fx-go", "eye-llm" = "fx-go" }
+
+[[seat]]
+name = "fx-go"
+kind = "openai-compatible"
+model = "fx-model"
+base_url = ""
+auth_env = "FX_GO_KEY"
+roles = ["chat-decomposer", "chat-worker", "eye-llm"]
+enabled = true
+legacy_env = { base_url = "FX_LEGACY_BASE_URL", model = "FX_LEGACY_MODEL", api_key = "FX_LEGACY_API_KEY" }
+
+[[seat]]
+name = "fx-inline"
+kind = "openai-compatible"
+model = "fx-inline-model"
+base_url = "https://inline.example/v1"
+auth_env = "FX_INLINE_KEY"
+roles = ["engine"]
+enabled = true
+
+[[seat]]
+name = "fx-local"
+kind = "local-runner"
+model = "fx-local-model"
+local_file = "fx-models.local.toml"
+section = "chat-models"
+roles = ["chat-worker"]
+enabled = true
+files = [ { key = "model_onnx", env = "FX_MODEL_ONNX" }, { key = "model_tok", env = "FX_MODEL_TOK" } ]
+"""
+
+    FIXTURE_KEYS = """# 夹具钥匙件（凭据面·合成件：只有钥匙值，无端点无模型）
+[seat.fx-go]
+api_key = "k-keys-secret"
+
+[seat.fx-inline]
+api_key = "k-inline-secret"
+"""
+
+    def _fx_split_root(td: str, registry_text: str = FIXTURE_REGISTRY,
+                       keys_text: str | None = None) -> Path:
+        """造夹具两面：.sih/seats.toml（配置面）＋可选 .sih/keys.toml（凭据面）。"""
+        p = Path(td) / ".sih"
+        p.mkdir(parents=True, exist_ok=True)
+        (p / "seats.toml").write_text(registry_text, encoding="utf-8")
+        if keys_text is not None:
+            (p / "keys.toml").write_text(keys_text, encoding="utf-8")
+        return Path(td)
+
+    def _split_registry_key_rejected() -> tuple[bool, str]:
+        """职责二分·席位册夹带钥匙值（api_key）＝装载拒（fail-closed）。"""
+        with tempfile.TemporaryDirectory() as td:
+            bad = FIXTURE_REGISTRY.replace(
+                'auth_env = "FX_INLINE_KEY"',
+                'auth_env = "FX_INLINE_KEY"\napi_key = "k-inline-secret"')
+            _fx_split_root(td, bad)
+            try:
+                load_registry(root=Path(td))
+                return False, "席位册夹带钥匙值未拒"
+            except SeatsError as exc:
+                return True, str(exc)
+
+    rec_try("职责二分·席位册夹带钥匙值（api_key）装载必拒", _split_registry_key_rejected)
+
+    def _split_keys_config_rejected() -> tuple[bool, str]:
+        """职责二分·钥匙件夹带配置面字段（base_url）＝装载拒（对称校验）。"""
+        with tempfile.TemporaryDirectory() as td:
+            _fx_split_root(td)
+            (Path(td) / ".sih" / "keys.toml").write_text(
+                '[seat.fx-go]\napi_key = "k-keys-secret"\nbase_url = "https://leak.example/v1"\n',
+                encoding="utf-8")
+            try:
+                load_keys(root=Path(td))
+                return False, "钥匙件夹带 base_url 未拒"
+            except SeatsError as exc:
+                return True, str(exc)
+
+    rec_try("职责二分·钥匙件夹带配置面字段（base_url）装载必拒", _split_keys_config_rejected)
+
+    def _split_keys_hit() -> tuple[bool, str]:
+        """钥匙件命中：钥匙取自 .sih/keys.toml [seat.<名>]，端点源仍看配置面。"""
+        with tempfile.TemporaryDirectory() as td:
+            _fx_split_root(td, FIXTURE_REGISTRY, FIXTURE_KEYS)
+            doc = load_registry(root=Path(td))
+            r = resolve("fx-inline", env={}, doc=doc)
+            ok = (r.api_key == "k-inline-secret" and r.key_source == "keys-file"
+                  and r.source == "sih-file" and r.base_url == "https://inline.example/v1"
+                  and not r.absent_reason)
+            return ok, f"source={r.source} key_source={getattr(r, 'key_source', '')}"
+
+    rec_try("钥匙件·.sih/keys.toml [seat.<名>] api_key 命中（key_source=keys-file）", _split_keys_hit)
+
+    def _split_keys_absent() -> tuple[bool, str]:
+        """钥匙件缺席＝如实「钥匙未配置」（端点在场，钥匙面不静默）。"""
+        with tempfile.TemporaryDirectory() as td:
+            _fx_split_root(td)          # 无钥匙件
+            doc = load_registry(root=Path(td))
+            r = resolve("fx-inline", env={}, doc=doc)
+            ok = (r.base_url == "https://inline.example/v1" and not r.api_key
+                  and r.absent_reason == "钥匙未配置" and r.key_source == "absent")
+            return ok, f"reason={r.absent_reason} key_source={getattr(r, 'key_source', '')}"
+
+    rec_try("缺席·钥匙件不在场如实报「钥匙未配置」（key_source=absent，不静默）", _split_keys_absent)
+
+    def _split_retired_layer_ignored() -> tuple[bool, str]:
+        """旧私密层兼容道退役：造了在场也不被读（钥匙面不认它）。"""
+        with tempfile.TemporaryDirectory() as td:
+            _fx_split_root(td)
+            (Path(td) / "fx-retired-secret.local.toml").write_text(
+                '[llm]\nbase_url = "https://eye.example/v1"\nmodel = "eye-model"\n'
+                'api_key = "k-retired-secret"\n', encoding="utf-8")
+            doc = load_registry(root=Path(td))
+            r = resolve("fx-inline", env={}, doc=doc)
+            ok = (r.api_key != "k-retired-secret" and "k-retired-secret" not in repr(r)
+                  and r.base_url == "https://inline.example/v1")
+            return ok, f"base={r.base_url} key={r.api_key!r}"
+
+    rec_try("退役·造已退役私密层文件在场也不被读（兼容道已拆）", _split_retired_layer_ignored)
+
+    def _split_private_layer_rejected() -> tuple[bool, str]:
+        """席位册仍声明已退役的私密层（local_file/section）＝装载拒。"""
+        with tempfile.TemporaryDirectory() as td:
+            bad = FIXTURE_REGISTRY.replace(
+                'auth_env = "FX_GO_KEY"',
+                'auth_env = "FX_GO_KEY"\nlocal_file = "fx-retired-secret.local.toml"\nsection = "llm"')
+            _fx_split_root(td, bad)
+            try:
+                load_registry(root=Path(td))
+                return False, "席位册仍声明已退役私密层未拒"
+            except SeatsError as exc:
+                return True, str(exc)
+
+    rec_try("退役·席位册仍声明私密层（local_file/section）装载必拒", _split_private_layer_rejected)
+
+    def _split_env_over_keys() -> tuple[bool, str]:
+        """解析序第一级：env 压过钥匙件。"""
+        with tempfile.TemporaryDirectory() as td:
+            _fx_split_root(td, FIXTURE_REGISTRY, FIXTURE_KEYS)
+            doc = load_registry(root=Path(td))
+            prefix = load_policy()["schema"]["env_prefix"]
+            env = {f"{prefix}FX_INLINE_API_KEY": "k-env-secret"}
+            r = resolve("fx-inline", env=env, doc=doc)
+            ok = (r.api_key == "k-env-secret" and r.key_source == "env")
+            return ok, f"key_source={getattr(r, 'key_source', '')}"
+
+    rec_try("解析序·env 压过钥匙件（第一级命中，key_source=env）", _split_env_over_keys)
+
+    def _split_auth_env_hit() -> tuple[bool, str]:
+        """席位声明的钥匙引用（auth_env）从 env 认——env 级第二来源。"""
+        with tempfile.TemporaryDirectory() as td:
+            _fx_split_root(td, FIXTURE_REGISTRY, FIXTURE_KEYS)
+            doc = load_registry(root=Path(td))
+            r = resolve("fx-inline", env={"FX_INLINE_KEY": "k-authenv-secret"}, doc=doc)
+            ok = (r.api_key == "k-authenv-secret" and r.key_source == "env")
+            return ok, f"key_source={getattr(r, 'key_source', '')}"
+
+    rec_try("解析序·席位 auth_env 声明的钥匙引用从 env 认（key_source=env）", _split_auth_env_hit)
+
+    def _split_keys_shape_rejected() -> tuple[bool, str]:
+        """钥匙件段形不合（只许 [seat.<名>] 段）＝装载拒。"""
+        for label, text in (("非 seat 段", '[defaults]\napi_key = "k-x"\n'),
+                            ("顶层裸键", 'api_key = "k-x"\n')):
+            with tempfile.TemporaryDirectory() as td:
+                _fx_split_root(td)
+                (Path(td) / ".sih" / "keys.toml").write_text(text, encoding="utf-8")
+                try:
+                    load_keys(root=Path(td))
+                    return False, f"{label} 未拒"
+                except SeatsError:
+                    pass
+        return True, ""
+
+    rec_try("职责二分·钥匙件非 [seat.<名>] 段形装载必拒", _split_keys_shape_rejected)
+
     def _policy_ok() -> tuple[bool, str]:
         pol = load_policy()
         sch = pol["schema"]
         ok = (pol["_version"].startswith("sp:")
               and sch["registry_rel"] == ".sih/seats.toml"
+              and sch["keys_rel"] == ".sih/keys.toml"
               and sch["legacy_rel"] == "core/law/model-seats.toml"
               and "sih-file" in sch["sources"] and "legacy-law" in sch["sources"]
+              and "local-file" not in sch["sources"]
               and "policy-default" not in sch["sources"]
+              and "keys-file" in sch["key_sources"] and "env" in sch["key_sources"]
+              and "local-file" not in sch["key_sources"]
               and bool(sch["kinds"]) and bool(sch["roles"]) and bool(sch["absent_reasons"])
-              and bool(pol["resolution"]["order"]) and bool(pol["clone"]["doctrine"]))
+              and pol["resolution"]["order"] == ["env", "keys"]
+              and bool(pol["resolution"]["key_source_of"])
+              and bool(pol["split"]["registry_forbidden_fields"])
+              and bool(pol["split"]["keys_allowed_fields"])
+              and bool(pol["clone"]["doctrine"]))
         return ok, ""
 
     rec_try("政策·薄政策装载即验过（指纹前缀 sp:＋闭集＋解析序＋克隆态教义）", _policy_ok)
@@ -860,20 +1144,20 @@ enabled = true
     rec_try("克隆态·无 .sih 无 legacy＝零席位（如实缺席，工具照跑，引用仍拒）", _clone_ok)
 
     def _inline_ok() -> tuple[bool, str]:
-        """`.sih/seats.toml` 内联 api_key/base_url/model 命中（source=sih-file）。"""
+        """配置面：`.sih/seats.toml` 供 base_url/model（source=sih-file）——钥匙不在册。"""
         with tempfile.TemporaryDirectory() as td:
             _fx_root(td, FIXTURE_REGISTRY)
             doc = load_registry(root=Path(td))
             r = resolve("fx-inline", env={}, doc=doc)
             ok = (r.source == "sih-file" and r.base_url == "https://inline.example/v1"
-                  and r.model == "fx-inline-model" and r.api_key == "k-inline-secret"
-                  and not r.absent_reason)
+                  and r.model == "fx-inline-model" and not r.api_key
+                  and r.key_source == "absent" and r.absent_reason == "钥匙未配置")
             return ok, f"source={r.source} base={r.base_url} reason={r.absent_reason}"
 
-    rec_try("内联·.sih 席位册内联 api_key/base_url/model 命中（source=sih-file）", _inline_ok)
+    rec_try("配置面·.sih 席位册供 base_url/model 命中（source=sih-file，钥匙不在册）", _inline_ok)
 
     def _env_first_ok() -> tuple[bool, str]:
-        """解析序第一级：env 压过册内联。"""
+        """解析序第一级：env 压过席位册配置面（端点面与钥匙面各自成级）。"""
         with tempfile.TemporaryDirectory() as td:
             _fx_root(td, FIXTURE_REGISTRY)
             doc = load_registry(root=Path(td))
@@ -883,39 +1167,25 @@ enabled = true
                    f"{prefix}FX_INLINE_API_KEY": "k-env-secret"}
             r = resolve("fx-inline", env=env, doc=doc)
             return (r.source == "env" and r.model == "env-model"
-                    and r.base_url == "https://env.example/v1"), f"source={r.source} model={r.model}"
+                    and r.base_url == "https://env.example/v1"
+                    and r.key_source == "env" and r.api_key == "k-env-secret"), \
+                f"source={r.source} model={r.model} key_source={r.key_source}"
 
-    rec_try("解析序·env 压过册内联（第一级命中）", _env_first_ok)
+    rec_try("解析序·env 压过席位册配置面（第一级命中）", _env_first_ok)
 
-    def _inline_over_local_ok() -> tuple[bool, str]:
-        """解析序第二级：册内联压过本地私密层。"""
-        with tempfile.TemporaryDirectory() as td:
-            text = FIXTURE_REGISTRY.replace('base_url = ""', 'base_url = "https://inline2.example/v1"', 1)
-            _fx_root(td, text)
-            (Path(td) / "fx-secret.local.toml").write_text(
-                '[llm]\nbase_url = "https://private.example/v1"\nmodel = "private-model"\n'
-                'api_key = "k-private-secret"\n', encoding="utf-8")
-            doc = load_registry(root=Path(td))
-            r = resolve("fx-go", env={}, doc=doc)
-            return (r.source == "sih-file" and r.base_url == "https://inline2.example/v1"), \
-                f"source={r.source} base={r.base_url}"
-
-    rec_try("解析序·册内联压过本地私密层（第二级命中）", _inline_over_local_ok)
-
-    def _local_ok() -> tuple[bool, str]:
-        """解析序第三级：本地私密层（local_file+section）。"""
+    def _no_mixing_ok() -> tuple[bool, str]:
+        """端点面整级回落：env 只给端点不给模型时，不与配置面混源（整级回落配置面）。"""
         with tempfile.TemporaryDirectory() as td:
             _fx_root(td, FIXTURE_REGISTRY)
-            (Path(td) / "fx-secret.local.toml").write_text(
-                '[llm]\nbase_url = "https://private.example/v1"\nmodel = "private-model"\n'
-                'api_key = "k-private-secret"\n', encoding="utf-8")
             doc = load_registry(root=Path(td))
-            r = resolve("fx-go", env={}, doc=doc)
-            ok = (r.source == "local-file" and r.base_url == "https://private.example/v1"
-                  and r.model == "private-model" and r.api_key == "k-private-secret")
-            return ok, f"source={r.source} base={r.base_url}"
+            prefix = load_policy()["schema"]["env_prefix"]
+            env = {f"{prefix}FX_INLINE_BASE_URL": "https://env.example/v1"}
+            r = resolve("fx-inline", env=env, doc=doc)
+            ok = (r.source == "sih-file" and r.base_url == "https://inline.example/v1"
+                  and r.model == "fx-inline-model")
+            return ok, f"source={r.source} base={r.base_url} model={r.model}"
 
-    rec_try("解析序·本地私密层命中（第三级，source=local-file）", _local_ok)
+    rec_try("解析序·端点面整级回落（env 缺一半时不与配置面混源）", _no_mixing_ok)
 
     def _legacy_env_ok() -> tuple[bool, str]:
         """旧 env 名继续认（向后兼容）。"""
@@ -927,8 +1197,8 @@ enabled = true
                    "FX_LEGACY_API_KEY": "k-legacyenv-secret"}
             r = resolve("fx-go", env=env, doc=doc)
             ok = (r.source == "env" and r.base_url == "https://legacyenv.example/v1"
-                  and r.model == "legacyenv-model")
-            return ok, f"source={r.source} base={r.base_url}"
+                  and r.model == "legacyenv-model" and r.key_source == "env")
+            return ok, f"source={r.source} base={r.base_url} key_source={r.key_source}"
 
     rec_try("兼容·席位 legacy_env 旧名继续认（source=env）", _legacy_env_ok)
 
@@ -1048,17 +1318,18 @@ enabled = true
     rec_try("缺席·端点在场钥匙缺席如实报「钥匙未配置」", _nokey_ok)
 
     def _offline_ok() -> tuple[bool, str]:
+        """隔离开关：env 与钥匙件两级一律空（端点面只余席位册配置面）。"""
         with tempfile.TemporaryDirectory() as td:
             _fx_root(td, FIXTURE_REGISTRY)
-            (Path(td) / "fx-secret.local.toml").write_text(
-                '[llm]\nbase_url = "https://private.example/v1"\nmodel = "private-model"\n'
-                'api_key = "k-private-secret"\n', encoding="utf-8")
+            (Path(td) / ".sih" / "keys.toml").write_text(FIXTURE_KEYS, encoding="utf-8")
             doc = load_registry(root=Path(td))
-            r = resolve("fx-go", env={OFFLINE_ENV: "1"}, doc=doc)
-            ok = (r.source == "absent" and r.absent_reason == "端点未配置" and not r.base_url)
-            return ok, f"source={r.source} reason={r.absent_reason}"
+            r = resolve("fx-inline", env={OFFLINE_ENV: "1"}, doc=doc)
+            ok = (r.source == "sih-file" and r.base_url == "https://inline.example/v1"
+                  and not r.api_key and r.key_source == "absent"
+                  and r.absent_reason == "钥匙未配置")
+            return ok, f"source={r.source} reason={r.absent_reason} key_source={r.key_source}"
 
-    rec_try("缺席·隔离开关 SIH_EYE_OFFLINE=1 时 env 与私密层两级一律空", _offline_ok)
+    rec_try("缺席·隔离开关 SIH_EYE_OFFLINE=1 时 env 与钥匙件两级一律空", _offline_ok)
 
     def _legacy_map_ok() -> tuple[bool, str]:
         doc = load_registry()
@@ -1067,14 +1338,16 @@ enabled = true
               and legacy_source("legacy-law", doc=doc) == "legacy-law"
               and legacy_source("absent", doc=doc) == "unconfigured")
         if ok:
-            try:
-                legacy_source("policy-default", doc=doc)
-                return False, "旧 source 值 policy-default 仍认（闭集未收窄）"
-            except SeatsError:
-                return True, ""
+            for retired in ("policy-default", "local-file"):
+                try:
+                    legacy_source(retired, doc=doc)
+                    return False, f"旧 source 值 {retired} 仍认（闭集未收窄）"
+                except SeatsError:
+                    pass
+            return True, ""
         return False, "老词表映射不齐"
 
-    rec_try("兼容·source 老词表映射（录音面 endpoint_source 兼容，旧值 policy-default 已退）",
+    rec_try("兼容·source 老词表映射（录音面 endpoint_source 兼容，旧值 policy-default/local-file 已退）",
             _legacy_map_ok)
 
     def _unregistered_ok() -> tuple[bool, str]:
@@ -1164,12 +1437,11 @@ enabled = true
         "k-mock-secret" not in repr(res_ok) and "fp:" in repr(res_ok))
     p3e = probe(res_ok, transport=_mock_401_expired, doc=doc)
     rec("卫生·探活摘要不带钥匙子串", "k-mock-secret" not in p3e["detail"])
-    # list/probe 真跑输出断言（夹具册：钥匙来自夹具私密层）
+    # list/probe 真跑输出断言（夹具册：钥匙来自夹具钥匙件 .sih/keys.toml）
     with tempfile.TemporaryDirectory() as td:
         _fx_root(td, FIXTURE_REGISTRY)
-        (Path(td) / "fx-secret.local.toml").write_text(
-            '[llm]\nbase_url = "https://private.example/v1"\nmodel = "private-model"\n'
-            'api_key = "k-fixture-secret"\n', encoding="utf-8")
+        (Path(td) / ".sih" / "keys.toml").write_text(
+            '[seat.fx-inline]\napi_key = "k-fixture-secret"\n', encoding="utf-8")
         fdoc = load_registry(root=Path(td))
         leak = False
         for row in seat_rows(fdoc):
