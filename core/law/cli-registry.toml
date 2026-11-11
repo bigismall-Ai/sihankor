@@ -276,6 +276,6 @@ note = "守卫批一（RUL guard-law，待签）：--selftest 判例回放＋规
 [[cli]]
 name = "seats"
 path = "py/seats.py"
-usage = "席位册装载与统一解析器（seats）——模型接入仓配置面（.sih/seats.toml）＋凭据面（.sih/keys.toml）的执法面；法源只留薄政策 seat-policy。"
+usage = "席位册装载与统一解析器（seats）——模型接入的两件执法面（.sih/seats.toml 席位册＋.sih/keys.toml 接入件）；法源只留薄政策 seat-policy。"
 in_gates = false
-note = "席位配置批（RUL model-seats-law）＋2026-11-11 席位册搬家批＋同日钥匙件批：席位册搬进 .sih/（机器本地·不进 git）退为纯配置面，钥匙单立 .sih/keys.toml（凭据面·职责二分：席位册夹钥匙值／钥匙件夹端点模型一律装载拒；eye-secret 兼容道退役）；解析序两级 env→.sih/keys.toml（env 旧名与 legacy_env 照旧认）；list 全席位一表（绝不印钥匙值）／probe 逐席真探活（结果闭集：401 响应体 type 字段分类钥匙过期/无效）；探活不写账；--selftest 负例自证（职责二分四型／克隆态零席位／legacy 兼容道／闭集越集拒）；非独立门"
+note = "席位配置批（RUL model-seats-law）＋2026-11-11 席位册搬家批＋同日接入件批：接入件 .sih/keys.toml 升格为完整接入（一条＝一家：厂家/协议/端点/模型/钥匙五键齐，缺一即拒载；protocol 闭集从政策件读），席位册 .sih/seats.toml 退为纯派席（哪条接入干什么活；带 base_url/model/api_key/vendor/protocol 即越界拒载；access 引用不在接入件＝拒载）；解析序两级 env→接入件（env 旧名与 legacy_env 照旧认；回环端点不验钥匙）；来源词表 env/access-file/absent（老词表经 legacy_sources 映射兼容录音）；list 全席位一表（绝不印钥匙值）／probe 逐席真探活（结果闭集：401 响应体 type/code 字段分类钥匙过期/无效）；探活不写账；--selftest 负例自证（接入件缺键拒／席位越界拒／引用不存在接入条目拒／空钥匙如实缺席／回环空钥匙合法／克隆态零席位／闭集越集拒）；非独立门"

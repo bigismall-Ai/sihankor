@@ -1,35 +1,37 @@
-# 席位注册件立法（model-seats-law）（待签）
+# 席位注册件立法（待签）
 
 本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
 
 ## 一、判定
 
-- 钥匙单立家门：凭据面 .sih/keys.toml（只有钥匙值，段形 [seat.<名>] api_key）；席位册 .sih/seats.toml 退为纯配置面（名／类别／模型／端点／角色／钥匙引用——auth_env 与 legacy_env 只存变量名不存值）。用户 2026-11-11 原话意旨：「钥匙的文件要单独一个放钥匙的地方」。
-- 职责二分立为对称校验（装载拒，fail-closed）：钥匙值出现在席位册＝拒（禁带字段闭集 registry_forbidden_fields）；端点／模型出现在钥匙件＝拒（段内只许 api_key 键）。两面各管一面，越界即拒——不靠自觉靠闸。
-- eye-secret 兼容道退役：用户 2026-11-11 原话「eye-secret 要退役」。local_file/section 私密层整级拆除——openai 席位带 local_file/section 即装载拒；文件退役后不在场，概念亦不再读。local-runner 席位的模型件路径声明（files/local_file）照旧保留——那是模型件不是钥匙，不在钥匙面。
-- 解析序改两级：钥匙面 env（SIH_SEAT_<名>_API_KEY 新名约定 → 席位 auth_env 钥匙引用 → 各席 legacy_env 旧名，照旧向后兼容）→ .sih/keys.toml [seat.<名>] api_key；两级皆空＝如实「钥匙未配置」（端点在场时），不静默。
-- 端点/模型面另走：env（SIH_SEAT_<名>_BASE_URL/_MODEL 与各席 legacy_env 旧名）→ 席位册配置面（.sih/seats.toml 或兼容道 legacy 册的 base_url/model）；一级内 base+model 齐才算成（不混源——env 缺一半即整级回落配置面）。
-- 来源分两张闭集：source＝端点来源（env／sih-file／legacy-law／absent）；key_source＝钥匙来源（env／keys-file／absent）——钥匙不再与端点同源，分开记才不骗人。老录音面词表退 local-file 与 policy-default（历史录音原样留存不回溯）。
-- 兼容道保留：册子缺席而 legacy core/law/model-seats.toml 在场时读旧册（source=legacy-law，list 带一行弃用提示）；旧册若夹带钥匙值同样装载拒——职责二分两面同律，不给旧册开后门。
-- 守卫路径级清单同步：.sih/keys.toml ＋ .sih/seats.toml ＋ 各席模型件路径声明（local-runner 专用）＋ 兼容道 legacy 册（如在）；eye-secret 从清单消失——文件退役后不在场，规则不声明已不存在的东西。
-- 词册 model-seat 词条 definition 微调一句（钥匙住 .sih/keys.toml），anchor 不动。
-- 两份件皆 gitignored（.sih/ 已盖 .sih/keys.toml）——git 内零钥匙值；测试用夹具件用完删净。
+- 接入件升格为完整接入：.sih/keys.toml 一条＝一家接入——vendor（厂家）／protocol（协议）／base_url（端点）／model（模型）／api_key（钥匙）五键齐。用户 2026-11-11 原话意旨：「你就一个 apikey 啊，厂家、端点、模型、协议都不写的吗？」——钥匙与接入身份本属一体，上批切分过头了。
+- 席位册退为纯派席：.sih/seats.toml 只说哪条接入干什么活（access 引用＋roles＋enabled）＋钥匙引用（auth_env／legacy_env 只存变量名不存值）；端点／模型／厂家／协议一律不装。local-runner 席位形态不动（自带 model 与 files——那是模型件不是钥匙）。
+- 两条结构校验立为铁律（装载拒，fail-closed）：①接入条目五键缺一＝拒载（api_key 值可空＝如实缺席）；②openai 席位带 base_url／model／api_key／vendor／protocol 任一＝越界拒载。protocol 闭集从政策件读，越闭集即拒。
+- access 引用须落在接入件：席位自报的接入条目名不在接入件在册＝拒载（条目不在接入件＝拒载，不猜不代填）；席位册在场而接入件整件不在场＝同拒。克隆态（席位册不在场）仍＝零席位＝如实缺席，工具照跑。
+- 解析序仍两级：env（SIH_SEAT_<名>_BASE_URL/_MODEL/_API_KEY 新名约定 → 席位 auth_env 钥匙引用 → 各席 legacy_env 旧名，照旧向后兼容）→ 接入件 .sih/keys.toml 里该席位 access 所指的那条接入；端点面一级内 base+model 齐才算成（不混源——env 缺一半即整级回落接入件）。
+- 来源词表改两级：source＝端点来源（env／access-file／absent）；key_source＝钥匙来源（env／access-file／absent）——两级相同但分开记才不骗人。老录音面词表退 sih-file／keys-file／legacy-law（access-file 在录音面仍记作 sih-file，兼容不断）。
+- 回环端点不验钥匙：接入件 api_key 留空且端点主机在回环闭集内＝合法（不作缺席，照常探活）；非回环端点空钥匙＝结构合法但如实报「钥匙未配置」（探活面可见），不静默。
+- 旧册 core/law/model-seats.toml 兼容道随之退役：新两件模型下旧形状（席位内联端点/模型）不再合法（内联端点已归接入件），继续读它就要么造假要么另立来源词——退役；其落点仍留在政策件：旧册可能含私货，守卫路径级规则仍须挡其路径；迁移未完时 list 出一行退役提示。
+- 守卫路径级清单不变：.sih/keys.toml ＋ .sih/seats.toml ＋ 各席模型件路径声明（local-runner 专用）＋ 旧册落点（如在）——两面核心段逐字节相同。
+- 词册 model-seat 词条 definition 微调一句（接入住 .sih/keys.toml〔钥匙+身份一体〕，席位册只派席），anchor 不动。
+- 两份件皆 gitignored（.sih/ 已盖 .sih/keys.toml）——git 内零钥匙值零私货端点；测试用夹具件用完删净。
 
 ## 二、实测
 
-- 考题先写后码：钥匙件批新考题九例先跑红（py/seats.py --selftest 30/38——八条新例红：load_keys 未定义 NameError、SeatResolution 无 key_source 属性、席位册夹带 api_key 未拒、私密层声明未拒），实现落地后转绿（37/37 绿）。闸可杀，不自证。
-- 负例实跑四型：①席位册夹带 api_key → 装载拒；②钥匙件夹带 base_url → 装载拒（对称校验）；③造 eye-secret.local.toml 在场 → 不被读（钥匙面照实，钥匙值不取）；④钥匙件缺席 → 如实报「钥匙未配置」（key_source=absent，不静默）。
-- seats --selftest 覆盖：职责二分三型、钥匙件命中（key_source=keys-file）、env 压过钥匙件、auth_env 钥匙引用、端点面整级回落不混源、legacy 兼容道（source=legacy-law＋弃用提示）、坏册必拒、探活四型分类、secret 卫生三型（repr 与 JSON 面均无钥匙子串）。
-- guard --selftest 判例 53 条逐条对表（新增判例 sec-seatpath-keys-pos：出网参数出现 .sih/keys.toml 路径级命中——新凭据路径有案可考）；词典锁表随判例改动重铸（--relock --force，self_proof 6a9a02e7c1d6b6be）。两面核心段逐字节相同（runtime/tests/test_guard_parity.py 对表盯住）。
-- runtime 全套 unittest 全绿（935 项，skipped=4）：新增薄政策两面落点与职责二分闭集声明对表、夹具席位册纯配置面断言（席位行带钥匙值字段即违）；两面 seat_local_paths 同源对表。
+- 考题先写后码：接入件批新考题先写后跑红（py/seats.py --selftest 15/35——二十条红：load_access 未定义 NameError、席位册缺 model 拒载、词表仍是旧两级、access-file 越闭集；runtime 对表 937 项 1 错——新落点断言键缺），判据与执法面落地后转绿（35/35 绿；runtime 937 项全绿，skipped=4）。闸可杀，不自证。
+- 负例实跑四型：①接入条目缺 model 键 → 装载拒（五键缺一即拒，含 vendor/protocol/base_url/api_key 四型）；②席位册带 base_url → 装载拒（越界，model/vendor/protocol 同型）；③席位引用不存在接入条目 → 装载拒（fail-closed）；④空钥匙非回环端点 → 结构合法但探活报「钥匙未配置」（回环端点空钥匙则合法且探活 alive）。
+- seats --selftest 覆盖：接入件五键齐装载、protocol 越闭集拒、旧 [seat.<名>] 段形拒、席位越界四型拒、引用不存在接入条目拒、席位→接入条目→合成命中、env 压接入件、auth_env 与 legacy_env 旧名认、端点面整级回落、空钥匙如实缺席、回环空钥匙合法、端点空串报端点未配置、词表新两级、老词表映射、隔离开关、克隆态零席位、坏册必拒、篡改负例、探活四型分类、secret 卫生（repr 与探活与 list 面均无钥匙子串）。
+- guard --selftest 判例 53 条逐条对表；词典锁表未动（判例与规则未改）；两面核心段逐字节相同（runtime/tests/test_guard_parity.py 对表盯住）。
+- runtime 全套 unittest 全绿（937 项，skipped=4）：薄政策两件落点与职责闭集声明对表、夹具席位册纯派席断言（席位行带端点/模型/钥匙/厂家/协议即违）、夹具接入件五键齐断言、席位引用不在接入件必红、地址两本账对表改比接入件。
 - gates 23/23 绿；AGENTS.md 随 law 清单重渲——重渲笔在最终提交之后补一笔（铁律六：不许省）。
 
 ## 三、限度
 
-- 本机真迁移不在本批范围：由主编排在主检出做（把现役端点/模型写进 .sih/seats.toml、钥匙写进 .sih/keys.toml、删 eye-secret.local.toml 原件）；本批只立法源面与执法面，不碰盘上真私货。
-- 退役后本机现役 .sih/seats.toml 里若仍带 local_file/section 声明或内联钥匙，装载即拒（fail-closed 如实报）——须由主编排同步清理后方可照常供电。
-- 兼容道只保读不保写：旧册如在仍读（旧包按其签发时口径验），但夹带钥匙值即拒；迁移完成后请删旧册。
-- 圆桌席位发现执法面尚未落码：roundtable-policy [seat_discovery] 的旧解析序记述未在本批改动（其修订链另走裁定，不在本件授权范围）。
+- 本机真迁移不在本批范围：由主编排在主检出做（把现役端点/模型/厂家/协议写进 .sih/keys.toml 的接入条目，席位册改成纯派席指向那些条目）；本批只立法源面与执法面，不碰盘上真私货。
+- 迁移前本机现役 .sih/seats.toml 仍是旧形状（内联端点/模型）→ 装载即拒（fail-closed 如实报）——须由主编排同步改写后方可照常供电；旧册 core/law/model-seats.toml 如在则不再被读，list 会出一行退役提示。
+- 席位的 name 与 kind 两字段保留：name 是派席身份（角色缺省席、providers 对表、env 覆盖名都按名寻址），kind 区分 openai 席位与 local-runner 席位（local-runner 自带 model 与模型件路径，形态不动）。
+- sources 的第二级 access-file 兼作「本地件级」：接入条目与 local-runner 的模型件声明都属本地件（不来自 env）——词表按工单固定为 env/access-file/absent 三值，不另立第四值。
+- 圆桌席位发现执法面尚未落码：roundtable-policy [seat_discovery] 的旧解析序记述未在本批改动（其修订链另走裁定，不在本件授权范围）；其 legacy_registry 指针亦未动（主检出迁移后另行处置）。
 - 签核待人做：本件为待签态，签发前为草稿；本批提交走 --no-verify（无已签核包）。
 
-来源：钥匙件批工单（分支 law/keys-home，2026-11-11）——用户原话「钥匙的文件要单独一个放钥匙的地方」「eye-secret 要退役」。授权链：人签裁定（待签）→ core/law/seat-policy.toml（薄政策）→ py/seats.py（装载即验＋统一解析＋探活）＋py/chat_proposer.py＋py/eyes/llm.py＋py/guard.py／runtime/sihruntime/guard.py 按其求值。
+来源：模型接入件批工单（分支 law/access-file，2026-11-11）——用户原话「你就一个 apikey 啊，厂家、端点、模型、协议都不写的吗？」。授权链：人签裁定（待签）→ core/law/seat-policy.toml（薄政策）→ py/seats.py（装载即验＋统一解析＋探活）＋py/chat_proposer.py＋py/eyes/llm.py＋py/guard.py／runtime/sihruntime/guard.py 按其求值。

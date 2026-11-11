@@ -3761,15 +3761,15 @@ def selftest() -> int:
         else:
             _os.environ["SIH_EYE_OFFLINE"] = _offline_prev
 
-    # 18b) 席位面（席位配置批，RUL model-seats-law；同日搬家批：席位册搬进 .sih/seats.toml
-    #   仓配置面·机器本地·不进 git，法源只留薄政策 core/law/seat-policy.toml）：chat 四席底座
-    #   经席位册统一解析（chat_proposer.resolve_endpoint → seats.resolve；旧 env 名经席位
-    #   legacy_env 继续认）。
+    # 18b) 席位面（模型接入件批，RUL model-seats-law；同日搬家批：席位册搬进 .sih/seats.toml
+    #   机器本地·不进 git；同日接入件批：接入件升格为完整接入 .sih/keys.toml，席位册退为
+    #   纯派席）：chat 四席底座经席位册统一解析（chat_proposer.resolve_endpoint → seats.resolve；
+    #   旧 env 名经席位 legacy_env 继续认）。
     import seats as _seats
     _seats_doc = _seats.load_registry()
     if _seats_doc.get("_clone"):
-        # 克隆态：册子与兼容道皆不在场＝零席位＝如实缺席——工具照跑（剧本兜底），不瘫工具
-        rec("席位·克隆态零席位如实缺席（册子不在场＝端点未配置，工具照跑）",
+        # 克隆态：席位册不在场＝零席位＝如实缺席——工具照跑（剧本兜底），不瘫工具
+        rec("席位·克隆态零席位如实缺席（席位册不在场＝端点未配置，工具照跑）",
             _seats.seat_rows(_seats_doc) == [] and _seats_doc.get("_path") is None)
         rec("席位·克隆态端点解析照跑（resolve_endpoint 如实返空，不瘫工具）",
             cw.cp.resolve_endpoint() == ("", "", "", "unconfigured"))
@@ -3777,19 +3777,26 @@ def selftest() -> int:
         rec("席位·本机席位册装载即验过（册子住 .sih/，指纹前缀照薄政策声明）",
             _seats_doc["_version"].startswith(
                 _seats.load_policy()["schema"]["registry_fingerprint_prefix"]))
-    # 夹具册子段：真册子已搬进 .sih/（机器本地），断言不挂盘面——夹具自造册子（临时目录）
+    # 夹具册子段：真册子已搬进 .sih/（机器本地），断言不挂盘面——夹具自造册子＋接入件
+    #   （临时目录；接入件＝一条完整接入：厂家/协议/端点/模型/钥匙）
     _FX_REG = """[defaults]
 seat_of_role = { chat-decomposer = "fx-go", chat-router = "fx-go", chat-answerer = "fx-go", chat-worker = "fx-go", "eye-llm" = "fx-go" }
 
 [[seat]]
 name = "fx-go"
 kind = "openai-compatible"
-model = "seat-fx-model"
-base_url = ""
+access = "fx-cloud"
 auth_env = "FX_GO_KEY"
 roles = ["chat-decomposer", "chat-router", "chat-answerer", "chat-worker", "eye-llm"]
 enabled = true
 legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }
+"""
+    _FX_ACCESS = """[fx-cloud]
+vendor = "FxCloud"
+protocol = "openai-compatible"
+base_url = ""
+model = "seat-fx-model"
+api_key = ""
 """
     _prev_se = {k: _os.environ.get(k) for k in
                 ("SIH_EYE_OFFLINE", "SIH_BASE_URL", "SIH_MODEL", "SIH_API_KEY")}
@@ -3803,6 +3810,7 @@ legacy_env = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_AP
             _fx = Path(td) / ".sih" / "seats.toml"
             _fx.parent.mkdir(parents=True, exist_ok=True)
             _fx.write_text(_FX_REG, encoding="utf-8")
+            (Path(td) / ".sih" / "keys.toml").write_text(_FX_ACCESS, encoding="utf-8")
             _fdoc = _seats.load_registry(root=Path(td))
             rec("席位·角色缺省席可解（chat 四席与 eye-llm 同席）",
                 _seats.default_seat("chat-decomposer", doc=_fdoc)

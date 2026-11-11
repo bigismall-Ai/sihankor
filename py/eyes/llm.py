@@ -64,12 +64,12 @@ class LlmJudge:
             policy = load_policy()
         self.llm = policy["llm"]
         # 端点来源（席位配置批 2026-11-11 起，RUL model-seats-law；同日搬家批：席位册搬进
-        # .sih/seats.toml 仓配置面，法源只留薄政策 seat-policy.toml；同日钥匙件批：钥匙
-        # 单立 .sih/keys.toml 凭据面，旧私密层兼容道退役）：经席位册统一解析
-        # （py/seats.py——eye-llm 角色缺省席由册子 [defaults].seat_of_role 指派：env 旧名
-        # SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、env 压过配置面、
-        # 钥匙取自 .sih/keys.toml——行为等价，一处配置两家共用口径不变；source 老词表
-        # 映射兼容录音面）。
+        # .sih/seats.toml 机器本地·不进 git，法源只留薄政策 seat-policy.toml；同日接入件批：
+        # 接入件 .sih/keys.toml 升格为完整接入——一条＝一家：厂家/协议/端点/模型/钥匙）：
+        # 经席位册统一解析（py/seats.py——eye-llm 角色缺省席由册子 [defaults].seat_of_role
+        # 指派：env 旧名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经席位 legacy_env 继续认、env
+        # 压过接入件、端点/模型/钥匙取自接入件那条接入——行为等价，一处配置两家共用口径
+        # 不变；source 老词表映射兼容录音面）。
         import seats as _seats
         self.api_key = ""
         if transport is not None:
