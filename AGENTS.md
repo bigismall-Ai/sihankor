@@ -99,7 +99,7 @@
 - chat-fill-runner 填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{"prompt": str, "max_tokens": int}）→ stdout 逐行回 JSON（{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。
 - chat-judge-runner 判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {"argmaxes": [int, ...]}＝c7x5 三类头；gate → {"logits": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。
 - guard 守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。
-- seats 席位册装载与统一解析器（seats）——模型接入仓配置面（.sih/seats.toml）的执法面；法源只留薄政策 seat-policy。
+- seats 席位册装载与统一解析器（seats）——模型接入仓配置面（.sih/seats.toml）＋凭据面（.sih/keys.toml）的执法面；法源只留薄政策 seat-policy。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 
 ## 克隆者须知
