@@ -337,8 +337,18 @@ TOOL_SCHEMAS = {
         },
     },
     "task_done": {
+        # 真跑修复批二（live2 phase2 现场，2026-11-11）：模型把 validation 写成人读叙述
+        # [{"cmd","result"}] 被 AGT-03 拒且看不懂拒因——判法不动，说明里给足形状与正反例。
         "description": "收尾闸：交付物已 present 且未再改动，validation 逐条对上真实验证事件，"
-                       "当前步骤的门已 pass。全满足才收工。",
+                       "当前步骤的门已 pass。全满足才收工。"
+                       "validation 必须逐项给验证事件的摘要值 out_hash（run_tests／shell／"
+                       "background_job 的返回与账本摘要里看得见的那个 sha），"
+                       "或 {label, out_hash}——不许给人读叙述。"
+                       '正例："validation": ["a1b2c3d4e5f60718"] 或 '
+                       '"validation": [{"label": "pytest", "out_hash": "a1b2c3d4e5f60718"}]。'
+                       '反例（必拒）："validation": [{"cmd": "python -m pytest ...", '
+                       '"result": "3 passed"}]——cmd／result 是人读叙述，没有 out_hash '
+                       "对不上账，AGT-03 拒。",
         "parameters": {
             "type": "object",
             "properties": {
@@ -346,6 +356,14 @@ TOOL_SCHEMAS = {
                 "validation": {
                     "oneOf": [
                         {"type": "array", "items": {"type": "string"}},
+                        {"type": "array", "items": {
+                            "type": "object",
+                            "properties": {
+                                "label": {"type": "string"},
+                                "out_hash": {"type": "string"},
+                            },
+                            "required": ["out_hash"],
+                        }},
                         {"type": "object", "additionalProperties": {"type": "string"}},
                     ],
                 },

@@ -53,8 +53,9 @@
     POST /api/modules    {"project_id","name"} → 建模块（不建会话——首次选中才绑）
     POST /api/select     {"module_id"} → 选模块（未绑会话即建会话记回 json）
     POST /api/input      {"module_id","text"} → 意图/自由问（engine.submit_text 走账）
-    POST /api/anchor     {"module_id","op":"toggle|edit|delete|add|rescue","id","text"} → 走账
-                         （rescue＝已否剔除翻案：灰条带〔救回〕→ anchor.rescued 落账入列）
+    POST /api/anchor     {"module_id","op":"toggle|edit|delete|add|rescue","id","text","target"?}
+                         → 走账（rescue＝已否剔除/扣留翻案：灰条带〔救回〕→ anchor.rescued
+                         落账入列（落点从扣留记录原样带回）；edit 带 target＝一并改落点）
     POST /api/plan       {"module_id","action":"plan|confirm|reject"} → 执行选中／
                          确认开工／打回重挑（confirm 受全局单飞约束：别的模块在跑即拒）
     POST /api/escalate   {"module_id","answer":"y|n|q"} → 退人卡答＋踢续跑
@@ -996,8 +997,11 @@ class Handler(BaseHTTPRequestHandler):
             if msg == "" and ce.ui_state(rt.sess.snapshot()) in ("staged", "running"):
                 rt.wake.set()                  # auto 档意图全自主衔接：确认面已自动落账，踢循环
         elif path == "/api/anchor":
+            kw = {}                                     # target 可选（live2 修复批一：
+            if "target" in req:                         # 编辑面可改落点；不带则只改句子）
+                kw["target"] = str(req.get("target", ""))
             msg = host.op(eng.anchor_op, str(req.get("op", "")),
-                          str(req.get("id", "")), str(req.get("text", "")))
+                          str(req.get("id", "")), str(req.get("text", "")), **kw)
         elif path == "/api/plan":
             action = str(req.get("action", ""))
             if action == "plan":
@@ -1487,15 +1491,23 @@ def selftest() -> int:
             return True
 
     CLOCK = 1790000000.0                          # 确定性桩：钟固定
+    # 真跑修复批一（live2）顺修：自测全局隔离意图事件账——引擎流会写假设侧账，
+    # 不许碰真件 core/law/intent-events.ndjson（照 chat_entry.selftest 同式隔离）。
+    import os as _os
+    _ie_tmp = tempfile.TemporaryDirectory()
+    _prev_ie_global = _os.environ.get("SIH_INTENT_EVENTS")
+    _os.environ["SIH_INTENT_EVENTS"] = str(Path(_ie_tmp.name) / "intent-events.ndjson")
 
-    # 1) TUI 82 项等量迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿；
+    # 1) TUI 迁绿（引擎抽取不破原面——chat_entry --selftest 原样全绿；
     #    本地四件套批 74→80：deep 席两跳回退/双席位/质检闸/参数面扩项；
-    #    判官独立批 80→82：deep 席判官在场 llm-solo／缺席 heuristic 带原因）
+    #    判官独立批 80→82：deep 席判官在场 llm-solo／缺席 heuristic 带原因；
+    #    后续批面 82→101；真跑修复批一 101→105：救回落点四检；
+    #    真跑修复批三 105→109：三席守卫四检）
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 82 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 82 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 109 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 109 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
@@ -2031,6 +2043,13 @@ def selftest() -> int:
             rec("重放·重启宿主按管理面恢复（项目/模块/选中模块历史从账投影回来）", okR)
         finally:
             srv2.server_close()
+
+    # 还原全局意图事件账隔离（进程将退，守卫不漏面）
+    if _prev_ie_global is None:
+        _os.environ.pop("SIH_INTENT_EVENTS", None)
+    else:
+        _os.environ["SIH_INTENT_EVENTS"] = _prev_ie_global
+    _ie_tmp.cleanup()
 
     failed = [n for n, ok, _ in results if not ok]
     for name, ok, detail in results:

@@ -53,7 +53,9 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # `blocks`（老路径），body 哈希仍逐字节不变，只有判据面指纹换版。
 # B4（2026-11-10）：`render_policy` 加 intent-tree 一行（树 → user_prefix）；固定请求
 # 不只不带 blocks，也没有树，body 哈希仍逐字节不变，只有判据面指纹换版。
-GOLDEN_RENDERER_VERSION = "7a13c3fd96b082d8"
+# 真跑修复批二（live2 phase2 现场，2026-11-13）：task_done 说明书补 validation 形状
+# 正反例（判法不动）；固定请求不含 task_done，body 哈希仍逐字节不变，只有指纹换版。
+GOLDEN_RENDERER_VERSION = "a6f59562f61f9e06"
 
 FIXED_REQUEST = {
     "agent": "writer",

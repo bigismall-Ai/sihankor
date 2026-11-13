@@ -76,7 +76,7 @@
       "file_sha16": "8703de0d3ef92a86"
     },
     "guard-secrets": {
-      "file_sha16": "85042508488d83da",
+      "file_sha16": "6475a50cdb1ccf93",
       "rules": {
         "bearer-token": "ddebf212a852d0ce",
         "live-seat-key": "25ccfca080fa376c",
@@ -88,5 +88,5 @@
     }
   },
   "schema": "guard-lexicon-lock@1",
-  "self_proof": "ba5e6ce6528368df"
+  "self_proof": "00426ee8c2329c1a"
 }

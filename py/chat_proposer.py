@@ -34,9 +34,11 @@ py/eyes/llm.py 现仍是 urllib 面，不抄）。
 （文件名＝响应哈希；query_hash＋raw 双料哈希——同响应异查询不撞档、同查询异响应必分档），
 可回放可审计（verify_recording 查录音在场＋指纹自洽）。
 
-缺席闭集 ProposerAbsent：端点未配置／端点不可达／端点报错／预算上限／响应不合形——
-解析失败/越形＝该次缺席如实记（不重试到好看）；缺席后由 chat_entry 的提案席回退剧本
-演员并如实记一行「提案员缺席原因」进流（probe 不瘫精神）。
+缺席闭集 ProposerAbsent：端点未配置／端点不可达／端点报错／预算上限／响应不合形／
+守卫拒载（守卫批一出网闸：词典漂了＝不出网；真跑修复批三补进闭集——此前 _guard_payload
+带细节串越闭集抛 ProposerError，缺席面走不到回退）——解析失败/越形＝该次缺席如实记
+（不重试到好看）；缺席后由 chat_entry 的提案席回退剧本演员并如实记一行「提案员缺席原因」
+进流（probe 不瘫精神）。
 """
 from __future__ import annotations
 
@@ -53,7 +55,7 @@ POLICY_PATH = ROOT / "core" / "law" / "eye-policy.toml"
 RECORDINGS_DIR = ROOT / "generated" / "model" / "proposal-recordings"
 SESSION_HEADER = "chat-proposer"
 
-ABSENT_REASONS = ("端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形")
+ABSENT_REASONS = ("端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形", "守卫拒载")
 SELF_REPORT_KINDS = ("proof", "check", "trace", "stat")   # ANC-08 四值；proof/check 自报不认→降档
 
 
@@ -331,13 +333,14 @@ class LlmProposer:
         """出网内容闸（py 面同式守卫）：出站体里的秘密**就地改写**后再出网。
 
         改写语义与 runtime 网关同式（同一本词典、同一张锁表）；原件留本地，
-        出网的只有占位符。守卫拒载（词典漂了）＝不出网（fail-closed）。
+        出网的只有占位符。守卫拒载（词典漂了）＝不出网（fail-closed）；缺席理由
+        「守卫拒载」进闭集（真跑修复批三补），细节串在 cause 链上不进闭集。
         """
         import guard as guardmod
         try:
             g = guardmod.load(live_keys=guardmod.live_keys_from_seats())
         except guardmod.GuardError as exc:
-            raise ProposerAbsent(f"守卫拒载（词典漂了＝不出网）：{exc}") from None
+            raise ProposerAbsent("守卫拒载") from exc
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         hits = g.scan("chat_proposer.payload", text)
         if not hits:

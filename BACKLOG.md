@@ -99,6 +99,12 @@
 - [x] 符号闸只查名字在不在，不查元数与种类：`M(h,task)`（论域记号当二元函数）、`I = …`（论域记号被重定义）曾能溜过。已补：元数对表、元语言记号禁止调用、定义目标禁撞论域记号。
 - [x] 干跑与写回面脱节：`INT` 前缀干跑 PASS、`--write` 才崩。已补：前缀归宿前移进检查面（BOOK 无此本即拦）。
 
+## 真跑修复批候办（live2 现场三发现，2026-11-13 记；修法已落见 law/live-fix 批）
+
+- [ ] ft10dv2 质检闸「函数＋测试」型压线误拦面：判据只看子命题 vs 本命题复述对，不知道另一半（补测试锚点）已被兄弟锚点覆盖——「加函数＋补测试」意图的函数锚被压线判 same 扣留（现场读数：logit 1.2715〔phase1〕／1.4639〔phase1b〕vs t_hi 1.2304，都在阈上一线）。救回道已通（live2 修复批一：扣留记录带落点、救回原样带回），误拦本身候裁：(a) pair-aware 判据（候选批整体过闸、兄弟锚点互证不复述）；(b) 阈值校准（t_hi 上调需重算判例面）。两路都动判据＝须走裁定。
+- [ ] 上下文压缩面候立项：live2 phase2 真跑 39 轮、平均每轮 prompt 约 1.2 万 token 无任何压缩（历史工具结果全文回灌），80 万 token 预算耗尽＝终因——task_done 被 AGT-03 拒一次后已无预算重交（修复批二把形状示例写进工具说明降低再犯率，压缩面本身未动）。候：history 工具结果指针化（超限转 artifact 指针卡）＋每轮装配预算上限，批 44 的投递时现算先例可复用。
+- [ ] exec.audited A1 红字两条（live2 phase2 现场）：`A1 缺字段／类型不对：read_file.effect`＋`分母判不了（无 effect 自述且无冻结表）：read_file`——疑与非默认 engine-root 路径有关（live2 跑在 generated/live2/phase2/engine-root，冻结表/effect 自述的解析落点可能按默认根找）。候：exec_audit 的表解析按会话 engine-root 现读＋负例（非默认根下 read_file 面判得出分母）。
+
 ## 清账记录
 
 - 2026-10-24 eye 批（RUL eye-socket，两笔落地）：眼睛插座立制——第一笔 `py/eyes/`（统一接口 nominate(query, corpus)→[{fid,score,why}]＋角色二分：定排者恰一只必须确定性〔非确定注册即加载拒〕、提名者 0..N 允许锚定）＋三眼首装（eye-ngram＝L5 v1 原班迁入行为不变〔自检带榜与旧口径直算逐字节同回归件〕、eye-scripted-judge＝剧本演员规则住 fixtures/scripted-rules.toml、eye-llm-judge＝openai-compatible 借眼提名录音入账）＋配置件 core/law/eye-policy.toml（指纹＝全文哈希、修订链同 signoff-policy、与 [neighbors] 同数双对表不同数即拒载）＋probe 改造（热集＝定排者前 k ∪ 提名追加、--eye 换眼、眼睛清单记缺席）；第二笔冻结考题组 frozen-set.toml 四题每批全跑＋红线六适配（缺 eyes 清单红、清单缺在役眼红、确定眼现场重算对表、anchored 读录音对表）＋裁定 eye-socket.md。验收两硬标准：AGT-13 逼出 EVI-03 进必处置清单（EVI-03 不在 n-gram 前十，由 eye-scripted-judge 追加提名钉进热集，缺其处置即拒签）、AGT-14 仍被 n-gram 榜首命中（CTX-10 0.7859）。LLM 眼端点不可达全程如实缺席（录音面留四份 fixture 夹具证）。signoff-policy 零改动（存量 26 包 26 签零追改）；铁鸟/真机账随 device-plates 哈希换绑重渲（偏差 0）；公式公理零改动零指纹漂移（replay 111/111）。新留候办＝LLM 真跑记录音、剧本规则扩员、cheap 档未用（上方三条）。

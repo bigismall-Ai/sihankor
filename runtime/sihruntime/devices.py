@@ -303,7 +303,11 @@ PLATES: dict[str, dict] = {
         "sig": "(summary, validation?) → 收尾判定",
         "spec": "收尾闸：本会话至少一次成功 present、交付物此刻仍在且 sha 未变、"
                 "validation 逐条对上账本里真跑过的 run_tests／shell／background_job 输出、"
-                "当前步骤挂了 gate 时该门已判 pass。全满足才落 task.done 并让会话完成。",
+                "当前步骤挂了 gate 时该门已判 pass。全满足才落 task.done 并让会话完成。"
+                "validation 必须逐项给验证事件摘要 out_hash（或 {label, out_hash}），"
+                "人读叙述不收——正例 [\"a1b2c3d4e5f60718\"] 或 "
+                "[{\"label\": \"pytest\", \"out_hash\": \"a1b2c3d4e5f60718\"}]；"
+                "[{\"cmd\", \"result\"}] 叙述形必拒（AGT-03）。",
         "effect": False, "risk": "auto", "timeout": 10,
         "session": True,
     },
@@ -3733,9 +3737,21 @@ def _declared_required_artifacts(ledger) -> list[dict]:
 
 
 def task_done_notice(missing: list[str], reasons: list[str]) -> str:
-    """收尾拒收的提示文本（`task_done` 落账与引擎投递共用同一口径）。"""
-    return (f"【MOD-06 交付】task_done 被拒：{'；'.join(reasons)}。"
+    """收尾拒收的提示文本（`task_done` 落账与引擎投递共用同一口径）。
+
+    真跑修复批二（live2 phase2 现场）：validation 形状拒的提示要带可照抄的正例——
+    拒因一句话（「应为 out_hash 或 {label, out_hash}」）模型看不懂正是现场病根；
+    其它缺项保持原样（不夹带）。判定逻辑不动，只补提示。
+    """
+    text = (f"【MOD-06 交付】task_done 被拒：{'；'.join(reasons)}。"
             f"缺：{'、'.join(missing)}。补齐后再调用 task_done。")
+    if any(str(m).startswith("validation:") for m in missing):
+        text += (' validation 形状：逐项给验证事件的 out_hash（如 '
+                 '["a1b2c3d4e5f60718"] 或 [{"label": "pytest", '
+                 '"out_hash": "a1b2c3d4e5f60718"}]，值取 run_tests／shell／'
+                 'background_job 返回里的 sha）；[{"cmd": ..., "result": ...}] '
+                 "人读叙述不收。")
+    return text
 
 
 def _task_done_reject(ledger, actor: str, step: str,

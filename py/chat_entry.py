@@ -14,7 +14,7 @@ env SIH_CHAT_* → 暗格 eye-onnx.local.toml [chat-models] → 参数件 chat-m
         # schema ui-session@3，兼容重放 ui-session@1/@2 老账）；流＝该账的投影：渲染器只读账
         # 重放出全流，同账必出同流字节；断线重开＝重放＋续跑（未毕任务自动续）。
         # --decomposer 拆解源：scripted＝剧本演员（缺省，保测试稳定）；llm＝LLM 真拆解
-        # （拆解检出接线批——LlmDecomposer 照 chat_proposer 底座：缺席闭集五值/录音面/
+        # （拆解检出接线批——LlmDecomposer 照 chat_proposer 底座：缺席闭集六值〔含守卫拒载〕/录音面/
         # 与干活人共用会话预算；缺席回退剧本演员顶位＋一行如实记）；deep＝FT-9A 填卡器
         # 本地真拆解（本地四件套批——真实 breakdown 卡 prompt 喂 E2E-V4 全绿填卡件，
         # 全程本地零 token 断网可用；缺席闭集映射本地件三值：解释器/模型件不在＝端点
@@ -64,7 +64,7 @@ py/chat_web.py 为 Web 宿主——同账同投影，TUI 流与 Web 页面出自
      边带前/后置机械契约照 ANC-02 形）；确认即起干活循环（y 之后不再逐步要人）
   ④ 自动抽上下文喂 LLM 干活（py/chat_worker.py：落点文件全文≤2000 行截断记档／无落点＝
      任务句＋同 τ 前序产出摘要＋任务句探针；干活调用＝LlmProposer 同款底座——三级解析、
-     缺席闭集五值、curl 传输、录音面 proposal-recordings/ 续用、预算自守）
+     缺席闭集六值〔含守卫拒载〕、curl 传输、录音面 proposal-recordings/ 续用、预算自守）
   ⑤ 治理默认对人不可见、只有闭集触发面才退人审阅（五触发见下）——自动收/自动退流里
      仅一行，全部判定进账（无声≠无痕）
 
@@ -330,8 +330,9 @@ CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 VCN = {"pass": "过", "fail": "败", "unknown": "不明"}
 KEY_HINT_TTY = "[y]收下 [n]退回 [q]隔离 [?]详情"      # @1 老卡渲染用（遗留面）
 KEY_HINT_FLAT = "按键 [y]收下 [n]退回 [q]隔离 [?]详情（Esc/回车跳过）"
-# 拆解席缺席闭集：席位未接线（3a 面，deep 席）＋五值照 proposer（llm 席＝LlmDecomposer 底座）
-DECOMPOSER_ABSENT = ("席位未接线", "端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形")
+# 拆解席缺席闭集：席位未接线（3a 面，deep 席）＋proposer 六值（真跑修复批三起含守卫拒载）
+DECOMPOSER_ABSENT = ("席位未接线", "端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形",
+                     "守卫拒载")
 DECOMPOSER_NAMES = ("scripted", "llm", "deep")
 DECOMPOSER_HEADER = "chat-decomposer"               # 拆解录音面 proposer 记名（proposal-recordings/）
 # 问句分流批：意图分流闭集（task|question）＋问答员录音面记名＋缺席兜底答（一行如实记）
@@ -1183,7 +1184,7 @@ def warm_fill(seat) -> None:
 # 拆解源可插拔（DecomposerSeat 接口；拆解检出接线批：llm 席＝LlmDecomposer 真件）
 # ─────────────────────────────────────────────────────────────────────────
 class DecomposerAbsent(Exception):
-    """拆解席缺席（闭集理由＝席位未接线＋五值照 proposer；越集即拒）——回退剧本演员顶位。"""
+    """拆解席缺席（闭集理由＝席位未接线＋proposer 六值〔含守卫拒载〕；越集即拒）——回退剧本演员顶位。"""
 
     def __init__(self, reason: str):
         if reason not in DECOMPOSER_ABSENT:
@@ -1243,11 +1244,45 @@ def decomposer_face(intent: str, history: list[dict], rejected: list[dict]) -> s
     return "\n".join(lines)
 
 
+def _guard_outbound(payload: dict, seat: str, recordings_dir: Path, absent) -> dict:
+    """出网内容闸（守卫批一 chat_proposer 同式接法；真跑修复批三接三席）：出站体里的
+    秘密**就地改写**成占位符后再出网——改写语义与 runtime 网关同式（同一本词典、同一张
+    锁表，扫描面 chat_entry.payload 住 guard-secrets.toml 数据件）；原件留本地，出网的
+    只有占位符。绊线记录照 runtime 侧 guard.blocked 语义（只规则号与长度档三格，**绝不
+    落原文与对象哈希**），py 面落点照 chat_proposer 先例＝录音账（proposal-recordings/）。
+    守卫拒载（词典漂了/未装载）＝不出网（fail-closed）——缺席闭集如实报（absent 传本席
+    缺席异常类，闭集六值照 proposer〔含守卫拒载〕）。"""
+    import guard as guardmod
+    try:
+        g = guardmod.load(live_keys=guardmod.live_keys_from_seats())
+    except guardmod.GuardError as exc:
+        raise absent("守卫拒载") from exc     # 闭集值；细节（哪本词典漂了）在 cause 链
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    hits = g.scan("chat_entry.payload", text)
+    if not hits:
+        return payload
+    redacted = g.redact(text, hits)
+    try:
+        out = json.loads(redacted)
+    except json.JSONDecodeError:
+        out = payload
+    else:
+        out = out if isinstance(out, dict) else payload
+    triples = [{"kind": "secret", "rule_id": str(h["rule_id"]),
+                "len_bucket": str(h["len_bucket"])} for h in hits]
+    trip = {"proposer": seat, "guard_hits": triples, "guard": True}
+    trip["response_hash"] = "rh:" + hashlib.sha256(
+        json.dumps(triples, ensure_ascii=False, sort_keys=True)
+        .encode("utf-8")).hexdigest()[:16]      # 三格元数据的哈希（非秘密派生）
+    cw.cp.write_recording(trip, recordings_dir)
+    return out
+
+
 class LlmDecomposer:
     """拆解席·LLM（chat_proposer 同款底座照抄：端点三级解析→共享预算→curl→解析→录音）。
     意图句＋持久面（历史锚点清单＋已否案清单）喂 LLM，先判 intent_kind（闭集 task|question
     ——问句分流批），task 才产子命题列表 JSON（每条：一句话＋落点可选＋τ 猜测
-    code/config/doc/test）。越形＝整次缺席（缺席闭集五值照 proposer——intent_kind 越闭集、
+    code/config/doc/test）。越形＝整次缺席（缺席闭集六值照 proposer——intent_kind 越闭集、
     或任一子命题缺一句话或 τ 越四值闭集，整次作废不降级收残）；SIH_EYE_OFFLINE=1＝缺席
     「端点未配置」；录音面 proposal-recordings/ 续用（proposer=chat-decomposer）；
     预算自守＝与干活人共用会话预算（SessionBudget——拆解烧钱也吃同一份上限）。
@@ -1294,12 +1329,14 @@ class LlmDecomposer:
                 {"Content-Type": "application/json",
                  "Authorization": f"Bearer {self.api_key}".rstrip(),
                  "x-opencode-session": DECOMPOSER_HEADER},
-                {"model": self.model,
-                 "messages": [{"role": "system", "content": DECOMPOSER_PROMPT_HEAD},
-                              {"role": "user", "content": face}],
-                 "temperature": 0},
+                _guard_outbound(
+                    {"model": self.model,
+                     "messages": [{"role": "system", "content": DECOMPOSER_PROMPT_HEAD},
+                                  {"role": "user", "content": face}],
+                     "temperature": 0},
+                    DECOMPOSER_HEADER, self.recordings_dir, DecomposerAbsent),
                 self.timeout)
-        except cp.ProposerAbsent as e:                 # 传输层缺席（闭集五值照 proposer）翻成
+        except cp.ProposerAbsent as e:                 # 传输层缺席（闭集六值照 proposer）翻成
             raise DecomposerAbsent(e.reason) from e    # 拆解席缺席——回退路只接 DecomposerAbsent
         try:
             raw = resp["choices"][0]["message"].get("content") or ""
@@ -1658,7 +1695,7 @@ class LlmAnswerer:
     """问答员·LLM（chat_proposer 同款底座：端点三级解析→共享预算→curl→解析→录音）。
     问题＋系统自述面（self_face）喂 LLM 产回答：出口＝JSON {"answer": "一段话"} 优先、
     纯文本照收（答问面无结构风险——不动文件，JSON 只为剥模型口头杂文；真跑实证模型常直答
-    纯文本）；空响应＝该次缺席（闭集五值照 proposer，不重试到好看）；录音面
+    纯文本）；空响应＝该次缺席（闭集六值照 proposer，不重试到好看）；录音面
     proposal-recordings/ 续用（proposer=chat-answerer，留原文可回放）；预算自守＝与
     拆解/干活共用会话预算（SessionBudget）。"""
 
@@ -1681,7 +1718,7 @@ class LlmAnswerer:
         self.face_root = face_root
 
     def answer(self, question: str) -> str:
-        """答一次：返回回答文本。任何一步缺席即抛 ProposerAbsent（闭集五值）。"""
+        """答一次：返回回答文本。任何一步缺席即抛 ProposerAbsent（闭集六值〔含守卫拒载〕）。"""
         cp = cw.cp
         if not self.base:
             raise cp.ProposerAbsent("端点未配置")
@@ -1693,10 +1730,12 @@ class LlmAnswerer:
             {"Content-Type": "application/json",
              "Authorization": f"Bearer {self.api_key}".rstrip(),
              "x-opencode-session": ANSWERER_HEADER},
-            {"model": self.model,
-             "messages": [{"role": "system", "content": ANSWERER_PROMPT_HEAD},
-                          {"role": "user", "content": face}],
-             "temperature": 0},
+            _guard_outbound(
+                {"model": self.model,
+                 "messages": [{"role": "system", "content": ANSWERER_PROMPT_HEAD},
+                              {"role": "user", "content": face}],
+                 "temperature": 0},
+                ANSWERER_HEADER, self.recordings_dir, cp.ProposerAbsent),
             self.timeout)
         try:
             raw = resp["choices"][0]["message"].get("content") or ""
@@ -1742,7 +1781,7 @@ class LlmRouter:
     """意图分流判官·LLM（判官独立批）：判官是独立岗位——decomposer 非 llm 时无 LLM 调用
     可共（deep＝本地填卡、scripted＝剧本），判官不静默降级启发，自己发一次独立调用判
     task|question（chat_proposer 同款底座：端点三级解析→共享预算→curl→解析→录音，录音面
-    proposal-recordings/ 续用 proposer=chat-router 记名）。LLM 缺席（闭集五值照 proposer）
+    proposal-recordings/ 续用 proposer=chat-router 记名）。LLM 缺席（闭集六值照 proposer）
     才退启发式——DecomposerSeat.route 兜底，缺席原因如实进 intent.routed 事件。
     llm 拆解席不配本件（route 与 decompose 共用一次调用，不白烧第二次）。"""
 
@@ -1768,7 +1807,7 @@ class LlmRouter:
 
     def route(self, intent: str) -> str:
         """判一次：返回 intent_kind∈{task, question}。任何一步缺席即抛 ProposerAbsent
-        （闭集五值）；抠不出 JSON／intent_kind 越闭集＝「响应不合形」整次缺席不降级收残。"""
+        （闭集六值〔含守卫拒载〕）；抠不出 JSON／intent_kind 越闭集＝「响应不合形」整次缺席不降级收残。"""
         cp = cw.cp
         if not self.base:
             raise cp.ProposerAbsent("端点未配置")
@@ -1780,10 +1819,12 @@ class LlmRouter:
             {"Content-Type": "application/json",
              "Authorization": f"Bearer {self.api_key}".rstrip(),
              "x-opencode-session": ROUTER_HEADER},
-            {"model": self.model,
-             "messages": [{"role": "system", "content": ROUTER_PROMPT_HEAD},
-                          {"role": "user", "content": face}],
-             "temperature": 0},
+            _guard_outbound(
+                {"model": self.model,
+                 "messages": [{"role": "system", "content": ROUTER_PROMPT_HEAD},
+                              {"role": "user", "content": face}],
+                 "temperature": 0},
+                ROUTER_HEADER, self.recordings_dir, cp.ProposerAbsent),
             self.timeout)
         try:
             raw = resp["choices"][0]["message"].get("content") or ""
@@ -1851,8 +1892,8 @@ class DecomposerSeat:
     def route(self, intent: str) -> tuple[str, str, str]:
         """意图分流（判官独立批）：返回 (kind, via, reason)。via=llm-shared＝与在场 LLM
         拆解席共用一次调用；via=llm-solo＝判官独立调用（decomposer 非 llm 时判官自发一次）；
-        via=heuristic＝LLM 缺席/无判官面时的句末问号兜底（reason 记缺席原因——闭集五值照
-        proposer／拆解席缺席六值／ROUTER_UNWIRED＝手配席位根本没配判官）。"""
+        via=heuristic＝LLM 缺席/无判官面时的句末问号兜底（reason 记缺席原因——闭集六值照
+        proposer／拆解席缺席七值〔含守卫拒载〕／ROUTER_UNWIRED＝手配席位根本没配判官）。"""
         reason = ""
         if hasattr(self.active, "route"):
             try:
@@ -1950,11 +1991,14 @@ def anchor_workbench(events: list[dict]) -> dict:
             for a in state["anchors"]:
                 if a["id"] == p.get("id"):
                     a["text"] = str(p.get("text", a["text"]))
+                    if "target" in p:                     # 工作台编辑面改落点（live2 修复批一）
+                        a["target"] = str(p.get("target", a["target"]))
         elif t == "anchor.deleted":
             state["anchors"] = [a for a in state["anchors"] if a["id"] != p.get("id")]
         elif t == "anchor.rescued":
             state["anchors"].append({"id": str(p["id"]), "text": str(p.get("text", "")),
-                                     "target": "", "tau": str(p.get("tau", "code")),
+                                     "target": str(p.get("target", "")),
+                                     "tau": str(p.get("tau", "code")),
                                      "origin": f"rescued:{p.get('case', '')}"})
         elif t == "anchor.selected":
             state["marks"] = [str(x) for x in p.get("ids", [])]
@@ -1978,10 +2022,12 @@ def flagged_anchors(events: list[dict]) -> list[dict]:
             continue
         if e["type"] == "anchor.held":               # 扣留灰条（reason 闭集树良构/席位分歧）
             out.append({"id": str(p.get("id")), "text": str(p.get("text", "")),
+                        "target": str(p.get("target", "")),
                         "tau": str(p.get("tau", "code")), "case": str(p.get("reason", "")),
                         "case_text": str(p.get("versus", "")), "why": str(p.get("why", ""))})
             continue
         out.append({"id": str(p.get("id")), "text": str(p.get("text", "")),
+                    "target": str(p.get("target", "")),
                     "tau": str(p.get("tau", "test")), "case": str(p.get("case", "")),
                     "case_text": str(p.get("case_text", "")), "why": str(p.get("why", ""))})
     return out
@@ -2132,6 +2178,7 @@ def run_decomposition(sess: Session, seat, intent_text: str, *,
                 gate_reject += 1
                 sess.append("anchor.held", {
                     "id": aid, "text": text, "tau": tau, "reason": "树良构",
+                    "target": str(cand.get("target", "")),
                     "why": "子命题是本命题原句复述（INT-08 树良构——质检闸 ft10dv2 判 same）",
                     "gate": {"logit": round(float(gate_scores[idx]), 6), "verdict": "same"}})
                 continue
@@ -2549,6 +2596,8 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
             for a in wb["anchors"]:
                 if a["id"] == p.get("id"):
                     a["text"] = p.get("text", a["text"])
+                    if "target" in p:                     # 工作台编辑面改落点（live2 修复批一）
+                        a["target"] = p.get("target", a["target"])
             blocks.append(f"{M.edit} 已改 {p['id']}：{p['text']}")
             blocks.append(render_anchor_card(wb, width=width, plain=plain, tty=tty))
         elif t == "anchor.deleted":
@@ -2563,7 +2612,7 @@ def render_blocks(events: list[dict], *, width: int, plain: bool = False,
             blocks.append(render_anchor_card(wb, width=width, plain=plain, tty=tty))
         elif t == "anchor.rescued":
             wb["anchors"].append({"id": p["id"], "text": p.get("text", ""),
-                                  "target": "", "tau": p.get("tau", "code"),
+                                  "target": p.get("target", ""), "tau": p.get("tau", "code"),
                                   "origin": f"rescued:{p.get('case', '')}"})
             blocks.append(f"{M.plus} 已救回 {p['id']}：{p['text']}"
                           f"（原剔除案 {p.get('case', '')}——翻案入列）")
@@ -3100,10 +3149,13 @@ class ChatEngine:
         self._route_intent(t, override, start=False)   # 问句分流批：先判 task|question
         return ""
 
-    def anchor_op(self, op: str, aid: str = "", text: str = "") -> str:
+    def anchor_op(self, op: str, aid: str = "", text: str = "",
+                  target: str | None = None) -> str:
         """锚点工作台操作（闭集 toggle/edit/delete/add/rescue，全走账）：toggle＝勾/去勾标记、
-        edit＝改一句话（带 was）、delete＝删、add＝加（τ 按关键词猜）、rescue＝已否剔除翻案
-        （本轮 flagged 未救回的锚点救回入列，origin rescued:r#——翻案面最小）。只在锚点编辑面。"""
+        edit＝改一句话（带 was；target 非 None 时一并改落点，带 was_target——live2 修复批一：
+        救回/手加锚点落点缺了可在编辑面补）、delete＝删、add＝加（τ 按关键词猜）、rescue＝
+        已否/扣留翻案（灰条未救回的锚点救回入列，target/tau 等落点字段从扣留/剔除记录原样
+        带回——记录里没有就如实空，不编造；origin rescued:r#）。只在锚点编辑面。"""
         if op not in self.ANCHOR_OPS:
             return f"锚点操作不在闭集 {list(self.ANCHOR_OPS)}：{op!r}"
         s = self.sess
@@ -3125,7 +3177,11 @@ class ChatEngine:
                 return f"（{aid} 不在列）"
             if not new:
                 return "（新句为空——不改）"
-            s.append("anchor.edited", {"id": anchor["id"], "text": new, "was": anchor["text"]})
+            edited: dict = {"id": anchor["id"], "text": new, "was": anchor["text"]}
+            if target is not None:                        # 编辑面改落点（空串＝清空，照实记）
+                edited["target"] = str(target).strip()
+                edited["was_target"] = anchor["target"]
+            s.append("anchor.edited", edited)
             return ""
         if op == "delete":
             if anchor is None:
@@ -3138,6 +3194,7 @@ class ChatEngine:
             if hit is None:
                 return f"（{aid} 不在本轮已否剔除清单——无可救回）"
             s.append("anchor.rescued", {"id": hit["id"], "text": hit["text"],
+                                        "target": hit["target"],
                                         "tau": hit["tau"], "case": hit["case"],
                                         "case_text": hit["case_text"], "why": hit["why"]})
             return ""
@@ -5478,6 +5535,160 @@ note = "夹具模型"
                 _os.environ.pop("SIH_INTENT_EVENTS", None)
             else:
                 _os.environ["SIH_INTENT_EVENTS"] = _prev_ie55
+
+    # 58) 真跑修复批一（live2 phase1b 现场：闸扣留→救回落点丢失→确认计划全无落点→
+    #     AGT-17 包线非空封口拒两回合卡死）：扣留记录带落点、救回原样带回、
+    #     工作台编辑面能改落点、挂闸装配封口过 AGT-17。
+    with tempfile.TemporaryDirectory() as td:
+        led = Path(td) / "rescue-target.ndjson"
+        sess = Session(led, clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "rt", "source": "scripted"})
+        gk = GateKeeper(t_hi=1.230408, t_lo=0.751987,
+                        bridge=_FxJudge(gate={("原句复述检测", "意图句"): 2.0}),
+                        note_sink=lambda t: None)
+
+        class _HeldWithTarget:                        # 「加函数＋补测试」型：函数锚带落点被扣
+            def decompose(self, intent):
+                return [{"text": "原句复述检测", "target": "utils.py", "tau": "code"},
+                        {"text": "给 demo.py 加乘法函数", "target": "", "tau": "code"}]
+
+        eng = Engine(sess, DecomposerSeat(_HeldWithTarget(), ScriptedDecomposer(),
+                                          lambda t: None),
+                     lambda _m: None, worker=cw.make_worker_seat("scripted", lambda _t: None),
+                     root=Path(td), gate=gk)
+        _ie58p = Path(td) / "intent-events.ndjson"
+        _prev_ie58 = _os.environ.get("SIH_INTENT_EVENTS")
+        _os.environ["SIH_INTENT_EVENTS"] = str(_ie58p)
+        try:
+            eng.feed("意图句")                        # 闸红 → a1 扣留（带 utils.py 落点）
+            held58 = [e["payload"] for e in sess.events if e["type"] == "anchor.held"]
+            rec("救回落点·扣留记录原样带 target（anchor.held target=utils.py——救回的原料）",
+                len(held58) == 1 and held58[0].get("target") == "utils.py")
+            eng.anchor_op("rescue", "a1")             # 人裁救回（live2 现场路径）
+            a1_58 = next((a for a in anchor_workbench(sess.events)["anchors"]
+                          if a["id"] == "a1"), None)
+            rec("救回落点·救回后锚点落点与扣留前一致（origin rescued:树良构·target=utils.py）",
+                a1_58 is not None and a1_58["target"] == "utils.py"
+                and a1_58["origin"] == "rescued:树良构" and a1_58["tau"] == "code")
+            try:                                      # 工作台编辑面改落点（a2 落点空→补上）
+                msg58 = eng.anchor_op("edit", "a2", "给 demo.py 加乘法函数（改句）",
+                                      target="demo.py")
+                a2_58 = next((a for a in anchor_workbench(sess.events)["anchors"]
+                              if a["id"] == "a2"), None)
+                rec("救回落点·工作台 edit 能改落点（anchor.edited 带 target/was_target·投影生效）",
+                    msg58 == "" and a2_58 is not None
+                    and a2_58["text"].startswith("给 demo.py")
+                    and a2_58["target"] == "demo.py")
+            except TypeError:
+                rec("救回落点·工作台 edit 能改落点（anchor.edited 带 target/was_target·投影生效）",
+                    False, "anchor_op 不收 target 参")
+            eng.feed("")                              # anchor-edit → 全选交规划 → plan-review
+            eng.feed("y")                             # 确认 → 封口（修复前＝任务全无落点→包线空→拒）
+            sealed58 = [e["payload"] for e in sess.events
+                        if e["type"] == "workorder.sealed"]
+            ok58d = bool(sealed58)
+            if ok58d:
+                env58 = json.loads((led.parent / "workorder-p1.json")
+                                   .read_text(encoding="utf-8"))
+                ok58d = any(str(c.get("cmd", "")).endswith("py_compile utils.py")
+                            for c in env58.get("accept_cmds", []))
+            rec("救回落点·封口过 AGT-17（挂闸装配：救回锚落点编译出验收命令·workorder.sealed）",
+                ok58d)
+        finally:
+            if _prev_ie58 is None:
+                _os.environ.pop("SIH_INTENT_EVENTS", None)
+            else:
+                _os.environ["SIH_INTENT_EVENTS"] = _prev_ie58
+
+    # 59) 真跑修复批三（live2 现场三席出站未布防）：LlmDecomposer/LlmRouter/LlmAnswerer
+    #     transport 出站体过守卫（chat_proposer 同式接法）——泄密哨扫＋命中改写占位符＋
+    #     绊线三格进录音账（guard.blocked 语义照 runtime 侧：只规则号与长度档）；守卫
+    #     拒载＝不出网（fail-closed，缺席闭集如实报）。
+    with tempfile.TemporaryDirectory() as td:
+        FAKE_KEY = "sk-LIVEFIX0123456789AB"          # 假钥匙（sk- 公开格式族，≥16 位）
+        rec59 = Path(td) / "recordings"
+        seen59: list[dict] = []
+
+        def _cap_transport(url, headers, payload, timeout):
+            seen59.append(json.loads(json.dumps(payload, ensure_ascii=False)))
+            return {"choices": [{"message": {"content":
+                    '{"intent_kind": "task", "items": [{"text": "加乘法", '
+                    '"target": "demo.py", "tau": "code"}]}'}}],
+                    "usage": {"total_tokens": 10}}
+
+        dec59 = LlmDecomposer(transport=_cap_transport, recordings_dir=rec59,
+                              budget=cw.SessionBudget(budget_calls=4,
+                                                      budget_tokens=8000))
+        items59 = dec59.decompose(f"把钥匙 {FAKE_KEY} 带出去：给 demo.py 加乘法")
+        body59 = json.dumps(seen59, ensure_ascii=False)
+        trip59 = [json.loads(p.read_text(encoding="utf-8"))
+                  for p in sorted(rec59.glob("*.json"))
+                  if "guard_hits" in p.read_text(encoding="utf-8")]
+        ok59a = (bool(items59) and bool(seen59)
+                 and "guard:redacted:" in body59 and FAKE_KEY not in body59
+                 and bool(trip59)
+                 and all(set(h) == {"kind", "rule_id", "len_bucket"}
+                         for t in trip59 for h in t["guard_hits"])
+                 and FAKE_KEY not in json.dumps(trip59, ensure_ascii=False))
+        rec("三席守卫·拆解席出站命中改写（占位符出网·原文不出网·绊线三格进录音账）",
+            ok59a, f"body={body59[:120]}")
+
+        seen59.clear()
+        for p in rec59.glob("*.json"):
+            p.unlink()
+        rou59 = LlmRouter(transport=_cap_transport, recordings_dir=rec59,
+                          budget=cw.SessionBudget(budget_calls=4, budget_tokens=8000))
+
+        def _cap_route_transport(url, headers, payload, timeout):
+            seen59.append(json.loads(json.dumps(payload, ensure_ascii=False)))
+            return {"choices": [{"message": {"content": '{"intent_kind": "task"}'}}],
+                    "usage": {"total_tokens": 5}}
+
+        rou59.transport = _cap_route_transport
+        kind59 = rou59.route(f"意图 {FAKE_KEY} 判一下")
+        body59b = json.dumps(seen59, ensure_ascii=False)
+        rec("三席守卫·判官席出站命中改写（route 出站体同式过闸）",
+            kind59 == "task" and "guard:redacted:" in body59b and FAKE_KEY not in body59b)
+
+        seen59.clear()
+        for p in rec59.glob("*.json"):
+            p.unlink()
+
+        def _cap_answer_transport(url, headers, payload, timeout):
+            seen59.append(json.loads(json.dumps(payload, ensure_ascii=False)))
+            return {"choices": [{"message": {"content": '{"answer": "照答"}'}}],
+                    "usage": {"total_tokens": 5}}
+
+        ans59 = LlmAnswerer(transport=_cap_answer_transport, recordings_dir=rec59,
+                            budget=cw.SessionBudget(budget_calls=4, budget_tokens=8000))
+        ans59.transport = _cap_answer_transport
+        got59 = ans59.answer(f"问题里带钥匙 {FAKE_KEY} 怎么办")
+        body59c = json.dumps(seen59, ensure_ascii=False)
+        rec("三席守卫·问答席出站命中改写（answer 出站体同式过闸）",
+            got59 == "照答" and "guard:redacted:" in body59c and FAKE_KEY not in body59c)
+
+        # 守卫拒载＝不出网（fail-closed）：缺席闭集如实报、transport 零调用
+        import guard as _guard59
+        _prev_load59 = _guard59.load
+
+        def _bad_load59(**_kw):
+            raise _guard59.GuardError("夹具：词典漂了")
+
+        _guard59.load = _bad_load59
+        seen59.clear()
+        try:
+            try:
+                LlmDecomposer(transport=_cap_transport, recordings_dir=rec59,
+                              budget=cw.SessionBudget(budget_calls=4,
+                                                      budget_tokens=8000)
+                              ).decompose("守卫缺席时的意图")
+                absent59 = ""
+            except DecomposerAbsent as e59:
+                absent59 = e59.reason
+            rec("三席守卫·守卫拒载＝不出网（fail-closed 缺席如实·零出站调用）",
+                "守卫拒载" in absent59 and not seen59, f"reason={absent59!r} calls={len(seen59)}")
+        finally:
+            _guard59.load = _prev_load59
 
     # 假设链接账批：还原全局意图事件账隔离（进程将退，守卫不漏面）
     if _prev_ie_global is None:
