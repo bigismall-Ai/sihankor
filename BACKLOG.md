@@ -104,6 +104,7 @@
 - [ ] ft10dv2 质检闸「函数＋测试」型压线误拦面：判据只看子命题 vs 本命题复述对，不知道另一半（补测试锚点）已被兄弟锚点覆盖——「加函数＋补测试」意图的函数锚被压线判 same 扣留（现场读数：logit 1.2715〔phase1〕／1.4639〔phase1b〕vs t_hi 1.2304，都在阈上一线）。救回道已通（live2 修复批一：扣留记录带落点、救回原样带回），误拦本身候裁：(a) pair-aware 判据（候选批整体过闸、兄弟锚点互证不复述）；(b) 阈值校准（t_hi 上调需重算判例面）。两路都动判据＝须走裁定。
 - [ ] 上下文压缩面候立项：live2 phase2 真跑 39 轮、平均每轮 prompt 约 1.2 万 token 无任何压缩（历史工具结果全文回灌），80 万 token 预算耗尽＝终因——task_done 被 AGT-03 拒一次后已无预算重交（修复批二把形状示例写进工具说明降低再犯率，压缩面本身未动）。候：history 工具结果指针化（超限转 artifact 指针卡）＋每轮装配预算上限，批 44 的投递时现算先例可复用。
 - [ ] exec.audited A1 红字两条（live2 phase2 现场）：`A1 缺字段／类型不对：read_file.effect`＋`分母判不了（无 effect 自述且无冻结表）：read_file`——疑与非默认 engine-root 路径有关（live2 跑在 generated/live2/phase2/engine-root，冻结表/effect 自述的解析落点可能按默认根找）。候：exec_audit 的表解析按会话 engine-root 现读＋负例（非默认根下 read_file 面判得出分母）。
+- [ ] 预算口径疑似 prompt 双计（live3 现场，2026-11-13 记）：账本花费＝Σ请求输入＋Σ响应总量（响应总量或含 prompt/cached）——与 AGT-14 花费＝装配 tokens＋responded tokens 的口径对表；live3 现场等效预算≈名义 0.6 倍（802,338 vs 名义 80 万即熄火）。立查不改。
 
 ## 清账记录
 

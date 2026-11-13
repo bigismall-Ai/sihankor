@@ -825,7 +825,10 @@ class Gateway:
 
     # ---- 模型调用 ----
     def model_call(self, actor: str, turn: int, provider, request: dict,
-                   ctx: dict | None = None) -> dict:
+                   ctx: dict | None = None, *, marks: dict | None = None) -> dict:
+        """记一次模型请求。`marks`（live3）：额外并入 `model.requested` 载荷的
+        标记键（如催交提醒的 `wrapup_nudge`）——「已投」唯一靠账本判，不设内存
+        状态；缺省 None＝载荷逐字节同旧。"""
         agent = self._agent(actor)
         ctx = ctx or {}
         input_tokens = int(ctx.get("tokens", request.get("estimate_tokens", 200)))
@@ -834,7 +837,7 @@ class Gateway:
         # 批一（守卫批）：模型出站体的秘密闸——命中就地改写后放行（供应商收到的是
         # 改写后的请求；账上只留规则号与长度档）。
         request = self._guard_outbound(request)
-        self.ledger.append("model.requested", {
+        requested = {
             "actor": actor,
             "turn": turn,
             "ctx_hash": sha16(canonical_json(request)),
@@ -843,7 +846,10 @@ class Gateway:
             "input_tokens": input_tokens,
             "token_source": ctx.get("token_source", "estimate"),
             "estimate_tokens": input_tokens,
-        })
+        }
+        if marks:
+            requested.update(marks)
+        self.ledger.append("model.requested", requested)
         try:
             response = provider.complete(request)
         except (ProviderError, Exception) as exc:  # noqa: BLE001 - 端口故障一律留痕

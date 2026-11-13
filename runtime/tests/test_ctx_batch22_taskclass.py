@@ -232,7 +232,10 @@ class DefaultUnchanged(unittest.TestCase):
                                                    # 批 81：本单用到哪些能力面。
                                                    "capabilities_used",
                                                    # B3：真单／夹具单标记。
-                                                   "fixture"})
+                                                   "fixture",
+                                                   # live3（2026-11-13）：催交提醒
+                                                   # 起始轮（0＝关，缺省 1）。
+                                                   "wrapup_nudge_turn"})
             self.assertEqual(opened["tool_specs_source"], "builtin")
             # 批 32：不指定类别且不设环境变量 → 档位空串（不设）。
             self.assertEqual(opened["reasoning_effort"], "")

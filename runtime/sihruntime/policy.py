@@ -235,7 +235,11 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                        "test_selector": selector.strip(),
                        # 批 48：产物截止轮（0＝关；缺省不写键，由引擎按默认 15 兜底）。
                        "artifact_deadline_turn": _optional_int(
-                           raw, "artifact_deadline_turn", f"计划 {name}", minimum=0)}
+                           raw, "artifact_deadline_turn", f"计划 {name}", minimum=0),
+                       # live3（2026-11-13）：催交提醒起始轮（0＝关；缺省不写键，
+                       # 引擎按默认 1 兜底——任务类别同名键优先于计划）。
+                       "wrapup_nudge_turn": _optional_int(
+                           raw, "wrapup_nudge_turn", f"计划 {name}", minimum=0)}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans
@@ -251,7 +255,9 @@ TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
                          # 批 48：产物截止轮（0＝关）与轮数覆盖（不覆盖预算）。
                          "artifact_deadline_turn", "max_turns_override",
                          # 批 51：产物清单（路径＋最小字节数）。
-                         "required_artifacts"})
+                         "required_artifacts",
+                         # live3（2026-11-13）：催交提醒起始轮（0＝关）。
+                         "wrapup_nudge_turn"})
 
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
@@ -455,6 +461,11 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
                                            f"任务类别 {name}", minimum=1)
         required_artifacts = _validate_required_artifacts(
             raw, f"任务类别 {name}")
+        # live3（2026-11-13）：催交提醒起始轮（0＝关；缺省不声明，引擎按默认 1
+        # 兜底——live3 现场 sdd48cbc08d 测试第 24 轮即绿、产物已齐，此后 13 轮
+        # 只打磨不交卷、AGT-06 预算熄火，催交须从一开始就可能生效）。
+        nudge_turn = _optional_int(raw, "wrapup_nudge_turn",
+                                   f"任务类别 {name}", minimum=0)
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
@@ -472,6 +483,8 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             "max_turns_override": max_turns_override,
             # 批 51：None＝本类别没声明产物清单（不查件）。
             "required_artifacts": required_artifacts,
+            # live3：None＝本类别没声明催交起始轮（计划值／默认值兜底）。
+            "wrapup_nudge_turn": nudge_turn,
         }
     return tasks
 

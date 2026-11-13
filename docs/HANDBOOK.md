@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: b01360d0bc4b2801 -->
+<!-- inputs_sha: c6cebc7c9f0f5f99 -->
 
 # 运行时手册（机械投影）
 
@@ -21,7 +21,7 @@
 | 能力面 | 工具数 | 预算(calls/tokens/ctx) | 判据 | 挂在哪张计划的哪步 |
 |---|---|---|---|---|
 | applier | 4 | 8/100/2000 | — | fix_bug:apply、fix_bug:commit、fix_bug_self:apply、fix_bug_self:commit、intent_pre:apply、intent_pre:commit |
-| builder | 22 | 80/800000/12000 | — | — |
+| builder | 22 | 80/1200000/12000 | — | — |
 | checker | 4 | 20/200000/8000 | tests_pass | fix_bug:verify、intent_pre:verify |
 | implementer | 5 | 30/300000/12000 | — | fix_bug:investigate、intent_pre:investigate |
 | implementer_self | 7 | 40/400000/12000 | tests_pass | fix_bug_self:investigate、fix_bug_self:verify |

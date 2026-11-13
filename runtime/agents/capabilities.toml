@@ -77,7 +77,10 @@ tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
 # 两数均为**观测值**（uncalibrated，不是校准过的闸）：270k 只作预登记，
 # 打这个数只标 over_bound，不判死；真闸是每会话 decompose 1 次。缺字段时
 # 网关回落同值（gateway.DEFAULT_EXTERNAL_CALL_TOKENS／_SESSION_TOKENS）。
-budget = { calls = 80, tokens = 800000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
+# live3 现场裁定（2026-11-13，sdd48cbc08d）：builder tokens 800000→1200000——
+# 38 轮里第 24 轮测试即绿、此后打磨不交卷，80 万先耗尽（AGT-06 熄火）；只提
+# builder 这一档，别的类不动。
+budget = { calls = 80, tokens = 1200000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
 max_turns = 30
 
 # 零模型工具步能力面（B4 合入时补）：不调模型、只把设备跑一遍。

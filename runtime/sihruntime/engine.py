@@ -171,6 +171,18 @@ RECREATE_PLAN = {
 DEFAULT_ARTIFACT_DEADLINE_TURN = 5
 ARTIFACT_TOOLS = ("write_file", "edit_file", "present")
 
+# ---------------------------------------------------------------------------
+# live3（2026-11-13 真跑第二次现场，会话 sdd48cbc08d）：催交提醒。模型测试第
+# 24 轮即绿、工单目标产物已齐，此后 13 轮只打磨不交卷，第 38 轮 AGT-06 预算
+# 熄火——零交付收场。机械催交＝条件全满足的下一轮投一条提醒，一次会话恰投
+# 一次（照批 48「每轮现算」＋批 44「按账本判已投」先例）。起始轮 N 缺省 1、
+# 0＝关；任务类别 > 计划 > 默认（与 artifact_deadline_turn 同一条接缝）。
+# ---------------------------------------------------------------------------
+DEFAULT_WRAPUP_NUDGE_TURN = 1
+#: 投递标记（live3）：提醒随哪一轮模型请求发出，`model.requested` 载荷里就带
+#: 这枚布尔——「已投」唯一靠账本判（重放同答案），不设内存状态。
+WRAPUP_NUDGE_MARK = "wrapup_nudge"
+
 #: B3（R3-FINAL 批 4）：真单／夹具单标记。环境变量与 CLI 旗标同名同义；
 #: 旧账没有 `fixture` 键＝`unmarked`（不进真单分母，也不冒充夹具单）。
 FIXTURE_ENV = "SIH_FIXTURE"
@@ -291,6 +303,8 @@ def fold(session: Session) -> dict:
         # 默认截止轮兜底（轮数覆盖缺键即不覆盖）。
         "artifact_deadline_turn": DEFAULT_ARTIFACT_DEADLINE_TURN,
         "max_turns_override": 0,
+        # live3：催交提醒起始轮（0＝关）；旧会话缺键按默认 1 兜底。
+        "wrapup_nudge_turn": DEFAULT_WRAPUP_NUDGE_TURN,
         # 批 51：产物清单（旧会话没有此键 → 空表＝不查件）。
         "required_artifacts": [],
         # 批 40-A（MOD-06）：交付物声明账（present）与收尾事件。
@@ -333,6 +347,9 @@ def fold(session: Session) -> dict:
             st["artifact_deadline_turn"] = int(
                 p.get("artifact_deadline_turn", DEFAULT_ARTIFACT_DEADLINE_TURN))
             st["max_turns_override"] = int(p.get("max_turns_override", 0) or 0)
+            # live3：旧会话缺这键→默认起始轮（不猜，但给旧账一个可读值）。
+            st["wrapup_nudge_turn"] = int(
+                p.get("wrapup_nudge_turn", DEFAULT_WRAPUP_NUDGE_TURN))
             st["required_artifacts"] = [
                 {"path": str(r.get("path") or ""),
                  "min_bytes": int(r.get("min_bytes") or 0)}
@@ -535,6 +552,7 @@ class Engine:
                 merged["profile"] = str(recreate["profile"])
             merged["test_selector"] = str(recreate.get("test_selector", "") or "")
             merged["artifact_deadline_turn"] = recreate.get("artifact_deadline_turn")
+            merged["wrapup_nudge_turn"] = recreate.get("wrapup_nudge_turn")
             self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
@@ -765,6 +783,14 @@ class Engine:
         if deadline is None:
             deadline = DEFAULT_ARTIFACT_DEADLINE_TURN
         opened["artifact_deadline_turn"] = int(deadline)
+        # live3（2026-11-13）：催交提醒起始轮随开档冻结（解析优先级＝任务类别 >
+        # 计划 > 默认 1；0＝关），事后可判这单的催交规则。
+        nudge_turn = defn.get("wrapup_nudge_turn")
+        if nudge_turn is None:
+            nudge_turn = plan_row.get("wrapup_nudge_turn")
+        if nudge_turn is None:
+            nudge_turn = DEFAULT_WRAPUP_NUDGE_TURN
+        opened["wrapup_nudge_turn"] = int(nudge_turn)
         # 0＝不覆盖工牌 max_turns；只覆盖轮数，预算（calls／tokens）仍按工牌。
         opened["max_turns_override"] = int(defn.get("max_turns_override") or 0)
         # 批 51：产物清单随开档冻结——只记路径与门槛（不记正文、不记来源）。
@@ -1128,6 +1154,63 @@ class Engine:
                 "先落最小可运行版本，再迭代——用 write_file 写一版最小可用产物；"
                 "分析不产出文件不算交付。")
 
+    def _wrapup_notice(self, s: Session, st: dict, agent: dict,
+                       turn: int) -> str | None:
+        """催交提醒（live3 现场，2026-11-13）——测试绿＋产物齐就该交卷。
+
+        先例：批 48「产物截止」每轮现算（不存记忆）；批 44「只投一次」按账本判
+        已投。病根＝live3 会话 sdd48cbc08d：测试第 24 轮即绿、工单目标产物已齐，
+        此后 13 轮只打磨不交卷，第 38 轮 AGT-06 预算熄火——零交付收场。
+
+        条件（全满足才投；起始轮判据住 tasks.toml／plan.toml 的
+        `wrapup_nudge_turn`，0＝关，随开档冻结——代码只求值）：
+          ① 本会话带工单（workorder.sealed）且 `output_schema.targets` 非空；
+          ② targets 各文件已在工作区存在（批 51 同款清单查件，每轮现算）；
+          ③ 最近一次 run_tests（`tool.returned`）`passed=true`；
+          ④ present／task_done 尚未发生（账本判）；
+          ⑤ 本步能力面持有 present＋task_done（催没交卷手的没有意义）；
+          ⑥ 第 turn+1 轮 ≥ `wrapup_nudge_turn`；
+          ⑦ 本会话还没投过——账上存在带 `wrapup_nudge` 标记的
+             `model.requested` 即已投（一次会话恰投一次，重放同答案）。
+        """
+        start = int(st.get("wrapup_nudge_turn") or 0)
+        if start <= 0 or turn + 1 < start:
+            return None
+        if not {"present", "task_done"}.issubset(set(agent.get("tools") or [])):
+            return None
+        if st.get("workorder_voided"):
+            return None
+        wo = st.get("workorder") or {}
+        schema = wo.get("output_schema") if isinstance(wo, dict) else None
+        targets = schema.get("targets") if isinstance(schema, dict) else None
+        if not isinstance(targets, list) or not targets:
+            return None
+        required = [{"path": str(t), "min_bytes": 0}
+                    for t in targets if str(t or "").strip()]
+        if len(required) != len(targets) or \
+                devices.artifact_shortfalls(s.work, required):
+            return None
+        tests_passed: bool | None = None
+        for ev in s.ledger.events:
+            if ev["type"] == "tool.returned" \
+                    and ev["payload"].get("tool") == "run_tests":
+                summary = ev["payload"].get("summary") or {}
+                tests_passed = bool(summary.get("passed"))
+        if not tests_passed:
+            return None
+        if st.get("presented") or st.get("task_done"):
+            return None
+        for ev in s.ledger.events:
+            if ev["type"] == "model.requested" \
+                    and ev["payload"].get(WRAPUP_NUDGE_MARK):
+                return None
+        return ("【催交】测试已绿、工单目标产物已齐，该交卷了。"
+                "交卷走 present→task_done：先 present(files, note) 声明交付物，"
+                "再 task_done(summary, validation) 收尾；validation 逐项给真正"
+                "跑过的验证的 out_hash（run_tests 的 output_sha），或 "
+                "{label, out_hash}。工单目标之外的改动（如 README）要么撤销、"
+                "要么在 present 里如实声明，否则对账会被拒。")
+
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
         gw = self._gateway(s, st, step)
@@ -1171,6 +1254,14 @@ class Engine:
                 st.get("required_artifacts") or [])
             if artifact_notice:
                 notices = list(notices) + [artifact_notice]
+            # live3 现场（2026-11-13，sdd48cbc08d）：测试绿＋产物齐却 13 轮不交卷、
+            # 预算熄火——催交提醒恰投一次；随哪轮请求发出，那轮 model.requested
+            # 载荷就带投递标记（gateway.model_call 的 marks）。
+            wrapup_notice = self._wrapup_notice(s, st, agent, turn)
+            if wrapup_notice:
+                notices = list(notices) + [wrapup_notice]
+            request_marks = ({WRAPUP_NUDGE_MARK: True} if wrapup_notice
+                             else None)
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
@@ -1241,7 +1332,8 @@ class Engine:
                        if built.get("memory_ids") else {}),
                 })
                 response = gw.model_call(agent["id"], turn, provider, request,
-                                         ctx=ctx_ev["payload"])
+                                         ctx=ctx_ev["payload"],
+                                         marks=request_marks)
             else:
                 request = {
                     "agent": agent["id"], "charter": agent["charter"],
@@ -1262,7 +1354,8 @@ class Engine:
                 request["estimate_tokens"] = estimate
                 response = gw.model_call(agent["id"], turn, provider, request,
                                          ctx={"tokens": estimate,
-                                              "token_source": "estimate"})
+                                              "token_source": "estimate"},
+                                         marks=request_marks)
 
             # 批 4A：模型回答正文入物件库，账上记 response_ref＋全宽 response_sha256。
             self._record_answer(s, agent, step, turn, response)

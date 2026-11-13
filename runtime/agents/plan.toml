@@ -162,6 +162,11 @@ description = "交付型：构建工产出并 present／task_done →（可选�
 profile = "long_horizon_bugfix"
 # 批 48：产物截止轮（0＝关）。任务类别同名键优先；此处与 task.recreate 同为 15。
 artifact_deadline_turn = 5
+# live3 现场（2026-11-13，sdd48cbc08d）：催交提醒起始轮（0＝关）。工单目标全齐
+# ＋测试绿＋尚未 present 时投一条催交，一次会话恰投一次（按账本判已投）。
+# 任务类别同名键优先；不落 tasks.toml 是因为该件被资产 A4 签核钉住文件 sha，
+# 改动须随人签重签——本批不签，判据住本计划件（与 artifact_deadline_turn 同家）。
+wrapup_nudge_turn = 1
 
 # 步骤由 engine 的 RECREATE_PLAN 兜底（与 fix_bug_pre 同一条接缝）：数据件这里
 # 只放约束与元数据，好处是「自带工牌的测试夹具」加载默认计划件时不会因缺
