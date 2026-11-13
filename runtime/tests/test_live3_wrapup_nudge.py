@@ -475,7 +475,9 @@ class WrapupNudgeEndToEnd(unittest.TestCase):
             self.assertEqual(len(marked), 1)
             self.assertEqual(marked[0]["turn"], 3)
             # 提醒文本三要素齐（该交卷／交卷路径＋validation 形／工单外改动）。
-            text = nudged[0]["notices"][0]
+            # 包线执法批起，同轮 notices 里另有常驻的【工单包线】注入——按
+            # 【催交】标记择取，不再假设它是第 0 条。
+            text = next(n for n in nudged[0]["notices"] if "【催交】" in n)
             self.assertIn("该交卷了", text)
             self.assertIn("present", text)
             self.assertIn("{label, out_hash}", text)

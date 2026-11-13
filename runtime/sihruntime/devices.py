@@ -40,6 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import blobstore, search_backends
+from . import workorder as womod
 from .canon import canonical_json, sha16
 
 # 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
@@ -3609,6 +3610,62 @@ def _actual_changes(root: Path, base: str) -> dict[str, str]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# 包线执法（live3 现场裁定，2026-11-13）：交卷口机械闸——targets ⊆ 交付物清单。
+#
+# 现场（attempt3 会话 s6d401cf781）：货好、测试绿、交卷格式对，但交付落点漂到
+# toolkit/ 下（工单 output_schema.targets 钉 utils.py／test_utils.py），present
+# 畅通无阻、验收双 fail。判据住已立机关（批 51 required_artifacts 的「清单随开档
+# 冻结、从账本现读」先例＋工单批封口即冻结），本件只求值：
+#   一 判据来源＝账上 workorder.sealed 事件（事件名从 workorder-policy.toml 现读，
+#     与 engine.fold 同源）——不从提示面 parse、不信模型自报；
+#   二 执法点＝present 与 task_done 两处收口点（task_done_checks 复算一次，同闸）；
+#   三 无工单会话（开档没有 workorder 指纹）行为逐字节不变；targets 空表＝空判
+#     （旧工单不误伤）；开档带指纹但封口认不出／政策件读不了＝拒（fail-closed）。
+# ---------------------------------------------------------------------------
+def _sealed_envelope(ledger) -> dict | None:
+    """工单会话的封口包线（判据原料随封口冻结）。
+
+    无工单会话（session.opened 没有 workorder 指纹）→ None（行为照旧）；工单
+    会话但封口事件认不出／政策件读不了 → DeviceError（fail-closed：对不了账
+    就拒，不静默按无工单放行——与 engine._judge_and_finish「封口包线取不回」
+    同一口径）。
+    """
+    sealed_hash = ""
+    for ev in ledger.events:
+        if ev["type"] == "session.opened":
+            sealed_hash = str((ev["payload"] or {}).get("workorder") or "").strip()
+    if not sealed_hash:
+        return None
+    try:
+        kinds = womod.event_kinds(womod.load_policy())
+    except womod.WorkorderError as exc:
+        raise DeviceError(f"工单判据读不了（fail-closed）：{exc}") from None
+    name = kinds.get("sealed", "")
+    for ev in ledger.events:
+        if ev["type"] == name and isinstance(ev["payload"], dict) \
+                and str(ev["payload"].get("sealed_hash") or "") == sealed_hash:
+            return ev["payload"]
+    raise DeviceError(
+        "工单封口事件取不回（fail-closed）：开档带工单指纹但账上认不出封口")
+
+
+def _envelope_targets(envelope) -> list[str]:
+    """包线里的目标路径清单（output_schema.targets）；非表／空表／含空条目＝
+    空清单（与 _wrapup_notice 条件①同读法——旧工单不误伤）。"""
+    schema = envelope.get("output_schema") if isinstance(envelope, dict) else None
+    targets = schema.get("targets") if isinstance(schema, dict) else None
+    if not isinstance(targets, list) or not targets:
+        return []
+    rows = [str(t) for t in targets if str(t or "").strip()]
+    return rows if len(rows) == len(targets) else []
+
+
+def _envelope_shortfall_paths(envelope, declared: dict) -> list[str]:
+    """targets 里不在交付清单（declared 的键集）的路径，照工单原序逐个点名。"""
+    return [t for t in _envelope_targets(envelope) if t not in declared]
+
+
 def present(root: Path, files, note: str = "", *, ledger=None,
             actor: str = "", step: str = "", base_commit: str | None = None) -> dict:
     """声明本次交付物，并与 git 实际改动集合机械对账。
@@ -3683,6 +3740,17 @@ def present(root: Path, files, note: str = "", *, ledger=None,
         raise DeviceError(
             "交付集合与 git 实际改动不相等："
             f"多报（没有实际改动）{extra or '无'}；少报（改了但没声明）{missing or '无'}")
+
+    # 包线执法（live3 现场裁定）：工单 targets 逐件必须在交付清单里——落点漂移
+    # （交付了 toolkit/ 下、工单钉 utils.py）在这里当场拒，拒因逐个点名缺的路径
+    # （模型读拒因自纠已被三代实证），补对路径重新 present 即过。
+    if ledger is not None:
+        absent = _envelope_shortfall_paths(_sealed_envelope(ledger), declared)
+        if absent:
+            raise DeviceError(
+                "工单目标路径不在交付清单里：" + "、".join(absent) +
+                "（output_schema.targets 逐件必须在 present 的 files 里；"
+                "落错位置的先挪到工单路径，再重新 present）")
 
     payload = {"files": rows, "note": note, "proof": "git-verified"}
     if ledger is not None:
@@ -3893,6 +3961,25 @@ def task_done_checks(root: Path, ledger, *, summary, validation=None,
         else:
             missing.append(f"artifact:{rel}:out_of_workspace")
             reasons.append(f"产物路径越界：{rel} 不在工作区内")
+
+    # 一·三 工单包线（live3 现场裁定）：output_schema.targets 逐件须在交付清单
+    # （账上 evidence.presented 的并集）——与 present 同一把闸，收口点再对一次账
+    # （present 过了但之后账面被摆弄／present 漏闸的旧会话，在这里兜住）。
+    # 封口认不出／政策件读不了＝拒（fail-closed，与 present 同口径）。
+    try:
+        envelope = _sealed_envelope(ledger)
+    except DeviceError as exc:
+        missing.append("workorder:unreadable")
+        reasons.append(str(exc))
+        envelope = None
+    if envelope is not None:
+        absent = _envelope_shortfall_paths(envelope, presented)
+        if absent:
+            missing.extend(f"target:{p}:missing" for p in absent)
+            reasons.append(
+                "工单目标路径不在交付清单：" + "、".join(absent) +
+                "（present 的 files 里必须逐件有它们；落错位置的先挪到"
+                "工单路径，再重新 present）")
 
     # 二 验证说明：逐条对应账本里真实发生过的 run_tests／shell／background_job 输出。
     try:

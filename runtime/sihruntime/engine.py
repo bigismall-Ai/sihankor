@@ -1116,6 +1116,9 @@ class Engine:
                          required: list[dict] | None = None) -> str | None:
         """产物截止提醒（批 48 从零到一；批 51 按清单列缺件）——每轮现算。
 
+        清单由调用方给（`_run_agent` 传 `_anchored_artifacts(st)`——件三同锚：
+        工单会话按工单 targets 现算，无 targets 回落批 51 任务类别清单）。
+
         条件：`deadline > 0` 且 `turn + 1 >= deadline`（从该轮起）。
 
         - 有产物清单（批 51）：按当前工作区现状列出**还缺哪几个**——已有件不列、
@@ -1154,6 +1157,61 @@ class Engine:
                 "先落最小可运行版本，再迭代——用 write_file 写一版最小可用产物；"
                 "分析不产出文件不算交付。")
 
+    def _wo_target_rows(self, st: dict) -> list[dict]:
+        """工单包线的目标路径清单（批 51 形：`[{path, min_bytes}]`，门槛 0——
+        落位即合格，内容质量归验收命令判）。
+
+        live3 包线执法批的三处共底：present／task_done 对账闸（devices 侧同源
+        读账）、包线注入（`_envelope_notice`）、两个提醒的「产物齐」判据
+        （`_anchored_artifacts`／`_wrapup_notice`）——同一份现算，与闸同锚。
+        判据原料随封口冻结（st["workorder"]＝账上 sealed 事件折叠面），不从
+        提示面 parse；targets 非表／空表／含空条目＝空清单（与 _wrapup_notice
+        条件①同读法，旧工单不误伤）。
+        """
+        wo = st.get("workorder") or {}
+        schema = wo.get("output_schema") if isinstance(wo, dict) else None
+        targets = schema.get("targets") if isinstance(schema, dict) else None
+        if not isinstance(targets, list) or not targets:
+            return []
+        rows = [{"path": str(t), "min_bytes": 0}
+                for t in targets if str(t or "").strip()]
+        return rows if len(rows) == len(targets) else []
+
+    def _anchored_artifacts(self, st: dict) -> list[dict]:
+        """产物提醒的锚（件三同锚）：工单会话按工单 targets 现算（闸钉什么，
+        提醒就催什么——本批件一让 targets 落位成为硬闸后，提醒与闸同锚）；
+        无 targets（无工单／空表旧工单）回落批 51 任务类别清单（原行为不动）。
+        """
+        return self._wo_target_rows(st) or list(st.get("required_artifacts") or [])
+
+    def _envelope_notice(self, st: dict, agent: dict) -> str | None:
+        """工单包线注入（件二配套告知）：交卷口装了 targets⊆交付物硬闸，开工面
+        就得让交付方看见同一份判据——目标路径逐行＋验收命令逐条原文＋一句
+        「交付物必须落位以下路径，否则交卷会被拒」。
+
+        判据同一份封口冻结（与闸同锚）；随每轮请求注入（批 7 notices 先例——
+        请求无跨轮记忆，一次注入下轮就看不见）。无工单／targets 空／本步无
+        交付能力面（工牌无 present＋task_done，判据照 _wrapup_notice 条件⑤）／
+        工单已作废 → 不注入。
+        """
+        if not {"present", "task_done"}.issubset(set(agent.get("tools") or [])):
+            return None
+        if st.get("workorder_voided"):
+            return None
+        wo = st.get("workorder") or {}
+        targets = self._wo_target_rows(st)
+        if not targets:
+            return None
+        lines = ["【工单包线】交付物必须落位以下路径，否则交卷会被拒："]
+        lines += [f"- {row['path']}" for row in targets]
+        cmds = [str(r.get("cmd") or "").strip()
+                for r in (wo.get("accept_cmds") or [])
+                if isinstance(r, dict) and str(r.get("cmd") or "").strip()]
+        if cmds:
+            lines.append("验收命令（工单封口冻结，交卷判定逐条原样执行）：")
+            lines += [f"- {cmd}" for cmd in cmds]
+        return "\n".join(lines)
+
     def _wrapup_notice(self, s: Session, st: dict, agent: dict,
                        turn: int) -> str | None:
         """催交提醒（live3 现场，2026-11-13）——测试绿＋产物齐就该交卷。
@@ -1180,15 +1238,10 @@ class Engine:
             return None
         if st.get("workorder_voided"):
             return None
-        wo = st.get("workorder") or {}
-        schema = wo.get("output_schema") if isinstance(wo, dict) else None
-        targets = schema.get("targets") if isinstance(schema, dict) else None
-        if not isinstance(targets, list) or not targets:
-            return None
-        required = [{"path": str(t), "min_bytes": 0}
-                    for t in targets if str(t or "").strip()]
-        if len(required) != len(targets) or \
-                devices.artifact_shortfalls(s.work, required):
+        # 条件①②（targets 非空＋逐件已在工作区）：与对账闸／产物提醒共用
+        # `_wo_target_rows` 读法（件三同锚——同一份封口冻结，不另开第二套解析）。
+        required = self._wo_target_rows(st)
+        if not required or devices.artifact_shortfalls(s.work, required):
             return None
         tests_passed: bool | None = None
         for ev in s.ledger.events:
@@ -1248,10 +1301,18 @@ class Engine:
                     notices = list(notices) + [
                         f"【轮次纪律】现在是第 {turn + 1} 轮，你还没有交出任何补丁。"
                         "停止继续读：立刻用 propose_patch 交一版（把不确定的细节留给验收反馈）。"]
+            # 件二（包线注入，live3 现场裁定）：交卷口装了 targets⊆交付物硬闸，
+            # 开工面每轮带上同一份判据（目标路径＋验收命令＋落位否则拒）——闸与
+            # 告知同锚，落点漂移在第 0 轮就看得见，不等到交卷才撞闸。
+            envelope_notice = self._envelope_notice(st, agent)
+            if envelope_notice:
+                notices = list(notices) + [envelope_notice]
             # 批 48：产物截止——从声明轮起每轮按现状现算；写过文件即不再出现。
+            # 件三（同锚）：工单会话的「产物齐」判据从工单 targets 现算（与闸
+            # 同锚）；无 targets 回落批 51 任务类别清单（原行为）。
             artifact_notice = self._artifact_notice(
                 s, int(st.get("artifact_deadline_turn") or 0), turn,
-                st.get("required_artifacts") or [])
+                self._anchored_artifacts(st))
             if artifact_notice:
                 notices = list(notices) + [artifact_notice]
             # live3 现场（2026-11-13，sdd48cbc08d）：测试绿＋产物齐却 13 轮不交卷、
