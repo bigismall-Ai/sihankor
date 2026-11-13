@@ -166,6 +166,7 @@ artifact_deadline_turn = 5
 # ＋测试绿＋尚未 present 时投一条催交，一次会话恰投一次（按账本判已投）。
 # 任务类别同名键优先；不落 tasks.toml 是因为该件被资产 A4 签核钉住文件 sha，
 # 改动须随人签重签——本批不签，判据住本计划件（与 artifact_deadline_turn 同家）。
+# 未校准 v1（单题单模型三次读数，候多题多样本校准——live-runs 三代 2026-11-13）
 wrapup_nudge_turn = 1
 
 # 步骤由 engine 的 RECREATE_PLAN 兜底（与 fix_bug_pre 同一条接缝）：数据件这里
