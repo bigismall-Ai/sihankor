@@ -239,7 +239,11 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                        # live3（2026-11-13）：催交提醒起始轮（0＝关；缺省不写键，
                        # 引擎按默认 1 兜底——任务类别同名键优先于计划）。
                        "wrapup_nudge_turn": _optional_int(
-                           raw, "wrapup_nudge_turn", f"计划 {name}", minimum=0)}
+                           raw, "wrapup_nudge_turn", f"计划 {name}", minimum=0),
+                       # 打回重试机关批（2026-11-13）：验收打回重试上限（0＝关——
+                       # 现行「fail 即终局」行为逐字节不变；缺省不写键＝按 0 读）。
+                       "accept_retry_max": _optional_int(
+                           raw, "accept_retry_max", f"计划 {name}", minimum=0)}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans

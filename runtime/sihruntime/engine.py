@@ -154,6 +154,9 @@ RECREATE_PLAN = {
     "profile": "long_horizon_bugfix",
     "test_selector": "",
     "artifact_deadline_turn": None,
+    # 打回重试机关批（2026-11-13）：验收打回上限（0＝关；数据件另有定义时以
+    # 数据件为准——与 artifact_deadline_turn 同一条接缝）。
+    "accept_retry_max": None,
     "constraints": [],
     "steps": [
         {"id": "build", "agent": "builder", "needs": []},
@@ -182,6 +185,25 @@ DEFAULT_WRAPUP_NUDGE_TURN = 1
 #: 投递标记（live3）：提醒随哪一轮模型请求发出，`model.requested` 载荷里就带
 #: 这枚布尔——「已投」唯一靠账本判（重放同答案），不设内存状态。
 WRAPUP_NUDGE_MARK = "wrapup_nudge"
+
+# ---------------------------------------------------------------------------
+# 打回重试机关批（2026-11-13，用户点单①「消弭漂移六机关」末件）：验收 fail 不
+# 再当场判死——把失败证据打回构建工**有界重试**，重试耗尽才终局；unknown 退人。
+#
+# 病根＝AGT-19：收工判定源＝包线内验收命令，命令一挂即 task.failed——干活方连
+# 一次自纠的机会都没有（产物没齐、命令写错、落点漂移，一律当场判死）。
+#
+# 上限住**数据件**（runtime/agents/plan.toml 的 `[plan.recreate_loop]`
+# `accept_retry_max`）：0＝关——现行「fail 即终局」行为逐字节不变；加载即验
+# （policy.load_plan 拒非整数与负数，失败关闭）。判据现读计划档，代码零私设。
+# ---------------------------------------------------------------------------
+#: 投递标记（照 wrapup_nudge 先例）：打回通知随哪一轮模型请求发出，
+#: `model.requested` 载荷里就带这枚布尔——「已投」唯一靠账本判，不设内存状态。
+#: **不新增事件型**（EXEC2 闭集不许扩——标记挂在既有事件上）。
+RETRY_KICK_MARK = "retry_kick"
+#: 打回通知里输出尾部的字符上限：超出以 evidence_ref 指针引路（AGT-20 证据已在
+#: 物件库，不复制全文）。
+ACCEPT_RETRY_OUTPUT_MAX = 2000
 
 #: B3（R3-FINAL 批 4）：真单／夹具单标记。环境变量与 CLI 旗标同名同义；
 #: 旧账没有 `fixture` 键＝`unmarked`（不进真单分母，也不冒充夹具单）。
@@ -452,6 +474,36 @@ def fold(session: Session) -> dict:
     return st
 
 
+def judged_batches(session: Session) -> list[list[dict]]:
+    """账上判卷批次：`batch.judged` 事件按**相邻性**分组＝一次判卷＝一组。
+
+    批次边界不另立事件型（EXEC2 闭集不许扩）：一批判卷＝连着落的一组
+    `batch.judged`，批与批之间必有别的事件（模型请求／工具往返）——按相邻性
+    分组即还原批次（重放同口径，判据只从账本现算，不设内存状态）。
+
+    事件名从政策件现读（`workorder-policy.toml [events]`），读不出＝空表。
+    """
+    kinds = wo_event_kinds()
+    judged_kind = str(kinds.get("judged") or "")
+    batches: list[list[dict]] = []
+    current: list[dict] = []
+    for ev in session.ledger.events:
+        if judged_kind and ev["type"] == judged_kind:
+            current.append(ev["payload"])
+        elif current:
+            batches.append(current)
+            current = []
+    if current:
+        batches.append(current)
+    return batches
+
+
+def _fail_batch_count(session: Session) -> int:
+    """账上「判卷出过 fail」的批次数（连续 fail 次数——重试耗尽判据）。"""
+    return sum(1 for batch in judged_batches(session)
+               if any(str(row.get("verdict") or "") == "fail" for row in batch))
+
+
 def _git(cwd: Path, *args: str) -> str:
     proc = subprocess.run(["git", *args], cwd=Path(cwd), capture_output=True,
                           text=True, timeout=60)
@@ -553,6 +605,8 @@ class Engine:
             merged["test_selector"] = str(recreate.get("test_selector", "") or "")
             merged["artifact_deadline_turn"] = recreate.get("artifact_deadline_turn")
             merged["wrapup_nudge_turn"] = recreate.get("wrapup_nudge_turn")
+            # 打回重试机关批（2026-11-13）：上限随数据件走（0＝关＝现行行为不变）。
+            merged["accept_retry_max"] = recreate.get("accept_retry_max")
             self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
@@ -1321,8 +1375,16 @@ class Engine:
             wrapup_notice = self._wrapup_notice(s, st, agent, turn)
             if wrapup_notice:
                 notices = list(notices) + [wrapup_notice]
+            # 打回重试机关批（2026-11-13）：验收 fail 打回——通知注入**下一轮**
+            # （照 _envelope_notice 的 notices 通道与每轮注入法；投递标记照
+            # wrapup_nudge 先例挂在 model.requested 上，不新增事件型）。
+            retry_notice = self._retry_notice(s, st, agent)
+            if retry_notice:
+                notices = list(notices) + [retry_notice]
             request_marks = ({WRAPUP_NUDGE_MARK: True} if wrapup_notice
                              else None)
+            if retry_notice:
+                request_marks = {**(request_marks or {}), RETRY_KICK_MARK: True}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
@@ -1459,7 +1521,11 @@ class Engine:
                         # 工单批（AGT-19）：收工判定源换掉——task_done 全过不再直接
                         # 收工，先跑包线内验收命令落 batch.judged，pass 才许 completed。
                         st["task_done"] = result
-                        self._judge_and_finish(s, st)
+                        outcome = self._judge_and_finish(s, st, agent, step)
+                        if outcome == "retry":
+                            # 打回重试机关批：验收不过不判死——builder 继续本步
+                            # （不重走 plan 步、工单不重封），通知已随下一轮投出。
+                            continue
                         return
                     # 批 17：机械交卷——本步已提满两版补丁就收工。实测 MiniMax 在
                     # “提了会被催 final”之后改成连提 8–10 版、永不 final；催是催不动的，
@@ -1489,7 +1555,9 @@ class Engine:
                     return
                 if batch["stop"] == "task_done":
                     st["task_done"] = batch["result"]
-                    self._judge_and_finish(s, st)
+                    outcome = self._judge_and_finish(s, st, agent, step)
+                    if outcome == "retry":
+                        continue        # 打回：builder 继续本步（照单调用同款）
                     return
                 if batch["stop"] == "auto_finish":
                     self._on_final(s, st, step, agent, batch["response"],
@@ -2686,22 +2754,35 @@ class Engine:
         return False
 
     # ---- 工单批（AGT-19／AGT-20）：收工判定源＝包线内验收命令 ----
-    def _judge_and_finish(self, s: Session, st: dict) -> None:
+    def _judge_and_finish(self, s: Session, st: dict, agent: dict | None = None,
+                          step: dict | None = None) -> str:
         """task_done 全过后的收工口（工单批）：无工单会话＝旧行为直收；工单会话
         先逐条跑包线内验收命令（现有 shell 工具面）落 batch.judged（verdict 三值：
         退出码 0＝pass、非 0＝fail、命令跑不了＝unknown），pass 才许 completed；
         fail／unknown 落 AGT-20 失败证据（引用式：命令全文＋输出进物件库，账上
-        只存引用）并 task.failed。"""
+        只存引用）。
+
+        打回重试机关批（2026-11-13）：**fail 不再当场判死**——
+          ① verdict=unknown（命令跑不了）→ 退人：发 ask_user 问「验收命令无法
+             执行：…，人工检查后继续或终止」；unknown 不计重试次数、不进重试循环；
+          ② verdict=fail 且连续 fail 次数 ≤ 上限 → **打回**：构造【验收打回】
+             notice 注入下一轮（builder 继续 build 步循环，不重走 plan 步、
+             工单不重封）；上限从计划档现读（0＝关＝现行行为逐字节不变）；
+          ③ 连续 fail 次数 ＞ 上限 → 终局 task.failed，reason「验收不过 ×N
+             （命令逐条）」；账上保留全部 N 组 batch.judged（重放可见全程）。
+
+        返回值＝出口信号：`"finish"`（终局）／`"retry"`（打回，继续本步）／
+        `"ask_user"`（退人，等操作员）。"""
         if not st.get("workorder_sealed"):
             self._finish(s, st)
-            return
+            return "finish"
         try:
             policy = womod.load_policy()
             kinds = womod.event_kinds(policy)
         except WorkorderError as exc:
             s.ledger.append("task.failed", {
                 "rule": "AGT-19", "reason": f"判卷判据读不了（fail-closed）：{exc}"})
-            return
+            return "finish"
         # 封口包线：优先账上 sealed 事件折叠面；政策名识别不了时回退工单件重读。
         envelope = st.get("workorder")
         if envelope is None:
@@ -2714,7 +2795,7 @@ class Engine:
             s.ledger.append("task.failed", {
                 "rule": "AGT-19",
                 "reason": "封口包线取不回（sealed 事件认不出且无工单件可读）"})
-            return
+            return "finish"
         # verdict 名照 EVI-01 协议字面（pass／fail／unknown，与 record_evidence
         # 同款）；越政策件 verdict_values 闭集即判据失效——fail-closed 收口。
         for value in ("pass", "fail", "unknown"):
@@ -2723,7 +2804,7 @@ class Engine:
                     "rule": "AGT-19",
                     "reason": f"政策件 verdict_values 缺协议值 {value!r}："
                               f"{policy['verdict_values']}"})
-                return
+                return "finish"
         judged_rows: list[dict] = []
         for row in envelope.get("accept_cmds") or []:
             if not isinstance(row, dict):
@@ -2743,7 +2824,174 @@ class Engine:
         # 重放面同口径——fold 按事件序折 batch_judged，task.failed 在后即终局。
         st = dict(st)
         st["batch_judged"] = judged_rows
+        # ---- 打回重试机关批（2026-11-13）：判 fail／unknown 的去处 ----
+        unknown_rows = [row for row in judged_rows
+                        if str(row.get("verdict") or "") == "unknown"]
+        fail_rows = [row for row in judged_rows
+                     if str(row.get("verdict") or "") == "fail"]
+        if unknown_rows:
+            # ④ 命令跑不了＝退人（批 40 先例，操作员环已有）：不计重试次数。
+            self._ask_human_for_unknown(s, st, agent, step, unknown_rows)
+            return "ask_user"
+        if fail_rows:
+            limit = self._accept_retry_max(st)
+            fail_n = _fail_batch_count(s)     # 含本批（判卷事件已落账）
+            if limit > 0 and fail_n <= limit:
+                # ① 还有额度 → 打回：通知注入下一轮，builder 继续本步。
+                return "retry"
+            if limit > 0:
+                # ③ 额度耗尽 → 终局（reason 写明「验收不过 ×N（命令逐条）」）。
+                self._finish(s, st, fail_reason=self._exhausted_reason(
+                    s, fail_n, fail_rows))
+                return "finish"
+            # limit==0＝关：现行行为逐字节不变（照旧走 _finish 的 AGT-19 收口）。
         self._finish(s, st)
+        return "finish"
+
+    # ---- 打回重试机关批（2026-11-13）----
+    def _accept_retry_max(self, st: dict) -> int:
+        """验收打回重试上限（从**计划档现读**；0＝关）。
+
+        判据住数据件（`runtime/agents/plan.toml` 的 `[plan.recreate_loop]`
+        `accept_retry_max`），加载即验（`policy.load_plan` 拒非整数与负数，
+        失败关闭）。计划没声明＝0＝关——现行「fail 即终局」行为逐字节不变。
+        """
+        plan = self.plans.get(str(st.get("plan") or "")) or {}
+        return _int_or_zero(plan.get("accept_retry_max"))
+
+    @staticmethod
+    def _judged_evidence(s: Session, row: dict) -> dict:
+        """判卷证据（AGT-20 引用式）：账上只存引用，正文在物件库；取不到即空表。"""
+        ref = str(row.get("evidence_ref") or "")
+        if not ref:
+            return {}
+        try:
+            ev = s.artifacts.get(ref)
+        except Exception:  # noqa: BLE001 — 物件取不回＝证据缺失，不炸（通知照旧发）
+            return {}
+        return ev if isinstance(ev, dict) else {}
+
+    def _exhausted_reason(self, s: Session, fail_n: int,
+                          fail_rows: list[dict]) -> str:
+        """重试耗尽的终局 reason：「验收不过 ×N（命令逐条）」——命令逐条点名。"""
+        items: list[str] = []
+        for row in fail_rows:
+            ev = self._judged_evidence(s, row)
+            cmd = str(ev.get("cmd") or "")
+            code = row.get("exit_code")
+            items.append(f"{cmd or '（命令缺失）'} → 退出码 {code}")
+        return (f"验收不过 ×{fail_n}（命令逐条）：" + "；".join(items)) if items \
+            else f"验收不过 ×{fail_n}（命令逐条）"
+
+    def _ask_human_for_unknown(self, s: Session, st: dict, agent: dict | None,
+                               step: dict | None,
+                               unknown_rows: list[dict]) -> None:
+        """④ unknown（命令跑不了）→ 退人：发 ask_user 问「验收命令无法执行：…，
+        人工检查后继续或终止」（批 40 先例，操作员环已有）。
+
+        设备只落 `question.asked`；停在哪一步由引擎折叠账本得出（awaiting_input）。
+        unknown **不计重试次数**——人没裁之前不许把额度花在跑不了的命令上。
+        """
+        items: list[str] = []
+        for row in unknown_rows:
+            ev = self._judged_evidence(s, row)
+            receipt = ev.get("receipt") or {}
+            cmd = str(ev.get("cmd") or "")
+            why = str(receipt.get("error") or "命令跑不了（设备拒／OS 错）")
+            items.append(f"{cmd or '（命令缺失）'}（{why}）")
+        question = ("验收命令无法执行：" + "；".join(items) +
+                    "。请人工检查后继续或终止（继续＝修好后重跑验收；"
+                    "终止＝本单判死）。")
+        devices.ask_user(s.work, question, options=["继续", "终止"],
+                         ledger=s.ledger,
+                         actor=str((agent or {}).get("id") or ""),
+                         step=str((step or {}).get("id") or ""))
+
+    def _retry_notice(self, s: Session, st: dict, agent: dict) -> str | None:
+        """验收打回通知（打回重试机关批，2026-11-13）——fail 不判死，打回 builder。
+
+        四件（定死）：
+          ① 失败命令原文＋退出码；
+          ② 输出尾部（**截上限 2000 字符**，超出以 evidence_ref 指针引路——
+             AGT-20 证据已在物件库，不复制全文）；
+          ③ 「工单包线仍有效：交付物必须落位工单钉死路径」一句（与
+             `_envelope_notice` **同锚**：同一份封口冻结的 targets）；
+          ④ 剩余重试次数。
+
+        触发条件（全满足才投）：
+          ① 账上最后一批判卷含 fail（打回待处理）；
+          ② 重试额度未耗尽（连续 fail 次数 ≤ 上限；上限 0＝关，本件不投）；
+          ③ 本步能力面持有 present＋task_done（能交卷的才谈得上重交）；
+          ④ 这一批打回还没投过——最后一批判卷之后没有带 `retry_kick` 标记的
+             `model.requested`（每批打回恰投一次，照 wrapup_nudge 先例）。
+        """
+        limit = self._accept_retry_max(st)
+        if limit <= 0:
+            return None
+        if not {"present", "task_done"}.issubset(set(agent.get("tools") or [])):
+            return None
+        batches = judged_batches(s)
+        if not batches:
+            return None
+        last = batches[-1]
+        fail_rows = [row for row in last
+                     if str(row.get("verdict") or "") == "fail"]
+        if not fail_rows:
+            return None
+        fail_n = _fail_batch_count(s)
+        if fail_n > limit:
+            return None                      # 额度耗尽：终局，不是打回
+        # ④ 恰投一次：最后一批判卷之后若已投过，就不再复读。
+        judged_kind = str(wo_event_kinds().get("judged") or "")
+        last_idx = -1
+        for idx, ev in enumerate(s.ledger.events):
+            if judged_kind and ev["type"] == judged_kind:
+                last_idx = idx
+        for ev in s.ledger.events[last_idx + 1:]:
+            if ev["type"] == "model.requested" \
+                    and ev["payload"].get(RETRY_KICK_MARK):
+                return None
+        # ---- 四件正文 ----
+        lines = [f"【验收打回】第 {fail_n} 次验收不过（连续 fail {fail_n} 次，"
+                 f"上限 {limit}），打回重做——剩余可重试 {limit - fail_n} 次。"]
+        lines.append("失败命令与退出码：")
+        bodies: list[str] = []
+        refs: list[str] = []
+        for row in fail_rows:
+            ev = self._judged_evidence(s, row)
+            receipt = ev.get("receipt") or {}
+            cmd = str(ev.get("cmd") or "")
+            lines.append(f"- {cmd or '（命令缺失）'} → 退出码 {row.get('exit_code')}")
+            out = str(receipt.get("stdout") or "")
+            err = str(receipt.get("stderr") or "")
+            if err:
+                out = f"{out}\n{err}" if out else err
+            if out:
+                bodies.append(out)
+            ref = str(row.get("evidence_ref") or "")
+            if ref:
+                refs.append(ref)
+        header = f"输出尾部（末 {ACCEPT_RETRY_OUTPUT_MAX} 字符内）："
+        pointer = ("（完整输出见证据引用 " + "、".join(refs) +
+                   "——AGT-20 证据在物件库，不复制全文）") if refs else \
+            "（本批无输出可引）"
+        body = "\n".join(bodies)
+        room = ACCEPT_RETRY_OUTPUT_MAX - len(header) - len(pointer) - 2
+        if room < 0:
+            room = 0
+        tail = body[-room:] if room else ""
+        lines.append(header)
+        if tail:
+            lines.append(tail)
+        lines.append(pointer)
+        # ③ 工单包线仍有效（与 _envelope_notice 同锚：同一份封口冻结的 targets）。
+        targets = [row["path"] for row in self._wo_target_rows(st)]
+        envelope_line = "工单包线仍有效：交付物必须落位工单钉死路径"
+        if targets:
+            envelope_line += f"（{'、'.join(targets)}）"
+        lines.append(envelope_line)
+        lines.append("改完重新 present＋task_done 交卷（包线内验收命令逐条原样重跑）。")
+        return "\n".join(lines)
 
     @staticmethod
     def _run_accept_cmd(s: Session, cmd: str) -> tuple[str, dict]:
@@ -2756,7 +3004,13 @@ class Engine:
         except Exception as exc:  # noqa: BLE001 — 命令跑不了＝unknown，留证不炸
             return "unknown", {"error": str(exc)[:300], "cmd": cmd, "exit_code": None}
 
-    def _finish(self, s: Session, st: dict) -> None:
+    def _finish(self, s: Session, st: dict, *, fail_reason: str = "") -> None:
+        """收口：task_done 等式＋工单心跳＋门＋预算，全过才 completed。
+
+        `fail_reason`（打回重试机关批）：工单会话判卷不过时的 reason 覆盖——
+        重试耗尽走「验收不过 ×N（命令逐条）」；不覆盖＝照旧 AGT-19 原句
+        （0＝关时逐字节不变）。
+        """
         if st["done"]:
             return
         # 批 40-B：收尾先清后台作业——没被 kill 的子进程会挂在会话之后，
@@ -2780,8 +3034,9 @@ class Engine:
             if not judged_pass:
                 s.ledger.append("task.failed", {
                     "rule": "AGT-19",
-                    "reason": "工单会话无 batch.judged pass（包线内验收命令没判过，"
-                              "不许 completed）",
+                    "reason": fail_reason or (
+                        "工单会话无 batch.judged pass（包线内验收命令没判过，"
+                        "不许 completed）"),
                 })
                 return
         gate = st["gate"]

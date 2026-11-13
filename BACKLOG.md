@@ -105,7 +105,7 @@
 - [ ] 上下文压缩面候立项：live2 phase2 真跑 39 轮、平均每轮 prompt 约 1.2 万 token 无任何压缩（历史工具结果全文回灌），80 万 token 预算耗尽＝终因——task_done 被 AGT-03 拒一次后已无预算重交（修复批二把形状示例写进工具说明降低再犯率，压缩面本身未动）。候：history 工具结果指针化（超限转 artifact 指针卡）＋每轮装配预算上限，批 44 的投递时现算先例可复用。
 - [ ] exec.audited A1 红字两条（live2 phase2 现场）：`A1 缺字段／类型不对：read_file.effect`＋`分母判不了（无 effect 自述且无冻结表）：read_file`——疑与非默认 engine-root 路径有关（live2 跑在 generated/live2/phase2/engine-root，冻结表/effect 自述的解析落点可能按默认根找）。候：exec_audit 的表解析按会话 engine-root 现读＋负例（非默认根下 read_file 面判得出分母）。
 - [ ] 预算口径疑似 prompt 双计（live3 现场，2026-11-13 记）：账本花费＝Σ请求输入＋Σ响应总量（响应总量或含 prompt/cached）——与 AGT-14 花费＝装配 tokens＋responded tokens 的口径对表；live3 现场等效预算≈名义 0.6 倍（802,338 vs 名义 80 万即熄火）。立查不改。
-- [ ] 标定数字未校准清单：recreate 预算 1.2M／催交起始轮 1——均单题单模型读数，bench 题库多样化后须重校（挂 uncalibrated-v1）
+- [ ] 标定数字未校准清单：recreate 预算 1.2M／催交起始轮 1／验收打回上限 2（打回重试批，2026-11-13）——均单题单模型读数，bench 题库多样化后须重校（挂 uncalibrated-v1）
 
 ## 清账记录
 

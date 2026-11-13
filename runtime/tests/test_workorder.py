@@ -444,8 +444,17 @@ class JudgedCompletion(unittest.TestCase):
         self.assertEqual(failed[-1]["rule"], "AGT-19")
 
     def test_judged_unknown_on_unrunnable_cmd(self):
-        """命令跑不了（设备面抛异常）＝unknown——同样不许 completed（AGT-19/20）。
-        设备真抛面（OS 级故障）在测试里以桩代之；verdict 三值口径照 EVI-01。"""
+        """命令跑不了（设备面抛异常）＝unknown——**退人**，不许 completed（AGT-19/20）。
+
+        口径变更（打回重试机关批，2026-11-13，设计六条④ 定死）：unknown 不进
+        重试循环，改为发 ask_user 问「验收命令无法执行：…，人工检查后继续或终止」
+        ——旧口径（unknown 直接 task.failed）在本批退役。本件本计划未声明
+        `accept_retry_max`（＝0＝关），但设计六条④ 没给 unknown 另设开关，故
+        退人面**不随重试开关关闭**（fail 那一路才随开关关，见
+        test_accept_retry_loop.py 的 ④ 逐字节用例）。
+
+        设备真抛面（OS 级故障）在测试里以桩代之；verdict 三值口径照 EVI-01。
+        """
         from unittest import mock
         eng = self._eng()
         with mock.patch("sihruntime.engine.device_shell",
@@ -454,7 +463,6 @@ class JudgedCompletion(unittest.TestCase):
                              ctx=False, workorder=_wo(cmds=[
                                  {"cmd": "test -s out.txt", "provenance": "user"}]))
         st = eng.state(sid)
-        self.assertEqual(st["done"], "failed")
         judged = [e["payload"] for e in eng.session(sid).ledger.events
                   if e["type"] == _kinds()["judged"]]
         self.assertEqual(judged[-1]["verdict"], "unknown")
@@ -462,6 +470,15 @@ class JudgedCompletion(unittest.TestCase):
         ev = eng.session(sid).artifacts.get(
             judged[-1]["evidence_ref"][len("artifact:"):-len(".json")])
         self.assertIn("磁盘没了", str(ev["receipt"].get("error", "")))
+        # 退人：问人事件已发，会话停在 awaiting_input（等操作员裁）。
+        asked = [e["payload"] for e in eng.session(sid).ledger.events
+                 if e["type"] == "question.asked"]
+        self.assertEqual(len(asked), 1)
+        self.assertIn("验收命令无法执行", str(asked[0]["question"]))
+        self.assertIsNotNone(st["pending_input"])
+        types = [e["type"] for e in eng.session(sid).ledger.events]
+        self.assertNotIn("task.completed", types)
+        self.assertNotIn("task.failed", types)
 
 
 class GatewayBatchCheck(unittest.TestCase):
