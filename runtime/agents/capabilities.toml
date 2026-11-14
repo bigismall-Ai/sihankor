@@ -6,6 +6,17 @@
 # agent = "writer" 等价（加载器两种都认，内部统一成 capability）。
 # 本件与同目录 agents.toml 同批定义；缺省加载本件，agents.toml 仅作兼容别名。
 #
+# ── 预算零值语义（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是不设预算。」）
+# 工牌 budget 任一档（tokens／calls／context_tokens／external_*）数值 **0＝不设该档**：
+# AGT-06 对该档不执法（0 档＝这一档没有上限，不是「上限为零」）；档值为正时判定式
+# 逐字节不变（与本批之前同一条不等式）。
+# 本批执法面只落在 tokens 档（网关 model_call）与 calls 档（网关 invoke）两处；
+# context_tokens（单轮上下文上限）与 external_* 档照旧——它们不是本次裁定对象。
+# bench 真跑档另有一条例外：内层写作预算由题库册 `runtime/bench/bank.toml` 的
+# `[run].writer_budget_override` 掐掉（0 化），外层护栏（max_tokens 1.5 百万／
+# max_rounds 60）独扛收口——**本件一字不动**（chat/live 装配面照旧）。
+# 标注法照旧：未校准的数照旧标「未校准 v1」＋出处。
+#
 [capability.writer]
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
 更不要通读测试文件）。用 propose_patch 的 old/new 做唯一片段替换（old 必须逐字来自文件、

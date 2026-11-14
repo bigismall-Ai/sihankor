@@ -464,7 +464,10 @@ class Gateway:
                        detail, turn, step)
             raise Reject("AGT-02", detail)
         # E5-④：AGT-06 调用次数超预算。
-        if self._count("tool.invoked", actor) >= int(agent["budget"]["calls"]):
+        # 预算零值批（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是
+        # 不设预算。」）：该档数值 0＝不设（不执法）；正档判定式逐字节不变。
+        bc = int(agent["budget"]["calls"])
+        if bc > 0 and self._count("tool.invoked", actor) >= bc:
             detail = f"{actor} 调用次数超预算"
             self._deny("AGT-06", actor, tool,
                        sha16(canonical_json({"tool": tool, "args": args})),
@@ -832,7 +835,10 @@ class Gateway:
         agent = self._agent(actor)
         ctx = ctx or {}
         input_tokens = int(ctx.get("tokens", request.get("estimate_tokens", 200)))
-        if self._spent_tokens(actor) + input_tokens > int(agent["budget"]["tokens"]):
+        # 预算零值批（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是
+        # 不设预算。」）：该档数值 0＝不设（不执法）；正档判定式逐字节不变。
+        bt = int(agent["budget"]["tokens"])
+        if bt > 0 and self._spent_tokens(actor) + input_tokens > bt:
             raise Reject("AGT-06", f"{actor} token 预算不够了")
         # 批一（守卫批）：模型出站体的秘密闸——命中就地改写后放行（供应商收到的是
         # 改写后的请求；账上只留规则号与长度档）。
@@ -954,7 +960,8 @@ class Gateway:
             _reject("single_call", single,
                     f"外部调用 {name} 单次 {tokens} token 超单次上限 {single}")
         workcard = int(agent["budget"]["tokens"])
-        if self._spent_tokens(actor) + tokens > workcard:
+        # 同一 token 档（0＝不设）——外部调用与模型调用共用一条口径，0 档不拒。
+        if workcard > 0 and self._spent_tokens(actor) + tokens > workcard:
             _reject("workcard", workcard,
                     f"{actor} token 预算不够了（外部调用 {name}）")
 
