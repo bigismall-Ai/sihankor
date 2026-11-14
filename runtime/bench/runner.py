@@ -1,4 +1,4 @@
-"""跑批器（runner）——题库的执行面：备靶场、金标自验、dry-run 跑批、成绩账。
+"""跑批器（runner）——题库的执行面：备靶场、金标自验、跑批（干跑档／真模型档）、成绩账。
 
 子命令面（`sih bench …`）：list／prepare／selfcheck／run／scorecard。
 
@@ -7,11 +7,27 @@
 一律不进入该材料；金标只在判卷面与金标自验面可见（`judge`／`selfcheck`）。
 runtime/tests/test_bench_bank.py 的「金标隔离」组逐题 grep 这条纪律。
 
-**零模型调用（铁律）**：`run` 本批只做 dry-run 档——不调模型，验证管线接到
-「模型缺席如实回退」即算通（真模型档留接口，`--provider` 传下去即可）。
+**两档跑批（同一张 CLI 面，行为分得清）**：
+  * **干跑档**（`run` 不给 `--provider`）：零模型调用，验管线接到「模型缺席如实
+    回退」即算通。本档的输出**逐字节不变**（runtime/tests/test_bench_real.py 的
+    「干跑档逐字节不变」组拿现行输出当基线钉着）。
+  * **真模型档**（`run --provider X`）：真跑——推进到底、会话持久、独立判卷、
+    成绩落账。四件各自的责任：
+      ① 推进到底：create 后循环 advance 到终态，复用引擎既有的 pending／
+         awaiting_input 语义（会话自己会停在「提交须人签」的 pending 上）；
+         硬护栏（册子 [run].max_rounds／max_tokens）越线即中止，并如实落行
+         `verdict=aborted`——不假装跑完了。
+      ② 会话持久化：会话目录落 SIH_BENCH_ROOT（缺省 generated/bench/sessions/），
+         **绝不 tempfile 销毁**——账本留着可回放。
+      ③ 独立判卷：终态后从会话工作区抽补丁（git diff）存
+         generated/bench/patches/<id>.diff，再在**靶场的干净副本**上贴补丁跑
+         fail_to_pass 节点——判卷独立，不信会话内部 verify。
+      ④ 成绩落账：append_score 接进 run（id／verdict／轮数／token 输入输出分列／
+         墙钟／session_id／diff 指针），scorecard 重放同分。
 
-**零闭集字面量**：类别→任务类别的映射、环境形参数、判据名与参数闭集、成绩账
-字段一律现读册子（`runtime/bench/bank.toml`），改判据走数据件不走改码。
+**零闭集字面量**：类别→任务类别的映射、环境形参数、判据名与参数闭集、真模型档的
+硬护栏（册子 [run]）、成绩账字段闭集一律现读册子（`runtime/bench/bank.toml`），
+改判据走数据件不走改码。
 """
 from __future__ import annotations
 
@@ -24,6 +40,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
@@ -32,7 +49,7 @@ if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import workorder as womod          # noqa: E402
-from sihruntime.engine import Engine                # noqa: E402
+from sihruntime.engine import Engine, fold         # noqa: E402
 from sihruntime.providers import ProviderError      # noqa: E402
 
 from . import judge as judgemod                     # noqa: E402
@@ -46,6 +63,20 @@ BENCH_DIR = RUNTIME / "bench"
 def bench_root() -> Path:
     """生成物根：下载缓存 ＋ 靶场 ＋ 成绩账（默认 generated/bench/，不入 git）。"""
     return Path(os.environ.get(ROOT_ENV) or (REPO / "generated" / "bench"))
+
+
+def sessions_root() -> Path:
+    """会话根（真模型档）：落 SIH_BENCH_ROOT（缺省 generated/bench/sessions/）。
+
+    真模型档的会话**绝不 tempfile 销毁**——账本留着可回放；干跑档仍走临时目录
+    （它不调模型，没有可回放的东西）。
+    """
+    return bench_root() / "sessions"
+
+
+def patches_root() -> Path:
+    """补丁面（真模型档）：模型交出来的补丁落这儿（generated/bench/patches/）。"""
+    return bench_root() / "patches"
 
 
 def ranges_dir() -> Path:
@@ -67,6 +98,31 @@ def range_dir(qid: str) -> Path:
 
 def scorecard_path(root: Path | None = None) -> Path:
     return (Path(root) if root is not None else bench_root()) / "scorecard.ndjson"
+
+
+#: 真模型档的护栏键（册子 [run]）：越线即中止的那两条线。
+GUARD_KEYS = ("max_tokens", "max_rounds")
+
+
+def run_guards(bank) -> dict:
+    """真模型档的硬护栏（现读册子 [run]；缺一即拒——护栏不许猜）。"""
+    run = dict(getattr(bank, "run", None) or {})
+    out: dict = {}
+    for key in GUARD_KEYS:
+        value = run.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise bankmod.BankError(f"册子 [run].{key} 缺或不是正整数（护栏缺一即拒）")
+        out[key] = value
+    return out
+
+
+def scorecard_fields(bank) -> tuple[str, ...]:
+    """成绩账字段闭集（现读册子 [run].scorecard_fields；缺一即拒）。"""
+    run = dict(getattr(bank, "run", None) or {})
+    fields = run.get("scorecard_fields")
+    if not isinstance(fields, list) or not fields:
+        raise bankmod.BankError("册子 [run].scorecard_fields 缺（成绩账字段闭集须现读）")
+    return tuple(str(name) for name in fields)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -722,6 +778,38 @@ def _env_patch(**values):
                 os.environ[k] = v
 
 
+def _bench_env(bank, question, material: dict, target: Path,
+               scratch: Path) -> tuple[dict, dict | None]:
+    """跑批的环境面（工单包线／豁免名单／测试选择器／解释器）——两档共用。
+
+    干跑档的 scratch 是临时目录；真模型档的 scratch 是会话根（持久，可回放）。
+    返回 (环境变量, 工单包线或 None)。
+    """
+    envelope = None
+    env_values: dict = {}
+    if material["accept_cmds"]:
+        envelope = _workorder_envelope(bank, question)
+        events = scratch / "intent-events.ndjson"
+        _bench_intent_events(events, envelope["source_hyp"])
+        env_values["SIH_INTENT_EVENTS"] = str(events)
+    else:
+        # 修复流：旧 str 任务要进白名单（AGT-17 豁免面），题库的题面自登记。
+        wl = scratch / "legacy-whitelist.toml"
+        from sihruntime.canon import sha16
+        wl.write_text(
+            '[[legacy]]\n'
+            f'task_sha16 = "{sha16(material["task"])}"\n'
+            'why = "题库自命题面（bench 自登记豁免）"\n'
+            'signed_by = "bench"\n', encoding="utf-8")
+        env_values["SIH_WO_LEGACY_WHITELIST"] = str(wl)
+    if material["selector"]:
+        env_values["SIH_TEST_SELECTOR"] = material["selector"]
+        venv_python = _venv_python(target / "venv")
+        env_values["SIH_TEST_PYTHON"] = (str(venv_python)
+                                         if venv_python.is_file() else sys.executable)
+    return env_values, envelope
+
+
 def run_dry(bank, qid: str, *, provider: str = "") -> dict:
     """dry-run 档：不调模型，验证管线接到「模型缺席如实回退」即算通。
 
@@ -742,28 +830,7 @@ def run_dry(bank, qid: str, *, provider: str = "") -> dict:
             (source / "README.md").write_text(
                 f"# {question.id}\n\n靶场未备（dry-run 用最小工作区顶替）。\n",
                 encoding="utf-8")
-        events = tmp / "intent-events.ndjson"
-        envelope = None
-        env_values: dict = {}
-        if material["accept_cmds"]:
-            envelope = _workorder_envelope(bank, question)
-            _bench_intent_events(events, envelope["source_hyp"])
-            env_values["SIH_INTENT_EVENTS"] = str(events)
-        else:
-            # 修复流：旧 str 任务要进白名单（AGT-17 豁免面），题库的题面自登记。
-            wl = tmp / "legacy-whitelist.toml"
-            from sihruntime.canon import sha16
-            wl.write_text(
-                '[[legacy]]\n'
-                f'task_sha16 = "{sha16(material["task"])}"\n'
-                'why = "题库自命题面（bench 自登记豁免）"\n'
-                'signed_by = "bench"\n', encoding="utf-8")
-            env_values["SIH_WO_LEGACY_WHITELIST"] = str(wl)
-        if material["selector"]:
-            env_values["SIH_TEST_SELECTOR"] = material["selector"]
-            venv_python = _venv_python(target / "venv")
-            env_values["SIH_TEST_PYTHON"] = (str(venv_python)
-                                             if venv_python.is_file() else sys.executable)
+        env_values, envelope = _bench_env(bank, question, material, target, tmp)
 
         missing_provider = provider or "bench-absent-provider"
         with _env_patch(**env_values):
@@ -808,6 +875,293 @@ def run_dry(bank, qid: str, *, provider: str = "") -> dict:
                     "workorder_valid": _workorder_valid(envelope)}
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 真模型档（run --provider）——推进到底＋会话持久＋独立判卷＋成绩落账
+# ══════════════════════════════════════════════════════════════════════
+
+def _session_usage_split(session_dir: Path) -> tuple[int, int, int]:
+    """会话账的读数：模型轮数／token 入／token 出（现读账本，不猜）。
+
+    轮数＝账上 model.requested 的条数（每条＝一轮模型请求）——与运行时「轮」
+    的口径一致；token 入取 model.requested 的 input_tokens，出取 model.responded
+    的 tokens。
+    """
+    calls = tokens_in = tokens_out = 0
+    ledger = Path(session_dir) / "ledger.ndjson"
+    if not ledger.is_file():
+        return calls, tokens_in, tokens_out
+    for line in ledger.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        kind = str(event.get("type") or "")
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if kind == "model.requested":
+            calls += 1
+            tokens_in += int(payload.get("input_tokens") or 0)
+        elif kind == "model.responded":
+            tokens_out += int(payload.get("tokens")
+                              or payload.get("output_tokens") or 0)
+    return calls, tokens_in, tokens_out
+
+
+def _git_porcelain(repo: Path) -> str:
+    """靶场工作树的不干净处（git status --porcelain；空串＝干净）。"""
+    repo = Path(repo)
+    if not (repo / ".git").is_dir():
+        return ""
+    try:
+        proc = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"],
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return (proc.stdout or "").strip()
+
+
+def _session_patch(work: Path, base_commit: str) -> tuple[str, str]:
+    """从会话工作区抽补丁（git diff <起点>）——模型交出来的那一份。
+
+    未跟踪的新文件用 `git add -N` 带进 diff（只登记路径、不暂存内容）——否则
+    「新建文件」这类改动会凭空消失。返回 (补丁文本, 错误原因)。
+    """
+    work = Path(work)
+    if not (work / ".git").is_dir():
+        return "", "会话工作区不是 git 仓（抽不出补丁）"
+    git = ["git", "-C", str(work)]
+    try:
+        subprocess.run(git + ["add", "-A", "-N"], capture_output=True, text=True,
+                       timeout=120)
+        argv = git + ["diff", base_commit] if base_commit else git + ["diff", "HEAD"]
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "", f"抽补丁失败：{exc}"
+    if proc.returncode != 0:
+        detail = ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:]
+        return "", f"抽补丁失败：{detail}"
+    return proc.stdout, ""
+
+
+def _judge_reason(out: dict) -> str:
+    """判卷结果的一句话理由（节点形／命令形各一句）。"""
+    nodes = out.get("nodes") or []
+    if nodes:
+        bad = [f"{n.get('node')}={n.get('status')}" for n in nodes
+               if str(n.get("status")) != "passed"]
+        return "节点全过" if not bad else "节点没过：" + "；".join(bad[:5])
+    cmds = out.get("commands") or []
+    if cmds:
+        bad = [f"{c.get('cmd')}（退出码 {c.get('returncode')}）" for c in cmds
+               if int(c.get("returncode") or 0) != 0]
+        return "验收命令全过" if not bad else "验收命令没过：" + "；".join(bad[:3])
+    return str(out.get("verdict") or "")
+
+
+def _judge_model_patch(question, target: Path, patch_text: str,
+                       patch_error: str) -> tuple[str, str, dict]:
+    """独立判卷：在**靶场的干净副本**上贴模型的补丁，跑本题判据。
+
+    不信会话内部 verify——会话说「测试过了」不算数，判卷器自己在干净副本上
+    跑一遍 fail_to_pass 节点（命令形题目跑验收命令）。
+    返回 (verdict, reason, 判卷明细)。
+
+    verdict 三态：pass／fail（题没做对）／rejected（副本污染，判不了）。
+    """
+    repo = target / "repo"
+    if patch_error:
+        return "fail", f"补丁抽不出：{patch_error}", {}
+    if not patch_text.strip():
+        return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}
+    dirty = _git_porcelain(repo)
+    if dirty:
+        first = dirty.splitlines()[0][:120]
+        return "rejected", f"判卷副本污染：靶场工作树不干净（{first}）", {}
+    venv_python = _venv_python(target / "venv")
+    python = str(venv_python) if venv_python.is_file() else sys.executable
+    with tempfile.TemporaryDirectory(prefix="bench-judge-") as td:
+        work = Path(td) / "judge"
+        _copy_repo(repo, work)
+        if _git_porcelain(work):
+            return "rejected", "判卷副本污染：副本工作树不干净", {}
+        applied = judgemod.apply_patch(work, patch_text)
+        if not applied["applied"]:
+            return "fail", f"补丁打不上：{applied['error']}", {}
+        out = judgemod.judge(question, work, python=python)
+    verdict = "pass" if str(out.get("verdict")) == "pass" else "fail"
+    return verdict, _judge_reason(out), out
+
+
+def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
+             max_rounds: int | None = None) -> dict:
+    """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
+
+    干跑档（不给 provider）走 `run_dry`，行为逐字节不变；这一档给 provider
+    就真调模型。护栏（token／轮数）现读册子 [run]，命令行可显式给（给了就以
+    命令行为准——人是最终那把尺子）。
+    """
+    question = bank.question(qid)
+    material = engine_material(question)
+    task_class = task_class_of(bank, question)
+    guards = run_guards(bank)
+    limit_tokens = int(max_tokens) if max_tokens else guards["max_tokens"]
+    limit_rounds = int(max_rounds) if max_rounds else guards["max_rounds"]
+    target = range_dir(qid)
+    repo = target / "repo"
+    started = time.monotonic()
+
+    base = {"id": qid, "mode": "real", "provider": provider,
+            "task_class": task_class, "gate": material["gate"],
+            "selector": material["selector"],
+            "accept_cmds": material["accept_cmds"],
+            "limit_tokens": limit_tokens, "limit_rounds": limit_rounds}
+
+    def _wrap(status: str, reason: str, **extra) -> dict:
+        row = {**base, "status": status, "reason": reason,
+               "terminal": extra.pop("terminal", ""),
+               "session": extra.pop("session", ""),
+               "session_dir": extra.pop("session_dir", ""),
+               "rounds": extra.pop("rounds", 0),
+               "model_calls": extra.pop("model_calls", 0),
+               "tokens": extra.pop("tokens", 0),
+               "tokens_in": extra.pop("tokens_in", 0),
+               "tokens_out": extra.pop("tokens_out", 0),
+               "wall_seconds": round(time.monotonic() - started, 3),
+               "diff": extra.pop("diff", ""),
+               "diff_bytes": extra.pop("diff_bytes", 0),
+               "judged": extra.pop("judged", {}),
+               "verdict": extra.pop("verdict", ""),
+               "scorecard": extra.pop("scorecard", replay_score(None))}
+        row.update(extra)
+        return row
+
+    if not repo.is_dir():
+        return _wrap("env_missing", "靶场未备（先跑 `sih bench prepare`）")
+
+    # ② 会话持久化：落 SIH_BENCH_ROOT/sessions/——绝不 tempfile 销毁。
+    sessions = sessions_root()
+    sessions.mkdir(parents=True, exist_ok=True)
+    env_values, envelope = _bench_env(bank, question, material, target, sessions)
+    base["workorder"] = envelope
+    base["workorder_valid"] = _workorder_valid(envelope)
+
+    sid = ""
+    terminal = ""
+    rounds = calls = tokens_in = tokens_out = 0
+    with _env_patch(**env_values):
+        eng = Engine(sessions, task_class=task_class, provider_override=provider)
+        try:
+            sid = eng.create(material["task"], source=repo, ctx=False, max_steps=1,
+                             task_class=task_class, workorder=envelope)
+        except ProviderError as exc:
+            # 模型端口缺席：如实回退（不硬凑、不冒充过），零 token，也不落成绩行。
+            return _wrap("model_absent", f"模型缺席：{exc}")
+        except Exception as exc:                      # noqa: BLE001——如实记，不糊
+            return _wrap("rejected", f"{type(exc).__name__}: {exc}")
+
+        # ① 推进到底：循环 advance，停在终态（done／pending／awaiting_input）。
+        aborted = ""
+        absent = ""
+        iterations = 0
+        while True:
+            try:
+                st = eng.advance(sid, max_steps=1)
+            except ProviderError as exc:
+                # 模型端口中途没了：如实报缺席（不硬凑、不冒充过），不落成绩行。
+                absent = f"模型缺席：{exc}"
+                break
+            except Exception as exc:                  # noqa: BLE001
+                aborted = f"{type(exc).__name__}: {exc}"
+                break
+            iterations += 1
+            calls, tokens_in, tokens_out = _session_usage_split(eng.session(sid).dir)
+            rounds = calls
+            if st.get("done"):
+                terminal = ("completed" if str(st.get("done")) == "completed"
+                            else "failed")
+                break
+            if st.get("pending"):
+                terminal = "pending"                 # 既有语义：等审批（如提交须人签）
+                break
+            if st.get("pending_input"):
+                terminal = "awaiting_input"          # 既有语义：等回话
+                break
+            # 硬护栏：越线即中止（如实落行 aborted，不假装跑完了）。
+            if rounds > limit_rounds:
+                aborted = f"护栏越线：模型轮数 {rounds} > {limit_rounds}"
+                break
+            if tokens_in + tokens_out > limit_tokens:
+                aborted = (f"护栏越线：token 合计 {tokens_in + tokens_out} "
+                           f"> {limit_tokens}")
+                break
+            if iterations > limit_rounds:
+                aborted = f"护栏越线：推进轮次 {iterations} > {limit_rounds}"
+                break
+
+    session = eng.session(sid)
+    session_dir = str(session.dir)
+    state = fold(session)
+    base_commit = str(state.get("base_commit") or "")
+
+    if absent:
+        # 模型没跑起来：如实报缺席，零 token，不落成绩行（没跑的单不进分母）。
+        return _wrap("model_absent", absent, terminal=terminal, session=sid,
+                     session_dir=session_dir, rounds=rounds, model_calls=calls,
+                     tokens=tokens_in + tokens_out, tokens_in=tokens_in,
+                     tokens_out=tokens_out)
+
+    # ③ 补丁抽出：会话工作区 → generated/bench/patches/<id>.diff
+    patch_text, patch_error = _session_patch(session.work, base_commit)
+    diff_path = ""
+    diff_bytes = 0
+    if patch_text.strip():
+        patches = patches_root()
+        patches.mkdir(parents=True, exist_ok=True)
+        diff_path = str(patches / f"{slug(qid)}.diff")
+        Path(diff_path).write_text(patch_text, encoding="utf-8")
+        diff_bytes = len(patch_text.encode("utf-8"))
+
+    # 判卷（独立面）与成绩落账（④）
+    verdict = ""
+    reason = ""
+    judged: dict = {}
+    status = "completed"
+    if aborted:
+        status = "aborted"
+        verdict = "aborted"
+        reason = aborted
+    else:
+        verdict, reason, judged = _judge_model_patch(question, target, patch_text,
+                                                      patch_error)
+        if verdict == "rejected":
+            status = "rejected"
+
+    wall = round(time.monotonic() - started, 3)
+    row = {
+        "question": qid,
+        "round": rounds,
+        "tokens": tokens_in + tokens_out,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "verdict": verdict,
+        "source": question.origin,
+        "wall_seconds": wall,
+        "session_id": sid,
+        "diff": diff_path,
+        "reason": reason,
+    }
+    append_score(None, row, fields=scorecard_fields(bank))
+    return _wrap(status, reason, terminal=terminal, session=sid,
+                 session_dir=session_dir, rounds=rounds, model_calls=calls,
+                 tokens=tokens_in + tokens_out, tokens_in=tokens_in,
+                 tokens_out=tokens_out, wall_seconds=wall, diff=diff_path,
+                 diff_bytes=diff_bytes, judged=judged, verdict=verdict,
+                 scorecard=replay_score(None))
+
+
 def _workorder_valid(envelope: dict | None) -> bool:
     """工单包线是否合口径（政策件现读校验；不合即 False——不糊）。"""
     if not envelope:
@@ -846,25 +1200,39 @@ def _session_usage(sessions_root: Path) -> tuple[int, int]:
 # 成绩账（scorecard）——append-only，重放可算分
 # ══════════════════════════════════════════════════════════════════════
 
-#: 成绩账一行的字段闭集（现读册子；代码零字面量）。
-SCORECARD_FIELDS = ("question", "round", "tokens", "verdict", "source")
+#: 成绩账一行的字段闭集（**兜底**：直接调 append_score 而不经册子时用这份；
+#: 跑批面一律现读册子 [run].scorecard_fields——两份须一致，有测试钉着）。
+SCORECARD_FIELDS = ("question", "round", "tokens", "tokens_in", "tokens_out",
+                    "verdict", "source", "wall_seconds", "session_id", "diff",
+                    "reason")
+
+#: 成绩行的 verdict 四态（现读册子之外的口径常量——计数口径，不猜）：
+#: pass＝过／fail＝题没做对／aborted＝护栏越线中止／rejected＝判不了（副本污染）。
+SCORECARD_VERDICTS = ("pass", "fail", "aborted", "rejected")
 
 
-def append_score(root: Path | None, row: dict) -> Path:
-    """追加一行成绩（只追加，不改写旧行）。"""
+def append_score(root: Path | None, row: dict,
+                 fields: tuple[str, ...] | None = None) -> Path:
+    """追加一行成绩（只追加，不改写旧行）。字段闭集现读册子（缺则用兜底）。"""
     path = scorecard_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {k: row.get(k) for k in SCORECARD_FIELDS}
+    names = tuple(fields) if fields else SCORECARD_FIELDS
+    payload = {k: row.get(k) for k in names}
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
     return path
 
 
 def replay_score(root: Path | None) -> dict:
-    """重放成绩账算分（与原分一致＝账可重放）。"""
+    """重放成绩账算分（与原分一致＝账可重放）。
+
+    口径：得分＝过数／总行数。**中止（aborted）与拒判（rejected）也进分母**——
+    没过的单就是没过；但两类单列出来，不混进「红」里（旧行没有这些键就按 0 记）。
+    """
     path = scorecard_path(root)
     if not path.is_file():
-        return {"total": 0, "passed": 0, "failed": 0, "score": 0.0, "tokens": 0,
+        return {"total": 0, "passed": 0, "failed": 0, "aborted": 0, "rejected": 0,
+                "score": 0.0, "tokens": 0, "tokens_in": 0, "tokens_out": 0,
                 "by_question": {}, "rows": []}
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -873,7 +1241,11 @@ def replay_score(root: Path | None) -> dict:
         rows.append(json.loads(line))
     passed = sum(1 for r in rows if str(r.get("verdict")) == "pass")
     failed = sum(1 for r in rows if str(r.get("verdict")) == "fail")
+    aborted = sum(1 for r in rows if str(r.get("verdict")) == "aborted")
+    rejected = sum(1 for r in rows if str(r.get("verdict")) == "rejected")
     tokens = sum(int(r.get("tokens") or 0) for r in rows)
+    tokens_in = sum(int(r.get("tokens_in") or 0) for r in rows)
+    tokens_out = sum(int(r.get("tokens_out") or 0) for r in rows)
     by_question: dict[str, dict] = {}
     for row in rows:
         qid = str(row.get("question") or "")
@@ -884,5 +1256,7 @@ def replay_score(root: Path | None) -> dict:
             entry["passed"] += 1
     total = len(rows)
     return {"total": total, "passed": passed, "failed": failed,
+            "aborted": aborted, "rejected": rejected,
             "score": (passed / total) if total else 0.0, "tokens": tokens,
+            "tokens_in": tokens_in, "tokens_out": tokens_out,
             "by_question": by_question, "rows": rows}

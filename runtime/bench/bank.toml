@@ -33,6 +33,18 @@ env_params = { local-venv = ["repo_url", "base_commit", "install_cmd"], remote-d
 # 题库类别 → 运行时任务类别名（agents/tasks.toml 的键）
 category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gui_web", recreate = "task.recreate" }
 
+# ── 真模型档（run --provider）：硬护栏 ＋ 成绩账字段闭集 ──────────────────
+# 本段是「判据住数据件」的那一半：越线即中止的护栏线、成绩账记哪些键，都现读
+# 本件（代码零字面量）。改护栏＝改本件（随裁定），不走改码。
+[run]
+# token 护栏：本次真模型档的 token 合计上限（CLI 旗 --max-tokens 的缺省值）。
+max_tokens = 1500000
+# 轮数护栏：本次真模型档的模型轮数上限（CLI 旗 --max-rounds 的缺省值）。
+max_rounds = 60
+# 成绩账一行的字段闭集（现读；行里没有的键记 null，不猜）。
+scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
+                    "verdict", "source", "wall_seconds", "session_id", "diff", "reason"]
+
 # ── 选题主规则（建设器现读；改规则＝改本件）────────────────────────────
 [selection]
 dataset = "princeton-nlp/swe-bench_Lite"

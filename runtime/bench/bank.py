@@ -15,6 +15,8 @@
     env       环境形＋参数（local-venv 带 repo_url／base_commit／install_cmd；
                remote-docker 带 host 别名＋image）
     enabled   在册开关
+
+册子段 [run]（真模型档）：护栏 ＋ 成绩账字段闭集——缺一即拒载（判据不许猜）。
 """
 from __future__ import annotations
 
@@ -27,6 +29,9 @@ DEFAULT_BANK = BENCH_DIR / "bank.toml"
 
 #: 题册一件的字段闭集（记录的结构面；类别／环境形等**判据闭集**在册子里现读）。
 QUESTION_FIELDS = ("id", "source", "category", "judge", "env", "enabled")
+
+#: 册子 [run] 段的必带键（真模型档：硬护栏 ＋ 成绩账字段闭集）。
+RUN_FIELDS = ("max_tokens", "max_rounds", "scorecard_fields")
 
 
 class BankError(Exception):
@@ -73,6 +78,8 @@ class Bank:
     schema: dict
     questions: list[Question]
     selection: dict = field(default_factory=dict)
+    #: 真模型档的册子段 [run]（护栏 ＋ 成绩账字段闭集；装载即验，缺一即拒载）。
+    run: dict = field(default_factory=dict)
 
     def question(self, qid: str) -> Question:
         for q in self.questions:
@@ -110,6 +117,34 @@ def _require_text(value, where: str, needle: str) -> str:
     if not text:
         raise BankError(f"{where} 为空（{needle}缺一即拒）")
     return text
+
+
+def _load_run(raw) -> dict:
+    """册子 [run] 段（真模型档）：硬护栏 ＋ 成绩账字段闭集——缺一即拒载。
+
+    护栏（max_tokens／max_rounds）是**越线即中止**的那条线；成绩账字段闭集
+    决定一行成绩记哪些键。两者都现读册子，代码零字面量（改判据＝改册子）。
+    """
+    if not isinstance(raw, dict):
+        raise BankError("册子缺 [run] 段（真模型档护栏与成绩账字段闭集须现读；"
+                        f"必带键 {list(RUN_FIELDS)}）")
+    out: dict = {}
+    for key in ("max_tokens", "max_rounds"):
+        value = raw.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise BankError(f"册子 [run].{key} 缺或不是正整数（护栏缺一即拒）")
+        out[key] = value
+    fields = raw.get("scorecard_fields")
+    if not isinstance(fields, list) or not fields:
+        raise BankError("册子 [run].scorecard_fields 缺（成绩账字段闭集须现读）")
+    names: list[str] = []
+    for name in fields:
+        text = str(name or "").strip()
+        if not text:
+            raise BankError("册子 [run].scorecard_fields 有空条目（字段闭集不许有空名）")
+        names.append(text)
+    out["scorecard_fields"] = names
+    return out
 
 
 def load_bank(path: Path | None = None) -> Bank:
@@ -157,7 +192,7 @@ def load_bank(path: Path | None = None) -> Bank:
 
     selection = doc.get("selection") if isinstance(doc.get("selection"), dict) else {}
     return Bank(path=bank_path, root=root, schema=schema, questions=questions,
-                selection=dict(selection))
+                selection=dict(selection), run=_load_run(doc.get("run")))
 
 
 def _load_question(path: Path, index_id: str, schema: dict) -> Question:

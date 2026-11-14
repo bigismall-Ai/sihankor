@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 3884e3f7e5c85770 -->
+<!-- inputs_sha: 7dbe87109c2df650 -->
 
 # 运行时手册（机械投影）
 
@@ -132,3 +132,15 @@
 | A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 已签 |
 | A4 | runtime/agents/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 已签 |
 | A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:cdc746fa14b0a650c70bb381e0d0e99c67c729f842f6166cc19f86a250bd2495 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移 | 已签 |
+
+## 9. 题库跑批器
+
+| 项 | 值 |
+|---|---|
+| 题库册 | runtime/bench/bank.toml |
+| 题数 | 25（在册 25） |
+| 考场分布 | self 2、swe-bench-lite 20、terminal-bench 3 |
+| 类别分布 | bugfix_nodes 20、recreate 5 |
+| 环境形分布 | local-venv 22、remote-docker 3 |
+| 真模型档护栏 | max_tokens=1500000｜max_rounds=60 |
+| 成绩账字段闭集 | question、round、tokens、tokens_in、tokens_out、verdict、source、wall_seconds、session_id、diff、reason |

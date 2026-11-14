@@ -4,7 +4,8 @@
     sih bench list                      题库总览：题数／出处／类别／环境态
     sih bench prepare <id> [--force]    按环境形备靶场（local-venv 真 clone 装；remote-docker 只读验镜像）
     sih bench selfcheck [--id <id>…]    判卷器金标自验（金标→过、无补丁→fail、错补丁→fail）
-    sih bench run <id> [--provider X]   干跑档（不调模型）：管线接到「模型缺席如实回退」即算通
+    sih bench run <id>                  干跑档（不调模型）：管线接到「模型缺席如实回退」即算通
+    sih bench run <id> --provider X     真模型档：真跑（推进到底＋独立判卷＋成绩落账）
     sih bench scorecard [--replay]      成绩账（append-only；重放算分）
 
 末行输出单行 JSON（tool/status/detail/forms_pending）。退出码：0＝ok；1＝红；2＝用法错。
@@ -47,9 +48,14 @@ def build_parser() -> argparse.ArgumentParser:
     ss = sub.add_parser("selfcheck", help="判卷器金标自验（双向）")
     ss.add_argument("--id", action="append", default=[], help="只自验这几题（可重复）")
 
-    sr = sub.add_parser("run", help="干跑档：不调模型，验管线接到模型缺席如实回退")
+    sr = sub.add_parser("run", help="跑批：不给 provider 走干跑档（零模型）；给了 provider 走真模型档")
     sr.add_argument("id", help="题号")
-    sr.add_argument("--provider", default="", help="供应商名（缺省＝缺席，如实回退）")
+    sr.add_argument("--provider", default="",
+                    help="供应商名（缺省＝缺席，如实回退＝干跑档；给了＝真模型档）")
+    sr.add_argument("--max-tokens", type=int, default=None,
+                    help="真模型档的 token 护栏（缺省取册子 [run].max_tokens）")
+    sr.add_argument("--max-rounds", type=int, default=None,
+                    help="真模型档的轮数护栏（缺省取册子 [run].max_rounds）")
 
     sc = sub.add_parser("scorecard", help="成绩账：重放算分")
     sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
@@ -112,6 +118,8 @@ def _cmd_selfcheck(args, out) -> int:
 
 def _cmd_run(args, out) -> int:
     bank = bankmod.load_bank(Path(args.bank))
+    if str(args.provider or "").strip():
+        return _cmd_run_real(bank, args, out)
     try:
         result = runnermod.run_dry(bank, args.id, provider=str(args.provider or ""))
     except bankmod.BankError as exc:
@@ -128,10 +136,41 @@ def _cmd_run(args, out) -> int:
     return 0
 
 
+def _cmd_run_real(bank, args, out) -> int:
+    """真模型档：给 provider 就真跑——推进到底、独立判卷、成绩落账。"""
+    try:
+        result = runnermod.run_real(bank, args.id, provider=str(args.provider),
+                                    max_tokens=args.max_tokens,
+                                    max_rounds=args.max_rounds)
+    except bankmod.BankError as exc:
+        out(f"出错：{exc}")
+        _emit(out, "reject", {"error": str(exc)})
+        return 2
+    out(f"run {result.get('id')}（真模型档·provider={result.get('provider')}）："
+        f"{result.get('status')}")
+    out(f"  终态：{result.get('terminal') or '—'}｜轮数：{result.get('rounds')}"
+        f"｜token 入/出：{result.get('tokens_in')}/{result.get('tokens_out')}"
+        f"｜墙钟：{float(result.get('wall_seconds') or 0):.1f}s")
+    out(f"  会话：{result.get('session') or '—'}（{result.get('session_dir') or '—'}）")
+    out(f"  补丁：{result.get('diff') or '—（无改动）'}")
+    out(f"  判卷：{result.get('verdict') or '—'}｜{result.get('reason') or '—'}")
+    out(f"  护栏：轮数 {result.get('rounds')}/{result.get('limit_rounds')}"
+        f"｜token {result.get('tokens')}/{result.get('limit_tokens')}")
+    card = result.get("scorecard") or {}
+    out(f"  成绩账：{card.get('total', 0)} 条｜过 {card.get('passed', 0)}"
+        f"｜红 {card.get('failed', 0)}｜中止 {card.get('aborted', 0)}"
+        f"｜拒 {card.get('rejected', 0)}｜得分 {float(card.get('score') or 0):.4f}")
+    status = result.get("status")
+    _emit(out, "ok" if status == "completed" else "reject", result)
+    return 0 if status == "completed" else 1
+
+
 def _cmd_scorecard(args, out) -> int:
     result = runnermod.replay_score(None)
     out(f"成绩账：{result['total']} 条｜过 {result['passed']}｜红 {result['failed']}"
-        f"｜得分 {result['score']:.4f}｜tokens {result['tokens']}")
+        f"｜中止 {result.get('aborted', 0)}｜拒 {result.get('rejected', 0)}"
+        f"｜得分 {result['score']:.4f}｜tokens {result['tokens']}"
+        f"（入 {result.get('tokens_in', 0)}／出 {result.get('tokens_out', 0)}）")
     for qid, entry in sorted(result["by_question"].items()):
         out(f"  {qid:<44} {entry['passed']}/{entry['total']}")
     _emit(out, "ok", result)

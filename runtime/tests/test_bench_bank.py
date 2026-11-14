@@ -62,6 +62,11 @@ source_fields = ["origin", "license", "fingerprint"]
 gate_params = { nodes_pass = ["fail_to_pass"], command = ["accept_cmds"] }
 env_params = { local-venv = ["repo_url", "base_commit", "install_cmd"], remote-docker = ["host", "image"] }
 category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gui_web", recreate = "task.recreate" }
+
+[run]
+max_tokens = 1500000
+max_rounds = 60
+scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason"]
 """
 
 GOOD_QUESTION = """\

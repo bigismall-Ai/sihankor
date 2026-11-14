@@ -186,7 +186,11 @@ class AssetSignoffBatch87Test(unittest.TestCase):
     def test_handbook_asset_table_five_rows_and_counts(self):
         text = handbook.render(REPO)
         model = handbook.build_model(REPO)
+        # 只切资产表那一节（后面还有第九节「题库跑批器」——它也有表，不算资产行）。
         section = text[text.index(handbook.SECTIONS[7]):]
+        nxt = section.find("\n## ", 1)
+        if nxt >= 0:
+            section = section[:nxt]
         rows = [line for line in section.splitlines() if line.startswith("|")][2:]
         self.assertEqual(len(rows), 5)
         self.assertEqual(len(model["assets"]), 5)

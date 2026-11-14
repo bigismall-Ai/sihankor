@@ -97,6 +97,51 @@ SIGNPOL = """
 store = "generated/model/signoff-packets"
 """
 
+BENCH_BANK = """
+[bank]
+id = "probe-bank"
+ruling = "bench-law"
+
+[schema]
+categories = ["bugfix_nodes"]
+env_forms = ["local-venv"]
+gates = ["nodes_pass"]
+source_fields = ["origin", "license", "fingerprint"]
+gate_params = { nodes_pass = ["fail_to_pass"] }
+env_params = { local-venv = ["repo_url", "base_commit", "install_cmd"] }
+category_map = { bugfix_nodes = "bugfix_nodes" }
+
+[run]
+max_tokens = 1500000
+max_rounds = 60
+scorecard_fields = ["question", "round", "tokens", "verdict"]
+
+[[question]]
+id = "probe/one"
+book = "questions/probe.toml"
+"""
+
+BENCH_QUESTION = """
+[question]
+id = "probe/one"
+source = { origin = "self:probe", license = "MIT", fingerprint = "sha256:deadbeef" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = ["test_probe.py::test_probe"]
+
+[question.env]
+form = "local-venv"
+repo_url = "file:///probe/one"
+base_commit = "0000000000000000000000000000000000000000"
+install_cmd = "true"
+
+[task]
+text = "探针题面"
+"""
+
 
 def _section(text: str, heading: str) -> str:
     start = text.index(heading)
@@ -121,6 +166,8 @@ def _write_minimal(root: Path) -> None:
         "core/law/signoffs.ndjson": "",
         "core/law/signoff-policy.toml": SIGNPOL,
         "core/law/assets.toml": "",
+        "runtime/bench/bank.toml": BENCH_BANK,
+        "runtime/bench/questions/probe.toml": BENCH_QUESTION,
     }
     for rel, content in files.items():
         path = root / rel

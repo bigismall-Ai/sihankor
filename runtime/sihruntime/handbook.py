@@ -62,7 +62,12 @@ SECTIONS = (
     "## 6. 判据注册表",
     "## 7. 待签清单",
     "## 8. 资产表",
+    "## 9. 题库跑批器",
 )
+
+#: 题库册与题目册（第九节的输入——题库的事实面现读，不手写进文档）。
+BENCH_INPUT = "runtime/bench/bank.toml"
+BENCH_QUESTIONS_DIR = "runtime/bench/questions"
 
 
 class HandbookError(Exception):
@@ -475,14 +480,72 @@ def _render_rows(root: Path) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
+def _join_dist(dist: dict) -> str:
+    """分布表 → 一句（键字典序；空表＝—）。"""
+    return "、".join(f"{key} {value}" for key, value in sorted(dist.items())) or "—"
+
+
+def _bench_rows(root: Path) -> list[dict]:
+    """题库跑批器的事实（现读册子与题目册；代码零字面量）。
+
+    题数与三考场／类别／环境形的分布来自题目册（真读，不抄）；真模型档的护栏
+    与成绩账字段闭集来自册子 [run]。
+    """
+    bench = root / BENCH_INPUT
+    doc = _read_toml(bench)
+    index = doc.get("question") or []
+    run = doc.get("run") or {}
+    venues: dict[str, int] = {}
+    categories: dict[str, int] = {}
+    envs: dict[str, int] = {}
+    enabled = 0
+    for row in index:
+        if not isinstance(row, dict):
+            continue
+        book = bench.parent / str(row.get("book") or "")
+        question = _read_toml(book).get("question") or {}
+        if not isinstance(question, dict):
+            continue
+        source = question.get("source") or {}
+        venue = str(source.get("origin") or "").split(":", 1)[0]
+        venues[venue] = venues.get(venue, 0) + 1
+        category = str(question.get("category") or "")
+        categories[category] = categories.get(category, 0) + 1
+        env = question.get("env") or {}
+        form = str(env.get("form") or "")
+        envs[form] = envs.get(form, 0) + 1
+        if question.get("enabled") is True:
+            enabled += 1
+    fields = [str(name) for name in (run.get("scorecard_fields") or [])]
+    return [
+        {"item": "题库册", "value": BENCH_INPUT},
+        {"item": "题数", "value": f"{len(index)}（在册 {enabled}）"},
+        {"item": "考场分布", "value": _join_dist(venues)},
+        {"item": "类别分布", "value": _join_dist(categories)},
+        {"item": "环境形分布", "value": _join_dist(envs)},
+        {"item": "真模型档护栏",
+         "value": f"max_tokens={run.get('max_tokens')}｜max_rounds={run.get('max_rounds')}"},
+        {"item": "成绩账字段闭集", "value": "、".join(fields) or "—"},
+    ]
+
+
 def input_files(root: Path) -> list[Path]:
-    """本次生成实际读取的全部输入（固定件＋签核包仓里的包）。"""
+    """本次生成实际读取的全部输入（固定件＋签核包仓里的包＋题库册与题目册）。"""
     paths = []
     for rel in FIXED_INPUTS:
         path = root / rel
         if not path.is_file():
             raise HandbookError(f"缺输入文件：{rel}")
         paths.append(path)
+    bench = root / BENCH_INPUT
+    if not bench.is_file():
+        raise HandbookError(f"缺输入文件：{BENCH_INPUT}")
+    paths.append(bench)
+    books = sorted(path for path in (root / BENCH_QUESTIONS_DIR).rglob("*.toml")
+                   if path.is_file())
+    if not books:
+        raise HandbookError(f"缺输入文件：{BENCH_QUESTIONS_DIR}/**/*.toml")
+    paths.extend(books)
     store = _packet_store(root)
     if store.is_dir():
         paths.extend(sorted(path for path in store.glob("*.json") if path.is_file()))
@@ -519,6 +582,7 @@ def build_model(root: Path) -> dict:
         "unsigned": sum(1 for row in laws if row["status"] == "待签"),
         "assets": assets,
         "asset_counts": counts,
+        "bench": _bench_rows(root),
     }
 
 
@@ -606,6 +670,13 @@ def render(root: Path | None = None) -> str:
             status_cn.get(row["status"], row["status"]))) + " |")
     if not model["assets"]:
         lines.append("| — | — | — | — | — | — |")
+    lines.append("")
+
+    lines += [SECTIONS[8], "",
+              "| 项 | 值 |",
+              "|---|---|"]
+    for row in model["bench"]:
+        lines.append("| " + " | ".join((_cell(row["item"]), _cell(row["value"]))) + " |")
     lines.append("")
     return "\n".join(lines)
 

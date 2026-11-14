@@ -40,4 +40,15 @@
 - prepare 幂等靠靶场状态件＋`git apply --reverse --check` 探测；--force 会删靶场重建。
 - 本件为待签草稿：签发前，上述口径只在本仓 runtime 面生效。
 
-来源：题库建设批施工图（分支 law/bench-bank，2026-11-14）＋SWE-bench Lite 数据集快照（sha256 7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4）＋b50 任务件镜像（Terminal-Bench 三道 taskfile 原文）。
+## 四、真模型档补齐批（2026-11-14）
+
+- 补批缘由：基线 657272d 的 `sih bench run` 只造了干跑档——真模型调通了但不判卷不记分（live4 三题实跑证实）。本批把真模型档补齐；判据一律沿用既有面（引擎推进语义、判卷器、成绩账、工单包线），不新立法。第一条里的「零模型调用（铁律）」是题库建设批的口径；真模型档的口径以本节为准（干跑档仍零模型调用）。
+- 推进到底：`run` 给 `--provider` 即走真模型档——create 后循环 advance 到终态，复用引擎既有的 pending／awaiting_input 语义（会话自己会停在「提交须人签」的 pending 上）；硬护栏住 CLI 旗（`--max-tokens` 缺省 1500000、`--max-rounds` 缺省 60；缺省值住册子 [run]，改护栏＝改册子随裁定），越线即中止并如实落行 `verdict=aborted`——不假装跑完了。
+- 会话持久化：会话目录落 SIH_BENCH_ROOT（缺省 generated/bench/sessions/），绝不 tempfile 销毁——账本留着可回放；干跑档仍走临时目录（它不调模型，没有可回放的东西）。
+- 独立判卷：终态后从会话工作区抽补丁（git diff；未跟踪的新文件用 `git add -N` 带进 diff，否则新建文件这类改动会凭空消失）存 generated/bench/patches/<id>.diff，再在靶场的**干净副本**上贴补丁跑 fail_to_pass 节点——判卷独立，不信会话内部 verify；靶场工作树不干净即判副本污染，拒判（`verdict=rejected`），不冒充过。
+- 成绩落账：append_score 接进 run（id／verdict／轮数／token 输入输出分列／墙钟／session_id／diff 指针），字段闭集住册子 [run].scorecard_fields；scorecard 重放同分——得分＝过数／总行数，中止与拒判也进分母但单列（旧行没有这些键就按 0 记）。
+- 干跑档逐字节不变：`run` 不给 `--provider` 仍是干跑档，输出逐字节不变（runtime/tests/test_bench_real.py 拿现行输出当基线钉着，封口哈希按 16 位十六进制掩码后比）。
+- 实测（考题先写后码）：新件先落、跑出红（17 failed／2 passed），再写实现转绿（19/19）；既有题库件 28 passed／2 skipped 不破；runtime 全套 1044 passed（基线 1025＋新件 19）；gates 23/23 全绿。
+- 限度：本批零真模型调用——机关用夹具 provider（剧本演员 scripted-writer）验，真跑归主编排；判卷只跑 FAIL_TO_PASS 节点，不判 PASS_TO_PASS（回归面没判）；判卷副本是一次性临时件（会话与补丁件持久、判卷副本不持久）；会话目录实际落 generated/bench/sessions/.sessions/<id>/（引擎自带的一层 .sessions）。
+
+来源：题库建设批施工图（分支 law/bench-bank，2026-11-14）＋SWE-bench Lite 数据集快照（sha256 7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4）＋b50 任务件镜像（Terminal-Bench 三道 taskfile 原文）＋真模型档补齐批施工图（分支 law/bench-real，2026-11-14）。
