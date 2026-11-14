@@ -1,0 +1,254 @@
+# 模型资产指纹清单（model-assets）——本地模型本体迁入仓内 models/ 的对表面与装载校验源。
+#
+# 授权链：用户裁定（2026-11-14「先把本地模型的本体放进本项目内，不要用本仓外的绝对路径去定位」）
+#   → 本件 → 执法面 runtime/bench/model_assets.py（runtime 面）与 py/model_assets.py
+#   （py 面，同文持有——runtime 不 import py，两根纪律）＋消费桥 runtime/bench/local_bridges.py
+#   与 py/chat_entry.py 三桥（装载即验）＋ py/models.py（sih models list／verify）。
+#
+# 纪律（铁律四）：清单结构／大小界／动作闭集全住本件，代码零闭集字面量——改判据＝改本件
+#   （随裁定），不走改码。装载即验：桥创建时对本清单验 sha256（一桥一验，进程内缓存
+#   不重复算）；缺件／指纹不符／仓外绝对路径＝拒载点名（fail-closed——缺席闭集照 chat
+#   先例扩 [guard].absent_value 值）。仓外绝对路径定位模型件从此非法（env 覆盖机制保留，
+#   值须仓内相对或 SIH_MODELS_ROOT 根下——解析序 [model].root_env env＞接入件相对值＞清单缺省）。
+#
+# 大件不入 git（.gitignore 白名单例外）：进 git 界＝bytes ≤ [model].git_max_bytes 且后缀在
+#   [model].git_suffixes 闭集内（词表/小 onnx/配置/接线脚本进 git；c7 塔 55MB、ft10dv2 194MB、
+#   FT-9A model.onnx.data 239MB、包内 c7-negABC 23MB 不进）。多 worktree 共享：SIH_MODELS_ROOT
+#   指主检出根（见 models/README.md）。
+
+[model]
+# models 根解析：root_env 指的 env 名（缺省＝仓根）。
+root_env = "SIH_MODELS_ROOT"
+# 进 git 大小界（字节）：
+git_max_bytes = 16777216
+# 进 git 文件形态闭集（后缀）：
+git_suffixes = [".onnx", ".json", ".txt", ".py", ".jinja", ".md"]
+
+[guard]
+# 守卫缺席值（装载校验红——仓外绝对路径／缺件／指纹不符共用的缺席闭集值，照 chat 先例扩值）：
+absent_value = "指纹不符"
+
+[verify]
+# 动作闭集（sih models verify 逐件判定值；list 同款）＋三结局点名键：
+statuses = ["ok", "缺件", "指纹不符"]
+ok = "ok"
+missing = "缺件"
+mismatch = "指纹不符"
+
+[kind]
+# 件形态闭集（file＝逐字节指纹；dir＝目录件——只验在场与面内成员，不整目录哈希）：
+names = ["file", "dir"]
+
+[faces]
+# 消费面→角色键（桥装载即验按面验全；面外件如 bin/ 脚本只进 verify 不进桥验）：
+tower = ["tower_onnx", "tower_tok"]
+fill = ["fill_wiring", "fill_server", "fill_judge_wiring", "fill_c7_assets", "fill_thresholds", "tower_tok", "fill_model", "fill_model_data", "fill_tokenizer", "fill_tokenizer_config", "fill_chat_template", "fill_config_serve", "fill_genai_config"]
+judge = ["cross_onnx", "cross_tok", "gate_onnx", "gate_tok"]
+
+[[asset]]
+role = "tower_onnx"
+kind = "file"
+path = "models/tower/c7-sib4ABC-s20261028_int8_pc.onnx"
+bytes = 57609311
+sha256 = "18208fca98d705c22b883572d26fee67206ecdddca068299510ed821116e3c56"
+in_git = false
+frozen = "判同塔换装批 2026-10-28：c7-sib4ABC int8_pc（EXAM-TOWSIB ①②全过·换装不换线 0.8607）——自仓外 models/ft8 只读迁入（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "tower_tok"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt"
+bytes = 109540
+sha256 = "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_wiring"
+kind = "dir"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring"
+in_git = false
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_server"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/fill_ort_server.py"
+bytes = 10973
+sha256 = "f7d6adbb46cae5d5c30e2a39b1819e7e11971226fdae56a1d2122302fb003634"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_judge_wiring"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py"
+bytes = 24647
+sha256 = "d8726dd2e6a4f7efc5be32cd95e32912294428921fbab1f1095a6492c21c8a48"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_c7_assets"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/c7-negABC-s20261019_static_int8.onnx"
+bytes = 24444067
+sha256 = "a4143345bb0cfc74c57a232873236b1b856c07d29769237578e087379ac85eff"
+in_git = false
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_thresholds"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json"
+bytes = 1799
+sha256 = "a150092c34c58027d46fd21e04b4b3c37655244d45fe0e22b0ff6a31449628a1"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_model"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx"
+bytes = 191965
+sha256 = "b1fbeffe96337bf9e3065ec243af6e469deaa4cadc391fdafd47f1e11fd94daf"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_model_data"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx.data"
+bytes = 250778496
+sha256 = "49beebc7afb6f4f31eff741bf5935dee5dd100cc5a3d62bfa2d9bb4b287ad44a"
+in_git = false
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_tokenizer"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer.json"
+bytes = 2430526
+sha256 = "48443076df5fdbcbebae88fec1f3bb15ab9049f8c46738217c1bc890eaf5256e"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_tokenizer_config"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer_config.json"
+bytes = 695
+sha256 = "35c37fe281bb6e5ed2a6699349c8dc7191a79c4c829abbffab33133908f11daa"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_chat_template"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/chat_template.jinja"
+bytes = 2427
+sha256 = "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_config_serve"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/config-serve-ort.json"
+bytes = 171
+sha256 = "5a273fea776e7166c9d6b11c8dcd4ffb96b0ac455db39e083c144e6103dfabff"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_genai_config"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/genai_config.json"
+bytes = 1470
+sha256 = "43b5e9fb6a826bd1a12cf9b7728bcbc6b9ba8e1ec240f57aec7f8751b628cc98"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_bin_eval"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py"
+bytes = 12489
+sha256 = "e6e21292011560c44d5aacafeeb7efc1f91b7ed4b0f93861d9399c4840c29f23"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "fill_bin_l1"
+kind = "file"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/l1_serial_peak_ort.py"
+bytes = 7300
+sha256 = "ff2a9909e72d9497495ddb6cbe25d9922b29c0452f352fb1e72a002d7e4f5a8e"
+in_git = true
+frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "cross_onnx"
+kind = "file"
+path = "models/judge/c7x5-cross-fp32.onnx"
+bytes = 39984
+sha256 = "68ab9ea76abf7c036d554a787803843171c8c762cd0593e6e850339af002d2aa"
+in_git = true
+frozen = "本地四件套批 c7x5 交叉席（CRITERIA-C7X5 冻结合并式）——自仓外 experiments/ort-unify/poolwork/c7x 只读迁入（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "cross_tok"
+kind = "file"
+path = "models/judge/c7x5-tokenizer.json"
+bytes = 439119
+sha256 = "e772e5fead29ba73cc246dc3f35ff14a844d9919a7dec1821360bdc4b6677352"
+in_git = true
+frozen = "本地四件套批 c7x5 交叉席（CRITERIA-C7X5 冻结合并式）——自仓外 experiments/ort-unify/poolwork/c7x 只读迁入（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "gate_onnx"
+kind = "file"
+path = "models/gate/ft10dv2-fp16.onnx"
+bytes = 203643325
+sha256 = "ca57ac3df75be2b641ac3eb09b57b768f6695fe4edc295d754316240dfc7d673"
+in_git = false
+frozen = "INT-08 质检闸 ft10dv2 fp16（拒复述）——自仓外 experiments/ft10d-ort 只读迁入（模型资产入仓批 law-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "gate_tok"
+kind = "file"
+path = "models/gate/ft10dv2-tokenizer.json"
+bytes = 268961
+sha256 = "53ff61207898738bbdc000f38abebef01041c8d23b6270c11855fc692d0a3ad6"
+in_git = true
+frozen = "X3 部署形 base-macbert tokenizer——自仓外 experiments/ort-unify/ft10dv2-ort-export 只读迁入（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "readme"
+kind = "file"
+path = "models/README.md"
+bytes = 1011
+sha256 = "2416a7599a562ae9fc1163fae986343c6c9d4bcd77298a04abae321e2050b12e"
+in_git = true
+frozen = "目录说明件（进 git 规则与多 worktree 共享口径）——模型资产入仓批 law/model-assets，2026-11-14"
+tag = ""

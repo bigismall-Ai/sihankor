@@ -8,10 +8,11 @@ py/chat_tower_runner.py 塔桥零改线；交叉席＝c7x5-cross——CRITERIA-C
 只司矛盾 argmax==2 消费面、二元面一概不设线归塔）＋质检闸（ft10dv2＝INT-08 树良构
 复述检测）。服务进程带不起 onnxruntime，用子进程桥隔离依赖（塔桥先例）——交叉与闸
 同为拼对输入模型，合居一进程省一份运行时。解释器由 SIH_TOWER_PYTHON 指定（缺省
-experiments/ort-unify/.venv-c1/bin/python，与塔桥同 venv）；模型件三级解析（承 c7tower
-三级纪律）：env SIH_CHAT_C7X_ONNX/SIH_CHAT_C7X_TOK/SIH_CHAT_GATE_ONNX/SIH_CHAT_GATE_TOK
-→ 本机暗格 eye-onnx.local.toml [chat-models] → 参数件 core/law/chat-memory.toml
-[chat-models]（缺省空＝该席缺席）。
+experiments/ort-unify/.venv-c1/bin/python，与塔桥同 venv）；模型件解析（模型资产
+入仓批 2026-11-14 五级）：env SIH_CHAT_C7X_ONNX/SIH_CHAT_C7X_TOK/SIH_CHAT_GATE_ONNX/
+SIH_CHAT_GATE_TOK → 接入件 .sih/keys.toml [chat-judge] → 本机暗格
+eye-onnx.local.toml [chat-models] → 参数件 core/law/chat-memory.toml [chat-models]
+→ 清单缺省 core/law/model-assets.toml；仓外绝对路径＝stderr 点名拒载（退出码 3）。
 
 打分接线逐字承 E2E-V4（e2e_ort_worker_v3.py，sha 29ba2e67 副本谱系）：
   cross＝C7X 交叉席（fp32 件、c7x5-tokenizer.json 直用与训练分词逐位一致、maxlen 128
@@ -27,33 +28,36 @@ from __future__ import annotations
 import json
 import os
 import sys
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCAL = ROOT / "eye-onnx.local.toml"
-PARAMS = ROOT / "core" / "law" / "chat-memory.toml"
 MAXLEN = 128
 CROSS_BATCH = 16          # E2E v3 口径
 GATE_BATCH = 1            # X3 部署参数：批1
 
 
-def _resolve() -> dict:
-    """模型件三级解析：env → 本机暗格 → 参数件缺省（承 c7tower 三级纪律；路径不硬编码）。"""
-    keys = ("cross_onnx", "cross_tok", "gate_onnx", "gate_tok")
-    out = {k: os.environ.get("SIH_CHAT_" + {
-        "cross_onnx": "C7X_ONNX", "cross_tok": "C7X_TOK",
-        "gate_onnx": "GATE_ONNX", "gate_tok": "GATE_TOK"}[k], "").strip() for k in keys}
-    for path in (LOCAL, PARAMS):
-        if not path.is_file():
-            continue
-        try:
-            d = tomllib.loads(path.read_text(encoding="utf-8")).get("chat-models", {})
-        except Exception:
-            continue
-        for k in keys:
-            if not out[k]:
-                out[k] = str(d.get(k, "")).strip()
+def _resolve() -> dict | None:
+    """模型件解析（模型资产入仓批 2026-11-14 五级）：env SIH_CHAT_C7X_*/SIH_CHAT_GATE_*
+    → 接入件 .sih/keys.toml [chat-judge] → 本机暗格 [chat-models] → 参数件 [chat-models]
+    → 清单缺省 core/law/model-assets.toml。仓外绝对路径＝stderr 点名拒载（None→退出码 3）。"""
+    import model_assets as ma
+    try:
+        law = ma.load_law()
+    except ma.ModelAssetError as exc:
+        print(f"指纹清单不可用：{exc}", file=sys.stderr, flush=True)
+        law = None
+    raw = ma.chat_raw_values("judge")
+    if law is None:
+        return dict(raw)
+    root = ma.models_root(law)
+    out: dict[str, str] = {}
+    for role, value in raw.items():
+        path, refusal = ma.resolve_asset(law, role, raw=value, root=root)
+        if refusal or path is None:
+            print(f"[model-assets] 拒载点名：{refusal or role + ' 解析不出'}",
+                  file=sys.stderr, flush=True)
+            return None
+        out[role] = str(path)
     return out
 
 
@@ -145,6 +149,8 @@ def main() -> int:
         return 3
     ort.set_default_logger_severity(3)
     cfg = _resolve()
+    if cfg is None:
+        return 3                               # 守卫拒载已点名（stderr）——不冒充起桥
     engines = {}
     absent = {}
     for cls, onnx_key, tok_key, label in (
@@ -152,7 +158,7 @@ def main() -> int:
             (Gate, "gate_onnx", "gate_tok", "质检闸")):
         onnx, tokjson = cfg[onnx_key], cfg[tok_key]
         if not onnx or not tokjson or not Path(onnx).is_file() or not Path(tokjson).is_file():
-            absent[cls.role] = f"{label}模型件不在场（env/暗格/参数件三级皆空或不齐）"
+            absent[cls.role] = f"{label}模型件不在场（env/接入件/暗格/参数件/清单五级皆空或不齐）"
             continue
         try:
             engines[cls.role] = cls(onnx, tokjson)

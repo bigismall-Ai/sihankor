@@ -1,0 +1,45 @@
+{
+  "tag": "ft8-furnace-deploy-frozen-threshold-CLEAN",
+  "arm": "C7/negABC-s20261019",
+  "拟合面": "diag-binaryonly-4000-heldout-r4.jsonl（844 行全量 − 99 脏行 ＝ 745 净行）",
+  "净面行数": 745,
+  "剔掉的脏行数": 99,
+  "脏行判据": "gate5 词册零血统扫描件 lineage_hits 非空",
+  "ckpt": "/tmp/c7-deploy/negABC-s20261019-best.pt",
+  "ckpt_sha256": "c6e4ff29b3e054de653932611f6b4ee659e3b64b1380dc13ca642cf132ec4767",
+  "装载命中键": 69,
+  "t_lo_story": 0.7513073682785035,
+  "t_lo_general": 0.8534975051879884,
+  "t_hi_global": 0.8607299327850342,
+  "t_lo": 0.829446852207184,
+  "t_hi": 0.8607299327850342,
+  "band_width": 0.03128308057785023,
+  "status": "refit-on-clean-surface（判据线不变，只换拟合面）",
+  "alpha": 0.1,
+  "alpha_per_side": 0.05,
+  "n_shards": 3,
+  "shard_policy": "负例池按 heldout 原始行序轮转分配到 K 片（不相交、穷尽、对同一文件逐次可复现）；本炉两线都只用负例，故不再需要类均衡",
+  "fit_basis": "净面 heldout（不含金标37/混合200/考卷/红队）；逐字承 conformal_r2 同一句调用",
+  "source": "/tmp/c7-deploy/negABC-s20261019-best.pt → cos → conformal_r2.conformal_by_domain（ALPHA=0.10, N_SHARDS=3）",
+  "by_domain_readonly": {
+    "story": {
+      "t_lo": 0.7513073682785035,
+      "t_hi": 0.8607299327850342,
+      "n": 142,
+      "available": true
+    },
+    "general": {
+      "t_lo": 0.8534975051879884,
+      "t_hi": 0.8607299327850342,
+      "n": 603,
+      "available": true
+    },
+    "__total__": {
+      "t_lo": 0.829446852207184,
+      "t_hi": 0.8607299327850342,
+      "n": 745,
+      "available": true
+    }
+  },
+  "note": "C7 出厂件净面线；原线 thresholds_c7_negABC-s20261019_cf.json 保留不删，两线并存对账"
+}

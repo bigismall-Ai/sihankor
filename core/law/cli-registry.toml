@@ -287,3 +287,10 @@ path = "py/seats.py"
 usage = "接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。"
 in_gates = false
 note = "席位配置批（RUL model-seats-law）＋2026-11-11 席位册搬家批＋同日接入件批＋同日接入件格式终版批（终版：一段＝一条通道，模型嵌在段的 model 子表下；派席表＝只有 [seats] 一张 KV 映射，角色→接入名/接入名/模型名；本地件同构接入段用 files 声明模型件；旧 [[seat]] 数组形退役即拒载）；接入段五件齐缺一＝拒载，protocol 闭集从政策件读，派席引用不在接入件在册＝拒载；解析序两级 env→接入件（auth_env/legacy_env 挂在接入段，回环端点不验钥匙）；来源词表 env/access-file/absent；list＝接入段+模型+派席总览／probe＝逐接入段探活＋逐角色解析读数（绝不印钥匙值）；探活不写账；--selftest 负例自证（缺必键拒／带点模型名引号键正例／引用不存在拒／无缺省裸引用拒／旧 [[seat]] 形拒／角色越集拒）；非独立门"
+
+[[cli]]
+name = "models"
+path = "py/models.py"
+usage = "模型资产对表（models）——指纹清单总览与全量对表（list／verify）；判据住 core/law/model-assets.toml。"
+in_gates = false
+note = "模型资产入仓批（RUL model-assets-law，待签）：本地模型本体迁入仓内 models/（仓外绝对路径非法——装载守卫拒载点名，env 覆盖保留但值须仓内相对或 SIH_MODELS_ROOT 根下）；大件不入 git（白名单小件进，界住清单 [model] 段）；进 git 的是指纹清单（每件字节数＋sha256＋冻结来历）；list＝角色/在位/大小/指纹符不符合总览／verify＝全量对表红点名缺件与指纹不符件（含 git 在册面对表，红＝退出码 1）；非独立门"

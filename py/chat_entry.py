@@ -316,7 +316,9 @@ def source_hyp(events: list[dict]) -> str:
 TOWER_RUNNER = Path(__file__).resolve().parent / "chat_tower_runner.py"
 TOWER_PYTHON_DEFAULT = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
 TOWER_READ_TIMEOUT = 120                            # 塔桥单问读超时（秒）——模型加载余量
-TOWER_ABSENT = ("判同塔不在场",)                     # 塔缺席闭集（单值：桥起不来/死了/答非所问）
+# 塔缺席闭集（模型资产入仓批 2026-11-14 扩「指纹不符」——装载校验拒载：仓外绝对路径/
+# 缺件/指纹不符共用；值同 core/law/model-assets.toml [guard].absent_value）。
+TOWER_ABSENT = ("判同塔不在场", "指纹不符")
 # 本地四件套拆解接线批：deep 席填卡桥＋判同交叉/质检闸桥（路径不硬编码——三级解析进桥件）
 FILL_RUNNER = Path(__file__).resolve().parent / "chat_fill_runner.py"
 FILL_PYTHON_DEFAULT = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python"
@@ -331,8 +333,9 @@ VCN = {"pass": "过", "fail": "败", "unknown": "不明"}
 KEY_HINT_TTY = "[y]收下 [n]退回 [q]隔离 [?]详情"      # @1 老卡渲染用（遗留面）
 KEY_HINT_FLAT = "按键 [y]收下 [n]退回 [q]隔离 [?]详情（Esc/回车跳过）"
 # 拆解席缺席闭集：席位未接线（3a 面，deep 席）＋proposer 六值（真跑修复批三起含守卫拒载）
+# ＋「指纹不符」（模型资产入仓批 2026-11-14——填卡桥装载校验拒载，值同清单 [guard]）。
 DECOMPOSER_ABSENT = ("席位未接线", "端点未配置", "端点不可达", "端点报错", "预算上限", "响应不合形",
-                     "守卫拒载")
+                     "守卫拒载", "指纹不符")
 DECOMPOSER_NAMES = ("scripted", "llm", "deep")
 DECOMPOSER_HEADER = "chat-decomposer"               # 拆解录音面 proposer 记名（proposal-recordings/）
 # 问句分流批：意图分流闭集（task|question）＋问答员录音面记名＋缺席兜底答（一行如实记）
@@ -567,17 +570,25 @@ class CanonJudger:
 
 
 class TowerAbsent(Exception):
-    """判同塔缺席（闭集单值「判同塔不在场」——桥起不来/死了/答非所问）——粘滞，退 canon-only。"""
+    """判同塔缺席（闭集 TOWER_ABSENT——模型资产入仓批扩「指纹不符」装载校验值）——
+    粘滞，退 canon-only。"""
 
-    def __init__(self):
-        super().__init__(TOWER_ABSENT[0])
+    def __init__(self, reason: str = ""):
+        value = reason if reason in TOWER_ABSENT else TOWER_ABSENT[0]
+        self.reason = value
+        super().__init__(value)
 
 
 class TowerBridge:
     """判同塔桥客户端：长活子进程（SIH_TOWER_PYTHON 指定的带 onnxruntime 解释器跑
     py/chat_tower_runner.py），逐行一问一答（stdin JSON 对子列表 → stdout 分数数组，
     clamp(dot)∈[0,1] 与 eye-c7tower/intent-chain 同口径）。懒启动（首问现起）；
-    起不来/EOF/答非所问/读超时＝TowerAbsent 粘滞（不重启不重试到好看）。"""
+    起不来/EOF/答非所问/读超时＝TowerAbsent 粘滞（不重启不重试到好看）。
+
+    装载即验（模型资产入仓批 2026-11-14）：启动前过 py/model_assets 塔面守卫＋指纹
+    校验（仓外绝对路径/缺件/指纹不符＝stderr 点名＋TowerAbsent「指纹不符」粘滞）；
+    验过的绝对路径经子进程 env 递 runner（runner 侧 env 最优先——子进程协议零改动）。
+    指纹清单不在盘＝裸链照旧（不注入、不崩链——模型件缺席由 runner 面如实报）。"""
 
     def __init__(self, python: str | None = None, runner: Path = TOWER_RUNNER):
         self.python = python or os.environ.get("SIH_TOWER_PYTHON", "").strip() \
@@ -587,6 +598,20 @@ class TowerBridge:
         self.absent = False                          # 缺席粘滞（首败即定，本实例不回）
         self._lock = threading.Lock()                # 逐问互斥（Web 宿主多模块共享一桥）
 
+    def _verified_env(self) -> dict | None:
+        """装载即验：红＝TowerAbsent（指纹不符）粘滞；绿＝注入 env；清单不可用＝None。"""
+        import model_assets as ma
+        law, resolved, problems = ma.chat_face_verified("tower")
+        if problems:
+            self.absent = True
+            ma.refuse_named(problems)
+            raise TowerAbsent(law["absent_value"] if law else TOWER_ABSENT[-1])
+        wiring = ma.CHAT_FACE_WIRING["tower"]["env"]
+        child = dict(os.environ)
+        for role, env_name in wiring.items():
+            child[env_name] = str(resolved[role])
+        return child
+
     def scores(self, pairs: list[tuple[str, str]]) -> list[float]:
         """一对子列表一分（缺省 None 不出现——缺席即抛 TowerAbsent）。逐问互斥（共享桥）。"""
         import select
@@ -595,10 +620,12 @@ class TowerBridge:
             if self.absent:
                 raise TowerAbsent()
             if self.proc is None:
+                child_env = self._verified_env()    # 装载即验（清单不可用＝None 裸链）
                 try:
                     self.proc = _sp.Popen(
                         [self.python, str(self.runner)],
-                        stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE)
+                        stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE,
+                        env=child_env)
                 except OSError:
                     self.absent = True
                     raise TowerAbsent() from None
@@ -631,7 +658,11 @@ class JudgeBridge:
     带 onnxruntime 解释器跑 py/chat_judge_runner.py——一进程双角色 role-dispatch：cross＝
     c7x5 交叉席 argmax、gate＝ft10dv2 质检闸 logit；模型件路径三级解析进桥件；首行 hello
     握手带 roles/absent 自报）。懒启动＋逐问互斥（塔桥同款纪律）；角色缺席独立粘滞
-    （cross_absent/gate_absent 分旗——一角色缺席不拖死另一角色，不冒充）。"""
+    （cross_absent/gate_absent 分旗——一角色缺席不拖死另一角色，不冒充）。
+
+    装载即验（模型资产入仓批 2026-11-14）：启动前过 py/model_assets judge 面守卫＋
+    指纹校验（仓外绝对路径/缺件/指纹不符＝stderr 点名＋两旗皆置）；验过的绝对路径经
+    子进程 env 递 runner；指纹清单不在盘＝裸链照旧。"""
 
     def __init__(self, python: str | None = None, runner: Path = JUDGE_RUNNER):
         self.python = python or os.environ.get("SIH_TOWER_PYTHON", "").strip() \
@@ -643,6 +674,20 @@ class JudgeBridge:
         self.hello: dict | None = None                # 握手面（roles/absent 自报）
         self._lock = threading.Lock()
 
+    def _verified_env(self) -> dict | None:
+        """装载即验（judge 面）：红＝stderr 点名＋两旗皆置（False 面）；清单不可用＝None。"""
+        import model_assets as ma
+        law, resolved, problems = ma.chat_face_verified("judge")
+        if problems:
+            ma.refuse_named(problems)
+            self.cross_absent = self.gate_absent = True
+            return False                              # 哨兵：红（与 None＝清单不可用区分）
+        wiring = ma.CHAT_FACE_WIRING["judge"]["env"]
+        child = dict(os.environ)
+        for role, env_name in wiring.items():
+            child[env_name] = str(resolved[role])
+        return child
+
     def _ensure(self) -> bool:
         """懒启动＋hello 握手（E2E resident 先例）：桥起不来/两角色皆不在＝False（两旗
         皆置——退出码 3 场景）；握手成功后按自报 absent 预置分旗（不冒充）。"""
@@ -653,10 +698,14 @@ class JudgeBridge:
         if not Path(self.python).is_file():
             self.cross_absent = self.gate_absent = True
             return False
+        child_env = self._verified_env()
+        if child_env is False:
+            return False                              # 装载校验拒载（已点名）
         try:
             self.proc = _sp.Popen(
                 [self.python, str(self.runner)],
-                stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE)
+                stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE,
+                env=child_env)
         except OSError:
             self.cross_absent = self.gate_absent = True
             return False
@@ -755,11 +804,13 @@ class TowerJudger:
         """塔分（缺席＝None——首败记一行后本会话 canon-only）。"""
         try:
             return self.bridge.scores(pairs)
-        except TowerAbsent:
+        except TowerAbsent as exc:
             if not self._noted:
                 self._noted = True
                 if self._note_sink is not None:
-                    self._note_sink("判同塔不在场（塔桥起不来或答非所问）——退 canon-only 判同"
+                    why = ("塔桥起不来或答非所问" if exc.reason == TOWER_ABSENT[0]
+                           else f"{exc.reason}（装载校验拒载点名，见 stderr）")
+                    self._note_sink(f"判同塔不在场（{why}）——退 canon-only 判同"
                                     "（canon 同文照判，近邻判重/历史命中/已否同案只走 canon 面，"
                                     "如实记不瘫流）")
             return None
@@ -1502,6 +1553,22 @@ class FillBridge:
         self._absent_reason = ""
         self.hello: dict | None = None               # 握手面（load_sec/face 自报）
         self._lock = threading.Lock()                # 逐问互斥（共享桥）
+        self._fingerprint_value = ""                 # 装载校验拒载值（首验红时自清单定）
+
+    def _verified_env(self):
+        """装载即验（fill 面）：红＝stderr 点名＋False（值存 _fingerprint_value）；
+        绿＝注入 env；清单不可用＝None（裸链照旧）。"""
+        import model_assets as ma
+        law, resolved, problems = ma.chat_face_verified("fill")
+        if problems:
+            ma.refuse_named(problems)
+            self._fingerprint_value = law["absent_value"] if law else "指纹不符"
+            return False
+        wiring = ma.CHAT_FACE_WIRING["fill"]["env"]
+        child = dict(os.environ)
+        for role, env_name in wiring.items():
+            child[env_name] = str(resolved[role])
+        return child
 
     def _fail(self, reason: str):
         self.absent = True
@@ -1511,17 +1578,25 @@ class FillBridge:
 
     def _ensure(self):
         """懒启动＋hello 握手（E2E resident 先例：首行 hello 必先收——装载失败/件不在
-        时桥件以 error 行或退出码 3 作答，如实翻译为闭集缺席）。"""
+        时桥件以 error 行或退出码 3 作答，如实翻译为闭集缺席）。
+
+        装载即验（模型资产入仓批 2026-11-14）：启动前过 py/model_assets fill 面守卫＋
+        指纹校验（仓外绝对路径/缺件/指纹不符＝stderr 点名＋缺席「指纹不符」）；验过的
+        wiring 绝对路径经子进程 env 递 runner；清单不在盘＝裸链照旧。"""
         import select
         import subprocess as _sp
         if self.proc is not None:
             return
         if not Path(self.python).is_file():
             raise self._fail("端点未配置")           # 解释器不在（venv 缺席）
+        child_env = self._verified_env()
+        if child_env is False:
+            raise self._fail(self._fingerprint_value)
         try:
             self.proc = _sp.Popen(
                 [self.python, str(self.runner)],
-                stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE)
+                stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE,
+                env=child_env if child_env is not None else None)
         except OSError:
             raise self._fail("端点未配置") from None
         ready, _, _ = select.select([self.proc.stdout], [], [], FILL_READ_TIMEOUT)

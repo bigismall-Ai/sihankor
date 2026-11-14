@@ -178,6 +178,24 @@ def load_policy(path: Path | None = None) -> dict:
             if not str(table.get(key) or "").strip():
                 raise GatePolicyError(f"政策件 [bridge.{sub}].{key} 缺")
 
+    # 模型资产面（模型资产入仓批）：装载即验的清单落点与消费面指认（fail-closed——
+    # 清单不在盘／面不在册即闸拒载；面角色闭集住清单 [faces]）。
+    models = bridge.get("models")
+    if not isinstance(models, dict):
+        raise GatePolicyError("政策件缺 [bridge.models] 段（装载即验须现读）")
+    assets_law = str(models.get("assets_law") or "").strip()
+    if not assets_law or not (REPO / assets_law).is_file():
+        raise GatePolicyError(f"政策件 [bridge.models].assets_law 缺或清单不在盘：{assets_law}")
+    from . import model_assets as ma
+    assets = ma.load_law(REPO / assets_law)
+    for key in ("tower_face", "fill_face"):
+        face = str(models.get(key) or "").strip()
+        if not face:
+            raise GatePolicyError(f"政策件 [bridge.models].{key} 缺（消费面须现读）")
+        if face not in assets["faces"]:
+            raise GatePolicyError(
+                f"政策件 [bridge.models].{key} 越清单 [faces] 闭集：{face!r}")
+
     ledger = _require_table(doc, "ledger")
     fields = _require_names(ledger, "fields", KNOWN_LEDGER_FIELDS, "ledger")
     for want in ("id", "action"):

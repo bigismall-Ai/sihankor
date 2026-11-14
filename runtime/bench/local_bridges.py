@@ -19,9 +19,15 @@ chat_fill_runner；判桥 chat_judge_runner 在法源 [bridge] 占位在册、v1
 
 模型件路径解析序（照 chat_entry 三级解析先例的 env 面＋接入件级）：env（法源
 [bridge.*_files] 声明的覆盖名）＞ 接入件（keys_rel 指的 .sih/keys.toml 接入段
-files.<key>）＞ 缺席。解析出的路径经子进程 env 递给 runner（runner 侧 env 优先
-级最高——子进程契约零改动）。解释器解析序＝env 名＞缺省路径＞缺席（缺省路径住
-法源件，换机器缺席即桥缺席，如实记）。
+files.<key>）＞ 清单缺省（core/law/model-assets.toml——模型资产入仓批）。解析出的
+路径经子进程 env 递给 runner（runner 侧 env 优先级最高——子进程契约零改动）。
+解释器解析序＝env 名＞缺省路径＞缺席（缺省路径住法源件，换机器缺席即桥缺席，
+如实记）。
+
+装载即验（模型资产入仓批，2026-11-14）：法源 [bridge.models] 声明指纹清单与消费
+面时，桥创建（懒启动一次）先过 model_assets 守卫＋指纹校验——仓外绝对路径／缺件／
+指纹不符＝拒载点名（stderr 点名＋缺席闭集照 chat 先例扩「指纹不符」值），不冒充、
+不落伪读数；sha256 进程内缓存（一桥一验，不在每题跑时重复算）。
 
 零远端：本件只起本地子进程（无任何远端 transport 路径——runtime/tests/
 test_semantic_gate.py 有静态绊线＋动态零调用断言钉着）。
@@ -36,11 +42,12 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]      # runtime/bench/ → runtime → 仓根
 
-#: 塔缺席闭集（单值——照 py/chat_entry.py TOWER_ABSENT）。
-TOWER_ABSENT = ("判同塔不在场",)
+#: 塔缺席闭集（照 py/chat_entry.py TOWER_ABSENT；模型资产入仓批扩「指纹不符」——
+#: 守卫拒载/缺件/指纹不符共用的装载校验缺席值）。
+TOWER_ABSENT = ("判同塔不在场", "指纹不符")
 
-#: 填卡缺席闭集（四值——照 py/chat_entry.py FillBridge 的缺席映射）。
-FILL_ABSENT = ("端点未配置", "端点报错", "端点不可达", "响应不合形")
+#: 填卡缺席闭集（照 py/chat_entry.py FillBridge 的缺席映射；模型资产入仓批扩「指纹不符」）。
+FILL_ABSENT = ("端点未配置", "端点报错", "端点不可达", "响应不合形", "指纹不符")
 
 
 class BridgeAbsent(Exception):
@@ -88,6 +95,42 @@ def resolve_fill_wiring(bridge_cfg: dict, env: dict, keys_doc: dict) -> str:
     return value
 
 
+def _load_face(bridge_cfg: dict, env: dict, face_key: str,
+               raw_by_role: dict[str, str]) -> tuple[dict | None, dict[str, Path], list[str]]:
+    """装载即验（法源 [bridge.models] 声明才验——判据住数据件）。
+
+    返回 (law|None, 逐角色锚定路径, 红行清单)。law=None＝配置未声明模型资产面
+    （政策面 load_policy 对真链 fail-closed 钉着必声明；直构桥不声明＝旧裸链照旧）。
+    红行非空＝拒载点名（stderr）＋缺席值取法源 [guard].absent_value。
+    """
+    models_cfg = bridge_cfg.get("models")
+    if not isinstance(models_cfg, dict) or not models_cfg:
+        return None, {}, []
+    from . import model_assets as ma
+    law_path = Path(str(models_cfg.get("assets_law") or "").strip())
+    law = ma.load_law(law_path if law_path.is_absolute() else REPO / law_path)
+    absent = law["absent_value"]
+    if absent not in TOWER_ABSENT and absent not in FILL_ABSENT:
+        raise ma.ModelAssetError(
+            f"法源件 [guard].absent_value 越缺席闭集：{absent!r}（拒载 fail-closed）")
+    face = str(models_cfg.get(face_key) or "").strip()
+    if not face:
+        raise ma.ModelAssetError(f"政策件 [bridge.models].{face_key} 缺（消费面须现读）")
+    root = ma.models_root(law, env)
+    resolved: dict[str, Path] = {}
+    problems: list[str] = []
+    for role, raw in raw_by_role.items():
+        path, refusal = ma.resolve_asset(law, role, raw=str(raw or ""), root=root)
+        if refusal or path is None:
+            problems.append(refusal or f"{role}：解析不出")
+        else:
+            resolved[role] = path
+    for line in ma.verify_face(law, face, root=root,
+                               resolved={r: str(p) for r, p in resolved.items()}):
+        problems.append(line)
+    return law, resolved, problems
+
+
 class TowerLinkBridge:
     """判同塔桥客户端：长活子进程（解释器跑法源 [bridge].tower_runner 指的 runner
     脚本），stdin 逐行对子列表 → stdout 逐行分数数组（clamp(dot)∈[0,1]，与聊天口
@@ -109,7 +152,11 @@ class TowerLinkBridge:
                 or str(self.cfg.get("tower_python_default") or "").strip())
 
     def _ensure(self) -> None:
-        """懒启动：解释器不在／模型件不齐＝缺席（不冒充、不硬起）。"""
+        """懒启动：解释器不在／模型件不齐＝缺席（不冒充、不硬起）。
+
+        装载即验（法源 [bridge.models] 声明时）：仓外绝对路径／缺件／指纹不符＝
+        拒载点名（stderr）＋缺席「指纹不符」——验过的绝对路径经子进程 env 递 runner。
+        """
         import subprocess as _sp
         if self.proc is not None:
             return
@@ -119,14 +166,27 @@ class TowerLinkBridge:
             raise BridgeAbsent(TOWER_ABSENT[0])
         files = resolve_tower_files(self.cfg, self.env,
                                     load_keys_doc(self.cfg.get("keys_rel")))
-        absent_keys = [k for k, v in files.items() if not v or not Path(v).is_file()]
-        if absent_keys:
-            self.absent = True
-            raise BridgeAbsent(TOWER_ABSENT[0])
-        child_env = dict(self.env)
         tf = self.cfg.get("tower_files") or {}
-        child_env[str(tf.get("env_onnx") or "")] = files["onnx"]
-        child_env[str(tf.get("env_vocab") or "")] = files["vocab"]
+        law, resolved, problems = _load_face(
+            self.cfg, self.env, "tower_face",
+            {str(tf.get("onnx") or ""): files["onnx"],
+             str(tf.get("vocab") or ""): files["vocab"]})
+        if problems:
+            self.absent = True
+            from . import model_assets as ma
+            ma.refuse_named(problems)
+            raise BridgeAbsent(law["absent_value"] if law else TOWER_ABSENT[-1])
+        if law is not None:
+            onnx, vocab = str(resolved[str(tf.get("onnx"))]), str(resolved[str(tf.get("vocab"))])
+        else:
+            absent_keys = [k for k, v in files.items() if not v or not Path(v).is_file()]
+            if absent_keys:
+                self.absent = True
+                raise BridgeAbsent(TOWER_ABSENT[0])
+            onnx, vocab = files["onnx"], files["vocab"]
+        child_env = dict(self.env)
+        child_env[str(tf.get("env_onnx") or "")] = onnx
+        child_env[str(tf.get("env_vocab") or "")] = vocab
         try:
             self.proc = _sp.Popen([python, str(self.runner)],
                                   stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE,
@@ -200,7 +260,11 @@ class FillCardBridge:
         return BridgeAbsent(reason)
 
     def _ensure(self) -> None:
-        """懒启动＋hello 握手（起不来/模型件不在＝缺席，如实翻译闭集四值）。"""
+        """懒启动＋hello 握手（起不来/模型件不在＝缺席，如实翻译闭集四值）。
+
+        装载即验（法源 [bridge.models] 声明时）：仓外绝对路径／缺件／指纹不符＝
+        拒载点名（stderr）＋缺席「指纹不符」；验过的 wiring 绝对路径经子进程 env 递 runner。
+        """
         import select
         import subprocess as _sp
         if self.proc is not None:
@@ -210,10 +274,19 @@ class FillCardBridge:
             raise self._fail("端点未配置")           # 解释器不在（env 未设且缺省不在本机）
         wiring = resolve_fill_wiring(self.cfg, self.env,
                                      load_keys_doc(self.cfg.get("keys_rel")))
+        ff = self.cfg.get("fill_files") or {}
+        law, resolved, problems = _load_face(
+            self.cfg, self.env, "fill_face",
+            {str(ff.get("wiring") or ""): wiring})
+        if problems:
+            from . import model_assets as ma
+            ma.refuse_named(problems)
+            raise self._fail(law["absent_value"] if law else FILL_ABSENT[-1])
+        if law is not None:
+            wiring = str(resolved[str(ff.get("wiring"))])
         if not wiring or not (Path(wiring) / "fill_ort_server.py").is_file():
             raise self._fail("端点未配置")           # 模型件不在（三级解析皆空或缺件）
         child_env = dict(self.env)
-        ff = self.cfg.get("fill_files") or {}
         child_env[str(ff.get("env_wiring") or "")] = wiring
         try:
             self.proc = _sp.Popen([python, str(self.runner)],
