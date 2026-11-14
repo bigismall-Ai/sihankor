@@ -1654,7 +1654,7 @@ class Engine:
         used = turn + 1
         remaining = max_turns - used
         return (f"【收口】本步已调查 {used}/{max_turns} 轮，尚无补丁提案。"
-                "请把当前诊断落成补丁提案——部分修复也可交付，空卷将按失败判。"
+                "请把当前诊断落成补丁提案并交卷，让验收管线判定——红了会打回重试，按失败点迭代；空卷将按失败判。"
                 f"剩余 {remaining} 轮。")
 
     # ---- 交付面收口批（law/delivery-nudge，2026-11-15）：治「交付面拖沓」 ----

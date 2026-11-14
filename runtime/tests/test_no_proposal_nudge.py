@@ -262,7 +262,8 @@ class NudgeTrigger(_NudgeFixture):
         self.assertIn("剩余 15", text, "提醒须写清剩余轮数")
         self.assertIn("尚无补丁提案", text, "提醒须写清尚无补丁提案")
         self.assertIn("空卷将按失败判", text, "提醒须写清空卷后果")
-        self.assertIn("部分修复也可交付", text, "提醒须给出可交付的台阶")
+        self.assertIn("让验收管线判定", text, "提醒须引导进交付→管线判→打回迭代循环")
+        self.assertNotIn("部分修复也可交付", text, "诱导空交的措辞已按用户 2026-11-14 纠偏清除")
 
     def test_not_before_threshold(self):
         """阈值前不投（1/2 之前一轮都不许提前催）。"""
