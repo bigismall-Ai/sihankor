@@ -2689,7 +2689,15 @@ class Engine:
 
     def _on_final(self, s: Session, st: dict, step: dict, agent: dict,
                   response: dict, history: list, gw: Gateway) -> None:
-        proposals = [h for h in history if h["tool"] == "propose_patch"]
+        # 版数到顶收口批（2026-11-14，live4 验尸 s264071be33）：只认**成功的**
+        # 提案——result 是 dict 且带非空 path。被拒的那几枪（AGT-03 拒单 result
+        # 是拒绝详情、没有 path 键）不再被当提案吃进验收（旧代码取「最后一次
+        # propose_patch history 项」不分成败，第二枪被拒时 prop["path"] 直接
+        # KeyError，整会话 aborted）。一条成功的都没有＝保持现行「无提案」语义
+        # （下面 if 不进、不落 proposal.created），不发明新行为。
+        proposals = [h for h in history if h["tool"] == "propose_patch"
+                     and isinstance(h.get("result"), dict)
+                     and h["result"].get("path")]
         if proposals:
             prop = proposals[-1]["result"]
             artifact = s.artifacts.put(prop)
