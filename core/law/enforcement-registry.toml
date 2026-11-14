@@ -1118,7 +1118,7 @@ book = "anchor-algebra.toml"
 status = "broken"
 note = "执法点缺位：逐边五查全量机械面未落（干活循环只履行前后置契约）——补钉候办"
 watchers = ["执法登记"]
-deadline = "接门批"
+deadline = "补钉批"
 
 [[entry]]
 fact_id = "ANC-04"
@@ -1144,7 +1144,7 @@ book = "anchor-algebra.toml"
 status = "broken"
 note = "执法点缺位：一边拒整链退（链式回滚）无机械面——补钉候办"
 watchers = ["执法登记"]
-deadline = "接门批"
+deadline = "补钉批"
 
 [[entry]]
 fact_id = "ANC-08"
