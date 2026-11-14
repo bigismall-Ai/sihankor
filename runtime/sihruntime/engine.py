@@ -158,6 +158,9 @@ RECREATE_PLAN = {
     # 打回重试机关批（2026-11-13）：验收打回上限（0＝关；数据件另有定义时以
     # 数据件为准——与 artifact_deadline_turn 同一条接缝）。
     "accept_retry_max": None,
+    # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功补丁提案 → 恰投
+    # 一次收口提醒的比例（缺省 None＝关；数据件另有定义时以数据件为准）。
+    "no_proposal_nudge_ratio": None,
     "constraints": [],
     "steps": [
         {"id": "build", "agent": "builder", "needs": []},
@@ -227,6 +230,27 @@ INVESTIGATE_STEP = "investigate"
 #: `model.requested` 载荷里就带这枚布尔——「已投」唯一靠账本判（重放同答案）。
 CONVERGE_NUDGE_MARK = "converge_nudge"
 STALL_NUDGE_MARK = "stall_nudge"
+
+# ---------------------------------------------------------------------------
+# 无提案收口提醒批（2026-11-14）：治「只调查不交卷」。
+#
+# 病根＝20 题首分实证：5 单空补丁（16-21 轮全程 read/search，一次成功补丁提案都
+# 没提），而模型全程都在看新文件——催交（要测试绿＋产物齐）、收敛（要预算过
+# 2/3）、停滞（要连续无新证据）三道提醒的触发域都不含这个失败模式：谁都不催它
+# 交卷，于是轮尽空卷收场。
+#
+# 修法：产提案步（能力面持有 propose_patch 的步——investigate／build 类）轮数过半
+# 仍无一次**成功**补丁提案 → 恰投一次【收口提醒】；轮尽仍无提案照旧按空卷判
+# （AGT-06／AGT-07 终局照旧——提醒不延长任何上限）。
+#
+# 比例住数据件（`runtime/agents/plan.toml` 的 `[plan.recreate_loop]`
+# `no_proposal_nudge_ratio = "1/2"`）：值 0／缺段＝关（行为逐字节不变）。代码零
+# 私设阈值——只求值。
+# ---------------------------------------------------------------------------
+#: 投递标记（照 wrapup_nudge 先例）：提醒随哪一轮模型请求发出，`model.requested`
+#: 载荷里就带这枚布尔——「已投」唯一靠账本判（不设内存状态）。**不新增事件型**
+#: （EXEC2 闭集不许扩——标记挂在既有事件上）。
+NO_PROPOSAL_NUDGE_MARK = "no_proposal_nudge"
 
 
 def resolve_fixture(flag: bool | None = None) -> bool:
@@ -625,6 +649,9 @@ class Engine:
             merged["wrapup_nudge_turn"] = recreate.get("wrapup_nudge_turn")
             # 打回重试机关批（2026-11-13）：上限随数据件走（0＝关＝现行行为不变）。
             merged["accept_retry_max"] = recreate.get("accept_retry_max")
+            # 无提案收口批（2026-11-14）：比例随数据件走（缺段／"0"＝关）。
+            merged["no_proposal_nudge_ratio"] = recreate.get(
+                "no_proposal_nudge_ratio")
             self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
@@ -1447,6 +1474,124 @@ class Engine:
                 "重复的动作不再带新信息。请立刻总结已知发现并给出修复方案；"
                 "确有障碍就说明卡在何处再收工，不要继续原地打转。）")
 
+    # ---- 无提案收口批（2026-11-14）：治「只调查不交卷」 ----
+
+    def _no_proposal_ratio(self, st: dict) -> tuple[int, int] | None:
+        """无提案收口比例（判据住数据件 plan.toml）。
+
+        读法与接缝：先读**本单计划**；本单没声明就读 `recreate_loop` 段（生产值
+        所在段——交付型计划是这一批的载体，别的计划未声明时沿用它，故 30 轮上限
+        的写手调查步同样受管）。值 "0"／缺段／坏形＝关（失败关闭，不猜、不给
+        默认值冒充判据）。
+        """
+        for plan_id in (str(st.get("plan") or ""), RECREATE_PLAN_ID):
+            row = self.plans.get(plan_id) or {}
+            value = row.get("no_proposal_nudge_ratio")
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, int):
+                return None                    # 整数（含 0）＝关；比例只认分数串
+            text = str(value).strip()
+            if text in ("", "0"):
+                return None                    # 显式 0＝关
+            return parse_ratio(text)            # 坏形即 None＝关（失败关闭）
+        return None
+
+    @staticmethod
+    def _proposal_step(agent: dict) -> bool:
+        """本步是不是**产提案步**（能力面持有 propose_patch——investigate／build 类）。
+
+        判据住能力面工牌（数据件），代码零私设：不持有 propose_patch 的步（验收
+        步、只读步）不催它交提案。
+        """
+        return "propose_patch" in set(agent.get("tools") or [])
+
+    @staticmethod
+    def _successful_proposal(s: Session, actor: str, step: str) -> bool:
+        """本步是否已有一次**成功**的补丁提案（判据＝工具回执带 path）。
+
+        口径与批 12「交卷纪律」的修后口径同源（f52a136）：只认**成功**——被拒的
+        那几枪（AGT-03 拒单，结果里没有 path 键）不算数；已落 `proposal.created`
+        的那一版也算（账上已认账的那一次成功）。
+        """
+        for ev in s.ledger.events:
+            kind = ev["type"]
+            p = ev["payload"]
+            if kind == "proposal.created":
+                if str(p.get("step") or "") == str(step):
+                    return True
+                continue
+            if kind != "tool.returned":
+                continue
+            if p.get("actor") != actor or p.get("tool") != "propose_patch":
+                continue
+            if str(p.get("step") or "") != str(step):
+                continue
+            try:
+                result = s.artifacts.get(p.get("out_hash"))
+            except Exception:  # noqa: BLE001 — 物件读不出＝判不出成功，按没有算
+                continue
+            if isinstance(result, dict) and str(result.get("path") or "").strip():
+                return True
+        return False
+
+    @staticmethod
+    def _delivered_in_step(s: Session, actor: str, mark: str) -> bool:
+        """这道提醒**本步**是否已投过（按账本判：本步的 step.started 之后有没有
+        带这枚标记的 model.requested）。
+
+        「恰投一次/步」：同一步第二次满足不重投；新步（step.started）重新计——
+        照批 44 先例，不设内存状态，重放账本得同一答案。
+        """
+        events = s.ledger.events
+        start = 0
+        for i, ev in enumerate(events):
+            if ev["type"] == "step.started":
+                start = i + 1
+        for ev in events[start:]:
+            if (ev["type"] == "model.requested"
+                    and ev["payload"].get("actor") == actor
+                    and ev["payload"].get(mark)):
+                return True
+        return False
+
+    def _no_proposal_notice(self, s: Session, st: dict, agent: dict, step: dict,
+                            turn: int, max_turns: int) -> str | None:
+        """无提案收口提醒（2026-11-14）——治「只调查不交卷」。
+
+        病根＝20 题首分：5 单空补丁（16-21 轮全程 read/search，一次成功补丁提案
+        都没提）——模型一直在看新文件，催交／收敛／停滞三道提醒的触发域都不含
+        这个失败模式，谁都不催它交卷，于是轮尽空卷收场。
+
+        条件（全满足才投；判据住数据件，代码只求值）：
+          ① 本步是**产提案步**（能力面持有 propose_patch——investigate／build 类）；
+          ② 数据件声明了收口比例（`no_proposal_nudge_ratio`；缺／"0"＝关）；
+          ③ 步内轮数已过半：第 turn+1 轮 × 分母 ≥ 分子 × 本步轮数上限
+             （整数比，不走浮点；1/2 × 30 轮＝第 15 轮起）；
+          ④ 本步尚无一次**成功**提案（工具回执带 path；被拒不算）；
+          ⑤ 本步还没投过——本步 step.started 之后没有带 `no_proposal_nudge` 标记
+             的 model.requested（恰投一次/步；新步重新计）。
+        """
+        ratio = self._no_proposal_ratio(st)
+        if ratio is None:
+            return None
+        num, den = ratio
+        if max_turns <= 0 or (turn + 1) * den < num * max_turns:
+            return None
+        if not self._proposal_step(agent):
+            return None
+        if self._successful_proposal(s, agent["id"], step["id"]):
+            return None
+        if self._delivered_in_step(s, agent["id"], NO_PROPOSAL_NUDGE_MARK):
+            return None
+        used = turn + 1
+        remaining = max_turns - used
+        return (f"【收口】本步已调查 {used}/{max_turns} 轮，尚无补丁提案。"
+                "请把当前诊断落成补丁提案——部分修复也可交付，空卷将按失败判。"
+                f"剩余 {remaining} 轮。")
+
     def _turn_evidence(self, s: Session, actor: str, step: str) -> dict[int, set[str]]:
         """每轮带来的**新证据**签名——按账本现算（读账＋网关调用账）。
 
@@ -1569,6 +1714,14 @@ class Engine:
             stall_notice = self._stall_notice(s, agent, step, turn)
             if stall_notice:
                 notices = list(notices) + [stall_notice]
+            # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功补丁提案 →
+            # 恰投一次收口提醒（治「只调查不交卷」）。判据住计划件，代码只求值；
+            # AGT-06／AGT-07 终局照旧——提醒不延长任何上限（预算先尽时压根到不了
+            # 投递这一步：网关在记账前就拒了，请求没发出去）。
+            no_proposal_notice = self._no_proposal_notice(
+                s, st, agent, step, turn, max_turns)
+            if no_proposal_notice:
+                notices = list(notices) + [no_proposal_notice]
             request_marks = ({WRAPUP_NUDGE_MARK: True} if wrapup_notice
                              else None)
             if retry_notice:
@@ -1577,6 +1730,9 @@ class Engine:
                 request_marks = {**(request_marks or {}), CONVERGE_NUDGE_MARK: True}
             if stall_notice:
                 request_marks = {**(request_marks or {}), STALL_NUDGE_MARK: True}
+            if no_proposal_notice:
+                request_marks = {**(request_marks or {}),
+                                 NO_PROPOSAL_NUDGE_MARK: True}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
