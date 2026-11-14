@@ -578,7 +578,10 @@ def lightest_local_question(bank):
 # ══════════════════════════════════════════════════════════════════════
 
 def _copy_repo(repo: Path, dest: Path) -> None:
-    shutil.copytree(repo, dest, ignore=shutil.ignore_patterns(
+    # symlinks=True：保 symlink 不解引用——解引用会把 git 里记为 symlink 的
+    # 夹具变成普通文件（typechange），副本干净门（git status --porcelain）就
+    # 会拒判（pylint 测试树带 symlink 夹具，三题曾全因此误拒）。
+    shutil.copytree(repo, dest, symlinks=True, ignore=shutil.ignore_patterns(
         "__pycache__", ".pytest_cache", "*.pyc"))
 
 
@@ -658,6 +661,16 @@ def selfcheck_one(bank, qid: str) -> dict:
         # ① 无补丁 → 必 fail
         work = tmp / "nopatch"
         _copy_repo(repo, work)
+        # 与判卷同款副本干净门（_judge_model_patch 抄补丁前查同一道）：判卷遇
+        # 副本脏会拒判（rejected），自验不得比判卷宽松——只脏 git 元数据、不脏
+        # 内容的污染（symlink 解引用成 typechange）判据照跑全绿，不装这道门就
+        # 会「自验绿而判卷拒」（三臂同一复制函数同一源，一门管三臂）。
+        copy_dirty = _git_porcelain(work)
+        if copy_dirty:
+            first = copy_dirty.splitlines()[0][:120]
+            return {"id": qid, "verdict": "fail", "gold_pass": None,
+                    "nopatch_fail": None, "wrongpatch_fail": None,
+                    "reason": f"判卷副本污染：副本工作树不干净（{first}）"}
         nopatch = judgemod.judge(question, work, python=python)
 
         # ② 金标 → 必 pass
