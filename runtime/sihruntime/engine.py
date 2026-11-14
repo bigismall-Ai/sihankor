@@ -32,8 +32,9 @@ from .devices import run_tests as device_run_tests
 from .devices import shell as device_shell
 from .gateway import ApprovalRequired, Gateway, Reject
 from .ledger import Ledger
-from .policy import (PolicyError, canonical_capability, load_agents,
-                     load_capability_set, load_plan, load_tasks)
+from .policy import (CONVERGE_RATIO_KEY, PolicyError, STALL_ROUNDS_KEY,
+                     canonical_capability, load_agents, load_capability_set,
+                     load_plan, load_tasks, parse_ratio)
 from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import (ProviderError, make_provider, normalize_reasoning_effort,
@@ -209,6 +210,23 @@ ACCEPT_RETRY_OUTPUT_MAX = 2000
 #: 旧账没有 `fixture` 键＝`unmarked`（不进真单分母，也不冒充夹具单）。
 FIXTURE_ENV = "SIH_FIXTURE"
 _TRUE_WORDS = {"1", "true", "yes", "on"}
+
+# ---------------------------------------------------------------------------
+# 轮次预算冗余收口批（2026-11-14，用户裁定：预算先给冗余、但必须有收口收敛、
+# 不许无限跑）。三档数字全住数据件（能力面工牌 runtime/agents/capabilities.toml）：
+# 调查步轮数上限 30／收敛比例 2/3／停滞轮数 3——都标「未校准 v1：live4 白卷验尸
+# ＋用户冗余裁定」。
+#
+# 两道提醒各投各的、各恰投一次（照催交提醒 notices＋marks 先例：按账本判已投、
+# 不新增事件型——投递标记挂在既有的 `model.requested` 载荷上）。两者互不排斥：
+# 谁先满足谁投，都满足就各投一次。
+# ---------------------------------------------------------------------------
+#: 调查步的步骤 id（两道提醒只作用于调查步——别的步不催它交方案）。
+INVESTIGATE_STEP = "investigate"
+#: 投递标记（照 wrapup_nudge／retry_kick 先例）：提醒随哪一轮模型请求发出，
+#: `model.requested` 载荷里就带这枚布尔——「已投」唯一靠账本判（重放同答案）。
+CONVERGE_NUDGE_MARK = "converge_nudge"
+STALL_NUDGE_MARK = "stall_nudge"
 
 
 def resolve_fixture(flag: bool | None = None) -> bool:
@@ -1318,6 +1336,166 @@ class Engine:
                 "{label, out_hash}。工单目标之外的改动（如 README）要么撤销、"
                 "要么在 present 里如实声明，否则对账会被拒。")
 
+    # ---- 轮次预算冗余收口批（2026-11-14）：调查步的两道收口提醒 ----
+    #
+    # 病根＝预算给足以后没人收口：轮数从 10 放到 30，若还只靠「轮数用尽」兜底，
+    # 调查就能一路磨到底（live4 白卷验尸：零交付收场）。所以冗余必须配收口——
+    # 两道提醒按账本现算、各恰投一次（照催交提醒 notices＋marks 先例）。
+
+    @staticmethod
+    def _converge_ratio(agent: dict) -> tuple[int, int] | None:
+        """收敛比例（判据住能力面工牌）：缺键／非法即不投（失败关闭，不猜）。"""
+        value = agent.get(CONVERGE_RATIO_KEY)
+        if value is None:
+            return None
+        return parse_ratio(value)
+
+    @staticmethod
+    def _stall_rounds(agent: dict) -> int:
+        """停滞轮数（判据住能力面工牌）：缺键／非法即 0＝不投（失败关闭）。"""
+        value = agent.get(STALL_ROUNDS_KEY)
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            return 0
+        return int(value)
+
+    @staticmethod
+    def _proposal_count(s: Session, actor: str, step: str) -> int:
+        """本步已提的补丁版数（账本现算：tool.invoked 里的 propose_patch）。
+
+        口径与批 12「交卷纪律」同款——同一份账、同一份判据，不另开第二套。
+        """
+        return sum(1 for ev in s.ledger.events
+                   if ev["type"] == "tool.invoked"
+                   and ev["payload"].get("actor") == actor
+                   and ev["payload"].get("step") == step
+                   and ev["payload"].get("tool") == "propose_patch")
+
+    @staticmethod
+    def _delivered(s: Session, mark: str) -> bool:
+        """这道提醒本会话是否已投过（按账本判：model.requested 带这枚标记）。
+
+        「投递」＝随某轮模型请求发出（提示在 model_call 之前装配，故请求即证据），
+        照批 44 先例——不设内存状态，重放账本得同一答案。
+        """
+        for ev in s.ledger.events:
+            if ev["type"] == "model.requested" and ev["payload"].get(mark):
+                return True
+        return False
+
+    def _converge_notice(self, s: Session, agent: dict, step: dict,
+                         turn: int, budget: int) -> str | None:
+        """收敛提醒（轮次预算冗余收口批，2026-11-14）——预算过了三分之二还没
+        方案，就该收口交方案了。
+
+        条件（全满足才投；判据住能力面工牌，代码只求值）：
+          ① 本步是调查步（step id = investigate）——别的步不催它交方案；
+          ② 本步能力面声明了收敛比例（`investigation_converge_ratio`，缺＝不投）；
+          ③ 步内预算已用比例达阈值：(turn+1) × 分母 ≥ 分子 × 预算（整数比，不走
+             浮点；2/3 × 30 轮＝第 20 轮起）；
+          ④ 本步尚无提案产物（账上 tool.invoked 里没有 propose_patch）；
+          ⑤ 本会话还没投过——账上带 `converge_nudge` 标记的 model.requested 即已投
+             （恰投一次；照 wrapup_nudge 先例，不新增事件型）。
+        """
+        if str(step.get("id") or "") != INVESTIGATE_STEP:
+            return None
+        ratio = self._converge_ratio(agent)
+        if ratio is None:
+            return None
+        num, den = ratio
+        if budget <= 0 or (turn + 1) * den < num * budget:
+            return None
+        if self._proposal_count(s, agent["id"], step["id"]):
+            return None
+        if self._delivered(s, CONVERGE_NUDGE_MARK):
+            return None
+        used = turn + 1
+        return ("【收敛】预算已过三分之二，开始收敛：给出你的最佳修复方案。"
+                f"（步内预算已用 {used}/{budget} 轮，本步还没有任何补丁方案；"
+                "停止继续搜证，直接用 propose_patch 交出你目前最好的方案——"
+                "不确定的细节留给验收反馈。）")
+
+    def _stall_notice(self, s: Session, agent: dict, step: dict,
+                      turn: int) -> str | None:
+        """停滞提醒（轮次预算冗余收口批，2026-11-14）——调查在打转：连续几轮
+        没有新证据（新文件读取或新搜索模式），就该停下来总结。
+
+        条件（全满足才投；判据住能力面工牌，代码只求值）：
+          ① 本步是调查步（step id = investigate）；
+          ② 本步能力面声明了停滞轮数（`investigation_stall_rounds`，缺＝不投）；
+          ③ 已经跑满该轮数（turn ≥ 轮数——样本够）；
+          ④ 最近 N 轮**每轮都没有新证据**（按账本现算：新证据＝首次读到的文件
+             路径／首次用过的搜索模式；重复读同一文件、重复同一模式都不算）；
+          ⑤ 本步尚无提案产物（提了方案＝调查已出活，不再催）；
+          ⑥ 本会话还没投过——账上带 `stall_nudge` 标记的 model.requested 即已投
+             （恰投一次；与收敛提醒各自独立，谁先满足谁投，都满足各投一次）。
+        """
+        if str(step.get("id") or "") != INVESTIGATE_STEP:
+            return None
+        rounds = self._stall_rounds(agent)
+        if rounds <= 0 or turn < rounds:
+            return None
+        per_turn = self._turn_evidence(s, agent["id"], step["id"])
+        for done in range(turn - rounds, turn):
+            if per_turn.get(done):
+                return None
+        if self._proposal_count(s, agent["id"], step["id"]):
+            return None
+        if self._delivered(s, STALL_NUDGE_MARK):
+            return None
+        return ("【停滞】调查似在打转：总结已知发现，给出方案或说明障碍。"
+                f"（连续 {rounds} 轮没有新的文件读取，也没有新的搜索模式——"
+                "重复的动作不再带新信息。请立刻总结已知发现并给出修复方案；"
+                "确有障碍就说明卡在何处再收工，不要继续原地打转。）")
+
+    def _turn_evidence(self, s: Session, actor: str, step: str) -> dict[int, set[str]]:
+        """每轮带来的**新证据**签名——按账本现算（读账＋网关调用账）。
+
+        新证据只有两种：① 首次读到的文件（路径首次出现在读账里）；② 首次用过的
+        搜索模式（search 的 pattern 首次出现在调用账里）。重复读同一文件、重复
+        同一模式都不算新证据——「打转」正是这么判的。
+        """
+        seen: set[str] = set()
+        per_turn: dict[int, set[str]] = {}
+        for ev in s.ledger.events:
+            kind = ev["type"]
+            p = ev["payload"]
+            if kind == "evidence.read":
+                if p.get("actor") != actor or p.get("step") != step:
+                    continue
+                path = str(p.get("path") or "")
+                if not path:
+                    continue
+                sig = "read:" + path
+            elif kind == "tool.invoked" and p.get("tool") == "search":
+                if p.get("actor") != actor or p.get("step") != step:
+                    continue
+                pattern = self._search_pattern(s, p)
+                if not pattern:
+                    continue
+                sig = "search:" + pattern
+            else:
+                continue
+            if sig in seen:
+                continue
+            seen.add(sig)
+            per_turn.setdefault(int(p.get("turn") or 0), set()).add(sig)
+        return per_turn
+
+    @staticmethod
+    def _search_pattern(s: Session, invoked: dict) -> str:
+        """search 调用的模式串（入参在物件库里，账上只留引用——现读现算）。"""
+        ref = str(invoked.get("args_ref") or "")
+        if not ref:
+            args = invoked.get("args") or {}
+            return str(args.get("pattern") or "") if isinstance(args, dict) else ""
+        try:
+            args = s.artifacts.get(ref)
+        except Exception:  # noqa: BLE001 — 物件读不出来＝判不出新证据，按没有算
+            return ""
+        if not isinstance(args, dict):
+            return ""
+        return str(args.get("pattern") or "")
+
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
         gw = self._gateway(s, st, step)
@@ -1381,10 +1559,24 @@ class Engine:
             retry_notice = self._retry_notice(s, st, agent)
             if retry_notice:
                 notices = list(notices) + [retry_notice]
+            # 轮次预算冗余收口批（2026-11-14）：调查步的两道收口提醒——预算过了
+            # 2/3 还没方案→恰投一次收敛提醒；连续 N 轮无新证据→恰投一次停滞提醒。
+            # 两道各自独立（各带各的投递标记，不互斥）：谁先满足谁投，都满足就各
+            # 投一次。判据住能力面工牌，代码只求值。
+            converge_notice = self._converge_notice(s, agent, step, turn, max_turns)
+            if converge_notice:
+                notices = list(notices) + [converge_notice]
+            stall_notice = self._stall_notice(s, agent, step, turn)
+            if stall_notice:
+                notices = list(notices) + [stall_notice]
             request_marks = ({WRAPUP_NUDGE_MARK: True} if wrapup_notice
                              else None)
             if retry_notice:
                 request_marks = {**(request_marks or {}), RETRY_KICK_MARK: True}
+            if converge_notice:
+                request_marks = {**(request_marks or {}), CONVERGE_NUDGE_MARK: True}
+            if stall_notice:
+                request_marks = {**(request_marks or {}), STALL_NUDGE_MARK: True}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。

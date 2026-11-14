@@ -1,0 +1,463 @@
+"""轮次预算冗余收口批（2026-11-14，用户裁定：预算先给冗余、但必须有收口收敛、
+不许无限跑）。
+
+病根＝live4 白卷验尸：预算给够以后没人收口——调查一路磨到底、零交付收场。
+修法四件（判据住数据件，代码只求值）：
+
+一 冗余：写手调查步的轮数上限 10→30。落点＝能力面工牌
+   `runtime/agents/capabilities.toml` 的 `[capability.writer].max_turns`
+   （兼容别名 `agents.toml` 同批同值；Go 臂 agents.go.toml 是另一张牌、另一轮数，
+   不在本批改动面）。
+二 收敛提醒：步内预算已用 ≥2/3 且本步尚无提案产物 → 恰投一次
+   「预算已过三分之二，开始收敛：给出你的最佳修复方案」。
+三 停滞检测：连续 3 轮无新证据（新文件读取或新搜索模式，按账本现算）→ 恰投
+   一次「调查似在打转：总结已知发现，给出方案或说明障碍」。
+四 硬底不动：AGT-07 与既有护栏零改动。
+
+三档数字（30／2/3／3 轮）全住能力面工牌，并标「未校准 v1：live4 白卷验尸＋
+用户冗余裁定」。两道提醒各自独立：谁先满足谁投，都满足各投一次不互斥。
+
+跑法：`cd runtime && python3 -m unittest discover -s tests`
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RUNTIME))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
+
+from sihruntime.engine import DEFAULT_CAPABILITIES, Engine  # noqa: E402
+from sihruntime.policy import (PolicyError, load_agents,  # noqa: E402
+                               load_capability_set, parse_ratio)
+from sihruntime.providers import PROVIDERS  # noqa: E402
+
+#: 生产面能力面件（权威）与兼容别名（两处同批同值）。
+REAL_CAPS = DEFAULT_CAPABILITIES
+REAL_ALIAS = RUNTIME / "agents" / "agents.toml"
+REAL_PLAN = RUNTIME / "agents" / "plan.toml"
+
+
+def _git(cwd: Path, *args: str) -> str:
+    proc = subprocess.run(["git", *args], cwd=Path(cwd), capture_output=True,
+                          text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr)
+    return proc.stdout.strip()
+
+
+def _repo(tmp: Path) -> Path:
+    repo = tmp / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.name", "fixture")
+    _git(repo, "config", "user.email", "fixture@localhost")
+    (repo / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+    (repo / "base.txt").write_text("base\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "初始版本")
+    return repo
+
+
+# ---------------------------------------------------------------------------
+# 一（配置面）：三档数字住能力面工牌，加载即验
+# ---------------------------------------------------------------------------
+class BudgetPlate(unittest.TestCase):
+    """判据住数据件：30／2/3／3 轮全在能力面工牌上，且都标未校准 v1。"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_turn_cap_is_30(self):
+        """调查步轮数上限 10→30（现值从能力面工牌读，不从别处）。"""
+        caps, _notice = load_capability_set(REAL_CAPS.parent)
+        self.assertEqual(caps["writer"]["max_turns"], 30)
+
+    def test_thresholds_live_in_plate(self):
+        """收敛比例与停滞轮数也住工牌（代码零私设数字）。"""
+        caps, _notice = load_capability_set(REAL_CAPS.parent)
+        self.assertEqual(caps["writer"]["investigation_converge_ratio"], "2/3")
+        self.assertEqual(caps["writer"]["investigation_stall_rounds"], 3)
+
+    def test_alias_plate_same_batch_same_value(self):
+        """兼容别名 agents.toml 与权威件同批同值（不漂）。"""
+        caps = load_agents(REAL_ALIAS)
+        self.assertEqual(caps["writer"]["max_turns"], 30)
+        self.assertEqual(caps["writer"]["investigation_converge_ratio"], "2/3")
+        self.assertEqual(caps["writer"]["investigation_stall_rounds"], 3)
+
+    def test_uncalibrated_note_present(self):
+        """三档数字标未校准 v1（live4 白卷验尸＋用户冗余裁定）。"""
+        for path in (REAL_CAPS, REAL_ALIAS):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("未校准 v1", text, f"{path.name} 缺未校准注记")
+            self.assertIn("live4", text, f"{path.name} 缺 live4 验尸出处")
+            self.assertIn("冗余", text, f"{path.name} 缺用户冗余裁定出处")
+
+    def test_engine_reads_30_from_plate(self):
+        """引擎现读工牌：writer.max_turns 读出来就是 30（不是代码里的默认）。"""
+        engine = Engine(Path(self.tmp) / "run")
+        self.assertEqual(engine.agents["writer"]["max_turns"], 30)
+        self.assertEqual(engine.agents["writer"]["investigation_converge_ratio"], "2/3")
+        self.assertEqual(engine.agents["writer"]["investigation_stall_rounds"], 3)
+
+    # ---- 加载即验（失败关闭）----
+    def _load(self, extra: str):
+        path = self.tmp / "agents.toml"
+        path.write_text(
+            '[agent.writer]\ncharter = "夹具。"\nprovider = "scripted-writer"\n'
+            'model = "demo"\ntools = ["read_file"]\n'
+            'budget = { calls = 10, tokens = 1000, context_tokens = 1000 }\n'
+            'max_turns = 10\n' + extra, encoding="utf-8")
+        return load_agents(path)
+
+    def test_ratio_shape_rejected(self):
+        """比例必须是正整数/正整数的分数串——坏形即拒载。"""
+        for bad in ('"2"', '"0/3"', '"2/0"', '"x/y"', '2'):
+            with self.assertRaises(PolicyError, msg=f"坏比例未被拒：{bad}"):
+                self._load(f'investigation_converge_ratio = {bad}\n')
+
+    def test_stall_rounds_rejected(self):
+        """停滞轮数必须是正整数——坏形即拒载。"""
+        for bad in ("0", "-1", '"3"', "true"):
+            with self.assertRaises(PolicyError, msg=f"坏轮数未被拒：{bad}"):
+                self._load(f'investigation_stall_rounds = {bad}\n')
+
+    def test_absent_means_off(self):
+        """缺键＝不投（失败关闭，不猜默认值）。"""
+        caps = self._load("")
+        self.assertNotIn("investigation_converge_ratio", caps["writer"])
+        self.assertNotIn("investigation_stall_rounds", caps["writer"])
+
+    def test_parse_ratio(self):
+        self.assertEqual(parse_ratio("2/3"), (2, 3))
+        self.assertIsNone(parse_ratio("2/0"))
+        self.assertIsNone(parse_ratio("2"))
+
+
+# ---------------------------------------------------------------------------
+# 二／三（判据面）：两道提醒的触发条件
+# ---------------------------------------------------------------------------
+class _BudgetFixture(unittest.TestCase):
+    """账本夹具：只摆事件、不跑模型（照 live3 催交提醒夹具同款做法）。"""
+
+    def setUp(self):
+        os.environ.pop("SIH_TASK", None)
+        os.environ.pop("SIH_PLAN", None)
+        os.environ.pop("SIH_TEST_SELECTOR", None)
+        self.tmp = Path(tempfile.mkdtemp())
+        self.repo = _repo(self.tmp)
+        self.eng = Engine(self.tmp / "run", demo_src=self.repo)
+        sdir = self.eng.sessions_dir / "live4-1"
+        sdir.mkdir(parents=True, exist_ok=True)
+        self.sess = self.eng.session(sdir.name)
+        self.sess.work.mkdir(parents=True, exist_ok=True)
+        self.sess.ledger.append("session.opened", {
+            "task": "live4 夹具", "plan": "fix_bug", "arm": "D",
+            "ctx_schema": "none", "base_commit": "0" * 40,
+            "branch": "sih/live4",
+        })
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # ---- 摆账 ----
+    def _writer(self) -> dict:
+        return self.eng.agents["writer"]
+
+    def _step(self, sid: str = "investigate") -> dict:
+        return {"id": sid, "agent": "writer", "capability": "writer", "needs": []}
+
+    def _search(self, turn: int, pattern: str) -> None:
+        """一次 search 调用（入参在物件库，账上只留引用——与网关同形）。"""
+        ref = self.sess.artifacts.put({"pattern": pattern, "glob": "*.py"})
+        self.sess.ledger.append("tool.invoked", {
+            "actor": "writer", "tool": "search", "args_ref": ref,
+            "args_hash": "0" * 16, "turn": turn, "step": "investigate",
+        })
+
+    def _read(self, turn: int, path: str) -> None:
+        """一次文件读取（读账 evidence.read——与运行时同形）。"""
+        self.sess.ledger.append("evidence.read", {
+            "actor": "writer", "step": "investigate", "turn": turn,
+            "tool": "read_file", "path": path,
+        })
+
+    def _propose(self, turn: int) -> None:
+        """提过补丁（账上 tool.invoked 里的 propose_patch）。"""
+        ref = self.sess.artifacts.put({"path": "base.txt"})
+        self.sess.ledger.append("tool.invoked", {
+            "actor": "writer", "tool": "propose_patch", "args_ref": ref,
+            "args_hash": "1" * 16, "turn": turn, "step": "investigate",
+        })
+
+    def _delivered(self, mark: str, turn: int = 1) -> None:
+        """提醒已随某轮请求发出（model.requested 带投递标记）。"""
+        self.sess.ledger.append("model.requested", {
+            "actor": "writer", "turn": turn, "ctx_hash": "0" * 16,
+            "input_tokens": 1, "token_source": "estimate",
+            "estimate_tokens": 1, mark: True,
+        })
+
+    # ---- 求值 ----
+    def _converge(self, turn: int, budget: int = 30, agent: dict | None = None,
+                  step: dict | None = None):
+        return self.eng._converge_notice(self.sess, agent or self._writer(),
+                                         step or self._step(), turn, budget)
+
+    def _stall(self, turn: int, agent: dict | None = None,
+               step: dict | None = None):
+        return self.eng._stall_notice(self.sess, agent or self._writer(),
+                                      step or self._step(), turn)
+
+
+class ConvergeNotice(_BudgetFixture):
+    """收敛提醒：步内预算已用 ≥2/3 且尚无提案 → 恰投一次。"""
+
+    def test_fires_at_two_thirds(self):
+        """30 轮预算：第 20 轮起（20/30 = 2/3）投——19 轮不投。"""
+        self.assertIsNone(self._converge(18))
+        text = self._converge(19)
+        self.assertIsNotNone(text)
+        self.assertIn("预算已过三分之二", text)
+        self.assertIn("开始收敛", text)
+        self.assertIn("给出你的最佳修复方案", text)
+
+    def test_uses_effective_budget(self):
+        """阈值按**本步实际预算**算（max_turns_override=150 → 第 100 轮起）。"""
+        self.assertIsNone(self._converge(98, budget=150))
+        self.assertIsNotNone(self._converge(99, budget=150))
+
+    def test_no_proposal_no_fire(self):
+        """预算内提了方案 → 不投（负例型一：两提醒都不投）。"""
+        self._propose(2)
+        self.assertIsNone(self._converge(19))
+        self.assertIsNone(self._converge(29))
+
+    def test_delivered_exactly_once(self):
+        """恰投一次：账上出现带标记的 model.requested 后不再投。"""
+        self.assertIsNotNone(self._converge(19))
+        self._delivered("converge_nudge", turn=19)
+        self.assertIsNone(self._converge(20))
+        self.assertIsNone(self._converge(29))
+
+    def test_not_investigate_step(self):
+        """不是调查步 → 不投（别的步不催它交方案）。"""
+        self.assertIsNone(self._converge(19, step=self._step("verify")))
+
+    def test_without_ratio_no_fire(self):
+        """工牌没声明收敛比例 → 不投（失败关闭，不猜默认）。"""
+        agent = dict(self._writer())
+        agent.pop("investigation_converge_ratio", None)
+        self.assertIsNone(self._converge(19, agent=agent))
+
+
+class StallNotice(_BudgetFixture):
+    """停滞提醒：连续 3 轮无新证据 → 恰投一次。"""
+
+    def test_fires_after_three_rounds_without_new_evidence(self):
+        """同一个搜索连着重复 → 第 2/3/4 轮都没新证据 → 第 5 轮起投。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        self.assertIsNone(self._stall(1))
+        self.assertIsNone(self._stall(2))
+        self.assertIsNone(self._stall(3))
+        text = self._stall(4)
+        self.assertIsNotNone(text)
+        self.assertIn("调查似在打转", text)
+        self.assertIn("总结已知发现", text)
+        self.assertIn("给出方案或说明障碍", text)
+
+    def test_new_file_read_counts_as_evidence(self):
+        """每轮都读了新文件 → 不是打转 → 不投。"""
+        for turn in (0, 1, 2, 3):
+            self._read(turn, f"f{turn}.py")
+        self.assertIsNone(self._stall(4))
+
+    def test_new_search_pattern_counts_as_evidence(self):
+        """每轮换新搜索模式 → 不是打转 → 不投。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, f"pat{turn}")
+        self.assertIsNone(self._stall(4))
+
+    def test_repeat_read_same_file_is_not_new(self):
+        """重复读同一个文件不算新证据（读账现算）。"""
+        for turn in (0, 1, 2, 3):
+            self._read(turn, "same.py")
+        self.assertIsNotNone(self._stall(4))
+
+    def test_no_proposal_no_fire(self):
+        """预算内提了方案 → 不投（负例型一：两提醒都不投）。"""
+        self._propose(1)
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        self.assertIsNone(self._stall(4))
+
+    def test_delivered_exactly_once(self):
+        """恰投一次：账上出现带标记的 model.requested 后不再投。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        self.assertIsNotNone(self._stall(4))
+        self._delivered("stall_nudge", turn=4)
+        self.assertIsNone(self._stall(5))
+        self.assertIsNone(self._stall(9))
+
+    def test_not_investigate_step(self):
+        """不是调查步 → 不投。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        self.assertIsNone(self._stall(4, step=self._step("verify")))
+
+    def test_without_rounds_no_fire(self):
+        """工牌没声明停滞轮数 → 不投（失败关闭，不猜默认）。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        agent = dict(self._writer())
+        agent.pop("investigation_stall_rounds", None)
+        self.assertIsNone(self._stall(4, agent=agent))
+
+
+class ReminderIndependence(_BudgetFixture):
+    """两道提醒各自独立：谁先满足谁投，都满足各投一次，不互斥。"""
+
+    def test_only_converge_fires(self):
+        """只满足收敛条件 → 只投收敛提醒。"""
+        for turn in range(20):
+            self._read(turn, f"f{turn}.py")      # 每轮都有新证据 → 不停滞
+        self.assertIsNotNone(self._converge(19))
+        self.assertIsNone(self._stall(19))
+
+    def test_only_stall_fires(self):
+        """只满足停滞条件 → 只投停滞提醒（预算还没到 2/3）。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        self.assertIsNotNone(self._stall(4))
+        self.assertIsNone(self._converge(4))
+
+    def test_both_fire_each_once(self):
+        """都满足 → 各投一次，互不排斥、互不顶替。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add")
+        self.assertIsNotNone(self._stall(4))
+        self.assertIsNotNone(self._converge(19))
+        self._delivered("stall_nudge", turn=4)
+        self._delivered("converge_nudge", turn=19)
+        self.assertIsNone(self._stall(20))
+        self.assertIsNone(self._converge(20))
+
+
+# ---------------------------------------------------------------------------
+# 四（真跑面）：真引擎＋真工牌，30 轮上限生效、两道提醒各投一次
+# ---------------------------------------------------------------------------
+class _LoopSearch:
+    """每轮重复同一个搜索、从不提补丁——用来观察两道收口提醒。"""
+
+    name = "live4-loop-search"
+    calls: list[dict] = []
+
+    def complete(self, request: dict) -> dict:
+        type(self).calls.append({
+            "turn": int(request.get("turn", -1)),
+            "notices": list(request.get("notices") or []),
+        })
+        return {"action": "tool", "tool": "search",
+                "args": {"pattern": "add", "glob": "*.py"}, "unc": 0.0}
+
+
+PLAN = """\
+[plan.live4]
+description = "live4 夹具：单步调查"
+profile = "long_horizon_bugfix"
+
+[[plan.live4.step]]
+id = "investigate"
+capability = "implementer"
+needs = []
+"""
+
+
+class EndToEndBudget(unittest.TestCase):
+    """真引擎跑一遍：轮数上限 30 生效；两道提醒各随请求投出一次。"""
+
+    def setUp(self):
+        os.environ.pop("SIH_TASK", None)
+        os.environ.pop("SIH_PLAN", None)
+        self.tmp = Path(tempfile.mkdtemp())
+        self.repo = _repo(self.tmp)
+        (self.tmp / "plan.toml").write_text(PLAN, encoding="utf-8")
+        PROVIDERS.setdefault(_LoopSearch.name, _LoopSearch)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _run(self):
+        engine = Engine(self.tmp / "run", agents_path=REAL_CAPS,
+                        plans_path=self.tmp / "plan.toml", demo_src=self.repo,
+                        provider_override=_LoopSearch.name)
+        _LoopSearch.calls = []
+        sid = engine.create("调查一下", plan_id="live4", source=self.repo,
+                            ctx=False)
+        return engine, sid
+
+    @staticmethod
+    def _notices(calls: list[dict], needle: str) -> list[int]:
+        return [call["turn"] for call in calls
+                if any(needle in n for n in call["notices"])]
+
+    def test_turn_cap_30_takes_effect(self):
+        """轮数上限读数 30 生效：写手正好跑 30 轮（10 轮的老账不多不少）。"""
+        engine, sid = self._run()
+        ledger = engine.session(sid).ledger
+        requests = [ev for ev in ledger.events
+                    if ev["type"] == "model.requested"
+                    and ev["payload"].get("actor") == "writer"]
+        self.assertEqual(len(requests), 30)
+        # 硬底不动：轮数用尽仍按 AGT-07 收口（既有护栏零改动）。
+        failed = [ev for ev in ledger.events if ev["type"] == "task.failed"]
+        self.assertTrue(any(ev["payload"].get("rule") == "AGT-07" for ev in failed))
+
+    def test_converge_notice_delivered_once(self):
+        """收敛提醒：随第 20 轮请求投出，恰一次（账上带投递标记）。"""
+        engine, sid = self._run()
+        turns = self._notices(_LoopSearch.calls, "预算已过三分之二")
+        self.assertEqual(turns, [19])
+        ledger = engine.session(sid).ledger
+        marked = [ev for ev in ledger.events
+                  if ev["type"] == "model.requested"
+                  and ev["payload"].get("converge_nudge")]
+        self.assertEqual(len(marked), 1)
+        self.assertEqual(marked[0]["payload"].get("turn"), 19)
+
+    def test_stall_notice_delivered_once(self):
+        """停滞提醒：连续 3 轮无新证据后投出，恰一次。"""
+        engine, sid = self._run()
+        turns = self._notices(_LoopSearch.calls, "调查似在打转")
+        self.assertEqual(turns, [4])
+        ledger = engine.session(sid).ledger
+        marked = [ev for ev in ledger.events
+                  if ev["type"] == "model.requested"
+                  and ev["payload"].get("stall_nudge")]
+        self.assertEqual(len(marked), 1)
+        self.assertEqual(marked[0]["payload"].get("turn"), 4)
+
+    def test_notices_reach_the_model(self):
+        """提醒真的进了请求（notices 通道），不是只落账。"""
+        engine, sid = self._run()
+        self.assertTrue(self._notices(_LoopSearch.calls, "预算已过三分之二"))
+        self.assertTrue(self._notices(_LoopSearch.calls, "调查似在打转"))
+
+
+if __name__ == "__main__":
+    unittest.main()

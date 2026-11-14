@@ -63,6 +63,7 @@ SECTIONS = (
     "## 7. 待签清单",
     "## 8. 资产表",
     "## 9. 题库跑批器",
+    "## 10. 轮次预算与收口参数",
 )
 
 #: 题库册与题目册（第九节的输入——题库的事实面现读，不手写进文档）。
@@ -441,6 +442,31 @@ def _capability_rows(root: Path) -> list[dict]:
     return rows
 
 
+def _budget_rows(root: Path) -> list[dict]:
+    """轮次预算与收口参数（现读能力面工牌，代码零字面量）。
+
+    每张能力面三格：轮数上限（max_turns）／收敛比例（investigation_converge_ratio，
+    分数串）／停滞轮数（investigation_stall_rounds）。没声明的写「—」——缺键＝
+    不投（失败关闭，不猜默认值）。
+    """
+    caps_doc = _read_toml(root / "runtime/agents/capabilities.toml")
+    rows: list[dict] = []
+    for name, definition in (caps_doc.get("capability") or {}).items():
+        if not isinstance(definition, dict):
+            continue
+        ratio = str(definition.get("investigation_converge_ratio") or "").strip()
+        rounds = definition.get("investigation_stall_rounds")
+        rows.append({
+            "name": canonical_capability(name),
+            "max_turns": definition.get("max_turns"),
+            "ratio": ratio or "—",
+            "stall": rounds if isinstance(rounds, int) and not isinstance(rounds, bool)
+            else "—",
+        })
+    rows.sort(key=lambda row: row["name"])
+    return rows
+
+
 def _tool_rows(root: Path, caps: list[dict]) -> list[dict]:
     plates = _load_plates(root / "runtime/sihruntime/devices.py")
     members: dict[str, set[str]] = {}
@@ -583,6 +609,7 @@ def build_model(root: Path) -> dict:
         "assets": assets,
         "asset_counts": counts,
         "bench": _bench_rows(root),
+        "budget": _budget_rows(root),
     }
 
 
@@ -677,6 +704,23 @@ def render(root: Path | None = None) -> str:
               "|---|---|"]
     for row in model["bench"]:
         lines.append("| " + " | ".join((_cell(row["item"]), _cell(row["value"]))) + " |")
+    lines.append("")
+
+    lines += [SECTIONS[9], "",
+              "| 能力面 | 轮数上限 | 收敛比例 | 停滞轮数 |",
+              "|---|---|---|---|"]
+    for row in model["budget"]:
+        lines.append("| " + " | ".join((
+            _cell(row["name"]), _cell(row["max_turns"]),
+            _cell(row["ratio"]), _cell(row["stall"]))) + " |")
+    lines.append("")
+    lines.append("- 收敛提醒：步内预算已用比例达阈值、且本步尚无提案产物 → 恰投一次"
+                 "（「预算已过三分之二，开始收敛」）。")
+    lines.append("- 停滞提醒：连续若干轮无新证据（新文件读取或新搜索模式，按账本现算）"
+                 "→ 恰投一次（「调查似在打转」）。")
+    lines.append("- 两道提醒各自独立：谁先满足谁投，都满足各投一次，不互斥。")
+    lines.append("- 三档数字未校准 v1（校准读数待补）；出处与注记见能力面工牌"
+                 "runtime/agents/capabilities.toml。")
     lines.append("")
     return "\n".join(lines)
 

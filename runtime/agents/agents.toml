@@ -29,7 +29,12 @@ provider = "scripted-writer"
 model = "demo"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
 budget = { calls = 30, tokens = 300000, context_tokens = 12000 }
-max_turns = 10
+# 轮次预算冗余收口批（2026-11-14）：调查步轮数上限 10→30＋两道收口阈值。
+# 与 capabilities.toml 同批同值（本件是兼容别名，改能力面请改 capabilities.toml）。
+# 未校准 v1：live4 白卷验尸＋用户冗余裁定。
+max_turns = 30
+investigation_converge_ratio = "2/3"
+investigation_stall_rounds = 3
 
 # B 臂专用：同一个代理既写又验（用来量「没有独立验收」的代价）。
 [agent.writer_self]

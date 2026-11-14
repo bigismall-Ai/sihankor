@@ -14,7 +14,20 @@ provider = "scripted-writer"
 model = "demo"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
 budget = { calls = 30, tokens = 300000, context_tokens = 12000 }
-max_turns = 10
+# 轮次预算冗余收口批（2026-11-14，用户裁定：预算先给冗余、但必须有收口收敛、
+# 不许无限跑）。调查步的轮数上限 10→30——三档数字之一，全在本件（判据住数据
+# 件，代码只求值）。
+# 未校准 v1：live4 白卷验尸（零交付收场）＋用户冗余裁定。
+max_turns = 30
+# 收敛提醒：步内预算已用比例达到 2/3 且本步尚无提案产物 → 恰投一次收敛提醒
+# （「预算已过三分之二，开始收敛」）。比例写成分数串——整数比，不走浮点；缺这
+# 键＝不投（失败关闭，不猜）。
+# 未校准 v1：live4 白卷验尸＋用户冗余裁定。
+investigation_converge_ratio = "2/3"
+# 停滞检测：连续 3 轮无新证据（新文件读取或新搜索模式，按账本现算）→ 恰投
+# 一次停滞提醒（「调查似在打转」）。缺这键＝不投（失败关闭，不猜）。
+# 未校准 v1：live4 白卷验尸＋用户冗余裁定。
+investigation_stall_rounds = 3
 
 # B 臂专用：同一个代理既写又验（用来量「没有独立验收」的代价）。
 [capability.writer_self]

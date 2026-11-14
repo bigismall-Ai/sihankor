@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 7dbe87109c2df650 -->
+<!-- inputs_sha: 2795cac2f1a69b36 -->
 
 # 运行时手册（机械投影）
 
@@ -144,3 +144,19 @@
 | 环境形分布 | local-venv 22、remote-docker 3 |
 | 真模型档护栏 | max_tokens=1500000｜max_rounds=60 |
 | 成绩账字段闭集 | question、round、tokens、tokens_in、tokens_out、verdict、source、wall_seconds、session_id、diff、reason |
+
+## 10. 轮次预算与收口参数
+
+| 能力面 | 轮数上限 | 收敛比例 | 停滞轮数 |
+|---|---|---|---|
+| applier | 1 | — | — |
+| builder | 30 | — | — |
+| checker | 6 | — | — |
+| implementer | 30 | 2/3 | 3 |
+| implementer_self | 12 | — | — |
+| preflight | 1 | — | — |
+
+- 收敛提醒：步内预算已用比例达阈值、且本步尚无提案产物 → 恰投一次（「预算已过三分之二，开始收敛」）。
+- 停滞提醒：连续若干轮无新证据（新文件读取或新搜索模式，按账本现算）→ 恰投一次（「调查似在打转」）。
+- 两道提醒各自独立：谁先满足谁投，都满足各投一次，不互斥。
+- 三档数字未校准 v1（校准读数待补）；出处与注记见能力面工牌runtime/agents/capabilities.toml。

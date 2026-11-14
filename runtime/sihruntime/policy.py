@@ -48,6 +48,33 @@ def canonical_capability(name: str) -> str:
     return _CAPABILITY_CANONICAL.get(str(name), str(name))
 
 
+#: 轮次预算冗余收口批（2026-11-14，用户裁定「预算先给冗余、但必须有收口收敛、
+#: 不许无限跑」）：调查步的两道收口阈值，**判据住能力面工牌**（数据件），代码
+#: 只求值。缺键＝不投（失败关闭，不猜、不给默认值冒充判据）。
+#: 收敛比例＝分数串（整数比，不走浮点——2/3 × 30 轮＝第 20 轮起，浮点会漂）。
+CONVERGE_RATIO_KEY = "investigation_converge_ratio"
+STALL_ROUNDS_KEY = "investigation_stall_rounds"
+
+
+def parse_ratio(text: str) -> tuple[int, int] | None:
+    """分数串 "2/3" → (2, 3)；非法即 None（失败关闭——不猜、不约、不取默认）。
+
+    只认「正整数 / 正整数」这一形：分子分母都须为正，且写法是单个斜杠。
+    """
+    raw = str(text or "").strip()
+    if raw.count("/") != 1:
+        return None
+    num_s, den_s = raw.split("/")
+    try:
+        num = int(num_s.strip())
+        den = int(den_s.strip())
+    except ValueError:
+        return None
+    if num <= 0 or den <= 0:
+        return None
+    return num, den
+
+
 def resolve_capability(name: str, capabilities: dict[str, dict]) -> str | None:
     """把计划里的能力面名解析成定义文件里的 id；解析不到返回 None。
 
@@ -86,6 +113,17 @@ def _validate_capability(name: str, raw: dict) -> dict:
         raise PolicyError(f"能力面 {name} 预算必须为正")
     if int(a["max_turns"]) <= 0:
         raise PolicyError(f"能力面 {name} max_turns 必须为正")
+    # 轮次预算冗余收口批（2026-11-14）：两道收口阈值——写就写合法形，坏件即拒。
+    ratio = a.get(CONVERGE_RATIO_KEY)
+    if ratio is not None and parse_ratio(ratio) is None:
+        raise PolicyError(
+            f"能力面 {name} 的 {CONVERGE_RATIO_KEY} 必须是分数串"
+            f"（正整数/正整数，如 \"2/3\"）：{ratio!r}")
+    rounds = a.get(STALL_ROUNDS_KEY)
+    if rounds is not None:
+        if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds <= 0:
+            raise PolicyError(
+                f"能力面 {name} 的 {STALL_ROUNDS_KEY} 必须是正整数：{rounds!r}")
     return a
 
 
