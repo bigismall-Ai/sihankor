@@ -920,6 +920,34 @@ class ScriptedSelf:
         return _final("已提出补丁。")
 
 
+class ScriptedConstruction:
+    """剧本施工工（施工类任务批，law/construction-class，2026-11-15）——交付型
+    全链的演示端口（`--provider scripted`）：产出一件最小交付物 → present 声明
+    （声明集合＝实际改动）→ task_done 收尾；验收由包线内命令在会话工作树真跑
+    （AGT-19/20 既有执法面）。与 ScriptedWriter 同族：演示「机制」，不演「聪明」
+    ——交付物是固定件（DELIVERY.md），不读题、不解题。
+    """
+
+    name = "scripted-construction@1"
+
+    def complete(self, request: dict) -> dict:
+        history = request.get("history", [])
+        tools = [h.get("tool") for h in history]
+        if "write_file" not in tools:
+            return _tool("write_file",
+                         {"path": "DELIVERY.md",
+                          "content": "# 施工交付\n\n本件由剧本施工工产出"
+                                     "（机制演示；目标不预钉，验收走包线管线）。\n"},
+                         "产出交付物")
+        if "present" not in tools:
+            return _tool("present",
+                         {"files": [{"path": "DELIVERY.md"}], "note": "施工交付"},
+                         "声明交付物")
+        if "task_done" not in tools:
+            return _tool("task_done", {"summary": "DELIVERY.md 已交付"}, "收尾")
+        return _final("交付完成。")
+
+
 # ---------------------------------------------------------------------------
 # 真模型端口：OpenAI 兼容 /chat/completions（DeepSeek、vLLM、OpenAI 都通）
 # ---------------------------------------------------------------------------
@@ -1178,6 +1206,9 @@ PROVIDERS = {
     "scripted-writer": ScriptedWriter,
     "scripted-verifier": ScriptedVerifier,
     "scripted-self": ScriptedSelf,
+    # 施工类批（law/construction-class，2026-11-15）：`--provider scripted`＝
+    # 剧本施工工（交付型全链演示端口；真跑冒烟归主编排亲跑）。
+    "scripted": ScriptedConstruction,
 }
 
 

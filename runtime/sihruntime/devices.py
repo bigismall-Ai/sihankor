@@ -4181,12 +4181,19 @@ def _rel_cwd(root: Path, path: Path) -> str:
     return rel or "."
 
 
-def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT_S) -> dict:
+def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT_S,
+          *, inherit_env: bool = False) -> dict:
     """在会话工作区内跑一条命令（`/bin/sh -lc`），返回可核对的执行回执。
 
     `out_sha` 是**完整输出**（stdout＋stderr，未截断）的摘要，供 `task_done` 的
     `validation` 引用；账号里另有一条 `tool.returned`（out_hash 指向结果物件），
     task_done 两种都认。
+
+    施工类批（law/construction-class，2026-11-15）：``inherit_env=True`` 给子进程
+    整份跑批进程环境（SIH_*／PATH 照实继承）——只由**引擎验收执行面**
+    （engine._run_accept_cmd）使用：命令来自封口包线（AGT-17 认准后冻结），
+    不是模型在判卷时现编的；模型发起的 shell 调用（缺省 False）照旧走
+    ``_clean_env``（钥匙不漏进子进程输出）。铭牌两格（effect/risk）不动，纪元不变。
     """
     root = Path(root).resolve()
     if not isinstance(cmd, str) or not cmd.strip():
@@ -4203,7 +4210,8 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     started = time.time()
     proc = subprocess.Popen(["/bin/sh", "-lc", cmd], cwd=workdir,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, env=_clean_env(),
+                            stderr=subprocess.PIPE,
+                            env=dict(os.environ) if inherit_env else _clean_env(),
                             start_new_session=True)
     timed_out = False
     killed_after: float | None = None

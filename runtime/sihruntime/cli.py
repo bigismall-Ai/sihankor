@@ -22,7 +22,8 @@ from pathlib import Path
 from .canon import canonical_json
 from . import context as ctxmod
 from . import devices as devmod
-from .engine import RUNTIME, Engine, EngineError, fold, spend_total
+from .engine import (RUNTIME, Engine, EngineError, fold, spend_total,
+                     wo_targets_open_classes)
 from .gateway import (DEFAULT_EXTERNAL_CALL_TOKENS,
                       DEFAULT_EXTERNAL_SESSION_TOKENS)
 from .policy import PolicyError
@@ -44,7 +45,8 @@ def _engine(args) -> Engine:
                   agents_path=Path(args.agents) if args.agents else None,
                   plans_path=Path(args.plans) if args.plans else None,
                   provider_options=options,
-                  provider_override=os.environ.get("SIH_PROVIDER", ""),
+                  provider_override=(getattr(args, "provider", "")
+                                     or os.environ.get("SIH_PROVIDER", "")),
                   tasks_path=Path(args.tasks) if getattr(args, "tasks", None) else None,
                   task_class=(getattr(args, "task_class", "") or
                               os.environ.get("SIH_TASK", "")),
@@ -138,6 +140,163 @@ def _awaiting_state(summary: dict) -> bool:
     return summary["state"] in ("completed", "awaiting_approval", "awaiting_input")
 
 
+def _scene_run_guard(task_class: str) -> tuple[int, int]:
+    """场景级护栏读数（施工类批，law/construction-class，2026-11-15）：现读预算册
+    `[scene.<任务类别>.run]`——calls／tokens 两档的护栏值。
+
+    0＝该档不设（照预算册 0 语义；数值未校准 v1）；该类别没有声明段＝不设护栏
+    （不猜不硬凑——照 bench writer_budget_pointer「缺键＝不注入」先例）；册子结构
+    或值非法＝拒载点名（fail-closed，不吞）。"""
+    if not str(task_class or "").strip():
+        return 0, 0
+    from .budget_policy import load_budget_policy, scene_budget, BudgetPolicyError
+    load_budget_policy()                     # 结构非法即拒载（fail-closed）
+    try:
+        budget = scene_budget(str(task_class).strip(), "run")
+    except BudgetPolicyError:
+        return 0, 0                          # 该类别没声明护栏段（不设，不猜）
+    return int(budget.get("calls") or 0), int(budget.get("tokens") or 0)
+
+
+def _apply_scene_guard(eng: Engine, guard_calls: int, guard_tokens: int) -> list[str]:
+    """把场景护栏掐进本次引擎实例的**工牌预算**（bench [scene.bench.writer] 同款
+    机制——改内存副本，runtime/agents/capabilities.toml 一字不动）。
+
+    只掐正值档（0＝该档不设＝工牌原值照旧）；执法面＝网关 AGT-06 既有双闸
+    （calls＝invoke 次数、tokens＝model_call 花费——逐调用执法，粒度细于 CLI
+    推进循环）。返回被掐的能力面名（留痕用）。"""
+    touched: list[str] = []
+    for name, agent in (getattr(eng, "agents", None) or {}).items():
+        budget = dict(agent.get("budget") or {})
+        if guard_calls:
+            budget["calls"] = int(guard_calls)
+        if guard_tokens:
+            budget["tokens"] = int(guard_tokens)
+        if budget != dict(agent.get("budget") or {}):
+            agent["budget"] = budget
+            touched.append(str(name))
+    return sorted(touched)
+
+
+def _workorder_usage(session_dir: Path) -> tuple[int, int, int]:
+    """会话账读数（轮数／token 入／token 出）——bench runner 同款现读口径。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from bench import runner as benchrun
+    return benchrun._session_usage_split(Path(session_dir))
+
+
+#: 工单真跑档的推进循环步数保险（步＝引擎 advance 的单步；引擎侧本有 AGT-06/07
+#: 有限收口，这里只防驱动层死转）。到顶＝未到终态，成绩行如实记 aborted。
+WORKORDER_ADVANCE_CAP = 200
+
+
+def _run_workorder_real(eng: Engine, task: str, args, workorder,
+                        task_class: str, provider: str) -> str:
+    """工单真跑档（施工类批，law/construction-class，2026-11-15）：推进到底＋
+    场景护栏＋成绩落账一行（bench run_real 同款纪律，量级减配到单工单）。
+
+    四件：
+      ① 推进到底：create(max_steps=1) 后循环 advance(1)，停在终态（completed／
+         failed／pending／awaiting_input）；
+      ② 场景护栏：`[scene.<类别>.run]` 现读（0＝该档不设）——正值档掐进本次引擎
+         的工牌预算（bench [scene.bench.writer] 同款机制），执法面＝网关 AGT-06
+         既有双闸（逐调用，粒度细于 CLI 推进循环）；越线即 task.failed 如实终局，
+         不假装跑完了；
+      ③ 成绩落账：bench runner append_score 同款字段闭集——question＝工单
+         sealed_hash（16 位）、verdict 照终态映射（completed→pass、failed→fail，
+         其余照终态名；闭集住 bench 册子 [run].verdicts）、reason 照 task.failed
+         原文（验收不过时点名红命令、预算越线时点名 AGT-06）；
+      ④ 不落账的口子：无 provider（本函数不被调用）／模型缺席（ProviderError
+         直接上抛，cmd_run 报错退出）——dry/缺席不落账不硬凑。
+    """
+    import time as _time
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from bench import runner as benchrun
+
+    started = _time.monotonic()
+    guard_calls, guard_tokens = _scene_run_guard(task_class)
+    if guard_calls or guard_tokens:
+        _apply_scene_guard(eng, guard_calls, guard_tokens)
+    sid = eng.create(task, plan_id=os.environ.get("SIH_PLAN") or None,
+                     source=Path(args.source) if args.source else None,
+                     ctx=bool(getattr(args, "ctx", False)),
+                     max_steps=1,
+                     mode=str(getattr(args, "mode", "prod") or "prod"),
+                     control_id=str(getattr(args, "control_id", "") or ""),
+                     batch_manifest=(Path(args.batch_manifest)
+                                     if getattr(args, "batch_manifest", "")
+                                     else None),
+                     workorder=workorder,
+                     fixture=(True if getattr(args, "fixture", False) else None))
+    terminal = ""
+    cap_reason = ""
+    for _iteration in range(WORKORDER_ADVANCE_CAP):
+        st = eng.advance(sid, max_steps=1)
+        if st.get("done"):
+            terminal = str(st["done"])
+            break
+        if st.get("pending"):
+            terminal = "pending"
+            break
+        if st.get("pending_input"):
+            terminal = "awaiting_input"
+            break
+    else:
+        # 步数保险到顶（引擎本应靠 AGT-06/07 有限收口；到顶＝未到终态，如实记）。
+        terminal = "aborted"
+        cap_reason = f"推进循环步数到顶（{WORKORDER_ADVANCE_CAP}），未到终态"
+
+    session = eng.session(sid)
+    st = eng.state(sid)
+    # 终态→成绩行 verdict（闭集住 bench 册子 [run].verdicts）。
+    if terminal == "completed":
+        verdict = "pass"
+    elif terminal == "failed":
+        verdict = "fail"
+    else:
+        verdict = terminal
+    # 工单指纹（question＝工单 sealed_hash 前 16 位——密封哈希恰 16 位十六进制）。
+    if isinstance(workorder, dict):
+        envelope = dict(workorder)
+    else:
+        from .workorder import resolve_workorder
+        envelope, _ref = resolve_workorder(workorder)
+    reason = cap_reason
+    for ev in session.ledger.events:
+        if ev["type"] == "task.failed":
+            reason = str((ev.get("payload") or {}).get("reason") or "")
+    # 补丁抽出（bench run_real 同款）：会话工作区 → generated/bench/patches/。
+    diff_path = ""
+    try:
+        patch_text, _patch_error = benchrun._session_patch(
+            session.work, str(st.get("base_commit") or ""))
+        if patch_text.strip():
+            patches = benchrun.patches_root()
+            patches.mkdir(parents=True, exist_ok=True)
+            diff_path = str(patches / f"workorder-{sid}.diff")
+            Path(diff_path).write_text(patch_text, encoding="utf-8")
+    except Exception as exc:                  # noqa: BLE001 —— 抽不了如实空着
+        reason = reason or f"抽补丁失败：{exc}"
+    calls, tokens_in, tokens_out = _workorder_usage(session.dir)
+    row = {
+        "question": str(envelope.get("sealed_hash") or ""),
+        "round": calls,
+        "tokens": tokens_in + tokens_out,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "verdict": verdict,
+        "source": task_class or "workorder",
+        "wall_seconds": round(_time.monotonic() - started, 3),
+        "session_id": sid,
+        "diff": diff_path,
+        "reason": reason,
+        "abort_kind": None,
+        "ts": benchrun._now_ts(),
+    }
+    benchrun.append_score(None, row)
+    return sid
+
+
 def cmd_run(args) -> int:
     eng = _engine(args)
     if args.session:
@@ -150,31 +309,43 @@ def cmd_run(args) -> int:
                   "[--mode prod|control --control-id <名单内 id>] "
                   "[--workorder <工单 JSON 件>]", file=sys.stderr)
             return 2
+        provider = str(getattr(args, "provider", "")
+                       or os.environ.get("SIH_PROVIDER", "")).strip()
         # 工单批（AGT-17）：带 --workorder 开工（任务描述缺省＝工单指纹）；
         # 不带工单的旧 str 任务走 SIH_WO_LEGACY_WHITELIST 白名单（fail-closed）。
         task = args.task or ""
+        task_class = str(getattr(args, "task_class", "")
+                         or os.environ.get("SIH_TASK", "")).strip()
         if workorder is not None and not task.strip():
             from .workorder import resolve_workorder, load_policy, \
                 validate_envelope, envelope_sha16
             envelope, _ = resolve_workorder(workorder)
-            problems = validate_envelope(envelope, load_policy())
+            # 施工类批：包线校验带类别——targets 开集按类别放行（判据住 tasks.toml）。
+            problems = validate_envelope(envelope, load_policy(), task_class=task_class,
+                                         targets_open_classes=wo_targets_open_classes(
+                                             eng.tasks))
             if problems:
                 print("工单不合口径：" + "；".join(problems), file=sys.stderr)
                 return 2
             task = f"工单 {envelope_sha16(envelope)}"
-        sid = eng.create(task, plan_id=os.environ.get("SIH_PLAN") or None,
-                         source=Path(args.source) if args.source else None,
-                         ctx=bool(getattr(args, "ctx", False)),
-                         max_steps=args.max_steps,
-                         mode=str(getattr(args, "mode", "prod") or "prod"),
-                         control_id=str(getattr(args, "control_id", "") or ""),
-                         batch_manifest=(Path(args.batch_manifest)
-                                         if getattr(args, "batch_manifest", "")
-                                         else None),
-                         workorder=workorder,
-                         # B3：旗标为真即夹具单；否则交给环境变量 SIH_FIXTURE=1，
-                         # 两者都没有＝真单（缺省 false）。
-                         fixture=(True if getattr(args, "fixture", False) else None))
+        if workorder is not None and provider:
+            # 真跑档（施工类批）：推进到底＋场景护栏＋成绩落账一行；
+            # dry/无 provider 走旧路（不落账不硬凑）。
+            sid = _run_workorder_real(eng, task, args, workorder, task_class, provider)
+        else:
+            sid = eng.create(task, plan_id=os.environ.get("SIH_PLAN") or None,
+                             source=Path(args.source) if args.source else None,
+                             ctx=bool(getattr(args, "ctx", False)),
+                             max_steps=args.max_steps,
+                             mode=str(getattr(args, "mode", "prod") or "prod"),
+                             control_id=str(getattr(args, "control_id", "") or ""),
+                             batch_manifest=(Path(args.batch_manifest)
+                                             if getattr(args, "batch_manifest", "")
+                                             else None),
+                             workorder=workorder,
+                             # B3：旗标为真即夹具单；否则交给环境变量 SIH_FIXTURE=1，
+                             # 两者都没有＝真单（缺省 false）。
+                             fixture=(True if getattr(args, "fixture", False) else None))
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -669,6 +840,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@2；不开也落 ctx_schema=none）")
     p.add_argument("--task-class", default="",
                    help="任务类别（agents/tasks.toml）；不指定＝旧行为。也可用环境变量 SIH_TASK")
+    p.add_argument("--provider", default="",
+                   help="模型端口（整局换供应商，不改工牌；也可用环境变量 SIH_PROVIDER）。"
+                        "工单真跑档据此落成绩账——无 provider 不落账不硬凑")
     p.add_argument("--max-steps", type=int, default=40,
                    help="本轮最多推进几步（默认 40＝推到底）；批 19 干跑预检用 1（只跑 preflight，不调模型）")
     p.add_argument("--session")

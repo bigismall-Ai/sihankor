@@ -58,3 +58,26 @@ artifact_deadline_turn = 5
 # 难任务的轮数按类别放宽：覆盖工牌 max_turns（builder 30→150），
 # **不覆盖预算**——calls／tokens 仍按工牌（builder calls=80）。
 max_turns_override = 150
+
+# 施工类任务（换械第一步，2026-11-15，RUL construction-class-law·待签）：sih 从
+# 考生变工人的第一类「真活」。目标不预钉（wo_targets_open＝工单 targets 开集——
+# output_schema.targets 允许为空，交付集合由 present 对账纪律机械守，多报少报照拒）；
+# 验收＝验证管线全绿：包线 accept_cmds 由**工单快照**带（chat 封口面/调用方给；
+# 本仓两条＝①`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+# ②`env PYTHONPATH=src python3 py/gates.py`），退出码判据、判卷零 LLM、在会话工作树
+# 真跑、运行环境＝跑批进程环境（AGT-19/20 既有执法面，本类不改判卷机）。
+# 计划复用 recreate_loop（builder 交付面工具全在，不造新计划）；工具面＝builder
+# 现役（含 worktree_create／worktree_list／worktree_remove 三件——批 63 在役；
+# remove 的 force=True 那一次按 packet 人签，人签纪律不简化）。
+# 预算/轮数照册：护栏段 core/law/budget-policy.toml [scene."task.construction".run]
+# （0＝不设，未校准 v1）；工牌预算照 budget-policy:agent.builder 指针。
+[task."task.construction"]
+description = "施工类：目标不预钉，验收＝工单快照里的验证管线全绿（退出码判据）"
+plan    = "recreate_loop"
+profile = "long_horizon_bugfix"
+gate    = "command"
+# 占位真值（与 task.recreate 同形——加载即验要求 gate=command 须给 command）；
+# 真验收命令由工单快照 accept_cmds 带，类别校验只验「command 形且非空」。
+command = "true"
+# 工单 targets 开集：本类工单允许 output_schema.targets 空（目标不预钉）。
+wo_targets_open = true
