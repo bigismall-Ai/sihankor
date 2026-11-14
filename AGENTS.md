@@ -29,10 +29,10 @@
 
 - 公式身份：170 条（generated/model/identities.tsv）
 - 材料断言：177 条（core/mathematical-model/_material/claims.toml）
-- 裁定：59 件（core/law/rulings/）
+- 裁定：60 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：23 道（py/gates.py GATES 现数）
-- CLI：36 件仓内（被门引 23 件）＋1 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：36 件仓内（被门引 23 件）＋2 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -63,7 +63,7 @@
 22. 严酷 ← severity（py/severity.py）
 23. 防漂 ← header-claims（py/header_claims.py）
 
-命令（36 件仓内＋1 行指针）：
+命令（36 件仓内＋2 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -101,6 +101,7 @@
 - guard 守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。
 - seats 接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
+- bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／干跑／成绩账。
 
 ## 克隆者须知
 
