@@ -135,6 +135,7 @@ def apply_writer_budget_override(engine, override: int) -> list[str]:
             continue
         budget = dict(agent.get("budget") or {})
         budget["tokens"] = int(override)
+        budget["calls"] = int(override)   # 主编排补刀（2026-11-14）：calls 档同退——用户裁定 bench 内层预算整体退役，tokens/calls 都属内层；终考实证 calls=30 先掐死（AGT-06 调用次数）
         agent["budget"] = budget
         touched.append(name)
     return sorted(touched)
