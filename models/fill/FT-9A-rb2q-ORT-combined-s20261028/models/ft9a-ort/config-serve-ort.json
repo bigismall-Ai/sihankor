@@ -1,0 +1,4 @@
+{
+  "_note": "FT-9A 填卡面部署配置（ORT 引擎·COMBINED 合并批训件）。max_new_tokens＝部署天花板（承谱系同值）。",
+  "max_new_tokens": 320
+}

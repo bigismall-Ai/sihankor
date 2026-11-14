@@ -13,3 +13,29 @@ generated/ctx-legacy-whitelist.log
 # 题库批（2026-11-14）：下载缓存、靶场与成绩账都落 generated/bench/——不入 git。
 # （铁律五：一切下载物落 generated/bench/cache/；边界：下载缓存 generated/ 不入 git）
 generated/bench/
+
+# 模型资产批（2026-11-14）：models/ 大件不入 git——整段忽略后白名单反排除小件
+# （进 git 界＝bytes ≤16MB 且后缀属文本/词表/小 onnx——界住 core/law/model-assets.toml
+# [model] 段；指纹清单进 git，本体大件（c7 塔/ft10dv2/FT-9A model.onnx.data/包内 c7-negABC）
+# 不进；多 worktree 共享走 SIH_MODELS_ROOT，见 models/README.md）。
+models/**
+!models/README.md
+!models/judge/
+!models/judge/c7x5-cross-fp32.onnx
+!models/judge/c7x5-tokenizer.json
+!models/gate/
+!models/gate/ft10dv2-tokenizer.json
+!models/fill/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/*.py
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/*
+models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx.data
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/*.py
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/
+!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt

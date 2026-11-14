@@ -10,9 +10,11 @@ python 里——用子进程桥隔离依赖：服务进程（chat_entry/chat_web
 打分接线逐字承 E2E-V4（同 eye-c7tower）：BertWordPiece 词表、maxlen=128、截断补 102、
 embedding 点积、批 16、intra 2 线程。模型件解析四级（判同塔换装批 2026-10-28：聊天口塔席
 自 [c7] 共席位独立——[c7] 留立法墙提名眼与意图链照旧指旧塔，聊天口塔独走 chat 键）：
-env SIH_CHAT_TOWER_ONNX/SIH_CHAT_TOWER_VOCAB → 本机暗格 eye-onnx.local.toml
-[chat-models] tower_onnx/tower_tok → 本机暗格 [c7] onnx/vocab（换装前共席位兜底）→
-缺省空。起不来时退出码 3＋stderr 一行（桥外翻译为闭集缺席）。
+env SIH_CHAT_TOWER_ONNX/SIH_CHAT_TOWER_VOCAB → 接入件 .sih/keys.toml [chat-tower]
+→ 本机暗格 eye-onnx.local.toml [chat-models] tower_onnx/tower_tok → 本机暗格 [c7]
+onnx/vocab（换装前共席位兜底）→ 清单缺省 core/law/model-assets.toml（模型资产入仓批
+2026-11-14）。仓外绝对路径＝stderr 点名拒载；起不来时退出码 3＋stderr 一行
+（桥外翻译为闭集缺席）。
 
 协议（一问一答、逐行、长活）：请求行 EOF＝桥退（退出码 0）；响应行坏请求也照答
 （{"error": "..."}——桥不死，单请求自愈）。CLI 注册表收编为非门行（桥件非人面 CLI，
@@ -21,41 +23,48 @@ env SIH_CHAT_TOWER_ONNX/SIH_CHAT_TOWER_VOCAB → 本机暗格 eye-onnx.local.tom
 from __future__ import annotations
 
 import json
-import os
 import sys
-import tomllib
 from pathlib import Path
 
 MAXLEN = 128
 BATCH = 16
 ROOT = Path(__file__).resolve().parent.parent
-LOCAL = ROOT / "eye-onnx.local.toml"
 
 
 def _resolve() -> tuple[str, str]:
-    """模型件解析（四级）：env SIH_CHAT_TOWER_* → 暗格 [chat-models] tower_* → 暗格 [c7]
-    （换装前共席位兜底——眼窝/意图链仍指旧塔，不受本桥影响）→ 缺省空。"""
-    env_onnx = os.environ.get("SIH_CHAT_TOWER_ONNX", "").strip()
-    env_vocab = os.environ.get("SIH_CHAT_TOWER_VOCAB", "").strip()
-    loc_onnx = loc_vocab = c7_onnx = c7_vocab = ""
-    if LOCAL.is_file():
-        try:
-            doc = tomllib.loads(LOCAL.read_text(encoding="utf-8"))
-            chat = doc.get("chat-models", {})
-            loc_onnx = str(chat.get("tower_onnx", "")).strip()
-            loc_vocab = str(chat.get("tower_tok", "")).strip()
-            c7 = doc.get("c7", {})
-            c7_onnx = str(c7.get("onnx", "")).strip()
-            c7_vocab = str(c7.get("vocab", "")).strip()
-        except Exception:
-            loc_onnx = loc_vocab = c7_onnx = c7_vocab = ""
-    return (env_onnx or loc_onnx or c7_onnx), (env_vocab or loc_vocab or c7_vocab)
+    """模型件解析（五级·模型资产入仓批 2026-11-14）：env SIH_CHAT_TOWER_* → 接入件
+    .sih/keys.toml [chat-tower] → 暗格 [chat-models] tower_* → 暗格 [c7]（换装前
+    共席位兜底）→ 清单缺省 core/law/model-assets.toml。解析后过守卫：仓外绝对路径
+    ＝stderr 点名拒载（返回 None——main 译退出码 3）。"""
+    import model_assets as ma
+    try:
+        law = ma.load_law()
+    except ma.ModelAssetError as exc:
+        print(f"指纹清单不可用：{exc}", file=sys.stderr, flush=True)
+        law = None
+    raw = ma.chat_raw_values("tower")
+    root = ma.models_root(law) if law is not None else ma.REPO
+    out: list[str] = []
+    for role in ("tower_onnx", "tower_tok"):
+        value = raw.get(role, "")
+        if law is not None:
+            path, refusal = ma.resolve_asset(law, role, raw=value, root=root)
+            if refusal or path is None:
+                print(f"[model-assets] 拒载点名：{refusal or role + ' 解析不出'}",
+                      file=sys.stderr, flush=True)
+                return None
+            value = str(path)
+        out.append(value)
+    return out[0], out[1]
 
 
 def main() -> int:
-    onnx, vocab = _resolve()
+    resolved = _resolve()
+    if resolved is None:
+        return 3
+    onnx, vocab = resolved
     if not onnx or not vocab or not Path(onnx).is_file() or not Path(vocab).is_file():
-        print("判同塔模型件不在场（env/暗格三处皆无或不齐）", file=sys.stderr, flush=True)
+        print("判同塔模型件不在场（env/接入件/暗格/清单五级皆无或不齐）", file=sys.stderr, flush=True)
         return 3
     try:
         import numpy as np

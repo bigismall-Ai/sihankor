@@ -26,37 +26,40 @@ import json
 import os
 import sys
 import time
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCAL = ROOT / "eye-onnx.local.toml"
-PARAMS = ROOT / "core" / "law" / "chat-memory.toml"
 DEFAULT_MAX_TOKENS = 320          # E2E 口径（config-serve-ort.json ceiling 同值）
 
 
-def _resolve_wiring() -> str:
-    """模型件三级解析：env → 本机暗格 → 参数件缺省（承 c7tower 三级纪律；路径不硬编码）。"""
-    env_wiring = os.environ.get("SIH_CHAT_FILL_WIRING", "").strip()
-    if env_wiring:
-        return env_wiring
-    for path, key in ((LOCAL, "chat-models"), (PARAMS, "chat-models")):
-        if not path.is_file():
-            continue
-        try:
-            d = tomllib.loads(path.read_text(encoding="utf-8")).get("chat-models", {})
-            v = str(d.get("fill_wiring", "")).strip()
-            if v:
-                return v
-        except Exception:
-            continue
-    return ""
+def _resolve_wiring() -> str | None:
+    """模型件解析（模型资产入仓批 2026-11-14）：env SIH_CHAT_FILL_WIRING → 接入件
+    .sih/keys.toml [chat-fill] → 本机暗格 [chat-models] → 参数件 [chat-models] →
+    清单缺省 core/law/model-assets.toml。仓外绝对路径＝stderr 点名拒载（None→退出码 3）。"""
+    import model_assets as ma
+    try:
+        law = ma.load_law()
+    except ma.ModelAssetError as exc:
+        print(f"指纹清单不可用：{exc}", file=sys.stderr, flush=True)
+        law = None
+    raw = ma.chat_raw_values("fill").get("fill_wiring", "")
+    if law is None:
+        return raw
+    root = ma.models_root(law)
+    path, refusal = ma.resolve_asset(law, "fill_wiring", raw=raw, root=root)
+    if refusal or path is None:
+        print(f"[model-assets] 拒载点名：{refusal or 'fill_wiring 解析不出'}",
+              file=sys.stderr, flush=True)
+        return None
+    return str(path)
 
 
 def main() -> int:
     wiring = _resolve_wiring()
+    if wiring is None:
+        return 3
     if not wiring or not Path(wiring, "fill_ort_server.py").is_file():
-        print(json.dumps({"error": "填卡器模型件不在场（env/暗格/参数件三级皆空或 wiring 缺件）",
+        print(json.dumps({"error": "填卡器模型件不在场（env/接入件/暗格/参数件/清单五级皆空或 wiring 缺件）",
                           "wiring": wiring}, ensure_ascii=False), flush=True)
         return 3
     sys.path.insert(0, wiring)

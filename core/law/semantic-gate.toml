@@ -85,6 +85,15 @@ env_wiring = "SIH_CHAT_FILL_WIRING"
 section = "chat-fill"
 wiring = "fill_wiring"
 
+[bridge.models]
+# 模型资产面（模型资产入仓批，2026-11-14）：装载即验的清单落点与消费面指认——
+# 桥创建（懒启动一次）先过守卫＋指纹校验（仓外绝对路径／缺件／指纹不符＝拒载点名，
+# 缺席闭集照 chat 先例扩「指纹不符」值）；sha256 进程内缓存不逐题重算。
+# 消费面角色闭集住清单 [faces]；models 根解析序＝SIH_MODELS_ROOT env＞仓根。
+assets_law = "core/law/model-assets.toml"
+tower_face = "tower"
+fill_face = "fill"
+
 [ledger]
 # 闸账一行的字段闭集（generated/bench/gate.ndjson，append-only，独立于成绩账；
 # 重放可重算报告——本地模型确定性：塔推理确定，FT-9A 贪心生成应确定）。

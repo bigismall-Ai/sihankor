@@ -429,9 +429,11 @@ class BridgeAbsentFace(GateBase):
 
     def test_absent_reasons_use_chat_closed_set(self):
         from bench import local_bridges as bridges_mod
-        self.assertEqual(bridges_mod.TOWER_ABSENT, ("判同塔不在场",))
+        # 模型资产入仓批（2026-11-14）扩值：缺席闭集照 chat 先例加「指纹不符」
+        # （装载校验拒载——仓外绝对路径/缺件/指纹不符共用；施工图 exp-model-assets-SPEC）。
+        self.assertEqual(bridges_mod.TOWER_ABSENT, ("判同塔不在场", "指纹不符"))
         self.assertEqual(set(bridges_mod.FILL_ABSENT),
-                         {"端点未配置", "端点报错", "端点不可达", "响应不合形"})
+                         {"端点未配置", "端点报错", "端点不可达", "响应不合形", "指纹不符"})
 
     def test_model_paths_resolve_env_over_keys_over_absent(self):
         from bench import local_bridges as bridges_mod
