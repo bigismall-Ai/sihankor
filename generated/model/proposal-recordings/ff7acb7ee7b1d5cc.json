@@ -7,5 +7,5 @@
   "query_hash": "qh:940fb193b0e890bb",
   "raw": "{\"intent_kind\": \"question\"}",
   "response_hash": "rh:ff7acb7ee7b1d5cc",
-  "usage_tokens": 212
+  "usage_tokens": 198
 }
