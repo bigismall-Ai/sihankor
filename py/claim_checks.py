@@ -274,13 +274,14 @@ _SPEND_CHILD = (
 
 
 @machine_check("spent_tokens_sums_ledger",
-               "AGT-14：花费＝逐条相加、无自报、无重复计——合成 mini 账本经 subprocess 调 "
+               "AGT-14：花费＝账面实付逐条相加、无自报、无重复计——合成 mini 账本经 subprocess 调 "
                "runtime 网关同口径复算（py 不 import runtime——零 import 家规照第 7 检先例）")
 def spent_tokens_sums_ledger() -> tuple[bool, str]:
     """合成账本正例绿＋自报篡改负例被钉（执法登记批考题⑥）。
 
-    事件型闭集照 gateway._spent_tokens 口径：只认 model.requested(input_tokens)／
-    model.responded(tokens)／external.called(tokens)；spend.total 自报面**不入账**——
+    实付口径照 gateway._spent_tokens（实付制批 2026-11-15 升级）：只认
+    model.responded(tokens)／external.called(tokens) 两实付型——model.requested 的
+    input_tokens 是估算，出判死面只进预警；spend.total 自报面**不入账**——
     若网关哪天把自报总数当账，本检立即红（这就是「出生绿」的牙）。
     """
     import enforcement_registry as ereg
@@ -295,7 +296,7 @@ def spent_tokens_sums_ledger() -> tuple[bool, str]:
         # 自报篡改面：自报总数事件必须被无视（AGT-14 无自报）。
         {"type": "spend.total", "payload": {"actor": "a", "tokens": 99999}},
     ]
-    expected = ereg.sum_events_like_gateway(events, actor="a")     # 30+12+8+5+7＝62
+    expected = ereg.sum_events_like_gateway(events, actor="a")     # 实付 12+5+7＝24（requested 30／8 是估算，出判死面）
     counterfeit = sum(int(e["payload"].get("tokens",
                                           e["payload"].get("input_tokens", 0)))
                       for e in events if e["payload"].get("actor") == "a")

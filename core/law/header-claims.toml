@@ -80,7 +80,7 @@ status = "implemented"
 id = "H-8"
 where = "core/mathematical-model/agent-runtime.toml"
 anchor = "花费等于装进去的加模型回来的，逐条相加。"
-claim = "AGT-14 花费＝逐条相加、无自报、无重复计——第 8 检造合成 mini 账本经 subprocess 调 runtime 网关同口径复算（py 不 import runtime，零 import 家规照第 7 检先例）；自报面（spend.total）不入账是本检的负例牙。C1＝法源两处口径并存（context-ledger.md §四），口径归属候口径批——登记册 AGT-14 行挂 upgrade_when=ruling-issued（R2-13）。"
+claim = "AGT-14 花费＝账面实付逐条相加（model.responded＋external.called 两型）、无自报、无重复计——第 8 检造合成 mini 账本经 subprocess 调 runtime 网关同口径复算（py 不 import runtime，零 import 家规照第 7 检先例）；自报面（spend.total）不入账是本检的负例牙。C1 已结：口径归属＝实付制（口径批 2026-11-15 合并；用户裁定原话「一本账（实付制，估算只预警不判死）」已裁同意 2026-11-14；估算 model.requested.input_tokens 出判死面只进预警）——登记册 AGT-14 行 upgrade_when=ruling-issued 已兑（R2-13），人工重定性已录（R2-12）。"
 check = "spent_tokens_sums_ledger"
 status = "implemented"
 

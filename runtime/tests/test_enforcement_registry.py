@@ -222,7 +222,7 @@ class ClaimCheck8(unittest.TestCase):
         self.assertIn("spent_tokens_sums_ledger", claim_checks.CHECKS,
                       "第 8 检必须在 claim_checks 登记（无人引用即假门）")
         ok, detail = claim_checks.CHECKS["spent_tokens_sums_ledger"][1]()
-        self.assertTrue(ok, f"第 8 检预期绿（现行网关确为逐条相加）：{detail}")
+        self.assertTrue(ok, f"第 8 检预期绿（现行网关确为实付逐条相加——估算出判死面）：{detail}")
 
     def test_summer_detector_catches_self_report_counterfeiter(self):
         """自报篡改负例：把自报总数当账的「假实现」必须被检测器抓出来。"""
@@ -231,12 +231,12 @@ class ClaimCheck8(unittest.TestCase):
             {"type": "model.responded", "payload": {"actor": "a", "tokens": 12}},
             {"type": "spend.total", "payload": {"actor": "a", "tokens": 99999}},
         ]
-        good = er.sum_events_like_gateway(events)          # 逐条相加＝42，自报 99999 不入账
-        self.assertEqual(good, 42, f"逐条相加口径：42，实得 {good}")
+        good = er.sum_events_like_gateway(events)          # 实付相加＝12（估算 30 出判死面），自报 99999 不入账
+        self.assertEqual(good, 12, f"实付相加口径：12，实得 {good}")
         counterfeit = sum(int(e["payload"].get("tokens", e["payload"].get("input_tokens", 0)))
                           for e in events)                 # 自报面被当账＝99999+
         self.assertNotEqual(good, counterfeit,
-                            "逐条相加结果与自报面必须可分辨（否则第 8 检是假门）")
+                            "实付相加结果与自报面必须可分辨（否则第 8 检是假门）")
 
 
 class GateLedgerFreshness(unittest.TestCase):

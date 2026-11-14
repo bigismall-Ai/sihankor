@@ -534,18 +534,18 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path = LEDGER,
 
 
 def sum_events_like_gateway(events: list[dict], actor: str = "a") -> int:
-    """py 侧口径镜（AGT-14）：逐条相加、无自报——与 runtime Gateway._spent_tokens 同口径。
-    只认 model.requested(input_tokens)／model.responded(tokens)／external.called(tokens)；
-    其余事件型（含 spend.total 自报面）一律不入账。"""
+    """py 侧口径镜（AGT-14）：账面实付逐条相加、无自报——与 runtime Gateway._spent_tokens
+    同口径（实付制批 2026-11-15 升级：用户裁定「一本账（实付制，估算只预警不判死）」已裁
+    同意，upgrade_when=ruling-issued 挂钟已兑）。只认 model.responded(tokens)／
+    external.called(tokens) 两实付型；model.requested(input_tokens) 是估算，出判死面
+    （只进网关预警面）；其余事件型（含 spend.total 自报面）一律不入账。"""
     spend = 0
     for ev in events:
         p = ev.get("payload") or {}
         if p.get("actor") != actor:
             continue
         t = ev.get("type")
-        if t == "model.requested":
-            spend += int(p.get("input_tokens", 0))
-        elif t in ("model.responded", "external.called"):
+        if t in ("model.responded", "external.called"):
             spend += int(p.get("tokens", 0))
     return spend
 
