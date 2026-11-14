@@ -12,8 +12,8 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／experiments／generated／models／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
-- core/law/：agents-template.toml、assets.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、model-assets.toml、plate-policy.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
-- py/：41 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- core/law/：agents-template.toml、assets.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、eye-policy.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、model-assets.toml、plate-policy.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
+- py/：42 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
@@ -29,16 +29,16 @@
 
 - 公式身份：173 条（generated/model/identities.tsv）
 - 材料断言：180 条（core/mathematical-model/_material/claims.toml）
-- 裁定：63 件（core/law/rulings/）
+- 裁定：64 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：23 道（py/gates.py GATES 现数）
-- CLI：37 件仓内（被门引 23 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- 门：24 道（py/gates.py GATES 现数）
+- CLI：38 件仓内（被门引 24 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（23 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（24 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
@@ -62,8 +62,9 @@
 21. 聊天口 ← chat-entry（py/chat_entry.py）
 22. 严酷 ← severity（py/severity.py）
 23. 防漂 ← header-claims（py/header_claims.py）
+24. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
 
-命令（37 件仓内＋3 行指针）：
+命令（38 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -85,8 +86,9 @@
 - guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
 - severity（门） 严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。
 - header-claims（门） 防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。
+- enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
 - plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
-- gates 总门禁（gates）——一条命令跑完廿三道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完廿四道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
