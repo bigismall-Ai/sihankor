@@ -561,6 +561,9 @@ def _bench_rows(root: Path) -> list[dict]:
         if question.get("enabled") is True:
             enabled += 1
     fields = [str(name) for name in (run.get("scorecard_fields") or [])]
+    verdicts = [str(name) for name in (run.get("verdicts") or [])]
+    kinds = [str(name) for name in (run.get("abort_kinds") or [])]
+    skips = [str(name) for name in (run.get("skip_terminals") or [])]
     return [
         {"item": "题库册", "value": BENCH_INPUT},
         {"item": "题数", "value": f"{len(index)}（在册 {enabled}）"},
@@ -570,6 +573,10 @@ def _bench_rows(root: Path) -> list[dict]:
         {"item": "真模型档护栏",
          "value": f"max_tokens={run.get('max_tokens')}｜max_rounds={run.get('max_rounds')}"},
         {"item": "成绩账字段闭集", "value": "、".join(fields) or "—"},
+        {"item": "成绩行终态闭集", "value": "、".join(verdicts) or "—"},
+        {"item": "坏收场死因闭集", "value": "、".join(kinds) or "—"},
+        {"item": "前置闸终态闭集",
+         "value": ("、".join(skips) or "—（闸关：终态不跳，照判）")},
     ]
 
 

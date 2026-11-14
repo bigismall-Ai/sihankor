@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 871eb425ca6cfdaa -->
+<!-- inputs_sha: cd85131a16b16528 -->
 
 # 运行时手册（机械投影）
 
@@ -143,7 +143,10 @@
 | 类别分布 | bugfix_nodes 20、recreate 5 |
 | 环境形分布 | local-venv 22、remote-docker 3 |
 | 真模型档护栏 | max_tokens=1500000｜max_rounds=60 |
-| 成绩账字段闭集 | question、round、tokens、tokens_in、tokens_out、verdict、source、wall_seconds、session_id、diff、reason |
+| 成绩账字段闭集 | question、round、tokens、tokens_in、tokens_out、verdict、source、wall_seconds、session_id、diff、reason、abort_kind、ts |
+| 成绩行终态闭集 | pass、fail、aborted、rejected、pending、awaiting_input |
+| 坏收场死因闭集 | crash、guardrail、copy_pollution |
+| 前置闸终态闭集 | pending、awaiting_input |
 
 ## 10. 轮次预算与收口参数
 
