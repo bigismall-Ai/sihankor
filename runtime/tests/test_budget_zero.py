@@ -537,5 +537,19 @@ class BenchInnerBudgetOff(unittest.TestCase):
         self.assertEqual(engine.agents["writer"]["budget"]["tokens"], 300000)
 
 
+    def test_inner_calls_budget_also_off(self):
+        """主编排补刀考题：override 同时退役 calls 档——终考实证（s398b32f3b6，
+        2026-11-14）calls=30 先于轮数掐死 29 轮会话；tokens/calls 都属内层预算。"""
+        self._run()
+        from bench import runner as r
+        eng = _SpyEngine.instances[-1] if _SpyEngine.instances else None
+        self.assertIsNotNone(eng, "先跑一把真跑档（self._run()）留实例再验")
+        for name, agent in eng.agents.items():
+            if not (set(agent.get("tools") or []) & set(r.WRITE_TOOLS)):
+                continue
+            self.assertEqual(int(agent["budget"]["tokens"]), 0)
+            self.assertEqual(int(agent["budget"]["calls"]), 0,
+                             f"{name} 的 calls 档也属内层预算，应一并 0 化")
+
 if __name__ == "__main__":
     unittest.main()
