@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 22 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 25 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 8 处（逐条注释在公理上方）：
+  本册改写/降级 11 处（逐条注释在公理上方）：
     · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
@@ -24,6 +24,9 @@
     · CTX-16：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-16：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · CTX-19：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · CTX-24：数字字面量经 `uNum` 进论域（U 里没有原生数）
+    · CTX-24：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · CTX-24：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
 -/
 
 set_option autoImplicit false
@@ -32,7 +35,9 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
+axiom uNum : Nat → U
 axiom Pair : U → U → U
+axiom boolOf : Prop → U
 axiom uBool : U → Prop
 axiom uUnion : U → U → U
 axiom uLe : U → U → Prop
@@ -46,6 +51,8 @@ axiom assemble : U → U
 axiom budget : U → U
 axiom canonical : U → U
 axiom changed : U → U → Prop
+axiom checkpoint : U → U → Prop
+axiom cold_face : U → U → U
 axiom cost : U → U
 axiom covers : U → U → Prop
 axiom covers_read : U → U → Prop
@@ -55,9 +62,11 @@ axiom ctx_version : U → U → U
 axiom declared : U → Prop
 axiom declared_unknown : U → Prop
 axiom decompose : U → Prop
+axiom divisible : U → U → Prop
 axiom dropped : U → U → Prop
 axiom entries : U → U
 axiom evidence_req : U → U
+axiom falsified : U → Prop
 axiom final : U → Prop
 axiom handoff : U → U → U → Prop
 axiom hash : U → U
@@ -66,6 +75,7 @@ axiom u_inline : U → U → Prop  -- 原 inline
 axiom inlined : U → Prop
 axiom intent : U → U → U
 axiom kind_of : U → U
+axiom labeled : U → Prop
 axiom locator : U → Prop
 axiom logged : U → Prop
 axiom logged_span : U → U → U → Prop
@@ -89,6 +99,7 @@ axiom sections : U → U → U
 axiom selected : U → U → Prop
 axiom serves : U → U → Prop
 axiom shared : U → U → U
+axiom size : U → U
 axiom spent : U → U → U
 axiom stale : U → Prop
 axiom subtasks : U → U
@@ -96,9 +107,11 @@ axiom summary : U → Prop
 axiom text : U → U
 axiom tokens : U → U
 axiom tool_output : U → Prop
+axiom turn : U → U → Prop
 axiom unit_budget : U → U
 axiom untrusted : U → Prop
 axiom verifier : U → U
+axiom why : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -215,3 +228,21 @@ axiom F_CTX_21 (a f span : U) : ((read_span a f span) → (logged_span a f span)
 --   注：`inline` 是 Lean 先占名，译作 `u_inline`
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_CTX_22 (a s : U) : (And ((And (u_inline a s) (declared (kind_of s))) → (appears (render a) (text s))) ((And (u_inline a s) (Not (declared (kind_of s)))) → (rejected a s)))
+
+-- [CTX-23] 凡逐出必标类
+--   原文：dropped(s, t) → labeled(s) ∧ why(s) ∈ W
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_23 (s t W : U) : ((dropped s t) → (And (labeled s) (Mem (why s) W)))
+
+-- [CTX-23-full] 证伪才许逐出（pure_law）
+--   原文：dropped(s, t) → falsified(s) ∧ why(s) ∈ W
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_23_full (s t W : U) : ((dropped s t) → (And (falsified s) (Mem (why s) W)))
+
+-- [CTX-24] 冷面回读检查点
+--   原文：size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)
+--   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_24 (a t N : U) : ((And (uGt (size (cold_face a t)) (uNum 0)) (divisible (boolOf (turn a t)) N)) → (checkpoint a t))

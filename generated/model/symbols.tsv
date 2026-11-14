@@ -66,10 +66,12 @@ canon	function	1	8
 canonical	function	1	1	
 changed	predicate	2	1	
 charter	function	1	1	
+checkpoint	predicate	2	1	
 child	predicate	2	1	
 closed.test	predicate	1	4	TID-05
 closure	function	2	5	
 coexist	predicate	2	2	NPL-08
+cold_face	function	2	1	
 collected	predicate	1	1	
 commit	function	1	1	
 committed	predicate	1	1	
@@ -108,7 +110,8 @@ disp.move	predicate	3	1
 disp.pending	predicate	1	1	
 disp.record	function	3	1	
 disp.signed	predicate	1	1	
-dropped	predicate	2	1	
+divisible	predicate	2	1	
+dropped	predicate	2	3	
 dup	predicate	2	4	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	2	
@@ -122,6 +125,7 @@ evidence	function	1	1
 evidence_req	function	1	3	
 exec	predicate	1	1	
 executor	function	1	1	
+falsified	predicate	1	1	
 final	predicate	1	1	
 flow.record	function	3	3	
 fold	function	2	2	
@@ -193,6 +197,7 @@ intent.tree.child	predicate	2	1
 intent.tree.restatement	predicate	2	1	
 invoked	predicate	2	4	
 kind_of	function	1	5	
+labeled	predicate	1	1	
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
@@ -264,6 +269,7 @@ signed	predicate	2	1
 signed_tree	function	1	1	
 signoff.packet	function	1	1	
 signoff.signed	predicate	1	1	
+size	function	1	1	
 slice	function	2	2	
 smuggle	predicate	1	2	RT-10
 spec	function	1	9	
@@ -288,7 +294,7 @@ tool_output	predicate	1	1
 tools	function	1	2	
 trace	function	1	4	
 tree	function	1	1	
-turn	predicate	2	1	
+turn	predicate	2	2	
 turns	function	1	1	
 unc	function	1	2	
 unchanged	predicate	1	1	
@@ -298,6 +304,7 @@ verdict	function	1	1
 verifier	function	1	1	
 view	function	1	1	
 wave	predicate	2	1	TID-02
+why	function	1	2	
 witnessed	predicate	1	3	AUD-10
 wo	function	1	4	
 wo.accept	function	1	3	

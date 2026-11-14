@@ -23,7 +23,7 @@ args = [["e1", "e2"]]
 value = 2
 [[case.fn]]
 name = "turn"
-args = ["t1"]
+args = ["a1", "t1"]
 value = 6
 [[case.fn]]
 name = "divisible"
@@ -31,7 +31,7 @@ args = [6, 3]
 value = true
 [[case.fn]]
 name = "checkpoint"
-args = ["t1"]
+args = ["a1", "t1"]
 value = true
 
 [[case]]
@@ -53,7 +53,7 @@ args = [["e1"]]
 value = 1
 [[case.fn]]
 name = "turn"
-args = ["t1"]
+args = ["a1", "t1"]
 value = 6
 [[case.fn]]
 name = "divisible"
@@ -61,7 +61,7 @@ args = [6, 3]
 value = true
 [[case.fn]]
 name = "checkpoint"
-args = ["t1"]
+args = ["a1", "t1"]
 value = false
 
 [[case]]
@@ -83,7 +83,7 @@ args = [[]]
 value = 0
 [[case.fn]]
 name = "turn"
-args = ["t1"]
+args = ["a1", "t1"]
 value = 6
 [[case.fn]]
 name = "divisible"
@@ -91,7 +91,7 @@ args = [6, 3]
 value = true
 [[case.fn]]
 name = "checkpoint"
-args = ["t1"]
+args = ["a1", "t1"]
 value = false
 
 [[case]]
@@ -113,7 +113,7 @@ args = [["e1"]]
 value = 1
 [[case.fn]]
 name = "turn"
-args = ["t1"]
+args = ["a1", "t1"]
 value = 7
 [[case.fn]]
 name = "divisible"
@@ -121,7 +121,7 @@ args = [7, 3]
 value = false
 [[case.fn]]
 name = "checkpoint"
-args = ["t1"]
+args = ["a1", "t1"]
 value = true
 
 [[case]]
@@ -143,7 +143,7 @@ args = [["e1"]]
 value = 1
 [[case.fn]]
 name = "turn"
-args = ["t1"]
+args = ["a1", "t1"]
 value = 4
 [[case.fn]]
 name = "divisible"
@@ -151,5 +151,5 @@ args = [4, 3]
 value = false
 [[case.fn]]
 name = "checkpoint"
-args = ["t1"]
+args = ["a1", "t1"]
 value = false
