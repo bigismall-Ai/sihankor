@@ -1058,7 +1058,10 @@ class Engine:
             except ApprovalRequired:
                 continue
             except Reject as exc:
-                s.ledger.append("task.failed", {"rule": exc.rule, "reason": exc.detail})
+                s.ledger.append("task.failed", {
+                    "rule": exc.rule, "reason": exc.detail,
+                    "reason_code": ctxmod.reason_code_for(exc.rule, exc.reason_code),
+                })
         s = self.session(sid)
         st = fold(s)
         # 步数用尽不是出口，是「没走完」——照样落终局记录（INCOMPLETE）。
@@ -1078,7 +1081,10 @@ class Engine:
             gw.check_workorder(st.get("workorder") or {}, str(st.get("wo_ref") or ""),
                                str(st.get("workorder_sealed") or ""))
         except Reject as exc:
-            s.ledger.append("task.failed", {"rule": exc.rule, "reason": exc.detail})
+            s.ledger.append("task.failed", {
+                "rule": exc.rule, "reason": exc.detail,
+                "reason_code": ctxmod.reason_code_for(exc.rule, exc.reason_code),
+            })
 
     def _audit_terminal(self, s: Session, st: dict) -> None:
         """在终局（done 或挂起）写一条 `exec.audited`；幂等键 (sid, terminal_t)。
@@ -1757,6 +1763,9 @@ class Engine:
             memory_query = "\n".join(
                 part for part in (str(st.get("task") or ""), recent_user) if part)
             if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
+                # 冷热面一批（CTX-24）：冷面回读检查点——冷面账（会话账派生投影）非空
+                # 且节律命中就装冷面摘要；节律 N 住数据件，代码零私设。
+                cold_plan = ctxmod.cold_checkpoint_plan(s.ledger.events, turn, agent["id"])
                 try:
                     built = ctxmod.assemble_for_turn(
                         agent=agent, task=st["task"], history=history,
@@ -1768,9 +1777,11 @@ class Engine:
                         ctx_binding=ctx_binding,
                         constraints=self.plans[st["plan"]].get("constraints"),
                         share_overrides=self._ctx_shares(self.plans[st["plan"]]),
-                        memory_root=s.work, memory_query=memory_query)
+                        memory_root=s.work, memory_query=memory_query,
+                        cold=cold_plan)
                 except ctxmod.ContextError as exc:
-                    s.ledger.append("task.failed", {"rule": "CTX-02", "reason": str(exc)})
+                    s.ledger.append("task.failed", {
+                        "rule": "CTX-02", "reason": str(exc), "reason_code": "env"})
                     return
                 blob = built["blob"]
                 ctx_ref = s.artifacts.put(blob)
@@ -1801,6 +1812,15 @@ class Engine:
                     # 批 65：命中的记忆 id 清单（无命中不写键，旧账面不漂移）。
                     **({"memory_ids": built["memory_ids"]}
                        if built.get("memory_ids") else {}),
+                    # 冷热面一批：检查点履行情况如实落账（装没装／被挤没被挤／
+                    # 同哈希跳没跳）——义务锚检查点，账上看得见。
+                    **({"cold_face": {
+                        "status": str(built.get("cold_face", {}).get("status") or ""),
+                        "reason": str(built.get("cold_face", {}).get("reason") or ""),
+                        "hash": str(built.get("cold_face", {}).get("hash") or ""),
+                        "entries": int(built.get("cold_face", {}).get("entries") or 0),
+                        "period": int(built.get("cold_face", {}).get("period") or 0),
+                    }} if built.get("cold_face") else {}),
                 })
                 response = gw.model_call(agent["id"], turn, provider, request,
                                          ctx=ctx_ev["payload"],
@@ -1923,6 +1943,7 @@ class Engine:
         if self._has_final_rejection(s, agent["id"], step["id"]):
             s.ledger.append("task.failed", {
                 "rule": "CTX-18", "reason": "取数覆盖重试用尽（未覆盖也未声明不足）",
+                "reason_code": "real",
             })
             return
         # 如果这是挂门的验收步、且测试已经真跑过，就按最后一次测试结果收口，
@@ -1937,6 +1958,7 @@ class Engine:
                 return
         s.ledger.append("task.failed", {
             "rule": "AGT-07", "reason": f"{agent['id']} 超过最大轮数",
+            "reason_code": "exhausted",
         })
 
     # ---- 批 78：一轮多调用 ----
@@ -2779,7 +2801,7 @@ class Engine:
             "notice": self._notice_text("CTX-18", missing),
         })
         if prior + 1 >= EVIDENCE_RETRIES:
-            raise Reject("CTX-18", f"取数覆盖重试用尽：还差 {'、'.join(missing)}")
+            raise Reject("CTX-18", f"取数覆盖重试用尽：还差 {'、'.join(missing)}", "real")
         return True
 
     def _record_answer(self, s: Session, agent: dict, step: dict, turn: int,
@@ -3005,7 +3027,8 @@ class Engine:
 
         if step.get("uses_proposal"):
             if not st["proposals"]:
-                s.ledger.append("task.failed", {"rule": "AGT-03", "reason": "没有可落盘的补丁"})
+                s.ledger.append("task.failed", {
+                    "rule": "AGT-03", "reason": "没有可落盘的补丁", "reason_code": "real"})
                 return
             prop = s.artifacts.get(st["proposals"][-1]["artifact"])
             args.update({
@@ -3033,6 +3056,8 @@ class Engine:
             s.ledger.append("task.failed", {
                 "rule": "PREFLIGHT" if tool == "preflight" else "AGT-03",
                 "reason": result.get("error", "工具失败"),
+                # 预检跑测试没过＝验收未过（real）；其它工具失败＝环境类（env）。
+                "reason_code": "real" if tool == "preflight" else "env",
             })
             return
         if tool == "preflight":
@@ -3140,7 +3165,8 @@ class Engine:
             kinds = womod.event_kinds(policy)
         except WorkorderError as exc:
             s.ledger.append("task.failed", {
-                "rule": "AGT-19", "reason": f"判卷判据读不了（fail-closed）：{exc}"})
+                "rule": "AGT-19", "reason": f"判卷判据读不了（fail-closed）：{exc}",
+                "reason_code": "judge"})
             return "finish"
         # 封口包线：优先账上 sealed 事件折叠面；政策名识别不了时回退工单件重读。
         envelope = st.get("workorder")
@@ -3153,7 +3179,8 @@ class Engine:
         if not isinstance(envelope, dict):
             s.ledger.append("task.failed", {
                 "rule": "AGT-19",
-                "reason": "封口包线取不回（sealed 事件认不出且无工单件可读）"})
+                "reason": "封口包线取不回（sealed 事件认不出且无工单件可读）",
+                "reason_code": "judge"})
             return "finish"
         # verdict 名照 EVI-01 协议字面（pass／fail／unknown，与 record_evidence
         # 同款）；越政策件 verdict_values 闭集即判据失效——fail-closed 收口。
@@ -3162,7 +3189,8 @@ class Engine:
                 s.ledger.append("task.failed", {
                     "rule": "AGT-19",
                     "reason": f"政策件 verdict_values 缺协议值 {value!r}："
-                              f"{policy['verdict_values']}"})
+                              f"{policy['verdict_values']}",
+                    "reason_code": "judge"})
                 return "finish"
         judged_rows: list[dict] = []
         for row in envelope.get("accept_cmds") or []:
@@ -3383,6 +3411,7 @@ class Engine:
                 "rule": "MOD-06",
                 "reason": "本计划的工牌带 task_done，但收尾前没有一次成功的 task_done"
                           "（交付等式未判，不许 completed）",
+                "reason_code": "real",
             })
             return
         # 工单批（AGT-19 验收即心跳）：工单会话收工必须账上有 batch.judged pass
@@ -3396,6 +3425,7 @@ class Engine:
                     "reason": fail_reason or (
                         "工单会话无 batch.judged pass（包线内验收命令没判过，"
                         "不许 completed）"),
+                    "reason_code": "real",
                 })
                 return
         gate = st["gate"]
@@ -3403,6 +3433,7 @@ class Engine:
         if gate and (gate["verdict"] != "pass" or not evidence_pass):
             s.ledger.append("task.failed", {
                 "rule": "AGT-08", "reason": "验收未过（门或证据不是 pass）",
+                "reason_code": "real",
             })
             return
         tokens = spend_total(s)

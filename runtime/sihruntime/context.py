@@ -32,6 +32,7 @@ import tomllib
 from pathlib import Path
 
 from .canon import canonical_json, sha16
+from . import coldface
 from .devices import (PLATES, document_text, memory_retrieve,
                       memory_section_text)
 
@@ -765,7 +766,8 @@ def build_sections(agent: dict, task: str, history: list[dict],
                    test_evidence: dict | None = None,
                    constraints: list[dict] | None = None,
                    memory_root=None, memory_query: str = "",
-                   intent: dict | None = None, budget: int = 0) -> list[dict]:
+                   intent: dict | None = None, budget: int = 0,
+                   cold: dict | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -821,6 +823,10 @@ def build_sections(agent: dict, task: str, history: list[dict],
                          "source": "ledger",
                          "content": summary, "refs": refs[-6:],
                          "version": sha16(summary)})
+    # 冷热面一批（CTX-24）：冷面摘要节——检查点命中时装；被挤则本节没进 sections，
+    # 装配器会留痕 why=cold-summary-over-share（次轮重注的信号）。
+    if cold and cold.get("section"):
+        sections.append(dict(cold["section"]))
     return sections
 
 
@@ -829,6 +835,120 @@ def _result_note(result: dict) -> str:
         if key in result:
             return f"{key}={result[key]}"
     return "已返回"
+
+
+# ==========================================================================
+# 冷热面一批（CTX-23／CTX-24）：冷面账与冷面回读检查点
+# 判据住数据件（core/law/context-kinds.toml 的 [cold_face]／[dropped_why]／
+# [reason_codes] 三段）；本件只按值执行，节律与闭集一律现读注册表。
+# ==========================================================================
+
+COLD_KIND = "cold-summary"
+COLD_SQUEEZE_WHY = "cold-summary-over-share"
+
+
+def cold_face_fold(events: list[dict], reg: dict | None = None) -> dict:
+    """冷面账：会话账 → 冷面清单（纯函数；同账重放两次逐字节同）。"""
+    reg = reg if reg is not None else registry()
+    policy = dict(reg["cold_face"])
+    return coldface.fold(events, policy, config_version=reg["version"])
+
+
+def reason_code_for(rule: str, code: str | None = None) -> str:
+    """rule → reason_code（闭集与对照表住数据件，代码零闭集字面量）。
+
+    顺序：① 发射点自带的码（在闭集内才认）→ ② 数据件 rule_map 对照
+    → ③ 数据件 default。**自由文本 reason 永不参与**（禁迁移映射）。
+    """
+    reg = registry()
+    spec = reg["reason_codes"]
+    closed = set(spec["closed"])
+    if code and code in closed:
+        return code
+    mapped = spec["rule_map"].get(str(rule or ""))
+    if mapped in closed:
+        return mapped
+    return spec["default"]
+
+
+def _assemblies_of(events: list[dict], actor: str) -> list[dict]:
+    """该角色的历次装配面（context.assembled 事件体，按账上顺序）。"""
+    out = []
+    for ev in events:
+        if str(ev.get("type") or "") != "context.assembled":
+            continue
+        payload = ev.get("payload") or {}
+        if str(payload.get("actor") or "") == actor:
+            out.append(payload)
+    return out
+
+
+def cold_checkpoint_plan(events: list[dict], turn: int, actor: str,
+                         reg: dict | None = None) -> dict:
+    """冷面回读检查点（CTX-24）：冷面非空 ∧ 节律命中 → 装冷面摘要。
+
+    履行判定三句（法源 gloss，照抄不改）：
+      ① 冷面摘要进 sections 才算履行——故 N 从**成功注入**那轮起算；
+      ② 被挤＝dropped 留痕（why=cold-summary-over-share）＋次轮重注；
+      ③ 同哈希＝skip 如实记（义务锚检查点，不锚字节）。
+    """
+    reg = reg if reg is not None else registry()
+    period = int(reg["cold_face"]["checkpoint_period"])
+    cap = int(reg["cold_face"]["entry_cap"])
+    fold_res = cold_face_fold(events, reg)
+    entries = fold_res["entries"]
+    plan = {"status": "not_due", "reason": "", "hash": "", "entries": len(entries),
+            "period": period, "section": None, "fold_version": fold_res["version"]}
+    if not entries:
+        plan["reason"] = "冷面为空（本会话还没有死过的调用，不装检查点）"
+        return plan
+    text = coldface.summary_text(entries, cap)
+    digest = sha16(text)
+    plan["hash"] = digest
+    assemblies = _assemblies_of(events, actor)
+    last = assemblies[-1] if assemblies else None
+    squeezed = False
+    if last:
+        for row in last.get("dropped") or []:
+            if (isinstance(row, dict) and str(row.get("kind") or "") == COLD_KIND
+                    and str(row.get("why") or "") == COLD_SQUEEZE_WHY):
+                squeezed = True
+    last_ok_turn = None
+    injected_hash = ""
+    for asm in assemblies:
+        for sec in asm.get("sections") or []:
+            if not isinstance(sec, dict) or str(sec.get("kind") or "") != COLD_KIND:
+                continue
+            last_ok_turn = asm.get("turn")
+            ident = str(sec.get("id") or "")
+            injected_hash = ident.split(":", 1)[1] if ":" in ident else ""
+    if squeezed:
+        due, why = True, "被挤重注（上轮冷面摘要被挤掉，本轮补装）"
+    else:
+        base_turn = 0 if last_ok_turn is None else int(last_ok_turn)
+        due = (int(turn) - base_turn) % period == 0
+        why = f"节律命中（turn {turn} − 起算 {base_turn} ≡ 0 (mod {period}））" if due \
+            else f"节律外（turn {turn} − 起算 {base_turn} 不合 mod {period}）"
+    if not due:
+        plan["reason"] = why
+        return plan
+    if injected_hash and injected_hash == digest[:len(injected_hash)]:
+        plan["status"] = "skip"
+        plan["reason"] = f"{why}；同哈希＝skip 如实记（义务锚检查点，不锚字节）"
+        return plan
+    source = "coldface:ledger"
+    plan["status"] = "inject"
+    plan["reason"] = why
+    plan["section"] = {
+        "id": f"{COLD_KIND}:{digest[:8]}",
+        "kind": COLD_KIND,
+        "tokens": est_tokens(text) + est_tokens(source),
+        "source": source,
+        "content": text,
+        "derivation": f"ev:{digest}",
+        "version": digest,
+    }
+    return plan
 
 
 def _blocks_of(cards: list[dict]) -> list[dict]:
@@ -933,7 +1053,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       constraints: list[dict] | None = None,
                       share_overrides: dict[str, float] | None = None,
                       memory_root=None, memory_query: str = "",
-                      intent: dict | None = None) -> dict:
+                      intent: dict | None = None,
+                      cold: dict | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -979,7 +1100,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                                       constraints=constraints,
                                       memory_root=memory_root,
                                       memory_query=memory_query,
-                                      intent=intent, budget=budget)}
+                                      intent=intent, budget=budget,
+                                      cold=cold)}
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)
@@ -1110,7 +1232,10 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     blob = _blob_of(res, plan, budget, foreign)
     return {"blob": blob, "request": request,
             "plan_ref": plan_ref, "plan_hash": plan_hash,
-            "memory_ids": list(blob.get("memory_ids") or [])}
+            "memory_ids": list(blob.get("memory_ids") or []),
+            # 冷热面一批：检查点的履行情况（装没装／被挤没被挤／同哈希跳没跳）——
+            # 引擎照此落账（context.assembled 的 cold_face 键），账上看得见。
+            "cold_face": dict(cold) if cold else {}}
 
 
 REPLAY_LAYER = "assembler-product"

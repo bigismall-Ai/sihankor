@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import copy
+import re
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -19,6 +21,15 @@ from typing import Callable
 import context_assembler as ca
 
 TOOL = "claim-checks"
+ROOT = Path(__file__).resolve().parent.parent
+#: 运行时源面（grep 的对象）：py 不 import runtime（零 import 家规），
+#: 只用 subprocess 跑 grep 读源码——照 py/intent_events.py 的先例。
+RUNTIME_SRC = ROOT / "runtime" / "sihruntime"
+#: reason_code 字面量形：`"reason_code": "real"` ／ `reason_code="real"`。
+#: 值不限定 ASCII——非 ASCII 的写法同样要被抓出来（越闭集即红）。
+REASON_CODE_LITERAL_RE = r"""reason_code["']?\s*[:=]\s*["']([^"']+)["']"""
+#: 拒点的 rule 字面量形：`raise Reject("AGT-05", …)`。
+REJECT_RULE_RE = r"""raise Reject\(["']([A-Z0-9-]+)["']"""
 
 # id → (人读说明, 判据函数)。顺序即登记序，便于 --list 与报告抄排。
 CHECKS: dict[str, tuple[str, Callable[[], tuple[bool, str]]]] = {}
@@ -180,3 +191,63 @@ def derived_derivation_shape_only() -> tuple[bool, str]:
         return (False, f"形合凭据反被拒：{e}")
     return (ok_a and ok_b and ok_c,
             f"缺凭据＝{d_a}；形不合＝{d_b}；条目未校验仍装入＝{ok_c}")
+
+
+# ———————————————— 第七条声明的检查（冷热面一批） ————————————————
+
+def _grep(pattern: str) -> list[str]:
+    """subprocess 跑 grep 读运行时源码（不 import runtime——零 import 家规）。"""
+    proc = subprocess.run(["grep", "-rnoE", pattern, str(RUNTIME_SRC)],
+                          capture_output=True, text=True, check=False)
+    if proc.returncode not in (0, 1):        # 0＝有命中；1＝无命中；其它＝grep 自己坏了
+        raise RuntimeError(f"grep 跑不了（rc={proc.returncode}）：{proc.stderr[:200]}")
+    return [line for line in proc.stdout.splitlines() if line]
+
+
+def _codes_outside(text: str, closed: set[str]) -> list[str]:
+    """给定一段源码，抽出越出闭集的 reason_code 字面量（检测器本体，可单测）。"""
+    out = []
+    for m in re.finditer(REASON_CODE_LITERAL_RE, text):
+        code = m.group(1)
+        if code not in closed:
+            out.append(code)
+    return out
+
+
+@machine_check("reason_code_literals_in_closed_set",
+               "各发射点的 reason_code 字面量 ∈ 数据件七值闭集；越闭集即红")
+def reason_code_literals_in_closed_set() -> tuple[bool, str]:
+    """grep 全部发射点 → 逐条对表闭集；另核拒点的 rule 都在数据件对照表里。
+
+    闭集住 core/law/context-kinds.toml [reason_codes]——本检查不自建闭集。
+    负例自证：造一个越闭集的字面量，检测器必须抓得到（否则这条检是假门）。
+    """
+    reg = ca.load_registry(ca.REGISTRY)
+    spec = reg["reason_codes"]
+    closed = set(spec["closed"])
+    if not closed:
+        return (False, "数据件闭集为空——判据面没了，这条检无从对表")
+    hits = _grep(REASON_CODE_LITERAL_RE)
+    if not hits:
+        return (False, "一个发射点都没扫到——grep 口径失效（防漂门自己瞎了）")
+    codes = []
+    for line in hits:
+        m = re.search(REASON_CODE_LITERAL_RE, line)
+        if m:
+            codes.append((line, m.group(1)))
+    bad = [(where, code) for where, code in codes if code not in closed]
+    rules = set()
+    for line in _grep(REJECT_RULE_RE):
+        m = re.search(REJECT_RULE_RE, line)
+        if m:
+            rules.add(m.group(1))
+    unmapped = sorted(r for r in rules if r not in spec["rule_map"])
+    # 负例自证：越闭集的字面量必须被抓出来（ASCII 越界值与非 ASCII 越界值各一）。
+    probe = 'x = {"reason_code": "bogus"}'
+    probe_cn = 'x = {"reason_code": "胡说八道"}'
+    caught = _codes_outside(probe, closed) + _codes_outside(probe_cn, closed)
+    ok_probe = caught == ["bogus", "胡说八道"]
+    ok = (not bad) and (not unmapped) and ok_probe
+    detail = (f"发射点字面量 {len(codes)} 处（{len(hits)} 行命中）；越闭集＝{bad[:3]}；"
+              f"拒点 rule {len(rules)} 个、未映射＝{unmapped}；负例自证＝{ok_probe}")
+    return (ok, detail)

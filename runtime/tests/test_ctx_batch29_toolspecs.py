@@ -55,7 +55,9 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # 不只不带 blocks，也没有树，body 哈希仍逐字节不变，只有判据面指纹换版。
 # 真跑修复批二（live2 phase2 现场，2026-11-13）：task_done 说明书补 validation 形状
 # 正反例（判法不动）；固定请求不含 task_done，body 哈希仍逐字节不变，只有指纹换版。
-GOLDEN_RENDERER_VERSION = "a6f59562f61f9e06"
+# 冷热面一批（law/ctx-cold-hot）：渲染去向政策件新增 `cold-summary` 一行（冷面摘要 →
+# system／order 50）——固定请求不带 blocks，正文仍逐字节不变，只有判据面指纹换版。
+GOLDEN_RENDERER_VERSION = "7bab2151ed2f00cd"
 
 FIXED_REQUEST = {
     "agent": "writer",

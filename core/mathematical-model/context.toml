@@ -168,3 +168,33 @@ expression = "(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text
 gloss = "装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。"
 derived_from = ["CTX-17", "CTX-05"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ---------------------------------------------------------------------------
+# 冷热面一期批（law/ctx-cold-hot，案源圆桌终稿 VERDICT-r2）三条新法
+# ---------------------------------------------------------------------------
+
+[[formula]]
+fact_id = "CTX-23"
+semantic_label = "凡逐出必标类"
+expression = "dropped(s, t) → labeled(s) ∧ why(s) ∈ W"
+gloss = "凡逐出必标类：被逐出的小节必须带闭集内的标类——逐出的 why ∈ 数据件闭集，无名逐出即红。"
+derived_from = ["CTX-03"]
+axiom_context = ["AX-APPEND"]
+
+# CTX-23-full：「证伪才许逐出」的完整语义。**pure_law·候 A 批挂钟登记**——
+# 本批只落法源声明位；运行时执法面与挂钟登记册归 A 批，本批不造那两件（别造 A 批的件）。
+[[formula]]
+fact_id = "CTX-23-full"
+semantic_label = "证伪才许逐出（pure_law）"
+expression = "dropped(s, t) → falsified(s) ∧ why(s) ∈ W"
+gloss = "证伪才许逐出（完整语义）：逐出即证伪——挤不下本身不构成逐出的理由，why 仍须在闭集内。pure_law·候 A 批挂钟登记。"
+derived_from = ["CTX-23"]
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "CTX-24"
+semantic_label = "冷面回读检查点"
+expression = "size(cold_face(a, t)) > 0 ∧ divisible(turn(t), N) → checkpoint(t)"
+gloss = "冷面回读检查点：冷面非空且轮次合节律即装冷面摘要。履行判定三句——①冷面摘要真的进 sections 才算履行；②被挤就留痕（why=cold-summary-over-share）并次轮重注，N 从成功注入起算；③同哈希就 skip 如实记（义务锚检查点，不锚字节）。"
+derived_from = ["CTX-23"]
+axiom_context = ["AX-APPEND", "AX-HASH"]

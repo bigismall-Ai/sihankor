@@ -64,7 +64,10 @@ RULING_DATE = "2026-11-14"
 
 #: ③ 基线：tokens=1200000 正值档的会话账本（规范化后逐字节同一条哈希）。
 #: 这条哈希是**本批改动之前**用本件自己的场景抓的（改动后必须一模一样）。
-BASELINE_DIGEST = "c6f03bbfcef4824b18566ea31ce6134e455d36986acd81a041ca0da0fde0262c"
+#: 冷热面一批（law/ctx-cold-hot）后重抓：task.failed 载荷多了一个 reason_code
+#: （失败类，机器判；rule／reason 两字段一字未动）——账本事实面因此换指纹，
+#: 按仓里老规矩重抓基线并在本行留痕。
+BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 

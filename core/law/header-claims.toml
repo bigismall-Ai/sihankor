@@ -68,6 +68,14 @@ claim = "装配器只验 derivation 形；locator 条目是否命中 evidence_re
 check = "derived_derivation_shape_only"
 status = "declared-limit"
 
+[[claim]]
+id = "H-7"
+where = "core/law/context-kinds.toml"
+anchor = "各发射点写**代码字面量**，闭集住本件 [reason_codes]"
+claim = "各发射点（task.failed／gate.evaluated）的 reason_code 字面量都在数据件七值闭集内；闭集与 rule 对照表由数据件说了算，代码零闭集字面量。"
+check = "reason_code_literals_in_closed_set"
+status = "implemented"
+
 # —— 候办（明确「没做」，不是承诺；必带 what／why_not／next）——
 
 [[todo]]
