@@ -44,6 +44,7 @@ names = ["file", "dir"]
 tower = ["tower_onnx", "tower_tok"]
 fill = ["fill_wiring", "fill_server", "fill_judge_wiring", "fill_c7_assets", "fill_thresholds", "tower_tok", "fill_model", "fill_model_data", "fill_tokenizer", "fill_tokenizer_config", "fill_chat_template", "fill_config_serve", "fill_genai_config"]
 judge = ["cross_onnx", "cross_tok", "gate_onnx", "gate_tok"]
+eye = ["eye_c7"]
 
 [[asset]]
 role = "tower_onnx"
@@ -251,4 +252,14 @@ bytes = 1011
 sha256 = "2416a7599a562ae9fc1163fae986343c6c9d4bcd77298a04abae321e2050b12e"
 in_git = true
 frozen = "目录说明件（进 git 规则与多 worktree 共享口径）——模型资产入仓批 law/model-assets，2026-11-14"
+tag = ""
+
+[[asset]]
+role = "eye_c7"
+kind = "file"
+path = "models/tower/c7-negABC-s20261019_static_int8.onnx"
+bytes = 24444067
+sha256 = "a4143345bb0cfc74c57a232873236b1b856c07d29769237578e087379ac85eff"
+in_git = false
+frozen = "眼窝 eye-c7tower／意图链用旧塔 c7-negABC（判同塔换装批留 [c7] 原样·眼窝换装另批候办）——补录迁入（模型资产入仓批补刀，2026-11-14，主编排代录）"
 tag = ""
