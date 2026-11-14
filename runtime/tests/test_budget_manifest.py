@@ -83,7 +83,7 @@ PRE_MIGRATION_SCENES = {
 }
 
 #: ① 基线：改动前用本件自己的场景抓的账本哈希（迁移后必须一模一样）。
-BASELINE_DIGEST = "c6f03bbfcef4824b18566ea31ce6134e455d36986acd81a041ca0da0fde0262c"
+BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"  # 重钉 2026-11-15：原值 c6f03bbf…（预算批冻结），冷热面一期 CTX-24 turn 二元改账目事件形后于合并树重钉（主编排代录）
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
