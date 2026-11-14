@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .canon import sha16
+from .budget_policy import BudgetPolicyError, resolve_budget_pointer
 from .policy import canonical_capability
 
 DEFAULT_OUT = "docs/HANDBOOK.md"
@@ -381,6 +382,26 @@ def _law_rows(root: Path, signed: set[str]) -> list[dict]:
     return rows
 
 
+def _capability_budget(root: Path, name: str, definition: dict) -> dict:
+    """能力面的预算：现读能力面件（内联形）或法源预算册（指针形）。
+
+    预算册归一批（2026-11-14）：数值住 `core/law/budget-policy.toml`，能力面件只留
+    `budget_pointer` 指针——渲染面照旧渲出同一组数字（表版零漂移）。
+    """
+    budget = definition.get("budget")
+    if isinstance(budget, dict) and budget:
+        return dict(budget)
+    pointer = definition.get("budget_pointer")
+    if isinstance(pointer, str) and pointer.strip():
+        path = root / "core" / "law" / "budget-policy.toml"
+        try:
+            return dict(resolve_budget_pointer(pointer, path))
+        except BudgetPolicyError as exc:
+            raise HandbookError(
+                f"能力面 {name} 的 budget_pointer 读不出（fail-closed）：{exc}") from exc
+    return {}
+
+
 def _capability_rows(root: Path) -> list[dict]:
     caps_doc = _read_toml(root / "runtime/agents/capabilities.toml")
     raw_caps = caps_doc.get("capability") or {}
@@ -392,7 +413,7 @@ def _capability_rows(root: Path) -> list[dict]:
             "name": canonical_capability(name),
             "source_id": str(name),
             "tools": list(definition.get("tools") or []),
-            "budget": dict(definition.get("budget") or {}),
+            "budget": _capability_budget(root, str(name), definition),
         }
 
     plans_doc = _read_toml(root / "runtime/agents/plan.toml")

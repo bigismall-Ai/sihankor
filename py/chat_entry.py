@@ -6139,6 +6139,41 @@ note = "夹具模型"
         rec("语义闸·⑥历史锚点清单空 → 读数行无命中·判定 llm（保守·未校准期）",
             ok60f, f"rows={rows}")
 
+    # 61) 预算册归一批（2026-11-14）：chat 会话预算缺省构造现读法源册
+    #     core/law/budget-policy.toml 的 [scene.chat.session]——④考题：缺省值同值
+    #     （4/8000）＋改册值 → over_line 时机随变（判据住册不走码）。
+    #     全离线：只把读册面指向册副本改数，不碰真册、不出网。
+    _bud_scene_line = "budget = { calls = 4, tokens = 8000 }"
+    _bud_src = (cw.ROOT / "core" / "law" / "budget-policy.toml").read_text(encoding="utf-8")
+    _bud_default = cw.SessionBudget()
+    _bud_default.spend(1)
+    _bud_ok_default = (_bud_default.budget_calls == 4
+                       and _bud_default.budget_tokens == 8000
+                       and not _bud_default.over_line())
+    _bud_tmp = tempfile.TemporaryDirectory()
+    _bud_manifest = Path(_bud_tmp.name) / "budget-policy.toml"
+    _bud_manifest.write_text(_bud_src.replace(
+        _bud_scene_line, "budget = { calls = 1, tokens = 8000 }"), encoding="utf-8")
+    _prev_bud = _os.environ.get("SIH_BUDGET_POLICY")
+    _os.environ["SIH_BUDGET_POLICY"] = str(_bud_manifest)
+    cw.budget_policy.reset_cache()
+    try:
+        _bud_changed = cw.SessionBudget()
+        _bud_changed.spend(1)
+        _bud_ok_changed = (_bud_changed.budget_calls == 1 and _bud_changed.over_line())
+    finally:
+        if _prev_bud is None:
+            _os.environ.pop("SIH_BUDGET_POLICY", None)
+        else:
+            _os.environ["SIH_BUDGET_POLICY"] = _prev_bud
+        cw.budget_policy.reset_cache()
+        _bud_tmp.cleanup()
+    rec("预算册·chat 会话预算缺省读册（[scene.chat.session] 4/8000 同值·第 1 次不越线；"
+        "改册 calls=1 → over_line 时机随变·判据住册不走码）",
+        _bud_ok_default and _bud_ok_changed,
+        f"default={_bud_default.budget_calls}/{_bud_default.budget_tokens} "
+        f"changed={_bud_changed.budget_calls}")
+
     # 假设链接账批：还原全局意图事件账隔离（进程将退，守卫不漏面）
     if _prev_ie_global is None:
         _os.environ.pop("SIH_INTENT_EVENTS", None)

@@ -5,8 +5,9 @@
     头部注释＋`runtime/agents/agents.toml` 兼容别名同批同记），加载器放行 0。
 二 执法面：网关两处短路——token 档（`model_call`）与 calls 档（`invoke`）：
     档值为 0 → 该档不执法；档值为正 → 判定式逐字节不变。
-三 bench 面：册子 `[run].writer_budget_override` 现读——真跑档的内层写作预算
-    掐掉（0 化），外层护栏（`max_tokens`／`max_rounds`）独扛收口；全局数据件
+三 bench 面：册子 `[run]` 现读内层写作预算指针——真跑档的内层写作预算
+    现读法源册 core/law/budget-policy.toml 的 [scene.bench.writer]（calls 0／tokens 0
+    ＝不设），外层护栏（`max_tokens`／`max_rounds`）独扛收口；全局数据件
     （chat/live 装配面）一字不动。
 
 五考题（照施工图）：
@@ -395,7 +396,7 @@ scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "v
 abort_kinds = ["crash", "guardrail", "copy_pollution"]
 skip_terminals = []
 verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]
-writer_budget_override = 0
+writer_budget_pointer = "budget-policy:scene.bench.writer"
 
 [terminals]
 states = { pending = "pending", awaiting_input = "pending_input" }
@@ -437,7 +438,7 @@ TEST_CALC = (
 
 
 def _write_mini_bank(root: Path) -> Path:
-    """探针题库（册子＋题目册＋金标面）——[run] 段带 writer_budget_override = 0。"""
+    """探针题库（册子＋题目册＋金标面）——[run] 段带 writer_budget_pointer（数值住册）。"""
     book_dir = root / "questions"
     book_dir.mkdir(parents=True, exist_ok=True)
     gold_dir = root / "gold" / "mini"
@@ -507,10 +508,15 @@ class BenchInnerBudgetOff(unittest.TestCase):
                                       provider="scripted-writer", **kwargs)
 
     def test_bank_declares_inner_budget_off(self):
-        """册子 [run] 现读：writer_budget_override = 0（内层不设）。"""
-        self.assertEqual(self.bank.run["writer_budget_override"], 0)
+        """册子 [run] 现读：内层写作预算走指针（数值住法源册 core/law/budget-policy.toml）。"""
+        self.assertEqual(self.bank.run["writer_budget_pointer"],
+                         "budget-policy:scene.bench.writer")
         real = bankmod.load_bank(REAL_BANK)
-        self.assertEqual(real.run["writer_budget_override"], 0)
+        self.assertEqual(real.run["writer_budget_pointer"],
+                         "budget-policy:scene.bench.writer")
+        # 数值现读预算册（预算册归一批，2026-11-14）：calls/tokens 双 0＝不设。
+        self.assertEqual(runnermod.writer_budget_override(real),
+                         {"calls": 0, "tokens": 0})
 
     def test_inner_writer_budget_is_zero_in_bench_run(self):
         """真跑档：写作工牌的 budget.tokens 被掐成 0（全局数据件不动）。"""

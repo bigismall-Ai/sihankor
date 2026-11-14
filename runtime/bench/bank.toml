@@ -41,14 +41,14 @@ category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gu
 max_tokens = 1500000
 # 轮数护栏：本次真模型档的模型轮数上限（CLI 旗 --max-rounds 的缺省值）。
 max_rounds = 60
-# 内层写作预算覆盖（2026-11-14，用户裁定：bench 场景内层不设预算）。
-# 0＝不设：真跑档的写作工牌（持写工具的能力面：writer／writer_self／builder）
-# budget.tokens 被掐成 0——**只此一处、只在本档内**，全局能力面件
-# `runtime/agents/capabilities.toml` 一字不动（chat/live 装配面照旧 120 万）。
+# 内层写作预算（预算册归一批，2026-11-14）：**本册不再写数值**——只留指针，
+# 数值住法源册 core/law/budget-policy.toml 的 [scene.bench.writer]（calls 0／tokens 0
+# ＝不设：真跑档的写作工牌内层预算双双掐成 0，**只此一处、只在本档内**；全局能力面件
+# runtime/agents/capabilities.toml 一字不动（chat/live 装配面照旧 120 万）。
 # 收口由外层护栏独扛（上面 max_tokens 150 万字／max_rounds 60 轮）——对齐
 # 2026-11-14「不许无限跑」裁定：内层不设，外层必须设。
-# 缺这键＝不注入（工牌原值照旧，不猜）；写了非负整数以外的值＝拒载（fail-closed）。
-writer_budget_override = 0
+# 缺这键＝不注入（工牌原值照旧，不猜）；指针形不合＝拒载（fail-closed）。
+writer_budget_pointer = "budget-policy:scene.bench.writer"
 # 成绩账一行的字段闭集（现读；行里没有的键记 null，不猜）。
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
