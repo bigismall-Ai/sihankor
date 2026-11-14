@@ -199,11 +199,10 @@ deadline = "码面清理批"
 fact_id = "AGT-14"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "enforced-with-note：现行 gateway._spent_tokens 确为逐条相加（第 8 检合成账本同口径复算真绿）；C1＝法源两处口径并存（context-ledger.md §四输入估算器口径合法）——挂钟候口径批重定性，不谎报全量语义（R2-13）"
+note = "enforced-with-note：gateway._spent_tokens 现为**账面实付逐条相加**（model.responded＋external.called 两型——第 8 检合成账本同口径复算真绿）；C1 已结：口径归属＝实付制（口径批 law/budget-actuals 合并 473192a，用户裁定原话「一本账（实付制，估算只预警不判死）」已裁同意 2026-11-14；估算 model.requested.input_tokens 出判死面只进预警）——R2-13 挂钟已兑、人工重定性已录（R2-12），upgrade_when 钟摘除"
 enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "claim-check", ref = "claim_checks.py:spent_tokens_sums_ledger（第 8 检：合成 mini 账本 subprocess 网关同口径复算＋自报篡改负例）", runned_by = "防漂" }]
 watchers = ["执法登记", "防漂"]
-upgrade_when = "ruling-issued"
 
 [[entry]]
 fact_id = "CTX-01"
