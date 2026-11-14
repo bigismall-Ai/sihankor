@@ -51,7 +51,10 @@ tau_kinds = ["code", "config", "doc", "test"]
 # 未校准 v1——候 20 题读数分布后立卡线（照 runtime/agents/capabilities.toml 的
 # 未校准标注先例）。立线前本段无生效键：mode=observe 不消费任何阈值；语义读数
 # v1 不得触发 hold（未卡线）。
-calibrated = false
+# 键名 bench_calibrated（旧名 calibrated 已根除——它与下面 [chat.thresholds] 的
+# 同名异义撞车：两处一个名、两个意思）。翻旗接线规矩：true 而本闸不消费阈值
+# （mode 仍是只出读数的一档）＝闸拒载 fail-closed——翻旗未接线不许静默。
+bench_calibrated = false
 note = "未校准 v1：候 20 题读数分布后立卡线"
 
 [action]

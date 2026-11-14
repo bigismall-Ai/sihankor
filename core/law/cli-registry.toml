@@ -227,10 +227,18 @@ note = "指针行：主检出未跟踪目录（他窗在制），本 worktree �
 [[cli]]
 name = "bench"
 path = "runtime/bench/cli.py"
-usage = "题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账。"
+usage = "题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。"
 in_gates = false
 scope = "runtime"
-note = "题库批（RUL bench-law，待签）＋语义闸首装批（RUL semantic-gate-law，待签）：runtime 作用域，经 `runtime/bin/sih bench` 调用（本仓壳不转发 runtime 作用域行）；子命令 list／prepare／selfcheck／gate／run／scorecard；gate＝单题过语义闸（结构完备 fail-closed＋本地模型语义读数，判据住 core/law/semantic-gate.toml，闸账 generated/bench/gate.ndjson 独立于成绩账；过＝直通盖章 LLM 暂退）；run 不给 --provider 走干跑档（零模型，输出逐字节不变，不经闸），给了走真模型档（前置过闸：hold＝拒跑如实记；推进到底＋会话持久＋独立判卷＋成绩落账；护栏 --max-tokens／--max-rounds 缺省取册子 [run]）；金标只进判卷面，**绝不喂给引擎**（语义闸也只验金标在场）"
+note = "题库批（RUL bench-law，待签）＋语义闸首装批（RUL semantic-gate-law，待签）＋收场老实账批（RUL bench-law，待签）：runtime 作用域，经 `runtime/bin/sih bench` 调用（本仓壳不转发 runtime 作用域行）；子命令 list／prepare／selfcheck／gate／run／scorecard／report；gate＝单题过语义闸（结构完备 fail-closed＋本地模型语义读数，判据住 core/law/semantic-gate.toml，闸账 generated/bench/gate.ndjson 独立于成绩账；过＝直通盖章 LLM 暂退）；run 不给 --provider 走干跑档（零模型，输出逐字节不变，不经闸），给了走真模型档（前置过闸：hold＝拒跑如实记；推进到底＋会话持久＋独立判卷＋成绩落账；护栏 --max-tokens／--max-rounds 缺省取册子 [run]；终态 ∈ 册子 [run].skip_terminals＝不判卷不吐补丁但仍落成绩行）；report＝日报投影（两本账并排计数，闭集单一事实源＝册子＋法源件现读）；金标只进判卷面，**绝不喂给引擎**（语义闸也只验金标在场）"
+
+[[cli]]
+name = "bench-report"
+path = "runtime/bench/report.py"
+usage = "日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。"
+in_gates = false
+scope = "runtime"
+note = "收场老实账批（RUL bench-law，待签）的新投影件：纯函数、零外部源（只读两本账）、闭集单一事实源（终态与死因闭集现读题库册、闸账字段与出路闭集现读法源件，投影件源码零闭集字面量）；v1 只并排计数，不做两账 join 不做跨账聚合；子命令面见 bench 行"
 
 [[cli]]
 name = "intent-chain"

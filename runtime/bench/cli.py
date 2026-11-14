@@ -1,4 +1,4 @@
-"""题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／成绩账。
+"""题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／成绩账／日报。
 
 用法：
     sih bench list                      题库总览：题数／出处／类别／环境态
@@ -8,6 +8,7 @@
     sih bench run <id>                  干跑档（不调模型）：管线接到「模型缺席如实回退」即算通
     sih bench run <id> --provider X     真模型档：前置过闸（hold＝拒跑），过＝真跑（推进到底＋独立判卷＋成绩落账）
     sih bench scorecard [--replay]      成绩账（append-only；重放算分）
+    sih bench report [--root <账目录>]  日报投影：两本账并排计数（当天真正跑了什么）
 
 末行输出单行 JSON（tool/status/detail/forms_pending）。退出码：0＝ok；1＝红；2＝用法错。
 """
@@ -63,6 +64,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sc = sub.add_parser("scorecard", help="成绩账：重放算分")
     sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
+
+    sr2 = sub.add_parser("report", help="日报投影：两本账并排计数（当天真正跑了什么）")
+    sr2.add_argument("--root", default="",
+                     help="账目录（缺省仓根相对 generated/bench/）")
     return parser
 
 
@@ -214,13 +219,36 @@ def _cmd_run_real(bank, args, out) -> int:
 
 
 def _cmd_scorecard(args, out) -> int:
-    result = runnermod.replay_score(None)
+    bank = bankmod.load_bank(Path(args.bank))
+    result = runnermod.replay_score(None, bank)
     out(f"成绩账：{result['total']} 条｜过 {result['passed']}｜红 {result['failed']}"
         f"｜中止 {result.get('aborted', 0)}｜拒 {result.get('rejected', 0)}"
         f"｜得分 {result['score']:.4f}｜tokens {result['tokens']}"
         f"（入 {result.get('tokens_in', 0)}／出 {result.get('tokens_out', 0)}）")
+    for spec in bankmod.count_axes(bank):
+        name = bankmod.AXIS_OUTPUT_KEYS.get(str(spec["axis"]), str(spec["axis"]))
+        for key, count in (result.get(name) or {}).items():
+            out(f"  {name}[{key}]：{count}")
     for qid, entry in sorted(result["by_question"].items()):
         out(f"  {qid:<44} {entry['passed']}/{entry['total']}")
+    _emit(out, "ok", result)
+    return 0
+
+
+def _cmd_report(args, out) -> int:
+    """日报投影：两本账（成绩账＋闸账）并排计数——当天真正跑了什么。
+
+    纯投影：只读两本账，零外部源；闭集现读册子与法源件（投影件零字面量）。
+    """
+    from bench import report as reportmod
+    try:
+        result = reportmod.build_report(Path(args.root) if args.root else None)
+    except Exception as exc:                          # noqa: BLE001——红要说清
+        out(f"出错：{type(exc).__name__}: {exc}")
+        _emit(out, "reject", {"error": f"{type(exc).__name__}: {exc}"})
+        return 2
+    for line in reportmod.render_text(result):
+        out(line)
     _emit(out, "ok", result)
     return 0
 
@@ -232,6 +260,7 @@ HANDLERS = {
     "gate": _cmd_gate,
     "run": _cmd_run,
     "scorecard": _cmd_scorecard,
+    "report": _cmd_report,
 }
 
 

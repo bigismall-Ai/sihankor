@@ -51,7 +51,26 @@ max_rounds = 60
 writer_budget_override = 0
 # 成绩账一行的字段闭集（现读；行里没有的键记 null，不猜）。
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
-                    "verdict", "source", "wall_seconds", "session_id", "diff", "reason"]
+                    "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
+                    "abort_kind", "ts"]
+# 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
+# pass／fail 行的 abort_kind 恒 null）。四源落 kind：create 阶段异常／advance 阶段
+# 异常→crash；护栏越线→guardrail；判卷副本污染→copy_pollution。
+abort_kinds = ["crash", "guardrail", "copy_pollution"]
+# 前置闸终态闭集（现读；终态 ∈ 本表＝不判卷不吐补丁，但仍落成绩行——该单真烧了
+# token，保守如实计入分母）。空表＝闸关（如实，不猜）。
+skip_terminals = ["pending", "awaiting_input"]
+# 成绩行终态闭集（现读；行级 verdict 值越闭集＝拒载）。后两值＝前置闸新落行的终态名
+# （本批裁定扩位）——终态闭集与 [terminals] 段同源。
+verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]
+
+# ── 终态名 ↔ 引擎状态键（现读；跑批器零终态字面量）────────────────────
+# 终态名住 [run].skip_terminals／[run].verdicts；本段只补「哪个状态键对应哪个
+# 终态名」这一条映射（终态名是判据侧的字面量，引擎侧的状态键是机制侧的名字）。
+# 跑批器据此判「这单停在哪」并把终态名落进成绩行——终态名住册子，码里零字面量
+# （终态闭集与本段对不上＝装载即拒，不猜）。
+[terminals]
+states = { pending = "pending", awaiting_input = "pending_input" }
 
 # ── 选题主规则（建设器现读；改规则＝改本件）────────────────────────────
 [selection]

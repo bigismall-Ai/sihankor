@@ -150,6 +150,21 @@ def load_policy(path: Path | None = None) -> dict:
     if not isinstance(semantic.get("thresholds"), dict):
         raise GatePolicyError("政策件缺 [semantic.thresholds] 段（阈值留位段须在——"
                               "未校准 v1 标注住此）")
+    thresholds = semantic["thresholds"]
+    # 校准开关接闸（立线批前的捎带件）：旧名 calibrated 已根除——它与
+    # [chat.thresholds] 的同名异义撞车（两处一个名、两个意思）。段内出现旧名
+    # ＝拒载（防新旧并存）；新名 bench_calibrated 翻旗而本闸仍不消费阈值
+    # （mode 在只读数的一档）＝拒载——翻旗未接线不许静默。
+    if "calibrated" in thresholds:
+        raise GatePolicyError("政策件 [semantic.thresholds].calibrated 是旧名（已根除）"
+                              "——新名 bench_calibrated（根除与 [chat.thresholds] 的同名异义）")
+    bench_calibrated = thresholds.get("bench_calibrated", False)
+    if not isinstance(bench_calibrated, bool):
+        raise GatePolicyError("政策件 [semantic.thresholds].bench_calibrated 必须是真布尔")
+    if bench_calibrated and mode in KNOWN_MODES:
+        raise GatePolicyError(
+            f"翻旗未接线：{mode} 不消费阈值"
+            "（[semantic.thresholds].bench_calibrated=true 而本闸仍只出读数）")
     params = {key: _require_pos_int(semantic, key, "semantic")
               for key in ("tower_head_chars", "fill_input_chars", "fill_max_tokens")}
 
@@ -204,10 +219,22 @@ def load_policy(path: Path | None = None) -> dict:
 
     return {"structure": {"items": items},
             "semantic": {"mode": mode, "readings": readings,
-                         "tau_kinds": [str(k) for k in tau_kinds], **params},
+                         "tau_kinds": [str(k) for k in tau_kinds],
+                         "bench_calibrated": bench_calibrated, **params},
             "action": {"names": names},
             "bridge": dict(bridge),
             "ledger": {"fields": fields}}
+
+
+def ledger_profile(policy: dict) -> dict:
+    """闸账的现读档案：字段闭集、出路闭集、出路列名。
+
+    给日报投影件用——**段名与闭集名都住在闸体**，投影件源码里零闭集字面量
+    （闭集单一事实源：政策件现读，投影件只读不算）。
+    """
+    return {"fields": list(policy["ledger"]["fields"]),
+            "outs": list(policy["action"]["names"]),
+            "out_column": "action"}
 
 
 def default_bridges(policy: dict) -> bridges_mod.BridgeSet:

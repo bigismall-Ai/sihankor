@@ -114,7 +114,13 @@ category_map = { bugfix_nodes = "bugfix_nodes" }
 [run]
 max_tokens = 1500000
 max_rounds = 60
-scorecard_fields = ["question", "round", "tokens", "verdict"]
+scorecard_fields = ["question", "round", "tokens", "verdict", "abort_kind", "ts"]
+abort_kinds = ["crash", "guardrail", "copy_pollution"]
+skip_terminals = ["pending", "awaiting_input"]
+verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]
+
+[terminals]
+states = { pending = "pending", awaiting_input = "pending_input" }
 
 [[question]]
 id = "probe/one"

@@ -13,8 +13,9 @@ runtime/tests/test_bench_bank.py 的「金标隔离」组逐题 grep 这条纪�
     「干跑档逐字节不变」组拿现行输出当基线钉着）。
   * **真模型档**（`run --provider X`）：真跑——推进到底、会话持久、独立判卷、
     成绩落账。四件各自的责任：
-      ① 推进到底：create 后循环 advance 到终态，复用引擎既有的 pending／
-         awaiting_input 语义（会话自己会停在「提交须人签」的 pending 上）；
+      ① 推进到底：create 后循环 advance 到终态，复用引擎既有的两种停法（等审批／
+         等回话——会话自己会停在「提交须人签」上；终态名现读册子 [terminals]，
+         码里零终态字面量）；
          硬护栏（册子 [run].max_rounds／max_tokens）越线即中止，并如实落行
          `verdict=aborted`——不假装跑完了。
       ② 会话持久化：会话目录落 SIH_BENCH_ROOT（缺省 generated/bench/sessions/），
@@ -41,6 +42,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
@@ -52,6 +54,7 @@ from sihruntime import workorder as womod          # noqa: E402
 from sihruntime.engine import Engine, fold         # noqa: E402
 from sihruntime.providers import ProviderError      # noqa: E402
 
+from . import bank as bankmod                        # noqa: E402
 from . import judge as judgemod                     # noqa: E402
 
 #: 生成物根（下载缓存与靶场都落这儿；不入 git）。
@@ -102,6 +105,9 @@ def scorecard_path(root: Path | None = None) -> Path:
 
 #: 真模型档的护栏键（册子 [run]）：越线即中止的那两条线。
 GUARD_KEYS = ("max_tokens", "max_rounds")
+
+#: 空值桶名（可空列的缺值单列一桶——存量行缺键按 null 记，不猜）。
+NULL_BUCKET = bankmod.NULL_BUCKET
 
 #: bench 场景的「写作工牌」判据：持写工具的能力面（writer／writer_self／builder）。
 #: 内层写作预算掐的是这些——交付型跑题场景（recreate 计划）用的是 builder 那张牌
@@ -160,6 +166,49 @@ def scorecard_fields(bank) -> tuple[str, ...]:
     if not isinstance(fields, list) or not fields:
         raise bankmod.BankError("册子 [run].scorecard_fields 缺（成绩账字段闭集须现读）")
     return tuple(str(name) for name in fields)
+
+
+def skip_terminals(bank) -> tuple[str, ...]:
+    """前置闸的终态闭集（现读册子 [run].skip_terminals；空表＝闸关，如实不猜）。"""
+    run = dict(getattr(bank, "run", None) or {})
+    return tuple(str(name) for name in (run.get("skip_terminals") or []))
+
+
+def _now_ts() -> str:
+    """成绩行的时戳（本地时区，秒级——与闸账同一形，日报面按它分桶）。"""
+    return datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def _wait_terminal(st: dict, states: dict) -> str:
+    """这单停在哪（终态名现读册子 [terminals].states；码里零终态字面量）。
+
+    states＝{终态名: 引擎侧状态键}；引擎哪一项在等，就报哪一项的终态名。
+    """
+    for name, key in (states or {}).items():
+        if st.get(key):
+            return str(name)
+    return ""
+
+
+def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: int,
+               verdict: str, sid: str, diff: str, reason: str,
+               abort_kind: str | None, wall: float) -> dict:
+    """成绩账一行（字段闭集现读册子；行里没有的键记 null，不猜）。"""
+    return {
+        "question": qid,
+        "round": rounds,
+        "tokens": tokens_in + tokens_out,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "verdict": verdict,
+        "source": question.origin,
+        "wall_seconds": wall,
+        "session_id": sid,
+        "diff": diff,
+        "reason": reason,
+        "abort_kind": abort_kind,
+        "ts": _now_ts(),
+    }
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -900,8 +949,11 @@ def run_dry(bank, qid: str, *, provider: str = "") -> dict:
                         "workorder": envelope, "accept_cmds": material["accept_cmds"],
                         "workorder_valid": _workorder_valid(envelope)}
             except Exception as exc:                  # noqa: BLE001——如实记，不糊
+                # create 阶段崩了＝坏收场：死因 crash（死因分家记账——干跑档不落
+                # 成绩行，只在回执里说清崩在哪）。
                 return {"id": qid, "status": "rejected",
                         "reason": f"{type(exc).__name__}: {exc}",
+                        "verdict": "rejected", "abort_kind": "crash",
                         "model_calls": 0, "tokens": 0, "task_class": task_class,
                         "workorder": envelope}
             # 再走一步：此时要模型了——缺席即如实回退（不硬凑）
@@ -1012,37 +1064,39 @@ def _judge_reason(out: dict) -> str:
 
 
 def _judge_model_patch(question, target: Path, patch_text: str,
-                       patch_error: str) -> tuple[str, str, dict]:
+                       patch_error: str) -> tuple[str, str, dict, str | None]:
     """独立判卷：在**靶场的干净副本**上贴模型的补丁，跑本题判据。
 
     不信会话内部 verify——会话说「测试过了」不算数，判卷器自己在干净副本上
     跑一遍 fail_to_pass 节点（命令形题目跑验收命令）。
-    返回 (verdict, reason, 判卷明细)。
+    返回 (verdict, reason, 判卷明细, 死因)。
 
-    verdict 三态：pass／fail（题没做对）／rejected（副本污染，判不了）。
+    verdict 三态：pass／fail（题没做对）／rejected（副本污染，判不了）；
+    死因：判不了的那一种＝copy_pollution（值住册子 [run].abort_kinds），其余 null。
     """
     repo = target / "repo"
     if patch_error:
-        return "fail", f"补丁抽不出：{patch_error}", {}
+        return "fail", f"补丁抽不出：{patch_error}", {}, None
     if not patch_text.strip():
-        return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}
+        return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}, None
     dirty = _git_porcelain(repo)
     if dirty:
         first = dirty.splitlines()[0][:120]
-        return "rejected", f"判卷副本污染：靶场工作树不干净（{first}）", {}
+        return ("rejected", f"判卷副本污染：靶场工作树不干净（{first}）", {},
+                "copy_pollution")
     venv_python = _venv_python(target / "venv")
     python = str(venv_python) if venv_python.is_file() else sys.executable
     with tempfile.TemporaryDirectory(prefix="bench-judge-") as td:
         work = Path(td) / "judge"
         _copy_repo(repo, work)
         if _git_porcelain(work):
-            return "rejected", "判卷副本污染：副本工作树不干净", {}
+            return "rejected", "判卷副本污染：副本工作树不干净", {}, "copy_pollution"
         applied = judgemod.apply_patch(work, patch_text)
         if not applied["applied"]:
-            return "fail", f"补丁打不上：{applied['error']}", {}
+            return "fail", f"补丁打不上：{applied['error']}", {}, None
         out = judgemod.judge(question, work, python=python)
     verdict = "pass" if str(out.get("verdict")) == "pass" else "fail"
-    return verdict, _judge_reason(out), out
+    return verdict, _judge_reason(out), out, None
 
 
 def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
@@ -1095,7 +1149,7 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                "diff_bytes": extra.pop("diff_bytes", 0),
                "judged": extra.pop("judged", {}),
                "verdict": extra.pop("verdict", ""),
-               "scorecard": extra.pop("scorecard", replay_score(None))}
+               "scorecard": extra.pop("scorecard", replay_score(None, bank))}
         row.update(extra)
         return row
 
@@ -1136,10 +1190,20 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
             # 模型端口缺席：如实回退（不硬凑、不冒充过），零 token，也不落成绩行。
             return _wrap("model_absent", f"模型缺席：{exc}")
         except Exception as exc:                      # noqa: BLE001——如实记，不糊
-            return _wrap("rejected", f"{type(exc).__name__}: {exc}")
+            # create 阶段崩了＝坏收场：死因 crash（死因分家记账——崩了就落一行，
+            # 不许悄悄消失；abort_kind 值住册子 [run].abort_kinds）。
+            reason = f"{type(exc).__name__}: {exc}"
+            row = _score_row(qid=qid, question=question, rounds=0, tokens_in=0,
+                             tokens_out=0, verdict="rejected", sid="", diff="",
+                             reason=reason, abort_kind="crash",
+                             wall=round(time.monotonic() - started, 3))
+            append_score(None, row, fields=scorecard_fields(bank))
+            return _wrap("rejected", reason, verdict="rejected", abort_kind="crash",
+                         scorecard=replay_score(None, bank))
 
-        # ① 推进到底：循环 advance，停在终态（done／pending／awaiting_input）。
+        # ① 推进到底：循环 advance，停在终态（终态名现读册子 [terminals].states）。
         aborted = ""
+        abort_kind = ""
         absent = ""
         iterations = 0
         while True:
@@ -1151,6 +1215,7 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                 break
             except Exception as exc:                  # noqa: BLE001
                 aborted = f"{type(exc).__name__}: {exc}"
+                abort_kind = "crash"                 # 推进阶段崩了＝死因 crash
                 break
             iterations += 1
             calls, tokens_in, tokens_out = _session_usage_split(eng.session(sid).dir)
@@ -1159,22 +1224,23 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                 terminal = ("completed" if str(st.get("done")) == "completed"
                             else "failed")
                 break
-            if st.get("pending"):
-                terminal = "pending"                 # 既有语义：等审批（如提交须人签）
-                break
-            if st.get("pending_input"):
-                terminal = "awaiting_input"          # 既有语义：等回话
+            wait = _wait_terminal(st, getattr(bank, "terminals", None) or {})
+            if wait:
+                terminal = wait                      # 终态名现读册子（码里零字面量）
                 break
             # 硬护栏：越线即中止（如实落行 aborted，不假装跑完了）。
             if rounds > limit_rounds:
                 aborted = f"护栏越线：模型轮数 {rounds} > {limit_rounds}"
+                abort_kind = "guardrail"
                 break
             if tokens_in + tokens_out > limit_tokens:
                 aborted = (f"护栏越线：token 合计 {tokens_in + tokens_out} "
                            f"> {limit_tokens}")
+                abort_kind = "guardrail"
                 break
             if iterations > limit_rounds:
                 aborted = f"护栏越线：推进轮次 {iterations} > {limit_rounds}"
+                abort_kind = "guardrail"
                 break
 
     session = eng.session(sid)
@@ -1188,6 +1254,26 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                      session_dir=session_dir, rounds=rounds, model_calls=calls,
                      tokens=tokens_in + tokens_out, tokens_in=tokens_in,
                      tokens_out=tokens_out)
+
+    # ② 前置闸（判卷之前）：终态 ∈ [run].skip_terminals 的会话——**不抽补丁、不写
+    # patches/、不判卷**（这单没交卷，判了也是判空气），但**仍落成绩行**：终态名
+    # 当 verdict、死因 null、diff 空，reason 说清为什么不判。该单真烧了 token——
+    # 保守如实（计入分母，见 replay 口径）。
+    skip_names = skip_terminals(bank)
+    if terminal and terminal in skip_names:
+        wall = round(time.monotonic() - started, 3)
+        reason = f"前置闸：终态 {terminal}，不判卷不吐 diff"
+        row = _score_row(qid=qid, question=question, rounds=rounds,
+                         tokens_in=tokens_in, tokens_out=tokens_out,
+                         verdict=terminal, sid=sid, diff="", reason=reason,
+                         abort_kind=None, wall=wall)
+        append_score(None, row, fields=scorecard_fields(bank))
+        return _wrap("skipped", reason, terminal=terminal, session=sid,
+                     session_dir=session_dir, rounds=rounds, model_calls=calls,
+                     tokens=tokens_in + tokens_out, tokens_in=tokens_in,
+                     tokens_out=tokens_out, wall_seconds=wall, diff="",
+                     diff_bytes=0, judged={}, verdict=terminal,
+                     abort_kind=None, scorecard=replay_score(None, bank))
 
     # ③ 补丁抽出：会话工作区 → generated/bench/patches/<id>.diff
     patch_text, patch_error = _session_patch(session.work, base_commit)
@@ -1204,38 +1290,32 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     verdict = ""
     reason = ""
     judged: dict = {}
+    kind: str | None = abort_kind or None
     status = "completed"
     if aborted:
         status = "aborted"
         verdict = "aborted"
         reason = aborted
     else:
-        verdict, reason, judged = _judge_model_patch(question, target, patch_text,
-                                                      patch_error)
+        verdict, reason, judged, judge_kind = _judge_model_patch(question, target,
+                                                                patch_text, patch_error)
+        if judge_kind:
+            kind = judge_kind
         if verdict == "rejected":
             status = "rejected"
 
     wall = round(time.monotonic() - started, 3)
-    row = {
-        "question": qid,
-        "round": rounds,
-        "tokens": tokens_in + tokens_out,
-        "tokens_in": tokens_in,
-        "tokens_out": tokens_out,
-        "verdict": verdict,
-        "source": question.origin,
-        "wall_seconds": wall,
-        "session_id": sid,
-        "diff": diff_path,
-        "reason": reason,
-    }
+    row = _score_row(qid=qid, question=question, rounds=rounds,
+                     tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
+                     sid=sid, diff=diff_path, reason=reason, abort_kind=kind,
+                     wall=wall)
     append_score(None, row, fields=scorecard_fields(bank))
     return _wrap(status, reason, terminal=terminal, session=sid,
                  session_dir=session_dir, rounds=rounds, model_calls=calls,
                  tokens=tokens_in + tokens_out, tokens_in=tokens_in,
                  tokens_out=tokens_out, wall_seconds=wall, diff=diff_path,
                  diff_bytes=diff_bytes, judged=judged, verdict=verdict,
-                 scorecard=replay_score(None))
+                 abort_kind=kind, scorecard=replay_score(None, bank))
 
 
 def _workorder_valid(envelope: dict | None) -> bool:
@@ -1280,11 +1360,7 @@ def _session_usage(sessions_root: Path) -> tuple[int, int]:
 #: 跑批面一律现读册子 [run].scorecard_fields——两份须一致，有测试钉着）。
 SCORECARD_FIELDS = ("question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff",
-                    "reason")
-
-#: 成绩行的 verdict 四态（现读册子之外的口径常量——计数口径，不猜）：
-#: pass＝过／fail＝题没做对／aborted＝护栏越线中止／rejected＝判不了（副本污染）。
-SCORECARD_VERDICTS = ("pass", "fail", "aborted", "rejected")
+                    "reason", "abort_kind", "ts")
 
 
 def append_score(root: Path | None, row: dict,
@@ -1299,26 +1375,42 @@ def append_score(root: Path | None, row: dict,
     return path
 
 
-def replay_score(root: Path | None) -> dict:
+def _default_bank():
+    """缺省题库册（现读；装载即验——册子坏了就红，不拿兜底闭集冒充）。"""
+    return bankmod.load_bank(bankmod.DEFAULT_BANK)
+
+
+def replay_score(root: Path | None = None, bank=None) -> dict:
     """重放成绩账算分（与原分一致＝账可重放）。
 
-    口径：得分＝过数／总行数。**中止（aborted）与拒判（rejected）也进分母**——
-    没过的单就是没过；但两类单列出来，不混进「红」里（旧行没有这些键就按 0 记）。
+    口径：得分＝过数／总行数。**中止、拒判与停等终态也进分母**——没过的单就是
+    没过的；但各类单列出来，不混进「红」里。终态闭集现读册子 [run].verdicts
+    （码里零终态字面量——死常量已拔），新终态单列一桶。行级值越闭集＝拒载
+    （装载面验，账不认野值）。
     """
+    bank = bank if bank is not None else _default_bank()
     path = scorecard_path(root)
-    if not path.is_file():
-        return {"total": 0, "passed": 0, "failed": 0, "aborted": 0, "rejected": 0,
-                "score": 0.0, "tokens": 0, "tokens_in": 0, "tokens_out": 0,
-                "by_question": {}, "rows": []}
-    rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        rows.append(json.loads(line))
-    passed = sum(1 for r in rows if str(r.get("verdict")) == "pass")
-    failed = sum(1 for r in rows if str(r.get("verdict")) == "fail")
-    aborted = sum(1 for r in rows if str(r.get("verdict")) == "aborted")
-    rejected = sum(1 for r in rows if str(r.get("verdict")) == "rejected")
+    rows = bankmod.load_rows(bank, path)
+    verdicts = [str(v) for v in (bank.run.get("verdicts") or [])]
+    counts = {value: 0 for value in verdicts}
+    for row in rows:
+        value = str(row.get("verdict"))
+        counts[value] = counts.get(value, 0) + 1
+    # 闭集轴（终态与死因）：轴名与闭集值现读册子，码里零闭集字面量——可空列的
+    # 缺值单列 null 桶（存量行缺键按 null 记，不猜）。
+    by_axis: dict[str, dict] = {}
+    for spec in bankmod.count_axes(bank):
+        bucket = {str(value): 0 for value in spec["values"]}
+        if spec["nullable"]:
+            bucket[NULL_BUCKET] = 0
+        for row in rows:
+            value = row.get(spec["column"])
+            key = NULL_BUCKET if value is None else str(value)
+            bucket[key] = bucket.get(key, 0) + 1
+        by_axis[bankmod.AXIS_OUTPUT_KEYS.get(str(spec["axis"]), str(spec["axis"]))] = bucket
+    roles = bankmod.VERDICT_BUCKET_ROLES
+    passed = sum(c for v, c in counts.items() if roles.get(v) == "passed")
+    failed = sum(c for v, c in counts.items() if roles.get(v) == "failed")
     tokens = sum(int(r.get("tokens") or 0) for r in rows)
     tokens_in = sum(int(r.get("tokens_in") or 0) for r in rows)
     tokens_out = sum(int(r.get("tokens_out") or 0) for r in rows)
@@ -1328,11 +1420,15 @@ def replay_score(root: Path | None) -> dict:
         entry = by_question.setdefault(qid, {"total": 0, "passed": 0, "tokens": 0})
         entry["total"] += 1
         entry["tokens"] += int(row.get("tokens") or 0)
-        if str(row.get("verdict")) == "pass":
+        if roles.get(str(row.get("verdict"))) == "passed":
             entry["passed"] += 1
     total = len(rows)
-    return {"total": total, "passed": passed, "failed": failed,
-            "aborted": aborted, "rejected": rejected,
-            "score": (passed / total) if total else 0.0, "tokens": tokens,
-            "tokens_in": tokens_in, "tokens_out": tokens_out,
-            "by_question": by_question, "rows": rows}
+    out = {"total": total, "passed": passed, "failed": failed,
+           "score": (passed / total) if total else 0.0, "tokens": tokens,
+           "tokens_in": tokens_in, "tokens_out": tokens_out,
+           "by_question": by_question, "rows": rows}
+    out.update(by_axis)
+    # 闭集里每一态单列一桶（桶名现读；前两态沿用旧键名，其余用终态原名）。
+    for value, count in counts.items():
+        out[roles.get(value, value)] = count
+    return out

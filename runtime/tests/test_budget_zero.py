@@ -388,8 +388,14 @@ category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gu
 [run]
 max_tokens = 1500000
 max_rounds = 60
-scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason"]
+scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]
+abort_kinds = ["crash", "guardrail", "copy_pollution"]
+skip_terminals = []
+verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]
 writer_budget_override = 0
+
+[terminals]
+states = { pending = "pending", awaiting_input = "pending_input" }
 """
 
 MINI_QUESTION = """\

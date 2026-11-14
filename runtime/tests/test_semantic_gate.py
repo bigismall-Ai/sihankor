@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -72,7 +73,13 @@ category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gu
 [run]
 max_tokens = 1500000
 max_rounds = 60
-scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason"]
+scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]
+abort_kinds = ["crash", "guardrail", "copy_pollution"]
+skip_terminals = ["pending", "awaiting_input"]
+verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]
+
+[terminals]
+states = { pending = "pending", awaiting_input = "pending_input" }
 """
 
 
@@ -648,6 +655,84 @@ class GateCli(GateBase):
         reg = (REPO / "core" / "law" / "cli-registry.toml").read_text(encoding="utf-8")
         self.assertIn('name = "bench"', reg)
         self.assertIn("gate", reg, "注册表 bench 行须提 gate 子命令（裁定口径）")
+
+
+# ══════════════════════════════════════════════════════════════════════
+# ⑧ 校准开关接闸（立线批前的捎带件）：旧名拒载／翻旗未接线拒载／没翻旗照旧
+# ══════════════════════════════════════════════════════════════════════
+
+class CalibrationSwitchWiring(unittest.TestCase):
+    """⑧ [semantic.thresholds] 校准开关：旧名根除、翻旗未接线拒载、没翻旗照旧。
+
+    纪律：段内出现旧名 calibrated＝拒载（防新旧并存）；新名 bench_calibrated 翻旗
+    而本闸仍不消费阈值（mode 在只出读数的一档）＝拒载——翻旗未接线不许静默；
+    没翻旗（false／键缺）＝现行行为逐字节不变。
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="bench-gate-calib-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.base = LAW_PATH.read_text(encoding="utf-8")
+
+    def _split(self, text: str) -> tuple[str, str, str]:
+        """切出「[chat.thresholds] 段之前／段头／之后」三段。
+
+        按**段头行**切（不许按正文里提到段名的注释切——法源件的注释里也写着
+        段名，按字面切会把 [semantic.thresholds] 的键切到后半段去）。
+        改校准键名只许动 bench 腿那一处——[chat.thresholds] 的同名键同名异义，
+        不在本批范围（不许连坐）。
+        """
+        match = re.search(r"^\[chat\.thresholds\].*$", text, flags=re.M)
+        if not match:
+            return text, "", ""
+        cut = match.end()
+        if cut < len(text) and text[cut] == "\n":
+            cut += 1
+        return text[:match.start()], text[match.start():cut], text[cut:]
+
+    def _write(self, head: str, sep: str, tail: str) -> Path:
+        path = self.tmp / "semantic-gate.toml"
+        path.write_text(head + sep + tail, encoding="utf-8")
+        return path
+
+    def _refuse(self, path: Path) -> str:
+        from bench import semantic_gate as semgate
+        with self.assertRaises(semgate.GatePolicyError) as ctx:
+            semgate.load_policy(path)
+        return str(ctx.exception)
+
+    def test_old_key_name_in_semantic_thresholds_refuses(self):
+        """旧名 calibrated 出现在 [semantic.thresholds] 段＝拒载（防新旧并存）。"""
+        head, sep, tail = self._split(self.base)
+        head = re.sub(r"^(bench_)?calibrated\s*=.*$", "calibrated = false", head,
+                      count=1, flags=re.M)
+        msg = self._refuse(self._write(head, sep, tail))
+        self.assertIn("calibrated", msg)
+
+    def test_flag_true_without_wired_threshold_refuses(self):
+        """翻旗而本闸不消费阈值＝拒载（翻旗未接线不许静默）。"""
+        head, sep, tail = self._split(self.base)
+        head = re.sub(r"^(bench_)?calibrated\s*=.*$", "bench_calibrated = true", head,
+                      count=1, flags=re.M)
+        msg = self._refuse(self._write(head, sep, tail))
+        self.assertIn("翻旗", msg)
+        self.assertIn("observe", msg)
+
+    def test_missing_flag_loads_exactly_like_false(self):
+        """没翻旗（键缺）＝现行行为逐字节不变（与 false 那份逐字同）。"""
+        from bench import semantic_gate as semgate
+        head, sep, tail = self._split(self.base)
+        head = re.sub(r"^(bench_)?calibrated\s*=.*\n", "", head, count=1, flags=re.M)
+        without = semgate.load_policy(self._write(head, sep, tail))
+        false_flag = semgate.load_policy(LAW_PATH)
+        self.assertEqual(without, false_flag)
+
+    def test_false_flag_keeps_pass_through_closure(self):
+        """没翻旗（false）＝闸照旧直通：出路闭集与读数模式一字不动。"""
+        from bench import semantic_gate as semgate
+        policy = semgate.load_policy(LAW_PATH)
+        self.assertEqual(policy["action"]["names"], list(semgate.KNOWN_ACTIONS))
+        self.assertEqual(policy["semantic"]["mode"], semgate.KNOWN_MODES[0])
 
 
 if __name__ == "__main__":

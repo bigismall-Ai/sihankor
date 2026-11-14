@@ -83,7 +83,17 @@ category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gu
 [run]
 max_tokens = 1500000
 max_rounds = 60
-scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason"]
+scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]
+abort_kinds = ["crash", "guardrail", "copy_pollution"]
+# 前置闸**关**着（skip_terminals 空表＝闸关，如实不猜）：本件考的是四件管线
+# 本身（推进到底／会话持久／独立判卷／成绩落账），夹具会话收在「等人签」上——
+# 闸开着的话这单按新口径不计分不判卷（那正是收场老实账批的考题，见
+# tests/test_scorecard_stop_kind.py）。
+skip_terminals = []
+verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]
+
+[terminals]
+states = { pending = "pending", awaiting_input = "pending_input" }
 """
 
 MINI_QUESTION = """\

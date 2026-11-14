@@ -20,6 +20,7 @@
 """
 from __future__ import annotations
 
+import json
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,6 +33,28 @@ QUESTION_FIELDS = ("id", "source", "category", "judge", "env", "enabled")
 
 #: 册子 [run] 段的必带键（真模型档：硬护栏 ＋ 成绩账字段闭集）。
 RUN_FIELDS = ("max_tokens", "max_rounds", "scorecard_fields")
+
+#: 册子 [run] 段的三闭集（现读；**值**全在册子里，码里零闭集字面量）：
+#:   verdicts     —— 成绩行的终态闭集（行级值越闭集＝拒载）；
+#:   abort_kinds  —— 坏收场的死因闭集（行级值越闭集＝拒载；null 不是坏收场）；
+#:   skip_terminals—— 前置闸的终态闭集（空表＝闸关，如实不猜）。
+RUN_CLOSED_SETS = ("verdicts", "abort_kinds", "skip_terminals")
+
+#: 成绩账的计数轴（轴名 → 列名 → 该列可否为 null）：轴名与闭集值现读册子 [run]；
+#: 列名住本表（同 QUESTION_FIELDS 例：列名闭集在码里、判据在册子里）。
+SCORECARD_COUNT_AXES = (("verdicts", "verdict", False),
+                         ("abort_kinds", "abort_kind", True))
+
+#: 计数轴 → 重放口径的输出键（终态轴出 counts、死因轴出 causes；桶名在码里，
+#: 桶里的值现读册子）。
+AXIS_OUTPUT_KEYS = {"verdicts": "counts", "abort_kinds": "causes"}
+
+#: 终态值 → 重放口径的桶名（前两态沿用旧键名；其余按闭集原名单列——终态值现读册子，
+#: 本表只认「哪一态算过、哪一态算红」这两个角色，不复写终态闭集）。
+VERDICT_BUCKET_ROLES = {"pass": "passed", "fail": "failed"}
+
+#: 空值桶名（可空列的缺值单列一桶——存量行缺键按 null 记，不猜）。
+NULL_BUCKET = "null"
 
 
 class BankError(Exception):
@@ -78,8 +101,10 @@ class Bank:
     schema: dict
     questions: list[Question]
     selection: dict = field(default_factory=dict)
-    #: 真模型档的册子段 [run]（护栏 ＋ 成绩账字段闭集；装载即验，缺一即拒载）。
+    #: 真模型档的册子段 [run]（护栏 ＋ 成绩账字段闭集 ＋ 三闭集；装载即验，缺一即拒载）。
     run: dict = field(default_factory=dict)
+    #: 终态名 → 引擎侧状态键（册子 [terminals] 段；跑批器零终态字面量）。
+    terminals: dict = field(default_factory=dict)
 
     def question(self, qid: str) -> Question:
         for q in self.questions:
@@ -144,6 +169,32 @@ def _load_run(raw) -> dict:
             raise BankError("册子 [run].scorecard_fields 有空条目（字段闭集不许有空名）")
         names.append(text)
     out["scorecard_fields"] = names
+    # 三闭集（现读；值在册子里，码里零闭集字面量）：
+    #   verdicts／abort_kinds 空表＝拒载（闭集不许空）；skip_terminals 空表＝闸关
+    #   （如实，不猜——没有终态可跳，前置闸就是关着的）。
+    for key in RUN_CLOSED_SETS:
+        values = raw.get(key)
+        if values is None:
+            values = []
+        if not isinstance(values, list):
+            raise BankError(f"册子 [run].{key} 缺或不是数组（闭集须现读）")
+        closed: list[str] = []
+        for value in values:
+            text = str(value or "").strip()
+            if not text:
+                raise BankError(f"册子 [run].{key} 有空条目（闭集不许有空名）")
+            closed.append(text)
+        if not closed and key != "skip_terminals":
+            raise BankError(f"册子 [run].{key} 空表＝拒载（闭集不许空）")
+        out[key] = closed
+    # 计数轴用的列必须在成绩账字段闭集里（缺列＝轴算不了，拒载不猜）。
+    for axis, column, _nullable in SCORECARD_COUNT_AXES:
+        if column not in names:
+            raise BankError(f"册子 [run].scorecard_fields 缺列 {column!r}"
+                            f"（计数轴 {axis} 要用）")
+    # 前置闸的终态名与成绩行可记的终态闭集是两处口径：册子改了闭集就改了行为
+    # （改判据＝改册子），两处对不上时**不在装载面猜**——真跑到那一步时，行级
+    # 校验会按当时的闭集如实判（越闭集即拒载）。
     # 内层写作预算覆盖（可选键）：0＝不设（外层护栏独扛收口）；缺键＝不注入。
     # 坏形即拒载——判据不许猜（fail-closed）。
     if "writer_budget_override" in raw:
@@ -152,6 +203,85 @@ def _load_run(raw) -> dict:
             raise BankError("册子 [run].writer_budget_override 不是非负整数"
                             "（0＝不设预算；缺键＝不注入）")
         out["writer_budget_override"] = override
+    return out
+
+
+def _load_terminals(raw, run: dict) -> dict:
+    """册子 [terminals] 段：终态名 → 引擎侧状态键（现读；终态名住册子，码里零字面量）。
+
+    终态名是判据侧的字面量（与 [run].skip_terminals／[run].verdicts 同源），引擎侧的
+    状态键是机制侧的名字——两边的对应关系住本段，跑批器据此判「这单停在哪」
+    （**推进循环靠它收口**——认不出停法就会空转，所以本段必在）。
+    前置闸开关另说：skip_terminals 空表＝闸关（照样判卷，照旧口径）。
+    """
+    skip_names = list(run.get("skip_terminals") or [])
+    if not isinstance(raw, dict):
+        raise BankError("册子缺 [terminals] 段（终态名 ↔ 引擎状态键的对应须现读——"
+                        "推进循环靠它收口，缺了会空转）")
+    states = raw.get("states")
+    if not isinstance(states, dict) or not states:
+        raise BankError("册子 [terminals].states 缺（终态名 → 引擎状态键的映射须现读）")
+    out: dict[str, str] = {}
+    for name, key in states.items():
+        terminal = str(name or "").strip()
+        state_key = str(key or "").strip()
+        if not terminal or not state_key:
+            raise BankError("册子 [terminals].states 有空条目（终态名与状态键都不许空）")
+        out[terminal] = state_key
+    verdicts = list(run.get("verdicts") or [])
+    for name in skip_names:
+        if name not in out:
+            raise BankError(f"册子 [terminals].states 缺终态 {name!r} 的状态键"
+                            "（终态闭集与映射对不上＝拒载，不猜）")
+    return out
+
+
+def load_rows(bank, path: Path) -> list[dict]:
+    """装载成绩账行（逐行验口径：行级值越闭集＝拒载；缺键记 null 不猜）。
+
+    存量行不打回：没有 abort_kind／ts 键的旧行按 null 记（既有口径——存量行不回填）。
+    """
+    run = dict(getattr(bank, "run", None) or {})
+    verdicts = set(run.get("verdicts") or [])
+    kinds = set(run.get("abort_kinds") or [])
+    rows: list[dict] = []
+    target = Path(path)
+    if not target.is_file():
+        return rows
+    for lineno, line in enumerate(target.read_text(encoding="utf-8").splitlines(),
+                                  start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise BankError(f"成绩账第 {lineno} 行不是 JSON：{exc}") from exc
+        if not isinstance(row, dict):
+            raise BankError(f"成绩账第 {lineno} 行不是表（一行一件）")
+        value = str(row.get("verdict"))
+        if value not in verdicts:
+            raise BankError(f"成绩账第 {lineno} 行 verdict={value!r} 越闭集"
+                            f"（闭集须现读：{sorted(verdicts)}）")
+        kind = row.get("abort_kind")
+        if kind is not None and str(kind) not in kinds:
+            raise BankError(f"成绩账第 {lineno} 行 abort_kind={kind!r} 越闭集"
+                            f"（闭集须现读：{sorted(kinds)}）")
+        rows.append(row)
+    return rows
+
+
+def count_axes(bank) -> list[dict]:
+    """成绩账的计数轴清单（轴名／列名／闭集值）：轴名与闭集值现读册子，码里零闭集字面量。
+
+    每根轴一条：{"axis": 轴名, "column": 列名, "values": 闭集值, "nullable": 该列可否缺}。
+    可空的轴（死因列）由报告件另立 null 桶——存量行缺键按 null 记（不猜）。
+    """
+    run = dict(getattr(bank, "run", None) or {})
+    out: list[dict] = []
+    for axis, column, nullable in SCORECARD_COUNT_AXES:
+        out.append({"axis": axis, "column": column,
+                    "values": [str(v) for v in (run.get(axis) or [])],
+                    "nullable": nullable})
     return out
 
 
@@ -199,8 +329,10 @@ def load_bank(path: Path | None = None) -> Bank:
         questions.append(_load_question(root / book, qid, schema))
 
     selection = doc.get("selection") if isinstance(doc.get("selection"), dict) else {}
+    run = _load_run(doc.get("run"))
     return Bank(path=bank_path, root=root, schema=schema, questions=questions,
-                selection=dict(selection), run=_load_run(doc.get("run")))
+                selection=dict(selection), run=run,
+                terminals=_load_terminals(doc.get("terminals"), run))
 
 
 def _load_question(path: Path, index_id: str, schema: dict) -> Question:
