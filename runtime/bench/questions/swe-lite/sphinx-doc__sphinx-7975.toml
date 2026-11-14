@@ -1,0 +1,30 @@
+[question]
+id = "swe-lite/sphinx-doc__sphinx-7975"
+source = { origin = "swe-bench-lite:sphinx-doc__sphinx-7975", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_environment_indexentries.py::test_create_single_index",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/sphinx-doc/sphinx.git"
+base_commit = "4ec6cbe341fd84468c448e20082c778043bbea4b"
+install_cmd = "{pip} install 'setuptools<81' && {pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install -e .[test] && {pip} install 'pytest<8' 'jinja2<3.1' 'docutils<0.20' roman 'sphinxcontrib-applehelp==1.0.2' 'sphinxcontrib-devhelp==1.0.2' 'sphinxcontrib-htmlhelp==2.0.0' 'sphinxcontrib-jsmath==1.0.1' 'sphinxcontrib-qthelp==1.0.3' 'sphinxcontrib-serializinghtml==1.1.5' 'alabaster==0.7.12'"
+python = "3.9"
+repo = "sphinx-doc/sphinx"
+version = "3.2"
+
+[task]
+text = """
+Two sections called Symbols in index
+When using index entries with the following leading characters: _@_, _£_, and _←_ I get two sections called _Symbols_ in the HTML output, the first containing all _@_ entries before ”normal” words and the second containing _£_ and _←_ entries after the ”normal” words.  Both have the same anchor in HTML so the links at the top of the index page contain two _Symbols_ links, one before the letters and one after, but both lead to the first section.
+"""
+
+[material]
+gold = "gold/swe-lite/sphinx-doc__sphinx-7975.patch"
+test_patch = "materials/swe-lite/sphinx-doc__sphinx-7975.test.patch"

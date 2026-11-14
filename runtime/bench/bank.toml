@@ -1,0 +1,227 @@
+# 题库册（bank）——「题库」为一等公民的册子：闭集、选题主规则、成员索引。
+#
+# 授权链：待签裁定 core/law/rulings/bench-law.md → 本件 → 执法面
+#   runtime/bench/bank.py（装载即验，失败关闭）／judge.py（判卷，零 LLM）／
+#   runner.py（跑批器）／cli.py（sih bench 命令面）／build.py（建设器）。
+#
+# 纪律（照仓里「判据住数据件」的老规矩）：
+#   * 类别闭集四类沿用 agents/tasks.toml 的任务类别（bugfix_nodes／bugfix／
+#     gui_web／recreate）——题库的类别名与运行时任务类别名由 [schema].category_map
+#     现读对应，不在代码里写字面量。
+#   * 环境形闭集两种：local-venv（本地靶场：clone@base_commit ＋ install_cmd）、
+#     remote-docker（远端靶场：host 别名 ＋ image 现役名）。
+#   * 出处三元组每题必带：origin（出处名）／license（许可）／fingerprint（快照指纹）。
+#     缺出处不入册（银标制口径）。
+#   * 改判据＝改本件（随裁定），不改码。
+#
+# 题面件在 questions/<…>.toml；金标面在 gold/（判卷自验用的考卷材料，**绝不喂给引擎**）。
+
+[bank]
+id = "sihankor-bench-bank"
+ruling = "bench-law"
+
+# ── 闭集（现读；代码零字面量）────────────────────────────────────────────
+[schema]
+categories = ["bugfix_nodes", "bugfix", "gui_web", "recreate"]
+env_forms = ["local-venv", "remote-docker"]
+gates = ["nodes_pass", "command"]
+source_fields = ["origin", "license", "fingerprint"]
+# judge 判据名 → 必带参数（缺一即拒载）
+gate_params = { nodes_pass = ["fail_to_pass"], command = ["accept_cmds"] }
+# env 环境形 → 必带参数（缺一即拒载）
+env_params = { local-venv = ["repo_url", "base_commit", "install_cmd"], remote-docker = ["host", "image"] }
+# 题库类别 → 运行时任务类别名（agents/tasks.toml 的键）
+category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gui_web", recreate = "task.recreate" }
+
+# ── 选题主规则（建设器现读；改规则＝改本件）────────────────────────────
+[selection]
+dataset = "princeton-nlp/swe-bench_Lite"
+mirror = "https://hf-mirror.com"          # HF 直连被墙，镜像路径与官方一致
+parquet = "data/test-00000-of-00001.parquet"
+license = "MIT"
+seed = 20261114
+count = 20
+max_fail_to_pass = 10                    # R1 节点数闸
+per_repo_cap = 4                         # R5 每仓至多几题（覆盖面优先）
+#   ↑ 首轮按 3 抽（6 仓×3 ＋ matplotlib 2 ＝ 20）；matplotlib 两题实测 env_missing
+#     （源码编译要 freetype/qhull 源码包，下载源不在本批网络白名单内）→ 按施工图
+#     「剔除换替补（选法同规则）」剔除，本上限放宽到 4 补足 20 题，替补位落在
+#     优先序里轮转到的下一仓（pytest／sphinx 各第 4 题）。
+min_created_at = "2020-01-01"            # R4 年代窗（老仓语义漂移，批 18 实测）
+# R3 装得起来闸：纯 pip 可装层（无系统依赖）；优先序在前者先取
+repo_priority = ["pytest-dev/pytest", "sphinx-doc/sphinx", "pylint-dev/pylint",
+                 "pallets/flask", "pydata/xarray", "mwaskom/seaborn",
+                 "matplotlib/matplotlib", "django/django", "sympy/sympy",
+                 "psf/requests", "scikit-learn/scikit-learn"]
+downweighted_repos = ["astropy/astropy"] # 系统依赖重 → 降权（不入首批）
+build_excluded_repos = ["scikit-learn/scikit-learn"]  # 源码编译太重 → 本批不入
+# 实测 env_missing → 本批剔除（换替补选法同规则；剔除理由见报告）
+env_missing_excluded_repos = ["matplotlib/matplotlib"]
+
+[selection.env_spec]
+# Python 版本按题面年代取（老仓要老解释器；批 18 实测这条最关键）
+python_by_year = { "2020" = "3.9", "2021" = "3.10", "2022" = "3.10", "2023" = "3.11" }
+
+# 每仓的安装命令（{pip} ＝ 靶场 venv 的 pip；editable_mode=compat 解 uv PEP660 的坑）
+#
+# 三条时代钉（本批实测踩出来的，改命令＝改本件）：
+#   ① 跑测器钉：pytest≥8 删了 `_pytest.monkeypatch.notset`（flask 等老仓的 conftest
+#      还在用）→ 老仓一律钉 `pytest<8`；新仓（pytest 仓自己、pylint）不钉。
+#   ② setuptools 钉：setuptools≥82 删了 `pkg_resources`（sphinx 3.x / xarray 还要）
+#      → 钉 `setuptools<81`。
+#   ③ numpy 钉：numpy<2 要在**装本仓之前**钉（否则本仓的 C 扩展是对着 numpy 2.x
+#      编的，降级后二进制不匹配——报 "numpy.dtype size changed"）。
+#   ④ 渲染层钉：jinja2≥3.1 删了 `environmentfilter`（sphinx 3.x–5.x 还要）→
+#      钉 `jinja2<3.1`；docutils≥0.20 删了 `directive.html`（sphinx 5.x 还要）→
+#      钉 `docutils<0.20`；matplotlib≥3.9 删了 `cm.register_cmap`（seaborn 0.12
+#      一代还要）→ 钉 `matplotlib<3.9`；sphinx 的 latex builder 还要 `roman`。
+[selection.env_spec.install_by_repo]
+"pytest-dev/pytest" = "{pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install hypothesis attrs pytest-xdist pytest-mock pytest-cov"
+"sphinx-doc/sphinx" = "{pip} install 'setuptools<81' && {pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install -e .[test] && {pip} install 'pytest<8' 'jinja2<3.1' 'docutils<0.20' roman"
+"pylint-dev/pylint" = "{pip} install . && {pip} install '.[test]' && {pip} install pytest-benchmark pytest-timeout pytest-xdist pyenchant"
+"pallets/flask" = "{pip} install -e . && {pip} install 'pytest<8'"
+"pydata/xarray" = "{pip} install 'setuptools<81' 'numpy<2' 'pandas<2' 'pytest<8' && {pip} install -e ."
+"mwaskom/seaborn" = "{pip} install 'numpy<2' 'pandas<2' 'pytest<8' 'matplotlib<3.9' && {pip} install -e ."
+# matplotlib/matplotlib 的安装方子（源码编译要 freetype/qhull 源码包，下载源不在本批
+# 网络白名单内 → 实测 env_missing → 本批剔除，见 [selection].env_missing_excluded_repos）
+
+# 同一仓不同年代要不同钉（pytest 仓的跑测器版本随年代走——批 18 实测「时代钉最关键」；
+# 2020 前 pluggy<1.0，否则 pytest 5.x 与 pluggy 1.x 不兼容）。
+[selection.env_spec.install_by_repo_year."pytest-dev/pytest"]
+"2020" = "{pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install 'pytest==5.4.3' 'pluggy<1.0' 'pytest-xdist<2' 'pytest-mock<3' 'pytest-cov<3' hypothesis attrs"
+"2021" = "{pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install 'pytest==7.4.4' 'pytest-xdist<3' 'pytest-mock<3.12' 'pytest-cov<4' hypothesis attrs"
+"2023" = "{pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install 'pytest==8.3.5' 'pytest-xdist<3' 'pytest-mock<3.12' 'pytest-cov<4' hypothesis attrs"
+
+# 同仓不同版本要不同钉（flask 2.0 用 werkzeug 2.0，2.3 用 werkzeug 2.3）
+[selection.env_spec.install_by_repo_version."pallets/flask"]
+"2.0" = "{pip} install -e . && {pip} install 'pytest<8' werkzeug==2.0.3"
+"2.3" = "{pip} install -e . && {pip} install 'pytest<8' werkzeug==2.3.7"
+
+# sphinx 同仓不同版本要不同钉：3.x 一代的 sphinxcontrib-*/alabaster 都要求 sphinx>=5
+# （装进去就报 "needs at least Sphinx v5.0"）→ 3.x 一代钉老版本；5.x 一代用新版本。
+[selection.env_spec.install_by_repo_version."sphinx-doc/sphinx"]
+"3.2" = "{pip} install 'setuptools<81' && {pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install -e .[test] && {pip} install 'pytest<8' 'jinja2<3.1' 'docutils<0.20' roman 'sphinxcontrib-applehelp==1.0.2' 'sphinxcontrib-devhelp==1.0.2' 'sphinxcontrib-htmlhelp==2.0.0' 'sphinxcontrib-jsmath==1.0.1' 'sphinxcontrib-qthelp==1.0.3' 'sphinxcontrib-serializinghtml==1.1.5' 'alabaster==0.7.12'"
+"3.3" = "{pip} install 'setuptools<81' && {pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install -e .[test] && {pip} install 'pytest<8' 'jinja2<3.1' 'docutils<0.20' roman 'sphinxcontrib-applehelp==1.0.2' 'sphinxcontrib-devhelp==1.0.2' 'sphinxcontrib-htmlhelp==2.0.0' 'sphinxcontrib-jsmath==1.0.1' 'sphinxcontrib-qthelp==1.0.3' 'sphinxcontrib-serializinghtml==1.1.5' 'alabaster==0.7.12'"
+"3.4" = "{pip} install 'setuptools<81' && {pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install -e .[test] && {pip} install 'pytest<8' 'jinja2<3.1' 'docutils<0.20' roman 'sphinxcontrib-applehelp==1.0.2' 'sphinxcontrib-devhelp==1.0.2' 'sphinxcontrib-htmlhelp==2.0.0' 'sphinxcontrib-jsmath==1.0.1' 'sphinxcontrib-qthelp==1.0.3' 'sphinxcontrib-serializinghtml==1.1.5' 'alabaster==0.7.12'"
+
+# ══════════════════════════════════════════════════════════════════════
+# 成员索引（每题一行：id ＋ 题目册件名）
+# ══════════════════════════════════════════════════════════════════════
+
+# —— 自命题（category=recreate；判据走 command）——
+
+[[question]]
+id = "self/slugify"
+book = "questions/self/slugify.toml"
+
+[[question]]
+id = "self/multiply"
+book = "questions/self/multiply.toml"
+
+# —— Terminal-Bench 自建三道（category=recreate；判据走 command；远端靶场）——
+
+[[question]]
+id = "terminal-bench/cargo-flight-dispatch"
+book = "questions/terminal-bench/cargo-flight-dispatch.toml"
+
+[[question]]
+id = "terminal-bench/interleaved-vigenere"
+book = "questions/terminal-bench/interleaved-vigenere.toml"
+
+[[question]]
+id = "terminal-bench/sound-change-cascade"
+book = "questions/terminal-bench/sound-change-cascade.toml"
+
+# ── SWE-BATCH-BEGIN ──（本段由 build.py 机械重渲，勿手改）
+# 本段由 `python3 -m bench.build` 机械重渲（20 题）——勿手改。
+
+[[question]]
+id = "swe-lite/pytest-dev__pytest-7432"
+book = "questions/swe-lite/pytest-dev__pytest-7432.toml"
+
+[[question]]
+id = "swe-lite/sphinx-doc__sphinx-10325"
+book = "questions/swe-lite/sphinx-doc__sphinx-10325.toml"
+
+[[question]]
+id = "swe-lite/pylint-dev__pylint-6506"
+book = "questions/swe-lite/pylint-dev__pylint-6506.toml"
+
+[[question]]
+id = "swe-lite/pallets__flask-5063"
+book = "questions/swe-lite/pallets__flask-5063.toml"
+
+[[question]]
+id = "swe-lite/pydata__xarray-4094"
+book = "questions/swe-lite/pydata__xarray-4094.toml"
+
+[[question]]
+id = "swe-lite/mwaskom__seaborn-3190"
+book = "questions/swe-lite/mwaskom__seaborn-3190.toml"
+
+[[question]]
+id = "swe-lite/pytest-dev__pytest-11143"
+book = "questions/swe-lite/pytest-dev__pytest-11143.toml"
+
+[[question]]
+id = "swe-lite/sphinx-doc__sphinx-8282"
+book = "questions/swe-lite/sphinx-doc__sphinx-8282.toml"
+
+[[question]]
+id = "swe-lite/pylint-dev__pylint-7993"
+book = "questions/swe-lite/pylint-dev__pylint-7993.toml"
+
+[[question]]
+id = "swe-lite/pallets__flask-4045"
+book = "questions/swe-lite/pallets__flask-4045.toml"
+
+[[question]]
+id = "swe-lite/pydata__xarray-4248"
+book = "questions/swe-lite/pydata__xarray-4248.toml"
+
+[[question]]
+id = "swe-lite/mwaskom__seaborn-3407"
+book = "questions/swe-lite/mwaskom__seaborn-3407.toml"
+
+[[question]]
+id = "swe-lite/pytest-dev__pytest-11148"
+book = "questions/swe-lite/pytest-dev__pytest-11148.toml"
+
+[[question]]
+id = "swe-lite/sphinx-doc__sphinx-7975"
+book = "questions/swe-lite/sphinx-doc__sphinx-7975.toml"
+
+[[question]]
+id = "swe-lite/pylint-dev__pylint-7114"
+book = "questions/swe-lite/pylint-dev__pylint-7114.toml"
+
+[[question]]
+id = "swe-lite/pallets__flask-4992"
+book = "questions/swe-lite/pallets__flask-4992.toml"
+
+[[question]]
+id = "swe-lite/pydata__xarray-4493"
+book = "questions/swe-lite/pydata__xarray-4493.toml"
+
+[[question]]
+id = "swe-lite/mwaskom__seaborn-2848"
+book = "questions/swe-lite/mwaskom__seaborn-2848.toml"
+
+[[question]]
+id = "swe-lite/pytest-dev__pytest-7220"
+book = "questions/swe-lite/pytest-dev__pytest-7220.toml"
+
+[[question]]
+id = "swe-lite/sphinx-doc__sphinx-8474"
+book = "questions/swe-lite/sphinx-doc__sphinx-8474.toml"
+
+# ── SWE-BATCH-END ──
+
+
+
+
+
+
+
+
+

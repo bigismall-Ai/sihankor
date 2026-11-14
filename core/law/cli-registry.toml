@@ -225,6 +225,14 @@ scope = "runtime"
 note = "指针行：主检出未跟踪目录（他窗在制），本 worktree 无此件；收编走裁定并子命令化（RUL cli-registry §一命名口径）"
 
 [[cli]]
+name = "bench"
+path = "runtime/bench/cli.py"
+usage = "题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／干跑／成绩账。"
+in_gates = false
+scope = "runtime"
+note = "题库批（RUL bench-law，待签）：runtime 作用域，经 `runtime/bin/sih bench` 调用（本仓壳不转发 runtime 作用域行）；子命令 list／prepare／selfcheck／run／scorecard；金标只进判卷面，**绝不喂给引擎**"
+
+[[cli]]
 name = "intent-chain"
 path = "py/intent_chain.py"
 usage = "意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。"

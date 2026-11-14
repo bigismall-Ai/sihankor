@@ -1,0 +1,54 @@
+[question]
+id = "swe-lite/pallets__flask-4992"
+source = { origin = "swe-bench-lite:pallets__flask-4992", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_config.py::test_config_from_file_toml",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/pallets/flask.git"
+base_commit = "4c288bc97ea371817199908d0d9b12de9dae327e"
+install_cmd = "{pip} install -e . && {pip} install 'pytest<8' werkzeug==2.3.7"
+python = "3.11"
+repo = "pallets/flask"
+version = "2.3"
+
+[task]
+text = """
+Add a file mode parameter to flask.Config.from_file()
+Python 3.11 introduced native TOML support with the `tomllib` package. This could work nicely with the `flask.Config.from_file()` method as an easy way to load TOML config files:
+
+```python
+app.config.from_file("config.toml", tomllib.load)
+```
+
+However, `tomllib.load()` takes an object readable in binary mode, while `flask.Config.from_file()` opens a file in text mode, resulting in this error:
+
+```
+TypeError: File must be opened in binary mode, e.g. use `open('foo.toml', 'rb')`
+```
+
+We can get around this with a more verbose expression, like loading from a file opened with the built-in `open()` function and passing the `dict` to `app.Config.from_mapping()`:
+
+```python
+# We have to repeat the path joining that from_file() does
+with open(os.path.join(app.config.root_path, "config.toml"), "rb") as file:
+    app.config.from_mapping(tomllib.load(file))
+```
+
+But adding a file mode parameter to `flask.Config.from_file()` would enable the use of a simpler expression. E.g.:
+
+```python
+app.config.from_file("config.toml", tomllib.load, mode="b")
+```
+"""
+
+[material]
+gold = "gold/swe-lite/pallets__flask-4992.patch"
+test_patch = "materials/swe-lite/pallets__flask-4992.test.patch"

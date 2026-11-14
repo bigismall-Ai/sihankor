@@ -1,0 +1,43 @@
+[question]
+id = "swe-lite/mwaskom__seaborn-2848"
+source = { origin = "swe-bench-lite:mwaskom__seaborn-2848", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_relational.py::TestScatterPlotter::test_hue_order",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/mwaskom/seaborn.git"
+base_commit = "94621cef29f80282436d73e8d2c0aa76dab81273"
+install_cmd = "{pip} install 'numpy<2' 'pandas<2' 'pytest<8' 'matplotlib<3.9' && {pip} install -e ."
+python = "3.10"
+repo = "mwaskom/seaborn"
+version = "0.12"
+
+[task]
+text = """
+pairplot fails with hue_order not containing all hue values in seaborn 0.11.1
+In seaborn < 0.11, one could plot only a subset of the values in the hue column, by passing a hue_order list containing only the desired values. Points with hue values not in the list were simply not plotted.
+```python
+iris = sns.load_dataset("iris")`
+# The hue column contains three different species; here we want to plot two
+sns.pairplot(iris, hue="species", hue_order=["setosa", "versicolor"])
+```
+
+This no longer works in 0.11.1. Passing a hue_order list that does not contain some of the values in the hue column raises a long, ugly error traceback. The first exception arises in seaborn/_core.py:
+```
+TypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''
+```
+seaborn version: 0.11.1
+matplotlib version: 3.3.2
+matplotlib backends: MacOSX, Agg or jupyter notebook inline.
+"""
+
+[material]
+gold = "gold/swe-lite/mwaskom__seaborn-2848.patch"
+test_patch = "materials/swe-lite/mwaskom__seaborn-2848.test.patch"

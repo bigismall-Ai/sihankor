@@ -1,0 +1,56 @@
+[question]
+id = "swe-lite/pydata__xarray-4248"
+source = { origin = "swe-bench-lite:pydata__xarray-4248", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "xarray/tests/test_formatting.py::test_inline_variable_array_repr_custom_repr",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/pydata/xarray.git"
+base_commit = "98dc1f4ea18738492e074e9e51ddfed5cd30ab94"
+install_cmd = "{pip} install 'setuptools<81' 'numpy<2' 'pandas<2' 'pytest<8' && {pip} install -e ."
+python = "3.9"
+repo = "pydata/xarray"
+version = "0.12"
+
+[task]
+text = """
+Feature request: show units in dataset overview
+Here's a hypothetical dataset:
+
+```
+<xarray.Dataset>
+Dimensions:  (time: 3, x: 988, y: 822)
+Coordinates:
+  * x         (x) float64 ...
+  * y         (y) float64 ...
+  * time      (time) datetime64[ns] ...
+Data variables:
+    rainfall  (time, y, x) float32 ...
+    max_temp  (time, y, x) float32 ...
+```
+
+It would be really nice if the units of the coordinates and of the data variables were shown in the `Dataset` repr, for example as:
+
+```
+<xarray.Dataset>
+Dimensions:  (time: 3, x: 988, y: 822)
+Coordinates:
+  * x, in metres         (x)            float64 ...
+  * y, in metres         (y)            float64 ...
+  * time                 (time)         datetime64[ns] ...
+Data variables:
+    rainfall, in mm      (time, y, x)   float32 ...
+    max_temp, in deg C   (time, y, x)   float32 ...
+```
+"""
+
+[material]
+gold = "gold/swe-lite/pydata__xarray-4248.patch"
+test_patch = "materials/swe-lite/pydata__xarray-4248.test.patch"

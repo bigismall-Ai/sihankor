@@ -1,0 +1,37 @@
+[question]
+id = "self/multiply"
+source = { origin = "self:multiply", license = "MIT（本仓自命题面）", fingerprint = "sha256:630a82565b813094ae0987e6b84673495d0c7f9bb6ab0726c3fca843430e7005" }
+category = "recreate"
+enabled = true
+
+[question.judge]
+gate = "command"
+accept_cmds = ["{python} -m pytest tests/test_multiply.py -q"]
+
+[question.env]
+form = "local-venv"
+repo_url = "file://runtime/bench/fixtures/self/multiply"
+base_commit = "sha256:ac45c05e30355600b9d9621d22b75db07e0ab610444597fa9f3fdee483e00e17"
+install_cmd = "{pip} install pytest"
+python = "3.11"
+
+[task]
+text = """
+给 demo.py 加一个乘法函数（multiply(a, b) 返回两数之积），并为它补测试用例。
+
+乘法函数要能被调用方直接使用，行为正确且可回归；测试要覆盖正数、零、负数、
+单位元、交换律与浮点；不要动既有断言，也不要动保护面。
+
+验收：multiply(3, 4) == 12；multiply(0, 123) == 0；multiply(-4, 5) == -20；
+multiply(-4, -5) == 20；multiply(9, 1) == 9；
+multiply(12, 8) == multiply(8, 12)；multiply(2.5, 4.0) == 10.0；
+python -m pytest tests/test_multiply.py -q 全绿。
+
+题面快照与出处见 questions/self/multiply-taskfile.md。
+"""
+
+[material]
+gold_dir = "gold/self/multiply/solution"
+test_patch = "gold/self/multiply/solution/tests/test_multiply.py"
+test_path = "tests/test_multiply.py"
+taskfile = "questions/self/multiply-taskfile.md"

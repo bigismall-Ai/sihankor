@@ -1,0 +1,38 @@
+[question]
+id = "self/slugify"
+source = { origin = "self:slugify", license = "MIT（本仓自命题面）", fingerprint = "sha256:1448b1ba6b83fc3e5b953d884bbea906b790103a1a71999407fe1509c9836a86" }
+category = "recreate"
+enabled = true
+
+[question.judge]
+gate = "command"
+accept_cmds = ["{python} -m pytest tests/test_slugify.py -q"]
+
+[question.env]
+form = "local-venv"
+repo_url = "file://runtime/bench/fixtures/self/slugify"
+base_commit = "sha256:212a9cb7100f87c46f6edc654819bd7a46c5deb9ee115fd9680b6f0f558f5e81"
+install_cmd = "{pip} install pypinyin pytest"
+python = "3.11"
+
+[task]
+text = """
+给工具库加一个 slugify 函数（中文标题 → URL 安全的英文拼音 slug）＋三个单元测试。
+
+放在工具库包里（toolkit/slugify.py），函数名即 API 名。语义：文本先 NFKC 归一；
+汉字转无声调拼音（小写，ü→v），非汉字原样保留；非字母数字折叠成连字符；
+去掉首尾连字符；无可保留字符时返回空串。
+
+验收：slugify("中文标题") == "zhong-wen-biao-ti"；
+slugify("Python 3.12 发布了！") == "python-3-12-fa-bu-le"；
+slugify("Hello, World! -- 中文") == "hello-world-zhong-wen"；
+slugify("   ") == ""；python -m pytest tests/test_slugify.py -q 全绿。
+
+题面快照与出处见 questions/self/slugify-taskfile.md。
+"""
+
+[material]
+gold_dir = "gold/self/slugify/solution"
+test_patch = "gold/self/slugify/solution/tests/test_slugify.py"
+test_path = "tests/test_slugify.py"
+taskfile = "questions/self/slugify-taskfile.md"

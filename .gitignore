@@ -9,3 +9,7 @@ chat-session.ndjson
 .sia/
 .sih/
 generated/ctx-legacy-whitelist.log
+
+# 题库批（2026-11-14）：下载缓存、靶场与成绩账都落 generated/bench/——不入 git。
+# （铁律五：一切下载物落 generated/bench/cache/；边界：下载缓存 generated/ 不入 git）
+generated/bench/

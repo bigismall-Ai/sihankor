@@ -1,0 +1,105 @@
+[question]
+id = "swe-lite/pylint-dev__pylint-7114"
+source = { origin = "swe-bench-lite:pylint-dev__pylint-7114", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/lint/unittest_lint.py::test_identically_named_nested_module",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/pylint-dev/pylint.git"
+base_commit = "397c1703e8ae6349d33f7b99f45b2ccaf581e666"
+install_cmd = "{pip} install . && {pip} install '.[test]' && {pip} install pytest-benchmark pytest-timeout pytest-xdist pyenchant"
+python = "3.10"
+repo = "pylint-dev/pylint"
+version = "2.15"
+
+[task]
+text = """
+Linting fails if module contains module of the same name
+### Steps to reproduce
+
+Given multiple files:
+```
+.
+`-- a/
+    |-- a.py
+    `-- b.py
+```
+Which are all empty, running `pylint a` fails:
+
+```
+$ pylint a
+************* Module a
+a/__init__.py:1:0: F0010: error while code parsing: Unable to load file a/__init__.py:
+[Errno 2] No such file or directory: 'a/__init__.py' (parse-error)
+$
+```
+
+However, if I rename `a.py`, `pylint a` succeeds:
+
+```
+$ mv a/a.py a/c.py
+$ pylint a
+$
+```
+Alternatively, I can also `touch a/__init__.py`, but that shouldn't be necessary anymore.
+
+### Current behavior
+
+Running `pylint a` if `a/a.py` is present fails while searching for an `__init__.py` file.
+
+### Expected behavior
+
+Running `pylint a` if `a/a.py` is present should succeed.
+
+### pylint --version output
+
+Result of `pylint --version` output:
+
+```
+pylint 3.0.0a3
+astroid 2.5.6
+Python 3.8.5 (default, Jan 27 2021, 15:41:15) 
+[GCC 9.3.0]
+```
+
+### Additional info
+
+This also has some side-effects in module resolution. For example, if I create another file `r.py`:
+
+```
+.
+|-- a
+|   |-- a.py
+|   `-- b.py
+`-- r.py
+```
+
+With the content:
+
+```
+from a import b
+```
+
+Running `pylint -E r` will run fine, but `pylint -E r a` will fail. Not just for module a, but for module r as well.
+
+```
+************* Module r
+r.py:1:0: E0611: No name 'b' in module 'a' (no-name-in-module)
+************* Module a
+a/__init__.py:1:0: F0010: error while code parsing: Unable to load file a/__init__.py:
+[Errno 2] No such file or directory: 'a/__init__.py' (parse-error)
+```
+
+Again, if I rename `a.py` to `c.py`, `pylint -E r a` will work perfectly.
+"""
+
+[material]
+gold = "gold/swe-lite/pylint-dev__pylint-7114.patch"
+test_patch = "materials/swe-lite/pylint-dev__pylint-7114.test.patch"

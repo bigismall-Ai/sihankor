@@ -1,0 +1,81 @@
+[question]
+id = "swe-lite/sphinx-doc__sphinx-8282"
+source = { origin = "swe-bench-lite:sphinx-doc__sphinx-8282", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_ext_autodoc_configs.py::test_autodoc_typehints_none_for_overload",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/sphinx-doc/sphinx.git"
+base_commit = "2c2335bbb8af99fa132e1573bbf45dc91584d5a2"
+install_cmd = "{pip} install 'setuptools<81' && {pip} install --no-build-isolation --config-settings editable_mode=compat -e . && {pip} install -e .[test] && {pip} install 'pytest<8' 'jinja2<3.1' 'docutils<0.20' roman 'sphinxcontrib-applehelp==1.0.2' 'sphinxcontrib-devhelp==1.0.2' 'sphinxcontrib-htmlhelp==2.0.0' 'sphinxcontrib-jsmath==1.0.1' 'sphinxcontrib-qthelp==1.0.3' 'sphinxcontrib-serializinghtml==1.1.5' 'alabaster==0.7.12'"
+python = "3.9"
+repo = "sphinx-doc/sphinx"
+version = "3.3"
+
+[task]
+text = """
+autodoc_typehints does not effect to overloaded callables
+**Describe the bug**
+autodoc_typehints does not effect to overloaded callables.
+
+**To Reproduce**
+
+```
+# in conf.py
+autodoc_typehints = 'none'
+```
+```
+# in index.rst
+.. automodule:: example
+   :members:
+   :undoc-members:
+```
+```
+# in example.py
+from typing import overload
+
+
+@overload
+def foo(x: int) -> int:
+    ...
+
+
+@overload
+def foo(x: float) -> float:
+    ...
+
+
+def foo(x):
+    return x
+```
+
+**Expected behavior**
+All typehints for overloaded callables are obeyed `autodoc_typehints` setting.
+
+**Your project**
+No
+
+**Screenshots**
+No
+
+**Environment info**
+- OS: Mac
+- Python version: 3.8.2
+- Sphinx version: 3.1.0dev
+- Sphinx extensions: sphinx.ext.autodoc
+- Extra tools: No
+
+**Additional context**
+No
+"""
+
+[material]
+gold = "gold/swe-lite/sphinx-doc__sphinx-8282.patch"
+test_patch = "materials/swe-lite/sphinx-doc__sphinx-8282.test.patch"

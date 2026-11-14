@@ -1,0 +1,31 @@
+[question]
+id = "swe-lite/pallets__flask-4045"
+source = { origin = "swe-bench-lite:pallets__flask-4045", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_blueprints.py::test_dotted_name_not_allowed",
+  "tests/test_blueprints.py::test_route_decorator_custom_endpoint_with_dots",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/pallets/flask.git"
+base_commit = "d8c37f43724cd9fb0870f77877b7c4c7e38a19e0"
+install_cmd = "{pip} install -e . && {pip} install 'pytest<8' werkzeug==2.0.3"
+python = "3.10"
+repo = "pallets/flask"
+version = "2.0"
+
+[task]
+text = """
+Raise error when blueprint name contains a dot
+This is required since every dot is now significant since blueprints can be nested. An error was already added for endpoint names in 1.0, but should have been added for this as well.
+"""
+
+[material]
+gold = "gold/swe-lite/pallets__flask-4045.patch"
+test_patch = "materials/swe-lite/pallets__flask-4045.test.patch"

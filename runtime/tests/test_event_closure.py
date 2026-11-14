@@ -44,8 +44,11 @@ from sihruntime.exec_audit import (  # noqa: E402
 )
 
 #: 目录级排除：构建产物与依赖，不是源码。
+#: `generated` 在列：生成物面（题库批的下载缓存与靶场落在 generated/bench/）不入
+#: git、不是本仓源码——扫它等于把几十个上游仓的源码也扫进来（慢且不是本仓责任）。
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", "target",
-             "dist", "build", ".mypy_cache", ".pytest_cache", ".oqc"}
+             "dist", "build", ".mypy_cache", ".pytest_cache", ".oqc",
+             "generated"}
 
 #: 本批（B2）应登记进白名单的 14 型——测试逐型钉住，删一型即红。
 BATCH_TYPES = {

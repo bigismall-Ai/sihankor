@@ -1,0 +1,168 @@
+"""题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／干跑／成绩账。
+
+用法：
+    sih bench list                      题库总览：题数／出处／类别／环境态
+    sih bench prepare <id> [--force]    按环境形备靶场（local-venv 真 clone 装；remote-docker 只读验镜像）
+    sih bench selfcheck [--id <id>…]    判卷器金标自验（金标→过、无补丁→fail、错补丁→fail）
+    sih bench run <id> [--provider X]   干跑档（不调模型）：管线接到「模型缺席如实回退」即算通
+    sih bench scorecard [--replay]      成绩账（append-only；重放算分）
+
+末行输出单行 JSON（tool/status/detail/forms_pending）。退出码：0＝ok；1＝红；2＝用法错。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parents[1]
+if str(RUNTIME) not in sys.path:
+    sys.path.insert(0, str(RUNTIME))
+
+from bench import bank as bankmod      # noqa: E402
+from bench import runner as runnermod  # noqa: E402
+
+TOOL = "bench"
+
+
+def _emit(out, status: str, detail: dict) -> None:
+    out(json.dumps({"tool": TOOL, "status": status, "detail": detail,
+                    "forms_pending": []}, ensure_ascii=False))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """构造解析器（子命令面：list／prepare／selfcheck／run／scorecard）。"""
+    parser = argparse.ArgumentParser(prog="sih bench", description=__doc__)
+    parser.add_argument("--bank", default=str(bankmod.DEFAULT_BANK),
+                        help="题库册路径（缺省 runtime/bench/bank.toml）")
+    sub = parser.add_subparsers(dest="op", required=True)
+
+    sub.add_parser("list", help="题库总览：题数／出处／类别／环境态")
+
+    sp = sub.add_parser("prepare", help="按环境形备靶场")
+    sp.add_argument("id", help="题号")
+    sp.add_argument("--force", action="store_true", help="重建（先删旧靶场）")
+
+    ss = sub.add_parser("selfcheck", help="判卷器金标自验（双向）")
+    ss.add_argument("--id", action="append", default=[], help="只自验这几题（可重复）")
+
+    sr = sub.add_parser("run", help="干跑档：不调模型，验管线接到模型缺席如实回退")
+    sr.add_argument("id", help="题号")
+    sr.add_argument("--provider", default="", help="供应商名（缺省＝缺席，如实回退）")
+
+    sc = sub.add_parser("scorecard", help="成绩账：重放算分")
+    sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
+    return parser
+
+
+def _cmd_list(args, out) -> int:
+    bank = bankmod.load_bank(Path(args.bank))
+    view = runnermod.overview(bank)
+    out(f"题库总览（{bank.path.name}）")
+    out(f"  题数：{view['total']}（在册开关开着的 {view['enabled']}）")
+    out(f"  考场：{view['by_venue']}")
+    out(f"  类别：{view['by_category']}")
+    out(f"  环境形：{view['by_env']}")
+    out(f"  出处族：{view['by_origin']}")
+    out("  题目清单：")
+    for row in view["questions"]:
+        out(f"    {row['id']:<44} {row['venue']:<14} {row['category']:<13}"
+            f" {row['gate']:<11} {row['env']:<13} {row['origin']}")
+    _emit(out, "ok", view)
+    return 0
+
+
+def _cmd_prepare(args, out) -> int:
+    bank = bankmod.load_bank(Path(args.bank))
+    try:
+        result = runnermod.prepare(bank, args.id, force=bool(args.force))
+    except bankmod.BankError as exc:
+        out(f"出错：{exc}")
+        _emit(out, "reject", {"error": str(exc)})
+        return 2
+    for step in result.get("steps") or []:
+        out(f"  步骤 {step.get('step')}：{step.get('status') or step.get('returncode')}"
+            + (f"｜{step.get('why')}" if step.get("why") else ""))
+        if step.get("error"):
+            out(f"    {step['error']}")
+    out(f"prepare {args.id}：{result.get('status')}"
+        + (f"（靶场 {result.get('range')}）" if result.get("range") else ""))
+    if result.get("status") != "ok":
+        out(f"  原因：{result.get('error')}")
+    _emit(out, result.get("status", "error"), result)
+    return 0 if result.get("status") == "ok" else 1
+
+
+def _cmd_selfcheck(args, out) -> int:
+    bank = bankmod.load_bank(Path(args.bank))
+    ids = list(args.id or [])
+    result = runnermod.selfcheck(bank, ids=ids or None)
+    for row in result["rows"]:
+        out(f"  {row['id']:<44} {row['verdict']:<10}"
+            + (f"｜金标过={row.get('gold_pass')} 无补丁红={row.get('nopatch_fail')}"
+               f" 错补丁红={row.get('wrongpatch_fail')}"
+               if row["verdict"] in ("pass", "fail") else
+               f"｜{row.get('reason') or row.get('error') or ''}"))
+    out(f"selfcheck：{result['passed']}/{result['total']} 双向全绿"
+        f"（红 {result['failed']}／跳过 {result['skipped']}）")
+    _emit(out, "ok" if result["failed"] == 0 else "reject", result)
+    return 0 if result["failed"] == 0 else 1
+
+
+def _cmd_run(args, out) -> int:
+    bank = bankmod.load_bank(Path(args.bank))
+    try:
+        result = runnermod.run_dry(bank, args.id, provider=str(args.provider or ""))
+    except bankmod.BankError as exc:
+        out(f"出错：{exc}")
+        _emit(out, "reject", {"error": str(exc)})
+        return 2
+    out(f"run {args.id}（干跑档·零模型）：{result.get('status')}")
+    out(f"  任务类别：{result.get('task_class')}｜判据：{result.get('gate')}")
+    out(f"  节点选择器：{result.get('selector') or '—'}")
+    out(f"  模型调用：{result.get('model_calls')}｜tokens：{result.get('tokens')}")
+    out(f"  缺席/回退：{result.get('reason') or '—'}")
+    _emit(out, "ok" if result.get("status") in ("model_absent", "completed") else "reject",
+          result)
+    return 0
+
+
+def _cmd_scorecard(args, out) -> int:
+    result = runnermod.replay_score(None)
+    out(f"成绩账：{result['total']} 条｜过 {result['passed']}｜红 {result['failed']}"
+        f"｜得分 {result['score']:.4f}｜tokens {result['tokens']}")
+    for qid, entry in sorted(result["by_question"].items()):
+        out(f"  {qid:<44} {entry['passed']}/{entry['total']}")
+    _emit(out, "ok", result)
+    return 0
+
+
+HANDLERS = {
+    "list": _cmd_list,
+    "prepare": _cmd_prepare,
+    "selfcheck": _cmd_selfcheck,
+    "run": _cmd_run,
+    "scorecard": _cmd_scorecard,
+}
+
+
+def main(argv: list[str] | None = None, out=None) -> int:
+    """跑批器入口（out 可注入——测试与脚本都能接住输出）。"""
+    writer = out if out is not None else (lambda line: print(line))
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    handler = HANDLERS.get(args.op)
+    if handler is None:
+        parser.print_help(writer)
+        return 2
+    try:
+        return handler(args, writer)
+    except Exception as exc:                          # noqa: BLE001——红要说清
+        writer(f"出错：{type(exc).__name__}: {exc}")
+        _emit(writer, "error", {"error": f"{type(exc).__name__}: {exc}"})
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

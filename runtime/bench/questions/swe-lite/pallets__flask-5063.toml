@@ -1,0 +1,71 @@
+[question]
+id = "swe-lite/pallets__flask-5063"
+source = { origin = "swe-bench-lite:pallets__flask-5063", license = "MIT", fingerprint = "sha256:7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4" }
+category = "bugfix_nodes"
+enabled = true
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_cli.py::TestRoutes::test_subdomain",
+  "tests/test_cli.py::TestRoutes::test_host",
+]
+
+[question.env]
+form = "local-venv"
+repo_url = "https://github.com/pallets/flask.git"
+base_commit = "182ce3dd15dfa3537391c3efaf9c3ff407d134d4"
+install_cmd = "{pip} install -e . && {pip} install 'pytest<8' werkzeug==2.3.7"
+python = "3.11"
+repo = "pallets/flask"
+version = "2.3"
+
+[task]
+text = """
+Flask routes to return domain/sub-domains information
+Currently when checking **flask routes** it provides all routes but **it is no way to see which routes are assigned to which subdomain**.
+
+**Default server name:**
+SERVER_NAME: 'test.local'
+
+**Domains (sub-domains):**
+test.test.local
+admin.test.local
+test.local
+
+**Adding blueprints:**
+app.register_blueprint(admin_blueprint,url_prefix='',subdomain='admin')
+app.register_blueprint(test_subdomain_blueprint,url_prefix='',subdomain='test')
+
+
+```
+$ flask routes
+ * Tip: There are .env or .flaskenv files present. Do "pip install python-dotenv" to use them.
+Endpoint                                                 Methods    Rule
+-------------------------------------------------------  ---------  ------------------------------------------------
+admin_blueprint.home                                      GET        /home
+test_subdomain_blueprint.home                             GET        /home
+static                                                    GET        /static/<path:filename>
+...
+```
+
+
+**Feature request**
+It will be good to see something like below (that will make more clear which route for which subdomain, because now need to go and check configuration).
+**If it is not possible to fix routes**, can you add or tell which method(s) should be used to get below information from flask? 
+
+```
+$ flask routes
+ * Tip: There are .env or .flaskenv files present. Do "pip install python-dotenv" to use them.
+Domain                Endpoint                                             Methods    Rule
+-----------------   ----------------------------------------------------  ----------  ------------------------------------------------
+admin.test.local     admin_blueprint.home                                  GET        /home
+test.test.local      test_subdomain_blueprint.home                         GET        /home
+test.local           static                                                GET        /static/<path:filename>
+...
+```
+"""
+
+[material]
+gold = "gold/swe-lite/pallets__flask-5063.patch"
+test_patch = "materials/swe-lite/pallets__flask-5063.test.patch"

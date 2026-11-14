@@ -743,6 +743,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--times", type=int, default=3, help="每家连探几次（默认 3）")
     p.set_defaults(func=cmd_probe)
 
+    # 题库批（2026-11-14）：`sih bench …` 走题库自己的命令面（runtime/bench/cli.py）。
+    # 这里只做转发——参数原样转过去，判据不住这儿。
+    p = sub.add_parser("bench", help="题库：list／prepare／selfcheck／run／scorecard")
+    p.add_argument("bench_args", nargs=argparse.REMAINDER,
+                   help="题库子命令与参数（原样转发给 bench.cli）")
+    p.set_defaults(func=cmd_bench)
+
     p = sub.add_parser("webindex", help="自研索引：add／crawl／stats／drop")
     wi = p.add_subparsers(dest="wi_op", required=True)
 
@@ -1066,6 +1073,13 @@ def cmd_probe(args) -> int:
                      "errors": [c for c in codes if c != "ok"][:3]})
     _emit(worst, {"rows": rows})
     return 0 if worst == "ok" else 1
+
+
+def cmd_bench(args) -> int:
+    """题库命令面：`sih bench …` 原样转发给 runtime/bench/cli.py（判据不住这儿）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from bench import cli as benchcli
+    return benchcli.main(list(getattr(args, "bench_args", []) or []))
 
 
 def main(argv: list[str] | None = None) -> int:
