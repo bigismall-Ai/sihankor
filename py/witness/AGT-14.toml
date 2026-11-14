@@ -74,3 +74,61 @@ value = 0
 name = "responded_tokens"
 args = ["a1", "t1"]
 value = 0
+
+# ———— C1 冻结夹具（执法登记批·预算案）：upgrade_when=ruling-issued 挂钟的重签对象 ————
+# 来历：RUL enforcement-registry-law §C1——token 数取自 232 本真跑会话账量级样本（主体脱敏为 a1），
+#   「先于登记册入仓」的定性金标（DRAFT-A v2 §5 witness 形制；R2-13：挂钟候口径批重签）。
+# 冻结口径：输入侧 est:chars4@1 估算器＋输出侧 provider（core/law/rulings/context-ledger.md §四）
+#   与 agent-runtime.toml AGT-14 法文「逐条相加」并存＝C1 两处口径——本夹具冻结现行口径下的期望定性。
+# 行号级法条引用：agent-runtime.toml AGT-14（spent(a,t)=tokens(ctx(a,t))+responded_tokens(a,t)，
+#   逐条相加）；context.toml CTX-10（花费可复算）；context-ledger.md §四（估算器口径）。
+
+[[case]]
+id = "C1-AGT-14-spend-sum"
+fact = "AGT-14"
+expected = true
+note = "预算案（脱敏账 s2c629c292d 族量级）：装进去 220+80＋回来 40＝花费 340 逐条相加。期望定性＝enforced-with-note（现行 gateway._spent_tokens 确为逐条相加，claim_checks 第 8 检真绿），C1 口径归属候口径批重定性。"
+[case.assign]
+a = "a1"
+t = "turn-7"
+[[case.fn]]
+name = "spent"
+args = ["a1", "turn-7"]
+value = 340
+[[case.fn]]
+name = "ctx"
+args = ["a1", "turn-7"]
+value = "ctx-c1"
+[[case.fn]]
+name = "tokens"
+args = ["ctx-c1"]
+value = 300
+[[case.fn]]
+name = "responded_tokens"
+args = ["a1", "turn-7"]
+value = 40
+
+[[case]]
+id = "C1-AGT-14-self-report-excluded"
+fact = "AGT-14"
+expected = false
+note = "自报面不入账：把自报总数 99999 当作 responded_tokens 时与逐条相加（340）对不上——「无自报」的机械指纹（登记册 AGT-14 行钉 claim_checks.spent_tokens_sums_ledger 的负例同源）。"
+[case.assign]
+a = "a1"
+t = "turn-7"
+[[case.fn]]
+name = "spent"
+args = ["a1", "turn-7"]
+value = 99999
+[[case.fn]]
+name = "ctx"
+args = ["a1", "turn-7"]
+value = "ctx-c1"
+[[case.fn]]
+name = "tokens"
+args = ["ctx-c1"]
+value = 300
+[[case.fn]]
+name = "responded_tokens"
+args = ["a1", "turn-7"]
+value = 40

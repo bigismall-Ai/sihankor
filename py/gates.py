@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完廿三道门；任一红即红。
+"""总门禁（gates）——一条命令跑完廿四道门；任一红即红。
 
 用法：
     python3 py/gates.py
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
-廿三道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+廿四道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -49,6 +49,10 @@ stdout 末行输出单行 JSON。
               〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
  23. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
               锚点须逐字在法册里、登记检查不许无人引用；负例五型自证；RUL header-claims）
+ 24. 执法登记  enforcement-registry verify
+                                    （每条法条一张执法牌：登记册装载即验＋三查对表〔执法点在场∧
+              语义钉在台账最近行真绿∧对表无差〕＋门禁台账判读〔最新行 commit==HEAD ∧
+              dirty=false〕＋候选面新鲜；RUL enforcement-registry-law）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
@@ -66,6 +70,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "py"))
 import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates／guide），防漂成两本账
+import enforcement_registry as ereg  # noqa: E402  台账写手（R2-2：每跑落一行 commit+dirty 锚树）
 
 # GATES 表＝（门名, 注册表命令名, 固定参数）。路径不写死——运行时从注册表解析
 #（单一事实源＝core/law/cli-registry.toml；改门＝注册表与 GATES 同批，对齐查红逼同步）。
@@ -93,6 +98,7 @@ GATES = [
     ("聊天口", "chat-entry", ["--selftest"]),
     ("严酷", "severity", ["check"]),
     ("防漂", "header-claims", ["--check"]),
+    ("执法登记", "enforcement-registry", ["verify"]),
 ]
 
 
@@ -186,6 +192,7 @@ def main(argv: list[str]) -> int:
 
     by_name = {r["name"]: r for r in rows}
     failed = []
+    results_map: dict[str, str] = {}
     for name, cli_name, args in GATES:
         cmd = [str(ROOT / by_name[cli_name]["path"]), *args]
         proc = subprocess.run([sys.executable, *cmd], cwd=ROOT, env=env,
@@ -193,8 +200,16 @@ def main(argv: list[str]) -> int:
         tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
         mark = "PASS" if proc.returncode == 0 else "FAIL"
         print(f"  [{mark}] {name}" + (f"  ← {tail[-1][:160]}" if proc.returncode else ""))
+        results_map[name] = "ok" if proc.returncode == 0 else "reject"
         if proc.returncode != 0:
             failed.append(name)
+
+    # 跑门落一行台账（R2-2：{ts, commit, dirty, gates, gates_sha} 只追加——
+    # 跑门不留痕＝「最近绿」不可判；dirty 只看已跟踪件，未跟踪在制件不入判读）。
+    try:
+        ereg.append_ledger_row(results_map)
+    except Exception as exc:  # noqa: BLE001  写不进不冒充落行——执法登记门下趟会红
+        print(f"  [WARN] 门禁台账落行失败：{exc}")
 
     print(f"  {len(GATES)} 道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
