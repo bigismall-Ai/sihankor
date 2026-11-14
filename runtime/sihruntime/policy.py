@@ -281,7 +281,11 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                        # 打回重试机关批（2026-11-13）：验收打回重试上限（0＝关——
                        # 现行「fail 即终局」行为逐字节不变；缺省不写键＝按 0 读）。
                        "accept_retry_max": _optional_int(
-                           raw, "accept_retry_max", f"计划 {name}", minimum=0)}
+                           raw, "accept_retry_max", f"计划 {name}", minimum=0),
+                       # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功
+                       # 补丁提案 → 恰投一次收口提醒的比例（缺省 None＝关；"0"＝关）。
+                       "no_proposal_nudge_ratio": _optional_ratio(
+                           raw, "no_proposal_nudge_ratio", f"计划 {name}")}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans
@@ -318,6 +322,25 @@ def _optional_int(raw: dict, key: str, where: str, *, minimum: int,
         bound = f"[{minimum}, {maximum}]" if maximum is not None else f">= {minimum}"
         raise PolicyError(f"{where} 的 {key} 越界：{value}（须 {bound}）")
     return value
+
+
+def _optional_ratio(raw: dict, key: str, where: str) -> str | None:
+    """可选比例字段（无提案收口批，2026-11-14）：缺省 None（＝关）；值 "0" 是
+    合法的「关」写法；其余只认「正整数/正整数」的分数串——坏形即拒载（失败关闭，
+    不猜、不给默认值冒充判据）。"""
+    value = raw.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, str):
+        raise PolicyError(f"{where} 的 {key} 必须是字符串（分数串，如 \"1/2\"）")
+    text = value.strip()
+    if text == "0":
+        return "0"
+    if parse_ratio(text) is None:
+        raise PolicyError(
+            f"{where} 的 {key} 形状不合：{value}"
+            "（须 \"正整数/正整数\" 的分数串，或 \"0\"＝关）")
+    return text
 
 
 def _validate_required_artifacts(raw, where: str) -> list[dict] | None:
