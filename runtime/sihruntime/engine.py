@@ -2522,10 +2522,13 @@ class Engine:
         if not path:
             return None
         # 调用预算照网关口径先探一下：超了就让网关按 AGT-06 正常拒（不在这里吞）。
+        # 预算零值批（2026-11-14）：该档 0＝不设 → 没有上限，这一探不成立，
+        # 增量读照旧（正档判定式逐字节不变）。
         calls = sum(1 for ev in s.ledger.events
                     if ev["type"] == "tool.invoked"
                     and ev["payload"].get("actor") == agent["id"])
-        if calls >= int(agent["budget"]["calls"]):
+        bc = int(agent["budget"]["calls"])
+        if bc > 0 and calls >= bc:
             return None
         try:
             current = device_read_file(s.work, raw,

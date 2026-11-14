@@ -144,6 +144,14 @@ def _load_run(raw) -> dict:
             raise BankError("册子 [run].scorecard_fields 有空条目（字段闭集不许有空名）")
         names.append(text)
     out["scorecard_fields"] = names
+    # 内层写作预算覆盖（可选键）：0＝不设（外层护栏独扛收口）；缺键＝不注入。
+    # 坏形即拒载——判据不许猜（fail-closed）。
+    if "writer_budget_override" in raw:
+        override = raw["writer_budget_override"]
+        if isinstance(override, bool) or not isinstance(override, int) or override < 0:
+            raise BankError("册子 [run].writer_budget_override 不是非负整数"
+                            "（0＝不设预算；缺键＝不注入）")
+        out["writer_budget_override"] = override
     return out
 
 

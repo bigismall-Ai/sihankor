@@ -103,6 +103,42 @@ def scorecard_path(root: Path | None = None) -> Path:
 #: 真模型档的护栏键（册子 [run]）：越线即中止的那两条线。
 GUARD_KEYS = ("max_tokens", "max_rounds")
 
+#: bench 场景的「写作工牌」判据：持写工具的能力面（writer／writer_self／builder）。
+#: 内层写作预算掐的是这些——交付型跑题场景（recreate 计划）用的是 builder 那张牌
+#: （120 万线就挂在那里），只掐 writer 掐不到实况。
+WRITE_TOOLS = ("propose_patch", "write_file", "edit_file")
+
+
+def writer_budget_override(bank) -> int | None:
+    """册子 [run].writer_budget_override（现读）：bench 场景内层写作预算覆盖值。
+
+    缺键＝不注入（工牌原值照旧，不猜）；0＝不设预算（外层护栏独扛收口）；
+    正值＝覆盖工牌原值。坏形在册子装载面就拒了（fail-closed）。
+    """
+    run = dict(getattr(bank, "run", None) or {})
+    value = run.get("writer_budget_override")
+    if value is None:
+        return None
+    return int(value)
+
+
+def apply_writer_budget_override(engine, override: int) -> list[str]:
+    """把覆盖值注进引擎的**写作工牌** budget.tokens（只此一处，不动全局数据件）。
+
+    写作工牌＝持写工具的能力面（writer／writer_self／builder）。改的是本次
+    引擎实例的内存副本——`runtime/agents/capabilities.toml` 一字不动（chat/live
+    装配面照旧）。返回被覆盖的能力面名（留痕用）。
+    """
+    touched: list[str] = []
+    for name, agent in (getattr(engine, "agents", None) or {}).items():
+        if not (set(agent.get("tools") or []) & set(WRITE_TOOLS)):
+            continue
+        budget = dict(agent.get("budget") or {})
+        budget["tokens"] = int(override)
+        agent["budget"] = budget
+        touched.append(name)
+    return sorted(touched)
+
 
 def run_guards(bank) -> dict:
     """真模型档的硬护栏（现读册子 [run]；缺一即拒——护栏不许猜）。"""
@@ -1030,6 +1066,8 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     guards = run_guards(bank)
     limit_tokens = int(max_tokens) if max_tokens else guards["max_tokens"]
     limit_rounds = int(max_rounds) if max_rounds else guards["max_rounds"]
+    # 内层写作预算覆盖（册子 [run] 现读）：0＝不设——收口由外层护栏独扛。
+    override = writer_budget_override(bank)
     target = range_dir(qid)
     repo = target / "repo"
     started = time.monotonic()
@@ -1038,7 +1076,8 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
             "task_class": task_class, "gate": material["gate"],
             "selector": material["selector"],
             "accept_cmds": material["accept_cmds"],
-            "limit_tokens": limit_tokens, "limit_rounds": limit_rounds}
+            "limit_tokens": limit_tokens, "limit_rounds": limit_rounds,
+            "inner_budget_override": override}
 
     def _wrap(status: str, reason: str, **extra) -> dict:
         row = {**base, "status": status, "reason": reason,
@@ -1084,6 +1123,11 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     rounds = calls = tokens_in = tokens_out = 0
     with _env_patch(**env_values):
         eng = Engine(sessions, task_class=task_class, provider_override=provider)
+        # 内层写作预算掐掉（册子 [run].writer_budget_override，0＝不设）：
+        # 只此一处、只在本档内——全局能力面件一字不动（chat/live 装配面照旧）。
+        if override is not None:
+            touched = apply_writer_budget_override(eng, override)
+            base["inner_budget_agents"] = ",".join(touched)
         try:
             sid = eng.create(material["task"], source=repo, ctx=False, max_steps=1,
                              task_class=task_class, workorder=envelope)

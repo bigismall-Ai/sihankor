@@ -108,9 +108,15 @@ def _validate_capability(name: str, raw: dict) -> dict:
         raise PolicyError(f"能力面 {name} 预算须含 calls 与 tokens")
     if "context_tokens" not in budget:
         raise PolicyError(f"能力面 {name} 缺每轮上下文预算 context_tokens（CTX-14 预算须声明）")
-    if (int(budget["calls"]) <= 0 or int(budget["tokens"]) <= 0
+    # 预算零值批（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是不设
+    # 预算。」）：calls／tokens 两档数值 **0＝该档不设**（AGT-06 对该档不执法）——
+    # 所以 0 是合法值，不拒载；负数不是「不设」，一律拒（fail-closed）。
+    # context_tokens（单轮上下文上限）不是本批裁定对象，仍要正数。
+    if (int(budget["calls"]) < 0 or int(budget["tokens"]) < 0
             or int(budget["context_tokens"]) <= 0):
-        raise PolicyError(f"能力面 {name} 预算必须为正")
+        raise PolicyError(
+            f"能力面 {name} 的 calls／tokens 预算不能为负（0＝不设预算），"
+            "context_tokens 必须为正")
     if int(a["max_turns"]) <= 0:
         raise PolicyError(f"能力面 {name} max_turns 必须为正")
     # 轮次预算冗余收口批（2026-11-14）：两道收口阈值——写就写合法形，坏件即拒。
