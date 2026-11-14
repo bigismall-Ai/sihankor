@@ -323,7 +323,12 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                        # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功
                        # 补丁提案 → 恰投一次收口提醒的比例（缺省 None＝关；"0"＝关）。
                        "no_proposal_nudge_ratio": _optional_ratio(
-                           raw, "no_proposal_nudge_ratio", f"计划 {name}")}
+                           raw, "no_proposal_nudge_ratio", f"计划 {name}"),
+                       # 交付面收口批（law/delivery-nudge，2026-11-15）：交付型步
+                       # 轮数过半仍无一次 present 声明 → 恰投一次交付提醒的比例
+                       # （缺省 None＝关；"0"＝关）。
+                       "delivery_nudge_ratio": _optional_ratio(
+                           raw, "delivery_nudge_ratio", f"计划 {name}")}
     if not plans:
         raise PolicyError(f"{path} 里没有计划")
     return plans
