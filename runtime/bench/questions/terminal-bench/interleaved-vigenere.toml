@@ -11,7 +11,7 @@ accept_cmds = ["bash /tests/test.sh"]
 [question.env]
 form = "remote-docker"
 host = "siinfer"
-image = "b34v-*"
+image = "b34v-interleaved-vigenere:latest"
 
 [task]
 text = """
