@@ -83,7 +83,7 @@ PRE_MIGRATION_SCENES = {
 }
 
 #: ① 基线：改动前用本件自己的场景抓的账本哈希（迁移后必须一模一样）。
-BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"  # 重钉 2026-11-15：原值 c6f03bbf…（预算批冻结），冷热面一期 CTX-24 turn 二元改账目事件形后于合并树重钉（主编排代录）
+BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"  # 重钉 2026-11-15：原值 c6f03bbf…（预算批冻结），冷热面一期 CTX-24 turn 二元改账目事件形后于合并树重钉（主编排代录）；实付制批（law/budget-actuals，2026-11-15）随批复核**未动**——基线会话估算合计 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死也无预警标记，账面逐字节同（施工方 G 席实测）
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 

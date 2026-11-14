@@ -38,6 +38,11 @@ from .workorder import WorkorderError
 DEFAULT_EXTERNAL_CALL_TOKENS = 150_000
 DEFAULT_EXTERNAL_SESSION_TOKENS = 270_000
 
+#: 预算口径批（实付制，2026-11-15）：估算超线的投递标记——照 engine 的
+#: wrapup_nudge／retry_kick 先例挂在既有 `model.requested` 载荷上（「已投」唯一
+#: 靠账本判，不设内存状态），**不新增事件型**（EXEC2 闭集不许扩）。
+BUDGET_ESTIMATE_OVER_MARK = "budget_estimate_over"
+
 
 def external_bounds(agent: dict) -> dict:
     """工牌上的外部调用上限：缺字段／坏值一律回落缺省观测值（不让坏数据卡死）。"""
@@ -263,23 +268,38 @@ class Gateway:
                    if ev["type"] == event_type and ev["payload"].get("actor") == actor)
 
     def _spent_tokens(self, actor: str) -> int:
-        """花费＝输入（装配面）＋输出（模型回）＋外部调用，逐条从账本相加，不许自报
-        （AGT-14／CTX-10）。B3：外部调用与模型调用**同一本账**——工牌 token 预算
-        是总闸，不按来源分两套。
+        """花费＝**账面实付**逐轮相加，从账本现算不许自报（AGT-14／CTX-10）。
+
+        预算口径批（实付制，2026-11-15，用户裁定原话「一本账（实付制，估算只预警
+        不判死）」已裁同意；「逐轮实付相加」口径立法）：只加实付两型——
+        `model.responded`（每轮账面 usage：input＋output，一轮记一次）与
+        `external.called`（实付锚）。`model.requested` 的 input_tokens 是**估算**
+        （装配面报的、含全部历史——逐轮相加＝O(n²) 滚雪球，30 万实付能被 120 万
+        估算线掐死，真跑冒烟 s9f68ad1c22 实证），只进预警读数（见
+        `_estimated_tokens`），**绝不判死**。
+        B3：外部调用与模型调用**同一本账**——工牌 token 预算是总闸，不按来源
+        分两套。
         """
         spend = 0
         for ev in self.ledger.events:
             p = ev["payload"]
             if p.get("actor") != actor:
                 continue
-            if ev["type"] == "model.requested":
-                spend += int(p.get("input_tokens", 0))
-            elif ev["type"] == "model.responded":
+            if ev["type"] == "model.responded":
                 spend += int(p.get("tokens", 0))
             elif ev["type"] == "external.called":
                 # 只认 `called`（实付）；`requested` 是调前上界，不入账。
                 spend += int(p.get("tokens", 0))
         return spend
+
+    def _estimated_tokens(self, actor: str) -> int:
+        """估算读数（**只预警不判死**）：该 actor 全部 `model.requested` 的
+        input_tokens 相加——含全部历史估算（滚雪球面）。消费点只有预警面
+        （`model_call` 的 budget_estimate_over 读数），判死面不碰它。"""
+        return sum(int(ev["payload"].get("input_tokens", 0))
+                   for ev in self.ledger.events
+                   if ev["type"] == "model.requested"
+                   and ev["payload"].get("actor") == actor)
 
     def _external_spent(self, actor: str) -> int:
         """本会话该 actor 已花的外部调用 token（只从 `external.called` 现算）。"""
@@ -870,12 +890,32 @@ class Gateway:
         input_tokens = int(ctx.get("tokens", request.get("estimate_tokens", 200)))
         # 预算零值批（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是
         # 不设预算。」）：该档数值 0＝不设（不执法）；正档判定式逐字节不变。
+        # 预算口径批（实付制，2026-11-15）：判死只吃账面实付（`_spent_tokens`）；
+        # `input_tokens` 是估算，绝不判死（用户裁定原话「一本账（实付制，估算只
+        # 预警不判死）」已裁同意）——实付越线的会话死在越线后的第一次模型调用
+        # （判死轮次如实）。判死次序照旧：AGT-06 仍是 model_call 头一道闸。
         bt = int(agent["budget"]["tokens"])
-        if bt > 0 and self._spent_tokens(actor) + input_tokens > bt:
+        if bt > 0 and self._spent_tokens(actor) > bt:
             raise Reject("AGT-06", f"{actor} token 预算不够了", reason_code="budget")
         # 批一（守卫批）：模型出站体的秘密闸——命中就地改写后放行（供应商收到的是
         # 改写后的请求；账上只留规则号与长度档）。
         request = self._guard_outbound(request)
+        # 预警面（实付制同批）：估算只预警不判死——估算（含全部历史）越过 tokens
+        # 线而实付未越线时，本轮 `model.requested` 带投递标记（照 wrapup_nudge
+        # 先例挂既有事件载荷，不新增事件型），notice 一行随请求喂回（恰投一次，
+        # 账本判已投）。只预警：不拒、不阻断、不改任何判定。
+        estimate_over = False
+        if bt > 0 and self._estimated_tokens(actor) + input_tokens > bt:
+            estimate_over = True
+            warned = any(ev["type"] == "model.requested"
+                         and ev["payload"].get("actor") == actor
+                         and ev["payload"].get(BUDGET_ESTIMATE_OVER_MARK)
+                         for ev in self.ledger.events)
+            if not warned:
+                request.setdefault("notices", []).append(
+                    f"预算预警：估算累计 {self._estimated_tokens(actor) + input_tokens}"
+                    f" token 已超线 {bt}（账面实付 {self._spent_tokens(actor)}）"
+                    "——估算只预警不判死")
         requested = {
             "actor": actor,
             "turn": turn,
@@ -888,6 +928,8 @@ class Gateway:
         }
         if marks:
             requested.update(marks)
+        if estimate_over:
+            requested[BUDGET_ESTIMATE_OVER_MARK] = True
         self.ledger.append("model.requested", requested)
         try:
             response = provider.complete(request)

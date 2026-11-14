@@ -68,6 +68,9 @@ RULING_DATE = "2026-11-14"
 #: 冷热面一批（law/ctx-cold-hot）后重抓：task.failed 载荷多了一个 reason_code
 #: （失败类，机器判；rule／reason 两字段一字未动）——账本事实面因此换指纹，
 #: 按仓里老规矩重抓基线并在本行留痕。
+#: 实付制批（law/budget-actuals，2026-11-15）随批复核**未动**：基线会话估算合计
+#: 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死
+#: 也无预警标记，账面逐字节同（施工方 G 席实测）。
 BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
@@ -139,6 +142,17 @@ class _Echo:
     def complete(self, request: dict) -> dict:
         return {"action": "final", "text": "好", "usage": {"tokens": 0},
                 "unc": 0.0}
+
+
+class _Payer:
+    """实付型模型替身（每轮账面实付 usage 恒 paid token——实付制的演员）。"""
+
+    def __init__(self, paid: int):
+        self.paid = int(paid)
+
+    def complete(self, request: dict) -> dict:
+        return {"action": "final", "text": "好", "unc": 0.0,
+                "usage": {"tokens": self.paid}}
 
 
 def _normalize(events: list[dict], tmp: Path) -> list[dict]:
@@ -236,20 +250,33 @@ class TokenZero(unittest.TestCase):
                           ctx={"tokens": 10000})
         requests = [ev for ev in gw.ledger.events if ev["type"] == "model.requested"]
         self.assertEqual(len(requests), 35)
-        spent = gw._spent_tokens("writer")
-        self.assertEqual(spent, 350000, spent)
+        # 预算口径批（实付制，2026-11-15）补刀：spent＝逐轮账面实付和——Echo 每轮
+        # 实付 0，spent 恰为 0；35 万的估算照旧逐轮入账（model.requested），但估算
+        # 只进读数、绝不判死（0 档本就不执法）。
+        self.assertEqual(gw._spent_tokens("writer"), 0)
+        estimated = sum(int(ev["payload"].get("input_tokens", 0))
+                        for ev in requests)
+        self.assertEqual(estimated, 350000)
         self.assertFalse([ev for ev in gw.ledger.events
                           if ev["type"] == "denied"], gw.ledger.events)
 
     def test_positive_budget_still_kills(self):
-        """负例（闸可杀）：同剧本在正档 30 万下照旧 AGT-06 判死。"""
+        """负例（闸可杀）：正档 30 万下实付越线照旧 AGT-06 判死。
+
+        预算口径批（实付制，2026-11-15）补刀：原夹具 Echo 实付恒 0——实付制下
+        永不越线，改用实付型演员（每轮实付 1 万）证闸没拆；判死轮次如实＝实付
+        越线后的第一次调用（31 轮实付 31 万 > 30 万线，第 32 次尝试拒）。
+        """
         gw = self._gateway(300000)
         with self.assertRaises(Reject) as ctx:
             for turn in range(35):
-                gw.model_call("writer", turn, _Echo(), {"agent": "writer"},
+                gw.model_call("writer", turn, _Payer(10000), {"agent": "writer"},
                               ctx={"tokens": 10000})
         self.assertEqual(ctx.exception.rule, "AGT-06")
         self.assertIn("token", ctx.exception.detail)
+        requested = [ev for ev in gw.ledger.events
+                     if ev["type"] == "model.requested"]
+        self.assertEqual(len(requested), 31)
 
     def test_scripted_session_with_zero_token_budget(self):
         """scripted 会话：writer 跑 35 轮（每轮 input 估算入账），全程无 AGT-06。"""

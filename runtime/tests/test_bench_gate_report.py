@@ -79,7 +79,13 @@ text = "calc.add 应做加法，现在做的是减法。"
 
 def _write_mini_bank(root: Path, *, verdicts: list[str] | None = None,
                      scorecard_fields: list[str] | None = None) -> Path:
-    """写一份探针题库；`verdicts`／`scorecard_fields` 可覆盖（闭集随册子变）。"""
+    """写一份探针题库；`verdicts`／`scorecard_fields` 可覆盖（闭集随册子变）。
+
+    预算口径批搭车件（2026-11-15）补刀：[terminals] 终态名（映射键）必须 ∈
+    [run].verdicts（装载即验，越集＝拒载）——verdicts 收窄时本夹具的终态面
+    （skip_terminals／states）随册收窄，映射不许空（states 空表＝既有拒载口径），
+    收窄集里至少要留一个终态名。
+    """
     book_dir = root / "questions"
     book_dir.mkdir(parents=True, exist_ok=True)
     (book_dir / "mini.toml").write_text(MINI_QUESTION, encoding="utf-8")
@@ -88,6 +94,16 @@ def _write_mini_bank(root: Path, *, verdicts: list[str] | None = None,
         body = body.replace(
             'verdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]',
             "verdicts = " + json.dumps(list(verdicts)))
+        keep = [n for n in ("pending", "awaiting_input") if n in verdicts]
+        body = body.replace(
+            'skip_terminals = ["pending", "awaiting_input"]',
+            "skip_terminals = " + json.dumps(keep))
+        engine_keys = {"pending": "pending", "awaiting_input": "pending_input"}
+        states = "{ " + ", ".join(
+            f'{n} = "{engine_keys[n]}"' for n in keep) + " }"
+        body = body.replace(
+            'states = { pending = "pending", awaiting_input = "pending_input" }',
+            "states = " + states)
     if scorecard_fields is not None:
         body = body.replace(
             'scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]',
@@ -206,14 +222,18 @@ class ClosedSetSingleSource(ReportBase):
                                           "pass", "pending", "rejected"], bucket)
 
     def test_changing_book_closed_set_changes_count_keys(self):
+        # 预算口径批搭车件（2026-11-15）补刀：[terminals] 终态名必须 ∈ verdicts
+        # （装载即验）——收窄集里保留 pending 这一个终态名，映射不空、键照样随册
+        # 收窄（6 → 3，「计数轴随册变」的意图不变）。
         self._write_ledger("scorecard.ndjson", [
             {"question": "probe/a", "verdict": "pass"},
             {"question": "probe/b", "verdict": "fail"},
         ])
-        path = _write_mini_bank(self.tmp / "narrow", verdicts=["pass", "fail"])
+        path = _write_mini_bank(self.tmp / "narrow",
+                                verdicts=["pass", "fail", "pending"])
         report = reportmod.build_report(self.root, bank_path=path)
         bucket = report["ledgers"]["scorecard"]["counts"]["verdicts"]
-        self.assertEqual(sorted(bucket), ["fail", "pass"], bucket)
+        self.assertEqual(sorted(bucket), ["fail", "pass", "pending"], bucket)
 
 
 class DeterministicAndSealed(ReportBase):

@@ -235,6 +235,17 @@ def _load_terminals(raw, run: dict) -> dict:
             raise BankError("册子 [terminals].states 有空条目（终态名与状态键都不许空）")
         out[terminal] = state_key
     verdicts = list(run.get("verdicts") or [])
+    # 预算口径批搭车件（2026-11-15）：映射键（终态名——落成绩行 verdict 列的
+    # 字面量）必须在 [run].verdicts 闭集内，越集＝拒载点名。这是 bank.toml 头注
+    # 「终态闭集与本段对不上＝装载即拒，不猜」的装载面落地：终态名越了闭集，
+    # 跑批器落的成绩行在重放面（load_rows）必被拒——与其跑完才炸，装载即拒。
+    # 引擎侧状态键（映射的值）是机制侧名字，无闭集可校，不在本面猜。
+    # 空段照旧：[terminals] 缺席／states 空＝维持上面的既有拒载口径，本段不新增。
+    for name in out:
+        if name not in verdicts:
+            raise BankError(f"册子 [terminals].states 终态 {name!r} 越 "
+                            "[run].verdicts 闭集（闭集须现读："
+                            f"{verdicts}；越集＝拒载，不猜）")
     for name in skip_names:
         if name not in out:
             raise BankError(f"册子 [terminals].states 缺终态 {name!r} 的状态键"
