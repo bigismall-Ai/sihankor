@@ -289,6 +289,9 @@ CHAT_MEMORY_PATH = cw.ROOT / "core" / "law" / "chat-memory.toml"
 # 工单批（AGT-17）：政策件与假设 id 派生前缀。包线字段闭集／来源标记／事件名全住
 # workorder-policy.toml——封口时现读，本件不抄闭集；读不了即不封口（fail-closed）。
 WORKORDER_POLICY = cw.ROOT / "core" / "law" / "workorder-policy.toml"
+# chat 腿语义闸法源件（chat 口接语义闸批 2026-11-14）：判据住数据件（动作值／读数
+# 键名／阈值／缺席行口径全现读——代码零闭集字面量）；段名亦现读（[gate].chat_section）。
+SEMANTIC_GATE_LAW = cw.ROOT / "core" / "law" / "semantic-gate.toml"
 WO_HYP_PREFIX = "ih:"        # 聊天口意图的假设 id＝ih:+sha256(意图全文)[:12]（意图事件账键）
 # 假设链接账批（law/intent-hypothesis-e2e，2026-11-10）：意图假设生命周期接进真实
 # chat 流——立卡开立（INT-23）／确认改κ＋迁认准（INT-24/25）／打回迁回（INT-25）。
@@ -956,6 +959,180 @@ class GateKeeper:
         if logit < self.t_lo:
             return "different"
         return "abstain"
+
+
+class ChatGatePolicyError(Exception):
+    """chat 腿闸政策件不合口径（缺段／缺键／段名缺）：闸拒载 fail-closed。"""
+
+
+class ChatSemanticGate:
+    """chat 腿语义闸（chat 口接语义闸批 2026-11-14）——意图进拆解前过闸读数。
+
+    判据（v1）：判同塔拼对分＝意图句 × 历史锚点清单（core/law/chat-memory.toml
+    [[history]] 逐句）→ max 分＋命中锚点 id。高 max＝老活（本地 FT-9A 可拆·LLM
+    暂退潜力）／低 max＝新活（需远端 LLM 理解力）。
+    影子纪律（v1 铁律）：只出读数＋判定落账，**不改现行席选择**——拆解席照旧跑
+    （配置席说什么就用什么）；切路由候读数立线后另批。
+    判据住数据件 core/law/semantic-gate.toml：段名现读（[gate].chat_section）、
+    动作值／读数键名／阈值／缺席行口径全现读，代码零闭集字面量。缺段／缺键＝闸
+    拒载 fail-closed（退缺省席＋一行如实记，不冒充读数）；塔缺席＝absent 判定值
+    ＋一行如实记（照旧缺省席，不冒充读数）；阈值未校准＝判定恒 llm_action（保守：
+    新活待远端），读数照落。"""
+
+    # 政策件本身读不了时的兜底口径（法源件都读不到，无口径可读——只得如实记一句；
+    # 文件读得了时缺席口径现读 [gate].chat_policy_note／chat_tower_note）。
+    POLICY_UNREADABLE_NOTE = "政策件读不了——退缺省席（如实记，不冒充读数）"
+
+    def __init__(self, *, bridge=None, law_path: Path | None = None):
+        self.bridge = bridge                            # 判同塔桥（scores 面；缺席即 TowerAbsent）
+        self.policy: dict | None = None                 # 政策件现读面（None＝拒载）
+        self.policy_error = ""                          # 拒载原因（如实记，不冒充读数）
+        self.policy_note = self.POLICY_UNREADABLE_NOTE  # 缺席口径（[gate] 现读；读不到用兜底）
+        try:
+            self.policy = self._load_policy(law_path)
+            self.policy_note = str(self.policy["policy_note"])
+        except ChatGatePolicyError as exc:
+            self.policy_error = str(exc)
+            self.policy_note = self._gate_note(law_path)
+        except Exception as exc:  # noqa: BLE001 — 闸拒载＝如实记，不瘫宿主
+            self.policy_error = f"政策件装载异常（fail-closed）：{exc}"
+            self.policy_note = self._gate_note(law_path)
+
+    def _gate_note(self, law_path: Path | None = None) -> str:
+        """缺席口径尽力读（[gate].chat_policy_note——本件读得了就读得到，chat 段缺件
+        时这两句仍在；连本件都读不了＝用代码兜底句）。"""
+        path = Path(law_path) if law_path is not None else SEMANTIC_GATE_LAW
+        try:
+            doc = tomllib.loads(path.read_text(encoding="utf-8"))
+            gate = doc.get("gate")
+            if isinstance(gate, dict):
+                note = str(gate.get("chat_policy_note") or "").strip()
+                if note:
+                    return note
+        except (OSError, tomllib.TOMLDecodeError):
+            pass
+        return self.POLICY_UNREADABLE_NOTE
+
+    # —— 政策件装载（fail-closed：缺段／缺键＝拒载）——
+    def _load_policy(self, law_path: Path | None = None) -> dict:
+        path = Path(law_path) if law_path is not None else SEMANTIC_GATE_LAW
+        try:
+            doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            raise ChatGatePolicyError(f"政策件读不了（fail-closed）：{path}：{exc}") from exc
+        gate = doc.get("gate")
+        if not isinstance(gate, dict):
+            raise ChatGatePolicyError("政策件缺 [gate] 段（闸拒载 fail-closed）")
+        section = str(gate.get("chat_section") or "").strip()
+        if not section:
+            raise ChatGatePolicyError("政策件 [gate].chat_section 缺（段名须现读）")
+        chat = doc.get(section)
+        if not isinstance(chat, dict):
+            raise ChatGatePolicyError(f"政策件缺 [{section}] 段（闸拒载 fail-closed）")
+        gate_id = str(chat.get("gate_id") or "").strip()
+        if not gate_id:
+            raise ChatGatePolicyError(f"政策件 [{section}].gate_id 缺（闸面记名须现读）")
+        actions: dict[str, str] = {}
+        for role in ("deep", "llm", "absent"):
+            value = str(chat.get(f"{role}_action") or "").strip()
+            if not value:
+                raise ChatGatePolicyError(
+                    f"政策件 [{section}].{role}_action 缺（判定动作值须现读）")
+            actions[role] = value
+        observe = chat.get("observe")
+        if not isinstance(observe, dict):
+            raise ChatGatePolicyError(f"政策件缺 [{section}.observe] 段（读数键名须现读）")
+        keys: dict[str, str] = {}
+        for slot in ("gate", "max_score", "hit_anchor", "decision", "shadow"):
+            value = str(observe.get(slot) or "").strip()
+            if not value:
+                raise ChatGatePolicyError(
+                    f"政策件 [{section}.observe].{slot} 缺（读数键名须现读）")
+            keys[slot] = value
+        thresholds = chat.get("thresholds")
+        if not isinstance(thresholds, dict):
+            raise ChatGatePolicyError(
+                f"政策件缺 [{section}.thresholds] 段（阈值留位段须在）")
+        line: float | None = None
+        raw = thresholds.get("deep_threshold")
+        if raw is not None and str(raw).strip() != "":
+            try:
+                line = float(Fraction(str(raw)))
+            except (TypeError, ValueError, ZeroDivisionError):
+                line = None                       # 坏值＝未校准（不猜线）
+        tower_note = str(gate.get("chat_tower_note") or "").strip()
+        policy_note = str(gate.get("chat_policy_note") or "").strip()
+        if not tower_note or not policy_note:
+            raise ChatGatePolicyError("政策件 [gate] 缺 chat 腿缺席行口径（缺键即拒载）")
+        return {"enabled": _as_bool(chat.get("enabled", True), True),
+                "shadow": _as_bool(chat.get("shadow", True), True),
+                "gate_id": gate_id,
+                "deep": actions["deep"], "llm": actions["llm"], "absent": actions["absent"],
+                "keys": keys,
+                "calibrated": bool(_as_bool(thresholds.get("calibrated", False), False)
+                                   and line is not None),
+                "line": line,
+                "tower_note": tower_note, "policy_note": policy_note}
+
+    # —— 读数（影子：只出读数行 payload，调用方只落账，不切席）——
+    def observe(self, intent_text: str, history: list[dict]) -> dict | None:
+        """读数行 payload（None＝闸闭，不落行）。判据全现读政策件，代码零闭集字面量。"""
+        if self.policy is None:
+            return {"note": self.policy_note_text()}
+        pol = self.policy
+        if not pol["enabled"]:
+            return None
+        keys = pol["keys"]
+        anchors = [h for h in (history or [])
+                   if isinstance(h, dict) and str(h.get("text", "")).strip()]
+        if not anchors:
+            payload = {keys["gate"]: pol["gate_id"], keys["shadow"]: pol["shadow"],
+                       keys["hit_anchor"]: "", keys["decision"]: pol["llm"]}
+            payload["note"] = ("语义闸读数（chat 腿·影子）：历史锚点清单空——无命中，"
+                               f"判定腿={pol['llm']}（影子模式：只记读数，不改拆解席）")
+            return payload
+        pairs = [(str(intent_text), str(h.get("text", ""))) for h in anchors]
+        if self.bridge is None:
+            return self._absent_row(pol, "塔桥不在场")
+        try:
+            scores = self.bridge.scores(pairs)
+        except TowerAbsent as exc:
+            return self._absent_row(pol, exc.reason)
+        except Exception as exc:  # noqa: BLE001 — 闸缺席＝退缺省席（如实记，不瘫流）
+            return self._absent_row(pol, str(exc))
+        if not isinstance(scores, list) or len(scores) != len(pairs):
+            return self._absent_row(pol, "塔桥答非所问")
+        best = 0
+        for i, sc in enumerate(scores):                # 同分取先见（列序稳定）
+            if float(sc) > float(scores[best]):
+                best = i
+        max_score = float(scores[best])
+        hit = str(anchors[best].get("id", ""))
+        decision = pol["llm"]                          # 保守默认：新活待远端
+        if pol["calibrated"] and max_score >= float(pol["line"]):
+            decision = pol["deep"]                     # 老活：本地可拆·LLM 暂退潜力
+        payload = {keys["gate"]: pol["gate_id"], keys["shadow"]: pol["shadow"],
+                   keys["max_score"]: round(max_score, 6), keys["hit_anchor"]: hit,
+                   keys["decision"]: decision}
+        payload["note"] = (f"语义闸读数（chat 腿·影子）：意图↔历史锚点最大塔分="
+                           f"{max_score:.6f}，命中锚点={hit or '无'}，判定腿={decision}"
+                           "（影子模式：只记读数，不改拆解席）")
+        return payload
+
+    def _absent_row(self, pol: dict, reason: str) -> dict:
+        """塔缺席行（absent 判定值＋一行如实记；**不落 max 分**——不冒充读数）。"""
+        keys = pol["keys"]
+        payload = {keys["gate"]: pol["gate_id"], keys["shadow"]: pol["shadow"],
+                   keys["hit_anchor"]: "", keys["decision"]: pol["absent"]}
+        payload["note"] = (f"语义闸读数缺席（chat 腿·影子）：{pol['tower_note']}"
+                           f"（原因：{reason or '未记'}）")
+        return payload
+
+    def policy_note_text(self) -> str:
+        """政策件不合口径时的如实记（退缺省席，不冒充读数；不落读数键）。"""
+        base = self.policy_note or self.POLICY_UNREADABLE_NOTE
+        detail = self.policy_error or "不合口径"
+        return f"语义闸读数缺席（fail-closed）：{base}（{detail}）"
 
 
 def guess_tau(text: str) -> str:
@@ -2783,7 +2960,8 @@ class ChatEngine:
                  live: bool = False, clock=time.time,
                  judger: CanonJudger | TowerJudger | None = None,
                  memory: ChatMemory | None = None,
-                 mode: str = "guided", answerer=None, gate: GateKeeper | None = None):
+                 mode: str = "guided", answerer=None, gate: GateKeeper | None = None,
+                 chat_gate: ChatSemanticGate | None = None):
         if mode not in MODES:
             raise SessionError(f"档位不在闭集 {list(MODES)}：{mode!r}（fail-closed，不默认）")
         self.sess = sess
@@ -2797,6 +2975,8 @@ class ChatEngine:
         self.clock = clock
         self.judger = judger if judger is not None else CanonJudger()   # 判同件（塔换装位）
         self.gate = gate                              # GateKeeper｜None（质检闸；None＝无闸面）
+        self.chat_gate = chat_gate                    # ChatSemanticGate｜None（chat 腿语义闸；
+                                                     # None＝闸不在场——不落读数行）
         self.memory = memory                          # ChatMemory｜None（None＝种子面常量只读）
         self.pending = None                           # ("edit", n) | ("add",) —— 子模式态
         self._runner = None
@@ -3047,7 +3227,8 @@ class ChatEngine:
         """先判 task|question（走账 intent.routed）：question → 答问路径（不出任务不出
         锚点不进流水线，auto 档也不衔接）；task → 照旧拆解（auto/semi 衔接只挂 task 面）。
         判官独立批：via 三值如实（llm-shared 共用／llm-solo 判官自发／heuristic 兜底带
-        缺席原因）。"""
+        缺席原因）。chat 腿语义闸（chat 口接语义闸批）：闸只挂 task 面——task 判出后、
+        拆解之前过闸读数（影子：只落读数行，不改拆解席）。"""
         kind, via, reason = self.seat.route(t)
         payload = {"kind": kind, "via": via}
         if via == "heuristic":
@@ -3056,10 +3237,31 @@ class ChatEngine:
         if kind == "question":
             self._answer_question(t)
             return
+        self._chat_gate_read(t)                        # 语义闸读数（task 面；影子不切席）
         run_decomposition(self.sess, self.seat, t, judger=self.judger,
                           memory=self.memory, gate=self.gate)
         if (override or self.mode) == "auto":          # auto 档/本单 auto：零停连贯执行
             self._autopilot(start=start)
+
+    # —— chat 腿语义闸（影子模式）：读数落账，不切席 ——
+    def _chat_gate_read(self, intent_text: str) -> None:
+        """意图过闸读数（chat 口接语义闸批 2026-11-14）：判同塔拼对分＝意图句 × 历史
+        锚点清单（chat-memory [[history]] 逐句）→ max 分＋命中锚点 id＋判定腿，落
+        hypothesis.progress 一行（照缺席播报先例——不新增事件型）。
+
+        影子纪律（v1 铁律）：本方法**只落一行读数**——不碰拆解席、不碰判同件、不碰
+        质检闸；拆解席选择与 run_decomposition 行为逐字节同（只多了这一行）。闸缺席
+        （塔不在场／政策件缺段）＝fail-closed 退缺省席＋一行如实记（不冒充读数）。"""
+        gate = self.chat_gate
+        if gate is None:
+            return                                    # 闸不在场＝不落行（照旧拆解）
+        history = self.memory.history if self.memory is not None else HISTORY_ANCHORS
+        try:
+            payload = gate.observe(intent_text, history)
+        except Exception as exc:  # noqa: BLE001 — 闸崩＝如实记一行，不瘫拆解流
+            payload = {"note": f"语义闸读数缺席（fail-closed）：{exc}——退缺省席（如实记）"}
+        if payload:
+            self.sess.append("hypothesis.progress", payload)
 
     def _answer_question(self, question: str) -> None:
         """答问路径（问句分流批）：LLM 问答员（问题＋系统自述面）产答问卡
@@ -3420,6 +3622,10 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     gate = GateKeeper(t_hi=memory.gate_t_hi, t_lo=memory.gate_t_lo, bridge=judge_bridge,
                       note_sink=lambda text: sess.append("hypothesis.progress",
                                                          {"note": text}))
+    # chat 腿语义闸（chat 口接语义闸批 2026-11-14）：意图进拆解前过闸读数（影子模式——
+    # 只落读数行，不改拆解席；切路由候读数立线后另批）。读数用同款判同塔桥打分
+    # （judger.bridge——同桥同进程，不新建桥）。
+    chat_gate = ChatSemanticGate(bridge=judger.bridge)
     threading.Thread(target=warm_tower, args=(judger,), daemon=True).start()   # 塔桥预热
     threading.Thread(target=warm_judge, args=(judge_bridge,), daemon=True).start()
     if decomposer == "deep":
@@ -3433,7 +3639,7 @@ def run_loop(ledger: Path, *, width: int | None = None, plain: bool = False,
     engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True),
                     worker=wseat, workspace=workspace, live=live,
                     judger=judger, memory=memory, mode=mode, answerer=answerer,
-                    gate=gate)
+                    gate=gate, chat_gate=chat_gate)
     cursor = 0
 
     def pump() -> None:
@@ -5764,6 +5970,174 @@ note = "夹具模型"
                 "守卫拒载" in absent59 and not seen59, f"reason={absent59!r} calls={len(seen59)}")
         finally:
             _guard59.load = _prev_load59
+
+    # 60) chat 口接语义闸批（2026-11-14）：chat 腿语义闸——意图进拆解前过闸读数（影子
+    #     模式：只落读数行，不改拆解席；切路由候读数立线后另批）。六考题：①读数行落账
+    #     ②question 不过闸 ③塔缺席 absent 行 ④政策件缺段 fail-closed ⑤影子逐字节同
+    #     ⑥历史清单空保守。全离线（fixture 塔分注入＋政策件拆装）——不碰真塔/真模型件。
+    _law60 = cw.ROOT / "core" / "law" / "semantic-gate.toml"
+    _doc60 = tomllib.loads(_law60.read_text(encoding="utf-8"))
+    _chat60 = _doc60[_doc60["gate"]["chat_section"]]        # 段名现读（照法源件）
+    _obs60 = _chat60["observe"]
+    _gate_id60 = str(_chat60["gate_id"])
+    _deep60 = str(_chat60["deep_action"])
+    _llm60 = str(_chat60["llm_action"])
+    _absent60 = str(_chat60["absent_action"])
+
+    class _FakeTower60:
+        """假判同塔桥（fixture 塔分注入——离线确定性）：scores 逐对返定分；absent＝
+        抛 TowerAbsent（塔缺席面——照真桥缺席闭集）。"""
+
+        def __init__(self, scores=None, absent=False):
+            self.fixed = list(scores or [])
+            self.absent = absent
+            self.pairs: list[list[str]] = []
+
+        def scores(self, pairs):
+            self.pairs.append([list(p) for p in pairs])
+            if self.absent:
+                raise TowerAbsent()
+            return [float(self.fixed[i]) if i < len(self.fixed) else 0.0
+                    for i in range(len(pairs))]
+
+    def _gate_rows60(sess):
+        """读数行（payload 带闸面记名键的行——缺席行/缺段行不带，不冒充读数）。"""
+        return [e["payload"] for e in sess.events
+                if e["type"] == "hypothesis.progress" and _obs60["gate"] in e["payload"]]
+
+    # ① 意图（task）过闸 → 读数行落账（max 分／命中 h#／判定腿／shadow＝true）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "g60-1.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "g60-1", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda text: sess.append("hypothesis.progress", {"note": text}))
+        fake60 = _FakeTower60([0.93])
+        eng = Engine(sess, seat, lambda _m: None, clock=lambda: CLOCK,
+                     chat_gate=ChatSemanticGate(bridge=fake60))
+        drive(sess, seat, "想给聊天口加锚点工作台", engine=eng)
+        rows = _gate_rows60(sess)
+        ok60a = (len(rows) == 1
+                 and rows[0][_obs60["gate"]] == _gate_id60
+                 and abs(float(rows[0][_obs60["max_score"]]) - 0.93) < 1e-9
+                 and rows[0][_obs60["hit_anchor"]] == "h12"
+                 and rows[0][_obs60["decision"]] == _llm60      # 未校准期恒 llm（保守）
+                 and rows[0][_obs60["decision"]] != _deep60     # 未立线不判老活
+                 and rows[0][_obs60["shadow"]] is True
+                 and len(fake60.pairs) == 1                     # 塔分注入＝意图×历史锚点
+                 and fake60.pairs[0][0][1] == HISTORY_ANCHORS[0]["text"])
+        rec("语义闸·①意图（task）过闸读数行落账（max 分／命中 h#／判定腿／shadow＝true·fixture 塔分注入）",
+            ok60a, f"rows={rows}")
+
+    # ② question 分流 → 不过闸不落读数行（闸只挂 task 面）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "g60-2.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "g60-2", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda text: sess.append("hypothesis.progress", {"note": text}))
+        fake60 = _FakeTower60([0.9])
+        eng = Engine(sess, seat, lambda _m: None, clock=lambda: CLOCK,
+                     chat_gate=ChatSemanticGate(bridge=fake60))
+        drive(sess, seat, "锚点工作台支持撤销吗？", engine=eng)
+        routed = [e["payload"] for e in sess.events if e["type"] == "intent.routed"]
+        ok60b = (len(routed) == 1 and routed[0]["kind"] == "question"
+                 and not _gate_rows60(sess)                      # 闸未问塔＝零读数行
+                 and not fake60.pairs
+                 and not any(e["type"] == "anchor.derived" for e in sess.events))
+        rec("语义闸·②question 分流不过闸（闸只挂 task 面·不落读数行）",
+            ok60b, f"routed={routed}")
+
+    # ③ 塔缺席（不设桥）→ absent 行＋拆解照旧缺省席、不冒充
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "g60-3.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "g60-3", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda text: sess.append("hypothesis.progress", {"note": text}))
+        eng = Engine(sess, seat, lambda _m: None, clock=lambda: CLOCK,
+                     chat_gate=ChatSemanticGate(bridge=None))       # 不设桥＝塔缺席
+        drive(sess, seat, "想给聊天口加锚点工作台", engine=eng)
+        rows = _gate_rows60(sess)
+        ok60c = (len(rows) == 1
+                 and rows[0][_obs60["decision"]] == _absent60
+                 and _obs60["max_score"] not in rows[0]            # 不冒充读数
+                 and rows[0][_obs60["hit_anchor"]] == ""
+                 and any(e["type"] == "anchor.derived" for e in sess.events))   # 拆解照旧
+        rec("语义闸·③塔缺席（不设桥）→ absent 行＋拆解照旧缺省席·不冒充读数",
+            ok60c, f"rows={rows}")
+
+    # ④ 政策件缺 chat 段 → fail-closed 退缺省席＋一行如实记
+    with tempfile.TemporaryDirectory() as td:
+        broken = Path(td) / "semantic-gate-nochat.toml"
+        keep: list[str] = []
+        skip = False
+        for ln in _law60.read_text(encoding="utf-8").splitlines():
+            if ln.startswith("["):
+                skip = ln.startswith("[chat")
+            if not skip:
+                keep.append(ln)
+        broken.write_text("\n".join(keep) + "\n", encoding="utf-8")
+        sess = Session(Path(td) / "g60-4.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "g60-4", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda text: sess.append("hypothesis.progress", {"note": text}))
+        gate = ChatSemanticGate(bridge=_FakeTower60([0.9]), law_path=broken)
+        eng = Engine(sess, seat, lambda _m: None, clock=lambda: CLOCK, chat_gate=gate)
+        drive(sess, seat, "想给聊天口加锚点工作台", engine=eng)
+        prog = [e["payload"] for e in sess.events if e["type"] == "hypothesis.progress"]
+        ok60d = (gate.policy is None
+                 and len(prog) == 1
+                 and "fail-closed" in prog[0].get("note", "")
+                 and _obs60["gate"] not in prog[0]                # 不冒充读数行
+                 and _obs60["max_score"] not in prog[0]
+                 and any(e["type"] == "anchor.derived" for e in sess.events))
+        rec("语义闸·④政策件缺 chat 段 → fail-closed 退缺省席＋一行如实记（不冒充读数）",
+            ok60d, f"err={gate.policy_error!r} prog={prog}")
+
+    # ⑤ 影子纪律：同一意图串，改前改后的拆解席选择与拆解行为逐字节同（只多读数行）
+    with tempfile.TemporaryDirectory() as td:
+        def _run60(tag, gate):
+            sess = Session(Path(td) / f"g60-5{tag}.ndjson", clock=lambda: CLOCK)
+            sess.append("session.opened", {"sid": "g60-5", "source": "scripted"})
+            seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                                  lambda text: sess.append("hypothesis.progress",
+                                                           {"note": text}))
+            eng = Engine(sess, seat, lambda _m: None, clock=lambda: CLOCK, chat_gate=gate)
+            drive(sess, seat, "想给聊天口加锚点工作台", engine=eng)
+            return sess, seat
+
+        sess_a, seat_a = _run60("a", None)                        # 改前（闸不在场）
+        sess_b, seat_b = _run60("b", ChatSemanticGate(bridge=_FakeTower60([0.91])))
+        rows_a = [(e["type"], e["payload"]) for e in sess_a.events]
+        rows_b = [(e["type"], e["payload"]) for e in sess_b.events]
+        gate_rows = [r for r in rows_b if r[0] == "hypothesis.progress"
+                     and _obs60["gate"] in r[1]]
+        rows_b_minus = [r for r in rows_b
+                        if not (r[0] == "hypothesis.progress" and _obs60["gate"] in r[1])]
+        ok60e = (len(gate_rows) == 1
+                 and rows_b_minus == rows_a                    # 只多一行，其余逐字节同
+                 and type(seat_a.active) is type(seat_b.active)  # 拆解席选择照旧
+                 and seat_a.active.name == seat_b.active.name)
+        rec("语义闸·⑤影子纪律：同一意图改前改后拆解席选择与拆解行为逐字节同（只多读数行）",
+            ok60e, f"a={len(rows_a)} b={len(rows_b)} gate_rows={len(gate_rows)}")
+
+    # ⑥ 历史锚点清单空 → 读数行无命中、判定 llm（保守）
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / "g60-6.ndjson", clock=lambda: CLOCK)
+        sess.append("session.opened", {"sid": "g60-6", "source": "scripted"})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(),
+                              lambda text: sess.append("hypothesis.progress", {"note": text}))
+        mem = ChatMemory(Path(td) / "mem.toml", writable=False)
+        mem.history = []                                        # 历史锚点清单空（fixture）
+        eng = Engine(sess, seat, lambda _m: None, clock=lambda: CLOCK, memory=mem,
+                     chat_gate=ChatSemanticGate(bridge=_FakeTower60([0.99])))
+        drive(sess, seat, "想给聊天口加锚点工作台", engine=eng)
+        rows = _gate_rows60(sess)
+        ok60f = (len(rows) == 1
+                 and rows[0][_obs60["decision"]] == _llm60       # 保守：新活待远端
+                 and rows[0][_obs60["hit_anchor"]] == ""
+                 and _obs60["max_score"] not in rows[0]         # 无命中＝无读数（不冒充）
+                 and "无命中" in rows[0].get("note", ""))
+        rec("语义闸·⑥历史锚点清单空 → 读数行无命中·判定 llm（保守·未校准期）",
+            ok60f, f"rows={rows}")
 
     # 假设链接账批：还原全局意图事件账隔离（进程将退，守卫不漏面）
     if _prev_ie_global is None:

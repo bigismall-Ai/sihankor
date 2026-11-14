@@ -15,6 +15,13 @@
 [gate]
 id = "semantic-gate"
 ruling = "semantic-gate-law"
+# chat 腿段名（chat 口接语义闸批 2026-11-14）：本件哪一段是 chat 腿判据——段名现读，
+# 代码零段名字面量（段名改＝改本件，不改码；缺键＝闸拒载 fail-closed）。
+chat_section = "chat"
+# chat 腿缺席行口径（缺席＝退缺省席＋一行如实记，不冒充读数；住本段＝本件读得了就
+# 读得到，chat 段缺件时这两句仍在——缺席口径不随段缺而失）。
+chat_tower_note = "判同塔不在场——退缺省席（不冒充读数；影子模式不改拆解席）"
+chat_policy_note = "政策件读不了或不合口径——退缺省席（如实记，不冒充读数）"
 
 [structure]
 # 结构完备项闭集（机械面判定；缺任一项＝hold＋点名缺哪项）：
@@ -51,6 +58,41 @@ note = "未校准 v1：候 20 题读数分布后立卡线"
 # 动作闭集：pass_through＝直通盖章（LLM 暂退记录）；hold＝结构缺件候人（fail-closed
 # 出口）。两个名字缺一即拒载——闸必须有「过」与「拦」两个出口。
 names = ["pass_through", "hold"]
+
+[chat]
+# chat 腿语义闸（chat 口接语义闸批 2026-11-14）：人话意图进拆解前过闸读数——判同塔
+# 拼对分＝意图句 × 历史锚点清单（core/law/chat-memory.toml [[history]] 逐句）→ 出
+# max 分＋命中锚点 id。高 max＝老活（route_deep：本地 FT-9A 可拆·LLM 暂退潜力）／
+# 低 max＝新活（route_llm：需远端 LLM 理解力）。
+# v1 影子模式：只出读数＋判定落账，**不改现行席选择**（配置席照旧跑——切路由候读数
+# 立线后另批）。判据住本件：动作值／读数键名／阈值／缺席行口径全现读，代码零闭集
+# 字面量（段名亦现读——见 [gate].chat_section）；缺段／缺键＝闸拒载 fail-closed
+# （退缺省席＋一行如实记，不冒充读数）。
+enabled = true                    # 闸开关（缺省 true＝影子在位；false＝闸闭，不落读数行）
+shadow = true                     # 影子标记（读数行 shadow 键的值；v1 只有影子这一种打法）
+gate_id = "chat-semantic"         # 闸面记名（读数行 gate 键的值）
+# 判定动作闭集（值现读——代码只按角色取，不认动作字面量）：
+#   deep_action＝老活判定值（本地拆解·LLM 暂退潜力）；
+#   llm_action＝新活判定值（远端 LLM 拆解）——未校准期恒取此值（保守：新活待远端）；
+#   absent_action＝塔缺席判定值（照旧缺省席，不冒充读数）。
+deep_action = "route_deep"
+llm_action = "route_llm"
+absent_action = "absent"
+
+[chat.observe]
+# 读数行 payload 键名（observe 键名现读——键名改＝改本件，不改码）：
+gate = "gate"                    # 闸面记名键
+max_score = "max_score"          # 意图↔历史锚点最大塔分键（缺席行无此键——不冒充读数）
+hit_anchor = "hit_anchor"        # 命中锚点 id 键（无命中＝空串）
+decision = "decision"            # 判定腿键（动作值现读本段）
+shadow = "shadow"                # 影子标记键
+
+[chat.thresholds]
+# 老活线（意图↔历史锚点最大塔分的阈值）：v1 空＝未校准——判定恒 llm_action（保守：
+# 新活待远端），读数照落。立线候 20 单真跑读数分布后定（随裁定改本件，不改码）。
+calibrated = false
+deep_threshold = ""
+note = "未校准 v1：候 20 单真跑读数分布后定线"
 
 [bridge]
 # 本地桥配置：三个 runner 脚本路径（相对仓根）＋解释器 env 名与缺省＋读数超时。
