@@ -139,6 +139,10 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     "runtime/sihruntime/gateway.py::check_workorder": {"workorder.voided"},
     # 守卫批一：绊线细节事件（事件名从 guard-policy.toml [event].name 现读）。
     "runtime/sihruntime/gateway.py::_guard_blocked": {"guard.blocked"},
+    # 交付面收口批（law/delivery-nudge，2026-11-15）：考题夹具（账本夹具只摆
+    # 事件、不跑模型）的判卷落账点——事件名政策件现读（wo_event_kinds()
+    # ["judged"]），该点恰产一型。
+    "runtime/tests/test_delivery_nudge.py::_judged_fail": {"batch.judged"},
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"

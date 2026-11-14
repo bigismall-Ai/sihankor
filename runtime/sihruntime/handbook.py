@@ -491,8 +491,9 @@ def _budget_rows(root: Path) -> list[dict]:
 def _plan_ratio_rows(root: Path) -> list[dict]:
     """计划级收口比例（现读计划件，代码零字面量）。
 
-    无提案收口提醒批（2026-11-14）的比例住 `runtime/agents/plan.toml` 的计划段
-    （`no_proposal_nudge_ratio`）：本单计划没声明就沿用 `recreate_loop` 段（生产值
+    无提案收口提醒批（2026-11-14）与交付面收口批（law/delivery-nudge，2026-11-15）
+    的比例住 `runtime/agents/plan.toml` 的计划段（`no_proposal_nudge_ratio`／
+    `delivery_nudge_ratio`）：本单计划没声明就沿用 `recreate_loop` 段（生产值
     所在段）。没声明的写「—」——缺段／值 "0"＝关（失败关闭，不猜默认值）。
     """
     plan_doc = _read_toml(root / "runtime/agents/plan.toml")
@@ -500,8 +501,13 @@ def _plan_ratio_rows(root: Path) -> list[dict]:
     for name, plan in (plan_doc.get("plan") or {}).items():
         if not isinstance(plan, dict):
             continue
-        ratio = str(plan.get("no_proposal_nudge_ratio") or "").strip()
-        rows.append({"plan": str(name), "ratio": ratio or "—"})
+        rows.append({
+            "plan": str(name),
+            "no_proposal":
+                str(plan.get("no_proposal_nudge_ratio") or "").strip() or "—",
+            "delivery":
+                str(plan.get("delivery_nudge_ratio") or "").strip() or "—",
+        })
     rows.sort(key=lambda row: row["plan"])
     return rows
 
@@ -769,18 +775,26 @@ def render(root: Path | None = None) -> str:
     lines.append("- 三档数字未校准 v1（校准读数待补）；出处与注记见能力面工牌"
                  "runtime/agents/capabilities.toml。")
     lines.append("")
-    lines += ["| 计划 | 无提案收口比例 |",
-              "|---|---|"]
+    lines += ["| 计划 | 无提案收口比例 | 交付收口比例 |",
+              "|---|---|---|"]
     for row in model["plan_ratios"]:
-        lines.append("| " + " | ".join((_cell(row["plan"]), _cell(row["ratio"]))) + " |")
+        lines.append("| " + " | ".join((_cell(row["plan"]),
+                                        _cell(row["no_proposal"]),
+                                        _cell(row["delivery"]))) + " |")
     lines.append("")
     lines.append("- 无提案收口提醒：产提案步（能力面持有 propose_patch 的步——investigate／build 类）"
                  "轮数过半仍无一次成功补丁提案 → 恰投一次"
                  "（「请把当前诊断落成补丁提案——部分修复也可交付，空卷将按失败判」）。")
+    lines.append("- 交付提醒：交付型步（能力面持有 present＋task_done 的步——build 类）"
+                 "轮数过半仍无一次 present 声明（被拒不算——被拒＝没声明成）→ 恰投一次"
+                 "（「请把已落盘的工作用 present 声明、task_done 收尾，让验收管线判定——"
+                 "红了会打回重试，按失败点迭代；没做完的部分如实写进 summary」）。")
     lines.append("- 比例住计划件 runtime/agents/plan.toml；本单计划没声明就沿用 recreate_loop 段"
                  "（生产值所在段）；值 \"0\"／缺段＝关（行为逐字节不变）。")
-    lines.append("- 比例未校准 v1（20 题首分读数：空补丁 5 单 16-21 轮全在 30 轮上限内自然收口），"
+    lines.append("- 无提案收口比例未校准 v1（20 题首分读数：空补丁 5 单 16-21 轮全在 30 轮上限内自然收口），"
                  "候 bench/chat 多样化后重校。")
+    lines.append("- 交付比例未校准 v1（真活冒烟 s5da56876e1 读数：30 轮 24 shell 1 write 零交付"
+                 "轮尽空卷），候施工多样化后重校。")
     lines.append("")
     return "\n".join(lines)
 

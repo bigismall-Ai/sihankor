@@ -172,6 +172,10 @@ RECREATE_PLAN = {
     # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功补丁提案 → 恰投
     # 一次收口提醒的比例（缺省 None＝关；数据件另有定义时以数据件为准）。
     "no_proposal_nudge_ratio": None,
+    # 交付面收口批（law/delivery-nudge，2026-11-15）：交付型步轮数过半仍无一次
+    # present 声明 → 恰投一次交付提醒的比例（缺省 None＝关；数据件另有定义时
+    # 以数据件为准）。
+    "delivery_nudge_ratio": None,
     "constraints": [],
     "steps": [
         {"id": "build", "agent": "builder", "needs": []},
@@ -267,6 +271,38 @@ STALL_NUDGE_MARK = "stall_nudge"
 #: 载荷里就带这枚布尔——「已投」唯一靠账本判（不设内存状态）。**不新增事件型**
 #: （EXEC2 闭集不许扩——标记挂在既有事件上）。
 NO_PROPOSAL_NUDGE_MARK = "no_proposal_nudge"
+
+# ---------------------------------------------------------------------------
+# 交付面收口提醒批（law/delivery-nudge，2026-11-15）：治「交付面拖沓」。
+#
+# 病根＝真活冒烟 s5da56876e1（2026-11-15）：MiniMax 建筑工 30 轮 24 次 shell 只
+# 写 1 文件零交付，AGT-07 轮尽空卷——无提案收口提醒批当时点名的遗留（「交付型
+# 任务走 write_file/present 而不提补丁，现有提醒不覆盖」）正是此病：催交（要
+# 测试绿＋产物齐）、收敛／停滞（要调查步）、无提案收口（要 propose_patch）四道
+# 提醒的触发域都不含这个失败模式——builder 全程 write_file／shell，谁都不催它
+# 交付。
+#
+# 修法：交付型步（能力面持有 present＋task_done——能力面判据，同 no_proposal
+# 用工牌认 propose_patch 的形）轮数过半仍无一次 present 声明（被拒不算交付
+# 声明——被拒＝没声明成）→ 恰投一次【交付提醒】，把它推进「交付→管线判→红了
+# 打回迭代」的正常循环。措辞纪律＝引导进循环、禁诱导空交（「部分完成也可交付」
+# 「最佳猜测」类话不许出现——用户 2026-11-14 纠偏：正常的修复是先交一版，跑
+# 测试，再迭代）。AGT-06／AGT-07 终局照旧——提醒不延长任何上限；与
+# wrapup_nudge（产物齐＋绿催交）并存不互斥——各自触发域。
+#
+# 恰投一次/步：mark 落账（model.requested.delivery_nudge，照 no_proposal 先例
+# 不新增事件型）；同一步第二次满足不重投；attempt 边界重置（打回重试＝新
+# attempt，计数归零——attempt 边界实测钉在最后一批 batch.judged 之后，与
+# retry_notice「最后一批判卷之后」同款读法；照 no_proposal 新步重置的形）。
+#
+# 比例住数据件（`runtime/agents/plan.toml` 的 `[plan.recreate_loop]`
+# `delivery_nudge_ratio = "1/2"`）：值 0／缺段＝关（行为逐字节不变）。代码零
+# 私设阈值——只求值。
+# ---------------------------------------------------------------------------
+#: 投递标记（照 no_proposal_nudge 先例）：提醒随哪一轮模型请求发出，
+#: `model.requested` 载荷里就带这枚布尔——「已投」唯一靠账本判（不设内存状态）。
+#: **不新增事件型**（EXEC2 闭集不许扩——标记挂在既有事件上）。
+DELIVERY_NUDGE_MARK = "delivery_nudge"
 
 
 def resolve_fixture(flag: bool | None = None) -> bool:
@@ -668,6 +704,9 @@ class Engine:
             # 无提案收口批（2026-11-14）：比例随数据件走（缺段／"0"＝关）。
             merged["no_proposal_nudge_ratio"] = recreate.get(
                 "no_proposal_nudge_ratio")
+            # 交付面收口批（law/delivery-nudge，2026-11-15）：比例随数据件走
+            # （缺段／"0"＝关）。
+            merged["delivery_nudge_ratio"] = recreate.get("delivery_nudge_ratio")
             self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
@@ -1615,8 +1654,129 @@ class Engine:
         used = turn + 1
         remaining = max_turns - used
         return (f"【收口】本步已调查 {used}/{max_turns} 轮，尚无补丁提案。"
-                "请把当前诊断落成补丁提案——部分修复也可交付，空卷将按失败判。"
+                "请把当前诊断落成补丁提案并交卷，让验收管线判定——红了会打回重试，按失败点迭代；空卷将按失败判。"
                 f"剩余 {remaining} 轮。")
+
+    # ---- 交付面收口批（law/delivery-nudge，2026-11-15）：治「交付面拖沓」 ----
+
+    def _delivery_ratio(self, st: dict) -> tuple[int, int] | None:
+        """交付收口比例（判据住数据件 plan.toml）。
+
+        读法与接缝照 `_no_proposal_ratio` 同款：先读**本单计划**；本单没声明就读
+        `recreate_loop` 段（生产值所在段——交付型计划是这一批的载体）。值 "0"／
+        缺段／坏形＝关（失败关闭，不猜、不给默认值冒充判据）。
+        """
+        for plan_id in (str(st.get("plan") or ""), RECREATE_PLAN_ID):
+            row = self.plans.get(plan_id) or {}
+            value = row.get("delivery_nudge_ratio")
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, int):
+                return None                    # 整数（含 0）＝关；比例只认分数串
+            text = str(value).strip()
+            if text in ("", "0"):
+                return None                    # 显式 0＝关
+            return parse_ratio(text)           # 坏形即 None＝关（失败关闭）
+        return None
+
+    @staticmethod
+    def _delivery_step(agent: dict) -> bool:
+        """本步是不是**交付型步**（能力面持交付工具 present＋task_done——能力面
+        判据，同 no_proposal 用工牌认 propose_patch 的形；与 `_wrapup_notice`
+        条件⑤／`_envelope_notice` 的认法同源）。
+
+        判据住能力面工牌（数据件），代码零私设：不持有交付工具的步（调查步、
+        验收步）不催它交付。
+        """
+        return {"present", "task_done"}.issubset(set(agent.get("tools") or []))
+
+    @staticmethod
+    def _attempt_start(s: Session) -> int:
+        """attempt 边界（账本现算）：本步扫描的起点＝两条边界取靠后的那条。
+
+          ① 本步 step.started 之后（「恰投一次/步」——照 no_proposal 新步重置
+             的形）；
+          ② 最后一批 batch.judged 之后（attempt 边界——打回重试＝新 attempt，
+             计数归零；与 retry_notice「最后一批判卷之后」同款读法，事件名从
+             政策件现读，不另立事件型）。
+        """
+        judged_kind = str(wo_event_kinds().get("judged") or "")
+        start = 0
+        for i, ev in enumerate(s.ledger.events):
+            if ev["type"] == "step.started" or (judged_kind
+                                                and ev["type"] == judged_kind):
+                start = i + 1
+        return start
+
+    def _presented_in_attempt(self, s: Session, actor: str, step: str) -> bool:
+        """本 attempt 内是否已有一次 **present 声明**（判据＝工具成功回执）。
+
+        口径照施工图：tool.invoked 有 present 即算，**被拒不算交付声明——被拒
+        ＝没声明成**。网关口径：成功回执落 `tool.returned`，被拒落
+        `tool.rejected`（AGT-03）——故只认 tool.returned。
+        """
+        start = self._attempt_start(s)
+        for ev in s.ledger.events[start:]:
+            if (ev["type"] == "tool.returned"
+                    and ev["payload"].get("actor") == actor
+                    and ev["payload"].get("tool") == "present"
+                    and str(ev["payload"].get("step") or "") == str(step)):
+                return True
+        return False
+
+    def _delivery_delivered_in_attempt(self, s: Session, actor: str) -> bool:
+        """这道提醒本 attempt 是否已投过（按账本判：attempt 边界之后有没有带
+        `delivery_nudge` 标记的 model.requested）。
+
+        「恰投一次/步＋attempt 边界重置」：同 attempt 第二次满足不重投；新步／
+        新 attempt 重新计——照批 44 先例，不设内存状态，重放账本得同一答案。
+        """
+        start = self._attempt_start(s)
+        for ev in s.ledger.events[start:]:
+            if (ev["type"] == "model.requested"
+                    and ev["payload"].get("actor") == actor
+                    and ev["payload"].get(DELIVERY_NUDGE_MARK)):
+                return True
+        return False
+
+    def _delivery_notice(self, s: Session, st: dict, agent: dict, step: dict,
+                         turn: int, max_turns: int) -> str | None:
+        """交付提醒（交付面收口批，law/delivery-nudge，2026-11-15）——治
+        「交付面拖沓」。
+
+        病根＝真活冒烟 s5da56876e1：MiniMax 建筑工 30 轮 24 次 shell 只写 1 文件
+        零交付，AGT-07 轮尽空卷——催交（要测试绿＋产物齐）、收敛／停滞（要调查
+        步）、无提案收口（要 propose_patch）四道提醒的触发域都不含这个失败模式。
+
+        条件（全满足才投；判据住数据件，代码只求值）：
+          ① 数据件声明了交付比例（`delivery_nudge_ratio`；缺／"0"＝关）；
+          ② 步内轮数已过半：(turn+1) × 分母 ≥ 分子 × 本步轮数上限（整数比，
+             不走浮点；1/2 × 30 轮＝第 15 轮起）；
+          ③ 本步是**交付型步**（能力面持有 present＋task_done）；
+          ④ 本 attempt 尚无一次 present 声明（被拒不算——被拒＝没声明成）；
+          ⑤ 本 attempt 还没投过——attempt 边界之后没有带 `delivery_nudge`
+             标记的 model.requested（恰投一次/步；新步／新 attempt 重新计）。
+        """
+        ratio = self._delivery_ratio(st)
+        if ratio is None:
+            return None
+        num, den = ratio
+        if max_turns <= 0 or (turn + 1) * den < num * max_turns:
+            return None
+        if not self._delivery_step(agent):
+            return None
+        if self._presented_in_attempt(s, agent["id"], step["id"]):
+            return None
+        if self._delivery_delivered_in_attempt(s, agent["id"]):
+            return None
+        used = turn + 1
+        remaining = max_turns - used
+        return (f"【交付】本步已进行 {used}/{max_turns} 轮，尚无交付声明"
+                "（present）。请把已落盘的工作用 present 声明、task_done 收尾，"
+                "让验收管线判定——红了会打回重试，按失败点迭代；没做完的部分"
+                f"如实写进 summary。剩余 {remaining} 轮。")
 
     def _turn_evidence(self, s: Session, actor: str, step: str) -> dict[int, set[str]]:
         """每轮带来的**新证据**签名——按账本现算（读账＋网关调用账）。
@@ -1748,6 +1908,17 @@ class Engine:
                 s, st, agent, step, turn, max_turns)
             if no_proposal_notice:
                 notices = list(notices) + [no_proposal_notice]
+            # 交付面收口批（law/delivery-nudge，2026-11-15）：交付型步轮数过半
+            # 仍无一次 present 声明 → 恰投一次交付提醒（治「交付面拖沓」——
+            # 真活冒烟 s5da56876e1：30 轮 24 shell 1 write 零交付轮尽空卷）。
+            # 措辞引导「交付→管线判→红了打回迭代」循环，禁诱导空交；AGT-06／
+            # AGT-07 终局照旧——提醒不延长任何上限（预算先尽时压根到不了投递
+            # 这一步：网关在记账前就拒了，请求没发出去）。与 wrapup_nudge
+            # （产物齐＋绿催交）并存不互斥——各自触发域。
+            delivery_notice = self._delivery_notice(
+                s, st, agent, step, turn, max_turns)
+            if delivery_notice:
+                notices = list(notices) + [delivery_notice]
             request_marks = ({WRAPUP_NUDGE_MARK: True} if wrapup_notice
                              else None)
             if retry_notice:
@@ -1759,6 +1930,9 @@ class Engine:
             if no_proposal_notice:
                 request_marks = {**(request_marks or {}),
                                  NO_PROPOSAL_NUDGE_MARK: True}
+            if delivery_notice:
+                request_marks = {**(request_marks or {}),
+                                 DELIVERY_NUDGE_MARK: True}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
