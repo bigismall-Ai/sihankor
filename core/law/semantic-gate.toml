@@ -1,0 +1,91 @@
+# 语义闸法源（semantic-gate）——判据住数据件，代码零闭集字面量。
+#
+# 授权链：待签裁定 core/law/rulings/semantic-gate-law.md → 本件 → 执法面
+#   runtime/bench/semantic_gate.py（闸体）＋runtime/bench/local_bridges.py（本地桥）＋
+#   runner.py／cli.py（接线）。
+#
+# 一句话（用户裁定意旨 2026-11-14）：「本地的模型要用起来，我们的 benchmark 至少要
+# 过一道这个闸，看看它能干啥」——bench 考卷进引擎前过一道全本地语义闸：结构完备
+# fail-closed 判定＋本地模型语义读数，完备即盖章直通（LLM 拆解席暂退、机械编译照旧）。
+# 本批零远端 LLM（闸全本地，不烧远端 token）。
+#
+# 纪律：动作名／结构项名／读数项名全在本件（闭集现读）；越闭集／缺段＝闸拒载
+# （fail-closed）；改判据＝改本件（随裁定），不走改码。
+
+[gate]
+id = "semantic-gate"
+ruling = "semantic-gate-law"
+
+[structure]
+# 结构完备项闭集（机械面判定；缺任一项＝hold＋点名缺哪项）：
+#   problem_statement——题面非空；
+#   fail_to_pass——验收节点非空（command 形考卷没有验收节点，本闸 v1 面向 nodes_pass
+#     形考卷，command 题会如实 hold——不冒充完备）；
+#   base_commit——起点提交在场；
+#   gold_present——金标件在盘（**只验在场，绝不读内容**——金标防泄漏）。
+items = ["problem_statement", "fail_to_pass", "base_commit", "gold_present"]
+
+[semantic]
+# v1 只出读数不卡线：mode=observe。读数项闭集两项——
+#   tower_link＝判同塔拼对分（题面首段↔每个验收节点逐对打分，出 max/mean）——塔判的
+#     是同义度，此处作弱信号关联读数，语义口径如实记，不当判卷线；
+#   fill_shape＝FT-9A 本地拆解器吃题面的拆解形状（子任务数＋τ 分布——对英文 issue
+#     的拆解形状实证面）。
+mode = "observe"
+readings = ["tower_link", "fill_shape"]
+# 读数参数（截长／生成上限——数值住数据件）：
+tower_head_chars = 512      # tower_link 的题面首段截长（首段＝首个空行前，再截此长）
+fill_input_chars = 2048     # fill_shape 的题面截长
+fill_max_tokens = 320       # FT-9A 生成上限（E2E ceiling 同值）
+# τ 闭集（fill_shape 的 τ 分布计数键；τ 猜测＝确定性关键词启发，猜不中归 code）：
+tau_kinds = ["code", "config", "doc", "test"]
+
+[semantic.thresholds]
+# 未校准 v1——候 20 题读数分布后立卡线（照 runtime/agents/capabilities.toml 的
+# 未校准标注先例）。立线前本段无生效键：mode=observe 不消费任何阈值；语义读数
+# v1 不得触发 hold（未卡线）。
+calibrated = false
+note = "未校准 v1：候 20 题读数分布后立卡线"
+
+[action]
+# 动作闭集：pass_through＝直通盖章（LLM 暂退记录）；hold＝结构缺件候人（fail-closed
+# 出口）。两个名字缺一即拒载——闸必须有「过」与「拦」两个出口。
+names = ["pass_through", "hold"]
+
+[bridge]
+# 本地桥配置：三个 runner 脚本路径（相对仓根）＋解释器 env 名与缺省＋读数超时。
+# 解释器解析序＝env 名＞缺省路径＞缺席（照 chat_entry 塔桥/填卡桥先例的 env 面；
+# 缺省路径是本机暗位，换机器缺席即桥缺席——如实记，不冒充）。
+# 模型件路径键：从接入件（keys_rel 段，一段＝一条通道）的 files.<key> 读，env 覆盖名
+# 优先——解析序 env＞接入件＞缺席（照 chat_entry 三级解析先例）；解析出的路径经子进程
+# env 递给 runner（runner 侧 env 优先级最高，子进程协议零改动）。
+# 桥缺席（解释器不在／模型件不在／子进程死）＝读数行如实记缺席原因（缺席闭集照
+# chat 先例），不冒充、不阻塞结构面判定。
+# 判桥（judge_runner）三桥之一在册占位：v1 读数项不消费它，留位待后续读数立卡线。
+tower_runner = "py/chat_tower_runner.py"
+judge_runner = "py/chat_judge_runner.py"
+fill_runner = "py/chat_fill_runner.py"
+tower_python_env = "SIH_TOWER_PYTHON"
+tower_python_default = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
+tower_read_timeout = 120
+fill_python_env = "SIH_CHAT_FILL_PYTHON"
+fill_python_default = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python"
+fill_read_timeout = 180
+keys_rel = ".sih/keys.toml"
+
+[bridge.tower_files]
+env_onnx = "SIH_CHAT_TOWER_ONNX"
+env_vocab = "SIH_CHAT_TOWER_VOCAB"
+section = "chat-tower"
+onnx = "tower_onnx"
+vocab = "tower_tok"
+
+[bridge.fill_files]
+env_wiring = "SIH_CHAT_FILL_WIRING"
+section = "chat-fill"
+wiring = "fill_wiring"
+
+[ledger]
+# 闸账一行的字段闭集（generated/bench/gate.ndjson，append-only，独立于成绩账；
+# 重放可重算报告——本地模型确定性：塔推理确定，FT-9A 贪心生成应确定）。
+fields = ["id", "ts", "structure", "semantic", "action", "llm_standdown"]

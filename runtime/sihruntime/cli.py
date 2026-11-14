@@ -745,7 +745,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # 题库批（2026-11-14）：`sih bench …` 走题库自己的命令面（runtime/bench/cli.py）。
     # 这里只做转发——参数原样转过去，判据不住这儿。
-    p = sub.add_parser("bench", help="题库：list／prepare／selfcheck／run／scorecard")
+    p = sub.add_parser("bench", help="题库：list／prepare／selfcheck／gate／run／scorecard")
     p.add_argument("bench_args", nargs=argparse.REMAINDER,
                    help="题库子命令与参数（原样转发给 bench.cli）")
     p.set_defaults(func=cmd_bench)
