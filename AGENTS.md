@@ -12,8 +12,8 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／generated／models／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
-- core/law/：agents-template.toml、assets.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、plate-policy.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
-- py/：39 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- core/law/：agents-template.toml、assets.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、eye-policy.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、model-assets.toml、plate-policy.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
+- py/：41 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 

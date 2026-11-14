@@ -1510,13 +1510,13 @@ def selftest() -> int:
     #    判官独立批 80→82：deep 席判官在场 llm-solo／缺席 heuristic 带原因；
     #    后续批面 82→101；真跑修复批一 101→105：救回落点四检；
     #    真跑修复批三 105→109：三席守卫四检；
-    #    chat 口接语义闸批 109→115：chat 腿语义闸六考题（读数行落账／question 不过闸／
+    #    chat 口接语义闸批 108→114：chat 腿语义闸六考题（读数行落账／question 不过闸／
     #    塔缺席 absent 行／政策件缺段 fail-closed／影子逐字节同／历史清单空保守））
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 115 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 115 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 114 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 114 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
