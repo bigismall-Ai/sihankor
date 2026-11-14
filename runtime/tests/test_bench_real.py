@@ -105,6 +105,9 @@ install_cmd = "true"
 
 [task]
 text = "calc.add 应做加法，现在做的是减法；请修好它，让 test_calc.py 里的用例通过。"
+
+[material]
+gold_dir = "{gold_dir}"
 """
 
 CALC_BUG = "def add(a, b):\n    return a - b   # BUG：这里应该是加法\n"
@@ -121,10 +124,16 @@ TEST_CALC = (
 
 
 def _write_mini_bank(root: Path) -> Path:
-    """写一份探针题库（册子＋题目册），返回 bank.toml 路径。"""
+    """写一份探针题库（册子＋题目册＋金标面——语义闸首装批起，真模型档前置过闸
+    要求考卷材料齐备：金标面在场（只验在场，绝不进闸上下文）。），返回 bank.toml 路径。"""
     book_dir = root / "questions"
     book_dir.mkdir(parents=True, exist_ok=True)
-    (book_dir / "mini.toml").write_text(MINI_QUESTION, encoding="utf-8")
+    gold_dir = root / "gold" / "mini"
+    gold_dir.mkdir(parents=True, exist_ok=True)
+    (gold_dir / "calc.py").write_text(
+        "def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (book_dir / "mini.toml").write_text(
+        MINI_QUESTION.replace("{gold_dir}", str(gold_dir)), encoding="utf-8")
     path = root / "bank.toml"
     path.write_text(MINI_SCHEMA
                     + '\n[[question]]\nid = "probe/mini"\nbook = "questions/mini.toml"\n',

@@ -1,11 +1,12 @@
-"""题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／干跑／成绩账。
+"""题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／成绩账。
 
 用法：
     sih bench list                      题库总览：题数／出处／类别／环境态
     sih bench prepare <id> [--force]    按环境形备靶场（local-venv 真 clone 装；remote-docker 只读验镜像）
     sih bench selfcheck [--id <id>…]    判卷器金标自验（金标→过、无补丁→fail、错补丁→fail）
+    sih bench gate <id>                 语义闸：单题过闸（结构完备 fail-closed＋本地模型语义读数）
     sih bench run <id>                  干跑档（不调模型）：管线接到「模型缺席如实回退」即算通
-    sih bench run <id> --provider X     真模型档：真跑（推进到底＋独立判卷＋成绩落账）
+    sih bench run <id> --provider X     真模型档：前置过闸（hold＝拒跑），过＝真跑（推进到底＋独立判卷＋成绩落账）
     sih bench scorecard [--replay]      成绩账（append-only；重放算分）
 
 末行输出单行 JSON（tool/status/detail/forms_pending）。退出码：0＝ok；1＝红；2＝用法错。
@@ -48,7 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
     ss = sub.add_parser("selfcheck", help="判卷器金标自验（双向）")
     ss.add_argument("--id", action="append", default=[], help="只自验这几题（可重复）")
 
-    sr = sub.add_parser("run", help="跑批：不给 provider 走干跑档（零模型）；给了 provider 走真模型档")
+    sg = sub.add_parser("gate", help="语义闸：单题过闸（结构完备＋本地模型语义读数；判据住 core/law/semantic-gate.toml）")
+    sg.add_argument("id", help="题号")
+
+    sr = sub.add_parser("run", help="跑批：不给 provider 走干跑档（零模型）；给了 provider 走真模型档（前置过闸）")
     sr.add_argument("id", help="题号")
     sr.add_argument("--provider", default="",
                     help="供应商名（缺省＝缺席，如实回退＝干跑档；给了＝真模型档）")
@@ -116,6 +120,47 @@ def _cmd_selfcheck(args, out) -> int:
     return 0 if result["failed"] == 0 else 1
 
 
+def _cmd_gate(args, out) -> int:
+    """语义闸：单题过闸——结构完备 fail-closed 判定＋本地模型语义读数（observe 只读数）。
+
+    人面逐项报：结构四项（名从法源件现读）／两项读数（或缺席原因）／动作；
+    过＝直通盖章（LLM 拆解席暂退），缺件＝hold 点名候人。末行 JSON（tool=bench）。
+    """
+    from bench import semantic_gate as semgate
+    bank = bankmod.load_bank(Path(args.bank))
+    try:
+        row = semgate.gate_one(bank, args.id)
+    except semgate.GatePolicyError as exc:
+        out(f"闸拒载（fail-closed）：{exc}")
+        _emit(out, "reject", {"error": str(exc), "id": args.id})
+        return 2
+    except bankmod.BankError as exc:
+        out(f"出错：{exc}")
+        _emit(out, "reject", {"error": str(exc)})
+        return 2
+    structure = row["structure"]
+    total = len(structure["items"])
+    if structure["missing"]:
+        out(f"gate {row['id']}：结构 {structure['verdict']}"
+            f"（{total} 项里缺 {len(structure['missing'])} 项："
+            f"{'、'.join(structure['missing'])}）")
+    else:
+        out(f"gate {row['id']}：结构 {structure['verdict']}（{total} 项全在）")
+    for name, verdict in structure["items"].items():
+        out(f"  结构[{name}]：{verdict}")
+    for name, face in row["semantic"].items():
+        if face.get("status") == "ok":
+            body = {k: v for k, v in face.items() if k != "status"}
+            out(f"  读数[{name}]：{json.dumps(body, ensure_ascii=False)}")
+        else:
+            out(f"  读数[{name}]：缺席（{face.get('reason')}）——不冒充")
+    standdown = "（LLM 拆解席暂退——直通盖章）" if row.get("llm_standdown") \
+        else "（结构缺件候人——fail-closed）"
+    out(f"  动作：{row['action']}{standdown}")
+    _emit(out, "ok" if row.get("llm_standdown") else "reject", row)
+    return 0 if row.get("llm_standdown") else 1
+
+
 def _cmd_run(args, out) -> int:
     bank = bankmod.load_bank(Path(args.bank))
     if str(args.provider or "").strip():
@@ -148,6 +193,9 @@ def _cmd_run_real(bank, args, out) -> int:
         return 2
     out(f"run {result.get('id')}（真模型档·provider={result.get('provider')}）："
         f"{result.get('status')}")
+    if result.get("status") == "gate_hold":
+        out(f"  闸：{result.get('gate_action')}（缺件："
+            f"{'、'.join(result.get('gate_missing') or [])}）——拒跑，闸行已落闸账")
     out(f"  终态：{result.get('terminal') or '—'}｜轮数：{result.get('rounds')}"
         f"｜token 入/出：{result.get('tokens_in')}/{result.get('tokens_out')}"
         f"｜墙钟：{float(result.get('wall_seconds') or 0):.1f}s")
@@ -181,6 +229,7 @@ HANDLERS = {
     "list": _cmd_list,
     "prepare": _cmd_prepare,
     "selfcheck": _cmd_selfcheck,
+    "gate": _cmd_gate,
     "run": _cmd_run,
     "scorecard": _cmd_scorecard,
 }

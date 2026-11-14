@@ -1,6 +1,6 @@
-"""跑批器（runner）——题库的执行面：备靶场、金标自验、跑批（干跑档／真模型档）、成绩账。
+"""跑批器（runner）——题库的执行面：备靶场、金标自验、语义闸前置、跑批（干跑档／真模型档）、成绩账。
 
-子命令面（`sih bench …`）：list／prepare／selfcheck／run／scorecard。
+子命令面（`sih bench …`）：list／prepare／selfcheck／gate／run／scorecard。
 
 **金标隔离（铁律：跑批器绝不把金标喂给引擎）**：本件里凡是喂给引擎的材料，
 只从题目的**题面**与**判据参数**编译（`engine_material`），金标补丁与金标实现
@@ -1009,13 +1009,21 @@ def _judge_model_patch(question, target: Path, patch_text: str,
 
 
 def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
-             max_rounds: int | None = None) -> dict:
+             max_rounds: int | None = None, gate_bridges=None) -> dict:
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
     干跑档（不给 provider）走 `run_dry`，行为逐字节不变；这一档给 provider
     就真调模型。护栏（token／轮数）现读册子 [run]，命令行可显式给（给了就以
     命令行为准——人是最终那把尺子）。
+
+    语义闸前置（语义闸 bench 首装批，2026-11-14）：考卷进引擎前先过全本地闸——
+    闸不过（hold）＝拒跑如实记（不落成绩行）；过＝跑批照旧、闸行另落闸账
+    （generated/bench/gate.ndjson，独立于成绩账）。只挂真模型档：干跑档输出被
+    bench-law §四钉死逐字节不变（干跑是零模型管线自检，单题闸读数走
+    `sih bench gate`）。gate_bridges＝测试注入假读数桥的面（真跑缺省 None＝本地桥）。
     """
+    from . import semantic_gate as semgate        # 惰性 import：闸体顶层接线避环
+    gate_row = semgate.gate_one(bank, qid, bridges=gate_bridges)
     question = bank.question(qid)
     material = engine_material(question)
     task_class = task_class_of(bank, question)
@@ -1050,6 +1058,16 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                "scorecard": extra.pop("scorecard", replay_score(None))}
         row.update(extra)
         return row
+
+    if not gate_row["llm_standdown"]:
+        # hold（结构缺件候人）：拒跑如实记——闸行已落闸账（gate.ndjson），成绩行不落。
+        # 动作名从法源件现读（语义闸闭集），不写死在码里。
+        missing = gate_row["structure"]["missing"]
+        return _wrap("gate_hold",
+                     f"语义闸 {gate_row['action']}：结构缺件（{'、'.join(missing)}）"
+                     "——候人补件，拒跑",
+                     gate_action=gate_row["action"], gate_missing=missing,
+                     gate_ledger=str(semgate.gate_ledger_path()))
 
     if not repo.is_dir():
         return _wrap("env_missing", "靶场未备（先跑 `sih bench prepare`）")
