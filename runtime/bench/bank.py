@@ -195,14 +195,20 @@ def _load_run(raw) -> dict:
     # 前置闸的终态名与成绩行可记的终态闭集是两处口径：册子改了闭集就改了行为
     # （改判据＝改册子），两处对不上时**不在装载面猜**——真跑到那一步时，行级
     # 校验会按当时的闭集如实判（越闭集即拒载）。
-    # 内层写作预算覆盖（可选键）：0＝不设（外层护栏独扛收口）；缺键＝不注入。
-    # 坏形即拒载——判据不许猜（fail-closed）。
+    # 内层写作预算（可选键）：**只留指针**——数值住法源册 core/law/budget-policy.toml
+    # 的 [scene.bench.writer]（预算册归一批，2026-11-14，用户裁定「所有的跟预算相关
+    # 的地方的预算需要归一到某一个具体的设置」）。缺键＝不注入（工牌原值照旧，不猜）；
+    # 指针形不合＝拒载（fail-closed）。旧形 writer_budget_override 退役——原址还留着
+    # 数值＝拒载点名（预算数值不许散落：原址只留指针）。
     if "writer_budget_override" in raw:
-        override = raw["writer_budget_override"]
-        if isinstance(override, bool) or not isinstance(override, int) or override < 0:
-            raise BankError("册子 [run].writer_budget_override 不是非负整数"
-                            "（0＝不设预算；缺键＝不注入）")
-        out["writer_budget_override"] = override
+        raise BankError("册子 [run].writer_budget_override 已退役：预算数值归一到法源册 "
+                        "core/law/budget-policy.toml（改写 writer_budget_pointer）")
+    if "writer_budget_pointer" in raw:
+        pointer = raw["writer_budget_pointer"]
+        if not isinstance(pointer, str) or not pointer.strip():
+            raise BankError("册子 [run].writer_budget_pointer 必须是非空字符串"
+                            "（缺键＝不注入）")
+        out["writer_budget_pointer"] = pointer
     return out
 
 

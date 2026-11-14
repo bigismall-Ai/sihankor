@@ -11,6 +11,7 @@ import json
 import tomllib
 from pathlib import Path
 
+from .budget_policy import BudgetPolicyError, resolve_budget_pointer
 from .devices import PLATES
 
 
@@ -90,12 +91,39 @@ def resolve_capability(name: str, capabilities: dict[str, dict]) -> str | None:
     return None
 
 
+def _capability_budget(name: str, raw: dict) -> dict:
+    """能力面的预算来源：指针形（读册）或内联形（夹具／迁移期）——两形不许混用。
+
+    预算册归一批（2026-11-14，用户裁定「所有的跟预算相关的地方的预算需要归一到
+    某一个具体的设置」）：数值住法源册 `core/law/budget-policy.toml`，能力面件只留
+    `budget_pointer = "budget-policy:agent.<name>"` 指针；装载面现读册（fail-closed：
+    册缺席／段缺席／代理段缺席／缺键／值非法＝拒载点名）。
+    """
+    has_budget = "budget" in raw
+    has_pointer = "budget_pointer" in raw
+    if has_budget and has_pointer:
+        raise PolicyError(
+            f"能力面 {name} 同时给了 budget 与 budget_pointer（两种写法不许混用，失败关闭）")
+    if has_pointer:
+        pointer = raw["budget_pointer"]
+        if not isinstance(pointer, str) or not pointer.strip():
+            raise PolicyError(f"能力面 {name} 的 budget_pointer 必须是非空字符串")
+        try:
+            return dict(resolve_budget_pointer(pointer))
+        except BudgetPolicyError as exc:
+            raise PolicyError(
+                f"能力面 {name} 的 budget_pointer 读不出（fail-closed）：{exc}") from exc
+    return raw.get("budget")
+
+
 def _validate_capability(name: str, raw: dict) -> dict:
     """单张能力面的加载即验（字段面与旧工牌一致，行为不变）。"""
     a = {"id": name, **raw}
-    for key in ("charter", "provider", "tools", "budget", "max_turns"):
+    for key in ("charter", "provider", "tools", "max_turns"):
         if key not in a:
             raise PolicyError(f"能力面 {name} 缺字段 {key}")
+    if "budget" not in a and "budget_pointer" not in a:
+        raise PolicyError(f"能力面 {name} 缺字段 budget（或 budget_pointer 指针）")
     if not str(a["charter"]).strip():
         raise PolicyError(f"能力面 {name} 章程为空")
     if not a["tools"]:
@@ -103,9 +131,13 @@ def _validate_capability(name: str, raw: dict) -> dict:
     for tool in a["tools"]:
         if tool not in PLATES:
             raise PolicyError(f"能力面 {name} 用了铭牌册外的工具：{tool}")
-    budget = a["budget"]
+    budget = _capability_budget(name, raw)
     if not isinstance(budget, dict) or "calls" not in budget or "tokens" not in budget:
         raise PolicyError(f"能力面 {name} 预算须含 calls 与 tokens")
+    # 指针形解析完即物化：能力面件只留指针，**装载结果**与迁移前逐字段同——
+    # 装载后的能力面字典里不留 budget_pointer（形状零漂移，下游哈希／渲染不受影响）。
+    a["budget"] = dict(budget)
+    a.pop("budget_pointer", None)
     if "context_tokens" not in budget:
         raise PolicyError(f"能力面 {name} 缺每轮上下文预算 context_tokens（CTX-14 预算须声明）")
     # 预算零值批（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是不设

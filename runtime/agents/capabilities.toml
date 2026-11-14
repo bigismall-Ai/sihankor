@@ -12,10 +12,16 @@
 # 逐字节不变（与本批之前同一条不等式）。
 # 本批执法面只落在 tokens 档（网关 model_call）与 calls 档（网关 invoke）两处；
 # context_tokens（单轮上下文上限）与 external_* 档照旧——它们不是本次裁定对象。
-# bench 真跑档另有一条例外：内层写作预算由题库册 `runtime/bench/bank.toml` 的
-# `[run].writer_budget_override` 掐掉（0 化），外层护栏（max_tokens 1.5 百万／
-# max_rounds 60）独扛收口——**本件一字不动**（chat/live 装配面照旧）。
 # 标注法照旧：未校准的数照旧标「未校准 v1」＋出处。
+#
+# ── 预算归一（预算册归一批，2026-11-14，用户裁定原话：「所有的跟预算相关的地方的
+#    预算需要归一到某一个具体的设置」）：**本件不再写预算数值**——各能力面行只留
+#    指针 `budget_pointer = "budget-policy:agent.<name>"`，数值住法源册
+#    `core/law/budget-policy.toml`（场景×代理矩阵；0＝不设该档的语义句、沿革注释、
+#    未校准 v1 标注全在册头与各段）。装载面现读册（runtime/sihruntime/budget_policy.py，
+#    装载即验 fail-closed：册缺席／段缺席／代理段缺席／缺键／值非法＝拒载点名）。
+#    bench 真跑档的内层写作预算另由册 [scene.bench.writer] 掐掉（0 化），外层护栏
+#    （max_tokens 1.5 百万／max_rounds 60）独扛收口——**chat/live 装配面照旧**。
 #
 [capability.writer]
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
@@ -24,7 +30,7 @@ charter = """你是写手。先 search 定位，再用 read_file 的 start/end �
 provider = "scripted-writer"
 model = "demo"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
-budget = { calls = 30, tokens = 300000, context_tokens = 12000 }
+budget_pointer = "budget-policy:agent.writer"
 # 轮次预算冗余收口批（2026-11-14，用户裁定：预算先给冗余、但必须有收口收敛、
 # 不许无限跑）。调查步的轮数上限 10→30——三档数字之一，全在本件（判据住数据
 # 件，代码只求值）。
@@ -49,7 +55,7 @@ provider = "scripted-self"
 model = "demo"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch", "run_tests",
          "report_verdict"]
-budget = { calls = 40, tokens = 400000, context_tokens = 12000 }
+budget_pointer = "budget-policy:agent.writer_self"
 max_turns = 12
 
 [capability.applier]
@@ -57,7 +63,7 @@ charter = "落盘员：只做一件事——把已批准的补丁写进当前分
 provider = "scripted-writer"
 model = "demo"
 tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
-budget = { calls = 8, tokens = 100, context_tokens = 2000 }
+budget_pointer = "budget-policy:agent.applier"
 max_turns = 1
 
 [capability.verifier]
@@ -67,7 +73,7 @@ report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结
 provider = "scripted-verifier"
 model = "demo"
 tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
-budget = { calls = 20, tokens = 200000, context_tokens = 8000 }
+budget_pointer = "budget-policy:agent.verifier"
 max_turns = 6
 
 # 批 40-A（MOD-06）：交付型任务的构建工。工具面比旧写手多 present／task_done——
@@ -97,27 +103,20 @@ tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
          "worktree_create", "worktree_list", "worktree_remove", "symbol_search",
          "memory",
          "run_tests", "present", "task_done", "shell", "background_job", "ask_user"]
-# B3（R3-FINAL 批 4）：外部调用（意图拆解设备等）计费上限——单次／每会话。
-# 两数均为**观测值**（uncalibrated，不是校准过的闸）：270k 只作预登记，
-# 打这个数只标 over_bound，不判死；真闸是每会话 decompose 1 次。缺字段时
-# 网关回落同值（gateway.DEFAULT_EXTERNAL_CALL_TOKENS／_SESSION_TOKENS）。
-# live3 现场裁定（2026-11-13，sdd48cbc08d）：builder tokens 800000→1200000——
-# 38 轮里第 24 轮测试即绿、此后打磨不交卷，80 万先耗尽（AGT-06 熄火）；只提
-# builder 这一档，别的类不动。
-# 未校准 v1（单题单模型三次读数，候多题多样本校准——live-runs 三代 2026-11-13）
-budget = { calls = 80, tokens = 1200000, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
+# 外部调用（意图拆解设备等）计费上限（单次／每会话）两档的沿革（B3 观测值／
+# live3 现场裁定 800000→1200000／未校准 v1）随迁入册 core/law/budget-policy.toml
+# 的 [[agent]] builder 段——数值与出处都在册里，本件只留指针。
+budget_pointer = "budget-policy:agent.builder"
 max_turns = 30
 
 # 零模型工具步能力面（B4 合入时补）：不调模型、只把设备跑一遍。
 # 与 agents.toml 的 [agent.preflight] 同形，供 intent_pre 的 intent_decompose 步使用。
-# B6（2026-11-10）：`tokens` 从 100 提到 300000——外部意图拆解的一次真实用量
-# （一案 7 万量级）走 `gateway.external_call` 时与模型调用**同一本花费账**（B3 口径），
-# 100 token 会把每一次真实拆解在调后判死（实测 AGT-06/workcard）。本步仍不调模型，
-# 这个数只是外部调用的工牌总闸；单次上限 150k／每会话 270k 另由外部预算字段管。
+# B6（2026-11-10）tokens 100→300000 的沿革随迁入册 core/law/budget-policy.toml
+# 的 [[agent]] preflight 段——数值与出处都在册里，本件只留指针。
 [capability.preflight]
 charter = "零模型步：只把设备跑一遍并把结果如实交回（预检／意图拆解），不调模型、不写源文件。"
 provider = "scripted-writer"
 model = "demo"
 tools = ["preflight", "intent_decompose"]
-budget = { calls = 4, tokens = 300000, context_tokens = 2000 }
+budget_pointer = "budget-policy:agent.preflight"
 max_turns = 1

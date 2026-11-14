@@ -52,6 +52,7 @@ import time
 from pathlib import Path
 
 import chat_proposer as cp          # 同款底座：缺席闭集/三级解析/curl 传输/录音面/哈希件
+import budget_policy                 # 预算册读册器（py 面副本，core/law/budget-policy.toml）
 
 ROOT = cp.ROOT
 RECORDINGS_DIR = cp.RECORDINGS_DIR
@@ -97,9 +98,20 @@ class WorkerError(Exception):
 class SessionBudget:
     """会话共享预算（chat-entry 拆解检出接线批）：拆解（LlmDecomposer）与干活（LlmWorker）
     共用一份调用/token 计数——拆解烧钱也吃同一份上限；退人③答 y 放行即加额（grant）。
-    未注入时各件自建私有份（先例面：budget_calls/budget_tokens 自守）。"""
+    未注入时各件自建私有份（先例面：budget_calls/budget_tokens 自守）。
 
-    def __init__(self, *, budget_calls: int = 4, budget_tokens: int = 8000):
+    缺省值现读法源册 core/law/budget-policy.toml 的 [scene.chat.session]（预算册归一
+    批，2026-11-14）——数值不在码里；册读不出＝拒载点名（fail-closed）。显式传值的
+    构造点照旧（不动）。"""
+
+    def __init__(self, *, budget_calls: int | None = None,
+                 budget_tokens: int | None = None):
+        if budget_calls is None or budget_tokens is None:
+            scene = budget_policy.chat_session_budget()
+            if budget_calls is None:
+                budget_calls = scene["calls"]
+            if budget_tokens is None:
+                budget_tokens = scene["tokens"]
         self.budget_calls = int(budget_calls)
         self.budget_tokens = int(budget_tokens)
         self.calls = 0

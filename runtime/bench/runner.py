@@ -51,6 +51,8 @@ if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import workorder as womod          # noqa: E402
+from sihruntime.budget_policy import (BudgetPolicyError,  # noqa: E402
+                                      resolve_budget_pointer)
 from sihruntime.engine import Engine, fold         # noqa: E402
 from sihruntime.providers import ProviderError      # noqa: E402
 
@@ -115,33 +117,40 @@ NULL_BUCKET = bankmod.NULL_BUCKET
 WRITE_TOOLS = ("propose_patch", "write_file", "edit_file")
 
 
-def writer_budget_override(bank) -> int | None:
-    """册子 [run].writer_budget_override（现读）：bench 场景内层写作预算覆盖值。
+def writer_budget_override(bank) -> dict | None:
+    """bench 场景内层写作预算：现读法源册 core/law/budget-policy.toml。
 
-    缺键＝不注入（工牌原值照旧，不猜）；0＝不设预算（外层护栏独扛收口）；
-    正值＝覆盖工牌原值。坏形在册子装载面就拒了（fail-closed）。
+    册子 `[run]` 只留指针（`writer_budget_pointer = "budget-policy:scene.bench.writer"`），
+    数值住册的 [scene.bench.writer] 段——0＝不设（外层护栏独扛收口）；正档＝覆盖工牌
+    原值。缺键＝不注入（工牌原值照旧，不猜）；指针不合／册里没有＝拒载点名
+    （fail-closed）。
     """
     run = dict(getattr(bank, "run", None) or {})
-    value = run.get("writer_budget_override")
-    if value is None:
+    pointer = run.get("writer_budget_pointer")
+    if pointer is None:
         return None
-    return int(value)
+    try:
+        return resolve_budget_pointer(str(pointer))
+    except BudgetPolicyError as exc:
+        raise bankmod.BankError(
+            f"bench 内层写作预算指针读不出（fail-closed）：{exc}") from exc
 
 
-def apply_writer_budget_override(engine, override: int) -> list[str]:
-    """把覆盖值注进引擎的**写作工牌** budget.tokens（只此一处，不动全局数据件）。
+def apply_writer_budget_override(engine, override: dict) -> list[str]:
+    """把场景预算注进引擎的**写作工牌**（只此一处，不动全局数据件）。
 
     写作工牌＝持写工具的能力面（writer／writer_self／builder）。改的是本次
     引擎实例的内存副本——`runtime/agents/capabilities.toml` 一字不动（chat/live
-    装配面照旧）。返回被覆盖的能力面名（留痕用）。
+    装配面照旧）。场景预算逐档写入（calls／tokens 两档同退——用户裁定 bench 内层
+    预算整体退役，tokens/calls 都属内层）。返回被覆盖的能力面名（留痕用）。
     """
     touched: list[str] = []
     for name, agent in (getattr(engine, "agents", None) or {}).items():
         if not (set(agent.get("tools") or []) & set(WRITE_TOOLS)):
             continue
         budget = dict(agent.get("budget") or {})
-        budget["tokens"] = int(override)
-        budget["calls"] = int(override)   # 主编排补刀（2026-11-14）：calls 档同退——用户裁定 bench 内层预算整体退役，tokens/calls 都属内层；终考实证 calls=30 先掐死（AGT-06 调用次数）
+        for key, value in dict(override or {}).items():
+            budget[str(key)] = int(value)
         agent["budget"] = budget
         touched.append(name)
     return sorted(touched)
@@ -1121,7 +1130,7 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     guards = run_guards(bank)
     limit_tokens = int(max_tokens) if max_tokens else guards["max_tokens"]
     limit_rounds = int(max_rounds) if max_rounds else guards["max_rounds"]
-    # 内层写作预算覆盖（册子 [run] 现读）：0＝不设——收口由外层护栏独扛。
+    # 内层写作预算（法源册现读，册子只留指针）：0＝不设——收口由外层护栏独扛。
     override = writer_budget_override(bank)
     target = range_dir(qid)
     repo = target / "repo"
@@ -1178,8 +1187,8 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     rounds = calls = tokens_in = tokens_out = 0
     with _env_patch(**env_values):
         eng = Engine(sessions, task_class=task_class, provider_override=provider)
-        # 内层写作预算掐掉（册子 [run].writer_budget_override，0＝不设）：
-        # 只此一处、只在本档内——全局能力面件一字不动（chat/live 装配面照旧）。
+        # 内层写作预算掐掉（法源册 core/law/budget-policy.toml [scene.bench.writer]，
+        # 0＝不设）：只此一处、只在本档内——全局能力面件一字不动（chat/live 装配面照旧）。
         if override is not None:
             touched = apply_writer_budget_override(eng, override)
             base["inner_budget_agents"] = ",".join(touched)
