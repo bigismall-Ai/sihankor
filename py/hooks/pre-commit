@@ -50,4 +50,12 @@ if [ $? -ne 0 ]; then
   echo "处置：随改立裁定（core/law/rulings/<slug>.md，人签）并重跑 python3 py/platec.py --write。"
   exit 1
 fi
+
+# 执法登记门快面（RUL enforcement-registry-law／R2-11）：暂存面只判登记册 schema（形状）；
+# authority（改登记必挂已签裁定）归第 24 道门对 HEAD 判——--no-verify 绕得过这里，绕不过那里。
+out=$(env PYTHONPATH=py python3 py/enforcement_registry.py --staged 2>&1)
+if [ $? -ne 0 ]; then
+  echo "$out" | head -2
+  exit 1
+fi
 exit 0

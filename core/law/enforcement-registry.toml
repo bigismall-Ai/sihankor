@@ -1,0 +1,1546 @@
+# 执法登记册（enforcement-registry）——每条法条一张执法牌；判据住本件，代码只求值。
+# 来历：圆桌两轮（16 击＋14 击全数吸收）＋用户终裁（VERDICT-r2 终稿）；施工图 exp-enforce-registry-SPEC.md。
+# 不变量（coverage 同款双向覆盖）：**每条模型书公式恰一行登记**（三态任一），一行不少一行不多；
+#   条数以扫描器渲现为准（py/enforcement_registry.py scan → generated/model/enforcement-candidates.tsv，禁手抄禁手改）。
+# 三态闭集：enforced（三查全过：执法点在场∧语义钉在门禁台账最近行真绿∧登记面与法源对表无差）／
+#   pure_law（数学/结构条，必带 upgrade_when；structural-acknowledged＝认输态不参与强制升格）／
+#   broken（断链诚实态：必带 note＋deadline——已认债、每批可见于 stats，防门红疲劳）。
+# 一期钉型闭集：{claim-check, gate-selftest}＋runned_by∈GATES 门名（真身＝py/gates.py GATES 表机械抽，
+#   自门「执法登记」除外——循环自锁）；unittest/witness/bench-case 不是一期合法钉型（R2-1：门表外＝机械不可见）。
+# 错误码借用甄别（R2-7）：法 ID 只出现在 Reject(...)／"rule": 字面量＝引用非执法——AGT-05/08 据此登记 broken。
+# 定性纪律：每行 note 一句机械依据（自检负例真跑／扫描命中／AST 符号在位），不得凭语感；
+#   聊天口门本环境红（LLM 端点缺席）——钉只在该门的条目如实登记 broken（三查②不可满足），不拔高。
+# deadline 批号口径：接门批＝runtime-tests 接门表批；码面清理批＝AGT-05/08 错误码清理；
+#   补钉批＝补执法点；摘要面批＝H-5 摘要卡；判重面批＝铭牌判重双钩；判同口径批＝canon 快速路径合取闸。
+
+[registry]
+schema = "enforcement-registry@1"
+ruling = "enforcement-registry-law"
+note = "登记册本体：行数以 scan 渲现为准（禁手抄——R2-14）；台账 core/law/gate-ledger.ndjson 为前置件（第 24 道门进门表）。"
+
+[schema]
+statuses = ["enforced", "pure_law", "broken"]
+nail_types = ["claim-check", "gate-selftest"]
+upgrade_predicates = ["plate-impl-present", "test-appears", "ruling-issued", "structural-acknowledged"]
+note = "runned_by 闭集＝py/gates.py GATES 门名真身（机械抽、自门除外——指空即红）；谓词真时转人重定性不自动升格（R2-12）。"
+
+[discriminator]
+borrow_patterns = ["Reject\\(\\s*[\"']<ID>[\"']", "[\"']rule[\"']\\s*[:=]\\s*[\"']<ID>[\"']"]
+borrow_exemplars = ["AGT-05", "AGT-08"]
+note = "法 ID 出现在 Reject(...)／\"rule\": 字面量＝引用非执法的候选信号（R2-7）——<ID> 为法 ID 占位；Reject 形本身也可能是真执法（AGT-01/02），故最终甄别面＝borrow_exemplars（E13 全仓 grep 双证实冻结：真执法点缺位、仅错误路径借用）∪ 命中全为借用形的 ID。"
+
+[gate]
+self_gate = "执法登记"
+freshness = "最新行 commit==HEAD ∧ dirty=false ∧ 钉所指门全绿（自门列不计）；dirty 只看已跟踪件且排除台账本件的追加（跑门自产物，计入即每跑必脏永久自锁）"
+red_conditions = ["①某公式无登记行", "②status 谎报（enforced 三查任一败）", "③裸 broken（无 note/deadline）", "④pure_law 无 upgrade_when", "⑤runned_by 指空", "⑥台账缺席/过旧（commit≠HEAD 或 dirty）", "⑦schema 越闭集"]
+note = "台账＝core/law/gate-ledger.ndjson 只追加（gates.py 每跑落一行）；并行分支冲突＝末行追加、读方并集去重；broken-with-note+deadline 与 pure_law 挂钟＝不红（已认债）。"
+
+[[entry]]
+fact_id = "AGT-01"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝网关开工查章程（gateway.py Reject AGT-01「没有章程不许开工」）；行为钉在 runtime tests 门表外——接门批补钉"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-02"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝网关 _plate 铭牌判名拒＋store/session 注入面四查（Reject AGT-02）；门表外"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-03"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝网关逐步落账＋devices AGT-03 拒单（叙述形必拒）；门表外"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway", "runtime/sihruntime/devices.py:task_done"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-04"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝context.assembled 带 ctx_version 且 verify_session 对回物件（context.py）；门表外"
+enforcers = ["runtime/sihruntime/context.py:verify_session"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-06"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝网关预算双闸（模型 token／外部调用，Reject AGT-06）；门表外"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-07"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝引擎轮数用尽终局（AGT-07 task.failed 真跑 82 例）；门表外"
+enforcers = ["runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-10"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；门表外"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-11"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝提交写历史必须人签＋审批绑树哈希（engine.py:10 头注执法面）；门表外"
+enforcers = ["runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-12"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝铭牌册工具闭集（push 工具不在册、_plate 必拒——结构性缺席执法）；门表外（witness 公式级见证在位）"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-13"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝verify_session 逐轮 ctx_ref 取正文、指空点名（context.py）；门表外"
+enforcers = ["runtime/sihruntime/context.py:verify_session"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-15"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝执行面自述 sealed 事件（gateway.py:133 执法点——自报当时铭牌，事后不许反推）；门表外"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-16"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝纪元锁表自证（engine.py _ensure_lock：sha16(canon(lock[epoch]))==epoch，旧账新账不合并）；门表外"
+enforcers = ["runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-17"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝工单包线五格＋sealed_hash 装载即验（workorder.py validate_envelope）；门表外"
+enforcers = ["runtime/sihruntime/workorder.py:validate_envelope"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-18"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝封口指纹对表拒（gateway.py Reject AGT-18——考题一个字不能变）；门表外"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-19"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝收工判定源＝包线内验收命令（engine.py:3140，干活方自报完成不算）；门表外"
+enforcers = ["runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-20"
+book = "agent-runtime.toml"
+status = "broken"
+note = "执法点＝失败证据引用式入账（engine.py:3146 evidence_ref——命令全文＋输出进物件库）；门表外"
+enforcers = ["runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "AGT-05"
+book = "agent-runtime.toml"
+status = "broken"
+note = "真执法点缺位（R2-7／E13 全仓 grep 双证实）：法 ID 只在错误路径借用（gateway.py:900 模型调用失败、engine.py:2012 委派跳过）——「委派不扩权 tools 子集检查」不存在"
+watchers = ["执法登记"]
+deadline = "码面清理批"
+
+[[entry]]
+fact_id = "AGT-08"
+book = "agent-runtime.toml"
+status = "broken"
+note = "真执法点缺位（R2-7／E13）：法 ID 只作错误码（engine.py:3435 验收未过 rule:AGT-08）——「取消必传播」机制不存在"
+watchers = ["执法登记"]
+deadline = "码面清理批"
+
+[[entry]]
+fact_id = "AGT-14"
+book = "agent-runtime.toml"
+status = "enforced"
+note = "enforced-with-note：现行 gateway._spent_tokens 确为逐条相加（第 8 检合成账本同口径复算真绿）；C1＝法源两处口径并存（context-ledger.md §四输入估算器口径合法）——挂钟候口径批重定性，不谎报全量语义（R2-13）"
+enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+tests = [{ type = "claim-check", ref = "claim_checks.py:spent_tokens_sums_ledger（第 8 检：合成 mini 账本 subprocess 网关同口径复算＋自报篡改负例）", runned_by = "防漂" }]
+watchers = ["执法登记", "防漂"]
+upgrade_when = "ruling-issued"
+
+[[entry]]
+fact_id = "CTX-01"
+book = "context.toml"
+status = "enforced"
+note = "装配器主体职能即本法（分节装配）——装配门自检正例组真跑（同入同出／规范序／确定性），装配坏了门必红"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·正例组（同入同出／规范序／份额逐出留痕）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-02"
+book = "context.toml"
+status = "enforced"
+note = "装配面预算闸：装进上下文的总量≤预算由份额 cap 与逐出强制（cap=share×budget 正反例真跑）；「预算须声明」半面在 policy.py（runtime）——如实注记"
+enforcers = ["py/context_assembler.py:assemble", "runtime/sihruntime/policy.py:_validate_capability"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·份额闸（cap 生效＋超限逐出留痕＋装载即验总和>1 拒载）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-03"
+book = "context.toml"
+status = "enforced"
+note = "丢弃逐条留痕有负例与控制组（超份额丢、同料不同 id 控制组）——静默截断即红"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·份额正例逐条留痕＋控制组（CTX-03）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-04"
+book = "context.toml"
+status = "enforced"
+note = "规范形指纹与重放：同 id 异内容拒装负例＋id 规范形四连负例（尾随空格／零宽／全角／控制字符）真跑"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例八/九（CTX-04）＋id 规范形负例组", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-05"
+book = "context.toml"
+status = "enforced"
+note = "入选有据：未检索命中拒装负例＋filtered 原文子串负例组（含 CRLF／空白载荷边界）真跑"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例二（CTX-05）＋filtered 子串负例组", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-07"
+book = "context.toml"
+status = "enforced"
+note = "交接不扩权：check_handoff 负例（子超父∪明借即拒）真跑"
+enforcers = ["py/context_assembler.py:check_handoff"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·check_handoff 负例（CTX-07／13）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-09"
+book = "context.toml"
+status = "enforced"
+note = "工具输出不可信：调用方覆盖 trust 拒装负例＋洗种类换信任负例真跑"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例十三（CTX-09）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-10"
+book = "context.toml"
+status = "enforced"
+note = "花费可复算：tokens 自报下界负例七/十六/十七/十八＋恰等正例真跑（装配面禁自报）"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例七/十六/十七/十八（CTX-10）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-12"
+book = "context.toml"
+status = "enforced"
+note = "陈旧传播：指针上游变即判旧（stale）负例真跑"
+enforcers = ["py/context_assembler.py:stale"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例六·杀快照（CTX-12）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-13"
+book = "context.toml"
+status = "enforced"
+note = "交接声明显式：明借清单之外即拒（check_handoff 负例同面）"
+enforcers = ["py/context_assembler.py:check_handoff"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·check_handoff 明借负例（CTX-13）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-15"
+book = "context.toml"
+status = "enforced"
+note = "小节必有已声明种类：装配入口第一拒（负例一真跑）＋claim-check 真跑（防漂门）"
+enforcers = ["py/context_assembler.py:assemble"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例一（CTX-15）", runned_by = "装配" }, { type = "claim-check", ref = "claim_checks.py:unknown_kind_at_entry（入口第一验时点指纹）", runned_by = "防漂" }]
+watchers = ["执法登记", "装配", "防漂"]
+
+[[entry]]
+fact_id = "CTX-16"
+book = "context.toml"
+status = "enforced"
+note = "单元预算与指针：强内联／指空／ref 取不到／预览自造／软链穿出／硬链接负例组真跑"
+enforcers = ["py/context_assembler.py:assemble", "py/context_assembler.py:_admissible"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·负例三/四/五/十/十四/十五（CTX-16）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "CTX-20"
+book = "context.toml"
+status = "enforced"
+note = "enforced-with-note：执法面收窄——只验 derivation 形（缺凭据即拒，claim-check 真跑）；「每条命中 evidence_req」缺位＝候办 H-6，test-appears 挂钟（R2-13 同构）"
+enforcers = ["py/context_assembler.py:_admissible"]
+tests = [{ type = "claim-check", ref = "claim_checks.py:derived_derivation_shape_only（形校验＋收窄限度声明）", runned_by = "防漂" }]
+watchers = ["执法登记", "防漂"]
+
+[[entry]]
+fact_id = "CTX-06"
+book = "context.toml"
+status = "broken"
+note = "执法点缺位：drop=summarize 超份额直接丢不生成摘要（header-claims H-5 declared-limit）——摘要保引用无实现"
+watchers = ["执法登记"]
+deadline = "摘要面批"
+
+[[entry]]
+fact_id = "CTX-08"
+book = "context.toml"
+status = "broken"
+note = "扫描零执法点命中：分解覆盖检查无机械面（分解面在拆解席，语义侧）"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "CTX-14"
+book = "context.toml"
+status = "broken"
+note = "执法点＝预算须声明（policy.py 未声明每轮预算即拒＋context.py CTX-02/14 面）；「不可越」半面由装配面闸承担（CTX-02 行）——本条行为钉在门表外"
+enforcers = ["runtime/sihruntime/policy.py:_validate_capability"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-17"
+book = "context.toml"
+status = "broken"
+note = "执法点＝ctx@2 payload_hash 三见证面（context.py 装载对表：有 hash 必有配对且对得上）；门表外"
+enforcers = ["runtime/sihruntime/context.py:payload_hash_of"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-18"
+book = "context.toml"
+status = "broken"
+note = "执法点＝covers_read 机械判＋engine evidence_req/read/declared_unknown 账面；门表外"
+enforcers = ["runtime/sihruntime/context.py:covers_read", "runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-19"
+book = "context.toml"
+status = "broken"
+note = "执法点＝declared_unknown 落账带 missing 清单（engine 账面）；门表外"
+enforcers = ["runtime/sihruntime/engine.py:Engine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-21"
+book = "context.toml"
+status = "broken"
+note = "执法点＝读数留段（批 8B：devices span 入账、engine 单列分母）；门表外"
+enforcers = ["runtime/sihruntime/devices.py:read_file"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-22"
+book = "context.toml"
+status = "broken"
+note = "执法点弱：展开计费面（devices.py CTX-22 注）防预算后门；「装配即送达」的送达核验无独立机械面——如实登记不拔高"
+enforcers = ["runtime/sihruntime/devices.py:expand"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-23"
+book = "context.toml"
+status = "broken"
+note = "执法点＝dropped_why 闭集装载即验＋逐出留痕逐条对表（装配器 [dropped_why] fail-closed）；行为钉（真跑逐出全量对表）在 runtime tests 门表外——接门批补钉（施工图如实口径）"
+enforcers = ["py/context_assembler.py:_load_dropped_why", "py/context_assembler.py:_check_dropped_whys"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-24"
+book = "context.toml"
+status = "broken"
+note = "数据件面装载即验在门内（cold_face 段缺段缺键即拒载）；检查点履行判定与 scripted 考题在 runtime tests 门表外——接门批补钉"
+enforcers = ["py/context_assembler.py:_load_cold_face"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "CTX-11"
+book = "context.toml"
+status = "pure_law"
+note = "架构陈述（进什么上下文由意图侧 plan 决定）——装配器消费 plan 结构，无独立行为判（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "CTX-23-full"
+book = "context.toml"
+status = "pure_law"
+note = "完整证伪语义候热面分拣实现（B 批声明位＋VERDICT R2-4 挂钟：实现＋考题现身即转人重定性，不自动升格）"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "EVI-01"
+book = "evidence.toml"
+status = "enforced"
+note = "证据三值：独立复算件只出 pass/fail/unknown——铁鸟门真跑断言 verdicts⊆三值"
+enforcers = ["py/ironbird/evidence.py:verify"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·证据三值闭集（EVI-01）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "EVI-02"
+book = "evidence.toml"
+status = "enforced"
+note = "生产者不得自证：真跑负例「producer＝担断言者即拒」（EVI-02）——runtime 侧断言同口径"
+enforcers = ["py/ironbird/evidence.py:verify", "py/ironbird/gateway.py:exec_component"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·组件自证拒（EVI-02 真跑）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "EVI-03"
+book = "evidence.toml"
+status = "enforced"
+note = "状态只存引用：账面只存证据 id＋判定＋生产者；指空负例真跑（gate 证据 id 对回账上证据事件）"
+enforcers = ["py/ironbird/gateway.py:chain_verify"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·证据指空即红（EVI-03 引用完整性）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "EVI-04"
+book = "evidence.toml"
+status = "enforced"
+note = "验收吃证据：passed ⟺ 门判 pass ∧ 独立证据判 pass——合取负例真跑（fail 判值不得过、证据判过救不回）"
+enforcers = ["py/ironbird/gateway.py:evaluate_accepts"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·fail 判值不得过（ONT-23＋EVI-04 合取）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "INT-01"
+book = "intent.toml"
+status = "enforced"
+note = "历史投射上界：count_cap 条数上限执法面（同类超 cap 即丢并留痕）负例真跑；intent_chain C3 臂同口径"
+enforcers = ["py/context_assembler.py:assemble", "py/intent_chain.py:pack_ctx"]
+tests = [{ type = "gate-selftest", ref = "装配门自检·条数上限超 count_cap 即丢留痕（INT-01 执法面）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
+
+[[entry]]
+fact_id = "INT-09"
+book = "intent.toml"
+status = "enforced"
+note = "预测行：夹具即单测——实现与见证夹具逐条对算，负例夹具断言「算不等于」（闸可杀）"
+enforcers = ["py/intent_chain.py:predict"]
+tests = [{ type = "gate-selftest", ref = "意图链门·夹具即单测（INT-09 正负例逐条）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-10"
+book = "intent.toml"
+status = "enforced"
+note = "归一分母：夹具即单测（正负例）"
+enforcers = ["py/intent_chain.py:normalizer"]
+tests = [{ type = "gate-selftest", ref = "意图链门·夹具即单测（INT-10 正负例逐条）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-11"
+book = "intent.toml"
+status = "enforced"
+note = "更新行：夹具即单测（正负例）"
+enforcers = ["py/intent_chain.py:update"]
+tests = [{ type = "gate-selftest", ref = "意图链门·夹具即单测（INT-11 正负例逐条）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-12"
+book = "intent.toml"
+status = "enforced"
+note = "跳变行：夹具即单测（正负例）"
+enforcers = ["py/intent_chain.py:jump"]
+tests = [{ type = "gate-selftest", ref = "意图链门·夹具即单测（INT-12 正负例逐条）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-21"
+book = "intent.toml"
+status = "enforced"
+note = "承诺域 [0,1]：intent_events 装载即验＋workorder 密封面同验；κ 越域必拒负例真跑（意图链门内）"
+enforcers = ["py/intent_events.py:_validated_params", "runtime/sihruntime/workorder.py:validate_envelope"]
+tests = [{ type = "gate-selftest", ref = "意图链门·intent_events 自检·κ 越承诺域必拒（INT-21）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-23"
+book = "intent.toml"
+status = "enforced"
+note = "立假设入账：open_hypothesis 落 opened(h,κ₀,U)；intent_events 自检（事件体缺 (h,kappa,state) 必拒＋写入/重放/防篡改）真跑"
+enforcers = ["py/intent_events.py:open_hypothesis"]
+tests = [{ type = "gate-selftest", ref = "意图链门·intent_events 自检（INT-23/24/25 口径负例＋账面自洽）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-24"
+book = "intent.toml"
+status = "enforced"
+note = "改κ入账：confirm_hypothesis 落改κ＋迁移；intent_events 自检同面"
+enforcers = ["py/intent_events.py:confirm_hypothesis"]
+tests = [{ type = "gate-selftest", ref = "意图链门·intent_events 自检（INT-24 改κ负例＋重放）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-25"
+book = "intent.toml"
+status = "enforced"
+note = "状态迁移入账：backtrack_hypothesis 迁回不确定态留痕不删史；intent_events 自检同面"
+enforcers = ["py/intent_events.py:backtrack_hypothesis"]
+tests = [{ type = "gate-selftest", ref = "意图链门·intent_events 自检（INT-25 迁移负例＋重放）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-26"
+book = "intent.toml"
+status = "enforced"
+note = "假设账重放：κ 与状态不另存——replay_hypotheses 从账本重放现算，自检防篡改面真跑"
+enforcers = ["py/intent_events.py:replay_hypotheses"]
+tests = [{ type = "gate-selftest", ref = "意图链门·intent_events 自检重放面（INT-26）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
+
+[[entry]]
+fact_id = "INT-02"
+book = "intent.toml"
+status = "broken"
+note = "扫描零执法点命中（intake.py 提及系解析口径引用非执法）——覆盖缺失不确认无机械面"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "INT-03"
+book = "intent.toml"
+status = "broken"
+note = "扫描零执法点命中——回退闸（回退证据不到线不许回退）无机械面"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "INT-04"
+book = "intent.toml"
+status = "broken"
+note = "扫描零执法点命中——问策划算（信息量高过代价才开口）无机械面"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "INT-05"
+book = "intent.toml"
+status = "broken"
+note = "扫描零执法点命中——弥散标记（后验太散标认不出）无机械面"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "INT-07"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝判同塔＋交叉席接线（chat 路由）；「两席位不同源且判读一致缺一不放」被 canon 同文单席快速路径收窄（CRITERIA-C7X5 合并式）——候判同口径裁定，如实登记不拔高"
+enforcers = ["py/chat_entry.py:ChatEngine"]
+watchers = ["执法登记"]
+deadline = "判同口径批"
+
+[[entry]]
+fact_id = "INT-08"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝质检闸 ft10dv2（子命题不得原句复述）；闸桥缺席即免闸如实记（INT-08 缺席面）——门内自检无复述负例"
+enforcers = ["py/chat_entry.py:GateKeeper"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-13"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝运行面 π₀ 先验混 ⊥ 地板现算（intent_chain）；门内夹具即单测只盖 INT-09..12——补钉候办"
+enforcers = ["py/intent_chain.py:run_task"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-14"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝运行面失配尺（logr）现算；「开世界探针」义务无机械闸——补钉候办"
+enforcers = ["py/intent_chain.py:run_task"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-15"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝运行面回退尺现算；门内无钉——补钉候办"
+enforcers = ["py/intent_chain.py:run_task"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-17"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝P9 监控面运行读数（累计失配增益≥δ×步数）；门内无钉——补钉候办"
+enforcers = ["py/intent_chain.py:run_task"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-19"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝canon 同文判同（双向收纳机械化最小面）；聊天口自检正负例真跑——该门本环境红（LLM 端点缺席），三查②不可满足，如实登记"
+enforcers = ["py/chat_entry.py:TowerJudger"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-20"
+book = "intent.toml"
+status = "broken"
+note = "执法点＝判同塌缩闸（单向收纳不得判同；部分重叠不判同负例）——聊天口自检真跑，但该门本环境红，三查②不可满足"
+enforcers = ["py/chat_entry.py:TowerJudger"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "INT-22"
+book = "intent.toml"
+status = "broken"
+note = "扫描零执法点命中——假设回退随己闸（κ 定闸）无机械面"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "INT-06"
+book = "intent.toml"
+status = "pure_law"
+note = "定义条（等价＝任意问法下轨迹相同）——判同面消费其语义，无行为判（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "INT-16"
+book = "intent.toml"
+status = "pure_law"
+note = "量纲定义条（状态边缘＝后验对意图求和）——公式级见证在位（覆盖门），运行面现算其值，无独立行为判（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "INT-18"
+book = "intent.toml"
+status = "pure_law"
+note = "定义条（收纳＝单向包线包含）——判同塔打分面消费其语义，无独立行为判（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-01"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "基础件带口：口名不对铭牌拒接负例真跑（铁鸟网关接线查）"
+enforcers = ["py/ironbird/gateway.py:check_wiring"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·口名不对铭牌拒接（ONT-01）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-04"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "口对不上不接：边类型不合拒接负例真跑（接缝必须显式）"
+enforcers = ["py/ironbird/gateway.py:check_wiring"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·边类型不合拒接（ONT-04）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-10"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "组件三件齐：load_plans 装载即验，ONT-15/16/17 三拒接负例合围计划/参数/验收"
+enforcers = ["py/ironbird/gateway.py:load_plans"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·三件齐合围（ONT-15/16/17 负例组）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-15"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "计划排的都是设备：不在册设备拒接负例真跑＋覆盖门设备孤儿负例自证（AUD-02 设备面）"
+enforcers = ["py/ironbird/gateway.py:check_wiring", "py/coverage.py:device_orphan_findings"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·计划排不在册设备拒接（ONT-15）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-16"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "参数即规格非空：参数空拒接负例真跑"
+enforcers = ["py/ironbird/gateway.py:check_wiring"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·参数空拒接（ONT-16）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-17"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "验收即挂门：缺验收门拒接负例真跑"
+enforcers = ["py/ironbird/gateway.py:check_wiring"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·缺验收门拒接（ONT-17）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-22"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "执行必入账：铁鸟切片真跑对表（血缘现算，一条不多不少）；runtime 总台落账面（engine/ledger）门表外——如实注记"
+enforcers = ["py/ironbird/gateway.py:exec_component"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·执行必入账（ONT-22 血缘现算对表）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-23"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "验收不过不通过：fail 判值不得过真跑（证据判过也救不回）"
+enforcers = ["py/ironbird/gateway.py:evaluate_accepts"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·fail 判值不得过（ONT-23 真跑）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-24"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "纯设备不缩小不确定度：真跑负例（diff_time 吞进口包络即拒记，带法源编号）"
+enforcers = ["py/ironbird/gateway.py:assert_uncertainty_law"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·不确定度缩小拒记（ONT-24 真跑）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "ONT-02"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "架构层界陈述（设备只引用基础件、互相不通气）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-03"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "架构层界陈述（拼装只许总台动手）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-05"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "层界定义（换格式必须过桥、桥本身是基础件）——铁鸟设备面有桥件实例，无独立行为判（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-06"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "层界定义（换形可逆）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-07"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "层界定义（投影归一幂等）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-08"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "层界定义（效应件没有输入只读世界）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-09"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "层界定义（换形投影归一只搬信息＝表示态射生成元）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-11"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "架构层界陈述（组件内部连线只搬信息不碰世界）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-12"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "层界定义（没有输入口即效应件）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-18"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "定义条（换形＝口不同且可逆）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-19"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "定义条（投影＝同口进出且投两次如一次）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-20"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "定义条（归一＝输出已是规范形且幂等）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ONT-21"
+book = "layer-boundary.toml"
+status = "pure_law"
+note = "定义条（桥＝两头格式不同由换形件接上）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "NPL-01"
+book = "nameplate-registry.toml"
+status = "enforced"
+note = "铭牌三格（口/规格/出处）：attest_registry 断言面＋誊写门 check_plate 真跑"
+enforcers = ["py/transcriber.py:check_plate", "py/ironbird/devices.py:attest_registry"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·铭牌三格齐（NPL-01）", runned_by = "铁鸟" }, { type = "gate-selftest", ref = "誊写门·铭牌在场且三格齐（NPL-01）", runned_by = "誊写" }]
+watchers = ["执法登记", "誊写", "铁鸟"]
+
+[[entry]]
+fact_id = "NPL-02"
+book = "nameplate-registry.toml"
+status = "enforced"
+note = "机械判重最小执行面：全册同口同规格零重复断言（铁鸟门真跑）；「登记即拒」拒收路径负例随判重双钩补齐"
+enforcers = ["py/ironbird/devices.py:attest_registry"]
+tests = [{ type = "gate-selftest", ref = "铁鸟门自检·全册同口同规格零重复（NPL-02 最小执行面）", runned_by = "铁鸟" }]
+watchers = ["执法登记", "铁鸟"]
+
+[[entry]]
+fact_id = "NPL-11"
+book = "nameplate-registry.toml"
+status = "enforced"
+note = "可解析＝impl 解得出现存符号：platec AST 存在性检查随覆盖门每批真跑＋负例自检"
+enforcers = ["py/platec.py:row_problems"]
+tests = [{ type = "gate-selftest", ref = "覆盖门·platec --check 在门内真跑（impl 路径:符号 AST＋陈旧/裁定/锚点＋负例自检）", runned_by = "覆盖" }]
+watchers = ["执法登记", "覆盖"]
+
+[[entry]]
+fact_id = "NPL-03"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "执法点缺位：铭牌判重疑似档未落（tide_poc 头注「铭牌查重双钩」缓做）"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-05"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "最小面在位（铁鸟零重复断言按口＋规格对）；「身份认规格文不认人起的名」全量面随判重双钩"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-06"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "双钩只落一钩：进门拦（铁鸟断言面）在位；大潮扫（潮汐面扫铭牌）未落——tide_poc 头注缓做"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-07"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "执法点缺位：同口判不了重的疑似档未落"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-09"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "执法点缺位：判重合并语义未落（随判重面批）"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-10"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "执法点缺位：人裁通道（疑似对子交人裁）未落"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-13"
+book = "nameplate-registry.toml"
+status = "broken"
+note = "执法点缺位：自动判不了交人的通道未落（随判重面批）"
+watchers = ["执法登记"]
+deadline = "判重面批"
+
+[[entry]]
+fact_id = "NPL-04"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "定义条（同口不同规格可共存）——判重面消费其语义（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "NPL-08"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "定义条（没被判成同一条就能并存）——判重面消费其语义（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "NPL-12"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "政策条（读得懂挂了门才敢自动判）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "NPL-14"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "定义条（在册落定才算存下来）——device-plates 聚合面生成物纪律即其面（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "RT-02"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "覆盖：derived 断言必有回声——负例两型（无落点＋丢回声）真跑"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·RT-02 负例（derived 无落点＋丢回声两型）", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-03"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "无走私（保守版）：断言 terms 逐词在词册——负例真跑"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·RT-03 负例（terms 不在册）", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-04"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "回指可解：←M-xxx 对上号且 disposition=derived——指空两型＋缺回指列负例真跑"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·RT-04 负例（回指指空两型＋缺回指列）", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-05"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "新鲜：claim 悬空即红——负例真跑"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·RT-05 负例（claim 悬空）", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-06"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "翻译合拢＝三查齐：合拢门的绿即 RT-02∧03∧04∧05 合取的机械读数"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·四检合取判合拢", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-09"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "回指链落得回溯源：rt_check RT-04 检的断言侧读法（←M-xxx 落回 claims 且 disposition=derived）"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·RT-04 检断言侧（回指落回溯源）", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-10"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "走私词＝人话里矿和公式都没有的词：rt_check RT-03 检同面（断言侧）"
+enforcers = ["py/rt_check.py:rt_check"]
+tests = [{ type = "gate-selftest", ref = "合拢门·RT-03 检（走私词负例）", runned_by = "合拢" }]
+watchers = ["执法登记", "合拢"]
+
+[[entry]]
+fact_id = "RT-11"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "未签不得炼：落册一律 pending（--commit 强制）＋人签不得代签无名——负例真跑（誊写门）"
+enforcers = ["py/transcriber.py:commit_draft", "py/transcriber.py:sign_claim"]
+tests = [{ type = "gate-selftest", ref = "誊写门·负例（pending 强制／签名人非空／账图对账）", runned_by = "誊写" }]
+watchers = ["执法登记", "誊写"]
+
+[[entry]]
+fact_id = "RT-12"
+book = "roundtrip-closure.toml"
+status = "enforced"
+note = "转移留痕：处置一挪就留账、账能重放——账图对账负例真跑（誊写门）"
+enforcers = ["py/transcriber.py:reconcile_events", "py/transcriber.py:verify_events"]
+tests = [{ type = "gate-selftest", ref = "誊写门·负例（pending 强制／签名人非空／账图对账）", runned_by = "誊写" }]
+watchers = ["执法登记", "誊写"]
+
+[[entry]]
+fact_id = "RT-01"
+book = "roundtrip-closure.toml"
+status = "broken"
+note = "扫描无独立执法点命中：材料规范格式指纹对表缺位（tide 基线指纹申报面盖公式侧非材料侧）——补钉候办"
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "RT-08"
+book = "roundtrip-closure.toml"
+status = "broken"
+note = "断言侧回声有面（RT-02 检）；材料侧「炼过的材料在它这儿都有回声」无独立对表——补钉候办"
+enforcers = ["py/rt_check.py:rt_check"]
+watchers = ["执法登记"]
+deadline = "补钉批"
+
+[[entry]]
+fact_id = "RT-07"
+book = "roundtrip-closure.toml"
+status = "pure_law"
+note = "定义条（被某条公式认作源料＝炼过）——rt_check 处置位消费其语义（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "ANC-01"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝提案员收表契约（候选句＋落点＋证据类型＋证据内容四必填缺一整次作废，fail-closed）；「在册⇔五元齐」全量对表缺位、门内无缺字段负例——接门批补钉"
+enforcers = ["py/chat_proposer.py:LlmProposer"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-02"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝规划器边契约表（每边 pre∧post，缺对走缺省仍带契约）；聊天口自检逐边断言真跑——该门本环境红（LLM 端点缺席），三查②不可满足，如实登记"
+enforcers = ["py/chat_entry.py:build_plan"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-03"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点缺位：逐边五查全量机械面未落（干活循环只履行前后置契约）——补钉候办"
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-04"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝chat 态机终态三值（accept|reject|quarantined）；门内自检无终态越集负例——接门批补钉"
+enforcers = ["py/chat_entry.py:ChatEngine"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-05"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝隔离带（72h 期限＋复核条件；过期即退＝退人⑤）——聊天口自检到期负例真跑，但该门本环境红（端点缺席），三查②不可满足"
+enforcers = ["py/chat_worker.py:Runner"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-06"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点缺位：一边拒整链退（链式回滚）无机械面——补钉候办"
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-08"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝证据分型四值闭集（proof/check/trace/stat 越集整次作废，fail-closed）；门内无越集负例——接门批补钉"
+enforcers = ["py/chat_proposer.py:LlmProposer"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-09"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝证据件必带种类（收表契约必填）；门内无负例——接门批补钉"
+enforcers = ["py/chat_proposer.py:LlmProposer"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "ANC-10"
+book = "anchor-algebra.toml"
+status = "broken"
+note = "执法点＝不可信通道收口（LLM 只作提案生成器，出口＝候选对象＋证据草案碰不到执行面）；聊天口自检隔离面「真仓零写入」断言真跑——该门本环境红，三查②不可满足"
+enforcers = ["py/chat_proposer.py:LlmProposer"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "BLOB-01"
+book = "blobstore.toml"
+status = "broken"
+note = "执法点＝存取往返（put/get 逐字节恒等，zstd 压缩不改一字）；行为钉在 runtime tests 门表外——接门批补钉"
+enforcers = ["runtime/sihruntime/blobstore.py:BlobStore"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "BLOB-02"
+book = "blobstore.toml"
+status = "broken"
+note = "执法点＝内容寻址（sha256，同内容同址）；碰撞按密码学假设；门表外"
+enforcers = ["runtime/sihruntime/blobstore.py:BlobStore"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "BLOB-03"
+book = "blobstore.toml"
+status = "broken"
+note = "执法点＝不可变（同内容重复写幂等、异内容写同址拒）；门表外"
+enforcers = ["runtime/sihruntime/blobstore.py:BlobStore"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "BLOB-04"
+book = "blobstore.toml"
+status = "broken"
+note = "执法点＝回收可审（只删无引用块、逐块留地址/字节数/原因/引用数四格账）；门表外"
+enforcers = ["runtime/sihruntime/blobstore.py:collect"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "BLOB-05"
+book = "blobstore.toml"
+status = "broken"
+note = "执法点＝单一写径（artifact 写入必过 blobstore 无旁路）；门表外"
+enforcers = ["runtime/sihruntime/artifacts.py:Artifacts"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "GRA-01"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "三条链合成一张图：三文件合并加载（fact_id 唯一／指针全可解／全部注册）自检门真跑"
+enforcers = ["py/tide_poc.py:load_and_register"]
+tests = [{ type = "gate-selftest", ref = "自检门·三文件合并加载＋全部注册", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "GRA-02"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "血缘出自账本：身份表对回账本（每条对回登记/申报）＋账本篡改由重放检出——真跑"
+enforcers = ["py/tide_poc.py:rebuild_edges"]
+tests = [{ type = "gate-selftest", ref = "自检门·身份表对回账本＋账本篡改重放检出", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "GRA-04"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "编排出环当场拒绝：拒载·有环负例真跑（整目录拒零注册）"
+enforcers = ["py/tide_poc.py:validate_records"]
+tests = [{ type = "gate-selftest", ref = "自检门·拒载·有环负例", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "GRA-10"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "派生落在血缘闭包：推导指针全可解＋波及面沿正向闭包现算——真跑"
+enforcers = ["py/tide_poc.py:affect"]
+tests = [{ type = "gate-selftest", ref = "自检门·推导指针全可解＋波及闭包", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "GRA-12"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "判退不落账：闭合失败判回滚＋回滚后账本哈希不变——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·闭合失败判回滚", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-01"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "波及面沿正向闭包现算：波及非空且 α 档身份全换、退人档不动——真跑"
+enforcers = ["py/tide_poc.py:affect"]
+tests = [{ type = "gate-selftest", ref = "自检门·波及非空且身份全换", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-02"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "哈希门控传播：增量＝全量两路独立重算对表（身份没变波就地停——增量只算波及面）"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·增量＝全量（哈希门控）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-03"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "涨潮每步记账：息消事件逐边配对＋gloss 事件链（隐边检出负例）——真跑"
+enforcers = ["py/tide_poc.py:append_event"]
+tests = [{ type = "gate-selftest", ref = "自检门·息消逐边配对＋隐边检出", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-04"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "落潮每条边都要回执：篡改回执即判不闭合——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·篡改回执即判不闭合", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-05"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "喊话有回声对上号：息消逐边配对（flows==ebbs>0）——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·息消逐边配对", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-06"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "合拢才落账：闭合失败判回滚（全成或全退）——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·闭合失败判回滚（TID-06）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-07"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "合没合拢重放账本即判：账本篡改由重放检出——真跑"
+enforcers = ["py/tide_poc.py:verify_chain"]
+tests = [{ type = "gate-selftest", ref = "自检门·账本篡改由重放检出", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-08"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "手写身份证不能当上游：拒载·退人上游／退人→退人（严格口径）负例真跑"
+enforcers = ["py/tide_poc.py:register"]
+tests = [{ type = "gate-selftest", ref = "自检门·拒载·退人上游（TID-08）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-09"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "回执值与发出值指纹相同：息消配对＋重算全过——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·息消配对＋重算全过（TID-09）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-10"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "波及面内每条涨潮步都有对上回执一条不少：逐边配对断言——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·逐边配对一条不少（TID-10）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-11"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "边上每条回执都判收下：闭合三条件判（回执不收下即不合拢）——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·回执判收＋闭合三条件", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-12"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "波及到的每点重算都对得上：两路独立重算判闭合——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·两路独立重算判闭合（TID-12）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "TID-14"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "跑一次潮落结论：潮汐 commit verdict 落账——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·潮汐 commit verdict", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "THM-02"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "增量算完等于从头全算：full_recompute_all 对表——真跑"
+enforcers = ["py/tide_poc.py:full_recompute_all"]
+tests = [{ type = "gate-selftest", ref = "自检门·增量＝全量（THM-02）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "THM-03"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "失败的潮无痕：回滚后账本哈希不变＋身份不变——真跑"
+enforcers = ["py/tide_poc.py:ledger_hash"]
+tests = [{ type = "gate-selftest", ref = "自检门·回滚后账本哈希不变（THM-03）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-01"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "大潮只看连跑两遍一个样：全档大潮只看不改＋幂等——真跑"
+enforcers = ["py/tide_poc.py:audit"]
+tests = [{ type = "gate-selftest", ref = "自检门·大潮只看不改＋幂等（AUD-01）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-02"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "在册没人用＝影子：孤儿点名负例＋覆盖门设备孤儿负例自证（闸可杀）双面"
+enforcers = ["py/tide_poc.py:audit", "py/coverage.py:device_orphan_findings"]
+tests = [{ type = "gate-selftest", ref = "自检门·孤儿点名负例", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-03"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "挂名从没跑过的边：大潮死边清零＋无潮可及声明边判死负例——真跑"
+enforcers = ["py/tide_poc.py:audit"]
+tests = [{ type = "gate-selftest", ref = "自检门·死边清零＋判死负例", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-04"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "真跑过没挂名的边：隐边检出负例（TID-03 gloss 面）——真跑"
+enforcers = ["py/tide_poc.py:audit"]
+tests = [{ type = "gate-selftest", ref = "自检门·隐边检出负例（AUD-04）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-05"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "账与回执两头对上：覆盖门双向覆盖对表（材料锚∧见证，dangling 双向点名）＋自检门账图对账"
+enforcers = ["py/coverage.py:load_claims"]
+tests = [{ type = "gate-selftest", ref = "覆盖门·双向覆盖对表（AUD-05）", runned_by = "覆盖" }]
+watchers = ["执法登记", "覆盖"]
+
+[[entry]]
+fact_id = "AUD-06"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "只看不改：大潮跑完账本与身份还原——真跑"
+enforcers = ["py/tide_poc.py:audit"]
+tests = [{ type = "gate-selftest", ref = "自检门·大潮只看不改（AUD-06）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-07"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "连跑两遍跟跑一遍一个样：大潮幂等断言——真跑"
+enforcers = ["py/tide_poc.py:audit"]
+tests = [{ type = "gate-selftest", ref = "自检门·大潮幂等（AUD-07）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-08"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "审一次＝只看不改且再跑照旧：AUD-06∧AUD-07 合取同面——真跑"
+enforcers = ["py/tide_poc.py:audit"]
+tests = [{ type = "gate-selftest", ref = "自检门·AUD-06∧AUD-07 合取（AUD-08）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "AUD-10"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "账本里有过它流出的那一步：审计步骤入账（事件落账可重放、账本链自洽）——真跑"
+enforcers = ["py/tide_poc.py:append_event"]
+tests = [{ type = "gate-selftest", ref = "自检门·审计步骤入账＋账本链自洽（AUD-10）", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "GRA-13"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "陈旧即版本不等：旧人话判陈旧（派生量）＋基线指纹漂移可检出——真跑"
+enforcers = ["py/tide_poc.py:gloss_state"]
+tests = [{ type = "gate-selftest", ref = "自检门·旧人话判陈旧＋指纹漂移可检出", runned_by = "自检" }]
+watchers = ["执法登记", "自检"]
+
+[[entry]]
+fact_id = "GRA-14"
+book = "tide-transaction.toml"
+status = "enforced"
+note = "进仓提交必须带已签签核包：钩子在位实跑（hookgate 三查）＋pre-commit 核签红线"
+enforcers = ["py/hookgate.py:main", "py/hooks/pre-commit"]
+tests = [{ type = "gate-selftest", ref = "提交门·GRA-14 执法面在位检查（三查实跑）", runned_by = "提交门" }]
+watchers = ["执法登记", "提交门"]
+
+[[entry]]
+fact_id = "GRA-03"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "结构陈述（反查现算不存倒表）——血缘/回指面皆现算实现，无独立负例（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "GRA-06"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "定义条（有环＝有一条边出去又能绕回自己）——判环器消费其语义（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "GRA-07"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "定义条（无环＝绕不回自己）——判环器消费其语义（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "GRA-08"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "合成定义（三族各自无环整图才是 DAG）——拒载面按合并图统一执（GRA-04 同执法点）（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "THM-01"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "数学定理条（各走一趟就到头——终止性）——无行为执法点（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "THM-04"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "合成纯性定理（组件纯不纯看每台设备）——设备级纯性执法在 ONT-24（铁鸟真跑负例），本条无独立行为判（认输态）"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"

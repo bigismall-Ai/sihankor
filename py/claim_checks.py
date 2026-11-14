@@ -12,8 +12,10 @@
 from __future__ import annotations
 
 import copy
+import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -250,4 +252,67 @@ def reason_code_literals_in_closed_set() -> tuple[bool, str]:
     ok = (not bad) and (not unmapped) and ok_probe
     detail = (f"发射点字面量 {len(codes)} 处（{len(hits)} 行命中）；越闭集＝{bad[:3]}；"
               f"拒点 rule {len(rules)} 个、未映射＝{unmapped}；负例自证＝{ok_probe}")
+    return (ok, detail)
+
+
+# ———————————————— 第八条声明的检查（执法登记批·AGT-14 语义钉） ————————————————
+
+#: AGT-14 法源锚（行号级引用，随本检冻结；改法文须同批改本检——钉 ref 内容哈希对表）：
+#:   core/mathematical-model/agent-runtime.toml AGT-14「spent(a,t)=tokens(ctx)+responded_tokens，
+#:   逐条相加」；core/law/rulings/context-ledger.md §四（输入估算器口径——C1 两处口径并存，
+#:   本钉钉「逐条相加、无自报、无重复计」三件事，口径归属候口径批裁定）。
+_SPEND_CHILD = (
+    "import json, sys\n"
+    "from types import SimpleNamespace\n"
+    "sys.path.insert(0, {runtime!r})\n"
+    "from sihruntime.gateway import Gateway\n"
+    "events = json.loads(sys.argv[1])\n"
+    "gw = object.__new__(Gateway)\n"
+    "gw.ledger = SimpleNamespace(events=events)\n"
+    "print(gw._spent_tokens('a'))\n"
+)
+
+
+@machine_check("spent_tokens_sums_ledger",
+               "AGT-14：花费＝逐条相加、无自报、无重复计——合成 mini 账本经 subprocess 调 "
+               "runtime 网关同口径复算（py 不 import runtime——零 import 家规照第 7 检先例）")
+def spent_tokens_sums_ledger() -> tuple[bool, str]:
+    """合成账本正例绿＋自报篡改负例被钉（执法登记批考题⑥）。
+
+    事件型闭集照 gateway._spent_tokens 口径：只认 model.requested(input_tokens)／
+    model.responded(tokens)／external.called(tokens)；spend.total 自报面**不入账**——
+    若网关哪天把自报总数当账，本检立即红（这就是「出生绿」的牙）。
+    """
+    import enforcement_registry as ereg
+
+    events = [
+        {"type": "model.requested", "payload": {"actor": "a", "input_tokens": 30}},
+        {"type": "model.responded", "payload": {"actor": "a", "tokens": 12}},
+        {"type": "model.requested", "payload": {"actor": "a", "input_tokens": 8}},
+        {"type": "model.responded", "payload": {"actor": "a", "tokens": 5}},
+        {"type": "external.called", "payload": {"actor": "a", "tokens": 7}},
+        {"type": "model.requested", "payload": {"actor": "b", "input_tokens": 999}},
+        # 自报篡改面：自报总数事件必须被无视（AGT-14 无自报）。
+        {"type": "spend.total", "payload": {"actor": "a", "tokens": 99999}},
+    ]
+    expected = ereg.sum_events_like_gateway(events, actor="a")     # 30+12+8+5+7＝62
+    counterfeit = sum(int(e["payload"].get("tokens",
+                                          e["payload"].get("input_tokens", 0)))
+                      for e in events if e["payload"].get("actor") == "a")
+    if expected == counterfeit:
+        return (False, "py 侧口径镜与自报面不可分辨（负例失效＝假门）")
+    proc = subprocess.run(
+        [sys.executable, "-I", "-c",
+         _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(ereg.ROOT / "runtime")),
+         json.dumps(events)],
+        capture_output=True, text=True, cwd=str(ereg.ROOT), check=False)
+    if proc.returncode != 0:
+        return (False, f"网关复算跑不了（rc={proc.returncode}）：{proc.stderr[-200:]}")
+    try:
+        got = int(proc.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return (False, f"网关复算输出读不了：{proc.stdout[-120:]!r}")
+    ok = (got == expected)
+    detail = (f"合成账本逐条相加＝{expected}；网关 _spent_tokens＝{got}；"
+              f"自报面（99999 当账）＝{counterfeit}——{'一致' if ok else '不一致'}")
     return (ok, detail)

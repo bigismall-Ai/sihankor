@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；廿三道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；廿四道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -163,6 +163,13 @@ usage = "防漂门（header-claims）——头注声明与代码检查逐条对�
 in_gates = true
 note = "第廿三道门「防漂」（--check：声明↔检查对表＋锚点在位＋检查真跑＋无人引用即红；负例五型自证；RUL header-claims）"
 
+[[cli]]
+name = "enforcement-registry"
+path = "py/enforcement_registry.py"
+usage = "执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。"
+in_gates = true
+note = "第廿四道门「执法登记」（verify：登记册装载即验＋三查对表＋台账判读＋候选面新鲜；scan＝候选排序器渲生成物；stats＝三态计数；--staged＝pre-commit 快面 schema 校验；RUL enforcement-registry-law）"
+
 # ——  在册不单独成门面（in_gates=false；被别件实跑或本就不是门）——
 
 [[cli]]
@@ -175,7 +182,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完廿三道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完廿四道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

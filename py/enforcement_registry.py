@@ -1,0 +1,646 @@
+#!/usr/bin/env python3
+"""执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
+
+用法：
+    python3 py/enforcement_registry.py scan      # 扫模型书全公式渲候选面（生成物，手改即红）＋种子召回观察项
+    python3 py/enforcement_registry.py stats     # 登记册三态计数＋pure_law 占比（自报面口径）
+    python3 py/enforcement_registry.py verify    # 第 24 道门：登记册装载即验＋三查对表＋台账判读，红点名
+    python3 py/enforcement_registry.py --staged  # pre-commit 快面：暂存登记册 schema 校验（坏即拒＋单行 revert 指引）
+退出码：0＝绿；1＝有红；2＝用法错。
+stdout 末行输出单行 JSON。
+
+判据住数据件（core/law/enforcement-registry.toml）：三态闭集／一期钉型闭集／upgrade_when
+谓词闭集／错误码借用甄别规则／红条件闭集全在册，代码只求值。登记册不变量照 coverage
+双向覆盖同款：**每条模型书公式恰一行登记**（三态任一），一行不少一行不多（R2-3：扫描器
+是定性排序器不是覆盖守门人，召回自证降为观察项——漏种子记报告不红）。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REGISTRY = ROOT / "core" / "law" / "enforcement-registry.toml"
+LEDGER = ROOT / "core" / "law" / "gate-ledger.ndjson"
+CANDIDATES = ROOT / "generated" / "model" / "enforcement-candidates.tsv"
+MODEL_DIR = ROOT / "core" / "mathematical-model"
+GATES_SRC = ROOT / "py" / "gates.py"
+SELF_GATE = "执法登记"
+
+# 扫描语料（执法点生态面）：py 全家＋钩子＋运行时源＋见证夹具。词表闭集住本件声明面。
+SCAN_GLOBS = ("py/*.py", "py/hooks/*", "py/ironbird/*.py", "py/eyes/*.py",
+              "py/witness/*.toml", "runtime/sihruntime/*.py")
+
+# 召回种子集（只模型书条目，R2-3：全数真核后冻结；漏任一记观察项报告，不红）。
+SEED_FACTS = ("AGT-05", "AGT-08", "AGT-12", "AGT-14", "AGT-18", "AGT-19", "AGT-20",
+              "CTX-10", "CTX-15", "CTX-16", "CTX-18", "CTX-22", "CTX-23")
+
+ENTRY_KEYS = frozenset({"fact_id", "book", "enforcers", "tests", "watchers",
+                        "status", "note", "upgrade_when", "deadline", "ruling"})
+TEST_KEYS = frozenset({"type", "ref", "runned_by"})
+
+
+def emit(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": "enforcement-registry", "status": status,
+                      "detail": detail, "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+def sha16(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+# ==========================================================================
+# 一、门名真身与甄别规则（真身住代码事实，照 coverage.load_watch_refs 先例）
+# ==========================================================================
+def gate_names(include_self: bool = True) -> tuple[str, ...]:
+    """GATES 门名真身：从 py/gates.py 的 GATES 表机械抽（单一事实源＝gates.py）。"""
+    src = GATES_SRC.read_text(encoding="utf-8")
+    names = re.findall(r'\("([^"]+)",\s*"[a-z0-9-]+"', src)
+    return tuple(names) if include_self else tuple(n for n in names if n != SELF_GATE)
+
+
+def gate_names_excluding_self() -> tuple[str, ...]:
+    """runned_by 闭集面：GATES 门名去掉执法登记门自己（循环自锁）。"""
+    return gate_names(include_self=False)
+
+
+def _discriminator_patterns(doc: dict | None = None) -> list[str]:
+    """借用甄别规则住数据件 [discriminator].borrow_patterns；缺册即红（fail-closed）。"""
+    if doc is None:
+        doc = load_registry()
+    pats = doc.get("discriminator", {}).get("borrow_patterns")
+    if not pats:
+        raise RuntimeError("登记册缺 [discriminator].borrow_patterns（甄别规则必须住数据件）")
+    return list(pats)
+
+
+def is_borrow_line(line: str, doc: dict | None = None) -> bool:
+    """法 ID 出现在 Reject(...)／"rule": 字面量＝引用非执法（R2-7）。
+
+    <ID> 占位在行判读时展开为通用法 ID 类（扫描器逐条判读时另按具体法 ID 定点展开）。"""
+    return any(re.search(p.replace("<ID>", "[A-Z0-9][A-Z0-9-]*"), line)
+               for p in _discriminator_patterns(doc))
+
+
+# ==========================================================================
+# 二、登记册装载（失败关闭）与 schema 校验（键闭集、三态、钉型、谓词、必带件）
+# ==========================================================================
+def load_registry(path: Path = REGISTRY) -> dict:
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def schema_problems(doc: dict) -> list[str]:
+    """装载即验：段与键闭集＋逐条必带件（判据住 [schema]／[gate] 段，本函数只求值）。"""
+    problems: list[str] = []
+    schema = doc.get("schema") or {}
+    statuses = set(schema.get("statuses") or [])
+    nail_types = set(schema.get("nail_types") or [])
+    predicates = set(schema.get("upgrade_predicates") or [])
+    if not statuses or not nail_types or not predicates:
+        return ["缺 [schema] 闭集（statuses／nail_types／upgrade_predicates）——判据面没了"]
+    gates = set(gate_names(include_self=False))
+    reg = doc.get("registry")
+    if not isinstance(reg, dict) or not all(
+            isinstance(reg.get(k), str) and reg[k].strip()
+            for k in ("schema", "ruling")):
+        problems.append("[registry] 缺 schema／ruling 指针")
+    for sec in ("discriminator", "gate"):
+        if not doc.get(sec):
+            problems.append(f"缺 [{sec}] 段（判据住数据件，代码不私设）")
+
+    rows = doc.get("entry")
+    if not isinstance(rows, list) or not rows:
+        return problems + ["登记册无任何 [[entry]]（空册不登记）"]
+    seen: set[str] = set()
+    for i, row in enumerate(rows, start=1):
+        tag = f"[[entry]] 第 {i} 条 {row.get('fact_id', '?')}"
+        if not isinstance(row, dict):
+            problems.append(f"{tag} 不是表")
+            continue
+        extra = set(row) - ENTRY_KEYS
+        if extra:
+            problems.append(f"{tag} 多键 {sorted(extra)}（键闭集，防拼写走私）")
+        fid = row.get("fact_id")
+        if not (isinstance(fid, str) and fid.strip()):
+            problems.append(f"{tag} 缺 fact_id")
+            continue
+        if fid in seen:
+            problems.append(f"登记行 fact_id 重复：{fid}")
+        seen.add(fid)
+        if not (isinstance(row.get("book"), str) and row["book"].strip()):
+            problems.append(f"{fid} 缺 book（来历书名）")
+        if row.get("status") not in statuses:
+            problems.append(f"{fid} status 不在三态闭集 {sorted(statuses)}")
+        if not (isinstance(row.get("note"), str) and row["note"].strip()):
+            problems.append(f"{fid} 缺 note（来历一句——每行定性必须留依据）")
+        if not (isinstance(row.get("watchers"), list) and row["watchers"]):
+            problems.append(f"{fid} 缺 watchers（凡设备必被盯）")
+
+        status = row.get("status")
+        if status == "broken":
+            if not (isinstance(row.get("note"), str) and row["note"].strip()):
+                problems.append(f"{fid} 裸 broken：缺 note（已认债须写明债是什么）")
+            if not (isinstance(row.get("deadline"), str) and row["deadline"].strip()):
+                problems.append(f"{fid} 裸 broken：缺 deadline（截止批号）")
+        if status == "pure_law":
+            pred = row.get("upgrade_when")
+            if not (isinstance(pred, str) and pred.strip()):
+                problems.append(f"{fid} pure_law 缺 upgrade_when（无钟的推延＝合法掏空）")
+            elif pred not in predicates:
+                problems.append(f"{fid} upgrade_when 不在谓词闭集 {sorted(predicates)}：{pred!r}")
+        for k in ("enforcers", "tests"):
+            if k in row and not isinstance(row[k], list):
+                problems.append(f"{fid} {k} 须为列表")
+        if status == "enforced":
+            if not (row.get("enforcers") or []):
+                problems.append(f"{fid} enforced 缺 enforcers（执法点不在场即谎报）")
+            if not (row.get("tests") or []):
+                problems.append(f"{fid} enforced 缺 tests（语义钉不在场即谎报）")
+        for j, t in enumerate(row.get("tests") or [], start=1):
+            tkey = f"{fid} tests[{j}]"
+            if not isinstance(t, dict):
+                problems.append(f"{tkey} 不是表")
+                continue
+            extra = set(t) - TEST_KEYS
+            if extra:
+                problems.append(f"{tkey} 多键 {sorted(extra)}")
+            if t.get("type") not in nail_types:
+                problems.append(f"{tkey} 钉型越闭集 {sorted(nail_types)}：{t.get('type')!r}")
+            if not (isinstance(t.get("ref"), str) and t["ref"].strip()):
+                problems.append(f"{tkey} 缺 ref")
+            rb = t.get("runned_by")
+            if not (isinstance(rb, str) and rb.strip()):
+                problems.append(f"{tkey} runned_by 指空（∉GATES 门名＝假门）")
+            elif rb not in gates:
+                problems.append(f"{tkey} runned_by 指空：{rb!r} 不在 GATES 门名（真身住 gates.py）")
+    return problems
+
+
+# ==========================================================================
+# 三、三查对表（纯函数为主；AST 存在性照 platec.symbols_in 先例）
+# ==========================================================================
+def load_formulas(model_dir: Path = MODEL_DIR) -> set[str]:
+    out: set[str] = set()
+    for path in sorted(model_dir.glob("*.toml")):
+        for f in tomllib.loads(path.read_text(encoding="utf-8")).get("formula", []):
+            out.add(f["fact_id"])
+    return out
+
+
+def _symbols_in(path: Path) -> set[str] | None:
+    """顶层符号存在性（照 py/platec.symbols_in 同款 AST 读法；非 .py 返回 None 放行）。"""
+    if path.suffix != ".py":
+        return None
+    try:
+        import ast
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return set()
+    out: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(node.name)
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name):
+                    out.add(t.id)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            out.add(node.target.id)
+    return out
+
+
+def enforcer_problems(row: dict, root: Path = ROOT) -> list[str]:
+    """三查①执法点在场：file:symbol 逐个解析，文件缺／符号不在顶层即红。
+
+    两种合法形：file:symbol（AST 顶层符号）与整文件路径（非 .py 执法面如 py/hooks/pre-commit
+    shell 钩子——无符号可解，只验在场）；plate:<id> 引用形（真身由覆盖门盯）。"""
+    problems: list[str] = []
+    for ref in row.get("enforcers") or []:
+        if isinstance(ref, str) and ref.startswith("plate:"):
+            continue  # plate 引用形：有牌借牌（铭牌索引的真身由覆盖门盯）
+        path_s, sep, sym = str(ref).rpartition(":")
+        if not sep or not path_s or not sym:
+            p = root / str(ref)
+            if p.is_file() and p.suffix != ".py":
+                continue  # 整文件执法面（shell 钩子等）：只验在场
+            problems.append(f"{row['fact_id']} 执法点形不合（须 file:symbol 或 plate:<id>）：{ref!r}")
+            continue
+        p = root / path_s
+        if not p.is_file():
+            problems.append(f"{row['fact_id']} 执法点不在场（文件缺）：{ref}")
+            continue
+        names = _symbols_in(p)
+        if names is not None and sym not in names:
+            problems.append(f"{row['fact_id']} 执法点不在场（符号不在顶层）：{ref}")
+    return problems
+
+
+def ledger_freshness_problems(ledger_path: Path | None, head: str,
+                              needed_gates: set[str] | None = None) -> list[str]:
+    """红条件⑥：台账缺席／最新行 commit≠HEAD／dirty=true／钉所指门在最新行 reject 即红。
+
+    自门列（执法登记）不计入「钉所指门全绿」——本门自己写台账，计入即循环自锁；
+    dirty 只看已跟踪件（worktree 未跟踪在制件不入判读——照本批施工边界）。
+    """
+    if ledger_path is None or not Path(ledger_path).is_file():
+        return ["门禁台账缺席（fail-closed）：core/law/gate-ledger.ndjson 不在场——先跑 py/gates.py"]
+    rows = load_ledger(Path(ledger_path))
+    if not rows:
+        return ["门禁台账为空（fail-closed）——先跑 py/gates.py"]
+    last = rows[-1]
+    if last.get("commit") != head:
+        return [f"门禁台账过旧：最新行 commit {str(last.get('commit'))[:12]} ≠ HEAD {head[:12]}"
+                f"——在 HEAD 干净树上重跑 py/gates.py"]
+    if last.get("dirty") is True:
+        return ["门禁台账过旧：最新行 dirty=true（跑门时工作区有未提交改动）——提交后重跑"]
+    problems: list[str] = []
+    gate_results = last.get("gates") or {}
+    for rb in sorted(needed_gates or set()):
+        verdict = gate_results.get(rb)
+        if verdict != "ok":
+            problems.append(f"三查②败：语义钉所指门「{rb}」在台账最新行为 {verdict!r}"
+                            f"（不是 ok）——钉面不真绿，相关 enforced 行是谎报")
+    return problems
+
+
+def load_ledger(path: Path) -> list[dict]:
+    """只追加台账读法：逐字节相同行去重（并行分支合并取并集）；冲突行（同 commit 不同
+    gates_sha）全保留，末行为准（R2-2 锚树＋考题钉）。"""
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line in seen:
+            continue
+        seen.add(line)
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            rows.append({"corrupt": line})
+    return rows
+
+
+def ledger_needed_gates(doc: dict) -> set[str]:
+    """三查②的对象门集＝enforced 条目语义钉所指的门（自门除外）。"""
+    needed: set[str] = set()
+    for row in doc.get("entry") or []:
+        if row.get("status") != "enforced":
+            continue
+        for t in row.get("tests") or []:
+            rb = t.get("runned_by")
+            if isinstance(rb, str) and rb and rb != SELF_GATE:
+                needed.add(rb)
+    return needed
+
+
+def verify_problems(registry_path: Path, model_dir: Path, ledger_path: Path | None,
+                    head: str, borrow_ids: frozenset[str] | set[str] = frozenset(),
+                    candidates_path: Path | None = None) -> list[str]:
+    """第 24 道门全判读：schema＋不变量＋三查＋台账＋候选面新鲜（判据住 [gate].red_conditions）。"""
+    try:
+        doc = load_registry(registry_path)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        return [f"登记册读不了（fail-closed，防 jam）：{e}"]
+    problems = schema_problems(doc)
+    if any("缺 [schema] 闭集" in p or "不是表" in p for p in problems):
+        return problems  # 判据面没了，后面的判读全是空转
+
+    formulas = load_formulas(model_dir)
+    rows = doc.get("entry") or []
+    ids = [r.get("fact_id") for r in rows if isinstance(r, dict)]
+    missing = sorted(formulas - set(ids))
+    if missing:
+        problems.append(f"不变量破：{len(missing)} 条公式无登记行（一行不少）："
+                        f"{'、'.join(missing[:8])}{'…' if len(missing) > 8 else ''}")
+    unknown = sorted(set(ids) - formulas)
+    if unknown:
+        problems.append(f"登记面指向不在册公式（一行不多）：{'、'.join(unknown[:8])}")
+
+    gates = set(gate_names(include_self=False))
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        fid = row.get("fact_id", "?")
+        status = row.get("status")
+        # 三查①执法点在场
+        if status == "enforced":
+            problems += enforcer_problems(row)
+            # 错误码借用甄别（R2-7）：borrow-only 的法 ID 不许登记 enforced（引用非执法）
+            if fid in borrow_ids:
+                problems.append(f"{fid} status 谎报：执法面只有 Reject／rule 字面量借用"
+                                f"（引用非执法）——真执法点缺位，应登记 broken-with-note")
+            # 三查②语义钉在门禁台账最近行真绿
+            for t in row.get("tests") or []:
+                rb = t.get("runned_by")
+                if rb == SELF_GATE:
+                    problems.append(f"{fid} runned_by 指到执法登记门自己（循环自锁）")
+        # runned_by 真身二次对表（schema 已查闭集，这里查门名真身未抽到时的兜底）
+        for t in row.get("tests") or []:
+            if isinstance(t, dict) and t.get("runned_by") and t["runned_by"] not in gates \
+                    and t["runned_by"] != SELF_GATE:
+                pass  # schema_problems 已点名，不叠红
+
+    # 三查②＋红条件⑥：台账新鲜（最新行）＋钉所指门在最新行真绿
+    problems += ledger_freshness_problems(ledger_path, head,
+                                          needed_gates=ledger_needed_gates(doc))
+
+    # 候选面新鲜（生成物手改即红——自报门同款纪律）
+    if candidates_path is not None and Path(candidates_path).is_file():
+        stale = candidates_freshness_problems(Path(candidates_path), model_dir)
+        problems += stale
+    elif candidates_path is not None:
+        problems.append(f"候选面不在场：{candidates_path}——先跑 enforcement_registry.py scan")
+    return problems
+
+
+# ==========================================================================
+# 四、扫描器：候选＝排序器（R2-3），种子召回＝观察项（漏一记报告不红）
+# ==========================================================================
+def _scan_sites() -> list[Path]:
+    out: list[Path] = []
+    for pattern in SCAN_GLOBS:
+        out += sorted(ROOT.glob(pattern))
+    return out
+
+
+def scan_formulas(model_dir: Path = MODEL_DIR) -> tuple[dict[str, str], dict[str, dict]]:
+    """返回 (fact_id→book, fact_id→命中统计)。borrow 判读用登记册 [discriminator] 规则。"""
+    doc = load_registry()
+    patterns = _discriminator_patterns(doc)
+    books: dict[str, str] = {}
+    for path in sorted(model_dir.glob("*.toml")):
+        for f in tomllib.loads(path.read_text(encoding="utf-8")).get("formula", []):
+            books[f["fact_id"]] = path.name
+    sites = []
+    for p in _scan_sites():
+        try:
+            for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                sites.append((p, i, line))
+        except (OSError, UnicodeDecodeError):
+            continue
+    stats: dict[str, dict] = {}
+    for fid, book in books.items():
+        pat = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(fid)}(?![0-9])")
+        # 借用形只认「本行同时含法 ID 与 Reject(...)／"rule": 字面量」（甄别规则住数据件）
+        borrow_pats = [re.compile(p.replace("<ID>", re.escape(fid)))
+                       for p in patterns]
+        hits = 0
+        borrow = 0
+        example = ""
+        for p, i, line in sites:
+            if pat.search(line):
+                hits += 1
+                if any(bp.search(line) for bp in borrow_pats):
+                    borrow += 1
+                if not example:
+                    example = f"{p.relative_to(ROOT)}:{i}"
+        stats[fid] = {"book": book, "hits": hits, "borrow": borrow, "example": example}
+    return books, stats
+
+
+def borrow_only_ids(stats: dict[str, dict], doc: dict | None = None) -> set[str]:
+    """引用非执法集（R2-7）：borrow_exemplars（E13 双证实冻结，数据件说了算）
+    ∪ 命中全为借用形的 ID（机械候选信号——Reject 形也可能是真执法，故只作并集来源）。"""
+    if doc is None:
+        doc = load_registry()
+    exemplars = set(doc.get("discriminator", {}).get("borrow_exemplars") or [])
+    pure = {fid for fid, s in stats.items() if s["hits"] > 0 and s["hits"] == s["borrow"]}
+    return exemplars | pure
+
+
+def render_candidates(model_dir: Path = MODEL_DIR) -> str:
+    """候选面（生成物）：全公式逐行渲出——它同时是「每条公式一行登记」不变量的证据面。"""
+    _, stats = scan_formulas(model_dir)
+    lines = ["fact_id\tbook\thits\tborrow\texample"]
+    for fid in sorted(stats):
+        s = stats[fid]
+        lines.append(f"{fid}\t{s['book']}\t{s['hits']}\t{s['borrow']}\t{s['example']}")
+    return "\n".join(lines) + "\n"
+
+
+def candidates_freshness_problems(path: Path, model_dir: Path = MODEL_DIR) -> list[str]:
+    want = render_candidates(model_dir)
+    try:
+        have = path.read_text(encoding="utf-8")
+    except OSError as e:
+        return [f"候选面读不了：{e}"]
+    if have != want:
+        return ["候选面被手改（生成物手改即红）：重跑 python3 py/enforcement_registry.py scan 重渲"]
+    return []
+
+
+def seed_recall_report(model_dir: Path = MODEL_DIR,
+                       seeds: tuple[str, ...] = SEED_FACTS) -> dict:
+    """召回自证＝观察项（R2-3）：漏任一种子记报告不红（覆盖不变量已由逐条登记兜底）。"""
+    _, stats = scan_formulas(model_dir)
+    misses = [{"fact_id": fid, "hits": stats.get(fid, {}).get("hits", -1)}
+              for fid in seeds if stats.get(fid, {}).get("hits", 0) <= 0]
+    return {"seeds": list(seeds), "misses": misses, "red": False}
+
+
+# ==========================================================================
+# 五、双面校验：pre-commit 快面（staged schema）＋HEAD 面（改登记必挂已签裁定）
+# ==========================================================================
+def staged_check(staged_paths: str, registry_bytes: bytes) -> tuple[bool, str]:
+    """暂存面只判 schema（R2-11：快面管形状；authority 归 HEAD 面）。坏即拒＋单行 revert 指引。"""
+    if "core/law/enforcement-registry.toml" not in staged_paths:
+        return True, ""
+    try:
+        doc = tomllib.loads(registry_bytes.decode("utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        return False, f"[执法登记拦] 登记册 schema 坏（{e}）——git restore --staged --worktree core/law/enforcement-registry.toml 后照 [schema] 闭集修册"
+    problems = schema_problems(doc)
+    if problems:
+        head = problems[0].replace("\n", " ")
+        return False, f"[执法登记拦] 登记册 schema 坏：{head}——git restore --staged --worktree core/law/enforcement-registry.toml 后修册重 add"
+    return True, ""
+
+
+def authority_problems(old_doc: dict | None, new_doc: dict,
+                       signed_rulings: frozenset[str] | set[str] = frozenset()) -> list[str]:
+    """HEAD 面（R2-11）：status/enforcers/tests 相对上一签核快照变更的 entry 必挂已签裁定。
+    出生批（快照不存在）豁免——全部条目是新户，挂 [registry].ruling。"""
+    if old_doc is None:
+        return []
+    problems: list[str] = []
+    old_by_id = {r.get("fact_id"): r for r in (old_doc.get("entry") or [])
+                 if isinstance(r, dict)}
+    for row in (new_doc.get("entry") or []):
+        if not isinstance(row, dict):
+            continue
+        fid = row.get("fact_id")
+        prev = old_by_id.get(fid)
+        if prev is None:
+            continue  # 新户＝出生批面，不追裁
+        keys = ("status", "enforcers", "tests")
+        if any(prev.get(k) != row.get(k) for k in keys):
+            ruling = row.get("ruling")
+            if not (isinstance(ruling, str) and ruling.strip()):
+                problems.append(f"{fid} 改登记（status/enforcers/tests）未挂 ruling"
+                                f"——改登记必挂裁定（platec 改牌同款）")
+            elif ruling not in signed_rulings:
+                problems.append(f"{fid} 所挂 ruling {ruling!r} 未签发（待签不算已签）")
+    return problems
+
+
+# ==========================================================================
+# 六、台账写手（gates.py 每跑落一行；只追加）
+# ==========================================================================
+def gates_sha() -> str:
+    import gates as gates_mod  # noqa: PLC0415  py 家族同包 import（照 cli_registry 先例）
+    canon = json.dumps([[n, c, a] for n, c, a in gates_mod.GATES],
+                       ensure_ascii=False, sort_keys=True)
+    return sha16(canon)
+
+
+def git_head(root: Path = ROOT) -> str:
+    proc = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                          capture_output=True, text=True)
+    return proc.stdout.strip() if proc.returncode == 0 else ""
+
+
+def git_dirty(root: Path = ROOT) -> bool:
+    """dirty 只看已跟踪件（--untracked-files=no）：worktree 未跟踪在制件不入判读。
+
+    台账本件（core/law/gate-ledger.ndjson）的追加是跑门自产物——计入即「每跑必脏」
+    永久自锁，故排除（[gate].freshness 句的「dirty 只看已跟踪件」的判读细则）。"""
+    proc = subprocess.run(["git", "-C", str(root), "status", "--porcelain",
+                           "--untracked-files=no"], capture_output=True, text=True)
+    for line in proc.stdout.splitlines():
+        if line.strip() and not line.endswith("core/law/gate-ledger.ndjson"):
+            return True
+    return False
+
+
+def append_ledger_row(results: dict[str, str], ledger_path: Path = LEDGER,
+                      root: Path = ROOT) -> dict:
+    """跑门落一行（append-only）：{ts, commit, dirty, gates, gates_sha}。"""
+    from datetime import datetime, timezone  # noqa: PLC0415
+    row = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "commit": git_head(root), "dirty": git_dirty(root),
+           "gates": dict(results), "gates_sha": gates_sha()}
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(ledger_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return row
+
+
+def sum_events_like_gateway(events: list[dict], actor: str = "a") -> int:
+    """py 侧口径镜（AGT-14）：逐条相加、无自报——与 runtime Gateway._spent_tokens 同口径。
+    只认 model.requested(input_tokens)／model.responded(tokens)／external.called(tokens)；
+    其余事件型（含 spend.total 自报面）一律不入账。"""
+    spend = 0
+    for ev in events:
+        p = ev.get("payload") or {}
+        if p.get("actor") != actor:
+            continue
+        t = ev.get("type")
+        if t == "model.requested":
+            spend += int(p.get("input_tokens", 0))
+        elif t in ("model.responded", "external.called"):
+            spend += int(p.get("tokens", 0))
+    return spend
+
+
+# ==========================================================================
+# 七、CLI
+# ==========================================================================
+def cmd_scan() -> int:
+    books, stats = scan_formulas()
+    CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
+    CANDIDATES.write_text(render_candidates(), encoding="utf-8")
+    report = seed_recall_report()
+    borrow = sorted(borrow_only_ids(stats))
+    hit = sum(1 for s in stats.values() if s["hits"] > 0)
+    print(f"  候选面已渲 {CANDIDATES}：公式 {len(stats)}｜有命中 {hit}｜"
+          f"借用甄别集 {len(borrow)}{'（' + '、'.join(borrow[:6]) + '…）' if len(borrow) > 6 else ''}")
+    if report["misses"]:
+        print(f"  [观察项] 种子召回漏 {len(report['misses'])}："
+              + "、".join(m['fact_id'] for m in report['misses'])
+              + "（R2-3：漏一记报告不红——覆盖由逐条登记兜底）")
+    print(json.dumps({"tool": "enforcement-registry", "status": "ok",
+                      "detail": {"formulas": len(stats), "hit": hit,
+                                 "borrow_only": borrow,
+                                 "seed_misses": [m["fact_id"] for m in report["misses"]]},
+                      "forms_pending": []}, ensure_ascii=False))
+    return 0
+
+
+def cmd_stats() -> int:
+    doc = load_registry()
+    rows = doc.get("entry") or []
+    counts = {"enforced": 0, "pure_law": 0, "broken": 0}
+    for r in rows:
+        if isinstance(r, dict) and r.get("status") in counts:
+            counts[r["status"]] += 1
+    total = sum(counts.values())
+    share = (counts["pure_law"] / total * 100) if total else 0.0
+    print(f"  登记行 {total}｜enforced {counts['enforced']}｜pure_law {counts['pure_law']}"
+          f"（{share:.1f}%）｜broken {counts['broken']}")
+    print(json.dumps({"tool": "enforcement-registry", "status": "ok",
+                      "detail": {"total": total, **counts,
+                                 "pure_law_share": round(share, 1)},
+                      "forms_pending": []}, ensure_ascii=False))
+    return 0
+
+
+def cmd_verify() -> int:
+    doc = load_registry()
+    scan_formulas()  # borrow 判读随 scan 口径现算
+    _, stats = scan_formulas()
+    problems = verify_problems(REGISTRY, MODEL_DIR, LEDGER, git_head(),
+                               borrow_ids=borrow_only_ids(stats), candidates_path=CANDIDATES)
+    rows = doc.get("entry") or []
+    counts = {"enforced": 0, "pure_law": 0, "broken": 0}
+    for r in rows:
+        if isinstance(r, dict) and r.get("status") in counts:
+            counts[r["status"]] += 1
+    for p in problems:
+        print(f"  [RED] {p}")
+    mark = "绿" if not problems else f"红 {len(problems)} 处"
+    print(f"  第 24 道门·执法登记：登记行 {len(rows)}（enforced {counts['enforced']}"
+          f"／pure_law {counts['pure_law']}／broken {counts['broken']}）——{mark}")
+    print(json.dumps({"tool": "enforcement-registry", "status": "ok" if not problems else "reject",
+                      "detail": {"problems": problems, "counts": counts},
+                      "forms_pending": []}, ensure_ascii=False))
+    return 0 if not problems else 1
+
+
+def cmd_staged() -> int:
+    proc = subprocess.run(["git", "diff", "--cached", "--name-only"],
+                          capture_output=True, text=True, cwd=str(ROOT))
+    if proc.returncode != 0:
+        return emit("reject", f"git diff 失败：{proc.stderr[:120]}", 1)
+    if "core/law/enforcement-registry.toml" not in proc.stdout.splitlines():
+        return emit("ok", {"staged_registry": False}, 0)
+    show = subprocess.run(["git", "show", ":core/law/enforcement-registry.toml"],
+                          capture_output=True, cwd=str(ROOT))
+    ok, message = staged_check(proc.stdout, show.stdout)
+    if not ok:
+        print(message)
+        return emit("reject", message, 1)
+    return emit("ok", {"staged_registry": True}, 0)
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["scan"]:
+        return cmd_scan()
+    if argv == ["stats"]:
+        return cmd_stats()
+    if argv == ["verify"]:
+        return cmd_verify()
+    if argv == ["--staged"]:
+        return cmd_staged()
+    return emit("usage", "enforcement_registry.py scan｜stats｜verify｜--staged", 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
