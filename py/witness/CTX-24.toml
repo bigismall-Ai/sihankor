@@ -1,0 +1,155 @@
+# 见证夹具：CTX-24（冷面回读检查点）
+# 判据：core/mathematical-model/context.toml；节律 N 与条目上限住
+# core/law/context-kinds.toml [cold_face]（uniform-v0，basis=untested）。
+# 履行判定三句（法源 gloss）：①冷面摘要真的进 sections 才算履行；②被挤就留痕
+# （why=cold-summary-over-share）并次轮重注，N 从成功注入起算；③同哈希就 skip 如实记。
+
+[[case]]
+id = "C-CTX-24-a1"
+fact = "CTX-24"
+expected = true
+note = "冷面非空、轮次合节律、且真装了检查点：合式。"
+[case.assign]
+a = "a1"
+t = "t1"
+N = 3
+[[case.fn]]
+name = "cold_face"
+args = ["a1", "t1"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "size"
+args = [["e1", "e2"]]
+value = 2
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = 6
+[[case.fn]]
+name = "divisible"
+args = [6, 3]
+value = true
+[[case.fn]]
+name = "checkpoint"
+args = ["a1", "t1"]
+value = true
+
+[[case]]
+id = "C-CTX-24-a2"
+fact = "CTX-24"
+expected = false
+note = "冷面非空且轮次合节律，却没装检查点：违——该装不装。"
+[case.assign]
+a = "a1"
+t = "t1"
+N = 3
+[[case.fn]]
+name = "cold_face"
+args = ["a1", "t1"]
+value = ["e1"]
+[[case.fn]]
+name = "size"
+args = [["e1"]]
+value = 1
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = 6
+[[case.fn]]
+name = "divisible"
+args = [6, 3]
+value = true
+[[case.fn]]
+name = "checkpoint"
+args = ["a1", "t1"]
+value = false
+
+[[case]]
+id = "C-CTX-24-a3"
+fact = "CTX-24"
+expected = true
+note = "冷面为空：不装检查点也不违（空真）——没死过东西就不用回读。"
+[case.assign]
+a = "a1"
+t = "t1"
+N = 3
+[[case.fn]]
+name = "cold_face"
+args = ["a1", "t1"]
+value = []
+[[case.fn]]
+name = "size"
+args = [[]]
+value = 0
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = 6
+[[case.fn]]
+name = "divisible"
+args = [6, 3]
+value = true
+[[case.fn]]
+name = "checkpoint"
+args = ["a1", "t1"]
+value = false
+
+[[case]]
+id = "C-CTX-24-a4"
+fact = "CTX-24"
+expected = true
+note = "冷面非空但轮次不合节律（turn=7, N=3）却装了检查点：本条公式只规定「该装必须装」，不禁止节律外多装（节律外的禁止属执法面，不属本公式）——故不违。"
+[case.assign]
+a = "a1"
+t = "t1"
+N = 3
+[[case.fn]]
+name = "cold_face"
+args = ["a1", "t1"]
+value = ["e1"]
+[[case.fn]]
+name = "size"
+args = [["e1"]]
+value = 1
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = 7
+[[case.fn]]
+name = "divisible"
+args = [7, 3]
+value = false
+[[case.fn]]
+name = "checkpoint"
+args = ["a1", "t1"]
+value = true
+
+[[case]]
+id = "C-CTX-24-a5"
+fact = "CTX-24"
+expected = true
+note = "被挤后的次轮重注（注入在 turn=3、本轮 turn=4，divisible 为假）：本公式此时空真（不违）；「次轮必须重注」这一句住在法源 gloss 与执法面（runtime/sihruntime/context.py），不是本公式的判定。"
+[case.assign]
+a = "a1"
+t = "t1"
+N = 3
+[[case.fn]]
+name = "cold_face"
+args = ["a1", "t1"]
+value = ["e1"]
+[[case.fn]]
+name = "size"
+args = [["e1"]]
+value = 1
+[[case.fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = 4
+[[case.fn]]
+name = "divisible"
+args = [4, 3]
+value = false
+[[case.fn]]
+name = "checkpoint"
+args = ["a1", "t1"]
+value = false

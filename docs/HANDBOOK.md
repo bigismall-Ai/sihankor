@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: cd85131a16b16528 -->
+<!-- inputs_sha: 03e8273e14219f4a -->
 
 # 运行时手册（机械投影）
 
@@ -7,9 +7,9 @@
 
 - 工具总数：33
 - 能力面数：6
-- 法条数：27
+- 法条数：30
 - 已签：27
-- 未签：0
+- 未签：3
 - 资产数：5
 - 资产已签：5
 - 资产漂移：0
@@ -96,6 +96,9 @@
 | CTX-20 | 定位有据 | 已签 |
 | CTX-21 | 读数留段 | 已签 |
 | CTX-22 | 装配即送达 | 已签 |
+| CTX-23 | 凡逐出必标类 | 待签 |
+| CTX-24 | 冷面回读检查点 | 待签 |
+| CTX-23-full | 证伪才许逐出（pure_law） | 待签 |
 
 ## 5. 渲染策略表
 
@@ -108,6 +111,7 @@
 | project-rule | system | 20 |
 | memory | system | 30 |
 | locator | system | 40 |
+| cold-summary | system | 50 |
 | task | user | 10 |
 | intent-tree | user_prefix | 10 |
 
@@ -121,7 +125,9 @@
 
 ## 7. 待签清单
 
-（无）
+- CTX-23　凡逐出必标类
+- CTX-24　冷面回读检查点
+- CTX-23-full　证伪才许逐出（pure_law）
 
 ## 8. 资产表
 
@@ -131,7 +137,7 @@
 | A2 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.shares.tool-result | 0.45 | 批 15：32k 下 tool-result 份额 .16→.45，读进来的料留得住 | 已签 |
 | A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 已签 |
 | A4 | runtime/agents/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 已签 |
-| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:cdc746fa14b0a650c70bb381e0d0e99c67c729f842f6166cc19f86a250bd2495 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移 | 已签 |
+| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位（system／order 50）——**声明已随新文件更新，签核包与签名待人重产重签（本批不 sign）**。 | 已签 |
 
 ## 9. 题库跑批器
 

@@ -1,4 +1,4 @@
-<!-- source: identities@aa2b8e5b30725a77 template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@524db4b2a397a3fb template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@aa2b8e5b30725a77 template@vt:2e6b8a047864b9cf · 公式 170 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@524db4b2a397a3fb template@vt:2e6b8a047864b9cf · 公式 173 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>170</div><div class=k>公式</div></div>
+<div class=card><div class='n '>173</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>170</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>173</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -198,6 +198,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-20'><td><code>CTX-20</code></td><td>定位有据</td><td><code>locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)</code><details><summary>人话</summary>定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。</details></td><td><code>si:25a16969b</code></td><td>✓ M-166</td><td>✓ C-CTX-20-a、C-CTX-20-b、C-CTX-20-c、C-CTX-20-d、C-CTX-20-e</td><td>←<a class=backref href="#m-M-166">M-166</a></td></tr>
 <tr id='f-CTX-21'><td><code>CTX-21</code></td><td>读数留段</td><td><code>read_span(a, f, span) → logged_span(a, f, span)</code><details><summary>人话</summary>读了哪一段就要记哪一段。</details></td><td><code>si:41eff9e75</code></td><td>✓ M-167</td><td>✓ C-CTX-21-a、C-CTX-21-b、C-CTX-21-c、C-CTX-21-d</td><td>←<a class=backref href="#m-M-167">M-167</a></td></tr>
 <tr id='f-CTX-22'><td><code>CTX-22</code></td><td>装配即送达</td><td><code>(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))</code><details><summary>人话</summary>装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。</details></td><td><code>si:ed5d894d1</code></td><td>✓ M-175</td><td>✓ C-CTX-22-a1、C-CTX-22-a2、C-CTX-22-a3、C-CTX-22-a4、C-CTX-22-a5、C-CTX-22-b、C-CTX-22-c、C-CTX-22-d、C-CTX-22-e</td><td>←<a class=backref href="#m-M-175">M-175</a></td></tr>
+<tr id='f-CTX-23'><td><code>CTX-23</code></td><td>凡逐出必标类</td><td><code>dropped(s, t) → labeled(s) ∧ why(s) ∈ W</code><details><summary>人话</summary>凡逐出必标类：被逐出的小节必须带闭集内的标类——逐出的 why ∈ 数据件闭集，无名逐出即红。</details></td><td><code>si:882c9eab8</code></td><td>✓ M-180</td><td>✓ C-CTX-23-a1、C-CTX-23-a2、C-CTX-23-a3、C-CTX-23-a4</td><td>←<a class=backref href="#m-M-180">M-180</a></td></tr>
+<tr id='f-CTX-23-full'><td><code>CTX-23-full</code></td><td>证伪才许逐出（pure_law）</td><td><code>dropped(s, t) → falsified(s) ∧ why(s) ∈ W</code><details><summary>人话</summary>证伪才许逐出（完整语义）：逐出即证伪——挤不下本身不构成逐出的理由，why 仍须在闭集内。pure_law·候 A 批挂钟登记。</details></td><td><code>si:e2f07931a</code></td><td>✓ M-181</td><td>✓ C-CTX-23f-a1、C-CTX-23f-a2、C-CTX-23f-a3</td><td>←<a class=backref href="#m-M-181">M-181</a></td></tr>
+<tr id='f-CTX-24'><td><code>CTX-24</code></td><td>冷面回读检查点</td><td><code>size(cold_face(a, t)) &gt; 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)</code><details><summary>人话</summary>冷面回读检查点：冷面非空且轮次合节律即装冷面摘要。履行判定三句——①冷面摘要真的进 sections 才算履行；②被挤就留痕（why=cold-summary-over-share）并次轮重注，N 从成功注入起算；③同哈希就 skip 如实记（义务锚检查点，不锚字节）。</details></td><td><code>si:26e7368ef</code></td><td>✓ M-182</td><td>✓ C-CTX-24-a1、C-CTX-24-a2、C-CTX-24-a3、C-CTX-24-a4、C-CTX-24-a5</td><td>←<a class=backref href="#m-M-182">M-182</a></td></tr>
 </table>
 <h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -400,6 +403,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-177'><td><code>M-177</code></td><td>工单封口即冻结：跑批全程工单快照哈希必须等于封口哈希，对不上即作废。</td><td>工单</td><td class=ok>derived</td><td><a href="#f-AGT-18"><code>AGT-18</code></a></td><td class=muted>出处：工单批立法面；词项面一律 wo. 前缀（sealed 已被 AGT-15 铭牌面用，避撞）；封口哈希冻结锚与作废事件（workorder.voided）住 core/law/workorder-policy.toml；见证 py/witness/AGT-18.toml。</td></tr>
 <tr id='m-M-178'><td><code>M-178</code></td><td>会话做完的唯一有效说法是工单包线里的验收命令对交付物判过；干活方自报完成不算数。</td><td>工单、验收</td><td class=ok>derived</td><td><a href="#f-AGT-19"><code>AGT-19</code></a></td><td class=muted>出处：工单批立法面；语义来历＝EVI 册 EVI-02 生产者不得自证（evidence.toml 随裁定 iron-bird-laws 入册）＋首飞 GRA-14 先例（没有已签核包不许提交——自报完成不算数的既有执法面）；判值三值口径照 EVI-01；见证 py/witness/AGT-19.toml。</td></tr>
 <tr id='m-M-179'><td><code>M-179</code></td><td>验收不过的批次，账上必留一条事件引用，记下哪条命令、什么输出；只存引用不存正文。</td><td>工单、验收</td><td class=ok>derived</td><td><a href="#f-AGT-20"><code>AGT-20</code></a></td><td class=muted>出处：工单批立法面；语义来历＝EVI 册 EVI-03 状态只存引用＋AGT-03 每步必入账的留证先例；事件面（batch.judged，verdict 三值）住 core/law/workorder-policy.toml；见证 py/witness/AGT-20.toml。</td></tr>
+<tr id='m-M-180'><td><code>M-180</code></td><td>被逐出的小节必须带上闭集内的标类；无名逐出或标类越界都不许装成上下文。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-23"><code>CTX-23</code></a></td><td class=muted>出处：冷热面一期批（law/ctx-cold-hot，案源圆桌终稿 VERDICT-r2；R2 修正：闭集与实际发射值零重合是原稿死穴）；why 闭集住 core/law/context-kinds.toml [dropped_why]（现役四值＋cold-evidence＋cold-summary-over-share）；执法面在 py/context_assembler.py（越闭集即拒装）；见证 py/witness/CTX-23.toml。</td></tr>
+<tr id='m-M-181'><td><code>M-181</code></td><td>只有被证伪的调用才许逐出；挤不下本身不构成逐出的理由。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-23-full"><code>CTX-23-full</code></a></td><td class=muted>出处：冷热面一期批（law/ctx-cold-hot）；**pure_law·候 A 批挂钟登记**——本批只落法源声明位，运行时执法面与挂钟登记册归 A 批（本批不造那两件）；见证 py/witness/CTX-23.toml（见证语义内容，不代替执法面）。</td></tr>
+<tr id='m-M-182'><td><code>M-182</code></td><td>本会话已试过且已死的调用要按节律回读一次，好让干活方不再走死路。</td><td>上下文、摘要、轮次</td><td class=ok>derived</td><td><a href="#f-CTX-24"><code>CTX-24</code></a></td><td class=muted>出处：冷热面一期批（law/ctx-cold-hot）；节律 N 与条目上限住 core/law/context-kinds.toml [cold_face]（uniform-v0，basis=untested）；冷面账＝会话账派生投影，折叠器 runtime/sihruntime/coldface.py（纯函数，重放逐字节同）；见证 py/witness/CTX-24.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

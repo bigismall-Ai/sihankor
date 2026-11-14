@@ -462,6 +462,8 @@ class RetryDisabled(_Base):
     retry_max = 0
 
     #: 现行行为的账面黄金面（改码前掐下）：事件型序列＋task.failed 载荷。
+    #: 冷热面一批（law/ctx-cold-hot）：task.failed 载荷增 reason_code（失败类，机器判；
+    #: rule 与 reason 两字段一字未动——原值保留作旁证）。
     GOLDEN_TYPES = [
         "session.opened", "workorder.sealed", "step.started",
         "model.requested", "model.responded", "model.answered", "effect.decided",
@@ -477,6 +479,7 @@ class RetryDisabled(_Base):
     GOLDEN_FAILED = {
         "reason": "工单会话无 batch.judged pass（包线内验收命令没判过，不许 completed）",
         "rule": "AGT-19",
+        "reason_code": "real",
     }
 
     def test_disabled_behaviour_byte_identical(self):

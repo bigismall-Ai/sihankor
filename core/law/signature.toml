@@ -3703,3 +3703,84 @@ role = "primitive"
 type = ""
 term = ""
 note = "批次的输出（一元：批次）；验收不过时随事件引用入账（只存引用，不存正文）。"
+
+# —— 冷热面一批（law/ctx-cold-hot，案源圆桌终稿 VERDICT-r2）新增七个符号 ——
+# 由 py/symbols.py 按新三条 CTX（CTX-23／CTX-23-full／CTX-24）的语法树现抽：
+# 式子里用了、表里没有即红（符号门），Lean 翻译也照这张表出骨架（Lean 门）。
+
+[[symbol]]
+name = "checkpoint"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "turn"
+note = "检查点：代理 a 的第 t 轮装了冷面摘要（二元：代理、轮次）；冷面非空且轮次合节律即装（CTX-24）。"
+
+[[symbol]]
+name = "cold_face"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "context"
+note = "冷面账：代理 a 在第 t 轮的冷面清单（二元：代理、轮次）；会话账派生投影，非空即有死过的调用。"
+
+[[symbol]]
+name = "divisible"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "整除（二元：被除数、除数）；轮次合节律即 turn(a, t) 被 N 整除。"
+
+[[symbol]]
+name = "falsified"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "acceptance"
+note = "已证伪（一元：小节／调用）；逐出的前提（CTX-23-full·pure_law）。"
+
+[[symbol]]
+name = "labeled"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "section"
+note = "已标类（一元：小节）；凡逐出必标类（CTX-23）。"
+
+[[symbol]]
+name = "size"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "集合基数（一元：集合）；冷面清单的条目数。"
+
+[[symbol]]
+name = "why"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "section"
+note = "逐出留痕的标类（一元：小节）；取值 ∈ 数据件逐出 why 闭集（CTX-23）。"

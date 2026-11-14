@@ -13,6 +13,13 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
   - CTX-16 单元预算与指针：单节 tokens 超该类 unit_budget_tokens 即转指针卡（原文留物件库，
     卡上只放 ref／size_tokens／preview，trust 与 version 继承）；指针 ref 不可解即拒装；
   - CTX-02／14 总额预算：按 budget_share 分份额，超份额按 drop 策略丢弃并逐条留痕（CTX-03）；
+    **每条 dropped 的 why 须在数据件 [dropped_why].closed 内**（CTX-23 凡逐出必标类，
+    越界即拒装）；被挤（份额或总额超限）时该类可用 `squeeze_why` 声明自己的 why
+    （冷面摘要＝cold-summary-over-share，次轮重注的触发信号）；
+  - CTX-23 第 17 种 cold-summary（冷面回读检查点装的小节）：loading=derived，
+    凭 derivation=ev:<id> 现算（不进热面常驻）；
+  - 冷热面一批的三段（[reason_codes] 七值闭集／[dropped_why] 逐出 why 闭集／
+    [cold_face] 检查点节律 N 与条目上限）**装载即验**：缺段／缺键／越界即整册拒载；
     **drop="summarize" 当前与 lowest 同效＝直接丢，不生成摘要**（批 25 声明收窄，候办 H-5）；
   - CTX-04 规范形：卡片按（种类序、id）固定排序，ctx_version＝规范形哈希，同入同出；
   - CTX-05 入选有据：search／lazy 类必须 match="hit"（未检索命中即拒装），filtered 类须带
@@ -91,8 +98,9 @@ KIND_KEYS = frozenset({
     "id", "source", "loading", "trust", "budget_share", "drop", "verify",
     "unit_budget_tokens", "pointer_preview_tokens", "expand_tool", "note",
 })
-# 可选键（有则验，无则无上限）：count_cap＝该类一次装配最多几节（INT-01 条数预算的执法面）。
-OPTIONAL_KIND_KEYS = frozenset({"count_cap"})
+# 可选键（有则验，无则无上限）：count_cap＝该类一次装配最多几节（INT-01 条数预算的执法面）；
+# squeeze_why＝该类被挤（份额或总额超限）时记的 why（值须 ∈ 数据件 [dropped_why].closed）。
+OPTIONAL_KIND_KEYS = frozenset({"count_cap", "squeeze_why"})
 # 装配单小节键闭集（失败关闭）：小节只许出现这些键，多余键即拒装——防「闸装在没有字段的地方」
 # （R3-RED S1③：原先未知键被静默忽略，derivation 这种承重字段传了也不生效）。derivation＝
 # CTX-20 的现算凭据（仅 loading="derived" 的小节必填；别的种类带上也照原样进卡）。
@@ -211,9 +219,85 @@ def load_registry(path: Path = REGISTRY) -> dict:
         kinds[kid] = dict(row)
     if total > 1.0 + SHARE_EPS:
         raise AssembleError(f"budget_share 总和 {total:.4f} > 1（份额越界，拒载）")
+    # —— 冷热面一批新增的三段（闭集与节律住数据件，装载即验）——
+    dropped_why = _load_dropped_why(doc)
+    reason_codes = _load_reason_codes(doc)
+    cold_face = _load_cold_face(doc, dropped_why)
+    for kid, row in kinds.items():
+        why = row.get("squeeze_why")
+        if why is None:
+            continue
+        if not (isinstance(why, str) and why in dropped_why["closed"]):
+            raise AssembleError(f"kind {kid} 的 squeeze_why {why!r} 不在逐出 why 闭集 "
+                                f"{sorted(dropped_why['closed'])}（数据件说了算，代码不私设）")
     order = {kid: i for i, kid in enumerate(kinds)}
     return {"meta": dict(reg), "kinds": kinds, "order": order,
+            "dropped_why": dropped_why, "reason_codes": reason_codes,
+            "cold_face": cold_face,
             "version": "ck:" + hashlib.sha256(raw).hexdigest()[:16]}
+
+
+def _load_dropped_why(doc: dict) -> dict:
+    """[dropped_why] 段：逐出 why 闭集（CTX-23 的执法面）。缺段／缺键／越界即拒载。"""
+    sec = doc.get("dropped_why")
+    if not isinstance(sec, dict):
+        raise AssembleError("缺 [dropped_why] 段（逐出 why 闭集住数据件；fail-closed）")
+    closed = sec.get("closed")
+    if not (isinstance(closed, list) and closed
+            and all(isinstance(v, str) and v.strip() for v in closed)
+            and len(set(closed)) == len(closed)):
+        raise AssembleError("[dropped_why].closed 须是非空、去重、全为非空字符串的列表")
+    return {"closed": list(closed)}
+
+
+def _load_reason_codes(doc: dict) -> dict:
+    """[reason_codes] 段：七值闭集＋rule 对照表（前置件）。缺段／越界即拒载。"""
+    sec = doc.get("reason_codes")
+    if not isinstance(sec, dict):
+        raise AssembleError("缺 [reason_codes] 段（reason_code 闭集住数据件；fail-closed）")
+    closed = sec.get("closed")
+    if not (isinstance(closed, list) and closed
+            and all(isinstance(v, str) and v.strip() for v in closed)
+            and len(set(closed)) == len(closed)):
+        raise AssembleError("[reason_codes].closed 须是非空、去重、全为非空字符串的列表")
+    default = sec.get("default")
+    if not (isinstance(default, str) and default in closed):
+        raise AssembleError(f"[reason_codes].default {default!r} 不在闭集 {sorted(closed)}")
+    rule_map = sec.get("rule_map")
+    if not isinstance(rule_map, dict):
+        raise AssembleError("[reason_codes].rule_map 须是表（rule→reason_code 对照）")
+    for rule, code in rule_map.items():
+        if not (isinstance(rule, str) and rule.strip()):
+            raise AssembleError("[reason_codes].rule_map 里有空 rule 键")
+        if not (isinstance(code, str) and code in closed):
+            raise AssembleError(f"rule {rule} 的 reason_code {code!r} 不在闭集 {sorted(closed)}")
+    return {"closed": list(closed), "default": default, "rule_map": dict(rule_map)}
+
+
+def _load_cold_face(doc: dict, dropped_why: dict | None = None) -> dict:
+    """[cold_face] 段：检查点节律 N 与条目上限（CTX-24）。缺段／缺键即拒载。"""
+    sec = doc.get("cold_face")
+    if not isinstance(sec, dict):
+        raise AssembleError("缺 [cold_face] 段（冷面节律住数据件；fail-closed）")
+    period, cap = sec.get("checkpoint_period"), sec.get("entry_cap")
+    if not (isinstance(period, int) and not isinstance(period, bool) and period >= 1):
+        raise AssembleError("[cold_face].checkpoint_period 须 ≥1 整数（N＝检查点节律）")
+    if not (isinstance(cap, int) and not isinstance(cap, bool) and cap >= 1):
+        raise AssembleError("[cold_face].entry_cap 须 ≥1 整数（冷面条目上限）")
+    basis = sec.get("basis")
+    if not (isinstance(basis, str) and basis.strip()):
+        raise AssembleError("[cold_face].basis 须是非空字符串（校准依据，未测就写 untested）")
+    source_whys = sec.get("source_whys")
+    if not (isinstance(source_whys, list) and source_whys
+            and all(isinstance(v, str) and v.strip() for v in source_whys)):
+        raise AssembleError("[cold_face].source_whys 须是非空的字符串列表（哪些逐出 why 算冷面源）")
+    if dropped_why is not None:
+        outside = [w for w in source_whys if w not in dropped_why["closed"]]
+        if outside:
+            raise AssembleError(f"[cold_face].source_whys 里的 {outside} 不在逐出 why 闭集 "
+                                f"{sorted(dropped_why['closed'])}（闭集由数据件说了算）")
+    return {"checkpoint_period": period, "entry_cap": cap,
+            "source_whys": list(source_whys), "basis": basis}
 
 
 # ==========================================================================
@@ -711,6 +795,21 @@ def _check_plan_kinds(raw: list, reg: dict) -> None:
                                 f"（CTX-15：装配入口第一验，不猜、不落默认）")
 
 
+def _check_dropped_whys(dropped: list[dict], why_closed: set[str]) -> None:
+    """CTX-23（凡逐出必标类）：每条逐出留痕都要带闭集内的 why。
+
+    缺 why（无名逐出）或 why 越闭集，一律拒装——不装出半个账。
+    """
+    for d in dropped:
+        why = d.get("why")
+        if not (isinstance(why, str) and why.strip()):
+            raise AssembleError(f"逐出留痕缺 why（无名逐出）：{d.get('id')!r}"
+                                f"（CTX-23：凡逐出必标类）")
+        if why not in why_closed:
+            raise AssembleError(f"逐出留痕的 why {why!r} 不在闭集 {sorted(why_closed)}"
+                                f"（CTX-23：凡逐出必标类；闭集住数据件）")
+
+
 def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
              share_overrides: dict[str, float] | None = None) -> dict:
     """装一轮上下文。
@@ -767,6 +866,7 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
         cards.append(_make_card(card, reg, artifacts))
 
     # 份额装箱：按（种类序、id）固定排序；超份额按 drop 策略丢，逐条留痕（CTX-03）
+    why_closed = set(reg["dropped_why"]["closed"])
     cards.sort(key=lambda c: (reg["order"].get(c["kind"], 999), c["id"]))
     kept: list[dict] = []
     for card in cards:
@@ -790,11 +890,16 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
                 raise AssembleError(f"小节 {card['id']}（{card['kind']}）超份额且该类不可丢"
                                     f"（cap={cap}，已用={used}）")
             why = "over-share" if used + card["tokens"] > cap else "over-total"
+            # 被挤（份额或总额超限）的 why 可由该类在数据件里声明（squeeze_why）——
+            # 冷面摘要被挤时记 cold-summary-over-share（次轮重注的触发信号）。
+            why = str(k.get("squeeze_why") or why)
             dropped.append({"id": card["id"], "kind": card["kind"],
                             "tokens": card["tokens"], "why": why,
                             "policy": k["drop"]})
             continue
         kept.append(card)
+    # CTX-23（凡逐出必标类）：每条 dropped 都得带闭集内的 why——越界即拒装（不装半个账）。
+    _check_dropped_whys(dropped, why_closed)
     if not kept:
         raise AssembleError("装配后零小节（预算或份额把所有料都挤掉了——先调预算/份额）")
 
@@ -839,6 +944,17 @@ def _fixture_registry() -> dict:
     return {
         "registry": {"schema": "context-kinds@1", "ruling": "context-assembler",
                      "calibration": "uncalibrated-v1"},
+        "dropped_why": {"closed": ["over-share", "over-count", "over-total",
+                                   "duplicate-identical", "cold-evidence",
+                                   "cold-summary-over-share"], "note": "夹具"},
+        "reason_codes": {"closed": ["env", "network", "timeout", "judge", "real",
+                                    "budget", "exhausted"],
+                         "default": "judge",
+                         "rule_map": {"AGT-05": "network", "AGT-08": "real"},
+                         "note": "夹具"},
+        "cold_face": {"checkpoint_period": 3, "entry_cap": 12,
+                      "source_whys": ["duplicate-identical", "cold-evidence"],
+                      "basis": "untested：夹具"},
         "kind": [
             {"id": "charter", "source": "条", "loading": "resident", "trust": "trusted",
              "budget_share": 0.19, "drop": "never", "verify": "guide",
@@ -866,20 +982,39 @@ def _fixture_registry() -> dict:
     }
 
 
+def _toml_value(v) -> str:
+    """把夹具值写成 TOML 字面量（字符串加引号转义；列表／内联表原样保形）。"""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return str(v)
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_toml_value(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{" + ", ".join(f"{k} = {_toml_value(x)}" for k, x in v.items()) + "}"
+    raise AssembleError(f"夹具值写不进 TOML：{v!r}")
+
+
 def _write_registry(doc: dict, td: Path) -> Path:
     out = ["[registry]"]
     for k, v in doc["registry"].items():
         out.append(f'{k} = "{v}"')
+    # 冷热面一批的三段（闭集与节律）也写进去——夹具换册时判据面不许缺件。
+    for sec in ("dropped_why", "reason_codes", "cold_face"):
+        body = doc.get(sec)
+        if not isinstance(body, dict):
+            continue
+        out.append("")
+        out.append(f"[{sec}]")
+        for k, v in body.items():
+            out.append(f"{k} = {_toml_value(v)}")
     for row in doc["kind"]:
         out.append("")
         out.append("[[kind]]")
         for k, v in row.items():
-            if isinstance(v, bool):
-                out.append(f"{k} = {str(v).lower()}")
-            elif isinstance(v, (int, float)):
-                out.append(f"{k} = {v}")
-            else:
-                out.append(f'{k} = "{v}"')
+            out.append(f"{k} = {_toml_value(v)}")
     path = td / "context-kinds.toml"
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
     return path

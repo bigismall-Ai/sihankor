@@ -3799,6 +3799,58 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "context",
+   "canon": "dropped(s, t) → (labeled(s) ∧ (why(s) ∈ W))",
+   "canon_free": "dropped(qfv0, qfv1) → (labeled(qfv0) ∧ (why(qfv0) ∈ qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dropped(s, t) → (labeled(s) ∧ (why(s) ∈ W))|e96da0109dbe5a36|si:9b9c4f5f1a0be3bd",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [
+    "CTX-03"
+   ],
+   "expression": "dropped(s, t) → labeled(s) ∧ why(s) ∈ W",
+   "fact_id": "CTX-23",
+   "identity": "si:882c9eab8a0d2cdc",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "dropped(s, t) → (falsified(s) ∧ (why(s) ∈ W))",
+   "canon_free": "dropped(qfv0, qfv1) → (falsified(qfv0) ∧ (why(qfv0) ∈ qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dropped(s, t) → (falsified(s) ∧ (why(s) ∈ W))|e96da0109dbe5a36|si:882c9eab8a0d2cdc",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [
+    "CTX-23"
+   ],
+   "expression": "dropped(s, t) → falsified(s) ∧ why(s) ∈ W",
+   "fact_id": "CTX-23-full",
+   "identity": "si:e2f07931a7f3cebd",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "context",
+   "canon": "((size(cold_face(a, t)) > 0) ∧ divisible(turn(a, t), N)) → checkpoint(a, t)",
+   "canon_free": "((size(cold_face(qfv0, qfv1)) > 0) ∧ divisible(turn(qfv0, qfv1), qfv2)) → checkpoint(qfv0, qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((size(cold_face(a, t)) > 0) ∧ divisible(turn(a, t), N)) → checkpoint(a, t)|5252bdfd5ae48665|si:882c9eab8a0d2cdc",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-23"
+   ],
+   "expression": "size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)",
+   "fact_id": "CTX-24",
+   "identity": "si:26e7368efa367593",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evidence",
    "canon": "((ev(x, claim) = pass) ∨ (ev(x, claim) = fail)) ∨ (ev(x, claim) = unknown)",
    "canon_free": "((ev(qfv0, qfv1) = qfv2) ∨ (ev(qfv0, qfv1) = qfv3)) ∨ (ev(qfv0, qfv1) = qfv4)",
@@ -5690,7 +5742,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 170,
+  "formulas": 173,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

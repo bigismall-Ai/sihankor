@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import json
 import re
+import socket
+import urllib.error
 
 from pathlib import Path
 
@@ -53,9 +55,38 @@ def external_bounds(agent: dict) -> dict:
             "calibration": "observed/uncalibrated"}
 
 
+def _provider_failure_code(exc: BaseException) -> str:
+    """模型调用失败的**失败类**（AGT-05 发射点现判，按异常型别、不按错误文本）。
+
+    HTTP 错（含 429／5xx）→ network；读/连接超时 → timeout；其余 OSError → env。
+    闭集住 core/law/context-kinds.toml [reason_codes]——这里只写**值**，
+    闭集本身由数据件说了算（代码不自建闭集）。
+    """
+    if isinstance(exc, urllib.error.HTTPError):
+        return "network"
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return "timeout"
+    if isinstance(exc, urllib.error.URLError):
+        reason = getattr(exc, "reason", None)
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            return "timeout"
+        return "network"
+    if isinstance(exc, OSError):
+        return "env"
+    return "network"
+
+
 class Reject(Exception):
-    def __init__(self, rule: str, detail: str):
+    """拒（带规则号＋人读细节）。
+
+    冷热面一批：`reason_code` ＝机器判的**失败类**（七值闭集住
+    core/law/context-kinds.toml [reason_codes]）。各拒点写**代码字面量**，
+    闭集由数据件说了算——代码不自建闭集。`rule` 字段保留原值不删（旁证）。
+    """
+
+    def __init__(self, rule: str, detail: str, reason_code: str | None = None):
         self.rule, self.detail = rule, detail
+        self.reason_code = reason_code
         super().__init__(f"[{rule}] {detail}")
 
 
@@ -129,7 +160,7 @@ class Gateway:
 
     def _guard_or_raise(self, exc: Exception) -> None:
         """守卫装载失败的落点：拒（fail-closed，不降级放行）。"""
-        raise Reject("GUARD-00", f"守卫装载失败（词典漂了＝拒载）：{exc}") from None
+        raise Reject("GUARD-00", f"守卫装载失败（词典漂了＝拒载）：{exc}", reason_code="env") from None
 
     def _guard_batch_policy(self) -> dict:
         """批签剂量阀口径（政策件 [batch] 段）。"""
@@ -207,7 +238,7 @@ class Gateway:
     def _agent(self, actor: str) -> dict:
         agent = self.agents.get(actor)
         if agent is None:
-            raise Reject("AGT-01", f"代理 {actor} 没有章程，不许开工")
+            raise Reject("AGT-01", f"代理 {actor} 没有章程，不许开工", reason_code="env")
         return agent
 
     def _plate(self, tool: str) -> str:
@@ -225,7 +256,7 @@ class Gateway:
                 "requested": str(tool), "used": tail,
                 "reason": "后缀命中铭牌册（模型把工具名写成了 前缀:工具 形）"})
             return tail
-        raise Reject("AGT-02", f"工具 {tool} 不在铭牌册")
+        raise Reject("AGT-02", f"工具 {tool} 不在铭牌册", reason_code="env")
 
     def _count(self, event_type: str, actor: str) -> int:
         return sum(1 for ev in self.ledger.events
@@ -301,7 +332,7 @@ class Gateway:
 
     def grant(self, approval_id: str, by: str, reason: str) -> dict:
         if not by.strip():
-            raise Reject("AGT-10", "审批必须记名")
+            raise Reject("AGT-10", "审批必须记名", reason_code="judge")
         self._check_fatigue(1, reason)
         return self._grant_one(approval_id, by, reason)
 
@@ -310,7 +341,7 @@ class Gateway:
         pending = {p["approval_id"]: p for p in self.pending_approvals()}
         req = pending.get(approval_id)
         if req is None:
-            raise Reject("AGT-10", f"没有待批事项：{approval_id}")
+            raise Reject("AGT-10", f"没有待批事项：{approval_id}", reason_code="judge")
         return self.ledger.append("approval.granted", {
             "approval_id": approval_id,
             "action_hash": req["action_hash"],
@@ -341,7 +372,7 @@ class Gateway:
             return
         raise Reject("AGT-10",
                      f"同会话已签 {signed} 次（阈值 {threshold}）——须填理由才放行"
-                     "（升级确认形态）")
+                     "（升级确认形态）", reason_code="judge")
 
     def grant_batch(self, approval_ids: list[str], by: str, reason: str) -> dict:
         """批签：一批多件人签（上限住政策件 [batch] 段；账上一批一 args 哈希清单）。
@@ -349,7 +380,7 @@ class Gateway:
         VERDICT 击 9：批签带上限（不给无限大的一批）＋疲劳计数入账＋越阈值须填理由。
         """
         if not by.strip():
-            raise Reject("AGT-10", "审批必须记名")
+            raise Reject("AGT-10", "审批必须记名", reason_code="judge")
         ids = [str(a) for a in (approval_ids or [])]
         if not ids:
             raise Reject("AGT-10", "批签空批（没有待批事项）")
@@ -360,7 +391,8 @@ class Gateway:
             max_size = 0
         if max_size and len(ids) > max_size:
             raise Reject("AGT-10",
-                         f"批签超上限（{len(ids)} 件 > {max_size} 件）——拆批再签")
+                         f"批签超上限（{len(ids)} 件 > {max_size} 件）——拆批再签",
+                         "judge")
         # 疲劳按整批算一次（不签一半留一半）。
         self._check_fatigue(len(ids), reason)
         granted = [self._grant_one(a, by, reason) for a in ids]
@@ -444,7 +476,7 @@ class Gateway:
             self._deny("AGT-01", actor, requested,
                        sha16(canonical_json({"tool": requested, "args": args})),
                        detail, turn, step)
-            raise Reject("AGT-01", detail)
+            raise Reject("AGT-01", detail, reason_code="env")
         # E5-②：AGT-02 工具不在册（含别名归一失败）。
         try:
             tool = self._plate(tool)
@@ -462,7 +494,7 @@ class Gateway:
             self._deny("AGT-02", actor, tool,
                        sha16(canonical_json({"tool": tool, "args": args})),
                        detail, turn, step)
-            raise Reject("AGT-02", detail)
+            raise Reject("AGT-02", detail, reason_code="env")
         # E5-④：AGT-06 调用次数超预算。
         # 预算零值批（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是
         # 不设预算。」）：该档数值 0＝不设（不执法）；正档判定式逐字节不变。
@@ -472,7 +504,7 @@ class Gateway:
             self._deny("AGT-06", actor, tool,
                        sha16(canonical_json({"tool": tool, "args": args})),
                        detail, turn, step)
-            raise Reject("AGT-06", detail)
+            raise Reject("AGT-06", detail, reason_code="budget")
 
         defaults = self.tool_defaults.get(tool)
         if defaults:
@@ -512,7 +544,8 @@ class Gateway:
                 })
                 self._guard_blocked("action", rule_id, len(text))
                 raise Reject(rule_id,
-                             f"毁灭闸命中：{rule_id}（{form_id}）——词典人签禁令，不放行")
+                             f"毁灭闸命中：{rule_id}（{form_id}）——词典人签禁令，不放行",
+                             "judge")
             # 人签已覆盖这一件（签名盖 args_hash）就不再重复请签——签过一次即放行。
             if self._human_grants().get(args_hash):
                 continue
@@ -608,17 +641,17 @@ class Gateway:
         # 批 5：需要会话物件库的设备（expand）由网关注入 store——模型入参里自带
         # store 一律拒（否则模型可指定任意库根读件）。
         if plate.get("store") and "store" in args:
-            raise Reject("AGT-02", f"{tool} 的 store 由网关注入，入参不许自带")
+            raise Reject("AGT-02", f"{tool} 的 store 由网关注入，入参不许自带", reason_code="env")
         # 批 40-A：会话面设备（present／task_done）由网关注入账本与当前步骤；
         # 模型入参里自带这些键同样拒——判据的原料不能由被审的人递。
         if plate.get("session") and ({"ledger", "actor", "step", "step_gate"} & set(args)):
-            raise Reject("AGT-02", f"{tool} 的会话上下文由网关注入，入参不许自带")
+            raise Reject("AGT-02", f"{tool} 的会话上下文由网关注入，入参不许自带", reason_code="env")
         # 批 40-B：background_job 的会话目录（bg/ 落这里）同样由网关注入。
         if plate.get("session_dir"):
             if "session_dir" in args:
                 raise Reject("AGT-02", f"{tool} 的会话目录由网关注入，入参不许自带")
             if not self.session_ctx.get("session_dir"):
-                raise Reject("AGT-02", f"{tool} 需要会话目录，但网关注入面里没有")
+                raise Reject("AGT-02", f"{tool} 需要会话目录，但网关注入面里没有", reason_code="env")
         try:
             if plate.get("session"):
                 extra = {"ledger": self.ledger, "actor": actor, "step": step,
@@ -645,7 +678,7 @@ class Gateway:
         unc_in = self.unc_in.get(actor, 0.0)
         unc_out = max(unc_in, float(result.get("unc", 0.0)))
         if not plate["effect"] and unc_out < unc_in:
-            raise Reject("ONT-24", f"{tool} 是纯设备却缩小了不确定度")
+            raise Reject("ONT-24", f"{tool} 是纯设备却缩小了不确定度", reason_code="judge")
 
         out_hash = self.artifacts.put(result)
         self.ledger.append("tool.returned", {
@@ -819,12 +852,12 @@ class Gateway:
             kinds = womod.event_kinds(womod.load_policy())
         except WorkorderError:
             # 政策件连事件名都读不出：不落 voided 事件，但任务照拒（引擎落 task.failed）。
-            raise Reject("AGT-18", detail + "（且政策件读不了，voided 事件名无从取）") from None
+            raise Reject("AGT-18", detail + "（且政策件读不了，voided 事件名无从取）", reason_code="real") from None
         self.ledger.append(kinds["voided"], {
             "sealed_hash": sealed_hash,
             "reason": "；".join(problems)[:300],
         })
-        raise Reject("AGT-18", detail)
+        raise Reject("AGT-18", detail, reason_code="real")
 
     # ---- 模型调用 ----
     def model_call(self, actor: str, turn: int, provider, request: dict,
@@ -839,7 +872,7 @@ class Gateway:
         # 不设预算。」）：该档数值 0＝不设（不执法）；正档判定式逐字节不变。
         bt = int(agent["budget"]["tokens"])
         if bt > 0 and self._spent_tokens(actor) + input_tokens > bt:
-            raise Reject("AGT-06", f"{actor} token 预算不够了")
+            raise Reject("AGT-06", f"{actor} token 预算不够了", reason_code="budget")
         # 批一（守卫批）：模型出站体的秘密闸——命中就地改写后放行（供应商收到的是
         # 改写后的请求；账上只留规则号与长度档）。
         request = self._guard_outbound(request)
@@ -862,7 +895,10 @@ class Gateway:
             self.ledger.append("model.failed", {
                 "actor": actor, "turn": turn, "error": str(exc)[:200],
             })
-            raise Reject("AGT-05", f"模型调用失败：{exc}") from exc
+            # AGT-05 的失败类按**异常型别**现判（不是按错误文本反推——禁迁移映射）：
+            #   HTTP 429 等 HTTP 错 → network；读/连接超时 → timeout；其余 OSError → env。
+            raise Reject("AGT-05", f"模型调用失败：{exc}",
+                         _provider_failure_code(exc)) from exc
         usage = response.get("usage") or {}
         output_source = "provider" if "tokens" in usage else "estimate"
         tokens = int(usage.get("tokens", input_tokens))
@@ -922,7 +958,7 @@ class Gateway:
             tokens_in = int(tokens_in)
             tokens_out = int(tokens_out)
         except (TypeError, ValueError) as exc:
-            raise Reject("AGT-06", "外部调用的 token 记数必须是整数") from exc
+            raise Reject("AGT-06", "外部调用的 token 记数必须是整数", reason_code="budget") from exc
         if tokens_in < 0 or tokens_out < 0:
             raise Reject("AGT-06", "外部调用的 token 记数不能为负")
         meta = dict(meta or {})
@@ -954,7 +990,7 @@ class Gateway:
                 "session_cap": session_cap, "session_spent_before": spent_before,
                 "fatal": True, "meta": meta,
             })
-            raise Reject("AGT-06", detail)
+            raise Reject("AGT-06", detail, reason_code="budget")
 
         if tokens > single:
             _reject("single_call", single,
@@ -1002,9 +1038,9 @@ class Gateway:
                         subject: str, refs: list[str], detail: dict | None = None) -> str:
         self._agent(producer)
         if producer == subject and not self.allow_self_verify:
-            raise Reject("EVI-02", f"{producer} 不能给自己出证据")
+            raise Reject("EVI-02", f"{producer} 不能给自己出证据", reason_code="judge")
         if verdict not in ("pass", "fail", "unknown"):
-            raise Reject("EVI-01", f"证据判定越界：{verdict}")
+            raise Reject("EVI-01", f"证据判定越界：{verdict}", reason_code="judge")
         payload = {
             "claim": claim,
             "verdict": verdict,
@@ -1022,8 +1058,13 @@ class Gateway:
 
     def evaluate_gate(self, gate: str, verdict: str, evidence_refs: list[str]) -> str:
         if verdict not in ("pass", "fail", "unknown"):
-            raise Reject("EVI-01", f"门判定越界：{verdict}")
+            raise Reject("EVI-01", f"门判定越界：{verdict}", reason_code="judge")
         self.ledger.append("gate.evaluated", {
             "gate": gate, "verdict": verdict, "evidence": evidence_refs,
+            # 冷热面一批：门 fail＝真跑的硬证伪（real）；门 unknown＝判不了（judge）。
+            # verdict=pass **不带** reason_code——七值闭集只收失败／判不了类，
+            # 通过不是失败类（法源注记见 core/law/context-kinds.toml 头注）。
+            **({"reason_code": "real"} if verdict == "fail"
+               else {"reason_code": "judge"} if verdict == "unknown" else {}),
         })
         return verdict

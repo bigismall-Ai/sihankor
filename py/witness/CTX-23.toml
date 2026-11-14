@@ -1,0 +1,162 @@
+# 见证夹具：CTX-23（凡逐出必标类）与 CTX-23-full（证伪才许逐出·pure_law）
+# 判据：core/mathematical-model/context.toml 两条公式；装配器执法面见 py/context_assembler.py
+# （dropped.why 越闭集即拒装；闭集住 core/law/context-kinds.toml [dropped_why]）。
+#
+# CTX-23-full 是 pure_law 条：本夹具只见证其**语义内容**（有限赋值下逐出必须证伪），
+# 运行时执法面与挂钟登记册归 A 批——本批不造那两件（见 context.toml 的法源注记）。
+
+[[case]]
+id = "C-CTX-23-a1"
+fact = "CTX-23"
+expected = true
+note = "逐出了、标了类、why 在闭集内：合式（CTX-03 留痕＋CTX-23 标类）。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "labeled"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "over-share"
+
+[[case]]
+id = "C-CTX-23-a2"
+fact = "CTX-23"
+expected = false
+note = "逐出了却没标类（无名逐出）：违——凡逐出必标类。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["over-share"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "labeled"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "over-share"
+
+[[case]]
+id = "C-CTX-23-a3"
+fact = "CTX-23"
+expected = false
+note = "逐出了、标了类，但 why 不在闭集内（越闭集的标类）：违——闭集由数据件说了算。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["over-share", "over-count"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "labeled"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "冷面原因"          # 闭集外的中文自由文本＝旧账自由文本reason的走私
+
+[[case]]
+id = "C-CTX-23-a4"
+fact = "CTX-23"
+expected = true
+note = "没逐出（命题空真）：这条约束不误伤没被逐出的小节。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["over-share"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = false
+[[case.fn]]
+name = "labeled"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "over-share"
+
+# —— CTX-23-full（pure_law·候 A 批挂钟登记）——
+
+[[case]]
+id = "C-CTX-23f-a1"
+fact = "CTX-23-full"
+expected = true
+note = "逐出的是已证伪的调用，why 在闭集内：合完整语义。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["duplicate-identical", "cold-evidence"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "falsified"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "duplicate-identical"
+
+[[case]]
+id = "C-CTX-23f-a2"
+fact = "CTX-23-full"
+expected = false
+note = "挤不下就逐出、但没证伪：违完整语义（挤不是逐出的理由）。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["over-share"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "falsified"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "over-share"
+
+[[case]]
+id = "C-CTX-23f-a3"
+fact = "CTX-23-full"
+expected = true
+note = "没逐出：空真，不违。"
+[case.assign]
+s = "s1"
+t = "t1"
+W = ["over-share"]
+[[case.fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = false
+[[case.fn]]
+name = "falsified"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "why"
+args = ["s1"]
+value = "over-share"

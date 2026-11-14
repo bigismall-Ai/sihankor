@@ -1,0 +1,15 @@
+# 指纹变更申报：冷热面一批 CTX-24 元数对齐（圆桌终稿 VERDICT-r2 落地批）。
+#
+# 依据：圆桌终稿 VERDICT-r2（本批任务书附件）。该裁决表在仓外
+# （experiments/exp-roundtable-enforce/VERDICT-r2.md），宿主闸挡不可读其原文，
+# 本批据施工图内嵌的 R2 修正执行——故本件不挂仓内裁定指针（不挂空指针、
+# 不误挂他人裁定、不自造法律叙事）；裁决原文未读一事见交付报告偏差段。
+#
+# 改动性质：只改读法不改语义——turn 由一元读法改为本仓二元惯例（符号表 turn
+# 为二元谓词），checkpoint 随新登记取二元（代理、轮次）。
+
+[[rebase]]
+fact_id = "CTX-24"
+old = "si:d348b3b307bbae7a"
+new = "si:26e7368efa367593"
+reason = "turn(t) → turn(a, t)；checkpoint(t) → checkpoint(a, t)：对齐本仓 turn 二元惯例与新登记 checkpoint 二元；语义不变（冷面非空且轮次合节律即装冷面摘要）"
