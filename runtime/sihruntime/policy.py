@@ -341,7 +341,12 @@ TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
                          # 批 51：产物清单（路径＋最小字节数）。
                          "required_artifacts",
                          # live3（2026-11-13）：催交提醒起始轮（0＝关）。
-                         "wrapup_nudge_turn"})
+                         "wrapup_nudge_turn",
+                         # 施工类批（law/construction-class，2026-11-15）：工单 targets
+                         # 开集声明——true＝该类别工单允许 output_schema.targets 空
+                         # （目标不预钉）；缺省 false＝照旧点名。执法面在
+                         # sihruntime/workorder.validate_envelope（按类别放行）。
+                         "wo_targets_open"})
 
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
@@ -569,6 +574,11 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
         # 只打磨不交卷、AGT-06 预算熄火，催交须从一开始就可能生效）。
         nudge_turn = _optional_int(raw, "wrapup_nudge_turn",
                                    f"任务类别 {name}", minimum=0)
+        # 施工类批：工单 targets 开集声明。缺省 false（照旧点名）；显式给必须是
+        # 布尔（"true"／1 都拒——加载即验，失败关闭）。
+        targets_open = raw.get("wo_targets_open", False)
+        if not isinstance(targets_open, bool):
+            raise PolicyError(f"任务类别 {name} 的 wo_targets_open 必须是布尔")
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
@@ -588,6 +598,8 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             "required_artifacts": required_artifacts,
             # live3：None＝本类别没声明催交起始轮（计划值／默认值兜底）。
             "wrapup_nudge_turn": nudge_turn,
+            # 施工类批：false＝本类别工单 targets 照旧须预钉（点名）；true＝开集。
+            "wo_targets_open": targets_open,
         }
     return tasks
 

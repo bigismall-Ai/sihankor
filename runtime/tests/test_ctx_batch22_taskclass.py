@@ -428,10 +428,12 @@ class TasksFileShape(unittest.TestCase):
             eng = Engine(Path(tmp) / "run")
             tasks = load_tasks(DEFAULT_TASKS, eng.plans, eng.ctx_profiles,
                                gatesmod.gate_names())
-            # 批 26 新增占位类别 gui_web；批 40-A 新增 task.recreate。
+            # 批 26 新增占位类别 gui_web；批 40-A 新增 task.recreate；
+            # 施工类批（law/construction-class，2026-11-15）新增 task.construction。
             # 前两条定义逐字段不变。
             self.assertEqual(sorted(tasks),
-                             ["bugfix", "bugfix_nodes", "gui_web", "task.recreate"])
+                             ["bugfix", "bugfix_nodes", "gui_web",
+                              "task.construction", "task.recreate"])
             self.assertEqual(tasks["bugfix"]["plan"], "fix_bug_pre")
             self.assertEqual(tasks["bugfix"]["profile"], "long_horizon_bugfix")
             self.assertEqual(tasks["bugfix"]["gate"], "tests_pass")
@@ -441,6 +443,10 @@ class TasksFileShape(unittest.TestCase):
             self.assertFalse(tasks["bugfix_nodes"]["require_sign_for_effects"])
             self.assertTrue(tasks["gui_web"]["require_sign_for_effects"])
             self.assertEqual(tasks["gui_web"]["gate"], "command")
+            # 施工类批：plan 复用 recreate_loop、判据 command、targets 开集开。
+            self.assertEqual(tasks["task.construction"]["plan"], "recreate_loop")
+            self.assertEqual(tasks["task.construction"]["gate"], "command")
+            self.assertTrue(tasks["task.construction"]["wo_targets_open"])
 
 
 if __name__ == "__main__":

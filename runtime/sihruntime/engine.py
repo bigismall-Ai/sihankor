@@ -89,6 +89,17 @@ def wo_event_kinds() -> dict[str, str]:
     return _wo_events_cache[key]
 
 
+def wo_targets_open_classes(tasks: dict) -> list[str]:
+    """工单 targets 开集类别（施工类批，law/construction-class，2026-11-15）。
+
+    判据住数据件：tasks 表（agents/tasks.toml）里声明 ``wo_targets_open = true``
+    的类别——现册即 task.construction。开集＝该类工单 output_schema.targets 允许
+    为空（目标不预钉）；本函数只从类别表现算清单，不写类别名面量。
+    """
+    return sorted(str(name) for name, defn in (tasks or {}).items()
+                  if isinstance(defn, dict) and defn.get("wo_targets_open"))
+
+
 def max_calls_per_turn() -> int:
     """本轮生效的一轮多调用上限：默认 `MAX_CALLS_PER_TURN`（5）。
 
@@ -186,6 +197,11 @@ ARTIFACT_TOOLS = ("write_file", "edit_file", "present")
 # 0＝关；任务类别 > 计划 > 默认（与 artifact_deadline_turn 同一条接缝）。
 # ---------------------------------------------------------------------------
 DEFAULT_WRAPUP_NUDGE_TURN = 1
+
+# 施工类批（law/construction-class，2026-11-15）：包线内验收单命令的墙钟上限
+# （秒）——devices.shell 的生效值夹顶同值（[1, 300]）；一条挂死命令不许拖住整单。
+# 超时＝诚实记 unknown（环境错≠题没做对），不冒充 pass 也不判死。
+ACCEPT_CMD_TIMEOUT_S = 300
 #: 投递标记（live3）：提醒随哪一轮模型请求发出，`model.requested` 载荷里就带
 #: 这枚布尔——「已投」唯一靠账本判（重放同答案），不设内存状态。
 WRAPUP_NUDGE_MARK = "wrapup_nudge"
@@ -796,7 +812,7 @@ class Engine:
             raise EngineError("任务不能为空")
         # 工单批（AGT-17）：开仓前认准包线——给了工单（对象或引用）就按政策件
         # 校验封口；旧 str 任务只走显式白名单豁免，变量不设＝名单空＝一律拒。
-        wo_envelope, wo_ref = self._admit_workorder(task, workorder)
+        wo_envelope, wo_ref = self._admit_workorder(task, workorder, task_class=tc)
         src = Path(source or self.source).resolve()
         if not src.exists():
             raise EngineError(f"源头不存在：{src}（先跑 python3 bin/make-playground）")
@@ -980,12 +996,14 @@ class Engine:
         return Session(sdir, Artifacts(sdir / "artifacts"))
 
     # ---- 工单批（AGT-17）：开仓前认准包线 ----
-    @staticmethod
-    def _admit_workorder(task: str, workorder) -> tuple[dict | None, str]:
+    def _admit_workorder(self, task: str, workorder,
+                         task_class: str = "") -> tuple[dict | None, str]:
         """工单准入：给了工单（对象或引用）按政策件校验封口；旧 str 任务只认白名单。
 
-        返回 (envelope, wo_ref)——无工单（白名单豁免的旧任务）＝(None, "")。
-        不合口径一律 EngineError（fail-closed，会话目录一个字节不落）。
+        施工类批：包线校验带类别（targets 开集按类别放行——开集类清单从本引擎的
+        类别表现算，判据住 tasks.toml）。返回 (envelope, wo_ref)——无工单（白名单
+        豁免的旧任务）＝(None, "")。不合口径一律 EngineError（fail-closed，会话
+        目录一个字节不落）。
         """
         if workorder is None:
             ok, note = womod.legacy_task_allowed(str(task))
@@ -997,7 +1015,9 @@ class Engine:
         try:
             envelope, wo_ref = womod.resolve_workorder(workorder)
             policy = womod.load_policy()
-            problems = womod.validate_envelope(envelope, policy)
+            problems = womod.validate_envelope(
+                envelope, policy, task_class=str(task_class or ""),
+                targets_open_classes=wo_targets_open_classes(self.tasks))
             if problems:
                 raise WorkorderError("包线不合口径：" + "；".join(problems))
             confirmed, _kappa, why = womod.hypothesis_confirmed(
@@ -3381,11 +3401,21 @@ class Engine:
         return "\n".join(lines)
 
     @staticmethod
-    def _run_accept_cmd(s: Session, cmd: str) -> tuple[str, dict]:
-        """跑一条包线内验收命令（devices.shell，会话工作区内）：退出码 0＝pass、
-        非 0＝fail、命令跑不了（设备拒／OS 错）＝unknown。"""
+    def _run_accept_cmd(s: Session, cmd: str,
+                        timeout_s: float = ACCEPT_CMD_TIMEOUT_S) -> tuple[str, dict]:
+        """跑一条包线内验收命令（devices.shell，会话工作树内）：退出码 0＝pass、
+        非 0＝fail、命令跑不了／超时＝unknown（诚实记，环境错≠题没做对——bench-law
+        语义，施工类批 law/construction-class 2026-11-15 定死）。
+
+        运行环境＝跑批进程环境（``inherit_env=True``：SIH_MODELS_ROOT/PATH 照实
+        继承——验证管线要吃模型根；与 bench judge 的 env 口径同源）。devices.shell
+        的模型面 SIH_* 清洗（防钥匙漏进输出）只对模型发起的 shell 调用生效；本面
+        的命令来自**封口包线**（AGT-17 认准后冻结），不是模型在判卷时现编的。
+        """
         try:
-            receipt = device_shell(s.work, cmd)
+            receipt = device_shell(s.work, cmd, timeout_s=timeout_s, inherit_env=True)
+            if receipt.get("timed_out"):
+                return "unknown", receipt
             verdict = "pass" if int(receipt.get("exit_code", -1)) == 0 else "fail"
             return verdict, receipt
         except Exception as exc:  # noqa: BLE001 — 命令跑不了＝unknown，留证不炸
@@ -3416,9 +3446,16 @@ class Engine:
             return
         # 工单批（AGT-19 验收即心跳）：工单会话收工必须账上有 batch.judged pass
         # ——干活方自报完成不算，包线内验收命令没判过就不许 completed。
+        # 施工类批（law/construction-class，2026-11-15）收紧判据：**无 fail 且有
+        # pass**（bench judge 同口径——退出码全零才 pass）。原 any-pass 口子会让
+        # 「一条红一条绿」的判卷批放行 completed（红管线冒充过闸），堵上。
         if st.get("workorder_sealed"):
-            judged_pass = any(str(p.get("verdict") or "") == "pass"
-                              for p in st.get("batch_judged") or [])
+            rows = list(st.get("batch_judged") or [])
+            judged_pass = (bool(rows)
+                           and any(str(p.get("verdict") or "") == "pass"
+                                   for p in rows)
+                           and not any(str(p.get("verdict") or "") == "fail"
+                                       for p in rows))
             if not judged_pass:
                 s.ledger.append("task.failed", {
                     "rule": "AGT-19",

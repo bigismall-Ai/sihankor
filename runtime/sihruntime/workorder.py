@@ -84,8 +84,19 @@ def envelope_sha16(envelope: dict) -> str:
     return sha16(canonical_json(body))
 
 
-def validate_envelope(envelope, policy: dict) -> list[str]:
-    """包线快照合不合口径（政策件三闭集逐条求值）；返回问题清单（空＝合规）。"""
+def validate_envelope(envelope, policy: dict, task_class: str = "",
+                      targets_open_classes: tuple[str, ...] | list[str] = ()) -> list[str]:
+    """包线快照合不合口径（政策件三闭集逐条求值）；返回问题清单（空＝合规）。
+
+    施工类批（law/construction-class，2026-11-15）按类别放行 targets 开集：
+      * ``output_schema`` 是结构表且显式带 ``targets`` 键、值为空表时——
+        - 类别在 ``targets_open_classes``（住 tasks.toml ``wo_targets_open``，施工类）
+          → 合法（目标不预钉，交付集合由 present 对账纪律守）；
+        - 类别给了但不在开集（bugfix/recreate 等照旧）→ 拒（targets 空＝没预钉目标）；
+        - 类别没给（旧 str 任务路径/旧工单）→ 照旧行为逐字节不变（不拒）。
+      * ``targets`` 键不在（bench 形 string schema 等）→ 不在本规则的辖域，照旧。
+    开集类清单由调用方从任务类别表现算（判据住数据件，本件不写类别名面量）。
+    """
     if not isinstance(envelope, dict):
         return [f"包线快照不是表：{type(envelope).__name__}"]
     problems: list[str] = []
@@ -126,6 +137,18 @@ def validate_envelope(envelope, policy: dict) -> list[str]:
                     f"（{row.get('provenance')!r} 不在 {policy['provenance']}）")
     if envelope.get("output_schema") is None:
         problems.append("output_schema 缺位（验收命令的判值对象形）")
+    # 施工类批：targets 开集按类别放行（上面注释里的三条）。
+    schema = envelope.get("output_schema")
+    if isinstance(schema, dict) and "targets" in schema:
+        targets = schema.get("targets")
+        if isinstance(targets, list) and not targets:
+            cls = str(task_class or "").strip()
+            open_classes = {str(c) for c in (targets_open_classes or ())}
+            if cls and cls not in open_classes:
+                problems.append(
+                    f"output_schema.targets 空（类别 {cls} 的工单须预钉目标；"
+                    "targets 开集类别："
+                    f"{'、'.join(sorted(open_classes)) if open_classes else '无'}）")
     sealed = envelope.get("sealed_hash")
     if not isinstance(sealed, str) or not sealed.strip():
         problems.append("sealed_hash 缺位（AGT-17：未封口不许开工）")

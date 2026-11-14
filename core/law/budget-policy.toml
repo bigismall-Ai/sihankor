@@ -102,3 +102,13 @@ budget = { calls = 0, tokens = 0 }
 # 计数——拆解烧钱也吃同一份上限（py/chat_worker.py SessionBudget 缺省构造现读本段）。
 [scene.chat.session]
 budget = { calls = 4, tokens = 8000 }
+
+# 施工类场景护栏（换械第一步，law/construction-class 批，2026-11-15）：施工类工单
+# 真跑档（sih run --workorder ＋类别 task.construction）的场景护栏——calls＝模型
+# 轮数上限、tokens＝token 合计上限；**0＝该档不设**（照本册 0 语义；数值未校准
+# v1，候真跑读数后重校）。消费面＝runtime/sihruntime/cli.py 工单真跑档（按任务
+# 类别现读 [scene.<类别>.run]，段缺席的类别＝不设护栏；值非法由装载面拒载点名
+# fail-closed）：正值档掐进本次引擎实例的工牌预算（bench [scene.bench.writer]
+# 同款机制——改内存副本，能力面数据件一字不动），执法面＝网关 AGT-06 既有双闸。
+[scene."task.construction".run]
+budget = { calls = 0, tokens = 0 }
