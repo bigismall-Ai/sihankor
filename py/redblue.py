@@ -578,10 +578,16 @@ def render_templates(policy: dict) -> dict[str, str]:
 # ==========================================================================
 def selftest() -> int:
     problems: list[str] = []
+    tally = {"checks": 0, "negatives": 0}
 
     def rec(name: str, ok: bool, detail: str = "") -> None:
+        tally["checks"] += 1
         if not ok:
             problems.append(f"{name}：{detail}")
+
+    def neg(name: str, ok: bool, detail: str = "") -> None:
+        tally["negatives"] += 1
+        rec(name, ok, detail)
 
     policy = load_policy()
     with tempfile_dir() as td:
@@ -593,12 +599,12 @@ def selftest() -> int:
         bad.write_text("# 红\n\n附：蓝书在别处。\n", encoding="utf-8")
         led = td / "led.ndjson"
 
-        rec("后端闭集越型即拒",
+        neg("后端闭集越型即拒",
             _raises(lambda: run(red, blue, backend="nope", cwd=str(td),
                                 out_dir=td / "out", policy=policy,
                                 ledger_path=led), RedblueError),
             "越型后端没被拒")
-        rec("任务书交叉引用即拒",
+        neg("任务书交叉引用即拒",
             _raises(lambda: run(bad, blue, backend=policy["backend"]["default"],
                                 cwd=str(td), out_dir=td / "out", policy=policy,
                                 ledger_path=led), RedblueError),
@@ -621,18 +627,18 @@ def selftest() -> int:
                      "absent_reason": ""})
         bad = dict(body)
         bad["rogue"] = 1
-        rec("台账多键即拒",
+        neg("台账多键即拒",
             _raises(lambda: append_ledger_row(bad, led, policy), RedblueError),
             "多键行没被拒")
         bad2 = dict(body)
         bad2.pop("model")
-        rec("台账缺键即拒",
+        neg("台账缺键即拒",
             _raises(lambda: append_ledger_row(bad2, led, policy), RedblueError),
             "缺键行没被拒")
         bad3 = dict(body)
         bad3["status"] = "absent"
         bad3["absent_reason"] = "瞎编的缺席"
-        rec("缺席理由越闭集即拒",
+        neg("缺席理由越闭集即拒",
             _raises(lambda: append_ledger_row(bad3, led, policy), RedblueError),
             "越闭集缺席理由没被拒")
 
@@ -640,8 +646,8 @@ def selftest() -> int:
         print(f"  [RED] {p}")
     if problems:
         return emit("reject", {"problems": problems}, 1)
-    print("  红蓝自检绿（负例五型自证）")
-    return emit("ok", {"checks": 8}, 0)
+    print(f"  红蓝自检绿（{tally['checks']} 型自证，其中负例 {tally['negatives']} 型）")
+    return emit("ok", {"checks": tally["checks"], "negatives": tally["negatives"]}, 0)
 
 
 def _raises(fn, exc_type) -> bool:
