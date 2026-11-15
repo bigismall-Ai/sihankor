@@ -1,0 +1,9 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation the pinned proof hash no longer matches the proof file
+detects 证书
+target core/law/axioms/AX-APPEND.toml
+- provenance = { ruling = "axiom-upgrade", source = "core/law/rulings/axiom-upgrade.md", scope = "d 限于追加语言可定义的项函数（自由幺半群项函数），不含任意集合论函数", certificate = { prover = "lean4", proof = "core/law/axioms/AX-APPEND.lean", check = "lean core/law/axioms/AX-APPEND.lean", hash = "sha256:84c9f947a6970c31d8d4f23768fff20b5b6875c7f63884964dfd41fb2040f57c" } }
++ provenance = { ruling = "axiom-upgrade", source = "core/law/rulings/axiom-upgrade.md", scope = "d 限于追加语言可定义的项函数（自由幺半群项函数），不含任意集合论函数", certificate = { prover = "lean4", proof = "core/law/axioms/AX-APPEND.lean", check = "lean core/law/axioms/AX-APPEND.lean", hash = "sha256:0000000000000000000000000000000000000000000000000000000000000000" } }

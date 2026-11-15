@@ -1,0 +1,10 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation one component name in the recorded rust ledger drifts
+detects 真机对表
+target generated/ironbird/rust-ledger.ndjson
+only cargo
+- {"hash": "76fa00327dd0200d", "payload": {"component": "clock_age_check", "device": "clock_pair", "in_hash": "44136fa355b3678a", "out_hash": "765cef30f35289f0", "step": 0, "task": "T1", "uncertainty": {"原子钟读数": 0.001, "本地钟读数": 0.05}}, "prev": "270b7616e99eee17", "t": 1, "type": "dev.record"}
++ {"hash": "76fa00327dd0200d", "payload": {"component": "clock_age_checkX", "device": "clock_pair", "in_hash": "44136fa355b3678a", "out_hash": "765cef30f35289f0", "step": 0, "task": "T1", "uncertainty": {"原子钟读数": 0.001, "本地钟读数": 0.05}}, "prev": "270b7616e99eee17", "t": 1, "type": "dev.record"}

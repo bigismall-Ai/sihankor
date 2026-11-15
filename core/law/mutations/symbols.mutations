@@ -1,0 +1,13 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation the declared arity of a predicate no longer matches its call sites
+detects 符号
+target core/law/signature.toml
+- name = "accept"
+- kind = "predicate"
+- arity = 1
++ name = "accept"
++ kind = "predicate"
++ arity = 2

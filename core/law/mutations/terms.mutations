@@ -1,0 +1,9 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation two terms share the same chinese name
+detects 词册
+target core/law/terms.toml
+- cn = "计划"
++ cn = "组件"

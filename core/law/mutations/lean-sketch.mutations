@@ -1,0 +1,16 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+# A one-argument predicate is declared with two arguments, so the translated
+# axiom Rep : U -> U -> Prop is applied to one argument in a Prop position:
+# a genuine type error, not a degradation.
+mutation a one-argument predicate is declared with two arguments
+detects Lean
+target core/law/signature.toml
+- name = "Rep"
+- kind = "predicate"
+- arity = 1
++ name = "Rep"
++ kind = "predicate"
++ arity = 2
