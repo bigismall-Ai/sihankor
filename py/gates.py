@@ -2,9 +2,19 @@
 """总门禁（gates）——一条命令跑完廿四道门；任一红即红。
 
 用法：
-    python3 py/gates.py
+    python3 py/gates.py                # 全量面（缺省，24 道门）
+    python3 py/gates.py --face session # 会话面（跳 4 跑 20，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
+
+双面（自举二批 law/selfhost-bridge，2026-11-15）：会话分支真跑真提交的真活管
+线里，四道门对会话工作树**天然红**——执法登记（门禁台账锚 HEAD∧干净树）、
+核签与提交门（签核随数据件改动漂移）、自报（投影新鲜度）——它们只在合并时
+点有意义。跳过清单住数据件 core/law/gate-faces.toml（[face.session] skip），
+装载即验（点名不存在的门＝拒载）；会话面输出明标「会话面：跳过 N 道（合并
+时点跑全量面）」，且**不落门禁台账行**（会话克隆里的台账行无执法位、还会污
+染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
+类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
 廿四道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
@@ -68,6 +78,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+GATE_FACES_PATH = ROOT / "core" / "law" / "gate-faces.toml"
 sys.path.insert(0, str(ROOT / "py"))
 import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates／guide），防漂成两本账
 import enforcement_registry as ereg  # noqa: E402  台账写手（R2-2：每跑落一行 commit+dirty 锚树）
@@ -157,11 +168,74 @@ def alignment_selftest(rows: list[dict]) -> list[str]:
     return problems
 
 
+def load_gate_faces(path: Path | None = None) -> tuple[dict[str, list[str]],
+                                                       list[str]]:
+    """装载门面册（失败关闭）：返回 ({face 名: skip 门名表}, 问题表)。
+
+    跳过清单住数据件（core/law/gate-faces.toml 的 [face.<名>] skip）——装载即验：
+    文件缺／TOML 坏／skip 不是字符串数组／点名不存在的门／点名重复 → 全记问题，
+    调用方（main）见问题即拒载（不猜、不静默按全量面放行）。
+    """
+    if path is None:
+        path = GATE_FACES_PATH
+    problems: list[str] = []
+    try:
+        import tomllib
+    except ImportError:  # pragma: no cover — 仓定 Python ≥3.11，防御面
+        return {}, ["门面册读不了（tomllib 不可用，须 Python ≥3.11）"]
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return {}, [f"门面册读不了：{exc}"]
+    known = {gate for gate, _, _ in GATES}
+    faces: dict[str, list[str]] = {}
+    sections = doc.get("face")
+    if sections is None:
+        return {}, ["门面册没有 [face.*] 段（至少要有 face.session）"]
+    if not isinstance(sections, dict) or \
+            not all(isinstance(v, dict) for v in sections.values()):
+        return {}, [f"门面册 face 段形不对（须是 [face.<名>] 表集合）：{type(sections).__name__}"]
+    for face, section in sections.items():
+        skip = section.get("skip")
+        if not isinstance(skip, list) or \
+                not all(isinstance(item, str) for item in skip):
+            problems.append(f"面 {face}：skip 须是字符串数组（现值 {skip!r}）")
+            continue
+        if len(set(skip)) != len(skip):
+            problems.append(f"面 {face}：skip 点名重复（{skip}）")
+            continue
+        unknown = [item for item in skip if item not in known]
+        if unknown:
+            problems.append(f"面 {face}：skip 点名不存在的门 {unknown}"
+                            f"（GATES 现有 {len(known)} 道）")
+            continue
+        faces[face] = list(skip)
+    return faces, problems
+
+
+def gates_for_face(face: str | None, faces: dict[str, list[str]]) -> \
+        tuple[list[tuple[str, str, list[str]]], list[str]] | None:
+    """按面选门：face=None → 全量 GATES；有面 → 跳过 skip 清单后的子集。
+
+    面不在册 → None（调用方拒载——fail-closed，不静默按全量面放行）。
+    """
+    if face is None:
+        return list(GATES), []
+    skip = faces.get(face)
+    if skip is None:
+        return None
+    return [gate for gate in GATES if gate[0] not in skip], list(skip)
+
+
 def main(argv: list[str]) -> int:
+    face: str | None = None
     if argv:
-        print(json.dumps({"tool": "gates", "status": "usage", "detail": "gates.py",
-                          "forms_pending": []}, ensure_ascii=False))
-        return 2
+        if len(argv) == 2 and argv[0] == "--face":
+            face = argv[1]
+        else:
+            print(json.dumps({"tool": "gates", "status": "usage", "detail": "gates.py",
+                              "forms_pending": []}, ensure_ascii=False))
+            return 2
 
     rows, load_problems = cr.load()
     if load_problems:
@@ -184,6 +258,33 @@ def main(argv: list[str]) -> int:
                           "forms_pending": []}, ensure_ascii=False))
         return 1
 
+    # 门面选择（自举二批）：--face session → 按数据件 skip 清单选门；装载即验
+    #（点名不存在的门＝拒载），面不在册也拒（fail-closed，不静默按全量面放行）。
+    # 拒载判定一律在任何一道门开跑之前（红先于跑，不跑半程冒充全量）。
+    skipped: list[str] = []
+    if face is not None:
+        faces, face_problems = load_gate_faces()
+        if face_problems:
+            print("  [FAIL] 门面册  （装载即验，失败关闭）")
+            for p in face_problems:
+                print(f"    - {p}")
+            print(json.dumps({"tool": "gates", "status": "reject",
+                              "detail": {"gate_faces": face_problems},
+                              "forms_pending": []}, ensure_ascii=False))
+            return 1
+        picked = gates_for_face(face, faces)
+        if picked is None:
+            print(f"  [FAIL] 门面册没有面 {face!r}（fail-closed）")
+            print(json.dumps({"tool": "gates", "status": "reject",
+                              "detail": {"face": face, "faces": sorted(faces)},
+                              "forms_pending": []}, ensure_ascii=False))
+            return 1
+        selected, skipped = picked
+        print(f"  会话面：跳过 {len(skipped)} 道（{'、'.join(skipped) or '无'}）"
+              "（合并时点跑全量面）")
+    else:
+        selected = list(GATES)
+
     env = dict(os.environ)
     for tool_dir, tool in ((Path.home() / ".elan" / "bin", "lean"),
                            (Path.home() / ".cargo" / "bin", "cargo")):
@@ -193,7 +294,7 @@ def main(argv: list[str]) -> int:
     by_name = {r["name"]: r for r in rows}
     failed = []
     results_map: dict[str, str] = {}
-    for name, cli_name, args in GATES:
+    for name, cli_name, args in selected:
         cmd = [str(ROOT / by_name[cli_name]["path"]), *args]
         proc = subprocess.run([sys.executable, *cmd], cwd=ROOT, env=env,
                               capture_output=True, text=True, timeout=1800)
@@ -206,14 +307,21 @@ def main(argv: list[str]) -> int:
 
     # 跑门落一行台账（R2-2：{ts, commit, dirty, gates, gates_sha} 只追加——
     # 跑门不留痕＝「最近绿」不可判；dirty 只看已跟踪件，未跟踪在制件不入判读）。
-    try:
-        ereg.append_ledger_row(results_map)
-    except Exception as exc:  # noqa: BLE001  写不进不冒充落行——执法登记门下趟会红
-        print(f"  [WARN] 门禁台账落行失败：{exc}")
+    # 会话面不落行：台账锚「HEAD∧干净树」的执法位在合并时点，会话克隆里的行
+    # 无执法位，还会把台账件摆进会话树污染交付对账集合（present 实况）。
+    if face is None:
+        try:
+            ereg.append_ledger_row(results_map)
+        except Exception as exc:  # noqa: BLE001  写不进不冒充落行——执法登记门下趟会红
+            print(f"  [WARN] 门禁台账落行失败：{exc}")
 
-    print(f"  {len(GATES)} 道门：{len(GATES) - len(failed)}/{len(GATES)} 绿")
+    detail: dict = {"failed": failed}
+    if face is not None:
+        detail["face"] = face
+        detail["skipped"] = skipped
+    print(f"  {len(selected)} 道门：{len(selected) - len(failed)}/{len(selected)} 绿")
     print(json.dumps({"tool": "gates", "status": "ok" if not failed else "reject",
-                      "detail": {"failed": failed}, "forms_pending": []},
+                      "detail": detail, "forms_pending": []},
                      ensure_ascii=False))
     return 0 if not failed else 1
 
