@@ -11,14 +11,9 @@
 两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下六本模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
 
 地图（机械扫，今日盘况）：
-- 仓根：core／docs／experiments／generated／models／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain）
-<<<<<<< HEAD
-- core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、eye-policy.toml、gate-faces.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、model-assets.toml、mutation-policy.toml、plate-policy.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
-- py/：43 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
-=======
-- core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、eye-policy.toml、gate-faces.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、model-assets.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
+- 仓根：core／docs／experiments／generated／models／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
+- core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、eye-policy.toml、gate-faces.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、intent-chain-params.toml、intent-pipeline-law.toml、model-assets.toml、mutation-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：10 本模型书＋_material/
 - py/：44 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
->>>>>>> law/redblue-tool
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／redblue／selftest／view（生成物勿手改，随批重渲）
 
