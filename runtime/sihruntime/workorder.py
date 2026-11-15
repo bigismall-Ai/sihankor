@@ -59,8 +59,21 @@ def load_policy(path: Path | None = None) -> dict:
         verdict_values = [str(x) for x in doc["events"]["verdict_values"]]
     except (KeyError, TypeError) as exc:
         raise WorkorderError(f"工单政策件缺闭集段（fail-closed）：{exc}") from exc
+    # R-07（fv 一期 2026-11-15）可选字段闭集：缺段＝无可选格（旧政策件照载）；
+    # 声明了就整段合口径（表＋每格名→类型）。
+    optional: dict[str, str] = {}
+    opt_rows = doc["workorder"].get("envelope_fields_optional")
+    types = doc["workorder"].get("envelope_optional_types")
+    if opt_rows is not None:
+        if not isinstance(opt_rows, list) or not isinstance(types, dict):
+            raise WorkorderError(
+                "工单政策件可选字段段不合口径（envelope_fields_optional 须数组、"
+                "envelope_optional_types 须表，fail-closed）")
+        for name in opt_rows:
+            optional[str(name)] = str(types.get(str(name), ""))
     return {"envelope_fields": envelope_fields, "accept_cmd_fields": accept_cmd_fields,
-            "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values}
+            "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values,
+            "envelope_fields_optional": optional}
 
 
 def event_kinds(policy: dict) -> dict[str, str]:
@@ -101,15 +114,24 @@ def validate_envelope(envelope, policy: dict, task_class: str = "",
         return [f"包线快照不是表：{type(envelope).__name__}"]
     problems: list[str] = []
     want = set(policy["envelope_fields"])
+    # R-07（fv 一期）：可选声明格（如 pure——声明幂等，缺省 true）在闭集外另有
+    # 小闭集；在则合型（bool），不在＝缺省，不报缺不报多。
+    optional = set(policy.get("envelope_fields_optional") or {})
     got = set(envelope)
     missing = sorted(want - got)
-    extra = sorted(got - want)
+    extra = sorted(got - want - optional)
     if missing:
         problems.append(f"包线字段缺 {missing}（闭集恰 {sorted(want)}）")
     if extra:
-        problems.append(f"包线字段多 {extra}（闭集恰 {sorted(want)}）")
+        problems.append(f"包线字段多 {extra}（闭集恰 {sorted(want | optional)}，"
+                        f"其中可选 {sorted(optional)}）")
     if missing:
         return problems                      # 缺字段时后面判不了，先报缺
+    for field in sorted(optional & got):
+        if not isinstance(envelope[field], bool):
+            problems.append(
+                f"包线可选字段 {field} 越型（须布尔 true/false，缺省 true＝声明幂等）："
+                f"{envelope[field]!r}")
     if not str(envelope.get("source_hyp") or "").strip():
         problems.append("source_hyp 为空（AGT-17：开工吃的包线须挂来源假设）")
     kappa = envelope.get("kappa_at_seal")

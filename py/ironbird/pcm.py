@@ -322,6 +322,12 @@ def gateway_selfchecks(plans: dict, plates: dict, tasks: list[dict],
         tampered[-1]["payload"]["verdict"] = "unknown"
         rec("闸可杀·账本篡改由链验检出",
             not gw.chain_verify(tampered) and gw.chain_verify(events))
+        # R-08（fv 一期）：「只篡 t」样本——prev/hash 全不动、只动行号 t；t 不入
+        # 哈希体，链验不查 t 就看不见（五本对齐：t＝行位，查了才同答案）。
+        tam_t = copy.deepcopy(events)
+        tam_t[-1]["t"] = 99
+        rec("闸可杀·只篡 t 也由链验检出（R-08 五本对齐）",
+            not gw.chain_verify(tam_t) and gw.chain_verify(events))
     else:
         rec("闸可杀·账本篡改由链验检出", False, "账本为空，无可篡改样本")
     # ONT-22 执行必入账（GRA-02 现算血缘）：search_keyword 三卡任务各一条，一条不多一条不少

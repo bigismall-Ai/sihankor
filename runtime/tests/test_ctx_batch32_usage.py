@@ -307,7 +307,10 @@ class UsageLedger(unittest.TestCase):
             session = Session(sdir, Artifacts(sdir / "artifacts"))
             st = fold(session)
             self.assertEqual(st["reasoning_effort"], "")
-            self.assertEqual(spend_total(session), 140)
+            # R-05 实付制（2026-11-15）：spend_total 只认实付（responded 输出＋
+            # external）；requested 的 input_tokens=100 是估算不入——旧钉死值 140
+            # （100估＋40实）随口径改判为 40。
+            self.assertEqual(spend_total(session), 40)
             # 重读旧账逐行可解析（账本未因新字段改形）。
             raw = (sdir / "ledger.ndjson").read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(raw), 3)

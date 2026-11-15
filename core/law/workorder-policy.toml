@@ -29,6 +29,13 @@ envelope_fields = [
   "sealed_hash",      # 封口哈希（wo.sealed_hash；冻结锚——跑批期重算对不上即作废，AGT-18）
 ]
 accept_cmd_fields = ["cmd", "provenance"]   # 每条验收命令恰两格：命令文本＋来源标记
+# 可选字段闭集（R-07 立法先行，fv 一期 2026-11-15）：封口快照可带的附加声明格——
+# 在则须合型，不在＝缺省 true（声明幂等）。pure=false（非幂等，重跑可能改世界）的
+# verdict 缓存机制**候办不建**（本批只立法字段，不建缓存）。
+envelope_fields_optional = [
+  "pure",             # 声明幂等：验收命令重跑同判（布尔；缺省 true）
+]
+envelope_optional_types = { pure = "bool" }  # 越型即拒（fail-closed）
 # 来源标记闭集（对齐银标制——标准答案可由 LLM 起草但须逐条标记出处，2026-11-07 用户裁定）：
 #   user＝用户亲给／compiled＝机械编译自法源／llm-proposed:human-confirmed＝LLM 起草、人已确认。
 provenance = ["user", "compiled", "llm-proposed:human-confirmed"]

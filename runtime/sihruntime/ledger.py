@@ -85,29 +85,46 @@ class Ledger:
         """锁内读盘上尾行 → `(prev, t)`（文件是共享真源，内存不算数）。
 
         - 空文件 → `(GENESIS, 0)`；
-        - 只剩半行（上次崩溃写了一半、行尾无换行）→ 跳过半行按前一完整行
-          续链——半行留在盘上不动，加载时照旧报坏（与旧版行为一致：append
-          不修账）；
+        - 尾行残缺（末字节不是换行——上次崩溃写到一半）→ LedgerError **拒写**
+          （fail-closed；fv 一期组二取「拒写」案，2026-11-15：撕裂行留在盘上
+          不动、加载面照旧报坏，append 不把坏账写更深——修前实录＝照写后重加载
+          即炸，账面更难救）；
         - 完整尾行解析不出 `t`/`hash` → LedgerError（账已坏，fail-closed
           不续写）。
-        读法用 os.pread（不动文本流的偏移 cookie；a+ 文本模式 tell/seek 的
-        cookie 不可靠）。
+        读法＝**窗口读**（R-02 残留的 O(n²) 收口，fv 一期）：os.pread 尾 4KB，
+        不够（窗内见不到上一行尾）再翻倍扩一档、读到文件头为止——单次 append
+        不再整本重读（10 万条账单次 append 实测从线性涨收成常量档）。
+        空文件／单行文件／行长超窗由 size==0 与扩窗循环全覆盖。
         """
         fd = fh.fileno()
         size = os.fstat(fd).st_size
         if not size:
             return GENESIS, 0
+        window = 4096
         data = b""
-        while len(data) < size:
-            chunk = os.pread(fd, size - len(data), len(data))
-            if not chunk:
+        start = size
+        while True:
+            start = max(0, size - window)
+            data = b""
+            off = start
+            while off < size:
+                chunk = os.pread(fd, size - off, off)
+                if not chunk:
+                    break
+                data += chunk
+                off += len(chunk)
+            if not data.endswith(b"\n"):
+                raise LedgerError(
+                    "尾行残缺（末行无换行收口——账被撕裂，fail-closed 拒写不续；"
+                    "盘上字节一字未动，修复后人审）")
+            # 末换行前再找上一个行尾：找得到＝末行内容完整在手；找不到且已读到
+            # 文件头＝单行文件；找不到还没到头＝行长超窗，扩一档再读。
+            last_nl = data.rfind(b"\n", 0, len(data) - 1)
+            if last_nl >= 0 or start == 0:
                 break
-            data += chunk
-        last_nl = data.rfind(b"\n")
-        if last_nl < 0:
-            return GENESIS, 0
-        prev_nl = data.rfind(b"\n", 0, last_nl)
-        line = data[prev_nl + 1:last_nl].decode("utf-8", errors="replace")
+            window *= 2
+        line = (data[last_nl + 1:len(data) - 1] if last_nl >= 0
+                else data[:len(data) - 1]).decode("utf-8", errors="replace")
         try:
             last = json.loads(line)
             return str(last["hash"]), int(last["t"]) + 1

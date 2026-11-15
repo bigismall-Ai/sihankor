@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import fcntl
 import os
 import shutil
 import subprocess
@@ -398,14 +399,15 @@ def _intent_usage(readings: dict) -> tuple[int, int, int]:
 
 
 def spend_total(session: Session) -> int:
-    """花费口径（AGT-14／CTX-10）：输入（装配面）＋输出（模型回）＋外部调用，
-    逐条相加，与 verify 同一本账。B3：外部调用（`external.called`）与模型调用同账。"""
+    """花费口径（AGT-14／CTX-10，**实付制**，R-05 2026-11-15）：输出（模型回）＋
+    外部调用，逐条相加，与 verify 同一本账。B3：外部调用（`external.called`）与
+    模型调用同账。`model.requested` 的 input_tokens 是装配面**估算**（含全部
+    历史、逐轮相加＝滚雪球）——不入本数（2026-11-15 预算裁定「一本账：实付制，
+    估算只预警不判死」；估算读数在 gateway._estimated_tokens，只预警不判死）。"""
     total = 0
     for ev in session.ledger.events:
         p = ev["payload"]
-        if ev["type"] == "model.requested":
-            total += int(p.get("input_tokens", 0))
-        elif ev["type"] == "model.responded":
+        if ev["type"] == "model.responded":
             total += int(p.get("output_tokens", p.get("tokens", 0)))
         elif ev["type"] == "external.called":
             total += int(p.get("tokens", 0))
@@ -610,7 +612,11 @@ def judged_batches(session: Session) -> list[list[dict]]:
 
 
 def _fail_batch_count(session: Session) -> int:
-    """账上「判卷出过 fail」的批次数（连续 fail 次数——重试耗尽判据）。"""
+    """账上「判卷出过 fail」的批次数（累计含 fail 批数——重试耗尽判据）。
+
+    不变量：pass 即收工 ⇒ 累计＝连续（全 pass 批即 task.completed 闭卷、账不再
+    续写，fail 批只可能聚在尾段——两口径同值；R-03 文案改口如实：判据按**累计**
+    数，unknown 批不含 fail、不入两数，退人续跑拉开差时也按累计算）。"""
     return sum(1 for batch in judged_batches(session)
                if any(str(row.get("verdict") or "") == "fail" for row in batch))
 
@@ -826,30 +832,59 @@ class Engine:
         row = self.ctx_profiles.get(name) if name else None
         return dict(row.get("shares") or {}) if row else {}
 
-    # ---- 铭牌锁表（批 23，E-FINAL V2）----
+    # ---- 铭牌锁表（批 23，E-FINAL V2；R-06 三修 fv 一期）----
     def _ensure_lock(self, epoch: str) -> None:
         """把本纪元铭牌表写进锁表（只追加、不覆盖、入 git）。
 
         自证式：`sha16(canon(lock[epoch])) == epoch`（exec@2 形）；对照纪元另用
         `sha16(canon({plate_sha,id,roster_sha}))`。已存在的纪元一字不改。
+
+        R-06 三修（fv 一期，2026-11-15，红队 R-06 锁表三病）：
+        ① 锁表文件本体 flock 包住**读-改-写**（tmp+replace 原子换名与 flock 各管
+           一头：flock 防并发丢纪元，replace 防半写。锁的是打开时的 inode；若持锁
+           期间路径已被换名（他进程 replace），fstat 对不上路径 stat 就重开重试
+           ——锁位漂移自愈，最多 8 轮）；
+        ② 坏 JSON 改 raise（fail-closed：锁表是执法对照面，坏账静默重开＝把对照
+           名单洗掉，修前实录＝预置纪元被无声抹除）；
+        ③ tmp 名加 pid（并发各写各的 tmp，不互踩半成品）。
         """
         table = plate_table()
-        doc: dict = {}
-        if self.plates_lock.is_file():
-            try:
-                doc = json.loads(self.plates_lock.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                doc = {}
-            if not isinstance(doc, dict):
-                doc = {}
-        if epoch in doc and isinstance(doc[epoch], dict):
-            return
-        doc[epoch] = table
-        self.plates_lock.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.plates_lock.with_suffix(self.plates_lock.suffix + ".tmp")
-        tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=False) + "\n",
-                       encoding="utf-8")
-        tmp.replace(self.plates_lock)
+        lock = self.plates_lock
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(8):
+            with lock.open("a+", encoding="utf-8") as fh:
+                fcntl.flock(fh, fcntl.LOCK_EX)
+                try:
+                    # 锁位稳定判据：fd 的 inode ＝ 路径现指的 inode（持锁期间
+                    # 没人 replace 过）；漂了＝这份锁护的是旧 inode，重开再试。
+                    if os.fstat(fh.fileno()).st_ino != os.stat(lock).st_ino:
+                        continue
+                    fh.seek(0)
+                    raw = fh.read()
+                    doc: dict = {}
+                    if raw.strip():
+                        try:
+                            doc = json.loads(raw)
+                        except json.JSONDecodeError as exc:
+                            raise EngineError(
+                                "铭牌锁表坏 JSON（fail-closed，不静默重开）："
+                                f"{lock}：{exc}") from exc
+                        if not isinstance(doc, dict):
+                            raise EngineError(
+                                f"铭牌锁表不是表（fail-closed）：{lock}")
+                    if epoch in doc and isinstance(doc[epoch], dict):
+                        return
+                    doc[epoch] = table
+                    tmp = lock.with_name(lock.name + f".tmp.{os.getpid()}")
+                    tmp.write_text(
+                        json.dumps(doc, ensure_ascii=False, indent=2,
+                                   sort_keys=False) + "\n",
+                        encoding="utf-8")
+                    tmp.replace(lock)
+                    return
+                finally:
+                    fcntl.flock(fh, fcntl.LOCK_UN)
+        raise EngineError(f"铭牌锁表锁位不稳（重开 8 轮仍漂移）：{lock}")
 
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
@@ -2298,7 +2333,7 @@ class Engine:
             return False
         if outcome == "retry":
             # AGT-07 已耗尽：打回没有下一轮可去——终局 task.failed，reason 照
-            # 「验收不过 ×N（命令逐条）」口径点名红命令（判卷行从账本现读——
+            # 「验收不过：第 N 批含 fail；本轮挂 M 条…」口径点名红命令（R-04 双数；判卷行从账本现读——
             # _judge_and_finish 的现算表不回传调用方，账本才是事实源）。
             batches = judged_batches(s)
             fail_rows = [row for row in (batches[-1] if batches else [])
@@ -3545,11 +3580,12 @@ class Engine:
         打回重试机关批（2026-11-13）：**fail 不再当场判死**——
           ① verdict=unknown（命令跑不了）→ 退人：发 ask_user 问「验收命令无法
              执行：…，人工检查后继续或终止」；unknown 不计重试次数、不进重试循环；
-          ② verdict=fail 且连续 fail 次数 ≤ 上限 → **打回**：构造【验收打回】
+          ② verdict=fail 且累计含 fail 批数 ≤ 上限 → **打回**：构造【验收打回】
              notice 注入下一轮（builder 继续 build 步循环，不重走 plan 步、
              工单不重封）；上限从计划档现读（0＝关＝现行行为逐字节不变）；
-          ③ 连续 fail 次数 ＞ 上限 → 终局 task.failed，reason「验收不过 ×N
-             （命令逐条）」；账上保留全部 N 组 batch.judged（重放可见全程）。
+          ③ 累计含 fail 批数 ＞ 上限 → 终局 task.failed，reason「验收不过：第 N 批
+             含 fail；本轮挂 M 条…」（R-04 双数标单位）；账上保留全部 N 组
+             batch.judged（重放可见全程）。
 
         返回值＝出口信号：`"finish"`（终局）／`"retry"`（打回，继续本步）／
         `"ask_user"`（退人，等操作员）。"""
@@ -3651,7 +3687,7 @@ class Engine:
                 # ① 还有额度 → 打回：通知注入下一轮，builder 继续本步。
                 return "retry"
             if limit > 0:
-                # ③ 额度耗尽 → 终局（reason 写明「验收不过 ×N（命令逐条）」）。
+                # ③ 额度耗尽 → 终局（reason 双数标单位，R-04）。
                 self._finish(s, st, fail_reason=self._exhausted_reason(
                     s, fail_n, fail_rows))
                 return "finish"
@@ -3696,10 +3732,13 @@ class Engine:
 
     def _exhausted_reason(self, s: Session, fail_n: int,
                           fail_rows: list[dict]) -> str:
-        """重试耗尽的终局 reason：「验收不过 ×N（命令逐条）」——命令逐条点名。"""
+        """重试耗尽的终局 reason（R-04 双数标单位）：「验收不过：第 {fail_n} 批
+        含 fail；本轮挂 {len(items)} 条：…」——两个数各标单位（批＝账上含 fail
+        的判卷批数、条＝本批挂掉的命令条数），都可从账面重算（考题见
+        test_fv_phase1：_fail_batch_count 与末批 fail 行数）。"""
         items = self._red_items(s, fail_rows)
-        return (f"验收不过 ×{fail_n}（命令逐条）：" + "；".join(items)) if items \
-            else f"验收不过 ×{fail_n}（命令逐条）"
+        head = f"验收不过：第 {fail_n} 批含 fail；本轮挂 {len(items)} 条"
+        return head + "：" + "；".join(items) if items else head
 
     def _ask_human_for_unknown(self, s: Session, st: dict, agent: dict | None,
                                step: dict | None,
@@ -3738,7 +3777,7 @@ class Engine:
 
         触发条件（全满足才投）：
           ① 账上最后一批判卷含 fail（打回待处理）；
-          ② 重试额度未耗尽（连续 fail 次数 ≤ 上限；上限 0＝关，本件不投）；
+          ② 重试额度未耗尽（累计含 fail 批数 ≤ 上限；上限 0＝关，本件不投）；
           ③ 本步能力面持有 present＋task_done（能交卷的才谈得上重交）；
           ④ 这一批打回还没投过——最后一批判卷之后没有带 `retry_kick` 标记的
              `model.requested`（每批打回恰投一次，照 wrapup_nudge 先例）。
@@ -3770,7 +3809,7 @@ class Engine:
                     and ev["payload"].get(RETRY_KICK_MARK):
                 return None
         # ---- 四件正文 ----
-        lines = [f"【验收打回】第 {fail_n} 次验收不过（连续 fail {fail_n} 次，"
+        lines = [f"【验收打回】第 {fail_n} 次验收不过（累计含 fail 批数 {fail_n}，"
                  f"上限 {limit}），打回重做——剩余可重试 {limit - fail_n} 次。"]
         lines.append("失败命令与退出码：")
         bodies: list[str] = []
@@ -3841,10 +3880,15 @@ class Engine:
         非 0＝fail、命令跑不了／超时＝unknown（诚实记，环境错≠题没做对——bench-law
         语义，施工类批 law/construction-class 2026-11-15 定死）。
 
-        运行环境＝跑批进程环境（``inherit_env=True``：SIH_MODELS_ROOT/PATH 照实
-        继承——验证管线要吃模型根；与 bench judge 的 env 口径同源）。devices.shell
-        的模型面 SIH_* 清洗（防钥匙漏进输出）只对模型发起的 shell 调用生效；本面
-        的命令来自**封口包线**（AGT-17 认准后冻结），不是模型在判卷时现编的。
+        运行环境＝**白名单继承**（C-2 钥匙清洗，fv 一期 2026-11-15：
+        ``inherit_env=True`` 走 devices._accept_env——PATH/HOME/TMPDIR/LANG/LC_*
+        ＋语言工具链定位变量照实继承；SIH_*（含 SIH_MODELS_ROOT）／*_KEY／
+        *_TOKEN 一律不入子进程。修前是整份环境照抄，注入的假 SIH_API_KEY 实测
+        在验收子进程 env 里在场——命令输出全程入账入证据库，钥匙进了 env 就能
+        被一条 `env` 命令抄进账。验收命令要吃模型根的，在命令里自带
+        （``env SIH_MODELS_ROOT=… …``））。devices.shell 的模型面 SIH_* 清洗
+        （防钥匙漏进输出）只对模型发起的 shell 调用生效；本面的命令来自**封口
+        包线**（AGT-17 认准后冻结），不是模型在判卷时现编的。
 
         验收环境批（自举工单①重跑 2026-11-15 实证两断链的接线面）：``clamp_high=
         timeout_s``——验收钳顶＝请求值，900s 法定窗口落地（此前被批 44 [1,300]
@@ -3865,8 +3909,8 @@ class Engine:
         """收口：task_done 等式＋工单心跳＋门＋预算，全过才 completed。
 
         `fail_reason`（打回重试机关批）：工单会话判卷不过时的 reason 覆盖——
-        重试耗尽走「验收不过 ×N（命令逐条）」；不覆盖＝照旧 AGT-19 原句
-        （0＝关时逐字节不变）。
+        重试耗尽走「验收不过：第 N 批含 fail；本轮挂 M 条…」（R-04 双数标单位）；
+        不覆盖＝照旧 AGT-19 原句（0＝关时逐字节不变）。
         """
         if st["done"]:
             return

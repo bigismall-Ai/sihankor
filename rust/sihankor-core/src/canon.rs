@@ -103,6 +103,10 @@ pub fn py_json_str(s: &str) -> String {
 /// 最短往返十进制；整值补 `.0`（Rust `{}` 给 "1000"、Python 给 "1000.0"）。
 /// 复刻域＝1e-4 ≤ |x| < 1e16 或 x==0——域外 Python 走指数记法（`1e+16`／`1e-05`），
 /// 本内核不复刻指数域，域外报错不猜（RUL rust-core-v0 §三）。
+///
+/// 域外**维持报错**（R-10 fv 一期 2026-11-15 钉死）：独立蓝队判「报错是
+/// fail-closed 正确选择」——渲染域外去猜 Python 指数记法＝引入未对表的猜测面。
+/// 「要不要照 Python 渲染指数域」列候裁不实现（用户裁定面，非本批辖）。
 pub fn py_float_repr(f: f64) -> CoreResult<String> {
     if f.is_nan() {
         return Ok("NaN".to_string());

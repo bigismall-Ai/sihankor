@@ -4204,18 +4204,51 @@ def risk_hits(tool: str, args: dict) -> list[str]:
     return [rule for rule, pattern in DANGEROUS_RULES if pattern.search(cmd)]
 
 
-def _clean_env() -> dict[str, str]:
-    """给子进程的环境：清掉 SIH_* 与 *_KEY／*_TOKEN。
+def _env_is_secret(name: str) -> bool:
+    """钥匙名形判据（**共享常量**，C-2 2026-11-15）：`_clean_env` 与验收面
+    白名单（`_accept_env`）共用这一份——别抄两份，抄了必漂。
 
-    运行时自己的钥匙（供应商 key 等）一律是 SIH_API_KEY 这类名字；别的工具也可能
-    把钥匙放在 `FOO_KEY`／`FOO_TOKEN`。子进程能 `env` 出整份环境，所以这不是
-    「少给一个变量」的洁癖，是把钥匙挡在输出之外。
+    运行时自己的钥匙（供应商 key 等）一律是 SIH_API_KEY 这类名字（SIH_ 前缀）；
+    别家工具也可能把钥匙放在 `FOO_KEY`／`FOO_TOKEN`。子进程能 `env` 出整份
+    环境，所以这不是「少给一个变量」的洁癖，是把钥匙挡在输出之外。
     """
+    return (name.startswith("SIH_")
+            or name.endswith("_KEY") or name.endswith("_TOKEN"))
+
+
+def _clean_env() -> dict[str, str]:
+    """给子进程的环境：清掉 SIH_* 与 *_KEY／*_TOKEN（判据＝`_env_is_secret`）。"""
+    return {key: value for key, value in os.environ.items()
+            if not _env_is_secret(key)}
+
+
+#: 验收面白名单（C-2 钥匙清洗，fv 一期 2026-11-15）：验收命令虽是封口包线
+#: （AGT-17 认准后冻结）冻结的，但「继承整份跑批环境」把跑批进程的钥匙也一并
+#: 带给子进程——命令输出（stdout/stderr）全程入账入证据库，钥匙一旦进了 env，
+#: `env`／`printenv` 一条命令就能把它抄进账（修前实录：注入的假 SIH_API_KEY
+#: 与 OPENAI_API_KEY 在验收子进程 env 里双双在场）。白名单＝PATH/HOME/TMPDIR/
+#: LANG/LC_*＋语言工具链定位变量；名单外一律不继承，再叠一层 `_env_is_secret`
+#: 词典兜底（日后白名单扩员也不许把钥匙形带进来）。注意：SIH_* 全族不入白名单
+#: （含 SIH_MODELS_ROOT）——验收命令要吃模型根的在命令里自带（`env
+#: SIH_MODELS_ROOT=… …`），路径值不是钥匙但也不走继承面。
+_ACCEPT_ENV_NAMES = frozenset({
+    "PATH", "HOME", "TMPDIR", "LANG",
+    "PYTHONPATH", "PYENV_ROOT", "PYENV_VERSION", "VIRTUAL_ENV", "CONDA_PREFIX",
+    "RUSTUP_HOME", "CARGO_HOME", "CARGO_TARGET_DIR",
+    "GOPATH", "GOROOT", "GOBIN", "JAVA_HOME", "NODE_PATH", "NVM_DIR",
+    "RBENV_ROOT",
+})
+_ACCEPT_ENV_PREFIXES = ("LC_",)
+
+
+def _accept_env() -> dict[str, str]:
+    """验收面（``inherit_env=True``）子进程环境：白名单继承＋钥匙词典兜底（C-2）。"""
     out: dict[str, str] = {}
     for key, value in os.environ.items():
-        if key.startswith("SIH_"):
+        if key not in _ACCEPT_ENV_NAMES \
+                and not key.startswith(_ACCEPT_ENV_PREFIXES):
             continue
-        if key.endswith("_KEY") or key.endswith("_TOKEN"):
+        if _env_is_secret(key):
             continue
         out[key] = value
     return out
@@ -4268,10 +4301,12 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     task_done 两种都认。
 
     施工类批（law/construction-class，2026-11-15）：``inherit_env=True`` 给子进程
-    整份跑批进程环境（SIH_*／PATH 照实继承）——只由**引擎验收执行面**
-    （engine._run_accept_cmd）使用：命令来自封口包线（AGT-17 认准后冻结），
-    不是模型在判卷时现编的；模型发起的 shell 调用（缺省 False）照旧走
-    ``_clean_env``（钥匙不漏进子进程输出）。铭牌两格（effect/risk）不动，纪元不变。
+    **白名单环境**（C-2 钥匙清洗，fv 一期：PATH/HOME/TMPDIR/LANG/LC_*＋语言工具链
+    定位变量；SIH_*／*_KEY／*_TOKEN 一律不入——判据与 ``_clean_env`` 同一份共享
+    常量）——只由**引擎验收执行面**（engine._run_accept_cmd）使用：命令来自封口
+    包线（AGT-17 认准后冻结），不是模型在判卷时现编的；模型发起的 shell 调用
+    （缺省 False）照旧走 ``_clean_env``（钥匙不漏进子进程输出）。铭牌两格
+    （effect/risk）不动，纪元不变。
 
     验收环境批（自举工单①重跑 2026-11-15 实证两断链）：①验收面 spawn 改 `-c`
     ——`-lc` 的 `-l` 重读 /etc/profile 把继承 PATH 洗成系统默认（pyenv python3
@@ -4314,7 +4349,7 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     proc = subprocess.Popen(["/bin/sh", "-c" if inherit_env else "-lc", cmd], cwd=workdir,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE,
-                            env=dict(os.environ) if inherit_env else _clean_env(),
+                            env=_accept_env() if inherit_env else _clean_env(),
                             start_new_session=True)
     timed_out = False
     killed_after: float | None = None

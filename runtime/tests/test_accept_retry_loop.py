@@ -13,7 +13,7 @@ unknown 退人。** 病根＝AGT-19 收工判定源＝包线内验收命令，�
      落位工单钉死路径」一句（复用 `_envelope_notice` 同锚）④剩余重试次数。
   ② 有界：上限住**数据件** runtime/agents/plan.toml 的 `[plan.recreate_loop]`
      `accept_retry_max`（0＝关——现行 fail 即终局行为逐字节不变；加载即验非负整数）。
-  ③ 耗尽终局：连续 fail 次数＞上限 → task.failed，reason 写明「验收不过 ×N
+  ③ 耗尽终局：累计含 fail 批数＞上限 → task.failed，reason 写明「验收不过：第 N 批
      （命令逐条）」，账上保留全部 N 组 batch.judged（重放可见全程）。
   ④ unknown → 退人：verdict=unknown（命令跑不了类）**不进重试循环**——发 ask_user
      问「验收命令无法执行：…，人工检查后继续或终止」；unknown 不计重试次数。
@@ -422,7 +422,7 @@ class KickNoticeShape(_Base):
 # 考题三：上限耗尽→终局
 # ---------------------------------------------------------------------------
 class RetryExhausted(_Base):
-    """③ 连续 fail 次数＞上限 → task.failed，reason 带 ×N，账上保留全部判卷组。"""
+    """③ 累计含 fail 批数＞上限 → task.failed，reason 双数标单位，账上保留全部判卷组。"""
 
     provider = _StubbornBuilder
 
@@ -442,7 +442,7 @@ class RetryExhausted(_Base):
                   if e["type"] == "task.failed"]
         self.assertTrue(failed)
         reason = str(failed[-1]["reason"])
-        self.assertIn("验收不过 ×3", reason)
+        self.assertIn("验收不过：第 3 批含 fail；本轮挂 1 条", reason)
         # 「命令逐条」：失败命令逐条点名。
         self.assertIn("grep -q GOOD out.txt", reason)
         self.assertIn("退出码", reason)
