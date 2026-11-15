@@ -79,6 +79,13 @@ FETCH_MAX_REDIRECTS = 3
 FETCH_MAX_BYTES = 2 * 1024 * 1024
 FETCH_USER_AGENT = "sihankor-webfetch/1.0"
 
+#: run_tests 子进程钳（盖章批姊妹修 2026-11-15）：180→300。此前 180 从未触顶
+# （pytest 形被金标毒化秒死、unittest 形 0 例），布局修复后全套真跑 250s 实测
+# （cageq3 验收员 run_tests 三连超时即旧钳）——钳随真跑量级走。铭牌表必须纯
+# 字面量（handbook 渲染器 ast.literal_eval 契约），timeout 字段写字面量 300；
+# 与本常量的同值由 test_final_close 的钉子盯住（防两本账漂移）。
+RUN_TESTS_TIMEOUT_S = 300
+
 PLATES: dict[str, dict] = {
     "read_file": {
         "sig": "(path, start?, end?) → Text",
@@ -177,7 +184,7 @@ PLATES: dict[str, dict] = {
         "sig": "nil → 测试结果",
         "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账；"
                 "失败时附带失败堆栈涉及的源文件 `stack_files`（相对工作目录，CTX-18 取数口径）。",
-        "effect": True, "risk": "auto", "timeout": 180,
+        "effect": True, "risk": "auto", "timeout": 300,
     },
     "preflight": {
         "sig": "nil → 预检结果",
@@ -1261,11 +1268,11 @@ def run_tests(root: Path, *, no_cache: bool = False,
                         [test_py, "-m", "unittest", "discover", "-s", str(d),
                          "-p", TEST_PATTERN],
                         cwd=root, capture_output=True, text=True,
-                        timeout=180, env=env)
+                        timeout=RUN_TESTS_TIMEOUT_S, env=env)
                     for d in test_dirs]
         else:
             runs = [subprocess.run(cmd, cwd=root, capture_output=True, text=True,
-                                   timeout=180, env=env)]
+                                   timeout=RUN_TESTS_TIMEOUT_S, env=env)]
             # 空收集自愈（pytest 无测试＝退出码 5）：发现面把套件收窄没了就退回
             # 根收集——真实测试住在发现面之外（非 tests 命名目录）时不漏跑。
             if test_dirs and runs[0].returncode == 5:
@@ -1273,7 +1280,7 @@ def run_tests(root: Path, *, no_cache: bool = False,
                             [test_py, "-m", "pytest", "-q"]
                             + (["-p", "no:cacheprovider"] if no_cache else []),
                             cwd=root, capture_output=True, text=True,
-                            timeout=180, env=env)]
+                            timeout=RUN_TESTS_TIMEOUT_S, env=env)]
     finally:
         if pycache_tmp:
             shutil.rmtree(pycache_tmp, ignore_errors=True)

@@ -2180,6 +2180,12 @@ class Engine:
                         continue        # 打回：builder 继续本步（照单调用同款）
                     return
                 if batch["stop"] == "auto_finish":
+                    close = self._mechanical_close_at_final(
+                        s, st, agent, step, turn, gw)
+                    if close == "retry":
+                        continue
+                    if close is not None:
+                        return
                     self._on_final(s, st, step, agent, batch["response"],
                                    history, gw)
                     return
@@ -2188,6 +2194,11 @@ class Engine:
             # 批 7：writer 交卷前过 CTX-18／19 闸；拒收则下一轮带差集重试。
             if self._reject_final(s, step, agent, turn, response):
                 continue
+            close = self._mechanical_close_at_final(s, st, agent, step, turn, gw)
+            if close == "retry":
+                continue
+            if close is not None:
+                return
             self._on_final(s, st, step, agent, response, history, gw)
             return
         # 轮数用尽：批 7 的拒收若已发生且仍未覆盖／未声明，按 CTX-18 收口，
@@ -2223,61 +2234,63 @@ class Engine:
 
     # ---- 轮尽自动交卷（自举二批 law/selfhost-bridge，2026-11-15）----
 
-    def _auto_deliver_at_exhaustion(self, s: Session, st: dict, agent: dict,
-                                    step: dict, turn: int, gw) -> bool:
-        """AGT-07 轮尽点的机械兜底（只对交付型步被调——调用方已判 `_delivery_step`）。
+    def _mechanical_deliver_and_judge(self, s: Session, st: dict, agent: dict,
+                                      step: dict, turn: int, gw,
+                                      note: str) -> str | None:
+        """机械交付核心（轮尽自动交卷与收口自动交卷共用）：查会话工作树实改→
+        机械 present（targets＝实改集合，auto=true）→机械 task_done→照常进验收
+        （render 盖章＋包线命令，验收窗按类别）。
 
-        判据与动作（施工图定死）：
-          ① 查会话工作树相对 base_commit 的实际改动（devices._actual_changes——
-             与 present 对账同一读法：git diff --name-status＋未跟踪新件，天然
-             同源，多报少报的 present 对账闸不可能被自动面触发）；
-          ② 有改动且本 attempt 尚无一次 present 声明 → 引擎机械执行 present
-             （targets＝实际改动集合，kind 照 git 实况派生：A→created／
-             M→modified／D→deleted）＋task_done（summary 写明机械兜底与改动
-             清单）；两条 tool.invoked 带 `auto=true` 开放键标记（不新增事件
-             型）——「模型亲手调用」与「引擎代执行」账上分得开；
-          ③ 照常进验收步：_judge_and_finish 真跑包线内 accept_cmds（900s 钳），
-             pass→completed／fail→task.failed（诚实判，无重试——AGT-07 已耗尽，
-             打回重试语义不动：打回只在轮数未尽时发生，本支不再产生新 attempt）；
-          ④ 零改动／无 git 起点／机械调用被网关拒（预算 AGT-06 等）→ 不接手，
-             返回 False 由调用方照旧落 AGT-07 空卷 task.failed（空卷不冒充交付）。
-
-        边界（施工图定死）：只对交付工牌生效（writer 提案面照旧走 no_proposal
-        逻辑）；模型自己 present 过的不重复（本 attempt 已有 present 声明则跳过
-        机械 present，只补 task_done 收尾）；打回重试语义不变（轮尽自动交卷只在
-        耗尽点发生一次）。
-
-        返回 True＝终局已落账（completed／task.failed／unknown 退人），False＝
-        不接手（照旧 AGT-07 判死）。
-        """
+        返回 outcome（"finish"／"retry"／"ask_user"——终局或打回已落账）；
+        None＝不接手（无 git 起点／读不出实改／零改动空卷／机械调用被拒——
+        空卷不冒充交付，调用方自行决定照旧语义）。"""
         base = devices._session_base(s.work, s.ledger)
         if not base:
-            return False                  # 无 git 起点（目录源会话）：照旧判死
+            return None
         try:
             changes = devices._actual_changes(s.work, base)
-        except Exception:  # noqa: BLE001 — git 读不出＝判不了，照旧判死不冒充
-            return False
+        except Exception:  # noqa: BLE001 — git 读不出＝判不了，照旧不冒充
+            return None
         if not changes:
-            return False                  # 空卷：不冒充交付，照旧 task.failed
+            return None
         if not self._presented_in_attempt(s, agent["id"], step["id"]):
             files = [{"path": rel, "kind": kind}
                      for rel, kind in sorted(changes.items())]
             result = self._mechanical_invoke(
                 gw, agent, step, turn, "present",
-                {"files": files, "note": "轮尽自动交卷（机械兜底）"})
+                {"files": files, "note": note})
             if result is None or result.get("rejected"):
-                return False              # 机械 present 被拒＝没声明成，照旧判死
-        lines = ["轮尽自动交卷（机械兜底）：改动清单如下"]
+                return None
+        lines = [f"{note}：改动清单如下"]
         for rel, kind in sorted(changes.items()):
             lines.append(f"- {rel}（{kind}）")
         result = self._mechanical_invoke(
             gw, agent, step, turn, "task_done", {"summary": "\n".join(lines)})
         if result is None or not result.get("accepted"):
-            return False                  # 收尾闸没过（产物缺／件漂）：照旧判死
+            return None
         st["task_done"] = result
-        outcome = self._judge_and_finish(
+        return self._judge_and_finish(
             s, st, agent, step,
             accept_timeout_s=self._accept_window(st))
+
+    def _auto_deliver_at_exhaustion(self, s: Session, st: dict, agent: dict,
+                                    step: dict, turn: int, gw) -> bool:
+        """AGT-07 轮尽点的机械兜底（只对交付型步被调——调用方已判 `_delivery_step`）。
+
+        判据与动作（施工图定死，实现体在 `_mechanical_deliver_and_judge` 共用核心）：
+          ① 查会话工作树相对 base_commit 的实际改动（与 present 对账同一读法）；
+          ② 有改动 → 机械 present（targets＝实改集合）＋task_done，两条
+             tool.invoked 带 `auto=true`；
+          ③ 照常进验收：pass→completed／fail→task.failed（AGT-07 已耗尽无重试）；
+          ④ 零改动／无 git 起点／机械调用被拒 → 不接手（空卷不冒充交付）。
+
+        返回 True＝终局已落账；False＝不接手（照旧 AGT-07 判死）。
+        """
+        outcome = self._mechanical_deliver_and_judge(
+            s, st, agent, step, turn, gw,
+            note="轮尽自动交卷（机械兜底）")
+        if outcome is None:
+            return False
         if outcome == "retry":
             # AGT-07 已耗尽：打回没有下一轮可去——终局 task.failed，reason 照
             # 「验收不过 ×N（命令逐条）」口径点名红命令（判卷行从账本现读——
@@ -2296,6 +2309,36 @@ class Engine:
         # "finish"＝_finish 已落 completed／task.failed；"ask_user"＝unknown
         # 退人（操作员环既有面）——两条路终局都已落账。
         return True
+
+    def _mechanical_close_at_final(self, s: Session, st: dict, agent: dict,
+                                   step: dict, turn: int, gw) -> str | None:
+        """收口自动交卷（cageq3 实证姊妹批，2026-11-15）：交付型步模型用 final
+        结束本步却始终不 task_done——build 步照常翻页进 verify，verify 跑完
+        _finish 撞 MOD-06 交付等式判死整单（Q 席 27 轮「说完了」零声明；MiniMax
+        三局是轮尽空转，Q 席是自愿收口漏声明——同病不同触发点）。
+
+        接手条件（全满足）：工单会话∧交付工牌（present＋task_done 在工牌）∧
+        本 attempt 尚无成功 task_done∧树有实改。接手＝共用核心机械 present＋
+        task_done（auto=true）→照常验收（render 盖章＋包线命令）：
+          - verdict pass → completed；
+          - fail/retry → outcome 原样回调用方（retry＝builder 还有轮数，照打回
+            语义继续本步迭代——与亲手 task_done 的打回完全同形）；
+          - ask_user → unknown 退人既有面。
+        不接手（返回 None）＝无实改（空卷不冒充交付，照旧 _on_final→verify→
+        MOD-06 诚实判死）／writer 提案面／已收尾过。
+
+        返回 None＝调用方照旧 _on_final；否则返回 outcome（调用方 retry→
+        continue，其余→return）。"""
+        if not st.get("workorder_sealed"):
+            return None
+        tools = set(agent.get("tools") or [])
+        if not {"present", "task_done"} <= tools:
+            return None
+        if st.get("task_done"):
+            return None
+        return self._mechanical_deliver_and_judge(
+            s, st, agent, step, turn, gw,
+            note="收口自动交卷（机械兜底）")
 
     def _mechanical_invoke(self, gw, agent: dict, step: dict, turn: int,
                            tool: str, args: dict) -> dict | None:
