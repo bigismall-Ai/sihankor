@@ -31,7 +31,7 @@ class ToolArgsTruncationRetry(unittest.TestCase):
     def test_truncated_then_ok(self):
         seen = []
 
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             seen.append(payload)
             if len(seen) == 1:
                 return _reply('{"path": "out.txt", "content": "abc')
@@ -55,7 +55,7 @@ class ToolArgsTruncationRetry(unittest.TestCase):
     def test_truncated_twice_raises(self):
         calls = {"n": 0}
 
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             calls["n"] += 1
             return _reply('{"path": "out.txt", "content": "abc')
 

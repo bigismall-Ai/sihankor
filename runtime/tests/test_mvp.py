@@ -342,7 +342,7 @@ class ProviderPort(unittest.TestCase):
     def test_tool_call_mapping(self):
         seen = {}
 
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             seen.update({"url": url, "headers": headers, "payload": payload})
             return {
                 "choices": [{"message": {"tool_calls": [{
@@ -364,7 +364,7 @@ class ProviderPort(unittest.TestCase):
         self.assertEqual(resp["usage"]["tokens"], 42)
 
     def test_final_mapping(self):
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             return {"choices": [{"message": {"content": "done"}}],
                     "usage": {"total_tokens": 10}}
 
@@ -377,7 +377,7 @@ class ProviderPort(unittest.TestCase):
     def test_empty_tools_omitted(self):
         seen = {}
 
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             seen.update(payload)
             return {"choices": [{"message": {"content": "ok"}}]}
 

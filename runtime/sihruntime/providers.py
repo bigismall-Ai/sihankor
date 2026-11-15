@@ -1068,11 +1068,15 @@ class OpenAICompatible:
     name = "openai-compatible@1"
 
     def __init__(self, base_url: str, api_key: str, model: str, transport=None,
-                 session: str = "sih"):
+                 session: str = "sih", timeout: int = 120):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.session = session
+        # 盖章批随修（2026-11-15）：请求时限进工位卡（providers.toml timeout_s）——
+        # 缺省 120s 旧行为不变；重思考工位（Q 席本地 vLLM）单回合可远超 120s，
+        # 超时＝AGT-05 判死（cageq3 实证：第 19 轮 timed out 整局报废）。
+        self.timeout = int(timeout) if int(timeout) > 0 else 120
         self.transport = transport or _http_json
         # 批 2a 契约面：complete() 每次都会重设这三项（供 engine 落账／复核）。
         self.last_body = ""            # 最后一轮真正发出去的 HTTP body（规范 JSON 字符串）
@@ -1105,6 +1109,7 @@ class OpenAICompatible:
                     "x-opencode-session": request.get("session") or self.session,
                 },
                 built["payload"],
+                timeout=self.timeout,
             )
             try:
                 message = raw["choices"][0]["message"]

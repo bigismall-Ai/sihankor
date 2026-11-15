@@ -53,6 +53,39 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(prov.base_url, "http://10.0.2.6:8220/v1")
         self.assertEqual(prov.api_key, "")   # 本地不验钥匙
 
+    def test_card_timeout_s_wires_to_transport(self):
+        """盖章批随修（2026-11-15）：工位卡 timeout_s 进传输层——Q 席 900s
+        （重思考单回合超 120s 全局缺省即 AGT-05 判死，cageq3 实证）；不声明
+        timeout_s 的卡照旧 120s（旧行为逐字节不变）。"""
+        from sihruntime.providers import OpenAICompatible
+
+        eng = Engine(Path(self.tmp.name),
+                     agents_path=RUNTIME / "agents" / "agents.go.toml",
+                     provider_override="local-qwen")
+        prov = eng._provider({"provider": "opencode-go", "model": "whatever"})
+        self.assertEqual(prov.timeout, 900)
+
+        captured = {}
+
+        MIN_RESPONSE = {"choices": [{"message": {"role": "assistant",
+                                                 "content": "ok"}}],
+                        "usage": {"completion_tokens": 1, "total_tokens": 1}}
+
+        def fake_transport(url, headers, payload, timeout=120):
+            captured["timeout"] = timeout
+            return MIN_RESPONSE
+
+        direct = OpenAICompatible("http://x/v1", "", "m", transport=fake_transport,
+                                  timeout=900)
+        direct.complete({"task": "t", "history": [], "charter": "c",
+                         "tools": [], "agent": "builder", "turn": 0, "step": "s"})
+        self.assertEqual(captured["timeout"], 900)
+
+        legacy = OpenAICompatible("http://x/v1", "", "m", transport=fake_transport)
+        legacy.complete({"task": "t", "history": [], "charter": "c",
+                         "tools": [], "agent": "builder", "turn": 0, "step": "s"})
+        self.assertEqual(captured["timeout"], 120)
+
     def test_unknown_name_still_falls_back_to_env_path(self):
         eng = Engine(Path(self.tmp.name),
                      agents_path=RUNTIME / "agents" / "agents.go.toml",

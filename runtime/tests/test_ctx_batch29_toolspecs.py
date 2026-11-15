@@ -394,7 +394,7 @@ class RenderCustomToolCall(unittest.TestCase):
     def test_openai_adapter_parses_custom_tool_call(self):
         captured: dict = {}
 
-        def transport(url, headers, payload):
+        def transport(url, headers, payload, timeout=120):
             captured.update(payload)
             return {
                 "choices": [{"message": {

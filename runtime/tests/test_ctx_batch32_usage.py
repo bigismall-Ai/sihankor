@@ -256,7 +256,7 @@ class UsageLedger(unittest.TestCase):
                        agents, tmp)
 
     def _call(self, usage: dict) -> dict:
-        def transport(url, headers, payload):
+        def transport(url, headers, payload, timeout=120):
             return {"choices": [{"message": {"role": "assistant", "content": "好"}}],
                     "usage": usage}
         prov = OpenAICompatible("http://example.invalid", "k", "m", transport=transport)

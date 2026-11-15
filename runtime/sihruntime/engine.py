@@ -768,6 +768,9 @@ class Engine:
                 "kind": str(row.get("kind", "openai-compatible")),
                 "base_url": str(row["base_url"]),
                 "api_key_env": str(row.get("api_key_env", "") or ""),
+                # 盖章批随修（2026-11-15）：请求时限住工位卡（timeout_s，缺省 120
+                # 由 _provider 兜底）——重思考工位单回合可远超全局缺省。
+                "timeout_s": int(row.get("timeout_s") or 0) or None,
             }
         return out
 
@@ -1272,6 +1275,10 @@ class Engine:
                 "base_url": row["base_url"],
                 "api_key": os.environ.get(key_env, "") if key_env else "",
                 "model": model,
+                # 盖章批随修（2026-11-15）：请求时限住工位卡 timeout_s（缺省 120＝
+                # 旧行为）——重思考工位（Q 席本地 vLLM）单回合超 120s 即 AGT-05
+                # 判死（cageq3 实证），时限是工位属性不是全局常量。
+                "timeout": int(row.get("timeout_s") or 120),
             }
             cache_key = "profile|" + canonical_json({"provider": wanted, **options})
             if cache_key not in self._providers:

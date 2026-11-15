@@ -39,4 +39,8 @@ seat = "local-qwen"
 kind = "openai-compatible"
 base_url = "http://10.0.2.6:8220/v1"
 api_key_env = ""
+# 盖章批随修（2026-11-15）：请求时限住工位卡——Q 席是重思考工位，单回合可远超
+# 120s 全局缺省（cageq3 实证：第 19 轮 timed out 整局报废 AGT-05）。900s 与验收
+# 窗同量级；其余工位不声明此键＝照旧 120s。
+timeout_s = 900
 note = "Q 席本地 vLLM（systemd 单元 qwen27b-v21-mm，SiInfer 服务器 inferor 名下，served-model-name qwen3.8-27b-v21，512k 窗）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start qwen27b-v21-mm。"

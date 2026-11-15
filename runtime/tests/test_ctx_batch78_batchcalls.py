@@ -50,7 +50,7 @@ class ProviderMultiCalls(unittest.TestCase):
         seen = []
         queue = list(replies)
 
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             seen.append(payload)
             return queue.pop(0)
 

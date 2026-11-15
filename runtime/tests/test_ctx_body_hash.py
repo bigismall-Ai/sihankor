@@ -288,7 +288,7 @@ class TruncationAndRenderer(unittest.TestCase):
     def test_complete_exposes_body_and_wire_bytes(self):
         seen = {}
 
-        def fake(url, headers, payload):
+        def fake(url, headers, payload, timeout=120):
             seen["payload"] = payload
             return {"choices": [{"message": {"content": "done"}}],
                     "usage": {"total_tokens": 3}}
