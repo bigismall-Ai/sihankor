@@ -37,6 +37,6 @@ note = """MiniMax 官方（用户控制台给的地址，2026-11-06 实测 200 /
 [provider.local-qwen]
 seat = "local-qwen"
 kind = "openai-compatible"
-base_url = "http://127.0.0.1:8220/v1"
+base_url = "http://10.0.2.6:8220/v1"
 api_key_env = ""
-note = "Q 席本地 vLLM（qwen27b-v21-mm）。本机未起时 probe 会报连不上——那是正常的，不是配错。"
+note = "Q 席本地 vLLM（systemd 单元 qwen27b-v21-mm，SiInfer 服务器 inferor 名下，served-model-name qwen3.8-27b-v21，512k 窗）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start qwen27b-v21-mm。"
