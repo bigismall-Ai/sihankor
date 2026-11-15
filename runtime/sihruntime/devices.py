@@ -4189,8 +4189,9 @@ def _rel_cwd(root: Path, path: Path) -> str:
 
 
 def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT_S,
-          *, inherit_env: bool = False) -> dict:
-    """在会话工作区内跑一条命令（`/bin/sh -lc`），返回可核对的执行回执。
+          *, inherit_env: bool = False,
+          clamp_high: float | None = None) -> dict:
+    """在会话工作区内跑一条命令（模型面 `/bin/sh -lc`／验收面 `-c`），返回可核对的执行回执。
 
     `out_sha` 是**完整输出**（stdout＋stderr，未截断）的摘要，供 `task_done` 的
     `validation` 引用；账号里另有一条 `tool.returned`（out_hash 指向结果物件），
@@ -4201,6 +4202,13 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     （engine._run_accept_cmd）使用：命令来自封口包线（AGT-17 认准后冻结），
     不是模型在判卷时现编的；模型发起的 shell 调用（缺省 False）照旧走
     ``_clean_env``（钥匙不漏进子进程输出）。铭牌两格（effect/risk）不动，纪元不变。
+
+    验收环境批（自举工单①重跑 2026-11-15 实证两断链）：①验收面 spawn 改 `-c`
+    ——`-lc` 的 `-l` 重读 /etc/profile 把继承 PATH 洗成系统默认（pyenv python3
+    变 Xcode 3.9，包线命令导入即崩），继承环境就是验收合同，登录档不参与；
+    模型面 `-lc` 不动（用户工具链面）。②``clamp_high``＝验收钳顶——缺省 None
+    照批 44 钳顶 300；验收面传请求值（selfhost-bridge law「墙钟钳放宽到 900s」
+    的法定窗口，此前 requested=900／applied=300 接线是虚的），批 44 模型面钳不碰。
     """
     root = Path(root).resolve()
     if not isinstance(cmd, str) or not cmd.strip():
@@ -4220,16 +4228,20 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
             raise DeviceError("越界：命令引用工作区外路径（" + "；".join(hits) +
                               "）——仓库根就是你的全部工作区，材料只在仓库内")
     # 批 44：请求值原样留痕，生效值夹进 [1, 300]（缺省 120）——模型不能再用
-    # 一个超大时限把整条时间盒吃光。
+    # 一个超大时限把整条时间盒吃光。验收环境批：clamp_high（验收面传请求值）
+    # 顶替钳顶——验收窗口是包线法定值，批 44 钳只管模型面。
     requested, applied = _clamp_timeout(
         timeout_s, default=SHELL_TIMEOUT_S,
-        low=SHELL_TIMEOUT_MIN, high=SHELL_TIMEOUT_MAX)
+        low=SHELL_TIMEOUT_MIN,
+        high=SHELL_TIMEOUT_MAX if clamp_high is None else float(clamp_high))
     workdir = _resolve(root, str(cwd or "."))
     if not workdir.is_dir():
         raise DeviceError(f"cwd 不是目录：{cwd!r}")
 
     started = time.time()
-    proc = subprocess.Popen(["/bin/sh", "-lc", cmd], cwd=workdir,
+    # 验收环境批：验收面（inherit_env=True）`-c` 不重读登录档——继承 PATH 才
+    # 落地（-l 的 /etc/profile 会把 PATH 洗回系统默认）；模型面 `-lc` 不动。
+    proc = subprocess.Popen(["/bin/sh", "-c" if inherit_env else "-lc", cmd], cwd=workdir,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE,
                             env=dict(os.environ) if inherit_env else _clean_env(),

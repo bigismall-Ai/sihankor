@@ -2098,7 +2098,9 @@ class Engine:
                         # 工单批（AGT-19）：收工判定源换掉——task_done 全过不再直接
                         # 收工，先跑包线内验收命令落 batch.judged，pass 才许 completed。
                         st["task_done"] = result
-                        outcome = self._judge_and_finish(s, st, agent, step)
+                        outcome = self._judge_and_finish(
+                            s, st, agent, step,
+                            accept_timeout_s=self._accept_window(st))
                         if outcome == "retry":
                             # 打回重试机关批：验收不过不判死——builder 继续本步
                             # （不重走 plan 步、工单不重封），通知已随下一轮投出。
@@ -2132,7 +2134,9 @@ class Engine:
                     return
                 if batch["stop"] == "task_done":
                     st["task_done"] = batch["result"]
-                    outcome = self._judge_and_finish(s, st, agent, step)
+                    outcome = self._judge_and_finish(
+                        s, st, agent, step,
+                        accept_timeout_s=self._accept_window(st))
                     if outcome == "retry":
                         continue        # 打回：builder 继续本步（照单调用同款）
                     return
@@ -2234,7 +2238,7 @@ class Engine:
         st["task_done"] = result
         outcome = self._judge_and_finish(
             s, st, agent, step,
-            accept_timeout_s=ACCEPT_CMD_TIMEOUT_SELFHOST_S)
+            accept_timeout_s=self._accept_window(st))
         if outcome == "retry":
             # AGT-07 已耗尽：打回没有下一轮可去——终局 task.failed，reason 照
             # 「验收不过 ×N（命令逐条）」口径点名红命令（判卷行从账本现读——
@@ -3686,6 +3690,16 @@ class Engine:
         lines.append("改完重新 present＋task_done 交卷（包线内验收命令逐条原样重跑）。")
         return "\n".join(lines)
 
+    def _accept_window(self, st: dict) -> float:
+        """验收墙钟窗口（AGT-19 验收步三路共用：普通交付单调用／批次交付／轮尽
+        自动交卷）。施工类 900s——selfhost-bridge law「墙钟钳放宽到 900s」的
+        法定窗（会话面 20 道门跑不完 300s 钳；此前只接了自动交卷一路，普通
+        交付两路漏接＝同族断链，自举工单①重跑 2026-11-15 补全），其余类别
+        照旧 300s。类别名与 AGENTS 注入块同一读法。"""
+        return (ACCEPT_CMD_TIMEOUT_SELFHOST_S
+                if str(st.get("task_class") or "") == "task.construction"
+                else ACCEPT_CMD_TIMEOUT_S)
+
     @staticmethod
     def _run_accept_cmd(s: Session, cmd: str,
                         timeout_s: float = ACCEPT_CMD_TIMEOUT_SELFHOST_S) -> tuple[str, dict]:
@@ -3697,9 +3711,15 @@ class Engine:
         继承——验证管线要吃模型根；与 bench judge 的 env 口径同源）。devices.shell
         的模型面 SIH_* 清洗（防钥匙漏进输出）只对模型发起的 shell 调用生效；本面
         的命令来自**封口包线**（AGT-17 认准后冻结），不是模型在判卷时现编的。
+
+        验收环境批（自举工单①重跑 2026-11-15 实证两断链的接线面）：``clamp_high=
+        timeout_s``——验收钳顶＝请求值，900s 法定窗口落地（此前被批 44 [1,300]
+        钳压回 300，requested=900／applied=300 实录）；登录档重置 PATH 的 `-l`
+        已在设备面按验收面摘除（`-c`），继承环境才真正到子进程。
         """
         try:
-            receipt = device_shell(s.work, cmd, timeout_s=timeout_s, inherit_env=True)
+            receipt = device_shell(s.work, cmd, timeout_s=timeout_s, inherit_env=True,
+                                   clamp_high=timeout_s)
             if receipt.get("timed_out"):
                 return "unknown", receipt
             verdict = "pass" if int(receipt.get("exit_code", -1)) == 0 else "fail"

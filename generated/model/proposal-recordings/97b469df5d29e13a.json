@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-router",
+  "query_hash": "qh:7e307384d9687381",
+  "raw": "{\"intent_kind\": \"task\"}",
+  "response_hash": "rh:97b469df5d29e13a",
+  "usage_tokens": 224
+}

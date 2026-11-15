@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:ad44f714ae8c4667",
+  "raw": "{\"path\":\"src/multiply.test.js\",\"content\":\"const multiplyModule = require('./multiply');\\nconst multiply =\\n  typeof multiplyModule === 'function'\\n    ? multiplyModule\\n    : multiplyModule.multiply || multiplyModule.default;\\n\\ndescribe('multiply', () => {\\n  test('multiplies two positive integers', () => {\\n    expect(multiply(2, 3)).toBe(6);\\n  });\\n\\n  test('returns zero when either operand is zero', () => {\\n    expect(multiply(0, 5)).toBe(0);\\n    expect(multiply(7, 0)).toBe(0);\\n  });\\n\\n  test('handles negative operands', () => {\\n    expect(multiply(-2, 4)).toBe(-8);\\n    expect(multiply(-3, -5)).toBe(15);\\n  });\\n\\n  test('handles decimal operands', () => {\\n    expect(multiply(0.1, 0.2)).toBeCloseTo(0.02, 10);\\n  });\\n\\n  test('is commutative', () => {\\n    expect(multiply(6, 7)).toBe(multiply(7, 6));\\n  });\\n});\\n\",\"selfcheck\":\"新增独立乘法用例覆盖正数、零、负数、小数与交换律，未改动既有断言。\"}",
+  "response_hash": "rh:1444223fb321d559",
+  "task": 2,
+  "usage_tokens": 3151
+}

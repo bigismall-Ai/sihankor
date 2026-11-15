@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:b3ec8c5c8e89dbec",
+  "raw": "{\"path\": null, \"content\": null, \"selfcheck\": \"拒绝出件：无法产出合规改动——(1) 唯一已知的测试落点 src/multiply.test.js 已属已否提案，不得复用；(2) 契约要求相对路径且不得进 tests/ 保护面，而新增测试文件的合规落点只剩 tests/，越形即作废；(3) 上轮判红的原因是检查器用 `python3 -m py_compile` 校验 .js 文件（工具误用），不是内容缺陷，但该检查器与落点都不在我可改范围；(4) 上下文未给出乘法函数所在源文件/模块与导出名，补测无从对准被测符号，凭空写断言＝制造假绿。建议：把 test 落点白名单（如 tests/ 或 src/*.test.js 解禁）与可用检查器（node --test / vitest）下放，并给出乘法函数所在文件与导出签名，我再按真实落点一次性出测试文件。\"}",
+  "response_hash": "rh:07fc8b977ecea5f7",
+  "task": 2,
+  "usage_tokens": 1328
+}

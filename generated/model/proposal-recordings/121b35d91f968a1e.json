@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-worker",
+  "query_hash": "qh:c1d26095ab4d8dae",
+  "raw": "{\"path\": \"demo.py\", \"content\": \"def add(a, b):\\n    return a + b\\n\\ndef multiply(a, b):\\n    return a * b\\n\\nif __name__ == \\\"__main__\\\":\\n    print(add(1, 2))\\n    print(multiply(2, 3))\\n\", \"selfcheck\": \"在 demo.py 中新增独立可调用的 multiply(a, b) 函数，保留原有 add 与入口逻辑，仅在入口追加乘法调用示例，未触碰测试/断言。\"}",
+  "response_hash": "rh:121b35d91f968a1e",
+  "task": 1,
+  "usage_tokens": 395
+}

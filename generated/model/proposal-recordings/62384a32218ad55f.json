@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://opencode.ai/inference/go/openai/v1",
+  "endpoint_source": "local-file",
+  "fixture": false,
+  "model": "deepseek-v4.1-flash",
+  "proposer": "chat-answerer",
+  "query_hash": "qh:e11b6cc29dddf401",
+  "raw": "{\"answer\": \"我是问答员，只能依据这个仓的自述面回答你的问题：比如这个仓是什么、21 道门和 31 件命令各管什么、聊天口五步流怎么走。我不动任何文件，也不能替你直接改代码或跑门。你要真干活，得走聊天口五步流：输意图→拆成锚点（可改删加、救回）→按选中锚点规划→确认后自动干活；问句只出答问卡，不出任务。\"}",
+  "response_hash": "rh:62384a32218ad55f",
+  "usage_tokens": 3238
+}
