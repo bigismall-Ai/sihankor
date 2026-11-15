@@ -49,7 +49,8 @@ class ProviderRegistryTest(unittest.TestCase):
                      agents_path=RUNTIME / "agents" / "agents.go.toml",
                      provider_override="local-qwen")
         prov = eng._provider({"provider": "opencode-go", "model": "whatever"})
-        self.assertEqual(prov.base_url, "http://127.0.0.1:8220/v1")
+        # 指位修正批（d63a4a0）：Q 席卡从环回改指 SiInfer 服务器——期望随法走。
+        self.assertEqual(prov.base_url, "http://10.0.2.6:8220/v1")
         self.assertEqual(prov.api_key, "")   # 本地不验钥匙
 
     def test_unknown_name_still_falls_back_to_env_path(self):

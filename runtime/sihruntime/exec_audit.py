@@ -120,6 +120,11 @@ EXEC2_EVENT_TYPES = {
     #     现读）；体形只三格 {kind, rule_id, len_bucket}，**绝不落原文与对象哈希**。
     #   `approval.batch_granted`＝批签回执（一批一 args 哈希清单；上限住政策件 [batch] 段）。
     "guard.blocked", "approval.batch_granted",
+    # 盖章批（law/construction-render，2026-11-15 用户裁定意旨「盖章的活本身就是
+    # 机械的，不应该给 LLM」）：一型——`render.mechanical`＝验收执行面在包线
+    # 验收前机械重渲生成物（命令形住 tasks.toml render_cmds 数据件；payload 带
+    # auto=true，「模型亲手」与「引擎代执行」分得开）。动态点＝engine::_judge_and_finish。
+    "render.mechanical",
 }
 
 #: 白名单里「预留无产出」的三型：E3b（人驳）／E3c（超时）／plan.started——
@@ -135,7 +140,8 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     },
     # 工单批三动态点：事件名政策件现读，各点恰产一型。
     "runtime/sihruntime/engine.py::create": {"workorder.sealed"},
-    "runtime/sihruntime/engine.py::_judge_and_finish": {"batch.judged"},
+    "runtime/sihruntime/engine.py::_judge_and_finish": {"batch.judged",
+                                                        "render.mechanical"},
     "runtime/sihruntime/gateway.py::check_workorder": {"workorder.voided"},
     # 守卫批一：绊线细节事件（事件名从 guard-policy.toml [event].name 现读）。
     "runtime/sihruntime/gateway.py::_guard_blocked": {"guard.blocked"},
