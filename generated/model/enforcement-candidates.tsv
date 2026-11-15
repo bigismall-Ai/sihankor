@@ -16,7 +16,7 @@ AGT-15	agent-runtime.toml	4	0	py/witness/AGT-15.toml:5
 AGT-16	agent-runtime.toml	3	0	py/witness/AGT-16.toml:5
 AGT-17	agent-runtime.toml	43	0	py/chat_entry.py:169
 AGT-18	agent-runtime.toml	13	2	py/enforcement_registry.py:40
-AGT-19	agent-runtime.toml	16	4	py/enforcement_registry.py:40
+AGT-19	agent-runtime.toml	17	4	py/enforcement_registry.py:40
 AGT-20	agent-runtime.toml	12	1	py/enforcement_registry.py:40
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	11	0	py/chat_entry.py:64
