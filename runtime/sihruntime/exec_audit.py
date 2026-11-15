@@ -143,6 +143,9 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     # 事件、不跑模型）的判卷落账点——事件名政策件现读（wo_event_kinds()
     # ["judged"]），该点恰产一型。
     "runtime/tests/test_delivery_nudge.py::_judged_fail": {"batch.judged"},
+    # R-01 修红批（fix/gate-ledger，2026-11-15）：收工闸改读账本现算判卷批后，
+    # 收口矩阵夹具的 pass 判卷落账点（同上先例——政策件现读，恰产一型）。
+    "runtime/tests/test_finish_rule_matrix.py::_judged_pass": {"batch.judged"},
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"
