@@ -3533,6 +3533,21 @@ class Engine:
                               f"{policy['verdict_values']}",
                     "reason_code": "judge"})
                 return "finish"
+        # 盖章批（law/construction-render，2026-11-15）：投影重渲机械承担——跑
+        # 包线验收命令**之前**先盖（用户裁定意旨「盖章的活本身就是机械的，
+        # 不应该给 LLM」；三局实证章程行／任务文④两写法模型转化 0 次）。命令形
+        # 住 tasks.toml render_cmds（数据件）；账上 render.mechanical 带 auto=true，
+        # 「模型亲手」与「引擎代执行」分得开。渲失败不拦验收——套件里新鲜度
+        # 测试就是这一步的判官（渲坏了它红，诚实点名）。
+        for render_cmd in self._render_cmds(st):
+            _v, receipt = self._run_accept_cmd(s, render_cmd)
+            s.ledger.append("render.mechanical", {
+                "cmd": render_cmd,
+                "exit_code": receipt.get("exit_code"),
+                "auto": True,
+                "actor": str((agent or {}).get("id") or "engine"),
+                "step": str((step or {}).get("id") or ""),
+            })
         judged_rows: list[dict] = []
         for row in envelope.get("accept_cmds") or []:
             if not isinstance(row, dict):
@@ -3740,6 +3755,19 @@ class Engine:
         lines.append(envelope_line)
         lines.append("改完重新 present＋task_done 交卷（包线内验收命令逐条原样重跑）。")
         return "\n".join(lines)
+
+    def _render_cmds(self, st: dict) -> list[str]:
+        """验收前的机械重渲命令表（盖章批，判据住 tasks.toml render_cmds）。
+
+        只对声明了本键的任务类别生效（现役＝task.construction）；键缺/空表＝
+        旧行为逐字节不变（其他类别零渲染）。渲失败不拦验收——套件里投影
+        新鲜度测试就是这一步的判官。"""
+        tc = str(st.get("task_class") or "")
+        defn = self.tasks.get(tc) or {}
+        cmds = defn.get("render_cmds") or []
+        if not isinstance(cmds, list):
+            return []
+        return [str(c) for c in cmds if str(c).strip()]
 
     def _accept_window(self, st: dict) -> float:
         """验收墙钟窗口（AGT-19 验收步三路共用：普通交付单调用／批次交付／轮尽

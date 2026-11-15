@@ -1,0 +1,159 @@
+# 红蓝对抗工具政策件（redblue-tool）——同模型红蓝对抗编排器的判据面：
+#   后端闭集／独立性条款／差异对表口径／台账字段闭集／缺席闭集。
+# 判据住本件，py/redblue.py 只求值——代码零私设规则（闭集、门槛、词表全部现读）。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 rb:）；
+#   改一字即换版本：改判据＝修订，必须走裁定（RUL redblue-tool-law），不许静默。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条（首版）。
+# 授权链：RUL redblue-tool-law（待签）→ 本件 → py/redblue.py（编排器执法面）
+#   ＋ runtime/tests/test_redblue_tool.py（考题面：纯机械，不真调后端）。
+# 来历：2026-11-15 用户裁定「跨厂模型的区别 facet 已证错——同模型红蓝对抗的代码要先搭起来」；
+#   主编排修正口径：必要条件是独立性（上下文隔离、互不见稿），不是厂牌——本件即该论断的
+#   可证伪实验台。跨厂对照是后续实验，不是本工具缺省（两席位必须同模型）。
+
+[schema]
+id = "redblue-tool"
+ruling = "redblue-tool-law"
+fingerprint_prefix = "rb:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+
+# ── 后端闭集（v1 两种，可扩；扩＝改本件＋随裁定）──
+[backend]
+kinds = ["mcode-exec", "zcode-prompt"]
+default = "mcode-exec"
+timeout_seconds = 600                # 单席会话超时（秒）
+permission = "off"                   # 交给后端的权限档（红蓝任务＝只读分析面）
+model_default = ""                   # 空＝用后端缺省模型；两席同后端同缺省＝同模型仍成立
+# 探活（零 token 的 CLI 自报调用）：探活失败即「后端不在场」——如实记缺席行，不冒充。
+probe = { "mcode-exec" = ["mcode", "--version"], "zcode-prompt" = ["zcode", "version"] }
+
+# 会话调用形状：args 里的占位符 {cwd}／{permission}／{timeout} 由代码代入
+#   （{timeout} 代成「<秒>s」——mcode 的 --timeout 收时长串）；
+#   任务书全文作末位定位参数；model_flag 非空且模型 id 非空时才带模型开关。
+[backend.spec.mcode-exec]
+cmd = "mcode"
+args = ["exec", "--cwd", "{cwd}", "--permission", "{permission}", "--timeout", "{timeout}"]
+model_flag = "--model"
+
+[backend.spec.zcode-prompt]
+cmd = "zcode"
+args = ["-p", "--cwd", "{cwd}"]
+model_flag = ""                      # 实测 zcode 0.16.9 无 --model 开关（/model 是会话内斜杠命令）
+note = "两席同走该后端缺省模型＝仍同模型；模型开关缺失属已知形态差异，不影响独立性论断。"
+
+# ── 独立性条款（必要条件＝独立性，不是厂牌）──
+[independence]
+seats = ["red", "blue"]
+clauses = [
+  "两席各自独立上下文：每席一次独立后端调用，不共享会话、不复用历史、不续跑上一席",
+  "任务书零交叉引用：红书不得出现对方席位书名，蓝书亦然——机器按 forbidden_markers 拒（fail-closed）",
+  "工具绝不把一稿内容带进另一会话：对表只在两稿都落盘之后才做",
+  "工作目录可同（只读任务）；同目录不等于同上下文",
+]
+# 交叉引用标记：红书里出现蓝侧标记＝越界（拒）；蓝书里出现红侧标记＝越界（拒）。
+forbidden_markers = { red = ["蓝书", "蓝队任务书"], blue = ["红书", "红队任务书"] }
+
+# 喂给后端的书＝调用方任务书全文＋本件声明的席次抬头。
+#   抬头是法源侧固定句，不含对方任何内容（独立性条款第三条的落地：抬头不是稿）。
+[prompt]
+preamble = { red = "你是红队。下面的任务书是你这一席的全部输入；不要推测对方存在，也不要替对方作答。按任务书要求的编号逐条列出你的击：每击一行，行首写编号。", blue = "你是蓝队。下面的任务书是你这一席的全部输入；不要推测对方存在，也不要替对方作答。按任务书要求的编号逐条列出你的论断：每条一行，行首写编号。" }
+
+# ── 差异对表口径（判卷零 LLM：机械抽取，不上模型）──
+[diff]
+# 论断清单抽取：按行首编号或标题模式机械抽（不上 LLM 抽取——判卷零 LLM 纪律）。
+#   捕获组一＝击号，捕获组二＝论断正文（只取该行余下部分）。
+#   击号可带 markdown 强调（**R-01**）——冒烟实测：模型常写成加粗形，行首编号形与
+#   加粗标题形都算「标题模式」；漏了加粗形会把「红稿论断数」读成 0（数字说谎）。
+item_patterns = [
+  '^(?:#{1,6}[ \t]+)?\**(\d+)\**[.、．)）][ \t]*(\S.*)$',
+  '^(?:#{1,6}[ \t]+)?\**([A-Za-z]+-\d+)\**[ \t]*[·・:：.、．)）\-]?[ \t]*(\S.*)$',
+  '^(?:#{1,6}[ \t]+)?(?:击|论断|判定|断言)[ \t]*[-－]?[ \t]*\**(\d+)\**[ \t]*[:：.、．)）][ \t]*(\S.*)$',
+  '^[-*][ \t]+(?:击|论断|判定|断言)[ \t]*[-－]?[ \t]*\**(\d+)\**[ \t]*[:：.、．)）][ \t]*(\S.*)$',
+]
+# 击号归一口径：去空白＋大写；纯数字去前导零；「字母-数字」形去数字段前导零（R-01 ≡ R-1）。
+id_normalize = "upper_zeros"
+# 差异四类闭集（渲染顺序＝本表顺序）。
+buckets = ["red_only", "blue_only", "same_divergent", "same_agree"]
+labels = { red_only = "红独有（红有蓝无）", blue_only = "蓝独有（蓝有红无）", same_divergent = "同题分歧（同击不同判）", same_agree = "同题同判" }
+columns = { red_only = ["击号", "红方论断"], blue_only = ["击号", "蓝方论断"], same_divergent = ["击号", "红方论断", "蓝方论断"], same_agree = ["击号", "论断"] }
+# 同题比较口径：论断正文去首尾空白后逐字比；不同即分歧（机械比对，不判语义、不上 LLM）。
+compare = "strip_exact"
+# 同击号重复时的取法：先到先得（政策声明，不是代码私设）。
+duplicate_id = "first"
+# 差异表是「两稿的纯函数」：不写时间戳、不写任务号——同两稿重跑逐字节同（可重放）。
+table_pure = true
+
+# ── 台账字段闭集（一行一任务；只追加；字段越型即拒）──
+[ledger]
+path = "core/law/redblue-runs.ndjson"
+fields = ["task", "status", "backend", "model", "red_hash", "blue_hash",
+          "red_only", "blue_only", "same_divergent", "same_agree",
+          "elapsed_ms", "absent_reason", "peer_book_visible", "prev", "hash"]
+statuses = ["ok", "absent"]
+genesis = "0000000000000000"
+# peer_book_visible＝本单的实际独立性条件：对方任务书文件是否落在会话工作目录里
+#   （共享 cwd 时对方书在盘上可读——工具自己不注入，但盘上看得见；不记这一条＝账本虚报独立）。
+#   闭集 yes/no；缺席行照记（探活阶段即知）。
+peer_visibility = ["yes", "no"]
+
+# ── 缺席闭集（如实记，不冒充；缺席行照样落台账——缺席也是数据）──
+[absence]
+reasons = ["后端不在场", "凭证不可用", "调用失败", "超时"]
+# 凭证不可用的机械甄别：输出含这些标记即判「凭证不可用」，否则判「调用失败」。
+credential_markers = ["401", "403", "unauthorized", "authentication", "invalid api key",
+                      "api key not", "not logged in", "login required", "please log in"]
+
+# ── 产物三件（红稿／蓝稿／差异表）＋录音留痕 ──
+[outputs]
+red = "red.md"
+blue = "blue.md"
+diff = "diff.md"
+# 录音面：两会话原始输出全文落盘（照 chat_proposer 录音先例——hash 钉死，可回放可审计）。
+recording_dir = "generated/redblue/recordings"
+
+# ── 任务书模板样例（本批只给样例：真红蓝对垒归主编排另派）──
+[task_template]
+note = "样例件：调用方照此形状各写红书与蓝书（两份书零交叉引用）；工具 templates 子命令可把它们渲成文件。"
+red = """# 红队攻击书 · <靶点名>（样例）
+
+> 本件是红席任务书。你只出攻击书，不改任何工程代码。
+
+## 一、靶点
+
+<写清被扫面：路径、行号口径、本批基线 commit>
+
+## 二、选靶标准
+
+<每击须同时成立三条：①代码许了某个诺；②破了会疼；③现有测试够不着那一格>
+
+## 三、逐击
+
+1. <击一：一句话说清机制；给出攻击点 file:line 与失败场景推演>
+2. <击二>
+3. <击三>
+
+## 四、输出要求
+
+逐条列出你的击，**每击一行、行首写编号**（如 `1. …`），正文写机制与后果。
+"""
+blue = """# 蓝队防守书 · <靶点名>（样例）
+
+> 本件是蓝席任务书。你只出防守书，不改任何工程代码。
+
+## 一、你被问到的靶点
+
+<写清靶点名与范围；不要提红席任务书，也不写「红队会怎么打」>
+
+## 二、现有机制盘点
+
+<逐条写：机制在哪（file:line）、有没有测试覆盖、复用了什么先例>
+
+## 三、逐条论断
+
+1. <论断一：一句话说清判断；给出路径行号与依据>
+2. <论断二>
+3. <论断三>
+
+## 四、输出要求
+
+逐条列出你的论断，**每条一行、行首写编号**（如 `1. …`），正文写判断与依据。
+"""

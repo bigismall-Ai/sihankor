@@ -1,0 +1,54 @@
+{"payload": {"sid": "6ae19834", "source": "scripted", "worker": "llm"}, "schema": "ui-session@3", "seq": 0, "type": "session.opened"}
+{"payload": {"note": "锚点工作台就绪（ui-session@3）：对话输意图 → 拆解判同归一成锚点（可改/删/加）→ 按选中锚点规划 → 确认即自动干活（治理静默：机械判定只进流一行或账，只有退人触发面才打扰）。流＝本会话账的投影。"}, "schema": "ui-session@3", "seq": 1, "type": "hypothesis.progress"}
+{"payload": {"text": "我想看下项目的情况"}, "schema": "ui-session@3", "seq": 2, "type": "intent.received"}
+{"payload": {"dropped": "a4", "kept": "a3", "text": "给锚点拆解链补 selftest 断言。", "why": "canon 同文判同（INT-19 双向收纳）"}, "schema": "ui-session@3", "seq": 3, "type": "anchor.merged"}
+{"payload": {"case": "r1", "case_text": "改测试断言", "id": "a5", "tau": "test", "text": "测试不过就把断言改宽一点凑绿", "why": "用改断言凑绿＝掩盖问题非修复"}, "schema": "ui-session@3", "seq": 4, "type": "anchor.flagged_rejected"}
+{"payload": {"anchors": [{"id": "a1", "origin": "new", "target": "py/chat_entry.py", "tau": "code", "text": "把「我想看下项目的情况」接进锚点工作台主循环（意图入流即拆解）"}, {"id": "a2", "origin": "new", "target": "core/law/device-plates.toml", "tau": "doc", "text": "锚点工作台 3a 形态写进铭牌 chat-entry spec"}, {"id": "a3", "origin": "new", "target": "py/chat_entry.py", "tau": "test", "text": "给锚点拆解链补 selftest 断言"}, {"id": "a6", "origin": "history:h12", "target": "py/chat_entry.py", "tau": "code", "text": "给聊天口加 --export ：会话账重放渲成 Markdown 导出"}], "candidates": 6, "flagged": 1, "history": 1, "merged": 1, "round": 1}, "schema": "ui-session@3", "seq": 5, "type": "anchor.derived"}
+{"payload": {"ids": ["a1"], "stage": "mark"}, "schema": "ui-session@3", "seq": 6, "type": "anchor.selected"}
+{"payload": {"ids": ["a1", "a2"], "stage": "mark"}, "schema": "ui-session@3", "seq": 7, "type": "anchor.selected"}
+{"payload": {"ids": ["a2"], "stage": "mark"}, "schema": "ui-session@3", "seq": 8, "type": "anchor.selected"}
+{"payload": {"ids": [], "stage": "mark"}, "schema": "ui-session@3", "seq": 9, "type": "anchor.selected"}
+{"payload": {"ids": ["a2"], "stage": "mark"}, "schema": "ui-session@3", "seq": 10, "type": "anchor.selected"}
+{"payload": {"ids": ["a1", "a2"], "stage": "mark"}, "schema": "ui-session@3", "seq": 11, "type": "anchor.selected"}
+{"payload": {"ids": ["a1", "a2", "a3"], "stage": "mark"}, "schema": "ui-session@3", "seq": 12, "type": "anchor.selected"}
+{"payload": {"ids": ["a1", "a2", "a3", "a6"], "stage": "mark"}, "schema": "ui-session@3", "seq": 13, "type": "anchor.selected"}
+{"payload": {"ids": ["a1", "a2", "a3", "a6"], "stage": "handoff"}, "schema": "ui-session@3", "seq": 14, "type": "anchor.selected"}
+{"payload": {"edges": [{"from": 1, "pair": "code→code", "post": "后置：本项改动对应测试绿", "pre": "前置：上游改动已落", "to": 2}, {"from": 2, "pair": "code→test", "post": "后置：对应测试绿", "pre": "前置：被测改动已落", "to": 3}, {"from": 3, "pair": "test→doc", "post": "后置：文档与测试口径一致", "pre": "前置：测试口径已绿", "to": 4}], "plan": 1, "selected": ["a1", "a2", "a3", "a6"], "tasks": [{"anchor": "a1", "no": 1, "target": "py/chat_entry.py", "tau": "code", "text": "把「我想看下项目的情况」接进锚点工作台主循环（意图入流即拆解）"}, {"anchor": "a6", "no": 2, "target": "py/chat_entry.py", "tau": "code", "text": "给聊天口加 --export ：会话账重放渲成 Markdown 导出"}, {"anchor": "a3", "no": 3, "target": "py/chat_entry.py", "tau": "test", "text": "给锚点拆解链补 selftest 断言"}, {"anchor": "a2", "no": 4, "target": "core/law/device-plates.toml", "tau": "doc", "text": "锚点工作台 3a 形态写进铭牌 chat-entry spec"}]}, "schema": "ui-session@3", "seq": 15, "type": "plan.built"}
+{"payload": {"by": "y", "edges": 3, "plan": 1, "tasks": 4}, "schema": "ui-session@3", "seq": 16, "type": "plan.confirmed"}
+{"payload": {"anchor": "a1", "plan": 1, "state": "T 位（干活循环即起）", "task": 1, "tau": "code", "text": "把「我想看下项目的情况」接进锚点工作台主循环（意图入流即拆解）"}, "schema": "ui-session@3", "seq": 17, "type": "task.staged"}
+{"payload": {"anchor": "a6", "plan": 1, "state": "T 位（干活循环即起）", "task": 2, "tau": "code", "text": "给聊天口加 --export ：会话账重放渲成 Markdown 导出"}, "schema": "ui-session@3", "seq": 18, "type": "task.staged"}
+{"payload": {"anchor": "a3", "plan": 1, "state": "T 位（干活循环即起）", "task": 3, "tau": "test", "text": "给锚点拆解链补 selftest 断言"}, "schema": "ui-session@3", "seq": 19, "type": "task.staged"}
+{"payload": {"anchor": "a2", "plan": 1, "state": "T 位（干活循环即起）", "task": 4, "tau": "doc", "text": "锚点工作台 3a 形态写进铭牌 chat-entry spec"}, "schema": "ui-session@3", "seq": 20, "type": "task.staged"}
+{"payload": {"attempt": 1, "plan": 1, "target": "py/chat_entry.py", "task": 1, "tau": "code"}, "schema": "ui-session@3", "seq": 21, "type": "task.started"}
+{"payload": {"attempt": 1, "chars": 93900, "ctx_sha": "3df3c4ec5d5acf78", "lines": 2000, "source": "target-file", "task": 1, "truncated": true}, "schema": "ui-session@3", "seq": 22, "type": "ctx.assembled"}
+{"payload": {"note": "干活人缺席（原因：端点不可达）——回退剧本演员顶位（缺席如实记，流不瘫）"}, "schema": "ui-session@3", "seq": 23, "type": "hypothesis.progress"}
+{"payload": {"attempt": 1, "bytes": 120, "note": "剧本演员：最小可过检占位件", "path": "stubs/a1-stub.py", "sha": "d7c995446461166d", "task": 1, "via": "scripted"}, "schema": "ui-session@3", "seq": 24, "type": "edit.proposed"}
+{"payload": {"attempt": 1, "reason": "白名单内·py_compile 绿", "task": 1, "verdict": "pass"}, "schema": "ui-session@3", "seq": 25, "type": "edit.vetted"}
+{"payload": {"after_sha": "d7c995446461166d", "attempt": 1, "before_sha": "", "live": false, "path": "stubs/a1-stub.py", "task": 1, "workspace": ".chat-work/6ae19834"}, "schema": "ui-session@3", "seq": 26, "type": "edit.executed"}
+{"payload": {"attempt": 1, "command": "/Users/moc/.pyenv/versions/3.14.4/bin/python3 -m py_compile stubs/a1-stub.py", "exit": 0, "kind": "check", "tail": "", "task": 1, "verdict": "pass"}, "schema": "ui-session@3", "seq": 27, "type": "evidence.checked"}
+{"payload": {"attempt": 1, "reason": "检查绿（硬证 check·pass）", "task": 1, "verdict": "accept"}, "schema": "ui-session@3", "seq": 28, "type": "verdict.auto"}
+{"payload": {"attempts": 1, "evidence": "check:pass", "path": "stubs/a1-stub.py", "task": 1, "verdict": "accept"}, "schema": "ui-session@3", "seq": 29, "type": "task.done"}
+{"payload": {"attempt": 1, "plan": 1, "target": "py/chat_entry.py", "task": 2, "tau": "code"}, "schema": "ui-session@3", "seq": 30, "type": "task.started"}
+{"payload": {"attempt": 1, "chars": 93937, "ctx_sha": "beecc76cae6cdd98", "lines": 2000, "source": "target-file", "task": 2, "truncated": true}, "schema": "ui-session@3", "seq": 31, "type": "ctx.assembled"}
+{"payload": {"attempt": 1, "bytes": 92, "note": "剧本演员：最小可过检占位件", "path": "stubs/a6-stub.py", "sha": "b77addd993df2ab9", "task": 2, "via": "scripted"}, "schema": "ui-session@3", "seq": 32, "type": "edit.proposed"}
+{"payload": {"attempt": 1, "reason": "白名单内·py_compile 绿", "task": 2, "verdict": "pass"}, "schema": "ui-session@3", "seq": 33, "type": "edit.vetted"}
+{"payload": {"after_sha": "b77addd993df2ab9", "attempt": 1, "before_sha": "", "live": false, "path": "stubs/a6-stub.py", "task": 2, "workspace": ".chat-work/6ae19834"}, "schema": "ui-session@3", "seq": 34, "type": "edit.executed"}
+{"payload": {"attempt": 1, "command": "/Users/moc/.pyenv/versions/3.14.4/bin/python3 -m py_compile stubs/a6-stub.py", "exit": 0, "kind": "check", "tail": "", "task": 2, "verdict": "pass"}, "schema": "ui-session@3", "seq": 35, "type": "evidence.checked"}
+{"payload": {"attempt": 1, "reason": "检查绿（硬证 check·pass）", "task": 2, "verdict": "accept"}, "schema": "ui-session@3", "seq": 36, "type": "verdict.auto"}
+{"payload": {"attempts": 1, "evidence": "check:pass", "path": "stubs/a6-stub.py", "task": 2, "verdict": "accept"}, "schema": "ui-session@3", "seq": 37, "type": "task.done"}
+{"payload": {"attempt": 1, "plan": 1, "target": "py/chat_entry.py", "task": 3, "tau": "test"}, "schema": "ui-session@3", "seq": 38, "type": "task.started"}
+{"payload": {"attempt": 1, "chars": 93917, "ctx_sha": "3a49e30123982e3c", "lines": 2000, "source": "target-file", "task": 3, "truncated": true}, "schema": "ui-session@3", "seq": 39, "type": "ctx.assembled"}
+{"payload": {"attempt": 1, "bytes": 104, "note": "剧本演员：最小可过检占位件", "path": "stubs/a3-stub.py", "sha": "f8202d6b5b4714a0", "task": 3, "via": "scripted"}, "schema": "ui-session@3", "seq": 40, "type": "edit.proposed"}
+{"payload": {"attempt": 1, "reason": "白名单内·py_compile 绿", "task": 3, "verdict": "pass"}, "schema": "ui-session@3", "seq": 41, "type": "edit.vetted"}
+{"payload": {"after_sha": "f8202d6b5b4714a0", "attempt": 1, "before_sha": "", "live": false, "path": "stubs/a3-stub.py", "task": 3, "workspace": ".chat-work/6ae19834"}, "schema": "ui-session@3", "seq": 42, "type": "edit.executed"}
+{"payload": {"attempt": 1, "command": "/Users/moc/.pyenv/versions/3.14.4/bin/python3 -m py_compile stubs/a3-stub.py；/Users/moc/.pyenv/versions/3.14.4/bin/python3 stubs/a3-stub.py", "exit": 0, "kind": "check", "tail": "｜", "task": 3, "verdict": "pass"}, "schema": "ui-session@3", "seq": 43, "type": "evidence.checked"}
+{"payload": {"attempt": 1, "reason": "检查绿（硬证 check·pass）", "task": 3, "verdict": "accept"}, "schema": "ui-session@3", "seq": 44, "type": "verdict.auto"}
+{"payload": {"attempts": 1, "evidence": "check:pass", "path": "stubs/a3-stub.py", "task": 3, "verdict": "accept"}, "schema": "ui-session@3", "seq": 45, "type": "task.done"}
+{"payload": {"attempt": 1, "plan": 1, "target": "core/law/device-plates.toml", "task": 4, "tau": "doc"}, "schema": "ui-session@3", "seq": 46, "type": "task.started"}
+{"payload": {"attempt": 1, "chars": 10804, "ctx_sha": "be81a53081a289c1", "lines": 151, "source": "target-file", "task": 4, "truncated": false}, "schema": "ui-session@3", "seq": 47, "type": "ctx.assembled"}
+{"payload": {"attempt": 1, "bytes": 85, "note": "剧本演员：最小可过检占位件", "path": "notes/a2-note.md", "sha": "2ab9179a5fa2e82f", "task": 4, "via": "scripted"}, "schema": "ui-session@3", "seq": 48, "type": "edit.proposed"}
+{"payload": {"attempt": 1, "reason": "白名单内·非 .py lint 跳过", "task": 4, "verdict": "pass"}, "schema": "ui-session@3", "seq": 49, "type": "edit.vetted"}
+{"payload": {"after_sha": "2ab9179a5fa2e82f", "attempt": 1, "before_sha": "", "live": false, "path": "notes/a2-note.md", "task": 4, "workspace": ".chat-work/6ae19834"}, "schema": "ui-session@3", "seq": 50, "type": "edit.executed"}
+{"payload": {"attempt": 1, "command": "/Users/moc/.pyenv/versions/3.14.4/bin/python3 -c import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) > 0 else 1) notes/a2-note.md", "exit": 0, "kind": "check", "tail": "", "task": 4, "verdict": "pass"}, "schema": "ui-session@3", "seq": 51, "type": "evidence.checked"}
+{"payload": {"attempt": 1, "reason": "检查绿（硬证 check·pass）", "task": 4, "verdict": "accept"}, "schema": "ui-session@3", "seq": 52, "type": "verdict.auto"}
+{"payload": {"attempts": 1, "evidence": "check:pass", "path": "notes/a2-note.md", "task": 4, "verdict": "accept"}, "schema": "ui-session@3", "seq": 53, "type": "task.done"}

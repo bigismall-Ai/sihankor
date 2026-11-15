@@ -1,0 +1,2 @@
+{"payload": {"sid": "6ae1a7391", "source": "scripted", "worker": "llm"}, "schema": "ui-session@3", "seq": 0, "type": "session.opened"}
+{"payload": {"note": "锚点工作台就绪（ui-session@3）：对话输意图 → 拆解判同归一成锚点（可改/删/加）→ 按选中锚点规划 → 确认即自动干活（治理静默：机械判定只进流一行或账，只有退人触发面才打扰）。流＝本会话账的投影。"}, "schema": "ui-session@3", "seq": 1, "type": "hypothesis.progress"}

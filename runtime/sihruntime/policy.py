@@ -351,7 +351,12 @@ TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
                          # 开集声明——true＝该类别工单允许 output_schema.targets 空
                          # （目标不预钉）；缺省 false＝照旧点名。执法面在
                          # sihruntime/workorder.validate_envelope（按类别放行）。
-                         "wo_targets_open"})
+                         "wo_targets_open",
+                         # 盖章批（law/construction-render，2026-11-15）：验收前的
+                         # 机械重渲命令表（命令形串列表）——投影重渲由验收执行面
+                         # 机械承担，不给模型（三局实证转化 0 次）。执法面在
+                         # sihruntime/engine._render_cmds（包线验收之前逐条执行）。
+                         "render_cmds"})
 
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
@@ -584,6 +589,17 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
         targets_open = raw.get("wo_targets_open", False)
         if not isinstance(targets_open, bool):
             raise PolicyError(f"任务类别 {name} 的 wo_targets_open 必须是布尔")
+        # 盖章批：机械重渲命令表。无键＝零渲染（旧行为逐字节不变）；给了必须
+        # 是「非空命令串组成的非空列表」（空表/混入非串＝拒载，失败关闭）。
+        render_cmds = []
+        if "render_cmds" in raw:
+            render_cmds_raw = raw["render_cmds"]
+            if not isinstance(render_cmds_raw, list) or not render_cmds_raw or any(
+                    not isinstance(c, str) or not c.strip()
+                    for c in render_cmds_raw):
+                raise PolicyError(
+                    f"任务类别 {name} 的 render_cmds 必须是非空命令串组成的非空列表")
+            render_cmds = [str(c).strip() for c in render_cmds_raw]
         tasks[name] = {
             "description": str(raw["description"]).strip(),
             "plan": plan,
@@ -601,6 +617,8 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
             "max_turns_override": max_turns_override,
             # 批 51：None＝本类别没声明产物清单（不查件）。
             "required_artifacts": required_artifacts,
+            # 盖章批：验收前机械重渲命令表（无键类别＝空表，零渲染）。
+            "render_cmds": render_cmds,
             # live3：None＝本类别没声明催交起始轮（计划值／默认值兜底）。
             "wrapup_nudge_turn": nudge_turn,
             # 施工类批：false＝本类别工单 targets 照旧须预钉（点名）；true＝开集。

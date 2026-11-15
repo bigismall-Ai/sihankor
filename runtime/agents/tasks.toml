@@ -81,3 +81,9 @@ gate    = "command"
 command = "true"
 # 工单 targets 开集：本类工单允许 output_schema.targets 空（目标不预钉）。
 wo_targets_open = true
+# 盖章批（law/construction-render，2026-11-15 用户裁定意旨「盖章的活本身就是
+# 机械的，不应该给 LLM」）：投影重渲由验收执行面机械承担——跑包线验收命令
+# **之前**逐条执行（会话工作树内、验收面环境、账上 render.mechanical 带
+# auto=true）。三局实证（cage1g／cageq1／cageq2）：章程行与任务文④两种写法
+# 模型转化均为 0 次，此活必须机器做。命令形改＝改本件，不走码。
+render_cmds = ["python3 py/guide.py --agents", "python3 runtime/bin/sih handbook"]
