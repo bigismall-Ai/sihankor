@@ -1,0 +1,204 @@
+# 变异自证政策（mutation-policy）——「检查必须见过失败才算数」的法条化。
+# 来历：抄三样接入批（experiments/exp-borrow-three-SPEC.md，2026-11-15）；
+#       形态范本＝research/pstack-claude 的 tla/PiScheduler.mutations 与 lean/Model/WatchPoll.mutations
+#       （一行说明＋detects 性质名＋最小 diff），只借形态、不借工具链。
+#
+# 存在性断言（可判定断言，非自然语言纪律）：
+#   验证面闭集 V ＝ GATES 门名真身（py/gates.py 的 GATES 表机械抽，单一事实源＝gates.py）
+#                  ∪ {判卷, 词典守卫}（两件非门禁验证面：bench 判卷器、guard 词典守卫）。
+#   断言 A1：∀ f ∈ V ．evidence(f) ≠ ∅（每个验证面至少一条变异自证，缺即红）。
+#   断言 A2：policy 声明面集恰等于 V（多＝走私面、少＝缺面，双向都红）。
+#   断言 A3：evidence 两形闭集 {builtin, mutations}：
+#     builtin   ＝ 面内自带负例/变异对照（指针＝仓内文件＋在场标记串，装载即验：文件在、标记在）；
+#     mutations ＝ core/law/mutations/ 下 ≥1 条变异（detects＝该面名；靶行块在靶件内恰出现一次）。
+#   断言 A4：变异文件逐条合法（缺 mutation/detects/target、diff 块缺失、靶件不在场、
+#            detects 越面集——任一即红；判据见 [format] 段，执法住 runtime/tests/_mutation_kit.py）。
+#
+# 边界（与本登记面无关者不罩）：
+#   登记册 broken/无执法面条目不归本政策（接门批管）；pure_law 认输态无验证面、不要求变异；
+#   旧变异面（tide 门内变异对照、guard 删规则对照、witness 取反、bench 金标三向）不强制
+#   迁移成本政策件形态——builtin 形即其册，迁移列候办（experiments/exp-borrow-three/INVENTORY.md）。
+# 本件不写 ruling 指针（裁定候用户签发；ruling 门只查「写了的指针指得到」，不要求必有）。
+
+[registry]
+schema = "mutation-policy@1"
+spec = "experiments/exp-borrow-three-SPEC.md"
+provenance = "research/pstack-claude（形态范本，只读）"
+note = "断言的机械判读住 runtime/tests/_mutation_kit.py＋runtime/tests/test_mutation_policy.py（常驻绊线，跑 runtime 测试套即验）。"
+
+# ── mutations 文件形态标准（第二样：轻量文件形态）─────────────────────────────
+# 每条变异＝四行头＋最小 diff；# 起注释；变异间空一行。头三行必填、only 可省（省＝plain）：
+#   mutation <一行说明（人话：这个 bug 像什么）>
+#   detects <面名——必须落在验证面闭集 V 内>
+#   target <靶件仓内相对路径>
+#   only <plain|cargo|git-clone>（runner 布景：plain＝拷仓跑；cargo＝rust target 软链共享缓存；
+#         git-clone＝克隆仓并配 core.hooksPath——提交门基线需要真 git 史）
+# diff＝连续 `- ` 行（靶件内须恰出现一次的块）替换为连续 `+ ` 行。照 pstack 口径：
+# 「- 块须在靶件内恰出现一次；+ 块替换之」。
+[format]
+schema = "mutations@1"
+required_keys = ["mutation", "detects", "target"]
+optional_keys = ["only"]
+only_closed_set = ["plain", "cargo", "git-clone"]
+diff_minus_prefix = "- "
+diff_plus_prefix = "+ "
+uniqueness = "minus 块在靶件内出现次数恰为 1（0＝靶漂了，>1＝锚不唯一——都红）"
+note = "新变异一律用此形态；执法面＝runtime/tests/_mutation_kit.py 的 parse_mutations（装载即验）。"
+
+# ── 面册（断言 A1/A2 的对象；一行一面，evidence 指针装载即验）─────────────────
+
+[[face]]
+name = "自检"
+kind = "builtin"
+evidence = "py/tide_poc.py:闸可杀"
+note = "门内变异对照四处坏样本：篡改回执判不闭合、基线指纹漂移可检出、账本篡改由重放检出、身份表对账。"
+
+[[face]]
+name = "裁定"
+kind = "mutations"
+evidence = "mutations/ruling.mutations"
+note = "门原本无负例自证——本批补（rulings 格式六查的必红样本：末行来源行被抹掉）。"
+
+[[face]]
+name = "证书"
+kind = "mutations"
+evidence = "mutations/certificates.mutations"
+note = "门原本无负例自证——本批补（四查的必红样本：hash 对不上即整门红）。"
+
+[[face]]
+name = "见证"
+kind = "builtin"
+evidence = "py/witness.py:取反"
+note = "--selftest 把每条夹具期望取反断言必红（期望翻转杀得死见证）；另有 --model-dir 换册变异对照的文档化复现步骤。"
+
+[[face]]
+name = "覆盖"
+kind = "builtin"
+evidence = "py/coverage.py:负例夹具"
+note = "孤儿点名负例夹具（造无引用铭牌必红）＋platec 负例自检在门内真跑。"
+
+[[face]]
+name = "合拢"
+kind = "builtin"
+evidence = "py/rt_check.py:负例夹具"
+note = "四种坏料各证一次红（断言指空两型／terms 不在册／claim 悬空），全部内存拷贝。"
+
+[[face]]
+name = "词册"
+kind = "mutations"
+evidence = "mutations/terms.mutations"
+note = "门原本无负例自证——本批补（五查的必红样本：cn 撞名）。"
+
+[[face]]
+name = "符号"
+kind = "mutations"
+evidence = "mutations/symbols.mutations"
+note = "门原本无负例自证——本批补（四查的必红样本：元数与申报对不上）。"
+
+[[face]]
+name = "核签"
+kind = "builtin"
+evidence = "py/signoff.py:负正都要"
+note = "自检夹具负正两测（六、自检夹具节），坏包/越权签/账不符各有负例。"
+
+[[face]]
+name = "誊写"
+kind = "builtin"
+evidence = "py/transcriber.py:_selftest_fixtures"
+note = "负例夹具三型证闸可杀（pending 强制／签名人非空／账图对账）。"
+
+[[face]]
+name = "Lean"
+kind = "mutations"
+evidence = "mutations/lean-sketch.mutations"
+note = "门原本无负例自证——本批补（类型/元数面的必红样本：谓词元数错配→Prop 位类型错）。"
+
+[[face]]
+name = "通道"
+kind = "mutations"
+evidence = "mutations/intake.mutations"
+note = "门本身是双面对表（册现算 vs 钉面），但无「见过失败」的样本——本批补（改一句 expression→身份对不上）。"
+
+[[face]]
+name = "视图"
+kind = "builtin"
+evidence = "py/view.py:template_selftest"
+note = "坏模板负例夹具（纯内存，证「加载即红」不是自证）。"
+
+[[face]]
+name = "铁鸟"
+kind = "builtin"
+evidence = "py/ironbird/pcm.py:gateway_selfchecks"
+note = "网关拒接自证（闸可杀：ONT-01/04/15/16/17 每道执法给反例）＋设备自证 attests——随批真跑。"
+
+[[face]]
+name = "真机对表"
+kind = "mutations"
+evidence = "mutations/crosscheck.mutations"
+note = "门原本无负例自证——本批补（盘上三件新鲜度的必红样本：篡 rust-ledger 一行）。"
+
+[[face]]
+name = "内核对表"
+kind = "mutations"
+evidence = "mutations/kernel-check.mutations"
+note = "门原本无负例自证——本批补（盘上 rust-identities.tsv 新鲜度的必红样本：篡一行身份）。"
+
+[[face]]
+name = "提交门"
+kind = "mutations"
+evidence = "mutations/hookgate.mutations"
+note = "门原本只查在位与实跑、无「见过失败」样本——本批补（钩子末行 exit 0→1→实跑红）。"
+
+[[face]]
+name = "自报"
+kind = "builtin"
+evidence = "py/guide.py:负例"
+note = "负例四型自证（翻 in_gates／删行／假行等——门内对齐查带内存负例）。"
+
+[[face]]
+name = "装配"
+kind = "builtin"
+evidence = "py/context_assembler.py:六型负例"
+note = "装配门自检六型负例＋正例组＋确定性（97 处负例判读，坏料全内存）。"
+
+[[face]]
+name = "意图链"
+kind = "builtin"
+evidence = "py/intent_chain.py:负例须不等"
+note = "夹具即单测：正例须等、负例须不等（夹具有牙）。"
+
+[[face]]
+name = "聊天口"
+kind = "builtin"
+evidence = "py/chat_entry.py:负例"
+note = "自检面带负例组（判同塌缩、质检拒复述、五触发退人等）；该门本环境红（模型件缺席）不影响证据在位判定。"
+
+[[face]]
+name = "严酷"
+kind = "builtin"
+evidence = "py/severity.py:负例"
+note = "负例七型自证（虚报低报都红）。"
+
+[[face]]
+name = "防漂"
+kind = "builtin"
+evidence = "py/header_claims.py:负例五型"
+note = "负例五型（删 check／未登记／检查被删等，全内存；漏抓一型＝本门自红）。"
+
+[[face]]
+name = "执法登记"
+kind = "builtin"
+evidence = "runtime/tests/test_enforcement_registry.py:坏料"
+note = "十问考题全坏料夹具（删行／谎报／指空／裸 broken／无钟／篡改候选面等→verify 红点名）。"
+
+[[face]]
+name = "判卷"
+kind = "builtin"
+evidence = "runtime/bench/runner.py:selfcheck_one"
+note = "金标自验三向：金标→必过、无补丁→必 fail、错补丁→必 fail（判卷器自己的变异对照；runtime/tests/test_bench_bank.py ②离线小靶场常驻）。"
+
+[[face]]
+name = "词典守卫"
+kind = "builtin"
+evidence = "py/guard.py:变异对照"
+note = "判例回放＋规则↔考题双射＋变异对照：删任一规则→其判例必红（--selftest 离线自含；锁表 runtime/agents/guard-lexicon.lock.json）。"

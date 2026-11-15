@@ -1,0 +1,10 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation one pinned rust-side identity is hand-edited
+detects 内核对表
+target generated/model/rust-identities.tsv
+only cargo
+- AGT-01	alpha_normalized	si:4f9c71d5e2fcc0e9
++ AGT-01	alpha_normalized	si:4f9c71d5e2fcc0eX

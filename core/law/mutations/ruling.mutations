@@ -1,0 +1,9 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation the source line of a ruling is wiped out
+detects 裁定
+target core/law/rulings/ax-append-scope.md
+- 来源：2026-10-22 用户裁定（AX-APPEND 口径收窄）。
++ （来源行被变异抹掉）
