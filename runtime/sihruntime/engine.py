@@ -849,6 +849,16 @@ class Engine:
                     f"没有这个任务类别：{tc}（在册：{'、'.join(sorted(self.tasks)) or '无'}）")
             if not plan_id:
                 plan_id = str(defn["plan"])
+        # 自举批（2026-11-15，主编排边做边修）：施工类任务文注入仓库操作手册精简面
+        # ——工地常识（测试命令形制／套件耗时／环境预存红）住仓根 AGENTS.md，不进
+        # 上下文模型就只能瞎猜（真跑实证三轮：pytest 跑 unittest 仓／全量撞 120s 钳／
+        # 追环境预存红到轮尽）。精简＝头 4KB，fail-soft（无 AGENTS.md 照旧）。
+        if tc == "task.construction" and source is not None:
+            agents = Path(source) / "AGENTS.md"
+            if agents.is_file():
+                head = agents.read_text(encoding="utf-8", errors="replace")[:4000]
+                task = (task + "\n\n【仓库操作手册（AGENTS.md 精简面——施工前必读的工地常识）】\n"
+                        + head)
         plan_id = plan_id or "fix_bug"
         if plan_id not in self.plans:
             raise EngineError(f"没有这个计划：{plan_id}")
@@ -3678,7 +3688,7 @@ class Engine:
 
     @staticmethod
     def _run_accept_cmd(s: Session, cmd: str,
-                        timeout_s: float = ACCEPT_CMD_TIMEOUT_S) -> tuple[str, dict]:
+                        timeout_s: float = ACCEPT_CMD_TIMEOUT_SELFHOST_S) -> tuple[str, dict]:
         """跑一条包线内验收命令（devices.shell，会话工作树内）：退出码 0＝pass、
         非 0＝fail、命令跑不了／超时＝unknown（诚实记，环境错≠题没做对——bench-law
         语义，施工类批 law/construction-class 2026-11-15 定死）。
