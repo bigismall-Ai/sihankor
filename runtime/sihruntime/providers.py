@@ -818,6 +818,12 @@ def render_request(request: dict, model: str = "") -> dict:
     effort = normalize_reasoning_effort(request.get("reasoning_effort"))
     if effort:
         payload["reasoning_effort"] = effort
+    # 生成顶（盖章批姊妹修 2026-11-15，cageq3 二次实证）：只有请求显式带
+    # `max_tokens`（正值）才进 payload——思维链跑飞的本地工位由工位卡封顶，
+    # 不设＝照旧无此键（远端工位自有限制，行为不变）。
+    max_tokens = request.get("max_tokens")
+    if isinstance(max_tokens, int) and max_tokens > 0:
+        payload["max_tokens"] = max_tokens
     # 批 29A：请求自带 tool_specs（任务类别声明的外部工具表）时**原样发出**——
     # 不查白名单、不改写，连空表也照发（显式「不给工具」不能被回落成「给内置工具」）。
     # 没有这个键＝旧路径，一字节不动。
@@ -1068,7 +1074,7 @@ class OpenAICompatible:
     name = "openai-compatible@1"
 
     def __init__(self, base_url: str, api_key: str, model: str, transport=None,
-                 session: str = "sih", timeout: int = 120):
+                 session: str = "sih", timeout: int = 120, max_tokens: int | None = None):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
@@ -1078,6 +1084,9 @@ class OpenAICompatible:
         # 超时＝AGT-05 判死（cageq3 实证：第 19 轮 timed out 整局报废）。
         self.timeout = int(timeout) if int(timeout) > 0 else 120
         self.transport = transport or _http_json
+        # 生成顶（cageq3 二次实证）：思维链跑飞（生成不终止）由工位卡 max_tokens
+        # 封顶——None＝不设（旧请求体逐字节不变）。
+        self.max_tokens = int(max_tokens) if max_tokens else None
         # 批 2a 契约面：complete() 每次都会重设这三项（供 engine 落账／复核）。
         self.last_body = ""            # 最后一轮真正发出去的 HTTP body（规范 JSON 字符串）
         self.last_body_hash = ""       # 它的全宽 sha256（64 hex；CTX-17）
@@ -1094,6 +1103,8 @@ class OpenAICompatible:
         global LAST_HTTP_RETRIES
         retried_args = False
         while True:
+            if self.max_tokens and "max_tokens" not in request:
+                request = {**request, "max_tokens": self.max_tokens}
             built = self.render(request)
             # 「所见即所哈希」：先把**真正要发出去的字节**定稿并记在自己身上，
             # transport 收到的是同一个 payload（_http_json 用同一套规范 JSON）。

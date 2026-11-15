@@ -128,3 +128,26 @@ class TestRunTestsTimeoutPin(unittest.TestCase):
         self.assertEqual(devices.PLATES["run_tests"]["timeout"],
                          devices.RUN_TESTS_TIMEOUT_S)
         self.assertGreaterEqual(devices.RUN_TESTS_TIMEOUT_S, 300)
+
+
+class TestProviderGenCap(unittest.TestCase):
+    """工位卡生成顶钉（cageq3 二次实证：思维链跑飞烧到 900s 超时）——
+    max_tokens 住卡、进请求体；不声明的卡请求体不加键（字节不变）。"""
+
+    def test_card_max_tokens_reaches_payload(self):
+        from sihruntime.providers import render_request
+        out = render_request({"task": "t", "history": [], "charter": "c",
+                              "tools": [], "agent": "builder", "turn": 0,
+                              "max_tokens": 16384}, model="m")
+        self.assertEqual(out["payload"]["max_tokens"], 16384)
+        plain = render_request({"task": "t", "history": [], "charter": "c",
+                                "tools": [], "agent": "builder", "turn": 0}, model="m")
+        self.assertNotIn("max_tokens", plain["payload"])
+
+    def test_qwen_card_declares_cap(self):
+        import tomllib
+        doc = tomllib.loads((Path(__file__).resolve().parents[1]
+                             / "agents" / "providers.toml").read_text(encoding="utf-8"))
+        row = doc["provider"]["local-qwen"]
+        self.assertEqual(row["max_tokens"], 16384)
+        self.assertEqual(row["timeout_s"], 900)

@@ -771,6 +771,8 @@ class Engine:
                 # 盖章批随修（2026-11-15）：请求时限住工位卡（timeout_s，缺省 120
                 # 由 _provider 兜底）——重思考工位单回合可远超全局缺省。
                 "timeout_s": int(row.get("timeout_s") or 0) or None,
+                # 生成顶（cageq3 二次实证）：工位卡 max_tokens（思维链跑飞封顶）。
+                "max_tokens": int(row.get("max_tokens") or 0) or None,
             }
         return out
 
@@ -1279,6 +1281,9 @@ class Engine:
                 # 旧行为）——重思考工位（Q 席本地 vLLM）单回合超 120s 即 AGT-05
                 # 判死（cageq3 实证），时限是工位属性不是全局常量。
                 "timeout": int(row.get("timeout_s") or 120),
+                # 生成顶（盖章批姊妹修 2026-11-15）：工位卡 max_tokens（思维链跑飞
+                # 封顶，cageq3 二次实证）；卡不声明＝None（请求体不加键，行为不变）。
+                "max_tokens": int(row["max_tokens"]) if row.get("max_tokens") else None,
             }
             cache_key = "profile|" + canonical_json({"provider": wanted, **options})
             if cache_key not in self._providers:

@@ -43,4 +43,8 @@ api_key_env = ""
 # 120s 全局缺省（cageq3 实证：第 19 轮 timed out 整局报废 AGT-05）。900s 与验收
 # 窗同量级；其余工位不声明此键＝照旧 120s。
 timeout_s = 900
+# 生成顶（cageq3 二次实证）：思维链跑飞（生成不终止烧到超时）由 max_tokens 封顶
+# ——16384 充裕覆盖合法工具调用回合（含推理），远低于 512k 窗底；远端工位不声明
+# 此键＝不设（行为不变）。
+max_tokens = 16384
 note = "Q 席本地 vLLM（systemd 单元 qwen27b-v21-mm，SiInfer 服务器 inferor 名下，served-model-name qwen3.8-27b-v21，512k 窗）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start qwen27b-v21-mm。"
