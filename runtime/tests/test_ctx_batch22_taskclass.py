@@ -187,7 +187,8 @@ def _run(tmp: Path, *, task_class: str = "", selector: str = "") -> tuple[Engine
         os.environ["SIH_TEST_SELECTOR"] = selector
     eng = Engine(tmp / "run", agents_path=agents, demo_src=repo)
     sid = eng.create("修复 add 函数", mode="control", control_id=CONTROL_ID,
-                     task_class=task_class)
+                     task_class=task_class,
+                     ctx=False)  # 本族钉「类别缺省不改旧字段」——装配默认开批后显式关，免翻键集
     return eng, sid
 
 

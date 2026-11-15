@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import time
+import tomllib
 from pathlib import Path
 
 from . import context as ctxmod
@@ -691,6 +692,14 @@ class Engine:
             self.agents = load_agents(Path(agents_path))
             self.capability_notice = ""
         self.plans = load_plan(Path(plans_path or DEFAULT_PLAN), self.agents)
+        # 装配默认开（2026-11-15 用户裁定原话「默认应该开」）：开关住计划册数据件
+        # 顶层 `ctx_default`——create() 不显式给 ctx 时按它走（键缺＝false，旧
+        # 夹具面逐字节不翻；false＝关回旧路；CLI --no-ctx 显式压过）。
+        try:
+            with open(Path(plans_path or DEFAULT_PLAN), "rb") as _pf:
+                self._ctx_default = bool(tomllib.load(_pf).get("ctx_default", False))
+        except (OSError, tomllib.TOMLDecodeError):
+            self._ctx_default = False
         # 批 8B／批 16：预检计划缺席即补（数据件里另有定义时以数据件为准）。
         # 批 16：数据件可以用「约束覆盖件」只写 constraint、不写步骤；此时步骤仍
         # 由代码兜底，约束以数据件为准（两处必须一致，测试会盯）。
@@ -839,7 +848,8 @@ class Engine:
 
     # ---- 会话生命周期 ----
     def create(self, task: str, plan_id: str | None = None,
-               source: Path | None = None, arm: str = "D", ctx: bool = False,
+               source: Path | None = None, arm: str = "D",
+               ctx: bool | None = None,
                max_steps: int = 40, task_class: str = "",
                mode: str = "prod", control_id: str = "",
                allow_self_verify: bool | None = None,
@@ -912,6 +922,9 @@ class Engine:
         # 批 4A 开工声明：ctx=True 落 ctx@2；ctx=False 也**必须落 "none"**——
         # 「故意不用上下文」与「记录被抹／判不了（缺字段）」从此分得开。
         # 缺字段仍然红（verify_session 不认），只有显式 none 才走「不适用」。
+        # 装配默认开批（2026-11-15）：ctx=None＝按计划册数据件 ctx_default 走
+        # （裁定原话「默认应该开」——装配器每轮介入）；显式 True/False 压过开关。
+        ctx = self._ctx_default if ctx is None else bool(ctx)
         opened["ctx_schema"] = "ctx@2" if ctx else "none"
         # 批 23：把运行时代码版本钉进开工声明——基准批必须能说清“用的是哪一版代码”。
         # 取运行时仓 HEAD；不是 git 仓（如打包发行）就记 unknown，不许编。
@@ -1962,7 +1975,15 @@ class Engine:
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
-            seed = self._locator_seed(s, st) if str(agent["id"]).startswith("writer") else None
+            # 预检证据的收件面（装配默认开批 2026-11-15 修矛盾）：账上证据的
+            # audience 本就是 builder（_locator_seed 只认 audience=builder），门却
+            # 只放 writer 形状的 agent——施工类 builder 拿不到给自己寻址的失败
+            # 测试源码／定位卡，与 preflight 铭牌「test_evidence 只喂 builder 面」
+            # 相抵。放开为 writer／builder 两族都收（写手行为不动，builder 补上）。
+            _actor_id = str(agent["id"])
+            seed = (self._locator_seed(s, st)
+                    if (_actor_id.startswith("writer")
+                        or _actor_id.startswith("builder")) else None)
             locator = seed if seed and seed.get("entries") else None
             test_evidence = seed.get("test_evidence") if seed else None
             # 批 12 对照开关：`SIH_TEST_CTX=0` 关掉“失败测试源码进上下文”，

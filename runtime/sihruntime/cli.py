@@ -178,6 +178,17 @@ def _apply_scene_guard(eng: Engine, guard_calls: int, guard_tokens: int) -> list
     return sorted(touched)
 
 
+def _resolve_ctx(args) -> bool | None:
+    """ctx 三态解析（装配默认开批 2026-11-15）：--no-ctx 显式关（压过一切）、
+    --ctx 显式开（兼容旗，现与缺省同向）、都不给＝None（engine 按计划册
+    ctx_default 走——裁定原话「默认应该开」）。"""
+    if getattr(args, "no_ctx", False):
+        return False
+    if getattr(args, "ctx", False):
+        return True
+    return None
+
+
 def _workorder_usage(session_dir: Path) -> tuple[int, int, int]:
     """会话账读数（轮数／token 入／token 出）——bench runner 同款现读口径。"""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -219,7 +230,7 @@ def _run_workorder_real(eng: Engine, task: str, args, workorder,
         _apply_scene_guard(eng, guard_calls, guard_tokens)
     sid = eng.create(task, plan_id=os.environ.get("SIH_PLAN") or None,
                      source=Path(args.source) if args.source else None,
-                     ctx=bool(getattr(args, "ctx", False)),
+                     ctx=_resolve_ctx(args),
                      max_steps=1,
                      mode=str(getattr(args, "mode", "prod") or "prod"),
                      control_id=str(getattr(args, "control_id", "") or ""),
@@ -335,7 +346,7 @@ def cmd_run(args) -> int:
         else:
             sid = eng.create(task, plan_id=os.environ.get("SIH_PLAN") or None,
                              source=Path(args.source) if args.source else None,
-                             ctx=bool(getattr(args, "ctx", False)),
+                             ctx=_resolve_ctx(args),
                              max_steps=args.max_steps,
                              mode=str(getattr(args, "mode", "prod") or "prod"),
                              control_id=str(getattr(args, "control_id", "") or ""),
@@ -837,7 +848,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="批名单 JSON（跑前入 git；指纹记进 session.opened，V8）")
     p.add_argument("--fixture", action="store_true",
                    help="夹具单标记（落 session.opened.fixture=true；也可用环境变量 SIH_FIXTURE=1）")
-    p.add_argument("--ctx", action="store_true", help="开上下文管理（ctx@2；不开也落 ctx_schema=none）")
+    p.add_argument("--ctx", action="store_true",
+                   help="开上下文管理（ctx@2）——装配默认开批后此旗为冗余缺省（保留兼容）")
+    p.add_argument("--no-ctx", dest="no_ctx", action="store_true",
+                   help="显式关上下文装配（压过计划册 ctx_default——旧路四件套）")
     p.add_argument("--task-class", default="",
                    help="任务类别（agents/tasks.toml）；不指定＝旧行为。也可用环境变量 SIH_TASK")
     p.add_argument("--provider", default="",

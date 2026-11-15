@@ -60,5 +60,79 @@ class TestAcceptFaceEnv(unittest.TestCase):
                          ACCEPT_CMD_TIMEOUT_S)
 
 
+class TestRunTestsLayout(unittest.TestCase):
+    """run_tests 嵌套布局修复（验收环境批随批）。
+
+    真跑实证（自举工单①重跑）：pytest 全仓收集被 bench 金标夹具毒化
+    （ModuleNotFoundError: toolkit → rc2）、unittest `-s .` 从根只扫顶层（0 例）
+    ——模型唯一一次用对本设备得到 rc2，弃用后陷入解释器游猎。修法＝根层无
+    测试件时发现 tests 目录（金标／材料／隐藏／venv 面整枝剪掉），pytest 显式
+    喂目录参、unittest 逐目录并账；扁平布局与根层有测试件＝旧路径不变。
+    """
+
+    OK_TEST = ("import unittest\n\n\nclass TOk(unittest.TestCase):\n"
+               "    def test_ok(self):\n"
+               "        self.assertTrue(True)\n")
+
+    def _build(self, root: Path, *, nested: bool = False, poison: bool = False,
+               flat: bool = False) -> None:
+        root.mkdir(parents=True, exist_ok=True)
+        if flat:
+            t = root / "tests"
+            t.mkdir()
+            (t / "test_ok.py").write_text(self.OK_TEST, encoding="utf-8")
+        if nested:
+            t = root / "runtime" / "tests"
+            t.mkdir(parents=True)
+            (t / "test_ok.py").write_text(self.OK_TEST, encoding="utf-8")
+        if poison:
+            g = (root / "runtime" / "bench" / "gold" / "self" / "x"
+                 / "solution" / "tests")
+            g.mkdir(parents=True)
+            (g / "test_bad.py").write_text(
+                "import unittest\nimport toolkit_不存在模块\n\n\n"
+                "class TBad(unittest.TestCase):\n"
+                "    def test_bad(self):\n"
+                "        self.assertTrue(True)\n", encoding="utf-8")
+
+    def test_nested_with_poison_passes(self):
+        """考题：嵌套布局＋金标毒化 → 发现面剪掉 gold，套件绿（修复前 rc2）。"""
+        import tempfile
+
+        from sihruntime.devices import run_tests
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._build(root, nested=True, poison=True)
+            r = run_tests(root)
+        self.assertTrue(r["passed"], r["summary"])
+        self.assertEqual(r["returncode"], 0)
+
+    def test_flat_layout_unchanged(self):
+        """考题：扁平 root/tests 布局 → 旧路径照旧（发现面让位）。"""
+        import tempfile
+
+        from sihruntime.devices import run_tests
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._build(root, flat=True)
+            r = run_tests(root)
+        self.assertTrue(r["passed"], r["summary"])
+
+    def test_discovery_skips_gold_and_materials(self):
+        """考题：发现面剪枝——gold／materials 面不出列，嵌套 tests 命中。"""
+        import tempfile
+
+        from sihruntime.devices import _discover_test_dirs
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._build(root, nested=True, poison=True)
+            (root / "runtime" / "materials" / "tests").mkdir(parents=True)
+            (root / "runtime" / "materials" / "tests" / "test_m.py").write_text(
+                self.OK_TEST, encoding="utf-8")
+            dirs = _discover_test_dirs(root)
+        self.assertEqual([d.relative_to(root).as_posix() for d in dirs],
+                         ["runtime/tests"])
+
+
 if __name__ == "__main__":
     unittest.main()

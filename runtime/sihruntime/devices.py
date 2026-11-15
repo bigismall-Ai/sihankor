@@ -1181,6 +1181,34 @@ def extract_stack_files(output: str, root: Path) -> list[str]:
     return seen
 
 
+#: 嵌套测试布局发现的剪枝面（验收环境批 2026-11-15）：金标夹具／材料／虚拟环境
+#: ／隐藏目录整枝剪掉——bench gold 的 solution/tests（ModuleNotFound 毒化源）在列。
+_TEST_DIR_SKIP = {"gold", "materials", "solution", "node_modules", "venv",
+                  ".venv", "__pycache__", ".git", ".pytest_cache"}
+
+
+def _discover_test_dirs(root: Path) -> list[Path]:
+    """深度 ≤3 的 tests 目录发现（含测试件才算）；扁平 root/tests 布局返回空
+    （旧路径 `-s .` 照旧）。纯文件系统读，零副作用。"""
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel = Path(dirpath).relative_to(root)
+        if len(rel.parts) >= 3:
+            dirnames[:] = []
+        dirnames[:] = [d for d in dirnames
+                       if not d.startswith(".") and d not in _TEST_DIR_SKIP]
+        if any(part in _TEST_DIR_SKIP for part in rel.parts):
+            continue
+        if Path(dirpath).name != "tests":
+            continue
+        if not any(f.endswith(".py") and f.startswith("test_")
+                   for f in filenames):
+            continue
+        found.append(Path(dirpath))
+        dirnames[:] = []             # tests 内不再下钻（嵌套 tests 不重复收）
+    return sorted(set(found))
+
+
 def run_tests(root: Path, *, no_cache: bool = False,
               selector: str | None = None, excerpt: bool = False) -> dict:
     root = Path(root).resolve()
@@ -1191,8 +1219,24 @@ def run_tests(root: Path, *, no_cache: bool = False,
     # pytest 能跑 unittest.TestCase，也能跑自己的函数式测试；有就优先用。
     use_pytest = (os.environ.get("SIH_TEST_PYTHON", "").strip() != ""
                   or _pytest_available() or _pytest_configured(root))
+    # 验收环境批随批（2026-11-15）：嵌套测试布局两头盲修复。真跑实证（自举工单
+    # ①重跑）：pytest 全仓收集被金标夹具毒化（ModuleNotFound→rc2）、unittest
+    # `-s .` 从根只扫顶层（0 例）——模型唯一一次用对本设备得到 rc2，弃用后陷入
+    # 解释器游猎。发现规则＝根层无测试件且深度 ≤3 有含测试件的 tests 目录
+    # （金标／材料／隐藏／venv 面整枝剪掉）；命中即把目录显式喂给 pytest／逐目录
+    # unittest 并账。根层有测试件（扁平布局）或无发现＝旧路径逐字节不变。
+    _top_tests = any(p.suffix == ".py" and p.name.startswith("test_")
+                     for p in root.iterdir() if p.is_file()) if root.is_dir() else False
+    test_dirs = [] if _top_tests else _discover_test_dirs(root)
     if use_pytest:
+        # selector 在场＝调用方点名了要跑的段（bench 逐节点判卷）——目录参不添乱，
+        # 收集面由 selector 自己划定（旧行为逐字节）；无 selector 才按发现面收窄
+        # （治金标毒化）。
         cmd = [test_py, "-m", "pytest", "-q"]
+        if not selector and test_dirs:
+            cmd += [str(d) for d in test_dirs]
+    elif test_dirs:
+        cmd = None                     # 逐目录并账（下方循环）
     else:
         cmd = [test_py, "-m", "unittest", "discover", "-s", ".", "-p", TEST_PATTERN]
     if no_cache and use_pytest:
@@ -1211,18 +1255,37 @@ def run_tests(root: Path, *, no_cache: bool = False,
         pycache_tmp = tempfile.mkdtemp(prefix="sih-pycache-")
         env["PYTHONPYCACHEPREFIX"] = pycache_tmp
     try:
-        proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
-                              timeout=180, env=env)
+        if cmd is None:
+            # 嵌套布局的 unittest 形：逐目录发现、并账（单 180s 钳/目录，与旧形同）。
+            runs = [subprocess.run(
+                        [test_py, "-m", "unittest", "discover", "-s", str(d),
+                         "-p", TEST_PATTERN],
+                        cwd=root, capture_output=True, text=True,
+                        timeout=180, env=env)
+                    for d in test_dirs]
+        else:
+            runs = [subprocess.run(cmd, cwd=root, capture_output=True, text=True,
+                                   timeout=180, env=env)]
+            # 空收集自愈（pytest 无测试＝退出码 5）：发现面把套件收窄没了就退回
+            # 根收集——真实测试住在发现面之外（非 tests 命名目录）时不漏跑。
+            if test_dirs and runs[0].returncode == 5:
+                runs = [subprocess.run(
+                            [test_py, "-m", "pytest", "-q"]
+                            + (["-p", "no:cacheprovider"] if no_cache else []),
+                            cwd=root, capture_output=True, text=True,
+                            timeout=180, env=env)]
     finally:
         if pycache_tmp:
             shutil.rmtree(pycache_tmp, ignore_errors=True)
-    raw = (proc.stdout or "") + (proc.stderr or "")
+    raw = "".join((r.stdout or "") + (r.stderr or "") for r in runs)
     normalized = _normalize_test_output(raw)
     tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
-    passed = proc.returncode == 0
+    passed = all(r.returncode == 0 for r in runs)
+    returncode = (0 if passed else
+                  next(r.returncode for r in runs if r.returncode != 0))
     result = {
         "passed": passed,
-        "returncode": proc.returncode,
+        "returncode": returncode,
         "summary": tail,
         # CTX-18：失败的堆栈文件就是「该读的材料」的机器来源；从原始输出抽，
         # 不受临时目录归一化影响。

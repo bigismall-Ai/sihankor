@@ -450,18 +450,21 @@ class ContextLedger(unittest.TestCase):
             self.assertTrue(eng.replay(sess.dir.name)["ok"])
 
     def test_default_arm_without_ctx_not_applicable(self):
-        """批 4A：不开 ctx 也落 `ctx_schema="none"`——装配面「不适用」判绿。
+        """批 4A：显式关 ctx 落 `ctx_schema="none"`——装配面「不适用」判绿。
 
         与「缺 ctx_schema」分开：故意不用（none）＝有声明、绿；
         记录被抹（缺字段）＝判不了、红。旧口径「零 ctx 痕迹必红」本测试已迁移。
+        装配默认开批（2026-11-15 用户裁定「默认应该开」）后，**缺省已翻为 ctx@2**
+        （计划册 ctx_default=true，另见 test_ctx_default）——本考题改钉显式关的面
+        （create(ctx=False)／CLI --no-ctx 同形）：关了也必须留声明。
         """
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
-            sid = eng.create("修复 add 函数", arm="C")
+            sid = eng.create("修复 add 函数", arm="C", ctx=False)
             sess = eng.session(sid)
             self.assertEqual(sess.ledger.events[0]["payload"].get("ctx_schema"), "none",
-                             "不开 ctx 也必须留下开工声明")
+                             "显式关 ctx 也必须留下开工声明")
             self.assertFalse(any(e["type"] == "context.assembled" for e in sess.ledger.events))
             res = eng.replay(sid)
             self.assertTrue(res["ok"], res["problems"])
