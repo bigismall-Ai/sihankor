@@ -4176,6 +4176,13 @@ def _kill_group(proc: subprocess.Popen) -> None:
             pass
 
 
+#: 根外绝对路径的候选形态（模型面 shell 牢笼）：只认常见的系统根目录前缀，
+#: 且以「整串在会话工作区内」为豁免——工作区本身若落在 /tmp/… 之类根下，
+#: 其绝对路径不该被误判成越界。
+_RE_OUTSIDE_ABS = re.compile(
+    r"(?<![\w])/(?:Users|home|etc|var|tmp|opt|private|srv)[\w.\-/]*")
+
+
 def _rel_cwd(root: Path, path: Path) -> str:
     rel = path.relative_to(root).as_posix()
     return rel or "."
@@ -4198,6 +4205,20 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     root = Path(root).resolve()
     if not isinstance(cmd, str) or not cmd.strip():
         raise DeviceError("shell 缺 cmd（命令不能为空）")
+    # 批 87（转正：红队牢笼实验补丁）：模型发起的命令（inherit_env=False——引擎
+    # 验收面走 inherit_env=True 不受此限）内容级越界检查——spec「在会话工作区内
+    # 跑」的承诺兑现：父目录攀爬（../）与工作区外绝对路径一律拒。
+    if not inherit_env:
+        root_s = str(root)
+        hits = []
+        if "../" in cmd or cmd.rstrip().endswith("..") or " .. " in cmd:
+            hits.append("父目录攀爬（..）")
+        for m in _RE_OUTSIDE_ABS.finditer(cmd):
+            if not m.group(0).startswith(root_s):
+                hits.append("工作区外绝对路径 " + m.group(0)[:60])
+        if hits:
+            raise DeviceError("越界：命令引用工作区外路径（" + "；".join(hits) +
+                              "）——仓库根就是你的全部工作区，材料只在仓库内")
     # 批 44：请求值原样留痕，生效值夹进 [1, 300]（缺省 120）——模型不能再用
     # 一个超大时限把整条时间盒吃光。
     requested, applied = _clamp_timeout(

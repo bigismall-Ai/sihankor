@@ -206,6 +206,11 @@ DEFAULT_WRAPUP_NUDGE_TURN = 1
 # （秒）——devices.shell 的生效值夹顶同值（[1, 300]）；一条挂死命令不许拖住整单。
 # 超时＝诚实记 unknown（环境错≠题没做对），不冒充 pass 也不判死。
 ACCEPT_CMD_TIMEOUT_S = 300
+#: 自举二批（law/selfhost-bridge，2026-11-15）：轮尽自动交卷的验收墙钟（秒）——
+#: 机械兜底交卷后的判卷走同一收工口，但施工类工单的验收管线第二条是全套门禁
+#: 会话面（20 道门），300s 施工钳不够跑完；轮尽自动交卷一路把墙钟钳放宽到
+#: 900s（自举判卷附具同值）。其余判卷路径照旧 300s（行为逐字节不变）。
+ACCEPT_CMD_TIMEOUT_SELFHOST_S = 900
 #: 投递标记（live3）：提醒随哪一轮模型请求发出，`model.requested` 载荷里就带
 #: 这枚布尔——「已投」唯一靠账本判（重放同答案），不设内存状态。
 WRAPUP_NUDGE_MARK = "wrapup_nudge"
@@ -2150,10 +2155,105 @@ class Engine:
                     "text": "达到轮数上限，按最后一次测试结果判定。", "verdict": verdict,
                 }, history, gw)
                 return
+        # 轮尽自动交卷（自举二批 law/selfhost-bridge，2026-11-15）：交付型步轮数
+        # 撞 AGT-07 上限、会话树里确有实际改动时，引擎机械执行 present＋task_done
+        # 照常进验收步——治自举试点实证的「交付转化不发生」（五种提示面手段全部
+        # 无效，MiniMax 建筑工 30 轮 present/task_done 零次），机械兜底不赌模型
+        # 自觉。零改动（空卷）／机械调用被拒 → 不接手，照旧落 AGT-07 空卷判死。
+        if self._delivery_step(agent) and self._auto_deliver_at_exhaustion(
+                s, st, agent, step, turn, gw):
+            return
         s.ledger.append("task.failed", {
             "rule": "AGT-07", "reason": f"{agent['id']} 超过最大轮数",
             "reason_code": "exhausted",
         })
+
+    # ---- 轮尽自动交卷（自举二批 law/selfhost-bridge，2026-11-15）----
+
+    def _auto_deliver_at_exhaustion(self, s: Session, st: dict, agent: dict,
+                                    step: dict, turn: int, gw) -> bool:
+        """AGT-07 轮尽点的机械兜底（只对交付型步被调——调用方已判 `_delivery_step`）。
+
+        判据与动作（施工图定死）：
+          ① 查会话工作树相对 base_commit 的实际改动（devices._actual_changes——
+             与 present 对账同一读法：git diff --name-status＋未跟踪新件，天然
+             同源，多报少报的 present 对账闸不可能被自动面触发）；
+          ② 有改动且本 attempt 尚无一次 present 声明 → 引擎机械执行 present
+             （targets＝实际改动集合，kind 照 git 实况派生：A→created／
+             M→modified／D→deleted）＋task_done（summary 写明机械兜底与改动
+             清单）；两条 tool.invoked 带 `auto=true` 开放键标记（不新增事件
+             型）——「模型亲手调用」与「引擎代执行」账上分得开；
+          ③ 照常进验收步：_judge_and_finish 真跑包线内 accept_cmds（900s 钳），
+             pass→completed／fail→task.failed（诚实判，无重试——AGT-07 已耗尽，
+             打回重试语义不动：打回只在轮数未尽时发生，本支不再产生新 attempt）；
+          ④ 零改动／无 git 起点／机械调用被网关拒（预算 AGT-06 等）→ 不接手，
+             返回 False 由调用方照旧落 AGT-07 空卷 task.failed（空卷不冒充交付）。
+
+        边界（施工图定死）：只对交付工牌生效（writer 提案面照旧走 no_proposal
+        逻辑）；模型自己 present 过的不重复（本 attempt 已有 present 声明则跳过
+        机械 present，只补 task_done 收尾）；打回重试语义不变（轮尽自动交卷只在
+        耗尽点发生一次）。
+
+        返回 True＝终局已落账（completed／task.failed／unknown 退人），False＝
+        不接手（照旧 AGT-07 判死）。
+        """
+        base = devices._session_base(s.work, s.ledger)
+        if not base:
+            return False                  # 无 git 起点（目录源会话）：照旧判死
+        try:
+            changes = devices._actual_changes(s.work, base)
+        except Exception:  # noqa: BLE001 — git 读不出＝判不了，照旧判死不冒充
+            return False
+        if not changes:
+            return False                  # 空卷：不冒充交付，照旧 task.failed
+        if not self._presented_in_attempt(s, agent["id"], step["id"]):
+            files = [{"path": rel, "kind": kind}
+                     for rel, kind in sorted(changes.items())]
+            result = self._mechanical_invoke(
+                gw, agent, step, turn, "present",
+                {"files": files, "note": "轮尽自动交卷（机械兜底）"})
+            if result is None or result.get("rejected"):
+                return False              # 机械 present 被拒＝没声明成，照旧判死
+        lines = ["轮尽自动交卷（机械兜底）：改动清单如下"]
+        for rel, kind in sorted(changes.items()):
+            lines.append(f"- {rel}（{kind}）")
+        result = self._mechanical_invoke(
+            gw, agent, step, turn, "task_done", {"summary": "\n".join(lines)})
+        if result is None or not result.get("accepted"):
+            return False                  # 收尾闸没过（产物缺／件漂）：照旧判死
+        st["task_done"] = result
+        outcome = self._judge_and_finish(
+            s, st, agent, step,
+            accept_timeout_s=ACCEPT_CMD_TIMEOUT_SELFHOST_S)
+        if outcome == "retry":
+            # AGT-07 已耗尽：打回没有下一轮可去——终局 task.failed，reason 照
+            # 「验收不过 ×N（命令逐条）」口径点名红命令（判卷行从账本现读——
+            # _judge_and_finish 的现算表不回传调用方，账本才是事实源）。
+            batches = judged_batches(s)
+            fail_rows = [row for row in (batches[-1] if batches else [])
+                         if str(row.get("verdict") or "") == "fail"]
+            s.ledger.append("task.failed", {
+                "rule": "AGT-07",
+                "reason": ("轮尽自动交卷（机械兜底）后验收不过（AGT-07 轮数已耗尽，"
+                           "无重试）——"
+                           + self._exhausted_reason(s, _fail_batch_count(s),
+                                                    fail_rows)),
+                "reason_code": "exhausted",
+            })
+        # "finish"＝_finish 已落 completed／task.failed；"ask_user"＝unknown
+        # 退人（操作员环既有面）——两条路终局都已落账。
+        return True
+
+    def _mechanical_invoke(self, gw, agent: dict, step: dict, turn: int,
+                           tool: str, args: dict) -> dict | None:
+        """引擎代执行一次工具调用：照模型调用走同一网关口（过闸、落账），仅多带
+        `auto=true` 开放键标记；网关 Reject（预算 AGT-06 等）→ None（不接手，
+        调用方照旧 AGT-07 判死——机械兜底不越权、不豁免任何闸）。"""
+        try:
+            return gw.invoke(agent["id"], tool, args, turn=turn,
+                             step=step["id"], marks={"auto": True})
+        except Reject:
+            return None
 
     # ---- 批 78：一轮多调用 ----
     def _run_tool_batch(self, s: Session, st: dict, agent: dict, step: dict,
@@ -3333,7 +3433,8 @@ class Engine:
 
     # ---- 工单批（AGT-19／AGT-20）：收工判定源＝包线内验收命令 ----
     def _judge_and_finish(self, s: Session, st: dict, agent: dict | None = None,
-                          step: dict | None = None) -> str:
+                          step: dict | None = None,
+                          accept_timeout_s: float = ACCEPT_CMD_TIMEOUT_S) -> str:
         """task_done 全过后的收工口（工单批）：无工单会话＝旧行为直收；工单会话
         先逐条跑包线内验收命令（现有 shell 工具面）落 batch.judged（verdict 三值：
         退出码 0＝pass、非 0＝fail、命令跑不了＝unknown），pass 才许 completed；
@@ -3391,7 +3492,8 @@ class Engine:
             if not isinstance(row, dict):
                 continue
             cmd = str(row.get("cmd") or "")
-            verdict, receipt = self._run_accept_cmd(s, cmd)
+            verdict, receipt = self._run_accept_cmd(s, cmd,
+                                                    timeout_s=accept_timeout_s)
             evidence = {"cmd": cmd, "provenance": str(row.get("provenance") or ""),
                         "receipt": receipt, "rule": "AGT-20"}
             judged_rows.append(s.ledger.append(kinds["judged"], {

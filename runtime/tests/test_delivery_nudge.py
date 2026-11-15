@@ -517,7 +517,12 @@ class EndToEndDelivery(_EndToEnd):
 
     def test_no_refire_and_turn_cap_still_applies(self):
         """考题④（前半，真跑）＋上限照旧：同一步继续到第 20 轮及以后不重投；
-        轮尽仍按 AGT-07 终局（提醒不延长任何上限）。"""
+        轮数上限照旧生效（恰 30 轮请求）。
+
+        终局随 law/selfhost-bridge（自举二批，2026-11-15）换法：探针每轮落盘
+        改动、从不交付——旧法轮尽按 AGT-07 空卷判死；新法交付型步轮尽且有实际
+        改动 → 引擎机械交卷（auto=true 落账）→ 非工单会话直收 completed。
+        空卷（零改动）才照旧 AGT-07 判死（test_selfhost_bridge 考题③）。"""
         engine, sid = self._run()
         self.assertEqual(self._notices(_StallProbe.calls, HEAD), [14],
                          "同一步只许第 15 轮投一次")
@@ -528,9 +533,16 @@ class EndToEndDelivery(_EndToEnd):
                     if ev["type"] == "model.requested"
                     and ev["payload"].get("actor") == "builder"]
         self.assertEqual(len(requests), 30, "构建工正好跑 30 轮")
-        failed = [ev for ev in ledger.events if ev["type"] == "task.failed"]
-        self.assertTrue(any(ev["payload"].get("rule") == "AGT-07" for ev in failed),
-                        "轮尽仍须按 AGT-07 终局")
+        # 机械兜底交卷：present／task_done 由引擎代执行（auto=true 落账），
+        # 无 AGT-07 空卷判死。
+        invoked = [ev["payload"] for ev in ledger.events
+                   if ev["type"] == "tool.invoked"
+                   and ev["payload"].get("tool") in ("present", "task_done")]
+        self.assertEqual([p["tool"] for p in invoked],
+                         ["present", "task_done"])
+        self.assertTrue(all(p.get("auto") for p in invoked), "机械调用须带 auto 标记")
+        self.assertNotIn("task.failed", [ev["type"] for ev in ledger.events])
+        self.assertIn("task.completed", [ev["type"] for ev in ledger.events])
 
     def test_zero_ratio_byte_identical_baseline(self):
         """考题⑤（真跑）：值 0／缺段 → 现行行为逐字节不变（对照基线请求流）。"""

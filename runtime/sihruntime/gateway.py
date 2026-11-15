@@ -486,7 +486,7 @@ class Gateway:
         })
 
     def invoke(self, actor: str, tool: str, args: dict, turn: int = 0,
-               step: str = "") -> dict:
+               step: str = "", marks: dict | None = None) -> dict:
         requested = str(tool)
         args = dict(args or {})
         # E5-①：AGT-01 无章程。
@@ -657,6 +657,12 @@ class Gateway:
         if danger:
             invoked["call_risk"] = "packet"
             invoked["danger"] = list(danger)
+        # 自举二批（law/selfhost-bridge，2026-11-15）：引擎代执行的机械调用（轮尽
+        # 自动交卷的 present／task_done）带 `auto=true` 开放键标记——payload 开放
+        # 键不新增事件型，「模型亲手调用」与「引擎代执行」在账面上分得开；模型
+        # 调用不传 marks，账面逐字节不变。
+        if marks:
+            invoked.update(marks)
         self.ledger.append("tool.invoked", invoked)
         # 批 5：需要会话物件库的设备（expand）由网关注入 store——模型入参里自带
         # store 一律拒（否则模型可指定任意库根读件）。
