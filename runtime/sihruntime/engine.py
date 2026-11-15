@@ -357,6 +357,17 @@ def _int_or_zero(value) -> int:
         return 0
 
 
+def _accept_row_repr(row) -> str:
+    """验收命令行的如实剪辑（R-09，2026-11-15）：非 dict 行进证据的摘要——
+    能规范序列化就 canonical 形，不能就 repr 兜底，一律截 120 字（证据全文在
+    物件库，账面只留可读的短摘要）。"""
+    try:
+        text = canonical_json(row)
+    except (TypeError, ValueError):
+        text = repr(row)
+    return text[:120]
+
+
 def _intent_usage(readings: dict) -> tuple[int, int, int]:
     """意图管线读数 → `(tokens_in, tokens_out, calls)`（B6 记账口径）。
 
@@ -3500,11 +3511,23 @@ class Engine:
         judged_rows: list[dict] = []
         for row in envelope.get("accept_cmds") or []:
             if not isinstance(row, dict):
-                continue
-            cmd = str(row.get("cmd") or "")
-            verdict, receipt = self._run_accept_cmd(s, cmd,
-                                                    timeout_s=accept_timeout_s)
-            evidence = {"cmd": cmd, "provenance": str(row.get("provenance") or ""),
+                # R-09（fail-closed，2026-11-15）：非 dict 行不静默跳——验收命令
+                # 不合形＝跑不了，判 unknown（退人语义：_ask_human_for_unknown
+                # 接手）＋一行如实记。包线里声明的命令一条不少：跑没跑、跑成什么
+                # 样，账上都查得到（证据进物件库，账上只存引用）。
+                cmd = ""
+                provenance = ""
+                verdict, receipt = "unknown", {
+                    "error": "验收命令行不合形（非 dict 行）："
+                             + _accept_row_repr(row),
+                    "cmd": "", "exit_code": None,
+                }
+            else:
+                cmd = str(row.get("cmd") or "")
+                provenance = str(row.get("provenance") or "")
+                verdict, receipt = self._run_accept_cmd(
+                    s, cmd, timeout_s=accept_timeout_s)
+            evidence = {"cmd": cmd, "provenance": provenance,
                         "receipt": receipt, "rule": "AGT-20"}
             judged_rows.append(s.ledger.append(kinds["judged"], {
                 "verdict": verdict,
@@ -3564,15 +3587,22 @@ class Engine:
             return {}
         return ev if isinstance(ev, dict) else {}
 
-    def _exhausted_reason(self, s: Session, fail_n: int,
-                          fail_rows: list[dict]) -> str:
-        """重试耗尽的终局 reason：「验收不过 ×N（命令逐条）」——命令逐条点名。"""
+    def _red_items(self, s: Session, rows: list[dict]) -> list[str]:
+        """红命令逐条点名（R-01 混合批与打回耗尽共用的 reason 素材）：
+        `命令原文 → 退出码`——命令正文在物件库（AGT-20 引用式），从判卷行的
+        evidence_ref 取；取不回即「命令缺失」，如实记。"""
         items: list[str] = []
-        for row in fail_rows:
+        for row in rows:
             ev = self._judged_evidence(s, row)
             cmd = str(ev.get("cmd") or "")
             code = row.get("exit_code")
             items.append(f"{cmd or '（命令缺失）'} → 退出码 {code}")
+        return items
+
+    def _exhausted_reason(self, s: Session, fail_n: int,
+                          fail_rows: list[dict]) -> str:
+        """重试耗尽的终局 reason：「验收不过 ×N（命令逐条）」——命令逐条点名。"""
+        items = self._red_items(s, fail_rows)
         return (f"验收不过 ×{fail_n}（命令逐条）：" + "；".join(items)) if items \
             else f"验收不过 ×{fail_n}（命令逐条）"
 
@@ -3732,22 +3762,35 @@ class Engine:
             return
         # 工单批（AGT-19 验收即心跳）：工单会话收工必须账上有 batch.judged pass
         # ——干活方自报完成不算，包线内验收命令没判过就不许 completed。
-        # 施工类批（law/construction-class，2026-11-15）收紧判据：**无 fail 且有
-        # pass**（bench judge 同口径——退出码全零才 pass）。原 any-pass 口子会让
-        # 「一条红一条绿」的判卷批放行 completed（红管线冒充过闸），堵上。
+        # 施工类批（law/construction-class，2026-11-15）先收紧过一版「无 fail 且
+        # 有 pass」；本批（R-01，fix/gate-ledger 2026-11-15）再收紧为**全过语义**：
+        # accept_cmds 是闭集（AGT-17 封口冻结），验收＝**全部命令过**，一条挂即
+        # 整单挂。行源同步改为账本现算的**最后一批**判卷（judged_batches 按相邻
+        # 性分组，重放同口径）——fold 的 batch_judged 是逐批累积的全史行，历史
+        # fail 批不算数（打回重试后翻案，只认最后一轮）；账上没有判卷批（没判
+        # 过）＝不过（空列表不因 all([]) 放行）。
         if st.get("workorder_sealed"):
-            rows = list(st.get("batch_judged") or [])
-            judged_pass = (bool(rows)
-                           and any(str(p.get("verdict") or "") == "pass"
-                                   for p in rows)
-                           and not any(str(p.get("verdict") or "") == "fail"
-                                       for p in rows))
+            batches = judged_batches(s)
+            rows = list(batches[-1]) if batches else []
+            judged_pass = bool(rows) and all(
+                str(p.get("verdict") or "") == "pass" for p in rows)
             if not judged_pass:
+                reason = fail_reason
+                if not reason:
+                    red = [p for p in rows
+                           if str(p.get("verdict") or "") != "pass"]
+                    if red and any(str(p.get("verdict") or "") == "pass"
+                                   for p in rows):
+                        # 混合批（一挂一过/一挂一跑不了）：默认句「无 pass」与
+                        # 事实不符——点名挂的那几条（R-01：红命令必须被看见）。
+                        reason = ("工单会话验收不过（一条挂即全挂，命令逐条）："
+                                  + "；".join(self._red_items(s, red)))
+                    else:
+                        reason = ("工单会话无 batch.judged pass（包线内验收命令"
+                                  "没判过，不许 completed）")
                 s.ledger.append("task.failed", {
                     "rule": "AGT-19",
-                    "reason": fail_reason or (
-                        "工单会话无 batch.judged pass（包线内验收命令没判过，"
-                        "不许 completed）"),
+                    "reason": reason,
                     "reason_code": "real",
                 })
                 return

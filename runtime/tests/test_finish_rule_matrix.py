@@ -29,7 +29,7 @@ sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import _control_env  # noqa: F401,E402  旧式 str 任务白名单（import 即生效）
-from sihruntime.engine import Engine  # noqa: E402
+from sihruntime.engine import Engine, wo_event_kinds  # noqa: E402
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -107,6 +107,12 @@ class FinishRuleMatrix(unittest.TestCase):
         return [e["payload"] for e in self.session.ledger.events
                 if e["type"] == "task.failed"]
 
+    def _judged_pass(self) -> None:
+        """验收判卷 pass 落账（事件名政策件现读；动态点登记见 exec_audit 的
+        DYNAMIC_LEDGER_SITES——照 test_delivery_nudge::_judged_fail 先例）。"""
+        self.session.ledger.append(wo_event_kinds()["judged"],
+                                   {"verdict": "pass", "exit_code": 0})
+
     def _completed(self) -> bool:
         return any(e["type"] == "task.completed" for e in self.session.ledger.events)
 
@@ -129,11 +135,15 @@ class FinishRuleMatrix(unittest.TestCase):
         self.assertFalse(self._completed(), "不许 completed")
 
     def test_sealed_workorder_with_judged_pass_completes(self):
-        st = self._st(workorder_sealed="wo-ref-1",
-                      batch_judged=[{"verdict": "pass"}])
+        # R-01 修红批（fix/gate-ledger，2026-11-15）起收工闸改读**账本现算的
+        # 最后一批判卷**（全过语义）——手搓 st.batch_judged 不再进判据。本夹具
+        # 改为往账上真落一条判卷事件（单条 pass 批＝全过批），意图不变：
+        # 「有 batch.judged pass 批就能收工」。
+        self._judged_pass()
+        st = self._st(workorder_sealed="wo-ref-1")
         failed = self._finish(st)
         self.assertEqual(failed, [], failed)
-        self.assertTrue(self._completed(), "有 batch.judged pass 就能收工")
+        self.assertTrue(self._completed(), "有 batch.judged pass 批就能收工")
 
     # ---- ③ AGT-08 ----
 
