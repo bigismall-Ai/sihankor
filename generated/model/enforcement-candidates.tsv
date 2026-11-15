@@ -14,7 +14,7 @@ AGT-13	agent-runtime.toml	9	0	py/probe.py:544
 AGT-14	agent-runtime.toml	19	0	py/claim_checks.py:258
 AGT-15	agent-runtime.toml	4	0	py/witness/AGT-15.toml:5
 AGT-16	agent-runtime.toml	3	0	py/witness/AGT-16.toml:5
-AGT-17	agent-runtime.toml	44	0	py/chat_entry.py:169
+AGT-17	agent-runtime.toml	45	0	py/chat_entry.py:169
 AGT-18	agent-runtime.toml	13	2	py/enforcement_registry.py:40
 AGT-19	agent-runtime.toml	17	4	py/enforcement_registry.py:40
 AGT-20	agent-runtime.toml	13	1	py/enforcement_registry.py:40
@@ -27,7 +27,7 @@ ANC-06	anchor-algebra.toml	2	0	py/witness/ANC-06.toml:6
 ANC-08	anchor-algebra.toml	5	0	py/chat_proposer.py:59
 ANC-09	anchor-algebra.toml	2	0	py/witness/ANC-09.toml:5
 ANC-10	anchor-algebra.toml	7	0	py/chat_proposer.py:5
-AUD-01	tide-transaction.toml	4	0	py/tide_poc.py:951
+AUD-01	tide-transaction.toml	4	0	py/tide_poc.py:953
 AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:710
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:746
@@ -161,12 +161,12 @@ THM-03	tide-transaction.toml	6	0	py/signoff.py:3082
 THM-04	tide-transaction.toml	12	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162
-TID-03	tide-transaction.toml	12	0	py/tide_poc.py:1300
+TID-03	tide-transaction.toml	12	0	py/tide_poc.py:1302
 TID-04	tide-transaction.toml	5	0	py/ironbird/gateway.py:17
 TID-05	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:290
 TID-06	tide-transaction.toml	5	0	py/tide_poc.py:25
 TID-07	tide-transaction.toml	4	0	py/witness/tide-transaction.toml:4
-TID-08	tide-transaction.toml	9	0	py/tide_poc.py:444
+TID-08	tide-transaction.toml	9	0	py/tide_poc.py:446
 TID-09	tide-transaction.toml	2	0	py/witness/comp.toml:203
 TID-10	tide-transaction.toml	3	0	py/witness/comp.toml:203
 TID-11	tide-transaction.toml	2	0	py/witness/comp.toml:203

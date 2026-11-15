@@ -1,4 +1,4 @@
-<!-- source: ironbird@589cfa9f31d52363 · ledger@a47fd1e67d3ee381 -->
+<!-- source: ironbird@1675636dc89fa7dc · ledger@e304ebf85dad7fe1 -->
 # 铁鸟 PCM 偏差对照报告（生成物，勿手改）
 
 一句话结论：4 任务、15 台次设备调用，偏差 0（序列 0／哈希 0／闭合 0／验收 0）——本批零偏差，如实写零。
@@ -7,10 +7,10 @@
 
 - 铭牌 device-plates.toml：`70d33968dcb1dda5`（七件＋独立复算件，RUL iron-bird-laws／preflight-screws）
 - 计划 py/ironbird/plans.toml：`55edcbd5da8a89f7`（两件组件，ONT-10 三件齐）
-- 设备 py/ironbird/devices.py：`3fcbf6805cc8bd40`｜网关 py/ironbird/gateway.py：`96888b2308ff5fa1`
+- 设备 py/ironbird/devices.py：`3fcbf6805cc8bd40`｜网关 py/ironbird/gateway.py：`39d33823ccc9c06d`
 - 证据件 py/ironbird/evidence.py：`bc1ca6f7a2ee9ec6`（independent_verifier，RUL preflight-screws）
 - 夹具：card-a@`f97e09dc`、card-b@`cbb133ef`、card-c@`123c7952`、clock@`aaa7ab51`
-- 铁鸟账本 generated/ironbird/ledger.ndjson：head `a47fd1e67d3ee381`（事件 56 条，哈希链复用 tide_poc 机制）
+- 铁鸟账本 generated/ironbird/ledger.ndjson：head `e304ebf85dad7fe1`（事件 56 条，哈希链复用 tide_poc 机制）
 
 ## 一、逐任务对照（步骤序列／每步哈希／息消配对／验收判定）
 
@@ -111,6 +111,7 @@
 - [PASS] 闸可杀·不确定度缩小拒记（ONT-24 真跑：diff_time 吞 0.05 进口包络）
 - [PASS] 闸可杀·组件自证拒（EVI-02 真跑：producer＝担断言者）
 - [PASS] 闸可杀·账本篡改由链验检出
+- [PASS] 闸可杀·只篡 t 也由链验检出（R-08 五本对齐）
 - [PASS] 闸可杀·执行必入账（ONT-22：血缘现算对表）
 - [PASS] 闸可杀·证据指空即红（EVI-03 引用完整性：gate 证据 id 对回账上证据事件）
 - [PASS] 证据三值闭集（EVI-01：独立复算只出 pass/fail/unknown）

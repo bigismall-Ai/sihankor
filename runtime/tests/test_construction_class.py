@@ -507,15 +507,18 @@ class Exam3PipelineJudge(unittest.TestCase):
         self.assertTrue(receipt.get("timed_out"))
 
     def test_accept_cmd_inherits_batch_env(self):
-        """管线命令的运行环境＝跑批进程环境（SIH_* 照实继承——devices.shell
-        模型面的 SIH_* 清洗不适用于验收执行面）。"""
+        """管线命令的运行环境＝**白名单继承**（C-2 钥匙清洗，fv 一期改口）：
+        白名单成员（探针用 LC_FV1_PROBE——LC_* 前缀族）照实到子进程；SIH_* 全族
+        不再透传（旧考题用 SIH_CONSTRUCTION_PROBE 探「继承真的落地」，本意是
+        验收环境批的 -c 修复——继承面到子进程；C-2 后换白名单成员当探针，
+        「SIH_* 照实继承」的旧断言改为反向：SIH_ 探针必须**不在**场）。"""
         eng = self._eng(_DeliverMdBuilder.name)
         sid = eng.create("施工：环境继承", arm="D", source=self.repo,
                          task_class="task.construction", workorder=_wo())
         s = eng.session(sid)
-        _Env(self, SIH_CONSTRUCTION_PROBE="1")
+        _Env(self, LC_FV1_PROBE="1", SIH_CONSTRUCTION_PROBE="1")
         verdict, receipt = eng._run_accept_cmd(
-            s, 'test "$SIH_CONSTRUCTION_PROBE" = "1"')
+            s, 'test "$LC_FV1_PROBE" = "1" -a -z "$SIH_CONSTRUCTION_PROBE"')
         self.assertEqual(verdict, "pass", receipt)
 
 

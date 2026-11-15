@@ -418,9 +418,11 @@ def ledger_hash() -> str:
 
 def verify_chain() -> bool:
     prev = GENESIS
-    for ev in LEDGER:
+    for i, ev in enumerate(LEDGER):
         body = json.dumps(ev["payload"], ensure_ascii=False, sort_keys=True)
-        if ev["prev"] != prev or ev["hash"] != sha16(prev + "|" + ev["type"] + "|" + body):
+        # t＝行位（R-08 五本对齐：只篡 t 也要红——t 不入哈希体，链验必须单查）
+        if ev.get("t") != i or ev["prev"] != prev \
+                or ev["hash"] != sha16(prev + "|" + ev["type"] + "|" + body):
             return False
         prev = ev["hash"]
     return True

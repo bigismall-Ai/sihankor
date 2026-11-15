@@ -108,6 +108,8 @@ impl<'a> P<'a> {
             Some('{') => {
                 self.i += 1;
                 let mut rows = Vec::new();
+                let mut seen: std::collections::HashSet<String> =
+                    std::collections::HashSet::new();
                 self.ws();
                 if self.peek() == Some('}') {
                     self.i += 1;
@@ -116,6 +118,15 @@ impl<'a> P<'a> {
                 loop {
                     self.ws();
                     let k = self.string()?;
+                    // R-10（fv 一期，2026-11-15）：读入面对象键**重复改拒收**
+                    // （fail-closed）——静默取后者＝篡改面：同一行两个 "verdict"，
+                    // 读入值与写盘值可被人挪动，链验还看不见。渲染面（canon）本就
+                    // 按键去重排序，重复键只可能来自读入面，在此拦死。
+                    if !seen.insert(k.clone()) {
+                        return Err(CoreError::new(format!(
+                            "JSON 对象键重复（fail-closed 拒收）：{k}"
+                        )));
+                    }
                     self.ws();
                     self.eat(':')?;
                     self.ws();
@@ -147,6 +158,8 @@ impl<'a> P<'a> {
     }
 
     fn number(&mut self) -> CoreResult<JVal> {
+        // R-10（fv 一期 2026-11-15）：超 i64 大整数照此路径报错（fail-closed
+        // 维持）；「要不要照 Python 渲染大整数域」列候裁不实现（用户裁定面）。
         let start = self.i;
         if self.peek() == Some('-') {
             self.i += 1;
@@ -293,5 +306,15 @@ mod tests {
         assert!(parse_json("{\"a\" 1}").is_err());
         assert!(parse_json("nul").is_err());
         assert!(parse_json("{}x").is_err());
+    }
+
+    // R-10（fv 一期 2026-11-15）：读入面重复键拒收（fail-closed）——修前静默取后者。
+    #[test]
+    fn rejects_duplicate_object_keys() {
+        assert!(parse_json(r#"{"a": 1, "a": 2}"#).is_err());
+        // 嵌套对象里的重复键同样拒；渲染面（sort_keys 去重）不见这种输入。
+        assert!(parse_json(r#"{"外": {"k": 1, "k": 2}, "b": 3}"#).is_err());
+        // 同名不同层不算重复；不重复的照常收。
+        assert!(parse_json(r#"{"a": {"a": 1}}"#).is_ok());
     }
 }

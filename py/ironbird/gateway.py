@@ -244,12 +244,14 @@ def json_line(e: dict) -> str:
 
 
 def chain_verify(events: list[dict]) -> bool:
-    """哈希链逐条重算（与 tide_poc.verify_chain 同式：prev|type|payload 的 sha16）。"""
+    """哈希链逐条重算（与 tide_poc.verify_chain 同式：prev|type|payload 的 sha16；
+    t＝行位也查——R-08 五本对齐：只篡 t 也要红，t 不入哈希体故须单查）。"""
     import json
     prev = tp.GENESIS
-    for ev in events:
+    for i, ev in enumerate(events):
         body = json.dumps(ev["payload"], ensure_ascii=False, sort_keys=True)
-        if ev["prev"] != prev or ev["hash"] != tp.sha16(prev + "|" + ev["type"] + "|" + body):
+        if ev.get("t") != i or ev["prev"] != prev \
+                or ev["hash"] != tp.sha16(prev + "|" + ev["type"] + "|" + body):
             return False
         prev = ev["hash"]
     return True

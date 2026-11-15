@@ -99,11 +99,12 @@ impl Ledger {
         Ok(out)
     }
 
-    /// 哈希链逐条重算（Python `tide_poc.verify_chain`／`gateway.chain_verify` 同式）。
+    /// 哈希链逐条重算（Python `tide_poc.verify_chain`／`gateway.chain_verify` 同式；
+    /// t＝行位也查——R-08 五本对齐：只篡 t 也要红，t 不入哈希体故须单查）。
     pub fn chain_verify(&self) -> CoreResult<bool> {
         let mut prev = GENESIS.to_string();
-        for ev in &self.events {
-            if ev.prev != prev || ev.recompute_hash()? != ev.hash {
+        for (i, ev) in self.events.iter().enumerate() {
+            if ev.t != i || ev.prev != prev || ev.recompute_hash()? != ev.hash {
                 return Ok(false);
             }
             prev = ev.hash.clone();
@@ -162,5 +163,21 @@ mod tests {
         let mut led2 = Ledger::new();
         led2.events = vec![led.events[0].clone(), bad];
         assert!(!led2.chain_verify().unwrap());
+    }
+
+    // R-08（fv 一期 2026-11-15）五本对齐：「只篡 t」也要红——t 不入哈希体
+    // （hash＝sha16(prev|type|payload)），链验不单查 t 就看不见行号被挪。
+    // 与 python 侧考题（runtime/tests/test_fv_phase1 跨语言对齐）同一份语义
+    // 样本：末行 t 改 99，prev/hash 全不动，五本同答「红」。
+    #[test]
+    fn chain_tamper_t_only_detected() {
+        let mut led = Ledger::new();
+        led.append("batch", JVal::Obj(vec![("k".into(), JVal::Int(1))])).unwrap();
+        led.append("dev.record", JVal::Obj(vec![("device".into(), JVal::s("clock"))])).unwrap();
+        led.append("gate", JVal::Obj(vec![("verdict".into(), JVal::s("pass"))])).unwrap();
+        assert!(led.chain_verify().unwrap(), "原账须绿");
+        let mut tam = led.clone();
+        tam.events[2].t = 99; // 只篡 t：prev/hash 全不动
+        assert!(!tam.chain_verify().unwrap(), "只篡 t 必须检出（修前漏检＝红）");
     }
 }
