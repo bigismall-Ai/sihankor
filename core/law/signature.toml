@@ -48,16 +48,6 @@ term = ""
 note = "元语言记号：格式域（原 F，ONT-01 用法）。"
 
 [[symbol]]
-name = "form.of"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：按视图取公式（RT-03）。"
-[[symbol]]
 name = "G"
 kind = "meta"
 arity = 0
@@ -278,6 +268,17 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "ahead"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "aligned"
 kind = "predicate"
 arity = 1
@@ -287,6 +288,461 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-06。"
+
+[[symbol]]
+name = "anchor.accept"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：判定三值之收下；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.candidate"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "通道 c 的出口已包成候选对象（待判定，不是结论）。"
+
+[[symbol]]
+name = "anchor.edge.all"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "wiring"
+note = "链 L 的边全集（照 edge.all(x) 口径）。"
+
+# —— 锚点代数（ANC，第二批：证据分型＋不可信通道收口；docs/ANCHOR-DESIGN.md §2.3/§2.4
+#    阶段 0 余两组最小条款，锚点立法批二）—— 元数照公式调用点实记；type/term 留空
+#    （不编造）；status 全 proposed；零元常量照 intent.C 口径（kind=function、arity=0、
+#    以裸名出现，按零元用计）。
+
+[[symbol]]
+name = "anchor.ekind"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "证据件 e 的种类取值函数（ε 分型面，E2 候选）。"
+
+[[symbol]]
+name = "anchor.ekind.check"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之检查（底座实例＝门红绿）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.ekind.proof"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之证明（底座实例＝Lean 证书）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.ekind.stat"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之统计（底座实例＝PCM 报告）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.ekind.trace"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：种kind之轨迹（底座实例＝眼窝录音面）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.eps"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "ε 元落位：分型证据引用集（EVI 族的锚点字段位）。"
+
+[[symbol]]
+name = "anchor.eps.draft"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "通道 c 的出口自带证据草案（未经核实的证明材料）。"
+
+[[symbol]]
+name = "anchor.eps.ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "边上的 ε 证据核验通过。"
+
+[[symbol]]
+name = "anchor.eps.refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "锚点 x 的 ε 元证据引用全集（照 refs(x) 口径，成员分型见 anchor.ekind）。"
+
+[[symbol]]
+name = "anchor.exec.touch"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "通道 c 的产出直触执行平面（收口所禁）。"
+
+# —— 上下文族（CTX-17 所见即所哈希；批 1b 法层）——
+# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
+# recorded 与既有 ctx_recorded 不同名不同义（后者只说上下文已入账，本名说指纹已记账）。
+
+[[symbol]]
+name = "anchor.expired"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "staleness"
+note = "隔离已过期（口径挂 GRA-13：陈旧即版本不等，派生量不新立）。"
+
+[[symbol]]
+name = "anchor.expiry.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-05"
+status = "proposed"
+role = "primitive"
+type = ""
+term = "staleness"
+note = "隔离态带过期时限。"
+
+[[symbol]]
+name = "anchor.fits"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "口型连接性成立（τ 检查，复用 ONT-04 字面相等执法）。"
+
+[[symbol]]
+name = "anchor.link"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边 e 连锚点 x、y（链上相邻；底座唯一没有的图元素——谓词级边契约的载体）。"
+
+[[symbol]]
+name = "anchor.pass"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-03"
+status = "proposed"
+role = "primitive"
+type = ""
+term = "acceptance"
+note = "边过关（判定内核逐边五查的左值）。"
+
+[[symbol]]
+name = "anchor.phi"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "φ 元落位：确定性可终止 fail-closed 判定算子指针。"
+
+[[symbol]]
+name = "anchor.phi.ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边上的 φ 判定放行。"
+
+[[symbol]]
+name = "anchor.post.holds"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "后置契约由判定内核复算成立。"
+
+[[symbol]]
+name = "anchor.post.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-02"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边携带后置谓词契约。"
+
+[[symbol]]
+name = "anchor.pre.holds"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "前置契约在源端成立（witness 有限赋值求值）。"
+
+[[symbol]]
+name = "anchor.pre.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-02"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边携带前置谓词契约（ONT-04 的谓词化扩展面）。"
+
+[[symbol]]
+name = "anchor.quarantine"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：判定三值之隔离；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "anchor.registered"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-01"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "锚点在册（五元齐的左值谓词）。"
+
+[[symbol]]
+name = "anchor.reject"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：判定三值之退回；以裸名出现，按零元用计（与 GRA-12 的 reject(x) 不同名不同义）。"
+
+[[symbol]]
+name = "anchor.review.on"
+kind = "predicate"
+arity = 1
+defined_in = "ANC-05"
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "隔离态带复核条件。"
+
+[[symbol]]
+name = "anchor.sem"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "S 元落位：公理上下文子集＋词册域（axiom_context 升格位）。"
+
+[[symbol]]
+name = "anchor.tau"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "τ 元落位：口型排序对＋域签（底座落位 ONT-01 In/Out 制）。"
+
+[[symbol]]
+name = "anchor.theta"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "parameter"
+note = "θ 元落位：可校准参数子集（修订链承载）。"
+
+[[symbol]]
+name = "anchor.untrusted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "c 是不可信输入通道（判同塔提名、LLM 提案等，出口须经收口）。"
+
+[[symbol]]
+name = "anchor.verdict"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "disposition"
+note = "链判定 D(L)——统一判定原语的取值面。"
+
+[[symbol]]
+name = "appears"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某段正文逐字出现在某份载荷里（二元：载荷、正文）；按整串比对，不做模糊匹配。"
+
+[[symbol]]
+name = "append"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本追加（AX-APPEND 词项口径的本原符号，候裁）。"
+
+[[symbol]]
+name = "arg"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"
+
+# —— 上下文模型（CTX-20／CTX-21：定位有据与读数留段；批 8 法层）——
+# 撞名核：read（一元，已读集合）与 recorded（三元，载荷指纹已记账）均在册且义不同，
+#   本批的三元「读了哪一段」「该行段已记账」另立 read_span／logged_span，免一名两义；
+#   logged（一元，丢弃留痕，CTX-03）亦已在册，故不叫 logged。
+# span 不立名：它是段值（夹具里当实参变量），照既有口径「纯项位裸名不入册」处理。
+
+[[symbol]]
+name = "artifact_written"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "assemble"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "把小节集合装配成上下文。"
+
+[[symbol]]
+name = "aterm"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "追加语言词项判据，AX-APPEND 口径收窄引入，候裁。"
+
+[[symbol]]
+name = "audit.process"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂名词位：审计这件事（零元）；进程状态在式子语言外，故列本原。"
 
 [[symbol]]
 name = "audit.run"
@@ -300,16 +756,6 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AUD-08。"
 
 [[symbol]]
-name = "audit.process"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂名词位：审计这件事（零元）；进程状态在式子语言外，故列本原。"
-[[symbol]]
 name = "audit_ok"
 kind = "predicate"
 arity = 0
@@ -319,6 +765,17 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AUD-05。"
+
+[[symbol]]
+name = "author"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "断言的作者。"
 
 [[symbol]]
 name = "auto"
@@ -332,6 +789,50 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-12。"
 
 [[symbol]]
+name = "base"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "baseline"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "blob_stored"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-03）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "blob_written"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "branch"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "branch"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "bridge"
 kind = "predicate"
 arity = 2
@@ -343,6 +844,39 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-21。"
 
 [[symbol]]
+name = "budget"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理的 token 预算；预算住章程数据件。"
+
+[[symbol]]
+name = "bytes_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-04 回收记录字节数）。"
+
+[[symbol]]
+name = "cancelled"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "任务已撤销。"
+
+[[symbol]]
 name = "canon"
 kind = "function"
 arity = 1
@@ -352,6 +886,72 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "canonical"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "规范形（装配序钉死后的字节串）。"
+
+[[symbol]]
+name = "changed"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节在某轮之后发生变化。"
+
+[[symbol]]
+name = "charter"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理的章程（工牌文本）。"
+
+[[symbol]]
+name = "checkpoint"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "turn"
+note = "检查点：代理 a 的第 t 轮装了冷面摘要（二元：代理、轮次）；冷面非空且轮次合节律即装（CTX-24）。"
+
+[[symbol]]
+name = "child"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "子任务关系。"
+
+[[symbol]]
+name = "close_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "acceptance"
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
 name = "closed.test"
@@ -374,6 +974,7 @@ role = "defined"
 type = ""
 term = "closed"
 note = "下挂名词位：合拢值（重放账本算出来，零元）。"
+
 [[symbol]]
 name = "closure"
 kind = "function"
@@ -397,6 +998,28 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-08。"
 
 [[symbol]]
+name = "cold_face"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "context"
+note = "冷面账：代理 a 在第 t 轮的冷面清单（二元：代理、轮次）；会话账派生投影，非空即有死过的调用。"
+
+[[symbol]]
+name = "collected"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "commit"
 kind = "function"
 arity = 1
@@ -408,6 +1031,17 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "committed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "提交已发生。"
+
+[[symbol]]
 name = "comp"
 kind = "predicate"
 arity = 1
@@ -417,6 +1051,17 @@ role = "defined"
 type = ""
 term = "component"
 note = "布尔位出现，按谓词记；左侧出现位：ONT-10。"
+
+[[symbol]]
+name = "completed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话宣称做完（一元：会话）；唯一有效说法是包线验收判过（AGT-19），自报不算。"
 
 [[symbol]]
 name = "compose"
@@ -463,6 +1108,17 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-18；口不同且存在撤销键（可逆），与 ONT-06 同气相求。"
 
 [[symbol]]
+name = "cost"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某上下文的开销。"
+
+[[symbol]]
 name = "count"
 kind = "function"
 arity = 1
@@ -483,6 +1139,72 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-08。"
+
+[[symbol]]
+name = "covers"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "子任务集合覆盖原任务；二元，避撞 RT-08 的一元 covered。"
+
+[[symbol]]
+name = "covers_read"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。"
+
+[[symbol]]
+name = "ctx"
+kind = "function"
+arity = 2
+defined_in = "CTX-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "上下文装配；双读 1/2 元（单代理上下文／带轮次），候裁。"
+
+[[symbol]]
+name = "ctx.refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "上下文／摘要的引用集合；前缀避撞 EVI-03 的 refs。"
+
+[[symbol]]
+name = "ctx_recorded"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该轮上下文已入账。"
+
+[[symbol]]
+name = "ctx_version"
+kind = "function"
+arity = 2
+defined_in = "CTX-04"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "上下文规范形指纹。"
 
 [[symbol]]
 name = "cur"
@@ -529,6 +1251,83 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AUD-03。"
 
 [[symbol]]
+name = "declared"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象已在数据件中显式声明。"
+
+[[symbol]]
+name = "declared_effect"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "declared_risk"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "declared_unknown"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理明说「没读全／不知道」（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "decompose"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某任务被分解。"
+
+[[symbol]]
+name = "delegate"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 委派给代理 b。"
+
+[[symbol]]
+name = "deliverable"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话的交付物（一元：会话）；验收命令在该物上判值。"
+
+[[symbol]]
 name = "derived"
 kind = "function"
 arity = 2
@@ -551,6 +1350,17 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：GRA-10。"
 
 [[symbol]]
+name = "dev.record"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条设备调用（三元：设备、进口哈希、出口哈希）；调用事件是账本对象，取账本索引，列本原。"
+
+[[symbol]]
 name = "devices"
 kind = "function"
 arity = 1
@@ -560,28 +1370,6 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "disp.pending"
-kind = "predicate"
-arity = 1
-defined_in = "RT-11"
-status = "proposed"
-role = "defined"
-type = ""
-term = "disposition"
-note = "布尔位出现，按谓词记；左侧出现位：RT-11；处置停在待定。"
-
-[[symbol]]
-name = "disp.signed"
-kind = "predicate"
-arity = 1
-defined_in = "RT-11"
-status = "proposed"
-role = "defined"
-type = ""
-term = "human-signoff"
-note = "布尔位出现，按谓词记；左侧出现位：RT-11；人已点头。"
 
 [[symbol]]
 name = "disp.derived"
@@ -606,6 +1394,17 @@ term = "disposition"
 note = "布尔位出现，按谓词记；左侧出现位：RT-12；断言 m 的处置从 p 挪到 d。"
 
 [[symbol]]
+name = "disp.pending"
+kind = "predicate"
+arity = 1
+defined_in = "RT-11"
+status = "proposed"
+role = "defined"
+type = ""
+term = "disposition"
+note = "布尔位出现，按谓词记；左侧出现位：RT-11；处置停在待定。"
+
+[[symbol]]
 name = "disp.record"
 kind = "function"
 arity = 3
@@ -616,6 +1415,49 @@ type = ""
 term = ""
 note = "下挂动词：记一条处置转移（三元）；转移事件作为账本对象，故由 RT-12 记 logged。"
 
+[[symbol]]
+name = "disp.signed"
+kind = "predicate"
+arity = 1
+defined_in = "RT-11"
+status = "proposed"
+role = "defined"
+type = ""
+term = "human-signoff"
+note = "布尔位出现，按谓词记；左侧出现位：RT-11；人已点头。"
+
+[[symbol]]
+name = "disposition"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "disposition"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "divisible"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "整除（二元：被除数、除数）；轮次合节律即 turn(a, t) 被 N 整除。"
+
+[[symbol]]
+name = "dropped"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节在某轮因预算被丢弃。"
 
 [[symbol]]
 name = "dup"
@@ -629,15 +1471,15 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-02。"
 
 [[symbol]]
-name = "ebb.record"
+name = "ebb.all"
 kind = "function"
-arity = 4
+arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
 term = "receipt"
-note = "下挂动词：记一条回执（四元）。"
+note = "下挂名词位：全部回执（集合，零元）。"
 
 [[symbol]]
 name = "ebb.check"
@@ -651,15 +1493,15 @@ term = "receipt"
 note = "下挂动词：取回这条落潮的回执（一元）；回执是账本内部对象，取回要账本索引，故列本原。"
 
 [[symbol]]
-name = "ebb.all"
+name = "ebb.record"
 kind = "function"
-arity = 0
+arity = 4
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
 term = "receipt"
-note = "下挂名词位：全部回执（集合，零元）。"
+note = "下挂动词：记一条回执（四元）。"
 
 [[symbol]]
 name = "edge"
@@ -682,6 +1524,7 @@ role = "primitive"
 type = ""
 term = "wiring"
 note = "下挂名词位：某个东西的全部边（一元；筛选就是这个参数，不另立符号）。"
+
 [[symbol]]
 name = "effect"
 kind = "predicate"
@@ -692,6 +1535,141 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-12。"
+
+[[symbol]]
+name = "entries"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该代理本轮定位卡上的条目集合（一元：代理）；项位被套用，按函数记；条目＝路径＋符号＋行段＋为何在此。"
+
+[[symbol]]
+name = "epoch"
+kind = "function"
+arity = 1
+defined_in = "AGT-16"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：AGT-16。"
+
+[[symbol]]
+name = "ev"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "证据判定：证据 x 对断言 claim 的判值（二元）；值域三档由 EVI-01 约束，函数本身列本原。"
+
+[[symbol]]
+name = "eval"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "词项在账本求值（AX-APPEND 词项口径的本原符号，候裁）。"
+
+# —— 证据族（EVI，首批三条；RUL iron-bird-laws）——
+# pass／fail／unknown 三值常量以裸名出现，按自由变量／常量计，不入表（照 intent.C 口径）。
+
+[[symbol]]
+name = "evidence"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "evidence"
+note = "取出这份状态里的证据清单（一元）；EVI-03 约束其只含引用。"
+
+[[symbol]]
+name = "evidence_req"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理本轮该读的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位；不单立 E 裸名，避与 D／I／L 元语言记号混淆。"
+
+[[symbol]]
+name = "exec"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；总台对组件跑一次执行（一元）；执行是运行动作，式子语言无构造子，列本原。"
+
+[[symbol]]
+name = "executor"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "跑这条断言所指动作的执行者（一元）；EVI-02 用。"
+
+[[symbol]]
+name = "expired"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "falsified"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "acceptance"
+note = "已证伪（一元：小节／调用）；逐出的前提（CTX-23-full·pure_law）。"
+
+[[symbol]]
+name = "final"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理已交最终答复（一元）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "flow.all"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂名词位：全部涨潮步（集合，零元）。"
 
 [[symbol]]
 name = "flow.record"
@@ -705,16 +1683,6 @@ term = ""
 note = "下挂动词：记一条涨潮步（三元）。"
 
 [[symbol]]
-name = "flow.all"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂名词位：全部涨潮步（集合，零元）。"
-[[symbol]]
 name = "fold"
 kind = "function"
 arity = 2
@@ -724,6 +1692,17 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "form.of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：按视图取公式（RT-03）。"
 
 [[symbol]]
 name = "full"
@@ -759,6 +1738,28 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "get"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-01 取块）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "handoff"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "父代理把任务交给子代理。"
+
+[[symbol]]
 name = "handwritten"
 kind = "predicate"
 arity = 1
@@ -768,6 +1769,7 @@ role = "primitive"
 type = ""
 term = ""
 note = "档位判断：身份由人工命名（退人档）。由登记面提供，不进公式；不冒充 parseable 的否定。"
+
 [[symbol]]
 name = "hash"
 kind = "function"
@@ -800,6 +1802,28 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AUD-04。"
+
+[[symbol]]
+name = "hits"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "定位条目命中本轮的一条证据需求（二元：条目、需求）；含路径、符号、行段三项对得上且有界，口径见 CTX-20。"
+
+[[symbol]]
+name = "holder"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "holder"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
 name = "human"
@@ -846,6 +1870,807 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "inline"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "本轮把小节 s 以 inline 模式装给代理 a（二元：代理、小节）；与一元 inlined（小节形态）不同名不同义。"
+
+[[symbol]]
+name = "inlined"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节整段内联进上下文。"
+
+[[symbol]]
+name = "intent"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象是某任务的意图坐标。"
+
+[[symbol]]
+name = "intent.C"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：确认态；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.N_max"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：历史投射的基数上限；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.P_emit"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "发射 P(o|i,s⁻,k)——抽象分布符号。"
+
+[[symbol]]
+name = "intent.P_emit_bot"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "⊥ 发射 P(o|⊥,k)＝参考测度 R 的抽象面。"
+
+[[symbol]]
+name = "intent.P_post"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "跳后后验 P_t(i,s⁺)；Φ 跳变行左值。"
+
+[[symbol]]
+name = "intent.P_pred"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "预测分布 P_t⁻(i,s⁻)；Φ 预测行左值。"
+
+[[symbol]]
+name = "intent.P_s"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "边缘态后验 P_t(s)＝Σ_i P_t(i,s)（Ev_ret 的边缘化口径）。"
+
+[[symbol]]
+name = "intent.P_upd"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "更新后已归一：P̃_t(i,s⁻)＝预测×似然÷Z。"
+
+[[symbol]]
+name = "intent.T"
+kind = "function"
+arity = 4
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "自发核 T(s⁻|s⁺,o_{<t},i)——抽象分布符号，值住见证表。"
+
+[[symbol]]
+name = "intent.Z"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "归一分母（更新行的除子，全意图全状态似然加权加总）。"
+
+[[symbol]]
+name = "intent.ask"
+kind = "predicate"
+arity = 1
+defined_in = "INT-04"
+status = "proposed"
+role = "defined"
+type = ""
+term = "query-policy"
+note = "布尔位出现，按谓词记；左侧出现位：INT-04。"
+
+[[symbol]]
+name = "intent.backtrack"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "backtrack"
+note = "回退动作是否发生；布尔位出现，按谓词记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.cost"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "问一次的代价；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.cov"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "knowledge-coverage"
+note = "原语 K 的覆盖谓词，零一读法；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.cum_mis"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "累计失配增益（P9 有限形的 E 项抽象面）。"
+
+[[symbol]]
+name = "intent.dbot"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "δ_⊥(i)——⊥ 点质量，抽象符号。"
+
+[[symbol]]
+name = "intent.eig"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "期望信息量（EIG）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.entropy"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "后验熵（离散声明下合法）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.envelope"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图的包线（验收域），集合值；项位被套用按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.eps"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：后验弥散阈值；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.equiv"
+kind = "predicate"
+arity = 2
+defined_in = "INT-06"
+status = "proposed"
+role = "defined"
+type = ""
+term = "identifiability"
+note = "布尔位出现，按谓词记；左侧出现位：INT-06。"
+
+[[symbol]]
+name = "intent.ev_mis"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "失配尺 Ev_mis（v5 导出件，喂 M1 监控）。"
+
+[[symbol]]
+name = "intent.ev_ret"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "导出的回退尺（边缘态后验对数赔率）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.flag"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "输出标记；布尔位出现，按谓词记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.hist.project"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "原语 M：历史→知识子集的相关性投影；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.hyp.backtrack"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图假设记录的回退迁移动作（状态迁移字段形的动作位）；布尔位出现按谓词记。"
+
+# 意图事件族（D5 意图事件族入账批）：三事件谓词名与 py/tide_poc.py 事件型闭集的
+# 型串同名对表（册、码同名绑定，改名须贯通两处）；三入账形函数（三元：假设、κ、状态）
+# ＋两重放读数函数。元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "intent.hyp.kappa"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图假设记录自带的 κ 承诺强度字段（v5 原语二 S＝Σ×κ 的账本形）；项位被套用按函数记。"
+
+[[symbol]]
+name = "intent.hyp.kappa.rec"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条改κ（三元：假设、κ、状态）。"
+
+[[symbol]]
+name = "intent.hyp.open.rec"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条立假设（三元：假设、κ、状态）。"
+
+[[symbol]]
+name = "intent.hyp.replay.kappa"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：重放账本读出该假设的 κ（二元：账本、假设）。"
+
+[[symbol]]
+name = "intent.hyp.replay.state"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：重放账本读出该假设的状态（二元：账本、假设）。"
+
+# —— 锚点代数（ANC，第一批：五元组、边契约、逐边五查、统一判定 D；
+#    docs/ANCHOR-DESIGN.md §2.3 最小条款，阶段 0 立法批）——
+# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
+# 零元常量照 intent.C 口径（kind=function、arity=0、以裸名出现，按零元用计）。
+
+[[symbol]]
+name = "intent.hyp.state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "意图假设记录的状态字段（Σ 七态取值，喂 ev_ret）；项位被套用按函数记。"
+
+[[symbol]]
+name = "intent.hyp.trans.rec"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂动词：记一条状态迁移（三元：假设、κ、状态）。"
+
+[[symbol]]
+name = "intent.hypothesis.kappa_changed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "改κ事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
+
+[[symbol]]
+name = "intent.hypothesis.opened"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "立假设事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
+
+[[symbol]]
+name = "intent.hypothesis.transitioned"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "状态迁移事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
+
+[[symbol]]
+name = "intent.ind"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "指示函数：两值相等 1、否则 0（跳变行搬质量用）。"
+
+[[symbol]]
+name = "intent.judge.admit"
+kind = "predicate"
+arity = 4
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "判同放行：两席位×命题对；布尔位出现按谓词记；左侧出现位：INT-07。"
+
+[[symbol]]
+name = "intent.judge.source"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "席位→模型件指纹（不同源判据）；E2E-V4 lineup 的 sha256 面。"
+
+[[symbol]]
+name = "intent.judge.verdict"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "席位×命题对→判读（same／different／unrelated…）。"
+
+[[symbol]]
+name = "intent.jump"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "触发核 U: S×O×I→S（确定性映射，v5 原语七； Lean 面避 U 自遮蔽故名 jump）。"
+
+[[symbol]]
+name = "intent.kappa"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "commitment-strength"
+note = "零元常量：当前承诺强度；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "intent.log_odds"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "Ev_ret 对向形 logr(P_s(t,s2), P_s(t,s))——回退尺的定义位（INT-03 的 ev_ret 是其包面 1 元用）。"
+
+# —— 意图模型（INT，判同收纳分离批：两级等价＋意图假设账本形）——
+# 判同（intent.equiv，INT-06 轨迹等价口径）不动；收纳另立 intent.subsumes。
+# 意图假设账本形三件：κ 承诺强度字段／状态字段／回退迁移动作（立形不立实现）。
+# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "intent.logr"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "对数比 log(a/b)——超越函数抽象符号。"
+
+[[symbol]]
+name = "intent.pi0"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "先验 π₀(i)＝混地板合成（v5 原语九）。"
+
+[[symbol]]
+name = "intent.smax"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "Softmax(φ) 的 i 分量——超越函数抽象符号。"
+
+[[symbol]]
+name = "intent.state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "原语 S：意图的状态（含承诺强度）；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.subsumes"
+kind = "predicate"
+arity = 2
+defined_in = "INT-18"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "包线收纳谓词（⊑ 单向：一方验收域罩住另一方）；布尔位出现按谓词记；左侧出现位：INT-18。"
+
+[[symbol]]
+name = "intent.theta"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "commitment-strength"
+note = "回退闸阈值，随承诺强度单调；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.trace"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "问策下意图的轨迹律；项位被套用，按函数记；无左侧出现位。"
+
+[[symbol]]
+name = "intent.tree.child"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "拆树父子边：c 是 p 的子命题；左侧出现位：INT-08。"
+
+[[symbol]]
+name = "intent.tree.restatement"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "子命题为本命题原句复述（良构拒因，E2E-V4 三桩 REJECT）。"
+
+# —— 意图模型（INT，第二批：识别机器本体——Φ/π₀/Ev/P9；裁定 intent-dock-1 丙项，
+#    语法 v2 Σ/有理算术首用；法源 research/INTENT-MODEL.md v5 §一/§二/§五）——
+# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed；分布与超越
+# 函数一律抽象符号（值只住见证表——docs/grammar-v2-design.md §二「三不做」）。
+# ev_ret／ev 相关首批既有目不重开（INT-03 在用 intent.ev_ret／intent.theta）。
+
+[[symbol]]
+name = "invoked"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 调用了设备 d。"
+
+[[symbol]]
+name = "is_commit"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "kind_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节的种类（指向种类注册表）。"
+
+[[symbol]]
+name = "labeled"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "section"
+note = "已标类（一元：小节）；凡逐出必标类（CTX-23）。"
+
+[[symbol]]
+name = "lease.active"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：租约态之在手；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.auto_clean"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：到期处置之自动清理；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.clean"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：到期处置之清理；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.expired"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：租约态之到期；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.human_decide"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：到期处置之人判；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.master"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：主分支名（漂移比的就是它）；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.returned"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：租约态之归还；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.sealed"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：租约态之已签；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "lease.stale"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：租约态之滞涨；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "ledgered"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "locator"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "本轮给该代理装了定位卡（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；卡里条目见 entries，有据口径见 CTX-20。"
+
+[[symbol]]
+name = "lock"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "logged"
 kind = "predicate"
 arity = 1
@@ -855,6 +2680,39 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-12；事件留在账里、可重放。"
+
+[[symbol]]
+name = "logged_span"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该次读数已在账上留下文件、行段与版本指纹（三元：代理、文件、行段）；与 recorded（载荷指纹）、logged（丢弃留痕）不同名不同义。"
+
+[[symbol]]
+name = "match"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "查询命中某小节；机械面接分意器。"
+
+[[symbol]]
+name = "max_turns"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理轮数上限（工牌数据）。"
 
 [[symbol]]
 name = "merge"
@@ -868,6 +2726,17 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-09。"
 
 [[symbol]]
+name = "merged"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "minted"
 kind = "predicate"
 arity = 1
@@ -877,6 +2746,17 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-07。"
+
+[[symbol]]
+name = "missing"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "要求读而没读到的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；其口径见 CTX-19 的逐元等价式。"
 
 [[symbol]]
 name = "needs_human"
@@ -912,6 +2792,28 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-20；论输出口 Out（不是跑出值 out），并带幂等。"
 
 [[symbol]]
+name = "open"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话的开工事件（一元：会话）；封口哈希记在该事件上。"
+
+[[symbol]]
+name = "original"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "摘要对应的原文。"
+
+[[symbol]]
 name = "orphan"
 kind = "predicate"
 arity = 1
@@ -932,6 +2834,32 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "output"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "批次的输出（一元：批次）；验收不过时随事件引用入账（只存引用，不存正文）。"
+
+# —— 冷热面一批（law/ctx-cold-hot，案源圆桌终稿 VERDICT-r2）新增七个符号 ——
+# 由 py/symbols.py 按新三条 CTX（CTX-23／CTX-23-full／CTX-24）的语法树现抽：
+# 式子里用了、表里没有即红（符号门），Lean 翻译也照这张表出骨架（Lean 门）。
+
+[[symbol]]
+name = "owner"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "担这条断言的主人（一元）；EVI-02 用。"
 
 [[symbol]]
 name = "paired"
@@ -978,648 +2906,6 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：TID-12。"
 
 [[symbol]]
-name = "plan.of"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "plan"
-note = "下挂动词：取计划；计划是网关装配时挂上的对象，式子语言没有构造子，故列本原。"
-
-[[symbol]]
-name = "plan.component"
-kind = "predicate"
-arity = 1
-defined_in = "ONT-15"
-status = "proposed"
-role = "defined"
-type = ""
-term = "plan"
-note = "布尔位出现，按谓词记；左侧出现位：ONT-15。"
-
-[[symbol]]
-name = "plate"
-kind = "function"
-arity = 1
-defined_in = "NPL-01"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "项位被套用，按函数记；左侧出现位：NPL-01。"
-
-[[symbol]]
-name = "project"
-kind = "predicate"
-arity = 1
-defined_in = "ONT-19"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：ONT-19；同口进出且幂等，与 ONT-07 同气相求。"
-
-[[symbol]]
-name = "prov"
-kind = "function"
-arity = 1
-defined_in = "RT-01"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "项位被套用，按函数记；左侧出现位：RT-01。"
-
-[[symbol]]
-name = "pure"
-kind = "predicate"
-arity = 1
-defined_in = "THM-04"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：THM-04。"
-
-[[symbol]]
-name = "readonly"
-kind = "predicate"
-arity = 1
-defined_in = "AUD-06"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：AUD-06；按 x 的写入面切账本比指纹（slice 代 ⌉ 切片），不再拿全账本头冒充。"
-
-[[symbol]]
-name = "recompute"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "reject"
-kind = "predicate"
-arity = 1
-defined_in = "GRA-12"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：GRA-12。"
-
-[[symbol]]
-name = "resolvable"
-kind = "predicate"
-arity = 1
-defined_in = "RT-09"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：RT-09。"
-
-[[symbol]]
-name = "reverse"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；式子语言没有边的分解算子，取不到一条边的两端，倒表列本原。"
-
-[[symbol]]
-name = "rollback"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "sig"
-kind = "function"
-arity = 1
-defined_in = "ONT-01"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "项位被套用，按函数记；左侧出现位：ONT-01。"
-
-[[symbol]]
-name = "slice"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "合同：slice(L, x) 取账本 L 中写入面属于 x 的子账本；运行面提供，模型不定义内部结构。"
-[[symbol]]
-name = "smuggle"
-kind = "predicate"
-arity = 1
-defined_in = "RT-10"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：RT-10。"
-
-[[symbol]]
-name = "spec"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "src"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "stale.test"
-kind = "predicate"
-arity = 1
-defined_in = "RT-05"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "下挂动词：陈旧判断（一元）。"
-
-[[symbol]]
-name = "stale.value"
-kind = "function"
-arity = 0
-defined_in = "THM-03"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "下挂名词位：陈旧值（派生量，零元）。"
-[[symbol]]
-name = "state"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "stored"
-kind = "predicate"
-arity = 1
-defined_in = "NPL-14"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：NPL-14。"
-
-[[symbol]]
-name = "suspect"
-kind = "predicate"
-arity = 2
-defined_in = "NPL-07"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：NPL-07。"
-
-[[symbol]]
-name = "syms"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "terms"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "tide.run"
-kind = "function"
-arity = 1
-defined_in = "TID-14"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：TID-14。"
-
-[[symbol]]
-name = "tide.process"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂名词位：潮汐这个过程（零元）；进程状态在式子语言外，故列本原。"
-[[symbol]]
-name = "trace"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "view"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "wave"
-kind = "predicate"
-arity = 2
-defined_in = "TID-02"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：TID-02。"
-
-[[symbol]]
-name = "witnessed"
-kind = "predicate"
-arity = 1
-defined_in = "AUD-10"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：AUD-10。"
-
-# —— 意图模型（INT，首批六条）——
-# 一律 intent. 前缀：避撞既有论域记号 I（基础件集）、M（材料断言集）、T 与同名裸名。
-# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
-
-[[symbol]]
-name = "intent.hist.project"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "原语 M：历史→知识子集的相关性投影；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.cov"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "knowledge-coverage"
-note = "原语 K 的覆盖谓词，零一读法；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.state"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "原语 S：意图的状态（含承诺强度）；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.backtrack"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "backtrack"
-note = "回退动作是否发生；布尔位出现，按谓词记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.ev_ret"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "导出的回退尺（边缘态后验对数赔率）；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.theta"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "commitment-strength"
-note = "回退闸阈值，随承诺强度单调；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.ask"
-kind = "predicate"
-arity = 1
-defined_in = "INT-04"
-status = "proposed"
-role = "defined"
-type = ""
-term = "query-policy"
-note = "布尔位出现，按谓词记；左侧出现位：INT-04。"
-
-[[symbol]]
-name = "intent.eig"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "期望信息量（EIG）；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.cost"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "问一次的代价；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.entropy"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "后验熵（离散声明下合法）；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.flag"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "输出标记；布尔位出现，按谓词记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.equiv"
-kind = "predicate"
-arity = 2
-defined_in = "INT-06"
-status = "proposed"
-role = "defined"
-type = ""
-term = "identifiability"
-note = "布尔位出现，按谓词记；左侧出现位：INT-06。"
-
-[[symbol]]
-name = "intent.trace"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "问策下意图的轨迹律；项位被套用，按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.N_max"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：历史投射的基数上限；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "intent.C"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：确认态；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "intent.kappa"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "commitment-strength"
-note = "零元常量：当前承诺强度；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "intent.eps"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：后验弥散阈值；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "append"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "账本追加（AX-APPEND 词项口径的本原符号，候裁）。"
-[[symbol]]
-name = "aterm"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "追加语言词项判据，AX-APPEND 口径收窄引入，候裁。"
-[[symbol]]
-name = "eval"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "词项在账本求值（AX-APPEND 词项口径的本原符号，候裁）。"
-
-# —— 证据族（EVI，首批三条；RUL iron-bird-laws）——
-# pass／fail／unknown 三值常量以裸名出现，按自由变量／常量计，不入表（照 intent.C 口径）。
-
-[[symbol]]
-name = "ev"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "证据判定：证据 x 对断言 claim 的判值（二元）；值域三档由 EVI-01 约束，函数本身列本原。"
-
-[[symbol]]
-name = "producer"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "出这条证据的人（一元）；EVI-02 禁其与断言主人／执行者重合。"
-
-[[symbol]]
-name = "owner"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "担这条断言的主人（一元）；EVI-02 用。"
-
-[[symbol]]
-name = "executor"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "跑这条断言所指动作的执行者（一元）；EVI-02 用。"
-
-[[symbol]]
-name = "evidence"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "取出这份状态里的证据清单（一元）；EVI-03 约束其只含引用。"
-
-[[symbol]]
-name = "refs"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"
-
-# —— 铁鸟组件层运行时（ONT-22／ONT-23；RUL iron-bird-laws）——
-
-[[symbol]]
-name = "exec"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；总台对组件跑一次执行（一元）；执行是运行动作，式子语言无构造子，列本原。"
-
-[[symbol]]
-name = "dev.record"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：记一条设备调用（三元：设备、进口哈希、出口哈希）；调用事件是账本对象，取账本索引，列本原。"
-
-[[symbol]]
 name = "passed"
 kind = "predicate"
 arity = 1
@@ -1629,1448 +2915,6 @@ role = "primitive"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；组件判过验收（一元）；判定由验收门给出，式子语言无构造子，列本原。"
-
-[[symbol]]
-name = "verdict"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
-
-# —— 首飞前三螺丝（ONT-24 不确定度保守传播；RUL preflight-screws）——
-
-[[symbol]]
-name = "unc"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "uncertainty"
-note = "项位被套用，按函数记；值 x 携带的不确定度（一元；元语言数值，逐键包络后可比大小）；度量住运行时值槽，式子语言无构造子，列本原。"
-
-[[symbol]]
-name = "signoff.packet"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "signoff-packet"
-note = "取一笔提交对应的签核包（哈希引用）。"
-
-[[symbol]]
-name = "signoff.signed"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "签核包已被人签或按政策机签（收签流事件为证）。"
-
-[[symbol]]
-name = "repo.commit"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "提交判据：一笔改动进 git 历史（GRA-14 引入，首飞立法；避撞 TID-06 的 commit 函数故加 repo. 前缀）。"
-
-[[symbol]]
-name = "ctx"
-kind = "function"
-arity = 2
-defined_in = "CTX-01"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "上下文装配；双读 1/2 元（单代理上下文／带轮次），候裁。"
-
-[[symbol]]
-name = "ctx_version"
-kind = "function"
-arity = 2
-defined_in = "CTX-04"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "上下文规范形指纹。"
-
-[[symbol]]
-name = "assemble"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "把小节集合装配成上下文。"
-
-[[symbol]]
-name = "sections"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "取出某代理某轮的可选小节集合。"
-
-[[symbol]]
-name = "tokens"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "上下文的 token 数。"
-
-[[symbol]]
-name = "budget"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理的 token 预算；预算住章程数据件。"
-
-[[symbol]]
-name = "dropped"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某小节在某轮因预算被丢弃。"
-
-[[symbol]]
-name = "ctx.refs"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "上下文／摘要的引用集合；前缀避撞 EVI-03 的 refs。"
-
-[[symbol]]
-name = "canonical"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "规范形（装配序钉死后的字节串）。"
-
-[[symbol]]
-name = "selected"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某小节在某轮被选入上下文。"
-
-[[symbol]]
-name = "query"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某轮存在某条检索查询。"
-
-[[symbol]]
-name = "match"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "查询命中某小节；机械面接分意器。"
-
-[[symbol]]
-name = "summary"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某对象是摘要。"
-
-[[symbol]]
-name = "original"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "摘要对应的原文。"
-
-[[symbol]]
-name = "handoff"
-kind = "predicate"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "父代理把任务交给子代理。"
-
-[[symbol]]
-name = "shared"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "父代理显式共享给子代理的小节集合。"
-
-[[symbol]]
-name = "decompose"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某任务被分解。"
-
-[[symbol]]
-name = "covers"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "子任务集合覆盖原任务；二元，避撞 RT-08 的一元 covered。"
-
-[[symbol]]
-name = "subtasks"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "分解出的子任务集合。"
-
-[[symbol]]
-name = "tool_output"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某对象是工具输出。"
-
-[[symbol]]
-name = "untrusted"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某对象默认不可信。"
-
-[[symbol]]
-name = "verifier"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "复核某对象的代理。"
-
-[[symbol]]
-name = "spent"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某代理某轮的花费。"
-
-[[symbol]]
-name = "cost"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某上下文的开销。"
-
-[[symbol]]
-name = "intent"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某对象是某任务的意图坐标。"
-
-[[symbol]]
-name = "serves"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某小节服务某意图。"
-
-[[symbol]]
-name = "stale"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "上下文陈旧。"
-
-[[symbol]]
-name = "section"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某小节属于某上下文。"
-
-[[symbol]]
-name = "changed"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某小节在某轮之后发生变化。"
-
-[[symbol]]
-name = "declared"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某对象已在数据件中显式声明。"
-
-[[symbol]]
-name = "kind_of"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "小节的种类（指向种类注册表）。"
-
-[[symbol]]
-name = "unit_budget"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某类小节的单项 token 上限。"
-
-[[symbol]]
-name = "inlined"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "小节整段内联进上下文。"
-
-[[symbol]]
-name = "pointer"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "小节以指针卡片（引用＋短预览）进入上下文。"
-
-[[symbol]]
-name = "ref"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "指针卡片指向的物件引用。"
-
-[[symbol]]
-name = "start"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理开工（有章程才可开）。"
-
-[[symbol]]
-name = "charter"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理的章程（工牌文本）。"
-
-[[symbol]]
-name = "invoked"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理 a 调用了设备 d。"
-
-[[symbol]]
-name = "rec"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "账本事件 e 的记录内容（代理, 设备）。"
-
-[[symbol]]
-name = "turn"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理 a 的第 t 轮。"
-
-[[symbol]]
-name = "delegate"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理 a 委派给代理 b。"
-
-[[symbol]]
-name = "tools"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理的可用工具集。"
-
-[[symbol]]
-name = "turns"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理已用轮数。"
-
-[[symbol]]
-name = "max_turns"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理轮数上限（工牌数据）。"
-
-[[symbol]]
-name = "cancelled"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "任务已撤销。"
-
-[[symbol]]
-name = "child"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "子任务关系。"
-
-[[symbol]]
-name = "author"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "断言的作者。"
-
-[[symbol]]
-name = "signed"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "签署人 s 签过动作 d 的包。"
-
-[[symbol]]
-name = "committed"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "提交已发生。"
-
-[[symbol]]
-name = "tree"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "提交的树。"
-
-[[symbol]]
-name = "signed_tree"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "签核时看到的那棵树。"
-
-[[symbol]]
-name = "push_tool"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "推远程工具（运行时不得有）。"
-
-[[symbol]]
-name = "ctx_recorded"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "该轮上下文已入账。"
-
-[[symbol]]
-name = "responded_tokens"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "该轮模型回来的输出 token。"
-
-# —— 意图模型（INT，对接一批随件两式；裁定 intent-dock-1）——
-# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
-
-[[symbol]]
-name = "intent.judge.admit"
-kind = "predicate"
-arity = 4
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "判同放行：两席位×命题对；布尔位出现按谓词记；左侧出现位：INT-07。"
-
-[[symbol]]
-name = "intent.judge.source"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "席位→模型件指纹（不同源判据）；E2E-V4 lineup 的 sha256 面。"
-
-[[symbol]]
-name = "intent.judge.verdict"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "席位×命题对→判读（same／different／unrelated…）。"
-
-[[symbol]]
-name = "intent.tree.child"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "拆树父子边：c 是 p 的子命题；左侧出现位：INT-08。"
-
-[[symbol]]
-name = "intent.tree.restatement"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "子命题为本命题原句复述（良构拒因，E2E-V4 三桩 REJECT）。"
-
-# —— 意图模型（INT，第二批：识别机器本体——Φ/π₀/Ev/P9；裁定 intent-dock-1 丙项，
-#    语法 v2 Σ/有理算术首用；法源 research/INTENT-MODEL.md v5 §一/§二/§五）——
-# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed；分布与超越
-# 函数一律抽象符号（值只住见证表——docs/grammar-v2-design.md §二「三不做」）。
-# ev_ret／ev 相关首批既有目不重开（INT-03 在用 intent.ev_ret／intent.theta）。
-
-[[symbol]]
-name = "intent.P_pred"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "预测分布 P_t⁻(i,s⁻)；Φ 预测行左值。"
-
-[[symbol]]
-name = "intent.T"
-kind = "function"
-arity = 4
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "自发核 T(s⁻|s⁺,o_{<t},i)——抽象分布符号，值住见证表。"
-
-[[symbol]]
-name = "intent.P_post"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "跳后后验 P_t(i,s⁺)；Φ 跳变行左值。"
-
-[[symbol]]
-name = "intent.Z"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "归一分母（更新行的除子，全意图全状态似然加权加总）。"
-
-[[symbol]]
-name = "intent.P_upd"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "更新后已归一：P̃_t(i,s⁻)＝预测×似然÷Z。"
-
-[[symbol]]
-name = "intent.P_emit"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "发射 P(o|i,s⁻,k)——抽象分布符号。"
-
-[[symbol]]
-name = "intent.ind"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "指示函数：两值相等 1、否则 0（跳变行搬质量用）。"
-
-[[symbol]]
-name = "intent.jump"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "触发核 U: S×O×I→S（确定性映射，v5 原语七； Lean 面避 U 自遮蔽故名 jump）。"
-
-[[symbol]]
-name = "intent.pi0"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "先验 π₀(i)＝混地板合成（v5 原语九）。"
-
-[[symbol]]
-name = "intent.smax"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "Softmax(φ) 的 i 分量——超越函数抽象符号。"
-
-[[symbol]]
-name = "intent.dbot"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "δ_⊥(i)——⊥ 点质量，抽象符号。"
-
-[[symbol]]
-name = "intent.ev_mis"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "失配尺 Ev_mis（v5 导出件，喂 M1 监控）。"
-
-[[symbol]]
-name = "intent.logr"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "对数比 log(a/b)——超越函数抽象符号。"
-
-[[symbol]]
-name = "intent.P_emit_bot"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "⊥ 发射 P(o|⊥,k)＝参考测度 R 的抽象面。"
-
-[[symbol]]
-name = "intent.P_s"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "边缘态后验 P_t(s)＝Σ_i P_t(i,s)（Ev_ret 的边缘化口径）。"
-
-[[symbol]]
-name = "intent.cum_mis"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "累计失配增益（P9 有限形的 E 项抽象面）。"
-
-[[symbol]]
-name = "intent.log_odds"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "Ev_ret 对向形 logr(P_s(t,s2), P_s(t,s))——回退尺的定义位（INT-03 的 ev_ret 是其包面 1 元用）。"
-
-# —— 意图模型（INT，判同收纳分离批：两级等价＋意图假设账本形）——
-# 判同（intent.equiv，INT-06 轨迹等价口径）不动；收纳另立 intent.subsumes。
-# 意图假设账本形三件：κ 承诺强度字段／状态字段／回退迁移动作（立形不立实现）。
-# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
-
-[[symbol]]
-name = "intent.subsumes"
-kind = "predicate"
-arity = 2
-defined_in = "INT-18"
-status = "proposed"
-role = "defined"
-type = ""
-term = ""
-note = "包线收纳谓词（⊑ 单向：一方验收域罩住另一方）；布尔位出现按谓词记；左侧出现位：INT-18。"
-
-[[symbol]]
-name = "intent.envelope"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "意图的包线（验收域），集合值；项位被套用按函数记；无左侧出现位。"
-
-[[symbol]]
-name = "intent.hyp.kappa"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "意图假设记录自带的 κ 承诺强度字段（v5 原语二 S＝Σ×κ 的账本形）；项位被套用按函数记。"
-
-[[symbol]]
-name = "intent.hyp.state"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "意图假设记录的状态字段（Σ 七态取值，喂 ev_ret）；项位被套用按函数记。"
-
-[[symbol]]
-name = "intent.hyp.backtrack"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "意图假设记录的回退迁移动作（状态迁移字段形的动作位）；布尔位出现按谓词记。"
-
-# 意图事件族（D5 意图事件族入账批）：三事件谓词名与 py/tide_poc.py 事件型闭集的
-# 型串同名对表（册、码同名绑定，改名须贯通两处）；三入账形函数（三元：假设、κ、状态）
-# ＋两重放读数函数。元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
-
-[[symbol]]
-name = "intent.hypothesis.opened"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "立假设事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
-
-[[symbol]]
-name = "intent.hypothesis.kappa_changed"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "改κ事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
-
-[[symbol]]
-name = "intent.hypothesis.transitioned"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "状态迁移事件谓词（名字与 tide_poc 事件闭集型串同名对表）；布尔位出现按谓词记。"
-
-[[symbol]]
-name = "intent.hyp.open.rec"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：记一条立假设（三元：假设、κ、状态）。"
-
-[[symbol]]
-name = "intent.hyp.kappa.rec"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：记一条改κ（三元：假设、κ、状态）。"
-
-[[symbol]]
-name = "intent.hyp.trans.rec"
-kind = "function"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：记一条状态迁移（三元：假设、κ、状态）。"
-
-[[symbol]]
-name = "intent.hyp.replay.kappa"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：重放账本读出该假设的 κ（二元：账本、假设）。"
-
-[[symbol]]
-name = "intent.hyp.replay.state"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "下挂动词：重放账本读出该假设的状态（二元：账本、假设）。"
-
-# —— 锚点代数（ANC，第一批：五元组、边契约、逐边五查、统一判定 D；
-#    docs/ANCHOR-DESIGN.md §2.3 最小条款，阶段 0 立法批）——
-# 元数照公式调用点实记；type/term 留空（不编造）；status 全 proposed。
-# 零元常量照 intent.C 口径（kind=function、arity=0、以裸名出现，按零元用计）。
-
-[[symbol]]
-name = "anchor.registered"
-kind = "predicate"
-arity = 1
-defined_in = "ANC-01"
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "锚点在册（五元齐的左值谓词）。"
-
-[[symbol]]
-name = "anchor.tau"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "τ 元落位：口型排序对＋域签（底座落位 ONT-01 In/Out 制）。"
-
-[[symbol]]
-name = "anchor.sem"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "S 元落位：公理上下文子集＋词册域（axiom_context 升格位）。"
-
-[[symbol]]
-name = "anchor.phi"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "φ 元落位：确定性可终止 fail-closed 判定算子指针。"
-
-[[symbol]]
-name = "anchor.eps"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "ε 元落位：分型证据引用集（EVI 族的锚点字段位）。"
-
-[[symbol]]
-name = "anchor.theta"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "parameter"
-note = "θ 元落位：可校准参数子集（修订链承载）。"
-
-[[symbol]]
-name = "anchor.link"
-kind = "predicate"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "边 e 连锚点 x、y（链上相邻；底座唯一没有的图元素——谓词级边契约的载体）。"
-
-[[symbol]]
-name = "anchor.pre.on"
-kind = "predicate"
-arity = 1
-defined_in = "ANC-02"
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "边携带前置谓词契约（ONT-04 的谓词化扩展面）。"
-
-[[symbol]]
-name = "anchor.post.on"
-kind = "predicate"
-arity = 1
-defined_in = "ANC-02"
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "边携带后置谓词契约。"
-
-[[symbol]]
-name = "anchor.pass"
-kind = "predicate"
-arity = 1
-defined_in = "ANC-03"
-status = "proposed"
-role = "primitive"
-type = ""
-term = "acceptance"
-note = "边过关（判定内核逐边五查的左值）。"
-
-[[symbol]]
-name = "anchor.fits"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "口型连接性成立（τ 检查，复用 ONT-04 字面相等执法）。"
-
-[[symbol]]
-name = "anchor.pre.holds"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "前置契约在源端成立（witness 有限赋值求值）。"
-
-[[symbol]]
-name = "anchor.post.holds"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "后置契约由判定内核复算成立。"
-
-[[symbol]]
-name = "anchor.phi.ok"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "边上的 φ 判定放行。"
-
-[[symbol]]
-name = "anchor.eps.ok"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "边上的 ε 证据核验通过。"
-
-[[symbol]]
-name = "anchor.verdict"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "disposition"
-note = "链判定 D(L)——统一判定原语的取值面。"
-
-[[symbol]]
-name = "anchor.accept"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：判定三值之收下；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "anchor.reject"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：判定三值之退回；以裸名出现，按零元用计（与 GRA-12 的 reject(x) 不同名不同义）。"
-
-[[symbol]]
-name = "anchor.quarantine"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：判定三值之隔离；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "anchor.review.on"
-kind = "predicate"
-arity = 1
-defined_in = "ANC-05"
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "隔离态带复核条件。"
-
-[[symbol]]
-name = "anchor.expiry.on"
-kind = "predicate"
-arity = 1
-defined_in = "ANC-05"
-status = "proposed"
-role = "primitive"
-type = ""
-term = "staleness"
-note = "隔离态带过期时限。"
-
-[[symbol]]
-name = "anchor.expired"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "staleness"
-note = "隔离已过期（口径挂 GRA-13：陈旧即版本不等，派生量不新立）。"
-
-[[symbol]]
-name = "anchor.edge.all"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "wiring"
-note = "链 L 的边全集（照 edge.all(x) 口径）。"
-
-# —— 锚点代数（ANC，第二批：证据分型＋不可信通道收口；docs/ANCHOR-DESIGN.md §2.3/§2.4
-#    阶段 0 余两组最小条款，锚点立法批二）—— 元数照公式调用点实记；type/term 留空
-#    （不编造）；status 全 proposed；零元常量照 intent.C 口径（kind=function、arity=0、
-#    以裸名出现，按零元用计）。
-
-[[symbol]]
-name = "anchor.ekind"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "证据件 e 的种类取值函数（ε 分型面，E2 候选）。"
-
-[[symbol]]
-name = "anchor.ekind.proof"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：种kind之证明（底座实例＝Lean 证书）；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "anchor.ekind.check"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：种kind之检查（底座实例＝门红绿）；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "anchor.ekind.trace"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：种kind之轨迹（底座实例＝眼窝录音面）；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "anchor.ekind.stat"
-kind = "function"
-arity = 0
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "零元常量：种kind之统计（底座实例＝PCM 报告）；以裸名出现，按零元用计。"
-
-[[symbol]]
-name = "anchor.eps.refs"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "锚点 x 的 ε 元证据引用全集（照 refs(x) 口径，成员分型见 anchor.ekind）。"
-
-[[symbol]]
-name = "anchor.untrusted"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "c 是不可信输入通道（判同塔提名、LLM 提案等，出口须经收口）。"
-
-[[symbol]]
-name = "anchor.candidate"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "通道 c 的出口已包成候选对象（待判定，不是结论）。"
-
-[[symbol]]
-name = "anchor.eps.draft"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "evidence"
-note = "通道 c 的出口自带证据草案（未经核实的证明材料）。"
-
-[[symbol]]
-name = "anchor.exec.touch"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "通道 c 的产出直触执行平面（收口所禁）。"
-
-# —— 上下文族（CTX-17 所见即所哈希；批 1b 法层）——
-# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
-# recorded 与既有 ctx_recorded 不同名不同义（后者只说上下文已入账，本名说指纹已记账）。
-
-[[symbol]]
-name = "payload_hash"
-kind = "function"
-arity = 2
-defined_in = "CTX-17"
-status = "proposed"
-role = "defined"
-type = ""
-term = "payload-hash"
-note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
 
 [[symbol]]
 name = "payload"
@@ -3084,200 +2928,48 @@ term = ""
 note = "某代理某轮实际看到的原文（二元：代理、轮次）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "recorded"
-kind = "predicate"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "账本已记下该载荷指纹（三元：代理、轮次、指纹）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；与 ctx_recorded 不同名不同义。"
-
-# —— 上下文模型（CTX-18／CTX-19：取数覆盖与不足留清单；批 7 法层）——
-# covered 已被 RT-08 占用（一元，部署覆盖），本批二元「读全」另立 covers_read，免一名两义；
-# E 不单立裸名，改 evidence_req，避与元语言记号 D／I／L 混淆。
-
-[[symbol]]
-name = "final"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "代理已交最终答复（一元）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "covers_read"
-kind = "predicate"
+name = "payload_hash"
+kind = "function"
 arity = 2
-defined_in = ""
+defined_in = "CTX-17"
 status = "proposed"
-role = "primitive"
+role = "defined"
 type = ""
-term = ""
-note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。"
+term = "payload-hash"
+note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
 
 [[symbol]]
-name = "evidence_req"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某代理本轮该读的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位；不单立 E 裸名，避与 D／I／L 元语言记号混淆。"
-
-[[symbol]]
-name = "read"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某代理本轮实际读过的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "declared_unknown"
+name = "plan.component"
 kind = "predicate"
 arity = 1
-defined_in = ""
+defined_in = "ONT-15"
 status = "proposed"
-role = "primitive"
+role = "defined"
 type = ""
-term = ""
-note = "代理明说「没读全／不知道」（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+term = "plan"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-15。"
 
 [[symbol]]
-name = "missing"
+name = "plan.of"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
-term = ""
-note = "要求读而没读到的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；其口径见 CTX-19 的逐元等价式。"
+term = "plan"
+note = "下挂动词：取计划；计划是网关装配时挂上的对象，式子语言没有构造子，故列本原。"
 
 [[symbol]]
-name = "arg"
+name = "plate"
 kind = "function"
 arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"
-
-# —— 上下文模型（CTX-20／CTX-21：定位有据与读数留段；批 8 法层）——
-# 撞名核：read（一元，已读集合）与 recorded（三元，载荷指纹已记账）均在册且义不同，
-#   本批的三元「读了哪一段」「该行段已记账」另立 read_span／logged_span，免一名两义；
-#   logged（一元，丢弃留痕，CTX-03）亦已在册，故不叫 logged。
-# span 不立名：它是段值（夹具里当实参变量），照既有口径「纯项位裸名不入册」处理。
-
-[[symbol]]
-name = "locator"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "本轮给该代理装了定位卡（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；卡里条目见 entries，有据口径见 CTX-20。"
-
-[[symbol]]
-name = "entries"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "该代理本轮定位卡上的条目集合（一元：代理）；项位被套用，按函数记；条目＝路径＋符号＋行段＋为何在此。"
-
-[[symbol]]
-name = "hits"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "定位条目命中本轮的一条证据需求（二元：条目、需求）；含路径、符号、行段三项对得上且有界，口径见 CTX-20。"
-
-[[symbol]]
-name = "read_span"
-kind = "predicate"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "该代理读了某文件的某一段（三元：代理、文件、行段）；布尔位出现，按谓词记；与一元 read（已读集合）不同名不同义。"
-
-[[symbol]]
-name = "logged_span"
-kind = "predicate"
-arity = 3
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "该次读数已在账上留下文件、行段与版本指纹（三元：代理、文件、行段）；与 recorded（载荷指纹）、logged（丢弃留痕）不同名不同义。"
-[[symbol]]
-name = "declared_effect"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "declared_risk"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "epoch"
-kind = "function"
-arity = 1
-defined_in = "AGT-16"
+defined_in = "NPL-01"
 status = "proposed"
 role = "defined"
 type = ""
 term = ""
-note = "项位被套用，按函数记；左侧出现位：AGT-16。"
-
-[[symbol]]
-name = "lock"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；左侧出现位：NPL-01。"
 
 [[symbol]]
 name = "plate_at"
@@ -3313,7 +3005,326 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "pointer"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节以指针卡片（引用＋短预览）进入上下文。"
+
+[[symbol]]
+name = "producer"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "出这条证据的人（一元）；EVI-02 禁其与断言主人／执行者重合。"
+
+[[symbol]]
+name = "project"
+kind = "predicate"
+arity = 1
+defined_in = "ONT-19"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：ONT-19；同口进出且幂等，与 ONT-07 同气相求。"
+
+[[symbol]]
+name = "prov"
+kind = "function"
+arity = 1
+defined_in = "RT-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：RT-01。"
+
+[[symbol]]
+name = "pure"
+kind = "predicate"
+arity = 1
+defined_in = "THM-04"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：THM-04。"
+
+[[symbol]]
+name = "push_tool"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "推远程工具（运行时不得有）。"
+
+[[symbol]]
+name = "put"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-01／02 写块）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "query"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某轮存在某条检索查询。"
+
+[[symbol]]
+name = "read"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理本轮实际读过的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "read_span"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该代理读了某文件的某一段（三元：代理、文件、行段）；布尔位出现，按谓词记；与一元 read（已读集合）不同名不同义。"
+
+[[symbol]]
+name = "readonly"
+kind = "predicate"
+arity = 1
+defined_in = "AUD-06"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：AUD-06；按 x 的写入面切账本比指纹（slice 代 ⌉ 切片），不再拿全账本头冒充。"
+
+[[symbol]]
+name = "reason_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-04 回收原因）。"
+
+[[symbol]]
+name = "rec"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本事件 e 的记录内容（代理, 设备）。"
+
+[[symbol]]
+name = "recompute"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "recorded"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "账本已记下该载荷指纹（三元：代理、轮次、指纹）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；与 ctx_recorded 不同名不同义。"
+
+# —— 上下文模型（CTX-18／CTX-19：取数覆盖与不足留清单；批 7 法层）——
+# covered 已被 RT-08 占用（一元，部署覆盖），本批二元「读全」另立 covers_read，免一名两义；
+# E 不单立裸名，改 evidence_req，避与元语言记号 D／I／L 混淆。
+
+[[symbol]]
+name = "ref"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "指针卡片指向的物件引用。"
+
+[[symbol]]
+name = "referenced"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"
+
+# —— 铁鸟组件层运行时（ONT-22／ONT-23；RUL iron-bird-laws）——
+
+[[symbol]]
+name = "refs_checked_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记（BLOB-04 查过的引用数）。"
+
+[[symbol]]
+name = "reject"
+kind = "predicate"
+arity = 1
+defined_in = "GRA-12"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：GRA-12。"
+
+[[symbol]]
+name = "rejected"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "本轮对代理 a 的小节 s 的渲染被拒（二元：代理、小节）；失败关闭的落点，被拒即不产出载荷。"
+
+# —— 工单族（wo. 前缀避撞 AGT-15 铭牌面 sealed；AGT-17~20 批）——
+
+[[symbol]]
+name = "render"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该代理本轮最终发给模型的载荷（一元：代理）；项位被套用，按函数记；其哈希口径见 CTX-17 的 payload_hash。"
+
+[[symbol]]
+name = "renewed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "renewal"
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "repo.commit"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "提交判据：一笔改动进 git 历史（GRA-14 引入，首飞立法；避撞 TID-06 的 commit 函数故加 repo. 前缀）。"
+
+[[symbol]]
 name = "report"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "resolvable"
+kind = "predicate"
+arity = 1
+defined_in = "RT-09"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：RT-09。"
+
+[[symbol]]
+name = "responded_tokens"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该轮模型回来的输出 token。"
+
+# —— 意图模型（INT，对接一批随件两式；裁定 intent-dock-1）——
+# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
+
+[[symbol]]
+name = "reverse"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；式子语言没有边的分解算子，取不到一条边的两端，倒表列本原。"
+
+[[symbol]]
+name = "rollback"
 kind = "function"
 arity = 1
 defined_in = ""
@@ -3335,6 +3346,61 @@ term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AGT-15。"
 
 [[symbol]]
+name = "sealed_at"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "section"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节属于某上下文。"
+
+[[symbol]]
+name = "sections"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "取出某代理某轮的可选小节集合。"
+
+[[symbol]]
+name = "selected"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节在某轮被选入上下文。"
+
+[[symbol]]
+name = "serves"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某小节服务某意图。"
+
+[[symbol]]
 name = "sess"
 kind = "function"
 arity = 1
@@ -3344,6 +3410,204 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "shared"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "父代理显式共享给子代理的小节集合。"
+
+[[symbol]]
+name = "sig"
+kind = "function"
+arity = 1
+defined_in = "ONT-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：ONT-01。"
+
+[[symbol]]
+name = "signed"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "签署人 s 签过动作 d 的包。"
+
+[[symbol]]
+name = "signed_tree"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "签核时看到的那棵树。"
+
+[[symbol]]
+name = "signoff.packet"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "signoff-packet"
+note = "取一笔提交对应的签核包（哈希引用）。"
+
+[[symbol]]
+name = "signoff.signed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "签核包已被人签或按政策机签（收签流事件为证）。"
+
+[[symbol]]
+name = "size"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "集合基数（一元：集合）；冷面清单的条目数。"
+
+[[symbol]]
+name = "slice"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "合同：slice(L, x) 取账本 L 中写入面属于 x 的子账本；运行面提供，模型不定义内部结构。"
+
+[[symbol]]
+name = "smuggle"
+kind = "predicate"
+arity = 1
+defined_in = "RT-10"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：RT-10。"
+
+[[symbol]]
+name = "spec"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "spent"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某代理某轮的花费。"
+
+[[symbol]]
+name = "src"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "stale"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "上下文陈旧。"
+
+[[symbol]]
+name = "stale.test"
+kind = "predicate"
+arity = 1
+defined_in = "RT-05"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "下挂动词：陈旧判断（一元）。"
+
+[[symbol]]
+name = "stale.value"
+kind = "function"
+arity = 0
+defined_in = "THM-03"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "下挂名词位：陈旧值（派生量，零元）。"
+
+[[symbol]]
+name = "start"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理开工（有章程才可开）。"
+
+[[symbol]]
+name = "state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "stored"
+kind = "predicate"
+arity = 1
+defined_in = "NPL-14"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：NPL-14。"
 
 [[symbol]]
 name = "subj"
@@ -3357,6 +3621,28 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "subtasks"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "分解出的子任务集合。"
+
+[[symbol]]
+name = "summary"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象是摘要。"
+
+[[symbol]]
 name = "summed"
 kind = "predicate"
 arity = 2
@@ -3368,7 +3654,84 @@ term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "artifact_written"
+name = "suspect"
+kind = "predicate"
+arity = 2
+defined_in = "NPL-07"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：NPL-07。"
+
+[[symbol]]
+name = "syms"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "terms"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "text"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "小节装入的正文原文（一元：小节）；项位被套用，按函数记；逐字送达的判据即整串相等。"
+
+[[symbol]]
+name = "tide.process"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "下挂名词位：潮汐这个过程（零元）；进程状态在式子语言外，故列本原。"
+
+[[symbol]]
+name = "tide.run"
+kind = "function"
+arity = 1
+defined_in = "TID-14"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：TID-14。"
+
+[[symbol]]
+name = "tokens"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "上下文的 token 数。"
+
+[[symbol]]
+name = "tool_output"
 kind = "predicate"
 arity = 1
 defined_in = ""
@@ -3376,10 +3739,54 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
+note = "某对象是工具输出。"
 
 [[symbol]]
-name = "blob_stored"
+name = "tools"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理的可用工具集。"
+
+[[symbol]]
+name = "torn_down"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "trace"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "tree"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "提交的树。"
+
+[[symbol]]
+name = "turn"
 kind = "predicate"
 arity = 2
 defined_in = ""
@@ -3387,21 +3794,10 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记（BLOB-03）；无左侧出现位（原始符号，定义候裁）。"
+note = "代理 a 的第 t 轮。"
 
 [[symbol]]
-name = "blob_written"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "bytes_of"
+name = "turns"
 kind = "function"
 arity = 1
 defined_in = ""
@@ -3409,84 +3805,18 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "项位被套用，按函数记（BLOB-04 回收记录字节数）。"
+note = "代理已用轮数。"
 
 [[symbol]]
-name = "collected"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "get"
+name = "unc"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
-term = ""
-note = "项位被套用，按函数记（BLOB-01 取块）；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "put"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记（BLOB-01／02 写块）；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "reason_of"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记（BLOB-04 回收原因）。"
-
-[[symbol]]
-name = "referenced"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
-
-[[symbol]]
-name = "refs_checked_of"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记（BLOB-04 查过的引用数）。"
-
-[[symbol]]
-name = "write_at"
-kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "项位被套用，按函数记（BLOB-03 对已存地址的写尝试）。"
+term = "uncertainty"
+note = "项位被套用，按函数记；值 x 携带的不确定度（一元；元语言数值，逐键包络后可比大小）；度量住运行时值槽，式子语言无构造子，列本原。"
 
 [[symbol]]
 name = "unchanged"
@@ -3506,29 +3836,7 @@ note = "布尔位出现，按谓词记（BLOB-03 同内容重复写不改内容�
 #   text／render 在本表先查重：均无同名行。
 
 [[symbol]]
-name = "inline"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "本轮把小节 s 以 inline 模式装给代理 a（二元：代理、小节）；与一元 inlined（小节形态）不同名不同义。"
-
-[[symbol]]
-name = "appears"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "某段正文逐字出现在某份载荷里（二元：载荷、正文）；按整串比对，不做模糊匹配。"
-
-[[symbol]]
-name = "render"
+name = "unit_budget"
 kind = "function"
 arity = 1
 defined_in = ""
@@ -3536,10 +3844,21 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "该代理本轮最终发给模型的载荷（一元：代理）；项位被套用，按函数记；其哈希口径见 CTX-17 的 payload_hash。"
+note = "某类小节的单项 token 上限。"
 
 [[symbol]]
-name = "text"
+name = "untrusted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "某对象默认不可信。"
+
+[[symbol]]
+name = "verdict"
 kind = "function"
 arity = 1
 defined_in = ""
@@ -3547,20 +3866,69 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "小节装入的正文原文（一元：小节）；项位被套用，按函数记；逐字送达的判据即整串相等。"
+note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
+
+# —— 首飞前三螺丝（ONT-24 不确定度保守传播；RUL preflight-screws）——
 
 [[symbol]]
-name = "rejected"
-kind = "predicate"
-arity = 2
+name = "verifier"
+kind = "function"
+arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "本轮对代理 a 的小节 s 的渲染被拒（二元：代理、小节）；失败关闭的落点，被拒即不产出载荷。"
+note = "复核某对象的代理。"
 
-# —— 工单族（wo. 前缀避撞 AGT-15 铭牌面 sealed；AGT-17~20 批）——
+[[symbol]]
+name = "view"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "wave"
+kind = "predicate"
+arity = 2
+defined_in = "TID-02"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：TID-02。"
+
+[[symbol]]
+name = "why"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "section"
+note = "逐出留痕的标类（一元：小节）；取值 ∈ 数据件逐出 why 闭集（CTX-23）。"
+
+[[symbol]]
+name = "witnessed"
+kind = "predicate"
+arity = 1
+defined_in = "AUD-10"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；左侧出现位：AUD-10。"
+
+# —— 意图模型（INT，首批六条）——
+# 一律 intent. 前缀：避撞既有论域记号 I（基础件集）、M（材料断言集）、T 与同名裸名。
+# 元数照公式调用点实记；type 留空（不编造）；status 全 proposed。
+
 [[symbol]]
 name = "wo"
 kind = "function"
@@ -3573,17 +3941,6 @@ term = "workorder"
 note = "开工所吃的工单快照（一元：会话）；即认准态意图假设的验收包线封口快照。"
 
 [[symbol]]
-name = "wo.snap"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "workorder"
-note = "把意图假设的验收包线定格成工单快照（一元：包线）。"
-
-[[symbol]]
 name = "wo.accept"
 kind = "function"
 arity = 1
@@ -3593,50 +3950,6 @@ role = "primitive"
 type = ""
 term = "acceptance"
 note = "工单包线里的验收命令集（一元：包线或工单快照）；成员须逐条带来源标记。"
-
-[[symbol]]
-name = "wo.provenance"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "该验收命令带来源标记（user／compiled／llm-proposed:human-confirmed，闭集住 workorder-policy）。"
-
-[[symbol]]
-name = "wo.sealed"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "工单快照已封口（词项面带 wo. 前缀，与 AGT-15 铭牌面 sealed 不同名不同义）。"
-
-[[symbol]]
-name = "wo.hash"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "工单快照的内容哈希（一元：工单快照）；封口后重算须仍等于封口哈希。"
-
-[[symbol]]
-name = "wo.sealed_hash"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "封口事件留下的工单哈希（一元：开工事件）；冻结锚，对不上即作废。"
 
 [[symbol]]
 name = "wo.batches"
@@ -3661,7 +3974,7 @@ term = ""
 note = "该批次验收未过（一元：批次）。"
 
 [[symbol]]
-name = "open"
+name = "wo.hash"
 kind = "function"
 arity = 1
 defined_in = ""
@@ -3669,10 +3982,10 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "会话的开工事件（一元：会话）；封口哈希记在该事件上。"
+note = "工单快照的内容哈希（一元：工单快照）；封口后重算须仍等于封口哈希。"
 
 [[symbol]]
-name = "completed"
+name = "wo.provenance"
 kind = "predicate"
 arity = 1
 defined_in = ""
@@ -3680,10 +3993,21 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "会话宣称做完（一元：会话）；唯一有效说法是包线验收判过（AGT-19），自报不算。"
+note = "该验收命令带来源标记（user／compiled／llm-proposed:human-confirmed，闭集住 workorder-policy）。"
 
 [[symbol]]
-name = "deliverable"
+name = "wo.sealed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "工单快照已封口（词项面带 wo. 前缀，与 AGT-15 铭牌面 sealed 不同名不同义）。"
+
+[[symbol]]
+name = "wo.sealed_hash"
 kind = "function"
 arity = 1
 defined_in = ""
@@ -3691,96 +4015,26 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "会话的交付物（一元：会话）；验收命令在该物上判值。"
+note = "封口事件留下的工单哈希（一元：开工事件）；冻结锚，对不上即作废。"
 
 [[symbol]]
-name = "output"
+name = "wo.snap"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
-term = ""
-note = "批次的输出（一元：批次）；验收不过时随事件引用入账（只存引用，不存正文）。"
-
-# —— 冷热面一批（law/ctx-cold-hot，案源圆桌终稿 VERDICT-r2）新增七个符号 ——
-# 由 py/symbols.py 按新三条 CTX（CTX-23／CTX-23-full／CTX-24）的语法树现抽：
-# 式子里用了、表里没有即红（符号门），Lean 翻译也照这张表出骨架（Lean 门）。
+term = "workorder"
+note = "把意图假设的验收包线定格成工单快照（一元：包线）。"
 
 [[symbol]]
-name = "checkpoint"
-kind = "predicate"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "turn"
-note = "检查点：代理 a 的第 t 轮装了冷面摘要（二元：代理、轮次）；冷面非空且轮次合节律即装（CTX-24）。"
-
-[[symbol]]
-name = "cold_face"
+name = "write_at"
 kind = "function"
-arity = 2
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "context"
-note = "冷面账：代理 a 在第 t 轮的冷面清单（二元：代理、轮次）；会话账派生投影，非空即有死过的调用。"
-
-[[symbol]]
-name = "divisible"
-kind = "predicate"
 arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "整除（二元：被除数、除数）；轮次合节律即 turn(a, t) 被 N 整除。"
-
-[[symbol]]
-name = "falsified"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "acceptance"
-note = "已证伪（一元：小节／调用）；逐出的前提（CTX-23-full·pure_law）。"
-
-[[symbol]]
-name = "labeled"
-kind = "predicate"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "section"
-note = "已标类（一元：小节）；凡逐出必标类（CTX-23）。"
-
-[[symbol]]
-name = "size"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = ""
-note = "集合基数（一元：集合）；冷面清单的条目数。"
-
-[[symbol]]
-name = "why"
-kind = "function"
-arity = 1
-defined_in = ""
-status = "proposed"
-role = "primitive"
-type = ""
-term = "section"
-note = "逐出留痕的标类（一元：小节）；取值 ∈ 数据件逐出 why 闭集（CTX-23）。"
+note = "项位被套用，按函数记（BLOB-03 对已存地址的写尝试）。"

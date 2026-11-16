@@ -22,6 +22,7 @@ accept	predicate	1	4	TID-09
 accepts	predicate	1	2	ONT-17
 acyclic	predicate	1	3	GRA-07
 after	function	2	6	
+ahead	function	2	1	
 aligned	predicate	1	1	RT-06
 anchor.candidate	predicate	1	1	
 anchor.edge.all	function	1	1	
@@ -56,8 +57,10 @@ assemble	function	1	1
 audit.run	predicate	1	2	AUD-08
 audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	3	NPL-12
+base	function	1	2	
 blob_stored	predicate	2	2	
 blob_written	predicate	1	1	
+branch	function	1	2	
 bridge	predicate	2	2	ONT-21
 budget	function	1	4	
 bytes_of	function	1	1	
@@ -68,6 +71,7 @@ changed	predicate	2	1
 charter	function	1	1	
 checkpoint	predicate	2	1	
 child	predicate	2	1	
+close_ok	predicate	1	1	
 closed.test	predicate	1	4	TID-05
 closure	function	2	5	
 coexist	predicate	2	2	NPL-08
@@ -82,7 +86,7 @@ connect	predicate	2	1	ONT-04
 consumed	function	1	5	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
-count	function	1	4	
+count	function	1	5	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
 covers_read	predicate	2	1	
@@ -110,6 +114,7 @@ disp.move	predicate	3	1
 disp.pending	predicate	1	1	
 disp.record	function	3	1	
 disp.signed	predicate	1	1	
+disposition	function	1	3	
 divisible	predicate	2	1	
 dropped	predicate	2	3	
 dup	predicate	2	4	NPL-02
@@ -125,6 +130,7 @@ evidence	function	1	1
 evidence_req	function	1	3	
 exec	predicate	1	1	
 executor	function	1	1	
+expired	predicate	1	1	
 falsified	predicate	1	1	
 final	predicate	1	1	
 flow.record	function	3	3	
@@ -140,6 +146,7 @@ hash	function	1	18
 hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
 hits	predicate	2	1	
+holder	function	1	1	
 human	predicate	2	2	NPL-10
 id	meta	0	2	
 idempotent	predicate	1	3	AUD-07
@@ -196,8 +203,10 @@ intent.trace	function	2	2
 intent.tree.child	predicate	2	1	
 intent.tree.restatement	predicate	2	1	
 invoked	predicate	2	4	
+is_commit	predicate	1	1	
 kind_of	function	1	5	
 labeled	predicate	1	1	
+ledgered	predicate	1	1	
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
@@ -205,6 +214,7 @@ logged_span	predicate	3	1
 match	predicate	2	1	
 max_turns	function	1	1	
 merge	predicate	2	2	NPL-09
+merged	predicate	1	1	
 minted	predicate	1	3	RT-07
 missing	function	1	2	
 needs_human	predicate	1	4	NPL-13
@@ -251,6 +261,7 @@ refs_checked_of	function	1	1
 reject	predicate	1	3	GRA-12
 rejected	predicate	2	1	
 render	function	1	1	
+renewed	predicate	1	1	
 repo.commit	predicate	1	1	
 report	function	1	2	
 resolvable	predicate	1	5	RT-09
@@ -258,6 +269,7 @@ responded_tokens	function	2	1
 reverse	predicate	2	1	
 rollback	function	1	2	
 sealed	predicate	1	2	AGT-15
+sealed_at	function	1	1	
 section	predicate	2	1	
 sections	function	2	1	
 selected	predicate	2	3	
@@ -278,7 +290,7 @@ src	function	1	6
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05
 start	predicate	1	2	
-state	function	1	3	
+state	function	1	9	
 stored	predicate	1	2	NPL-14
 subj	function	1	2	
 subtasks	function	1	1	
@@ -292,6 +304,7 @@ tide.run	function	1	2	TID-14
 tokens	function	1	5	
 tool_output	predicate	1	1	
 tools	function	1	2	
+torn_down	predicate	1	1	
 trace	function	1	4	
 tree	function	1	1	
 turn	predicate	2	2	

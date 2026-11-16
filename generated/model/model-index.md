@@ -1,4 +1,4 @@
-<!-- source: ledger@2ac2d23295d2afec -->
+<!-- source: ledger@6c81715bc6e7edd7 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -109,6 +109,12 @@
 - INT-24｜改κ入账｜alpha_normalized｜`intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：承诺强度一改就入账，改后 κ 值与状态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-160
 - INT-25｜状态迁移入账｜alpha_normalized｜`intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：状态一迁就入账，κ 值与到达态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-161
 - INT-26｜假设账重放｜alpha_normalized｜`intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)`｜人话：κ 与状态不另存，重放账本算出的读数就是。｜公理：AX-APPEND、AX-HASH｜回指：←M-162
+- LSE-01｜同支互斥｜alpha_normalized｜`∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)`｜人话：同一分支上，只能留一张没还的租约。｜公理：AX-CANON-SUBSET｜回指：←M-183
+- LSE-02｜基线钉死｜alpha_normalized｜`state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t`｜人话：签约那一刻，基线、持有者、时间都钉死。｜公理：AX-HASH｜回指：←M-184
+- LSE-03｜漂移即滞涨｜alpha_normalized｜`ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale`｜人话：基线被主分支甩远，这张租约就滞涨。｜公理：AX-CANON-SUBSET｜回指：←M-185
+- LSE-04｜到期三态｜alpha_normalized｜`(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
+- LSE-05｜归还完整｜alpha_normalized｜`state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
+- LSE-06｜押金上限｜alpha_normalized｜`count(active_leases) ≤ N`｜人话：同时在手的租约，不能超过押金上限。｜公理：AX-CANON-SUBSET｜回指：←M-188
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

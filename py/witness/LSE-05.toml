@@ -1,0 +1,61 @@
+# 见证夹具：LSE-05（归还完整）
+# 判据：core/mathematical-model/lease.toml LSE-05——验收、合并、清场、账行四样齐了才算归还；
+# 执法面＝taskbook collect 的机械合并收尾。
+
+[[case]]
+id = "C-LSE-05-a"
+fact = "LSE-05"
+expected = true
+note = "四样齐了且态是归还：合式。"
+[case.assign]
+l = "l1"
+"lease.returned" = "lease.returned"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.returned"
+[[case.fn]]
+name = "close_ok"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "merged"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "torn_down"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "ledgered"
+args = ["l1"]
+value = true
+
+[[case]]
+id = "C-LSE-05-b"
+fact = "LSE-05"
+expected = false
+note = "负例：态是归还但验收没过——归还不完整。"
+[case.assign]
+l = "l1"
+"lease.returned" = "lease.returned"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.returned"
+[[case.fn]]
+name = "close_ok"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "merged"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "torn_down"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "ledgered"
+args = ["l1"]
+value = true

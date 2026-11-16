@@ -1,0 +1,513 @@
+"""租约面执法面（lease）：考题八型——纯机械面。
+
+法源：core/mathematical-model/lease.toml（LSE-01..06 六法条）；
+判据：core/law/lease-policy.toml（态闭集／事件闭集／参数／扫场三态／接线／账字段闭集）。
+测试里不抄闭集进断言字面量——闭集的真身在政策件。
+
+考题八型（每型必须红得起来——断言「拒」而不是「没发生」）：
+  ① 排他：同 branch 二次 sealed→拒＋点名既有租约（负例）；
+  ② 基线钉死：sealed 行带真 commit（对 worktree HEAD 逐字断言）；
+  ③ 漂移：master 前进 θ+1（夹具 commit）→ 推导=stale；续约（base 对齐）→ active；
+  ④ 到期三态：sweep 夹具三分支（不在盘／未合在盘／已合未拆）→ 三态各归其位；
+     --fix 只动该动的两类，human_decide 分支零动作（worktree／branch 都在）；
+  ⑤ 押金：造 N+1 张活跃→第 N+1 张拒签（点名超限）；
+  ⑥ 账重放：造账→单遍推导现势＝手算；篡改中间行→链验红；
+  ⑦ 接线：dispatch 冒烟夹具（假后端）→ sealed 行在场带 run_id；collect merged→returned 行；
+  ⑧ 政策件缺段／越闭集拒载。
+
+诚实面（前置说明，不藏）：本件的扫场三态与漂移判定要真 git 事实，故在沙箱仓里跑真 git
+（沙箱仓＝临时目录里的真仓，master 分支＋真 worktree）；不碰仓内主检出，不联网。
+taskbook 接线面（⑦）沿用 taskbook2 的替身件（py/gates.py／py/guide.py／runtime/bin/sih
+替身出与真件同形产物）——真 gates 两趟（含 Rust 核心构建与 Lean 证书链）不在单测里跑，
+在批次验收段实跑，读数见交付报告。
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "py"))
+
+import lease  # noqa: E402 租约工具执法面（py/lease.py）
+
+POLICY_PATH = REPO_ROOT / "core" / "law" / "lease-policy.toml"
+
+
+def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    proc = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise AssertionError(f"git {' '.join(args)} 红：{proc.stdout}{proc.stderr}")
+    return proc
+
+
+def _sha(repo: Path, ref: str = "HEAD") -> str:
+    return _git(repo, "rev-parse", ref).stdout.strip()
+
+
+def _ledger_row(ts: str, commit: str) -> str:
+    return json.dumps({"ts": ts, "commit": commit, "dirty": False,
+                       "gates": {"自检": "ok"}, "gates_sha": "stub"}, ensure_ascii=False)
+
+
+def _sandbox(tmp: Path) -> Path:
+    """造沙箱仓：master 分支＋替身件＋基线台账行＋租约账空件（够跑租约与 taskbook 接线）。"""
+    repo = tmp / "repo"
+    (repo / "py").mkdir(parents=True)
+    (repo / "runtime" / "bin").mkdir(parents=True)
+    (repo / "core" / "law").mkdir(parents=True)
+    (repo / "py" / "guide.py").write_text(_GUIDE_STUB, encoding="utf-8")
+    (repo / "py" / "gates.py").write_text(_GATES_STUB, encoding="utf-8")
+    (repo / "runtime" / "bin" / "sih").write_text(_SIH_STUB, encoding="utf-8")
+    (repo / "runtime" / "bin" / "sih").chmod(0o755)
+    (repo / "core" / "law" / "gate-ledger.ndjson").write_text(
+        _ledger_row("2026-11-16T00:00:00Z", "0" * 40) + "\n", encoding="utf-8")
+    (repo / "core" / "law" / "lease.ndjson").write_text("", encoding="utf-8")
+    _git(repo, "init", "-b", "master")
+    _git(repo, "config", "user.email", "lease@example.com")
+    _git(repo, "config", "user.name", "lease")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "--no-verify", "-m", "chore: 沙箱基线")
+    return repo
+
+
+def _policy() -> dict:
+    return lease.load_policy(POLICY_PATH)
+
+
+def _params(policy: dict) -> dict:
+    return policy["params"]
+
+
+def _seal(repo: Path, policy: dict, branch: str, *, holder: str = "g",
+          worktree: str = "", base: str = "", run_id: str = "run-1") -> dict:
+    """签一张租约（走真闸：排他＋押金）。"""
+    base = base or _sha(repo, "master")
+    return lease.seal(branch=branch, base_commit=base, holder=holder,
+                      worktree=worktree or str(repo / "wt" / branch.replace("/", "-")),
+                      run_id=run_id, policy=policy, repo=repo)
+
+
+class LeaseExclusiveTest(unittest.TestCase):
+    """① 排他（LSE-01）：同 branch 至多一张未归还租约。"""
+
+    def test_01_same_branch_second_seal_refused_and_named(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            first = _seal(repo, policy, "law/one")
+            with self.assertRaises(lease.LeaseError) as ctx:
+                _seal(repo, policy, "law/one", run_id="run-2")
+            msg = str(ctx.exception)
+            self.assertIn("law/one", msg, "拒签时没点名分支")
+            self.assertIn(first["lease_id"], msg, "拒签时没点名既有租约")
+            # 只落了一行：被拒的那次不许落账
+            ledger = repo / policy["ledger"]["path"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            self.assertEqual(len(rows), 1, "被拒的签约仍落了账")
+
+
+class LeaseBaselineTest(unittest.TestCase):
+    """② 基线钉死（LSE-02）：sealed 行带真 commit。"""
+
+    def test_02_sealed_row_carries_real_worktree_head(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            wt = Path(td) / "wt-one"
+            _git(repo, "worktree", "add", "-b", "law/one", str(wt), "master")
+            head = _sha(wt, "HEAD")
+            lease.seal(branch="law/one", base_commit=head, holder="g",
+                       worktree=str(wt), run_id="run-1", policy=policy, repo=repo)
+            ledger = repo / policy["ledger"]["path"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            self.assertEqual(rows[0]["event"], "sealed")
+            self.assertEqual(rows[0]["base_commit"], head,
+                             "sealed 行记的基线不是 worktree 的 HEAD")
+            self.assertTrue(rows[0]["sealed_at"], "sealed 行缺签约时间")
+            self.assertTrue(rows[0]["holder"], "sealed 行缺持有者")
+
+
+class LeaseDriftTest(unittest.TestCase):
+    """③ 漂移即滞涨（LSE-03）＋续约回到 active。"""
+
+    def test_03_drift_then_renew(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            theta = int(_params(policy)["drift_threshold_commits"])
+            wt = Path(td) / "wt-one"
+            _git(repo, "worktree", "add", "-b", "law/one", str(wt), "master")
+            head = _sha(wt, "HEAD")
+            sealed = lease.seal(branch="law/one", base_commit=head, holder="g",
+                                worktree=str(wt), run_id="run-1", policy=policy, repo=repo)
+            # master 前进 θ+1 个提交
+            for i in range(theta + 1):
+                (repo / "work.txt").write_text(f"m{i}\n", encoding="utf-8")
+                _git(repo, "add", "-A")
+                _git(repo, "commit", "--no-verify", "-m", f"chore: master {i}")
+            states = {L["lease_id"]: L for L in lease.derive(
+                lease.load_ledger(repo / policy["ledger"]["path"], policy)[0],
+                policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[sealed["lease_id"]]["state"], "stale",
+                             "master 前进 θ+1 之后没判滞涨")
+            # 续约：真 git 操作在调用方 worktree（把 master 合进来），工具只记账＋校验
+            _git(wt, "merge", "--no-edit", "master")
+            renewed = lease.renew(sealed["lease_id"], policy=policy, repo=repo)
+            self.assertEqual(renewed["event"], "renewed")
+            states = {L["lease_id"]: L for L in lease.derive(
+                lease.load_ledger(repo / policy["ledger"]["path"], policy)[0],
+                policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[sealed["lease_id"]]["state"], "active",
+                             "续约（base 对齐）之后没回到 active")
+
+    def test_03b_renew_refused_when_branch_not_aligned(self):
+        """没真对齐 master 就续约→拒（工具只记账＋校验，不替人 rebase）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            theta = int(_params(policy)["drift_threshold_commits"])
+            wt = Path(td) / "wt-one"
+            _git(repo, "worktree", "add", "-b", "law/one", str(wt), "master")
+            sealed = lease.seal(branch="law/one", base_commit=_sha(wt, "HEAD"), holder="g",
+                                worktree=str(wt), run_id="run-1", policy=policy, repo=repo)
+            for i in range(theta + 1):
+                (repo / "work.txt").write_text(f"m{i}\n", encoding="utf-8")
+                _git(repo, "add", "-A")
+                _git(repo, "commit", "--no-verify", "-m", f"chore: master {i}")
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease.renew(sealed["lease_id"], policy=policy, repo=repo)
+            self.assertIn("law/one", str(ctx.exception), "拒续时没点名分支")
+
+
+class LeaseSweepTest(unittest.TestCase):
+    """④ 到期三态（LSE-04）：扫场三态判定＋--fix 只动该动的。"""
+
+    def _make_lease(self, repo: Path, policy: dict, name: str, own_commit: bool = False) -> dict:
+        wt = Path(repo.parent / f"wt-{name}")
+        _git(repo, "worktree", "add", "-b", f"law/{name}", str(wt), "master")
+        if own_commit:
+            # 这张分支自己带了没合进主分支的活——「盘在＋分支未合」的真件
+            (wt / "work.txt").write_text(f"{name}-own\n", encoding="utf-8")
+            _git(wt, "add", "-A")
+            _git(wt, "commit", "--no-verify", "-m", f"feat: {name} 分支侧在途活")
+        return lease.seal(branch=f"law/{name}", base_commit=_sha(wt, "HEAD"), holder="g",
+                          worktree=str(wt), run_id=f"run-{name}", policy=policy, repo=repo)
+
+    def test_04_sweep_three_way_and_fix_touches_only_two(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            theta = int(_params(policy)["drift_threshold_commits"])
+            gone = self._make_lease(repo, policy, "gone")
+            unmerged = self._make_lease(repo, policy, "unmerged", own_commit=True)
+            merged = self._make_lease(repo, policy, "merged")
+            # 让三张租约都漂到滞涨
+            for i in range(theta + 1):
+                (repo / "work.txt").write_text(f"m{i}\n", encoding="utf-8")
+                _git(repo, "add", "-A")
+                _git(repo, "commit", "--no-verify", "-m", f"chore: master {i}")
+            # 「已合未拆」：把合并分支合进 master（工地还在盘上）
+            _git(repo, "merge", "--no-edit", "law/merged")
+            # 「不在盘」：把工地目录删掉
+            shutil.rmtree(str(Path(repo.parent / "wt-gone")))
+
+            report = lease.sweep(policy=policy, repo=repo, fix=False)
+            disp = {L["lease_id"]: L["disposition"] for L in report["leases"]}
+            self.assertEqual(disp[gone["lease_id"]], "auto_clean")
+            self.assertEqual(disp[unmerged["lease_id"]], "human_decide")
+            self.assertEqual(disp[merged["lease_id"]], "clean")
+            # 只报不执：报告模式下什么也不动
+            self.assertTrue(Path(repo.parent / "wt-unmerged").is_dir(),
+                            "报告模式动了 human_decide 的工地")
+            self.assertEqual(report["actions"], [], "报告模式执行了动作")
+
+            fixed = lease.sweep(policy=policy, repo=repo, fix=True)
+            acted = {a["lease_id"]: a for a in fixed["actions"]}
+            self.assertNotIn(unmerged["lease_id"], acted, "human_decide 被动手了")
+            hud = next(L for L in fixed["leases"] if L["lease_id"] == unmerged["lease_id"])
+            self.assertEqual(hud["actions"], [], "human_decide 有动作")
+            self.assertTrue(Path(repo.parent / "wt-unmerged").is_dir(),
+                            "human_decide 的工地被拆了")
+            code = _git(repo, "rev-parse", "--verify", "refs/heads/law/unmerged",
+                        check=False).returncode
+            self.assertEqual(code, 0, "human_decide 的分支被删了")
+            # clean 类：工地拆了、分支删了
+            self.assertFalse(Path(repo.parent / "wt-merged").exists(),
+                             "clean 类的工地没拆")
+            self.assertEqual(acted[merged["lease_id"]]["actions"], ["git-worktree-remove",
+                                                                     "git-branch-delete"])
+
+
+class LeaseDepositTest(unittest.TestCase):
+    """⑤ 押金（LSE-06）：在手租约数不许超上限。"""
+
+    def test_05_over_limit_refused_and_named(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            limit = int(_params(policy)["deposit_max_active"])
+            for i in range(limit):
+                _seal(repo, policy, f"law/ok{i}", run_id=f"run-{i}")
+            with self.assertRaises(lease.LeaseError) as ctx:
+                _seal(repo, policy, "law/over", run_id="run-over")
+            msg = str(ctx.exception)
+            self.assertIn(str(limit), msg, "拒签时没点名上限")
+            ledger = repo / policy["ledger"]["path"]
+            rows, _ = lease.load_ledger(ledger, policy)
+            self.assertEqual(len(rows), limit, "超限的那张仍落了账")
+
+
+class LeaseReplayTest(unittest.TestCase):
+    """⑥ 账重放：单遍推导现势＝手算；篡改中间行→链验红。"""
+
+    def test_06_replay_matches_hand_calc_and_chain_catches_tamper(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            theta = int(_params(policy)["drift_threshold_commits"])
+            wt = Path(td) / "wt-one"
+            _git(repo, "worktree", "add", "-b", "law/one", str(wt), "master")
+            sealed = lease.seal(branch="law/one", base_commit=_sha(wt, "HEAD"), holder="g",
+                                worktree=str(wt), run_id="run-1", policy=policy, repo=repo)
+            for i in range(theta + 1):
+                (repo / "work.txt").write_text(f"m{i}\n", encoding="utf-8")
+                _git(repo, "add", "-A")
+                _git(repo, "commit", "--no-verify", "-m", f"chore: master {i}")
+            ledger = repo / policy["ledger"]["path"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [], "账装载即验没过")
+            self.assertEqual(lease.check_chain(ledger, policy), [], "新账链验就红")
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states, {sealed["lease_id"]: "stale"},
+                             "单遍推导现势与手算不符")
+
+            # 篡改中间行：改 base_commit（链上的 hash 对不上）
+            lines = ledger.read_text(encoding="utf-8").splitlines()
+            row = json.loads(lines[0])
+            row["base_commit"] = "0" * 40
+            lines[0] = json.dumps(row, ensure_ascii=False, sort_keys=True)
+            ledger.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            chain = lease.check_chain(ledger, policy)
+            self.assertTrue(chain, "篡改中间行后链验没红")
+            self.assertTrue(any("hash" in p for p in chain), "链验没点名 hash 对不上")
+
+
+class LeaseWiringTest(unittest.TestCase):
+    """⑦ 接线：dispatch 建场→sealed 行；collect 合并成功→returned 行；collect 红→不落。"""
+
+    def _dispatch(self, repo: Path, with_commit: bool = True) -> dict:
+        import taskbook  # noqa: E402 任务书闸（接线对象）
+        tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
+        spec = repo / "spec.md"
+        spec.write_text(_GOOD_SPEC, encoding="utf-8")
+        return taskbook.dispatch(spec, policy=tb_policy, backend="mcode-exec", seat="g",
+                                  branch="law/lease", repo_dir=repo,
+                                  runner=_fake_agent(repo, with_commit),
+                                  prober=_fake_prober)
+
+    def test_07_dispatch_seals_lease_with_run_id(self):
+        """dispatch 建场成功→sealed 行在场，带 run_id 与基线 commit。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            res = self._dispatch(repo)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            ledger = repo / policy["ledger"]["path"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [], "租约账装载即验没过")
+            sealed_rows = [r for r in rows if r["event"] == "sealed"]
+            self.assertEqual(len(sealed_rows), 1, "dispatch 没落 sealed 行")
+            self.assertEqual(sealed_rows[0]["run_id"], res["detail"]["run_id"],
+                             "sealed 行没带 run_id")
+            self.assertEqual(sealed_rows[0]["branch"], "law/lease")
+            self.assertTrue(sealed_rows[0]["base_commit"], "sealed 行没带基线 commit")
+            self.assertTrue(sealed_rows[0]["worktree"], "sealed 行没带工地路径")
+            # 基线逐字对表工地 HEAD
+            head = _sha(Path(res["detail"]["worktree"]), "HEAD")
+            self.assertEqual(sealed_rows[0]["base_commit"], head,
+                             "sealed 行的基线不是工地 HEAD")
+
+    def test_07b_collect_merged_writes_returned_row(self):
+        """collect 合并成功→returned 行在场（LSE-05 的归还行由 collect 落）。"""
+        import taskbook  # noqa: E402
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            res = self._dispatch(repo)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
+            cres = taskbook.collect(res["detail"]["run_id"], policy=tb_policy, repo_dir=repo)
+            self.assertEqual(cres["status"], "ok", cres.get("detail"))
+            ledger = repo / policy["ledger"]["path"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [], "租约账装载即验没过")
+            returned_rows = [r for r in rows if r["event"] == "returned"]
+            self.assertEqual(len(returned_rows), 1, "collect 合并成功却没落 returned 行")
+            self.assertEqual(returned_rows[0]["run_id"], res["detail"]["run_id"])
+            # 归还后该租约是终态
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(list(states.values()), ["returned"], "归还后租约不是终态")
+
+    def test_07c_collect_red_keeps_lease_unreturned(self):
+        """collect 红→不落 returned 行（租约保持非终态，下趟 sweep 会现形）。"""
+        import taskbook  # noqa: E402
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            res = self._dispatch(repo, with_commit=False)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
+            cres = taskbook.collect(res["detail"]["run_id"], policy=tb_policy, repo_dir=repo)
+            self.assertEqual(cres["status"], "reject", "close 有红却收了稿")
+            ledger = repo / policy["ledger"]["path"]
+            rows, _ = lease.load_ledger(ledger, policy)
+            self.assertEqual([r for r in rows if r["event"] == "returned"], [],
+                             "collect 红却落了 returned 行")
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertNotIn("returned", states.values(), "collect 红却把租约判成归还")
+
+
+class LeasePolicyTest(unittest.TestCase):
+    """⑧ 政策件缺段／越闭集拒载（fail-closed）。"""
+
+    def test_08_missing_section_and_out_of_set_refused(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            base = POLICY_PATH.read_text(encoding="utf-8")
+            # 缺 [sweep] 段
+            trimmed = "\n".join(l for l in base.splitlines()
+                                if not l.startswith("[sweep]")) + "\n"
+            p = tmp / "no-sweep.toml"
+            p.write_text(trimmed, encoding="utf-8")
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease.load_policy(p)
+            self.assertIn("sweep", str(ctx.exception), "缺段时没点名哪一段")
+            # 越闭集：事件态映射到闭集外的态
+            bad = base.replace('drift_state = "stale"', 'drift_state = "not_a_state"')
+            p2 = tmp / "bad-set.toml"
+            p2.write_text(bad, encoding="utf-8")
+            with self.assertRaises(lease.LeaseError) as ctx2:
+                lease.load_policy(p2)
+            self.assertIn("not_a_state", str(ctx2.exception), "越闭集时没点名越界的值")
+            # 正常件装载即过
+            self.assertTrue(lease.load_policy(POLICY_PATH))
+
+
+# —— 替身件（⑦ 接线面沿用 taskbook2 同款：出与真件同形产物／末行 JSON）——
+_GUIDE_STUB = '''#!/usr/bin/env python3
+"""替身 guide（单测用）：渲 AGENTS.md。"""
+from pathlib import Path
+
+Path("AGENTS.md").write_text("AGENTS-STUB-CANONICAL\\n", encoding="utf-8")
+'''
+
+_SIH_STUB = '''#!/usr/bin/env python3
+"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""
+import sys
+from pathlib import Path
+
+CANON = "HANDBOOK-STUB-CANONICAL\\n"
+p = Path("docs/HANDBOOK.md")
+if "--check" in sys.argv:
+    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text(CANON, encoding="utf-8")
+'''
+
+_GATES_STUB = '''#!/usr/bin/env python3
+"""替身 gates（单测用）：出与真 gates 同形的末行 JSON。"""
+import json
+
+print("  [stub] gates 替身跑完")
+print(json.dumps({"tool": "gates", "status": "ok",
+                  "detail": {"failed": []}, "forms_pending": []}, ensure_ascii=False))
+'''
+
+_PROBE_GREEN = '''"""收口闸探针（租约接线面沙箱夹具）：一行绿。"""
+
+import unittest
+
+
+class LeaseProbeTest(unittest.TestCase):
+    def test_probe_green(self):
+        self.assertTrue(True)
+'''
+
+_GOOD_SPEC = """# 租约接线微批 · 施工图（mcode 任务书，2026-11-16）
+
+> 你在 /tmp/lease-sandbox/repo-wt-lease（git worktree，基线 master，分支 law/lease）干活。
+> 一句话目标：**把租约接上任务书的建场与收工**。用户裁定（2026-11-16）：「按你的建议。」
+> 先读：py/taskbook.py、core/law/lease-policy.toml。
+
+## 设计（定死，别另起）
+
+1. 建场即签约：dispatch 建场成功后落一行 sealed。
+2. 收工即归还：collect 合并成功后落一行 returned。
+
+## 执行受阻协议
+
+宿主闸挡解释器时：绕行命令 `uv run --no-project --python-preference only-system python3` 优先用。
+
+## 考题（先红后绿，新测试件 runtime/tests/test_lease.py）
+
+先红：接线面无 sealed 行／returned 行。
+
+## 验收（照抄进报告）
+
+`cd runtime && python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归。
+
+## 边界
+
+不 push、不合并、不 sign。commit（--no-verify）：`feat: 租约接线微批`
+
+## 报告格式
+
+①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留
+
+## 补笔条款
+
+重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。
+"""
+
+
+def _fake_prober(argv: list[str]) -> tuple[int, str, str]:
+    """替身探活（单测用）：零 token 恒绿。"""
+    return 0, "stub", ""
+
+
+def _fake_agent(repo: Path, with_commit: bool = True):
+    """假后端（单测用）：在 worktree 里造一单「完工」的工作，并写会话产物。
+
+    with_commit=False 时不提交——用来造 close 五项有红的场景。
+    """
+    def runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path) -> int:
+        if with_commit:
+            (cwd / "runtime" / "tests").mkdir(parents=True, exist_ok=True)
+            (cwd / "runtime" / "tests" / "test_lease_probe.py").write_text(
+                _PROBE_GREEN, encoding="utf-8")
+            (cwd / "AGENTS.md").write_text("AGENTS-STUB-CANONICAL\n", encoding="utf-8")
+            (cwd / "docs").mkdir(parents=True, exist_ok=True)
+            (cwd / "docs" / "HANDBOOK.md").write_text("HANDBOOK-STUB-CANONICAL\n", encoding="utf-8")
+            _git(cwd, "add", "-A")
+            _git(cwd, "commit", "--no-verify", "-m",
+                 "feat: 租约假后端微批（考题件＋补笔）")
+        out_path.write_text("假后端产出：一单完工的工作。\n")
+        err_path.write_text("", encoding="utf-8")
+        return 0
+    return runner
+
+
+if __name__ == "__main__":
+    unittest.main()

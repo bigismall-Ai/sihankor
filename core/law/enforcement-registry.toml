@@ -1543,3 +1543,57 @@ status = "pure_law"
 note = "合成纯性定理（组件纯不纯看每台设备）——设备级纯性执法在 ONT-24（铁鸟真跑负例），本条无独立行为判（认输态）"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "LSE-01"
+book = "lease.toml"
+status = "broken"
+note = "执法点＝py/lease.py:check_exclusive（seal 闸：同分支二次签约即拒并点名既有租约）；门表外——租约工具非独立门，接门批补钉"
+enforcers = ["py/lease.py:check_exclusive", "py/lease.py:seal"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "LSE-02"
+book = "lease.toml"
+status = "broken"
+note = "执法点＝py/lease.py:seal（sealed 行记基线 commit／持有者／签约时间，逐字对表 worktree 的 HEAD）；门表外"
+enforcers = ["py/lease.py:seal"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "LSE-03"
+book = "lease.toml"
+status = "broken"
+note = "执法点＝py/lease.py:derive（主分支前进提交数 ≥ 阈值即判滞涨；阈值现读政策件）；门表外"
+enforcers = ["py/lease.py:derive"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "LSE-04"
+book = "lease.toml"
+status = "broken"
+note = "执法点＝py/lease.py:sweep（扫场三态判定＋到期留痕；只报不执、人判类永不动）；门表外"
+enforcers = ["py/lease.py:sweep"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "LSE-05"
+book = "lease.toml"
+status = "broken"
+note = "执法点＝py/taskbook.py:collect（close 五绿＋合并＋清场＋账行齐了才落 returned 行）；门表外——taskbook 亦非独立门"
+enforcers = ["py/taskbook.py:collect", "py/lease.py:returned"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "LSE-06"
+book = "lease.toml"
+status = "broken"
+note = "执法点＝py/lease.py:check_deposit（在手租约数达押金上限即拒签并点名超限）；门表外"
+enforcers = ["py/lease.py:check_deposit", "py/lease.py:seal"]
+watchers = ["执法登记"]
+deadline = "接门批"

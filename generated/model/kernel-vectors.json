@@ -4670,6 +4670,108 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "lease",
+   "canon": "∀ q0 . ∀ q1 . ((q0 ≠ q1) ∧ (branch(q0) = branch(q1))) → ((state(q0) = lease.returned) ∨ (state(q1) = lease.returned))",
+   "canon_free": "∀ q0 . ∀ q1 . ((q0 ≠ q1) ∧ (branch(q0) = branch(q1))) → ((state(q0) = qfv0) ∨ (state(q1) = qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . ((q0 ≠ q1) ∧ (branch(q0) = branch(q1))) → ((state(q0) = lease.returned) ∨ (state(q1) = lease.returned))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)",
+   "fact_id": "LSE-01",
+   "identity": "si:8b49aa53093360d9",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "(state(l) = lease.sealed) → (∃ q0 . ∃ q1 . ∃ q2 . (((base(l) = q0) ∧ is_commit(q0)) ∧ (holder(l) = q1)) ∧ (sealed_at(l) = q2))",
+   "canon_free": "(state(qfv0) = qfv1) → (∃ q0 . ∃ q1 . ∃ q2 . (((base(qfv0) = q0) ∧ is_commit(q0)) ∧ (holder(qfv0) = q1)) ∧ (sealed_at(qfv0) = q2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(state(l) = lease.sealed) → (∃ q0 . ∃ q1 . ∃ q2 . (((base(l) = q0) ∧ is_commit(q0)) ∧ (holder(l) = q1)) ∧ (sealed_at(l) = q2))|4779a0459396e810|si:0ce4df5c054cecf3",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "CTX-04"
+   ],
+   "expression": "state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t",
+   "fact_id": "LSE-02",
+   "identity": "si:45a0962a925cb057",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "(ahead(lease.master, base(l)) ≥ θ) → (state(l) = lease.stale)",
+   "canon_free": "(ahead(qfv0, base(qfv1)) ≥ qfv2) → (state(qfv1) = qfv3)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(ahead(lease.master, base(l)) ≥ θ) → (state(l) = lease.stale)|7718a555916453cb|si:63f2ea1ef90bad13",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CTX-12"
+   ],
+   "expression": "ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale",
+   "fact_id": "LSE-03",
+   "identity": "si:8748215816cc720e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "((state(l) = lease.stale) ∧ (¬renewed(l))) → (expired(l) ∧ (((disposition(l) = lease.auto_clean) ∨ (disposition(l) = lease.human_decide)) ∨ (disposition(l) = lease.clean)))",
+   "canon_free": "((state(qfv0) = qfv1) ∧ (¬renewed(qfv0))) → (expired(qfv0) ∧ (((disposition(qfv0) = qfv2) ∨ (disposition(qfv0) = qfv3)) ∨ (disposition(qfv0) = qfv4)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((state(l) = lease.stale) ∧ (¬renewed(l))) → (expired(l) ∧ (((disposition(l) = lease.auto_clean) ∨ (disposition(l) = lease.human_decide)) ∨ (disposition(l) = lease.clean)))|e96da0109dbe5a36|si:24ee2b8e0814ffa8",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [
+    "ANC-05"
+   ],
+   "expression": "(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))",
+   "fact_id": "LSE-04",
+   "identity": "si:a7eb2d54de9d9d0c",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "(state(l) = lease.returned) ⟺ (((close_ok(l) ∧ merged(l)) ∧ torn_down(l)) ∧ ledgered(l))",
+   "canon_free": "(state(qfv0) = qfv1) ⟺ (((close_ok(qfv0) ∧ merged(qfv0)) ∧ torn_down(qfv0)) ∧ ledgered(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(state(l) = lease.returned) ⟺ (((close_ok(l) ∧ merged(l)) ∧ torn_down(l)) ∧ ledgered(l))|5252bdfd5ae48665|si:2b79c18b69845b91|si:bd5bd3c14f1893be",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "AGT-19",
+    "AGT-03"
+   ],
+   "expression": "state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))",
+   "fact_id": "LSE-05",
+   "identity": "si:520c6dd14436dae8",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "count(active_leases) ≤ N",
+   "canon_free": "count(qfv0) ≤ qfv1",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "count(active_leases) ≤ N|7718a555916453cb|si:86128e8bbe1ec777",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-06"
+   ],
+   "expression": "count(active_leases) ≤ N",
+   "fact_id": "LSE-06",
+   "identity": "si:d7ae20a0fac065d9",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "nameplate-registry",
    "canon": "plate(i) = (sig(i), spec(i), prov(i))",
    "canon_free": "plate(qfv0) = (sig(qfv0), spec(qfv0), prov(qfv0))",
@@ -5742,7 +5844,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 173,
+  "formulas": 179,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

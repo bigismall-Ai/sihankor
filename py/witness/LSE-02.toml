@@ -1,0 +1,68 @@
+# 见证夹具：LSE-02（基线钉死）
+# 判据：core/mathematical-model/lease.toml LSE-02——签约当场钉下基线提交、持有者、签约时间。
+
+[[case]]
+id = "C-LSE-02-a"
+fact = "LSE-02"
+expected = true
+note = "已签约的租约：基线是那个提交、持有者与时间都在，合式。"
+[case.assign]
+l = "l1"
+"lease.sealed" = "lease.sealed"
+[case.domains]
+c = ["c1"]
+h = ["h1"]
+t = ["t1"]
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.sealed"
+[[case.fn]]
+name = "base"
+args = ["l1"]
+value = "c1"
+[[case.fn]]
+name = "is_commit"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "holder"
+args = ["l1"]
+value = "h1"
+[[case.fn]]
+name = "sealed_at"
+args = ["l1"]
+value = "t1"
+
+[[case]]
+id = "C-LSE-02-b"
+fact = "LSE-02"
+expected = false
+note = "负例：记的基线不是提交——基线没钉死。"
+[case.assign]
+l = "l1"
+"lease.sealed" = "lease.sealed"
+[case.domains]
+c = ["c1"]
+h = ["h1"]
+t = ["t1"]
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.sealed"
+[[case.fn]]
+name = "base"
+args = ["l1"]
+value = "c1"
+[[case.fn]]
+name = "is_commit"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "holder"
+args = ["l1"]
+value = "h1"
+[[case.fn]]
+name = "sealed_at"
+args = ["l1"]
+value = "t1"

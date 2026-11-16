@@ -894,6 +894,14 @@ def _import_redblue():
     return redblue
 
 
+def _import_lease():
+    """复用租约工具件（态闭集／事件闭集／扫场三态／账字段闭集的真身在那件）。"""
+    if str(ROOT / "py") not in sys.path:
+        sys.path.insert(0, str(ROOT / "py"))
+    import lease  # noqa: PLC0415
+    return lease
+
+
 def _slug_from_text(text: str, cfg: dict) -> str:
     """从 spec 标题取 slug（口径住政策件：取哪一行、几个词、怎么连、兜底是什么）。"""
     title = ""
@@ -1230,6 +1238,14 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     if wt_dir.exists():
         return {"status": "reject",
                 "detail": {"reason": f"worktree 路径已在场：{wt_dir}"}}
+    # ④之一 租约预检（排他 LSE-01／押金 LSE-06）——先判后建场：不许先建了工地再拒签。
+    lease_mod = _import_lease()
+    try:
+        lease_policy = lease_mod.load_policy()
+        lease_mod.precheck(branch=br, policy=lease_policy, repo=repo)
+    except lease_mod.LeaseError as exc:
+        return {"status": "reject",
+                "detail": {"reason": f"租约闸红——拒派（建场前）：{exc}"}}
     code, out = _git(["worktree", "add", "-b", br, str(wt_dir), base], repo)
     if code != 0:
         return {"status": "reject",
@@ -1268,20 +1284,38 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
          "stdout": str(out_path), "stderr": str(err_path)},
         ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # ⑦ 落账 dispatched
+    # ⑦ 建场即签约（租约）：落 sealed 行——带基线 commit（worktree 的真 HEAD）＋run_id
+    head_code, head_out = _git(["rev-parse", "HEAD"], wt_dir)
+    if head_code != 0:
+        return {"status": "reject",
+                "detail": {"reason": "读不出新工地 HEAD——租约签不了（不落半行账）",
+                           "git": head_out[-200:]}}
+    try:
+        lease_row = lease_mod.seal(branch=br, base_commit=head_out.strip(),
+                                   holder=seat or "unknown", worktree=str(wt_dir),
+                                   run_id=run_id, policy=lease_policy, repo=repo,
+                                   note="taskbook dispatch 建场即签约")
+    except lease_mod.LeaseError as exc:
+        return {"status": "reject",
+                "detail": {"reason": f"租约闸红——拒派（工地已建，未签约）：{exc}",
+                           "worktree": str(wt_dir), "branch": br}}
+    lease_id = str(lease_row.get("lease_id", ""))
+
+    # ⑧ 落账 dispatched
     ledger = repo / str(policy["runs"]["path"])
     row = {"run_id": run_id, "event": "dispatched", "ts": _utc_now(),
            "spec_path": str(spec_path), "spec_sha256": spec_sha, "branch": br,
            "worktree": str(wt_dir), "backend": backend, "seat": seat,
            "session_pid": pid, "output_file": str(out_path),
            "note": f"lint={lint_res['type']}／{lint_res['how']}；纪律三行随书喂入；"
-                   f"拷贝本地件 {len(copied)} 件", "steps": []}
+                   f"拷贝本地件 {len(copied)} 件；租约 {lease_id} 已签", "steps": []}
     append_run_event(row, ledger, policy)
     return {"status": "ok",
             "detail": {"run_id": run_id, "branch": br, "worktree": str(wt_dir),
                        "backend": backend, "seat": seat, "session_pid": pid,
                        "spec_sha256": spec_sha, "copied_local_files": copied,
                        "output_file": str(out_path), "ledger": str(ledger),
+                       "lease_id": lease_id,
                        "lint_type": lint_res["type"], "manual_hints": lint_res["manual"]}}
 
 
@@ -1589,7 +1623,37 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                            "abort": mf.get("abort"), "steps": steps_all,
                            "merge_detail": mf.get("detail", {})}}
 
-    # ⑤ 落账 collected（收稿＋验收落账）＋ merged（合并收尾落账）
+    # ⑤ 收工即归还（租约）：合并成功后落 returned 行（LSE-05 的 close 五绿＋合并＋清场＋账行）
+    lease_status = {"status": "skipped", "reason": "没找到对应租约"}
+    lease_mod = _import_lease()
+    try:
+        lease_policy = lease_mod.load_policy()
+        lrows, lproblems = lease_mod.load_ledger(
+            lease_mod.ledger_path(lease_policy, repo), lease_policy)
+        if lproblems:
+            lease_status = {"status": "error",
+                            "reason": "租约账装载红：" + "；".join(lproblems[:3])}
+        else:
+            master_ref = str(lease_policy["params"].get("master_ref", "master"))
+            lleases = lease_mod.derive(lrows, lease_policy, lease_mod.ahead_fn(repo, master_ref))
+            hit = [L for L in lleases
+                   if str(L.get("branch", "")) == str(d.get("branch", ""))
+                   and str(L.get("state", "")) != "returned"]
+            if hit:
+                lrow = lease_mod.returned(str(hit[-1]["lease_id"]), policy=lease_policy,
+                                          repo=repo, run_id=run_id,
+                                          branch=str(d.get("branch", "")),
+                                          note="taskbook collect 合并成功——收工即归还")
+                lease_status = {"status": "ok", "lease_id": str(lrow.get("lease_id", "")),
+                                "event": str(lrow.get("event", ""))}
+            else:
+                lease_status = {"status": "skipped", "reason": "没找到对应租约"}
+    except lease_mod.LeaseError as exc:
+        lease_status = {"status": "error", "reason": str(exc)}
+    if lease_status.get("status") == "error":
+        print(f"  [RED] 租约归还行未落：{lease_status.get('reason')}——租约保持未归还，下趟 sweep 会现形")
+
+    # ⑥ 落账 collected（收稿＋验收落账）＋ merged（合并收尾落账）
     no_verify = ["--no-verify"] if cfg.get("commit_no_verify", True) else []
     row = {"run_id": run_id, "event": "collected", "ts": _utc_now(),
            "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
@@ -1604,7 +1668,8 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
            "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
            "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
            "session_pid": pid, "output_file": str(out_path),
-           "note": f"机械合并收尾五步全绿（合并到 {base}）——未 push", "steps": steps_all}
+           "note": f"机械合并收尾五步全绿（合并到 {base}）——未 push；"
+                   f"租约 {lease_status.get('status')}", "steps": steps_all}
     append_run_event(row, ledger, policy)
     code, out = _git(["add", "--", str(policy["runs"]["path"])], repo)
     if code == 0:
@@ -1614,6 +1679,7 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
             "detail": {"run_id": run_id, "branch": str(d.get("branch", "")),
                        "merged_into": base, "main_checkout": str(main),
                        "steps": steps_all, "recording": str(rec_dir / "recording.json"),
+                       "lease": lease_status,
                        "push": "no（本工具绝不自动 push）"}}
 
 

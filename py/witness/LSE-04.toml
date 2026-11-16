@@ -1,0 +1,87 @@
+# 见证夹具：LSE-04（到期三态）
+# 判据：core/mathematical-model/lease.toml LSE-04——滞涨又没续约的租约必须被判到期，
+# 且处置必在 auto_clean／human_decide／clean 三值闭集里（处置闭集住 core/law/lease-policy.toml）。
+
+[[case]]
+id = "C-LSE-04-a"
+fact = "LSE-04"
+expected = true
+note = "滞涨又没续约：已判到期，处置落在三值闭集内（human_decide），合式。"
+[case.assign]
+l = "l1"
+"lease.stale" = "lease.stale"
+"lease.auto_clean" = "lease.auto_clean"
+"lease.human_decide" = "lease.human_decide"
+"lease.clean" = "lease.clean"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.stale"
+[[case.fn]]
+name = "renewed"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "disposition"
+args = ["l1"]
+value = "lease.human_decide"
+
+[[case]]
+id = "C-LSE-04-b"
+fact = "LSE-04"
+expected = false
+note = "负例：滞涨又没续约却还没判到期——到期没现形。"
+[case.assign]
+l = "l1"
+"lease.stale" = "lease.stale"
+"lease.auto_clean" = "lease.auto_clean"
+"lease.human_decide" = "lease.human_decide"
+"lease.clean" = "lease.clean"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.stale"
+[[case.fn]]
+name = "renewed"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "disposition"
+args = ["l1"]
+value = "lease.human_decide"
+
+[[case]]
+id = "C-LSE-04-c"
+fact = "LSE-04"
+expected = false
+note = "负例：处置落在三值闭集之外——处置闭集破了。"
+[case.assign]
+l = "l1"
+"lease.stale" = "lease.stale"
+"lease.auto_clean" = "lease.auto_clean"
+"lease.human_decide" = "lease.human_decide"
+"lease.clean" = "lease.clean"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.stale"
+[[case.fn]]
+name = "renewed"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "disposition"
+args = ["l1"]
+value = "lease.scrap"

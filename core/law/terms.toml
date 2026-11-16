@@ -365,3 +365,67 @@ aliases = []
 definition = "守卫命中时留痕的那条细事件：只记规则号与长度档，不落原文与对象哈希。"
 status = "proposed"
 anchor = "近似锚：Tripwire 绊线（tripwire）——工业实践里的入侵告警装置；公开术语：tripwire（绊线／触发线）。"
+
+[[term]]
+id = "lease"
+cn = "租约"
+aliases = []
+definition = "把一块工地（worktree）暂时签给持有者的凭据：签了记基线，收工归还。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：租借 contract of lease／软件领域 feature flag 与环境占用）"
+
+[[term]]
+id = "branch"
+cn = "分支"
+aliases = []
+definition = "一条开发线；同一分支上同时只能有一张没还的租约。"
+status = "proposed"
+anchor = "公开术语：版本控制系统里的 branch（分支）；Git 文档同名。"
+
+[[term]]
+id = "baseline"
+cn = "基线"
+aliases = []
+definition = "签约那一刻钉下的那个提交（commit），是租约比漂移的起点。"
+status = "proposed"
+anchor = "公开术语：baseline（基线）；版本控制里的基准提交（base commit）。"
+
+[[term]]
+id = "holder"
+cn = "持有者"
+aliases = []
+definition = "手里攥着这张租约的那一方：工地归它，建场与收工都由它经手。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：资源持有者 holder／锁的持有者 lock owner）"
+
+[[term]]
+id = "staleness-lease"
+cn = "滞涨"
+aliases = []
+definition = "租约的基线被主分支甩远的状态：漂过了阈值，还没续约。"
+status = "proposed"
+anchor = "公开术语：staleness（陈旧）；近似锚：缓存失效 stale／依赖陈旧。"
+
+[[term]]
+id = "renewal"
+cn = "续约"
+aliases = []
+definition = "把租约的基线对齐回主分支的动作：对齐了就回到在手且新鲜。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：合同续期 renewal／许可证续期）"
+
+[[term]]
+id = "return"
+cn = "归还"
+aliases = []
+definition = "验收、合并、清场、账行四样齐了之后，把工地交还出去。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：设备归还 return／资源释放 release）"
+
+[[term]]
+id = "deposit"
+cn = "押金"
+aliases = []
+definition = "在手租约数的上限：超过就不许再签新租约。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：押金／保证金 deposit；并发上限 concurrency limit）"

@@ -1292,3 +1292,51 @@ terms = ["上下文", "摘要", "轮次"]
 disposition = "derived"
 derived_to = ["CTX-24"]
 note = "出处：冷热面一期批（law/ctx-cold-hot）；节律 N 与条目上限住 core/law/context-kinds.toml [cold_face]（uniform-v0，basis=untested）；冷面账＝会话账派生投影，折叠器 runtime/sihruntime/coldface.py（纯函数，重放逐字节同）；见证 py/witness/CTX-24.toml。"
+
+[[claim]]
+id = "M-183"
+text = "同一分支上，同时只能留一张没还的租约。"
+terms = ["租约", "分支", "归还"]
+disposition = "derived"
+derived_to = ["LSE-01"]
+note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝同支互斥（工地占用排他）；执法面＝py/lease.py 的 seal 闸（排他违即拒签并点名既有租约）；见证 py/witness/LSE-01.toml。"
+
+[[claim]]
+id = "M-184"
+text = "签约那一刻，租约把基线提交、持有者和签约时间一并钉死。"
+terms = ["租约", "基线", "持有者"]
+disposition = "derived"
+derived_to = ["LSE-02"]
+note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝基线钉死（钉 commit 不只钉分支名）；执法面＝py/lease.py 的 seal 行（基线逐字等于 worktree 的 HEAD）；见证 py/witness/LSE-02.toml。"
+
+[[claim]]
+id = "M-185"
+text = "基线被主分支甩远过阈值，这张租约就滞涨。"
+terms = ["租约", "基线", "滞涨"]
+disposition = "derived"
+derived_to = ["LSE-03"]
+note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝漂移即滞涨（阈值住政策件）；执法面＝py/lease.py 的 derive（主分支前进提交数 ≥ 阈值即判滞涨）；见证 py/witness/LSE-03.toml。"
+
+[[claim]]
+id = "M-186"
+text = "滞涨的租约没续约就到期，到期只有三种处置。"
+terms = ["租约", "滞涨", "续约", "处置"]
+disposition = "derived"
+derived_to = ["LSE-04"]
+note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝到期三态与前人血泪修正（只报不执、人判类永不动）；执法面＝py/lease.py 的 sweep（处置闭集现读政策件）；见证 py/witness/LSE-04.toml。"
+
+[[claim]]
+id = "M-187"
+text = "验收、合并、清场、账行四样齐了，这张租约才算归还。"
+terms = ["验收", "租约", "归还"]
+disposition = "derived"
+derived_to = ["LSE-05"]
+note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝归还完整（执法面＝taskbook collect 的机械合并收尾，冲突三态处置在 collect 已有，本条引用不重立）；见证 py/witness/LSE-05.toml。"
+
+[[claim]]
+id = "M-188"
+text = "同时在手的租约数不许超过押金上限。"
+terms = ["租约", "押金"]
+disposition = "derived"
+derived_to = ["LSE-06"]
+note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝押金上限（上限住政策件，册内零数值；不等式「押金下限 ≥ 最大可能罚额」作注记，罚则本批不实现、立式候批）；执法面＝py/lease.py 的 seal 闸；见证 py/witness/LSE-06.toml。"
