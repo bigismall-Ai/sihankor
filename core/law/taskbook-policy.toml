@@ -1,0 +1,314 @@
+# 任务书政策件（taskbook-policy）——「任务书怎么写、怎么收口」的机械判据面：
+#   骨架槽位闭集（十节）＋三型分型＋机械可判反模式四条＋人判清单（manual_only）＋收口闸检查项闭集。
+# 判据住本件，py/taskbook.py 只求值——代码零私设规则（节清单、词表、检查项、分型全部现读）。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 tb:）；
+#   改一字即换版本：改判据＝修订，必须走裁定（RUL taskbook-law），不许静默。
+# 授权链：RUL taskbook-law（待签）→ 本件 → py/taskbook.py（lint 派工闸／close 收口闸）
+#   ＋ runtime/tests/test_taskbook.py（考题面：纯机械，不真调后端）。
+# 来历：2026-11-16 用户裁定「可以，你派 mcode」；定位原话＝「人管两头、机器管中间」
+#   （人写书、人终裁；机器管派工前的骨架核与收口前的机械核验）。
+# 方法论蓝本＝experiments/TASKBOOK-CRAFT.md（骨架十节＋反模式七条＋三型分型——
+#   本件的节清单、词表、分型差异全部从那里派生；本件只取机械可判的那一半）。
+
+[schema]
+id = "taskbook-policy"
+ruling = "taskbook-law"
+fingerprint_prefix = "tb:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+
+# ==========================================================================
+# 一、骨架槽位（十节——CRAFT §一 的节清单；槽位＝一个「节」位，可落在 ## 标题或前言块）
+# ==========================================================================
+# 槽位怎么认：
+#   heading_patterns——## 标题正则（标题行含其一即算该槽位在场）；
+#   content_markers——正文标记（该槽位落在前言块时用：如「一句话目标」写在 > 引用里）；
+#   scope="section"——必含要素在该节正文里找；scope="document"——全文找（前言块的槽位用）。
+# 必含要素（required）＝机械可判的必备件；可选要素（optional）＝在场加分项，不判红。
+# 槽位缺场＝红（除非该槽位声明了 covered_by——由反模式规则代报，不重复计红）。
+
+[[skeleton.slots]]
+id = "landing"
+label = "落位头"
+scope = "document"
+content_markers = ["worktree", "你在"]
+required = [
+  { id = "worktree_path", label = "worktree 路径", pattern = "(?:~|\\.{0,2})?/[\\w.\\-]+(?:/[\\w.\\-]+)+" },
+  { id = "branch_name", label = "分支名（分支 X 或 git checkout -b X）", pattern = "(?:分支[：:\\s]\\s*|git\\s+checkout\\s+-b\\s+)([A-Za-z0-9._/\\-]+)" },
+]
+optional = [
+  { id = "baseline_commit", label = "基线 commit", pattern = "(?:基线|HEAD\\s*=)[^）)\\n]{0,16}?([0-9a-f]{7,40}|master\\b)" },
+]
+
+[[skeleton.slots]]
+id = "goal"
+label = "一句话目标＋裁定原话"
+scope = "document"
+content_markers = ["一句话目标"]
+required = [
+  { id = "ruling_quote", label = "用户裁定原话（或明确标注「无裁定」）", pattern = "(?:用户裁定|用户[^。\\n]{0,16}原话|原话意旨|无裁定[（(][^）)]*[)）]|无用户裁定)" },
+]
+
+[[skeleton.slots]]
+id = "read_first"
+label = "先读清单"
+scope = "document"
+content_markers = ["先读"]
+required = [
+  { id = "path_pointer", label = "件路径指针", pattern = "[\\w/\\.\\-]+\\.(?:py|toml|md|rs|lean|json|txt|ndjson)" },
+]
+optional = [
+  { id = "file_line_pointer", label = "file:line 级指针（行号会漂，语义锚点不漂）", pattern = "[\\w/\\.\\-]+\\.(?:py|toml|md|rs|lean|json|txt|ndjson):\\d+" },
+]
+
+[[skeleton.slots]]
+id = "design"
+label = "设计（定死，别另起）"
+scope = "section"
+heading_patterns = ["设计", "建什么", "改动清单", "铁律", "语义与校验", "目标形状", "Bug"]
+required = []
+optional = [
+  { id = "freeze_stance", label = "口径冻结声明（定死／可裁量／自选）", pattern = "(?:定死|可裁量|裁量|自选)" },
+]
+
+[[skeleton.slots]]
+id = "exam"
+label = "考题（先红后绿）"
+scope = "section"
+heading_patterns = ["考题"]
+required = [
+  { id = "red_marker", label = "先红/预期红标注", pattern = "(?:先红|预期红|红→绿|修前实测|修前录)" },
+]
+optional = [
+  { id = "test_file", label = "考题文件指针（test_*.py 或 proofs/）", pattern = "(?:test_[A-Za-z0-9_]+\\.py|proofs/)" },
+]
+
+[[skeleton.slots]]
+id = "acceptance"
+label = "验收（照抄进报告）"
+scope = "section"
+heading_patterns = ["验收"]
+required = [
+  { id = "runnable_cmd", label = "可跑命令（unittest discover／gates／selftest 等）", pattern = "(?:unittest discover|py/gates\\.py|gates\\s*\\d|selftest|python3 -m unittest)" },
+]
+
+[[skeleton.slots]]
+id = "boundary"
+label = "边界"
+scope = "section"
+heading_patterns = ["边界", "提交与边界"]
+required = [
+  { id = "no_push", label = "不 push/不合并/不 sign 三不", pattern = "(?:不\\s*push[^。\\n]{0,20}不\\s*合并|不\\s*合并[^。\\n]{0,20}不\\s*sign|不\\s*push)" },
+  { id = "commit_text", label = "commit 信息原文", pattern = "commit\\s*[（(]?\\s*--no-verify[^\\n]{0,40}?[：:]" },
+]
+
+[[skeleton.slots]]
+id = "blocked_protocol"
+label = "执行受阻协议"
+scope = "section"
+heading_patterns = ["受阻协议"]
+required = [
+  { id = "bypass_cmd", label = "受阻绕行命令或等效替代路", pattern = "(?:uv run --no-project|静态(?:施工|交付|核实)|绕行|等效路径|替代命令|改走)" },
+]
+covered_by = "no_blocked_protocol"   # 缺场由反模式规则代报（不重复计红）
+
+[[skeleton.slots]]
+id = "report_format"
+label = "报告格式"
+scope = "section"
+heading_patterns = ["报告格式"]
+required = [
+  { id = "deviation_slot", label = "偏差如实段", pattern = "偏差如实" },
+]
+
+[[skeleton.slots]]
+id = "supplement"
+label = "补笔条款（重渲补笔）"
+scope = "document"
+heading_patterns = ["补笔"]
+content_markers = ["补笔"]
+required = [
+  { id = "render_targets", label = "重渲落点（AGENTS／HANDBOOK）", pattern = "(?i)(?:agents|handbook)" },
+  { id = "render_timing", label = "重渲时序（最终提交之后）", pattern = "(?:最终提交之后|最终提交后|重渲)" },
+]
+
+# 分型槽位（只被非施工型列为必查节；施工型书里出现也不判红不判缺）
+[[skeleton.slots]]
+id = "produce"
+label = "产出（交付件清单）"
+scope = "section"
+heading_patterns = ["产出", "交付"]
+
+[[skeleton.slots]]
+id = "target"
+label = "靶点与选靶（红蓝席书面）"
+scope = "section"
+heading_patterns = ["靶点", "选靶", "逐击"]
+
+[[skeleton.slots]]
+id = "reading"
+label = "判读件（调研面）"
+scope = "section"
+heading_patterns = ["判读", "调研"]
+
+# ==========================================================================
+# 二、分型（CRAFT §五 三型：施工／调研／红蓝——节差异按型声明，别的型的节不算缺）
+# ==========================================================================
+# 认型序（代码按此序求值，判据全在本件）：
+#   1) 书里显式声明（正文出现「类型：X」）→ 照声明；
+#   2) 否则按 [types.positive] 的在场信号自动认（先列先中）；
+#   3) 都不中 → default（施工型）。
+# 认不出来时按施工型查（严一面），并在报告里明写本型跳过了哪些槽位（不许静默降级）。
+
+[types]
+default = "施工"
+
+[[types.positive]]
+type = "红蓝"
+note = "红蓝对抗书（含分席书与圆桌派单书）：产出/交付节、靶点/选靶/逐击节、或自认席位"
+slots = ["produce", "target"]
+markers = ["你是红队", "你是蓝队", "红席任务书", "蓝席任务书"]
+
+[[types.positive]]
+type = "调研"
+note = "调研书：判读/调研节，或明写 research/INDEX.md 登记行"
+slots = ["reading"]
+markers = ["research/INDEX.md", "判读件"]
+
+[[types.sets]]
+type = "施工"
+required = ["landing", "goal", "read_first", "design", "exam", "acceptance",
+            "boundary", "blocked_protocol", "report_format", "supplement"]
+
+[[types.sets]]
+type = "调研"
+required = ["landing", "goal", "read_first", "reading", "acceptance",
+            "boundary", "blocked_protocol", "report_format"]
+
+[[types.sets]]
+type = "红蓝"
+required = ["landing", "goal", "read_first", "produce", "boundary",
+            "blocked_protocol", "report_format"]
+
+# ==========================================================================
+# 三、反模式（只收机械可判的四条——CRAFT §四 里判得了的那部分）
+# ==========================================================================
+# 反模式判据＝真红；manual_only 里的判据＝人判（只出提示，不判红）。
+
+[[antipatterns]]
+id = "nagging"
+label = "唠叨词表（改机制不靠措辞）"
+kind = "wordlist"
+note = "CRAFT §四③：文字剂量治不了流程病——出现唠叨词即报「改机制不靠措辞」。"
+words = ["务必", "千万", "一定不要", "切记", "一定要", "绝对不要", "请务必", "务必不要", "务必先"]
+# 词表自陈豁免：词出现在括号/引号/代码围栏的列举里＝在声明词表本身，不算唠叨。
+exempt_pairs = [["〔", "〕"], ["「", "」"], ["『", "』"], ["（", "）"], ["(", ")"], ["【", "】"], ["[", "]"], ["`", "`"]]
+
+[[antipatterns]]
+id = "no_blocked_protocol"
+label = "缺执行受阻协议节"
+kind = "slot_missing"
+slot = "blocked_protocol"
+note = "CRAFT §四⑤：无受阻协议的批卡死弃单——有路的三批都靠这条救回来。"
+
+[[antipatterns]]
+id = "exam_no_red_marker"
+label = "考题节无「先红/预期红」标注"
+kind = "slot_element"
+slot = "exam"
+element = "red_marker"
+note = "CRAFT §一⑤：考题＝验收契约，预期红点是承重件（预测落空也要如实记，不判红）。"
+
+[[antipatterns]]
+id = "redblue_cross_reference"
+label = "红蓝书交叉引用（越界即拒）"
+kind = "redblue_cross"
+note = "CRAFT §四①＋core/law/redblue-tool.toml [independence]：红书不得出现蓝侧标记，蓝书亦然。"
+# 禁词表不抄——复用红蓝工具政策件（单一事实源，代码现读）：
+forbidden_source = "core/law/redblue-tool.toml"
+forbidden_path = "independence.forbidden_markers"
+# 自认席位标记（哪一席的书）；不在任一席＝不适用本条（派单书/工具书不算席书）。
+self_markers = { red = ["你是红队", "红席任务书"], blue = ["你是蓝队", "蓝席任务书"] }
+
+# ==========================================================================
+# 四、人判清单（manual_only）——判不了的留给人判，机械面只出提示不判红
+# ==========================================================================
+# 这段是本件的「防过度设计」自声明：下面每条都是语义判据，机械面判不了，
+# 也不许被塞进机械面（考题面有断言盯着这段：塞了就红）。
+# 出现 trigger 命中＝出「人判提示」（黄），不出红、不影响退出码。
+# scope_slot＝触发词只在那一槽位的作用域里找（该槽位不在场则不判、不提示）——
+#   「一书四役」只在产出节里判：下游施工书引用上游红蓝稿不算自演。
+
+[[manual_only]]
+id = "background_conclusion"
+label = "背景带结论（背景叙事带节奏）"
+why = "CRAFT §四②：背景先说「我们已有 X、缺的是 Y」，红蓝自演便顺着背景出题——验证的是背景说的，不是最险的。"
+judge = "主编排"
+trigger = "(?:缺的[^。\\n]{0,8}[＝=：:]|缺的是)"
+
+[[manual_only]]
+id = "design_over_frozen"
+label = "设计定太死（细节与现盘相抵）"
+why = "CRAFT §三：定死细节没全对过，三例都靠「以现盘实读为准＋偏差如实」的出口救回——机械面判不了「哪句定死了」。"
+judge = "主编排"
+trigger = ""
+
+[[manual_only]]
+id = "one_book_four_roles"
+label = "一书四役自演（同一代理产红书＋蓝书＋裁决表）"
+why = "CRAFT §四①：对抗角色塌缩→方案超配，被独立蓝队推翻。机械面只能看出「一书里同时要红稿蓝稿裁决表」。"
+judge = "主编排"
+scope_slot = "produce"
+trigger = "(?:RED-guards|BLUE-guards|VERDICT\\.md|红队攻击书|蓝队防守书|圆桌裁决表)"
+
+[[manual_only]]
+id = "clause_vs_execution"
+label = "条款在不在≠活做了没有（补笔/唠叨等流程病）"
+why = "CRAFT §四③：补笔条款写了三批仍漏渲——条款在场机械可判，活有没有干完机械面判不了。"
+judge = "主编排"
+trigger = ""
+
+# ==========================================================================
+# 五、收口闸检查项（close）——五项机械核验，不合并
+# ==========================================================================
+
+[close]
+base_branch = "master"
+ledger_path = "core/law/gate-ledger.ndjson"
+exam_globs = ["runtime/tests/test_*.py", "runtime/proofs/**"]
+test_root = "runtime"
+commit_prefixes = ["feat", "fix", "docs", "chore"]
+min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
+gates_runs = 2                  # gates 跑几趟（对照用：第一趟热身，第二趟判读）
+
+[[close_checks]]
+id = "commits"
+label = "分支相对 master 有提交且 diff 含考题文件"
+kind = "git_commits"
+repro = "git log --oneline master..HEAD && git diff --name-only master...HEAD"
+
+[[close_checks]]
+id = "exam_run"
+label = "考题实跑绿（对新考题件跑 discover）"
+kind = "unittest_discover"
+repro = "cd runtime && python3 -m unittest discover -s tests -k <考题件名>"
+
+[[close_checks]]
+id = "gates_compare"
+label = "gates 两趟对照（第二趟不劣于基线红名单）"
+kind = "gates_twice"
+cmd = ["python3", "py/gates.py"]
+repro = "python3 py/gates.py && python3 py/gates.py"
+
+[[close_checks]]
+id = "supplement"
+label = "补笔检查（guide --agents 重渲 diff 空＋handbook --check）"
+kind = "supplement_check"
+agents_cmd = ["python3", "py/guide.py", "--agents"]
+handbook_cmd = ["python3", "runtime/bin/sih", "handbook", "--check"]
+repro = "python3 py/guide.py --agents && git diff --exit-code -- AGENTS.md && python3 runtime/bin/sih handbook --check"
+
+[[close_checks]]
+id = "commit_prefix"
+label = "commit 信息含批号/规范前缀"
+kind = "commit_prefix"
+repro = "git log -1 --format=%s"

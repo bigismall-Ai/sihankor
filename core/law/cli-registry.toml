@@ -316,3 +316,10 @@ path = "py/redblue.py"
 usage = "红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。"
 in_gates = false
 note = "红蓝工具批（RUL redblue-tool-law，待签）：同模型红蓝对抗编排器——两席各起一次独立后端调用（互不可见对方任务书，零交叉引用）、判卷零 LLM 的机械差异对表（差异四类逐字比）、差异表是两稿纯函数（可重放逐字节同）、台账只追加（字段闭集＋哈希链）、缺席闭集如实记缺席行不冒充；判据住 core/law/redblue-tool.toml；子命令 run／diff／stats／templates／--selftest；非独立门（考题面在 runtime/tests/test_redblue_tool.py）"
+
+[[cli]]
+name = "taskbook"
+path = "py/taskbook.py"
+usage = "任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸，判据住 core/law/taskbook-policy.toml。"
+in_gates = false
+note = "任务书流程一期批（RUL taskbook-law，待签）：lint＝派工前闸（骨架十节逐节机械核＋三型分型〔施工／调研／红蓝，节差异按型声明〕＋反模式四条〔唠叨词表／缺执行受阻协议节／考题节无先红标注／红蓝书交叉引用——禁词表复用 core/law/redblue-tool.toml 不另抄〕）；close＝收口闸五项机械核验（有提交且 diff 含考题件／考题实跑绿／gates 两趟对照不劣于基线红名单〔基线从参数或门禁台账读，不硬编码〕／补笔重渲 diff 空＋handbook --check／commit 信息含批号与规范前缀），不自动合并；[manual_only] 段＝留给主编排人判的语义判据清单，机械面只出提示不判红；只报告不拦截不改文件；非独立门（考题面在 runtime/tests/test_taskbook.py）"

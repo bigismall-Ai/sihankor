@@ -29,10 +29,10 @@
 
 - 公式身份：173 条（generated/model/identities.tsv）
 - 材料断言：180 条（core/mathematical-model/_material/claims.toml）
-- 裁定：67 件（core/law/rulings/）
+- 裁定：68 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：24 道（py/gates.py GATES 现数）
-- CLI：39 件仓内（被门引 24 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：40 件仓内（被门引 24 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -64,7 +64,7 @@
 23. 防漂 ← header-claims（py/header_claims.py）
 24. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
 
-命令（39 件仓内＋3 行指针）：
+命令（40 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -104,6 +104,7 @@
 - seats 接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。
 - models 模型资产对表（models）——指纹清单总览与全量对表（list／verify）；判据住 core/law/model-assets.toml。
 - redblue 红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。
+- taskbook 任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸，判据住 core/law/taskbook-policy.toml。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。
