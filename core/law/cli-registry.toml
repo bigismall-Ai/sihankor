@@ -330,3 +330,10 @@ path = "py/lease.py"
 usage = "租约工具（lease）——工地（worktree）的签还执法面：现势／续约／扫场三态。"
 in_gates = false
 note = "租约立法批（RUL lease-law，待签）：把施工工地（worktree）立成租约——建场即签约、收工即归还；status＝现势（从账单遍推导，不设内存态）；renew＝续约（校验分支已对齐主分支才落 renewed 行，真 git 操作在调用方 worktree）；sweep＝扫场三态（工地不在盘＝auto_clean／盘在未合＝human_decide／已合未拆＝clean；只报不执，--fix 才动且只走既有 git 通道〔git worktree prune／remove／git branch -d〕，human_decide 类永不动）；判据住 core/law/lease-policy.toml（态闭集／事件闭集／参数／处置三态／接线／账字段闭集），法条住 core/mathematical-model/lease.toml（LSE-01..06）；租约账 core/law/lease.ndjson 只追加＋哈希链（篡改中间行必被链验抓住）；非独立门（考题面在 runtime/tests/test_lease.py）"
+
+[[cli]]
+name = "feedback"
+path = "py/feedback.py"
+usage = "反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。"
+in_gates = false
+note = "震荡机制批（RUL feedback-law，待签）：码→法反哺通道——register 三针校验（法条锚 fact_id＋册名＋逐字引文／器械 path:节号／审阅档 path，缺针整项拒载并点名哪根针）／list 现势（泊界内·待签·已兑现·已闭账四桶）／verify 账验（两本只追加账的哈希链＋事件序，跳步即红）／park 泊界挂起／promote·discard 只产待签裁定件＋落候选事件（人签面：agent 永不代裁、永不改数学册）／execute 批次兑现（须挂已签发裁定＋改册批号）／recheck 对表闭账（复扫法条锚与执法面，红转绿）／verify-anchors 锚核验通道（登记册 covers 面 × 忠实性锚 covers 行的切片核验）；FB 清单与事件账两本只追加账住 core/law/feedback-queue.ndjson／core/law/feedback.ndjson；判据住 core/law/feedback-policy.toml（闭集·上限·迁移表全现读）；非独立门（考题面在 runtime/tests/test_feedback.py）"

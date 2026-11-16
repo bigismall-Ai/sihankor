@@ -13,9 +13,19 @@ stdout 末行输出单行 JSON。
 谓词闭集／错误码借用甄别规则／红条件闭集全在册，代码只求值。登记册不变量照 coverage
 双向覆盖同款：**每条模型书公式恰一行登记**（三态任一），一行不少一行不多（R2-3：扫描器
 是定性排序器不是覆盖守门人，召回自证降为观察项——漏种子记报告不红）。
+
+震荡机制批（2026-11-16，exp-oscillation-SPEC.md）增两面：
+  · 红清单差集（法→码完备性升格）：声明面（在册全法条）− enforced 面（有效承载）＝红清单，
+    三态归因（显式登记＝有效承载／隐式如 borrow_only＝永不转绿只进升级队列／断链＝点名候办批）。
+    归因规则与优先序住本件 [redlist] 段，代码只求值；红清单是观察面，不驱动门禁判词。
+  · 锚核验通道（法源改行无人知）：登记册 [anchors] 段的 covers 面（哪条法由哪件忠实性
+    锚见证）× 忠实性锚自己声明的 covers 行做切片核验——文件在／行在界内／上下文引文逐字在；
+    法源改一行、锚未随 → 当场红（震荡探测的传感器）。锚表住本件 [anchors] 段；
+    锚件的 covers 行由锚件自己声明（ANCHOR_COVERS 常量，AST 读取不执行）。
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import re
@@ -43,6 +53,105 @@ SEED_FACTS = ("AGT-05", "AGT-08", "AGT-12", "AGT-14", "AGT-18", "AGT-19", "AGT-2
 ENTRY_KEYS = frozenset({"fact_id", "book", "enforcers", "tests", "watchers",
                         "status", "note", "upgrade_when", "deadline", "ruling"})
 TEST_KEYS = frozenset({"type", "ref", "runned_by"})
+
+
+def anchor_table(doc: dict) -> dict[str, dict]:
+    """忠实性锚表：锚 id → {file, ...}（判据住本件 [anchors] 段，代码只求值）。"""
+    sec = doc.get("anchors") or {}
+    out: dict[str, dict] = {}
+    for row in sec.get("entry") or []:
+        if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"].strip():
+            out[row["id"].strip()] = row
+    return out
+
+
+def anchor_covers_of(path: Path) -> list[dict] | None:
+    """读锚件的 covers 行（模块级 ANCHOR_COVERS 常量；AST 取值，不执行锚件）。"""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return None
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == "ANCHOR_COVERS":
+                    try:
+                        val = ast.literal_eval(node.value)
+                    except (ValueError, SyntaxError):
+                        return None
+                    if isinstance(val, (list, tuple)):
+                        return [v for v in val if isinstance(v, dict)]
+                    return None
+    return None
+
+
+def anchor_slice_problems(doc: dict, root: Path = ROOT,
+                           formulas: dict[str, str] | None = None) -> list[str]:
+    """锚核验通道（切片核验）：登记册 [anchors] 段的 covers 面 × 忠实性锚的 covers 行。
+
+    四查：①文件在（锚件与法源文件都在盘）；②行在界内（line ≤ 源文件行数）；
+    ③上下文引文逐字在（引文落在锚行或其后 line_window 行内）；④法条在册＋登记册在册
+    （fact_id 在模型册在册且登记册有该行——登记册每条的 covers 面由此表给出）。
+    另查：锚表声明的 covers 集与锚件自己声明的 covers 行须一致（双向脱钩即红）。
+    法源改一行、锚未随 → 当场红（震荡探测的传感器）。
+    """
+    problems: list[str] = []
+    if formulas is None:
+        formulas = load_formulas()
+    sec = doc.get("anchors") or {}
+    try:
+        window = int(sec.get("line_window", 1))
+    except (TypeError, ValueError):
+        window = 1
+    anchors = anchor_table(doc)
+    rows = {r.get("fact_id"): r for r in (doc.get("entry") or []) if isinstance(r, dict)}
+    if not anchors:
+        return problems              # 锚面未部署（本册无 [anchors] 段）→ 无从核验，不判红
+
+    for aid, a in sorted(anchors.items()):
+        apath = root / str(a.get("file") or "")
+        if not apath.is_file():
+            problems.append(f"锚 {aid}：锚件不在场 {a.get('file')}")
+            continue
+        covers = anchor_covers_of(apath)
+        if covers is None:
+            problems.append(f"锚 {aid}：锚件无 ANCHOR_COVERS 声明（covers 行缺）")
+            continue
+        declared = {str(c) for c in (a.get("covers") or [])}
+        in_file = {str(r.get("fact_id")) for r in covers}
+        if declared != in_file:
+            problems.append(f"锚 {aid}：covers 双向脱钩（锚表声明 {sorted(declared)}，"
+                            f"锚件声明 {sorted(in_file)}）")
+        for row in covers:
+            fid = str(row.get("fact_id") or "?")
+            f = str(row.get("file") or "")
+            ln = row.get("line")
+            quote = str(row.get("quote") or "")
+            if fid not in formulas:
+                problems.append(f"锚 {aid}：法条 {fid} 不在模型册在册")
+            reg_row = rows.get(fid)
+            if reg_row is None:
+                problems.append(f"锚 {aid}：法条 {fid} 在登记册无行（登记册在册面缺）")
+            elif not (reg_row.get("enforcers") or []):
+                problems.append(f"锚 {aid}：登记册 {fid} 行无执法点（enforcers 空）")
+            tpath = root / f
+            if not tpath.is_file():
+                problems.append(f"锚 {aid}：法源文件不在场 {f}")
+                continue
+            try:
+                lines = tpath.read_text(encoding="utf-8").splitlines()
+            except OSError as e:
+                problems.append(f"锚 {aid}：法源文件读不了 {f}：{e}")
+                continue
+            if not isinstance(ln, int) or ln < 1 or ln > len(lines):
+                problems.append(f"锚 {aid}：行号越界（{f} 共 {len(lines)} 行，锚 {ln!r}）")
+                continue
+            hay = "\n".join(lines[ln - 1: ln + window])
+            if not quote:
+                problems.append(f"锚 {aid}：covers 行缺引文（{fid}）")
+            elif quote not in hay:
+                problems.append(f"锚 {aid}：引文不在锚行窗口（{f}:{ln}）——法源改行、锚未随")
+    return problems
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -358,6 +467,10 @@ def verify_problems(registry_path: Path, model_dir: Path, ledger_path: Path | No
         problems += stale
     elif candidates_path is not None:
         problems.append(f"候选面不在场：{candidates_path}——先跑 enforcement_registry.py scan")
+
+    # 锚核验通道（切片核验）：登记册 covers 面 × 忠实性锚 covers 行——
+    # 法源改一行、锚未随 → 当场红（震荡探测的传感器；判据住 [anchors] 段）。
+    problems += anchor_slice_problems(doc, ROOT, formulas)
     return problems
 
 
@@ -414,6 +527,67 @@ def borrow_only_ids(stats: dict[str, dict], doc: dict | None = None) -> set[str]
     exemplars = set(doc.get("discriminator", {}).get("borrow_exemplars") or [])
     pure = {fid for fid, s in stats.items() if s["hits"] > 0 and s["hits"] == s["borrow"]}
     return exemplars | pure
+
+
+# 归因条件闭集（代码只认这四个条件名；条件与状态映射、优先序住数据件 [redlist] 段）。
+RED_CONDITIONS = ("borrow-only", "status-enforced", "status-pure-law", "status-broken")
+
+
+def redlist_diff(registry_doc: dict, formulas: dict[str, str],
+                 borrow_ids: set[str] | frozenset[str] | None = None,
+                 rules: list[dict] | None = None) -> dict:
+    """红清单差集（法→码完备性升格）：声明面（全法条）− enforced 面（有效承载）
+    ＝红清单＋三态归因。
+
+    三态（判据住本件 [redlist] 段，代码只求值）：
+      explicit  显式登记＝有效承载 → 绿，不进红清单；
+      implicit  隐式承载（如法 ID 只在错误路径借用／pure_law 认输态）→ 永不转绿，只进升级队列；
+      broken    断链 → 点名候办批（触发条件随行）。
+    规则自上而下、先中即停（borrow-only 优先于 status——AGT-05/08 因此落升级队列而非候办批）。
+    """
+    if rules is None:
+        rules = (registry_doc.get("redlist") or {}).get("rule") or []
+    out: dict = {"explicit": [], "implicit": [], "broken": [], "red": [],
+                 "counts": {"explicit": 0, "implicit": 0, "broken": 0}}
+    if not rules:
+        out["error"] = "登记册缺 [redlist].rule（归因规则必须住数据件，代码不私设）"
+        return out
+    rows = {r.get("fact_id"): r for r in (registry_doc.get("entry") or []) if isinstance(r, dict)}
+    borrow = set(borrow_ids or ())
+    for fid in sorted(formulas):
+        row = rows.get(fid)
+        if row is None:
+            continue                      # 不在册的行不归因（登记册缺行是另一道门的事）
+        state = "broken"                  # 兜底 fail-closed：未显式承载即不算绿
+        cond = ""
+        for rule in rules:
+            c = str(rule.get("condition") or "")
+            if c not in RED_CONDITIONS:
+                continue
+            hit = ((c == "borrow-only" and fid in borrow)
+                   or (c == "status-enforced" and row.get("status") == "enforced")
+                   or (c == "status-pure-law" and row.get("status") == "pure_law")
+                   or (c == "status-broken" and row.get("status") == "broken"))
+            if hit:
+                state = str(rule.get("state") or "broken")
+                cond = c
+                break
+        if state == "explicit":
+            out["explicit"].append(fid)
+            out["counts"]["explicit"] += 1
+            continue
+        if state == "implicit":
+            trigger = str(row.get("upgrade_when") or "") or (cond or "")
+        else:
+            trigger = str(row.get("deadline") or "") or "未具名候办批"
+        rec = {"fact_id": fid, "book": formulas[fid], "state": state,
+               "condition": cond, "trigger": trigger,
+               "deadline": str(row.get("deadline") or ""),
+               "upgrade_when": str(row.get("upgrade_when") or "")}
+        out[state].append(rec)
+        out["counts"][state] += 1
+        out["red"].append(fid)
+    return out
 
 
 def render_candidates(model_dir: Path = MODEL_DIR) -> str:
@@ -566,9 +740,40 @@ def cmd_scan() -> int:
         print(f"  [观察项] 种子召回漏 {len(report['misses'])}："
               + "、".join(m['fact_id'] for m in report['misses'])
               + "（R2-3：漏一记报告不红——覆盖由逐条登记兜底）")
+    # 红清单差集（法→码完备性升格）：声明面 − enforced 面 ＝ 红清单＋三态归因。
+    doc = load_registry()
+    diff = redlist_diff(doc, books, set(borrow))
+    if diff.get("error"):
+        print(f"  [RED] {diff['error']}")
+    else:
+        print(f"  红清单（声明面 − enforced 面）：{len(diff['red'])} 项"
+              f"｜有效承载 {diff['counts']['explicit']}"
+              f"｜隐式·升级队列 {diff['counts']['implicit']}（永不转绿）"
+              f"｜断链·候办批 {diff['counts']['broken']}")
+        borrow_imp = [r for r in diff["implicit"] if r["condition"] == "borrow-only"]
+        if borrow_imp:
+            print("  [升级队列·borrow-only] "
+                  + "、".join(r["fact_id"] for r in borrow_imp)
+                  + "（法 ID 只在错误路径借用＝引用非执法：永不转绿，只进升级队列）")
+        by_batch: dict[str, list[str]] = {}
+        for r in diff["broken"]:
+            by_batch.setdefault(str(r["trigger"]), []).append(str(r["fact_id"]))
+        for batch, ids in sorted(by_batch.items()):
+            print(f"  [候办批·{batch}] {len(ids)} 项："
+                  + "、".join(ids[:8]) + ("…" if len(ids) > 8 else ""))
+    broken_rows = diff.get("broken") or []
+    broken_batches = sorted({str(r.get("trigger")) for r in broken_rows})
     print(json.dumps({"tool": "enforcement-registry", "status": "ok",
                       "detail": {"formulas": len(stats), "hit": hit,
                                  "borrow_only": borrow,
+                                 "redlist": {"red": len(diff.get("red") or []),
+                                             "counts": diff.get("counts") or {},
+                                             "implicit_ids": [r["fact_id"]
+                                                              for r in (diff.get("implicit") or [])],
+                                             "broken_by_batch": {
+                                                 b: [r["fact_id"] for r in broken_rows
+                                                     if str(r.get("trigger")) == b]
+                                                 for b in broken_batches}},
                                  "seed_misses": [m["fact_id"] for m in report["misses"]]},
                       "forms_pending": []}, ensure_ascii=False))
     return 0

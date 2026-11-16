@@ -32,8 +32,64 @@ note = "法 ID 出现在 Reject(...)／\"rule\": 字面量＝引用非执法的�
 [gate]
 self_gate = "执法登记"
 freshness = "最新行 commit==HEAD ∧ dirty=false ∧ 钉所指门全绿（自门列不计）；dirty 只看已跟踪件且排除台账本件的追加（跑门自产物，计入即每跑必脏永久自锁）"
-red_conditions = ["①某公式无登记行", "②status 谎报（enforced 三查任一败）", "③裸 broken（无 note/deadline）", "④pure_law 无 upgrade_when", "⑤runned_by 指空", "⑥台账缺席/过旧（commit≠HEAD 或 dirty）", "⑦schema 越闭集"]
+red_conditions = ["①某公式无登记行", "②status 谎报（enforced 三查任一败）", "③裸 broken（无 note/deadline）", "④pure_law 无 upgrade_when", "⑤runned_by 指空", "⑥台账缺席/过旧（commit≠HEAD 或 dirty）", "⑦schema 越闭集", "⑧锚核验红（covers 面与忠实性锚 covers 行脱钩／引文不在锚行窗口）"]
 note = "台账＝core/law/gate-ledger.ndjson 只追加（gates.py 每跑落一行）；并行分支冲突＝末行追加、读方并集去重；broken-with-note+deadline 与 pure_law 挂钟＝不红（已认债）。"
+
+# ==========================================================================
+# 红清单差集（法→码完备性升格面；震荡机制批 2026-11-16 增设）
+# 声明面（在册全法条）− enforced 面（有效承载）＝红清单；三态归因规则住本段，
+# 代码只求值（条件闭集四名：borrow-only／status-enforced／status-pure-law／status-broken）。
+# 优先序＝规则自上而下、先中即停——borrow-only 排在最前：AGT-05/08 因此落升级队列（永不转绿），
+# 不落候办批（现盘真读数见 scan 输出）。
+# 红清单是观察面：不驱动门禁判词（认债与挂钟的行本来就不该把门打红），但每批可见于 stats。
+# ==========================================================================
+[redlist]
+states = ["explicit", "implicit", "broken"]
+note = "explicit＝显式登记＝有效承载（绿，不进红清单）；implicit＝隐式承载（永不转绿，只进升级队列）；broken＝断链（点名候办批）。"
+
+[[redlist.rule]]
+state = "implicit"
+condition = "borrow-only"
+note = "法 ID 只出现在错误路径借用（Reject(...)／\"rule\": 字面量）＝引用非执法：隐式承载，永不转绿，只进升级队列。"
+
+[[redlist.rule]]
+state = "explicit"
+condition = "status-enforced"
+note = "登记行 status=enforced＝显式登记＝有效承载，不进红清单。"
+
+[[redlist.rule]]
+state = "implicit"
+condition = "status-pure-law"
+note = "登记行 status=pure_law＝认输态（挂 upgrade_when 钟）：非显式承载，永不转绿，进升级队列。"
+
+[[redlist.rule]]
+state = "broken"
+condition = "status-broken"
+note = "登记行 status=broken＝断链：点名候办批（触发条件＝行内 deadline）。"
+
+# ==========================================================================
+# 忠实性锚面（锚核验通道的表；震荡机制批 2026-11-16 增设）
+# 锚 id → 锚件路径＋本锚见证的法条（登记册每条的 covers 面由此表给出）；
+# 锚件的 covers 行由锚件自己声明（模块级 ANCHOR_COVERS 常量，AST 读取不执行），
+# 两侧须一致（双向脱钩即红）。切片核验四查：文件在／行在界内／上下文引文逐字在／
+# 法条在册＋登记册在册（该行还须有执法点）。
+# 锚随法改：法源改行（含行号位移）须同批更新锚面，锚未随即红——这就是震荡探测的传感器。
+# ==========================================================================
+[anchors]
+line_window = 1
+note = "line_window＝引文允许落在锚行之后 N 行内（照 carrcheck 通道 B 同款窗口）。"
+
+[[anchors.entry]]
+id = "accept-gate"
+file = "runtime/proofs/accept-gate-faithful.py"
+covers = ["AGT-19"]
+note = "法-码忠实性锚（打样件一）：收工闸 accept-gate——见证 AGT-19「验收即心跳」。"
+
+[[anchors.entry]]
+id = "ledger-chain"
+file = "runtime/proofs/ledger-chain-faithful.py"
+covers = ["AGT-16"]
+note = "法-码忠实性锚（打样件二）：账本链 ledger-chain——见证 AGT-16「纪元分表」的账本侧（不可合并面）。"
 
 [[entry]]
 fact_id = "AGT-01"

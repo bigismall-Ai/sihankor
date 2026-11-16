@@ -1,0 +1,160 @@
+# 反哺政策件（feedback-policy）——码→法反哺通道的机械判据面：
+#   三针闭集（法条锚／器械／审阅档）＋FB 项键闭集＋事件闭集＋泊界态机＋每批上限＋人签面声明。
+# 判据住本件，py/feedback.py 只求值——代码零私设规则（闭集、迁移表、上限、归因口径全现读）。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 fb:）；
+#   改一字即换版本：改判据＝修订，必须走裁定（RUL feedback-law），不许静默。
+# 授权链：RUL feedback-law（待签）→ 本件 → py/feedback.py（登记／泊界／人裁候选／兑现／闭账）
+#   ＋ core/law/feedback-queue.ndjson（FB 清单，只追加）＋ core/law/feedback.ndjson（事件账，只追加）。
+# 来历：2026-11-16 施工图 exp-oscillation-SPEC.md（震荡机制批）；形制蓝本＝数学仓
+#   docs/feedback-channel-2026-09-10.md（反哺五段＋三针＋纪律三条，只读参照）。
+# 纪律三条（照源头，闭集住本件）：
+#   ①反馈项只载发现与候选动作，不载裁决文（人裁前不预写结论）；
+#   ②每项三针齐备方可登记，缺针即退回补针（装载即验，缺针点名哪根针）；
+#   ③每批新增不超过十项，超即先闭旧项。
+
+[schema]
+id = "feedback-policy"
+ruling = "feedback-law"
+fingerprint_prefix = "fb:"
+superseded = []
+note = "装载即验：段缺／闭集越界／必带件缺 一律拒载（失败关闭，不猜不默认）。"
+
+# ==========================================================================
+# 一、三针（每项必齐；缺一整项拒载，点名缺哪根针）
+# ==========================================================================
+[needles]
+# 针一·法条锚：fact_id＋册名＋原文引文（逐字切片——引文须逐字出现在该 fact_id 的
+#   原始文本块内；改册即能验漂）。法条锚三件缺一即针一缺。
+law = ["fact_id", "book", "quote"]
+# 针二·器械：发现者标识（路径:节号）——审阅报告节号／忠实性锚红项／红蓝差异条／
+#   验尸台账行／登记册扫描面皆此形；路径须在盘。
+instrument = ["instrument"]
+# 针三·审阅档：报告或证据件路径；路径须在盘。
+review = ["review"]
+required = ["law", "instrument", "review"]
+needles_zh = { law = "针一·法条锚", instrument = "针二·器械", review = "针三·审阅档" }
+note = "纪律二：三针缺一即退回补针——拒载时按 needles_zh 点名缺哪根针，不笼统报错。"
+
+# ==========================================================================
+# 二、FB 清单（core/law/feedback-queue.ndjson，只追加）
+# ==========================================================================
+[queue]
+keys = ["fb_id", "batch", "fact_id", "book", "quote", "instrument", "review",
+        "finding", "candidate_action", "ts", "prev", "hash"]
+# 纪律一的机械面：裁决文类键一律不许出现在项内（键闭集已挡住，此表另点名）。
+forbidden_keys = ["verdict", "decision", "adjudication", "ruling_text", "裁决", "裁定文"]
+max_per_batch = 10
+append_only = true
+chain = "sha16(prev|fb|规范JSON)"   # 逐行哈希链：改任一中间字段即链断即红
+note = "FB 项是不可变记录（只追加）：项的现态由事件账 fold 现算，不回写清单。"
+
+# ==========================================================================
+# 三、事件账（core/law/feedback.ndjson，只追加）
+# ==========================================================================
+[events]
+kinds = ["registered", "parked", "promoted", "discarded", "executed", "recheck"]
+keys = ["ev", "fb_id", "kind", "ts", "prev", "hash", "ruling", "batch", "verdict", "note"]
+chain = "sha16(prev|kind|规范JSON)"
+# 合法迁移：每个事件型许从哪些前态来（泊界语义照源头：promoted/discarded 配对出泊——
+#   泊界内（parked）的项只许经 promoted 或 discarded 出泊，无第三路）。
+[events.predecessors]
+registered = []
+parked = ["registered"]
+promoted = ["parked"]
+discarded = ["parked"]
+executed = ["promoted"]
+recheck = ["executed", "recheck"]
+# 每型必带键（缺即红——事件不得空壳）。
+[events.required]
+registered = []
+parked = []
+promoted = ["ruling"]
+discarded = ["ruling"]
+executed = ["ruling", "batch"]
+recheck = ["verdict"]
+# 事件后的现态（recheck 的终态按 verdict 分流，见 [recheck] 段）。
+[events.states]
+registered = "registered"
+parked = "parked"
+promoted = "promoted_candidate"
+discarded = "discarded_candidate"
+executed = "executed"
+note = "跳步即红（如 registered 直接 executed）——事件序由 predecessors 表机械判；迁移表比的是**上一个事件型**（不是派生态）：recheck 认「executed」与「recheck」两个前驱——红判的复扫留红待再扫，不算跳步。"
+
+# ==========================================================================
+# 四、泊界与现势（list 分桶）
+# ==========================================================================
+[list]
+buckets = { "泊界内" = ["registered", "parked"], "待签" = ["promoted_candidate", "discarded_candidate"], "已兑现" = ["executed"], "已闭账" = ["closed"] }
+note = "泊界＝候裁区（登记与泊界挂起两态都在泊界内）；promoted/discarded 配对出泊即入「待签」。"
+
+# ==========================================================================
+# 五、人签面（纪律核心：agent 永不代裁、永不改数学册）
+# ==========================================================================
+[human_sign]
+# promote/discard 只产待签裁定件（照 ruling 先例，候用户签发），不直接改册。
+candidate_only = ["promoted", "discarded"]
+# executed 必须挂**已签发**裁定：待签不算已签（机械面＝裁定首行不带「（待签）」后缀）。
+executed_requires_signed_ruling = true
+signed_marker = "（待签）"
+ruling_dir = "core/law/rulings"
+# 数学册批次执行走既有批纪律（修订链＋潮汐重算＋候选面重渲）；本通道不改数学册内容。
+batch_discipline = "修订链＋潮汐重算＋候选面重渲（既有批纪律，不在本通道内）"
+note = "promote/discard 的产出＝待签裁定件＋落账候选事件；签发与批次执行归人。"
+
+# ==========================================================================
+# 六、闭账判据（recheck：复扫法条锚与执法面，红转绿报闭账）
+# ==========================================================================
+[recheck]
+# 锚面读数：法条锚的原文引文是否仍在册（引文消失＝法源已改，锚漂移已消）。
+anchor_readings = ["quote_present", "quote_absent"]
+# 执法面读数：登记册归因三态（判据住 core/law/enforcement-registry.toml [redlist]）。
+enforcement_readings = ["explicit", "implicit", "broken"]
+verdicts = ["green", "red"]
+# 闭账判据：执法面＝explicit（该法条已被显式登记＝真执法点在位）∧ 锚面＝quote_present
+#   （法条原文仍在册——引文已改说明法源另改过，须人重裁本发现，机械不得代裁）。
+closure = "enforcement_explicit_and_anchor_quote_present"
+# 隐式（borrow-only 等）永不转绿——只进升级队列；断链仍红（待候办批兑现）。
+never_green_states = ["implicit"]
+red_state = "executed"
+green_state = "closed"
+note = "闭账＝红转绿；两读数皆绿才闭账，任一红即留红并在事件里点名哪一面红。"
+
+# ==========================================================================
+# 七、纪律三条（闭集，机械面自查用）
+# ==========================================================================
+[discipline]
+no_verdict_in_item = true      # 纪律一：项内不载裁决文
+three_needles_required = true   # 纪律二：三针齐备才准入
+max_per_batch = 10             # 纪律三：每批新增有界（知止）
+note = "纪律三条的机械执法面：政策件 [queue].forbidden_keys／[needles].required／[queue].max_per_batch。"
+
+# ==========================================================================
+# 八、SDDG 四判据（声明位；本批只对本批新增件自举，全面执法候下批）
+# 四判据：规格先行／头注指针／偏差申报／测试对表。本段只立声明位与自举证据——
+# 全面执法（进门禁判词）候下批随裁定另立。
+# ==========================================================================
+[sddg]
+criteria = ["规格先行", "头注指针", "偏差申报", "测试对表"]
+enforcement = "self-batch"
+note = "本批只立声明位＋自举——四判据的机械执法面（逐条对表＋缺项即红）候下批；不与现门重叠。"
+
+[[sddg.selfcheck]]
+piece = "core/law/feedback-policy.toml"
+criterion = "规格先行"
+evidence = "判据件（政策件＋裁定件 feedback-law.md）先立后写执法码：政策件落盘在前，py/feedback.py 依本件求值；本批按仓内惯例并落同一提交（写作序＝先判据后执法，提交序见交付报告⑥偏差申报）。"
+
+[[sddg.selfcheck]]
+piece = "py/feedback.py"
+criterion = "头注指针"
+evidence = "头注首段指 core/law/feedback-policy.toml（判据住数据件，代码只求值——闭集、上限、迁移表全现读）。"
+
+[[sddg.selfcheck]]
+piece = "本批偏差"
+criterion = "偏差申报"
+evidence = "三则偏差如实入交付报告⑥：①covers 面落登记册 [anchors] 段而非逐条 entry（避免改 179 行登记面）；②execute／verify 两个子命令为规格外增补（规格只列六命令，本批补齐「兑现落账」「账验」两段）；③红清单是观察面，不驱动门禁判词（认债挂钟行本来就不该把门打红）。"
+
+[[sddg.selfcheck]]
+piece = "runtime/tests/test_feedback.py"
+criterion = "测试对表"
+evidence = "八问考题逐条对表（考题件 runtime/tests/test_feedback.py，22 检全过）；先红后绿双阶段的先红录见交付报告①。"
