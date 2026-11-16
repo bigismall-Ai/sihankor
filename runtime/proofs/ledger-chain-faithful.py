@@ -130,6 +130,18 @@ def main() -> int:
         check(f"交错穷举（两 actor 保序交错全枚举，N≤6）：{total_runs} 个交错"
               f"全部链良构且 t 严格递增", bad == 0, f"{bad} 个交错坏")
 
+        # ---- 1b. 内存与盘上同源（内存末行＝盘上末行；链头＝末行 hash）----
+        p = root / "same.ndjson"
+        led = Ledger(p)
+        for k in range(3):
+            led.append("probe.row", {"i": k})
+        again = Ledger(p)
+        disk_last = json.loads(p.read_text(encoding="utf-8").splitlines()[-1])
+        check("内存与盘上同源：重载后末行与内存末行逐字节一致、链头＝末行 hash",
+              again.events[-1] == led.events[-1] == disk_last
+              and again.head == disk_last["hash"],
+              f"内存 {led.events[-1]}／盘上 {disk_last}")
+
         # ---- 2. 双进程真并发 ×3 轮 ----
         ctx = get_context("spawn")
         rounds_ok = 0
@@ -248,11 +260,14 @@ def main() -> int:
 
     passed = sum(1 for _, ok, _ in RESULTS if ok)
     failed = len(RESULTS) - passed
+    # 穷举面计数＝真跑样本数（交错 total_runs＋并发 3＋撕裂 2＋篡改 2＋变异 3＋同源 1）。
+    cases = total_runs + 12
     print()
     print(f"  性质锚 {len(RESULTS)} 条：{passed} 过 / {failed} 败")
     summary = {"tool": "ledger-chain-faithful",
                "status": "ok" if failed == 0 else "fail",
                "total": len(RESULTS), "passed": passed, "failed": failed,
+               "cases": cases,
                "mutations": ["M0·锁外算链（旧 bug 形）"],
                "observed": len(OBSERVATIONS)}
     print(json.dumps(summary, ensure_ascii=False))

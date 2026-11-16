@@ -436,11 +436,16 @@ class AnchorSliceTest(unittest.TestCase):
             shutil.copytree(BOOKS_DIR, root / "core" / "mathematical-model")
             (root / "runtime" / "proofs").mkdir(parents=True)
             (root / "core" / "law").mkdir(parents=True, exist_ok=True)
-            for name in ("accept-gate-faithful.py", "ledger-chain-faithful.py"):
-                shutil.copyfile(REPO_ROOT / "runtime" / "proofs" / name,
-                                root / "runtime" / "proofs" / name)
             shutil.copyfile(REGISTRY_PATH, root / "core" / "law" / "enforcement-registry.toml")
+            # 副本仓装**登记册声明的全部锚件**（锚表加一件、锚件没跟上就红——
+            # 硬编码两件打样锚会在锚扩容后漏拷新锚，副本仓自己先红）。
             doc = ereg.load_registry(root / "core" / "law" / "enforcement-registry.toml")
+            for entry in (doc.get("anchors") or {}).get("entry") or []:
+                rel = str(entry.get("file") or "")
+                self.assertTrue(rel, f"锚 {entry.get('id')} 的 file 不得为空")
+                dst = root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REPO_ROOT / rel, dst)
             formulas = fb.book_formulas(root / "core" / "mathematical-model")
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [],
                              "副本仓初始须绿")
