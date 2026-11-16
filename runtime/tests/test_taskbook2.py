@@ -296,22 +296,17 @@ class Taskbook2CollectTest(unittest.TestCase):
             self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), head_before,
                              "close 有红时主检出动了")
 
-    def test_07_dirty_main_check_refuses_both(self):
-        """主检出有非台账随跑行的未提交改动→dispatch 拒派、collect 也拒（防卷入）。"""
+    def test_07_dirty_main_warn_dispatch_refuse_collect(self):
+        """主检出脏：dispatch 只警告不拒（主编排口味裁定 2026-11-16——建场不碰主检出），
+        collect 合并前仍硬拒（防卷入的硬闸归合并口）。"""
         with tempfile.TemporaryDirectory() as td:
             repo = _sandbox(Path(td))
             (repo / "py" / "engine.py").write_text("# 并行在途的改动\n", encoding="utf-8")
             res = _dispatch(repo, GOOD_SPEC)
-            self.assertEqual(res["status"], "reject", "主检出脏却派了出去")
-            self.assertIn("脏", str(res["detail"].get("reason", "")))
-            self.assertFalse((repo / "core" / "law" / "taskbook-runs.ndjson").exists(),
-                             "脏面拒派时仍落了账")
-            # collect 侧：先在干净面派一单，再弄脏主检出，收稿必须退人
-            (repo / "py" / "engine.py").unlink()
-            res2 = _dispatch(repo, GOOD_SPEC)
-            self.assertEqual(res2["status"], "ok", res2.get("detail"))
-            (repo / "py" / "engine.py").write_text("# 并行在途的改动\n", encoding="utf-8")
-            cres = taskbook.collect(res2["detail"]["run_id"],
+            self.assertEqual(res["status"], "ok",
+                             "主检出脏不应再阻塞派单（警告制）——口径变更 2026-11-16")
+            # collect 侧：脏面收稿必须退人（硬闸在合并口）
+            cres = taskbook.collect(res["detail"]["run_id"],
                                     policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
             self.assertEqual(cres["status"], "reject", "主检出脏却合进去了")
             self.assertTrue(cres["detail"].get("reason"))

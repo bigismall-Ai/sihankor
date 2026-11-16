@@ -1219,9 +1219,10 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     clean, dirty_paths, clean_reason = main_clean_check(
         main_wt, policy, exempt_paths=_spec_relpath(spec_path, main_wt))
     if not clean:
-        return {"status": "reject",
-                "detail": {"reason": f"主检出脏——拒派（防卷入并行在途）：{clean_reason}",
-                           "dirty": dirty_paths}}
+        # 主编排口味裁定（2026-11-16）：dispatch 建场不碰主检出工作区，脏面只警告
+        # 不拒派——硬闸归 collect（合并前）那道。并行会话在途不再阻塞派单。
+        print(f"  ⚠ 主检出有未提交改动（不阻塞派单，collect 合并前须清）：{clean_reason}")
+        print(f"    脏面：{dirty_paths}")
     slug = _slug_from_text(text, cfg)
     br = str(branch) if branch else (str(cfg["branch_prefix"]) + slug)
     # worktree 目录名跟着分支尾段走（分支名由标题 slug 派生或 --branch 指定——
