@@ -1408,14 +1408,22 @@ def merge_finish(*, policy: dict, main_dir: Path, branch: str, base: str,
                 step("merge", False, f"冲突解完但 git add 红（{path}）——已 abort 退人")
                 return done("merge_failed", {"git": out[-400:], "file": path})
             resolved.append(label)
-    # 合并提交必单独成一笔（路径限定提交：只提本工具动过的件，绝不夹带暂存区里的别的东西）
-    code, out = _git(["commit", *no_verify, "-m", merge_msg], main_dir)
-    if code != 0:
-        step("merge", False, f"合并提交红：{out[-300:]}")
-        return done("merge_failed", {"git": out[-400:]})
-    step("merge", True,
-         ("merge 完（冲突自动解：" + "；".join(resolved) + "）" if resolved
-          else f"merge {branch} → {base} 完（无冲突）"))
+    # 合并提交必单独成一笔（不夹带暂存区里的别的东西）。
+    # 「已在目标分支上」＝merge 无新东西可提（Already up to date，此时没有 MERGE_HEAD）——
+    # 不硬造空提交，照实记「无新提交」（重跑 collect 的常态：上一趟已合过）。
+    # 判据用 MERGE_HEAD 在不在，不看暂存区差异：冲突解出来的内容可能与 HEAD 相同，
+    # 那时暂存区是「空的」但合并仍须提交——看暂存区会漏提合并（合并态悬着）。
+    merge_head_code, _ = _git(["rev-parse", "--verify", "-q", "MERGE_HEAD"], main_dir)
+    if merge_head_code != 0:
+        step("merge", True, f"merge {branch} → {base} 无新提交（分支已在目标分支上）")
+    else:
+        code, out = _git(["commit", *no_verify, "-m", merge_msg], main_dir)
+        if code != 0:
+            step("merge", False, f"合并提交红：{out[-300:]}")
+            return done("merge_failed", {"git": out[-400:]})
+        step("merge", True,
+             ("merge 完（冲突自动解：" + "；".join(resolved) + "）" if resolved
+              else f"merge {branch} → {base} 完（无冲突）"))
 
     # ④ 重渲＋补笔一笔（渲后 diff 空校验——渲完对盘逐字节比）
     rerender = list(cfg["rerender"])

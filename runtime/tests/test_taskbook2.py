@@ -334,6 +334,16 @@ class Taskbook2CollectTest(unittest.TestCase):
             self.assertEqual([r["event"] for r in rows], ["dispatched", "collected", "merged"])
             # 合到 master 上了
             self.assertIn("law/tb2", _git(repo, "log", "--oneline", "-3").stdout)
+            # 重跑 collect（上一趟已合过）：close 的「分支相对 master 有提交」必红
+            #   （master..HEAD 空＝没东西可收了）——收在 close 红态，master 不许再动。
+            head_after = _git(repo, "rev-parse", "HEAD").stdout.strip()
+            again = taskbook.collect(res["detail"]["run_id"],
+                                     policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            self.assertEqual(again["status"], "reject", "已合过的单子重收却报绿")
+            self.assertIn("commits", again["detail"].get("failed", []),
+                          "重收没点名「分支相对 master 没提交」这条红")
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), head_after,
+                             "重收把 master 动了")
 
 
 class Taskbook2MergeFinishTest(unittest.TestCase):
