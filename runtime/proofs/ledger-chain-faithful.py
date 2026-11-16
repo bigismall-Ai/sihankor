@@ -23,6 +23,20 @@
 """
 from __future__ import annotations
 
+# 法-码忠实性锚 covers 行（锚核验通道的锚面；判据住 core/law/enforcement-registry.toml
+# [anchors] 段，本行由 AST 读取不执行）：本锚见证哪条法、见证到哪一行、逐字引文是哪句。
+# 切片核验：文件在／行在界内／上下文引文逐字在／法条在册＋登记册在册——
+# 法源改一行、锚未随 → 当场红（震荡探测的传感器；锚随法改）。
+ANCHOR_COVERS = (
+    {"anchor": "ledger-chain", "fact_id": "AGT-16",
+     "file": "core/mathematical-model/agent-runtime.toml",
+     "line": 116,
+     "quote": "epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) "
+              "∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))",
+     "scope": "账本链的不可合并面：链良构且 t 严格递增 ⇒ 旧账新账不会合成一个数"
+              "（纪元锁表自证的账本侧；锁表哈希自证那半面不在本锚射程——如实标注）"},
+)
+
 import itertools
 import json
 import shutil

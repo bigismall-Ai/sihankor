@@ -26,6 +26,19 @@ judged_batches／retry 机关，全真码真账真 shell），不是复刻实现
 """
 from __future__ import annotations
 
+# 法-码忠实性锚 covers 行（锚核验通道的锚面；判据住 core/law/enforcement-registry.toml
+# [anchors] 段，本行由 AST 读取不执行）：本锚见证哪条法、见证到哪一行、逐字引文是哪句。
+# 切片核验：文件在／行在界内／上下文引文逐字在／法条在册＋登记册在册——
+# 法源改一行、锚未随 → 当场红（震荡探测的传感器；锚随法改）。
+ANCHOR_COVERS = (
+    {"anchor": "accept-gate", "fact_id": "AGT-19",
+     "file": "core/mathematical-model/agent-runtime.toml",
+     "line": 138,
+     "quote": "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass",
+     "scope": "收工判定：末批含非 pass ⇒ 出口必非 completed；末批全 pass ⇒ 出口必 completed"
+              "（全量真跑＋三变异对照，性质锚面完整覆盖本条）"},
+)
+
 import itertools
 import json
 import shutil
