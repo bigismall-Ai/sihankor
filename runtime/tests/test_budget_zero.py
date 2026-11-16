@@ -71,7 +71,7 @@ RULING_DATE = "2026-11-14"
 #: 实付制批（law/budget-actuals，2026-11-15）随批复核**未动**：基线会话估算合计
 #: 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死
 #: 也无预警标记，账面逐字节同（施工方 G 席实测）。
-BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"
+BASELINE_DIGEST = "078067c1794f04848cdcbad4c9f9fdb5b647eb508218b00aa655a571af29dce4" # 重钉 2026-11-16（siinfer 部署批）：原值 772005da… 随 normalize 双形剥离升级重钉——平台无关（Mac 3.14.4／Linux 3.14.10 同摘要实证）；账面事件与旧口径逐字节同，只剥路径形变。
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
@@ -159,13 +159,18 @@ def _normalize(events: list[dict], tmp: Path) -> list[dict]:
     """账本规范化：只剥代码版本钉（`runtime_commit`）与临时目录路径。
 
     会话 id／分支／起点 commit 都钉死（固定时钟＋固定提交日期），留在比对面里。
+    临时目录剥双形（str(tmp) 与 resolve()）——macOS /var→/private/var 符号链接
+    会让只剥未解析形的摘要带 /private<TMP> 前缀（跨平台必红，siinfer 部署批
+    2026-11-16 与 test_budget_manifest 同修）。
     """
     out = []
+    forms = {str(tmp), str(Path(tmp).resolve())}
     for ev in events:
         payload = {k: v for k, v in ev["payload"].items()
                    if k != "runtime_commit"}
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        text = text.replace(str(tmp), "<TMP>")
+        for form in sorted(forms, key=len, reverse=True):
+            text = text.replace(form, "<TMP>")
         out.append({"type": ev["type"], "payload": json.loads(text)})
     return out
 
