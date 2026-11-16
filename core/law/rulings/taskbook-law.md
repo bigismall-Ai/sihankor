@@ -40,4 +40,17 @@
 - 不实现 dispatch／collect（二期另立裁定）。
 - 本件不改既有门序与门数。
 
-来源：2026-11-16 taskbook 一期批（分支 law/taskbook）——用户裁定原话「可以，你派 mcode」＋定位原话「人管两头、机器管中间」；方法论代录指针见 core/law/rulings/redblue-tool-law.md 的「立法目的」与「方法论裁定」两节（2026-11-15）；签发人与日期见提交信息。
+## 七、二期：派单与机械合并收尾（dispatch／collect）
+
+- 用户裁定原话（2026-11-16）：「你派 mcode cli 去做二期」。
+- 病灶（主编排两次合并收尾失误，二期要机械化的正主）：其一，冲突未解连跑后续命令；其二，add -A 卷入并行在途。这两步必须由机器守，不能靠人记性。
+- 判据件扩展（core/law/taskbook-policy.toml 加三段）：[dispatch]（后端闭集引红蓝工具政策件，不另抄；lint 硬闸声明；建场拷贝清单闭集；执行纪律三行）、[collect]（收口阈值；冲突分类处置闭集 auto_resolve_kinds／human_kinds；中止条件闭集；合并收尾步名闭集）、[runs]（事件型闭集 dispatched／collected／merged／expired ＋字段闭集；装载即验）。
+- dispatch（派单）：lint 由一期报告制升级为硬闸（红即拒派并逐条点名）→从 master 最新建 worktree＋分支（分支名取 spec 标题 slug 或 --branch；机器本地件存在才拷）→异步起后端会话（复用红蓝的后端子进程形，不重造；喂 spec 全文＋执行纪律三行；起完即返回 run-id，不阻塞等待）→落账 dispatched。
+- collect（收稿）：等／读会话输出（完整录音落 generated/taskbook/）→close 五项程序化自动跑（任一项红即停在 collected 红态，不进合并，报告逐条点名）→机械合并收尾五步（主检出干净检查／台账行单独提交清位／merge＋冲突分类处置／重渲补笔一笔＋渲后 diff 空校验／gates 两趟对照）→落账 merged。全链绝不自动 push。
+- 冲突分类处置（住政策件，机器只按类走）：门禁台账 ndjson 与任务书运行账 ndjson→双侧并集解（按 merge_keys 去重、按 ts 排序、无冲突标记残留）；生成物（仓根 AGENTS.md／手册投影 HANDBOOK／generated/ 下件）→取一侧后重渲（渲后 diff 空校验）；其余任何冲突（代码面）→git merge --abort 退人，报告点名冲突文件与类别，机器不替人决。
+- 每一步都落账：机械合并收尾的五个步与 close 五项逐项写进运行账行的 steps 字段——机械化的凭据是账，不是人记性。
+- 运行账的 lease 语义中性取舍：字段名一律不用 holder／owner／leasee／tenant／expires_at 这类占位语义名（seat 记的是「本次派出的是哪一席」的执行身份，不是「谁占着这个位」）；将来的租约账另起 lease_* 字段即可与本事件型账兼容，本字段读法不动。
+- 注册与考题：CLI 注册表 taskbook 行补二期面说明（usage 随头注首行同批改）；考题面 runtime/tests/test_taskbook2.py 九题（lint 硬闸拒派／建场落账／close 有红不进合并／台账冲突并集解／生成物冲突取侧重渲／代码冲突中止退人／主检出脏双向拒／事件账闭集与重放汇总／真后端冒烟），先红后绿。
+- 二期边界：不 push、不 sign；dispatch／collect 只管本仓 worktree（多仓归主编排）；不实现租约（另案讨论）；本件不改既有门序与门数，taskbook 仍非独立门。
+
+来源：2026-11-16 taskbook 一期批（分支 law/taskbook）——用户裁定原话「可以，你派 mcode」＋定位原话「人管两头、机器管中间」；方法论代录指针见 core/law/rulings/redblue-tool-law.md 的「立法目的」与「方法论裁定」两节（2026-11-15）；签发人与日期见提交信息。2026-11-16 taskbook 二期批（分支 law/taskbook2）——用户裁定原话「你派 mcode cli 去做二期」；病灶＝主编排两次合并收尾失误（冲突未解连跑后续命令／add -A 卷入并行在途）；签发人与日期见提交信息。

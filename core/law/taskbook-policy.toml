@@ -312,3 +312,129 @@ id = "commit_prefix"
 label = "commit 信息含批号/规范前缀"
 kind = "commit_prefix"
 repro = "git log -1 --format=%s"
+
+# ==========================================================================
+# 六、二期：派单（dispatch）／收稿（collect）／运行账（runs）
+# ==========================================================================
+# 一期＝lint（派工前报告闸）＋close（收口五项核验，不合并）。
+# 二期把整条链自动串起来：dispatch 派单（lint 升级为硬闸）→ collect 收稿
+#   （close 五项自动跑 ＋ 机械合并收尾五步）。主编排两次合并收尾失误
+#   （冲突未解连跑后续命令／add -A 卷入并行在途）＝本段的病灶清单：
+#   那两步必须机械，且每一步落账。
+# 判据仍住本件：后端闭集引红蓝的、建场拷贝清单、冲突分类处置闭集、
+#   中止条件闭集、事件型闭集与字段闭集——代码只求值。
+
+[dispatch]
+# ── 后端闭集：引红蓝工具政策件（单一事实源，不抄）──
+#   红蓝那件的 [backend] 段含 kinds（闭集）／spec（调用形状）／probe（探活）／
+#   timeout_seconds／permission／model_default。改后端只改那件，本段随读。
+backend_source = "core/law/redblue-tool.toml"
+backend_section = "backend"
+# ── lint 硬闸：一期 lint 是报告制（红不挡派工跑），二期起 dispatch 把它升级为硬闸 ──
+#   lint_gate="hard" 时：红条数超 limit 即拒派，并逐条点名 violation。
+lint_gate = "hard"                 # 闭集 hard／report
+lint_violation_limit = 0           # 红条数上限（0＝零容忍）
+lint_type_override = ""            # 空＝按书内信号自动认型
+# ── 建场：从 base_branch 最新起 worktree＋分支 ──
+base_branch = "master"
+branch_prefix = "law/"
+slug_source = "h1"                 # 分支名从 spec 标题（H1）取 slug
+slug_sep = "-"
+slug_max_tokens = 4
+slug_fallback = "taskbook"         # 标题里没有 ASCII 词时的兜底 slug
+worktree_dir_template = "{main_basename}-wt-{slug}"
+worktree_root_template = "{main_parent}"
+# 建场拷贝清单（机器本地件闭集——存在才拷，不在就不拷；这些件不入 git）
+copy_local_files = [".sih/keys.toml", ".sih/seats.toml", "eye-onnx.local.toml"]
+# ── 执行纪律三行（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
+discipline_lines = [
+  "对表 master：开工先跑 git log -3 --oneline --decorate，确认基线分支与 master 的关系，基线不对就停。",
+  "受阻协议：宿主闸挡解释器时，绕行命令 uv run --no-project --python-preference only-system python3 优先用，不许编造输出。",
+  "SIH_MODELS_ROOT：模型件在仓外时用 SIH_MODELS_ROOT 指根，仓内件不许写绝对路径。",
+]
+
+[collect]
+# ── 收口阈值：close 五项的红条上限（0＝必须全绿才进合并）──
+close_red_limit = 0
+# ── 会话等待：collect 等后端会话的时限（超时不候＝expired 退人）──
+session_wait_seconds = 1800
+# ── 中止条件闭集（退人理由——每条都要点名报告，不静默）──
+abort_conditions = [
+  "main_dirty",           # 主检出有非台账随跑行的未提交改动（并行在途＝卷进去就毁）
+  "main_not_base",        # 主检出不在 base 分支上（不在 master 上合并＝乱来）
+  "conflict_human_kind",  # 冲突落在人判类（代码冲突）——机器不替人决
+  "merge_failed",         # merge 本身红（非冲突类失败：git 红／提交红）
+  "rerender_failed",      # 重渲红或渲后 diff 非空（生成物不是新鲜投影）
+  "gates_regression",     # gates 第二趟比基线多红
+  "session_absent",       # 后端会话不在场／超时无产物
+  "close_red",            # close 五项有红（停在 collected 红态，不进合并）
+]
+# ── 机械合并收尾五步（步名闭集——代码按此序走，每步落账）──
+steps = [
+  "main_clean_check",     # ①主检出干净检查
+  "ledger_clear_commit",  # ②台账行单独提交清位
+  "merge",                # ③merge＋冲突分类处置
+  "rerender_supplement",  # ④重渲＋补笔一笔（渲后 diff 空校验）
+  "gates_compare",        # ⑤gates 两趟对照
+]
+# ── 冲突分类处置闭集（按文件路径分类；auto_resolve_kinds 自动解，human_kinds 退人）──
+auto_resolve_kinds = ["ledger_union", "runs_ledger_union", "generated_rerender"]
+human_kinds = ["code"]
+# 台账行认定（主检出脏检查的豁免面：这些件的未提交改动只许是「随跑行」＝纯追加）
+ledger_paths = ["core/law/gate-ledger.ndjson", "core/law/taskbook-runs.ndjson"]
+# 脏面口径：all＝未跟踪件也算（缺省——病灶乙的手法就是 add -A 把未跟踪在途件卷进来）；
+#   tracked＝只看去跟踪件（执法登记门判台账新旧时用的是那一档）。
+dirty_scope = "all"
+# 豁免面（人声明的例外路径闭集——空＝无豁免；人可在此声明「这批在途件不算脏」）
+dirty_exempt_globs = []
+# ── 提交与重渲口径 ──
+commit_no_verify = true            # 仓内提交一律 --no-verify（提交门要签核包，机器无权签）
+merge_commit_message = "chore: taskbook 合并收尾——分支 {branch} 入 {base}"
+ledger_commit_message = "chore: 台账行随跑落盘（taskbook 合并前清位）"
+supplement_commit_message = "chore: taskbook 合并后重渲补笔"
+runs_commit_message = "chore: taskbook 运行账行落盘"
+gates_cmd = ["python3", "py/gates.py"]
+# 重渲落点（渲后 diff 空校验——渲完对盘逐字节比）
+rerender = [
+  { path = "AGENTS.md", cmd = ["python3", "py/guide.py", "--agents"] },
+  { path = "docs/HANDBOOK.md", cmd = ["python3", "runtime/bin/sih", "handbook"] },
+]
+
+[[collect.conflict_kinds]]
+id = "ledger_union"
+label = "门禁台账 ndjson（双侧并集解，按 ts 排序）"
+globs = ["core/law/gate-ledger.ndjson"]
+resolve = "union"
+merge_keys = ["ts", "commit"]
+
+[[collect.conflict_kinds]]
+id = "runs_ledger_union"
+label = "任务书运行账 ndjson（双侧并集解，按 ts 排序）"
+globs = ["core/law/taskbook-runs.ndjson"]
+resolve = "union"
+merge_keys = ["run_id", "event", "ts"]
+
+[[collect.conflict_kinds]]
+id = "generated_rerender"
+label = "生成物（取任一侧后重渲）"
+globs = ["AGENTS.md", "docs/HANDBOOK.md", "generated/**"]
+resolve = "take_side_then_rerender"
+take_side = "ours"
+
+[[collect.conflict_kinds]]
+id = "code"
+label = "其余任何文件（中止退人——机器不替人决代码冲突）"
+globs = ["*"]
+resolve = "abort"
+
+[runs]
+# ── 事件账（append-only；事件型闭集＋字段闭集；装载即验）──
+path = "core/law/taskbook-runs.ndjson"
+events = ["dispatched", "collected", "merged", "expired"]
+# 字段名一律 lease 语义中性：不写 holder／owner／leasee／tenant／expires_at 这类
+#   占位语义名——将来的租约账另起 lease_* 字段即可兼容，本字段读法不动。
+#   seat＝本次派出的是哪一席（执行身份），不是「谁占着这个位」。
+fields = ["run_id", "event", "ts", "spec_path", "spec_sha256", "branch",
+          "worktree", "backend", "seat", "session_pid", "output_file",
+          "note", "steps"]
+recording_dir = "generated/taskbook"

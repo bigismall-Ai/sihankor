@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸，判据住 core/law/taskbook-policy.toml。
+"""任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链，判据住 core/law/taskbook-policy.toml。
 
 用法：
     python3 py/taskbook.py lint <spec.md> [--type 施工|调研|红蓝] [--policy <件>]
     python3 py/taskbook.py close [--worktree <路径>] [--branch <名>] [--base master]
                                  [--baseline <基线红名单件>] [--policy <件>]
+    python3 py/taskbook.py dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]
+                                 [--repo 仓路径] [--policy <件>]
+    python3 py/taskbook.py collect <run-id> [--repo 仓路径] [--main-checkout 路径]
+                                 [--wait 秒] [--policy <件>]
+    python3 py/taskbook.py runs [--repo 仓路径] [--policy <件>]
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/op/status/violations…）。
 
@@ -17,18 +22,32 @@ stdout 末行输出单行 JSON（tool/op/status/violations…）。
   · 收口闸五项（close）：分支有提交且 diff 含考题件／考题实跑绿／gates 两趟对照
     （第二趟不劣于基线红名单，基线从参数或台账读，不硬编码）／补笔重渲 diff 空＋handbook --check／
     commit 信息含批号与规范前缀。
-  · 只报告不拦截：lint 红不挡派工跑（它是派工前闸，不是运行时闸）；close 不合并。
+  · 只报告不拦截（一期口径）：lint 红不挡派工跑（它是派工前闸，不是运行时闸）；close 不合并。
+
+二期面（本批新增，判据住政策件 [dispatch]／[collect]／[runs] 三段）：
+  · dispatch：lint 升级为硬闸（红即拒派并点名）→ 建场（master 最新起 worktree＋分支、
+    拷机器本地件）→ 异步起后端会话（复用红蓝的后端子进程形状，不重造）→ 落账 dispatched。
+  · collect：读会话产物（完整录音落 generated/taskbook/）→ close 五项自动跑（红即停
+    collected 红态，不进合并）→ 机械合并收尾五步（主检出干净检查／台账行清位／
+    merge＋冲突分类处置／重渲补笔一笔＋渲后 diff 空校验／gates 两趟对照）→ 落账 merged。
+  · 机械合并收尾＝主编排两次失误的机械化：冲突未解连跑后续命令（→ 人判类冲突立刻
+    merge --abort 退人，绝不带未解冲突往下跑）／add -A 卷入并行在途（→ 合并前查主检出
+    干净面，非台账随跑行的改动即中止退人）。每一步都落账。
+  · 绝不自动 push。
 
 边界：改判据＝改 core/law/taskbook-policy.toml＋随裁定（RUL taskbook-law），不许在本件私设。
 """
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -39,6 +58,9 @@ TOOL = "taskbook"
 ANTIPATTERN_KINDS = ("wordlist", "slot_missing", "slot_element", "redblue_cross")
 CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_check",
                 "commit_prefix")
+# 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
+LINT_GATES = ("hard", "report")
+RESOLVE_KINDS = ("union", "take_side_then_rerender", "abort")
 
 
 class PolicyError(Exception):
@@ -170,7 +192,100 @@ def load_policy(path: Path = POLICY) -> dict:
         kind = str(chk.get("kind", "")).strip()
         if kind not in CLOSE_KINDS:
             raise PolicyError(f"政策件收口检查项 {cid} 的 kind={kind!r} 越闭集 {list(CLOSE_KINDS)}")
+
+    _check_phase2_sections(doc)
     return doc
+
+
+def _check_phase2_sections(doc: dict) -> None:
+    """二期面三段装载即验：[dispatch]／[collect]／[runs]——缺段越闭集即拒。"""
+    # —— [dispatch] ——
+    disp = doc.get("dispatch")
+    if not isinstance(disp, dict):
+        raise PolicyError("政策件缺 [dispatch] 段（二期派单判据没写）")
+    for key in ("backend_source", "backend_section", "base_branch", "branch_prefix",
+                "slug_source", "slug_sep", "worktree_dir_template",
+                "worktree_root_template"):
+        if not str(disp.get(key, "")).strip():
+            raise PolicyError(f"政策件 [dispatch] 缺 {key}")
+    if disp.get("lint_gate") not in LINT_GATES:
+        raise PolicyError(f"政策件 [dispatch].lint_gate={disp.get('lint_gate')!r} "
+                          f"越闭集 {list(LINT_GATES)}")
+    if not isinstance(disp.get("lint_violation_limit"), int):
+        raise PolicyError("政策件 [dispatch].lint_violation_limit 须是整数")
+    if not (ROOT / str(disp["backend_source"])).is_file():
+        raise PolicyError(f"政策件 [dispatch].backend_source 指空：{disp['backend_source']}")
+    if not disp.get("copy_local_files"):
+        raise PolicyError("政策件 [dispatch].copy_local_files 空（建场拷贝清单闭集没写）")
+    if not disp.get("discipline_lines"):
+        raise PolicyError("政策件 [dispatch].discipline_lines 空（执行纪律抬头没写）")
+
+    # —— [collect] ——
+    col = doc.get("collect")
+    if not isinstance(col, dict):
+        raise PolicyError("政策件缺 [collect] 段（二期收尾判据没写）")
+    if not isinstance(col.get("close_red_limit"), int):
+        raise PolicyError("政策件 [collect].close_red_limit 须是整数")
+    if not col.get("abort_conditions"):
+        raise PolicyError("政策件 [collect].abort_conditions 空（中止条件闭集没写）")
+    if not col.get("steps"):
+        raise PolicyError("政策件 [collect].steps 空（合并收尾步名闭集没写）")
+    if not col.get("ledger_paths"):
+        raise PolicyError("政策件 [collect].ledger_paths 空（台账行认定面没写）")
+    if not col.get("gates_cmd"):
+        raise PolicyError("政策件 [collect].gates_cmd 空")
+    if not col.get("rerender"):
+        raise PolicyError("政策件 [collect].rerender 空（重渲落点没写）")
+    for key in ("merge_commit_message", "ledger_commit_message",
+                "supplement_commit_message", "runs_commit_message"):
+        if not str(col.get(key, "")).strip():
+            raise PolicyError(f"政策件 [collect] 缺 {key}")
+    kinds = col.get("conflict_kinds", [])
+    if not kinds:
+        raise PolicyError("政策件 [collect].conflict_kinds 空（冲突分类处置闭集没写）")
+    kind_ids: list[str] = []
+    for kind in kinds:
+        kid = str(kind.get("id", "")).strip()
+        if not kid:
+            raise PolicyError("政策件有冲突分类缺 id")
+        if kid in kind_ids:
+            raise PolicyError(f"政策件冲突分类 id 重复：{kid}")
+        kind_ids.append(kid)
+        if not str(kind.get("label", "")).strip():
+            raise PolicyError(f"政策件冲突分类 {kid} 缺 label")
+        if not kind.get("globs"):
+            raise PolicyError(f"政策件冲突分类 {kid} 缺 globs")
+        resolve = str(kind.get("resolve", "")).strip()
+        if resolve not in RESOLVE_KINDS:
+            raise PolicyError(f"政策件冲突分类 {kid} 的 resolve={resolve!r} "
+                              f"越闭集 {list(RESOLVE_KINDS)}")
+        if resolve == "union" and not kind.get("merge_keys"):
+            raise PolicyError(f"政策件冲突分类 {kid}（union）缺 merge_keys")
+    auto = [str(k) for k in col.get("auto_resolve_kinds", [])]
+    human = [str(k) for k in col.get("human_kinds", [])]
+    for kid in auto + human:
+        if kid not in kind_ids:
+            raise PolicyError(f"政策件 [collect] 点名不存在的冲突分类：{kid}")
+    if set(auto) & set(human):
+        raise PolicyError(f"政策件 [collect] 的自动解类与人判类重叠：{sorted(set(auto) & set(human))}")
+    if set(auto) | set(human) != set(kind_ids):
+        raise PolicyError("政策件 [collect] 的冲突分类未被全部归类（auto_resolve_kinds ∪ "
+                          f"human_kinds ≠ 全部分类）：{sorted(set(kind_ids) - (set(auto) | set(human)))}")
+
+    # —— [runs] ——
+    runs = doc.get("runs")
+    if not isinstance(runs, dict):
+        raise PolicyError("政策件缺 [runs] 段（事件账判据没写）")
+    for key in ("path", "recording_dir"):
+        if not str(runs.get(key, "")).strip():
+            raise PolicyError(f"政策件 [runs] 缺 {key}")
+    if not runs.get("events"):
+        raise PolicyError("政策件 [runs].events 空（事件型闭集没写）")
+    if not runs.get("fields"):
+        raise PolicyError("政策件 [runs].fields 空（字段闭集没写）")
+    dup = [f for f in runs["fields"] if list(runs["fields"]).count(f) > 1]
+    if dup:
+        raise PolicyError(f"政策件 [runs].fields 有重复字段：{sorted(set(dup))}")
 
 
 # ==========================================================================
@@ -725,8 +840,458 @@ def cmd_close(policy: dict, argv: list[str]) -> int:
         if code != 0:
             return emit("close", "usage", f"分支不在场：{branch}", 2)
     base = base or str(policy.get("close", {}).get("base_branch", "master"))
-    baseline, baseline_src = _read_baseline(policy, baseline_file, wt)
+    results, exam_files, baseline, baseline_src = run_close_checks(
+        policy, wt, base, baseline_file, gates_cmd)
 
+    print(f"收口闸 close：{wt}（分支 {branch or '当前'}／基线 {base}）")
+    print(f"基线红名单来源：{baseline_src}（{len(baseline)} 道红）")
+    for res in results:
+        mark = "✓" if res["ok"] else "✗"
+        print(f"  {mark} {res['label']}——{res['detail']}")
+        if not res["ok"] and res.get("repro"):
+            print(f"      复现：{res['repro']}")
+    n = sum(1 for r in results if not r["ok"])
+    print(f"── 合计：{n}/{len(results)} 项红（close 只核验，不合并）")
+    return emit("close", "reject" if n else "ok",
+                {"checks": results, "failed": n, "baseline": baseline,
+                 "baseline_source": baseline_src}, 1 if n else 0,
+                extra={"checks": results, "failed": n, "baseline": baseline,
+                       "baseline_source": baseline_src})
+
+
+# ==========================================================================
+# 二期面：dispatch（派单）／collect（收稿＋机械合并收尾）／runs（事件账）
+# ==========================================================================
+# 病灶（主编排两次合并收尾失误，二期要机械化的正主）：
+#   甲 冲突未解连跑后续命令 → 冲突分类处置写成闭集流程：台账类自动并集解、生成物类
+#      取侧后重渲、其余任何冲突立刻 git merge --abort 退人——绝不带未解冲突往下跑。
+#   乙 add -A 卷入并行在途 → 合并前先查主检出干净面：非「台账随跑行」的未提交改动
+#      即中止退人；台账行照惯例单独提交清位。
+# 每一步都落账（[runs].steps 字段）：机械化的凭据是账，不是人记性。
+
+_SESSIONS: dict[str, subprocess.Popen] = {}     # 起过的会话（防 GC 掉 Popen 对象）
+
+
+def _utc_now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _new_run_id(spec_sha: str) -> str:
+    """run-id＝时刻＋spec 哈希头（人面可读＋唯一；不带随机——同秒同书同 id）。"""
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    return f"tb-{stamp}-{spec_sha[:8]}"
+
+
+def _import_redblue():
+    """复用红蓝工具件（后端闭集与调用形状的真身在那件——本面不重造）。"""
+    if str(ROOT / "py") not in sys.path:
+        sys.path.insert(0, str(ROOT / "py"))
+    import redblue  # noqa: PLC0415
+    return redblue
+
+
+def _slug_from_text(text: str, cfg: dict) -> str:
+    """从 spec 标题取 slug（口径住政策件：取哪一行、几个词、怎么连、兜底是什么）。"""
+    title = ""
+    for line in text.splitlines():
+        if line.startswith("# "):
+            title = line[2:].strip()
+            break
+    head = re.split(r"[·・]", title)[0]
+    tokens = [t.lower() for t in re.findall(r"[A-Za-z0-9]+", head)]
+    kept = tokens[: int(cfg.get("slug_max_tokens", 4))]
+    if not kept:
+        kept = [str(cfg.get("slug_fallback", "taskbook"))]
+    return str(cfg.get("slug_sep", "-")).join(kept)
+
+
+def _main_worktree(repo: Path, base_branch: str) -> Path:
+    """主检出＝检出着 base_branch 的那个工作树（机器解析，不手填路径）。"""
+    code, out = _git(["worktree", "list", "--porcelain"], repo)
+    if code != 0:
+        return repo
+    cur: Path | None = None
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            cur = Path(line[len("worktree "):].strip())
+        elif cur is not None and line.strip() == f"branch refs/heads/{base_branch}":
+            return cur
+    return repo
+
+
+def _parse_status(out: str) -> list[str]:
+    """git status --porcelain 的路径清单（改名项取新路径）。"""
+    paths: list[str] = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        p = line[3:].strip()
+        if " -> " in p:
+            p = p.split(" -> ")[-1].strip()
+        paths.append(p)
+    return paths
+
+
+def _dirty_paths(repo: Path, scope: str = "all") -> list[str]:
+    """脏面＝未提交改动清单。
+
+    scope="all"（缺省）：已跟踪件的改动＋未跟踪件——未跟踪件也算，因为病灶乙的
+    手法就是 git add -A 把未跟踪的在途件卷进来；scope="tracked"：只看去跟踪件
+    （执法登记门判「门禁台账过旧」时用的是那一档口径）。口径住政策件 [collect].dirty_scope。
+    """
+    args = ["status", "--porcelain"]
+    if scope == "tracked":
+        args.append("--untracked-files=no")
+    else:
+        # 全展开：目录折叠成一行（?? generated/）时无法逐件判豁免——展开成逐件清单。
+        args.append("--untracked-files=all")
+    code, out = _git(args, repo)
+    if code != 0:
+        return []
+    return _parse_status(out)
+
+
+def _spec_relpath(spec_path: Path, main_dir: Path) -> tuple[str, ...]:
+    """本单 spec 件相对主检出的路径（spec 在仓内时，它不算「脏」——它是工具的输入）。"""
+    try:
+        rel = Path(spec_path).resolve().relative_to(Path(main_dir).resolve())
+    except (ValueError, OSError):
+        return ()
+    return (str(rel),)
+
+
+def main_clean_check(main_dir: Path, policy: dict,
+                     exempt_paths: tuple[str, ...] = ()) -> tuple[bool, list[str], str]:
+    """主检出干净面（台账随跑行豁免）——返回（是否干净, 脏路径清单, 理由）。
+
+    这是失误乙（add -A 卷入并行在途）的根治面：主检出有非台账随跑行的未提交改动
+    ⇒ 派单拒（不把在途活带进新场）＋ 合并中止（不把在途活卷进合并）。
+    豁免面：①本单自带的输入件（spec 本体——它是工具的输入，不是并行在途）；
+    ②工具自己的产物面（[runs].recording_dir 录音落盘面——工具不扫自己的鞋印）。
+    豁免清单住政策件（[collect].dirty_exempt_globs ＋ 政策件现读的录音面）。
+    """
+    cfg = policy["collect"]
+    dirty = _dirty_paths(main_dir, str(cfg.get("dirty_scope", "all")))
+    exempt = [str(g) for g in cfg.get("dirty_exempt_globs", [])]
+    rec_dir = str(policy["runs"].get("recording_dir", "")).strip()
+    if rec_dir:
+        exempt.append(rec_dir.rstrip("/") + "/**")
+    if exempt:
+        dirty = [p for p in dirty
+                 if not any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(p, g.replace("/**", "/*"))
+                            for g in exempt)]
+    if exempt_paths:
+        dirty = [p for p in dirty if p not in set(exempt_paths)]
+    ledger_paths = {str(p) for p in cfg["ledger_paths"]}
+    non_ledger = [p for p in dirty if p not in ledger_paths]
+    ledger_rows_ok = all(_append_only(p, main_dir) for p in dirty if p in ledger_paths)
+    clean = (not dirty) or (not non_ledger and ledger_rows_ok)
+    if not dirty:
+        reason = "主检出干净"
+    elif clean:
+        reason = f"仅台账随跑行 {len(dirty)} 件（照惯例清位）"
+    else:
+        reason = (f"主检出有非台账随跑行的未提交改动：{'、'.join(non_ledger) or '台账行非纯追加'}")
+    return clean, dirty, reason
+
+
+def _append_only(path: str, repo: Path) -> bool:
+    """判一段未提交改动是不是「随跑行」＝纯追加（无删除行）。"""
+    try:
+        proc = subprocess.run(["git", "diff", "--numstat", "--", path], cwd=str(repo),
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if proc.returncode != 0:
+        return False
+    for line in proc.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        if parts[1] not in ("0", ""):
+            return False
+    return True
+
+
+def _stage_blob(repo: Path, path: str, stage: int) -> str:
+    """取冲突两侧的内容（stage 2＝ours／3＝theirs）。"""
+    try:
+        proc = subprocess.run(["git", "show", f":{stage}:{path}"], cwd=str(repo),
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return proc.stdout if proc.returncode == 0 else ""
+
+
+def _union_rows(ours_text: str, theirs_text: str, merge_keys: list[str]) -> str:
+    """台账并集解：双侧行按 merge_keys 去重（先到先得）＋按 ts 排序＋无冲突标记残留。"""
+    rows: list[dict] = []
+    for text in (ours_text, theirs_text):
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict):
+                rows.append(row)
+    merged: dict[tuple, dict] = {}
+    for row in rows:
+        key = tuple(str(row.get(k, "")) for k in merge_keys)
+        merged.setdefault(key, row)
+    ordered = sorted(merged.values(),
+                     key=lambda r: (str(r.get("ts", "")),
+                                    tuple(str(r.get(k, "")) for k in merge_keys)))
+    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in ordered)
+
+
+def classify_conflict(path: str, kinds: list[dict]) -> dict | None:
+    """冲突分类：按文件路径落政策件声明的类（先到先中；分类闭集住政策件）。"""
+    for kind in kinds:
+        for pat in kind.get("globs", []):
+            pat = str(pat)
+            if fnmatch.fnmatch(path, pat) or fnmatch.fnmatch(path, pat.replace("/**", "/*")):
+                return kind
+    return None
+
+
+# —— 运行账（append-only；事件型闭集＋字段闭集；装载即验）——
+def load_runs(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """装载运行账并即验（越型事件／多键／缺键＝红单）。"""
+    runs = policy["runs"]
+    fields = list(runs["fields"])
+    rows: list[dict] = []
+    problems: list[str] = []
+    if not path.exists():
+        return rows, problems
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            problems.append(f"第 {i} 行不是 JSON（{exc}）")
+            continue
+        if not isinstance(row, dict):
+            problems.append(f"第 {i} 行不是对象")
+            continue
+        extra = sorted(set(row) - set(fields))
+        missing = sorted(set(fields) - set(row))
+        if extra:
+            problems.append(f"第 {i} 行多键 {extra}（字段闭集）")
+        if missing:
+            problems.append(f"第 {i} 行缺键 {missing}")
+        if row.get("event") not in runs["events"]:
+            problems.append(f"第 {i} 行事件越闭集 {runs['events']}：{row.get('event')!r}")
+        rows.append(row)
+    return rows, problems
+
+
+def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
+    """追加一行运行账（字段闭集越型即拒；只追加，不改历史行）。"""
+    runs = policy["runs"]
+    fields = list(runs["fields"])
+    extra = sorted(set(draft) - set(fields))
+    missing = sorted(set(fields) - set(draft))
+    if extra or missing:
+        raise PolicyError(f"运行账行字段越闭集：多键 {extra}／缺键 {missing}（须 {fields}）")
+    if draft.get("event") not in runs["events"]:
+        raise PolicyError(f"运行账事件越闭集 {runs['events']}：{draft.get('event')!r}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(draft, ensure_ascii=False) + "\n")
+    return draft
+
+
+def summarize_runs(rows: list[dict], policy: dict) -> dict:
+    """重放汇总：按事件型计数＋逐单读数（现算，不抄）。"""
+    by_event: dict[str, int] = {}
+    for ev in policy["runs"]["events"]:
+        by_event[ev] = 0
+    per_run: dict[str, dict] = {}
+    for row in rows:
+        ev = str(row.get("event", ""))
+        by_event[ev] = by_event.get(ev, 0) + 1
+        rid = str(row.get("run_id", ""))
+        entry = per_run.setdefault(rid, {"run_id": rid, "events": [], "branch": row.get("branch", ""),
+                                         "backend": row.get("backend", ""),
+                                         "worktree": row.get("worktree", ""),
+                                         "spec_path": row.get("spec_path", "")})
+        entry["events"].append(ev)
+    return {"rows": len(rows), "by_event": by_event, "runs": list(per_run.values())}
+
+
+# —— 会话面（后端子进程：形状复用红蓝，异步起，起完即返回 run-id）——
+def _default_session_runner(argv: list[str], cwd: Path, out_path: Path,
+                            err_path: Path) -> int:
+    """真起后端会话（异步子进程）——返回 pid；输出落盘，收稿归 collect。"""
+    out_fh = open(out_path, "w", encoding="utf-8")
+    err_fh = open(err_path, "w", encoding="utf-8")
+    try:
+        proc = subprocess.Popen(argv, cwd=str(cwd), stdout=out_fh, stderr=err_fh,
+                                stdin=subprocess.DEVNULL)
+    finally:
+        out_fh.close()
+        err_fh.close()
+    _SESSIONS[str(out_path)] = proc
+    return proc.pid
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
+             branch: str | None = None, repo_dir: Path | None = None,
+             type_override: str | None = None, model: str = "",
+             runner=None, prober=None, timeout: int | None = None,
+             backend_policy_path: Path | None = None) -> dict:
+    """派一单：lint 硬闸 → 建场 → 异步起后端会话 → 落账 dispatched。
+
+    返回 {"status": "ok"|"reject", "detail": {...}}；reject 时 detail 带逐条点名。
+    """
+    repo = Path(repo_dir).resolve() if repo_dir else ROOT
+    cfg = policy["dispatch"]
+    spec_path = Path(spec_path)
+    if not spec_path.is_file():
+        return {"status": "reject", "detail": {"reason": "spec 不在场", "path": str(spec_path)}}
+    text = spec_path.read_text(encoding="utf-8")
+
+    # ① lint 硬闸（一期是报告制，二期升级为硬闸——红即拒派并点名）
+    override = type_override if type_override is not None else (
+        str(cfg.get("lint_type_override") or "") or None)
+    lint_res = lint(policy, text, override)
+    n_red = len(lint_res["violations"])
+    limit = int(cfg.get("lint_violation_limit", 0))
+    if str(cfg.get("lint_gate")) == "hard" and n_red > limit:
+        return {"status": "reject",
+                "detail": {"reason": f"lint 红 {n_red} 条（硬闸）——拒派", "count": n_red,
+                           "type": lint_res["type"], "how": lint_res["how"],
+                           "violations": lint_res["violations"]}}
+
+    # ② 后端闭集（引红蓝的那件——单一事实源；越型即拒，不静默降级）
+    redblue = _import_redblue()
+    bp = Path(backend_policy_path) if backend_policy_path else (
+        ROOT / str(cfg["backend_source"]))
+    rb_doc = redblue.load_policy(bp)
+    be = rb_doc.get(str(cfg.get("backend_section", "backend")), {})
+    kinds = list(be.get("kinds", []))
+    if backend not in kinds:
+        return {"status": "reject",
+                "detail": {"reason": f"后端 {backend!r} 越闭集 {kinds}（不许静默降级）"}}
+
+    # ③ 探活（后端不在场即拒——不建场、不冒充）
+    prober = prober or redblue.default_prober
+    probe_argv = [str(t) for t in be.get("probe", {}).get(backend, [])]
+    if probe_argv:
+        prc, pout, perr = prober(probe_argv)
+        if prc != 0:
+            return {"status": "reject",
+                    "detail": {"reason": "后端不在场（探活红）——拒派",
+                               "probe": probe_argv, "stderr": (perr or "")[-300:]}}
+
+    # ④ 建场：从 base 分支最新起 worktree＋分支
+    base = str(cfg["base_branch"])
+    main_wt = _main_worktree(repo, base)
+    clean, dirty_paths, clean_reason = main_clean_check(
+        main_wt, policy, exempt_paths=_spec_relpath(spec_path, main_wt))
+    if not clean:
+        return {"status": "reject",
+                "detail": {"reason": f"主检出脏——拒派（防卷入并行在途）：{clean_reason}",
+                           "dirty": dirty_paths}}
+    slug = _slug_from_text(text, cfg)
+    br = str(branch) if branch else (str(cfg["branch_prefix"]) + slug)
+    # worktree 目录名跟着分支尾段走（分支名由标题 slug 派生或 --branch 指定——
+    # 两种情形下目录名都跟分支尾段一致，不出现「目录叫 A、分支叫 B」的拧巴）。
+    slug = br.rsplit("/", 1)[-1] if "/" in br else slug
+    code, _ = _git(["rev-parse", "--verify", f"refs/heads/{br}"], repo)
+    if code == 0:
+        return {"status": "reject",
+                "detail": {"reason": f"分支已在场：{br}——换 --branch 或改标题（不静默换名）"}}
+    wt_dir = Path(str(cfg["worktree_root_template"]).format(
+        main_parent=str(main_wt.parent), main_basename=main_wt.name, slug=slug)) / str(
+        str(cfg["worktree_dir_template"]).format(
+            main_parent=str(main_wt.parent), main_basename=main_wt.name, slug=slug))
+    if wt_dir.exists():
+        return {"status": "reject",
+                "detail": {"reason": f"worktree 路径已在场：{wt_dir}"}}
+    code, out = _git(["worktree", "add", "-b", br, str(wt_dir), base], repo)
+    if code != 0:
+        return {"status": "reject",
+                "detail": {"reason": "建场失败（git worktree add 红）", "git": out[-400:]}}
+
+    # ⑤ 机器本地件（存在才拷——清单闭集住政策件）
+    copied: list[str] = []
+    for rel in cfg["copy_local_files"]:
+        src = main_wt / str(rel)
+        if not src.is_file():
+            continue
+        dst = wt_dir / str(rel)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        copied.append(str(rel))
+
+    # ⑥ 喂书起会话（异步：起完即返回 run-id，不阻塞等待）
+    discipline = "\n".join(f"{i}. {ln}" for i, ln in enumerate(cfg["discipline_lines"], 1))
+    prompt = (text.rstrip() + "\n\n## 执行纪律（本单三条，照做）\n\n" + discipline + "\n")
+    model = model or str(be.get("model_default", ""))
+    tmo = int(timeout or be.get("timeout_seconds", 600))
+    argv = redblue.build_argv(be["spec"][backend], cwd=str(wt_dir), model=model,
+                              timeout=tmo, prompt=prompt, policy=rb_doc)
+    spec_sha = _sha256_text(text)
+    run_id = _new_run_id(spec_sha)
+    rec_dir = repo / str(policy["runs"]["recording_dir"]) / run_id
+    rec_dir.mkdir(parents=True, exist_ok=True)
+    out_path = rec_dir / "session.stdout.txt"
+    err_path = rec_dir / "session.stderr.txt"
+    runner = runner or _default_session_runner
+    pid = int(runner(argv, wt_dir, out_path, err_path))
+    (rec_dir / "session.json").write_text(json.dumps(
+        {"run_id": run_id, "pid": pid, "backend": backend, "seat": seat,
+         "started_at": _utc_now(), "argv_head": argv[:-1],
+         "prompt_sha256": _sha256_text(prompt), "worktree": str(wt_dir),
+         "stdout": str(out_path), "stderr": str(err_path)},
+        ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # ⑦ 落账 dispatched
+    ledger = repo / str(policy["runs"]["path"])
+    row = {"run_id": run_id, "event": "dispatched", "ts": _utc_now(),
+           "spec_path": str(spec_path), "spec_sha256": spec_sha, "branch": br,
+           "worktree": str(wt_dir), "backend": backend, "seat": seat,
+           "session_pid": pid, "output_file": str(out_path),
+           "note": f"lint={lint_res['type']}／{lint_res['how']}；纪律三行随书喂入；"
+                   f"拷贝本地件 {len(copied)} 件", "steps": []}
+    append_run_event(row, ledger, policy)
+    return {"status": "ok",
+            "detail": {"run_id": run_id, "branch": br, "worktree": str(wt_dir),
+                       "backend": backend, "seat": seat, "session_pid": pid,
+                       "spec_sha256": spec_sha, "copied_local_files": copied,
+                       "output_file": str(out_path), "ledger": str(ledger),
+                       "lint_type": lint_res["type"], "manual_hints": lint_res["manual"]}}
+
+
+# ==========================================================================
+# close 五项（程序化调用面——collect 直接调，不经 CLI）
+# ==========================================================================
+def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | None,
+                     gates_cmd: list[str] | None) -> tuple[list[dict], list[str], list[str], str]:
+    """跑 close 五项机械核验——返回（逐项结果, 考题件清单, 基线红名单, 基线来源）。"""
+    baseline, baseline_src = _read_baseline(policy, baseline_file, wt)
     results: list[dict] = []
     exam_files: list[str] = []
     for chk in policy.get("close_checks", []):
@@ -749,28 +1314,442 @@ def cmd_close(policy: dict, argv: list[str]) -> int:
         res.update({"id": cid, "label": chk.get("label", cid), "kind": kind,
                     "repro": chk.get("repro", "")})
         results.append(res)
+    return results, exam_files, baseline, baseline_src
 
-    print(f"收口闸 close：{wt}（分支 {branch or '当前'}／基线 {base}）")
-    print(f"基线红名单来源：{baseline_src}（{len(baseline)} 道红）")
-    for res in results:
-        mark = "✓" if res["ok"] else "✗"
-        print(f"  {mark} {res['label']}——{res['detail']}")
-        if not res["ok"] and res.get("repro"):
-            print(f"      复现：{res['repro']}")
-    n = sum(1 for r in results if not r["ok"])
-    print(f"── 合计：{n}/{len(results)} 项红（close 只核验，不合并）")
-    return emit("close", "reject" if n else "ok",
-                {"checks": results, "failed": n, "baseline": baseline,
-                 "baseline_source": baseline_src}, 1 if n else 0,
-                extra={"checks": results, "failed": n, "baseline": baseline,
-                       "baseline_source": baseline_src})
+
+# ==========================================================================
+# 机械合并收尾（五步——步序与步名住政策件；每步落账）
+# ==========================================================================
+def merge_finish(*, policy: dict, main_dir: Path, branch: str, base: str,
+                 gates_cmd: list[str] | None = None,
+                 baseline_file: str | None = None,
+                 exempt_paths: tuple[str, ...] = ()) -> dict:
+    """机械合并收尾五步：干净检查 → 台账清位 → merge＋冲突分类处置 → 重渲补笔 → gates 对照。
+
+    人判类冲突立刻 git merge --abort 退人（绝不带未解冲突往下跑——这是失误甲的根治）；
+    合并前查主检出干净面（非台账随跑行的改动即中止——失误乙的根治）。
+    """
+    cfg = policy["collect"]
+    steps: list[dict] = []
+    allowed = list(cfg["steps"])
+
+    def step(name: str, ok: bool, detail: str) -> None:
+        if name not in allowed:
+            raise PolicyError(f"步名 {name!r} 不在政策件步名闭集 {allowed}")
+        steps.append({"step": name, "ok": bool(ok), "detail": str(detail)[:2000]})
+
+    def done(abort: str, detail: dict) -> dict:
+        if abort not in set(cfg["abort_conditions"]):
+            raise PolicyError(f"中止理由 {abort!r} 不在政策件中止条件闭集 {cfg['abort_conditions']}")
+        return {"ok": False, "abort": abort, "steps": steps, "detail": detail}
+
+    no_verify = ["--no-verify"] if cfg.get("commit_no_verify", True) else []
+
+    # ① 主检出干净检查（台账随跑行豁免——其余一切未提交改动即中止退人）
+    clean_ok, dirty, clean_reason = main_clean_check(main_dir, policy, exempt_paths=exempt_paths)
+    step("main_clean_check", clean_ok, clean_reason)
+    if not clean_ok:
+        return done("main_dirty", {"dirty": dirty, "reason": clean_reason})
+
+    # ② 台账行单独提交清位（照惯例：台账行随跑落盘，合并前清位）
+    if dirty:
+        clear_paths = [p for p in dirty]
+        code, out = _git(["add", "--"] + clear_paths, main_dir)
+        if code != 0:
+            step("ledger_clear_commit", False, f"git add 红：{out[-200:]}")
+            return done("merge_failed", {"git": out[-400:]})
+        code, out = _git(["commit", *no_verify, "-m", str(cfg["ledger_commit_message"]),
+                          "--"] + clear_paths, main_dir)
+        if code != 0:
+            step("ledger_clear_commit", False, f"台账清位提交红：{out[-300:]}")
+            return done("merge_failed", {"git": out[-400:]})
+        step("ledger_clear_commit", True, f"台账行随跑落盘已单独提交（{len(clear_paths)} 件）")
+    else:
+        step("ledger_clear_commit", True, "无待清位的台账行")
+
+    # ③ merge＋冲突分类处置（分类闭集住政策件；人判类冲突即中止退人）
+    code, cur = _git(["rev-parse", "--abbrev-ref", "HEAD"], main_dir)
+    if cur.strip() != base:
+        step("merge", False, f"主检出不在 {base} 分支上（当前 {cur.strip()}）")
+        return done("main_not_base", {"branch": cur.strip()})
+    merge_msg = str(cfg["merge_commit_message"]).format(branch=branch, base=base)
+    code, out = _git(["merge", "--no-ff", "--no-commit", branch], main_dir)
+    resolved: list[str] = []
+    if code != 0:
+        ccode, cout = _git(["diff", "--name-only", "--diff-filter=U"], main_dir)
+        conflicted = [ln.strip() for ln in cout.splitlines() if ln.strip()]
+        if not conflicted:
+            step("merge", False, f"merge 红（非冲突）：{out[-300:]}")
+            return done("merge_failed", {"git": out[-400:]})
+        kinds = list(cfg["conflict_kinds"])
+        for path in conflicted:
+            kind = classify_conflict(path, kinds)
+            kid = str(kind.get("id", "")) if kind else ""
+            if kind is None or str(kind.get("resolve")) == "abort":
+                _git(["merge", "--abort"], main_dir)
+                step("merge", False,
+                     f"冲突落在人判类（{path}／{kid or '未分类'}）——已 merge --abort 退人")
+                return done("conflict_human_kind",
+                            {"conflicts": conflicted, "file": path, "kind": kid})
+            if str(kind.get("resolve")) == "union":
+                ours = _stage_blob(main_dir, path, 2)
+                theirs = _stage_blob(main_dir, path, 3)
+                merged_text = _union_rows(ours, theirs, list(kind.get("merge_keys", [])))
+                (main_dir / path).parent.mkdir(parents=True, exist_ok=True)
+                (main_dir / path).write_text(merged_text, encoding="utf-8")
+                label = f"{path}＝并集解（{kind.get('label', kid)}）"
+            else:
+                side = str(kind.get("take_side", "ours"))
+                _git(["checkout", f"--{side}", "--", path], main_dir)
+                label = f"{path}＝取{side}侧（{kind.get('label', kid)}）"
+            code, out = _git(["add", "--", path], main_dir)
+            if code != 0:
+                _git(["merge", "--abort"], main_dir)
+                step("merge", False, f"冲突解完但 git add 红（{path}）——已 abort 退人")
+                return done("merge_failed", {"git": out[-400:], "file": path})
+            resolved.append(label)
+    # 合并提交必单独成一笔（路径限定提交：只提本工具动过的件，绝不夹带暂存区里的别的东西）
+    code, out = _git(["commit", *no_verify, "-m", merge_msg], main_dir)
+    if code != 0:
+        step("merge", False, f"合并提交红：{out[-300:]}")
+        return done("merge_failed", {"git": out[-400:]})
+    step("merge", True,
+         ("merge 完（冲突自动解：" + "；".join(resolved) + "）" if resolved
+          else f"merge {branch} → {base} 完（无冲突）"))
+
+    # ④ 重渲＋补笔一笔（渲后 diff 空校验——渲完对盘逐字节比）
+    rerender = list(cfg["rerender"])
+    changed: list[str] = []
+    for target in rerender:
+        path = str(target.get("path", ""))
+        cmd = [str(c) for c in target.get("cmd", [])]
+        if not path or not cmd:
+            step("rerender_supplement", False, "重渲落点声明不全（path/cmd）")
+            return done("rerender_failed", {"target": str(target)})
+        code, out, err = _run(cmd, main_dir, timeout=600)
+        if code != 0:
+            step("rerender_supplement", False,
+                 f"重渲失败（{path}）：{(out + err).strip()[-300:]}")
+            return done("rerender_failed", {"path": path, "output": (out + err)[-400:]})
+        dcode, _ = _git(["diff", "--exit-code", "--", path], main_dir)
+        if dcode != 0:
+            changed.append(path)
+    if changed:
+        code, out = _git(["add", "--"] + changed, main_dir)
+        if code != 0:
+            step("rerender_supplement", False, f"补笔 git add 红：{out[-200:]}")
+            return done("rerender_failed", {"git": out[-400:]})
+        code, out = _git(["commit", *no_verify, "-m",
+                          str(cfg["supplement_commit_message"]), "--"] + changed, main_dir)
+        if code != 0:
+            step("rerender_supplement", False, f"补笔提交红：{out[-300:]}")
+            return done("rerender_failed", {"git": out[-400:]})
+    for target in rerender:
+        path = str(target.get("path", ""))
+        cmd = [str(c) for c in target.get("cmd", [])]
+        code, out, err = _run(cmd, main_dir, timeout=600)
+        if code != 0:
+            step("rerender_supplement", False,
+                 f"补笔后重渲失败（{path}）：{(out + err).strip()[-300:]}")
+            return done("rerender_failed", {"path": path})
+        dcode, _ = _git(["diff", "--exit-code", "--", path], main_dir)
+        if dcode != 0:
+            step("rerender_supplement", False, f"渲后 diff 非空（{path}）——重渲非确定")
+            return done("rerender_failed", {"path": path})
+    step("rerender_supplement", True,
+         ("补笔一笔（" + "、".join(changed) + "）" if changed else "重渲无差异（无需补笔）")
+         + "；渲后 diff 空")
+
+    # ⑤ gates 两趟对照（第二趟不劣于基线红名单；绿→merged，红→报告不回滚）
+    baseline, baseline_src = _read_baseline(policy, baseline_file, main_dir)
+    res = check_gates_twice(policy, main_dir, baseline, baseline_src,
+                            gates_cmd or list(cfg["gates_cmd"]))
+    step("gates_compare", res["ok"], res["detail"])
+    if not res["ok"]:
+        return done("gates_regression", {"second": res.get("second"),
+                                         "baseline": res.get("baseline"),
+                                         "baseline_source": baseline_src})
+    return {"ok": True, "abort": "", "steps": steps,
+            "detail": {"gates": res.get("detail", "")}}
+
+
+def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
+            main_dir: Path | None = None, wait_seconds: int | None = None,
+            gates_cmd: list[str] | None = None, baseline_file: str | None = None) -> dict:
+    """收稿一单：读会话产物 → close 五项自动跑 → 机械合并收尾 → 落账。
+
+    close 有红即停在 collected(红) 态——不进合并，报告逐条点名。
+    """
+    repo = Path(repo_dir).resolve() if repo_dir else ROOT
+    cfg = policy["collect"]
+    ledger = repo / str(policy["runs"]["path"])
+    rows, problems = load_runs(ledger, policy)
+    if problems:
+        return {"status": "reject",
+                "detail": {"reason": "运行账装载红（越型事件／缺字段）——拒收", "problems": problems}}
+    disp = [r for r in rows if str(r.get("run_id")) == run_id and r.get("event") == "dispatched"]
+    if not disp:
+        return {"status": "reject",
+                "detail": {"reason": f"运行账里没有 {run_id} 的 dispatched 行"}}
+    d = disp[-1]
+    base = str(policy["dispatch"]["base_branch"])
+
+    # ① 等/读会话产物（超时不候＝expired；无产物＝expired）
+    out_path = Path(str(d.get("output_file", "")))
+    pid = int(d.get("session_pid") or 0)
+    wait = int(wait_seconds if wait_seconds is not None else cfg.get("session_wait_seconds", 1800))
+    deadline = time.monotonic() + wait
+    while _pid_alive(pid) and time.monotonic() < deadline:
+        time.sleep(1.0)
+    if _pid_alive(pid):
+        exp = {"run_id": run_id, "event": "expired", "ts": _utc_now(),
+               "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+               "branch": str(d.get("branch", "")), "worktree": str(d.get("worktree", "")),
+               "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+               "session_pid": pid, "output_file": str(out_path),
+               "note": f"会话超时未完成（等 {wait}s）", "steps": []}
+        append_run_event(exp, ledger, policy)
+        return {"status": "reject",
+                "detail": {"reason": "会话超时未完成（expired）——退人", "run_id": run_id,
+                           "session_pid": pid}}
+    stdout_text = out_path.read_text(encoding="utf-8") if out_path.is_file() else ""
+    stderr_text = ""
+    err_path = out_path.with_name("session.stderr.txt")
+    if err_path.is_file():
+        stderr_text = err_path.read_text(encoding="utf-8")
+    if not stdout_text.strip():
+        exp = {"run_id": run_id, "event": "expired", "ts": _utc_now(),
+               "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+               "branch": str(d.get("branch", "")), "worktree": str(d.get("worktree", "")),
+               "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+               "session_pid": pid, "output_file": str(out_path),
+               "note": "会话无产物（空输出）", "steps": []}
+        append_run_event(exp, ledger, policy)
+        return {"status": "reject",
+                "detail": {"reason": "会话无产物（expired）——退人", "run_id": run_id}}
+
+    # ② 完整录音落盘（可回放可审计——照红蓝录音先例）
+    rec_dir = repo / str(policy["runs"]["recording_dir"]) / run_id
+    rec_dir.mkdir(parents=True, exist_ok=True)
+    (rec_dir / "recording.json").write_text(json.dumps(
+        {"run_id": run_id, "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+         "ts": str(d.get("ts", "")), "returncode": 0, "stdout": stdout_text,
+         "stderr": stderr_text, "output_hash": "sha256:" + _sha256_text(stdout_text)},
+        ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # ③ close 五项自动跑（一期 close 的程序化调用）
+    wt_dir = Path(str(d.get("worktree", "")))
+    close_results, exam_files, baseline, baseline_src = run_close_checks(
+        policy, wt_dir, base, baseline_file, gates_cmd)
+    close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
+                    "detail": str(r.get("detail", ""))} for r in close_results]
+    reds = [r for r in close_results if not r.get("ok")]
+    limit = int(cfg.get("close_red_limit", 0))
+    if len(reds) > limit:
+        row = {"run_id": run_id, "event": "collected", "ts": _utc_now(),
+               "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+               "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
+               "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+               "session_pid": pid, "output_file": str(out_path),
+               "note": f"close 五项有 {len(reds)} 红——停在 collected 红态，不进合并",
+               "steps": close_steps}
+        append_run_event(row, ledger, policy)
+        return {"status": "reject",
+                "detail": {"reason": f"close 五项有 {len(reds)} 红——不进合并，退人",
+                           "run_id": run_id, "checks": close_results,
+                           "failed": [r.get("id") for r in reds]}}
+
+    # ④ 机械合并收尾五步
+    main = Path(main_dir).resolve() if main_dir else _main_worktree(repo, base)
+    spec_abs = Path(str(d.get("spec_path", "")))
+    exempt = _spec_relpath(spec_abs, main) if spec_abs.is_file() else ()
+    mf = merge_finish(policy=policy, main_dir=main, branch=str(d.get("branch", "")),
+                      base=base, gates_cmd=gates_cmd, baseline_file=baseline_file,
+                      exempt_paths=exempt)
+    steps_all = close_steps + list(mf.get("steps", []))
+    if not mf.get("ok"):
+        row = {"run_id": run_id, "event": "collected", "ts": _utc_now(),
+               "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+               "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
+               "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+               "session_pid": pid, "output_file": str(out_path),
+               "note": f"机械合并收尾中止（{mf.get('abort')}）——退人，不回滚",
+               "steps": steps_all}
+        append_run_event(row, ledger, policy)
+        return {"status": "reject",
+                "detail": {"reason": f"机械合并收尾中止：{mf.get('abort')}", "run_id": run_id,
+                           "abort": mf.get("abort"), "steps": steps_all,
+                           "merge_detail": mf.get("detail", {})}}
+
+    # ⑤ 落账 collected（收稿＋验收落账）＋ merged（合并收尾落账）
+    no_verify = ["--no-verify"] if cfg.get("commit_no_verify", True) else []
+    row = {"run_id": run_id, "event": "collected", "ts": _utc_now(),
+           "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+           "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
+           "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+           "session_pid": pid, "output_file": str(out_path),
+           "note": f"收稿完成：close 五项全绿；机械合并收尾五步全绿（合并到 {base}）——未 push",
+           "steps": steps_all}
+    append_run_event(row, ledger, policy)
+    row = {"run_id": run_id, "event": "merged", "ts": _utc_now(),
+           "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+           "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
+           "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+           "session_pid": pid, "output_file": str(out_path),
+           "note": f"机械合并收尾五步全绿（合并到 {base}）——未 push", "steps": steps_all}
+    append_run_event(row, ledger, policy)
+    code, out = _git(["add", "--", str(policy["runs"]["path"])], repo)
+    if code == 0:
+        _git(["commit", *no_verify, "-m", str(cfg["runs_commit_message"]),
+              "--", str(policy["runs"]["path"])], repo)
+    return {"status": "ok",
+            "detail": {"run_id": run_id, "branch": str(d.get("branch", "")),
+                       "merged_into": base, "main_checkout": str(main),
+                       "steps": steps_all, "recording": str(rec_dir / "recording.json"),
+                       "push": "no（本工具绝不自动 push）"}}
+
+
+def cmd_dispatch(policy: dict, argv: list[str]) -> int:
+    """派一单：lint 硬闸 → 建场 → 异步起后端会话 → 落账 dispatched。"""
+    args = list(argv)
+    spec: str | None = None
+    backend = "mcode-exec"
+    seat = ""
+    branch: str | None = None
+    repo: str | None = None
+    type_override: str | None = None
+    model = ""
+    policy_path = POLICY
+    while args:
+        arg = args.pop(0)
+        if arg == "--backend":
+            backend = args.pop(0) if args else ""
+        elif arg == "--seat":
+            seat = args.pop(0) if args else ""
+        elif arg == "--branch":
+            branch = args.pop(0) if args else ""
+        elif arg == "--repo":
+            repo = args.pop(0) if args else ""
+        elif arg == "--type":
+            type_override = args.pop(0) if args else ""
+        elif arg == "--model":
+            model = args.pop(0) if args else ""
+        elif arg == "--policy":
+            policy_path = Path(args.pop(0)) if args else POLICY
+        elif spec is None:
+            spec = arg
+        else:
+            return emit("dispatch", "usage", f"不认的参数：{arg}", 2)
+    if not spec:
+        return emit("dispatch", "usage",
+                    "用法：dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]", 2)
+    res = dispatch(Path(spec), policy=policy, backend=backend, seat=seat, branch=branch,
+                   repo_dir=Path(repo) if repo else None, type_override=type_override,
+                   model=model)
+    detail = res.get("detail", {})
+    if res["status"] == "reject":
+        print(f"派单拒（{spec}）——{detail.get('reason', '不合口径')}")
+        for v in detail.get("violations", []):
+            print(f"  ✗ {v.get('id', '')}：{v.get('msg', '')}（{v.get('where', '')}）")
+        for p in detail.get("problems", []):
+            print(f"  ✗ {p}")
+        if detail.get("stderr"):
+            print(f"  ✗ 探活输出：{detail['stderr']}")
+        return emit("dispatch", "reject", detail, 1)
+    print(f"已派单：{detail['run_id']}")
+    print(f"  分支：{detail['branch']}｜worktree：{detail['worktree']}")
+    print(f"  后端：{detail['backend']}｜席：{detail['seat'] or '（未指定）'}｜pid：{detail['session_pid']}")
+    print(f"  产物落盘：{detail['output_file']}")
+    print(f"  运行账：{detail['ledger']}")
+    print("  异步：起完即返回，收稿走 `sih taskbook collect " + detail["run_id"] + "`")
+    return emit("dispatch", "ok", detail, 0)
+
+
+def cmd_collect(policy: dict, argv: list[str]) -> int:
+    """收稿一单：读会话产物 → close 五项自动跑 → 机械合并收尾 → 落账 merged。"""
+    args = list(argv)
+    run_id: str | None = None
+    repo: str | None = None
+    main_dir: str | None = None
+    wait: int | None = None
+    baseline_file: str | None = None
+    policy_path = POLICY
+    while args:
+        arg = args.pop(0)
+        if arg == "--repo":
+            repo = args.pop(0) if args else ""
+        elif arg == "--main-checkout":
+            main_dir = args.pop(0) if args else ""
+        elif arg == "--wait":
+            wait = int(args.pop(0)) if args else None
+        elif arg == "--baseline":
+            baseline_file = args.pop(0) if args else ""
+        elif arg == "--policy":
+            policy_path = Path(args.pop(0)) if args else POLICY
+        elif run_id is None:
+            run_id = arg
+        else:
+            return emit("collect", "usage", f"不认的参数：{arg}", 2)
+    if not run_id:
+        return emit("collect", "usage", "用法：collect <run-id> [--repo 仓] [--main-checkout 路径]", 2)
+    res = collect(run_id, policy=policy, repo_dir=Path(repo) if repo else None,
+                  main_dir=Path(main_dir) if main_dir else None, wait_seconds=wait,
+                  baseline_file=baseline_file)
+    detail = res.get("detail", {})
+    if res["status"] == "reject":
+        print(f"收稿退人（{run_id}）——{detail.get('reason', '不合口径')}")
+        for chk in detail.get("checks", []):
+            mark = "✓" if chk.get("ok") else "✗"
+            print(f"  {mark} {chk.get('label', '')}——{chk.get('detail', '')}")
+        for st in detail.get("steps", []):
+            mark = "✓" if st.get("ok") else "✗"
+            print(f"  {mark} {st.get('step', '')}——{st.get('detail', '')}")
+        for p in detail.get("problems", []):
+            print(f"  ✗ {p}")
+        return emit("collect", "reject", detail, 1)
+    print(f"已收稿并合并：{detail['run_id']}（分支 {detail['branch']} → {detail['merged_into']}）")
+    for st in detail.get("steps", []):
+        mark = "✓" if st.get("ok") else "✗"
+        print(f"  {mark} {st.get('step', '')}——{st.get('detail', '')}")
+    print(f"  push：{detail.get('push', 'no')}")
+    return emit("collect", "ok", detail, 0)
+
+
+def cmd_runs(policy: dict, argv: list[str]) -> int:
+    """运行账读面：装载即验＋重放汇总。"""
+    args = list(argv)
+    repo: str | None = None
+    policy_path = POLICY
+    while args:
+        arg = args.pop(0)
+        if arg == "--repo":
+            repo = args.pop(0) if args else ""
+        elif arg == "--policy":
+            policy_path = Path(args.pop(0)) if args else POLICY
+        else:
+            return emit("runs", "usage", f"不认的参数：{arg}", 2)
+    repo_dir = Path(repo).resolve() if repo else ROOT
+    ledger = repo_dir / str(policy["runs"]["path"])
+    rows, problems = load_runs(ledger, policy)
+    summary = summarize_runs(rows, policy)
+    print(f"运行账：{ledger}（{summary['rows']} 行）")
+    for ev, n in summary["by_event"].items():
+        print(f"  {ev}：{n}")
+    for r in summary["runs"]:
+        print(f"  · {r['run_id']}｜{r['branch']}｜{r['backend']}｜{'→'.join(r['events'])}")
+    if problems:
+        for p in problems:
+            print(f"  ✗ {p}")
+        return emit("runs", "reject", {"problems": problems, "summary": summary}, 1)
+    return emit("runs", "ok", summary, 0)
 
 
 def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__.splitlines()[0])
-        print("用法：taskbook lint <spec.md> | taskbook close [--worktree 路径]")
-        return emit("usage", "无参显用法", 2)
+        print("用法：taskbook lint <spec.md> | taskbook close [--worktree 路径]"
+              " | taskbook dispatch <spec.md> | taskbook collect <run-id> | taskbook runs")
+        return emit("usage", "usage", "无参显用法", 2)
     op = argv[0]
     rest = argv[1:]
     policy_path = POLICY
@@ -786,6 +1765,12 @@ def main(argv: list[str]) -> int:
         return cmd_lint(policy, rest)
     if op == "close":
         return cmd_close(policy, rest)
+    if op == "dispatch":
+        return cmd_dispatch(policy, rest)
+    if op == "collect":
+        return cmd_collect(policy, rest)
+    if op == "runs":
+        return cmd_runs(policy, rest)
     print(f"不认的子命令：{op}")
     return emit("usage", f"不认的子命令 {op}", 2)
 

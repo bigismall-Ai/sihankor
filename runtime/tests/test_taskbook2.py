@@ -1,0 +1,501 @@
+"""任务书二期面执法面（dispatch／collect／机械合并收尾）：考题九型——纯机械面。
+
+法源：core/law/taskbook-policy.toml（三期面判据：[dispatch] 建场与硬闸／[collect] 冲突分类
+处置闭集与中止条件闭集／[runs] 事件型闭集与字段闭集）；后端闭集引 core/law/redblue-tool.toml
+（单一事实源，不抄）。测试里不抄闭集进断言字面量——闭集的真身在政策件。
+
+考题九型（每型必须红得起来——断言「拒」而不是「没发生」）：
+  ① dispatch 硬闸：lint 红的书→拒派并逐条点名；不建场、不落账；
+  ② dispatch 正例：好书（夹具）→建场（worktree＋分支）＋落账 dispatched（假后端夹具）；
+  ③ collect 收口红：close 五项有一红→停 collected(红) 态，不进合并，主检出不动；
+  ④ 机械合并收尾·台账冲突：双侧台账行冲突→自动并集解（行数＝双侧并集、按 ts 排序、无标记残留）；
+  ⑤ 机械合并收尾·生成物冲突：AGENTS 冲突→取侧＋重渲＋渲后 diff 空；
+  ⑥ 机械合并收尾·代码冲突：engine.py 冲突→中止退人（master 不动、报告点名）；
+  ⑦ 主检出脏检查：非台账随跑行的未提交改动→dispatch／collect 双向都拒（防卷入）；
+  ⑧ 事件账闭集：越型事件／缺字段拒载；重放可算汇总；
+  ⑨ 冒烟（真调一单）：走真 mcode-exec 后端的全链——烧 token 且要真后端，
+     默认跳过；开跑：`SIH_TASKBOOK2_SMOKE=1 python3 -m unittest ... -k smoke`（真调实录见交付报告）。
+
+诚实面（前置说明，不藏）：本件的 close 五项在沙箱仓里跑的是**替身**（py/gates.py 替身出与
+真 gates 同形的末行 JSON；py/guide.py 替身渲 AGENTS；runtime/bin/sih 替身渲 HANDBOOK）——
+真 gates 两趟（含 Rust 核心构建与 Lean 证书链）不在单测里跑，在批次验收段实跑，读数见交付报告。
+替身与真件出同形末行 JSON（tool/status/detail.failed），走的判定代码是同一条。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "py"))
+
+import taskbook  # noqa: E402 任务书闸执法面（py/taskbook.py）
+
+POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
+
+# —— 夹具一：lint 正样本（施工型书：十节齐、零唠叨词、零红蓝交叉）——
+GOOD_SPEC = """# tb2 派单微批 · 施工图（mcode 任务书，2026-11-16）
+
+> 你在 /tmp/tb2-sandbox/repo-wt-tb2（git worktree，基线 master，分支 law/tb2）干活。
+> 一句话目标：**把派单链的二期待遇补上，并留一行可查的账**。
+> 用户裁定（2026-11-16）：「这段流程必须机械。」
+> 先读：py/taskbook.py、core/law/taskbook-policy.toml。
+
+## 设计（定死，别另起）
+
+1. 派单面：lint 硬闸 → 建场 → 异步起会话 → 落账 dispatched。
+2. 收尾面：close 五项自动跑 → 机械合并收尾五步。
+
+## 执行受阻协议
+
+宿主闸挡解释器时：绕行命令 `uv run --no-project --python-preference only-system python3` 优先用。
+
+## 考题（先红后绿，新测试件 runtime/tests/test_tb2_probe.py）
+
+先红：派单面与收尾面各自缺件时报红；修前实测红点＝lint 红不拒派。
+
+## 验收（照抄进报告）
+
+`cd runtime && python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归。
+
+## 边界
+
+不 push、不合并、不 sign。commit（--no-verify）：`feat: tb2 派单微批`
+
+## 报告格式
+
+①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留
+
+## 补笔条款
+
+重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。
+"""
+
+# —— 夹具二：lint 负样本（缺受阻协议节＋唠叨词——两条红都要点名）——
+BAD_SPEC = """# tb2 坏书 · 施工图（mcode 任务书，2026-11-16）
+
+> 你在 /tmp/tb2-sandbox/repo-wt-bad（git worktree，基线 master，分支 law/bad）干活。
+> 一句话目标：**造两处红**：缺受阻协议节，再加一个唠叨词**。用户裁定（2026-11-16）：「机械。」
+> 先读：py/taskbook.py。
+
+## 设计（定死，别另起）
+
+务必先对表 master 再动手。
+
+## 考题（先红后绿，新测试件 runtime/tests/test_tb2_probe.py）
+
+先红：lint 两条红。
+
+## 验收（照抄进报告）
+
+`cd runtime && python3 -m unittest discover -s tests`。
+
+## 边界
+
+不 push、不合并、不 sign。commit（--no-verify）：`feat: tb2 坏书`
+
+## 报告格式
+
+①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留
+
+## 补笔条款
+
+重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。
+"""
+
+# —— 夹具三：沙箱仓的替身件（出与真件同形的产物／末行 JSON）——
+GUIDE_STUB = '''#!/usr/bin/env python3
+"""替身 guide（单测用）：渲 AGENTS.md。"""
+from pathlib import Path
+
+Path("AGENTS.md").write_text("AGENTS-STUB-CANONICAL\\n", encoding="utf-8")
+'''
+
+SIH_STUB = '''#!/usr/bin/env python3
+"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""
+import sys
+from pathlib import Path
+
+CANON = "HANDBOOK-STUB-CANONICAL\\n"
+p = Path("docs/HANDBOOK.md")
+if "--check" in sys.argv:
+    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text(CANON, encoding="utf-8")
+'''
+
+GATES_STUB = '''#!/usr/bin/env python3
+"""替身 gates（单测用）：出与真 gates 同形的末行 JSON。"""
+import json
+
+print("  [stub] gates 替身跑完")
+print(json.dumps({"tool": "gates", "status": "ok",
+                  "detail": {"failed": []}, "forms_pending": []}, ensure_ascii=False))
+'''
+
+PROBE_GREEN = '''"""收口闸探针（二期面沙箱夹具）：一行绿。"""
+
+import unittest
+
+
+class Taskbook2ProbeTest(unittest.TestCase):
+    def test_probe_green(self):
+        self.assertTrue(True)
+'''
+
+CANNED_OUTPUT = """假后端产出：一单完工的工作（提交＋考题件＋补笔重渲）。
+"""
+
+
+def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    proc = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise AssertionError(f"git {' '.join(args)} 红：{proc.stdout}{proc.stderr}")
+    return proc
+
+
+def _ledger_row(ts: str, commit: str) -> str:
+    return json.dumps({"ts": ts, "commit": commit, "dirty": False,
+                       "gates": {"自检": "ok"}, "gates_sha": "stub"}, ensure_ascii=False)
+
+
+def _sandbox(tmp: Path) -> Path:
+    """造沙箱仓：master 分支＋替身件＋基线台账行（够跑 dispatch／collect 与合并收尾）。"""
+    repo = tmp / "repo"
+    (repo / "py").mkdir(parents=True)
+    (repo / "runtime" / "bin").mkdir(parents=True)
+    (repo / "core" / "law").mkdir(parents=True)
+    (repo / "py" / "guide.py").write_text(GUIDE_STUB, encoding="utf-8")
+    (repo / "py" / "gates.py").write_text(GATES_STUB, encoding="utf-8")
+    (repo / "runtime" / "bin" / "sih").write_text(SIH_STUB, encoding="utf-8")
+    (repo / "core" / "law" / "gate-ledger.ndjson").write_text(
+        _ledger_row("2026-11-16T00:00:00Z", "0" * 40) + "\n", encoding="utf-8")
+    _git(repo, "init", "-b", "master")
+    _git(repo, "config", "user.email", "tb2@example.com")
+    _git(repo, "config", "user.name", "tb2")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "--no-verify", "-m", "chore: 沙箱基线")
+    return repo
+
+
+def _fake_prober(argv: list[str]) -> tuple[int, str, str]:
+    """替身探活（单测用）：零 token 恒绿。"""
+    return 0, "stub", ""
+
+
+def _fake_agent(with_commit: bool = True):
+    """假后端（单测用）：在 worktree 里造一单「完工」的工作，并写会话产物。
+
+    with_commit=False 时不提交——用来造 close 五项有红的场景。
+    """
+    def runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path) -> int:
+        if with_commit:
+            (cwd / "runtime" / "tests").mkdir(parents=True, exist_ok=True)
+            (cwd / "runtime" / "tests" / "test_tb2_probe.py").write_text(
+                PROBE_GREEN, encoding="utf-8")
+            (cwd / "AGENTS.md").write_text("AGENTS-STUB-CANONICAL\n", encoding="utf-8")
+            (cwd / "docs").mkdir(parents=True, exist_ok=True)
+            (cwd / "docs" / "HANDBOOK.md").write_text(
+                "HANDBOOK-STUB-CANONICAL\n", encoding="utf-8")
+            _git(cwd, "add", "-A")
+            _git(cwd, "commit", "--no-verify", "-m",
+                 "feat: tb2 假后端微批（考题件＋补笔）")
+        out_path.write_text(CANNED_OUTPUT, encoding="utf-8")
+        err_path.write_text("", encoding="utf-8")
+        return 0
+    return runner
+
+
+def _dispatch(repo: Path, spec_text: str, name: str = "spec.md",
+              with_commit: bool = True, branch: str | None = None) -> dict:
+    """在沙箱仓里派一单（假后端）——回 dispatch 的结果字典。"""
+    policy = taskbook.load_policy(POLICY_PATH)
+    spec = repo / name
+    spec.write_text(spec_text, encoding="utf-8")
+    return taskbook.dispatch(spec, policy=policy, backend="mcode-exec", seat="g",
+                             branch=branch, repo_dir=repo, runner=_fake_agent(with_commit),
+                             prober=_fake_prober)
+
+
+class Taskbook2DispatchTest(unittest.TestCase):
+    """① lint 硬闸拒派 ② 建场＋落账 dispatched。"""
+
+    def test_01_lint_red_refuses_dispatch(self):
+        """lint 红的书→拒派且逐条点名；不建场、不落账。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            res = _dispatch(repo, BAD_SPEC, name="bad.md")
+            self.assertEqual(res["status"], "reject", "lint 红的书没被拒派")
+            vids = [v.get("id") for v in res["detail"].get("violations", [])]
+            self.assertTrue(vids, "拒派时没有点名任何 violation")
+            self.assertIn("no_blocked_protocol", vids)
+            self.assertIn("nagging", vids)
+            # 不建场：仓里没有新分支
+            branches = _git(repo, "branch", "--list").stdout
+            self.assertNotIn("law/", branches, "拒派时仍建了场")
+            # 不落账：运行账不在场
+            self.assertFalse((repo / "core" / "law" / "taskbook-runs.ndjson").exists(),
+                             "拒派时仍落了运行账")
+
+    def test_02_good_spec_builds_site_and_ledger(self):
+        """好书→建场（worktree＋分支）＋落账 dispatched（假后端）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            res = _dispatch(repo, GOOD_SPEC)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            detail = res["detail"]
+            wt = Path(detail["worktree"])
+            self.assertTrue(wt.is_dir(), "worktree 没建起来")
+            self.assertEqual(detail["branch"], "law/tb2")
+            code = _git(repo, "rev-parse", "--verify", "refs/heads/law/tb2").returncode
+            self.assertEqual(code, 0, "分支没建起来")
+            # 会话产物落盘（异步起完即返回）
+            self.assertTrue(Path(detail["output_file"]).is_file(), "会话产物没落盘")
+            # 运行账落一行 dispatched
+            ledger = repo / "core" / "law" / "taskbook-runs.ndjson"
+            rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
+            self.assertEqual(problems, [], "运行账装载即验没过")
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["event"], "dispatched")
+            self.assertEqual(rows[0]["run_id"], detail["run_id"])
+            self.assertEqual(rows[0]["branch"], "law/tb2")
+            self.assertTrue(rows[0]["spec_sha256"])
+            # 纪律三行随书喂入：会话提示里有三行
+            session = json.loads(
+                (Path(detail["output_file"]).parent / "session.json").read_text(encoding="utf-8"))
+            self.assertTrue(session["prompt_sha256"])
+            self.assertTrue(Path(detail["output_file"]).read_text(encoding="utf-8").strip())
+
+
+class Taskbook2CollectTest(unittest.TestCase):
+    """③ close 有红不进合并 ⑦ 主检出脏双向拒 ＋ 全链绿样例。"""
+
+    def test_03_close_red_stops_without_merge(self):
+        """close 五项有一红→停 collected(红) 态，不进合并，主检出不动。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            res = _dispatch(repo, GOOD_SPEC, with_commit=False)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            head_before = _git(repo, "rev-parse", "HEAD").stdout.strip()
+            cres = taskbook.collect(res["detail"]["run_id"],
+                                    policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            self.assertEqual(cres["status"], "reject", "close 有红却进了合并")
+            self.assertTrue(cres["detail"].get("failed"), "没点名哪些项红")
+            ledger = repo / "core" / "law" / "taskbook-runs.ndjson"
+            rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
+            self.assertEqual(problems, [])
+            events = [r["event"] for r in rows]
+            self.assertIn("collected", events)
+            self.assertNotIn("merged", events, "close 有红却落了 merged")
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), head_before,
+                             "close 有红时主检出动了")
+
+    def test_07_dirty_main_check_refuses_both(self):
+        """主检出有非台账随跑行的未提交改动→dispatch 拒派、collect 也拒（防卷入）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            (repo / "py" / "engine.py").write_text("# 并行在途的改动\n", encoding="utf-8")
+            res = _dispatch(repo, GOOD_SPEC)
+            self.assertEqual(res["status"], "reject", "主检出脏却派了出去")
+            self.assertIn("脏", str(res["detail"].get("reason", "")))
+            self.assertFalse((repo / "core" / "law" / "taskbook-runs.ndjson").exists(),
+                             "脏面拒派时仍落了账")
+            # collect 侧：先在干净面派一单，再弄脏主检出，收稿必须退人
+            (repo / "py" / "engine.py").unlink()
+            res2 = _dispatch(repo, GOOD_SPEC)
+            self.assertEqual(res2["status"], "ok", res2.get("detail"))
+            (repo / "py" / "engine.py").write_text("# 并行在途的改动\n", encoding="utf-8")
+            cres = taskbook.collect(res2["detail"]["run_id"],
+                                    policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            self.assertEqual(cres["status"], "reject", "主检出脏却合进去了")
+            self.assertTrue(cres["detail"].get("reason"))
+
+    def test_08_collect_happy_path_merges(self):
+        """全链绿样例：close 绿→机械合并收尾五步绿→落账 merged（不 push）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            res = _dispatch(repo, GOOD_SPEC)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            cres = taskbook.collect(res["detail"]["run_id"],
+                                    policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            self.assertEqual(cres["status"], "ok", cres.get("detail"))
+            step_names = [s["step"] for s in cres["detail"]["steps"]]
+            for want in taskbook.load_policy(POLICY_PATH)["collect"]["steps"]:
+                self.assertIn(want, step_names, f"步 {want} 没落账")
+            ledger = repo / "core" / "law" / "taskbook-runs.ndjson"
+            rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
+            self.assertEqual(problems, [])
+            self.assertEqual([r["event"] for r in rows], ["dispatched", "collected", "merged"])
+            # 合到 master 上了
+            self.assertIn("law/tb2", _git(repo, "log", "--oneline", "-3").stdout)
+
+
+class Taskbook2MergeFinishTest(unittest.TestCase):
+    """④台账冲突并集解 ⑤生成物冲突取侧重渲 ⑥代码冲突中止退人。"""
+
+    def _conflicting_repo(self, tmp: Path, path: str, ours: str, theirs: str) -> Path:
+        """造一个双侧同文件冲突的沙箱仓（master 一侧／分支一侧）。"""
+        repo = _sandbox(tmp)
+        base = repo / path
+        base.parent.mkdir(parents=True, exist_ok=True)
+        base.write_text("BASE\n", encoding="utf-8")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--no-verify", "-m", "chore: 基线补件")
+        _git(repo, "checkout", "-b", "law/conflict")
+        base.write_text(theirs, encoding="utf-8")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--no-verify", "-m", "feat: 分支侧改件")
+        _git(repo, "checkout", "master")
+        base.write_text(ours, encoding="utf-8")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--no-verify", "-m", "feat: master 侧改件")
+        return repo
+
+    def test_04_ledger_conflict_union_resolved(self):
+        """台账冲突→自动并集解：行数＝双侧并集、按 ts 排序、无标记残留。"""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = self._conflicting_repo(tmp, "core/law/gate-ledger.ndjson",
+                                          ours="", theirs="")
+            ledger = repo / "core" / "law" / "gate-ledger.ndjson"
+            base_row = _ledger_row("2026-11-16T00:00:00Z", "0" * 40)
+            _git(repo, "checkout", "law/conflict")
+            ledger.write_text(base_row + "\n" + _ledger_row("2026-11-16T00:02:00Z", "1" * 40) + "\n",
+                             encoding="utf-8")
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "--no-verify", "-m", "feat: 分支侧加台账行")
+            _git(repo, "checkout", "master")
+            ledger.write_text(base_row + "\n" + _ledger_row("2026-11-16T00:05:00Z", "2" * 40) + "\n",
+                             encoding="utf-8")
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "--no-verify", "-m", "feat: master 侧加台账行")
+
+            policy = taskbook.load_policy(POLICY_PATH)
+            res = taskbook.merge_finish(policy=policy, main_dir=repo, branch="law/conflict",
+                                        base="master")
+            self.assertTrue(res["ok"], res.get("detail"))
+            text = ledger.read_text(encoding="utf-8")
+            self.assertNotIn("<<<<<<<", text, "并集解后残留冲突标记")
+            self.assertNotIn(">>>>>>>", text, "并集解后残留冲突标记")
+            rows = [json.loads(ln) for ln in text.splitlines() if ln.strip()]
+            self.assertEqual(len(rows), 3, f"并集行数不对：{len(rows)}")
+            self.assertEqual([r["ts"] for r in rows],
+                             sorted(r["ts"] for r in rows), "并集没按 ts 排序")
+            self.assertEqual({r["ts"] for r in rows},
+                             {"2026-11-16T00:00:00Z", "2026-11-16T00:02:00Z",
+                              "2026-11-16T00:05:00Z"}, "并集内容不对")
+
+    def test_05_generated_conflict_take_side_and_rerender(self):
+        """生成物冲突→取一侧后重渲；渲后 diff 空。"""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = self._conflicting_repo(tmp, "AGENTS.md", ours="MASTER-SIDE\n",
+                                          theirs="BRANCH-SIDE\n")
+            policy = taskbook.load_policy(POLICY_PATH)
+            res = taskbook.merge_finish(policy=policy, main_dir=repo, branch="law/conflict",
+                                        base="master")
+            self.assertTrue(res["ok"], res.get("detail"))
+            text = (repo / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertEqual(text, "AGENTS-STUB-CANONICAL\n", "重渲后不是机械投影的内容")
+            code = _git(repo, "diff", "--exit-code", "--", "AGENTS.md").returncode
+            self.assertEqual(code, 0, "渲后 diff 非空")
+            step = next(s for s in res["steps"] if s["step"] == "rerender_supplement")
+            self.assertTrue(step["ok"], step["detail"])
+
+    def test_06_code_conflict_aborts_and_leaves_master(self):
+        """代码冲突→中止退人：master 不动、报告点名。"""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = self._conflicting_repo(tmp, "py/engine.py", ours="MASTER-SIDE\n",
+                                          theirs="BRANCH-SIDE\n")
+            head_before = _git(repo, "rev-parse", "HEAD").stdout.strip()
+            policy = taskbook.load_policy(POLICY_PATH)
+            res = taskbook.merge_finish(policy=policy, main_dir=repo, branch="law/conflict",
+                                        base="master")
+            self.assertFalse(res["ok"], "代码冲突竟自动合了")
+            self.assertEqual(res["abort"], "conflict_human_kind")
+            self.assertEqual(_git(repo, "rev-parse", "HEAD").stdout.strip(), head_before,
+                             "中止后 master 动了")
+            self.assertEqual((repo / "py" / "engine.py").read_text(encoding="utf-8"),
+                             "MASTER-SIDE\n", "中止后盘上内容被改")
+            step = next(s for s in res["steps"] if s["step"] == "merge")
+            self.assertFalse(step["ok"])
+            self.assertIn("py/engine.py", step["detail"], "中止报告没点名冲突文件")
+
+
+class Taskbook2RunsLedgerTest(unittest.TestCase):
+    """⑧ 事件账闭集：越型事件／缺字段拒载；重放可算汇总。"""
+
+    def test_09_runs_ledger_closure_and_summary(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            policy = taskbook.load_policy(POLICY_PATH)
+            path = tmp / "runs.ndjson"
+            row = {f: "" for f in policy["runs"]["fields"]}
+            row.update({"run_id": "tb-x", "event": "dispatched", "ts": "2026-11-16T00:00:00Z",
+                        "spec_path": "s.md", "spec_sha256": "a" * 64, "branch": "law/x",
+                        "worktree": "/tmp/x", "backend": "mcode-exec", "seat": "g",
+                        "session_pid": 1, "output_file": "/tmp/x/out.txt",
+                        "note": "", "steps": []})
+            taskbook.append_run_event(dict(row), path, policy)
+            rows, problems = taskbook.load_runs(path, policy)
+            self.assertEqual(problems, [])
+            self.assertEqual(len(rows), 1)
+            # 越型事件即拒载
+            bad = dict(row)
+            bad["event"] = "bogus"
+            path.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
+            _, problems = taskbook.load_runs(path, policy)
+            self.assertTrue(problems, "越型事件没被拒载")
+            self.assertTrue(any("事件越闭集" in p for p in problems))
+            # 缺字段即拒载
+            missing = dict(row)
+            missing.pop("seat")
+            path.write_text(json.dumps(missing, ensure_ascii=False) + "\n", encoding="utf-8")
+            _, problems = taskbook.load_runs(path, policy)
+            self.assertTrue(problems, "缺字段没被拒载")
+            self.assertTrue(any("缺键" in p for p in problems))
+            # 重放可算汇总
+            path.write_text(
+                json.dumps(dict(row, event="dispatched"), ensure_ascii=False) + "\n"
+                + json.dumps(dict(row, event="collected"), ensure_ascii=False) + "\n"
+                + json.dumps(dict(row, event="merged"), ensure_ascii=False) + "\n",
+                encoding="utf-8")
+            rows, problems = taskbook.load_runs(path, policy)
+            self.assertEqual(problems, [])
+            summary = taskbook.summarize_runs(rows, policy)
+            self.assertEqual(summary["rows"], 3)
+            self.assertEqual(summary["by_event"]["dispatched"], 1)
+            self.assertEqual(summary["by_event"]["collected"], 1)
+            self.assertEqual(summary["by_event"]["merged"], 1)
+            self.assertEqual(len(summary["runs"]), 1)
+
+
+@unittest.skipUnless(os.environ.get("SIH_TASKBOOK2_SMOKE") == "1",
+                     "冒烟真调默认跳过（烧 token 且要真后端）：SIH_TASKBOOK2_SMOKE=1 开跑")
+class Taskbook2SmokeTest(unittest.TestCase):
+    """⑨ 冒烟：真 mcode-exec 后端走全链（真调实录见交付报告）。"""
+
+    def test_10_smoke_real_backend_full_chain(self):
+        policy = taskbook.load_policy(POLICY_PATH)
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _sandbox(tmp)
+            spec = repo / "spec.md"
+            spec.write_text(GOOD_SPEC, encoding="utf-8")
+            res = taskbook.dispatch(spec, policy=policy, backend="mcode-exec", seat="g",
+                                    repo_dir=repo)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            cres = taskbook.collect(res["detail"]["run_id"], policy=policy, repo_dir=repo,
+                                    wait_seconds=1800)
+            self.assertEqual(cres["status"], "ok", cres.get("detail"))
+
+
+if __name__ == "__main__":
+    unittest.main()
