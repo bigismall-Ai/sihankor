@@ -238,18 +238,18 @@ deadline = "接门批"
 [[entry]]
 fact_id = "AGT-05"
 book = "agent-runtime.toml"
-status = "broken"
+status = "borrow-only"
 note = "真执法点缺位（R2-7／E13 全仓 grep 双证实）：法 ID 只在错误路径借用（gateway.py:900 模型调用失败、engine.py:2012 委派跳过）——「委派不扩权 tools 子集检查」不存在"
 watchers = ["执法登记"]
-deadline = "码面清理批"
+deadline = "升级队列（永不转绿；RUL feedback-fb-001 已签发——borrow-only 归因优先于候办批口径）"
 
 [[entry]]
 fact_id = "AGT-08"
 book = "agent-runtime.toml"
-status = "broken"
+status = "borrow-only"
 note = "真执法点缺位（R2-7／E13）：法 ID 只作错误码（engine.py:3435 验收未过 rule:AGT-08）——「取消必传播」机制不存在"
 watchers = ["执法登记"]
-deadline = "码面清理批"
+deadline = "升级队列（永不转绿；RUL feedback-fb-001 已签发——borrow-only 归因优先于候办批口径）"
 
 [[entry]]
 fact_id = "AGT-14"

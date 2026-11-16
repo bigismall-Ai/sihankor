@@ -1,4 +1,4 @@
-# 反哺项 FB-001 处置候选（采纳）（待签）
+# 反哺项 FB-001 处置（采纳）（已签发）
 
 本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
 
@@ -19,5 +19,7 @@
 - 本件候人签发；签发即生效，签发前为草稿。
 - agent 永不代裁、永不改数学册（纪律一）。
 - 签发后由人跑：python3 py/feedback.py execute FB-001 --ruling feedback-fb-001 --batch <改册批号> 落兑现事件。
+
+签发：用户明令「签发」（2026-11-16，主编排代录记名）；处置＝候选动作①（borrow-only 归升级队列，永不转绿）。
 
 来源：反哺通道 FB-001（core/law/feedback-queue.ndjson）；判据住 core/law/feedback-policy.toml。
