@@ -1,0 +1,29 @@
+# 见证夹具：LSE-06（押金上限）
+# 判据：core/mathematical-model/lease.toml LSE-06——在手租约数不许超过押金上限；
+# 上限 N 是自由变量（住政策件），此处按值代入。
+
+[[case]]
+id = "C-LSE-06-a"
+fact = "LSE-06"
+expected = true
+note = "在手三张、上限五张：没越界，合式。"
+[case.assign]
+active_leases = "lset1"
+N = "5"
+[[case.fn]]
+name = "count"
+args = ["lset1"]
+value = 3
+
+[[case]]
+id = "C-LSE-06-b"
+fact = "LSE-06"
+expected = false
+note = "负例：在手七张、上限五张——押金越界。"
+[case.assign]
+active_leases = "lset1"
+N = "5"
+[[case.fn]]
+name = "count"
+args = ["lset1"]
+value = 7

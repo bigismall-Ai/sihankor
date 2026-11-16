@@ -1,0 +1,91 @@
+# 租约政策件（lease-policy）——租约的机械判据面：态闭集／事件闭集／参数／扫场三态／接线／账字段闭集。
+# 判据住本件，py/lease.py 只求值——代码零私设规则（闭集、阈值、处置、字段、账路全部现读）。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 ls:）；
+#   改一字即换版本：改判据＝修订，必须走裁定（RUL lease-law），不许静默。
+# 授权链：RUL lease-law（待签）→ 本件 → py/lease.py（租约工具执法面）
+#   ＋ runtime/tests/test_lease.py（考题面：沙箱仓真 git，不碰仓内主检出）。
+# 法条面：core/mathematical-model/lease.toml（LSE-01..06 六法条）；本件不重立法条，只给机械读法。
+# 来历：2026-11-16 用户裁定「租约按照你的建议开始施工」；前人 sih-engine lease.rs 的血泪修正：
+#   sweep 只报不执（--fix 才动，动也只走既有 git 通道）；人判类（human_decide）永不动。
+
+[schema]
+id = "lease-policy"
+ruling = "lease-law"
+fingerprint_prefix = "ls:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+
+# ==========================================================================
+# 一、态闭集与事件闭集（代码只求值这两张表——零私设）
+# ==========================================================================
+# 态的来历：事件映射（event_state）＋漂移覆盖（drift_state）——两者都在闭集里，越集即拒载。
+#   sealed ＝签了、基线还钉在签约那一版；active ＝续过约、基线对齐过主分支；
+#   stale ＝主分支把基线甩过阈值；expired ＝到期行在场；returned ＝归还行在场（终态）。
+
+[states]
+closed_set = ["sealed", "active", "stale", "expired", "returned"]
+event_state = { sealed = "sealed", renewed = "active", expired = "expired", returned = "returned" }
+drift_state = "stale"
+terminal_states = ["returned"]
+
+[events]
+closed_set = ["sealed", "renewed", "expired", "returned"]
+
+# ==========================================================================
+# 二、参数（册内零数值——θ 与 N 都住这里；工具现读，代码不写死）
+# ==========================================================================
+[params]
+# 租期计量主口径：主分支前进的提交数（ahead(master, base) ≥ θ 即滞涨）。
+drift_threshold_commits = 10
+# 押金：在手租约数的上限（LSE-06）。
+deposit_max_active = 5
+# 墙钟口径可选：空串＝关（本批走提交数口径，墙钟不启用）。
+wall_clock_ttl_hours = ""
+# 主分支名（漂移比的就是它；基线与它对齐即续约成功）。
+master_ref = "master"
+# 「在手」＝已签未到期未归还的三态（押金按这张集合计数）。
+deposit_active_states = ["sealed", "active", "stale"]
+
+# ==========================================================================
+# 三、扫场三态（sweep）——只报不执
+# ==========================================================================
+# 判定序（照裁定口径，逐条机械判）：
+#   ① 工地不在盘                      → auto_clean（无工地可拆，只清 git 的残登记）；
+#   ② 工地在盘且分支未合入主分支      → human_decide（人判，永不动）；
+#   ③ 工地在盘且分支已合入主分支      → clean（已合未拆，可拆）。
+# 只报不执：report_only=true 时本段一件东西都不动、不写账——只出报告。
+# --fix 才动，且只走既有 git 通道（fix_channels 闭集）：人判类永不动（human_decide_never_touched）。
+# 拆完的工地按 expired 事件记账（到期由扫场判定留痕；returned 行只由 collect 落——
+#   归还要验收、合并、清场、账行四样齐，那是 collect 的执法面，见 LSE-05）。
+
+[sweep]
+dispositions = ["auto_clean", "human_decide", "clean"]
+target_states = ["stale", "expired"]
+report_only = true
+human_decide_never_touched = true
+fix_channels = ["git-worktree-prune", "git-worktree-remove", "git-branch-delete"]
+expired_event = "expired"
+
+# ==========================================================================
+# 四、接线（wiring）——建场即签约、收工即归还
+# ==========================================================================
+# dispatch 建场成功 → 落 sealed 行（带基线 commit 与 run_id）；
+# collect 合并成功   → 落 returned 行；
+# collect 红或中止   → 不落（租约保持非终态，下趟 sweep 会现形）。
+
+[wiring]
+dispatch_event = "sealed"
+collect_merged_event = "returned"
+collect_failed_event = ""
+
+# ==========================================================================
+# 五、租约账（append-only＋哈希链；字段闭集现读）
+# ==========================================================================
+# 一行一事件；四事件型（sealed／renewed／expired／returned）；prev/hash 链住上一行——
+#   篡改中间行必被链验抓住（考题⑥）。与 taskbook-runs.ndjson 的关联＝lease 行带 run_id，
+#   两账各自独立、字段互指。
+
+[ledger]
+path = "core/law/lease.ndjson"
+fields = ["lease_id", "event", "ts", "branch", "base_commit", "worktree",
+          "holder", "sealed_at", "run_id", "note", "prev", "hash"]
+genesis = "0000000000000000"

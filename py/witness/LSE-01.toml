@@ -1,0 +1,57 @@
+# 见证夹具：LSE-01（同支互斥）
+# 判据：core/mathematical-model/lease.toml LSE-01；态闭集住 core/law/lease-policy.toml。
+# 赋值口径：branch／state 的值是「态词＋分支名」的规范文本（态值住政策件，此处逐字对表）。
+
+[[case]]
+id = "C-LSE-01-a"
+fact = "LSE-01"
+expected = true
+note = "同分支上两张租约，一张已归还：至多一张未归还，合式。"
+[case.assign]
+"lease.returned" = "lease.returned"
+[case.domains]
+l = ["l1", "l2"]
+m = ["l1", "l2"]
+[[case.fn]]
+name = "branch"
+args = ["l1"]
+value = "law/x"
+[[case.fn]]
+name = "branch"
+args = ["l2"]
+value = "law/x"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.sealed"
+[[case.fn]]
+name = "state"
+args = ["l2"]
+value = "lease.returned"
+
+[[case]]
+id = "C-LSE-01-b"
+fact = "LSE-01"
+expected = false
+note = "负例：同分支上两张都没归还——排他破了。"
+[case.assign]
+"lease.returned" = "lease.returned"
+[case.domains]
+l = ["l1", "l2"]
+m = ["l1", "l2"]
+[[case.fn]]
+name = "branch"
+args = ["l1"]
+value = "law/x"
+[[case.fn]]
+name = "branch"
+args = ["l2"]
+value = "law/x"
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.sealed"
+[[case.fn]]
+name = "state"
+args = ["l2"]
+value = "lease.stale"

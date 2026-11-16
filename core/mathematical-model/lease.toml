@@ -1,0 +1,68 @@
+# 租约册（lease）——施工工地（worktree）的签还法面（第 11 本模型书）
+# 来历：2026-11-16 用户裁定「租约按照你的建议开始施工」；前人实现 sih-engine/src/bin/lease.rs
+#   及其 SPEC-018/020/027 为只读参照（只取教训，不取代码）。
+# 本件只立租约法面；执法面在 py/lease.py（租约工具）＋ py/taskbook.py（建场／收工接线）。
+#   冲突三态处置（同内容让位／纯追加并集／真分叉退人）住 taskbook collect，本册引用不重立。
+# 编号 LSE-01..06：六法条各带 expression／gloss／derived_from／axiom_context 四件。
+# 态与处置用零元常量（lease.sealed／lease.active／lease.stale／lease.expired／lease.returned／
+#   lease.auto_clean／lease.human_decide／lease.clean）——照 anchor.accept 先例：以裸名出现，
+#   按零元用计（声明面在 core/law/signature.toml；机器名在政策件的态／处置闭集里对应）。
+# 参数全住政策件（core/law/lease-policy.toml）：册内零数值——θ（漂移阈值）、N（押金上限）
+#   都是自由变量，由工具从政策件代入。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+
+[model]
+name = "lease"
+
+# ── LSE-01 排他：同一分支上至多一张没还的租约 ──────────────────────────────
+[[formula]]
+fact_id = "LSE-01"
+semantic_label = "同支互斥"
+expression = "∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)"
+gloss = "同一分支上，只能留一张没还的租约。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-02 基线钉死：签约当场把基线提交、持有者、签约时间一并钉死 ──────────
+[[formula]]
+fact_id = "LSE-02"
+semantic_label = "基线钉死"
+expression = "state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t"
+gloss = "签约那一刻，基线、持有者、时间都钉死。"
+derived_from = ["CTX-04"]
+axiom_context = ["AX-HASH"]
+
+# ── LSE-03 漂移即滞涨：基线被主分支甩过阈值，租约就滞涨 ────────────────────
+[[formula]]
+fact_id = "LSE-03"
+semantic_label = "漂移即滞涨"
+expression = "ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale"
+gloss = "基线被主分支甩远，这张租约就滞涨。"
+derived_from = ["CTX-12"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-04 到期三态：滞涨又没续约就是到期；到期只有三种处置 ────────────────
+[[formula]]
+fact_id = "LSE-04"
+semantic_label = "到期三态"
+expression = "(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))"
+gloss = "滞涨又没续约就算到期，到期只有三种处置。"
+derived_from = ["ANC-05"]
+axiom_context = ["AX-APPEND"]
+
+# ── LSE-05 归还完整：验收、合并、清场、账行四样齐了才算归还 ────────────────
+[[formula]]
+fact_id = "LSE-05"
+semantic_label = "归还完整"
+expression = "state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))"
+gloss = "验收、合并、清场、账行齐了，才算归还。"
+derived_from = ["AGT-19", "AGT-03"]
+axiom_context = ["AX-HASH", "AX-APPEND"]
+
+# ── LSE-06 押金：在手租约数不许超过押金上限 ─────────────────────────────────
+[[formula]]
+fact_id = "LSE-06"
+semantic_label = "押金上限"
+expression = "count(active_leases) ≤ N"
+gloss = "同时在手的租约，不能超过押金上限。"
+derived_from = ["AGT-06"]
+axiom_context = ["AX-CANON-SUBSET"]

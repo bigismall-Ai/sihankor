@@ -1,0 +1,737 @@
+#!/usr/bin/env python3
+"""租约工具（lease）——工地（worktree）的签还执法面：现势／续约／扫场三态。
+
+用法：
+    python3 py/lease.py status            # 全部租约现势（从账单遍推导，不设内存态）
+    python3 py/lease.py renew <lease_id>  # 续约：校验分支已对齐主分支，落 renewed 行
+    python3 py/lease.py sweep [--fix]     # 扫场三态（只报；--fix 才动，且只走既有 git 通道）
+    python3 py/lease.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
+退出码：0＝绿；1＝有红；2＝用法错。
+stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
+
+判据住 core/law/lease-policy.toml（态闭集／事件闭集／参数／扫场三态／接线／账字段闭集）；
+法条住 core/mathematical-model/lease.toml（LSE-01..06）——本件只求值，代码零私设规则
+（闭集、阈值、处置、字段、账路全部现读政策件）。
+
+纪律（照前人血泪修正）：
+  · sweep 只报不执：报告模式一件东西都不动、不写账；--fix 才动，且只走既有 git 通道
+    （git worktree prune／git worktree remove／git branch -d）；人判类（human_decide）永不动。
+  · 真 git 操作在调用方 worktree：renew 只记账＋校验（分支有没有真对齐主分支），
+    不替人 rebase、不动别人的工地。
+  · 状态不设内存态：现势一律从租约账单遍推导（事件对＋单遍配对）。
+  · 归还行（returned）只由 taskbook collect 落（LSE-05 的 close 五绿在 collect 手里）；
+    扫场只判到期（expired，LSE-04）。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+import tomllib
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+POLICY = ROOT / "core" / "law" / "lease-policy.toml"
+TOOL = "lease"
+
+REQUIRED_SECTIONS = ("schema", "states", "events", "params", "sweep", "wiring", "ledger")
+# 账行的必备键（政策件的字段闭集须含这些；代码只往这组键里写）。
+REQUIRED_BODY_KEYS = ("lease_id", "event", "ts", "branch", "base_commit",
+                       "worktree", "holder", "sealed_at", "run_id", "note")
+FIX_CHANNELS = ("git-worktree-prune", "git-worktree-remove", "git-branch-delete")
+
+
+class LeaseError(Exception):
+    """租约面的红（失败关闭，不猜、不默认）。"""
+
+
+def emit(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
+                      "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+# ==========================================================================
+# 一、政策件装载（fail-closed：缺段／越闭集／坏值一律拒载）
+# ==========================================================================
+def load_policy(path: Path = POLICY) -> dict:
+    """读政策件并即验（缺段、越闭集、坏类型＝拒载，不猜默认值）。"""
+    if not Path(path).is_file():
+        raise LeaseError(f"政策件缺件：{path}（fail-closed，不跳过）")
+    try:
+        doc = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise LeaseError(f"政策件解析失败：{exc}")
+    missing = [s for s in REQUIRED_SECTIONS if s not in doc]
+    if missing:
+        raise LeaseError(f"政策件缺段：{'、'.join(missing)}（fail-closed，不跳过）")
+
+    states, events = doc["states"], doc["events"]
+    params, sweep = doc["params"], doc["sweep"]
+    wiring, ledger = doc["wiring"], doc["ledger"]
+
+    closed = states.get("closed_set")
+    if (not isinstance(closed, list) or not closed
+            or not all(isinstance(s, str) and s.strip() for s in closed)):
+        raise LeaseError("政策件 [states].closed_set 不合法（须非空字符串数组）")
+    ev_closed = events.get("closed_set")
+    if not isinstance(ev_closed, list) or not ev_closed:
+        raise LeaseError("政策件 [events].closed_set 不合法（须非空数组）")
+    if len(set(ev_closed)) != len(ev_closed):
+        raise LeaseError(f"政策件 [events].closed_set 有重复：{ev_closed}")
+    ev_state = states.get("event_state")
+    if not isinstance(ev_state, dict) or not ev_state:
+        raise LeaseError("政策件 [states].event_state 不合法（须非空表）")
+    if set(ev_state) != set(ev_closed):
+        raise LeaseError(f"事件闭集与事件态映射对不上：闭集 {sorted(ev_closed)}／"
+                         f"映射 {sorted(ev_state)}")
+    for ev, st in sorted(ev_state.items()):
+        if st not in closed:
+            raise LeaseError(f"事件 {ev!r} 的态 {st!r} 越态闭集 {closed}")
+    drift_state = states.get("drift_state")
+    if drift_state not in closed:
+        raise LeaseError(f"政策件 [states].drift_state={drift_state!r} 越态闭集 {closed}")
+    for st in states.get("terminal_states", []):
+        if st not in closed:
+            raise LeaseError(f"政策件 [states].terminal_states 里的 {st!r} 越态闭集 {closed}")
+
+    for key in ("drift_threshold_commits", "deposit_max_active"):
+        val = params.get(key)
+        if not isinstance(val, int) or isinstance(val, bool) or val < 0:
+            raise LeaseError(f"政策件 [params].{key} 不合法（非负整数）：{val!r}")
+    if int(params["deposit_max_active"]) < 1:
+        raise LeaseError("政策件 [params].deposit_max_active 须 ≥ 1（押金上限为零＝永不许签）")
+    ttl = params.get("wall_clock_ttl_hours")
+    if not isinstance(ttl, str):
+        raise LeaseError(f"政策件 [params].wall_clock_ttl_hours 不合法（须字符串，空串＝关）：{ttl!r}")
+    if ttl and not ttl.strip().isdigit():
+        raise LeaseError(f"政策件 [params].wall_clock_ttl_hours 非法值：{ttl!r}（须整数小时或空串）")
+    master_ref = params.get("master_ref", "master")
+    if not isinstance(master_ref, str) or not master_ref.strip():
+        raise LeaseError(f"政策件 [params].master_ref 不合法：{master_ref!r}")
+    for st in params.get("deposit_active_states", []):
+        if st not in closed:
+            raise LeaseError(f"政策件 [params].deposit_active_states 里的 {st!r} 越态闭集 {closed}")
+
+    disps = sweep.get("dispositions")
+    if not isinstance(disps, list) or not disps:
+        raise LeaseError("政策件 [sweep].dispositions 不合法（须非空数组）")
+    for st in sweep.get("target_states", []):
+        if st not in closed:
+            raise LeaseError(f"政策件 [sweep].target_states 里的 {st!r} 越态闭集 {closed}")
+    if sweep.get("report_only") is not True:
+        raise LeaseError("政策件 [sweep].report_only 必须为 true（只报不执是红线）")
+    if sweep.get("human_decide_never_touched") is not True:
+        raise LeaseError("政策件 [sweep].human_decide_never_touched 必须为 true（人判类永不动）")
+    if sweep.get("expired_event") not in ev_closed:
+        raise LeaseError(f"政策件 [sweep].expired_event={sweep.get('expired_event')!r} "
+                         f"越事件闭集 {ev_closed}")
+    for ch in sweep.get("fix_channels", []):
+        if ch not in FIX_CHANNELS:
+            raise LeaseError(f"政策件 [sweep].fix_channels 里的 {ch!r} 不在既有 git 通道闭集 "
+                             f"{list(FIX_CHANNELS)}")
+
+    for key in ("dispatch_event", "collect_merged_event"):
+        if wiring.get(key) not in ev_closed:
+            raise LeaseError(f"政策件 [wiring].{key}={wiring.get(key)!r} 越事件闭集 {ev_closed}")
+    cf = wiring.get("collect_failed_event")
+    if cf and cf not in ev_closed:
+        raise LeaseError(f"政策件 [wiring].collect_failed_event={cf!r} 越事件闭集 {ev_closed}")
+
+    fields = ledger.get("fields")
+    if not isinstance(fields, list) or not fields:
+        raise LeaseError("政策件 [ledger].fields 不合法（须非空数组）")
+    if len(set(fields)) != len(fields):
+        raise LeaseError(f"政策件 [ledger].fields 有重复：{fields}")
+    lack = [k for k in REQUIRED_BODY_KEYS if k not in fields]
+    if lack:
+        raise LeaseError(f"政策件 [ledger].fields 缺必备键：{'、'.join(lack)}")
+    if not isinstance(ledger.get("genesis"), str) or not ledger["genesis"]:
+        raise LeaseError("政策件 [ledger].genesis 不合法（须非空字符串）")
+    if not isinstance(ledger.get("path"), str) or not ledger["path"]:
+        raise LeaseError("政策件 [ledger].path 不合法（须非空字符串）")
+    return doc
+
+
+# ==========================================================================
+# 二、账（append-only＋哈希链；字段闭集现读政策件）
+# ==========================================================================
+def sha16(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def canon(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def row_hash(body: dict, prev: str) -> str:
+    b = {k: v for k, v in body.items() if k not in ("prev", "hash")}
+    return sha16(prev + "|" + canon(b))
+
+
+def ledger_path(policy: dict, repo: Path) -> Path:
+    return Path(repo) / str(policy["ledger"]["path"])
+
+
+def body_fields(policy: dict) -> list[str]:
+    return [f for f in policy["ledger"]["fields"] if f not in ("prev", "hash")]
+
+
+def load_ledger(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """装载租约账并即验（越型事件／多键／缺键＝红单）。"""
+    fields = list(policy["ledger"]["fields"])
+    events = list(policy["events"]["closed_set"])
+    rows: list[dict] = []
+    problems: list[str] = []
+    path = Path(path)
+    if not path.exists():
+        return rows, problems
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            problems.append(f"第 {i} 行不是 JSON（{exc}）")
+            continue
+        if not isinstance(row, dict):
+            problems.append(f"第 {i} 行不是对象")
+            continue
+        extra = sorted(set(row) - set(fields))
+        missing = sorted(set(fields) - set(row))
+        if extra:
+            problems.append(f"第 {i} 行多键 {extra}（字段闭集）")
+        if missing:
+            problems.append(f"第 {i} 行缺键 {missing}")
+        if row.get("event") not in events:
+            problems.append(f"第 {i} 行事件越闭集 {events}：{row.get('event')!r}")
+        rows.append(row)
+    return rows, problems
+
+
+def chain_problems(rows: list[dict], policy: dict) -> list[str]:
+    """账链自洽（纯函数）：prev 链断／hash 对不上即红。"""
+    problems: list[str] = []
+    prev = str(policy["ledger"]["genesis"])
+    for i, row in enumerate(rows, start=1):
+        if row.get("prev") != prev:
+            problems.append(f"第 {i} 行 prev 链断（对上条的 hash）")
+        if "hash" in row:
+            expect = row_hash(row, str(row.get("prev", "")))
+            if row.get("hash") != expect:
+                problems.append(f"第 {i} 行 hash 对不上（账本被改过）")
+        prev = str(row.get("hash", prev))
+    return problems
+
+
+def check_chain(path: Path, policy: dict) -> list[str]:
+    """账本装载＋链验——返回红单（空＝过）。"""
+    rows, problems = load_ledger(path, policy)
+    return problems + chain_problems(rows, policy)
+
+
+def append_event(draft: dict, path: Path, policy: dict) -> dict:
+    """追加一行租约账（字段闭集越型即拒；prev/hash 由本件补；只追加不改历史行）。"""
+    fields = body_fields(policy)
+    extra = sorted(set(draft) - set(fields))
+    missing = sorted(set(fields) - set(draft))
+    if extra or missing:
+        raise LeaseError(f"租约账行字段越闭集：多键 {extra}／缺键 {missing}（须 {fields}）")
+    if draft.get("event") not in policy["events"]["closed_set"]:
+        raise LeaseError(f"租约账事件越闭集 {policy['events']['closed_set']}：{draft.get('event')!r}")
+    path = Path(path)
+    rows, problems = load_ledger(path, policy)
+    if problems:
+        raise LeaseError("租约账本身坏了：" + "；".join(problems[:3]))
+    chain = chain_problems(rows, policy)
+    if chain:
+        raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
+    body = dict(draft)
+    body["prev"] = str(rows[-1]["hash"]) if rows else str(policy["ledger"]["genesis"])
+    body["hash"] = row_hash(body, body["prev"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(body, ensure_ascii=False, sort_keys=True) + "\n")
+    return body
+
+
+# ==========================================================================
+# 三、现势推导（单遍：事件对＋单遍配对，不设内存态）
+# ==========================================================================
+def ahead_fn(repo: Path, master_ref: str = "master"):
+    """返回一个漂移函数：给一张租约，算主分支比它的基线前进了几个提交。"""
+
+    def ahead(lease_row: dict) -> int:
+        base = str(lease_row.get("base_commit", ""))
+        if not base:
+            return 0
+        proc = subprocess.run(
+            ["git", "-C", str(repo), "rev-list", "--count", f"{base}..{master_ref}"],
+            capture_output=True, text=True)
+        if proc.returncode != 0:
+            return 0
+        try:
+            return int(proc.stdout.strip())
+        except ValueError:
+            return 0
+
+    return ahead
+
+
+def derive(rows: list[dict], policy: dict, ahead) -> list[dict]:
+    """单遍推导现势：事件对＋单遍配对。返回每张租约的现势读数。"""
+    states = policy["states"]
+    terminal = list(states.get("terminal_states", []))
+    theta = int(policy["params"]["drift_threshold_commits"])
+    leases: dict[str, dict] = {}
+    order: list[str] = []
+    for row in rows:
+        lid = str(row.get("lease_id", ""))
+        if not lid:
+            continue
+        L = leases.get(lid)
+        if L is None:
+            L = {"lease_id": lid, "branch": "", "base_commit": "", "worktree": "",
+                 "holder": "", "sealed_at": "", "run_id": "", "renewed": False,
+                 "last_event": "", "events": [], "drift": 0, "state": "",
+                 "terminal": False}
+            leases[lid] = L
+            order.append(lid)
+        ev = str(row.get("event", ""))
+        L["events"].append(ev)
+        if ev == "sealed":
+            L["branch"] = str(row.get("branch", ""))
+            L["base_commit"] = str(row.get("base_commit", ""))
+            L["worktree"] = str(row.get("worktree", ""))
+            L["holder"] = str(row.get("holder", ""))
+            L["sealed_at"] = str(row.get("sealed_at", ""))
+            L["run_id"] = str(row.get("run_id", ""))
+            L["renewed"] = False
+        elif ev == "renewed":
+            L["base_commit"] = str(row.get("base_commit", "")) or L["base_commit"]
+            L["renewed"] = True
+        L["last_event"] = ev
+    out: list[dict] = []
+    for lid in order:
+        L = leases[lid]
+        st = str(states["event_state"].get(L["last_event"], ""))
+        drift = 0
+        if st not in terminal:
+            drift = int(ahead(L) or 0)
+            if drift >= theta:
+                st = str(states["drift_state"])
+        L["drift"] = drift
+        L["state"] = st
+        L["terminal"] = st in terminal
+        out.append(L)
+    return out
+
+
+def check_exclusive(leases: list[dict], branch: str) -> str:
+    """LSE-01 排他：同 branch 至多一张未归还的租约——违则点名（空＝过）。"""
+    for L in leases:
+        if str(L.get("branch")) == branch and str(L.get("state")) != "returned":
+            return (f"分支 {branch} 上已有未归还的租约 {L.get('lease_id')}"
+                    f"（state={L.get('state')}）")
+    return ""
+
+
+def check_deposit(leases: list[dict], policy: dict) -> str:
+    """LSE-06 押金：在手租约数不许超上限——违则点名（空＝过）。"""
+    active_states = list(policy["params"]["deposit_active_states"])
+    limit = int(policy["params"]["deposit_max_active"])
+    held = [L for L in leases if str(L.get("state")) in active_states]
+    if len(held) >= limit:
+        return (f"在手租约 {len(held)} 张已达押金上限 {limit}"
+                f"（{'、'.join(str(L.get('lease_id')) for L in held[:6])}）")
+    return ""
+
+
+# ==========================================================================
+# 四、签约／续约
+# ==========================================================================
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _new_lease_id(branch: str, base_commit: str, ts: str) -> str:
+    return "ls-" + sha16(f"{branch}|{base_commit}|{ts}")
+
+
+def _git(repo: Path, *args: str) -> tuple[int, str]:
+    proc = subprocess.run(["git", "-C", str(repo), *args],
+                          capture_output=True, text=True)
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+
+def precheck(*, branch: str, policy: dict, repo: Path) -> list[dict]:
+    """建场前预检：排他（LSE-01）＋押金（LSE-06）——只判不写（不许落半行账）。"""
+    ledger = ledger_path(policy, repo)
+    rows, problems = load_ledger(ledger, policy)
+    if problems:
+        raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
+    chain = chain_problems(rows, policy)
+    if chain:
+        raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    leases = derive(rows, policy, ahead_fn(repo, master_ref))
+    excl = check_exclusive(leases, branch)
+    if excl:
+        raise LeaseError(f"排他（LSE-01）：{excl}——拒签")
+    dep = check_deposit(leases, policy)
+    if dep:
+        raise LeaseError(f"押金（LSE-06）：{dep}——拒签")
+    return leases
+
+
+def seal(*, branch: str, base_commit: str, holder: str, worktree: str, run_id: str,
+         policy: dict, repo: Path, note: str = "") -> dict:
+    """签一张租约（建场即签约）：排他闸（LSE-01）＋押金闸（LSE-06）过才落行。"""
+    if not branch or not base_commit:
+        raise LeaseError("签约缺分支或缺基线 commit——拒签")
+    leases = precheck(branch=branch, policy=policy, repo=repo)
+    ledger = ledger_path(policy, repo)
+    ts = _utc_now()
+    lease_id = _new_lease_id(branch, base_commit, ts)
+    draft = {"lease_id": lease_id, "event": str(policy["wiring"]["dispatch_event"]),
+             "ts": ts, "branch": branch, "base_commit": base_commit,
+             "worktree": worktree, "holder": holder, "sealed_at": ts,
+             "run_id": run_id,
+             "note": note or f"建场即签约（基线 {base_commit[:12]}）"}
+    return append_event(draft, ledger, policy)
+
+
+def renew(lease_id: str, *, policy: dict, repo: Path, note: str = "") -> dict:
+    """续约：校验分支真对齐主分支（真 git 操作在调用方 worktree），落 renewed 行。"""
+    ledger = ledger_path(policy, repo)
+    rows, problems = load_ledger(ledger, policy)
+    if problems:
+        raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
+    chain = chain_problems(rows, policy)
+    if chain:
+        raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    ahead = ahead_fn(repo, master_ref)
+    leases = {str(L["lease_id"]): L for L in derive(rows, policy, ahead)}
+    L = leases.get(str(lease_id))
+    if L is None:
+        raise LeaseError(f"租约 {lease_id} 不在场——无处可续")
+    if str(L["state"]) == "returned":
+        raise LeaseError(f"租约 {lease_id} 已归还——不许续约")
+    branch = str(L["branch"])
+    code, out = _git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
+    if code != 0:
+        raise LeaseError(f"租约 {lease_id} 的分支 {branch} 不在场——续约拒")
+    code, tip = _git(repo, "rev-parse", master_ref)
+    if code != 0:
+        raise LeaseError(f"主分支 {master_ref} 读不出来——续约拒")
+    master_tip = tip.strip()
+    code, _ = _git(repo, "merge-base", "--is-ancestor", master_tip, branch)
+    if code != 0:
+        raise LeaseError(f"租约 {lease_id}（分支 {branch}）还没对齐 {master_ref}——"
+                         f"真 rebase/merge 在调用方 worktree，工具只记账＋校验，续约拒")
+    ts = _utc_now()
+    draft = {"lease_id": str(lease_id), "event": "renewed", "ts": ts,
+             "branch": branch, "base_commit": master_tip,
+             "worktree": str(L["worktree"]), "holder": str(L["holder"]),
+             "sealed_at": str(L["sealed_at"]), "run_id": str(L["run_id"]),
+             "note": note or f"续约：基线对齐 {master_ref}（{master_tip[:12]}）"}
+    return append_event(draft, ledger, policy)
+
+
+def returned(lease_id: str, *, policy: dict, repo: Path, note: str = "",
+             run_id: str = "", branch: str = "", base_commit: str = "",
+             worktree: str = "", holder: str = "") -> dict:
+    """落一行归还行（收工即归还）——只由 taskbook collect 在合并成功后调。"""
+    ledger = ledger_path(policy, repo)
+    rows, problems = load_ledger(ledger, policy)
+    if problems:
+        raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
+    chain = chain_problems(rows, policy)
+    if chain:
+        raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    ahead = ahead_fn(repo, master_ref)
+    leases = {str(L["lease_id"]): L for L in derive(rows, policy, ahead)}
+    L = leases.get(str(lease_id))
+    if L is None:
+        raise LeaseError(f"租约 {lease_id} 不在场——归还无对象")
+    ts = _utc_now()
+    draft = {"lease_id": str(lease_id), "event": str(policy["wiring"]["collect_merged_event"]),
+             "ts": ts, "branch": branch or str(L["branch"]),
+             "base_commit": base_commit or str(L["base_commit"]),
+             "worktree": worktree or str(L["worktree"]),
+             "holder": holder or str(L["holder"]),
+             "sealed_at": str(L["sealed_at"]), "run_id": run_id or str(L["run_id"]),
+             "note": note or "收工即归还（close 五绿＋合并＋清场＋账行）"}
+    return append_event(draft, ledger, policy)
+
+
+# ==========================================================================
+# 五、扫场三态（只报不执；--fix 才动，且只走既有 git 通道）
+# ==========================================================================
+def _site_on_disk(lease_row: dict) -> bool:
+    path = str(lease_row.get("worktree", ""))
+    return bool(path) and Path(path).is_dir()
+
+
+def _branch_merged(repo: Path, branch: str, master_ref: str) -> bool:
+    """分支已合入主分支＝真合（或分支已不在盘＝没什么可合的）。"""
+    if not branch:
+        return False
+    code, _ = _git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
+    if code != 0:
+        return True                      # 分支已不在场：没有未合的东西
+    code, _ = _git(repo, "merge-base", "--is-ancestor", branch, master_ref)
+    return code == 0
+
+
+def classify(site_on_disk: bool, merged: bool, policy: dict) -> str:
+    """扫场三态判定（判据住政策件的处置闭集；序＝工地不在盘 → 盘在未合 → 已合未拆）。"""
+    disps = list(policy["sweep"]["dispositions"])
+    auto, human, clean = disps[0], disps[1], disps[2]
+    if not site_on_disk:
+        return auto
+    if not merged:
+        return human
+    return clean
+
+
+def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
+    """扫场巡检：出三态报告；--fix 时 auto_clean／clean 类走既有 git 通道，人判类永不动。"""
+    ledger = ledger_path(policy, repo)
+    rows, problems = load_ledger(ledger, policy)
+    if problems:
+        raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
+    chain = chain_problems(rows, policy)
+    if chain:
+        raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    ahead = ahead_fn(repo, master_ref)
+    leases = derive(rows, policy, ahead)
+    targets = list(policy["sweep"]["target_states"])
+    disps = list(policy["sweep"]["dispositions"])
+    auto, human, clean = disps[0], disps[1], disps[2]
+    report: list[dict] = []
+    actions: list[dict] = []
+    for L in leases:
+        if str(L["state"]) == "returned":
+            continue
+        site = _site_on_disk(L)
+        merged = _branch_merged(repo, str(L["branch"]), master_ref)
+        disp = classify(site, merged, policy)
+        item = {"lease_id": L["lease_id"], "branch": L["branch"], "state": L["state"],
+                "drift": L["drift"], "worktree": L["worktree"],
+                "site_on_disk": site, "merged": merged, "disposition": disp,
+                "actionable": str(L["state"]) in targets and disp in (auto, clean),
+                "actions": []}
+        report.append(item)
+    if not fix:
+        return {"leases": report, "actions": [], "fix": False,
+                "note": "只报不执：报告模式一件东西都不动、不写账"}
+    for item in report:
+        lid = item["lease_id"]
+        if not item["actionable"]:
+            if item["disposition"] == human:
+                item["actions"] = []          # 人判类：永不动
+            continue
+        did: list[str] = []
+        if item["disposition"] == auto:
+            code, out = _git(repo, "worktree", "prune")
+            if code == 0:
+                did.append("git-worktree-prune")
+            else:
+                item["actions"] = []
+                item["error"] = f"git worktree prune 红：{out[-200:]}"
+        elif item["disposition"] == clean:
+            wt = str(item["worktree"])
+            branch = str(item["branch"])
+            code, out = _git(repo, "worktree", "remove", wt)
+            if code != 0:
+                item["error"] = f"git worktree remove 红：{out[-200:]}"
+            else:
+                did.append("git-worktree-remove")
+                code, out = _git(repo, "branch", "-d", branch)
+                if code != 0:
+                    item["error"] = f"git branch -d 红：{out[-200:]}"
+                else:
+                    did.append("git-branch-delete")
+        item["actions"] = did
+        if not did:
+            continue
+        # 扫场只判到期（LSE-04）：归还行（returned）只由 taskbook collect 落——
+        #   归还的四条件里有 close 五绿，扫场不知道（不许替人认验收）。
+        ev = str(policy["sweep"]["expired_event"])
+        L = next((x for x in leases if x["lease_id"] == lid), None)
+        if L is None or L["state"] == ev:
+            continue
+        ts = _utc_now()
+        draft = {"lease_id": lid, "event": ev, "ts": ts,
+                 "branch": str(L["branch"]), "base_commit": str(L["base_commit"]),
+                 "worktree": str(L["worktree"]), "holder": str(L["holder"]),
+                 "sealed_at": str(L["sealed_at"]), "run_id": str(L["run_id"]),
+                 "note": f"扫场处置 {item['disposition']}：{'、'.join(did)}"}
+        append_event(draft, ledger, policy)
+        actions.append({"lease_id": lid, "disposition": item["disposition"],
+                        "actions": did, "event": ev})
+    return {"leases": report, "actions": actions, "fix": True,
+            "note": "只走既有 git 通道；人判类零动作"}
+
+
+# ==========================================================================
+# 六、命令面
+# ==========================================================================
+def cmd_status(policy: dict, repo: Path) -> int:
+    ledger = ledger_path(policy, repo)
+    rows, problems = load_ledger(ledger, policy)
+    chain = chain_problems(rows, policy)
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    leases = derive(rows, policy, ahead_fn(repo, master_ref))
+    print(f"  租约 {len(leases)} 张｜账 {len(rows)} 行｜账路 {ledger}")
+    print(f"  {'租约':<16} {'态':<9} {'漂移':>4}  {'分支':<24} 持有者")
+    for L in leases:
+        print(f"  {L['lease_id']:<16} {L['state']:<9} {L['drift']:>4}  "
+              f"{L['branch']:<24} {L['holder']}")
+    red = problems + chain
+    for p in red:
+        print(f"  [RED] {p}")
+    if red:
+        return emit("reject", {"leases": leases, "rows": len(rows), "problems": red}, 1)
+    return emit("ok", {"leases": leases, "rows": len(rows)}, 0)
+
+
+def cmd_renew(policy: dict, repo: Path, argv: list[str]) -> int:
+    if len(argv) != 1 or not argv[0].strip():
+        return emit("usage", "lease renew <lease_id>", 2)
+    try:
+        row = renew(argv[0], policy=policy, repo=repo)
+    except LeaseError as exc:
+        print(f"  [RED] {exc}")
+        return emit("reject", str(exc), 1)
+    print(f"  已续约 {row['lease_id']}：基线对齐 {row['base_commit'][:12]}")
+    return emit("ok", row, 0)
+
+
+def cmd_sweep(policy: dict, repo: Path, argv: list[str]) -> int:
+    fix = False
+    for a in argv:
+        if a == "--fix":
+            fix = True
+        else:
+            return emit("usage", "lease sweep [--fix]", 2)
+    try:
+        res = sweep(policy=policy, repo=repo, fix=fix)
+    except LeaseError as exc:
+        print(f"  [RED] {exc}")
+        return emit("reject", str(exc), 1)
+    print(f"  扫场：{len(res['leases'])} 张在手租约（{'--fix：走既有 git 通道' if fix else '只报不执'}）")
+    for L in res["leases"]:
+        mark = "!" if L["actionable"] else " "
+        print(f"  {mark} {L['lease_id']:<16} {L['state']:<9} 漂移{L['drift']:>4}  "
+              f"处置={L['disposition']:<12} 工地={'在' if L['site_on_disk'] else '不在'}"
+              f"  合={'是' if L['merged'] else '否'}")
+        if L.get("error"):
+            print(f"      [RED] {L['error']}")
+    if res["actions"]:
+        for a in res["actions"]:
+            print(f"  [ACT] {a['lease_id']}：{'、'.join(a['actions'])}（落 {a['event']} 行）")
+    else:
+        print(f"  {res['note']}")
+    return emit("ok", res, 0)
+
+
+def selftest() -> int:
+    """负例自证（闸可杀）：坏料必被抓住——不自己证明自己。"""
+    out: list[tuple[str, bool, str]] = []
+
+    def rec(name: str, ok: bool, detail: str = "") -> None:
+        out.append((name, bool(ok), str(detail)))
+
+    policy = load_policy(POLICY)
+    states = policy["states"]
+    # 夹具一：两张同分支租约（一张已归还）→ 排他放行；都不归还 → 排他点名
+    leases = [{"lease_id": "ls-a", "branch": "law/x", "state": "returned"},
+              {"lease_id": "ls-b", "branch": "law/x", "state": "stale"}]
+    rec("闸可杀·同分支已有未归还租约即点名（LSE-01）",
+        "ls-b" in check_exclusive(leases, "law/x"), check_exclusive(leases, "law/x"))
+    rec("对照·同分支只有已归还租约即放行（LSE-01 不误伤）",
+        check_exclusive([{"lease_id": "ls-a", "branch": "law/x", "state": "returned"}],
+                        "law/x") == "", "已归还的租约不占分支")
+
+    # 夹具二：在手租约数达上限 → 押金点名
+    limit = int(policy["params"]["deposit_max_active"])
+    held = [{"lease_id": f"ls-{i}", "branch": f"law/{i}", "state": "active"}
+            for i in range(limit)]
+    rec("闸可杀·在手租约达上限即点名（LSE-06）",
+        str(limit) in check_deposit(held, policy), check_deposit(held, policy))
+    rec("对照·在手租约未达上限即放行（LSE-06 不误伤）",
+        check_deposit(held[:max(0, limit - 1)], policy) == "", "未超限不点��")
+
+    # 夹具三：漂移达阈值 → 推导滞涨；续约后回到 active
+    rows = [{"lease_id": "ls-c", "event": "sealed", "base_commit": "b0",
+             "branch": "law/c", "worktree": "", "holder": "g", "sealed_at": "t",
+             "run_id": "r", "note": "", "ts": "t"}]
+    drift_state = str(states["drift_state"])
+    st = derive(rows, policy, lambda L: int(policy["params"]["drift_threshold_commits"]))
+    rec("闸可杀·漂移达阈值即判滞涨（LSE-03）",
+        st and st[0]["state"] == drift_state, str(st))
+    st = derive(rows, policy, lambda L: 0)
+    rec("对照·未漂移不判滞涨（LSE-03 不误伤）",
+        st and st[0]["state"] != drift_state, str(st))
+
+    # 夹具四：篡改账行 → 链验红
+    body = dict(rows[0])
+    body["prev"] = str(policy["ledger"]["genesis"])
+    body["hash"] = row_hash(body, body["prev"])
+    rec("对照·新账链验即过",
+        not chain_problems([body], policy), str(chain_problems([body], policy)))
+    tampered = dict(body)
+    tampered["base_commit"] = "0" * 40
+    rec("闸可杀·篡改中间行即链验红（账本防改）",
+        any("hash" in p for p in chain_problems([tampered], policy)),
+        str(chain_problems([tampered], policy)))
+
+    # 夹具五：政策件缺段／越闭集 → 拒载
+    try:
+        load_policy(Path("/nonexistent/lease-policy.toml"))
+        rec("闸可杀·政策件缺件即拒载", False, "缺件竟装载过了")
+    except LeaseError as exc:
+        rec("闸可杀·政策件缺件即拒载", "缺件" in str(exc), str(exc))
+
+    red = [n for n, ok, _ in out if not ok]
+    for name, ok, detail in out:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f"   ← {detail}" if not ok else ""))
+    if red:
+        return emit("reject", {"negative_fixtures": [{"name": n, "ok": ok, "detail": d}
+                                                    for n, ok, d in out], "red": red}, 1)
+    return emit("ok", {"negative_fixtures": [{"name": n, "ok": ok} for n, ok, _ in out]}, 0)
+
+
+def main(argv: list[str]) -> int:
+    args = list(argv)
+    try:
+        policy = load_policy(POLICY)
+    except LeaseError as exc:
+        print(f"  [RED] {exc}")
+        return emit("reject", str(exc), 2)
+    if not args:
+        print(__doc__.splitlines()[0])
+        print("用法：python3 py/lease.py <status|renew|sweep|--selftest> [参数…]")
+        return emit("usage", "无参即用法", 2)
+    if args[0] == "--selftest":
+        return selftest()
+    if args[0] == "status":
+        if len(args) > 1:
+            return emit("usage", "lease status", 2)
+        return cmd_status(policy, ROOT)
+    if args[0] == "renew":
+        return cmd_renew(policy, ROOT, args[1:])
+    if args[0] == "sweep":
+        return cmd_sweep(policy, ROOT, args[1:])
+    return emit("usage", f"不认得子命令 {args[0]!r}", 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

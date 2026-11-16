@@ -1,0 +1,72 @@
+# 见证夹具：LSE-03（漂移即滞涨）
+# 判据：core/mathematical-model/lease.toml LSE-03——主分支比基线前进过阈值就滞涨；
+# 阈值 θ 是自由变量（住政策件），此处按值代入。
+
+[[case]]
+id = "C-LSE-03-a"
+fact = "LSE-03"
+expected = true
+note = "前进正好到阈值，态是滞涨：合式。"
+[case.assign]
+l = "l1"
+"lease.master" = "lease.master"
+"θ" = "10"
+"lease.stale" = "lease.stale"
+[[case.fn]]
+name = "base"
+args = ["l1"]
+value = "b1"
+[[case.fn]]
+name = "ahead"
+args = ["lease.master", "b1"]
+value = 10
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.stale"
+
+[[case]]
+id = "C-LSE-03-b"
+fact = "LSE-03"
+expected = false
+note = "负例：前进过了阈值，态却不是滞涨——漂移没被认出来。"
+[case.assign]
+l = "l1"
+"lease.master" = "lease.master"
+"θ" = "10"
+"lease.stale" = "lease.stale"
+[[case.fn]]
+name = "base"
+args = ["l1"]
+value = "b1"
+[[case.fn]]
+name = "ahead"
+args = ["lease.master", "b1"]
+value = 12
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.active"
+
+[[case]]
+id = "C-LSE-03-c"
+fact = "LSE-03"
+expected = true
+note = "对照：没漂过阈值（空真）——不误判滞涨。"
+[case.assign]
+l = "l1"
+"lease.master" = "lease.master"
+"θ" = "10"
+"lease.stale" = "lease.stale"
+[[case.fn]]
+name = "base"
+args = ["l1"]
+value = "b1"
+[[case.fn]]
+name = "ahead"
+args = ["lease.master", "b1"]
+value = 3
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.active"

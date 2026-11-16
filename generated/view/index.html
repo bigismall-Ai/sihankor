@@ -1,4 +1,4 @@
-<!-- source: identities@524db4b2a397a3fb template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@e916a40b61d0fefc template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@524db4b2a397a3fb template@vt:2e6b8a047864b9cf · 公式 173 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@e916a40b61d0fefc template@vt:2e6b8a047864b9cf · 公式 179 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>173</div><div class=k>公式</div></div>
+<div class=card><div class='n '>179</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>173</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>179</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -406,6 +406,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-180'><td><code>M-180</code></td><td>被逐出的小节必须带上闭集内的标类；无名逐出或标类越界都不许装成上下文。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-23"><code>CTX-23</code></a></td><td class=muted>出处：冷热面一期批（law/ctx-cold-hot，案源圆桌终稿 VERDICT-r2；R2 修正：闭集与实际发射值零重合是原稿死穴）；why 闭集住 core/law/context-kinds.toml [dropped_why]（现役四值＋cold-evidence＋cold-summary-over-share）；执法面在 py/context_assembler.py（越闭集即拒装）；见证 py/witness/CTX-23.toml。</td></tr>
 <tr id='m-M-181'><td><code>M-181</code></td><td>只有被证伪的调用才许逐出；挤不下本身不构成逐出的理由。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-23-full"><code>CTX-23-full</code></a></td><td class=muted>出处：冷热面一期批（law/ctx-cold-hot）；**pure_law·候 A 批挂钟登记**——本批只落法源声明位，运行时执法面与挂钟登记册归 A 批（本批不造那两件）；见证 py/witness/CTX-23.toml（见证语义内容，不代替执法面）。</td></tr>
 <tr id='m-M-182'><td><code>M-182</code></td><td>本会话已试过且已死的调用要按节律回读一次，好让干活方不再走死路。</td><td>上下文、摘要、轮次</td><td class=ok>derived</td><td><a href="#f-CTX-24"><code>CTX-24</code></a></td><td class=muted>出处：冷热面一期批（law/ctx-cold-hot）；节律 N 与条目上限住 core/law/context-kinds.toml [cold_face]（uniform-v0，basis=untested）；冷面账＝会话账派生投影，折叠器 runtime/sihruntime/coldface.py（纯函数，重放逐字节同）；见证 py/witness/CTX-24.toml。</td></tr>
+<tr id='m-M-183'><td><code>M-183</code></td><td>同一分支上，同时只能留一张没还的租约。</td><td>租约、分支、归还</td><td class=ok>derived</td><td><a href="#f-LSE-01"><code>LSE-01</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝同支互斥（工地占用排他）；执法面＝py/lease.py 的 seal 闸（排他违即拒签并点名既有租约）；见证 py/witness/LSE-01.toml。</td></tr>
+<tr id='m-M-184'><td><code>M-184</code></td><td>签约那一刻，租约把基线提交、持有者和签约时间一并钉死。</td><td>租约、基线、持有者</td><td class=ok>derived</td><td><a href="#f-LSE-02"><code>LSE-02</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝基线钉死（钉 commit 不只钉分支名）；执法面＝py/lease.py 的 seal 行（基线逐字等于 worktree 的 HEAD）；见证 py/witness/LSE-02.toml。</td></tr>
+<tr id='m-M-185'><td><code>M-185</code></td><td>基线被主分支甩远过阈值，这张租约就滞涨。</td><td>租约、基线、滞涨</td><td class=ok>derived</td><td><a href="#f-LSE-03"><code>LSE-03</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝漂移即滞涨（阈值住政策件）；执法面＝py/lease.py 的 derive（主分支前进提交数 ≥ 阈值即判滞涨）；见证 py/witness/LSE-03.toml。</td></tr>
+<tr id='m-M-186'><td><code>M-186</code></td><td>滞涨的租约没续约就到期，到期只有三种处置。</td><td>租约、滞涨、续约、处置</td><td class=ok>derived</td><td><a href="#f-LSE-04"><code>LSE-04</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝到期三态与前人血泪修正（只报不执、人判类永不动）；执法面＝py/lease.py 的 sweep（处置闭集现读政策件）；见证 py/witness/LSE-04.toml。</td></tr>
+<tr id='m-M-187'><td><code>M-187</code></td><td>验收、合并、清场、账行四样齐了，这张租约才算归还。</td><td>验收、租约、归还</td><td class=ok>derived</td><td><a href="#f-LSE-05"><code>LSE-05</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝归还完整（执法面＝taskbook collect 的机械合并收尾，冲突三态处置在 collect 已有，本条引用不重立）；见证 py/witness/LSE-05.toml。</td></tr>
+<tr id='m-M-188'><td><code>M-188</code></td><td>同时在手的租约数不许超过押金上限。</td><td>租约、押金</td><td class=ok>derived</td><td><a href="#f-LSE-06"><code>LSE-06</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝押金上限（上限住政策件，册内零数值；不等式「押金下限 ≥ 最大可能罚额」作注记，罚则本批不实现、立式候批）；执法面＝py/lease.py 的 seal 闸；见证 py/witness/LSE-06.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
