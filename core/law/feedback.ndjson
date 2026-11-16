@@ -1,3 +1,5 @@
 {"ev": 1, "fb_id": "FB-001", "hash": "10a22a634f90c951", "kind": "registered", "prev": "0000000000000000", "ts": "2026-11-16T04:15:12Z"}
 {"ev": 2, "fb_id": "FB-001", "hash": "a4115cfa8a870ead", "kind": "parked", "note": "候裁：本批自举件（borrow_only 归因口径）", "prev": "10a22a634f90c951", "ts": "2026-11-16T04:15:19Z"}
 {"ev": 3, "fb_id": "FB-001", "hash": "a92cdc614ab1fdd9", "kind": "promoted", "prev": "a4115cfa8a870ead", "ruling": "feedback-fb-001.md", "ts": "2026-11-16T04:15:19Z"}
+{"batch": "2e127b8", "ev": 4, "fb_id": "FB-001", "hash": "9e65b3927b2cc4a1", "kind": "executed", "prev": "a92cdc614ab1fdd9", "ruling": "feedback-fb-001.md", "ts": "2026-11-16T05:09:12Z"}
+{"ev": 5, "fb_id": "FB-001", "hash": "9c297375d655ba13", "kind": "recheck", "note": "执法面红（implicit：隐式承载（borrow-only）——永不转绿，只进升级队列）", "prev": "9e65b3927b2cc4a1", "ts": "2026-11-16T05:09:18Z", "verdict": "red"}
