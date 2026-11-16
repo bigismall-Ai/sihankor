@@ -33,7 +33,9 @@ from sihruntime import domainpacks, search_backends, webindex  # noqa: E402
 from sihruntime.canon import sha16  # noqa: E402
 from sihruntime.devices import PLATES, websearch  # noqa: E402
 
-REAL_ROOT = Path("/Users/moc/workspaces/SiAgent/experiments/domainpacks")
+# 外部真实数据件根（siinfer 部署批 2026-11-16）：默认 Mac 工作区位，SIH_REAL_ROOT 可指到别处（服务器考场）；缺席＝相关考题如实跳过（环境缺席，不冒充绿）。
+REAL_ROOT = Path(os.environ.get("SIH_REAL_ROOT",
+                                "/Users/moc/workspaces/SiAgent/experiments/domainpacks"))
 
 TASK_TOML = """
 id = "{id}"
@@ -196,6 +198,8 @@ class _Env(unittest.TestCase):
 
 class LoadTests(_Env):
     def test_leaf_and_bundle_load_from_real_packs(self):
+        if not REAL_ROOT.is_dir():
+            self.skipTest("外部真实数据件不在场（SIH_REAL_ROOT 未指）——环境缺席如实跳过")
         self.assertTrue(REAL_ROOT.is_dir())
         leaf = domainpacks.load_pack("coding/py", REAL_ROOT)
         self.assertIsInstance(leaf, domainpacks.Leaf)

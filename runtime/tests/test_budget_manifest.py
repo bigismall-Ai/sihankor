@@ -83,7 +83,7 @@ PRE_MIGRATION_SCENES = {
 }
 
 #: ① 基线：改动前用本件自己的场景抓的账本哈希（迁移后必须一模一样）。
-BASELINE_DIGEST = "772005daef4196813d1155a9b53b35ca90ba1e6c9c7a9f8bec269891c4150cc5"  # 重钉 2026-11-15：原值 c6f03bbf…（预算批冻结），冷热面一期 CTX-24 turn 二元改账目事件形后于合并树重钉（主编排代录）；实付制批（law/budget-actuals，2026-11-15）随批复核**未动**——基线会话估算合计 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死也无预警标记，账面逐字节同（施工方 G 席实测）
+BASELINE_DIGEST = "078067c1794f04848cdcbad4c9f9fdb5b647eb508218b00aa655a571af29dce4"  # 重钉 2026-11-16（siinfer 部署批）：原值 772005da…（2026-11-15 重钉）把 macOS /var→/private/var 符号链接布局烤进了摘要（_normalize 只剥未解析形，session.opened source 留 /private<TMP> 前缀）；normalize 升级为双形剥离后双侧同摘要（Mac 3.14.4／Linux 3.14.10 探针逐事件 diff 实证），本值＝平台无关；基线会话估算合计 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死也无预警标记，账面逐字节同
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
@@ -199,13 +199,21 @@ def _manifest_text(agents: dict[str, dict[str, int]],
 
 
 def _normalize(events: list[dict], tmp: Path) -> list[dict]:
-    """账本规范化：只剥代码版本钉（`runtime_commit`）与临时目录路径。"""
+    """账本规范化：只剥代码版本钉（`runtime_commit`）与临时目录路径。
+
+    临时目录剥**两种形**：`str(tmp)` 与其 resolve()——macOS 的 /var 是 /private/var
+    符号链接，引擎存 source 时已 resolve，只剥未解析形会在 Mac 留下 `/private<TMP>`
+    前缀（Linux 无此链接剥得干净）——基线摘要把文件系布局烤进去＝跨平台必红
+    （siinfer 部署批 2026-11-16 实证，双侧探针逐事件 diff 定位到 session.opened
+    `source` 键）。"""
     out = []
+    forms = {str(tmp), str(Path(tmp).resolve())}
     for ev in events:
         payload = {k: v for k, v in ev["payload"].items()
                    if k != "runtime_commit"}
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        text = text.replace(str(tmp), "<TMP>")
+        for form in sorted(forms, key=len, reverse=True):
+            text = text.replace(form, "<TMP>")
         out.append({"type": ev["type"], "payload": json.loads(text)})
     return out
 

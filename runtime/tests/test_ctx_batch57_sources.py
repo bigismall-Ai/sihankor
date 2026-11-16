@@ -29,7 +29,9 @@ sys.path.insert(0, str(RUNTIME))
 from sihruntime import domainpacks, search_backends, webindex  # noqa: E402
 from sihruntime.devices import websearch  # noqa: E402
 
-REAL_ROOT = Path("/Users/moc/workspaces/SiAgent/experiments/domainpacks")
+# 外部真实数据件根（siinfer 部署批 2026-11-16）：默认 Mac 工作区位，SIH_REAL_ROOT 可指到别处（服务器考场）；缺席＝相关考题如实跳过（环境缺席，不冒充绿）。
+REAL_ROOT = Path(os.environ.get("SIH_REAL_ROOT",
+                                "/Users/moc/workspaces/SiAgent/experiments/domainpacks"))
 
 TASK_TOML = """
 id = "{id}"
@@ -423,6 +425,8 @@ class BundleSearchTests(_Env):
 # ---------------------------------------------------------------------------
 class RealDataTests(unittest.TestCase):
     def test_real_legal_shared_source_and_filters(self):
+        if not REAL_ROOT.is_dir():
+            self.skipTest("外部真实数据件不在场（SIH_REAL_ROOT 未指）——环境缺席如实跳过")
         bundle = domainpacks.load_pack("legal", REAL_ROOT)
         by_name = {leaf.name: leaf for leaf in bundle.leaves}
         interp = by_name["cn-interp"].uses[0]
@@ -444,6 +448,8 @@ class RealDataTests(unittest.TestCase):
             "https://www.court.gov.cn/fabu/xiangqing/436481.html"))
 
     def test_real_coding_sources_complete(self):
+        if not REAL_ROOT.is_dir():
+            self.skipTest("外部真实数据件不在场（SIH_REAL_ROOT 未指）——环境缺席如实跳过")
         leaf = domainpacks.load_pack("coding/py", REAL_ROOT)
         self.assertEqual([use.source for use in leaf.uses],
                          ["local-repo", "python-docs", "pytest-docs",
