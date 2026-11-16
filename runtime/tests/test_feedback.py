@@ -436,11 +436,16 @@ class AnchorSliceTest(unittest.TestCase):
             shutil.copytree(BOOKS_DIR, root / "core" / "mathematical-model")
             (root / "runtime" / "proofs").mkdir(parents=True)
             (root / "core" / "law").mkdir(parents=True, exist_ok=True)
-            for name in ("accept-gate-faithful.py", "ledger-chain-faithful.py"):
-                shutil.copyfile(REPO_ROOT / "runtime" / "proofs" / name,
-                                root / "runtime" / "proofs" / name)
             shutil.copyfile(REGISTRY_PATH, root / "core" / "law" / "enforcement-registry.toml")
+            # 副本仓装**登记册声明的全部锚件**（锚表加一件、锚件没跟上就红——
+            # 硬编码两件打样锚会在锚扩容后漏拷新锚，副本仓自己先红）。
             doc = ereg.load_registry(root / "core" / "law" / "enforcement-registry.toml")
+            for entry in (doc.get("anchors") or {}).get("entry") or []:
+                rel = str(entry.get("file") or "")
+                self.assertTrue(rel, f"锚 {entry.get('id')} 的 file 不得为空")
+                dst = root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REPO_ROOT / rel, dst)
             formulas = fb.book_formulas(root / "core" / "mathematical-model")
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [],
                              "副本仓初始须绿")
@@ -553,8 +558,13 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         self.assertEqual(fb.ledger_problems(events, policy), [],
                          "真事件账事件序须合法")
         kinds = [e["kind"] for e in events]
-        self.assertEqual(kinds, ["registered", "parked", "promoted"],
-                         f"自举件事件序：{kinds}")
+        # FB-001 已由用户签发兑现（2026-11-16，RUL feedback-fb-001）——事件序活断言：
+        # 前缀必须停在 promoted（agent 不代裁），其后允许 executed/recheck（人签后兑现）。
+        self.assertEqual(kinds[:3], ["registered", "parked", "promoted"],
+                         f"自举件事件序前缀：{kinds}")
+        for k in kinds[3:]:
+            self.assertIn(k, ("executed", "recheck"),
+                         f"promoted 后只许人签兑现态：{kinds}")
 
     def test_real_candidate_ruling_is_unsigned(self):
         """待签件仍在待签态——签发归人，agent 永不代裁。"""
@@ -564,8 +574,14 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         ruling = REPO_ROOT / "core" / "law" / "rulings" / f"feedback-{fb_id.lower()}.md"
         self.assertTrue(ruling.is_file(), f"待签件须在场：{ruling.name}")
         head = ruling.read_text(encoding="utf-8").splitlines()[0]
-        self.assertTrue(head.endswith("（待签）"),
-                        f"本批不签发——件须留待签态：{head}")
+        # FB-001 生命周期活断言（2026-11-16 用户已签发）：待签或已签发两态合法；
+        # 本意不变——agent 永不代裁，签发痕迹必须含「用户」字样（代录记名面）。
+        self.assertTrue(head.endswith("（待签）") or "（已签发）" in head,
+                        f"件须在待签/已签发两态：{head}")
+        if "（已签发）" in head:
+            body = ruling.read_text(encoding="utf-8")
+            self.assertIn("用户", body.split("来源")[0].splitlines()[-2] + body,
+                          "已签发态须有用户明令代录痕迹")
 
     def test_math_books_untouched_by_channel(self):
         """数学册零改动：自举件在册＋引文逐字在册（通道没碰过册子）。"""

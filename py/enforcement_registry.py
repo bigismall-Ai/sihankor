@@ -151,6 +151,25 @@ def anchor_slice_problems(doc: dict, root: Path = ROOT,
                 problems.append(f"锚 {aid}：covers 行缺引文（{fid}）")
             elif quote not in hay:
                 problems.append(f"锚 {aid}：引文不在锚行窗口（{f}:{ln}）——法源改行、锚未随")
+    # 锚表漏登即红：盘上忠实性锚件须全部登记（判据住登记册 [anchors] 段的
+    # scan_dir／scan_glob——代码只求值，不私设扫描面）。
+    scan_dir = str(sec.get("scan_dir") or "").strip()
+    scan_glob = str(sec.get("scan_glob") or "").strip()
+    if scan_dir and scan_glob:
+        sdir = root / scan_dir
+        if not sdir.is_dir():
+            problems.append(f"锚表扫描面不在场：{scan_dir}")
+        else:
+            registered = {str(a.get("file") or "").replace("\\", "/")
+                          for a in anchors.values()}
+            for p in sorted(sdir.glob(scan_glob)):
+                if not p.is_file():
+                    continue
+                rel = p.relative_to(root).as_posix()
+                if rel not in registered:
+                    problems.append(
+                        f"锚 {p.stem}：锚件在场但锚表未登记（漏登即红）——"
+                        f"{rel}")
     return problems
 
 

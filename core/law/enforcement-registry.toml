@@ -77,7 +77,9 @@ note = "登记行 status=broken＝断链：点名候办批（触发条件＝行�
 # ==========================================================================
 [anchors]
 line_window = 1
-note = "line_window＝引文允许落在锚行之后 N 行内（照 carrcheck 通道 B 同款窗口）。"
+scan_dir = "runtime/proofs"
+scan_glob = "*-faithful.py"
+note = "line_window＝引文允许落在锚行之后 N 行内（照 carrcheck 通道 B 同款窗口）。scan_dir／scan_glob＝盘上忠实性锚件的扫描面：锚件在场而锚表未登者即红（漏登即红——代码只求值，扫描面住本件）。"
 
 [[anchors.entry]]
 id = "accept-gate"
@@ -90,6 +92,30 @@ id = "ledger-chain"
 file = "runtime/proofs/ledger-chain-faithful.py"
 covers = ["AGT-16"]
 note = "法-码忠实性锚（打样件二）：账本链 ledger-chain——见证 AGT-16「纪元分表」的账本侧（不可合并面）。"
+
+[[anchors.entry]]
+id = "budget-gate"
+file = "runtime/proofs/budget-gate-faithful.py"
+covers = ["AGT-06"]
+note = "法-码忠实性锚（扩展批·三）：预算判死闸 budget-gate——见证 AGT-06「预算不可越」：判死只吃账面实付两型，估算只预警不判死，预算 0＝不设。"
+
+[[anchors.entry]]
+id = "workorder-seal"
+file = "runtime/proofs/workorder-seal-faithful.py"
+covers = ["AGT-18"]
+note = "法-码忠实性锚（扩展批·四）：封口冻结 workorder-seal——见证 AGT-18「封口即冻结」：跑批期重算对不上必作废/拒。"
+
+[[anchors.entry]]
+id = "workorder-open"
+file = "runtime/proofs/workorder-open-faithful.py"
+covers = ["AGT-17"]
+note = "法-码忠实性锚（扩展批·五）：开仓校验 workorder-open——见证 AGT-17「工单闭集」：字段/provenance/κ/pure 闭集外一律拒。"
+
+[[anchors.entry]]
+id = "chain-verify-family"
+file = "runtime/proofs/chain-verify-family-faithful.py"
+covers = ["AGT-16"]
+note = "法-码忠实性锚（扩展批·六）：链验族 chain-verify-family——见证 AGT-16 的链验面：五本（runtime ledger／exec_audit／tide_poc／ironbird gateway／rust ledger）同答红；不可合并面由姊妹锚 ledger-chain 见证，两锚辖域互补。"
 
 [[entry]]
 fact_id = "AGT-01"
