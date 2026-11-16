@@ -1509,16 +1509,21 @@ def selftest() -> list[tuple[str, bool, str]]:
             rec("负例·已登记文件 inode 变且内容变即拒装（CTX-16）",
                 "内容摘要" in str(e) and "换过文件" in str(e), str(e))
         # 同一 inode 换名字出现（改名／另一硬链名）也拒
-        (art / "ren.txt").write_text("rename-me\n", encoding="utf-8")
+        # （本案用独立库根：换名负例只依赖本案自己的登记——登记→改名→再现即拒。
+        #   与上一案共库时，ext4 会把 swap v1 刚释放的 inode 号立刻复用给 ren.txt，
+        #   撞上一案登记（APFS 不复用故 Mac 绿、服务器红）——独立库根双向移植。）
+        ren_art = td / "art-ren"
+        ren_art.mkdir(parents=True)
+        (ren_art / "ren.txt").write_text("rename-me\n", encoding="utf-8")
         _asm(_fixture_plan(extra=[{"id": "ren0", "kind": "snippet", "tokens": 80,
                                    "match": "hit", "ref": "artifact:ren.txt",
-                                   "source": "ren.txt", "version": "v1"}]), good, art)
-        (art / "ren.txt").rename(art / "ren2.txt")
+                                   "source": "ren.txt", "version": "v1"}]), good, ren_art)
+        (ren_art / "ren.txt").rename(ren_art / "ren2.txt")
         plan = _fixture_plan(extra=[{"id": "ren1", "kind": "snippet", "tokens": 80,
                                      "match": "hit", "ref": "artifact:ren2.txt",
                                      "source": "ren2.txt", "version": "v1"}])
         try:
-            _asm(plan, good, art)
+            _asm(plan, good, ren_art)
             rec("负例·已登记 inode 换名出现即拒装", False, "没抓住")
         except AssembleError as e:
             rec("负例·已登记 inode 换名出现即拒装（CTX-16）", "已登记" in str(e), str(e))
