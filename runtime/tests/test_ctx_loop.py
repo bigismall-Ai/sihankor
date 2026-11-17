@@ -200,3 +200,24 @@ class CtxLoopTest(unittest.TestCase):
         gw = gwmod.Gateway(ledger, art, agents, work, require_approval=False)
         gw.ctx_first = ctx_first
         return gw
+
+
+    def test_ctx_first_profile_shares_sum_within_budget(self):
+        """回归钉（考场移植批随修 2026-11-17）：ctx-first 模式 × long_horizon_bugfix
+        profile＝share 总和不得越界。swe-lite 全量实证：ctx-loop 批改 skill 基础值
+        .10→.09（腾给 route-pointer）后，ctx-profiles 的覆盖值 .02 未随基础值重算
+        ——合计 1.01 越界，CTX-02 拒装全会话秒死。修复＝覆盖值随基础值重算 .01。
+        """
+        import tomllib
+        repo = Path(__file__).resolve().parents[2]
+        kinds = tomllib.loads((repo / "core/law/context-kinds.toml").read_text(encoding="utf-8"))
+        prof = tomllib.loads((repo / "runtime/agents/ctx-profiles.toml").read_text(encoding="utf-8"))
+        base = {k: float(v.get("budget_share", 0)) for k, v in (kinds.get("kinds") or {}).items()}
+        ov = (prof["profile"]["long_horizon_bugfix"].get("shares") or {})
+        total = 0.0
+        for k, v in base.items():
+            total += float(ov.get(k, v))
+        for k, v in ov.items():
+            if k not in base:
+                total += float(v)
+        self.assertLessEqual(round(total, 6), 1.0, f"份额合成合计 {total} 越界（数据件腾挪未对齐）")
