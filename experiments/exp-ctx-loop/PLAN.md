@@ -65,10 +65,10 @@
 | 件 | 事项 | 状态 | 落点/证据 |
 |---|---|---|---|
 | 0 | 对表 master／落 PLAN | **done** | 基线 `40fe5f7`＝master；本件 |
-| 1 | 投影器 projection.py | todo | — |
+| 1 | 投影器 projection.py | **done** | `runtime/sihruntime/projection.py`（新件）；同账两路重算 `version` 同 |
 | 2 | ctx-first 装配模式 | todo | — |
-| 3 | 冷面第四源＋路标指针 kind | todo | — |
-| 4 | 载荷扩格（政策件先于代码） | todo | — |
+| 3 | 冷面第四源＋路标指针 kind | **doing**（政策件行已落，代码面待接） | `core/law/context-kinds.toml`（route-pointer 第 18 种＋`[cold_face].source_events`） |
+| 4 | 载荷扩格（政策件先于代码） | **doing**（政策件 schema 已落，引擎面待接） | `core/law/workorder-policy.toml`（`[events.judged_payload]` 八格闭集） |
 | 5 | 验收命令只读防线 | todo | — |
 | T | 六考题 runtime/tests/test_ctx_loop.py | todo | — |
 | A | 验收（unittest＋py/gates.py 两趟） | todo | — |
