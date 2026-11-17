@@ -59,6 +59,13 @@ def load_policy(path: Path | None = None) -> dict:
         verdict_values = [str(x) for x in doc["events"]["verdict_values"]]
     except (KeyError, TypeError) as exc:
         raise WorkorderError(f"工单政策件缺闭集段（fail-closed）：{exc}") from exc
+    # ctx-first 实验批（experimental/ctx-loop）：判卷载荷闭集（八格）现读——
+    # 越闭集拒载（fail-closed），代码零私设字段名。
+    jp = (doc.get("events") or {}).get("judged_payload") or {}
+    judged_payload = {
+        "fields": [str(x) for x in (jp.get("fields") or [])],
+        "required": [str(x) for x in (jp.get("required") or [])],
+    }
     # R-07（fv 一期 2026-11-15）可选字段闭集：缺段＝无可选格（旧政策件照载）；
     # 声明了就整段合口径（表＋每格名→类型）。
     optional: dict[str, str] = {}
@@ -73,7 +80,8 @@ def load_policy(path: Path | None = None) -> dict:
             optional[str(name)] = str(types.get(str(name), ""))
     return {"envelope_fields": envelope_fields, "accept_cmd_fields": accept_cmd_fields,
             "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values,
-            "envelope_fields_optional": optional}
+            "envelope_fields_optional": optional,
+            "judged_payload": judged_payload}
 
 
 def event_kinds(policy: dict) -> dict[str, str]:
@@ -88,6 +96,32 @@ def event_kinds(policy: dict) -> dict[str, str]:
             raise WorkorderError(
                 f"工单政策件事件词表缺 .{role} 型（kinds={policy['kinds']}）")
     return out
+
+
+def judged_payload_closed(policy: dict) -> tuple[list[str], list[str]]:
+    """判卷载荷闭集与必备集（政策件 `[events.judged_payload]` 现读）。"""
+    spec = (policy or {}).get("judged_payload") or {}
+    return list(spec.get("fields") or []), list(spec.get("required") or [])
+
+
+def check_judged_payload(payload: dict, policy: dict) -> None:
+    """判卷载荷合不合闭集：**越闭集拒载**／缺必备即拒载（fail-closed）。
+
+    闭集住政策件 `[events.judged_payload]`（八格）——代码零私设字段名。
+    """
+    fields, required = judged_payload_closed(policy)
+    if not fields:
+        raise WorkorderError(
+            "工单政策件缺 [events.judged_payload] 段（判卷载荷闭集住数据件；"
+            "fail-closed）")
+    extra = sorted(set(payload or {}) - set(fields))
+    if extra:
+        raise WorkorderError(
+            f"判卷载荷多字段 {extra}（闭集恰 {sorted(fields)}；越闭集拒载）")
+    missing = sorted(set(required) - set(payload or {}))
+    if missing:
+        raise WorkorderError(
+            f"判卷载荷缺必备字段 {missing}（闭集 {sorted(fields)}）")
 
 
 def envelope_sha16(envelope: dict) -> str:

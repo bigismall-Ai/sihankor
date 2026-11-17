@@ -15,6 +15,7 @@ import hashlib
 import json
 import fcntl
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -22,6 +23,7 @@ import tomllib
 from pathlib import Path
 
 from . import context as ctxmod
+from . import coldface
 from . import devices
 from . import exec_audit as execaudit
 from . import gates as gatesmod
@@ -609,6 +611,66 @@ def judged_batches(session: Session) -> list[list[dict]]:
     if current:
         batches.append(current)
     return batches
+
+
+#: 错误位置规范形的取法（机械）：输出里第一处 `文件:行`。
+_ERR_POS_RE = re.compile(r"([A-Za-z0-9_./\-]+\.[A-Za-z0-9_]+):(\d+)")
+
+
+def _error_position(receipt: dict) -> str:
+    """错误位置规范形（机械）：输出里第一处 `文件:行` → 规范化路径＋行号。
+
+    找不到＝空串（不猜、不读自由文本里的别的说法——禁迁移映射）。
+    """
+    text = (str((receipt or {}).get("stderr") or "") + "\n"
+            + str((receipt or {}).get("stdout") or ""))
+    match = _ERR_POS_RE.search(text)
+    if not match:
+        return ""
+    path = match.group(1)
+    while path.startswith("./"):
+        path = path[2:]
+    return f"{path}:{match.group(2)}"
+
+
+def _jf_streak(prior_batches, cur_rows) -> int:
+    """jf_streak：批级判卷指纹的**连续计数**（指纹变化即重置）。
+
+    批级判卷指纹＝该批「未过行指纹集合」；全过批不参与「无进展」计数（无失败
+    谈不上无进展）。本批只落观察项——**不执法**（K 未校准，PLAN 遗留条）。
+    """
+    cur_failed = set(coldface.failed_set(cur_rows))
+    if not cur_failed:
+        return 0
+    streak = 1
+    for prev in reversed(list(prior_batches or [])):
+        prev_failed = set(coldface.failed_set(prev))
+        if not prev_failed:
+            continue
+        if prev_failed != cur_failed:
+            break
+        streak += 1
+    return streak
+
+
+def _judged_payload(policy: dict, *, verdict, exit_code, evidence_ref, sealed_hash,
+                    attempt_fp, delta_ref, jf_fp, jf_streak) -> dict:
+    """判卷载荷八格（闭集住政策件 `[events.judged_payload]`）：**越闭集拒载**。
+
+    字段名一律现读政策件（代码零私设字段名）；多一格即拒（fail-closed）。
+    """
+    payload = {
+        "verdict": str(verdict),
+        "exit_code": exit_code,
+        "evidence_ref": str(evidence_ref),
+        "sealed_hash": str(sealed_hash),
+        "attempt_fp": str(attempt_fp),
+        "delta_ref": str(delta_ref),
+        "jf_fp": str(jf_fp),
+        "jf_streak": int(jf_streak),
+    }
+    womod.check_judged_payload(payload, policy)
+    return payload
 
 
 def _fail_batch_count(session: Session) -> int:
@@ -1278,19 +1340,24 @@ class Engine:
         if selector:
             defaults = {"preflight": {"selector": selector},
                         "run_tests": {"selector": selector}}
-        return Gateway(s.ledger, s.artifacts, self.agents, s.work,
-                       allow_self_verify=bool(state.get("allow_self_verify", False)),
-                       require_approval=True,
-                       control_ref=str(state.get("control_ref") or ""),
-                       require_sign_for_effects=bool(
-                           state.get("require_sign_for_effects", False)),
-                       tool_defaults=defaults,
-                       # 批 40-A：task_done 只查「当前步骤挂了 gate」那一种门；
-                       # 门名按任务类别覆盖后的同一口径（_step_gate）算。
-                       # 批 40-B：background_job 的 bg/ 落会话目录（work 之外）。
-                       session_ctx={"step_gate": self._step_gate(state, step)
-                                    if step else "",
-                                    "session_dir": str(s.dir)})
+        gw = Gateway(s.ledger, s.artifacts, self.agents, s.work,
+                     allow_self_verify=bool(state.get("allow_self_verify", False)),
+                     require_approval=True,
+                     control_ref=str(state.get("control_ref") or ""),
+                     require_sign_for_effects=bool(
+                         state.get("require_sign_for_effects", False)),
+                     tool_defaults=defaults,
+                     # 批 40-A：task_done 只查「当前步骤挂了 gate」那一种门；
+                     # 门名按任务类别覆盖后的同一口径（_step_gate）算。
+                     # 批 40-B：background_job 的 bg/ 落会话目录（work 之外）。
+                     session_ctx={"step_gate": self._step_gate(state, step)
+                                  if step else "",
+                                  "session_dir": str(s.dir)})
+        # ctx-first 实验批（件五）：只读防线开关随计划件的 ctx_first 走——
+        # 缺省假＝chat 模式**无**防线（分界断言）。
+        gw.ctx_first = bool((self.plans.get(str(state.get("plan") or "")) or {})
+                            .get("ctx_first"))
+        return gw
 
     def _provider(self, agent: dict):
         """工牌上的 provider 名字 → 端口实例。
@@ -2055,6 +2122,14 @@ class Engine:
                 # 且节律命中就装冷面摘要；节律 N 住数据件，代码零私设。
                 cold_plan = ctxmod.cold_checkpoint_plan(s.ledger.events, turn, agent["id"])
                 try:
+                    # ctx-first 实验批（件二）：装配模式随计划件的 ctx_first 开关走
+                    # ——缺省 chat-first（装配面与账本逐字节不变）；ctx-first 下
+                    # history 不进 request_history，改装投影集＋路标指针小节。
+                    ctx_mode = ("ctx-first"
+                                if self.plans[st["plan"]].get("ctx_first")
+                                else "chat-first")
+                    projection = (ctxmod.projection_fold(s.ledger.events)
+                                  if ctx_mode == "ctx-first" else None)
                     built = ctxmod.assemble_for_turn(
                         agent=agent, task=st["task"], history=history,
                         session=s.dir.name, turn=turn, step=step["id"],
@@ -2066,7 +2141,7 @@ class Engine:
                         constraints=self.plans[st["plan"]].get("constraints"),
                         share_overrides=self._ctx_shares(self.plans[st["plan"]]),
                         memory_root=s.work, memory_query=memory_query,
-                        cold=cold_plan)
+                        cold=cold_plan, mode=ctx_mode, projection=projection)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {
                         "rule": "CTX-02", "reason": str(exc), "reason_code": "env"})
@@ -3639,7 +3714,9 @@ class Engine:
                 "actor": str((agent or {}).get("id") or "engine"),
                 "step": str((step or {}).get("id") or ""),
             })
-        judged_rows: list[dict] = []
+        # ctx-first 实验批（件四）：先把命令跑完、算出机械量，再落账——判卷载荷
+        # 八格闭集一次写齐（政策件 `[events.judged_payload]`），越闭集拒载。
+        pending: list[dict] = []
         for row in envelope.get("accept_cmds") or []:
             if not isinstance(row, dict):
                 # R-09（fail-closed，2026-11-15）：非 dict 行不静默跳——验收命令
@@ -3658,14 +3735,50 @@ class Engine:
                 provenance = str(row.get("provenance") or "")
                 verdict, receipt = self._run_accept_cmd(
                     s, cmd, timeout_s=accept_timeout_s)
-            evidence = {"cmd": cmd, "provenance": provenance,
-                        "receipt": receipt, "rule": "AGT-20"}
-            judged_rows.append(s.ledger.append(kinds["judged"], {
-                "verdict": verdict,
-                "exit_code": receipt.get("exit_code"),
-                "evidence_ref": "artifact:" + s.artifacts.put(evidence) + ".json",
-                "sealed_hash": str(envelope.get("sealed_hash") or ""),
-            })["payload"])
+            pending.append({"cmd": cmd, "provenance": provenance,
+                            "verdict": verdict, "receipt": receipt})
+        # 机械量（判定权在机械源，模型不写结论）：
+        #   attempt_fp＝本次尝试的调用级指纹（cmd＋输出摘要）
+        #   jf_fp＝该行判卷指纹元素（未过命令 × 错误位置规范形）
+        #   jf_streak＝批级判卷指纹连续计数（指纹变化即重置；只观察不执法）
+        #   delta_ref＝与上批的机械 delta 之引用（判卷 diff 现算）
+        prior = judged_batches(s)               # 账上已有判卷批（不含本批）
+        prev_rows = list(prior[-1]) if prior else []
+        row_fps = [sha16(canonical_json({"cmd": item["cmd"],
+                                         "pos": _error_position(item["receipt"])}))
+                   for item in pending]
+        cur_rows = [{"verdict": item["verdict"],
+                     "exit_code": (item["receipt"] or {}).get("exit_code"),
+                     "evidence_ref": "", "jf_fp": fp}
+                    for item, fp in zip(pending, row_fps)]
+        delta = coldface.batch_delta(prev_rows, cur_rows)
+        attempt_fp = sha16(canonical_json(sorted(
+            [{"cmd": item["cmd"],
+              "out_sha": str((item["receipt"] or {}).get("out_sha") or "")}
+             for item in pending], key=lambda row: row["cmd"])))
+        streak = _jf_streak(prior, cur_rows)
+        judged_rows: list[dict] = []
+        for item, fp in zip(pending, row_fps):
+            evidence = {"cmd": item["cmd"], "provenance": item["provenance"],
+                        "receipt": item["receipt"], "rule": "AGT-20"}
+            try:
+                payload = _judged_payload(
+                    policy, verdict=item["verdict"],
+                    exit_code=(item["receipt"] or {}).get("exit_code"),
+                    evidence_ref="artifact:" + s.artifacts.put(evidence) + ".json",
+                    sealed_hash=str(envelope.get("sealed_hash") or ""),
+                    attempt_fp=attempt_fp,
+                    delta_ref="jd:" + sha16(canonical_json(delta)),
+                    jf_fp=fp, jf_streak=streak)
+            except WorkorderError as exc:
+                # 越闭集／缺必备 ⇒ 拒载（fail-closed）：判卷载荷不合口径不落账，
+                # 本批判死（理由如实记）。
+                s.ledger.append("task.failed", {
+                    "rule": "AGT-19",
+                    "reason": f"判卷载荷不合闭集（拒载，fail-closed）：{exc}",
+                    "reason_code": "judge"})
+                return "finish"
+            judged_rows.append(s.ledger.append(kinds["judged"], payload)["payload"])
         # 不 refold：账上 task.done 事件会把 done 折成 completed、_finish 早退。
         # 把判卷现算表补进调用方传入的 st（task_done 已补、done 仍空）再收口；
         # 重放面同口径——fold 按事件序折 batch_judged，task.failed 在后即终局。

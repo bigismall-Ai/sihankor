@@ -296,8 +296,19 @@ def _load_cold_face(doc: dict, dropped_why: dict | None = None) -> dict:
         if outside:
             raise AssembleError(f"[cold_face].source_whys 里的 {outside} 不在逐出 why 闭集 "
                                 f"{sorted(dropped_why['closed'])}（闭集由数据件说了算）")
+    # ctx-first 实验批（experimental/ctx-loop，2026-11-17）：冷面**第四源**的源
+    # 事件型（开源白名单）——现读本件，代码零私设源。**缺键＝第四源关闭**
+    # （老册不追改）；在场则须是字符串列表（越型即拒载）。
+    source_events = sec.get("source_events")
+    if source_events is None:
+        source_events = []
+    if not (isinstance(source_events, list)
+            and all(isinstance(v, str) and v.strip() for v in source_events)):
+        raise AssembleError("[cold_face].source_events 须是字符串列表"
+                            "（冷面第四源的源事件型——现读数据件，代码零私设源）")
     return {"checkpoint_period": period, "entry_cap": cap,
-            "source_whys": list(source_whys), "basis": basis}
+            "source_whys": list(source_whys), "basis": basis,
+            "source_events": list(source_events)}
 
 
 # ==========================================================================

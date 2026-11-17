@@ -1,12 +1,12 @@
 fact_id	book	hits	borrow	example
 AGT-01	agent-runtime.toml	10	2	py/witness/AGT-01.toml:5
-AGT-02	agent-runtime.toml	15	6	py/witness/AGT-02.toml:5
+AGT-02	agent-runtime.toml	17	7	py/witness/AGT-02.toml:5
 AGT-03	agent-runtime.toml	16	2	py/witness/AGT-03.toml:5
 AGT-04	agent-runtime.toml	3	0	py/witness/AGT-04.toml:5
 AGT-05	agent-runtime.toml	15	3	py/claim_checks.py:33
 AGT-06	agent-runtime.toml	28	5	py/witness/AGT-06.toml:5
 AGT-07	agent-runtime.toml	21	4	py/witness/AGT-07.toml:5
-AGT-08	agent-runtime.toml	6	1	py/context_assembler.py:953
+AGT-08	agent-runtime.toml	6	1	py/context_assembler.py:964
 AGT-10	agent-runtime.toml	11	6	py/witness/AGT-10.toml:5
 AGT-11	agent-runtime.toml	3	0	py/witness/AGT-11.toml:5
 AGT-12	agent-runtime.toml	4	0	py/enforcement_registry.py:50
@@ -16,7 +16,7 @@ AGT-15	agent-runtime.toml	4	0	py/witness/AGT-15.toml:5
 AGT-16	agent-runtime.toml	3	0	py/witness/AGT-16.toml:5
 AGT-17	agent-runtime.toml	45	0	py/chat_entry.py:169
 AGT-18	agent-runtime.toml	13	2	py/enforcement_registry.py:50
-AGT-19	agent-runtime.toml	17	4	py/enforcement_registry.py:50
+AGT-19	agent-runtime.toml	18	5	py/enforcement_registry.py:50
 AGT-20	agent-runtime.toml	13	1	py/enforcement_registry.py:50
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	11	0	py/chat_entry.py:64

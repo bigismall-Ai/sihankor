@@ -180,6 +180,11 @@ wrapup_nudge_turn = 1
 # 加载即验：非整数或负数即拒载）。数据件只管数，代码只求值。
 # 未校准 v1（live-runs 单题读数，bench 多样化后重校）
 accept_retry_max = 2
+# ctx-first 实验批（experimental/ctx-loop，2026-11-17）：ctx-first 装配模式开关
+# （true＝history 不进 request_history、改装投影器投影集＋路标指针小节；
+# false＝缺省 chat-first，装配面与账本逐字节不变）。只在 recreate_loop 计划上开
+# ——本批单层单席（VERDICT V7 收窄）。
+ctx_first = false
 # 无提案收口提醒批（2026-11-14）：治「只调查不交卷」。产提案步（能力面持有
 # propose_patch 的步——investigate／build 类）轮数过半仍无一次**成功**补丁提案
 # → 恰投一次收口提醒；轮尽仍无提案照旧按空卷判（AGT-06／AGT-07 终局照旧，提醒

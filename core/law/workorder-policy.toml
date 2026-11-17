@@ -49,3 +49,14 @@ kinds = ["workorder.sealed", "workorder.voided", "batch.judged"]
 # batch.judged：批次判卷——verdict 三值闭集照 EVI-01（pass／fail／unknown）；
 #   验收不过的批次必留哪条命令、什么输出（AGT-20），只存引用不存正文（EVI-03 口径）。
 verdict_values = ["pass", "fail", "unknown"]
+
+# batch.judged 载荷 schema 闭集（@7 ctx-first 实验批新增；**未签——实验批机关层**）：
+# 判卷批载荷恰有这八格，多一格即拒载（越闭集拒）；前四格为旧账必备（老账无后四格不追改），
+# 后四格为 ctx-first 实验扩格：attempt_fp（尝试产物指纹）＋delta_ref（机械 delta 引用）
+# ＋jf_fp（判卷指纹＝{未过命令集×错误位置规范形}）＋jf_streak（同指纹连续计数——保险丝观察项）。
+[events.judged_payload]
+fields = ["verdict", "exit_code", "evidence_ref", "sealed_hash",
+          "attempt_fp", "delta_ref", "jf_fp", "jf_streak"]
+required = ["verdict", "exit_code", "evidence_ref", "sealed_hash"]
+note = "闭集纪律：载荷字段一律现读本件，代码零私设字段名。越闭集拒载（fail-closed）。后四格是 ctx-first 扩格：新账必带，老账（无后四格）照旧不追改——判据只管新写面。"
+
