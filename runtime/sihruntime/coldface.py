@@ -175,7 +175,11 @@ def route_pointers(batches: list[list[dict]], policy: dict) -> list[dict]:
     不含判卷事件型 ⇒ 第四源关闭（清单空；代码不与数据件打架）。
     **fail 以外一律不进**（unknown 不是「死」，钉死）。
     """
-    source_events = set((policy or {}).get("source_events") or [JUDGED_EVENT])
+    raw = (policy or {}).get("source_events")
+    if not raw:
+        # 数据件未声明第四源 ⇒ 第四源关闭（老册不追改；代码不与数据件打架）。
+        return []
+    source_events = set(str(x) for x in raw)
     if JUDGED_EVENT not in source_events:
         return []
     entries: list[dict] = []
