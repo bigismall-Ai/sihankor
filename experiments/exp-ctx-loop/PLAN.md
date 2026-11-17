@@ -82,8 +82,36 @@
 - **预期②缺省不变**：不开 `mode="ctx-first"` ⇒ 装配输出与现行为逐字节同（对拍冻结基线常量）。
 - **预期③路标真长出**：插 `batch.judged` fail ⇒ 冷面路标清单非空且带轮间差分；无 fail ⇒ 空。
 
-## 遗留（开工即记，收尾复核）
+## 续跑指引（分轮续跑：下一轮照此接续，不重做 done 件）
 
+- **已落两笔提交（勿重做）**：
+  1. `c52fd7f` 政策件（context-kinds 第 18 种 route-pointer＋`[cold_face].source_events`；
+     workorder `[events.judged_payload]` 八格闭集）＋本 PLAN。
+  2. `50a19cd` 投影器 `runtime/sihruntime/projection.py`（纯函数；两路重算 `version` 同，
+     夹具含 3 轮打回：fail→fail→pass，delta 机械算出 fixed/broken）。
+- **下一轮接续顺序**：
+  1. **件三续**：`coldface.py::fold` 增第四源（`batch.judged` fail→路标条目，含轮间差分），
+     源事件型**现读** `reg["cold_face"]["source_events"]`（`py/context_assembler.py::_load_cold_face`
+     须把该键透出——现读面零私设源）。
+  2. **件四续**：引擎 `_judge_and_finish` 落 `batch.judged` 时按政策件八格闭集写载荷
+     （`attempt_fp`／`delta_ref`／`jf_fp`／`jf_streak`），越闭集拒载；`jf_streak` 同指纹连续计数、
+     指纹变化重置。
+  3. **件二**：`context.py::assemble_for_turn` 加 `mode="ctx-first"` 分支（history 不进
+     `request_history`，装投影器投影集＋route-pointer 小节）；**缺省逐字节不变**。
+  4. **件五**：ctx-first 模式下 `accept_cmds` 被测物路径集对模型写工具拒＋留痕；
+     非被测物写不受影响；chat 模式无防线。
+  5. **考题件**：`runtime/tests/test_ctx_loop.py`（①~⑥）＋先红后绿两阶段。
+  6. **验收**：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`；
+     仓根 `python3 py/gates.py` 两趟对照零回归。
+- **件三/四/二/五 的具体落点（下一轮直接动手）**：
+  - `runtime/sihruntime/coldface.py::fold`（第四源；`policy` 段读 `source_events`）。
+  - `py/context_assembler.py::_load_cold_face`（透出 `source_events`；缺段即拒载）。
+  - `runtime/sihruntime/engine.py:3663`（`batch.judged` 载荷扩格，八格闭集校验）。
+  - `runtime/sihruntime/context.py:1047::assemble_for_turn`＋`764::build_sections`（mode 分支）。
+  - `runtime/sihruntime/gateway.py:488::invoke`（ctx-first 写拒；防线只在 ctx-first 生效）。
+- **commit 前缀闭集**：feat/fix/docs/chore 四族之一（test:/refactor: 不在闭集）。
+
+## 遗留（开工即记，收尾复核）
 - K（无进展熔断阈值）**未校准**——本批无真模型批，jf_streak 只落观察项。
 - 「产物级语义等价」指纹未实现——本批用调用级/判卷级指纹近似。
 - 装配溢出＋判定半截两格只立事件位，恢复语义未实现。
