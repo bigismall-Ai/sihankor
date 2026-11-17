@@ -98,6 +98,9 @@ task_done(summary, validation) 收尾；validation 里逐条写你真正跑过�
 task_done 被拒时按 missing 清单补齐，不要绕开它直接 final。"""
 provider = "scripted-writer"
 model = "demo"
+# 停滞检测（施工步 widening 2026-11-17，与 capabilities.toml 同批同值——本件是
+# 兼容别名）：连续 3 轮无新证据 → 恰投一次停滞提醒。mr4/mr9 施工步冻笔实证。
+investigation_stall_rounds = 3
 tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
          "git_status", "git_diff", "propose_patch",
          "write_file", "edit_file",

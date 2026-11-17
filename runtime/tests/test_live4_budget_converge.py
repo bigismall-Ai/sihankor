@@ -89,6 +89,13 @@ class BudgetPlate(unittest.TestCase):
         self.assertEqual(caps["writer"]["investigation_converge_ratio"], "2/3")
         self.assertEqual(caps["writer"]["investigation_stall_rounds"], 3)
 
+    def test_builder_plate_declares_stall(self):
+        """施工步 widening：builder 工牌声明停滞轮数（声明即盯，2026-11-17）。"""
+        caps, _notice = load_capability_set(REAL_CAPS.parent)
+        self.assertEqual(caps["builder"]["investigation_stall_rounds"], 3)
+        alias = load_agents(REAL_ALIAS)
+        self.assertEqual(alias["builder"]["investigation_stall_rounds"], 3)
+
     def test_alias_plate_same_batch_same_value(self):
         """兼容别名 agents.toml 与权威件同批同值（不漂）。"""
         caps = load_agents(REAL_ALIAS)
@@ -179,18 +186,18 @@ class _BudgetFixture(unittest.TestCase):
     def _step(self, sid: str = "investigate") -> dict:
         return {"id": sid, "agent": "writer", "capability": "writer", "needs": []}
 
-    def _search(self, turn: int, pattern: str) -> None:
+    def _search(self, turn: int, pattern: str, step: str = "investigate") -> None:
         """一次 search 调用（入参在物件库，账上只留引用——与网关同形）。"""
         ref = self.sess.artifacts.put({"pattern": pattern, "glob": "*.py"})
         self.sess.ledger.append("tool.invoked", {
             "actor": "writer", "tool": "search", "args_ref": ref,
-            "args_hash": "0" * 16, "turn": turn, "step": "investigate",
+            "args_hash": "0" * 16, "turn": turn, "step": step,
         })
 
-    def _read(self, turn: int, path: str) -> None:
+    def _read(self, turn: int, path: str, step: str = "investigate") -> None:
         """一次文件读取（读账 evidence.read——与运行时同形）。"""
         self.sess.ledger.append("evidence.read", {
-            "actor": "writer", "step": "investigate", "turn": turn,
+            "actor": "writer", "step": step, "turn": turn,
             "tool": "read_file", "path": path,
         })
 
@@ -313,11 +320,26 @@ class StallNotice(_BudgetFixture):
         self.assertIsNone(self._stall(5))
         self.assertIsNone(self._stall(9))
 
-    def test_not_investigate_step(self):
-        """不是调查步 → 不投。"""
+    def test_build_step_with_declaration_fires(self):
+        """施工步（工牌声明了停滞轮数）照样盯——施工步 widening 2026-11-17。
+
+        mr4 十连读／mr9 十三连读同一文件的冻笔都发生在施工步，原触发域
+        （焊死调查步）够不着，两局各烧穿 60 万 token 零产出。
+        """
         for turn in (0, 1, 2, 3):
-            self._search(turn, "add")
-        self.assertIsNone(self._stall(4, step=self._step("verify")))
+            self._search(turn, "add", step="build")
+        text = self._stall(4, step=self._step("build"))
+        self.assertIsNotNone(text)
+        self.assertIn("施工似在打转", text)
+        self.assertIn("先落一笔", text)
+
+    def test_build_step_without_declaration_no_fire(self):
+        """施工步但工牌没声明 → 不投（声明即盯，不声明不盯——失败关闭）。"""
+        for turn in (0, 1, 2, 3):
+            self._search(turn, "add", step="build")
+        agent = dict(self._writer())
+        agent.pop("investigation_stall_rounds", None)
+        self.assertIsNone(self._stall(4, agent=agent, step=self._step("build")))
 
     def test_without_rounds_no_fire(self):
         """工牌没声明停滞轮数 → 不投（失败关闭，不猜默认）。"""

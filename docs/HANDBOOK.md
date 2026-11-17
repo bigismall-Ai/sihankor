@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: a06508ea3c5e1efe -->
+<!-- inputs_sha: 67619395f998cc10 -->
 
 # 运行时手册（机械投影）
 
@@ -159,7 +159,7 @@
 | 能力面 | 轮数上限 | 收敛比例 | 停滞轮数 |
 |---|---|---|---|
 | applier | 1 | — | — |
-| builder | 30 | — | — |
+| builder | 30 | — | 3 |
 | checker | 6 | — | — |
 | implementer | 30 | 2/3 | 3 |
 | implementer_self | 12 | — | — |

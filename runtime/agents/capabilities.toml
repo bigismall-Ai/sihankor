@@ -99,6 +99,11 @@ task_done(summary, validation) 收尾；validation 里逐条写你真正跑过�
 task_done 被拒时按 missing 清单补齐，不要绕开它直接 final。"""
 provider = "scripted-writer"
 model = "demo"
+# 停滞检测（施工步 widening 2026-11-17）：连续 3 轮无新证据（新文件读取或新
+# 搜索模式，按账本现算）→ 恰投一次停滞提醒（「施工似在打转——先落一笔再查证」）。
+# mr4 十连读／mr9 十三连读同一文件实证：冻笔发生在施工步，原触发域只够调查步。
+# 键名沿用调查步同键（连续无新证据语义不分工序）；缺这键＝不投（失败关闭）。
+investigation_stall_rounds = 3
 tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
          "git_status", "git_diff", "propose_patch",
          "write_file", "edit_file",
