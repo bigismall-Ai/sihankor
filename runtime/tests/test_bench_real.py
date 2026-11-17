@@ -228,7 +228,9 @@ class RealRunMechanism(BenchRealBase):
     def test_advances_to_terminal_state(self):
         out = runnermod.run_real(self.bank, self.qid, provider=FIXTURE_PROVIDER)
         self.assertEqual(out["status"], "completed", out)
-        self.assertEqual(out["terminal"], "pending", out)   # 提交须人签＝既有 pending 语义
+        # 代签批（2026-11-17）：验收已过的 commit packet 由 runner 机械代批——
+        # 会话走完到 completed（旧语义卡 pending 等人签，无人考场必挂死）。
+        self.assertEqual(out["terminal"], "completed", out)
         self.assertTrue(out["session"], out)
         self.assertGreater(out["rounds"], 0, out)
         self.assertGreater(out["tokens"], 0, out)

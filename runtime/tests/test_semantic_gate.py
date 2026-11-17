@@ -387,7 +387,7 @@ class PassThrough(GateBase):
 
     def test_run_real_pass_lands_gate_row_and_score_row(self):
         self._make_range("probe/complete")
-        out = runnermod.run_real(self.bank, "probe/complete",
+        out = runnermod.run_real(self.bank, "probe/complete", ctx=False,
                                  provider="scripted-writer",
                                  gate_bridges=FakeBridges())
         self.assertEqual(out["status"], "completed", out)

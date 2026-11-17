@@ -1250,7 +1250,9 @@ def run_tests(root: Path, *, no_cache: bool = False,
         # 批 8B preflight：不留 .pytest_cache（工作树字节须与跑前一致）。
         cmd[3:3] = ["-p", "no:cacheprovider"]
     if selector and use_pytest:
-        cmd.append(str(selector))
+        # 多节点拆分（考场移植批随修 2026-11-17）：join 后单参传 pytest＝
+        # 整串当一个节点 → not found → preflight 证据空（flask-4045 实证）。
+        cmd.extend(str(selector).split())
     env = dict(os.environ)
     # src 布局的仓（pytest/sphinx 等）测试要 import 仓内包，src 必须排在最前；
     # 专题 venv 的 editable 安装指向批 18 的旧工作树，不能让它抢在前头。

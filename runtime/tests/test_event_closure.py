@@ -48,7 +48,11 @@ from sihruntime.exec_audit import (  # noqa: E402
 #: git、不是本仓源码——扫它等于把几十个上游仓的源码也扫进来（慢且不是本仓责任）。
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", "target",
              "dist", "build", ".mypy_cache", ".pytest_cache", ".oqc",
-             "generated"}
+             "generated",
+             # 考场会话工作树（sih 验尸批 2026-11-17）：会话克隆是运行时数据的
+             # 整份拷贝不是执法面本体——扫进去＝把每局考试的 worktree 都当
+             # 「未登记动态点」误报（Mac 场会话住 runtime/.sessions 实证）。
+             ".sessions"}
 
 #: 本批（B2）应登记进白名单的 14 型——测试逐型钉住，删一型即红。
 BATCH_TYPES = {
