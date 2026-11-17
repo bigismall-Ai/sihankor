@@ -1,0 +1,91 @@
+# ctx-first 循环实验批 · 施工计划（PLAN）
+
+> 分支：`experimental/ctx-loop`（实验线，非 law/）。基线：`40fe5f7`（＝master，2026-11-17 对表确认）。
+> 案卷（仓外主仓只读，本批引用不复制）：`experiments/exp-ctx-loop-PROPOSAL.md`（提案 v1）＋
+> `experiments/exp-ctx-loop-VERDICT.md`（圆桌裁决——**以 VERDICT 修正后方案为准**）＋
+> `experiments/exp-ctx-loop-redblue/{red,blue}.md`（B13／B14／B15／B16 给实现落点）。
+> 边界：**实验批＝机关层实现＋机械考题**；不立法、不跑真模型、不实现保险丝熔断动作；数学册零触碰。
+
+## 零、定案要点（照此实现，别另起）
+
+1. **会计正交**：预算照现行 AGT-06/14 执法，本批零预算新立法；打回复用逐轮计费（撤回「打回不耗额度」）。
+2. **停机结构三分**：正常停机（零数值）｜故障停机＝保险丝（无进展熔断＝连续 K 轮判卷指纹不变；
+   **本批 K 只落观察不执法**——判卷指纹＝{未过命令集×错误位置规范形}）｜装配溢出＋判定半截两格
+   （本批只立事件位不实现恢复语义）。
+3. **判定权**：装配面结论（进展 delta）**必须机械源生成**（判卷 diff 算），不许 LLM 写。
+4. **验收命令只读防线**（新机关）：验收命令及其被测物对模型工具层只读，写请求拒。
+5. **scope**：单层单席；`mode="ctx-first"` 是显式开关，**不开则 chat-first 装配逐字节不变**。
+
+## 一、投影器（runtime/sihruntime/projection.py·新件）
+
+- **落点**：新件 `runtime/sihruntime/projection.py`——账 → 投影集**纯函数**（照 `coldface.py` 的纯函数声明形：
+  零新增事件型、入账事件与配置版本、出投影集；同账重放两次逐字节同）。
+- **内容**：热面＝上轮判卷输出（`batch.judged` 末批 fail 行的证据引用＋退出码）＋机械 delta
+  （判卷 diff 现算，**非模型面结论**）；冷面＝路标清单（冷面第四源的 fail 条目，含轮间差分）。
+- **依赖**：只读 `core/law/context-kinds.toml` 的 `[cold_face]` 段（开源白名单现读，代码零私设源）。
+- **完成判据**：① 同一账两路独立重算 → 投影集 `version` 逐字节同；② 零新增事件型（不改 `exec_audit.EXEC2_EVENT_TYPES`）；
+  ③ 投影集可被 `context.py` 的 ctx-first 分支直接消费。
+
+## 二、ctx-first 装配模式（runtime/sihruntime/context.py）
+
+- **落点**：`context.py::assemble_for_turn` 加 `mode` 入参（缺省 `"chat-first"`）＋ `build_sections` 分支。
+- **内容**：`mode="ctx-first"` 时 history **不进** `request_history`；装配走 `projection.py` 的投影集
+  （热面＝上轮判卷输出＋机械 delta；冷面＝路标清单）。
+- **依赖**：件一（投影器）、件三（冷面第四源）、新 kind「路标指针」（件三的注册表行）。
+- **完成判据**：① 不开开关 ⇒ 装配输出与**现行为**逐字节同（对拍基线常量，防实验泄漏进现网）；
+  ② 开开关 ⇒ request 无 history 继承、装的是投影集。
+
+## 三、冷面第四源（runtime/sihruntime/coldface.py ＋ core/law/context-kinds.toml）
+
+- **落点**：`coldface.py::fold` 增第四源（`batch.judged` 且 verdict=fail → 路标条目，含轮间差分：
+  上轮失败位置→本轮失败位置）；`core/law/context-kinds.toml` 的 `[cold_face]` 段**开源白名单**
+  （源事件型现读——代码零私设源）＋ 新 kind「路标指针」（第 18 种）。
+- **依赖**：件一（轮间差分的判卷指纹口径）、政策件先于代码。
+- **完成判据**：① 插 `batch.judged` fail ⇒ 路标条目**真长出**（含轮间差分）；② 无 fail 批次 ⇒ 空清单；
+  ③ 第四源的源事件型**不写死在代码里**（现读数据件）。
+
+## 四、载荷扩格（core/law/workorder-policy.toml ＋ 引擎面）
+
+- **落点**：`batch.judged` 载荷增四格：`attempt_fp`（尝试产物指纹）＋`delta_ref`（机械 delta 引用）＋
+  `jf_fp`（判卷指纹＝{未过命令集×错误位置规范形}）＋`jf_streak`（同指纹连续计数——保险丝观察项落账）。
+  `core/law/workorder-policy.toml` 增载荷 schema 段（**闭集纪律：政策件先于代码**——政策件先落、引擎后随）。
+- **依赖**：件一的判卷指纹算法（引擎面与投影面同口径）。
+- **完成判据**：① 四新格在政策件 schema 闭集内；② 越闭集**拒载**（负例）；③ `jf_streak` 对
+  「同指纹连续」与「指纹变化重置」两形态各验一例。
+
+## 五、验收命令只读防线（引擎面＋网关面）
+
+- **落点**：ctx-first 模式下，验收命令及其被测物路径集对模型**写**工具拒（路径集从工单包线
+  `accept_cmds` 推导）；拒写留痕（账上可见）。
+- **依赖**：件二的 `mode="ctx-first"` 开关（防线只在 ctx-first 下生效——chat 模式无此防线，分界断言）。
+- **完成判据**：① ctx-first 下对被测物写请求拒＋留痕；② 非被测物写**不受影响**；③ chat 模式**无**此防线。
+
+## 进度列（每完成一件更新）
+
+| 件 | 事项 | 状态 | 落点/证据 |
+|---|---|---|---|
+| 0 | 对表 master／落 PLAN | **done** | 基线 `40fe5f7`＝master；本件 |
+| 1 | 投影器 projection.py | todo | — |
+| 2 | ctx-first 装配模式 | todo | — |
+| 3 | 冷面第四源＋路标指针 kind | todo | — |
+| 4 | 载荷扩格（政策件先于代码） | todo | — |
+| 5 | 验收命令只读防线 | todo | — |
+| T | 六考题 runtime/tests/test_ctx_loop.py | todo | — |
+| A | 验收（unittest＋py/gates.py 两趟） | todo | — |
+
+## 预注册判读（跑前冻结，不得事后改）
+
+- **预期①成立**：同一账两路独立重算装配 → `plan_hash` 逐字节同（照潮汐两路独立重写法，B9）。
+- **预期④负例红正例绿**：四新格越政策件 schema 闭集 ⇒ 拒载；闭集内 ⇒ 绿。
+- **预期⑤拒写只发生在被测物集**：ctx-first 下仅验收命令被测物路径被拒写，非被测物写照旧；
+  chat 模式无防线。
+- **预期②缺省不变**：不开 `mode="ctx-first"` ⇒ 装配输出与现行为逐字节同（对拍冻结基线常量）。
+- **预期③路标真长出**：插 `batch.judged` fail ⇒ 冷面路标清单非空且带轮间差分；无 fail ⇒ 空。
+
+## 遗留（开工即记，收尾复核）
+
+- K（无进展熔断阈值）**未校准**——本批无真模型批，jf_streak 只落观察项。
+- 「产物级语义等价」指纹未实现——本批用调用级/判卷级指纹近似。
+- 装配溢出＋判定半截两格只立事件位，恢复语义未实现。
+- 嵌套/多席/跨节点学费共享**不在本批**（VERDICT V7 收窄）。
+- 验收命令只读防线的路径集从包线 `accept_cmds` 推导，**换皮补丁**不改变被测物路径集（沿 B16 口径）。

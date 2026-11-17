@@ -55,6 +55,14 @@
 #   ⑤ 新增 [cold_face] 段：冷面检查点节律 N（uniform-v0，basis=untested）与条目上限。
 #   本次指纹随全文改字号重算（预期变化，不是漂移）。
 #
+# 修订记：context-kinds@7（ctx-first 实验批 experimental/ctx-loop，**未签——实验批机关层**）：
+#   ① 新增第 18 种 route-pointer（路标指针）：derived／trusted／.01／count_cap 12／单元 600／
+#      预览 150／drop=lowest；只在 ctx-first 模式装（chat-first 装配面逐字节不变）。
+#   ② [cold_face] 新增 source_events＝开源白名单（第四源：batch.judged 的 fail 批次——
+#      打回阶段的失败路标；B13 最硬咬合缺口）。源事件型现读本件，代码零私设源。
+#   ③ 份额腾挪：skill .10→.09（腾出 1% 给 route-pointer，全书合计仍 1.00）。
+#      择 skill 为让渡方：runtime 装配面从不发 kind=skill ⇒ 现网装配字节零漂移。
+#   本次指纹随全文改字号重算（预期变化，不是漂移）。
 # 份额约束句（冷热面批）：每 kind share ∈ (0,1]，全书合计=1.00，改任何键须复算合计。
 #
 # reason_code 执法面（冷热面批）：各发射点写**代码字面量**，闭集住本件 [reason_codes]；
@@ -143,7 +151,7 @@ id = "skill"
 source = "skill 注册表"
 loading = "lazy"
 trust = "trusted"
-budget_share = 0.10
+budget_share = 0.09
 drop = "lowest"
 verify = "spec"
 unit_budget_tokens = 8000
@@ -301,6 +309,22 @@ count_cap = 12
 squeeze_why = "cold-summary-over-share"
 note = "冷面摘要（第 17 种，@6 新增）：本会话已试过且已死的调用（冷面账＝会话账派生投影）的摘要节。derived＝不常驻、不靠检索命中，凭 derivation=ev:<id> 现算；trusted＝机械折叠自本会话账，不含模型自由文本。检查点节律：冷面非空 ∧ turn ≡ 0 (mod N) 才装（N 住 [cold_face].checkpoint_period）。被挤（份额或总额超限）时留痕 why=cold-summary-over-share 并于次轮重注；同哈希则 skip 如实记。单元 800／预览 200，超了转指针卡；drop=lowest。"
 
+# ---- 第 18 种（@7 ctx-first 实验批新增）：路标指针 ----
+
+[[kind]]
+id = "route-pointer"
+source = "会话账派生投影（ctx-first 投影器 runtime/sihruntime/projection.py）"
+loading = "derived"
+trust = "trusted"
+budget_share = 0.01
+drop = "lowest"
+verify = "declared"
+unit_budget_tokens = 600
+pointer_preview_tokens = 150
+expand_tool = "expand"
+count_cap = 12
+note = "路标指针（第 18 种，@7 ctx-first 实验批新增）：ctx-first 模式下冷面路标清单的小节——一句话说清「这条路试过、败在哪」，账内全文以指针在场。derived＝不常驻、不靠检索命中，凭 derivation=ev:<id> 现算；trusted＝机械折叠自本会话账，不含模型自由文本。只在 ctx-first 模式装（chat-first 装配面逐字节不变）。单元 600／预览 150，超了转指针卡；drop=lowest。"
+
 # ==========================================================================
 # 冷热面一期批新增三段（@6）：闭集与节律一律住本件，代码零闭集字面量。
 # ==========================================================================
@@ -335,4 +359,8 @@ note = "每条 dropped 都必须带闭集内的 why（CTX-23）；越界即拒�
 checkpoint_period = 3
 entry_cap = 12
 source_whys = ["duplicate-identical", "cold-evidence"]
+# 第四源（@7 ctx-first 实验批新增）：batch.judged 的 fail 批次——打回阶段的失败
+# 路标（现行冷面三源不含它，打回路径只落 batch.judged 不落 task.failed ⇒ 路标恒空，B13）。
+# 源事件型**现读本件**——代码零私设源。
+source_events = ["batch.judged"]
 basis = "untested：uniform-v0，N=3 无真会话实测撑腰（校准走本件修订链，不动公式）。source_whys＝逐出留痕里算冷面源的那几个 why（中程源：同一调用指纹本会话已试过、结果被查重丢弃）。"
