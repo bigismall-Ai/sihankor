@@ -15,6 +15,8 @@
   ⑧ 事件账闭集：越型事件／缺字段拒载；重放可算汇总；
   ⑨ 冒烟（真调一单）：走真 mcode-exec 后端的全链——烧 token 且要真后端，
      默认跳过；开跑：`SIH_TASKBOOK2_SMOKE=1 python3 -m unittest ... -k smoke`（真调实录见交付报告）。
+  ⑩ merge-review-shadow 件1 接进：commit 主题行还须过固定模板 lint
+     （判据住 core/law/merge-review-policy.toml；接进点 py/taskbook.py check_commit_prefix）。
 
 诚实面（前置说明，不藏）：本件的 close 五项在沙箱仓里跑的是**替身**（py/gates.py 替身出与
 真 gates 同形的末行 JSON；py/guide.py 替身渲 AGENTS；runtime/bin/sih 替身渲 HANDBOOK）——
@@ -189,10 +191,12 @@ def _fake_prober(argv: list[str]) -> tuple[int, str, str]:
     return 0, "stub", ""
 
 
-def _fake_agent(with_commit: bool = True):
+def _fake_agent(with_commit: bool = True,
+                msg: str = "feat: tb2 假后端微批（考题件＋补笔）"):
     """假后端（单测用）：在 worktree 里造一单「完工」的工作，并写会话产物。
 
     with_commit=False 时不提交——用来造 close 五项有红的场景。
+    msg 可换提交信息——造「主题行不合固定模板」的负例（merge-review 件1 接进考题用）。
     """
     def runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path) -> int:
         if with_commit:
@@ -204,8 +208,7 @@ def _fake_agent(with_commit: bool = True):
             (cwd / "docs" / "HANDBOOK.md").write_text(
                 "HANDBOOK-STUB-CANONICAL\n", encoding="utf-8")
             _git(cwd, "add", "-A")
-            _git(cwd, "commit", "--no-verify", "-m",
-                 "feat: tb2 假后端微批（考题件＋补笔）")
+            _git(cwd, "commit", "--no-verify", "-m", msg)
         out_path.write_text(CANNED_OUTPUT, encoding="utf-8")
         err_path.write_text("", encoding="utf-8")
         return 0
@@ -213,13 +216,16 @@ def _fake_agent(with_commit: bool = True):
 
 
 def _dispatch(repo: Path, spec_text: str, name: str = "spec.md",
-              with_commit: bool = True, branch: str | None = None) -> dict:
+              with_commit: bool = True, branch: str | None = None,
+              commit_msg: str | None = None) -> dict:
     """在沙箱仓里派一单（假后端）——回 dispatch 的结果字典。"""
     policy = taskbook.load_policy(POLICY_PATH)
     spec = repo / name
     spec.write_text(spec_text, encoding="utf-8")
+    runner = (_fake_agent(with_commit, commit_msg) if commit_msg is not None
+              else _fake_agent(with_commit))
     return taskbook.dispatch(spec, policy=policy, backend="mcode-exec", seat="g",
-                             branch=branch, repo_dir=repo, runner=_fake_agent(with_commit),
+                             branch=branch, repo_dir=repo, runner=runner,
                              prober=_fake_prober)
 
 
@@ -480,6 +486,33 @@ class Taskbook2RunsLedgerTest(unittest.TestCase):
             self.assertEqual(summary["by_event"]["collected"], 1)
             self.assertEqual(summary["by_event"]["merged"], 1)
             self.assertEqual(len(summary["runs"]), 1)
+
+
+class Taskbook2CommitMsgLintTest(unittest.TestCase):
+    """⑩ merge-review-shadow 件1 接进：commit 主题行还须过固定模板 lint
+    （判据住 core/law/merge-review-policy.toml；接进点 py/taskbook.py check_commit_prefix）。"""
+
+    def test_11_commit_msg_template_lint_wired(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            repo = _sandbox(tmp)
+            # 正例：主题行合模板（<类型>: <批号> <一句话>）→ 接进后仍绿
+            res = _dispatch(repo, GOOD_SPEC)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            cres = taskbook.collect(res["detail"]["run_id"],
+                                    policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            self.assertEqual(cres["status"], "ok", cres.get("detail"))
+            # 负例：前缀在、批号在，但主题行不合固定模板（缺冒号）→ 接进点名红
+            # （假工人带坏信息提交——末笔提交即坏模板，collect 须点名 commit_prefix 红）
+            repo2 = _sandbox(tmp / "r2")
+            res2 = _dispatch(repo2, GOOD_SPEC,
+                             commit_msg="feat tb2 坏模板批（前缀在但缺冒号）")
+            self.assertEqual(res2["status"], "ok", res2.get("detail"))
+            cres2 = taskbook.collect(res2["detail"]["run_id"],
+                                     policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo2)
+            self.assertEqual(cres2["status"], "reject", "模板不合竟收了")
+            self.assertIn("commit_prefix", cres2["detail"].get("failed", []),
+                          "接进没点名 commit_prefix 这条红")
 
 
 @unittest.skipUnless(os.environ.get("SIH_TASKBOOK2_SMOKE") == "1",

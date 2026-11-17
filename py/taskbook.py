@@ -804,7 +804,16 @@ def check_commit_prefix(policy: dict, worktree: Path) -> dict:
     body = subject[len(hit):].lstrip("：: ")
     if len(body) < min_body:
         return {"ok": False, "detail": f"末笔提交信息只有前缀没有批号描述：{subject[:80]}"}
-    return {"ok": True, "detail": f"前缀「{hit}」＋批号描述在位"}
+    # merge-review-shadow 件1 接进：主题行还须过固定模板 lint（判据住
+    # core/law/merge-review-policy.toml；局部 import 避免模块顶层路径耦合）
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from runtime.sihruntime.merge_reviewer import lint_commit_msg
+    lint = lint_commit_msg(subject)
+    if not lint["ok"]:
+        return {"ok": False,
+                "detail": f"末笔提交主题行不合固定模板（样例：{lint['sample']}）：{subject[:80]}"}
+    return {"ok": True, "detail": f"前缀「{hit}」＋批号描述在位＋主题行合固定模板"}
 
 
 def cmd_close(policy: dict, argv: list[str]) -> int:

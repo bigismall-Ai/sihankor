@@ -502,7 +502,7 @@ def _fake_agent(repo: Path, with_commit: bool = True):
             (cwd / "docs" / "HANDBOOK.md").write_text("HANDBOOK-STUB-CANONICAL\n", encoding="utf-8")
             _git(cwd, "add", "-A")
             _git(cwd, "commit", "--no-verify", "-m",
-                 "feat: 租约假后端微批（考题件＋补笔）")
+                 "feat: lease 假后端微批（考题件＋补笔）")
         out_path.write_text("假后端产出：一单完工的工作。\n")
         err_path.write_text("", encoding="utf-8")
         return 0
