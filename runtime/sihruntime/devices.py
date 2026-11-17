@@ -81,10 +81,12 @@ FETCH_USER_AGENT = "sihankor-webfetch/1.0"
 
 #: run_tests 子进程钳（盖章批姊妹修 2026-11-15）：180→300。此前 180 从未触顶
 # （pytest 形被金标毒化秒死、unittest 形 0 例），布局修复后全套真跑 250s 实测
-# （cageq3 验收员 run_tests 三连超时即旧钳）——钳随真跑量级走。铭牌表必须纯
-# 字面量（handbook 渲染器 ast.literal_eval 契约），timeout 字段写字面量 300；
+# （cageq3 验收员 run_tests 三连超时即旧钳）——钳随真跑量级走。300→900（mr5
+# 实证 2026-11-17：慢机上 pytest 全套 >300s，验收员五连超时拒收 AGT-03 整局
+# 烧穿——钳对齐施工类验收窗 900s，同窗同量级；快机行为不变）。铭牌表必须纯
+# 字面量（handbook 渲染器 ast.literal_eval 契约），timeout 字段写字面量 900；
 # 与本常量的同值由 test_final_close 的钉子盯住（防两本账漂移）。
-RUN_TESTS_TIMEOUT_S = 300
+RUN_TESTS_TIMEOUT_S = 900
 
 PLATES: dict[str, dict] = {
     "read_file": {
@@ -184,7 +186,7 @@ PLATES: dict[str, dict] = {
         "sig": "nil → 测试结果",
         "spec": "跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账；"
                 "失败时附带失败堆栈涉及的源文件 `stack_files`（相对工作目录，CTX-18 取数口径）。",
-        "effect": True, "risk": "auto", "timeout": 300,
+        "effect": True, "risk": "auto", "timeout": 900,
     },
     "preflight": {
         "sig": "nil → 预检结果",
