@@ -20,11 +20,12 @@
 from __future__ import annotations
 
 from .canon import canonical_json, sha16
+from . import coldface
 
 #: 判卷事件型（**现读数据件**；此处只作缺省兜底，数据件在场时以数据件为准）。
-JUDGED_EVENT = "batch.judged"
+JUDGED_EVENT = coldface.JUDGED_EVENT
 #: fail 判据（门判三值闭集在政策件；此处只作缺省兜底）。
-FAIL_VERDICT = "fail"
+FAIL_VERDICT = coldface.FAIL_VERDICT
 
 
 def fold(events: list[dict], policy: dict, config_version: str = "") -> dict:
@@ -50,28 +51,14 @@ def fold(events: list[dict], policy: dict, config_version: str = "") -> dict:
 def _judged_kind(policy: dict) -> str:
     """判卷事件型：政策件 `[events].kinds` 现读 → 尾段 `.judged` 对应者。
 
-    读不出＝回落本件常量（缺省兜底，不私设闭集：真源永远在数据件）。
+    委托冷面件的**唯一实现**（引擎面与投影面同口径——件四的依赖）。
     """
-    kinds = (policy or {}).get("judged_kinds") or []
-    for kind in kinds:
-        if str(kind).rsplit(".", 1)[-1] == "judged":
-            return str(kind)
-    return JUDGED_EVENT
+    return coldface.judged_kind(policy)
 
 
 def _judged_batches(events: list[dict], judged_kind: str) -> list[list[dict]]:
     """账上判卷批次：`batch.judged` 事件按**相邻性**分组（照 engine 的 judged_batches 同口径）。"""
-    batches: list[list[dict]] = []
-    current: list[dict] = []
-    for ev in events:
-        if str(ev.get("type") or "") == judged_kind:
-            current.append(ev.get("payload") or {})
-        elif current:
-            batches.append(current)
-            current = []
-    if current:
-        batches.append(current)
-    return batches
+    return coldface.judged_batches(events, judged_kind)
 
 
 # ---------------------------------------------------------------------------
@@ -80,20 +67,12 @@ def _judged_batches(events: list[dict], judged_kind: str) -> list[list[dict]]:
 
 def _row_fp(payload: dict) -> str:
     """一行的判卷指纹（jf_fp 现读；无则按机械字段现算——不留自由文本）。"""
-    fp = str(payload.get("jf_fp") or "")
-    if fp:
-        return fp
-    return sha16(canonical_json({
-        "verdict": str(payload.get("verdict") or ""),
-        "exit_code": payload.get("exit_code"),
-        "evidence_ref": str(payload.get("evidence_ref") or ""),
-    }))
+    return coldface.row_fp(payload)
 
 
 def _failed_set(batch: list[dict]) -> list[str]:
     """一批判卷里「未过」的行指纹（排序——重放同序 ⇒ 同结果）。"""
-    return sorted(_row_fp(p) for p in batch
-                  if str(p.get("verdict") or "") == FAIL_VERDICT)
+    return coldface.failed_set(batch)
 
 
 def _hot_face(batches: list[list[dict]]) -> dict:
@@ -110,13 +89,7 @@ def _hot_face(batches: list[list[dict]]) -> dict:
     }
     if len(batches) < 2:
         return hot
-    prev_failed = set(_failed_set(batches[-2]))
-    cur_failed = set(_failed_set(last))
-    hot["delta"] = {
-        "fixed": sorted(prev_failed - cur_failed),      # 上一批未过、这一批过了
-        "broken": sorted(cur_failed - prev_failed),      # 这一批新坏的
-        "basis": "judged-diff",
-    }
+    hot["delta"] = coldface.batch_delta(batches[-2], last)
     return hot
 
 
@@ -128,32 +101,10 @@ def _cold_face(batches: list[list[dict]], policy: dict) -> dict:
     """冷面路标清单：每批判卷的 fail 行 ⇒ 一条路标（带轮间差分）。
 
     第四源的源事件型现读 `[cold_face].source_events`（代码零私设源）；该段缺省时
-    回落本件常量（缺省兜底）。**fail 以外一律不进**（unknown 不是「死」，钉死）。
+    回落缺省兜底。**fail 以外一律不进**（unknown 不是「死」，钉死）。
+    委托冷面件的**唯一实现**（引擎面与投影面同口径）。
     """
-    source_events = set((policy or {}).get("source_events") or [JUDGED_EVENT])
-    entries: list[dict] = []
-    prev_failed: list[str] = []
-    for round_no, batch in enumerate(batches, start=1):
-        cur_failed = _failed_set(batch)
-        fails = [p for p in batch if str(p.get("verdict") or "") == FAIL_VERDICT]
-        if not fails:
-            prev_failed = cur_failed
-            continue
-        for payload in fails:
-            fp = _row_fp(payload)
-            prev_fp = prev_failed[0] if prev_failed else ""
-            entries.append({
-                "round": round_no,
-                "jf_fp": fp,
-                "prev_jf_fp": prev_fp,
-                "moved": bool(prev_fp) and prev_fp != fp,
-                "exit_code": payload.get("exit_code"),
-                "evidence_ref": str(payload.get("evidence_ref") or ""),
-            })
-        prev_failed = cur_failed
-    if source_events and JUDGED_EVENT not in source_events:
-        # 数据件声明的源不含判卷 ⇒ 第四源关闭（清单空；代码不与数据件打架）。
-        entries = []
+    entries = coldface.route_pointers(batches, policy)
     body = {"entries": entries, "count": len(entries)}
     return {"entries": entries, "count": len(entries),
             "version": "pjcf:" + sha16(canonical_json(body))}

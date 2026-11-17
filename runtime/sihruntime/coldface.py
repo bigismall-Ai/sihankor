@@ -92,9 +92,113 @@ def fold(events: list[dict], policy: dict, config_version: str = "") -> dict:
                     line=idx, out_hash=out_hash))
     if cap > 0 and len(entries) > cap:
         entries = entries[-cap:]               # 留最近的 N 条（重放同序 ⇒ 同结果）
+    # ---- 第四源（ctx-first 实验批 experimental/ctx-loop）：路标面 ----
+    # 源事件型现读 `[cold_face].source_events`（开源白名单；代码零私设源）——
+    # 打回路径只落 batch.judged 不落 task.failed ⇒ 旧三源恒空路标（B13）。
+    # **不进 entries**：entries 的三件规格是冷面摘要节的料（chat-first 装配面
+    # 逐字节不变），路标另列；ctx-first 装配面取它装 route-pointer 小节。
+    routes = route_pointers(judged_batches(events, judged_kind(policy)), policy)
     return {"entries": entries, "count": len(entries),
+            "route_pointers": routes, "route_count": len(routes),
             "config_version": str(config_version or ""),
             "version": "cf:" + sha16(canonical_json(entries))}
+
+
+# ---------------------------------------------------------------------------
+# 判卷指纹与路标（ctx-first 实验批：**唯一实现**——投影器与引擎面同口径调用）
+# ---------------------------------------------------------------------------
+
+#: 判卷事件型（缺省兜底；真源在数据件——政策件 [events].kinds）。
+JUDGED_EVENT = "batch.judged"
+
+
+def judged_kind(policy: dict) -> str:
+    """判卷事件型：政策件 `[events].kinds` 现读 → 尾段 `.judged` 对应者。
+
+    读不出＝回落本件常量（缺省兜底，不私设闭集：真源永远在数据件）。
+    """
+    for kind in (policy or {}).get("judged_kinds") or []:
+        if str(kind).rsplit(".", 1)[-1] == "judged":
+            return str(kind)
+    return JUDGED_EVENT
+
+
+def judged_batches(events: list[dict], judged_kind_: str) -> list[list[dict]]:
+    """账上判卷批次：判卷事件按**相邻性**分组（一次判卷＝一组；批界不另立事件型）。"""
+    batches: list[list[dict]] = []
+    current: list[dict] = []
+    for ev in events:
+        if str(ev.get("type") or "") == judged_kind_:
+            current.append(ev.get("payload") or {})
+        elif current:
+            batches.append(current)
+            current = []
+    if current:
+        batches.append(current)
+    return batches
+
+
+def row_fp(payload: dict) -> str:
+    """一行的判卷指纹（jf_fp 现读；无则按机械字段现算——不留自由文本）。"""
+    fp = str((payload or {}).get("jf_fp") or "")
+    if fp:
+        return fp
+    return sha16(canonical_json({
+        "verdict": str(payload.get("verdict") or ""),
+        "exit_code": payload.get("exit_code"),
+        "evidence_ref": str(payload.get("evidence_ref") or ""),
+    }))
+
+
+def failed_set(payloads) -> list[str]:
+    """一批判卷里「未过」的行指纹（排序——重放同序 ⇒ 同结果）。"""
+    return sorted(row_fp(p) for p in (payloads or [])
+                  if str(p.get("verdict") or "") == FAIL_VERDICT)
+
+
+def batch_delta(prev_payloads, cur_payloads) -> dict:
+    """机械 delta（判卷 diff 现算——判定权在机械源，模型不写结论）。
+
+    fixed＝上批未过、这批过了；broken＝这批新坏的。
+    """
+    prev_failed = set(failed_set(list(prev_payloads or [])))
+    cur_failed = set(failed_set(list(cur_payloads or [])))
+    return {"fixed": sorted(prev_failed - cur_failed),
+            "broken": sorted(cur_failed - prev_failed),
+            "basis": "judged-diff"}
+
+
+def route_pointers(batches: list[list[dict]], policy: dict) -> list[dict]:
+    """路标条目：每批判卷的 fail 行 ⇒ 一条路标（带轮间差分：上轮→本轮失败位置）。
+
+    第四源的源事件型现读 `[cold_face].source_events`（代码零私设源）；该段
+    不含判卷事件型 ⇒ 第四源关闭（清单空；代码不与数据件打架）。
+    **fail 以外一律不进**（unknown 不是「死」，钉死）。
+    """
+    source_events = set((policy or {}).get("source_events") or [JUDGED_EVENT])
+    if JUDGED_EVENT not in source_events:
+        return []
+    entries: list[dict] = []
+    prev_failed: list[str] = []
+    for round_no, batch in enumerate(batches, start=1):
+        cur_failed = failed_set(batch)
+        fails = [p for p in batch if str(p.get("verdict") or "") == FAIL_VERDICT]
+        if not fails:
+            prev_failed = cur_failed
+            continue
+        for payload in fails:
+            fp = row_fp(payload)
+            prev_fp = prev_failed[0] if prev_failed else ""
+            entries.append({
+                "round": round_no,
+                "jf_fp": fp,
+                "prev_jf_fp": prev_fp,
+                "moved": bool(prev_fp) and prev_fp != fp,
+                "exit_code": payload.get("exit_code"),
+                "evidence_ref": str(payload.get("evidence_ref") or ""),
+            })
+        prev_failed = cur_failed
+    return entries
 
 
 def _index_returns(events: list[dict]) -> tuple[list[dict], dict]:
