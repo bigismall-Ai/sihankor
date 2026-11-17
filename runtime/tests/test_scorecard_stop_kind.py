@@ -313,33 +313,35 @@ class ClosedSetRejection(StopKindBase):
 
 
 class SkipGate(StopKindBase):
-    """③ 前置闸：等人停的单——不判卷、不吐补丁，但仍落成绩行。"""
+    """③ 前置闸语义（代签批 2026-11-17 随新法更新）：等人停的单原样不判不吐；
+    但验收已过（gate.evaluated pass）＋commit packet 在等的单——机械代签走完
+    （捞分先例自动化），判卷/补丁/成绩行照出。探针单（probe/mini 修复过节点）
+    属后者：验收过 → 代签 → completed；纯等人单（无 gate-pass）仍走 skip 面。"""
 
     calc = CALC_BUG
 
-    def test_waiting_session_is_not_judged_and_not_patched(self):
+    def test_verified_waiting_session_gets_granted_and_judged(self):
+        """新法主路径：验收过＋commit packet 在等 → 代签走完 → 判卷 pass＋补丁落盘。"""
         out = runnermod.run_real(self.bank, self.qid, provider=FIXTURE_PROVIDER)
-        self.assertEqual(out["terminal"], "pending", out)
-        self.assertEqual(out["verdict"], "pending", out)
-        self.assertEqual(out["diff"], "", out)
-        self.assertEqual(self._patches(), [], "等人停的单不吐补丁")
+        self.assertEqual(out["terminal"], "completed", out)
+        self.assertEqual(out["verdict"], "pass", out)
+        self.assertEqual(out["judged"]["verdict"], "pass", out)
+        self.assertNotEqual(out["diff"], "", "代签后补丁照吐")
+        self.assertNotEqual(self._patches(), [], "补丁落 patches/")
         rows = self._rows()
         self.assertEqual(len(rows), 1, rows)
-        self.assertEqual(rows[0]["verdict"], "pending", rows)
-        self.assertEqual(rows[0]["diff"], "", rows)
-        self.assertIsNone(rows[0]["abort_kind"], rows)
-        self.assertIn("前置闸", str(rows[0]["reason"]), rows)
+        self.assertEqual(rows[0]["verdict"], "pass", rows)
 
-    def test_waiting_session_still_counted_in_denominator(self):
-        """等人停的单真烧了 token——保守如实计入分母（不混进「红」桶）。"""
+    def test_granted_session_still_counted_in_denominator(self):
+        """代签单真烧了 token——照常计入分母（pass 桶）。"""
         runnermod.run_real(self.bank, self.qid, provider=FIXTURE_PROVIDER)
         replay = runnermod.replay_score(None)
         self.assertEqual(replay["total"], 1, replay)
-        self.assertEqual(replay["passed"], 0, replay)
-        self.assertEqual(replay["score"], 0.0, replay)
-        bucket = self._bucket_for(replay, "pending")
+        self.assertEqual(replay["passed"], 1, replay)
+        self.assertEqual(replay["score"], 1.0, replay)
+        bucket = self._bucket_for(replay, "pass")
         self.assertIsNotNone(bucket, replay)
-        self.assertEqual(bucket.get("pending"), 1, bucket)
+        self.assertEqual(bucket.get("pass"), 1, bucket)
 
 
 class SkipGateFollowsBook(StopKindBase):

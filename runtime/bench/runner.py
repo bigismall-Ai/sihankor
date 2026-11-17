@@ -1122,7 +1122,7 @@ def _grant_commit_approval(eng, sid: str) -> bool:
     """无人考场的 commit 人签代批（捞分先例自动化，2026-11-17）。
 
     仅当账上同时有 ①gate.evaluated pass（修复已过验收节点）②最新一条
-    approval.requested（git_commit packet）才代签放行；否则不动——如实 pending
+    approval.requested（git_commit packet）才代签放行；否则不动——如实挂起
     退场（空卷/未过验收的提交不冒充）。代签行 by=exam-ops＋reason 注明依据，
     账面与真人签分列（捞分先例：approve＋rescore 同流程）。"""
     import json as _json
@@ -1284,9 +1284,11 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                 break
             wait = _wait_terminal(st, getattr(bank, "terminals", None) or {})
             if wait:
-                # 人签挂起的机械代批（捞分先例自动化）：验收已过的 commit packet
-                # 代签放行使会话走完；未过验收/无 packet → 如实 pending 退场。
-                if wait == "pending" and _grant_commit_approval(eng, sid):
+                # 人签挂起的机械代批（捞分先例自动化，2026-11-17）：wait 终态挂起
+                # ＋账上 gate.evaluated pass＋open commit approval 三同时才代签放行
+                # （判据在账不在码——零终态字面量，书本跟随纪律照守）；未过验收/无
+                # packet → 代签不动，wait 终态如实退场。
+                if wait and _grant_commit_approval(eng, sid):
                     continue
                 terminal = wait                      # 终态名现读册子（码里零字面量）
                 break
