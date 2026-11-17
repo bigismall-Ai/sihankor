@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261117T023406Z-a6e25c5f",
+  "pid": 61294,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-11-17T02:34:06Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "c470b38b9ef79a3e31273d4c49323fb4fefd47ff7a38817b49d245e5df28f1b8",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261117T023406Z-a6e25c5f/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261117T023406Z-a6e25c5f/session.stderr.txt"
+}

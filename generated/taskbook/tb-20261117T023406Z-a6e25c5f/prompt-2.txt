@@ -1,0 +1,18 @@
+你在 /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey（git worktree，分支 law/loop-survey，基线 40fe5f7）续建一单已开工的调研批。任务书正本：/Users/moc/workspaces/SiAgent/experiments/exp-loop-survey-SPEC.md（先读它——六问对表卡、基线滤镜、四件产出、四考题全在里面定死，本文件与其冲突时以任务书为准）。
+
+## 现场交代（上一轮已完成，勿重做）
+- 六仓已 clone 齐：/Users/moc/workspaces/SiAgent/research/vendor/ 下 opencode／zcode／mcode／deepseek-harness／pi-agent／raven＋README.md 名册已写（hash 已钉、两次事故已如实记）
+- experiments/exp-loop-survey/deepseek-harness.md 一张卡已落地（引文抽查五处命中）
+- 分支尚零提交；worktree 里 core/law/gate-ledger.ndjson 的改动是 collect 台账随跑行，与你无关、不许动
+
+## 你要做的（本轮一口气做完 1→4，不许留尾巴）
+1. 补五张卡：experiments/exp-loop-survey/{opencode,zcode,mcode,pi-agent,raven}.md——照任务书六问＋基线兼容性列。你上轮侦察到的锚点可直接入卡（pi-agent 嵌套循环 agent-loop.ts:188/192、停机 :254/:281/:298/:326 核环无轮数上限；opencode max-steps 是 prompt 级硬停 runner/max-steps.ts、重试 runner/retry.ts:32；raven TurnPolicy.max_iterations=40 raven/agent/loop/bundles.py:77、子代理 15 subagent/backends/raven_loop.py:222；zcode 真环在 CLI/runtime 侧、zcodeAgentService.ts:3948 是会话谱系遍历器不是 agent 环）——但每条都必须回到 vendor 树重新核一遍 file:line 才许落卡
+2. COMPARISON.md（六仓×六问横比＋基线兼容性列）＋ANCHORS.md（三清单：共识模式≥3 家点名哪几家／独门模式进红队攻击清单／chat-first 包袱清单点名为什么不学——每条建议都带基线归位）
+3. 四考题照任务书实跑并留实录：①引文抽查 3 条 grep 命中照抄 ②缺席如实 ③锚点报告采纳条目逐条带基线归位 ④每卡六问每问至少一处 file:line（「未找到」是合法答案但要写明找过哪里）
+4. 提交：git add 只点名 experiments/exp-loop-survey/ 下你本轮产出件（严禁 git add -A 或加台账行）；commit --no-verify -m "docs: 循环模式调研批〇——六仓六问对表＋横比＋锚点报告（ctx-first 基线滤镜）"
+
+## 执行纪律（违者整单红）
+- 单线程顺序做完——不许 spawn 任何并行 worker／子任务／后台代理；没有「下一轮」，本轮必须把 1→4 全部做完才许退出
+- 外部仓只读：不 install 不 build 不跑 vendor 任何代码，只 grep／read
+- 不 import 不拷码进仓；不碰数学册；代码引用每处 ≤5 行带出处
+- 编造＝整单红：报告里每条引文必须真在 vendor 树里 grep 得到

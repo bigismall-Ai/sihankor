@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261116T144351Z-b5d3c1e0",
+  "pid": 56757,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-11-16T14:43:51Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-merge-review-shadow",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "b830e30f24ab23fa7040f33f737e869edefdfa1168939cb4991b69e2e77587e6",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-merge-review-shadow",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261116T144351Z-b5d3c1e0/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261116T144351Z-b5d3c1e0/session.stderr.txt"
+}

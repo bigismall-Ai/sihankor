@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261116T090427Z-37638aa8",
+  "pid": 72996,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-11-16T09:04:27Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-anchors",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "50219c6ec76f27098f420f7020f59ead6e45f67c9461452494a935ade995498f",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-anchors",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261116T090427Z-37638aa8/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261116T090427Z-37638aa8/session.stderr.txt"
+}

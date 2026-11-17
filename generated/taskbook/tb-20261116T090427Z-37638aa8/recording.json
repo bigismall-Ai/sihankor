@@ -1,0 +1,10 @@
+{
+  "run_id": "tb-20261116T090427Z-37638aa8",
+  "backend": "mcode-exec",
+  "seat": "",
+  "ts": "2026-11-16T09:04:27Z",
+  "returncode": 0,
+  "stdout": "Setup is complete and the build is running. Current state:\n\n**Done (by me, the orchestrator):**\n- Baseline confirmed: HEAD `edeb318` == `master` on branch `law/anchors` (clean base).\n- Studied both reference proofs, the registry `[anchors]` table, the `verify-anchors` sensor (`py/enforcement_registry.py:88` slice check), and the mutation policy (its face set is **gate-only** — so anchor mutations must not be added there or a policy assertion breaks).\n- Registered 4 new anchors in `core/law/enforcement-registry.toml` `[anchors]`: `budget-gate` (AGT-06), `workorder-seal` (AGT-18), `workorder-open` (AGT-17), `chain-verify-family` (AGT-16).\n- Added the missing \"漏登即红\" rule — the old sensor silently ignored anchor files absent from the anchor table, so 考题⑤ was unenforceable. The scan surface is data-driven (`scan_dir`/`scan_glob` in the registry), code only evaluates it.\n- Wrote `runtime/tests/test_anchors_ext.py` covering 考题①-⑥.\n- **先红 state recorded**: `verify-anchors` now exits 1 with 4× \"锚件不在场\" (registered but not yet built) — the sensor bites before the anchors exist.\n\n**In flight (4 parallel workers, each owning exactly one file):** `runtime/proofs/{budget-gate,workorder-seal,workorder-open,chain-verify-family}-faithful.py`, plus the baseline runtime test suite recording the 2 known pre-existing reds.\n\nI'll integrate and report once the workers land.\n",
+  "stderr": "",
+  "output_hash": "sha256:91a6dc952d09d2aa6c7484dd5516657e2f0f6f3e24d4324020dd66a86fdf66f8"
+}

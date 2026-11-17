@@ -1,0 +1,38 @@
+Done. The exam file is committed as `14f4028` on `law/loop-survey`, with only `runtime/tests/test_loop_survey.py` staged.
+
+## What the exam file does
+
+`runtime/tests/test_loop_survey.py` (357 lines, unittest form, repo-conventional docstring header) has 11 tests across 5 classes, all green:
+
+| Class | Covers | Result |
+|---|---|---|
+| `SurveyArtifactsPresence` | ① six cards present + non-empty; ③ reports present; ⑥ EXAMS.md | ok |
+| `SixQuestionSkeleton` | ② every card carries all six ①–⑥ headings + keyword | ok |
+| `ReportStructure` | ③ ANCHORS.md has 共识/独门/包袱 as heading lines; COMPARISON.md names all six repos | ok |
+| `CitationCheckerSelfProof` | ⑤ checker semantics on a temp fixture (no vendor needed) | ok |
+| `LoadBearingCitations` | ④ five citations read from the real vendor tree | ok |
+
+## The five load-bearing citations — all really verified
+
+The vendor tree **is present** on this machine (`/Users/moc/workspaces/SiAgent/research/vendor`), so the citation class ran for real rather than skipping. Each was read from the actual file:
+
+- `pi-agent/packages/coding-agent/src/core/agent-session.ts:1336` → `appendContextEdit(targetId, null)`
+- `raven/raven/agent/loop/no_progress.py:22` → "the first step of a ladder"
+- `opencode/packages/core/src/session/runner/llm.ts:261` → `const stepLimitReached = ...`
+- `mcode/packages/agent-modules/goal/src/types.ts:22` → `` `budget_limited` when `tokensUsed + delta >= tokenBudget` ``
+- `zcode/apps/zcode-cli/packages/contracts/src/tools/target.ts:293–298` → the `fail-open` block
+
+Five repos covered (≥4 required). One honest note: the zcode report cites a **range** (`:293`–`:298`), so that entry uses `span=6` and checks the window; the other four are strict single-line checks.
+
+## Anti-fabrication and no-fake-green
+
+- `check_citation` (line 178) requires all three: file exists, line in bounds, keyword present — it never trusts the report's self-declaration.
+- Built-in negative self-proof: three deliberately wrong citations (missing file / out-of-range line / in-bounds line with wrong keyword) must all miss. The fixture-based class runs even when vendor is absent, so the checker is proven capable of going red regardless of machine.
+- Vendor absent → the whole class skips via `unittest.skipIf` with the reason spelled out. Verified: `SIH_LOOP_SURVEY_VENDOR=/nonexistent/...` → `OK (skipped=4)`, not a false green. The env var is a hard override so it can't silently fall back to a different tree.
+- Mutation-proofing (all reverted, tree confirmed clean): out-of-range line → red, wrong keyword → red, deleting the locator from `zcode.md` → red, deleting a card → red.
+
+## Discipline
+
+Only `runtime/tests/test_loop_survey.py` was staged and committed; `core/law/gate-ledger.ndjson`remains as the pre-existing unstaged modification and was not touched by me. No push, no other files changed, single-threaded throughout.
+
+File: /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/runtime/tests/test_loop_survey.py

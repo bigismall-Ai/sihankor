@@ -1,0 +1,16 @@
+你在 /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey（git worktree，分支 law/loop-survey，其上已有你的提交 4cf70ac）做本单收尾补件。背景：collect 验收机关（close 五项）机械要求分支 diff 含 runtime/tests/test_*.py 考题件且 discover 跑绿——调研批原先没考题件所以卡在合并口。你的活：**把本调研批的防编造抽查升格为机械考题件**。
+
+## 要做的（一口气做完，没有下一轮）
+
+新件 runtime/tests/test_loop_survey.py（照仓内测试件惯例，unittest 形），断言面（全绿才算过）：
+1. 六卡在位：experiments/exp-loop-survey/{opencode,zcode,mcode,pi-agent,raven,deepseek-harness}.md 六件存在且非空；
+2. 每卡含六问骨架：①-⑥ 各问标题字样在卡内（用各问关键词宽松匹配，如「主循环骨架」「打回」「停机判据」「失败信息」「长程」「上下文装配」）；
+3. 两报告在位且含三清单/横比结构：ANCHORS.md 含「共识」「独门」「包袱」三节名；COMPARISON.md 含六仓名；
+4. **引文抽查机械化**（核心）：硬编码 5 条承重引文（从你报告里挑，覆盖 ≥4 仓，例如 pi-agent agent-session.ts:1336 的 appendContextEdit、raven no_progress.py:22 阶梯、opencode llm.ts:261 steps 判据、mcode types.ts:22 budget_limited、zcode target.ts:293 fail-open）——对每条打开 /Users/moc/workspaces/SiAgent/research/vendor/<仓>/ 下对应文件验「行在界内＋该行含关键词」；vendor 树不在场（非本机）则整类 skip（unittest.skipIf，理由写清），不许假绿；
+5. **负例自证**（见过失败才算数）：测试内置一条**故意错**的引文（不存在的文件或行号越界），断言校验函数对它必返回不命中——校验器本身被证明能红；
+6. EXAMS.md 在位。
+
+跑法与提交：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k test_loop_survey（或照仓内惯例直跑）先绿；然后 git add 只点名 runtime/tests/test_loop_survey.py；commit --no-verify -m "test: 调研批考题件——六卡/两报告在位＋五条承重引文机械抽查（vendor 缺席 skip）＋负例自证"。
+
+## 纪律
+单线程做完；不碰其他文件；不碰台账行；不 push；编造＝整单红（五条引文必须是真验过的）。

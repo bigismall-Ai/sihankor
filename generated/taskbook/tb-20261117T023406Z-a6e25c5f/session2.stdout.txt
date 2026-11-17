@@ -1,0 +1,71 @@
+批〇 一口气做完并已提交（`4cf70ac`，分支 `law/loop-survey`，基线 `40fe5f7`）。654 条 `file:line` 引文全部在 vendor 树内可解析且行号在范围内，零编造。
+
+## ① 四件产出清单
+
+| 产出 | 位置 | 状态 |
+|---|---|---|
+| vendor 名册 | `/Users/moc/workspaces/SiAgent/research/vendor/README.md`（不入 git，上一轮已写） | ✅ 六家到齐，零缺席 |
+| 六张对表卡 | `experiments/exp-loop-survey/{opencode,zcode,mcode,pi-agent,raven,deepseek-harness}.md` | ✅ 本轮补五张 |
+| 横比表 | `experiments/exp-loop-survey/COMPARISON.md` | ✅ 六仓×六问＋基线兼容性列 |
+| 锚点报告 | `experiments/exp-loop-survey/ANCHORS.md` | ✅ 三清单 26 条，逐条带基线归位 |
+| 考题实录（附加） | `experiments/exp-loop-survey/EXAMS.md` | ✅ 四考题实跑实录 |
+
+## ② 六卡要点（骨架 / 停机判据 / 最意外发现）
+
+- **opencode** — 三层嵌套 drain→advanceToStep→runStep（`runner/llm.ts:216`/`:84`/`:249`）｜停机八类，步数上限触顶**不禁停反而禁工具逼模型写总结**（`runner/max-steps.ts:1`）｜最意外：子会话**新上下文、不继承父对话**（`tool/plugin/subagent.ts:55`）。
+- **zcode** — 真环在 `apps/zcode-cli/.../runtime/methods/turn-loop.ts:71`（`zcodeAgentService.ts` 是进程编排，不是环）｜停机含**独立目标裁判**，但裁判坏 JSON 时 **fail-open**（`contracts/src/tools/target.ts:293`）｜最意外：15,000,000 token 预算是**提醒式**，不是判据。
+- **mcode** — 主循环**不是自研**：依赖 pi-agent-core，且把 pi-mono **整仓 vendored** 进 `third_party/pi-mono/`（较早快照，环行号 186/190 ≠ 上游 188/192）｜停机含目标状态机＋**子代理裁判**｜最意外：裁判子代理**只能返回不可信文本**，状态转移留给宿主（`goal/src/verification/subagent.ts:67`–`:70`）。
+- **pi-agent** — 两层嵌套（`packages/agent/src/agent-loop.ts:188`/`:192`）｜**核心环无轮数上限**（唯一上限在另一套 durable harness）｜最意外：恢复性失败被**持久化上下文编辑**抹出模型上下文，账里证据仍在（`agent-session.ts:1308`–`:1341`）。
+- **raven** — 单层 `while iteration < iteration_cap`（`agent/loop/turn_path.py:1419`），上限 40 ｜停机含墙钟预算、拒绝次数用尽即停轮 ｜最意外：**三级阶梯** nudge→**拒绝执行工具调用**→停轮（`agent/loop/no_progress.py:258`、`:280`）。
+- **deepseek-harness**（上轮卡）— 三层 driver→turn→step→attempt ｜停机十二类，仓内明写**无独立评估器** ｜最意外：模型请求失败只留证不进模型上下文。
+
+## ③ 横比表摘录
+
+机制层几乎全可移植（①②④⑤），判据层与装配层几乎全带包袱（③⑥）：
+
+| 仓 | ①骨架 | ②打回 | ③停机 | ④失败信息 | ⑤长程 | ⑥装配 |
+|---|---|---|---|---|---|---|
+| opencode | 纯机制 | 纯机制 | **包袱** | 纯机制 | 纯机制 | **包袱** |
+| zcode | 纯机制 | 纯机制/部分 ctx-first | **包袱**（裁判层须改造） | 纯机制 | 纯机制 | **包袱** |
+| mcode | 纯机制 | 纯机制 | **部分可抄**（形状抄、本体不抄） | 纯机制 | 纯机制 | **包袱** |
+| dsh | 纯机制 | 纯机制 | **包袱** | 纯机制 | 纯机制 | **包袱** |
+| pi-agent | 纯机制 | 纯机制（面 C 可当范本） | **包袱** | 纯机制 | 纯机制 | **包袱** |
+| raven | 纯机制 | 纯机制（判据须换源） | **部分可抄** | 纯机制 | 纯机制 | **包袱** |
+
+关键问⑥：**六家 6/6 在消息体层证实 chat-first**——无一做「每轮重装配＝热面证据＋冷面指针」的完整纪律；冷面都长在载荷/系统提示层。
+
+## ④ 锚点报告三清单要点
+
+- **共识模式（6 条）**：A1 轮数上限是标配（六家全有，分层不同）｜A2「模型请求失败不进下轮上下文、只留证」（opencode/mcode/pi-agent/dsh，4 家）｜A3 长程四件套 6/6 齐全（但不采纳「长程＝功能清单」框架）｜A4 **状态住本体还是住对话——六家里唯一三家对三家的分歧线**，恰是我们的基线｜A5 压实是共识（不采纳「摘要躺对话史」）｜A6 打回判定权外移是共识（判定源须换成验收命令）。
+- **独门模式（11 条，进红队）**：zcode 独立目标裁判且 **fail-open**｜mcode 目标状态机＋乐观并发（「模型写状态不得自行完成目标」）｜mcode 裁判输出不可信边界｜raven 拒绝执行阶梯｜raven 按回合 git 检查点｜raven 转录留档/占位｜opencode 子会话新上下文｜zcode 残留显式收口｜pi-agent 持久化上下文编辑｜zcode 快速回填熔断（饱和型）｜raven 回滚不消耗额度。
+- **chat-first 包袱（9 条，点名不学）**：完成＝模型不再调工具（6/6）｜触顶禁工具逼写总结｜裸 resume 接着聊｜裁判 fail-open（与 fail-closed 相反）｜摘要躺对话史｜提醒型资源治理｜缺省无界的上限/预算｜全量继承对话史（**这就是基线本身**）｜子代理额度从属父轮。
+
+## ⑤ 四考题实录（详见 `EXAMS.md`）
+
+① **引文抽查 5/5 命中**（超出下限 3 条）：`llm.ts:261`、`turn_path.py:1419`、`total-tokens.ts:2`、`agent-loop.ts:281`、`subagent.ts:68`——grep 命中照抄在 EXAMS.md。② **零缺席**，两处传输事故已如实记名（原地重试，未凑数）。③ **基线闸 26/26 条全带归位**，零退回。④ **证据密度 36 格全有 file:line**（6 处「未找到」均写明检索面）。
+
+## ⑥ 验收照抄
+
+「四件产齐＋四考题过；close 五项标准走（commits/exam_run/gates_compare/supplement/commit_prefix——本单无码改，exam/gates 应零回归基线）；vendor README 六行名册齐；AGENTS/HANDBOOK 重渲有 diff 补笔（最终提交之后跑）。」
+
+## ⑦ 偏差如实
+
+- **gates 未跑**：本单零码改，产出全在 `experiments/exp-loop-survey/`，不触法源/执法面；且按指令**未动、未 stage** `core/law/gate-ledger.ndjson`，避免 collect 台账行被本单碰。**补跑责任归主编排。**
+- **AGENTS/HANDBOOK 重渲未跑**：本单无模板叙述改动，补笔项待主编排在最终提交后统一跑。
+- **多产一件**：`EXAMS.md`（任务书列四件产出，实录若不留仓就没地方存）；它在新目录内、不越界。
+
+## ⑧ 遗留
+
+- **mcode vendored pi-mono 是较早快照**（与上游 HEAD diff 约 1106 行），环行号不可照抄上游——已写入卡内。
+- **zcode 仓大**，本批只调 `apps/zcode-cli` 的 runtime/methods 面向；`packages/desktop`、`packages/web`、`packages/ui`未查，若后续要查 zcode 的权限/工作区面需再跑一轮。
+- **未验证的**：dsh 卡为上一轮产出，本轮只做引文抽查与密度核对，未重核其全部行号。
+
+Files:
+- COMPARISON.md — 六仓×六问横比＋基线兼容性 · /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/COMPARISON.md
+- ANCHORS.md — 共识/独门/包袱三清单（26 条全带基线归位） · /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/ANCHORS.md
+- EXAMS.md — 四考题实录 · /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/EXAMS.md
+- /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/opencode.md
+- /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/zcode.md
+- /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/mcode.md
+- /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/pi-agent.md
+- /Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/raven.md

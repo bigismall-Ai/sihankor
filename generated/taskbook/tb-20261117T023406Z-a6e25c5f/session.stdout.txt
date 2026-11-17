@@ -1,0 +1,16 @@
+Round one is in place but the batch isn't finished. Here's the honest state:
+
+**Done and verified so far**
+
+- **Baseline check passed**: `law/loop-survey` at `40fe5f7` == `master` (same commit the main checkout `sihankor` sits on). No parallel-session drift.
+- **All six vendor repos cloned**, pinned hashes, shallow-clone, read-only:
+  - opencode `a0777f31…` (MIT) · zcode `fec97590…` (Apache-2.0) · mcode `3c21163c…` (MIT) · deepseek-harness `39163dd3…` (MIT) · pi-agent `1f6f319b…` (MIT) · raven `dc35a050…` (Apache-2.0) — **zero absences**, no substitute repos invented.
+- **名册 written**: [vendor/README.md](/Users/moc/workspaces/SiAgent/research/vendor/README.md) — six-row roster with address/license/hash/date plus the two honest incident records (opencode SSL retry ×1; pi-agent clone landed with a broken HEAD → re-cloned, same hash).
+- **One card landed**: [deepseek-harness.md](/Users/moc/workspaces/SiAgent/sihankor-wt-loop-survey/experiments/exp-loop-survey/deepseek-harness.md), and **考题① 引文抽查 passed on it** — I re-grepped five cited `file:line` pairs in the vendor tree and every one hit with content matching the claim (`agent.ts:276` → `while (await this.turn()) {}`, `agent.ts:350`/`450` → `while (true) {`, `compaction/src/index.ts:113`, `compaction-basic/src/config.ts:23` → `DEFAULT_RETAIN_RATIO = 0.16`).
+- **My own independent recon** (not worker output) already confirms the load-bearing facts for the cross-comparison: pi-agent's nested loop is `while (true)` at `packages/agent/src/agent-loop.ts:188` wrapping `while (hasMoreToolCalls || pendingMessages.length > 0)` at `:192`, with stop conditions at `:254` (error/aborted), `:281` (tool-batch terminate), `:298` (`finishTurn → "end"`), `:326` (no follow-up, no explicit continuation) and **no turn-count cap in the core loop**; opencode's step ceiling is a *prompt-level* hard stop — `packages/core/src/session/runner/max-steps.ts:1` disables tools until next user input — with retry policy at `runner/retry.ts:32`; raven caps at `TurnPolicy.max_iterations: int = 40` (`raven/agent/loop/bundles.py:77`, sub-agents 15 at `subagent/backends/raven_loop.py:222`); deepseek drives `while (await this.turn()) {}` (`packages/core/agent-loop/src/agent.ts:276`).
+
+**Not yet done** — five card workers (opencode, zcode, mcode, pi-agent, raven) are still running; `COMPARISON.md`, `ANCHORS.md`, the four-exam record, and the commit are therefore **not written yet**. I won't fabricate them. The pi-agent worker was briefly disrupted by the clone race I described, so its card gets a re-verification pass on landing.
+
+One scope note worth flagging now: zcode's `while (true)` at `zcodeAgentService.ts:3948` is a *session-lineage walker*, not the agent loop — zcode's agent service drives a CLI over a protocol client, so its real loop sits in the CLI/runtime side, which the zcode worker is chasing.
+
+Next turn picks up automatically as the workers report in: I'll verify each card's citations myself, write the cross-comparison and the three ANCHORS lists (共识模式 / 独门模式 / chat-first 包袱清单, each with baseline-compatibility placement), run the four exams, re-render AGENTS/HANDBOOK, and commit under the prescribed message.
