@@ -45,6 +45,15 @@ max_rounds = 60
 # 的缺省值）。0＝关＝单发（run_real 逐字节等价）；>0＝fail 后上局补丁累积进
 # 靶场仓、失败节点清单注入下局任务文重跑（上限封顶防无限打回）。
 judge_retry_max = 0
+# 冻笔自动拆批循环（exp-freeze-split，2026-11-17 用户令「做成自动的循环」）：
+# freeze_split＝开关键（CLI --freeze-split 的缺省值；false＝关——首局空补丁照旧
+# 如实停，不拆批）；触发后按验收节点机械拆微任务组（splitter.split_units，零 LLM
+# ——「每任务必带验收命令」规矩的自然延伸），逐局施工补丁累积、收官全节点终判。
+freeze_split = false
+# 每微局最多验收节点数（CLI --unit-nodes 覆盖；正整数，缺省 3——微任务尺寸）。
+freeze_split_unit_nodes = 3
+# 微局数上限（CLI --max-units 覆盖；正整数，缺省 6——成本封顶防无限拆）。
+freeze_split_max_units = 6
 # 内层写作预算（预算册归一批，2026-11-14）：**本册不再写数值**——只留指针，
 # 数值住法源册 core/law/budget-policy.toml 的 [scene.bench.writer]（calls 0／tokens 0
 # ＝不设：真跑档的写作工牌内层预算双双掐成 0，**只此一处、只在本档内**；全局能力面件

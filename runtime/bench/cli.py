@@ -65,6 +65,13 @@ def build_parser() -> argparse.ArgumentParser:
                     help="迭代档：判卷 fail 的额外打回次数（缺省取册子 [run].judge_retry_max，"
                          "0＝关＝单发逐字节不变；>0＝fail 后上局补丁累积进靶场、失败节点清单"
                          "注入下局任务文重跑）")
+    sr.add_argument("--freeze-split", action="store_true", default=None,
+                    help="冻笔自动拆批：首局空补丁即按验收节点机械拆微任务流水"
+                         "（缺省取册子 [run].freeze_split，false＝关）")
+    sr.add_argument("--unit-nodes", type=int, default=None,
+                    help="拆批档：每个微任务组的节点上限（缺省取册子 [run].freeze_split_unit_nodes）")
+    sr.add_argument("--max-units", type=int, default=None,
+                    help="拆批档：微任务组数上限（缺省取册子 [run].freeze_split_max_units）")
 
     sc = sub.add_parser("scorecard", help="成绩账：重放算分")
     sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
@@ -195,7 +202,10 @@ def _cmd_run_real(bank, args, out) -> int:
 
     迭代档（打回循环批 2026-11-17）：--judge-retry >0（或册子 judge_retry_max>0）
     时走 run_real_iterative——judge fail 后上局补丁累积进靶场仓、失败节点清单注入
-    下局任务文重跑；0＝单发（run_real 逐字节等价）。"""
+    下局任务文重跑；0＝单发（run_real 逐字节等价）。
+    冻笔拆批档（exp-freeze-split）：--freeze-split（或册子 freeze_split=true）时走
+    run_real_freeze_split——首局空补丁即按验收节点机械拆微任务流水；关时与迭代档
+    逐字节等价。"""
     retry = int(getattr(args, "judge_retry", 0) or 0)
     if retry == 0:
         # 缺省取册子 [run].judge_retry_max（CLI 未显式给时）
@@ -203,15 +213,41 @@ def _cmd_run_real(bank, args, out) -> int:
             retry = int((getattr(bank, "run", {}) or {}).get("judge_retry_max", 0) or 0)
         except Exception:
             retry = 0
+    # 冻笔自动拆批三值：CLI 显式给优先、缺省取册子 [run] 对应键（读数包 try/except 兜缺省，照 retry 同款）
+    split = getattr(args, "freeze_split", None)
+    if split is None:
+        try:
+            split = bool((getattr(bank, "run", {}) or {}).get("freeze_split", False))
+        except Exception:
+            split = False
+    unit_nodes = getattr(args, "unit_nodes", None)
+    if unit_nodes is None:
+        try:
+            unit_nodes = int((getattr(bank, "run", {}) or {}).get("freeze_split_unit_nodes", 3) or 3)
+        except Exception:
+            unit_nodes = 3
+    max_units = getattr(args, "max_units", None)
+    if max_units is None:
+        try:
+            max_units = int((getattr(bank, "run", {}) or {}).get("freeze_split_max_units", 6) or 6)
+        except Exception:
+            max_units = 6
     try:
-        result = runnermod.run_real_iterative(bank, args.id, provider=str(args.provider),
-                       max_tokens=args.max_tokens, max_rounds=args.max_rounds,
-                       judge_retry_max=retry)
+        if split:
+            result = runnermod.run_real_freeze_split(bank, args.id, provider=str(args.provider),
+                              max_tokens=args.max_tokens, max_rounds=args.max_rounds,
+                              judge_retry_max=retry, split=True,
+                              unit_max_nodes=unit_nodes, max_units=max_units)
+        else:
+            result = runnermod.run_real_iterative(bank, args.id, provider=str(args.provider),
+                           max_tokens=args.max_tokens, max_rounds=args.max_rounds,
+                           judge_retry_max=retry)
     except bankmod.BankError as exc:
         out(f"出错：{exc}")
         _emit(out, "reject", {"error": str(exc)})
         return 2
-    out(f"run {result.get('id')}（真模型档·provider={result.get('provider')}）："
+    mode = "真模型档·冻笔拆批档" if split else "真模型档"
+    out(f"run {result.get('id')}（{mode}·provider={result.get('provider')}）："
         f"{result.get('status')}")
     if result.get("status") == "gate_hold":
         out(f"  闸：{result.get('gate_action')}（缺件："

@@ -1152,10 +1152,29 @@ def _grant_commit_approval(eng, sid: str) -> bool:
     return True
 
 
+def _filter_question_nodes(question, judge_nodes: list[str]):
+    """判卷节点子集过滤（冻笔拆批局用）：浅拷贝题面，judge.fail_to_pass 收窄到
+    本局子集——判卷机器照常跑，只是节点少了。其余字段原样（题面/任务文不动）。"""
+    import dataclasses
+    want = {str(n) for n in judge_nodes}
+    if dataclasses.is_dataclass(question) and not isinstance(question, type):
+        js = dict(getattr(question, "judge", None) or {})
+        js["fail_to_pass"] = [str(n) for n in (js.get("fail_to_pass") or [])
+                              if str(n) in want]
+        return dataclasses.replace(question, judge=js)
+    q = dict(question)
+    js = dict(q.get("judge") or {})
+    js["fail_to_pass"] = [str(n) for n in (js.get("fail_to_pass") or [])
+                          if str(n) in want]
+    q["judge"] = js
+    return q
+
+
 def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
              ctx: bool | None = None,   # None＝随 ctx_default（考场开）；考题可显式钉
              max_rounds: int | None = None, gate_bridges=None,
-             extra_task: str = "") -> dict:
+             extra_task: str = "",
+             judge_nodes: list[str] | None = None) -> dict:   # 拆批局用：None＝全节点照旧
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
     干跑档（不给 provider）走 `run_dry`，行为逐字节不变；这一档给 provider
@@ -1171,6 +1190,8 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     from . import semantic_gate as semgate        # 惰性 import：闸体顶层接线避环
     gate_row = semgate.gate_one(bank, qid, bridges=gate_bridges)
     question = bank.question(qid)
+    if judge_nodes is not None:
+        question = _filter_question_nodes(question, judge_nodes)
     material = engine_material(question)
     task_class = task_class_of(bank, question)
     guards = run_guards(bank)
@@ -1555,4 +1576,136 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                       + "\n".join(f"· {n}: {sm[:120]}" for n, sm in reds))
         else:
             notice = ""
+    return out
+
+
+def run_real_freeze_split(bank, qid: str, *, provider: str,
+                          max_tokens: int | None = None,
+                          max_rounds: int | None = None, ctx: bool | None = None,
+                          gate_bridges=None, judge_retry_max: int = 0,
+                          split: bool = False,
+                          unit_max_nodes: int = 3, max_units: int = 6) -> dict:
+    """冻笔自动拆批循环（exp-freeze-split，2026-11-17 用户令「做成自动的循环」）。
+
+    首局整批试跑（同 run_real_iterative 首局）；空补丁（冻笔触发）且拆批开 →
+    按验收节点机械拆微任务组（splitter.split_units），逐局跑 run_real
+    （judge_nodes=本组节点，extra_task 注入分组点名「【拆批局 i/N】本局只做以
+    下验收节点：…；其余节点由其他拆批局负责，不要越界」）；微局补丁非空即
+    apply 累积进靶场仓（照 iterative 的 apply/--3way/commit 同款机器），微局
+    空补丁＝本局如实记零产、继续下局（不中断流水）；全部微局完 → 按全节点
+    终判一行（真正的成绩行）；终判 fail → 接 judge-retry 尾（失败节点注入
+    重跑，语义与 iterative 全同）。冻笔未触发（首局 pass 或有产出）→ 与
+    run_real_iterative 逐字节等价。判据住册子 bank.toml [run] 三键（缺省＝关）。
+    骨架桩：施工席填（考题桩 runtime/tests/test_bench_split.py 先红后绿）。
+    """
+    import subprocess as _sp
+    from . import splitter as _splitmod
+
+    question = bank.question(qid)
+    nodes = [str(n) for n in ((getattr(question, "judge", None) or {})
+                              .get("fail_to_pass") or [])]
+    target = range_dir(qid)
+    repo = target / "repo"
+    try:
+        base_sha = _sp.run(["git", "rev-parse", "HEAD"], cwd=str(repo),
+                           capture_output=True, text=True,
+                           check=True).stdout.strip()
+    except Exception:
+        base_sha = ""
+
+    def _apply(diff_path: str) -> bool:
+        """微局补丁累积进靶场仓（照 iterative 的 apply/--3way/commit 同款机器）。"""
+        r = _sp.run(["git", "apply", diff_path], cwd=str(repo),
+                    capture_output=True, text=True)
+        if r.returncode != 0:
+            r = _sp.run(["git", "apply", "--3way", diff_path], cwd=str(repo),
+                        capture_output=True, text=True)
+        if r.returncode != 0:
+            return False
+        _sp.run(["git", "-c", "user.name=bench-iter", "-c", "user.email=bench@iter",
+                 "commit", "-q", "-a", "-m", "bench 拆批累积"],
+                cwd=str(repo), capture_output=True, text=True)
+        return True
+
+    def _one(extra_task: str, judge_nodes=None) -> dict:
+        return run_real(bank, qid, provider=provider, max_tokens=max_tokens,
+                        max_rounds=max_rounds, ctx=ctx,
+                        gate_bridges=gate_bridges,
+                        extra_task=extra_task, judge_nodes=judge_nodes)
+
+    def _final_judge():
+        """全节点终判（对累积后状态；零新会话——判卷机器直判累积 diff）。"""
+        if not base_sha:
+            return "fail", "无基线可判（靶场无 HEAD）", {}, None
+        pt = _sp.run(["git", "diff", base_sha], cwd=str(repo),
+                     capture_output=True, text=True).stdout
+        return _judge_model_patch(question, target, pt, "")
+
+    def _reds(judged: dict) -> dict:
+        return {k: str(v)[:120] for k, v in (judged or {}).items()
+                if isinstance(v, dict) and v.get("verdict") != "pass"}
+
+    # 首局整批试跑（拆批关＝与 run_real_iterative 同语义）
+    out = _one("")
+    if out.get("verdict") == "pass" or out.get("status") in ("model_absent", "rejected"):
+        return out
+    diff = out.get("diff") or ""
+    if not (split and (not diff or not os.path.isfile(diff))):
+        # 非冻笔路径 → iterative 等价（打回循环；judge_retry_max=0＝单发如实停）
+        attempts = 0
+        while True:
+            attempts += 1
+            if not diff or not os.path.isfile(diff):
+                return out            # 空补丁：同起点重跑无增益，如实停
+            if attempts > judge_retry_max:
+                return out
+            if not _apply(diff):
+                return out            # 补丁 apply 不进＝无新增，如实停
+            reds = _reds(out.get("judged"))
+            notice = ("继续修复（本仓改动已累积，勿重做已修部分）：\n"
+                      + "\n".join(f"· {n2}: {sm}" for n2, sm in reds.items()))
+            out = _one(notice)
+            if (out.get("verdict") == "pass"
+                    or out.get("status") in ("model_absent", "rejected")):
+                return out
+            diff = out.get("diff") or ""
+
+    # 冻笔触发 → 拆批流水（机械分组，零 LLM）
+    units = _splitmod.split_units(nodes, unit_max_nodes, max_units)
+    n = len(units)
+    for i, unit in enumerate(units, 1):
+        unit_task = (f"【拆批局 {i}/{n}】本局只做以下验收节点：\n"
+                     + "\n".join(f"· {u}" for u in unit)
+                     + "\n其余节点由其他拆批局负责，不要越界。")
+        uout = _one(unit_task, judge_nodes=list(unit))
+        ud = uout.get("diff") or ""
+        if ud and os.path.isfile(ud):
+            _apply(ud)                # apply 不进＝记零产，继续下局
+        # 微局空补丁＝本局如实记零产，继续下局（流水不中断）
+
+    # 全节点终判（对累积后状态；真正的成绩行）
+    verdict, reason, judged, kind = _final_judge()
+    out = {**out, "verdict": verdict, "reason": reason, "judged": judged,
+           "split": True, "units": n}
+    if verdict == "pass" or judge_retry_max <= 0:
+        return out
+    reds = _reds(judged)
+    notice = ("继续修复（本仓改动已累积，勿重做已修部分）：\n"
+              + "\n".join(f"· {n2}: {sm}" for n2, sm in reds.items()))
+    for _r in range(judge_retry_max):
+        out = _one(notice)
+        if (out.get("verdict") == "pass"
+                or out.get("status") in ("model_absent", "rejected")):
+            return out
+        d = out.get("diff") or ""
+        if not d or not os.path.isfile(d) or not _apply(d):
+            return out
+        verdict, reason, judged, kind = _final_judge()
+        out = {**out, "verdict": verdict, "reason": reason, "judged": judged,
+               "split": True, "units": n}
+        if verdict == "pass":
+            return out
+        reds = _reds(judged)
+        notice = ("继续修复（本仓改动已累积，勿重做已修部分）：\n"
+                  + "\n".join(f"· {n2}: {sm}" for n2, sm in reds.items()))
     return out
