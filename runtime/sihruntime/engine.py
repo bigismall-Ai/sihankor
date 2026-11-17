@@ -3761,14 +3761,23 @@ class Engine:
         for item, fp in zip(pending, row_fps):
             evidence = {"cmd": item["cmd"], "provenance": item["provenance"],
                         "receipt": item["receipt"], "rule": "AGT-20"}
-            payload = _judged_payload(
-                policy, verdict=item["verdict"],
-                exit_code=(item["receipt"] or {}).get("exit_code"),
-                evidence_ref="artifact:" + s.artifacts.put(evidence) + ".json",
-                sealed_hash=str(envelope.get("sealed_hash") or ""),
-                attempt_fp=attempt_fp,
-                delta_ref="jd:" + sha16(canonical_json(delta)),
-                jf_fp=fp, jf_streak=streak)
+            try:
+                payload = _judged_payload(
+                    policy, verdict=item["verdict"],
+                    exit_code=(item["receipt"] or {}).get("exit_code"),
+                    evidence_ref="artifact:" + s.artifacts.put(evidence) + ".json",
+                    sealed_hash=str(envelope.get("sealed_hash") or ""),
+                    attempt_fp=attempt_fp,
+                    delta_ref="jd:" + sha16(canonical_json(delta)),
+                    jf_fp=fp, jf_streak=streak)
+            except WorkorderError as exc:
+                # 越闭集／缺必备 ⇒ 拒载（fail-closed）：判卷载荷不合口径不落账，
+                # 本批判死（理由如实记）。
+                s.ledger.append("task.failed", {
+                    "rule": "AGT-19",
+                    "reason": f"判卷载荷不合闭集（拒载，fail-closed）：{exc}",
+                    "reason_code": "judge"})
+                return "finish"
             judged_rows.append(s.ledger.append(kinds["judged"], payload)["payload"])
         # 不 refold：账上 task.done 事件会把 done 折成 completed、_finish 早退。
         # 把判卷现算表补进调用方传入的 st（task_done 已补、done 仍空）再收口；
