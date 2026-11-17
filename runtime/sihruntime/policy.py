@@ -320,6 +320,11 @@ def load_plan(path: Path, agents: dict[str, dict]) -> dict[str, dict]:
                        # 现行「fail 即终局」行为逐字节不变；缺省不写键＝按 0 读）。
                        "accept_retry_max": _optional_int(
                            raw, "accept_retry_max", f"计划 {name}", minimum=0),
+                       # ctx-first 实验批（experimental/ctx-loop，2026-11-17）：ctx-first
+                       # 装配模式开关（true＝history 不继承、装投影集；false＝缺省
+                       # chat-first，行为逐字节不变）。缺省 false＝关。
+                       "ctx_first": _optional_bool(
+                           raw, "ctx_first", f"计划 {name}"),
                        # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功
                        # 补丁提案 → 恰投一次收口提醒的比例（缺省 None＝关；"0"＝关）。
                        "no_proposal_nudge_ratio": _optional_ratio(
@@ -361,6 +366,14 @@ TASK_FIELDS = frozenset({"description", "plan", "profile", "gate", "command",
 #: 批 32：任务类别可声明的思考档位（与 providers.REASONING_EFFORTS 同集；此处
 #: 复制一份是为了让数据件校验不依赖模型端口模块——两处取值必须一致，测试盯着）。
 REASONING_EFFORTS = frozenset({"low", "medium", "high"})
+
+
+def _optional_bool(raw: dict, key: str, where: str) -> bool:
+    """可选布尔字段（ctx-first 实验批）：缺省 False（关）；非布尔一律拒载。"""
+    value = raw.get(key, False)
+    if not isinstance(value, bool):
+        raise PolicyError(f"{where} 的 {key} 必须是布尔（true／false）")
+    return value
 
 
 def _optional_int(raw: dict, key: str, where: str, *, minimum: int,

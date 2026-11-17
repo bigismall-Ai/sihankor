@@ -33,6 +33,7 @@ from pathlib import Path
 
 from .canon import canonical_json, sha16
 from . import coldface
+from . import projection
 from .devices import (PLATES, document_text, memory_retrieve,
                       memory_section_text)
 
@@ -854,6 +855,51 @@ def cold_face_fold(events: list[dict], reg: dict | None = None) -> dict:
     return coldface.fold(events, policy, config_version=reg["version"])
 
 
+#: 路标指针小节的 kind（第 18 种；注册表住 core/law/context-kinds.toml）。
+ROUTE_KIND = "route-pointer"
+
+
+def projection_fold(events: list[dict], reg: dict | None = None) -> dict:
+    """投影集（账 → 投影集，纯函数；件一）：热面＝上轮判卷输出＋机械 delta，
+    冷面＝路标清单。判卷事件型现读注册表（`[cold_face].source_events` 里尾段
+    `.judged` 的那个）——代码零私设源，读不出回落缺省兜底。"""
+    reg = reg if reg is not None else registry()
+    policy = dict(reg["cold_face"])
+    judged = [str(ev) for ev in (reg["cold_face"].get("source_events") or [])
+              if str(ev).rsplit(".", 1)[-1] == "judged"]
+    policy["judged_kinds"] = judged
+    return projection.fold(events, policy, config_version=reg["version"])
+
+
+def route_pointer_section(projection: dict) -> dict | None:
+    """路标指针小节（第 18 种 kind）：冷面路标清单的人话摘要。
+
+    正文是机械折叠（每条一行：第几轮、这条路败在哪、位置挪没挪）——不含模型
+    自由文本。清单空 ⇒ **不出节**（不塞空节、不放占位）。
+    """
+    cold = (projection or {}).get("cold") or {}
+    entries = [e for e in (cold.get("entries") or []) if isinstance(e, dict)]
+    if not entries:
+        return None
+    reg = registry()
+    cap = int(((reg.get("kinds") or {}).get(ROUTE_KIND) or {}).get("count_cap") or 12)
+    rows = []
+    for entry in entries[-cap:]:
+        fp = str(entry.get("jf_fp") or "")[:8]
+        prev = str(entry.get("prev_jf_fp") or "")[:8]
+        moved = "挪位" if entry.get("moved") else ("原地" if prev else "首现")
+        rows.append(f"- 第{entry.get('round')}轮 路标#{fp}｜{moved}"
+                    + (f"（上轮#{prev}）" if prev else "")
+                    + f"｜exit={entry.get('exit_code')}")
+    text = "\n".join(rows)
+    digest = sha16(text)
+    source = "projection:route-pointers"
+    return {"id": f"{ROUTE_KIND}:{digest[:8]}", "kind": ROUTE_KIND,
+            "tokens": est_tokens(text) + est_tokens(source),
+            "source": source, "content": text,
+            "derivation": f"ev:{digest}", "version": digest}
+
+
 def reason_code_for(rule: str, code: str | None = None) -> str:
     """rule → reason_code（闭集与对照表住数据件，代码零闭集字面量）。
 
@@ -1054,7 +1100,9 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       share_overrides: dict[str, float] | None = None,
                       memory_root=None, memory_query: str = "",
                       intent: dict | None = None,
-                      cold: dict | None = None) -> dict:
+                      cold: dict | None = None,
+                      mode: str = "chat-first",
+                      projection: dict | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -1086,22 +1134,39 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
             intent = intent_tree_payload(session_dir, store)
     mod = _assembler()
     reg = registry()
+    # ctx-first 实验批（件二）：装配模式显式开关——缺省 chat-first（**逐字节不变**）；
+    # ctx-first 下 history 不进 request_history，改装投影集＋路标指针小节。
+    mode = str(mode or "chat-first")
+    if mode not in ("chat-first", "ctx-first"):
+        raise ContextError(f"装配模式 {mode!r} 不在闭集（chat-first／ctx-first）")
+    if mode == "ctx-first" and not projection:
+        raise ContextError("ctx-first 模式缺投影集（projection.fold）——无投影不装"
+                            "（fail-closed）")
     task_plan = {"budget": budget, "agent": agent["id"], "round": turn}
+    if mode == "ctx-first":
+        task_plan["mode"] = mode
     if share_overrides:
         task_plan["share_overrides"] = dict(share_overrides)
     if ctx_binding:
         # 批 8B（R3-FINAL B3）：q 六元绑定＋event_sha256＋source_run 随装配单留档；
         # 卡由本会话自己的堆栈现算，不靠调用方自报。
         task_plan["ctx"] = dict(ctx_binding)
-    plan = {"task": task_plan,
-            "section": build_sections(agent, task, history, store=store,
-                                      locator=locators,
-                                      test_evidence=test_evidence,
-                                      constraints=constraints,
-                                      memory_root=memory_root,
-                                      memory_query=memory_query,
-                                      intent=intent, budget=budget,
-                                      cold=cold)}
+    sections = build_sections(agent, task,
+                              [] if mode == "ctx-first" else history,
+                              store=store,
+                              locator=locators,
+                              test_evidence=test_evidence,
+                              constraints=constraints,
+                              memory_root=memory_root,
+                              memory_query=memory_query,
+                              intent=intent, budget=budget,
+                              cold=cold)
+    if mode == "ctx-first":
+        # 路标指针小节（第 18 种 kind）＝冷面路标清单——ctx-first 的冷面入口。
+        sec = route_pointer_section(projection)
+        if sec is not None:
+            sections.append(sec)
+    plan = {"task": task_plan, "section": sections}
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)
@@ -1195,6 +1260,13 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         # 批 68（装配即送达）：把该进消息面的小节正文原样抬成渲染块——
         # 渲染器只按 render_policy.toml 拼，不再逐个 if/else 认识 kind。
         "blocks": _blocks_of(cards),
+        # ctx-first（件二）：投影集进请求（热面＝上轮判卷输出＋机械 delta；
+        # 冷面＝路标清单）——history **不继承**（此模式下 request_history 为空）。
+        **({"ctx_projection": {
+            "hot": (projection or {}).get("hot") or {},
+            "cold": (projection or {}).get("cold") or {},
+            "version": str((projection or {}).get("version") or ""),
+        }} if mode == "ctx-first" else {}),
     }
     if rule_cards:
         # 批 16：机器可读的约束清单（正文已在 system 里，不重复占字节）。

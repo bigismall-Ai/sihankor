@@ -429,6 +429,84 @@ class Gateway:
         return {"batch_id": batch_id, "size": len(ids), "action_hashes": hashes}
 
     # ---- 工具调用 ----
+    # ctx-first 实验批（experimental/ctx-loop，件五）：只读防线开关（类级缺省
+    # 假＝chat 模式无防线；引擎按计划件的 ctx_first 开关在实例上覆盖）。
+    ctx_first = False
+    _protected_cache: list[str] | None = None
+
+    # ---- ctx-first 只读防线（件五）：验收被测物路径集对模型写工具拒 ----
+    @staticmethod
+    def _norm_path(path: str) -> str:
+        """路径规范形（机械）：统一斜杠、去开头的 ./、去尾斜杠。"""
+        text = str(path or "").strip().replace("\\", "/")
+        while text.startswith("./"):
+            text = text[2:]
+        return text.rstrip("/")
+
+    @classmethod
+    def _paths_in_cmd(cls, cmd: str) -> list[str]:
+        """命令里的路径形记号（机械抽取：带 "/" 的记号；选项与裸名不算）。"""
+        out: list[str] = []
+        for token in re.findall(r"[^\s'\"`;|&()<>]+", str(cmd or "")):
+            token = token.strip().rstrip(",:;")
+            if not token or token.startswith("-"):
+                continue
+            if "/" not in token:
+                continue
+            out.append(cls._norm_path(token))
+        return out
+
+    @staticmethod
+    def _path_hits(target: str, protected: str) -> bool:
+        """写目标是否落在被测物路径集内（相等／互为目录包含）。"""
+        if not target or not protected:
+            return False
+        return (target == protected
+                or target.startswith(protected + "/")
+                or protected.startswith(target + "/"))
+
+    @staticmethod
+    def _protected_paths_of(ledger) -> list[str]:
+        """被测物路径集＝工单包线 accept_cmds 里的路径（现读账上 sealed 事件）。
+
+        换皮补丁不改变被测物路径集（沿 B16 口径：路径集只由包线推导）。
+        """
+        try:
+            sealed = womod.event_kinds(womod.load_policy()).get("sealed") or ""
+        except WorkorderError:
+            return []
+        out: list[str] = []
+        for ev in getattr(ledger, "events", []) or []:
+            if str(ev.get("type") or "") != sealed:
+                continue
+            payload = ev.get("payload") or {}
+            for row in payload.get("accept_cmds") or []:
+                cmd = str(row.get("cmd") or "") if isinstance(row, dict) else ""
+                out.extend(Gateway._paths_in_cmd(cmd))
+        return sorted({p for p in out if p})
+
+    def _protected_paths(self) -> list[str]:
+        """被测物路径集（缓存一次；账是 append-only，封口后不变）。"""
+        if self._protected_cache is None:
+            self._protected_cache = self._protected_paths_of(self.ledger)
+        return self._protected_cache
+
+    def _protected_write_hit(self, tool: str, args: dict) -> str:
+        """这次写请求是否打在验收被测物上（打中＝返回命中的路径，否则空串）。"""
+        protected = self._protected_paths()
+        if not protected:
+            return ""
+        targets: list[str] = []
+        if tool in ("write_file", "edit_file", "apply_patch"):
+            targets.append(self._norm_path(args.get("path") or ""))
+        elif tool in ("shell", "background_job"):
+            targets.extend(self._paths_in_cmd(args.get("cmd") or ""))
+        for target in targets:
+            for prot in protected:
+                if self._path_hits(target, prot):
+                    return target or prot
+        return ""
+
     def _deny(self, rule: str, actor: str, tool: str, args_hash: str | None,
               detail: str, turn: int = 0, step: str = "") -> None:
         """E5：规则拒（AGT-01／02／06）之前**先**写一条 deny 判定。"""
@@ -525,6 +603,19 @@ class Gateway:
                        sha16(canonical_json({"tool": tool, "args": args})),
                        detail, turn, step)
             raise Reject("AGT-06", detail, reason_code="budget")
+
+        # ctx-first 实验批（experimental/ctx-loop，件五）：验收命令的被测物路径集
+        # 对模型**写**工具只读——路径集从工单包线 accept_cmds 推导（现读账上
+        # sealed 事件）。chat 模式（ctx_first 假）本防线**不生效**（分界断言）。
+        if self.ctx_first and effect:
+            hit = self._protected_write_hit(tool, args)
+            if hit:
+                detail = (f"ctx-first 只读防线：{hit} 落在验收被测物路径集里"
+                          "（路径集从包线 accept_cmds 推导），模型不许写")
+                self._deny("AGT-02", actor, tool,
+                           sha16(canonical_json({"tool": tool, "args": args})),
+                           detail, turn, step)
+                raise Reject("AGT-02", detail, reason_code="env")
 
         defaults = self.tool_defaults.get(tool)
         if defaults:
