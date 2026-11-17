@@ -71,7 +71,7 @@
 | 4 | 载荷扩格（政策件先于代码） | **done** | 政策件 `core/law/workorder-policy.toml` `[events.judged_payload]` 八格闭集（先落，`c52fd7f`）；执法面 `runtime/sihruntime/workorder.py::check_judged_payload`（越闭集拒载）＋`runtime/sihruntime/engine.py::_judge_and_finish` 落八格（`attempt_fp`／`delta_ref`／`jf_fp`／`jf_streak`） |
 | 5 | 验收命令只读防线 | **done** | `runtime/sihruntime/gateway.py::invoke`（ctx-first 下被测物路径集对模型写工具拒＋`effect.decided` 留痕；路径集从包线 `accept_cmds` 推导，现读账上 `workorder.sealed`）；chat 模式无防线 |
 | T | 六考题 runtime/tests/test_ctx_loop.py | **done** | `runtime/tests/test_ctx_loop.py`（13 例：六题＋分界）；`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_ctx_loop.py"` 全绿 |
-| A | 验收（unittest＋py/gates.py 两趟） | **done** | 见下「验收实录」节（两趟零回归） |
+| A | 验收（unittest＋py/gates.py 两趟） | **done** | 见下「验收实录」节（runtime 套件差集空＝零回归；py/gates.py 四趟 20/24 绿，四红皆预存红） |
 
 ## 预注册判读（跑前冻结，不得事后改）
 
@@ -108,7 +108,8 @@
      仓根 `python3 py/gates.py` 两趟对照零回归。
 - **件三/四/二/五 的具体落点（下一轮直接动手）**：
   - `runtime/sihruntime/coldface.py::fold`（第四源；`policy` 段读 `source_events`）。
-  - `py/context_assembler.py::_load_cold_face`（透出 `source_events`；缺段即拒载）。
+  - `py/context_assembler.py::_load_cold_face`（透出 `source_events`；**缺键＝第四源关闭**——
+    老册不追改；装配门夹具不因新键被拒载，踩坑已修在 `7107d6a`）。
   - `runtime/sihruntime/engine.py:3663`（`batch.judged` 载荷扩格，八格闭集校验）。
   - `runtime/sihruntime/context.py:1047::assemble_for_turn`＋`764::build_sections`（mode 分支）。
   - `runtime/sihruntime/gateway.py:488::invoke`（ctx-first 写拒；防线只在 ctx-first 生效）。
