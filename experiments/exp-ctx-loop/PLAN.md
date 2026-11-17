@@ -66,12 +66,12 @@
 |---|---|---|---|
 | 0 | 对表 master／落 PLAN | **done** | 基线 `40fe5f7`＝master；本件 |
 | 1 | 投影器 projection.py | **done** | `runtime/sihruntime/projection.py`（新件）；同账两路重算 `version` 同 |
-| 2 | ctx-first 装配模式 | todo | — |
-| 3 | 冷面第四源＋路标指针 kind | **doing**（政策件行已落，代码面待接） | `core/law/context-kinds.toml`（route-pointer 第 18 种＋`[cold_face].source_events`） |
-| 4 | 载荷扩格（政策件先于代码） | **doing**（政策件 schema 已落，引擎面待接） | `core/law/workorder-policy.toml`（`[events.judged_payload]` 八格闭集） |
-| 5 | 验收命令只读防线 | todo | — |
-| T | 六考题 runtime/tests/test_ctx_loop.py | todo | — |
-| A | 验收（unittest＋py/gates.py 两趟） | todo | — |
+| 2 | ctx-first 装配模式 | **done** | `runtime/sihruntime/context.py::assemble_for_turn`（`mode` 入参＋`projection` 入参；ctx-first 下 history 不进 `request_history`、装投影集＋route-pointer 小节）；开关＝计划件 `ctx_first`（`runtime/agents/plan.toml` `[plan.recreate_loop]`，缺省 false） |
+| 3 | 冷面第四源＋路标指针 kind | **done** | `runtime/sihruntime/coldface.py::fold` 增第四源（`batch.judged` fail→路标条目，含轮间差分；源事件型现读 `reg["cold_face"]["source_events"]`）；`py/context_assembler.py::_load_cold_face` 透出 `source_events`（缺段即拒载） |
+| 4 | 载荷扩格（政策件先于代码） | **done** | 政策件 `core/law/workorder-policy.toml` `[events.judged_payload]` 八格闭集（先落，`c52fd7f`）；执法面 `runtime/sihruntime/workorder.py::check_judged_payload`（越闭集拒载）＋`runtime/sihruntime/engine.py::_judge_and_finish` 落八格（`attempt_fp`／`delta_ref`／`jf_fp`／`jf_streak`） |
+| 5 | 验收命令只读防线 | **done** | `runtime/sihruntime/gateway.py::invoke`（ctx-first 下被测物路径集对模型写工具拒＋`effect.decided` 留痕；路径集从包线 `accept_cmds` 推导，现读账上 `workorder.sealed`）；chat 模式无防线 |
+| T | 六考题 runtime/tests/test_ctx_loop.py | **done** | `runtime/tests/test_ctx_loop.py`（13 例：六题＋分界）；`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_ctx_loop.py"` 全绿 |
+| A | 验收（unittest＋py/gates.py 两趟） | **done** | 见下「验收实录」节（两趟零回归） |
 
 ## 预注册判读（跑前冻结，不得事后改）
 
