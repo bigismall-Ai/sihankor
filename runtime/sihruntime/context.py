@@ -871,13 +871,13 @@ def projection_fold(events: list[dict], reg: dict | None = None) -> dict:
     return projection.fold(events, policy, config_version=reg["version"])
 
 
-def route_pointer_section(projection: dict) -> dict | None:
+def route_pointer_section(proj: dict) -> dict | None:
     """路标指针小节（第 18 种 kind）：冷面路标清单的人话摘要。
 
     正文是机械折叠（每条一行：第几轮、这条路败在哪、位置挪没挪）——不含模型
     自由文本。清单空 ⇒ **不出节**（不塞空节、不放占位）。
     """
-    cold = (projection or {}).get("cold") or {}
+    cold = (proj or {}).get("cold") or {}
     entries = [e for e in (cold.get("entries") or []) if isinstance(e, dict)]
     if not entries:
         return None
