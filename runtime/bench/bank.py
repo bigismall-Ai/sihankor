@@ -159,6 +159,18 @@ def _load_run(raw) -> dict:
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise BankError(f"册子 [run].{key} 缺或不是正整数（护栏缺一即拒）")
         out[key] = value
+    # 冻笔自动拆批（exp-freeze-split）判据面三键：缺键给缺省（缺省值如设计），
+    # 形坏即拒载（照 max_tokens 的护栏措辞同款——BankError 点名）。
+    value = raw.get("freeze_split", False)
+    if not isinstance(value, bool):
+        raise BankError("册子 [run].freeze_split 不是布尔（缺键＝缺省 False）")
+    out["freeze_split"] = value
+    for key, default in (("freeze_split_unit_nodes", 3),
+                         ("freeze_split_max_units", 6)):
+        value = raw.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise BankError(f"册子 [run].{key} 不是正整数（缺键＝缺省 {default}）")
+        out[key] = value
     fields = raw.get("scorecard_fields")
     if not isinstance(fields, list) or not fields:
         raise BankError("册子 [run].scorecard_fields 缺（成绩账字段闭集须现读）")
