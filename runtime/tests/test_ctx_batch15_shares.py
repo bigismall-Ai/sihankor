@@ -27,7 +27,9 @@ from sihruntime.engine import Engine  # noqa: E402
 
 BUDGET = 32000
 LONG_SHARES = {"tool-result": 0.45, "repo-map": 0.02, "snippet": 0.02,
-               "skill": 0.02, "tool-def": 0.05, "progress-doc": 0.04}
+               "skill": 0.01, "tool-def": 0.05, "progress-doc": 0.04}
+# skill .02→.01（考场移植批随修 2026-11-17）：ctx-loop 批 skill 基础值 .10→.09
+# （腾给 route-pointer），覆盖值随基础值重算——旧值合计 1.01 越界 CTX-02 实证。
 
 
 class ShareOverrideTest(unittest.TestCase):

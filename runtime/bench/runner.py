@@ -1154,7 +1154,8 @@ def _grant_commit_approval(eng, sid: str) -> bool:
 
 def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
              ctx: bool | None = None,   # None＝随 ctx_default（考场开）；考题可显式钉
-             max_rounds: int | None = None, gate_bridges=None) -> dict:
+             max_rounds: int | None = None, gate_bridges=None,
+             extra_task: str = "") -> dict:
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
     干跑档（不给 provider）走 `run_dry`，行为逐字节不变；这一档给 provider
@@ -1223,6 +1224,10 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     # ② 会话持久化：落 SIH_BENCH_ROOT/sessions/——绝不 tempfile 销毁。
     sessions = sessions_root()
     sessions.mkdir(parents=True, exist_ok=True)
+    # 打回迭代批（2026-11-17）：上一轮的失败输出注入任务文（extra_task）——
+    # 先追加后调 _bench_env（白名单哈希与 create 任务文同源）。
+    if extra_task:
+        material["task"] += "\n" + str(extra_task)
     env_values, envelope = _bench_env(bank, question, material, target, sessions)
     base["workorder"] = envelope
     base["workorder_valid"] = _workorder_valid(envelope)
@@ -1495,4 +1500,59 @@ def replay_score(root: Path | None = None, bank=None) -> dict:
     # 闭集里每一态单列一桶（桶名现读；前两态沿用旧键名，其余用终态原名）。
     for value, count in counts.items():
         out[roles.get(value, value)] = count
+    return out
+
+
+def run_real_iterative(bank, qid: str, *, provider: str,
+                       judge_retry_max: int = 0, max_tokens: int | None = None,
+                       max_rounds: int | None = None, ctx: bool | None = None,
+                       gate_bridges=None) -> dict:
+    """迭代档（打回循环，2026-11-17 用户令「拆成小步走，通过引擎的循环迭代」）：
+    judge fail → 上局补丁 apply 进靶场仓（累积迭代——下局从本局终点起步）→
+    失败节点清单＋输出尾注入下局任务文 → 重跑；pass／空补丁／次数耗尽即停。
+
+    judge_retry_max＝额外打回次数（0＝单发，逐字节等价 run_real）；次数语义＝
+    判据住册子 [run].judge_retry_max（CLI --judge-retry 覆盖）。每 attempt 各落
+    一行成绩（append-only 如实账）；空补丁局不续跑（同起点重跑无增益）。"""
+    import subprocess as _sp
+    out: dict = {}
+    notice = ""
+    target = range_dir(qid)
+    repo = target / "repo"
+    last_attempt = 0
+    for attempt in range(1, judge_retry_max + 2):
+        last_attempt = attempt
+        out = run_real(bank, qid, provider=provider, max_tokens=max_tokens,
+                       max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
+                       extra_task=notice)
+        if out.get("verdict") == "pass":
+            break
+        if out.get("status") in ("model_absent", "rejected"):
+            break                     # 端口缺席/拒绝：重跑无意义，如实停
+        diff = out.get("diff") or ""
+        if not diff or not os.path.isfile(diff):
+            break                     # 空补丁：同起点重跑无增益，如实停
+        if attempt > judge_retry_max:
+            break
+        # 上局补丁累积进靶场仓（下局从本局终点起步）；author 用 -c 免身份缺省
+        r = _sp.run(["git", "apply", diff], cwd=str(repo),
+                    capture_output=True, text=True)
+        if r.returncode != 0:
+            r = _sp.run(["git", "apply", "--3way", diff], cwd=str(repo),
+                        capture_output=True, text=True)
+        if r.returncode != 0:
+            break                     # 补丁 apply 不进＝无新增，如实停
+        _sp.run(["git", "-c", "user.name=bench-iter", "-c", "user.email=bench@iter",
+                 "commit", "-q", "-a", "-m", f"bench 打回累积（attempt {attempt}）"],
+                cwd=str(repo), capture_output=True, text=True)
+        # 打回通知：失败节点清单＋输出尾
+        judged = out.get("judged") or {}
+        reds = [(n.get("node"), str(n.get("summary"))[-160:])
+                for n in (judged.get("nodes") or []) if n.get("status") != "passed"]
+        if reds:
+            notice = ("【上一轮验收失败（打回迭代）】以下节点仍红，请在上版补丁基础上"
+                      "继续修复（本仓改动已累积，勿重做已修部分）：\n"
+                      + "\n".join(f"· {n}: {sm[:120]}" for n, sm in reds))
+        else:
+            notice = ""
     return out

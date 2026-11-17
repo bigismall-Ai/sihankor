@@ -61,6 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="真模型档的 token 护栏（缺省取册子 [run].max_tokens）")
     sr.add_argument("--max-rounds", type=int, default=None,
                     help="真模型档的轮数护栏（缺省取册子 [run].max_rounds）")
+    sr.add_argument("--judge-retry", type=int, default=None,
+                    help="迭代档：判卷 fail 的额外打回次数（缺省取册子 [run].judge_retry_max，"
+                         "0＝关＝单发逐字节不变；>0＝fail 后上局补丁累积进靶场、失败节点清单"
+                         "注入下局任务文重跑）")
 
     sc = sub.add_parser("scorecard", help="成绩账：重放算分")
     sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
@@ -187,11 +191,22 @@ def _cmd_run(args, out) -> int:
 
 
 def _cmd_run_real(bank, args, out) -> int:
-    """真模型档：给 provider 就真跑——推进到底、独立判卷、成绩落账。"""
+    """真模型档：给 provider 就真跑——推进到底、独立判卷、成绩落账。
+
+    迭代档（打回循环批 2026-11-17）：--judge-retry >0（或册子 judge_retry_max>0）
+    时走 run_real_iterative——judge fail 后上局补丁累积进靶场仓、失败节点清单注入
+    下局任务文重跑；0＝单发（run_real 逐字节等价）。"""
+    retry = int(getattr(args, "judge_retry", 0) or 0)
+    if retry == 0:
+        # 缺省取册子 [run].judge_retry_max（CLI 未显式给时）
+        try:
+            retry = int((getattr(bank, "run", {}) or {}).get("judge_retry_max", 0) or 0)
+        except Exception:
+            retry = 0
     try:
-        result = runnermod.run_real(bank, args.id, provider=str(args.provider),
-                                    max_tokens=args.max_tokens,
-                                    max_rounds=args.max_rounds)
+        result = runnermod.run_real_iterative(bank, args.id, provider=str(args.provider),
+                       max_tokens=args.max_tokens, max_rounds=args.max_rounds,
+                       judge_retry_max=retry)
     except bankmod.BankError as exc:
         out(f"出错：{exc}")
         _emit(out, "reject", {"error": str(exc)})

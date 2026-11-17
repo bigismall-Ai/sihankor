@@ -350,12 +350,13 @@ class ColdCheckpointRhythm(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class SharePlacement(unittest.TestCase):
-    """⑧ 装载后 17 kind 每键∈(0,1] 且合计=1.00；负例＝某键为 0→整册拒载。"""
+    """⑧ 装载后 18 kind（route-pointer 为 ctx-loop 批新增第 18 种）每键∈(0,1] 且
+    合计=1.00；负例＝某键为 0→整册拒载。"""
 
-    def test_seventeen_kinds_and_sum_is_one(self):
+    def test_eighteen_kinds_and_sum_is_one(self):
         reg = ctxmod.registry()
         kinds = reg["kinds"]
-        self.assertEqual(len(kinds), 17, f"种类数不对：{len(kinds)}")
+        self.assertEqual(len(kinds), 18, f"种类数不对：{len(kinds)}")
         total = 0.0
         for kid, row in kinds.items():
             share = row["budget_share"]

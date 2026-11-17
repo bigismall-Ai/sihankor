@@ -41,6 +41,10 @@ category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gu
 max_tokens = 1500000
 # 轮数护栏：本次真模型档的模型轮数上限（CLI 旗 --max-rounds 的缺省值）。
 max_rounds = 60
+# 迭代档（打回循环批 2026-11-17）：判卷 fail 的额外打回次数（CLI --judge-retry
+# 的缺省值）。0＝关＝单发（run_real 逐字节等价）；>0＝fail 后上局补丁累积进
+# 靶场仓、失败节点清单注入下局任务文重跑（上限封顶防无限打回）。
+judge_retry_max = 0
 # 内层写作预算（预算册归一批，2026-11-14）：**本册不再写数值**——只留指针，
 # 数值住法源册 core/law/budget-policy.toml 的 [scene.bench.writer]（calls 0／tokens 0
 # ＝不设：真跑档的写作工牌内层预算双双掐成 0，**只此一处、只在本档内**；全局能力面件
