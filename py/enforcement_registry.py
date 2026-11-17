@@ -264,7 +264,7 @@ def schema_problems(doc: dict) -> list[str]:
         if not (isinstance(row.get("book"), str) and row["book"].strip()):
             problems.append(f"{fid} 缺 book（来历书名）")
         if row.get("status") not in statuses:
-            problems.append(f"{fid} status 不在三态闭集 {sorted(statuses)}")
+            problems.append(f"{fid} status 不在状态闭集 {sorted(statuses)}")
         if not (isinstance(row.get("note"), str) and row["note"].strip()):
             problems.append(f"{fid} 缺 note（来历一句——每行定性必须留依据）")
         if not (isinstance(row.get("watchers"), list) and row["watchers"]):

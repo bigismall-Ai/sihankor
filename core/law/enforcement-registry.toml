@@ -2,9 +2,10 @@
 # 来历：圆桌两轮（16 击＋14 击全数吸收）＋用户终裁（VERDICT-r2 终稿）；施工图 exp-enforce-registry-SPEC.md。
 # 不变量（coverage 同款双向覆盖）：**每条模型书公式恰一行登记**（三态任一），一行不少一行不多；
 #   条数以扫描器渲现为准（py/enforcement_registry.py scan → generated/model/enforcement-candidates.tsv，禁手抄禁手改）。
-# 三态闭集：enforced（三查全过：执法点在场∧语义钉在门禁台账最近行真绿∧登记面与法源对表无差）／
+# 状态闭集：enforced（三查全过：执法点在场∧语义钉在门禁台账最近行真绿∧登记面与法源对表无差）／
 #   pure_law（数学/结构条，必带 upgrade_when；structural-acknowledged＝认输态不参与强制升格）／
-#   broken（断链诚实态：必带 note＋deadline——已认债、每批可见于 stats，防门红疲劳）。
+#   broken（断链诚实态：必带 note＋deadline——已认债、每批可见于 stats，防门红疲劳）／
+#   borrow-only（借用态：法 ID 只在错误路径被引用、真执法点缺位——落升级队列永不转绿；RUL feedback-fb-001 已签发，归因优先于候办批口径）。
 # 一期钉型闭集：{claim-check, gate-selftest}＋runned_by∈GATES 门名（真身＝py/gates.py GATES 表机械抽，
 #   自门「执法登记」除外——循环自锁）；unittest/witness/bench-case 不是一期合法钉型（R2-1：门表外＝机械不可见）。
 # 错误码借用甄别（R2-7）：法 ID 只出现在 Reject(...)／"rule": 字面量＝引用非执法——AGT-05/08 据此登记 broken。
@@ -19,7 +20,7 @@ ruling = "enforcement-registry-law"
 note = "登记册本体：行数以 scan 渲现为准（禁手抄——R2-14）；台账 core/law/gate-ledger.ndjson 为前置件（第 24 道门进门表）。"
 
 [schema]
-statuses = ["enforced", "pure_law", "broken"]
+statuses = ["enforced", "pure_law", "broken", "borrow-only"]
 nail_types = ["claim-check", "gate-selftest"]
 upgrade_predicates = ["plate-impl-present", "test-appears", "ruling-issued", "structural-acknowledged"]
 note = "runned_by 闭集＝py/gates.py GATES 门名真身（机械抽、自门除外——指空即红）；谓词真时转人重定性不自动升格（R2-12）。"
