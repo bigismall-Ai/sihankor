@@ -42,7 +42,12 @@ from sihruntime.engine import Engine, fold  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
 
 #: 坏补丁的 old 片段——在夹具仓的 out.txt 里出现 0 次 → 设备报
-#: 「old 片段出现 0 次，必须恰好一次」→ 网关 AGT-03 拒、result 无 path。
+#: 「old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；引用与文件对不
+#: 上时，大段修改请改用 write_file 整文件落笔（选笔规则），或先重读目标文件段再
+#: 引用」→ 网关 AGT-03 拒、result 无 path。
+#: （批③，2026-11-18 拒收回灌：0 命中追加机械引导——出处 sphinx-8474 会话
+#: s34226727b1，两次 propose_patch 被拒后零下一步指引，工人改到版数到顶机械收口
+#: 零补丁；本文件断言只认前缀「出现 0 次」，改文案不影响。）
 BAD_OLD = "NOPE-NOT-IN-FILE"
 
 

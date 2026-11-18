@@ -423,10 +423,17 @@ class TestStarveNotice(_BudgetFixture):
         self.assertIsNone(self._starve(3, step=self._step("build")))
 
     def test_skips_investigate_step(self):
-        """调查步读新文件是本职 → 不投（触发域①）。"""
+        """调查步不再一刀切豁免，但窗口放宽三倍——窗口未满仍不投。
+
+        实证出处：sphinx-8474 会话 sd8139614e4——调查步 17 轮纯读纯搜零落笔
+        零提案，写饥饿提醒因「①非调查步」一刀切豁免全程未发声。修法（写饥饿
+        家族批③）：调查步改按三倍窗口触发（窗口＝停滞轮数 × 3），窗口未满
+        不投；投递标记另立一枚，与非调查步那枚互不占额。
+        """
         for turn in range(3):
             self._read(turn, f"f{turn}.py")
         self.assertIsNone(self._starve(3))
+        self.assertIsNone(self._starve(8))
 
     def test_window_gap_no_fire(self):
         """窗口内有轮子没在读 → 不算写饥饿（判据④）。"""
@@ -442,6 +449,184 @@ class TestStarveNotice(_BudgetFixture):
         self.assertIsNotNone(self._starve(3, step=self._step("build")))
         self._delivered("write_starve_nudge", turn=3)
         self.assertIsNone(self._starve(4, step=self._step("build")))
+
+
+class StarveInvestigateWindow(_BudgetFixture):
+    """写饥饿调查步收窄批（写饥饿家族批③，2026-11-18）——调查步不再一刀切豁免。
+
+    实证出处：sphinx-8474 会话 sd8139614e4——调查步 17 轮纯读纯搜零落笔零提案，
+    写饥饿提醒因「①非调查步」一刀切豁免全程未发声（一刀切豁免＝提醒永远够不
+    着它）。修法：调查步改按**三倍窗口**触发（窗口＝停滞轮数 × 3——调查步本
+    职是读，给三倍耐心）；其余判据一项不减（每轮新证据／零写盘／无提案／
+    建议器有目标）；投递标记另立一枚（`write_starve_nudge:investigate`），与
+    非调查步那枚（`write_starve_nudge`）互不占额、各恰一次。
+    """
+
+    def _starve(self, turn: int, agent=None, step=None):
+        return self.eng._write_starve_notice(self.sess, agent or self._writer(),
+                                             step or self._step(), turn)
+
+    def test_investigate_mark_is_suffixed(self):
+        """调查步的投递标记带 `:investigate` 后缀（非调查步那枚一字不动）。"""
+        self.assertEqual(self.eng._starve_mark(self._step("investigate")),
+                         "write_starve_nudge:investigate")
+        self.assertEqual(self.eng._starve_mark(self._step("build")),
+                         "write_starve_nudge")
+
+    def test_not_investigate_step(self):
+        """调查步按新语义（写饥饿家族批③）：三倍窗口到点就投，不再豁免。
+
+        实证出处：sphinx-8474 会话 sd8139614e4——17 轮调查步冻笔（纯读纯搜零
+        落笔零提案），提醒因「①非调查步」一刀切豁免全程零发声；修法＝宽窗口
+        （停滞轮数 3 × 3 ＝ 9）到点照投。
+        """
+        for turn in range(9):
+            self._read(turn, f"f{turn}.py")
+        text = self._starve(9)
+        self.assertIsNotNone(text, "调查步到点须投写饥饿提醒")
+        self.assertIn("【写饥饿】", text)
+        self.assertIn("连续 9 轮", text)      # 轮数如实报宽窗口值
+
+    def test_investigate_window_not_full_no_fire(self):
+        """②调查步窗口未满不投（读满三轮＝老窗口，仍不够三倍窗口）。"""
+        for turn in range(3):
+            self._read(turn, f"f{turn}.py")
+        self.assertIsNone(self._starve(3))
+        self.assertIsNone(self._starve(8))
+
+    def test_investigate_no_fire_when_proposal_made(self):
+        """③调查步有提案不投（判据照旧：提了方案＝已出活，不再催）。"""
+        for turn in range(9):
+            self._read(turn, f"f{turn}.py")
+        self._propose(8)
+        self.assertIsNone(self._starve(9))
+
+    def test_investigate_and_build_marks_do_not_consume_each_other(self):
+        """④两标记互不占额：先后各投一次，谁也不吃掉对方那一次。"""
+        for turn in range(10):
+            self._read(turn, f"f{turn}.py", step="investigate")
+        for turn in (0, 1, 2, 7, 8, 9):
+            self._read(turn, f"g{turn}.py", step="build")
+        # 施工步先投（窗口＝停滞轮数 3），投完占掉自己那枚
+        self.assertIsNotNone(self._starve(3, step=self._step("build")))
+        self._delivered("write_starve_nudge", turn=3)
+        # 调查步到点照样投（另一枚标记，不被施工步占额）
+        self.assertIsNotNone(self._starve(9, step=self._step("investigate")))
+        self._delivered("write_starve_nudge:investigate", turn=9)
+        # 两步各投过一次 → 各自不再投
+        self.assertIsNone(self._starve(10, step=self._step("investigate")))
+        self.assertIsNone(self._starve(10, step=self._step("build")))
+
+
+class StarveInvestigateBatch3(_BudgetFixture):
+    """写饥饿调查步收窄批③（工单版，2026-11-18）——调查步不再一刀切豁免。
+
+    实证出处：sphinx-8474 会话 sd8139614e4——调查步 17 轮纯读纯搜零落笔零提案，
+    写饥饿提醒因「①非调查步」一刀切豁免全程未发声（一刀切豁免＝提醒永远够不
+    着它）。修法：调查步改按**三倍窗口**触发（窗口＝停滞轮数 × 3——调查步本
+    职是读，给三倍耐心）；其余判据一项不减（每轮新证据／零写盘／无提案／
+    建议器有目标）；投递标记另立一枚（`write_starve_nudge:investigate`），与
+    非调查步那枚（`write_starve_nudge`）互不占额、各恰一次。
+    """
+
+    def _starve(self, turn: int, agent=None, step=None):
+        return self.eng._write_starve_notice(self.sess, agent or self._writer(),
+                                             step or self._step(), turn)
+
+    @staticmethod
+    def _notices(calls: list[dict], needle: str) -> list[int]:
+        return [call["turn"] for call in calls
+                if any(needle in n for n in call["notices"])]
+
+    def test_investigate_window_fires_at_triple(self):
+        """①调查步窗口到点就投（停滞轮数 3 × 3 ＝ 9），轮数如实报宽窗口值。"""
+        for turn in range(9):
+            self._read(turn, f"f{turn}.py")
+        self.assertIsNone(self._starve(8))          # 窗口未满 → 不投
+        text = self._starve(9)                      # 窗口到点 → 投
+        self.assertIsNotNone(text, "调查步到点须投写饥饿提醒")
+        self.assertIn("【写饥饿】", text)
+        self.assertIn("连续 9 轮", text)
+        self.assertIn("建议落笔目标：f0.py", text)
+
+    def test_investigate_window_not_full_no_fire(self):
+        """②调查步窗口未满不投（三倍耐心：第 8 轮仍不投）。"""
+        for turn in range(8):
+            self._read(turn, f"f{turn}.py")
+        self.assertIsNone(self._starve(8))
+        self.assertIsNone(self._starve(3))
+
+    def test_investigate_proposal_blocks_notice(self):
+        """③调查步窗口到点、但本步已提过补丁 → 不投（判据一项不减）。"""
+        for turn in range(9):
+            self._read(turn, f"f{turn}.py")
+        self._propose(8)                # 账上 tool.invoked 里的 propose_patch
+        self.assertIsNone(self._starve(9))
+
+    def test_two_marks_do_not_consume_each_other(self):
+        """④两枚投递标记互不占额：调查步与施工步先后各投一次，各恰一次。"""
+        # 施工步先投（窗口＝停滞轮数 3）→ 占掉普通标记
+        for turn in range(3):
+            self._read(turn, f"b{turn}.py", step="build")
+        self.assertIsNotNone(self._starve(3, step=self._step("build")))
+        self._delivered("write_starve_nudge", turn=3)
+        # 调查步照投（另一枚标记——没被施工步那枚占额）
+        for turn in range(3, 12):
+            self._read(turn, f"i{turn}.py")
+        self.assertIsNotNone(self._starve(12))
+        self._delivered("write_starve_nudge:investigate", turn=12)
+        # 两枚都投过后：施工步不投（普通标记已投）
+        for turn in (10, 11, 12):
+            self._read(turn, f"b{turn}.py", step="build")
+        self.assertIsNone(self._starve(13, step=self._step("build")))
+        # 调查步也不投（调查标记已投）
+        for turn in range(13, 22):
+            self._read(turn, f"i{turn}.py")
+        self.assertIsNone(self._starve(22))
+
+    def test_non_investigate_path_unchanged(self):
+        """非调查步路径逐字节不变：窗口仍是停滞轮数 3、标记仍是 write_starve_nudge。"""
+        for turn in range(3):
+            self._read(turn, f"b{turn}.py", step="build")
+        self.assertIsNone(self._starve(2, step=self._step("build")))
+        text = self._starve(3, step=self._step("build"))
+        self.assertIsNotNone(text)
+        self.assertIn("连续 3 轮", text)          # 宽窗口只给调查步
+        self.assertNotIn("连续 9 轮", text)
+        self.assertEqual(self.eng._starve_mark(self._step("build")),
+                         "write_starve_nudge")
+
+    # ---- 真跑面：投递标记真落到 model.requested 载荷上 ----
+    def test_investigate_mark_lands_on_request_payload(self):
+        """真引擎真工牌：调查步的写饥饿提醒随请求投出，投递标记带 `:investigate`
+        后缀，且不吃非调查步那枚（两枚互不占额）。
+
+        形状＝sphinx-8474 会话 sd8139614e4 的调查步冻笔：每轮都有新证据（第 0 轮
+        读一个文件造出「读而未写」的建议目标，之后每轮换个搜索模式）、全程零落
+        笔零提案——宽窗口（停滞轮数 3 × 3 ＝ 9）到点即投。
+        """
+        (self.tmp / "plan.toml").write_text(PLAN, encoding="utf-8")
+        PROVIDERS.setdefault(_ReadThenSearch.name, _ReadThenSearch)
+        engine = Engine(self.tmp / "run", agents_path=REAL_CAPS,
+                        plans_path=self.tmp / "plan.toml", demo_src=self.repo,
+                        provider_override=_ReadThenSearch.name)
+        _ReadThenSearch.calls = []
+        sid = engine.create("调查一下", plan_id="live4", source=self.repo,
+                            ctx=False)
+        ledger = engine.session(sid).ledger
+        marked = [ev for ev in ledger.events
+                  if ev["type"] == "model.requested"
+                  and ev["payload"].get("write_starve_nudge:investigate")]
+        self.assertEqual(len(marked), 1, "调查步的投递标记应恰一次")
+        self.assertEqual(marked[0]["payload"].get("turn"), 9)
+        # 非调查步那枚没被占额（调查步这一枚不吃它的）
+        plain = [ev for ev in ledger.events
+                 if ev["type"] == "model.requested"
+                 and ev["payload"].get("write_starve_nudge")]
+        self.assertEqual(plain, [])
+        # 提醒真的进了请求（notices 通道），不是只落账
+        self.assertTrue(self._notices(_ReadThenSearch.calls, "【写饥饿】"))
+        self.assertTrue(self._notices(_ReadThenSearch.calls, "连续 9 轮"))
 
 
 class ReminderIndependence(_BudgetFixture):
@@ -489,6 +674,27 @@ class _LoopSearch:
         })
         return {"action": "tool", "tool": "search",
                 "args": {"pattern": "add", "glob": "*.py"}, "unc": 0.0}
+
+
+class _ReadThenSearch:
+    """第 0 轮读一个文件（造出「读而未写」的建议目标），之后每轮换个搜索模式
+    （每轮都有新证据）——调查步冻笔的账本形状（sphinx-8474 会话 sd8139614e4：
+    17 轮纯读纯搜零落笔零提案）。"""
+
+    name = "live4-read-then-search"
+    calls: list[dict] = []
+
+    def complete(self, request: dict) -> dict:
+        turn = int(request.get("turn", -1))
+        type(self).calls.append({
+            "turn": turn,
+            "notices": list(request.get("notices") or []),
+        })
+        if turn == 0:
+            return {"action": "tool", "tool": "read_file",
+                    "args": {"path": "base.txt"}, "unc": 0.0}
+        return {"action": "tool", "tool": "search",
+                "args": {"pattern": f"pat{turn}", "glob": "*.py"}, "unc": 0.0}
 
 
 PLAN = """\

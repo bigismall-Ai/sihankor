@@ -939,6 +939,17 @@ def webindex(root: Path, op: str, url: str | None = None,
         f"webindex 的 op 只许 add／crawl／stats／drop：{op!r}")
 
 
+#: 拒收回灌的机械引导（写饥饿家族批③，2026-11-18）——sphinx-8474 会话
+#: s34226727b1 实证：两次 propose_patch 被拒后没有下一步指引，工人改到版数到顶
+#: 机械收口零补丁。引导只回显引擎既已发布的选笔规则与 diff 常识，零任务知识
+#: （防过拟合：不猜文件内容、不指哪一行）。
+#: 0 命中（引用与文件对不上）→ 换笔（write_file 整文件）／先重读；多命中（片段
+#: 不唯一）→ 加长 old。
+_MISS_HINT = ("；引用与文件对不上时，大段修改请改用 write_file 整文件落笔"
+              "（选笔规则），或先重读目标文件段再引用")
+_UNIQUE_HINT = "；请加长 old 片段使其在文件中唯一"
+
+
 def _target_text(root: Path, path: str, new_content: str | None,
                  old: str | None, new: str | None) -> tuple[str, str, str]:
     p = _resolve(root, path)
@@ -955,8 +966,12 @@ def _target_text(root: Path, path: str, new_content: str | None,
             # kind 恒为 replace（语义同：old→new 恰替换一次），fuzzy 旗标记来路。
             fuzzy = fuzzy_replace(text, old, new)
             if fuzzy is None:
+                # 拒收回灌（批③）：按命中数分形追加机械引导——0 命中＝引用与文件
+                # 对不上（换笔／先重读）；多命中＝片段不唯一（加长 old）。成功路径
+                # 一字不动，判据与拒收语义照旧（不猜不半改）。
+                hint = _MISS_HINT if count == 0 else _UNIQUE_HINT
                 raise DeviceError(f"old 片段出现 {count} 次，必须恰好一次"
-                                  "（模糊回退也未命中唯一窗口）")
+                                  "（模糊回退也未命中唯一窗口）" + hint)
             return text, fuzzy, "fuzzy"
         return text, text.replace(old, new, 1), "replace"
     return text, new_content, "rewrite"
@@ -1081,7 +1096,10 @@ def edit_file(root: Path, path: str, old: str, new: str, count: int = 1) -> dict
                         "replaced": 1, "fuzzy": True, "sha16": _blob_sha(p)}
         raise DeviceError(
             f"edit_file 片段在 {path} 里出现 {hits} 次（要求恰好 {count} 次）；"
-            "请换一段更具体的 old，或把 count 改成实际次数")
+            "请换一段更具体的 old，或把 count 改成实际次数"
+            # 拒收回灌（批③）：0 命中追加机械引导（换 write_file／先重读）；多命中
+            # 已有同义句（「请换一段更具体的 old」），保持不动。
+            + (_MISS_HINT if hits == 0 else ""))
     after = text.replace(old, new, count)
     p.write_text(after, encoding="utf-8")
     return {"path": p.relative_to(Path(root).resolve()).as_posix(),
