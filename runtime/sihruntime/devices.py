@@ -1305,8 +1305,12 @@ def run_tests(root: Path, *, no_cache: bool = False,
         "frames": [] if passed else extract_frames(raw, root),
         "output_sha": sha16(normalized),
     }
-    if excerpt and not passed:
-        # 批 12：只有预检面取失败断言段；普通 run_tests 的工具结果不因本批变胖。
+    if not passed:
+        # 失败回灌增强（P1 族，2026-11-18）：run_tests fail 时**一律**附断言失败段
+        # ——第七场实证（pylint-6506 两局盲修）：summary 只有末 5 行短摘要，断言
+        # 原文（「usage 进 stderr」等行为契约）在更早的输出段，工人看不见断言原文
+        # 就盲修。excerpt=True（预检面）照旧；_failure_excerpt 自带行数/字符双帽
+        # （160 行/12000 字，不因变胖失控）。
         result["failure_excerpt"] = _failure_excerpt(raw)
     return result
 

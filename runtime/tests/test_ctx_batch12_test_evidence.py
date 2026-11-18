@@ -22,7 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import context as ctxmod  # noqa: E402
-from sihruntime.devices import extract_test_evidence, preflight  # noqa: E402
+from sihruntime.devices import (  # noqa: E402
+    extract_test_evidence, preflight, run_tests)
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.providers import PROVIDERS, _final  # noqa: E402
 
@@ -68,6 +69,31 @@ def _make_repo(tmp: Path, passing: bool = False) -> Path:
     (repo / "test" / "test_x.py").write_text(
         PASSING_TEST_SOURCE if passing else TEST_SOURCE, encoding="utf-8")
     return repo
+
+
+class RunTestsFailureExcerpt(unittest.TestCase):
+    """失败回灌增强（P1 族，2026-11-18）：run_tests fail 时**一律**附断言失败段。
+
+    第七场实证（pylint-6506 两局盲修）：summary 只有末 5 行短摘要，断言原文
+    （「usage 进 stderr」等行为契约）在更早的输出段，工人看不见断言原文就盲修。
+    excerpt=True（预检面）行为照旧。"""
+
+    def test_failed_run_carries_failure_excerpt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _make_repo(Path(tmp))
+            result = run_tests(repo)
+            self.assertFalse(result["passed"])
+            fe = result.get("failure_excerpt") or ""
+            self.assertIn("AssertionError", fe)
+            self.assertLessEqual(len(fe.splitlines()), 160)
+
+    def test_passed_run_has_no_excerpt(self):
+        """测试全绿 → 不带 failure_excerpt（不变胖）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _make_repo(Path(tmp), passing=True)
+            result = run_tests(repo)
+            self.assertTrue(result["passed"])
+            self.assertNotIn("failure_excerpt", result)
 
 
 class PreflightTestEvidence(unittest.TestCase):
