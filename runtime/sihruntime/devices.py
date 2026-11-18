@@ -158,7 +158,8 @@ PLATES: dict[str, dict] = {
     },
     "propose_patch": {
         "sig": "(path, old?, new?, new_content?) → 补丁预览",
-        "spec": "生成补丁预览（旧哈希／新哈希／diff），不落盘；优先 old＋new 唯一片段替换，也可 new_content 整文件重写。",
+        "spec": "生成补丁预览（旧哈希／新哈希／diff），不落盘；优先 old＋new 唯一片段替换，也可 new_content 整文件重写。"
+                "选笔规则：old ≤20 行且你能逐字引用时才用本件；old 是大段代码（无法保证逐字）→ 改用 write_file 整文件重写。",
         "effect": False, "risk": "auto", "timeout": 5,
     },
     "apply_patch": {
@@ -173,13 +174,16 @@ PLATES: dict[str, dict] = {
         "sig": "(path, content, mode=\"overwrite\", create_dirs=true) → 落盘回执",
         "spec": "把 content 写进工作目录内的文件：mode=overwrite 整体覆盖、append 追加；"
                 "create_dirs 缺省 true 自动建父目录。覆盖前若文件已存在，返回 prev_sha16。"
-                "返回 {path, bytes, sha16, mode, created}；只写工作区，越界即拒。",
+                "返回 {path, bytes, sha16, mode, created}；只写工作区，越界即拒。"
+                "选笔规则：大段修改（>20 行或多点散改）的首选——整文件落笔无需逐字引用长片段"
+                "（模型引用长片段必漂移，实测教训）；先 read_file 读全文再改写输出。",
         "effect": True, "risk": "auto", "timeout": 10,
     },
     "edit_file": {
         "sig": "(path, old, new, count=1) → 替换回执",
         "spec": "在文件里做唯一片段替换：old 必须恰好出现 count 次，否则拒（错误里写明"
-                "实际出现几次）。返回 {path, replaced, sha16}；越界即拒。",
+                "实际出现几次）。返回 {path, replaced, sha16}；越界即拒。"
+                "选笔规则：old 控制在 20 行内的短片段（逐字引用稳）；大段替换改用 write_file 整文件重写。",
         "effect": True, "risk": "auto", "timeout": 10,
     },
     "run_tests": {
