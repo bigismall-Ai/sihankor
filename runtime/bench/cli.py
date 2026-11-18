@@ -72,6 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
                     help="拆批档：每个微任务组的节点上限（缺省取册子 [run].freeze_split_unit_nodes）")
     sr.add_argument("--max-units", type=int, default=None,
                     help="拆批档：微任务组数上限（缺省取册子 [run].freeze_split_max_units）")
+    sr.add_argument("--intent-seat", default=None,
+                    help="意图循环：拆解席指针（provider 名；缺省取册子 [run].intent_loop_seat，"
+                         "空＝缺席——语义门走缺席卡，机械判卷说了算）")
+    sr.add_argument("--gate-rounds", type=int, default=None,
+                    help="意图循环：每叶语义打回上限（缺省取册子 [run].intent_loop_gate_rounds）")
 
     sc = sub.add_parser("scorecard", help="成绩账：重放算分")
     sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
@@ -237,7 +242,13 @@ def _cmd_run_real(bank, args, out) -> int:
             result = runnermod.run_real_freeze_split(bank, args.id, provider=str(args.provider),
                               max_tokens=args.max_tokens, max_rounds=args.max_rounds,
                               judge_retry_max=retry, split=True,
-                              unit_max_nodes=unit_nodes, max_units=max_units)
+                              unit_max_nodes=unit_nodes, max_units=max_units,
+                              gate_rounds=(args.gate_rounds if args.gate_rounds is not None
+                                           else int((getattr(bank, "run", {}) or {}).get(
+                                               "intent_loop_gate_rounds", 1) or 1)),
+                              intent_seat_name=(args.intent_seat if args.intent_seat is not None
+                                                else str((getattr(bank, "run", {}) or {}).get(
+                                                    "intent_loop_seat", "") or "")))
         else:
             result = runnermod.run_real_iterative(bank, args.id, provider=str(args.provider),
                            max_tokens=args.max_tokens, max_rounds=args.max_rounds,

@@ -58,6 +58,13 @@ from sihruntime.providers import ProviderError      # noqa: E402
 
 from . import bank as bankmod                        # noqa: E402
 from . import judge as judgemod                     # noqa: E402
+# 意图循环（exp-intent-loop）语义门＋入口形——**模块级导入**：函数内局部 import 会让
+# 考题替身缝失效（替身从 runnermod.recheck_step 缝入，缝的是模块面）。适配层零 LLM 依赖
+# （机械回退面纯本地），导入本件不引入模型调用面。
+from .intent_seat import (IntentSeatError,           # noqa: E402
+                          decompose_entry,           # 入口形：考卷（人话）→意图叶组
+                          make_builtin_seat,         # 内置适配器工厂（席名→席）
+                          recheck_step)              # 再过形：语义门改动卡
 
 #: 生成物根（下载缓存与靶场都落这儿；不入 git）。
 ROOT_ENV = "SIH_BENCH_ROOT"
@@ -1579,12 +1586,60 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     return out
 
 
+#: 语义门的 diff 概要行数（补丁文件首 N 行——组件契约口径，任务书定死）。
+DIFF_SUMMARY_LINES = 60
+
+
+def _diff_head(diff_path: str) -> str:
+    """diff 概要：补丁文件首 N 行（读不出＝空串——不猜不编）。"""
+    try:
+        text = Path(str(diff_path)).read_text(encoding="utf-8", errors="replace")
+    except (OSError, TypeError, ValueError):
+        return ""
+    return "\n".join(text.splitlines()[:DIFF_SUMMARY_LINES])
+
+
+def _semantic_recheck(unit_out: dict, diff_path: str, nodes: list[str],
+                      acceptance_cmd: str, seat) -> tuple[dict, str]:
+    """语义门：机械验收之上的**对照层**（加法——机械判卷不动，判卷零 LLM 纪律不变）。
+
+    输入只有组件契约那三源：本局 LLM 输出说明（out 的 reason／terminal 串接）＋
+    diff 概要（补丁文件首 N 行）＋本叶验收命令（机械切块叶为空串，照传）＋本叶
+    节点清单。返回 (改动卡, 如实记的来路)：
+      * 卡 pass → 照常累积（缺席卡 gate_absent 也走这条：机械判卷说了算）；
+      * 卡 fail → 打回本叶不累积（流水继续下叶）；
+      * 越形异常（IntentSeatError）→ 按卡 fail 处理（打回本叶，异常信息入局行）。
+    """
+    reason = str((unit_out or {}).get("reason") or "").strip()
+    terminal = str((unit_out or {}).get("terminal") or "").strip()
+    step_report = "\n".join(part for part in (reason, terminal) if part)
+    try:
+        card = recheck_step(step_report=step_report,
+                            diff_summary=_diff_head(diff_path),
+                            acceptance_cmd=str(acceptance_cmd or ""),
+                            nodes=[str(u) for u in (nodes or [])],
+                            seat=seat)          # 拆解席原样透传（缺席＝None）
+    except IntentSeatError as exc:
+        return ({"pass": False, "gate_error": str(exc)},
+                f"语义门越形（按卡 fail 处理）：{exc}")
+    if not isinstance(card, dict):
+        return {"pass": False}, "语义门回的不是改动卡（按卡 fail 处理）"
+    if card.get("gate_absent"):
+        return card, "语义门缺席（机械判卷说了算）"
+    if not card.get("pass"):
+        return card, "语义对照红（打回本叶不累积）"
+    return card, "语义对照过（照常累积）"
+
+
 def run_real_freeze_split(bank, qid: str, *, provider: str,
                           max_tokens: int | None = None,
                           max_rounds: int | None = None, ctx: bool | None = None,
                           gate_bridges=None, judge_retry_max: int = 0,
                           split: bool = False,
-                          unit_max_nodes: int = 3, max_units: int = 6) -> dict:
+                          unit_max_nodes: int = 3, max_units: int = 6,
+                          recheck_seat=None, decompose_seat=None,
+                          gate_rounds: int = 1,
+                          intent_seat_name: str = "") -> dict:
     """冻笔自动拆批循环（exp-freeze-split，2026-11-17 用户令「做成自动的循环」）。
 
     首局整批试跑（同 run_real_iterative 首局）；空补丁（冻笔触发）且拆批开 →
@@ -1599,7 +1654,6 @@ def run_real_freeze_split(bank, qid: str, *, provider: str,
     骨架桩：施工席填（考题桩 runtime/tests/test_bench_split.py 先红后绿）。
     """
     import subprocess as _sp
-    from . import splitter as _splitmod
 
     question = bank.question(qid)
     nodes = [str(n) for n in ((getattr(question, "judge", None) or {})
@@ -1670,18 +1724,74 @@ def run_real_freeze_split(bank, qid: str, *, provider: str,
                 return out
             diff = out.get("diff") or ""
 
-    # 冻笔触发 → 拆批流水（机械分组，零 LLM）
-    units = _splitmod.split_units(nodes, unit_max_nodes, max_units)
-    n = len(units)
-    for i, unit in enumerate(units, 1):
+    # 冻笔触发 → 拆批流水：入口先过意图拆解（考卷=人话，组件契约见 intent_seat）；
+    # 拆解席缺席/越形 → 回退机械切块（fallback 如实记，增强缺席不瘫痪）。
+    seat_callable = recheck_seat
+    seat_note = ""
+    if seat_callable is None and intent_seat_name:
+        try:
+            seat_callable = make_builtin_seat(intent_seat_name)   # 席名→席
+        except IntentSeatError as exc:
+            # 席不可用＝缺席面（增强缺席不瘫痪）：语义门走缺席卡，机械判卷说了算
+            seat_callable = None
+            seat_note = f"拆解席缺席：{exc}"
+    dres = decompose_entry(out.get("reason") or "", nodes,
+                           seat=decompose_seat, unit_max_nodes=unit_max_nodes)
+    leaves = dres["leaves"]
+    n = len(leaves)
+    unit_records: list[dict] = []
+    for i, leaf in enumerate(leaves, 1):
+        ln = list(leaf.get("nodes") or [])
         unit_task = (f"【拆批局 {i}/{n}】本局只做以下验收节点：\n"
-                     + "\n".join(f"· {u}" for u in unit)
+                     + "\n".join(f"· {u}" for u in ln)
                      + "\n其余节点由其他拆批局负责，不要越界。")
-        uout = _one(unit_task, judge_nodes=list(unit))
+        if leaf.get("rationale"):
+            unit_task += f"\n（本组缘由：{leaf['rationale']}）"
+        uout = _one(unit_task, judge_nodes=ln)
         ud = uout.get("diff") or ""
-        if ud and os.path.isfile(ud):
-            _apply(ud)                # apply 不进＝记零产，继续下局
-        # 微局空补丁＝本局如实记零产，继续下局（流水不中断）
+        if not (ud and os.path.isfile(ud)):
+            # 机械 fail／空补丁＝本局如实记零产，继续下局（流水不中断）
+            unit_records.append({"unit": i, "nodes": ln, "outcome": "zero_output",
+                                 "accumulated": False, "note": "微局零产（无补丁）"})
+            continue
+        # 语义门（加在机械验收之上的对照层——每局 LLM 输出再过一遍，运行时承重件；
+        # 机械判卷不动，判卷零 LLM 纪律不变）：本局收卷后、_apply 累积前过门——
+        # 卡 pass 才累积，fail 打回本叶重跑（gate_rounds 次上限，超限弃叶如实记，
+        # 流水继续下叶）。
+        gate_round = max(1, int(gate_rounds))
+        card, gate_note, accumulated = {"pass": False}, "未过门", False
+        for _gr in range(gate_round):
+            card, gate_note = _semantic_recheck(uout, ud, ln,
+                                                str(leaf.get("acceptance_cmd") or ""),
+                                                seat_callable)
+            if not card.get("pass"):
+                unit_records.append({"unit": i, "nodes": ln,
+                                     "outcome": "semantic_reject",
+                                     "accumulated": False, "card": card,
+                                     "note": f"第 {_gr + 1}/{gate_round} 次：{gate_note}"})
+                if _gr >= gate_round - 1:
+                    break            # 打回次数用尽：弃叶如实记，流水继续下叶
+                uout = _one(unit_task, judge_nodes=ln)   # 打回重跑本叶
+                ud = uout.get("diff") or ""
+                if not (ud and os.path.isfile(ud)):
+                    unit_records.append({"unit": i, "nodes": ln,
+                                         "outcome": "zero_output",
+                                         "accumulated": False,
+                                         "note": "打回重跑局零产——弃叶"})
+                    break
+                continue
+            applied = _apply(ud)     # 卡 pass／缺席卡 → 累积进靶场仓
+            accumulated = bool(applied)
+            unit_records.append({"unit": i, "nodes": ln,
+                                 "outcome": "accumulated" if applied else "zero_output",
+                                 "accumulated": accumulated, "card": card,
+                                 "note": gate_note})
+            break
+
+    # 微局流水留痕（语义门逐叶记行——打回/缺席/零产如实入局行，不静默）
+    out = {**out, "unit_records": unit_records}
+    if seat_note:
+        out["seat_note"] = seat_note      # 席缺席原因如实记（缺席不瘫痪）
 
     # 全节点终判（对累积后状态；真正的成绩行）
     verdict, reason, judged, kind = _final_judge()
@@ -1694,6 +1804,7 @@ def run_real_freeze_split(bank, qid: str, *, provider: str,
               + "\n".join(f"· {n2}: {sm}" for n2, sm in reds.items()))
     for _r in range(judge_retry_max):
         out = _one(notice)
+        out = {**out, "unit_records": unit_records}   # 微局流水留痕随局不丢
         if (out.get("verdict") == "pass"
                 or out.get("status") in ("model_absent", "rejected")):
             return out

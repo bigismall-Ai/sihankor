@@ -2,7 +2,7 @@
 
 口径（experiments/exp-freeze-split/SPEC-dispatch.md 定死）：
 ①切块 ②上限尾并 ③空表 ④顺序保持 ⑤冻笔触发拆批（分组点名＋judge_nodes）
-⑥微局空补丁不中断 ⑦补丁累积 ⑧全节点终判 ⑨非冻笔等价 ⑩开关关闭不拆 ⑪判据面三键。
+⑥微局空补丁不中断 ⑦补丁累积 ⑧全节点终判 ⑨非冻笔等价 ⑩开关关闭不拆 ⑪判据面三键 ⑫语义卡 pass 累积 ⑬语义卡 fail 打回本叶 ⑭缺席卡照常累积。
 
 循环面考题全部缝在 runnermod.run_real／_judge_model_patch 替身上（零真模型调用）。
 跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_bench_split.py"
@@ -161,6 +161,80 @@ class FreezeSplitLoop(BR.BenchRealBase):
         self.assertTrue((self.repo / "note_a.txt").is_file(), "微局 1 补丁未累积")
         self.assertTrue((self.repo / "note_b.txt").is_file(), "微局 2 补丁未累积")
 
+
+    def test_12_semantic_card_pass_accumulates(self):
+        """语义改动卡 pass → 照常累积（再过一遍只加对照不夺权）。"""
+        import json as _json
+
+        def _fake_recheck(step_report, diff_summary, acceptance_cmd, nodes, *, seat=None):
+            return {"claims_changed": [], "verdict_per_node": {},
+                    "leftover": [], "pass": True}
+
+        fake = _FakeRun([
+            {"verdict": "fail", "status": "ok", "diff": ""},
+            {"verdict": "fail", "status": "ok",
+             "diff": self._patch("note_sem_a.txt", "sem-a")},
+        ])
+        orig_run, orig_recheck = runnermod.run_real, runnermod.recheck_step
+        runnermod.run_real, runnermod.recheck_step = fake, _fake_recheck
+        try:
+            runnermod.run_real_freeze_split(
+                self.bank, self.qid, provider="scripted-writer",
+                split=True, unit_max_nodes=1, max_units=6)
+        finally:
+            runnermod.run_real, runnermod.recheck_step = orig_run, orig_recheck
+        self.assertTrue((self.repo / "note_sem_a.txt").is_file(), "卡 pass 应照常累积")
+
+    def test_13_semantic_card_fail_rejects_unit(self):
+        """语义改动卡 fail → 打回本叶不累积、流水继续下叶。"""
+        calls = {"n": 0}
+
+        def _fake_recheck(step_report, diff_summary, acceptance_cmd, nodes, *, seat=None):
+            calls["n"] += 1
+            return {"claims_changed": [], "verdict_per_node": {},
+                    "leftover": ["宣称改了但 diff 无据"], "pass": calls["n"] > 1}
+
+        fake = _FakeRun([
+            {"verdict": "fail", "status": "ok", "diff": ""},
+            {"verdict": "fail", "status": "ok",
+             "diff": self._patch("note_rej.txt", "rejected")},
+            {"verdict": "fail", "status": "ok",
+             "diff": self._patch("note_ok.txt", "kept")},
+        ])
+        orig_run, orig_recheck = runnermod.run_real, runnermod.recheck_step
+        runnermod.run_real, runnermod.recheck_step = fake, _fake_recheck
+        try:
+            runnermod.run_real_freeze_split(
+                self.bank, self.qid, provider="scripted-writer",
+                split=True, unit_max_nodes=1, max_units=6)
+        finally:
+            runnermod.run_real, runnermod.recheck_step = orig_run, orig_recheck
+        self.assertFalse((self.repo / "note_rej.txt").is_file(),
+                         "卡 fail 的微局不得累积")
+        self.assertTrue((self.repo / "note_ok.txt").is_file(),
+                        "卡 fail 只打回本叶，流水继续下叶")
+
+    def test_14_semantic_gate_absent_accumulates(self):
+        """对照缺席卡（gate_absent）→ 照常累积（机械判卷说了算）。"""
+        def _fake_recheck(step_report, diff_summary, acceptance_cmd, nodes, *, seat=None):
+            return {"pass": True, "gate_absent": True}
+
+        fake = _FakeRun([
+            {"verdict": "fail", "status": "ok", "diff": ""},
+            {"verdict": "fail", "status": "ok",
+             "diff": self._patch("note_absent.txt", "absent-gate")},
+        ])
+        orig_run, orig_recheck = runnermod.run_real, runnermod.recheck_step
+        runnermod.run_real, runnermod.recheck_step = fake, _fake_recheck
+        try:
+            runnermod.run_real_freeze_split(
+                self.bank, self.qid, provider="scripted-writer",
+                split=True, unit_max_nodes=1, max_units=6)
+        finally:
+            runnermod.run_real, runnermod.recheck_step = orig_run, orig_recheck
+        self.assertTrue((self.repo / "note_absent.txt").is_file(), "缺席卡照常累积")
+
+
     def test_8_final_full_node_judgement(self):
         """全部微局完 → 按全节点终判一行（终判 verdict 决定返回值）。"""
         fake = _FakeRun([
@@ -234,6 +308,50 @@ class BankPlate(BR.BenchRealBase):
         self.assertEqual(caps.get("freeze_split"), False)
         self.assertEqual(caps.get("freeze_split_unit_nodes"), 3)
         self.assertEqual(caps.get("freeze_split_max_units"), 6)
+
+
+
+
+class IntentLoopPlateAndRounds(FreezeSplitLoop):
+    """意图循环判据面（三键住真册）＋门次消费器（打回重跑真生效）。"""
+
+    def test_15_intent_plate_keys(self):
+        """三键住真册 bank.toml [run]：seat 空串＝缺席／gate_rounds 1／fallback True。"""
+        caps = getattr(bankmod.load_bank(REPO / "runtime" / "bench" / "bank.toml"),
+                       "run", {}) or {}
+        self.assertEqual(caps.get("intent_loop_seat"), "")
+        self.assertEqual(caps.get("intent_loop_gate_rounds"), 1)
+        self.assertEqual(caps.get("intent_loop_fallback"), True)
+
+    def test_16_gate_rounds_retry_consumed(self):
+        """gate_rounds=2：卡 fail 打回重跑本叶，重跑局卡 pass → 累积（消费器真消费）。"""
+        gate_calls = {"n": 0}
+
+        def _fake_recheck(step_report, diff_summary, acceptance_cmd, nodes, *, seat=None):
+            gate_calls["n"] += 1
+            return {"claims_changed": [], "verdict_per_node": {},
+                    "leftover": ["宣称改了但 diff 无据"], "pass": gate_calls["n"] > 1}
+
+        fake = _FakeRun([
+            {"verdict": "fail", "status": "ok", "diff": ""},                 # 首局冻笔
+            {"verdict": "fail", "status": "ok",
+             "diff": self._patch("note_g1.txt", "g1")},                      # 叶1 第 1 局（卡 fail）
+            {"verdict": "fail", "status": "ok",
+             "diff": self._patch("note_g1.txt", "g2")},                      # 叶1 打回重跑（卡 pass）
+        ])
+        orig_run, orig_recheck = runnermod.run_real, runnermod.recheck_step
+        runnermod.run_real, runnermod.recheck_step = fake, _fake_recheck
+        try:
+            out = runnermod.run_real_freeze_split(
+                self.bank, self.qid, provider="scripted-writer",
+                split=True, unit_max_nodes=1, max_units=6, gate_rounds=2)
+        finally:
+            runnermod.run_real, runnermod.recheck_step = orig_run, orig_recheck
+        self.assertTrue((self.repo / "note_g1.txt").is_file(), "打回重跑卡 pass 应累积")
+        self.assertEqual(gate_calls["n"], 2, "门次消费器应真消费 gate_rounds")
+        units = out.get("unit_records") or []
+        self.assertTrue(any(u.get("outcome") == "semantic_reject" for u in units),
+                        "打回局应如实记 semantic_reject 行")
 
 
 if __name__ == "__main__":

@@ -171,6 +171,19 @@ def _load_run(raw) -> dict:
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise BankError(f"册子 [run].{key} 不是正整数（缺键＝缺省 {default}）")
         out[key] = value
+    # 意图循环（exp-intent-loop）判据面三键：缺键给缺省，形坏即拒载（同款措辞）。
+    seat = raw.get("intent_loop_seat", "")
+    if isinstance(seat, bool) or not isinstance(seat, str):
+        raise BankError("册子 [run].intent_loop_seat 不是字符串（缺键＝缺省空串＝缺席）")
+    out["intent_loop_seat"] = seat
+    rounds = raw.get("intent_loop_gate_rounds", 1)
+    if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds <= 0:
+        raise BankError("册子 [run].intent_loop_gate_rounds 不是正整数（缺键＝缺省 1）")
+    out["intent_loop_gate_rounds"] = rounds
+    fb = raw.get("intent_loop_fallback", True)
+    if not isinstance(fb, bool):
+        raise BankError("册子 [run].intent_loop_fallback 不是布尔（缺键＝缺省 True）")
+    out["intent_loop_fallback"] = fb
     fields = raw.get("scorecard_fields")
     if not isinstance(fields, list) or not fields:
         raise BankError("册子 [run].scorecard_fields 缺（成绩账字段闭集须现读）")

@@ -54,6 +54,13 @@ freeze_split = false
 freeze_split_unit_nodes = 3
 # 微局数上限（CLI --max-units 覆盖；正整数，缺省 6——成本封顶防无限拆）。
 freeze_split_max_units = 6
+# 意图循环（exp-intent-loop 二期，2026-11-18 用户裁定「考卷＝人话必接＋循环内每步
+# LLM 输出再过一遍」）：intent_loop_seat＝拆解席指针（空串＝缺席——语义门走缺席卡，
+# 机械判卷说了算）；intent_loop_gate_rounds＝每叶语义打回上限（正整数，缺省 1＝
+# 单次打回即弃叶）；intent_loop_fallback＝拆解席缺席/越形回退机械切块（缺省 True）。
+intent_loop_seat = ""
+intent_loop_gate_rounds = 1
+intent_loop_fallback = true
 # 内层写作预算（预算册归一批，2026-11-14）：**本册不再写数值**——只留指针，
 # 数值住法源册 core/law/budget-policy.toml 的 [scene.bench.writer]（calls 0／tokens 0
 # ＝不设：真跑档的写作工牌内层预算双双掐成 0，**只此一处、只在本档内**；全局能力面件
