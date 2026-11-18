@@ -34,11 +34,15 @@ max_turns = 1
 
 [agent.writer]
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
-更不要通读测试文件）。用 propose_patch 的 old/new 做唯一片段替换（old 必须逐字来自文件、
-且只出现一次）。不要调用 apply_patch，不要提交。提完补丁就 final，说清改了什么。"""
+更不要通读测试文件）。落笔两只手：小片段替换用 edit_file（old 必须逐字来自文件、且只出现一次）；
+整文件重写或新增用 write_file（整份文件原样输出——首选，比手写补丁稳）。不要调用 apply_patch，
+不要提交。改完就 final，说清改了什么。"""
 provider = "scripted-writer"
 model = "demo"
-tools = ["read_file", "search", "git_status", "git_diff", "propose_patch"]
+# 工具面加 write_file/edit_file（2026-11-18，与 capabilities.toml 同批同值——别名册）：
+# sphinx-8474 直连实验实证——propose_patch 的 diff 接口锁死导致五场全败，整文件落笔一发过。
+tools = ["read_file", "search", "git_status", "git_diff", "propose_patch",
+         "write_file", "edit_file"]
 budget_pointer = "budget-policy:agent.writer"
 # 轮次预算冗余收口批（2026-11-14）：调查步轮数上限 10→30＋两道收口阈值。
 # 与 capabilities.toml 同批同值（本件是兼容别名，改能力面请改 capabilities.toml）。

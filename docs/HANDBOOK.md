@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 18aafb546cb71b4e -->
+<!-- inputs_sha: 334f2e23c1ffe61d -->
 
 # 运行时手册（机械投影）
 
@@ -23,7 +23,7 @@
 | applier | 4 | 8/100/2000 | — | fix_bug:apply、fix_bug:commit、fix_bug_self:apply、fix_bug_self:commit、intent_pre:apply、intent_pre:commit |
 | builder | 22 | 80/1200000/12000 | — | — |
 | checker | 4 | 20/200000/8000 | tests_pass | fix_bug:verify、intent_pre:verify |
-| implementer | 5 | 30/300000/12000 | — | fix_bug:investigate、intent_pre:investigate |
+| implementer | 7 | 30/300000/12000 | — | fix_bug:investigate、intent_pre:investigate |
 | implementer_self | 7 | 40/400000/12000 | tests_pass | fix_bug_self:investigate、fix_bug_self:verify |
 | preflight | 2 | 4/300000/2000 | — | intent_pre:intent_decompose |
 
@@ -36,7 +36,7 @@
 | background_job | 后台作业四操作：start 起一条命令（日志 bg/<job_id>.log、pid bg/<job_id>.pid，返回短 hash 的 job_id）；list 列作业；output 取增量（上次读到哪、这次新增多少，带 out_sha）；kill 杀进程组并返回最终退出码。 | builder |
 | declare_unknown | 明说「没读全」：reason 必填，missing 必须逐项等于『要求读的减已读的』（CTX-19 不足必留清单）；差集不符即拒。 | — |
 | dump | 一次读工作目录内一个文本文件的**全文**（不设 start/end，不截行）。 | — |
-| edit_file | 在文件里做唯一片段替换：old 必须恰好出现 count 次，否则拒（错误里写明实际出现几次）。 | builder |
+| edit_file | 在文件里做唯一片段替换：old 必须恰好出现 count 次，否则拒（错误里写明实际出现几次）。 | builder、implementer |
 | expand | 按行取回指针卡（artifact:<sha16>.json）里的原文；1 起行号，可省 end 表示到末尾。 | — |
 | git_branch | 建／切一条沙箱分支；只在会话克隆里动，不碰原仓。 | — |
 | git_commit | 把暂存内容提交到当前分支；先验树哈希，防批完又改；高风险，须人签。 | applier |
@@ -63,7 +63,7 @@
 | worktree_create | 在会话工作区**同级目录**建 `sih-wt-<name>`（detached，不落工作区内）；name 只许 [a-z0-9][a-z0-9-]{0,40}，同名已存在即拒。 | builder |
 | worktree_list | 解析 git worktree list --porcelain，返回每块 worktree 的 path／head／branch?／bare?，并用 current 标出当前会话工作区。 | builder |
 | worktree_remove | 只删我们建的 `sih-wt-*`（且不在会话工作区内、已在 git 登记）；干净才删。 | builder |
-| write_file | 把 content 写进工作目录内的文件：mode=overwrite 整体覆盖、append 追加；create_dirs 缺省 true 自动建父目录。 | builder |
+| write_file | 把 content 写进工作目录内的文件：mode=overwrite 整体覆盖、append 追加；create_dirs 缺省 true 自动建父目录。 | builder、implementer |
 
 ## 4. 法条表
 
