@@ -349,16 +349,23 @@ class ArtifactDeadline(unittest.TestCase):
 
 
 class LegacyFixBugUnchanged(unittest.TestCase):
-    """旧 fix_bug* 工牌与原计划一字不动（批 48 只加 builder 的手）。"""
+    """旧 fix_bug* 工牌与原计划一字不动（批 48 只加 builder 的手）。
+
+    守门升级（2026-11-18）：writer 工牌**有意的工具面进化**——write_file/edit_file
+    补发（sphinx-8474 直连实验实证：propose_patch 的 diff 接口锁死致五场全败，
+    整文件落笔一发过四节点）。守门点从「旧四角色不得有」升级为「writer 必须有
+    （与 builder 同权）；applier/verifier 仍不得有（写通道分离不变）」。"""
 
     def test_old_agent_tool_sets_have_no_new_tools(self):
         agents = load_agents(DEFAULT_AGENTS)
-        for name in ("writer", "writer_self", "applier", "verifier"):
+        for name in ("writer_self", "applier", "verifier"):
             self.assertNotIn("write_file", agents[name]["tools"])
             self.assertNotIn("edit_file", agents[name]["tools"])
         self.assertIn("write_file", agents["builder"]["tools"])
         self.assertIn("edit_file", agents["builder"]["tools"])
-        # 两件都在册、都发给模型。
+        # writer 与 builder 同权（2026-11-18 工具面进化）：两件都在册、都发给模型。
+        self.assertIn("write_file", agents["writer"]["tools"])
+        self.assertIn("edit_file", agents["writer"]["tools"])
         self.assertIn("write_file", PLATES)
         self.assertIn("edit_file", PLATES)
         self.assertIn("write_file", TOOL_SCHEMAS)
