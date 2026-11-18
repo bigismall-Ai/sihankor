@@ -34,7 +34,8 @@ from .devices import read_file as device_read_file
 from .devices import reap_background_jobs
 from .devices import run_tests as device_run_tests
 from .devices import shell as device_shell
-from .gateway import ApprovalRequired, Gateway, Reject
+from .gateway import (ApprovalRequired, Gateway, PEN_RESTRICT_MARK, Reject,
+                       restricted_tools)
 from .ledger import Ledger
 from .policy import (CONVERGE_RATIO_KEY, PolicyError, STALL_ROUNDS_KEY,
                      canonical_capability, load_agents, load_capability_set,
@@ -313,6 +314,27 @@ def suggest_write_target(read_counts: dict, written: set) -> tuple[str, int] | N
 #: 载荷里就带这枚布尔——「已投」唯一靠账本判（不设内存状态）。**不新增事件型**
 #: （EXEC2 闭集不许扩——标记挂在既有事件上）。
 NO_PROPOSAL_NUDGE_MARK = "no_proposal_nudge"
+
+# ---------------------------------------------------------------------------
+# 选笔执法批（写饥饿家族批④，2026-11-18）：提案反复 0 命中 → 机械摘笔。
+#
+# 实证出处：sphinx-8474 摘笔实验（bench-probe8474 会话 s31d4bd882c）——writer
+# 工牌摘掉 propose_patch 后一发过、笔迹健康；带 propose_patch 时三场轨迹逐字节
+# 复刻（两局脑补提案空补丁）。
+#
+# 判据全是账本事实（零任务知识）：同一 actor 的 propose_patch **0 命中**拒收
+# 计数 ≥2 → 摘笔（收走 propose_patch 这一支）。其余工具的拒收、多命中拒收、
+# edit_file 的拒收都不计（判据见 gateway.restricted_tools——引擎与网关同源）。
+#
+# 执法（会话级、不可逆）：该 actor 后续所有轮次——① 装配进上下文的工具定义节
+# 不再含 propose_patch（引擎传缩小后的工牌副本，册子本体不动）；② 网关按
+# 「不在工牌」既有路径拒其调用；③ 提醒走 notices 通道（唯一的真送达通道），
+# 投递标记挂 `model.requested` 载荷（照 stall_nudge 先例，**不新增账本事件型**
+# ——EXEC2 闭集不许扩）；恰投一次。
+# ---------------------------------------------------------------------------
+#: 选笔执法提醒的文案（逐字照规格，不自由发挥）。
+PEN_RESTRICT_NOTICE = ("【选笔执法】你的提案已两次无法逐字命中文件，propose_patch 已收走；"
+                      "请改用 edit_file（短片段）或 write_file（整文件）落笔。")
 
 # ---------------------------------------------------------------------------
 # 交付面收口提醒批（law/delivery-nudge，2026-11-15）：治「交付面拖沓」。
@@ -1842,6 +1864,50 @@ class Engine:
                 f"（本会话已读它 {count} 次至今未写）。现在就对该文件落笔——"
                 "写出来让验收管线判，宁粗勿空。")
 
+    # ---- 选笔执法批（写饥饿家族批④，2026-11-18） ----
+
+    @staticmethod
+    def _pen_restricted(s: Session, actor: str) -> set:
+        """该 actor 本会话被摘掉的笔（账本现算，零任务知识）。
+
+        判据与网关同源（`gateway.restricted_tools`）——同一份账本事实算两遍：
+        引擎这边用来缩小给模型的工具清单，网关那边用来执法。两册同源。
+        """
+        return restricted_tools(s.ledger.events, actor)
+
+    @staticmethod
+    def _pen_restricted_delivered(s: Session, actor: str) -> bool:
+        """选笔执法提醒**该 actor**是否已投过（按账本判：model.requested 带
+        `pen_restricted` 标记）。
+
+        「恰投一次」：投过就不再投；不设内存状态——重放账本得同一答案
+        （照 stall_nudge／no_proposal 先例）。
+        """
+        for ev in s.ledger.events:
+            if (ev["type"] == "model.requested"
+                    and ev["payload"].get("actor") == actor
+                    and ev["payload"].get(PEN_RESTRICT_MARK)):
+                return True
+        return False
+
+    def _pen_restricted_notice(self, s: Session, agent: dict) -> str | None:
+        """选笔执法提醒（摘笔批）：提案两次 0 命中 → 收走 propose_patch。
+
+        条件（全满足才投）：
+          ① 该 actor 已被摘笔（账本现算：`tool.rejected` 里 propose_patch 的 0 命中
+             拒收 ≥2 次——其余工具的拒收、多命中拒收都不计）；
+          ② 本 actor 还没投过（账上带 `pen_restricted` 标记的 model.requested 即已投
+             ——恰投一次）。
+
+        提醒走 notices 通道（唯一的真送达通道），投递标记挂 `model.requested`
+        载荷（照 stall_nudge 先例，**不新增账本事件型**）。
+        """
+        if not self._pen_restricted(s, agent["id"]):
+            return None
+        if self._pen_restricted_delivered(s, agent["id"]):
+            return None
+        return PEN_RESTRICT_NOTICE
+
     # ---- 无提案收口批（2026-11-14）：治「只调查不交卷」 ----
 
     def _no_proposal_ratio(self, st: dict) -> tuple[int, int] | None:
@@ -2130,6 +2196,22 @@ class Engine:
             return ""
         return str(args.get("pattern") or "")
 
+    @staticmethod
+    def _agent_view(agent: dict, restricted: set) -> dict:
+        """工牌副本：把被摘的笔从工具面里去掉（**不改册子本体**）。
+
+        摘笔（选笔执法批）是**会话级、不可逆**的：被摘的笔从此不进模型可见的
+        工具清单——装配面（`context.build_sections` 的 `agent.get("tools", [])`）
+        与旧路径请求的 `tools` 都用这份缩小后的副本。册子本体（能力面数据件）
+        一个字节不动——摘笔是运行时行为，不是改册子。
+        """
+        if not restricted:
+            return agent
+        view = dict(agent)
+        view["tools"] = [name for name in (agent.get("tools") or [])
+                         if name not in restricted]
+        return view
+
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
         gw = self._gateway(s, st, step)
@@ -2141,6 +2223,11 @@ class Engine:
 
         max_turns = int(st.get("max_turns_override") or 0) or int(agent["max_turns"])
         for turn in range(max_turns):
+            # 选笔执法（写饥饿家族批④）：提案两次 0 命中 → 摘笔（会话级、不可逆）。
+            # 轮首现算（账本事实）：被摘的笔从此不进模型可见的工具定义节，也不许
+            # 调用——引擎缩小工牌副本，册子本体不动；网关按同一事实执法（两册同源）。
+            pen_restricted = self._pen_restricted(s, agent["id"])
+            agent_view = self._agent_view(agent, pen_restricted)
             # 批 7：被拒的 final 把差集作为下一条用户消息喂回（账上已有
             # final.rejected，不另造记忆；重启后仍从账本现算）。
             # 批 40-B：人答的问题排在最前（第一条 notices），只喂一次。
@@ -2210,8 +2297,10 @@ class Engine:
             # 恰投一次收口提醒（治「只调查不交卷」）。判据住计划件，代码只求值；
             # AGT-06／AGT-07 终局照旧——提醒不延长任何上限（预算先尽时压根到不了
             # 投递这一步：网关在记账前就拒了，请求没发出去）。
+            # 选笔执法：被摘了笔的 actor 不再收「快交补丁提案」这道提醒（它已无
+            # 此笔可交——照旧催＝催它去撞网关的 AGT-02）。
             no_proposal_notice = self._no_proposal_notice(
-                s, st, agent, step, turn, max_turns)
+                s, st, agent_view, step, turn, max_turns)
             if no_proposal_notice:
                 notices = list(notices) + [no_proposal_notice]
             # 交付面收口批（law/delivery-nudge，2026-11-15）：交付型步轮数过半
@@ -2225,6 +2314,13 @@ class Engine:
                 s, st, agent, step, turn, max_turns)
             if delivery_notice:
                 notices = list(notices) + [delivery_notice]
+            # 选笔执法提醒（摘笔批，写饥饿家族批④）：该 actor 的提案两次 0 命中
+            # → propose_patch 已收走。提醒走 notices 通道（唯一的真送达通道），
+            # 投递标记挂 model.requested 载荷（照 stall_nudge 先例，不新增事件型），
+            # 恰投一次。
+            pen_notice = self._pen_restricted_notice(s, agent)
+            if pen_notice:
+                notices = list(notices) + [pen_notice]
             request_marks = ({WRAPUP_NUDGE_MARK: True} if wrapup_notice
                              else None)
             if retry_notice:
@@ -2244,6 +2340,9 @@ class Engine:
             if delivery_notice:
                 request_marks = {**(request_marks or {}),
                                  DELIVERY_NUDGE_MARK: True}
+            if pen_notice:
+                request_marks = {**(request_marks or {}),
+                                 PEN_RESTRICT_MARK: True}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
@@ -2289,7 +2388,7 @@ class Engine:
                     projection = (ctxmod.projection_fold(s.ledger.events)
                                   if ctx_mode == "ctx-first" else None)
                     built = ctxmod.assemble_for_turn(
-                        agent=agent, task=st["task"], history=history,
+                        agent=agent_view, task=st["task"], history=history,
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
                         budget=self._ctx_budget(agent, self.plans[st["plan"]]),
@@ -2351,7 +2450,8 @@ class Engine:
                     "agent": agent["id"], "charter": agent["charter"],
                     "task": st["task"], "turn": turn, "step": step["id"],
                     "session": s.dir.name, "history": history,
-                    "tools": agent["tools"],
+                    # 选笔执法：被摘的笔不进模型可见的工具清单（册子本体不动）。
+                    "tools": agent_view["tools"],
                 }
                 if specs is not None:
                     request["tool_specs"] = specs

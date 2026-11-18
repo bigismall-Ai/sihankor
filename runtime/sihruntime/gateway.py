@@ -43,6 +43,62 @@ DEFAULT_EXTERNAL_SESSION_TOKENS = 270_000
 #: 靠账本判，不设内存状态），**不新增事件型**（EXEC2 闭集不许扩）。
 BUDGET_ESTIMATE_OVER_MARK = "budget_estimate_over"
 
+# ---------------------------------------------------------------------------
+# 选笔执法（写饥饿家族批④，2026-11-18）：提案反复 0 命中 → 摘笔。
+#
+# 实证出处：sphinx-8474 摘笔实验（bench-probe8474 会话 s31d4bd882c）——writer
+# 工牌摘掉 propose_patch 后一发过、笔迹健康；带 propose_patch 时三场轨迹逐
+# 字节复刻（两局脑补提案空补丁）。病根是机械事实：提案的 old 片段两次都没
+# 有逐字命中文件（设备原话「old 片段出现 0 次」），而这条拒因在**送达面上**
+# 曾经被投影白名单洗掉（模型从没见过自己为什么被拒）。
+#
+# 修法＝机械摘笔：判据全是账本事实（tool.rejected 的 detail），零任务知识；
+# 摘掉的只有 propose_patch 一支笔——edit_file／write_file 照旧（表达力不损失）。
+# 引擎（装上下文）与网关（执法）从**同一份账本事实**各算一遍——两册同源。
+# ---------------------------------------------------------------------------
+#: 被摘的笔（只这一支）。
+PEN_RESTRICT_TOOL = "propose_patch"
+#: 投递标记（照 stall_nudge 先例挂在既有 `model.requested` 载荷上，不新增事件型）。
+PEN_RESTRICT_MARK = "pen_restricted"
+#: 触发阈值：同一 actor 的 0 命中拒收次数 ≥ 该值即摘笔。
+PEN_RESTRICT_THRESHOLD = 2
+#: 0 命中的机械标记：设备原话「old 片段出现 0 次」。数字前缀不算命中
+#: （「出现 10 次」是多命中，不是 0 命中——多命中不进这个计数）。
+_ZERO_HIT_RE = re.compile(r"(?<![0-9])0\s*次")
+
+
+def zero_hit_propose_rejections(events, actor: str) -> int:
+    """本会话内该 actor 的 propose_patch **0 命中**拒收次数（账本现算）。
+
+    只认三件事同时成立的事件：`tool.rejected`／`tool == propose_patch`／
+    `detail` 含「0 次」（零命中）。其余工具的拒收、多命中拒收（「出现 2 次」）、
+    edit_file 的拒收——一律不计（判据零任务知识：只看账上写了什么）。
+    """
+    count = 0
+    for ev in events or []:
+        if str(ev.get("type") or "") != "tool.rejected":
+            continue
+        payload = ev.get("payload") or {}
+        if str(payload.get("actor") or "") != str(actor):
+            continue
+        if str(payload.get("tool") or "") != PEN_RESTRICT_TOOL:
+            continue
+        if not _ZERO_HIT_RE.search(str(payload.get("detail") or "")):
+            continue
+        count += 1
+    return count
+
+
+def restricted_tools(events, actor: str) -> set:
+    """该 actor 本会话被摘掉的工具名集合（账本现算，零任务知识）。
+
+    摘笔是**会话级、不可逆**的：一旦够阈值，此后每一轮都收着——引擎按本集合
+    缩小给模型的工具清单，网关按同一事实拒其调用（两册同源，同一判定函数）。
+    """
+    if zero_hit_propose_rejections(events, actor) >= PEN_RESTRICT_THRESHOLD:
+        return {PEN_RESTRICT_TOOL}
+    return set()
+
 
 def external_bounds(agent: dict) -> dict:
     """工牌上的外部调用上限：缺字段／坏值一律回落缺省观测值（不让坏数据卡死）。"""
@@ -587,7 +643,11 @@ class Gateway:
         # 批 23（E-FINAL V1）：执行这一刻的铭牌三格，随判定一起冻进账。
         effect, risk, plate_sha = self._plate_binding(tool, plate)
         # E5-③：AGT-02 工牌上没有这个工具。
-        if tool not in agent["tools"]:
+        # 选笔执法（写饥饿家族批④）：摘掉的笔按「不在工牌」既有路径拒——判据是
+        # 同一份账本事实（引擎那边也按它缩小给模型的工具清单），两册同源。
+        allowed = [name for name in (agent.get("tools") or [])
+                   if name not in restricted_tools(self.ledger.events, actor)]
+        if tool not in allowed:
             detail = f"{actor} 无权调用 {tool}（工牌上没写）"
             self._deny("AGT-02", actor, tool,
                        sha16(canonical_json({"tool": tool, "args": args})),

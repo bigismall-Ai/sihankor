@@ -512,7 +512,15 @@ def _project_result(tool: str, result: dict) -> tuple[dict, list[str]]:
 
     返回 `(投影, 丢字段名)`。第二个值非空＝模型看到的不是工具返回的原样，
     调用方据此打 `reshaped` 标（本批只标记，不逐字段落账）。
+
+    批④（写饥饿家族，2026-11-18）**拒收回灌补漏**：拒收（`result["rejected"]`
+    为真）时**原样返回**——拒收时模型必须看见「为什么被拒」（error 正文一字
+    不截、任何工具适用）；这条短路在**所有白名单开关之前**（先前 propose_patch
+    白名单把拒收洗成一排 null 字段，模型从没见过拒因；run_tests 的失败摘录
+    同理被洗掉，只有 notices 通道是真送达）。
     """
+    if result.get("rejected"):
+        return result, []
     if tool == "read_file":
         text = result.get("text") or ""
         clipped = len(text) > READ_FILE_LIMIT
@@ -539,7 +547,7 @@ def _project_result(tool: str, result: dict) -> tuple[dict, list[str]]:
         return ({k: result.get(k) for k in keys},
                 [k for k in result if k not in keys])
     if tool == "run_tests":
-        keys = ("passed", "returncode", "summary")
+        keys = ("passed", "returncode", "summary", "failure_excerpt")
         return ({k: result.get(k) for k in keys},
                 [k for k in result if k not in keys])
     if tool == "report_verdict":
