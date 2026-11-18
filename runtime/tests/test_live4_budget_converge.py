@@ -398,6 +398,52 @@ class StallSuggestion(_BudgetFixture):
         self.assertNotIn("【建议落笔目标】", text)
 
 
+class TestStarveNotice(_BudgetFixture):
+    """写饥饿触发域（2026-11-18 第六场实证：全 20 会话停滞零发声——冻结工人
+    的形态是「不停读新文件＋零落笔」，停滞检测永远够不着）。"""
+
+    def _starve(self, turn: int, agent=None, step=None):
+        return self.eng._write_starve_notice(self.sess, agent or self._writer(),
+                                             step or self._step(), turn)
+
+    def test_fires_on_read_only_build_with_suggestion(self):
+        """施工步每轮读新文件、零写盘 → 写饥饿提醒点名读而未写最热文件。"""
+        for turn in range(3):
+            self._read(turn, f"f{turn}.py", step="build")
+        text = self._starve(3, step=self._step("build"))
+        self.assertIsNotNone(text)
+        self.assertIn("【写饥饿】", text)
+        self.assertIn("建议落笔目标：f0.py", text)
+
+    def test_not_fires_when_writes_flow(self):
+        """窗口内有写盘 → 不是写饥饿（不投）。"""
+        for turn in range(3):
+            self._read(turn, f"f{turn}.py", step="build")
+            self._written(turn, f"f{turn}.py", step="build")
+        self.assertIsNone(self._starve(3, step=self._step("build")))
+
+    def test_skips_investigate_step(self):
+        """调查步读新文件是本职 → 不投（触发域①）。"""
+        for turn in range(3):
+            self._read(turn, f"f{turn}.py")
+        self.assertIsNone(self._starve(3))
+
+    def test_window_gap_no_fire(self):
+        """窗口内有轮子没在读 → 不算写饥饿（判据④）。"""
+        self._read(0, "f0.py", step="build")
+        self._read(1, "f1.py", step="build")
+        # 第 2 轮什么都没干 → 窗口破
+        self.assertIsNone(self._starve(3, step=self._step("build")))
+
+    def test_once_per_session(self):
+        """恰投一次：标记落账后不再投。"""
+        for turn in range(3):
+            self._read(turn, f"f{turn}.py", step="build")
+        self.assertIsNotNone(self._starve(3, step=self._step("build")))
+        self._delivered("write_starve_nudge", turn=3)
+        self.assertIsNone(self._starve(4, step=self._step("build")))
+
+
 class ReminderIndependence(_BudgetFixture):
     """两道提醒各自独立：谁先满足谁投，都满足各投一次，不互斥。"""
 

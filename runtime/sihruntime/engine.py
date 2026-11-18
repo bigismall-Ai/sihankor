@@ -259,6 +259,11 @@ INVESTIGATE_STEP = "investigate"
 #: `model.requested` 载荷里就带这枚布尔——「已投」唯一靠账本判（重放同答案）。
 CONVERGE_NUDGE_MARK = "converge_nudge"
 STALL_NUDGE_MARK = "stall_nudge"
+#: 写饥饿提醒标记（触发域换装批，2026-11-18）：冻结工人的真实形态是「不停读
+#: 新文件＋零落笔」——每读一个新文件都算新证据，停滞检测（连续无新证据才响）
+#: 永远够不着它（第六场实证：全 20 会话停滞零发声）。触发域从「无新证据」换
+#: 到「有读无写」，建议器照旧（账本现算，零任务知识）。
+STARVE_NUDGE_MARK = "write_starve_nudge"
 
 
 def suggest_write_target(read_counts: dict, written: set) -> tuple[str, int] | None:
@@ -1746,6 +1751,55 @@ class Engine:
                     written.add(path)
         return read_counts, written
 
+    def _write_starve_notice(self, s: Session, agent: dict, step: dict,
+                             turn: int) -> str | None:
+        """写饥饿提醒（触发域换装批，2026-11-18）——冻结工人的真实形态是
+        「不停读新文件＋零落笔」：每读一个新文件都算新证据，停滞检测（连续
+        无新证据才响）永远够不着它（第六场实证：全 20 会话停滞零发声）。
+
+        条件（全满足才投；判据住能力面工牌，代码只求值）：
+          ① 非调查步（调查步读新文件是本职，不催写）；
+          ② 工牌声明了轮数（照停滞同键同值——声明即盯）；
+          ③ 已跑满该轮数；
+          ④ 窗口内每轮都有新证据（在读新东西——与停滞共用 _turn_evidence
+             口径，但这里是「在读」的正面条件）；
+          ⑤ 窗口内零写盘调用（write_file／edit_file——写饥饿的本体信号）；
+          ⑥ 本步尚无提案产物；
+          ⑦ 本会话还没投过（write_starve_nudge 标记，恰投一次）。
+        建议落笔目标＝suggest_write_target 账本现算（读而未写最热文件——零
+        任务知识）；建议器无目标（读的都写过）→ 不投。
+        """
+        rounds = self._stall_rounds(agent)
+        if rounds <= 0 or turn < rounds:
+            return None
+        if str(step.get("id") or "") == INVESTIGATE_STEP:
+            return None
+        per_turn = self._turn_evidence(s, agent["id"], step["id"])
+        for done in range(turn - rounds, turn):
+            if not per_turn.get(done):
+                return None          # 窗口内有轮子没在读新东西 → 不算写饥饿
+        writes_in_window = 0
+        for ev in s.ledger.events:
+            kind, p = ev["type"], ev["payload"]
+            if (kind == "tool.invoked" and p.get("actor") == agent["id"]
+                    and p.get("tool") in ("write_file", "edit_file")
+                    and int(p.get("turn") or 0) in range(turn - rounds, turn)):
+                writes_in_window += 1
+        if writes_in_window:
+            return None              # 窗口内有写盘 → 不是写饥饿
+        if self._proposal_count(s, agent["id"], step["id"]):
+            return None
+        if self._delivered(s, STARVE_NUDGE_MARK):
+            return None
+        suggestion = suggest_write_target(*self._read_write_faces(s, agent["id"]))
+        if not suggestion:
+            return None              # 建议器无目标（读的都写过）→ 不投
+        path, count = suggestion
+        return (f"【写饥饿】你已经连续 {rounds} 轮在读新文件、却一次都没落笔——"
+                f"这是最典型的冻结形态。建议落笔目标：{path}"
+                f"（本会话已读它 {count} 次至今未写）。现在就对该文件落笔——"
+                "写出来让验收管线判，宁粗勿空。")
+
     # ---- 无提案收口批（2026-11-14）：治「只调查不交卷」 ----
 
     def _no_proposal_ratio(self, st: dict) -> tuple[int, int] | None:
@@ -2107,6 +2161,9 @@ class Engine:
             stall_notice = self._stall_notice(s, agent, step, turn)
             if stall_notice:
                 notices = list(notices) + [stall_notice]
+            starve_notice = self._write_starve_notice(s, agent, step, turn)
+            if starve_notice:
+                notices = list(notices) + [starve_notice]
             # 无提案收口批（2026-11-14）：产提案步轮数过半仍无一次成功补丁提案 →
             # 恰投一次收口提醒（治「只调查不交卷」）。判据住计划件，代码只求值；
             # AGT-06／AGT-07 终局照旧——提醒不延长任何上限（预算先尽时压根到不了
@@ -2134,6 +2191,8 @@ class Engine:
                 request_marks = {**(request_marks or {}), CONVERGE_NUDGE_MARK: True}
             if stall_notice:
                 request_marks = {**(request_marks or {}), STALL_NUDGE_MARK: True}
+            if starve_notice:
+                request_marks = {**(request_marks or {}), STARVE_NUDGE_MARK: True}
             if no_proposal_notice:
                 request_marks = {**(request_marks or {}),
                                  NO_PROPOSAL_NUDGE_MARK: True}
