@@ -42,6 +42,7 @@ from pathlib import Path
 from . import blobstore, search_backends
 from . import workorder as womod
 from .canon import canonical_json, sha16
+from .fuzzy_replace import fuzzy_replace   # 写饥饿批：old 逐字失败的空白不敏感回退
 
 # 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
 # 行段拿回来；但取回不许成为绕过上下文预算的后门（CTX-22 展开计费），所以单次
@@ -949,7 +950,14 @@ def _target_text(root: Path, path: str, new_content: str | None,
             raise DeviceError("要么给 new_content 整文件重写，要么给 old＋new 片段替换")
         count = text.count(old)
         if count != 1:
-            raise DeviceError(f"old 片段出现 {count} 次，必须恰好一次")
+            # 模糊回退（写饥饿批，2026-11-18）：old 逐字失败（0 或多次）→ 空白
+            # 不敏感唯一窗口匹配；命中才替换，零/多命中照旧拒（不猜不半改）。
+            # kind 恒为 replace（语义同：old→new 恰替换一次），fuzzy 旗标记来路。
+            fuzzy = fuzzy_replace(text, old, new)
+            if fuzzy is None:
+                raise DeviceError(f"old 片段出现 {count} 次，必须恰好一次"
+                                  "（模糊回退也未命中唯一窗口）")
+            return text, fuzzy, "fuzzy"
         return text, text.replace(old, new, 1), "replace"
     return text, new_content, "rewrite"
 
@@ -1061,6 +1069,16 @@ def edit_file(root: Path, path: str, old: str, new: str, count: int = 1) -> dict
         raise DeviceError(f"edit_file 只改 UTF-8 文本文件：{path}") from exc
     hits = text.count(old)
     if hits != count:
+        # 模糊回退（写饥饿批，2026-11-18）：old 逐字失败（0 次命中——空白/注释
+        # 漂移是模型引用长片段的固有形态，sphinx-8474 实证）→ 空白不敏感唯一
+        # 窗口匹配；命中才落笔，零/多命中照旧拒（不猜不半改）。多命中（hits>1
+        # 而 count=1）是真歧义，不进模糊回退。
+        if hits == 0 and count == 1:
+            fuzzy = fuzzy_replace(text, old, new)
+            if fuzzy is not None:
+                p.write_text(fuzzy, encoding="utf-8")
+                return {"path": p.relative_to(Path(root).resolve()).as_posix(),
+                        "replaced": 1, "fuzzy": True, "sha16": _blob_sha(p)}
         raise DeviceError(
             f"edit_file 片段在 {path} 里出现 {hits} 次（要求恰好 {count} 次）；"
             "请换一段更具体的 old，或把 count 改成实际次数")
