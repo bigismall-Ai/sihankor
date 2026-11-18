@@ -209,6 +209,14 @@ class _BudgetFixture(unittest.TestCase):
             "args_hash": "1" * 16, "turn": turn, "step": "investigate",
         })
 
+    def _written(self, turn: int, path: str, step: str = "investigate") -> None:
+        """一次写盘调用（edit_file——与运行时同形：args_ref 在物件库）。"""
+        ref = self.sess.artifacts.put({"path": path})
+        self.sess.ledger.append("tool.invoked", {
+            "actor": "writer", "tool": "edit_file", "args_ref": ref,
+            "args_hash": "2" * 16, "turn": turn, "step": step,
+        })
+
     def _delivered(self, mark: str, turn: int = 1) -> None:
         """提醒已随某轮请求发出（model.requested 带投递标记）。"""
         self.sess.ledger.append("model.requested", {
@@ -348,6 +356,46 @@ class StallNotice(_BudgetFixture):
         agent = dict(self._writer())
         agent.pop("investigation_stall_rounds", None)
         self.assertIsNone(self._stall(4, agent=agent))
+
+
+class StallSuggestion(_BudgetFixture):
+    """具体下一步（P1，2026-11-18）——建议落笔目标＝账本现算的「读而未写最热
+    文件」：纯函数零任务知识（防过拟合的结构保证），考题用罐头账本钉行为。"""
+
+    def test_pure_top_unwritten(self):
+        """纯函数：读面＋写面 → 读而未写的最热文件。"""
+        from sihruntime.engine import suggest_write_target
+        self.assertEqual(suggest_write_target({"a": 2, "b": 5}, {"a"}), ("b", 5))
+
+    def test_pure_all_written_none(self):
+        """全写过 → None（无建议也是确定性的）。"""
+        from sihruntime.engine import suggest_write_target
+        self.assertIsNone(suggest_write_target({"a": 3}, {"a"}))
+
+    def test_pure_tie_deterministic(self):
+        """次数相同取字典序最小者（同输入同输出，重放可验）。"""
+        from sihruntime.engine import suggest_write_target
+        self.assertEqual(suggest_write_target({"b": 2, "a": 2}, set()), ("a", 2))
+
+    def test_build_stall_carries_suggestion(self):
+        """施工步停滞提醒带具体落笔目标（mr9 的解药：读了十三遍没写一个字的
+        文件，被账本现算点名）。同一文件读四遍——只有第 0 轮算新证据，第 1-3
+        轮全无新证据 → 第 4 轮起停滞成立，建议器点名该文件。"""
+        for turn in range(4):
+            self._read(turn, "target.py", step="build")
+        text = self._stall(4, step=self._step("build"))
+        self.assertIsNotNone(text)
+        self.assertIn("【建议落笔目标】target.py", text)
+        self.assertIn("已读它 4 次", text)
+
+    def test_written_files_not_suggested(self):
+        """读过的都写过 → 建议消失（提醒照投，但不点名文件）。"""
+        for turn in range(4):
+            self._read(turn, "target.py", step="build")
+            self._written(turn, "target.py", step="build")
+        text = self._stall(4, step=self._step("build"))
+        self.assertIsNotNone(text)
+        self.assertNotIn("【建议落笔目标】", text)
 
 
 class ReminderIndependence(_BudgetFixture):

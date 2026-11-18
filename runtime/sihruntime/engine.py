@@ -260,6 +260,23 @@ INVESTIGATE_STEP = "investigate"
 CONVERGE_NUDGE_MARK = "converge_nudge"
 STALL_NUDGE_MARK = "stall_nudge"
 
+
+def suggest_write_target(read_counts: dict, written: set) -> tuple[str, int] | None:
+    """建议落笔目标（停滞提醒 P1，2026-11-18）——**纯函数**：读面（路径→读取
+    次数）＋写面（已落笔路径集）→「读而未写的最热文件」或 None。
+
+    任务无关的账本事实现算：只回答「哪个文件读得最多却从未落笔」，不回答怎么改
+    （怎么解是模型的事，验收是判卷的事）——零任务知识，防过拟合的结构保证。
+    次数相同取路径名字典序最小者（确定性：同输入同输出，重放可验）。"""
+    best, best_n = None, 0
+    for path in sorted(read_counts):
+        n = read_counts[path]
+        if path in written:
+            continue
+        if n > best_n:
+            best, best_n = str(path), int(n)
+    return (best, best_n) if best is not None else None
+
 # ---------------------------------------------------------------------------
 # 无提案收口提醒批（2026-11-14）：治「只调查不交卷」。
 #
@@ -1692,10 +1709,42 @@ class Engine:
                     f"（连续 {rounds} 轮没有新的文件读取，也没有新的搜索模式——"
                     "重复的动作不再带新信息。请立刻总结已知发现并给出修复方案；"
                     "确有障碍就说明卡在何处再收工，不要继续原地打转。）")
-        return ("【停滞】施工似在打转：先落一笔——把已确认的做法写成代码或补丁"
+        text = ("【停滞】施工似在打转：先落一笔——把已确认的做法写成代码或补丁"
                 f"落盘，再按需查证。（连续 {rounds} 轮没有新的文件读取，也没有"
                 "新的搜索模式——重复的查看不再带新信息。确有障碍就写明卡在何处；"
                 "交付宁粗勿空，让验收管线去判。）")
+        # 具体下一步（P1，2026-11-18）：建议落笔目标＝账本现算的「读而未写最热
+        # 文件」——纯函数产物，零任务知识（防过拟合：只说账本事实，不说怎么解）。
+        suggestion = suggest_write_target(*self._read_write_faces(s, agent["id"]))
+        if suggestion:
+            path, count = suggestion
+            text += (f"\n【建议落笔目标】{path}"
+                     f"（本会话已读它 {count} 次、至今未写——现在就对该文件落笔。）")
+        return text
+
+    def _read_write_faces(self, s: Session, actor: str) -> tuple[dict, set]:
+        """账本两面现算：读面（路径→读取次数，全步合计）＋写面（已落笔路径集）。
+        建议器的全部输入——只看账，不看任务。"""
+        read_counts: dict[str, int] = {}
+        written: set = set()
+        for ev in s.ledger.events:
+            kind, p = ev["type"], ev["payload"]
+            if p.get("actor") != actor:
+                continue
+            if kind == "evidence.read":
+                path = str(p.get("path") or "")
+                if path:
+                    read_counts[path] = read_counts.get(path, 0) + 1
+            elif kind == "tool.invoked" and p.get("tool") in ("write_file", "edit_file"):
+                ref = str(p.get("args_ref") or "")
+                try:
+                    args = s.artifacts.get(ref) if ref else None
+                except Exception:
+                    args = None
+                path = str((args or {}).get("path") or "") if isinstance(args, dict) else ""
+                if path:
+                    written.add(path)
+        return read_counts, written
 
     # ---- 无提案收口批（2026-11-14）：治「只调查不交卷」 ----
 
