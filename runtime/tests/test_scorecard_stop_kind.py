@@ -369,7 +369,9 @@ class SkipGateFollowsBook(StopKindBase):
         src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
         gate = src.find("skip_terminals(bank)")
         self.assertGreaterEqual(gate, 0, "跑批器里找不到前置闸")
-        patch = src.find("_session_patch(session.work")
+        # 批⑩⑭后抽补丁按形制分叉（_extract_session_patch，基底 head 口径）——
+        # 守门锚随段名更新，守的次序不变：前置闸必须落在抽补丁之前。
+        patch = src.find("diff_info = _extract_session_patch(")
         self.assertGreaterEqual(patch, 0, "跑批器里找不到抽补丁那一段")
         self.assertLess(gate, patch, "前置闸必须落在抽补丁之前")
 

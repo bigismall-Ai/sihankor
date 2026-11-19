@@ -742,6 +742,22 @@ def _git_baseline_present(repo: Path) -> bool:
     return res["returncode"] == 0
 
 
+def _baseline_head_of(repo: Path) -> str:
+    """工作区的**基线 head**（抽取时的首提交——仓里唯一没有父的那个提交）。
+
+    基线是 `git init` ＋ 全量首提交造出来的；工人往上提交动不了它——所以它
+    恒等于「抽 diff 的起点」（不是当前 HEAD）。取不到就空串（不猜）。
+    """
+    res = _run(["git", "rev-list", "--reverse", "--max-parents=0", "HEAD"],
+               cwd=Path(repo), timeout=120)
+    if res["returncode"] != 0:
+        return ""
+    for line in res["output"].splitlines():
+        if line.strip():
+            return line.strip()
+    return ""
+
+
 def _ensure_git_baseline(repo: Path) -> dict:
     """给抽出来的工作区补 git 基线（`git init` ＋ **全量首提交**）。
 
@@ -819,8 +835,11 @@ def ensure_session_workspace(question, target: Path) -> dict:
     steps: list[dict] = []
 
     if repo.is_dir() and _git_baseline_present(repo):
+        # 已备好的工作区也要报出**基线 head**（批⑭：抽 diff 的基线＝它，不是
+        # 当前 HEAD）——幂等分支也照报，免得抽 diff 时无从对账。
         return {"ok": True, "status": "skipped", "reason": "已在场（幂等跳过）",
-                "repo": str(repo), "image": image, "steps": steps}
+                "repo": str(repo), "image": image,
+                "head": _baseline_head_of(repo), "steps": steps}
 
     if not image:
         return {"ok": False, "status": "error", "repo": str(repo), "image": image,
@@ -1298,6 +1317,180 @@ def _session_patch(work: Path, base_commit: str) -> tuple[str, str]:
     return proc.stdout, ""
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 终局 diff 抽取——remote-docker 形按**基底 head**抽（批⑭）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-11-19 真基准烟考实证：astropy-13033、django-10973 两题死于
+# 「补丁打不上」）：工人**中途 commit 过**会话工作区（fix_bug 流程含
+# git_commit 工牌），终局 diff 若按**当前 HEAD** 抽，就只剩最后一次提交后
+# 的增量——判卷容器停在**题目基底**上 `git apply`，增量打不上（patch
+# failed: <文件>:<行>）。
+#
+# 口径：diff 的基线＝**会话工作区在抽取时那一版的基底 head**（工作区信息
+# 里记着的 workspace.head／等价的抽取时首提交），**不是当前 HEAD**。抽法：
+#   `git add -A`（未跟踪新文件也纳入）→ `git diff --cached <基线 head>`
+#   → 还原暂存区（工作树一字不动）。
+#
+# 工人中途 commit 过也不怕：diff 相对**基线**抽，覆盖「基底→终态」全量
+# （含已提交的那部分）。工人没 commit 过时，产出与老口径**逐字节一致**
+# （`git add -A` ＋ `git diff --cached` 与 `git add -A -N` ＋ `git diff`
+# 同基线同结果——实测核过）。
+#
+# local-venv 形照旧：老口径（`_session_patch`）一字不改（逐字节不变）。
+
+
+def _git_read(repo: Path, argv: list[str], timeout: int = 120) -> tuple[int, str]:
+    """跑一条只读 git 命令（返回码＋输出；不抛——上层按读数如实判）。"""
+    try:
+        proc = subprocess.run(["git", "-C", str(repo), *argv],
+                              capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return -1, str(exc)
+    return int(proc.returncode), (proc.stdout or "") + (proc.stderr or "")
+
+
+def _resolve_baseline_head(work: Path, recorded_head: str = "",
+                           base_commit: str = "") -> tuple[str, str]:
+    """解出**抽 diff 的基线 head**（remote-docker 形）。
+
+    基线＝会话工作区**抽取时**那一版的基底提交——**不是当前 HEAD**（工人中
+    途 commit 过时，按 HEAD 抽只剩最后一次提交后的增量；判卷容器停在题目基
+    底上，增量打不上）。
+
+    三级取法（都不猜，逐级降级）：
+      一 **记录的基底 head**（会话工作区信息里的 workspace.head）——在会话
+        工作区里解得出提交就用它；
+      二 会话开档时记的 base_commit（解得出提交才用）——工作区被重抽重基线
+        时，记录值会失效，它才是这一局真正的起点；
+      三 **等价的抽取时首提交**（`git rev-list --reverse --max-parents=0
+        HEAD`）——基线是 `git init` ＋ 全量首提交造出来的，是仓里唯一没有
+        父的提交；工人往上提交动不了它。
+
+    三级都取不到 → ("", 原因)：上层**回落老口径并落账**（不猜）。
+    """
+    work = Path(work)
+    for head, why in ((str(recorded_head or "").strip(),
+                       "记录的基底 head（workspace.head）"),
+                      (str(base_commit or "").strip(),
+                       "会话开档 base_commit")):
+        if not head:
+            continue
+        rc, _ = _git_read(work, ["rev-parse", "--verify", f"{head}^{{commit}}"])
+        if rc == 0:
+            return head, why
+    rc, out = _git_read(work, ["rev-list", "--reverse", "--max-parents=0", "HEAD"])
+    if rc == 0:
+        root = next((ln.strip() for ln in out.splitlines() if ln.strip()), "")
+        if root:
+            return root, "等价的抽取时首提交（仓里唯一无父提交）"
+    return "", "取不到基底 head（记录值／首提交／base_commit 三级皆无）"
+
+
+def _index_snapshot(work: Path) -> tuple[Path | None, bytes | None]:
+    """暂存区快照（索引文件的字节；取不到就如实说没有）。"""
+    rc, out = _git_read(work, ["rev-parse", "--git-path", "index"])
+    if rc != 0:
+        return None, None
+    path = Path(out.strip())
+    if not path.is_absolute():
+        path = Path(work) / path
+    try:
+        return path, path.read_bytes()
+    except OSError:
+        return path, None
+
+
+def _restore_index(work: Path, snapshot: tuple[Path | None, bytes | None]) -> None:
+    """还原暂存区（抽 diff 是瞬时操作，收尾必须还原——工作树一字不动）。
+
+    有索引快照就**按字节还原**（连工人自己暂存过的东西也原样留着）；没有
+    快照才退 `git reset`（清暂存区，不碰工作树）。
+    """
+    path, blob = snapshot
+    if path is not None and blob is not None:
+        try:
+            path.write_bytes(blob)
+            return
+        except OSError:
+            pass
+    _run(["git", "reset", "-q"], cwd=Path(work), timeout=300)
+
+
+def _session_patch_from_baseline(work: Path, recorded_head: str = "",
+                                 base_commit: str = "") -> tuple[str, str, dict]:
+    """从会话工作区按**基底 head**抽终局 diff（remote-docker 形）。
+
+    抽法（只读观测＋暂存区瞬时操作，收尾还原）：
+      `git add -A`（未跟踪新文件也纳入）→ `git diff --cached <基线 head>`
+      → 还原暂存区（索引文件按字节还原；没有快照就 `git reset`）——工作树
+      一字不动。
+
+    工人中途 commit 过也不怕：diff 相对**基线**抽，覆盖「基底→终态」全量
+    （含已提交的那部分）。
+
+    基线 head 取不到（或抽的过程中 git 报错）→ **回落老口径**（`_session_patch`）
+    并在留痕里点名（落账，不猜）。
+
+    返回 (补丁文本, 错误原因, 基线口径留痕)。
+    """
+    work = Path(work)
+    info: dict = {"mode": "", "head": "", "why": ""}
+    if not (work / ".git").is_dir():
+        return "", "会话工作区不是 git 仓（抽不出补丁）", info
+
+    head, why = _resolve_baseline_head(work, recorded_head, base_commit)
+    if not head:
+        patch, err = _session_patch(work, base_commit)
+        info.update({"mode": "fallback", "head": "", "why": why})
+        return patch, err, info
+
+    snapshot = _index_snapshot(work)
+    added = _run(["git", "add", "-A"], cwd=work, timeout=1800)
+    if added["returncode"] != 0:
+        _restore_index(work, snapshot)
+        patch, err = _session_patch(work, base_commit)
+        info.update({"mode": "fallback", "head": head,
+                     "why": f"暂存全量失败（{added['output'].strip()[-200:]}）"})
+        return patch, err, info
+    try:
+        proc = subprocess.run(["git", "-C", str(work), "diff", "--cached", head],
+                              capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as exc:
+        _restore_index(work, snapshot)
+        patch, err = _session_patch(work, base_commit)
+        info.update({"mode": "fallback", "head": head, "why": f"抽补丁失败：{exc}"})
+        return patch, err, info
+    _restore_index(work, snapshot)
+    if proc.returncode != 0:
+        detail = ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:]
+        patch, err = _session_patch(work, base_commit)
+        info.update({"mode": "fallback", "head": head,
+                     "why": f"抽补丁失败：{detail}"})
+        return patch, err, info
+    info.update({"mode": "baseline_head", "head": head, "why": why})
+    return proc.stdout, "", info
+
+
+def _extract_session_patch(work: Path, base_commit: str, *, form: str = "",
+                           recorded_head: str = "") -> tuple[str, str, dict]:
+    """终局 diff 抽取（**按形制分叉**——一处分叉，两种口径各自不变）。
+
+    remote-docker 形：基线＝**记录的基底 head**（workspace.head／等价的抽取
+    时首提交），**不是当前 HEAD**——工人中途 commit 过时，按 HEAD 抽只剩最
+    后一次提交后的增量，判卷容器停在题目基底上就打不上。
+
+    local-venv 形：老口径（`_session_patch`）**逐字节不变**（一行没动）。
+
+    返回 (补丁文本, 错误原因, 基线口径留痕)。
+    """
+    if str(form or "") == "remote-docker":
+        return _session_patch_from_baseline(work, recorded_head=recorded_head,
+                                             base_commit=base_commit)
+    patch, err = _session_patch(work, base_commit)
+    return patch, err, {"mode": "legacy", "head": "", "why": "local-venv 形老口径"}
+
+
 def _judge_reason(out: dict) -> str:
     """判卷结果的一句话理由（节点形／命令形各一句）。"""
     reason = str(out.get("reason") or "")
@@ -1637,7 +1830,15 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                      abort_kind=None, scorecard=replay_score(None, bank))
 
     # ③ 补丁抽出：会话工作区 → generated/bench/patches/<id>.diff
-    patch_text, patch_error = _session_patch(session.work, base_commit)
+    #    remote-docker 形：基线＝**记录的基底 head**（workspace.head／等价的
+    #    抽取时首提交），**不是当前 HEAD**——工人中途 commit 过时，按 HEAD
+    #    抽只剩最后一次提交后的增量，判卷容器停在题目基底上就打不上。
+    #    local-venv 形照旧（老口径逐字节不变）。
+    patch_text, patch_error, diff_info = _extract_session_patch(
+        session.work, base_commit, form=form,
+        recorded_head=str((base.get("workspace") or {}).get("head") or ""))
+    if form == "remote-docker":
+        base["diff_baseline"] = diff_info
     diff_path = ""
     diff_bytes = 0
     if patch_text.strip():
@@ -1667,6 +1868,9 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
             status = "rejected"
 
     wall = round(time.monotonic() - started, 3)
+    # 基线回落（取不到基底 head）＝异常口径，reason 里点名（落账，不猜）。
+    if str(diff_info.get("mode") or "") == "fallback":
+        reason = f"{reason}（diff 基线回落：{diff_info.get('why') or '未知原因'}）"
     row = _score_row(qid=qid, question=question, rounds=rounds,
                      tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
                      sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
