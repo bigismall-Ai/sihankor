@@ -255,6 +255,8 @@ class CoverageReadout(unittest.TestCase):
                "chat-web", "chat-memory/chat-models", "chat-memory/params",
                "memory-retention")
 
+    NEW_YELLOW = ("runtime-tests", "gate-wiring", "gate-wiring/red")
+
     def test_seven_units_left_yellow(self):
         import model_coverage
         facts, _ = model_coverage.load_facts()
@@ -271,7 +273,14 @@ class CoverageReadout(unittest.TestCase):
         # 实盘七件中只有两件在黄牌面——memory-retention／chat-memory/chat-models；
         # 三件聊天口族原为绿(ruling)（它们是**出升级清单**，不是出黄），
         # chat-memory/params 原已绿(fact)（只换锚 INT-08→MEM-06）。差异如实注记。
-        self.assertEqual(len(out["yellow"]), 67)
+        # 接门批补笔（2026-11-19）：基线仍是 67，另加本批新登记的三件黄牌机关
+        # （runtime-tests／gate-wiring 两件工具＋gate-wiring/red 一件政策段——
+        # 先码后法：接线纪律尚无在册数学模型锚，各带挂牌日与理由）；
+        # 差额按「基线 ＋ 本批新登记件数」点名锁死，别家批再加黄牌须同批改此处并注记。
+        self.assertEqual(len(out["yellow"]), 67 + len(self.NEW_YELLOW))
+        yellow_names = {row["name"] for row in out["yellow"]}
+        for name in self.NEW_YELLOW:
+            self.assertIn(name, yellow_names, f"{name} 应在黄牌面（本批新登记机关）")
         green_fact = {row["name"] for row in out["green_fact"]}
         for name in self.SWAPPED:
             if name == "memory-retention":

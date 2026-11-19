@@ -1,0 +1,78 @@
+# 接门覆盖面册（gate-wiring）——法条↔门表接线判据；判据住本件，代码只求值（py/gate_wiring.py）。
+#
+# 一句话：一条法条被门接住，须同时过三关——
+#   ①钉面在位：法条 ID 真身出现在该门「钉面」（门真跑的那份源码/考题面）里——门跑的时候就在跑它；
+#   ②执法面在位：该法条的执法点落在该门「执法面」（门真执行的那份代码）里；
+#   ③留红有码：接不上的法条如实留红，note 带闭集留红码（不消失、不硬绿）。
+# 接法形态照执法登记册 [enforced] 先例（法条→执法点→门表锚）：执法点＝登记册 enforcers 面，
+# 门表锚＝登记册 tests 面（tests[].ref 形如「钉面路径::见证说明」，机核面照此解析）。
+# 钉面/执法面皆住本件（代码只求值，不私设规则）：
+#   pin／runs 条目以 "/" 结尾＝目录前缀（其下全部 .py 计入），否则＝单文件逐字路径。
+# 本件不新增法条：接门批只改接线（登记册面），不改数学册（判据面另有其人）。
+
+[schema]
+version = "gate-wiring@1"
+ref_form = "<钉面路径>::<见证说明>"
+note = "登记册 tests[].ref 取「<钉面路径>::<见证说明>」形者＝机核钉（门跑时真执行该条）；非此形＝叙述钉（未过机核，门面只点名）。"
+
+[red]
+codes = ["no-enforcer", "weak-enforcer", "gate-red", "needs-ruling", "no-check-face"]
+note = "留红码闭集：接不上的法条 note 必带「留红码=<码>」标记，码越闭集即红（不许硬凑名义接线，也不许悄悄消失）。"
+
+[[gate]]
+name = "真机运行时"
+cli = "runtime-tests"
+pin = [
+  "runtime/tests/test_lease.py",
+  "runtime/tests/test_ctx_batch66_blobinfra.py",
+  "runtime/tests/test_ctx_batch82_handbook.py",
+  "runtime/tests/test_memory_law.py",
+  "runtime/tests/test_ctx_batch64_memory.py",
+  "runtime/tests/test_ctx_payload_hash.py",
+  "runtime/tests/test_ctx_body_hash.py",
+  "runtime/tests/test_ctx_batch7_evidence.py",
+  "runtime/tests/test_ctx_batch8b_preflight.py",
+  "runtime/tests/test_ctx_cold_hot.py",
+  "runtime/tests/test_mvp.py",
+  "runtime/tests/test_gateway_diff.py",
+  "runtime/tests/test_pen_restriction.py",
+  "runtime/tests/test_budget_actuals.py",
+  "runtime/tests/test_anchors_ext.py",
+  "runtime/tests/test_workorder.py",
+  "runtime/tests/test_fix_r01_r02.py",
+  "runtime/tests/test_finish_rule_matrix.py",
+  "runtime/tests/test_accept_retry_loop.py",
+  "runtime/tests/test_exec_audit.py",
+  "runtime/tests/test_ctx_batch26_signflag.py",
+  "runtime/tests/test_gate_wiring_laws.py",
+  "runtime/tests/test_gate_wiring.py",
+]
+runs = [
+  "runtime/sihruntime/",
+  "py/lease.py",
+  "py/taskbook.py",
+  "py/context_assembler.py",
+  "py/runtime_tests.py",
+]
+note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。"
+
+[[gate]]
+name = "装配"
+cli = "context-assembler"
+pin = ["py/context_assembler.py"]
+runs = ["py/context_assembler.py"]
+note = "装配门（既有门）：钉面＝执法面＝装配器本体——装载即验的逐出留痕闭集（CTX-23）与冷面节律（CTX-24）在该件源码里，门跑 --check 即在跑它。"
+
+[[gate]]
+name = "意图链"
+cli = "intent-chain"
+pin = ["py/intent_chain.py"]
+runs = ["py/intent_chain.py"]
+note = "意图链门（既有门）：钉面＝执法面＝意图链本体——运行面先验混（INT-13）、失配尺（INT-14）、回退尺（INT-15）、P9 监控读数（INT-17）在该件里，门跑 --selftest 即在跑它。"
+
+[[gate]]
+name = "接门"
+cli = "gate-wiring"
+pin = ["py/gate_wiring.py"]
+runs = ["py/gate_wiring.py"]
+note = "接门门（本批新增）：钉面＝执法面＝核验器本体——覆盖面机核三关（钉面在位／执法面在位／留红码纪律）与负例四型自证都在该件里，门跑它即在跑它；本门当前无直接挂靠的法条（它核的是别人的接线）。"

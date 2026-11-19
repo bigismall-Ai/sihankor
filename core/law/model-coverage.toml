@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -1732,3 +1732,24 @@ since = "2026-11-19"
 status = "已签发"
 
 # ===== 数模升级清单（机器维护段）· 止 =====
+
+[[unit]]
+name = "runtime-tests"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-19"
+reason = "先码后法候补数学模型：真机运行时门（runtime 侧考题逐件真跑，门跑时即在跑那些法条的执法点）在执法登记册无在册数学模型锚——接线纪律本批落数据件 core/law/gate-wiring.toml，法条待补（接门批遗留）"
+
+[[unit]]
+name = "gate-wiring"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-19"
+reason = "先码后法候补数学模型：接门核验机关（法条↔门表接线覆盖面机核＋留红码纪律）在执法登记册无在册数学模型锚——判据本批落数据件 core/law/gate-wiring.toml，法条待补（接门批遗留）"
+
+[[unit]]
+name = "gate-wiring/red"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈gate-wiring〉判据段〈red〉（留红码闭集）在执法登记册无在册数学模型锚"
