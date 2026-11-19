@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；廿四道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；廿七道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -182,7 +182,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完廿四道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完廿五道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 
@@ -337,3 +337,24 @@ path = "py/feedback.py"
 usage = "反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。"
 in_gates = false
 note = "震荡机制批（RUL feedback-law，待签）：码→法反哺通道——register 三针校验（法条锚 fact_id＋册名＋逐字引文／器械 path:节号／审阅档 path，缺针整项拒载并点名哪根针）／list 现势（泊界内·待签·已兑现·已闭账四桶）／verify 账验（两本只追加账的哈希链＋事件序，跳步即红）／park 泊界挂起／promote·discard 只产待签裁定件＋落候选事件（人签面：agent 永不代裁、永不改数学册）／execute 批次兑现（须挂已签发裁定＋改册批号）／recheck 对表闭账（复扫法条锚与执法面，红转绿）／verify-anchors 锚核验通道（登记册 covers 面 × 忠实性锚 covers 行的切片核验）；FB 清单与事件账两本只追加账住 core/law/feedback-queue.ndjson／core/law/feedback.ndjson；判据住 core/law/feedback-policy.toml（闭集·上限·迁移表全现读）；非独立门（考题面在 runtime/tests/test_feedback.py）"
+
+[[cli]]
+name = "model-coverage"
+path = "py/model_coverage.py"
+usage = "模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。"
+in_gates = true
+note = "第廿五道门「模型覆盖」（四态闸：modeled 绿〔有法条锚〕／provisional 黄〔无数学模型但挂通行标记，过但报——输出待补法清单：机关名＋理由＋挂牌天数〕／未登记红〔未经允许的代码写入，拦〕；扫描面现算不手抄＝cli-registry 全部注册工具＋core/law 政策件判据段名＋执法登记册已声明的引擎机关，扫描面闭集住 core/law/model-coverage.toml 的 [scan] 段（新增机关源须先扩本门配置）；装载即验：闭集外值拒载／modeled 缺锚或挂假锚拒载／provisional 缺理由或挂牌日拒载；锚只认执法登记册在册法条——不造锚；黄不进红名单（不劣化现有基线红）；判据住 core/law/model-coverage.toml，RUL model-coverage-law）"
+
+[[cli]]
+name = "runtime-tests"
+path = "py/runtime_tests.py"
+usage = "真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。"
+in_gates = true
+note = "第二十六道门「真机运行时」（接门批新增：runtime 侧执法点原不在门表内——网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸的法条门表外，登记册只能挂 broken；本门把 runtime 考题真跑起来，门跑的时候就在跑那些法条的执法点；钉面清单（runtime/tests 下考题件）住 core/law/gate-wiring.toml 的 [[gate]] name=真机运行时 段，代码只求值；每件独立进程跑（跨件状态不串）；跑法与 runtime/tests 既有约定同款：cwd=runtime、PYTHONPATH 指向仓根）"
+
+[[cli]]
+name = "gate-wiring"
+path = "py/gate_wiring.py"
+usage = "接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。"
+in_gates = true
+note = "第二十七道门「接门」（接门批新增：法条被门接住须同时过三关——①钉面在位（法 ID 真身在该门钉面＝门真跑的那份源码/考题面里）②执法面在位（执法点落在该门执法面＝门真执行的那份代码里）③留红有码（接不上的法条 note 带闭集留红码，不消失不硬绿）；判据住 core/law/gate-wiring.toml（钉面／执法面／留红码闭集），代码只求值；机核钉形＝登记册 tests[].ref 取「<钉面路径>::<见证说明>」；负例四型自证；不硬凑名义接线——挂不进的如实留红）"

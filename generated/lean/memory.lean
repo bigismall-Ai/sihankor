@@ -1,0 +1,87 @@
+/-
+  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 6 条
+
+  目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
+  骨架零件（只保类型，不表达语义）：
+    U : Type                     —— 统一论域（参数与返回值同型）
+    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
+    uNum : Nat → U               —— 数字字面量进论域
+    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
+    boolOf : Prop → U            —— 谓词落到项位的过桥
+    uBool : U → Prop             —— 项落到布尔位的过桥
+    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
+    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
+
+  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
+        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
+
+  本册改写/降级 3 处（逐条注释在公理上方）：
+    · MEM-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · MEM-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · MEM-04：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+-/
+
+set_option autoImplicit false
+
+-- ── 骨架零件 ──────────────────────────────────────────────
+axiom U : Type
+axiom Mem : U → U → Prop
+axiom Subset : U → U → Prop
+axiom uLe : U → U → Prop
+axiom uGe : U → U → Prop
+
+-- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+axiom J : U → U → U
+axiom L : U
+axiom V : U → U → U
+axiom V0 : U → U
+axiom age : U → U → U
+axiom argmin_value : U → U
+axiom count : U → U
+axiom decay : U → U → U → U
+axiom decays : U → Prop
+axiom dual_seat : U → U → Prop
+axiom higher_value : U → U → U
+axiom len_each : U → U
+axiom merge_into : U → U → Prop
+axiom not_evictable : U → Prop
+axiom permanent : U → Prop
+axiom rank : U → U → U
+axiom same : U → U → Prop
+axiom share : U → U
+axiom threshold_ok : U → U → U → U → Prop
+axiom top : U → U → U
+axiom usage : U → U
+axiom value_const : U → Prop
+
+-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
+
+-- [MEM-01] 校准衰减
+--   原文：V(m,t) = decay(V0(m), age(m,t), tau)
+axiom F_MEM_01 (m t tau : U) : (Eq (V m t) (decay (V0 m) (age m t) tau))
+
+-- [MEM-02] 容量淘汰
+--   原文：count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_MEM_02 (calibration_set K eviction_order : U) : (And (uLe (count calibration_set) K) (Eq eviction_order (argmin_value calibration_set)))
+
+-- [MEM-03] 相似去重
+--   原文：J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_03 (m m2 theta_dup kept : U) : ((uGe (J m m2) theta_dup) → (And (merge_into m m2) (Eq kept (higher_value m m2))))
+
+-- [MEM-04] 注入配额
+--   原文：injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_MEM_04 (injected q m N s : U) : (And (And (Eq injected (top (rank q m) N)) (uLe (len_each injected) L)) (uLe (share injected) s))
+
+-- [MEM-05] 用途分层
+--   原文：(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_05 (m audit control calibration : U) : ((Or (Eq (usage m) audit) (Eq (usage m) control)) → (And (And (And (permanent m) (value_const m)) (not_evictable m)) ((Eq (usage m) calibration) → (decays m))))
+
+-- [MEM-06] 判同双席
+--   原文：same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_06 (m m2 t_hi t_lo : U) : ((same m m2) → (And (dual_seat m m2) (threshold_ok m m2 t_hi t_lo)))

@@ -1,0 +1,49 @@
+# 见证夹具：MEM-06（判同律·聊天口）
+# 判据：core/mathematical-model/memory.toml MEM-06——同义判定走双席位双阈，
+#   缺席如实降单席记 reason。
+
+[[case]]
+id = "C-MEM-06-a"
+fact = "MEM-06"
+expected = true
+note = "双席在位、双阈过线：判同成立。"
+[case.assign]
+m = "m1"
+m2 = "m2"
+t_hi = "0.86"
+t_lo = "0.75"
+[[case.fn]]
+name = "same"
+args = ["m1", "m2"]
+value = true
+[[case.fn]]
+name = "dual_seat"
+args = ["m1", "m2"]
+value = true
+[[case.fn]]
+name = "threshold_ok"
+args = ["m1", "m2", "0.86", "0.75"]
+value = true
+
+[[case]]
+id = "C-MEM-06-b"
+fact = "MEM-06"
+expected = false
+note = "负例：判同成立却缺交叉席（dual_seat 假）——违双席律。"
+[case.assign]
+m = "m1"
+m2 = "m2"
+t_hi = "0.86"
+t_lo = "0.75"
+[[case.fn]]
+name = "same"
+args = ["m1", "m2"]
+value = true
+[[case.fn]]
+name = "dual_seat"
+args = ["m1", "m2"]
+value = false
+[[case.fn]]
+name = "threshold_ok"
+args = ["m1", "m2", "0.86", "0.75"]
+value = true

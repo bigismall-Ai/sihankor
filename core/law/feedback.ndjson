@@ -3,3 +3,8 @@
 {"ev": 3, "fb_id": "FB-001", "hash": "a92cdc614ab1fdd9", "kind": "promoted", "prev": "a4115cfa8a870ead", "ruling": "feedback-fb-001.md", "ts": "2026-11-16T04:15:19Z"}
 {"batch": "2e127b8", "ev": 4, "fb_id": "FB-001", "hash": "9e65b3927b2cc4a1", "kind": "executed", "prev": "a92cdc614ab1fdd9", "ruling": "feedback-fb-001.md", "ts": "2026-11-16T05:09:12Z"}
 {"ev": 5, "fb_id": "FB-001", "hash": "9c297375d655ba13", "kind": "recheck", "note": "执法面红（implicit：隐式承载（borrow-only）——永不转绿，只进升级队列）", "prev": "9e65b3927b2cc4a1", "ts": "2026-11-16T05:09:18Z", "verdict": "red"}
+{"ev": 6, "fb_id": "FB-002", "hash": "7cee0e99067b802f", "kind": "registered", "prev": "9c297375d655ba13", "ts": "2026-11-19T09:19:04Z"}
+{"ev": 7, "fb_id": "FB-002", "hash": "3524972b8ffe9af3", "kind": "parked", "prev": "7cee0e99067b802f", "ts": "2026-11-19T11:25:01Z"}
+{"ev": 8, "fb_id": "FB-002", "hash": "f87c132225fb2ad6", "kind": "promoted", "prev": "3524972b8ffe9af3", "ruling": "feedback-fb-002.md", "ts": "2026-11-19T11:25:01Z"}
+{"batch": "memory-law-2026-11-19", "ev": 9, "fb_id": "FB-002", "hash": "d37839d645cff2c9", "kind": "executed", "prev": "f87c132225fb2ad6", "ruling": "feedback-fb-002.md", "ts": "2026-11-19T11:25:18Z"}
+{"ev": 10, "fb_id": "FB-002", "hash": "9a4c635413dbd077", "kind": "recheck", "note": "执法面红（broken：断链（候办批：接门批））", "prev": "d37839d645cff2c9", "ts": "2026-11-19T11:25:25Z", "verdict": "red"}

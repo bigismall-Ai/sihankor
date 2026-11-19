@@ -1,0 +1,70 @@
+# 记忆政策件（memory-policy）——记忆机关的机械判据面：参数／用途闭集／默认映射／淘汰作用域。
+# 判据住本件，runtime/sihruntime/memorylaw.py 只求值——代码零私设规则
+#   （参数、闭集、默认映射、淘汰作用域全现读；代码里零字面量）。
+# version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 mm:）；
+#   改一字即换版本：改判据＝修订，必须走裁定（RUL memory-law），不许静默。
+# 授权链：RUL memory-law（待签）→ 本件 → runtime/sihruntime/memorylaw.py＋
+#   runtime/sihruntime/devices.py（记忆机关执法面）＋ runtime/tests/test_memory_law.py（考题面）。
+# 法条面：core/mathematical-model/memory.toml（MEM-01..06 六法条）；本件不重立法条，只给机械读法。
+# 来历：2026-11-19 用户裁定「认这个」——数学模型从学科蓝本正推（审计台账律与校准衰减律
+#   按法定用途分层，不从工程实现倒推）；参数来源＝记忆引擎现行实现（批 63/64/65）
+#   ＋聊天口判同塔现值（py/chat_entry.py 常量、core/law/chat-memory.toml [params]）。
+# 参数口径：**全部「现值照搬 v1，未校准」**——本批只搬不改值；校准归后续批。
+
+[schema]
+id = "memory-policy"
+ruling = "memory-law"
+fingerprint_prefix = "mm:"
+superseded = []
+note = "装载即验：段缺／闭集越界／必带件缺 一律拒载（失败关闭，不猜不默认）。"
+
+# ==========================================================================
+# 一、参数（册内零数值——τ／K／θ_dup／N／L／s 都是自由变量，由工具从本件代入）
+# ==========================================================================
+[params]
+# 留存时间常数 τ（天）——按 scope 分档（MEM-01 校准衰减律）。
+# 现值照搬 v1，未校准（源＝记忆引擎原 MEMORY_TAU_DAYS）。
+retention_tau = { agent = 90.0, project = 180.0, user = 365.0 }
+# 容量上限 K（条）——**只作用于用途=calibration 类**（MEM-02 作用域收窄版）。
+# 现值照搬 v1，未校准（源＝记忆引擎原 MEMORY_CAPACITY）。
+capacity_k = 200
+# 相似去重阈值 θ_dup（Jaccard）——MEM-03。现值照搬 v1，未校准。
+dedup_theta = 0.8
+# 注入配额（MEM-04）——top N 条、每条 ≤ L 字、注入集份额 ≤ s。
+# 现值照搬 v1，未校准（源＝记忆引擎原 MEMORY_INJECT_LIMIT／MEMORY_INJECT_CHARS）。
+inject_top_n = 5
+inject_max_chars = 40
+# 注入集份额上限 s——注入是注意力预算下的配额制（MEM-04）。
+# 现值照搬 v1，未校准（注：装配侧同类份额在 core/law/context-kinds.toml 现为 .01——
+# context-kinds@6 份额再平衡所致；两处口径不同：本条管记忆引擎注入集自身的份额上限，
+# 装配侧仍听 context-kinds，不在本批作用域）。
+inject_share_cap = 0.02
+# 判同塔双阈＋双席（MEM-06）——现值照搬 v1，未校准。
+# 源＝py/chat_entry.py 现值常量＋core/law/chat-memory.toml [params]（chat-memory 本批零改动，
+# 参数副本随本件入册，归并单一源归后续批）。
+tower_t_hi = 0.8607300519943237
+tower_t_lo = 0.751987
+dual_seat = true
+
+# ==========================================================================
+# 二、用途闭集（MEM-05 承重条）——闭集住数据件，代码只求值
+# ==========================================================================
+[usage]
+# 三值闭集：audit（审计台账）／control（控制律）／calibration（当前校准）。
+# 越闭集值拒载（不猜不默认）。
+closed_set = ["audit", "control", "calibration"]
+# 记录未声明用途且无标记命中时的缺省用途。
+default = "calibration"
+# 默认映射声明（内容类型只是入口，判据是法定用途）：
+#   失败路标／已否案／裁定 → audit（永记：缺陷库/FMEA/履历本/excursion log 的位置）；
+#   控制律（规则／偏好）   → control（永记）；
+#   时效事实               → calibration（可衰减、可淘汰）。
+kind_usage = { rule = "control", pref = "control", lesson = "audit", fact = "calibration" }
+# 文本命中即 audit 的标记（失败路标／已否案／裁定字样在案）——闭集住数据件。
+audit_markers = ["失败", "已否", "裁定", "缺陷", "履历", "excursion", "FMEA"]
+# 恒值类闭集（MEM-05）：audit／control —— τ=∞、V 恒定、不许容量淘汰（永记）。
+permanent_classes = ["audit", "control"]
+# 淘汰作用域（MEM-02）：容量淘汰只作用于本闭集内的 calibration 类。
+eviction_scope = "calibration"
+# 越限处置：豁免类（audit／control）跳过淘汰，**如实报不静默丢**。
+over_capacity = "report"

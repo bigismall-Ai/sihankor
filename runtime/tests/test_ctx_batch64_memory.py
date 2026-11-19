@@ -161,11 +161,14 @@ class Dedup(_MemoryCase):
 
 class Decay(_MemoryCase):
     def test_older_entry_has_lower_score(self):
+        # 记忆立法批（MEM-01／MEM-05，2026-11-19）：衰减只作用于**校准类**用途；
+        # kind=fact＝时效事实＝校准类（kind=lesson＝教训＝审计类，τ=∞ 恒值不衰减——
+        # 该面由 runtime/tests/test_memory_law.py 断言）。
         memory(self.root, "append", "project", text="alpha beta gamma delta",
-               kind="lesson", confidence=0.6)
+               kind="fact", confidence=0.6)
         self.now = T0 + timedelta(days=60)
         memory(self.root, "append", "project", text="one two three four",
-               kind="lesson", confidence=0.6)
+               kind="fact", confidence=0.6)
         self.now = T0 + timedelta(days=120)
         out = memory(self.root, "read", "project")
         self.assertEqual(out["count"], 2)
@@ -189,9 +192,11 @@ class Compact(_MemoryCase):
         devices.MEMORY_CAPACITY = 3
         for index in range(5):
             self.now = T0 + timedelta(days=index)
+            # 记忆立法批（MEM-02，2026-11-19）：容量淘汰作用域收窄为**校准类**用途，
+            # 审计类（kind=lesson）豁免淘汰——本用例用 kind=fact（校准类）考淘汰序。
             memory(self.root, "append", "project",
                    text=f"unique memory token number {index}",
-                   confidence=0.6)
+                   kind="fact", confidence=0.6)
         # 把最早的一条压到最低分：再等一段时间，让所有条目一起衰减但老的最狠。
         self.now = T0 + timedelta(days=400)
         out = memory(self.root, "compact", "project")

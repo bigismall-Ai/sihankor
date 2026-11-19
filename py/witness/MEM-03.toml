@@ -1,0 +1,48 @@
+# 见证夹具：MEM-03（相似去重律）
+# 判据：core/mathematical-model/memory.toml MEM-03——J(m,m′) ≥ θ_dup → 合并且保 V 高者。
+
+[[case]]
+id = "C-MEM-03-a"
+fact = "MEM-03"
+expected = true
+note = "相似度 0.9 过阈：合并成立，保 V 高者 m1 当正本。"
+[case.assign]
+m = "m1"
+m2 = "m2"
+theta_dup = "0.8"
+kept = "m1"
+[[case.fn]]
+name = "J"
+args = ["m1", "m2"]
+value = "0.9"
+[[case.fn]]
+name = "merge_into"
+args = ["m1", "m2"]
+value = true
+[[case.fn]]
+name = "higher_value"
+args = ["m1", "m2"]
+value = "m1"
+
+[[case]]
+id = "C-MEM-03-b"
+fact = "MEM-03"
+expected = false
+note = "负例：相似度过阈但保的不是 V 高者（kept=m2）——违去重律。"
+[case.assign]
+m = "m1"
+m2 = "m2"
+theta_dup = "0.8"
+kept = "m2"
+[[case.fn]]
+name = "J"
+args = ["m1", "m2"]
+value = "0.9"
+[[case.fn]]
+name = "merge_into"
+args = ["m1", "m2"]
+value = true
+[[case.fn]]
+name = "higher_value"
+args = ["m1", "m2"]
+value = "m1"

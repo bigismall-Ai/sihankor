@@ -43,6 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "py"))
 import enforcement_registry as ereg  # noqa: E402  登记册读法（执法面归因＋锚核验通道）
+import model_coverage as mcov  # noqa: E402  数模升级清单读法（升级清单项可被引用）
 import ruling as ruling_mod  # noqa: E402  裁定件只由设备渲（不手写迁入）
 
 POLICY = ROOT / "core" / "law" / "feedback-policy.toml"
@@ -312,6 +313,8 @@ def needle_problems(item: dict, policy: dict, ctx: Ctx) -> list[str]:
             problems.append(f"{n_inst} 形不合（须 路径:节号）：{inst!r}")
         elif not (ctx.root / path_s.strip()).exists():
             problems.append(f"{n_inst} 器械路径不在场：{path_s.strip()}")
+        else:
+            problems.extend(_upgrade_queue_problems(ctx, path_s.strip(), section.strip()))
 
     # —— 针三·审阅档：报告或证据件路径，须在盘 ——
     rev = str(item.get("review") or "").strip()
@@ -408,6 +411,33 @@ def enforcement_reading(ctx: Ctx, fact_id: str) -> tuple[str, str]:
     if fact_id in (diff.get("explicit") or []):
         return "explicit", "显式登记＝有效承载"
     return "broken", "登记面无有效承载（fail-closed）"
+
+
+def _upgrade_queue_problems(ctx: Ctx, path_s: str, section: str) -> list[str]:
+    """数模升级清单引用校验：升级清单项可被 register 引用——点名须真在清单里。
+
+    器械面写法：`core/law/model-coverage.toml:upgrade_queue/<机关名>`
+    （升级清单＝ruling 锚机关的数模升级义务；补数模换 fact 锚后出队，引用即失效）。
+    """
+    if path_s != "core/law/model-coverage.toml" or not section.startswith("upgrade_queue"):
+        return []
+    name = section.split("/", 1)[1].strip() if "/" in section else ""
+    if not name:
+        return ["针二·器械 数模升级清单引用须点名机关（upgrade_queue/<机关名>）"]
+    try:
+        facts, fp = mcov.load_facts(ctx.registry)
+        rulings, _ = mcov.load_rulings(ctx.rulings)
+        doc, problems = mcov.load_law(ctx.root / "core" / "law" / "model-coverage.toml",
+                                      facts=facts, rulings=rulings)
+    except (OSError, ValueError):
+        return ["针二·器械 数模升级清单读不了（fail-closed）"]
+    if problems:
+        return [f"针二·器械 数模升级清单读不了（fail-closed）：{problems[0]}"]
+    queued = {q["name"] for q in mcov.upgrade_queue(doc, rulings)}
+    if name not in queued:
+        return [f"针二·器械 升级清单无此机关：{name}"
+                "（不在数模升级清单里——RUL 锚机关才在清单；补 fact 锚换锚后即出队）"]
+    return []
 
 
 def ruling_signed(path: Path, marker: str) -> bool:

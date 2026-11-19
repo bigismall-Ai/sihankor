@@ -1,0 +1,65 @@
+# 见证夹具：MEM-05（用途分层律·承重条）
+# 判据：core/mathematical-model/memory.toml MEM-05——用途∈{审计,控制律} → 永记
+#   （τ=∞、V 恒定、不可容量淘汰）；用途＝校准 → 照 MEM-01 衰减。
+
+[[case]]
+id = "C-MEM-05-a"
+fact = "MEM-05"
+expected = true
+note = "审计类：永记、不衰减、不可淘汰——四条合取都真。"
+[case.assign]
+m = "m1"
+audit = "audit"
+control = "control"
+calibration = "calibration"
+[[case.fn]]
+name = "usage"
+args = ["m1"]
+value = "audit"
+[[case.fn]]
+name = "permanent"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "value_const"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "not_evictable"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "decays"
+args = ["m1"]
+value = false
+
+[[case]]
+id = "C-MEM-05-b"
+fact = "MEM-05"
+expected = false
+note = "负例：审计类却标成可淘汰（not_evictable 假）——违分层律。"
+[case.assign]
+m = "m1"
+audit = "audit"
+control = "control"
+calibration = "calibration"
+[[case.fn]]
+name = "usage"
+args = ["m1"]
+value = "audit"
+[[case.fn]]
+name = "permanent"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "value_const"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "not_evictable"
+args = ["m1"]
+value = false
+[[case.fn]]
+name = "decays"
+args = ["m1"]
+value = false

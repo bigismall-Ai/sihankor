@@ -1340,3 +1340,51 @@ terms = ["租约", "押金"]
 disposition = "derived"
 derived_to = ["LSE-06"]
 note = "出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝押金上限（上限住政策件，册内零数值；不等式「押金下限 ≥ 最大可能罚额」作注记，罚则本批不实现、立式候批）；执法面＝py/lease.py 的 seal 闸；见证 py/witness/LSE-06.toml。"
+
+[[claim]]
+id = "M-189"
+text = "校准类记忆的在场价值随龄指数遗忘，过程漂移越快忘得越快。"
+terms = ["记忆", "校准", "陈旧"]
+disposition = "derived"
+derived_to = ["MEM-01"]
+note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-01.toml。"
+
+[[claim]]
+id = "M-190"
+text = "容量上限只管校准类，超限先淘汰价值最低者，审计类豁免淘汰。"
+terms = ["容量", "淘汰", "价值"]
+disposition = "derived"
+derived_to = ["MEM-02"]
+note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-02.toml。"
+
+[[claim]]
+id = "M-191"
+text = "相似度达阈的两条记忆合并，留价值高的当正本，落败的并档作证词。"
+terms = ["去重", "价值", "证据"]
+disposition = "derived"
+derived_to = ["MEM-03"]
+note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-03.toml。"
+
+[[claim]]
+id = "M-192"
+text = "注入是配额制：取前若干条、每条限长、整集份额有上限。"
+terms = ["注入", "小节", "指针"]
+disposition = "derived"
+derived_to = ["MEM-04"]
+note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-04.toml。"
+
+[[claim]]
+id = "M-193"
+text = "记忆按法定用途分层：审计与控制律的数据永记，只喂当前校准的数据可忘。"
+terms = ["用途", "审计", "处置"]
+disposition = "derived"
+derived_to = ["MEM-05"]
+note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-05.toml。"
+
+[[claim]]
+id = "M-194"
+text = "同义判定走双席位双阈，席位缺席如实降单席并记理由。"
+terms = ["判同", "阈值", "见证"]
+disposition = "derived"
+derived_to = ["MEM-06"]
+note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-06.toml。"

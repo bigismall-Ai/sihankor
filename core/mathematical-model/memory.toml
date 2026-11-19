@@ -1,0 +1,71 @@
+# 记忆册（memory）——跨会话记忆的法定用途分层法面（第 12 本模型书）
+# 来历：2026-11-19 用户裁定「认这个」——数学模型从学科蓝本（晶圆厂/飞行器模拟设计）正推：
+#   审计台账律与校准衰减律按**法定用途**分层，不从工程实现倒推。
+#   前人实现＝runtime/sihruntime/devices.py 的 memory 机关（批 63/64/65：
+#   三档留存公式/Jaccard 去重/K=200 淘汰、BM25×时效注入、份额约束）；
+#   其实现与本册冲突处（K 淘汰无差别作用于全部记忆）按本册修实现（法纠工程偏第一案，
+#   留痕见 core/law/feedback-queue.ndjson 与本批报告）。
+# 执法面：runtime/sihruntime/memorylaw.py（判据读面＋用途分层＋淘汰作用域）＋
+#   runtime/sihruntime/devices.py（记忆机关调用面）；参数全住政策件
+#   （core/law/memory-policy.toml）：册内零数值——τ／K／θ_dup／N／L／s 都是自由变量，
+#   由工具从政策件代入。
+# 编号 MEM-01..06：六法条各带 expression／gloss／derived_from／axiom_context 四件。
+# 用途分层律（MEM-05）是本册承重条：分界判据是**法定用途**（audit／control／calibration），
+#   不是内容类型（kind）——进审计与控制律的数据永记，只喂当前校准的数据可忘。
+
+[model]
+name = "memory"
+
+# ── MEM-01 校准衰减律：校准类记忆的在场价值随龄指数遗忘 ───────────────────────
+[[formula]]
+fact_id = "MEM-01"
+semantic_label = "校准衰减"
+expression = "V(m,t) = decay(V0(m), age(m,t), tau)"
+gloss = "校准类记忆随龄指数遗忘，τ 是漂移的时间常数。"
+derived_from = ["CTX-12", "AGT-16"]
+axiom_context = ["AX-ALPHA"]
+
+# ── MEM-02 容量淘汰律（作用域收窄版）：上限只管校准类，先淘汰价值最低者 ─────────
+[[formula]]
+fact_id = "MEM-02"
+semantic_label = "容量淘汰"
+expression = "count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)"
+gloss = "容量上限只管校准类，超限先淘汰价值最低者。"
+derived_from = ["CTX-23", "AGT-20"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── MEM-03 相似去重律：近重复合并，保价值高者，证词并档 ───────────────────────
+[[formula]]
+fact_id = "MEM-03"
+semantic_label = "相似去重"
+expression = "J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)"
+gloss = "相似度过阈就合并，留价值高的当正本，落败的并档作证词。"
+derived_from = ["CTX-04", "ANC-08"]
+axiom_context = ["AX-PAIRING"]
+
+# ── MEM-04 注入配额律：注入是注意力预算下的配额制 ─────────────────────────────
+[[formula]]
+fact_id = "MEM-04"
+semantic_label = "注入配额"
+expression = "injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s"
+gloss = "注入是配额制：取前 N 条、每条限长、整集限份额。"
+derived_from = ["CTX-02", "CTX-14"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── MEM-05 用途分层律（本册承重条）：按法定用途分层，不按内容类型 ───────────────
+[[formula]]
+fact_id = "MEM-05"
+semantic_label = "用途分层"
+expression = "(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))"
+gloss = "按法定用途分层：审计与控制律的数据永记，可忘的只有校准类。"
+derived_from = ["AGT-20", "CTX-23"]
+axiom_context = ["AX-REP"]
+
+# ── MEM-06 判同律（聊天口）：同义判定双席位，缺席如实降单席 ───────────────────
+[[formula]]
+fact_id = "MEM-06"
+semantic_label = "判同双席"
+expression = "same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)"
+gloss = "同义判定走双席位双阈，缺席如实降单席并记理由。"
+derived_from = ["INT-07", "ANC-04"]
+axiom_context = ["AX-ALPHA"]
