@@ -108,7 +108,7 @@
 - taskbook 任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链，判据住 core/law/taskbook-policy.toml。
 - lease 租约工具（lease）——工地（worktree）的签还执法面：现势／续约／扫场三态。
 - feedback 反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。
-- model-coverage（门） 模型覆盖门（model-coverage）——代码机关的「法源通行证」三态闸。
+- model-coverage（门） 模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。
