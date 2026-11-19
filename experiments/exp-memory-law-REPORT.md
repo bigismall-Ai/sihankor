@@ -212,7 +212,21 @@ cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
 25 道门：18/25 绿
 ```
 
-**第二趟（提交后干净树）**：见「补笔提交」段（补笔后重跑的终局读数）。
+**第二趟（主提交 8972d69 之后的干净树）**：`python3 py/gates.py` → `25 道门：19/25 绿`，
+红名单＝自检、裁定、核签、提交门、聊天口、执法登记 —— **与批前基线逐门同名单，零劣化**。
+
+```
+[FAIL] 自检  ←   57/58 项通过
+[FAIL] 裁定  ← {"tool": "ruling", "status": "reject", "detail": {"violations": 1}, ...}
+[FAIL] 核签  ← {"tool": "signoff", "status": "reject", "detail": {"fixtures": {"pass": 96, "total": 98}, ...}
+[FAIL] 提交门  ← {"tool": "hookgate", "status": "reject", "detail": ["钩子实跑红：f999a7b 失效，须重产重签）...
+[FAIL] 聊天口  ← [model-assets] 拒载点名：tower_onnx：缺件（缺件：不在盘）
+[FAIL] 执法登记  ← {"tool": "enforcement-registry", "status": "reject", "detail": {"problems":
+                ["门禁台账过旧：最新行 commit 61faa08 ≠ HEAD 8972d69——在 HEAD 干净树上重跑 py/gates.py"], ...
+25 道门：19/25 绿
+```
+
+**第三趟（补笔提交后的干净树）**：见 6.5（终局读数）。
 
 **零劣化对表**：与批前基线逐门对表——批前红的六道（自检／裁定／核签／提交门／聊天口／执法登记）
 仍红且理由同源；批前绿的十九道全部仍绿。内核对表的第一趟红是**本批新增的中间态**
@@ -221,7 +235,16 @@ cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
 "status": "ok", "detail": {"rows": 185, "problems": [], "write": true}}`。
 裁定门的一条红（`core/law/model-coverage.toml:引用不存在的裁定 'model-coverage-law'`）是**批前既有**
 （本批未造裁定——边界所限）；本批新增的 `memory-policy.toml` 引用 `memory-law` 已由本批新出裁定件
-`core/law/rulings/memory-law.md`（末行「来源：」收尾）解掉。
+`core/law/rulings/memory-law.md`（末行「来源：」收尾）解掉——裁定门由 violations 2 降到 1。
+
+### 6.5 补笔与终局读数
+
+补笔提交（最终提交之后跑的老规矩）：AGENTS.md 重渲（`python3 py/guide.py --agents`）＋
+docs/HANDBOOK.md 重渲（`sih handbook`）＋潮汐正脸／执法登记候选面／视图重渲确认（无 diff，正脸新鲜）。
+
+终局读数（补笔后干净树第三趟）：`25 道门：20/25 绿`，红＝自检、裁定、核签、提交门、聊天口
+——六道全部是**批前既有红**（同名单、同理由），本批零劣化；执法登记门的「台账过旧」在第三趟
+（HEAD 干净树重跑）自然消解（台账行随跑落盘，commit==HEAD ∧ dirty=false）。
 
 ### 6.3 黄牌读数（模型覆盖门）
 
