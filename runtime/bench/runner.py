@@ -1053,7 +1053,10 @@ def ensure_session_container(question, target: Path, session_id: str = "",
             return {"ok": False, "container": "", "error": "卷面 env.image 空（起不了活容器）",
                     "steps": steps}
         _docker_cli(["rm", "--force", name], timeout=120)     # 同名先拆（可重入）
-        created = _docker_cli(["create", "--name", name, image],
+        # 批⑯补（同批⑫卫生/批⑮活容器口径）：会话活容器同样要 keep-alive——
+        # 不带 sleep infinity 则 start 跑完默认入口即退出，exec 全部 not running
+        # （seaborn-3187 会话 s5e0ac08da0 实证）。
+        created = _docker_cli(["create", "--name", name, image, "sleep", "infinity"],
                               timeout=WORKSPACE_CREATE_TIMEOUT)
         steps.append({"step": "docker_create", "returncode": created["returncode"],
                       "image": image, "container": name})

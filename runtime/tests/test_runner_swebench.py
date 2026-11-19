@@ -1304,3 +1304,19 @@ class SessionContainerKeepAlive(ProbeBase):
         for c in creates:
             self.assertIn("sleep", c, c)
             self.assertIn("infinity", c, c)
+
+
+class SessionAssemblyKeepAlive(ProbeBase):
+    """批⑯补第二处：会话活容器**装配段**的 create 同样要 sleep infinity
+    （与工作区抽取段同一病、同一药——两处 create 都钉死防复发）。"""
+
+    def test_assembly_create_carries_keep_alive(self):
+        stub = self._stub()
+        runnermod.ensure_session_container(
+            self._remote_question(), target=self._target(), session_id="ka2")
+        creates = [c for c in stub.docker_calls
+                   if len(c) > 1 and c[1] == "create"]
+        self.assertTrue(creates, "装配段应有 create 调用")
+        for c in creates:
+            self.assertIn("sleep", c, c)
+            self.assertIn("infinity", c, c)
