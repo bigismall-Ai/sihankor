@@ -703,3 +703,27 @@ def io_buffer():
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class WorkspaceHygiene(ProbeBase):
+    """批⑫（2026-11-19 真基准首考实证）：镜像 /testbed 的 __pycache__/*.pyc
+    被 `git add -A -f` 收进基线后，会话里 Python 一重编译，diff 带二进制噪音
+    ——判卷 `git apply` 吃 binary patch 直接拒（astropy-12907 首考两连败）。
+    修法＝建基线前清纯缓存垃圾（Python 会再生，导入零影响）。"""
+
+    def test_baseline_excludes_pyc_junk(self):
+        """基线不含 pycache/pyc，真文件照收；卫生步落账。"""
+        junk = {"pkg/__pycache__/mod.cpython-39.pyc": "\x00binary",
+                "pkg/real.py": "x = 1\n"}
+        self._stub(payload=junk)
+        target = self._target()
+        out = runnermod.ensure_session_workspace(self._remote_question(), target)
+        repo = target / "repo"
+        steps = {st.get("step") for st in out.get("steps", [])}
+        self.assertIn("workspace_hygiene", steps)
+        proc = subprocess.run(["git", "-C", str(repo), "ls-files"],
+                              capture_output=True, text=True)
+        files = set(proc.stdout.split())
+        self.assertNotIn("pkg/__pycache__/mod.cpython-39.pyc", files)
+        self.assertIn("pkg/real.py", files)

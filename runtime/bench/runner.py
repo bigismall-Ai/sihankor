@@ -767,6 +767,24 @@ def _ensure_git_baseline(repo: Path) -> dict:
             git_meta.unlink(missing_ok=True)
         steps.append({"step": "drop_image_git", "status": "ok",
                       "why": "镜像里的 git 元数据不带过来（基底＝工作树全量）"})
+    # 批⑫（2026-11-19 真基准首考实证）：工作区卫生——纯缓存二进制不入基线。
+    # 官方镜像的 /testbed 带着 __pycache__/*.pyc（pip install -e 预编译产物）；
+    # git add -A -f 把它们收进基线后，会话里 Python 一重编译，diff 就带二进制
+    # 噪音，判卷 `git apply` 吃到 binary patch 直接拒（astropy-12907 首考实证）。
+    # 清法＝直接删（纯缓存：Python 会再生，导入零影响；import 关键的 pip -e
+    # 生成件**不是** pyc，force-add 原理由完整保留）。
+    junk = 0
+    for cache_dir in repo.rglob("__pycache__"):
+        shutil.rmtree(cache_dir, ignore_errors=True)
+        junk += 1
+    for pyc in repo.rglob("*.pyc"):
+        pyc.unlink(missing_ok=True)
+        junk += 1
+    for cache_dir in repo.rglob(".pytest_cache"):
+        shutil.rmtree(cache_dir, ignore_errors=True)
+        junk += 1
+    steps.append({"step": "workspace_hygiene", "status": "ok",
+                  "why": f"缓存垃圾清 {junk} 项（pycache/pyc/pytest_cache 不入基线）"})
     res = _run(["git", "init", "-q"], cwd=repo, timeout=300)
     steps.append({"step": "git_init", "returncode": res["returncode"],
                   "output": res["output"][-300:]})
