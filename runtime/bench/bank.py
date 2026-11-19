@@ -17,6 +17,11 @@
     enabled   在册开关
 
 册子段 [run]（真模型档）：护栏 ＋ 成绩账字段闭集——缺一即拒载（判据不许猜）。
+
+**册子索引行 `[[question]]`**（入册面）：必带 `id` ＋ `book`（题目册指针）；
+可选 `enabled`（**册子索引级的在册开关**——给了就以它为准，「在册不跑、list
+可见」靠它表达；缺省＝题目册自带的 enabled）、`category`／`source`（指针，
+带了就得跟题目册对得上——对不上＝拒载点名）。
 """
 from __future__ import annotations
 
@@ -368,7 +373,23 @@ def load_bank(path: Path | None = None) -> Bank:
         if qid in seen:
             raise BankError(f"题库 id 重复：{qid!r}（仓内唯一）")
         seen.add(qid)
-        questions.append(_load_question(root / book, qid, schema))
+        # 索引行的在册开关（可选）：**册子索引级说了算**（在册＝在册子索引里）；
+        # 缺省＝题目册自带的 enabled（老形照旧，逐字节不变）。
+        index_enabled = row.get("enabled")
+        if index_enabled is not None and not isinstance(index_enabled, bool):
+            raise BankError(f"册子 [[question]]（{qid}）.enabled 不是真布尔")
+        # 索引行的类别／出处指针（可选）：带了就得跟题目册**对得上**（对不上
+        # ＝拒载点名——指针不许与册面各说各话）。
+        index_category = row.get("category")
+        if index_category is not None and not isinstance(index_category, str):
+            raise BankError(f"册子 [[question]]（{qid}）.category 不是字符串")
+        index_source = row.get("source")
+        if index_source is not None and not isinstance(index_source, str):
+            raise BankError(f"册子 [[question]]（{qid}）.source 不是字符串")
+        questions.append(_load_question(root / book, qid, schema,
+                                         enabled_override=index_enabled,
+                                         index_category=index_category,
+                                         index_source=index_source))
 
     selection = doc.get("selection") if isinstance(doc.get("selection"), dict) else {}
     run = _load_run(doc.get("run"))
@@ -377,8 +398,17 @@ def load_bank(path: Path | None = None) -> Bank:
                 terminals=_load_terminals(doc.get("terminals"), run))
 
 
-def _load_question(path: Path, index_id: str, schema: dict) -> Question:
-    """装载一件题目册并验口径（缺出处／越闭集／judge 缺参／env 缺参一律拒）。"""
+def _load_question(path: Path, index_id: str, schema: dict,
+                   *, enabled_override: bool | None = None,
+                   index_category: str | None = None,
+                   index_source: str | None = None) -> Question:
+    """装载一件题目册并验口径（缺出处／越闭集／judge 缺参／env 缺参一律拒）。
+
+    `enabled_override`（可选）＝**册子索引级的在册开关**：给了就以它为准（索引
+    是在册的地方——「在册不跑」靠它表达）；缺省＝题目册自带的 enabled（老形照旧）。
+    `index_category`／`index_source`（可选）＝索引行的指针：带了就得跟题目册
+    对得上（对不上＝拒载点名）。
+    """
     doc = _read_toml(path)
     raw = _require_table(doc.get("question"), f"题目册 {path.name} [question]")
     missing = [f for f in QUESTION_FIELDS if f not in raw]
@@ -407,6 +437,12 @@ def _load_question(path: Path, index_id: str, schema: dict) -> Question:
     if category not in schema["categories"]:
         raise BankError(f"题目册 {qid} 类别越闭集：{category!r} ∉ "
                         f"{schema['categories']}")
+    if index_category is not None and index_category != category:
+        raise BankError(f"题目册 {qid} 类别与册子索引对不上：索引 {index_category!r} "
+                        f"vs 册面 {category!r}（指针不许各说各话）")
+    if index_source is not None and index_source != origin:
+        raise BankError(f"题目册 {qid} 出处与册子索引对不上：索引 {index_source!r} "
+                        f"vs 册面 {origin!r}（指针不许各说各话）")
 
     judge = _require_table(raw.get("judge"), f"题目册 {qid} judge")
     gate = _require_text(judge.get("gate"), f"题目册 {qid} judge.gate", "judge")
@@ -427,6 +463,9 @@ def _load_question(path: Path, index_id: str, schema: dict) -> Question:
     enabled = raw.get("enabled")
     if not isinstance(enabled, bool):
         raise BankError(f"题目册 {qid} enabled 必须是真布尔")
+    if enabled_override is not None:
+        # 册子索引级的在册开关说了算（「在册不跑」靠它表达）。
+        enabled = enabled_override
 
     task = _require_table(doc.get("task"), f"题目册 {qid} [task]")
     text = _require_text(task.get("text"), f"题目册 {qid} 题面 text", "题面")

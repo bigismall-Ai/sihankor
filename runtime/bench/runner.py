@@ -25,6 +25,9 @@ runtime/tests/test_bench_bank.py 的「金标隔离」组逐题 grep 这条纪�
          fail_to_pass 节点——判卷独立，不信会话内部 verify。
       ④ 成绩落账：append_score 接进 run（id／verdict／轮数／token 输入输出分列／
          墙钟／session_id／diff 指针），scorecard 重放同分。
+      ⑤ 会话工作区接线（批⑩）：remote-docker 形**从镜像抽工作区**（抽 /testbed
+         ＋补 git 基线，幂等）——「工人在哪干活、diff 从哪抽」两头都接上；
+         判卷侧照批⑨（diff 进容器）。
 
 **零闭集字面量**：类别→任务类别的映射、环境形参数、判据名与参数闭集、真模型档的
 硬护栏（册子 [run]）、成绩账字段闭集一律现读册子（`runtime/bench/bank.toml`），
@@ -676,6 +679,186 @@ def lightest_local_question(bank):
 
 
 # ══════════════════════════════════════════════════════════════════════
+# 会话工作区（remote-docker 形）——工人在哪干活、diff 从哪抽
+# ══════════════════════════════════════════════════════════════════════
+#
+# 真模型档开局，卷面 `env.form == "remote-docker"` 时（**形制通用**，零题目知识）：
+#   ① 从镜像抽工作区：`docker create <image>`（**不启动**——只是块文件系统）
+#      → `docker cp <容器>:/testbed <ranges/<id>/repo>` → 拆临时容器（不留活容器）。
+#      抽出的 /testbed 就是该题基底（base_commit 状态——**镜像即真源**）：
+#      **不走 git clone**（零外网依赖，且与判卷容器同源同状态）。
+#   ② 补 git 基线（`git init` ＋ **全量首提交**）——抽 diff 的前置：
+#      会话工作区是引擎从本源 **clone** 出来的（clone 只带**已提交**的内容），
+#      补丁是相对起点抽的；没有 git 就抽不出补丁（self×2 的教训）。
+#   ③ 会话工作区＝该 repo 副本（工人本地读写）；判卷侧照批⑨（diff 进容器）。
+#
+# 幂等（可重入）：工作区已在（repo 目录在 ＋ git 基线在）→ **零 docker 调用**。
+#
+# docker CLI 全走 subprocess（同批⑨口径，不引 docker SDK）。
+
+#: 官方 sweb.eval 镜像里仓库工作树的位置（官方 harness 的 repo 常量＝/testbed）。
+DOCKER_REPO_DIR = "/testbed"
+
+#: 抽工作区的墙钟（镜像动辄 GB 级——给足）。
+WORKSPACE_COPY_TIMEOUT = 3600
+
+#: 容器创建的墙钟（层已在本地镜像仓里，但镜像大时仍要等）。
+WORKSPACE_CREATE_TIMEOUT = 600
+
+
+def _docker_cli(argv: list[str], *, timeout: int | None = None) -> dict:
+    """跑一条 docker CLI 命令（subprocess；不引 docker SDK——同批⑨口径）。
+
+    返回 {"returncode", "timed_out", "argv", "stdout", "stderr", "output"}：
+    退出码非零就是读数（不抛——上层按读数如实判）。stdout 与 stderr **分开**
+    （`docker create` 的容器 id 只在 stdout 上；混在一起就认不出 id 了）。
+    """
+    cmd = ["docker", *argv]
+    kwargs: dict = {"capture_output": True, "text": True}
+    if timeout is not None:
+        kwargs["timeout"] = timeout
+    try:
+        proc = subprocess.run(cmd, **kwargs)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout if isinstance(exc.stdout, str) else ""
+        err = exc.stderr if isinstance(exc.stderr, str) else ""
+        return {"returncode": -1, "timed_out": True, "argv": cmd,
+                "stdout": out, "stderr": err, "output": out + err}
+    except OSError as exc:
+        return {"returncode": -2, "timed_out": False, "argv": cmd, "stdout": "",
+                "stderr": str(exc), "output": f"docker 跑不起来：{exc}"}
+    stdout = proc.stdout or ""
+    stderr = proc.stderr or ""
+    return {"returncode": int(proc.returncode), "timed_out": False, "argv": cmd,
+            "stdout": stdout, "stderr": stderr, "output": stdout + stderr}
+
+
+def _git_baseline_present(repo: Path) -> bool:
+    """工作区里有没有 git 基线（.git 在场 ＋ HEAD 解得出提交）。"""
+    repo = Path(repo)
+    if not (repo / ".git").exists():
+        return False
+    res = _run(["git", "rev-parse", "--verify", "HEAD"], cwd=repo, timeout=120)
+    return res["returncode"] == 0
+
+
+def _ensure_git_baseline(repo: Path) -> dict:
+    """给抽出来的工作区补 git 基线（`git init` ＋ **全量首提交**）。
+
+    为什么非有不可：会话工作区是引擎从本源 **clone** 出来的（clone 只带走
+    **已提交** 的内容），补丁是从会话工作区相对起点抽的（`git diff <起点>`）
+    ——没有 git 基线就抽不出补丁（self×2 的教训）。
+
+    三条讲究：
+      * 镜像里带来的 git 元数据**不带过来**（我们要的是「工作树全量」这一份
+        基底；带上上游历史会让 500 卷的会话克隆各背一份历史）；
+      * `git add -A -f`：`--force` 连被 .gitignore 忽略的文件也收（官方镜像里
+        `pip install -e .` 生成的版本文件常在忽略名单里——不带进来，仓内包
+        导不进来，工作区就不是「镜像即真源」了）；
+      * 首提交带 `--allow-empty`：保证 HEAD 一定解得出提交（clone 空仓会失败）。
+    """
+    repo = Path(repo)
+    steps: list[dict] = []
+    git_meta = repo / ".git"
+    if git_meta.exists():
+        if git_meta.is_dir():
+            shutil.rmtree(git_meta, ignore_errors=True)
+        else:
+            git_meta.unlink(missing_ok=True)
+        steps.append({"step": "drop_image_git", "status": "ok",
+                      "why": "镜像里的 git 元数据不带过来（基底＝工作树全量）"})
+    res = _run(["git", "init", "-q"], cwd=repo, timeout=300)
+    steps.append({"step": "git_init", "returncode": res["returncode"],
+                  "output": res["output"][-300:]})
+    if res["returncode"] != 0:
+        return {"ok": False, "error": "git init 失败", "steps": steps}
+    res = _run(["git", "add", "-A", "-f"], cwd=repo, timeout=1800)
+    steps.append({"step": "git_add", "returncode": res["returncode"],
+                  "output": res["output"][-300:]})
+    if res["returncode"] != 0:
+        return {"ok": False, "error": "git add 失败", "steps": steps}
+    res = _run(["git", "-c", "user.name=bench", "-c", "user.email=bench@localhost",
+                "commit", "-q", "--allow-empty", "-m", "base (extracted from image)"],
+               cwd=repo, timeout=1800)
+    steps.append({"step": "git_commit", "returncode": res["returncode"],
+                  "output": res["output"][-300:]})
+    if res["returncode"] != 0:
+        return {"ok": False, "error": "git 首提交失败", "steps": steps}
+    head = _run(["git", "rev-parse", "HEAD"], cwd=repo, timeout=120)
+    return {"ok": True, "error": "", "steps": steps, "head": head["output"].strip()}
+
+
+def ensure_session_workspace(question, target: Path) -> dict:
+    """会话工作区备齐（remote-docker 形）：抽工作区 ＋ 补 git 基线。
+
+    幂等（可重入）：工作区已在（repo 目录在 ＋ git 基线在）→ **零 docker 调用**。
+    抽不出来／基线补不上＝如实报错（调用方落 env_missing，不糊）。
+    """
+    env = dict(getattr(question, "env", None) or {})
+    image = str(env.get("image") or "")
+    target = Path(target)
+    repo = target / "repo"
+    steps: list[dict] = []
+
+    if repo.is_dir() and _git_baseline_present(repo):
+        return {"ok": True, "status": "skipped", "reason": "已在场（幂等跳过）",
+                "repo": str(repo), "image": image, "steps": steps}
+
+    if not image:
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": "卷面 env.image 空（抽不出工作区）", "steps": steps}
+
+    target.mkdir(parents=True, exist_ok=True)
+    # 抽的落点必须**不在场**：docker cp 的落点存在＝拷进去（不是铺开）。
+    if repo.is_dir():
+        shutil.rmtree(repo, ignore_errors=True)
+    elif repo.exists():
+        repo.unlink(missing_ok=True)
+
+    created = _docker_cli(["create", image], timeout=WORKSPACE_CREATE_TIMEOUT)
+    steps.append({"step": "docker_create", "returncode": created["returncode"],
+                  "image": image})
+    if created["returncode"] != 0:
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": f"容器造不出来（{image}）："
+                         f"{(created['output'] or '').strip()[-300:]}",
+                "steps": steps}
+    cid = ""
+    for line in (created["stdout"] or "").splitlines():
+        if line.strip():
+            cid = line.strip()
+    if not cid:
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": "docker create 没给出容器 id", "steps": steps}
+    try:
+        cp = _docker_cli(["cp", f"{cid}:{DOCKER_REPO_DIR}", str(repo)],
+                         timeout=WORKSPACE_COPY_TIMEOUT)
+        steps.append({"step": "docker_cp", "returncode": cp["returncode"],
+                      "src": f"{cid}:{DOCKER_REPO_DIR}", "dst": str(repo)})
+        if cp["returncode"] != 0:
+            return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                    "error": f"工作区抽不出来（{(cp['output'] or '').strip()[-300:]}）",
+                    "steps": steps}
+    finally:
+        # 拆临时容器（不留活容器）——抽坏了也拆。
+        rm = _docker_cli(["rm", "--force", cid], timeout=300)
+        steps.append({"step": "docker_rm", "returncode": rm["returncode"],
+                      "container": cid})
+
+    if not repo.is_dir() or not any(repo.iterdir()):
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": "抽出来的工作区是空的", "steps": steps}
+
+    base = _ensure_git_baseline(repo)
+    steps.extend(base.get("steps") or [])
+    if not base.get("ok"):
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": str(base.get("error") or ""), "steps": steps}
+    return {"ok": True, "status": "extracted", "reason": "", "repo": str(repo),
+            "image": image, "head": str(base.get("head") or ""), "steps": steps}
+
+
+# ══════════════════════════════════════════════════════════════════════
 # 金标自验（selfcheck）——判卷器自己也被考
 # ══════════════════════════════════════════════════════════════════════
 
@@ -1298,7 +1481,18 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                      gate_action=gate_row["action"], gate_missing=missing,
                      gate_ledger=str(semgate.gate_ledger_path()))
 
-    if not repo.is_dir():
+    # ⑤ 会话工作区（批⑩）：remote-docker 形从镜像抽工作区 ＋ 补 git 基线
+    # （幂等：已在场就零 docker 调用）。抽不出来＝如实落 env_missing（不糊）。
+    # local-venv 形照旧：靶场没备就 env_missing（**逐字节不变**）。
+    form = str((getattr(question, "env", None) or {}).get("form") or "")
+    if form == "remote-docker":
+        workspace = ensure_session_workspace(question, target)
+        if not workspace.get("ok"):
+            return _wrap("env_missing",
+                         f"会话工作区备不齐：{workspace.get('error') or ''}",
+                         workspace=workspace)
+        base["workspace"] = workspace
+    elif not repo.is_dir():
         return _wrap("env_missing", "靶场未备（先跑 `sih bench prepare`）")
 
     # ② 会话持久化：落 SIH_BENCH_ROOT/sessions/——绝不 tempfile 销毁。
