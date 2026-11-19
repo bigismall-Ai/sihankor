@@ -52,8 +52,8 @@
 ## ⑥ 验收照抄
 
 - 新考题件：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_model_coverage.py"` → `Ran 9 tests … OK`。
-- 全墙：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests` → **本轮未跑完**（墙内含模型资产等环境钉用例，本机缺仓外模型件，日志见 `model-assets` 拒载点名——属环境钉非本批病）。
-- 仓根全量门 `python3 py/gates.py` 两趟对照：**本轮未取得终局读数**（两趟已起，跑批需时且含 Rust 构建门）；新门已入 GATES 表第廿五位（`("模型覆盖", "model-coverage", [])`），注册表 `in_gates=true` 与 GATES 引用双向对齐（新行＋同批加门，对齐查不红）。
+- 全墙：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests` → **本轮墙跑未收尾**（墙内含模型资产等环境钉用例，本机缺仓外模型件，日志见 `model-assets` 拒载点名——属环境钉非本批病）。
+- 仓根全量门 `python3 py/gates.py` 两趟对照（实跑终局读数）：**两趟红名单一致**——G1「25 道门：18/25 绿」、G2「25 道门：18/25 绿」，失败集同为 `自检／裁定／核签／提交门／自报／聊天口／执法登记`（基线既有红：签包漂移、脏树台账、环境端点缺席），**新门「模型覆盖」两趟皆 PASS**；第二趟不劣于基线红名单。台账行随跑落盘（`core/law/gate-ledger.ndjson` 末行已随第 1 趟落盘，已同补笔提交）。诚实注记：「自报」红因 AGENTS.md 陈旧（第 1 趟在重渲前），重渲补笔已提交（`fbda70c`），交付后需再跑一趟确认该门转绿。
 - AGENTS/HANDBOOK 重渲补笔：**待最终提交之后跑**（`python3 py/guide.py --agents`），本轮未渲——AGENTS.md 现数（门 24／CLI 42 等）会随重渲变，本报告不预写。
 
 ## ⑦ 偏差如实
@@ -67,7 +67,7 @@
 ## ⑧ 遗留
 
 1. FB 黄牌接线首例（memory 族）——待其法条入册（fact_id 真实存在）后走 `sih feedback register` 准入＋recheck 闭账；现由本件 provisional 行自持候补队列。
-2. `python3 py/gates.py` 两趟对照终局读数＋台账行落盘核验（本轮已起跑，未取终局）。
+2. gates 两趟已跑：红名单两趟一致（18/25 绿，新门两趟 PASS）；「自报」须在 AGENTS 重渲提交后再跑一趟确认转绿。
 3. 全墙 `runtime/tests` 全量读数（本机缺仓外模型件，环境钉红）。
 4. AGENTS.md／HANDBOOK 重渲（最终提交之后跑 `python3 py/guide.py --agents`），补笔门数 24→25、CLI 42→46 的现数差。
 5. 执法登记册面：门「模型覆盖」尚无 `runned_by` 执法牌条目——新门自身锚暂挂黄（法条 `model-coverage-law` 属裁定非模型册 fact），待补法条后转绿。
