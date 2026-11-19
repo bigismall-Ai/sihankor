@@ -40,6 +40,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -852,9 +853,16 @@ def ensure_session_workspace(question, target: Path) -> dict:
     elif repo.exists():
         repo.unlink(missing_ok=True)
 
-    created = _docker_cli(["create", image], timeout=WORKSPACE_CREATE_TIMEOUT)
+    # 批⑮：抽工作区那个容器**不立刻拆**——它留作本会话的**活测试环境**
+    # （会话终局才拆，见 `teardown_session_container`）。名字用「开场名」：
+    # 确定性 ＋ 可重入（同名先拆后起，照批⑨口径）；拿到会话 id 后改名为
+    # `sih-session-<题号>-<会话 id>`（批⑨口径的会话名，见 `session_container_name`）。
+    provisional = session_container_name(question.id, "opening")
+    _docker_cli(["rm", "--force", provisional], timeout=120)   # 上一局崩了留下的先拆
+    created = _docker_cli(["create", "--name", provisional, image],
+                          timeout=WORKSPACE_CREATE_TIMEOUT)
     steps.append({"step": "docker_create", "returncode": created["returncode"],
-                  "image": image})
+                  "image": image, "container": provisional})
     if created["returncode"] != 0:
         return {"ok": False, "status": "error", "repo": str(repo), "image": image,
                 "error": f"容器造不出来（{image}）："
@@ -867,32 +875,360 @@ def ensure_session_workspace(question, target: Path) -> dict:
     if not cid:
         return {"ok": False, "status": "error", "repo": str(repo), "image": image,
                 "error": "docker create 没给出容器 id", "steps": steps}
-    try:
-        cp = _docker_cli(["cp", f"{cid}:{DOCKER_REPO_DIR}", str(repo)],
-                         timeout=WORKSPACE_COPY_TIMEOUT)
-        steps.append({"step": "docker_cp", "returncode": cp["returncode"],
-                      "src": f"{cid}:{DOCKER_REPO_DIR}", "dst": str(repo)})
-        if cp["returncode"] != 0:
-            return {"ok": False, "status": "error", "repo": str(repo), "image": image,
-                    "error": f"工作区抽不出来（{(cp['output'] or '').strip()[-300:]}）",
-                    "steps": steps}
-    finally:
-        # 拆临时容器（不留活容器）——抽坏了也拆。
-        rm = _docker_cli(["rm", "--force", cid], timeout=300)
-        steps.append({"step": "docker_rm", "returncode": rm["returncode"],
-                      "container": cid})
+    cp = _docker_cli(["cp", f"{cid}:{DOCKER_REPO_DIR}", str(repo)],
+                     timeout=WORKSPACE_COPY_TIMEOUT)
+    steps.append({"step": "docker_cp", "returncode": cp["returncode"],
+                  "src": f"{cid}:{DOCKER_REPO_DIR}", "dst": str(repo)})
+    if cp["returncode"] != 0:
+        # 抽坏了：容器不留（没有会话，活容器无主）——拆了再如实报错。
+        _docker_cli(["rm", "--force", provisional], timeout=120)
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": f"工作区抽不出来（{(cp['output'] or '').strip()[-300:]}）",
+                "steps": steps}
+
+    # 活容器起起来（create 只造不启；docker exec 要容器在跑）。
+    start = _docker_cli(["start", provisional], timeout=300)
+    steps.append({"step": "docker_start", "returncode": start["returncode"],
+                  "container": provisional})
+    if start["returncode"] != 0:
+        _docker_cli(["rm", "--force", provisional], timeout=120)
+        return {"ok": False, "status": "error", "repo": str(repo), "image": image,
+                "error": f"活容器起不来：{(start['output'] or '').strip()[-300:]}",
+                "steps": steps}
 
     if not repo.is_dir() or not any(repo.iterdir()):
+        _docker_cli(["rm", "--force", provisional], timeout=120)
         return {"ok": False, "status": "error", "repo": str(repo), "image": image,
                 "error": "抽出来的工作区是空的", "steps": steps}
 
     base = _ensure_git_baseline(repo)
     steps.extend(base.get("steps") or [])
     if not base.get("ok"):
+        _docker_cli(["rm", "--force", provisional], timeout=120)
         return {"ok": False, "status": "error", "repo": str(repo), "image": image,
                 "error": str(base.get("error") or ""), "steps": steps}
     return {"ok": True, "status": "extracted", "reason": "", "repo": str(repo),
-            "image": image, "head": str(base.get("head") or ""), "steps": steps}
+            "image": image, "head": str(base.get("head") or ""), "steps": steps,
+            # 活容器（批⑮）：会话 id 到了再改名（`ensure_session_container`）。
+            "live_container": provisional, "live_container_cid": cid}
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 会话活容器 ＋ 容器内 run_tests（批⑮：把工人的眼睛还回去）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-11-19 真 SWE-bench 烟考 11 败的逐局验）：remote-docker 形的依赖
+# 全在**容器**里，而 run_tests 设备在**本地工作区**用本地 Python 跑——seaborn 局拿到
+# 「No module named numpy」、pylint 局拿到「No module named toml」、pytest 局拿到
+# 「No module named _pytest._py」……工人全程盲飞（改了代码→跑测→拿到的全是环境错，
+# 从没收到过一次真实测试结果）。
+#
+# 这一件把两头接上：
+#   ① **会话活容器**：工作区抽取时那个 `docker create` 出来的容器**不立刻拆**——
+#      留作本会话的**活测试环境**（会话终局才拆，异常路径也拆）。
+#   ② **run_tests 进容器**：remote-docker 形的 run_tests 设备改走
+#      `docker exec <活容器> bash -lc "cd /testbed && <跑测命令>"`。
+#
+# **职责分离（判卷容器 ≠ 会话容器；照批⑨纪律）**：
+#   * 判卷容器（批⑨）：「基底 ＋ 工人补丁 ＋ 测试补丁」的**干净态**——判卷要的是
+#     可复现的干净起点，判完即拆（判后不留活容器）。
+#   * 会话容器（本件）：**工人折腾过的态**——工人改代码、跑测试都在这里发生，
+#     会话收尾才拆。
+#   两者**不共用**：判卷若复用会话容器，判的就是「被工人改过的环境」——判卷失真。
+#
+# 形制通用、零题目知识：容器化执行只认「环境形 ＋ 容器名 ＋ 跑测命令」三样。
+
+#: 会话活容器名前缀（批⑨口径：确定性、含会话 id、同名先拆后起）。
+SESSION_CONTAINER_PREFIX = "sih-session"
+
+#: 容器内跑测的单次墙钟（秒）——逾时＝该次 run_tests 如实败（安全带）。
+CONTAINER_TEST_TIMEOUT = 600
+
+#: 官方 sweb.eval 镜像里的 conda python（批⑨口径；路径不在就退回 PATH 上的 python）。
+CONTAINER_PYTHON = "/opt/miniconda3/envs/testbed/bin/python"
+
+
+def _slug(text: str) -> str:
+    """名字归一（照批⑨ `judge._slug` 同款口径：字母数字／_．- 以外一律成 -）。"""
+    return re.sub(r"[^A-Za-z0-9_.-]+", "-", str(text or "")).strip("-") or "x"
+
+
+def _qfield(question, name: str) -> dict:
+    """题目的一个表字段（dataclass／dict 两种形态都读得到）。"""
+    value = getattr(question, name, None)
+    if value is None and isinstance(question, dict):
+        value = question.get(name)
+    return dict(value or {})
+
+
+def session_container_name(qid: str, session_id: str = "", tag: str = "") -> str:
+    """会话活容器名（**确定性**：题号 ＋ 会话 id；照批⑨判卷容器的口径）。
+
+    同一局重跑得同一个名字（不含随机量）——崩了重跑不会堆一串野容器
+    （同名先拆后起，见 `ensure_session_container`）。
+    """
+    raw = f"{SESSION_CONTAINER_PREFIX}-{_slug(qid)}-{_slug(session_id or 'nosession')}"
+    if tag:
+        raw = f"{raw}-{_slug(tag)}"
+    return re.sub(r"[^a-zA-Z0-9_.-]", "-", raw)[:120].strip("-.") or SESSION_CONTAINER_PREFIX
+
+
+def _docker_exec(container: str, command: str, *,
+                 timeout: int | None = None) -> dict:
+    """容器内跑一条命令（`docker exec <容器> bash -lc "<命令>"`）。"""
+    return _docker_cli(["exec", container, "bash", "-lc", command], timeout=timeout)
+
+
+def ensure_session_container(question, target: Path, session_id: str = "",
+                             *, ref: str = "") -> dict:
+    """会话活容器备齐（remote-docker 形）：开局建、会话收尾拆。
+
+    两条来路（都归到同一个确定性名字 `sih-session-<题号>-<会话 id>`）：
+      * `ref` 在场（工作区这一局刚抽出来的那个容器）→ **改名**成会话名；
+      * `ref` 不在场（工作区早备好了——上一局留下的）→ **另起**一个会话名容器
+        （同名先拆：上一局崩了留下的活容器不挡道）。
+    起的容器一律 `docker start` 起起来（exec 要容器在跑）＋把卷面的测试补丁
+    打进 /testbed（fail_to_pass 的考题文件得在场，工人跑测才看得见真结果）。
+    """
+    qid = str(getattr(question, "id", "") or "")
+    name = session_container_name(qid, session_id)
+    image = str(_qfield(question, "env").get("image") or "")
+    steps: list[dict] = []
+    if ref:
+        renamed = _docker_cli(["rename", ref, name], timeout=120)
+        steps.append({"step": "docker_rename", "returncode": renamed["returncode"],
+                      "from": ref, "to": name})
+        if renamed["returncode"] == 0:
+            ref = name
+        # 改名失败就沿用旧名（容器 id／旧名照样能 exec——名字只是可读性）。
+    if ref != name:
+        if not image:
+            return {"ok": False, "container": "", "error": "卷面 env.image 空（起不了活容器）",
+                    "steps": steps}
+        _docker_cli(["rm", "--force", name], timeout=120)     # 同名先拆（可重入）
+        created = _docker_cli(["create", "--name", name, image],
+                              timeout=WORKSPACE_CREATE_TIMEOUT)
+        steps.append({"step": "docker_create", "returncode": created["returncode"],
+                      "image": image, "container": name})
+        if created["returncode"] != 0:
+            return {"ok": False, "container": "", "error": f"活容器造不出来（{image}）："
+                    f"{(created['output'] or '').strip()[-300:]}", "steps": steps}
+        ref = name
+    started = _docker_cli(["start", ref], timeout=300)
+    steps.append({"step": "docker_start", "returncode": started["returncode"],
+                  "container": ref})
+    if started["returncode"] != 0:
+        return {"ok": False, "container": ref,
+                "error": f"活容器起不来：{(started['output'] or '').strip()[-300:]}",
+                "steps": steps}
+    # 测试补丁进容器（fail_to_pass 的考题文件不在，工人跑测只会拿到
+    # 「file or directory not found」——那还是盲飞）。打不上＝如实记，不糊。
+    patched = _apply_test_patch_in_container(question, ref)
+    steps.extend(patched.get("steps") or [])
+    return {"ok": True, "container": ref, "name": name, "image": image,
+            "test_patch": patched, "steps": steps}
+
+
+def _apply_test_patch_in_container(question, container: str) -> dict:
+    """把卷面的测试补丁打进活容器的 /testbed（判卷容器的同款口径，批⑨）。
+
+    测试补丁＝题目自带的考题件（不是金标）；打进会话容器，工人在会话里跑测
+    才看得见真考题（本地工作区里没有这些文件——那是判卷侧的事）。
+    """
+    material = _qfield(question, "material")
+    rel = str(material.get("test_patch") or "")
+    steps: list[dict] = []
+    if not rel:
+        return {"applied": False, "error": "", "steps": steps}
+    path = BENCH_DIR / rel
+    if not path.is_file():
+        return {"applied": False, "error": f"测试材料不在场：{path}", "steps": steps}
+    remote = "/tmp/sih_session_test.patch"
+    cp = _docker_cli(["cp", str(path), f"{container}:{remote}"], timeout=300)
+    steps.append({"step": "test_patch_cp", "returncode": cp["returncode"]})
+    if cp["returncode"] != 0:
+        return {"applied": False, "error": (cp["output"] or "").strip()[-300:],
+                "steps": steps}
+    res = _docker_exec(container, f"cd {DOCKER_REPO_DIR} && "
+                                  f"git apply --whitespace=nowarn {remote}", timeout=300)
+    steps.append({"step": "test_patch_apply", "returncode": res["returncode"]})
+    if res["returncode"] != 0:
+        return {"applied": False, "error": (res["output"] or "").strip()[-300:],
+                "steps": steps}
+    return {"applied": True, "error": "", "steps": steps}
+
+
+def teardown_session_container(ref: str) -> dict:
+    """拆活容器（会话终局：正常／异常／预算尽都拆——照批⑨判卷容器的收尾纪律）。"""
+    if not ref:
+        return {"removed": False, "container": "", "error": "无活容器（没建起来）"}
+    rm = _docker_cli(["rm", "--force", ref], timeout=300)
+    return {"removed": rm["returncode"] == 0, "container": ref,
+            "returncode": rm["returncode"],
+            "error": "" if rm["returncode"] == 0 else (rm["output"] or "").strip()[-300:]}
+
+
+def container_test_command(question, selector: str = "") -> str:
+    """容器内跑测命令（**优先卷面给**；卷面没给走缺省式）。
+
+    缺省式出处（工单批⑮ §二）：`python -m pytest <worker 选择器> -x -q`；
+    worker 没给选择器时跑**卷面 fail_to_pass 节点清单**。
+    python 路径按批⑨官方 harness 口径解析：官方 sweb.eval 镜像的 conda 环境
+    （/opt/miniconda3/envs/testbed/bin/python）在就用它，不在就退回 PATH 上的
+    python——不猜版本、不装东西、不激活 conda。
+
+    卷面给的键：`[question.judge].judge_test_cmd`（swebench-verified 卷将来补上
+    即生效），其次 `[question.env].judge_test_cmd`／`test_cmd`。
+    **选哪条**：仓内字段闭集是「必带参数」闭集（多余键不拒载），但 swebench-verified
+    卷由 bench/swebench/convert.py 生成、本批不改生成器 ⇒ 现役卷面**没有**该键 ⇒
+    走**缺省式**（代码仍优先读卷面给的键，将来补上即自动生效）。
+    """
+    judge = _qfield(question, "judge")
+    env = _qfield(question, "env")
+    given = str(judge.get("judge_test_cmd") or env.get("judge_test_cmd")
+                or env.get("test_cmd") or "").strip()
+    nodes = str(selector or "").strip()
+    if not nodes:
+        nodes = " ".join(str(n) for n in (judge.get("fail_to_pass") or []))
+    if given:
+        return given
+    quoted = " ".join(shlex.quote(part) for part in nodes.split())
+    return (f'P={CONTAINER_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
+            f'cd {DOCKER_REPO_DIR} && "$P" -m pytest {quoted} -x -q')
+
+
+def _sync_worker_changes(container: str, work_root: Path, base_commit: str) -> dict:
+    """把工人当前的改动同步进活容器（逐文件 cp／删）。
+
+    容器要看到的是「**工人折腾过的态**」：会话工作区（本地）里工人改了什么，
+    容器里的 /testbed 就得是什么——否则工人跑测验的是没改过的旧码（假绿）。
+    同步面＝工作区相对基线提交的改动（`git diff --name-only`，含新增与删除）。
+    """
+    work_root = Path(work_root)
+    steps: list[dict] = []
+    if not base_commit or not (work_root / ".git").is_dir():
+        return {"synced": 0, "steps": steps}
+    git = ["git", "-C", str(work_root)]
+    try:
+        subprocess.run(git + ["add", "-A", "-N"], capture_output=True, text=True,
+                       timeout=120)
+        proc = subprocess.run(git + ["diff", "--name-only", base_commit],
+                              capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"synced": 0, "error": f"读不出工作区改动：{exc}", "steps": steps}
+    if proc.returncode != 0:
+        return {"synced": 0, "error": "读不出工作区改动（git diff 失败）", "steps": steps}
+    paths = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    synced = 0
+    for rel in paths:
+        src = work_root / rel
+        if src.is_file():
+            cp = _docker_cli(["cp", str(src), f"{container}:{DOCKER_REPO_DIR}/{rel}"],
+                             timeout=300)
+            steps.append({"step": "sync_cp", "path": rel,
+                          "returncode": cp["returncode"]})
+            if cp["returncode"] == 0:
+                synced += 1
+        else:
+            rm = _docker_exec(container, f"rm -f {DOCKER_REPO_DIR}/{rel}", timeout=120)
+            steps.append({"step": "sync_rm", "path": rel,
+                          "returncode": rm["returncode"]})
+            if rm["returncode"] == 0:
+                synced += 1
+    return {"synced": synced, "paths": paths, "steps": steps}
+
+
+def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
+                           question, selector: str = "",
+                           timeout: int | None = None) -> dict:
+    """容器内跑测（remote-docker 形）：返回口径**照旧**。
+
+    口径＝设备面那套：`passed`／`returncode`／`summary`（末 5 行）／
+    `failure_excerpt`（同款截断）／`stack_files`／`frames`／`output_sha`——
+    **上层无感知**（除了「结果终于是真的了」）。
+
+    三条安全带：
+      * 容器内执行超时（缺省 600s）＝该次 run_tests **如实败**（summary 注明
+        「容器内超时」）——不假装跑过；
+      * 活容器意外死亡（被外部拆了）＝**如实报错**，**不静默重建**（重建是开局的
+        事；半路重建＝拿干净态冒充工人折腾过的态）；
+      * 同步失败（工作区改动读不出）＝照样跑（跑的是上一次同步的态），读数如实记。
+    """
+    from sihruntime.canon import sha16
+    from sihruntime.devices import (_failure_excerpt, _normalize_test_output,
+                                    extract_frames, extract_stack_files)
+
+    wall = int(timeout) if timeout else CONTAINER_TEST_TIMEOUT
+    sync = _sync_worker_changes(container, Path(work_root), base_commit)
+    command = container_test_command(question, selector)
+    res = _docker_exec(container, command, timeout=wall)
+    raw = res.get("stdout") or ""
+    err = res.get("stderr") or ""
+    output = raw + err
+    normalized = _normalize_test_output(output)
+    tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
+    timed_out = bool(res.get("timed_out"))
+    if timed_out:
+        # 逾时＝该次如实败（安全带）：不冒充跑过。
+        return {"passed": False, "returncode": -1,
+                "summary": [f"容器内超时（>{wall}s）：{command}"],
+                "failure_excerpt": _failure_excerpt(output),
+                "stack_files": [], "frames": [],
+                "output_sha": sha16(normalized)}
+    returncode = int(res.get("returncode") or 0)
+    if returncode != 0 and not tail:
+        # 容器没了／exec 跑不起来——如实报（不静默重建）。
+        tail = [f"容器内执行失败（退出码 {returncode}）："
+                f"{(err or output).strip()[-300:]}"]
+    passed = returncode == 0
+    result = {
+        "passed": passed,
+        "returncode": returncode,
+        "summary": tail,
+        "stack_files": [] if passed else extract_stack_files(output,
+                                                            Path(DOCKER_REPO_DIR)),
+        "frames": [] if passed else extract_frames(output, Path(DOCKER_REPO_DIR)),
+        "output_sha": sha16(normalized),
+    }
+    if not passed:
+        result["failure_excerpt"] = _failure_excerpt(output)
+    return result
+
+
+@contextlib.contextmanager
+def container_run_tests_device(container: str, base_commit: str, question):
+    """会话期间把 **run_tests 设备**换成容器形（用完还原——runtime 面零改动）。
+
+    换两处（都是运行时换绑、退出即还原，不改 runtime 任何文件）：
+      * `sihruntime.devices.IMPL["run_tests"]`——工人（模型）调设备走这条；
+      * `sihruntime.engine.device_run_tests`——闸面（nodes_pass 判据）跑测走这条。
+    两条都换＝工人跑测与闸面判据**同一口径**（都是容器里的真结果）。
+    """
+    from sihruntime import devices as devicesmod
+    from sihruntime import engine as enginemod
+
+    original_impl = devicesmod.IMPL.get("run_tests")
+    original_engine = getattr(enginemod, "device_run_tests", None)
+
+    def _container_run_tests(root, *, no_cache=False, selector=None, excerpt=False):
+        return run_tests_in_container(container, Path(root), base_commit,
+                                      question=question, selector=str(selector or ""))
+
+    def _container_run_tests_engine(root, *, no_cache=False, selector=None,
+                                    excerpt=False):
+        return _container_run_tests(root, no_cache=no_cache, selector=selector,
+                                    excerpt=excerpt)
+
+    devicesmod.IMPL["run_tests"] = _container_run_tests
+    if original_engine is not None:
+        enginemod.device_run_tests = _container_run_tests_engine
+    try:
+        yield
+    finally:
+        if original_impl is not None:
+            devicesmod.IMPL["run_tests"] = original_impl
+        if original_engine is not None:
+            enginemod.device_run_tests = original_engine
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -1613,12 +1949,44 @@ def _filter_question_nodes(question, judge_nodes: list[str]):
     return q
 
 
-def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
-             ctx: bool | None = None,   # None＝随 ctx_default（考场开）；考题可显式钉
-             max_rounds: int | None = None, gate_bridges=None,
-             extra_task: str = "",
-             judge_nodes: list[str] | None = None,   # 拆批局用：None＝全节点照旧
-             reason_prefix: str = "") -> dict:   # 批 ⑦：传输重试标记（缺省空＝逐字节不变）
+def run_real(bank, qid: str, **kwargs) -> dict:
+    """真模型档（外壳）：会话终局**拆活容器**（批⑮）。
+
+    内层（`_run_real_inner`）在 remote-docker 形开局建**会话活容器**（名字确定性
+    含会话 id，照批⑨口径）；本外壳在会话终局——正常／异常／预算尽——把它拆掉
+    （`docker rm --force`；照批⑨判卷容器的收尾纪律：异常路径也拆，不留野容器）。
+
+    local-venv 形没有活容器 ⇒ 回执**逐字节不变**（不多一键）。
+    """
+    live: dict = {}
+    out: dict = {}
+    try:
+        out = _run_real_inner(bank, qid, _live=live, **kwargs)
+        return out
+    finally:
+        ref = str(live.get("container") or "")
+        opening = str(live.get("provisional") or "")
+        if ref:
+            torn = teardown_session_container(ref)
+            live["teardown"] = torn
+            if isinstance(out, dict):
+                out["session_container_teardown"] = torn
+        if opening and opening != ref:
+            # 抽工作区那个容器没被收编（模型缺席／崩在开会话之前）——照样拆，
+            # 不留野容器（照批⑨收尾纪律）。
+            torn_open = teardown_session_container(opening)
+            live["teardown_opening"] = torn_open
+            if isinstance(out, dict) and "session_container_teardown" not in out:
+                out["session_container_teardown"] = torn_open
+
+
+def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = None,
+                    ctx: bool | None = None,   # None＝随 ctx_default（考场开）；考题可显式钉
+                    max_rounds: int | None = None, gate_bridges=None,
+                    extra_task: str = "",
+                    judge_nodes: list[str] | None = None,   # 拆批局用：None＝全节点照旧
+                    reason_prefix: str = "",
+                    _live: dict | None = None) -> dict:   # 批⑮：会话活容器登记簿
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
     干跑档（不给 provider）走 `run_dry`，行为逐字节不变；这一档给 provider
@@ -1703,6 +2071,10 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                          f"会话工作区备不齐：{workspace.get('error') or ''}",
                          workspace=workspace)
         base["workspace"] = workspace
+        if _live is not None:
+            # 批⑮：抽工作区那个容器先登记着——它要么被收编成会话活容器（改名），
+            # 要么收尾时被拆掉（不留野容器）。
+            _live["provisional"] = str(workspace.get("live_container") or "")
     elif not repo.is_dir():
         return _wrap("env_missing", "靶场未备（先跑 `sih bench prepare`）")
 
@@ -1749,54 +2121,77 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
             return _wrap("rejected", reason, verdict="rejected", abort_kind="crash",
                          scorecard=replay_score(None, bank))
 
+        # 批⑮：会话活容器（remote-docker 形）——**开局建**（名字确定性含会话 id，
+        # 照批⑨口径）、**会话收尾拆**（异常路径也拆，见 `run_real` 外壳的 finally）。
+        # 职责分离：判卷容器（批⑨）要「基底＋补丁＋测试补丁」的干净态；会话容器要
+        # 「工人折腾过的态」——两者不共用。
+        container = ""
+        if form == "remote-docker":
+            live = ensure_session_container(question, target, sid,
+                                            ref=str((workspace.get("live_container")
+                                                    or "")))
+            base["session_container"] = live
+            if live.get("ok"):
+                container = str(live.get("container") or "")
+                if _live is not None:
+                    _live["container"] = container
+                    if container != str(workspace.get("live_container") or ""):
+                        _live["provisional"] = ""   # 改名过了：开场名不再存在
+
         # ① 推进到底：循环 advance，停在终态（终态名现读册子 [terminals].states）。
         aborted = ""
         abort_kind = ""
         absent = ""
         iterations = 0
-        while True:
-            try:
-                st = eng.advance(sid, max_steps=1)
-            except ProviderError as exc:
-                # 模型端口中途没了：如实报缺席（不硬凑、不冒充过），不落成绩行。
-                absent = f"模型缺席：{exc}"
-                break
-            except Exception as exc:                  # noqa: BLE001
-                aborted = f"{type(exc).__name__}: {exc}"
-                abort_kind = "crash"                 # 推进阶段崩了＝死因 crash
-                break
-            iterations += 1
-            calls, tokens_in, tokens_out = _session_usage_split(eng.session(sid).dir)
-            rounds = calls
-            if st.get("done"):
-                terminal = ("completed" if str(st.get("done")) == "completed"
-                            else "failed")
-                break
-            wait = _wait_terminal(st, getattr(bank, "terminals", None) or {})
-            if wait:
-                # 人签挂起的机械代批（捞分先例自动化，2026-11-17）：wait 终态挂起
-                # ＋账上 gate.evaluated pass＋open commit approval 三同时才代签放行
-                # （判据在账不在码——零终态字面量，书本跟随纪律照守）；未过验收/无
-                # packet → 代签不动，wait 终态如实退场。
-                if wait and _grant_commit_approval(eng, sid):
-                    continue
-                terminal = wait                      # 终态名现读册子（码里零字面量）
-                break
-            # 硬护栏：越线即中止（如实落行 aborted，不假装跑完了）。
-            if rounds > limit_rounds:
-                aborted = f"护栏越线：模型轮数 {rounds} > {limit_rounds}"
-                abort_kind = "guardrail"
-                break
-            if tokens_in + tokens_out > limit_tokens:
-                aborted = (f"护栏越线：token 合计 {tokens_in + tokens_out} "
-                           f"> {limit_tokens}")
-                abort_kind = "guardrail"
-                break
-            if iterations > limit_rounds:
-                aborted = f"护栏越线：推进轮次 {iterations} > {limit_rounds}"
-                abort_kind = "guardrail"
-                break
-
+        # 批⑮：run_tests 进容器——会话期间把设备换成容器形（退出即还原）。
+        # 工人（模型）调设备与闸面判据跑测都走这一条 ⇒ 同一口径。
+        with contextlib.ExitStack() as _stack:
+            if container:
+                _base0 = str(fold(eng.session(sid)).get("base_commit") or "")
+                _stack.enter_context(container_run_tests_device(
+                    container, _base0, question))
+            while True:
+                try:
+                    st = eng.advance(sid, max_steps=1)
+                except ProviderError as exc:
+                    # 模型端口中途没了：如实报缺席（不硬凑、不冒充过），不落成绩行。
+                    absent = f"模型缺席：{exc}"
+                    break
+                except Exception as exc:                  # noqa: BLE001
+                    aborted = f"{type(exc).__name__}: {exc}"
+                    abort_kind = "crash"                 # 推进阶段崩了＝死因 crash
+                    break
+                iterations += 1
+                calls, tokens_in, tokens_out = _session_usage_split(eng.session(sid).dir)
+                rounds = calls
+                if st.get("done"):
+                    terminal = ("completed" if str(st.get("done")) == "completed"
+                                else "failed")
+                    break
+                wait = _wait_terminal(st, getattr(bank, "terminals", None) or {})
+                if wait:
+                    # 人签挂起的机械代批（捞分先例自动化，2026-11-17）：wait 终态挂起
+                    # ＋账上 gate.evaluated pass＋open commit approval 三同时才代签放行
+                    # （判据在账不在码——零终态字面量，书本跟随纪律照守）；未过验收/无
+                    # packet → 代签不动，wait 终态如实退场。
+                    if wait and _grant_commit_approval(eng, sid):
+                        continue
+                    terminal = wait                      # 终态名现读册子（码里零字面量）
+                    break
+                # 硬护栏：越线即中止（如实落行 aborted，不假装跑完了）。
+                if rounds > limit_rounds:
+                    aborted = f"护栏越线：模型轮数 {rounds} > {limit_rounds}"
+                    abort_kind = "guardrail"
+                    break
+                if tokens_in + tokens_out > limit_tokens:
+                    aborted = (f"护栏越线：token 合计 {tokens_in + tokens_out} "
+                               f"> {limit_tokens}")
+                    abort_kind = "guardrail"
+                    break
+                if iterations > limit_rounds:
+                    aborted = f"护栏越线：推进轮次 {iterations} > {limit_rounds}"
+                    abort_kind = "guardrail"
+                    break
     session = eng.session(sid)
     session_dir = str(session.dir)
     state = fold(session)

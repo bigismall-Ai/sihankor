@@ -148,11 +148,19 @@ class StubDocker:
     非 docker 的调用（git 等）**照真跑**——不然 git 基线那条考题就自欺了。
     """
 
-    def __init__(self, *, create_fail=False, cp_fail=False, payload=None):
+    def __init__(self, *, create_fail=False, cp_fail=False, payload=None,
+                 exec_output="1 passed in 0.01s\n", exec_returncode=0,
+                 exec_stderr="", container_gone=False, exec_timeout=False):
         self.calls: list[list[str]] = []
         self.create_fail = create_fail
         self.cp_fail = cp_fail
         self.payload = dict(payload if payload is not None else FAKE_TESTBED)
+        # 批⑮：容器内跑测的剧本（exec 的回读／容器已死／容器内超时）。
+        self.exec_output = exec_output
+        self.exec_returncode = exec_returncode
+        self.exec_stderr = exec_stderr
+        self.container_gone = container_gone
+        self.exec_timeout = exec_timeout
 
     # —— 记录面 ——
     @property
@@ -183,6 +191,19 @@ class StubDocker:
             return subprocess.CompletedProcess(argv, 0, "", "")
         if verb == "rm":
             return subprocess.CompletedProcess(argv, 0, "", "")
+        if verb == "start":
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        if verb == "rename":
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        if verb == "exec":
+            # 批⑮：容器内跑测的回读（容器死了／容器内超时各有各的形状）。
+            if self.exec_timeout:
+                raise subprocess.TimeoutExpired(argv, 600)
+            if self.container_gone:
+                return subprocess.CompletedProcess(
+                    argv, 1, "", f"Error: No such container: {argv[2]}\n")
+            return subprocess.CompletedProcess(argv, self.exec_returncode,
+                                               self.exec_output, self.exec_stderr)
         return subprocess.CompletedProcess(argv, 0, "", "")
 
     def _fake_cp(self, argv):
@@ -264,12 +285,18 @@ class WorkspaceExtractTest(ProbeBase):
     """① 抽工作区：create → cp → rm 序列完整，抽出的目录就是会话工作区。"""
 
     def test_extract_sequence_is_complete(self):
-        """docker 调用序列完整且有序：create → cp → rm。"""
+        """docker 调用序列完整且有序：create → cp → **start**（批⑮ 改写）。
+
+        出处：批⑩ 的老考题是「create → cp → rm」（抽完即拆，不留活容器）；
+        批⑮ 改成**会话活容器**——抽完不拆，留作本会话的测试环境（会话收尾才拆）。
+        """
         stub = self._stub()
         out = runnermod.ensure_session_workspace(self._remote_question(),
                                                  self._target())
         self.assertTrue(out["ok"], out)
-        self.assertEqual(stub.verbs(), ["create", "cp", "rm"])
+        # rm 在最前＝同名先拆的可重入清理（照批⑨口径：上一局崩了留下的先拆）；
+        # 抽完**不再** rm（活容器留到会话收尾）。
+        self.assertEqual(stub.verbs(), ["rm", "create", "cp", "start"])
 
     def test_extract_steps_are_recorded_in_order(self):
         """接线留痕：步骤按 create → cp → rm 记（事后可查）。"""
@@ -277,16 +304,19 @@ class WorkspaceExtractTest(ProbeBase):
         out = runnermod.ensure_session_workspace(self._remote_question(),
                                                  self._target())
         steps = [s["step"] for s in out["steps"]]
-        self.assertEqual(steps[:3], ["docker_create", "docker_cp", "docker_rm"])
+        self.assertEqual(steps[:3], ["docker_create", "docker_cp", "docker_start"])
         self.assertIn("git_init", steps)
         self.assertIn("git_commit", steps)
 
-    def test_extract_does_not_start_the_container(self):
-        """只 create（不启动）——抽工作区用不着把容器跑起来。"""
+    def test_extract_does_not_run_a_container(self):
+        """不用 `run` 起容器跑命令（批⑮ 改写；出处：批⑩ 老考题「只 create 不启动」）。
+
+        批⑮ 的活容器用 `start` 起起来（exec 要容器在跑），但**不** `run`——
+        抽工作区不靠跑容器拿文件。
+        """
         stub = self._stub()
         runnermod.ensure_session_workspace(self._remote_question(), self._target())
         self.assertNotIn("run", stub.verbs())
-        self.assertNotIn("start", stub.verbs())
 
     def test_extracted_dir_becomes_session_workspace(self):
         """抽出的目录就是会话工作区（ranges/<id>/repo），内容是镜像里的 /testbed。"""
@@ -303,12 +333,18 @@ class WorkspaceExtractTest(ProbeBase):
         self.assertTrue(copies[0][-1].endswith(str(repo)))
         self.assertTrue(copies[0][-2].endswith(":/testbed"))
 
-    def test_container_is_removed_after_extract(self):
-        """抽完拆容器（不留活容器）。"""
+    def test_container_is_kept_alive_after_extract(self):
+        """抽完**不拆**（批⑮ 改写；出处：批⑩ 老考题「抽完拆容器」）。
+
+        批⑮ 的会话活容器：抽工作区那个容器留作本会话的活测试环境——
+        拆它的事归会话收尾（`teardown_session_container`）。
+        """
         stub = self._stub()
-        runnermod.ensure_session_workspace(self._remote_question(), self._target())
-        self.assertEqual(stub.docker_calls[-1][1], "rm")
-        self.assertIn("--force", stub.docker_calls[-1])
+        out = runnermod.ensure_session_workspace(self._remote_question(),
+                                                 self._target())
+        verbs = stub.verbs()
+        self.assertNotIn("rm", verbs[verbs.index("create"):])
+        self.assertTrue(out.get("live_container"))
 
     def test_no_git_clone_is_attempted(self):
         """不走 git clone（零外网依赖）——抽工作区不碰任何远端地址。"""
@@ -430,7 +466,7 @@ class ReentrantTest(ProbeBase):
         out = runnermod.ensure_session_workspace(self._remote_question(), target)
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["status"], "extracted")
-        self.assertEqual(stub.verbs(), ["create", "cp", "rm"])
+        self.assertEqual(stub.verbs(), ["rm", "create", "cp", "start"])
         self.assertFalse((repo / "stale.txt").exists())   # 旧的半成品被重抽覆盖
 
 
@@ -488,14 +524,18 @@ class EnvMissingTest(ProbeBase):
         self.assertEqual(out["workspace"]["status"], "extracted")
 
     def test_remote_docker_run_is_reentrant(self):
-        """同一卷重跑：工作区已在 → 零 docker 调用（不重复抽 GB 级镜像）。"""
+        """同一卷重跑：工作区已在 → **不重复抽**（零 cp；批⑮ 改写）。
+
+        出处：批⑩ 老考题是「零 docker 调用」——那会儿抽完就拆、没有活容器；
+        批⑮ 有了会话活容器（每局要一个），所以重跑仍会起容器，但**不重复抽
+        GB 级镜像**（工作区抽不抽，看 `workspace.status`）。
+        """
         stub = self._stub()
         runnermod.run_real(self.bank, self.remote_qid, provider=ABSENT_PROVIDER)
-        first = len(stub.docker_calls)
-        self.assertGreater(first, 0)
+        self.assertTrue(stub.docker_calls)
         stub.calls.clear()
         out = runnermod.run_real(self.bank, self.remote_qid, provider=ABSENT_PROVIDER)
-        self.assertEqual(stub.docker_calls, [])
+        self.assertEqual([c for c in stub.docker_calls if c[1] == "cp"], [])
         self.assertEqual(out["workspace"]["status"], "skipped")
 
     def test_failed_extract_reports_env_missing(self):
@@ -701,8 +741,238 @@ def io_buffer():
     return io.StringIO()
 
 
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 批⑮（2026-11-19 烟考逐局验实锤）：run_tests 进容器——把工人的眼睛还回去
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根：remote-docker 形的依赖全在容器里，而 run_tests 设备在本地工作区用本地
+# Python 跑——工人拿到的全是环境噪声（No module named numpy／toml／
+# _pytest._py／file or directory not found），全程盲飞。
+#
+# 这一组考题钉四件事：① 会话活容器（开局建、会话收尾拆）；② run_tests 走
+# `docker exec <活容器> bash -lc "cd /testbed && <跑测命令>"`；③ 返回口径照旧；
+# ④ 安全带（容器内超时／容器死＝如实败，不静默重建）。
+
+#: 假 docker 的容器内 pytest 回读（绿）。
+EXEC_GREEN = "pkg/tests/test_a.py::test_one PASSED\n1 passed in 0.03s\n"
+
+#: 假 docker 的容器内 pytest 回读（红：带断言失败段）。
+EXEC_RED = ("FAILED pkg/tests/test_a.py::test_one - AssertionError: add 不对\n"
+            "E       assert 3 == 4\n1 failed in 0.04s\n")
+
+
+class LiveContainerTest(ProbeBase):
+    """批⑮ ①：会话活容器（remote-docker 形开局建、会话收尾拆）。"""
+
+    def test_container_stays_alive_after_extract(self):
+        """抽完**不拆**（改写自批⑩ 的「判后即拆」老考题，出处见上）。"""
+        stub = self._stub()
+        out = runnermod.ensure_session_workspace(self._remote_question(),
+                                                 self._target())
+        self.assertTrue(out["ok"], out)
+        verbs = stub.verbs()
+        self.assertNotIn("rm", verbs[verbs.index("create"):])
+        self.assertTrue(out.get("live_container"))
+
+    def test_live_container_is_started(self):
+        """活容器起起来（docker exec 要容器在跑）。"""
+        stub = self._stub()
+        runnermod.ensure_session_workspace(self._remote_question(), self._target())
+        self.assertIn("start", stub.verbs())
+
+    def test_session_container_name_is_deterministic_and_holds_session_id(self):
+        """容器名确定性含会话 id（照批⑨口径：sih-<面>-<题号>-<会话 id>）。"""
+        name = runnermod.session_container_name("probe/remote", "sabc123")
+        self.assertEqual(name, "sih-session-probe-remote-sabc123")
+        self.assertEqual(name, runnermod.session_container_name("probe/remote",
+                                                                "sabc123"))
+
+    def test_session_container_is_renamed_to_session_name(self):
+        """抽出来的容器改名成会话名（名字确定性含会话 id）。"""
+        stub = self._stub()
+        out = runnermod.ensure_session_workspace(self._remote_question(),
+                                                 self._target())
+        live = runnermod.ensure_session_container(self._remote_question(),
+                                                  self._target(), "sabc123",
+                                                  ref=str(out["live_container"]))
+        self.assertTrue(live["ok"], live)
+        renames = [c for c in stub.docker_calls if c[1] == "rename"]
+        self.assertTrue(renames)
+        self.assertEqual(renames[-1][-1], "sih-session-probe-remote-sabc123")
+        self.assertEqual(live["container"], "sih-session-probe-remote-sabc123")
+
+
+class ContainerRunTestsTest(ProbeBase):
+    """批⑮ ②：run_tests 走 docker exec（argv ＋ 返回口径 ＋ 安全带）。"""
+
+    def _workspace(self, stub) -> tuple[Path, str]:
+        """备好会话工作区（抽出 ＋ git 基线），返回 (工作区, 基线提交)。"""
+        target = self._target()
+        runnermod.ensure_session_workspace(self._remote_question(), target)
+        repo = target / "repo"
+        head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                              capture_output=True, text=True).stdout.strip()
+        return repo, head
+
+    def test_run_tests_goes_through_docker_exec(self):
+        """argv 断言：容器名 ／ cd /testbed ／ 跑测命令。"""
+        repo, head = self._workspace(self._stub())
+        stub = self._stub(exec_output=EXEC_GREEN)
+        res = runnermod.run_tests_in_container(
+            "sih-session-probe-remote-sabc123", repo, head,
+            question=self._remote_question(),
+            selector="pkg/tests/test_a.py::test_one")
+        execs = [c for c in stub.docker_calls if c[1] == "exec"]
+        self.assertTrue(execs)
+        argv = execs[-1]
+        self.assertEqual(argv[:5], ["docker", "exec",
+                                    "sih-session-probe-remote-sabc123",
+                                    "bash", "-lc"])
+        cmd = argv[5]
+        self.assertIn("cd /testbed", cmd)
+        self.assertIn("-m pytest", cmd)
+        self.assertIn("pkg/tests/test_a.py::test_one", cmd)
+
+    def test_result_shape_matches_device_contract(self):
+        """返回口径照旧：passed／returncode／summary／failure_excerpt／output_sha。"""
+        repo, head = self._workspace(self._stub())
+        stub = self._stub(exec_output=EXEC_RED, exec_returncode=1)
+        res = runnermod.run_tests_in_container(
+            "c1", repo, head, question=self._remote_question(),
+            selector="pkg/tests/test_a.py::test_one")
+        self.assertFalse(res["passed"])
+        self.assertEqual(res["returncode"], 1)
+        self.assertTrue(res["summary"])
+        self.assertIn("assert 3 == 4", res["failure_excerpt"])
+        self.assertIn("output_sha", res)
+
+    def test_green_run_reports_passed(self):
+        """容器内跑绿＝passed（结果终于是真的了）。"""
+        repo, head = self._workspace(self._stub())
+        stub = self._stub(exec_output=EXEC_GREEN, exec_returncode=0)
+        res = runnermod.run_tests_in_container(
+            "c1", repo, head, question=self._remote_question(),
+            selector="pkg/tests/test_a.py::test_one")
+        self.assertTrue(res["passed"])
+        self.assertEqual(res["returncode"], 0)
+        self.assertNotIn("failure_excerpt", res)
+
+    def test_container_timeout_is_honest_failure(self):
+        """安全带①：容器内超时＝该次如���败（summary 注明「容器内超时」）。"""
+        repo, head = self._workspace(self._stub())
+        stub = self._stub(exec_timeout=True)
+        res = runnermod.run_tests_in_container(
+            "c1", repo, head, question=self._remote_question(),
+            selector="pkg/tests/test_a.py::test_one")
+        self.assertFalse(res["passed"])
+        self.assertEqual(res["returncode"], -1)
+        self.assertIn("容器内超时", " ".join(res["summary"]))
+
+    def test_dead_container_is_reported_without_rebuild(self):
+        """安全带②：活容器死了＝如实报错，**不静默重建**（重建是开局的事）。"""
+        repo, head = self._workspace(self._stub())
+        stub = self._stub(container_gone=True)
+        res = runnermod.run_tests_in_container(
+            "c1", repo, head, question=self._remote_question(),
+            selector="pkg/tests/test_a.py::test_one")
+        self.assertFalse(res["passed"])
+        self.assertNotEqual(res["returncode"], 0)
+        self.assertNotIn("create", stub.verbs())        # 没重建
+        self.assertIn("No such container", " ".join(res["summary"]))
+
+    def test_worker_changes_are_synced_into_container(self):
+        """容器要看到「工人折腾过的态」：工作区改了哪，容器里就同步哪。"""
+        repo, head = self._workspace(self._stub())
+        (repo / "pkg" / "mod.py").write_text("def add(a, b):\n    return a + b\n",
+                                             encoding="utf-8")
+        stub = self._stub(exec_output=EXEC_GREEN)
+        runnermod.run_tests_in_container("c1", repo, head,
+                                        question=self._remote_question(),
+                                        selector="pkg/tests/test_a.py::test_one")
+        copies = [c for c in stub.docker_calls if c[1] == "cp"
+                  and any(str(part).endswith("pkg/mod.py") for part in c)]
+        self.assertTrue(copies)
+
+
+class DeviceOverrideTest(ProbeBase):
+    """批⑮ ③：会话期间 run_tests 设备换成容器形，退出即还原。"""
+
+    def test_device_is_swapped_during_session_and_restored_after(self):
+        """设备换绑（会话期间）→ 退出还原（runtime 面零改动）。"""
+        from sihruntime import devices as devicesmod
+        before = devicesmod.IMPL["run_tests"]
+        with runnermod.container_run_tests_device("c1", "base",
+                                                   self._remote_question()):
+            self.assertIsNot(devicesmod.IMPL["run_tests"], before)
+        self.assertIs(devicesmod.IMPL["run_tests"], before)
+
+    def test_device_override_runs_in_container(self):
+        """换绑后的 run_tests 真的走容器（argv 断言）。"""
+        from sihruntime import devices as devicesmod
+        stub = self._stub(exec_output=EXEC_GREEN)
+        with runnermod.container_run_tests_device("c1", "base",
+                                                   self._remote_question()):
+            devicesmod.IMPL["run_tests"](self._target(), selector="x::y")
+        execs = [c for c in stub.docker_calls if c[1] == "exec"]
+        self.assertTrue(execs)
+        self.assertEqual(execs[-1][2], "c1")
+
+
+class SessionTeardownTest(ProbeBase):
+    """批⑮ ④：会话终局拆活容器（正常收尾 ＋ 异常收尾两条）。"""
+
+    def _rms(self, stub) -> list[list[str]]:
+        return [c for c in stub.docker_calls if c[1] == "rm"]
+
+    def test_container_removed_on_normal_end(self):
+        """正常收尾：会话终局拆活容器（`docker rm --force`）。"""
+        stub = self._stub()
+        out = runnermod.run_real(self.bank, self.remote_qid,
+                                 provider=ABSENT_PROVIDER)
+        rms = self._rms(stub)
+        self.assertTrue(rms)
+        self.assertIn("--force", rms[-1])
+        self.assertTrue(out["session_container_teardown"]["removed"])
+
+    def test_opening_container_is_removed_when_session_never_starts(self):
+        """模型缺席（会话没开成）→ 开场那个容器也拆（不留野容器）。"""
+        stub = self._stub()
+        runnermod.run_real(self.bank, self.remote_qid, provider=ABSENT_PROVIDER)
+        rms = self._rms(stub)
+        self.assertTrue(rms)
+        self.assertTrue(rms[-1][-1].startswith("sih-session-probe-remote-"))
+        self.assertIn("--force", rms[-1])
+
+    def test_container_removed_on_crash_end(self):
+        """异常收尾：会话崩了也拆活容器（不留野容器）。"""
+        stub = self._stub()
+        with mock.patch.object(runnermod.Engine, "create",
+                               side_effect=RuntimeError("boom")):
+            out = runnermod.run_real(self.bank, self.remote_qid,
+                                     provider=ABSENT_PROVIDER)
+        self.assertEqual(out["status"], "rejected")
+        rms = self._rms(stub)
+        self.assertTrue(rms)
+        self.assertIn("--force", rms[-1])
+
+    def test_local_venv_never_creates_or_removes_container(self):
+        """回归：local-venv 形一次 docker 都不碰（连拆都没有）。"""
+        stub = self._stub()
+        repo = runnermod.range_dir(self.local_qid) / "repo"
+        (repo / "pkg").mkdir(parents=True, exist_ok=True)
+        (repo / "pkg" / "mod.py").write_text("x = 1\n", encoding="utf-8")
+        out = runnermod.run_real(self.bank, self.local_qid,
+                                 provider=ABSENT_PROVIDER)
+        self.assertEqual(stub.docker_calls, [])
+        self.assertNotIn("session_container", out)
+        self.assertNotIn("session_container_teardown", out)
+
+
 if __name__ == "__main__":
     unittest.main()
+
 
 
 
