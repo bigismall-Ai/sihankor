@@ -152,7 +152,16 @@ KNOWN_STRUCTURE_ITEMS = {
 
 
 def _gold_present(question) -> str:
-    """金标件在盘（只验在场，绝不读内容——金标防泄漏）。"""
+    """金标件在盘（只验在场，绝不读内容——金标防泄漏）。
+
+    批⑪（2026-11-19）：swebench-verified 形考卷的金标是**内嵌全文**
+    （[material].gold_patch 非空文本——真基准转换器逐字进卷），不是盘上路径。
+    在场判据按形制感知：卷面带非空 gold_patch 全文即 ok（只验非空，不读内容）；
+    否则照旧查盘上路径件。
+    """
+    mat = getattr(question, "material", None) or {}
+    if str(mat.get("gold_patch") or "").strip():
+        return "ok"
     from . import runner as runnermod          # 惰性 import：runner 顶层接线本件，避免环
     paths = runnermod.gold_files(question)
     if not paths:

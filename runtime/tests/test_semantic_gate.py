@@ -859,3 +859,27 @@ class CalibrationSwitchWiring(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class GoldEmbeddedTextPresent(GateBase):
+    """批⑪（2026-11-19）：swebench-verified 形考卷金标＝[material].gold_patch
+    内嵌全文（转换器逐字进卷）——在场判据按形制感知：非空全文即 ok；
+    空白全文仍 hold（不猜）。真卷实证：astropy-12907 曾被路径判据误杀。"""
+
+    def _face_gold(self, gold_patch):
+        q = self.bank.question("probe/cmd-remote")
+        q = dataclasses.replace(q, judge={"gate": "nodes_pass", "fail_to_pass": ["t::a"]},
+                                material={"gold_patch": gold_patch})
+        return self.semgate.evaluate(q, policy=self._law(), bridges=FakeBridges())
+
+    def test_embedded_gold_ok(self):
+        """非空金标全文 → gold_present=ok（形制感知——真基准卷形）。"""
+        row = self._face_gold("diff --git a/x b/x\n+ok\n")
+        self.assertEqual(row["structure"]["items"]["gold_present"], "ok", row)
+
+    def test_blank_gold_still_holds(self):
+        """空白金标 → 仍 hold（不猜——非空才算在场）。"""
+        row = self._face_gold("   ")
+        self.assertEqual(row["action"], "hold", row)
+        self.assertIn("gold_present", row["structure"]["missing"], row)
