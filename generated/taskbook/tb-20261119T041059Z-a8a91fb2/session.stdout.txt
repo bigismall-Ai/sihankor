@@ -1,0 +1,24 @@
+## 交付完成（分支 `law/model-coverage`，三笔提交，未 push／未 sign）
+
+**立法与执法面**
+- 法源件 `core/law/model-coverage.toml`：三态闭集 `["modeled","provisional"]`＋**未登记即红**（第三态用「缺席」表达，闭集外值拒载）；`[[unit]]` 每机关一行，`modeled` 必填 `fact_id`（锚只认执法登记册在册法条，挂假锚拒载），`provisional` 必填 `reason`＋`since`；头注立法句照裁定原意写入。扫描面闭集住 `[scan]` 段（新增机关源须先扩本门配置）。
+- 执法面 `py/model_coverage.py`：扫描面现算不手抄＝cli-registry 全部注册工具＋政策件判据段名＋登记册 `enforcers` 已声明引擎；绿＝过，黄＝**过但报**（待补法清单：机关名＋理由＋挂牌天数），红＝拦（点「未经允许的代码写入：〈机关〉」，退出码 1）；黄不进红名单。
+- 接线：`py/gates.py` 第廿五道门「模型覆盖」＋`core/law/cli-registry.toml` 新行（双向对齐不红）；AGENTS 重渲补笔（门 24→25／CLI 42→43）；台账行随跑落盘。
+
+**存量盘点读数（机械输出）**：`绿 85／黄 119／红 0`，扫描面 202 件、登记册 204 行；绿件锚状态=enforced 55／broken 30（如实记，不拔高）；**存量补黄 119 件**，含 `memory-retention`（V×exp(-age/τ)／BM25×时效注入／K=200 淘汰）与 `accept-retry`（AGT-21~24 候立）——两者在册无 fact_id，**不造锚**。
+
+**验收实跑**：八型考题＋门内负例自证 **9/9 全绿**（未登记红／缺 reason 拒载／黄＋挂牌天数／假锚拒载／真锚绿／闭集越值拒载／扫描面现算点名假工具／黄不进红名单）。`python3 py/gates.py` **两趟红名单一致 18/25 绿**，失败集 `自检／裁定／核签／提交门／自报／聊天口／执法登记`（基线既有红），**新门两趟皆 PASS**，第二趟不劣于基线。
+
+**如实未完成（不编造）**
+1. **FB 首例 register 未走**：`feedback register` 三针要求法条锚 fact_id，而 memory 族正因「无在册法条」才挂黄——未造锚硬凑；黄牌候补队列暂由本件 provisional 行自持。
+2. 全墙 `runtime/tests` 本轮墙跑未收尾（环境缺仓外模型件，日志见 `model-assets` 拒载点名）。
+3. 「自报」红因 AGENTS 重渲前陈旧，重渲已提交，交付后需再跑一趟确认转绿。
+4. 扫描面真实盲区：runtime 新引擎若不进登记册 `enforcers` 面则照不到（闭集取舍，已在 `[scan]` 段注明）。
+
+**提交**：`e58fdb1` feat → `fbda70c` docs 补笔 → `fd35d07`报告补笔。
+
+Files:
+- model-coverage.toml（法源件：三态通行证册） · /Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/core/law/model-coverage.toml
+- model_coverage.py（第廿五道门执法面） · /Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/py/model_coverage.py
+- test_model_coverage.py（八型考题） · /Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/runtime/tests/test_model_coverage.py
+- exp-model-coverage-REPORT.md（施工报告八节） · /Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/experiments/exp-model-coverage-REPORT.md

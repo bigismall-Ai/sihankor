@@ -1,0 +1,46 @@
+接门批做完了。全墙 1788 例 / 6 红（逐条对照批前基线：全是既有红，本批新增红当场修掉），门禁五趟 21/27 绿、红名单与批前同集。
+
+## 交付结论
+
+**74 项断链族三分清偿：挂锚 32 ＋ 新钉 2 ＋ 留红 40 ＝ 74**（逐项点名在报告 ②）
+
+| 面 | 批前 | 批后 |
+|---|---|---|
+| 有效承载 enforced | 80 | **114**（＋34） |
+| 断链 broken | **74** | **40**（−34） |
+| 红清单 | **105** | **71**（−34） |
+| 接门批桶 | 55 | 21（接门 34 ＋ 留红 21） |
+
+**接线靠两道新门承载**（判据住新件 `core/law/gate-wiring.toml`，代码只求值）：
+- 第 26 道「真机运行时」（`py/runtime_tests.py`）：照覆盖面册钉面把 runtime 侧考题逐件真跑 —— 门跑的时候就在跑那些法条的执法点（runtime 侧执法点原不在任何门表内，这是 32 条挂锚的根）。
+- 第 27 道「接门」（`py/gate_wiring.py`）：覆盖面机核三关 —— ①法 ID 真身在该门钉面件里 ②执法点落在该门执法面内 ③留红码纪律（接不上的必带闭集留红码，不消失不硬绿）＋负例四型自证。
+
+## 门跑实证（含反向摘锚）
+
+正向五条（门读数直接带法 ID，`23 件钉面：23/23 绿`）：`test_lease.py ← 见证 LSE-01..06`、`test_memory_law.py ← 见证 MEM-01..05`、`test_ctx_batch66_blobinfra.py ← 见证 BLOB-01..04`、`test_workorder.py ← 见证 AGT-17`、`py/context_assembler.py`（CTX-23/24 走既有装配门）。
+
+反向两型：**摘登记册锚** → 接门门红「AGT-01 …无机核钉」＋执法登记门红「AGT-01 enforced 缺 tests」；**摘钉面锚**（把钉面件里的法 ID 改掉）→ 接门门红「AGT-01 法 ID 不在钉面件 …里」。复原后两门复绿，两份件 `cmp` 逐字节同。
+
+考题（新件 `runtime/tests/test_gate_wiring.py` 7 例 ＋ `test_gate_wiring_laws.py` 3 例）先红后绿：登记册回退到批前 → `FAILED (failures=5)`；复原 → 7/7 OK。预注册的 ①③ 双双兑现。
+
+## 偏差与诚实态（如实记）
+
+1. **任务书「74 项」vs 实读 55**：74 是断链总数（55 接门批 ＋ 19 其他候办批）；按「以 scan 现势为准」执行，并对另外 19 项也做了三点名归属（全留红、deadline 不动），使 74 三分守恒成立。
+2. **master 未并入**（合并口被并行在途挡），在当前 worktree 同分支续作，未新起分支、未碰 master、未 push。
+3. 两道新门在模型册无自己的法条 → 按四态闸挂**黄牌**（先码后法），连带把 `test_memory_law.py` 的「黄牌绝对读数 67」夹具改成「基线 67 ＋ 本批新登记件数」并点名锁死（不是改期望值换绿）。
+4. 钉面是点名的 23 件而非全量 1778（全量含批前既有红，入门即劣化）；全墙读数另行如实记。
+5. **本批新增红 1 处已当场修**：变异政策件面册缺两道新门（＋模型覆盖批遗留的「模型覆盖」面）→ 补三行面册（kind=builtin，证据指针逐字在盘），全墙红由 8 降到 6。
+6. 剩余 6 处红逐条对照 `git archive 7c32c94~1` 的批前树实跑，**全是既有红**（门数断言漂移 3＋1、裁定基线红 1、席位环境钉 1）。
+
+## 遗留（留红 40 项去向）
+
+`gate-red` 11（聊天口门本环境红 → 等 LLM 端点/tower_onnx 在位）｜`no-check-face` 9（补门表考题面）｜`no-enforcer` 18（补执法点，仍归原候办批）｜`weak-enforcer` 1（CTX-22 送达核验面）｜`needs-ruling` 1（INT-07 候裁）。另有两道新门的数学模型待补（已进「待补法清单」）。
+
+## 交付物
+
+- 报告：[experiments/exp-gate-wiring-REPORT.md](/Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/experiments/exp-gate-wiring-REPORT.md)（①–⑧ 全格式，74 项全点名表在 ②）
+- 判据面：[core/law/gate-wiring.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/core/law/gate-wiring.toml)
+- 新门：[py/runtime_tests.py](/Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/py/runtime_tests.py)、[py/gate_wiring.py](/Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/py/gate_wiring.py)
+- 考题：[runtime/tests/test_gate_wiring.py](/Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/runtime/tests/test_gate_wiring.py)、[runtime/tests/test_gate_wiring_laws.py](/Users/moc/workspaces/SiAgent/sihankor-wt-model-coverage/runtime/tests/test_gate_wiring_laws.py)
+
+提交 6 笔（`feat:` 1 ＋ `fix:` 1 ＋ `docs:` 4，末笔 33ffedb），台账随跑落盘（末行 commit=33ffedb、dirty=false），工作树只剩台账行未提交（与批前同形）。未 push、未 sign、未碰 master 与平行在途面（`py/engine.py` 在主检出的并行改动未碰）。

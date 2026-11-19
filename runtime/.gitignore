@@ -2,3 +2,10 @@
 .playground/
 __pycache__/
 *.pyc
+
+# 真基准批（2026-11-19）：转换器生成物不入 git——可由 convert.py 全量再生
+# （500 张卷/金标/对账材料/数据集本体；smoke 冒烟单等小件脚本面照常入 git）
+bench/questions/swebench-verified/
+bench/gold/swebench-verified/
+bench/materials/swebench-verified/
+bench/swebench_verified.parquet
