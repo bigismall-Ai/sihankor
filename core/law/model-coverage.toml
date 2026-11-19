@@ -1,4 +1,4 @@
-# 模型覆盖册（model-coverage）——代码机关的「法源通行证」三态闸；判据住本件，代码只求值。
+# 模型覆盖册（model-coverage）——代码机关的「法源通行证」四态闸（绿fact／绿ruling／黄／红）；判据住本件，代码只求值。
 # 立法句（用户裁定 2026-11-19 原意）：「不阻塞先码后法——法有时从工程实践中来；
 #   但没有数学模型驱动时要挂标记，报黄提醒 LLM 或人类补数学模型；
 #   没有通行证直接报红＝未经允许的代码写入。」
@@ -8,7 +8,10 @@
 # 扫描面现算不手抄（面本身闭集，声明在 [scan] 段——新增机关源须先扩本门配置）：
 #   ①cli-registry 全部注册工具 ②core/law 政策件的判据段名 ③登记册已声明的引擎机关。
 # 自报机关（site 字段）：机器扫描面照不到的存量——人先挂牌挂黄，现场缺位记缺席不冒充红。
-# 锚只认执法登记册在册法条（core/law/enforcement-registry.toml）——不造锚。
+# 锚只认执法登记册在册法条（core/law/enforcement-registry.toml）fact 锚，
+#   或 core/law/rulings/ 里的真裁定件 ruling 锚——不造锚、不造裁定。
+# 数模升级清单（[upgrade_queue] 机器维护段）：凡 anchor=ruling 的机关自动进队（挂队日期现算）；
+#   RUL 可当锚但最终要有承载的数学模型——升级义务机器持续盯着；补齐 fact 锚换锚即出队。
 
 
 [registry]
@@ -19,8 +22,10 @@ note = "三态通行证册：绿＝modeled（法条锚在册）／黄＝provisio
 [schema]
 coverages = ["modeled", "provisional"]
 kinds = ["tool", "policy", "engine"]
+anchors = ["fact", "ruling"]
 unregistered = "red"
 note = "第三态不在闭集——未登记即红由「缺席」表达（不在件里的机关＝红）；黄不进红名单，不劣化现有基线红。"
+anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登记册在册法条）／anchor=ruling（必填 ruling 件名，须真实存在于 core/law/rulings/ 且形制合格——末行「来源：」收尾）。锚类型越值拒载、锚靶不存在拒载、伪裁定拒载；一锚一型（不得同挂 fact_id 与 ruling）。"
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
@@ -33,1344 +38,1684 @@ note = "扫描面闭集：新增机关源须先扩本门配置（本段），否
 [[unit]]
 name = "bench"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈bench〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "bench-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "bench-report"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈bench-report〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "bench-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "certificates"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈certificates〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "axiom-upgrade"
 since = "2026-11-19"
 
 [[unit]]
 name = "chat-entry"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ANC-02"
 
 [[unit]]
 name = "chat-fill-runner"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈chat-fill-runner〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "model-assets-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "chat-judge-runner"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈chat-judge-runner〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "model-assets-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "chat-tower-runner"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈chat-tower-runner〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "model-assets-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "chat-web"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈chat-web〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "chat-entry-mvp1"
 since = "2026-11-19"
 
 [[unit]]
 name = "context-assembler"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-01"
 
 [[unit]]
 name = "coverage"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AUD-02"
 
 [[unit]]
 name = "crosscheck"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈crosscheck〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "rust-core-v0"
 since = "2026-11-19"
 
 [[unit]]
 name = "enforcement-registry"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈enforcement-registry〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "enforcement-registry-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "feedback"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈feedback〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "feedback-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "gates"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈gates〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "cli-registry"
 since = "2026-11-19"
 
 [[unit]]
 name = "guard"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈guard〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "guard-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "guide"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈guide〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "cli-registry"
 since = "2026-11-19"
 
 [[unit]]
 name = "header-claims"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈header-claims〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "header-claims"
 since = "2026-11-19"
 
 [[unit]]
 name = "hookgate"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-14"
 
 [[unit]]
 name = "intake"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈intake〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "intent-entry"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-chain"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-01"
 
 [[unit]]
 name = "kernel-check"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈kernel-check〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "rust-core-v1"
 since = "2026-11-19"
 
 [[unit]]
 name = "kernel-vectors"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈kernel-vectors〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "rust-core-v1"
 since = "2026-11-19"
 
 [[unit]]
 name = "lean-sketch"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈lean-sketch〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "lean-auto"
 since = "2026-11-19"
 
 [[unit]]
 name = "lease"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-01"
 
 [[unit]]
 name = "model-coverage"
 kind = "tool"
 coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈model-coverage〉在执法登记册无在册法条锚（无对应 fact_id）"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：工具〈model-coverage〉在执法登记册无在册法条锚（无对应 fact_id）"
 
 [[unit]]
 name = "models"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈models〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "model-assets-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "pcm"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈pcm〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "iron-bird-env"
 since = "2026-11-19"
 
 [[unit]]
 name = "plate-map"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "NPL-11"
 
 [[unit]]
 name = "probe"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈probe〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "probe-layers"
 since = "2026-11-19"
 
 [[unit]]
 name = "prop-tests"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈prop-tests〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "axiom-upgrade"
 since = "2026-11-19"
 
 [[unit]]
 name = "redblue"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈redblue〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "redblue-tool-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "rt-check"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "RT-02"
 
 [[unit]]
 name = "ruling"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈ruling〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "ruling-normalizer"
 since = "2026-11-19"
 
 [[unit]]
 name = "runtime"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈runtime〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "agent-runtime-enrolled"
 since = "2026-11-19"
 
 [[unit]]
 name = "scaffold"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈scaffold〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "scaffold-device"
 since = "2026-11-19"
 
 [[unit]]
 name = "seats"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈seats〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "model-seats-law"
 since = "2026-11-19"
 
 [[unit]]
 name = "severity"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈severity〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "severe-testing"
 since = "2026-11-19"
 
 [[unit]]
 name = "signoff"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈signoff〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-d0"
 since = "2026-11-19"
 
 [[unit]]
 name = "sih"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈sih〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "cli-registry"
 since = "2026-11-19"
 
 [[unit]]
 name = "symbols"
 kind = "tool"
 coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈symbols〉在执法登记册无在册法条锚（无对应 fact_id）"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：工具〈symbols〉在执法登记册无在册法条锚（无对应 fact_id）"
 
 [[unit]]
 name = "taskbook"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
 name = "terms"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈terms〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "structure-and-rt"
 since = "2026-11-19"
 
 [[unit]]
 name = "tide-poc"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AUD-01"
 
 [[unit]]
 name = "transcriber"
 kind = "tool"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "NPL-01"
 
 [[unit]]
 name = "view"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈view〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "view-template"
 since = "2026-11-19"
 
 [[unit]]
 name = "witness"
 kind = "tool"
-coverage = "provisional"
-reason = "先码后法候补数学模型：工具〈witness〉在执法登记册无在册法条锚（无对应 fact_id）"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "witness-eval"
 since = "2026-11-19"
 
 [[unit]]
 name = "budget-policy/scene"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈budget-policy〉判据段〈scene〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-06"
 since = "2026-11-19"
 
 [[unit]]
 name = "chat-memory/chat-models"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈chat-memory〉判据段〈chat-models〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈chat-memory〉判据段〈chat-models〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "chat-memory/params"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈chat-memory〉判据段〈params〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-08"
 since = "2026-11-19"
 
 [[unit]]
 name = "eye-policy/c7"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈c7〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈c7〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "eye-policy/llm"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈llm〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈llm〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "eye-policy/policy"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/discipline"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈discipline〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈discipline〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/events"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈events〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈events〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/human_sign"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈human_sign〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈human_sign〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/list"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈list〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈list〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/needles"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈needles〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈needles〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/queue"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈queue〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈queue〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/recheck"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈recheck〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈recheck〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/sddg"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈sddg〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈sddg〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "guard-policy/batch"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈guard-policy〉判据段〈batch〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈guard-policy〉判据段〈batch〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "guard-policy/event"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈guard-policy〉判据段〈event〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈guard-policy〉判据段〈event〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "intent-chain-params/arithmetic"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈arithmetic〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈arithmetic〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "intent-chain-params/chain"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈chain〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈chain〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "intent-chain-params/decision"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈decision〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈decision〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "intent-chain-params/emit"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈emit〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-10"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-chain-params/hypothesis"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈hypothesis〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-23"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-chain-params/kernel_t"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈kernel_t〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-09"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-chain-params/kernel_u"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈kernel_u〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-12"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-chain-params/prior"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈prior〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-13"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-chain-params/projection"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-chain-params〉判据段〈projection〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "INT-01"
 since = "2026-11-19"
 
 [[unit]]
 name = "intent-pipeline-law/policy"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈intent-pipeline-law〉判据段〈policy〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈intent-pipeline-law〉判据段〈policy〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "lease-policy/events"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈events〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈events〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "lease-policy/ledger"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈ledger〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-02"
 since = "2026-11-19"
 
 [[unit]]
 name = "lease-policy/params"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈params〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-06"
 since = "2026-11-19"
 
 [[unit]]
 name = "lease-policy/states"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈states〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-01"
 since = "2026-11-19"
 
 [[unit]]
 name = "lease-policy/sweep"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈sweep〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-04"
 since = "2026-11-19"
 
 [[unit]]
 name = "lease-policy/wiring"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈lease-policy〉判据段〈wiring〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-05"
 since = "2026-11-19"
 
 [[unit]]
 name = "merge-review-policy/commit_msg"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈commit_msg〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈commit_msg〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "merge-review-policy/escalate_triggers"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈escalate_triggers〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈escalate_triggers〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "merge-review-policy/exit"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈exit〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈exit〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "merge-review-policy/material"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈material〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈material〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "merge-review-policy/reviewer"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈reviewer〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈reviewer〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "merge-review-policy/shadow_ledger"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈shadow_ledger〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈merge-review-policy〉判据段〈shadow_ledger〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "model-assets/faces"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈model-assets〉判据段〈faces〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈model-assets〉判据段〈faces〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "mutation-policy/format"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈mutation-policy〉判据段〈format〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈mutation-policy〉判据段〈format〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "plate-policy/plate"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈plate-policy〉判据段〈plate〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈plate-policy〉判据段〈plate〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/absence"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈absence〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈absence〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/backend"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈backend〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈backend〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/diff"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈diff〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈diff〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/independence"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈independence〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈independence〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/ledger"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈ledger〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈ledger〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/outputs"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈outputs〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈outputs〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/prompt"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈prompt〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈prompt〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/task_template"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈task_template〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈task_template〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "roundtable-policy/fallback"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈fallback〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈fallback〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "roundtable-policy/gate_lines"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈gate_lines〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈gate_lines〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "roundtable-policy/modes"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈modes〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-16"
 since = "2026-11-19"
 
 [[unit]]
 name = "roundtable-policy/roundtable"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈roundtable〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈roundtable〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "roundtable-policy/seat_discovery"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈seat_discovery〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判据段〈seat_discovery〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "seat-policy/clone"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈clone〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈clone〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "seat-policy/dispatch"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈dispatch〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈dispatch〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "seat-policy/probe"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈probe〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈probe〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "seat-policy/resolution"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈resolution〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈resolution〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "seat-policy/segment"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈segment〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈segment〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/action"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈action〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈action〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/bridge"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈bridge〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈bridge〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/chat"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈chat〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈chat〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/gate"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈gate〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈gate〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/ledger"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈ledger〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈ledger〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/semantic"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈semantic〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈semantic〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "semantic-gate/structure"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈structure〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈structure〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "severe-testing/policy"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈severe-testing〉判据段〈policy〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈severe-testing〉判据段〈policy〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "severe-testing/state_rules"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈severe-testing〉判据段〈state_rules〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈severe-testing〉判据段〈state_rules〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "signoff-policy/change_kinds"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈change_kinds〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈change_kinds〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "signoff-policy/neighbors"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈neighbors〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈neighbors〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "signoff-policy/packet"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈packet〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈packet〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "signoff-policy/policy"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "signoff-policy/signals"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈signals〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈signals〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "taskbook-policy/close"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈close〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈close〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "taskbook-policy/collect"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈collect〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-05"
 since = "2026-11-19"
 
 [[unit]]
 name = "taskbook-policy/dispatch"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈dispatch〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈dispatch〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "taskbook-policy/runs"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈runs〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈runs〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "taskbook-policy/skeleton"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈skeleton〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈skeleton〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "taskbook-policy/types"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈types〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈types〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "workorder-policy/events"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈workorder-policy〉判据段〈events〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-18"
 since = "2026-11-19"
 
 [[unit]]
 name = "workorder-policy/policy"
 kind = "policy"
 coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈workorder-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
 since = "2026-11-19"
+reason = "先码后法候补数学模型：政策件〈workorder-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "workorder-policy/workorder"
 kind = "policy"
-coverage = "provisional"
-reason = "先码后法候补数学模型：政策件〈workorder-policy〉判据段〈workorder〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-17"
 since = "2026-11-19"
 
 [[unit]]
 name = "accept-retry"
 kind = "engine"
 coverage = "provisional"
+since = "2026-11-19"
 site = "runtime/sihruntime/engine.py"
 reason = "先码后法候补数学模型：accept_retry 机关（AGT-21~24 候立）尚无模型册法条——在册执法登记册无对应 fact_id"
-since = "2026-11-19"
 
 [[unit]]
 name = "memory-retention"
 kind = "engine"
 coverage = "provisional"
+since = "2026-11-19"
 site = "runtime/sihruntime/domainpacks.py"
 reason = "先码后法候补数学模型：记忆机关族（留存公式 V×exp(-age/τ)／BM25×时效注入／K=200 淘汰）尚无模型册法条——在册执法登记册无对应 fact_id"
-since = "2026-11-19"
 
 [[unit]]
 name = "py/chat_entry.py:ChatEngine"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ANC-04"
 
 [[unit]]
 name = "py/chat_entry.py:GateKeeper"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-08"
 
 [[unit]]
 name = "py/chat_entry.py:TowerJudger"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-19"
 
 [[unit]]
 name = "py/chat_entry.py:build_plan"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ANC-02"
 
 [[unit]]
 name = "py/chat_proposer.py:LlmProposer"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ANC-01"
 
 [[unit]]
 name = "py/chat_worker.py:Runner"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ANC-05"
 
 [[unit]]
 name = "py/context_assembler.py:_admissible"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-16"
 
 [[unit]]
 name = "py/context_assembler.py:_check_dropped_whys"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-23"
 
 [[unit]]
 name = "py/context_assembler.py:_load_cold_face"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-24"
 
 [[unit]]
 name = "py/context_assembler.py:_load_dropped_why"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-23"
 
 [[unit]]
 name = "py/context_assembler.py:assemble"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-01"
 
 [[unit]]
 name = "py/context_assembler.py:check_handoff"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-07"
 
 [[unit]]
 name = "py/context_assembler.py:stale"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-12"
 
 [[unit]]
 name = "py/coverage.py:device_orphan_findings"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AUD-02"
 
 [[unit]]
 name = "py/coverage.py:load_claims"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AUD-05"
 
 [[unit]]
 name = "py/hookgate.py:main"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-14"
 
 [[unit]]
 name = "py/hooks/pre-commit"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-14"
 
 [[unit]]
 name = "py/intent_chain.py:jump"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-12"
 
 [[unit]]
 name = "py/intent_chain.py:normalizer"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-10"
 
 [[unit]]
 name = "py/intent_chain.py:pack_ctx"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-01"
 
 [[unit]]
 name = "py/intent_chain.py:predict"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-09"
 
 [[unit]]
 name = "py/intent_chain.py:run_task"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-13"
 
 [[unit]]
 name = "py/intent_chain.py:update"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-11"
 
 [[unit]]
 name = "py/intent_events.py:_validated_params"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-21"
 
 [[unit]]
 name = "py/intent_events.py:backtrack_hypothesis"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-25"
 
 [[unit]]
 name = "py/intent_events.py:confirm_hypothesis"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-24"
 
 [[unit]]
 name = "py/intent_events.py:open_hypothesis"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-23"
 
 [[unit]]
 name = "py/intent_events.py:replay_hypotheses"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-26"
 
 [[unit]]
 name = "py/ironbird/devices.py:attest_registry"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "NPL-01"
 
 [[unit]]
 name = "py/ironbird/evidence.py:verify"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "EVI-01"
 
 [[unit]]
 name = "py/ironbird/gateway.py:assert_uncertainty_law"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ONT-24"
 
 [[unit]]
 name = "py/ironbird/gateway.py:chain_verify"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "EVI-03"
 
 [[unit]]
 name = "py/ironbird/gateway.py:check_wiring"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ONT-01"
 
 [[unit]]
 name = "py/ironbird/gateway.py:evaluate_accepts"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "EVI-04"
 
 [[unit]]
 name = "py/ironbird/gateway.py:exec_component"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "EVI-02"
 
 [[unit]]
 name = "py/ironbird/gateway.py:load_plans"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "ONT-10"
 
 [[unit]]
 name = "py/lease.py:check_deposit"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-06"
 
 [[unit]]
 name = "py/lease.py:check_exclusive"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-01"
 
 [[unit]]
 name = "py/lease.py:derive"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-03"
 
 [[unit]]
 name = "py/lease.py:returned"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
 name = "py/lease.py:seal"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-01"
 
 [[unit]]
 name = "py/lease.py:sweep"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-04"
 
 [[unit]]
 name = "py/platec.py:row_problems"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "NPL-11"
 
 [[unit]]
 name = "py/rt_check.py:rt_check"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "RT-02"
 
 [[unit]]
 name = "py/taskbook.py:collect"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
 name = "py/tide_poc.py:affect"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-10"
 
 [[unit]]
 name = "py/tide_poc.py:append_event"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AUD-10"
 
 [[unit]]
 name = "py/tide_poc.py:audit"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AUD-01"
 
 [[unit]]
 name = "py/tide_poc.py:full_recompute_all"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-12"
 
 [[unit]]
 name = "py/tide_poc.py:gloss_state"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-13"
 
 [[unit]]
 name = "py/tide_poc.py:ledger_hash"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "THM-03"
 
 [[unit]]
 name = "py/tide_poc.py:load_and_register"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-01"
 
 [[unit]]
 name = "py/tide_poc.py:rebuild_edges"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-02"
 
 [[unit]]
 name = "py/tide_poc.py:register"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "TID-08"
 
 [[unit]]
 name = "py/tide_poc.py:validate_records"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "GRA-04"
 
 [[unit]]
 name = "py/tide_poc.py:verify_chain"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "TID-07"
 
 [[unit]]
 name = "py/transcriber.py:check_plate"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "NPL-01"
 
 [[unit]]
 name = "py/transcriber.py:commit_draft"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "RT-11"
 
 [[unit]]
 name = "py/transcriber.py:reconcile_events"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "RT-12"
 
 [[unit]]
 name = "py/transcriber.py:sign_claim"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "RT-11"
 
 [[unit]]
 name = "py/transcriber.py:verify_events"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "RT-12"
 
 [[unit]]
 name = "runtime/sihruntime/artifacts.py:Artifacts"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "BLOB-05"
 
 [[unit]]
 name = "runtime/sihruntime/blobstore.py:BlobStore"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "BLOB-01"
 
 [[unit]]
 name = "runtime/sihruntime/blobstore.py:collect"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "BLOB-04"
 
 [[unit]]
 name = "runtime/sihruntime/context.py:covers_read"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-18"
 
 [[unit]]
 name = "runtime/sihruntime/context.py:payload_hash_of"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-17"
 
 [[unit]]
 name = "runtime/sihruntime/context.py:verify_session"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AGT-04"
 
 [[unit]]
 name = "runtime/sihruntime/devices.py:expand"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-22"
 
 [[unit]]
 name = "runtime/sihruntime/devices.py:read_file"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-21"
 
 [[unit]]
 name = "runtime/sihruntime/devices.py:task_done"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AGT-03"
 
 [[unit]]
 name = "runtime/sihruntime/engine.py:Engine"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AGT-07"
 
 [[unit]]
 name = "runtime/sihruntime/gateway.py:Gateway"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "AGT-14"
 
 [[unit]]
 name = "runtime/sihruntime/policy.py:_validate_capability"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "CTX-02"
 
 [[unit]]
 name = "runtime/sihruntime/workorder.py:validate_envelope"
 kind = "engine"
 coverage = "modeled"
+anchor = "fact"
 fact_id = "INT-21"
+
+# ===== 数模升级清单（机器维护段）· 起 =====
+# 机器维护段——校准器现算重写（py/model_coverage.py --calibrate），手改即漂移即红。
+# 入队＝anchor=ruling 的机关（RUL 可当锚，但最终要有承载的数学模型）；
+# 出队＝该机关补齐 fact 锚换锚（fact 补齐即出队，不手维护）。
+
+[[upgrade_queue]]
+name = "bench"
+ruling = "bench-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "bench-report"
+ruling = "bench-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "certificates"
+ruling = "axiom-upgrade"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "chat-fill-runner"
+ruling = "model-assets-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "chat-judge-runner"
+ruling = "model-assets-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "chat-tower-runner"
+ruling = "model-assets-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "chat-web"
+ruling = "chat-entry-mvp1"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "crosscheck"
+ruling = "rust-core-v0"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "enforcement-registry"
+ruling = "enforcement-registry-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "feedback"
+ruling = "feedback-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "gates"
+ruling = "cli-registry"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "guard"
+ruling = "guard-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "guide"
+ruling = "cli-registry"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "header-claims"
+ruling = "header-claims"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "intake"
+ruling = "intent-entry"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "kernel-check"
+ruling = "rust-core-v1"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "kernel-vectors"
+ruling = "rust-core-v1"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "lean-sketch"
+ruling = "lean-auto"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "models"
+ruling = "model-assets-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "pcm"
+ruling = "iron-bird-env"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "probe"
+ruling = "probe-layers"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "prop-tests"
+ruling = "axiom-upgrade"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "redblue"
+ruling = "redblue-tool-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "ruling"
+ruling = "ruling-normalizer"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "runtime"
+ruling = "agent-runtime-enrolled"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "scaffold"
+ruling = "scaffold-device"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "seats"
+ruling = "model-seats-law"
+since = "2026-11-19"
+status = "待签"
+
+[[upgrade_queue]]
+name = "severity"
+ruling = "severe-testing"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "signoff"
+ruling = "signoff-d0"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "sih"
+ruling = "cli-registry"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "terms"
+ruling = "structure-and-rt"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "view"
+ruling = "view-template"
+since = "2026-11-19"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "witness"
+ruling = "witness-eval"
+since = "2026-11-19"
+status = "已签发"
+
+# ===== 数模升级清单（机器维护段）· 止 =====

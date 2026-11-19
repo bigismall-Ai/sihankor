@@ -341,6 +341,6 @@ note = "震荡机制批（RUL feedback-law，待签）：码→法反哺通道�
 [[cli]]
 name = "model-coverage"
 path = "py/model_coverage.py"
-usage = "模型覆盖门（model-coverage）——代码机关的「法源通行证」三态闸。"
+usage = "模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。"
 in_gates = true
-note = "第廿五道门「模型覆盖」（三态闸：modeled 绿〔有法条锚〕／provisional 黄〔无数学模型但挂通行标记，过但报——输出待补法清单：机关名＋理由＋挂牌天数〕／未登记红〔未经允许的代码写入，拦〕；扫描面现算不手抄＝cli-registry 全部注册工具＋core/law 政策件判据段名＋执法登记册已声明的引擎机关，扫描面闭集住 core/law/model-coverage.toml 的 [scan] 段（新增机关源须先扩本门配置）；装载即验：闭集外值拒载／modeled 缺锚或挂假锚拒载／provisional 缺理由或挂牌日拒载；锚只认执法登记册在册法条——不造锚；黄不进红名单（不劣化现有基线红）；判据住 core/law/model-coverage.toml，RUL model-coverage-law）"
+note = "第廿五道门「模型覆盖」（四态闸：modeled 绿〔有法条锚〕／provisional 黄〔无数学模型但挂通行标记，过但报——输出待补法清单：机关名＋理由＋挂牌天数〕／未登记红〔未经允许的代码写入，拦〕；扫描面现算不手抄＝cli-registry 全部注册工具＋core/law 政策件判据段名＋执法登记册已声明的引擎机关，扫描面闭集住 core/law/model-coverage.toml 的 [scan] 段（新增机关源须先扩本门配置）；装载即验：闭集外值拒载／modeled 缺锚或挂假锚拒载／provisional 缺理由或挂牌日拒载；锚只认执法登记册在册法条——不造锚；黄不进红名单（不劣化现有基线红）；判据住 core/law/model-coverage.toml，RUL model-coverage-law）"

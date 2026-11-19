@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
-"""模型覆盖门（model-coverage）——代码机关的「法源通行证」三态闸。
+"""模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。
 
-三态（判据住 core/law/model-coverage.toml，代码只求值）：
-  modeled      绿＝机关有法条锚（fact_id 锚到执法登记册在册法条）
-  provisional  黄＝无数学模型但挂了通行标记（先码后法的合法过渡态，报黄提醒补法）
-  未登记        红＝未经允许的代码写入（门禁拦）
+四态（判据住 core/law/model-coverage.toml，代码只求值）：
+  绿(fact)     绿＝机关有法条锚（fact_id 锚到执法登记册在册法条）
+  绿(ruling)   绿＝机关有裁定锚（ruling 件真实存在于 core/law/rulings/ 且形制合格）
+  黄           provisional＝无数学模型但挂了通行标记（先码后法的合法过渡态，报黄提醒补法）
+  红           未登记＝未经允许的代码写入（门禁拦）／幽灵登记
+
+锚类型闭集（[schema].anchors）：modeled 拆二型——
+  anchor = "fact"    必填 fact_id（执法登记册在册法条）
+  anchor = "ruling"  必填 ruling（裁定件名；文件在＋末行「来源：」收尾＝形制合格）
+
+数模升级清单（[upgrade_queue] 机器维护段）：凡 anchor=ruling 的机关自动进队
+（机关名＋ruling 件名＋挂队日期）——RUL 可当锚，但最终要有承载的数学模型，
+升级义务由机器持续盯着；fact 补齐换锚后自动出队（出入队均由装载器现算，不手维护）。
 
 扫描面现算不手抄（扫描面本身闭集，声明在法源件 [scan] 段，新增机关源须先扩本门配置）：
-  ①cli-registry 全部注册工具          → kind=tool
-  ②core/law 政策件的判据段名           → kind=policy
-  ③政策件/登记册已声明的引擎机关       → kind=engine
+  ①cli-registry 全部注册工具 ②core/law 政策件的判据段名 ③登记册已声明的引擎机关。
 
 用法：
-    python3 py/model_coverage.py              # 门面：扫描现算＋三态判定
+    python3 py/model_coverage.py              # 门面：扫描现算＋四态判定
     python3 py/model_coverage.py --inventory  # 存量盘点读数（JSON）
+    python3 py/model_coverage.py --calibrate  # 校准器：现算并重写升级清单（幂等）
     python3 py/model_coverage.py --selftest   # 负例自证（内存坏料，不落盘）
 退出码：0＝绿或黄（黄＝过但报）；1＝红／拒载；2＝用法错。
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -27,6 +36,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAW_PATH = ROOT / "core" / "law" / "model-coverage.toml"
 REGISTRY_PATH = ROOT / "core" / "law" / "enforcement-registry.toml"
+RULINGS_DIR = ROOT / "core" / "law" / "rulings"
+
+QUEUE_BEGIN = "# ===== 数模升级清单（机器维护段）· 起 ====="
+QUEUE_END = "# ===== 数模升级清单（机器维护段）· 止 ====="
+RULING_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+PENDING_SUFFIX = "（待签）"
 
 
 def _read_toml(path: Path) -> tuple[dict | None, list[str]]:
@@ -58,11 +73,41 @@ def load_facts(path: Path | None = None) -> tuple[dict[str, str], list[str]]:
     return facts, problems
 
 
-def load_law(path: Path | None = None, facts: dict[str, str] | None = None) -> \
-        tuple[dict, list[str]]:
-    """装载法源件（失败关闭）：闭集越值／缺锚／缺理由一律拒载并点名。
+def load_rulings(rulings_dir: Path | None = None) -> tuple[dict[str, dict], list[str]]:
+    """裁定件目录 → {slug: {status, form_ok}}（锚只认真件，不造裁定）。
 
-    facts 为执法登记册在册法条映射；给出时 modelled 单元的 fact_id 必须在册。
+    形制合格（form_ok）＝末行「来源：」收尾（裁定件形制法）；签发状态另记：
+    已签发＝首行不带「（待签）」后缀；待签＝草案（形制合格但人签未落）。
+    """
+    rulings_dir = rulings_dir or RULINGS_DIR
+    out: dict[str, dict] = {}
+    problems: list[str] = []
+    if not rulings_dir.is_dir():
+        return {}, [f"裁定件目录不在场：{rulings_dir}"]
+    for path in sorted(rulings_dir.glob("*.md")):
+        slug = path.stem
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError as exc:
+            problems.append(f"裁定件读不了：{path.name}：{exc}")
+            continue
+        tail = [ln for ln in lines if ln.strip()]
+        form_ok = bool(tail) and tail[-1].startswith("来源：")
+        head = lines[0] if lines else ""
+        title = head[2:].strip() if head.startswith("# ") else ""
+        status = "待签" if title.endswith(PENDING_SUFFIX) else "已签发"
+        out[slug] = {"status": status, "form_ok": form_ok}
+    if not out:
+        problems.append("裁定件目录为空（裁定锚无处可挂）")
+    return out, problems
+
+
+def load_law(path: Path | None = None, facts: dict[str, str] | None = None,
+             rulings: dict[str, dict] | None = None) -> tuple[dict, list[str]]:
+    """装载法源件（失败关闭）：闭集越值／缺锚／缺理由／伪裁定一律拒载并点名。
+
+    facts 为执法登记册在册法条映射；rulings 为裁定件目录读数。给出时
+    modeled 单元的锚必须在册——fact 锚查在册法条，ruling 锚查真件＋形制合格。
     """
     path = path or LAW_PATH
     doc, problems = _read_toml(path)
@@ -74,12 +119,16 @@ def load_law(path: Path | None = None, facts: dict[str, str] | None = None) -> \
         return doc, problems + ["法源件缺 [schema] 段（闭集声明不在册）"]
     coverages = schema.get("coverages")
     kinds = schema.get("kinds")
+    anchors = schema.get("anchors")
     if not isinstance(coverages, list) or not coverages:
         problems.append("[schema].coverages 须是非空数组")
         coverages = []
     if not isinstance(kinds, list) or not kinds:
         problems.append("[schema].kinds 须是非空数组")
         kinds = []
+    if not isinstance(anchors, list) or not anchors:
+        problems.append("[schema].anchors 须是非空数组（锚类型闭集不在册）")
+        anchors = []
     if not isinstance(doc.get("scan"), dict):
         problems.append("法源件缺 [scan] 段（扫描面闭集不在册）")
 
@@ -109,11 +158,33 @@ def load_law(path: Path | None = None, facts: dict[str, str] | None = None) -> \
                             "（第三态不在闭集——未登记即红由缺席表达，不许写第三值）")
             continue
         if coverage == "modeled":
-            fid = unit.get("fact_id")
-            if not fid:
-                problems.append(f"{label}：modeled 缺 fact_id（法条锚）")
-            elif facts is not None and fid not in facts:
-                problems.append(f"{label}：法条锚 {fid} 不在执法登记册在册法条（不造锚）")
+            anchor = unit.get("anchor")
+            if anchor not in anchors:
+                problems.append(f"{label}：anchor={anchor!r} 越闭集 {anchors}"
+                                "（modeled 拆二型：fact／ruling，不许写第三型）")
+                continue
+            if anchor == "fact":
+                fid = unit.get("fact_id")
+                if not fid:
+                    problems.append(f"{label}：fact 锚缺 fact_id（法条锚）")
+                elif facts is not None and fid not in facts:
+                    problems.append(f"{label}：法条锚 {fid} 不在执法登记册在册法条（不造锚）")
+            elif anchor == "ruling":
+                slug = unit.get("ruling")
+                if not slug:
+                    problems.append(f"{label}：ruling 锚缺 ruling 件名（裁定锚）")
+                elif rulings is not None:
+                    info = rulings.get(str(slug))
+                    if info is None:
+                        problems.append(f"{label}：裁定锚 {slug} 不在册"
+                                        f"（core/law/rulings/ 无此件——不造裁定）")
+                    elif not info.get("form_ok"):
+                        problems.append(f"{label}：裁定锚 {slug} 形制不合格"
+                                        "（末行缺「来源：」收尾——伪裁定拒载）")
+            if unit.get("fact_id") and anchor == "ruling":
+                problems.append(f"{label}：ruling 锚不得同挂 fact_id（一锚一型）")
+            if unit.get("ruling") and anchor == "fact":
+                problems.append(f"{label}：fact 锚不得同挂 ruling（一锚一型）")
         elif coverage == "provisional":
             if not unit.get("reason"):
                 problems.append(f"{label}：provisional 缺 reason（先码后法理由）")
@@ -208,18 +279,38 @@ def _days_since(since: str | None, today: date) -> int | None:
 
 
 def evaluate(doc: dict, surface: list[tuple[str, str]], facts: dict[str, str],
+             rulings: dict[str, dict] | None = None,
              today: date | None = None) -> dict:
-    """三态判定：绿＝modeled；黄＝provisional（过但报）；红＝未登记／幽灵登记。"""
+    """四态判定：绿(fact)／绿(ruling)／黄／红。"""
     today = today or date.today()
+    rulings = rulings or {}
     registered: dict[tuple[str, str], dict] = {}
     for unit in doc.get("unit", []):
         key = (str(unit.get("kind")), str(unit.get("name")))
         registered[key] = unit
     surface_set = set(surface)
 
-    green: list[dict] = []
+    green_fact: list[dict] = []
+    green_ruling: list[dict] = []
     yellow: list[dict] = []
     red: list[dict] = []
+
+    def place(unit: dict, kind: str, name: str) -> None:
+        if unit.get("coverage") == "modeled" and unit.get("anchor") == "ruling":
+            slug = str(unit.get("ruling") or "")
+            info = rulings.get(slug, {})
+            green_ruling.append({"name": name, "kind": kind, "ruling": slug,
+                                 "ruling_status": info.get("status", "未知"),
+                                 "since": unit.get("since", "")})
+        elif unit.get("coverage") == "modeled":
+            fid = unit.get("fact_id")
+            green_fact.append({"name": name, "kind": kind, "fact_id": fid,
+                               "anchor_status": facts.get(fid, "")})
+        else:
+            yellow.append({"name": name, "kind": kind, "reason": unit.get("reason", ""),
+                           "since": unit.get("since", ""),
+                           "days": _days_since(unit.get("since"), today),
+                           "site": unit.get("site", "")})
 
     for kind, name in surface:
         unit = registered.get((kind, name))
@@ -227,15 +318,7 @@ def evaluate(doc: dict, surface: list[tuple[str, str]], facts: dict[str, str],
             red.append({"name": name, "kind": kind,
                         "reason": "未经允许的代码写入：不在法源通行证册"})
             continue
-        if unit.get("coverage") == "modeled":
-            fid = unit.get("fact_id")
-            green.append({"name": name, "kind": kind, "fact_id": fid,
-                          "anchor_status": facts.get(fid, "")})
-        else:
-            yellow.append({"name": name, "kind": kind, "reason": unit.get("reason", ""),
-                           "since": unit.get("since", ""),
-                           "days": _days_since(unit.get("since"), today),
-                           "site": unit.get("site", "")})
+        place(unit, kind, name)
 
     for (kind, name), unit in registered.items():
         if (kind, name) in surface_set:
@@ -253,69 +336,206 @@ def evaluate(doc: dict, surface: list[tuple[str, str]], facts: dict[str, str],
         red.append({"name": name, "kind": kind,
                     "reason": "幽灵登记：通行证册有、扫描面无（登记与现盘脱钩）"})
 
-    return {"green": green, "yellow": yellow, "red": red}
+    return {"green_fact": green_fact, "green_ruling": green_ruling,
+            "yellow": yellow, "red": red,
+            "green": green_fact + green_ruling}
+
+
+def upgrade_queue(doc: dict, rulings: dict[str, dict] | None = None,
+                   today: date | None = None) -> list[dict]:
+    """数模升级清单（现算）：凡 anchor=ruling 的机关自动进队；fact 补齐换锚后出队。
+
+    挂队日期优先取件里已写的 since（入队日），无则取单元挂牌日，无则今天。
+    """
+    rulings = rulings or {}
+    today = today or date.today()
+    queue: list[dict] = []
+    for entry in doc.get("upgrade_queue", []) or []:
+        if isinstance(entry, dict) and entry.get("name"):
+            queue.append(dict(entry))
+    by_name = {q["name"]: q for q in queue}
+    out: list[dict] = []
+    for unit in doc.get("unit", []):
+        if unit.get("coverage") != "modeled" or unit.get("anchor") != "ruling":
+            continue
+        name = str(unit.get("name"))
+        slug = str(unit.get("ruling") or "")
+        info = rulings.get(slug, {})
+        prev = by_name.get(name, {})
+        since = prev.get("since") or unit.get("since") or today.isoformat()
+        out.append({"name": name, "ruling": slug, "since": str(since),
+                    "status": info.get("status", "未知")})
+    out.sort(key=lambda row: (row["name"], row["ruling"]))
+    return out
+
+
+def queue_drift(doc: dict, computed: list[dict]) -> list[str]:
+    """升级清单漂移查：件里写的机器维护段与现算不一致即点名（零漂移）。"""
+    written = doc.get("upgrade_queue", []) or []
+    problems: list[str] = []
+    if not written:
+        if computed:
+            problems.append(f"升级清单缺件（现算 {len(computed)} 件待挂队——跑校准器）")
+        return problems
+    norm_written = [{"name": str(e.get("name")), "ruling": str(e.get("ruling")),
+                     "since": str(e.get("since") or "")}
+                    for e in written if isinstance(e, dict)]
+    norm_computed = [{"name": e["name"], "ruling": e["ruling"], "since": e["since"]}
+                     for e in computed]
+    if norm_written != norm_computed:
+        w = {e["name"]: e for e in norm_written}
+        c = {e["name"]: e for e in norm_computed}
+        for name in sorted(set(w) | set(c)):
+            if w.get(name) != c.get(name):
+                problems.append(
+                    f"升级清单漂移：〈{name}〉件里={w.get(name)}／现算={c.get(name)}")
+    return problems
+
+
+def _render_queue_segment(queue: list[dict]) -> str:
+    lines = [
+        QUEUE_BEGIN,
+        "# 机器维护段——校准器现算重写（py/model_coverage.py --calibrate），手改即漂移即红。",
+        "# 入队＝anchor=ruling 的机关（RUL 可当锚，但最终要有承载的数学模型）；",
+        "# 出队＝该机关补齐 fact 锚换锚（fact 补齐即出队，不手维护）。",
+    ]
+    for row in queue:
+        lines.append("")
+        lines.append("[[upgrade_queue]]")
+        lines.append(f'name = "{row["name"]}"')
+        lines.append(f'ruling = "{row["ruling"]}"')
+        lines.append(f'since = "{row["since"]}"')
+        lines.append(f'status = "{row["status"]}"')
+    lines.append("")
+    lines.append(QUEUE_END)
+    return "\n".join(lines)
+
+
+def calibrate(path: Path | None = None, rulings: dict[str, dict] | None = None,
+              today: date | None = None) -> tuple[bool, list[dict], list[str]]:
+    """校准器（幂等）：现算升级清单并重写机器维护段；已转绿的不再动。
+
+    返回 (是否改动, 清单, 问题)。重复跑结果逐字节相同（挂队日期沿用件里已写的）。
+    """
+    path = path or LAW_PATH
+    today = today or date.today()
+    facts, fact_problems = load_facts()
+    rulings = rulings if rulings is not None else load_rulings()[0]
+    doc, law_problems = load_law(path, facts=facts, rulings=rulings)
+    problems = fact_problems + law_problems
+    if problems:
+        return False, [], problems
+    queue = upgrade_queue(doc, rulings, today)
+    text = path.read_text(encoding="utf-8")
+    segment = _render_queue_segment(queue)
+    if QUEUE_BEGIN in text and QUEUE_END in text:
+        head = text.split(QUEUE_BEGIN)[0].rstrip("\n")
+        tail = text.split(QUEUE_END, 1)[1].lstrip("\n")
+        new_text = f"{head}\n\n{segment}\n{tail}" if tail else f"{head}\n\n{segment}\n"
+    else:
+        new_text = text.rstrip("\n") + "\n\n" + segment + "\n"
+    changed = new_text != text
+    if changed:
+        path.write_text(new_text, encoding="utf-8")
+    return changed, queue, problems
 
 
 def inventory(doc: dict, surface: list[tuple[str, str]], facts: dict[str, str],
+              rulings: dict[str, dict] | None = None,
               today: date | None = None) -> dict:
-    """存量盘点读数（照抄用）：绿／黄／红＋锚状态分布＋自报机关件数。"""
-    result = evaluate(doc, surface, facts, today)
+    """存量盘点读数（照抄用）：四态计数＋锚状态分布＋自报机关件数。"""
+    result = evaluate(doc, surface, facts, rulings, today)
     anchors: dict[str, int] = {}
-    for item in result["green"]:
+    for item in result["green_fact"]:
         anchors[item["anchor_status"] or "unknown"] = \
             anchors.get(item["anchor_status"] or "unknown", 0) + 1
     self_declared = [u for u in doc.get("unit", []) if u.get("site")]
-    return {"green": len(result["green"]), "yellow": len(result["yellow"]),
-            "red": len(result["red"]), "anchor_status": anchors,
-            "self_declared": len(self_declared),
-            "surface": len(surface), "units": len(doc.get("unit", []))}
+    queue = upgrade_queue(doc, rulings, today)
+    return {"green_fact": len(result["green_fact"]),
+            "green_ruling": len(result["green_ruling"]),
+            "green": len(result["green"]),
+            "yellow": len(result["yellow"]), "red": len(result["red"]),
+            "anchor_status": anchors, "self_declared": len(self_declared),
+            "surface": len(surface), "units": len(doc.get("unit", [])),
+            "upgrade_queue": len(queue),
+            "queue_pending": sum(1 for q in queue if q["status"] != "已签发")}
 
 
 def _selftest() -> list[str]:
-    """负例自证（内存坏料，不落盘）：五型坏料本门必须抓得到。"""
+    """负例自证（内存坏料，不落盘）：坏料本门必须抓得到。"""
     problems: list[str] = []
     base = {
-        "schema": {"coverages": ["modeled", "provisional"], "kinds": ["tool", "policy", "engine"]},
+        "schema": {"coverages": ["modeled", "provisional"], "kinds": ["tool", "policy", "engine"],
+                   "anchors": ["fact", "ruling"]},
         "scan": {"cli_registry": "core/law/cli-registry.toml", "policy_files": [],
                  "engine_registry": "core/law/enforcement-registry.toml"},
-        "unit": [{"name": "x", "kind": "tool", "coverage": "modeled", "fact_id": "AGT-01"}],
+        "unit": [{"name": "x", "kind": "tool", "coverage": "modeled",
+                  "anchor": "fact", "fact_id": "AGT-01"}],
     }
     facts = {"AGT-01": "enforced"}
+    rulings = {"ruling-normalizer": {"status": "已签发", "form_ok": True}}
 
-    _, probs = load_law(_tmp_toml(base), facts=facts)
+    _, probs = load_law(_tmp_toml(base), facts=facts, rulings=rulings)
     if probs:
         problems.append(f"负例型零（正料）被误抓：{probs}")
 
     bad_value = json.loads(json.dumps(base))
     bad_value["unit"][0]["coverage"] = "gray"
-    _, probs = load_law(_tmp_toml(bad_value), facts=facts)
+    _, probs = load_law(_tmp_toml(bad_value), facts=facts, rulings=rulings)
     if not probs:
         problems.append("负例型一未抓到：coverage 越闭集未拒载")
 
     bad_anchor = json.loads(json.dumps(base))
     bad_anchor["unit"][0]["fact_id"] = "NO-SUCH-FACT"
-    _, probs = load_law(_tmp_toml(bad_anchor), facts=facts)
+    _, probs = load_law(_tmp_toml(bad_anchor), facts=facts, rulings=rulings)
     if not probs:
         problems.append("负例型二未抓到：假锚未拒载")
 
     bad_reason = json.loads(json.dumps(base))
     bad_reason["unit"] = [{"name": "x", "kind": "tool", "coverage": "provisional"}]
-    _, probs = load_law(_tmp_toml(bad_reason), facts=facts)
+    _, probs = load_law(_tmp_toml(bad_reason), facts=facts, rulings=rulings)
     if not probs:
         problems.append("负例型三未抓到：provisional 缺 reason/since 未拒载")
 
     doc = json.loads(json.dumps(base))
     surface = [("tool", "x"), ("tool", "ghost")]
-    result = evaluate(doc, surface, facts)
+    result = evaluate(doc, surface, facts, rulings)
     if not any("未经允许的代码写入" in r["reason"] for r in result["red"]):
         problems.append("负例型四未抓到：未登记机关未点名红")
 
     doc2 = json.loads(json.dumps(base))
     doc2["unit"].append({"name": "ghost", "kind": "tool", "coverage": "modeled",
-                         "fact_id": "AGT-01"})
-    result2 = evaluate(doc2, [("tool", "x")], facts)
+                         "anchor": "fact", "fact_id": "AGT-01"})
+    result2 = evaluate(doc2, [("tool", "x")], facts, rulings)
     if not any("幽灵登记" in r["reason"] for r in result2["red"]):
         problems.append("负例型五未抓到：幽灵登记未点名红")
+
+    bad_anchor_type = json.loads(json.dumps(base))
+    bad_anchor_type["unit"][0]["anchor"] = "gray"
+    _, probs = load_law(_tmp_toml(bad_anchor_type), facts=facts, rulings=rulings)
+    if not probs:
+        problems.append("负例型六未抓到：锚类型越闭集未拒载")
+
+    bad_ruling = json.loads(json.dumps(base))
+    bad_ruling["unit"][0] = {"name": "x", "kind": "tool", "coverage": "modeled",
+                             "anchor": "ruling", "ruling": "no-such-ruling"}
+    _, probs = load_law(_tmp_toml(bad_ruling), facts=facts, rulings=rulings)
+    if not probs:
+        problems.append("负例型七未抓到：不存在的裁定件未拒载")
+
+    bad_pseudo = json.loads(json.dumps(base))
+    bad_pseudo["unit"][0] = {"name": "x", "kind": "tool", "coverage": "modeled",
+                             "anchor": "ruling", "ruling": "pseudo-ruling"}
+    _, probs = load_law(_tmp_toml(bad_pseudo), facts=facts,
+                        rulings={"pseudo-ruling": {"status": "已签发", "form_ok": False}})
+    if not probs:
+        problems.append("负例型八未抓到：伪裁定（末行无「来源：」）未拒载")
+
+    bad_both = json.loads(json.dumps(base))
+    bad_both["unit"][0]["ruling"] = "ruling-normalizer"
+    _, probs = load_law(_tmp_toml(bad_both), facts=facts, rulings=rulings)
+    if not probs:
+        problems.append("负例型九未抓到：一锚两型未拒载")
     return problems
 
 
@@ -357,6 +577,12 @@ def _render_toml(doc: dict) -> str:
     return "\n".join(lines)
 
 
+def _four_state_reading(result: dict, queue: list[dict]) -> dict:
+    return {"green_fact": len(result["green_fact"]), "green_ruling": len(result["green_ruling"]),
+            "yellow": len(result["yellow"]), "red": len(result["red"]),
+            "upgrade_queue": len(queue)}
+
+
 def main(argv: list[str]) -> int:
     if argv == ["--selftest"]:
         problems = _selftest()
@@ -368,18 +594,19 @@ def main(argv: list[str]) -> int:
                               "detail": {"selftest": problems}, "forms_pending": []},
                              ensure_ascii=False))
             return 1
-        print("  [PASS] 模型覆盖自证（负例五型全抓到）")
+        print("  [PASS] 模型覆盖自证（负例九型全抓到）")
         print(json.dumps({"tool": "model-coverage", "status": "ok",
-                          "detail": {"selftest": "五型全抓到"}, "forms_pending": []},
+                          "detail": {"selftest": "九型全抓到"}, "forms_pending": []},
                          ensure_ascii=False))
         return 0
 
     if argv == ["--inventory"]:
         facts, fp = load_facts()
-        doc, problems = load_law(LAW_PATH, facts=facts)
-        if fp or problems:
+        rulings, rp = load_rulings()
+        doc, problems = load_law(LAW_PATH, facts=facts, rulings=rulings)
+        if fp or rp or problems:
             print(json.dumps({"tool": "model-coverage", "status": "reject",
-                              "detail": {"facts": fp, "law": problems},
+                              "detail": {"facts": fp, "rulings": rp, "law": problems},
                               "forms_pending": []}, ensure_ascii=False))
             return 1
         surface, sp = scan_surface(doc)
@@ -389,7 +616,26 @@ def main(argv: list[str]) -> int:
                              ensure_ascii=False))
             return 1
         print(json.dumps({"tool": "model-coverage", "status": "ok",
-                          "detail": inventory(doc, surface, facts),
+                          "detail": inventory(doc, surface, facts, rulings),
+                          "forms_pending": []}, ensure_ascii=False))
+        return 0
+
+    if argv == ["--calibrate"]:
+        changed, queue, problems = calibrate()
+        if problems:
+            print("  [FAIL] 模型覆盖校准  （装载即验失败关闭）")
+            for p in problems:
+                print(f"    - {p}")
+            print(json.dumps({"tool": "model-coverage", "status": "reject",
+                              "detail": {"calibrate": problems}, "forms_pending": []},
+                             ensure_ascii=False))
+            return 1
+        state = "已改写" if changed else "无改动（幂等）"
+        print(f"  [PASS] 模型覆盖校准  升级清单 {len(queue)} 件（{state}）")
+        for row in queue:
+            print(f"      - {row['name']}：RUL {row['ruling']}（{row['status']}，挂队 {row['since']}）")
+        print(json.dumps({"tool": "model-coverage", "status": "ok",
+                          "detail": {"changed": changed, "queue": queue},
                           "forms_pending": []}, ensure_ascii=False))
         return 0
 
@@ -400,8 +646,9 @@ def main(argv: list[str]) -> int:
         return 2
 
     facts, fact_problems = load_facts()
-    doc, law_problems = load_law(LAW_PATH, facts=facts)
-    problems = fact_problems + law_problems
+    rulings, ruling_problems = load_rulings()
+    doc, law_problems = load_law(LAW_PATH, facts=facts, rulings=rulings)
+    problems = fact_problems + ruling_problems + law_problems
     if problems:
         print("  [FAIL] 模型覆盖  （法源件装载即验，失败关闭）")
         for p in problems:
@@ -421,15 +668,31 @@ def main(argv: list[str]) -> int:
                          ensure_ascii=False))
         return 1
 
-    result = evaluate(doc, surface, facts)
-    counts = {"green": len(result["green"]), "yellow": len(result["yellow"]),
-              "red": len(result["red"])}
+    result = evaluate(doc, surface, facts, rulings)
+    queue = upgrade_queue(doc, rulings)
+    drift = queue_drift(doc, queue)
+    counts = _four_state_reading(result, queue)
     if result["yellow"]:
         print(f"    [待补法清单] 黄牌 {counts['yellow']} 件（过但报——先码后法候补数学模型）")
         for item in result["yellow"]:
             days = item["days"]
             day_text = f"挂牌 {days} 天" if days is not None else "挂牌日不详"
             print(f"      - {item['name']}：{item['reason']}（{day_text}）")
+    if queue:
+        pending = sum(1 for q in queue if q["status"] != "已签发")
+        extra = f"（其中待签草案锚 {pending} 件）" if pending else ""
+        print(f"    [数模升级清单] {counts['upgrade_queue']} 件{extra}"
+              "——RUL 可当锚，最终要有承载的数学模型")
+        for row in queue:
+            print(f"      - {row['name']}：RUL {row['ruling']}（{row['status']}，挂队 {row['since']}）")
+    if drift:
+        print("  [FAIL] 模型覆盖  （升级清单漂移——机器维护段须跑校准器重渲）")
+        for p in drift:
+            print(f"    - {p}")
+        print(json.dumps({"tool": "model-coverage", "status": "reject",
+                          "detail": {"drift": drift}, "forms_pending": []},
+                         ensure_ascii=False))
+        return 1
     if result["red"]:
         print(f"  [FAIL] 模型覆盖  （红 {counts['red']} 件）")
         for item in result["red"]:
@@ -439,12 +702,14 @@ def main(argv: list[str]) -> int:
                           "forms_pending": []}, ensure_ascii=False))
         return 1
 
-    print(f"  [PASS] 模型覆盖  绿 {counts['green']}／黄 {counts['yellow']}／红 0")
+    print(f"  [PASS] 模型覆盖  绿(fact) {counts['green_fact']}／绿(ruling) {counts['green_ruling']}"
+          f"／黄 {counts['yellow']}／红 0／升级清单 {counts['upgrade_queue']}")
     print(json.dumps({"tool": "model-coverage", "status": "ok",
                       "detail": {"counts": counts,
                                  "pending": [{"name": i["name"], "reason": i["reason"],
                                               "since": i["since"], "days": i["days"]}
-                                             for i in result["yellow"]]},
+                                             for i in result["yellow"]],
+                                 "upgrade_queue": queue},
                       "forms_pending": []}, ensure_ascii=False))
     return 0
 

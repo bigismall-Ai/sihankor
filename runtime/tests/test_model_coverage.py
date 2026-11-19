@@ -65,7 +65,8 @@ def _workspace(cli_names: list[str], entries: list[dict], units: list[dict],
     mc_lines = [
         "[registry]", 'schema = "model-coverage@1"', 'ruling = "model-coverage-law"', "",
         "[schema]", 'coverages = ["modeled", "provisional"]',
-        'kinds = ["tool", "policy", "engine"]', 'unregistered = "red"', "",
+        'kinds = ["tool", "policy", "engine"]', 'anchors = ["fact", "ruling"]',
+        'unregistered = "red"', "",
         "[scan]", 'cli_registry = "core/law/cli-registry.toml"',
         'policy_files = ["core/law/policy.toml"]', 'policy_exclude = ["meta"]',
         'engine_registry = "core/law/enforcement-registry.toml"', 'engine_field = "enforcers"',
@@ -95,7 +96,7 @@ class ModelCoverageGateTest(unittest.TestCase):
     # ①未登记机关 → 门红＋点名
     def test_unregistered_unit_is_red_and_named(self):
         tmp = _workspace(["tool-a"], [{"fact_id": "AGT-01"}],
-                         [{"name": "tool-b", "kind": "tool", "coverage": "modeled",
+                         [{"name": "tool-b", "kind": "tool", "coverage": "modeled", "anchor": "fact",
                            "fact_id": "AGT-01"}])
         _, _, result = self._run(tmp)
         self.assertTrue(result["red"], "未登记机关必须红")
@@ -130,7 +131,7 @@ class ModelCoverageGateTest(unittest.TestCase):
     # ④modeled 挂假锚 → 拒载
     def test_modeled_with_fake_anchor_is_rejected(self):
         tmp = _workspace(["tool-a"], [{"fact_id": "AGT-01"}],
-                         [{"name": "tool-a", "kind": "tool", "coverage": "modeled",
+                         [{"name": "tool-a", "kind": "tool", "coverage": "modeled", "anchor": "fact",
                            "fact_id": "NO-SUCH-FACT"}])
         facts, _ = mc.load_facts(tmp / "core" / "law" / "enforcement-registry.toml")
         _, problems = mc.load_law(tmp / "core" / "law" / "model-coverage.toml", facts=facts)
@@ -140,7 +141,7 @@ class ModelCoverageGateTest(unittest.TestCase):
     # ⑤真锚 → 门绿
     def test_modeled_with_real_anchor_is_green(self):
         tmp = _workspace(["tool-a"], [{"fact_id": "AGT-01", "status": "enforced"}],
-                         [{"name": "tool-a", "kind": "tool", "coverage": "modeled",
+                         [{"name": "tool-a", "kind": "tool", "coverage": "modeled", "anchor": "fact",
                            "fact_id": "AGT-01"}])
         _, problems, result = self._run(tmp)
         self.assertEqual(problems, [], "真锚必须装载通过")
@@ -161,7 +162,7 @@ class ModelCoverageGateTest(unittest.TestCase):
     # ⑦扫描面现算：注册表加一个假工具 → 门红点名它（证明真读注册表，不靠手抄清单）
     def test_scan_reads_registry_live(self):
         tmp = _workspace(["tool-a"], [{"fact_id": "AGT-01"}],
-                         [{"name": "tool-a", "kind": "tool", "coverage": "modeled",
+                         [{"name": "tool-a", "kind": "tool", "coverage": "modeled", "anchor": "fact",
                            "fact_id": "AGT-01"}])
         _, _, before = self._run(tmp)
         self.assertEqual(before["red"], [], "基线须绿")
