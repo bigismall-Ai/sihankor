@@ -163,7 +163,12 @@ FB 侧同步接线：`sih feedback register` 的器械针可引 `core/law/model-
 其余六红逐条同基线（签包漂移／台账／环境端点缺席），本批未新增任何红。
 **新门「模型覆盖」两趟皆 PASS**：G1／G2 同读数 `绿(fact) 102／绿(ruling) 33／黄 69／红 0／升级清单 33`。
 
-**台账随跑落盘**：两趟各在 `core/law/gate-ledger.ndjson` 落行（随跑写，不手改行）。
+**台账随跑落盘**：G1～G4 各在 `core/law/gate-ledger.ndjson` 落行（随跑写，不手改行）。
+**G3／G4（AGENTS 重渲提交之后的干净树复跑）**：两趟皆 `25 道门：19/25 绿`，红名单与 G2 同。
+G3 时「执法登记」额外报「门禁台账过旧：最新行 commit a02ba1c ≠ HEAD ab8666e」——台账行记的是**跑批当时**
+的提交，重渲提交后 HEAD 前移即陈旧；G4 在 HEAD=ab8666e 的干净树上复跑（`dirty=false`），该陈旧 complaint
+自愈消失，剩余「执法登记」红因转为**基线级联**（「语义钉所指门『提交门』『自检』在台账最新行为 reject
+——钉面不真绿」）——自检／提交门本就是基线既有红（签包 `f999a7b` 失效），与本批无关。
 **AGENTS 重渲补笔**：最终提交之后跑 `python3 py/guide.py --agents` → 差一行
 （`model-coverage（门）…「法源通行证」三态闸。` → `…四态闸。`；叙述与版面住
 `core/law/agents-template.toml`，数字随渲现抽），随本补笔提交。
