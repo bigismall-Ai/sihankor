@@ -740,11 +740,30 @@ def _gold_rel_files(question) -> list[str]:
             if item.is_file()]
 
 
-def selfcheck_one(bank, qid: str) -> dict:
-    """一题的金标双向自验：金标→过、无补丁→fail、错补丁→fail。"""
+def selfcheck_one(bank, qid: str, *, allow_docker: bool = False) -> dict:
+    """一题的金标双向自验：金标→过、无补丁→fail、错补丁→fail。
+
+    远端容器形（remote-docker ＋ nodes_pass）：`allow_docker` 为真时走**容器
+    双向对账**（真 SWE-bench 官方口径：金标→过、无补丁→红；依赖真 sweb.eval
+    镜像与 docker 通路）；缺省跳过（本地无靶场可判，如实跳过）。
+    """
     question = bank.question(qid)
     form = str(question.env.get("form") or "")
+    gate = str(question.judge.get("gate") or "")
     if form != "local-venv":
+        if allow_docker and form == "remote-docker" and gate == "nodes_pass":
+            try:
+                row = judgemod.judge_docker_selfcheck(question)
+            except Exception as exc:                  # noqa: BLE001——如实记，不糊
+                return {"id": qid, "verdict": "error", "gold_pass": None,
+                        "nopatch_fail": None, "wrongpatch_fail": None,
+                        "reason": f"{type(exc).__name__}: {exc}"}
+            return {"id": qid, "verdict": row["verdict"],
+                    "gold_pass": row["gold_pass"],
+                    "nopatch_fail": row["nopatch_fail"],
+                    "wrongpatch_fail": None,
+                    "reason": "容器双向对账（金标→过、无补丁→红）",
+                    "gold": row["gold"], "nopatch": row["nopatch"]}
         return {"id": qid, "verdict": "skipped", "gold_pass": None,
                 "nopatch_fail": None, "wrongpatch_fail": None,
                 "reason": f"远端靶场（{form}）：本地无靶场可判，如实跳过"}
@@ -818,12 +837,16 @@ def selfcheck_one(bank, qid: str) -> dict:
 
 
 def selfcheck(bank, *, ids: list[str] | None = None) -> dict:
-    """全库金标自验（常驻考卷）：逐题双向，出汇总。"""
+    """全库金标自验（常驻考卷）：逐题双向，出汇总。
+
+    显式点名（ids 非空）时，远端容器形的题走**容器双向对账**（真 SWE-bench
+    口径）；全库扫（ids 为空）时远端形照旧跳过（不偷偷起一串容器）。
+    """
     targets = ids or [q.id for q in bank.questions]
     rows = []
     for qid in targets:
         try:
-            rows.append(selfcheck_one(bank, qid))
+            rows.append(selfcheck_one(bank, qid, allow_docker=bool(ids)))
         except Exception as exc:                      # noqa: BLE001——逐题兜住，别让一题炸掉整批
             rows.append({"id": qid, "verdict": "error", "reason": f"{type(exc).__name__}: {exc}"})
     checked = [r for r in rows if r["verdict"] in ("pass", "fail")]
@@ -1076,6 +1099,10 @@ def _session_patch(work: Path, base_commit: str) -> tuple[str, str]:
 
 def _judge_reason(out: dict) -> str:
     """判卷结果的一句话理由（节点形／命令形各一句）。"""
+    reason = str(out.get("reason") or "")
+    if reason:
+        # 容器判卷自带理由（补丁打不上／哪个节点败）——先用它说人话。
+        return reason
     nodes = out.get("nodes") or []
     if nodes:
         bad = [f"{n.get('node')}={n.get('status')}" for n in nodes
@@ -1090,7 +1117,8 @@ def _judge_reason(out: dict) -> str:
 
 
 def _judge_model_patch(question, target: Path, patch_text: str,
-                       patch_error: str) -> tuple[str, str, dict, str | None]:
+                       patch_error: str,
+                       session_id: str = "") -> tuple[str, str, dict, str | None]:
     """独立判卷：在**靶场的干净副本**上贴模型的补丁，跑本题判据。
 
     不信会话内部 verify——会话说「测试过了」不算数，判卷器自己在干净副本上
@@ -1099,7 +1127,21 @@ def _judge_model_patch(question, target: Path, patch_text: str,
 
     verdict 三态：pass／fail（题没做对）／rejected（副本污染，判不了）；
     死因：判不了的那一种＝copy_pollution（值住册子 [run].abort_kinds），其余 null。
+
+    远端容器形（remote-docker ＋ nodes_pass）：**不抄本地副本**——补丁与测试
+    补丁直接打进容器内 /testbed 判（真 SWE-bench 官方口径，见 bench/judge.py）。
     """
+    form = str((getattr(question, "env", None) or {}).get("form") or "")
+    gate = str((getattr(question, "judge", None) or {}).get("gate") or "")
+    if form == "remote-docker" and gate == "nodes_pass":
+        if patch_error:
+            return "fail", f"补丁抽不出：{patch_error}", {}, None
+        if not patch_text.strip():
+            return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}, None
+        out = judgemod.judge_docker_nodes(question, patch_text=patch_text,
+                                         session_id=session_id)
+        verdict = "pass" if str(out.get("verdict")) == "pass" else "fail"
+        return verdict, _judge_reason(out), out, None
     repo = target / "repo"
     if patch_error:
         return "fail", f"补丁抽不出：{patch_error}", {}, None
@@ -1405,7 +1447,8 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
         reason = aborted
     else:
         verdict, reason, judged, judge_kind = _judge_model_patch(question, target,
-                                                                patch_text, patch_error)
+                                                                patch_text, patch_error,
+                                                                sid)
         if judge_kind:
             kind = judge_kind
         if verdict == "rejected":
