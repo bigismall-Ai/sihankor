@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完廿四道门；任一红即红。
+"""总门禁（gates）——一条命令跑完廿五道门；任一红即红。
 
 用法：
-    python3 py/gates.py                # 全量面（缺省，24 道门）
-    python3 py/gates.py --face session # 会话面（跳 4 跑 20，见下）
+    python3 py/gates.py                # 全量面（缺省，25 道门）
+    python3 py/gates.py --face session # 会话面（跳 4 跑 21，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -110,6 +110,7 @@ GATES = [
     ("严酷", "severity", ["check"]),
     ("防漂", "header-claims", ["--check"]),
     ("执法登记", "enforcement-registry", ["verify"]),
+    ("模型覆盖", "model-coverage", []),
 ]
 
 
