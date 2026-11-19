@@ -950,6 +950,29 @@ def build_parser() -> argparse.ArgumentParser:
                    help="题库子命令与参数（原样转发给 bench.cli）")
     p.set_defaults(func=cmd_bench)
 
+    # 批⑬（2026-11-19）：官方判卷桥——**引擎产补丁、官方 swebench 包出分**。
+    # 双轨制的判卷轨：成绩与全球榜单直接对表（官方包原样判，我们只搬数据、只读官方的数）。
+    p = sub.add_parser("grade", help="官方判卷：成绩册／会话目录 → 官方 swebench 包判卷出分")
+    p.add_argument("source", nargs="?", default="",
+                   help="成绩册（scorecard.ndjson）或会话目录")
+    p.add_argument("--run-id", default="", help="官方 run_id（报告目录名）")
+    p.add_argument("--only", default="",
+                   help="题单：smoke20（冒烟 20 题）或逗号分隔 instance_id")
+    p.add_argument("--install", action="store_true",
+                   help="只装官方 swebench 包（考场机 ops 面；装完即退，不判卷）")
+    p.add_argument("--index-url", default="", help="pip 源（--install 用）")
+    p.add_argument("--local-dataset", default="",
+                   help="本地数据集路径（当 --dataset_name 交官方 harness）")
+    p.add_argument("--hf-endpoint", default="",
+                   help="HF 镜像端点（设 HF_ENDPOINT 环境变量走镜像）")
+    p.add_argument("--dataset", default="", help="官方数据集名（缺省 SWE-bench Verified）")
+    p.add_argument("--max-workers", type=int, default=4, help="官方 harness 并发（缺省 4）")
+    p.add_argument("--work-dir", default="/tmp", help="官方 harness 进程工作目录（缺省 /tmp）")
+    p.add_argument("--log-dir", default="", help="官方日志根（缺省 <work-dir>/logs/run_evaluation）")
+    p.add_argument("--predictions", default="", help="predictions JSONL 落点（缺省 <work-dir>/<run-id>.predictions.jsonl）")
+    p.add_argument("--model-name", default="", help="model_name_or_path（缺省＝引擎版本号）")
+    p.set_defaults(func=cmd_grade)
+
     p = sub.add_parser("webindex", help="自研索引：add／crawl／stats／drop")
     wi = p.add_subparsers(dest="wi_op", required=True)
 
@@ -1280,6 +1303,83 @@ def cmd_bench(args) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from bench import cli as benchcli
     return benchcli.main(list(getattr(args, "bench_args", []) or []))
+
+
+def cmd_grade(args) -> int:
+    """官方判卷桥（批⑬）：引擎产补丁 → **官方 swebench 包原样判** → 读官方数出分。
+
+    双轨制的判卷轨：我们只做数据面（抽终局 diff → 官方 predictions JSONL →
+    调官方 harness → 回读官方 report JSON）。**零判卷语义复刻**——过没过由官方
+    包说了算，成绩与全球榜单直接对表。
+
+    退出码：0＝官方成绩单出得来；1＝官方判卷红／没补丁可交；2＝用法错。
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from bench.swebench import official_grade as og
+
+    if getattr(args, "install", False):
+        # 装包是考场机 ops 活（走真装；不代装、不悄悄装）。
+        result = og.install_swebench(index_url=getattr(args, "index_url", "") or None)
+        print(f"装官方包：{'成' if result['installed'] else '败'}"
+              f"（{' '.join(result['argv'])}）")
+        print(result["output"][-2000:])
+        _emit("ok" if result["installed"] else "reject", result)
+        return 0 if result["installed"] else 1
+
+    source = str(getattr(args, "source", "") or "")
+    if not source:
+        print("用法：sih grade <成绩册或会话目录> --run-id R [--only smoke20]",
+              file=sys.stderr)
+        _emit("error", {"error": "缺成绩册／会话目录"})
+        return 2
+
+    want = og.resolve_instance_filter(getattr(args, "only", ""))
+    work = Path(getattr(args, "work_dir", "") or str(og.DEFAULT_WORK_DIR))
+    run_id = str(getattr(args, "run_id", "") or "")
+    preds = Path(getattr(args, "predictions", "") or
+                 (work / f"{run_id or 'run'}.predictions.jsonl"))
+    made = og.make_predictions(source, preds,
+                               model_name=getattr(args, "model_name", "") or None,
+                               instance_ids=want)
+    print(f"predictions：{made['out_path']}｜写入 {made['written']} 件"
+          f"｜跳过 {len(made['skipped'])} 件（没交补丁＝官方口径自动 fail，不占行）")
+    for row in made["skipped"][:20]:
+        print(f"  跳过：{row.get('instance_id') or row.get('question') or '—'}"
+              f"｜{row.get('reason')}")
+    if made["written"] == 0:
+        print("没有补丁可交——官方口径：这轮等于 0 分")
+        _emit("reject", {"status": "no_predictions", **made})
+        return 1
+
+    dataset = str(getattr(args, "dataset", "") or og.DEFAULT_DATASET)
+    run = og.run_official(preds, dataset_name=dataset, run_id=run_id,
+                           max_workers=int(getattr(args, "max_workers", 4) or 4),
+                           instance_ids=want, work_dir=work,
+                           log_dir=getattr(args, "log_dir", "") or None,
+                           local_dataset=getattr(args, "local_dataset", "") or None,
+                           hf_endpoint=getattr(args, "hf_endpoint", "") or None)
+    print(f"官方判卷：exit {run['returncode']}｜网络路 {run['network_route']}"
+          f"｜数据集 {run['dataset_name']}")
+    if run["returncode"] != 0:
+        print(run["output"][-4000:])
+        _emit("reject", run)
+        return 1
+    rep = og.read_report(run_id, made["instance_ids"], work_dir=work,
+                         log_dir=getattr(args, "log_dir", "") or None)
+    print(f"官方口径成绩单（run_id={run_id}）：resolved {rep['resolved_count']}"
+          f"/{rep['total']}")
+    for iid in sorted(rep["resolved"]):
+        print(f"  {iid:<40} {'resolved' if rep['resolved'][iid] else 'unresolved'}")
+    if rep["unjudged"]:
+        print(f"未判清单（官方报告里没有这些题）：{'、'.join(rep['unjudged'])}")
+    detail = {"run_id": run_id, "predictions": made["out_path"],
+              "written": made["written"], "resolved_count": rep["resolved_count"],
+              "total": rep["total"], "unjudged": rep["unjudged"],
+              "resolved": rep["resolved"], "report_path": rep["report_path"],
+              "network_route": run["network_route"], "argv": run["argv"],
+              "official": rep["official"]}
+    _emit("ok", detail)
+    return 0
 
 
 def cmd_trace(args) -> int:
