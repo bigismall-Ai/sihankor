@@ -195,9 +195,10 @@
 
 - 考题：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests` ——
   **全墙 1788 例**（＝批前基线 1778 例 ＋ 本批新增两件考题面 10 例：`test_gate_wiring.py` 7 例＋
-  `test_gate_wiring_laws.py` 3 例），终局读数 `Ran 1788 tests in 346.8s / FAILED (failures=8, skipped=7)`；
+  `test_gate_wiring_laws.py` 3 例），**终局读数 `Ran 1788 tests in 318.5s / FAILED (failures=6, skipped=7)`**；
   本批新增的 10 例**全绿**；真机运行时门钉面 **23 件全绿**（`23 件钉面：23/23 绿`）。
-  全墙 8 处红的逐条归因见 ⑦（与批前同数、同族，**无本批新增红**）。
+  全墙红由 **8 → 6**：本批新增的 1 处（面册缺新门）当场修掉，**剩下 6 处逐条对照批前基线全是既有红**
+  （对照方法见 ⑦：`git archive 7c32c94~1` 取批前树实跑同款命令）。
 
 ### 五趟全量面对照（`python3 py/gates.py`，各趟都在 HEAD 干净树上跑）
 
@@ -253,7 +254,15 @@
    4 项（INT-13/14/15/17）卡在**意图链门内夹具只盖 INT-09..12**（补门内考题面需动 `py/intent_chain.py` 自检族）。
 6. **两处未改的既有红**：自检（tide-poc，批前既有）、裁定（ruling，批前既有 1 处 violations）——
    本批未触碰这两门的判据面，未劣化亦未修复（如实注记，不冒充本批清偿）。
-7. **边界核验（机检）**：①批前既有 80 条 enforced 行**一行未动**（逐行 diff：无差异）；
+7. **全墙红的逐条归因（批前基线对照，机检）**：批前基线取 `git archive 7c32c94~1` 的**批前树**实跑同款命令对照——
+   | 红例 | 批前是否已红 | 归因 |
+   |---|---|---|
+   | `test_mutation_policy…test_inventory_rows_cover_every_enforced_entry` | **否（本批新增）** | 变异政策件面册缺本批两道新门（＋模型覆盖批遗留的「模型覆盖」面）→ A1 缺面红；**本批当场修**：面册补三行（模型覆盖／真机运行时／接门，kind=builtin，证据指针逐字在盘），修后该例与 `test_policy_problems_empty_on_real_state` 双双转绿，全墙红由 8 降到 6 |
+   | `test_mutation_policy…test_sampled_mutations_kill_their_gates` | 是 | 裁定门基线红（ruling violations 1 处既有红）→ 变异对照前置条件不满足；与本批无关 |
+   | `test_enforcement_registry…test_gate24_in_gates_table` | 是 | 断言「执法登记门必须末位」——模型覆盖批把第 25 道门加在其后即已破；本批**未加在它之后**（两道新门在模型覆盖之后仍属同族），不冒充本批清偿 |
+   | `test_selfhost_bridge…`（default_face／skips_exactly_four／red_gate） | 是 | 门数断言 24／选中 20 被模型覆盖批改成 25／21 即已破 |
+   | `test_seat_parity…test_live_access_matches_providers` | 是 | 环境钉（席位后端缺席），批前批后同红 |
+8. **边界核验（机检）**：①批前既有 80 条 enforced 行**一行未动**（逐行 diff：无差异）；
    ②29 条 pure_law 行未动；③`core/mathematical-model/`、`docs/`、`rust/`、`models/`、`generated/` 本批 diff 为空
    （数学册内容未改、平行会话在途面未碰）；④未 push、未 sign、未碰 master。
 
