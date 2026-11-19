@@ -925,6 +925,18 @@ def build_parser() -> argparse.ArgumentParser:
                    help="输入根（默认本仓根）")
     p.set_defaults(func=cmd_handbook)
 
+    # 批⑥（2026-11-19）：会话逐环验证器——机械重建每一步的模型可见事实。
+    p = sub.add_parser("trace", help="会话逐环验证器（送达链／轮迹／查字／死因）")
+    p.add_argument("session_dir", help="会话目录（含 ledger.ndjson 与 artifacts/）")
+    p.add_argument("--chain", action="store_true",
+                   help="送达链审计（逐环五环：账本／工件／投影／渲染／上下文计划）")
+    p.add_argument("--turns", action="store_true", help="轮迹（逐轮一行）")
+    p.add_argument("--turn", type=int, help="某一轮的渲染消息全文")
+    p.add_argument("--grep", default="", help="查 TEXT 是否出现在模型可见层")
+    p.add_argument("--deaths", action="store_true", help="死因分类（传输病／真判负）")
+    p.add_argument("--json", action="store_true", help="末行加出同构 JSON（文本照旧）")
+    p.set_defaults(func=cmd_trace)
+
     p = sub.add_parser("probe", help="跑批前探模型端口（供应商健康检查）")
     p.add_argument("--provider", default=None, help="名录里的名字；不给就全探")
     p.add_argument("--model", default=None, help="覆盖模型名")
@@ -1268,6 +1280,39 @@ def cmd_bench(args) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from bench import cli as benchcli
     return benchcli.main(list(getattr(args, "bench_args", []) or []))
+
+
+def cmd_trace(args) -> int:
+    """会话逐环验证器（批⑥）——机械重建每一步的模型可见事实。
+
+    文本照旧打 stdout；`--json` 只**加**一份同构 JSON（末行），不减文本。
+    退出码：0＝审计跑完；1＝审计跑完但**有断链**（送达链没全通）；
+    2＝用法错／会话目录读不了。
+    """
+    from . import trace
+
+    mode = "chain"
+    if getattr(args, "deaths", False):
+        mode = "deaths"
+    elif str(getattr(args, "grep", "") or ""):
+        mode = "grep"
+    elif getattr(args, "turn", None) is not None:
+        mode = "turn"
+    elif getattr(args, "turns", False):
+        mode = "turns"
+    out = trace.run(args.session_dir, mode=mode,
+                    turn=getattr(args, "turn", None),
+                    grep_text=str(getattr(args, "grep", "") or ""))
+    for line in out["text"]:
+        print(line)
+    detail = out["json"]
+    if getattr(args, "json", False):
+        _emit("ok", detail)
+    if mode == "chain":
+        rows = (detail.get("chain") or {}).get("rows") or []
+        broken = [r for r in rows if not r.get("delivered")]
+        return 1 if broken else 0
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
