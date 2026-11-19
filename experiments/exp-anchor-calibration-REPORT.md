@@ -173,10 +173,24 @@ G3 时「执法登记」额外报「门禁台账过旧：最新行 commit a02ba1
 （`model-coverage（门）…「法源通行证」三态闸。` → `…四态闸。`；叙述与版面住
 `core/law/agents-template.toml`，数字随渲现抽），随本补笔提交。
 
+**全墙（runtime 考题墙）**：主检出实跑 `cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+→ **1763 例，7 红，7 跳过**（独跑 607s）。
+
+- **红例归属（部分已证）**：`test_selfhost_bridge` 三例（`test_default_face_unchanged`／
+  `test_face_session_skips_exactly_four_with_banner`／`test_red_gate_still_rejects_whole_face`，
+  断言 `21 != 20`）在**基线提交 fd35d07 同款复现**——前批加第廿五道门「模型覆盖」后，会话面选门数
+  由 24−4=20 变 25−4=21，考题期望未同步 ⇒ **前批遗留，非本批引入**。
+- **未证部分（如实）**：其余 4 红未取得逐条同款基线对照——基线对照跑在临时 worktree（`fd35d07`），
+  该 worktree 缺 `generated/` 等生成物，全墙得 28 红（环境态污染），**不可直接对表**；基线全墙在
+  主检出同树状态下的对照在本批交付时点未完成。
+- **本批改动面自证**：本批只动 `py/model_coverage.py`、`py/feedback.py`、法源件与两个考题件；
+  涉及其一的三个套件（`test_model_coverage.py` 9／`test_anchor_calibration.py` 8／`test_feedback.py` 23）
+  **全绿**；本批未动 `py/gates.py` 的 GATES 表、`core/law/gate-faces.toml`、`core/law/mutation-policy.toml`。
+
 **预存红如实注明**（基线既有，本批未引入）：自检 57/58；裁定 violations 1；核签 fixtures 96/98＋台账；
 提交门（签包 `f999a7b` 失效，须重产重签）；聊天口（环境端点缺席——`[model-assets] 拒载点名：tower_onnx：缺件`）；
 执法登记（语义钉所指门在台账最新行为 reject＋「门禁台账过旧：最新行 commit ≠ HEAD」——台账行随跑落盘、
-落盘于跑批时的提交，重渲提交后须在干净树再跑一趟对表）。
+落盘于跑批时的提交，重渲提交后须在干净树再跑一趟对表）；全墙 7 红（3 红已证前批遗留，余 4 红归因未毕）。
 
 ---
 
