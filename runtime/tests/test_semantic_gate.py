@@ -13,10 +13,15 @@
 （金标件夹具埋金丝雀→闸行与读数里 grep 不到）；干跑档不经闸（输出被 bench-law §四
 钉死逐字节不变——前置闸只挂真模型档）。
 
+批⑤·语义闸形制感知（⑨）：结构清单按考卷自身形制取必查项——验收判据 nodes_pass 查
+fail_to_pass／command 查 accept_cmds；基底 local-venv 查 base_commit／remote-docker 查
+image＋host；形制不在已知名单＝不猜（hold）。
+
 跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_semantic_gate.py'
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -186,8 +191,10 @@ class GateBase(unittest.TestCase):
             ("probe/complete", "nodes_pass", "local-venv", str(self.gold_dir),
              "Fix the add function in calc.py: it subtracts instead of adding.\n\n"
              "The tests cover positive and negative numbers."),
-            ("probe/no-nodes", "command", "local-venv", str(self.gold_dir),
+            ("probe/cmd-venv", "command", "local-venv", str(self.gold_dir),
              "Recreate the slugify function."),
+            ("probe/cmd-remote", "command", "remote-docker", str(self.gold_dir),
+             "Fix the planner on the remote range."),
             ("probe/remote", "command", "remote-docker", "",
              "Fix the planner on the remote range."),
             ("probe/no-gold", "nodes_pass", "local-venv", "",
@@ -258,20 +265,27 @@ class StructureHold(GateBase):
         self.assertIn("缺", row["structure"]["items"]["gold_present"])
         self.assertFalse(row["llm_standdown"], row)
 
-    def test_command_question_holds_on_fail_to_pass(self):
-        row = self.semgate.evaluate(self.bank.question("probe/no-nodes"), policy=self._law(),
-                                    bridges=FakeBridges())
-        self.assertEqual(row["action"], "hold", row)
-        self.assertEqual(row["structure"]["missing"], ["fail_to_pass"], row)
+    def test_command_question_no_longer_holds_on_fail_to_pass(self):
+        """command 形卷面齐（accept_cmds＋base_commit）→ 结构全 ok（批⑤·形制感知）。
 
-    def test_remote_question_holds_on_three_items(self):
+        批⑤前此卷被闸按「缺 fail_to_pass」扣下——那判据只认 nodes_pass 形，
+        属 fail-closed 误杀（command 形本无验收节点）。
+        """
+        row = self.semgate.evaluate(self.bank.question("probe/cmd-venv"), policy=self._law(),
+                                    bridges=FakeBridges())
+        self.assertEqual(row["structure"]["verdict"], "complete", row)
+        self.assertEqual(row["structure"]["missing"], [], row)
+        self.assertEqual(row["action"], "pass_through", row)
+
+    def test_remote_question_holds_only_on_gold(self):
+        """remote-docker 形卷面齐（image＋host＋accept_cmds）→ 只缺金标就只点名金标。"""
         row = self.semgate.evaluate(self.bank.question("probe/remote"), policy=self._law(),
                                     bridges=FakeBridges())
         self.assertEqual(row["action"], "hold", row)
-        # 名字从法源件现读：缺件名须恰为法源闭集里的那三个
-        self.assertEqual(row["structure"]["missing"],
-                         [n for n in self._law()["structure"]["items"]
-                          if n in ("fail_to_pass", "base_commit", "gold_present")], row)
+        # 名字按考卷形制现读：remote-docker 形不缺 base_commit／fail_to_pass
+        self.assertEqual(row["structure"]["missing"], ["gold_present"], row)
+        self.assertEqual(row["structure"]["items"]["image"], "ok", row)
+        self.assertEqual(row["structure"]["items"]["host"], "ok", row)
 
     def test_empty_statement_missing_via_question_object(self):
         q = self.bank.question("probe/complete")
@@ -289,12 +303,12 @@ class StructureHold(GateBase):
             self.assertIn("hold", face.get("reason", ""), face)
 
     def test_run_real_refuses_on_hold(self):
-        out = runnermod.run_real(self.bank, "probe/no-nodes",
+        out = runnermod.run_real(self.bank, "probe/no-gold",
                                  provider="scripted-writer",
                                  gate_bridges=FakeBridges())
         self.assertEqual(out["status"], "gate_hold", out)
         self.assertIn("语义闸", out["reason"], out)
-        self.assertIn("fail_to_pass", out["reason"], out)
+        self.assertIn("gold_present", out["reason"], out)
         score = (self.bench_root / "scorecard.ndjson")
         self.assertFalse(score.is_file(), "闸拒跑的单不落成绩行")
         rows = self._gate_rows()
@@ -304,11 +318,119 @@ class StructureHold(GateBase):
     def test_dry_run_is_not_gated(self):
         """干跑档不经闸（bench-law §四：干跑输出逐字节不变——前置闸只挂真模型档）。"""
         buf = []
-        code = climod.main(["--bank", str(self.bank_path), "run", "probe/no-nodes"],
+        code = climod.main(["--bank", str(self.bank_path), "run", "probe/cmd-venv"],
                            out=buf.append)
         self.assertEqual(code, 0, buf)
         self.assertIn("干跑档", buf[0])
         self.assertEqual(self._gate_rows(), [], "干跑档不落闸行")
+
+
+# ══════════════════════════════════════════════════════════════════════
+# ⑨ 批⑤·语义闸形制感知：结构清单按考卷自身形制取必查项
+# ══════════════════════════════════════════════════════════════════════
+
+class FormAwareStructure(GateBase):
+    """形制感知的结构清单（批⑤）——判据全 mechanical，零任务知识。
+
+    验收判据项：nodes_pass 查 fail_to_pass／command 查 accept_cmds（后者不查
+    fail_to_pass——command 形本无验收节点）；基底项：local-venv 查 base_commit／
+    remote-docker 查 image＋host（后者不查 base_commit——远端靶场无起点提交）；
+    形制不在已知名单＝不猜（hold）——fail-closed 出口不松。
+
+    缺件题在题对象层补（题库册装载即验拦得住缺参卷——缺件卷根本进不了册子）。
+    """
+
+    def _face(self, qid: str, **patch) -> dict:
+        """取一题过闸（patch＝就地改卷面字段——题对象层补件，不污染册子）。"""
+        q = self.bank.question(qid)
+        if patch:
+            q = dataclasses.replace(q, **patch)
+        return self.semgate.evaluate(q, policy=self._law(), bridges=FakeBridges())
+
+    def test_command_local_venv_passes(self):
+        """command＋local-venv 齐 accept_cmds＋base_commit → 结构全 ok（放行）。"""
+        row = self._face("probe/cmd-venv")
+        self.assertEqual(row["structure"]["verdict"], "complete", row)
+        self.assertEqual(row["structure"]["missing"], [], row)
+        self.assertEqual(row["action"], "pass_through", row)
+        self.assertEqual(row["structure"]["items"]["accept_cmds"], "ok", row)
+        self.assertEqual(row["structure"]["items"]["base_commit"], "ok", row)
+
+    def test_command_remote_docker_passes(self):
+        """command＋remote-docker 齐 image＋host → 结构全 ok（放行）。"""
+        row = self._face("probe/cmd-remote")
+        self.assertEqual(row["structure"]["verdict"], "complete", row)
+        self.assertEqual(row["structure"]["missing"], [], row)
+        self.assertEqual(row["action"], "pass_through", row)
+        self.assertEqual(row["structure"]["items"]["image"], "ok", row)
+        self.assertEqual(row["structure"]["items"]["host"], "ok", row)
+
+    def test_command_without_accept_cmds_holds(self):
+        """command 卷缺 accept_cmds → 仍 hold（点名 accept_cmds——fail-closed 不松）。"""
+        row = self._face("probe/cmd-venv", judge={"gate": "command"})
+        self.assertEqual(row["action"], "hold", row)
+        self.assertEqual(row["structure"]["missing"], ["accept_cmds"], row)
+
+    def test_remote_docker_without_image_holds(self):
+        """remote-docker 卷缺 image → 仍 hold（点名 image）。"""
+        env = dict(self.bank.question("probe/cmd-remote").env)
+        env.pop("image")
+        row = self._face("probe/cmd-remote", env=env)
+        self.assertEqual(row["action"], "hold", row)
+        self.assertEqual(row["structure"]["missing"], ["image"], row)
+
+    def test_remote_docker_without_host_holds(self):
+        """remote-docker 卷缺 host → 仍 hold（点名 host）。"""
+        env = dict(self.bank.question("probe/cmd-remote").env)
+        env.pop("host")
+        row = self._face("probe/cmd-remote", env=env)
+        self.assertEqual(row["action"], "hold", row)
+        self.assertEqual(row["structure"]["missing"], ["host"], row)
+
+    def test_nodes_pass_without_fail_to_pass_holds(self):
+        """nodes_pass 卷缺 fail_to_pass → 仍 hold（现状回归）。"""
+        row = self._face("probe/complete",
+                         judge={"gate": "nodes_pass", "fail_to_pass": []})
+        self.assertEqual(row["action"], "hold", row)
+        self.assertEqual(row["structure"]["missing"], ["fail_to_pass"], row)
+
+    def test_unknown_form_holds(self):
+        """未知环境形 → 仍 hold（不猜——点名 env.form）。"""
+        env = dict(self.bank.question("probe/complete").env)
+        env["form"] = "unknown-form"
+        row = self._face("probe/complete", env=env)
+        self.assertEqual(row["action"], "hold", row)
+        self.assertEqual(row["structure"]["missing"], ["env.form"], row)
+
+    def test_command_form_does_not_check_fail_to_pass(self):
+        """command 形 fail_to_pass 不查（该形无验收节点——批⑤的「不查」钉住）。"""
+        row = self._face("probe/cmd-venv",
+                         judge={"gate": "command", "accept_cmds": ["pytest -q"],
+                                "fail_to_pass": []})
+        self.assertEqual(row["structure"]["verdict"], "complete", row)
+        self.assertEqual(row["action"], "pass_through", row)
+        self.assertNotIn("fail_to_pass", row["structure"]["items"], row)
+
+    def test_remote_docker_form_does_not_check_base_commit(self):
+        """remote-docker 形 base_commit 不查（该形无起点提交——批⑤的「不查」钉住）。"""
+        row = self._face("probe/cmd-remote")
+        self.assertNotIn("base_commit", row["structure"]["items"], row)
+        self.assertEqual(row["structure"]["verdict"], "complete", row)
+
+    def test_command_form_tower_reading_is_absent_not_crash(self):
+        """command 形卷无验收节点→tower_link 无对可打（如实缺席，不冒充读数）。"""
+        row = self._face("probe/cmd-venv")
+        tower = row["semantic"]["tower_link"]
+        self.assertEqual(tower["status"], "absent", tower)
+        self.assertIn("无验收节点", tower.get("reason", ""), tower)
+        self.assertNotIn("scores", tower, tower)
+        self.assertEqual(row["semantic"]["fill_shape"]["status"], "ok", row)
+
+    def test_old_v1_form_wording_is_gone(self):
+        """旧文案作废：v1「只面向 nodes_pass 形／local-venv 形」的说法不许留在码里。"""
+        src = (RUNTIME / "bench" / "semantic_gate.py").read_text(encoding="utf-8")
+        self.assertNotIn("本闸 v1 面向 nodes_pass 形", src)
+        self.assertNotIn("本闸 v1 面向 local-venv 形", src)
 
 
 # ══════════════════════════════════════════════════════════════════════

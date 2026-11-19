@@ -5,6 +5,13 @@
   缺哪项）→ 语义读数（尽力而为、缺席如实——v1 mode=observe 只读数不卡线，语义读数
   不得触发 hold）→ 终判 pass_through（直通盖章·LLM 暂退记录）。
 
+结构完备按**考卷自身形制**取必查项（批⑤·语义闸形制感知）：法源件点名的「验收判据
+项」与「基底项」是类目，各按形制落到具体字段上查——验收判据：nodes_pass 查
+fail_to_pass／command 查 accept_cmds（command 形无验收节点，fail_to_pass 不查）；
+基底：local-venv 查 base_commit／remote-docker 查 image＋host（远端靶场无起点提交，
+base_commit 不查）。缺件名即那个具体字段名（点名要真）。形制不在已知名单＝不猜
+（hold）——fail-closed 出口不松。判据只看卷面字段的有无，零任务知识。
+
 判据住数据件（core/law/semantic-gate.toml）：结构项名／读数名／动作名全现读，
 代码零闭集字面量（代码只持「已知名 → 求值器」的派发表；法源件里出现未知名＝拒载）。
 金标只验在场、**绝不读内容**（金标防泄漏——runtime/tests/test_semantic_gate.py 有
@@ -41,17 +48,106 @@ class GatePolicyError(Exception):
 # 已知名派发表（代码零闭集字面量：法源件点名，代码只认「名 → 求值器」）
 # ══════════════════════════════════════════════════════════════════════
 
-#: 结构完备项的已知求值器（值＝"ok" 或「缺：…」人话）。
+#: 判据形 → 验收判据项的必查字段（验收面在题目册 judge 段）。
+#: 形制名照题库册（bank.toml [schema].gates）——本表只给「形制怎么判」的
+#: 形状映射（形状不是闭集，是执法面的实现；照 judge.py GATE_SHAPES 先例）。
+ACCEPTANCE_FIELDS = {
+    "nodes_pass": ("fail_to_pass",),
+    "command": ("accept_cmds",),
+}
+#: 环境形 → 基底项的必查字段（基底面在题目册 env 段）。
+#: 形制名照题库册（bank.toml [schema].env_forms）——同上先例。
+BASE_FIELDS = {
+    "local-venv": ("base_commit",),
+    "remote-docker": ("image", "host"),
+}
+
+
+def _field_present(value) -> bool:
+    """字段在场：非空清单或非空文本皆算在场（空串／空清单＝缺）。"""
+    if isinstance(value, (list, tuple, set, dict)):
+        return len(value) > 0
+    return bool(str(value or "").strip())
+
+
+def _judge_form(question) -> str:
+    """本卷判据形（nodes_pass／command；不在已知名单＝空串＝不猜）。"""
+    judge = getattr(question, "judge", None)
+    if not isinstance(judge, dict):
+        return ""
+    gate = str(judge.get("gate") or "").strip()
+    if gate in ACCEPTANCE_FIELDS:
+        return gate
+    if "fail_to_pass" in judge:
+        return "nodes_pass"        # 有验收节点无判据名＝nodes_pass 形（现状口径保留）
+    return ""
+
+
+def _env_form(question) -> str:
+    """本卷环境形（local-venv／remote-docker；不在已知名单＝空串＝不猜）。"""
+    env = getattr(question, "env", None)
+    if not isinstance(env, dict):
+        return ""
+    form = str(env.get("form") or "").strip()
+    return form if form in BASE_FIELDS else ""
+
+
+def _statement_fields(question) -> list[tuple[str, str]]:
+    """题面项：题面非空（与形制无关）。"""
+    if str(getattr(question, "task_text", "") or "").strip():
+        return [("problem_statement", "ok")]
+    return [("problem_statement", "缺：题面（problem_statement）为空")]
+
+
+def _acceptance_fields(question) -> list[tuple[str, str]]:
+    """验收判据项（形制感知）：判据形定必查字段——nodes_pass→fail_to_pass／
+    command→accept_cmds（command 形无验收节点，fail_to_pass **不查**）。
+    判据形不在已知名单＝不猜：缺项即判据形本身（judge.gate）。"""
+    form = _judge_form(question)
+    if not form:
+        return [("judge.gate",
+                 "缺：判据形不在已知名单（nodes_pass／command）——不猜（fail-closed）")]
+    judge = getattr(question, "judge", None)
+    judge = judge if isinstance(judge, dict) else {}
+    out: list[tuple[str, str]] = []
+    for field in ACCEPTANCE_FIELDS[form]:
+        if _field_present(judge.get(field)):
+            out.append((field, "ok"))
+        else:
+            out.append((field, f"缺：{field} 为空（{form} 形的验收判据）"))
+    return out
+
+
+def _base_fields(question) -> list[tuple[str, str]]:
+    """基底项（形制感知）：环境形定必查字段——local-venv→base_commit／
+    remote-docker→image＋host（remote-docker 形无起点提交，base_commit **不查**）。
+    环境形不在已知名单＝不猜：缺项即环境形本身（env.form）。"""
+    form = _env_form(question)
+    if not form:
+        return [("env.form",
+                 "缺：环境形不在已知名单（local-venv／remote-docker）——不猜（fail-closed）")]
+    env = getattr(question, "env", None)
+    env = env if isinstance(env, dict) else {}
+    out: list[tuple[str, str]] = []
+    for field in BASE_FIELDS[form]:
+        if _field_present(env.get(field)):
+            out.append((field, "ok"))
+        else:
+            out.append((field, f"缺：env.{field} 不在场（{form} 形的基底面）"))
+    return out
+
+
+#: 结构完备项的已知求值器（值＝(字段名, 判定人话) 清单）。
+#: 批⑤·形制感知：法源件点名的「验收判据项」（fail_to_pass）与「基底项」
+#: （base_commit）是**类目**——各按考卷自身形制落到具体字段上查：验收判据
+#: nodes_pass→fail_to_pass／command→accept_cmds；基底 local-venv→base_commit／
+#: remote-docker→image＋host。缺件名即那个具体字段名（点名要真：command 卷缺
+#: 的是 accept_cmds，不是 fail_to_pass；remote-docker 卷缺的是 image／host，
+#: 不是 base_commit）。形制不在已知名单＝不猜（缺件 hold）——fail-closed 不松。
 KNOWN_STRUCTURE_ITEMS = {
-    "problem_statement": lambda q: (
-        "ok" if str(getattr(q, "task_text", "") or "").strip()
-        else "缺：题面（problem_statement）为空"),
-    "fail_to_pass": lambda q: (
-        "ok" if list((getattr(q, "judge", None) or {}).get("fail_to_pass") or [])
-        else "缺：fail_to_pass 验收节点为空（command 形考卷无验收节点——本闸 v1 面向 nodes_pass 形）"),
-    "base_commit": lambda q: (
-        "ok" if str((getattr(q, "env", None) or {}).get("base_commit") or "").strip()
-        else "缺：base_commit 不在场（remote-docker 形无起点提交——本闸 v1 面向 local-venv 形）"),
+    "problem_statement": _statement_fields,
+    "fail_to_pass": _acceptance_fields,
+    "base_commit": _base_fields,
 }
 
 
@@ -67,7 +163,12 @@ def _gold_present(question) -> str:
     return "ok"
 
 
-KNOWN_STRUCTURE_ITEMS["gold_present"] = _gold_present
+def _gold_fields(question) -> list[tuple[str, str]]:
+    """金标项：金标件在盘（只验在场，绝不读内容——金标防泄漏）。"""
+    return [("gold_present", _gold_present(question))]
+
+
+KNOWN_STRUCTURE_ITEMS["gold_present"] = _gold_fields
 
 #: 语义读数的已知名（builder 见文件后半段；登记在 KNOWN_READINGS）。
 _READING_BUILDERS: dict = {}
@@ -374,8 +475,13 @@ def _read_tower_link(question, policy: dict, bridges) -> dict:
     """tower_link：题面首段↔每个验收节点逐对打分（max/mean＋逐对分）。"""
     head = str(question.task_text or "").strip().split("\n\n")[0]
     head = head[:policy["semantic"]["tower_head_chars"]]
-    nodes = [str(n) for n in (question.judge.get("fail_to_pass") or [])]
+    judge = getattr(question, "judge", None)
+    judge = judge if isinstance(judge, dict) else {}
+    nodes = [str(n) for n in (judge.get("fail_to_pass") or [])]
     pairs = [(head, node) for node in nodes]
+    if not pairs:
+        # command 形考卷无验收节点——无对可打（如实记缺席，不冒充读数；读数不卡线）
+        return {"status": "absent", "reason": "无验收节点——无对可打（command 形考卷）"}
     try:
         scores = bridges.tower.scores(pairs)
     except bridges_mod.BridgeAbsent as exc:
@@ -430,10 +536,18 @@ def _pass_name(policy: dict) -> str:
 
 
 def structure_face(question, policy: dict) -> dict:
-    """结构完备面（逐项求值；缺件点名——名从法源件现读）。"""
-    items = {name: KNOWN_STRUCTURE_ITEMS[name](question)
-             for name in policy["structure"]["items"]}
-    missing = [name for name, verdict in items.items() if verdict != "ok"]
+    """结构完备面（逐项求值；缺件点名——名按考卷形制现读）。
+
+    法源件点名的结构项是**类目**（题面／验收判据／基底／金标）：每个类目按
+    考卷自身形制落到具体字段上查（nodes_pass→fail_to_pass、command→accept_cmds；
+    local-venv→base_commit、remote-docker→image＋host）——缺件名即那个具体
+    字段名（点名要真：command 卷缺的是 accept_cmds，不是 fail_to_pass）。
+    """
+    items: dict = {}
+    for name in policy["structure"]["items"]:
+        for field, verdict in KNOWN_STRUCTURE_ITEMS[name](question):
+            items[field] = verdict
+    missing = [field for field, verdict in items.items() if verdict != "ok"]
     return {"verdict": "incomplete" if missing else "complete",
             "items": items, "missing": missing}
 
