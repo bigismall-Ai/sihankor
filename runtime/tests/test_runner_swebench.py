@@ -1287,3 +1287,20 @@ class WorkspaceHygiene(ProbeBase):
         files = set(proc.stdout.split())
         self.assertNotIn("pkg/__pycache__/mod.cpython-39.pyc", files)
         self.assertIn("pkg/real.py", files)
+
+
+class SessionContainerKeepAlive(ProbeBase):
+    """批⑯补（2026-11-19 睁眼复考实证：seaborn-3187 会话 s5e0ac08da0）：
+    会话活容器 create 必须带 `sleep infinity`——不带则 start 跑完镜像默认
+    入口即退出，容器已死，后续 exec 全部「container is not running」。"""
+
+    def test_create_carries_keep_alive(self):
+        """create argv 带 sleep infinity（活容器真能活着接 exec）。"""
+        stub = self._stub()
+        runnermod.ensure_session_workspace(self._remote_question(), self._target())
+        creates = [c for c in stub.docker_calls
+                   if len(c) > 1 and c[1] == "create"]
+        self.assertTrue(creates, "应有 create 调用")
+        for c in creates:
+            self.assertIn("sleep", c, c)
+            self.assertIn("infinity", c, c)

@@ -862,7 +862,11 @@ def ensure_session_workspace(question, target: Path) -> dict:
     # `sih-session-<题号>-<会话 id>`（批⑨口径的会话名，见 `session_container_name`）。
     provisional = session_container_name(question.id, "opening")
     _docker_cli(["rm", "--force", provisional], timeout=120)   # 上一局崩了留下的先拆
-    created = _docker_cli(["create", "--name", provisional, image],
+    # 批⑯补（2026-11-19 睁眼复考实证）：create 必须带 keep-alive 命令——
+    # 不带则 docker start 跑镜像默认入口即退出，容器「已死」，后续 exec 全部
+    # 「container is not running」（seaborn-3187 会话 s5e0ac08da0 实证）。
+    created = _docker_cli(["create", "--name", provisional, image,
+                           "sleep", "infinity"],
                           timeout=WORKSPACE_CREATE_TIMEOUT)
     steps.append({"step": "docker_create", "returncode": created["returncode"],
                   "image": image, "container": provisional})
