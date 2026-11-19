@@ -1,0 +1,195 @@
+{
+  "size": 20,
+  "约束": {
+    "仓库跨度下限": 12,
+    "django 上限": 8,
+    "难度档": [
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "难度折档": {
+      "<15 min fix": "easy",
+      "15 min - 1 hour": "medium",
+      "1-4 hours": "hard",
+      ">4 hours": "hard"
+    },
+    "选池": "有镜像实测存在 ＋ 考卷已生成"
+  },
+  "仓库数": 12,
+  "仓库": [
+    "astropy/astropy",
+    "django/django",
+    "matplotlib/matplotlib",
+    "mwaskom/seaborn",
+    "pallets/flask",
+    "psf/requests",
+    "pydata/xarray",
+    "pylint-dev/pylint",
+    "pytest-dev/pytest",
+    "scikit-learn/scikit-learn",
+    "sphinx-doc/sphinx",
+    "sympy/sympy"
+  ],
+  "各仓题数": {
+    "astropy/astropy": 3,
+    "django/django": 3,
+    "pydata/xarray": 2,
+    "matplotlib/matplotlib": 2,
+    "mwaskom/seaborn": 2,
+    "pallets/flask": 1,
+    "psf/requests": 2,
+    "pylint-dev/pylint": 1,
+    "pytest-dev/pytest": 1,
+    "scikit-learn/scikit-learn": 1,
+    "sphinx-doc/sphinx": 1,
+    "sympy/sympy": 1
+  },
+  "难度档覆盖": [
+    "easy",
+    "hard",
+    "medium"
+  ],
+  "题目": [
+    {
+      "instance_id": "astropy__astropy-14309",
+      "repo": "astropy/astropy",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "5.1"
+    },
+    {
+      "instance_id": "django__django-10973",
+      "repo": "django/django",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "3.0"
+    },
+    {
+      "instance_id": "pydata__xarray-3993",
+      "repo": "pydata/xarray",
+      "difficulty": "1-4 hours",
+      "tier": "hard",
+      "version": "0.12"
+    },
+    {
+      "instance_id": "astropy__astropy-12907",
+      "repo": "astropy/astropy",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "4.3"
+    },
+    {
+      "instance_id": "django__django-10097",
+      "repo": "django/django",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "2.2"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-13989",
+      "repo": "matplotlib/matplotlib",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "3.0"
+    },
+    {
+      "instance_id": "mwaskom__seaborn-3069",
+      "repo": "mwaskom/seaborn",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "0.12"
+    },
+    {
+      "instance_id": "pallets__flask-5014",
+      "repo": "pallets/flask",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "2.3"
+    },
+    {
+      "instance_id": "psf__requests-1142",
+      "repo": "psf/requests",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "1.1"
+    },
+    {
+      "instance_id": "pydata__xarray-2905",
+      "repo": "pydata/xarray",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "0.12"
+    },
+    {
+      "instance_id": "pylint-dev__pylint-4551",
+      "repo": "pylint-dev/pylint",
+      "difficulty": "1-4 hours",
+      "tier": "hard",
+      "version": "2.9"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-10051",
+      "repo": "pytest-dev/pytest",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "7.2"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-10297",
+      "repo": "scikit-learn/scikit-learn",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "0.20"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10323",
+      "repo": "sphinx-doc/sphinx",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "5.0"
+    },
+    {
+      "instance_id": "sympy__sympy-11618",
+      "repo": "sympy/sympy",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "1.0"
+    },
+    {
+      "instance_id": "astropy__astropy-13033",
+      "repo": "astropy/astropy",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "4.3"
+    },
+    {
+      "instance_id": "django__django-10554",
+      "repo": "django/django",
+      "difficulty": "1-4 hours",
+      "tier": "hard",
+      "version": "3.0"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-14623",
+      "repo": "matplotlib/matplotlib",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "3.1"
+    },
+    {
+      "instance_id": "mwaskom__seaborn-3187",
+      "repo": "mwaskom/seaborn",
+      "difficulty": "15 min - 1 hour",
+      "tier": "medium",
+      "version": "0.12"
+    },
+    {
+      "instance_id": "psf__requests-1724",
+      "repo": "psf/requests",
+      "difficulty": "<15 min fix",
+      "tier": "easy",
+      "version": "2.0"
+    }
+  ]
+}
