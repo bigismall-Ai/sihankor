@@ -1181,7 +1181,8 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
              ctx: bool | None = None,   # None＝随 ctx_default（考场开）；考题可显式钉
              max_rounds: int | None = None, gate_bridges=None,
              extra_task: str = "",
-             judge_nodes: list[str] | None = None) -> dict:   # 拆批局用：None＝全节点照旧
+             judge_nodes: list[str] | None = None,   # 拆批局用：None＝全节点照旧
+             reason_prefix: str = "") -> dict:   # 批 ⑦：传输重试标记（缺省空＝逐字节不变）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
     干跑档（不给 provider）走 `run_dry`，行为逐字节不变；这一档给 provider
@@ -1193,6 +1194,10 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     （generated/bench/gate.ndjson，独立于成绩账）。只挂真模型档：干跑档输出被
     bench-law §四钉死逐字节不变（干跑是零模型管线自检，单题闸读数走
     `sih bench gate`）。gate_bridges＝测试注入假读数桥的面（真跑缺省 None＝本地桥）。
+
+    `reason_prefix`（批 ⑦）：本局是**传输重试开的**时候给 reason 加一句前缀
+    （如「传输重试1:」）——成绩行与回执同口径；**不加新字段**（成绩账字段闭集
+    不扩），传输重试信息只走 reason 文本。缺省空串＝逐字节不变。
     """
     from . import semantic_gate as semgate        # 惰性 import：闸体顶层接线避环
     gate_row = semgate.gate_one(bank, qid, bridges=gate_bridges)
@@ -1217,8 +1222,13 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
             "limit_tokens": limit_tokens, "limit_rounds": limit_rounds,
             "inner_budget_override": override}
 
+    def _pfx(text: str) -> str:
+        """传输重试标记（批 ⑦）：只在前头加一句，原文一字不动——空前缀＝原值透传
+        （逐字节不变，连非字符串都不改形）。"""
+        return f"{reason_prefix}{text}" if reason_prefix else text
+
     def _wrap(status: str, reason: str, **extra) -> dict:
-        row = {**base, "status": status, "reason": reason,
+        row = {**base, "status": status, "reason": _pfx(reason),
                "terminal": extra.pop("terminal", ""),
                "session": extra.pop("session", ""),
                "session_dir": extra.pop("session_dir", ""),
@@ -1286,7 +1296,7 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
             reason = f"{type(exc).__name__}: {exc}"
             row = _score_row(qid=qid, question=question, rounds=0, tokens_in=0,
                              tokens_out=0, verdict="rejected", sid="", diff="",
-                             reason=reason, abort_kind="crash",
+                             reason=_pfx(reason), abort_kind="crash",
                              wall=round(time.monotonic() - started, 3))
             append_score(None, row, fields=scorecard_fields(bank))
             return _wrap("rejected", reason, verdict="rejected", abort_kind="crash",
@@ -1362,7 +1372,7 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
         reason = f"前置闸：终态 {terminal}，不判卷不吐 diff"
         row = _score_row(qid=qid, question=question, rounds=rounds,
                          tokens_in=tokens_in, tokens_out=tokens_out,
-                         verdict=terminal, sid=sid, diff="", reason=reason,
+                         verdict=terminal, sid=sid, diff="", reason=_pfx(reason),
                          abort_kind=None, wall=wall)
         append_score(None, row, fields=scorecard_fields(bank))
         return _wrap("skipped", reason, terminal=terminal, session=sid,
@@ -1404,7 +1414,7 @@ def run_real(bank, qid: str, *, provider: str, max_tokens: int | None = None,
     wall = round(time.monotonic() - started, 3)
     row = _score_row(qid=qid, question=question, rounds=rounds,
                      tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
-                     sid=sid, diff=diff_path, reason=reason, abort_kind=kind,
+                     sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
                      wall=wall)
     append_score(None, row, fields=scorecard_fields(bank))
     return _wrap(status, reason, terminal=terminal, session=sid,
@@ -1531,37 +1541,151 @@ def replay_score(root: Path | None = None, bank=None) -> dict:
     return out
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 传输死局分家（批 ⑦：2026-11-19 D 臂第九场 28 局实证）
+# ══════════════════════════════════════════════════════════════════════
+# 那 28 局里约三分之一死于传输：`HTTP Error 404: Not Found`（网关抖动形态之一）
+# 与 `Remote end closed connection without response`——账本 AGT-05、reason_code
+# network/env。逐步验排除代理嫌疑（带代理／直连对照探针 12/12 全通）。
+#
+# 病根二（更要命）：**传输死的局会占掉判回预算**——`--judge-retry 1` 的打回次数
+# 被传输死局吃掉，真判负局反而没得打回。这里把两类局分家：传输死局（模型端口
+# 死了，不是模型答错）不吃 judge_retry，自动重开一局；真判负局照旧吃判回预算。
+#
+# 判据（现读会话账本，不拿自由文本猜）：终局 task.failed 的 rule=AGT-05
+# （模型调用失败）且 reason_code ∈ {network, env}。两值都在
+# core/law/context-kinds.toml [reason_codes].closed 内——network＝HTTP 错（404
+# 走这条）；env＝连接断／OSError（「Remote end closed connection without
+# response」走这条）。账本读不出时兜底看 reason 文本里的「模型调用失败」标记
+# （网关发射点原文）。
+TRANSPORT_RULE = "AGT-05"
+TRANSPORT_REASON_CODES = ("network", "env")
+TRANSPORT_REASON_MARK = "模型调用失败"
+#: 传输重试上限（重开次数；缺省 2——超限如实停，reason 注明「传输重试N次后仍死」）。
+TRANSPORT_RETRY_MAX = 2
+
+
+def _transport_retry_max(bank, override: int | None = None) -> int:
+    """传输重试上限（重开次数）：入参优先，缺省取册子 [run].transport_retry_max，
+    册子也没有就用缺省 2。读不出/越形一律回缺省（不猜、不炸）。"""
+    if override is not None:
+        try:
+            return max(0, int(override))
+        except (TypeError, ValueError):
+            return TRANSPORT_RETRY_MAX
+    run = dict(getattr(bank, "run", None) or {})
+    value = run.get("transport_retry_max")
+    if value is None:
+        return TRANSPORT_RETRY_MAX
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return TRANSPORT_RETRY_MAX
+
+
+def _terminal_failure(out: dict) -> tuple[str, str]:
+    """会话账里**最后一条** task.failed 的 (rule, reason_code)。
+
+    现读会话账本（out 的 session_dir）；读不出＝("", "")——不猜。
+    """
+    session_dir = str((out or {}).get("session_dir") or "")
+    if not session_dir:
+        return "", ""
+    ledger = Path(session_dir) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "", ""
+    rule = code = ""
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if str(event.get("type") or "") != "task.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        rule = str(payload.get("rule") or "")
+        code = str(payload.get("reason_code") or "")
+    return rule, code
+
+
+def _transport_death(out: dict) -> bool:
+    """这局是不是**传输死局**（模型端口死了，不是模型答错）。
+
+    判据（批 ⑦）：① 会话账终局 task.failed 的 rule=AGT-05 且 reason_code ∈
+    {network, env}；② 兜底：reason 文本带「模型调用失败」标记（网关发射点原文）。
+    两者皆否＝不是传输死局（照旧吃判回预算）。
+    """
+    if not isinstance(out, dict):
+        return False
+    rule, code = _terminal_failure(out)
+    if rule == TRANSPORT_RULE and code in TRANSPORT_REASON_CODES:
+        return True
+    return TRANSPORT_REASON_MARK in str(out.get("reason") or "")
+
+
 def run_real_iterative(bank, qid: str, *, provider: str,
                        judge_retry_max: int = 0, max_tokens: int | None = None,
                        max_rounds: int | None = None, ctx: bool | None = None,
-                       gate_bridges=None) -> dict:
+                       gate_bridges=None,
+                       transport_retry_max: int | None = None) -> dict:
     """迭代档（打回循环，2026-11-17 用户令「拆成小步走，通过引擎的循环迭代」）：
     judge fail → 上局补丁 apply 进靶场仓（累积迭代——下局从本局终点起步）→
     失败节点清单＋输出尾注入下局任务文 → 重跑；pass／空补丁／次数耗尽即停。
 
     judge_retry_max＝额外打回次数（0＝单发，逐字节等价 run_real）；次数语义＝
     判据住册子 [run].judge_retry_max（CLI --judge-retry 覆盖）。每 attempt 各落
-    一行成绩（append-only 如实账）；空补丁局不续跑（同起点重跑无增益）。"""
+    一行成绩（append-only 如实账）；空补丁局不续跑（同起点重跑无增益）。
+
+    传输死局分家（批 ⑦）：终局 AGT-05＋reason_code ∈ {network, env} 的局是**模型
+    端口死了**，不是模型答错——它**不吃 judge_retry**，自动重开一局（另设上限
+    transport_retry_max，缺省 2；超限如实停，reason 注明「传输重试N次后仍死」）。
+    传输重试开的局在 reason 上带前缀「传输重试N:」（成绩行同口径；**不加新字段**
+    ——成绩账字段闭集不扩）。真判负局（AGT-08／节点没过／空补丁等）照旧吃判回预算。
+    """
     import subprocess as _sp
     out: dict = {}
     notice = ""
     target = range_dir(qid)
     repo = target / "repo"
-    last_attempt = 0
-    for attempt in range(1, judge_retry_max + 2):
-        last_attempt = attempt
+    judge_used = 0                    # 已用的判回次数（传输死局不计入——分家）
+    transport_used = 0                # 已用的传输重开次数
+    transport_limit = _transport_retry_max(bank, transport_retry_max)
+    prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
+    while True:
         out = run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                        max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
-                       extra_task=notice)
+                       extra_task=notice, reason_prefix=prefix)
         if out.get("verdict") == "pass":
             break
         if out.get("status") in ("model_absent", "rejected"):
             break                     # 端口缺席/拒绝：重跑无意义，如实停
+        # 传输死局（批 ⑦）：模型端口死了，不是模型答错——**不吃判回预算**，
+        # 自动重开一局（另设上限 transport_retry_max）。真判负局走下面的老路。
+        if _transport_death(out):
+            transport_used += 1
+            if transport_used > transport_limit:
+                # 超限如实停（不静默耗尽）：reason 注明「传输重试N次后仍死」。
+                # 成绩行已落（append-only，不改写）；这里改的是回执里的 reason。
+                out["reason"] = (f"传输重试{transport_limit}次后仍死｜"
+                                 f"{str(out.get('reason') or '').removeprefix(prefix)}")
+                break
+            prefix = f"传输重试{transport_used}:"
+            continue                   # 重开一局（判回预算不动）
         diff = out.get("diff") or ""
         if not diff or not os.path.isfile(diff):
             break                     # 空补丁：同起点重跑无增益，如实停
-        if attempt > judge_retry_max:
+        if judge_used >= judge_retry_max:
             break
+        judge_used += 1
+        prefix = ""                      # 下局是**判回**开的（不是传输重试开的）→ 前缀回空
         # 上局补丁累积进靶场仓（下局从本局终点起步）；author 用 -c 免身份缺省
         r = _sp.run(["git", "apply", diff], cwd=str(repo),
                     capture_output=True, text=True)
@@ -1571,7 +1695,7 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         if r.returncode != 0:
             break                     # 补丁 apply 不进＝无新增，如实停
         _sp.run(["git", "-c", "user.name=bench-iter", "-c", "user.email=bench@iter",
-                 "commit", "-q", "-a", "-m", f"bench 打回累积（attempt {attempt}）"],
+                 "commit", "-q", "-a", "-m", f"bench 打回累积（attempt {judge_used}）"],
                 cwd=str(repo), capture_output=True, text=True)
         # 打回通知：失败节点清单＋输出尾
         judged = out.get("judged") or {}

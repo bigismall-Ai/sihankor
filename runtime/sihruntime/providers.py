@@ -967,8 +967,10 @@ class ScriptedConstruction:
 # ---------------------------------------------------------------------------
 # 限流与网络抖动是**传输层**的事，不是策略结果（2026-11-06 实验教训：F4–F6 有 7 单
 # 死在 HTTP 429 上，分母被污染）。这里做指数退避重试：429/5xx/连接错误才重试，
-# 4xx 其余（400/401/403/404…）立刻抛——配错钥匙重试没有意义。
+# 4xx 其余（400/401/403/422…）立刻抛——配错钥匙重试没有意义。
 # 重试次数可用 `SIH_HTTP_RETRY` 覆盖（0＝不重试，测试用）；睡眠函数可注入。
+# 批 ⑦补一条：404 也是网关抖动形态之一——chat/completions 形请求体走**小额**重试
+# 通道（固定 2 次，见 NOT_FOUND_RETRY_LIMIT）；别的 4xx 一律照旧立刻抛。
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
 RETRY_SLEEPS = (5, 10, 20, 30, 45, 60)
 
@@ -976,6 +978,16 @@ RETRY_SLEEPS = (5, 10, 20, 30, 45, 60)
 # 批 55 的 foodstuff 单在第 20 轮撞上 MiniMax 读超时，旧的 6 次重试把一次
 # 卡死的调用拖成十几分钟，仍然失败；这里按「重试一次」收口，避免吃光时间盒。
 TIMEOUT_RETRY_LIMIT = 2
+
+# 批 ⑦（2026-11-19，D 臂第九场 28 局实证）：**HTTP 404 也是网关抖动的一种形态**
+# ——opencode-go 云端偶发「HTTP Error 404: Not Found」，重发就好；那 28 局里约三
+# 分之一死于传输（另一形态：Remote end closed connection without response）。
+# 这里给 chat/completions 形请求体开一条**小额**重试通道：固定 2 次重试，退避照
+# RETRY_SLEEPS（与限流通道不共用上限——跟读超时通道同款，各记各的账）；2 次后仍
+# 404 就如实 raise（配置型 404——URL 真打错——不会被两次退避救活，不会拖成慢死）。
+# 其余 4xx（400/401/403/422…）照旧当场抛：语义型错误，重试无意义（白名单外行为
+# 逐字节不变）。额度从紧是纪律：防把真配置错拖成慢死。
+NOT_FOUND_RETRY_LIMIT = 2
 
 # 批 62：模型返回的 tool_call 参数 JSON 被截断（多半是 content 太长）时，
 # 同一轮**再问一次**，并把这条提示塞进本轮消息；不直接把整单判死（批 55
@@ -1016,6 +1028,18 @@ def _retry_limit() -> int:
         return 6
 
 
+def _is_chat_completions(payload) -> bool:
+    """请求体是不是 chat/completions 形（`model` ＋ `messages`）。
+
+    批 ⑦：404 只在**这一形**上按传输抖动重试——别的端点／别的体型的 404 一律
+    当场抛（配置型 404 不该被重试拖成慢死）。判据只看协议形状（零任务知识）。
+    """
+    if not isinstance(payload, dict):
+        return False
+    return (isinstance(payload.get("model"), str)
+            and isinstance(payload.get("messages"), list))
+
+
 def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
                _sleep=time.sleep, _retry: int | None = None) -> dict:
     # 规范 JSON（sort_keys）＝账上 `last_body` 的同一套序列化：发出去的字节就是被哈希的字节。
@@ -1029,6 +1053,9 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
     # 读超时／连接断单独计数：上限 TIMEOUT_RETRY_LIMIT（默认首发＋1 次重试），
     # 与 429/5xx 的 `limit` 互不占用。
     timeout_attempt = 0
+    # 批 ⑦：404 通道单独计数：上限 NOT_FOUND_RETRY_LIMIT（固定 2 次重试），
+    # 与 429/5xx 的 `limit`、读超时的上限三者互不占用。
+    notfound_attempt = 0
 
     def _retry_transport(*, is_timeout: bool) -> None:
         nonlocal attempt, timeout_attempt
@@ -1044,6 +1071,17 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
+            # 批 ⑦：404 也是网关抖动形态之一（D 臂第九场 28 局约三分之一死于
+            # 传输）——chat/completions 形请求体按传输重试：小额度（固定 2 次），
+            # 退避照 RETRY_SLEEPS（不套 Retry-After：那不是限流语义）。2 次后
+            # 仍 404 → 落回下面的 raise（如实——配置型 404 不会被退避救活）。
+            if (exc.code == 404 and notfound_attempt < NOT_FOUND_RETRY_LIMIT
+                    and _is_chat_completions(payload)):
+                _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+                attempt += 1
+                notfound_attempt += 1
+                LAST_HTTP_RETRIES += 1
+                continue
             # 只有限流与 5xx 值得重试；其余 4xx 是真错（钥匙／模型名／请求体）。
             if exc.code not in RETRY_CODES or attempt >= limit:
                 # 账上只留 "Too Many Requests" 判不了因：把服务端原文（如
