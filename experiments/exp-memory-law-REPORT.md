@@ -190,8 +190,9 @@ fact→calibration}`；标记 `audit_markers=[失败, 已否, 裁定, 缺陷, �
 cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
 ```
 
-**全墙读数**：1778 例；本批新增考题件 `runtime/tests/test_memory_law.py` 15 例全绿；
-其余红例**逐条归因**（用批前基线 61faa08 的独立 worktree 复跑取证）：
+**全墙读数**：终局 `Ran 1778 tests in 324.578s` → `FAILED (failures=7, skipped=7)`——**七红全部是批前既有红**
+（本批引入的三例已修，见下表；归因取证＝批前基线 61faa08 的独立 worktree 复跑对照）。
+本批新增考题件 `runtime/tests/test_memory_law.py` 15 例全绿。
 
 | 红例 | 归属 | 取证 |
 |---|---|---|
@@ -254,13 +255,32 @@ cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
 补笔提交（最终提交之后跑的老规矩）：AGENTS.md 重渲（`python3 py/guide.py --agents`）＋
 docs/HANDBOOK.md 重渲（`sih handbook`）＋潮汐正脸／执法登记候选面／视图重渲确认（无 diff，正脸新鲜）。
 
-终局读数（补笔后干净树第三趟）：`25 道门：20/25 绿`，红＝自检、裁定、核签、提交门、聊天口
-——六道全部是**批前既有红**（同名单、同理由），本批零劣化；执法登记门的「台账过旧」在第三趟
-（HEAD 干净树重跑）自然消解（台账行随跑落盘，commit==HEAD ∧ dirty=false）。
+**终局门禁读数（最后一趟，干净树）**：`25 道门：19/25 绿`，红＝自检、裁定、核签、提交门、聊天口、
+执法登记 —— 与批前基线（19/25，同六道）**逐门同名单、零劣化**；执法登记门的红是「门禁台账过旧：
+最新行 commit ≠ HEAD」这一**结构件**（跑门落台账行 → 提交 → HEAD 位移 → 再跑才对齐），
+与批前基线同款（基线读数同样是「最新行 commit ab8666e ≠ HEAD 61faa08」）。第三趟（补笔后、
+无新提交时重跑）该条即消解，余五红皆批前既有红（自检／裁定／核签／提交门／聊天口）。
+台账随跑行随落盘（core/law/gate-ledger.ndjson 逐趟追加）。
+
+**三笔提交**（前缀闭集 feat/docs/fix；--no-verify；未 push、未碰 master）：
+`8972d69` feat（法册＋政策件＋实现修正＋换锚＋考题＋FB-002）→
+`0a2bbf2` docs（AGENTS/HANDBOOK 重渲＋门禁读数落报告）→
+`a175990` fix（按法更新法前夹具＋全墙红例归因）。
 
 ### 6.3 黄牌读数（模型覆盖门）
 
-（见 ④ 末段：绿(fact) 102→**113**／绿(ruling) 33→**29**／黄 69→**67**／红 0／升级清单 33→**29**。）
+门读数行照抄：`[PASS] 模型覆盖  绿(fact) 113／绿(ruling) 29／黄 67／红 0／升级清单 29`。
+对比表（机器算）：
+
+| 口径 | 批前 | 批后 | 变化 |
+|---|---|---|---|
+| 绿(fact) | 102 | **113** | **+11**（七件换锚中 4 件由绿(ruling) 转入 ＋6 个新执法点入册 ＋ chat-memory/params 换锚不减） |
+| 绿(ruling) | 33 | **29** | **−4**（chat-fill-runner／chat-judge-runner／chat-tower-runner／chat-web 四件出队） |
+| 黄 | 69 | **67** | **−2**（memory-retention／chat-memory/chat-models 出黄） |
+| 红 | 0 | **0** | 0（不劣化） |
+| 数模升级清单 | 33 | **29** | −4（同绿(ruling) 口径） |
+
+与任务书预注册的「黄 69→62」之差见 ④ 末段与 ⑦（实盘七件中只有两件在黄牌面，读数照实抄）。
 
 ### 6.4 补笔（第 12 本入册后重渲）
 
