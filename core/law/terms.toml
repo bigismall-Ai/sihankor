@@ -429,3 +429,83 @@ aliases = []
 definition = "在手租约数的上限：超过就不许再签新租约。"
 status = "proposed"
 anchor = "内部术语，豁免待裁（近似锚：押金／保证金 deposit；并发上限 concurrency limit）"
+
+[[term]]
+id = "memory"
+cn = "记忆"
+aliases = []
+definition = "跨会话留存的一条东西：有文本、种类、置信度与法定用途。"
+status = "proposed"
+anchor = "工业实践：长期记忆（long-term memory）／记忆库（memory store）；学科蓝本：飞控的航迹记忆（flight memory）。"
+
+[[term]]
+id = "calibration"
+cn = "校准"
+aliases = []
+definition = "喂给当前校准的时效性数据：会随过程漂移失真，可衰减可淘汰。"
+status = "proposed"
+anchor = "学科蓝本：晶圆厂的量测校准（calibration）／飞控的传感器标定（sensor calibration）；随龄失真即 decay 的工程对应物。"
+
+[[term]]
+id = "audit"
+cn = "审计"
+aliases = []
+definition = "记下来供事后追责与复盘的事实：进审计台账的数据永记。"
+status = "proposed"
+anchor = "工业实践：缺陷库（defect database）／FMEA／履历本／excursion log——学科蓝本里的审计台账。"
+
+[[term]]
+id = "capacity"
+cn = "容量"
+aliases = []
+definition = "某一类记忆允许同时在场的条数上限。"
+status = "proposed"
+anchor = "计算机科学：缓存／缓冲区的容量上限（capacity）；此处只管校准类。"
+
+[[term]]
+id = "eviction"
+cn = "淘汰"
+aliases = []
+definition = "容量超限时把价值最低者退场的处置。"
+status = "proposed"
+anchor = "工业实践：LRU 逐出（eviction）；此处淘汰序由法条定（argmin V）。"
+
+[[term]]
+id = "value"
+cn = "价值"
+aliases = []
+definition = "一条记忆当下的在场价值：按支持度、耐久度、行为改变度加权。"
+status = "proposed"
+anchor = "工业实践：记录可信度（confidence）／留存价值；本仓定义见记忆册 MEM-01。"
+
+[[term]]
+id = "dedup"
+cn = "去重"
+aliases = []
+definition = "相似度过高的两条记忆合并成一条的处置：留价值高的当正本。"
+status = "proposed"
+anchor = "计算机科学：去重（deduplication）／Jaccard 相似度合并。"
+
+[[term]]
+id = "injection"
+cn = "注入"
+aliases = []
+definition = "把检索到的记忆装进上下文小节的动作，受配额约束。"
+status = "proposed"
+anchor = "计算机科学：prompt 注入（injection）／上下文装配（assembly）的配额面。"
+
+[[term]]
+id = "usage"
+cn = "用途"
+aliases = []
+definition = "一条记忆的法定用途：审计、控制律或当前校准。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：用途分层 usage tiering）。"
+
+[[term]]
+id = "threshold"
+cn = "阈值"
+aliases = []
+definition = "判定用的分界数值。"
+status = "proposed"
+anchor = "统计学／控制论：阈值（threshold）；本仓各阈值皆住政策件。"

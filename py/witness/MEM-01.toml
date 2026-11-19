@@ -1,0 +1,55 @@
+# 见证夹具：MEM-01（校准衰减律）
+# 判据：core/mathematical-model/memory.toml MEM-01——V(m,t) = decay(V0(m), age(m,t), τ)；
+# τ 是自由变量（住政策件 core/law/memory-policy.toml），此处按值代入。
+
+[[case]]
+id = "C-MEM-01-a"
+fact = "MEM-01"
+expected = true
+note = "初值 0.8、龄 10 天、τ=90：衰减后 0.7，对得上。"
+[case.assign]
+m = "m1"
+t = "t1"
+tau = "90"
+[[case.fn]]
+name = "V0"
+args = ["m1"]
+value = "0.8"
+[[case.fn]]
+name = "age"
+args = ["m1", "t1"]
+value = "10"
+[[case.fn]]
+name = "V"
+args = ["m1", "t1"]
+value = "0.7"
+[[case.fn]]
+name = "decay"
+args = ["0.8", "10", "90"]
+value = "0.7"
+
+[[case]]
+id = "C-MEM-01-b"
+fact = "MEM-01"
+expected = false
+note = "负例：实测 0.6 与算出的 0.7 对不上——衰减律不成立。"
+[case.assign]
+m = "m1"
+t = "t1"
+tau = "90"
+[[case.fn]]
+name = "V0"
+args = ["m1"]
+value = "0.8"
+[[case.fn]]
+name = "age"
+args = ["m1", "t1"]
+value = "10"
+[[case.fn]]
+name = "V"
+args = ["m1", "t1"]
+value = "0.6"
+[[case.fn]]
+name = "decay"
+args = ["0.8", "10", "90"]
+value = "0.7"

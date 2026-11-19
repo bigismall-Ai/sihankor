@@ -2711,38 +2711,251 @@ def symbol_search(root: Path, query: str, kind: str = "def", k: int = 20,
 #     ＋ archive/index.jsonl（压缩件 sha16／raw_sha256 台账）。
 # 每行一条记录／事件；edit 追加同一 id 的新 revision，forget 追加墓碑，**不原地改**。
 #
-# 留存模型（判据全部可在账上复算）：
+# 留存模型（判据全部可在账上复算；**法条面＝core/mathematical-model/memory.toml**——
+#   MEM-01..06；**参数面＝core/law/memory-policy.toml**：τ／K／θ_dup／N／L／s 全住政策件，
+#   代码零字面量，册内零数值）：
 #   V = 0.5*support + 0.3*durability + 0.2*behavior_change
 #     support         = confidence
 #     durability      = 1 跨任务可复用 / 0.5 仅本任务（看文本里的任务局部标记）
 #     behavior_change = 1 会改未来默认行为 / 0.5 只是背景信息（按 kind＋祈使标记）
-#   score(t) = V * exp(-(t-created_at)/tau_scope)
-#   tau = agent 90 天 / project 180 天 / user 365 天
-#   去重：token-set Jaccard ≥ 0.8 → 不新增，改 edit 旧条目
-#   容量：每 scope K=200，compact 时按 score 从低到高淘汰
+#   score(t) = V · exp(−age(m,t)/τ)（MEM-01 校准衰减律；τ 按 scope 分档，值住政策件）
+#   用途分层（MEM-05 承重条）：audit／control 恒值类 τ=∞（V 恒定、永不衰减）；
+#     校准类照 MEM-01 衰减。判据是**法定用途**（政策件 [usage] 闭集三值），不是内容类型。
+#   去重（MEM-03）：token-set Jaccard ≥ θ_dup → 合并，**保留 V 高者**当正本，
+#     落败方原文并档作证词（证据不丢）。
+#   容量（MEM-02 作用域收窄版）：K **只作用于校准类**，淘汰序＝argmin V；
+#     恒值类豁免淘汰，**越限如实报**（over_capacity／exempt_retained），不静默丢。
 #   检索：BM25(query,text) × score(t) 排序
-#   注入（批 65）：同一排序取前 5 条，每条压到 ≤40 字，带 id／scope／age／source；
+#   注入（MEM-04）：同一排序取前 N 条，每条压到 ≤L 字，注入集份额 ≤s；
 #     无命中不出节。归档触发：WAL > 5MB 或 > 10000 行（~/.config/sih/memory.toml 可覆盖）。
 # ---------------------------------------------------------------------------
 MEMORY_SCOPES = ("agent", "project", "user")
 MEMORY_ACTIONS = ("read", "append", "edit", "forget", "stats", "compact", "verify")
 MEMORY_KINDS = ("pref", "fact", "rule", "lesson")
-MEMORY_TAU_DAYS = {"agent": 90.0, "project": 180.0, "user": 365.0}
-MEMORY_CAPACITY = 200
-MEMORY_DEDUP_JACCARD = 0.8
 MEMORY_DEFAULT_KIND = "lesson"
 MEMORY_DEFAULT_CONFIDENCE = 0.6
 MEMORY_DEFAULT_K = 10
 MEMORY_BM25_K1 = 1.5
 MEMORY_BM25_B = 0.75
-# 批 65：注入面（读侧）——任务文本命中的前 5 条，每条压到 ≤40 字。
-MEMORY_INJECT_LIMIT = 5
-MEMORY_INJECT_CHARS = 40
 # 批 65：压缩归档（写侧）——WAL 超过任一阈值即可 compact。
 MEMORY_WAL_MAX_BYTES = 5 * 1024 * 1024
 MEMORY_WAL_MAX_LINES = 10000
 MEMORY_CONFIG_ENV = "SIH_MEMORY_CONFIG"
 MEMORY_CONFIG_PATH = "~/.config/sih/memory.toml"
+
+# ---------------------------------------------------------------------------
+# 记忆立法批（2026-11-19，MEM-01..06）：参数搬家——τ／K／θ_dup／N／L／s 全部住
+#   政策件（core/law/memory-policy.toml），代码零字面量（册内零数值，工具现读代入）。
+#   法条面＝core/mathematical-model/memory.toml：MEM-01 校准衰减／MEM-02 容量淘汰（作用域
+#   收窄版）／MEM-03 相似去重／MEM-04 注入配额／MEM-05 用途分层（承重条）／MEM-06 判同双席。
+#   用途分层：分界判据是**法定用途**（audit／control／calibration），不是内容类型——
+#   进审计与控制律的数据永记（τ=∞、V 恒定、不许容量淘汰）；只喂当前校准的数据可衰减可淘汰。
+#   下面几个模块常量是「政策件现值的镜像」：初值＝现读政策件，代码一律读常量
+#   （测试可临时改写做边界实验）；政策件不在场／拒载时初值为空值，记忆动作在用值前
+#   失败关闭（不猜不默认）。
+# ---------------------------------------------------------------------------
+MEMORY_POLICY_REL = "core/law/memory-policy.toml"
+#: MEM-05 的用途三值（法条内容；政策件 [usage].closed_set 是它的数据侧镜像，载荷即验）。
+MEMORY_USAGE_VALUES = ("audit", "control", "calibration")
+
+
+def _memory_policy_path() -> Path:
+    """政策件路径：仓根 core/law/memory-policy.toml（随仓走，不靠环境变量）。"""
+    return Path(__file__).resolve().parents[2] / MEMORY_POLICY_REL
+
+
+def _memory_is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def memory_policy_problems(doc) -> list[str]:
+    """政策件装载即验（失败关闭）：段缺／闭集越界／必带件缺 一律点名。
+
+    装载即验＝照 lease-policy 先例：判据缺件即拒载，不猜不默认、不静默取缺省。
+    """
+    problems: list[str] = []
+    if not isinstance(doc, dict):
+        return ["政策件不是表"]
+    params = doc.get("params")
+    if not isinstance(params, dict):
+        problems.append("缺 [params] 段（参数闭集不在册）")
+    else:
+        for key in ("retention_tau", "capacity_k", "dedup_theta",
+                    "inject_top_n", "inject_max_chars", "inject_share_cap",
+                    "tower_t_hi", "tower_t_lo", "dual_seat"):
+            if key not in params:
+                problems.append(f"[params] 缺 {key}")
+        tau = params.get("retention_tau")
+        if not isinstance(tau, dict):
+            problems.append("[params].retention_tau 须是表（按 scope 分档）")
+        else:
+            for scope in MEMORY_SCOPES:
+                if scope not in tau:
+                    problems.append(f"[params].retention_tau 缺 scope {scope}")
+                elif not _memory_is_number(tau[scope]) or float(tau[scope]) <= 0:
+                    problems.append(
+                        f"[params].retention_tau.{scope} 须为正数：{tau[scope]!r}")
+        if "capacity_k" in params and (not isinstance(params["capacity_k"], int)
+                                       or isinstance(params["capacity_k"], bool)
+                                       or params["capacity_k"] <= 0):
+            problems.append(f"[params].capacity_k 须为正整数：{params['capacity_k']!r}")
+        if "dedup_theta" in params and (not _memory_is_number(params["dedup_theta"])
+                                        or not 0.0 <= float(params["dedup_theta"]) <= 1.0):
+            problems.append(f"[params].dedup_theta 须在 0–1：{params['dedup_theta']!r}")
+        for key in ("inject_top_n", "inject_max_chars"):
+            if key in params and (not isinstance(params[key], int)
+                                  or isinstance(params[key], bool)
+                                  or params[key] <= 0):
+                problems.append(f"[params].{key} 须为正整数：{params[key]!r}")
+        if "inject_share_cap" in params and (not _memory_is_number(params["inject_share_cap"])
+                                             or not 0.0 < float(params["inject_share_cap"]) <= 1.0):
+            problems.append(
+                f"[params].inject_share_cap 须在 (0,1]：{params['inject_share_cap']!r}")
+        for key in ("tower_t_hi", "tower_t_lo"):
+            if key in params and not _memory_is_number(params[key]):
+                problems.append(f"[params].{key} 须为数字：{params[key]!r}")
+        if "dual_seat" in params and not isinstance(params["dual_seat"], bool):
+            problems.append(f"[params].dual_seat 须为布尔：{params['dual_seat']!r}")
+    usage = doc.get("usage")
+    if not isinstance(usage, dict):
+        problems.append("缺 [usage] 段（用途闭集不在册）")
+    else:
+        closed = usage.get("closed_set")
+        if not isinstance(closed, list) or not closed:
+            problems.append("[usage].closed_set 须是非空数组")
+            closed = []
+        else:
+            unknown = [v for v in closed if v not in MEMORY_USAGE_VALUES]
+            if unknown:
+                problems.append(f"[usage].closed_set 越闭集：{unknown!r}")
+            if set(closed) != set(MEMORY_USAGE_VALUES):
+                problems.append(
+                    "[usage].closed_set 须恰为三值 audit／control／calibration（MEM-05）")
+        for key in ("default", "eviction_scope", "over_capacity"):
+            if key not in usage:
+                problems.append(f"[usage] 缺 {key}")
+        for key in ("default", "eviction_scope"):
+            value = usage.get(key)
+            if value is not None and closed and value not in closed:
+                problems.append(f"[usage].{key} 越闭集：{value!r}")
+        if usage.get("over_capacity") not in (None, "report"):
+            problems.append(f"[usage].over_capacity 只许 report：{usage.get('over_capacity')!r}")
+        kind_usage = usage.get("kind_usage")
+        if not isinstance(kind_usage, dict) or not kind_usage:
+            problems.append("[usage].kind_usage 缺（默认映射声明不在册）")
+        else:
+            for kind, value in kind_usage.items():
+                if kind not in MEMORY_KINDS:
+                    problems.append(f"[usage].kind_usage 的 kind 越界：{kind!r}")
+                if closed and value not in closed:
+                    problems.append(f"[usage].kind_usage.{kind} 越闭集：{value!r}")
+        permanent = usage.get("permanent_classes")
+        if not isinstance(permanent, list) or not permanent:
+            problems.append("[usage].permanent_classes 缺（恒值类闭集不在册）")
+        elif closed:
+            for value in permanent:
+                if value not in closed:
+                    problems.append(f"[usage].permanent_classes 越闭集：{value!r}")
+        markers = usage.get("audit_markers")
+        if not isinstance(markers, list) or any(
+                not isinstance(m, str) or not m.strip() for m in markers):
+            problems.append("[usage].audit_markers 须是字符串数组")
+    return problems
+
+
+def load_memory_policy(path=None) -> dict:
+    """装载记忆政策件（失败关闭）：不在场／读不了／拒载 一律抛 DeviceError。
+
+    拒载面＝段缺（[params]／[usage]）、闭集越值（用途三值）、必带件缺——点名拒载，
+    不猜不默认（照 lease-policy 装载即验先例）。
+    """
+    target = Path(path) if path is not None else _memory_policy_path()
+    try:
+        doc = tomllib.loads(target.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise DeviceError(f"记忆政策件读不了：{target}：{exc}") from exc
+    problems = memory_policy_problems(doc)
+    if problems:
+        raise DeviceError("记忆政策件拒载：" + "；".join(problems))
+    return doc
+
+
+def _memory_policy_initial() -> dict:
+    """政策件现读（模块装载时一次）：不在场／拒载时留空表，由用值处失败关闭。"""
+    try:
+        return load_memory_policy()
+    except DeviceError:
+        return {}
+
+
+_MEMORY_POLICY = _memory_policy_initial()
+_MEMORY_PARAMS = _MEMORY_POLICY.get("params", {}) if _MEMORY_POLICY else {}
+_MEMORY_TAU = _MEMORY_PARAMS.get("retention_tau", {})
+#: τ（天）——按 scope 分档（MEM-01）。现值＝政策件现读。
+MEMORY_TAU_DAYS = ({scope: float(_MEMORY_TAU[scope]) for scope in MEMORY_SCOPES}
+                    if isinstance(_MEMORY_TAU, dict)
+                    and all(scope in _MEMORY_TAU for scope in MEMORY_SCOPES) else {})
+#: 容量上限 K（条）——**只作用于用途=calibration 类**（MEM-02 作用域收窄版）。
+MEMORY_CAPACITY = int(_MEMORY_PARAMS["capacity_k"]) if _MEMORY_PARAMS else 0
+#: 相似去重阈值 θ_dup（Jaccard）——MEM-03。
+MEMORY_DEDUP_JACCARD = float(_MEMORY_PARAMS["dedup_theta"]) if _MEMORY_PARAMS else 0.0
+#: 注入配额（MEM-04）——top N 条、每条 ≤L 字、注入集份额 ≤s。
+MEMORY_INJECT_LIMIT = int(_MEMORY_PARAMS["inject_top_n"]) if _MEMORY_PARAMS else 0
+MEMORY_INJECT_CHARS = int(_MEMORY_PARAMS["inject_max_chars"]) if _MEMORY_PARAMS else 0
+MEMORY_INJECT_SHARE_CAP = float(_MEMORY_PARAMS["inject_share_cap"]) if _MEMORY_PARAMS else 0.0
+
+
+def _memory_params_ready() -> None:
+    """记忆动作前置闸：政策件不在场／拒载 ⇒ 失败关闭（不猜不默认）。"""
+    if not MEMORY_CAPACITY or not MEMORY_TAU_DAYS:
+        raise DeviceError(
+            "记忆政策件不在场或拒载（core/law/memory-policy.toml）——记忆动作失败关闭")
+
+
+def memory_usage(record: dict, policy: dict | None = None) -> str:
+    """记录的法定用途（MEM-05）：显式声明 > 标记命中 > kind 默认映射 > 缺省。
+
+    用途闭集三值住政策件；越闭集值拒载（不猜不默认）。
+    """
+    pol = policy if policy is not None else _MEMORY_POLICY
+    if not pol:
+        _memory_params_ready()
+    usage_cfg = pol.get("usage", {})
+    closed = list(usage_cfg.get("closed_set") or [])
+    declared = str(record.get("usage") or "").strip()
+    if declared:
+        if declared not in closed:
+            raise DeviceError(
+                f"记忆用途越闭集：{declared!r}（只许 {'/'.join(closed)}）")
+        return declared
+    text = str(record.get("text") or "").lower()
+    for marker in usage_cfg.get("audit_markers") or []:
+        if str(marker).lower() in text:
+            return "audit"
+    kind = str(record.get("kind") or MEMORY_DEFAULT_KIND)
+    mapped = (usage_cfg.get("kind_usage") or {}).get(kind)
+    if mapped:
+        if mapped not in closed:
+            raise DeviceError(f"记忆用途越闭集：{mapped!r}（只许 {'/'.join(closed)}）")
+        return str(mapped)
+    default = str(usage_cfg.get("default") or "")
+    if default not in closed:
+        raise DeviceError(f"记忆用途越闭集：{default!r}（只许 {'/'.join(closed)}）")
+    return default
+
+
+def _memory_permanent_classes(policy: dict | None = None) -> list[str]:
+    """恒值类闭集（MEM-05）：audit／control —— τ=∞、V 恒定、不许容量淘汰。"""
+    pol = policy if policy is not None else _MEMORY_POLICY
+    return [str(v) for v in (pol.get("usage", {}).get("permanent_classes") or [])]
+
+
+def _memory_eviction_scope(policy: dict | None = None) -> str:
+    """淘汰作用域（MEM-02）：容量淘汰只作用于本类（现值＝calibration）。"""
+    pol = policy if policy is not None else _MEMORY_POLICY
+    return str(pol.get("usage", {}).get("eviction_scope") or "")
+
+# 批 65：注入面（读侧）——任务文本命中的前 N 条，每条压到 ≤L 字（参数住政策件）。
 #: 「仅本任务」标记：命中即 durability=0.5。
 MEMORY_LOCAL_MARKERS = (
     "this task", "this session", "this file", "for now", "temporary",
@@ -2914,17 +3127,31 @@ def _memory_value(record: dict) -> dict:
 
 
 def _memory_score(record: dict, *, now: datetime | None = None,
-                  tau_days: float | None = None) -> dict:
-    """score(t) = V * exp(-(t-created_at)/tau_scope)。"""
+                  tau_days: float | None = None, policy: dict | None = None) -> dict:
+    """score(t) = V · exp(−age(m,t)/τ)——MEM-01 校准衰减律。
+
+    用途分层（MEM-05 承重条）：恒值类（audit／control）τ=∞ ⇒ V 恒定、永不衰减；
+    校准类照 τ（按 scope 分档，τ 住政策件）指数遗忘。τ 是自由变量，本处现读政策件代入。
+    """
+    _memory_params_ready()
+    pol = policy if policy is not None else _MEMORY_POLICY
     scope = str(record.get("scope") or "")
-    tau = float(MEMORY_TAU_DAYS.get(scope, MEMORY_TAU_DAYS["project"])
-                if tau_days is None else tau_days)
+    usage = memory_usage(record, pol)
+    if tau_days is None:
+        if usage in _memory_permanent_classes(pol):
+            tau = math.inf                      # τ=∞：永记类不衰减
+        else:
+            tau = float(MEMORY_TAU_DAYS.get(scope)
+                        or MEMORY_TAU_DAYS.get("project") or 0.0)
+    else:
+        tau = float(tau_days)
     moment = now or _memory_now()
     created = _memory_parse_time(record.get("created_at"))
     age_days = max(0.0, (moment - created).total_seconds() / 86400.0)
     parts = _memory_value(record)
-    score = parts["V"] * math.exp(-age_days / tau)
-    return {**parts, "score": score, "age_days": age_days, "tau_days": tau}
+    score = parts["V"] * math.exp(-age_days / tau) if tau > 0 else parts["V"]
+    return {**parts, "score": score, "age_days": age_days,
+            "tau_days": None if math.isinf(tau) else tau, "usage": usage}
 
 
 def _memory_bm25(query: str, rows: list[dict]) -> list[float]:
@@ -3036,6 +3263,7 @@ def _memory_result(record: dict, score: dict, **extra) -> dict:
         "V": round(float(score["V"]), 6),
         "score": round(float(score["score"]), 6),
         "tau_days": score["tau_days"],
+        "usage": score.get("usage", ""),
     }
     if record.get("reason"):
         row["reason"] = record["reason"]
@@ -3152,11 +3380,17 @@ def _memory_clip(text: str, limit: int = MEMORY_INJECT_CHARS) -> str:
 def memory_retrieve(root: Path, query: str, *, limit: int = MEMORY_INJECT_LIMIT,
                     max_chars: int = MEMORY_INJECT_CHARS,
                     scopes=MEMORY_SCOPES,
-                    now: datetime | None = None) -> list[dict]:
+                    now: datetime | None = None,
+                    budget_chars: int = 0) -> list[dict]:
     """跨 scope 检索：rank = BM25(query, text) × score(t)，只留 BM25>0。
 
+    注入配额（MEM-04）：取前 N 条（inject_top_n）、每条 ≤L 字（inject_max_chars）、
+    注入集总长 ≤ 份额 s（inject_share_cap）——份额闸的预算口径＝调用方给的
+    `budget_chars`（0＝不启用份额闸；装配侧另有 context-kinds 的同类份额闸）。
+    超份额按 lowest 丢（丢最低排名的），不静默超发。
+
     返回注入所需的窄行：`id`（sha16 前 8）、`scope`、`age_days`、`source`、
-    `text`（≤max_chars）、`score`／`bm25`／`rank`。无命中返回空表——调用方据此
+    `text`（≤max_chars）、`score`／`bm25`／`rank`／`usage`。无命中返回空表——调用方据此
     不出节（不许塞空节或占位）。
     """
     query = str(query or "").strip()
@@ -3191,10 +3425,18 @@ def memory_retrieve(root: Path, query: str, *, limit: int = MEMORY_INJECT_LIMIT,
             "source": str(row.get("source") or "memory"),
             "text": _memory_clip(row.get("text", ""), max_chars),
             "kind": row.get("kind"),
+            "usage": score.get("usage", ""),
             "score": round(float(score["score"]), 6),
             "bm25": round(bm, 6),
             "rank": round(float(rank), 6),
         })
+    # MEM-04 份额闸：注入集总长 ≤ 份额×预算（超了按 lowest 丢，不静默超发）。
+    if budget_chars and MEMORY_INJECT_SHARE_CAP > 0:
+        share_cap_chars = int(math.floor(float(budget_chars)
+                                         * MEMORY_INJECT_SHARE_CAP))
+        total = sum(len(row["text"]) for row in out)
+        while out and total > share_cap_chars:
+            total -= len(out.pop()["text"])
     return out
 
 
@@ -3268,17 +3510,33 @@ def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
     all_before = sorted(latest.values(), key=lambda row: str(row.get("id", "")))
     active = [row for row in all_before if not row.get("deleted")]
 
-    scored = sorted(
-        ((_memory_score(row, now=moment)["score"], row) for row in active),
-        key=lambda item: (item[0], item[1]["id"]))
+    # MEM-02 容量淘汰律（作用域收窄版）＋ MEM-05 用途分层（承重条）：
+    #   容量上限 K **只作用于用途=calibration 类**；audit／control 恒值类豁免淘汰
+    #   （法纠工程偏第一案：原实现无差别淘汰全部记忆，含教训／锚点／已否类）。
+    #   淘汰序＝argmin V（价值最低者先退；同价按 score、再按 id 稳定序）。
+    #   豁免类造成的越限**如实报**（over_capacity／exempt_retained），不静默丢。
+    scored = []
+    for row in active:
+        parts = _memory_score(row, now=moment)
+        scored.append((float(parts["score"]), float(parts["V"]),
+                       str(parts.get("usage") or ""), row))
+    scoped = sorted(scored, key=lambda item: (item[1], item[0], str(item[3].get("id", ""))))
+    eviction_scope = _memory_eviction_scope()
+    evictable = [item for item in scoped if item[2] == eviction_scope]
+    exempt = [item for item in scoped if item[2] != eviction_scope]
     before = len(active)
-    excess = max(0, before - MEMORY_CAPACITY)
-    evicted_rows = scored[:excess]
-    evicted_ids = {str(row["id"]) for _, row in evicted_rows}
+    capacity = MEMORY_CAPACITY
+    excess = max(0, len(evictable) - capacity)
+    evicted_rows = evictable[:excess]
+    evicted_ids = {str(row["id"]) for _, _, _, row in evicted_rows}
+    usage_breakdown: dict[str, int] = {}
+    for _, _, usage, _row in scoped:
+        usage_breakdown[usage] = usage_breakdown.get(usage, 0) + 1
+    over_capacity = before > capacity
     # 容量淘汰照批 64 的 append-only 口径：先追加墓碑（deleted=true），
     # 归档收进去、快照不再留；retired_ids 因此逐条有墓碑可对。
     evicted: list[dict] = []
-    for value, row in evicted_rows:
+    for value, base_v, usage, row in evicted_rows:
         new = _memory_append_revision(
             root, scope, row, row.get("text", ""), source=source,
             now=moment, deleted=True, reason="compact:capacity")
@@ -3289,7 +3547,8 @@ def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
                     source=source, reason="compact:capacity", compact=True)
         evicted.append({"id": row["id"], "text": row.get("text", ""),
                         "score": round(float(value), 6),
-                        "V": round(float(_memory_value(row)["V"]), 6),
+                        "V": round(float(base_v), 6),
+                        "usage": usage,
                         "revision": new["revision"]})
     after_active = [row for row in active if str(row["id"]) not in evicted_ids]
     after_active.sort(key=lambda row: str(row.get("id", "")))
@@ -3370,6 +3629,9 @@ def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
         "dict_sha16": dict_sha16, "archive_path": archive_path,
         "before": before, "after": len(after_active),
         "evicted": len(evicted_ids), "auto": bool(auto),
+        "eviction_scope": eviction_scope, "capacity": capacity,
+        "over_capacity": over_capacity, "exempt_retained": len(exempt),
+        "usage_breakdown": usage_breakdown,
         "wal_bytes": len(raw), "snapshot_entries": len(after_active),
         "actor": actor, "step": step,
         "source": source or _memory_source(actor, step),
@@ -3377,7 +3639,11 @@ def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
     if ledger is not None:
         ledger.append("memory.compacted", payload)
     return {"action": "compact", "scope": scope,
-            "capacity": MEMORY_CAPACITY,
+            "capacity": capacity,
+            "eviction_scope": eviction_scope,
+            "over_capacity": over_capacity,
+            "exempt_retained": len(exempt),
+            "usage_breakdown": usage_breakdown,
             "before": before, "after": len(after_active),
             "evicted": evicted, "count": len(evicted),
             "retired_ids": retired_ids, "retired_count": len(retired_ids),
@@ -3386,7 +3652,7 @@ def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
             "compressed_sha16": compressed_sha16,
             "raw_sha256": raw_sha256, "dict_sha16": dict_sha16,
             "archive_path": archive_path,
-            "wal_cleared": True, "tau_days": MEMORY_TAU_DAYS[scope]}
+            "wal_cleared": True, "tau_days": MEMORY_TAU_DAYS.get(scope)}
 
 
 def _memory_verify(root: Path, target: str, scope: str = "") -> dict:
@@ -3490,9 +3756,23 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             if ratio > best_jaccard:
                 best, best_jaccard = row, ratio
         if best is not None and best_jaccard >= MEMORY_DEDUP_JACCARD:
-            # 近重复：不新增，改为 edit 旧条目（只追加新 revision）。
+            # MEM-03 相似去重律：J(m,m′) ≥ θ_dup → 合并，**保留 V 高者**当正本，
+            #   落败方的原文并档作证词（证据不丢，只是降为证词档）。
+            v_old = float(_memory_value(best)["V"])
+            v_new = float(_memory_value({"text": value_text, "kind": kind_name,
+                                         "confidence": conf})["V"])
+            keep_new = v_new >= v_old
+            survivor_text = value_text if keep_new else str(best.get("text") or "")
+            survivor_kind = kind_name if keep_new else (
+                str(best.get("kind") or MEMORY_DEFAULT_KIND))
+            testimony = str(best.get("text") or "") if keep_new else value_text
+            merged_source = dict(best)
+            if testimony and testimony != survivor_text:
+                proofs = [str(t) for t in (merged_source.get("testimony") or [])]
+                proofs.append(testimony)
+                merged_source["testimony"] = proofs
             merged = _memory_append_revision(
-                root, scope_name, best, value_text, kind=kind_name,
+                root, scope_name, merged_source, survivor_text, kind=survivor_kind,
                 confidence=max(float(best.get("confidence", 0.0)), conf),
                 source=origin, now=moment)
             score = _memory_score(merged, now=moment)
@@ -3500,10 +3780,14 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
                         record_id=merged["id"], value=score, score=score,
                         actor=actor, step=step, revision=merged["revision"],
                         source=origin, requested_action="append",
-                        merged=True, jaccard=round(best_jaccard, 6))
+                        merged=True, jaccard=round(best_jaccard, 6),
+                        kept="new" if keep_new else "old",
+                        v_old=round(v_old, 6), v_new=round(v_new, 6))
             after_write()
             return {"action": "edit", "requested_action": "append",
                     "merged": True, "jaccard": round(best_jaccard, 6),
+                    "kept": "new" if keep_new else "old",
+                    "v_old": round(v_old, 6), "v_new": round(v_new, 6),
                     **_memory_result(merged, score)}
         created = _memory_iso(moment)
         record_id = sha16(canonical_json({

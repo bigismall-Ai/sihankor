@@ -4038,3 +4038,226 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记（BLOB-03 对已存地址的写尝试）。"
+
+# ===== 记忆立法批 2026-11-19：MEM-01..06 六法条引入的新符号 =====
+# 机器起草（py/symbols.py --draft）＋role 按声明面惯例补（左侧出现位非空＝defined，否则 primitive）——勿手抄；type 全空、status 全 proposed（待裁）。
+
+[[symbol]]
+name = "J"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "V"
+kind = "function"
+arity = 2
+defined_in = "MEM-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "项位被套用，按函数记；左侧出现位：MEM-01。"
+
+[[symbol]]
+name = "V0"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "age"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "argmin_value"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "decay"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "decays"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "dual_seat"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "higher_value"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "len_each"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "merge_into"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "not_evictable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "permanent"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "rank"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "same"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "share"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "threshold_ok"
+kind = "predicate"
+arity = 4
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "top"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "usage"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "value_const"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"

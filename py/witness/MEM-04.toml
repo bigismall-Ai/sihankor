@@ -1,0 +1,61 @@
+# 见证夹具：MEM-04（注入配额律）
+# 判据：core/mathematical-model/memory.toml MEM-04——注入集＝top(rank(q,m), N)、
+#   每条 ≤ L 字、份额 ≤ s；N／L／s 住政策件，此处按值代入。
+
+[[case]]
+id = "C-MEM-04-a"
+fact = "MEM-04"
+expected = true
+note = "取前 5 的前 2 条、每条 20 字、份额 0.01：三条配额都守住。"
+[case.assign]
+injected = ["i1", "i2"]
+q = "q1"
+m = "m1"
+N = "5"
+L = "40"
+s = "0.02"
+[[case.fn]]
+name = "rank"
+args = ["q1", "m1"]
+value = "r1"
+[[case.fn]]
+name = "top"
+args = ["r1", "5"]
+value = ["i1", "i2"]
+[[case.fn]]
+name = "len_each"
+args = ["[i1, i2]"]
+value = "20"
+[[case.fn]]
+name = "share"
+args = ["[i1, i2]"]
+value = "0.01"
+
+[[case]]
+id = "C-MEM-04-b"
+fact = "MEM-04"
+expected = false
+note = "负例：份额 0.5 超上限 0.02——注入超发。"
+[case.assign]
+injected = ["i1", "i2"]
+q = "q1"
+m = "m1"
+N = "5"
+L = "40"
+s = "0.02"
+[[case.fn]]
+name = "rank"
+args = ["q1", "m1"]
+value = "r1"
+[[case.fn]]
+name = "top"
+args = ["r1", "5"]
+value = ["i1", "i2"]
+[[case.fn]]
+name = "len_each"
+args = ["[i1, i2]"]
+value = "20"
+[[case.fn]]
+name = "share"
+args = ["[i1, i2]"]
+value = "0.5"

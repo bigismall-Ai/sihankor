@@ -70,33 +70,29 @@ fact_id = "ANC-02"
 name = "chat-fill-runner"
 kind = "tool"
 coverage = "modeled"
-anchor = "ruling"
-ruling = "model-assets-law"
-since = "2026-11-19"
+anchor = "fact"
+fact_id = "MEM-05"
 
 [[unit]]
 name = "chat-judge-runner"
 kind = "tool"
 coverage = "modeled"
-anchor = "ruling"
-ruling = "model-assets-law"
-since = "2026-11-19"
+anchor = "fact"
+fact_id = "MEM-06"
 
 [[unit]]
 name = "chat-tower-runner"
 kind = "tool"
 coverage = "modeled"
-anchor = "ruling"
-ruling = "model-assets-law"
-since = "2026-11-19"
+anchor = "fact"
+fact_id = "MEM-06"
 
 [[unit]]
 name = "chat-web"
 kind = "tool"
 coverage = "modeled"
-anchor = "ruling"
-ruling = "chat-entry-mvp1"
-since = "2026-11-19"
+anchor = "fact"
+fact_id = "MEM-05"
 
 [[unit]]
 name = "context-assembler"
@@ -401,17 +397,16 @@ since = "2026-11-19"
 [[unit]]
 name = "chat-memory/chat-models"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈chat-memory〉判据段〈chat-models〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-06"
 
 [[unit]]
 name = "chat-memory/params"
 kind = "policy"
 coverage = "modeled"
 anchor = "fact"
-fact_id = "INT-08"
-since = "2026-11-19"
+fact_id = "MEM-06"
 
 [[unit]]
 name = "eye-policy/c7"
@@ -992,10 +987,10 @@ reason = "先码后法候补数学模型：accept_retry 机关（AGT-21~24 候�
 [[unit]]
 name = "memory-retention"
 kind = "engine"
-coverage = "provisional"
-since = "2026-11-19"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-02"
 site = "runtime/sihruntime/domainpacks.py"
-reason = "先码后法候补数学模型：记忆机关族（留存公式 V×exp(-age/τ)／BM25×时效注入／K=200 淘汰）尚无模型册法条——在册执法登记册无对应 fact_id"
 
 [[unit]]
 name = "py/chat_entry.py:ChatEngine"
@@ -1515,6 +1510,48 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-21"
 
+[[unit]]
+name = "runtime/sihruntime/devices.py:_memory_score"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-01"
+
+[[unit]]
+name = "runtime/sihruntime/devices.py:_memory_compact"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-02"
+
+[[unit]]
+name = "runtime/sihruntime/devices.py:memory"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-03"
+
+[[unit]]
+name = "runtime/sihruntime/devices.py:memory_retrieve"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-04"
+
+[[unit]]
+name = "runtime/sihruntime/devices.py:memory_usage"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-05"
+
+[[unit]]
+name = "py/chat_entry.py:JudgeBridge"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-06"
+
 # ===== 数模升级清单（机器维护段）· 起 =====
 # 机器维护段——校准器现算重写（py/model_coverage.py --calibrate），手改即漂移即红。
 # 入队＝anchor=ruling 的机关（RUL 可当锚，但最终要有承载的数学模型）；
@@ -1535,30 +1572,6 @@ status = "待签"
 [[upgrade_queue]]
 name = "certificates"
 ruling = "axiom-upgrade"
-since = "2026-11-19"
-status = "已签发"
-
-[[upgrade_queue]]
-name = "chat-fill-runner"
-ruling = "model-assets-law"
-since = "2026-11-19"
-status = "待签"
-
-[[upgrade_queue]]
-name = "chat-judge-runner"
-ruling = "model-assets-law"
-since = "2026-11-19"
-status = "待签"
-
-[[upgrade_queue]]
-name = "chat-tower-runner"
-ruling = "model-assets-law"
-since = "2026-11-19"
-status = "待签"
-
-[[upgrade_queue]]
-name = "chat-web"
-ruling = "chat-entry-mvp1"
 since = "2026-11-19"
 status = "已签发"
 

@@ -1,0 +1,39 @@
+# 见证夹具：MEM-02（容量淘汰律·作用域收窄版）
+# 判据：core/mathematical-model/memory.toml MEM-02——count(calibration_set) ≤ K ∧
+#   eviction_order = argmin_value(calibration_set)；K 住政策件，此处按值代入。
+
+[[case]]
+id = "C-MEM-02-a"
+fact = "MEM-02"
+expected = true
+note = "校准集两条、上限三条：没越界；淘汰序＝价值最低者 c1。"
+[case.assign]
+calibration_set = ["c1", "c2"]
+K = "3"
+eviction_order = "c1"
+[[case.fn]]
+name = "count"
+args = ["[c1, c2]"]
+value = "2"
+[[case.fn]]
+name = "argmin_value"
+args = ["[c1, c2]"]
+value = "c1"
+
+[[case]]
+id = "C-MEM-02-b"
+fact = "MEM-02"
+expected = false
+note = "负例：校准集两条、上限一条——越界。"
+[case.assign]
+calibration_set = ["c1", "c2"]
+K = "1"
+eviction_order = "c1"
+[[case.fn]]
+name = "count"
+args = ["[c1, c2]"]
+value = "2"
+[[case.fn]]
+name = "argmin_value"
+args = ["[c1, c2]"]
+value = "c1"

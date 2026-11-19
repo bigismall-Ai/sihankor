@@ -725,7 +725,7 @@ fact_id = "INT-19"
 book = "intent.toml"
 status = "broken"
 note = "执法点＝canon 同文判同（双向收纳机械化最小面）；聊天口自检正负例真跑——该门本环境红（LLM 端点缺席），三查②不可满足，如实登记"
-enforcers = ["py/chat_entry.py:TowerJudger"]
+enforcers = ["py/chat_entry.py:TowerJudger", "py/chat_entry.py:JudgeBridge"]
 watchers = ["执法登记"]
 deadline = "接门批"
 
@@ -1678,5 +1678,59 @@ book = "lease.toml"
 status = "broken"
 note = "执法点＝py/lease.py:check_deposit（在手租约数达押金上限即拒签并点名超限）；门表外"
 enforcers = ["py/lease.py:check_deposit", "py/lease.py:seal"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "MEM-01"
+book = "memory.toml"
+status = "broken"
+note = "执法点＝runtime/sihruntime/devices.py:_memory_score（校准类照 MEM-01 指数衰减；恒值类 τ=∞ 价值恒定）；门表外——记忆机关在 runtime 侧，py 门表无钉，接门批补钉"
+enforcers = ["runtime/sihruntime/devices.py:_memory_score"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "MEM-02"
+book = "memory.toml"
+status = "broken"
+note = "执法点＝runtime/sihruntime/devices.py:_memory_compact（容量淘汰作用域收窄为用途=calibration 类；恒值类豁免，越限如实报不静默丢）；门表外，接门批补钉"
+enforcers = ["runtime/sihruntime/devices.py:_memory_compact"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "MEM-03"
+book = "memory.toml"
+status = "broken"
+note = "执法点＝runtime/sihruntime/devices.py:memory（append 分支：Jaccard ≥ θ_dup 合并，保留 V 高者当正本，落败方并档作证词）；门表外，接门批补钉"
+enforcers = ["runtime/sihruntime/devices.py:memory"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "MEM-04"
+book = "memory.toml"
+status = "broken"
+note = "执法点＝runtime/sihruntime/devices.py:memory_retrieve（注入配额：top N×V、每条 ≤L 字、份额 ≤s）；门表外，接门批补钉"
+enforcers = ["runtime/sihruntime/devices.py:memory_retrieve"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "MEM-05"
+book = "memory.toml"
+status = "broken"
+note = "执法点＝runtime/sihruntime/devices.py:memory_usage（用途分层判据：显式声明 > 标记命中 > kind 默认映射 > 缺省；越闭集值拒载）；门表外，接门批补钉"
+enforcers = ["runtime/sihruntime/devices.py:memory_usage"]
+watchers = ["执法登记"]
+deadline = "接门批"
+
+[[entry]]
+fact_id = "MEM-06"
+book = "memory.toml"
+status = "broken"
+note = "执法点＝py/chat_entry.py:TowerJudger＋JudgeBridge（判同塔双阈＋双席交叉，缺席如实降单席记 reason）；门表外，接门批补钉"
+enforcers = ["py/chat_entry.py:TowerJudger"]
 watchers = ["执法登记"]
 deadline = "接门批"

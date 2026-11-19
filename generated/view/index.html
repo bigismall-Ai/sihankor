@@ -1,4 +1,4 @@
-<!-- source: identities@e916a40b61d0fefc template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@483e70763b504e0e template@vt:2e6b8a047864b9cf -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@e916a40b61d0fefc template@vt:2e6b8a047864b9cf · 公式 179 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@483e70763b504e0e template@vt:2e6b8a047864b9cf · 公式 185 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>179</div><div class=k>公式</div></div>
+<div class=card><div class='n '>185</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>179</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>185</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
@@ -412,6 +412,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-186'><td><code>M-186</code></td><td>滞涨的租约没续约就到期，到期只有三种处置。</td><td>租约、滞涨、续约、处置</td><td class=ok>derived</td><td><a href="#f-LSE-04"><code>LSE-04</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝到期三态与前人血泪修正（只报不执、人判类永不动）；执法面＝py/lease.py 的 sweep（处置闭集现读政策件）；见证 py/witness/LSE-04.toml。</td></tr>
 <tr id='m-M-187'><td><code>M-187</code></td><td>验收、合并、清场、账行四样齐了，这张租约才算归还。</td><td>验收、租约、归还</td><td class=ok>derived</td><td><a href="#f-LSE-05"><code>LSE-05</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝归还完整（执法面＝taskbook collect 的机械合并收尾，冲突三态处置在 collect 已有，本条引用不重立）；见证 py/witness/LSE-05.toml。</td></tr>
 <tr id='m-M-188'><td><code>M-188</code></td><td>同时在手的租约数不许超过押金上限。</td><td>租约、押金</td><td class=ok>derived</td><td><a href="#f-LSE-06"><code>LSE-06</code></a></td><td class=muted>出处：租约立法批（law/lease；裁定 RUL lease-law 待签）；语义来历＝押金上限（上限住政策件，册内零数值；不等式「押金下限 ≥ 最大可能罚额」作注记，罚则本批不实现、立式候批）；执法面＝py/lease.py 的 seal 闸；见证 py/witness/LSE-06.toml。</td></tr>
+<tr id='m-M-189'><td><code>M-189</code></td><td>校准类记忆的在场价值随龄指数遗忘，过程漂移越快忘得越快。</td><td>记忆、校准、陈旧</td><td class=ok>derived</td><td><a href="#f-MEM-01"><code>MEM-01</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-01.toml。</td></tr>
+<tr id='m-M-190'><td><code>M-190</code></td><td>容量上限只管校准类，超限先淘汰价值最低者，审计类豁免淘汰。</td><td>容量、淘汰、价值</td><td class=ok>derived</td><td><a href="#f-MEM-02"><code>MEM-02</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-02.toml。</td></tr>
+<tr id='m-M-191'><td><code>M-191</code></td><td>相似度达阈的两条记忆合并，留价值高的当正本，落败的并档作证词。</td><td>去重、价值、证据</td><td class=ok>derived</td><td><a href="#f-MEM-03"><code>MEM-03</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-03.toml。</td></tr>
+<tr id='m-M-192'><td><code>M-192</code></td><td>注入是配额制：取前若干条、每条限长、整集份额有上限。</td><td>注入、小节、指针</td><td class=ok>derived</td><td><a href="#f-MEM-04"><code>MEM-04</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-04.toml。</td></tr>
+<tr id='m-M-193'><td><code>M-193</code></td><td>记忆按法定用途分层：审计与控制律的数据永记，只喂当前校准的数据可忘。</td><td>用途、审计、处置</td><td class=ok>derived</td><td><a href="#f-MEM-05"><code>MEM-05</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-05.toml。</td></tr>
+<tr id='m-M-194'><td><code>M-194</code></td><td>同义判定走双席位双阈，席位缺席如实降单席并记理由。</td><td>判同、阈值、见证</td><td class=ok>derived</td><td><a href="#f-MEM-06"><code>MEM-06</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-06.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

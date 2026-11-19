@@ -4772,6 +4772,114 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "memory",
+   "canon": "V(m, t) = decay(V0(m), age(m, t), tau)",
+   "canon_free": "V(qfv0, qfv1) = decay(V0(qfv0), age(qfv0, qfv1), qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "V(m, t) = decay(V0(m), age(m, t), tau)|e93a8026202a403f|si:32aad0dd1428cba0|si:63f2ea1ef90bad13",
+   "ctx": [
+    "AX-ALPHA"
+   ],
+   "derived": [
+    "CTX-12",
+    "AGT-16"
+   ],
+   "expression": "V(m,t) = decay(V0(m), age(m,t), tau)",
+   "fact_id": "MEM-01",
+   "identity": "si:e9e1ef1c8b3f4055",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))",
+   "canon_free": "(count(qfv0) ≤ qfv1) ∧ (qfv2 = argmin_value(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))|7718a555916453cb|si:076179b25338449c|si:882c9eab8a0d2cdc",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CTX-23",
+    "AGT-20"
+   ],
+   "expression": "count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)",
+   "fact_id": "MEM-02",
+   "identity": "si:560b948fd63cc2d1",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "(J(m, m2) ≥ theta_dup) → (merge_into(m, m2) ∧ (kept = higher_value(m, m2)))",
+   "canon_free": "(J(qfv0, qfv1) ≥ qfv2) → (merge_into(qfv0, qfv1) ∧ (qfv3 = higher_value(qfv0, qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(J(m, m2) ≥ theta_dup) → (merge_into(m, m2) ∧ (kept = higher_value(m, m2)))|ad1d49c647105c56|si:0ce4df5c054cecf3|si:0eaf93df8c60f1de",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "CTX-04",
+    "ANC-08"
+   ],
+   "expression": "J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)",
+   "fact_id": "MEM-03",
+   "identity": "si:94275cd797314b6e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "((injected = top(rank(q, m), N)) ∧ (len_each(injected) ≤ L)) ∧ (share(injected) ≤ s)",
+   "canon_free": "((qfv0 = top(rank(qfv1, qfv2), qfv3)) ∧ (len_each(qfv0) ≤ qfv4)) ∧ (share(qfv0) ≤ qfv5)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((injected = top(rank(q, m), N)) ∧ (len_each(injected) ≤ L)) ∧ (share(injected) ≤ s)|7718a555916453cb|si:9cab0a71b113df5d|si:cc364e0d5e82fa10",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CTX-02",
+    "CTX-14"
+   ],
+   "expression": "injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s",
+   "fact_id": "MEM-04",
+   "identity": "si:66acd7512fd1a90e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))",
+   "canon_free": "((usage(qfv0) = qfv1) ∨ (usage(qfv0) = qfv2)) → (((permanent(qfv0) ∧ value_const(qfv0)) ∧ not_evictable(qfv0)) ∧ ((usage(qfv0) = qfv3) → decays(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))|503d530826635412|si:076179b25338449c|si:882c9eab8a0d2cdc",
+   "ctx": [
+    "AX-REP"
+   ],
+   "derived": [
+    "AGT-20",
+    "CTX-23"
+   ],
+   "expression": "(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))",
+   "fact_id": "MEM-05",
+   "identity": "si:b26c6fa13d90eeca",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "same(m, m2) → (dual_seat(m, m2) ∧ threshold_ok(m, m2, t_hi, t_lo))",
+   "canon_free": "same(qfv0, qfv1) → (dual_seat(qfv0, qfv1) ∧ threshold_ok(qfv0, qfv1, qfv2, qfv3))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "same(m, m2) → (dual_seat(m, m2) ∧ threshold_ok(m, m2, t_hi, t_lo))|e93a8026202a403f|si:37ffd5fd7bb15795|si:eb0b44010a37a83c",
+   "ctx": [
+    "AX-ALPHA"
+   ],
+   "derived": [
+    "INT-07",
+    "ANC-04"
+   ],
+   "expression": "same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)",
+   "fact_id": "MEM-06",
+   "identity": "si:a3bd76237df0360f",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "nameplate-registry",
    "canon": "plate(i) = (sig(i), spec(i), prov(i))",
    "canon_free": "plate(qfv0) = (sig(qfv0), spec(qfv0), prov(qfv0))",
@@ -5844,7 +5952,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 179,
+  "formulas": 185,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

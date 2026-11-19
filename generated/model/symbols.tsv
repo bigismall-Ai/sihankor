@@ -8,7 +8,8 @@ G_orch	meta	0	3
 G_prov	meta	0	4	GRA-02
 I	meta	0	6	
 In	meta	1	8	
-L	meta	0	29	
+J	function	2	1	
+L	meta	0	30	
 L0	meta	0	2	
 L1	meta	0	2	
 M	meta	0	1	
@@ -18,10 +19,13 @@ Reach	meta	0	1
 Registry	meta	0	3	
 Rep	predicate	1	2	
 Tide	function	1	4	
+V	function	2	1	MEM-01
+V0	function	1	1	
 accept	predicate	1	4	TID-09
 accepts	predicate	1	2	ONT-17
 acyclic	predicate	1	3	GRA-07
 after	function	2	6	
+age	function	2	1	
 ahead	function	2	1	
 aligned	predicate	1	1	RT-06
 anchor.candidate	predicate	1	1	
@@ -52,6 +56,7 @@ anchor.untrusted	predicate	1	1
 anchor.verdict	function	1	6	
 appears	predicate	2	1	
 arg	function	1	1	
+argmin_value	function	1	1	
 artifact_written	predicate	1	1	
 assemble	function	1	1	
 audit.run	predicate	1	2	AUD-08
@@ -86,7 +91,7 @@ connect	predicate	2	1	ONT-04
 consumed	function	1	5	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
-count	function	1	5	
+count	function	1	6	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
 covers_read	predicate	2	1	
@@ -98,6 +103,8 @@ cur	function	1	1
 cycle	predicate	1	6	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
+decay	function	3	1	
+decays	predicate	1	1	
 declared	predicate	1	10	
 declared_effect	function	1	3	
 declared_risk	function	1	3	
@@ -117,6 +124,7 @@ disp.signed	predicate	1	1
 disposition	function	1	3	
 divisible	predicate	2	1	
 dropped	predicate	2	3	
+dual_seat	predicate	2	1	
 dup	predicate	2	4	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	2	
@@ -145,6 +153,7 @@ handwritten	predicate	1	1
 hash	function	1	18	
 hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
+higher_value	function	2	1	
 hits	predicate	2	1	
 holder	function	1	1	
 human	predicate	2	2	NPL-10
@@ -207,6 +216,7 @@ is_commit	predicate	1	1
 kind_of	function	1	5	
 labeled	predicate	1	1	
 ledgered	predicate	1	1	
+len_each	function	1	1	
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
@@ -214,12 +224,14 @@ logged_span	predicate	3	1
 match	predicate	2	1	
 max_turns	function	1	1	
 merge	predicate	2	2	NPL-09
+merge_into	predicate	2	1	
 merged	predicate	1	1	
 minted	predicate	1	3	RT-07
 missing	function	1	2	
 needs_human	predicate	1	4	NPL-13
 nil	meta	0	6	
 normalize	predicate	1	3	ONT-20
+not_evictable	predicate	1	1	
 open	function	1	1	
 original	function	1	1	
 orphan	predicate	1	1	AUD-02
@@ -233,6 +245,7 @@ pass_all	predicate	1	2	TID-12
 passed	predicate	1	2	
 payload	function	2	1	
 payload_hash	function	2	2	CTX-17
+permanent	predicate	1	1	
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plate	function	1	1	NPL-01
@@ -247,6 +260,7 @@ pure	predicate	1	3	THM-04
 push_tool	predicate	1	1	
 put	function	1	3	
 query	predicate	2	1	
+rank	function	2	1	
 read	function	1	2	
 read_span	predicate	3	1	
 readonly	predicate	1	3	AUD-06
@@ -268,6 +282,7 @@ resolvable	predicate	1	5	RT-09
 responded_tokens	function	2	1	
 reverse	predicate	2	1	
 rollback	function	1	2	
+same	predicate	2	1	
 sealed	predicate	1	2	AGT-15
 sealed_at	function	1	1	
 section	predicate	2	1	
@@ -275,6 +290,7 @@ sections	function	2	1
 selected	predicate	2	3	
 serves	predicate	2	1	
 sess	function	1	1	
+share	function	1	1	
 shared	function	2	2	
 sig	function	1	11	ONT-01
 signed	predicate	2	1	
@@ -300,10 +316,12 @@ suspect	predicate	2	2	NPL-07
 syms	function	1	2	
 terms	function	1	4	
 text	function	1	1	
+threshold_ok	predicate	4	1	
 tide.run	function	1	2	TID-14
 tokens	function	1	5	
 tool_output	predicate	1	1	
 tools	function	1	2	
+top	function	2	1	
 torn_down	predicate	1	1	
 trace	function	1	4	
 tree	function	1	1	
@@ -313,6 +331,8 @@ unc	function	1	2
 unchanged	predicate	1	1	
 unit_budget	function	1	2	
 untrusted	predicate	1	1	
+usage	function	1	3	
+value_const	predicate	1	1	
 verdict	function	1	1	
 verifier	function	1	1	
 view	function	1	1	
