@@ -562,9 +562,13 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         # 前缀必须停在 promoted（agent 不代裁），其后允许 executed/recheck（人签后兑现）。
         self.assertEqual(kinds[:3], ["registered", "parked", "promoted"],
                          f"自举件事件序前缀：{kinds}")
-        for k in kinds[3:]:
+        # 事件序按**件**判：真账可有多件（记忆立法批 FB-002 是后登记的件），
+        # 别的件另起一段生命周期，不受本件「promoted 后只许人签兑现态」的约束。
+        first_id = str(events[0]["fb_id"])
+        own = [e["kind"] for e in events if str(e["fb_id"]) == first_id]
+        for k in own[3:]:
             self.assertIn(k, ("executed", "recheck"),
-                         f"promoted 后只许人签兑现态：{kinds}")
+                         f"promoted 后只许人签兑现态：{own}")
 
     def test_real_candidate_ruling_is_unsigned(self):
         """待签件仍在待签态——签发归人，agent 永不代裁。"""

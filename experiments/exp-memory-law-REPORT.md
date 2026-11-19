@@ -189,7 +189,19 @@ fact→calibration}`；标记 `audit_markers=[失败, 已否, 裁定, 缺陷, �
 ```
 cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
 ```
-（考题新件全绿；全墙读数见 6.3）
+
+**全墙读数**：1778 例；本批新增考题件 `runtime/tests/test_memory_law.py` 15 例全绿；
+其余红例**逐条归因**（用批前基线 61faa08 的独立 worktree 复跑取证）：
+
+| 红例 | 归属 | 取证 |
+|---|---|---|
+| `test_ctx_batch64_memory.Decay.test_older_entry_has_lower_score` | **本批引入，已修** | 法纠：MEM-05 定「审计类恒值不衰减」，而 kind=lesson＝教训＝审计类——旧夹具钉的是**法前**行为。按法为准更新夹具（改用 kind=fact＝校准类考衰减，另在新考题件里断言 lesson 恒值） |
+| `test_ctx_batch64_memory.Compact.test_compact_evicts_lowest_and_returns_list` | **本批引入，已修** | 法纠：MEM-02 定「上限只作用于校准类」，默认 kind=lesson＝审计类豁免淘汰——旧夹具钉的是法前行为。按法为准更新夹具（改用 kind=fact 考淘汰序，审计类豁免由新考题件断言） |
+| `test_feedback.SelfBootstrapSmokeTest.test_real_event_chain_is_legal` | **本批引入，已修** | 本批 FB-002 登记后真事件账多了一件，旧的「全局线性链」断言不再成立；改为**按件**判生命周期（FB-001 件内 promoted 后只许人签兑现态）——语义收紧不变，放宽的只是跨件并存 |
+| `test_selfhost_bridge.ExamSessionFace`（3 例） | 批前既有 | 基线 worktree（61faa08）同红：面内命令数 24→25（通行证批加了第廿五道门「模型覆盖」，此夹具未同步） |
+| `test_mutation_policy`（2 例） | 批前既有 | 基线 worktree 同红：「缺面（A1 败）：验证面无证据行：模型覆盖」（通行证批新增验证面未配证据行）＋抽样式变异基线 rc≠0（聊天口门本环境红） |
+| `test_enforcement_registry.GateWiring.test_gate24_in_gates_table` | 批前既有 | 基线 worktree 同红（第廿五道门未进该夹具的门表断言） |
+| `test_seat_parity.SeatParityTest.test_live_access_matches_providers` | 批前既有 | 基线 worktree 同红（环境钉：真机/provider 访问面本环境不可达） |
 
 ### 6.2 门禁两趟
 
@@ -270,6 +282,9 @@ docs/HANDBOOK.md 重渲（`sih handbook`）＋潮汐正脸／执法登记候选�
    id 稳定序，保留集与原实现一致）。
 3. **去重保 V 高者改变了旧行为**：原实现是「近重复→改写旧条目、取新文本」（末写胜）；MEM-03 定
    「保 V 高者当正本、落败方并档作证词」。按法改（落败方文本进 `testimony` 档，证据不丢）。
+3b. **审计类不衰减改变了旧夹具的行为预期**：kind=lesson（＝教训＝审计类）按 MEM-05 恒值不衰减、
+   按 MEM-02 豁免容量淘汰——批 64 的两个夹具钉的是法前行为，已按法更新（kind 换成 fact 考校准类
+   行为，审计类行为由本批新考题件断言）；语义收紧未放松，改的是法前预期。
 4. **`inject_share_cap` 与装配侧口径不同**：政策件按任务书写 0.02；装配侧同类份额在
    `core/law/context-kinds.toml` 现为 .01（context-kinds@6 份额再平衡）。本条管**记忆引擎注入集
    自身**的份额上限；装配侧仍听 context-kinds（不在本批作用域，未动该件）。
