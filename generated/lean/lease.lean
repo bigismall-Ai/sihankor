@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 6 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 8 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,9 +15,11 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 2 处（逐条注释在公理上方）：
+  本册改写/降级 4 处（逐条注释在公理上方）：
     · LSE-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · LSE-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · LSE-07：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · LSE-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 -/
 
 set_option autoImplicit false
@@ -26,19 +28,28 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
+axiom Pair : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
+axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom ahead : U → U → U
 axiom base : U → U
 axiom branch : U → U
+axiom cancel : U → Prop
 axiom close_ok : U → Prop
+axiom conflict : U → Prop
+axiom consume : U → Prop
 axiom count : U → U
+axiom dispatch : U → Prop
 axiom disposition : U → U
 axiom expired : U → Prop
+axiom hash : U → U
 axiom holder : U → U
+axiom idem : U → U
 axiom is_commit : U → Prop
+axiom key : U → U
 axiom lease.auto_clean : U
 axiom lease.clean : U
 axiom lease.human_decide : U
@@ -48,9 +59,17 @@ axiom lease.sealed : U
 axiom lease.stale : U
 axiom ledgered : U → Prop
 axiom merged : U → Prop
+axiom pos : U → U → U
+axiom queue : U → Prop
+axiom queued : U → U → Prop
 axiom renewed : U → Prop
+axiom replay : U → Prop
+axiom scope : U → U
 axiom sealed_at : U → U
+axiom seq : U → U
+axiom settled : U → Prop
 axiom state : U → U
+axiom target : U → U
 axiom torn_down : U → Prop
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -84,3 +103,14 @@ axiom F_LSE_05 (l : U) : (Iff (Eq (state l) lease.returned) (And (And (And (clos
 --   原文：count(active_leases) ≤ N
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 axiom F_LSE_06 (active_leases N : U) : (uLe (count active_leases) N)
+
+-- [LSE-07] 排队序律
+--   原文：queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+axiom F_LSE_07 (k : U) : (Iff (queue k) (And (∀ x : U, ((queued k x) → (Eq (pos k x) (seq x)))) (∀ x : U, ((cancel x) → (uGt (seq x) (seq (target x)))))))
+
+-- [LSE-08] 恰好一次消费
+--   原文：consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+axiom F_LSE_08 (op : U) : (Iff (consume op) (And (Eq (idem op) (Pair (scope op) (Pair (key op) (hash op)))) (Or (And (settled op) (Or (replay op) (conflict op))) (And (And (Not (settled op)) (expired op)) (dispatch op)))))
