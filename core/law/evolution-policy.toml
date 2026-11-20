@@ -41,7 +41,7 @@ suggestion_ledger = "core/law/evolution.ndjson"
 dispatch_ledger = "core/law/evolution-dispatch.ndjson"
 suggestion_fields = ["id", "fingerprint", "lesion_id", "source", "evidence_ref",
                      "severity", "priority", "law_touch", "action", "spec_path",
-                     "day", "ts"]
+                     "day", "ts", "expect_sha256", "stub_path", "stub_sha256"]
 note = "巡检源闭集四值＝病灶台账机器四路（单一事实源：与 core/law/lesion-policy.toml 的 aggregate.machine_sources 对表，不一致即拒载）；人报路不巡检——人报即人已确认。dedupe 键＝病灶指纹（源＋证据引用派生，机器派生不手抄）。"
 
 # ==========================================================================
@@ -237,6 +237,12 @@ template = """
 - 预期红：修前对应检查为红；修后转绿。
 - 考题面：runtime/tests/test_evolution_trigger.py；验收另跑 python3 -m unittest discover -s runtime/tests -k evolution。
 
+## 预注册预期
+- 预期红：{{EXPECT_RED}}
+- 预期绿：{{EXPECT_GREEN}}
+- 钉账：本段内容 sha256 由派单面钉入建议单账（expect_sha256）——施工方不得回改本段（改口即红，报告点名）。
+- 考题桩：随单交付的考题桩（标红态）须原样在位（桩不得增删改）；本单不新增独立考题文件。
+
 ## 验收（照抄进报告）
 - cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k evolution
 - python3 py/gates.py（两趟零劣化）
@@ -255,3 +261,51 @@ template = """
 - 重渲落点：AGENTS.md 与 docs/HANDBOOK.md（最终提交之后重渲）。
 """
 note = "建议单 spec 骨架（taskbook 施工型十节齐；lint 硬闸须零红）。"
+
+# ==========================================================================
+# 六、同源闸段（两件的机械判据——与《进化总章程》[same_origin] 对表）
+# ==========================================================================
+# ① 预期钉账：建议单 spec 骨架必含「预注册预期」段；派单时该段内容 sha256 钉入
+#   建议单账（expect_sha256）；施工完成对照 spec 现值——改口即红（预注册作废，
+#   报告点名）。只钉节内容 hash，不验内容质量（质量归事前审批域四口的人批）。
+# ② 考题桩预生成：触发器产修笔建议单时同步产考题桩文件（病灶最小复现的测试
+#   骨架，标红态）随单交付；施工方不得增删桩（桩必在且既有内容 hash 不变）；
+#   新增独立考题文件允许——只禁「动既有桩」。桩由派单面产＝考题与施工分席。
+
+[same_origin]
+expect_section_heading = "## 预注册预期"
+expect_pin_field = "expect_sha256"
+stub_dir = "generated/evolution/stubs"
+stub_pin_field = "stub_sha256"
+stub_rule = "must-exist-unchanged"
+stub_may_add = true
+note = "同源闸两件的机械参数住本件（总章程 [same_origin] 与本段逐字对表，对不上即拒载）。桩由派单面产——考题与施工分席的最小落地形态。"
+
+[same_origin.stub]
+name_pattern = "{{ID}}.py"
+template = """
+\"\"\"考题桩（{{ID}}）——病灶最小复现的测试骨架（标红态）。
+
+本桩由触发器派单面预生成，随建议单交付：桩必在且既有内容不得改（改桩＝红）。
+施工方只许修病灶、只许新增独立考题文件——不许动本桩。
+病灶：{{LESION_ID}}；来源：{{SOURCE}}。
+\"\"\"
+
+from __future__ import annotations
+
+import unittest
+
+
+class Lesion{{ID_UPPER}}Test(unittest.TestCase):
+    \"\"\"病灶最小复现：修前红、修后绿。\"\"\"
+
+    def test_lesion_reproduced(self) -> None:
+        # TODO(施工方)：在此写病灶最小复现断言——修前必红，修后必绿。
+        self.fail("病灶最小复现未实现——本桩随单交付，施工方不得改本文件")
+
+
+if __name__ == "__main__":
+    unittest.main()
+"""
+note = "考题桩模板住本件（桩内容由派单面现渲——桩的 hash 因此可机械对表）。"
+

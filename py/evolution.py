@@ -214,6 +214,284 @@ def policy_path(root: Path) -> Path:
 
 
 # ==========================================================================
+# 一·〇、章程装载（fail-closed：缺段／越闭集／缺锚一律拒载）
+# ==========================================================================
+# 《进化总章程》＝进化引擎的宪法件（治理分级＋五闸＋idle＋定时器原语）。
+# 判据住 core/law/evolution-charter.toml，本面只求值——代码零私设规则：
+#   治理域闭集、事前审批四口、自旋起步闭集、三铁律、降级线阈、五闸闭集与锚、
+#   idle 合法态、定时器原语两分——全部现读本件；越值／缺段／缺锚一律拒载。
+CHARTER_REL = "core/law/evolution-charter.toml"
+CHARTER_REQUIRED_SECTIONS = ("schema", "domains", "gates", "idle", "timer",
+                             "same_origin", "signpost")
+
+
+def charter_path(root: Path) -> Path:
+    return Path(root) / CHARTER_REL
+
+
+def load_charter(path: Path, root: Path | None = None) -> dict:
+    """装载《进化总章程》——缺段／越闭集／缺锚一律拒载（fail-closed）。"""
+    path = Path(path)
+    if not path.is_file():
+        raise EvolutionError(f"章程缺件：{path}（fail-closed，不跳过）")
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise EvolutionError(f"章程解析失败：{exc}")
+    missing = [s for s in CHARTER_REQUIRED_SECTIONS if s not in doc]
+    if missing:
+        raise EvolutionError(f"章程缺段：{'、'.join(missing)}（fail-closed，不跳过）")
+    repo = Path(root) if root else path.parent.parent.parent
+    _check_domains(doc["domains"], repo)
+    _check_gates(doc["gates"], repo)
+    _check_idle(doc["idle"])
+    _check_timer(doc["timer"])
+    _check_same_origin(doc["same_origin"])
+    _check_signpost(doc["signpost"])
+    return doc
+
+
+def _anchor_ok(repo: Path, anchor_file: str, anchor_section: str) -> bool:
+    """锚件在场且含锚段——缺锚即红（不许代码兜底另指一份）。"""
+    if not str(anchor_file).strip() or not str(anchor_section).strip():
+        return False
+    target = Path(repo) / str(anchor_file)
+    if not target.is_file():
+        return False
+    try:
+        doc = tomllib.loads(target.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return False
+    return str(anchor_section) in doc
+
+
+def _file_ok(repo: Path, rel: str) -> bool:
+    """锚件在场（只查文件在不在——不要求指到某段）。"""
+    if not str(rel).strip():
+        return False
+    return (Path(repo) / str(rel)).is_file()
+
+
+def _check_domains(dom: dict, repo: Path) -> None:
+    modes = dom.get("mode_closed_set")
+    if (not isinstance(modes, list) or len(modes) != 2
+            or not all(isinstance(m, str) and m.strip() for m in modes)):
+        raise EvolutionError("章程 [domains].mode_closed_set 不合法（须两值治理域闭集）")
+    port_closed = dom.get("port_closed_set")
+    if (not isinstance(port_closed, list) or len(port_closed) != 4
+            or not all(isinstance(x, str) and x.strip() for x in port_closed)):
+        raise EvolutionError("章程 [domains].port_closed_set 不合法（闭集四口须恰四值）")
+    if len(set(port_closed)) != len(port_closed):
+        raise EvolutionError(f"章程 [domains].port_closed_set 有重复：{port_closed}")
+    for key in ("pre_approval_ports", "post_hoc_starting_set"):
+        vals = dom.get(key)
+        if (not isinstance(vals, list) or not vals
+                or not all(isinstance(v, str) and v.strip() for v in vals)):
+            raise EvolutionError(f"章程 [domains].{key} 不合法（须非空字符串数组）")
+        if len(set(vals)) != len(vals):
+            raise EvolutionError(f"章程 [domains].{key} 有重复：{vals}")
+    if str(dom.get("admission_criterion", "")) != "reversible":
+        raise EvolutionError("章程 [domains].admission_criterion 必须为 reversible"
+                             "（事后否决域准入判据＝动作可逆）")
+    out_of_set = [p for p in dom["pre_approval_ports"] if p not in port_closed]
+    if out_of_set:
+        raise EvolutionError(f"章程 [domains].pre_approval_ports 越闭集：{out_of_set}"
+                             f"（事前审批口闭集四口 {port_closed}）")
+    overlap = set(dom["pre_approval_ports"]) & set(dom["post_hoc_starting_set"])
+    if overlap:
+        raise EvolutionError(f"章程治理域有交叉：{sorted(overlap)}（两域须分立）")
+    laws = dom.get("iron_laws")
+    if not isinstance(laws, dict):
+        raise EvolutionError("章程 [domains.iron_laws] 缺（须表）")
+    lset = laws.get("closed_set")
+    if (not isinstance(lset, list) or len(lset) != 3
+            or not all(isinstance(x, str) and x.strip() for x in lset)):
+        raise EvolutionError("章程 [domains.iron_laws].closed_set 不合法（三铁律闭集须三值）")
+    dg = dom.get("downgrade")
+    if not isinstance(dg, dict):
+        raise EvolutionError("章程 [domains.downgrade] 缺（降级线须住册）")
+    thr = dg.get("threshold")
+    if not isinstance(thr, (int, float)) or isinstance(thr, bool) or not (0 < float(thr) <= 1):
+        raise EvolutionError(f"章程 [domains.downgrade].threshold 不合法（须 (0,1]）：{thr!r}")
+    if str(dg.get("on_exceed", "")) != "downgrade-to-pre-approval":
+        raise EvolutionError("章程 [domains.downgrade].on_exceed 必须为 downgrade-to-pre-approval"
+                             "（超阈该子域降回事前审批域）")
+    if str(dg.get("metric", "")) != "overturn-rate":
+        raise EvolutionError("章程 [domains.downgrade].metric 必须为 overturn-rate（被翻案率）")
+    entries = dom.get("post_hoc")
+    if not isinstance(entries, list) or not entries:
+        raise EvolutionError("章程 [domains.post_hoc] 缺（自旋子域须逐个声明可逆性）")
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise EvolutionError("章程 [domains.post_hoc] 行不合法（须表）")
+        sid = str(entry.get("id", ""))
+        if sid not in dom["post_hoc_starting_set"]:
+            raise EvolutionError(f"章程 [domains.post_hoc] 的子域 {sid!r} 不在自旋起步闭集 "
+                                 f"{dom['post_hoc_starting_set']}")
+        if sid in seen:
+            raise EvolutionError(f"章程 [domains.post_hoc] 子域重复：{sid!r}")
+        seen.add(sid)
+        if not isinstance(entry.get("reversible"), bool):
+            raise EvolutionError(f"章程 [domains.post_hoc][{sid!r}].reversible 须真布尔")
+        if not str(entry.get("reversal", "")).strip():
+            raise EvolutionError(f"章程 [domains.post_hoc][{sid!r}] 缺 reversal（可逆性判据）")
+        if not _file_ok(repo, str(entry.get("anchor", ""))):
+            raise EvolutionError(f"章程 [domains.post_hoc][{sid!r}] 锚件不在场："
+                                 f"{entry.get('anchor')!r}")
+
+
+def _check_gates(gates: dict, repo: Path) -> None:
+    closed = gates.get("closed_set")
+    if (not isinstance(closed, list) or len(closed) != 5
+            or not all(isinstance(g, str) and g.strip() for g in closed)):
+        raise EvolutionError("章程 [gates].closed_set 不合法（五闸闭集须五值）")
+    entries = gates.get("entry")
+    if not isinstance(entries, list) or len(entries) != len(closed):
+        raise EvolutionError("章程 [gates.entry] 条数与五闸闭集对不上")
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise EvolutionError("章程 [gates.entry] 行不合法（须表）")
+        gid = str(entry.get("id", ""))
+        if gid not in closed:
+            raise EvolutionError(f"章程 [gates.entry] 的闸 {gid!r} 不在五闸闭集 {closed}")
+        if gid in seen:
+            raise EvolutionError(f"章程 [gates.entry] 闸重复：{gid!r}")
+        seen.add(gid)
+        if not str(entry.get("effect", "")).strip():
+            raise EvolutionError(f"章程 [gates.entry][{gid!r}] 缺 effect（闸效力声明）")
+        if not _anchor_ok(repo, str(entry.get("anchor_file", "")),
+                          str(entry.get("anchor_section", ""))):
+            raise EvolutionError(f"章程 [gates.entry][{gid!r}] 锚不在场："
+                                 f"{entry.get('anchor_file')!r}#{entry.get('anchor_section')!r}"
+                                 "（缺锚即拒载）")
+    missing = [g for g in closed if g not in seen]
+    if missing:
+        raise EvolutionError(f"章程 [gates.entry] 缺闸：{missing}（五闸须齐）")
+
+
+def _check_idle(idle: dict) -> None:
+    if not str(idle.get("action", "")).strip():
+        raise EvolutionError("章程 [idle].action 缺")
+    if idle.get("is_legal") is not True:
+        raise EvolutionError("章程 [idle].is_legal 必须为 true"
+                             "（idle 是合法态不是红）")
+
+
+def _check_timer(timer: dict) -> None:
+    kinds = timer.get("kinds")
+    if (not isinstance(kinds, list) or not kinds
+            or not all(isinstance(k, str) and k.strip() for k in kinds)):
+        raise EvolutionError("章程 [timer].kinds 不合法（须非空数组）")
+    if set(kinds) != {"follow-up", "schedule"}:
+        raise EvolutionError(f"章程 [timer].kinds 必须恰为 follow-up＋schedule 二分：{kinds}")
+    if timer.get("durable") is not True:
+        raise EvolutionError("章程 [timer].durable 必须为 true（定时器状态持久存储）")
+    if str(timer.get("delivery", "")) != "emit-event":
+        raise EvolutionError("章程 [timer].delivery 必须为 emit-event"
+                             "（定时器到点投事件、不直接启 run）")
+
+
+def _check_same_origin(so: dict) -> None:
+    if not str(so.get("expect_section_heading", "")).startswith("## "):
+        raise EvolutionError("章程 [same_origin].expect_section_heading 不合法（须二级标题）")
+    for key in ("expect_pin_field", "stub_pin_field", "stub_dir", "stub_rule"):
+        if not str(so.get(key, "")).strip():
+            raise EvolutionError(f"章程 [same_origin].{key} 缺")
+    if str(so.get("stub_rule", "")) != "must-exist-unchanged":
+        raise EvolutionError("章程 [same_origin].stub_rule 必须为 must-exist-unchanged"
+                             "（桩必在且既有内容不变）")
+
+
+def _check_signpost(sp: dict) -> None:
+    if sp.get("self_is_law_side") is not True:
+        raise EvolutionError("章程 [signpost].self_is_law_side 必须为 true（章程是法源侧件）")
+    if str(sp.get("amendment_channel", "")) != "ruling":
+        raise EvolutionError("章程 [signpost].amendment_channel 必须为 ruling"
+                             "（章程修改走裁定通道）")
+
+
+def charter_policy_crosscheck(charter: dict, policy: dict) -> None:
+    """章程与触发器政策件的同源闸参数逐字对表——对不上即拒载（双源不许漂）。"""
+    cso = charter.get("same_origin") or {}
+    pso = policy.get("same_origin") or {}
+    for key in ("expect_section_heading", "expect_pin_field", "stub_dir",
+                "stub_pin_field", "stub_rule", "stub_may_add"):
+        if key in cso and key in pso and cso[key] != pso[key]:
+            raise EvolutionError(f"章程与触发器政策件的同源闸参数对不上：{key}"
+                                 f"（章程 {cso[key]!r}／政策件 {pso[key]!r}）")
+
+
+# ==========================================================================
+# 一·一、同源闸两件的机械面（预期钉账＋考题桩）＋治理域裁决
+# ==========================================================================
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def extract_section(text: str, heading: str) -> str:
+    """取指定二级标题段的内容（到下一个二级标题止）——预注册预期段取样。"""
+    want = str(heading).strip()
+    out: list[str] = []
+    on = False
+    for line in text.splitlines():
+        if not on and line.strip() == want:
+            on = True
+            out.append(line)
+            continue
+        if on and line.startswith("## "):
+            break
+        if on:
+            out.append(line)
+    if not out:
+        raise EvolutionError(f"spec 缺「{want}」段（预注册预期段必含——缺段即红）")
+    return "\n".join(out).rstrip()
+
+
+def admit_post_hoc(action_id: str, charter: dict) -> dict:
+    """事后否决域准入裁决：可逆动作准自旋；不可逆／闭集外一律拒入自旋域。"""
+    dom = charter["domains"]
+    ports = list(dom["pre_approval_ports"])
+    starting = list(dom["post_hoc_starting_set"])
+    if action_id in ports:
+        return {"admitted": False, "mode": "pre-approval",
+                "reason": f"动作属事前审批域四口（{action_id}）——必须人批先行，不进自旋域"}
+    if action_id not in starting:
+        return {"admitted": False, "mode": "none",
+                "reason": f"动作 {action_id!r} 在闭集外——拒入自旋域（退回事前审批域）"}
+    entry = next((e for e in dom.get("post_hoc", []) if str(e.get("id")) == action_id), None)
+    if entry is None:
+        return {"admitted": False, "mode": "none",
+                "reason": f"子域 {action_id!r} 未声明可逆性判据——未准入"}
+    if entry.get("reversible") is not True:
+        return {"admitted": False, "mode": "pre-approval",
+                "reason": f"子域 {action_id!r} 动作不可逆——不自旋（退回事前审批域）"}
+    return {"admitted": True, "mode": "post-hoc-veto",
+            "reason": "动作可逆——准自旋（全程落账＋保留翻案权，事后可否决）"}
+
+
+def downgrade_state(charter: dict, rates: dict[str, float]) -> dict:
+    """降级线裁决：子域被翻案率超阈→降回事前审批域（自旋资格暂停）。"""
+    dg = charter["domains"]["downgrade"]
+    thr = float(dg["threshold"])
+    out: dict[str, dict] = {}
+    for entry in charter["domains"].get("post_hoc", []):
+        sid = str(entry.get("id"))
+        rate = float(rates.get(sid, 0.0))
+        over = rate > thr
+        out[sid] = {"overturn_rate": rate, "threshold": thr, "downgraded": over,
+                    "mode": "pre-approval" if over else "post-hoc-veto",
+                    "reason": ("被翻案率超阈——降回事前审批域（自旋资格暂停，待人签复升）"
+                               if over else "未超阈——维持自旋（事后否决域）")}
+    return out
+
+
+# ==========================================================================
 # 二、病灶现势（读病灶台账聚合——巡检源闭集现读，不拷进账）
 # ==========================================================================
 def _import_lesion():
@@ -398,13 +676,30 @@ def build_suggestion(row: dict, policy: dict, root: Path, branch: str) -> dict:
         "SEVERITY": row["severity"],
         "LESION_ID": str(row.get("id", "")),
         "EVIDENCE": str(row.get("evidence_ref", "")),
+        "EXPECT_RED": (f"病灶 {row.get('id', '')} 所指面现况为红"
+                       f"（证据：{row.get('evidence_ref', '')}）——修前必红"),
+        "EXPECT_GREEN": ("同一面修后转绿（判据不变、只改病灶所指处）；"
+                         "本段预注册不得回改——改口即红、预注册作废"),
     }
     spec_text = render_spec(str(policy["suggestion"]["spec"]["template"]), values)
+    so = policy["same_origin"]
+    expect_text = extract_section(spec_text, str(so["expect_section_heading"]))
+    expect_sha = sha256_text(expect_text)
+    stub_rel = f"{so['stub_dir']}/{sid}.py"
+    stub_text = render_spec(str(so["stub"]["template"]), {
+        "ID": sid,
+        "ID_UPPER": sid.upper().replace("-", "_"),
+        "LESION_ID": str(row.get("id", "")),
+        "SOURCE": str(row.get("source", "")),
+    })
     return {"id": sid, "fingerprint": fp, "lesion_id": str(row.get("id", "")),
             "source": str(row.get("source", "")), "evidence_ref": str(row.get("evidence_ref", "")),
             "severity": row["severity"], "priority": row["priority"],
             "law_touch": bool(row["law_touch"]), "action": action,
             "spec_path": spec_rel, "day": today(), "ts": _utc_now(),
+            "expect_sha256": expect_sha, "stub_path": stub_rel,
+            "stub_sha256": sha256_text(stub_text),
+            "stub_text": stub_text,
             "spec_text": spec_text, "spec_dir": str(spec_dir)}
 
 
@@ -430,6 +725,8 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
     """巡检→聚合→仲裁→产建议单；--dispatch 且容量阀内且纯涉码→真派单。"""
     root = Path(root)
     policy = load_policy(policy_path(root))
+    charter = load_charter(charter_path(root), root)
+    charter_policy_crosscheck(charter, policy)
     rows = patrol_lesions(root, policy)
     arbitrated = arbitrate(rows, policy)
     cap = capacity_state(root, policy)
@@ -453,6 +750,9 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
             spec_path = Path(root) / sug["spec_path"]
             spec_path.parent.mkdir(parents=True, exist_ok=True)
             spec_path.write_text(sug.pop("spec_text"), encoding="utf-8")
+            stub_path = Path(root) / sug["stub_path"]
+            stub_path.parent.mkdir(parents=True, exist_ok=True)
+            stub_path.write_text(sug.pop("stub_text"), encoding="utf-8")
             sug.pop("spec_dir", None)
             _append_ledger({k: sug[k] for k in fields},
                            root / str(policy["patrol"]["suggestion_ledger"]), fields)
@@ -460,6 +760,7 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
             seen_all.add(fp)
         else:
             sug.pop("spec_text", None)
+            sug.pop("stub_text", None)
             sug.pop("spec_dir", None)
         produced.append(sug)
 
@@ -530,6 +831,82 @@ def queue(root: Path) -> dict:
     items = [latest[fp] for fp in order]
     return {"status": "ok", "detail": {"count": len(items), "items": items,
                                         "capacity": cap}}
+
+
+# ==========================================================================
+# 七·〇、collect 面（施工完成对照：预期钉账＋考题桩两件对表——改口即红）
+# ==========================================================================
+def collect(root: Path, suggestion_id: str) -> dict:
+    """施工完成对照（collect）：对照建议单账的钉账值与盘上现值。
+
+    ① 预期钉账：spec 现值「预注册预期」段 hash ≠ 钉账值 → 改口即红（点名）。
+    ② 考题桩：钉账的桩必在，且既有内容 hash 不变；新增独立考题文件允许（不判红）。
+    """
+    root = Path(root)
+    policy = load_policy(policy_path(root))
+    charter = load_charter(charter_path(root), root)
+    charter_policy_crosscheck(charter, policy)
+    so = policy["same_origin"]
+    rows = read_ledger(root / str(policy["patrol"]["suggestion_ledger"]))
+    sug = None
+    for row in rows:
+        if str(row.get("id")) == suggestion_id:
+            sug = row
+    if sug is None:
+        raise EvolutionError(f"建议单账里没有 {suggestion_id}（collect 拒收）")
+    checks: list[dict] = []
+    failures: list[str] = []
+
+    spec_path = root / str(sug.get("spec_path", ""))
+    if not spec_path.is_file():
+        checks.append({"name": "建议单在场", "ok": False, "detail": f"spec 不在场：{sug.get('spec_path')}"})
+        failures.append("建议单不在场——无法对照")
+    else:
+        try:
+            cur = sha256_text(extract_section(spec_path.read_text(encoding="utf-8"),
+                                              str(so["expect_section_heading"])))
+        except EvolutionError as exc:
+            cur = ""
+            checks.append({"name": "预注册预期段在场", "ok": False, "detail": str(exc)})
+            failures.append("预注册预期段不在场——改口即红（预注册作废）")
+        else:
+            pinned = str(sug.get(str(so["expect_pin_field"]), ""))
+            ok = bool(pinned) and cur == pinned
+            checks.append({"name": "预注册预期未被改口", "ok": ok,
+                           "detail": f"钉账 {pinned[:16]}…／现值 {cur[:16]}…"})
+            if not ok:
+                failures.append("预注册预期段被改——改口即红（预注册作废，报告点名）")
+
+    stub_path = root / str(sug.get("stub_path", ""))
+    if not stub_path.is_file():
+        checks.append({"name": "考题桩在位", "ok": False, "detail": f"桩不在场：{sug.get('stub_path')}"})
+        failures.append("考题桩不在场——桩不得被删")
+    else:
+        cur = sha256_file(stub_path)
+        pinned = str(sug.get(str(so["stub_pin_field"]), ""))
+        ok = bool(pinned) and cur == pinned
+        checks.append({"name": "考题桩未被改", "ok": ok,
+                       "detail": f"钉账 {pinned[:16]}…／现值 {cur[:16]}…"})
+        if not ok:
+            failures.append("考题桩被改——桩不得被改（考题与施工分席）")
+    extra = 0
+    if so.get("stub_may_add"):
+        sd = root / str(so["stub_dir"])
+        if sd.is_dir():
+            extra = max(0, len([p for p in sd.iterdir() if p.is_file()]) - 1)
+        checks.append({"name": "新增独立考题文件（允许）", "ok": True,
+                       "detail": f"桩目录另有 {extra} 件独立考题文件——允许（不判红）"})
+
+    status = "ok" if not failures else "red"
+    detail = {"suggestion_id": suggestion_id, "checks": checks, "failures": failures,
+              "status": status}
+    rec = {"id": suggestion_id, "event": "collected", "ts": _utc_now(),
+           "fingerprint": str(sug.get("fingerprint", "")),
+           "spec_path": str(sug.get("spec_path", "")), "status": status,
+           "detail": {"checks": checks, "failures": failures}}
+    _append_ledger(rec, root / str(policy["patrol"]["dispatch_ledger"]),
+                   ["id", "event", "ts", "fingerprint", "spec_path", "status", "detail"])
+    return {"status": status, "detail": detail}
 
 
 # ==========================================================================
@@ -624,6 +1001,18 @@ def main(argv: list[str]) -> int:
             if rest:
                 return emit("reject", [f"用法错：queue 多余参数 {rest}"], 2)
             return emit("ok", queue(root)["detail"], 0)
+        if cmd == "collect":
+            if len(rest) != 1:
+                return emit("reject", [f"用法错：collect 须给一个建议单号"], 2)
+            res = collect(root, rest[0])
+            return emit(res["status"], res["detail"], 0 if res["status"] == "ok" else 1)
+        if cmd == "charter":
+            if rest:
+                return emit("reject", [f"用法错：charter 多余参数 {rest}"], 2)
+            ch = load_charter(charter_path(root), root)
+            return emit("ok", {"charter": CHARTER_REL,
+                               "domains": ch["domains"]["mode_closed_set"],
+                               "gates": [e.get("id") for e in ch["gates"].get("entry", [])]}, 0)
         return emit("reject", [f"未知子命令 {cmd!r}"], 2)
     except EvolutionError as exc:
         return emit("reject", [str(exc)], 1)
