@@ -9,13 +9,18 @@ sweb.eval 镜像，本机无）。
 
   ① 分派：remote-docker＋nodes_pass 走容器路径；local-venv 照旧（回归，逐字节
      不动）；remote-docker＋command 走既有路径（terminal-bench 先例，不动）。
-  ② 容器生命周期：create → cp×2 → exec 跑节点 → rm，调用序列完整。
+  ② 容器生命周期：create → cp×2 → **恢复基座态** → exec 跑节点 → rm，调用序列完整。
   ③ 补丁顺序：**先工人 diff、后 test_patch**（官方 harness 口径）。
   ④ 判定：F2P 全过→pass；一败→fail。
   ⑤ P2P 抽验：P2P 有败→fail 且**点名节点**。
   ⑥ 节点超时→该节点败，且容器照收（不留活容器）。
   ⑦ 判后无活容器（rm 被调）——异常路径也拆。
   ⑧ 金标自验双向逻辑（stub 注入读数：金标→pass、无补丁→fail）。
+  ⑨ 跑批面的判卷分派（bench/runner.py）。
+  ⑩ 判卷前**恢复测试文件基座态**（批⑲己）：工人补丁改了测试文件 → 恢复基座态
+     → 测试补丁照常打上（恢复用的路径＝**测试补丁头里**的路径）；新增文件的
+     checkout 失败**容忍**（不中止整局）；工人补丁打不上仍是 fail（且不到恢复
+     那一步）。
 
 跑法：cd <repo> && python3 -m unittest discover -s tests -p "test_judge*.py" -v
 """
@@ -55,6 +60,23 @@ TEST_PATCH = (
 
 NODE_MARK = "no:cacheprovider "
 
+#: 另加一个**新增文件**的测试补丁（基座里没有那个文件 → 恢复基座态会失败）。
+TEST_PATCH_WITH_NEW_FILE = (
+    "diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\n"
+    "--- a/pkg/tests/test_a.py\n"
+    "+++ b/pkg/tests/test_a.py\n"
+    "@@ -0,0 +1,3 @@\n"
+    "+def test_one():\n"
+    "+    assert True\n"
+    "diff --git a/pkg/tests/test_new.py b/pkg/tests/test_new.py\n"
+    "new file mode 100644\n"
+    "--- /dev/null\n"
+    "+++ b/pkg/tests/test_new.py\n"
+    "@@ -0,0 +1,2 @@\n"
+    "+def test_new():\n"
+    "+    assert True\n"
+)
+
 
 def _question(**over):
     """一道 remote-docker＋nodes_pass 的卷（形制照 bench/questions/swebench-verified/）。"""
@@ -78,11 +100,16 @@ class StubDocker:
     剧本语义（模拟真容器）：
       * `git apply` 打到工人补丁（/tmp/sih_worker.diff）成功 → 修好了 → 节点全过；
       * 只打到测试补丁（无工人补丁）→ 节点红（官方口径：F2P 在补丁前必红）；
-      * 点名的节点可设为失败／超时。
+      * 点名的节点可设为失败／超时；
+      * **恢复基座态**（批⑲己）：`git -C /testbed checkout -- <路径>` → 把点名的
+        文件恢复基座内容（`worker_dirties` 里的「脏」标记清掉）；
+      * **工人补丁改了测试文件**（`worker_dirties`）→ 恢复基座态**之前**打测试
+        补丁会 `patch failed`（真机实锤的病根）；恢复过了就打得上。
     """
 
     def __init__(self, *, fail_nodes=(), timeout_nodes=(), apply_fail=(),
-                 test_patch_fail=False, run_fail=False):
+                 test_patch_fail=False, run_fail=False, worker_dirties=(),
+                 reset_fail=()):
         self.calls: list[list[str]] = []
         self.call_kwargs: list[dict] = []
         self.fail_nodes = set(fail_nodes)
@@ -90,6 +117,12 @@ class StubDocker:
         self.apply_fail = set(apply_fail)
         self.test_patch_fail = test_patch_fail
         self.run_fail = run_fail
+        #: 工人补丁「改脏」的文件（相对路径）——模拟「工人补丁改了测试文件」。
+        self.worker_dirties = set(worker_dirties)
+        #: 容器名 → 当前被工人补丁改脏、**尚未恢复基座态**的文件。
+        self.dirty: dict[str, set[str]] = {}
+        #: 恢复基座态会失败的路径——模拟「基座里没有的新增文件」。
+        self.reset_fail = set(reset_fail)
         #: 容器名 → 工人补丁是否已打进（两臂各起各的容器——按容器记，不串臂）。
         self.applied: dict[str, bool] = {}
 
@@ -131,17 +164,37 @@ class StubDocker:
 
     def _exec(self, argv, kwargs):
         command = argv[-1] if argv else ""
+        joined = " ".join(argv)
         container = argv[2] if len(argv) > 2 else ""
+        # 恢复基座态（官方口径：`git -C /testbed checkout -- <路径>`）——不经 cp，
+        # 直接在容器里 exec；路径是 argv 的最后一段。
+        if "checkout --" in joined:
+            path = argv[-1] if argv else ""
+            if path in self.reset_fail:
+                return subprocess.CompletedProcess(
+                    argv, 1, "",
+                    "error: pathspec '%s' did not match any file(s)\n" % path)
+            self.dirty.setdefault(container, set()).discard(path)
+            return subprocess.CompletedProcess(argv, 0, "", "")
         if "git apply" in command:
             remote = command.split()[-1].strip("'\"")
             if remote.endswith("sih_test.patch"):
                 if self.test_patch_fail:
                     return subprocess.CompletedProcess(argv, 1, "", "error: patch failed\n")
+                # 工人补丁改了测试文件、**还没恢复基座态** → 测试补丁打不上
+                # （真机实锤的病根：`patch failed: <test file>:<行号>`）。
+                dirty = self.dirty.get(container) or set()
+                if dirty:
+                    return subprocess.CompletedProcess(
+                        argv, 1, "",
+                        "error: patch failed: %s:58\n" % sorted(dirty)[0])
                 return subprocess.CompletedProcess(argv, 0, "", "")
             if remote.endswith("sih_worker.diff"):
                 if remote in self.apply_fail or "sih_worker.diff" in self.apply_fail:
                     return subprocess.CompletedProcess(argv, 1, "", "error: patch does not apply\n")
                 self.applied[container] = True
+                if self.worker_dirties:
+                    self.dirty[container] = set(self.worker_dirties)
                 return subprocess.CompletedProcess(argv, 0, "", "")
             return subprocess.CompletedProcess(argv, 0, "", "")
         # pytest 节点
@@ -214,10 +267,14 @@ class DispatchTest(DockerJudgeBase):
 
 
 class LifecycleTest(DockerJudgeBase):
-    """② 容器生命周期：create → cp×2 → exec 跑节点 → rm。"""
+    """② 容器生命周期：create → cp×2 → 恢复基座态 → exec 跑节点 → rm。"""
 
     def test_call_sequence_is_complete(self):
-        """调用序列完整且有序：起容器 → 两次 cp → 跑节点 → 拆容器。"""
+        """调用序列完整且有序：起容器 → 两次 cp → **恢复基座态** → 跑节点 → 拆容器。
+
+        批⑲己：恢复基座态（reset）**恰 1 次**，且**夹在两次 apply 之间**
+        （先工人补丁 → 恢复基座态 → 再测试补丁）。
+        """
         stub = self._stub()
         judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
         texts = stub.argv_texts()
@@ -229,7 +286,13 @@ class LifecycleTest(DockerJudgeBase):
             elif verb == "cp":
                 kinds.append("cp")
             elif verb == "exec":
-                kinds.append("apply" if "git apply" in " ".join(call) else "node")
+                joined = " ".join(call)
+                if "git apply" in joined:
+                    kinds.append("apply")
+                elif "checkout --" in joined:
+                    kinds.append("reset")
+                else:
+                    kinds.append("node")
             elif verb == "rm":
                 kinds.append("rm")
         self.assertEqual(kinds[-1], "rm")
@@ -240,6 +303,13 @@ class LifecycleTest(DockerJudgeBase):
         self.assertLess(kinds.index("run"), kinds.index("cp"))
         self.assertLess(kinds.index("cp"), kinds.index("node"))
         self.assertTrue(any("sleep infinity" in t for t in texts))
+        # 批⑲己：恢复基座态恰 1 次，且夹在两次 apply 之间。
+        self.assertEqual(kinds.count("reset"), 1, kinds)
+        applies = [i for i, k in enumerate(kinds) if k == "apply"]
+        self.assertEqual(len(applies), 2, kinds)
+        reset_at = kinds.index("reset")
+        self.assertLess(applies[0], reset_at, kinds)
+        self.assertLess(reset_at, applies[1], kinds)
 
     def test_container_name_is_deterministic_and_has_session(self):
         """容器名确定性（含会话 id）——可重入，不堆野容器。"""
@@ -284,6 +354,72 @@ class PatchOrderTest(DockerJudgeBase):
             joined = " ".join(call)
             self.assertNotIn("patch -p1", joined)
             self.assertNotIn("--3way", joined)
+
+
+class BaseStateResetTest(DockerJudgeBase):
+    """⑩ 判卷前恢复测试文件基座态（批⑲己）——官方 harness 同款动作。
+
+    官方 `eval_script` 在跑测试**前**把测试文件恢复基座态（`git checkout <base>
+    -- <test files>`）：**工人补丁可能改了测试文件** → 不恢复就打不上测试补丁
+    （真机实锤：工人补丁动了测试文件 → `patch failed` → 整局判不了）。
+    """
+
+    def test_worker_touched_test_file_then_test_patch_applies(self):
+        """工人补丁改了测试文件 → 恢复基座态后**测试补丁照常打上**（不再判不了）。"""
+        stub = self._stub(worker_dirties={"pkg/tests/test_a.py"})
+        out = judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
+        self.assertTrue(out["test_patch_applied"])
+        self.assertEqual(out["verdict"], "pass")
+        # 恢复用的路径＝**测试补丁头里**的路径（不是工人补丁的路径）。
+        resets = [c for c in stub.docker_calls
+                  if c[1] == "exec" and "checkout --" in " ".join(c)]
+        self.assertEqual(len(resets), 1)
+        self.assertEqual(resets[0][-1], "pkg/tests/test_a.py")
+        self.assertIn("-C", resets[0])
+        self.assertIn("/testbed", resets[0])
+        self.assertEqual(out["test_files_reset"], ["pkg/tests/test_a.py"])
+
+    def test_reset_paths_come_from_test_patch_header(self):
+        """恢复清单＝测试补丁头的路径集合（多个文件 → 逐个恢复，一个一个来）。"""
+        stub = self._stub()
+        q = _question(material={"gold_patch": GOLD_PATCH,
+                                "test_patch": TEST_PATCH_WITH_NEW_FILE})
+        judgemod.judge(q, None, patch_text=GOLD_PATCH)
+        resets = [c[-1] for c in stub.docker_calls
+                  if c[1] == "exec" and "checkout --" in " ".join(c)]
+        self.assertEqual(resets, ["pkg/tests/test_a.py", "pkg/tests/test_new.py"])
+
+    def test_new_file_checkout_failure_is_tolerated(self):
+        """基座没有的新增文件 → checkout 失败**容忍**（不中止整局、不当败）。"""
+        stub = self._stub(reset_fail={"pkg/tests/test_new.py"})
+        q = _question(material={"gold_patch": GOLD_PATCH,
+                                "test_patch": TEST_PATCH_WITH_NEW_FILE})
+        out = judgemod.judge(q, None, patch_text=GOLD_PATCH)
+        self.assertEqual(out["verdict"], "pass")
+        self.assertTrue(out["test_patch_applied"])
+        self.assertEqual(out["test_files_reset"], ["pkg/tests/test_a.py"])
+        self.assertEqual(out["test_files_reset_failed"], ["pkg/tests/test_new.py"])
+
+    def test_worker_patch_failure_still_fails_without_reset(self):
+        """工人补丁打不上 → 仍是 fail（不冒充）；且不到恢复那一步（无 reset 调用）。"""
+        stub = self._stub(apply_fail={"sih_worker.diff"})
+        out = judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
+        self.assertEqual(out["verdict"], "fail")
+        self.assertIn("补丁打不上", out["reason"])
+        self.assertFalse(out["test_patch_applied"])
+        resets = [c for c in stub.docker_calls
+                  if c[1] == "exec" and "checkout --" in " ".join(c)]
+        self.assertEqual(resets, [])
+
+    def test_stub_fails_test_patch_while_test_file_is_dirty(self):
+        """（桩保真自检）工人补丁改脏测试文件且未恢复 → 测试补丁打不上。"""
+        stub = self._stub()
+        stub.dirty["c1"] = {"pkg/tests/test_a.py"}
+        proc = stub(["docker", "exec", "c1", "bash", "-lc",
+                     "cd /testbed && git apply --whitespace=nowarn "
+                     "/tmp/sih_test.patch"])
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("patch failed", proc.stderr)
 
 
 class VerdictTest(DockerJudgeBase):

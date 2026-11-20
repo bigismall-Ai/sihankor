@@ -19,6 +19,30 @@
 `[material].judge_env_prelude` 时，容器内命令整条＝`bash -lc "<前置> && <命令>"`
 （前置自带激活序与 cd，**不再另拼**激活段）；卷面**没带** → 照现路
 （**逐字节不变**）。
+
+**批⑲己：判卷前恢复测试文件基座态**：官方 `eval_script` 在跑测试**前**会把
+**测试文件**恢复基座态（`git checkout <base> -- <test files>`）——**工人补丁可能
+改了测试文件**（真机实锤：某实例的工人补丁动了测试文件 → 判卷器打测试补丁时
+`patch failed: <test file>:<行号>` → 整局判不了）。判卷容器 HEAD 即基座提交、
+索引未动 → 工作区恢复即基座内容。故：打**测试补丁之前**，从测试补丁原文抽
+`^diff --git a/(.+?) b/(.+?)$` 的目标路径，**逐个**
+`docker exec <容器> git -C /testbed checkout -- <路径>`。**新增文件**（基座里
+没有）checkout 会失败——**容忍**（新增文件与工人补丁不冲突，不因它中止整局）。
+其余流程**逐字节不变**（工人补丁打不上仍是 fail 不冒充；测试补丁打不上仍
+JudgeError）。
+
+**批⑲庚：判卷解析剥 pytest 摘要行的异常尾巴**：官方 pytest `-rA` 摘要行的
+FAILED／ERROR／XFAIL／SKIPPED 行**带异常尾巴**（真容）：
+
+    FAILED xarray/tests/test_dataset.py::test_integrate[True] - TypeError: DataArray.__array_function__ not implemented
+
+尾巴并进 nodeid → 与卷面节点名对不上 → 判卷报 `not_found`（节点明明 failed
+却记 not_found；打回循环的证据——异常类型与消息——也被剥掉，工人只看到
+not_found）。治法：模块级加 `_strip_exception_suffix(nodeid)`——**只在括号
+深度 0 的第一个 ` - ` 处剥**（参数化 id 里可以有 ` - `，如 `test_bar[x - y]`，
+深度 > 0 不许误剥）；两个 pytest 分支（状态词在前／在后）抽出 nodeid 后
+**先剥尾巴再拆 module/name**。unittest／sympy 两分支与 `match_node` 匹配
+逻辑**逐字节不变**。
 """
 from __future__ import annotations
 
@@ -287,7 +311,9 @@ def _touched_py_files(patch_text: str) -> list[str]:
 # 一局的判卷（顺序照官方）：
 #   1. 起容器：`docker run -d --name <名> <image> sleep infinity`
 #   2. 打补丁：**先工人的 diff、后测试补丁**（官方 harness 的顺序）——各走
-#      `docker cp` 进容器，再 `git -C /testbed apply`
+#      `docker cp` 进容器，再 `git -C /testbed apply`；两次 apply **之间**先把
+#      测试文件**恢复基座态**（`git -C /testbed checkout -- <路径>`，官方
+#      eval_script 同款动作——工人补丁可能改了测试文件）
 #   3. 跑节点：FAIL_TO_PASS 清单逐节点 pytest（容器内 /testbed，官方镜像里
 #      配好的 python），逐节点收退出码与摘要
 #   4. 判：F2P 全过＝pass（一败即 fail）；PASS_TO_PASS 抽验——有败则 fail
@@ -441,6 +467,54 @@ def _docker_apply_patch(container: str, local_path: Path, remote_path: str,
     if res["returncode"] == 0:
         return {"applied": True, "error": ""}
     return {"applied": False, "error": (res["output"] or "").strip()[-400:]}
+
+
+#: 测试补丁的头（`diff --git a/<路径> b/<路径>`）——**目标路径**（b 侧）就是
+#: 官方 eval_script 里「要恢复基座态的测试文件」清单的形状来源。
+_TEST_PATCH_HEAD_RE = re.compile(r"^diff --git a/(.+?) b/(.+?)$")
+
+
+def test_patch_paths(test_patch: str) -> list[str]:
+    """从测试补丁原文抽它动过的**目标路径**（`diff --git a/X b/X` 的 b 侧）。
+
+    去重、保序。**只认补丁头的路径形状**——不认任何仓名／实例名／题目内容
+    （零题目知识：这是判卷通用动作）。
+    """
+    out: list[str] = []
+    for line in str(test_patch or "").splitlines():
+        m = _TEST_PATCH_HEAD_RE.match(line)
+        if not m:
+            continue
+        path = m.group(2).strip()
+        if path and path not in out:
+            out.append(path)
+    return out
+
+
+def _docker_reset_test_files(container: str, paths: list[str], *,
+                              repo_dir: str = DOCKER_REPO_DIR) -> dict:
+    """把测试文件**恢复基座态**（官方 harness 口径；打测试补丁之前调）。
+
+    官方 `eval_script` 在跑测试前 `git checkout <base> -- <test files>`——
+    **工人补丁可能改了测试文件**（真机实锤：工人补丁动了测试文件 → 判卷器打
+    测试补丁时 `patch failed` → 整局判不了）。判卷容器 HEAD 即基座提交、索引
+    未动（补丁只动工作树）→ `git checkout -- <路径>` 把**工作区**恢复成基座内容。
+
+    **新增文件**（基座里没有）checkout 会失败（pathspec 不匹配）——**容忍**：
+    新增文件与工人补丁不冲突，不因它中止整局（记下来，不当败）。
+
+    返回 {"reset": [恢复成功的路径], "failed": [恢复失败的路径]}。
+    """
+    reset: list[str] = []
+    failed: list[str] = []
+    for path in paths:
+        res = _docker(["exec", container, "git", "-C", repo_dir,
+                       "checkout", "--", path], timeout=120)
+        if res["returncode"] == 0:
+            reset.append(path)
+        else:
+            failed.append(path)
+    return {"reset": reset, "failed": failed}
 
 
 def _docker_run_node(container: str, node: str, *, timeout: int,
@@ -646,11 +720,42 @@ def _split_node(node: str) -> tuple[str, str]:
     return "", text
 
 
+def _strip_exception_suffix(nodeid: str) -> str:
+    """摘要行里的 nodeid → **剥掉 ` - 异常` 尾巴**（只认括号深度 0 的第一个 ` - `）。
+
+    官方 pytest `-rA` 摘要行的 FAILED／ERROR／XFAIL／SKIPPED 行**带异常尾巴**
+    （真容，判卷容器实跑 75s 抓获）：
+
+        FAILED xarray/tests/test_dataset.py::test_integrate[True] - TypeError: DataArray.__array_function__ not implemented
+
+    尾巴并进 nodeid → 与卷面节点名**对不上** → 判卷报 `not_found`：①报告失真
+    （节点明明是 failed 却记 not_found）；②**打回循环的证据被剥**——工人只看到
+    not_found，看不到 TypeError 类型与消息（XFAIL／SKIPPED 行同样带尾巴）。
+
+    口径：**只在括号深度 0 的第一个 ` - ` 处剥**——参数化 id 里可以有 ` - `
+    （如 `test_bar[x - y]`），深度 > 0 → 不许误剥；没有 `::` 或没有 ` - `
+    → **原样返回**（不猜、不改）。
+    """
+    text = str(nodeid or "")
+    if "::" not in text:
+        return text
+    depth = 0
+    for index, char in enumerate(text):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and text.startswith(" - ", index):
+            return text[:index].rstrip()
+    return text
+
+
 def parse_test_results(output: str) -> list[dict]:
     """官方命令的输出 → **逐节点结果表**（三种格式各一个解析器）。
 
     ① pytest `-rA` 形：`PASSED path/to/test_x.py::test_a`（状态词在前；
-       状态词在后 `path::node PASSED` 也认）；
+       状态词在后 `path::node PASSED` 也认）——**行尾可带异常尾巴**
+       （`path::node - TypeError: …`）→ 抽出 nodeid 后先剥尾巴（批⑲庚）；
     ② unittest verbose 形：`test_a (pkg.mod.TestA.test_a) ... ok`；
     ③ `bin/test --verbose` 形：`test_a ok`／`test_a E`／`test_a [FAIL]`
        （行尾可带耗时尾巴 ` (0.05 seconds)`）——**裸用例名、无模块名**。
@@ -692,7 +797,9 @@ def parse_test_results(output: str) -> list[dict]:
         # ① pytest -rA 形：状态词在前
         head = line.split(None, 1)
         if len(head) == 2 and head[0] in _PYTEST_STATUS_MAP:
-            nodeid = head[1].strip()
+            # 批⑲庚：摘要行**带异常尾巴**（`…::node - TypeError: …`）→ 先剥尾巴
+            # 再拆 module/name（尾巴并进 nodeid 会与卷面节点名对不上 → not_found）。
+            nodeid = _strip_exception_suffix(head[1].strip())
             module, _, name = nodeid.rpartition("::")
             results.append({"kind": "pytest", "name": name or nodeid,
                             "module": module, "nodeid": nodeid,
@@ -701,7 +808,7 @@ def parse_test_results(output: str) -> list[dict]:
         # ①′ pytest 形（状态词在后）
         tail = line.rsplit(None, 1)
         if len(tail) == 2 and tail[1] in _PYTEST_STATUS_MAP:
-            nodeid = tail[0].strip()
+            nodeid = _strip_exception_suffix(tail[0].strip())
             module, _, name = nodeid.rpartition("::")
             results.append({"kind": "pytest", "name": name or nodeid,
                             "module": module, "nodeid": nodeid,
@@ -844,8 +951,11 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     """容器内判卷（真 SWE-bench 官方口径；remote-docker ＋ nodes_pass）。
 
     流程（顺序＝官方 harness）：
-      起容器 → 打工人补丁 → 打测试补丁 → 逐节点跑 F2P → F2P 全过才抽验 P2P
-      → 拆容器。判：F2P 全过且 P2P 抽验无败＝pass（一败即 fail）。
+      起容器 → 打工人补丁 → **恢复测试文件基座态** → 打测试补丁 → 逐节点跑 F2P
+      → F2P 全过才抽验 P2P → 拆容器。判：F2P 全过且 P2P 抽验无败＝pass（一败即 fail）。
+
+    批⑲己：打测试补丁**前**把测试文件恢复基座态（工人补丁可能改了测试文件 →
+    不恢复就打不上测试补丁 → 整局判不了；官方 eval_script 同款动作）。
 
     **批⑰：卷面带 `judge_test_cmd` 时**——判卷执行改成**官方命令**（整模块跑一次
     ＋ 从输出逐节点判；见 `_judge_docker_by_official_cmd`）；卷面**没带**该键 →
@@ -885,6 +995,7 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
         "nodes": [], "pass_to_pass": [], "p2p_failed": [],
         "passed": 0, "failed": 0, "errored": 0, "total": 0,
         "patch_applied": False, "patch_error": "", "test_patch_applied": False,
+        "test_files_reset": [], "test_files_reset_failed": [],
         "node_timeout": node_to, "wall_timeout": wall, "reason": "",
         "env_prelude": prelude,
     }
@@ -921,6 +1032,16 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                     return out
             else:
                 out["reason"] = "无补丁（对账臂：只打测试补丁）"
+
+            # 批⑲己：打**测试补丁之前**先把测试文件**恢复基座态**（官方 harness
+            # 口径）——工人补丁可能改了测试文件，不恢复就打不上测试补丁
+            # （真机实锤：工人补丁动了测试文件 → `patch failed` → 整局判不了）。
+            # 判卷容器 HEAD 即基座提交、索引未动 → 工作区恢复即基座内容。
+            # 新增文件（基座没有）checkout 失败——**容忍**（不因它中止整局）。
+            reset = _docker_reset_test_files(container,
+                                              test_patch_paths(test_patch))
+            out["test_files_reset"] = reset["reset"]
+            out["test_files_reset_failed"] = reset["failed"]
 
             test_applied = _docker_apply_patch(container, test_file,
                                                _DOCKER_TEST_PATCH)
