@@ -130,9 +130,12 @@ note = "机器永不自冻：dry-run 只产待签件（不落段）；落段只�
 [drift]
 mode = "degrade-only"
 direction = { yellow_count = "higher-worse", broken_count = "higher-worse", lesion_open = "higher-worse", gate_red_drift = "higher-worse", ruling_backlog = "higher-worse" }
+# warn_delta 即死区阈 δ 的 v1 口径（各指标允许的劣化格数＝偏差不过阈不算病灶的那一段；
+#   死区律见 core/mathematical-model/evolution-control.toml EVC-02）。
+#   未校准 v1：缺省保守值 1 格——校准数据待积累（δ 逐指标不同口径）。
 warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1 }
 alarm_output = "lesion-candidate"
 candidate_source = "human-report"
 candidate_evidence_prefix = "core/law/health-policy.toml#drift/"
 auto_write = false
-note = "劣化幅度 ≥ warn_delta 即报（warn_delta＝允许的劣化格数，0＝任何劣化都报）；改善方向不报（只报退化，不报进步，免得噪声淹没真警报）。报警不直接成病灶：产候选件＋人确认命令，人跑确认命令才入台账成 open（闸①不被机器判断扩大）。"
+note = "劣化幅度 ≥ warn_delta 即报（warn_delta＝允许的劣化格数＝死区阈 δ 的 v1 口径，未校准 v1：缺省 1 格、校准数据待积累；0＝任何劣化都报）；改善方向不报（只报退化，不报进步，免得噪声淹没真警报）。报警不直接成病灶：产候选件＋人确认命令，人跑确认命令才入台账成 open（闸①不被机器判断扩大）。"
