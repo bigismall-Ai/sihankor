@@ -18,6 +18,13 @@
      （在册不跑、list 可见）；生成的段能被册子装载面验过。
   ⑦ 入册脚本**不改仓里的 bank.toml**（追加段只出到 stdout／指定文件）。
 
+**批⑲乙追加考题组（`Batch19SelectorSanitizeTest`）**——工人选择器**消毒**
+（2026-11-20 真机烟考 20d 轮逐步验实：工人 run_tests 传**完整节点路径**当选择器，
+原样拼进 `-k` → pytest 的 `-k` 只认用例名 → `155 deselected / 0 selected`（rc=5），
+工人四轮跑测全空、又盲飞）：完整节点路径 → `-k` 只带用例名尾节；多段混合 →
+` or ` 连接 ＋ 去 `[参数]` ＋ 去重 ＋ **整体单个 shell 词**；消毒后为空 → 不追加
+`-k`；无官方命令的缺省式**逐字节不变**。
+
 docker 调用全走 subprocess（同批⑨口径，无 SDK）——本件用**假 docker**
 （录出入参 ＋ 按剧本造出抽出来的工作区）离线考；真镜像验证交考场机跑
 （官方 astropy 镜像 ~1GB，本机不真拷）。
@@ -30,6 +37,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1320,3 +1328,149 @@ class SessionAssemblyKeepAlive(ProbeBase):
         for c in creates:
             self.assertIn("sleep", c, c)
             self.assertIn("infinity", c, c)
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 批⑲乙：工人选择器消毒（官方命令路的 `-k` 表达式）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-11-20 真机烟考 20d 轮逐步验实）：工人 run_tests 传**完整节点路径**
+# 当选择器（真容 `astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305`），
+# 原样 `shlex.quote` 拼进 `-k` → pytest 的 `-k` 只认**用例名关键词**，节点路径
+# 进 `-k` ＝ `155 deselected / 0 selected`（rc=5）——工人四轮跑测全空、又盲飞。
+#
+# 消毒口径（形制通用，零题目知识）：`::` 尾节 ＋ 去 `[参数]` ＋ 空段丢掉 ＋
+# 重复段去重 ＋ ` or ` 连接 ＋ **整体单个 shell 词**（`or` 漏成位置参数会被
+# pytest 当文件路径找：真机实证 `ERROR: file or directory not found: or`，
+# rc=4 collected 0）。消毒后为空 → **不追加 `-k`**（照跑整条官方命令）。
+#
+# 无官方命令的**缺省式路径一字不动**（回归纪律）。
+
+
+class Batch19SelectorSanitizeTest(unittest.TestCase):
+    """批⑲乙：`container_test_command` 的选择器消毒（`-k` 表达式）。"""
+
+    #: 官方跑测命令（pytest 形——真容同款）。
+    OFFICIAL = "pytest -rA astropy/io/fits/tests/test_connect.py"
+
+    #: 真机真容里工人传的选择器（完整节点路径）。
+    NODE_PATH = ("astropy/io/fits/tests/test_connect.py::"
+                 "test_is_fits_gh_14305")
+
+    def _question(self, **over) -> dict:
+        q = {
+            "id": "swebench-verified/demo__demo-1",
+            "judge": {"gate": "nodes_pass", "fail_to_pass": [self.NODE_PATH]},
+            "env": {"form": "remote-docker", "host": "siinfer",
+                    "image": "swebench/sweb.eval.x86_64.demo:latest"},
+            "material": {"judge_test_cmd": self.OFFICIAL},
+        }
+        q.update(over)
+        return q
+
+    def _k_args(self, cmd: str) -> list[str]:
+        """命令里 `-k` 之后的参数（**shlex 拆词后**——证明它是单个 shell 词）。"""
+        tokens = shlex.split(cmd)
+        self.assertIn("-k", tokens, cmd)
+        return tokens[tokens.index("-k") + 1:]
+
+    # ── ④ 选择器＝完整节点路径 → `-k` 只带用例名尾节 ──────────────────
+
+    def test_node_path_selector_becomes_test_name_only(self):
+        """完整节点路径 → `-k` 只带**用例名尾节**（文件路径不许进 `-k`）。"""
+        cmd = runnermod.container_test_command(self._question(), self.NODE_PATH)
+        self.assertTrue(cmd.endswith(
+            "pytest -rA astropy/io/fits/tests/test_connect.py "
+            "-k test_is_fits_gh_14305"), cmd)
+        # 文件路径**只出现在官方命令里那一次**（不许被带进 `-k` 表达式）。
+        self.assertEqual(cmd.count("astropy/io/fits/tests/test_connect.py"), 1, cmd)
+
+    def test_node_path_selector_k_argument_is_single_word(self):
+        """`-k` 后面是**一个** shell 词（不是路径、不是多词）。"""
+        cmd = runnermod.container_test_command(self._question(), self.NODE_PATH)
+        self.assertEqual(self._k_args(cmd), ["test_is_fits_gh_14305"])
+
+    # ── ⑤ 多段混合 → ` or ` 连接 ＋ 去 `[]` ＋ 整体单词 ＋ 去重 ────────
+
+    def test_mixed_selector_is_joined_with_or(self):
+        """多段混合（节点路径 ＋ 裸名 ＋ 带 `[参数]`）→ ` or ` 连接。"""
+        cmd = runnermod.container_test_command(
+            self._question(),
+            "pkg/tests/test_a.py::test_a test_b test_c[case-1]")
+        self.assertEqual(self._k_args(cmd), ["test_a or test_b or test_c"])
+
+    def test_mixed_selector_is_one_quoted_shell_word(self):
+        """整个表达式是**单个 shell 词**（引号形 `-k 'a or b'`）。"""
+        cmd = runnermod.container_test_command(
+            self._question(), "pkg/tests/test_a.py::test_a test_b")
+        self.assertIn("-k 'test_a or test_b'", cmd)
+
+    def test_or_is_not_a_bare_positional_argument(self):
+        """`or` **不许**漏成位置参数（pytest 会当文件路径找：rc=4 collected 0）。"""
+        cmd = runnermod.container_test_command(
+            self._question(), "pkg/tests/test_a.py::test_a test_b")
+        tokens = shlex.split(cmd)
+        self.assertNotIn("or", tokens, cmd)
+        self.assertEqual(len(self._k_args(cmd)), 1, cmd)
+
+    def test_duplicate_segments_are_deduped(self):
+        """重复段去重（` or ` 表达式里不许出现重复词）。"""
+        cmd = runnermod.container_test_command(
+            self._question(),
+            "pkg/tests/test_a.py::test_a test_a pkg/tests/test_b.py::test_b")
+        self.assertEqual(self._k_args(cmd), ["test_a or test_b"])
+
+    def test_parameterized_selector_loses_bracket_tail(self):
+        """`[参数]` 尾巴去掉（`test_c[case-1]` → `test_c`）。"""
+        cmd = runnermod.container_test_command(
+            self._question(), "pkg/tests/test_a.py::test_c[case-1]")
+        self.assertEqual(self._k_args(cmd), ["test_c"])
+        self.assertNotIn("[", cmd)
+
+    # ── ⑥ 回归：无选择器 / 缺省式路径 / 非 pytest 形 ──────────────────
+
+    def test_no_selector_keeps_official_command_verbatim(self):
+        """工人没给选择器 → 官方命令**原样**（不追加 `-k`）。"""
+        cmd = runnermod.container_test_command(self._question(), "")
+        self.assertTrue(cmd.endswith(
+            "&& cd /testbed && " + self.OFFICIAL), cmd)
+        self.assertNotIn("-k", cmd)
+
+    def test_empty_after_sanitize_appends_no_k(self):
+        """消毒后为空 → **不追加 `-k`**（照跑整条官方命令）。"""
+        cmd = runnermod.container_test_command(self._question(), "::")
+        self.assertNotIn("-k", cmd)
+        self.assertTrue(cmd.endswith("&& cd /testbed && " + self.OFFICIAL), cmd)
+
+    def test_default_path_is_byte_identical(self):
+        """无官方命令 → 缺省式**逐字节不变**（节点路径原样当 pytest 位置参数）。"""
+        q = self._question()
+        q["material"].pop("judge_test_cmd")
+        cmd = runnermod.container_test_command(q, self.NODE_PATH)
+        self.assertEqual(
+            cmd,
+            'P=/opt/miniconda3/envs/testbed/bin/python; [ -x "$P" ] || '
+            'P="$(command -v python)"; cd /testbed && "$P" -m pytest '
+            'astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305 -x -q')
+
+    def test_non_pytest_form_still_ignores_selector(self):
+        """非 pytest 形（django 的 runtests／sympy 的 bin/test）→ 仍**忽略**选择器。"""
+        q = self._question(material={"judge_test_cmd":
+                                     "./tests/runtests.py --verbosity 2 "
+                                     "--settings=test_sqlite "
+                                     "--parallel 1 dbshell.test_postgresql"})
+        cmd = runnermod.container_test_command(q, self.NODE_PATH)
+        self.assertNotIn("-k", cmd)
+        self.assertTrue(cmd.endswith(
+            "&& cd /testbed && ./tests/runtests.py --verbosity 2 "
+            "--settings=test_sqlite --parallel 1 dbshell.test_postgresql"), cmd)
+
+    def test_sanitizer_helper_is_shape_only(self):
+        """消毒器本身：逐条口径（`::` 尾节／去 `[]`／去重／` or ` 连接）。"""
+        sanitize = runnermod._sanitize_pytest_selector
+        self.assertEqual(sanitize(self.NODE_PATH), "test_is_fits_gh_14305")
+        self.assertEqual(sanitize("test_c[case-1]"), "test_c")
+        self.assertEqual(sanitize("a b a"), "a or b")
+        self.assertEqual(sanitize(""), "")
+        self.assertEqual(sanitize("   "), "")
+        self.assertEqual(sanitize("::"), "")

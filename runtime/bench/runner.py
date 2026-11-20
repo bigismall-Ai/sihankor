@@ -959,6 +959,10 @@ CONTAINER_PYTHON = "/opt/miniconda3/envs/testbed/bin/python"
 #: 官方 eval_script 的环境激活序（批⑰；容器内跑官方命令时的同款激活序）。
 CONTAINER_CONDA_ACTIVATE = "source /opt/miniconda3/bin/activate && conda activate testbed"
 
+#: 卷面里「官方环境前置」的键名（批⑲丙；查找顺序同本件的官方命令查找顺序：
+#: judge → env → material）。
+JUDGE_ENV_PRELUDE_KEY = "judge_env_prelude"
+
 
 def is_pytest_command(command: str) -> bool:
     """这条命令**是不是 pytest 形**（批⑰：决定工人选择器能不能走 `-k`）。
@@ -979,6 +983,37 @@ def is_pytest_command(command: str) -> bool:
             and tokens[1] == "-m" and tokens[2] == "pytest"):
         return True
     return False
+
+
+def _sanitize_pytest_selector(selector: str) -> str:
+    """工人选择器 → pytest `-k` 表达式（**消毒后**；批⑲）。
+
+    病根（2026-11-20 真机烟考 20d 轮逐步验实）：工人 run_tests 传的是**完整节点
+    路径**（真容 `astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305`），
+    原样拼进 `-k` → pytest 的 `-k` 只认**用例名关键词**，节点路径进 `-k` ＝
+    `155 deselected / 0 selected`（rc=5）——工人四轮跑测全空、又盲飞。
+
+    消毒口径（形制通用，零题目知识）：
+      * 按空白拆段；
+      * 每段取 `::` **尾节**（完整节点路径 → 用例名）；
+      * 去 `[参数]` 尾巴（`test_a[case]` → `test_a`）；
+      * 空段丢掉、重复段去重（**保持首次出现顺序**）；
+      * 多段用 ` or ` 连接（pytest `-k` 表达式的语义：或）。
+
+    返回的是**表达式本体**（不含引号）——由调用方整体 `shlex.quote` 成**单个
+    shell 词**（裸拼时 `or` 会漏成位置参数、被 pytest 当文件路径找：真机实证
+    `ERROR: file or directory not found: or`，rc=4 collected 0）。
+    """
+    seen: list[str] = []
+    for chunk in str(selector or "").split():
+        # ① `::` 尾节（完整节点路径 → 用例名；`path::` 尾节为空 → 后面丢掉）
+        name = chunk.rsplit("::", 1)[-1] if "::" in chunk else chunk
+        # ② 去 `[参数]` 尾巴（pytest 的参数化用例）
+        name = name.split("[", 1)[0].strip()
+        if not name or name in seen:
+            continue
+        seen.append(name)
+    return " or ".join(seen)
 
 
 def _slug(text: str) -> str:
@@ -1218,7 +1253,20 @@ def container_test_command(question, selector: str = "") -> str:
     **非 pytest 形**（django 的 runtests／sympy 的 bin/test）→ **忽略选择器**，
     照跑整条官方命令（这两家不是 pytest，硬塞 `-k` 会被当成用例名→跑错道）。
 
-    卷面**没带**该键 → 缺省式（**逐字节不变**）。
+    **批⑲：`-k` 表达式先消毒**——工人传的是**完整节点路径**
+    （真容 `astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305`），
+    而 pytest 的 `-k` 只认**用例名关键词**（原样拼＝`155 deselected / 0 selected`，
+    rc=5 跑测全空）。消毒口径见 `_sanitize_pytest_selector`：`::` 尾节 ＋ 去
+    `[参数]` ＋ 去重 ＋ ` or ` 连接 ＋ **整体单个 shell 词**（`or` 漏成位置参数
+    会被 pytest 当文件路径找：`file or directory not found: or`，rc=4）。
+
+    **批⑲丙：卷面带官方环境前置（`judge_env_prelude`）时**——工人 run_tests 的缺省
+    跑测命令整条＝`<前置> && <命令>`（前置自带激活序与 cd；容器内执行形就是
+    `bash -lc "<前置> && <命令>"`）。查找顺序（固定、可查）：
+      `[question.judge].judge_env_prelude` → `[question.env].judge_env_prelude`
+      → `[material].judge_env_prelude`（转换器落卷处）。
+    **前置只改前缀，不改命令本身**（`-k` 消毒逻辑照批⑲乙不动）。
+    卷面**没带**前置 → 缺省式（**逐字节不变**）。
     """
     judge = _qfield(question, "judge")
     env = _qfield(question, "env")
@@ -1226,18 +1274,34 @@ def container_test_command(question, selector: str = "") -> str:
     given = str(judge.get("judge_test_cmd") or env.get("judge_test_cmd")
                 or env.get("test_cmd") or material.get("judge_test_cmd")
                 or "").strip()
+    prelude = str(judge.get(JUDGE_ENV_PRELUDE_KEY) or env.get(JUDGE_ENV_PRELUDE_KEY)
+                  or material.get(JUDGE_ENV_PRELUDE_KEY) or "").strip()
     nodes = str(selector or "").strip()
     if given:
         command = given
         if nodes and is_pytest_command(command):
             # pytest 形：工人选择器走 `-k`（官方命令原样保留，只追加选择器）。
-            command = f"{command} -k {shlex.quote(nodes)}"
+            # **批⑲：选择器先消毒**——工人传的是完整节点路径，pytest 的 `-k`
+            # 只认用例名（原样拼＝`155 deselected / 0 selected`，rc=5 全空）。
+            # 消毒后为空 → **不追加 `-k`**（照跑整条官方命令）。
+            expr = _sanitize_pytest_selector(nodes)
+            if expr:
+                # 整个表达式是**单个 shell 词**（`or` 漏成位置参数＝pytest 报错
+                # `file or directory not found: or`，rc=4 collected 0）。
+                command = f"{command} -k {shlex.quote(expr)}"
+        if prelude:
+            # 批⑲丙：前置自带激活序与 cd → **不再另拼**激活段。
+            return f"{prelude} && {command}"
         return (f"{CONTAINER_CONDA_ACTIVATE} && cd {DOCKER_REPO_DIR} && {command}")
     if not nodes:
         nodes = " ".join(str(n) for n in (judge.get("fail_to_pass") or []))
     quoted = " ".join(shlex.quote(part) for part in nodes.split())
-    return (f'P={CONTAINER_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
-            f'cd {DOCKER_REPO_DIR} && "$P" -m pytest {quoted} -x -q')
+    fallback = (f'P={CONTAINER_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
+                f'cd {DOCKER_REPO_DIR} && "$P" -m pytest {quoted} -x -q')
+    if prelude:
+        # 批⑲丙：卷面带前置 → 缺省命令整条＝`<前置> && <命令>`。
+        return f"{prelude} && {fallback}"
+    return fallback
 
 
 def _sync_worker_changes(container: str, work_root: Path, base_commit: str) -> dict:

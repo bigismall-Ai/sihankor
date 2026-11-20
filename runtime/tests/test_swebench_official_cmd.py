@@ -29,6 +29,20 @@
   ⑨ P2P：有败即 fail 且点名；官方命令没覆盖到的回归节点记 `not_found`（**不算败**——
      没跑到 ≠ 跑坏了）。
 
+**批⑲ 追加考题组（`ConvertExtractGuardTest`，15 道）**——官方跑测命令抽取的
+**污染根治**（2026-11-20 真基准烟考 20c 逐步验实：官方标记词**前面带壳**
+（`echo '>>>>> Start Test Output'`／`: '>>>>> Start Test Output'`——后者是数据集
+真容）；批⑰ 按**标记文本位置**切片 → 收引号被切进命令 → 废命令
+`' && pytest … && : '` → 工人 run_tests 每次 rc=127 全程盲飞、判卷器逐节点全
+`not_found`，**全 500 卷 500/500 污染**，20c 烟考整轮作废停考）：
+
+  ⓪ 冒号形标记（数据集真容）→ 抽出**干净**命令（零引号残渣）＋ 落卷端到端；
+  ⓪ echo 形标记（另一带壳形态）→ 干净命令；裸标记（批⑰ 既有夹具）**逐字节不变**；
+  ⓪ 环境变量前缀命令（`PYTHONWARNINGS='…' bin/test …`）→ **原样**抽出（不许误杀）；
+  ⓪ 污染形（收引号＋`&& :` 残渣区间）→ **空串** ＋ 卷面**不带键**（回退逐节点路）；
+  ⓪ 残渣独占行 → 残渣行丢掉、干净命令留下；首词不像命令 → 空串；
+  ⓪ pytest 摘要区间 → 空串（既有防呆一回归）；标记不全／区间空 → 空串（原语义）。
+
 跑法：cd <repo> && python3 -m unittest discover -s tests -p "test_swebench_official_cmd.py" -v
 """
 from __future__ import annotations
@@ -311,6 +325,201 @@ class ConvertExtractTest(unittest.TestCase):
             "--parallel 1 dbshell.test_postgresql")
         self.assertEqual(judgemod.official_test_cmd(book),
                          book.material["judge_test_cmd"])
+
+
+# ══════════════════════════════════════════════════════════════════════
+# ①' 批⑲：标记解析污染根治（整行定位标记 ＋ 命令形校验）
+# ══════════════════════════════════════════════════════════════════════
+
+#: 官方 eval_script 的**真容**：标记词前面带壳——冒号空命令 ＋ 引号包标记。
+#: 批⑰ 按标记文本位置切片 → 收引号被切进命令 → 废命令（真机 rc=127 盲飞）。
+COLON_MARKER_EVAL_SCRIPT = """\
+#!/bin/bash
+source /opt/miniconda3/bin/activate
+conda activate testbed
+cd /testbed
+: '>>>>> Start Test Output'
+pytest -rA astropy/io/fits/tests/test_connect.py
+: '>>>>> End Test Output'
+"""
+
+#: 带壳形态之二：echo 打印标记（壳同在标记行上）。
+ECHO_MARKER_EVAL_SCRIPT = """\
+#!/bin/bash
+source /opt/miniconda3/bin/activate
+conda activate testbed
+cd /testbed
+echo '>>>>> Start Test Output'
+pytest -rA astropy/io/fits/tests/test_connect.py
+echo '>>>>> End Test Output'
+"""
+
+#: 环境变量前缀的官方命令（值可含引号——**不许误杀**）。
+ENV_PREFIX_EVAL_SCRIPT = """\
+#!/bin/bash
+source /opt/miniconda3/bin/activate
+conda activate testbed
+cd /testbed
+: '>>>>> Start Test Output'
+PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose sympy/geometry/tests/test_point.py
+: '>>>>> End Test Output'
+"""
+
+#: 污染形：区间里**自带**收引号＋`&& :` 残渣（＝批⑰ 切片切出来的废命令原样）。
+POLLUTED_EVAL_SCRIPT = """\
+#!/bin/bash
+cd /testbed
+>>>>> Start Test Output
+' && pytest -rA astropy/io/fits/tests/test_connect.py && : '
+>>>>> End Test Output
+"""
+
+#: 污染形之二：残渣**独占行**（收引号行／`: '` 行）——残渣行丢掉，命令留下。
+RESIDUE_LINES_EVAL_SCRIPT = """\
+#!/bin/bash
+cd /testbed
+>>>>> Start Test Output
+'
+pytest -rA astropy/io/fits/tests/test_connect.py
+: '
+>>>>> End Test Output
+"""
+
+#: 区间里是 pytest **摘要输出**（测试输出，不是命令）。
+SUMMARY_EVAL_SCRIPT = """\
+#!/bin/bash
+cd /testbed
+>>>>> Start Test Output
+PASSED astropy/io/fits/tests/test_connect.py::test_one
+FAILED astropy/io/fits/tests/test_connect.py::test_two
+>>>>> End Test Output
+"""
+
+
+class ConvertExtractGuardTest(unittest.TestCase):
+    """①' 批⑲：标记解析**污染根治**（整行定位标记 ＋ 命令形校验）。"""
+
+    def _cmd(self, script: str) -> str:
+        return conv.extract_judge_test_cmd(script)
+
+    def _record(self, script: str) -> dict:
+        row = _row("demo__demo-1", "demo/demo", eval_script=script,
+                   f2p=["pkg/tests/test_a.py::test_one"], p2p=[])
+        return conv.build_record(row)
+
+    # ── ① 冒号形标记（数据集真容）→ 抽出干净命令 ──────────────
+
+    def test_colon_marker_form_extracts_clean_command(self):
+        """冒号形标记（`: '>>>>> Start Test Output'`）：抽出**干净**命令。"""
+        self.assertEqual(
+            self._cmd(COLON_MARKER_EVAL_SCRIPT),
+            "pytest -rA astropy/io/fits/tests/test_connect.py")
+
+    def test_colon_marker_form_has_no_quote_residue(self):
+        """冒号形标记：**不许**把壳的收引号切进命令（`'`／`&& :` 残渣零容忍）。"""
+        cmd = self._cmd(COLON_MARKER_EVAL_SCRIPT)
+        self.assertNotIn("'", cmd)
+        self.assertNotIn('"', cmd)
+        self.assertNotIn("&& :", cmd)
+        self.assertFalse(cmd.startswith("'"))
+        self.assertFalse(cmd.endswith("'"))
+
+    def test_colon_marker_form_lands_clean_command_in_book(self):
+        """冒号形标记：**端到端**落卷——卷面里的命令也是干净的。"""
+        rec = self._record(COLON_MARKER_EVAL_SCRIPT)
+        self.assertEqual(rec["material"]["judge_test_cmd"],
+                         "pytest -rA astropy/io/fits/tests/test_connect.py")
+
+    # ── ② echo 形标记回归（批⑰ 既有考题照绿）──────────────────
+
+    def test_echo_marker_form_extracts_clean_command(self):
+        """echo 形标记（`echo '>>>>> Start Test Output'`）：同样抽出干净命令。"""
+        self.assertEqual(
+            self._cmd(ECHO_MARKER_EVAL_SCRIPT),
+            "pytest -rA astropy/io/fits/tests/test_connect.py")
+
+    def test_bare_marker_form_unchanged(self):
+        """裸标记（批⑰ 既有夹具形）：**逐字节不变**（回归）。"""
+        self.assertEqual(self._cmd(ASTROPY_EVAL_SCRIPT),
+                         "pytest -rA astropy/cosmology/tests/test_thing.py")
+        self.assertEqual(self._cmd(DJANGO_EVAL_SCRIPT),
+                         "./tests/runtests.py --verbosity 2 --settings=test_sqlite "
+                         "--parallel 1 dbshell.test_postgresql")
+        self.assertEqual(self._cmd(SYMPY_EVAL_SCRIPT),
+                         "bin/test -C --verbose sympy/geometry/tests/test_point.py")
+
+    # ── ③ 环境变量前缀命令（不许误杀）──────────────────────────
+
+    def test_env_prefix_command_is_kept_verbatim(self):
+        """环境变量前缀（`PYTHONWARNINGS='…' bin/test …`）：**原样**抽出。"""
+        self.assertEqual(
+            self._cmd(ENV_PREFIX_EVAL_SCRIPT),
+            "PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' "
+            "bin/test -C --verbose sympy/geometry/tests/test_point.py")
+
+    def test_env_prefix_only_is_not_a_command(self):
+        """只有环境变量赋值、没有命令 → 抽不到（如实，不猜）。"""
+        script = ("#!/bin/bash\n>>>>> Start Test Output\n"
+                  "PYTHONWARNINGS='ignore::UserWarning'\n"
+                  ">>>>> End Test Output\n")
+        self.assertEqual(self._cmd(script), "")
+
+    # ── ④ 污染形输入 → 空串 ────────────────────────────────────
+
+    def test_polluted_region_returns_empty(self):
+        """污染形（收引号＋`&& :` 残渣区间）→ **空串**（当抽不到，不落废命令）。"""
+        self.assertEqual(self._cmd(POLLUTED_EVAL_SCRIPT), "")
+
+    def test_polluted_region_leaves_key_absent(self):
+        """污染形 → 卷面**不带** `judge_test_cmd` 键（回退逐节点路，fail-safe）。"""
+        rec = self._record(POLLUTED_EVAL_SCRIPT)
+        self.assertNotIn("judge_test_cmd", rec["material"])
+
+    def test_residue_only_lines_are_dropped(self):
+        """残渣**独占行**（`'`／`: '`）：残渣行丢掉，干净命令留下。"""
+        self.assertEqual(
+            self._cmd(RESIDUE_LINES_EVAL_SCRIPT),
+            "pytest -rA astropy/io/fits/tests/test_connect.py")
+
+    def test_non_command_first_word_returns_empty(self):
+        """首词不像命令（`| tee log` 之类管道头）→ 空串（防呆二）。"""
+        script = ("#!/bin/bash\n>>>>> Start Test Output\n"
+                  "| tee /tmp/out\n"
+                  ">>>>> End Test Output\n")
+        self.assertEqual(self._cmd(script), "")
+
+    def test_line_continuation_region_returns_empty(self):
+        """区间行尾是**续行符**（shell 续行）→ 空串（` && ` 串会拼坏命令）。"""
+        script = ("#!/bin/bash\n>>>>> Start Test Output\n"
+                  "pytest -rA \\\n"
+                  "  astropy/io/fits/tests/test_connect.py\n"
+                  ">>>>> End Test Output\n")
+        self.assertEqual(self._cmd(script), "")
+
+    # ── ⑤ pytest 摘要区间 → 空串（既有防呆回归）───────────────
+
+    def test_summary_region_returns_empty(self):
+        """区间是 pytest 摘要输出 → 空串（既有防呆一，回归）。"""
+        self.assertEqual(self._cmd(SUMMARY_EVAL_SCRIPT), "")
+
+    def test_summary_region_leaves_key_absent(self):
+        """摘要区间 → 卷面**不带** `judge_test_cmd` 键（如实，不猜）。"""
+        rec = self._record(SUMMARY_EVAL_SCRIPT)
+        self.assertNotIn("judge_test_cmd", rec["material"])
+
+    # ── ⑥ 标记不全 → 空串（原语义不变）────────────────────────
+
+    def test_missing_end_marker_returns_empty(self):
+        """只有起始标记、没有结束标记 → 空串（原语义不变）。"""
+        script = ("#!/bin/bash\ncd /testbed\n>>>>> Start Test Output\n"
+                  "pytest -rA astropy/io/fits/tests/test_connect.py\n")
+        self.assertEqual(self._cmd(script), "")
+
+    def test_empty_region_returns_empty(self):
+        """标记齐全但区间为空 → 空串（原语义不变）。"""
+        script = ("#!/bin/bash\ncd /testbed\n>>>>> Start Test Output\n"
+                  ">>>>> End Test Output\n")
+        self.assertEqual(self._cmd(script), "")
 
 
 # ══════════════════════════════════════════════════════════════════════

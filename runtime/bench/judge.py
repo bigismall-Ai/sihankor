@@ -13,6 +13,12 @@
 
 判卷面与跑批面严格分离：金标（gold）只在本件与自验面可见，**绝不进跑批器喂给
 引擎的材料**（防泄漏考题在 runtime/tests/test_bench_bank.py 的「金标隔离」组）。
+
+**批⑲丙：官方环境前置**：官方 `eval_script` 除测试命令外还有一段**环境前置**
+（locale 生成＋`export LANG/LANGUAGE/LC_ALL`＋激活序）。卷面带
+`[material].judge_env_prelude` 时，容器内命令整条＝`bash -lc "<前置> && <命令>"`
+（前置自带激活序与 cd，**不再另拼**激活段）；卷面**没带** → 照现路
+（**逐字节不变**）。
 """
 from __future__ import annotations
 
@@ -389,17 +395,25 @@ def _failure_excerpt(output: str) -> str:
     return engine_excerpt(output or "")
 
 
-def _container_pytest_cmd(node: str, repo_dir: str = DOCKER_REPO_DIR) -> str:
+def _container_pytest_cmd(node: str, repo_dir: str = DOCKER_REPO_DIR,
+                          prelude: str = "") -> str:
     """容器内跑一个 pytest 节点的命令（官方 python 版本；官方 harness 口径）。
 
     官方 sweb.eval 镜像把 conda 环境装在 /opt/miniconda3/envs/testbed，
     官方 harness 用那个环境里的 python 跑 pytest；路径不在（别的镜像）就退回
     PATH 上的 python——不猜版本、不装东西、不激活 conda（激活会改 PATH 与环境，
     官方 pytest 调用不需要）。
+
+    批⑲丙：卷面带**环境前置** → 整条＝`<前置> && <逐节点 pytest 命令>`
+    （前置自带激活序与 cd）；卷面**没带** → **逐字节不变**。
     """
-    return (f'P={DOCKER_CONDA_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
-            f'cd {shlex.quote(repo_dir)} && "$P" -m pytest -q -p no:cacheprovider '
-            f'{shlex.quote(node)}')
+    cmd = (f'P={DOCKER_CONDA_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
+           f'cd {shlex.quote(repo_dir)} && "$P" -m pytest -q -p no:cacheprovider '
+           f'{shlex.quote(node)}')
+    pre = str(prelude or "").strip()
+    if pre:
+        return f"{pre} && {cmd}"
+    return cmd
 
 
 def _container_git_apply_cmd(remote_path: str, repo_dir: str = DOCKER_REPO_DIR) -> str:
@@ -429,10 +443,14 @@ def _docker_apply_patch(container: str, local_path: Path, remote_path: str,
     return {"applied": False, "error": (res["output"] or "").strip()[-400:]}
 
 
-def _docker_run_node(container: str, node: str, *, timeout: int) -> dict:
-    """容器内跑一个验收节点（pytest；逐节点退出码）。"""
+def _docker_run_node(container: str, node: str, *, timeout: int,
+                     prelude: str = "") -> dict:
+    """容器内跑一个验收节点（pytest；逐节点退出码）。
+
+    批⑲丙：卷面带**环境前置** → 命令整条＝`<前置> && <逐节点 pytest>`。
+    """
     res = _docker(["exec", container, "bash", "-lc",
-                   _container_pytest_cmd(node)], timeout=timeout)
+                   _container_pytest_cmd(node, prelude=prelude)], timeout=timeout)
     output = res["output"] or ""
     if res["timed_out"]:
         # 节点超时＝该节点没过（官方口径同款：跑不完＝没跑过）。
@@ -463,7 +481,8 @@ def _docker_run_node(container: str, node: str, *, timeout: int) -> dict:
 #
 # 治法（**数据驱动，零题目知识**）：官方每个实例的 `eval_script` 自带精确跑测命令，
 # 转换器把它抽出来落进卷面 `[material].judge_test_cmd`（见 `bench/swebench/convert.py`）。
-# 判卷时：**整模块跑一次**官方命令 → 从输出**逐节点判**（两种输出格式各一个解析器）。
+# 判卷时：**整模块跑一次**官方命令 → 从输出**逐节点判**（三种输出格式各一个解析器：
+# pytest `-rA` 形／unittest verbose 形／`bin/test --verbose` 形）。
 #
 # 卷面没这个键 → 照现路逐节点 pytest（**逐字节不变**）。
 
@@ -472,6 +491,17 @@ DOCKER_CONDA_ACTIVATE = "source /opt/miniconda3/bin/activate && conda activate t
 
 #: 卷面里「官方跑测命令」的键名（material／judge／env 三处都认，material 优先）。
 JUDGE_TEST_CMD_KEY = "judge_test_cmd"
+
+#: 卷面里「官方环境前置」的键名（批⑲丙；查找顺序同 `judge_test_cmd`）。
+JUDGE_ENV_PRELUDE_KEY = "judge_env_prelude"
+
+#: ANSI 颜色码（批⑲）——官方 sweb.eval 镜像里 pytest `-rA` 的输出**带色码**
+#: （真容：`\x1b[32mPASSED\x1b[0m astropy/io/fits/tests/test_connect.py::`
+#: `\x1b[1mtest_is_fits_gh_14305\x1b[0m`）。色码粘在状态词上 → 按**裸状态词**
+#: 匹配的解析器一个都认不出 → F2P 全判 `not_found`（真机铁证：同一容器同一条
+#: 命令，节点实际 PASSED，判卷器却报 not_found——批⑯前逐节点路只看退出码，
+#: 所以从没现形）。引擎面同款口径见 `sihruntime/devices.py` 的 `_ANSI_RE`。
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 #: 官方输出里 pytest `-rA` 摘要行的状态词 → 本件口径。
 _PYTEST_STATUS_MAP = {
@@ -498,6 +528,31 @@ _UNITTEST_LINE_RE = re.compile(
     r"^(?P<name>[^\s(]+)\s+\((?P<module>[^)]+)\)\s+\.\.\.\s+"
     r"(?P<status>ok|FAIL|ERROR|skipped.*|expected failure|unexpected success)\s*$")
 
+#: 第三种官方输出形：`bin/test --verbose` 逐测试行（官方镜像容器**实跑真容**，
+#: 2026-11-20 烟考 20e 验实）——形如
+#:
+#:     test_point E
+#:     test_point3D ok
+#:     test_x [FAIL]
+#:
+#: 行尾**可带耗时尾巴**：`test_point ok (0.05 seconds)`（尾巴随行剥掉再判态）。
+#:
+#: 这一形**无括号模块名、无前置状态词**——① pytest `-rA` 形（状态词在前）与
+#: ② unittest verbose 形（`test_x (...) ... ok`）**两个解析器一个都不认** →
+#: F2P 全判 `not_found`（真机铁证：节点在容器里实际 PASSED，判卷器却报
+#: not_found；批⑯前逐节点路只看退出码，所以从没现形）。
+#:
+#: 行形**最窄**（裸用例名 ＋ 三态词 ＋ 可选耗时尾巴）→ 先判它**不会误吃**别人的行。
+_SYMPY_TEST_LINE_RE = re.compile(r"^(?P<name>test_[A-Za-z0-9_]+)\s+(?P<status>ok|E|\[FAIL\])(?:\s+\(\d+[^)]*\))?$")
+
+#: `bin/test` 形的状态词 → 本件口径（键＝状态词**小写**形：真容里 `E`／`[FAIL]`
+#: 是大写，查表前统一小写）。
+_SYMPY_STATUS_MAP = {
+    "ok": "passed",
+    "e": "error",
+    "[fail]": "failed",
+}
+
 
 def official_test_cmd(question) -> str:
     """卷面给的**官方跑测命令**（没有则空串＝走现路逐节点 pytest）。
@@ -516,12 +571,39 @@ def official_test_cmd(question) -> str:
     return str(_question_env(question).get("test_cmd") or "").strip()
 
 
-def _container_official_cmd(cmd: str, repo_dir: str = DOCKER_REPO_DIR) -> str:
-    """容器内跑官方命令的**整条命令**（激活序 → cd → 命令原文）。
+def env_prelude(question) -> str:
+    """卷面给的**官方环境前置**（没有则空串＝现路逐字节不变）。
 
-    照官方 eval_script 的环境激活序：`source … && conda activate testbed`
-    → `cd /testbed` → 命令原文（**一字不改**）。
+    批⑲丙：卷面带前置 → 容器内命令整条改成 `bash -lc "<前置> && <命令>"`——
+    **前置自带激活序与 cd**（官方环境自己的口径），不再另拼激活段。
+    卷面**没带** → 照现路（激活序 → cd → 命令原文，**逐字节不变**）。
+
+    查找顺序（固定、可查）：`[material].judge_env_prelude` →
+    `[question.judge].judge_env_prelude` → `[question.env].judge_env_prelude`。
     """
+    for getter in (_question_material, _judge_field, _question_env):
+        try:
+            section = getter(question)
+        except JudgeError:
+            section = {}
+        value = str((section or {}).get(JUDGE_ENV_PRELUDE_KEY) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def _container_official_cmd(cmd: str, repo_dir: str = DOCKER_REPO_DIR,
+                            prelude: str = "") -> str:
+    """容器内跑官方命令的**整条命令**（前置 → 命令原文）。
+
+    批⑲丙：卷面带**环境前置**时——整条＝`<前置> && <命令原文>`；前置自带
+    激活序与 cd，**不再另拼**下面那套激活段（官方环境怎么激活就怎么激活）。
+    卷面**没带**前置 → 照现路：`source … && conda activate testbed`
+    → `cd /testbed` → 命令原文（**逐字节不变**）。
+    """
+    pre = str(prelude or "").strip()
+    if pre:
+        return f"{pre} && {cmd}"
     return f"{DOCKER_CONDA_ACTIVATE} && cd {shlex.quote(repo_dir)} && {cmd}"
 
 
@@ -565,17 +647,21 @@ def _split_node(node: str) -> tuple[str, str]:
 
 
 def parse_test_results(output: str) -> list[dict]:
-    """官方命令的输出 → **逐节点结果表**（两种格式各一个解析器）。
+    """官方命令的输出 → **逐节点结果表**（三种格式各一个解析器）。
 
     ① pytest `-rA` 形：`PASSED path/to/test_x.py::test_a`（状态词在前；
        状态词在后 `path::node PASSED` 也认）；
-    ② unittest verbose 形：`test_a (pkg.mod.TestA.test_a) ... ok`。
+    ② unittest verbose 形：`test_a (pkg.mod.TestA.test_a) ... ok`；
+    ③ `bin/test --verbose` 形：`test_a ok`／`test_a E`／`test_a [FAIL]`
+       （行尾可带耗时尾巴 ` (0.05 seconds)`）——**裸用例名、无模块名**。
 
     返回的每条：`{kind, name, module, nodeid, status, line}`。
     """
     results: list[dict] = []
     for raw_line in str(output or "").splitlines():
-        line = raw_line.strip()
+        # 批⑲：先剥 ANSI 色码再解析（官方镜像的 `-rA` 输出带色——色码粘在状态词
+        # 上会让「裸状态词匹配」全军覆没 → F2P 全判 not_found）。
+        line = _ANSI_RE.sub("", raw_line).strip()
         if not line:
             continue
         # ② unittest verbose 形（**先判它**：`test_x (...) ... ERROR` 的尾巴
@@ -589,6 +675,18 @@ def parse_test_results(output: str) -> list[dict]:
             if status:
                 results.append({"kind": "unittest", "name": m.group("name"),
                                 "module": m.group("module"), "nodeid": "",
+                                "status": status, "line": line})
+                continue
+        # ③ `bin/test --verbose` 形（**先判它**：行形最窄——`test_x ok`／`test_x E`／
+        #    `test_x [FAIL]`；无括号模块名、无前置状态词，① ② 两个解析器都不认它，
+        #    不先判它 → 这类行会被下面的分支整个漏掉 → F2P 全判 not_found。
+        #    耗时尾巴 ` (0.05 seconds)` 由正则的可选组一并吃掉，判定的是**真状态**）
+        m = _SYMPY_TEST_LINE_RE.match(line)
+        if m:
+            status = _SYMPY_STATUS_MAP.get(m.group("status").lower(), "")
+            if status:
+                results.append({"kind": "sympy", "name": m.group("name"),
+                                "module": "", "nodeid": "",
                                 "status": status, "line": line})
                 continue
         # ① pytest -rA 形：状态词在前
@@ -666,7 +764,8 @@ def _official_node_row(node: str, results: list[dict]) -> dict:
 
 
 def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
-                                  p2p_nodes: list[str], *, timeout: int) -> dict:
+                                  p2p_nodes: list[str], *, timeout: int,
+                                  prelude: str = "") -> dict:
     """按**卷面官方命令**判卷（整模块跑一次 → 逐节点判）。
 
     返回的形状与逐节点路径**同款**（nodes／pass_to_pass／p2p_failed／passed／
@@ -677,8 +776,11 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
       * P2P：输出里**有**且没过 → fail 且点名；输出里**没有** → 记 `not_found`
         但**不算败**（官方命令通常只覆盖 F2P 那个模块，回归节点没被跑到＝
         没跑，不等于坏——单列在 `p2p_not_found` 里如实记账）。
+
+    批⑲丙：卷面带**环境前置** → 整条命令＝`<前置> && <命令原文>`（前置自带
+    激活序与 cd）；卷面**没带** → 照现路（**逐字节不变**）。
     """
-    full = _container_official_cmd(cmd)
+    full = _container_official_cmd(cmd, prelude=prelude)
     res = _docker(["exec", container, "bash", "-lc", full], timeout=timeout)
     output = res["output"] or ""
     results = parse_test_results(output)
@@ -693,7 +795,8 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     out = {
         "verdict": "fail", "form": "remote-docker", "container": container,
         "judge_mode": "official-cmd", "official_cmd": cmd,
-        "official_cmd_full": full, "command_returncode": int(res["returncode"]),
+        "official_cmd_full": full, "env_prelude": str(prelude or ""),
+        "command_returncode": int(res["returncode"]),
         "command_timed_out": bool(res.get("timed_out")),
         "nodes": rows, "pass_to_pass": p2p_rows,
         "p2p_failed": p2p_failed, "p2p_not_found": p2p_not_found,
@@ -772,6 +875,9 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     deadline = time.monotonic() + wall
     # 批⑰：卷面给的官方跑测命令（有＝走官方命令判；没有＝逐节点 pytest 现路）。
     official_cmd = official_test_cmd(question)
+    # 批⑲丙：卷面给的官方**环境前置**（有＝命令整条改成「前置 && 命令」；
+    # 没有＝照现路，**逐字节不变**）。
+    prelude = env_prelude(question)
 
     out: dict = {
         "verdict": "fail", "gate": gate, "form": "remote-docker", "image": image,
@@ -780,6 +886,7 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
         "passed": 0, "failed": 0, "errored": 0, "total": 0,
         "patch_applied": False, "patch_error": "", "test_patch_applied": False,
         "node_timeout": node_to, "wall_timeout": wall, "reason": "",
+        "env_prelude": prelude,
     }
 
     with tempfile.TemporaryDirectory(prefix="sih-judge-docker-") as td:
@@ -834,7 +941,7 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                     return out
                 cmd_out = _judge_docker_by_official_cmd(
                     container, official_cmd, nodes, p2p_nodes,
-                    timeout=int(max(1, left)))
+                    timeout=int(max(1, left)), prelude=prelude)
                 out.update({k: v for k, v in cmd_out.items()
                             if k not in ("form", "container")})
                 return out
@@ -849,7 +956,8 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                                  "failure_excerpt": ""})
                     continue
                 rows.append(_docker_run_node(container, node,
-                                             timeout=int(min(node_to, max(1, left)))))
+                                             timeout=int(min(node_to, max(1, left))),
+                                             prelude=prelude))
             out["nodes"] = rows
 
             p2p_rows: list[dict] = []
@@ -864,7 +972,8 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                                          "output": "", "failure_excerpt": ""})
                         continue
                     p2p_rows.append(_docker_run_node(
-                        container, node, timeout=int(min(node_to, max(1, left)))))
+                        container, node, timeout=int(min(node_to, max(1, left))),
+                        prelude=prelude))
             out["pass_to_pass"] = p2p_rows
             out["p2p_failed"] = [r["node"] for r in p2p_rows
                                  if int(r["returncode"]) != 0]

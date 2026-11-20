@@ -1,10 +1,29 @@
 #!/usr/bin/env python3
 """sih 命令行包装（不装包，PYTHONPATH 直接跑）。"""
+import os
+import signal
 import sys
 from pathlib import Path
+
+# 批⑲：SIGPIPE 免疫——调用方（如考试脚本的 `grep | head -3`）数够行数关管道后，
+# 缺省的 SIGPIPE 会在 sih 下一次写 stdout 时把进程打死：账本无终局事件、容器
+# 不拆、成绩单缺行（真机铁证：20e 的 django-10097 死在 verifier 跑测中途，
+# 孤儿容器 Up 38 分钟）。口径：活要干完（账本/拆容器/落盘），输出没人听就算了。
+try:
+    signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+except (AttributeError, ValueError):
+    pass
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sihruntime.cli import main  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        # 管道读方已走：把 stdout 指到 devnull 防退出时再抛，退出码照常。
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except OSError:
+            pass
+        sys.exit(0)

@@ -16,13 +16,29 @@
 是判卷与对账的凭据。装载器只把「题面＋判据参数」编译给引擎（`bench/runner.py`
 的 `engine_material`），`[material]` 不进引擎材料——金标不泄漏给被考方。
 
-**官方跑测命令入卷（批⑰）**：官方每个实例的 `eval_script` 里自带**精确的官方跑测
-命令**（各家不同：django＝`./tests/runtests.py …`、sympy＝`bin/test …`、其余多家
-＝`pytest -rA <文件>`）。本件把「`>>>>> Start Test Output` 与 `>>>>> End Test Output`
-之间」那段命令**原文抽出来**，落进 `[material].judge_test_cmd`——判卷器与工人跑测
-（`bench/judge.py`／`bench/runner.py`）都按它走，不再一律裸 pytest（对 django 类
-仓库裸 pytest 先天起不来，对 sympy 是跑错道）。**抽不到就不带这个键**（如实，
-不猜）。
+**官方跑测命令入卷（批⑰；批⑲ 修标记解析）**：官方每个实例的 `eval_script` 里自带
+**精确的官方跑测命令**（各家不同：django＝`./tests/runtests.py …`、sympy＝`bin/test …`、
+其余多家＝`pytest -rA <文件>`）。本件把「`>>>>> Start Test Output` 与
+`>>>>> End Test Output` 之间」那段命令**原文抽出来**，落进 `[material].judge_test_cmd`
+——判卷器与工人跑测（`bench/judge.py`／`bench/runner.py`）都按它走，不再一律裸
+pytest（对 django 类仓库裸 pytest 先天起不来，对 sympy 是跑错道）。**抽不到就不带
+这个键**（如实，不猜）。
+
+**批⑲（2026-11-20 真基准烟考 20c 逐步验实）**：官方标记词**前面带壳**
+（`echo '>>>>> Start Test Output'`／`: '>>>>> Start Test Output'`——后者是数据集
+真容）。批⑰ 按**标记文本位置**切片，壳的收引号被切进命令 → 卷面落**废命令**
+（`' && pytest … && : '`）→ 工人 run_tests 每次 rc=127 全程盲飞、判卷器逐节点全
+`not_found`（**全 500 卷 500/500 污染**，20c 烟考整轮作废停考）。本件改为
+**整行定位标记**（壳随标记行整行排除）＋ **命令形校验**（防呆二：不像命令＝抽不到），
+详见 `extract_judge_test_cmd` 上方的口径块。
+
+**批⑲丙（2026-11-20 真机烟考 20e 复演实锤）**：官方 `eval_script` **不只有测试
+命令**，还有一段**环境前置**（django 形：`sed -i … locale.gen && locale-gen` ＋
+`export LANG/LANGUAGE/LC_ALL`）。判卷只跑测试命令 → 容器 locale 是 ascii →
+非 ASCII 场景的 F2P **先天起不来**（`UnicodeEncodeError: 'ascii' codec can't
+encode '\xf4'`——与补丁对错无关）。本件按**词形白名单**（零实例知识）把前置抽出来，
+落进 `[material].judge_env_prelude`；抽不到**不带这个键**（fail-safe：运行时走
+现路，逐字节不变）。
 
 用法（在 runtime/ 下）：
     python3 -m bench.swebench.convert --parquet ../bench/swebench_verified.parquet
@@ -33,6 +49,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -107,7 +124,7 @@ def truncate_nodes(nodes: list[str], limit: int = PASS_TO_PASS_LIMIT) -> tuple[l
 
 
 # ══════════════════════════════════════════════════════════════════════
-# 官方跑测命令抽取（批⑰）——eval_script → judge_test_cmd
+# 官方跑测命令抽取（批⑰；批⑲ 修标记解析）——eval_script → judge_test_cmd
 # ══════════════════════════════════════════════════════════════════════
 #
 # 官方 `eval_script` 的形状（上游数据集自带，零题目知识）：
@@ -121,6 +138,37 @@ def truncate_nodes(nodes: list[str], limit: int = PASS_TO_PASS_LIMIT) -> tuple[l
 #   * django  ：`./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql`
 #   * sympy   ：`bin/test -C --verbose sympy/geometry/tests/test_point.py`
 #   * 其余多家：`pytest -rA <文件>`
+#
+# ── 批⑲ 病根（2026-11-20 真基准烟考 20c 逐步验实，全 500 卷 500/500 污染）──
+#
+# 官方标记**不止一种写法**，标记词**前面**还带着壳：
+#
+#     echo '>>>>> Start Test Output'      ← 带壳（echo 打印标记）
+#     : '>>>>> Start Test Output'         ← 带壳（冒号空命令 ＋ 引号包标记）★数据集真容
+#
+# 批⑰ 的抽法是**按标记文本位置切片**（`text.find(标记)` 之后取区间）——带壳形态下，
+# 切片把**首行残余的收引号 `'`** 与**尾行的 `: '`** 一起切了进来；多行再 ` && ` 串，
+# 卷面就落了**废命令**：
+#
+#     ' && pytest -rA astropy/io/fits/tests/test_connect.py && : '
+#
+# 后果链（真机验实）：工人 run_tests 每次 rc=127（`bash: line 1: ' && pytest …`）
+# → 全程盲飞；判卷器逐节点全 `not_found`；20c 烟考整轮作废停考。
+#
+# ── 批⑲ 修法（本件）──
+#
+#   ① **整行定位标记**：逐行扫，找**含**标记的**行**（start_idx）与之后首个含
+#      结束标记的**行**（end_idx），取两标记行**之间**的行——`echo '…'` 与 `: '…'`
+#      两形标记都被**整行**排除（壳随标记行一起走，不进命令）；
+#   ② 纯引号/冒号残渣行（`strip("'\": ")` 后为空）**丢掉**；
+#   ③ **防呆一**（批⑰ 既有，保留）：区间首词是 pytest 摘要状态词
+#      （PASSED/FAILED/ERROR…）→ 空串（区间里是**测试输出**，不是命令）；
+#   ④ **防呆二**（批⑲ 新增）：拼出的命令**必须形如命令**——剥前导环境变量赋值词
+#      （`VAR=value` 形，值可含引号）后取真正的命令首词，首词须匹配
+#      `^[A-Za-z0-9_./][A-Za-z0-9_./=:+-]*$`；命令串首/尾不得是孤立引号；
+#      不含 `&& :` 这类残渣；区间行尾是**续行符**（`\`）的也不合形（` && ` 串会拼坏）；
+#      不合形 → **空串**（调用方不带 `judge_test_cmd` 键，运行时回退逐节点路——
+#      **fail-safe 语义不变**）。
 #
 # 抽取口径（**逐字**）：
 #   * 标记缺失／区间为空 → 抽不到（返回空串；卷面**不带**这个键——如实，不猜）；
@@ -136,36 +184,190 @@ TEST_OUTPUT_END = ">>>>> End Test Output"
 #: pytest `-rA` 摘要行的状态词——**测试输出**长这样；拿来当命令跑＝跑错道。
 _OUTPUT_STATUS_WORDS = ("PASSED", "FAILED", "ERROR", "SKIPPED", "XFAIL", "XPASS")
 
+#: 批⑲：环境变量赋值词（`VAR=value` 形）——**前导**这种词不算命令首词
+#: （值可含引号：`PYTHONWARNINGS='ignore::UserWarning,…' bin/test …` 不许误杀）。
+_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+#: 批⑲：真正的命令首词必须长这样（可执行文件名／路径／带参相对路径）。
+_CMD_FIRST_WORD_RE = re.compile(r"^[A-Za-z0-9_./][A-Za-z0-9_./=:+-]*$")
+
+
+def _find_marker_line(lines: list[str], marker: str, start: int = 0) -> int:
+    """找**含**该标记的行号（批⑲：**整行**定位；找不到＝-1）。
+
+    标记词**前面带壳**也认（`echo '…'`／`: '…'`）——壳在哪行，标记就在哪行，
+    **整行**排除（批⑰ 的按文本位置切片正是栽在这里）。
+    """
+    for i in range(start, len(lines)):
+        if marker in lines[i]:
+            return i
+    return -1
+
+
+def _split_cmd_tokens(text: str) -> list[str]:
+    """按 shell 词法切词（**引号内的空白不算分隔符**）。"""
+    tokens: list[str] = []
+    cur: list[str] = []
+    quote = ""
+    for ch in text:
+        if quote:
+            cur.append(ch)
+            if ch == quote:
+                quote = ""
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            cur.append(ch)
+            continue
+        if ch.isspace():
+            if cur:
+                tokens.append("".join(cur))
+                cur = []
+            continue
+        cur.append(ch)
+    if cur:
+        tokens.append("".join(cur))
+    return tokens
+
+
+def _looks_like_command(cmd: str) -> bool:
+    """批⑲ 防呆二：这条**像不像一条命令**（像才放行，不像＝当抽不到）。
+
+    三道关：
+      ① 命令串首/尾**不得是孤立引号**（`echo '…'`／`: '…'` 标记被切开的残渣）；
+      ② `&&` 每一段都得**有内容**（`&& :`／`&& '` 这种残渣段＝废命令）；
+      ③ 剥掉**前导环境变量赋值词**后，真正的命令首词须匹配
+         `^[A-Za-z0-9_./][A-Za-z0-9_./=:+-]*$`（值可含引号的环境变量**不许误杀**）。
+    """
+    text = str(cmd or "").strip()
+    if not text:
+        return False
+    if text[0] in "'\"" or text[-1] in "'\"":
+        return False                            # 首/尾是孤立引号＝残渣
+    for seg in text.split("&&"):
+        if not seg.strip().strip("'\": "):
+            return False                        # `&& :`／`&& '` 残渣段
+    tokens = _split_cmd_tokens(text)
+    idx = 0
+    while idx < len(tokens) and _ENV_ASSIGN_RE.match(tokens[idx]):
+        idx += 1                                # 剥前导环境变量赋值词
+    if idx >= len(tokens):
+        return False                            # 全是环境变量赋值＝没有命令
+    return bool(_CMD_FIRST_WORD_RE.match(tokens[idx]))
+
 
 def extract_judge_test_cmd(eval_script: str) -> str:
     """eval_script → **官方跑测命令**（抽不到＝空串）。
 
-    口径（照官方 eval_script 的标记语）：
-      ① 取 `>>>>> Start Test Output` 与 `>>>>> End Test Output` **之间**的正文；
-      ② 逐行原样取出（去行首尾空白），空行丢掉；
-      ③ 多行用 ` && ` 串成一条命令（单行原样返回）。
+    口径（批⑲ 修法：整行定位标记 ＋ 命令形校验）：
+      ① **整行**定位 `>>>>> Start Test Output`／`>>>>> End Test Output`
+         （带壳形态——`echo '…'`／`: '…'`——的标记行**整行**排除）；
+      ② 区间内的行逐行原样取出（去行首尾空白），空行与**纯引号/冒号残渣行**丢掉；
+      ③ 多行用 ` && ` 串成一条命令（单行原样返回）；
+      ④ 防呆一：区间首词是 pytest 摘要状态词 → 空串；
+      ⑤ 防呆二：拼出的命令**不像命令** → 空串（含行尾**续行符**的区间——` && `
+         串必然拼坏，同样按抽不到处理）。
 
-    标记不全／区间为空 → 空串（调用方据此**不带** `judge_test_cmd` 键）。
-    **防呆**：区间里若是 pytest 摘要行（`PASSED …`／`FAILED …` 这类**测试输出**
-    而不是命令）→ 当**抽不到**处理（空串）——把输出当命令跑＝跑错道。
+    标记不全／区间为空 → 空串（调用方据此**不带** `judge_test_cmd` 键，运行时
+    回退逐节点路——**fail-safe 语义不变**）。
     """
     text = str(eval_script or "")
     if not text.strip():
         return ""
-    start = text.find(TEST_OUTPUT_START)
-    if start < 0:
+    lines = text.splitlines()
+    start_idx = _find_marker_line(lines, TEST_OUTPUT_START)
+    if start_idx < 0:
         return ""
-    start += len(TEST_OUTPUT_START)
-    end = text.find(TEST_OUTPUT_END, start)
-    if end < 0:
+    end_idx = _find_marker_line(lines, TEST_OUTPUT_END, start_idx + 1)
+    if end_idx < 0:
         return ""
-    lines = [ln.strip() for ln in text[start:end].splitlines()]
-    lines = [ln for ln in lines if ln]
-    if not lines:
+    region = [ln.strip() for ln in lines[start_idx + 1:end_idx]]
+    region = [ln for ln in region if ln]
+    region = [ln for ln in region if ln.strip("'\": ")]     # 纯引号/冒号残渣行丢掉
+    if not region:
         return ""
-    if lines[0].split(None, 1)[0] in _OUTPUT_STATUS_WORDS:
+    if region[0].split(None, 1)[0] in _OUTPUT_STATUS_WORDS:
         return ""            # 区间里是**测试输出**，不是命令（如实：抽不到）
-    return " && ".join(lines)
+    if any(ln.endswith("\\") for ln in region):
+        # 行尾是**续行符**（shell 语义：下一行是本行的延续）——这种区间用 ` && `
+        # 串必然拼出坏命令 → 不合形（如实：抽不到，回退逐节点路；fail-safe 方向）。
+        return ""
+    cmd = " && ".join(region)
+    if not _looks_like_command(cmd):
+        return ""            # 防呆二：不像命令＝废命令（如实：抽不到）
+    return cmd
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 环境前置抽取（批⑲丙）——eval_script → judge_env_prelude
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-11-20 真机烟考 20e 复演实锤）：官方 `eval_script` **不只有测试命令**，
+# 还有一段**环境前置**。django-10973 官方前置形如：
+#
+#     sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
+#     export LANG=en_US.UTF-8
+#     export LANGUAGE=en_US:en
+#     export LC_ALL=en_US.UTF-8
+#
+# 我们的判卷（批⑰ 起）**只跑测试命令、没复现前置** → 容器里 locale 是 ascii →
+# `UnicodeEncodeError: 'ascii' codec can't encode '\xf4'`——**非 ASCII 场景的 F2P
+# 先天起不来**（与补丁对错无关）。全量 500 道里 **111 道（全部 django）**的官方
+# 前置带 locale 行、**113 道**带 export 行——全量都得补这层。
+#
+# 抽取口径（**零题目知识**：只看**词形**，不认任何仓名／实例名／题目内容）：
+#   ① 取「脚本开头 → 首条 `^git (status|show|diff)` 行**之前**」的行
+#      （那行往后是 harness 的版本控制步，不再是环境前置）；
+#   ② 按**词形白名单**留行：
+#        `^source .*activate` ／ `^conda activate ` ／ `^cd `
+#        `^sed .*locale` ／ `^locale-gen`
+#        `^export `
+#        `^git config .*safe.directory`
+#      注释行、空行、其余 harness 步（`pip install`／`git status`／`git checkout`…）
+#      **一律丢**；
+#   ③ 留下的行用 ` && ` 串成**一条**前置串（每行的字一个不改，只加连接符）；
+#   ④ 一行都不留 → **空串** → 调用方**不带** `judge_env_prelude` 键
+#      （fail-safe：运行时走现路，**逐字节不变**）。
+
+#: 环境前置段的**上界**标记：首条 `git status`／`git show`／`git diff` 行之前。
+_ENV_PRELUDE_CUT_RE = re.compile(r"^git (status|show|diff)\b")
+
+#: 环境前置的**词形白名单**（零实例知识：只认行首词形，不认任何仓名／实例名）。
+_ENV_PRELUDE_PATTERNS = (
+    re.compile(r"^source .*activate"),
+    re.compile(r"^conda activate "),
+    re.compile(r"^cd "),
+    re.compile(r"^sed .*locale"),
+    re.compile(r"^locale-gen"),
+    re.compile(r"^export "),
+    re.compile(r"^git config .*safe.directory"),
+)
+
+
+def extract_env_prelude(eval_script: str) -> str:
+    """eval_script → **环境前置串**（抽不到＝空串；零实例知识，纯词形白名单）。
+
+    口径（批⑲丙）：
+      ① 取「脚本开头 → 首条 `^git (status|show|diff)` 行**之前**」的行；
+      ② 按词形白名单留行（激活序／cd／locale 前置／export／safe.directory）；
+         注释行、空行、其余 harness 步（pip install／git status…）**一律丢**；
+      ③ 留下的行用 ` && ` 串成**一条**前置串（行内字一个不改）；
+      ④ 一行都不留 → 空串（调用方据此**不带** `judge_env_prelude` 键——fail-safe：
+         运行时走现路，**逐字节不变**）。
+    """
+    text = str(eval_script or "")
+    if not text.strip():
+        return ""
+    kept: list[str] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if _ENV_PRELUDE_CUT_RE.match(line):
+            break                       # 到 harness 的版本控制步为止——前置段结束
+        if not line or line.startswith("#"):
+            continue                    # 空行／注释行丢掉
+        if any(pat.match(line) for pat in _ENV_PRELUDE_PATTERNS):
+            kept.append(line)
+    return " && ".join(kept)
 
 
 def question_id(instance_id: str) -> str:
@@ -241,6 +443,11 @@ def build_record(row: dict, *, include_hints: bool = False) -> dict:
     judge_test_cmd = extract_judge_test_cmd(str(row.get("eval_script") or ""))
     if judge_test_cmd:
         material["judge_test_cmd"] = judge_test_cmd
+    # 批⑲丙：官方**环境前置**入卷（**抽不到就不带这个键**——fail-safe，运行时
+    # 走现路，逐字节不变）。前置自带激活序与 cd——判卷与工人跑测都按它走。
+    env_prelude = extract_env_prelude(str(row.get("eval_script") or ""))
+    if env_prelude:
+        material["judge_env_prelude"] = env_prelude
 
     return {
         "id": question_id(iid),
