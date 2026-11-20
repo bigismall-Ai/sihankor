@@ -1452,3 +1452,11 @@ terms = ["租约", "指纹", "事件"]
 disposition = "derived"
 derived_to = ["LSE-08"]
 note = "出处：租约册排队批（law/queue-consume）；语义来历＝放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐册幂等条 AUD-07；消费位＝押金占位；对内消息消费与对外外发同用此律，换作用域而已；执法面＝py/queue_consume.py 的 consume；见证 py/witness/LSE-08.toml。"
+
+[[claim]]
+id = "M-203"
+text = "删除只能来自显式点名事件：清单重写后条目消失而无对应点名删除事件即红——复述缺位≠删除、沉默≠删除。"
+terms = ["处置", "见证", "审计"]
+disposition = "derived"
+derived_to = ["MEM-07"]
+note = "出处：记忆立法批第二波（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层同族（2026-11-20 用户裁定「删除立法」；纪律蓝本＝维护手册修订「删条款须明引条款号，未提及＝未删除」＋SPC「单点不动中值」；工程证据＝linger-distill LC-5「an answer that forgets to repeat the rules never wipes them」）；执法面＝runtime/sihruntime/named_deletion.py＋runtime/sihruntime/devices.py（记忆机关快照重写）＋py/chat_entry.py（chat-memory 全量重渲）；见证 py/witness/MEM-07.toml。"

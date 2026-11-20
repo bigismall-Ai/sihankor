@@ -206,6 +206,15 @@ from pathlib import Path
 
 import chat_worker as cw                             # 干活循环库件（3b：Worker/Executor/Runner）
 
+# MEM-07 点名删除律（2026-11-20 用户裁定「删除立法」）执法面：与 runtime 侧同一份实现
+#   （runtime/sihruntime/named_deletion.py）——runtime 目录入 sys.path 后按包引入，
+#   与 runtime 侧 devices.py 同一模块实例（异常类同一），代码零私设规则。
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(_REPO_ROOT / "runtime"), str(_REPO_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+from sihruntime import named_deletion as _named_deletion   # noqa: E402
+
 TOOL = "chat_entry"
 SCHEMA = "ui-session@3"
 SCHEMAS = ("ui-session@1", "ui-session@2", "ui-session@3")   # 读面兼容重放老账；写面一律 @3
@@ -1215,6 +1224,12 @@ class ChatMemory:
         self.writable = bool(writable)
         self.history: list[dict] = []
         self.rejected: list[dict] = []
+        # MEM-07 点名删除律：墓碑（点名删除事件）单独装——清单面上的删除只走墓碑；
+        #   上版清单的存活／墓碑条目集＝重写对账的两侧（缺位≠删除、沉默≠删除）。
+        self.tombstones: list[dict] = []
+        self._prev_live_ids: set[str] = set()
+        self._prev_tombstone_ids: set[str] = set()
+        self._tombstone_verdict = _named_deletion.tombstone_verdict()
         self.match_threshold = self.MATCH_THRESHOLD_DEFAULT
         self.dual_seat = self.DUAL_SEAT_DEFAULT
         self.gate_t_hi = self.GATE_T_HI_DEFAULT
@@ -1255,12 +1270,21 @@ class ChatMemory:
             except (TypeError, ValueError):
                 pass                                # 坏值退缺省（冻结件口径）
         for h in doc.get("history", []):
-            if isinstance(h, dict) and h.get("id") and h.get("text"):
-                self._merge_entry(self.history, {"id": str(h["id"]),
-                                                 "text": str(h["text"]),
-                                                 "target": str(h.get("target", "")),
-                                                 "tau": str(h.get("tau", "code")),
-                                                 "verdict": str(h.get("verdict", "accept"))})
+            if not (isinstance(h, dict) and h.get("id") and h.get("text")):
+                continue
+            entry = {"id": str(h["id"]), "text": str(h["text"]),
+                     "target": str(h.get("target", "")),
+                     "tau": str(h.get("tau", "code")),
+                     "verdict": str(h.get("verdict", "accept"))}
+            if entry["verdict"] == self._tombstone_verdict:
+                # MEM-07：墓碑＝点名删除事件本身（append-only 留痕）——条目已退场，
+                #   点名事件留在清单里，重写对账据此放行。
+                self.tombstones.append(entry)
+                continue
+            self._merge_entry(self.history, entry)
+        # 上版清单的两侧（重写对账基准）：存活集＝装载后在册的条目；墓碑集＝点名事件。
+        self._prev_live_ids = {str(e.get("id")) for e in self.history if e.get("id")}
+        self._prev_tombstone_ids = {str(e.get("id")) for e in self.tombstones if e.get("id")}
         for c in doc.get("rejected", []):
             if isinstance(c, dict) and c.get("id") and c.get("text"):
                 self._merge_entry(self.rejected, {"id": str(c["id"]),
@@ -1329,6 +1353,40 @@ class ChatMemory:
         self._flush()
         return True
 
+    # —— MEM-07 点名删除律：点名删除事件（墓碑）与重写对账 ——
+    def forget_history(self, entry_id: str) -> bool:
+        """点名删除：把指定条目标为墓碑（verdict＝墓碑标记）——清单面上的删除只走这条路。
+
+        墓碑留在清单里（append-only，照 devices.py 墓碑制既有形态，不发明新账）：
+        条目退场由 MEM-07 对账兜住——没有墓碑的条目在重写后消失＝复述缺位＝红。
+        返回是否真点名到（只读件不记，如实返 False）。
+        """
+        if not self.writable:
+            return False
+        eid = str(entry_id)
+        for idx, entry in enumerate(self.history):
+            if str(entry.get("id")) != eid:
+                continue
+            moved = dict(entry)
+            moved["verdict"] = self._tombstone_verdict
+            self.history.pop(idx)
+            self.tombstones.append(moved)
+            self._flush()
+            return True
+        return False
+
+    def _assert_named_deletion(self) -> None:
+        """MEM-07 对账断言（点名删除律）：消失集必须 ⊆ 点名删除（墓碑）集。
+
+        违例即抛（红）并点名具体条目——复述缺位≠删除、沉默≠删除。
+        """
+        live_now = {str(e.get("id")) for e in self.history if e.get("id")}
+        tombstoned = set(self._prev_tombstone_ids) | {
+            str(e.get("id")) for e in self.tombstones if e.get("id")}
+        _named_deletion.assert_reconcile(before_ids=self._prev_live_ids,
+                                         after_ids=live_now,
+                                         tombstoned_ids=tombstoned)
+
     def _flush(self) -> None:
         """原子替换写（tmp＋os.replace；头注行保留——重渲只动数据段；头注尾空白先剥
         ——装载把 [params] 前的空行一并收进头注，不剥则每重启回写多一行空行＝慢性漏）。
@@ -1355,8 +1413,15 @@ class ChatMemory:
         lines.append("")
         for h in self.history:
             lines += _render_entry("history", h) + [""]
+        for t in self.tombstones:
+            lines += _render_entry("history", t) + [""]      # MEM-07 墓碑留痕（点名事件）
         for c in self.rejected:
             lines += _render_entry("rejected", c) + [""]
+        # MEM-07 对账（点名删除律）：落盘前先验——重写后消失的条目必须能对账到点名
+        #   删除事件（墓碑），否则红并点名具体条目（复述缺位≠删除、沉默≠删除）。
+        #   全量重渲自此是执法面要求，不再靠「实现细节碰巧安全」兜底——日后把重写器
+        #   改成增量更新者，这条断言先红。
+        self._assert_named_deletion()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_name(self.path.name + ".tmp")
         tmp.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")

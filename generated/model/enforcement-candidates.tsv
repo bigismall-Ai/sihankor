@@ -110,8 +110,8 @@ INT-20	intent.toml	6	0	py/chat_entry.py:76
 INT-21	intent.toml	8	0	py/intent_events.py:168
 INT-22	intent.toml	3	0	py/witness/INT-22.toml:5
 INT-23	intent.toml	15	0	py/chat_entry.py:178
-INT-24	intent.toml	6	0	py/chat_entry.py:297
-INT-25	intent.toml	9	0	py/chat_entry.py:297
+INT-24	intent.toml	6	0	py/chat_entry.py:306
+INT-25	intent.toml	9	0	py/chat_entry.py:306
 INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
 LSE-01	lease.toml	13	0	py/lease.py:13
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
@@ -125,8 +125,9 @@ MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	8	0	py/witness/MEM-03.toml:1
 MEM-04	memory.toml	9	0	py/witness/MEM-04.toml:1
-MEM-05	memory.toml	12	0	py/witness/MEM-05.toml:1
+MEM-05	memory.toml	22	0	py/witness/MEM-05.toml:1
 MEM-06	memory.toml	5	0	py/witness/MEM-06.toml:1
+MEM-07	memory.toml	26	0	py/chat_entry.py:209
 NPL-01	nameplate-registry.toml	23	0	py/scaffold.py:14
 NPL-02	nameplate-registry.toml	8	0	py/scaffold.py:109
 NPL-03	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:81

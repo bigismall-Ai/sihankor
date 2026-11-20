@@ -5,7 +5,7 @@
 #   改一字即换版本：改判据＝修订，必须走裁定（RUL memory-law），不许静默。
 # 授权链：RUL memory-law（待签）→ 本件 → runtime/sihruntime/memorylaw.py＋
 #   runtime/sihruntime/devices.py（记忆机关执法面）＋ runtime/tests/test_memory_law.py（考题面）。
-# 法条面：core/mathematical-model/memory.toml（MEM-01..06 六法条）；本件不重立法条，只给机械读法。
+# 法条面：core/mathematical-model/memory.toml（MEM-01..07 七法条）；本件不重立法条，只给机械读法。
 # 来历：2026-11-19 用户裁定「认这个」——数学模型从学科蓝本正推（审计台账律与校准衰减律
 #   按法定用途分层，不从工程实现倒推）；参数来源＝记忆引擎现行实现（批 63/64/65）
 #   ＋聊天口判同塔现值（py/chat_entry.py 常量、core/law/chat-memory.toml [params]）。
@@ -68,3 +68,16 @@ permanent_classes = ["audit", "control"]
 eviction_scope = "calibration"
 # 越限处置：豁免类（audit／control）跳过淘汰，**如实报不静默丢**。
 over_capacity = "report"
+
+# ==========================================================================
+# 三、点名删除（MEM-07）——删除只能来自显式点名事件（缺位≠删除、沉默≠删除）
+# ==========================================================================
+[named_deletion]
+# 法条号（MEM-07）——装载即验据此回查法条册（core/mathematical-model/memory.toml）：
+#   条不在册／derived_from 锚不在册 一律拒载（失败关闭，不猜不默认）。
+law_fact_id = "MEM-07"
+# 墓碑标记（清单面上的点名删除事件标记）：清单条目带此 verdict 即墓碑（＝点名事件
+#   本身），该条目可退场；无此标记的条目在重写后消失＝复述缺位＝红（违 MEM-07）。
+#   结构性禁删优先（MEM-05 承重条）：恒值类（audit／control，见 [usage].permanent_classes）
+#   永记，点名删除亦不得越过——豁免面照旧（越限如实报，不静默丢）。
+tombstone_verdict = "delete"

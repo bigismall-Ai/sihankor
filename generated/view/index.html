@@ -1,4 +1,4 @@
-<!-- source: identities@fc6a6ab53247c292 template@vt:38adb09820f40e06 -->
+<!-- source: identities@54fd8c8e5d15d645 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@fc6a6ab53247c292 template@vt:38adb09820f40e06 · 公式 193 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@54fd8c8e5d15d645 template@vt:38adb09820f40e06 · 公式 194 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>193</div><div class=k>公式</div></div>
+<div class=card><div class='n '>194</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>193</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>194</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>12</div><div class=k>待定义符号</div></div>
@@ -435,6 +435,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-200'><td><code>M-200</code></td><td>定时器到点只投事件，启 run 仍要过闸。</td><td>定时器、事件、守卫</td><td class=ok>derived</td><td><a href="#f-EVC-06"><code>EVC-06</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-06.toml。</td></tr>
 <tr id='m-M-201'><td><code>M-201</code></td><td>同键排队先来先服务，取消不越它要取消的准入。</td><td>租约、事件</td><td class=ok>derived</td><td><a href="#f-LSE-07"><code>LSE-07</code></a></td><td class=muted>出处：租约册排队批（law/queue-consume）；语义来历＝晶圆厂 Load Port 蓝本（Lot 先来先服务、设备产能上限、同一 Lot 不双开）；序律是 LSE-01 互斥与 LSE-06 押金的时间维度补全；序关系以序号承载（仓内文法无序算符）；执法面＝py/queue_consume.py 的 admit／serve_next／cancel；见证 py/witness/LSE-07.toml。</td></tr>
 <tr id='m-M-202'><td><code>M-202</code></td><td>幂等键三件定重放，同键换哈希即冲突，到期即授知。</td><td>租约、指纹、事件</td><td class=ok>derived</td><td><a href="#f-LSE-08"><code>LSE-08</code></a></td><td class=muted>出处：租约册排队批（law/queue-consume）；语义来历＝放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐册幂等条 AUD-07；消费位＝押金占位；对内消息消费与对外外发同用此律，换作用域而已；执法面＝py/queue_consume.py 的 consume；见证 py/witness/LSE-08.toml。</td></tr>
+<tr id='m-M-203'><td><code>M-203</code></td><td>删除只能来自显式点名事件：清单重写后条目消失而无对应点名删除事件即红——复述缺位≠删除、沉默≠删除。</td><td>处置、见证、审计</td><td class=ok>derived</td><td><a href="#f-MEM-07"><code>MEM-07</code></a></td><td class=muted>出处：记忆立法批第二波（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层同族（2026-11-20 用户裁定「删除立法」；纪律蓝本＝维护手册修订「删条款须明引条款号，未提及＝未删除」＋SPC「单点不动中值」；工程证据＝linger-distill LC-5「an answer that forgets to repeat the rules never wipes them」）；执法面＝runtime/sihruntime/named_deletion.py＋runtime/sihruntime/devices.py（记忆机关快照重写）＋py/chat_entry.py（chat-memory 全量重渲）；见证 py/witness/MEM-07.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

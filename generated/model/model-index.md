@@ -1,4 +1,4 @@
-<!-- source: ledger@5f4bed29c7e593b0 -->
+<!-- source: ledger@e15f302c038ebd19 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -129,6 +129,7 @@
 - MEM-04｜注入配额｜alpha_normalized｜`injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s`｜人话：注入是配额制：取前 N 条、每条限长、整集限份额。｜公理：AX-CANON-SUBSET｜回指：←M-192
 - MEM-05｜用途分层｜alpha_normalized｜`(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))`｜人话：按法定用途分层：审计与控制律的数据永记，可忘的只有校准类。｜公理：AX-REP｜回指：←M-193
 - MEM-06｜判同双席｜alpha_normalized｜`same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)`｜人话：同义判定走双席位双阈，缺席如实降单席并记理由。｜公理：AX-ALPHA｜回指：←M-194
+- MEM-07｜点名删除｜alpha_normalized｜`(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))`｜人话：〔缺〕｜公理：AX-ALPHA｜回指：←M-203
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080
