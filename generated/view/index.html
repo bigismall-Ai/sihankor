@@ -1,4 +1,4 @@
-<!-- source: identities@483e70763b504e0e template@vt:2e6b8a047864b9cf -->
+<!-- source: identities@483e70763b504e0e template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,20 +25,20 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@483e70763b504e0e template@vt:2e6b8a047864b9cf · 公式 185 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@483e70763b504e0e template@vt:38adb09820f40e06 · 公式 191 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>185</div><div class=k>公式</div></div>
+<div class=card><div class='n '>191</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>185</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>191</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
-<div class=card><div class='n '>0</div><div class=k>待定义符号</div></div>
+<div class=card><div class='n no'>12</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
 <tr class=><td>缺见证（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=><td>符号待定义</td><td>0</td><td>—</td></tr>
+<tr class=bad><td>符号待定义</td><td>12</td><td>abs、compare、emit_event、fingerprint、frozen_fingerprint、human_signed、law_source、measure、reversible、start_run、timer_fire、zero_action</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
 <h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
@@ -223,6 +223,15 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-18'><td><code>AGT-18</code></td><td>封口即冻结</td><td><code>∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))</code><details><summary>人话</summary>跑的过程考题一个字不能变，对不上即作废。</details></td><td><code>si:3807022ac</code></td><td>✓ M-177</td><td>✓ C-AGT-18-a、C-AGT-18-b、C-AGT-18-c</td><td>←<a class=backref href="#m-M-177">M-177</a></td></tr>
 <tr id='f-AGT-19'><td><code>AGT-19</code></td><td>验收即心跳</td><td><code>completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass</code><details><summary>人话</summary>做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。</details></td><td><code>si:bd5bd3c14</code></td><td>✓ M-178</td><td>✓ C-AGT-19-a、C-AGT-19-b、C-AGT-19-c</td><td>←<a class=backref href="#m-M-178">M-178</a></td></tr>
 <tr id='f-AGT-20'><td><code>AGT-20</code></td><td>失败留证</td><td><code>wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))</code><details><summary>人话</summary>验收不过的批次，账上必留哪条命令、什么输出，只存引用。</details></td><td><code>si:076179b25</code></td><td>✓ M-179</td><td>✓ C-AGT-20-a、C-AGT-20-b、C-AGT-20-c</td><td>←<a class=backref href="#m-M-179">M-179</a></td></tr>
+</table>
+<h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
+<tr id='f-EVC-01'><td><code>EVC-01</code></td><td>误差律</td><td><code>lesion(m, t) ⟺ abs(measure(t) - baseline(m)) &gt; δ</code><details><summary>人话</summary>病灶＝测量对基线的超阈偏差（SPC 超限点）。</details></td><td><code>si:59585c73a</code></td><td>✓ M-195</td><td>✓ C-EVC-01-outside、C-EVC-01-inside、C-EVC-01-negative</td><td>←<a class=backref href="#m-M-195">M-195</a></td></tr>
+<tr id='f-EVC-02'><td><code>EVC-02</code></td><td>死区律</td><td><code>abs(measure(t) - baseline(m)) ≤ δ → zero_action</code><details><summary>人话</summary>误差在死区内＝合法 idle，系统不找活干。</details></td><td><code>si:3a65cd9ff</code></td><td>✓ M-196</td><td>✓ C-EVC-02-inside、C-EVC-02-inside-negative、C-EVC-02-outside</td><td>←<a class=backref href="#m-M-196">M-196</a></td></tr>
+<tr id='f-EVC-03'><td><code>EVC-03</code></td><td>执行律</td><td><code>act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)</code><details><summary>人话</summary>动作仅当误差在、容量内；可逆者自旋、不可逆回四口。</details></td><td><code>si:608194439</code></td><td>✓ M-197</td><td>✓ C-EVC-03-reversible、C-EVC-03-irreversible-refused、C-EVC-03-irreversible-to-port、C-EVC-03-no-lesion</td><td>←<a class=backref href="#m-M-197">M-197</a></td></tr>
+<tr id='f-EVC-04'><td><code>EVC-04</code></td><td>回测律</td><td><code>verdict(v) = compare(post, frozen_expectation)</code><details><summary>人话</summary>干预后对照跑前冻结预期，不靠被测者自证。</details></td><td><code>si:c10e7351b</code></td><td>✓ M-198</td><td>✓ C-EVC-04-intact、C-EVC-04-changed</td><td>←<a class=backref href="#m-M-198">M-198</a></td></tr>
+<tr id='f-EVC-05'><td><code>EVC-05</code></td><td>基线锚律</td><td><code>baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))</code><details><summary>人话</summary>基线锚法源指纹；源变则过期，人签才重冻。</details></td><td><code>si:41321b53f</code></td><td>✓ M-199</td><td>✓ C-EVC-05-intact、C-EVC-05-stale-unsigned、C-EVC-05-stale-signed</td><td>←<a class=backref href="#m-M-199">M-199</a></td></tr>
+<tr id='f-EVC-06'><td><code>EVC-06</code></td><td>定时律</td><td><code>timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)</code><details><summary>人话</summary>定时器只投事件不直接启 run。</details></td><td><code>si:807ed607b</code></td><td>✓ M-200</td><td>✓ C-EVC-06-emit-only、C-EVC-06-starts-run</td><td>←<a class=backref href="#m-M-200">M-200</a></td></tr>
 </table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
@@ -418,6 +427,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-192'><td><code>M-192</code></td><td>注入是配额制：取前若干条、每条限长、整集份额有上限。</td><td>注入、小节、指针</td><td class=ok>derived</td><td><a href="#f-MEM-04"><code>MEM-04</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-04.toml。</td></tr>
 <tr id='m-M-193'><td><code>M-193</code></td><td>记忆按法定用途分层：审计与控制律的数据永记，只喂当前校准的数据可忘。</td><td>用途、审计、处置</td><td class=ok>derived</td><td><a href="#f-MEM-05"><code>MEM-05</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-05.toml。</td></tr>
 <tr id='m-M-194'><td><code>M-194</code></td><td>同义判定走双席位双阈，席位缺席如实降单席并记理由。</td><td>判同、阈值、见证</td><td class=ok>derived</td><td><a href="#f-MEM-06"><code>MEM-06</code></a></td><td class=muted>出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-06.toml。</td></tr>
+<tr id='m-M-195'><td><code>M-195</code></td><td>测量对基线的偏差超阈才算病灶。</td><td>基线、阈值、病灶</td><td class=ok>derived</td><td><a href="#f-EVC-01"><code>EVC-01</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-01.toml。</td></tr>
+<tr id='m-M-196'><td><code>M-196</code></td><td>误差在死区内是合法状态，系统不找活干。</td><td>死区、阈值、处置</td><td class=ok>derived</td><td><a href="#f-EVC-02"><code>EVC-02</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-02.toml。</td></tr>
+<tr id='m-M-197'><td><code>M-197</code></td><td>动作只在有病灶、容量内且可逆时才自动动手。</td><td>病灶、容量、处置</td><td class=ok>derived</td><td><a href="#f-EVC-03"><code>EVC-03</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-03.toml。</td></tr>
+<tr id='m-M-198'><td><code>M-198</code></td><td>干预后要对照事前冻结的预期，不靠被测者自证。</td><td>回测、见证、签核包</td><td class=ok>derived</td><td><a href="#f-EVC-04"><code>EVC-04</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-04.toml。</td></tr>
+<tr id='m-M-199'><td><code>M-199</code></td><td>基线锚法源指纹，源变了要人签才重冻。</td><td>基线、指纹、人签</td><td class=ok>derived</td><td><a href="#f-EVC-05"><code>EVC-05</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-05.toml。</td></tr>
+<tr id='m-M-200'><td><code>M-200</code></td><td>定时器到点只投事件，启 run 仍要过闸。</td><td>定时器、事件、守卫</td><td class=ok>derived</td><td><a href="#f-EVC-06"><code>EVC-06</code></a></td><td class=muted>出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-06.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

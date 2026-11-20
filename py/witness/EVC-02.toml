@@ -1,0 +1,72 @@
+# 见证夹具：EVC-02（死区律·误差在死区内＝合法 idle，系统不找活干）
+# 判据：core/mathematical-model/evolution-control.toml EVC-02——
+#   abs(measure(t) - baseline(m)) ≤ δ → zero_action
+
+[[case]]
+id = "C-EVC-02-inside"
+fact = "EVC-02"
+expected = true
+note = "死区内（偏差 2 ≤ δ 3）：零动作——系统不找活干。"
+[case.assign]
+m = "m1"
+t = "t1"
+"δ" = 3
+zero_action = true
+[[case.fn]]
+name = "measure"
+args = ["t1"]
+value = 7
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+[[case.fn]]
+name = "abs"
+args = ["2"]
+value = 2
+
+[[case]]
+id = "C-EVC-02-inside-negative"
+fact = "EVC-02"
+expected = false
+note = "负例：偏差在死区内却动手（过度开发）——违死区律。"
+[case.assign]
+m = "m1"
+t = "t1"
+"δ" = 3
+zero_action = false
+[[case.fn]]
+name = "measure"
+args = ["t1"]
+value = 7
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+[[case.fn]]
+name = "abs"
+args = ["2"]
+value = 2
+
+[[case]]
+id = "C-EVC-02-outside"
+fact = "EVC-02"
+expected = true
+note = "越阈（偏差 5 > δ 3）：死区律不约束零动作（病灶由 EVC-01 判）。"
+[case.assign]
+m = "m1"
+t = "t1"
+"δ" = 3
+zero_action = false
+[[case.fn]]
+name = "measure"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+[[case.fn]]
+name = "abs"
+args = ["5"]
+value = 5

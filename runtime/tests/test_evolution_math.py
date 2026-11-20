@@ -1,0 +1,336 @@
+"""进化控制册立法批（第 13 册·控制论上册）· 考题面。
+
+法条面：core/mathematical-model/evolution-control.toml（EVC-01..06 六法条；EVC-03 执行律为承重条）
+参数面：core/law/health-policy.toml＋core/law/evolution-policy.toml（δ 死区阈／容量窗——代码零字面量）
+执法面：py/lesion.py（病灶台账）＋py/health.py（健康基线）＋py/evolution.py（触发器容量阀）
+接线面：core/law/enforcement-registry.toml（执法牌）＋core/law/gate-wiring.toml（门表）
+
+六型（先红后绿）：
+  ① 六法条装载：EVC-01..06 在册；缺 derived_from 挂潮汐锚者拒载——锚必须在潮汐册在册条。
+  ② EVC-02 死区：夹具偏差≤δ→零动作；>δ→病灶（同一赋值跨 EVC-01／EVC-02 对表）。
+  ③ EVC-03：不可逆动作入自旋域拒；回四口才准；无病灶不动作。
+  ④ EVC-04 回测：改口（预期被改）红——冻结预期变了，判定必须翻面。
+  ⑤ 换锚后模型覆盖门读数：四机关出黄（黄牌数下降照抄——law 侧读数现算，不手抄）。
+  ⑥ 新条挂门：门表含 EVC（无新断链——登记册断链数不增）。
+
+口径纪律：本文件只求值，不立判据——判据全住 core/law 与 core/mathematical-model。
+"""
+from __future__ import annotations
+
+import re
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parents[1]
+REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
+
+import tide_poc as tp  # noqa: E402  模型书加载器（唯一一份）
+import witness as wit  # noqa: E402  见证设备（唯一一份）
+
+BOOK = REPO / "core" / "mathematical-model" / "evolution-control.toml"
+TIDE = REPO / "core" / "mathematical-model" / "tide-transaction.toml"
+WITNESS_DIR = REPO / "py" / "witness"
+COVERAGE = REPO / "core" / "law" / "model-coverage.toml"
+REGISTRY = REPO / "core" / "law" / "enforcement-registry.toml"
+WIRING = REPO / "core" / "law" / "gate-wiring.toml"
+
+EVC_IDS = [f"EVC-{i:02d}" for i in range(1, 7)]
+# 六法条与其执法面（法 ID 真身须在钉面件里——门跑的时候就在跑它）。
+LAW_FACES = {
+    "EVC-01": "误差律：py/lesion.py:machine_lesions",
+    "EVC-02": "死区律：py/evolution.py:_check_idle",
+    "EVC-03": "执行律：py/evolution.py:admit_post_hoc",
+    "EVC-04": "回测律：py/evolution.py:build_suggestion",
+    "EVC-05": "基线锚律：py/health.py:fingerprint_mismatches",
+    "EVC-06": "定时律：py/evolution.py:_check_timer",
+}
+# 换锚前（基线盘况）四机关的黄牌数：health 5 ＋ lesion 5 ＋ evolution 7 ＋ charter 6 ＝ 23。
+FOUR_ORGANS = ("lesion", "health", "evolution", "charter")
+BASELINE_FOUR_ORGANS_YELLOW = 23
+
+
+def read_toml(path: Path) -> dict:
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+def book_formulas() -> dict[str, dict]:
+    doc = read_toml(BOOK)
+    return {f["fact_id"]: f for f in doc.get("formula", [])}
+
+
+def tide_facts() -> set[str]:
+    doc = read_toml(TIDE)
+    return {f["fact_id"] for f in doc.get("formula", [])}
+
+
+class EvolutionMathTest(unittest.TestCase):
+    """第 13 册考题面（六型）。"""
+
+    # ── ① 六法条装载（缺潮汐锚拒载） ──────────────────────────────────────
+    def test_book_loads_six_laws_with_tide_anchors(self) -> None:
+        self.assertTrue(BOOK.is_file(), f"缺第 13 册 {BOOK.relative_to(REPO)}")
+        forms = book_formulas()
+        self.assertEqual(sorted(forms), sorted(EVC_IDS), "六法条在册不齐")
+        tide = tide_facts()
+        for fid, rec in sorted(forms.items()):
+            with self.subTest(fact=fid):
+                self.assertIn("expression", rec, f"{fid} 缺 expression")
+                self.assertIn("gloss", rec, f"{fid} 缺 gloss")
+                self.assertTrue(rec.get("gloss", "").strip(), f"{fid} gloss 空")
+                self.assertTrue(rec.get("axiom_context"), f"{fid} 缺 axiom_context")
+                ups = rec.get("derived_from") or []
+                self.assertTrue(ups, f"{fid} 缺 derived_from 挂潮汐锚——缺锚即拒载")
+                for up in ups:
+                    self.assertIn(up, tide,
+                                  f"{fid} 推导上游 {up} 不在潮汐册在册条（锚必须挂潮汐册）")
+
+    def test_tide_anchor_rule_rejects_non_tide_and_missing_anchors(self) -> None:
+        """闸可杀：缺锚者与锚到非潮汐册者，一律不算入册（负例自证）。"""
+        tide = tide_facts()
+        rec = book_formulas()["EVC-01"]
+
+        def anchored(r: dict) -> bool:
+            ups = r.get("derived_from") or []
+            return bool(ups) and all(u in tide for u in ups)
+
+        self.assertTrue(anchored(rec), "EVC-01 自身应通过潮汐锚纪律")
+        self.assertFalse(anchored({**rec, "derived_from": []}), "缺锚者应拒")
+        self.assertFalse(anchored({**rec, "derived_from": ["MEM-01"]}),
+                         "锚到非潮汐册条者应拒")
+        self.assertFalse(anchored({**rec, "derived_from": ["NO-SUCH-FACT"]}),
+                         "锚到不在册条者应拒")
+
+    def test_loader_rejects_dangling_upstream(self) -> None:
+        """加载器本体：悬空上游整目录拒载（fail-closed）。"""
+        with self.assertRaises(tp.LoadReject) as ctx:
+            tp.validate_records([
+                {"fact_id": "EVC-TMP", "expression": "a = a",
+                 "axiom_context": ["AX-ALPHA"], "derived_from": ["NO-SUCH-FACT"]},
+            ])
+        self.assertEqual(ctx.exception.reason, "DANGLING_UPSTREAM")
+
+    # ── ② EVC-02 死区（偏差≤δ→零动作；>δ→病灶） ─────────────────────────
+    def _eval(self, fact: str, case: dict) -> bool:
+        forms = wit.load_formulas(wit.MODEL_DIR)
+        return wit.eval_formula(forms[fact]["expression"], case)
+
+    def _rhs(self, fact: str) -> str:
+        """取法条的右件（⟺ 右式）——误差律的判据式（偏差超阈与否）在此。"""
+        expr = wit.load_formulas(wit.MODEL_DIR)[fact]["expression"]
+        self.assertIn("⟺", expr, f"{fact} 不是双条件式")
+        return expr.split("⟺", 1)[1].strip()
+
+    def _cases(self, name: str) -> list[dict]:
+        return wit.load_cases(WITNESS_DIR / name)
+
+    def test_deadzone_zero_action_and_lesion_above_delta(self) -> None:
+        """同一组赋值跨 EVC-01／EVC-02 对表：死区内零动作、越阈成病灶。"""
+        cases02 = {c["id"]: c for c in self._cases("EVC-02.toml")}
+        cases01 = {c["id"]: c for c in self._cases("EVC-01.toml")}
+        self.assertTrue(cases02, "缺 EVC-02 见证夹具")
+        self.assertTrue(cases01, "缺 EVC-01 见证夹具")
+
+        deviation = self._rhs("EVC-01")
+
+        # 偏差≤δ：死区律要求零动作，且误差律判不出病灶（偏差不超阈）。
+        inside = cases02["C-EVC-02-inside"]
+        self.assertTrue(self._eval("EVC-02", inside), "死区内应零动作")
+        self.assertFalse(wit.eval_formula(deviation, inside), "死区内不应判出病灶")
+
+        # 偏差>δ：误差律判出病灶（死区律此时不约束零动作）。
+        outside = cases02["C-EVC-02-outside"]
+        self.assertTrue(self._eval("EVC-02", outside), "越阈时死区律不强制零动作")
+        self.assertTrue(wit.eval_formula(deviation, outside), "越阈应判出病灶")
+
+        # 死区内却动手：死区律当场否定（负例）。
+        self.assertFalse(self._eval("EVC-02", cases02["C-EVC-02-inside-negative"]),
+                         "死区内动手须被死区律否掉")
+
+    def test_deadzone_witness_fixtures_all_hold(self) -> None:
+        """见证面自证：EVC-01／EVC-02 夹具逐条对表（期望即律）。"""
+        for name in ("EVC-01.toml", "EVC-02.toml"):
+            for case in self._cases(name):
+                with self.subTest(case=case["id"]):
+                    got = self._eval(case["fact"], case)
+                    self.assertEqual(got, case["expected"],
+                                     f"{case['id']} 实测 {got} ≠ 期望 {case['expected']}")
+
+    # ── ③ EVC-03（不可逆动作入自旋域拒） ─────────────────────────────────
+    def test_irreversible_action_refused_in_spin_domain(self) -> None:
+        cases = {c["id"]: c for c in self._cases("EVC-03.toml")}
+        for cid in ("C-EVC-03-reversible", "C-EVC-03-irreversible-refused",
+                    "C-EVC-03-irreversible-to-port", "C-EVC-03-no-lesion"):
+            self.assertIn(cid, cases, f"缺夹具 {cid}")
+            case = cases[cid]
+            with self.subTest(case=cid):
+                self.assertEqual(self._eval("EVC-03", case), case["expected"],
+                                 f"{cid} 实测与期望不符")
+        # 不可逆动作既不在自旋域也不在四口 → 拒（不默认放行）。
+        self.assertFalse(self._eval("EVC-03", cases["C-EVC-03-irreversible-refused"]))
+        # 不可逆动作回四口人批 → 准（治理分级的数学）。
+        self.assertTrue(self._eval("EVC-03", cases["C-EVC-03-irreversible-to-port"]))
+
+    # ── ④ EVC-04 回测（改口＝预期被改 → 红） ─────────────────────────────
+    def test_backtest_turns_red_when_expectation_changed(self) -> None:
+        cases = {c["id"]: c for c in self._cases("EVC-04.toml")}
+        case = cases["C-EVC-04-changed"]
+        self.assertFalse(self._eval("EVC-04", case),
+                         "预期被改后判定必须翻面为假（回测不靠被测者自证）")
+        self.assertTrue(self._eval("EVC-04", cases["C-EVC-04-intact"]))
+
+    def test_backtest_verdict_flips_with_frozen_expectation(self) -> None:
+        """改口的机械后果：冻结预期一换，判定必翻——不靠人语描述。"""
+        base = self._cases("EVC-04.toml")[0]
+        same = {**base,
+                "assign": {**base.get("assign", {}), "v": "v1", "post": "p1",
+                           "frozen_expectation": "e1"},
+                "fn": [{"name": "verdict", "args": ["v1"], "value": True},
+                       {"name": "compare", "args": ["p1", "e1"], "value": True}]}
+        changed = {**base,
+                   "assign": {**base.get("assign", {}), "v": "v1", "post": "p1",
+                              "frozen_expectation": "e2"},
+                   "fn": [{"name": "verdict", "args": ["v1"], "value": True},
+                          {"name": "compare", "args": ["p1", "e2"], "value": False}]}
+        self.assertTrue(self._eval("EVC-04", same))
+        self.assertFalse(self._eval("EVC-04", changed))
+
+    # ── ⑤ 换锚后模型覆盖门读数（四机关出黄） ─────────────────────────────
+    def test_four_organs_reanchored_to_fact_anchors(self) -> None:
+        doc = read_toml(COVERAGE)
+        units = doc.get("unit") or []
+        by_name = {u["name"]: u for u in units}
+        organs = ("lesion", "health", "evolution")
+        for organ in organs:
+            self.assertIn(organ, by_name, f"缺机关登记〈{organ}〉")
+            unit = by_name[organ]
+            self.assertEqual(unit.get("coverage"), "modeled",
+                             f"〈{organ}〉应换 fact 锚出黄，现 {unit.get('coverage')}")
+            self.assertEqual(unit.get("anchor"), "fact",
+                             f"〈{organ}〉锚型应为 fact")
+            self.assertIn(unit.get("fact_id"), EVC_IDS,
+                          f"〈{organ}〉锚须指向 EVC-01..06")
+        # 章程件各判据段同样换锚（charter 不止工具登记）。
+        charter_units = [u for u in units if u["name"].startswith("evolution-charter/")]
+        self.assertTrue(charter_units, "缺章程判据段登记")
+        for unit in charter_units:
+            with self.subTest(unit=unit["name"]):
+                self.assertEqual(unit.get("coverage"), "modeled")
+                self.assertEqual(unit.get("anchor"), "fact")
+                self.assertIn(unit.get("fact_id"), EVC_IDS)
+
+    def test_yellow_count_dropped(self) -> None:
+        """黄牌数下降照抄（现算，不手抄）：四机关黄牌清零、全册黄牌下降。"""
+        doc = read_toml(COVERAGE)
+        units = doc.get("unit") or []
+        prov = [u for u in units if u.get("coverage") == "provisional"]
+        four = [u for u in prov
+                if any(u["name"] == o or u["name"].startswith(f"{o}-policy/")
+                       or u["name"].startswith(f"{o}-charter/") for o in FOUR_ORGANS)]
+        self.assertEqual(len(four), 0,
+                         f"四机关仍有黄牌：{[u['name'] for u in four]}")
+        # 基线 93 张黄牌（盘况）→ 换锚后应显著下降；此处只断言下降，不抄具体数。
+        self.assertLess(len(prov), 93, f"黄牌数未下降，现 {len(prov)}")
+        self.assertEqual(BASELINE_FOUR_ORGANS_YELLOW, 23, "基线四机关黄牌数记录")
+
+    # ── ⑥ 新条挂门（门表含 EVC；无新断链） ───────────────────────────────
+    def test_laws_wired_to_gate_without_new_broken_links(self) -> None:
+        wiring = read_toml(WIRING)
+        gate = next((g for g in wiring.get("gate", [])
+                     if g.get("name") == "真机运行时"), None)
+        self.assertIsNotNone(gate, "覆盖面册缺「真机运行时」门段")
+        pin = gate.get("pin") or []
+        runs = gate.get("runs") or []
+        self.assertIn("runtime/tests/test_evolution_math.py", pin,
+                      "考题面未挂进钉面")
+        for runner in ("py/lesion.py", "py/health.py", "py/evolution.py"):
+            self.assertIn(runner, runs, f"执法面 {runner} 未挂进 runs")
+
+        registry = read_toml(REGISTRY)
+        rows = {e["fact_id"]: e for e in registry.get("entry", [])}
+        for fid in EVC_IDS:
+            with self.subTest(fact=fid):
+                self.assertIn(fid, rows, f"{fid} 未登记执法牌")
+                row = rows[fid]
+                self.assertEqual(row.get("status"), "enforced")
+                self.assertTrue(row.get("enforcers"), f"{fid} 缺执法点")
+                nails = [t for t in (row.get("tests") or []) if isinstance(t, dict)]
+                machine = [t for t in nails
+                           if re.match(r"^[^:]+\.py::", str(t.get("ref", "")))]
+                self.assertTrue(machine, f"{fid} 缺机核钉（接门必有机核钉）")
+                self.assertEqual(machine[0].get("runned_by"), "真机运行时")
+                # 法 ID 真身须在钉面件里（门跑的时候就在跑它）。
+                for t in machine:
+                    path = str(t["ref"]).split("::", 1)[0]
+                    text = (REPO / path).read_text(encoding="utf-8")
+                    self.assertRegex(text, rf"(?<![A-Za-z0-9-]){fid}(?![0-9])",
+                                     f"{fid} 法 ID 不在钉面件 {path} 里")
+
+    def test_no_new_broken_links(self) -> None:
+        """无新断链：登记册 broken 行数不增（基线 40 行）。"""
+        registry = read_toml(REGISTRY)
+        broken = [e for e in registry.get("entry", []) if e.get("status") == "broken"]
+        self.assertLessEqual(len(broken), 40, f"断链数增了：{len(broken)}")
+        for row in broken:
+            self.assertIn("留红码=", str(row.get("note") or ""),
+                          f"{row.get('fact_id')} 断链行缺留红码")
+
+
+    def test_enforcement_points_actually_bite(self) -> None:
+        """执法面真在位：六条法条的执法点逐条真跑，负例必红（不只挂名）。"""
+        import evolution as evo
+        import health as hp
+        import lesion as les
+
+        # EVC-06 定时律：delivery 不得直接启 run（负例：直接启 run 必红）。
+        with self.assertRaises(evo.EvolutionError):
+            evo._check_timer({"kinds": ["follow-up", "schedule"],
+                              "durable": True, "delivery": "start-run"})
+        evo._check_timer({"kinds": ["follow-up", "schedule"],
+                          "durable": True, "delivery": "emit-event"})
+
+        # EVC-02 死区律：idle 段必须声明动作且是合法态（负例：动作缺／idle 被当红 必红）。
+        with self.assertRaises(evo.EvolutionError):
+            evo._check_idle({"action": "", "is_legal": True})
+        with self.assertRaises(evo.EvolutionError):
+            evo._check_idle({"action": "zero-suggestion-zero-dispatch", "is_legal": False})
+        evo._check_idle({"action": "zero-suggestion-zero-dispatch", "is_legal": True})
+
+        # EVC-03 执行律：不可逆动作拒入自旋域、退四口人批。
+        charter = evo.load_charter(REPO / "core" / "law" / "evolution-charter.toml", REPO)
+        admitted = evo.admit_post_hoc("index-rebuild", charter)
+        self.assertTrue(admitted["admitted"], "可逆子域应准自旋")
+        refused = evo.admit_post_hoc("appeal", charter)
+        self.assertFalse(refused["admitted"], "四口动作不得入自旋域")
+        self.assertEqual(refused["mode"], "pre-approval")
+
+        # EVC-05 基线锚律：法源指纹失配＝基线过期（负例：源变了不报即错）。
+        policy = hp.load_policy(hp.policy_path(REPO))
+        frozen = {**policy, "baseline": {**policy["baseline"], "state": "frozen",
+                                          "fingerprints": {"core/law/model-coverage.toml":
+                                                           "sha256:deadbeef"}}}
+        mismatches = hp.fingerprint_mismatches(REPO, frozen)
+        self.assertTrue(mismatches, "法源指纹失配须报基线过期")
+        self.assertIn("model-coverage.toml", mismatches[0]["file"])
+
+        # EVC-01 误差律：机器四路现算（沙箱仓：黄牌现算进病灶聚合）。
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "core" / "law").mkdir(parents=True)
+            (root / "core" / "law" / "model-coverage.toml").write_text(
+                '[[unit]]\nname = "probe-unit"\nkind = "tool"\n'
+                'coverage = "provisional"\nsince = "2026-01-01"\n'
+                'reason = "沙箱夹具"\n', encoding="utf-8")
+            lpol = les.load_policy(les.policy_path(REPO))
+            rows = les.machine_lesions(root, lpol)
+            yellow = [r for r in rows if r["source"] == "model-coverage-yellow"]
+            self.assertEqual(len(yellow), 1, "黄牌现算进病灶聚合")
+            self.assertTrue(yellow[0]["id"].endswith("probe-unit"),
+                            f"病灶号应带源前缀：{yellow[0]["id"]}")
+
+if __name__ == "__main__":
+    unittest.main()

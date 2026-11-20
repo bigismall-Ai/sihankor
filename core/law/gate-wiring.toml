@@ -47,6 +47,7 @@ pin = [
   "runtime/tests/test_gate_wiring_laws.py",
   "runtime/tests/test_gate_wiring.py",
   "runtime/tests/test_health.py",
+  "runtime/tests/test_evolution_math.py",
 ]
 runs = [
   "runtime/sihruntime/",
@@ -54,6 +55,9 @@ runs = [
   "py/taskbook.py",
   "py/context_assembler.py",
   "py/runtime_tests.py",
+  "py/lesion.py",
+  "py/health.py",
+  "py/evolution.py",
 ]
 note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。"
 

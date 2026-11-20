@@ -1388,3 +1388,51 @@ terms = ["判同", "阈值", "见证"]
 disposition = "derived"
 derived_to = ["MEM-06"]
 note = "出处：记忆立法批（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层（2026-11-19 用户裁定「认这个」：数学模型从学科蓝本正推，不从工程实现倒推）；执法面＝runtime/sihruntime/devices.py 的记忆机关（参数住 core/law/memory-policy.toml）；见证 py/witness/MEM-06.toml。"
+
+[[claim]]
+id = "M-195"
+text = "测量对基线的偏差超阈才算病灶。"
+terms = ['基线', '阈值', '病灶']
+disposition = "derived"
+derived_to = ["EVC-01"]
+note = "出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-01.toml。"
+
+[[claim]]
+id = "M-196"
+text = "误差在死区内是合法状态，系统不找活干。"
+terms = ['死区', '阈值', '处置']
+disposition = "derived"
+derived_to = ["EVC-02"]
+note = "出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-02.toml。"
+
+[[claim]]
+id = "M-197"
+text = "动作只在有病灶、容量内且可逆时才自动动手。"
+terms = ['病灶', '容量', '处置']
+disposition = "derived"
+derived_to = ["EVC-03"]
+note = "出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-03.toml。"
+
+[[claim]]
+id = "M-198"
+text = "干预后要对照事前冻结的预期，不靠被测者自证。"
+terms = ['回测', '见证', '签核包']
+disposition = "derived"
+derived_to = ["EVC-04"]
+note = "出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-04.toml。"
+
+[[claim]]
+id = "M-199"
+text = "基线锚法源指纹，源变了要人签才重冻。"
+terms = ['基线', '指纹', '人签']
+disposition = "derived"
+derived_to = ["EVC-05"]
+note = "出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-05.toml。"
+
+[[claim]]
+id = "M-200"
+text = "定时器到点只投事件，启 run 仍要过闸。"
+terms = ['定时器', '事件', '守卫']
+disposition = "derived"
+derived_to = ["EVC-06"]
+note = "出处：进化控制册立法批（第 13 册·控制论上册）；语义来历＝负反馈控制回路（SPC／反馈控制蓝本：设定值→测量→误差→执行→回测→停机）；基座＝潮汐事务（measure ≡ 潮汐重算，derived_from 挂潮汐册在册条）；执法面＝py/lesion.py＋py/health.py＋py/evolution.py；见证 py/witness/EVC-06.toml。"

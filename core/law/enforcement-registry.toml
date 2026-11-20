@@ -1734,3 +1734,57 @@ note = "执法点＝py/chat_entry.py:TowerJudger＋JudgeBridge（判同塔双阈
 enforcers = ["py/chat_entry.py:TowerJudger"]
 watchers = ["执法登记"]
 deadline = "接门批"
+
+[[entry]]
+fact_id = "EVC-01"
+book = "evolution-control.toml"
+status = "enforced"
+note = "接门批已接（真机运行时门）：执法点＝py/lesion.py:machine_lesions（机器四路现算聚合——measure ≡ 潮汐重算，病灶由偏差超阈判出）；行为钉＝runtime/tests/test_evolution_math.py::误差律装载与死区对表（真跑）（门跑时真执行该条）"
+enforcers = ["py/lesion.py:machine_lesions"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-01 见证（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "EVC-02"
+book = "evolution-control.toml"
+status = "enforced"
+note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:_check_idle（idle 段装载即验：action 必填＋is_legal 必为真——偏差不过阈＝零动作，idle 是合法态不判红）；行为钉＝runtime/tests/test_evolution_math.py::死区零动作对表（真跑）（门跑时真执行该条）"
+enforcers = ["py/evolution.py:_check_idle"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-02 见证（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "EVC-03"
+book = "evolution-control.toml"
+status = "enforced"
+note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:admit_post_hoc＋capacity_state（可逆性准入：不可逆动作拒入自旋域退四口；容量窗超限＝拒派）；行为钉＝runtime/tests/test_evolution_math.py::不可逆动作入自旋域拒（真跑）（门跑时真执行该条）"
+enforcers = ["py/evolution.py:admit_post_hoc"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-03 见证（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "EVC-04"
+book = "evolution-control.toml"
+status = "enforced"
+note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:build_suggestion（预注册预期段内容 sha256 钉入建议单账 expect_sha256——事后对照冻结预期，不靠被测者自证）；行为钉＝runtime/tests/test_evolution_math.py::回测改口红（真跑）（门跑时真执行该条）"
+enforcers = ["py/evolution.py:build_suggestion"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-04 见证（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "EVC-05"
+book = "evolution-control.toml"
+status = "enforced"
+note = "接门批已接（真机运行时门）：执法点＝py/health.py:fingerprint_mismatches＋refreeze_signed（基线锚法源指纹，源变则失配报警；重冻只认人签签发件，机器永不自冻）；行为钉＝runtime/tests/test_evolution_math.py::基线锚与重冻人签（真跑）（门跑时真执行该条）"
+enforcers = ["py/health.py:fingerprint_mismatches"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-05 见证（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "EVC-06"
+book = "evolution-control.toml"
+status = "enforced"
+note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:_check_timer（章程定时器段装载即验：kinds 恰二分、durable 为真、delivery 必须 emit-event——到点投事件不直接启 run）；行为钉＝runtime/tests/test_evolution_math.py::定时器只投事件（真跑）（门跑时真执行该条）"
+enforcers = ["py/evolution.py:_check_timer"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-06 见证（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]

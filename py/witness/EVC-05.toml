@@ -1,0 +1,87 @@
+# 见证夹具：EVC-05（基线锚律·基线锚法源指纹；源变则过期，人签才重冻）
+# 判据：core/mathematical-model/evolution-control.toml EVC-05——
+#   baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))
+
+[[case]]
+id = "C-EVC-05-intact"
+fact = "EVC-05"
+expected = true
+note = "源未变：基线指纹与法源指纹一致 → 基线在位。"
+[case.assign]
+m = "m1"
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = "fp1"
+[[case.fn]]
+name = "law_source"
+args = ["m1"]
+value = "law1"
+[[case.fn]]
+name = "fingerprint"
+args = ["law1"]
+value = "fp1"
+[[case.fn]]
+name = "frozen_fingerprint"
+args = ["m1"]
+value = "fp1"
+[[case.fn]]
+name = "human_signed"
+args = ["m1"]
+value = true
+
+[[case]]
+id = "C-EVC-05-stale-unsigned"
+fact = "EVC-05"
+expected = false
+note = "负例：源已变却未人签重冻（机器自冻）→ 基线过期，须报警等人签。"
+[case.assign]
+m = "m1"
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = "fp1"
+[[case.fn]]
+name = "law_source"
+args = ["m1"]
+value = "law1"
+[[case.fn]]
+name = "fingerprint"
+args = ["law1"]
+value = "fp2"
+[[case.fn]]
+name = "frozen_fingerprint"
+args = ["m1"]
+value = "fp1"
+[[case.fn]]
+name = "human_signed"
+args = ["m1"]
+value = false
+
+[[case]]
+id = "C-EVC-05-stale-signed"
+fact = "EVC-05"
+expected = true
+note = "源变了但已人签重冻：基线重新锚住新指纹——准。"
+[case.assign]
+m = "m1"
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = "fp2"
+[[case.fn]]
+name = "law_source"
+args = ["m1"]
+value = "law1"
+[[case.fn]]
+name = "fingerprint"
+args = ["law1"]
+value = "fp2"
+[[case.fn]]
+name = "frozen_fingerprint"
+args = ["m1"]
+value = "fp1"
+[[case.fn]]
+name = "human_signed"
+args = ["m1"]
+value = true
