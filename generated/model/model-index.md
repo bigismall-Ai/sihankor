@@ -1,4 +1,4 @@
-<!-- source: ledger@f1211b1061f44f7c -->
+<!-- source: ledger@f0afbb5ab0df4d5d -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -68,6 +68,12 @@
 - CTX-23｜凡逐出必标类｜alpha_normalized｜`dropped(s, t) → labeled(s) ∧ why(s) ∈ W`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-180
 - CTX-23-full｜证伪才许逐出（pure_law）｜alpha_normalized｜`dropped(s, t) → falsified(s) ∧ why(s) ∈ W`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-181
 - CTX-24｜冷面回读检查点｜alpha_normalized｜`size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-182
+- EVC-01｜误差律｜alpha_normalized｜`lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ`｜人话：病灶＝测量对基线的超阈偏差（SPC 超限点）。｜公理：AX-HASH｜回指：←M-195
+- EVC-02｜死区律｜alpha_normalized｜`abs(measure(t) - baseline(m)) ≤ δ → zero_action`｜人话：误差在死区内＝合法 idle，系统不找活干。｜公理：AX-HASH｜回指：←M-196
+- EVC-03｜执行律｜alpha_normalized｜`act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)`｜人话：动作仅当误差在、容量内；可逆者自旋、不可逆回四口。｜公理：AX-PAIRING｜回指：←M-197
+- EVC-04｜回测律｜alpha_normalized｜`verdict(v) = compare(post, frozen_expectation)`｜人话：干预后对照跑前冻结预期，不靠被测者自证。｜公理：AX-HASH｜回指：←M-198
+- EVC-05｜基线锚律｜alpha_normalized｜`baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))`｜人话：基线锚法源指纹；源变则过期，人签才重冻。｜公理：AX-HASH、AX-APPEND｜回指：←M-199
+- EVC-06｜定时律｜alpha_normalized｜`timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)`｜人话：定时器只投事件不直接启 run。｜公理：AX-PAIRING｜回指：←M-200
 - EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097

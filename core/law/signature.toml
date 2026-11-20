@@ -4261,3 +4261,169 @@ role = "primitive"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "abs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "绝对值：偏差取正数（式子用 |x| 不可解析，改记 abs(x)）。"
+
+[[symbol]]
+name = "act"
+kind = "predicate"
+arity = 1
+defined_in = "EVC-03"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "动作谓词：是否真的动手了（执行律左侧出现位：EVC-03）。"
+
+[[symbol]]
+name = "baseline"
+kind = "function"
+arity = 1
+defined_in = "EVC-05"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "基线值：某指标在冻结时刻的基准（左侧出现位：EVC-05）。"
+
+[[symbol]]
+name = "compare"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "对照：干预后结果与事前冻结预期的比较。"
+
+[[symbol]]
+name = "emit_event"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "投事件：定时器到点只投事件、不直接启 run。"
+
+[[symbol]]
+name = "fingerprint"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "法源指纹：源件内容哈希。"
+
+[[symbol]]
+name = "frozen_fingerprint"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "冻结指纹：基线锚住的那份指纹。"
+
+[[symbol]]
+name = "human_signed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "人签：机器永不自签，重冻只认人签。"
+
+[[symbol]]
+name = "law_source"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "法源件：基线锚的那一侧（判据侧件）。"
+
+[[symbol]]
+name = "lesion"
+kind = "predicate"
+arity = 2
+defined_in = "EVC-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "病灶谓词：某指标某时刻是否超阈（左侧出现位：EVC-01）。"
+
+[[symbol]]
+name = "measure"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "测量值：潮汐重算的现势读数。"
+
+[[symbol]]
+name = "reversible"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "可逆性判据：动作可逆才准自动动手。"
+
+[[symbol]]
+name = "start_run"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "启 run：真正起执行（定时器不得直接启）。"
+
+[[symbol]]
+name = "timer_fire"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "定时器到点。"
+
+
+[[symbol]]
+name = "zero_action"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "零动作：不过阈就什么都不做（idle 合法态）。"

@@ -1,0 +1,82 @@
+# 见证夹具：EVC-01（误差律·病灶＝测量对基线的超阈偏差）
+# 判据：core/mathematical-model/evolution-control.toml EVC-01——
+#   lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ
+# measure ≡ 潮汐重算（现算值，本夹具以有限赋值给解释表）。
+
+[[case]]
+id = "C-EVC-01-outside"
+fact = "EVC-01"
+expected = true
+note = "越阈：测量 10 对基线 5，偏差 5 > δ 3 → 是病灶。"
+[case.assign]
+m = "m1"
+t = "t1"
+"δ" = 3
+[[case.fn]]
+name = "lesion"
+args = ["m1", "t1"]
+value = true
+[[case.fn]]
+name = "measure"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+[[case.fn]]
+name = "abs"
+args = ["5"]
+value = 5
+
+[[case]]
+id = "C-EVC-01-inside"
+fact = "EVC-01"
+expected = true
+note = "死区内：测量 7 对基线 5，偏差 2 ≤ δ 3 → 两侧同假，误差律自洽（不算病灶）。"
+[case.assign]
+m = "m1"
+t = "t1"
+"δ" = 3
+[[case.fn]]
+name = "lesion"
+args = ["m1", "t1"]
+value = false
+[[case.fn]]
+name = "measure"
+args = ["t1"]
+value = 7
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+[[case.fn]]
+name = "abs"
+args = ["2"]
+value = 2
+
+[[case]]
+id = "C-EVC-01-negative"
+fact = "EVC-01"
+expected = false
+note = "负例：偏差不过阈却自称病灶（超阈点被伪报）——违误差律。"
+[case.assign]
+m = "m1"
+t = "t1"
+"δ" = 3
+[[case.fn]]
+name = "lesion"
+args = ["m1", "t1"]
+value = true
+[[case.fn]]
+name = "measure"
+args = ["t1"]
+value = 6
+[[case.fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+[[case.fn]]
+name = "abs"
+args = ["1"]
+value = 1

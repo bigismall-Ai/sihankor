@@ -1,0 +1,76 @@
+# 进化控制册（evolution-control）——进化引擎的数学模型·上册：负反馈控制回路（恒温器模型）。
+# 第 13 册（控制论上册）。来历：2026-11-20 用户裁定「同意推进数学模型的挂载，并且加入潮汐事务」。
+# 学科蓝本：统计过程控制 SPC／反馈控制（晶圆厂控制图＋飞行器自驾仪同构）——
+#   负反馈回路：设定值→测量→误差→执行→回测→停机。
+# 基座：**潮汐事务**——测量不另造口径，measure ≡ 潮汐重算（账事件的正向闭包现势）：
+#   病灶台账的机器四路与健康指标面皆此语义，故本册的 derived_from 一律挂潮汐册在册条
+#   （重算条／闭包条），不悬空自造上游。册内零数值——δ（死区阈）与容量窗皆住政策件，
+#   由工具代入：δ＝core/law/health-policy.toml [drift].warn_delta（各指标允许的劣化格数
+#   ＝偏差不过阈的那一段；未校准 v1，缺省 1 格）；容量窗＝core/law/evolution-policy.toml
+#   [capacity]（window_hours／max_dispatch_per_window；未校准 v1）。
+# 治理分级承重条：EVC-03 把章程的四口（事前审批域）与自旋域（事后否决域）写成数学式——
+#   可逆者入自旋域、不可逆者回四口人批（不可逆动作入自旋域＝拒）。
+# 编号 EVC-01..06：六法条各带 expression／gloss／derived_from／axiom_context 四件。
+
+[model]
+name = "evolution-control"
+
+# ── EVC-01 误差律：病灶＝测量对基线的超阈偏差 ────────────────────────────────
+# measure ≡ 潮汐重算（derived_from 挂潮汐的重算条 TID-12 与闭包条 TID-01）。
+[[formula]]
+fact_id = "EVC-01"
+semantic_label = "误差律"
+expression = "lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ"
+gloss = "病灶＝测量对基线的超阈偏差（SPC 超限点）。"
+derived_from = ["TID-12", "TID-01"]
+axiom_context = ["AX-HASH"]
+
+# ── EVC-02 死区律：误差在死区内＝合法 idle，系统不找活干 ───────────────────
+# 不过度开发的数学：偏差不过阈就不算病灶（无病灶＝零建议零派单是合法态）。
+[[formula]]
+fact_id = "EVC-02"
+semantic_label = "死区律"
+expression = "abs(measure(t) - baseline(m)) ≤ δ → zero_action"
+gloss = "误差在死区内＝合法 idle，系统不找活干。"
+derived_from = ["TID-12"]
+axiom_context = ["AX-HASH"]
+
+# ── EVC-03 执行律：动作仅当误差在、容量内；可逆者自旋、不可逆回四口 ──────────
+# 治理分级的数学式：admission 判据＝动作可逆（可逆入自旋域，不可逆退事前审批域四口）。
+[[formula]]
+fact_id = "EVC-03"
+semantic_label = "执行律"
+expression = "act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)"
+gloss = "动作仅当误差在、容量内；可逆者自旋、不可逆回四口。"
+derived_from = ["TID-03", "TID-05"]
+axiom_context = ["AX-PAIRING"]
+
+# ── EVC-04 回测律：干预后对照跑前冻结预期（回测不依赖被测者自证） ────────────
+# 防「改什么什么成新正常」：预期先冻结、事后对照，钉账不改口。
+[[formula]]
+fact_id = "EVC-04"
+semantic_label = "回测律"
+expression = "verdict(v) = compare(post, frozen_expectation)"
+gloss = "干预后对照跑前冻结预期，不靠被测者自证。"
+derived_from = ["TID-09", "AUD-08"]
+axiom_context = ["AX-HASH"]
+
+# ── EVC-05 基线锚律：基线锚法源指纹；源变则过期，人签才重冻 ─────────────────
+# 重冻永不自冻：机器只产待签件，落段只认人签（与 health-policy 的重冻纪律同律）。
+[[formula]]
+fact_id = "EVC-05"
+semantic_label = "基线锚律"
+expression = "baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))"
+gloss = "基线锚法源指纹；源变则过期，人签才重冻。"
+derived_from = ["GRA-13", "TID-02"]
+axiom_context = ["AX-HASH", "AX-APPEND"]
+
+# ── EVC-06 定时律：定时器只投事件，不直接启 run（启 run 仍过闸） ─────────────
+# 唤醒巡检二级制的数学：follow-up／schedule 二分声明（章程 [timer] 段）落此条。
+[[formula]]
+fact_id = "EVC-06"
+semantic_label = "定时律"
+expression = "timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)"
+gloss = "定时器只投事件不直接启 run。"
+derived_from = ["TID-05", "TID-06"]
+axiom_context = ["AX-PAIRING"]

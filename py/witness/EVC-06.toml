@@ -1,0 +1,43 @@
+# 见证夹具：EVC-06（定时律·定时器只投事件，不直接启 run）
+# 判据：core/mathematical-model/evolution-control.toml EVC-06——
+#   timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)
+
+[[case]]
+id = "C-EVC-06-emit-only"
+fact = "EVC-06"
+expected = true
+note = "到点只投事件、不启 run——定时器是唤醒源不是执行者。"
+[case.assign]
+t = "t1"
+[[case.fn]]
+name = "timer_fire"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "emit_event"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["t1"]
+value = false
+
+[[case]]
+id = "C-EVC-06-starts-run"
+fact = "EVC-06"
+expected = false
+note = "负例：定时器直接启 run（绕过闸）——违定时律。"
+[case.assign]
+t = "t1"
+[[case.fn]]
+name = "timer_fire"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "emit_event"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["t1"]
+value = true

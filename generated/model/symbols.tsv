@@ -21,8 +21,10 @@ Rep	predicate	1	2
 Tide	function	1	4	
 V	function	2	1	MEM-01
 V0	function	1	1	
+abs	function	1	2	
 accept	predicate	1	4	TID-09
 accepts	predicate	1	2	ONT-17
+act	predicate	1	1	EVC-03
 acyclic	predicate	1	3	GRA-07
 after	function	2	6	
 age	function	2	1	
@@ -63,6 +65,7 @@ audit.run	predicate	1	2	AUD-08
 audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	3	NPL-12
 base	function	1	2	
+baseline	function	1	3	EVC-05
 blob_stored	predicate	2	2	
 blob_written	predicate	1	1	
 branch	function	1	2	
@@ -85,6 +88,7 @@ collected	predicate	1	1
 commit	function	1	1	
 committed	predicate	1	1	
 comp	predicate	1	1	ONT-10
+compare	function	2	1	
 completed	predicate	1	1	
 compose	function	1	1	ONT-03
 connect	predicate	2	1	ONT-04
@@ -131,6 +135,7 @@ ebb.record	function	4	2
 edge	predicate	2	2	
 edge.all	function	1	3	
 effect	predicate	1	3	ONT-12
+emit_event	predicate	1	1	
 entries	function	1	1	
 epoch	function	1	6	AGT-16
 ev	function	2	5	
@@ -141,9 +146,11 @@ executor	function	1	1
 expired	predicate	1	1	
 falsified	predicate	1	1	
 final	predicate	1	1	
+fingerprint	function	1	2	
 flow.record	function	3	3	
 fold	function	2	2	
 form.of	function	1	2	
+frozen_fingerprint	function	1	1	
 full	function	1	1	
 gate	function	1	6	
 gateway	function	1	1	
@@ -157,6 +164,7 @@ higher_value	function	2	1
 hits	predicate	2	1	
 holder	function	1	1	
 human	predicate	2	2	NPL-10
+human_signed	predicate	1	1	
 id	meta	0	2	
 idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
@@ -215,14 +223,17 @@ invoked	predicate	2	4
 is_commit	predicate	1	1	
 kind_of	function	1	5	
 labeled	predicate	1	1	
+law_source	function	1	2	
 ledgered	predicate	1	1	
 len_each	function	1	1	
+lesion	predicate	2	2	EVC-01
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
 logged_span	predicate	3	1	
 match	predicate	2	1	
 max_turns	function	1	1	
+measure	function	1	2	
 merge	predicate	2	2	NPL-09
 merge_into	predicate	2	1	
 merged	predicate	1	1	
@@ -281,6 +292,7 @@ report	function	1	2
 resolvable	predicate	1	5	RT-09
 responded_tokens	function	2	1	
 reverse	predicate	2	1	
+reversible	predicate	1	1	
 rollback	function	1	2	
 same	predicate	2	1	
 sealed	predicate	1	2	AGT-15
@@ -306,6 +318,7 @@ src	function	1	6
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05
 start	predicate	1	2	
+start_run	predicate	1	1	
 state	function	1	9	
 stored	predicate	1	2	NPL-14
 subj	function	1	2	
@@ -318,6 +331,7 @@ terms	function	1	4
 text	function	1	1	
 threshold_ok	predicate	4	1	
 tide.run	function	1	2	TID-14
+timer_fire	predicate	1	1	
 tokens	function	1	5	
 tool_output	predicate	1	1	
 tools	function	1	2	
@@ -333,7 +347,7 @@ unit_budget	function	1	2
 untrusted	predicate	1	1	
 usage	function	1	3	
 value_const	predicate	1	1	
-verdict	function	1	1	
+verdict	function	1	2	EVC-04
 verifier	function	1	1	
 view	function	1	1	
 wave	predicate	2	1	TID-02
@@ -349,3 +363,4 @@ wo.sealed	predicate	1	1
 wo.sealed_hash	function	1	1	
 wo.snap	function	1	1	
 write_at	function	2	2	
+zero_action	predicate	0	1	

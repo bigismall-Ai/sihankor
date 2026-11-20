@@ -1,0 +1,39 @@
+# 见证夹具：EVC-04（回测律·干预后对照跑前冻结预期）
+# 判据：core/mathematical-model/evolution-control.toml EVC-04——
+#   verdict(v) = compare(post, frozen_expectation)
+
+[[case]]
+id = "C-EVC-04-intact"
+fact = "EVC-04"
+expected = true
+note = "对照命中：干预后结果与事前冻结预期对得上 → 判定成立。"
+[case.assign]
+v = "v1"
+post = "p1"
+frozen_expectation = "e1"
+[[case.fn]]
+name = "verdict"
+args = ["v1"]
+value = true
+[[case.fn]]
+name = "compare"
+args = ["p1", "e1"]
+value = true
+
+[[case]]
+id = "C-EVC-04-changed"
+fact = "EVC-04"
+expected = false
+note = "改口：冻结预期被改过（compare 不中）→ 判定翻面为假（不靠被测者自证）。"
+[case.assign]
+v = "v1"
+post = "p1"
+frozen_expectation = "e2"
+[[case.fn]]
+name = "verdict"
+args = ["v1"]
+value = true
+[[case.fn]]
+name = "compare"
+args = ["p1", "e2"]
+value = false

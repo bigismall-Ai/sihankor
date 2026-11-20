@@ -509,3 +509,51 @@ aliases = []
 definition = "判定用的分界数值。"
 status = "proposed"
 anchor = "统计学／控制论：阈值（threshold）；本仓各阈值皆住政策件。"
+
+[[term]]
+id = "lesion"
+cn = "病灶"
+aliases = []
+definition = "测量对基线超阈的偏差：有病灶才动手，无病灶是合法态。"
+status = "proposed"
+anchor = "控制论／SPC：偏差超限点（out-of-control point）；本仓「什么算病灶」住政策件。"
+
+[[term]]
+id = "deadband"
+cn = "死区"
+aliases = []
+definition = "偏差不过阈的那一段：落在里面就不动手。"
+status = "proposed"
+anchor = "控制论：死区（deadband）；本仓死区阈 δ 住健康政策件。"
+
+[[term]]
+id = "retest"
+cn = "回测"
+aliases = []
+definition = "干预后对照事前冻结的预期再判一次。"
+status = "proposed"
+anchor = "工程实践：回归测试（regression test）的对照复跑；本仓叫回测。"
+
+[[term]]
+id = "timer"
+cn = "定时器"
+aliases = []
+definition = "到点只投事件、不直接启 run 的唤醒源。"
+status = "proposed"
+anchor = "软件工程：定时器（timer）／调度器；本仓实装候批。"
+
+[[term]]
+id = "fingerprint"
+cn = "指纹"
+aliases = []
+definition = "源件内容的哈希值：用来说明「源变了没有」。"
+status = "proposed"
+anchor = "工程实践：内容指纹（content fingerprint）／哈希摘要。"
+
+[[term]]
+id = "event"
+cn = "事件"
+aliases = []
+definition = "一件事发生了的记号；定时器到点投的就是它。"
+status = "proposed"
+anchor = "软件工程：事件（event）；本仓事件型闭集住潮汐册。"
