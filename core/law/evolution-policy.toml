@@ -1,0 +1,257 @@
+# 触发器政策件（evolution-policy）——「自动推进」第一台发动机的判据面：
+#   巡检二级制（唤醒→巡检读病灶聚合→有病灶且过仲裁→产出派单建议）＋优先级仲裁 ＋
+#   容量阀（窗口内超限→建议照产、dispatch 拒并如实报「容量满」）＋
+#   涉法只建议（判据侧件涉法病灶只产建议，永不自动派单，升级人裁）＋
+#   idle 合法态（无病灶＝零建议零派单，是合法态不是红）。
+#
+# 判据住本件，py/evolution.py 只求值——代码零私设规则（源闭集、严重度、优先级映射、
+# 容量参数、涉法前缀闭集、建议单骨架模板全部现读本件）。
+#
+# 授权链：RUL evolution-law（待签）→ 本件 → py/evolution.py（触发器执法面）
+#   ＋ runtime/tests/test_evolution_trigger.py（考题面：沙箱仓，不碰仓内主检出）。
+# 来历：2026-11-20 用户裁定「派多轮 mcode cli 进行优化推进」＋进化引擎辩论裁决修订 v2
+#   （兜底二级制、容量阀、涉法只建议）。本轮落地「触发器」：巡检二级制＋仲裁＋容量阀。
+# 边界：容量阀参数缺省保守值（未校准 v1）；触发的数学化（排队论语义）候后续立法；
+#   本批不改数学册、不碰 bench 面、不立自己的门。
+
+[schema]
+id = "evolution-policy"
+ruling = "evolution-law"
+fingerprint_prefix = "ev:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+
+# ==========================================================================
+# 一、巡检段（二级制的第一级：唤醒后读病灶聚合）
+# ==========================================================================
+# 巡检源闭集＝病灶台账的机器四路（现读源件现算，不拷进账）；人报路不巡检
+#   （人报即人已确认——人已确认的事不再由机器重复产建议）。
+# states：只巡 open 态（dispatched／cleared／withdrawn 不再产建议）。
+# dedupe：建议单带病灶指纹（源＋证据引用派生），同日重入不产重复建议。
+#   scope="day"＝同一天内同指纹只产一份；跨天同病灶可再产（病灶仍在 open 时）。
+# 建议单落 generated/evolution/suggestions/（生成物，随批重渲）；两份运行账住法源侧
+#   （core/law/evolution.ndjson＝建议账；core/law/evolution-dispatch.ndjson＝派单账）。
+
+[patrol]
+sources = ["model-coverage-yellow", "registry-broken", "autopsy-finding", "mutation-red"]
+human_source = "human-report"
+states = ["open"]
+dedupe = { key = "fingerprint", scope = "day" }
+suggestion_dir = "generated/evolution/suggestions"
+suggestion_ledger = "core/law/evolution.ndjson"
+dispatch_ledger = "core/law/evolution-dispatch.ndjson"
+suggestion_fields = ["id", "fingerprint", "lesion_id", "source", "evidence_ref",
+                     "severity", "priority", "law_touch", "action", "spec_path",
+                     "day", "ts"]
+note = "巡检源闭集四值＝病灶台账机器四路（单一事实源：与 core/law/lesion-policy.toml 的 aggregate.machine_sources 对表，不一致即拒载）；人报路不巡检——人报即人已确认。dedupe 键＝病灶指纹（源＋证据引用派生，机器派生不手抄）。"
+
+# ==========================================================================
+# 二、仲裁段（优先级闭集映射：源×严重度→P1/P2/P3）
+# ==========================================================================
+# 严重度闭集四值（critical／high／medium／low）：缺省值按源定（default_severity），
+#   再由 severity_rule 关键词覆盖（先中即停，按件内顺序）——严重度从病灶证据现算。
+# 优先级闭集三值（P1／P2／P3）：rule 表穷举 源×严重度 的每一格，
+#   缺格＝拒载（不许代码兜底默认优先级）。
+# 同级排序：优先级升序→病灶龄长优先（found_at 早者先；空时刻者按 id 兜底）→id 升序。
+
+[arbitration]
+priority_closed_set = ["P1", "P2", "P3"]
+severity_closed_set = ["critical", "high", "medium", "low"]
+priority_order = ["P1", "P2", "P3"]
+tie_break = ["priority_asc", "found_at_asc", "id_asc"]
+note = "仲裁表住本件（源×严重度→P1/P2/P3，穷举每格；缺格或越值即拒载）。严重度缺省按源定，关键词规则可覆盖（先中即停）。同级排序＝病灶龄长优先。"
+
+# 严重度缺省按源定（巡检源闭集每源一格——缺一格即拒载，不许代码兜底）
+[arbitration.default_severity]
+model-coverage-yellow = "medium"
+registry-broken = "high"
+autopsy-finding = "high"
+mutation-red = "critical"
+
+[[arbitration.severity_rule]]
+source = "mutation-red"
+keyword = "靶件不在场"
+severity = "critical"
+
+[[arbitration.severity_rule]]
+source = "mutation-red"
+keyword = "靶行块"
+severity = "high"
+
+[[arbitration.severity_rule]]
+source = "registry-broken"
+keyword = "靶件不在场"
+severity = "critical"
+
+[[arbitration.rule]]
+source = "model-coverage-yellow"
+severity = "critical"
+priority = "P2"
+
+[[arbitration.rule]]
+source = "model-coverage-yellow"
+severity = "high"
+priority = "P2"
+
+[[arbitration.rule]]
+source = "model-coverage-yellow"
+severity = "medium"
+priority = "P3"
+
+[[arbitration.rule]]
+source = "model-coverage-yellow"
+severity = "low"
+priority = "P3"
+
+[[arbitration.rule]]
+source = "registry-broken"
+severity = "critical"
+priority = "P1"
+
+[[arbitration.rule]]
+source = "registry-broken"
+severity = "high"
+priority = "P2"
+
+[[arbitration.rule]]
+source = "registry-broken"
+severity = "medium"
+priority = "P2"
+
+[[arbitration.rule]]
+source = "registry-broken"
+severity = "low"
+priority = "P3"
+
+[[arbitration.rule]]
+source = "autopsy-finding"
+severity = "critical"
+priority = "P1"
+
+[[arbitration.rule]]
+source = "autopsy-finding"
+severity = "high"
+priority = "P2"
+
+[[arbitration.rule]]
+source = "autopsy-finding"
+severity = "medium"
+priority = "P3"
+
+[[arbitration.rule]]
+source = "autopsy-finding"
+severity = "low"
+priority = "P3"
+
+[[arbitration.rule]]
+source = "mutation-red"
+severity = "critical"
+priority = "P1"
+
+[[arbitration.rule]]
+source = "mutation-red"
+severity = "high"
+priority = "P2"
+
+[[arbitration.rule]]
+source = "mutation-red"
+severity = "medium"
+priority = "P3"
+
+[[arbitration.rule]]
+source = "mutation-red"
+severity = "low"
+priority = "P3"
+
+# ==========================================================================
+# 三、容量阀（窗口内超限＝建议照产、dispatch 拒并如实报「容量满」）
+# ==========================================================================
+# window_hours＋max_dispatch_per_window＝容量阀两参（住本件，代码零私设）。
+# calibrated=false＝未校准 v1：缺省保守值（窗口 24 小时、窗口内最多 3 单）——
+#   校准数据待积累（见遗留）。超限不静默、不降级：建议照产，dispatch 拒并报「容量满」。
+# 计窗口＝派单账里 window_hours 内的 dispatched 行数（含本次之前已派）。
+
+[capacity]
+window_hours = 24
+max_dispatch_per_window = 3
+calibrated = false
+calibration_note = "未校准 v1：缺省保守值（24 小时窗、窗内 3 单）——校准数据待积累（触发器数学化候排队论语义）"
+on_overflow = "suggest-only"
+overflow_message = "容量满"
+note = "容量阀两参住本件；超限→建议照产、dispatch 拒并如实报「容量满」（不静默、不降级、不私设默认值）。"
+
+# ==========================================================================
+# 四、护栏段（涉法只建议＋idle 合法态）
+# ==========================================================================
+# 涉法病灶（证据触及判据侧件）只产建议、永不自动派单——升级人裁。
+#   law_touch_prefixes＝判据侧件路径前缀闭集（core/mathematical-model/＝模型书侧；
+#   core/law/axioms/ 与 core/law/rulings/＝公理册与裁定侧）。
+#   law_touch_fields＝在哪些字段里认涉法（证据引用＋病灶人话一句——人话里写了判据侧
+#   件路径也算涉法：病灶指向判据侧的修法须由人裁）。
+# idle：无病灶＝零建议零派单，是合法态（status=ok，不判红）。
+
+[guardrails]
+law_touch_prefixes = ["core/mathematical-model/", "core/law/axioms/", "core/law/rulings/"]
+law_touch_fields = ["evidence_ref", "note"]
+law_touch_action = "suggest-only"
+idle_action = "zero-suggestion-zero-dispatch"
+idle_is_legal = true
+note = "涉法只建议：判据侧件涉法病灶只产建议永不自动派单（升级人裁）。idle 合法态：无病灶＝零建议零派单，不判红。"
+
+# ==========================================================================
+# 五、建议单段（每单：病灶引用＋建议动作一句话＋优先级＋spec 骨架草案）
+# ==========================================================================
+# action_by_source＝建议动作一句话（按源定，住本件不写码）。
+# spec.template＝建议单 spec 骨架（taskbook 施工型骨架——能过 taskbook lint 硬闸；
+#   真派单走 taskbook dispatch，验收链不降级）。占位符 {{...}} 由代码替换。
+
+[suggestion]
+dispatch_backend = "mcode-exec"
+note = "建议动作一句话按源定（住本件）。spec.template 走 taskbook 施工型骨架——lint 硬闸不降级。"
+
+# 建议动作一句话（按源定；巡检源闭集每源一格）
+[suggestion.action_by_source]
+model-coverage-yellow = "为该机关补数学模型并把通行证从 provisional 转 modeled"
+registry-broken = "补执法登记册断链行并把状态转 enforced"
+autopsy-finding = "复核候裁发现并走反哺通道落裁定"
+mutation-red = "修复变异靶行块并重跑变异自证"
+
+[suggestion.spec]
+template = """
+# 触发器派单建议单（{{ID}}）
+
+> 落位：worktree 由 `sih taskbook dispatch` 自动建场（worktree 路径 {{WORKTREE}}）；分支：law/{{BRANCH}}
+> 一句话目标：{{ACTION}}
+> 用户裁定原话：无裁定（触发器自动建议单——人未裁定；涉法单升级人裁）
+
+## 先读清单
+- core/law/evolution-policy.toml（本单判据面）
+- {{EVIDENCE}}（病灶证据引用）
+- py/evolution.py（触发器执法面）
+
+## 设计（定死）
+- 病灶：{{LESION_ID}}；优先级 {{PRIORITY}}（严重度 {{SEVERITY}}，仲裁表住政策件）
+- 建议动作：{{ACTION}}
+- 边界：涉法病灶只产建议，不自动派单；人裁定后方走 taskbook dispatch 完整验收链。
+
+## 考题（先红后绿）
+- 预期红：修前对应检查为红；修后转绿。
+- 考题面：runtime/tests/test_evolution_trigger.py；验收另跑 python3 -m unittest discover -s runtime/tests -k evolution。
+
+## 验收（照抄进报告）
+- cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k evolution
+- python3 py/gates.py（两趟零劣化）
+
+## 边界
+- 不 push、不合并、不 sign（建议单阶段不签核）。
+- commit（--no-verify）：feat: {{ACTION}}（触发器建议单 {{ID}}）
+
+## 执行受阻协议
+- 宿主闸挡解释器时：uv run --no-project --python-preference only-system python3 绕行；实在不行静态交付并标注预期红绿。
+
+## 报告格式
+①先红后绿摘录 ②设计一段 ③考题实录 ④偏差如实 ⑤遗留
+
+## 补笔
+- 重渲落点：AGENTS.md 与 docs/HANDBOOK.md（最终提交之后重渲）。
+"""
+note = "建议单 spec 骨架（taskbook 施工型十节齐；lint 硬闸须零红）。"

@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -1823,3 +1823,45 @@ kind = "policy"
 coverage = "provisional"
 since = "2026-11-20"
 reason = "先码后法候补数学模型：政策件〈lesion-policy〉判据段〈ledger〉（病灶账字段闭集＋事件闭集＋账路）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候触发器数学化：触发器机关（巡检二级制＋优先级仲裁＋容量阀＋涉法只建议）在执法登记册无在册法条锚——容量阀的排队论语义候后续立法（诚实态：挂黄牌，提醒补数学模型）"
+
+[[unit]]
+name = "evolution-policy/patrol"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈patrol〉（巡检源闭集＋幂等去重口径＋巡检态闭集）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-policy/arbitration"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈arbitration〉（源×严重度→优先级穷举映射＋同级排序规则）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-policy/capacity"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈capacity〉（窗口长度＋窗口内派单上限＋超限只产建议的处置）在执法登记册无在册数学模型锚（排队论语义候后续立法）"
+
+[[unit]]
+name = "evolution-policy/guardrails"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈guardrails〉（涉法前缀闭集＋只产建议处置＋idle 合法态）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-policy/suggestion"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈suggestion〉（建议动作一句话表＋建议单骨架模板）在执法登记册无在册数学模型锚"

@@ -372,3 +372,10 @@ path = "py/health.py"
 usage = "健康指标面（health）——五指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。"
 in_gates = false
 note = "健康指标面批（RUL health-law，待签）：进化引擎轮 2——指标闭集五项全部现算零手抄（yellow_count＝模型覆盖册 provisional 黄牌现数／broken_count＝执法登记册 broken 断链现数／lesion_open＝病灶台账人报行 open 现数／gate_red_drift＝门禁红名单相对基线的差集现数／ruling_backlog＝数模升级清单现数）；基线锚法源侧（基线值＋法源侧源件 sha256 指纹——源文件变→指纹失配→报「基线过期须重冻」，不当漂移误报）；漂移只报劣化（劣化 ≥ warn_delta 即报，改善方向不报）；报警出口＝病灶候选（只产候选件＋人确认命令，人跑确认命令才经病灶台账人报口入账成 open——闸①纪律：合法性来自账面病灶，账面的入口是人确认，机器判断不得扩大闸①；auto_write=false）；重冻两段式（dry-run 产待签件→人签 signed_by／signed_at→--signed 校验来源行＋签发人＋日期＋与现势一致→落段＋记重冻记录旧值；机器永不自冻）；判据住 core/law/health-policy.toml（指标闭集／口径／基线段／重冻纪律／漂移阈），重冻记录住 core/law/health-refreeze.ndjson（只追加）；非独立门（考题面在 runtime/tests/test_health.py）"
+
+[[cli]]
+name = "evolution"
+path = "py/evolution.py"
+usage = "触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。"
+in_gates = false
+note = "触发器批（RUL evolution-law，待签）：进化引擎轮 3——「自动推进」的第一台发动机；巡检二级制（唤醒→巡检读病灶聚合→有病灶且过仲裁→产出派单建议单；--dispatch 且容量阀内且纯涉码才真派单，走 taskbook dispatch 完整验收链、lint 硬闸不降级）；巡检源闭集＝病灶台账机器四路（人报路不巡检——人报即人已确认）；优先级闭集映射（源×严重度→P1/P2/P3）住政策件穷举每格、缺格即拒载（不许代码兜底），同级排序＝病灶龄长优先；容量阀（window_hours＋max_dispatch_per_window，缺省保守值标「未校准 v1」）——窗口内超限则建议照产、dispatch 拒并如实报「容量满」（不静默、不降级）；涉法病灶（证据触及 core/mathematical-model/ 或 core/law/axioms/、core/law/rulings/）只产建议、永不自动派单（升级人裁）；idle 合法态（无病灶＝零建议零派单，不判红）；幂等（建议单带病灶指纹，同日重入不产重复建议）；判据住 core/law/evolution-policy.toml，账住 core/law/evolution.ndjson（建议账）＋core/law/evolution-dispatch.ndjson（派单账），建议单落 generated/evolution/suggestions/；非独立门（考题面在 runtime/tests/test_evolution_trigger.py）"
