@@ -792,7 +792,9 @@ def main(argv: list[str]) -> int:
                         1 if detail["alarms"] else 0)
         if cmd == "refreeze":
             signed, rest = _take_option(rest, "--signed")
-            dry, rest = _take_option(rest, "--dry-run")
+            dry = "--dry-run" in rest
+            if dry:
+                rest = [a for a in rest if a != "--dry-run"]
             if rest:
                 return emit("reject", [f"用法错：refreeze 多余参数 {rest}"], 2)
             if dry:
