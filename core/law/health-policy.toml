@@ -1,0 +1,138 @@
+# 健康指标面政策件（health-policy）——「进化引擎的启停信号」判据面：
+#   指标闭集五项（全部现算、零手抄）＋ 法源锚冻结基线（基线值＋源文件指纹）＋
+#   漂移报警（劣化超阈才报；改善不报；报警出口＝病灶候选——人确认才成 open 病灶）＋
+#   重冻纪律（重冻生成待签件，人不签不生效；机器永不自冻）。
+#
+# 判据住本件，py/health.py 只求值——代码零私设规则（指标闭集、源口径、阈、方向、
+# 候选出口、签发纪律全部现读本件）。
+#
+# 授权链：RUL health-law（待签）→ 本件 → py/health.py（健康指标面执法面）
+#   ＋ runtime/tests/test_health.py（考题面：沙箱仓，不碰仓内主检出）。
+# 来历：2026-11-20 用户裁定「派多轮 mcode cli 优化推进」＋进化引擎辩论裁决修订 v2
+#   （基线锚法源侧；基线重冻须人签〔第五闸并入〕；漂移不当直接病灶源——
+#   报警→人确认→才成 open 病灶，闸①不被机器判断扩大）。
+# 边界：病灶判据的数学化候后续立法（先码后法，机关挂黄牌 provisional 见
+#   core/law/model-coverage.toml）；本批不改数学册、不碰 bench 面。
+
+[schema]
+id = "health-policy"
+ruling = "health-law"
+# 指标闭集五项（顺序即呈现序；代码只读本闭集，不另设默认指标）。
+indicator_closed_set = ["yellow_count", "broken_count", "lesion_open", "gate_red_drift", "ruling_backlog"]
+# 指标口径闭集：代码按 mode 分派求值（mode→实现是代码侧的派发表，不是判据）。
+modes = ["toml-count", "lesion-open", "gate-red-diff"]
+# 劣化方向闭集：higher-worse＝数值越大越坏；lower-worse＝数值越小越坏。
+directions = ["higher-worse", "lower-worse"]
+note = "五指标全部现算（读源件现况，零手抄）：yellow_count＝模型覆盖册 provisional 黄牌现数；broken_count＝执法登记册 broken 断链现数；lesion_open＝病灶台账人报行 open 现数；gate_red_drift＝门禁红名单相对基线的差集现数；ruling_backlog＝数模升级清单现数。闭集之外一律拒载。"
+
+# ==========================================================================
+# 一、指标段（每项：口径 mode＋源参数；数值一律现算）
+# ==========================================================================
+# toml-count：读 TOML 件的数组段，数满足 field==value 的行（field 缺席＝数全段）。
+# lesion-open：读病灶台账（人报一手账）推导出的 open 现数——台账即账面，机器路不入此数。
+# gate-red-diff：门禁台账最近一行的红门名单 减去 基线里的红名单，取差集现数（新增红才算漂移）。
+
+[indicators.yellow_count]
+mode = "toml-count"
+file = "core/law/model-coverage.toml"
+table = "unit"
+field = "coverage"
+value = "provisional"
+note = "模型覆盖册的 provisional 黄牌现数（先码后法挂牌＝候补数学模型）。"
+
+[indicators.broken_count]
+mode = "toml-count"
+file = "core/law/enforcement-registry.toml"
+table = "entry"
+field = "status"
+value = "broken"
+note = "执法登记册的 broken 断链现数（已认债、每批可见）。"
+
+[indicators.lesion_open]
+mode = "lesion-open"
+ledger = "core/law/lesions.ndjson"
+policy = "core/law/lesion-policy.toml"
+note = "病灶台账人报一手的 open 现数（账面病灶；机器四路现算不算进此数，免得与黄牌／断链双算）。"
+
+[indicators.gate_red_drift]
+mode = "gate-red-diff"
+ledger = "core/law/gate-ledger.ndjson"
+state_key = "gates"
+ok_value = "ok"
+note = "门禁红名单相对基线的差集现数：最近一行台账里的红门 减去 基线红名单（新增红才计劣化）。"
+
+[indicators.ruling_backlog]
+mode = "toml-count"
+file = "core/law/model-coverage.toml"
+table = "upgrade_queue"
+note = "数模升级清单现数（凡 anchor=ruling 的机关自动进队——升级义务持续盯着）。"
+
+# ==========================================================================
+# 二、基线段（冻结基线：基线值＋法源指纹——基线锚在法源侧）
+# ==========================================================================
+# 基线不是快照拷贝，是「值＋锚」：值是五指标当时的数；锚是源文件的 sha256 指纹。
+# 源文件变了 → 指纹失配 → 报警「基线过期须重冻」，**不**当成指标漂移误报
+# （源变了指标跟着变是应当的，那不是退化；退化要看同一口径下的劣化）。
+# state 闭集二值：pending＝待人签（机器永不自冻，仓内初值即 pending）；
+#   frozen＝已由人签发并落段（落段动作只走 refreeze --signed）。
+# fingerprint_files：指纹锚的法源侧源件清单（法源侧变→基线过期；
+#   运行账（病灶账／门禁台账）不入锚——它们本就逐批变，变了是信号不是锚断）。
+# values 闭集＝schema.indicator_closed_set 全项（frozen 态缺项即拒载）。
+# red_set：冻结时的门禁红名单（gate_red_drift 的差集基准）。
+
+[baseline]
+state = "pending"
+frozen_at = ""
+signed_by = ""
+values = {}
+red_set = []
+fingerprint_files = ["core/law/model-coverage.toml", "core/law/enforcement-registry.toml", "core/law/lesion-policy.toml"]
+note = "基线锚在法源侧：values＝五指标冻结值；fingerprint_files 各件的 sha256 存 [baseline.fingerprints]；red_set＝冻结时的红门名单。state=pending 即「还没有人签过的基线」——此时只报指标现数与基线未签，不报漂移。"
+
+[baseline.fingerprints]
+# 冻基线时各法源源件的 sha256 指纹（键＝fingerprint_files 里的相对路径）。
+# 空表＝还没有人签过基线（pending）；落段时由 health refreeze --signed 写入。
+
+# ==========================================================================
+# 三、重冻段（重冻纪律：待签件＋签发件校验＋重冻记录）
+# ==========================================================================
+# 重冻两段式：①dry-run 产待签件（候人签，机器永不自冻——待签件不落段）；
+#   ②人签后 --signed <件>：校验签发件（须有来源行「来源」且与正文指纹对上、
+#   须有签发人与日期、须与现势读数一致）→ 才落段（改 [baseline]）＋记重冻记录。
+# 重冻记录（append-only）：旧值／新值／签发人／日期——旧值是「基线重冻须人签」的留痕。
+# confirm 纪律：待签件与签发件正文一动，来源行即失配 → 拒（防事后改数冒签）。
+
+[refreeze]
+pending_dir = "core/law/pending"
+pending_prefix = "health-refreeze-"
+record_path = "core/law/health-refreeze.ndjson"
+record_fields = ["ts", "signed_by", "signed_at", "old_values", "new_values", "old_fingerprints", "new_fingerprints", "old_red_set", "new_red_set", "source_line"]
+sign_fields = ["signed_by", "signed_at"]
+source_line_key = "来源"
+machine_self_sign = false
+require_live_match = true
+confirm_command_template = "python3 py/lesion.py report {source} --evidence \"{evidence}\" --note \"{note}\"{root_suffix}"
+note = "机器永不自冻：dry-run 只产待签件（不落段）；落段只认带来源行、签发人、日期且与现势一致的签发件。重冻记录只追加（append-only），旧值留在记录里不抹。"
+
+# ==========================================================================
+# 四、漂移段（报警阈＋报警出口＝病灶候选，人确认才成 open 病灶）
+# ==========================================================================
+# mode=degrade-only：只报劣化（劣化幅度达到 warn_delta 即报），改善方向一律不报。
+# warn_delta：逐指标允许的劣化格数（0＝任何劣化都报；负数＝非法，拒载）。
+# direction：逐指标劣化方向（higher-worse／lower-worse）。
+# alarm_output=lesion-candidate：报警出口是**病灶候选**（候选态，不落账）——
+#   机器只产候选件与可跑的人确认命令；人跑确认命令才经病灶台账人报口入账成 open。
+# auto_write=false：机器不许自己写台账（闸①纪律：合法性来自账面病灶，
+#   而账面的入口是人确认——机器判断不得扩大闸①）。
+# candidate_source 走病灶台账的 human-report 路（人报口）；候选的 evidence
+#   指向本件漂移段＋指标名；note 带指标对照读数（基线值→现势值）。
+
+[drift]
+mode = "degrade-only"
+direction = { yellow_count = "higher-worse", broken_count = "higher-worse", lesion_open = "higher-worse", gate_red_drift = "higher-worse", ruling_backlog = "higher-worse" }
+warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1 }
+alarm_output = "lesion-candidate"
+candidate_source = "human-report"
+candidate_evidence_prefix = "core/law/health-policy.toml#drift/"
+auto_write = false
+note = "劣化幅度 ≥ warn_delta 即报（warn_delta＝允许的劣化格数，0＝任何劣化都报）；改善方向不报（只报退化，不报进步，免得噪声淹没真警报）。报警不直接成病灶：产候选件＋人确认命令，人跑确认命令才入台账成 open（闸①不被机器判断扩大）。"

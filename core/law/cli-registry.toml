@@ -365,3 +365,10 @@ path = "py/lesion.py"
 usage = "病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。"
 in_gates = false
 note = "病灶台账立法批（RUL lesion-law，待签）：进化引擎第一块地基——病灶的判据（什么算病灶：源闭集五值）＋schema（条目字段闭集六键＋状态机 open→dispatched→cleared／open→withdrawn，终态不回退，翻案走 FB 不走台账改行）＋一手记录口（report 人报，证据引用必填）＋读聚合（list：机器四路现读源件现算＋人报账合并，索引不是拷贝，防双源漂移）；判据住 core/law/lesion-policy.toml（源闭集／字段闭集／状态机／聚合纪律／接线／账字段闭集），账住 core/law/lesions.ndjson（只追加＋哈希链，机器路不入账）；本轮只接人报口＋读聚合，传感器自动写入归轮 3 触发器（本批只留适配位声明不实现）；非独立门（考题面在 runtime/tests/test_lesion.py）"
+
+[[cli]]
+name = "health"
+path = "py/health.py"
+usage = "健康指标面（health）——五指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。"
+in_gates = false
+note = "健康指标面批（RUL health-law，待签）：进化引擎轮 2——指标闭集五项全部现算零手抄（yellow_count＝模型覆盖册 provisional 黄牌现数／broken_count＝执法登记册 broken 断链现数／lesion_open＝病灶台账人报行 open 现数／gate_red_drift＝门禁红名单相对基线的差集现数／ruling_backlog＝数模升级清单现数）；基线锚法源侧（基线值＋法源侧源件 sha256 指纹——源文件变→指纹失配→报「基线过期须重冻」，不当漂移误报）；漂移只报劣化（劣化 ≥ warn_delta 即报，改善方向不报）；报警出口＝病灶候选（只产候选件＋人确认命令，人跑确认命令才经病灶台账人报口入账成 open——闸①纪律：合法性来自账面病灶，账面的入口是人确认，机器判断不得扩大闸①；auto_write=false）；重冻两段式（dry-run 产待签件→人签 signed_by／signed_at→--signed 校验来源行＋签发人＋日期＋与现势一致→落段＋记重冻记录旧值；机器永不自冻）；判据住 core/law/health-policy.toml（指标闭集／口径／基线段／重冻纪律／漂移阈），重冻记录住 core/law/health-refreeze.ndjson（只追加）；非独立门（考题面在 runtime/tests/test_health.py）"
