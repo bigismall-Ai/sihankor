@@ -22,6 +22,7 @@ Tide	function	1	4
 V	function	2	1	MEM-01
 V0	function	1	1	
 abs	function	1	2	
+absent_after	predicate	1	1	
 accept	predicate	1	4	TID-09
 accepts	predicate	1	2	ONT-17
 act	predicate	1	1	EVC-03
@@ -118,6 +119,7 @@ declared_risk	function	1	3
 declared_unknown	predicate	1	2	
 decompose	predicate	1	1	
 delegate	predicate	2	1	
+delete	predicate	1	2	
 deliverable	function	1	1	
 derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
@@ -245,10 +247,11 @@ merge_into	predicate	2	1
 merged	predicate	1	1	
 minted	predicate	1	3	RT-07
 missing	function	1	2	
+named	predicate	1	2	
 needs_human	predicate	1	4	NPL-13
 nil	meta	0	6	
 normalize	predicate	1	3	ONT-20
-not_evictable	predicate	1	1	
+not_evictable	predicate	1	2	
 open	function	1	1	
 original	function	1	1	
 orphan	predicate	1	1	AUD-02
@@ -271,6 +274,7 @@ plate_sha	function	1	1
 plate_table	function	1	1	
 pointer	predicate	1	1	
 pos	function	2	1	
+present_before	predicate	1	1	
 producer	function	1	3	
 project	predicate	1	3	ONT-19
 prov	function	1	3	RT-01

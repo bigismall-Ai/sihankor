@@ -5025,6 +5025,24 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "memory",
+   "canon": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))",
+   "canon_free": "((delete(qfv0) → named(qfv0)) ∧ ((present_before(qfv0) ∧ absent_after(qfv0)) → named(qfv0))) ∧ (not_evictable(qfv0) → (¬delete(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))|e93a8026202a403f|si:2b79c18b69845b91|si:b26c6fa13d90eeca",
+   "ctx": [
+    "AX-ALPHA"
+   ],
+   "derived": [
+    "MEM-05",
+    "AGT-03"
+   ],
+   "expression": "(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))",
+   "fact_id": "MEM-07",
+   "identity": "si:e11c24283a01395a",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "nameplate-registry",
    "canon": "plate(i) = (sig(i), spec(i), prov(i))",
    "canon_free": "plate(qfv0) = (sig(qfv0), spec(qfv0), prov(qfv0))",
@@ -6097,7 +6115,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 193,
+  "formulas": 194,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

@@ -41,6 +41,7 @@ from pathlib import Path
 
 from . import blobstore, search_backends
 from . import workorder as womod
+from . import named_deletion as memlaw07      # MEM-07 点名删除律（2026-11-20 删除立法批）
 from .canon import canonical_json, sha16
 from .fuzzy_replace import fuzzy_replace   # 写饥饿批：old 逐字失败的空白不敏感回退
 
@@ -3497,6 +3498,38 @@ def _memory_index_entries(root: Path, scope: str) -> list[dict]:
     return rows
 
 
+def _memory_assert_named_deletion(all_before, after_active, retired_ids) -> None:
+    """MEM-07 对账断言（点名删除律）：清单重写后消失的条目必须能对账到点名删除事件。
+
+    复述缺位≠删除、沉默≠删除——快照重写（清单重写面）后条目消失而无对应墓碑即红，
+    违例点名具体条目。结构性禁删优先（MEM-05 承重条）：恒值类（audit／control）永记，
+    点名删除亦不得越过 not_evictable。装载即验：法条／政策段缺件即拒载（失败关闭）。
+    """
+    try:
+        memlaw07.load_law()
+        protected_classes = set(memlaw07.permanent_classes())
+    except memlaw07.NamedDeletionError as exc:
+        raise DeviceError(f"点名删除律装载失败（MEM-07）：{exc}") from exc
+    live_before = {str(row["id"]) for row in all_before if not row.get("deleted")}
+    live_after = {str(row["id"]) for row in after_active}
+    protected: set[str] = set()
+    for row in all_before:
+        if row.get("deleted"):
+            continue
+        try:
+            usage = memory_usage(row)
+        except DeviceError:
+            continue
+        if usage in protected_classes:
+            protected.add(str(row["id"]))
+    try:
+        memlaw07.assert_reconcile(before_ids=live_before, after_ids=live_after,
+                                   tombstoned_ids=retired_ids,
+                                   protected_ids=protected)
+    except memlaw07.NamedDeletionError as exc:
+        raise DeviceError(str(exc)) from exc
+
+
 def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
                     step: str = "", source: str = "", auto: bool = False) -> dict:
     """合并 snapshot＋WAL → 重写 snapshot → 归档 WAL（zstd＋字典）→ 清空 WAL。"""
@@ -3557,6 +3590,10 @@ def _memory_compact(root: Path, scope: str, *, ledger=None, actor: str = "",
     retired = {str(row["id"]) for row in all_before if row.get("deleted")}
     retired |= evicted_ids
     retired_ids = sorted(retired)
+    # MEM-07 点名删除律（2026-11-20 删除立法批）：快照重写＝清单重写面——重写后消失
+    #   的条目必须能对账到点名删除事件（墓碑），否则红（复述缺位≠删除、沉默≠删除）。
+    #   结构性禁删优先（MEM-05）：恒值类永记，点名删除亦不得越过 not_evictable。
+    _memory_assert_named_deletion(all_before, after_active, retired_ids)
     before_sha = hashlib.sha256(
         canonical_json(all_before).encode("utf-8")).hexdigest()
     after_sha = hashlib.sha256(

@@ -1754,6 +1754,15 @@ watchers = ["执法登记"]
 deadline = "接门批"
 
 [[entry]]
+fact_id = "MEM-07"
+book = "memory.toml"
+status = "enforced"
+note = "删除立法批已接（真机运行时门）：执法点＝runtime/sihruntime/named_deletion.py:assert_reconcile（点名删除对账——清单重写后消失集必须 ⊆ 点名删除集；缺位≠删除、沉默≠删除；MEM-05 恒值类永记，结构性禁删优先于本条）；行为钉＝runtime/tests/test_named_deletion.py::test_named_deletion_is_green（真跑）（门跑时真执行该条）"
+enforcers = ["runtime/sihruntime/named_deletion.py:assert_reconcile"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_named_deletion.py::test_named_deletion_is_green（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
 fact_id = "EVC-01"
 book = "evolution-control.toml"
 status = "enforced"

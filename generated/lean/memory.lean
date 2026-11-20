@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 6 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 7 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -35,17 +35,21 @@ axiom J : U → U → U
 axiom L : U
 axiom V : U → U → U
 axiom V0 : U → U
+axiom absent_after : U → Prop
 axiom age : U → U → U
 axiom argmin_value : U → U
 axiom count : U → U
 axiom decay : U → U → U → U
 axiom decays : U → Prop
+axiom delete : U → Prop
 axiom dual_seat : U → U → Prop
 axiom higher_value : U → U → U
 axiom len_each : U → U
 axiom merge_into : U → U → Prop
+axiom named : U → Prop
 axiom not_evictable : U → Prop
 axiom permanent : U → Prop
+axiom present_before : U → Prop
 axiom rank : U → U → U
 axiom same : U → U → Prop
 axiom share : U → U
@@ -85,3 +89,8 @@ axiom F_MEM_05 (m audit control calibration : U) : ((Or (Eq (usage m) audit) (Eq
 --   原文：same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_MEM_06 (m m2 t_hi t_lo : U) : ((same m m2) → (And (dual_seat m m2) (threshold_ok m m2 t_hi t_lo)))
+
+-- [MEM-07] 点名删除
+--   原文：(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_07 (x : U) : (And (And ((delete x) → (named x)) ((And (present_before x) (absent_after x)) → (named x))) ((not_evictable x) → (Not (delete x))))

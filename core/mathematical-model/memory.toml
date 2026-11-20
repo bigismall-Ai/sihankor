@@ -9,7 +9,10 @@
 #   runtime/sihruntime/devices.py（记忆机关调用面）；参数全住政策件
 #   （core/law/memory-policy.toml）：册内零数值——τ／K／θ_dup／N／L／s 都是自由变量，
 #   由工具从政策件代入。
-# 编号 MEM-01..06：六法条各带 expression／gloss／derived_from／axiom_context 四件。
+# 编号 MEM-01..07：七法条各带 expression／gloss／derived_from／axiom_context 四件。
+# MEM-07 点名删除律（2026-11-20 用户裁定「删除立法」）：删除只能来自显式点名事件——
+#   清单重写后条目消失而无对应点名删除事件＝红；复述缺位≠删除、沉默≠删除。
+#   承重条 MEM-05（用途分层）优先：恒值类（audit／control）永记，点名删除亦不得越过。
 # 用途分层律（MEM-05）是本册承重条：分界判据是**法定用途**（audit／control／calibration），
 #   不是内容类型（kind）——进审计与控制律的数据永记，只喂当前校准的数据可忘。
 
@@ -68,4 +71,17 @@ semantic_label = "判同双席"
 expression = "same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)"
 gloss = "同义判定走双席位双阈，缺席如实降单席并记理由。"
 derived_from = ["INT-07", "ANC-04"]
+axiom_context = ["AX-ALPHA"]
+
+# ── MEM-07 点名删除律：删除只能来自显式点名事件（缺位≠删除、沉默≠删除） ─────────
+# 法条原文（人读口径）：delete(x) ⇔ x ∈ named(Δ) ∧ absent(x,L′) ∧ x ∈ L ∧ x ∉ named(Δ) → ⊥
+# 机器口径（解析器子集内，与法条原文同义）：delete(x) 必来自 named(x)；清单重写后
+#   present_before(x) ∧ absent_after(x) 却无 named(x) 即违律（复述缺位≠删除）；永记类
+#   not_evictable(x) 连点名删除也不许越过（MEM-05 承重条优先于本条）。
+[[formula]]
+fact_id = "MEM-07"
+semantic_label = "点名删除"
+expression = "(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))"
+gloss = "删除当且仅当来自显式点名事件（named(Δ) 闭集）：清单重写后条目消失而无对应点名删除事件＝红。复述缺位≠删除、沉默≠删除（与 MEM 审计台账律「τ=∞ 不淘汰」同族：一个管自然衰减不碰审计件，一个管复述遗漏不碰存量件）；恒值类永记，点名删除亦不得越过 MEM-05 的 not_evictable。"
+derived_from = ["MEM-05", "AGT-03"]
 axiom_context = ["AX-ALPHA"]

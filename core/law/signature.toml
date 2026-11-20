@@ -224,6 +224,17 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "absent_after"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "accept"
 kind = "predicate"
 arity = 1
@@ -1315,6 +1326,17 @@ role = "primitive"
 type = ""
 term = ""
 note = "代理 a 委派给代理 b。"
+
+[[symbol]]
+name = "delete"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
 name = "deliverable"
@@ -2759,6 +2781,17 @@ term = ""
 note = "要求读而没读到的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；其口径见 CTX-19 的逐元等价式。"
 
 [[symbol]]
+name = "named"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
 name = "needs_human"
 kind = "predicate"
 arity = 1
@@ -3014,6 +3047,17 @@ role = "primitive"
 type = ""
 term = ""
 note = "小节以指针卡片（引用＋短预览）进入上下文。"
+
+[[symbol]]
+name = "present_before"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
 name = "producer"

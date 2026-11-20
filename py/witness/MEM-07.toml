@@ -1,0 +1,93 @@
+# 见证夹具：MEM-07（点名删除律）
+# 判据：core/mathematical-model/memory.toml MEM-07——删除只能来自显式点名事件。
+#   法条原文（人读口径）：delete(x) ⇔ x ∈ named(Δ) ∧ absent(x,L′) ∧ x ∈ L ∧ x ∉ named(Δ) → ⊥
+#   机器口径（解析器子集内，与法条原文同义）：
+#     (delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))
+#       ∧ (not_evictable(x) → ¬delete(x))
+#   谓词读法：named(x)＝x 被显式点名（有名删除事件）；present_before(x)＝条目重写前在册；
+#     absent_after(x)＝条目重写后不在册；delete(x)＝条目确被删除；not_evictable(x)＝
+#     永记类（MEM-05 恒值类，点名删除亦不得越过）。
+
+[[case]]
+id = "C-MEM-07-a"
+fact = "MEM-07"
+expected = true
+note = "点名删除：条目重写后消失，但有显式点名事件兜住——合律。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "delete"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "named"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "present_before"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "absent_after"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "not_evictable"
+args = ["x1"]
+value = false
+
+[[case]]
+id = "C-MEM-07-b"
+fact = "MEM-07"
+expected = false
+note = "复述缺位：条目重写后消失却无点名删除事件（沉默≠删除）——违点名删除律。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "delete"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "named"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "present_before"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "absent_after"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "not_evictable"
+args = ["x1"]
+value = false
+
+[[case]]
+id = "C-MEM-07-c"
+fact = "MEM-07"
+expected = false
+note = "结构性禁删优先（MEM-05 承重条）：永记类即使被点名也不许删除——违律。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "delete"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "named"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "present_before"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "absent_after"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "not_evictable"
+args = ["x1"]
+value = true
