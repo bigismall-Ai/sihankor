@@ -36,6 +36,9 @@ WIRING = REPO / "core" / "law" / "gate-wiring.toml"
 
 # 接门批前读数（批前实跑留痕，禁手抄漂移：本批接门前 scan 实测值）
 BEFORE = {"broken_total": 74, "redlist": 105, "batch": 55}
+# 接门批桶内现总数：接门批前 55 ＋ 第13册《进化控制册》接门批 6（全数接上，无新留红）
+# ＝ 接门数＋留红数（桶内总数随接门批增长而增长：法条接上门就入桶，不接的留红留桶）。
+BUCKET_TOTAL = 61
 BATCH = "接门批"
 
 
@@ -75,7 +78,7 @@ class GateWiringExam(unittest.TestCase):
                  if e.get("status") == "enforced"
                  and any(gw.machine_nail_path(t.get("ref", ""))
                          for t in (e.get("tests") or []) if isinstance(t, dict))]
-        self.assertEqual(len(wired) + len(batch), BEFORE["batch"],
+        self.assertEqual(len(wired) + len(batch), BUCKET_TOTAL,
                          "接门批桶内三分归属不守恒（接门数＋留红数 ≠ 桶内总数）")
 
     # —— ② 抽验门真实执行（正向：锚在→绿） ——

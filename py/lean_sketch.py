@@ -59,7 +59,9 @@ from tide_poc import ExprError, Parser, tokenize  # noqa: E402  式子解析器�
 # Lean 4 先占名（`id` 是核心函数，不能重声明）：改名后逐个留注释。
 # 先占名改名：id 是 Lean 预置单子名；inline 是 Lean 核心已声明的名字（批 69：
 # CTX-22 的 inline/2 入册后骨架报「inline has already been declared」，与 match 同类处理）。
-PRELUDE_CLASH = {"id": "id_unit", "inline": "u_inline"}
+PRELUDE_CLASH = {"id": "id_unit", "inline": "u_inline",
+                 # Lean 先占名（Init/WF.lean：abbrev measure —— 量词度量，非本仓「测量值」）
+                 "measure": "u_measure"}
 # Lean 4 保留字/关键字：`match`/`section` 等不能当标识符；统一加 `u_` 前缀。
 LEAN_RESERVED = {
     "match", "section", "end", "fun", "let", "in", "where", "do", "if", "then",

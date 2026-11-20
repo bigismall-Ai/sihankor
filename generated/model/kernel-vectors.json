@@ -3918,6 +3918,114 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "evolution-control",
+   "canon": "lesion(m, t) ⟺ (abs(measure(t) - baseline(m)) > δ)",
+   "canon_free": "lesion(qfv0, qfv1) ⟺ (abs(measure(qfv1) - baseline(qfv0)) > qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "lesion(m, t) ⟺ (abs(measure(t) - baseline(m)) > δ)|4779a0459396e810|si:981da198de0856f0|si:e69dc3be312090b8",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-12",
+    "TID-01"
+   ],
+   "expression": "lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ",
+   "fact_id": "EVC-01",
+   "identity": "si:59585c73ab526460",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evolution-control",
+   "canon": "(abs(measure(t) - baseline(m)) ≤ δ) → zero_action",
+   "canon_free": "(abs(measure(qfv0) - baseline(qfv1)) ≤ qfv2) → qfv3",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(abs(measure(t) - baseline(m)) ≤ δ) → zero_action|4779a0459396e810|si:981da198de0856f0",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-12"
+   ],
+   "expression": "abs(measure(t) - baseline(m)) ≤ δ → zero_action",
+   "fact_id": "EVC-02",
+   "identity": "si:3a65cd9ff5aeb31b",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evolution-control",
+   "canon": "act(a) ⟺ (((∃ q0 . ∃ q1 . lesion(q0, q1)) ∧ (a ∈ capacity)) ∧ (reversible(a) ∨ (a ∈ pre_approval_ports)))",
+   "canon_free": "act(qfv0) ⟺ (((∃ q0 . ∃ q1 . lesion(q0, q1)) ∧ (qfv0 ∈ qfv1)) ∧ (reversible(qfv0) ∨ (qfv0 ∈ qfv2)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "act(a) ⟺ (((∃ q0 . ∃ q1 . lesion(q0, q1)) ∧ (a ∈ capacity)) ∧ (reversible(a) ∨ (a ∈ pre_approval_ports)))|ad1d49c647105c56|si:2a6069b339b1a7bb|si:9133df93edae1fe6",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "TID-03",
+    "TID-05"
+   ],
+   "expression": "act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)",
+   "fact_id": "EVC-03",
+   "identity": "si:608194439249061a",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evolution-control",
+   "canon": "verdict(v) = compare(post, frozen_expectation)",
+   "canon_free": "verdict(qfv0) = compare(qfv1, qfv2)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "verdict(v) = compare(post, frozen_expectation)|4779a0459396e810|si:705cd330e7f36246|si:8400dace37310b41",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-09",
+    "AUD-08"
+   ],
+   "expression": "verdict(v) = compare(post, frozen_expectation)",
+   "fact_id": "EVC-04",
+   "identity": "si:c10e7351bd145e68",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evolution-control",
+   "canon": "(baseline(m) = fingerprint(law_source(m))) ∧ ((fingerprint(law_source(m)) ≠ frozen_fingerprint(m)) → human_signed(m))",
+   "canon_free": "(baseline(qfv0) = fingerprint(law_source(qfv0))) ∧ ((fingerprint(law_source(qfv0)) ≠ frozen_fingerprint(qfv0)) → human_signed(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(baseline(m) = fingerprint(law_source(m))) ∧ ((fingerprint(law_source(m)) ≠ frozen_fingerprint(m)) → human_signed(m))|5252bdfd5ae48665|si:52247b7062c94f26|si:c359656ba7ab9e5e",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "GRA-13",
+    "TID-02"
+   ],
+   "expression": "baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))",
+   "fact_id": "EVC-05",
+   "identity": "si:41321b53fb51bf4e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evolution-control",
+   "canon": "timer_fire(t) → (emit_event(t) ∧ (¬start_run(t)))",
+   "canon_free": "timer_fire(qfv0) → (emit_event(qfv0) ∧ (¬start_run(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "timer_fire(t) → (emit_event(t) ∧ (¬start_run(t)))|ad1d49c647105c56|si:2a6069b339b1a7bb|si:2edbb6dc9b88b3fa",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [
+    "TID-05",
+    "TID-06"
+   ],
+   "expression": "timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)",
+   "fact_id": "EVC-06",
+   "identity": "si:807ed607b143ed6f",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "intent",
    "canon": "count(intent.hist.project(h, task)) ≤ intent.N_max",
    "canon_free": "count(intent.hist.project(qfv0, qfv1)) ≤ qfv2",
@@ -5952,7 +6060,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 185,
+  "formulas": 191,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },
