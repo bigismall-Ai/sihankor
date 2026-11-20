@@ -1,0 +1,197 @@
+# 见证夹具：LSE-08（恰好一次消费）
+# 判据：core/mathematical-model/lease.toml LSE-08——幂等键三件定重放；账上已有确定性
+#   程序记的完成记录→重放不重执行；同键换请求哈希→冲突红；无完成记录且租约已确定性
+#   到期→重派合法（到期即授知，无第三态）。
+# 执法面＝py/queue_consume.py（消费面：作用域闭集＋幂等键＋消费账）。
+
+[[case]]
+id = "C-LSE-08-a"
+fact = "LSE-08"
+expected = true
+note = "幂等键三件对上、账上已有完成记录→重放原结果：合式。"
+[case.assign]
+op = "op1"
+[[case.fn]]
+name = "consume"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["op1"]
+value = ["internal-consume", "k1", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["op1"]
+value = "internal-consume"
+[[case.fn]]
+name = "key"
+args = ["op1"]
+value = "k1"
+[[case.fn]]
+name = "hash"
+args = ["op1"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "conflict"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["op1"]
+value = false
+
+[[case]]
+id = "C-LSE-08-b"
+fact = "LSE-08"
+expected = false
+note = "负例：幂等键的请求哈希与实际请求不符——键三件对不上。"
+[case.assign]
+op = "op1"
+[[case.fn]]
+name = "consume"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["op1"]
+value = ["internal-consume", "k1", "h-other"]
+[[case.fn]]
+name = "scope"
+args = ["op1"]
+value = "internal-consume"
+[[case.fn]]
+name = "key"
+args = ["op1"]
+value = "k1"
+[[case.fn]]
+name = "hash"
+args = ["op1"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "conflict"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["op1"]
+value = false
+
+[[case]]
+id = "C-LSE-08-c"
+fact = "LSE-08"
+expected = false
+note = "负例：账上无完成记录且租约未到期——既不能重放也不能重派（无第三态：无记录即不成立）。"
+[case.assign]
+op = "op1"
+[[case.fn]]
+name = "consume"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["op1"]
+value = ["internal-consume", "k1", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["op1"]
+value = "internal-consume"
+[[case.fn]]
+name = "key"
+args = ["op1"]
+value = "k1"
+[[case.fn]]
+name = "hash"
+args = ["op1"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "replay"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "conflict"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["op1"]
+value = false
+
+[[case]]
+id = "C-LSE-08-d"
+fact = "LSE-08"
+expected = true
+note = "无完成记录但租约已确定性到期→重派合法（到期即授知，无第三态）。"
+[case.assign]
+op = "op1"
+[[case.fn]]
+name = "consume"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["op1"]
+value = ["internal-consume", "k1", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["op1"]
+value = "internal-consume"
+[[case.fn]]
+name = "key"
+args = ["op1"]
+value = "k1"
+[[case.fn]]
+name = "hash"
+args = ["op1"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "replay"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "conflict"
+args = ["op1"]
+value = false
+[[case.fn]]
+name = "expired"
+args = ["op1"]
+value = true
+[[case.fn]]
+name = "dispatch"
+args = ["op1"]
+value = true

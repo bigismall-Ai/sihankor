@@ -4880,6 +4880,43 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "lease",
+   "canon": "queue(k) ⟺ ((∀ q0 . queued(k, q0) → (pos(k, q0) = seq(q0))) ∧ (∀ q1 . cancel(q1) → (seq(q1) > seq(target(q1)))))",
+   "canon_free": "queue(qfv0) ⟺ ((∀ q0 . queued(qfv0, q0) → (pos(qfv0, q0) = seq(q0))) ∧ (∀ q1 . cancel(q1) → (seq(q1) > seq(target(q1)))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "queue(k) ⟺ ((∀ q0 . queued(k, q0) → (pos(k, q0) = seq(q0))) ∧ (∀ q1 . cancel(q1) → (seq(q1) > seq(target(q1)))))|7718a555916453cb|si:8b49aa53093360d9|si:d7ae20a0fac065d9",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "LSE-01",
+    "LSE-06"
+   ],
+   "expression": "queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))",
+   "fact_id": "LSE-07",
+   "identity": "si:c4e96556c37c0b18",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "consume(op) ⟺ ((idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (((¬settled(op)) ∧ expired(op)) ∧ dispatch(op))))",
+   "canon_free": "consume(qfv0) ⟺ ((idem(qfv0) = (scope(qfv0), key(qfv0), hash(qfv0))) ∧ ((settled(qfv0) ∧ (replay(qfv0) ∨ conflict(qfv0))) ∨ (((¬settled(qfv0)) ∧ expired(qfv0)) ∧ dispatch(qfv0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "consume(op) ⟺ ((idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (((¬settled(op)) ∧ expired(op)) ∧ dispatch(op))))|5252bdfd5ae48665|si:b60ed0e7a015d0a4|si:d7ae20a0fac065d9",
+   "ctx": [
+    "AX-HASH",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "LSE-06",
+    "AUD-07"
+   ],
+   "expression": "consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))",
+   "fact_id": "LSE-08",
+   "identity": "si:1c615b105588663b",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "memory",
    "canon": "V(m, t) = decay(V0(m), age(m, t), tau)",
    "canon_free": "V(qfv0, qfv1) = decay(V0(qfv0), age(qfv0, qfv1), qfv2)",
@@ -6060,7 +6097,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 191,
+  "formulas": 193,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

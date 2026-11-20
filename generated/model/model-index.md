@@ -1,4 +1,4 @@
-<!-- source: ledger@f0afbb5ab0df4d5d -->
+<!-- source: ledger@5f4bed29c7e593b0 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -121,6 +121,8 @@
 - LSE-04｜到期三态｜alpha_normalized｜`(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
 - LSE-05｜归还完整｜alpha_normalized｜`state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
 - LSE-06｜押金上限｜alpha_normalized｜`count(active_leases) ≤ N`｜人话：同时在手的租约，不能超过押金上限。｜公理：AX-CANON-SUBSET｜回指：←M-188
+- LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
+- LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
 - MEM-01｜校准衰减｜alpha_normalized｜`V(m,t) = decay(V0(m), age(m,t), tau)`｜人话：校准类记忆随龄指数遗忘，τ 是漂移的时间常数。｜公理：AX-ALPHA｜回指：←M-189
 - MEM-02｜容量淘汰｜alpha_normalized｜`count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)`｜人话：容量上限只管校准类，超限先淘汰价值最低者。｜公理：AX-CANON-SUBSET｜回指：←M-190
 - MEM-03｜相似去重｜alpha_normalized｜`J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)`｜人话：相似度过阈就合并，留价值高的当正本，落败的并档作证词。｜公理：AX-PAIRING｜回指：←M-191

@@ -24,6 +24,7 @@ name = "真机运行时"
 cli = "runtime-tests"
 pin = [
   "runtime/tests/test_lease.py",
+  "runtime/tests/test_queue_consume.py",
   "runtime/tests/test_ctx_batch66_blobinfra.py",
   "runtime/tests/test_ctx_batch82_handbook.py",
   "runtime/tests/test_memory_law.py",
@@ -52,6 +53,7 @@ pin = [
 runs = [
   "runtime/sihruntime/",
   "py/lease.py",
+  "py/queue_consume.py",
   "py/taskbook.py",
   "py/context_assembler.py",
   "py/runtime_tests.py",

@@ -89,3 +89,38 @@ path = "core/law/lease.ndjson"
 fields = ["lease_id", "event", "ts", "branch", "base_commit", "worktree",
           "holder", "sealed_at", "run_id", "note", "prev", "hash"]
 genesis = "0000000000000000"
+
+# ==========================================================================
+# 六、排队面（LSE-07 序律）——队列容量上限、排队位寿命、队列账
+# ==========================================================================
+# 蓝本：晶圆厂 Load Port——Lot 先来先服务、设备产能上限、同一 Lot 不双开。
+# 序位 seq 逐键单调（先来先服务的序号面）；取消事件定序在它所针对的准入之后
+#   （追认永不越过它要取消的准入）——cancel 行的 seq 必须大于其 target 准入的 seq。
+# 容量与寿命皆「未校准 v1」：Load Port 槽数蓝本的保守缺省，待实况数据校准。
+
+[queue]
+capacity_per_key = 8
+slot_ttl_hours = 2
+events = ["enqueued", "admitted", "cancelled", "released"]
+ledger_path = "core/law/queue.ndjson"
+ledger_fields = ["key", "event", "seq", "target", "ts", "note", "prev", "hash"]
+genesis = "0000000000000000"
+note = "未校准 v1：Load Port 槽数蓝本——每键队列容量与排队位寿命皆保守缺省，待数据校准。"
+
+# ==========================================================================
+# 七、消费面（LSE-08 恰好一次消费律）——作用域闭集、幂等键三件、消费账
+# ==========================================================================
+# 幂等键三件＝作用域×键×请求哈希；作用域闭集起步只开内部消费（对内消息消费）。
+# 对外外发（未来外发面立项时）同用此律，换作用域而已——闭集空位不预授权，
+#   外发 scope 候外发批再开。
+# 状态只有确定性程序写的值（无 LLM 写路）：completed＝已执行并记下结果；
+#   dispatched＝租约已确定性到期后的合法重派；conflict＝同键换请求哈希（红）。
+
+[consume]
+scope_closed_set = ["internal-consume"]
+statuses = ["completed", "dispatched", "conflict"]
+ledger_path = "core/law/consume.ndjson"
+ledger_fields = ["scope", "key", "req_hash", "status", "result", "source_event",
+                 "ts", "note", "prev", "hash"]
+genesis = "0000000000000000"
+note = "作用域闭集起步只开内部消费（对内消息）；对外外发 scope 候外发批再开——闭集空位不预授权。"

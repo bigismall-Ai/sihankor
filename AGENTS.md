@@ -13,7 +13,7 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／experiments／generated／models／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
 - core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、lease-policy.toml、lesion-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：13 本模型书＋_material/
-- py/：53 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- py/：54 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
 
@@ -27,12 +27,12 @@
 
 ## 今日现数（机械抽取，勿抄进别处）
 
-- 公式身份：191 条（generated/model/identities.tsv）
-- 材料断言：198 条（core/mathematical-model/_material/claims.toml）
+- 公式身份：193 条（generated/model/identities.tsv）
+- 材料断言：200 条（core/mathematical-model/_material/claims.toml）
 - 裁定：74 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：27 道（py/gates.py GATES 现数）
-- CLI：48 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：49 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -67,7 +67,7 @@
 26. 真机运行时 ← runtime-tests（py/runtime_tests.py）
 27. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（48 件仓内＋3 行指针）：
+命令（49 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -110,6 +110,7 @@
 - taskbook 任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链，判据住 core/law/taskbook-policy.toml。
 - lease 租约工具（lease）——工地（worktree）的签还执法面：现势／续约／扫场三态。
 - feedback 反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。
+- queue-consume 排队与恰好一次消费（queue-consume）——序律与消费律的执法面：排队入队／队首转准入／取消定序／幂等消费。
 - model-coverage（门） 模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。
 - runtime-tests（门） 真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。
 - gate-wiring（门） 接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。

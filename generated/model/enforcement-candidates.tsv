@@ -113,12 +113,14 @@ INT-23	intent.toml	15	0	py/chat_entry.py:178
 INT-24	intent.toml	6	0	py/chat_entry.py:297
 INT-25	intent.toml	9	0	py/chat_entry.py:297
 INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
-LSE-01	lease.toml	12	0	py/lease.py:13
+LSE-01	lease.toml	13	0	py/lease.py:13
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
 LSE-03	lease.toml	7	0	py/lease.py:678
 LSE-04	lease.toml	7	0	py/lease.py:23
 LSE-05	lease.toml	6	0	py/lease.py:22
-LSE-06	lease.toml	11	0	py/lease.py:342
+LSE-06	lease.toml	12	0	py/lease.py:342
+LSE-07	lease.toml	9	0	py/queue_consume.py:10
+LSE-08	lease.toml	9	0	py/queue_consume.py:10
 MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	8	0	py/witness/MEM-03.toml:1

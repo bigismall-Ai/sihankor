@@ -557,3 +557,27 @@ aliases = []
 definition = "一件事发生了的记号；定时器到点投的就是它。"
 status = "proposed"
 anchor = "软件工程：事件（event）；本仓事件型闭集住潮汐册。"
+
+[[term]]
+id = "queue"
+cn = "排队"
+aliases = []
+definition = "同键待准入的序列：先来先服务，队首在位空且容量许可时转准入。"
+status = "proposed"
+anchor = "排队论与晶圆厂 Load Port 蓝本：待处理载具按到达序服务。"
+
+[[term]]
+id = "consume"
+cn = "消费"
+aliases = []
+definition = "取走一笔待办的那一下；幂等键定重放，同键换请求哈希即冲突。"
+status = "proposed"
+anchor = "消息系统术语：consume（消费）；幂等键 idempotency key。"
+
+[[term]]
+id = "idem-key"
+cn = "幂等键"
+aliases = []
+definition = "作用域×键×请求哈希三件；凭它认出「这笔已经做过」，重做即重放原结果。"
+status = "proposed"
+anchor = "分布式系统术语：idempotency key（幂等键）。"
