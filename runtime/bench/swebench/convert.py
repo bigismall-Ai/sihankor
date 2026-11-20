@@ -16,6 +16,14 @@
 是判卷与对账的凭据。装载器只把「题面＋判据参数」编译给引擎（`bench/runner.py`
 的 `engine_material`），`[material]` 不进引擎材料——金标不泄漏给被考方。
 
+**官方跑测命令入卷（批⑰）**：官方每个实例的 `eval_script` 里自带**精确的官方跑测
+命令**（各家不同：django＝`./tests/runtests.py …`、sympy＝`bin/test …`、其余多家
+＝`pytest -rA <文件>`）。本件把「`>>>>> Start Test Output` 与 `>>>>> End Test Output`
+之间」那段命令**原文抽出来**，落进 `[material].judge_test_cmd`——判卷器与工人跑测
+（`bench/judge.py`／`bench/runner.py`）都按它走，不再一律裸 pytest（对 django 类
+仓库裸 pytest 先天起不来，对 sympy 是跑错道）。**抽不到就不带这个键**（如实，
+不猜）。
+
 用法（在 runtime/ 下）：
     python3 -m bench.swebench.convert --parquet ../bench/swebench_verified.parquet
     python3 -m bench.swebench.convert --dry-run
@@ -98,6 +106,68 @@ def truncate_nodes(nodes: list[str], limit: int = PASS_TO_PASS_LIMIT) -> tuple[l
     return ordered[:limit], len(ordered)
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 官方跑测命令抽取（批⑰）——eval_script → judge_test_cmd
+# ══════════════════════════════════════════════════════════════════════
+#
+# 官方 `eval_script` 的形状（上游数据集自带，零题目知识）：
+#
+#     …环境激活／checkout 若干行…
+#     >>>>> Start Test Output
+#     pytest -rA astropy/cosmology/tests/test_thing.py
+#     >>>>> End Test Output
+#
+# 两个标记**之间**那段就是官方测试命令原文（各家不同）：
+#   * django  ：`./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql`
+#   * sympy   ：`bin/test -C --verbose sympy/geometry/tests/test_point.py`
+#   * 其余多家：`pytest -rA <文件>`
+#
+# 抽取口径（**逐字**）：
+#   * 标记缺失／区间为空 → 抽不到（返回空串；卷面**不带**这个键——如实，不猜）；
+#   * 区间里的每一行**原样**取出（只去行首尾空白）；多行时用 ` && ` 串成一条
+#     命令（每行的字一个不改，只加连接符——命令本身一字不改）。
+
+#: 官方 eval_script 里「测试输出开始」标记。
+TEST_OUTPUT_START = ">>>>> Start Test Output"
+
+#: 官方 eval_script 里「测试输出结束」标记。
+TEST_OUTPUT_END = ">>>>> End Test Output"
+
+#: pytest `-rA` 摘要行的状态词——**测试输出**长这样；拿来当命令跑＝跑错道。
+_OUTPUT_STATUS_WORDS = ("PASSED", "FAILED", "ERROR", "SKIPPED", "XFAIL", "XPASS")
+
+
+def extract_judge_test_cmd(eval_script: str) -> str:
+    """eval_script → **官方跑测命令**（抽不到＝空串）。
+
+    口径（照官方 eval_script 的标记语）：
+      ① 取 `>>>>> Start Test Output` 与 `>>>>> End Test Output` **之间**的正文；
+      ② 逐行原样取出（去行首尾空白），空行丢掉；
+      ③ 多行用 ` && ` 串成一条命令（单行原样返回）。
+
+    标记不全／区间为空 → 空串（调用方据此**不带** `judge_test_cmd` 键）。
+    **防呆**：区间里若是 pytest 摘要行（`PASSED …`／`FAILED …` 这类**测试输出**
+    而不是命令）→ 当**抽不到**处理（空串）——把输出当命令跑＝跑错道。
+    """
+    text = str(eval_script or "")
+    if not text.strip():
+        return ""
+    start = text.find(TEST_OUTPUT_START)
+    if start < 0:
+        return ""
+    start += len(TEST_OUTPUT_START)
+    end = text.find(TEST_OUTPUT_END, start)
+    if end < 0:
+        return ""
+    lines = [ln.strip() for ln in text[start:end].splitlines()]
+    lines = [ln for ln in lines if ln]
+    if not lines:
+        return ""
+    if lines[0].split(None, 1)[0] in _OUTPUT_STATUS_WORDS:
+        return ""            # 区间里是**测试输出**，不是命令（如实：抽不到）
+    return " && ".join(lines)
+
+
 def question_id(instance_id: str) -> str:
     return f"{ID_PREFIX}/{instance_id.strip().lower()}"
 
@@ -161,6 +231,17 @@ def build_record(row: dict, *, include_hints: bool = False) -> dict:
             f"environment_setup_commit="
             f"{str(row.get('environment_setup_commit') or '').strip()}")
 
+    material = {"gold_patch": str(row.get("patch") or ""),
+                "test_patch": str(row.get("test_patch") or ""),
+                "hints_text": hints,
+                "gold_path": f"gold/swebench-verified/{iid}.patch",
+                "test_patch_path":
+                    f"materials/swebench-verified/{iid}.test.patch"}
+    # 批⑰：官方跑测命令入卷（**抽不到就不带这个键**——如实，不猜）。
+    judge_test_cmd = extract_judge_test_cmd(str(row.get("eval_script") or ""))
+    if judge_test_cmd:
+        material["judge_test_cmd"] = judge_test_cmd
+
     return {
         "id": question_id(iid),
         "source": {"origin": f"{ORIGIN_PREFIX}:{iid}",
@@ -182,12 +263,7 @@ def build_record(row: dict, *, include_hints: bool = False) -> dict:
                 "base_commit": base_commit,
                 "version": version},
         "task_text": text,
-        "material": {"gold_patch": str(row.get("patch") or ""),
-                     "test_patch": str(row.get("test_patch") or ""),
-                     "hints_text": hints,
-                     "gold_path": f"gold/swebench-verified/{iid}.patch",
-                     "test_patch_path":
-                         f"materials/swebench-verified/{iid}.test.patch"},
+        "material": material,
     }
 
 

@@ -452,6 +452,275 @@ def _docker_run_node(container: str, node: str, *, timeout: int) -> dict:
             "failure_excerpt": _failure_excerpt(output) if status != "passed" else ""}
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 官方跑测命令判卷（批⑰）——卷面带 judge_test_cmd 时按官方命令判
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-11-20 真机烟考逐局验实）：判卷一律裸 pytest →
+#   * django 类仓库：`ImproperlyConfigured` **先天起不来**（django 三题结构性不可解）；
+#   * sympy：官方命令是 `bin/test -C --verbose …`（**不走 pytest**）——裸 pytest
+#     跑错道（内判 error、官方 resolved——模型补丁其实是对的）。
+#
+# 治法（**数据驱动，零题目知识**）：官方每个实例的 `eval_script` 自带精确跑测命令，
+# 转换器把它抽出来落进卷面 `[material].judge_test_cmd`（见 `bench/swebench/convert.py`）。
+# 判卷时：**整模块跑一次**官方命令 → 从输出**逐节点判**（两种输出格式各一个解析器）。
+#
+# 卷面没这个键 → 照现路逐节点 pytest（**逐字节不变**）。
+
+#: 官方 eval_script 的环境激活序（批⑰；照官方 eval_script 原文的先后）。
+DOCKER_CONDA_ACTIVATE = "source /opt/miniconda3/bin/activate && conda activate testbed"
+
+#: 卷面里「官方跑测命令」的键名（material／judge／env 三处都认，material 优先）。
+JUDGE_TEST_CMD_KEY = "judge_test_cmd"
+
+#: 官方输出里 pytest `-rA` 摘要行的状态词 → 本件口径。
+_PYTEST_STATUS_MAP = {
+    "PASSED": "passed",
+    "FAILED": "failed",
+    "ERROR": "error",
+    "SKIPPED": "skipped",
+    "XFAIL": "skipped",
+    "XPASS": "passed",
+}
+
+#: 官方输出里 unittest verbose 行的状态词 → 本件口径（`test_x (...) ... ok`）。
+_UNITTEST_STATUS_MAP = {
+    "ok": "passed",
+    "FAIL": "failed",
+    "ERROR": "error",
+    "skipped": "skipped",
+    "expected failure": "skipped",
+    "unexpected success": "passed",
+}
+
+#: unittest verbose 行：`名字 (模块.类.方法) ... 结果`。
+_UNITTEST_LINE_RE = re.compile(
+    r"^(?P<name>[^\s(]+)\s+\((?P<module>[^)]+)\)\s+\.\.\.\s+"
+    r"(?P<status>ok|FAIL|ERROR|skipped.*|expected failure|unexpected success)\s*$")
+
+
+def official_test_cmd(question) -> str:
+    """卷面给的**官方跑测命令**（没有则空串＝走现路逐节点 pytest）。
+
+    查找顺序（固定、可查）：`[material].judge_test_cmd` → `[question.judge].judge_test_cmd`
+    → `[question.env].judge_test_cmd` → `[question.env].test_cmd`。
+    """
+    for getter in (_question_material, _judge_field, _question_env):
+        try:
+            section = getter(question)
+        except JudgeError:
+            section = {}
+        value = str((section or {}).get(JUDGE_TEST_CMD_KEY) or "").strip()
+        if value:
+            return value
+    return str(_question_env(question).get("test_cmd") or "").strip()
+
+
+def _container_official_cmd(cmd: str, repo_dir: str = DOCKER_REPO_DIR) -> str:
+    """容器内跑官方命令的**整条命令**（激活序 → cd → 命令原文）。
+
+    照官方 eval_script 的环境激活序：`source … && conda activate testbed`
+    → `cd /testbed` → 命令原文（**一字不改**）。
+    """
+    return f"{DOCKER_CONDA_ACTIVATE} && cd {shlex.quote(repo_dir)} && {cmd}"
+
+
+def _norm_module(text: str) -> str:
+    """模块/文件路径归一（`/`→`.`、去 `.py`、去尾点）——跨两种输出写法比对。"""
+    out = str(text or "").strip().replace("/", ".")
+    if out.endswith(".py"):
+        out = out[:-3]
+    return out.strip(".")
+
+
+def _mod_compatible(a: str, b: str) -> bool:
+    """两个模块/文件写法**兼容**（相等，或一方是另一方在点边界上的前缀）。"""
+    na, nb = _norm_module(a), _norm_module(b)
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+    return nb.startswith(na + ".") or na.startswith(nb + ".")
+
+
+def _split_node(node: str) -> tuple[str, str]:
+    """节点名 → （模块/文件部分, 用例名部分）。
+
+    三种写法都认：
+      * pytest 形 `path/to/test_x.py::test_a` → （`path/to/test_x.py`, `test_a`）
+      * unittest 括号形 `test_a (pkg.mod.TestA.test_a)` → （`pkg.mod.TestA`, `test_a`）
+      * 点号形 `pkg.mod.TestA.test_a` → （`pkg.mod.TestA`, `test_a`）
+    """
+    text = str(node or "").strip()
+    if "::" in text:
+        head, _, tail = text.partition("::")
+        return head, tail
+    if "(" in text and text.endswith(")"):
+        name, _, module = text.partition("(")
+        return module.rstrip(")").strip(), name.strip()
+    if "." in text:
+        module, _, name = text.rpartition(".")
+        return module, name
+    return "", text
+
+
+def parse_test_results(output: str) -> list[dict]:
+    """官方命令的输出 → **逐节点结果表**（两种格式各一个解析器）。
+
+    ① pytest `-rA` 形：`PASSED path/to/test_x.py::test_a`（状态词在前；
+       状态词在后 `path::node PASSED` 也认）；
+    ② unittest verbose 形：`test_a (pkg.mod.TestA.test_a) ... ok`。
+
+    返回的每条：`{kind, name, module, nodeid, status, line}`。
+    """
+    results: list[dict] = []
+    for raw_line in str(output or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        # ② unittest verbose 形（**先判它**：`test_x (...) ... ERROR` 的尾巴
+        #    也是 pytest 状态词——先判 unittest 才不会被 pytest 分支抢走）
+        m = _UNITTEST_LINE_RE.match(line)
+        if m:
+            raw_status = m.group("status")
+            status = _UNITTEST_STATUS_MAP.get(raw_status, "")
+            if not status:
+                status = _UNITTEST_STATUS_MAP.get(raw_status.split()[0].lower(), "")
+            if status:
+                results.append({"kind": "unittest", "name": m.group("name"),
+                                "module": m.group("module"), "nodeid": "",
+                                "status": status, "line": line})
+                continue
+        # ① pytest -rA 形：状态词在前
+        head = line.split(None, 1)
+        if len(head) == 2 and head[0] in _PYTEST_STATUS_MAP:
+            nodeid = head[1].strip()
+            module, _, name = nodeid.rpartition("::")
+            results.append({"kind": "pytest", "name": name or nodeid,
+                            "module": module, "nodeid": nodeid,
+                            "status": _PYTEST_STATUS_MAP[head[0]], "line": line})
+            continue
+        # ①′ pytest 形（状态词在后）
+        tail = line.rsplit(None, 1)
+        if len(tail) == 2 and tail[1] in _PYTEST_STATUS_MAP:
+            nodeid = tail[0].strip()
+            module, _, name = nodeid.rpartition("::")
+            results.append({"kind": "pytest", "name": name or nodeid,
+                            "module": module, "nodeid": nodeid,
+                            "status": _PYTEST_STATUS_MAP[tail[1]], "line": line})
+            continue
+    return results
+
+
+def match_node(node: str, results: list[dict]) -> dict | None:
+    """在结果表里找这个节点的结果行（找不到＝None——**不猜**）。
+
+    匹配口径：
+      * pytest 形结果：nodeid **逐字相同**才算（pytest 的 nodeid 本身无歧义，
+        不做「同名即算」的宽松匹配——同名不同文件不是同一个节点）；
+      * unittest 形结果：用例名相同 ＋ 模块写法**兼容**（相等或点边界前缀）。
+    """
+    raw = str(node or "").strip()
+    node_mod, node_name = _split_node(raw)
+    best: dict | None = None
+    best_score = 0
+    for res in results:
+        if res.get("kind") == "pytest":
+            if raw and raw == res.get("nodeid"):
+                score = 100
+            elif (node_name and res.get("name") == node_name
+                  and _norm_module(node_mod) == _norm_module(res.get("module"))):
+                score = 90
+            else:
+                score = 0
+        else:
+            if not node_name or res.get("name") != node_name:
+                score = 0
+            elif not node_mod or not res.get("module"):
+                score = 40
+            elif _norm_module(node_mod) == _norm_module(res.get("module")):
+                score = 80
+            elif _mod_compatible(node_mod, res.get("module")):
+                score = 70
+            else:
+                score = 0
+        if score > best_score:
+            best, best_score = res, score
+    return best if best_score > 0 else None
+
+
+def _official_node_row(node: str, results: list[dict]) -> dict:
+    """一个节点在官方命令输出里的判定（**找不到＝not_found**，不猜）。"""
+    hit = match_node(node, results)
+    if hit is None:
+        return {"node": node, "returncode": 1, "status": "not_found",
+                "timed_out": False,
+                "summary": ["官方命令输出里没有这个节点的结果行"],
+                "output": "", "failure_excerpt": ""}
+    status = str(hit.get("status") or "error")
+    line = str(hit.get("line") or "")
+    return {"node": node, "returncode": 0 if status == "passed" else 1,
+            "status": status, "timed_out": False, "summary": [line],
+            "output": line,
+            "failure_excerpt": "" if status == "passed" else line}
+
+
+def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
+                                  p2p_nodes: list[str], *, timeout: int) -> dict:
+    """按**卷面官方命令**判卷（整模块跑一次 → 逐节点判）。
+
+    返回的形状与逐节点路径**同款**（nodes／pass_to_pass／p2p_failed／passed／
+    failed／errored／total／verdict／reason），上层无感知。
+
+    口径：
+      * F2P：节点在输出里找不到 → `not_found` → **判 fail**（不猜）；
+      * P2P：输出里**有**且没过 → fail 且点名；输出里**没有** → 记 `not_found`
+        但**不算败**（官方命令通常只覆盖 F2P 那个模块，回归节点没被跑到＝
+        没跑，不等于坏——单列在 `p2p_not_found` 里如实记账）。
+    """
+    full = _container_official_cmd(cmd)
+    res = _docker(["exec", container, "bash", "-lc", full], timeout=timeout)
+    output = res["output"] or ""
+    results = parse_test_results(output)
+
+    rows = [_official_node_row(node, results) for node in nodes]
+    p2p_rows = [_official_node_row(node, results) for node in p2p_nodes]
+    p2p_failed = [r["node"] for r in p2p_rows
+                   if r["status"] not in ("passed", "not_found")]
+    p2p_not_found = [r["node"] for r in p2p_rows if r["status"] == "not_found"]
+
+    f2p_failed = [r for r in rows if r["status"] != "passed"]
+    out = {
+        "verdict": "fail", "form": "remote-docker", "container": container,
+        "judge_mode": "official-cmd", "official_cmd": cmd,
+        "official_cmd_full": full, "command_returncode": int(res["returncode"]),
+        "command_timed_out": bool(res.get("timed_out")),
+        "nodes": rows, "pass_to_pass": p2p_rows,
+        "p2p_failed": p2p_failed, "p2p_not_found": p2p_not_found,
+        "passed": sum(1 for r in rows if r["status"] == "passed"),
+        "failed": sum(1 for r in rows if r["status"] == "failed"),
+        "errored": sum(1 for r in rows if r["status"] == "error"),
+        "not_found": sum(1 for r in rows if r["status"] == "not_found"),
+        "total": len(rows), "output": output, "reason": "",
+    }
+    if f2p_failed:
+        out["verdict"] = "fail"
+        out["reason"] = "验收节点没过：" + "；".join(
+            f"{r['node']}={r['status']}" for r in f2p_failed)[:500]
+    elif p2p_failed:
+        out["verdict"] = "fail"
+        out["reason"] = "回归节点没过：" + "；".join(p2p_failed)[:500]
+    else:
+        out["verdict"] = "pass"
+        out["reason"] = "验收节点全过"
+    if out.get("command_timed_out"):
+        out["verdict"] = "fail"
+        out["reason"] = f"官方命令超时：{out['reason']}"[:500]
+    if p2p_not_found and out["verdict"] == "pass":
+        out["reason"] += f"（回归面未覆盖：{len(p2p_not_found)} 个回归节点不在官方命令输出里）"
+    return out
+
+
 def _env_node_timeout(env: dict) -> int:
     """节点级超时（秒）：卷面 env.judge_node_timeout_s 覆盖，缺省 300s。
 
@@ -474,6 +743,10 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     流程（顺序＝官方 harness）：
       起容器 → 打工人补丁 → 打测试补丁 → 逐节点跑 F2P → F2P 全过才抽验 P2P
       → 拆容器。判：F2P 全过且 P2P 抽验无败＝pass（一败即 fail）。
+
+    **批⑰：卷面带 `judge_test_cmd` 时**——判卷执行改成**官方命令**（整模块跑一次
+    ＋ 从输出逐节点判；见 `_judge_docker_by_official_cmd`）；卷面**没带**该键 →
+    照现路逐节点 pytest（**逐字节不变**）。
     """
     spec = _judge_field(question)
     gate = str(spec.get("gate") or "")
@@ -497,6 +770,8 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     container = docker_container_name(_question_id(question), session_id)
     # 整体墙钟从**进判卷**起算（起容器／打补丁也算判卷的一部分）。
     deadline = time.monotonic() + wall
+    # 批⑰：卷面给的官方跑测命令（有＝走官方命令判；没有＝逐节点 pytest 现路）。
+    official_cmd = official_test_cmd(question)
 
     out: dict = {
         "verdict": "fail", "gate": gate, "form": "remote-docker", "image": image,
@@ -546,6 +821,23 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
             if not test_applied["applied"]:
                 # 测试补丁打不上＝环境/卷面坏了——判不了（不冒充 pass 也不冒充 fail）。
                 raise JudgeError(f"测试补丁打不上（环境问题）：{test_applied['error']}")
+
+            if official_cmd:
+                # 批⑰：卷面带官方跑测命令 → **整模块跑一次**官方命令，再逐节点判
+                # （激活序 ＋ cd /testbed ＋ 命令原文；输出逐节点解析）。
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    out["verdict"] = "fail"
+                    out["reason"] = "整体墙钟耗尽（未跑官方命令）"
+                    out["judge_mode"] = "official-cmd"
+                    out["official_cmd"] = official_cmd
+                    return out
+                cmd_out = _judge_docker_by_official_cmd(
+                    container, official_cmd, nodes, p2p_nodes,
+                    timeout=int(max(1, left)))
+                out.update({k: v for k, v in cmd_out.items()
+                            if k not in ("form", "container")})
+                return out
 
             rows: list[dict] = []
             for node in nodes:

@@ -862,9 +862,6 @@ def ensure_session_workspace(question, target: Path) -> dict:
     # `sih-session-<题号>-<会话 id>`（批⑨口径的会话名，见 `session_container_name`）。
     provisional = session_container_name(question.id, "opening")
     _docker_cli(["rm", "--force", provisional], timeout=120)   # 上一局崩了留下的先拆
-    # 批⑯补（2026-11-19 睁眼复考实证）：create 必须带 keep-alive 命令——
-    # 不带则 docker start 跑镜像默认入口即退出，容器「已死」，后续 exec 全部
-    # 「container is not running」（seaborn-3187 会话 s5e0ac08da0 实证）。
     created = _docker_cli(["create", "--name", provisional, image,
                            "sleep", "infinity"],
                           timeout=WORKSPACE_CREATE_TIMEOUT)
@@ -958,6 +955,30 @@ CONTAINER_TEST_TIMEOUT = 600
 
 #: 官方 sweb.eval 镜像里的 conda python（批⑨口径；路径不在就退回 PATH 上的 python）。
 CONTAINER_PYTHON = "/opt/miniconda3/envs/testbed/bin/python"
+
+#: 官方 eval_script 的环境激活序（批⑰；容器内跑官方命令时的同款激活序）。
+CONTAINER_CONDA_ACTIVATE = "source /opt/miniconda3/bin/activate && conda activate testbed"
+
+
+def is_pytest_command(command: str) -> bool:
+    """这条命令**是不是 pytest 形**（批⑰：决定工人选择器能不能走 `-k`）。
+
+    口径（看**跑的是什么程序**，不看命令里有没有 "pytest" 字样）：
+      * 首 token 的文件名是 `pytest` → pytest 形；
+      * `python -m pytest` / `python3 -m pytest` → pytest 形；
+      * 其余（django 的 `./tests/runtests.py`、sympy 的 `bin/test`）→ **不是**
+        pytest 形（这两家硬加 `-k` 会被当成用例名——跑错道）。
+    """
+    tokens = str(command or "").split()
+    if not tokens:
+        return False
+    head = tokens[0]
+    if os.path.basename(head) == "pytest":
+        return True
+    if (re.match(r"^python[0-9.]*$", head) and len(tokens) > 2
+            and tokens[1] == "-m" and tokens[2] == "pytest"):
+        return True
+    return False
 
 
 def _slug(text: str) -> str:
@@ -1053,10 +1074,8 @@ def ensure_session_container(question, target: Path, session_id: str = "",
             return {"ok": False, "container": "", "error": "卷面 env.image 空（起不了活容器）",
                     "steps": steps}
         _docker_cli(["rm", "--force", name], timeout=120)     # 同名先拆（可重入）
-        # 批⑯补（同批⑫卫生/批⑮活容器口径）：会话活容器同样要 keep-alive——
-        # 不带 sleep infinity 则 start 跑完默认入口即退出，exec 全部 not running
-        # （seaborn-3187 会话 s5e0ac08da0 实证）。
-        created = _docker_cli(["create", "--name", name, image, "sleep", "infinity"],
+        created = _docker_cli(["create", "--name", name, image,
+                               "sleep", "infinity"],
                               timeout=WORKSPACE_CREATE_TIMEOUT)
         steps.append({"step": "docker_create", "returncode": created["returncode"],
                       "image": image, "container": name})
@@ -1182,7 +1201,7 @@ def teardown_session_container(ref: str) -> dict:
 
 
 def container_test_command(question, selector: str = "") -> str:
-    """容器内跑测命令（**优先卷面给**；卷面没给走缺省式）。
+    """容器内跑测命令（**优先卷面给的官方命令**；卷面没给走缺省式）。
 
     缺省式出处（工单批⑮ §二）：`python -m pytest <worker 选择器> -x -q`；
     worker 没给选择器时跑**卷面 fail_to_pass 节点清单**。
@@ -1190,21 +1209,32 @@ def container_test_command(question, selector: str = "") -> str:
     （/opt/miniconda3/envs/testbed/bin/python）在就用它，不在就退回 PATH 上的
     python——不猜版本、不装东西、不激活 conda。
 
-    卷面给的键：`[question.judge].judge_test_cmd`（swebench-verified 卷将来补上
-    即生效），其次 `[question.env].judge_test_cmd`／`test_cmd`。
-    **选哪条**：仓内字段闭集是「必带参数」闭集（多余键不拒载），但 swebench-verified
-    卷由 bench/swebench/convert.py 生成、本批不改生成器 ⇒ 现役卷面**没有**该键 ⇒
-    走**缺省式**（代码仍优先读卷面给的键，将来补上即自动生效）。
+    **批⑰：卷面带官方跑测命令（`judge_test_cmd`）时**——工人 run_tests 的缺省
+    跑测＝**同款官方命令**（容器内同款激活序：`source … && conda activate testbed`
+    → `cd /testbed` → 命令原文）。查找顺序（固定、可查）：
+      `[question.judge].judge_test_cmd` → `[question.env].judge_test_cmd`
+      → `[question.env].test_cmd` → `[material].judge_test_cmd`（转换器落卷处）。
+    **工人给了选择器**时：官方命令是 **pytest 形** → 在命令上追加 `-k <选择器>`；
+    **非 pytest 形**（django 的 runtests／sympy 的 bin/test）→ **忽略选择器**，
+    照跑整条官方命令（这两家不是 pytest，硬塞 `-k` 会被当成用例名→跑错道）。
+
+    卷面**没带**该键 → 缺省式（**逐字节不变**）。
     """
     judge = _qfield(question, "judge")
     env = _qfield(question, "env")
+    material = _qfield(question, "material")
     given = str(judge.get("judge_test_cmd") or env.get("judge_test_cmd")
-                or env.get("test_cmd") or "").strip()
+                or env.get("test_cmd") or material.get("judge_test_cmd")
+                or "").strip()
     nodes = str(selector or "").strip()
+    if given:
+        command = given
+        if nodes and is_pytest_command(command):
+            # pytest 形：工人选择器走 `-k`（官方命令原样保留，只追加选择器）。
+            command = f"{command} -k {shlex.quote(nodes)}"
+        return (f"{CONTAINER_CONDA_ACTIVATE} && cd {DOCKER_REPO_DIR} && {command}")
     if not nodes:
         nodes = " ".join(str(n) for n in (judge.get("fail_to_pass") or []))
-    if given:
-        return given
     quoted = " ".join(shlex.quote(part) for part in nodes.split())
     return (f'P={CONTAINER_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
             f'cd {DOCKER_REPO_DIR} && "$P" -m pytest {quoted} -x -q')
