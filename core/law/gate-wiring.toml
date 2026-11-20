@@ -46,6 +46,7 @@ pin = [
   "runtime/tests/test_ctx_batch26_signflag.py",
   "runtime/tests/test_gate_wiring_laws.py",
   "runtime/tests/test_gate_wiring.py",
+  "runtime/tests/test_health.py",
 ]
 runs = [
   "runtime/sihruntime/",
