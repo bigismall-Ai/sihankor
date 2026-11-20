@@ -1511,6 +1511,13 @@ anchor = "fact"
 fact_id = "AGT-04"
 
 [[unit]]
+name = "runtime/sihruntime/named_deletion.py:assert_reconcile"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "MEM-07"
+
+[[unit]]
 name = "runtime/sihruntime/devices.py:expand"
 kind = "engine"
 coverage = "modeled"
