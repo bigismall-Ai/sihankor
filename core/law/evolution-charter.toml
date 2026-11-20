@@ -1,0 +1,185 @@
+# 《进化总章程》（evolution-charter）——进化引擎的宪法件：治理分级＋五闸＋idle＋定时器原语。
+#
+# 本件是法源侧的宪法件：它不产建议、不派单、不执行——它只声明「谁可以自动动手、
+# 什么动手必须先经人批、动手之后怎么被否决、翻案权在谁手上、降级线在哪」。
+# 执法面：py/evolution.py（装载即验——缺段／越闭集／缺锚一律拒载，fail-closed）。
+# 考题面：runtime/tests/test_evolution_charter.py（六型：章程装载／预期钉账／考题桩／
+#         事后否决域准入／翻案与降级线／五闸锚对表）。
+#
+# 头注（哲学）——
+#   「Always-on 不是始终在线，是有状态且主动——睡眠是常态，醒是事件驱动的例外。」
+#   读法：idle（无病灶＝零建议零派单）是合法态而非红；引擎的常态是睡，不是醒着刷屏。
+#         「自动推进」不等于「自动开工」——自动的是「盯病灶」，开工还得过闸。
+#   出处注：Always-on agents 一文（Anthropic，睡眠是常态/醒是事件驱动的例外一脉）
+#          ＋本仓进化引擎辩论裁决（VERDICT v2：兜底二级制＋容量阀＋涉法只建议）。
+#          本仓辩论档与蓝本综述档于本批不在检出内（见报告「偏差如实」条）——
+#          章程只引其结论，不引其路径。
+#
+# 授权链：RUL evolution-charter-law（待签）→ 本件 → py/evolution.py（执法面）
+#   ＋ runtime/tests/test_evolution_charter.py（考题面）。
+# 边界：本件不改数学册、不碰 bench 面、不立自己的门；章程的数学化候后续立法
+#   （先码后法，model-coverage 挂黄牌 provisional）。
+
+[schema]
+id = "evolution-charter"
+# ruling：evolution-charter-law（待签——裁定未签发前不挂机器可读引用，
+#   免得裁定门把「待签」记成「引用不存在」；章程的修改通道见 [signpost]）。
+version = "1"
+superseded = []
+note = "宪法件：治理分级（事前审批域四口／事后否决域自旋起步）＋三铁律＋降级线＋五闸声明＋idle 合法态＋定时器原语声明。"
+
+# ==========================================================================
+# 一、治理分级段（domains）——谁可以自动动手
+# ==========================================================================
+# 两域二分（闭集，不许第三域、不许自造口）：
+#   事前审批域（pre-approval）＝动作先经人批、人点了才动。高风险、不可逆。
+#   事后否决域（post-hoc-veto）＝动作先动、事后留痕待否决。准入判据＝动作可逆。
+# 自旋域闭集起步三值（起步＝保守起步，随裁定增；增须走裁定通道）：
+#   memory-maintenance ＝记忆维护类自旋（整理/压缩/去重——可重建）
+#   dreaming-consolidation ＝dreaming 整理（夜间巩固——可重算）
+#   index-rebuild ＝索引重建（可重建）
+# 事前审批域四口（高风险不可逆，闭集）：
+#   legislative-issuance ＝立法签发（法源件签发/裁定签发）
+#   final-adjudication  ＝终裁（不可翻的最终判定）
+#   budget-allocation    ＝预算（钱的去向）
+#   appeal               ＝翻案（对已生效结论的翻案动作本身）
+# 准入口径：post_hoc_域的每个子域须声明「可逆性判据」——动作可逆才准自动动手；
+#   不可逆动作（闭集外或自域声明不可逆）一律拒入自旋域（退回事前审批域）。
+
+[domains]
+mode_closed_set = ["pre-approval", "post-hoc-veto"]
+port_closed_set = ["legislative-issuance", "final-adjudication",
+                   "budget-allocation", "appeal"]
+pre_approval_ports = ["legislative-issuance", "final-adjudication",
+                       "budget-allocation", "appeal"]
+post_hoc_starting_set = ["memory-maintenance", "dreaming-consolidation", "index-rebuild"]
+admission_criterion = "reversible"
+admission_note = "事后否决域准入判据＝动作可逆：可逆动作准自动动手（事后留痕待否决）；不可逆动作一律拒入自旋域、退回事前审批域逐口人批。闭集外动作＝拒入，不许猜、不许默认放行。"
+
+# 事后否决域子域声明（可逆性判据逐子域现写；不在本表内的子域＝未准入）
+[[domains.post_hoc]]
+id = "memory-maintenance"
+reversible = true
+reversal = "记忆可由源会话与校准集重放重建——回滚＝重放，不伤外部状态"
+anchor = "core/law/chat-memory.toml"
+
+[[domains.post_hoc]]
+id = "dreaming-consolidation"
+reversible = true
+reversal = "dreaming 整理产物可由源对话重算——回滚＝重算，不改主账"
+anchor = "core/law/chat-memory.toml"
+
+[[domains.post_hoc]]
+id = "index-rebuild"
+reversible = true
+reversal = "索引可由源件重建——回滚＝重建，源件不动"
+anchor = "core/law/lesion-policy.toml"
+
+# 三铁律（自旋域的三条硬约束——缺一即该子域不准自旋）
+[domains.iron_laws]
+closed_set = ["reversible-admission", "full-ledger", "right-of-appeal"]
+note = "三铁律：① 可逆性准入（动作不可逆＝不自旋）；② 全程落账（每一步进 append-only 账，可回放）；③ 翻案权（人随时可翻，翻案走 append-only 账，不改历史）。"
+
+# 降级线（被翻案率超阈→该子域降回事前审批域）
+[domains.downgrade]
+metric = "overturn-rate"
+threshold = 0.20
+window = "rolling-30d"
+on_exceed = "downgrade-to-pre-approval"
+note = "降级线住册：子域被翻案率（翻案数／该子域动作数，滚动 30 天窗）超阈（默认 0.20）→该子域降回事前审批域（自旋资格暂停），直到人签复升。阈值为未校准 v1 保守值——校准数据待积累。"
+
+# ==========================================================================
+# 二、五闸段（gates）——自动动手前必过的五道闸
+# ==========================================================================
+# 五闸闭集（各闸引既有政策件锚；锚文件/锚段不在场＝章程拒载——缺锚即红）。
+#   ① 病灶闸：有病灶才动手（无病灶＝idle 合法态）
+#   ② 预注册闸：动手前把预期写死并钉账（改口即红）
+#   ③ 防过拟合闸：修法须能被变异/靶件证伪（自证不算数）
+#   ④ 容量闸：窗口内超限＝不派单（容量满）
+#   ⑤ 同源闸：考题与施工分席（考题桩预生成，施工不得增删改桩）
+
+[gates]
+closed_set = ["lesion", "pre-registration", "overfit", "capacity", "same-origin"]
+note = "五闸声明：每闸引既有政策件锚（anchor_file＋anchor_section）；锚不在场＝章程拒载。闸序＝声明序。"
+
+[[gates.entry]]
+id = "lesion"
+anchor_file = "core/law/lesion-policy.toml"
+anchor_section = "aggregate"
+effect = "无病灶＝零建议零派单（idle 合法态，不判红）"
+
+[[gates.entry]]
+id = "pre-registration"
+anchor_file = "core/law/evolution-policy.toml"
+anchor_section = "same_origin"
+effect = "预注册预期段随单交付并钉入建议单账；施工改口即红"
+
+[[gates.entry]]
+id = "overfit"
+anchor_file = "core/law/mutation-policy.toml"
+anchor_section = "registry"
+effect = "修法须能被变异靶件证伪——自证不算数，防过拟合"
+
+[[gates.entry]]
+id = "capacity"
+anchor_file = "core/law/evolution-policy.toml"
+anchor_section = "capacity"
+effect = "容量阀：窗口内超限＝建议照产、dispatch 拒并报「容量满」"
+
+[[gates.entry]]
+id = "same-origin"
+anchor_file = "core/law/evolution-policy.toml"
+anchor_section = "same_origin"
+effect = "考题桩预生成随单交付；施工不得增删改桩（考题与施工分席）"
+
+# ==========================================================================
+# 三、idle 段——睡眠是常态
+# ==========================================================================
+[idle]
+action = "zero-suggestion-zero-dispatch"
+is_legal = true
+anchor_file = "core/law/evolution-policy.toml"
+anchor_section = "guardrails"
+note = "无病灶＝零建议零派单，是合法态不是红。idle 是引擎的常态（哲学头注的执法面落点）。"
+
+# ==========================================================================
+# 四、定时器段（timer）——原语声明，实装候批
+# ==========================================================================
+# 本段只声明原语形状，不实装（实装须另走裁定＋签核）：
+#   两分：follow-up（单次、挂在当前会话上下文的续作）＋schedule（周期、落持久存储）。
+#   持久存储：定时器状态落 append-only 持久件，重启不丢。
+#   投事件不直接启 run：定时器到点只往事件队列投一个事件；由触发器/闸决定要不要起 run。
+#   （永远运行的 agent 是坏架构——定时器是唤醒源，不是执行者。）
+
+[timer]
+kinds = ["follow-up", "schedule"]
+durable = true
+delivery = "emit-event"
+note = "定时器原语声明：follow-up（单次续作）与 schedule（周期）二分；状态持久存储；到点只投事件、不直接启 run（启 run 仍过闸）。实装候批——本批只立声明，不写执行器。"
+
+# ==========================================================================
+# 五、同源闸段（same_origin）——两件的机械判据
+# ==========================================================================
+# ① 预期钉账：建议单 spec 骨架必含「预注册预期」段；派单时该段内容 sha256 钉入建议单账；
+#    施工完成对照 spec 现值——改口即红（预注册作废，报告点名）。
+#    只钉节内容 hash，不验内容质量（质量归事前审批域四口的人批）。
+# ② 考题桩预生成：触发器产修笔建议单时同步产考题桩文件（病灶最小复现的测试骨架，
+#    标红态）随单交付；施工方不得增删桩（桩必在且既有内容 hash 不变）。
+#    新增独立考题文件允许——只禁「动既有桩」。
+
+[same_origin]
+expect_section_heading = "## 预注册预期"
+expect_pin_field = "expect_sha256"
+stub_dir = "generated/evolution/stubs"
+stub_pin_field = "stub_sha256"
+stub_rule = "must-exist-unchanged"
+stub_may_add = true
+note = "同源闸两件：预期钉账（预注册预期段 hash 钉入建议单账，改口即红）＋考题桩预生成（桩随单交付，施工不得增删改桩；新增独立考题文件允许）。"
+
+# ==========================================================================
+# 六、路标段（signpost）——本件自身的变更通道
+# ==========================================================================
+[signpost]
+self_is_law_side = true
+amendment_channel = "ruling"
+note = "章程是法源侧件：修改走裁定通道（随裁定＋人签），不走改码。生成物面（重渲）与本件无关——本件不得手改出内容差异，差异由治理面承接。"

@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -1767,7 +1767,6 @@ since = "2026-11-19"
 status = "已签发"
 
 # ===== 数模升级清单（机器维护段）· 止 =====
-
 [[unit]]
 name = "runtime-tests"
 kind = "tool"
@@ -1865,3 +1864,52 @@ kind = "policy"
 coverage = "provisional"
 since = "2026-11-20"
 reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈suggestion〉（建议动作一句话表＋建议单骨架模板）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-policy/same_origin"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈evolution-policy〉判据段〈same_origin〉（预注册预期段钉账＋考题桩预生成的机械参数）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-charter/domains"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：宪法件〈evolution-charter〉判据段〈domains〉（治理分级：事前审批域四口＋事后否决域自旋起步＋三铁律＋降级线）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-charter/gates"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：宪法件〈evolution-charter〉判据段〈gates〉（五闸声明：病灶/预注册/防过拟合/容量/同源）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-charter/idle"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：宪法件〈evolution-charter〉判据段〈idle〉（idle 合法态：零建议零派单不判红）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-charter/timer"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：宪法件〈evolution-charter〉判据段〈timer〉（定时器原语：follow-up/schedule 二分＋持久存储＋投事件不启 run）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-charter/same_origin"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：宪法件〈evolution-charter〉判据段〈same_origin〉（同源闸两件：预期钉账＋考题桩分席）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "evolution-charter/signpost"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：宪法件〈evolution-charter〉判据段〈signpost〉（章程自身走裁定通道的修改纪律）在执法登记册无在册数学模型锚"
