@@ -17,6 +17,16 @@ CTX-17 所见即所哈希（`ctx@2`：账上的 `payload_hash` 就是模型当�
     字段一致，整对调包／跨会话调包即红；
   三 见证必在：有 `payload_hash` 就必须有配对的 `model.requested.ctx_hash` 且对得上，
     缺席即红（不许「缺失即跳过」）。
+
+批 18（task 小节超单元预算转指针卡，2026-11-20 真基准烟考）：
+  任务正文超注册表单元预算（task 行＝4000 token）时**不再拒装**——改走既有指针
+  机制（CTX-16）：全文落会话物件库、卡上带 `ref`／`preview`（预览逐字截自 ref
+  原文），卡的 kind 照旧是 `task`，工人按既有 expand 通道取回行段。拒装出口收窄到
+  「全文落不了物件库」的真异常（fail-closed 保留）。预算内的任务逐字节照旧。
+  实测出处：SWE-bench Verified 的 django 题面普遍极长（django-10097 的 task 文
+  12630 token），超预算即被装配器拒装（指针指空），整轮 0 产出；django 占
+  Verified 231/500——这颗雷不拆，全量近半数题开局闷杀。本批是**形制通用**行为，
+  零题目知识（长题面只是出处，不是规则）。
 """
 from __future__ import annotations
 
@@ -762,6 +772,59 @@ def memory_section(memory_root, query: str, *, limit: int = 5,
     }
 
 
+#: 任务小节的 kind。单元预算／预览上限／expand 工具一律现读注册表
+#: （`core/law/context-kinds.toml` 的 task 行），不在本件写死——判据不进口。
+TASK_KIND = "task"
+
+
+def task_section(task: str, store=None, reg: dict | None = None) -> dict:
+    """任务小节（kind=task）：超单元预算就转指针卡（CTX-16），不再拒装。
+
+    病根（2026-11-20 真基准烟考，django-10097 会话 s6008ab059f）：任务正文超单元
+    预算时，装配单上这一节既没有 `ref` 又超限 → 装配器按 CTX-16 判「超单元预算
+    却无 ref（指针指空）」即拒装 → 整轮 0 产出。django 题面普遍极长（该题 task 文
+    12630 token，单元预算 4000），而 django 占 SWE-bench Verified 231/500。
+
+    拆法**不新造轮子**，走既有指针机制（CTX-16）——与 tool-result／locator／
+    intent-tree 的指针卡同一套形：
+      一 全文落会话物件库（规范 JSON 字符串件），卡上带 `ref`；
+      二 `preview` 逐字截自 ref 原文（物件库里那份规范 JSON 文本）前
+        POINTER_PREVIEW 字——CTX-16：预览必须是原文子串，调用方不许自造；
+      三 卡的 kind 照旧是 `task`（不洗成别的：CTX-09 精神——不许换装偷信任）；
+        expand 工具照注册表（task 行＝expand），工人按既有 expand 通道取回行段；
+      四 **拒装出口收窄**：超预算本身不再拒装；只有「全文落不了物件库」的真异常
+        才拒装（fail-closed 保留）——不许退回「超预算硬内联」（那正是闷杀那条路）。
+
+    预算内的任务：逐字节照旧（同一张内联小节，一个字都不改）。
+    """
+    text = str(task or "")
+    sec = {"id": TASK_KIND, "kind": TASK_KIND,
+           "tokens": section_tokens(text, "user"),
+           "source": "user", "content": text, "version": sha16(text)}
+    reg = reg if reg is not None else registry()
+    row = reg["kinds"][TASK_KIND]
+    unit = int(row["unit_budget_tokens"])
+    if sec["tokens"] <= unit:
+        return sec                       # 预算内：逐字节照旧（不碰 mode／ref／preview）
+    # 超单元：转指针卡（CTX-16）。全文落不了物件库＝真异常 → 拒装（fail-closed）。
+    if store is None:
+        raise ContextError("任务正文超单元预算却无会话物件库（落不了全文即拒装；"
+                           "CTX-16：超限必须转指针，指针指空即拒装）")
+    try:
+        digest = store.put(text)
+    except Exception as exc:  # noqa: BLE001 — 落不了全文即拒装（不许静默退回内联）
+        raise ContextError(f"任务正文落不了会话物件库：{exc}（CTX-16：落不了全文即拒装）") \
+            from exc
+    original = canonical_json(text)      # ref 原文＝物件库里那份规范 JSON 文本
+    limit = min(POINTER_PREVIEW, max(1, int(row["pointer_preview_tokens"])) * 4)
+    sec["mode"] = "pointer"
+    sec["ref"] = f"artifact:{digest}.json"
+    sec["preview"] = original[:limit].strip()
+    # 指针卡计量按 ref 原文折算；真算值不得低于该下界（CTX-10）。
+    sec["tokens"] = max(sec["tokens"], max(1, int(math.ceil(len(original) / 4))))
+    return sec
+
+
 def build_sections(agent: dict, task: str, history: list[dict],
                    store=None, locator: dict | None = None,
                    test_evidence: dict | None = None,
@@ -777,9 +840,8 @@ def build_sections(agent: dict, task: str, history: list[dict],
                      "content": charter, "version": sha16(charter)})
     # 批 16：先身份、再规矩、再任务。约束紧跟 charter，任务排最后。
     sections.extend(constraint_sections(constraints))
-    sections.append({"id": "task", "kind": "task",
-                     "tokens": section_tokens(task, "user"),
-                     "source": "user", "content": task, "version": sha16(task)})
+    # 批 18：任务正文超单元预算即转指针卡（CTX-16）——不再因「超预算」拒装。
+    sections.append(task_section(task, store=store))
     # B4：任务树紧跟任务（它是对任务的拆解，先给方向再给细节）；无树不出节。
     intent_sec = intent_tree_section(intent, store, budget=budget)
     if intent_sec is not None:
@@ -1055,6 +1117,35 @@ def _seal_plan(store, plan: dict) -> tuple[str, str]:
     return ref, payload_hash_of(text)
 
 
+def _sections_of(cards: list[dict], plan: dict) -> list[dict]:
+    """装配结果的小节 → 上账面（每节一行的读数）。
+
+    批 8B（CTX-20）：凭据随卡进账（derived 无 derivation 即拒装，账上必须留得住
+    这条凭据，复核才不是「相信产物自报」）。
+
+    批 18：任务正文转成指针卡时，「转指针的事实＋字节数」也写进这一行——转指针
+    不许静默（照批 5 的历史指针记账先例：pointer／size_tokens／size_bytes）。
+    **只**在 task 真转了指针时多这一段：其余小节与旧会话的产物字节不因本批漂移。
+    """
+    task_bytes = 0
+    for sec in plan.get("section") or []:
+        if str(sec.get("id")) == TASK_KIND:
+            task_bytes = len(str(sec.get("content") or "").encode("utf-8"))
+            break
+    out: list[dict] = []
+    for c in cards:
+        entry = {"id": c["id"], "kind": c["kind"], "mode": c["mode"],
+                 "tokens": c["tokens"], "version": c.get("version", ""),
+                 "trust": c.get("trust", ""),
+                 "derivation": c.get("derivation", "")}
+        if c["id"] == TASK_KIND and c["mode"] == "pointer":
+            entry["pointer"] = {"ref": c.get("ref", ""),
+                                "size_tokens": c.get("size_tokens", 0),
+                                "size_bytes": task_bytes}
+        out.append(entry)
+    return out
+
+
 def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
     """装配结果 → 上账的上下文物件（`ctx_ref` 指向本件的规范形）。"""
     cards = res["sections"]
@@ -1074,12 +1165,7 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
         "token_source": "estimate",
         # 库根来源标记：会话物件库在库根外（逃生口显式放行）；装配器若自报则透传
         "foreign_root": bool(res.get("foreign_root", foreign)),
-        "sections": [{"id": c["id"], "kind": c["kind"], "mode": c["mode"],
-                      "tokens": c["tokens"], "version": c.get("version", ""),
-                      "trust": c.get("trust", ""),
-                      # 批 8B（CTX-20）：凭据随卡进账（derived 无 derivation 即拒装，
-                      # 账上必须留得住这条凭据，复核才不是「相信产物自报」）。
-                      "derivation": c.get("derivation", "")} for c in cards],
+        "sections": _sections_of(cards, plan),
         "dropped": res["dropped"],
         # 批 15：份额覆盖表随产物进账（复盘看得出这一轮用了哪张表；缺省为空表）。
         "share_overrides": dict(res.get("share_overrides") or {}),
@@ -1274,6 +1360,20 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     if test_meta:
         # 批 12：证据引用随请求留档（正文在同一条 history 结果里，不重复占预算）。
         request["test_evidence"] = test_meta
+    if task_card is not None and task_card.get("mode") == "pointer":
+        # 批 18：任务正文超单元预算转成了指针卡——把「转指针的事实＋字节数」照实
+        # 落账（照批 5 的历史指针记账先例：pointer／size_tokens／size_bytes／
+        # total_lines／expand_tool）。不静默：模型据此知道全文多长、按哪条通道取回，
+        # 复核也从请求里看得出「这一轮的 task 没进正文」。
+        body = str(task or "")
+        request["task_pointer"] = {
+            "pointer": task_card.get("ref", ""),
+            "size_tokens": task_card.get("size_tokens", 0),
+            "size_bytes": len(body.encode("utf-8")),
+            "total_lines": len(body.splitlines()),
+            "preview": task_card.get("preview", ""),
+            "expand_tool": task_card.get("expand_tool") or "expand",
+        }
     clean_notices = [str(n) for n in (notices or []) if str(n).strip()]
     if clean_notices:
         request["notices"] = clean_notices
