@@ -1,0 +1,113 @@
+# 病灶台账政策件（lesion-policy）——「什么算病灶」的机械判据面：源闭集五值／条目字段闭集／状态机／聚合纪律／接线。
+# 判据住本件，py/lesion.py 只求值——代码零私设规则（闭集、字段、状态、转移、账路、传感器口径全部现读）。
+# 授权链：RUL lesion-law（待签）→ 本件 → py/lesion.py（病灶台账执法面）
+#   ＋ runtime/tests/test_lesion.py（考题面：沙箱仓，不碰仓内主检出）。
+# 来历：2026-11-20 用户裁定「派多轮 mcode cli 优化推进」＋进化引擎辩论裁决（无账盲区是方案最大窟窿——
+#   病灶台账必须先立法、不得排后）。本轮只落地「人报一手记录口＋机器四路现算聚合」；
+#   传感器自动写入归轮 3 触发器（本批只留适配位声明不实现）。
+# 边界：病灶判据的数学化候后续立法（先码后法，机关挂黄牌 provisional 见 core/law/model-coverage.toml）。
+
+[schema]
+id = "lesion-policy"
+ruling = "lesion-law"
+fingerprint_prefix = "le:"          # 指纹机器派生前缀（代码不写字面量版本）
+superseded = []                      # 修订链（首版零条）
+# 源闭集五值：前四＝机器传感器四路（现算现读，不拷进账）；第五＝人报一手记录口。
+sources = ["model-coverage-yellow", "registry-broken", "autopsy-finding", "mutation-red", "human-report"]
+source_kinds = { model-coverage-yellow = "machine", registry-broken = "machine", autopsy-finding = "machine", mutation-red = "machine", human-report = "human" }
+note = "五路来历：model-coverage-yellow＝模型覆盖册的 provisional 黄牌（挂黄牌＝先码后法，候补数学模型）；registry-broken＝执法登记册的 broken 断链行（已认债、每批可见）；autopsy-finding＝验尸台账（core/law/feedback-queue.ndjson 的候裁发现——码对法的事后解剖）；mutation-red＝变异自证的红档（靶件不在场或靶行块漂移——检查没见过失败就不算数）；human-report＝人报一手口（辩论裁决点名的盲区补丁：没人报就没有病灶）。闭集之外一律拒载。"
+
+# ==========================================================================
+# 一、条目字段闭集与状态机（代码只求值这两张表——零私设）
+# ==========================================================================
+# 字段闭集六键：id／source／evidence_ref／found_at／state／note。
+#   id＝病灶号；source＝源闭集五值之一；evidence_ref＝可查出处（路径:节号 或 册内定位）；
+#   found_at＝发现时刻（源件自带则抄源件，无则空串——不编时刻）；state＝状态闭集之一；note＝人话一句。
+# 状态机：open→dispatched→cleared；open→withdrawn；cleared／withdrawn 是终态（不回退）。
+#   翻案（终态病灶重开）走反哺通道 FB，不走台账改行——台账是只追加账，不许改历史行。
+
+[entry]
+fields = ["id", "source", "evidence_ref", "found_at", "state", "note"]
+states = ["open", "dispatched", "cleared", "withdrawn"]
+initial_state = "open"
+transitions = { open = ["dispatched", "withdrawn"], dispatched = ["cleared"], cleared = [], withdrawn = [] }
+terminal_states = ["cleared", "withdrawn"]
+note = "状态闭集四值＋合法转移闭集；越转移拒（cleared→open 必红）。终态不回退——翻案走 FB 通道留痕，不走台账改行。"
+
+# ==========================================================================
+# 二、聚合纪律——台账是索引不是拷贝（防双源漂移）
+# ==========================================================================
+# 机器四路：现读源件现算，不复制进账（源件改了，聚合跟着变；账里没有它们的拷贝）。
+# 人报路：台账的一手行（append-only，账里唯一的行型）。
+# 机器路条目本轮只读：状态恒为 open（现算未处置）；不许人报口代写传感器路。
+
+[aggregate]
+human_source = "human-report"
+machine_sources = ["model-coverage-yellow", "registry-broken", "autopsy-finding", "mutation-red"]
+sensor_modes = ["toml-status", "ndjson", "mutation-target"]
+discipline = "index-not-copy"
+note = "机器四路以引用聚合（现读 model-coverage.toml／enforcement-registry.toml／feedback-queue.ndjson／mutations/ 现算），人报行是台账一手行；两类不互拷——防双源漂移（源件是唯一真源）。"
+
+[aggregate.sensors.model-coverage-yellow]
+mode = "toml-status"
+file = "core/law/model-coverage.toml"
+table = "unit"
+id_field = "name"
+status_field = "coverage"
+status_value = "provisional"
+note_field = "reason"
+evidence_prefix = "core/law/model-coverage.toml#unit/"
+
+[aggregate.sensors.registry-broken]
+mode = "toml-status"
+file = "core/law/enforcement-registry.toml"
+table = "entry"
+id_field = "fact_id"
+status_field = "status"
+status_value = "broken"
+note_field = "note"
+evidence_prefix = "core/law/enforcement-registry.toml#entry/"
+
+[aggregate.sensors.autopsy-finding]
+mode = "ndjson"
+file = "core/law/feedback-queue.ndjson"
+id_field = "fb_id"
+note_field = "finding"
+ts_field = "ts"
+evidence_prefix = "core/law/feedback-queue.ndjson#"
+
+[aggregate.sensors.mutation-red]
+mode = "mutation-target"
+dir = "core/law/mutations"
+ext = ".mutations"
+id_field = "mutation"
+note_field = "mutation"
+evidence_prefix = "core/law/mutations/"
+
+# ==========================================================================
+# 三、接线（本轮：人报口＋读聚合；传感器自动写入归轮 3）
+# ==========================================================================
+# report ＝人报一手记录口（证据引用必填；只接 human_source）；
+# mark    ＝状态转移（闭集校验＋合法转移校验；只改台账人报行，机器路只读）；
+# list    ＝聚合现势（机器四路现算＋人报账合并，可按态过滤）。
+# 传感器自动写入（sensor_auto_write）本轮不实现：真接线归轮 3 触发器（触发器件未立前不落自动写）。
+
+[wiring]
+report_event = "reported"
+mark_event = "marked"
+sensor_auto_write = false
+sensor_auto_write_round = 3
+note = "本轮只接「人报口＋读聚合」；传感器自动写入归轮 3 触发器（本批留适配位声明不实现——不许半实现自动写）。"
+
+# ==========================================================================
+# 四、病灶账（append-only＋哈希链；字段闭集现读）
+# ==========================================================================
+# 账里只有人报行与状态事件行；机器路不入账（现算）。
+# 一行一事件：reported（人报一手）／marked（状态转移）；prev/hash 链住上一行——
+#   篡改中间行必被链验抓住（照 lease 账同款口径）。
+
+[ledger]
+path = "core/law/lesions.ndjson"
+fields = ["id", "event", "source", "evidence_ref", "found_at", "state", "prev_state", "note", "ts", "prev", "hash"]
+events = ["reported", "marked"]
+genesis = "0000000000000000"

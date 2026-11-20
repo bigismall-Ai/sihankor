@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -1753,3 +1753,38 @@ kind = "policy"
 coverage = "provisional"
 since = "2026-11-19"
 reason = "先码后法候补数学模型：政策件〈gate-wiring〉判据段〈red〉（留红码闭集）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "lesion"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候病灶判据上数学册：病灶台账机关（源闭集五路＋状态机＋聚合索引纪律）在执法登记册无在册法条锚——「什么算病灶」的数学化候后续立法（诚实态：挂黄牌，提醒补数学模型）"
+
+[[unit]]
+name = "lesion-policy/entry"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈lesion-policy〉判据段〈entry〉（条目字段闭集六键＋状态机与合法转移闭集）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "lesion-policy/aggregate"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈lesion-policy〉判据段〈aggregate〉（聚合纪律：索引不是拷贝＋机器四路传感器口径）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "lesion-policy/wiring"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈lesion-policy〉判据段〈wiring〉（本轮只接人报口＋读聚合；传感器自动写入归轮 3）在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "lesion-policy/ledger"
+kind = "policy"
+coverage = "provisional"
+since = "2026-11-20"
+reason = "先码后法候补数学模型：政策件〈lesion-policy〉判据段〈ledger〉（病灶账字段闭集＋事件闭集＋账路）在执法登记册无在册数学模型锚"
