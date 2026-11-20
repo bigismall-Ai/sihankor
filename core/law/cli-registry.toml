@@ -339,6 +339,13 @@ in_gates = false
 note = "震荡机制批（RUL feedback-law，待签）：码→法反哺通道——register 三针校验（法条锚 fact_id＋册名＋逐字引文／器械 path:节号／审阅档 path，缺针整项拒载并点名哪根针）／list 现势（泊界内·待签·已兑现·已闭账四桶）／verify 账验（两本只追加账的哈希链＋事件序，跳步即红）／park 泊界挂起／promote·discard 只产待签裁定件＋落候选事件（人签面：agent 永不代裁、永不改数学册）／execute 批次兑现（须挂已签发裁定＋改册批号）／recheck 对表闭账（复扫法条锚与执法面，红转绿）／verify-anchors 锚核验通道（登记册 covers 面 × 忠实性锚 covers 行的切片核验）；FB 清单与事件账两本只追加账住 core/law/feedback-queue.ndjson／core/law/feedback.ndjson；判据住 core/law/feedback-policy.toml（闭集·上限·迁移表全现读）；非独立门（考题面在 runtime/tests/test_feedback.py）"
 
 [[cli]]
+name = "queue-consume"
+path = "py/queue_consume.py"
+usage = "排队与恰好一次消费（queue-consume）——序律与消费律的执法面：排队入队／队首转准入／取消定序／幂等消费。"
+in_gates = false
+note = "排队与恰好一次消费批（law/queue-consume）：法条住 core/mathematical-model/lease.toml（LSE-07 序律、LSE-08 恰好一次消费律）；判据住 core/law/lease-policy.toml（[queue] 队列容量／排队位寿命／队列账 ＋ [consume] 作用域闭集／状态闭集／消费账）；执法面＝py/queue_consume.py（准入位与队列位分开占位——位空且容量许可→准入、位占满且带排队位→入队先来先服务、位占满且不带排队位→照旧拒签；取消定序在目标准入之后；消费凭幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法）；非独立门（考题面在 runtime/tests/test_queue_consume.py）"
+
+[[cli]]
 name = "model-coverage"
 path = "py/model_coverage.py"
 usage = "模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。"

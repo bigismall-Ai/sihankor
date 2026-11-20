@@ -4427,3 +4427,157 @@ role = "undefined"
 type = ""
 term = ""
 note = "零动作：不过阈就什么都不做（idle 合法态）。"
+
+[[symbol]]
+name = "queue"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "排队面判据（键在排队序列中）；左侧出现位：LSE-07。"
+
+[[symbol]]
+name = "queued"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：该项是否在键 k 的队列里；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "pos"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用：项在键 k 队列中的位次；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "seq"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用：事件的序位（逐键单调）；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "cancel"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：该项是否取消事件；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "target"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用：取消事件所针对的准入项；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "consume"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "消费面判据（操作可被消费）；左侧出现位：LSE-08。"
+
+[[symbol]]
+name = "idem"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用：幂等键三件（作用域×键×请求哈希）；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "scope"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用：消费作用域；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "key"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用：消费键；原始符号（定义候裁）；与 witness 求值器内部 key() 函数无关。"
+
+[[symbol]]
+name = "settled"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：账上已有确定性程序记的完成记录；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "replay"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：重放原结果（不重执行）；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "conflict"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：同键换请求哈希即冲突；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "dispatch"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：到期后的合法重派；原始符号（定义候裁）。"

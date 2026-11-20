@@ -66,3 +66,27 @@ expression = "count(active_leases) ≤ N"
 gloss = "同时在手的租约，不能超过押金上限。"
 derived_from = ["AGT-06"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-07 序律：同键排队先来先服务，取消不越准入 ───────────────────────────
+# 时间维度补全 LSE-01（互斥）与 LSE-06（押金）：准入位与队列位分开占位，
+# 队列位先来先服务；取消事件定序在它所针对的准入之后（追认不越它要取消的准入）。
+# 序关系用序号比较承载（仓内文法无序算符：⪯ 不在 Python／Rust 双面词法闭集内）。
+[[formula]]
+fact_id = "LSE-07"
+semantic_label = "排队序律"
+expression = "queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))"
+gloss = "同键排队先来先服务，取消不越它要取消的准入。"
+derived_from = ["LSE-01", "LSE-06"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-08 恰好一次消费律：幂等键定重放，定性到期即授知 ─────────────────────
+# 消费位＝押金占位；幂等键三件＝作用域×键×请求哈希。账上已有确定性程序记的完成记录
+# →重放原结果不重执行；同键换哈希→冲突红；无完成记录且租约已确定性到期→重派合法
+# （到期即授知终局，无第三态）。对内消息消费与对外外发同用此律，换作用域而已。
+[[formula]]
+fact_id = "LSE-08"
+semantic_label = "恰好一次消费"
+expression = "consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))"
+gloss = "幂等键定重放，同键换哈希即冲突，到期即授知。"
+derived_from = ["LSE-06", "AUD-07"]
+axiom_context = ["AX-HASH", "AX-APPEND"]

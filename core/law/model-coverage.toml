@@ -218,6 +218,13 @@ anchor = "fact"
 fact_id = "LSE-01"
 
 [[unit]]
+name = "queue-consume"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-07"
+
+[[unit]]
 name = "model-coverage"
 kind = "tool"
 coverage = "provisional"
@@ -574,6 +581,20 @@ kind = "policy"
 coverage = "provisional"
 since = "2026-11-19"
 reason = "先码后法候补数学模型：政策件〈intent-pipeline-law〉判据段〈policy〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "lease-policy/queue"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-07"
+
+[[unit]]
+name = "lease-policy/consume"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-08"
 
 [[unit]]
 name = "lease-policy/events"
@@ -1243,6 +1264,34 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ONT-10"
+
+[[unit]]
+name = "py/queue_consume.py:admit"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-07"
+
+[[unit]]
+name = "py/queue_consume.py:serve_next"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-07"
+
+[[unit]]
+name = "py/queue_consume.py:cancel"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-07"
+
+[[unit]]
+name = "py/queue_consume.py:consume"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-08"
 
 [[unit]]
 name = "py/lease.py:check_deposit"

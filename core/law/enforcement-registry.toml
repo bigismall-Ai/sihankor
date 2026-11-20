@@ -1682,6 +1682,24 @@ tests = [{ type = "gate-selftest", ref = "runtime/tests/test_lease.py::押金上
 watchers = ["执法登记", "真机运行时"]
 
 [[entry]]
+fact_id = "LSE-07"
+book = "lease.toml"
+status = "enforced"
+note = "排队与恰好一次消费批（law/queue-consume）：执法点＝py/queue_consume.py:admit（带排队位入队先来先服务）／py/queue_consume.py:serve_next（队首转准入）／py/queue_consume.py:cancel（取消定序在目标准入之后）；行为钉＝runtime/tests/test_queue_consume.py::FIFO：同键先来先服务（真跑）（门跑时真执行该条）"
+enforcers = ["py/queue_consume.py:admit", "py/queue_consume.py:serve_next", "py/queue_consume.py:cancel"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_queue_consume.py::FIFO：同键先来先服务（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "LSE-08"
+book = "lease.toml"
+status = "enforced"
+note = "排队与恰好一次消费批（law/queue-consume）：执法点＝py/queue_consume.py:consume（幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法；作用域越闭集拒载）；行为钉＝runtime/tests/test_queue_consume.py::幂等重放：同键同哈希回原结果（真跑）（门跑时真执行该条）"
+enforcers = ["py/queue_consume.py:consume"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_queue_consume.py::幂等重放：同键同哈希回原结果（真跑）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
 fact_id = "MEM-01"
 book = "memory.toml"
 status = "enforced"
