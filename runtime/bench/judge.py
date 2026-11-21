@@ -43,6 +43,23 @@ not_found）。治法：模块级加 `_strip_exception_suffix(nodeid)`——**�
 深度 > 0 不许误剥）；两个 pytest 分支（状态词在前／在后）抽出 nodeid 后
 **先剥尾巴再拆 module/name**。unittest／sympy 两分支与 `match_node` 匹配
 逻辑**逐字节不变**。
+
+**批⑳丁：判卷证据的「现场」（管道通了，证据还浅）**：官方命令路
+（`_judge_docker_by_official_cmd`）的节点行以前只带**摘要行**
+（`FAILED <nodeid> - 异常类型: 消息`）——那条尾巴是 pytest 自己截的，**真正的
+traceback 块就在判卷输出里**（`output` 全文在场），却没被**按节点**提取；
+`not_found` 行更是零现场（只有一句「没有结果行」）——工人拿到也不知道往哪查
+（真机实锤：某实例第一局工人补丁引发**收集崩**（ImportError），崩溃尾巴就在
+output 里，证据却只有一句「官方命令输出里没有这个节点的结果行」）。
+
+治法（**形制通用，零题目知识**——按分隔线形制定位，不写任何仓库名）：
+  * 节点 status=failed／error → 从 `output` 里提取**该节点**的失败块，写进该行
+    的 `failure_excerpt`：pytest 形＝`_` 分隔线（`____ 节点名 ____`）之间的块；
+    unittest 形＝`FAIL:`／`ERROR:` 开头的块；上限 4000 字符（**超出取尾部**
+    ——现场在尾部：异常类型与消息都在尾上）；
+  * 节点 not_found → `failure_excerpt`＝**判卷输出尾部**（最后 40 行——收集崩／
+    环境崩的 ImportError 就在那里），summary 原句后缀「（输出尾部已附）」；
+  * passed 节点 → `failure_excerpt` **照旧空串**（回归）。
 """
 from __future__ import annotations
 
@@ -854,20 +871,212 @@ def match_node(node: str, results: list[dict]) -> dict | None:
     return best if best_score > 0 else None
 
 
-def _official_node_row(node: str, results: list[dict]) -> dict:
-    """一个节点在官方命令输出里的判定（**找不到＝not_found**，不猜）。"""
+# ══════════════════════════════════════════════════════════════════════
+# 批⑳丁：按节点提取失败块（打回证据的「现场」）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-11-21 真机复跑第二轮实锤）：管道全通（bench 判回 → retry_evidence.json
+# → 下一局 verify-result 段 inline 在场），但**证据内容浅**：
+#   * 失败行只有 `-rA` **摘要行**（pytest 自己截的异常尾巴）——**真正的 traceback 块
+#     就在判卷输出里**（`output` 全文在场），没被按节点提取；
+#   * not_found 行**零现场**（只有一句「没有结果行」）——收集崩的 ImportError 就在
+#     output 尾部，工人拿到不知道往哪查。
+#
+# 治法（**形制通用，零题目知识**——只认分隔线的形状，不认任何仓库名／实例名）：
+#   * pytest 形：`_` 分隔线包住的块（`____ 节点名 ____`）；
+#   * unittest 形：`FAIL:`／`ERROR:` 开头的块（`====` 分隔段里）。
+# 块的结束＝下一个块头／下一个 `=` 分隔横幅／输出末尾。
+
+#: 失败块的提取上限（字符）——超出取**尾部**（现场在尾部：异常类型与消息都在尾上）。
+FAILURE_BLOCK_MAX_CHARS = 4000
+
+#: not_found 节点带的**输出尾部**行数（行）——收集崩／环境崩的现场就在那里。
+OUTPUT_TAIL_LINES = 40
+
+#: pytest 形失败块头：`_` 分隔线包一个标签（`____ test_name ____`）。
+_PYTEST_BLOCK_HEADER_RE = re.compile(r"^_{3,}\s*(?P<label>.+?)\s*_{3,}\s*$")
+
+#: unittest 形失败块头：`FAIL: test_x (mod.Class.test_x)`／`ERROR: …`。
+_UNITTEST_BLOCK_HEADER_RE = re.compile(r"^(?:FAIL|ERROR):\s+(?P<label>.+?)\s*$")
+
+#: 段分隔横幅（pytest 的 `=== short test summary info ===`／unittest 的 `====`）。
+_BANNER_RE = re.compile(r"^=+.*=+\s*$")
+
+
+def _leaf_name(text: str) -> str:
+    """一个名字（节点名／块头标签）→ **叶名**（最后那一段用例名）。
+
+    认四种写法（都不猜）：
+      * `path/to/test_x.py::test_a` → `test_a`；
+      * `test_a (pkg.mod.Class.test_a)` → `test_a`；
+      * `pkg.mod.Class.test_a` → `test_a`；
+      * `TestClass.test_a` → `test_a`。
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        return ""
+    if "(" in raw and raw.endswith(")"):
+        raw = raw.split("(", 1)[0].strip()
+    if "::" in raw:
+        raw = raw.rsplit("::", 1)[1].strip()
+    elif "." in raw:
+        raw = raw.rsplit(".", 1)[1].strip()
+    return raw
+
+
+def _node_candidates(node: str) -> list[str]:
+    """节点名 → 定位失败块用的候选标签（叶名；再去掉参数化 id 的基名）。"""
+    leaf = _leaf_name(node)
+    out: list[str] = []
+    if leaf:
+        out.append(leaf)
+        base = leaf.split("[", 1)[0].strip()
+        if base and base != leaf:
+            out.append(base)
+    return out
+
+
+def _header_matches_node(label: str, node: str) -> int:
+    """块头标签 vs 节点名 → **匹配档位**（0＝不匹配；越大越准）。
+
+    档位（先精确后宽松，宁可不准也不串门）：
+      * 4＝标签与叶名**逐字**相同；
+      * 3＝标签**以叶名开头**（unittest 形 `test_x (mod.Class.test_x)`）／
+        无空白标签逐字等于候选（pytest 形 `____ test_x ____`）；
+      * 2＝无空白标签等于**基名**（参数化 id 被剥掉的形态）／带空白标签里有 token
+        就是叶名（pytest 形 `ERROR at setup of test_x`）；
+      * 1＝类限定形 `TestClass.test_x` 的叶名对上／带空白标签的尾 token 是
+        `.py` 路径且与节点的模块部分对上（pytest 收集崩那类）。
+    """
+    leaf = _leaf_name(node)
+    if not leaf:
+        return 0
+    cands = _node_candidates(node)
+    if label == leaf:
+        return 4
+    if label.startswith(leaf) and (len(label) == len(leaf)
+                                  or not label[len(leaf)].isalnum()):
+        return 3
+    if not any(ch.isspace() for ch in label):
+        if label in cands:
+            return 3 if label == cands[0] else 2
+        if "." in label and _leaf_name(label) in cands:
+            return 1
+        return 0
+    # 带空白的标签：某个 token 就是叶名（pytest 的 `ERROR at setup of test_x`）。
+    for token in label.split():
+        bare = token.strip("(),:;")
+        if bare in cands:
+            return 2
+    # 带空白的标签且尾 token 是 `.py` 路径 → 与节点的模块部分对上（收集崩）。
+    token = label.split()[-1].strip("(),:;")
+    if token.endswith(".py"):
+        module = _norm_module(_split_node(node)[0])
+        if module and _norm_module(token) == module:
+            return 1
+    return 0
+
+
+def _failure_block(output: str, node: str) -> str:
+    """判卷输出 → **这个节点**的失败块（traceback 现场；按分隔线形制提取）。
+
+    定位规则（**形制通用，零题目知识**）：
+      * pytest 形：`_` 分隔线包住的块（`____ 节点名 ____`）——标签与节点的叶名
+        对上才认（**各取各块，不串门**）；
+      * unittest 形：`FAIL:`／`ERROR:` 开头的块（标签＝`名 (限定名)`）。
+
+    块的结束＝下一个块头／下一个 `=` 分隔横幅／输出末尾。上限
+    `FAILURE_BLOCK_MAX_CHARS` 字符——**超出取尾部**（现场在尾部）。找不到块 → 空串
+    （调用方退回摘要行，不硬凑）。
+    """
+    text = _ANSI_RE.sub("", str(output or ""))
+    if not text.strip() or not _leaf_name(node):
+        return ""
+    lines = text.splitlines()
+    headers: list[tuple[int, str]] = []
+    for index, raw in enumerate(lines):
+        line = raw.strip()
+        if not line:
+            continue
+        match = _PYTEST_BLOCK_HEADER_RE.match(line)
+        if match:
+            label = match.group("label").strip()
+            # 纯下划线行 → 不是失败块头（那是装饰线）。
+            if label and label.strip("_"):
+                headers.append((index, label))
+                continue
+        match = _UNITTEST_BLOCK_HEADER_RE.match(line)
+        if match:
+            headers.append((index, match.group("label").strip()))
+    if not headers:
+        return ""
+    best_rank = 0
+    best_span: tuple[int, int] | None = None
+    for pos, (index, label) in enumerate(headers):
+        rank = _header_matches_node(label, node)
+        if rank <= 0 or rank < best_rank:
+            continue
+        end = len(lines)
+        for next_index, _next_label in headers[pos + 1:]:
+            end = next_index
+            break
+        for probe in range(index + 1, end):
+            if _BANNER_RE.match(lines[probe].strip()):
+                end = probe
+                break
+        if rank > best_rank:
+            best_rank = rank
+            best_span = (index, end)
+    if best_span is None:
+        return ""
+    block = "\n".join(lines[best_span[0]:best_span[1]]).strip()
+    if len(block) > FAILURE_BLOCK_MAX_CHARS:
+        block = block[-FAILURE_BLOCK_MAX_CHARS:]
+    return block
+
+
+def _output_tail(output: str, lines: int = OUTPUT_TAIL_LINES) -> str:
+    """判卷输出的**尾部**（最后 N 行）——收集崩／环境崩的现场就在那里。
+
+    色码**剥掉**（官方镜像的输出带 ANSI——那是显示控制码，不是现场内容）。
+    """
+    text = _ANSI_RE.sub("", str(output or ""))
+    rows = [row for row in text.splitlines() if row.strip()]
+    if not rows:
+        return ""
+    return "\n".join(rows[-lines:])
+
+
+def _official_node_row(node: str, results: list[dict], output: str = "") -> dict:
+    """一个节点在官方命令输出里的判定（**找不到＝not_found**，不猜）。
+
+    批⑳丁：证据带上**现场**——
+      * failed／error → `failure_excerpt`＝**该节点的失败块**（从 `output` 按分隔线
+        形制提取；找不到块就退回摘要行，不硬凑）；
+      * not_found → `failure_excerpt`＝**输出尾部**（收集崩／环境崩的现场就在
+        那里），summary 原句后缀「（输出尾部已附）」；
+      * passed → `failure_excerpt` **照旧空串**。
+    """
     hit = match_node(node, results)
     if hit is None:
+        tail = _output_tail(output)
+        summary = ["官方命令输出里没有这个节点的结果行"]
+        if tail:
+            summary = ["官方命令输出里没有这个节点的结果行（输出尾部已附）"]
         return {"node": node, "returncode": 1, "status": "not_found",
-                "timed_out": False,
-                "summary": ["官方命令输出里没有这个节点的结果行"],
-                "output": "", "failure_excerpt": ""}
+                "timed_out": False, "summary": summary,
+                "output": tail, "failure_excerpt": tail}
     status = str(hit.get("status") or "error")
     line = str(hit.get("line") or "")
+    excerpt = ""
+    if status in ("failed", "error"):
+        excerpt = _failure_block(output, node)
+    if not excerpt:
+        excerpt = "" if status == "passed" else line
     return {"node": node, "returncode": 0 if status == "passed" else 1,
             "status": status, "timed_out": False, "summary": [line],
             "output": line,
-            "failure_excerpt": "" if status == "passed" else line}
+            "failure_excerpt": excerpt}
 
 
 def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
@@ -886,14 +1095,18 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
 
     批⑲丙：卷面带**环境前置** → 整条命令＝`<前置> && <命令原文>`（前置自带
     激活序与 cd）；卷面**没带** → 照现路（**逐字节不变**）。
+
+    批⑳丁：节点行带**现场**——failed／error 节点的 `failure_excerpt`＝从 `output`
+    按分隔线形制提取的**该节点失败块**；not_found 节点的 `failure_excerpt`＝**输出
+    尾部**（收集崩的 ImportError 就在那里）。
     """
     full = _container_official_cmd(cmd, prelude=prelude)
     res = _docker(["exec", container, "bash", "-lc", full], timeout=timeout)
     output = res["output"] or ""
     results = parse_test_results(output)
 
-    rows = [_official_node_row(node, results) for node in nodes]
-    p2p_rows = [_official_node_row(node, results) for node in p2p_nodes]
+    rows = [_official_node_row(node, results, output) for node in nodes]
+    p2p_rows = [_official_node_row(node, results, output) for node in p2p_nodes]
     p2p_failed = [r["node"] for r in p2p_rows
                    if r["status"] not in ("passed", "not_found")]
     p2p_not_found = [r["node"] for r in p2p_rows if r["status"] == "not_found"]
