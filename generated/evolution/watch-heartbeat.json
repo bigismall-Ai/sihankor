@@ -1,0 +1,12 @@
+{
+  "cursor": {
+    "core/law/feedback-queue.ndjson": "4086fd31539fffb4",
+    "core/law/gate-ledger.ndjson": "149e83b9047a030b",
+    "core/law/lease.ndjson": "2f6172ef0976f37d",
+    "core/law/lesions.ndjson": "2249b140fd46145b",
+    "core/law/taskbook-runs.ndjson": "6f4f4326aa531c90"
+  },
+  "facts": 311,
+  "ts": "2026-11-21T06:50:32Z",
+  "wake": "recorded-only"
+}
