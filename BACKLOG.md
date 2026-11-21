@@ -115,6 +115,13 @@
 - [ ] MEM-07 手改文件面防护（本断言只覆盖重写路径丢条目；手改账本文件本身不可见——文件是唯一账本，候账本外挂批）
 - [ ] 队列容量校准候数据＋外发 scope 开位候外发机关立项（LSE-07/08 遗留：lease-policy [queue] 缺省标未校准 v1；[consume] scope 闭集现只开内部消费）
 
+## 触发面批候办（2026-11-21 记；法源批已落地 EVC-07/08＋章程 [watch]＋政策段，合并见 d850284；终版方案＝experiments/exp-watch-alarm-SPEC.md v2）
+
+- [ ] 触发面执法批（批二）：唤醒账 evolution-wake.ndjson＋alarms.ndjson 写入面、watch/timer 执行器、考题 11 条、行为钉 test_timer_only_emits_event_never_starts_run＋登记册 ref 改指、REQUIRED_SECTIONS/_check_watch 扩、cli-registry 接线——法源批已备齐判据面（[watch]/[timer] 段＋锚 EVC-07/08）
+- [ ] 存留裁定债：三本政策件引用的裁定件 evolution-law/health-law/lesion-law 不在 core/law/rulings/ 盘上（tide_poc 正脸两条红，非触发面批引入）——补落裁定件或改引用，候清理批
+- [ ] HANDBOOK 渲染器归属未决：docs/HANDBOOK.md 无 py/ 渲染入口（触发面批 session2 报「本仓无渲染器」，旧批有 handbook --check 面即红风险）——确认渲染入口或明示手工维护
+- [ ] 触发面遗留随批登记：观察面扩员（文件面 git 事件/外部源）候批；防抖窗/心跳/追发上限校准候数据；watch 多实例竞争候批（现单实例）
+
 ## 清账记录
 
 - 2026-10-24 eye 批（RUL eye-socket，两笔落地）：眼睛插座立制——第一笔 `py/eyes/`（统一接口 nominate(query, corpus)→[{fid,score,why}]＋角色二分：定排者恰一只必须确定性〔非确定注册即加载拒〕、提名者 0..N 允许锚定）＋三眼首装（eye-ngram＝L5 v1 原班迁入行为不变〔自检带榜与旧口径直算逐字节同回归件〕、eye-scripted-judge＝剧本演员规则住 fixtures/scripted-rules.toml、eye-llm-judge＝openai-compatible 借眼提名录音入账）＋配置件 core/law/eye-policy.toml（指纹＝全文哈希、修订链同 signoff-policy、与 [neighbors] 同数双对表不同数即拒载）＋probe 改造（热集＝定排者前 k ∪ 提名追加、--eye 换眼、眼睛清单记缺席）；第二笔冻结考题组 frozen-set.toml 四题每批全跑＋红线六适配（缺 eyes 清单红、清单缺在役眼红、确定眼现场重算对表、anchored 读录音对表）＋裁定 eye-socket.md。验收两硬标准：AGT-13 逼出 EVI-03 进必处置清单（EVI-03 不在 n-gram 前十，由 eye-scripted-judge 追加提名钉进热集，缺其处置即拒签）、AGT-14 仍被 n-gram 榜首命中（CTX-10 0.7859）。LLM 眼端点不可达全程如实缺席（录音面留四份 fixture 夹具证）。signoff-policy 零改动（存量 26 包 26 签零追改）；铁鸟/真机账随 device-plates 哈希换绑重渲（偏差 0）；公式公理零改动零指纹漂移（replay 111/111）。新留候办＝LLM 真跑记录音、剧本规则扩员、cheap 档未用（上方三条）。
