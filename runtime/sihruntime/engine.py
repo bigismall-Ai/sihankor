@@ -239,6 +239,119 @@ RETRY_KICK_MARK = "retry_kick"
 #: 物件库，不复制全文）。
 ACCEPT_RETRY_OUTPUT_MAX = 2000
 
+# ---------------------------------------------------------------------------
+# 打回证据材料（批⑳丙，2026-11-21）：bench 线的打回证据接进法册 verify-result 段类。
+#
+# 病根：批⑳乙把 verify-result 段立了户、接进了 engine 的 accept-retry 机关——但那条
+# 机关的资格门是「工具面有 present＋task_done」（chat／施工线），bench 工位没有这
+# 两件工具 → 打回材料永远 None → verify-result 段在 bench 线零在场。而 bench 的打
+# 回证据走的是**另一条路**：bench 层判回后自组「【上一轮验收失败（打回迭代）】」通
+# 知（节点摘要截 160、行内再截 120），随下一局注入——还挂着旧字符帽，法册的 12000
+# 单元预算管不着它。
+#
+# 修法不是动资格门（chat／施工线的门是对的），而是**把 bench 层的证据也接上户**：
+# bench 层只组**结构化证据材料**（JSON 落件，不再自组截断文本通知），引擎开局读件、
+# 按面投递——
+#   ① ctx 面（ctx@1／ctx@2）：经乙已立的 `verify_result_section()` 进装配（法册执法：
+#      单元／份额／指针全套；CTX-16 超限转指针）；
+#   ② 非 ctx 面：回退**旧文本通知**（逐字节照旧 2026-11-17 bench 口径）；
+#   ③ 首局无件：零变化。
+#
+# 两线同户口、各走各的投递路：chat／施工线仍走 accept-retry 机关（资格门原样保留，
+# 本件一个字不动那条门）。
+# ---------------------------------------------------------------------------
+
+#: 旧文本通知的字符帽（非 ctx 面的回退口径；2026-11-17 bench 线定死，逐字节照旧）：
+#: 节点摘要先取**尾 160**，行内再截 **120**（两截都是旧口径，不改）。
+RETRY_NOTICE_SUMMARY_TAIL = 160
+RETRY_NOTICE_SUMMARY_CAP = 120
+
+
+def load_retry_evidence(path: str | Path | None) -> dict:
+    """读打回证据材料件（批⑳丙）——读不出／不合口径即返回**空表**（如实，不糊）。
+
+    材料形（bench 层产的）：`{"nodes": [{"node", "status", "summary",
+    "evidence_ref"}], "cumulative": true, "attempt": N}`——节点摘录**完整**
+    （bench 层不预截；长度交给法册）。空表＝本单没有打回证据（首局零变化）。
+    """
+    text = str(path or "").strip()
+    if not text:
+        return {}
+    try:
+        raw = Path(text).read_text(encoding="utf-8")
+    except (OSError, UnicodeError, TypeError):
+        return {}
+    try:
+        data = json.loads(raw)
+    except (ValueError, TypeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    nodes: list[dict] = []
+    for item in (data.get("nodes") or []):
+        if not isinstance(item, dict):
+            continue
+        node = item.get("node")
+        summary = item.get("summary")
+        if not (node or summary):
+            continue
+        row = {"node": node, "status": item.get("status"),
+               "summary": str(summary)}      # 照旧口径：str(摘要)（None→"None"）
+        ref = str(item.get("evidence_ref") or "").strip()
+        if ref:
+            row["evidence_ref"] = ref
+        nodes.append(row)
+    if not nodes:
+        return {}
+    try:
+        attempt = int(data.get("attempt") or 0)
+    except (TypeError, ValueError):
+        attempt = 0
+    return {"nodes": nodes, "cumulative": bool(data.get("cumulative", True)),
+            "attempt": attempt}
+
+
+def retry_evidence_text(material: dict) -> str:
+    """打回证据正文（批⑳丙·ctx 面的**段内容**）——完整摘录、**不预截**。
+
+    长度交给法册：verify-result 的生效上限＝min(单元 12000, 份额 .12×本轮装配预算)
+    （批⑳甲口径）——超单元照 CTX-16 转指针卡（原文落物件库、卡带 ref／preview、
+    kind 不换装），本件不预判。
+    """
+    rows = list((material or {}).get("nodes") or [])
+    if not rows:
+        return ""
+    attempt = int((material or {}).get("attempt") or 0)
+    cum = "是" if (material or {}).get("cumulative") else "否"
+    lines = [f"【上一轮验收打回证据】第 {attempt} 次打回（累积迭代：{cum}）"]
+    for row in rows:
+        lines.append(f"· {row.get('node')} → {row.get('status')}")
+        summary = str(row.get("summary") or "")
+        if summary:
+            lines.append(summary)
+        ref = str(row.get("evidence_ref") or "")
+        if ref:
+            lines.append(f"（证据引用：{ref}）")
+    return "\n".join(lines)
+
+
+def legacy_retry_notice(material: dict) -> str:
+    """旧文本通知（批⑳丙·**非 ctx 面的回退**）——逐字节照旧 2026-11-17 bench 口径。
+
+    节点摘要先取尾 160 再行内截 120（两截都是旧口径）；无红节点＝空串（不投空
+    通知）。下游仍兼容：非 ctx 面的消费者拿到的还是那串老字节。
+    """
+    rows = [row for row in ((material or {}).get("nodes") or [])
+            if row.get("status") != "passed"]
+    if not rows:
+        return ""
+    reds = [(row.get("node"),
+             str(row.get("summary"))[-RETRY_NOTICE_SUMMARY_TAIL:][:RETRY_NOTICE_SUMMARY_CAP])
+            for row in rows]
+    return ("【上一轮验收失败（打回迭代）】以下节点仍红，请在上版补丁基础上"
+            "继续修复（本仓改动已累积，勿重做已修部分）：\n"
+            + "\n".join(f"· {n}: {sm}" for n, sm in reds))
+
 #: B3（R3-FINAL 批 4）：真单／夹具单标记。环境变量与 CLI 旗标同名同义；
 #: 旧账没有 `fixture` 键＝`unmarked`（不进真单分母，也不冒充夹具单）。
 FIXTURE_ENV = "SIH_FIXTURE"
@@ -512,6 +625,8 @@ def fold(session: Session) -> dict:
         # 批次判卷（旧会话没有这四键 → 空，行为逐字节不变）。
         "workorder_sealed": "", "workorder": None, "wo_ref": "",
         "workorder_voided": False, "batch_judged": [],
+        # 批⑳丙：打回证据材料（旧会话没有这键 → 空表＝本单无打回证据）。
+        "retry_evidence": {},
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
@@ -554,6 +669,9 @@ def fold(session: Session) -> dict:
             # 工单批：开档即冻结的工单指纹与工单件引用（无工单会话缺键＝空串）。
             st["workorder_sealed"] = str(p.get("workorder", "") or "")
             st["wo_ref"] = str(p.get("wo_ref", "") or "")
+            # 批⑳丙：打回证据材料（旧会话缺键＝空表；不猜）。
+            _mat = p.get("retry_evidence")
+            st["retry_evidence"] = _mat if isinstance(_mat, dict) else {}
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -1011,7 +1129,9 @@ class Engine:
                mode: str = "prod", control_id: str = "",
                allow_self_verify: bool | None = None,
                batch_manifest: Path | None = None,
-               workorder=None, fixture: bool | None = None) -> str:
+               workorder=None, fixture: bool | None = None,
+               retry_evidence: str | Path | None = None,
+               retry_notice: str = "") -> str:
         # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
         # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
@@ -1027,6 +1147,23 @@ class Engine:
                     f"没有这个任务类别：{tc}（在册：{'、'.join(sorted(self.tasks)) or '无'}）")
             if not plan_id:
                 plan_id = str(defn["plan"])
+        # 装配默认开批（2026-11-15）：ctx=None＝按计划册数据件 ctx_default 走
+        # （裁定原话「默认应该开」——装配器每轮介入）；显式 True/False 压过开关。
+        # **解析提前到这儿**（批⑳丙）：面决定（ctx 面走 verify-result 段／非 ctx 面
+        # 保留旧文本通知）要用它——开工声明那句在下面再落一次（同值，幂等）。
+        ctx = self._ctx_default if ctx is None else bool(ctx)
+        # 批⑳丙：打回证据的**投递面**在开工前定——
+        #   ① ctx 面（有装配面）：任务文里那段截断通知**摘掉**（证据改由法册
+        #      verify-result 段承载——法册的单元预算／份额／指针全套管着；旧那两截
+        #      字符帽管不着它）。摘的是 bench 拼进任务文的那**同一串**（逐字比对，
+        #      摘不到＝不摘，任务文照旧）；
+        #   ② 非 ctx 面：任务文**一个字节不动**（旧文本通知逐字节照旧——下游兼容）。
+        _retry_mat = load_retry_evidence(retry_evidence)
+        _retry_notice_text = str(retry_notice or "")
+        if _retry_notice_text and ctx:
+            _stripped = task.replace("\n" + _retry_notice_text, "", 1)
+            if _stripped != task:
+                task = _stripped
         # 自举批（2026-11-15，主编排边做边修）：施工类任务文注入仓库操作手册精简面
         # ——工地常识（测试命令形制／套件耗时／环境预存红）住仓根 AGENTS.md，不进
         # 上下文模型就只能瞎猜（真跑实证三轮：pytest 跑 unittest 仓／全量撞 120s 钳／
@@ -1081,7 +1218,7 @@ class Engine:
         # 缺字段仍然红（verify_session 不认），只有显式 none 才走「不适用」。
         # 装配默认开批（2026-11-15）：ctx=None＝按计划册数据件 ctx_default 走
         # （裁定原话「默认应该开」——装配器每轮介入）；显式 True/False 压过开关。
-        ctx = self._ctx_default if ctx is None else bool(ctx)
+        # （解析已在上面落定——批⑳丙 的面决定要用它；这里只落开工声明。）
         opened["ctx_schema"] = "ctx@2" if ctx else "none"
         # 批 23：把运行时代码版本钉进开工声明——基准批必须能说清“用的是哪一版代码”。
         # 取运行时仓 HEAD；不是 git 仓（如打包发行）就记 unknown，不许编。
@@ -1125,6 +1262,11 @@ class Engine:
         # 旧字段一个不动，只加这两键。
         opened["task_class"] = tc
         opened["gate"] = gate_name
+        # 批⑳丙：打回证据材料（bench 线的打回证据）随开档冻结——读件读不出即空表
+        # （首局无件＝零变化：这一键不进账，账上逐字节不变）。
+        if _retry_mat or _retry_notice_text:
+            opened["retry_evidence"] = {"material": _retry_mat,
+                                        "notice": _retry_notice_text}
         # 批 48：产物截止轮与轮数覆盖随开档冻结，事后可判这单的规则。
         # 解析优先级＝任务类别 > 计划 > 默认 15；0＝关。
         deadline = defn.get("artifact_deadline_turn")
@@ -2288,6 +2430,31 @@ class Engine:
                     verify_result = self._retry_evidence(s, st, agent)
                 else:
                     notices = list(notices) + [retry_notice]
+            # 批⑳丙：**bench 线**的打回证据（结构化材料，开档时冻结的）——
+            # ctx 面（有装配面）经法册 verify-result 段类进装配（单元／份额／指针
+            # 全套执法；CTX-16 超限转指针）；非 ctx 面回退**旧文本通知**（逐字节照旧
+            # 2026-11-17 bench 口径）。首局无材料＝零变化（这一段整块不走）。
+            # 与上面那条 chat／施工线的 accept-retry 机关各走各的投递路（资格门原
+            # 样保留，不动）。
+            _bench = st.get("retry_evidence") or {}
+            _bench_mat = _bench.get("material") if isinstance(_bench, dict) else {}
+            _bench_mat = _bench_mat if isinstance(_bench_mat, dict) else {}
+            _bench_notice = (str(_bench.get("notice") or "")
+                             if isinstance(_bench, dict) else "")
+            if _bench_mat or _bench_notice:
+                if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
+                    _bench_text = retry_evidence_text(_bench_mat)
+                    if _bench_text:
+                        verify_result = (f"{verify_result}\n{_bench_text}"
+                                         if verify_result else _bench_text)
+                else:
+                    # 非 ctx 面：旧文本通知逐字节照旧——bench 线那份**已经在任务文
+                    # 里**（引擎不重复投）；CLI 线任务文里没有，就地渲一串补投。
+                    _task_text = str(st.get("task") or "")
+                    if not (_bench_notice and _bench_notice in _task_text):
+                        _legacy = _bench_notice or legacy_retry_notice(_bench_mat)
+                        if _legacy:
+                            notices = list(notices) + [_legacy]
             # 轮次预算冗余收口批（2026-11-14）：调查步的两道收口提醒——预算过了
             # 2/3 还没方案→恰投一次收敛提醒；连续 N 轮无新证据→恰投一次停滞提醒。
             # 两道各自独立（各带各的投递标记，不互斥）：谁先满足谁投，都满足就各

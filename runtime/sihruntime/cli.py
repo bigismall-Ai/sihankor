@@ -356,7 +356,9 @@ def cmd_run(args) -> int:
                              workorder=workorder,
                              # B3：旗标为真即夹具单；否则交给环境变量 SIH_FIXTURE=1，
                              # 两者都没有＝真单（缺省 false）。
-                             fixture=(True if getattr(args, "fixture", False) else None))
+                             fixture=(True if getattr(args, "fixture", False) else None),
+                             # 批⑳丙：打回证据材料件（结构化）——按面投递。
+                             retry_evidence=(getattr(args, "retry_evidence", "") or None))
     summary = _session_summary(eng, sid)
     _print_summary(eng, sid)
     forms = [summary["pending"]] if summary["pending"] else []
@@ -854,6 +856,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="显式关上下文装配（压过计划册 ctx_default——旧路四件套）")
     p.add_argument("--task-class", default="",
                    help="任务类别（agents/tasks.toml）；不指定＝旧行为。也可用环境变量 SIH_TASK")
+    p.add_argument("--retry-evidence", default="",
+                   help="打回证据材料件（批⑳丙：JSON 件，nodes/cumulative/attempt）——"
+                        "开局读它：ctx 面经法册 verify-result 段类进装配，"
+                        "非 ctx 面回退旧文本通知；不带＝首局零变化")
     p.add_argument("--provider", default="",
                    help="模型端口（整局换供应商，不改工牌；也可用环境变量 SIH_PROVIDER）。"
                         "工单真跑档据此落成绩账——无 provider 不落账不硬凑")

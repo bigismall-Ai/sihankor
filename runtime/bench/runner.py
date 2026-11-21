@@ -1689,11 +1689,16 @@ def _env_patch(**values):
 
 
 def _bench_env(bank, question, material: dict, target: Path,
-               scratch: Path) -> tuple[dict, dict | None]:
+               scratch: Path, retry_notice: str = "") -> tuple[dict, dict | None]:
     """跑批的环境面（工单包线／豁免名单／测试选择器／解释器）——两档共用。
 
     干跑档的 scratch 是临时目录；真模型档的 scratch 是会话根（持久，可回放）。
     返回 (环境变量, 工单包线或 None)。
+
+    `retry_notice`（批⑳丙）：打回的旧文本通知（本批进了任务文的那串）。白名单
+    侧**两条**都登记：带通知的那条（非 ctx 面逐字节照旧）与摘掉通知的那条（ctx 面
+    引擎把通知摘了、改由 verify-result 段承载）——两面各命中自己那条，不被
+    AGT-17 fail-closed 卡在开工前。
     """
     # 验收契约入任务文（考场移植批随修 2026-11-17）：fail_to_pass 节点清单＋
     # 考题源码点名（写码前必读；10 题确定性失败验尸：双模型都改对文件、死于没读
@@ -1716,11 +1721,19 @@ def _bench_env(bank, question, material: dict, target: Path,
         # 修复流：旧 str 任务要进白名单（AGT-17 豁免面），题库的题面自登记。
         wl = scratch / "legacy-whitelist.toml"
         from sihruntime.canon import sha16
+        entries = [(sha16(material["task"]),
+                    "题库自命题面（bench 自登记豁免）")]
+        if retry_notice:
+            # 批⑳丙：ctx 面引擎把那段通知摘了（证据走 verify-result 段）——摘掉
+            # 之后的任务文另登记一条（两面各命中自己那条）。
+            stripped = material["task"].replace("\n" + str(retry_notice), "", 1)
+            if stripped != material["task"]:
+                entries.append((sha16(stripped),
+                                "题库自命题面（ctx 面摘掉打回通知后）"))
         wl.write_text(
-            '[[legacy]]\n'
-            f'task_sha16 = "{sha16(material["task"])}"\n'
-            'why = "题库自命题面（bench 自登记豁免）"\n'
-            'signed_by = "bench"\n', encoding="utf-8")
+            "".join(f'[[legacy]]\ntask_sha16 = "{h}"\nwhy = "{why}"\n'
+                    'signed_by = "bench"\n' for h, why in entries),
+            encoding="utf-8")
         env_values["SIH_WO_LEGACY_WHITELIST"] = str(wl)
     if material["selector"]:
         env_values["SIH_TEST_SELECTOR"] = material["selector"]
@@ -2205,6 +2218,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     extra_task: str = "",
                     judge_nodes: list[str] | None = None,   # 拆批局用：None＝全节点照旧
                     reason_prefix: str = "",
+                    retry_evidence: str = "",   # 批⑳丙：打回证据材料件路径（空＝无）
+                    retry_notice: str = "",     # 批⑳丙：旧文本通知（非 ctx 面回退）
                     _live: dict | None = None) -> dict:   # 批⑯：活容器登记簿（单一真源）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
@@ -2306,7 +2321,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # 先追加后调 _bench_env（白名单哈希与 create 任务文同源）。
     if extra_task:
         material["task"] += "\n" + str(extra_task)
-    env_values, envelope = _bench_env(bank, question, material, target, sessions)
+    env_values, envelope = _bench_env(bank, question, material, target, sessions,
+                                      retry_notice=extra_task)
     base["workorder"] = envelope
     base["workorder_valid"] = _workorder_valid(envelope)
 
@@ -2326,7 +2342,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         # 失败验尸：双模型都改对文件、死于没读考题就写）。
         try:
             sid = eng.create(material["task"], source=repo, ctx=ctx, max_steps=1,
-                             task_class=task_class, workorder=envelope)
+                             task_class=task_class, workorder=envelope,
+                             retry_evidence=retry_evidence or None,
+                             retry_notice=retry_notice)
         except ProviderError as exc:
             # 模型端口缺席：如实回退（不硬凑、不冒充过），零 token，也不落成绩行。
             return _wrap("model_absent", f"模型缺席：{exc}")
@@ -2635,6 +2653,9 @@ def replay_score(root: Path | None = None, bank=None) -> dict:
 TRANSPORT_RULE = "AGT-05"
 TRANSPORT_REASON_CODES = ("network", "env")
 TRANSPORT_REASON_MARK = "模型调用失败"
+
+#: 打回证据材料件名（批⑳丙）：落靶场根，下一局开局由引擎读走。
+RETRY_EVIDENCE_FILE = "retry_evidence.json"
 #: 传输重试上限（重开次数；缺省 2——超限如实停，reason 注明「传输重试N次后仍死」）。
 TRANSPORT_RETRY_MAX = 2
 
@@ -2705,6 +2726,81 @@ def _transport_death(out: dict) -> bool:
     return TRANSPORT_REASON_MARK in str(out.get("reason") or "")
 
 
+def build_retry_evidence(judged: dict, attempt: int) -> dict:
+    """打回证据**材料**（批⑳丙）：结构化 JSON，**完整摘录、不预截**。
+
+    形（法册认的那一种）：`{"nodes": [{"node", "status", "summary",
+    "evidence_ref"}], "cumulative": true, "attempt": N}`。
+
+    为什么不再自组截断文本通知（2026-11-21 用户裁定）：打回的验收结果是**一等段
+    上下文**（法册 context-kinds@8 第 19 种 `verify-result`）——有自己的单元预算
+    （12000）与超限处置（转指针卡），不再焊在通知里的临时字符帽上（旧的 160／120
+    两截让法册的预算管不着它）。摘录**完整**交给法册管长度。
+
+    摘录取值口径：节点行有 `failure_excerpt`（引擎面权威口径的断言失败段）就用它，
+    否则用 `summary`（判卷侧末几行）；两处都**不再**被 bench 侧的 160／120 截。
+    """
+    nodes: list[dict] = []
+    for item in ((judged or {}).get("nodes") or []):
+        if not isinstance(item, dict):
+            continue
+        node = item.get("node")
+        raw_summary = item.get("summary")
+        if not (node or raw_summary):
+            continue
+        excerpt = str(item.get("failure_excerpt") or "")
+        if not excerpt.strip():
+            if isinstance(raw_summary, (list, tuple)):
+                excerpt = "\n".join(str(row) for row in raw_summary)
+            else:
+                excerpt = str(raw_summary or "")
+        row = {"node": node, "status": item.get("status"), "summary": excerpt}
+        ref = str(item.get("evidence_ref") or "").strip()
+        if ref:
+            row["evidence_ref"] = ref
+        nodes.append(row)
+    if not nodes:
+        return {}
+    try:
+        attempt_n = int(attempt or 0)
+    except (TypeError, ValueError):
+        attempt_n = 0
+    return {"nodes": nodes, "cumulative": True, "attempt": attempt_n}
+
+
+def legacy_retry_notice(judged: dict) -> str:
+    """旧文本通知（批⑳丙：**降级为非 ctx 面的回退**）——逐字节照旧 2026-11-17 口径。
+
+    节点摘要先取**尾 160** 再行内截 **120**（两截都是旧口径，不改）；无红节点＝空串
+    （不投空通知）。下游仍兼容：非 ctx 面的消费者拿到的还是那串老字节。
+    """
+    reds = [(n.get("node"), str(n.get("summary"))[-160:])
+            for n in ((judged or {}).get("nodes") or []) if n.get("status") != "passed"]
+    if not reds:
+        return ""
+    return ("【上一轮验收失败（打回迭代）】以下节点仍红，请在上版补丁基础上"
+            "继续修复（本仓改动已累积，勿重做已修部分）：\n"
+            + "\n".join(f"· {n}: {sm[:120]}" for n, sm in reds))
+
+
+def write_retry_evidence(target: Path, material: dict) -> str:
+    """打回证据材料落件（靶场根 `retry_evidence.json`）——返回件路径（空材料＝空串）。
+
+    件是**跨局**的载体：下一局开局时由引擎读走（批⑳丙的接取面），按面投递——
+    ctx 面经法册 `verify-result` 段类进装配，非 ctx 面回退旧文本通知。
+    """
+    if not material:
+        return ""
+    path = Path(target) / RETRY_EVIDENCE_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(material, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8")
+    except OSError:
+        return ""
+    return str(path)
+
+
 def run_real_iterative(bank, qid: str, *, provider: str,
                        judge_retry_max: int = 0, max_tokens: int | None = None,
                        max_rounds: int | None = None, ctx: bool | None = None,
@@ -2712,7 +2808,7 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        transport_retry_max: int | None = None) -> dict:
     """迭代档（打回循环，2026-11-17 用户令「拆成小步走，通过引擎的循环迭代」）：
     judge fail → 上局补丁 apply 进靶场仓（累积迭代——下局从本局终点起步）→
-    失败节点清单＋输出尾注入下局任务文 → 重跑；pass／空补丁／次数耗尽即停。
+    失败节点清单（**结构化证据材料**，批⑳丙）注入下局 → 重跑；pass／空补丁／次数耗尽即停。
 
     judge_retry_max＝额外打回次数（0＝单发，逐字节等价 run_real）；次数语义＝
     判据住册子 [run].judge_retry_max（CLI --judge-retry 覆盖）。每 attempt 各落
@@ -2726,7 +2822,8 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     """
     import subprocess as _sp
     out: dict = {}
-    notice = ""
+    evidence_path = ""                   # 打回证据材料件（批⑳丙；首局无＝空串）
+    retry_notice = ""                    # 旧文本通知（非 ctx 面的回退；首局无＝空串）
     target = range_dir(qid)
     repo = target / "repo"
     judge_used = 0                    # 已用的判回次数（传输死局不计入——分家）
@@ -2734,9 +2831,13 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     transport_limit = _transport_retry_max(bank, transport_retry_max)
     prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
     while True:
+        # 批⑳丙：证据随下一局传（件路径＋旧文本通知）——旧那串截断文本**照旧**随
+        # 任务文走（下游兼容：非 ctx 面逐字节不变），另加**结构化材料**通道：ctx 面
+        # 由引擎摘掉任务文里那段、改由法册 verify-result 段承载（完整摘录）。
         out = run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                        max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
-                       extra_task=notice, reason_prefix=prefix)
+                       extra_task=retry_notice, reason_prefix=prefix,
+                       retry_evidence=evidence_path, retry_notice=retry_notice)
         if out.get("verdict") == "pass":
             break
         if out.get("status") in ("model_absent", "rejected"):
@@ -2771,16 +2872,13 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         _sp.run(["git", "-c", "user.name=bench-iter", "-c", "user.email=bench@iter",
                  "commit", "-q", "-a", "-m", f"bench 打回累积（attempt {judge_used}）"],
                 cwd=str(repo), capture_output=True, text=True)
-        # 打回通知：失败节点清单＋输出尾
+        # 打回证据（批⑳丙）：**结构化材料**落靶场根，随下一局传给引擎（引擎按面投
+        # 递：ctx 面经法册 verify-result 段类进装配；非 ctx 面回退旧文本通知）。
+        # bench 层不再自组截断文本通知（旧口径降级为非 ctx 面的回退，逐字节照旧）。
         judged = out.get("judged") or {}
-        reds = [(n.get("node"), str(n.get("summary"))[-160:])
-                for n in (judged.get("nodes") or []) if n.get("status") != "passed"]
-        if reds:
-            notice = ("【上一轮验收失败（打回迭代）】以下节点仍红，请在上版补丁基础上"
-                      "继续修复（本仓改动已累积，勿重做已修部分）：\n"
-                      + "\n".join(f"· {n}: {sm[:120]}" for n, sm in reds))
-        else:
-            notice = ""
+        material = build_retry_evidence(judged, attempt=judge_used)
+        evidence_path = write_retry_evidence(target, material)
+        retry_notice = legacy_retry_notice(judged)
     return out
 
 
