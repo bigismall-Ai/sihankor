@@ -7,6 +7,26 @@
 #   走政策件修订链（裁定声明 [[superseded]] 或不加行地改值随裁定），不许静默加行。
 # 校准：v1 数值是拍的，未跑真会话实测撑腰——法管结构（声明、不越、超了转指针），
 #   数管松紧；真会话 PCM／复盘数据回来走修订链重校，不动公式。
+#
+# 裁定块（批⑳甲，用户签核 2026-11-21）——单元闸的生效上限＝两道闸并存、取最小值运行。
+#   用户裁定原话：「比例和绝对值都要设置，取最小值运行。正常的窗口上下文的窗口推荐是
+#   512K，可以调节到 1M 或者 256K。」
+#   ① 生效语义＝单份材料执法上限 min(unit_budget_tokens, budget_share × 本轮装配预算)
+#      （budget＝本轮装配预算实参；份额取本种类现行份额，覆盖表生效时取覆盖后的份额）。
+#      两道闸并存、取最小：单元闸管**单份**材料，份额闸管**该种类合计**。
+#   ② min() 只改「单元闸何时触发」，不改「触发后怎么办」：超限照旧转指针卡（原文落物件库、
+#      卡带 ref／preview、kind 不换装）；份额闸逐字不动——该种类合计超 share×budget 照旧
+#      drop 留痕（why=over-share），不因 min() 改变；份额覆盖路径（share_overrides）同享
+#      本语义：生效阈值＝min(单元, 覆盖后份额×本轮预算)，默认值仍住本册不动。
+#   ③ 窗口三档政策：**推荐 512K，可调 1M／256K**——那是引擎服务窗口（外层上下文窗口），
+#      **不是本册数值**；本册只记政策与档位，闸只在本轮装配预算上求值。
+#   ④ 定标：tool-result 单元上限 4000→12000。两份独立实证——
+#      (一) 红蓝线 RERUN92（病历 10614：480 行文件 6k token 被转成指针，写手段读循环
+#      十几单全败；同模型开卷整份给料能过）；
+#      (二) benchmark 线烟考四败局（13033／10554／3069／3993 同款段读循环）。
+#      案源：experiments/ctx-compiler-redblue/PROPOSAL-TOOLRESULT-UNIT.md（提案人 D 席
+#      2026-11-11；2026-11-21 用户签核）。
+#   ⑤ 本块只改形制（零题目知识）：min() 是闸的形状，12000 是定标数，不是题目的特判。
 # 加载即验（失败关闭）：缺字段、budget_share 总和 > 1、unit_budget_tokens ≤
 #   pointer_preview_tokens、untrusted 却 verify = "none"、id = "locator" 而 loading ≠ "derived"，
 #   一律整册拒载（py/context_assembler.py:load_registry 执法）。count_cap 为可选键（有则验）。
@@ -63,7 +83,45 @@
 #   ③ 份额腾挪：skill .10→.09（腾出 1% 给 route-pointer，全书合计仍 1.00）。
 #      择 skill 为让渡方：runtime 装配面从不发 kind=skill ⇒ 现网装配字节零漂移。
 #   本次指纹随全文改字号重算（预期变化，不是漂移）。
+#
+# 修订记：context-kinds@7（批⑳甲·签核裁定，用户签核 2026-11-21；用户裁定原话：「比例和绝对值
+#   都要设置，取最小值运行。正常的窗口上下文的窗口推荐是 512K，可以调节到 1M 或者 256K。」）：
+#   ① 单元闸的生效上限＝min(unit_budget_tokens, budget_share × 本轮装配预算)（见头部裁定块）：
+#      两道闸并存、取最小值运行；份额闸仍管该种类合计（超份额照旧 drop 留痕）。
+#   ② tool-result 单元上限 4000→12000（定标：RERUN92 红蓝线病历 10614＋benchmark 线烟考
+#      四败局 13033／10554／3069／3993；案源 PROPOSAL-TOOLRESULT-UNIT.md，D 席 2026-11-11）。
+#   ③ 窗口三档政策（推荐 512K／可调 1M／256K）＝引擎服务窗口，非本册数值——本册只记政策与档位。
+#   ④ 本次指纹随全文改字号重算（预期变化，不是漂移）。
+#   附：本册另有一条 @7 修订记（ctx-first 实验批·未签·机关层）——两条 @7 并存不冲突：那条是
+#      实验批的便记，本条是**签核裁定**的当前面（[registry] schema 随之取 @7）；承重版本号以
+#      机器派生的指纹 kinds_version 为准（整份文件哈希，含注释与空白）。
+# 修订记：context-kinds@8（批⑳乙·用户裁定 2026-11-21，**立户**：测试结果段上户口）：
+#   ① 加第 19 种 verify-result（验收工位／filtered／untrusted／.12／单元 12000／预览 300／
+#      drop=summarize／verify=independent／expand）：测试员工位的产物是一等段上下文，回灌给工人
+#      ——用户裁定原话见头部裁定块（2026-11-21）。
+#   ② 份额腾挪，全书合计仍 1.00：skill .09→.01、snippet .10→.07、progress-doc .06→.05
+#      （三者皆**零现网生产者**，让渡不漂移现网装配字节——照 @7「择 skill 为让渡方」先例）；
+#      task .10 未动（与 task 并存不挤）。
+#   ③ 生效上限照 @7 头部裁定块：min(单元 12000, 份额 .12 × 本轮装配预算)；超单元转指针卡
+#      （kind 不换装）——evidence_ref 指针机制（AGT-20）的自然延伸。
+#   ④ 数值（.12／12000／300）为按既有先例起的建议值，待主编排复核；本次指纹随全文改字号重算
+#      （预期变化，不是漂移）。
 # 份额约束句（冷热面批）：每 kind share ∈ (0,1]，全书合计=1.00，改任何键须复算合计。
+#
+# 裁定块（批⑳乙，用户裁定 2026-11-21）——测试结果段上户口：立第 19 种 `verify-result`。
+#   用户裁定原话：「工人写完后的测试是引擎的事情，会有测试员的工位，然后测试的结果也是一个段上下文，
+#   回灌给工人。这个是我们sihankor引擎的循环核心。」
+#   ① 立户：新增 `verify-result` 种类——来源＝验收工位（测试员工位产物）；loading=filtered
+#     （原文落物件库、箱里放可读摘录＋指针）；trust=untrusted（机器产物，照 tool-result
+#     同级核验，verify=independent）；自己的单元预算 12000（与批⑳甲 tool-result 对齐）
+#     ＋自己的份额 .12；超单元照旧转指针卡（原文落库、卡带 ref／preview、kind 不换装）。
+#   ② 份额腾挪（全书合计仍 1.00）：让渡方照 @7 先例择**零现网生产者**的种类——
+#     skill .09→.01、snippet .10→.07、progress-doc .06→.05（runtime 装配面从不发这三种
+#     ⇒ 现网装配字节零漂移）。task .10 一分未动（「与 task 并存不挤」）。
+#   ③ 数值是按法册既有段类先例起的**建议值**（.12／12000／300）——待主编排复核；
+#     本块只改形制（零题目知识）：立户、份额腾挪、闸的形状，不是某道题目的特判。
+#   ④ 交付面：打回证据（验收 fail 的失败摘录）不再走通知里的临时字符帽，改走本种类的
+#     装配投递；首轮无打回不出该段（空段不占预算）。执法面零私设——走既有求值路径。
 #
 # reason_code 执法面（冷热面批）：各发射点写**代码字面量**，闭集住本件 [reason_codes]；
 #   代码不得自建闭集字面量（装载即验）；claim-check 第 7 检 grep 全部发射点逐条对表。
@@ -75,9 +133,9 @@
 #   另加 cold-evidence（中程证伪族标记）与 cold-summary-over-share（冷面摘要被挤）。
 #
 [registry]
-schema = "context-kinds@6"
+schema = "context-kinds@8"
 ruling = "context-probe-1"
-revision = "coldhot-r2"
+revision = "batch20b-verify-result"
 calibration = "uncalibrated-v1"
 note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。@3 的 locator 四项取值（.02／3 条／120／40）照 R3-FINAL §一，仍是拍的数，待真会话 PCM 重校。"
 
@@ -141,23 +199,23 @@ trust = "untrusted"
 budget_share = 0.16
 drop = "summarize"
 verify = "independent"
-unit_budget_tokens = 4000
+unit_budget_tokens = 12000
 pointer_preview_tokens = 300
 expand_tool = "expand"
-note = "工具原始输出留物件库；箱里只放过滤结论＋指针；须非生产者复核。"
+note = "工具原始输出留物件库；箱里只放过滤结论＋指针；须非生产者复核。单元 4000→12000（批⑳甲定标：RERUN92 病历 10614＋烟考四败局 13033／10554／3069／3993——单元太紧导致写手段读循环全败）；生效上限另按 min(单元, 份额×本轮预算) 求值，见本件头部裁定块。"
 
 [[kind]]
 id = "skill"
 source = "skill 注册表"
 loading = "lazy"
 trust = "trusted"
-budget_share = 0.09
+budget_share = 0.01
 drop = "lowest"
 verify = "spec"
 unit_budget_tokens = 8000
 pointer_preview_tokens = 300
 expand_tool = "expand"
-note = "技能平时只露描述，用到再加载；超限转指针（标题＋摘要）。"
+note = "技能平时只露描述，用到再加载；超限转指针（标题＋摘要）。@8 起份额 .09→.01（让出 8% 给 verify-result）：让渡方照 @7 先例择**零现网生产者**的种类——runtime 装配面从不发 kind=skill ⇒ 现网装配字节零漂移。"
 
 [[kind]]
 id = "project-rule"
@@ -204,13 +262,13 @@ id = "snippet"
 source = "文件行"
 loading = "search"
 trust = "trusted"
-budget_share = 0.10
+budget_share = 0.07
 drop = "lowest"
 verify = "source"
 unit_budget_tokens = 2000
 pointer_preview_tokens = 200
 expand_tool = "read_file_range"
-note = "代码/文档片段；检索命中才装，带文件＋行范围。"
+note = "代码/文档片段；检索命中才装，带文件＋行范围。@8 起份额 .10→.07（让出 3% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=snippet）⇒ 现网装配字节零漂移。"
 
 [[kind]]
 id = "history"
@@ -256,13 +314,13 @@ id = "progress-doc"
 source = "会话进度文档"
 loading = "summary"
 trust = "trusted"
-budget_share = 0.06
+budget_share = 0.05
 drop = "summarize"
 verify = "refs"
 unit_budget_tokens = 4000
 pointer_preview_tokens = 300
 expand_tool = "expand"
-note = "计划、决策、排除方案、评审结论；持久化，context 只带摘要＋引用。"
+note = "计划、决策、排除方案、评审结论；持久化，context 只带摘要＋引用。@8 起份额 .06→.05（让出 1% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=progress-doc）⇒ 现网装配字节零漂移。"
 
 [[kind]]
 id = "intent-history"
@@ -324,6 +382,21 @@ pointer_preview_tokens = 150
 expand_tool = "expand"
 count_cap = 12
 note = "路标指针（第 18 种，@7 ctx-first 实验批新增）：ctx-first 模式下冷面路标清单的小节——一句话说清「这条路试过、败在哪」，账内全文以指针在场。derived＝不常驻、不靠检索命中，凭 derivation=ev:<id> 现算；trusted＝机械折叠自本会话账，不含模型自由文本。只在 ctx-first 模式装（chat-first 装配面逐字节不变）。单元 600／预览 150，超了转指针卡；drop=lowest。"
+
+# ---- 第 19 种（@8 批⑳乙新增）：验收结果（测试员工位的产物） ----
+
+[[kind]]
+id = "verify-result"
+source = "验收工位"
+loading = "filtered"
+trust = "untrusted"
+budget_share = 0.12
+drop = "summarize"
+verify = "independent"
+unit_budget_tokens = 12000
+pointer_preview_tokens = 300
+expand_tool = "expand"
+note = "验收结果（第 19 种，@8 批⑳乙新增）：**测试员工位的产物**——工人写完后的测试结果是一等段上下文，回灌给工人（用户裁定 2026-11-21：「工人写完后的测试是引擎的事情，会有测试员的工位，然后测试的结果也是一个段上下文，回灌给工人。这个是我们sihankor引擎的循环核心。」）。filtered＝原文落物件库、箱里只放可读的失败摘录＋指针（CTX-05/16：content 逐字出自 filtered_from 原文，不许编造）；untrusted＝机器产物，照 tool-result 同级核验（须非生产者复核，verify=independent）；单元 12000（与批⑳甲 tool-result 对齐——完整 pytest 失败报告一次装下）＋份额 .12（生效上限＝min(单元, 份额×本轮装配预算)，见头部裁定块）；超单元照旧转指针卡（原文落库、卡带 ref／preview、kind 不换装）——evidence_ref 指针机制（AGT-20）即其自然延伸；drop=summarize＝被挤时按法册既有策略逐条留痕。"
 
 # ==========================================================================
 # 冷热面一期批新增三段（@6）：闭集与节律一律住本件，代码零闭集字面量。

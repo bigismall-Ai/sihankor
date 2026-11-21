@@ -10,8 +10,12 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
 
 判据全部住数据件（core/law/context-kinds.toml），代码只求值、零私设规则：
   - CTX-15 小节必有已声明种类：未知 kind 即拒装（不猜、不落默认）；
-  - CTX-16 单元预算与指针：单节 tokens 超该类 unit_budget_tokens 即转指针卡（原文留物件库，
-    卡上只放 ref／size_tokens／preview，trust 与 version 继承）；指针 ref 不可解即拒装；
+  - CTX-16 单元预算与指针：**单元闸的生效上限＝min(unit_budget_tokens, budget_share × 本轮装配预算)**
+    （批⑳甲·法册 context-kinds@7 裁定，用户签核 2026-11-21：「比例和绝对值都要设置，取最小值运行」——
+    两道闸并存、取最小值运行：单元闸管**单份**材料，份额闸管**该种类合计**；份额覆盖表（批 15）
+    路径同享本语义，份额取覆盖后的值，法定默认值仍住法册不动）：单节 tokens 超**生效上限**即转
+    指针卡（原文留物件库、卡上只放 ref／size_tokens／preview，trust 与 version 继承）；指针 ref 不可解
+    即拒装；min() 只改「单元闸何时触发」，不改「触发后怎么办」（超限仍转指针，份额闸逐字不动）。
   - CTX-02／14 总额预算：按 budget_share 分份额，超份额按 drop 策略丢弃并逐条留痕（CTX-03）；
     **每条 dropped 的 why 须在数据件 [dropped_why].closed 内**（CTX-23 凡逐出必标类，
     越界即拒装）；被挤（份额或总额超限）时该类可用 `squeeze_why` 声明自己的 why
@@ -63,6 +67,8 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
     {kind: share} 覆盖表，替代该 kind 的 budget_share 算 cap；**默认值仍住法册不动**。
     失败关闭：未知 kind／非数／∉(0,1]／推算覆盖后合计 > 1+1e-9 一律拒装；
     生效只改 `cap = share × budget`，count_cap／drop／留痕不变；结果记 `share_overrides`。
+    批⑳甲：覆盖后的份额**同享单元闸的 min() 语义**（生效上限＝min(单元, 覆盖后份额×本轮预算)），
+    count_cap／drop／留痕仍不变。
     重放面：`share_overrides` 缺省时读 `plan["task"]["share_overrides"]`（装配单自带覆盖，
     重跑才可比），显式传参优先。
 装配单格式见 py/context_assembler.py 头注与 --check 夹具；token 数由调用方给（本器不猜分词）。
@@ -707,18 +713,45 @@ def _admissible(card: dict, reg: dict, artifacts: Path) -> None:
         raise AssembleError(f"小节 {card['id']} 标不可信而该 kind 无复核方式（CTX-09）")
 
 
-def _make_card(card: dict, reg: dict, artifacts: Path) -> dict:
-    k = reg["kinds"][card["kind"]]
+def _unit_gate(reg: dict, kid: str, budget: int | None,
+               shares: dict[str, float] | None = None) -> dict:
+    """单元闸的生效上限＝min(unit_budget_tokens, budget_share × 本轮装配预算)。
+
+    批⑳甲（法册 context-kinds@7 裁定，用户签核 2026-11-21）：「比例和绝对值都要设置，
+    取最小值运行」——两道闸并存、取最小值运行：
+      · 单元闸管**单份**材料（法册 unit_budget_tokens）；
+      · 份额闸管**该种类合计**（share × 本轮预算）——份额闸逐字不动，超份额照旧 drop 留痕。
+    本函数只改「单元闸何时触发」，不改「触发后怎么办」：超限仍转指针卡（原文落物件库、
+    卡带 ref／preview、kind 不换装）。
+    份额覆盖表（批 15）路径同享本语义：份额取覆盖后的值（法定默认值仍住法册不动）。
+    口径与 runtime 生产侧（sihruntime/context.py 的 task_section）同式——两边同口径，
+    免得「生产侧按单元放行、装配器按份额值判超限却无 ref」的拒装（批 18 拆掉的开局闷杀）。
+    """
+    k = reg["kinds"][kid]
     unit = int(k["unit_budget_tokens"])
+    share = float((shares or {}).get(kid, float(k["budget_share"])))
+    share_cap = (max(1, int(math.floor(budget * share)))
+                 if isinstance(budget, int) and budget > 0 else None)
+    limit = unit if share_cap is None else min(unit, share_cap)
+    return {"unit": unit, "share": share, "share_cap": share_cap, "limit": limit}
+
+
+def _make_card(card: dict, reg: dict, artifacts: Path, budget: int | None = None,
+               shares: dict[str, float] | None = None) -> dict:
+    k = reg["kinds"][card["kind"]]
+    gate = _unit_gate(reg, card["kind"], budget, shares)
+    unit = gate["limit"]                 # 生效上限＝min(单元, 份额×本轮预算)（批⑳甲）
     over = card["tokens"] > unit
     if card["mode"] == "inline" and over:
         raise AssembleError(f"小节 {card['id']} 超单元预算（{card['tokens']} > {unit}）却要求强内联"
-                            f"（CTX-16：超限必须转指针）")
+                            f"（CTX-16：超限必须转指针；生效上限＝min(单元 {gate['unit']}, "
+                            f"份额×本轮预算 {gate['share_cap']}））")
     if over or card["mode"] == "pointer":
         ref = card["ref"]
         if not ref:
             raise AssembleError(f"小节 {card['id']} 超单元预算（{card['tokens']} > {unit}）却无 ref"
-                                f"（指针指空；CTX-16）")
+                                f"（指针指空；CTX-16；生效上限＝min(单元 {gate['unit']}, "
+                                f"份额×本轮预算 {gate['share_cap']}））")
         original = read_ref(ref, artifacts)
         chars = len(original) + len(card["serves"])       # 指针卡同样把 serves 计入计量
         if chars:
@@ -832,6 +865,10 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
     批 15：`share_overrides` 给一张按任务类别的份额覆盖表（kind→share），只改
     `cap = share × budget` 的乘数；法册 `budget_share` 默认值不动。表缺省时读装配单
     `task.share_overrides`（重放面）。覆盖表校验失败关闭（见 `_resolve_share_overrides`）。
+
+    批⑳甲（法册 context-kinds@7 裁定，用户签核 2026-11-21）：单元闸的**生效上限＝
+    min(unit_budget_tokens, budget_share × 本轮装配预算)**——两道闸并存、取最小值运行
+    （见 `_unit_gate`）。份额闸逐字不动：该种类合计超 share×budget 照旧 drop 留痕。
     """
     task = plan.get("task")
     if not isinstance(task, dict):
@@ -874,7 +911,8 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
             continue
         seen[card["id"]] = (i, ident)
         _admissible(card, reg, artifacts)
-        cards.append(_make_card(card, reg, artifacts))
+        # 单元闸按**生效上限**判超限＝min(单元, 份额×本轮预算)（批⑳甲）——份额取覆盖后的值。
+        cards.append(_make_card(card, reg, artifacts, budget=budget, shares=shares))
 
     # 份额装箱：按（种类序、id）固定排序；超份额按 drop 策略丢，逐条留痕（CTX-03）
     why_closed = set(reg["dropped_why"]["closed"])
@@ -1549,7 +1587,10 @@ def selftest() -> list[tuple[str, bool, str]]:
             canon(res["dropped"]))
 
         # —— 批 15：份额覆盖（按任务类别重排，只改 cap 乘数；法册默认值不动）——
-        # 夹具：snippet 默认 .4×100＝40 → 两节各 20 恰好装下；覆盖到 .15 → cap 15，两节都装不下。
+        # 夹具：snippet 默认 .4×100＝40 → 两节各 20 恰好装下；覆盖到 .30 → cap 30，两节装不下。
+        # （批⑳甲：覆盖后的份额同时收紧单元闸的生效上限＝min(单元 50, 覆盖后份额×100＝30)＝30，
+        #   两节各 20 ≤ 30 仍按单元闸放行，合计 40 > cap 30 → 照旧被挤（over-share），
+        #   即「被挤」与「单份超限」两条路仍各归各。）
         plan2 = _fixture_plan(extra=[{"id": "s2", "kind": "snippet", "tokens": 20,
                                       "match": "hit", "source": "s.py:1-2",
                                       "content": "y", "version": "v1"}])
@@ -1558,23 +1599,53 @@ def selftest() -> list[tuple[str, bool, str]]:
             sum(c["tokens"] for c in res_base["sections"] if c["kind"] == "snippet") == 40,
             canon(res_base["by_kind"]))
         res_ov = _asm(plan2, good, art,
-                      share_overrides={"snippet": 0.15, "charter": 0.44})
-        rec("份额覆盖·cap=share×budget 生效（snippet .15×100＝15，20 token 节被逐）",
-            res_ov["by_kind"].get("snippet", 0) == 0
-            and all(d["why"] == "over-share" for d in res_ov["dropped"]),
+                      share_overrides={"snippet": 0.30, "charter": 0.29})
+        rec("份额覆盖·cap=share×budget 生效（snippet .30×100＝30，两节合计 40 → 后一节被逐）",
+            res_ov["by_kind"].get("snippet", 0) == 20
+            and any(d["id"] == "s2" and d["why"] == "over-share" for d in res_ov["dropped"]),
             canon(res_ov["dropped"]))
         rec("份额覆盖·结果记下 share_overrides（供账本与复盘）",
-            res_ov["share_overrides"] == {"charter": 0.44, "snippet": 0.15},
+            res_ov["share_overrides"] == {"charter": 0.29, "snippet": 0.30},
             canon(res_ov.get("share_overrides")))
         plan_fb = _fixture_plan(extra=[{"id": "s2", "kind": "snippet", "tokens": 20,
                                         "match": "hit", "source": "s.py:1-2",
                                         "content": "y", "version": "v1"}])
-        plan_fb["task"]["share_overrides"] = {"snippet": 0.15, "charter": 0.44}
+        plan_fb["task"]["share_overrides"] = {"snippet": 0.30, "charter": 0.29}
         res_fb = _asm(plan_fb, good, art)          # 不传参：读装配单自带覆盖（重放面）
         rec("份额覆盖·装配单自带覆盖可重放（plan.task.share_overrides）",
-            res_fb["by_kind"].get("snippet", 0) == 0
-            and res_fb["share_overrides"] == {"charter": 0.44, "snippet": 0.15},
+            res_fb["by_kind"].get("snippet", 0) == 20
+            and res_fb["share_overrides"] == {"charter": 0.29, "snippet": 0.30},
             canon(res_fb.get("share_overrides")))
+
+        # —— 批⑳甲：单元闸的生效上限＝min(单元, 份额×本轮预算)——
+        # 份额侧更小时按份额侧判超限：**单份**即超限（不再等合计超限）。
+        # 夹具：snippet 覆盖 .10 → cap 10 → 生效上限＝min(单元 50, 10)＝10；20 token 单份超限。
+        min_over = {"snippet": 0.10, "charter": 0.47}
+        plan_min = {"task": {"budget": 100, "agent": "fixture"},
+                    "section": [
+                        {"id": "charter", "kind": "charter", "tokens": 15,
+                         "source": "章程", "content": "你是夹具写手。"},
+                        {"id": "m1", "kind": "snippet", "tokens": 20, "match": "hit",
+                         "query": "add", "source": "a.py:1-4", "content": "x",
+                         "version": "v1"}]}
+        try:
+            _asm(plan_min, good, art, share_overrides=min_over)
+            rec("单元闸·生效上限取份额侧时单份超限即拒装（无 ref，指针指空）", False, "没抓住")
+        except AssembleError as e:
+            rec("单元闸·生效上限取份额侧时单份超限即拒装（无 ref，指针指空；CTX-16）",
+                "无 ref" in str(e) and "份额×本轮预算" in str(e), str(e))
+        plan_min2 = {"task": {"budget": 100, "agent": "fixture"},
+                     "section": [
+                         {"id": "charter", "kind": "charter", "tokens": 15,
+                          "source": "章程", "content": "你是夹具写手。"},
+                         {"id": "m2", "kind": "snippet", "tokens": 20, "match": "hit",
+                          "query": "add", "ref": "artifact:a.py", "preview": "def",
+                          "source": "a.py:1-4", "content": "x", "version": "v1"}]}
+        res_min = _asm(plan_min2, good, art, share_overrides=min_over)
+        m2 = next((c for c in res_min["sections"] if c["id"] == "m2"), None)
+        rec("单元闸·生效上限取份额侧时超限单份即转指针（不等合计超限；kind 不换装）",
+            m2 is not None and m2["mode"] == "pointer" and m2["kind"] == "snippet",
+            canon(m2))
         try:
             _asm(plan2, good, art, share_overrides={"no-such-kind": 0.1})
             rec("份额覆盖负例·未知 kind 即拒装", False, "没抓住")

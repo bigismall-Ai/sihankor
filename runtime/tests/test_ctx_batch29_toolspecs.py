@@ -57,7 +57,7 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # 正反例（判法不动）；固定请求不含 task_done，body 哈希仍逐字节不变，只有指纹换版。
 # 冷热面一批（law/ctx-cold-hot）：渲染去向政策件新增 `cold-summary` 一行（冷面摘要 →
 # system／order 50）——固定请求不带 blocks，正文仍逐字节不变，只有判据面指纹换版。
-GOLDEN_RENDERER_VERSION = "7bab2151ed2f00cd"
+GOLDEN_RENDERER_VERSION = "80c0e21f6a60bf83"  # 批⑳乙：render_policy 加验收结果通道路由（阶段提示词入 manifest）→版本戳必变；正文哈希不变（首轮渲染逐字节同）
 
 FIXED_REQUEST = {
     "agent": "writer",

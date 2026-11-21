@@ -26,8 +26,10 @@ import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、�
 from sihruntime.engine import Engine  # noqa: E402
 
 BUDGET = 32000
-LONG_SHARES = {"tool-result": 0.45, "repo-map": 0.02, "snippet": 0.02,
-               "skill": 0.01, "tool-def": 0.05, "progress-doc": 0.04}
+# 批⑳乙（2026-11-21）：法册加第 19 种 verify-result（.12）——覆盖表同批重算
+# （镜像 runtime/agents/ctx-profiles.toml 的长程档；覆盖后合计须仍 = 1.00）。
+LONG_SHARES = {"tool-result": 0.42, "repo-map": 0.01, "snippet": 0.01,
+               "skill": 0.01, "tool-def": 0.01, "progress-doc": 0.01}
 # skill .02→.01（考场移植批随修 2026-11-17）：ctx-loop 批 skill 基础值 .10→.09
 # （腾给 route-pointer），覆盖值随基础值重算——旧值合计 1.01 越界 CTX-02 实证。
 
@@ -61,21 +63,22 @@ class ShareOverrideTest(unittest.TestCase):
                              "source": "章程", "content": "你是夹具写手。"}] + cards}
 
     def _big_plan(self) -> dict:
-        # 7×2000 + 400 + 2 = 14402：覆盖后 cap 14400，最后一节必被逐（多 2 token）。
-        cards = [self._tr(i, 2000) for i in range(1, 8)]
-        cards.append(self._tr(8, 400))
+        # 6×2000 + 1440 = 13440（覆盖后 cap ＝ .42×32000＝13440）＋2 ＝ 13442：
+        # 最后一节必被逐（多 2 token）。
+        cards = [self._tr(i, 2000) for i in range(1, 7)]
+        cards.append(self._tr(8, 1440))
         cards.append(self._tr(9, 2))
         return self._plan(cards)
 
     def _sum(self, res: dict, kind: str) -> int:
         return sum(c["tokens"] for c in res["sections"] if c["kind"] == kind)
 
-    # ---- 1. 覆盖生效：tool-result cap 5120 → 14400 ----
-    def test_tool_result_cap_moves_from_5120_to_14400(self):
+    # ---- 1. 覆盖生效：tool-result cap 5120 → 13440 ----
+    def test_tool_result_cap_moves_from_5120_to_13440(self):
         res = ca.assemble(self._big_plan(), self.reg, self.art,
                           allow_foreign=True, share_overrides=LONG_SHARES)
-        # 7×2000 + 400 恰装到 14400；+2 即逐（钉死 cap 的上下界，不是“大概变大”）
-        self.assertEqual(self._sum(res, "tool-result"), 14400)
+        # 6×2000 + 1440 恰装到 13440；+2 即逐（钉死 cap 的上下界，不是“大概变大”）
+        self.assertEqual(self._sum(res, "tool-result"), 13440)
         self.assertTrue(any(d["id"] == "tr:09" and d["why"] == "over-share"
                             for d in res["dropped"]), res["dropped"])
 
@@ -130,7 +133,7 @@ class ShareOverrideTest(unittest.TestCase):
         explicit = ca.assemble(self._big_plan(), self.reg, self.art,
                                allow_foreign=True, share_overrides=LONG_SHARES)
         self.assertEqual(carried["ctx_version"], explicit["ctx_version"])
-        self.assertEqual(self._sum(carried, "tool-result"), 14400)
+        self.assertEqual(self._sum(carried, "tool-result"), 13440)
 
     # ---- 6. 计划 profile → 份额覆盖（engine 取表，合计仍 1.00） ----
     def test_engine_reads_shares_from_profile(self):
@@ -138,7 +141,7 @@ class ShareOverrideTest(unittest.TestCase):
             engine = Engine(Path(td), agents_path=RUNTIME / "agents" / "agents.go.toml")
             plan = engine.plans["fix_bug"]
             shares = engine._ctx_shares(plan)
-            self.assertEqual(shares["tool-result"], 0.45)
+            self.assertEqual(shares["tool-result"], 0.42)
             effective = {kid: shares.get(kid, float(row["budget_share"]))
                          for kid, row in self.reg["kinds"].items()}
             self.assertAlmostEqual(sum(effective.values()), 1.0, delta=1e-9)

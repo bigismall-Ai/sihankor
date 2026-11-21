@@ -27,6 +27,20 @@ CTX-17 所见即所哈希（`ctx@2`：账上的 `payload_hash` 就是模型当�
   12630 token），超预算即被装配器拒装（指针指空），整轮 0 产出；django 占
   Verified 231/500——这颗雷不拆，全量近半数题开局闷杀。本批是**形制通用**行为，
   零题目知识（长题面只是出处，不是规则）。
+
+批⑳甲（法册 context-kinds@7 裁定，用户签核 2026-11-21）：
+  一 单元闸的**生效上限＝min(unit_budget_tokens, budget_share × 本轮装配预算)**
+    ——两道闸并存、取最小值运行：单元闸管单份、份额闸管该类合计（超份额照旧 drop
+    留痕）。min() 只改「单元闸何时触发」，不改「触发后怎么办」（仍转指针卡：原文落
+    物件库、卡带 ref／preview、kind 不换装）。
+  二 tool-result 单元上限 4000→12000（定标：RERUN92 红蓝线病历 10614＋烟考四败局
+    13033／10554／3069／3993）；本件 LONG_TEXT 随之为 12000×4＝48000 字。
+  三 生产侧对齐：task 小节按同一口径（min(单元, 份额×本轮预算)）先转指针，
+    免得「生产侧按单元放行、装配器按份额值判超限却无 ref」的拒装（批 18 的闷杀
+    不许换个形状回来）。tool-result 的指针料恒在（ref／preview 一直在卡上），
+    装配器可直接转指针——生产侧无须改。
+  四 窗口三档政策（推荐 512K／可调 1M／256K）是引擎服务窗口，**不是本件数值**；
+    本件只在本轮预算上求值。
 """
 from __future__ import annotations
 
@@ -53,7 +67,7 @@ LAW_MODULE = Path(os.environ.get("SIH_CONTEXT_ASSEMBLER",
 KINDS = Path(os.environ.get("SIH_CONTEXT_KINDS",
                             ROOT / "core" / "law" / "context-kinds.toml"))
 ESTIMATOR = "est:chars4@1"
-LONG_TEXT = 16000        # 约等于 tool-result 单元预算（4000 token×4 字符）；再长即转指针
+LONG_TEXT = 48000        # 约等于 tool-result 单元预算（12000 token×4 字符，context-kinds@7 定标）；再长即转指针
 POINTER_PREVIEW = 600    # 指针卡预览字数：须逐字截自 ref 原文（tool-result 预览预算 300 token×4）
 # 批 8B（CTX-20）：定位卡的上限照注册表 locator 行（unit 120／preview 40 token）。
 LOCATOR_UNIT_TOKENS = 120
@@ -717,6 +731,50 @@ def test_evidence_section(evidence: dict, store=None) -> dict | None:
     }
 
 
+#: 验收结果小节的 kind（法册 context-kinds@8 第 19 种；批⑳乙）。
+VERIFY_RESULT_KIND = "verify-result"
+#: 验收结果小节的来源标记（法册 context-kinds@8 的 verify-result 行 source）。
+VERIFY_RESULT_SOURCE = "验收工位"
+
+
+def verify_result_section(text: str, store=None) -> dict | None:
+    """验收结果小节（批⑳乙）：kind=verify-result、source=验收工位。
+
+    打回证据（验收 fail 的失败摘录）回灌给工人的**一等段上下文**——法册
+    context-kinds@8 第 19 种：有自己的来源标记、信任级、单元预算与超限处置；
+    不再焊在通知里的临时字符帽上（用户裁定 2026-11-21：测试结果是一个段上下文，
+    回灌给工人——sihankor 引擎的循环核心）。
+
+    形（照 tool-result／locator 同款，不新造机关）：
+      ① 原文（测试员工位的产物）落会话物件库（规范 JSON 串件）；
+      ② 卡上 content 用**规范 JSON 文本**装正文——`filtered` 装载要求 content 逐字
+         出自 filtered_from 原文（物件库里存的就是这份规范 JSON 文本，CTX-05）；
+      ③ filtered_from 与 ref 同指那一份原文——超单元时装配器按 CTX-16 转指针卡
+         （卡带 ref／preview、kind 不换装；evidence_ref 指针机制 AGT-20 的自然延伸）；
+      ④ 闸由法册定（生效上限＝min(单元 12000, 份额 .12×本轮装配预算)，批⑳甲口径），
+         本件不预判——mode=auto，超限由装配器转指针。
+
+    没有正文／没有会话物件库就不出节（负例：不注入、不崩）——空段不占预算。
+    """
+    text = str(text or "")
+    if not text.strip() or store is None:
+        return None
+    body = canonical_json(text)                 # 物件库里那份规范 JSON 文本
+    digest = store.put(text)
+    ref = f"artifact:{digest}.json"
+    return {
+        "id": f"{VERIFY_RESULT_KIND}:{digest[:8]}",
+        "kind": VERIFY_RESULT_KIND,
+        "tokens": section_tokens(body, VERIFY_RESULT_SOURCE, "task"),
+        "source": VERIFY_RESULT_SOURCE,
+        "serves": "task",
+        "content": body,
+        "filtered_from": ref,
+        "ref": ref,
+        "version": sha16(text),
+    }
+
+
 def constraint_sections(constraints: list[dict] | None) -> list[dict]:
     """计划约束 → `kind="project-rule"` 小节（批 16）。
 
@@ -777,8 +835,9 @@ def memory_section(memory_root, query: str, *, limit: int = 5,
 TASK_KIND = "task"
 
 
-def task_section(task: str, store=None, reg: dict | None = None) -> dict:
-    """任务小节（kind=task）：超单元预算就转指针卡（CTX-16），不再拒装。
+def task_section(task: str, store=None, reg: dict | None = None,
+                 budget: int = 0) -> dict:
+    """任务小节（kind=task）：超**生效上限**就转指针卡（CTX-16），不再拒装。
 
     病根（2026-11-20 真基准烟考，django-10097 会话 s6008ab059f）：任务正文超单元
     预算时，装配单上这一节既没有 `ref` 又超限 → 装配器按 CTX-16 判「超单元预算
@@ -795,6 +854,13 @@ def task_section(task: str, store=None, reg: dict | None = None) -> dict:
       四 **拒装出口收窄**：超预算本身不再拒装；只有「全文落不了物件库」的真异常
         才拒装（fail-closed 保留）——不许退回「超预算硬内联」（那正是闷杀那条路）。
 
+    生效上限（批⑳甲对齐，法册 context-kinds@7）：单元闸的生效上限＝
+    min(unit_budget_tokens, budget_share × 本轮装配预算)——装配器按这个口径判超限，
+    生产侧必须照**同一口径**先转指针，否则会出现「生产侧按单元放行、装配器按份额值
+    判超限却无 ref」的拒装（那正是批 18 拆掉的开局闷杀）。本件取注册表默认份额
+    （份额覆盖表批 15 只覆盖 tool-result／repo-map／snippet／skill／tool-def／
+    progress-doc，不含 task → 两边同值）。
+
     预算内的任务：逐字节照旧（同一张内联小节，一个字都不改）。
     """
     text = str(task or "")
@@ -804,7 +870,11 @@ def task_section(task: str, store=None, reg: dict | None = None) -> dict:
     reg = reg if reg is not None else registry()
     row = reg["kinds"][TASK_KIND]
     unit = int(row["unit_budget_tokens"])
-    if sec["tokens"] <= unit:
+    limit = unit
+    if budget > 0:
+        share = float(row["budget_share"])
+        limit = min(unit, max(1, int(math.floor(budget * share))))
+    if sec["tokens"] <= limit:
         return sec                       # 预算内：逐字节照旧（不碰 mode／ref／preview）
     # 超单元：转指针卡（CTX-16）。全文落不了物件库＝真异常 → 拒装（fail-closed）。
     if store is None:
@@ -831,7 +901,8 @@ def build_sections(agent: dict, task: str, history: list[dict],
                    constraints: list[dict] | None = None,
                    memory_root=None, memory_query: str = "",
                    intent: dict | None = None, budget: int = 0,
-                   cold: dict | None = None) -> list[dict]:
+                   cold: dict | None = None,
+                   verify_result: str | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -841,7 +912,7 @@ def build_sections(agent: dict, task: str, history: list[dict],
     # 批 16：先身份、再规矩、再任务。约束紧跟 charter，任务排最后。
     sections.extend(constraint_sections(constraints))
     # 批 18：任务正文超单元预算即转指针卡（CTX-16）——不再因「超预算」拒装。
-    sections.append(task_section(task, store=store))
+    sections.append(task_section(task, store=store, budget=budget))
     # B4：任务树紧跟任务（它是对任务的拆解，先给方向再给细节）；无树不出节。
     intent_sec = intent_tree_section(intent, store, budget=budget)
     if intent_sec is not None:
@@ -890,6 +961,12 @@ def build_sections(agent: dict, task: str, history: list[dict],
     # 装配器会留痕 why=cold-summary-over-share（次轮重注的信号）。
     if cold and cold.get("section"):
         sections.append(dict(cold["section"]))
+    # 批⑳乙：验收结果段（打回证据回灌）——有打回才出节；首轮无打回不出该段
+    # （空段不占预算）。证据面由引擎算好后交给本件，原文落物件库、超单元转指针。
+    if verify_result:
+        sec = verify_result_section(verify_result, store)
+        if sec is not None:
+            sections.append(sec)
     return sections
 
 
@@ -1099,6 +1176,28 @@ def _blocks_of(cards: list[dict]) -> list[dict]:
     return blocks
 
 
+def _model_view(cards: list[dict]) -> list[dict]:
+    """模型视图用的卡副本：verify-result 的 inline 正文解码回纯文本（批⑳乙）。
+
+    卡上那份**规范 JSON 文本**留在 res["sections"] 与 blob 里（复核可复算）；
+    这里只给渲染面一份解码后的副本——解码口径与 tool-result／test_evidence 同款
+    （物件库存的是 JSON 串，模型要看的是纯文本）。**不改 res["sections"]**。
+    """
+    out: list[dict] = []
+    for card in cards:
+        if str(card.get("kind") or "") == VERIFY_RESULT_KIND \
+                and card.get("mode") == "inline":
+            card = dict(card)
+            try:
+                text = json.loads(str(card.get("content") or ""))
+            except (TypeError, json.JSONDecodeError):
+                text = card.get("content", "")
+            if isinstance(text, str):
+                card["content"] = text
+        out.append(card)
+    return out
+
+
 def _seal_plan(store, plan: dict) -> tuple[str, str]:
     """把装配单（完整 plan）入物件库，返回 `(plan_ref, plan_hash)`（批 3 重放面）。
 
@@ -1188,7 +1287,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       intent: dict | None = None,
                       cold: dict | None = None,
                       mode: str = "chat-first",
-                      projection: dict | None = None) -> dict:
+                      projection: dict | None = None,
+                      verify_result: str | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -1207,6 +1307,10 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     B4：`intent` 是意图拆解步的结果（`{tree, readings, pipeline_sha, out_hash}`）；
     缺省时按「本会话最后一条成功的 intent_decompose 结果」自取（账 → 物件库），
     再压成 `intent-tree` 小节。树装不进去就转指针卡，不整单死。
+
+    批⑳乙：`verify_result` 是验收 fail 的失败摘录（打回证据）——装成
+    `kind=verify-result` 的一等段（法册 context-kinds@8 第 19 种），有自己的单元
+    预算与超限处置（超单元转指针卡）；缺省＝空串＝不出该段（首轮无打回不占预算）。
     """
     if not isinstance(budget, int) or budget <= 0:
         raise ContextError(f"代理 {agent['id']} 未声明每轮上下文预算（CTX-02／CTX-14）")
@@ -1246,7 +1350,7 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                               memory_root=memory_root,
                               memory_query=memory_query,
                               intent=intent, budget=budget,
-                              cold=cold)
+                              cold=cold, verify_result=verify_result)
     if mode == "ctx-first":
         # 路标指针小节（第 18 种 kind）＝冷面路标清单——ctx-first 的冷面入口。
         sec = route_pointer_section(projection)
@@ -1345,7 +1449,7 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         "estimate_tokens": res["used_tokens"],
         # 批 68（装配即送达）：把该进消息面的小节正文原样抬成渲染块——
         # 渲染器只按 render_policy.toml 拼，不再逐个 if/else 认识 kind。
-        "blocks": _blocks_of(cards),
+        "blocks": _blocks_of(_model_view(cards)),
         # ctx-first（件二）：投影集进请求（热面＝上轮判卷输出＋机械 delta；
         # 冷面＝路标清单）——history **不继承**（此模式下 request_history 为空）。
         **({"ctx_projection": {

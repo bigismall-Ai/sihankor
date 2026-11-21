@@ -185,10 +185,15 @@ class _Builder:
         type(self).calls.append({
             "turn": int(request.get("turn", -1)),
             "notices": list(request.get("notices") or []),
+            "blocks": list(request.get("blocks") or []),
         })
         history = request.get("history") or []
         notices = request.get("notices") or []
-        kicked = any(KICK_HEAD in n for n in notices)
+        # 批⑳乙：ctx 面（有装配面）打回证据走 `verify-result` 段——块里带【验收打回】；
+        # 非 ctx 面照旧走 notices 通道。两条路径同源，剧本认得两种形态。
+        blocks = request.get("blocks") or []
+        kicked = (any(KICK_HEAD in n for n in notices)
+                  or any(KICK_HEAD in str(b.get("text") or "") for b in blocks))
         writes = [i for i, h in enumerate(history) if h.get("tool") == "write_file"]
         presents = [i for i, h in enumerate(history) if h.get("tool") == "present"]
         dones = [i for i, h in enumerate(history) if h.get("tool") == "task_done"]
@@ -297,9 +302,10 @@ class _Base(unittest.TestCase):
         return Engine(self.tmp / "run", agents_path=self.agents,
                       plans_path=self.plan, demo_src=self.repo)
 
-    def _run(self, eng: Engine, workorder=None, task: str = "打回重试夹具单"):
+    def _run(self, eng: Engine, workorder=None, task: str = "打回重试夹具单",
+             ctx: bool = False):
         return eng.create(task, plan_id="recreate_loop", source=self.repo,
-                          ctx=False, workorder=workorder if workorder is not None
+                          ctx=ctx, workorder=workorder if workorder is not None
                           else _wo())
 
 
@@ -807,6 +813,80 @@ class RetryConfig(unittest.TestCase):
         agents, _notice = load_capability_set(DEFAULT_CAPABILITIES.parent)
         plans = load_plan(DEFAULT_CAPABILITIES.parent / "plan.toml", agents)
         self.assertEqual(plans["recreate_loop"]["accept_retry_max"], 2)
+
+
+# ---------------------------------------------------------------------------
+# 考题七（批⑳乙）：证据面改走 verify-result 段类装配投递（法册 context-kinds@8）
+# ---------------------------------------------------------------------------
+class CtxKickDelivery(_Base):
+    """批⑳乙：ctx 面（有装配面）打回证据装成 `verify-result` 段；非 ctx 面照旧走通知。
+
+    这就是用户裁定的那句「测试的结果也是一个段上下文，回灌给工人」——段有自己的
+    来源标记、信任级、单元预算与超限处置（法册第 19 种），不再焊在通知的临时
+    字符帽上。
+    """
+
+    def _ctx_eng(self) -> Engine:
+        """ctx 面的夹具引擎：计划 profile 决定窗口（long_horizon_bugfix＝32k）。"""
+        return self._eng()
+
+    def _ctx_run(self, eng: Engine):
+        return self._run(eng, ctx=True)
+
+    def _assembled(self, sess) -> list[dict]:
+        """账上 context.assembled 事件的小节读数（每节一行：id／kind／mode／tokens）。"""
+        out: list[dict] = []
+        for ev in sess.ledger.events:
+            if ev["type"] == "context.assembled":
+                out.extend(ev["payload"].get("sections") or [])
+        return out
+
+    def test_ctx_arm_carries_verify_result_section(self):
+        """ctx 面：装配单里出现 kind=verify-result 的小节（打回那一轮）。"""
+        eng = self._ctx_eng()
+        sid = self._ctx_run(eng)
+        sess = eng.session(sid)
+        kinds = [s.get("kind") for s in self._assembled(sess)]
+        self.assertIn("verify-result", kinds,
+                      [e["type"] for e in sess.ledger.events])
+        # 投递标记照旧落账（每批恰投一次）。
+        marked = [e for e in sess.ledger.events
+                  if e["type"] == "model.requested" and e["payload"].get(RETRY_MARK)]
+        self.assertEqual(len(marked), 1)
+
+    def test_ctx_arm_model_sees_the_evidence(self):
+        """ctx 面：模型那一轮看得见打回证据（块里带【验收打回】与失败命令）。"""
+        eng = self._ctx_eng()
+        sid = self._ctx_run(eng)
+        kicked = [c for c in self.provider.calls
+                  if any(KICK_HEAD in str(b.get("text") or "") for b in c["blocks"])]
+        self.assertEqual(len(kicked), 1)
+        text = "\n".join(str(b.get("text") or "") for b in kicked[0]["blocks"])
+        self.assertIn(KICK_HEAD, text)
+        self.assertIn("grep -q GOOD out.txt", text)
+        self.assertIn("退出码 1", text)
+        # 证据不再重复走通知通道（一份证据一处送达）。
+        self.assertFalse([n for n in kicked[0]["notices"] if KICK_HEAD in n])
+
+    def test_non_ctx_arm_keeps_the_notice_path(self):
+        """非 ctx 面（无装配面）：照旧走 notices 通道，逐字节不变（回归）。"""
+        eng = self._eng()
+        sid = self._run(eng)
+        texts = [n for c in self.provider.calls for n in c["notices"] if KICK_HEAD in n]
+        self.assertEqual(len(texts), 1)
+        self.assertIn("grep -q GOOD out.txt", texts[0])
+        self.assertIn("退出码 1", texts[0])
+
+    def test_ctx_arm_completes_after_self_fix(self):
+        """ctx 面：打回→自纠→二次判过→completed（循环核心照旧转起来）。"""
+        eng = self._ctx_eng()
+        sid = self._ctx_run(eng)
+        sess = eng.session(sid)
+        groups = _judged_groups(sess.ledger.events, _judged_kind())
+        self.assertEqual(len(groups), 2, [g[0]["verdict"] for g in groups])
+        self.assertEqual(groups[0][0]["verdict"], "fail")
+        self.assertEqual(groups[1][0]["verdict"], "pass")
+        self.assertEqual(eng.state(sid)["done"], "completed")
 
 
 if __name__ == "__main__":

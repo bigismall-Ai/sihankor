@@ -2277,9 +2277,17 @@ class Engine:
             # 打回重试机关批（2026-11-13）：验收 fail 打回——通知注入**下一轮**
             # （照 _envelope_notice 的 notices 通道与每轮注入法；投递标记照
             # wrapup_nudge 先例挂在 model.requested 上，不新增事件型）。
+            # 批⑳乙（法册 context-kinds@8 第 19 种）：**证据面改走 verify-result
+            # 段类装配投递**——有装配面（ctx 面）时证据装成段（有自己的单元预算＋
+            # 超单元转指针），通知里不再重复带证据；无装配面（非 ctx 面）照旧走
+            # notices 通道（旧字符帽仍在，逐字节不变）。两条路径同源同资格判据。
             retry_notice = self._retry_notice(s, st, agent)
+            verify_result = None
             if retry_notice:
-                notices = list(notices) + [retry_notice]
+                if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
+                    verify_result = self._retry_evidence(s, st, agent)
+                else:
+                    notices = list(notices) + [retry_notice]
             # 轮次预算冗余收口批（2026-11-14）：调查步的两道收口提醒——预算过了
             # 2/3 还没方案→恰投一次收敛提醒；连续 N 轮无新证据→恰投一次停滞提醒。
             # 两道各自独立（各带各的投递标记，不互斥）：谁先满足谁投，都满足就各
@@ -2398,7 +2406,8 @@ class Engine:
                         constraints=self.plans[st["plan"]].get("constraints"),
                         share_overrides=self._ctx_shares(self.plans[st["plan"]]),
                         memory_root=s.work, memory_query=memory_query,
-                        cold=cold_plan, mode=ctx_mode, projection=projection)
+                        cold=cold_plan, mode=ctx_mode, projection=projection,
+                        verify_result=verify_result)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {
                         "rule": "CTX-02", "reason": str(exc), "reason_code": "env"})
@@ -4135,23 +4144,17 @@ class Engine:
                          actor=str((agent or {}).get("id") or ""),
                          step=str((step or {}).get("id") or ""))
 
-    def _retry_notice(self, s: Session, st: dict, agent: dict) -> str | None:
-        """验收打回通知（打回重试机关批，2026-11-13）——fail 不判死，打回 builder。
+    def _retry_material(self, s: Session, st: dict, agent: dict) -> dict | None:
+        """打回材料（打回重试机关批 2026-11-13 ＋批⑳乙）：**投递资格＋证据素材**。
 
-        四件（定死）：
-          ① 失败命令原文＋退出码；
-          ② 输出尾部（**截上限 2000 字符**，超出以 evidence_ref 指针引路——
-             AGT-20 证据已在物件库，不复制全文）；
-          ③ 「工单包线仍有效：交付物必须落位工单钉死路径」一句（与
-             `_envelope_notice` **同锚**：同一份封口冻结的 targets）；
-          ④ 剩余重试次数。
+        返回 None＝本轮不投（未打回／额度耗尽／工具面缺 present+task_done／
+        这一批打回已投过——照 wrapup_nudge 先例，每批恰投一次）。
+        返回 dict＝`limit`（重试上限）／`fail_n`（累计含 fail 批数）／`items`（本批失败
+        行逐条：命令原文＋退出码＋输出）／`refs`（证据引用，AGT-20）／`targets`（包线
+        交付物路径）。
 
-        触发条件（全满足才投）：
-          ① 账上最后一批判卷含 fail（打回待处理）；
-          ② 重试额度未耗尽（累计含 fail 批数 ≤ 上限；上限 0＝关，本件不投）；
-          ③ 本步能力面持有 present＋task_done（能交卷的才谈得上重交）；
-          ④ 这一批打回还没投过——最后一批判卷之后没有带 `retry_kick` 标记的
-             `model.requested`（每批打回恰投一次，照 wrapup_nudge 先例）。
+        材料与正文分开：通知面（旧字符帽）与证据面（法册 verify-result 段，无字符帽）
+        取同一份材料——两处口径同源，不会一处有证据另一处没有。
         """
         limit = self._accept_retry_max(st)
         if limit <= 0:
@@ -4179,47 +4182,103 @@ class Engine:
             if ev["type"] == "model.requested" \
                     and ev["payload"].get(RETRY_KICK_MARK):
                 return None
-        # ---- 四件正文 ----
-        lines = [f"【验收打回】第 {fail_n} 次验收不过（累计含 fail 批数 {fail_n}，"
-                 f"上限 {limit}），打回重做——剩余可重试 {limit - fail_n} 次。"]
-        lines.append("失败命令与退出码：")
-        bodies: list[str] = []
+        items: list[dict] = []
         refs: list[str] = []
         for row in fail_rows:
             ev = self._judged_evidence(s, row)
             receipt = ev.get("receipt") or {}
             cmd = str(ev.get("cmd") or "")
-            lines.append(f"- {cmd or '（命令缺失）'} → 退出码 {row.get('exit_code')}")
             out = str(receipt.get("stdout") or "")
             err = str(receipt.get("stderr") or "")
             if err:
                 out = f"{out}\n{err}" if out else err
-            if out:
-                bodies.append(out)
+            items.append({"cmd": cmd, "exit_code": row.get("exit_code"), "out": out})
             ref = str(row.get("evidence_ref") or "")
             if ref:
                 refs.append(ref)
-        header = f"输出尾部（末 {ACCEPT_RETRY_OUTPUT_MAX} 字符内）："
+        return {"limit": limit, "fail_n": fail_n, "items": items, "refs": refs,
+                "targets": [row["path"] for row in self._wo_target_rows(st)]}
+
+    def _retry_text(self, mat: dict, *, cap: int | None) -> str:
+        """打回正文（四件：失败命令＋退出码／输出／证据引用／包线＋剩余次数）。
+
+        `cap`＝输出尾部字符帽（非 ctx 面的旧口径，ACCEPT_RETRY_OUTPUT_MAX）——
+        逐字节照旧；`cap=None`＝**不截**（批⑳乙证据面）：长度由法册 verify-result
+        的单元预算管（超单元转指针卡，kind 不换装）。
+        """
+        limit = int(mat["limit"])
+        fail_n = int(mat["fail_n"])
+        lines = [f"【验收打回】第 {fail_n} 次验收不过（累计含 fail 批数 {fail_n}，"
+                 f"上限 {limit}），打回重做——剩余可重试 {limit - fail_n} 次。"]
+        lines.append("失败命令与退出码：")
+        bodies: list[str] = []
+        for item in mat["items"]:
+            lines.append(f"- {item['cmd'] or '（命令缺失）'} → 退出码 {item['exit_code']}")
+            if item["out"]:
+                bodies.append(str(item["out"]))
+        body = "\n".join(bodies)
+        refs = list(mat["refs"])
         pointer = ("（完整输出见证据引用 " + "、".join(refs) +
                    "——AGT-20 证据在物件库，不复制全文）") if refs else \
             "（本批无输出可引）"
-        body = "\n".join(bodies)
-        room = ACCEPT_RETRY_OUTPUT_MAX - len(header) - len(pointer) - 2
-        if room < 0:
-            room = 0
-        tail = body[-room:] if room else ""
+        if cap is None:
+            # 证据面（批⑳乙）：输出全文不截——超单元由法册闸转指针卡（CTX-16）。
+            header = "验收输出（全文）："
+            tail = body
+        else:
+            header = f"输出尾部（末 {cap} 字符内）："
+            room = cap - len(header) - len(pointer) - 2
+            if room < 0:
+                room = 0
+            tail = body[-room:] if room else ""
         lines.append(header)
         if tail:
             lines.append(tail)
         lines.append(pointer)
         # ③ 工单包线仍有效（与 _envelope_notice 同锚：同一份封口冻结的 targets）。
-        targets = [row["path"] for row in self._wo_target_rows(st)]
+        targets = list(mat["targets"])
         envelope_line = "工单包线仍有效：交付物必须落位工单钉死路径"
         if targets:
             envelope_line += f"（{'、'.join(targets)}）"
         lines.append(envelope_line)
         lines.append("改完重新 present＋task_done 交卷（包线内验收命令逐条原样重跑）。")
         return "\n".join(lines)
+
+    def _retry_notice(self, s: Session, st: dict, agent: dict) -> str | None:
+        """验收打回通知（打回重试机关批，2026-11-13）——fail 不判死，打回 builder。
+
+        四件（定死）：
+          ① 失败命令原文＋退出码；
+          ② 输出尾部（**截上限 2000 字符**，超出以 evidence_ref 指针引路——
+             AGT-20 证据已在物件库，不复制全文）；
+          ③ 「工单包线仍有效：交付物必须落位工单钉死路径」一句（与
+             `_envelope_notice` **同锚**：同一份封口冻结的 targets）；
+          ④ 剩余重试次数。
+
+        触发条件（全满足才投）：
+          ① 账上最后一批判卷含 fail（打回待处理）；
+          ② 重试额度未耗尽（累计含 fail 批数 ≤ 上限；上限 0＝关，本件不投）；
+          ③ 本步能力面持有 present＋task_done（能交卷的才谈得上重交）；
+          ④ 这一批打回还没投过——最后一批判卷之后没有带 `retry_kick` 标记的
+             `model.requested`（每批打回恰投一次，照 wrapup_nudge 先例）。
+
+        批⑳乙：本件是**通知面**（无装配面的旧路径，字面逐字节照旧）。证据面走
+        `verify-result` 段类装配投递——见 `_retry_evidence`。
+        """
+        mat = self._retry_material(s, st, agent)
+        return self._retry_text(mat, cap=ACCEPT_RETRY_OUTPUT_MAX) if mat else None
+
+    def _retry_evidence(self, s: Session, st: dict, agent: dict) -> str | None:
+        """验收打回证据（批⑳乙）——回灌给工人的**段内容**。
+
+        与通知面同源（同一份材料），但**不进字符帽**：长度由法册 verify-result 的
+        单元预算（min(单元 12000, 份额 .12×本轮装配预算)）管，超单元照 CTX-16 转
+        指针卡（原文落物件库、卡带 ref／preview、kind 不换装）——evidence_ref 指针
+        机制（AGT-20）即其自然延伸。返回 None＝本轮不投（资格判据与通知面同口径）。
+        """
+        mat = self._retry_material(s, st, agent)
+        return self._retry_text(mat, cap=None) if mat else None
+
 
     def _render_cmds(self, st: dict) -> list[str]:
         """验收前的机械重渲命令表（盖章批，判据住 tasks.toml render_cmds）。

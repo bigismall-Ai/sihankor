@@ -182,15 +182,42 @@ class Injection(_Base):
         self.assertTrue(all(row["bm25"] > 0 for row in rows))
 
     def test_share_overflow_drops_with_lowest_policy(self):
-        self.seed_relevant()
-        built = self.build("pytest fixture", budget=100)
-        self.assertEqual(self.memory_cards(built), [])
-        dropped = [row for row in built["blob"]["dropped"]
-                   if row["kind"] == "memory"]
-        self.assertEqual(len(dropped), 1)
+        """该类合计超 cap → 按 drop 策略逐出并留痕（回归；装配器层）。
+
+        批⑳甲：单元闸的生效上限＝min(单元 2000, 份额×本轮预算)。这里两节 memory 各
+        10 token：各 ≤ 生效上限（cap＝.01×1000＝10，单份不触发单元闸），合计 20 > cap 10
+        → 后一节按 drop=lowest 逐出并留痕（why=over-share）——份额闸逐字不动。
+        （单份超生效上限时走的是单元闸：转指针，无 ref 即拒装——见下一题。）
+        """
+        mod = ctxmod._assembler()
+        reg = ctxmod.registry()
+        plan = {"task": {"budget": 1000, "agent": "writer"},
+                "section": [
+                    {"id": "memory:m1", "kind": "memory", "tokens": 10,
+                     "content": "a", "source": "memory", "match": "hit",
+                     "query": "pytest", "version": "v1"},
+                    {"id": "memory:m2", "kind": "memory", "tokens": 10,
+                     "content": "b", "source": "memory", "match": "hit",
+                     "query": "pytest", "version": "v1"}]}
+        with tempfile.TemporaryDirectory() as tds:
+            res = mod.assemble(plan, reg, Path(tds), allow_foreign=True)
+        dropped = [row for row in res["dropped"] if row["kind"] == "memory"]
+        self.assertEqual(len(dropped), 1, res["dropped"])
         self.assertEqual(dropped[0]["why"], "over-share")
         self.assertEqual(dropped[0]["policy"], "lowest")
-        self.assertNotIn("memory", built["request"])
+        self.assertEqual([c["id"] for c in res["sections"]
+                          if c["kind"] == "memory"], ["memory:m1"])
+
+    def test_single_memory_over_effective_limit_refuses(self):
+        """批⑳甲：单份 memory 卡超生效上限且无 ref → 拒装（指针指空；fail-closed）。
+
+        生效上限＝min(单元 2000, 份额 .01×本轮预算 100＝1)＝1；注入卡 93 token 超限，
+        无 ref 可转指针 → 拒装（真异常照旧 fail-closed，不静默内联）。
+        """
+        self.seed_relevant()
+        with self.assertRaises(ctxmod.ContextError) as cm:
+            self.build("pytest fixture", budget=100)
+        self.assertIn("指针指空", str(cm.exception))
 
 
 class Archive(_Base):
