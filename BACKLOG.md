@@ -118,8 +118,8 @@
 ## 触发面批候办（2026-11-21 记；法源批已落地 EVC-07/08＋章程 [watch]＋政策段，合并见 d850284；终版方案＝experiments/exp-watch-alarm-SPEC.md v2）
 
 - [ ] 触发面执法批（批二）：唤醒账 evolution-wake.ndjson＋alarms.ndjson 写入面、watch/timer 执行器、考题 11 条、行为钉 test_timer_only_emits_event_never_starts_run＋登记册 ref 改指、REQUIRED_SECTIONS/_check_watch 扩、cli-registry 接线——法源批已备齐判据面（[watch]/[timer] 段＋锚 EVC-07/08）
-- [ ] 存留裁定债：三本政策件引用的裁定件 evolution-law/health-law/lesion-law 不在 core/law/rulings/ 盘上（tide_poc 正脸两条红，非触发面批引入）——补落裁定件或改引用，候清理批
-- [ ] HANDBOOK 渲染器归属未决：docs/HANDBOOK.md 无 py/ 渲染入口（触发面批 session2 报「本仓无渲染器」，旧批有 handbook --check 面即红风险）——确认渲染入口或明示手工维护
+- [x] 存留裁定债（2026-11-21 清）：三份 RUL 冷档补落 rulings/（lesion-law/health-law/evolution-law，均待签态照政策件授权链如实记）；tide_poc 57/58（余一条＝基线既有红）
+- [x] HANDBOOK 渲染器归属（2026-11-21 清，误报）：渲染器在 runtime/sihruntime/handbook.py（sih handbook 调用）；`handbook --check` 实测绿＝一致——触发面批 session2 报「无渲染器」系误报，考题面在 taskbook collect 补笔步常驻
 - [ ] 触发面遗留随批登记：观察面扩员（文件面 git 事件/外部源）候批；防抖窗/心跳/追发上限校准候数据；watch 多实例竞争候批（现单实例）
 
 ## 清账记录
