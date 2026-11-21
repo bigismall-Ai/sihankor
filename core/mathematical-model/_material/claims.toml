@@ -1460,3 +1460,19 @@ terms = ["处置", "见证", "审计"]
 disposition = "derived"
 derived_to = ["MEM-07"]
 note = "出处：记忆立法批第二波（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层同族（2026-11-20 用户裁定「删除立法」；纪律蓝本＝维护手册修订「删条款须明引条款号，未提及＝未删除」＋SPC「单点不动中值」；工程证据＝linger-distill LC-5「an answer that forgets to repeat the rules never wipes them」）；执法面＝runtime/sihruntime/named_deletion.py＋runtime/sihruntime/devices.py（记忆机关快照重写）＋py/chat_entry.py（chat-memory 全量重渲）；见证 py/witness/MEM-07.toml。"
+
+[[claim]]
+id = "M-204"
+text = "新事实到达即投唤醒事件；同一防抖窗内的新事实聚成一次唤醒，无新事实不唤醒；watch 只投事件不启 run。"
+terms = ["事件", "守卫", "指纹"]
+disposition = "derived"
+derived_to = ["EVC-07"]
+note = "出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝中断驱动（飞控）＋联锁传感器（晶圆厂超限即报）——边沿触发优于周期轮询；基座＝潮汐事务（TID-03／TID-04）；自激闸＝投递面（唤醒账）不在观察面闭集；唤醒≠动作（EVC-02 照旧管）；执法面＝政策件 core/law/evolution-policy.toml [watch] 段＋章程 [watch] 声明段；见证 py/witness/EVC-07.toml。"
+
+[[claim]]
+id = "M-205"
+text = "闹钟只投到期事件不启 run；投递幂等按作用域、键、请求哈希三件，已结算即重放不重派，同键换哈希即冲突。"
+terms = ["事件", "租约", "幂等键"]
+disposition = "derived"
+derived_to = ["EVC-08"]
+note = "出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝到期即报（钟是唤醒源不是执行者）＋放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐事务（AUD-07／GRA-13）；幂等键三件语义引租约册 LSE-08（引用进 gloss 不入锚——锚纪律只认潮汐册）；follow-up（一次性）／schedule（周期）二分；执法面＝政策件 core/law/evolution-policy.toml [timer] 段；见证 py/witness/EVC-08.toml。"

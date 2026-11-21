@@ -67,11 +67,13 @@ CTX-23	context.toml	20	0	py/context_assembler.py:16
 CTX-23-full	context.toml	6	0	py/witness/CTX-23.toml:1
 CTX-24	context.toml	11	0	py/context_assembler.py:278
 EVC-01	evolution-control.toml	6	0	py/witness/EVC-01.toml:1
-EVC-02	evolution-control.toml	5	0	py/witness/EVC-02.toml:1
+EVC-02	evolution-control.toml	6	0	py/witness/EVC-02.toml:1
 EVC-03	evolution-control.toml	6	0	py/witness/EVC-03.toml:1
 EVC-04	evolution-control.toml	4	0	py/witness/EVC-04.toml:1
 EVC-05	evolution-control.toml	5	0	py/witness/EVC-05.toml:1
-EVC-06	evolution-control.toml	4	0	py/witness/EVC-06.toml:1
+EVC-06	evolution-control.toml	5	0	py/witness/EVC-06.toml:1
+EVC-07	evolution-control.toml	6	0	py/witness/EVC-07.toml:1
+EVC-08	evolution-control.toml	8	0	py/witness/EVC-08.toml:1
 EVI-01	evidence.toml	17	3	py/ironbird/devices.py:15
 EVI-02	evidence.toml	15	2	py/ironbird/evidence.py:5
 EVI-03	evidence.toml	34	0	py/probe.py:544
@@ -120,7 +122,7 @@ LSE-04	lease.toml	7	0	py/lease.py:23
 LSE-05	lease.toml	6	0	py/lease.py:22
 LSE-06	lease.toml	12	0	py/lease.py:342
 LSE-07	lease.toml	9	0	py/queue_consume.py:10
-LSE-08	lease.toml	9	0	py/queue_consume.py:10
+LSE-08	lease.toml	10	0	py/queue_consume.py:10
 MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	8	0	py/witness/MEM-03.toml:1

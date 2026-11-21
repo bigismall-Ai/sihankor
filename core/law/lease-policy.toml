@@ -117,10 +117,10 @@ note = "未校准 v1：Load Port 槽数蓝本——每键队列容量与排队�
 #   dispatched＝租约已确定性到期后的合法重派；conflict＝同键换请求哈希（红）。
 
 [consume]
-scope_closed_set = ["internal-consume"]
+scope_closed_set = ["internal-consume", "wake-delivery"]
 statuses = ["completed", "dispatched", "conflict"]
 ledger_path = "core/law/consume.ndjson"
 ledger_fields = ["scope", "key", "req_hash", "status", "result", "source_event",
                  "ts", "note", "prev", "hash"]
 genesis = "0000000000000000"
-note = "作用域闭集起步只开内部消费（对内消息）；对外外发 scope 候外发批再开——闭集空位不预授权。"
+note = "作用域闭集起步只开内部消费（对内消息）＋唤醒投递 wake-delivery（watch 唤醒事件的幂等投递——作用域×键×请求哈希，幂等键三件引 LSE-08）；对外外发 scope 候外发批再开——闭集空位不预授权，外发 scope 仍不预授权。"

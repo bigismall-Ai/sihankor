@@ -4625,3 +4625,91 @@ role = "primitive"
 type = ""
 term = ""
 note = "谓词：到期后的合法重派；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "watch_fire"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "谓词：观察面触发（新事实到达）二元（事实×时刻）；EVC-07 到达律左侧；定义候裁。"
+
+[[symbol]]
+name = "new_fact"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "谓词：观察面出现新事实二元（事实×时刻）；EVC-07 到达律；定义候裁。"
+
+[[symbol]]
+name = "coalesce"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "谓词：防抖窗内新事实聚成一次唤醒（一元：窗）；EVC-07 到达律；定义候裁。"
+
+[[symbol]]
+name = "wake"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "项位被套用：窗内唤醒次数（一元：窗）；EVC-07 到达律；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "due"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "谓词：闹钟到期判据二元（闹钟×时刻）；EVC-08 到期律左侧；定义候裁。"
+
+[[symbol]]
+name = "deadline"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "项位被套用：到期时刻（一元：闹钟）；EVC-08 到期律；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "deliver"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "谓词：幂等投递（一元：投递请求）；EVC-08 到期律；定义候裁。"
+
+[[symbol]]
+name = "now"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "项位被套用：当前时刻（一元：时刻）；EVC-08 到期律；原始符号（定义候裁）。"

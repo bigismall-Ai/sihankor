@@ -1,4 +1,4 @@
-<!-- source: identities@54fd8c8e5d15d645 template@vt:38adb09820f40e06 -->
+<!-- source: identities@5a3490014de51af6 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,20 +25,20 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@54fd8c8e5d15d645 template@vt:38adb09820f40e06 · 公式 194 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@5a3490014de51af6 template@vt:38adb09820f40e06 · 公式 196 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>194</div><div class=k>公式</div></div>
+<div class=card><div class='n '>196</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>194</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>196</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
-<div class=card><div class='n no'>12</div><div class=k>待定义符号</div></div>
+<div class=card><div class='n no'>20</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
 <tr class=><td>缺见证（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>符号待定义</td><td>12</td><td>abs、compare、emit_event、fingerprint、frozen_fingerprint、human_signed、law_source、measure、reversible、start_run、timer_fire、zero_action</td></tr>
+<tr class=bad><td>符号待定义</td><td>20</td><td>abs、coalesce、compare、deadline、deliver、due、emit_event、fingerprint、frozen_fingerprint、human_signed、law_source、measure、new_fact、now、reversible、start_run、timer_fire、wake、watch_fire、zero_action</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
 <h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
@@ -232,6 +232,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-EVC-04'><td><code>EVC-04</code></td><td>回测律</td><td><code>verdict(v) = compare(post, frozen_expectation)</code><details><summary>人话</summary>干预后对照跑前冻结预期，不靠被测者自证。</details></td><td><code>si:c10e7351b</code></td><td>✓ M-198</td><td>✓ C-EVC-04-intact、C-EVC-04-changed</td><td>←<a class=backref href="#m-M-198">M-198</a></td></tr>
 <tr id='f-EVC-05'><td><code>EVC-05</code></td><td>基线锚律</td><td><code>baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))</code><details><summary>人话</summary>基线锚法源指纹；源变则过期，人签才重冻。</details></td><td><code>si:41321b53f</code></td><td>✓ M-199</td><td>✓ C-EVC-05-intact、C-EVC-05-stale-unsigned、C-EVC-05-stale-signed</td><td>←<a class=backref href="#m-M-199">M-199</a></td></tr>
 <tr id='f-EVC-06'><td><code>EVC-06</code></td><td>定时律</td><td><code>timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)</code><details><summary>人话</summary>定时器只投事件不直接启 run。</details></td><td><code>si:807ed607b</code></td><td>✓ M-200</td><td>✓ C-EVC-06-emit-only、C-EVC-06-starts-run</td><td>←<a class=backref href="#m-M-200">M-200</a></td></tr>
+<tr id='f-EVC-07'><td><code>EVC-07</code></td><td>到达律</td><td><code>(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))</code><details><summary>人话</summary>新事实到达即投唤醒事件；同一防抖窗 B 内新事实聚成一次巡检唤醒；无新事实不唤醒；投递面不在观察面（watch 自己写的账永不入观察面闭集）；唤醒≠动作（EVC-02 照旧管）。</details></td><td><code>si:5c6ce4d1b</code></td><td>✓ M-204</td><td>✓ C-EVC-07-emit-only、C-EVC-07-starts-run、C-EVC-07-coalesce-five-to-one、C-EVC-07-no-fact-no-wake</td><td>←<a class=backref href="#m-M-204">M-204</a></td></tr>
+<tr id='f-EVC-08'><td><code>EVC-08</code></td><td>到期律</td><td><code>(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))</code><details><summary>人话</summary>闹钟只投到期事件（EVC-06 的执行形态）；投递幂等按租约册 LSE-08 语义（幂等键三件＝作用域×键×请求哈希；引用进 gloss 不入锚）；follow-up（一次性）／schedule（周期）二分。</details></td><td><code>si:0b4113399</code></td><td>✓ M-205</td><td>✓ C-EVC-08-due-emit-only、C-EVC-08-starts-run、C-EVC-08-idempotent-replay、C-EVC-08-conflict-refused、C-EVC-08-conflict-dispatched、C-EVC-08-not-due-yet</td><td>←<a class=backref href="#m-M-205">M-205</a></td></tr>
 </table>
 <h2>材料册（断言原文与落点，与公式行互链）</h2>
 <table><tr><th>断言</th><th>原文</th><th>词</th><th>处置</th><th>落点</th><th>备注</th></tr>
@@ -436,6 +438,8 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-201'><td><code>M-201</code></td><td>同键排队先来先服务，取消不越它要取消的准入。</td><td>租约、事件</td><td class=ok>derived</td><td><a href="#f-LSE-07"><code>LSE-07</code></a></td><td class=muted>出处：租约册排队批（law/queue-consume）；语义来历＝晶圆厂 Load Port 蓝本（Lot 先来先服务、设备产能上限、同一 Lot 不双开）；序律是 LSE-01 互斥与 LSE-06 押金的时间维度补全；序关系以序号承载（仓内文法无序算符）；执法面＝py/queue_consume.py 的 admit／serve_next／cancel；见证 py/witness/LSE-07.toml。</td></tr>
 <tr id='m-M-202'><td><code>M-202</code></td><td>幂等键三件定重放，同键换哈希即冲突，到期即授知。</td><td>租约、指纹、事件</td><td class=ok>derived</td><td><a href="#f-LSE-08"><code>LSE-08</code></a></td><td class=muted>出处：租约册排队批（law/queue-consume）；语义来历＝放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐册幂等条 AUD-07；消费位＝押金占位；对内消息消费与对外外发同用此律，换作用域而已；执法面＝py/queue_consume.py 的 consume；见证 py/witness/LSE-08.toml。</td></tr>
 <tr id='m-M-203'><td><code>M-203</code></td><td>删除只能来自显式点名事件：清单重写后条目消失而无对应点名删除事件即红——复述缺位≠删除、沉默≠删除。</td><td>处置、见证、审计</td><td class=ok>derived</td><td><a href="#f-MEM-07"><code>MEM-07</code></a></td><td class=muted>出处：记忆立法批第二波（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层同族（2026-11-20 用户裁定「删除立法」；纪律蓝本＝维护手册修订「删条款须明引条款号，未提及＝未删除」＋SPC「单点不动中值」；工程证据＝linger-distill LC-5「an answer that forgets to repeat the rules never wipes them」）；执法面＝runtime/sihruntime/named_deletion.py＋runtime/sihruntime/devices.py（记忆机关快照重写）＋py/chat_entry.py（chat-memory 全量重渲）；见证 py/witness/MEM-07.toml。</td></tr>
+<tr id='m-M-204'><td><code>M-204</code></td><td>新事实到达即投唤醒事件；同一防抖窗内的新事实聚成一次唤醒，无新事实不唤醒；watch 只投事件不启 run。</td><td>事件、守卫、指纹</td><td class=ok>derived</td><td><a href="#f-EVC-07"><code>EVC-07</code></a></td><td class=muted>出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝中断驱动（飞控）＋联锁传感器（晶圆厂超限即报）——边沿触发优于周期轮询；基座＝潮汐事务（TID-03／TID-04）；自激闸＝投递面（唤醒账）不在观察面闭集；唤醒≠动作（EVC-02 照旧管）；执法面＝政策件 core/law/evolution-policy.toml [watch] 段＋章程 [watch] 声明段；见证 py/witness/EVC-07.toml。</td></tr>
+<tr id='m-M-205'><td><code>M-205</code></td><td>闹钟只投到期事件不启 run；投递幂等按作用域、键、请求哈希三件，已结算即重放不重派，同键换哈希即冲突。</td><td>事件、租约、幂等键</td><td class=ok>derived</td><td><a href="#f-EVC-08"><code>EVC-08</code></a></td><td class=muted>出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝到期即报（钟是唤醒源不是执行者）＋放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐事务（AUD-07／GRA-13）；幂等键三件语义引租约册 LSE-08（引用进 gloss 不入锚——锚纪律只认潮汐册）；follow-up（一次性）／schedule（周期）二分；执法面＝政策件 core/law/evolution-policy.toml [timer] 段；见证 py/witness/EVC-08.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

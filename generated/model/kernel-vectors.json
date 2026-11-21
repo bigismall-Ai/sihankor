@@ -4026,6 +4026,44 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "evolution-control",
+   "canon": "(watch_fire(a, t) → ((new_fact(a, t) ∧ emit_event(a)) ∧ (¬start_run(a)))) ∧ (coalesce(B) ⟺ ((size(B) ≥ 1) ∧ (wake(B) = 1)))",
+   "canon_free": "(watch_fire(qfv0, qfv1) → ((new_fact(qfv0, qfv1) ∧ emit_event(qfv0)) ∧ (¬start_run(qfv0)))) ∧ (coalesce(qfv2) ⟺ ((size(qfv2) ≥ 1) ∧ (wake(qfv2) = 1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(watch_fire(a, t) → ((new_fact(a, t) ∧ emit_event(a)) ∧ (¬start_run(a)))) ∧ (coalesce(B) ⟺ ((size(B) ≥ 1) ∧ (wake(B) = 1)))|5252bdfd5ae48665|si:7ea656fa9b1487f6|si:9133df93edae1fe6",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "TID-03",
+    "TID-04"
+   ],
+   "expression": "(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))",
+   "fact_id": "EVC-07",
+   "identity": "si:5c6ce4d1b90a6036",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "evolution-control",
+   "canon": "((due(x, t) ⟺ (now(t) ≥ deadline(x))) ∧ (due(x, t) → (emit_event(x) ∧ (¬start_run(x))))) ∧ (deliver(a) ⟺ (((idem(a) = (scope(a), key(a), hash(a))) ∧ (settled(a) → (replay(a) ∨ conflict(a)))) ∧ ((¬settled(a)) → dispatch(a))))",
+   "canon_free": "((due(qfv0, qfv1) ⟺ (now(qfv1) ≥ deadline(qfv0))) ∧ (due(qfv0, qfv1) → (emit_event(qfv0) ∧ (¬start_run(qfv0))))) ∧ (deliver(qfv2) ⟺ (((idem(qfv2) = (scope(qfv2), key(qfv2), hash(qfv2))) ∧ (settled(qfv2) → (replay(qfv2) ∨ conflict(qfv2)))) ∧ ((¬settled(qfv2)) → dispatch(qfv2))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((due(x, t) ⟺ (now(t) ≥ deadline(x))) ∧ (due(x, t) → (emit_event(x) ∧ (¬start_run(x))))) ∧ (deliver(a) ⟺ (((idem(a) = (scope(a), key(a), hash(a))) ∧ (settled(a) → (replay(a) ∨ conflict(a)))) ∧ ((¬settled(a)) → dispatch(a))))|5252bdfd5ae48665|si:52247b7062c94f26|si:b60ed0e7a015d0a4",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "AUD-07",
+    "GRA-13"
+   ],
+   "expression": "(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))",
+   "fact_id": "EVC-08",
+   "identity": "si:0b4113399fd404c9",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "intent",
    "canon": "count(intent.hist.project(h, task)) ≤ intent.N_max",
    "canon_free": "count(intent.hist.project(qfv0, qfv1)) ≤ qfv2",
@@ -6115,7 +6153,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 194,
+  "formulas": 196,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

@@ -158,6 +158,28 @@ delivery = "emit-event"
 note = "定时器原语声明：follow-up（单次续作）与 schedule（周期）二分；状态持久存储；到点只投事件、不直接启 run（启 run 仍过闸）。实装候批——本批只立声明，不写执行器。"
 
 # ==========================================================================
+# 四·二、观察面段（watch）——原语声明，实装候批
+# ==========================================================================
+# watch 是观察原语（不是 timer kind——[timer].kinds 闭集不动，仍是 follow-up/schedule 二分）：
+#   观察面闭集（watch 读哪些源件）＝政策件 core/law/evolution-policy.toml [watch] 段；
+#   投递面（唤醒账 core/law/evolution-wake.ndjson）＝唤醒事件落账处，不在观察面闭集——
+#   自激闸：watch 自己写的账永不入观察面（否则自己叫醒自己）。
+# 铁律：watch 只投事件不启 run（同 [timer] 的 emit-event 铁律，EVC-06／EVC-07 照旧管）；
+#   不自启进程——进程监管归宿主。
+# 兜底钟：alarms 账里一条普通 schedule 闹钟（不造环形依赖：watch 不等 watch 的回声）。
+# 出处注：终版方案 v2（experiments/exp-watch-alarm-SPEC.md）＋redblue 单发双席对表。
+
+[watch]
+primitive = "observation"
+is_timer_kind = false
+delivery = "emit-event"
+self_start = false
+observation_surface_section = "core/law/evolution-policy.toml [watch]"
+delivery_surface = "core/law/evolution-wake.ndjson"
+fallback_timer = "alarms 账一条普通 schedule 闹钟（core/law/alarms.ndjson）"
+note = "观察原语声明：watch 是观察面原语（不是 timer kind——[timer].kinds 闭集不动）；只投事件不启 run、不自启进程（进程监管归宿主）；观察面闭集与投递面（唤醒账）住政策件 [watch] 段，投递面不在观察面闭集（自激闸）；兜底钟＝alarms 账一条普通 schedule 闹钟（无环形依赖）。实装候批——本批只立声明，不写执行器。"
+
+# ==========================================================================
 # 五、同源闸段（same_origin）——两件的机械判据
 # ==========================================================================
 # ① 预期钉账：建议单 spec 骨架必含「预注册预期」段；派单时该段内容 sha256 钉入建议单账；

@@ -84,6 +84,7 @@ child	predicate	2	1
 close_ok	predicate	1	1	
 closed.test	predicate	1	4	TID-05
 closure	function	2	5	
+coalesce	predicate	1	1	EVC-07
 coexist	predicate	2	2	NPL-08
 cold_face	function	2	1	
 collected	predicate	1	1	
@@ -93,7 +94,7 @@ comp	predicate	1	1	ONT-10
 compare	function	2	1	
 completed	predicate	1	1	
 compose	function	1	1	ONT-03
-conflict	predicate	1	1	
+conflict	predicate	1	2	
 connect	predicate	2	1	ONT-04
 consume	predicate	1	1	LSE-08
 consumed	function	1	5	
@@ -111,6 +112,7 @@ cur	function	1	1
 cycle	predicate	1	6	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
+deadline	function	1	1	
 decay	function	3	1	
 decays	predicate	1	1	
 declared	predicate	1	10	
@@ -120,6 +122,7 @@ declared_unknown	predicate	1	2
 decompose	predicate	1	1	
 delegate	predicate	2	1	
 delete	predicate	1	2	
+deliver	predicate	1	1	EVC-08
 deliverable	function	1	1	
 derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
@@ -130,18 +133,19 @@ disp.move	predicate	3	1
 disp.pending	predicate	1	1	
 disp.record	function	3	1	
 disp.signed	predicate	1	1	
-dispatch	predicate	1	1	
+dispatch	predicate	1	2	
 disposition	function	1	3	
 divisible	predicate	2	1	
 dropped	predicate	2	3	
 dual_seat	predicate	2	1	
+due	predicate	2	2	EVC-08
 dup	predicate	2	4	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	2	
 edge	predicate	2	2	
 edge.all	function	1	3	
 effect	predicate	1	3	ONT-12
-emit_event	predicate	1	1	
+emit_event	predicate	1	3	
 entries	function	1	1	
 epoch	function	1	6	AGT-16
 ev	function	2	5	
@@ -163,7 +167,7 @@ gateway	function	1	1
 get	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
-hash	function	1	19	
+hash	function	1	20	
 hash_ok	predicate	1	2	TID-11
 hidden	predicate	1	1	AUD-04
 higher_value	function	2	1	
@@ -172,7 +176,7 @@ holder	function	1	1
 human	predicate	2	2	NPL-10
 human_signed	predicate	1	1	
 id	meta	0	2	
-idem	function	1	1	
+idem	function	1	2	
 idempotent	predicate	1	3	AUD-07
 imports	function	1	1	
 inline	predicate	2	2	
@@ -228,7 +232,7 @@ intent.tree.child	predicate	2	1
 intent.tree.restatement	predicate	2	1	
 invoked	predicate	2	4	
 is_commit	predicate	1	1	
-key	function	1	1	
+key	function	1	2	
 kind_of	function	1	5	
 labeled	predicate	1	1	
 law_source	function	1	2	
@@ -249,9 +253,11 @@ minted	predicate	1	3	RT-07
 missing	function	1	2	
 named	predicate	1	2	
 needs_human	predicate	1	4	NPL-13
+new_fact	predicate	2	1	
 nil	meta	0	6	
 normalize	predicate	1	3	ONT-20
 not_evictable	predicate	1	2	
+now	function	1	1	
 open	function	1	1	
 original	function	1	1	
 orphan	predicate	1	1	AUD-02
@@ -300,7 +306,7 @@ reject	predicate	1	3	GRA-12
 rejected	predicate	2	1	
 render	function	1	1	
 renewed	predicate	1	1	
-replay	predicate	1	1	
+replay	predicate	1	2	
 repo.commit	predicate	1	1	
 report	function	1	2	
 resolvable	predicate	1	5	RT-09
@@ -309,7 +315,7 @@ reverse	predicate	2	1
 reversible	predicate	1	1	
 rollback	function	1	2	
 same	predicate	2	1	
-scope	function	1	1	
+scope	function	1	2	
 sealed	predicate	1	2	AGT-15
 sealed_at	function	1	1	
 section	predicate	2	1	
@@ -318,7 +324,7 @@ selected	predicate	2	3
 seq	function	1	3	
 serves	predicate	2	1	
 sess	function	1	1	
-settled	predicate	1	2	
+settled	predicate	1	4	
 share	function	1	1	
 shared	function	2	2	
 sig	function	1	11	ONT-01
@@ -326,7 +332,7 @@ signed	predicate	2	1
 signed_tree	function	1	1	
 signoff.packet	function	1	1	
 signoff.signed	predicate	1	1	
-size	function	1	1	
+size	function	1	2	
 slice	function	2	2	
 smuggle	predicate	1	2	RT-10
 spec	function	1	9	
@@ -335,7 +341,7 @@ src	function	1	6
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05
 start	predicate	1	2	
-start_run	predicate	1	1	
+start_run	predicate	1	3	
 state	function	1	9	
 stored	predicate	1	2	NPL-14
 subj	function	1	2	
@@ -368,6 +374,8 @@ value_const	predicate	1	1
 verdict	function	1	2	EVC-04
 verifier	function	1	1	
 view	function	1	1	
+wake	function	1	1	
+watch_fire	predicate	2	1	
 wave	predicate	2	1	TID-02
 why	function	1	2	
 witnessed	predicate	1	3	AUD-10

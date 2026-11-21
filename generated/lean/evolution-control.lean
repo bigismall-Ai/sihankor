@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：evolution-control｜公式 6 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：evolution-control｜公式 8 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,11 +15,15 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 4 处（逐条注释在公理上方）：
+  本册改写/降级 8 处（逐条注释在公理上方）：
     · EVC-01：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
     · EVC-01：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · EVC-02：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
     · EVC-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · EVC-07：数字字面量经 `uNum` 进论域（U 里没有原生数）
+    · EVC-07：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · EVC-08：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · EVC-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 -/
 
 set_option autoImplicit false
@@ -28,26 +32,46 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
+axiom uNum : Nat → U
+axiom Pair : U → U → U
 axiom uSub : U → U → U
 axiom uLe : U → U → Prop
+axiom uGe : U → U → Prop
 axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom abs : U → U
 axiom act : U → Prop
 axiom baseline : U → U
+axiom coalesce : U → Prop
 axiom compare : U → U → U
+axiom conflict : U → Prop
+axiom deadline : U → U
+axiom deliver : U → Prop
+axiom dispatch : U → Prop
+axiom due : U → U → Prop
 axiom emit_event : U → Prop
 axiom fingerprint : U → U
 axiom frozen_fingerprint : U → U
+axiom hash : U → U
 axiom human_signed : U → Prop
+axiom idem : U → U
+axiom key : U → U
 axiom law_source : U → U
 axiom lesion : U → U → Prop
 axiom u_measure : U → U  -- 原 measure
+axiom new_fact : U → U → Prop
+axiom now : U → U
+axiom replay : U → Prop
 axiom reversible : U → Prop
+axiom scope : U → U
+axiom settled : U → Prop
+axiom size : U → U
 axiom start_run : U → Prop
 axiom timer_fire : U → Prop
 axiom verdict : U → U
+axiom wake : U → U
+axiom watch_fire : U → U → Prop
 axiom zero_action : Prop
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -84,3 +108,17 @@ axiom F_EVC_05 (m : U) : (And (Eq (baseline m) (fingerprint (law_source m))) ((N
 --   原文：timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_EVC_06 (t : U) : ((timer_fire t) → (And (emit_event t) (Not (start_run t))))
+
+-- [EVC-07] 到达律
+--   原文：(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+--   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+axiom F_EVC_07 (a t B : U) : (And ((watch_fire a t) → (And (And (new_fact a t) (emit_event a)) (Not (start_run a)))) (Iff (coalesce B) (And (uGe (size B) (uNum 1)) (Eq (wake B) (uNum 1)))))
+
+-- [EVC-08] 到期律
+--   原文：(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+axiom F_EVC_08 (x t a : U) : (And (And (Iff (due x t) (uGe (now t) (deadline x))) ((due x t) → (And (emit_event x) (Not (start_run x))))) (Iff (deliver a) (And (And (Eq (idem a) (Pair (scope a) (Pair (key a) (hash a)))) ((settled a) → (Or (replay a) (conflict a)))) ((Not (settled a)) → (dispatch a)))))

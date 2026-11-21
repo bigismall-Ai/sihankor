@@ -1,17 +1,21 @@
 """进化控制册立法批（第 13 册·控制论上册）· 考题面。
 
-法条面：core/mathematical-model/evolution-control.toml（EVC-01..06 六法条；EVC-03 执行律为承重条）
+法条面：core/mathematical-model/evolution-control.toml（EVC-01..08 八法条；EVC-03 执行律为承重条）
 参数面：core/law/health-policy.toml＋core/law/evolution-policy.toml（δ 死区阈／容量窗——代码零字面量）
 执法面：py/lesion.py（病灶台账）＋py/health.py（健康基线）＋py/evolution.py（触发器容量阀）
 接线面：core/law/enforcement-registry.toml（执法牌）＋core/law/gate-wiring.toml（门表）
 
-六型（先红后绿）：
-  ① 六法条装载：EVC-01..06 在册；缺 derived_from 挂潮汐锚者拒载——锚必须在潮汐册在册条。
+八型（先红后绿）：
+  ① 八法条装载：EVC-01..08 在册；缺 derived_from 挂潮汐锚者拒载——锚必须在潮汐册在册条。
   ② EVC-02 死区：夹具偏差≤δ→零动作；>δ→病灶（同一赋值跨 EVC-01／EVC-02 对表）。
   ③ EVC-03：不可逆动作入自旋域拒；回四口才准；无病灶不动作。
   ④ EVC-04 回测：改口（预期被改）红——冻结预期变了，判定必须翻面。
   ⑤ 换锚后模型覆盖门读数：四机关出黄（黄牌数下降照抄——law 侧读数现算，不手抄）。
   ⑥ 新条挂门：门表含 EVC（无新断链——登记册断链数不增）。
+  ⑦ 触发面双律：EVC-07 到达律（投事件不启 run／防抖聚成一次唤醒）＋EVC-08 到期律（幂等重放／冲突拒派）——
+     正反夹具逐条对表（负例必红）。
+  ⑧ 触发面法源装载面：章程 [watch] 声明段在位＋越 [timer].kinds 闭集仍拒载；政策件 [watch]／[timer] 段在位
+     ＋观察面白名单与排除名单交集必须为空（自激闸机械面）；租约政策 scope 开位。
 
 口径纪律：本文件只求值，不立判据——判据全住 core/law 与 core/mathematical-model。
 """
@@ -36,9 +40,12 @@ WITNESS_DIR = REPO / "py" / "witness"
 COVERAGE = REPO / "core" / "law" / "model-coverage.toml"
 REGISTRY = REPO / "core" / "law" / "enforcement-registry.toml"
 WIRING = REPO / "core" / "law" / "gate-wiring.toml"
+CHARTER = REPO / "core" / "law" / "evolution-charter.toml"
+POLICY = REPO / "core" / "law" / "evolution-policy.toml"
+LEASE_POLICY = REPO / "core" / "law" / "lease-policy.toml"
 
-EVC_IDS = [f"EVC-{i:02d}" for i in range(1, 7)]
-# 六法条与其执法面（法 ID 真身须在钉面件里——门跑的时候就在跑它）。
+EVC_IDS = [f"EVC-{i:02d}" for i in range(1, 9)]
+# 八法条与其执法面（法 ID 真身须在钉面件里——门跑的时候就在跑它）。
 LAW_FACES = {
     "EVC-01": "误差律：py/lesion.py:machine_lesions",
     "EVC-02": "死区律：py/evolution.py:_check_idle",
@@ -46,6 +53,8 @@ LAW_FACES = {
     "EVC-04": "回测律：py/evolution.py:build_suggestion",
     "EVC-05": "基线锚律：py/health.py:fingerprint_mismatches",
     "EVC-06": "定时律：py/evolution.py:_check_timer",
+    "EVC-07": "到达律：政策件 [watch] 段＋py/witness/EVC-07.toml",
+    "EVC-08": "到期律：政策件 [timer] 段＋py/witness/EVC-08.toml",
 }
 # 换锚前（基线盘况）四机关的黄牌数：health 5 ＋ lesion 5 ＋ evolution 7 ＋ charter 6 ＝ 23。
 FOUR_ORGANS = ("lesion", "health", "evolution", "charter")
@@ -68,13 +77,13 @@ def tide_facts() -> set[str]:
 
 
 class EvolutionMathTest(unittest.TestCase):
-    """第 13 册考题面（六型）。"""
+    """第 13 册考题面（八型）。"""
 
-    # ── ① 六法条装载（缺潮汐锚拒载） ──────────────────────────────────────
-    def test_book_loads_six_laws_with_tide_anchors(self) -> None:
+    # ── ① 八法条装载（缺潮汐锚拒载） ──────────────────────────────────────
+    def test_book_loads_eight_laws_with_tide_anchors(self) -> None:
         self.assertTrue(BOOK.is_file(), f"缺第 13 册 {BOOK.relative_to(REPO)}")
         forms = book_formulas()
-        self.assertEqual(sorted(forms), sorted(EVC_IDS), "六法条在册不齐")
+        self.assertEqual(sorted(forms), sorted(EVC_IDS), "八法条在册不齐")
         tide = tide_facts()
         for fid, rec in sorted(forms.items()):
             with self.subTest(fact=fid):
@@ -103,6 +112,14 @@ class EvolutionMathTest(unittest.TestCase):
                          "锚到非潮汐册条者应拒")
         self.assertFalse(anchored({**rec, "derived_from": ["NO-SUCH-FACT"]}),
                          "锚到不在册条者应拒")
+        # 触发面双律的负例：挂租约册条（LSE-08）也拒——锚纪律只认潮汐册
+        # （幂等语义引租约册 LSE-08，但引用进 gloss 不入锚）。
+        self.assertFalse(anchored({**rec, "derived_from": ["LSE-08"]}),
+                         "锚到租约册条 LSE-08 者应拒（锚只认潮汐册）")
+        self.assertIn("LSE-08", book_formulas()["EVC-08"]["gloss"],
+                      "EVC-08 的租约语义应引在 gloss 里（引用不入锚）")
+        self.assertEqual(sorted(book_formulas()["EVC-08"]["derived_from"]),
+                         ["AUD-07", "GRA-13"], "EVC-08 锚须挂潮汐册两条")
 
     def test_loader_rejects_dangling_upstream(self) -> None:
         """加载器本体：悬空上游整目录拒载（fail-closed）。"""
@@ -212,7 +229,7 @@ class EvolutionMathTest(unittest.TestCase):
             self.assertEqual(unit.get("anchor"), "fact",
                              f"〈{organ}〉锚型应为 fact")
             self.assertIn(unit.get("fact_id"), EVC_IDS,
-                          f"〈{organ}〉锚须指向 EVC-01..06")
+                          f"〈{organ}〉锚须指向 EVC-01..08")
         # 章程件各判据段同样换锚（charter 不止工具登记）。
         charter_units = [u for u in units if u["name"].startswith("evolution-charter/")]
         self.assertTrue(charter_units, "缺章程判据段登记")
@@ -278,9 +295,114 @@ class EvolutionMathTest(unittest.TestCase):
             self.assertIn("留红码=", str(row.get("note") or ""),
                           f"{row.get('fact_id')} 断链行缺留红码")
 
+    # ── ⑦ 触发面双律（EVC-07 到达律／EVC-08 到期律） ────────────────────
+    def test_reach_law_witness_fixtures_all_hold(self) -> None:
+        """EVC-07 夹具逐条对表：投事件不启 run（正例）／越闸启 run（负例红）。"""
+        cases = {c["id"]: c for c in self._cases("EVC-07.toml")}
+        for cid in ("C-EVC-07-emit-only", "C-EVC-07-starts-run",
+                    "C-EVC-07-coalesce-five-to-one", "C-EVC-07-no-fact-no-wake"):
+            self.assertIn(cid, cases, f"缺夹具 {cid}")
+        self.assertTrue(self._eval("EVC-07", cases["C-EVC-07-emit-only"]),
+                        "到点投唤醒事件不启 run——应成立")
+        self.assertFalse(self._eval("EVC-07", cases["C-EVC-07-starts-run"]),
+                         "watch 越闸直接启 run——必红")
+        self.assertTrue(self._eval("EVC-07", cases["C-EVC-07-coalesce-five-to-one"]),
+                        "防抖窗内多事实聚成一次唤醒——应成立")
+        self.assertFalse(self._eval("EVC-07", cases["C-EVC-07-no-fact-no-wake"]),
+                         "无新事实却唤醒——必红")
+        for case in self._cases("EVC-07.toml"):
+            with self.subTest(case=case["id"]):
+                got = self._eval(case["fact"], case)
+                self.assertEqual(got, case["expected"],
+                                 f"{case['id']} 实测 {got} ≠ 期望 {case['expected']}")
+
+    def test_due_law_witness_fixtures_all_hold(self) -> None:
+        """EVC-08 夹具逐条对表：幂等重放（正例）／同键换哈希仍派发（负例红）。"""
+        cases = {c["id"]: c for c in self._cases("EVC-08.toml")}
+        for cid in ("C-EVC-08-due-emit-only", "C-EVC-08-starts-run",
+                    "C-EVC-08-idempotent-replay", "C-EVC-08-conflict-refused",
+                    "C-EVC-08-conflict-dispatched"):
+            self.assertIn(cid, cases, f"缺夹具 {cid}")
+        self.assertTrue(self._eval("EVC-08", cases["C-EVC-08-due-emit-only"]),
+                        "闹钟只投到期事件不启 run——应成立")
+        self.assertFalse(self._eval("EVC-08", cases["C-EVC-08-starts-run"]),
+                         "闹钟直接启 run——必红")
+        self.assertTrue(self._eval("EVC-08", cases["C-EVC-08-idempotent-replay"]),
+                        "同键同哈希已结算＝重放不重派——应成立")
+        self.assertTrue(self._eval("EVC-08", cases["C-EVC-08-conflict-refused"]),
+                        "同键换哈希＝冲突即拒派——应成立")
+        self.assertFalse(self._eval("EVC-08", cases["C-EVC-08-conflict-dispatched"]),
+                         "冲突仍派发——必红")
+        for case in self._cases("EVC-08.toml"):
+            with self.subTest(case=case["id"]):
+                got = self._eval(case["fact"], case)
+                self.assertEqual(got, case["expected"],
+                                 f"{case['id']} 实测 {got} ≠ 期望 {case['expected']}")
+
+    # ── ⑧ 触发面法源装载面（章程 [watch]＋政策段＋scope 开位） ───────────
+    def test_charter_declares_watch_primitive_and_timer_closed_set_intact(self) -> None:
+        """章程 [watch] 段在位；watch 不是 timer kind；越 [timer].kinds 闭集仍拒载（负例）。"""
+        import evolution as evo
+        charter = evo.load_charter(CHARTER, REPO)
+        watch = charter.get("watch")
+        self.assertIsInstance(watch, dict, "章程缺 [watch] 声明段")
+        self.assertEqual(watch.get("delivery"), "emit-event",
+                         "[watch] 只投事件不启 run")
+        self.assertIs(watch.get("self_start"), False, "[watch] 不自启进程")
+        self.assertIs(watch.get("is_timer_kind"), False,
+                      "watch 是观察原语，不是 timer kind")
+        # 负例：[timer].kinds 闭集不动——加 watch 即拒载。
+        self.assertEqual(charter["timer"]["kinds"], ["follow-up", "schedule"])
+        with self.assertRaises(evo.EvolutionError):
+            evo._check_timer({"kinds": ["watch", "follow-up", "schedule"],
+                              "durable": True, "delivery": "emit-event"})
+        evo._check_timer({"kinds": ["follow-up", "schedule"],
+                          "durable": True, "delivery": "emit-event"})
+
+    def test_policy_watch_and_timer_sections_loaded(self) -> None:
+        """政策件 [watch]／[timer] 段在位；观察面白名单与排除名单交集必须为空（自激闸）。"""
+        import evolution as evo
+        policy = evo.load_policy(POLICY)
+        watch = policy.get("watch")
+        self.assertIsInstance(watch, dict, "政策件缺 [watch] 段")
+        timer = policy.get("timer")
+        self.assertIsInstance(timer, dict, "政策件缺 [timer] 段")
+        self.assertEqual(watch.get("kinds"), ["watch", "follow-up", "schedule"])
+        self.assertEqual(watch.get("catch_up_mode"), "fire-once",
+                         "追发语义 fire-once")
+        self.assertIs(watch.get("calibrated"), False, "[watch] 参数未校准 v1")
+        self.assertEqual(timer.get("catch_up_mode"), "fire-once")
+        self.assertIs(timer.get("calibrated"), False, "[timer] 参数未校准 v1")
+        self.assertTrue(watch.get("wake_ledger", "").strip(), "[watch] 缺唤醒账路径")
+        self.assertTrue(timer.get("storage", "").strip(), "[timer] 缺存储路径")
+
+        def self_excited(watch_sec: dict) -> bool:
+            """自激闸机械面：观察面白名单与排除名单交集非空＝自激（须拒）。"""
+            src = set(watch_sec.get("sources") or [])
+            exc = set(watch_sec.get("sources_excluded") or [])
+            return bool(src & exc)
+
+        self.assertFalse(self_excited(watch),
+                         "观察面白名单与排除名单交集非空＝自激（拒载）")
+        self.assertTrue(self_excited({**watch, "sources": watch["sources"]
+                                      + [watch["sources_excluded"][0]]}),
+                        "交集非空者应被自激闸判红（负例自证）")
+        # 容量阀：闹钟窗内上限在位（补行未落地即红）。
+        self.assertIn("max_alarms_per_window", policy["capacity"],
+                      "[capacity] 缺 max_alarms_per_window 行")
+
+    def test_lease_scope_opened_for_wake_delivery(self) -> None:
+        """租约政策 [consume] 开位 wake-delivery；外发 scope 仍不预授权。"""
+        doc = read_toml(LEASE_POLICY)
+        consume = doc.get("consume") or {}
+        scopes = consume.get("scope_closed_set") or []
+        self.assertIn("internal-consume", scopes, "内部消费 scope 应在闭集")
+        self.assertIn("wake-delivery", scopes, "唤醒投递 scope 应开位")
+        self.assertNotIn("external-delivery", scopes, "外发 scope 仍不预授权")
+        self.assertIn("外发 scope 仍不预授权", str(consume.get("note") or ""))
 
     def test_enforcement_points_actually_bite(self) -> None:
-        """执法面真在位：六条法条的执法点逐条真跑，负例必红（不只挂名）。"""
+        """执法面真在位：八条法条的执法点逐条真跑，负例必红（不只挂名）。"""
         import evolution as evo
         import health as hp
         import lesion as les
@@ -300,7 +422,7 @@ class EvolutionMathTest(unittest.TestCase):
         evo._check_idle({"action": "zero-suggestion-zero-dispatch", "is_legal": True})
 
         # EVC-03 执行律：不可逆动作拒入自旋域、退四口人批。
-        charter = evo.load_charter(REPO / "core" / "law" / "evolution-charter.toml", REPO)
+        charter = evo.load_charter(CHARTER, REPO)
         admitted = evo.admit_post_hoc("index-rebuild", charter)
         self.assertTrue(admitted["admitted"], "可逆子域应准自旋")
         refused = evo.admit_post_hoc("appeal", charter)
@@ -330,7 +452,8 @@ class EvolutionMathTest(unittest.TestCase):
             yellow = [r for r in rows if r["source"] == "model-coverage-yellow"]
             self.assertEqual(len(yellow), 1, "黄牌现算进病灶聚合")
             self.assertTrue(yellow[0]["id"].endswith("probe-unit"),
-                            f"病灶号应带源前缀：{yellow[0]["id"]}")
+                            f"病灶号应带源前缀：{yellow[0]['id']}")
+
 
 if __name__ == "__main__":
     unittest.main()

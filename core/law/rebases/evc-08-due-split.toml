@@ -1,0 +1,13 @@
+# 指纹变更申报：EVC-08 到期定义拆两合取支（主编排修订单·未到期空真修正）。
+# 旧式：due(x, t) ⟺ (now(t) ≥ deadline(x) → (emit_event(x) ∧ ¬ start_run(x)))
+#       ——⟺ 套 → 在未到期时（前件假→后件空真）判 due=true，语义歪。
+# 新式：(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x)))
+#       ——第一支＝到期定义（阈值谓词：未到期 due=false），第二支＝到期行为（到点只投事件不启 run）。
+# deliver 第二式不动；gloss 不动（语义意图本来就是这个）；EVC-07 不动。
+# 本条只声明本律自身的指纹迁移；无下游派生者（无人 derived_from EVC-08），故不连带申报。
+[[rebase]]
+fact_id = "EVC-08"
+old = "si:dbe2db72ba7b62ec"
+new = "si:0b4113399fd404c9"
+reason = "到期定义支从 ⟺ 套 → 里拆出：第一支＝阈值谓词（未到期 due=false），第二支＝到期行为（只投事件不启 run）"
+ruling = "trigger-face-law"

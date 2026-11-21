@@ -10,7 +10,9 @@
 #   [capacity]（window_hours／max_dispatch_per_window；未校准 v1）。
 # 治理分级承重条：EVC-03 把章程的四口（事前审批域）与自旋域（事后否决域）写成数学式——
 #   可逆者入自旋域、不可逆者回四口人批（不可逆动作入自旋域＝拒）。
-# 编号 EVC-01..06：六法条各带 expression／gloss／derived_from／axiom_context 四件。
+# 编号 EVC-01..08：八法条各带 expression／gloss／derived_from／axiom_context 四件。
+#   触发面双律（EVC-07 到达律／EVC-08 到期律）为批一新增：边沿触发优于周期轮询——
+#   新事实到达即投唤醒（到点只投事件不启 run），闹钟只报到期；唤醒≠动作（EVC-02 照旧管）。
 
 [model]
 name = "evolution-control"
@@ -74,3 +76,29 @@ expression = "timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)"
 gloss = "定时器只投事件不直接启 run。"
 derived_from = ["TID-05", "TID-06"]
 axiom_context = ["AX-PAIRING"]
+
+# ── EVC-07 到达律：新事实到达即投唤醒事件（边沿触发），不启 run ────────────
+# 学科蓝本：中断驱动（飞控）＋联锁传感器（晶圆厂超限即报）——边沿触发优于周期轮询。
+# 自激闸：投递面（唤醒账）不在观察面闭集——watch 自己写的账永不入观察面（政策件 [watch] 段管）。
+# 唤醒≠动作：EVC-02 照旧管（唤醒只叫醒，不等于找活干）。
+[[formula]]
+fact_id = "EVC-07"
+semantic_label = "到达律"
+expression = "(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))"
+gloss = "新事实到达即投唤醒事件；同一防抖窗 B 内新事实聚成一次巡检唤醒；无新事实不唤醒；投递面不在观察面（watch 自己写的账永不入观察面闭集）；唤醒≠动作（EVC-02 照旧管）。"
+derived_from = ["TID-03", "TID-04"]
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+# ── EVC-08 到期律：闹钟只投到期事件；投递幂等按作用域×键×哈希 ────────────────
+# EVC-06 的执行形态：钟只报到期，不启 run。follow-up（一次性）／schedule（周期）二分。
+# 投递幂等语义引租约册 LSE-08（引用进 gloss，不入锚——锚纪律只认潮汐册）。
+# 第一支两支拆写（主编排修订单·未到期空真修正）：⟺ 套 → 会在未到期时（前件假→后件空真）
+# 判 due=true，语义歪。故拆成两合取支——第一支＝到期定义（阈值谓词：未到期 due=false），
+# 第二支＝到期行为（到点只投事件不启 run，EVC-06 执行形态保在本律内）。
+[[formula]]
+fact_id = "EVC-08"
+semantic_label = "到期律"
+expression = "(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))"
+gloss = "闹钟只投到期事件（EVC-06 的执行形态）；投递幂等按租约册 LSE-08 语义（幂等键三件＝作用域×键×请求哈希；引用进 gloss 不入锚）；follow-up（一次性）／schedule（周期）二分。"
+derived_from = ["AUD-07", "GRA-13"]
+axiom_context = ["AX-APPEND", "AX-HASH"]
