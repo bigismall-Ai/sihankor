@@ -442,7 +442,7 @@ exam_run_cmd = ["env", "PYTHONPATH=src", "{python}", "-m", "pytest", "{exam_path
 gates_cmd = ["env", "PYTHONPATH=src", "{python}", "-m", "pytest", "tests/", "-q"]
 gates_pass = "green"                  # 无门禁台账基线：两趟须全绿
 supplement_cmd = [
-  ["bash", "-lc", "cd delivery-pkg-sihankor && test -f CONTRACT-SHA256.txt && sha256sum -c CONTRACT-SHA256.txt"],
+  ["bash", "-lc", "cd delivery-pkg-sihankor/shadow-tier-contract && test -f CONTRACT-SHA256.txt && sha256sum -c CONTRACT-SHA256.txt"],
 ]
 supplement_restore_paths = []
 supplement_restore_after = 0
