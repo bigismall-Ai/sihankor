@@ -20,7 +20,8 @@ stdout 末行输出单行 JSON（tool/op/status/violations…）。
     红蓝书交叉引用（禁词表复用 core/law/redblue-tool.toml，单一事实源）。
   · manual_only 段＝留给主编排人判的语义判据清单：机械面只出提示，不判红。
   · 收口闸五项（close）：分支有提交且 diff 含考题件／考题实跑绿／gates 两趟对照
-    （第二趟不劣于基线红名单，基线从参数或台账读，不硬编码）／补笔重渲 diff 空＋handbook --check／
+    （第二趟不劣于基线红名单，基线从参数或台账读，不硬编码）／补笔重渲 diff 空＋handbook --check
+    （跨仓收稿面＝逐条跑 profile.supplement_cmd，缺 profile 声明即拒收，不回落硬编码旧链）／
     commit 信息含批号与规范前缀。
   · 只报告不拦截（一期口径）：lint 红不挡派工跑（它是派工前闸，不是运行时闸）；close 不合并。
 
@@ -897,19 +898,42 @@ def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
             "second": second, "baseline": baseline}
 
 
+def _supplement_fail_detail(idx: int, step: list[str], cmd: list[str], cwd: Path,
+                             code: int, out: str, err: str) -> str:
+    """补笔命令失败的报告口径——第N步＋命令＋cwd＋退出码＋stdout 尾＋stderr 尾。
+
+    空 stderr 是常态（test -f 之类静默命令，退出码非零但一个字都不吐）——
+    只报一句「重渲命令失败：」等于没报：人判不出红在哪一步、为什么红。
+    报告必须自带退出码与命令词表（stderr 空也照带，并显式写「（空）」）。
+    """
+    o = (out or "").strip()[-300:] or "（空）"
+    e = (err or "").strip()[-300:] or "（空）"
+    return (f"补笔第 {idx} 步命令失败（退出码 {code}）："
+            f"命令「{' '.join(cmd)}」（cwd {cwd}）；"
+            f"stdout：{o}；stderr：{e}")
+
+
 def check_supplement(policy: dict, worktree: Path, agents_cmd: list[str] | None,
                      handbook_cmd: list[str] | None,
-                     profile: dict | None = None) -> dict:
-    """补笔检查（命令形状按 profile 现读）：重渲→与提交里那件逐字节同→对表。
+                     profile: dict | None = None,
+                     require_profile: bool = False) -> dict:
+    """补笔检查（命令形状按 profile 现读）：逐条跑命令，任一败即红。
 
-    重渲会改盘上文件——渲完复原（close 只报告不改文件），复原后再对 HEAD 判 diff。
-    步骤语义（重渲／diff 对表／handbook --check）不改，只把命令形状参数化。
+    profile 在场＝跑 profile 声明的补笔命令链（跨仓收稿面：命令形状随仓而异，
+      cwd＝收稿仓根，仓内相对路径成立）。
+    profile 缺声明且 require_profile＝拒收（collect 路，fail-closed 不回落硬编码旧链）。
+    profile 缺声明且非 require_profile＝旧硬编码面（仓内 close 一期路径，行为不变）。
+    命令会改盘上文件——渲完复原（close 只报告不改文件），复原后再对 HEAD 判 diff。
     """
     cfg = policy.get("close", {})
     if profile:
         steps = [[str(x) for x in step] for step in profile.get("supplement_cmd", [])]
         restore_paths = [str(p) for p in profile.get("supplement_restore_paths", [])]
         restore_after = profile.get("supplement_restore_after")
+    elif require_profile:
+        return {"ok": False,
+                "detail": "collect 补笔检查须消费 profile.supplement_cmd——"
+                          "缺 profile 声明即拒收（不回落硬编码旧链）"}
     else:
         steps = [list(agents_cmd or cfg.get("agents_cmd", [])),
                  ["git", "diff", "--exit-code", "--", "AGENTS.md"],
@@ -933,19 +957,22 @@ def check_supplement(policy: dict, worktree: Path, agents_cmd: list[str] | None,
                 rp.write_bytes(data)
 
     for i, step in enumerate(steps, start=1):
-        code, out, err = _run(expand_cmd(step), worktree, timeout=600)
+        cmd = expand_cmd(step)
+        code, out, err = _run(cmd, worktree, timeout=600)
         if code != 0:
             restore()
             joined = " ".join(step)
             if "--exit-code" in joined and "diff" in joined:
                 return {"ok": False,
-                        "detail": "AGENTS.md 重渲后与提交里那件不同（补笔没做或做了没提交）"}
-            if i == 1:
-                return {"ok": False, "detail": f"重渲命令失败：{(out + err).strip()[-300:]}"}
-            return {"ok": False, "detail": f"handbook --check 红：{(out + err).strip()[-300:]}"}
+                        "detail": "AGENTS.md 重渲后与提交里那件不同（补笔没做或做了没提交）——"
+                                  + _supplement_fail_detail(i, step, cmd, worktree, code, out, err)}
+            return {"ok": False,
+                    "detail": _supplement_fail_detail(i, step, cmd, worktree, code, out, err)}
         if restore_after is not None and i == int(restore_after):
             restore()
     restore()
+    if profile:
+        return {"ok": True, "detail": f"补笔命令链全绿（profile 声明 {len(steps)} 步）"}
     return {"ok": True, "detail": "重渲 diff 空＋handbook --check 绿"}
 
 
@@ -1495,10 +1522,13 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
 # ==========================================================================
 def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | None,
                      gates_cmd: list[str] | None,
-                     profile: dict | None = None) -> tuple[list[dict], list[str], list[str], str]:
+                     profile: dict | None = None,
+                     require_profile: bool = False) -> tuple[list[dict], list[str], list[str], str]:
     """跑 close 五项机械核验——返回（逐项结果, 考题件清单, 基线红名单, 基线来源）。
 
     profile 非空＝五项检查的命令形状按仓现读（跨仓收稿面）；profile 为空＝旧硬编码面。
+    require_profile＝collect 路（跨仓收稿）：补笔检查只认 profile.supplement_cmd，
+      缺声明即拒收——不回落硬编码旧链（fail-closed，沿用前批口径）。
     """
     baseline, baseline_src = _read_baseline(policy, baseline_file, wt)
     results: list[dict] = []
@@ -1516,7 +1546,7 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
                                     gates_cmd or chk.get("cmd"), profile)
         elif kind == "supplement_check":
             res = check_supplement(policy, wt, chk.get("agents_cmd"),
-                                    chk.get("handbook_cmd"), profile)
+                                    chk.get("handbook_cmd"), profile, require_profile)
         elif kind == "commit_prefix":
             res = check_commit_prefix(policy, wt)
         else:
@@ -1764,7 +1794,7 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     # ③ close 五项自动跑（一期 close 的程序化调用）
     wt_dir = Path(str(d.get("worktree", "")))
     close_results, exam_files, baseline, baseline_src = run_close_checks(
-        policy, wt_dir, base, baseline_file, gates_cmd, profile)
+        policy, wt_dir, base, baseline_file, gates_cmd, profile, require_profile=True)
     close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
                     "detail": str(r.get("detail", ""))} for r in close_results]
     reds = [r for r in close_results if not r.get("ok")]

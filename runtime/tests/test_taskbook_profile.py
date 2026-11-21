@@ -184,6 +184,74 @@ class TestGatesPassSemantics(ProfileBase):
             self.assertIn("chat", worse["detail"])
 
 
+class TestSupplementProfileWiring(ProfileBase):
+    """⑨⑩ 补笔接线面（跨仓补笔真跑 profile 命令＋sihankor 补笔声明逐字等价旧链）。
+
+    先红后绿：修前 ⑨ 红（collect 路没有「profile 缺声明即拒收」的执法面，
+    补笔失败报告不带退出码／命令——空 stderr 报成空消息）；⑩ 是回归钉（前批已绿）。
+    """
+
+    def test_09_cross_repo_supplement_runs_profile_cmd(self):
+        """⑨ 跨仓补笔真跑 profile.supplement_cmd（标记文件断言＋失败报告自带退出码/命令/stderr）。"""
+        with tempfile.TemporaryDirectory() as td:
+            wt = Path(td)
+            marker = wt / "profile-ran.marker"
+            fake = {
+                "supplement_cmd": [[sys.executable, "-c",
+                                    "open(%r, 'w').write('ran')" % str(marker)]],
+                "supplement_restore_paths": [],
+                "supplement_restore_after": 0,
+            }
+            # 旧链（profile 缺省）在夹具仓必红、且不产标记——证两路可分辨
+            legacy = TB.check_supplement(self.policy, wt,
+                                         ["python3", "py/guide.py", "--agents"],
+                                         ["python3", "runtime/bin/sih", "handbook", "--check"])
+            self.assertFalse(legacy["ok"], "旧链在夹具仓应当红（无 py/guide.py）")
+            self.assertFalse(marker.exists(), "旧链不该产出 profile 标记")
+
+            # collect 路（require_profile）：跑的是 profile 声明的命令，标记文件在场
+            res = TB.check_supplement(self.policy, wt, None, None,
+                                      profile=fake, require_profile=True)
+            self.assertTrue(res["ok"], res["detail"])
+            self.assertTrue(marker.is_file(), "profile 补笔命令没跑（标记文件不在场）")
+            self.assertEqual(marker.read_text(encoding="utf-8"), "ran")
+
+            # 缺 profile 声明＋collect 路＝拒收（fail-closed，不回落硬编码旧链）
+            no_prof = TB.check_supplement(self.policy, wt, None, None, require_profile=True)
+            self.assertFalse(no_prof["ok"], "缺 profile 声明却判绿——回落硬编码了")
+            self.assertIn("拒收", no_prof["detail"])
+
+            # 失败报告须自带退出码与命令（空 stderr 不许报成空消息）
+            silent = {"supplement_cmd": [[sys.executable, "-c", "raise SystemExit(3)"]],
+                      "supplement_restore_paths": [], "supplement_restore_after": 0}
+            bad = TB.check_supplement(self.policy, wt, None, None,
+                                      profile=silent, require_profile=True)
+            self.assertFalse(bad["ok"])
+            self.assertIn("退出码", bad["detail"])
+            self.assertIn("命令", bad["detail"])
+
+            # 子进程 stderr 须进报告（不截成空）
+            noisy = {"supplement_cmd": [[sys.executable, "-c",
+                                         "import sys; sys.stderr.write('E2E-STDERR-MARK'); raise SystemExit(4)"]],
+                     "supplement_restore_paths": [], "supplement_restore_after": 0}
+            bad2 = TB.check_supplement(self.policy, wt, None, None,
+                                       profile=noisy, require_profile=True)
+            self.assertFalse(bad2["ok"])
+            self.assertIn("E2E-STDERR-MARK", bad2["detail"])
+
+    def test_10_sihankor_supplement_decl_equals_legacy_chain(self):
+        """⑩ sihankor profile 补笔声明＝旧链逐字等价（回归钉——重构不改行为）。"""
+        prof = self.policy["collect"]["profile"]["sihankor"]
+        sup = next(c for c in self.policy["close_checks"]
+                   if c.get("kind") == "supplement_check")
+        legacy = [list(sup["agents_cmd"]),
+                  ["git", "diff", "--exit-code", "--", "AGENTS.md"],
+                  list(sup["handbook_cmd"])]
+        self.assertEqual(prof["supplement_cmd"], legacy,
+                         "sihankor profile 的补笔声明与旧链不逐字等价——行为会变")
+        self.assertEqual(prof["supplement_cmd"], OLD_SUPPLEMENT_CMD)
+
+
 class TestRepoGenericChecks(ProfileBase):
     """⑧ commit_prefix 与 main_clean_check 仓通用不变（夹具回归）。"""
 
