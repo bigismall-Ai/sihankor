@@ -61,8 +61,9 @@ runs = [
   "py/lesion.py",
   "py/health.py",
   "py/evolution.py",
+  "py/witness.py",
 ]
-note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。"
+note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。触发面法源批（2026-11-21）收编见证评估器 py/witness.py（真跑 EVC-07/08 夹具正反两半——法条行为的机器执法点）。"
 
 [[gate]]
 name = "装配"
