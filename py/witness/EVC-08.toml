@@ -1,9 +1,11 @@
 # 见证夹具：EVC-08（到期律·闹钟只投到期事件；投递幂等按作用域×键×哈希）
 # 判据：core/mathematical-model/evolution-control.toml EVC-08——
-#   due(x, t) ⟺ (now(t) ≥ deadline(x) → (emit_event(x) ∧ ¬ start_run(x)))
+#   (due(x, t) ⟺ now(t) ≥ deadline(x))
+#   ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x)))
 #   ∧ deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a))
 #                    ∧ (settled(a) → (replay(a) ∨ conflict(a)))
 #                    ∧ (¬ settled(a) → dispatch(a)))
+# 两合取支：第一支＝到期定义（阈值谓词：未到期 due=false），第二支＝到期行为（到点只投事件不启 run）。
 # 幂等键三件（作用域×键×请求哈希）语义引租约册 LSE-08（引用进 gloss，不入锚）；
 # follow-up（一次性）／schedule（周期）二分。
 
@@ -336,3 +338,69 @@ value = true
 name = "dispatch"
 args = ["a5"]
 value = true
+
+[[case]]
+id = "C-EVC-08-not-due-yet"
+fact = "EVC-08"
+expected = false
+note = "负例：未到期（now < deadline）却夹具给 due=true——到期定义支判假（未到期空真闸钉死：旧式 ⟺ 套 → 会判真，此式判假）；到期行为支与投递支皆真，故红只来自第一支。"
+[case.assign]
+x = "x6"
+t = "t1"
+a = "a6"
+[[case.fn]]
+name = "due"
+args = ["x6", "t1"]
+value = true
+[[case.fn]]
+name = "now"
+args = ["t1"]
+value = 1
+[[case.fn]]
+name = "deadline"
+args = ["x6"]
+value = 5
+[[case.fn]]
+name = "emit_event"
+args = ["x6"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["x6"]
+value = false
+[[case.fn]]
+name = "deliver"
+args = ["a6"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["a6"]
+value = ["s1", "k6", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["a6"]
+value = "s1"
+[[case.fn]]
+name = "key"
+args = ["a6"]
+value = "k6"
+[[case.fn]]
+name = "hash"
+args = ["a6"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["a6"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["a6"]
+value = true
+[[case.fn]]
+name = "conflict"
+args = ["a6"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["a6"]
+value = false

@@ -117,8 +117,8 @@ axiom F_EVC_06 (t : U) : ((timer_fire t) → (And (emit_event t) (Not (start_run
 axiom F_EVC_07 (a t B : U) : (And ((watch_fire a t) → (And (And (new_fact a t) (emit_event a)) (Not (start_run a)))) (Iff (coalesce B) (And (uGe (size B) (uNum 1)) (Eq (wake B) (uNum 1)))))
 
 -- [EVC-08] 到期律
---   原文：(due(x, t) ⟺ (now(t) ≥ deadline(x) → (emit_event(x) ∧ ¬ start_run(x)))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))
+--   原文：(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))
 --   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-axiom F_EVC_08 (x t a : U) : (And (Iff (due x t) ((uGe (now t) (deadline x)) → (And (emit_event x) (Not (start_run x))))) (Iff (deliver a) (And (And (Eq (idem a) (Pair (scope a) (Pair (key a) (hash a)))) ((settled a) → (Or (replay a) (conflict a)))) ((Not (settled a)) → (dispatch a)))))
+axiom F_EVC_08 (x t a : U) : (And (And (Iff (due x t) (uGe (now t) (deadline x))) ((due x t) → (And (emit_event x) (Not (start_run x))))) (Iff (deliver a) (And (And (Eq (idem a) (Pair (scope a) (Pair (key a) (hash a)))) ((settled a) → (Or (replay a) (conflict a)))) ((Not (settled a)) → (dispatch a)))))

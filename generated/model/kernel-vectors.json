@@ -4046,10 +4046,10 @@
   },
   {
    "book": "evolution-control",
-   "canon": "(due(x, t) ⟺ ((now(t) ≥ deadline(x)) → (emit_event(x) ∧ (¬start_run(x))))) ∧ (deliver(a) ⟺ (((idem(a) = (scope(a), key(a), hash(a))) ∧ (settled(a) → (replay(a) ∨ conflict(a)))) ∧ ((¬settled(a)) → dispatch(a))))",
-   "canon_free": "(due(qfv0, qfv1) ⟺ ((now(qfv1) ≥ deadline(qfv0)) → (emit_event(qfv0) ∧ (¬start_run(qfv0))))) ∧ (deliver(qfv2) ⟺ (((idem(qfv2) = (scope(qfv2), key(qfv2), hash(qfv2))) ∧ (settled(qfv2) → (replay(qfv2) ∨ conflict(qfv2)))) ∧ ((¬settled(qfv2)) → dispatch(qfv2))))",
+   "canon": "((due(x, t) ⟺ (now(t) ≥ deadline(x))) ∧ (due(x, t) → (emit_event(x) ∧ (¬start_run(x))))) ∧ (deliver(a) ⟺ (((idem(a) = (scope(a), key(a), hash(a))) ∧ (settled(a) → (replay(a) ∨ conflict(a)))) ∧ ((¬settled(a)) → dispatch(a))))",
+   "canon_free": "((due(qfv0, qfv1) ⟺ (now(qfv1) ≥ deadline(qfv0))) ∧ (due(qfv0, qfv1) → (emit_event(qfv0) ∧ (¬start_run(qfv0))))) ∧ (deliver(qfv2) ⟺ (((idem(qfv2) = (scope(qfv2), key(qfv2), hash(qfv2))) ∧ (settled(qfv2) → (replay(qfv2) ∨ conflict(qfv2)))) ∧ ((¬settled(qfv2)) → dispatch(qfv2))))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(due(x, t) ⟺ ((now(t) ≥ deadline(x)) → (emit_event(x) ∧ (¬start_run(x))))) ∧ (deliver(a) ⟺ (((idem(a) = (scope(a), key(a), hash(a))) ∧ (settled(a) → (replay(a) ∨ conflict(a)))) ∧ ((¬settled(a)) → dispatch(a))))|5252bdfd5ae48665|si:52247b7062c94f26|si:b60ed0e7a015d0a4",
+   "content_parts": "((due(x, t) ⟺ (now(t) ≥ deadline(x))) ∧ (due(x, t) → (emit_event(x) ∧ (¬start_run(x))))) ∧ (deliver(a) ⟺ (((idem(a) = (scope(a), key(a), hash(a))) ∧ (settled(a) → (replay(a) ∨ conflict(a)))) ∧ ((¬settled(a)) → dispatch(a))))|5252bdfd5ae48665|si:52247b7062c94f26|si:b60ed0e7a015d0a4",
    "ctx": [
     "AX-APPEND",
     "AX-HASH"
@@ -4058,9 +4058,9 @@
     "AUD-07",
     "GRA-13"
    ],
-   "expression": "(due(x, t) ⟺ (now(t) ≥ deadline(x) → (emit_event(x) ∧ ¬ start_run(x)))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))",
+   "expression": "(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))",
    "fact_id": "EVC-08",
-   "identity": "si:dbe2db72ba7b62ec",
+   "identity": "si:0b4113399fd404c9",
    "tier": "alpha_normalized"
   },
   {
