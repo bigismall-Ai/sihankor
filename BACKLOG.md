@@ -115,12 +115,12 @@
 - [ ] MEM-07 手改文件面防护（本断言只覆盖重写路径丢条目；手改账本文件本身不可见——文件是唯一账本，候账本外挂批）
 - [ ] 队列容量校准候数据＋外发 scope 开位候外发机关立项（LSE-07/08 遗留：lease-policy [queue] 缺省标未校准 v1；[consume] scope 闭集现只开内部消费）
 
-## 触发面批候办（2026-11-21 记；法源批已落地 EVC-07/08＋章程 [watch]＋政策段，合并见 d850284；终版方案＝experiments/exp-watch-alarm-SPEC.md v2）
+## 触发面批候办（2026-11-21 记；法源批 d850284＋执法批 93e4f4a 均已落地——引擎自主唤醒闭环全通）
 
-- [ ] 触发面执法批（批二）：唤醒账 evolution-wake.ndjson＋alarms.ndjson 写入面、watch/timer 执行器、考题 11 条、行为钉 test_timer_only_emits_event_never_starts_run＋登记册 ref 改指、REQUIRED_SECTIONS/_check_watch 扩、cli-registry 接线——法源批已备齐判据面（[watch]/[timer] 段＋锚 EVC-07/08）
+- [x] 触发面执法批（2026-11-21 清，93e4f4a）：两本账写入面＋watch/timer/watchdog 三执行器＋行为钉 test_timer_only_emits_event_never_starts_run＋考题十一道＋REQUIRED_SECTIONS/_check_watch 扩＋cli-registry 接线＋Linger 静默参数面——master 实跑 `evolution watch --once` 绿（静默时段降级 recorded-only 即预期行为）
 - [x] 存留裁定债（2026-11-21 清）：三份 RUL 冷档补落 rulings/（lesion-law/health-law/evolution-law，均待签态照政策件授权链如实记）；tide_poc 57/58（余一条＝基线既有红）
 - [x] HANDBOOK 渲染器归属（2026-11-21 清，误报）：渲染器在 runtime/sihruntime/handbook.py（sih handbook 调用）；`handbook --check` 实测绿＝一致——触发面批 session2 报「无渲染器」系误报，考题面在 taskbook collect 补笔步常驻
-- [ ] 触发面遗留随批登记：观察面扩员（文件面 git 事件/外部源）候批；防抖窗/心跳/追发上限校准候数据；watch 多实例竞争候批（现单实例）
+- [ ] 触发面遗留随批登记：常驻 watch 进程监管归宿主（候运维批——`--loop` 形态已在，缺进程拉起）；观察面扩员（文件面 git 事件/外部源）候批；防抖窗/心跳/追发上限校准候数据；watch 多实例竞争候批（现单实例）
 
 ## 清账记录
 
