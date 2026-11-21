@@ -50,6 +50,7 @@ pin = [
   "runtime/tests/test_gate_wiring.py",
   "runtime/tests/test_health.py",
   "runtime/tests/test_evolution_math.py",
+  "runtime/tests/test_trigger_face_exec.py",
 ]
 runs = [
   "runtime/sihruntime/",
