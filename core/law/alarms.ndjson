@@ -1,0 +1,1 @@
+{"fields": ["id", "kind", "source_ref", "created_ts", "deadline", "interval_seconds", "payload_ref", "settled", "missed"], "genesis": "0000000000000000", "kind": "header", "note": "闹钟账（timer 状态面）——只追加＋哈希链（prev/hash 照租约册形）；字段闭集照 core/law/evolution-policy.toml [timer].fields；头行带 schema 注记，同 id 多次行＝状态推进（旧行终态不改）。", "schema": "alarms@1"}

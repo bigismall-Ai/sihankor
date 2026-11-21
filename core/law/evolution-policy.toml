@@ -343,6 +343,13 @@ catch_up_mode = "fire-once"
 max_catch_up = 1
 max_wakes_per_window = 3
 dedupe_scope = "window"
+# Linger 参数面（用户裁定：参数非律——补参不改既有段语义；未校准 v1）：
+#   quiet_hours＝静默时段（本地钟 HH:MM-HH:MM，跨零点即闭区间补夜）——窗内 wake 降级为
+#     「只记账不投递」（账上行照落、delivered=false），不静默丢事实；
+#   max_wakes_per_day＝每日唤醒日额——超限同为 suggest-only 不静默（照产、拒投并报「日额满」）。
+# 两参均为缺省保守值（未校准 v1），校准数据待积累。
+quiet_hours = "22:00-08:00"
+max_wakes_per_day = 3
 calibrated = false
 calibration_note = "未校准 v1：缺省保守值（防抖 30 秒、轮询 60 秒、心跳 300 秒、看门狗 900 秒、追发 fire-once 且追发上限 1、窗内唤醒上限 3、幂等去重域＝防抖窗）——校准数据待积累（触发面数学化候排队论语义）"
 note = "触发面（到达律 EVC-07）判据面住本件：观察面闭集＝sources 白名单（排除名单＝sources_excluded，两表交集必须为空——自激闸）；投递面＝唤醒账（不在观察面闭集）；watch 只投事件不启 run（不自启进程）；追发语义 fire-once（带 missed 标志）。全部参数未校准 v1。"

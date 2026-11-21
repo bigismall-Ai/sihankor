@@ -1,0 +1,1 @@
+{"fields": ["idem_scope", "idem_key", "idem_hash", "kind", "source_ref", "created_seq", "delivered", "missed"], "genesis": "0000000000000000", "kind": "header", "note": "唤醒账（watch 投递面）——只追加＋哈希链（prev/hash 照租约册形）；字段闭集照 core/law/evolution-policy.toml [watch].wake_ledger_fields；头行带 schema 注记，行只落事实闭集内。", "schema": "evolution-wake@1"}
