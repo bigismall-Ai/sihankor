@@ -107,6 +107,14 @@
 - [ ] 预算口径疑似 prompt 双计（live3 现场，2026-11-13 记）：账本花费＝Σ请求输入＋Σ响应总量（响应总量或含 prompt/cached）——与 AGT-14 花费＝装配 tokens＋responded tokens 的口径对表；live3 现场等效预算≈名义 0.6 倍（802,338 vs 名义 80 万即熄火）。立查不改。
 - [ ] 标定数字未校准清单：recreate 预算 1.2M／催交起始轮 1／验收打回上限 2（打回重试批，2026-11-13）——均单题单模型读数，bench 题库多样化后须重校（挂 uncalibrated-v1）
 
+## Linger 蒸馏线候办（2026-11-20 记；当批已落地 LSE-07/08＋MEM-07，合并见 940d70d/731c758；总纲＝research/linger-distill/00-DISTILL.md）
+
+- [ ] 退人节点预研件实施排期（research/RESEARCH-DEFER2MODEL.md，2026-10-20 立件零落码——L0 影子档起步；一件三用：唤醒/退人权责链机制面、审批授权轴设计底子〔甲乙丙分类法〕、判据面自带校准设计；候用户排期令）
+- [ ] Linger 静默参数进定时器实装批（EVC-06 已立声明面、执行器候批；同源当日去重已同构吸收进 evolution-policy [patrol].dedupe；静默窗/入侧日额届时作参数非律——用户裁定：权责不降格为旋钮）
+- [ ] 「一次一批」批复消费（审批升级已裁归信息洪流覆盖不单独立法；现况批复按 args_hash 永久有效——纯登记，有批复挪用实证再启）
+- [ ] MEM-07 手改文件面防护（本断言只覆盖重写路径丢条目；手改账本文件本身不可见——文件是唯一账本，候账本外挂批）
+- [ ] 队列容量校准候数据＋外发 scope 开位候外发机关立项（LSE-07/08 遗留：lease-policy [queue] 缺省标未校准 v1；[consume] scope 闭集现只开内部消费）
+
 ## 清账记录
 
 - 2026-10-24 eye 批（RUL eye-socket，两笔落地）：眼睛插座立制——第一笔 `py/eyes/`（统一接口 nominate(query, corpus)→[{fid,score,why}]＋角色二分：定排者恰一只必须确定性〔非确定注册即加载拒〕、提名者 0..N 允许锚定）＋三眼首装（eye-ngram＝L5 v1 原班迁入行为不变〔自检带榜与旧口径直算逐字节同回归件〕、eye-scripted-judge＝剧本演员规则住 fixtures/scripted-rules.toml、eye-llm-judge＝openai-compatible 借眼提名录音入账）＋配置件 core/law/eye-policy.toml（指纹＝全文哈希、修订链同 signoff-policy、与 [neighbors] 同数双对表不同数即拒载）＋probe 改造（热集＝定排者前 k ∪ 提名追加、--eye 换眼、眼睛清单记缺席）；第二笔冻结考题组 frozen-set.toml 四题每批全跑＋红线六适配（缺 eyes 清单红、清单缺在役眼红、确定眼现场重算对表、anchored 读录音对表）＋裁定 eye-socket.md。验收两硬标准：AGT-13 逼出 EVI-03 进必处置清单（EVI-03 不在 n-gram 前十，由 eye-scripted-judge 追加提名钉进热集，缺其处置即拒签）、AGT-14 仍被 n-gram 榜首命中（CTX-10 0.7859）。LLM 眼端点不可达全程如实缺席（录音面留四份 fixture 夹具证）。signoff-policy 零改动（存量 26 包 26 签零追改）；铁鸟/真机账随 device-plates 哈希换绑重渲（偏差 0）；公式公理零改动零指纹漂移（replay 111/111）。新留候办＝LLM 真跑记录音、剧本规则扩员、cheap 档未用（上方三条）。
