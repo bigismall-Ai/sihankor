@@ -1,0 +1,158 @@
+# 见证夹具：EVC-07（到达律·新事实到达即投唤醒事件，不启 run）
+# 判据：core/mathematical-model/evolution-control.toml EVC-07——
+#   watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))
+#   ∧ coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1)
+# 边沿触发优于周期轮询：到点即投事件，watch 是观察原语不是执行者；
+# 投递面（唤醒账）不在观察面闭集——自激闸的机械面住政策件 [watch] 段。
+
+[[case]]
+id = "C-EVC-07-emit-only"
+fact = "EVC-07"
+expected = true
+note = "新事实到达即投唤醒事件、不启 run——watch 只投事件不起进程（唤醒≠动作，EVC-02 照旧管）。"
+[case.assign]
+a = "a1"
+t = "t1"
+B = "b1"
+[[case.fn]]
+name = "watch_fire"
+args = ["a1", "t1"]
+value = true
+[[case.fn]]
+name = "new_fact"
+args = ["a1", "t1"]
+value = true
+[[case.fn]]
+name = "emit_event"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["a1"]
+value = false
+[[case.fn]]
+name = "coalesce"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "size"
+args = ["b1"]
+value = 1
+[[case.fn]]
+name = "wake"
+args = ["b1"]
+value = 1
+
+[[case]]
+id = "C-EVC-07-starts-run"
+fact = "EVC-07"
+expected = false
+note = "负例：watch 越闸直接启 run——违到达律（观察原语只投事件不自启进程）。"
+[case.assign]
+a = "a2"
+t = "t1"
+B = "b1"
+[[case.fn]]
+name = "watch_fire"
+args = ["a2", "t1"]
+value = true
+[[case.fn]]
+name = "new_fact"
+args = ["a2", "t1"]
+value = true
+[[case.fn]]
+name = "emit_event"
+args = ["a2"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["a2"]
+value = true
+[[case.fn]]
+name = "coalesce"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "size"
+args = ["b1"]
+value = 1
+[[case.fn]]
+name = "wake"
+args = ["b1"]
+value = 1
+
+[[case]]
+id = "C-EVC-07-coalesce-five-to-one"
+fact = "EVC-07"
+expected = true
+note = "防抖窗内 5 条新事实聚成一次巡检唤醒（size(B)=5 ∧ wake(B)=1 ⇔ coalesce）；无新事实不唤醒由 size(B)=0 的负例承担。"
+[case.assign]
+a = "a3"
+t = "t1"
+B = "b3"
+[[case.fn]]
+name = "watch_fire"
+args = ["a3", "t1"]
+value = true
+[[case.fn]]
+name = "new_fact"
+args = ["a3", "t1"]
+value = true
+[[case.fn]]
+name = "emit_event"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["a3"]
+value = false
+[[case.fn]]
+name = "coalesce"
+args = ["b3"]
+value = true
+[[case.fn]]
+name = "size"
+args = ["b3"]
+value = 5
+[[case.fn]]
+name = "wake"
+args = ["b3"]
+value = 1
+
+[[case]]
+id = "C-EVC-07-no-fact-no-wake"
+fact = "EVC-07"
+expected = false
+note = "负例：无新事实却聚出唤醒（size(B)=0 却 coalesce 为真）——违到达律的无新事实不唤醒面。"
+[case.assign]
+a = "a4"
+t = "t1"
+B = "b4"
+[[case.fn]]
+name = "watch_fire"
+args = ["a4", "t1"]
+value = true
+[[case.fn]]
+name = "new_fact"
+args = ["a4", "t1"]
+value = true
+[[case.fn]]
+name = "emit_event"
+args = ["a4"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["a4"]
+value = false
+[[case.fn]]
+name = "coalesce"
+args = ["b4"]
+value = true
+[[case.fn]]
+name = "size"
+args = ["b4"]
+value = 0
+[[case.fn]]
+name = "wake"
+args = ["b4"]
+value = 1

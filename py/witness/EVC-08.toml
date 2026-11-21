@@ -1,0 +1,338 @@
+# 见证夹具：EVC-08（到期律·闹钟只投到期事件；投递幂等按作用域×键×哈希）
+# 判据：core/mathematical-model/evolution-control.toml EVC-08——
+#   due(x, t) ⟺ (now(t) ≥ deadline(x) → (emit_event(x) ∧ ¬ start_run(x)))
+#   ∧ deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a))
+#                    ∧ (settled(a) → (replay(a) ∨ conflict(a)))
+#                    ∧ (¬ settled(a) → dispatch(a)))
+# 幂等键三件（作用域×键×请求哈希）语义引租约册 LSE-08（引用进 gloss，不入锚）；
+# follow-up（一次性）／schedule（周期）二分。
+
+[[case]]
+id = "C-EVC-08-due-emit-only"
+fact = "EVC-08"
+expected = true
+note = "到点只投到期事件、不启 run（EVC-06 的执行形态）；投递面已结算即重放不重派。"
+[case.assign]
+x = "x1"
+t = "t1"
+a = "a1"
+[[case.fn]]
+name = "due"
+args = ["x1", "t1"]
+value = true
+[[case.fn]]
+name = "now"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "deadline"
+args = ["x1"]
+value = 5
+[[case.fn]]
+name = "emit_event"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "deliver"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["a1"]
+value = ["s1", "k1", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["a1"]
+value = "s1"
+[[case.fn]]
+name = "key"
+args = ["a1"]
+value = "k1"
+[[case.fn]]
+name = "hash"
+args = ["a1"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "conflict"
+args = ["a1"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["a1"]
+value = false
+
+[[case]]
+id = "C-EVC-08-starts-run"
+fact = "EVC-08"
+expected = false
+note = "负例：闹钟到点直接启 run（绕过闸）——违到期律（钟只报到期）。"
+[case.assign]
+x = "x2"
+t = "t1"
+a = "a2"
+[[case.fn]]
+name = "due"
+args = ["x2", "t1"]
+value = true
+[[case.fn]]
+name = "now"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "deadline"
+args = ["x2"]
+value = 5
+[[case.fn]]
+name = "emit_event"
+args = ["x2"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["x2"]
+value = true
+[[case.fn]]
+name = "deliver"
+args = ["a2"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["a2"]
+value = ["s1", "k2", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["a2"]
+value = "s1"
+[[case.fn]]
+name = "key"
+args = ["a2"]
+value = "k2"
+[[case.fn]]
+name = "hash"
+args = ["a2"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["a2"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["a2"]
+value = true
+[[case.fn]]
+name = "conflict"
+args = ["a2"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["a2"]
+value = false
+
+[[case]]
+id = "C-EVC-08-idempotent-replay"
+fact = "EVC-08"
+expected = true
+note = "正例：同键同哈希且已结算＝重放原结果、不重派（幂等三件相等）。"
+[case.assign]
+x = "x3"
+t = "t1"
+a = "a3"
+[[case.fn]]
+name = "due"
+args = ["x3", "t1"]
+value = true
+[[case.fn]]
+name = "now"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "deadline"
+args = ["x3"]
+value = 5
+[[case.fn]]
+name = "emit_event"
+args = ["x3"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["x3"]
+value = false
+[[case.fn]]
+name = "deliver"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["a3"]
+value = ["s1", "k3", "h1"]
+[[case.fn]]
+name = "scope"
+args = ["a3"]
+value = "s1"
+[[case.fn]]
+name = "key"
+args = ["a3"]
+value = "k3"
+[[case.fn]]
+name = "hash"
+args = ["a3"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["a3"]
+value = true
+[[case.fn]]
+name = "conflict"
+args = ["a3"]
+value = false
+[[case.fn]]
+name = "dispatch"
+args = ["a3"]
+value = false
+
+[[case]]
+id = "C-EVC-08-conflict-refused"
+fact = "EVC-08"
+expected = true
+note = "正例：同键换哈希＝冲突，冲突即拒派（deliver 假）——幂等面不许重做。"
+[case.assign]
+x = "x4"
+t = "t1"
+a = "a4"
+[[case.fn]]
+name = "due"
+args = ["x4", "t1"]
+value = true
+[[case.fn]]
+name = "now"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "deadline"
+args = ["x4"]
+value = 5
+[[case.fn]]
+name = "emit_event"
+args = ["x4"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["x4"]
+value = false
+[[case.fn]]
+name = "deliver"
+args = ["a4"]
+value = false
+[[case.fn]]
+name = "idem"
+args = ["a4"]
+value = ["s1", "k4", "h9"]
+[[case.fn]]
+name = "scope"
+args = ["a4"]
+value = "s1"
+[[case.fn]]
+name = "key"
+args = ["a4"]
+value = "k4"
+[[case.fn]]
+name = "hash"
+args = ["a4"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["a4"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["a4"]
+value = false
+[[case.fn]]
+name = "conflict"
+args = ["a4"]
+value = true
+[[case.fn]]
+name = "dispatch"
+args = ["a4"]
+value = false
+
+[[case]]
+id = "C-EVC-08-conflict-dispatched"
+fact = "EVC-08"
+expected = false
+note = "负例：同键换哈希已判冲突却照样派发——违幂等面（负例必红）。"
+[case.assign]
+x = "x5"
+t = "t1"
+a = "a5"
+[[case.fn]]
+name = "due"
+args = ["x5", "t1"]
+value = true
+[[case.fn]]
+name = "now"
+args = ["t1"]
+value = 10
+[[case.fn]]
+name = "deadline"
+args = ["x5"]
+value = 5
+[[case.fn]]
+name = "emit_event"
+args = ["x5"]
+value = true
+[[case.fn]]
+name = "start_run"
+args = ["x5"]
+value = false
+[[case.fn]]
+name = "deliver"
+args = ["a5"]
+value = true
+[[case.fn]]
+name = "idem"
+args = ["a5"]
+value = ["s1", "k5", "h9"]
+[[case.fn]]
+name = "scope"
+args = ["a5"]
+value = "s1"
+[[case.fn]]
+name = "key"
+args = ["a5"]
+value = "k5"
+[[case.fn]]
+name = "hash"
+args = ["a5"]
+value = "h1"
+[[case.fn]]
+name = "settled"
+args = ["a5"]
+value = true
+[[case.fn]]
+name = "replay"
+args = ["a5"]
+value = false
+[[case.fn]]
+name = "conflict"
+args = ["a5"]
+value = true
+[[case.fn]]
+name = "dispatch"
+args = ["a5"]
+value = true

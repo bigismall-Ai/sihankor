@@ -173,6 +173,8 @@ priority = "P3"
 [capacity]
 window_hours = 24
 max_dispatch_per_window = 3
+# 闹钟窗内上限（未校准 v1）：超限同容量阀——suggest-only 不静默（建议照产、拒派并报「容量满」）
+max_alarms_per_window = 3
 calibrated = false
 calibration_note = "未校准 v1：缺省保守值（24 小时窗、窗内 3 单）——校准数据待积累（触发器数学化候排队论语义）"
 on_overflow = "suggest-only"
@@ -308,4 +310,60 @@ if __name__ == "__main__":
     unittest.main()
 """
 note = "考题桩模板住本件（桩内容由派单面现渲——桩的 hash 因此可机械对表）。"
+
+# ==========================================================================
+# 七、观察面段（watch）——触发面（到达律 EVC-07）的判据面
+# ==========================================================================
+# kinds 闭集三值：watch（观察原语）／follow-up（一次性）／schedule（周期）。
+#   章程 [timer].kinds 闭集只管 follow-up／schedule（不动）；watch 是观察原语，不是 timer kind。
+# 投递面（唤醒账 core/law/evolution-wake.ndjson）＝唤醒事件落账处；观察面闭集与投递面分离＝自激闸
+#   （watch 自己写的账永不入观察面——否则自己叫醒自己）。
+# wake_ledger_fields＝唤醒账字段闭集：idem 三件（作用域×键×请求哈希）＋kind／source_ref／
+#   created_seq／delivered／missed（追发 fire-once 的 missed 标志）。
+# sources 白名单＝watch 可读的观察面闭集；sources_excluded＝排除名单（投递面与账本身永不入观察面）。
+#   两表交集必须为空——交集非空即自激，拒载（机械面；接线候批二）。
+# 全部参数标「未校准 v1」＋calibrated=false——缺省保守值，校准数据待积累。
+
+[watch]
+kinds = ["watch", "follow-up", "schedule"]
+wake_ledger = "core/law/evolution-wake.ndjson"
+wake_ledger_fields = ["idem_scope", "idem_key", "idem_hash", "kind", "source_ref",
+                      "created_seq", "delivered", "missed"]
+sources = ["core/law/lesions.ndjson", "core/law/gate-ledger.ndjson",
+           "core/law/lease.ndjson", "core/law/taskbook-runs.ndjson",
+           "core/law/feedback-queue.ndjson"]
+sources_excluded = ["core/law/evolution-wake.ndjson", "core/law/evolution.ndjson",
+                    "core/law/evolution-dispatch.ndjson", "core/law/signoffs.ndjson",
+                    "generated/"]
+debounce_seconds = 30
+poll_interval_seconds = 60
+heartbeat_interval_seconds = 300
+watchdog_timeout_seconds = 900
+catch_up_mode = "fire-once"
+max_catch_up = 1
+max_wakes_per_window = 3
+dedupe_scope = "window"
+calibrated = false
+calibration_note = "未校准 v1：缺省保守值（防抖 30 秒、轮询 60 秒、心跳 300 秒、看门狗 900 秒、追发 fire-once 且追发上限 1、窗内唤醒上限 3、幂等去重域＝防抖窗）——校准数据待积累（触发面数学化候排队论语义）"
+note = "触发面（到达律 EVC-07）判据面住本件：观察面闭集＝sources 白名单（排除名单＝sources_excluded，两表交集必须为空——自激闸）；投递面＝唤醒账（不在观察面闭集）；watch 只投事件不启 run（不自启进程）；追发语义 fire-once（带 missed 标志）。全部参数未校准 v1。"
+
+# ==========================================================================
+# 八、定时器段（timer）——到期律 EVC-08 的判据面
+# ==========================================================================
+# follow-up（一次性）／schedule（周期）二分；字段闭集＝闹钟账字段；
+#   状态落持久账 core/law/alarms.ndjson（批二落账——本批只声明路径）。
+# 到期精度：秒级（未校准 v1）；追发语义 fire-once（带 missed 标志——重启后只补一次，不灌历史）。
+# 到点只投到期事件，不启 run（铁律：钟是唤醒源不是执行者；章程 [timer] 与 EVC-06／EVC-08 照旧管）。
+
+[timer]
+kinds = ["follow-up", "schedule"]
+fields = ["id", "kind", "source_ref", "created_ts", "deadline", "interval_seconds",
+          "payload_ref", "settled", "missed"]
+storage = "core/law/alarms.ndjson"
+deadline_precision = "second"
+catch_up_mode = "fire-once"
+catch_up_flag = "missed"
+calibrated = false
+calibration_note = "未校准 v1：到期精度秒级、追发 fire-once（带 missed 标志）——校准数据待积累"
+note = "到期律（EVC-08）判据面住本件：follow-up／schedule 二分＋字段闭集；状态落 alarms 账（批二落账）；到点只投到期事件不启 run；追发 fire-once 带 missed 标志。"
 

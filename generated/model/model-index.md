@@ -1,4 +1,4 @@
-<!-- source: ledger@e15f302c038ebd19 -->
+<!-- source: ledger@ff695557556a10cf -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -74,6 +74,8 @@
 - EVC-04｜回测律｜alpha_normalized｜`verdict(v) = compare(post, frozen_expectation)`｜人话：干预后对照跑前冻结预期，不靠被测者自证。｜公理：AX-HASH｜回指：←M-198
 - EVC-05｜基线锚律｜alpha_normalized｜`baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))`｜人话：基线锚法源指纹；源变则过期，人签才重冻。｜公理：AX-HASH、AX-APPEND｜回指：←M-199
 - EVC-06｜定时律｜alpha_normalized｜`timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)`｜人话：定时器只投事件不直接启 run。｜公理：AX-PAIRING｜回指：←M-200
+- EVC-07｜到达律｜alpha_normalized｜`(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-204
+- EVC-08｜到期律｜alpha_normalized｜`(due(x, t) ⟺ (now(t) ≥ deadline(x) → (emit_event(x) ∧ ¬ start_run(x)))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-205
 - EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
