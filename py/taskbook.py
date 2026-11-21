@@ -61,6 +61,11 @@ CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_ch
 # 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
 LINT_GATES = ("hard", "report")
 RESOLVE_KINDS = ("union", "take_side_then_rerender", "abort")
+# 跨仓收稿面：每仓 profile 的必填声明闭集（命令形状＋gates_pass 口径）。
+#   缺任一＝装载即拒／collect 拒收（fail-closed，防降级）；profile 不设「跳过」语义。
+PROFILE_REQUIRED = ("repo_match", "exam_glob", "exam_run_cmd", "gates_cmd",
+                     "gates_pass", "supplement_cmd")
+GATES_PASS_KINDS = ("green", "same_as_first")
 
 
 class PolicyError(Exception):
@@ -271,6 +276,43 @@ def _check_phase2_sections(doc: dict) -> None:
     if set(auto) | set(human) != set(kind_ids):
         raise PolicyError("政策件 [collect] 的冲突分类未被全部归类（auto_resolve_kinds ∪ "
                           f"human_kinds ≠ 全部分类）：{sorted(set(kind_ids) - (set(auto) | set(human)))}")
+
+    # —— [collect.profile]：跨仓收稿面（每仓必填声明全列；缺任一／含跳过语义＝拒载）——
+    profiles = col.get("profile")
+    if not isinstance(profiles, dict) or not profiles:
+        raise PolicyError("政策件 [collect] 缺 [collect.profile] 段（跨仓收稿需 profile）")
+    for pname, prof in profiles.items():
+        if not isinstance(prof, dict):
+            raise PolicyError(f"政策件 profile {pname} 不是表")
+        missing = [k for k in PROFILE_REQUIRED if not prof.get(k)]
+        if missing:
+            raise PolicyError(f"政策件 profile {pname} 缺声明：{'、'.join(missing)}"
+                              f"（缺任一＝拒载，不许降级）")
+        if str(prof.get("gates_pass")) not in GATES_PASS_KINDS:
+            raise PolicyError(f"政策件 profile {pname} 的 gates_pass={prof.get('gates_pass')!r} "
+                              f"越闭集 {list(GATES_PASS_KINDS)}")
+        for key in ("exam_run_cmd", "gates_cmd"):
+            cmd = prof.get(key)
+            if (not isinstance(cmd, list) or not cmd
+                    or not all(isinstance(x, str) and x.strip() for x in cmd)):
+                raise PolicyError(f"政策件 profile {pname} 的 {key} 须是非空命令词表")
+        for key in ("repo_match", "repo_markers"):
+            if key in prof and (not isinstance(prof[key], list)
+                                or not all(isinstance(x, str) and x.strip() for x in prof[key])):
+                raise PolicyError(f"政策件 profile {pname} 的 {key} 须是字符串词表")
+        sup = prof.get("supplement_cmd")
+        if not isinstance(sup, list) or not sup:
+            raise PolicyError(f"政策件 profile {pname} 的 supplement_cmd 须是非空步骤表")
+        for i, step in enumerate(sup, start=1):
+            if (not isinstance(step, list) or not step
+                    or not all(isinstance(x, str) and x.strip() for x in step)):
+                raise PolicyError(f"政策件 profile {pname} 的 supplement_cmd 第 {i} 步"
+                                  f"不是非空命令词表")
+        for key in ("exam_run_cmd", "gates_cmd", "supplement_cmd"):
+            for tok in _cmd_tokens(prof.get(key, [])):
+                if tok.strip().lower() in ("skip", "--skip", "none", "true", "-"):
+                    raise PolicyError(f"政策件 profile {pname} 的 {key} 含跳过语义（{tok!r}）"
+                                      f"——不许跳过检查")
 
     # —— [runs] ——
     runs = doc.get("runs")
@@ -687,8 +729,83 @@ def _parse_gates_result(stdout: str) -> tuple[list[str] | None, str]:
     return None, "读不出门结果"
 
 
-def check_commits(policy: dict, worktree: Path, base: str) -> dict:
+def _cmd_tokens(raw) -> list[str]:
+    """命令词表摊平（步骤表→词表）——供声明面查跳过语义。"""
+    out: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, list):
+                out.extend(_cmd_tokens(item))
+            elif isinstance(item, str):
+                out.append(item)
+    return out
+
+
+def expand_cmd(raw: list[str], *, exam: str = "", exam_path: str = "") -> list[str]:
+    """命令词表占位符展开：{python}＝当前解释器／{exam}＝考题件名（去 .py）／{exam_path}＝仓内相对路径。
+
+    占位符属命令形状（判据住政策件）；代码只做机械替换，不私设仓结构。
+    """
+    out: list[str] = []
+    for tok in raw:
+        t = str(tok).replace("{python}", sys.executable)
+        t = t.replace("{exam_path}", exam_path).replace("{exam}", exam)
+        out.append(t)
+    return out
+
+
+def _profile_globs(profile: dict | None) -> list[str]:
+    """profile 的考题件 glob 面（字符串或词表皆可；空＝无 profile 面）。"""
+    if not profile:
+        return []
+    g = profile.get("exam_glob", [])
+    if isinstance(g, str):
+        g = [g]
+    return [str(x) for x in g]
+
+
+def resolve_profile(policy: dict, repo: Path) -> tuple[dict | None, str, str]:
+    """按仓路径对表 profile 表（精确匹配仓绝对路径或 basename）——无匹配即拒收。
+
+    返回（profile, profile 名, 拒收理由）；profile 为 None 时理由非空。
+    不静默回落 sihankor：跨仓收稿必须显式声明 profile（fail-closed，防降级）。
+    """
+    profiles = policy.get("collect", {}).get("profile", {})
+    try:
+        abs_path = str(repo.resolve())
+    except OSError:
+        abs_path = str(repo)
+    base = repo.name
+    # 仓身份名：worktree 里目录名带后缀（sihankor-wt-xxx）——按 git 主检出名对表。
+    names = {base}
+    code, out = _git(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo)
+    if code == 0 and out.strip().endswith("/.git"):
+        names.add(Path(out.strip()[:-len("/.git")]).name)
+    hits: list[tuple[str, dict]] = []
+    for pname, prof in profiles.items():
+        for m in prof.get("repo_match", []):
+            ms = str(m).strip()
+            if ms and (ms == abs_path or ms in names):
+                hits.append((pname, prof))
+                break
+        else:
+            # 仓形标记：替身仓／沙箱仓的 basename 随机，靠政策件声明的标记件认形。
+            markers = [str(x) for x in prof.get("repo_markers", [])]
+            if markers and all((repo / mk).exists() for mk in markers):
+                hits.append((pname, prof))
+    if not hits:
+        return None, "", (f"跨仓收稿需 profile：政策件 [collect.profile] 没有匹配 {abs_path}"
+                          f"（basename {base}）的 profile——拒收，不静默回落")
+    if len(hits) > 1:
+        return None, "", (f"跨仓收稿需 profile：{abs_path} 同时匹配多个 profile"
+                          f"（{'、'.join(n for n, _ in hits)}）——拒收")
+    return hits[0][1], hits[0][0], ""
+
+
+def check_commits(policy: dict, worktree: Path, base: str,
+                  profile: dict | None = None) -> dict:
     cfg = policy.get("close", {})
+    globs = _profile_globs(profile) or [str(g) for g in cfg.get("exam_globs", [])]
     code, out = _git(["log", "--oneline", f"{base}..HEAD"], worktree)
     if code != 0:
         return {"ok": False, "detail": f"git log {base}..HEAD 读不出来（基线分支不在场？）"}
@@ -700,27 +817,34 @@ def check_commits(policy: dict, worktree: Path, base: str) -> dict:
         return {"ok": False, "detail": f"git diff {base}...HEAD 读不出来"}
     changed = [ln.strip() for ln in out.splitlines() if ln.strip()]
     hits = [p for p in changed
-            for pat in cfg.get("exam_globs", [])
+            for pat in globs
             if fnmatch.fnmatch(p, pat) or fnmatch.fnmatch(p, pat.replace("/**", "/*"))]
     if not hits:
-        return {"ok": False, "detail": f"diff 里没有考题件（找 {cfg.get('exam_globs')}）"}
+        return {"ok": False, "detail": f"diff 里没有考题件（找 {globs}）"}
     return {"ok": True, "detail": f"{len(commits)} 笔提交；考题件：{'、'.join(hits[:3])}",
             "commits": commits, "exam_files": hits}
 
 
-def check_exam_run(policy: dict, worktree: Path, exam_files: list[str]) -> dict:
+def check_exam_run(policy: dict, worktree: Path, exam_files: list[str],
+                   profile: dict | None = None) -> dict:
     cfg = policy.get("close", {})
-    root = worktree / str(cfg.get("test_root", "runtime"))
-    stems = []
+    if profile:
+        root = worktree / str(profile.get("exam_cwd", "."))
+        raw_cmd = [str(x) for x in profile.get("exam_run_cmd", [])]
+    else:
+        root = worktree / str(cfg.get("test_root", "runtime"))
+        raw_cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-k", "{exam}"]
+    exam_pairs: list[tuple[str, str]] = []
     for f in exam_files:
         name = Path(f).name
         if name.startswith("test_") and name.endswith(".py"):
-            stems.append(name[:-3])
+            exam_pairs.append((f, name[:-3]))
+    stems = [stem for _, stem in exam_pairs]
     if not stems:
         return {"ok": False, "detail": "没有可跑的考题件名（test_*.py）"}
     outs = []
-    for stem in stems:
-        cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-k", stem]
+    for exam_file, stem in exam_pairs:
+        cmd = expand_cmd(raw_cmd, exam=stem, exam_path=exam_file)
         code, out, err = _run(cmd, root, timeout=1800)
         outs.append(f"{stem}:{'绿' if code == 0 else '红'}")
         if code != 0:
@@ -731,12 +855,28 @@ def check_exam_run(policy: dict, worktree: Path, exam_files: list[str]) -> dict:
 
 
 def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
-                      baseline_src: str, cmd: list[str] | None) -> dict:
+                      baseline_src: str, cmd: list[str] | None,
+                      profile: dict | None = None) -> dict:
     cfg = policy.get("close", {})
     runs = int(cfg.get("gates_runs", 2))
+    if profile:
+        cmd = [str(x) for x in profile.get("gates_cmd", [])]
     cmd = cmd or list(cfg.get("cmd", []))
     if not cmd:
         return {"ok": False, "detail": "政策件没写 gates 命令"}
+    cmd = expand_cmd(cmd)
+    if profile and str(profile.get("gates_pass", "")) == "green":
+        # 全绿口径（仓里没有门禁台账基线时用此口径）：两趟须全绿。
+        green_outs: list[str] = []
+        for i in range(runs):
+            gcode, gout, gerr = _run(cmd, worktree, timeout=3600)
+            green_outs.append(f"第 {i + 1} 趟:{'绿' if gcode == 0 else '红'}")
+            if gcode != 0:
+                tail = (gout + gerr).strip().splitlines()[-3:]
+                return {"ok": False,
+                        "detail": f"第 {i + 1} 趟全绿口径红（{' | '.join(tail)[:400]}）",
+                        "runs": green_outs}
+        return {"ok": True, "detail": "两趟全绿：" + "、".join(green_outs), "runs": green_outs}
     reds_per_run: list[list[str]] = []
     for i in range(runs):
         code, out, err = _run(cmd, worktree, timeout=3600)
@@ -758,33 +898,54 @@ def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
 
 
 def check_supplement(policy: dict, worktree: Path, agents_cmd: list[str] | None,
-                     handbook_cmd: list[str] | None) -> dict:
-    """补笔检查：重渲后 AGENTS.md 与提交里那件逐字节同（不同＝补笔没做）＋handbook 对表。
+                     handbook_cmd: list[str] | None,
+                     profile: dict | None = None) -> dict:
+    """补笔检查（命令形状按 profile 现读）：重渲→与提交里那件逐字节同→对表。
 
-    重渲会改盘上文件——渲完立刻复原（close 只报告不改文件），复原后再对 HEAD 判 diff。
+    重渲会改盘上文件——渲完复原（close 只报告不改文件），复原后再对 HEAD 判 diff。
+    步骤语义（重渲／diff 对表／handbook --check）不改，只把命令形状参数化。
     """
     cfg = policy.get("close", {})
-    agents_cmd = agents_cmd or list(cfg.get("agents_cmd", []))
-    handbook_cmd = handbook_cmd or list(cfg.get("handbook_cmd", []))
-    if not agents_cmd or not handbook_cmd:
+    if profile:
+        steps = [[str(x) for x in step] for step in profile.get("supplement_cmd", [])]
+        restore_paths = [str(p) for p in profile.get("supplement_restore_paths", [])]
+        restore_after = profile.get("supplement_restore_after")
+    else:
+        steps = [list(agents_cmd or cfg.get("agents_cmd", [])),
+                 ["git", "diff", "--exit-code", "--", "AGENTS.md"],
+                 list(handbook_cmd or cfg.get("handbook_cmd", []))]
+        restore_paths = ["AGENTS.md"]
+        restore_after = 2
+    if not steps or any(not st for st in steps):
         return {"ok": False, "detail": "政策件没写重渲命令"}
-    agents_path = worktree / "AGENTS.md"
-    before = agents_path.read_bytes() if agents_path.is_file() else None
-    code, out, err = _run(agents_cmd, worktree, timeout=600)
-    if code != 0:
-        if before is not None:
-            agents_path.write_bytes(before)
-        return {"ok": False, "detail": f"重渲命令失败：{(out + err).strip()[-300:]}"}
-    code, diff_out = _git(["diff", "--exit-code", "--", "AGENTS.md"], worktree)
-    if before is not None:
-        agents_path.write_bytes(before)          # 复原：close 不许留改动
-    elif agents_path.is_file():
-        agents_path.unlink()
-    if code != 0:
-        return {"ok": False, "detail": "AGENTS.md 重渲后与提交里那件不同（补笔没做或做了没提交）"}
-    code, out, err = _run(handbook_cmd, worktree, timeout=600)
-    if code != 0:
-        return {"ok": False, "detail": f"handbook --check 红：{(out + err).strip()[-300:]}"}
+    snapshot: dict[str, bytes | None] = {}
+    for rel in restore_paths:
+        rp = worktree / rel
+        snapshot[rel] = rp.read_bytes() if rp.is_file() else None
+
+    def restore() -> None:
+        for rel, data in snapshot.items():
+            rp = worktree / rel
+            if data is None:
+                if rp.is_file():
+                    rp.unlink()
+            else:
+                rp.write_bytes(data)
+
+    for i, step in enumerate(steps, start=1):
+        code, out, err = _run(expand_cmd(step), worktree, timeout=600)
+        if code != 0:
+            restore()
+            joined = " ".join(step)
+            if "--exit-code" in joined and "diff" in joined:
+                return {"ok": False,
+                        "detail": "AGENTS.md 重渲后与提交里那件不同（补笔没做或做了没提交）"}
+            if i == 1:
+                return {"ok": False, "detail": f"重渲命令失败：{(out + err).strip()[-300:]}"}
+            return {"ok": False, "detail": f"handbook --check 红：{(out + err).strip()[-300:]}"}
+        if restore_after is not None and i == int(restore_after):
+            restore()
+    restore()
     return {"ok": True, "detail": "重渲 diff 空＋handbook --check 绿"}
 
 
@@ -1333,8 +1494,12 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
 # close 五项（程序化调用面——collect 直接调，不经 CLI）
 # ==========================================================================
 def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | None,
-                     gates_cmd: list[str] | None) -> tuple[list[dict], list[str], list[str], str]:
-    """跑 close 五项机械核验——返回（逐项结果, 考题件清单, 基线红名单, 基线来源）。"""
+                     gates_cmd: list[str] | None,
+                     profile: dict | None = None) -> tuple[list[dict], list[str], list[str], str]:
+    """跑 close 五项机械核验——返回（逐项结果, 考题件清单, 基线红名单, 基线来源）。
+
+    profile 非空＝五项检查的命令形状按仓现读（跨仓收稿面）；profile 为空＝旧硬编码面。
+    """
     baseline, baseline_src = _read_baseline(policy, baseline_file, wt)
     results: list[dict] = []
     exam_files: list[str] = []
@@ -1342,15 +1507,16 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
         cid = str(chk.get("id", ""))
         kind = str(chk.get("kind", ""))
         if kind == "git_commits":
-            res = check_commits(policy, wt, base)
+            res = check_commits(policy, wt, base, profile)
             exam_files = res.get("exam_files", [])
         elif kind == "unittest_discover":
-            res = check_exam_run(policy, wt, exam_files)
+            res = check_exam_run(policy, wt, exam_files, profile)
         elif kind == "gates_twice":
             res = check_gates_twice(policy, wt, baseline, baseline_src,
-                                    gates_cmd or chk.get("cmd"))
+                                    gates_cmd or chk.get("cmd"), profile)
         elif kind == "supplement_check":
-            res = check_supplement(policy, wt, chk.get("agents_cmd"), chk.get("handbook_cmd"))
+            res = check_supplement(policy, wt, chk.get("agents_cmd"),
+                                    chk.get("handbook_cmd"), profile)
         elif kind == "commit_prefix":
             res = check_commit_prefix(policy, wt)
         else:
@@ -1367,7 +1533,8 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
 def merge_finish(*, policy: dict, main_dir: Path, branch: str, base: str,
                  gates_cmd: list[str] | None = None,
                  baseline_file: str | None = None,
-                 exempt_paths: tuple[str, ...] = ()) -> dict:
+                 exempt_paths: tuple[str, ...] = (),
+                 profile: dict | None = None) -> dict:
     """机械合并收尾五步：干净检查 → 台账清位 → merge＋冲突分类处置 → 重渲补笔 → gates 对照。
 
     人判类冲突立刻 git merge --abort 退人（绝不带未解冲突往下跑——这是失误甲的根治）；
@@ -1515,7 +1682,7 @@ def merge_finish(*, policy: dict, main_dir: Path, branch: str, base: str,
     # ⑤ gates 两趟对照（第二趟不劣于基线红名单；绿→merged，红→报告不回滚）
     baseline, baseline_src = _read_baseline(policy, baseline_file, main_dir)
     res = check_gates_twice(policy, main_dir, baseline, baseline_src,
-                            gates_cmd or list(cfg["gates_cmd"]))
+                            gates_cmd or list(cfg["gates_cmd"]), profile)
     step("gates_compare", res["ok"], res["detail"])
     if not res["ok"]:
         return done("gates_regression", {"second": res.get("second"),
@@ -1534,6 +1701,11 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     """
     repo = Path(repo_dir).resolve() if repo_dir else ROOT
     cfg = policy["collect"]
+    # 跨仓收稿：先对表 profile（无匹配即拒收——不静默回落 sihankor）。
+    profile, profile_name, profile_err = resolve_profile(policy, repo)
+    if profile is None:
+        return {"status": "reject",
+                "detail": {"reason": profile_err, "repo": str(repo)}}
     ledger = repo / str(policy["runs"]["path"])
     rows, problems = load_runs(ledger, policy)
     if problems:
@@ -1592,7 +1764,7 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     # ③ close 五项自动跑（一期 close 的程序化调用）
     wt_dir = Path(str(d.get("worktree", "")))
     close_results, exam_files, baseline, baseline_src = run_close_checks(
-        policy, wt_dir, base, baseline_file, gates_cmd)
+        policy, wt_dir, base, baseline_file, gates_cmd, profile)
     close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
                     "detail": str(r.get("detail", ""))} for r in close_results]
     reds = [r for r in close_results if not r.get("ok")]
@@ -1617,7 +1789,7 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     exempt = _spec_relpath(spec_abs, main) if spec_abs.is_file() else ()
     mf = merge_finish(policy=policy, main_dir=main, branch=str(d.get("branch", "")),
                       base=base, gates_cmd=gates_cmd, baseline_file=baseline_file,
-                      exempt_paths=exempt)
+                      exempt_paths=exempt, profile=profile)
     steps_all = close_steps + list(mf.get("steps", []))
     if not mf.get("ok"):
         row = {"run_id": run_id, "event": "collected", "ts": _utc_now(),
