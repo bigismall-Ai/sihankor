@@ -109,7 +109,7 @@
 
 ## Linger 蒸馏线候办（2026-11-20 记；当批已落地 LSE-07/08＋MEM-07，合并见 940d70d/731c758；总纲＝research/linger-distill/00-DISTILL.md）
 
-- [ ] 退人节点线·总锚（2026-11-21 收拢：全链一张纸＝experiments/research/defer2model/00-LINE.md——分工与零依赖消费口径、数据攒法与双律分家、漂移四哨兵、各尾巴触发条件全在彼件；本条只挂卡点：**L0 施工 SPEC 候用户令「出方案」**；预研件正本＝research/RESEARCH-DEFER2MODEL.md 零落码）
+- [ ] 退人节点线·总锚（2026-11-21 收拢：全链一张纸＝experiments/research/defer2model/00-LINE.md——分工与零依赖消费口径、数据攒法与双律分家、漂移四哨兵、各尾巴触发条件全在彼件；**L0 终版方案 v2 已出**（redblue 打磨）＋批 A 施工完成验绿（agent-framework 分支 law/shadow-tier-a c6efa4c，考题 24/24＋全量 902 绿，判据面 sha256 三件已钉线总纲）＋**合并悬置**〔两闸：agent-framework 主检出在途 49 行＋taskbook 收稿面跨仓缺口〕；预研件正本＝research/RESEARCH-DEFER2MODEL.md）
 - [ ] Linger 静默参数进定时器实装批（EVC-06 已立声明面、执行器候批；同源当日去重已同构吸收进 evolution-policy [patrol].dedupe；静默窗/入侧日额届时作参数非律——用户裁定：权责不降格为旋钮）。**P1 用例（2026-11-21 用户问询裁定方向，接触发面批 93e4f4a 已落地的 watch）**：施工收稿→collect 机械验收→全绿自动合并→有红退人，全链可入自旋域自动跑——EVC-03 判据全满足（本地合并可逆/验收链机械/不触四口/绝不自动 push 已是法），翻案率超线走章程降级线回人批；挂法＝施工完成事件→watch→投事件→巡检→自动 collect（候选办排期，候用户令）
 - [ ] 「一次一批」批复消费（审批升级已裁归信息洪流覆盖不单独立法；现况批复按 args_hash 永久有效——纯登记，有批复挪用实证再启）
 - [ ] MEM-07 手改文件面防护（本断言只覆盖重写路径丢条目；手改账本文件本身不可见——文件是唯一账本，候账本外挂批）
