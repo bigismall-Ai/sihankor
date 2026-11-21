@@ -1811,17 +1811,17 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-06"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:_check_timer（章程定时器段装载即验：kinds 恰二分、durable 为真、delivery 必须 emit-event——到点投事件不直接启 run）；行为钉＝runtime/tests/test_evolution_math.py::定时器只投事件（真跑）（门跑时真执行该条）"
-enforcers = ["py/evolution.py:_check_timer"]
-tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-06 见证（真跑）", runned_by = "真机运行时" }]
+note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:_check_timer（章程定时器段装载即验：kinds 恰二分、durable 为真、delivery 必须 emit-event——到点投事件不直接启 run）；触发面执法批（批二）落地行为钉真跑：行为钉＝runtime/tests/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）（门跑时真执行该条——ref 已从不存在符号改指真名考题）"
+enforcers = ["py/evolution.py:_check_timer", "py/evolution.py:cmd_timer"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
 [[entry]]
 fact_id = "EVC-07"
 book = "evolution-control.toml"
 status = "enforced"
-note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [watch] 段（观察面闭集／投递面自激闸／追发 fire-once）＋章程 [watch] 声明段；机器执法点＝见证评估器 py/witness.py:run_case 真跑 EVC-07 夹具（正反各半）＋runtime/tests/test_evolution_math.py 八型考题（真跑）；行为钉真跑候执法批（批二）"
-enforcers = ["py/witness.py:run_case"]
+note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [watch] 段（观察面闭集／投递面自激闸／追发 fire-once）＋章程 [watch] 声明段；机器执法点＝见证评估器 py/witness.py:run_case 真跑 EVC-07 夹具（正反各半）＋runtime/tests/test_evolution_math.py 八型考题（真跑）；行为钉真跑已落执法批（批二）：py/evolution.py:cmd_watch 执行面＋runtime/tests/test_trigger_face_exec.py 十一道考题（真跑）"
+enforcers = ["py/witness.py:run_case", "py/evolution.py:cmd_watch"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-07 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -1829,7 +1829,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-08"
 book = "evolution-control.toml"
 status = "enforced"
-note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [timer] 段（follow-up/schedule 二分／到期精度／追发 fire-once 带 missed 标志）；机器执法点＝见证评估器 py/witness.py:run_case 真跑 EVC-08 夹具（含未到期空真闸负例）＋runtime/tests/test_evolution_math.py 八型考题（真跑）；行为钉真跑候执法批（批二）"
-enforcers = ["py/witness.py:run_case"]
+note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [timer] 段（follow-up/schedule 二分／到期精度／追发 fire-once 带 missed 标志）；机器执法点＝见证评估器 py/witness.py:run_case 真跑 EVC-08 夹具（含未到期空真闸负例）＋runtime/tests/test_evolution_math.py 八型考题（真跑）；行为钉真跑已落执法批（批二）：py/evolution.py:cmd_timer 执行面＋runtime/tests/test_trigger_face_exec.py 十一道考题（真跑，含 test_timer_only_emits_event_never_starts_run 行为钉）"
+enforcers = ["py/witness.py:run_case", "py/evolution.py:cmd_timer"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-08 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
