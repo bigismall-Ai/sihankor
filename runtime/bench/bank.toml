@@ -49,6 +49,9 @@ judge_retry_max = 0
 # freeze_split＝开关键（CLI --freeze-split 的缺省值；false＝关——首局空补丁照旧
 # 如实停，不拆批）；触发后按验收节点机械拆微任务组（splitter.split_units，零 LLM
 # ——「每任务必带验收命令」规矩的自然延伸），逐局施工补丁累积、收官全节点终判。
+# 批㉓丙（2026-11-24 用户总授权「务必真正发动」＋AUDIT-G 开关家族审计）：
+# **本开关留 false**（裁定：暂不启用——拆批机制与本批的两处改动无耦合，
+# 贸然开会把「题做不完」与「拆批口径」两件事混在一处账里；留关＝回归面照旧）。
 freeze_split = false
 # 每微局最多验收节点数（CLI --unit-nodes 覆盖；正整数，缺省 3——微任务尺寸）。
 freeze_split_unit_nodes = 3
@@ -58,6 +61,12 @@ freeze_split_max_units = 6
 # LLM 输出再过一遍」）：intent_loop_seat＝拆解席指针（空串＝缺席——语义门走缺席卡，
 # 机械判卷说了算）；intent_loop_gate_rounds＝每叶语义打回上限（正整数，缺省 1＝
 # 单次打回即弃叶）；intent_loop_fallback＝拆解席缺席/越形回退机械切块（缺省 True）。
+# 批㉓丙（2026-11-24）曾翻「local-qwen」；**2026-11-25 撤回为空串**——翻开后链路两处
+# 不通：①席适配工厂 make_provider 不认席卡名，真跑抛 IntentSeatError 后按 fallback
+# 回退机械切块（翻开＝每局抛一次异常再回退）；②SWE 跑批走的 fix_bug_pre 计划根本
+# 没有拆解步（带拆解步的是 intent_pre，bugfix_nodes 类题目未绑它）。恢复 2026-11-18
+# 裁定留的「缺席」缺省——机械判卷说了算。真接线另立单：补席适配＋改绑计划，并先做
+# 单题实证（已知拆解小模型对 20 道英文 issue 恒拆 2 块，树的内容质量未证）。
 intent_loop_seat = ""
 intent_loop_gate_rounds = 1
 intent_loop_fallback = true
@@ -74,9 +83,23 @@ scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
                     "abort_kind", "ts"]
 # 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
-# pass／fail 行的 abort_kind 恒 null）。四源落 kind：create 阶段异常／advance 阶段
-# 异常→crash；护栏越线→guardrail；判卷副本污染→copy_pollution。
-abort_kinds = ["crash", "guardrail", "copy_pollution"]
+# **pass 行的 abort_kind 恒 null**；fail 行只在**模型端口传输死**时带 transport
+# ——端口死了不是模型答错，死因与答卷分开记，册内注释随裁定改）。四源落 kind：
+# create 阶段异常／advance 阶段异常→crash；护栏越线→guardrail；判卷副本污染
+# →copy_pollution；**传输层死因（模型零输出／HTTP 异常／响应畸形）→transport**。
+#
+# 扩位出处（批㉑乙 E3，2026-11-24 全量 500 复核实锤）：零补丁死 38 题——死在
+# 会话内第一次模型调用的出向（tokens_in 有、tokens_out=0、补丁空），引擎零痕迹，
+# abort_kind 693 行全 null；「传输失败」是跑批层从结果反推的。扩 "transport"
+# ＝传输层死因**有账可查**（死因原文进 reason，死因类进 abort_kind）。
+#
+# 扩位出处（批㉓ R2，2026-11-24 用户总授权「务必真正发动」＋AUDIT-G 开关家族
+# 审计）：零输出拆两子类后，两个子类**直接进闭集**——"truncated"（推理烧穿：
+# finish_reason=length 且 reasoning 有、content 空）与 "empty"（服务端空回：
+# 两者全空）。原来两者混在 "transport" 里，成绩行分不出「烧穿」与「空回」。
+# 闭集值住本册（代码零字面量）；provider 面的死因类闭集同步扩（现读）。
+abort_kinds = ["crash", "guardrail", "copy_pollution", "transport",
+               "truncated", "empty"]
 # 前置闸终态闭集（现读；终态 ∈ 本表＝不判卷不吐补丁，但仍落成绩行——该单真烧了
 # token，保守如实计入分母）。空表＝闸关（如实，不猜）。
 skip_terminals = ["pending", "awaiting_input"]
@@ -276,11 +299,86 @@ book = "questions/swe-lite/sphinx-doc__sphinx-8474.toml"
 
 # ── SWE-BATCH-END ──
 
+# ── SWE-REBENCH 冒烟批（2026-11-23，本机外挂转发代理＋opencode-go） ──
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1036"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1036.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1063"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1063.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1078"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1078.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1079"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1079.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1164"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1164.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1252"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1252.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1359"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1359.toml"
 
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1702"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1702.toml"
+
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-1810"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-1810.toml"
+
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-2271"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-2271.toml"
+
+[[question]]
+id = "swerebench/marshmallow-code__marshmallow-2800"
+book = "questions/swe-rebench/marshmallow-code__marshmallow-2800.toml"
+
+[[question]]
+id = "swerebench/matplotlib__matplotlib-29411"
+book = "questions/swe-rebench/matplotlib__matplotlib-29411.toml"
+
+[[question]]
+id = "swerebench/sphinx-doc__sphinx-13261"
+book = "questions/swe-rebench/sphinx-doc__sphinx-13261.toml"
+
+[[question]]
+id = "swerebench/sphinx-doc__sphinx-13318"
+book = "questions/swe-rebench/sphinx-doc__sphinx-13318.toml"
+
+[[question]]
+id = "swerebench/sphinx-doc__sphinx-13382"
+book = "questions/swe-rebench/sphinx-doc__sphinx-13382.toml"
+
+[[question]]
+id = "swerebench/sqlfluff__sqlfluff-1048"
+book = "questions/swe-rebench/sqlfluff__sqlfluff-1048.toml"
+
+[[question]]
+id = "swerebench/sqlfluff__sqlfluff-1084"
+book = "questions/swe-rebench/sqlfluff__sqlfluff-1084.toml"
+
+[[question]]
+id = "swerebench/sqlfluff__sqlfluff-1133"
+book = "questions/swe-rebench/sqlfluff__sqlfluff-1133.toml"
+
+[[question]]
+id = "swerebench/sqlfluff__sqlfluff-1198"
+book = "questions/swe-rebench/sqlfluff__sqlfluff-1198.toml"
+
+[[question]]
+id = "swerebench/sqlfluff__sqlfluff-1389"
+book = "questions/swe-rebench/sqlfluff__sqlfluff-1389.toml"
+
+# ── SWE-REBENCH-BATCH-END ──

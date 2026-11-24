@@ -39,12 +39,18 @@ seat = "local-qwen"
 kind = "openai-compatible"
 base_url = "http://10.0.2.6:8220/v1"
 api_key_env = ""
+# 模型名（批㉓ R5，2026-11-24 用户总授权「务必真正发动」＋AUDIT-G 开关家族审计）——
+# **席卡声明的模型名＝端口上服务着的那个名字**：请求里的 `model` 照它发。
+# 病根（批㉒取证 §二.2 实锤）：工牌写 `model="demo"`、端口服务 `qwen3.8-27b`
+# → 服务端 404「The model `demo` does not exist」——2026-11-24 单日 207 次 404、
+# 6 局白转。优先级：`SIH_MODEL`（整局换模型）＞ 本键 ＞ 工牌 model。
+model = "qwen3.8-27b"
 # 盖章批随修（2026-11-15）：请求时限住工位卡——Q 席是重思考工位，单回合可远超
 # 120s 全局缺省（cageq3 实证：第 19 轮 timed out 整局报废 AGT-05）。900s 与验收
 # 窗同量级；其余工位不声明此键＝照旧 120s。
 timeout_s = 900
 # 生成顶（cageq3 二次实证）：思维链跑飞（生成不终止烧到超时）由 max_tokens 封顶
-# ——16384 充裕覆盖合法工具调用回合（含推理），远低于 512k 窗底；远端工位不声明
+# ——16384 充裕覆盖合法工具调用回合（含推理），远低于 262144 窗底；远端工位不声明
 # 此键＝不设（行为不变）。
 max_tokens = 16384
-note = "Q 席本地 vLLM（systemd 单元 qwen27b-v21-mm，SiInfer 服务器 inferor 名下，served-model-name qwen3.8-27b-v21，512k 窗）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start qwen27b-v21-mm。"
+note = "Q 席本地 vLLM（SiInfer 服务器 inferor 名下；现服务 Qwen3.8-27B-FP8，served-model-name qwen3.8-27b，**262144 窗**——2026-11-21 换的模型，旧注记「qwen3.8-27b-v21／512k 窗」作废，别再拿它当长度靶子）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start（单元名见考场机工位卡）。"

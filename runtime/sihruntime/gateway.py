@@ -1091,9 +1091,20 @@ class Gateway:
         try:
             response = provider.complete(request)
         except (ProviderError, Exception) as exc:  # noqa: BLE001 - 端口故障一律留痕
-            self.ledger.append("model.failed", {
+            failed = {
                 "actor": actor, "turn": turn, "error": str(exc)[:200],
-            })
+            }
+            # 批㉓ R1：死因也带**回包三判别位**——零输出那一类没有
+            # `model.responded`（没出字就没回包），判别位只在死因载荷里落账，
+            # 「推理烧穿」与「服务端空回」从此在账上可分（R2 的子类判定同源）。
+            disc = getattr(exc, "discriminators", None)
+            if isinstance(disc, dict) and disc:
+                failed["responded"] = dict(disc)
+            # 批㉓ R4：请求级重试次数**随死因落账**——请求层与整题层各记各的。
+            retries = getattr(exc, "request_retries", None)
+            if retries is not None:
+                failed["request_retries"] = int(retries)
+            self.ledger.append("model.failed", failed)
             # AGT-05 的失败类按**异常型别**现判（不是按错误文本反推——禁迁移映射）：
             #   HTTP 429 等 HTTP 错 → network；读/连接超时 → timeout；其余 OSError → env。
             raise Reject("AGT-05", f"模型调用失败：{exc}",
@@ -1125,6 +1136,11 @@ class Gateway:
             payload["http_retries"] = int(response["http_retries"])
         if response.get("tool_args_retried"):
             payload["tool_args_retried"] = True
+        # 批㉓ R1：回包三判别位（finish_reason／reasoning_content 有无／usage）
+        # 进 `model.responded` 载荷——「推理烧穿」与「服务端拒答」在账上可分。
+        disc = response.get("responded")
+        if isinstance(disc, dict) and disc:
+            payload["responded"] = dict(disc)
         self.ledger.append("model.responded", payload)
         return response
 

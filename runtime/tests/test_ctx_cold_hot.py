@@ -17,7 +17,8 @@
   ⑤ 重放确定性：同账两次逐字节同＋换配置版本逐字节可异但「无 reason_code 不进 real 类」不变
   ⑥ 检查点节律：冷面非空时第 N 轮恰一次检查点；同哈希 skip 如实记
   ⑦ 被挤重注：冷面摘要超份额→dropped why=cold-summary-over-share＋次轮重注入
-  ⑧ 份额落位：装载后 17 kind 每键∈(0,1] 且合计=1.00；负例＝某键为 0→整册拒载
+  ⑧ 份额落位：装载后 19 kind（route-pointer 第 18、verify-result 第 19）每键∈(0,1]
+     且合计=1.00；负例＝某键为 0→整册拒载
   ⑨ 两分复读判定：E5 同款病灶账面（22 次复读）逐格对
   ⑩ cold-summary kind 经装配器装载（正例＋超份额负例）
 
@@ -155,12 +156,27 @@ class DroppedMustCarryLabel(unittest.TestCase):
     """② 引擎装配面每条 dropped 都带闭集内 why；负例＝无 why／越闭集即红。"""
 
     def _assemble(self, mod, reg, budget=1000):
+        """造一份「有逐出」的装配单（批㉓乙修形制债）。
+
+        夹具按**批⑳甲**（法册 context-kinds@7，用户签核 2026-11-21）的现行口径造：
+        单元闸的生效上限＝min(单元, 份额×本轮装配预算)，超限**转指针卡**（CTX-16）；
+        份额闸管的是**该种类合计**——合计超 share×budget 才 drop 留痕。
+
+        旧夹具（单份 snippet 900 token、budget 1000）在现行口径下是**拒装**
+        （超生效上限 70 却不带 ref＝指针指空），不是逐出——装配器自检已钉住这条
+        （`py/context_assembler.py --check`：「单元闸·生效上限取份额侧时单份超限
+        即拒装（无 ref，指针指空；CTX-16）」）。故改成**两份各 40 token 的
+        snippet**：每份都在生效上限（70）内，**合计 80 > 70** ⇒ 第二份被挤，
+        留痕 why=over-share——本考题要的正是「每条逐出都带闭集内的 why」。
+        """
         plan = {"task": {"budget": budget, "agent": "a1", "round": 0},
                 "section": [
                     {"id": "charter:a1", "kind": "charter", "tokens": 10,
                      "content": "章程", "source": "agents.toml"},
-                    {"id": "snip:x", "kind": "snippet", "tokens": 900,
+                    {"id": "snip:x", "kind": "snippet", "tokens": 40,
                      "content": "正文", "source": "file.py", "match": "hit"},
+                    {"id": "snip:y", "kind": "snippet", "tokens": 40,
+                     "content": "正文二", "source": "file.py", "match": "hit"},
                 ]}
         with tempfile.TemporaryDirectory() as tds:
             return mod.assemble(plan, reg, Path(tds), allow_foreign=True)
@@ -350,13 +366,18 @@ class ColdCheckpointRhythm(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class SharePlacement(unittest.TestCase):
-    """⑧ 装载后 18 kind（route-pointer 为 ctx-loop 批新增第 18 种）每键∈(0,1] 且
-    合计=1.00；负例＝某键为 0→整册拒载。"""
+    """⑧ 装载后 19 kind（route-pointer 第 18 种、verify-result 第 19 种）每键
+    ∈(0,1] 且合计=1.00；负例＝某键为 0→整册拒载。
 
-    def test_eighteen_kinds_and_sum_is_one(self):
+    批㉓乙修形制债：本考题原写「18 kind」——那是 ctx-loop 批（route-pointer
+    第 18 种）时的数；法册 context-kinds@8（批⑳乙，用户裁定 2026-11-21）又立了
+    第 19 种 `verify-result`，册子现数就是 19（份额腾挪后合计仍 1.00）。
+    """
+
+    def test_nineteen_kinds_and_sum_is_one(self):
         reg = ctxmod.registry()
         kinds = reg["kinds"]
-        self.assertEqual(len(kinds), 18, f"种类数不对：{len(kinds)}")
+        self.assertEqual(len(kinds), 19, f"种类数不对：{len(kinds)}")
         total = 0.0
         for kid, row in kinds.items():
             share = row["budget_share"]
@@ -432,15 +453,33 @@ class TwoBucketReread(unittest.TestCase):
 class ColdSummaryThroughAssembler(unittest.TestCase):
     """⑩ cold-summary kind 经 py/context_assembler.py 装载（正例＋超份额负例）。"""
 
-    def _plan(self, tokens: int) -> dict:
-        return {"task": {"budget": 1000, "agent": "a1", "round": 0},
+    def _plan(self, tokens: int, count: int = 1) -> dict:
+        """装配单（批㉓乙修形制债：可造**多份**冷面摘要）。
+
+        现行口径（法册 context-kinds@7 批⑳甲，用户签核 2026-11-21）：单元闸的
+        生效上限＝min(单元, 份额×本轮装配预算)——**单份**超它即转指针卡
+        （CTX-16），无 ref 即拒装；份额闸管的是**该种类合计**，合计超
+        share×budget 才 drop 留痕（why 取本册 `squeeze_why`＝
+        cold-summary-over-share）。
+
+        故「被挤」的夹具是**两份各 15 token 的冷面摘要**：每份都在生效上限
+        （.02×1000＝20）内 ⇒ 装得下；**合计 30 > 20** ⇒ 第二份被挤，留痕
+        why=cold-summary-over-share（次轮重注的信号）。
+        """
+        plan = {"task": {"budget": 1000, "agent": "a1", "round": 0},
                 "section": [
                     {"id": "charter:a1", "kind": "charter", "tokens": 10,
                      "content": "章程", "source": "agents.toml"},
-                    {"id": "cold-summary:abcd1234", "kind": "cold-summary",
-                     "tokens": tokens, "content": "冷面摘要正文",
-                     "source": "coldface:ledger", "derivation": "ev:abcd1234abcd1234"},
                 ]}
+        ids = ["cold-summary:abcd1234", "cold-summary:beef5678"]
+        derivations = ["ev:abcd1234abcd1234", "ev:beef5678beef5678"]
+        for idx in range(max(1, int(count))):
+            plan["section"].append(
+                {"id": ids[idx], "kind": "cold-summary",
+                 "tokens": tokens, "content": "冷面摘要正文",
+                 "source": "coldface:ledger",
+                 "derivation": derivations[idx % len(derivations)]})
+        return plan
 
     def test_positive_cold_summary_is_installed(self):
         mod = ctxmod._assembler()
@@ -454,15 +493,20 @@ class ColdSummaryThroughAssembler(unittest.TestCase):
     def test_over_share_cold_summary_is_dropped_with_its_own_why(self):
         mod = ctxmod._assembler()
         reg = ctxmod.registry()
-        # 400 token：过了冷面摘要的份额上限（.02×1000＝20），没��单元上限（800）
-        # ——所以是**被挤**（over-share），不是转指针（CTX-16）。
+        # 批㉓乙修形制债：原夹具是**单份** 400 token（过份额上限 20、未过单元
+        # 上限 800），按现行口径（批⑳甲）那是「单份超生效上限 ⇒ 转指针；无 ref
+        # ⇒ 拒装」，不是逐出——装配器自检已钉住那条口径。改成**两份各 15
+        # token**：每份装得下，**合计 30 > 20** ⇒ 第二份**被挤**，留痕
+        # why=cold-summary-over-share（本册 `squeeze_why` 声明的值，代码零私设）。
         with tempfile.TemporaryDirectory() as tds:
-            res = mod.assemble(self._plan(400), reg, Path(tds), allow_foreign=True)
+            res = mod.assemble(self._plan(15, count=2), reg, Path(tds),
+                                allow_foreign=True)
         drop = next((d for d in res["dropped"]
                      if d["kind"] == "cold-summary"), None)
         self.assertIsNotNone(drop, f"超份额的冷面摘要没留痕：{res['dropped']}")
         self.assertEqual(drop["why"], "cold-summary-over-share")
-        self.assertFalse(any(c["kind"] == "cold-summary" for c in res["sections"]))
+        # 被挤的那一份没进 sections（装得下的那一份照旧装）。
+        self.assertNotIn(drop["id"], [c["id"] for c in res["sections"]])
 
     def test_derived_kind_requires_derivation(self):
         """derived 不许没凭据就装（CTX-20 执法面，cold-summary 走同一条）。"""

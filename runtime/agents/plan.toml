@@ -184,6 +184,12 @@ accept_retry_max = 2
 # （true＝history 不进 request_history、改装投影器投影集＋路标指针小节；
 # false＝缺省 chat-first，装配面与账本逐字节不变）。只在 recreate_loop 计划上开
 # ——本批单层单席（VERDICT V7 收窄）。
+# 批㉓丙（2026-11-24）曾翻 true；**2026-11-25 撤回为 false**——打捞与红队清单查出三条
+# 实锤：①本键只在 recreate_loop 计划上，SWE 跑批走 fix_bug_pre，翻了对跑分零作用；
+# ②本机关并入后从未跑过真模型 A/B，熔断阈值未校准；③红队清单
+# experiments/exp-ctx-loop-REDTEAM.md 判 5 条「致碎」（R1/R2/R7/R9/R11），其中 R7
+# 「验收命令未隔离出模型写面」是架构性漏洞。默认打开一件未验且已知有致碎项的
+# 机关不负责任——恢复实验前缺省，开闸另立单：先修 R7 等致碎项、再做真模型对照。
 ctx_first = false
 # 无提案收口提醒批（2026-11-14）：治「只调查不交卷」。产提案步（能力面持有
 # propose_patch 的步——investigate／build 类）轮数过半仍无一次**成功**补丁提案

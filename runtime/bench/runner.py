@@ -46,6 +46,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -54,6 +55,7 @@ REPO = RUNTIME.parent
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
+from sihruntime import providers                       # noqa: E402
 from sihruntime import workorder as womod          # noqa: E402
 from sihruntime.budget_policy import (BudgetPolicyError,  # noqa: E402
                                       resolve_budget_pointer)
@@ -2331,6 +2333,24 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     rounds = calls = tokens_in = tokens_out = 0
     with _env_patch(**env_values):
         eng = Engine(sessions, task_class=task_class, provider_override=provider)
+        # 批㉓ R5：**开跑前探端口**（`GET /v1/models`）——席卡声明的模型名不在
+        # 服务端清单里＝fail-closed 拒跑（不再白烧一局）。
+        # 病根（批㉒取证 §二.2 实锤）：工牌写 `model="demo"`、端口服务
+        # `qwen3.8-27b` → 服务端 404「The model `demo` does not exist」，
+        # 2026-11-24 单日 207 次 404、6 局白转。
+        # 判据只有一条：**清单探到了、且模型名不在清单里**。探不到端口＝端口没起
+        # （常态）→ 放行，归传输死因那一路如实记。
+        probe = probe_model_available(provider)
+        if not probe.get("ok"):
+            reason = (f"探端口 fail-closed：{probe.get('error') or '模型名不在服务端清单'}"
+                      f"（席卡 {provider}｜不开跑，不白烧）")
+            row = _score_row(qid=qid, question=question, rounds=0, tokens_in=0,
+                             tokens_out=0, verdict="rejected", sid="", diff="",
+                             reason=_pfx(reason), abort_kind="transport",
+                             wall=round(time.monotonic() - started, 3))
+            append_score(None, row, fields=scorecard_fields(bank))
+            return _wrap("model_absent", reason, verdict="rejected",
+                         abort_kind="transport", scorecard=replay_score(None, bank))
         # 内层写作预算掐掉（法源册 core/law/budget-policy.toml [scene.bench.writer]，
         # 0＝不设）：只此一处、只在本档内——全局能力面件一字不动（chat/live 装配面照旧）。
         if override is not None:
@@ -2504,6 +2524,23 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # 基线回落（取不到基底 head）＝异常口径，reason 里点名（落账，不猜）。
     if str(diff_info.get("mode") or "") == "fallback":
         reason = f"{reason}（diff 基线回落：{diff_info.get('why') or '未知原因'}）"
+    # 批㉑乙 E1/E3：模型端口死因（传输层）——**死因原文进成绩行 reason**（原文
+    # 短摘，不改写）；死因归类进 abort_kind（值住册子 [run].abort_kinds；越闭集
+    # 不落——闭集是数据件说了算，码里不私设）。
+    death = session_death_detail(session_dir)
+    if death.get("excerpt"):
+        reason = f"传输死因：{death['excerpt']}｜{reason}"
+    if death.get("kind"):
+        # 批㉓ R2：零输出两子类（truncated／empty）**直接落 abort_kind**——
+        # 「推理烧穿」与「服务端空回」在成绩行上就分得开（闭集值住册子
+        # [run].abort_kinds，现读；码里不私设新值）。其余传输死因
+        # （http／malformed／zero_output 父类）照旧落 transport。
+        dkind = str(death["kind"])
+        if (dkind in (providers.ZERO_OUTPUT_TRUNCATED, providers.ZERO_OUTPUT_EMPTY)
+                and dkind in abort_kinds(bank)):
+            kind = dkind
+        elif "transport" in abort_kinds(bank):
+            kind = "transport"
     row = _score_row(qid=qid, question=question, rounds=rounds,
                      tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
                      sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
@@ -2726,8 +2763,277 @@ def _transport_death(out: dict) -> bool:
     return TRANSPORT_REASON_MARK in str(out.get("reason") or "")
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 批㉑乙：传输层三件套（E1 死因落盘／E2 确定性熔断／E3 状态位扩位）
+# 2026-11-24 全量 500 复核实锤：零补丁死 38 题——死在会话内第一次模型调用的
+# 出向（tokens_in 有、tokens_out=0、补丁空），引擎零痕迹，「传输失败」是跑批层
+# 从结果反推的；重试无效（14 次整题重放零收益，确定性故障）。
+# ══════════════════════════════════════════════════════════════════════
+
+#: 传输层死因类（批㉑乙 E1）——**现读 provider 面的闭集**（契约形：括号头）。
+def transport_death_kinds() -> tuple[str, ...]:
+    """传输层死因类闭集（现读 provider 面；下游按契约括号头取类）。"""
+    return tuple(str(k) for k in getattr(providers, "TRANSPORT_ERROR_KINDS", ()) or ())
+
+
+#: 确定性死因类（批㉑乙 E2；批㉓ R2 扩）：同一请求签名连续命中这一类＝
+#: **确定性故障**（同题跨重放分毫不差——2026-11-24 全量 500 复核：38 题零补丁死
+#: 全是这一形：第一次模型调用的出向零输出，重放 14 次分毫不差）。
+#: 批㉓ R2：零输出拆两子类后，两子类**同属**这一族（`truncated`＝推理烧穿、
+#: `empty`＝服务端空回）——子类名从 provider 面的闭集现读，码里零字面量。
+DETERMINISTIC_DEATH_KINDS = ("zero_output",
+                             providers.ZERO_OUTPUT_TRUNCATED,
+                             providers.ZERO_OUTPUT_EMPTY)
+
+#: 确定性熔断阈值（批㉑乙 E2）：同一签名连续命中 N 次 → **不再重放**，
+#: 如实落败因收工（工单口径：连续 2 次零输出即熔断，第三次不再开）。
+DETERMINISTIC_FUSE_LIMIT = 2
+
+
+def session_death_detail(session_dir: str | Path) -> dict:
+    """会话账里的**死因明细**（批㉑乙 E1）——现读账本（不拿自由文本猜）。
+
+    两源同款（先到先取）：
+      ① `task.failed` 载荷里的 `transport_kind`／`transport_error`（引擎侧落盘
+         的结构化字段——首选，机器读）；
+      ② `model.failed` 载荷 `error` 里的**契约括号头**（`[kind] 原文短摘`——
+         provider 面的契约形，取类不解析自由文本）。
+
+    返回 `{"rule", "reason_code", "kind", "excerpt"}`；读不出＝空 dict（不猜）。
+    """
+    out: dict = {}
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        kind = str(event.get("type") or "")
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if kind == "task.failed":
+            out["rule"] = str(payload.get("rule") or "")
+            out["reason_code"] = str(payload.get("reason_code") or "")
+            tkind = str(payload.get("transport_kind") or "")
+            if tkind and tkind in transport_death_kinds():
+                out["kind"] = tkind
+                out["excerpt"] = str(payload.get("transport_error") or "")
+        elif kind == "model.failed":
+            error = str(payload.get("error") or "")
+            tkind = providers.transport_error_kind(error)
+            if tkind and "kind" not in out:
+                out["kind"] = tkind
+                out["excerpt"] = providers.transport_error_excerpt(error)
+            # 批㉓ R1：死因载荷里的**回包三判别位**（零输出那一类没有
+            # `model.responded`，判别位只在死因载荷里落账）。
+            disc = payload.get("responded")
+            if isinstance(disc, dict) and disc:
+                out["responded"] = dict(disc)
+            # 批㉓ R4：请求级重试次数（请求层与整题层各记各账）。
+            if payload.get("request_retries") is not None:
+                try:
+                    out["request_retries"] = int(payload.get("request_retries") or 0)
+                except (TypeError, ValueError):
+                    pass
+    return out
+
+
+def transport_death_kind(out: dict) -> str:
+    """这局的**传输层死因类**（批㉑乙 E1／E2）——现读会话账（读不出＝空串）。"""
+    return str(session_death_detail((out or {}).get("session_dir") or "").get("kind") or "")
+
+
+def session_request_identity(session_dir: str | Path) -> dict:
+    """死的那一次请求的**身份**（批㉓ R3）：`ctx_ref`＋`ctx_version`。
+
+    现读会话账**最后一条** `model.requested`（死掉的那次调用没有配对的
+    `model.responded`）——请求身份随**请求**走，不随死的**位置**漂移。
+    读不出＝空 dict（不猜）。
+    """
+    out: dict = {}
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if str(event.get("type") or "") != "model.requested":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        out = {"ctx_ref": str(payload.get("ctx_ref") or ""),
+               "ctx_version": str(payload.get("ctx_version") or "")}
+    return out
+
+
+def request_signature(qid: str, out: dict) -> str:
+    """**请求签名**（批㉓ R3）：题＋`ctx_ref`＋`ctx_version`（**请求身份**）。
+
+    旧口径（批㉑乙 E2）＝题＋轮＋`tokens_in`——那个度量随**死的位置**漂移，
+    于是熔断永远不触发（批㉒取证 §二.4 实锤：sphinx-7985 三局三个签名；
+    §四.3：38 题整题重放 14 次零收益）。新口径＝请求身份（`ctx_ref`＋
+    `ctx_version`）：同一请求重放撞得上（真能熔断），不同请求天然不同
+    （不会误熔断——4544／6068／27650 三例重放确实有用）。
+
+    无请求身份（非 ctx 面／账上读不出）→ 退回旧度量并点名 `noctx`：
+    **不猜**——身份读不出就说读不出，不拿漂移的度量冒充身份。
+    """
+    ident = session_request_identity((out or {}).get("session_dir") or "")
+    ctx_ref = str(ident.get("ctx_ref") or "")
+    ctx_version = str(ident.get("ctx_version") or "")
+    if not ctx_ref:
+        rounds = int((out or {}).get("rounds") or 0)
+        tokens_in = int((out or {}).get("tokens_in") or 0)
+        return f"{qid}#noctx#r{rounds}#in{tokens_in}"
+    return f"{qid}#{ctx_ref}#{ctx_version}"
+
+
+#: 席卡（模型端口名录）路径——现读 `runtime/agents/providers.toml`。
+PROVIDERS_CARD = Path(__file__).resolve().parents[1] / "agents" / "providers.toml"
+
+#: 端口模型清单探测的时限（批㉓ R5）——探针是开跑前的一道小问，不宜久等。
+PROBE_TIMEOUT_S = 10
+
+#: 探针结果缓存（批㉓ R5）：**每进程每 provider 只探一次**——一批 500 题
+#: 各探一次会把开跑时间拖垮（端口不在本机时每次都等一个超时）。
+#: 缓存的是「探到的清单」；端口后来起了模型，用 `clear_probe_cache()` 刷新。
+_PROBE_CACHE: dict[str, dict] = {}
+
+
+def clear_probe_cache() -> None:
+    """清掉探针缓存（端口重启／换模型后调用）。"""
+    _PROBE_CACHE.clear()
+
+
+def seat_card(name: str, path: Path | None = None) -> dict:
+    """席卡里某个 provider 的一行（现读 `runtime/agents/providers.toml`）。
+
+    读不出＝空 dict（不猜、不造默认模型名）。
+    """
+    try:
+        import tomllib
+        doc = tomllib.loads(Path(path or PROVIDERS_CARD).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    row = (doc.get("provider") or {}).get(str(name or ""))
+    return dict(row) if isinstance(row, dict) else {}
+
+
+def probe_served_models(base_url: str, *, opener=None,
+                        timeout: int = PROBE_TIMEOUT_S) -> tuple[bool, list[str], str]:
+    """`GET {base_url}/models` → （探到了没，模型名清单，错误短摘）。
+
+    **探不到 ≠ 拒跑**：端口没起是常态（席卡注记已明说「服务未起时 probe 会报
+    连不上——那是正常的」）——端口死了归传输死因那一路如实记，不在这一道拦。
+    真判据只有一条：**清单探到了、且模型名不在清单里**（明摆着对不上）。
+    """
+    url = str(base_url or "").rstrip("/") + "/models"
+    if not str(base_url or "").strip():
+        return False, [], "没给地址"
+    try:
+        if opener is not None:
+            raw = opener(url, timeout=timeout)
+        else:
+            req = urllib.request.Request(url, method="GET")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8", "replace")
+        doc = json.loads(raw)
+    except Exception as exc:  # noqa: BLE001——探针失败＝探不到（不是判死）
+        return False, [], f"{type(exc).__name__}: {exc}"[:120]
+    data = doc.get("data") if isinstance(doc, dict) else None
+    names: list[str] = []
+    for row in (data or []):
+        if isinstance(row, dict) and row.get("id"):
+            names.append(str(row["id"]))
+    return True, names, ""
+
+
+def probe_model_available(provider: str, *, opener=None,
+                           cards: dict | None = None) -> dict:
+    """开跑前探端口：模型名不在服务端清单 → **fail-closed 拒跑**（不再白烧）。
+
+    返回 `{"ok", "model", "served", "error"}`：
+      * 席卡没声明模型名／provider 不在名录 → 放行（这一道只拦「明摆着
+        服务端不服务这个模型名」，其余不猜）；
+      * 探不到端口 → 放行（端口死了走传输死因那一路如实记）；
+      * 清单在场而模型名不在其中 → 拒跑（`ok=False`）。
+    """
+    card = cards.get(str(provider or "")) if cards is not None else seat_card(provider)
+    model = str((card or {}).get("model") or "")
+    base_url = str((card or {}).get("base_url") or "")
+    if not model or not base_url:
+        return {"ok": True, "model": model, "served": [], "error": ""}
+    key = f"{provider}|{base_url}|{model}"
+    if opener is None and key in _PROBE_CACHE:
+        return dict(_PROBE_CACHE[key])
+    reached, names, err = probe_served_models(base_url, opener=opener)
+    if not reached:
+        res = {"ok": True, "model": model, "served": [], "error": err}
+    elif model not in names:
+        res = {"ok": False, "model": model, "served": names,
+               "error": (f"模型名 {model!r} 不在端口 /v1/models 清单"
+                         f"（{len(names)} 个：{', '.join(names[:8])}）")}
+    else:
+        res = {"ok": True, "model": model, "served": names, "error": ""}
+    if opener is None:
+        _PROBE_CACHE[key] = dict(res)
+    return res
+
+
+def abort_kinds(bank) -> tuple[str, ...]:
+    """坏收场死因闭集（现读册子 [run].abort_kinds；空表＝不落死因——不猜）。"""
+    run = dict(getattr(bank, "run", None) or {})
+    return tuple(str(v) for v in (run.get("abort_kinds") or []))
+
+
+def p2p_failed_rows(judged: dict) -> list[dict]:
+    """**p2p 回归失败节点**（批㉑甲）：judged 面里的回归败局节点行。
+
+    病根（2026-11-24 真机实锤）：批⑳丙立的回灌包只装「通过的节点＋F2P 失败
+    节点」——**p2p 回归失败节点的 `failure_excerpt` 从未进包**（数据早就在
+    `detail.judged.pass_to_pass[i].failure_excerpt` 里）→ 5 题「证据不足盲修」。
+
+    判据（零题目知识，只认形状）：
+      ① judged 面自带 `p2p_failed` 清单 → **以它为准**（判卷面自己判的失败集）；
+      ② 清单不在场 → 按节点行 `status` 判：非 "passed" 且非 "not_found" ＝真败
+         （"not_found"＝官方命令没跑到这个回归节点——没跑 ≠ 坏，照判卷面
+         official-cmd 口径不计入败）。
+    """
+    judged = judged or {}
+    rows = [r for r in (judged.get("pass_to_pass") or []) if isinstance(r, dict)]
+    named: set[str] = set()
+    raw = judged.get("p2p_failed")
+    if isinstance(raw, (list, tuple)):
+        named = {str(n) for n in raw if str(n)}
+    out: list[dict] = []
+    for row in rows:
+        node = str(row.get("node") or "")
+        status = str(row.get("status") or "")
+        if node in named or (status and status not in ("passed", "not_found")):
+            out.append(row)
+    return out
+
+
 def build_retry_evidence(judged: dict, attempt: int) -> dict:
-    """打回证据**材料**（批⑳丙）：结构化 JSON，**完整摘录、不预截**。
+    """打回证据**材料**（批⑳丙；批㉑甲补 p2p）：结构化 JSON，**完整摘录、不预截**。
 
     形（法册认的那一种）：`{"nodes": [{"node", "status", "summary",
     "evidence_ref"}], "cumulative": true, "attempt": N}`。
@@ -2739,6 +3045,10 @@ def build_retry_evidence(judged: dict, attempt: int) -> dict:
 
     摘录取值口径：节点行有 `failure_excerpt`（引擎面权威口径的断言失败段）就用它，
     否则用 `summary`（判卷侧末几行）；两处都**不再**被 bench 侧的 160／120 截。
+
+    批㉑甲：**p2p 回归失败节点同规格进包**（`role="pass_to_pass"` 标出它
+    是回归面——工人据此知道「这题原先是过的、是你改坏的」；F2P 节点行逐字节
+    不变）。零回归失败 → 不装（不误装）。
     """
     nodes: list[dict] = []
     for item in ((judged or {}).get("nodes") or []):
@@ -2755,6 +3065,23 @@ def build_retry_evidence(judged: dict, attempt: int) -> dict:
             else:
                 excerpt = str(raw_summary or "")
         row = {"node": node, "status": item.get("status"), "summary": excerpt}
+        ref = str(item.get("evidence_ref") or "").strip()
+        if ref:
+            row["evidence_ref"] = ref
+        nodes.append(row)
+    # 批㉑甲：p2p 回归失败节点**同规格**装进 nodes（摘录照 F2P 那一套取值口径）。
+    for item in p2p_failed_rows(judged):
+        excerpt = str(item.get("failure_excerpt") or "")
+        if not excerpt.strip():
+            raw_summary = item.get("summary")
+            if isinstance(raw_summary, (list, tuple)):
+                excerpt = "\n".join(str(row) for row in raw_summary)
+            else:
+                excerpt = str(raw_summary or "")
+        if not (str(item.get("node") or "") or excerpt.strip()):
+            continue
+        row = {"node": item.get("node"), "status": item.get("status"),
+               "summary": excerpt, "role": "pass_to_pass"}
         ref = str(item.get("evidence_ref") or "").strip()
         if ref:
             row["evidence_ref"] = ref
@@ -2819,6 +3146,15 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     transport_retry_max，缺省 2；超限如实停，reason 注明「传输重试N次后仍死」）。
     传输重试开的局在 reason 上带前缀「传输重试N:」（成绩行同口径；**不加新字段**
     ——成绩账字段闭集不扩）。真判负局（AGT-08／节点没过／空补丁等）照旧吃判回预算。
+
+    确定性熔断（批㉑乙 E2，2026-11-24 全量 500 复核实锤）：零补丁死 38 题是
+    **确定性**故障（同题跨重放分毫不差，整题重放 14 次零收益）——重试判据改为
+    「失败原因**非确定性**才重放」：
+      * **签名**＝题＋轮＋tokens_in（同一请求签名＝同一份出向）；
+      * **死因类**＝传输层死因类（现读会话账；模型零输出／HTTP 异常／响应畸形）；
+      * 同一签名连续命中**确定性死因类**（模型零输出那一类）达 2 次 → 熔断，
+        **不再重放**，如实落败因收工（reason 注明「确定性熔断…不再重放」）；
+      * 其余（签名不同／死因类不同／死因读不出）→ 照旧重放（重试可能有用）。
     """
     import subprocess as _sp
     out: dict = {}
@@ -2828,6 +3164,7 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     repo = target / "repo"
     judge_used = 0                    # 已用的判回次数（传输死局不计入——分家）
     transport_used = 0                # 已用的传输重开次数
+    fuse_hits: dict[str, int] = {}    # 批㉑乙 E2：签名＋死因类 → 连续命中次数
     transport_limit = _transport_retry_max(bank, transport_retry_max)
     prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
     while True:
@@ -2845,6 +3182,24 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         # 传输死局（批 ⑦）：模型端口死了，不是模型答错——**不吃判回预算**，
         # 自动重开一局（另设上限 transport_retry_max）。真判负局走下面的老路。
         if _transport_death(out):
+            # 批㉑乙 E2：**确定性熔断**——重试判据改为「失败原因非确定性才重放」。
+            #   签名＝题＋轮＋tokens_in（同一请求签名＝同一份出向）；
+            #   死因类＝传输层死因类（现读会话账）；
+            #   同一签名连续命中**确定性死因类**（模型零输出那一类）达阈值 → 熔断，
+            #   **不再重放**，如实落败因收工（2026-11-24 全量 500 复核：38 题零
+            #   补丁死整题重放 14 次零收益——确定性故障重试无用）；
+            #   其余（签名不同／死因类不同／死因读不出）→ 照旧重放（重试可能有用）。
+            sig = request_signature(qid, out)
+            death_kind = transport_death_kind(out)
+            fuse_key = f"{sig}|{death_kind}"
+            fuse_hits[fuse_key] = fuse_hits.get(fuse_key, 0) + 1
+            if (death_kind in DETERMINISTIC_DEATH_KINDS
+                    and fuse_hits[fuse_key] >= DETERMINISTIC_FUSE_LIMIT):
+                out["reason"] = (
+                    f"确定性熔断：同签名零输出连续{fuse_hits[fuse_key]}次"
+                    f"（签名 {sig}）——不再重放｜"
+                    f"{str(out.get('reason') or '').removeprefix(prefix)}")
+                break
             transport_used += 1
             if transport_used > transport_limit:
                 # 超限如实停（不静默耗尽）：reason 注明「传输重试N次后仍死」。

@@ -43,7 +43,8 @@ from .policy import (CONVERGE_RATIO_KEY, PolicyError, STALL_ROUNDS_KEY,
 from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import (ProviderError, make_provider, normalize_reasoning_effort,
-                        render_request, renderer_version as provider_renderer_version)
+                        render_request, renderer_version as provider_renderer_version,
+                        transport_error_excerpt, transport_error_kind)
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
@@ -325,7 +326,11 @@ def retry_evidence_text(material: dict) -> str:
     cum = "是" if (material or {}).get("cumulative") else "否"
     lines = [f"【上一轮验收打回证据】第 {attempt} 次打回（累积迭代：{cum}）"]
     for row in rows:
-        lines.append(f"· {row.get('node')} → {row.get('status')}")
+        # 批㉑甲：p2p 回归失败节点点名「回归面」——工人据此知道「这题原先是过的、
+        # 是你这版改坏的」（F2P 行的渲染逐字节不变）。
+        role = str(row.get("role") or "")
+        mark = "（回归面：原先过的、这轮红了）" if role == "pass_to_pass" else ""
+        lines.append(f"· {row.get('node')} → {row.get('status')}{mark}")
         summary = str(row.get("summary") or "")
         if summary:
             lines.append(summary)
@@ -902,6 +907,34 @@ def _sync_project_memory(src: Path, work: Path) -> None:
         return
 
 
+def transport_death_fields(session) -> dict:
+    """传输层死因的**结构化字段**（批㉑乙 E1）：从会话账现读。
+
+    账上最后一条 `model.failed` 的 `error` 走的是 provider 的**契约前缀**
+    （`[kind] 原文短摘`）——这里只取括号头（契约形，不是自由文本反推）：
+      * 取得到 → `{"transport_kind": kind, "transport_error": 原文短摘}`；
+      * 取不到 → **空 dict**（老账逐字节不变——不补键、不猜）。
+
+    下游（跑批层）据此判「这局死于模型端口」并把死因原文落进成绩行 reason。
+    """
+    events = []
+    ledger = getattr(session, "ledger", None)
+    if ledger is not None:
+        events = list(getattr(ledger, "events", []) or [])
+    for event in reversed(events):
+        if str(event.get("type") or "") != "model.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        error = str(payload.get("error") or "")
+        kind = transport_error_kind(error)
+        if not kind:
+            return {}
+        return {"transport_kind": kind, "transport_error": transport_error_excerpt(error)}
+    return {}
+
+
 class Engine:
     def __init__(self, root: Path, agents_path: Path | None = None,
                  plans_path: Path | None = None, demo_src: Path | None = None,
@@ -973,6 +1006,13 @@ class Engine:
             # 交付面收口批（law/delivery-nudge，2026-11-15）：比例随数据件走
             # （缺段／"0"＝关）。
             merged["delivery_nudge_ratio"] = recreate.get("delivery_nudge_ratio")
+            # 批㉓丙（2026-11-24 用户总授权「务必真正发动」＋AUDIT-G 开关家族
+            # 审计）：**ctx_first 必须过这道合并**——数据件的 recreate_loop 只写
+            # constraint、不写 step（步骤由代码兜底），于是走本合并分支；合并
+            # 白名单从前没带 ctx_first ⇒ 计划件的开关**落不了地**（引擎读到的
+            # 计划里没有这一键，投影集永不进场——这就是审计说的「组件没介入」）。
+            # 键从数据件现读，代码零私设。
+            merged["ctx_first"] = recreate.get("ctx_first")
             self.plans[RECREATE_PLAN_ID] = merged
         # 批 12：上下文窗口按任务类别（计划上的 profile）取，不写死在一张手牌上。
         self.ctx_profiles = self._load_ctx_profiles(DEFAULT_CTX_PROFILES)
@@ -1009,6 +1049,10 @@ class Engine:
                 "kind": str(row.get("kind", "openai-compatible")),
                 "base_url": str(row["base_url"]),
                 "api_key_env": str(row.get("api_key_env", "") or ""),
+                # 批㉓ R5：席卡声明的**模型名**（＝端口上服务着的那个名字）——
+                # 请求里的 `model` 照它发；开跑前跑批层还会探一次 `/v1/models`
+                # 核对（对不上即 fail-closed 拒跑，见 bench/runner.py）。
+                "model": str(row.get("model", "") or ""),
                 # 盖章批随修（2026-11-15）：请求时限住工位卡（timeout_s，缺省 120
                 # 由 _provider 兜底）——重思考工位单回合可远超全局缺省。
                 "timeout_s": int(row.get("timeout_s") or 0) or None,
@@ -1455,9 +1499,13 @@ class Engine:
             except ApprovalRequired:
                 continue
             except Reject as exc:
+                # 批㉑乙 E1：模型端口的死因**落盘**——传输层死因类＋原文短摘
+                # 随 task.failed 一同记账（现读会话账最后一条 model.failed；
+                # 取不到＝不补键，老账逐字节不变）。
                 s.ledger.append("task.failed", {
                     "rule": exc.rule, "reason": exc.detail,
                     "reason_code": ctxmod.reason_code_for(exc.rule, exc.reason_code),
+                    **transport_death_fields(s),
                 })
         s = self.session(sid)
         st = fold(s)
@@ -1567,9 +1615,15 @@ class Engine:
         """
         name = str(agent["provider"])
         wanted = self.provider_override or name
-        # 批 13：`SIH_MODEL` 整局换模型名（不改工牌）——换供应商时两臂同换，才好比。
-        model = os.environ.get("SIH_MODEL") or agent.get("model", "")
         row = self.providers.get(wanted)
+        # 批 13：`SIH_MODEL` 整局换模型名（不改工牌）——换供应商时两臂同换，才好比。
+        # 批㉓ R5：**席卡的模型名优先于工牌的**——席卡＝端口身份（这个端口上服务
+        # 的是哪个模型名），请求里的 `model` 必须与服务端逐字对齐：2026-11-24
+        # 实锤 207 次 404 就是「工牌写 demo、端口服务 qwen3.8-27b」对不上。
+        # 优先级：`SIH_MODEL`（整局换模型）＞ 席卡 model ＞ 工牌 model。
+        model = (os.environ.get("SIH_MODEL")
+                 or str((row or {}).get("model") or "")
+                 or agent.get("model", ""))
         if row is not None:
             key_env = row.get("api_key_env") or ""
             options = {

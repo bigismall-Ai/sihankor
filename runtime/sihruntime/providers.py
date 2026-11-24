@@ -491,6 +491,214 @@ class ProviderError(Exception):
     pass
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 批㉑乙 E1：传输层死因**结构化**（2026-11-24 全量 500 复核实锤）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（真机实锤）：零补丁死 38 题——死在**会话内第一次模型调用的出向**：
+# `tokens_in` 有（同题跨重放分毫不差）、`tokens_out=0`、补丁空；6 份 log 无任何
+# timeout/reset/502/异常记录，`abort_kind` 全 null，`status=completed`。**引擎零
+# 痕迹**——「传输失败」是跑批层从结果反推的，账上没有任何一行说清为什么没出字。
+#
+# 治法：传输层三件套的 E1——**死因落盘**。模型端口这条路上可观测的三个死法
+# （只认传输层形状，**零题目知识**）：
+#   * "http"        —— HTTP 层异常（4xx／5xx／连接断／读超时）；
+#   * "malformed"   —— 响应畸形（choices 空／message 缺）；
+#   * "zero_output" —— 模型零输出（content 空且无 tool_calls：可观测的「没出字」）。
+#
+# 死因**类**走契约前缀（`[kind] 原文短摘`）随异常文本走：网关的 Reject、账本的
+# `model.failed.error`、成绩行的 `reason` 都照这一句——下游按**括号头**取类
+# （契约形，不是自由文本反推）。
+
+#: 传输层死因类闭集（现读此处；下游按括号头取类，越闭集＝不认）。
+#:
+#: 批㉓ R2（2026-11-24 用户总授权）：`zero_output` 拆**两个子类**——
+#:   * `truncated`——「推理烧穿」：服务端回包 `finish_reason=length` 且
+#:     `reasoning_content` 有内容（生成预算烧到顶，content 没轮到出字）；
+#:   * `empty`——「服务端空回包」：两者全空（没推理、没 finish_reason 异常）。
+#: 拆开才处置得了（批㉒取证 §四.3：这两种死法重放收益完全不同，原来混在
+#: 一个 `zero_output` 里，谁也分不清）。判据＝R1 的三判别位，**代码零阈值**。
+#: `zero_output` 本身留在闭集里（父类：判别位读不出时的兜底，不猜子类）。
+TRANSPORT_ERROR_KINDS = ("http", "malformed", "zero_output", "truncated", "empty")
+
+#: 零输出两子类（批㉓ R2）——死因类闭集里的那两个新值。
+ZERO_OUTPUT_TRUNCATED = "truncated"
+ZERO_OUTPUT_EMPTY = "empty"
+
+#: 死因类的**契约前缀**（异常文本形：`[kind] 原文短摘`）。
+TRANSPORT_ERROR_PREFIX = "[{kind}] "
+
+
+#: 回包判别位（批㉓ R1）——**三判别位**：`finish_reason`／`reasoning_content`
+#: 有无／`usage`。落账口径：provider 面把判别位挂进回包（成功面挂 `responded`
+#: 键）／挂进死因载荷（失败面），网关面照抄进 `model.responded`／`model.failed`
+#: ——账上从此分得清「推理烧穿」与「服务端拒答／空回」（批㉒取证 §四.1 的
+#: 机制推断就卡在这个缺口上：26/26 的零输出只有一句「content 空且无 tool_calls」）。
+DISCRIMINATOR_KEYS = ("finish_reason", "reasoning_present", "reasoning_len",
+                       "reasoning_head", "message_keys", "prompt_tokens",
+                       "completion_tokens", "reasoning_tokens", "total_tokens")
+
+
+def response_discriminators(raw: dict) -> dict:
+    """回包 → **三判别位**（纯函数；读不出的位不落键，不猜）。
+
+    `finish_reason`：choices[0].finish_reason（缺＝空串，不落键）；
+    `reasoning_content` 有无：present（bool）＋len＋前 80 字（head）；
+    `usage`：prompt_tokens／completion_tokens／reasoning_tokens／total_tokens
+    （服务端给了才落，不倒推不编）。
+    """
+    out: dict = {}
+    if not isinstance(raw, dict):
+        return out
+    choices = raw.get("choices")
+    first = choices[0] if isinstance(choices, list) and choices else None
+    message = first.get("message") if isinstance(first, dict) else None
+    message = message if isinstance(message, dict) else {}
+    finish = str(first.get("finish_reason") or "") if isinstance(first, dict) else ""
+    if finish:
+        out["finish_reason"] = finish
+    reasoning = message.get("reasoning_content")
+    if reasoning is None:
+        reasoning = message.get("reasoning")
+    reasoning = str(reasoning or "")
+    out["reasoning_present"] = bool(reasoning.strip())
+    out["reasoning_len"] = len(reasoning)
+    if reasoning:
+        out["reasoning_head"] = reasoning[:80]
+    if message:
+        out["message_keys"] = sorted(str(k) for k in message.keys())
+    usage = raw.get("usage")
+    if isinstance(usage, dict):
+        details = usage.get("completion_tokens_details")
+        details = details if isinstance(details, dict) else {}
+        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            if key in usage:
+                try:
+                    out[key] = int(usage.get(key) or 0)
+                except (TypeError, ValueError):
+                    pass
+        if "reasoning_tokens" in usage:
+            try:
+                out["reasoning_tokens"] = int(usage.get("reasoning_tokens") or 0)
+            except (TypeError, ValueError):
+                pass
+        elif "reasoning_tokens" in details:
+            try:
+                out["reasoning_tokens"] = int(details.get("reasoning_tokens") or 0)
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
+def zero_output_kind(discriminators: dict) -> str:
+    """判别位 → 零输出子类（批㉓ R2）：`truncated`／`empty`。
+
+    判据只有一条：**推理烧穿**＝`finish_reason == "length"` 且推理侧有内容
+    （`reasoning_content` 非空 或 `reasoning_tokens > 0`）；其余（两者全空／
+    判别位读不出）＝`empty`（真没出字）。**不猜**：读不出就落 empty。
+    """
+    disc = discriminators if isinstance(discriminators, dict) else {}
+    finish = str(disc.get("finish_reason") or "")
+    has_reasoning = bool(disc.get("reasoning_present"))
+    try:
+        reasoning_tokens = int(disc.get("reasoning_tokens") or 0)
+    except (TypeError, ValueError):
+        reasoning_tokens = 0
+    if finish == "length" and (has_reasoning or reasoning_tokens > 0):
+        return ZERO_OUTPUT_TRUNCATED
+    return ZERO_OUTPUT_EMPTY
+
+
+def discriminator_summary(discriminators: dict) -> str:
+    """判别位 → 一行短摘（人读；账上的结构化字段才是机器口径）。"""
+    disc = discriminators if isinstance(discriminators, dict) else {}
+    bits: list[str] = []
+    finish = str(disc.get("finish_reason") or "")
+    if finish:
+        bits.append(f"finish_reason={finish}")
+    if "reasoning_present" in disc:
+        bits.append(f"reasoning={'有' if disc.get('reasoning_present') else '无'}")
+        try:
+            bits.append(f"reasoning_len={int(disc.get('reasoning_len') or 0)}")
+        except (TypeError, ValueError):
+            pass
+    for key in ("prompt_tokens", "completion_tokens", "reasoning_tokens"):
+        if key in disc:
+            bits.append(f"{key}={disc.get(key)}")
+    return "｜".join(bits)
+
+
+class TransportError(ProviderError):
+    """传输层死因（结构化）：`kind`（死因类）＋`error`（原文短摘）＋`detail`。
+
+    `str(exc)` 渲染成 `[kind] 原文短摘`——异常文本即契约形：账本／成绩行按
+    括号头取死因类，不解析自由文本。`error` 是**原文短摘**（照服务端／异常
+    原文截短，不改写、不翻译）。
+
+    批㉓ R1：另带 `discriminators`（回包三判别位）与 `request_retries`
+    （请求级重试次数）——**两层各记各账**：请求级重试在死因载荷里，整题级
+    重放在跑批层的成绩行前缀里，两者不混。
+    """
+
+    def __init__(self, kind: str, error: str, detail: str = "",
+                 discriminators: dict | None = None,
+                 request_retries: int | None = None):
+        self.kind = str(kind or "")
+        self.error = str(error or "")[:200]
+        self.detail = str(detail or "")
+        self.discriminators = dict(discriminators or {})
+        try:
+            self.request_retries = int(request_retries) if request_retries is not None else 0
+        except (TypeError, ValueError):
+            self.request_retries = 0
+        text = TRANSPORT_ERROR_PREFIX.format(kind=self.kind) + self.error
+        if self.detail:
+            text = f"{text}｜{self.detail}"
+        # 判别位短摘跟在死因原文后（人读；机器口径读 `discriminators` 字段）。
+        summary = discriminator_summary(self.discriminators)
+        if summary:
+            text = f"{text}｜{summary}"
+        super().__init__(text)
+
+
+def transport_error_kind(text: str) -> str:
+    """从死因文本里取**死因类**（契约形：只认行首的 `[kind]` 括号头）。
+
+    不是死因文本、或括号头不在闭集内 → 空串（**不猜**）。
+    """
+    raw = str(text or "").lstrip()
+    if not raw.startswith("["):
+        return ""
+    end = raw.find("]")
+    if end <= 1:
+        return ""
+    kind = raw[1:end].strip()
+    return kind if kind in TRANSPORT_ERROR_KINDS else ""
+
+
+def transport_error_excerpt(text: str) -> str:
+    """死因文本 → 原文短摘（去掉契约括号头；不是死因文本 → 原样回）。
+
+    「原文短摘」＝服务端／异常原文那一段——成绩行的 `reason` 落它（不改写）。
+    """
+    raw = str(text or "")
+    kind = transport_error_kind(raw)
+    if not kind:
+        return raw.strip()
+    body = raw.lstrip()[len(TRANSPORT_ERROR_PREFIX.format(kind=kind)):].strip()
+    return body
+
+
+def _exc_excerpt(exc: BaseException, limit: int = 160) -> str:
+    """异常的原文短摘（类型名＋消息；截到 limit——账本／成绩行放得下）。"""
+    try:
+        message = str(exc)
+    except Exception:                                # noqa: BLE001——异常自己坏掉也不糊
+        message = ""
+    text = f"{type(exc).__name__}: {message}" if message else type(exc).__name__
+    return text[:limit]
+
+
 def _tool(tool: str, args: dict, say: str = "", tokens: int = 120, unc: float = 0.1) -> dict:
     return {"action": "tool", "tool": tool, "args": args, "say": say,
             "usage": {"tokens": tokens}, "unc": unc}
@@ -1028,6 +1236,19 @@ def _retry_limit() -> int:
         return 6
 
 
+#: 请求级重试上限（批㉓ R4）——HTTP 429／5xx／网络类：**同一个请求**就地退避
+#: 重发，最多 3 次（进程内，不新起整题）。退避表照 `RETRY_SLEEPS`（5→10→20
+#: ＝指数底 5；三档之内即指数增长）。
+#:
+#: 两层分家（工单 R4 原话「两层各记各账」）：
+#:   * **请求级**＝本处：同一个 `ctx_ref` 的那一次调用失败就地重发（计数随死因
+#:     落账——`TransportError.request_retries`）；
+#:   * **整题级**＝跑批层：整局作废重开（`transport_retry_max`，计数在成绩行
+#:     的「传输重试N:」前缀里）。
+#: 零输出类**不走**本层（重放同一请求仍空＝确定性）——走整题级熔断（R3）。
+REQUEST_RETRY_MAX = 3
+
+
 def _is_chat_completions(payload) -> bool:
     """请求体是不是 chat/completions 形（`model` ＋ `messages`）。
 
@@ -1047,6 +1268,13 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
     headers = {"User-Agent": "sih-runtime/0.2", **headers}
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     limit = _retry_limit() if _retry is None else max(0, int(_retry))
+    # 批㉓ R4：请求级重试封顶 3 次（429／5xx／网络类；404 与读超时各走各的
+    # 通道上限，不受此封顶影响）。封顶只压**环境缺省**那一条路（生产面）；
+    # 显式传进来的 `_retry` 是程序级注入口（诊断／夹具），照给的数走——
+    # 「各记各的账」那条既有口径（404 用掉自己的额度后 429 仍按自己的上限走）
+    # 不受本封顶影响。
+    if _retry is None:
+        limit = min(limit, REQUEST_RETRY_MAX)
     global LAST_HTTP_RETRIES
     LAST_HTTP_RETRIES = 0
     attempt = 0
@@ -1158,23 +1386,55 @@ class OpenAICompatible:
             self.last_body_hash = built["body_hash"]
             self.renderer_version = built["renderer_version"]
             LAST_HTTP_RETRIES = 0
-            raw = self.transport(
-                f"{self.base_url}/chat/completions",
-                {
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {self.api_key}",
-                    "x-opencode-session": request.get("session") or self.session,
-                },
-                built["payload"],
-                timeout=self.timeout,
-            )
+            # 批㉑乙 E1：HTTP 层异常 → **结构化死因**（原文短摘照服务端给，
+            # 不改写）——不再让裸异常裸奔到下游（零补丁死 38 题就是裸奔的后果：
+            # 引擎零痕迹，账上没一行说清为什么没出字）。
+            try:
+                raw = self.transport(
+                    f"{self.base_url}/chat/completions",
+                    {
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {self.api_key}",
+                        "x-opencode-session": request.get("session") or self.session,
+                    },
+                    built["payload"],
+                    timeout=self.timeout,
+                )
+            except Exception as exc:                  # noqa: BLE001——传输层死因一律结构化
+                # 批㉓ R4：请求级重试次数**随死因一起落账**——两层各记各账
+                # （请求级＝同请求退避重发；整题级＝跑批层重开一局）。
+                raise TransportError("http", _exc_excerpt(exc),
+                                     request_retries=LAST_HTTP_RETRIES) from exc
             try:
                 message = raw["choices"][0]["message"]
-            except (KeyError, IndexError) as exc:
-                raise ProviderError(f"模型回复形状不对：{raw}") from exc
+                if not isinstance(message, dict):
+                    raise TypeError(f"message 不是对象：{type(message).__name__}")
+            except (KeyError, IndexError, TypeError) as exc:
+                # 批㉑乙 E1：响应畸形（choices 空／message 缺）→ 结构化死因
+                # （原文短摘＝回包原文的前一段——不猜它该长什么样）。
+                raise TransportError(
+                    "malformed",
+                    f"模型回复形状不对：{_exc_excerpt(exc)}｜回包：{str(raw)[:160]}") from exc
             calls = message.get("tool_calls") or []
+            # 批㉓ R1：回包三判别位（finish_reason／reasoning_content 有无／usage）
+            # 现读服务端——「推理烧穿」与「服务端空回」从此在账上可分。
+            disc = response_discriminators(raw)
             if not calls:
-                response = _final(message.get("content") or "")
+                content = message.get("content") or ""
+                # 批㉑乙 E1：**模型零输出**（content 空且无 tool_calls）——可观测的
+                # 「没出字」。旧路把它当正常 final 交卷（tokens_out=0、补丁空、
+                # 账上零痕迹）；现在落结构化死因（下游据此判死因、判重放）。
+                #
+                # 批㉓ R2：零输出拆两子类（判别位判定，不猜）：
+                #   * `truncated`——推理烧穿（finish_reason=length 且推理侧有内容）；
+                #   * `empty`——服务端空回包（两者全空）。
+                # 死因类闭集同步扩（TRANSPORT_ERROR_KINDS 现读；下游按括号头取类）。
+                if not str(content).strip():
+                    raise TransportError(
+                        zero_output_kind(disc),
+                        "模型零输出：content 空且无 tool_calls（可观测的没出字）",
+                        discriminators=disc)
+                response = _final(content)
                 break
             # 批 78：一轮可请求多个工具（OpenAI 协议天然支持）。逐个解析；
             # 单条参数 JSON 不完整时不牵连同批其它条——先按批 62 的口径整批
@@ -1261,6 +1521,9 @@ class OpenAICompatible:
         response["http_retries"] = LAST_HTTP_RETRIES
         if retried_args:
             response["tool_args_retried"] = True
+        # 批㉓ R1：回包三判别位随响应交给网关落账（`model.responded` 载荷）。
+        if disc:
+            response["responded"] = disc
         return response
 
 
