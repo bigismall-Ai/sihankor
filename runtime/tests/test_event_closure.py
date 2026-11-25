@@ -52,7 +52,13 @@ SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", "target",
              # 考场会话工作树（sih 验尸批 2026-11-17）：会话克隆是运行时数据的
              # 整份拷贝不是执法面本体——扫进去＝把每局考试的 worktree 都当
              # 「未登记动态点」误报（Mac 场会话住 runtime/.sessions 实证）。
-             ".sessions"}
+             ".sessions",
+             # 施工前副本（rig 批㊷ 的「有牙床」跑法 .b42-teeth.py）：它是**本仓
+             # 源码的一份拷贝**（拿来跑新考题看施工前该红），不是本仓源码——
+             # 扫进去等于把同一批文件扫两遍，落点路径全带 `.b42-pre/` 前缀，
+             # 于是每个动态 append 点都变成「未登记动态点」误报。与 `generated`
+             # 同类：副本不是源。
+             ".b42-pre"}
 
 #: 本批（B2）应登记进白名单的 14 型——测试逐型钉住，删一型即红。
 BATCH_TYPES = {
@@ -255,12 +261,16 @@ class EventClosureL1(unittest.TestCase):
         # 事件，gateway._guard_blocked 动态落账）→ 55。盖章批（2026-11-15，
         # law/construction-render）：+1 型——`render.mechanical`（验收执行面机械
         # 重渲，engine::_judge_and_finish 动态落账，用户裁定「盖章不给 LLM」）→ 56。
-        self.assertEqual(result["reachable_n"], 56)
+        # 批㊷（G2 在途可见性，2026-11-25）：+3 型——`model.request_started`／
+        # `model.request_finished`／`model.request_backoff`（gateway.model_call 的
+        # 旁路回调；事件名**字面量**落账→静态扫得到，不进动态表）→ 59。
+        self.assertEqual(result["reachable_n"], 59)
 
-    def test_whitelist_is_59_after_stamp_batch(self):
+    def test_whitelist_is_63_after_g2_batch(self):
         # 承 B2 的 53 钉与工单批 +3＝56；守卫批一 +2＝58；盖章批 +1
-        # （render.mechanical，law/construction-render）＝59。
-        self.assertEqual(len(EXEC2_EVENT_TYPES), 59)
+        # （render.mechanical，law/construction-render）＝59；批㊷（G2 在途可见性
+        # ＋R7 补丁锁，2026-11-25）＋4＝63——在途三型＋`patch.testfile_blocked`。
+        self.assertEqual(len(EXEC2_EVENT_TYPES), 63)
         self.assertTrue(BATCH_TYPES <= EXEC2_EVENT_TYPES,
                         sorted(BATCH_TYPES - EXEC2_EVENT_TYPES))
         # 工单批三型逐型钉住，删一型即红。
@@ -268,6 +278,10 @@ class EventClosureL1(unittest.TestCase):
                          "batch.judged"} <= EXEC2_EVENT_TYPES)
         # 守卫批一两型逐型钉住，删一型即红。
         self.assertTrue({"guard.blocked", "approval.batch_granted"}
+                        <= EXEC2_EVENT_TYPES)
+        # 批㊷ 四型逐型钉住，删一型即红（G2 在途三型 ＋ R7 补丁锁一型）。
+        self.assertTrue({"model.request_started", "model.request_finished",
+                         "model.request_backoff", "patch.testfile_blocked"}
                         <= EXEC2_EVENT_TYPES)
 
     def test_reserved_three_named(self):
@@ -277,8 +291,13 @@ class EventClosureL1(unittest.TestCase):
                          sorted({"approval.denied", "approval.expired",
                                  "plan.started"}))
         # B6 起 `intent.reused` 也有生产者（同题缓存命中）——白名单里除三型
-        # reserved 外，其余全部可达；`declared_not_produced` 应为空。
-        self.assertEqual(result["declared_not_produced"], [])
+        # reserved 外，其余全部可达。
+        # 批㊷（2026-11-25）起有一型例外：`patch.testfile_blocked`（R7 补丁锁）
+        # **已登记、生产者后到**——落点在 runtime/bench/runner.py，由 R7 批落账；
+        # 白名单先落名＝fail-closed 的老规矩（「先登记后落产」），L1 不算它漏登。
+        # R7 批落完那一行后，本断言改回 []。
+        self.assertEqual(result["declared_not_produced"],
+                         ["patch.testfile_blocked"])
         self.assertFalse({"external.requested", "external.called",
                           "intent.budget.exceeded", "intent.compiled",
                           "intent.degraded", "intent.reused"}
@@ -301,7 +320,7 @@ class EventClosureL1(unittest.TestCase):
         self.assertIn(removed, source)
         copy = source.replace(removed, "")
         mutated = _constant_from_text(copy, "EXEC2_EVENT_TYPES")
-        self.assertEqual(len(mutated), 56)  # 59 − 3（工单批 +3 后）
+        self.assertEqual(len(mutated), 60)  # 63 − 3（批㊷ +4 后）
         result = check(whitelist=mutated)
         self.assertFalse(result["ok"])
         self.assertEqual(result["missing"],

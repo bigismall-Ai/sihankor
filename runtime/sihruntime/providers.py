@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -1261,8 +1262,58 @@ def _is_chat_completions(payload) -> bool:
             and isinstance(payload.get("messages"), list))
 
 
+#: 在途可见性事件型（批㊷ ②）——照 `model.failed` 的做法：事件型登记在
+#: `exec_audit.EXEC2_EVENT_TYPES`（活跑账本的唯一闭集），载荷字段逐个列册。
+#:
+#: * `model.request_started` ＝ 网络出口**前**（此刻起该请求在途）；
+#: * `model.request_finished` ＝ 网络出口**后**（带 `elapsed_ms`——这次请求
+#:   在途了多久；终态到达即消警，见 `IN_FLIGHT_TERMINALS`）；
+#: * `model.request_backoff` ＝ 退避 `time.sleep` **前**（带 `sleep_s`——让探活
+#:   器能区分「在退避」与「卡死」）。
+#:
+#: 三型都**只加不改**（既有行逐字节不可变）；终态（`model.responded`／
+#: `model.failed`）到达即意味着对应在途消警——探活器按账本差集读，不用引擎内轮询。
+EVENT_REQUEST_STARTED = "model.request_started"
+EVENT_REQUEST_FINISHED = "model.request_finished"
+EVENT_REQUEST_BACKOFF = "model.request_backoff"
+
+#: 消警口径：这几型落账即意味着「此前的在途请求已终结」。
+IN_FLIGHT_TERMINALS = (EVENT_REQUEST_FINISHED, "model.responded", "model.failed")
+
+
+def _accepts_kw(func, name: str) -> bool:
+    """这个 callable 接不接受某个关键字参数（**签名探测**，不靠 try/except 猜）。
+
+    批㊷ ②：夹具里的假 transport 与第三方端口签名各异（多数没有 `_events`／
+    `events`）——硬传会 TypeError 打穿老路。探不出（内置件、Mock 等）就按
+    「不传」处理：事件没落账，但**老行为逐字节不变**。
+    """
+    try:
+        params = inspect.signature(func).parameters
+    except (TypeError, ValueError):
+        return False
+    for p in params.values():
+        if p.kind is inspect.Parameter.VAR_KEYWORD:
+            return True
+        if p.name == name and p.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                                          inspect.Parameter.KEYWORD_ONLY):
+            return True
+    return False
+
+
+def provider_accepts_events(provider) -> bool:
+    """`provider.complete` 接不接受 `events=` 关键字（网关用；探不出＝不传）。
+
+    剧本端口（scripted-*）与第三方 provider 的 `complete(request)` 只有一参——
+    老调用方**一个都不许报错**：不接回调的一律照旧调用（不落事件）。
+    """
+    complete = getattr(provider, "complete", None)
+    return complete is not None and _accepts_kw(complete, "events")
+
+
 def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
-               _sleep=time.sleep, _retry: int | None = None) -> dict:
+               _sleep=time.sleep, _retry: int | None = None,
+               _events=None) -> dict:
     # 规范 JSON（sort_keys）＝账上 `last_body` 的同一套序列化：发出去的字节就是被哈希的字节。
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     headers = {"User-Agent": "sih-runtime/0.2", **headers}
@@ -1285,19 +1336,54 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
     # 与 429/5xx 的 `limit`、读超时的上限三者互不占用。
     notfound_attempt = 0
 
+    def _backoff(seconds: float, why: str) -> None:
+        """退避**前**落一条在途事件（带睡秒数）——探活器据此区分「在退避」与「卡死」。"""
+        if _events is not None:
+            _events(EVENT_REQUEST_BACKOFF, {"sleep_s": round(float(seconds), 3),
+                                            "why": str(why)})
+
     def _retry_transport(*, is_timeout: bool) -> None:
         nonlocal attempt, timeout_attempt
         global LAST_HTTP_RETRIES
+        _backoff(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)], "transport")
         _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
         attempt += 1
         if is_timeout:
             timeout_attempt += 1
         LAST_HTTP_RETRIES += 1
 
-    while True:
+    def _network_exit():
+        """网络出口（带在途事件）：发出去 → 等回包 → 落「请求结束」。
+
+        批㊷ ②：出口**前**落 `model.request_started`（此刻起在途）；出口**后**落
+        `model.request_finished`（带 elapsed_ms 与 ok 标志）——失败路径也落，
+        保证「每个 started 都有对应 finished」＝终态到达即消警（探活器按账本
+        差集读，不靠引擎内轮询）。
+        """
+        if _events is not None:
+            _events(EVENT_REQUEST_STARTED, {"attempt": attempt + 1})
+        _t0 = time.monotonic()
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                out = json.loads(resp.read().decode("utf-8"))
+        except BaseException:
+            # 出口失败也算「这一趟在途终结」——带 elapsed_ms 如实落账。
+            if _events is not None:
+                _events(EVENT_REQUEST_FINISHED,
+                        {"attempt": attempt + 1,
+                         "elapsed_ms": int((time.monotonic() - _t0) * 1000),
+                         "ok": False})
+            raise
+        if _events is not None:
+            _events(EVENT_REQUEST_FINISHED,
+                    {"attempt": attempt + 1,
+                     "elapsed_ms": int((time.monotonic() - _t0) * 1000),
+                     "ok": True})
+        return out
+
+    while True:
+        try:
+            return _network_exit()
         except urllib.error.HTTPError as exc:
             # 批 ⑦：404 也是网关抖动形态之一（D 臂第九场 28 局约三分之一死于
             # 传输）——chat/completions 形请求体按传输重试：小额度（固定 2 次），
@@ -1305,6 +1391,7 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
             # 仍 404 → 落回下面的 raise（如实——配置型 404 不会被退避救活）。
             if (exc.code == 404 and notfound_attempt < NOT_FOUND_RETRY_LIMIT
                     and _is_chat_completions(payload)):
+                _backoff(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)], "not_found")
                 _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
                 attempt += 1
                 notfound_attempt += 1
@@ -1322,6 +1409,8 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
                 raise urllib.error.HTTPError(exc.url, exc.code, reason,
                                              exc.headers, None) from None
             # 服务端说等多久就等多久（有 header 时），没有才用自定退避。
+            _backoff(_retry_after(exc.headers)
+                     or RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)], "retryable")
             _sleep(_retry_after(exc.headers)
                    or RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
             attempt += 1
@@ -1371,7 +1460,13 @@ class OpenAICompatible:
         """纯渲染（不接网、不改 last_*）：request → 最终 body 与账目，供重放复核。"""
         return render_request(request, self.model)
 
-    def complete(self, request: dict) -> dict:
+    def complete(self, request: dict, *, events=None) -> dict:
+        # 批㊷ ②：`events` ＝在途可见性回调（签名 `_events(type_str, payload_dict)`）。
+        # 缺省 None ＝**老路逐字节不变**（不落任何事件）；给了才往下传到
+        # transport → `_http_json`（出口前落 started、出口后落 finished、
+        # 退避前落 backoff）。transport 不接 `_events` 的（夹具里的假端口、
+        # 第三方端口）照旧不传——签名探测，不硬塞。
+        #
         # 批 62：工具参数 JSON 截断时同一轮再问一次。重试请求在 `notices` 末尾
         # 追加一条短提示（render 会把它拼成一条 user 消息），不另起一轮、不改
         # 工具表；第二次仍不是完整 JSON 才按 AGT-05 失败。
@@ -1387,6 +1482,11 @@ class OpenAICompatible:
             self.last_body_hash = built["body_hash"]
             self.renderer_version = built["renderer_version"]
             LAST_HTTP_RETRIES = 0
+            # 批㊷ ②：在途回调随请求下沉（见上）。transport 认不认 `_events`
+            # 靠签名探测——不认就不传（老行为逐字节不变）。
+            kw = ({"_events": events}
+                  if events is not None and _accepts_kw(self.transport, "_events")
+                  else {})
             # 批㉑乙 E1：HTTP 层异常 → **结构化死因**（原文短摘照服务端给，
             # 不改写）——不再让裸异常裸奔到下游（零补丁死 38 题就是裸奔的后果：
             # 引擎零痕迹，账上没一行说清为什么没出字）。
@@ -1400,6 +1500,7 @@ class OpenAICompatible:
                     },
                     built["payload"],
                     timeout=self.timeout,
+                    **kw,
                 )
             except Exception as exc:                  # noqa: BLE001——传输层死因一律结构化
                 # 批㉓ R4：请求级重试次数**随死因一起落账**——两层各记各账

@@ -119,8 +119,11 @@ scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
 # finish_reason=length 且 reasoning 有、content 空）与 "empty"（服务端空回：
 # 两者全空）。原来两者混在 "transport" 里，成绩行分不出「烧穿」与「空回」。
 # 闭集值住本册（代码零字面量）；provider 面的死因类闭集同步扩（现读）。
+# 批㊷ G4：追加 "external_cancel"（外部打断——取消标记在场／SIGTERM 落同一
+# 路径语义，优雅中止不硬杀）。**闭集扩位**：既有六个值一字不动，顺序不动，
+# 只在末尾追加一位。判据住探活册 core/law/liveness-policy.toml `[cancel]`。
 abort_kinds = ["crash", "guardrail", "copy_pollution", "transport",
-               "truncated", "empty"]
+               "truncated", "empty", "external_cancel"]
 # 前置闸终态闭集（现读；终态 ∈ 本表＝不判卷不吐补丁，但仍落成绩行——该单真烧了
 # token，保守如实计入分母）。空表＝闸关（如实，不猜）。
 skip_terminals = ["pending", "awaiting_input"]

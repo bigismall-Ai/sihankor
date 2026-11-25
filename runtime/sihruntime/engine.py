@@ -28,6 +28,7 @@ from . import coldface
 from . import devices
 from . import exec_audit as execaudit
 from . import gates as gatesmod
+from . import liveness
 from .artifacts import Artifacts
 from .canon import canonical_json, sha16
 from .devices import locator_entries, plate_table, plate_table_sha16
@@ -379,6 +380,27 @@ INVESTIGATE_STEP = "investigate"
 #: `model.requested` 载荷里就带这枚布尔——「已投」唯一靠账本判（重放同答案）。
 CONVERGE_NUDGE_MARK = "converge_nudge"
 STALL_NUDGE_MARK = "stall_nudge"
+#: 轮次层「**时间维**停滞提醒」的投递标记（批㊷ 探活机制第一期）：**另立一枚**，
+#: 与内容维的 `stall_nudge` **互不占额**——时间维投过不销内容维的额度，反之亦然；
+#: 同一轮两类同时命中时**各投一次**（各带各的标记，不互斥、不重复投）。
+#: 「已投」唯一靠账本判（`model.requested` 带这枚标记）——照 stall_nudge 先例，
+#: 不新增事件型、不设内存状态（重放账本得同一答案）。
+ROUND_TIME_NOTICE_MARK = "round_time_notice"
+#: 停滞中止的 rule 码（批㊷ 探活机制第一期）——落在 `task.failed` 载荷里作旁证
+#: （法源件＝core/law/liveness-policy.toml；该册只给阈值与取消标记，未给条款
+#: 编号，故此处自记一名）。`reason_code` 仍走既有七值闭集（context-kinds.toml
+#: `[reason_codes]`）——不新造闭集值。
+LIV_STALL_RULE = "LIV-01"
+#: 外部取消（批㊷ G4）在引擎侧落 `task.failed` 的 rule 码（终局 failed；
+#: 跑批层另按 `abort_kind="external_cancel"` 落成绩行——死因闭集扩位在册子）。
+LIV_CANCEL_RULE = "LIV-03"
+#: 重复同结果不收敛（批㊷ 第⑦件）收口的 rule 码——落 `task.failed` 载荷里作
+#: 旁证（跑批层据此把终态判成**计 judged 的失败**，不是 aborted 空账）。
+NONCONV_RULE = "LIV-02"
+#: 不收敛**强提醒**的投递标记（批㊷ 第⑦件）——另立一枚，不占既有提醒的额度；
+#: 标记载荷带那枚输出哈希（「输出一变即重置」：换了哈希＝换路，不占旧额度）。
+NONCONV_NUDGE_MARK = "nonconv_nudge"
+NONCONV_HASH_MARK = "nonconv_hash"
 #: 写饥饿提醒标记（触发域换装批，2026-11-18）：冻结工人的真实形态是「不停读
 #: 新文件＋零落笔」——每读一个新文件都算新证据，停滞检测（连续无新证据才响）
 #: 永远够不着它（第六场实证：全 20 会话停滞零发声）。触发域从「无新证据」换
@@ -525,6 +547,107 @@ class Session:
         self.ledger = Ledger(self.dir / "ledger.ndjson")
         self.artifacts = artifacts
         self.work = self.dir / "work"
+
+
+# ---------------------------------------------------------------------------
+# 探活机制第一期（批㊷·G1/G3 停滞闸＋时间维停滞）——引擎侧纯函数面
+#
+# **最重要的一条红线**：墙钟闸的判据是「**连续无进展时长**」（进展＝该层完成
+# 了一次可观测动作：一轮完成／一个新事件落账／一次工具返回），**不设、也不含
+# 任何「总时长上限」**——长程任务（监控一个月）只要持续有进展就永不被杀；计时
+# 器只数「距上一次进展过去了多久」，任务总耗时再长也不杀。
+#
+# 判据（各层阈值秒数）住数据件 `core/law/liveness-policy.toml`（读册器＝
+# `liveness.py`），本面只求值：阈值 0 ＝ 该层不判停滞（不是「上限为零」）。
+# ---------------------------------------------------------------------------
+
+
+def _last_event_at(session) -> float | None:
+    """账上最后一个事件的时刻（墙钟秒）——**进展信号的现查口径**。
+
+    口径（批㊷ 探活机制第一期；批次层与轮次层共用同一个助手）：
+      ① 事件自带墙钟时间字段（`at`／`ts`／`timestamp`／`wall`／`time`，载荷里
+         或事件体上皆认）→ 取它；
+      ② 否则取**账本文件最后一次落笔时刻**（`ledger.ndjson` 的 mtime）——「一个
+         新事件落账」＝一次落笔＝mtime 刷新；这是现查口径（不靠内存状态，进程
+         重启后仍读得出，账上「最后一条」与「最后落笔」同义）；
+      ③ 账本不在场（还没落过事件）→ None（**刚开局不算停滞**）。
+
+    注：账本事件本身**无时间戳**（`ledger.py` 明写「无时间戳、无随机——同输入
+    重放同字节」），故 ② 是现成的唯一口径；① 是给将来事件带时间戳时留的前置。
+    """
+    ledger = getattr(session, "ledger", None)
+    events = list(getattr(ledger, "events", None) or [])
+    if events:
+        last = events[-1] if isinstance(events[-1], dict) else {}
+        payload = last.get("payload")
+        payload = payload if isinstance(payload, dict) else {}
+        for key in ("at", "ts", "timestamp", "wall", "time"):
+            for holder in (payload, last):
+                value = holder.get(key)
+                if isinstance(value, bool):
+                    continue
+                if isinstance(value, (int, float)):
+                    return float(value)
+    path = getattr(ledger, "path", None)
+    if path is None:
+        return None
+    try:
+        return float(Path(path).stat().st_mtime)
+    except OSError:
+        return None
+
+
+def stall_fact(layer: str, last_event_at: float | None,
+               now: float | None = None) -> dict | None:
+    """某层的**停滞事实**（连续无进展超阈）——纯函数，供单测直接调。
+
+    口径（红线）：判据只有「距上一次可观测进展过去了多久」——**不是**总时长配额；
+    本函数与它的调用方都**不含任何总时长上限**（长程任务只要持续有进展就永不
+    触发——计时器一直被重置）。
+
+    返回 `{"layer","idle_s","threshold_s"}`（超阈）／None（未超阈）。
+    阈值 0 ＝ 该层不判停滞 → 永远 None；册子读不出来（fail-closed 拒载）→ 按
+    「不判停滞」放行（宽口径：宁可放过一次真卡死，也不误杀长程任务——真卡死由
+    取消标记／SIGTERM 通路兜底）。
+
+    `liveness` 走**模块属性**访问（`liveness.stall_threshold(...)`）——测试可
+    monkeypatch 换册子／换阈值。
+    """
+    try:
+        threshold = float(liveness.stall_threshold(layer))
+    except Exception:  # noqa: BLE001——册子读不出来＝不判停滞（宽口径放行）
+        return None
+    if threshold <= 0 or last_event_at is None:
+        return None
+    idle = liveness.idle_since(last_event_at,
+                               now if now is not None else time.time())
+    if idle <= threshold:
+        return None
+    return {"layer": str(layer), "idle_s": round(float(idle), 3),
+            "threshold_s": threshold}
+
+
+def round_notice_fact(last_turn_at: float | None,
+                      now: float | None = None) -> dict | None:
+    """轮次层「**时间维**停滞提醒」事实——提醒**不是判死**。
+
+    口径（阈值住探活册 `round_notice_stall_s`）：连续多少秒没有「一轮完成」。
+    参考时刻＝上一轮**完成**的时刻（轮内事件——模型请求／工具返回——**不**重置
+    它：那是内容维的信号）。返回 `{"layer","idle_s","threshold_s"}`／None。
+    """
+    try:
+        threshold = float(liveness.round_notice_threshold())
+    except Exception:  # noqa: BLE001——册子读不出来＝不投提醒（宽口径放行）
+        return None
+    if threshold <= 0 or last_turn_at is None:
+        return None
+    idle = liveness.idle_since(last_turn_at,
+                               now if now is not None else time.time())
+    if idle <= threshold:
+        return None
+    return {"layer": "round", "idle_s": round(float(idle), 3),
+            "threshold_s": threshold}
 
 
 def _int_or_zero(value) -> int:
@@ -1034,6 +1157,11 @@ class Engine:
         self.source = Path(demo_src or DEFAULT_DEMO)
         self.provider_options = provider_options or {}
         self._providers: dict[str, object] = {}
+        # 探活（批㊷ 探活机制第一期）：会话「引擎接手时刻」记忆化（键＝sid）。
+        # 停滞计时只数「**引擎在跑的这段**里距上一次可观测进展过了多久」——
+        # 会话可能昨夜跑过、今晨才续跑，那段时间引擎没在跑，不算「无进展」
+        # （否则一续跑就误杀长程会话）。
+        self._stall_since: dict[str, dict] = {}
 
     @staticmethod
     def _load_providers(path: Path) -> dict[str, dict]:
@@ -1490,6 +1618,20 @@ class Engine:
                 # 批 40-B：awaiting_input（问人）也是终局出口，一并留审计。
                 self._audit_terminal(s, st)
                 return st
+            # 探活（批㊷·G1/G3）：**批次层停滞闸**——每步开工前查一次「距账上
+            # 最后一个事件过了多久」，超阈即中止本层。判据是**连续无进展时长**，
+            # **不是**总时长上限——长程任务只要持续落事件就永不触发（红线）。
+            # 处置走既有中止语义（`task.failed`）→ 下一轮头见 done=failed →
+            # 照既有终局路径落 `exec.audited` 并返回。
+            batch_stall = stall_fact("batch", self._progress_ref(s, sid))
+            if batch_stall:
+                self._abort_stalled(s, st, "batch", batch_stall)
+                continue
+            # 探活（批㊷ G4）：**取消标记**在场 → 优雅中止（不硬杀）——
+            # 走既有终局路径（`task.failed` → fold 见 done=failed）。
+            if self._cancel_requested():
+                self._abort_cancelled(s)
+                continue
             if st["gate"] and st["gate"]["verdict"] != "pass":
                 self._finish(s, st)
                 continue
@@ -1825,6 +1967,9 @@ class Engine:
                 summary = ev["payload"].get("summary") or {}
                 tests_passed = bool(summary.get("passed"))
         if not tests_passed:
+            # 批㊷ 第⑦件第 3 点（催交补一条）由**独立**的 `_wrapup_stuck_notice`
+            # 投（测试连续同结果且仍失败 → 催交也要投；各带各的投递标记，
+            # 与本条「测试已绿才催」互不占额）——此处**不重投**。
             return None
         if st.get("presented") or st.get("task_done"):
             return None
@@ -1962,6 +2107,281 @@ class Engine:
             text += (f"\n【建议落笔目标】{path}"
                      f"（本会话已读它 {count} 次、至今未写——现在就对该文件落笔。）")
         return text
+
+    # ---- 探活（批㊷ 探活机制第一期）：引擎侧停滞闸＋时间维提醒 ----
+    #
+    # **红线**：判据是「**连续无进展时长**」，**不是**总时长上限——长程任务只要
+    # 持续有可观测进展（新一轮完成／一个新事件落账／一次工具返回）就永不被杀；
+    # 任务总耗时再长也不杀。本面不含任何 total_timeout／max_duration／
+    # hard_deadline 式的全局上限。
+
+    def _progress_ref(self, s: Session, sid: str = "") -> float | None:
+        """进展参考时刻＝**上一次「新信息」**出现的时刻（批㊷ 第⑦件收紧口径）。
+
+        口径（批㊷ 第⑦件第 2 点）：进展＝**新信息**，不是「有新行落账」——
+        ① 新事件型／② 新输出哈希／③ 新文件路径，三型任一即算；**同输出重复
+        调用不算进展**（否则「反复跑同一个测试、输出一个字都不变」的幻觉死
+        循环会被停滞闸误判成「有进展」而**永不停表**——那正是 18:32 SR 二考
+        的真洞：8 车道 35 分钟 0 题收卷、lane1 553 轮／1653 次跑测）。
+
+        另：停滞计时只数「**引擎在跑的这段**里距上一次新信息过去了多久」——
+        会话可能昨夜跑过、今晨才续跑，那段时间引擎没在跑，不算「无进展」
+        （否则一续跑就误杀长程会话）。账上还没落过事件 → 取接手时刻（刚开局
+        不算停滞）。
+        """
+        key = str(sid or getattr(getattr(s, "dir", None), "name", "") or "")
+        state = self._stall_since.get(key)
+        if not isinstance(state, dict):
+            state = {"at": time.time(), "tracker": liveness.ProgressTracker()}
+            self._stall_since[key] = state
+        events = list(getattr(getattr(s, "ledger", None), "events", None) or [])
+        try:
+            if state["tracker"].observe(events):
+                state["at"] = time.time()
+        except Exception:                               # noqa: BLE001——读不出＝不重置
+            pass
+        return float(state["at"])
+    def _cancel_requested(self) -> bool:
+        """取消标记在场？（各层循环头查——在场即优雅中止，**绝不硬杀**。）
+
+        路径现读探活册 `[cancel].cancel_marker`（相对仓根）；SIGTERM handler
+        落**同一路径语义**的取消请求（见 `liveness.install_cancel_signal_handler`）。
+        """
+        try:
+            return bool(liveness.cancel_requested())
+        except Exception:                               # noqa: BLE001——读不出＝不在场
+            return False
+
+    def _abort_cancelled(self, s: Session) -> None:
+        """外部取消在引擎侧落终局（`task.failed`）——理由点名取消标记路径。"""
+        try:
+            marker = str(liveness.cancel_marker_path())
+        except Exception:                               # noqa: BLE001——路径读不出
+            marker = ""
+        s.ledger.append("task.failed", {
+            "rule": LIV_CANCEL_RULE,
+            "reason": (f"外部取消：取消标记在场（{marker or '路径读不出'}）"
+                       "——优雅中止（不硬杀）"),
+            "reason_code": "real",
+        })
+
+    # ---- 批㊷ 第⑦件：重复同结果不收敛检测 ----
+
+    def _nonconv_hash_now(self, st: dict, agent: dict) -> str:
+        """当前那一段连续同结果的输出哈希（投递标记带它——换结果即重置）。"""
+        history = st.get("history", {}).get(agent["id"], [])
+        _, digest, _ = self._nonconv_repeat(history)
+        return digest
+
+    def _run_tests_hash_now(self, s: Session) -> str:
+        """账上 run_tests 当前那段连续同结果的哈希（催交补一条的投递标记）。"""
+        _, digest = self._run_tests_repeat(s)
+        return digest
+
+    def _wrapup_stuck_notice(self, s: Session, st: dict, agent: dict,
+                             turn: int) -> str | None:
+        """催交**补一条**（批㊷ 第⑦件第 3 点）——测试卡住不绿时也要催交。
+
+        判据：run_tests 连续 `wrapup_after` 次结果**不变**且**仍失败**
+        （阈值现读探活册 `[nonconvergence].wrapup_after`）→ 投一条催交。
+        与既有「测试已绿才催」那条**各投各的**（投递标记各带各的）。
+        """
+        try:
+            wrap_after = int(liveness.nc_wrapup_after())
+        except Exception:                               # noqa: BLE001——读不出＝不投
+            return None
+        if wrap_after <= 0:
+            return None
+        repeat, digest = self._run_tests_repeat(s)
+        if repeat < wrap_after or not digest:
+            return None
+        if self._wrapup_stuck_delivered(s, digest):
+            return None
+        return ("【催交·卡在测试】同一个测试已经连续 " + str(repeat) +
+                " 次返回一模一样的失败结果（输出哈希 " + digest[:12] +
+                "）——再跑一遍不会变好：要么换修法，要么如实交卷说清卡在哪一步"
+                "（present→task_done 照走，validation 如实给）。")
+
+    def _run_tests_repeat(self, s: Session) -> tuple[int, str]:
+        """账上 run_tests 的**尾部连续同结果**次数与那枚哈希（批㊷ 第⑦件）。
+
+        口径：`tool.returned` 里 tool=="run_tests" 的条目按序看**尾部连续段**
+        （`out_hash` 相同才算同结果）——中途变过一次即归零。
+        """
+        try:
+            tools = liveness.nc_tools()
+        except Exception:                               # noqa: BLE001——读不出＝不判
+            return 0, ""
+        if not tools:
+            return 0, ""
+        names = {str(t) for t in tools}
+        rows = [ev for ev in s.ledger.events
+                if ev.get("type") == "tool.returned"
+                and str((ev.get("payload") or {}).get("tool") or "") in names]
+        count, digest, _tool = liveness.repeat_run(
+            [{"tool": (ev.get("payload") or {}).get("tool"),
+              "out_hash": (ev.get("payload") or {}).get("out_hash")}
+             for ev in rows], tools)
+        return count, digest
+
+    def _wrapup_stuck_delivered(self, s: Session, digest: str) -> bool:
+        """这条「卡在测试」的催交**投过**没有？（账本判——带哈希，换结果即重置）"""
+        if not digest:
+            return False
+        for ev in s.ledger.events:
+            if ev.get("type") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            if payload.get("nonconv_wrapup") and \
+                    str(payload.get(NONCONV_HASH_MARK) or "") == digest:
+                return True
+        return False
+
+    def _nonconv_repeat(self, history) -> tuple[int, str, str]:
+        """本步工具历史里「同一工具连续同输出哈希」的次数／哈希／工具名。
+
+        口径（批㊷ 第⑦件）：只看**尾部连续段**——中途输出变过一次，计数即归零
+        （「输出一变即重置」）。工具名集合现读探活册 `[nonconvergence].tools`。
+        """
+        try:
+            tools = liveness.nc_tools()
+        except Exception:                               # noqa: BLE001——读不出＝不检测
+            return 0, "", ""
+        return liveness.repeat_run(history, tools)
+
+    def _nonconv_nudged(self, s: Session, digest: str) -> bool:
+        """这枚哈希的强提醒**投过**没有？（账本判——照 stall_nudge 先例）
+
+        「输出一变即重置」：投递标记带那枚哈希，换了哈希就当没投过（不占旧
+        额度）；同一枚哈希只投一次。
+        """
+        if not digest:
+            return False
+        for ev in s.ledger.events:
+            if ev.get("type") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            if payload.get(NONCONV_NUDGE_MARK) and \
+                    str(payload.get(NONCONV_HASH_MARK) or "") == digest:
+                return True
+        return False
+
+    def _nonconv_notice(self, s: Session, st: dict, agent: dict) -> str | None:
+        """重复同结果的**强提醒**（批㊷ 第⑦件第 1 点前半段）。
+
+        判据：同一工具连续 N 次输出哈希不变（N 现读探活册
+        `[nonconvergence].nudge_after`）→ 投一条「必须换路或交卷」的强提醒。
+        提醒**不是判死**——照旧跑；再不变 M 次才收口（见 `_check_nonconvergence`）。
+
+        投递标记带**那枚哈希**——输出变一次即算换路（重置），不占旧额度。
+        """
+        try:
+            threshold = int(liveness.nc_nudge_after())
+        except Exception:                               # noqa: BLE001——读不出＝不投
+            return None
+        if threshold <= 0:
+            return None
+        history = st.get("history", {}).get(agent["id"], [])
+        count, digest, tool_name = self._nonconv_repeat(history)
+        if count < threshold or not digest:
+            return None
+        if self._nonconv_nudged(s, digest):
+            return None
+        return (f"【不收敛·强提醒】{tool_name} 已经连续 {count} 次返回**一模一样的"
+                f"结果**（输出哈希 {digest[:12]}）——再重复下去不会变好：必须换路"
+                "（换假设／换修法／换验证口径）或者直接交卷说清卡在哪；"
+                "不许再原地重复同一次调用。")
+
+    def _check_nonconvergence(self, s: Session, st: dict, agent: dict,
+                              history: list) -> bool:
+        """重复同结果 → **收口**（批㊷ 第⑦件第 1 点后半段）。
+
+        判据：同一工具连续 N 次输出哈希不变（**强提醒已投过**）后再连续 M 次
+        仍不变 → 收口：按**机器故障同款终态**落 `task.failed`（确定性收口、
+        理由写明「验收不收敛：同结果重复 X 次」），但**计 judged 计分**——
+        终态 fail ＋ 跑批层把 `failure_class` 落成「真判」那一类（进验收失败
+        分母）；口径住探活册 `[nonconvergence].count_as_judged`。
+
+        返回 True＝已收口（调用方照既有终局路径返回——不留 aborted 空账）。
+        """
+        try:
+            threshold = int(liveness.nc_nudge_after())
+            extra = int(liveness.nc_close_after())
+            counted = bool(liveness.nc_count_as_judged())
+            tools = liveness.nc_tools()
+        except Exception:                               # noqa: BLE001——读不出＝不收口
+            return False
+        if threshold <= 0 or extra <= 0:
+            return False
+        count, digest, tool_name = liveness.repeat_run(history, tools)
+        if not digest or count < threshold + extra:
+            return False
+        if not self._nonconv_nudged(s, digest):
+            return False         # 强提醒还没投过 → 先投提醒，不直接收口
+        reason = (f"验收不收敛：同结果重复 {count} 次（{tool_name} 连续返回一模"
+                  f"一样的输出，输出哈希 {digest[:12]}）——必须换路或交卷")
+        s.ledger.append("task.failed", {
+            "rule": NONCONV_RULE,
+            "reason": reason,
+            "reason_code": "real",
+            "tool": tool_name,
+            "out_hash": digest,
+            "repeat_count": count,
+            "count_as_judged": counted,
+        })
+        return True
+
+    def progress_ref(self, s: Session) -> float | None:
+        """本会话「上一次**新信息**」的时刻（跑批层共用同一口径——批㊷ 第⑦件）。
+
+        跑批侧的工位层／整题层停滞闸要判「连续无进展」，口径必须与引擎侧
+        **同一份**（否则两层各判各的，一边说没进展一边说有进展）。
+        """
+        return self._progress_ref(s, getattr(getattr(s, "dir", None), "name", "") or "")
+
+    def _abort_stalled(self, s: Session, st: dict, layer: str,
+                       fact: dict) -> None:
+        """停滞中止：按**既有**中止语义落行（`task.failed`＝终局 failed）。
+
+        复用既有路：不新造事件型、不新造中止语义——`task.failed` 落账 → fold 见
+        `done=failed` → 调用方（`advance` 的下一轮头／`_run_agent` 的收工）照既有
+        终局路径走（`exec.audited` 终局记录照旧落）。
+
+        判据口径（写进 reason，人可读）：连续无进展时长超阈——**不是**总时长
+        超限（长程任务持续有进展就不会走到这里）。
+        """
+        s.ledger.append("task.failed", {
+            "rule": LIV_STALL_RULE,
+            "reason": (f"{layer} 层停滞：连续 {int(fact.get('idle_s') or 0)} 秒"
+                       "没有任何可观测进展（阈值 "
+                       f"{int(fact.get('threshold_s') or 0)} 秒）——判的是连续"
+                       "无进展时长，不是总时长上限"),
+            "reason_code": "real",
+        })
+
+    def _round_time_notice(self, s: Session, last_turn_at: float | None,
+                           now: float | None = None) -> str | None:
+        """轮次层「**时间维**停滞提醒」（批㊷ 探活机制第一期）——连续多久没有
+        「一轮完成」就提醒一次。
+
+        与内容维 `_stall_notice` **并列、各恰投一次、互不占用**：
+          · 内容维判据＝连续 N 轮无新证据（新读取／新搜索模式），投递标记是既有
+            的一枚 `stall_nudge`；
+          · 时间维判据＝连续多少秒没有「一轮完成」（秒数住探活册），投递标记是
+            **另立的一枚** `round_time_notice`——时间维投过**不销**内容维的额度，
+            反之亦然；同一轮两类同时命中时**各投一次**（各带各的标记，不互斥）。
+
+        提醒**不是判死**：投了照旧跑，不中止会话、不改任何上限。
+        """
+        fact = round_notice_fact(last_turn_at, now)
+        if fact is None:
+            return None
+        if self._delivered(s, ROUND_TIME_NOTICE_MARK):
+            return None
+        idle = int(fact.get("idle_s") or 0)
+        return ("【停滞·时间维】这一轮耗时很久才完成（连续 "
+                f"{idle} 秒没有一轮完成）——先确认自己没有卡住：卡住就把卡点说清"
+                "再收工；没卡住就继续，但别让同一轮空转太久。")
 
     def _read_write_faces(self, s: Session, actor: str) -> tuple[dict, set]:
         """账本两面现算：读面（路径→读取次数，全步合计）＋写面（已落笔路径集）。
@@ -2433,7 +2853,27 @@ class Engine:
         # （AGT-07「超过最大轮数」）在不限轮下不可达（无轮可尽）。
         max_turns = int(st.get("max_turns_override") or 0) or int(agent["max_turns"])
         turn_range = range(max_turns) if max_turns > 0 else itertools.count()
+        # 探活（批㊷ 探活机制第一期）：轮次层两件事，各用各的参考时刻——
+        #   ① **停滞闸**（判死）：参考＝账上最后一个事件的时刻（进展＝一轮完成／
+        #      新事件落账／工具返回；连续无进展时长，**不是**总时长上限）；
+        #   ② **时间维提醒**（提醒不是判死）：参考＝上一轮**完成**的时刻——轮内
+        #      事件（模型请求／工具返回）**不**重置它（那是内容维的信号）。
+        # 接手时刻＝本步开工（首轮的参考）；每轮开工时推进到「上一轮完成」。
+        last_turn_at = time.time()
         for turn in turn_range:
+            now_turn = time.time()
+            # ① 轮次层停滞闸（判死）：超阈即按既有中止语义落 `task.failed` 并收工。
+            round_stall = stall_fact("round", self._progress_ref(s, s.dir.name))
+            if round_stall:
+                self._abort_stalled(s, st, "round", round_stall)
+                return
+            # 探活（批㊷ G4）：**取消标记**在场 → 优雅中止（不硬杀）。
+            if self._cancel_requested():
+                self._abort_cancelled(s)
+                return
+            # ② 时间维停滞提醒（提醒不是判死）：本轮末尾统一注入 notices。
+            time_notice = self._round_time_notice(s, last_turn_at, now_turn)
+            last_turn_at = now_turn
             # 选笔执法（写饥饿家族批④）：提案两次 0 命中 → 摘笔（会话级、不可逆）。
             # 轮首现算（账本事实）：被摘的笔从此不进模型可见的工具定义节，也不许
             # 调用——引擎缩小工牌副本，册子本体不动；网关按同一事实执法（两册同源）。
@@ -2485,6 +2925,12 @@ class Engine:
             wrapup_notice = self._wrapup_notice(s, st, agent, turn)
             if wrapup_notice:
                 notices = list(notices) + [wrapup_notice]
+            # 批㊷ 第⑦件第 3 点：催交**补一条**——测试连续同结果且仍失败时，
+            # 催交也要投（不许「测试不绿就永不催」）。与既有的「测试已绿」那条
+            # **各投各的**（各带各的投递标记，互不占额）。
+            wrapup_stuck_notice = self._wrapup_stuck_notice(s, st, agent, turn)
+            if wrapup_stuck_notice:
+                notices = list(notices) + [wrapup_stuck_notice]
             # 打回重试机关批（2026-11-13）：验收 fail 打回——通知注入**下一轮**
             # （照 _envelope_notice 的 notices 通道与每轮注入法；投递标记照
             # wrapup_nudge 先例挂在 model.requested 上，不新增事件型）。
@@ -2534,6 +2980,18 @@ class Engine:
             stall_notice = self._stall_notice(s, agent, step, turn)
             if stall_notice:
                 notices = list(notices) + [stall_notice]
+            # 探活（批㊷ 探活机制第一期）：轮次层「**时间维**」停滞提醒——与内容维
+            # `_stall_notice` **并列、各恰投一次、互不占用**：内容维带既有的
+            # `stall_nudge` 标记，时间维带另立的 `round_time_notice` 标记——两枚
+            # 各计各的，时间维投过不销内容维的额度，反之亦然；同一轮两类同时命中
+            # 就**各投一次**（不互斥、不重复投）。提醒**不是判死**：照旧跑。
+            if time_notice:
+                notices = list(notices) + [time_notice]
+            # 批㊷ 第⑦件：重复同结果的**强提醒**——「同结果重复 N 次，必须换路
+            # 或交卷」。提醒**不是判死**（照旧跑）；再不变 M 次才收口。
+            nonconv_notice = self._nonconv_notice(s, st, agent)
+            if nonconv_notice:
+                notices = list(notices) + [nonconv_notice]
             starve_notice = self._write_starve_notice(s, agent, step, turn)
             if starve_notice:
                 notices = list(notices) + [starve_notice]
@@ -2573,6 +3031,21 @@ class Engine:
                 request_marks = {**(request_marks or {}), CONVERGE_NUDGE_MARK: True}
             if stall_notice:
                 request_marks = {**(request_marks or {}), STALL_NUDGE_MARK: True}
+            if time_notice:
+                # 时间维自己的投递标记（另立一枚，与 `STALL_NUDGE_MARK` 互不占额）。
+                request_marks = {**(request_marks or {}), ROUND_TIME_NOTICE_MARK: True}
+            if nonconv_notice:
+                # 不收敛强提醒的投递标记（另立一枚）＋**那枚输出哈希**——
+                # 「输出一变即重置」：换了哈希＝换路，不占旧额度。
+                request_marks = {**(request_marks or {}), NONCONV_NUDGE_MARK: True}
+                request_marks = {**(request_marks or {}),
+                                 NONCONV_HASH_MARK: self._nonconv_hash_now(st, agent)}
+            if wrapup_stuck_notice:
+                # 「卡在测试」的催交投递标记（另立一枚，带同一枚哈希——
+                # 换了结果即重置，不占旧额度）。
+                request_marks = {**(request_marks or {}), "nonconv_wrapup": True}
+                request_marks = {**(request_marks or {}),
+                                 NONCONV_HASH_MARK: self._run_tests_hash_now(s)}
             if starve_notice:
                 # 投递标记按步取：调查步 `write_starve_nudge:investigate`、别的步
                 # `write_starve_nudge`（两枚互不占额——各恰一次）。
@@ -2743,6 +3216,13 @@ class Engine:
                         "out_hash": s.artifacts.put(result),
                     })
                     st["history"][agent["id"]] = history
+                    # 批㊷ 第⑦件：重复同结果不收敛检测——**旧单工具路**同样要判
+                    # （旧路一次只请求一个工具，不走 `_run_tool_batch`；漏掉它，
+                    # 「反复跑同一个测试、输出不变」的循环就会从这条路漏出去——
+                    # 那正是 18:32 SR 二考 553 轮不收敛的形状）。判据与收口
+                    # 语义与批次路同款（提醒→收口，终态计 judged 计分）。
+                    if self._check_nonconvergence(s, st, agent, history):
+                        return
                     # 批 40-A（MOD-06）：task_done 机械判据全过 → 走既有 _finish 收尾
                     # （落 task.completed；task.done 事件已由设备落账）。被拒时设备已落
                     # final.rejected，下一轮由 _missing_notices 把原因喂回模型。
@@ -2787,6 +3267,11 @@ class Engine:
                 # 单条被拒不牵连同批其它条；审批挂起与本轮剩余调用另记。
                 batch = self._run_tool_batch(s, st, agent, step, turn,
                                              response["calls"], history, gw)
+                # 批㊷ 第⑦件：重复同结果不收敛检测——工具输出哈希连续不变
+                # N 次 → 强提醒；再不变 M 次 → **收口**（终态计 judged 计分，
+                # 不留 aborted 空账——SR 考卷要 judged 分母）。
+                if self._check_nonconvergence(s, st, agent, history):
+                    return
                 if batch["stop"] == "ask_user":
                     return
                 if batch["stop"] == "task_done":

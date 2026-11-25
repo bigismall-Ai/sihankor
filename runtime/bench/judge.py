@@ -192,7 +192,11 @@ def judge_nodes(work_dir: Path, nodes: list[str], *, python: str | None = None,
            "failed": sum(1 for r in rows if r["status"] == "failed"),
            "errored": sum(1 for r in rows if r["status"] == "error"),
            "skipped": len(skipped),
-           "total": len(rows)}
+           "total": len(rows),
+           # 批㊷ G6：本地逐节点路**没有**整体墙钟——这里的超时是**命令级**
+           # 墙钟耗尽（`timeout` 参数）；事实照样标键（整题层看得见「判卷超时」
+           # → 按机器故障类出分类行），**既有分类口径一个字不动**。
+           WALL_CLOCK_TIMEOUT_KEY: any(bool(r.get("timed_out")) for r in rows)}
     # 批㉗：失败分类（结构优先——本地路的 error＝模块导不进来那类，不算跑到）。
     spec = load_failure_class_spec()
     classes = classify_judge_failure(rows, "\n".join(outputs), spec,
@@ -236,7 +240,10 @@ def judge_commands(work_dir: Path, cmds: list[str], *,
     passed = bool(rows) and all(r["returncode"] == 0 for r in rows)
     out = {"verdict": "pass" if passed else "fail", "commands": rows,
            "passed": sum(1 for r in rows if r["returncode"] == 0),
-           "total": len(rows)}
+           "total": len(rows),
+           # 批㊷ G6：同本地逐节点路——命令级墙钟耗尽的事实标键（**键永远
+           # 在场**）；既有分类口径不动。
+           WALL_CLOCK_TIMEOUT_KEY: any(bool(r.get("timed_out")) for r in rows)}
     # 批㉗：失败分类（命令形没有节点——按输出形制判；全过＝真判）。
     spec = load_failure_class_spec()
     classes = classify_judge_failure([], "\n".join(outputs), spec)
@@ -426,6 +433,21 @@ DEFAULT_DOCKER_WALL = 1800
 
 #: 卷面 env 里覆盖节点超时的键名（缺省＝上面的缺省值；键不在即统一 300s）。
 NODE_TIMEOUT_ENV_KEY = "judge_node_timeout_s"
+
+#: **判卷整体墙钟耗尽**的标记键（批㊷ 探活第一期·G6）——判卷结果里**键永远
+#: 在场**；值为真＝这一局的判卷**整体墙钟**耗尽了（判卷没发生完——那不是「题
+#: 没做对」，是机器这头的事）。runner 侧整题层现读这个键出分类行。
+WALL_CLOCK_TIMEOUT_KEY = "wall_clock_timed_out"
+
+
+def wall_clock_timed_out(result: dict) -> bool:
+    """判卷结果里「整体墙钟耗尽」这一事实（**纯函数**——缺键＝没耗尽）。
+
+    判卷侧各出口按 `WALL_CLOCK_TIMEOUT_KEY` 标键；runner 侧与探活器用这个纯
+    函数读数（**键永远在场**，读法只有一处）。
+    """
+    return bool((result or {}).get(WALL_CLOCK_TIMEOUT_KEY))
+
 
 #: 容器里两个补丁件的落点（官方 harness 把补丁喂给 git apply；这里先落地再打）。
 _DOCKER_WORKER_PATCH = "/tmp/sih_worker.diff"
@@ -2263,6 +2285,10 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
         "conda_layout": dict(layout),
         "command_returncode": int(res["returncode"]),
         "command_timed_out": bool(res.get("timed_out")),
+        # 批㊷ G6：官方命令那趟 exec 的墙钟**就是判卷整体墙钟的余额**（调用方
+        # 传的 timeout＝剩余墙钟）——它被杀＝整体墙钟耗尽。分类**照既有探针**
+        # （机器故障探针已经把它归进 machine）——这里只补事实键。
+        WALL_CLOCK_TIMEOUT_KEY: bool(res.get("timed_out")),
         "nodes": rows, "pass_to_pass": p2p_rows,
         "p2p_failed": p2p_failed, "p2p_not_found": p2p_not_found,
         "passed": sum(1 for r in rows if r["status"] == "passed"),
@@ -2386,6 +2412,9 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
         "test_files_reset": [], "test_files_reset_failed": [],
         "node_timeout": node_to, "wall_timeout": wall, "reason": "",
         "failure_class": "",
+        # 批㊷ G6：**整体墙钟耗尽**的事实标注（键名＝"wall_clock_timed_out"，
+        # **永远在场**；缺省＝没耗尽）。各墙钟出口按它标 True。
+        WALL_CLOCK_TIMEOUT_KEY: False,
         "env_prelude": prelude, "conda_layout": default_conda_layout(),
     }
 
@@ -2496,16 +2525,30 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                 left = deadline - time.monotonic()
                 if left <= 0:
                     out["verdict"] = "fail"
+                    # 批㊷ G6：整体墙钟耗尽＝**机器故障**（判卷压根没发生完，
+                    # 不是「题没做对」）——**照既有机器故障语义挂**：分类名与原话
+                    # 前缀现读册子（`[machine] 机器故障：…`），**不新开类、不改
+                    # 顺序**；文案原文「整体墙钟耗尽（…）」逐字保留。
+                    out[WALL_CLOCK_TIMEOUT_KEY] = True
                     out["reason"] = "整体墙钟耗尽（未跑官方命令）"
                     out["judge_mode"] = "official-cmd"
                     out["official_cmd"] = official_cmd
-                    return _stamp_failure_class(out)
+                    fspec = load_failure_class_spec()
+                    out["reason"] = _machine_reason_body(fspec, out["reason"])
+                    return _stamp_failure_class(
+                        out, fspec,
+                        str((fspec.get("machine") or {}).get("class") or ""))
                 cmd_out = _judge_docker_by_official_cmd(
                     container, official_cmd, nodes, p2p_nodes,
                     timeout=int(max(1, left)), prelude=prelude, conda=conda,
                     patch_attrib=attrib)
                 out.update({k: v for k, v in cmd_out.items()
                             if k not in ("form", "container")})
+                if bool(cmd_out.get("command_timed_out")):
+                    # 批㊷ G6：官方命令那趟 exec 的墙钟**就是剩余的整体墙钟**
+                    # ——它被杀＝整体墙钟耗尽。分类**照既有探针**（机器故障探针
+                    # 已经把它归进 machine）——这里只补事实标注，不重复归类。
+                    out[WALL_CLOCK_TIMEOUT_KEY] = True
                 return out
 
             rows: list[dict] = []
@@ -2515,10 +2558,17 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
             for node in nodes:
                 left = deadline - time.monotonic()
                 if left <= 0:
+                    # 批㊷ G6：整体墙钟耗尽＝**机器故障**——照既有探针的挂法
+                    # （节点行带 `machine_fault` 标记 → 分类器照旧把它归机器
+                    # 故障、不计「验收节点没过」；真判优先的次序照旧不动）。
+                    # 文案原文「整体墙钟耗尽（未跑）」逐字保留。
+                    out[WALL_CLOCK_TIMEOUT_KEY] = True
                     rows.append({"node": node, "returncode": -1, "status": "error",
                                  "timed_out": True,
                                  "summary": ["整体墙钟耗尽（未跑）"], "output": "",
-                                 "failure_excerpt": ""})
+                                 "failure_excerpt": "",
+                                 "machine_fault": True,
+                                 "machine_reason": "整体墙钟耗尽（未跑）"})
                     continue
                 rows.append(_docker_run_node(container, node,
                                              timeout=int(min(node_to, max(1, left))),
@@ -2537,10 +2587,14 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                 for node in p2p_nodes:
                     left = deadline - time.monotonic()
                     if left <= 0:
+                        # 批㊷ G6：同上——回归节点撞上整体墙钟＝机器故障。
+                        out[WALL_CLOCK_TIMEOUT_KEY] = True
                         p2p_rows.append({"node": node, "returncode": -1,
                                          "status": "error", "timed_out": True,
                                          "summary": ["整体墙钟耗尽（未跑）"],
-                                         "output": "", "failure_excerpt": ""})
+                                         "output": "", "failure_excerpt": "",
+                                         "machine_fault": True,
+                                         "machine_reason": "整体墙钟耗尽（未跑）"})
                         continue
                     # 批㉛返工·场景三：**回归节点那一次 exec 也接同一套探针**
                     # （不另写一份）——回归节点死在机器上 → 机器故障，不是「回归
@@ -2647,4 +2701,8 @@ def judge_docker_selfcheck(question, *, session_id: str = "",
     return {"id": _question_id(question),
             "verdict": "pass" if (gold_pass and nopatch_fail) else "fail",
             "gold_pass": gold_pass, "nopatch_fail": nopatch_fail,
+            # 批㊷ G6：两臂任一撞上整体墙钟＝本自验的墙钟耗尽（**键永远
+            # 在场**；两臂的明细里也各带一份）。
+            WALL_CLOCK_TIMEOUT_KEY: bool(
+                wall_clock_timed_out(gold_out) or wall_clock_timed_out(nopatch_out)),
             "gold": gold_out, "nopatch": nopatch_out}

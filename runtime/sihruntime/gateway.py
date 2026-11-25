@@ -24,7 +24,7 @@ from pathlib import Path
 
 from .canon import canonical_json, sha16
 from .devices import IMPL, PLATES, risk_hits
-from .providers import ProviderError
+from .providers import ProviderError, provider_accepts_events
 from . import guard as guardmod
 from . import workorder as womod
 from .workorder import WorkorderError
@@ -1097,8 +1097,49 @@ class Gateway:
         if estimate_over:
             requested[BUDGET_ESTIMATE_OVER_MARK] = True
         self.ledger.append("model.requested", requested)
+        # 批㊷ ②（G2 在途可见性）：在途三型**旁路**落账。
+        #
+        # 口径（与 `model.requested`／`model.responded`／`model.failed` 并行）：
+        #   - `model.request_started` ＝ 网络出口前（此刻起该请求在途）；
+        #   - `model.request_finished` ＝ 网络出口后（带 `elapsed_ms`／`ok`）；
+        #   - `model.request_backoff` ＝ 退避 `sleep` 前（带 `sleep_s`／`why`）。
+        # 既有三型（requested／responded／failed）的载荷**一个字节都不动**——
+        # 这里只旁路新增，不改既有行。
+        #
+        # 消警口径＝`providers.IN_FLIGHT_TERMINALS`：started 与 finished 成对；
+        # 失败路径（`model.failed`）必**先**落 finished（出口异常也落 finished
+        # 再抛），终态到达即该次在途终结——探活器按账本差集读，**不做引擎内轮询**。
+        #
+        # 事件名**字面量**写死（不拼串）：事件闭集执法器是静态扫
+        # `ledger.append("...")` 调用点的，拼名扫不到。
+        def _on_model_event(kind: str, ev: dict) -> None:
+            if kind == "model.request_started":
+                self.ledger.append("model.request_started", {
+                    "actor": actor,
+                    "turn": turn,
+                    "attempt": int(ev.get("attempt") or 0),
+                })
+            elif kind == "model.request_finished":
+                self.ledger.append("model.request_finished", {
+                    "actor": actor,
+                    "turn": turn,
+                    "elapsed_ms": int(ev.get("elapsed_ms") or 0),
+                    "ok": bool(ev.get("ok")),
+                })
+            elif kind == "model.request_backoff":
+                self.ledger.append("model.request_backoff", {
+                    "actor": actor,
+                    "turn": turn,
+                    "sleep_s": float(ev.get("sleep_s") or 0.0),
+                    "why": str(ev.get("why") or ""),
+                })
+
+        # 只有认 `events=` 的 provider 才接回调（剧本端口与第三方端口签名各异——
+        # 硬传会 TypeError 打穿老路）；不认的照旧单参调用（不落事件，老行为不变）。
+        kw = ({"events": _on_model_event}
+              if provider_accepts_events(provider) else {})
         try:
-            response = provider.complete(request)
+            response = provider.complete(request, **kw)
         except (ProviderError, Exception) as exc:  # noqa: BLE001 - 端口故障一律留痕
             failed = {
                 "actor": actor, "turn": turn, "error": str(exc)[:200],

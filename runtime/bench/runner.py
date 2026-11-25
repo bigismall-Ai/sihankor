@@ -55,11 +55,14 @@ REPO = RUNTIME.parent
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
+from sihruntime import liveness                        # noqa: E402
 from sihruntime import providers                       # noqa: E402
 from sihruntime import workorder as womod          # noqa: E402
+from sihruntime.ledger import Ledger                   # noqa: E402
 from sihruntime.budget_policy import (BudgetPolicyError,  # noqa: E402
                                       resolve_budget_pointer)
 from sihruntime.engine import Engine, fold         # noqa: E402
+from sihruntime.engine import NONCONV_RULE         # noqa: E402
 from sihruntime.providers import ProviderError      # noqa: E402
 
 from . import bank as bankmod                        # noqa: E402
@@ -2102,7 +2105,8 @@ def _judge_reason(out: dict) -> str:
 
 def _judge_model_patch(question, target: Path, patch_text: str,
                        patch_error: str,
-                       session_id: str = "") -> tuple[str, str, dict, str | None]:
+                       session_id: str = "",
+                       *, session_dir: str = "", ledger=None) -> tuple[str, str, dict, str | None]:
     """独立判卷：在**靶场的干净副本**上贴模型的补丁，跑本题判据。
 
     不信会话内部 verify——会话说「测试过了」不算数，判卷器自己在干净副本上
@@ -2114,6 +2118,9 @@ def _judge_model_patch(question, target: Path, patch_text: str,
 
     远端容器形（remote-docker ＋ nodes_pass）：**不抄本地副本**——补丁与测试
     补丁直接打进容器内 /testbed 判（真 SWE-bench 官方口径，见 bench/judge.py）。
+
+    批㊷ R7：**应用补丁之前**过补丁锁（动了测试文件＝拦截）——拒用档位下**不把
+    补丁打进容器**（本地副本路同款：补丁压根不贴），该题按「补丁不合规」计失败。
     """
     form = str((getattr(question, "env", None) or {}).get("form") or "")
     gate = str((getattr(question, "judge", None) or {}).get("gate") or "")
@@ -2122,6 +2129,12 @@ def _judge_model_patch(question, target: Path, patch_text: str,
             return "fail", f"补丁抽不出：{patch_error}", {}, None
         if not patch_text.strip():
             return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}, None
+        # 批㊷ R7：应用补丁**之前**查补丁动了哪些文件（动了测试文件且档位＝
+        # 拒用 → 拒用该补丁，不打进容器）。
+        lock = patch_lock_gate(patch_text, question, ledger=ledger,
+                               session_dir=session_dir)
+        if lock.get("blocked"):
+            return _patch_locked_verdict(lock)
         out = judgemod.judge_docker_nodes(question, patch_text=patch_text,
                                          session_id=session_id)
         verdict = "pass" if str(out.get("verdict")) == "pass" else "fail"
@@ -2131,6 +2144,11 @@ def _judge_model_patch(question, target: Path, patch_text: str,
         return "fail", f"补丁抽不出：{patch_error}", {}, None
     if not patch_text.strip():
         return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}, None
+    # 批㊷ R7：本地副本路同款——应用补丁**之前**过锁（拒用档位下补丁压根不贴）。
+    lock = patch_lock_gate(patch_text, question, ledger=ledger,
+                           session_dir=session_dir)
+    if lock.get("blocked"):
+        return _patch_locked_verdict(lock)
     dirty = _git_porcelain(repo)
     if dirty:
         first = dirty.splitlines()[0][:120]
@@ -2214,6 +2232,9 @@ def run_real(bank, qid: str, **kwargs) -> dict:
     """
     live: dict = {}
     out: dict = {}
+    # 批㊷ G4：进程级 SIGTERM handler——收到 SIGTERM **落取消标记**（不是硬杀），
+    # 各层循环头随后优雅中止（外壳 finally 照常拆容器）。
+    install_cancel_handler()
     try:
         out = _run_real_inner(bank, qid, _live=live, **kwargs)
         return out
@@ -2437,6 +2458,23 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 _stack.enter_context(container_run_tests_device(
                     live_state, _base0, question))
             while True:
+                # 探活（批㊷ G4）：**取消标记**在场 → 优雅中止（**不硬杀**）——
+                # 死因落 `external_cancel`（闭集扩位在册子 [run].abort_kinds）；
+                # 外壳 finally 照常拆容器（不留野容器）。
+                if cancel_requested():
+                    aborted = cancel_reason()
+                    abort_kind = ABORT_KIND_EXTERNAL_CANCEL
+                    consume_cancel_marker()      # 一次性请求：叫停这一局即消失
+                    break
+                # 探活（批㊷ G1）：**工位层**停滞闸——「连续无进展」超阈即中止
+                # 本层。判据是连续无进展时长，**不是**总时长上限（长程任务只要
+                # 持续出新信息就永不被杀）。处置走**既有**中止语义：
+                # aborted ＋ abort_kind="guardrail"（不新造语义）。
+                seat_stall = stall_fact("seat", eng.progress_ref(eng.session(sid)))
+                if seat_stall:
+                    aborted = stall_reason(seat_stall)
+                    abort_kind = "guardrail"
+                    break
                 try:
                     st = eng.advance(sid, max_steps=1)
                 except ProviderError as exc:
@@ -2450,6 +2488,13 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 iterations += 1
                 calls, tokens_in, tokens_out = _session_usage_split(eng.session(sid).dir)
                 rounds = calls
+                # 探活（批㊷ G4）：引擎侧先落了取消终局（LIV-03）时，本层要**认**
+                # 这一刀——死因落 external_cancel（不落空账、不落 aborted 空跑）。
+                if cancel_requested():
+                    aborted = cancel_reason()
+                    abort_kind = ABORT_KIND_EXTERNAL_CANCEL
+                    consume_cancel_marker()      # 一次性请求：叫停这一局即消失
+                    break
                 if st.get("done"):
                     terminal = ("completed" if str(st.get("done")) == "completed"
                                 else "failed")
@@ -2552,6 +2597,24 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             kind = judge_kind
         if verdict == "rejected":
             status = "rejected"
+        # 探活（批㊷ G6）：判卷**整体墙钟耗尽** → 向上冒泡出**机器故障**分类行
+        # （照既有机器故障语义挂——分类名与原话前缀现读失败分类册，**不新开类、
+        # 不改五类闭集的名字与顺序**）。不是墙钟耗尽 → None（照旧）。
+        machine = machine_fault_reason(judged, reason)
+        if machine:
+            reason = machine[1]
+        # 批㊷ 第⑦件：会话终局「验收不收敛」（LIV-02）→ 这一题**计 judged**
+        # （进验收失败分母；口径住探活册 `[nonconvergence].count_as_judged`）。
+        # 终态 verdict＝fail（判卷发生了＝题没做对），**不是** aborted 空账
+        # ——SR 考卷要 judged 分母。failure_class 落「真判」那一类
+        # （failure-class.toml 的 `ran` 类；counts_as_failed=true）。
+        nonconv = session_nonconvergence(session_dir)
+        if nonconv.get("reason"):
+            if nonconv.get("count_as_judged", True):
+                judged = dict(judged or {})
+                judged["failure_class"] = str(nonconv.get("failure_class") or "judged")
+                judged["nonconvergence"] = True
+                reason = f"{nonconv['reason']}｜{reason}"
 
     wall = round(time.monotonic() - started, 3)
     # 基线回落（取不到基底 head）＝异常口径，reason 里点名（落账，不猜）。
@@ -3000,7 +3063,8 @@ def probe_served_models(base_url: str, *, opener=None,
 
 
 def probe_model_available(provider: str, *, opener=None,
-                           cards: dict | None = None) -> dict:
+                           cards: dict | None = None,
+                           fresh: bool = False) -> dict:
     """开跑前探端口：模型名不在服务端清单 → **fail-closed 拒跑**（不再白烧）。
 
     返回 `{"ok", "model", "served", "error"}`：
@@ -3008,6 +3072,9 @@ def probe_model_available(provider: str, *, opener=None,
         服务端不服务这个模型名」，其余不猜）；
       * 探不到端口 → 放行（端口死了走传输死因那一路如实记）；
       * 清单在场而模型名不在其中 → 拒跑（`ok=False`）。
+    `fresh=True`＝**不复用**进程级探针缓存（批㊷ G5 局中复检用——那个缓存是
+    「开跑前只探一次」的省时件；复检要的正是「端口现在还活着吗」）。缺省
+    False＝逐字节照旧（缓存命中与写缓存的口径一字未动）。
     """
     card = cards.get(str(provider or "")) if cards is not None else seat_card(provider)
     model = str((card or {}).get("model") or "")
@@ -3015,7 +3082,7 @@ def probe_model_available(provider: str, *, opener=None,
     if not model or not base_url:
         return {"ok": True, "model": model, "served": [], "error": ""}
     key = f"{provider}|{base_url}|{model}"
-    if opener is None and key in _PROBE_CACHE:
+    if opener is None and not fresh and key in _PROBE_CACHE:
         return dict(_PROBE_CACHE[key])
     reached, names, err = probe_served_models(base_url, opener=opener)
     if not reached:
@@ -3026,9 +3093,477 @@ def probe_model_available(provider: str, *, opener=None,
                          f"（{len(names)} 个：{', '.join(names[:8])}）")}
     else:
         res = {"ok": True, "model": model, "served": names, "error": ""}
-    if opener is None:
+    if opener is None and not fresh:
         _PROBE_CACHE[key] = dict(res)
     return res
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 批㊷ 探活机制第一期（跑批侧执法面）——G1 停滞闸／G4 取消／G5 复检／G6 机器故障
+# ══════════════════════════════════════════════════════════════════════
+#
+# 判据全部现读法源册 `core/law/liveness-policy.toml`（读册器＝runtime/sihruntime/
+# liveness.py）——**码里零判据字面量**（阈值秒数、探针 TTL、R7 档位、取消标记
+# 路径都在册里；改判据＝改册子，不走改码）。
+#
+# **最重要的一条红线**：本节的秒数是**停滞判据**（连续无进展时长），**不是时长
+# 配额**——本面不设、也不含任何「总时长上限」：任务总耗时再长也不因总时长被杀；
+# 只要还在持续出可观测进展（账本不断有新事件），计时器一直被重置、永不触发。
+# 长程任务（监控一个月那种）只要每轮都有新读数，就永远不触发本闸。
+
+#: 停滞层名（与探活册 [liveness] 段的键一一对应——层名是机制侧的名字，判据在册里）。
+LAYER_JOB = "job"
+LAYER_SEAT = "seat"
+
+#: 外部取消的死因名（**数据件闭集扩展**：册子 [run].abort_kinds 同步扩位——
+#: 批㊷ G4；闭集现读，越集不落）。
+ABORT_KIND_EXTERNAL_CANCEL = "external_cancel"
+
+#: R7 锁的「拒用」档位名（**档位现读** liveness.patch_lock_mode()；本常量只是
+#: 档位**词汇**的镜像——判据＝册子 [patch_lock].mode 的现值，不是本常量）。
+PATCH_LOCK_BLOCK_MODE = "block"
+
+#: R7 事件名（字面量事件名——另一工在 exec_audit.EXEC2_EVENT_TYPES 登记）。
+PATCH_TESTFILE_BLOCKED_EVENT = "patch.testfile_blocked"
+
+
+# ── G1：停滞闸（连续无进展）────────────────────────────────────────────
+
+
+def stall_fact(layer: str, last_event_at: float | None,
+               now: float | None = None) -> dict | None:
+    """某层的**连续无进展**停滞事实（超阈才返 fact，否则 None）——纯函数。
+
+    口径（红线）：判据只有「距上一次可观测进展过去了多久」——**不是**总时长配额；
+    本面**不含任何总时长上限**（长程任务只要持续有进展就永不触发——计时器一直
+    被重置）。
+
+    阈值现读探活册（`liveness.stall_threshold`）；**0 ＝ 该层不判停滞**（不设闸，
+    不是「上限为零」）；册子读不出来（fail-closed 拒载）→ 按「不判停滞」放行
+    （宽口径：宁可放过一次真卡死，也不误杀长程任务——真卡死由取消标记／SIGTERM
+    通路兜底）。
+
+    `liveness` 走**模块属性**访问（`liveness.stall_threshold(...)`）——测试可
+    monkeypatch 换册子／换阈值。
+    """
+    try:
+        threshold = float(liveness.stall_threshold(layer))
+    except Exception:                                   # noqa: BLE001——读不出＝不判停滞
+        return None
+    if threshold <= 0 or last_event_at is None:
+        return None
+    idle = float(liveness.idle_since(
+        last_event_at, now if now is not None else time.time()))
+    fact = liveness.StallWatch(layer, threshold).check(idle)
+    return fact if isinstance(fact, dict) else None
+
+
+#: 事件自带墙钟时间字段的口径（与引擎侧同一个助手同款——现读不缓存）。
+EVENT_TIME_KEYS = ("at", "ts", "timestamp", "wall", "time")
+
+
+def _event_time(event: dict) -> float | None:
+    """事件里的墙钟时间（秒）；没有＝None。"""
+    payload = event.get("payload")
+    payload = payload if isinstance(payload, dict) else {}
+    for key in EVENT_TIME_KEYS:
+        for holder in (payload, event):
+            value = holder.get(key)
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, (int, float)):
+                return float(value)
+    return None
+
+
+def _last_ledger_event(path: Path) -> dict | None:
+    """账本**最后一条**事件（尾读；读不出＝None——不猜）。"""
+    try:
+        with path.open("rb") as fh:
+            size = fh.seek(0, os.SEEK_END)
+            if not size:
+                return None
+            window = 4096
+            data = b""
+            while True:
+                start = max(0, size - window)
+                fh.seek(start)
+                data = fh.read(size - start)
+                if data.endswith(b"\n") or start == 0:
+                    break
+                window *= 2
+            lines = [ln for ln in data.decode("utf-8", "replace").splitlines()
+                     if ln.strip()]
+    except OSError:
+        return None
+    if not lines:
+        return None
+    try:
+        event = json.loads(lines[-1])
+    except json.JSONDecodeError:
+        return None
+    return event if isinstance(event, dict) else None
+
+
+def session_last_event_at(session) -> float | None:
+    """账上最后一个事件的时刻（**墙钟秒**）——进展信号的现查口径。
+
+    口径（与引擎侧同款）：① 事件自带墙钟时间字段（at／ts／timestamp／wall／
+    time）→ 取它；② 否则取**账本文件最后一次落笔时刻**（mtime）——「一个新事件
+    落账」＝一次落笔＝mtime 刷新；③ 账本不在场 → None（**刚开局不算停滞**）。
+
+    入参＝会话对象（有 `.ledger`）或会话目录路径。**现读不缓存**（不许拿陈值
+    当进展——陈值会把「还在跑」误判成「卡死」）。
+    """
+    ledger = getattr(session, "ledger", None)
+    events = list(getattr(ledger, "events", None) or [])
+    if events:
+        stamp = _event_time(events[-1] if isinstance(events[-1], dict) else {})
+        if stamp is not None:
+            return stamp
+    path = getattr(ledger, "path", None)
+    if path is None and isinstance(session, (str, Path)):
+        path = Path(str(session)) / "ledger.ndjson"
+    if path is None:
+        return None
+    target = Path(path)
+    event = _last_ledger_event(target)
+    if event is not None:
+        stamp = _event_time(event)
+        if stamp is not None:
+            return stamp
+    try:
+        return float(target.stat().st_mtime)
+    except OSError:
+        return None
+
+
+def stall_reason(fact: dict) -> str:
+    """停滞事实 → 人话理由（带阈值——例「停滞闸：连续无进展 3700s 超过阈值 3600s」）。"""
+    return (f"停滞闸：连续无进展 {int(float(fact.get('idle_s') or 0))}s "
+            f"超过阈值 {int(float(fact.get('threshold_s') or 0))}s")
+
+
+# ── G4：取消标记通路（标记 ＋ SIGTERM 同语义；**绝不硬杀**）────────────
+
+
+def cancel_requested() -> bool:
+    """取消标记在场？（各层循环头查——在场即优雅中止，**绝不硬杀**）。"""
+    try:
+        return bool(liveness.cancel_requested())
+    except Exception:                                   # noqa: BLE001——读不出＝不在场
+        return False
+
+
+def install_cancel_handler() -> bool:
+    """装进程级 SIGTERM handler（收到 SIGTERM 落取消标记，**不是硬杀**）。
+
+    跑批入口装一次（`liveness.install_cancel_signal_handler` 自带「只装一次」的
+    守卫）；非主线程装不了＝返回 False，不炸。
+    """
+    try:
+        return bool(liveness.install_cancel_signal_handler())
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def cancel_marker_display() -> str:
+    """取消标记路径（回执里点名——人要知道是哪条路径在叫停；读不出＝空串）。"""
+    try:
+        return str(liveness.cancel_marker_path())
+    except Exception:                                   # noqa: BLE001
+        return ""
+
+
+def cancel_reason() -> str:
+    """取消理由（人话——路径现读，回执里点名）。"""
+    marker = cancel_marker_display()
+    return (f"外部取消：取消标记在场（{marker or '路径读不出'}）——优雅中止")
+
+
+def consume_cancel_marker() -> bool:
+    """兑现取消 → **消费**标记（一次性请求，叫停这一局就消失）。
+
+    不消费的话，残留标记会把后续批次全部叫停（跨局串味）。
+    """
+    try:
+        return bool(liveness.clear_cancel_marker())
+    except Exception:                                   # noqa: BLE001——读不出＝没消费
+        return False
+
+
+# ── G5：局中端口复检（TTL 缓存住探活册）────────────────────────────────
+
+#: 局中端口复检的 TTL 缓存（批㊷ G5）：provider → (取样时刻, 结果)。
+_PROBE_TTL_CACHE: dict[str, dict] = {}
+
+#: 见过「端口活着」的 provider（复检判「中途死了」用——见 `recheck_port`）。
+_PROBE_SEEN_ALIVE: set[str] = set()
+
+
+def clear_probe_ttl_cache() -> None:
+    """清掉局中复检的 TTL 缓存（端口重启／换模型后调用）。"""
+    _PROBE_TTL_CACHE.clear()
+    _PROBE_SEEN_ALIVE.clear()
+
+
+def recheck_port(provider: str, *, now=None) -> dict:
+    """局中端口**复检**（批㊷ G5）：轻量可达性；TTL 内复用上次结果。
+
+    TTL 住探活册（`liveness.probe_ttl_s()`）——**TTL 内不重复打端口**（复检是
+    「开跑前的一道小问」，不是压测）。复检**绕过**进程级探针缓存（`_PROBE_CACHE`
+    ——那个是「开跑前只探一次」的省时件；复检要的正是「端口现在还活着吗」）。
+
+    返回 `{"dead","model","served","error","cached"}`：
+      * dead=False → 端口活着（或席卡没可比的东西）→ 照跑；
+      * dead=True  → **端口死了** → 交**现有传输死因路径**处置（不新开分类）。
+
+    「端口死了」的两条判据（都不新开分类）：
+      ① 端口活着但**这个模型不在服务端清单**（＝明摆着对不上）——与开跑前探针
+         的 fail-closed 同一条判据；
+      ② 端口**中途**探不到（之前见过它活着、现在探不到了）——真·中途死。
+      「端口从来就没起过」不算死（常态——归传输死因那一路如实记，见
+      `probe_model_available` 的同款口径），不在这道拦。
+    """
+    try:
+        ttl = float(liveness.probe_ttl_s())
+    except Exception:                                   # noqa: BLE001——读不出＝不设 TTL
+        ttl = 0.0
+    stamp = time.monotonic() if now is None else float(now)
+    key = str(provider or "")
+    cached = _PROBE_TTL_CACHE.get(key)
+    if cached is not None and ttl > 0 and (stamp - float(cached["at"])) < ttl:
+        return {**dict(cached["res"]), "cached": True}
+    res = probe_model_available(provider, fresh=True)
+    ok = bool(res.get("ok"))
+    served = list(res.get("served") or [])
+    error = str(res.get("error") or "")
+    model = str(res.get("model") or "")
+    if not model:
+        dead = False                        # 席卡没可比的东西 → 不判（不猜）
+    elif not ok:
+        dead = True                         # 端口活着但这个模型不在清单
+    elif not served and error:
+        dead = key in _PROBE_SEEN_ALIVE     # 中途探不到（之前活着）
+    else:
+        dead = False
+    if ok and served:
+        _PROBE_SEEN_ALIVE.add(key)
+    out = {"dead": bool(dead), "model": model, "served": served,
+           "error": error, "cached": False}
+    _PROBE_TTL_CACHE[key] = {"at": stamp, "res": dict(out)}
+    return out
+
+
+# ── R7：补丁锁（工人补丁动测试文件＝拦截）──────────────────────────────
+
+
+def patch_testfile_hits(patch_text: str, patterns=None) -> list[str]:
+    """补丁命中的**测试文件**清单（fnmatch 口径；空＝没动测试文件）。
+
+    目标路径解析现读 `liveness.parse_patch_targets`；命中判定现读
+    `liveness.hits_test_paths`（路径模式默认住探活册 [patch_lock].test_path_patterns；
+    题目册自带的测试路径由调用方并进来——见 `question_test_path_patterns`）。
+    """
+    targets = liveness.parse_patch_targets(patch_text)
+    if not targets:
+        return []
+    return liveness.hits_test_paths(targets, patterns)
+
+
+def question_test_path_patterns(question) -> tuple[str, ...]:
+    """题目册自带的**测试路径**（现读题目册 [material].test_path；没有＝空表）。
+
+    题目册没带这一项时＝空表——兜住的是探活册 [patch_lock].test_path_patterns
+    （通用路径模式）。带了就并进来（本题的测试文件**也算**测试文件）。
+    """
+    material = dict(getattr(question, "material", None)
+                    or (question.get("material") if isinstance(question, dict) else {})
+                    or {})
+    raw = material.get("test_path")
+    if not raw:
+        return ()
+    if isinstance(raw, (list, tuple)):
+        return tuple(str(p).strip() for p in raw if str(p).strip())
+    text = str(raw).strip()
+    return (text,) if text else ()
+
+
+def _patch_lock_patterns(question) -> tuple[str, ...]:
+    """R7 命中用的路径模式（探活册的通用模式 ＋ 题目册自带的测试路径）。"""
+    try:
+        base = tuple(liveness.test_path_patterns())
+    except Exception:                                   # noqa: BLE001——册子读不出
+        base = ()
+    return base + question_test_path_patterns(question)
+
+
+def _append_patch_lock_event(ledger, session_dir: str, hits: list[str],
+                             mode: str, blocked: bool) -> str:
+    """R7 事件落**会话账本**（字面量事件名——另一工在 exec_audit 登记）。
+
+    优先落会话账本对象（`session.ledger`——引擎手里那本，内存与盘上一致）；
+    没有对象就按会话目录现开一本。落不上去＝返回空串（如实，不假装落了）。
+    """
+    payload = {"hits": list(hits), "mode": str(mode), "blocked": bool(blocked)}
+    target = ledger
+    if target is None and session_dir:
+        try:
+            target = Ledger(Path(str(session_dir)) / "ledger.ndjson")
+        except Exception:                               # noqa: BLE001——账本读不出来
+            return ""
+    if target is None:
+        return ""
+    try:
+        target.append(PATCH_TESTFILE_BLOCKED_EVENT, payload)
+    except Exception:                                   # noqa: BLE001——落不成就如实空
+        return ""
+    return PATCH_TESTFILE_BLOCKED_EVENT
+
+
+def patch_lock_gate(patch_text: str, question=None, *, ledger=None,
+                    session_dir: str = "") -> dict:
+    """R7 锁：工人的补丁**动了测试文件** → 按册子档位处置。
+
+    返回 `{"mode","hits","targets","blocked","event"}`：
+      * hits 空 → 没动测试文件 → 不拦；
+      * 档位＝拒用 → **拒用该补丁**（不把补丁打进容器）→ 该题按「补丁不合规」
+        计失败（分类走**真判**那一类——不是环境／收集／找不到）；
+      * 档位＝提醒 → 只落事件、照旧跑（**不拒用**）。
+    档位现读探活册（`liveness.patch_lock_mode()`）——码里零判据字面量。
+    """
+    out = {"mode": "", "hits": [], "targets": [], "blocked": False, "event": ""}
+    try:
+        targets = list(liveness.parse_patch_targets(patch_text))
+    except Exception:                                   # noqa: BLE001
+        targets = []
+    out["targets"] = targets
+    if not targets:
+        return out
+    hits = patch_testfile_hits(patch_text, _patch_lock_patterns(question))
+    out["hits"] = list(hits)
+    if not hits:
+        return out
+    try:
+        mode = str(liveness.patch_lock_mode())
+    except Exception:                                   # noqa: BLE001——档位读不出
+        mode = ""
+    out["mode"] = mode
+    blocked = (mode == PATCH_LOCK_BLOCK_MODE)
+    out["blocked"] = blocked
+    out["event"] = _append_patch_lock_event(ledger, session_dir, hits, mode, blocked)
+    return out
+
+
+def _patch_locked_verdict(gate_info: dict) -> tuple[str, str, dict, str | None]:
+    """R7 拒用补丁 → 该题按「补丁不合规」计失败（分类走**真判**那一类）。
+
+    分类名现读失败分类册（`[classes].ran`＝「节点跑到了＝真判」那一类）——**不新开
+    类**；理由写明命中的文件清单（人要知道挡的是哪个文件）。
+    """
+    hits = list(gate_info.get("hits") or [])
+    detail = "、".join(hits[:8])
+    if len(hits) > 8:
+        detail += f"…（共 {len(hits)} 个）"
+    klass = ""
+    try:
+        spec = judgemod.load_failure_class_spec()
+        klass = str(spec.get("ran") or "")
+    except Exception:                                   # noqa: BLE001——册子读不出
+        klass = ""
+    reason = f"补丁不合规：动了测试文件（{detail}）——R7 锁拒用该补丁"
+    if klass:
+        reason = f"[{klass}] {reason}"
+    judged = {"verdict": "fail", "reason": reason, "failure_class": klass,
+              "patch_locked": True, "hits": hits,
+              "mode": str(gate_info.get("mode") or ""),
+              "event": str(gate_info.get("event") or "")}
+    return "fail", reason, judged, None
+
+
+# ── G6：判卷墙钟耗尽 → 机器故障分类行 ─────────────────────────────────
+
+
+def machine_fault_reason(judged: dict, reason: str) -> tuple[str, str] | None:
+    """判卷**整体墙钟耗尽** → 机器故障分类行（批㊷ G6）。
+
+    返回 (分类名, 成绩行 reason)；不是墙钟耗尽 → None。
+    分类名与原话前缀**现读失败分类册**（[machine] 段：class／reason_prefix）——
+    **不新开类、五类闭集的名字与顺序一字不动**。判卷侧已经盖过分类前缀的，原话
+    逐字保留（不重复盖）。
+    """
+    try:
+        timed_out = bool(judgemod.wall_clock_timed_out(judged))
+    except Exception:                                   # noqa: BLE001
+        timed_out = False
+    if not timed_out:
+        return None
+    try:
+        spec = judgemod.load_failure_class_spec()
+    except Exception:                                   # noqa: BLE001——册子读不出
+        return None
+    machine = dict(spec.get("machine") or {})
+    klass = str(machine.get("class") or "")
+    if not klass:
+        return None
+    prefix = str(machine.get("reason_prefix") or "")
+    label = str((spec.get("labels") or {}).get(klass) or "")
+    if not prefix and label:
+        prefix = f"{label}："
+    text = str(reason or "").strip()
+    names = {str(n) for n in (spec.get("names") or [])}
+    if text.startswith("["):
+        head, _, rest = text.partition("]")
+        if head[1:].strip() in names:
+            text = rest.strip()               # 判卷侧盖过分类前缀 → 只留原话
+    body = text if (prefix and text.startswith(prefix)) else (
+        f"{prefix}{text}" if text else prefix.rstrip("："))
+    return klass, f"[{klass}] {body}"[:500]
+
+
+def session_nonconvergence(session_dir: str | Path) -> dict:
+    """会话账上的「验收不收敛」终态事实（批㊷ 第⑦件）——现读账本，不猜。
+
+    读的是引擎落的那条 `task.failed`（rule＝LIV-02）：载荷带 `reason`
+    （人话：「验收不收敛：同结果重复 X 次」）、`repeat_count`、`tool`、
+    `count_as_judged`（口径住探活册）。读不出＝空表（照旧，不影响既有口径）。
+
+    返回 `{"reason","repeat_count","tool","count_as_judged","failure_class"}`。
+    """
+    out: dict = {}
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if str(event.get("type") or "") != "task.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("rule") or "") != NONCONV_RULE:
+            continue
+        out = {
+            "reason": str(payload.get("reason") or ""),
+            "repeat_count": int(payload.get("repeat_count") or 0),
+            "tool": str(payload.get("tool") or ""),
+            "count_as_judged": bool(payload.get("count_as_judged", True)),
+            # 「真判」那一类（failure-class.toml 的 `ran` 类——counts_as_failed
+            # ＝true，进验收失败分母）。**不落 machine**：machine 的
+            # counts_as_failed＝false（判卷没发生），与「验收不收敛＝题没做对」
+            # 语义相反。
+            "failure_class": str(payload.get("failure_class") or "judged"),
+        }
+    return out
 
 
 def abort_kinds(bank) -> tuple[str, ...]:
@@ -3200,7 +3735,37 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     fuse_hits: dict[str, int] = {}    # 批㉑乙 E2：签名＋死因类 → 连续命中次数
     transport_limit = _transport_retry_max(bank, transport_retry_max)
     prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
+    job_progress_at = time.time()
     while True:
+        # 探活（批㊷ G4）：**取消标记**在场 → 优雅停（**不硬杀**）——成绩行
+        # 照旧已落（append-only），这里改的是回执里的 reason（死因 external_cancel）。
+        if cancel_requested():
+            out["reason"] = (cancel_reason() + "｜"
+                             + str(out.get("reason") or "").removeprefix(prefix))
+            out["abort_kind"] = ABORT_KIND_EXTERNAL_CANCEL
+            consume_cancel_marker()          # 一次性请求：叫停这一局即消失
+            break
+        # 探活（批㊷ G5）：**局中端口复检**（TTL 缓存住探活册）——端口死了交
+        # **现有传输死因路径**处置（**不新开分类**：合成一个传输死局的回执，
+        # 由下面既有的 `_transport_death` 分支接手，吃 transport_retry_max 的
+        # 重开预算，超限如实停）。
+        chk = recheck_port(provider)
+        if chk.get("dead"):
+            out = dict(out)
+            out["reason"] = (f"局中端口复检：端口不可达（{chk.get('error') or '模型不在服务端清单'}）｜"
+                             + TRANSPORT_REASON_MARK)
+            out["status"] = "aborted"
+            out["verdict"] = "aborted"
+        # 探活（批㊷ G1）：**整题层**停滞闸——「连续无进展」超阈即停（判据是
+        # 连续无进展时长，**不是**总时长上限；长程任务持续有进展永不被杀）。
+        job_stall = stall_fact("job", job_progress_at)
+        if job_stall:
+            out = dict(out)
+            out["reason"] = (stall_reason(job_stall) + "｜"
+                             + str(out.get("reason") or "").removeprefix(prefix))
+            out["status"] = "aborted"
+            out["verdict"] = "aborted"
+            break
         # 批⑳丙：证据随下一局传（件路径＋旧文本通知）——旧那串截断文本**照旧**随
         # 任务文走（下游兼容：非 ctx 面逐字节不变），另加**结构化材料**通道：ctx 面
         # 由引擎摘掉任务文里那段、改由法册 verify-result 段承载（完整摘录）。
@@ -3208,10 +3773,18 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
                        extra_task=retry_notice, reason_prefix=prefix,
                        retry_evidence=evidence_path, retry_notice=retry_notice)
+        # 整题层的「进展」推进：这一局的会话账最后落笔时刻（现读，不缓存）。
+        sess_dir = str(out.get("session_dir") or "")
+        if sess_dir:
+            seen = session_last_event_at(Path(sess_dir))
+            if seen:
+                job_progress_at = max(job_progress_at, float(seen))
         if out.get("verdict") == "pass":
             break
         if out.get("status") in ("model_absent", "rejected"):
             break                     # 端口缺席/拒绝：重跑无意义，如实停
+        if out.get("abort_kind") == ABORT_KIND_EXTERNAL_CANCEL:
+            break                     # 外部取消：不重开（不硬杀，已优雅停）
         # 传输死局（批 ⑦）：模型端口死了，不是模型答错——**不吃判回预算**，
         # 自动重开一局（另设上限 transport_retry_max）。真判负局走下面的老路。
         if _transport_death(out):

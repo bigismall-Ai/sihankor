@@ -125,6 +125,17 @@ EXEC2_EVENT_TYPES = {
     # 验收前机械重渲生成物（命令形住 tasks.toml render_cmds 数据件；payload 带
     # auto=true，「模型亲手」与「引擎代执行」分得开）。动态点＝engine::_judge_and_finish。
     "render.mechanical",
+    # 批㊷（G2 在途可见性，2026-11-25）＋R7 补丁锁（2026-11-25）：四型——
+    #   `model.request_started`／`model.request_finished`／`model.request_backoff`
+    #     ＝在途可见性三型（网络出口前／出口后／退避前）：落点＝gateway.model_call
+    #     的旁路回调，事件名**字面量**写死——静态扫得到，不进动态表；既有
+    #     model.requested／model.responded／model.failed 载荷一字不动。
+    #   `patch.testfile_blocked`＝R7 补丁锁（测试文件被补丁锁挡住）：落点＝
+    #     runtime/bench/runner.py，由 R7 批落账——本批**只登记事件名**
+    #     （「先登记后落产」＝fail-closed 的老规矩；那一型暂无生产者，
+    #     白名单里留着，L1 扫描器不算它漏登）。
+    "model.request_started", "model.request_finished", "model.request_backoff",
+    "patch.testfile_blocked",
 }
 
 #: 白名单里「预留无产出」的三型：E3b（人驳）／E3c（超时）／plan.started——
@@ -152,6 +163,11 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     # R-01 修红批（fix/gate-ledger，2026-11-15）：收工闸改读账本现算判卷批后，
     # 收口矩阵夹具的 pass 判卷落账点（同上先例——政策件现读，恰产一型）。
     "runtime/tests/test_finish_rule_matrix.py::_judged_pass": {"batch.judged"},
+    # 批㊷（R7 补丁锁，2026-11-25）：`patch.testfile_blocked` 的落点在
+    # runtime/bench/runner.py，由 R7 批落账。**本批不预登记**——L1 扫描器
+    # 「登记了不存在的点」同样判红（防表烂掉）；等那个落点真在代码里了，
+    # 若它是**动态** append（事件名从政策件现读）再在此登记一行，若是
+    # 字面量 `ledger.append("patch.testfile_blocked", …)` 则无需登记。
 }
 
 DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"

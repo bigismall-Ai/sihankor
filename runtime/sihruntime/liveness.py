@@ -1,0 +1,451 @@
+"""探活策略册装载面（core/law/liveness-policy.toml）＋停滞计时器＋取消标记。
+
+授权链：用户 2026-11-25 裁定「防止无限跑，或者模型内部幻觉死循环，**是引擎的
+防故障机制**，而不是拍脑袋的数字兜底」＋内层上限全撤（批㉞）→ 本件 → 执法面
+（engine.py 轮次/批次层、runner.py 工位/整题层、providers.py＋gateway.py 在途
+事件面、judge.py 判卷墙钟面）。
+
+**最重要的一条红线**：本册的秒数是**停滞判据**（连续无进展时长），**不是时长
+配额**；本册不设任何「总时长上限」。任务总耗时再长也不因总时长被杀——只要它
+还在持续出可观测进展（长程任务：监控一个月的波动，每轮都有新读数），计时器一直
+被重置，永不触发。改判据＝改本件，不走改码（码里零字面量）。
+
+本件是 runtime 面的读册器（py 面不消费本册——无副本）。
+"""
+from __future__ import annotations
+
+import fnmatch
+import os
+import signal
+import time
+from pathlib import Path
+
+#: 册子路径（现读 `core/law/liveness-policy.toml`；环境变量可覆盖——测试用）。
+LIVENESS_POLICY_ENV = "SIH_LIVENESS_POLICY"
+
+#: 层名（与执法面的循环一一对应；码里零字面量，名字住本件 `[liveness]` 段的键）。
+LAYERS = ("job", "seat", "batch", "round")
+
+
+class LivenessPolicyError(Exception):
+    """探活册不合口径（缺件／坏件／缺段／缺键）——一律拒载（失败关闭）。"""
+
+
+def _repo_root() -> Path:
+    """仓根＝往上找带 core/law 的那层。"""
+    here = Path(__file__).resolve()
+    for candidate in here.parents:
+        if (candidate / "core" / "law").is_dir():
+            return candidate
+    raise LivenessPolicyError(f"找不到仓根（往上没有 core/law）：{here}")
+
+
+ROOT = _repo_root()
+LIVENESS_POLICY = ROOT / "core" / "law" / "liveness-policy.toml"
+
+#: 装载结果记忆化：键＝(件路径, mtime)——册子改了即换血。
+_CACHE: dict[tuple[str, float], dict] = {}
+
+
+def policy_path(path: Path | None = None) -> Path:
+    """册子路径：显式路径 > 环境变量 SIH_LIVENESS_POLICY > 仓内默认件。"""
+    if path is not None:
+        return Path(path)
+    env = str(os.environ.get(LIVENESS_POLICY_ENV, "") or "").strip()
+    return Path(env) if env else LIVENESS_POLICY
+
+
+def _read_toml(path: Path) -> dict:
+    import tomllib
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise LivenessPolicyError(f"探活册读不了（fail-closed）：{path}：{exc}") from exc
+
+
+def load_policy(path: Path | None = None) -> dict:
+    """装载探活册（fail-closed：缺件／坏件＝拒载点名）。"""
+    p = policy_path(path)
+    try:
+        stamp = p.stat().st_mtime
+    except OSError as exc:
+        raise LivenessPolicyError(f"探活册不在场（fail-closed）：{p}：{exc}") from exc
+    key = (str(p), stamp)
+    if key in _CACHE:
+        return _CACHE[key]
+    doc = _read_toml(p)
+    for section in ("liveness", "cancel", "probe", "patch_lock", "nonconvergence"):
+        if section not in doc or not isinstance(doc[section], dict):
+            raise LivenessPolicyError(f"探活册缺段 [{section}]：{p}")
+    for key_name in ("job_stall_s", "seat_stall_s", "batch_stall_s", "round_stall_s",
+                     "round_notice_stall_s"):
+        if key_name not in doc["liveness"]:
+            raise LivenessPolicyError(f"探活册缺键 [liveness].{key_name}：{p}")
+    if not str(doc["cancel"].get("cancel_marker") or ""):
+        raise LivenessPolicyError(f"探活册缺键 [cancel].cancel_marker：{p}")
+    _CACHE[key] = doc
+    return doc
+
+
+def _num(doc: dict, key: str) -> float:
+    value = doc["liveness"].get(key)
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        raise LivenessPolicyError(f"[liveness].{key} 不是数：{value!r}") from None
+    return out if out > 0 else 0.0
+
+
+def stall_threshold(layer: str, path: Path | None = None) -> float:
+    """某层的**连续无进展**阈值（秒）；0＝该层不判停滞（不是「上限为零」）。"""
+    doc = load_policy(path)
+    key = f"{str(layer)}_stall_s"
+    if key not in doc["liveness"]:
+        raise LivenessPolicyError(f"探活册无此层：{key}")
+    return _num(doc, key)
+
+
+def round_notice_threshold(path: Path | None = None) -> float:
+    """轮次层「时间维停滞提醒」阈值（秒）——提醒不是判死。"""
+    doc = load_policy(path)
+    return _num(doc, "round_notice_stall_s")
+
+
+def probe_ttl_s(path: Path | None = None) -> float:
+    """局中端口复检的探针结果缓存 TTL（秒）。"""
+    doc = load_policy(path)
+    try:
+        return max(0.0, float(doc["probe"].get("ttl_s") or 0))
+    except (TypeError, ValueError):
+        raise LivenessPolicyError(f"[probe].ttl_s 不是数：{doc['probe'].get('ttl_s')!r}")
+
+
+def patch_lock_mode(path: Path | None = None) -> str:
+    """R7 锁档位：`block`（缺省，拒用补丁）／`warn`（只落事件，照旧跑）。"""
+    doc = load_policy(path)
+    mode = str(doc["patch_lock"].get("mode") or "block").strip().lower()
+    if mode not in ("block", "warn"):
+        raise LivenessPolicyError(f"[patch_lock].mode 越闭集：{mode!r}")
+    return mode
+
+
+def test_path_patterns(path: Path | None = None) -> tuple[str, ...]:
+    """命中即算「动了测试文件」的路径模式（fnmatch 口径）。"""
+    doc = load_policy(path)
+    patterns = doc["patch_lock"].get("test_path_patterns") or []
+    if not isinstance(patterns, (list, tuple)):
+        raise LivenessPolicyError("[patch_lock].test_path_patterns 不是表")
+    return tuple(str(p) for p in patterns)
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 重复同结果不收敛检测（批㊷ 第⑦件）
+# ══════════════════════════════════════════════════════════════════════
+
+
+def nonconvergence(path: Path | None = None) -> dict:
+    """不收敛检测的判据段（现读探活册 `[nonconvergence]`）。"""
+    return dict(load_policy(path).get("nonconvergence") or {})
+
+
+def _nc_num(doc: dict, key: str) -> int:
+    try:
+        value = int(doc.get(key) or 0)
+    except (TypeError, ValueError):
+        raise LivenessPolicyError(f"[nonconvergence].{key} 不是整数：{doc.get(key)!r}") from None
+    return max(0, value)
+
+
+def nc_nudge_after(path: Path | None = None) -> int:
+    """N：连续多少次同结果 → 投强提醒。"""
+    return _nc_num(nonconvergence(path), "nudge_after")
+
+
+def nc_close_after(path: Path | None = None) -> int:
+    """M：强提醒后再连续多少次仍不变 → 收口。"""
+    return _nc_num(nonconvergence(path), "close_after")
+
+
+def nc_tools(path: Path | None = None) -> tuple[str, ...]:
+    """参与检测的工具名集合（现读；空表＝不检测）。"""
+    raw = nonconvergence(path).get("tools") or []
+    if not isinstance(raw, (list, tuple)):
+        raise LivenessPolicyError("[nonconvergence].tools 不是表")
+    return tuple(str(t).strip() for t in raw if str(t).strip())
+
+
+def nc_count_as_judged(path: Path | None = None) -> bool:
+    """收口后是否**计 judged**（进验收失败分母）——现读，缺省＝计。"""
+    return bool(nonconvergence(path).get("count_as_judged", True))
+
+
+def nc_wrapup_after(path: Path | None = None) -> int:
+    """催交补一条：连续这么多次同结果且仍失败 → 催交提醒**也**要投。"""
+    return _nc_num(nonconvergence(path), "wrapup_after")
+
+
+def repeat_run(history, tools) -> tuple[int, str, str]:
+    """history 尾部「同一工具连续同输出哈希」的次数、那枚哈希与那个工具名。
+
+    口径（批㊷ 第⑦件）：只看**尾部连续段**——中途输出变过一次，计数即归零
+    （「输出一变即重置」）。`history` 是引擎侧的工具调用历史（每条带
+    `tool` 与 `out_hash`）。`tools` ＝参与检测的工具名集合（现读册子）。
+
+    返回 `(次数, 哈希, 工具名)`；一次都没匹配＝`(0, "", "")`。
+    """
+    names = {str(t) for t in (tools or ())}
+    if not names:
+        return 0, "", ""
+    count = 0
+    digest = ""
+    tool_name = ""
+    for item in reversed(list(history or [])):
+        if not isinstance(item, dict):
+            break
+        name = str(item.get("tool") or "")
+        if name not in names:
+            break
+        out_hash = str(item.get("out_hash") or "")
+        if not out_hash:
+            break
+        if not digest:
+            digest = out_hash
+            tool_name = name
+        elif out_hash != digest:
+            break
+        count += 1
+    return count, digest, tool_name
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 进展跟踪器（**新信息**才算进展——同输出重复调用不算）
+# ══════════════════════════════════════════════════════════════════════
+
+
+class ProgressTracker:
+    """「新信息」跟踪器——停滞计时的进展口径（批㊷ 第⑦件第 2 点）。
+
+    口径（**收紧**）：进展＝**新信息**，不是「有新行落账」。新信息三型：
+      ① 一个**新事件型**出现（此前没见过的型）；
+      ② 一个**新输出哈希**出现（工具输出内容变了——**同结果重复不算**）；
+      ③ 一个**新文件路径**出现（碰了新料）。
+
+    因此「反复跑同一个测试、输出一个字都不变」的幻觉死循环**永不重置计时器**
+    ——停滞闸会照实判它卡住（这正是 18:32 SR 二考那个洞）。
+
+    逐条扫（只看上次扫过之后的新事件），账本长了也不重复扫全本。
+    """
+
+    #: 算「新输出哈希」的载荷键。
+    HASH_KEYS = ("out_hash", "sha", "artifact")
+    #: 算「新文件路径」的载荷键。
+    PATH_KEYS = ("path", "file", "source_path")
+
+    def __init__(self):
+        self._types: set[str] = set()
+        self._hashes: set[str] = set()
+        self._paths: set[str] = set()
+        self._seen = 0
+
+    def observe(self, events) -> bool:
+        """看新事件；**有**新信息则返回 True（调用方据此重置停滞计时器）。"""
+        changed = False
+        for ev in list(events or [])[self._seen:]:
+            self._seen += 1
+            if not isinstance(ev, dict):
+                continue
+            kind = str(ev.get("type") or "")
+            if kind and kind not in self._types:
+                self._types.add(kind)
+                changed = True
+            payload = ev.get("payload")
+            payload = payload if isinstance(payload, dict) else {}
+            for key in self.HASH_KEYS:
+                value = payload.get(key)
+                if isinstance(value, str) and value and value not in self._hashes:
+                    self._hashes.add(value)
+                    changed = True
+            for key in self.PATH_KEYS:
+                value = payload.get(key)
+                if isinstance(value, str) and value and value not in self._paths:
+                    self._paths.add(value)
+                    changed = True
+        return changed
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 停滞计时器（连续无进展时长——**不是总时长配额**）
+# ══════════════════════════════════════════════════════════════════════
+
+
+class StallWatch:
+    """某层的「连续无进展」计时器。
+
+    口径（红线）：计时器只数**距上一次可观测进展**过去了多久——进展＝该层完成
+    了一次可观测动作（一轮完成／一个新事件落账／一次工具返回）。因此长程任务
+    （总时长很长、但每轮都有新读数）**永不触发**——本计时器不设、也不含任何
+    「总时长上限」。
+
+    进展的现查口径＝**账本最后一事件的时间**（`Ledger.last_event_at`）：新事件
+    落账即重置；一段「什么事件都没落」的空白超过阈值＝停滞。
+
+    `threshold_s` ＝ 0 → 本层不判停滞（照常跑）。
+    """
+
+    def __init__(self, layer: str, threshold_s: float):
+        self.layer = str(layer)
+        self.threshold_s = float(threshold_s or 0)
+
+    def check(self, idle_s: float) -> dict | None:
+        """超阈则返回停滞事实（供落行用），否则 None。"""
+        if self.threshold_s <= 0:
+            return None
+        idle = max(0.0, float(idle_s))
+        if idle <= self.threshold_s:
+            return None
+        return {"layer": self.layer, "idle_s": round(idle, 3),
+                "threshold_s": self.threshold_s}
+
+
+def idle_since(last_event_at: float | None, now: float | None = None) -> float:
+    """距账上最后一个事件过去了多少秒（无事件＝0——刚开局不算停滞）。"""
+    if last_event_at is None:
+        return 0.0
+    import time as _time
+    return max(0.0, (_time.monotonic() if now is None else now) - float(last_event_at))
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 取消标记（外部打断路径——标记文件 + SIGTERM 同语义）
+# ══════════════════════════════════════════════════════════════════════
+
+
+def cancel_marker_path(path: Path | None = None) -> Path:
+    """取消标记文件路径（相对仓根；本件 `[cancel].marker` 现读）。"""
+    doc = load_policy(path)
+    marker = str(doc["cancel"].get("cancel_marker") or "").strip()
+    if not marker:
+        raise LivenessPolicyError("[cancel].cancel_marker 空")
+    candidate = Path(marker)
+    return candidate if candidate.is_absolute() else (ROOT / candidate)
+
+
+def cancel_requested(path: Path | None = None) -> bool:
+    """取消标记在场？（各层循环头查——在场即优雅中止，不硬杀。）"""
+    try:
+        return cancel_marker_path(path).exists()
+    except LivenessPolicyError:
+        return False
+
+
+def write_cancel_marker(path: Path | None = None) -> Path:
+    """落取消标记（SIGTERM handler 走这条——**同一路径语义**，不是硬杀）。"""
+    marker = cancel_marker_path(path)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("cancel requested\n", encoding="utf-8")
+    return marker
+
+
+def clear_cancel_marker(path: Path | None = None) -> bool:
+    """消费取消标记（**一次性**请求：被某次跑批兑现后就消失）。
+
+    为什么要消费：取消标记是「叫停**这一局**」的请求，不是「以后所有局都不许跑」。
+    不消费的话，一个残留的标记会把**后续**的跑批批次全部叫停（跨局串味）——
+    本单施工中实测到过（SIGTERM 落下的标记毒化了同进程里后面几局）。
+    返回 True＝标记在场且已删除；False＝不在场（或删不掉）。
+    """
+    try:
+        marker = cancel_marker_path(path)
+    except LivenessPolicyError:
+        return False
+    try:
+        if marker.exists():
+            marker.unlink()
+            return True
+    except OSError:
+        return False
+    return False
+
+
+def install_cancel_signal_handler(path: Path | None = None) -> bool:
+    """装 SIGTERM handler：收到即落取消标记（**不是硬杀**——跑批层自己收尾）。
+
+    进程级；只装一次（重复装返回 False）。非主线程装不了（返回 False，不炸）。
+    """
+    if getattr(install_cancel_signal_handler, "_installed", False):
+        return False
+
+    # 标记路径**在装的时候**定死（不在信号到达时现读）——否则册子换了／环境变量
+    # 变了，handler 会写到另一个路径上去（跨会话串味）。装时解析一次，之后
+    # 一直写这一条。
+    try:
+        marker = cancel_marker_path(path)
+    except LivenessPolicyError:
+        marker = None
+
+    def _handler(signum, frame):                      # noqa: ANN001, ARG001
+        try:
+            target = marker
+            if target is None:
+                target = cancel_marker_path(path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("cancel requested\n", encoding="utf-8")
+        except Exception:                             # noqa: BLE001——落不成就让它跑
+            pass
+
+    try:
+        signal.signal(signal.SIGTERM, _handler)
+    except (ValueError, OSError, AttributeError):
+        return False
+    install_cancel_signal_handler._installed = True    # type: ignore[attr-defined]
+    return True
+
+
+# ══════════════════════════════════════════════════════════════════════
+# R7 锁：工人补丁动测试文件＝拦截
+# ══════════════════════════════════════════════════════════════════════
+
+
+def parse_patch_targets(patch_text: str) -> list[str]:
+    """解析补丁的目标路径（应用**前**解析）。
+
+    口径：`diff --git a/X b/Y` 的 `b/Y`（新建文件亦然）与 `+++ b/Z` 行的 `b/Z`；
+    两者都收，去重保序（前者为准——`+++` 行可能被 `/dev/null` 覆盖）。
+    """
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def _add(raw: str) -> None:
+        path = str(raw or "").strip()
+        if path.startswith("a/") or path.startswith("b/"):
+            path = path[2:]
+        if not path or path == "/dev/null":
+            return
+        if path in seen:
+            return
+        seen.add(path)
+        out.append(path)
+
+    for line in str(patch_text or "").splitlines():
+        if line.startswith("diff --git "):
+            rest = line[len("diff --git "):].strip()
+            parts = rest.split(" ")
+            if len(parts) >= 2:
+                _add(parts[-1])
+        elif line.startswith("+++ "):
+            _add(line[4:].split("\t")[0])
+    return out
+
+
+def hits_test_paths(paths, patterns=None) -> list[str]:
+    """命中「动了测试文件」的路径清单（fnmatch 口径；`**` 与 `*` 同义）。"""
+    pats = tuple(patterns) if patterns is not None else test_path_patterns()
+    hits: list[str] = []
+    for path in paths or []:
+        text = str(path or "").replace("\\", "/")
+        for pat in pats:
+            norm = str(pat).replace("\\", "/")
+            if fnmatch.fnmatch(text, norm) or fnmatch.fnmatch("/" + text, norm):
+                hits.append(text)
+                break
+    return hits
