@@ -131,23 +131,42 @@ class TestRunTestsTimeoutPin(unittest.TestCase):
 
 
 class TestProviderGenCap(unittest.TestCase):
-    """工位卡生成顶钉（cageq3 二次实证：思维链跑飞烧到 900s 超时）——
-    max_tokens 住卡、进请求体；不声明的卡请求体不加键（字节不变）。"""
+    """生成顶通道与「席卡不得声明」——两件事分开锁。
 
-    def test_card_max_tokens_reaches_payload(self):
+    2026-11-25 用户裁定：「我们引擎不设关于模型本身输出的 max tokens 的限制，那个是
+    模型提供方的事情……我们只有这么一个 max tokens 的配置选项（指跑批 token 账，
+    默认 0＝不限制），其他所有的 max tokens 不应该有，也不能有。」
+    此前 Qwen 席卡写死 `max_tokens = 16384`（cageq3 一次对照实验的控制手段，被当成
+    常驻配置），本组考题曾把它锁成「必须是 16384」。现把锁反过来：席卡**不得**带此键。
+    """
+
+    def test_generic_channel_still_carries_explicit_value(self):
+        """通用通道照旧：显式声明才进请求体，不声明一个字节不加。
+        （用户若在别的席卡上主动配置，走的就是这条路——通道本身不是越界。）"""
         from sihruntime.providers import render_request
         out = render_request({"task": "t", "history": [], "charter": "c",
                               "tools": [], "agent": "builder", "turn": 0,
-                              "max_tokens": 16384}, model="m")
-        self.assertEqual(out["payload"]["max_tokens"], 16384)
+                              "max_tokens": 4096}, model="m")
+        self.assertEqual(out["payload"]["max_tokens"], 4096)
         plain = render_request({"task": "t", "history": [], "charter": "c",
                                 "tools": [], "agent": "builder", "turn": 0}, model="m")
         self.assertNotIn("max_tokens", plain["payload"])
 
-    def test_qwen_card_declares_cap(self):
+    def test_no_seat_card_declares_gen_cap(self):
+        """**任何席卡都不得声明 max_tokens**——引擎不替模型定输出额度。"""
+        import tomllib
+        doc = tomllib.loads((Path(__file__).resolve().parents[1]
+                             / "agents" / "providers.toml").read_text(encoding="utf-8"))
+        offenders = [name for name, row in doc["provider"].items()
+                     if isinstance(row, dict) and "max_tokens" in row]
+        self.assertEqual(offenders, [],
+                         f"这些席卡声明了 max_tokens（违 2026-11-25 裁定）：{offenders}")
+
+    def test_qwen_card_keeps_timeout_only(self):
+        """Qwen 席卡保留的只是请求时限（过程侧：900s），不是生成顶。"""
         import tomllib
         doc = tomllib.loads((Path(__file__).resolve().parents[1]
                              / "agents" / "providers.toml").read_text(encoding="utf-8"))
         row = doc["provider"]["local-qwen"]
-        self.assertEqual(row["max_tokens"], 16384)
+        self.assertNotIn("max_tokens", row, row)
         self.assertEqual(row["timeout_s"], 900)

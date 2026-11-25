@@ -1,0 +1,332 @@
+# 判卷失败分类册（批㉗）——「判卷没发生」与「题没做对」分开记账
+#
+# 病根（2026-11-25 SWE-rebench 首考实锤）：判卷器把「环境起不来／装包超时／
+# 收集崩」与「测试跑了没过」记成**同一类 not_found**——SR 首考 126 份判卷里
+# 99 份因 `EnvironmentNameNotFound` 测试一条没跑，全被当普通败局记进分母。
+# 首考 0/131 的分数里没有一道是「模型没做对」的读数——那批分数作废。
+#
+# 治法＝**分类**（**不加重试、不换离线写法、不改卷面**——只做如实分类）：
+# 判卷结果带一个分类字段 `failure_class`；分类名闭集与**形制判据**住本件
+# （代码零字面量——改判据＝改本件，不走改码）；成绩行的 `reason` 带分类词，
+# 于是「环境类与收集类**不得计为「验收节点没过」**」——那两类是**判卷没发生**，
+# 不是题没做对。
+#
+# 五类（闭集；`names` 是取值域，`labels` 是人话，`counts_as_failed` 决定
+# 「算不算验收节点没过」，`ran` 是「节点跑到了」那一类，`catch_all` 是残差类）：
+#
+#   env        环境类——环境名不存在／conda 路径不在／装包失败／网络超时
+#   collect    收集类——收集崩（ImportError／conftest 崩）
+#   judged     真判——节点跑到了（判卷发生了；节点没过＝题没做对）
+#   not_found  找不到——以上都不是（输出里没有这个节点的结果行）
+#   machine    机器故障——docker 没执行成／容器死了／节点被杀（**批㉛追加在
+#              末尾**；前四类的名字、顺序、标签一律不动）
+#
+# 判据**按输出形制**（零题目知识、零仓名）：执法面**结构优先**——先看节点跑到了
+# 没有（跑到了＝真判），再看输出里是什么形状（没跑到时才按形制判环境类／
+# 收集类／找不到）。结构优先这条是「不误判」的根：收集崩尾巴里的 ImportError
+# 与「节点真跑了、断言里 import 失败」不混。
+#
+# 授权链：批㉗工单（WORKORDER-b27.md 规格二）→ 本件 → 执法面 runtime/bench/judge.py。
+# 纪律：缺件即红（分类册不在场＝判卷判不了，不默认、不猜）。
+#
+# ──────────────────────────────────────────────────────────────────────────
+# 机器故障类（批㉛）——「docker 没执行成／容器死了／节点被杀」
+# ──────────────────────────────────────────────────────────────────────────
+#
+# **出处（用户 2026-11-25 原话）**：
+#   「这都是机器故障，加一个探针检测就好了啊。」
+# （监工回报批㉗返工时列的两条没覆盖场景：B「docker 执行本身没起来，仍被当成
+# 真判——返工前后都这样」、C「容器中途死、节点被杀，落在「找不到」——机器故障
+# 还算在模型头上」。）
+#
+# **判据来自 docker 的退出码（与超时标志），不来自输出文本**——退出码比输出里
+# 的字样可靠：字样会被测试内容污染（测试输出里出现 "failed" 不等于断言失败），
+# 退出码不会。文本只作**兜底**（守护进程自己的错误形制），且**只在命令没成功
+# 退出时**才看（命令成功退出＝判卷真的发生了，不是机器故障）。
+#
+# **counts_as_failed ＝ 假**：机器故障**不计入「验收节点没过」**——理由同环境类：
+# 「判卷没发生」不是「题没做对」。
+#
+# 纪律：**只做识别与分类**——不加重试、不自动重启容器、不换镜像（处置是另一回事）。
+
+[meta]
+schema = "bench-failure-class@1"
+source = "WORKORDER-b27.md 规格二（判卷「环境类失败」分类）"
+note = "分类名闭集＋形制判据住本件；执法面 runtime/bench/judge.py 只求值。"
+
+[classes]
+# 分类名闭集（判卷结果 failure_class 字段的取值域；越集＝拒载，不猜）。
+# 批㉛：末尾追加 "machine"（机器故障）——**前四类的名字与顺序一律不动**。
+names = ["env", "collect", "judged", "not_found", "machine"]
+
+# 分类名 → 人话标签（成绩行 reason 里带它；标签也要现读，码里零字面量）。
+labels = { env = "环境类", collect = "收集类", judged = "真判", not_found = "找不到", machine = "机器故障" }
+
+# 分类 → **算不算「验收节点没过」**。
+#   false ＝不算（环境类与收集类＝判卷没发生，不是题没做对；
+#           **机器故障（批㉛）同理**——容器死了／docker 没起来＝判卷没发生）；
+#   true   ＝算（真判的失败与「找不到」照旧计入验收节点清单）。
+counts_as_failed = { env = false, collect = false, judged = true, not_found = true, machine = false }
+
+# 「节点跑到了」＝真判：passed／failed／error 三种状态都算跑到了。
+ran = "judged"
+
+# 残差类：以上形制都没命中时的落点（找不到）。
+catch_all = "not_found"
+
+# ══════════════════════════════════════════════════════════════════════
+# 形制判据（**顺序匹配，先命中先算**；环境类在前——环境没起来时不会有收集崩）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 每条 = 分类 + 形制正则（大小写不敏感）+ 人话说明（reason 里带它）。
+# 正则只认**输出的通用形状**：不写任何仓库名、不写任何题目 id。
+
+# —— 环境类：环境名不在／conda 路径不在／装包失败／网络超时 ——
+[[pattern]]
+class = "env"
+match = 'EnvironmentNameNotFound'
+note = "conda 环境名不存在（环境没起来）"
+
+[[pattern]]
+class = "env"
+match = 'Could not find conda environment'
+note = "conda 环境名不存在（环境没起来）"
+
+[[pattern]]
+class = "env"
+match = 'conda: command not found'
+note = "conda 压根不在（环境没起来）"
+
+[[pattern]]
+class = "env"
+match = '/bin/activate: No such file or directory'
+note = "conda 路径不在（激活序里的 activate 文件不在）"
+
+[[pattern]]
+class = "env"
+match = 'error: subprocess-exited-with-error'
+note = "装包步失败（子进程退出码非零）"
+
+[[pattern]]
+class = "env"
+match = 'error: metadata-generation-failed'
+note = "装包步失败（元数据生成失败）"
+
+[[pattern]]
+class = "env"
+match = 'Failed building wheel'
+note = "装包步失败（wheel 构建失败）"
+
+[[pattern]]
+class = "env"
+match = 'could not find a version that satisfies the requirement'
+note = "装包步失败（版本找不到）"
+
+[[pattern]]
+class = "env"
+match = 'No matching distribution found'
+note = "装包步失败（发行版找不到）"
+
+[[pattern]]
+class = "env"
+match = 'Could not install packages due to an OSError'
+note = "装包步失败（安装器报错）"
+
+[[pattern]]
+class = "env"
+match = 'Read timed out'
+note = "网络超时（装包步联网超时）"
+
+[[pattern]]
+class = "env"
+match = 'ReadTimeoutError'
+note = "网络超时（装包步联网超时）"
+
+[[pattern]]
+class = "env"
+match = 'Connection to .* timed out'
+note = "网络超时（连接超时）"
+
+[[pattern]]
+class = "env"
+match = 'Failed to establish a new connection'
+note = "网络超时（连不上）"
+
+[[pattern]]
+class = "env"
+match = 'Connection reset by peer'
+note = "网络超时（连接被重置）"
+
+[[pattern]]
+class = "env"
+match = 'Temporary failure in name resolution'
+note = "网络超时（域名解析失败）"
+
+# —— 收集类：收集崩（ImportError／conftest 崩）——
+[[pattern]]
+class = "collect"
+match = 'No module named'
+note = "模块导不进来（收集崩）"
+
+[[pattern]]
+class = "collect"
+match = 'ModuleNotFoundError'
+note = "模块导不进来（收集崩）"
+
+[[pattern]]
+class = "collect"
+match = 'ImportError'
+note = "导不进来（收集崩）"
+
+[[pattern]]
+class = "collect"
+match = 'ERROR collecting'
+note = "pytest 收集错（收集崩）"
+
+[[pattern]]
+class = "collect"
+match = 'error during collection'
+note = "pytest 收集错（收集崩）"
+
+[[pattern]]
+class = "collect"
+match = 'errors during collection'
+note = "pytest 收集错（收集崩）"
+
+[[pattern]]
+class = "collect"
+match = 'INTERNALERROR>'
+note = "pytest 内部崩（收集崩）"
+
+# —— 逐节点路的**专属**环境形制（批㉗补）——
+#
+# 这两条是**逐节点路**（一个节点一次 exec）才有的形状——官方命令路走的是卷面
+# 的官方命令，压根不产生它们：
+#   * `python` 路径不在、PATH 上也没有 python → 命令名是空串 → pytest 压根没
+#     起来（`bash: : command not found`）＝环境没起来；
+#   * 工作目录不在（镜像里没那个目录）→ `cd` 就死了，pytest 没跑起来。
+#
+# **加在最末**：既有条目一律不动（闭集、标签、counts_as_failed 全不改）。
+# 这两条与上面收集类的形制**不同现**（pytest 没起来就不会有收集崩），所以
+# 排在收集类之后不误判。
+
+[[pattern]]
+class = "env"
+match = ': command not found'
+note = "pytest 压根没起来（解释器不在，命令名是空串）"
+
+[[pattern]]
+class = "env"
+match = 'cd: .*: No such file or directory'
+note = "工作目录不在（镜像里没那个目录，pytest 没跑起来）"
+
+# ══════════════════════════════════════════════════════════════════════
+# 机器故障（批㉛）——**退出码表与守护进程形制**住本节
+# ══════════════════════════════════════════════════════════════════════
+#
+# 本节是**判据**（退出码的取值、守护进程的错误形制、人话说明）——执法面
+# runtime/bench/judge.py 只求值（**码里零字面量**：改判据＝改本件，不走改码）。
+#
+# **判据来源优先级：先看结构（退出码／超时标志），后看总结行，再看文本。**
+#
+#   * `timed_out` 为真（节点被超时杀）→ 机器故障；
+#   * `docker exec` 的退出码属 **容器进程被杀／崩**（137／139）→ 机器故障；
+#   * `docker exec` 的退出码属 **docker 客户端层**（125／126／127）→ 机器故障
+#     （**容器内层**那类命令找不到——`bash: line 1: xxx: command not found`——
+#     分类同归 machine，**理由文案按输出分流**，见 `container_internal_patterns`）；
+#   * 以上结构判据**不在码表里**的退出码（典型是 **1**——pytest「有测试没过」也是
+#     1）→ 走**批㉛返工的三条判据**（总结行 → 半路死 → 文本兜底，见
+#     `[machine.summary]` 与 `daemon_patterns`）；
+#   * 以上都不是 → 照旧走原分类。
+#
+# **不许误伤**：容器里的**测试进程**自己 exit 1（pytest 的「有失败」）＝题没做对，
+# **不是**机器故障——只有 **docker 这一层**的失败码才算。
+
+[machine]
+# 本类的类名（现读；分类名闭集在 [classes].names 里——两处必须对上）。
+class = "machine"
+
+# 成绩行理由的原话前缀（reason 形如 `[machine] 机器故障：<原因>｜<原文摘录>`，
+# 与另四类同形——分类名在前、人话在后）。
+reason_prefix = "机器故障："
+
+# docker 客户端自己失败的退出码（docker 的约定）：
+#   125＝daemon 报错／容器不在；126＝命令不可执行；127＝命令找不到。
+docker_client_codes = [125, 126, 127]
+
+# 容器里的进程被杀／崩的退出码：137＝SIGKILL（OOM 或被 docker kill）；
+# 139＝SIGSEGV（容器进程崩）。
+killed_codes = [137, 139]
+
+# docker 守护进程的错误形制（**文本兜底**——退出码读不出来时用；大小写不敏感）。
+#
+# **批㉛返工收紧**：这些形制必须出现在**行首**（＝docker 客户端自己说的那一行），
+# **不许出现在输出任意位置**——测试内容会引用它们（断言消息里写一句
+# 「Error response from daemon: …」就被旧写法误判成机器故障，把模型的错放过）。
+# 收紧后：行首是 `docker: …`／`Error response from daemon: …`／`Error: No such
+# container: …`／`No such container: …`／`Container … is not running` 才算。
+daemon_patterns = [
+  '^\s*docker:\s+Cannot connect to the Docker daemon',
+  '^\s*Cannot connect to the Docker daemon',
+  '^\s*Error response from daemon\b',
+  '^\s*Error:\s+No such container\b',
+  '^\s*No such container\b',
+  '^\s*(?:Error:\s*)?[Cc]ontainer\s+\S+\s+is not running\b',
+]
+
+# —— 批㉛返工：容器内层的「命令找不到」形制（退出码 127／126 **两层共用**）——
+#
+# `docker exec` 的退出码 127 有**两层**：
+#   * **docker 客户端层**：客户端自己找不到要执行的东西（`OCI runtime exec failed:
+#     …`／`Error response from daemon: …`）→ 机器故障；
+#   * **容器内层**：容器里的 shell 找不到那个命令（`bash: line 1: xxx: command not
+#     found`）——批㉗把这类归**环境类**（「解释器不在」）。
+#
+# 分类**都归 machine**（两层同账：判卷没发生，不计「验收节点没过」），但**理由
+# 文案按输出分流**——容器内层说「解释器不在」，不说「docker 客户端自己失败」。
+# 形制住本件（码里零字面量）。
+container_internal_patterns = [
+  '^\s*bash:\s+line\s+\d+:\s+[^:]*:\s*command not found\s*$',
+]
+
+# —— 批㉛返工：**总结行形制表**（三种形制）——
+#
+# 判据（监工提出、主编排采纳，**三条判据并用**）：
+#   ① **认得出总结行 → 永不 machine**（正常跑完的输出里不管有什么字样，都不是
+#      机器故障）——这一条同时治「文本兜底误伤」；
+#   ② **没有总结行、且已有节点出了结果、且退出码非 0 → 半路死 → machine**
+#      （这是「退出码 1」变体唯一的信号——退出码 1 本身不是机器故障信号）；
+#   ③ **一条结果行都没有时，才用文本兜底**。
+#
+# 总结行＝测试框架**跑完了**才打印的那一行。三种形制：
+#   * pytest：`N passed, M failed in Xs`（含 `=== … ===` 装饰、`no tests ran`）；
+#   * unittest：`Ran N tests in Xs`（跑完的标记）＋ `FAILED (failures=…)`；
+#   * sympy `bin/test`：`===== N tests, M failed, K skipped in Xs =====`。
+#
+# 形制表住本件（码里零字面量——改判据＝改数据件，不走改码）。
+[machine.summary]
+pytest = [
+  '^\s*=*\s*\d+\s+(?:passed|failed|error|errors|skipped|xfailed|xpassed|warnings?|deselected)\b',
+  '^\s*=*\s*no tests ran\b',
+  # pytest 的**短总结段**（`FAILED <nodeid> - <异常>`／`ERROR <nodeid>`）——pytest
+  # 跑完才打印这一段（它就在总结行前面）→ 它的在场＝**这一趟跑完了**，不是半路死。
+  # 注意与**进度行**（`<nodeid> PASSED`，状态词在后）区分：那是**边跑边打**的，
+  # 出现它不代表跑完了（半路死就是这种形状）。
+  '^\s*(?:FAILED|ERROR)\s+\S+::',
+]
+unittest = [
+  '^\s*Ran\s+\d+\s+tests?\s+in\s+[\d.]+s\s*$',
+  '^\s*FAILED\s+\((?:failures|errors|skipped)\s*=\s*\d+[^)]*\)\s*$',
+]
+sympy = [
+  '^\s*[=_]+\s*\d+\s+tests?,\s*\d+\s+failed(?:,\s*\d+\s+skipped)?\s+in\s+[\d.]+s\s*[=_]+',
+]
+
+[machine.notes]
+# 人话说明（reason 里带它；码里零字面量）。
+docker_client = "docker 客户端自己失败（daemon 错误／命令不可执行／容器不在）"
+container_internal = "容器里命令找不到（解释器不在——命令压根没跑起来）"
+killed = "容器里的进程被杀（OOM 或被 docker kill）"
+timeout = "docker exec 被超时杀（节点没跑完）"
+daemon = "docker 守护进程报错"
+halfway = "跑到一半才死（测试没跑完——没有总结行，且此前已有节点出了结果）"

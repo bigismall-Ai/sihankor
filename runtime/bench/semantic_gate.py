@@ -275,8 +275,10 @@ def load_policy(path: Path | None = None) -> dict:
         raise GatePolicyError(
             f"翻旗未接线：{mode} 不消费阈值"
             "（[semantic.thresholds].bench_calibrated=true 而本闸仍只出读数）")
+    # 读数参数：只有截长两项（2026-11-25 裁定撤掉 fill_max_tokens——引擎不替模型
+    # 定输出额度，FT-9A 的天花板在模型资产侧）。
     params = {key: _require_pos_int(semantic, key, "semantic")
-              for key in ("tower_head_chars", "fill_input_chars", "fill_max_tokens")}
+              for key in ("tower_head_chars", "fill_input_chars")}
 
     action = _require_table(doc, "action")
     names = _require_names(action, "names", KNOWN_ACTIONS, "action",
@@ -503,11 +505,14 @@ def _read_tower_link(question, policy: dict, bridges) -> dict:
 
 
 def _read_fill_shape(question, policy: dict, bridges) -> dict:
-    """fill_shape：FT-9A 吃题面（截 fill_input_chars）的拆解形状（子任务数＋τ 分布）。"""
+    """fill_shape：FT-9A 吃题面（截 fill_input_chars）的拆解形状（子任务数＋τ 分布）。
+
+    2026-11-25 裁定：**不向上限参数传值**——引擎不替模型定输出额度（原先传的是
+    法源册的 fill_max_tokens＝320，该键已撤）。填卡器桥按模型资产自带的天花板走。
+    """
     text = str(question.task_text or "")[:policy["semantic"]["fill_input_chars"]]
     try:
-        resp = bridges.fill.generate(fill_prompt(text),
-                                     policy["semantic"]["fill_max_tokens"])
+        resp = bridges.fill.generate(fill_prompt(text))
     except bridges_mod.BridgeAbsent as exc:
         return {"status": "absent", "reason": str(exc)}
     gen = int(resp.get("n_gen_tokens") or 0)

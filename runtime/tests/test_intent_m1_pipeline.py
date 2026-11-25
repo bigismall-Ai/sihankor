@@ -226,8 +226,10 @@ class TruncationRetry(unittest.TestCase):
         self.assertEqual(out["text"], "完整答案")
         self.assertEqual(out["tokens"], 8204)
         self.assertEqual(len(provider.requests), 2)
-        self.assertEqual(provider.requests[0]["max_tokens"],
-                         fill.DEFAULT_MAX_TOKENS)
+        # 2026-11-25 裁定：填卡组件**不带输出上限**——请求体不含 max_tokens
+        # （引擎不替模型定输出额度；全仓唯一的 max tokens 配置项是跑批 token 账）。
+        for request in provider.requests:
+            self.assertNotIn("max_tokens", request)
         self.assertIn("精简", provider.requests[1]["task"])
 
     def test_two_truncations_pipeline_fails(self):

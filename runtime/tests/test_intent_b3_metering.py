@@ -103,7 +103,11 @@ def _types(gw: Gateway) -> list[str]:
 
 
 class ExternalAccounting(unittest.TestCase):
-    """一／二／三／四／五／六：外部调用记账面。"""
+    """一／二／三／四／五／六：外部调用记账面。
+
+    2026-11-25 用户裁定：外部调用两档的**缺省是 0＝不设**（引擎不替用户定钱数）——
+    缺省时没有单次上限、没有会话上限；用户在工牌上显式写正数，执法面才硬拒／标越界。
+    """
 
     def test_external_call_lands_in_spend_total(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,14 +119,32 @@ class ExternalAccounting(unittest.TestCase):
             self.assertEqual(_spend(gw), 118_000)          # 118k → spend_total ＋118k
             self.assertEqual(_types(gw), ["external.requested", "external.called"])
             requested, called = gw.ledger.events
-            self.assertEqual(requested["payload"]["bound_tokens"],
-                             DEFAULT_EXTERNAL_CALL_TOKENS)
+            # 缺省 0＝不设 → 本次没有上界（None＝不限，不是「上限为零」）。
+            self.assertIsNone(requested["payload"]["bound_tokens"])
+            self.assertEqual(requested["payload"]["single_cap"], 0)
+            self.assertEqual(requested["payload"]["session_cap"], 0)
             self.assertEqual(called["payload"]["tokens"], 118_000)
             self.assertEqual(called["payload"]["meta"], {"pipeline": "toy"})
 
-    def test_single_call_cap_rejects_before_booking(self):
+    def test_zero_tier_means_no_cap(self):
+        """缺省（0＝不设）：10 亿 token 的外部调用**不判死**，照常记账。
+
+        工牌 token 档给足（只把**外部两档**留缺省 0）——否则撞的是工牌花费档，
+        不是外部单次／会话档（本考题只考那两档）。
+        """
         with tempfile.TemporaryDirectory() as tmp:
-            gw = _gateway(Path(tmp))
+            gw = _gateway(Path(tmp), tokens=2_000_000_000)
+            out = gw.external_call("writer", "decompose", 1_000_000_000, 0)
+            self.assertEqual(out["tokens"], 1_000_000_000)
+            self.assertFalse(out["over_bound"])
+            self.assertEqual(_spend(gw), 1_000_000_000)
+            self.assertNotIn("intent.budget.exceeded", _types(gw))
+
+    def test_single_call_cap_rejects_before_booking(self):
+        """用户显式设了单次上限 → 硬拒（先拒后账）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            gw = _gateway(Path(tmp), external_call_tokens=150_000,
+                          external_session_tokens=270_000)
             with self.assertRaises(Reject) as ctx:
                 gw.external_call("writer", "decompose", 200_000, 0)
             self.assertEqual(ctx.exception.rule, "AGT-06")
@@ -132,7 +154,7 @@ class ExternalAccounting(unittest.TestCase):
                         if ev["type"] == "intent.budget.exceeded"][-1]
             self.assertEqual(exceeded["kind"], "single_call")
             self.assertTrue(exceeded["fatal"])
-            self.assertEqual(exceeded["cap_tokens"], DEFAULT_EXTERNAL_CALL_TOKENS)
+            self.assertEqual(exceeded["cap_tokens"], 150_000)
 
     def test_workcard_budget_shared_with_model_calls(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -147,8 +169,10 @@ class ExternalAccounting(unittest.TestCase):
             self.assertEqual(exceeded["cap_tokens"], 100_000)
 
     def test_session_bound_is_observation_not_death(self):
+        """用户显式设了会话上限 → 照常记账并标 over_bound（不判死）。"""
         with tempfile.TemporaryDirectory() as tmp:
-            gw = _gateway(Path(tmp))
+            gw = _gateway(Path(tmp), external_call_tokens=150_000,
+                          external_session_tokens=270_000)
             gw.external_call("writer", "decompose", 150_000, 0)
             out = gw.external_call("writer", "refine", 150_000, 0)   # 合计 300k > 270k
             self.assertTrue(out["over_bound"])
@@ -157,7 +181,7 @@ class ExternalAccounting(unittest.TestCase):
             called = [ev["payload"] for ev in gw.ledger.events
                       if ev["type"] == "external.called"][-1]
             self.assertTrue(called["over_bound"])
-            self.assertEqual(called["session_cap"], DEFAULT_EXTERNAL_SESSION_TOKENS)
+            self.assertEqual(called["session_cap"], 270_000)
             exceeded = [ev["payload"] for ev in gw.ledger.events
                         if ev["type"] == "intent.budget.exceeded"][-1]
             self.assertEqual(exceeded["kind"], "session_bound")

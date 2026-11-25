@@ -506,10 +506,10 @@ class RecreateBudgetUpgrade(unittest.TestCase):
         # builder 其它预算键不动。
         self.assertEqual(caps["builder"]["budget"]["calls"], 80)
         self.assertEqual(caps["builder"]["budget"]["context_tokens"], 12_000)
-        self.assertEqual(caps["builder"]["budget"]["external_call_tokens"],
-                         150_000)
-        self.assertEqual(caps["builder"]["budget"]["external_session_tokens"],
-                         270_000)
+        # 2026-11-25 用户裁定：外部调用两档**默认 0＝不设**（引擎不替用户定钱数；
+        # 此前是观测值 150k／270k，撤）。
+        self.assertEqual(caps["builder"]["budget"]["external_call_tokens"], 0)
+        self.assertEqual(caps["builder"]["budget"]["external_session_tokens"], 0)
 
     def test_agents_mirror_same_value(self):
         """agents.toml 兼容别名与 capabilities.toml 同批同值（其件头自述）。"""

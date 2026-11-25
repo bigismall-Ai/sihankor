@@ -172,19 +172,19 @@ def apply_writer_budget_override(engine, override: dict) -> list[str]:
 def run_guards(bank) -> dict:
     """真模型档的硬护栏（现读册子 [run]；缺一即拒——护栏不许猜）。
 
-    轮数护栏（批㉚，2026-11-25 用户裁定）：**0＝该档不设**（不是「上限为零」）——
-    负数／非整数／缺键照旧拒载。token 护栏照旧只收正整数。
+    token 账（`max_tokens`）：**0＝不限制**（2026-11-25 裁定）——引擎不替用户定钱数，
+    用户要设上限自己给正数。轮数护栏（`max_rounds`）：**0＝该档不设**（批㉚，2026-11-25
+    用户裁定原话：「轮数上限也是要取消的，防止无限跑，或者模型内部幻觉死循环，是引擎的
+    防故障机制，而不是你说的设置一个拍脑袋的机制来兜底」）——负数／非整数／缺键照旧拒载。
     """
     run = dict(getattr(bank, "run", None) or {})
     out: dict = {}
-    value = run.get("max_tokens")
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise bankmod.BankError("册子 [run].max_tokens 缺或不是正整数（护栏缺一即拒）")
-    out["max_tokens"] = value
-    value = run.get("max_rounds")
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise bankmod.BankError("册子 [run].max_rounds 缺或不是非负整数（0＝不设；负／非整数＝拒载）")
-    out["max_rounds"] = value
+    for key in GUARD_KEYS:
+        value = run.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise bankmod.BankError(
+                f"册子 [run].{key} 缺或不是非负整数（0＝不设；负／非整数＝拒载）")
+        out[key] = value
     return out
 
 
@@ -963,9 +963,12 @@ SESSION_CONTAINER_PREFIX = "sih-session"
 CONTAINER_TEST_TIMEOUT = 600
 
 #: 官方 sweb.eval 镜像里的 conda python（批⑨口径；路径不在就退回 PATH 上的 python）。
+#: **批㉕**：这是**官方路径**（探测不到时的缺省）；镜像里只有 /opt/conda 时由
+#: `judgemod.probe_container_conda` 探出 `/opt/conda/envs/testbed/bin/python`。
 CONTAINER_PYTHON = "/opt/miniconda3/envs/testbed/bin/python"
 
 #: 官方 eval_script 的环境激活序（批⑰；容器内跑官方命令时的同款激活序）。
+#: **批㉕**：同上——官方路径优先，不在则退 /opt/conda（探测面见 judge.py）。
 CONTAINER_CONDA_ACTIVATE = "source /opt/miniconda3/bin/activate && conda activate testbed"
 
 #: 卷面里「官方环境前置」的键名（批⑲丙；查找顺序同本件的官方命令查找顺序：
@@ -1137,6 +1140,9 @@ def ensure_session_container(question, target: Path, session_id: str = "",
         return {"ok": False, "container": current,
                 "error": f"活容器起不来：{(started['output'] or '').strip()[-300:]}",
                 "steps": steps}
+    # 批㉕：这个容器是**新建／收编**来的（同名容器拆了重起、或工作区容器改名
+    # 收编）——里面没有那条兼容软链，旧探测结果也作废 → 忘掉，下一次现探现铺。
+    judgemod.forget_conda_layout(current)
     # 测试补丁进容器（fail_to_pass 的考题文件不在，工人跑测只会拿到
     # 「file or directory not found」——那还是盲飞）。打不上＝如实记，不糊。
     patched = _apply_test_patch_in_container(question, current)
@@ -1244,7 +1250,8 @@ def teardown_session_container(ref: str) -> dict:
             "error": "" if rm["returncode"] == 0 else (rm["output"] or "").strip()[-300:]}
 
 
-def container_test_command(question, selector: str = "") -> str:
+def container_test_command(question, selector: str = "",
+                           conda: dict | None = None) -> str:
     """容器内跑测命令（**优先卷面给的官方命令**；卷面没给走缺省式）。
 
     缺省式出处（工单批⑮ §二）：`python -m pytest <worker 选择器> -x -q`；
@@ -1276,10 +1283,15 @@ def container_test_command(question, selector: str = "") -> str:
       → `[material].judge_env_prelude`（转换器落卷处）。
     **前置只改前缀，不改命令本身**（`-k` 消毒逻辑照批⑲乙不动）。
     卷面**没带**前置 → 缺省式（**逐字节不变**）。
+
+    **批㉕：conda 路径探测**——`conda` 布局给了就用它（激活序与 python 路径都
+    按探到的根重写）；没给＝官方路径常量（与改前**逐字节相同**）。
     """
     judge = _qfield(question, "judge")
     env = _qfield(question, "env")
     material = _qfield(question, "material")
+    activate = str((conda or {}).get("activate") or CONTAINER_CONDA_ACTIVATE)
+    python = str((conda or {}).get("python") or CONTAINER_PYTHON)
     given = str(judge.get("judge_test_cmd") or env.get("judge_test_cmd")
                 or env.get("test_cmd") or material.get("judge_test_cmd")
                 or "").strip()
@@ -1301,11 +1313,11 @@ def container_test_command(question, selector: str = "") -> str:
         if prelude:
             # 批⑲丙：前置自带激活序与 cd → **不再另拼**激活段。
             return f"{prelude} && {command}"
-        return (f"{CONTAINER_CONDA_ACTIVATE} && cd {DOCKER_REPO_DIR} && {command}")
+        return (f"{activate} && cd {DOCKER_REPO_DIR} && {command}")
     if not nodes:
         nodes = " ".join(str(n) for n in (judge.get("fail_to_pass") or []))
     quoted = " ".join(shlex.quote(part) for part in nodes.split())
-    fallback = (f'P={CONTAINER_PYTHON}; [ -x "$P" ] || P="$(command -v python)"; '
+    fallback = (f'P={python}; [ -x "$P" ] || P="$(command -v python)"; '
                 f'cd {DOCKER_REPO_DIR} && "$P" -m pytest {quoted} -x -q')
     if prelude:
         # 批⑲丙：卷面带前置 → 缺省命令整条＝`<前置> && <命令>`。
@@ -1381,7 +1393,11 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
     name = live_container_name(container)
     wall = int(timeout) if timeout else CONTAINER_TEST_TIMEOUT
     sync = _sync_worker_changes(name, Path(work_root), base_commit)
-    command = container_test_command(question, selector)
+    # 批㉕：容器里 conda 装在哪**现探一次**（官方路径优先，其次 /opt/conda）——
+    # 探不到＝官方路径（命令与改前逐字节相同）。探测缓存在 judge 面
+    # （按容器名），同一容器只探一次。
+    conda = judgemod.probe_container_conda(name)
+    command = container_test_command(question, selector, conda=conda)
     res = _docker_exec(name, command, timeout=wall)
     raw = res.get("stdout") or ""
     err = res.get("stderr") or ""
@@ -2254,9 +2270,13 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     material = engine_material(question)
     task_class = task_class_of(bank, question)
     guards = run_guards(bank)
-    limit_tokens = int(max_tokens) if max_tokens else guards["max_tokens"]
+    # token 账：命令行显式给了就以命令行为准（人是最终那把尺子）——**0 也是显式值**
+    # （0＝不限制，2026-11-25 裁定），所以按「是不是 None」判，不按真假值判。
+    limit_tokens = (int(max_tokens) if max_tokens is not None
+                    else int(guards["max_tokens"]))
     # 轮数上限：显式给 0 ＝该档不设（批㉚）；缺省取册子现值（册子 0 ＝ 不设）。
-    limit_rounds = int(max_rounds) if max_rounds is not None else guards["max_rounds"]
+    limit_rounds = (int(max_rounds) if max_rounds is not None
+                    else int(guards["max_rounds"]))
     # 内层写作预算（法源册现读，册子只留指针）：0＝不设——收口由外层护栏独扛。
     override = writer_budget_override(bank)
     target = range_dir(qid)
@@ -2451,7 +2471,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     aborted = f"护栏越线：模型轮数 {rounds} > {limit_rounds}"
                     abort_kind = "guardrail"
                     break
-                if tokens_in + tokens_out > limit_tokens:
+                # token 账（2026-11-25 裁定）：0＝不限制——这道检查整道跳过
+                # （引擎不替用户定钱数；用户要设上限自己给 --max-tokens N 或改册子）。
+                # 轮数护栏是另一回事（不许无限跑），照旧执法。
+                if limit_tokens and tokens_in + tokens_out > limit_tokens:
                     aborted = (f"护栏越线：token 合计 {tokens_in + tokens_out} "
                                f"> {limit_tokens}")
                     abort_kind = "guardrail"

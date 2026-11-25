@@ -57,9 +57,12 @@ rule = """
 半棵树；只留一条可审的拒绝记录（intent.budget.exceeded，fatal=true）。
 上限是数据，不是注释：签后由运行时从本件读取，不许散落在 if 里。
 """
-single_case_tokens = 120000         # M4 真跑实测 2262～3083 token；上限留 40 倍余量
-monthly_tokens = 3000000            # 按单案上限 120k × 25 案/月
-single_call_tokens = 150000         # 与 gateway.external_bounds 缺省一致（观测值）
+# 2026-11-25 用户裁定：token 三档**默认 0＝不限制**（「必须是默认是 0，就是不限制」）——
+# 引擎不替用户定钱数；此前写 120000／3000000／150000 且无代码读取（死配置），撤。
+# 0＝该档不设（同 core/law/budget-policy.toml「0＝不设该档」）；用户要设上限自己设。
+single_case_tokens = 0            # 单案上限（M4 真跑实测 2262～3083 token）
+monthly_tokens = 0                # 月度累计上限
+single_call_tokens = 0            # 单次调用上限（与 gateway.external_bounds 同口径）
 counting = "上游 readings.tokens（total_tokens 累计，含截断重试）"
 on_exceed = "拒绝并落 intent.budget.exceeded{fatal:true}；不写 external.called；不交树"
 witness = { positive = "W2-pos", negative = "W2-neg" }

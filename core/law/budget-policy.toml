@@ -8,8 +8,13 @@
 # ── 0＝不设该档（用户裁定原话：「预算不可越的数值可以改成 0，就是不设预算。」）
 # 本册任一档数值 **0＝该档不设**（不是「上限为零」）。**执法面 scope 照 074ee0f
 # 既有裁定：只落在 tokens 档（网关 model_call）与 calls 档（网关 invoke）两处短路**；
-# context_tokens（单轮上下文上限）与 external_* 档照旧——它们的 0 语义候裁定另批
-# （本批不扩档）。装载面仍要求 context_tokens 为正（与迁移前逐字节同）。
+# context_tokens（单轮上下文上限）照旧——它的 0 语义候裁定另批（本批不扩档）。
+# 装载面仍要求 context_tokens 为正（与迁移前逐字节同）。
+#
+# ── 2026-11-25 扩档（用户裁定：「必须是默认是 0，就是不限制」）：external_* 两档
+# （external_call_tokens／external_session_tokens）**0＝该档不设**，缺省也是 0
+# （网关 gateway.DEFAULT_EXTERNAL_* 同步为 0）——引擎不替用户定钱数；用户要设上限，
+# 在工牌上显式写正数。沿革：缺省 150k／270k（观测值硬拒）已撤。
 #
 # ── 批㉚（2026-11-25，用户裁定原话三段逐字见各段上方注释）：
 #   「轮数上限也是要取消的，防止无限跑，或者模型内部幻觉死循环，是引擎的防故障
@@ -30,9 +35,10 @@
 #
 # ── 非本册辖域（留置点名，不迁，候用户裁定再动）：
 #    ① eye-policy.toml [llm].budget_calls／budget_tokens（eye 设备本地预算——
-#      形状闸不管钱口径）；
+#      形状闸不管钱口径；token 档已于 2026-11-25 归零，档位本身仍不迁）；
 #    ② context-kinds.toml budget_share／unit_budget_tokens（装配份额——形状面）；
-#    ③ bank.toml [run].max_tokens／max_rounds（外层护栏——收口不是钱闸）；
+#    ③ bank.toml [run].max_tokens／max_rounds（外层护栏——收口不是钱闸；token 账
+#      缺省已于 2026-11-25 归 0＝不限制，轮数护栏照旧）；
 #    ④ SessionBudget.grant 加额增量（退人放行行为机关）。
 #
 # ── 指针形（消费面照此形回读）：`<册名>:<点分路径>`——`budget-policy:agent.<name>`
@@ -48,11 +54,11 @@ ruling_quotes = [
   "所有的跟预算相关的地方的预算需要归一到某一个具体的设置",
 ]
 calibration = "未校准 v1——数值候 20 单真跑读数后重校"
-zero_semantics = "本册任一档数值 0＝该档不设（不执法）；执法面 scope 照 074ee0f 既有裁定：仅 tokens／calls 两档短路，context_tokens／external_* 照旧（本批不扩档）"
+zero_semantics = "本册任一档数值 0＝该档不设（不执法）；执法面 scope 照 074ee0f 既有裁定：tokens／calls 两档短路；context_tokens 照旧（其 0 语义另批）；external_* 两档自 2026-11-25 起 0＝不设（网关缺省同步为 0）"
 out_of_scope = [
-  "eye-policy.toml [llm].budget_calls／budget_tokens（eye 设备本地预算——形状闸不管钱口径）",
+  "eye-policy.toml [llm].budget_calls／budget_tokens（eye 设备本地预算——形状闸不管钱口径；token 档 2026-11-25 已归零，档位本身不迁）",
   "context-kinds.toml budget_share／unit_budget_tokens（装配份额——形状面）",
-  "bank.toml [run].max_tokens／max_rounds（外层护栏——收口不是钱闸）",
+  "bank.toml [run].max_tokens／max_rounds（外层护栏——收口不是钱闸；token 账缺省 2026-11-25 起 0＝不限制，轮数护栏照旧）",
   "SessionBudget.grant 加额增量（退人放行行为机关）",
 ]
 
@@ -93,10 +99,13 @@ budget = { calls = 20, tokens = 0, context_tokens = 8000 }
 # 38 轮里第 24 轮测试即绿、此后打磨不交卷，80 万先耗尽（AGT-06 熄火）；只提
 # builder 这一档，别的类不动。
 # 未校准 v1（单题单模型三次读数，候多题多样本校准——live-runs 三代 2026-11-13）
+# **2026-11-25 用户裁定**：两档外部上限**默认 0＝不设**（「必须是默认是 0，就是不
+# 限制」；引擎不替用户定钱数）——此前写 150k／270k（观测值硬拒）撤。网关侧同步：
+# 0＝该档不设（gateway.DEFAULT_EXTERNAL_* 缺省也是 0），用户要设上限在工牌上写正数。
 [[agent]]
 name = "builder"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 1200000 系引擎拍的未校准值
-budget = { calls = 80, tokens = 0, context_tokens = 12000, external_call_tokens = 150000, external_session_tokens = 270000 }
+budget = { calls = 80, tokens = 0, context_tokens = 12000, external_call_tokens = 0, external_session_tokens = 0 }
 
 # 零模型工具步（capability.preflight）：不调模型、只把设备跑一遍。
 # B6（2026-11-10）：`tokens` 从 100 提到 300000——外部意图拆解的一次真实用量
@@ -113,9 +122,10 @@ budget = { calls = 4, tokens = 0, context_tokens = 2000 }
 # bench 真跑档的内层写作预算（2026-11-14，用户裁定：bench 场景内层不设预算）。
 # 0＝不设：真跑档的写作工牌（持写工具的能力面：writer／writer_self／builder）
 # budget.tokens 与 budget.calls 双双掐成 0——**只此一处、只在本档内**。
-# 批㉚（2026-11-25）后：外层护栏＝max_tokens 150 万字（照旧执法）／max_rounds 0
-# 轮（＝该档不设，轮数上限撤除）；六张工牌的 tokens 档也归零（同一册 [[agent]] 段）。
-# 防故障换人：引擎侧探活（识别侧另单施工）——探活落地前有已知空窗。
+# 批㉚（2026-11-25）后：外层护栏＝max_tokens 0／max_rounds 0（两档缺省皆 0＝不设）；
+# 六张工牌的 tokens 档也归零（同一册 [[agent]] 段）。
+# 钱数由用户主动配，引擎不默认定（token 账缺省 0＝不限制，见 bank.toml [run].max_tokens）。
+# 防故障换人：引擎侧探活（探活／打断／重试，识别侧另单施工）——探活落地前有已知空窗。
 [scene.bench.writer]
 budget = { calls = 0, tokens = 0 }
 

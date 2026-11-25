@@ -29,14 +29,17 @@ from . import guard as guardmod
 from . import workorder as womod
 from .workorder import WorkorderError
 
-#: 意图接入 B3（R3-FINAL 批 4）：外部调用计费的缺省上限（单次／每会话）。
+#: 意图接入 B3（R3-FINAL 批 4）：外部调用计费的**上限档**（单次／每会话）。
 #:
-#: 两个数都是**观测值**（uncalibrated，不是校准过的闸）——按 R3-FINAL 待签 #3，
-#: 每会话 `decompose` 1 次是真闸，270k 只作预登记：打这个数只标 `over_bound`，
-#: 不判死。单次上限是硬拒（单笔超预算不进账，先拒再记拒）。数据件可在工牌的
-#: `budget.external_call_tokens`／`budget.external_session_tokens` 里覆写。
-DEFAULT_EXTERNAL_CALL_TOKENS = 150_000
-DEFAULT_EXTERNAL_SESSION_TOKENS = 270_000
+#: 2026-11-25 用户裁定——**缺省 0＝该档不设**（「我们不能做默认的配置，必须是默认
+#: 是 0，就是不限制」）：引擎不替用户定钱数。用户要设上限，在工牌的
+#: `budget.external_call_tokens`／`budget.external_session_tokens` 上显式写正数
+#: （写 0＝该档不设）。
+#: 沿革：此前缺省 150k／270k（观测值，uncalibrated；单次上限是硬拒——单笔超预算
+#: 不进账，先拒再记拒；每会话上限只标 `over_bound`，不判死）。那正是「引擎替用户
+#: 定钱数」，撤。
+DEFAULT_EXTERNAL_CALL_TOKENS = 0
+DEFAULT_EXTERNAL_SESSION_TOKENS = 0
 
 #: 预算口径批（实付制，2026-11-15）：估算超线的投递标记——照 engine 的
 #: wrapup_nudge／retry_kick 先例挂在既有 `model.requested` 载荷上（「已投」唯一
@@ -101,18 +104,24 @@ def restricted_tools(events, actor: str) -> set:
 
 
 def external_bounds(agent: dict) -> dict:
-    """工牌上的外部调用上限：缺字段／坏值一律回落缺省观测值（不让坏数据卡死）。"""
+    """工牌上的外部调用上限：**0＝该档不设**（2026-11-25 用户裁定）。
+
+    缺字段／坏值（非整数、负数）一律回落缺省（缺省本身也是 0＝不设）——不让坏
+    数据卡死，也不替用户定钱数。用户要设上限：在工牌上显式写正数。
+    """
     budget = (agent or {}).get("budget") or {}
 
-    def _pos(key: str, fallback: int) -> int:
+    def _tier(key: str, fallback: int) -> int:
         try:
             value = int(budget.get(key, fallback))
         except (TypeError, ValueError):
             return fallback
-        return value if value > 0 else fallback
+        if value < 0:
+            return fallback
+        return value
 
-    return {"single_call": _pos("external_call_tokens", DEFAULT_EXTERNAL_CALL_TOKENS),
-            "session": _pos("external_session_tokens", DEFAULT_EXTERNAL_SESSION_TOKENS),
+    return {"single_call": _tier("external_call_tokens", DEFAULT_EXTERNAL_CALL_TOKENS),
+            "session": _tier("external_session_tokens", DEFAULT_EXTERNAL_SESSION_TOKENS),
             "calibration": "observed/uncalibrated"}
 
 
@@ -1158,8 +1167,9 @@ class Gateway:
         预算语义（与 `model_call` 对齐：**先拒后账**——拒的调用不写 `called`、
         一分钱不进 spend）：
           - 工牌 `budget.tokens`：硬拒（与 model_call 同一条口径，外部与模型共用）；
-          - 单次上限 `budget.external_call_tokens`（缺省 150000，观测值）：硬拒；
-          - 每会话上限 `budget.external_session_tokens`（缺省 270000，观测值）：
+          - 单次上限 `budget.external_call_tokens`：**0＝该档不设**（2026-11-25 裁定），
+            设了正数才硬拒；
+          - 每会话上限 `budget.external_session_tokens`：**0＝该档不设**；设了正数则
             **不判死**——照常记账并标 `over_bound: true`，另落一条
             `intent.budget.exceeded{kind:"session_bound", fatal:false}` 供审计。
 
@@ -1178,17 +1188,24 @@ class Gateway:
             raise Reject("AGT-06", "外部调用的 token 记数不能为负")
         meta = dict(meta or {})
         bounds = external_bounds(agent)
-        single = int(bounds["single_call"])
-        session_cap = int(bounds["session"])
+        single = int(bounds["single_call"])       # 0＝该档不设
+        session_cap = int(bounds["session"])      # 0＝该档不设
         spent_before = self._external_spent(actor)
         tokens = tokens_in + tokens_out
+        # 本次允许花多少：逐档取适用的上限；两档都不设＝没有上界（None＝不限）。
+        caps: list[int] = []
+        if single:
+            caps.append(single)
+        if session_cap:
+            caps.append(max(0, session_cap - spent_before))
+        bound_tokens = min(caps) if caps else None
         self.ledger.append("external.requested", {
             "actor": actor,
             "name": name,
             "tokens_in": tokens_in,
             "tokens_out": tokens_out,
             "tokens": tokens,
-            "bound_tokens": min(single, max(0, session_cap - spent_before)),
+            "bound_tokens": bound_tokens,
             "single_cap": single,
             "session_cap": session_cap,
             "session_spent_before": spent_before,
@@ -1207,7 +1224,7 @@ class Gateway:
             })
             raise Reject("AGT-06", detail, reason_code="budget")
 
-        if tokens > single:
+        if single and tokens > single:
             _reject("single_call", single,
                     f"外部调用 {name} 单次 {tokens} token 超单次上限 {single}")
         workcard = int(agent["budget"]["tokens"])
@@ -1228,7 +1245,8 @@ class Gateway:
                 tokens = tokens_in + tokens_out
 
         spent_after = spent_before + tokens
-        over_bound = spent_after > session_cap
+        # 每会话上限＝0 时该档不设（2026-11-25 裁定）：不标 over_bound（没有线可越）。
+        over_bound = bool(session_cap) and spent_after > session_cap
         self.ledger.append("external.called", {
             "actor": actor, "name": name,
             "tokens_in": tokens_in, "tokens_out": tokens_out, "tokens": tokens,

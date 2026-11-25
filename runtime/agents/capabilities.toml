@@ -11,7 +11,9 @@
 # AGT-06 对该档不执法（0 档＝这一档没有上限，不是「上限为零」）；档值为正时判定式
 # 逐字节不变（与本批之前同一条不等式）。
 # 本批执法面只落在 tokens 档（网关 model_call）与 calls 档（网关 invoke）两处；
-# context_tokens（单轮上下文上限）与 external_* 档照旧——它们不是本次裁定对象。
+# context_tokens（单轮上下文上限）照旧——其 0 语义候裁定另批。
+# external_* 两档自 2026-11-25 起 0＝不设（网关 gateway.DEFAULT_EXTERNAL_* 缺省同步
+# 为 0）——引擎不替用户定钱数；用户要设上限在工牌上显式写正数。
 # 标注法照旧：未校准的数照旧标「未校准 v1」＋出处。
 #
 # ── 预算归一（预算册归一批，2026-11-14，用户裁定原话：「所有的跟预算相关的地方的
@@ -21,7 +23,9 @@
 #    未校准 v1 标注全在册头与各段）。装载面现读册（runtime/sihruntime/budget_policy.py，
 #    装载即验 fail-closed：册缺席／段缺席／代理段缺席／缺键／值非法＝拒载点名）。
 #    bench 真跑档的内层写作预算另由册 [scene.bench.writer] 掐掉（0 化），外层护栏
-#    （max_tokens 1.5 百万／max_rounds 60）独扛收口——**chat/live 装配面照旧**。
+#    （max_rounds 60 轮）独扛收口——**chat/live 装配面照旧**。
+#    （2026-11-25：外层 token 账 [run].max_tokens 缺省改为 0＝不限制——钱数由用户
+#    主动配，引擎不默认定；「不许无限跑」的兜底是 max_rounds，轮数不是钱。）
 #
 [capability.writer]
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，

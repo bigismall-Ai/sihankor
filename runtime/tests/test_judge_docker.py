@@ -274,6 +274,9 @@ class LifecycleTest(DockerJudgeBase):
 
         批⑲己：恢复基座态（reset）**恰 1 次**，且**夹在两次 apply 之间**
         （先工人补丁 → 恢复基座态 → 再测试补丁）。
+
+        批㉕：容器起来后**多一次 conda 路径探测**（探测 exec 自带标记词
+        `sih-conda-probe`）——它不是「跑节点」，单列一类。
         """
         stub = self._stub()
         judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
@@ -291,6 +294,8 @@ class LifecycleTest(DockerJudgeBase):
                     kinds.append("apply")
                 elif "checkout --" in joined:
                     kinds.append("reset")
+                elif judgemod.CONDA_PROBE_MARK in joined:
+                    kinds.append("probe")
                 else:
                     kinds.append("node")
             elif verb == "rm":
@@ -299,6 +304,7 @@ class LifecycleTest(DockerJudgeBase):
         self.assertEqual(kinds.count("run"), 1)
         self.assertEqual(kinds.count("cp"), 2)
         self.assertEqual(kinds.count("node"), 3)          # 2 个 F2P ＋ 1 个 P2P
+        self.assertEqual(kinds.count("probe"), 1)         # 批㉕：conda 路径探测
         self.assertIn("apply", kinds)
         self.assertLess(kinds.index("run"), kinds.index("cp"))
         self.assertLess(kinds.index("cp"), kinds.index("node"))

@@ -122,6 +122,10 @@ class SessionBudget:
         用户裁定归零后该档不再触发「到数即停」）——**消耗照记**：spend 逐次入账照旧，
         归零不是「不记了」（用户原话：「我的本意是要知道每次的消耗，而不是每次都
         要给我限制用量」）。正值档判定式逐字节不变。
+
+        批㉖同款口径（引擎不替用户定钱数）：法源册 core/law/budget-policy.toml 的
+        chat 会话档与 core/law/eye-policy.toml 的 [llm].budget_tokens 都可能写 0
+        （不限制）——写 0 的那一档不参与越线判定（不是「上限为零」）。
         """
         if self.budget_calls > 0 and self.calls >= self.budget_calls:
             return True

@@ -167,10 +167,17 @@ def validate_policy(doc: dict, path: Path = POLICY_PATH) -> None:
         raise EyeError(f"[llm] endpoint 非空时须 http(s) 端点，收到 {llm['endpoint']!r}")
     if bool(ep) != bool(str(llm["model"]).strip()):
         raise EyeError("[llm] endpoint 与 model 须同空同填（默认双空＝无兜底端点）")
-    for f in ("timeout_seconds", "budget_calls", "budget_tokens"):
+    for f in ("timeout_seconds", "budget_calls"):
         v = llm[f]
         if not (isinstance(v, int) and not isinstance(v, bool) and v >= 1):
             raise EyeError(f"[llm] {f} 须 ≥1 整数，收到 {v!r}")
+    # token 档（budget_tokens）：**0＝该档不设**（2026-11-25 用户裁定「必须是默认是 0，
+    # 就是不限制」；与 core/law/budget-policy.toml「0＝该档不设」同义）——形状闸只管形状，
+    # 不管钱口径；缺省 0 即不限制，不代用户定钱数。负数／非整数／布尔照旧拒载。
+    # 同段另两档（timeout_seconds 秒数／budget_calls 次数）仍须 ≥1，0 无工程义。
+    v = llm["budget_tokens"]
+    if not (isinstance(v, int) and not isinstance(v, bool) and v >= 0):
+        raise EyeError(f"[llm] budget_tokens 须 ≥0 整数（0＝该档不设），收到 {v!r}")
 
     for i, s in enumerate(doc.get("superseded", []), start=1):
         fp = s.get("fingerprint")

@@ -299,7 +299,10 @@ class LlmProposer:
         self._fetched = True
         if not self.base:
             raise ProposerAbsent("端点未配置")
-        if self.calls >= self.budget_calls or self.tokens >= self.budget_tokens:
+        # **任一档 0＝该档不设**（2026-11-25 裁定：token 档缺省 0＝不限制）——
+        # 写 0 的那一档不参与越线判定（不是「上限为零」）。
+        if ((self.budget_calls and self.calls >= self.budget_calls)
+                or (self.budget_tokens and self.tokens >= self.budget_tokens)):
             raise ProposerAbsent("预算上限")
         face = prompt_face(self._events)     # prompt 面（取件时点冻结，录音与请求同面）
         payload = self._guard_payload(

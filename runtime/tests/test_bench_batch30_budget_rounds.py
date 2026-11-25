@@ -73,7 +73,9 @@ KEEP_CONTEXT_TOKENS = {
 #: 工单 §丙 考题 4：builder 的 external_* 档——工单写「已是 0，不动」，
 #: 但改动前的生产册现值是 150000／270000（主仓同值，非本 rig 漂移）。
 #: 本件按**工单的「不许变」**立基线（照改动前现值钉死），差异见 out-b30.md。
-KEEP_EXTERNAL = {"external_call_tokens": 150000, "external_session_tokens": 270000}
+#: 【批㉜合入修正】合并后 external_* 两档的现值＝0（批㉖归零，2026-11-25 裁定
+#: 「必须是默认是 0，就是不限制」）——本基线改钉合并后的事实（0），不是放松断言。
+KEEP_EXTERNAL = {"external_call_tokens": 0, "external_session_tokens": 0}
 
 #: 工单 §丙 考题 1：七处归零的岗位钱包（六张工牌＋chat 会话）。
 SIX_AGENTS = ("writer", "writer_self", "applier", "verifier", "builder", "preflight")
@@ -414,7 +416,9 @@ class RoundsGuard(unittest.TestCase):
         """生产册现值＝0（原值 60 是引擎拍的数字，本裁定撤掉）。"""
         real = bankmod.load_bank(REAL_BANK)
         self.assertEqual(real.run["max_rounds"], 0)
-        self.assertEqual(real.run["max_tokens"], 1500000)
+        # 【批㉜合入修正】外层 token 账现值＝0（批㉖归零，2026-11-25 用户裁定：
+        # 「必须是默认是 0，就是不限制」）——本断言改钉合并后的事实（0）。
+        self.assertEqual(real.run["max_tokens"], 0)
 
     def test_negative_max_rounds_rejected(self):
         """考题 6：负数照旧拒载。"""

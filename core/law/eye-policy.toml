@@ -26,7 +26,14 @@ endpoint = ""                                       # 兜底端点：默认空�
 model = ""
 timeout_seconds = 90                                   # 推理模型＋全册大 prompt：实测小载荷 6s，10s 必超时（D20 校准）
 budget_calls = 4                                    # 每场会话预算上限：调用次数
-budget_tokens = 8000                                # 每场会话预算上限：tokens（入账面录音 usage_tokens）
+# 2026-11-25 用户裁定：token 档**默认 0＝不限制**（「必须是默认是 0，就是不限制」）——
+# 引擎不替用户定钱数；此前写 8000，撤。
+# 0＝该档不设（与 core/law/budget-policy.toml「0＝该档不设」同义）。
+# 本键**有代码在读**（不是死配置）：py/eyes/llm.py 越线闸（0 档不参与判定）、
+# py/chat_worker.py／py/chat_proposer.py 会话自守、py/chat_entry.py 造席卡——
+# 改它即改眼面预算行为，故此处写实情。
+# 装载面（py/eyes/__init__.py）只对本键放开 0；同段 timeout_seconds／budget_calls 仍须 ≥1。
+budget_tokens = 0
 
 # 判同塔（eye-c7tower 的承重配方；裁定 intent-dock-1 乙项）。模型件路径不入仓：
 # 解析序 env（SIH_EYE_C7_ONNX／SIH_EYE_C7_VOCAB）→ 本机暗格 eye-onnx.local.toml [c7]

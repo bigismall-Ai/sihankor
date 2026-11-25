@@ -154,23 +154,32 @@ def _load_run(raw) -> dict:
 
     护栏（max_tokens／max_rounds）是**越线即中止**的那条线；成绩账字段闭集
     决定一行成绩记哪些键。两者都现读册子，代码零字面量（改判据＝改册子）。
+
+    2026-11-25 用户裁定——`max_tokens` 是**会计账**，是用户的主动配置项，引擎不替
+    用户定：**默认 0＝不限制**。原话：「这个是会计账，不是我们引擎要管的地方，这个
+    是一个用户的主动配置项目，我们不能做默认的配置，必须是默认是 0，就是不限制。
+    而且这个裁定我很早很早已经说了无数遍了，我们只有这么一个 max tokens 的配置
+    选项，其他所有的 max tokens 不应该有，也不能有。」
+    ——同 core/law/budget-policy.toml 的「0＝不设该档」（「预算不可越的数值可以
+    改成 0，就是不设预算」）。此前本装载面要求正整数，写 0 即拒载——等于逼着必须
+    有个默认数字（曾默认 1500000）。现：max_tokens 允许 0（0＝不设，越线检查跳过）；
+    负数／非整数／缺键照旧拒载。max_rounds 同批㉚（2026-11-25 用户裁定）一并归
+    0＝该档不设（轮数上限撤除；负数／非整数／缺键照旧拒载）。
     """
     if not isinstance(raw, dict):
         raise BankError("册子缺 [run] 段（真模型档护栏与成绩账字段闭集须现读；"
                         f"必带键 {list(RUN_FIELDS)}）")
     out: dict = {}
-    # token 护栏：照旧只收正整数（缺／负／非整数＝拒载点名，fail-closed）。
-    value = raw.get("max_tokens")
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise BankError("册子 [run].max_tokens 缺或不是正整数（护栏缺一即拒）")
-    out["max_tokens"] = value
-    # 轮数护栏（批㉚，2026-11-25 用户裁定原话：「轮数上限也是要取消的，防止无限跑，
-    # 或者模型内部幻觉死循环，是引擎的防故障机制，而不是你说的设置一个拍脑袋的机制
-    # 来兜底」）：**0＝该档不设**（不是「上限为零」）——负数／非整数／缺键照旧拒载。
-    value = raw.get("max_rounds")
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise BankError("册子 [run].max_rounds 缺或不是非负整数（0＝不设；负／非整数＝拒载）")
-    out["max_rounds"] = value
+    # token 账（`max_tokens`）：**0＝该档不设**（2026-11-25 用户裁定：引擎不替用户
+    # 定钱数，用户要设上限自己给正数）。轮数护栏（`max_rounds`）：**0＝该档不设**
+    # （批㉚，2026-11-25 用户裁定原话：「轮数上限也是要取消的，防止无限跑，或者模型
+    # 内部幻觉死循环，是引擎的防故障机制，而不是你说的设置一个拍脑袋的机制来兜底」）。
+    # 两档的负数／非整数／布尔／缺键照旧拒载（fail-closed）。
+    for key in ("max_tokens", "max_rounds"):
+        value = raw.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise BankError(f"册子 [run].{key} 缺或不是非负整数（0＝不设；负／非整数＝拒载）")
+        out[key] = value
     # 冻笔自动拆批（exp-freeze-split）判据面三键：缺键给缺省（缺省值如设计），
     # 形坏即拒载（照 max_tokens 的护栏措辞同款——BankError 点名）。
     value = raw.get("freeze_split", False)

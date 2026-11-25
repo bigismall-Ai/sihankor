@@ -146,17 +146,18 @@ def _fake_make(name, **options):
     raise AssertionError(f"夹具不认的端口：{name}")
 
 
-def _write_policy(tmp: Path) -> tuple[Path, Path]:
+def _write_policy(tmp: Path, agents_text: str | None = None) -> tuple[Path, Path]:
     agents = tmp / "agents.toml"
-    agents.write_text(AGENTS, encoding="utf-8")
+    agents.write_text(agents_text if agents_text is not None else AGENTS, encoding="utf-8")
     plan = tmp / "plan.toml"
     plan.write_text(PLAN, encoding="utf-8")
     return agents, plan
 
 
-def _run(tmp: Path, readings: dict, *, exit_code: int = 0) -> tuple[Engine, str]:
+def _run(tmp: Path, readings: dict, *, exit_code: int = 0,
+         agents: str | None = None) -> tuple[Engine, str]:
     repo = _repo(tmp)
-    agents, plan = _write_policy(tmp)
+    agents, plan = _write_policy(tmp, agents)
     cmd = _upstream(tmp, readings, exit_code=exit_code)
     eng = Engine(tmp / "run", agents_path=agents, plans_path=plan, demo_src=repo)
     with mock.patch.dict(os.environ, {"SIH_INTENTPIPE_CMD": cmd}, clear=False), \
@@ -236,13 +237,34 @@ class SuccessBooking(unittest.TestCase):
 
 
 class BudgetReject(unittest.TestCase):
-    """三：超单次上限 → 先拒后账（与 B3 同一条口径）。"""
+    """三：外部调用档的执法面（2026-11-25 裁定：**缺省 0＝不设**）。
 
-    def test_over_single_cap_rejects_before_booking(self):
+    工牌上**写死了正数**上限 → 超单次上限先拒后账（与 B3 同一条口径）；
+    缺省（0）→ 不拒（引擎不替用户定钱数）。
+    """
+
+    def test_zero_external_tier_does_not_reject(self):
+        """缺省 0＝该档不设：20 万 token 的外部调用照常记账，不判死。"""
         readings = {"cloud_calls": 1, "cloud_tokens_in": 200_000,
                     "cloud_tokens_out": 0, "cloud_tokens": 200_000}
         with tempfile.TemporaryDirectory() as td:
             eng, sid = _run(Path(td), readings)
+            sess = eng.session(sid)
+            types = _types(sess)
+            self.assertIn("external.requested", types)
+            self.assertIn("external.called", types)        # 照常记账
+            self.assertNotIn("intent.budget.exceeded", types)
+
+    def test_over_single_cap_rejects_before_booking(self):
+        """用户显式写死单次上限 → 超限先拒后账（拒的调用不落 external.called）。"""
+        readings = {"cloud_calls": 1, "cloud_tokens_in": 200_000,
+                    "cloud_tokens_out": 0, "cloud_tokens": 200_000}
+        with tempfile.TemporaryDirectory() as td:
+            eng, sid = _run(Path(td), readings,
+                            agents=AGENTS.replace(
+                                "budget = { calls = 2, tokens = 1000000, context_tokens = 2000 }",
+                                "budget = { calls = 2, tokens = 1000000, context_tokens = 2000, "
+                                "external_call_tokens = 100000 }"))
             sess = eng.session(sid)
             types = _types(sess)
             self.assertIn("external.requested", types)

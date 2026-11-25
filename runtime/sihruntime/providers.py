@@ -1034,9 +1034,9 @@ def render_request(request: dict, model: str = "") -> dict:
     effort = normalize_reasoning_effort(request.get("reasoning_effort"))
     if effort:
         payload["reasoning_effort"] = effort
-    # 生成顶（盖章批姊妹修 2026-11-15，cageq3 二次实证）：只有请求显式带
-    # `max_tokens`（正值）才进 payload——思维链跑飞的本地工位由工位卡封顶，
-    # 不设＝照旧无此键（远端工位自有限制，行为不变）。
+    # 生成顶（2026-11-25 用户裁定）：**席卡不得声明 max_tokens**——引擎不替模型定
+    # 输出额度（那是模型提供方的事）。本通道**保留**：用户主动配置时，请求里带了正
+    # 值的 `max_tokens` 才进 payload；没这个键＝一个字节也不加。
     max_tokens = request.get("max_tokens")
     if isinstance(max_tokens, int) and max_tokens > 0:
         payload["max_tokens"] = max_tokens
@@ -1358,8 +1358,9 @@ class OpenAICompatible:
         # 超时＝AGT-05 判死（cageq3 实证：第 19 轮 timed out 整局报废）。
         self.timeout = int(timeout) if int(timeout) > 0 else 120
         self.transport = transport or _http_json
-        # 生成顶（cageq3 二次实证）：思维链跑飞（生成不终止）由工位卡 max_tokens
-        # 封顶——None＝不设（旧请求体逐字节不变）。
+        # 生成顶（2026-11-25 用户裁定）：席卡**不得**声明 max_tokens（引擎不替模型
+        # 定输出额度）——None＝不设（请求体逐字节不变）。通道保留：用户主动配置时
+        # 走这里（显式给正数才进请求体）。
         self.max_tokens = int(max_tokens) if max_tokens else None
         # 批 2a 契约面：complete() 每次都会重设这三项（供 engine 落账／复核）。
         self.last_body = ""            # 最后一轮真正发出去的 HTTP body（规范 JSON 字符串）

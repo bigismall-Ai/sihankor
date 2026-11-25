@@ -65,27 +65,31 @@ RULING_QUOTE_UNIFY = "所有的跟预算相关的地方的预算需要归一到�
 RULING_DATE = "2026-11-14"
 
 #: 迁移前的数值（原 capabilities.toml 逐条抄下）——**历史基线，留档不再当判据**：
-#: 批㉚（2026-11-25 用户裁定「撤 token 钱包」）把六张工牌的 tokens 档全归 0，
-#: 现行判据是下表的 B30_BUDGETS；这张表只作沿革留证。
+#: 批㉚（2026-11-25 用户裁定「撤 token 钱包」）把六张工牌的 tokens 档全归 0；
+#: 批㉖（同一裁定「必须是默认是 0，就是不限制」）另把 builder 的 external_call_tokens／
+#: external_session_tokens（150000／270000）归 0——引擎不替用户定钱数（此前为观测值
+#: 硬拒）。现行判据是下表的 B30_BUDGETS；这张表只作沿革留证。
 PRE_MIGRATION_BUDGETS: dict[str, dict[str, int]] = {
     "writer": {"calls": 30, "tokens": 300000, "context_tokens": 12000},
     "writer_self": {"calls": 40, "tokens": 400000, "context_tokens": 12000},
     "applier": {"calls": 8, "tokens": 100, "context_tokens": 2000},
     "verifier": {"calls": 20, "tokens": 200000, "context_tokens": 8000},
     "builder": {"calls": 80, "tokens": 1200000, "context_tokens": 12000,
-                "external_call_tokens": 150000, "external_session_tokens": 270000},
+                "external_call_tokens": 0, "external_session_tokens": 0},
     "preflight": {"calls": 4, "tokens": 300000, "context_tokens": 2000},
 }
 
-#: 批㉚裁定后的现值（六张工牌 tokens 全 0＝不设；**calls／context_tokens／
-#: external_* 三档一律不动**——调用次数是过程面，不是钱）。
+#: 批㉚裁定后的现值（六张工牌 tokens 全 0＝不设；**calls／context_tokens 两档
+#: 一律不动**——调用次数是过程面，不是钱）。**external_* 两档现值＝0**（批㉖归零，
+#: 2026-11-25 裁定「必须是默认是 0，就是不限制」；批㉚rig 里没有批㉖，此处曾按
+#: 「与改动前一致」钉 150000／270000——【批㉜合入修正】改钉合并后的事实 0）。
 B30_BUDGETS: dict[str, dict[str, int]] = {
     "writer": {"calls": 30, "tokens": 0, "context_tokens": 12000},
     "writer_self": {"calls": 40, "tokens": 0, "context_tokens": 12000},
     "applier": {"calls": 8, "tokens": 0, "context_tokens": 2000},
     "verifier": {"calls": 20, "tokens": 0, "context_tokens": 8000},
     "builder": {"calls": 80, "tokens": 0, "context_tokens": 12000,
-                "external_call_tokens": 150000, "external_session_tokens": 270000},
+                "external_call_tokens": 0, "external_session_tokens": 0},
     "preflight": {"calls": 4, "tokens": 0, "context_tokens": 2000},
 }
 

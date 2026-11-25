@@ -53,7 +53,7 @@ def fingerprint() -> dict:
         "attach": list(attach.ATTACH_RULES),
         "fold": {"phases": list(fold_mod.PHASE_RULES),
                  "policy": dict(fold_mod.DEFAULT_POLICY)},
-        "max_tokens": fill_mod.DEFAULT_MAX_TOKENS,
+        "max_tokens": None,               # 2026-11-25 裁定：本组件不带输出上限
         "retry_on_truncation": fill_mod.RETRY_ON_TRUNCATION,
     }
 
@@ -79,7 +79,7 @@ def _new_readings() -> dict:
         "retries": 0,
         "truncated": 0,
         "gates": {gate: 0 for gate in validate.GATES},
-        "max_tokens": fill_mod.DEFAULT_MAX_TOKENS,
+        "max_tokens": None,               # 2026-11-25 裁定：本组件不带输出上限
         "depth": 1,
     }
 

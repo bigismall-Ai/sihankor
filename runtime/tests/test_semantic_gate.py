@@ -151,10 +151,12 @@ class FakeFill:
 
     def __init__(self, content: str | None = None):
         self.content = content if content is not None else self.CONTENT
-        self.prompts: list[tuple[str, int]] = []
+        self.prompts: list[str] = []
 
-    def generate(self, prompt: str, max_tokens: int) -> dict:
-        self.prompts.append((prompt, int(max_tokens)))
+    def generate(self, prompt: str) -> dict:
+        # 2026-11-25 裁定：语义闸**不再向上限参数传值**（引擎不替模型定输出额度）——
+        # 本桥只收一个参数：多传一个上限即 TypeError（闸的负例自带）。
+        self.prompts.append(prompt)
         return {"ok": True, "content": self.content, "n_gen_tokens": 42,
                 "truncated": False, "clamped": False}
 
@@ -499,10 +501,11 @@ class PassThrough(GateBase):
         tower, fill = FakeTower(), FakeFill()
         self.semgate.evaluate(self.bank.question("probe/complete"), policy=self._law(),
                               bridges=FakeBridges(tower, fill))
-        prompt, max_tokens = fill.prompts[0]
+        prompt = fill.prompts[0]
         self.assertTrue(prompt.startswith("[breakdown卡]"), prompt[:60])
         self.assertIn("根容器教学", prompt, "填卡 prompt 须真实流水线形（E2E 事故账 #4）")
-        self.assertEqual(max_tokens, self._law()["semantic"]["fill_max_tokens"])
+        # 2026-11-25 裁定：法源册不再有 fill_max_tokens，闸也不向上限参数传值。
+        self.assertNotIn("fill_max_tokens", self._law()["semantic"])
         head = tower.asked[0][0][0]
         self.assertIn("Fix the add function", head)
         self.assertLessEqual(len(head), self._law()["semantic"]["tower_head_chars"])

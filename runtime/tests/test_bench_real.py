@@ -81,7 +81,9 @@ env_params = { local-venv = ["repo_url", "base_commit", "install_cmd"], remote-d
 category_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gui_web", recreate = "task.recreate" }
 
 [run]
-max_tokens = 1500000
+# token 账缺省 0＝不限制（2026-11-25 裁定）——夹具与生产册同口径；护栏越线考题
+# 显式给正数（见 RealRunNegatives.test_token_guardrail_exceeded_records_aborted_row）。
+max_tokens = 0
 max_rounds = 60
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]
 abort_kinds = ["crash", "guardrail", "copy_pollution", "transport"]
@@ -372,9 +374,36 @@ class BankRunSection(unittest.TestCase):
     def test_real_bank_has_run_section(self):
         bank = bankmod.load_bank(RUNTIME / "bench" / "bank.toml")
         self.assertTrue(getattr(bank, "run", None), "册子缺 [run] 段")
-        self.assertEqual(bank.run["max_tokens"], 1500000)
+        # 2026-11-25 用户裁定：token 账是**会计账**、用户的主动配置项，**默认 0＝不限制**
+        # （引擎不替用户定钱数；此前默认 1500000，撤）。
+        self.assertEqual(bank.run["max_tokens"], 0)
         # 批㉚（2026-11-25 用户裁定）：轮数上限撤除——0＝该档不设。
         self.assertEqual(bank.run["max_rounds"], 0)
+
+    def test_token_ledger_zero_means_unlimited(self):
+        """token 账的三种取值：0＝不限制（装载接受、越线检查跳过）；正数＝越线中止；
+        坏值（负／小数／布尔／缺键）＝拒载；轮数 0＝不设（批㉚裁定，同样接受）。"""
+        import tomllib
+        load = bankmod._load_run
+        # 以真册的 [run] 段为底（其余必带键原样带着），只动 token 账这一个键——
+        # 这样失败只可能来自被测的那段逻辑，不会是别的必带键缺。
+        real = tomllib.loads((RUNTIME / "bench" / "bank.toml").read_text(encoding="utf-8"))["run"]
+        base = dict(real)
+        self.assertEqual(load(dict(base))["max_tokens"], 0, "0 必须被接受＝不限制")
+        self.assertEqual(load({**base, "max_tokens": 500000})["max_tokens"], 500000)
+        for bad in (-1, 1.5, True, "0"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(bankmod.BankError):
+                    load({**base, "max_tokens": bad})
+        no_key = dict(base)
+        del no_key["max_tokens"]
+        with self.assertRaises(bankmod.BankError):
+            load(no_key)                                # 缺键
+        # 【批㉜合入修正】轮数上限已撤（批㉚，2026-11-25 用户裁定）：0＝该档不设，
+        # 装载面接受 0——原断言「0 不接受」锁的是合并前的旧事实。
+        self.assertEqual(load({**base, "max_rounds": 0})["max_rounds"], 0)
+        with self.assertRaises(bankmod.BankError):
+            load({**base, "max_rounds": -1})            # 负数照旧拒载
 
     def test_bank_without_run_section_rejected(self):
         with tempfile.TemporaryDirectory() as td:

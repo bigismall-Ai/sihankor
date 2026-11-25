@@ -4,10 +4,15 @@
 `{"text", "tokens", "truncated", "attempts", "stop_reason"}`。
 
 口径（M0 重编排 §二／本仓纪律）：
-  - `max_tokens` 缺省 **8192**（思考型模型吃输出额度，给足）；
-  - `stop_reason` 为 `max_tokens`（或 OpenAI 惯用的 `length`）＝截断：
+  - **本组件不带输出上限**（2026-11-25 用户裁定）：「我们引擎不设关于模型本身输出
+    的 max tokens 的限制，那个是模型提供方的事情」——请求体**不含** `max_tokens`
+    键（一个字节也不加）。全仓唯一的 max tokens 配置项是跑批 token 账
+    `runtime/bench/bank.toml [run].max_tokens`（默认 0＝不限制）；用户要设上限走
+    通用端口通道（providers.py：请求里显式带了 max_tokens 才进请求体）。
+  - `stop_reason` 为 `max_tokens`（或 OpenAI 惯用的 `length`）＝**端口侧**截断：
     **同一张卡再问一次**（`RETRY_ON_TRUNCATION`＝1），第二次仍截断如实回
-    `truncated=true`，由收表闸判拒（不假装成功）；
+    `truncated=true`，由收表闸判拒（不假装成功）——此逻辑照旧，**不再靠本组件设
+    上限触发**（端口自己截断、或模型提供方的天花板触顶，同样走这条）。
   - 端口可换：`provider` 是任何带 `complete(request) -> response` 的对象
     （`providers.OpenAICompatible` 或测试里的脚本演员）；`transport` 更底层，
     `transport(request) -> response`，测试用它做到**零网络**；
@@ -23,7 +28,6 @@ import os
 
 from . import cards
 
-DEFAULT_MAX_TOKENS = 8192
 RETRY_ON_TRUNCATION = 1
 TRUNCATED_STOPS = ("max_tokens", "length")
 
@@ -42,11 +46,13 @@ class FillError(Exception):
         self.detail = detail
 
 
-def build_request(prompt: str, max_tokens: int = DEFAULT_MAX_TOKENS,
-                  *, session: str = "intent-fill",
+def build_request(prompt: str, *, session: str = "intent-fill",
                   reasoning_effort: str = "") -> dict:
-    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
-        raise FillError("max_tokens 须为正整数", "bad_input")
+    """造填卡请求体——**不含 `max_tokens`**（2026-11-25 裁定：引擎不替模型定输出额度）。
+
+    用户要显式给上限时，走通用端口通道（providers.py 的 payload 只在请求里带了
+    正值 `max_tokens` 时才加键），不走本组件。
+    """
     request = {
         "agent": "intent-fill",
         "charter": FILL_CHARTER,
@@ -54,7 +60,6 @@ def build_request(prompt: str, max_tokens: int = DEFAULT_MAX_TOKENS,
         "turn": 1,
         "history": [],
         "tools": [],
-        "max_tokens": max_tokens,
         "session": session,
     }
     # 批 32 口径：只在显式给出档位时才进请求体（空串＝一个字节也不加）；
@@ -120,11 +125,14 @@ def _call(provider, transport, request: dict) -> dict:
 
 
 def fill_card(card, *, provider=None, transport=None,
-              max_tokens: int = DEFAULT_MAX_TOKENS,
               retries: int = RETRY_ON_TRUNCATION,
               session: str = "intent-fill",
               reasoning_effort: str = "") -> dict:
-    """填一张卡；`card` 可以是 `cards.Card` 或现成题面字符串。"""
+    """填一张卡；`card` 可以是 `cards.Card` 或现成题面字符串。
+
+    请求体不带 `max_tokens`（2026-11-25 裁定）；截断重试仍认端口回报的
+    `finish_reason=length`／`stop_reason=max_tokens`。
+    """
     base_prompt = card.prompt() if isinstance(card, cards.Card) else str(card)
     if not base_prompt.strip():
         raise FillError("题面为空", "bad_input")
@@ -137,7 +145,7 @@ def fill_card(card, *, provider=None, transport=None,
     while True:
         attempts += 1
         response = _call(provider, transport,
-                         build_request(prompt, max_tokens, session=session,
+                         build_request(prompt, session=session,
                                        reasoning_effort=reasoning_effort))
         text = _response_text(response)
         tokens += _response_tokens(response)

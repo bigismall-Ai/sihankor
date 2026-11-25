@@ -13,7 +13,8 @@
 # ── 预算零值语义（2026-11-14，用户裁定原话：「预算不可越的数值可以改成 0，就是不设预算。」）
 # 与 capabilities.toml 同批同记：本件里工牌 budget 任一档数值 **0＝不设该档**
 # （AGT-06 对该档不执法）；档值为正时判定式逐字节不变。
-# 本批执法面只落在 tokens 档与 calls 档两处；context_tokens 与 external_* 档照旧。
+# 本批执法面只落在 tokens 档与 calls 档两处；context_tokens 档照旧（其 0 语义另批）。
+# external_* 两档自 2026-11-25 起 0＝不设（网关缺省同步为 0——引擎不替用户定钱数）。
 #
 # ── 预算归一（预算册归一批，2026-11-14）：与 capabilities.toml 同批同形——**本件
 #    不再写预算数值**，各工牌行只留指针 `budget_pointer = "budget-policy:agent.<name>"`，
