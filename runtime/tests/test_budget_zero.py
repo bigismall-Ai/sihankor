@@ -557,8 +557,8 @@ class BenchInnerBudgetOff(unittest.TestCase):
         eng = _SpyEngine.instances[-1]
         self.assertEqual(eng.agents["writer"]["budget"]["tokens"], 0)
         self.assertEqual(eng.agents["builder"]["budget"]["tokens"], 0)
-        # 非写作工牌的 calls 档不动（验收员照旧有档；tokens 档批㉚后也归 0）。
-        self.assertEqual(eng.agents["verifier"]["budget"]["calls"], 20)
+        # 非写作工牌的 calls 档批㉞后也归 0＝不设（tokens 档批㉚后亦归 0）。
+        self.assertEqual(eng.agents["verifier"]["budget"]["calls"], 0)
         self.assertEqual(eng.agents["verifier"]["budget"]["tokens"], 0)
 
     def test_bench_session_has_no_agt06(self):
@@ -577,20 +577,20 @@ class BenchInnerBudgetOff(unittest.TestCase):
         self.assertIn("token", out["reason"], out)
 
     def test_override_only_touches_bench_scope(self):
-        """⑤ override 只影响 bench 档：全局能力面件的 **calls 档** 照旧。
+        """⑤ override 只影响 bench 档：全局能力面件的 **calls 档** 批㉞后亦归 0。
 
-        批㉚（2026-11-25 用户裁定）后全局六张工牌的 tokens 档也归零（同一册
-        [[agent]] 段），所以「只影响 bench」这一条由 calls 档担着：全局 builder
-        calls 仍 80／writer calls 仍 30。
+        批㉚（2026-11-25 用户裁定）后全局六张工牌的 tokens 档归零；批㉞（同日
+        裁定「内层过程限制全撤」）后 calls 档也归零＝不设——两档皆不设，bench 档
+        的 0 化已与全局同值。
         """
         caps, _notice = load_capability_set(REAL_CAPS.parent)
         self.assertEqual(caps["builder"]["budget"]["tokens"], 0)
-        self.assertEqual(caps["builder"]["budget"]["calls"], 80)
+        self.assertEqual(caps["builder"]["budget"]["calls"], 0)
         engine = Engine(self.tmp / "plain")
         self.assertEqual(engine.agents["builder"]["budget"]["tokens"], 0)
-        self.assertEqual(engine.agents["builder"]["budget"]["calls"], 80)
+        self.assertEqual(engine.agents["builder"]["budget"]["calls"], 0)
         self.assertEqual(engine.agents["writer"]["budget"]["tokens"], 0)
-        self.assertEqual(engine.agents["writer"]["budget"]["calls"], 30)
+        self.assertEqual(engine.agents["writer"]["budget"]["calls"], 0)
 
 
     def test_inner_calls_budget_also_off(self):

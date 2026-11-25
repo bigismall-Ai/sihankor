@@ -29,6 +29,20 @@
 # 要的「知道每次的消耗」）；② [scene.chat.session] 的 tokens 档归 0（同裁定）。
 # **calls／context_tokens／external_* 三档一律不动**（调用次数是过程面，不是钱；
 # 单轮上下文上限与外部调用档不在本裁定范围）。各段原值记在各自上方注释里。
+
+# ── 批㉞（2026-11-25，用户裁定原话同批㉚段；主编排按 2026-11-09「裁定权下放」④
+#    直行——存量适用、不再排队等人）：**内层过程限制全撤**——各工位 calls 与
+#    runtime/agents/ 侧各工位 max_turns 一并归 0（＝不设上限）。理由：用户 11-25
+#    原话的原则是「拍出来的数字不是防故障机制，引擎侧探活／打断／重试才是」——
+#    内层两道数字与外层轮数同性质，同一原则一并撤（批㉚只撤了外层）。
+#    **0＝不设**（不是「上限为零」）：归零不是不记，是不限——消耗／调用照记（账本逐次
+#    入账照旧），只是不再据此掐停。负数／非整数／布尔照旧拒载（fail-closed）。
+#    防故障由引擎侧探活承担——**探活落地前有空窗（如实存在）**：跑飞的任务跑到请求
+#    时限（席卡 timeout_s 现 900 秒）或外部 timeout 才停。
+#    记账：experiments/rigs/PENDING-inner-limits.md（各工位原值留档，可翻案）。
+#    本批只动 calls 档与 max_turns 档：tokens 档（批㉖㉚已定，含席卡与网关）、
+#    context_tokens 档（单轮上下文上限）、external_* 两档、外层 bank.toml [run] 两道
+#    ——一律不动。
 #
 # ── 未校准 v1——数值候 20 单真跑读数后重校（照 capabilities 沿革注释先例；
 #    注释随迁不得丢：各段沿革注释逐条在本件原样随迁，见各段上方）。
@@ -54,11 +68,11 @@ ruling_quotes = [
   "所有的跟预算相关的地方的预算需要归一到某一个具体的设置",
 ]
 calibration = "未校准 v1——数值候 20 单真跑读数后重校"
-zero_semantics = "本册任一档数值 0＝该档不设（不执法）；执法面 scope 照 074ee0f 既有裁定：tokens／calls 两档短路；context_tokens 照旧（其 0 语义另批）；external_* 两档自 2026-11-25 起 0＝不设（网关缺省同步为 0）"
+zero_semantics = "本册任一档数值 0＝该档不设（不执法）；执法面 scope 照 074ee0f 既有裁定：tokens／calls 两档短路；context_tokens 照旧（其 0 语义另批）；external_* 两档自 2026-11-25 起 0＝不设（网关缺省同步为 0）；max_turns 档自 2026-11-25（批㉞）起 0＝不设轮数上限（引擎执法面 runtime/sihruntime/policy.py 装载面＋engine.py 轮循环同步翻转）"
 out_of_scope = [
   "eye-policy.toml [llm].budget_calls／budget_tokens（eye 设备本地预算——形状闸不管钱口径；token 档 2026-11-25 已归零，档位本身不迁）",
   "context-kinds.toml budget_share／unit_budget_tokens（装配份额——形状面）",
-  "bank.toml [run].max_tokens／max_rounds（外层护栏——收口不是钱闸；token 账缺省 2026-11-25 起 0＝不限制，轮数护栏照旧）",
+  "bank.toml [run].max_tokens／max_rounds（外层护栏——收口不是钱闸；token 账缺省 2026-11-25 起 0＝不限制，轮数护栏同批㉚已归 0＝不限制——本册不再管外层）",
   "SessionBudget.grant 加额增量（退人放行行为机关）",
 ]
 
@@ -70,25 +84,33 @@ out_of_scope = [
 [[agent]]
 name = "writer"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 300000 系引擎拍的未校准值
-budget = { calls = 30, tokens = 0, context_tokens = 12000 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 30 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0, context_tokens = 12000 }
 
 # 自验工（capability.writer_self）：B 臂专用——同一个代理既写又验。
 [[agent]]
 name = "writer_self"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 400000 系引擎拍的未校准值
-budget = { calls = 40, tokens = 0, context_tokens = 12000 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 40 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0, context_tokens = 12000 }
 
 # 落盘员（capability.applier）：只做落地与提交。
 [[agent]]
 name = "applier"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 100 系引擎拍的未校准值
-budget = { calls = 8, tokens = 0, context_tokens = 2000 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 8 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0, context_tokens = 2000 }
 
 # 验收员（capability.verifier）：只跑测试，不改文件。
 [[agent]]
 name = "verifier"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 200000 系引擎拍的未校准值
-budget = { calls = 20, tokens = 0, context_tokens = 8000 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 20 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0, context_tokens = 8000 }
 
 # 构建工（capability.builder）：
 # B3（R3-FINAL 批 4）：外部调用（意图拆解设备等）计费上限——单次／每会话。
@@ -105,7 +127,9 @@ budget = { calls = 20, tokens = 0, context_tokens = 8000 }
 [[agent]]
 name = "builder"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 1200000 系引擎拍的未校准值
-budget = { calls = 80, tokens = 0, context_tokens = 12000, external_call_tokens = 0, external_session_tokens = 0 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 80 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0, context_tokens = 12000, external_call_tokens = 0, external_session_tokens = 0 }
 
 # 零模型工具步（capability.preflight）：不调模型、只把设备跑一遍。
 # B6（2026-11-10）：`tokens` 从 100 提到 300000——外部意图拆解的一次真实用量
@@ -115,7 +139,9 @@ budget = { calls = 80, tokens = 0, context_tokens = 12000, external_call_tokens 
 [[agent]]
 name = "preflight"
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 300000 系引擎拍的未校准值
-budget = { calls = 4, tokens = 0, context_tokens = 2000 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 4 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0, context_tokens = 2000 }
 
 # ── 场景矩阵：场景预算（代理矩阵之外的第二维） ────────────────────────────────
 
@@ -133,7 +159,9 @@ budget = { calls = 0, tokens = 0 }
 # 计数——拆解烧钱也吃同一份上限（py/chat_worker.py SessionBudget 缺省构造现读本段）。
 [scene.chat.session]
 # tokens 2026-11-25 用户裁定归零（0＝不设）：消耗照记不设限——原值 8000 系引擎拍的未校准值
-budget = { calls = 4, tokens = 0 }
+# calls 2026-11-25 用户裁定归零（0＝不设）：调用次数不限——归零不是不记，是不限（账照记）；
+# 原值 4 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活）
+budget = { calls = 0, tokens = 0 }
 
 # 施工类场景护栏（换械第一步，law/construction-class 批，2026-11-15）：施工类工单
 # 真跑档（sih run --workorder ＋类别 task.construction）的场景护栏——calls＝模型

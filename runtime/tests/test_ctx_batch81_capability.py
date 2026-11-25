@@ -273,10 +273,13 @@ class RealModelConfigLoading(unittest.TestCase):
         caps = load_capabilities(GO_CAPABILITIES)
         self.assertIn("builder", caps)
         self.assertTrue(BUILDER_TOOLS.issubset(set(caps["builder"]["tools"])))
-        self.assertEqual(caps["builder"]["budget"]["calls"], 80)
+        # 【批㉞（2026-11-25 用户裁定：内层过程限制全撤）】Go 臂工牌（agents.go.toml）
+        # 的 calls／max_turns 两档一并归 0＝不设；tokens／context_tokens 两档本单
+        # 不碰（原值照旧）。本断言改钉裁定后的事实，不是放松断言。
+        self.assertEqual(caps["builder"]["budget"]["calls"], 0)
         self.assertEqual(caps["builder"]["budget"]["tokens"], 800000)
         self.assertEqual(caps["builder"]["budget"]["context_tokens"], 12000)
-        self.assertEqual(caps["builder"]["max_turns"], 30)
+        self.assertEqual(caps["builder"]["max_turns"], 0)
 
 
 if __name__ == "__main__":

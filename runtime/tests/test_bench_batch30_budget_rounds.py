@@ -62,9 +62,11 @@ REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_BANK = RUNTIME / "bench" / "bank.toml"
 
 #: 工单 §丙 考题 2／3／4：不动档的基线值（照改动前逐条抄下）。
+#: 【批㉞修正（2026-11-25 用户裁定「内层过程限制全撤」）】calls 档已一并归 0＝不设
+#: ——本表改钉裁定后的事实（0），不是放松断言（原值留档见 PENDING-inner-limits.md）。
 KEEP_CALLS = {
-    "writer": 30, "writer_self": 40, "applier": 8,
-    "verifier": 20, "builder": 80, "preflight": 4,
+    "writer": 0, "writer_self": 0, "applier": 0,
+    "verifier": 0, "builder": 0, "preflight": 0,
 }
 KEEP_CONTEXT_TOKENS = {
     "writer": 12000, "writer_self": 12000, "applier": 2000,
@@ -222,13 +224,13 @@ class BookZeroed(unittest.TestCase):
         """考题 1（册面）：[scene.chat.session] 的 tokens 归 0（工单甲段）。"""
         scene = chat_session_budget()
         self.assertEqual(scene["tokens"], 0)
-        self.assertEqual(scene["calls"], 4, "calls 档本单不碰")
+        self.assertEqual(scene["calls"], 0, "calls 档批㉞后归 0＝不设")
 
-    def test_calls_unchanged(self):
-        """考题 2：calls 各值不变（调用次数是过程面，不是钱）。"""
+    def test_calls_zeroed(self):
+        """考题 2（批㉞修正）：calls 各值归 0＝不设（内层过程限制全撤）。"""
         for name, want in KEEP_CALLS.items():
             self.assertEqual(agent_budget(name)["calls"], want,
-                             f"{name} 的 calls 档被本单动了")
+                             f"{name} 的 calls 档没归零")
 
     def test_context_tokens_unchanged(self):
         """考题 3：context_tokens 各值不变（单轮上下文上限不在本裁定范围）。"""
@@ -325,7 +327,7 @@ class ZeroWalletEnforcement(unittest.TestCase):
         cw = _load_py_face("chat_worker", "chat_worker.py")
         bud = cw.SessionBudget()
         self.assertEqual(bud.budget_tokens, 0, "chat 会话 tokens 档没归零")
-        self.assertEqual(bud.budget_calls, 4)
+        self.assertEqual(bud.budget_calls, 0, "chat 会话 calls 档批㉞后没归零")
         for _ in range(3):
             bud.spend(1000)
         self.assertFalse(bud.over_line(), "tokens 档归零后仍被「到数即停」掐住")

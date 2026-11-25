@@ -4,7 +4,9 @@
 病根＝live4 白卷验尸：预算给够以后没人收口——调查一路磨到底、零交付收场。
 修法四件（判据住数据件，代码只求值）：
 
-一 冗余：写手调查步的轮数上限 10→30。落点＝能力面工牌
+一 冗余：写手调查步的轮数上限 10→30（**该数字已于 2026-11-25 批㉞撤除**：
+   用户裁定「内层过程限制全撤」——轮数上限归 0＝不设；防故障归引擎侧探活）。
+   落点＝能力面工牌
    `runtime/agents/capabilities.toml` 的 `[capability.writer].max_turns`
    （兼容别名 `agents.toml` 同批同值；Go 臂 agents.go.toml 是另一张牌、另一轮数，
    不在本批改动面）。
@@ -78,10 +80,15 @@ class BudgetPlate(unittest.TestCase):
         import shutil
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def test_turn_cap_is_30(self):
-        """调查步轮数上限 10→30（现值从能力面工牌读，不从别处）。"""
+    def test_turn_cap_is_zero(self):
+        """调查步轮数上限归 0＝不设（现值从能力面工牌读，不从别处）。
+
+        【批㉞（2026-11-25 用户裁定：内层过程限制全撤）】原 30 撤除——本断言改钉
+        裁定后的事实（0＝不设轮数上限），不是放松断言（原值留档见
+        experiments/rigs/PENDING-inner-limits.md）。
+        """
         caps, _notice = load_capability_set(REAL_CAPS.parent)
-        self.assertEqual(caps["writer"]["max_turns"], 30)
+        self.assertEqual(caps["writer"]["max_turns"], 0)
 
     def test_thresholds_live_in_plate(self):
         """收敛比例与停滞轮数也住工牌（代码零私设数字）。"""
@@ -99,7 +106,7 @@ class BudgetPlate(unittest.TestCase):
     def test_alias_plate_same_batch_same_value(self):
         """兼容别名 agents.toml 与权威件同批同值（不漂）。"""
         caps = load_agents(REAL_ALIAS)
-        self.assertEqual(caps["writer"]["max_turns"], 30)
+        self.assertEqual(caps["writer"]["max_turns"], 0)
         self.assertEqual(caps["writer"]["investigation_converge_ratio"], "2/3")
         self.assertEqual(caps["writer"]["investigation_stall_rounds"], 3)
 
@@ -111,10 +118,13 @@ class BudgetPlate(unittest.TestCase):
             self.assertIn("live4", text, f"{path.name} 缺 live4 验尸出处")
             self.assertIn("冗余", text, f"{path.name} 缺用户冗余裁定出处")
 
-    def test_engine_reads_30_from_plate(self):
-        """引擎现读工牌：writer.max_turns 读出来就是 30（不是代码里的默认）。"""
+    def test_engine_reads_zero_from_plate(self):
+        """引擎现读工牌：writer.max_turns 读出来就是 0＝不设（不是代码里的默认）。
+
+        【批㉞】原 30 撤除——改钉裁定后的事实。
+        """
         engine = Engine(Path(self.tmp) / "run")
-        self.assertEqual(engine.agents["writer"]["max_turns"], 30)
+        self.assertEqual(engine.agents["writer"]["max_turns"], 0)
         self.assertEqual(engine.agents["writer"]["investigation_converge_ratio"], "2/3")
         self.assertEqual(engine.agents["writer"]["investigation_stall_rounds"], 3)
 
@@ -676,6 +686,41 @@ class _LoopSearch:
                 "args": {"pattern": "add", "glob": "*.py"}, "unc": 0.0}
 
 
+#: 【批㉞（2026-11-25 用户裁定：内层过程限制全撤）】端到端段改用**正数上限的
+#: 夹具工牌**（max_turns=30）——原用例靠「生产工牌 30 轮上限」收口会话；上限撤除
+#: 后生产工牌＝0＝不限轮，剧本演员永不 final 会真无限跑（裁定明知的空窗）。机制
+#: 本身（用户显式写正数时上限照旧生效＋AGT-07 轮尽收口）由夹具件继续盯着；
+#: 生产工牌 0＝不限轮另有专例（见 `test_production_card_zero_does_not_cap`）。
+LIVE4_CAPS = """\
+[capability.writer]
+charter = "夹具写手。"
+provider = "live4-loop-search"
+model = "demo"
+tools = ["read_file", "search"]
+budget = { calls = 0, tokens = 0, context_tokens = 12000 }
+investigation_converge_ratio = "2/3"
+investigation_stall_rounds = 3
+max_turns = 30
+"""
+
+
+class _LoopSearch40(_LoopSearch):
+    """【批㉞】跑满 40 轮再交卷（远超被撤的 30 轮上限）——用于验「不限轮」。"""
+
+    name = "live4-loop-search-40"
+
+    def complete(self, request: dict) -> dict:
+        turn = int(request.get("turn", -1))
+        type(self).calls.append({
+            "turn": turn,
+            "notices": list(request.get("notices") or []),
+        })
+        if turn >= 40:
+            return {"action": "final", "text": "好", "unc": 0.0}
+        return {"action": "tool", "tool": "search",
+                "args": {"pattern": "add", "glob": "*.py"}, "unc": 0.0}
+
+
 class _ReadThenSearch:
     """第 0 轮读一个文件（造出「读而未写」的建议目标），之后每轮换个搜索模式
     （每轮都有新证据）——调查步冻笔的账本形状（sphinx-8474 会话 sd8139614e4：
@@ -693,6 +738,10 @@ class _ReadThenSearch:
         if turn == 0:
             return {"action": "tool", "tool": "read_file",
                     "args": {"path": "base.txt"}, "unc": 0.0}
+        if turn >= 12:
+            # 【批㉞】生产工牌 max_turns 归 0＝不限轮——演员须自己交卷，
+            # 否则会话真无限跑（提醒投递在第 9 轮，早于交卷，不受影响）。
+            return {"action": "final", "text": "好", "unc": 0.0}
         return {"action": "tool", "tool": "search",
                 "args": {"pattern": f"pat{turn}", "glob": "*.py"}, "unc": 0.0}
 
@@ -725,7 +774,9 @@ class EndToEndBudget(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _run(self):
-        engine = Engine(self.tmp / "run", agents_path=REAL_CAPS,
+        # 【批㉞】用正数上限的夹具工牌（机制面）；生产工牌 0＝不限轮另立专例。
+        (self.tmp / "caps.toml").write_text(LIVE4_CAPS, encoding="utf-8")
+        engine = Engine(self.tmp / "run", agents_path=self.tmp / "caps.toml",
                         plans_path=self.tmp / "plan.toml", demo_src=self.repo,
                         provider_override=_LoopSearch.name)
         _LoopSearch.calls = []
@@ -739,7 +790,11 @@ class EndToEndBudget(unittest.TestCase):
                 if any(needle in n for n in call["notices"])]
 
     def test_turn_cap_30_takes_effect(self):
-        """轮数上限读数 30 生效：写手正好跑 30 轮（10 轮的老账不多不少）。"""
+        """上限机制面：工牌写正数 30 时写手正好跑 30 轮（10 轮的老账不多不少）。
+
+        【批㉞】生产工牌现为 0＝不限轮；本例盯的是「用户显式写正数时上限照旧生效」
+        这条机制面（生产工牌 0 的面另立 `test_production_card_zero_does_not_cap`）。
+        """
         engine, sid = self._run()
         ledger = engine.session(sid).ledger
         requests = [ev for ev in ledger.events
@@ -749,6 +804,28 @@ class EndToEndBudget(unittest.TestCase):
         # 硬底不动：轮数用尽仍按 AGT-07 收口（既有护栏零改动）。
         failed = [ev for ev in ledger.events if ev["type"] == "task.failed"]
         self.assertTrue(any(ev["payload"].get("rule") == "AGT-07" for ev in failed))
+
+    def test_production_card_zero_does_not_cap(self):
+        """【批㉞】生产工牌（max_turns=0＝不设）不再在第 30 轮掐停。
+
+        演员第 40 轮自己交卷 → 模型请求 41 次（原 30 轮上限已撤），**零 AGT-07**
+        （轮尽兜底段在不限轮下不可达）。
+        """
+        PROVIDERS.setdefault(_LoopSearch40.name, _LoopSearch40)
+        engine = Engine(self.tmp / "run-prod", agents_path=REAL_CAPS,
+                        plans_path=self.tmp / "plan.toml", demo_src=self.repo,
+                        provider_override=_LoopSearch40.name)
+        sid = engine.create("调查一下", plan_id="live4", source=self.repo,
+                            ctx=False)
+        ledger = engine.session(sid).ledger
+        requests = [ev for ev in ledger.events
+                    if ev["type"] == "model.requested"
+                    and ev["payload"].get("actor") == "writer"]
+        self.assertEqual(len(requests), 41, "生产工牌不该在第 30 轮掐停")
+        failed = [ev for ev in ledger.events if ev["type"] == "task.failed"]
+        self.assertEqual([ev for ev in failed
+                          if ev["payload"].get("rule") == "AGT-07"], [],
+                         "不限轮下不该有轮尽判死")
 
     def test_converge_notice_delivered_once(self):
         """收敛提醒：随第 20 轮请求投出，恰一次（账上带投递标记）。"""

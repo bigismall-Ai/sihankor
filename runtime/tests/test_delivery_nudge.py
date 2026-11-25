@@ -396,6 +396,11 @@ class _StallProbe:
             "notices": list(request.get("notices") or []),
             "request": {k: v for k, v in request.items() if k != "session"},
         })
+        turn = int(request.get("turn", -1))
+        if turn >= 45:
+            # 【批㉞】生产工牌 max_turns 归 0＝不限轮——演员须自己交卷，
+            # 否则会话真无限跑（交付提醒在第 15 轮投出，早于交卷，不受影响）。
+            return {"action": "final", "text": "好", "unc": 0.0}
         return {"action": "tool", "tool": "write_file",
                 "args": {"path": "out.txt", "content": "progress\n"}, "unc": 0.0}
 
@@ -576,7 +581,15 @@ class EndToEndDelivery(_EndToEnd):
         """生产面接线：用**生产计划件**（默认 runtime/agents/plan.toml）跑交付型
         计划的 build 步（交付型步）→ 第 15 轮照投交付提醒（比例取自
         [plan.recreate_loop] 的 "1/2"，不是代码里的常量）。"""
-        engine = Engine(self.tmp / "run-prod", agents_path=REAL_CAPS,
+        # 【批㉞（2026-11-25 用户裁定：内层过程限制全撤）】生产工牌 max_turns 现
+        # 0＝不限轮——交付提醒按「轮数占比」投，无上限即无占比基准（该道提醒在 0 档
+        # 不投）。本例盯的是**生产计划件**的比率落位，故用正数上限的夹具工牌承载
+        # （生产计划件照用）。
+        capped = self.tmp / "agents-capped-prod.toml"
+        capped.write_text(
+            REAL_CAPS.read_text(encoding="utf-8").replace(
+                "max_turns = 0", "max_turns = 30"), encoding="utf-8")
+        engine = Engine(self.tmp / "run-prod", agents_path=capped,
                         demo_src=self.repo, provider_override=_StallProbe.name)
         self.assertEqual(
             engine.plans["recreate_loop"]["delivery_nudge_ratio"], "1/2",

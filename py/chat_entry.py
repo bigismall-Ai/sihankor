@@ -1468,7 +1468,7 @@ def warm_fill(seat) -> None:
     if bridge is None:
         return
     try:
-        bridge.generate(fill_prompt("预热：给 demo.py 加一个乘法函数并补上测试"), 64)
+        bridge.generate(fill_prompt("预热：给 demo.py 加一个乘法函数并补上测试"))
     except Exception:
         pass
 
@@ -1780,7 +1780,7 @@ def extract_json(text: str):
 class FillBridge:
     """填卡器桥客户端（deep 拆解席）：长活子进程（SIH_CHAT_FILL_PYTHON 指定的带
     onnxruntime-genai 解释器跑 py/chat_fill_runner.py——模型件路径三级解析进桥件），
-    stdin 逐行 JSON 作业（prompt＋max_tokens）→ stdout 逐行回包（content/n_gen_tokens/
+    stdin 逐行 JSON 作业（prompt）→ stdout 逐行回包（content/n_gen_tokens/
     truncated——E2E-V4 FillFace 信封逐字兼容；首行 hello 握手——装载秒数与 face 自报）。
     懒启动＋缺席粘滞＋逐问互斥（塔桥同款纪律）。缺席映射进拆解席缺席闭集：解释器不在/
     模型件不在＝「端点未配置」；桥死＝「端点报错」；读超时＝「端点不可达」——本地件的
@@ -1855,7 +1855,7 @@ class FillBridge:
             raise self._fail("端点未配置")           # error 行＝模型件不在（三级解析皆空）
         self.hello = doc
 
-    def generate(self, prompt: str, max_tokens: int = 320) -> dict:
+    def generate(self, prompt: str) -> dict:
         """一问一答（回包 dict；缺席即抛 DecomposerAbsent——闭集三值映射见类注）。"""
         import select
         with self._lock:
@@ -1863,8 +1863,7 @@ class FillBridge:
                 raise DecomposerAbsent(self._absent_reason or "端点报错")
             self._ensure()
             try:
-                req = json.dumps({"prompt": str(prompt), "max_tokens": int(max_tokens)},
-                                 ensure_ascii=False) + "\n"
+                req = json.dumps({"prompt": str(prompt)}, ensure_ascii=False) + "\n"
                 self.proc.stdin.write(req.encode("utf-8"))
                 self.proc.stdin.flush()
                 ready, _, _ = select.select([self.proc.stdout], [], [], FILL_READ_TIMEOUT)
@@ -1898,14 +1897,12 @@ class DeepDecomposer:
 
     name = "填卡器席（FT-9A 本地）"
 
-    def __init__(self, *, memory=None, bridge: FillBridge | None = None,
-                 max_tokens: int = 320):
+    def __init__(self, *, memory=None, bridge: FillBridge | None = None):
         self.bridge = bridge if bridge is not None else FillBridge()
-        self.max_tokens = int(max_tokens)
         self.memory = memory                          # 签位兼容（deep 面 prompt 不喂清单，见类注）
 
     def decompose(self, intent: str) -> list[dict]:
-        resp = self.bridge.generate(fill_prompt(intent), self.max_tokens)
+        resp = self.bridge.generate(fill_prompt(intent))
         if resp.get("truncated"):
             raise DecomposerAbsent("响应不合形")    # 截断＝JSON 残缺即弃（不猜半截）
         return self._parse(resp.get("content") or "")
@@ -4920,7 +4917,7 @@ note = "夹具模型"
         def __init__(self, replies):
             self.replies = list(replies)
             self.absent = False
-        def generate(self, prompt, max_tokens=320):
+        def generate(self, prompt):
             r = self.replies.pop(0) if self.replies else {"ok": False}
             if r.get("raise"):
                 raise DecomposerAbsent(r["raise"])

@@ -180,11 +180,18 @@ def judge_nodes(work_dir: Path, nodes: list[str], *, python: str | None = None,
         rows.append({"node": node, "returncode": result["returncode"],
                      "status": node_status(result["returncode"], result["output"]),
                      "timed_out": result["timed_out"], "summary": result["summary"]})
-    passed = bool(rows) and all(r["returncode"] == 0 for r in rows)
+    # 批㉝④：**被跳过的节点不得计「过」**——跳过＝这一题那个节点压根没被验，
+    # 不算「过」（原来 rc==0 就计过 → 判定是「过」、理由却写「没过」）。
+    # 整体判定按**剩余节点**如实算：剩下的全过且至少剩一个 → 过；一个都没剩
+    # （全跳过）→ 判不过（fail-closed，不假装验过了）。
+    skipped = [r for r in rows if str(r.get("status")) == "skipped"]
+    ran = [r for r in rows if str(r.get("status")) != "skipped"]
+    passed = bool(ran) and all(r["returncode"] == 0 for r in ran)
     out = {"verdict": "pass" if passed else "fail", "nodes": rows,
-           "passed": sum(1 for r in rows if r["returncode"] == 0),
+           "passed": sum(1 for r in rows if str(r.get("status")) == "passed"),
            "failed": sum(1 for r in rows if r["status"] == "failed"),
            "errored": sum(1 for r in rows if r["status"] == "error"),
+           "skipped": len(skipped),
            "total": len(rows)}
     # 批㉗：失败分类（结构优先——本地路的 error＝模块导不进来那类，不算跑到）。
     spec = load_failure_class_spec()
@@ -196,9 +203,17 @@ def judge_nodes(work_dir: Path, nodes: list[str], *, python: str | None = None,
     out["failure_class"] = classes["class"]
     # 批㉗补：理由带分类标签（本地路原来**没有** reason 字段——跑批面自己拼的
     # 「节点没过：…」不带分类，机器没法分桶；带标签后与另三条路同形）。
-    bad = [r for r in rows if str(r.get("status")) != "passed"]
-    body = ("验收节点没过：" + "；".join(
-        f"{r['node']}={r['status']}" for r in bad)[:500]) if bad else "验收节点全过"
+    # 批㉝④：**判定与理由必须一致**——跳过的节点单列（不计过），不写进「没过」。
+    bad = [r for r in ran if str(r.get("status")) != "passed"]
+    if not ran:
+        body = "验收节点全被跳过（没有节点真正跑起来）"
+    elif bad:
+        body = ("验收节点没过：" + "；".join(
+            f"{r['node']}={r['status']}" for r in bad)[:500])
+    else:
+        body = "验收节点全过"
+    if skipped:
+        body += f"（另 {len(skipped)} 个节点被跳过，不计过）"[:500]
     out["reason"] = _class_reason(spec, classes["class"], classes["detail"], body)
     return out
 
@@ -633,7 +648,14 @@ def _docker_run_node(container: str, node: str, *, timeout: int,
     # ——docker 这一层自己没执行成（daemon 错误／容器不在／被 kill）＝机器故障，
     # 不是「题没做对」。**节点行的 status／returncode 一律不动**（本单只加分类，
     # 不改判定的值）——机器故障由 `machine_fault` 标记单独承载。
-    fault, machine_detail = machine_fault(res, prior_results=prior_results)
+    #
+    # 批㉝⑥：**本次 exec 输出里已识别的节点结果行算数**——单次 exec 无总结行
+    # ＋退出码非 0＋输出内有已识别的节点结果行 → 半路死 → machine（与官方路
+    # 跨 exec 的半路死同一个故障形状，口径一致归并；判据①「认得出总结行→永不
+    # machine」优先级照旧）。
+    in_exec_results = bool(node_result_rows(output))
+    fault, machine_detail = machine_fault(
+        res, prior_results=bool(prior_results) or in_exec_results)
     if res["timed_out"]:
         # 节点超时＝该节点没过（官方口径同款：跑不完＝没跑过）。
         row = {"node": node, "returncode": -1, "status": "failed",
@@ -918,11 +940,115 @@ def _parse_failure_class_spec(doc: dict, target: Path) -> dict:
     # 批㉛：机器故障节（**可选**——册子没带这一节＝这台册子没有机器故障判据；
     # 带了但写坏了＝拒载，不拿兜底闭集冒充）。
     machine = _parse_machine_spec(doc.get("machine"), names, target)
+    # 批㉝：安静模式节（①）／前置步节（②）／收集归因节（③）——同样**可选**：
+    # 册子没带＝这台册子没有这一类判据（照旧走原口径，不猜）。
+    quiet = _parse_quiet_spec(doc.get("quiet"), target)
+    preflight = _parse_preflight_spec(doc.get("preflight"), names, target)
+    collect = _parse_collect_spec(doc.get("collect"), names, target)
     return {"path": str(target), "names": names,
             "labels": {str(k): str(v) for k, v in labels.items()},
             "counts_as_failed": {str(k): bool(v) for k, v in counts.items()},
             "ran": ran, "catch_all": catch_all, "patterns": parsed,
-            "machine": machine}
+            "machine": machine, "quiet": quiet, "preflight": preflight,
+            "collect": collect}
+
+
+def _parse_quiet_spec(quiet, target: Path) -> dict:
+    """验并解析安静模式节（`[quiet]`）——**判据现读，码里零字面量**。
+
+    本节**可选**：册子没带它 → 空表（这台册子没有安静模式判据，官方命令路照旧
+    走「找不到」）。带了但写坏了（形制不是合法正则／缺 summary）→ **拒载**。
+    """
+    if quiet is None:
+        return {}
+    if not isinstance(quiet, dict):
+        raise JudgeError(f"失败分类册 [quiet] 段不是表：{target}")
+    raw_forms = quiet.get("forms")
+    if not isinstance(raw_forms, list) or not raw_forms:
+        raise JudgeError(f"失败分类册 [quiet].forms 缺或空（安静模式形制表须现读）："
+                         f"{target}")
+    forms: list[dict] = []
+    for item in raw_forms:
+        if not isinstance(item, dict):
+            raise JudgeError(f"失败分类册 [quiet].forms 有条目不是表：{target}")
+        name = str(item.get("name") or "")
+        summary = str(item.get("summary") or "")
+        if not summary:
+            raise JudgeError(f"失败分类册 [quiet].forms（{name!r}）缺 summary：{target}")
+        try:
+            summary_re = re.compile(summary, re.IGNORECASE | re.MULTILINE)
+        except re.error as exc:
+            raise JudgeError(f"失败分类册 [quiet].forms（{name!r}）的 summary 不是"
+                             f"合法正则：{exc}") from exc
+        forms.append({
+            "name": name,
+            "summary": summary_re,
+            "failed": _compile_form_list(item.get("failed"),
+                                         f"[quiet].forms.{name}.failed", target),
+            "passed": _compile_form_list(item.get("passed"),
+                                         f"[quiet].forms.{name}.passed", target),
+            "verdict": _compile_form_list(item.get("verdict"),
+                                          f"[quiet].forms.{name}.verdict", target),
+        })
+    return {"forms": forms,
+            "note_all_pass": str(quiet.get("note_all_pass") or ""),
+            "note_failed": str(quiet.get("note_failed") or "")}
+
+
+def _parse_preflight_spec(preflight, names: list[str], target: Path) -> dict:
+    """验并解析前置步节（`[preflight]`）——起容器／打测试补丁失败时的分类标签。
+
+    本节**可选**：册子没带它 → 空表（照旧抛异常，不假装有标签）。
+    带了但写坏了（分类名越闭集）→ **拒载**。
+    """
+    if preflight is None:
+        return {}
+    if not isinstance(preflight, dict):
+        raise JudgeError(f"失败分类册 [preflight] 段不是表：{target}")
+    out: dict[str, dict] = {}
+    for key, value in preflight.items():
+        if not isinstance(value, dict):
+            raise JudgeError(f"失败分类册 [preflight].{key} 不是表：{target}")
+        klass = str(value.get("class") or "")
+        if klass not in names:
+            raise JudgeError(f"失败分类册 [preflight].{key}.class={klass!r} 越闭集 "
+                             f"{names}：{target}")
+        out[str(key)] = {"class": klass, "note": str(value.get("note") or "")}
+    return out
+
+
+def _parse_collect_spec(collect, names: list[str], target: Path) -> dict:
+    """验并解析收集归因节（`[collect]` ＋ `[collect.attribution]`）。
+
+    本节**可选**：册子没带它 → 空表（收集崩照旧归收集类，不改判）。
+    """
+    if collect is None:
+        return {}
+    if not isinstance(collect, dict):
+        raise JudgeError(f"失败分类册 [collect] 段不是表：{target}")
+    base = str(collect.get("class") or "")
+    if base not in names:
+        raise JudgeError(f"失败分类册 [collect].class={base!r} 越闭集 {names}：{target}")
+    attribution = collect.get("attribution")
+    if attribution is None:
+        return {"class": base}
+    if not isinstance(attribution, dict):
+        raise JudgeError(f"失败分类册 [collect.attribution] 不是表：{target}")
+    klass = str(attribution.get("class") or "")
+    if klass not in names:
+        raise JudgeError(f"失败分类册 [collect.attribution].class={klass!r} 越闭集 "
+                         f"{names}：{target}")
+    return {"class": base,
+            "attribution": {
+                "class": klass,
+                "note": str(attribution.get("note") or ""),
+                "missing_forms": _compile_form_list(
+                    attribution.get("missing_forms"),
+                    "[collect.attribution].missing_forms", target),
+                "path_forms": _compile_form_list(
+                    attribution.get("path_forms"),
+                    "[collect.attribution].path_forms", target),
+            }}
 
 
 def _parse_machine_spec(machine, names: list[str], target: Path) -> dict:
@@ -983,6 +1109,11 @@ def _parse_machine_spec(machine, names: list[str], target: Path) -> dict:
     notes = machine.get("notes") or {}
     if not isinstance(notes, dict):
         raise JudgeError(f"失败分类册 [machine].notes 不是表：{target}")
+    # 批㉝⑥：「已识别的**节点**结果行」的判据（pytest 形必须是真 nodeid——
+    # `ERROR collecting <file>` 那类收集错不是节点结果行）。
+    node_result = machine.get("node_result") or {}
+    if not isinstance(node_result, dict):
+        raise JudgeError(f"失败分类册 [machine].node_result 不是表：{target}")
     return {"class": klass,
             "reason_prefix": str(machine.get("reason_prefix") or ""),
             "docker_client_codes": codes["docker_client_codes"],
@@ -990,6 +1121,8 @@ def _parse_machine_spec(machine, names: list[str], target: Path) -> dict:
             "daemon_patterns": patterns,
             "container_internal_patterns": internal,
             "summary": summary,
+            "node_result": {"nodeid_separator": str(
+                node_result.get("nodeid_separator") or "")},
             "notes": {str(k): str(v) for k, v in notes.items()}}
 
 
@@ -1070,6 +1203,161 @@ def classify_failure_output(text: str, spec: dict | None = None) -> tuple[str, s
     return spec["catch_all"], ""
 
 
+def _count_from(line: str, regexes: list) -> int:
+    """一行里按形制抽计数（捕获组 1＝数；多处命中求和）。
+
+    形制表住数据件（`[quiet].forms.*.failed`／`.passed`）——码里零字面量。
+    """
+    total = 0
+    for regex in regexes or []:
+        for hit in regex.finditer(str(line or "")):
+            try:
+                total += int(hit.group(1))
+            except (IndexError, TypeError, ValueError):
+                continue
+    return total
+
+
+def quiet_reading(output: str, spec: dict | None = None) -> dict | None:
+    """安静模式读数：**没有节点行但认得出总结行** → 这一趟跑完了、只是没报节点。
+
+    返回 `{"family", "failed", "passed", "line"}`；不是安静模式 → None。
+
+    口径（判据住数据件 `[quiet]`）：
+      * 逐族找「总结行」（`summary` 形制）——认不出就换下一族；
+      * 该族若另需「判定行」（`verdict` 形制），没有 → 这一趟被截断，**不算安静
+        模式**（照旧走原分类，不假装知道失败数）；
+      * 失败数＝总结行里抽到的失败计数之和（`failed` 形制）。
+
+    **只在「输出里没有节点行」时用**（调用方判）——有节点行的一律走逐节点解析。
+    """
+    spec = spec if spec is not None else load_failure_class_spec()
+    quiet = spec.get("quiet") or {}
+    forms = quiet.get("forms") or []
+    text = str(output or "")
+    if not forms or not text:
+        return None
+    lines = text.splitlines()
+    for fam in forms:
+        summary = fam.get("summary")
+        if summary is None:
+            continue
+        line = ""
+        for candidate in lines:
+            if summary.search(candidate):
+                line = candidate
+                break
+        if not line:
+            continue
+        verdicts = fam.get("verdict") or []
+        if verdicts and not any(regex.search(text) for regex in verdicts):
+            continue                      # 这一趟被截断——不知道失败数，不猜
+        return {"family": str(fam.get("name") or ""),
+                "failed": _count_from(line, fam.get("failed") or []),
+                "passed": _count_from(line, fam.get("passed") or []),
+                "line": line.strip()}
+    return None
+
+
+def patch_attribution(patch_text: str) -> dict:
+    """工人补丁 → 归因素材：动过的文件、文件词干、**删掉的符号**。
+
+    **机械、零 LLM**：只认统一 diff 的形状——
+      * `diff --git a/X b/Y` 头 → 动过的文件（b 侧路径）；
+      * `-` 行里的 `def`／`class` 定义 → 删掉的符号。
+
+    判据住数据件的是「拿这些素材怎么比」（`[collect.attribution]`）；本函数只
+    如实抽素材。
+    """
+    files: list[str] = []
+    symbols: list[str] = []
+    for line in str(patch_text or "").splitlines():
+        if line.startswith("diff --git "):
+            parts = line.split()
+            if len(parts) >= 4:
+                rel = parts[3][2:] if parts[3].startswith("b/") else parts[3]
+                if rel and rel not in files:
+                    files.append(rel)
+            continue
+        if line.startswith("-") and not line.startswith("---"):
+            hit = re.match(r"^-\s*(?:async\s+)?(?:def|class)\s+"
+                           r"([A-Za-z_][A-Za-z0-9_]*)", line)
+            if hit and hit.group(1) not in symbols:
+                symbols.append(hit.group(1))
+    stems: list[str] = []
+    for rel in files:
+        stem = rel.rsplit("/", 1)[-1]
+        if stem.endswith(".py"):
+            stem = stem[:-3]
+        if stem and stem not in stems:
+            stems.append(stem)
+    return {"files": files, "stems": stems, "symbols": symbols}
+
+
+def collect_patch_attribution(output: str, attrib: dict | None,
+                               spec: dict | None = None) -> tuple[bool, str]:
+    """收集崩**是不是工人补丁造成的** → (是?, 人话理由)。
+
+    机械判据（形制住数据件 `[collect.attribution]`，码里零字面量）：
+      * 崩溃现场的文件路径（`File "…"`）落在**补丁动过的文件**上；
+      * 缺模块的末段（`No module named 'a.b'` → `b`）落在**补丁动过的文件词干**上；
+      * 缺符号（`cannot import name 'X'`）在**补丁删掉的符号表**里。
+
+    三条都不命中 → 不是补丁造成的（环境真缺包／卷面坏了）→ 照旧原分类。
+    """
+    spec = spec if spec is not None else load_failure_class_spec()
+    collect = spec.get("collect") or {}
+    rule = collect.get("attribution") or {}
+    if not rule or not attrib:
+        return False, ""
+    files = [str(f) for f in (attrib.get("files") or [])]
+    stems = [str(s) for s in (attrib.get("stems") or [])]
+    symbols = [str(s) for s in (attrib.get("symbols") or [])]
+    if not (files or stems or symbols):
+        return False, ""
+    body = str(output or "")
+    note = str(rule.get("note") or "")
+    for regex in rule.get("path_forms") or []:
+        for hit in regex.finditer(body):
+            path = str(hit.group(1) or "")
+            for rel in files:
+                if path.endswith(rel) or path.endswith("/" + rel):
+                    return True, note
+    for regex in rule.get("missing_forms") or []:
+        for hit in regex.finditer(body):
+            groups = hit.groupdict()
+            module = str(groups.get("module") or "")
+            symbol = str(groups.get("symbol") or "")
+            tail = module.rsplit(".", 1)[-1] if module else ""
+            if tail and tail in stems:
+                return True, note
+            if symbol and symbol in symbols:
+                return True, note
+    return False, ""
+
+
+def node_result_rows(output: str, spec: dict | None = None) -> list[dict]:
+    """输出里**已识别的节点结果行**（判据②「已有节点出了结果」的信号；批㉝⑥）。
+
+    「节点结果行」＝**指到具体用例**的结果行：pytest 形必须是真 nodeid（含
+    `::`）——`ERROR collecting <file>`／`ERROR <file>` 那类**收集错**不算（收集崩
+    归收集类，**不许**被当「半路死」抢成机器故障）；unittest／sympy 形自带用例名，
+    算。
+
+    判据住数据件（`[machine].node_result.nodeid_separator`）——码里零字面量。
+    """
+    spec = spec if spec is not None else load_failure_class_spec()
+    machine = spec.get("machine") or {}
+    separator = str((machine.get("node_result") or {}).get("nodeid_separator") or "")
+    out: list[dict] = []
+    for row in parse_test_results(output):
+        if str(row.get("kind")) == "pytest" and separator \
+                and separator not in str(row.get("nodeid") or ""):
+            continue                       # 收集错（ERROR collecting <file>）——不是节点结果行
+        out.append(row)
+    return out
+
+
 def _machine_detail_with_shape(detail: str, output: str, spec: dict,
                                 machine_class: str) -> str:
     """机器故障的理由：**两件事都提**（批㉛返工·监工那两条里的第一条）。
@@ -1091,7 +1379,8 @@ def _machine_detail_with_shape(detail: str, output: str, spec: dict,
 
 def classify_judge_failure(rows: list[dict], output: str,
                            spec: dict | None = None,
-                           ran_statuses: tuple[str, ...] = ("passed", "failed", "error")
+                           ran_statuses: tuple[str, ...] = ("passed", "failed", "error"),
+                           patch_attrib: dict | None = None,
                            ) -> dict:
     """整局判卷结果的失败分类 → {"class":…, "detail":…, "nodes": {节点: 分类}}。
 
@@ -1144,6 +1433,21 @@ def classify_judge_failure(rows: list[dict], output: str,
     if any(value == ran_class for value in nodes.values()):
         return {"class": ran_class, "detail": machine_detail, "nodes": nodes}
     klass, detail = classify_failure_output(output, spec)
+    # 批㉝③：收集崩**若归因于工人补丁** → 改判**真判**（计失败：模型的错不许被
+    # 「收集类」放过——收集类的 counts_as_failed＝假，出分剔分母时会把模型的错
+    # 当环境问题放过）。环境真缺包／卷面坏了 → 三条机械判据都不命中 → 照旧原
+    # 分类（**不动全局语义**：环境类／收集类／机器故障照样不计失败）。
+    collect = spec.get("collect") or {}
+    base_class = str(collect.get("class") or "")
+    rule = collect.get("attribution") or {}
+    if base_class and klass == base_class and rule:
+        attributed, why = collect_patch_attribution(output, patch_attrib, spec)
+        if attributed:
+            target_class = str(rule.get("class") or klass)
+            for name in nodes:
+                nodes[name] = target_class
+            return {"class": target_class,
+                    "detail": why or detail, "nodes": nodes}
     for name in nodes:
         nodes[name] = klass
     return {"class": klass, "detail": detail, "nodes": nodes}
@@ -1872,7 +2176,8 @@ def _official_node_row(node: str, results: list[dict], output: str = "") -> dict
 def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
                                   p2p_nodes: list[str], *, timeout: int,
                                   prelude: str = "",
-                                  conda: dict | None = None) -> dict:
+                                  conda: dict | None = None,
+                                  patch_attrib: dict | None = None) -> dict:
     """按**卷面官方命令**判卷（整模块跑一次 → 逐节点判）。
 
     返回的形状与逐节点路径**同款**（nodes／pass_to_pass／p2p_failed／passed／
@@ -1901,8 +2206,34 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     output = res["output"] or ""
     results = parse_test_results(output)
 
-    rows = [_official_node_row(node, results, output) for node in nodes]
-    p2p_rows = [_official_node_row(node, results, output) for node in p2p_nodes]
+    # 批㉝①：**安静模式**（`pytest -q` 这类不报逐节点结果行的形制）——认得出总结
+    # 行且**没有节点行**＝这一趟跑完了、只是没报节点。
+    #   * 总结失败数＝0 → 正在判的节点（卷面登记集合内）按**全过**判；
+    #   * 总结失败数＞0 → **fail-closed 判失败**，理由写明「安静模式无法归节点」
+    #     ——不许凭空挑一个节点背锅。
+    # 有节点行的现行 `-rA` 路**逐字节不变**（安静模式只在没有节点行时生效）。
+    spec = load_failure_class_spec()
+    quiet = quiet_reading(output, spec) if not results else None
+    rows: list[dict] = []
+    p2p_rows: list[dict] = []
+    if quiet is not None:
+        all_pass = int(quiet.get("failed") or 0) <= 0
+        note = str((spec.get("quiet") or {}).get(
+            "note_all_pass" if all_pass else "note_failed") or "")
+        for node in nodes:
+            rows.append({"node": node,
+                         "returncode": 0 if all_pass else 1,
+                         "status": "passed" if all_pass else "failed",
+                         "timed_out": False, "summary": [note],
+                         "output": quiet.get("line") or "",
+                         "failure_excerpt": "" if all_pass else _output_tail(output)})
+        # 回归节点：官方命令通常只覆盖 F2P 那个模块——安静模式**归不到节点**
+        # → 照旧记 not_found（不算败，单列在 p2p_not_found 里如实记账）。
+        for node in p2p_nodes:
+            p2p_rows.append(_official_node_row(node, results, output))
+    else:
+        rows = [_official_node_row(node, results, output) for node in nodes]
+        p2p_rows = [_official_node_row(node, results, output) for node in p2p_nodes]
     p2p_failed = [r["node"] for r in p2p_rows
                    if r["status"] not in ("passed", "not_found")]
     p2p_not_found = [r["node"] for r in p2p_rows if r["status"] == "not_found"]
@@ -1914,7 +2245,7 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     #
     # **批㉛返工**：`prior_results`＝**本次输出里已经有节点出了结果**——判据②
     # （无总结行＋已有结果＋退出码非 0 → 半路死 → machine）的信号。
-    prior_results = any(str(r.get("status") or "") != "not_found" for r in rows)
+    prior_results = bool(node_result_rows(output))
     fault, machine_detail = machine_fault(res, prior_results=prior_results)
     if fault:
         for row in rows:
@@ -1942,8 +2273,8 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     }
     # 批㉗：整局判卷结果的**失败分类**（结构优先：先看节点跑到了没有，一个都
     # 没跑到才按输出形制判）。分类名闭集与形制判据住数据件（代码零字面量）。
-    spec = load_failure_class_spec()
-    classes = classify_judge_failure(rows, output, spec)
+    classes = classify_judge_failure(rows, output, spec,
+                                     patch_attrib=patch_attrib)
     for row in rows:
         row["failure_class"] = classes["nodes"].get(
             str(row.get("node") or ""), spec["catch_all"])
@@ -1958,6 +2289,10 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
         out["verdict"] = "fail"
         out["reason"] = "验收节点没过：" + "；".join(
             f"{r['node']}={r['status']}" for r in counted)[:500]
+        if quiet is not None and not all_pass:
+            # 批㉝①：安静模式且总结行报失败 → 理由写明「安静模式无法归节点」
+            # ——不许凭空挑一个节点背锅（节点行只作形状记录）。
+            out["reason"] += f"（{note}）"[:500]
         if uncounted:
             out["reason"] += (f"（另 {len(uncounted)} 个节点属非验收类"
                               f"（{classes['class']}），不计）")[:500]
@@ -2057,13 +2392,20 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     with tempfile.TemporaryDirectory(prefix="sih-judge-docker-") as td:
         tmp = Path(td)
         worker_file: Path | None = None
+        worker_patch_text = ""
         if patch_path:
             worker_file = Path(patch_path)
             if not worker_file.is_file():
                 raise JudgeError(f"补丁件不在场：{worker_file}")
+            worker_patch_text = worker_file.read_text(encoding="utf-8",
+                                                     errors="replace")
         elif patch_text and patch_text.strip():
             worker_file = tmp / "worker.diff"
             worker_file.write_text(patch_text, encoding="utf-8")
+            worker_patch_text = patch_text
+        # 批㉝③：工人补丁的**归因素材**（动过的文件／文件词干／删掉的符号）——
+        # 收集崩若归因于它 → 改判真判（模型的错不许被「收集类」放过）。
+        attrib = patch_attribution(worker_patch_text)
         test_file = tmp / "test.patch"
         test_file.write_text(test_patch, encoding="utf-8")
 
@@ -2072,13 +2414,24 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
         created = _docker(["run", "-d", "--name", container, image,
                            "sleep", "infinity"], timeout=300)
         if created["returncode"] != 0:
-            # 批㉛：起容器这一步读数里带机器故障的形制（daemon 没起来／镜像拉不
-            # 下来）——**只取证，不改判定形状**（判卷没发生＝JudgeError，与既有
-            # 口径一致：这一步压根没产生任何读数，不该有分类）。
+            # 批㉝②：起容器失败＝**判卷压根没发生**——出**带分类标签的成绩行**，
+            # 不再只留一行异常（机器分不出「判卷没发生」与「题没做对」）。
+            # 机器故障探针先判（daemon 不通／docker 客户端层失败码 → 机器故障）；
+            # 探针不命中 → 册子 `[preflight].container_start` 的条目（环境类：
+            # 镜像不在／起容器失败）。
             fault, why = machine_fault(created)
             tail = (created["output"] or "").strip()[-400:]
-            extra = f"（机器故障：{why}）" if fault else ""
-            raise JudgeError(f"容器起不来（{image}）{extra}：{tail}")
+            fspec = load_failure_class_spec()
+            pre = (fspec.get("preflight") or {}).get("container_start") or {}
+            out["verdict"] = "fail"
+            if fault:
+                out["reason"] = _machine_reason_body(fspec, str(why or ""))
+                return _stamp_failure_class(
+                    out, fspec,
+                    str((fspec.get("machine") or {}).get("class") or ""))
+            note = str(pre.get("note") or "")
+            out["reason"] = (f"{note}：{tail}" if note else tail)[:500]
+            return _stamp_failure_class(out, fspec, str(pre.get("class") or ""))
         try:
             # 批㉕：容器起来后**探一次** conda 装在哪（官方路径优先，其次
             # /opt/conda）——探到的布局一路带下去（逐节点路／官方命令路同款）。
@@ -2120,14 +2473,22 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                                                _DOCKER_TEST_PATCH)
             out["test_patch_applied"] = test_applied["applied"]
             if not test_applied["applied"]:
-                # 测试补丁打不上＝环境/卷面坏了——判不了（不冒充 pass 也不冒充 fail）。
-                # 批㉛：若真因是**机器故障**（容器中途死了／daemon 报错），把读数
-                # 如实写进理由（**只取证，不改判定形状**——这一步压根没产生读数）。
-                extra = ""
+                # 批㉝②：官方测试补丁打不上＝**判卷没发生**（基座与卷面不符，
+                # 不是题没做对）——出**带分类标签的成绩行**，不留异常行。
+                # 真因是机器故障（容器中途死了／daemon 报错）→ 机器故障类。
+                fspec = load_failure_class_spec()
+                pre = (fspec.get("preflight") or {}).get("test_patch") or {}
+                out["verdict"] = "fail"
                 if test_applied.get("machine_fault"):
-                    extra = (f"（机器故障：{test_applied.get('machine_reason') or ''}）")
-                raise JudgeError(f"测试补丁打不上（环境问题）{extra}："
-                                 f"{test_applied['error']}")
+                    out["reason"] = _machine_reason_body(
+                        fspec, str(test_applied.get("machine_reason") or ""))
+                    return _stamp_failure_class(
+                        out, fspec,
+                        str((fspec.get("machine") or {}).get("class") or ""))
+                note = str(pre.get("note") or "")
+                detail = str(test_applied.get("error") or "")[:400]
+                out["reason"] = (f"{note}：{detail}" if note else detail)[:500]
+                return _stamp_failure_class(out, fspec, str(pre.get("class") or ""))
 
             if official_cmd:
                 # 批⑰：卷面带官方跑测命令 → **整模块跑一次**官方命令，再逐节点判
@@ -2141,7 +2502,8 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                     return _stamp_failure_class(out)
                 cmd_out = _judge_docker_by_official_cmd(
                     container, official_cmd, nodes, p2p_nodes,
-                    timeout=int(max(1, left)), prelude=prelude, conda=conda)
+                    timeout=int(max(1, left)), prelude=prelude, conda=conda,
+                    patch_attrib=attrib)
                 out.update({k: v for k, v in cmd_out.items()
                             if k not in ("form", "container")})
                 return out
@@ -2192,7 +2554,11 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                                  if int(r["returncode"]) != 0]
 
             f2p_failed = [r["node"] for r in rows if int(r["returncode"]) != 0]
-            out["passed"] = sum(1 for r in rows if int(r["returncode"]) == 0)
+            # 批㉝④：被跳过的节点**不计「过」**（与本地路同款口径：跳过＝那个
+            # 节点压根没被验，不算过）。
+            skipped_rows = [r for r in rows if str(r.get("status")) == "skipped"]
+            out["passed"] = sum(1 for r in rows if str(r.get("status")) == "passed")
+            out["skipped"] = len(skipped_rows)
             out["failed"] = sum(1 for r in rows if r["status"] == "failed")
             out["errored"] = sum(1 for r in rows if r["status"] == "error")
             out["total"] = len(rows)
@@ -2209,7 +2575,8 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
             outputs = [str(r.get("output") or "") for r in all_rows]
             classes = classify_judge_failure(all_rows, "\n".join(outputs), fspec,
                                              ran_statuses=("passed", "failed",
-                                                           "skipped"))
+                                                           "skipped"),
+                                             patch_attrib=attrib)
             for row in all_rows:
                 row["failure_class"] = classes["nodes"].get(
                     str(row.get("node") or ""), fspec["catch_all"])
@@ -2242,6 +2609,8 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
             else:
                 out["verdict"] = "pass"
                 body = "验收节点全过"
+            if skipped_rows:
+                body += f"（另 {len(skipped_rows)} 个节点被跳过，不计过）"[:500]
             # 批㉗补：reason 带分类（成绩行 reason 是分类的唯一载体——机器按
             # 前缀分桶）。
             out["reason"] = _class_reason(fspec, classes["class"],

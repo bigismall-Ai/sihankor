@@ -45,9 +45,10 @@ tower_head_chars = 512      # tower_link 的题面首段截长（首段＝首个
 fill_input_chars = 2048     # fill_shape 的题面截长
 # 【已撤】fill_max_tokens = 320（FT-9A 生成上限）——2026-11-25 用户裁定：「我们引擎
 # 不设关于模型本身输出的 max tokens 的限制，那个是模型提供方的事情。」引擎不替模型
-# 定输出额度；FT-9A 自己的天花板在模型资产侧（models/fill/…/config-serve-ort.json
-# 的 max_new_tokens＝320），不是引擎的配置项。填卡器桥（bench/local_bridges.py）
-# 照旧按资产天花板传参。
+# 定输出额度。**批㉝⑤（2026-11-25）连资产侧的部署天花板一并撤**：模型资产件
+# config-serve-ort.json 的 max_new_tokens 键已撤（上限是模型提供方的事，由模型包
+# 自带的部署缺省承担）；填卡器桥（bench/local_bridges.py／py/chat_fill_runner.py）
+# **不再向上限参数传值**（引擎侧一个输出上限都不设）。
 # τ 闭集（fill_shape 的 τ 分布计数键；τ 猜测＝确定性关键词启发，猜不中归 code）：
 tau_kinds = ["code", "config", "doc", "test"]
 

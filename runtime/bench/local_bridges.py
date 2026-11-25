@@ -7,7 +7,7 @@ chat_fill_runner；判桥 chat_judge_runner 在法源 [bridge] 占位在册、v1
 协议（以 py 面三 runner 的实际实现为准）：
   * 判同塔 runner：stdin 逐行 {"pairs": [[a, b], ...]} → stdout 逐行
     {"scores": [s, ...]}（每对一分，clamp(dot)∈[0,1]；请求行 EOF＝桥退）。
-  * 填卡 runner：stdin 逐行 {"prompt": str, "max_tokens": int} → stdout 逐行
+  * 填卡 runner：stdin 逐行 {"prompt": str} → stdout 逐行
     {"ok", "content", "n_gen_tokens", "truncated", "clamped"}（E2E-V4 FillFace
     信封）；**首行 hello 握手**（装载秒数自报；模型件不在场＝退出码 3＋error 行）。
 
@@ -309,7 +309,7 @@ class FillCardBridge:
             raise self._fail("端点未配置")
         self.hello = doc
 
-    def generate(self, prompt: str, max_tokens: int = 320) -> dict:
+    def generate(self, prompt: str) -> dict:
         """一问一答（回包 dict＝FillFace 信封；缺席即抛 BridgeAbsent——闭集四值映射）。"""
         import select
         with self._lock:
@@ -317,8 +317,7 @@ class FillCardBridge:
                 raise BridgeAbsent(self._absent_reason or "端点报错")
             self._ensure()
             try:
-                req = json.dumps({"prompt": str(prompt), "max_tokens": int(max_tokens)},
-                                 ensure_ascii=False) + "\n"
+                req = json.dumps({"prompt": str(prompt)}, ensure_ascii=False) + "\n"
                 self.proc.stdin.write(req.encode("utf-8"))
                 self.proc.stdin.flush()
                 ready, _, _ = select.select([self.proc.stdout], [], [], self.timeout)

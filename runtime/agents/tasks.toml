@@ -55,9 +55,12 @@ command = "true"
 # 从第 5 轮起，若本会话还没有任何成功的 write_file／edit_file／present，
 # 每轮按现状现算一条提醒；写过一次即停（0＝关）。
 artifact_deadline_turn = 5
-# 难任务的轮数按类别放宽：覆盖工牌 max_turns（builder 30→150），
-# **不覆盖预算**——calls／tokens 仍按工牌（builder calls=80）。
-max_turns_override = 150
+# 批㉞（2026-11-25 用户裁定：内层过程限制全撤）：**放宽撤除**——150 归 0。
+# 0＝不设该档（装载面放行 0；引擎读数「0＝不覆盖工牌 max_turns」；工牌 max_turns
+# 批㉞亦归 0＝不限轮——两读数在「不限轮」处汇合：长任务不再被内层掐停）。
+# **不覆盖预算**——calls／tokens 仍按工牌（builder calls=0＝不设／tokens=0＝不设）。
+# 原值 150 系引擎拍的未校准值（可翻案：experiments/rigs/PENDING-inner-limits.md）。
+max_turns_override = 0
 
 # 施工类任务（换械第一步，2026-11-15，RUL construction-class-law·待签）：sih 从
 # 考生变工人的第一类「真活」。目标不预钉（wo_targets_open＝工单 targets 开集——

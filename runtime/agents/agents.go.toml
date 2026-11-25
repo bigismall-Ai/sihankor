@@ -12,6 +12,17 @@
 #   export SIH_API_KEY="oc_sk_..."
 #   python3 bin/sih --agents agents/agents.go.toml run --task "..." --arm D
 
+# ── 批㉞（2026-11-25 用户裁定：内层过程限制全撤——工位自己的 calls／max_turns
+#    与外层轮数同性质，拍出来的数字挡长程任务，一并归 0＝不设）。**0＝不设**
+#    （不是「上限为零」）：归零不是不记，是不限——消耗／调用照记（账本逐次入账照旧），
+#    只是不再据此掐停；负数／非整数／布尔照旧拒载（fail-closed）。防故障由引擎侧
+#    探活承担（识别侧另单施工）——落地前空窗如实存在（跑飞跑到请求时限，席卡
+#    timeout_s 现 900 秒）。本件与同目录 capabilities.toml／agents.toml 同批同记。
+#    范围说明：工单 WORKORDER-b34.md §范围点名 capabilities.toml／agents.toml 两件，
+#    但其 §验收硬读数是 `grep -rnE 'max_turns = [1-9]' runtime/agents/'` 计数＝0
+#    （目录级）——本件同目录同字段（各工位 max_turns／calls），按同一裁定原则
+#    一并归 0（tokens 档本单不碰）。
+
 [capability.writer]
 charter = """你是写手。开工会给你一张定位卡（locator），按卡先读；卡可不信，但请先看。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
 更不要通读测试文件）。工具结果太长会变成指针卡（pointer＋total_lines）——要看具体内容时用
@@ -24,14 +35,16 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch",
          "declare_unknown"]
-budget = { calls = 30, tokens = 600000, context_tokens = 8000 }
+budget = { calls = 0, tokens = 600000, context_tokens = 8000 }
 # 单会话 token 上限（批 15 实测）：MiniMax-M3.1-Flash 每轮约 17k（8k 输出＋9k 输入），
 # 24 轮需 ~408k；原来 300k 会在第 18 轮硬停（账上“token 预算不够了”），
 # 而当时上下文已 0 逐出——限制它的不是窗口，是这道闸。
 # 这个数是**手牌兜底**，不是通用默认：真正的窗口按计划上的 `profile` 取
 # （见 agents/ctx-profiles.toml；长程修 bug 类＝32000，实测见该文件 basis）。
 # 没标 profile 的计划走这一档，未测类别不许拿长程档的数冒充。
-max_turns = 24
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 24 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 [capability.preflight]
 charter = """你是预检工（零模型）：只跑一次 preflight，把失败堆栈帧交给装配侧做定位卡。
@@ -40,8 +53,10 @@ intent_decompose 是 intent_pre 计划的开工步（同样零模型：只递设
 provider = "scripted-writer"
 model = "demo"
 tools = ["preflight", "intent_decompose"]
-budget = { calls = 2, tokens = 100, context_tokens = 1000 }
-max_turns = 1
+budget = { calls = 0, tokens = 100, context_tokens = 1000 }
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 1 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 [capability.writer_self]
 charter = """你是自验工：既改又验。调查阶段只读和提补丁（不要跑测试）；验收阶段跑 run_tests，
@@ -54,16 +69,20 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "search", "git_status", "git_diff", "propose_patch", "run_tests",
          "report_verdict", "declare_unknown"]
-budget = { calls = 40, tokens = 400000, context_tokens = 8000 }
-max_turns = 12
+budget = { calls = 0, tokens = 400000, context_tokens = 8000 }
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 12 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 [capability.applier]
 charter = "落盘员：只把已批准的补丁写进当前分支、把已批准的树提交；不调用模型。"
 provider = "scripted-writer"
 model = "demo"
 tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
-budget = { calls = 8, tokens = 100, context_tokens = 1000 }
-max_turns = 1
+budget = { calls = 0, tokens = 100, context_tokens = 1000 }
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 1 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 [capability.verifier]
 charter = """你是验收员。只跑 run_tests，不改文件、不修代码。需要看代码时用 read_file 的
@@ -74,8 +93,10 @@ report_verdict(verdict="pass" 或 "fail", reason="...")，然后 final 简述结
 provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "dump", "expand", "run_tests", "git_diff", "report_verdict"]
-budget = { calls = 20, tokens = 200000, context_tokens = 8000 }
-max_turns = 6
+budget = { calls = 0, tokens = 200000, context_tokens = 8000 }
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 6 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 # 批 81：真模型配置补 builder 能力面（交付型任务）。工具面按任务要求；
 # 预算与轮数抄 demo 的 builder 那张（calls=80／tokens=800000／context=12000／30 轮）。
@@ -91,5 +112,7 @@ provider = "openai-compatible"
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "search", "glob", "symbol_search", "write_file", "edit_file",
          "shell", "background_job", "present", "task_done", "ask_user"]
-budget = { calls = 80, tokens = 800000, context_tokens = 12000 }
-max_turns = 30
+budget = { calls = 0, tokens = 800000, context_tokens = 12000 }
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 30 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0

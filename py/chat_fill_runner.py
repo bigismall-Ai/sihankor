@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{"prompt": str, "max_tokens": int}）→ stdout 逐行回 JSON（{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。
-stdin 逐行收 JSON 作业（{"prompt": str, "max_tokens": int}）→ stdout 逐行回 JSON
+"""填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{"prompt": str}）→ stdout 逐行回 JSON（{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。
+stdin 逐行收 JSON 作业（{"prompt": str}）→ stdout 逐行回 JSON
 （{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool, "elapsed": float}）。
 
 协议与来历（聊天口·本地四件套拆解接线批）：deep 拆解席＝FT-9A 填卡器（E2E-V4 全链大考
@@ -10,7 +10,11 @@ experiments/ort-unify/.venv-ortfill/bin/python），模型件三级解析（承 
 env SIH_CHAT_FILL_WIRING → 本机暗格 eye-onnx.local.toml [chat-models].fill_wiring →
 参数件 core/law/chat-memory.toml [chat-models].fill_wiring（缺省空＝缺席）。
 wiring 目录须含 fill_ort_server.py（包内件 import 不改一字——E2E 先例）；FillFace() 缺省
-即包内 models/ft9a-ort＋config-serve-ort.json（贪心/ceiling 320）。
+即包内 models/ft9a-ort＋config-serve-ort.json（贪心）。
+
+生成上限（2026-11-25 用户裁定）：引擎侧**不设任何输出上限**——作业协议里没有输出上限键，
+本桥也**不传**上限参数（face.generate(prompt)）：上限是模型提供方的事，模型包按自带部署缺省
+跑，截断与否由包如实回报（truncated/clamped 照旧上报）。
 
 接线逐字承 E2E-V4（e2e_fill_worker_v4.py）：resident 长活、fd 1 协议换（引擎层若直写
 fd 1 不污 JSONL——E2E 同款防护）、PING 心跳、0-token／截断如实报（truncated/clamped）。
@@ -29,7 +33,6 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MAX_TOKENS = 320          # E2E 口径（config-serve-ort.json ceiling 同值）
 
 
 def _resolve_wiring() -> str | None:
@@ -71,7 +74,7 @@ def main() -> int:
         return 3
     t0 = time.perf_counter()
     try:
-        face = FillFace()                             # 包内缺省部署配置（贪心/ceiling 320）
+        face = FillFace()                             # 包内缺省部署配置（贪心；上限走模型包自带缺省，引擎不设）
     except Exception as e:                            # noqa: BLE001
         print(json.dumps({"error": f"填卡器模型装载失败：{type(e).__name__}: {e}"},
                          ensure_ascii=False), flush=True)
@@ -101,8 +104,7 @@ def main() -> int:
             if not prompt.strip():
                 emit({"ok": False, "error": "prompt 为空"})
                 continue
-            max_tokens = int(job.get("max_tokens", DEFAULT_MAX_TOKENS))
-            out = face.generate(prompt, max_tokens)
+            out = face.generate(prompt)                # 引擎不设上限：走模型包自带部署缺省
             emit({"ok": True, "content": out["content"],
                   "n_gen_tokens": out["n_gen_tokens"],
                   "truncated": out["truncated"],

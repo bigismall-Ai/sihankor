@@ -22,10 +22,12 @@
 #    `core/law/budget-policy.toml`（场景×代理矩阵；0＝不设该档的语义句、沿革注释、
 #    未校准 v1 标注全在册头与各段）。装载面现读册（runtime/sihruntime/budget_policy.py，
 #    装载即验 fail-closed：册缺席／段缺席／代理段缺席／缺键／值非法＝拒载点名）。
-#    bench 真跑档的内层写作预算另由册 [scene.bench.writer] 掐掉（0 化），外层护栏
-#    （max_rounds 60 轮）独扛收口——**chat/live 装配面照旧**。
-#    （2026-11-25：外层 token 账 [run].max_tokens 缺省改为 0＝不限制——钱数由用户
-#    主动配，引擎不默认定；「不许无限跑」的兜底是 max_rounds，轮数不是钱。）
+#    bench 真跑档的内层写作预算另由册 [scene.bench.writer] 掐掉（0 化）。
+#    （2026-11-25 批㉚：外层 token 账 [run].max_tokens 缺省改为 0＝不限制；外层轮数
+#    护栏 [run].max_rounds 同批归 0＝不限制——**外层已不独扛收口**。）
+#    （2026-11-25 批㉞：内层各工位 max_turns 与 calls 一并归 0＝不设——内层外层都
+#    不再由数字兜底；防故障归引擎侧探活（识别侧另单施工，落地前空窗如实存在：
+#    跑飞跑到请求时限，席卡 timeout_s 现 900 秒）。）
 #
 [capability.writer]
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
@@ -40,13 +42,18 @@ tools = ["read_file", "search", "git_status", "git_diff", "propose_patch",
          "write_file", "edit_file"]
 budget_pointer = "budget-policy:agent.writer"
 # 轮次预算冗余收口批（2026-11-14，用户裁定：预算先给冗余、但必须有收口收敛、
-# 不许无限跑）。调查步的轮数上限 10→30——三档数字之一，全在本件（判据住数据
-# 件，代码只求值）。
-# 未校准 v1：live4 白卷验尸（零交付收场）＋用户冗余裁定。
-max_turns = 30
+# 不许无限跑）——**该轮的「不许无限跑」数字兜底已于 2026-11-25 批㉞撤除**
+# （用户裁定：拍出来的数字不是防故障机制，引擎侧探活／打断／重试才是）。
+# 收敛提醒（investigation_converge_ratio）按轮数占比投——轮数无上限后占比无基准，
+# 该道提醒在 max_turns=0 时不投（停滞提醒 investigation_stall_rounds 照旧有效）。
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 30 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 # 收敛提醒：步内预算已用比例达到 2/3 且本步尚无提案产物 → 恰投一次收敛提醒
 # （「预算已过三分之二，开始收敛」）。比例写成分数串——整数比，不走浮点；缺这
 # 键＝不投（失败关闭，不猜）。
+# 【批㉞（2026-11-25）】轮数上限归 0＝不限轮后，「占比 2/3」无基准可算——该道
+# 提醒在 max_turns=0 时不投（不再造一个替代轮数来兜底）。
 # 未校准 v1：live4 白卷验尸＋用户冗余裁定。
 investigation_converge_ratio = "2/3"
 # 停滞检测：连续 3 轮无新证据（新文件读取或新搜索模式，按账本现算）→ 恰投
@@ -64,7 +71,9 @@ model = "demo"
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch", "run_tests",
          "report_verdict"]
 budget_pointer = "budget-policy:agent.writer_self"
-max_turns = 12
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 12 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 [capability.applier]
 charter = "落盘员：只做一件事——把已批准的补丁写进当前分支、把已批准的树提交；没有审批不许提交。"
@@ -72,7 +81,9 @@ provider = "scripted-writer"
 model = "demo"
 tools = ["apply_patch", "git_tree", "git_commit", "git_rollback"]
 budget_pointer = "budget-policy:agent.applier"
-max_turns = 1
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 1 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 [capability.verifier]
 charter = """你是验收员。只跑 run_tests，不改文件、不修代码。需要看代码时用 read_file 的
@@ -82,7 +93,9 @@ provider = "scripted-verifier"
 model = "demo"
 tools = ["read_file", "run_tests", "git_diff", "report_verdict"]
 budget_pointer = "budget-policy:agent.verifier"
-max_turns = 6
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 6 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 # 批 40-A（MOD-06）：交付型任务的构建工。工具面比旧写手多 present／task_done——
 # 前者声明「这些文件是交付物」并由设备与 git 实际改动集合对账，后者是收尾闸。
@@ -122,7 +135,9 @@ tools = ["read_file", "search", "glob", "webfetch", "websearch", "webindex",
 # live3 现场裁定 800000→1200000／未校准 v1）随迁入册 core/law/budget-policy.toml
 # 的 [[agent]] builder 段——数值与出处都在册里，本件只留指针。
 budget_pointer = "budget-policy:agent.builder"
-max_turns = 30
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 30 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0
 
 # 零模型工具步能力面（B4 合入时补）：不调模型、只把设备跑一遍。
 # 与 agents.toml 的 [agent.preflight] 同形，供 intent_pre 的 intent_decompose 步使用。
@@ -134,4 +149,6 @@ provider = "scripted-writer"
 model = "demo"
 tools = ["preflight", "intent_decompose"]
 budget_pointer = "budget-policy:agent.preflight"
-max_turns = 1
+# max_turns 2026-11-25 用户裁定归零（0＝不设）：轮数不限——归零不是不记，是不限（轮次照记，账本逐轮入账照旧）；
+# 原值 1 系引擎拍的未校准值（批㉞撤内层过程限制：与外层轮数同性质，防故障归引擎侧探活——落地前空窗如实存在）
+max_turns = 0

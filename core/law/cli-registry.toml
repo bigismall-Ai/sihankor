@@ -278,7 +278,7 @@ note = "聊天口塔桥件（拆解检出接线批；判同塔换装批 2026-10-
 [[cli]]
 name = "chat-fill-runner"
 path = "py/chat_fill_runner.py"
-usage = "填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{\"prompt\": str, \"max_tokens\": int}）→ stdout 逐行回 JSON（{\"content\": str, \"n_gen_tokens\": int, \"truncated\": bool, \"clamped\": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。"
+usage = "填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{\"prompt\": str}）→ stdout 逐行回 JSON（{\"content\": str, \"n_gen_tokens\": int, \"truncated\": bool, \"clamped\": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。"
 in_gates = false
 note = "聊天口 deep 席填卡桥件（本地四件套拆解接线批）：经 FillBridge 程序调用非人面 CLI（解释器 SIH_CHAT_FILL_PYTHON 指定、缺省 venv-ortfill）；铭牌随 chat-entry 批注、非独立门"
 

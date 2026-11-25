@@ -12,6 +12,7 @@ fix_bug 计划（git 版）：
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import fcntl
 import os
@@ -612,6 +613,7 @@ def fold(session: Session) -> dict:
         # 批 48：产物截止轮（0＝关）与轮数覆盖（0＝不覆盖）；旧会话缺键按
         # 默认截止轮兜底（轮数覆盖缺键即不覆盖）。
         "artifact_deadline_turn": DEFAULT_ARTIFACT_DEADLINE_TURN,
+        # 0＝不覆盖工牌 max_turns（批㉞后工牌 max_turns＝0＝不限轮）。
         "max_turns_override": 0,
         # live3：催交提醒起始轮（0＝关）；旧会话缺键按默认 1 兜底。
         "wrapup_nudge_turn": DEFAULT_WRAPUP_NUDGE_TURN,
@@ -1330,6 +1332,8 @@ class Engine:
             nudge_turn = DEFAULT_WRAPUP_NUDGE_TURN
         opened["wrapup_nudge_turn"] = int(nudge_turn)
         # 0＝不覆盖工牌 max_turns；只覆盖轮数，预算（calls／tokens）仍按工牌。
+        # 批㉞（2026-11-25）：工牌 max_turns 亦归 0＝不限轮——override 为 0 时回退
+        # 工牌，两读数在「不限轮」处汇合（tasks.toml 的 150 放宽已撤为 0）。
         opened["max_turns_override"] = int(defn.get("max_turns_override") or 0)
         # 批 51：产物清单随开档冻结——只记路径与门槛（不记正文、不记来源）。
         # 没声明（None／空表）就不加键，旧账与旧类别的 payload 逐字节不变。
@@ -2420,8 +2424,16 @@ class Engine:
         if step["id"] not in st["started_steps"]:
             s.ledger.append("step.started", {"step": step["id"], "agent": agent["id"]})
 
+        # 批㉞（2026-11-25 用户裁定：内层过程限制全撤——防故障归引擎侧探活，数字
+        # 兜底撤除）：**≤0＝不限轮**。改前语义：`range(max_turns)`——max_turns=0 时
+        # range(0)＝**一轮都不跑**（工单点名的「预算 0＝一次都不许用」同款危险语义）。
+        # 读取优先级照旧：任务类别 max_turns_override（0＝不覆盖）→ 工牌 max_turns
+        # （0＝不设）；工牌归 0 后两读数在「不限轮」处汇合。
+        # 不限轮时本循环只经 `return` 退出（终局／交卷／打回重试）——轮尽兜底段
+        # （AGT-07「超过最大轮数」）在不限轮下不可达（无轮可尽）。
         max_turns = int(st.get("max_turns_override") or 0) or int(agent["max_turns"])
-        for turn in range(max_turns):
+        turn_range = range(max_turns) if max_turns > 0 else itertools.count()
+        for turn in turn_range:
             # 选笔执法（写饥饿家族批④）：提案两次 0 命中 → 摘笔（会话级、不可逆）。
             # 轮首现算（账本事实）：被摘的笔从此不进模型可见的工具定义节，也不许
             # 调用——引擎缩小工牌副本，册子本体不动；网关按同一事实执法（两册同源）。

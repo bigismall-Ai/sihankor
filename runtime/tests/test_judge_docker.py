@@ -466,11 +466,25 @@ class VerdictTest(DockerJudgeBase):
         self.assertFalse(stub.calls_with("docker", "exec", "pytest"))
 
     def test_test_patch_failure_is_judge_error(self):
-        """测试补丁打不上＝环境坏了 → JudgeError（不冒充 pass 也不冒充 fail）。"""
+        """测试补丁打不上＝判卷没发生 → 出带分类标签的成绩行（批㉝②号事新契约）。
+
+        旧契约是抛 JudgeError；批㉝②号事正文明改为「出带分类标签的成绩行」——
+        前置步类（env）：理由里写明「判卷没发生」，不许冒充 pass 也不冒充 fail。
+        """
         self._stub(test_patch_fail=True)
-        with self.assertRaises(judgemod.JudgeError) as ctx:
-            judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
-        self.assertIn("测试补丁打不上", str(ctx.exception))
+        out = judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
+        # 分类＝前置步类（env）——判卷没发生；按册子 env 不计「验收节点没过」。
+        self.assertEqual(out["failure_class"], "env")
+        spec = judgemod.load_failure_class_spec()
+        self.assertFalse(spec["counts_as_failed"]["env"])
+        # 理由带分类标签，且写明「判卷没发生」。
+        self.assertTrue(out["reason"].startswith("[env]"), out["reason"])
+        self.assertIn("判卷没发生", out["reason"])
+        # 不许冒充 pass 也不冒充 fail：没有节点成绩（不是题没做对），判词非 pass。
+        self.assertEqual(out["nodes"], [])
+        self.assertEqual(out["passed"], 0)
+        self.assertEqual(out["failed"], 0)
+        self.assertNotEqual(out["verdict"], "pass")
 
 
 class PassToPassTest(DockerJudgeBase):
@@ -542,12 +556,21 @@ class CleanupTest(DockerJudgeBase):
         self.assertEqual(stub.docker_calls[-1][1], "rm")
 
     def test_rm_called_when_judging_raises(self):
-        """判卷中途炸了也拆容器（不留活容器）。"""
+        """判卷中途炸了也拆容器（不留活容器）——批㉝②号事新契约：不再抛异常，出成绩行。
+
+        旧契约是抛 JudgeError；批㉝②号事改成「出带分类标签的成绩行」。
+        原意保留：崩了也拆容器（rm 照调），不留活容器。
+        """
         stub = self._stub(test_patch_fail=True)
-        with self.assertRaises(judgemod.JudgeError):
-            judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
+        out = judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
+        # rm 照调（保留原意）：崩了也拆容器——最后一个 docker 调用是 rm。
         self.assertTrue(stub.calls_with("docker", "rm", "--force"))
         self.assertEqual(stub.docker_calls[-1][1], "rm")
+        # 成绩行为新契约：带分类标签的行（本场景＝前置步类 env；机器故障则为 machine），
+        # 不是异常行。
+        self.assertTrue(out["reason"].startswith("[env]"), out["reason"])
+        self.assertEqual(out["failure_class"], "env")
+        self.assertNotEqual(out["verdict"], "pass")
 
     def test_stale_container_removed_before_start(self):
         """可重入：同名容器先拆后起（上一局崩了留下的活容器不挡道）。"""

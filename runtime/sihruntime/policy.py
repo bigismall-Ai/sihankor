@@ -144,13 +144,32 @@ def _validate_capability(name: str, raw: dict) -> dict:
     # 预算。」）：calls／tokens 两档数值 **0＝该档不设**（AGT-06 对该档不执法）——
     # 所以 0 是合法值，不拒载；负数不是「不设」，一律拒（fail-closed）。
     # context_tokens（单轮上下文上限）不是本批裁定对象，仍要正数。
+    # 批㉞（2026-11-25 用户裁定「内层过程限制全撤」）：**形状闸补严**——三档必须是
+    # 整数（布尔不是整数；改前此处用 int(...) 绕过了形状闸：布尔／数字串会被悄悄
+    # 折成整数收下）。负数／非整数／布尔照旧拒载（fail-closed）：0＝不设，只有 0
+    # 这一档被放行。
+    for key in ("calls", "tokens", "context_tokens"):
+        val = budget.get(key)
+        if isinstance(val, bool) or not isinstance(val, int):
+            raise PolicyError(
+                f"能力面 {name} 的 {key} 预算必须是整数（0＝不设该档）：{val!r}")
     if (int(budget["calls"]) < 0 or int(budget["tokens"]) < 0
             or int(budget["context_tokens"]) <= 0):
         raise PolicyError(
             f"能力面 {name} 的 calls／tokens 预算不能为负（0＝不设预算），"
             "context_tokens 必须为正")
-    if int(a["max_turns"]) <= 0:
-        raise PolicyError(f"能力面 {name} max_turns 必须为正")
+    # 批㉞（2026-11-25 用户裁定：内层过程限制全撤——工位自己的 calls／max_turns
+    # 与外层轮数同性质，一并归 0＝不设）：max_turns **0＝不设轮数上限**（不是「上限
+    # 为零」）——**改前语义：0 与负数一律拒载**（本行原为「必须为正」）。
+    # 负数／非整数／布尔照旧拒载（fail-closed，负数不是「不设」）。
+    # 执法面＝engine._run_agent 的轮循环（≤0＝不限轮；改前 range(0)＝一轮都不跑）。
+    mt = a["max_turns"]
+    if isinstance(mt, bool) or not isinstance(mt, int):
+        raise PolicyError(
+            f"能力面 {name} max_turns 必须是整数（0＝不设轮数上限）：{mt!r}")
+    if mt < 0:
+        raise PolicyError(
+            f"能力面 {name} max_turns 不能为负（0＝不设轮数上限）：{mt}")
     # 轮次预算冗余收口批（2026-11-14）：两道收口阈值——写就写合法形，坏件即拒。
     ratio = a.get(CONVERGE_RATIO_KEY)
     if ratio is not None and parse_ratio(ratio) is None:
@@ -588,8 +607,12 @@ def load_tasks(path: Path, plans: dict[str, dict], profiles: dict[str, dict],
         # （覆盖工牌 max_turns，不覆盖预算——tokens／calls 仍按工牌）。
         deadline = _optional_int(raw, "artifact_deadline_turn",
                                  f"任务类别 {name}", minimum=0)
+        # 批㉞（2026-11-25 用户裁定：内层过程限制全撤）：**0＝不设该档**——放行 0
+        # （改前语义：minimum=1，0 拒载）。读取侧语义「0＝不覆盖工牌 max_turns」照旧
+        # （engine._run_agent：override 为 0 时回退工牌；工牌批㉞亦归 0＝不限轮——
+        # 两读数在「不限轮」处汇合）。负数／非整数／布尔照旧拒载（_optional_int 内）。
         max_turns_override = _optional_int(raw, "max_turns_override",
-                                           f"任务类别 {name}", minimum=1)
+                                           f"任务类别 {name}", minimum=0)
         required_artifacts = _validate_required_artifacts(
             raw, f"任务类别 {name}")
         # live3（2026-11-13）：催交提醒起始轮（0＝关；缺省不声明，引擎按默认 1

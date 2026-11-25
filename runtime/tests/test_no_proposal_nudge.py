@@ -344,6 +344,11 @@ class _NoProposalProbe:
             "notices": list(request.get("notices") or []),
             "request": {k: v for k, v in request.items() if k != "session"},
         })
+        turn = int(request.get("turn", -1))
+        if turn >= 45:
+            # 【批㉞】生产工牌 max_turns 归 0＝不限轮——演员须自己交卷，
+            # 否则会话真无限跑（收口提醒在第 15 轮前投出，早于交卷，不受影响）。
+            return {"action": "final", "text": "好", "unc": 0.0}
         return {"action": "tool", "tool": "search",
                 "args": {"pattern": "add", "glob": "*.py"}, "unc": 0.0}
 
@@ -360,8 +365,29 @@ max_turns = 30
 """
 
 
+#: 【批㉞（2026-11-25 用户裁定：内层过程限制全撤）】生产工牌 max_turns 归 0＝不设
+#: ——收口提醒按「轮数占比」投（无上限即无占比基准，该道提醒在 0 档不投，见
+#: engine._no_proposal_notice 的 max_turns<=0 分支）。本段端到端用例因此改用
+#: **正数上限的夹具工牌**（30）继续盯「提醒随第 15 轮投出」与「轮尽 AGT-07 收口」
+#: 两条机制面；生产工牌 0＝不限轮的面由 test_b34_inner_limits_zero 盯。
+def _capped_caps(dest: Path, max_turns: int = 30) -> Path:
+    """生产工牌副本：只把 max_turns 改回正数，**其余逐字节同生产件**。
+
+    【批㉞（2026-11-25 用户裁定：内层过程限制全撤）】生产工牌 max_turns 归 0＝
+    不设——带「轮数占比」语义的两道提醒需要上限才有占比基准（0 档不投，见
+    engine._no_proposal_notice／_delivery_notice 的 max_turns<=0 分支）。
+    机制面用例（提醒随第 15 轮投出／轮尽 AGT-07 收口／关态基线指纹）改用这份
+    副本承载：除 max_turns 外与生产件逐字节同，故请求流与修前基线仍逐字节可比。
+    生产工牌 0＝不限轮的面由 test_b34_inner_limits_zero 盯。
+    """
+    text = REAL_CAPS.read_text(encoding="utf-8")
+    text = text.replace("max_turns = 0", f"max_turns = {max_turns}")
+    dest.write_text(text, encoding="utf-8")
+    return dest
+
+
 class EndToEndNoProposal(unittest.TestCase):
-    """真引擎跑一遍：轮数上限 30 生效；收口提醒恰随第 15 轮请求投出一次。"""
+    """真引擎跑一遍：上限机制面（夹具工牌 30 轮）生效；收口提醒恰随第 15 轮投出一次。"""
 
     def setUp(self):
         os.environ.pop("SIH_TASK", None)
@@ -369,6 +395,8 @@ class EndToEndNoProposal(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.repo = _repo(self.tmp)
         PROVIDERS.setdefault(_NoProposalProbe.name, _NoProposalProbe)
+        # 【批㉞】端到端段用正数上限的夹具工牌（生产工牌现 0＝不限轮）。
+        self.capped_agents = _capped_caps(self.tmp / "agents-capped.toml")
 
     def tearDown(self):
         import shutil
@@ -379,7 +407,8 @@ class EndToEndNoProposal(unittest.TestCase):
         plan_path = self.tmp / f"plan-{root}.toml"
         plan_path.write_text(PLAN_TMPL.format(ratio_line=ratio_line),
                              encoding="utf-8")
-        engine = Engine(self.tmp / root, agents_path=agents_path or REAL_CAPS,
+        engine = Engine(self.tmp / root,
+                        agents_path=agents_path or self.capped_agents,
                         plans_path=plan_path, demo_src=self.repo,
                         provider_override=_NoProposalProbe.name)
         _NoProposalProbe.calls = []
@@ -453,7 +482,9 @@ class EndToEndNoProposal(unittest.TestCase):
         """生产面接线：用**生产计划件**（默认 runtime/agents/plan.toml）跑交付型
         计划的 build 步（产提案步）→ 第 15 轮照投收口提醒（比例取自
         [plan.recreate_loop] 的 "1/2"，不是代码里的常量）。"""
-        engine = Engine(self.tmp / "run-prod", agents_path=REAL_CAPS,
+        # 【批㉞】生产工牌现 0＝不限轮（无占比基准→提醒不投）；本例盯的是**生产
+        # 计划件**的比例落位，故用正数上限的夹具工牌承载，生产计划件照用。
+        engine = Engine(self.tmp / "run-prod", agents_path=self.capped_agents,
                         demo_src=self.repo, provider_override=_NoProposalProbe.name)
         self.assertEqual(
             engine.plans["recreate_loop"]["no_proposal_nudge_ratio"], "1/2",
