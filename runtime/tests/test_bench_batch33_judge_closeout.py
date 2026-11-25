@@ -34,6 +34,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 import tomllib
 import unittest
@@ -131,6 +132,46 @@ ENV_MISSING_PKG = ("error: subprocess-exited-with-error\n"
                    "Could not install packages due to an OSError\n")
 #: 半路死（单次 exec 里已打出别的节点结果行，**没有总结行**）。
 HALF_RA = "pkg/tests/test_a.py::test_one PASSED\n"
+
+#: 扫描面的三个基目录（工单的扫尾口径）。
+SCAN_BASES = ("runtime", "py", "core")
+
+
+def _git_ls_files(repo: Path, extra: list[str], bases: tuple[str, ...]) -> list[str]:
+    """跑一条 `git ls-files`（cwd＝仓根）→ 仓根相对路径清单。
+
+    判不出来（git 不在／不是仓／命令失败）→ **抛**——不许默认放行：扫描面判不
+    出来＝红（本仓纪律：缺件即红，不跳过不默认）。
+    """
+    cmd = ["git", "ls-files", "-z", *extra, "--", *bases]
+    proc = subprocess.run(cmd, cwd=str(repo), capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"git ls-files 失败（rc={proc.returncode}）：{proc.stderr.strip()}"
+            "——扫描面判不出来＝红")
+    return [rel for rel in proc.stdout.split("\0") if rel]
+
+
+def _scan_surface(repo: Path, bases: tuple[str, ...] = SCAN_BASES) -> list[Path]:
+    """扫描面＝**非 gitignored** 的文件（机械判据：两条 `git ls-files`）。
+
+    * `git ls-files` → **git 跟踪**的文件（**受控树**）——跟踪件**一律扫**
+      （受控优先：哪怕它命中了忽略规则，也在跟踪清单里）；
+    * `git ls-files --others --exclude-standard` → **未跟踪且未被忽略**的文件；
+    * 两者合起来＝**除 gitignored 以外**的全部文件。gitignored 路径（`runtime/
+      .sessions/` 等 scratch／生成物）按定义不在任何一份清单里 → 整个排除，
+      不再越界裁定（批㊵：扫描面越界＝治名单外那 1 红）。
+
+    覆盖面：受控树内的 offender **照红**（有牙）；漏面：gitignored 路径不再扫
+    （本单的目的），代价是「刚生出来、还没进受控清单」的 scratch 也一并放过。
+    """
+    rels = set(_git_ls_files(repo, [], bases))
+    rels |= set(_git_ls_files(repo, ["--others", "--exclude-standard"], bases))
+    paths: list[Path] = []
+    for base in bases:
+        prefix = base + "/"
+        paths.extend(sorted(repo / rel for rel in rels if rel.startswith(prefix)))
+    return [p for p in paths if p.suffix in (".toml", ".json") and p.is_file()]
 
 
 def _readings(**kw) -> dict:
@@ -597,41 +638,42 @@ class MaxTokensCleanupTest(unittest.TestCase):
         self.assertIn("max_tokens", bank.RUN_FIELDS)
 
     def test_no_other_generation_cap_config(self):
-        """⑤-5 全仓**只许** `bank.toml [run].max_tokens` 一处「限模型输出量」的键。
+        """⑤-5 **受控源树**内**只许** `bank.toml [run].max_tokens` 一处「限模型输出量」的键。
 
-        扫描面＝工单的扫尾口径（`runtime/`／`py/`／`core/`）；考题面（`runtime/
-        tests/**` 的夹具与断言）不算命中。
+        扫描面（批㊵定）＝工单的扫尾口径（`runtime/`／`py/`／`core/`）里
+        **非 gitignored** 的文件（git 跟踪清单 ∪ 未跟踪未忽略清单，两条
+        `git ls-files`）——gitignored 路径（`runtime/.sessions/` 等 scratch／
+        生成物）整个排除：它们不在受控清单里，扫了也不作数（扫描面越界＝治
+        批㊲名单外那 1 红）。**受控树内的 offender 照红**（有牙，见 `_scan_surface`）。
+        考题面（`runtime/tests/**` 的夹具与断言）不算命中。
         """
         gen_cap_keys = {"max_tokens", "fill_max_tokens", "max_output_tokens",
                         "max_completion_tokens", "generation_tokens"}
         allowed = {("runtime/bench/bank.toml", "max_tokens")}
         offenders = []
-        for base in ("runtime", "py", "core"):
-            for path in sorted((REPO / base).rglob("*")):
-                if path.suffix not in (".toml", ".json") or not path.is_file():
-                    continue
-                rel = str(path.relative_to(REPO))
-                if rel.startswith("runtime/tests/"):
-                    continue
-                try:
-                    text = path.read_text(encoding="utf-8")
-                    doc = tomllib.loads(text) if path.suffix == ".toml" \
-                        else __import__("json").loads(text)
-                except Exception:                    # noqa: BLE001——坏件不算命中
-                    continue
-                stack = [(doc, [])]
-                while stack:
-                    node, path_keys = stack.pop()
-                    if isinstance(node, dict):
-                        for key, value in node.items():
-                            stack.append((value, path_keys + [str(key)]))
-                    elif isinstance(node, list):
-                        for index, value in enumerate(node):
-                            stack.append((value, path_keys + [str(index)]))
-                    elif isinstance(node, (int, float)) and not isinstance(node, bool):
-                        key = path_keys[-1] if path_keys else ""
-                        if key in gen_cap_keys and (rel, key) not in allowed:
-                            offenders.append(f"{rel}:{'.'.join(path_keys)} = {node}")
+        for path in _scan_surface(REPO):
+            rel = str(path.relative_to(REPO))
+            if rel.startswith("runtime/tests/"):
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+                doc = tomllib.loads(text) if path.suffix == ".toml" \
+                    else __import__("json").loads(text)
+            except Exception:                    # noqa: BLE001——坏件不算命中
+                continue
+            stack = [(doc, [])]
+            while stack:
+                node, path_keys = stack.pop()
+                if isinstance(node, dict):
+                    for key, value in node.items():
+                        stack.append((value, path_keys + [str(key)]))
+                elif isinstance(node, list):
+                    for index, value in enumerate(node):
+                        stack.append((value, path_keys + [str(index)]))
+                elif isinstance(node, (int, float)) and not isinstance(node, bool):
+                    key = path_keys[-1] if path_keys else ""
+                    if key in gen_cap_keys and (rel, key) not in allowed:
+                        offenders.append(f"{rel}:{'.'.join(path_keys)} = {node}")
         self.assertEqual(offenders, [], f"限模型输出量的键只许一处：{offenders}")
 
 
