@@ -401,6 +401,14 @@ NONCONV_RULE = "LIV-02"
 #: 标记载荷带那枚输出哈希（「输出一变即重置」：换了哈希＝换路，不占旧额度）。
 NONCONV_NUDGE_MARK = "nonconv_nudge"
 NONCONV_HASH_MARK = "nonconv_hash"
+#: 验收全绿不交卷（批㊻ 第①件）的 rule 码与投递标记——**与第⑦件并列不互抢**：
+#: 同轮两类命中各投一次（各带各的标记），各自计数、各自重置。
+GREEN_STALL_RULE = "LIV-04"
+GREEN_STALL_NUDGE_MARK = "green_stall_nudge"
+#: 本段（全绿段）的锚——带**首枚全绿的输出哈希**：换了段＝换了局面，不占旧额度
+#: （照第⑦件的哈希锚先例）。**不按输出哈希断段**（发现 A 的形状：输出一直在变
+#: 但一直全绿——按哈希断段会让本机制在发现 A 上永不触发）。
+GREEN_STALL_ANCHOR_MARK = "green_stall_anchor"
 #: 写饥饿提醒标记（触发域换装批，2026-11-18）：冻结工人的真实形态是「不停读
 #: 新文件＋零落笔」——每读一个新文件都算新证据，停滞检测（连续无新证据才响）
 #: 永远够不着它（第六场实证：全 20 会话停滞零发声）。触发域从「无新证据」换
@@ -2292,6 +2300,101 @@ class Engine:
                 "（换假设／换修法／换验证口径）或者直接交卷说清卡在哪；"
                 "不许再原地重复同一次调用。")
 
+    # ---- 批㊻ 第①件：验收全绿不交卷检测 ----
+
+    def _green_streak(self, st: dict, agent: dict) -> tuple[int, str]:
+        """尾部连续「全绿且没交卷」的跑测次数 ＋ 本段锚（首枚全绿的输出哈希）。
+
+        口径（批㊻ 第①件）：**不依赖「同输出」**——全绿本身就是可辨识状态；
+        全绿状态一变（不再全绿）或交卷即归零（判据住探活册
+        `[nonconvergence].green_stall_*`；工具名集合照第⑦件那份）。
+        """
+        try:
+            tools = liveness.nc_tools()
+            submits = liveness.nc_green_submit_tools()
+        except Exception:                               # noqa: BLE001——读不出＝不判
+            return 0, ""
+        history = st.get("history", {}).get(agent["id"], [])
+        return liveness.green_stall_streak(history, tools, submits)
+
+    def _green_stall_delivered(self, s: Session, anchor: str) -> bool:
+        """这条「验收全绿·强催交」在**本段**投过没有？（账本判——带段锚）
+
+        段锚＝本段最早那枚全绿的输出哈希；换了段（＝全绿状态断过）＝换了局面，
+        不占旧额度（照第⑦件的哈希锚先例）。
+        """
+        if not anchor:
+            return False
+        for ev in s.ledger.events:
+            if ev.get("type") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            if payload.get(GREEN_STALL_NUDGE_MARK) and \
+                    str(payload.get(GREEN_STALL_ANCHOR_MARK) or "") == anchor:
+                return True
+        return False
+
+    def _green_stall_notice(self, s: Session, st: dict, agent: dict) -> str | None:
+        """「验收全绿不交卷」的**强催交**（批㊻ 第①件第 1 点）。
+
+        判据：连续 N 次「全绿且没交卷」（N 现读探活册
+        `[nonconvergence].green_stall_nudge`）→ 投一条「验收已全绿，立即交卷」。
+        提醒**不是判死**——照旧跑；再连续 M 次仍不交卷才收口（见
+        `_check_green_stall`）。与第⑦件的强提醒**各投各的**（标记各带各的）。
+        """
+        try:
+            threshold = int(liveness.nc_green_nudge_after())
+        except Exception:                               # noqa: BLE001——读不出＝不投
+            return None
+        if threshold <= 0:
+            return None
+        count, anchor = self._green_streak(st, agent)
+        if count < threshold or not anchor:
+            return None
+        if self._green_stall_delivered(s, anchor):
+            return None
+        return (f"【验收全绿·强催交】验收节点已经**全绿**了（连续 {count} 次"
+                f"跑测全过），而你还在继续跑测试／没有交卷——**立即交卷**："
+                f"present／task_done（或 report_verdict）如实交出当前补丁与结论，"
+                f"不许再原地重复跑测。")
+
+    def _check_green_stall(self, s: Session, st: dict, agent: dict) -> bool:
+        """验收全绿却一直不交卷 → **强制收口判卷**（批㊻ 第①件第 2 点）。
+
+        判据：强催交**已投过**之后，再连续 M 次「全绿且没交卷」
+        （M 现读探活册 `[nonconvergence].green_stall_close`）→ 收口：
+        按**机器故障同款终态**落 `task.failed`（确定性收口、理由写明
+        「验收全绿不交卷，强制收口」），但**计 judged 计分**——终态 fail ＋
+        跑批层把 `failure_class` 落成「真判」那一类（进验收失败分母）；
+        口径住探活册 `[nonconvergence].green_stall_count_as_judged`。
+
+        返回 True＝已收口（调用方照既有终局路径返回——不留 aborted 空账）。
+        """
+        try:
+            nudge_after = int(liveness.nc_green_nudge_after())
+            extra = int(liveness.nc_green_close_after())
+            counted = bool(liveness.nc_green_count_as_judged())
+        except Exception:                               # noqa: BLE001——读不出＝不收口
+            return False
+        if nudge_after <= 0 or extra <= 0:
+            return False
+        count, anchor = self._green_streak(st, agent)
+        if not anchor or count < nudge_after + extra:
+            return False
+        if not self._green_stall_delivered(s, anchor):
+            return False         # 强催交还没投过 → 先投提醒，不直接收口
+        reason = (f"rule={GREEN_STALL_RULE}：验收全绿不交卷，强制收口"
+                  f"（验收节点已连续 {count} 次全绿、仍未交卷；强催交已投"
+                  f"{nudge_after} 次）——强制收口判卷：收当前补丁走判卷")
+        s.ledger.append("task.failed", {
+            "rule": GREEN_STALL_RULE,
+            "reason": reason,
+            "reason_code": "real",
+            "green_count": count,
+            "count_as_judged": counted,
+        })
+        return True
+
     def _check_nonconvergence(self, s: Session, st: dict, agent: dict,
                               history: list) -> bool:
         """重复同结果 → **收口**（批㊷ 第⑦件第 1 点后半段）。
@@ -2992,6 +3095,13 @@ class Engine:
             nonconv_notice = self._nonconv_notice(s, st, agent)
             if nonconv_notice:
                 notices = list(notices) + [nonconv_notice]
+            # 批㊻ 第①件：「验收全绿不交卷」的**强催交**——与第⑦件**并列、
+            # 各投各的**（标记各带各的）：连续 N 次「全绿且没交卷」→ 立即交卷。
+            # 判据**不依赖「同输出」**（全绿本身可辨识）——发现 A 的形状正是
+            # 「输出一直在变、但一直全绿」。
+            green_notice = self._green_stall_notice(s, st, agent)
+            if green_notice:
+                notices = list(notices) + [green_notice]
             starve_notice = self._write_starve_notice(s, agent, step, turn)
             if starve_notice:
                 notices = list(notices) + [starve_notice]
@@ -3040,6 +3150,12 @@ class Engine:
                 request_marks = {**(request_marks or {}), NONCONV_NUDGE_MARK: True}
                 request_marks = {**(request_marks or {}),
                                  NONCONV_HASH_MARK: self._nonconv_hash_now(st, agent)}
+            if green_notice:
+                # 验收全绿强催交的投递标记（另立一枚，与第⑦件**互不占额**）
+                # ＋本段锚（段内最早那枚全绿的输出哈希——换段＝换局面）。
+                request_marks = {**(request_marks or {}), GREEN_STALL_NUDGE_MARK: True}
+                request_marks = {**(request_marks or {}),
+                                 GREEN_STALL_ANCHOR_MARK: self._green_streak(st, agent)[1]}
             if wrapup_stuck_notice:
                 # 「卡在测试」的催交投递标记（另立一枚，带同一枚哈希——
                 # 换了结果即重置，不占旧额度）。
@@ -3223,6 +3339,11 @@ class Engine:
                     # 语义与批次路同款（提醒→收口，终态计 judged 计分）。
                     if self._check_nonconvergence(s, st, agent, history):
                         return
+                    # 批㊻ 第①件：验收全绿却一直不交卷 → **强制收口判卷**
+                    # （终态计 judged 计分，不留 aborted 空账——SR 考卷要 judged
+                    # 分母）。与第⑦件**并列不互抢**：同轮两类各自判、各自收口。
+                    if self._check_green_stall(s, st, agent):
+                        return
                     # 批 40-A（MOD-06）：task_done 机械判据全过 → 走既有 _finish 收尾
                     # （落 task.completed；task.done 事件已由设备落账）。被拒时设备已落
                     # final.rejected，下一轮由 _missing_notices 把原因喂回模型。
@@ -3271,6 +3392,10 @@ class Engine:
                 # N 次 → 强提醒；再不变 M 次 → **收口**（终态计 judged 计分，
                 # 不留 aborted 空账——SR 考卷要 judged 分母）。
                 if self._check_nonconvergence(s, st, agent, history):
+                    return
+                # 批㊻ 第①件：验收全绿却一直不交卷 → **强制收口判卷**
+                # （终态计 judged 计分，不留 aborted 空账）。与第⑦件并列不互抢。
+                if self._check_green_stall(s, st, agent):
                     return
                 if batch["stop"] == "ask_user":
                     return

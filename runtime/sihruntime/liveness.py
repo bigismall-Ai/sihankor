@@ -184,6 +184,82 @@ def nc_wrapup_after(path: Path | None = None) -> int:
     return _nc_num(nonconvergence(path), "wrapup_after")
 
 
+# ══════════════════════════════════════════════════════════════════════
+# ① 验收全绿不交卷（批㊻ 第①件）
+# ══════════════════════════════════════════════════════════════════════
+
+
+def nc_green_nudge_after(path: Path | None = None) -> int:
+    """N：连续多少次「全绿且没交卷」→ 投强催交（提醒不是判死）。"""
+    return _nc_num(nonconvergence(path), "green_stall_nudge")
+
+
+def nc_green_close_after(path: Path | None = None) -> int:
+    """M：强催交投出后，再连续多少次「全绿且没交卷」→ 强制收口判卷。"""
+    return _nc_num(nonconvergence(path), "green_stall_close")
+
+
+def nc_green_submit_tools(path: Path | None = None) -> tuple[str, ...]:
+    """哪些工具算「交卷了」（绿了就交卷＝不算停滞）。"""
+    raw = nonconvergence(path).get("green_stall_submit_tools") or []
+    if not isinstance(raw, (list, tuple)):
+        raise LivenessPolicyError("[nonconvergence].green_stall_submit_tools 不是表")
+    return tuple(str(t).strip() for t in raw if str(t).strip())
+
+
+def nc_green_count_as_judged(path: Path | None = None) -> bool:
+    """收口后是否**计 judged**（进验收失败分母）——现读，缺省＝计。"""
+    return bool(nonconvergence(path).get("green_stall_count_as_judged", True))
+
+
+def result_green(result) -> bool:
+    """跑测结果「**全绿**」的判据（零题目知识）。
+
+    口径：**判卷面给的验收标记优先**（`acceptance_green`——bench 面知道
+    「这次跑测覆盖了判卷面的验收节点没有」）；没有这个标记时回落设备自己的
+    `passed`（通用口径：这次跑的测试全过）。
+    """
+    if not isinstance(result, dict):
+        return False
+    if "acceptance_green" in result:
+        return bool(result.get("acceptance_green"))
+    return bool(result.get("passed"))
+
+
+def green_stall_streak(history, tools, submit_tools) -> tuple[int, str]:
+    """尾部连续「**全绿且没交卷**」的跑测次数 ＋ 本段的锚（首枚全绿的输出哈希）。
+
+    口径（批㊻ 第①件）：
+      * 从工具历史尾部往前数：**全绿**的跑测计次；遇到「交卷」工具或
+        **不再全绿**的跑测即止（**全绿状态一变即归零**）；
+      * **不按输出哈希断段**——发现 A 的形状就是「输出一直在变、但一直全绿」，
+        按哈希断段会让本机制在发现 A 上永不触发；
+      * 锚＝本段**最早**那枚全绿的输出哈希（投递标记带它：换了段＝换了局面，
+        不占旧额度——照第⑦件的哈希锚先例）。
+
+    返回 `(次数, 锚哈希)`；一次都没匹配＝`(0, "")`。
+    """
+    names = {str(t) for t in (tools or ())}
+    if not names:
+        return 0, ""
+    subs = {str(t) for t in (submit_tools or ())}
+    count = 0
+    anchor = ""
+    for item in reversed(list(history or [])):
+        if not isinstance(item, dict):
+            break
+        name = str(item.get("tool") or "")
+        if name in subs:
+            break                       # 交卷了＝这段结束
+        if name not in names:
+            continue                    # 别的工具：不计次、也不断段
+        if not result_green(item.get("result")):
+            break                       # 全绿状态一变＝归零
+        count += 1
+        anchor = str(item.get("out_hash") or anchor)
+    return count, anchor
+
+
 def repeat_run(history, tools) -> tuple[int, str, str]:
     """history 尾部「同一工具连续同输出哈希」的次数、那枚哈希与那个工具名。
 

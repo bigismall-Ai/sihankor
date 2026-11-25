@@ -63,6 +63,10 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--max-rounds", type=int, default=None,
                     help="真模型档的轮数护栏（缺省取册子 [run].max_rounds；0＝该档不设"
                          "——批㉚ 2026-11-25 用户裁定撤除轮数上限）")
+    sr.add_argument("--wall-budget", type=int, default=None,
+                    help="每题墙钟预算（秒）：缺省取册子 [run].wall_budget_s（0＝**不设**"
+                         "——缺省无值＝走旧路径）；给正数＝到点**强制交卷**（收当前补丁、"
+                         "走判卷、出 judged 终态），**不是 abort**（批㊻ 第②件）")
     sr.add_argument("--judge-retry", type=int, default=None,
                     help="迭代档：判卷 fail 的额外打回次数（缺省取册子 [run].judge_retry_max，"
                          "0＝关＝单发逐字节不变；>0＝fail 后上局补丁累积进靶场、失败节点清单"
@@ -254,7 +258,8 @@ def _cmd_run_real(bank, args, out) -> int:
         else:
             result = runnermod.run_real_iterative(bank, args.id, provider=str(args.provider),
                            max_tokens=args.max_tokens, max_rounds=args.max_rounds,
-                           judge_retry_max=retry)
+                           judge_retry_max=retry,
+                           wall_budget_s=getattr(args, "wall_budget", None))
     except bankmod.BankError as exc:
         out(f"出错：{exc}")
         _emit(out, "reject", {"error": str(exc)})

@@ -186,6 +186,14 @@ def _load_run(raw) -> dict:
     if not isinstance(value, bool):
         raise BankError("册子 [run].freeze_split 不是布尔（缺键＝缺省 False）")
     out["freeze_split"] = value
+    # 批㊻ 第②件：每题墙钟预算（**跑批级实验配置**）。**缺省无值＝不设**：
+    # 缺键给 0（照旧走旧路径，行为逐字节不变）；负数／非整数／布尔＝拒载。
+    # 到点＝强制交卷（judged），**不是 abort**——与显式取消语义分开。
+    value = raw.get("wall_budget_s", 0)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise BankError("册子 [run].wall_budget_s 缺或不是非负整数"
+                        "（0＝不设；负／非整数＝拒载）")
+    out["wall_budget_s"] = value
     for key, default in (("freeze_split_unit_nodes", 3),
                          ("freeze_split_max_units", 6)):
         value = raw.get(key, default)

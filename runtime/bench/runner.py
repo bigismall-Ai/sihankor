@@ -1411,6 +1411,7 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
     if timed_out:
         # 逾时＝该次如实败（安全带）：不冒充跑过。
         return {"passed": False, "returncode": -1,
+                "acceptance_green": False,
                 "summary": [f"容器内超时（>{wall}s）：{command}"],
                 "failure_excerpt": _failure_excerpt(output),
                 "stack_files": [], "frames": [],
@@ -1421,8 +1422,13 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
         tail = [f"容器内执行失败（退出码 {returncode}）："
                 f"{(err or output).strip()[-300:]}"]
     passed = returncode == 0
+    # 批㊻ 第①件：**验收面全绿标记**——「这次跑测覆盖了判卷面的验收节点没有」
+    # ＋「这次跑测全过没有」。工人给了选择器（`-k`）＝只跑了子集＝**不能**说
+    # 验收面全绿（照实标 False；引擎侧据此不误催交）。
+    narrowed = bool(str(selector or "").strip())
     result = {
         "passed": passed,
+        "acceptance_green": bool(passed and not narrowed),
         "returncode": returncode,
         "summary": tail,
         "stack_files": [] if passed else extract_stack_files(output,
@@ -2266,6 +2272,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     reason_prefix: str = "",
                     retry_evidence: str = "",   # 批⑳丙：打回证据材料件路径（空＝无）
                     retry_notice: str = "",     # 批⑳丙：旧文本通知（非 ctx 面回退）
+                    wall_budget_s: int | None = None,   # 批㊻ 第②件：每题墙钟预算
                     _live: dict | None = None) -> dict:   # 批⑯：活容器登记簿（单一真源）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
@@ -2303,6 +2310,11 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     target = range_dir(qid)
     repo = target / "repo"
     started = time.monotonic()
+    # 批㊻ 第②件：每题墙钟预算（**跑批层配置**；缺省无值＝不设——引擎缺省不带
+    # 任何墙钟数值）。到点＝**交卷**（不是 abort）：收当前补丁、走判卷、出
+    # judged 终态。与显式取消（external_cancel）语义分开：显式取消＝叫停这一局。
+    wall_budget = _wall_budget_s(bank, wall_budget_s)
+    forced_submit = ""
 
     base = {"id": qid, "mode": "real", "provider": provider,
             "task_class": task_class, "gate": material["gate"],
@@ -2466,6 +2478,13 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     abort_kind = ABORT_KIND_EXTERNAL_CANCEL
                     consume_cancel_marker()      # 一次性请求：叫停这一局即消失
                     break
+                # 批㊻ 第②件：**墙钟预算到点 → 强制交卷**（不是 abort）——
+                # 收当前补丁、走判卷、出 judged 终态。显式取消在上面那条路上
+                # （external_cancel 优雅中止）——两者语义分开，**互不冒充**。
+                if wall_budget and (time.monotonic() - started) >= wall_budget:
+                    forced_submit = (f"{WALL_FORCE_MARK}：到点强制交卷"
+                                     f"（墙钟 {int(wall_budget)} 秒）")
+                    break
                 # 探活（批㊷ G1）：**工位层**停滞闸——「连续无进展」超阈即中止
                 # 本层。判据是连续无进展时长，**不是**总时长上限（长程任务只要
                 # 持续出新信息就永不被杀）。处置走**既有**中止语义：
@@ -2615,6 +2634,22 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 judged["failure_class"] = str(nonconv.get("failure_class") or "judged")
                 judged["nonconvergence"] = True
                 reason = f"{nonconv['reason']}｜{reason}"
+        # 批㊻ 第①件：会话终局「验收全绿不交卷」（LIV-04）→ 这一题**计 judged**
+        # （进验收失败分母；口径住探活册 `[nonconvergence].green_stall_count_as_judged`）。
+        # 终态 verdict＝fail／pass（判卷发生了），**不是** aborted 空账。
+        green = session_green_stall(session_dir)
+        if green.get("reason"):
+            if green.get("count_as_judged", True):
+                judged = dict(judged or {})
+                judged["failure_class"] = str(green.get("failure_class") or "judged")
+                judged["green_stall"] = True
+                reason = f"{green['reason']}｜{reason}"
+    # 批㊻ 第②件：**到点强制交卷**——不是 aborted（**有成绩**：judged 终态），
+    # 理由带可辨识前缀（照第⑦件 rule=LIV-0x 形制）。
+    if forced_submit:
+        reason = f"{forced_submit}｜{reason}"
+        judged = dict(judged or {})
+        judged["forced_submit"] = True
 
     wall = round(time.monotonic() - started, 3)
     # 基线回落（取不到基底 head）＝异常口径，reason 里点名（落账，不猜）。
@@ -2760,6 +2795,14 @@ def replay_score(root: Path | None = None, bank=None) -> dict:
            "tokens_in": tokens_in, "tokens_out": tokens_out,
            "by_question": by_question, "rows": rows}
     out.update(by_axis)
+    # 批㊻：**收卷方式**单列（强制交卷／不收敛收口／正常收卷三类可分，另带
+    # 第①件的「验收全绿不交卷」收口）——「未收卷」与「没做对」**不混**：
+    # 死因轴（abort_kinds）照旧单列，收口方式轴另立，两者互不冒充。
+    closeout = {name: 0 for name in CLOSEOUT_CLASSES}
+    for row in rows:
+        name = closeout_class(row)
+        closeout[name] = closeout.get(name, 0) + 1
+    out["closeout"] = closeout
     # 闭集里每一态单列一桶（桶名现读；前两态沿用旧键名，其余用终态原名）。
     for value, count in counts.items():
         out[roles.get(value, value)] = count
@@ -3572,6 +3615,122 @@ def abort_kinds(bank) -> tuple[str, ...]:
     return tuple(str(v) for v in (run.get("abort_kinds") or []))
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 批㊻ 第②件：到点强制交卷（跑批级墙钟预算）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（SR 二考发现 A／事故二）：8 道题被**外层墙钟**切掉（`timeout 3600` 覆盖
+# 整题），其中 **7 道早已做对**——墙钟到点＝**空账**（aborted/external_cancel），
+# 真读数（9/20）被引擎口径（2/20）掩盖。
+#
+# 本件的口径（**与显式取消语义分开**）：
+#   * **显式取消**（取消标记／SIGTERM）＝「叫停这一局」→ 走 external_cancel
+#     优雅中止（**不变**）；
+#   * **墙钟预算到点**＝「**交卷**」——**不是 abort**：收当前补丁、走判卷、
+#     出 **judged 终态**（有成绩），理由写明「到点强制交卷（墙钟 X 秒）」。
+#
+# 预算**是跑批级实验配置**（用户可调）：册子 [run].wall_budget_s 或 CLI 旗
+# `--wall-budget`；**缺省无值＝不设**——引擎缺省**不带任何墙钟数值**
+# （引擎面无墙钟预算这一层；本件只在跑批层查一次）。
+WALL_FORCE_RULE = "LIV-05"
+#: 成绩行里的可辨识原因前缀（照第⑦件 `rule=LIV-0x` 形制）。
+WALL_FORCE_MARK = f"rule={WALL_FORCE_RULE}"
+
+
+def _wall_budget_s(bank, override: int | None = None) -> int:
+    """每题墙钟预算（秒）：入参优先 → 册子 [run].wall_budget_s → **0＝不设**。
+
+    口径：**缺省无值＝不设**（0＝不设，不是「上限为零」＝立刻交卷）。
+    读不出／越形一律回 0（不猜、不炸）。
+    """
+    if override is not None:
+        try:
+            return max(0, int(override))
+        except (TypeError, ValueError):
+            return 0
+    run = dict(getattr(bank, "run", None) or {})
+    value = run.get("wall_budget_s")
+    if value is None:
+        return 0
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def closeout_class(row: dict) -> str:
+    """这一行的**收卷方式**（成绩聚合的分类轴——三类可分）。
+
+    四类（**不混**）：
+      * `forced_submit` —— 批㊻ 第②件：到点强制交卷（墙钟预算到点）；
+      * `green_stall`   —— 批㊻ 第①件：验收全绿不交卷，强制收口判卷；
+      * `nonconvergence`—— 批㊷ 第⑦件：重复同结果不收敛收口；
+      * `normal`        —— 正常收卷（模型自己交卷／判卷自然收场）。
+
+    判据＝**成绩行 reason 里的可辨识标记**（前缀由本仓自己落，码里不私设新闭集
+    值：成绩账字段闭集与死因闭集**一字不动**——新机制靠 reason 前缀单列）。
+    """
+    reason = str((row or {}).get("reason") or "")
+    if WALL_FORCE_MARK in reason:
+        return "forced_submit"
+    if f"rule={GREEN_STALL_RULE}" in reason:
+        return "green_stall"
+    if NONCONV_REASON_MARK in reason:
+        return "nonconvergence"
+    return "normal"
+
+
+#: 第⑦件的收口原话标记（引擎侧落的稳定短语——成绩行按它单列）。
+NONCONV_REASON_MARK = "验收不收敛"
+#: 第①件的收口 rule 码（引擎侧 LIV-04；跑批层按它单列）。
+GREEN_STALL_RULE = "LIV-04"
+#: 收卷方式的分类闭集（现读本件——码里零闭集字面量）。
+CLOSEOUT_CLASSES = ("forced_submit", "green_stall", "nonconvergence", "normal")
+
+
+def session_green_stall(session_dir: str | Path) -> dict:
+    """会话账上的「验收全绿不交卷」终态事实（批㊻ 第①件）——现读账本，不猜。
+
+    读的是引擎落的那条 `task.failed`（rule＝LIV-04）：载荷带 `reason`
+    （人话：「验收全绿不交卷，强制收口」）、`green_count`、`count_as_judged`。
+    读不出＝空表（照旧，不影响既有口径）。
+
+    返回 `{"reason","green_count","count_as_judged","failure_class"}`。
+    """
+    out: dict = {}
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if str(event.get("type") or "") != "task.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("rule") or "") != GREEN_STALL_RULE:
+            continue
+        out = {
+            "reason": str(payload.get("reason") or ""),
+            "green_count": int(payload.get("green_count") or 0),
+            "count_as_judged": bool(payload.get("count_as_judged", True)),
+            # 「真判」那一类（failure-class.toml 的 `ran` 类——counts_as_failed
+            # ＝true，进验收失败分母）。**不落 machine**（machine 的
+            # counts_as_failed＝false——判卷没发生，与本机制语义相反）。
+            "failure_class": str(payload.get("failure_class") or "judged"),
+        }
+    return out
+
+
 def p2p_failed_rows(judged: dict) -> list[dict]:
     """**p2p 回归失败节点**（批㉑甲）：judged 面里的回归败局节点行。
 
@@ -3700,7 +3859,8 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        judge_retry_max: int = 0, max_tokens: int | None = None,
                        max_rounds: int | None = None, ctx: bool | None = None,
                        gate_bridges=None,
-                       transport_retry_max: int | None = None) -> dict:
+                       transport_retry_max: int | None = None,
+                       wall_budget_s: int | None = None) -> dict:
     """迭代档（打回循环，2026-11-17 用户令「拆成小步走，通过引擎的循环迭代」）：
     judge fail → 上局补丁 apply 进靶场仓（累积迭代——下局从本局终点起步）→
     失败节点清单（**结构化证据材料**，批⑳丙）注入下局 → 重跑；pass／空补丁／次数耗尽即停。
@@ -3736,6 +3896,9 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     transport_limit = _transport_retry_max(bank, transport_retry_max)
     prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
     job_progress_at = time.time()
+    # 批㊻ 第②件：每题墙钟预算（跨打回局共享一个预算——「每题」不是「每局」）。
+    wall_budget = _wall_budget_s(bank, wall_budget_s)
+    wall_deadline = (time.monotonic() + wall_budget) if wall_budget else 0.0
     while True:
         # 探活（批㊷ G4）：**取消标记**在场 → 优雅停（**不硬杀**）——成绩行
         # 照旧已落（append-only），这里改的是回执里的 reason（死因 external_cancel）。
@@ -3772,7 +3935,9 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         out = run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                        max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
                        extra_task=retry_notice, reason_prefix=prefix,
-                       retry_evidence=evidence_path, retry_notice=retry_notice)
+                       retry_evidence=evidence_path, retry_notice=retry_notice,
+                       wall_budget_s=(max(0, int(wall_deadline - time.monotonic()))
+                                      if wall_deadline else 0))
         # 整题层的「进展」推进：这一局的会话账最后落笔时刻（现读，不缓存）。
         sess_dir = str(out.get("session_dir") or "")
         if sess_dir:
