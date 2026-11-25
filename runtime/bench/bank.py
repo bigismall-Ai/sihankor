@@ -159,11 +159,18 @@ def _load_run(raw) -> dict:
         raise BankError("册子缺 [run] 段（真模型档护栏与成绩账字段闭集须现读；"
                         f"必带键 {list(RUN_FIELDS)}）")
     out: dict = {}
-    for key in ("max_tokens", "max_rounds"):
-        value = raw.get(key)
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise BankError(f"册子 [run].{key} 缺或不是正整数（护栏缺一即拒）")
-        out[key] = value
+    # token 护栏：照旧只收正整数（缺／负／非整数＝拒载点名，fail-closed）。
+    value = raw.get("max_tokens")
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise BankError("册子 [run].max_tokens 缺或不是正整数（护栏缺一即拒）")
+    out["max_tokens"] = value
+    # 轮数护栏（批㉚，2026-11-25 用户裁定原话：「轮数上限也是要取消的，防止无限跑，
+    # 或者模型内部幻觉死循环，是引擎的防故障机制，而不是你说的设置一个拍脑袋的机制
+    # 来兜底」）：**0＝该档不设**（不是「上限为零」）——负数／非整数／缺键照旧拒载。
+    value = raw.get("max_rounds")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise BankError("册子 [run].max_rounds 缺或不是非负整数（0＝不设；负／非整数＝拒载）")
+    out["max_rounds"] = value
     # 冻笔自动拆批（exp-freeze-split）判据面三键：缺键给缺省（缺省值如设计），
     # 形坏即拒载（照 max_tokens 的护栏措辞同款——BankError 点名）。
     value = raw.get("freeze_split", False)

@@ -373,7 +373,8 @@ class BankRunSection(unittest.TestCase):
         bank = bankmod.load_bank(RUNTIME / "bench" / "bank.toml")
         self.assertTrue(getattr(bank, "run", None), "册子缺 [run] 段")
         self.assertEqual(bank.run["max_tokens"], 1500000)
-        self.assertEqual(bank.run["max_rounds"], 60)
+        # 批㉚（2026-11-25 用户裁定）：轮数上限撤除——0＝该档不设。
+        self.assertEqual(bank.run["max_rounds"], 0)
 
     def test_bank_without_run_section_rejected(self):
         with tempfile.TemporaryDirectory() as td:

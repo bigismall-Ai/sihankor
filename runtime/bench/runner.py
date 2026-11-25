@@ -170,14 +170,21 @@ def apply_writer_budget_override(engine, override: dict) -> list[str]:
 
 
 def run_guards(bank) -> dict:
-    """真模型档的硬护栏（现读册子 [run]；缺一即拒——护栏不许猜）。"""
+    """真模型档的硬护栏（现读册子 [run]；缺一即拒——护栏不许猜）。
+
+    轮数护栏（批㉚，2026-11-25 用户裁定）：**0＝该档不设**（不是「上限为零」）——
+    负数／非整数／缺键照旧拒载。token 护栏照旧只收正整数。
+    """
     run = dict(getattr(bank, "run", None) or {})
     out: dict = {}
-    for key in GUARD_KEYS:
-        value = run.get(key)
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise bankmod.BankError(f"册子 [run].{key} 缺或不是正整数（护栏缺一即拒）")
-        out[key] = value
+    value = run.get("max_tokens")
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise bankmod.BankError("册子 [run].max_tokens 缺或不是正整数（护栏缺一即拒）")
+    out["max_tokens"] = value
+    value = run.get("max_rounds")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise bankmod.BankError("册子 [run].max_rounds 缺或不是非负整数（0＝不设；负／非整数＝拒载）")
+    out["max_rounds"] = value
     return out
 
 
@@ -2248,7 +2255,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     task_class = task_class_of(bank, question)
     guards = run_guards(bank)
     limit_tokens = int(max_tokens) if max_tokens else guards["max_tokens"]
-    limit_rounds = int(max_rounds) if max_rounds else guards["max_rounds"]
+    # 轮数上限：显式给 0 ＝该档不设（批㉚）；缺省取册子现值（册子 0 ＝ 不设）。
+    limit_rounds = int(max_rounds) if max_rounds is not None else guards["max_rounds"]
     # 内层写作预算（法源册现读，册子只留指针）：0＝不设——收口由外层护栏独扛。
     override = writer_budget_override(bank)
     target = range_dir(qid)
@@ -2437,7 +2445,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     terminal = wait                      # 终态名现读册子（码里零字面量）
                     break
                 # 硬护栏：越线即中止（如实落行 aborted，不假装跑完了）。
-                if rounds > limit_rounds:
+                # 轮数档 0＝该档不设（批㉚，2026-11-25 用户裁定「轮数上限也是要取消
+                # 的」）——0 时**跳过轮数检查**（长程任务不被拍数字掐死）；token 档照旧。
+                if limit_rounds and rounds > limit_rounds:
                     aborted = f"护栏越线：模型轮数 {rounds} > {limit_rounds}"
                     abort_kind = "guardrail"
                     break
@@ -2446,7 +2456,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                                f"> {limit_tokens}")
                     abort_kind = "guardrail"
                     break
-                if iterations > limit_rounds:
+                if limit_rounds and iterations > limit_rounds:
                     aborted = f"护栏越线：推进轮次 {iterations} > {limit_rounds}"
                     abort_kind = "guardrail"
                     break

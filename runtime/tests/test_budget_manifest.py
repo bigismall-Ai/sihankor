@@ -64,7 +64,9 @@ RULING_QUOTE_ZERO = "预算不可越的数值可以改成 0，就是不设预算
 RULING_QUOTE_UNIFY = "所有的跟预算相关的地方的预算需要归一到某一个具体的设置"
 RULING_DATE = "2026-11-14"
 
-#: 迁移前的数值（原 capabilities.toml 逐条抄下）——迁入后必须一字未改。
+#: 迁移前的数值（原 capabilities.toml 逐条抄下）——**历史基线，留档不再当判据**：
+#: 批㉚（2026-11-25 用户裁定「撤 token 钱包」）把六张工牌的 tokens 档全归 0，
+#: 现行判据是下表的 B30_BUDGETS；这张表只作沿革留证。
 PRE_MIGRATION_BUDGETS: dict[str, dict[str, int]] = {
     "writer": {"calls": 30, "tokens": 300000, "context_tokens": 12000},
     "writer_self": {"calls": 40, "tokens": 400000, "context_tokens": 12000},
@@ -75,11 +77,30 @@ PRE_MIGRATION_BUDGETS: dict[str, dict[str, int]] = {
     "preflight": {"calls": 4, "tokens": 300000, "context_tokens": 2000},
 }
 
+#: 批㉚裁定后的现值（六张工牌 tokens 全 0＝不设；**calls／context_tokens／
+#: external_* 三档一律不动**——调用次数是过程面，不是钱）。
+B30_BUDGETS: dict[str, dict[str, int]] = {
+    "writer": {"calls": 30, "tokens": 0, "context_tokens": 12000},
+    "writer_self": {"calls": 40, "tokens": 0, "context_tokens": 12000},
+    "applier": {"calls": 8, "tokens": 0, "context_tokens": 2000},
+    "verifier": {"calls": 20, "tokens": 0, "context_tokens": 8000},
+    "builder": {"calls": 80, "tokens": 0, "context_tokens": 12000,
+                "external_call_tokens": 150000, "external_session_tokens": 270000},
+    "preflight": {"calls": 4, "tokens": 0, "context_tokens": 2000},
+}
+
 #: 迁移前的场景数值（bank.toml [run].writer_budget_override ＝ 0；SessionBudget
-#: 缺省 4/8000）。
+#: 缺省 4/8000）——同款留档。
 PRE_MIGRATION_SCENES = {
     "bench.writer": {"calls": 0, "tokens": 0},
     "chat.session": {"calls": 4, "tokens": 8000},
+}
+
+#: 批㉚裁定后的场景数值：chat 会话 tokens 归 0（同裁定；calls 档不动）；
+#: bench 内层写作预算照旧双 0。
+B30_SCENES = {
+    "bench.writer": {"calls": 0, "tokens": 0},
+    "chat.session": {"calls": 4, "tokens": 0},
 }
 
 #: ① 基线：改动前用本件自己的场景抓的账本哈希（迁移后必须一模一样）。
@@ -275,16 +296,17 @@ class ManifestLaw(unittest.TestCase):
             self.assertIn(item, out, f"[meta].out_of_scope 漏点名：{item}")
 
     def test_agent_matrix_equals_pre_migration_values(self):
-        """六张能力面的预算＝迁移前的值（数值一字未改，只搬家）。"""
+        """六张能力面的预算＝现行册值（批㉚后 tokens 归 0；calls／context／
+        external_* 照旧）——迁移前的旧值只作沿革留证（PRE_MIGRATION_BUDGETS）。"""
         policy = load_budget_policy()
-        self.assertEqual(sorted(policy["agent"]), sorted(PRE_MIGRATION_BUDGETS))
-        for name, budget in PRE_MIGRATION_BUDGETS.items():
-            self.assertEqual(agent_budget(name), budget, f"{name} 的预算与迁移前不同")
+        self.assertEqual(sorted(policy["agent"]), sorted(B30_BUDGETS))
+        for name, budget in B30_BUDGETS.items():
+            self.assertEqual(agent_budget(name), budget, f"{name} 的预算与现行册不同")
 
     def test_scene_matrix_equals_pre_migration_values(self):
-        """两个场景的预算＝迁移前的值（bench 内层 0／chat 会话 4-8000）。"""
-        self.assertEqual(bench_writer_budget(), PRE_MIGRATION_SCENES["bench.writer"])
-        self.assertEqual(chat_session_budget(), PRE_MIGRATION_SCENES["chat.session"])
+        """两个场景的预算＝现行册值（bench 内层双 0／chat 会话 calls 4・tokens 0）。"""
+        self.assertEqual(bench_writer_budget(), B30_SCENES["bench.writer"])
+        self.assertEqual(chat_session_budget(), B30_SCENES["chat.session"])
 
     def test_manifest_carries_migrated_provenance_comments(self):
         """沿革注释随迁：builder 的 live3 现场裁定与 preflight 的 B6 记在册里。"""
@@ -297,9 +319,9 @@ class ManifestLaw(unittest.TestCase):
     def test_pointer_resolution(self):
         """指针回读：agent.<name> 与 scene.<组>.<名> 两种形都能读出同一值。"""
         self.assertEqual(resolve_budget_pointer("budget-policy:agent.builder"),
-                         PRE_MIGRATION_BUDGETS["builder"])
+                         B30_BUDGETS["builder"])
         self.assertEqual(resolve_budget_pointer("budget-policy:scene.chat.session"),
-                         PRE_MIGRATION_SCENES["chat.session"])
+                         B30_SCENES["chat.session"])
 
 
 # ---------------------------------------------------------------------------
@@ -347,9 +369,9 @@ class PointerSites(unittest.TestCase):
     def test_capability_loader_resolves_pointer(self):
         """装载面读册：能力面拿到的是册里的预算（与迁移前同值）。"""
         caps, _notice = load_capability_set(REAL_CAPS.parent)
-        for name, budget in PRE_MIGRATION_BUDGETS.items():
+        for name, budget in B30_BUDGETS.items():
             self.assertEqual(caps[name]["budget"], budget,
-                             f"{name} 读册后的预算与迁移前不同")
+                             f"{name} 读册后的预算与现行册不同")
 
     def test_pointer_and_inline_cannot_mix(self):
         """两种写法不许混用（失败关闭，不猜以哪个为准）。"""
@@ -772,8 +794,9 @@ class BenchScene(unittest.TestCase):
         self.assertEqual(eng.agents["builder"]["budget"]["tokens"], 0)
         self.assertEqual(eng.agents["writer"]["budget"]["calls"], 0)
         self.assertEqual(eng.agents["builder"]["budget"]["calls"], 0)
-        # 非写作工牌不动（验收员照旧有档）。
-        self.assertEqual(eng.agents["verifier"]["budget"]["tokens"], 200000)
+        # 非写作工牌的 **calls 档** 不动（验收员照旧有档；tokens 档批㉚后也归 0）。
+        self.assertEqual(eng.agents["verifier"]["budget"]["calls"], 20)
+        self.assertEqual(eng.agents["verifier"]["budget"]["tokens"], 0)
 
     def test_bench_session_has_no_agt06(self):
         """真跑档会话账上无 AGT-06（内层不设预算）。"""
@@ -791,12 +814,19 @@ class BenchScene(unittest.TestCase):
         self.assertIn("token", out["reason"], out)
 
     def test_override_only_touches_bench_scope(self):
-        """内层退役只影响 bench 档：全局能力面件的 builder 预算仍 120 万。"""
+        """内层退役只影响 bench 档：全局能力面件的 **calls 档** 照旧（80／30）。
+
+        批㉚后全局的 tokens 档也归零（同一册裁定），所以「只影响 bench」这一条
+        由 calls 档担着：bench 真跑档把写作工牌的 calls 掐成 0，全局件照旧。
+        """
         caps, _notice = load_capability_set(REAL_CAPS.parent)
-        self.assertEqual(caps["builder"]["budget"]["tokens"], 1200000)
+        self.assertEqual(caps["builder"]["budget"]["tokens"], 0)
+        self.assertEqual(caps["builder"]["budget"]["calls"], 80)
         engine = Engine(self.tmp / "plain")
-        self.assertEqual(engine.agents["builder"]["budget"]["tokens"], 1200000)
-        self.assertEqual(engine.agents["writer"]["budget"]["tokens"], 300000)
+        self.assertEqual(engine.agents["builder"]["budget"]["tokens"], 0)
+        self.assertEqual(engine.agents["builder"]["budget"]["calls"], 80)
+        self.assertEqual(engine.agents["writer"]["budget"]["tokens"], 0)
+        self.assertEqual(engine.agents["writer"]["budget"]["calls"], 30)
 
 
 # ---------------------------------------------------------------------------
@@ -894,7 +924,7 @@ class TwoFaceParity(unittest.TestCase):
     def test_same_values_on_both_faces(self):
         """两面读同一册出同一值（代理段／场景段／指针）。"""
         py_face = _load_py_face()
-        for name, budget in PRE_MIGRATION_BUDGETS.items():
+        for name, budget in B30_BUDGETS.items():
             self.assertEqual(py_face.agent_budget(name), budget)
             self.assertEqual(py_face.agent_budget(name), agent_budget(name))
         self.assertEqual(py_face.chat_session_budget(), chat_session_budget())

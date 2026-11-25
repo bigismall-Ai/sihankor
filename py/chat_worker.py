@@ -118,15 +118,29 @@ class SessionBudget:
         self.tokens = 0
 
     def over_line(self) -> bool:
-        return self.calls >= self.budget_calls or self.tokens >= self.budget_tokens
+        """到数即停：任一档越线即停。**0＝该档不设**（预算册 0 语义；批㉚ 2026-11-25
+        用户裁定归零后该档不再触发「到数即停」）——**消耗照记**：spend 逐次入账照旧，
+        归零不是「不记了」（用户原话：「我的本意是要知道每次的消耗，而不是每次都
+        要给我限制用量」）。正值档判定式逐字节不变。
+        """
+        if self.budget_calls > 0 and self.calls >= self.budget_calls:
+            return True
+        if self.budget_tokens > 0 and self.tokens >= self.budget_tokens:
+            return True
+        return False
 
     def spend(self, tokens: int) -> None:
         self.calls += 1
         self.tokens += int(tokens)
 
     def grant(self, calls: int = 1, tokens: int = 2000) -> None:
-        self.budget_calls += calls
-        self.budget_tokens += tokens
+        """退人③答 y 放行即加额（只放宽、不收紧）。**0 档不因加额变成有上限的档**——
+        归零档（该档不设）加额仍是「不设」：放行动作不许把撤掉的闸装回来。
+        """
+        if self.budget_calls > 0:
+            self.budget_calls += calls
+        if self.budget_tokens > 0:
+            self.budget_tokens += tokens
 
 
 def _iso(ts: float) -> str:

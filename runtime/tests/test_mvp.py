@@ -426,8 +426,13 @@ def _rewrite_ledger(session, mutate):
 class ContextLedger(unittest.TestCase):
     """上下文入账（RUL context-ledger）：正例一条链，负例五型各红一次。"""
 
-    def _session(self, tmp):
+    def _session(self, tmp, tokens_cap: int | None = None):
         eng = _engine(tmp, _make_repo(tmp))
+        if tokens_cap is not None:
+            # 工牌 tokens 档现读法源册（批㉚后＝0＝不设）——本夹具按需钉一档
+            # 上限，把「审计机制」与「册上现值」解耦。
+            for agent in eng.agents.values():
+                agent["budget"]["tokens"] = int(tokens_cap)
         sid = eng.create("修复 add 函数", arm="C", ctx=True)
         return eng, eng.session(sid)
 
@@ -607,9 +612,16 @@ class ContextLedger(unittest.TestCase):
             self.assertTrue(blob["foreign_root"], "会话物件库在库根外，须显式标 foreign")
 
     def test_spend_recompute_red(self):
+        """篡改账上估算 token → replay 判红（花费超 token 预算）。
+
+        批㉚（2026-11-25 用户裁定「撤 token 钱包」）后，生产工牌的 tokens 档
+        归 0＝该档不设 → **没有上限可比**，「花费超预算」这条审计对 0 档天然
+        空洞（cap=0 不判）。本考题考的是**审计机制本身**，故给被测工牌钉一个
+        正档上限（与册值解耦）；0 档的空洞另有一道考题（见下一条）。
+        """
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            eng, sess = self._session(tmp)
+            eng, sess = self._session(tmp, tokens_cap=12000)
 
             def mutate(ev):
                 if ev["type"] == "model.requested":
@@ -621,6 +633,28 @@ class ContextLedger(unittest.TestCase):
             res = eng.replay(sess.dir.name)
             self.assertFalse(res["ok"])
             self.assertTrue(any("超 token 预算" in x for x in res["problems"]), res["problems"])
+
+    def test_spend_recompute_vacuous_under_zero_cap(self):
+        """0 档（该档不设）下「花费超 token 预算」审计空洞——**如实记，不假装还查得出**。
+
+        批㉚的连带面：撤掉 token 钱包＝撤掉了「拿上限比花费」这个比对对象。
+        本条把这个后果钉在册面上（主编排据此决定要不要另立一单换个比对锚）。
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            eng, sess = self._session(tmp, tokens_cap=0)
+
+            def mutate(ev):
+                if ev["type"] == "model.requested":
+                    ev = json.loads(json.dumps(ev))
+                    ev["payload"]["input_tokens"] = 10 ** 6
+                return ev
+
+            _rewrite_ledger(sess, mutate)
+            res = eng.replay(sess.dir.name)
+            self.assertTrue(res["ok"], res["problems"])
+            self.assertFalse([x for x in res["problems"] if "超 token 预算" in x],
+                             res["problems"])
 
 
 if __name__ == "__main__":

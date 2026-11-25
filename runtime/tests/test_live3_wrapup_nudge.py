@@ -485,19 +485,24 @@ class WrapupNudgeEndToEnd(unittest.TestCase):
 
 
 class RecreateBudgetUpgrade(unittest.TestCase):
-    """二：builder 预算档 tokens 800,000→1,200,000（live3 现场裁定；只此一档）。"""
+    """二：builder 预算档 tokens 800,000→1,200,000（live3 现场裁定；只此一档）。
+
+    批㉚（2026-11-25 用户裁定「撤 token 钱包」）后：六张工牌的 tokens 档全归 0
+    ＝该档不设——live3 那次「加到 120 万」的现场裁定被后续裁定撤销。**沿革注释
+    仍在法册里**（`core/law/budget-policy.toml` builder 段上方：不删不改），
+    本件改为钉「现行值 0 ＋ 其它预算键照旧」。
+    """
 
     def test_builder_tokens_upgraded(self):
+        """现行值：builder 的 tokens 档＝0（批㉚裁定；live3 的 120 万已被撤销）。"""
         caps, _notice = load_capability_set(DEFAULT_CAPABILITIES.parent)
-        self.assertEqual(caps["builder"]["budget"]["tokens"], 1_200_000)
+        self.assertEqual(caps["builder"]["budget"]["tokens"], 0)
 
     def test_other_capabilities_unchanged(self):
+        """六张工牌的 tokens 档现均 0；**其它预算键一律照旧**（本单不碰）。"""
         caps, _notice = load_capability_set(DEFAULT_CAPABILITIES.parent)
-        self.assertEqual(caps["writer"]["budget"]["tokens"], 300_000)
-        self.assertEqual(caps["writer_self"]["budget"]["tokens"], 400_000)
-        self.assertEqual(caps["applier"]["budget"]["tokens"], 100)
-        self.assertEqual(caps["verifier"]["budget"]["tokens"], 200_000)
-        self.assertEqual(caps["preflight"]["budget"]["tokens"], 300_000)
+        for name in ("writer", "writer_self", "applier", "verifier", "preflight"):
+            self.assertEqual(caps[name]["budget"]["tokens"], 0)
         # builder 其它预算键不动。
         self.assertEqual(caps["builder"]["budget"]["calls"], 80)
         self.assertEqual(caps["builder"]["budget"]["context_tokens"], 12_000)
@@ -509,7 +514,7 @@ class RecreateBudgetUpgrade(unittest.TestCase):
     def test_agents_mirror_same_value(self):
         """agents.toml 兼容别名与 capabilities.toml 同批同值（其件头自述）。"""
         agents = load_agents(DEFAULT_CAPABILITIES.parent / "agents.toml")
-        self.assertEqual(agents["builder"]["budget"]["tokens"], 1_200_000)
+        self.assertEqual(agents["builder"]["budget"]["tokens"], 0)
 
 
 if __name__ == "__main__":

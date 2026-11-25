@@ -60,7 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--max-tokens", type=int, default=None,
                     help="真模型档的 token 护栏（缺省取册子 [run].max_tokens）")
     sr.add_argument("--max-rounds", type=int, default=None,
-                    help="真模型档的轮数护栏（缺省取册子 [run].max_rounds）")
+                    help="真模型档的轮数护栏（缺省取册子 [run].max_rounds；0＝该档不设"
+                         "——批㉚ 2026-11-25 用户裁定撤除轮数上限）")
     sr.add_argument("--judge-retry", type=int, default=None,
                     help="迭代档：判卷 fail 的额外打回次数（缺省取册子 [run].judge_retry_max，"
                          "0＝关＝单发逐字节不变；>0＝fail 后上局补丁累积进靶场、失败节点清单"
@@ -269,7 +270,12 @@ def _cmd_run_real(bank, args, out) -> int:
     out(f"  会话：{result.get('session') or '—'}（{result.get('session_dir') or '—'}）")
     out(f"  补丁：{result.get('diff') or '—（无改动）'}")
     out(f"  判卷：{result.get('verdict') or '—'}｜{result.get('reason') or '—'}")
-    out(f"  护栏：轮数 {result.get('rounds')}/{result.get('limit_rounds')}"
+    # 轮数护栏 0＝该档不设（批㉚，2026-11-25 用户裁定）——回执照实说「不设」，
+    # 不印成「跑了 N 轮／上限 0」（那看着像越线）。
+    _limit_rounds = int(result.get("limit_rounds") or 0)
+    _rounds_txt = (f"{result.get('rounds')}（不设上限）" if _limit_rounds == 0
+                   else f"{result.get('rounds')}/{_limit_rounds}")
+    out(f"  护栏：轮数 {_rounds_txt}"
         f"｜token {result.get('tokens')}/{result.get('limit_tokens')}")
     card = result.get("scorecard") or {}
     out(f"  成绩账：{card.get('total', 0)} 条｜过 {card.get('passed', 0)}"
