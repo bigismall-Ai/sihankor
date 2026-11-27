@@ -2011,3 +2011,67 @@ status = "pure_law"
 note = "落位声明（落盘必显式声明作用域、作用域取自闭集）——正文住 memory.toml MEM-12（intake 通道写入），见证夹具住 py/witness/MEM-12.toml（正例一臂＋负例两臂）；闭集取值住 core/law/memory-policy.toml [sedimentation].placement_scopes；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "LSE-11"
+book = "lease.toml"
+status = "pure_law"
+note = "每代理专属 scratch 位（存在＋彼此不共用）：公式级见证两臂在位（py/witness/LSE-11.toml：C-LSE-11-a 正例／C-LSE-11-b 负例两人共用同一位／C-LSE-11-c 正例单执行者不误伤）；D-06 A 条（写域排他）由 LSE-10 承重不新立；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "LSE-12"
+book = "lease.toml"
+status = "pure_law"
+note = "过程性产出必落作者的 scratch 位（落共享根或落别人位即红）：公式级见证两臂在位（py/witness/LSE-12.toml：C-LSE-12-a 正例／C-LSE-12-b 负例落共享根／C-LSE-12-c 负例落别人位）；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-29"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "产物类型闭集（交付物越声明类型集即红，闭集住 core/law/orchestration-policy.toml）：公式级见证两臂在位（py/witness/AGT-29.toml：C-AGT-29-a 正例／C-AGT-29-b 负例越类型／C-AGT-29-c 正例非交付物不误伤）；只立分型不立「审阅通过＝内容对」；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-30"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "类型—审阅门绑定（每型必绑审阅门；必审型未人签不许进执行面）：公式级见证两臂在位（py/witness/AGT-30.toml：C-AGT-30-a 正例／C-AGT-30-b 负例未签先执行／C-AGT-30-c 负例未绑门）；不立「审阅通过＝内容对」；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-31"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "命令级人签覆盖（必审命令的调用无论会话策略为何一律挂起待签；式子不含策略项）：公式级见证两臂在位（py/witness/AGT-31.toml：C-AGT-31-a 正例／C-AGT-31-b 负例必审命令未挂起／C-AGT-31-c 正例策略为总放行档照挂起）；只立优先级律不抄「策略可放到总放行」档；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-32"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "人签策略取值闭集（越集即拒载，闭集住 core/law/orchestration-policy.toml）：公式级见证两臂在位（py/witness/AGT-32.toml：C-AGT-32-a 正例／C-AGT-32-b 负例总放行档越集／C-AGT-32-c 负例野值越集）；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-33"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "要求—检查一一绑定（每条声明要求必绑一个可判检查；缺绑定或不可判即红）：公式级见证两臂在位（py/witness/AGT-33.toml：C-AGT-33-a 正例／C-AGT-33-b 负例没绑检查／C-AGT-33-c 负例检查不可判）；复用批52 谓词层的 check 面；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-34"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "检查必为机械判据（判卷零 LLM 红线公式化；LLM 当判卷即红）：公式级见证两臂在位（py/witness/AGT-34.toml：C-AGT-34-a 正例机械判据／C-AGT-34-b 负例以 LLM 判卷／C-AGT-34-c 正例非要求不误伤）；本条是我方红线入册非外部做法照抄；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"

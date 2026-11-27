@@ -1,4 +1,4 @@
-<!-- source: ledger@163cf88ff8964327 -->
+<!-- source: ledger@db63076702b7529d -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -28,6 +28,12 @@
 - AGT-26｜终态不可复活｜alpha_normalized｜`¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)`｜人话：已移除的成员不许回到执行中或闲置。｜公理：AX-CANON-SUBSET｜回指：←M-214
 - AGT-27｜验证者配比｜alpha_normalized｜`count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))`｜人话：实现者落在配比区间内，区间内必配验证者。｜公理：AX-CANON-SUBSET｜回指：←M-215
 - AGT-28｜验证者不兼任｜alpha_normalized｜`∀ v . v ∈ verifiers(w) → v ∉ impls(w)`｜人话：验证席不许兼实现席，自验即红。｜公理：AX-CANON-SUBSET｜回指：←M-216
+- AGT-29｜产物类型闭集｜alpha_normalized｜`∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types`｜人话：凡交付物必属于声明的产物类型闭集，越类型即红。｜公理：AX-CANON-SUBSET｜回指：←M-230
+- AGT-30｜类型—审阅门绑定｜alpha_normalized｜`∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))`｜人话：每型必绑一个审阅门；必审型未人签不许进执行面。｜公理：AX-CANON-SUBSET｜回指：←M-231
+- AGT-31｜命令级人签覆盖｜alpha_normalized｜`∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)`｜人话：必审命令的调用无论会话策略为何，一律挂起待签。｜公理：AX-CANON-SUBSET｜回指：←M-232
+- AGT-32｜人签策略取值闭集｜alpha_normalized｜`∀ s . sign_policy(s) ∈ sign_policy_set`｜人话：人签策略的取值必在闭集内，越集即拒载。｜公理：AX-CANON-SUBSET｜回指：←M-233
+- AGT-33｜要求—检查一一绑定｜alpha_normalized｜`∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))`｜人话：凡要求必绑一个可判检查，缺绑定或不可判即红。｜公理：AX-CANON-SUBSET｜回指：←M-234
+- AGT-34｜检查必为机械判据｜alpha_normalized｜`∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)`｜人话：绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。｜公理：AX-CANON-SUBSET｜回指：←M-235
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147
@@ -139,6 +145,8 @@
 - LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
 - LSE-09｜派工三段齐｜alpha_normalized｜`brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)`｜人话：派工单必带owns、forbidden、done三段，缺一即不成立。｜公理：AX-CANON-SUBSET｜回指：←M-217
 - LSE-10｜写域两两不交｜alpha_normalized｜`∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))`｜人话：两个执行者的owns互不相交，也不许写进对方的禁区。｜公理：AX-CANON-SUBSET｜回指：←M-218
+- LSE-11｜每代理专属 scratch 位｜alpha_normalized｜`∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))`｜人话：每个执行者必有一个专属 scratch 位，别人的位不许共用。｜公理：AX-CANON-SUBSET｜回指：←M-228
+- LSE-12｜过程性产出必落 scratch 位｜alpha_normalized｜`∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)`｜人话：过程性产出必落在作者的 scratch 位，落别处即红。｜公理：AX-CANON-SUBSET｜回指：←M-229
 - MEM-01｜校准衰减｜alpha_normalized｜`V(m,t) = decay(V0(m), age(m,t), tau)`｜人话：校准类记忆随龄指数遗忘，τ 是漂移的时间常数。｜公理：AX-ALPHA｜回指：←M-189
 - MEM-02｜容量淘汰｜alpha_normalized｜`count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)`｜人话：容量上限只管校准类，超限先淘汰价值最低者。｜公理：AX-CANON-SUBSET｜回指：←M-190
 - MEM-03｜相似去重｜alpha_normalized｜`J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)`｜人话：相似度过阈就合并，留价值高的当正本，落败的并档作证词。｜公理：AX-PAIRING｜回指：←M-191

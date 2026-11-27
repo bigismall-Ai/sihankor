@@ -1,0 +1,90 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-31-a"
+fact = "AGT-31"
+expected = true
+note = "正例：commit 属必审命令，调用即挂起待签；普通命令不挂起。"
+[case.domains]
+d = ["commit", "read"]
+a = ["m1"]
+[[case.fn]]
+name = "invoked"
+args = ["m1", "commit"]
+value = true
+[[case.fn]]
+name = "invoked"
+args = ["m1", "read"]
+value = true
+[[case.fn]]
+name = "must_review_cmd"
+args = ["commit"]
+value = true
+[[case.fn]]
+name = "must_review_cmd"
+args = ["read"]
+value = false
+[[case.fn]]
+name = "pending_sign"
+args = ["commit"]
+value = true
+[[case.fn]]
+name = "pending_sign"
+args = ["read"]
+value = false
+
+[[case]]
+id = "C-AGT-31-b"
+fact = "AGT-31"
+expected = false
+note = "负例：必审命令的调用没有被挂起——命令级硬覆盖被绕过。"
+[case.domains]
+d = ["commit", "read"]
+a = ["m1"]
+[[case.fn]]
+name = "invoked"
+args = ["m1", "commit"]
+value = true
+[[case.fn]]
+name = "invoked"
+args = ["m1", "read"]
+value = true
+[[case.fn]]
+name = "must_review_cmd"
+args = ["commit"]
+value = true
+[[case.fn]]
+name = "must_review_cmd"
+args = ["read"]
+value = false
+[[case.fn]]
+name = "pending_sign"
+args = ["commit"]
+value = false
+[[case.fn]]
+name = "pending_sign"
+args = ["read"]
+value = false
+
+[[case]]
+id = "C-AGT-31-c"
+fact = "AGT-31"
+expected = true
+note = "正例：会话策略为总放行档，命令级硬覆盖照挂起（策略进不了式子）。"
+[case.assign]
+policy = "always_proceed"
+[case.domains]
+d = ["commit"]
+a = ["m1"]
+[[case.fn]]
+name = "invoked"
+args = ["m1", "commit"]
+value = true
+[[case.fn]]
+name = "must_review_cmd"
+args = ["commit"]
+value = true
+[[case.fn]]
+name = "pending_sign"
+args = ["commit"]
+value = true

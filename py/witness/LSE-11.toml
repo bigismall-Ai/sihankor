@@ -1,0 +1,51 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-LSE-11-a"
+fact = "LSE-11"
+expected = true
+note = "正例：两人各有各的 scratch 位。"
+[case.domains]
+x = ["w1", "w2"]
+y = ["w1", "w2"]
+s = ["s1", "s2", "root"]
+[[case.fn]]
+name = "scratch"
+args = ["w1"]
+value = "s1"
+[[case.fn]]
+name = "scratch"
+args = ["w2"]
+value = "s2"
+
+[[case]]
+id = "C-LSE-11-b"
+fact = "LSE-11"
+expected = false
+note = "负例：两人共用同一个 scratch 位——不专属。"
+[case.domains]
+x = ["w1", "w2"]
+y = ["w1", "w2"]
+s = ["s1", "s2", "root"]
+[[case.fn]]
+name = "scratch"
+args = ["w1"]
+value = "s1"
+[[case.fn]]
+name = "scratch"
+args = ["w2"]
+value = "s1"
+
+[[case]]
+id = "C-LSE-11-c"
+fact = "LSE-11"
+expected = true
+note = "正例：单执行者不误伤（无他人可共用）。"
+[case.domains]
+x = ["w1"]
+y = ["w1"]
+s = ["s1"]
+[[case.fn]]
+name = "scratch"
+args = ["w1"]
+value = "s1"

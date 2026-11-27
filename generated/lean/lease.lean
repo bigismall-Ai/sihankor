@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 10 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 12 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -64,6 +64,8 @@ axiom lease.sealed : U
 axiom lease.stale : U
 axiom ledgered : U → Prop
 axiom merged : U → Prop
+axiom out_at : U → U
+axiom out_by : U → U → Prop
 axiom owns : U → U
 axiom pos : U → U → U
 axiom queue : U → Prop
@@ -71,6 +73,7 @@ axiom queued : U → U → Prop
 axiom renewed : U → Prop
 axiom replay : U → Prop
 axiom scope : U → U
+axiom scratch : U → U
 axiom sealed_at : U → U
 axiom seq : U → U
 axiom settled : U → Prop
@@ -130,3 +133,13 @@ axiom F_LSE_09 (b : U) : ((brief b) → (And (And (has_owns b) (has_forbidden b)
 --   原文：∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_LSE_10 : (∀ x : U, (∀ y : U, ((Ne x y) → (And (∀ z : U, ((Mem z (owns x)) → (Not (Mem z (owns y))))) (∀ z : U, ((Mem z (owns x)) → (Not (Mem z (forbidden y)))))))))
+
+-- [LSE-11] 每代理专属 scratch 位
+--   原文：∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_LSE_11 : (∀ x : U, (∃ s : U, (And (Eq (scratch x) s) (∀ y : U, ((Ne y x) → (Ne s (scratch y)))))))
+
+-- [LSE-12] 过程性产出必落 scratch 位
+--   原文：∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_LSE_12 : (∀ o : U, (∀ x : U, ((out_by o x) → (Eq (out_at o) (scratch x)))))

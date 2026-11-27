@@ -1,0 +1,124 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-LSE-12-a"
+fact = "LSE-12"
+expected = true
+note = "正例：两人的产出各落各的 scratch 位。"
+[case.domains]
+o = ["n1", "n2"]
+x = ["w1", "w2"]
+[[case.fn]]
+name = "out_by"
+args = ["n1", "w1"]
+value = true
+[[case.fn]]
+name = "out_by"
+args = ["n1", "w2"]
+value = false
+[[case.fn]]
+name = "out_by"
+args = ["n2", "w1"]
+value = false
+[[case.fn]]
+name = "out_by"
+args = ["n2", "w2"]
+value = true
+[[case.fn]]
+name = "out_at"
+args = ["n1"]
+value = "s1"
+[[case.fn]]
+name = "out_at"
+args = ["n2"]
+value = "s2"
+[[case.fn]]
+name = "scratch"
+args = ["w1"]
+value = "s1"
+[[case.fn]]
+name = "scratch"
+args = ["w2"]
+value = "s2"
+
+[[case]]
+id = "C-LSE-12-b"
+fact = "LSE-12"
+expected = false
+note = "负例：过程性产出落共享根——落位律破。"
+[case.domains]
+o = ["n1", "n2"]
+x = ["w1", "w2"]
+[[case.fn]]
+name = "out_by"
+args = ["n1", "w1"]
+value = true
+[[case.fn]]
+name = "out_by"
+args = ["n1", "w2"]
+value = false
+[[case.fn]]
+name = "out_by"
+args = ["n2", "w1"]
+value = false
+[[case.fn]]
+name = "out_by"
+args = ["n2", "w2"]
+value = true
+[[case.fn]]
+name = "out_at"
+args = ["n1"]
+value = "root"
+[[case.fn]]
+name = "out_at"
+args = ["n2"]
+value = "s2"
+[[case.fn]]
+name = "scratch"
+args = ["w1"]
+value = "s1"
+[[case.fn]]
+name = "scratch"
+args = ["w2"]
+value = "s2"
+
+[[case]]
+id = "C-LSE-12-c"
+fact = "LSE-12"
+expected = false
+note = "负例：产出落进别人的 scratch 位——越位。"
+[case.domains]
+o = ["n1", "n2"]
+x = ["w1", "w2"]
+[[case.fn]]
+name = "out_by"
+args = ["n1", "w1"]
+value = true
+[[case.fn]]
+name = "out_by"
+args = ["n1", "w2"]
+value = false
+[[case.fn]]
+name = "out_by"
+args = ["n2", "w1"]
+value = false
+[[case.fn]]
+name = "out_by"
+args = ["n2", "w2"]
+value = true
+[[case.fn]]
+name = "out_at"
+args = ["n1"]
+value = "s2"
+[[case.fn]]
+name = "out_at"
+args = ["n2"]
+value = "s2"
+[[case.fn]]
+name = "scratch"
+args = ["w1"]
+value = "s1"
+[[case.fn]]
+name = "scratch"
+args = ["w2"]
+value = "s2"

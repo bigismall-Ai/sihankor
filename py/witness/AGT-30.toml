@@ -1,0 +1,151 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-30-a"
+fact = "AGT-30"
+expected = true
+note = "正例：spec 必审但已人签，score_row 不必审——两型各安其门。"
+[case.assign]
+artifact_types = ["spec", "score_row"]
+[case.domains]
+t = ["spec", "score_row"]
+[[case.fn]]
+name = "gate_bound"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "gate_bound"
+args = ["score_row"]
+value = true
+[[case.fn]]
+name = "review_gate"
+args = ["spec"]
+value = "g1"
+[[case.fn]]
+name = "review_gate"
+args = ["score_row"]
+value = "g2"
+[[case.fn]]
+name = "must_review"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "must_review"
+args = ["score_row"]
+value = false
+[[case.fn]]
+name = "human_signed"
+args = ["g1"]
+value = true
+[[case.fn]]
+name = "human_signed"
+args = ["g2"]
+value = true
+[[case.fn]]
+name = "in_exec_face"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "in_exec_face"
+args = ["score_row"]
+value = true
+
+[[case]]
+id = "C-AGT-30-b"
+fact = "AGT-30"
+expected = false
+note = "负例：必审型 spec 未人签却已进执行面——未签即执行即红。"
+[case.assign]
+artifact_types = ["spec", "score_row"]
+[case.domains]
+t = ["spec", "score_row"]
+[[case.fn]]
+name = "gate_bound"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "gate_bound"
+args = ["score_row"]
+value = true
+[[case.fn]]
+name = "review_gate"
+args = ["spec"]
+value = "g1"
+[[case.fn]]
+name = "review_gate"
+args = ["score_row"]
+value = "g2"
+[[case.fn]]
+name = "must_review"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "must_review"
+args = ["score_row"]
+value = false
+[[case.fn]]
+name = "human_signed"
+args = ["g1"]
+value = false
+[[case.fn]]
+name = "human_signed"
+args = ["g2"]
+value = true
+[[case.fn]]
+name = "in_exec_face"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "in_exec_face"
+args = ["score_row"]
+value = true
+
+[[case]]
+id = "C-AGT-30-c"
+fact = "AGT-30"
+expected = false
+note = "负例：产物类型没绑定审阅门——分型与门脱钩。"
+[case.assign]
+artifact_types = ["spec", "score_row"]
+[case.domains]
+t = ["spec", "score_row"]
+[[case.fn]]
+name = "gate_bound"
+args = ["spec"]
+value = false
+[[case.fn]]
+name = "gate_bound"
+args = ["score_row"]
+value = true
+[[case.fn]]
+name = "review_gate"
+args = ["spec"]
+value = "g1"
+[[case.fn]]
+name = "review_gate"
+args = ["score_row"]
+value = "g2"
+[[case.fn]]
+name = "must_review"
+args = ["spec"]
+value = true
+[[case.fn]]
+name = "must_review"
+args = ["score_row"]
+value = false
+[[case.fn]]
+name = "human_signed"
+args = ["g1"]
+value = true
+[[case.fn]]
+name = "human_signed"
+args = ["g2"]
+value = true
+[[case.fn]]
+name = "in_exec_face"
+args = ["spec"]
+value = false
+[[case.fn]]
+name = "in_exec_face"
+args = ["score_row"]
+value = true

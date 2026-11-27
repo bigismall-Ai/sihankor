@@ -1,4 +1,4 @@
-<!-- source: identities@7cd4e219e0b689f3 template@vt:38adb09820f40e06 -->
+<!-- source: identities@624db85641aac351 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@7cd4e219e0b689f3 template@vt:38adb09820f40e06 · 公式 218 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@624db85641aac351 template@vt:38adb09820f40e06 · 公式 226 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>218</div><div class=k>公式</div></div>
+<div class=card><div class='n '>226</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>218</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>226</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -238,6 +238,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-26'><td><code>AGT-26</code></td><td>终态不可复活</td><td><code>¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)</code><details><summary>人话</summary>已移除的成员不许回到执行中或闲置。</details></td><td><code>si:b95e468c9</code></td><td>✓ M-214</td><td>✓ C-AGT-26-a、C-AGT-26-b、C-AGT-26-c</td><td>←<a class=backref href="#m-M-214">M-214</a></td></tr>
 <tr id='f-AGT-27'><td><code>AGT-27</code></td><td>验证者配比</td><td><code>count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))</code><details><summary>人话</summary>实现者落在配比区间内，区间内必配验证者。</details></td><td><code>si:4815afa83</code></td><td>✓ M-215</td><td>✓ C-AGT-27-a、C-AGT-27-b、C-AGT-27-c</td><td>←<a class=backref href="#m-M-215">M-215</a></td></tr>
 <tr id='f-AGT-28'><td><code>AGT-28</code></td><td>验证者不兼任</td><td><code>∀ v . v ∈ verifiers(w) → v ∉ impls(w)</code><details><summary>人话</summary>验证席不许兼实现席，自验即红。</details></td><td><code>si:1500a7eca</code></td><td>✓ M-216</td><td>✓ C-AGT-28-a、C-AGT-28-b</td><td>←<a class=backref href="#m-M-216">M-216</a></td></tr>
+<tr id='f-AGT-29'><td><code>AGT-29</code></td><td>产物类型闭集</td><td><code>∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types</code><details><summary>人话</summary>凡交付物必属于声明的产物类型闭集，越类型即红。</details></td><td><code>si:6c54c9081</code></td><td>✓ M-230</td><td>✓ C-AGT-29-a、C-AGT-29-b、C-AGT-29-c</td><td>←<a class=backref href="#m-M-230">M-230</a></td></tr>
+<tr id='f-AGT-30'><td><code>AGT-30</code></td><td>类型—审阅门绑定</td><td><code>∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))</code><details><summary>人话</summary>每型必绑一个审阅门；必审型未人签不许进执行面。</details></td><td><code>si:0e7c9ad47</code></td><td>✓ M-231</td><td>✓ C-AGT-30-a、C-AGT-30-b、C-AGT-30-c</td><td>←<a class=backref href="#m-M-231">M-231</a></td></tr>
+<tr id='f-AGT-31'><td><code>AGT-31</code></td><td>命令级人签覆盖</td><td><code>∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)</code><details><summary>人话</summary>必审命令的调用无论会话策略为何，一律挂起待签。</details></td><td><code>si:9d2912401</code></td><td>✓ M-232</td><td>✓ C-AGT-31-a、C-AGT-31-b、C-AGT-31-c</td><td>←<a class=backref href="#m-M-232">M-232</a></td></tr>
+<tr id='f-AGT-32'><td><code>AGT-32</code></td><td>人签策略取值闭集</td><td><code>∀ s . sign_policy(s) ∈ sign_policy_set</code><details><summary>人话</summary>人签策略的取值必在闭集内，越集即拒载。</details></td><td><code>si:bd8ffee82</code></td><td>✓ M-233</td><td>✓ C-AGT-32-a、C-AGT-32-b、C-AGT-32-c</td><td>←<a class=backref href="#m-M-233">M-233</a></td></tr>
+<tr id='f-AGT-33'><td><code>AGT-33</code></td><td>要求—检查一一绑定</td><td><code>∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))</code><details><summary>人话</summary>凡要求必绑一个可判检查，缺绑定或不可判即红。</details></td><td><code>si:751041db1</code></td><td>✓ M-234</td><td>✓ C-AGT-33-a、C-AGT-33-b、C-AGT-33-c</td><td>←<a class=backref href="#m-M-234">M-234</a></td></tr>
+<tr id='f-AGT-34'><td><code>AGT-34</code></td><td>检查必为机械判据</td><td><code>∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)</code><details><summary>人话</summary>绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。</details></td><td><code>si:7c6467dc8</code></td><td>✓ M-235</td><td>✓ C-AGT-34-a、C-AGT-34-b、C-AGT-34-c</td><td>←<a class=backref href="#m-M-235">M-235</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -477,6 +483,14 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-225'><td><code>M-225</code></td><td>教训必归入已声明的知识形态闭集，越闭集即红。</td><td>记忆、处置</td><td class=ok>derived</td><td><a href="#f-MEM-10"><code>MEM-10</code></a></td><td class=muted></td></tr>
 <tr id='m-M-226'><td><code>M-226</code></td><td>会话判不出可复用教训时必不产出提案件。</td><td>记忆、审计</td><td class=ok>derived</td><td><a href="#f-MEM-11"><code>MEM-11</code></a></td><td class=muted></td></tr>
 <tr id='m-M-227'><td><code>M-227</code></td><td>教训落盘必显式声明作用域，未声明即红。</td><td>记忆</td><td class=ok>derived</td><td><a href="#f-MEM-12"><code>MEM-12</code></a></td><td class=muted></td></tr>
+<tr id='m-M-228'><td><code>M-228</code></td><td>每个执行者必有一个专属 scratch 位（过程性产出的落位点）；两个执行者的 scratch 位互不共用（共用即红）。D-06 A 条（写域排他）已由 LSE-10 承重，本条只立 scratch 落位侧的专属性。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-11"><code>LSE-11</code></a></td><td class=muted></td></tr>
+<tr id='m-M-229'><td><code>M-229</code></td><td>每个过程性产出（脚本／笔记／日志）必落在其作者的专属 scratch 位内；落在共享根或落在别人的位即红（D-06 B 条下半）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-12"><code>LSE-12</code></a></td><td class=muted></td></tr>
+<tr id='m-M-230'><td><code>M-230</code></td><td>会话交付物必归入声明的产物类型闭集（闭集住 core/law/orchestration-policy.toml，册内零数值）；越集即红（先立型再交付）。本条只立分型，不立「审阅通过＝内容对」。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-29"><code>AGT-29</code></a></td><td class=muted></td></tr>
+<tr id='m-M-231'><td><code>M-231</code></td><td>每一产物类型必绑定一个审阅门策略；属必审型的产物在人签之前不许进入执行面（未签即执行即红）。口径警告：本条只立分型与绑定律，不立「审阅通过＝内容对」——审阅主体若为 LLM 则与判卷零 LLM 红线相抵。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-30"><code>AGT-30</code></a></td><td class=muted></td></tr>
+<tr id='m-M-232'><td><code>M-232</code></td><td>凡属必审命令集的调用，无论会话策略取值为何，一律挂起待人签（策略不得覆盖命令级硬覆盖）；本式不含策略项，故任何策略档都不能使它假。口径警告：只立优先级律，不抄「策略可放到总放行」那一档（与我方提交须人签相抵）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-31"><code>AGT-31</code></a></td><td class=muted></td></tr>
+<tr id='m-M-233'><td><code>M-233</code></td><td>会话人签策略的取值必落在声明的取值闭集内（闭集住 core/law/orchestration-policy.toml，册内零数值）；越集即拒载（fail-closed，不静默降级）。闭集不设「总放行」档（与我方提交须人签相抵）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-32"><code>AGT-32</code></a></td><td class=muted></td></tr>
+<tr id='m-M-234'><td><code>M-234</code></td><td>凡声明的要求必绑定一个可判检查；检查缺失（无绑定）或不可判（无判据）该要求即不成立（绑定缺一即红）。复用批52 谓词层的 check（声明机械生成的那一件检查面）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-33"><code>AGT-33</code></a></td><td class=muted></td></tr>
+<tr id='m-M-235'><td><code>M-235</code></td><td>绑定到要求的检查必是零 LLM 的可执行判据（跑得起来、判得出 pass/fail）；以 LLM 判定充当检查者不成立。本条是我方「判卷路径零 LLM」红线的公式化（AGENTS.md 实验判读纪律），非外部做法照抄——Antigravity 枚举的第三个选项（independent agent judging against an explicit rubric）正是本条要判红的形态。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-34"><code>AGT-34</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

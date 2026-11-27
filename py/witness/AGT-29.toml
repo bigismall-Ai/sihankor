@@ -1,0 +1,79 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-29-a"
+fact = "AGT-29"
+expected = true
+note = "正例：交付物属声明的产物类型 spec。"
+[case.assign]
+artifact_types = ["spec", "score_row"]
+[case.domains]
+s = ["s1", "s2"]
+[[case.fn]]
+name = "deliverable"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "deliverable"
+args = ["s2"]
+value = false
+[[case.fn]]
+name = "artifact_kind"
+args = ["s1"]
+value = "spec"
+[[case.fn]]
+name = "artifact_kind"
+args = ["s2"]
+value = "video"
+
+[[case]]
+id = "C-AGT-29-b"
+fact = "AGT-29"
+expected = false
+note = "负例：交付物属未声明的产物类型 video——越集。"
+[case.assign]
+artifact_types = ["spec", "score_row"]
+[case.domains]
+s = ["s1", "s2"]
+[[case.fn]]
+name = "deliverable"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "deliverable"
+args = ["s2"]
+value = false
+[[case.fn]]
+name = "artifact_kind"
+args = ["s1"]
+value = "video"
+[[case.fn]]
+name = "artifact_kind"
+args = ["s2"]
+value = "spec"
+
+[[case]]
+id = "C-AGT-29-c"
+fact = "AGT-29"
+expected = true
+note = "正例：非交付物不受分型律约束（不误伤）。"
+[case.assign]
+artifact_types = ["spec", "score_row"]
+[case.domains]
+s = ["s1", "s2"]
+[[case.fn]]
+name = "deliverable"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "deliverable"
+args = ["s2"]
+value = false
+[[case.fn]]
+name = "artifact_kind"
+args = ["s1"]
+value = "video"
+[[case.fn]]
+name = "artifact_kind"
+args = ["s2"]
+value = "spec"

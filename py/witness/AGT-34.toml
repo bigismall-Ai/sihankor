@@ -1,0 +1,76 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-34-a"
+fact = "AGT-34"
+expected = true
+note = "正例：要求绑的检查是机械判据（判卷者非 LLM）。"
+[case.domains]
+r = ["r1"]
+c = ["t1", "t2"]
+[[case.fn]]
+name = "requirement"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "check"
+args = ["r1"]
+value = "t1"
+[[case.fn]]
+name = "llm_judge"
+args = ["t1"]
+value = false
+[[case.fn]]
+name = "llm_judge"
+args = ["t2"]
+value = true
+
+[[case]]
+id = "C-AGT-34-b"
+fact = "AGT-34"
+expected = false
+note = "负例：要求绑的检查以 LLM 判卷——判卷零 LLM 红线破。"
+[case.domains]
+r = ["r1"]
+c = ["t1", "t2"]
+[[case.fn]]
+name = "requirement"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "check"
+args = ["r1"]
+value = "t1"
+[[case.fn]]
+name = "llm_judge"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "llm_judge"
+args = ["t2"]
+value = true
+
+[[case]]
+id = "C-AGT-34-c"
+fact = "AGT-34"
+expected = true
+note = "正例：非要求不受检查形态律约束（不误伤）。"
+[case.domains]
+r = ["r1"]
+c = ["t1", "t2"]
+[[case.fn]]
+name = "requirement"
+args = ["r1"]
+value = false
+[[case.fn]]
+name = "check"
+args = ["r1"]
+value = "t1"
+[[case.fn]]
+name = "llm_judge"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "llm_judge"
+args = ["t2"]
+value = true

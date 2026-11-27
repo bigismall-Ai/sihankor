@@ -1,0 +1,55 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-32-a"
+fact = "AGT-32"
+expected = true
+note = "正例：两会话的策略取值都在闭集内。"
+[case.assign]
+sign_policy_set = ["request_review", "await_sign"]
+[case.domains]
+s = ["s1", "s2"]
+[[case.fn]]
+name = "sign_policy"
+args = ["s1"]
+value = "request_review"
+[[case.fn]]
+name = "sign_policy"
+args = ["s2"]
+value = "await_sign"
+
+[[case]]
+id = "C-AGT-32-b"
+fact = "AGT-32"
+expected = false
+note = "负例：策略取值越闭集（总放行档）——即拒载。"
+[case.assign]
+sign_policy_set = ["request_review", "await_sign"]
+[case.domains]
+s = ["s1", "s2"]
+[[case.fn]]
+name = "sign_policy"
+args = ["s1"]
+value = "always_proceed"
+[[case.fn]]
+name = "sign_policy"
+args = ["s2"]
+value = "await_sign"
+
+[[case]]
+id = "C-AGT-32-c"
+fact = "AGT-32"
+expected = false
+note = "负例：策略取值是闭集外的野值——即拒载。"
+[case.assign]
+sign_policy_set = ["request_review", "await_sign"]
+[case.domains]
+s = ["s1", "s2"]
+[[case.fn]]
+name = "sign_policy"
+args = ["s1"]
+value = "auto"
+[[case.fn]]
+name = "sign_policy"
+args = ["s2"]
+value = "await_sign"

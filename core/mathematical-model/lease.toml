@@ -110,3 +110,28 @@ expression = "∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns
 gloss = "两个执行者的owns互不相交，也不许写进对方的禁区。"
 derived_from = ["LSE-01"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-11 每代理专属 scratch 位（D-06 B 上半：每执行者必有一个专属 scratch 位）──
+# 来源：b48 编排面蒸馏 D-06（out-b48.md:438 预评甲——归 lease.toml LSE 族）。
+#   D-06 A 条（写域排他）**不新立**：已由 LSE-10 承重（同断言面，批53 已入册），
+#   本条只立 scratch 落位侧的专属性——亲缘写在本条 derived_from（= LSE-10）。
+#   口径警告（随条同发，out-b48.md:434）：我方落位是「.sia/ 文件契约＋编排层驱动」双轨，
+#   不是每代理一目录——本条立的是「每代理必有一个专属 scratch 位」这一显式落位律。
+[[formula]]
+fact_id = "LSE-11"
+semantic_label = "每代理专属 scratch 位"
+expression = "∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))"
+gloss = "每个执行者必有一个专属 scratch 位，别人的位不许共用。"
+derived_from = ["LSE-10"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-12 过程性产出必落 scratch 位（D-06 B 下半：落共享根即红）──
+# 来源：b48 编排面蒸馏 D-06（out-b48.md:438）；过程性产出＝脚本／笔记／日志。
+#   本条与 LSE-11 是一对：LSE-11 立「位必专属」，本条立「产出必落在该位」。
+[[formula]]
+fact_id = "LSE-12"
+semantic_label = "过程性产出必落 scratch 位"
+expression = "∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)"
+gloss = "过程性产出必落在作者的 scratch 位，落别处即红。"
+derived_from = ["LSE-11"]
+axiom_context = ["AX-CANON-SUBSET"]

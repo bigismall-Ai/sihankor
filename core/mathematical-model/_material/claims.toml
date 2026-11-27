@@ -1630,3 +1630,59 @@ text = "教训落盘必显式声明作用域，未声明即红。"
 terms = ["记忆"]
 disposition = "derived"
 derived_to = ["MEM-12"]
+
+[[claim]]
+id = "M-228"
+text = "每个执行者必有一个专属 scratch 位（过程性产出的落位点）；两个执行者的 scratch 位互不共用（共用即红）。D-06 A 条（写域排他）已由 LSE-10 承重，本条只立 scratch 落位侧的专属性。"
+terms = []
+disposition = "derived"
+derived_to = ["LSE-11"]
+
+[[claim]]
+id = "M-229"
+text = "每个过程性产出（脚本／笔记／日志）必落在其作者的专属 scratch 位内；落在共享根或落在别人的位即红（D-06 B 条下半）。"
+terms = []
+disposition = "derived"
+derived_to = ["LSE-12"]
+
+[[claim]]
+id = "M-230"
+text = "会话交付物必归入声明的产物类型闭集（闭集住 core/law/orchestration-policy.toml，册内零数值）；越集即红（先立型再交付）。本条只立分型，不立「审阅通过＝内容对」。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-29"]
+
+[[claim]]
+id = "M-231"
+text = "每一产物类型必绑定一个审阅门策略；属必审型的产物在人签之前不许进入执行面（未签即执行即红）。口径警告：本条只立分型与绑定律，不立「审阅通过＝内容对」——审阅主体若为 LLM 则与判卷零 LLM 红线相抵。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-30"]
+
+[[claim]]
+id = "M-232"
+text = "凡属必审命令集的调用，无论会话策略取值为何，一律挂起待人签（策略不得覆盖命令级硬覆盖）；本式不含策略项，故任何策略档都不能使它假。口径警告：只立优先级律，不抄「策略可放到总放行」那一档（与我方提交须人签相抵）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-31"]
+
+[[claim]]
+id = "M-233"
+text = "会话人签策略的取值必落在声明的取值闭集内（闭集住 core/law/orchestration-policy.toml，册内零数值）；越集即拒载（fail-closed，不静默降级）。闭集不设「总放行」档（与我方提交须人签相抵）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-32"]
+
+[[claim]]
+id = "M-234"
+text = "凡声明的要求必绑定一个可判检查；检查缺失（无绑定）或不可判（无判据）该要求即不成立（绑定缺一即红）。复用批52 谓词层的 check（声明机械生成的那一件检查面）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-33"]
+
+[[claim]]
+id = "M-235"
+text = "绑定到要求的检查必是零 LLM 的可执行判据（跑得起来、判得出 pass/fail）；以 LLM 判定充当检查者不成立。本条是我方「判卷路径零 LLM」红线的公式化（AGENTS.md 实验判读纪律），非外部做法照抄——Antigravity 枚举的第三个选项（independent agent judging against an explicit rubric）正是本条要判红的形态。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-34"]

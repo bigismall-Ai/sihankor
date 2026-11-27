@@ -1,0 +1,107 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-33-a"
+fact = "AGT-33"
+expected = true
+note = "正例：要求各自绑了可判检查。"
+[case.assign]
+nil = "nil"
+[case.domains]
+r = ["r1", "r2"]
+[[case.fn]]
+name = "requirement"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "requirement"
+args = ["r2"]
+value = false
+[[case.fn]]
+name = "check"
+args = ["r1"]
+value = "t1"
+[[case.fn]]
+name = "check"
+args = ["r2"]
+value = "t2"
+[[case.fn]]
+name = "decidable"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "decidable"
+args = ["t2"]
+value = true
+
+[[case]]
+id = "C-AGT-33-b"
+fact = "AGT-33"
+expected = false
+note = "负例：要求没绑检查（nil）——绑定缺一即红。"
+[case.assign]
+nil = "nil"
+[case.domains]
+r = ["r1", "r2"]
+[[case.fn]]
+name = "requirement"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "requirement"
+args = ["r2"]
+value = false
+[[case.fn]]
+name = "check"
+args = ["r1"]
+value = "nil"
+[[case.fn]]
+name = "check"
+args = ["r2"]
+value = "t2"
+[[case.fn]]
+name = "decidable"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "decidable"
+args = ["t2"]
+value = true
+[[case.fn]]
+name = "decidable"
+args = ["nil"]
+value = false
+
+[[case]]
+id = "C-AGT-33-c"
+fact = "AGT-33"
+expected = false
+note = "负例：要求绑的检查不可判（无判据）——要求不成立。"
+[case.assign]
+nil = "nil"
+[case.domains]
+r = ["r1", "r2"]
+[[case.fn]]
+name = "requirement"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "requirement"
+args = ["r2"]
+value = false
+[[case.fn]]
+name = "check"
+args = ["r1"]
+value = "t1"
+[[case.fn]]
+name = "check"
+args = ["r2"]
+value = "t2"
+[[case.fn]]
+name = "decidable"
+args = ["t1"]
+value = false
+[[case.fn]]
+name = "decidable"
+args = ["t2"]
+value = true

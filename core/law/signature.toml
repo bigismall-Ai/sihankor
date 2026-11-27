@@ -5169,3 +5169,157 @@ role = "undefined"
 type = ""
 term = ""
 note = "教训的落位作用域（取值域住政策件闭集）。"
+
+[[symbol]]
+name = "scratch"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "执行者 x 的专属 scratch 位（过程性产出的落位点）；批54 LSE-11。"
+
+[[symbol]]
+name = "out_by"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "过程性产出 o 由执行者 x 写出；批54 LSE-12。"
+
+[[symbol]]
+name = "out_at"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "过程性产出 o 的落位路径；批54 LSE-12。"
+
+[[symbol]]
+name = "artifact_kind"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话交付物的产物类型（指向产物类型闭集）；批54 AGT-29。"
+
+[[symbol]]
+name = "gate_bound"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "产物类型 t 已绑定一个审阅门；批54 AGT-30。"
+
+[[symbol]]
+name = "review_gate"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "产物类型 t 的审阅门；批54 AGT-30。"
+
+[[symbol]]
+name = "must_review"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "产物类型 t 属必审型（进执行面前须人签）；批54 AGT-30。"
+
+[[symbol]]
+name = "in_exec_face"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "产物类型 t 的产物已进入执行面；批54 AGT-30。"
+
+[[symbol]]
+name = "must_review_cmd"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "命令 d 属必审命令集（命令级硬覆盖压过会话策略）；批54 AGT-31。"
+
+[[symbol]]
+name = "pending_sign"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "调用 d 挂起待人签；批54 AGT-31。"
+
+[[symbol]]
+name = "sign_policy"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "会话 s 的人签策略取值（取值闭集住政策件）；批54 AGT-32。"
+
+[[symbol]]
+name = "requirement"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "声明的要求 r；批54 AGT-33。"
+
+[[symbol]]
+name = "decidable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "检查 c 可判（有判据、跑得起来）；批54 AGT-33。"
+
+[[symbol]]
+name = "llm_judge"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "检查 c 的判卷者是 LLM（我方判卷零 LLM 红线的反面形态）；批54 AGT-34。"

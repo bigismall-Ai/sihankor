@@ -232,3 +232,79 @@ expression = "∀ v . v ∈ verifiers(w) → v ∉ impls(w)"
 gloss = "验证席不许兼实现席，自验即红。"
 derived_from = ["AGT-27"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-29 产物类型闭集（D-07 上半：凡交付物必属于声明的产物类型闭集）──
+# 来源：b48 编排面蒸馏 D-07（out-b48.md:454 预评甲——归 agent-runtime.toml AGT 族）。
+#   邻条锚＝AGT-19「验收即心跳」（agent-runtime.toml:136-138）——亲缘写在本条 derived_from。
+#   闭集住 core/law/orchestration-policy.toml [artifact_types].closed_set，册内零数值。
+#   口径警告（随条同发，out-b48.md:457）：本条只立**分型律**，**不立「审阅通过＝内容对」**
+#   ——他们的验收主体是 LLM（第 8 节第 1 条），与我方判卷零 LLM 红线相抵。
+[[formula]]
+fact_id = "AGT-29"
+semantic_label = "产物类型闭集"
+expression = "∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types"
+gloss = "凡交付物必属于声明的产物类型闭集，越类型即红。"
+derived_from = ["AGT-19"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-30 类型—审阅门绑定（D-07 下半：必审型未人签不许进执行面）──
+# 来源：b48 编排面蒸馏 D-07（out-b48.md:455）；邻条锚＝AGT-19（derived_from 已写）。
+#   口径警告（随条同发，out-b48.md:457）：只立**分型与绑定律**，**不立「审阅通过＝内容对」**。
+[[formula]]
+fact_id = "AGT-30"
+semantic_label = "类型—审阅门绑定"
+expression = "∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))"
+gloss = "每型必绑一个审阅门；必审型未人签不许进执行面。"
+derived_from = ["AGT-19"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-31 命令级人签覆盖（D-08 上半：必审命令一律挂起待签）──
+# 来源：b48 编排面蒸馏 D-08（out-b48.md:467）；亲缘＝AGT-10 副作用须人签（derived_from）。
+#   必审命令集住 core/law/orchestration-policy.toml [mandatory_review].commands，册内零数值。
+#   口径警告（随条同发，out-b48.md:470）：只抄「**命令级覆盖压过会话策略**」这条**优先级律**，
+#   **不抄「策略可放到总放行」那一档**——那一档与我方「提交须人签」相抵（第 8 节第 4 条）。
+#   本式不含策略项，故任何策略档都不能使它假——这就是优先级律的形式化。
+[[formula]]
+fact_id = "AGT-31"
+semantic_label = "命令级人签覆盖"
+expression = "∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)"
+gloss = "必审命令的调用无论会话策略为何，一律挂起待签。"
+derived_from = ["AGT-10"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-32 人签策略取值闭集（D-08 下半：越集即拒载，fail-closed）──
+# 来源：b48 编排面蒸馏 D-08（out-b48.md:468）；闭集住 core/law/orchestration-policy.toml
+#   [sign_policy].closed_set，册内零数值。
+#   口径警告（随条同发，out-b48.md:470）：闭集**不设「总放行」档**（与我方提交须人签相抵）。
+[[formula]]
+fact_id = "AGT-32"
+semantic_label = "人签策略取值闭集"
+expression = "∀ s . sign_policy(s) ∈ sign_policy_set"
+gloss = "人签策略的取值必在闭集内，越集即拒载。"
+derived_from = ["AGT-10"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-33 要求—检查一一绑定（D-09 上半：缺绑定即红）──
+# 来源：b48 编排面蒸馏 D-09（out-b48.md:480）；邻条锚＝AGT-19（derived_from 已写）。
+#   复用批52 谓词层的 check 面（声明机械生成的那一件检查），不另立符号。
+[[formula]]
+fact_id = "AGT-33"
+semantic_label = "要求—检查一一绑定"
+expression = "∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))"
+gloss = "凡要求必绑一个可判检查，缺绑定或不可判即红。"
+derived_from = ["AGT-19"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-34 检查必为机械判据（D-09 下半：LLM 当判卷不成立）──
+# 来源：b48 编排面蒸馏 D-09（out-b48.md:481）；亲缘＝AGT-33（derived_from 已写）。
+#   口径警告（随条同发，out-b48.md:483）：B 是**我方红线入册**，Antigravity 只提供了「反面样例」
+#   ——他们三个选项里的第三个（independent agent judging against an explicit rubric）
+#   正是本条要判红的形态。本条即把我方「判卷路径零 LLM」红线（AGENTS.md 实验判读纪律）
+#   写成公式，不是抄他们。
+[[formula]]
+fact_id = "AGT-34"
+semantic_label = "检查必为机械判据"
+expression = "∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)"
+gloss = "绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。"
+derived_from = ["AGT-33"]
+axiom_context = ["AX-CANON-SUBSET"]

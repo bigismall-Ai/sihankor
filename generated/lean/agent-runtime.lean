@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 27 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 33 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 8 处（逐条注释在公理上方）：
+  本册改写/降级 9 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -24,6 +24,7 @@
     · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-27：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-27：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · AGT-29：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 -/
 
 set_option autoImplicit false
@@ -33,6 +34,7 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
+axiom uBool : U → Prop
 axiom uAdd : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
@@ -43,10 +45,12 @@ axiom advanced : U → U → Prop
 axiom agt.idle : U
 axiom agt.removed : U
 axiom agt.running : U
+axiom artifact_kind : U → U
 axiom budget : U → U
 axiom cancelled : U → Prop
 axiom canon : U → U
 axiom charter : U → U
+axiom check : U → U
 axiom child : U → U → Prop
 axiom committed : U → Prop
 axiom completed : U → Prop
@@ -54,6 +58,7 @@ axiom count : U → U
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
 axiom ctx_version : U → U → U
+axiom decidable : U → Prop
 axiom declared : U → Prop
 axiom declared_effect : U → U
 axiom declared_risk : U → U
@@ -62,20 +67,28 @@ axiom deliverable : U → U
 axiom effect : U → Prop
 axiom epoch : U → U
 axiom ev : U → U → U
+axiom gate_bound : U → Prop
 axiom hash : U → U
+axiom human_signed : U → Prop
 axiom impls : U → U
+axiom in_exec_face : U → Prop
 axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
 axiom invoked : U → U → Prop
+axiom llm_judge : U → Prop
 axiom lock : U → U
 axiom max_turns : U → U
 axiom member : U → Prop
 axiom mentioned : U → Prop
 axiom moved : U → U → U → Prop
+axiom must_review : U → Prop
+axiom must_review_cmd : U → Prop
+axiom nil : U
 axiom nudged : U → Prop
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
+axiom pending_sign : U → Prop
 axiom plate_at : U → U → U
 axiom plate_sha : U → U
 axiom plate_table : U → U
@@ -84,10 +97,13 @@ axiom rec : U → U
 axiom ref : U → U
 axiom refs : U → U
 axiom report : U → U
+axiom requirement : U → Prop
 axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
+axiom review_gate : U → U
 axiom sealed : U → Prop
 axiom sess : U → U
+axiom sign_policy : U → U
 axiom signed : U → U → Prop
 axiom signed_tree : U → U
 axiom silent : U → Prop
@@ -250,3 +266,33 @@ axiom F_AGT_27 (w impl_min impl_max : U) : (And (And (uGe (count (impls w)) impl
 --   原文：∀ v . v ∈ verifiers(w) → v ∉ impls(w)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_28 (w : U) : (∀ v : U, ((Mem v (verifiers w)) → (Not (Mem v (impls w)))))
+
+-- [AGT-29] 产物类型闭集
+--   原文：∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_29 (artifact_types : U) : (∀ s : U, ((uBool (deliverable s)) → (Mem (artifact_kind s) artifact_types)))
+
+-- [AGT-30] 类型—审阅门绑定
+--   原文：∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_30 (artifact_types : U) : (∀ t : U, ((Mem t artifact_types) → (And (gate_bound t) ((And (must_review t) (Not (human_signed (review_gate t)))) → (Not (in_exec_face t))))))
+
+-- [AGT-31] 命令级人签覆盖
+--   原文：∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_31 : (∀ d : U, (∀ a : U, ((And (invoked a d) (must_review_cmd d)) → (pending_sign d))))
+
+-- [AGT-32] 人签策略取值闭集
+--   原文：∀ s . sign_policy(s) ∈ sign_policy_set
+axiom F_AGT_32 (sign_policy_set : U) : (∀ s : U, (Mem (sign_policy s) sign_policy_set))
+
+-- [AGT-33] 要求—检查一一绑定
+--   原文：∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_33 : (∀ r : U, ((requirement r) → (And (Ne (check r) nil) (decidable (check r)))))
+
+-- [AGT-34] 检查必为机械判据
+--   原文：∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_34 : (∀ r : U, (∀ c : U, ((And (requirement r) (Eq (check r) c)) → (Not (llm_judge c)))))
