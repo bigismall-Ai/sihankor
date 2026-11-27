@@ -18,6 +18,8 @@ seat = "opencode-go"
 kind = "openai-compatible"
 base_url = "https://opencode.ai/inference/go/openai/v1"
 api_key_env = "OPENCODE_GO_KEY"
+# 模型名（批 62：探针退役硬编码映射表后，模型名改读本键——provider 行是唯一的账）。
+model = "deepseek-v4.1-flash"
 note = "聚合网关：30 个模型（deepseek-v4.1-flash／glm-5.3／kimi-k3／qwen3.8-*／gpt-6-luna…）。实测 429 多为上游过载，带 Retry-After。"
 
 [provider.minimax]
@@ -25,6 +27,8 @@ seat = "minimax"
 kind = "openai-compatible"
 base_url = "https://api.minimax.cn/v1"
 api_key_env = "MINIMAX_API_KEY"
+# 模型名（批 62：探针退役硬编码映射表后，模型名改读本键——provider 行是唯一的账）。
+model = "MiniMax-M3.1-Flash"
 note = """MiniMax 官方（用户控制台给的地址，2026-11-06 实测 200 / 1.05s）。
 四个域名别搞混（同一把钥匙实测）：
   api.minimax.cn      → 200　**官方，用这个**（控制台 OpenAI 兼容页给的就是它）
@@ -59,3 +63,18 @@ timeout_s = 900
 # [run].max_tokens 管整局总账，默认 0＝不限制，由用户主动配）。
 # 本键**不声明**＝请求体不带 max_tokens（providers.py 只在声明时才塞）。
 note = "Q 席本地 vLLM（SiInfer 服务器 inferor 名下；现服务 Qwen3.8-27B-FP8，served-model-name qwen3.8-27b，**262144 窗**——2026-11-21 换的模型，旧注记「qwen3.8-27b-v21／512k 窗」作废，别再拿它当长度靶子）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start（单元名见考场机工位卡）。"
+
+# 第四行（批 62）：opendesign-go 通道——**探针退役硬编码映射表**要一张新行撑着，
+# 顺带把「wire/stream 由 provider 行声明」这条新口径落到真通道上：
+# 本行走 openai 协议形的 **SSE 流式**（该通道非流式有丢段病，流式拼装后
+# tool_calls 字段齐全——用通道病当验收员）。
+[provider.opendesign-go]
+seat = "opendesign-go"
+kind = "openai-compatible"
+base_url = "https://amr-link.open-design.ai/v1"
+api_key_env = "OPENDESIGN_GO_KEY"
+model = "deepseek-v4.1-flash"
+# 传输协议与传输态（批 62 新增的两个声明键）：缺省 wire="openai"、stream=false。
+wire = "openai"
+stream = true
+note = "opendesign-go 通道（amr-link）：openai 协议形走 SSE 流式。批 62 真通道冒烟用它（非流式丢段病→流式拼装须字段齐全）。"

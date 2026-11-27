@@ -66,6 +66,20 @@ default_model = "fx-model"
 
 [local-qwen.model."fx-model"]
 note = "主力"
+
+# 批 62：providers.toml 新增第四行 opendesign-go（wire/stream 由 provider 行声明）
+# ——夹具接入件是 providers 行的**镜像**，新行落地后镜像也得跟着长一段（否则
+# 「provider 引用未注册接入段」这条对表差异是镜像失真，不是真的缺段）。
+[opendesign-go]
+vendor        = "FxVendor"
+protocol      = "openai-compatible"
+base_url      = "https://amr-link.open-design.ai/v1"
+api_key       = ""
+default_model = "fx-model"
+auth_env      = "OPENDESIGN_GO_KEY"
+
+[opendesign-go.model."fx-model"]
+note = "主力"
 """
 
 # 夹具派席表（合成件：纯映射表——角色→接入名 或 接入名/模型名）。

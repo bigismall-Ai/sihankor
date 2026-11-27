@@ -46,7 +46,8 @@ from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import (ProviderError, make_provider, normalize_reasoning_effort,
                         render_request, renderer_version as provider_renderer_version,
-                        transport_error_excerpt, transport_error_kind)
+                        transport_error_excerpt, transport_error_kind,
+                        WIRE_OPENAI, WIRE_KINDS)
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
@@ -1204,6 +1205,11 @@ class Engine:
                 # 定输出额度）——读不到就是 None（请求体不加键）。通道本身保留：用户
                 # 主动在席卡上写正数时，它照旧进请求体。
                 "max_tokens": int(row.get("max_tokens") or 0) or None,
+                # 批 62：传输协议（wire）与传输态（stream）——provider 行现读，
+                # 缺省＝openai×非流（**缺声明＝缺省行为零变化**：老路逐字节不变）。
+                # wire 只作用于传输/协议翻译层，不改引擎的阶段协议与工具语义。
+                "wire": str(row.get("wire") or WIRE_OPENAI),
+                "stream": bool(row.get("stream") or False),
             }
         return out
 
@@ -1800,6 +1806,11 @@ class Engine:
                 # 定输出额度）——卡不声明＝None（请求体不加键）。通道本身保留：用户
                 # 主动配置时走它（显式给正数才进请求体）。
                 "max_tokens": int(row["max_tokens"]) if row.get("max_tokens") else None,
+                # 批 62：传输协议与传输态（provider 行现读；缺省＝openai×非流＝
+                # 老路逐字节不变）。wire/stream 只管出口的协议翻译，不碰引擎的
+                # 阶段协议与工具语义。
+                "wire": str(row.get("wire") or WIRE_OPENAI),
+                "stream": bool(row.get("stream") or False),
             }
             cache_key = "profile|" + canonical_json({"provider": wanted, **options})
             if cache_key not in self._providers:

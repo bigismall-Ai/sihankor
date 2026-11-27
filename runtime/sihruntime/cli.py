@@ -1255,9 +1255,14 @@ def cmd_probe(args) -> int:
 
     为什么要它：429 是**上游过载**（服务端事实，body 写着 `[overloaded]`），不是本地
     配额。开跑前连探 `--times` 次全绿再开批，别拿“样本被 429 吃掉”当实验结论。
-    直接走 `_http_json`（不经过渲染器契约）——探针只要确认链路通。
+    直接走传输层（不经过渲染器契约）——探针只要确认链路通。
+
+    批 62：探针**按 provider 行声明的 wire/stream 发请求**（openai 非流／openai SSE／
+    anthropic 双态共用端口面那套协议翻译——探针不走另一条路，否则「探通了」不等于
+    「跑得通」）。模型名**读 provider 行的 `model` 键**（此前那张硬编码映射表已退役：
+    同一件事两本账，provider 行是唯一的账）。
     """
-    from .providers import _http_json
+    from . import providers as providers_mod
 
     eng = _engine(args)
     names = [args.provider] if args.provider else list(eng.providers)
@@ -1272,24 +1277,18 @@ def cmd_probe(args) -> int:
             rows.append({"provider": name, "status": "unknown_provider"})
             worst = "error"
             continue
-        key_env = row.get("api_key_env") or ""
-        key = os.environ.get(key_env, "") if key_env else ""
-        model = args.model or {"opencode-go": "deepseek-v4.1-flash",
-                               "minimax": "MiniMax-M3.1-Flash",
-                               "local-qwen": "qwen3.8-27b"}.get(name, "")
+        wire = str(row.get("wire") or providers_mod.WIRE_OPENAI)
+        stream = bool(row.get("stream"))
+        # 批 62：模型名读 provider 行（硬编码映射表退役）。
+        model = args.model or str(row.get("model") or "")
         codes: list[str] = []
         secs: list[float] = []
         for _ in range(max(1, int(args.times))):
-            headers = {"Content-Type": "application/json",
-                       "x-opencode-session": "probe"}
-            if key:
-                headers["Authorization"] = f"Bearer {key}"
-            body = {"model": model, "messages": [{"role": "user", "content": "ping"}],
-                    "max_tokens": 4}
+            url, headers, body, transport = providers_mod.probe_target(
+                row, model, wire=wire, stream=stream)
             t0 = time.time()
             try:
-                _http_json(f"{row['base_url']}/chat/completions", headers, body,
-                           timeout=60, _retry=0)
+                transport(url, headers, body, timeout=60, _retry=0)
                 codes.append("ok")
             except Exception as exc:  # noqa: BLE001 —— 探针不挑异常类型，报出来即可
                 codes.append(str(exc)[:120])
@@ -1297,6 +1296,8 @@ def cmd_probe(args) -> int:
             secs.append(round(time.time() - t0, 2))
         ok_n = sum(1 for c in codes if c == "ok")
         rows.append({"provider": name, "model": model,
+                     "wire": wire, "stream": stream,
+                     "base_url": str(row.get("base_url") or ""),
                      "status": "ok" if ok_n == len(codes) else "error",
                      "ok": f"{ok_n}/{len(codes)}", "seconds": secs,
                      "errors": [c for c in codes if c != "ok"][:3]})

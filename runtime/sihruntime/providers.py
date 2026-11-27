@@ -1431,13 +1431,684 @@ def _http_json(url: str, headers: dict, payload: dict, timeout: int = 120,
             _retry_transport(is_timeout=True)
 
 
+# ---------------------------------------------------------------------------
+# 批 62：传输层三格式（wire×stream 出口归一）
+#
+# 定性：**传输格式完备性＝agent runtime 的本分能力**，不是场景化补丁。
+# provider 行声明选用哪种协议（`wire`）与哪种传输态（`stream`），引擎**不为任何
+# 特定通道定制**——换一家供应商只改数据件（providers.toml），不改代码。
+#
+#   * `openai`（缺省）：非流式 JSON（`_http_json`，老路逐字节不变）＋
+#     SSE 流式（`_http_sse`，`"stream": true`）；
+#   * `anthropic`：`/v1/messages` 协议形（`_http_anthropic`，非流式＋SSE 双态）。
+#
+# **出口归一**：两协议 × 两传输态的产出，一律归一成**与非流式 openai 同形**的
+# 回包（`choices[0].message` ＋ `finish_reason` ＋ `usage`）——下游解析器、
+# 渲染器、契约面**零改动**。
+# ---------------------------------------------------------------------------
+
+#: 传输协议（wire）闭集——provider 行声明选用哪种出口协议。
+WIRE_OPENAI = "openai"
+WIRE_ANTHROPIC = "anthropic"
+WIRE_KINDS = (WIRE_OPENAI, WIRE_ANTHROPIC)
+
+#: anthropic 协议的头版本（协议常量，不是配置项）。
+ANTHROPIC_VERSION = "2023-06-01"
+
+#: anthropic 协议**要求**请求带 `max_tokens`（协议层的硬性要求）——这不是引擎
+#: 替模型定输出额度（席卡级生成顶的裁定不变），只是把协议要的字段补齐。
+ANTHROPIC_DEFAULT_MAX_TOKENS = 4096
+
+#: 两协议的消息面地址后缀（协议翻译层用）。
+OPENAI_CHAT_PATH = "/chat/completions"
+ANTHROPIC_MESSAGES_PATH = "/v1/messages"
+
+#: anthropic `stop_reason` → openai `finish_reason`（协议对照表；表外按 `stop` 记）。
+_ANTHROPIC_STOP_MAP = {
+    "end_turn": "stop",
+    "stop_sequence": "stop",
+    "tool_use": "tool_calls",
+    "max_tokens": "length",
+    "refusal": "content_filter",
+    "pause_turn": "stop",
+}
+
+
+def _anthropic_tools(specs) -> list[dict]:
+    """OpenAI 工具表 → Anthropic 工具表（`input_schema` 形）。
+
+    openai：`{"type":"function","function":{"name","description","parameters"}}`；
+    anthropic：`{"name","description","input_schema"}`（`parameters` 原样搬成
+    `input_schema`，缺省补空对象形）。
+    """
+    out: list[dict] = []
+    for spec in specs or []:
+        if not isinstance(spec, dict):
+            continue
+        fn = spec.get("function")
+        fn = fn if isinstance(fn, dict) else spec
+        name = str(fn.get("name") or "")
+        if not name:
+            continue
+        row: dict = {"name": name}
+        if fn.get("description"):
+            row["description"] = str(fn["description"])
+        params = fn.get("parameters")
+        row["input_schema"] = params if isinstance(params, dict) else {
+            "type": "object", "properties": {}}
+        out.append(row)
+    return out
+
+
+def _merge_anthropic_messages(messages: list[dict]) -> list[dict]:
+    """同角色相邻消息合并成一条（anthropic 要求 user／assistant 角色交替）。"""
+    out: list[dict] = []
+    for msg in messages:
+        if out and out[-1]["role"] == msg["role"]:
+            out[-1]["content"].extend(msg["content"])
+            continue
+        out.append({"role": msg["role"], "content": list(msg["content"])})
+    return out
+
+
+def _anthropic_payload(payload: dict, *, stream: bool = False) -> dict:
+    """OpenAI 形请求体 → Anthropic Messages 形请求体（协议翻译层）。
+
+    翻译规则（逐条可对表）：
+      * `system` 消息 → **顶层 `system` 字段**（anthropic 形）；
+      * `assistant`＋`tool_calls` → `content` 块数组里的 `tool_use` 块
+        （`arguments`（JSON 串）→ `input`（对象））；
+      * `role=tool` 的工具结果 → `user` 消息里的 `tool_result` 块
+        （`tool_call_id` → `tool_use_id`）；
+      * 同角色相邻消息**合并**（anthropic 角色交替要求）；
+      * `tools` → `{"name","description","input_schema"}`；
+      * `temperature`／`max_tokens` 照搬（anthropic 必须有 `max_tokens`，缺则补
+        协议缺省）；`tool_choice`／`reasoning_effort` 是 openai 专有键，anthropic
+        形**不带**（不带＝用协议缺省，不猜）。
+    """
+    src = payload if isinstance(payload, dict) else {}
+    system_parts: list[str] = []
+    messages: list[dict] = []
+    for msg in src.get("messages") or []:
+        if not isinstance(msg, dict):
+            continue
+        role = str(msg.get("role") or "")
+        content = msg.get("content")
+        if role == "system":
+            if isinstance(content, str) and content.strip():
+                system_parts.append(content)
+            continue
+        if role == "assistant":
+            blocks: list[dict] = []
+            if isinstance(content, str) and content:
+                blocks.append({"type": "text", "text": content})
+            for call in msg.get("tool_calls") or []:
+                call = call if isinstance(call, dict) else {}
+                fn = call.get("function")
+                fn = fn if isinstance(fn, dict) else {}
+                raw = fn.get("arguments")
+                try:
+                    parsed = json.loads(raw or "{}")
+                except (json.JSONDecodeError, TypeError):
+                    parsed = {"__raw__": raw if isinstance(raw, str) else ""}
+                if not isinstance(parsed, dict):
+                    parsed = {"__raw__": parsed}
+                blocks.append({
+                    "type": "tool_use",
+                    "id": str(call.get("id") or ""),
+                    "name": str(fn.get("name") or ""),
+                    "input": parsed,
+                })
+            if not blocks:
+                blocks.append({"type": "text", "text": ""})
+            messages.append({"role": "assistant", "content": blocks})
+            continue
+        if role == "tool":
+            text = content if isinstance(content, str) else json.dumps(content, **JSON_OPTS)
+            messages.append({
+                "role": "user",
+                "content": [{
+                    "type": "tool_result",
+                    "tool_use_id": str(msg.get("tool_call_id") or ""),
+                    "content": text,
+                }],
+            })
+            continue
+        text = content if isinstance(content, str) else (
+            "" if content is None else json.dumps(content, **JSON_OPTS))
+        messages.append({"role": "user", "content": [{"type": "text", "text": text}]})
+    out: dict = {"model": str(src.get("model") or "")}
+    if system_parts:
+        out["system"] = "\n\n".join(system_parts)
+    out["messages"] = _merge_anthropic_messages(messages)
+    try:
+        max_tokens = int(src.get("max_tokens") or 0)
+    except (TypeError, ValueError):
+        max_tokens = 0
+    out["max_tokens"] = max_tokens or ANTHROPIC_DEFAULT_MAX_TOKENS
+    if src.get("temperature") is not None:
+        out["temperature"] = src.get("temperature")
+    tools = _anthropic_tools(src.get("tools"))
+    if tools:
+        out["tools"] = tools
+    if stream:
+        out["stream"] = True
+    return out
+
+
+def _from_anthropic_message(raw: dict) -> dict:
+    """Anthropic 回包 → **openai 形**回包（出口归一的第一跳）。
+
+    产出与非流式 openai 回包**同形**：`choices[0].message`（`content` 文本 ＋
+    `tool_calls`）＋ `finish_reason` ＋ `usage`（`total_tokens`／
+    `prompt_tokens`／`completion_tokens`）——下游解析器一个都不用改。
+    """
+    src = raw if isinstance(raw, dict) else {}
+    texts: list[str] = []
+    calls: list[dict] = []
+    for blk in src.get("content") or []:
+        if not isinstance(blk, dict):
+            continue
+        btype = str(blk.get("type") or "")
+        if btype == "text":
+            texts.append(str(blk.get("text") or ""))
+        elif btype == "tool_use":
+            payload = blk.get("input")
+            if not isinstance(payload, dict):
+                payload = {"__raw__": payload}
+            calls.append({
+                "id": str(blk.get("id") or ""),
+                "type": "function",
+                "function": {
+                    "name": str(blk.get("name") or ""),
+                    "arguments": json.dumps(payload, **JSON_OPTS),
+                },
+            })
+    message: dict = {"role": "assistant", "content": "".join(texts)}
+    if calls:
+        message["tool_calls"] = calls
+    stop = str(src.get("stop_reason") or "")
+    finish = _ANTHROPIC_STOP_MAP.get(stop, "stop") if stop else ""
+    try:
+        prompt_tokens = int((src.get("usage") or {}).get("input_tokens") or 0)
+    except (TypeError, ValueError, AttributeError):
+        prompt_tokens = 0
+    try:
+        completion_tokens = int((src.get("usage") or {}).get("output_tokens") or 0)
+    except (TypeError, ValueError, AttributeError):
+        completion_tokens = 0
+    usage: dict = {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": prompt_tokens + completion_tokens,
+    }
+    try:
+        cached = int((src.get("usage") or {}).get("cache_read_input_tokens") or 0)
+    except (TypeError, ValueError, AttributeError):
+        cached = 0
+    if cached:
+        usage["prompt_tokens_details"] = {"cached_tokens": cached}
+    return {"choices": [{"index": 0, "message": message, "finish_reason": finish}],
+            "usage": usage}
+
+
+def _sse_events(lines) -> list[tuple[str, str]]:
+    """SSE 行 → `[(事件类型, 数据文本)]`。
+
+    行形：`event: <类型>` 头行（可省）＋ `data: <数据>` 行；空行＝事件分隔。
+    openai 形没有 `event:` 头（类型在数据体的 `type` 字段里），anthropic 形两个
+    都有——这里两头都给：类型取 `event:` 头，数据取 `data:` 后的正文。
+    """
+    out: list[tuple[str, str]] = []
+    ev = ""
+    for raw in lines or []:
+        line = str(raw).rstrip("\r\n")
+        if not line.strip():
+            ev = ""
+            continue
+        if line.startswith(":"):
+            continue                      # 注释行（心跳）
+        if line.startswith("event:"):
+            ev = line[len("event:"):].strip()
+        elif line.startswith("data:"):
+            out.append((ev, line[len("data:"):].strip()))
+            ev = ""
+    return out
+
+
+def _assemble_openai_sse(events) -> dict:
+    """OpenAI SSE 事件 → openai 形回包（与非流式同形）。
+
+    拼装规则：
+      * `delta.content` 逐片拼成一条 `content`（`delta.reasoning_content` 同理
+        拼成 `reasoning_content`，让回包判别位读得出推理侧）；
+      * `delta.tool_calls` 按 `index` 归位（同一条工具调用的 `id`／`name` 取首片，
+        `arguments` **逐片接龙**——分片参数拼不成对象是这类通道最常见的病）；
+      * `finish_reason` 取最后一个非空值；`usage` 取最后一块给了 usage 的片。
+
+    残流（既无 `[DONE]` 哨兵又无 `finish_reason`）＝**判错**：回一个没有 choices
+    的破包，让上层按「响应畸形」落结构化死因（不静默当空回交卷）。
+    """
+    content_parts: list[str] = []
+    reasoning_parts: list[str] = []
+    slots: dict[int, dict] = {}
+    finish = ""
+    usage: dict = {}
+    done = False
+    for _ev, data in events or []:
+        if data == "[DONE]":
+            done = True
+            break
+        try:
+            obj = json.loads(data)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(obj, dict):
+            continue
+        for choice in obj.get("choices") or []:
+            if not isinstance(choice, dict):
+                continue
+            delta = choice.get("delta")
+            if not isinstance(delta, dict):
+                delta = choice.get("message") if isinstance(choice.get("message"), dict) else {}
+            piece = delta.get("content")
+            if piece:
+                content_parts.append(str(piece))
+            reasoning = delta.get("reasoning_content")
+            if reasoning is None:
+                reasoning = delta.get("reasoning")
+            if reasoning:
+                reasoning_parts.append(str(reasoning))
+            for call in delta.get("tool_calls") or []:
+                if not isinstance(call, dict):
+                    continue
+                try:
+                    idx = int(call.get("index") or 0)
+                except (TypeError, ValueError):
+                    idx = 0
+                slot = slots.setdefault(idx, {"id": "", "name": "", "arguments": ""})
+                if call.get("id"):
+                    slot["id"] = str(call["id"])
+                fn = call.get("function")
+                fn = fn if isinstance(fn, dict) else {}
+                if fn.get("name"):
+                    slot["name"] = str(fn["name"])
+                if fn.get("arguments"):
+                    slot["arguments"] += str(fn["arguments"])
+            if choice.get("finish_reason"):
+                finish = str(choice["finish_reason"])
+        if isinstance(obj.get("usage"), dict) and obj["usage"]:
+            usage = obj["usage"]
+    if not done and not finish:
+        return {"_stream_error": "OpenAI SSE 残流：未收到 [DONE] 哨兵且无 finish_reason",
+                "choices": []}
+    message: dict = {"role": "assistant", "content": "".join(content_parts)}
+    if reasoning_parts:
+        message["reasoning_content"] = "".join(reasoning_parts)
+    calls: list[dict] = []
+    for idx in sorted(slots):
+        slot = slots[idx]
+        calls.append({
+            "id": slot["id"] or f"call_{idx}",
+            "type": "function",
+            "function": {"name": slot["name"],
+                         "arguments": slot["arguments"] or "{}"},
+        })
+    if calls:
+        message["tool_calls"] = calls
+    raw: dict = {"choices": [{"index": 0, "message": message, "finish_reason": finish}]}
+    if usage:
+        raw["usage"] = usage
+    return raw
+
+
+def _assemble_anthropic_sse(events) -> dict:
+    """Anthropic SSE 事件 → anthropic 形回包（与非流式同形）。
+
+    拼装规则：`message_start` 取回包骨架（id／model／初始 usage）；`content_block_start`
+    开块（`text` 块／`tool_use` 块）；`content_block_delta` 增量（`text_delta` 拼文本、
+    `input_json_delta` 拼工具参数的**半截 JSON**）；`content_block_stop` 收块（工具
+    参数的半截 JSON 在此刻合成对象）；`message_delta` 取 `stop_reason` 与末了 usage；
+    `message_stop` 收尾。残流（无 `message_stop` 且无 `stop_reason`）＝判错。
+    """
+    head: dict = {}
+    blocks: dict[int, dict] = {}
+    order: list[int] = []
+    stop_reason = ""
+    usage: dict = {}
+    stopped = False
+    for ev, data in events or []:
+        if data == "[DONE]":
+            break
+        try:
+            obj = json.loads(data)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(obj, dict):
+            continue
+        etype = str(obj.get("type") or ev or "")
+        if etype == "message_start":
+            m = obj.get("message")
+            m = m if isinstance(m, dict) else {}
+            head = {
+                "id": str(m.get("id") or ""),
+                "type": "message",
+                "role": str(m.get("role") or "assistant"),
+                "model": str(m.get("model") or ""),
+                "content": [],
+                "stop_reason": None,
+                "stop_sequence": m.get("stop_sequence"),
+                "usage": dict(m.get("usage") or {}) if isinstance(m.get("usage"), dict) else {},
+            }
+        elif etype == "content_block_start":
+            try:
+                idx = int(obj.get("index") or 0)
+            except (TypeError, ValueError):
+                idx = len(order)
+            cb = obj.get("content_block")
+            cb = cb if isinstance(cb, dict) else {}
+            btype = str(cb.get("type") or "text")
+            if btype == "tool_use":
+                blk = {"type": "tool_use", "id": str(cb.get("id") or ""),
+                       "name": str(cb.get("name") or ""),
+                       "input": cb.get("input") if isinstance(cb.get("input"), dict) else {}}
+            else:
+                blk = {"type": btype, "text": str(cb.get("text") or "")}
+            blocks[idx] = blk
+            order.append(idx)
+        elif etype == "content_block_delta":
+            try:
+                idx = int(obj.get("index") or 0)
+            except (TypeError, ValueError):
+                continue
+            blk = blocks.get(idx)
+            if blk is None:
+                continue
+            delta = obj.get("delta")
+            delta = delta if isinstance(delta, dict) else {}
+            dtype = str(delta.get("type") or "")
+            if dtype == "text_delta" or (not dtype and "text" in delta):
+                blk["text"] = str(blk.get("text") or "") + str(delta.get("text") or "")
+            elif dtype == "input_json_delta":
+                blk["__partial__"] = (str(blk.get("__partial__") or "")
+                                      + str(delta.get("partial_json") or ""))
+            elif dtype == "thinking_delta":
+                blk["thinking"] = (str(blk.get("thinking") or "")
+                                   + str(delta.get("thinking") or ""))
+        elif etype == "content_block_stop":
+            try:
+                idx = int(obj.get("index") or 0)
+            except (TypeError, ValueError):
+                continue
+            blk = blocks.get(idx)
+            if blk is None:
+                continue
+            if blk.get("type") == "tool_use":
+                partial = str(blk.pop("__partial__", "") or "")
+                if partial.strip():
+                    try:
+                        parsed = json.loads(partial)
+                    except (json.JSONDecodeError, TypeError):
+                        parsed = {"__raw__": partial}
+                    if not isinstance(parsed, dict):
+                        parsed = {"__raw__": parsed}
+                    blk["input"] = parsed
+        elif etype == "message_delta":
+            delta = obj.get("delta")
+            delta = delta if isinstance(delta, dict) else {}
+            if delta.get("stop_reason"):
+                stop_reason = str(delta["stop_reason"])
+            if isinstance(obj.get("usage"), dict):
+                usage.update(obj["usage"])
+        elif etype == "message_stop":
+            stopped = True
+    if not stopped and not stop_reason:
+        return {"_stream_error": "Anthropic SSE 残流：未收到 message_stop 且无 stop_reason",
+                "content": []}
+    raw = dict(head)
+    raw["content"] = [{k: v for k, v in blocks[i].items() if k != "__partial__"}
+                      for i in sorted(order)]
+    raw["stop_reason"] = stop_reason or head.get("stop_reason")
+    final_usage = dict(head.get("usage") or {})
+    final_usage.update(usage)
+    raw["usage"] = final_usage
+    return raw
+
+
+def _base_from_openai_url(url: str) -> str:
+    """openai 形地址 → base（摘掉 `/chat/completions` 尾段）。"""
+    text = str(url or "")
+    if text.endswith(OPENAI_CHAT_PATH):
+        return text[: -len(OPENAI_CHAT_PATH)]
+    return text
+
+
+def _anthropic_messages_endpoint(base_url: str) -> str:
+    """base → anthropic messages 形地址（协议翻译层）。
+
+    `…/v1` 形态的 base 摘掉 `/v1` 再接 `/v1/messages`（与 openai 侧 `base_url`
+    带 `/v1` 的写法对齐），其余形态原样接尾段。
+    """
+    base = str(base_url or "").rstrip("/")
+    if base.endswith("/v1"):
+        base = base[: -len("/v1")]
+    return base + ANTHROPIC_MESSAGES_PATH
+
+
+def _anthropic_headers(headers: dict) -> dict:
+    """openai 形请求头 → anthropic 形请求头（协议翻译层）。
+
+    钥匙从 `Authorization: Bearer K` 搬进 `x-api-key: K`，并补 `anthropic-version`
+    头；其余头（`Content-Type`、`x-opencode-session`）原样带过去。
+    """
+    out: dict = {}
+    for key, value in (headers or {}).items():
+        if str(key).lower() == "authorization":
+            text = str(value)
+            token = text[7:].strip() if text[:7].lower() == "bearer " else text.strip()
+            out["x-api-key"] = token
+        else:
+            out[key] = value
+    out["anthropic-version"] = ANTHROPIC_VERSION
+    return out
+
+
+def _wire_payload(built: dict, wire: str, stream: bool) -> dict:
+    """渲染结果 → 本 wire 的真身（协议翻译层）。
+
+    缺省组合（openai×非流）＝**原样返回 built**（一个字节都不动——老路零变化）；
+    openai×流＝体里补 `"stream": true`；anthropic×两态＝整份体翻译成 anthropic 形。
+    返回体的 `body`／`body_hash` 同步重算——「所见即所哈希」：发出去的字节就是
+    被哈希的字节。
+    """
+    payload = built.get("payload") if isinstance(built, dict) else None
+    payload = payload if isinstance(payload, dict) else {}
+    if wire == WIRE_ANTHROPIC:
+        payload = _anthropic_payload(payload, stream=bool(stream))
+    elif stream:
+        payload = {**payload, "stream": True}
+    else:
+        return built
+    body = json.dumps(payload, **JSON_OPTS)
+    return {**built, "payload": payload, "body": body,
+            "body_hash": hashlib.sha256(body.encode("utf-8")).hexdigest()}
+
+
+def _http_sse_lines(url: str, headers: dict, data: bytes, payload=None,
+                    timeout: int = 120, _sleep=time.sleep, _retry: int | None = None,
+                    _events=None) -> bytes:
+    """SSE 家族的出口：POST 出去，把回包**按行**读回来（openai `data:` 行／
+    anthropic `event:`＋`data:` 事件行）。
+
+    退避语义照 `_http_json`（429／5xx／网络类退避重发；404 按 chat/completions 形
+    走单独的小额度；读超时／连接断各有各的上限）——**已读出字节后不重发**（重发
+    会把半截流拼成两遍）。在途事件也照旧：出口前 `model.request_started`、出口后
+    `model.request_finished`、退避前 `model.request_backoff`（**不加新事件类型**）。
+    """
+    headers = {"User-Agent": "sih-runtime/0.2", **headers}
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    limit = _retry_limit() if _retry is None else max(0, int(_retry))
+    if _retry is None:
+        limit = min(limit, REQUEST_RETRY_MAX)
+    global LAST_HTTP_RETRIES
+    LAST_HTTP_RETRIES = 0
+    attempt = 0
+    timeout_attempt = 0
+    notfound_attempt = 0
+
+    def _backoff(seconds: float, why: str) -> None:
+        if _events is not None:
+            _events(EVENT_REQUEST_BACKOFF, {"sleep_s": round(float(seconds), 3),
+                                            "why": str(why)})
+
+    def _retry_transport(*, is_timeout: bool) -> None:
+        nonlocal attempt, timeout_attempt
+        global LAST_HTTP_RETRIES
+        _backoff(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)], "transport")
+        _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+        attempt += 1
+        if is_timeout:
+            timeout_attempt += 1
+        LAST_HTTP_RETRIES += 1
+
+    def _network_exit():
+        if _events is not None:
+            _events(EVENT_REQUEST_STARTED, {"attempt": attempt + 1})
+        _t0 = time.monotonic()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                out = resp.read()
+        except BaseException:
+            if _events is not None:
+                _events(EVENT_REQUEST_FINISHED,
+                        {"attempt": attempt + 1,
+                         "elapsed_ms": int((time.monotonic() - _t0) * 1000),
+                         "ok": False})
+            raise
+        if _events is not None:
+            _events(EVENT_REQUEST_FINISHED,
+                    {"attempt": attempt + 1,
+                     "elapsed_ms": int((time.monotonic() - _t0) * 1000),
+                     "ok": True})
+        return out
+
+    while True:
+        try:
+            return _network_exit()
+        except urllib.error.HTTPError as exc:
+            if (exc.code == 404 and notfound_attempt < NOT_FOUND_RETRY_LIMIT
+                    and _is_chat_completions(payload)):
+                _backoff(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)], "not_found")
+                _sleep(RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+                attempt += 1
+                notfound_attempt += 1
+                LAST_HTTP_RETRIES += 1
+                continue
+            if exc.code not in RETRY_CODES or attempt >= limit:
+                try:
+                    body = exc.read().decode("utf-8", "replace")[:200]
+                except (OSError, AttributeError):
+                    body = ""
+                reason = f"{exc.reason}｜{body}" if body else str(exc.reason)
+                raise urllib.error.HTTPError(exc.url, exc.code, reason,
+                                             exc.headers, None) from None
+            _backoff(_retry_after(exc.headers)
+                     or RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)], "retryable")
+            _sleep(_retry_after(exc.headers)
+                   or RETRY_SLEEPS[min(attempt, len(RETRY_SLEEPS) - 1)])
+            attempt += 1
+            LAST_HTTP_RETRIES += 1
+        except urllib.error.URLError as exc:
+            is_timeout = isinstance(getattr(exc, "reason", None),
+                                    (TimeoutError, ConnectionError))
+            if is_timeout:
+                if timeout_attempt >= TIMEOUT_RETRY_LIMIT - 1:
+                    raise
+            elif attempt >= limit:
+                raise
+            _retry_transport(is_timeout=is_timeout)
+        except (TimeoutError, ConnectionError):
+            if timeout_attempt >= TIMEOUT_RETRY_LIMIT - 1:
+                raise
+            _retry_transport(is_timeout=True)
+
+
+def _http_sse(url: str, headers: dict, payload: dict, timeout: int = 120,
+              _sleep=time.sleep, _retry: int | None = None, _events=None) -> dict:
+    """OpenAI SSE 出口（wire=openai × stream=true）。
+
+    发出去的字节＝`render()` 定稿的那份（`"stream": true` 已在体里）——本函数只
+    做**读与拼**：把 `data:` 行拼成与非流式 openai 回包**同形**的 dict。
+    """
+    data = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    raw = _http_sse_lines(url, headers, data, payload=payload, timeout=timeout,
+                          _sleep=_sleep, _retry=_retry, _events=_events)
+    events = _sse_events(raw.decode("utf-8", "replace").splitlines())
+    return _assemble_openai_sse(events)
+
+
+def _http_anthropic(url: str, headers: dict, payload: dict, timeout: int = 120,
+                    _sleep=time.sleep, _retry: int | None = None,
+                    _events=None) -> dict:
+    """Anthropic Messages 出口（wire=anthropic；非流式＋SSE 双态）。
+
+    `url`／`headers` 交过来的是**openai 形**（端口面的老路不改）：本函数在协议
+    翻译层把它换算成 anthropic 形——地址 `…/chat/completions` → `…/v1/messages`、
+    钥匙 `Authorization: Bearer K` → `x-api-key: K`（＋ `anthropic-version` 头）。
+    回包（两种态）一律翻译成 **openai 形**——出口归一，下游解析器零改动。
+    """
+    endpoint = _anthropic_messages_endpoint(_base_from_openai_url(url))
+    head = _anthropic_headers(headers)
+    if payload.get("stream"):
+        data = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        raw = _http_sse_lines(endpoint, head, data, payload=payload, timeout=timeout,
+                              _sleep=_sleep, _retry=_retry, _events=_events)
+        events = _sse_events(raw.decode("utf-8", "replace").splitlines())
+        return _from_anthropic_message(_assemble_anthropic_sse(events))
+    raw = _http_json(endpoint, head, payload, timeout=timeout, _sleep=_sleep,
+                     _retry=_retry, _events=_events)
+    return _from_anthropic_message(raw)
+
+
+def probe_target(row: dict, model: str, *, wire: str = "", stream: bool = False,
+                 session: str = "probe", prompt: str = "ping", max_tokens: int = 4):
+    """探针目标：按 provider 行声明的 wire/stream 给出 `(url, headers, payload, transport)`。
+
+    与端口面**共用同一套协议翻译**（同一份地址换算、同一份头换算、同一份体翻译）
+    ——探针不走另一条路（否则「探通了」不等于「跑得通」）。
+    """
+    wire = str(wire or row.get("wire") or WIRE_OPENAI)
+    stream = bool(stream or row.get("stream"))
+    base_url = str(row.get("base_url") or "").rstrip("/")
+    key_env = str(row.get("api_key_env") or "")
+    key = os.environ.get(key_env, "") if key_env else ""
+    # 模型名：显式给的（`--model`）优先；否则读 provider 行——provider 行是唯一的账。
+    model = str(model or row.get("model") or "")
+    headers = {"Content-Type": "application/json", "x-opencode-session": session}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    url = f"{base_url}{OPENAI_CHAT_PATH}"
+    if wire == WIRE_ANTHROPIC:
+        payload = _anthropic_payload(
+            {"model": model, "messages": [{"role": "user", "content": prompt}],
+             "max_tokens": max_tokens}, stream=stream)
+        return url, headers, payload, _http_anthropic
+    payload = {"model": model, "messages": [{"role": "user", "content": prompt}],
+               "max_tokens": max_tokens}
+    if stream:
+        payload = {**payload, "stream": True}
+        return url, headers, payload, _http_sse
+    return url, headers, payload, _http_json
+
+
 class OpenAICompatible:
     """最小适配器：请求/响应映射可注入 transport，便于离线自测。"""
 
     name = "openai-compatible@1"
 
     def __init__(self, base_url: str, api_key: str, model: str, transport=None,
-                 session: str = "sih", timeout: int = 120, max_tokens: int | None = None):
+                 session: str = "sih", timeout: int = 120, max_tokens: int | None = None,
+                 wire: str = WIRE_OPENAI, stream: bool = False):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
@@ -1446,7 +2117,18 @@ class OpenAICompatible:
         # 缺省 120s 旧行为不变；重思考工位（Q 席本地 vLLM）单回合可远超 120s，
         # 超时＝AGT-05 判死（cageq3 实证：第 19 轮 timed out 整局报废）。
         self.timeout = int(timeout) if int(timeout) > 0 else 120
-        self.transport = transport or _http_json
+        # 批 62：传输协议与传输态的声明（provider 行现读）。缺省＝openai×非流
+        # ——**老路逐字节不变**（transport 仍是 `_http_json`）。
+        self.wire = str(wire or WIRE_OPENAI)
+        self.stream = bool(stream)
+        if transport:
+            self.transport = transport
+        elif self.wire == WIRE_ANTHROPIC:
+            self.transport = _http_anthropic
+        elif self.stream:
+            self.transport = _http_sse
+        else:
+            self.transport = _http_json
         # 生成顶（2026-11-25 用户裁定）：席卡**不得**声明 max_tokens（引擎不替模型
         # 定输出额度）——None＝不设（请求体逐字节不变）。通道保留：用户主动配置时
         # 走这里（显式给正数才进请求体）。
@@ -1457,8 +2139,14 @@ class OpenAICompatible:
         self.renderer_version = ""     # 渲染器指纹（16 hex；改提示词／模板即变）
 
     def render(self, request: dict) -> dict:
-        """纯渲染（不接网、不改 last_*）：request → 最终 body 与账目，供重放复核。"""
-        return render_request(request, self.model)
+        """纯渲染（不接网、不改 last_*）：request → 最终 body 与账目，供重放复核。
+
+        批 62：渲染完的 openai 形请求体在**协议翻译层**换成本 wire 的真身
+        （anthropic 形／SSE 的 `"stream": true`）——`body`／`body_hash` 跟着重算，
+        所见即所哈希。缺省组合原样返回，一个字节不动。
+        """
+        built = render_request(request, self.model)
+        return _wire_payload(built, self.wire, self.stream)
 
     def complete(self, request: dict, *, events=None) -> dict:
         # 批㊷ ②：`events` ＝在途可见性回调（签名 `_events(type_str, payload_dict)`）。
