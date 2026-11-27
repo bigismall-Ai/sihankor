@@ -2117,3 +2117,17 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-11-27"
 reason = "先码后法候补数学模型：同步对表器（批 b58 止血件，FB-003 执行面）——同步面声明数据化的工程先行，「同步清单与 git 实况机械对表」的公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册（反馈项 core/law/feedback-queue.ndjson FB-003 在案候签）"
+
+[[unit]]
+name = "assay-support"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-27"
+reason = "先码后法候补数学模型：工具〈assay-support〉在执法登记册无在册法条锚（无对应 fact_id）；批59 R2 交付物（主编排 2026-11-27 授权上册，依据＝用户已批 R2+R6 立项）"
+
+[[unit]]
+name = "render-philosophy-patch"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-27"
+reason = "先码后法候补数学模型：工具〈render-philosophy-patch〉在执法登记册无在册法条锚（无对应 fact_id）；批59 R6 交付物（主编排 2026-11-27 授权上册，依据＝用户已批 R2+R6 立项）"

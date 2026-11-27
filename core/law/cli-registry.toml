@@ -400,3 +400,17 @@ path = "py/sync_manifest.py"
 usage = "同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。"
 in_gates = false
 note = "批 b58 止血件（FB-003 执行面，工程先行不立公式）：同步面声明数据化——git diff --name-only 基线..HEAD × 工单声明清单机械对表，四查全红形（缺件／多件／目标路径拼错／工作区≠HEAD），输出 scp 清单＋逐件 md5 校验清单；归并席从此用它，散文清单退役；起因＝批50 漏 4 件钉面考题＋批㊿/b51 两例清单与实况不合停机（证据档 experiments/exp-sync-manifest-EVIDENCE.md）；非独立门（考题面在 runtime/tests/test_sync_manifest.py：正例＋三类有牙，全离线 mock）；公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册"
+
+[[cli]]
+name = "assay-support"
+path = "py/assay_support.py"
+usage = "鉴之经验支撑交付面投影（assay-support）——从既有机器面只读采集，渲一份可审计的事实面。"
+in_gates = false
+note = "批59 R2 新增工具：鉴之经验支撑交付面投影，渲 generated/assay-support/report.md（六面只读采集＋源哈希头＋两渲字节同＋负例三臂有牙）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R2 交付物本体，登记属立项授权延伸）；非独立门（考题面在 runtime/tests/test_b59_assay_support.py）"
+
+[[cli]]
+name = "render-philosophy-patch"
+path = "py/render_philosophy_patch.py"
+usage = "哲学反哺 patch 渲染设备（render-philosophy-patch）——把采纳的草案渲成 unified diff，供用户亲套。"
+in_gates = false
+note = "批59 R6 新增工具：反哺通道 patch 渲染，工程永不写哲学仓（目标只读渲 diff，渲出即止不套用；落点入哲学仓根即拒写）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R6 交付物本体，登记属立项授权延伸）；非独立门（考题面在 runtime/tests/test_b59_philosophy_patch.py）"
