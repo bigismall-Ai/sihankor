@@ -8,3 +8,6 @@
 {"ev": 8, "fb_id": "FB-002", "hash": "f87c132225fb2ad6", "kind": "promoted", "prev": "3524972b8ffe9af3", "ruling": "feedback-fb-002.md", "ts": "2026-11-19T11:25:01Z"}
 {"batch": "memory-law-2026-11-19", "ev": 9, "fb_id": "FB-002", "hash": "d37839d645cff2c9", "kind": "executed", "prev": "f87c132225fb2ad6", "ruling": "feedback-fb-002.md", "ts": "2026-11-19T11:25:18Z"}
 {"ev": 10, "fb_id": "FB-002", "hash": "9a4c635413dbd077", "kind": "recheck", "note": "执法面红（broken：断链（候办批：接门批））", "prev": "d37839d645cff2c9", "ts": "2026-11-19T11:25:25Z", "verdict": "red"}
+{"ev": 11, "fb_id": "FB-003", "hash": "15fce4ac99860482", "kind": "registered", "prev": "9a4c635413dbd077", "ts": "2026-11-27T08:50:25Z"}
+{"ev": 12, "fb_id": "FB-003", "hash": "44c277b7dbc9e77d", "kind": "parked", "note": "授权链注：用户 2026-11-27 会话原话「同意」＝对止血件（同步对表器）进批 b58 的批准——本注只录授权事实；本项处置（采纳候选的签发）仍候人签，agent 不代裁（纪律一）。", "prev": "15fce4ac99860482", "ts": "2026-11-27T08:50:37Z"}
+{"ev": 13, "fb_id": "FB-003", "hash": "6142879374c35776", "kind": "promoted", "prev": "44c277b7dbc9e77d", "ruling": "feedback-fb-003.md", "ts": "2026-11-27T08:50:37Z"}

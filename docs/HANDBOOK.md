@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 32924403bf697d2e -->
+<!-- inputs_sha: 01fc45539f919d06 -->
 
 # 运行时手册（机械投影）
 
@@ -11,8 +11,8 @@
 - 已签：27
 - 未签：3
 - 资产数：5
-- 资产已签：2
-- 资产漂移：3
+- 资产已签：0
+- 资产漂移：5
 - 资产未签：0
 - 资产缺失：0
 
@@ -20,12 +20,12 @@
 
 | 能力面 | 工具数 | 预算(calls/tokens/ctx) | 判据 | 挂在哪张计划的哪步 |
 |---|---|---|---|---|
-| applier | 4 | 8/100/2000 | — | fix_bug:apply、fix_bug:commit、fix_bug_self:apply、fix_bug_self:commit、intent_pre:apply、intent_pre:commit |
-| builder | 22 | 80/1200000/12000 | — | — |
-| checker | 4 | 20/200000/8000 | tests_pass | fix_bug:verify、intent_pre:verify |
-| implementer | 7 | 30/300000/12000 | — | fix_bug:investigate、intent_pre:investigate |
-| implementer_self | 7 | 40/400000/12000 | tests_pass | fix_bug_self:investigate、fix_bug_self:verify |
-| preflight | 2 | 4/300000/2000 | — | intent_pre:intent_decompose |
+| applier | 4 | 0/0/2000 | — | fix_bug:apply、fix_bug:commit、fix_bug_self:apply、fix_bug_self:commit、intent_pre:apply、intent_pre:commit |
+| builder | 22 | 0/0/12000 | — | — |
+| checker | 4 | 0/0/8000 | tests_pass | fix_bug:verify、intent_pre:verify |
+| implementer | 7 | 0/0/12000 | — | fix_bug:investigate、intent_pre:investigate |
+| implementer_self | 7 | 0/0/12000 | tests_pass | fix_bug_self:investigate、fix_bug_self:verify |
+| preflight | 2 | 0/0/2000 | — | intent_pre:intent_decompose |
 
 ## 3. 工具表
 
@@ -107,6 +107,7 @@
 | history | channel | — |
 | tool-def | channel | — |
 | tool-result | channel | — |
+| verify-result | history | 10 |
 | charter | system | 10 |
 | project-rule | system | 20 |
 | memory | system | 30 |
@@ -134,36 +135,36 @@
 | 资产 | 路径 | 指针 | 现值 | 依据 | 状态 |
 |---|---|---|---|---|---|
 | A1 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.context_tokens | 32000 | F7/F8 与 F11/F12：16k 1/3、32k 6/6、64k 2/3 | 漂移 |
-| A2 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.shares.tool-result | 0.45 | 批 15：32k 下 tool-result 份额 .16→.45，读进来的料留得住 | 漂移 |
-| A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 已签 |
+| A2 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.shares.tool-result | 0.42 | 批 15：32k 下 tool-result 份额 .16→.45 定标；批⑳甲乙重配平 −.03 让渡给验收结果段（verify-result）＝现值 .42——批 b58 对账（声明随已批改动更新，照批 68 先例） | 漂移 |
+| A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 漂移 |
 | A4 | runtime/agents/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 漂移 |
-| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位（system／order 50）——**声明已随新文件更新，签核包与签名待人重产重签（本批不 sign）**。 | 已签 |
+| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:6a84b389628370036fd2711e331837406ba8e3f71036d9d06f6c10aeb3648a99 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。 | 漂移 |
 
 ## 9. 题库跑批器
 
 | 项 | 值 |
 |---|---|
 | 题库册 | runtime/bench/bank.toml |
-| 题数 | 25（在册 25） |
-| 考场分布 | self 2、swe-bench-lite 20、terminal-bench 3 |
-| 类别分布 | bugfix_nodes 20、recreate 5 |
-| 环境形分布 | local-venv 22、remote-docker 3 |
-| 真模型档护栏 | max_tokens=1500000｜max_rounds=60 |
+| 题数 | 45（在册 45） |
+| 考场分布 | self 2、swe-bench-lite 20、swe-rebench 20、terminal-bench 3 |
+| 类别分布 | bugfix_nodes 40、recreate 5 |
+| 环境形分布 | local-venv 22、remote-docker 23 |
+| 真模型档护栏 | max_tokens=0｜max_rounds=0 |
 | 成绩账字段闭集 | question、round、tokens、tokens_in、tokens_out、verdict、source、wall_seconds、session_id、diff、reason、abort_kind、ts |
 | 成绩行终态闭集 | pass、fail、aborted、rejected、pending、awaiting_input |
-| 坏收场死因闭集 | crash、guardrail、copy_pollution |
+| 坏收场死因闭集 | crash、guardrail、copy_pollution、transport、truncated、empty、external_cancel |
 | 前置闸终态闭集 | pending、awaiting_input |
 
 ## 10. 轮次预算与收口参数
 
 | 能力面 | 轮数上限 | 收敛比例 | 停滞轮数 |
 |---|---|---|---|
-| applier | 1 | — | — |
-| builder | 30 | — | 3 |
-| checker | 6 | — | — |
-| implementer | 30 | 2/3 | 3 |
-| implementer_self | 12 | — | — |
-| preflight | 1 | — | — |
+| applier | 0 | — | — |
+| builder | 0 | — | 3 |
+| checker | 0 | — | — |
+| implementer | 0 | 2/3 | 3 |
+| implementer_self | 0 | — | — |
+| preflight | 0 | — | — |
 
 - 收敛提醒：步内预算已用比例达阈值、且本步尚无提案产物 → 恰投一次（「预算已过三分之二，开始收敛」）。
 - 停滞提醒：连续若干轮无新证据（新文件读取或新搜索模式，按账本现算）→ 恰投一次（「调查似在打转」）。

@@ -255,7 +255,9 @@ class CoverageReadout(unittest.TestCase):
                "chat-web", "chat-memory/chat-models", "chat-memory/params",
                "memory-retention")
 
-    NEW_YELLOW = ("runtime-tests", "gate-wiring", "gate-wiring/red")
+    NEW_YELLOW = ("runtime-tests", "gate-wiring", "gate-wiring/red", "sync-manifest")
+    # 批 b58 补笔（2026-11-27）：＋sync-manifest（同步对表器，FB-003 执行面，
+    # 工程先行挂黄牌——公式候选候后续批 intake 入册）。
 
     def test_seven_units_left_yellow(self):
         import model_coverage

@@ -2110,3 +2110,10 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "ONT-26"
 since = "2026-11-27"
+
+[[unit]]
+name = "sync-manifest"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-27"
+reason = "先码后法候补数学模型：同步对表器（批 b58 止血件，FB-003 执行面）——同步面声明数据化的工程先行，「同步清单与 git 实况机械对表」的公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册（反馈项 core/law/feedback-queue.ndjson FB-003 在案候签）"

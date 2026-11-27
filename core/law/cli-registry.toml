@@ -394,3 +394,9 @@ usage = "装载对表闸（layer-loading）——册↔码机器对表（ONT-03�
 in_gates = false
 note = "蒸馏丙路线第一批（批㊾ 2026-11-26）：装载对表闸——判据住 core/law/layer-boundary-loading.toml，代码只求值（符号面＋结构面＋见证面三面，AST 判卷零 LLM）；只验不改：网关运行时行为一字不动；非独立门（考题面在 runtime/tests/test_b49_layer_loading.py，由门「真机运行时」实跑；自跑面 --selftest 负例自证三型可杀）"
 
+[[cli]]
+name = "sync-manifest"
+path = "py/sync_manifest.py"
+usage = "同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。"
+in_gates = false
+note = "批 b58 止血件（FB-003 执行面，工程先行不立公式）：同步面声明数据化——git diff --name-only 基线..HEAD × 工单声明清单机械对表，四查全红形（缺件／多件／目标路径拼错／工作区≠HEAD），输出 scp 清单＋逐件 md5 校验清单；归并席从此用它，散文清单退役；起因＝批50 漏 4 件钉面考题＋批㊿/b51 两例清单与实况不合停机（证据档 experiments/exp-sync-manifest-EVIDENCE.md）；非独立门（考题面在 runtime/tests/test_sync_manifest.py：正例＋三类有牙，全离线 mock）；公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册"

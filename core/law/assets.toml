@@ -24,9 +24,9 @@ note = "长程修 bug 类专用，不是全局默认"
 id = "A2"
 path = "runtime/agents/ctx-profiles.toml"
 pointer = "profile.long_horizon_bugfix.shares.tool-result"
-value = 0.45
-basis = "批 15：32k 下 tool-result 份额 .16→.45，读进来的料留得住"
-note = "只在本档覆盖，全局默认份额仍为 .16"
+value = 0.42
+basis = "批 15：32k 下 tool-result 份额 .16→.45 定标；批⑳甲乙重配平 −.03 让渡给验收结果段（verify-result）＝现值 .42——批 b58 对账（声明随已批改动更新，照批 68 先例）"
+note = "只在本档覆盖，全局默认份额仍为 .16；签核包与签名待人重产重签（b58 停在人签形）"
 
 [[asset]]
 id = "A3"
@@ -48,6 +48,6 @@ note = "只绑 bugfix 主档；bugfix_nodes 同值另行适用，不并入本条
 id = "A5"
 path = "runtime/agents/render_policy.toml"
 pointer = "<whole-file>"
-value = "sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac"
-basis = "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位（system／order 50）——**声明已随新文件更新，签核包与签名待人重产重签（本批不 sign）**。"
-note = "整件 sha 绑定，任何字节变化都算漂移；cold-summary 槽位＝冷面摘要的渲染去向（CTX-24）"
+value = "sha256:6a84b389628370036fd2711e331837406ba8e3f71036d9d06f6c10aeb3648a99"
+basis = "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。"
+note = "整件 sha 绑定，任何字节变化都算漂移；cold-summary 槽位＝冷面摘要的渲染去向（CTX-24）；verify-result 通道路由＝验收结果段回灌（批⑳乙）"
