@@ -1,0 +1,75 @@
+# 装载对表册（layer-boundary-loading）——ONT 族组合声明「册↔码」机器对表判据。
+# 判据住本件，代码只求值（py/layer_loading.py）；闸只断言一致性，不改运行时行为。
+#
+# 一句话：册里写下的组合结构，码里必须真的长那样——机械对表，判卷零 LLM。
+#   ①符号面：从模型书 layer-boundary.toml 的 ONT-03 expression 机械抽符号集，
+#     与本册 [[rule]].symbols 声明的期望符号集对表（册↔册：册改了而本册没跟上＝红）。
+#   ②结构面：每个符号在码侧有 AST 锚点（存在性／形态／计数／先后），对
+#     runtime/sihruntime/gateway.py 做结构断言（册↔码：码改了而本册没跟上＝红）。
+#   ③见证面：同义副本（夹具册 py/witness/layer-boundary.toml）里 ONT-03 必须有正反两臂
+#     （正例＝真、负例＝假）——无负臂＝假夹具，红。
+#
+# 本册不新增法条：只把既有公式（layer-boundary.toml 的 ONT-03「总台独拼」）
+# 的组合声明钉到码上。ONT-02／ONT-04 为邻条，码侧尚无对应结构，本批只对符号面
+# （留账不判红），待后续批接。
+#
+# 检查型闭集（代码只求值，不私设）：
+#   class      —— 顶层有同名 class
+#   method     —— 指定 class 内有同名方法（def）
+#   param      —— 指定 class 的指定方法签名里有该形参
+#   import     —— 模块层 import 了该名
+#   use        —— 该名在作用域内被当作名字引用（Name/Load）次数落在 [min,max]；
+#                 outside_max ＝该名在作用域**外**出现的次数上限（唯一性断言）
+#   attr_use   —— 该属性名（self.x）在作用域内被引用次数落在 [min,max]
+#   subscript  —— 该名在作用域内被当下标取（名[键]）次数落在 [min,max]
+#   before     —— 作用域内 first 的首次出现行号 < second 的首次出现行号（先后断言）
+
+[schema]
+version = "layer-boundary-loading@1"
+check_kinds = ["class", "method", "param", "import", "use", "attr_use", "subscript", "before"]
+note = "键闭集：check.kind 越闭集即红（防拼写走私）。scope 形 in_class／in_method 两键，缺省＝全文件。"
+
+[book]
+path = "core/mathematical-model/layer-boundary.toml"
+fact_id = "ONT-03"
+note = "组合声明的权威册：expression 即被对表的声明本体（语义标签不进对表）。"
+
+[witness_book]
+path = "py/witness/layer-boundary.toml"
+fact_id = "ONT-03"
+require_arms = [true, false]
+note = "同义副本（见证夹具册）：ONT-03 须有 expected=true 与 expected=false 两臂（负臂＝夹具有牙）。"
+
+[[rule]]
+fact_id = "ONT-03"
+semantic_label = "总台独拼"
+symbols = ["D", "c", "compose", "gateway", "plan.of"]
+code = "runtime/sihruntime/gateway.py"
+note = "compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D：拼装只许总台动手（唯一拼装面＝网关的 invoke），且计划元素必先过设备域（铭牌册 PLATES）才准拼。"
+checks = [
+  { kind = "class", name = "Gateway" },
+  { kind = "method", class = "Gateway", name = "invoke" },
+  { kind = "param", class = "Gateway", method = "invoke", name = "tool" },
+  { kind = "import", name = "PLATES" },
+  { kind = "use", name = "IMPL", in_class = "Gateway", in_method = "invoke", min = 1 },
+  { kind = "use", name = "IMPL", in_class = "Gateway", in_method = "invoke", outside_max = 0 },
+  { kind = "subscript", name = "PLATES", in_class = "Gateway", in_method = "invoke", min = 1 },
+  { kind = "attr_use", name = "_plate", in_class = "Gateway", in_method = "invoke", min = 1 },
+  { kind = "before", first = "PLATES", second = "IMPL", in_class = "Gateway", in_method = "invoke" },
+]
+
+[[rule]]
+fact_id = "ONT-02"
+semantic_label = "设备不认兄弟"
+symbols = ["D", "I", "d", "edge", "imports"]
+code = ""
+mode = "symbols-only"
+note = "邻条（架构层界陈述）：码侧无对应结构（运行时未实现「设备互不通气」的结构面）——本批只对符号面，留账不判红。"
+
+[[rule]]
+fact_id = "ONT-04"
+semantic_label = "口对不上不接"
+symbols = ["In", "Out", "connect", "dj", "dk", "i", "sig"]
+code = ""
+mode = "symbols-only"
+note = "邻条（接缝显式）：码侧无对应结构——本批只对符号面，留账不判红。"

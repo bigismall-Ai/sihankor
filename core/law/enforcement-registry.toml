@@ -148,12 +148,11 @@ watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "AGT-04"
 book = "agent-runtime.toml"
-status = "broken"
-note = "执法点＝context.assembled 带 ctx_version 且 verify_session 对回物件（context.py）；门表外；接门批留红：留红码=no-check-face——执法点在盘（context.py verify_session 对回物件），但门表无考题面（法 ID 未落任何 runtime 考题件）——本批未建考题面，归下一批"
+status = "enforced"
+note = "上下文钉版：装配事件逐轮声明 ctx_version 且 verify_session 对回物件（账上≠物件即红）——离线考题真跑（蓝臂合规会话过闸＋红臂账上版本号篡改必红）"
 enforcers = ["runtime/sihruntime/context.py:verify_session"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::AGT-04 上下文钉版（逐轮声明 ctx_version＋与物件对回）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "AGT-06"
 book = "agent-runtime.toml"
@@ -184,12 +183,11 @@ watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "AGT-11"
 book = "agent-runtime.toml"
-status = "broken"
-note = "执法点＝提交写历史必须人签＋审批绑树哈希（engine.py:10 头注执法面）；门表外；接门批留红：留红码=no-check-face——执法点在盘（engine.py 提交须人签面），但门表无考题面——本批未建考题面，归下一批"
-enforcers = ["runtime/sihruntime/engine.py:Engine"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+status = "enforced"
+note = "提交绑树：签的树哈希必须正是签的那一版（devices.git_commit 树哈希对不上当场拒）——离线考题真跑（红臂陈树拒＋蓝臂同版树提交成功）"
+enforcers = ["runtime/sihruntime/devices.py:git_commit"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::AGT-11 提交绑树（树哈希对不上当场拒＋同版放行）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "AGT-12"
 book = "agent-runtime.toml"
@@ -202,21 +200,19 @@ deadline = "接门批"
 [[entry]]
 fact_id = "AGT-13"
 book = "agent-runtime.toml"
-status = "broken"
-note = "执法点＝verify_session 逐轮 ctx_ref 取正文、指空点名（context.py）；门表外；接门批留红：留红码=no-check-face——执法点在盘（context.py verify_session 指空点名），但门表无考题面——本批未建考题面，归下一批"
+status = "enforced"
+note = "上下文只记引用：账上 ctx_ref 必须指得到原文，指空即点名（verify_session「AGT-13 指空」）——离线考题真跑（红臂 ctx_ref 指空必红＋蓝臂合规会话过闸）"
 enforcers = ["runtime/sihruntime/context.py:verify_session"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::AGT-13 上下文只记引用（ctx_ref 指空点名）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "AGT-15"
 book = "agent-runtime.toml"
-status = "broken"
-note = "执法点＝执行面自述 sealed 事件（gateway.py:133 执法点——自报当时铭牌，事后不许反推）；门表外；接门批留红：留红码=no-check-face——执法点在盘（gateway.py 执行面自述 sealed 事件），但门表无考题面——本批未建考题面，归下一批"
+status = "enforced"
+note = "执行面自述：每次动手在账上自报当时那张铭牌（effect／risk／plate_sha16 三格），事后不许拿今天的码反推——离线考题真跑（红臂事后改铭牌册而账面自述不变）"
 enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::AGT-15 执行面自述（当时铭牌三格＋事后不许反推）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "AGT-16"
 book = "agent-runtime.toml"
@@ -862,11 +858,11 @@ upgrade_when = "structural-acknowledged"
 [[entry]]
 fact_id = "ONT-03"
 book = "layer-boundary.toml"
-status = "pure_law"
-note = "架构层界陈述（拼装只许总台动手）——无行为执法点（认输态）"
-watchers = ["执法登记"]
-upgrade_when = "structural-acknowledged"
-
+status = "enforced"
+note = "总台独拼：组合声明机械对表——符号面（册抽符号＝册声明）＋结构面（网关是唯一拼装面、计划元素先过设备域 PLATES 才准拼）＋见证面（正反两臂）三面过闸，负例自证三型可杀（试点升格：执法面是结构对表 AST 断言，非运行时行为闸）；人签记录：签时 2026-11-26、签人＝用户、途径＝主编排转呈原话「确认升格」、执法面＝批㊾ 装载对表闸（layer-loading）"
+enforcers = ["py/layer_loading.py:check_loading"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_layer_loading.py::ONT-03 装载对表（册↔码 AST 对表＋四型偏离红）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "ONT-05"
 book = "layer-boundary.toml"
@@ -1231,30 +1227,27 @@ deadline = "补钉批"
 [[entry]]
 fact_id = "ANC-08"
 book = "anchor-algebra.toml"
-status = "broken"
-note = "执法点＝证据分型四值闭集（proof/check/trace/stat 越集整次作废，fail-closed）；门内无越集负例——接门批补钉；接门批留红：留红码=gate-red——执法点在盘（chat_proposer 证据分型四值），但聊天口门本环境红（LLM 端点缺席）→ 三查②不可满足，不拔高"
+status = "enforced"
+note = "证据分型四值闭集：越集整次响应作废（chat_proposer 收表 fail-closed）——离线考题真跑（红臂越集作废＋蓝臂合规收得下）"
 enforcers = ["py/chat_proposer.py:LlmProposer"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::ANC-08 证据分型四值闭集（越集整次作废）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "ANC-09"
 book = "anchor-algebra.toml"
-status = "broken"
-note = "执法点＝证据件必带种类（收表契约必填）；门内无负例——接门批补钉；接门批留红：留红码=gate-red——执法点在盘（chat_proposer 证据件必带种类），但聊天口门本环境红（LLM 端点缺席）→ 三查②不可满足，不拔高"
+status = "enforced"
+note = "证据件必带种类：证据种类与内容缺一即整次作废（收表契约必填）——离线考题真跑（红臂缺种类作废＋蓝臂合规收得下）"
 enforcers = ["py/chat_proposer.py:LlmProposer"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::ANC-09 证据件必带种类（缺种类整次作废）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "ANC-10"
 book = "anchor-algebra.toml"
-status = "broken"
-note = "执法点＝不可信通道收口（LLM 只作提案生成器，出口＝候选对象＋证据草案碰不到执行面）；聊天口自检隔离面「真仓零写入」断言真跑——该门本环境红，三查②不可满足；接门批留红：留红码=gate-red——执法点在盘（chat_proposer 不可信通道收口），但聊天口门本环境红（LLM 端点缺席）→ 三查②不可满足，不拔高"
+status = "enforced"
+note = "不可信通道收口：出口只有候选对象＋证据草案，自报 proof／check 必降档 trace，碰不到执行面——离线考题真跑（红臂自报 proof 必降档＋出口键闭集）"
 enforcers = ["py/chat_proposer.py:LlmProposer"]
-watchers = ["执法登记"]
-deadline = "接门批"
-
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::ANC-10 不可信通道收口（出口只有草案＋自报必降档）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 [[entry]]
 fact_id = "BLOB-01"
 book = "blobstore.toml"

@@ -12,8 +12,8 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／experiments／generated／models／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
-- core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、lease-policy.toml、lesion-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：13 本模型书＋_material/
-- py/：54 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、layer-boundary-loading.toml、lease-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：13 本模型书＋_material/
+- py/：55 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：evolution／ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
 
@@ -32,7 +32,7 @@
 - 裁定：78 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：27 道（py/gates.py GATES 现数）
-- CLI：49 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：50 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -67,7 +67,7 @@
 26. 真机运行时 ← runtime-tests（py/runtime_tests.py）
 27. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（49 件仓内＋3 行指针）：
+命令（50 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -101,7 +101,7 @@
 - chat-entry（门） 人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
 - chat-web 人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（判官独立批：llm 拆解席判官共用一次调用、deep/scripted 拆解席判官自发一次独立调用〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因入事件——build_engine 生产装配自动配判官），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。
 - chat-tower-runner 判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 py/eyes/c7tower.py / py/intent_chain.py 的塔分数同口径）。
-- chat-fill-runner 填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{"prompt": str, "max_tokens": int}）→ stdout 逐行回 JSON（{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。
+- chat-fill-runner 填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{"prompt": str}）→ stdout 逐行回 JSON（{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。
 - chat-judge-runner 判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {"argmaxes": [int, ...]}＝c7x5 三类头；gate → {"logits": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。
 - guard 守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。
 - seats 接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。
@@ -117,6 +117,7 @@
 - lesion 病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。
 - health 健康指标面（health）——五指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
 - evolution 触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。
+- layer-loading 装载对表闸（layer-loading）——册↔码机器对表（ONT-03「总台独拼」组合声明）。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。

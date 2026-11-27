@@ -2067,3 +2067,30 @@ fact_id = "EVC-08"
 site = "py/evolution.py"
 note = "触发面执法批（2026-11-21）机器执法点：timer/watchdog 执行器——到期只投事件（结构性无 run 直启，行为钉真跑）＋停机追发 fire-once 带 missed 标志＋账面对账看门狗（法条 EVC-08 到期律）。"
 since = "2026-11-21"
+
+[[unit]]
+name = "runtime/sihruntime/devices.py:git_commit"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-11"
+site = "runtime/sihruntime/devices.py"
+since = "2026-11-26"
+
+[[unit]]
+name = "py/layer_loading.py:check_loading"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "ONT-03"
+site = "py/layer_loading.py"
+since = "2026-11-26"
+
+[[unit]]
+name = "layer-loading"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "ONT-03"
+since = "2026-11-26"
+
