@@ -1,0 +1,33 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-MEM-11-a"
+fact = "MEM-11"
+expected = true
+note = "无教训且无提案：合规。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "no_lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal"
+args = ["s1"]
+value = false
+
+[[case]]
+id = "C-MEM-11-b"
+fact = "MEM-11"
+expected = false
+note = "负例：判不出教训却产出提案——违律。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "no_lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal"
+args = ["s1"]
+value = true

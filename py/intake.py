@@ -52,6 +52,8 @@ BOOK = {
     "EVI": "evidence.toml", "CTX": "context.toml", "AGT": "agent-runtime.toml",
     "ANC": "anchor-algebra.toml",
     "LSE": "lease.toml",
+    # 批 55：MEM 前缀归宿（memory.toml）——散册批 I 的 MEM 族新条走此行入册。
+    "MEM": "memory.toml",
 }
 
 

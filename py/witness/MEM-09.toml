@@ -1,0 +1,97 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-MEM-09-a"
+fact = "MEM-09"
+expected = true
+note = "教训在位、提案在位、尚未落盘：合规。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "proposal_signed"
+args = ["s1"]
+value = false
+
+[[case]]
+id = "C-MEM-09-b"
+fact = "MEM-09"
+expected = true
+note = "提案已签发后才落盘：合规。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal_signed"
+args = ["s1"]
+value = true
+
+[[case]]
+id = "C-MEM-09-c"
+fact = "MEM-09"
+expected = false
+note = "负例：有教训却无提案——违律。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "proposal_signed"
+args = ["s1"]
+value = false
+
+[[case]]
+id = "C-MEM-09-d"
+fact = "MEM-09"
+expected = false
+note = "负例：提案未签发却已落盘——违律。"
+[case.assign]
+s = "s1"
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "proposal_signed"
+args = ["s1"]
+value = false

@@ -198,3 +198,35 @@ expression = "size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpo
 gloss = "冷面回读检查点：冷面非空且轮次合节律即装冷面摘要。履行判定三句——①冷面摘要真的进 sections 才算履行；②被挤就留痕（why=cold-summary-over-share）并次轮重注，N 从成功注入起算；③同哈希就 skip 如实记（义务锚检查点，不锚字节）。"
 derived_from = ["CTX-23"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
+
+[[formula]]
+fact_id = "CTX-25"
+semantic_label = "稳定前缀无易变件"
+expression = "∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))"
+gloss = "稳定前缀段里不许有会变的小节。"
+derived_from = ["CTX-01"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-26"
+semantic_label = "动态面近生成点"
+expression = "∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))"
+gloss = "易变小节的位置不早于任何静态小节。"
+derived_from = ["CTX-01"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-27"
+semantic_label = "无损先于有损"
+expression = "tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))"
+gloss = "超预算先搬移；无损够了就不许摘要。"
+derived_from = ["CTX-16", "CTX-06"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CTX-28"
+semantic_label = "注入槽位声明"
+expression = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)"
+gloss = "进上下文的小节必须声明槽位，槽位在闭集内。"
+derived_from = ["CTX-15"]
+axiom_context = ["AX-CANON-SUBSET"]

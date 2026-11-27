@@ -1,4 +1,4 @@
-<!-- source: ledger@4a11af478a92d926 -->
+<!-- source: ledger@163cf88ff8964327 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -76,6 +76,10 @@
 - CTX-23｜凡逐出必标类｜alpha_normalized｜`dropped(s, t) → labeled(s) ∧ why(s) ∈ W`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-180
 - CTX-23-full｜证伪才许逐出（pure_law）｜alpha_normalized｜`dropped(s, t) → falsified(s) ∧ why(s) ∈ W`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-181
 - CTX-24｜冷面回读检查点｜alpha_normalized｜`size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-182
+- CTX-25｜稳定前缀无易变件｜alpha_normalized｜`∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))`｜人话：稳定前缀段里不许有会变的小节。｜公理：AX-CANON-SUBSET｜回指：←M-219
+- CTX-26｜动态面近生成点｜alpha_normalized｜`∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))`｜人话：易变小节的位置不早于任何静态小节。｜公理：AX-CANON-SUBSET｜回指：←M-220
+- CTX-27｜无损先于有损｜alpha_normalized｜`tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))`｜人话：超预算先搬移；无损够了就不许摘要。｜公理：AX-CANON-SUBSET｜回指：←M-221
+- CTX-28｜注入槽位声明｜alpha_normalized｜`selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)`｜人话：进上下文的小节必须声明槽位，槽位在闭集内。｜公理：AX-CANON-SUBSET｜回指：←M-222
 - EVC-01｜误差律｜alpha_normalized｜`lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ`｜人话：病灶＝测量对基线的超阈偏差（SPC 超限点）。｜公理：AX-HASH｜回指：←M-195
 - EVC-02｜死区律｜alpha_normalized｜`abs(measure(t) - baseline(m)) ≤ δ → zero_action`｜人话：误差在死区内＝合法 idle，系统不找活干。｜公理：AX-HASH｜回指：←M-196
 - EVC-03｜执行律｜alpha_normalized｜`act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)`｜人话：动作仅当误差在、容量内；可逆者自旋、不可逆回四口。｜公理：AX-PAIRING｜回指：←M-197
@@ -142,6 +146,11 @@
 - MEM-05｜用途分层｜alpha_normalized｜`(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))`｜人话：按法定用途分层：审计与控制律的数据永记，可忘的只有校准类。｜公理：AX-REP｜回指：←M-193
 - MEM-06｜判同双席｜alpha_normalized｜`same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)`｜人话：同义判定走双席位双阈，缺席如实降单席并记理由。｜公理：AX-ALPHA｜回指：←M-194
 - MEM-07｜点名删除｜alpha_normalized｜`(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))`｜人话：〔缺〕｜公理：AX-ALPHA｜回指：←M-203
+- MEM-08｜召回过取｜alpha_normalized｜`count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))`｜人话：召回按倍数过取，受硬上限约束，缩水必留痕。｜公理：AX-CANON-SUBSET｜回指：←M-223
+- MEM-09｜沉淀必提案｜alpha_normalized｜`lesson(s) → (proposal(s) ∧ (artifact_written(s) → proposal_signed(s)))`｜人话：教训必先出提案，提案签发后才许落盘。｜公理：AX-PAIRING｜回指：←M-224
+- MEM-10｜知识形态闭集｜alpha_normalized｜`lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))`｜人话：教训必归入已声明的知识形态闭集。｜公理：AX-CANON-SUBSET｜回指：←M-225
+- MEM-11｜无则不产｜alpha_normalized｜`no_lesson(s) → ¬proposal(s)`｜人话：判不出可复用教训时必不产出提案。｜公理：AX-ALPHA｜回指：←M-226
+- MEM-12｜落位声明｜alpha_normalized｜`artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)`｜人话：落盘必声明作用域，作用域取自闭集。｜公理：AX-CANON-SUBSET｜回指：←M-227
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

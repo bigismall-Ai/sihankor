@@ -74,6 +74,10 @@ CTX-22	alpha_normalized	si:ed5d894d19cc8506
 CTX-23	alpha_normalized	si:882c9eab8a0d2cdc
 CTX-23-full	alpha_normalized	si:e2f07931a7f3cebd
 CTX-24	alpha_normalized	si:26e7368efa367593
+CTX-25	alpha_normalized	si:61ed5646b4d33ab5
+CTX-26	alpha_normalized	si:950ef00d780af3d9
+CTX-27	alpha_normalized	si:371b6ed1129ce022
+CTX-28	alpha_normalized	si:d92cdf0bd8d0a5a3
 EVC-01	alpha_normalized	si:59585c73ab526460
 EVC-02	alpha_normalized	si:3a65cd9ff5aeb31b
 EVC-03	alpha_normalized	si:608194439249061a
@@ -140,6 +144,11 @@ MEM-04	alpha_normalized	si:66acd7512fd1a90e
 MEM-05	alpha_normalized	si:b26c6fa13d90eeca
 MEM-06	alpha_normalized	si:a3bd76237df0360f
 MEM-07	alpha_normalized	si:e11c24283a01395a
+MEM-08	alpha_normalized	si:38de1c3994a003b0
+MEM-09	alpha_normalized	si:77dd7ed1b1434d10
+MEM-10	alpha_normalized	si:35077ce24b999aae
+MEM-11	alpha_normalized	si:1bd9f82080fad542
+MEM-12	alpha_normalized	si:019b6c4a18638fab
 NPL-01	alpha_normalized	si:efb93d63bb9971a2
 NPL-02	alpha_normalized	si:e387f8ab87853ccd
 NPL-03	alpha_normalized	si:2daeb4bbb903bfa8

@@ -1,4 +1,4 @@
-<!-- source: identities@74cc90926887b753 template@vt:38adb09820f40e06 -->
+<!-- source: identities@7cd4e219e0b689f3 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,20 +25,20 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@74cc90926887b753 template@vt:38adb09820f40e06 · 公式 209 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@7cd4e219e0b689f3 template@vt:38adb09820f40e06 · 公式 218 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>209</div><div class=k>公式</div></div>
+<div class=card><div class='n '>218</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>209</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>218</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
-<div class=card><div class='n no'>20</div><div class=k>待定义符号</div></div>
+<div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
 <tr class=><td>缺见证（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>符号待定义</td><td>20</td><td>abs、coalesce、compare、deadline、deliver、due、emit_event、fingerprint、frozen_fingerprint、human_signed、law_source、measure、new_fact、now、reversible、start_run、timer_fire、wake、watch_fire、zero_action</td></tr>
+<tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
 <h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
@@ -204,6 +204,10 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-23'><td><code>CTX-23</code></td><td>凡逐出必标类</td><td><code>dropped(s, t) → labeled(s) ∧ why(s) ∈ W</code><details><summary>人话</summary>凡逐出必标类：被逐出的小节必须带闭集内的标类——逐出的 why ∈ 数据件闭集，无名逐出即红。</details></td><td><code>si:882c9eab8</code></td><td>✓ M-180</td><td>✓ C-CTX-23-a1、C-CTX-23-a2、C-CTX-23-a3、C-CTX-23-a4</td><td>←<a class=backref href="#m-M-180">M-180</a></td></tr>
 <tr id='f-CTX-23-full'><td><code>CTX-23-full</code></td><td>证伪才许逐出（pure_law）</td><td><code>dropped(s, t) → falsified(s) ∧ why(s) ∈ W</code><details><summary>人话</summary>证伪才许逐出（完整语义）：逐出即证伪——挤不下本身不构成逐出的理由，why 仍须在闭集内。pure_law·候 A 批挂钟登记。</details></td><td><code>si:e2f07931a</code></td><td>✓ M-181</td><td>✓ C-CTX-23f-a1、C-CTX-23f-a2、C-CTX-23f-a3</td><td>←<a class=backref href="#m-M-181">M-181</a></td></tr>
 <tr id='f-CTX-24'><td><code>CTX-24</code></td><td>冷面回读检查点</td><td><code>size(cold_face(a, t)) &gt; 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)</code><details><summary>人话</summary>冷面回读检查点：冷面非空且轮次合节律即装冷面摘要。履行判定三句——①冷面摘要真的进 sections 才算履行；②被挤就留痕（why=cold-summary-over-share）并次轮重注，N 从成功注入起算；③同哈希就 skip 如实记（义务锚检查点，不锚字节）。</details></td><td><code>si:26e7368ef</code></td><td>✓ M-182</td><td>✓ C-CTX-24-a1、C-CTX-24-a2、C-CTX-24-a3、C-CTX-24-a4、C-CTX-24-a5</td><td>←<a class=backref href="#m-M-182">M-182</a></td></tr>
+<tr id='f-CTX-25'><td><code>CTX-25</code></td><td>稳定前缀无易变件</td><td><code>∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))</code><details><summary>人话</summary>稳定前缀段里不许有会变的小节。</details></td><td><code>si:61ed5646b</code></td><td>✓ M-219</td><td>✓ C-CTX-25-a、C-CTX-25-b</td><td>←<a class=backref href="#m-M-219">M-219</a></td></tr>
+<tr id='f-CTX-26'><td><code>CTX-26</code></td><td>动态面近生成点</td><td><code>∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))</code><details><summary>人话</summary>易变小节的位置不早于任何静态小节。</details></td><td><code>si:950ef00d7</code></td><td>✓ M-220</td><td>✓ C-CTX-26-a、C-CTX-26-b</td><td>←<a class=backref href="#m-M-220">M-220</a></td></tr>
+<tr id='f-CTX-27'><td><code>CTX-27</code></td><td>无损先于有损</td><td><code>tokens(ctx(a,t)) &gt; budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))</code><details><summary>人话</summary>超预算先搬移；无损够了就不许摘要。</details></td><td><code>si:371b6ed11</code></td><td>✓ M-221</td><td>✓ C-CTX-27-a、C-CTX-27-b、C-CTX-27-c</td><td>←<a class=backref href="#m-M-221">M-221</a></td></tr>
+<tr id='f-CTX-28'><td><code>CTX-28</code></td><td>注入槽位声明</td><td><code>selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)</code><details><summary>人话</summary>进上下文的小节必须声明槽位，槽位在闭集内。</details></td><td><code>si:d92cdf0bd</code></td><td>✓ M-222</td><td>✓ C-CTX-28-a、C-CTX-28-b、C-CTX-28-c</td><td>←<a class=backref href="#m-M-222">M-222</a></td></tr>
 </table>
 <h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -464,6 +468,15 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-216'><td><code>M-216</code></td><td>任一成员不得同时是某段的实现者与该段的验证者（自验即红）。本条只立配比与不可兼任两条机械律，不立谁来判对错。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-28"><code>AGT-28</code></a></td><td class=muted></td></tr>
 <tr id='m-M-217'><td><code>M-217</code></td><td>凡派工单必声明owns（我管哪几件）、forbidden（我必不碰哪几件）、done（做成什么样算完）三段，三段缺一即该派工单不成立，不成立者不许进编排面。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-09"><code>LSE-09</code></a></td><td class=muted></td></tr>
 <tr id='m-M-218'><td><code>M-218</code></td><td>任两个执行者的owns集合互不相交，且任一执行者不得写落在别人的forbidden集合内（交即红，点名交点）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-10"><code>LSE-10</code></a></td><td class=muted></td></tr>
+<tr id='m-M-219'><td><code>M-219</code></td><td>会变的小节不进稳定前缀段——缓存前缀只放稳定内容。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-25"><code>CTX-25</code></a></td><td class=muted></td></tr>
+<tr id='m-M-220'><td><code>M-220</code></td><td>易变的小节只能排在静态小节之后——动态面注入位＝近生成点。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-26"><code>CTX-26</code></a></td><td class=muted></td></tr>
+<tr id='m-M-221'><td><code>M-221</code></td><td>超预算时先做无损搬移，无损够了就不许做摘要。</td><td>上下文、摘要</td><td class=ok>derived</td><td><a href="#f-CTX-27"><code>CTX-27</code></a></td><td class=muted></td></tr>
+<tr id='m-M-222'><td><code>M-222</code></td><td>进上下文的小节必有已声明槽位，槽位取自闭集。</td><td>上下文、小节</td><td class=ok>derived</td><td><a href="#f-CTX-28"><code>CTX-28</code></a></td><td class=muted></td></tr>
+<tr id='m-M-223'><td><code>M-223</code></td><td>召回先按倍数过取、受硬上限约束，后置过滤不许静默缩水。</td><td>记忆、容量</td><td class=ok>derived</td><td><a href="#f-MEM-08"><code>MEM-08</code></a></td><td class=muted></td></tr>
+<tr id='m-M-224'><td><code>M-224</code></td><td>会话产出的教训必先出提案件，签发前不许落盘。</td><td>记忆、人签</td><td class=ok>derived</td><td><a href="#f-MEM-09"><code>MEM-09</code></a></td><td class=muted></td></tr>
+<tr id='m-M-225'><td><code>M-225</code></td><td>教训必归入已声明的知识形态闭集，越闭集即红。</td><td>记忆、处置</td><td class=ok>derived</td><td><a href="#f-MEM-10"><code>MEM-10</code></a></td><td class=muted></td></tr>
+<tr id='m-M-226'><td><code>M-226</code></td><td>会话判不出可复用教训时必不产出提案件。</td><td>记忆、审计</td><td class=ok>derived</td><td><a href="#f-MEM-11"><code>MEM-11</code></a></td><td class=muted></td></tr>
+<tr id='m-M-227'><td><code>M-227</code></td><td>教训落盘必显式声明作用域，未声明即红。</td><td>记忆</td><td class=ok>derived</td><td><a href="#f-MEM-12"><code>MEM-12</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-MEM-12-a"
+fact = "MEM-12"
+expected = true
+note = "作用域已声明且在闭集内：合规。"
+[case.assign]
+s = "s1"
+scopes = ["workspace", "global"]
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "declared_scope"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "scope_of"
+args = ["s1"]
+value = "workspace"
+
+[[case]]
+id = "C-MEM-12-b"
+fact = "MEM-12"
+expected = false
+note = "负例：作用域未声明——违律。"
+[case.assign]
+s = "s1"
+scopes = ["workspace", "global"]
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "declared_scope"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "scope_of"
+args = ["s1"]
+value = "workspace"
+
+[[case]]
+id = "C-MEM-12-c"
+fact = "MEM-12"
+expected = false
+note = "负例：作用域越闭集——违律。"
+[case.assign]
+s = "s1"
+scopes = ["workspace", "global"]
+[[case.fn]]
+name = "artifact_written"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "declared_scope"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "scope_of"
+args = ["s1"]
+value = "cluster"

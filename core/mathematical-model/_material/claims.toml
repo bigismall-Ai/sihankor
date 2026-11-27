@@ -1567,3 +1567,66 @@ text = "任两个执行者的owns集合互不相交，且任一执行者不得�
 terms = []
 disposition = "derived"
 derived_to = ["LSE-10"]
+
+[[claim]]
+id = "M-219"
+text = "会变的小节不进稳定前缀段——缓存前缀只放稳定内容。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-25"]
+
+[[claim]]
+id = "M-220"
+text = "易变的小节只能排在静态小节之后——动态面注入位＝近生成点。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-26"]
+
+[[claim]]
+id = "M-221"
+text = "超预算时先做无损搬移，无损够了就不许做摘要。"
+terms = ["上下文", "摘要"]
+disposition = "derived"
+derived_to = ["CTX-27"]
+
+[[claim]]
+id = "M-222"
+text = "进上下文的小节必有已声明槽位，槽位取自闭集。"
+terms = ["上下文", "小节"]
+disposition = "derived"
+derived_to = ["CTX-28"]
+
+[[claim]]
+id = "M-223"
+text = "召回先按倍数过取、受硬上限约束，后置过滤不许静默缩水。"
+terms = ["记忆", "容量"]
+disposition = "derived"
+derived_to = ["MEM-08"]
+
+[[claim]]
+id = "M-224"
+text = "会话产出的教训必先出提案件，签发前不许落盘。"
+terms = ["记忆", "人签"]
+disposition = "derived"
+derived_to = ["MEM-09"]
+
+[[claim]]
+id = "M-225"
+text = "教训必归入已声明的知识形态闭集，越闭集即红。"
+terms = ["记忆", "处置"]
+disposition = "derived"
+derived_to = ["MEM-10"]
+
+[[claim]]
+id = "M-226"
+text = "会话判不出可复用教训时必不产出提案件。"
+terms = ["记忆", "审计"]
+disposition = "derived"
+derived_to = ["MEM-11"]
+
+[[claim]]
+id = "M-227"
+text = "教训落盘必显式声明作用域，未声明即红。"
+terms = ["记忆"]
+disposition = "derived"
+derived_to = ["MEM-12"]

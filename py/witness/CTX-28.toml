@@ -1,0 +1,67 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-28-a"
+fact = "CTX-28"
+expected = true
+note = "槽位已声明且在闭集内：合规。"
+[case.assign]
+s = "s1"
+t = "t1"
+slots = ["1", "2", "3"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "declared_slot"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "slot_of"
+args = ["s1"]
+value = 1
+
+[[case]]
+id = "C-CTX-28-b"
+fact = "CTX-28"
+expected = false
+note = "负例：槽位未声明——违律。"
+[case.assign]
+s = "s1"
+t = "t1"
+slots = ["1", "2", "3"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "declared_slot"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "slot_of"
+args = ["s1"]
+value = 1
+
+[[case]]
+id = "C-CTX-28-c"
+fact = "CTX-28"
+expected = false
+note = "负例：槽位越闭集——违律。"
+[case.assign]
+s = "s1"
+t = "t1"
+slots = ["1", "2", "3"]
+[[case.fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+[[case.fn]]
+name = "declared_slot"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "slot_of"
+args = ["s1"]
+value = 9

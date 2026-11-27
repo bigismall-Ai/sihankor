@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 7 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 12 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,10 +15,14 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 3 处（逐条注释在公理上方）：
+  本册改写/降级 7 处（逐条注释在公理上方）：
     · MEM-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · MEM-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · MEM-04：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · MEM-08：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · MEM-08：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+    · MEM-08：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · MEM-08：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -27,8 +31,10 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
+axiom uMul : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
+axiom uLt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom J : U → U → U
@@ -38,21 +44,34 @@ axiom V0 : U → U
 axiom absent_after : U → Prop
 axiom age : U → U → U
 axiom argmin_value : U → U
+axiom artifact_written : U → Prop
+axiom candidates : U → U
 axiom count : U → U
 axiom decay : U → U → U → U
 axiom decays : U → Prop
+axiom declared : U → Prop
+axiom declared_scope : U → Prop
 axiom delete : U → Prop
+axiom delivered : U → U
 axiom dual_seat : U → U → Prop
+axiom form_of : U → U
 axiom higher_value : U → U → U
 axiom len_each : U → U
+axiom lesson : U → Prop
 axiom merge_into : U → U → Prop
 axiom named : U → Prop
+axiom no_lesson : U → Prop
 axiom not_evictable : U → Prop
 axiom permanent : U → Prop
 axiom present_before : U → Prop
+axiom proposal : U → Prop
+axiom proposal_signed : U → Prop
 axiom rank : U → U → U
+axiom req_count : U → U
 axiom same : U → U → Prop
+axiom scope_of : U → U
 axiom share : U → U
+axiom shrink_logged : U → Prop
 axiom threshold_ok : U → U → U → U → Prop
 axiom top : U → U → U
 axiom usage : U → U
@@ -94,3 +113,31 @@ axiom F_MEM_06 (m m2 t_hi t_lo : U) : ((same m m2) → (And (dual_seat m m2) (th
 --   原文：(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_MEM_07 (x : U) : (And (And ((delete x) → (named x)) ((And (present_before x) (absent_after x)) → (named x))) ((not_evictable x) → (Not (delete x))))
+
+-- [MEM-08] 召回过取
+--   原文：count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+--   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
+axiom F_MEM_08 (q cap m : U) : (And (And (uLe (count (candidates q)) cap) (Or (uGe (count (candidates q)) (uMul (req_count q) m)) (uLt cap (uMul (req_count q) m)))) (Or (uGe (count (delivered q)) (req_count q)) (shrink_logged q)))
+
+-- [MEM-09] 沉淀必提案
+--   原文：lesson(s) → (proposal(s) ∧ (artifact_written(s) → proposal_signed(s)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_09 (s : U) : ((lesson s) → (And (proposal s) ((artifact_written s) → (proposal_signed s))))
+
+-- [MEM-10] 知识形态闭集
+--   原文：lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_10 (s forms : U) : ((lesson s) → (And (Mem (form_of s) forms) (declared forms)))
+
+-- [MEM-11] 无则不产
+--   原文：no_lesson(s) → ¬proposal(s)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_11 (s : U) : ((no_lesson s) → (Not (proposal s)))
+
+-- [MEM-12] 落位声明
+--   原文：artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_12 (s scopes : U) : ((artifact_written s) → (And (declared_scope s) (Mem (scope_of s) scopes)))

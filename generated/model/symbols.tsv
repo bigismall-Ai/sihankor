@@ -61,7 +61,7 @@ anchor.verdict	function	1	6
 appears	predicate	2	1	
 arg	function	1	1	
 argmin_value	function	1	1	
-artifact_written	predicate	1	1	
+artifact_written	predicate	1	3	
 assemble	function	1	1	
 audit.run	predicate	1	2	AUD-08
 audit_ok	predicate	0	1	AUD-05
@@ -73,10 +73,11 @@ blob_written	predicate	1	1
 branch	function	1	2	
 bridge	predicate	2	2	ONT-21
 brief	predicate	1	1	
-budget	function	1	4	
+budget	function	1	5	
 bytes_of	function	1	1	
 cancel	predicate	1	1	
 cancelled	predicate	1	2	
+candidates	function	1	2	
 canon	function	1	8	
 canonical	function	1	1	
 changed	predicate	2	1	
@@ -103,11 +104,11 @@ consume	predicate	1	1	LSE-08
 consumed	function	1	5	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
-count	function	1	8	
+count	function	1	11	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
 covers_read	predicate	2	1	
-ctx	function	2	11	CTX-01
+ctx	function	2	15	CTX-01
 ctx.refs	function	1	2	
 ctx_recorded	predicate	2	1	
 ctx_version	function	2	2	CTX-04
@@ -118,15 +119,18 @@ dead	predicate	1	1	AUD-03
 deadline	function	1	1	
 decay	function	3	1	
 decays	predicate	1	1	
-declared	predicate	1	11	
+declared	predicate	1	12	
 declared_effect	function	1	3	
 declared_risk	function	1	3	
+declared_scope	predicate	1	1	
+declared_slot	predicate	1	1	
 declared_unknown	predicate	1	2	
 decompose	predicate	1	1	
 delegate	predicate	2	1	
 delete	predicate	1	2	
 deliver	predicate	1	1	EVC-08
 deliverable	function	1	1	
+delivered	function	1	1	
 derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
 dev.record	function	3	1	
@@ -165,6 +169,7 @@ flow.record	function	3	3
 fold	function	2	2	
 forbidden	function	1	1	
 form.of	function	1	2	
+form_of	function	1	1	
 frozen_fingerprint	function	1	1	
 full	function	1	1	
 gate	function	1	6	
@@ -250,11 +255,14 @@ law_source	function	1	2
 ledgered	predicate	1	1	
 len_each	function	1	1	
 lesion	predicate	2	2	EVC-01
+lesson	predicate	1	2	
 live	predicate	1	1	
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
 logged_span	predicate	3	1	
+lossless_ok	predicate	1	1	
+lossless_tried	predicate	1	1	
 match	predicate	2	1	
 max_turns	function	1	1	
 measure	function	1	2	
@@ -270,6 +278,7 @@ named	predicate	1	2
 needs_human	predicate	1	4	NPL-13
 new_fact	predicate	2	1	
 nil	meta	0	6	
+no_lesson	predicate	1	1	
 normalize	predicate	1	3	ONT-20
 not_evictable	predicate	1	2	
 now	function	1	1	
@@ -300,6 +309,8 @@ pos	function	2	1
 present_before	predicate	1	1	
 producer	function	1	3	
 project	predicate	1	3	ONT-19
+proposal	predicate	1	2	
+proposal_signed	predicate	1	1	
 prov	function	1	3	RT-01
 pure	predicate	1	3	THM-04
 push_tool	predicate	1	1	
@@ -327,6 +338,7 @@ renewed	predicate	1	1
 replay	predicate	1	2	
 repo.commit	predicate	1	1	
 report	function	1	2	
+req_count	function	1	3	
 resolvable	predicate	1	5	RT-09
 responded_tokens	function	2	1	
 reverse	predicate	2	1	
@@ -334,17 +346,19 @@ reversible	predicate	1	1
 rollback	function	1	2	
 same	predicate	2	1	
 scope	function	1	2	
+scope_of	function	1	1	
 sealed	predicate	1	2	AGT-15
 sealed_at	function	1	1	
 section	predicate	2	1	
 sections	function	2	1	
-selected	predicate	2	3	
+selected	predicate	2	4	
 seq	function	1	3	
 serves	predicate	2	1	
 sess	function	1	1	
 settled	predicate	1	4	
 share	function	1	1	
 shared	function	2	2	
+shrink_logged	predicate	1	1	
 sig	function	1	11	ONT-01
 signed	predicate	2	1	
 signed_tree	function	1	1	
@@ -353,10 +367,12 @@ signoff.signed	predicate	1	1
 silent	predicate	1	2	AGT-23
 size	function	1	2	
 slice	function	2	2	
+slot_of	function	1	3	
 smuggle	predicate	1	2	RT-10
 spec	function	1	9	
 spent	function	2	3	AGT-14,CTX-10
 src	function	1	7	
+stable_prefix	function	2	1	
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05
 start	predicate	1	2	
@@ -365,6 +381,7 @@ state	function	1	14
 stored	predicate	1	2	NPL-14
 subj	function	1	2	
 subtasks	function	1	1	
+summarized	predicate	1	1	
 summary	predicate	1	1	
 summed	predicate	2	1	
 suspect	predicate	2	2	NPL-07
@@ -375,7 +392,7 @@ text	function	1	1
 threshold_ok	predicate	4	1	
 tide.run	function	1	2	TID-14
 timer_fire	predicate	1	1	
-tokens	function	1	5	
+tokens	function	1	6	
 tool_output	predicate	1	1	
 tools	function	1	2	
 top	function	2	1	
@@ -394,6 +411,7 @@ verdict	function	1	2	EVC-04
 verifier	function	1	1	
 verifiers	function	1	2	
 view	function	1	1	
+volatile	predicate	1	3	
 wake	function	1	1	
 watch_fire	predicate	2	1	
 wave	predicate	2	1	TID-02

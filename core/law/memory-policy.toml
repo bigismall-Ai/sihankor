@@ -45,6 +45,13 @@ inject_share_cap = 0.02
 tower_t_hi = 0.8607300519943237
 tower_t_lo = 0.751987
 dual_seat = true
+# 召回过取（MEM-08 过取律）——倍数与硬上限两键。
+#   **净新增**：sihankor 原无「过取倍数」机制（out-mathmap.md §二.2 判读：本仓 recall 直接给
+#   top-K，无补偿动作；inject_top_n=5 是配额不是 5 倍过取）——本键组是本批新立。
+# 现值照搬 v1，未校准（源＝Cherry Studio KNOWLEDGE_SEARCH_OVERFETCH_FACTOR＝5 与
+#   KNOWLEDGE_SEARCH_CANDIDATE_CAP＝200，见 mcode-rig-b44/out-b44.md 附录 A-4）。
+recall_overfetch_factor = 5
+recall_overfetch_cap = 200
 
 # ==========================================================================
 # 二、用途闭集（MEM-05 承重条）——闭集住数据件，代码只求值
@@ -81,3 +88,16 @@ law_fact_id = "MEM-07"
 #   结构性禁删优先（MEM-05 承重条）：恒值类（audit／control，见 [usage].permanent_classes）
 #   永记，点名删除亦不得越过——豁免面照旧（越限如实报，不静默丢）。
 tombstone_verdict = "delete"
+
+# ==========================================================================
+# 五、沉淀（MEM-09..MEM-12 沉淀提案律）——闭集住数据件，册内零取值
+# ==========================================================================
+[sedimentation]
+# 知识形态闭集（MEM-10）——教训必归入本闭集之一，越闭集即红。
+# 取值口径：源＝Antigravity「learn」文档的 rule／skill 两类（mcode-rig-b48/out-b48.md §7.3
+#   D-10 B 条）；我方另定闭集，**闭集住数据件**（制度），册内零取值（memory.toml 头注口径）。
+knowledge_forms = ["rule", "skill"]
+# 落位作用域闭集（MEM-12）——落位必显式声明作用域，未声明即红；作用域取自本闭集。
+placement_scopes = ["workspace", "global"]
+# 本批只立数据侧闭集与参数，**不改运行时行为**：执法面（memorylaw 侧读键）留位后续批。
+note = "MEM-08 的两键在 [params]（recall_overfetch_factor／recall_overfetch_cap）；本段只放闭集取值。"

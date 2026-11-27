@@ -85,3 +85,43 @@ expression = "(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(
 gloss = "删除当且仅当来自显式点名事件（named(Δ) 闭集）：清单重写后条目消失而无对应点名删除事件＝红。复述缺位≠删除、沉默≠删除（与 MEM 审计台账律「τ=∞ 不淘汰」同族：一个管自然衰减不碰审计件，一个管复述遗漏不碰存量件）；恒值类永记，点名删除亦不得越过 MEM-05 的 not_evictable。"
 derived_from = ["MEM-05", "AGT-03"]
 axiom_context = ["AX-ALPHA"]
+
+[[formula]]
+fact_id = "MEM-08"
+semantic_label = "召回过取"
+expression = "count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))"
+gloss = "召回按倍数过取，受硬上限约束，缩水必留痕。"
+derived_from = ["MEM-04"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "MEM-09"
+semantic_label = "沉淀必提案"
+expression = "lesson(s) → (proposal(s) ∧ (artifact_written(s) → proposal_signed(s)))"
+gloss = "教训必先出提案，提案签发后才许落盘。"
+derived_from = ["MEM-03"]
+axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "MEM-10"
+semantic_label = "知识形态闭集"
+expression = "lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))"
+gloss = "教训必归入已声明的知识形态闭集。"
+derived_from = ["MEM-05"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "MEM-11"
+semantic_label = "无则不产"
+expression = "no_lesson(s) → ¬proposal(s)"
+gloss = "判不出可复用教训时必不产出提案。"
+derived_from = ["MEM-09"]
+axiom_context = ["AX-ALPHA"]
+
+[[formula]]
+fact_id = "MEM-12"
+semantic_label = "落位声明"
+expression = "artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)"
+gloss = "落盘必声明作用域，作用域取自闭集。"
+derived_from = ["MEM-09", "MEM-10"]
+axiom_context = ["AX-CANON-SUBSET"]

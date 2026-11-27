@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 25 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 29 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 11 处（逐条注释在公理上方）：
+  本册改写/降级 16 处（逐条注释在公理上方）：
     · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
@@ -27,6 +27,11 @@
     · CTX-24：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · CTX-24：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · CTX-24：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · CTX-25：量词 `∀ s ∈ …` 的论域约束略去（论域统一 U）
+    · CTX-26：量词 `∀ d ∈ …` 的论域约束略去（论域统一 U）
+    · CTX-26：量词 `∀ q ∈ …` 的论域约束略去（论域统一 U）
+    · CTX-26：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-27：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -60,6 +65,7 @@ axiom ctx : U → U → U
 axiom ctx.refs : U → U
 axiom ctx_version : U → U → U
 axiom declared : U → Prop
+axiom declared_slot : U → Prop
 axiom declared_unknown : U → Prop
 axiom decompose : U → Prop
 axiom divisible : U → U → Prop
@@ -79,6 +85,8 @@ axiom labeled : U → Prop
 axiom locator : U → Prop
 axiom logged : U → Prop
 axiom logged_span : U → U → U → Prop
+axiom lossless_ok : U → Prop
+axiom lossless_tried : U → Prop
 axiom u_match : U → U → Prop  -- 原 match
 axiom missing : U → U
 axiom original : U → U
@@ -100,9 +108,12 @@ axiom selected : U → U → Prop
 axiom serves : U → U → Prop
 axiom shared : U → U → U
 axiom size : U → U
+axiom slot_of : U → U
 axiom spent : U → U → U
+axiom stable_prefix : U → U → U
 axiom stale : U → Prop
 axiom subtasks : U → U
+axiom summarized : U → Prop
 axiom summary : U → Prop
 axiom text : U → U
 axiom tokens : U → U
@@ -111,6 +122,7 @@ axiom turn : U → U → Prop
 axiom unit_budget : U → U
 axiom untrusted : U → Prop
 axiom verifier : U → U
+axiom volatile : U → Prop
 axiom why : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -246,3 +258,28 @@ axiom F_CTX_23_full (s t W : U) : ((dropped s t) → (And (falsified s) (Mem (wh
 --   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_CTX_24 (a t N : U) : ((And (uGt (size (cold_face a t)) (uNum 0)) (divisible (boolOf (turn a t)) N)) → (checkpoint a t))
+
+-- [CTX-25] 稳定前缀无易变件
+--   原文：∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))
+--   注：量词 `∀ s ∈ …` 的论域约束略去（论域统一 U）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_25 (a t : U) : (∀ s : U, ((volatile s) → (Not (Mem s (stable_prefix a t)))))
+
+-- [CTX-26] 动态面近生成点
+--   原文：∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))
+--   注：量词 `∀ d ∈ …` 的论域约束略去（论域统一 U）
+--   注：量词 `∀ q ∈ …` 的论域约束略去（论域统一 U）
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_26 : (∀ d : U, ((volatile d) → (∀ q : U, ((Not (volatile q)) → (uLe (slot_of q) (slot_of d))))))
+
+-- [CTX-27] 无损先于有损
+--   原文：tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_27 (a t : U) : ((uGt (tokens (ctx a t)) (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
+
+-- [CTX-28] 注入槽位声明
+--   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_28 (s t slots : U) : ((selected s t) → (And (declared_slot s) (Mem (slot_of s) slots)))

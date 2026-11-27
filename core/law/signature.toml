@@ -4966,3 +4966,206 @@ role = "primitive"
 type = ""
 term = ""
 note = "零元常量：成员态之已移除（终态）；以裸名出现，按零元用计。"
+
+# ── 批 55（散册批 I：CTX＋MEM）新增符号行 ────────────────────────────────
+# 机器面说明：以下 18 行随本批 9 条新公式入册而增设（散册批 I：CTX 四条＋MEM 五条）。
+# kind/arity 照机械判读（布尔位＝predicate／项位套用＝function）；status 全 proposed（待裁）；
+# type/term 留空（未定不许标 stable）；defined_in 留空（新符号非既有式子的定义目标）。
+
+[[symbol]]
+name = "stable_prefix"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "该轮稳定前缀段的小节集（缓存可复用面）。"
+
+[[symbol]]
+name = "volatile"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "小节是否易变（内容会变的动态面）。"
+
+[[symbol]]
+name = "slot_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "小节在装配序中的槽位号（位置维的序）。"
+
+[[symbol]]
+name = "declared_slot"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "小节是否已声明槽位（位置维的槽，与性质维正交）。"
+
+[[symbol]]
+name = "lossless_tried"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "本轮是否已试无损搬移（转指针／卸载）。"
+
+[[symbol]]
+name = "lossless_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "无损搬移后是否已达标（够预算）。"
+
+[[symbol]]
+name = "summarized"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "本轮是否已做有损摘要。"
+
+[[symbol]]
+name = "candidates"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "过取候选集（按倍数过取、受硬上限约束的召回候选）。"
+
+[[symbol]]
+name = "delivered"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "后置过滤后交付给用户的集合。"
+
+[[symbol]]
+name = "req_count"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "本轮请求的条数（topK）。"
+
+[[symbol]]
+name = "shrink_logged"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "召回缩水是否已留痕（不许静默缩水）。"
+
+[[symbol]]
+name = "lesson"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "会话产出的新教训在位。"
+
+[[symbol]]
+name = "proposal"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "沉淀提案件在位（载明分类／理由／逐字增改）。"
+
+[[symbol]]
+name = "proposal_signed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "沉淀提案件已签发（人签后才许落盘）。"
+
+[[symbol]]
+name = "form_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "教训的知识形态（取值域住政策件闭集）。"
+
+[[symbol]]
+name = "no_lesson"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "本会话判不出可复用教训（阴性面）。"
+
+[[symbol]]
+name = "declared_scope"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "落位作用域是否已显式声明。"
+
+[[symbol]]
+name = "scope_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "undefined"
+type = ""
+term = ""
+note = "教训的落位作用域（取值域住政策件闭集）。"

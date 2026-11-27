@@ -1,0 +1,100 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-CTX-27-a"
+fact = "CTX-27"
+expected = true
+note = "超预算、已搬移、无损达标且未摘要：合规。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 12
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "lossless_tried"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "lossless_ok"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "summarized"
+args = ["a1"]
+value = false
+
+[[case]]
+id = "C-CTX-27-b"
+fact = "CTX-27"
+expected = false
+note = "负例：超预算、无损已达标却做了摘要——违律。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 12
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "lossless_tried"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "lossless_ok"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "summarized"
+args = ["a1"]
+value = true
+
+[[case]]
+id = "C-CTX-27-c"
+fact = "CTX-27"
+expected = true
+note = "无损不够才摘要：合规。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "c1"
+[[case.fn]]
+name = "tokens"
+args = ["c1"]
+value = 12
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "lossless_tried"
+args = ["a1"]
+value = true
+[[case.fn]]
+name = "lossless_ok"
+args = ["a1"]
+value = false
+[[case.fn]]
+name = "summarized"
+args = ["a1"]
+value = true

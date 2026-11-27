@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-MEM-10-a"
+fact = "MEM-10"
+expected = true
+note = "形态 rule 在已声明闭集内：合规。"
+[case.assign]
+s = "s1"
+forms = ["rule", "skill"]
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "form_of"
+args = ["s1"]
+value = "rule"
+[[case.fn]]
+name = "declared"
+args = ["[rule, skill]"]
+value = true
+
+[[case]]
+id = "C-MEM-10-b"
+fact = "MEM-10"
+expected = false
+note = "负例：形态越闭集——违律。"
+[case.assign]
+s = "s1"
+forms = ["rule", "skill"]
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "form_of"
+args = ["s1"]
+value = "note"
+[[case.fn]]
+name = "declared"
+args = ["[rule, skill]"]
+value = true
+
+[[case]]
+id = "C-MEM-10-c"
+fact = "MEM-10"
+expected = false
+note = "负例：闭集未声明——违律。"
+[case.assign]
+s = "s1"
+forms = ["rule", "skill"]
+[[case.fn]]
+name = "lesson"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "form_of"
+args = ["s1"]
+value = "rule"
+[[case.fn]]
+name = "declared"
+args = ["[rule, skill]"]
+value = false

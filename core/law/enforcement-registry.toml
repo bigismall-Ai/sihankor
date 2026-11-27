@@ -1933,3 +1933,81 @@ status = "pure_law"
 note = "验证者不兼任实现者（自验即红；只立不可兼任机械律，不立谁来判对错）：公式级见证两臂在位（py/witness/AGT-28.toml：C-AGT-28-a 正例／C-AGT-28-b 负例自验）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
+
+# ── 批 55（散册批 I：CTX＋MEM）新增登记行 ────────────────────────────────
+# 9 条新公式本批只落法源声明位：正文住两本模型册（intake 通道写入）＋见证夹具
+#   住 py/witness/（intake 通道写入）；**本批不造执法面**（runtime 零改动），
+#   故一律如实落 pure_law（认输态），升级谓词＝test-appears（考题面与执法面
+#   现身即转人重定性，不自动升格）。四态闭集不动。
+
+[[entry]]
+fact_id = "CTX-25"
+book = "context.toml"
+status = "pure_law"
+note = "缓存前缀摆放审计（稳定前缀无易变件）——正文住 context.toml CTX-25（intake 通道写入），见证夹具住 py/witness/CTX-25.toml（正例一臂＋负例一臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "CTX-26"
+book = "context.toml"
+status = "pure_law"
+note = "动态面注入位＝近生成点（易变小节不早于静态小节）——正文住 context.toml CTX-26（intake 通道写入），见证夹具住 py/witness/CTX-26.toml（正例一臂＋负例一臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "CTX-27"
+book = "context.toml"
+status = "pure_law"
+note = "无损先于有损（超预算先搬移、无损够了不许摘要）——正文住 context.toml CTX-27（intake 通道写入），见证夹具住 py/witness/CTX-27.toml（正例两臂＋负例一臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "CTX-28"
+book = "context.toml"
+status = "pure_law"
+note = "注入位置维（槽位声明显式、槽位取自闭集）——正文住 context.toml CTX-28（intake 通道写入），见证夹具住 py/witness/CTX-28.toml（正例一臂＋负例两臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MEM-08"
+book = "memory.toml"
+status = "pure_law"
+note = "召回过取律（按倍数过取、受硬上限约束、不静默缩水）——正文住 memory.toml MEM-08（intake 通道写入），见证夹具住 py/witness/MEM-08.toml（正例两臂＋负例两臂）；数值住 core/law/memory-policy.toml [params].recall_overfetch_factor／recall_overfetch_cap；本批无执法面（runtime 零改动，执法面留位后续批），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MEM-09"
+book = "memory.toml"
+status = "pure_law"
+note = "沉淀必提案（教训必先出提案、签发后才许落盘）——正文住 memory.toml MEM-09（intake 通道写入），见证夹具住 py/witness/MEM-09.toml（正例两臂＋负例两臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MEM-10"
+book = "memory.toml"
+status = "pure_law"
+note = "知识形态闭集（教训必归入已声明闭集）——正文住 memory.toml MEM-10（intake 通道写入），见证夹具住 py/witness/MEM-10.toml（正例一臂＋负例两臂）；闭集取值住 core/law/memory-policy.toml [sedimentation].knowledge_forms；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MEM-11"
+book = "memory.toml"
+status = "pure_law"
+note = "无则不产（判不出可复用教训必不产出提案）——正文住 memory.toml MEM-11（intake 通道写入），见证夹具住 py/witness/MEM-11.toml（正例一臂＋负例一臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MEM-12"
+book = "memory.toml"
+status = "pure_law"
+note = "落位声明（落盘必显式声明作用域、作用域取自闭集）——正文住 memory.toml MEM-12（intake 通道写入），见证夹具住 py/witness/MEM-12.toml（正例一臂＋负例两臂）；闭集取值住 core/law/memory-policy.toml [sedimentation].placement_scopes；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
