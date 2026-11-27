@@ -1079,9 +1079,15 @@ class Engine:
                  allow_self_verify: bool = False,
                  control_roster: Path | None = None,
                  signers_path: Path | None = None,
-                 plates_lock: Path | None = None):
+                 plates_lock: Path | None = None,
+                 round_guard=None):
         self.root = Path(root)
         self.sessions_dir = self.root / ".sessions"
+        # 批51（墙钟饿死修复）：**模型轮边界**的「交卷请求」钩子（跑批层装）——
+        # 引擎侧**不读墙钟、不设任何缺省数值、不私设判据**：钩子不在场（＝没装）
+        # ＝旧路径逐字节不变；钩子在场＝每个模型轮边界问一次「要不要现在交卷」。
+        # 载荷（rule／reason）由调用方给——引擎只负责「到这里为止，收工」。
+        self.round_guard = round_guard
         # 批 23（E-FINAL V5）：自证开关从臂里拆出来，独立、显式、入账。
         self.allow_self_verify = bool(allow_self_verify)
         # 批 23：对照名单（跑前入 git）／签人册／铭牌锁表。测试把 root 指到 tmp 时，
@@ -2173,6 +2179,39 @@ class Engine:
             "reason_code": "real",
         })
 
+    # ---- 批51：模型轮边界的「交卷请求」钩子（墙钟饿死修复）----
+
+    def _round_guard_request(self) -> dict | None:
+        """问一次跑批层装来的「交卷请求」钩子（**模型轮边界**问一次）。
+
+        钩子不在场（＝没装）＝None——**旧路径逐字节不变**（引擎缺省不带任何
+        墙钟数值、不私设判据）。钩子抛异常＝当作「没请求」（不猜、不炸：
+        防故障机制不许自己把跑批带崩）。
+
+        返回 None＝继续跑；返回 dict＝**交卷请求**（载荷由调用方给：`rule`／
+        `reason`／…）。
+        """
+        guard = getattr(self, "round_guard", None)
+        if guard is None:
+            return None
+        try:
+            out = guard()
+        except Exception:                               # noqa: BLE001——读不出＝不请求
+            return None
+        return out if isinstance(out, dict) and out else None
+
+    def _abort_submitted(self, s: Session, request: dict) -> None:
+        """「交卷请求」在引擎侧落终局（`task.failed`）——载荷由调用方给。
+
+        走**既有**中止语义（`task.failed` → fold 见 `done=failed` → 调用方照
+        既有终局路径走 `exec.audited`）：不新造事件型、**不新造取消类别**。
+        交卷口径（判卷、成绩行归类、wall 记账）全在跑批层——引擎只负责
+        「到这里为止，收工」。
+        """
+        payload = dict(request)
+        payload.setdefault("reason_code", "real")
+        s.ledger.append("task.failed", payload)
+
     # ---- 批㊷ 第⑦件：重复同结果不收敛检测 ----
 
     def _nonconv_hash_now(self, st: dict, agent: dict) -> str:
@@ -2965,6 +3004,16 @@ class Engine:
         last_turn_at = time.time()
         for turn in turn_range:
             now_turn = time.time()
+            # 批51（墙钟饿死修复）：**模型轮边界**问一次「要不要现在交卷」——
+            # 跑批层装的钩子（墙钟到点即请求交卷）。病根（SR 154 实战确诊）：
+            # `advance(max_steps=1)` 是**宏步骤**（一次调用内部跑多个模型轮），
+            # 墙钟检查若只住在宏步边界，长会话整段饿死——到点不出终态。
+            # 引擎侧**只读钩子、只落既有中止语义**（`task.failed`）：不读墙钟、
+            # 不设缺省数值、不新造取消类别；交卷与判卷口径全在跑批层。
+            submit_request = self._round_guard_request()
+            if submit_request is not None:
+                self._abort_submitted(s, submit_request)
+                return
             # ① 轮次层停滞闸（判死）：超阈即按既有中止语义落 `task.failed` 并收工。
             round_stall = stall_fact("round", self._progress_ref(s, s.dir.name))
             if round_stall:

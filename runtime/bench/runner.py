@@ -2316,6 +2316,31 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     wall_budget = _wall_budget_s(bank, wall_budget_s)
     forced_submit = ""
 
+    # 批51（墙钟饿死修复）：墙钟到点必须在**宏步骤内部**（下一个模型轮边界）
+    # 也能被检查到。病根（SR 154 实战确诊 2026-11-26）：`eng.advance(max_steps=1)`
+    # 是**宏步骤**——一次调用内部跑多个模型轮（实测 ADVANCE#2 ≥99 秒内含 8 轮）；
+    # 墙钟检查若只住在宏步边界（runner.py 的工位层循环头），长会话整段饿死：
+    # 三重探针（45/40/30 秒预算全不触发，会话 258/246/100+ 秒被外层杀）＋
+    # 现场 6 车道 3.5 小时无一强制交卷——旗链是通的，检查点被饿死。
+    # 本钩子**只做两件事**：读墙钟、请求交卷。判据与交卷口径全在跑批层
+    # （引擎侧零墙钟语义、零缺省数值、零新取消类别——引擎只问「要不要交卷」）。
+    def _wall_submit_request() -> dict | None:
+        """墙钟到点 → 请求「现在交卷」（载荷＝引擎侧落的那条 `task.failed`）。
+
+        缺省无预算（＝`wall_budget` 为 0）＝**不请求**（旧路径逐字节不变）。
+        """
+        if not wall_budget:
+            return None
+        if (time.monotonic() - started) < wall_budget:
+            return None
+        return {
+            "rule": WALL_FORCE_RULE,
+            "reason": (f"{WALL_FORCE_MARK}：到点强制交卷（墙钟 {int(wall_budget)} 秒）"
+                       "——宏步骤内部（模型轮边界）检出：收当前补丁走判卷"),
+            "reason_code": "real",
+            "count_as_judged": True,
+        }
+
     base = {"id": qid, "mode": "real", "provider": provider,
             "task_class": task_class, "gate": material["gate"],
             "selector": material["selector"],
@@ -2393,7 +2418,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     terminal = ""
     rounds = calls = tokens_in = tokens_out = 0
     with _env_patch(**env_values):
-        eng = Engine(sessions, task_class=task_class, provider_override=provider)
+        eng = Engine(sessions, task_class=task_class, provider_override=provider,
+                     round_guard=_wall_submit_request)
         # 批㉓ R5：**开跑前探端口**（`GET /v1/models`）——席卡声明的模型名不在
         # 服务端清单里＝fail-closed 拒跑（不再白烧一局）。
         # 病根（批㉒取证 §二.2 实锤）：工牌写 `model="demo"`、端口服务
@@ -2551,6 +2577,15 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     session_dir = str(session.dir)
     state = fold(session)
     base_commit = str(state.get("base_commit") or "")
+
+    # 批51：墙钟到点在**宏步骤内部**被检出（引擎侧模型轮边界落的 `task.failed`
+    # ／rule＝LIV-05）——从会话账**现读**那枚落账，按**强制交卷**（不是 abort）
+    # 走判卷、出 judged 行（口径与工位层那条同款：reason 带 `rule=LIV-05`）。
+    # 工位层那条（宏步边界检出）先到即用；这里补的是**宏步内部**那条。
+    if not forced_submit:
+        fired = session_forced_submit(session_dir)
+        if fired.get("reason"):
+            forced_submit = str(fired["reason"])
 
     if absent:
         # 模型没跑起来：如实报缺席，零 token，不落成绩行（没跑的单不进分母）。
@@ -3727,6 +3762,45 @@ def session_green_stall(session_dir: str | Path) -> dict:
             # ＝true，进验收失败分母）。**不落 machine**（machine 的
             # counts_as_failed＝false——判卷没发生，与本机制语义相反）。
             "failure_class": str(payload.get("failure_class") or "judged"),
+        }
+    return out
+
+
+def session_forced_submit(session_dir: str | Path) -> dict:
+    """会话账上的「**到点强制交卷**」终态事实（批51）——现读账本，不猜。
+
+    读的是引擎侧落的那条 `task.failed`（rule＝`LIV-05`）：墙钟到点在**宏步骤
+    内部**（下一个模型轮边界）被检出时落的——病根是墙钟检查只住宏步边界，
+    宏步骤（`advance(max_steps=1)` 一次调用内部跑多个模型轮）把检查饿死，
+    长会话整段不到点检查（SR 154 实战确诊）。
+
+    返回 `{"reason", "count_as_judged"}`；读不出＝空 dict（照旧，不影响既有口径）。
+    """
+    out: dict = {}
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if str(event.get("type") or "") != "task.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("rule") or "") != WALL_FORCE_RULE:
+            continue
+        out = {
+            "reason": str(payload.get("reason") or ""),
+            "count_as_judged": bool(payload.get("count_as_judged", True)),
         }
     return out
 
