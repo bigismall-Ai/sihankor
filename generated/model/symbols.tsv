@@ -79,6 +79,7 @@ canon	function	1	8
 canonical	function	1	1	
 changed	predicate	2	1	
 charter	function	1	1	
+check	function	1	1	
 checkpoint	predicate	2	1	
 child	predicate	2	1	
 close_ok	predicate	1	1	
@@ -115,7 +116,7 @@ dead	predicate	1	1	AUD-03
 deadline	function	1	1	
 decay	function	3	1	
 decays	predicate	1	1	
-declared	predicate	1	10	
+declared	predicate	1	11	
 declared_effect	function	1	3	
 declared_risk	function	1	3	
 declared_unknown	predicate	1	2	
@@ -137,6 +138,7 @@ dispatch	predicate	1	2
 disposition	function	1	3	
 divisible	predicate	2	1	
 dropped	predicate	2	3	
+dst	function	1	1	
 dual_seat	predicate	2	1	
 due	predicate	2	2	EVC-08
 dup	predicate	2	4	NPL-02
@@ -164,6 +166,7 @@ frozen_fingerprint	function	1	1
 full	function	1	1	
 gate	function	1	6	
 gateway	function	1	1	
+gen	function	1	1	
 get	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
@@ -178,6 +181,7 @@ human_signed	predicate	1	1
 id	meta	0	2	
 idem	function	1	2	
 idempotent	predicate	1	3	AUD-07
+impl	predicate	1	1	
 imports	function	1	1	
 inline	predicate	2	2	
 inlined	predicate	1	1	
@@ -239,6 +243,7 @@ law_source	function	1	2
 ledgered	predicate	1	1	
 len_each	function	1	1	
 lesion	predicate	2	2	EVC-01
+live	predicate	1	1	
 locator	predicate	1	1	
 lock	function	1	1	
 logged	predicate	1	2	
@@ -274,7 +279,7 @@ payload_hash	function	2	2	CTX-17
 permanent	predicate	1	1	
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
-plate	function	1	1	NPL-01
+plate	predicate	1	2	NPL-01
 plate_at	function	2	1	
 plate_sha	function	1	1	
 plate_table	function	1	1	
@@ -298,6 +303,7 @@ reason_of	function	1	1
 rec	function	1	3	
 recompute	function	1	2	
 recorded	predicate	3	1	
+red	predicate	1	1	ONT-26
 ref	function	1	2	
 referenced	predicate	1	1	
 refs	function	1	3	
@@ -337,7 +343,7 @@ slice	function	2	2
 smuggle	predicate	1	2	RT-10
 spec	function	1	9	
 spent	function	2	3	AGT-14,CTX-10
-src	function	1	6	
+src	function	1	7	
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05
 start	predicate	1	2	

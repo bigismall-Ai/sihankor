@@ -174,3 +174,24 @@ expression = "pure(d) → unc(out(d)) ≥ unc(consumed(d))"
 gloss = "纯设备只搬信息，出口不确定度不小于进口。"
 derived_from = ["THM-04"]
 axiom_context = ["AX-REP"]
+
+[[formula]]
+fact_id = "ONT-25"
+semantic_label = "结构谓词只以声明数据住册"
+expression = "declared(p) → check(p) = gen(p)"
+gloss = "谓词只以声明数据住册，检查面由声明机械生成。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-26"
+semantic_label = "活边即谓词红"
+expression = "red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B"
+gloss = "实现图里有那条活边，谓词就红。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "ONT-27"
+semantic_label = "铭牌与实现同键"
+expression = "plate(k) → impl(k)"
+gloss = "有铭牌就有同名实现。"
+axiom_context = ["AX-CANON-SUBSET"]

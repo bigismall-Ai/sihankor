@@ -4713,3 +4713,69 @@ role = "undefined"
 type = ""
 term = ""
 note = "项位被套用：当前时刻（一元：时刻）；EVC-08 到期律；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "check"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词的检查面：由声明机械生成的那一件检查（批52 谓词层）。"
+
+[[symbol]]
+name = "gen"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "机械生成：把声明展开成检查面的那一步（批52 谓词层）。"
+
+[[symbol]]
+name = "live"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "活边：实现图上真实存在的边（批52 谓词层）。"
+
+[[symbol]]
+name = "red"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词判红：声明被违反（批52 谓词层）。"
+
+[[symbol]]
+name = "dst"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "活边的目标端（批52 谓词层）。"
+
+[[symbol]]
+name = "impl"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "实现面：铭牌键对应的实现条目（批52 谓词层）。"

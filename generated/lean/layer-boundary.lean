@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：layer-boundary｜公式 22 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：layer-boundary｜公式 25 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 8 处（逐条注释在公理上方）：
+  本册改写/降级 9 处（逐条注释在公理上方）：
     · ONT-01：type 注记 `In : …` 不是 Lean 类型，整枝略去
     · ONT-01：type 注记 `Out : …` 不是 Lean 类型，整枝略去
     · ONT-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -24,6 +24,7 @@
     · ONT-05：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-24：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · ONT-27：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 -/
 
 set_option autoImplicit false
@@ -33,6 +34,7 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
+axiom uBool : U → Prop
 axiom uGe : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
@@ -47,21 +49,27 @@ axiom accepts : U → Prop
 axiom after : U → U → U
 axiom bridge : U → U → Prop
 axiom canon : U → U
+axiom check : U → U
 axiom comp : U → Prop
 axiom compose : U → U
 axiom connect : U → U → Prop
 axiom consumed : U → U
 axiom u_convert : U → Prop  -- 原 convert
+axiom declared : U → Prop
 axiom dev.record : U → U → U → U
+axiom dst : U → U
 axiom edge : U → U → Prop
 axiom edge.all : U → U
 axiom effect : U → Prop
 axiom exec : U → Prop
 axiom gate : U → U
 axiom gateway : U → U
+axiom gen : U → U
 axiom hash : U → U
 axiom id_unit : U  -- 原 id
+axiom impl : U → U
 axiom imports : U → U
+axiom live : U → Prop
 axiom nil : U
 axiom normalize : U → Prop
 axiom out : U → U
@@ -69,10 +77,13 @@ axiom param : U → Prop
 axiom passed : U → Prop
 axiom plan.component : U → Prop
 axiom plan.of : U → U
+axiom plate : U → U
 axiom project : U → Prop
 axiom pure : U → Prop
+axiom red : U → Prop
 axiom sig : U → U
 axiom spec : U → U
+axiom src : U → U
 axiom unc : U → U
 axiom verdict : U → U
 
@@ -188,3 +199,18 @@ axiom F_ONT_23 (c pass : U) : ((passed c) → (Eq (verdict (gate c)) pass))
 --   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_ONT_24 (d : U) : ((pure d) → (uGe (unc (out d)) (unc (consumed d))))
+
+-- [ONT-25] 结构谓词只以声明数据住册
+--   原文：declared(p) → check(p) = gen(p)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ONT_25 (p : U) : ((declared p) → (Eq (check p) (gen p)))
+
+-- [ONT-26] 活边即谓词红
+--   原文：red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B
+axiom F_ONT_26 (p A B : U) : (Iff (red p) (∃ e : U, (And (And (live e) (Mem (src e) A)) (Mem (dst e) B))))
+
+-- [ONT-27] 铭牌与实现同键
+--   原文：plate(k) → impl(k)
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_ONT_27 (k : U) : ((uBool (plate k)) → (uBool (impl k)))

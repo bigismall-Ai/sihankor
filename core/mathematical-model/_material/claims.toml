@@ -1476,3 +1476,24 @@ terms = ["事件", "租约", "幂等键"]
 disposition = "derived"
 derived_to = ["EVC-08"]
 note = "出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝到期即报（钟是唤醒源不是执行者）＋放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐事务（AUD-07／GRA-13）；幂等键三件语义引租约册 LSE-08（引用进 gloss 不入锚——锚纪律只认潮汐册）；follow-up（一次性）／schedule（周期）二分；执法面＝政策件 core/law/evolution-policy.toml [timer] 段；见证 py/witness/EVC-08.toml。"
+
+[[claim]]
+id = "M-206"
+text = "结构谓词以声明数据住册，检查面由声明机械生成，不手写。"
+terms = ["组件"]
+disposition = "derived"
+derived_to = ["ONT-25"]
+
+[[claim]]
+id = "M-207"
+text = "实现图里存在源集合与目标集合之间的活边，谓词即判红。"
+terms = ["组件"]
+disposition = "derived"
+derived_to = ["ONT-26"]
+
+[[claim]]
+id = "M-208"
+text = "每张铭牌都得有同名的实现条目，铭牌面与实现面同键。"
+terms = ["组件"]
+disposition = "derived"
+derived_to = ["ONT-27"]

@@ -1,4 +1,4 @@
-<!-- source: identities@5a3490014de51af6 template@vt:38adb09820f40e06 -->
+<!-- source: identities@f38e40d5ec3d1363 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@5a3490014de51af6 template@vt:38adb09820f40e06 · 公式 196 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@f38e40d5ec3d1363 template@vt:38adb09820f40e06 · 公式 199 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>196</div><div class=k>公式</div></div>
+<div class=card><div class='n '>199</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>196</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>199</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>20</div><div class=k>待定义符号</div></div>
@@ -65,6 +65,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-ONT-22'><td><code>ONT-22</code></td><td>执行必入账</td><td><code>exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L</code><details><summary>人话</summary>总台一跑，每台设备的进出都要记账。</details></td><td><code>si:93a83cb61</code></td><td>✓ M-098</td><td>✓ ONT22-01、ONT22-02、ONT22-03</td><td>←<a class=backref href="#m-M-098">M-098</a></td></tr>
 <tr id='f-ONT-23'><td><code>ONT-23</code></td><td>验收不过不通过</td><td><code>passed(c) → verdict(gate(c)) = pass</code><details><summary>人话</summary>组件要过，验收门必须判过。</details></td><td><code>si:80e4deead</code></td><td>✓ M-099</td><td>✓ ONT23-01、ONT23-02、ONT23-03</td><td>←<a class=backref href="#m-M-099">M-099</a></td></tr>
 <tr id='f-ONT-24'><td><code>ONT-24</code></td><td>纯设备不缩小不确定度</td><td><code>pure(d) → unc(out(d)) ≥ unc(consumed(d))</code><details><summary>人话</summary>纯设备只搬信息，出口不确定度不小于进口。</details></td><td><code>si:e5cf291b4</code></td><td>✓ M-100</td><td>✓ ONT24-01、ONT24-02、ONT24-03</td><td>←<a class=backref href="#m-M-100">M-100</a></td></tr>
+<tr id='f-ONT-25'><td><code>ONT-25</code></td><td>结构谓词只以声明数据住册</td><td><code>declared(p) → check(p) = gen(p)</code><details><summary>人话</summary>谓词只以声明数据住册，检查面由声明机械生成。</details></td><td><code>si:748d88a4c</code></td><td>✓ M-206</td><td>✓ LB-20、LB-21</td><td>←<a class=backref href="#m-M-206">M-206</a></td></tr>
+<tr id='f-ONT-26'><td><code>ONT-26</code></td><td>活边即谓词红</td><td><code>red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B</code><details><summary>人话</summary>实现图里有那条活边，谓词就红。</details></td><td><code>si:b0bf9c90f</code></td><td>✓ M-207</td><td>✓ LB-22、LB-23</td><td>←<a class=backref href="#m-M-207">M-207</a></td></tr>
+<tr id='f-ONT-27'><td><code>ONT-27</code></td><td>铭牌与实现同键</td><td><code>plate(k) → impl(k)</code><details><summary>人话</summary>有铭牌就有同名实现。</details></td><td><code>si:17fe63a5b</code></td><td>✓ M-208</td><td>✓ LB-24、LB-25</td><td>←<a class=backref href="#m-M-208">M-208</a></td></tr>
 </table>
 <h2>潮汐事务（怎么跑、怎么回滚）　<code>tide-transaction</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -440,6 +443,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-203'><td><code>M-203</code></td><td>删除只能来自显式点名事件：清单重写后条目消失而无对应点名删除事件即红——复述缺位≠删除、沉默≠删除。</td><td>处置、见证、审计</td><td class=ok>derived</td><td><a href="#f-MEM-07"><code>MEM-07</code></a></td><td class=muted>出处：记忆立法批第二波（law/memory；裁定 RUL memory-law 待签）；语义来历＝按用途分层同族（2026-11-20 用户裁定「删除立法」；纪律蓝本＝维护手册修订「删条款须明引条款号，未提及＝未删除」＋SPC「单点不动中值」；工程证据＝linger-distill LC-5「an answer that forgets to repeat the rules never wipes them」）；执法面＝runtime/sihruntime/named_deletion.py＋runtime/sihruntime/devices.py（记忆机关快照重写）＋py/chat_entry.py（chat-memory 全量重渲）；见证 py/witness/MEM-07.toml。</td></tr>
 <tr id='m-M-204'><td><code>M-204</code></td><td>新事实到达即投唤醒事件；同一防抖窗内的新事实聚成一次唤醒，无新事实不唤醒；watch 只投事件不启 run。</td><td>事件、守卫、指纹</td><td class=ok>derived</td><td><a href="#f-EVC-07"><code>EVC-07</code></a></td><td class=muted>出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝中断驱动（飞控）＋联锁传感器（晶圆厂超限即报）——边沿触发优于周期轮询；基座＝潮汐事务（TID-03／TID-04）；自激闸＝投递面（唤醒账）不在观察面闭集；唤醒≠动作（EVC-02 照旧管）；执法面＝政策件 core/law/evolution-policy.toml [watch] 段＋章程 [watch] 声明段；见证 py/witness/EVC-07.toml。</td></tr>
 <tr id='m-M-205'><td><code>M-205</code></td><td>闹钟只投到期事件不启 run；投递幂等按作用域、键、请求哈希三件，已结算即重放不重派，同键换哈希即冲突。</td><td>事件、租约、幂等键</td><td class=ok>derived</td><td><a href="#f-EVC-08"><code>EVC-08</code></a></td><td class=muted>出处：触发面法源批（law/trigger-face-law；裁定 RUL trigger-face-law 已签发）；语义来历＝到期即报（钟是唤醒源不是执行者）＋放行单唯一编号蓝本（重打单窗口只回原结果、绝不重做工）；基座＝潮汐事务（AUD-07／GRA-13）；幂等键三件语义引租约册 LSE-08（引用进 gloss 不入锚——锚纪律只认潮汐册）；follow-up（一次性）／schedule（周期）二分；执法面＝政策件 core/law/evolution-policy.toml [timer] 段；见证 py/witness/EVC-08.toml。</td></tr>
+<tr id='m-M-206'><td><code>M-206</code></td><td>结构谓词以声明数据住册，检查面由声明机械生成，不手写。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-25"><code>ONT-25</code></a></td><td class=muted></td></tr>
+<tr id='m-M-207'><td><code>M-207</code></td><td>实现图里存在源集合与目标集合之间的活边，谓词即判红。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-26"><code>ONT-26</code></a></td><td class=muted></td></tr>
+<tr id='m-M-208'><td><code>M-208</code></td><td>每张铭牌都得有同名的实现条目，铭牌面与实现面同键。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-27"><code>ONT-27</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

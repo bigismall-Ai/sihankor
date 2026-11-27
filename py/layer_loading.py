@@ -110,6 +110,7 @@ def load_law(path: Path = LAW_PATH) -> tuple[dict, list[str]]:
             extra = set(chk) - CHECK_KEYS[kind]
             if extra:
                 problems.append(f"{ctag} 多键 {sorted(extra)}（型 {kind} 键闭集）")
+    problems += validate_predicates(doc)
     return doc, problems
 
 
@@ -271,7 +272,8 @@ def check_structure(source: str, checks: list[dict], tag: str) -> list[str]:
 # ---------------------------------------------------------------------------
 def check_loading(root: Path = ROOT, law: dict | None = None, law_path: Path = LAW_PATH,
                   book_text: str | None = None, code_text: str | None = None,
-                  witness_text: str | None = None) -> list[str]:
+                  witness_text: str | None = None,
+                  code_texts: dict | None = None) -> list[str]:
     """装载对表全判读：符号面＋结构面＋见证面。"""
     problems: list[str] = []
     if law is None:
@@ -334,6 +336,7 @@ def check_loading(root: Path = ROOT, law: dict | None = None, law_path: Path = L
     elif not want_arms.issubset(arms):
         problems.append(f"见证面：{witness.get('fact_id')} 缺臂——"
                         f"有 {sorted(arms)}，须含 {sorted(want_arms)}（负臂＝夹具有牙）")
+    problems += check_predicates(root, law=law, law_path=law_path, code_texts=code_texts)
     return problems
 
 
@@ -377,6 +380,33 @@ def selftest(root: Path = ROOT, law_path: Path = LAW_PATH) -> list[str]:
         problems.append("负例型三未抓到：见证册里找不到负臂可去")
     elif not check_loading(root, law=law, law_path=law_path, witness_text=mutated_witness):
         problems.append("负例型三未抓到：见证缺负臂而闸不红")
+
+    # 型四：册侧谓词声明改一处（把「铭牌↔实现同键」改成禁对）→ 必红
+    import copy
+    preds = law.get("predicate") or []
+    if not preds:
+        problems.append("负例型四未抓到：册里没有谓词声明可改")
+    else:
+        mutated_law = copy.deepcopy(law)
+        mutated_law["predicate"][0]["deny"] = True
+        if not check_loading(root, law=mutated_law, law_path=law_path):
+            problems.append("负例型四未抓到：册侧谓词声明改了而闸不红")
+
+    # 型五：码侧造一处结构偏离（IMPL 多出一个无铭牌的条目）→ 必红
+    dev_rel = next((str(pred.get("code")) for pred in preds
+                    if isinstance(pred, dict) and pred.get("code")), "")
+    if not dev_rel:
+        problems.append("负例型五未抓到：册里没有谓词声明指码侧文件")
+    else:
+        dev_text = (root / dev_rel).read_text(encoding="utf-8")
+        mutated_dev = dev_text.replace('IMPL = {\n    "read_file": read_file,',
+                                        'IMPL = {\n    "read_file": read_file,\n'
+                                        '    "ghost_device": read_file,', 1)
+        if mutated_dev == dev_text:
+            problems.append("负例型五未抓到：码里找不到可改的实现表")
+        elif not check_loading(root, law=law, law_path=law_path,
+                               code_texts={dev_rel: mutated_dev}):
+            problems.append("负例型五未抓到：码侧结构偏离而闸不红")
     return problems
 
 
@@ -394,20 +424,250 @@ def main(argv: list[str]) -> int:
             for p in problems:
                 print(f"    - {p}")
             return emit("reject", {"selftest": problems}, 1)
-        print("装载对表负例自证绿：册改／码改／见证缺臂，三型都红。")
-        return emit("ok", {"selftest": "三型可杀"}, 0)
+        print("装载对表负例自证绿：册改／码改／见证缺臂／谓词声明改／实现漂移，五型都红。")
+        return emit("ok", {"selftest": "五型可杀"}, 0)
     problems = check_loading()
     rules = [r for r in law.get("rule") or [] if isinstance(r, dict)]
     anchored = [r for r in rules if r.get("code")]
     stats = {"rules": len(rules), "anchored": len(anchored),
-             "symbols_only": len(rules) - len(anchored)}
+             "symbols_only": len(rules) - len(anchored),
+             "predicates": len(law.get("predicate") or [])}
     if problems:
         for p in problems:
             print(f"    - {p}")
         return emit("reject", {"problems": problems, "stats": stats}, 1)
     print(f"装载对表绿：规则 {len(rules)} 条（结构面对表 {len(anchored)} 条／"
-          f"只对符号面 {len(rules) - len(anchored)} 条）；符号面＋结构面＋见证面全过。")
+          f"只对符号面 {len(rules) - len(anchored)} 条）；"
+          f"册驱动谓词 {len(law.get('predicate') or [])} 条；"
+          f"符号面＋结构面＋见证面＋谓词面全过。")
     return emit("ok", stats, 0)
+
+
+# ---------------------------------------------------------------------------
+# 四、册驱动谓词通用层（批52 甲方案蒸馏）——声明数据 → 机械生成 AST 结构检查
+# ---------------------------------------------------------------------------
+# 谓词＝图上禁对规则（数据，非代码）：src 名集合 × dst 名集合 × deny。
+# 检查面由册声明机械生成，不手写：装载器＝读声明 → 建实现图 → 展开检查 → 求值。
+#: 谓词声明键闭集（防拼写走私）。
+PREDICATE_KEYS = frozenset({"fact_id", "semantic_label", "code", "kind", "src", "dst",
+                            "deny", "note"})
+#: 边型闭集（实现图的活边种类）。
+EDGE_KINDS = ("calls", "imports", "same_member")
+#: 名集合描述符的键闭集（恰选一个选择器）。
+SET_KEYS = frozenset({"names", "table", "module", "file", "members"})
+
+
+def _module_id(code_rel: str) -> str:
+    """文件路径 → 模块点号（runtime/sihruntime/devices.py → runtime.sihruntime.devices）。"""
+    p = str(code_rel or "").replace("\\", "/").strip("/")
+    if p.endswith(".py"):
+        p = p[:-3]
+    return p.replace("/", ".")
+
+
+def _resolve_module(code_rel: str, module: str | None, level: int) -> str:
+    """import 目标模块点号（level>0 ＝ 相对当前包）。"""
+    if level and level > 0:
+        pkg = _module_id(code_rel).rsplit(".", 1)[0]
+        base = pkg.split(".") if pkg else []
+        if level > 1:
+            base = base[: len(base) - (level - 1)]
+        if module:
+            base = base + module.split(".")
+        return ".".join(base)
+    return str(module or "").replace("/", ".")
+
+
+def build_impl_graph(source: str, code_rel: str) -> dict:
+    """实现图：节点＝顶层函数／表成员／模块；活边＝calls／imports／same_member。"""
+    tree = ast.parse(source)
+    fns: dict[str, str] = {}
+    tables: dict[str, list[str]] = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            fns[node.name] = "fn:" + node.name
+        targets, value = [], None
+        if isinstance(node, ast.Assign):
+            targets = [t for t in node.targets if isinstance(t, ast.Name)]
+            value = node.value
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target] if isinstance(node.target, ast.Name) else []
+            value = node.value
+        if targets and isinstance(value, ast.Dict):
+            for t in targets:
+                tables[t.id] = [k.value for k in value.keys
+                                if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+    edges: list[tuple[str, str, str]] = []
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for sub in ast.walk(node):
+            if (isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name)
+                    and sub.func.id in fns and sub.func.id != node.name):
+                edges.append(("calls", "fn:" + node.name, "fn:" + sub.func.id))
+    self_mod = "mod:" + _module_id(code_rel)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            target = _resolve_module(code_rel, node.module, node.level)
+            if target:
+                edges.append(("imports", self_mod, "mod:" + target))
+            for alias in node.names:
+                edges.append(("imports", self_mod, "name:" + (alias.asname or alias.name)))
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                edges.append(("imports", self_mod, "mod:" + alias.name))
+    names = sorted(tables)
+    for i, t1 in enumerate(names):
+        for t2 in names[i + 1:]:
+            for k in tables[t1]:
+                if k in tables[t2]:
+                    edges.append(("same_member", f"member:{t1}.{k}", f"member:{t2}.{k}"))
+                    edges.append(("same_member", f"member:{t2}.{k}", f"member:{t1}.{k}"))
+    return {"module": _module_id(code_rel), "functions": fns, "tables": tables, "edges": edges}
+
+
+def expand_name_set(desc, graph: dict, code_rel: str) -> tuple[set[str], list[str]]:
+    """名集合描述符 → 实现图节点集合（恰选一个选择器；空集＝声明没落地＝红）。"""
+    problems: list[str] = []
+    if not isinstance(desc, dict):
+        return set(), ["名集合描述符不是表"]
+    extra = set(desc) - SET_KEYS
+    if extra:
+        return set(), [f"名集合描述符多键 {sorted(extra)}（描述符键闭集）"]
+    if "file" in desc:
+        if len(desc) > 1:
+            return set(), ["名集合描述符多选（file 与其他选择器并存）"]
+        return {"mod:" + _module_id(code_rel)}, []
+    sel = sorted(desc)
+    if len(sel) != 1:
+        return set(), [f"名集合描述符须恰选一个选择器（得 {sel}）"]
+    key = sel[0]
+    val = desc[key]
+    out: set[str] = set()
+    if key == "names":
+        if not isinstance(val, list) or not val:
+            return set(), ["names 须为非空数组"]
+        for n in val:
+            out.add("fn:" + str(n))
+            out.add("name:" + str(n))
+    elif key == "table":
+        tname = str(val)
+        if tname not in graph["tables"]:
+            return set(), [f"表 {tname!r} 不在码侧（表名拼错？）"]
+        for k in graph["tables"][tname]:
+            out.add(f"member:{tname}.{k}")
+    elif key == "module":
+        out.add("mod:" + _module_id(str(val)))
+    elif key == "members":
+        if not isinstance(val, list) or not val:
+            return set(), ["members 须为非空数组"]
+        for m in val:
+            out.add("member:" + str(m))
+    return out, problems
+
+
+def validate_predicates(doc: dict) -> list[str]:
+    """谓词声明面闭集校验（声明缺项／越闭集／形状不对即红，fail-closed）。"""
+    problems: list[str] = []
+    preds = doc.get("predicate")
+    if preds is None:
+        return problems
+    if not isinstance(preds, list) or not preds:
+        return ["[[predicate]] 段非法（须为非空数组）"]
+    for i, pred in enumerate(preds, start=1):
+        fid = pred.get("fact_id", "?") if isinstance(pred, dict) else "?"
+        tag = f"[[predicate]] 第 {i} 条 {fid}"
+        if not isinstance(pred, dict):
+            problems.append(f"{tag} 不是表")
+            continue
+        extra = set(pred) - PREDICATE_KEYS
+        if extra:
+            problems.append(f"{tag} 多键 {sorted(extra)}（谓词键闭集）")
+        if not (isinstance(pred.get("fact_id"), str) and pred["fact_id"].strip()):
+            problems.append(f"{tag} 缺 fact_id")
+        if not (isinstance(pred.get("code"), str) and pred["code"].strip()):
+            problems.append(f"{tag} 缺 code 路径（检查面无对表对象）")
+        if pred.get("kind") not in EDGE_KINDS:
+            problems.append(f"{tag} kind 越闭集：{pred.get('kind')!r}"
+                            f"（闭集 {list(EDGE_KINDS)}）")
+        if not isinstance(pred.get("deny"), bool):
+            problems.append(f"{tag} deny 须为布尔")
+        for side in ("src", "dst"):
+            desc = pred.get(side)
+            if not isinstance(desc, dict):
+                problems.append(f"{tag} {side} 须为名集合描述符表")
+                continue
+            extra = set(desc) - SET_KEYS
+            if extra:
+                problems.append(f"{tag} {side} 多键 {sorted(extra)}（描述符键闭集）")
+    return problems
+
+
+def generate_predicate_checks(law: dict, root: Path = ROOT,
+                              code_texts: dict | None = None) -> tuple[list[dict], list[str]]:
+    """通用装载器：册里每条谓词声明 → 一条机械生成的检查（一一对应，漏一条即红）。"""
+    problems: list[str] = []
+    checks: list[dict] = []
+    preds = law.get("predicate") or []
+    declared = [p for p in preds if isinstance(p, dict)]
+    for i, pred in enumerate(declared, start=1):
+        fid = str(pred.get("fact_id") or f"#{i}")
+        tag = f"谓词 {fid}"
+        code_rel = str(pred.get("code") or "")
+        if not code_rel:
+            problems.append(f"{tag}：缺 code 路径（检查面无对表对象）")
+            continue
+        source = (code_texts or {}).get(code_rel)
+        if source is None:
+            try:
+                source = (root / code_rel).read_text(encoding="utf-8")
+            except OSError as exc:
+                problems.append(f"{tag}：码侧读不了（fail-closed）：{exc}")
+                continue
+        try:
+            graph = build_impl_graph(source, code_rel)
+        except SyntaxError as exc:
+            problems.append(f"{tag}：码侧解析不了（fail-closed）：{exc}")
+            continue
+        srcs, sp = expand_name_set(pred.get("src"), graph, code_rel)
+        dsts, dp = expand_name_set(pred.get("dst"), graph, code_rel)
+        problems += [f"{tag}：{x}" for x in sp + dp]
+        if not srcs or not dsts:
+            problems.append(f"{tag}：名集合展开后为空（声明面没落地＝漏一条）")
+            continue
+        checks.append({"decl_id": f"P{i}:{fid}", "fact_id": fid, "kind": str(pred.get("kind")),
+                       "code": code_rel, "deny": bool(pred.get("deny")),
+                       "src": sorted(srcs), "dst": sorted(dsts), "graph": graph})
+    if len(checks) != len(declared):
+        problems.append(f"通用装载器自对表红：册里声明 {len(declared)} 条，"
+                        f"机械生成 {len(checks)} 条（漏一条即红）")
+    return checks, problems
+
+
+def check_predicates(root: Path = ROOT, law: dict | None = None, law_path: Path = LAW_PATH,
+                     code_texts: dict | None = None) -> list[str]:
+    """册驱动谓词面：声明 → 机械生成 AST 结构检查 → 逐条求值（判卷零 LLM）。"""
+    if law is None:
+        law, law_problems = load_law(law_path)
+        if law_problems:
+            return law_problems
+    checks, problems = generate_predicate_checks(law, root, code_texts)
+    for chk in checks:
+        kind = chk["kind"]
+        srcs, dsts = set(chk["src"]), set(chk["dst"])
+        live = [(s, d) for (k, s, d) in chk["graph"]["edges"] if k == kind]
+        if chk["deny"]:
+            bad = [(s, d) for s, d in live if s in srcs and d in dsts]
+            if bad:
+                problems.append(f"谓词 {chk['fact_id']}：活边违规——{kind} 边 {bad[:3]}"
+                                f"（src∈声明 ∧ dst∈声明，禁对规则破了）")
+        else:
+            missing = [s for s in sorted(srcs)
+                       if not any(x == s and y in dsts for x, y in live)]
+            if missing:
+                problems.append(f"谓词 {chk['fact_id']}：缺活边——{kind} 边缺 {missing[:3]}"
+                                f"（每个 src 都得在 dst 里有着落）")
+    return problems
 
 
 if __name__ == "__main__":

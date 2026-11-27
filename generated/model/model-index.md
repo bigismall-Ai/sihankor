@@ -1,4 +1,4 @@
-<!-- source: ledger@9f7185e762e7714b -->
+<!-- source: ledger@b690471021e0bf95 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -168,6 +168,9 @@
 - ONT-22｜执行必入账｜alpha_normalized｜`exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L`｜人话：总台一跑，每台设备的进出都要记账。｜公理：AX-PAIRING、AX-HASH｜回指：←M-098
 - ONT-23｜验收不过不通过｜alpha_normalized｜`passed(c) → verdict(gate(c)) = pass`｜人话：组件要过，验收门必须判过。｜公理：AX-CANON-SUBSET｜回指：←M-099
 - ONT-24｜纯设备不缩小不确定度｜alpha_normalized｜`pure(d) → unc(out(d)) ≥ unc(consumed(d))`｜人话：纯设备只搬信息，出口不确定度不小于进口。｜公理：AX-REP｜回指：←M-100
+- ONT-25｜结构谓词只以声明数据住册｜alpha_normalized｜`declared(p) → check(p) = gen(p)`｜人话：谓词只以声明数据住册，检查面由声明机械生成。｜公理：AX-CANON-SUBSET｜回指：←M-206
+- ONT-26｜活边即谓词红｜alpha_normalized｜`red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B`｜人话：实现图里有那条活边，谓词就红。｜公理：AX-CANON-SUBSET｜回指：←M-207
+- ONT-27｜铭牌与实现同键｜alpha_normalized｜`plate(k) → impl(k)`｜人话：有铭牌就有同名实现。｜公理：AX-CANON-SUBSET｜回指：←M-208
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086

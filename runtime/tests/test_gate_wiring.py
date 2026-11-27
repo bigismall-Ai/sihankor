@@ -43,7 +43,7 @@ BEFORE = {"broken_total": 74, "redlist": 105, "batch": 55}
 # ＋ 蒸馏丙路线第一批（批㊾ 2026-11-26）：桶内七条断链转绿（断链数减、接门数增，
 #   桶内归属守恒不变）＋ 桶外一条升格（ONT-03 总台独拼：装载对表试点，纯 law→enforced，
 #   接门数 ＋1）＝ 67。
-BUCKET_TOTAL = 67
+BUCKET_TOTAL = 70
 BATCH = "接门批"
 
 

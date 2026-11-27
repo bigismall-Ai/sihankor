@@ -1,0 +1,57 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "LB-22"
+fact = "ONT-26"
+expected = true
+note = "图里有源在集合内、目标在集合内的活边，谓词判红。"
+[case.assign]
+p = "p1"
+A = ["s1"]
+B = ["d1"]
+[case.domains]
+e = ["e1"]
+[[case.fn]]
+name = "red"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "live"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "src"
+args = ["e1"]
+value = "s1"
+[[case.fn]]
+name = "dst"
+args = ["e1"]
+value = "d1"
+
+[[case]]
+id = "LB-23"
+fact = "ONT-26"
+expected = false
+note = "图里有那条活边，谓词却没红：漏判。"
+[case.assign]
+p = "p1"
+A = ["s1"]
+B = ["d1"]
+[case.domains]
+e = ["e1"]
+[[case.fn]]
+name = "red"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "live"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "src"
+args = ["e1"]
+value = "s1"
+[[case.fn]]
+name = "dst"
+args = ["e1"]
+value = "d1"

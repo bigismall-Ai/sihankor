@@ -4816,6 +4816,51 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "layer-boundary",
+   "canon": "declared(p) → (check(p) = gen(p))",
+   "canon_free": "declared(qfv0) → (check(qfv0) = gen(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "declared(p) → (check(p) = gen(p))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "declared(p) → check(p) = gen(p)",
+   "fact_id": "ONT-25",
+   "identity": "si:748d88a4cae60ea7",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "red(p) ⟺ (∃ q0 . (live(q0) ∧ (src(q0) ∈ A)) ∧ (dst(q0) ∈ B))",
+   "canon_free": "red(qfv0) ⟺ (∃ q0 . (live(q0) ∧ (src(q0) ∈ qfv1)) ∧ (dst(q0) ∈ qfv2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "red(p) ⟺ (∃ q0 . (live(q0) ∧ (src(q0) ∈ A)) ∧ (dst(q0) ∈ B))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B",
+   "fact_id": "ONT-26",
+   "identity": "si:b0bf9c90feef4591",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "layer-boundary",
+   "canon": "plate(k) → impl(k)",
+   "canon_free": "plate(qfv0) → impl(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "plate(k) → impl(k)|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "plate(k) → impl(k)",
+   "fact_id": "ONT-27",
+   "identity": "si:17fe63a5b2cc68b3",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "lease",
    "canon": "∀ q0 . ∀ q1 . ((q0 ≠ q1) ∧ (branch(q0) = branch(q1))) → ((state(q0) = lease.returned) ∨ (state(q1) = lease.returned))",
    "canon_free": "∀ q0 . ∀ q1 . ((q0 ≠ q1) ∧ (branch(q0) = branch(q1))) → ((state(q0) = qfv0) ∨ (state(q1) = qfv0))",
@@ -6153,7 +6198,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 196,
+  "formulas": 199,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

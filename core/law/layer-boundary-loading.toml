@@ -73,3 +73,55 @@ symbols = ["In", "Out", "connect", "dj", "dk", "i", "sig"]
 code = ""
 mode = "symbols-only"
 note = "邻条（接缝显式）：码侧无对应结构——本批只对符号面，留账不判红。"
+
+# —— 册驱动谓词声明面（批52 甲方案蒸馏：规则即声明式数据＋通用引擎机械展开检查）——
+# 谓词＝图上禁对规则（数据，非代码）：src 名集合 × dst 名集合 × deny。
+# 检查面由本面机械生成，不手写——通用装载器读声明 → 建实现图 → 展开检查 → 求值。
+#
+#   kind = "same_member"  同名成员边（两张表同键的两侧互为一条活边）
+#   kind = "imports"      依赖边（本文件 → 被引模块／被引名）
+#   kind = "calls"        调用边（本文件顶层函数 → 另一顶层函数）
+#   deny = true   禁对：src∈A ∧ dst∈B 的活边在 ⇒ 红
+#   deny = false  须在：每个 src 都得在 dst 里有着落，缺 ⇒ 红
+#
+# 名集合描述符（恰选一个选择器）：
+#   names = ["…"]              按名字取（顶层函数名／被引名）
+#   table = "PLATES"           按模块层表取（该表全部键，成员节点＝表名.键）
+#   module = "runtime/…/x.py"  按模块取（依赖边目标）
+#   file = true                本文件自身（依赖边起点）
+#   members = ["IMPL.run_tests"]  按表成员点取
+
+[predicate_schema]
+version = "layer-boundary-loading@2"
+edge_kinds = ["calls", "imports", "same_member"]
+note = "谓词声明面：键闭集住 py/layer_loading.py（PREDICATE_KEYS／SET_KEYS／EDGE_KINDS），越闭集即红。"
+
+[[predicate]]
+fact_id = "ONT-27"
+semantic_label = "铭牌与实现同键（缺实现即红）"
+code = "runtime/sihruntime/devices.py"
+kind = "same_member"
+src = { table = "PLATES" }
+dst = { table = "IMPL" }
+deny = false
+note = "每张铭牌都得有同名的实现条目：铭牌面与实现面必须同键（缺一个即红）。"
+
+[[predicate]]
+fact_id = "ONT-27"
+semantic_label = "实现不得多出无铭牌者"
+code = "runtime/sihruntime/devices.py"
+kind = "same_member"
+src = { table = "IMPL" }
+dst = { table = "PLATES" }
+deny = false
+note = "反向同键：实现面不得多出铭牌面上没有的条目（多一个即红）。"
+
+[[predicate]]
+fact_id = "ONT-26"
+semantic_label = "设备面不得直连总台"
+code = "runtime/sihruntime/devices.py"
+kind = "imports"
+src = { file = true }
+dst = { module = "runtime/sihruntime/gateway.py" }
+deny = true
+note = "设备面不得依赖网关面：拼装只在总台（ONT-03「总台独拼」的依赖侧）。"

@@ -1826,3 +1826,30 @@ note = "触发面法源批（本批）：判据家＝政策件 core/law/evolutio
 enforcers = ["py/witness.py:run_case", "py/evolution.py:cmd_timer"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_evolution_math.py::EVC-08 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "ONT-25"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "结构谓词只以声明数据住册：通用装载器自对表（册里声明条数 ≡ 机械生成检查条数，漏一条即红）＋b52 考题两臂（册侧臂／码侧臂）真跑；执法点＝py/layer_loading.py:generate_predicate_checks（声明→检查一一展开）"
+enforcers = ["py/layer_loading.py:generate_predicate_checks"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b52_layer_predicates.py::ONT-25 声明↔检查一一对表（漏一条即红）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "ONT-26"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "活边即谓词红：实现图里存在源集合与目标集合之间的活边，谓词即判红——禁对谓词面（设备面不得直连总台）真跑＋b52 码侧臂（造一处结构偏离→闸红）；执法点＝py/layer_loading.py:check_predicates（册声明→机械生成 AST 结构检查→逐条求值）"
+enforcers = ["py/layer_loading.py:check_predicates"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b52_layer_predicates.py::ONT-26 活边即谓词红（册侧臂／码侧臂）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "ONT-27"
+book = "layer-boundary.toml"
+status = "enforced"
+note = "铭牌与实现同键：每张铭牌都得有同名的实现条目——devices 面 IMPL 侧盲区闭合并作第一个实证对象（IMPL 少一个／多一个即红）真跑；执法点＝py/layer_loading.py:check_predicates（same_member 活边）"
+enforcers = ["py/layer_loading.py:check_predicates"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b52_layer_predicates.py::ONT-27 devices IMPL 侧同键（盲区闭合）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]

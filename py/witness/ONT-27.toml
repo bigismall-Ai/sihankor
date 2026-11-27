@@ -1,0 +1,33 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "LB-24"
+fact = "ONT-27"
+expected = true
+note = "铭牌 k1 有同名实现 k1：同键。"
+[case.assign]
+k = "k1"
+[[case.fn]]
+name = "plate"
+args = ["k1"]
+value = true
+[[case.fn]]
+name = "impl"
+args = ["k1"]
+value = true
+
+[[case]]
+id = "LB-25"
+fact = "ONT-27"
+expected = false
+note = "铭牌 k1 没有同名实现：实现面缺一个。"
+[case.assign]
+k = "k1"
+[[case.fn]]
+name = "plate"
+args = ["k1"]
+value = true
+[[case.fn]]
+name = "impl"
+args = ["k1"]
+value = false

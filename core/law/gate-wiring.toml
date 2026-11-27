@@ -54,6 +54,7 @@ pin = [
   "runtime/tests/test_b49_layer_loading.py",
   "runtime/tests/test_b49_gra_negatives.py",
   "runtime/tests/test_b49_law_faces.py",
+  "runtime/tests/test_b52_layer_predicates.py",
 ]
 runs = [
   "runtime/sihruntime/",

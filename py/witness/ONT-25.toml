@@ -1,0 +1,41 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "LB-20"
+fact = "ONT-25"
+expected = true
+note = "声明在册，检查面由声明机械生成，两边同形。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "declared"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "check"
+args = ["p1"]
+value = "c1"
+[[case.fn]]
+name = "gen"
+args = ["p1"]
+value = "c1"
+
+[[case]]
+id = "LB-21"
+fact = "ONT-25"
+expected = false
+note = "检查面与声明机械生成的面不同形：手写检查混进来了。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "declared"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "check"
+args = ["p1"]
+value = "c2"
+[[case.fn]]
+name = "gen"
+args = ["p1"]
+value = "c1"

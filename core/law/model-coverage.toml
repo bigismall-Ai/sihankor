@@ -2094,3 +2094,19 @@ anchor = "fact"
 fact_id = "ONT-03"
 since = "2026-11-26"
 
+
+[[unit]]
+name = "py/layer_loading.py:generate_predicate_checks"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "ONT-25"
+since = "2026-11-27"
+
+[[unit]]
+name = "py/layer_loading.py:check_predicates"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "ONT-26"
+since = "2026-11-27"
