@@ -439,6 +439,20 @@ NODE_TIMEOUT_ENV_KEY = "judge_node_timeout_s"
 #: 没做对」，是机器这头的事）。runner 侧整题层现读这个键出分类行。
 WALL_CLOCK_TIMEOUT_KEY = "wall_clock_timed_out"
 
+#: **节点匹配方向**（卷面 `[question.judge].match` 声明；缺省 `exact`）。
+#:
+#: * `exact`（**缺省**）＝逐字相同才算命中——**现状逐字节不变**；
+#: * `prefix`＝逐字不中时**前缀回退**：卷面 id 当作真实测试节点的**前缀**，
+#:   **唯一命中（唯一函数组）才判**；跨 ≥2 个函数组＝**歧义**（not_found ＋
+#:   歧义标记，**不新增闭集值**，不许猜）；同函数的参数化实例组＝**组判定**
+#:   （全过才过，fail-closed）。
+#:
+#: **只有显式声明 `prefix` 的卷面才启用前缀路**——不做全局行为变化。
+MATCH_MODE_KEY = "match"
+MATCH_MODE_EXACT = "exact"
+MATCH_MODE_PREFIX = "prefix"
+MATCH_MODES = (MATCH_MODE_EXACT, MATCH_MODE_PREFIX)
+
 
 def wall_clock_timed_out(result: dict) -> bool:
     """判卷结果里「整体墙钟耗尽」这一事实（**纯函数**——缺键＝没耗尽）。
@@ -1987,6 +2001,43 @@ def match_node(node: str, results: list[dict]) -> dict | None:
     return best if best_score > 0 else None
 
 
+def _node_function_group(nodeid: str) -> str:
+    """nodeid → **函数组标识**（`module::function`；参数化括号不计入组）。
+
+      * `a/b/test_x.py::test_a[p1]` → `a/b/test_x.py::test_a`
+      * `a/b/test_x.py::TestC::test_a[p1]` → `a/b/test_x.py::TestC::test_a`
+      * 无 `::` 的写法按整串算一组。
+
+    「唯一命中」的口径＝**唯一函数组**（模块＋函数名）：同函数的多个参数化实例
+    算**一组**（组判定：全过才过）；跨 ≥2 个函数组＝**歧义**。
+    """
+    text = str(nodeid or "").strip()
+    if "::" not in text:
+        return text
+    module, _, name = text.rpartition("::")
+    base = name.split("[", 1)[0].strip()
+    return f"{module}::{base}"
+
+
+def _prefix_candidate_groups(node: str, results: list[dict]) -> dict[str, list[dict]]:
+    """截断 id → **前缀命中的真实节点**（按函数组归并；键＝组标识，值＝组内实例）。
+
+    只认 pytest 形结果（带 `nodeid`）——unittest／sympy 形没有 nodeid，不进前缀域。
+    """
+    raw = str(node or "").strip()
+    out: dict[str, list[dict]] = {}
+    if not raw:
+        return out
+    for res in results:
+        if res.get("kind") != "pytest":
+            continue
+        nodeid = str(res.get("nodeid") or "")
+        if not nodeid or not nodeid.startswith(raw):
+            continue
+        out.setdefault(_node_function_group(nodeid), []).append(res)
+    return out
+
+
 # ══════════════════════════════════════════════════════════════════════
 # 批⑳丁：按节点提取失败块（打回证据的「现场」）
 # ══════════════════════════════════════════════════════════════════════
@@ -2163,8 +2214,12 @@ def _output_tail(output: str, lines: int = OUTPUT_TAIL_LINES) -> str:
     return "\n".join(rows[-lines:])
 
 
-def _official_node_row(node: str, results: list[dict], output: str = "") -> dict:
+def _official_node_row(node: str, results: list[dict], output: str = "",
+                       *, match: str = MATCH_MODE_EXACT) -> dict:
     """一个节点在官方命令输出里的判定（**找不到＝not_found**，不猜）。
+
+    批⑮b63：**方向参数** `match`（`exact`｜`prefix`）——`exact`（缺省）走
+    **原路逐字不变**；`prefix` 走**前缀回退路**（`_official_node_row_prefix`）。
 
     批⑳丁：证据带上**现场**——
       * failed／error → `failure_excerpt`＝**该节点的失败块**（从 `output` 按分隔线
@@ -2173,6 +2228,8 @@ def _official_node_row(node: str, results: list[dict], output: str = "") -> dict
         那里），summary 原句后缀「（输出尾部已附）」；
       * passed → `failure_excerpt` **照旧空串**。
     """
+    if str(match or MATCH_MODE_EXACT) == MATCH_MODE_PREFIX:
+        return _official_node_row_prefix(node, results, output)
     hit = match_node(node, results)
     if hit is None:
         tail = _output_tail(output)
@@ -2195,11 +2252,71 @@ def _official_node_row(node: str, results: list[dict], output: str = "") -> dict
             "failure_excerpt": excerpt}
 
 
+def _official_node_row_prefix(node: str, results: list[dict],
+                              output: str = "") -> dict:
+    """**前缀回退路**：截断 id → 真实节点组 → 组判定（**唯一命中才判**）。
+
+    口径（工单 ＋ 探针实证一）：
+      * **0 命中** → 照旧 `not_found`（与 exact 路逐字同形，闭集不变）；
+      * **命中跨 ≥2 个函数组** → `not_found` ＋「**歧义**」标记（**不新增闭集
+        值**，不许猜）；
+      * **命中全在同一函数组**（参数化实例组）→ **组判定**：**全过才过**，
+        fail-closed（任一实例非过＝该节点 failed）。
+
+    行的 `match_note` 键**只在本题（prefix 路）出现**——exact 路逐字节不变；
+    它是「歧义／命中组」的**原因落账**载体（成绩行 reason 里带上它）。
+    """
+    raw = str(node or "").strip()
+    groups = _prefix_candidate_groups(raw, results)
+    if not groups:
+        # 0 命中 → **照旧 not_found**（与 exact 路逐字同形）。
+        tail = _output_tail(output)
+        summary = ["官方命令输出里没有这个节点的结果行"]
+        if tail:
+            summary = ["官方命令输出里没有这个节点的结果行（输出尾部已附）"]
+        return {"node": node, "returncode": 1, "status": "not_found",
+                "timed_out": False, "summary": summary,
+                "output": tail, "failure_excerpt": tail}
+    if len(groups) >= 2:
+        # **歧义**：命中 ≥2 个函数组 → 不许猜 → not_found ＋ 歧义标记。
+        tail = _output_tail(output)
+        names = sorted(groups)
+        note = ("前缀匹配歧义：命中 %d 个函数组（%s）"
+                % (len(names), "；".join(names)))
+        summary = ["官方命令输出里没有这个节点的结果行（%s）" % note]
+        if tail:
+            summary = ["官方命令输出里没有这个节点的结果行（%s；输出尾部已附）"
+                       % note]
+        return {"node": node, "returncode": 1, "status": "not_found",
+                "timed_out": False, "summary": summary,
+                "output": tail, "failure_excerpt": tail,
+                "match_note": note}
+    # 唯一函数组 → **组判定**（全过才过；fail-closed）。
+    group_key = next(iter(groups))
+    members = groups[group_key]
+    lines = [str(m.get("line") or "") for m in members]
+    failing = [m for m in members if str(m.get("status") or "") != "passed"]
+    status = "passed" if not failing else "failed"
+    note = ("前缀匹配命中唯一函数组 %s（%d 个实例，%d 个非过）"
+            % (group_key, len(members), len(failing)))
+    excerpt = ""
+    if failing:
+        # 失败块按**真实实例**的 nodeid 取（证据更准；exact 路不经过这里）。
+        excerpt = _failure_block(output, str(failing[0].get("nodeid") or raw))
+        if not excerpt:
+            excerpt = str(failing[0].get("line") or "")
+    return {"node": node, "returncode": 0 if status == "passed" else 1,
+            "status": status, "timed_out": False, "summary": lines,
+            "output": "\n".join(lines), "failure_excerpt": excerpt,
+            "match_note": note}
+
+
 def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
                                   p2p_nodes: list[str], *, timeout: int,
                                   prelude: str = "",
                                   conda: dict | None = None,
-                                  patch_attrib: dict | None = None) -> dict:
+                                  patch_attrib: dict | None = None,
+                                  match: str = MATCH_MODE_EXACT) -> dict:
     """按**卷面官方命令**判卷（整模块跑一次 → 逐节点判）。
 
     返回的形状与逐节点路径**同款**（nodes／pass_to_pass／p2p_failed／passed／
@@ -2227,7 +2344,30 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     res = _docker(["exec", container, "bash", "-lc", full], timeout=timeout)
     output = res["output"] or ""
     results = parse_test_results(output)
+    return _official_judge_core(
+        output, results, nodes, p2p_nodes, match=match, res=res,
+        patch_attrib=patch_attrib,
+        meta={"form": "remote-docker", "container": container,
+              "official_cmd": cmd, "official_cmd_full": full,
+              "env_prelude": str(prelude or ""), "conda_layout": dict(layout)})
 
+
+def _official_judge_core(output: str, results: list[dict], nodes: list[str],
+                         p2p_nodes: list[str], *, match: str = MATCH_MODE_EXACT,
+                         res: dict | None = None,
+                         patch_attrib: dict | None = None,
+                         meta: dict | None = None) -> dict:
+    """官方命令的**输出** → 逐节点判定 ＋ verdict（**判卷核心，无 docker 依赖**）。
+
+    批⑮b63：从 `_judge_docker_by_official_cmd` **原样搬出**（代码搬移，判定逻辑
+    逐字节不变）——docker 那层只管「跑命令拿输出」；本函数只管「吃输出判卷」。
+    本地金标复验（无 docker：本地无 docker、考场机不碰）走**同一套代码**
+    （`judge_official_output`）。
+
+    `match`＝**节点匹配方向**（`exact`｜`prefix`；卷面 `[question.judge].match`
+    声明）——`exact`（缺省）逐字匹配，**现状逐字节不变**。
+    """
+    meta = meta or {}
     # 批㉝①：**安静模式**（`pytest -q` 这类不报逐节点结果行的形制）——认得出总结
     # 行且**没有节点行**＝这一趟跑完了、只是没报节点。
     #   * 总结失败数＝0 → 正在判的节点（卷面登记集合内）按**全过**判；
@@ -2254,8 +2394,10 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
         for node in p2p_nodes:
             p2p_rows.append(_official_node_row(node, results, output))
     else:
-        rows = [_official_node_row(node, results, output) for node in nodes]
-        p2p_rows = [_official_node_row(node, results, output) for node in p2p_nodes]
+        rows = [_official_node_row(node, results, output, match=match)
+                 for node in nodes]
+        p2p_rows = [_official_node_row(node, results, output, match=match)
+                    for node in p2p_nodes]
     p2p_failed = [r["node"] for r in p2p_rows
                    if r["status"] not in ("passed", "not_found")]
     p2p_not_found = [r["node"] for r in p2p_rows if r["status"] == "not_found"]
@@ -2268,7 +2410,7 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     # **批㉛返工**：`prior_results`＝**本次输出里已经有节点出了结果**——判据②
     # （无总结行＋已有结果＋退出码非 0 → 半路死 → machine）的信号。
     prior_results = bool(node_result_rows(output))
-    fault, machine_detail = machine_fault(res, prior_results=prior_results)
+    fault, machine_detail = machine_fault(res or {}, prior_results=prior_results)
     if fault:
         for row in rows:
             row["machine_fault"] = True
@@ -2279,16 +2421,19 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
 
     f2p_failed = [r for r in rows if r["status"] != "passed"]
     out = {
-        "verdict": "fail", "form": "remote-docker", "container": container,
-        "judge_mode": "official-cmd", "official_cmd": cmd,
-        "official_cmd_full": full, "env_prelude": str(prelude or ""),
-        "conda_layout": dict(layout),
-        "command_returncode": int(res["returncode"]),
-        "command_timed_out": bool(res.get("timed_out")),
+        "verdict": "fail", "form": str(meta.get("form") or "remote-docker"),
+        "container": str(meta.get("container") or ""),
+        "judge_mode": "official-cmd",
+        "official_cmd": str(meta.get("official_cmd") or ""),
+        "official_cmd_full": str(meta.get("official_cmd_full") or ""),
+        "env_prelude": str(meta.get("env_prelude") or ""),
+        "conda_layout": dict(meta.get("conda_layout") or {}),
+        "command_returncode": int((res or {}).get("returncode") or 0),
+        "command_timed_out": bool((res or {}).get("timed_out")),
         # 批㊷ G6：官方命令那趟 exec 的墙钟**就是判卷整体墙钟的余额**（调用方
         # 传的 timeout＝剩余墙钟）——它被杀＝整体墙钟耗尽。分类**照既有探针**
         # （机器故障探针已经把它归进 machine）——这里只补事实键。
-        WALL_CLOCK_TIMEOUT_KEY: bool(res.get("timed_out")),
+        WALL_CLOCK_TIMEOUT_KEY: bool((res or {}).get("timed_out")),
         "nodes": rows, "pass_to_pass": p2p_rows,
         "p2p_failed": p2p_failed, "p2p_not_found": p2p_not_found,
         "passed": sum(1 for r in rows if r["status"] == "passed"),
@@ -2314,7 +2459,9 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     if counted:
         out["verdict"] = "fail"
         out["reason"] = "验收节点没过：" + "；".join(
-            f"{r['node']}={r['status']}" for r in counted)[:500]
+            f"{r['node']}={r['status']}"
+            + (f"（{r['match_note']}）" if r.get("match_note") else "")
+            for r in counted)[:500]
         if quiet is not None and not all_pass:
             # 批㉝①：安静模式且总结行报失败 → 理由写明「安静模式无法归节点」
             # ——不许凭空挑一个节点背锅（节点行只作形状记录）。
@@ -2343,6 +2490,31 @@ def _judge_docker_by_official_cmd(container: str, cmd: str, nodes: list[str],
     # 批㉗：reason 带分类（成绩行 reason 是分类的唯一载体——机器按前缀分桶）。
     out["reason"] = f"[{classes['class']}] {out['reason']}"[:500]
     return out
+
+def judge_official_output(output: str, nodes: list[str], p2p_nodes: list[str], *,
+                          match: str = MATCH_MODE_EXACT,
+                          returncode: int = 0,
+                          patch_attrib: dict | None = None) -> dict:
+    """官方命令的**输出**（已有）→ 判卷结果（**无 docker**：本地金标复验路）。
+
+    批⑮b63：本地没有 docker（考场机一律不碰）时，**同一套判卷核心**吃真 pytest
+    输出——`parse_test_results` → 匹配 → 逐节点行 → verdict，**逐字节同一套
+    代码**（`_official_judge_core`）。
+
+    `returncode`＝那条命令的退出码（喂机器故障探针——退出码 1 是「有失败」，
+    不是机器故障；探针自己认总结行）。
+    """
+    results = parse_test_results(output)
+    res = {"returncode": int(returncode), "output": output, "timed_out": False}
+    return _official_judge_core(output, results, nodes, p2p_nodes, match=match,
+                                res=res, patch_attrib=patch_attrib,
+                                meta={"form": "official-output", "container": "",
+                                      "official_cmd": "",
+                                      "official_cmd_full": "",
+                                      "env_prelude": "",
+                                      "conda_layout": default_conda_layout()})
+
+
 
 
 def _env_node_timeout(env: dict) -> int:
@@ -2388,6 +2560,13 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     if not nodes:
         raise JudgeError("判据 nodes_pass 缺 fail_to_pass 节点清单")
     p2p_nodes = [str(n) for n in (spec.get("pass_to_pass") or [])]
+    # 批⑮b63：**节点匹配方向**（卷面 `[question.judge].match`；缺省 exact＝
+    # 逐字匹配，**现状逐字节不变**；`prefix`＝前缀回退路：截断 id 当真实
+    # 测试节点的前缀，唯一命中（唯一函数组）才判，歧义判 not_found）。
+    match = str(spec.get(MATCH_MODE_KEY) or MATCH_MODE_EXACT).strip()
+    if match not in MATCH_MODES:
+        raise JudgeError("卷面 match 取值不在闭集内：%r（闭集 %s）"
+                         % (match, MATCH_MODES))
     material = _question_material(question)
     test_patch = str(material.get("test_patch") or "")
     if not test_patch.strip():
@@ -2541,7 +2720,7 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                 cmd_out = _judge_docker_by_official_cmd(
                     container, official_cmd, nodes, p2p_nodes,
                     timeout=int(max(1, left)), prelude=prelude, conda=conda,
-                    patch_attrib=attrib)
+                    patch_attrib=attrib, match=match)
                 out.update({k: v for k, v in cmd_out.items()
                             if k not in ("form", "container")})
                 if bool(cmd_out.get("command_timed_out")):
