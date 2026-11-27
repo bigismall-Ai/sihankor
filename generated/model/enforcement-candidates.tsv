@@ -50,6 +50,7 @@ AUD-06	tide-transaction.toml	13	0	py/signoff.py:2725
 AUD-07	tide-transaction.toml	1	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	1	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	2	0	py/witness/comp.toml:643
+AUD-11	tide-transaction.toml	3	0	py/witness/AUD-11.toml:5
 BLOB-01	blobstore.toml	8	0	py/witness/BLOB-01.toml:1
 BLOB-02	blobstore.toml	5	0	py/witness/BLOB-02.toml:1
 BLOB-03	blobstore.toml	7	0	py/witness/BLOB-03.toml:1
@@ -96,6 +97,7 @@ EVI-01	evidence.toml	17	3	py/ironbird/devices.py:15
 EVI-02	evidence.toml	15	2	py/ironbird/evidence.py:5
 EVI-03	evidence.toml	34	0	py/probe.py:544
 EVI-04	evidence.toml	9	0	py/ironbird/gateway.py:14
+EVI-05	evidence.toml	6	0	py/witness/EVI-05.toml:5
 GRA-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:834
 GRA-02	tide-transaction.toml	36	0	py/probe.py:576
 GRA-03	tide-transaction.toml	6	0	py/ironbird/gateway.py:18
@@ -171,6 +173,10 @@ NPL-11	nameplate-registry.toml	1	0	py/witness/comp.toml:1031
 NPL-12	nameplate-registry.toml	1	0	py/witness/comp.toml:1048
 NPL-13	nameplate-registry.toml	1	0	py/witness/comp.toml:1069
 NPL-14	nameplate-registry.toml	2	0	py/witness/comp.toml:643
+NPL-15	nameplate-registry.toml	3	0	py/witness/NPL-15.toml:5
+NPL-16	nameplate-registry.toml	4	0	py/witness/NPL-16.toml:5
+NPL-17	nameplate-registry.toml	4	0	py/witness/NPL-17.toml:5
+NPL-18	nameplate-registry.toml	4	0	py/witness/NPL-18.toml:5
 ONT-01	layer-boundary.toml	13	3	py/lean_sketch.py:16
 ONT-02	layer-boundary.toml	5	0	py/ironbird/devices.py:5
 ONT-03	layer-boundary.toml	9	0	py/layer_loading.py:2

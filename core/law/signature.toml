@@ -5323,3 +5323,167 @@ role = "primitive"
 type = ""
 term = ""
 note = "检查 c 的判卷者是 LLM（我方判卷零 LLM 红线的反面形态）；批54 AGT-34。"
+
+# —— 批 56：散册批 II（NPL 扩条·②provider 目录校验／D-12 权限判定序／
+#   D-11 凭据非伪证／AUD 窄面·检查目录闭集）——行由 py/symbols.py --draft 机器起草面原样追加，
+#   role 按「有左侧出现位＝defined／无＝primitive」机械补（机器起草面不带 role 字段）。——
+[[symbol]]
+name = "in_catalog"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "catalog_read"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "catalog_immutable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "catalog_versioned"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "perm_verdict"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "perm_conflict"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "decided_by"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "stricter_of"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "path_blocked"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "path_stopped"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "path_switched"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "cited_pass"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "exec_form"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "output_match"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "ran_checks"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+[[symbol]]
+name = "catalog"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"

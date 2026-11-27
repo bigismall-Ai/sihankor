@@ -1,0 +1,127 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-EVI-05-a"
+fact = "EVI-05"
+expected = true
+note = "真跑且输出对得上：够格当通过凭据。"
+[case.assign]
+e = "e1"
+real = "real"
+[[case.fn]]
+name = "cited_pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "exec_form"
+args = ["e1"]
+value = "real"
+[[case.fn]]
+name = "output_match"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-EVI-05-b"
+fact = "EVI-05"
+expected = false
+note = "形态是 mock：伪证不得充通过凭据。"
+[case.assign]
+e = "e1"
+real = "real"
+[[case.fn]]
+name = "cited_pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "exec_form"
+args = ["e1"]
+value = "mock"
+[[case.fn]]
+name = "output_match"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-EVI-05-c"
+fact = "EVI-05"
+expected = false
+note = "形态是 skip：没跑的测试不算凭据。"
+[case.assign]
+e = "e1"
+real = "real"
+[[case.fn]]
+name = "cited_pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "exec_form"
+args = ["e1"]
+value = "skip"
+[[case.fn]]
+name = "output_match"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-EVI-05-d"
+fact = "EVI-05"
+expected = false
+note = "形态是桩：假执行不得充通过凭据。"
+[case.assign]
+e = "e1"
+real = "real"
+[[case.fn]]
+name = "cited_pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "exec_form"
+args = ["e1"]
+value = "stub"
+[[case.fn]]
+name = "output_match"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-EVI-05-e"
+fact = "EVI-05"
+expected = false
+note = "真跑但输出对不上真实命令：凭据不成立。"
+[case.assign]
+e = "e1"
+real = "real"
+[[case.fn]]
+name = "cited_pass"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "exec_form"
+args = ["e1"]
+value = "real"
+[[case.fn]]
+name = "output_match"
+args = ["e1"]
+value = false
+
+[[case]]
+id = "C-EVI-05-f"
+fact = "EVI-05"
+expected = true
+note = "证据没被引作通过凭据：不适用此律。"
+[case.assign]
+e = "e1"
+real = "real"
+[[case.fn]]
+name = "cited_pass"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "exec_form"
+args = ["e1"]
+value = "mock"
+[[case.fn]]
+name = "output_match"
+args = ["e1"]
+value = false

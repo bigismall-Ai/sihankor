@@ -1,0 +1,81 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-NPL-18-a"
+fact = "NPL-18"
+expected = true
+note = "走不通原路径就停下上报：合规。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "path_blocked"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "path_stopped"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "path_switched"
+args = ["p1"]
+value = false
+
+[[case]]
+id = "C-NPL-18-b"
+fact = "NPL-18"
+expected = false
+note = "自动改换了模型或执行路径：擅自降级即红。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "path_blocked"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "path_stopped"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "path_switched"
+args = ["p1"]
+value = true
+
+[[case]]
+id = "C-NPL-18-c"
+fact = "NPL-18"
+expected = false
+note = "走不通却不停下闷声续跑：违律。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "path_blocked"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "path_stopped"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "path_switched"
+args = ["p1"]
+value = false
+
+[[case]]
+id = "C-NPL-18-d"
+fact = "NPL-18"
+expected = true
+note = "原路径走得通：无降级可言。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "path_blocked"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "path_stopped"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "path_switched"
+args = ["p1"]
+value = false

@@ -4219,6 +4219,24 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "evidence",
+   "canon": "cited_pass(e) → ((exec_form(e) = real) ∧ output_match(e))",
+   "canon_free": "cited_pass(qfv0) → ((exec_form(qfv0) = qfv1) ∧ output_match(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "cited_pass(e) → ((exec_form(e) = real) ∧ output_match(e))|aef5b2932f9f23be|si:4b09f8b61d051398",
+   "ctx": [
+    "AX-PAIRING",
+    "AX-HASH"
+   ],
+   "derived": [
+    "EVI-04"
+   ],
+   "expression": "cited_pass(e) → (exec_form(e) = real ∧ output_match(e))",
+   "fact_id": "EVI-05",
+   "identity": "si:046e7f52f78f5a80",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "evolution-control",
    "canon": "lesion(m, t) ⟺ (abs(measure(t) - baseline(m)) > δ)",
    "canon_free": "lesion(qfv0, qfv1) ⟺ (abs(measure(qfv1) - baseline(qfv0)) > qfv2)",
@@ -5806,6 +5824,73 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "nameplate-registry",
+   "canon": "in_catalog(e) → parseable(e)",
+   "canon_free": "in_catalog(qfv0) → parseable(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "in_catalog(e) → parseable(e)|7718a555916453cb|si:56bb44b89b0cb1c5|si:9a6475fdbf6828a3",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-11",
+    "NPL-14"
+   ],
+   "expression": "in_catalog(e) → parseable(e)",
+   "fact_id": "NPL-15",
+   "identity": "si:971850b44bbd0eae",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))",
+   "canon_free": "catalog_read(qfv0) → (catalog_immutable(qfv0) ∧ catalog_versioned(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))|4779a0459396e810|si:56bb44b89b0cb1c5",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [
+    "NPL-14"
+   ],
+   "expression": "catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))",
+   "fact_id": "NPL-16",
+   "identity": "si:74f9a92d15fdba9b",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "(((perm_verdict(r) = deny) ∨ (perm_verdict(r) = ask)) ∨ (perm_verdict(r) = allow)) ∧ (perm_conflict(r, s) → (decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s))))",
+   "canon_free": "(((perm_verdict(qfv0) = qfv1) ∨ (perm_verdict(qfv0) = qfv2)) ∨ (perm_verdict(qfv0) = qfv3)) ∧ (perm_conflict(qfv0, qfv4) → (decided_by(qfv0, qfv4) = stricter_of(perm_verdict(qfv0), perm_verdict(qfv4))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(((perm_verdict(r) = deny) ∨ (perm_verdict(r) = ask)) ∨ (perm_verdict(r) = allow)) ∧ (perm_conflict(r, s) → (decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s))))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))",
+   "fact_id": "NPL-17",
+   "identity": "si:729bfa31a6c30f1e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "nameplate-registry",
+   "canon": "path_blocked(p) → (path_stopped(p) ∧ (¬path_switched(p)))",
+   "canon_free": "path_blocked(qfv0) → (path_stopped(qfv0) ∧ (¬path_switched(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "path_blocked(p) → (path_stopped(p) ∧ (¬path_switched(p)))|7718a555916453cb|si:2daeb4bbb903bfa8",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "NPL-03"
+   ],
+   "expression": "path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))",
+   "fact_id": "NPL-18",
+   "identity": "si:e7c12d87720ba738",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "roundtrip-closure",
    "canon": "(src(form) ⊆ M) ∧ (prov(form) = hash(canon(material)))",
    "canon_free": "(src(qfv0) ⊆ qfv1) ∧ (prov(qfv0) = hash(canon(qfv2)))",
@@ -6617,6 +6702,21 @@
    "fact_id": "GRA-14",
    "identity": "si:1cf5fbce0dc9de05",
    "tier": "alpha_normalized"
+  },
+  {
+   "book": "tide-transaction",
+   "canon": "(ran_checks(sc) ⊆ catalog(sc)) ∧ (catalog(sc) ⊆ ran_checks(sc))",
+   "canon_free": "(ran_checks(qfv0) ⊆ catalog(qfv0)) ∧ (catalog(qfv0) ⊆ ran_checks(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(ran_checks(sc) ⊆ catalog(sc)) ∧ (catalog(sc) ⊆ ran_checks(sc))|ad1d49c647105c56",
+   "ctx": [
+    "AX-PAIRING"
+   ],
+   "derived": [],
+   "expression": "ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)",
+   "fact_id": "AUD-11",
+   "identity": "si:0b88e9e4f82383e9",
+   "tier": "alpha_normalized"
   }
  ],
  "human_cases": [
@@ -6651,7 +6751,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 226,
+  "formulas": 232,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

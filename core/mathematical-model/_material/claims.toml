@@ -1686,3 +1686,45 @@ text = "绑定到要求的检查必是零 LLM 的可执行判据（跑得起来�
 terms = []
 disposition = "derived"
 derived_to = ["AGT-34"]
+
+[[claim]]
+id = "M-236"
+text = "凡入目录的条目，必经 schema 解析非空才可入；越闭集即拒。"
+terms = ["守卫", "组件"]
+disposition = "derived"
+derived_to = ["NPL-15"]
+
+[[claim]]
+id = "M-237"
+text = "凡读目录的，必读到只读且带版本的目录；读完目录不变。"
+terms = ["版本", "指纹"]
+disposition = "derived"
+derived_to = ["NPL-16"]
+
+[[claim]]
+id = "M-238"
+text = "权限判值必取自禁止、询问、允许三档；同一对象的冲突规则按禁止＞询问＞允许的序判定，序由册写死，条目不得自带序。"
+terms = ["处置", "审计"]
+disposition = "derived"
+derived_to = ["NPL-17"]
+
+[[claim]]
+id = "M-239"
+text = "因配额或可用性走不通原路径时，必停下并上报，不许自动改换模型或执行路径。"
+terms = ["回退", "处置"]
+disposition = "derived"
+derived_to = ["NPL-18"]
+
+[[claim]]
+id = "M-240"
+text = "凡被引作通过凭据的测试证据，执行形态必为真实执行（非 mock、非 skip、非桩），且与真实命令输出对得上。"
+terms = ["证据", "验收"]
+disposition = "derived"
+derived_to = ["EVI-05"]
+
+[[claim]]
+id = "M-241"
+text = "凡跑体检，跑过的检查必恰等于声明的目录：漏一项即红，册外裸检查亦红。"
+terms = ["审计", "验收"]
+disposition = "derived"
+derived_to = ["AUD-11"]

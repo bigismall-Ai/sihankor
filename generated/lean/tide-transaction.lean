@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：tide-transaction｜公式 37 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：tide-transaction｜公式 38 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -58,6 +58,7 @@ axiom after : U → U → U
 axiom audit.process : U
 axiom audit.run : U → Prop
 axiom audit_ok : Prop
+axiom catalog : U → U
 axiom closed.test : U → Prop
 axiom closed.value : U
 axiom closure : U → U → U
@@ -89,6 +90,7 @@ axiom out : U → U
 axiom paired : U → Prop
 axiom pass_all : U → Prop
 axiom pure : U → Prop
+axiom ran_checks : U → U
 axiom readonly : U → Prop
 axiom recompute : U → U
 axiom reject : U → Prop
@@ -275,3 +277,7 @@ axiom F_GRA_13 (g v : U) : (Iff (uBool (derived g v)) (Ne g v))
 --   原文：∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_GRA_14 : (∀ c : U, ((repo.commit c) → (signoff.signed (signoff.packet c))))
+
+-- [AUD-11] 检查目录闭集
+--   原文：ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)
+axiom F_AUD_11 (sc : U) : (And (Subset (ran_checks sc) (catalog sc)) (Subset (catalog sc) (ran_checks sc)))

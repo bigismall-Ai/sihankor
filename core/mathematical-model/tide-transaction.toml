@@ -289,3 +289,10 @@ semantic_label = "提交须带签核包"
 expression = "∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))"
 gloss = "进仓的提交必须带已签的签核包。"
 axiom_context = ["AX-PAIRING"]
+
+[[formula]]
+fact_id = "AUD-11"
+semantic_label = "检查目录闭集"
+expression = "ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)"
+gloss = "跑过的检查恰等于声明的目录，缺一即红。"
+axiom_context = ["AX-PAIRING"]

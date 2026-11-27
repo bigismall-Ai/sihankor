@@ -1,0 +1,129 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-NPL-17-a"
+fact = "NPL-17"
+expected = true
+note = "判值在闭集内，冲突时按序取严（禁止压过询问）：合规。"
+[case.assign]
+r = "rule1"
+s = "rule2"
+deny = "deny"
+ask = "ask"
+allow = "allow"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule1"]
+value = "deny"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule2"]
+value = "ask"
+[[case.fn]]
+name = "perm_conflict"
+args = ["rule1", "rule2"]
+value = true
+[[case.fn]]
+name = "decided_by"
+args = ["rule1", "rule2"]
+value = "deny"
+[[case.fn]]
+name = "stricter_of"
+args = ["deny", "ask"]
+value = "deny"
+
+[[case]]
+id = "C-NPL-17-b"
+fact = "NPL-17"
+expected = false
+note = "判值冒出第四档：闭集被破。"
+[case.assign]
+r = "rule1"
+s = "rule2"
+deny = "deny"
+ask = "ask"
+allow = "allow"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule1"]
+value = "maybe"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule2"]
+value = "ask"
+[[case.fn]]
+name = "perm_conflict"
+args = ["rule1", "rule2"]
+value = true
+[[case.fn]]
+name = "decided_by"
+args = ["rule1", "rule2"]
+value = "deny"
+[[case.fn]]
+name = "stricter_of"
+args = ["maybe", "ask"]
+value = "ask"
+
+[[case]]
+id = "C-NPL-17-c"
+fact = "NPL-17"
+expected = false
+note = "禁止在场却判成允许：判定序被破。"
+[case.assign]
+r = "rule1"
+s = "rule2"
+deny = "deny"
+ask = "ask"
+allow = "allow"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule1"]
+value = "deny"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule2"]
+value = "ask"
+[[case.fn]]
+name = "perm_conflict"
+args = ["rule1", "rule2"]
+value = true
+[[case.fn]]
+name = "decided_by"
+args = ["rule1", "rule2"]
+value = "allow"
+[[case.fn]]
+name = "stricter_of"
+args = ["deny", "ask"]
+value = "deny"
+
+[[case]]
+id = "C-NPL-17-d"
+fact = "NPL-17"
+expected = true
+note = "两规则不冲突：不触发判定序。"
+[case.assign]
+r = "rule1"
+s = "rule2"
+deny = "deny"
+ask = "ask"
+allow = "allow"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule1"]
+value = "allow"
+[[case.fn]]
+name = "perm_verdict"
+args = ["rule2"]
+value = "allow"
+[[case.fn]]
+name = "perm_conflict"
+args = ["rule1", "rule2"]
+value = false
+[[case.fn]]
+name = "decided_by"
+args = ["rule1", "rule2"]
+value = "allow"
+[[case.fn]]
+name = "stricter_of"
+args = ["allow", "allow"]
+value = "allow"

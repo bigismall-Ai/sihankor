@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：evidence｜公式 4 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：evidence｜公式 5 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -24,10 +24,13 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+axiom cited_pass : U → Prop
 axiom ev : U → U → U
 axiom evidence : U → U
+axiom exec_form : U → U
 axiom executor : U → U
 axiom gate : U → U
+axiom output_match : U → Prop
 axiom owner : U → U
 axiom passed : U → Prop
 axiom producer : U → U
@@ -52,3 +55,8 @@ axiom F_EVI_03 (x : U) : (Subset (evidence (state x)) (refs x))
 --   原文：passed(c) → ev(refs(gate(c)), gate(c)) = pass
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_EVI_04 (c pass : U) : ((passed c) → (Eq (ev (refs (gate c)) (gate c)) pass))
+
+-- [EVI-05] 凭据非伪证
+--   原文：cited_pass(e) → (exec_form(e) = real ∧ output_match(e))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_EVI_05 (e real : U) : ((cited_pass e) → (And (Eq (exec_form e) real) (output_match e)))

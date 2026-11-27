@@ -1,0 +1,49 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-NPL-15-a"
+fact = "NPL-15"
+expected = true
+note = "条目经 schema 解析非空：准其入目录。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "in_catalog"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "parseable"
+args = ["e1"]
+value = true
+
+[[case]]
+id = "C-NPL-15-b"
+fact = "NPL-15"
+expected = false
+note = "条目未过 schema 闸（kind 越闭集）：坏件不许进目录。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "in_catalog"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "parseable"
+args = ["e1"]
+value = false
+
+[[case]]
+id = "C-NPL-15-c"
+fact = "NPL-15"
+expected = true
+note = "坏件没进目录：未入册者不受此律约束。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "in_catalog"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "parseable"
+args = ["e1"]
+value = false

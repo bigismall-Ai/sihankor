@@ -1,4 +1,4 @@
-<!-- source: ledger@db63076702b7529d -->
+<!-- source: ledger@dd12eb1bc32535f0 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -52,6 +52,7 @@
 - AUD-07｜跑两遍一个样｜alpha_normalized｜`idempotent(x) ⟺ after(x, x) = x`｜人话：连跑两遍跟跑一遍一个样。｜公理：AX-CANON-SUBSET｜回指：←M-039
 - AUD-08｜审一次｜alpha_normalized｜`audit.run(x) ⟺ readonly(x) ∧ idempotent(x)`｜人话：审一次就是只看不改且再跑照旧。｜公理：AX-PAIRING｜回指：←M-040
 - AUD-10｜跑过｜alpha_normalized｜`witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L`｜人话：账本里有过它流出的那一步。｜公理：AX-PAIRING｜回指：←M-028
+- AUD-11｜检查目录闭集｜alpha_normalized｜`ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)`｜人话：跑过的检查恰等于声明的目录，缺一即红。｜公理：AX-PAIRING｜回指：←M-241
 - BLOB-01｜往返恒等｜alpha_normalized｜`∀ b . get(put(b)) = b`｜人话：存进去再取出来必须逐字节还是原来那份；压缩／字典都不许改一个字节。｜公理：AX-HASH｜回指：←M-170
 - BLOB-02｜内容寻址｜alpha_normalized｜`∀ b1 . ∀ b2 . (put(b1) = put(b2) ⟺ b1 = b2)`｜人话：同一内容只有一个地址，不同内容不会共用一个地址（碰撞按密码学假设）。｜公理：AX-HASH｜回指：←M-171
 - BLOB-03｜不可变（重复写幂等，异内容拒）｜alpha_normalized｜`∀ i . ∀ b . ∀ c . (blob_stored(i, b) ∧ c = b → unchanged(write_at(i, c))) ∧ (blob_stored(i, b) ∧ c ≠ b → reject(write_at(i, c)))`｜人话：已存地址的内容不可改：同内容重复写＝空操作，不同内容写同一地址＝拒绝。｜公理：AX-HASH、AX-APPEND｜回指：←M-172
@@ -98,6 +99,7 @@
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
 - EVI-04｜验收吃证据｜alpha_normalized｜`passed(c) → ev(refs(gate(c)), gate(c)) = pass`｜人话：组件要过，门引用的证据必须判过；没有证据同样不得过。｜公理：AX-PAIRING、AX-HASH｜回指：←M-101
+- EVI-05｜凭据非伪证｜alpha_normalized｜`cited_pass(e) → (exec_form(e) = real ∧ output_match(e))`｜人话：被引作通过凭据的证据必真跑真对上。｜公理：AX-PAIRING、AX-HASH｜回指：←M-240
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET｜回指：←M-057
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH｜回指：←M-058
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH｜回指：←M-059
@@ -173,6 +175,10 @@
 - NPL-12｜可自动｜alpha_normalized｜`auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil`｜人话：读得懂、挂了门，才敢自动判。｜公理：AX-CANON-SUBSET｜回指：←M-034
 - NPL-13｜退人｜alpha_normalized｜`needs_human(i) ⟺ ¬auto(spec(i))`｜人话：自动判不了的，交人。｜公理：AX-CANON-SUBSET｜回指：←M-035
 - NPL-14｜存下来的｜alpha_normalized｜`stored(r) ⟺ r ∈ Registry`｜人话：在册落定的东西才算存下来。｜公理：AX-APPEND｜回指：←M-023
+- NPL-15｜未受信必过闸｜alpha_normalized｜`in_catalog(e) → parseable(e)`｜人话：入目录的条目必过解析闸。｜公理：AX-CANON-SUBSET｜回指：←M-236
+- NPL-16｜目录不可变｜alpha_normalized｜`catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))`｜人话：目录只读且带版本，读了不改。｜公理：AX-HASH｜回指：←M-237
+- NPL-17｜权限判定序闭集｜alpha_normalized｜`(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))`｜人话：判值只有三档，冲突按禁止＞询问＞允许取严。｜公理：AX-CANON-SUBSET｜回指：←M-238
+- NPL-18｜不擅自降级｜alpha_normalized｜`path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))`｜人话：走不通就停下上报，不许自动改换路径。｜公理：AX-CANON-SUBSET｜回指：←M-239
 - ONT-01｜基础件带口｜alpha_normalized｜`(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET｜回指：←M-048
 - ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ edge(D, D) = 0`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET｜回指：←M-049
 - ONT-03｜总台独拼｜alpha_normalized｜`compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D`｜人话：拼装只许总台动手。｜公理：AX-CANON-SUBSET｜回指：←M-050

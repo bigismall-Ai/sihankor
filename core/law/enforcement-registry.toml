@@ -2075,3 +2075,51 @@ status = "pure_law"
 note = "检查必为机械判据（判卷零 LLM 红线公式化；LLM 当判卷即红）：公式级见证两臂在位（py/witness/AGT-34.toml：C-AGT-34-a 正例机械判据／C-AGT-34-b 负例以 LLM 判卷／C-AGT-34-c 正例非要求不误伤）；本条是我方红线入册非外部做法照抄；无独立行为执法点——批54 纯册不改运行时，故登记 pure_law。"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "NPL-15"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "未受信必过闸（凡入目录的条目必经 schema 解析非空才可入）——正文住 nameplate-registry.toml NPL-15（intake 通道写入），见证夹具住 py/witness/NPL-15.toml（正例一臂＋负例一臂＋空真一臂）；闭集拒载口径比照 py/model_assets.py:148 越闭集即拒；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "NPL-16"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "目录不可变且带版本（凡读目录的必读到只读且带版本的目录）——正文住 nameplate-registry.toml NPL-16（intake 通道写入），见证夹具住 py/witness/NPL-16.toml（正例一臂＋负例二臂＋空真一臂）；上游只读与版本字段实践见 b44 采证 out-b44.md:354-355；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "NPL-17"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "权限判定序闭集（判值取自禁止／询问／允许三档，冲突按禁止＞询问＞允许取严，序由册写死）——正文住 nameplate-registry.toml NPL-17（intake 通道写入），见证夹具住 py/witness/NPL-17.toml（正例二臂＋负例二臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "NPL-18"
+book = "nameplate-registry.toml"
+status = "pure_law"
+note = "不擅自降级（走不通原路径必停下并上报，不许自动改换模型或执行路径）——正文住 nameplate-registry.toml NPL-18（intake 通道写入），见证夹具住 py/witness/NPL-18.toml（正例二臂＋负例二臂）；现状查证：runtime/sihruntime/providers.py:1647 未知模型端口即拒、runtime/sihruntime/gateway.py:232 守卫装载失败即拒（均装载即验，非本条执法点）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "EVI-05"
+book = "evidence.toml"
+status = "pure_law"
+note = "通过凭据不得为伪证（非 mock／非 skip／非桩，且与真实命令输出对得上）——正文住 evidence.toml EVI-05（intake 通道写入），见证夹具住 py/witness/EVI-05.toml（正例二臂＋负例四臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AUD-11"
+book = "tide-transaction.toml"
+status = "pure_law"
+note = "检查目录闭集律（跑过的检查恰等于声明的目录，缺一即红、册外裸检查亦红）——正文住 tide-transaction.toml AUD-11（intake 通道写入），见证夹具住 py/witness/AUD-11.toml（正例一臂＋负例二臂）；全壳（先决分层／超时／取消级联／泳道）属乙项巡检册候立项（out-distill-plan.md:89、:237），本批不立；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

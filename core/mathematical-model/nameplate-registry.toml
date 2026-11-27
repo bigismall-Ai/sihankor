@@ -110,3 +110,34 @@ semantic_label = "存下来的"
 expression = "stored(r) ⟺ r ∈ Registry"
 gloss = "在册落定的东西才算存下来。"
 axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "NPL-15"
+semantic_label = "未受信必过闸"
+expression = "in_catalog(e) → parseable(e)"
+gloss = "入目录的条目必过解析闸。"
+derived_from = ["NPL-11", "NPL-14"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-16"
+semantic_label = "目录不可变"
+expression = "catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))"
+gloss = "目录只读且带版本，读了不改。"
+derived_from = ["NPL-14"]
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "NPL-17"
+semantic_label = "权限判定序闭集"
+expression = "(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))"
+gloss = "判值只有三档，冲突按禁止＞询问＞允许取严。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "NPL-18"
+semantic_label = "不擅自降级"
+expression = "path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))"
+gloss = "走不通就停下上报，不许自动改换路径。"
+derived_from = ["NPL-03"]
+axiom_context = ["AX-CANON-SUBSET"]

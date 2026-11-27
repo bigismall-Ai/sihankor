@@ -1,0 +1,49 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AUD-11-a"
+fact = "AUD-11"
+expected = true
+note = "跑集恰等于目录集：闭集成立。"
+[case.assign]
+sc = "s1"
+[[case.fn]]
+name = "ran_checks"
+args = ["s1"]
+value = ["c1", "c2"]
+[[case.fn]]
+name = "catalog"
+args = ["s1"]
+value = ["c1", "c2"]
+
+[[case]]
+id = "C-AUD-11-b"
+fact = "AUD-11"
+expected = false
+note = "漏跑一项：跑集少于目录集，缺一即红。"
+[case.assign]
+sc = "s1"
+[[case.fn]]
+name = "ran_checks"
+args = ["s1"]
+value = ["c1"]
+[[case.fn]]
+name = "catalog"
+args = ["s1"]
+value = ["c1", "c2"]
+
+[[case]]
+id = "C-AUD-11-c"
+fact = "AUD-11"
+expected = false
+note = "册外裸检查：跑集多于目录集，闭集被破。"
+[case.assign]
+sc = "s1"
+[[case.fn]]
+name = "ran_checks"
+args = ["s1"]
+value = ["c1", "c2", "c9"]
+[[case.fn]]
+name = "catalog"
+args = ["s1"]
+value = ["c1", "c2"]

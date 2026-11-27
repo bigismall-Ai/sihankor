@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 14 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 18 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -32,19 +32,30 @@ axiom Registry : U
 axiom audit.run : U → Prop
 axiom auto : U → Prop
 axiom canon : U → U
+axiom catalog_immutable : U → Prop
+axiom catalog_read : U → Prop
+axiom catalog_versioned : U → Prop
 axiom coexist : U → U → Prop
+axiom decided_by : U → U → U
 axiom dup : U → U → Prop
 axiom gate : U → U
 axiom human : U → U → Prop
+axiom in_catalog : U → Prop
 axiom merge : U → U → Prop
 axiom needs_human : U → Prop
 axiom nil : U
 axiom parseable : U → Prop
+axiom path_blocked : U → Prop
+axiom path_stopped : U → Prop
+axiom path_switched : U → Prop
+axiom perm_conflict : U → U → Prop
+axiom perm_verdict : U → U
 axiom plate : U → U
 axiom prov : U → U
 axiom sig : U → U
 axiom spec : U → U
 axiom stored : U → Prop
+axiom stricter_of : U → U → U
 axiom suspect : U → U → Prop
 axiom tide.process : U
 
@@ -109,3 +120,23 @@ axiom F_NPL_13 (i : U) : (Iff (needs_human i) (Not (auto (spec i))))
 -- [NPL-14] 存下来的
 --   原文：stored(r) ⟺ r ∈ Registry
 axiom F_NPL_14 (r : U) : (Iff (stored r) (Mem r Registry))
+
+-- [NPL-15] 未受信必过闸
+--   原文：in_catalog(e) → parseable(e)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_NPL_15 (e : U) : ((in_catalog e) → (parseable e))
+
+-- [NPL-16] 目录不可变
+--   原文：catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_NPL_16 (c : U) : ((catalog_read c) → (And (catalog_immutable c) (catalog_versioned c)))
+
+-- [NPL-17] 权限判定序闭集
+--   原文：(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_NPL_17 (r deny ask allow s : U) : (And (Or (Or (Eq (perm_verdict r) deny) (Eq (perm_verdict r) ask)) (Eq (perm_verdict r) allow)) ((perm_conflict r s) → (Eq (decided_by r s) (stricter_of (perm_verdict r) (perm_verdict s)))))
+
+-- [NPL-18] 不擅自降级
+--   原文：path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_NPL_18 (p : U) : ((path_blocked p) → (And (path_stopped p) (Not (path_switched p))))

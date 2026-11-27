@@ -1,0 +1,81 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-NPL-16-a"
+fact = "NPL-16"
+expected = true
+note = "读到的是只读且带版本的目录：合规。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "catalog_read"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "catalog_immutable"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "catalog_versioned"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "C-NPL-16-b"
+fact = "NPL-16"
+expected = false
+note = "目录可改：无不可变律即红。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "catalog_read"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "catalog_immutable"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "catalog_versioned"
+args = ["c1"]
+value = true
+
+[[case]]
+id = "C-NPL-16-c"
+fact = "NPL-16"
+expected = false
+note = "目录没版本号：读数不可复现。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "catalog_read"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "catalog_immutable"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "catalog_versioned"
+args = ["c1"]
+value = false
+
+[[case]]
+id = "C-NPL-16-d"
+fact = "NPL-16"
+expected = true
+note = "没读目录：不受此律约束。"
+[case.assign]
+c = "c1"
+[[case.fn]]
+name = "catalog_read"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "catalog_immutable"
+args = ["c1"]
+value = false
+[[case.fn]]
+name = "catalog_versioned"
+args = ["c1"]
+value = false

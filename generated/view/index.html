@@ -1,4 +1,4 @@
-<!-- source: identities@624db85641aac351 template@vt:38adb09820f40e06 -->
+<!-- source: identities@3efb782c7e577c0f template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@624db85641aac351 template@vt:38adb09820f40e06 · 公式 226 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@3efb782c7e577c0f template@vt:38adb09820f40e06 · 公式 232 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>226</div><div class=k>公式</div></div>
+<div class=card><div class='n '>232</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>226</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>232</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -80,6 +80,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AUD-07'><td><code>AUD-07</code></td><td>跑两遍一个样</td><td><code>idempotent(x) ⟺ after(x, x) = x</code><details><summary>人话</summary>连跑两遍跟跑一遍一个样。</details></td><td><code>si:b60ed0e7a</code></td><td>✓ M-039</td><td>✓ B4-11</td><td>←<a class=backref href="#m-M-039">M-039</a></td></tr>
 <tr id='f-AUD-08'><td><code>AUD-08</code></td><td>审一次</td><td><code>audit.run(x) ⟺ readonly(x) ∧ idempotent(x)</code><details><summary>人话</summary>审一次就是只看不改且再跑照旧。</details></td><td><code>si:8400dace3</code></td><td>✓ M-040</td><td>✓ B4-12</td><td>←<a class=backref href="#m-M-040">M-040</a></td></tr>
 <tr id='f-AUD-10'><td><code>AUD-10</code></td><td>跑过</td><td><code>witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L</code><details><summary>人话</summary>账本里有过它流出的那一步。</details></td><td><code>si:a4c543787</code></td><td>✓ M-028</td><td>✓ B3-12</td><td>←<a class=backref href="#m-M-028">M-028</a></td></tr>
+<tr id='f-AUD-11'><td><code>AUD-11</code></td><td>检查目录闭集</td><td><code>ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)</code><details><summary>人话</summary>跑过的检查恰等于声明的目录，缺一即红。</details></td><td><code>si:0b88e9e4f</code></td><td>✓ M-241</td><td>✓ C-AUD-11-a、C-AUD-11-b、C-AUD-11-c</td><td>←<a class=backref href="#m-M-241">M-241</a></td></tr>
 <tr id='f-GRA-01'><td><code>GRA-01</code></td><td>三族一张图</td><td><code>G = G_imp ∪ G_orch ∪ G_prov</code><details><summary>人话</summary>三条链合成一张依赖图。</details></td><td><code>si:afa6e8f70</code></td><td>✓ M-057</td><td>✓ TT-39、TT-40</td><td>←<a class=backref href="#m-M-057">M-057</a></td></tr>
 <tr id='f-GRA-02'><td><code>GRA-02</code></td><td>血缘出自账本</td><td><code>G_prov = fold(L, invocation)</code><details><summary>人话</summary>谁产出过什么，账本说了算。</details></td><td><code>si:18e16e0e0</code></td><td>✓ M-058</td><td>✓ TT-01、TT-02</td><td>←<a class=backref href="#m-M-058">M-058</a></td></tr>
 <tr id='f-GRA-03'><td><code>GRA-03</code></td><td>不存倒表</td><td><code>¬∃ r . stored(r) ∧ reverse(r, G)</code><details><summary>人话</summary>反查现算，不存倒着的表。</details></td><td><code>si:c9a40ab05</code></td><td>✓ M-059</td><td>✓ TT-03、TT-04</td><td>←<a class=backref href="#m-M-059">M-059</a></td></tr>
@@ -125,6 +126,10 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-NPL-12'><td><code>NPL-12</code></td><td>可自动</td><td><code>auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil</code><details><summary>人话</summary>读得懂、挂了门，才敢自动判。</details></td><td><code>si:b4ad9246c</code></td><td>✓ M-034</td><td>✓ B4-06</td><td>←<a class=backref href="#m-M-034">M-034</a></td></tr>
 <tr id='f-NPL-13'><td><code>NPL-13</code></td><td>退人</td><td><code>needs_human(i) ⟺ ¬auto(spec(i))</code><details><summary>人话</summary>自动判不了的，交人。</details></td><td><code>si:2c32a6942</code></td><td>✓ M-035</td><td>✓ B4-07</td><td>←<a class=backref href="#m-M-035">M-035</a></td></tr>
 <tr id='f-NPL-14'><td><code>NPL-14</code></td><td>存下来的</td><td><code>stored(r) ⟺ r ∈ Registry</code><details><summary>人话</summary>在册落定的东西才算存下来。</details></td><td><code>si:56bb44b89</code></td><td>✓ M-023</td><td>✓ B3-06</td><td>←<a class=backref href="#m-M-023">M-023</a></td></tr>
+<tr id='f-NPL-15'><td><code>NPL-15</code></td><td>未受信必过闸</td><td><code>in_catalog(e) → parseable(e)</code><details><summary>人话</summary>入目录的条目必过解析闸。</details></td><td><code>si:971850b44</code></td><td>✓ M-236</td><td>✓ C-NPL-15-a、C-NPL-15-b、C-NPL-15-c</td><td>←<a class=backref href="#m-M-236">M-236</a></td></tr>
+<tr id='f-NPL-16'><td><code>NPL-16</code></td><td>目录不可变</td><td><code>catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))</code><details><summary>人话</summary>目录只读且带版本，读了不改。</details></td><td><code>si:74f9a92d1</code></td><td>✓ M-237</td><td>✓ C-NPL-16-a、C-NPL-16-b、C-NPL-16-c、C-NPL-16-d</td><td>←<a class=backref href="#m-M-237">M-237</a></td></tr>
+<tr id='f-NPL-17'><td><code>NPL-17</code></td><td>权限判定序闭集</td><td><code>(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))</code><details><summary>人话</summary>判值只有三档，冲突按禁止＞询问＞允许取严。</details></td><td><code>si:729bfa31a</code></td><td>✓ M-238</td><td>✓ C-NPL-17-a、C-NPL-17-b、C-NPL-17-c、C-NPL-17-d</td><td>←<a class=backref href="#m-M-238">M-238</a></td></tr>
+<tr id='f-NPL-18'><td><code>NPL-18</code></td><td>不擅自降级</td><td><code>path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))</code><details><summary>人话</summary>走不通就停下上报，不许自动改换路径。</details></td><td><code>si:e7c12d877</code></td><td>✓ M-239</td><td>✓ C-NPL-18-a、C-NPL-18-b、C-NPL-18-c、C-NPL-18-d</td><td>←<a class=backref href="#m-M-239">M-239</a></td></tr>
 </table>
 <h2>回溯闭合（材料、公式、人话对账）　<code>roundtrip-closure</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -176,6 +181,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-EVI-02'><td><code>EVI-02</code></td><td>生产者不得自证</td><td><code>producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)</code><details><summary>人话</summary>出证据的不能是担断言的，也不能是跑执行的。</details></td><td><code>si:f038d87ed</code></td><td>✓ M-096</td><td>✓ EVI02-01、EVI02-02、EVI02-03</td><td>←<a class=backref href="#m-M-096">M-096</a></td></tr>
 <tr id='f-EVI-03'><td><code>EVI-03</code></td><td>状态只存引用</td><td><code>evidence(state(x)) ⊆ refs(x)</code><details><summary>人话</summary>状态里的证据只存引用，不存正文。</details></td><td><code>si:aa06907d6</code></td><td>✓ M-097</td><td>✓ EVI03-01、EVI03-02</td><td>←<a class=backref href="#m-M-097">M-097</a></td></tr>
 <tr id='f-EVI-04'><td><code>EVI-04</code></td><td>验收吃证据</td><td><code>passed(c) → ev(refs(gate(c)), gate(c)) = pass</code><details><summary>人话</summary>组件要过，门引用的证据必须判过；没有证据同样不得过。</details></td><td><code>si:4b09f8b61</code></td><td>✓ M-101</td><td>✓ EVI04-01、EVI04-02、EVI04-03</td><td>←<a class=backref href="#m-M-101">M-101</a></td></tr>
+<tr id='f-EVI-05'><td><code>EVI-05</code></td><td>凭据非伪证</td><td><code>cited_pass(e) → (exec_form(e) = real ∧ output_match(e))</code><details><summary>人话</summary>被引作通过凭据的证据必真跑真对上。</details></td><td><code>si:046e7f52f</code></td><td>✓ M-240</td><td>✓ C-EVI-05-a、C-EVI-05-b、C-EVI-05-c、C-EVI-05-d、C-EVI-05-e、C-EVI-05-f</td><td>←<a class=backref href="#m-M-240">M-240</a></td></tr>
 </table>
 <h2>上下文管理（装配、预算、交接、摘要）　<code>context</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -491,6 +497,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-233'><td><code>M-233</code></td><td>会话人签策略的取值必落在声明的取值闭集内（闭集住 core/law/orchestration-policy.toml，册内零数值）；越集即拒载（fail-closed，不静默降级）。闭集不设「总放行」档（与我方提交须人签相抵）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-32"><code>AGT-32</code></a></td><td class=muted></td></tr>
 <tr id='m-M-234'><td><code>M-234</code></td><td>凡声明的要求必绑定一个可判检查；检查缺失（无绑定）或不可判（无判据）该要求即不成立（绑定缺一即红）。复用批52 谓词层的 check（声明机械生成的那一件检查面）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-33"><code>AGT-33</code></a></td><td class=muted></td></tr>
 <tr id='m-M-235'><td><code>M-235</code></td><td>绑定到要求的检查必是零 LLM 的可执行判据（跑得起来、判得出 pass/fail）；以 LLM 判定充当检查者不成立。本条是我方「判卷路径零 LLM」红线的公式化（AGENTS.md 实验判读纪律），非外部做法照抄——Antigravity 枚举的第三个选项（independent agent judging against an explicit rubric）正是本条要判红的形态。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-34"><code>AGT-34</code></a></td><td class=muted></td></tr>
+<tr id='m-M-236'><td><code>M-236</code></td><td>凡入目录的条目，必经 schema 解析非空才可入；越闭集即拒。</td><td>守卫、组件</td><td class=ok>derived</td><td><a href="#f-NPL-15"><code>NPL-15</code></a></td><td class=muted></td></tr>
+<tr id='m-M-237'><td><code>M-237</code></td><td>凡读目录的，必读到只读且带版本的目录；读完目录不变。</td><td>版本、指纹</td><td class=ok>derived</td><td><a href="#f-NPL-16"><code>NPL-16</code></a></td><td class=muted></td></tr>
+<tr id='m-M-238'><td><code>M-238</code></td><td>权限判值必取自禁止、询问、允许三档；同一对象的冲突规则按禁止＞询问＞允许的序判定，序由册写死，条目不得自带序。</td><td>处置、审计</td><td class=ok>derived</td><td><a href="#f-NPL-17"><code>NPL-17</code></a></td><td class=muted></td></tr>
+<tr id='m-M-239'><td><code>M-239</code></td><td>因配额或可用性走不通原路径时，必停下并上报，不许自动改换模型或执行路径。</td><td>回退、处置</td><td class=ok>derived</td><td><a href="#f-NPL-18"><code>NPL-18</code></a></td><td class=muted></td></tr>
+<tr id='m-M-240'><td><code>M-240</code></td><td>凡被引作通过凭据的测试证据，执行形态必为真实执行（非 mock、非 skip、非桩），且与真实命令输出对得上。</td><td>证据、验收</td><td class=ok>derived</td><td><a href="#f-EVI-05"><code>EVI-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-241'><td><code>M-241</code></td><td>凡跑体检，跑过的检查必恰等于声明的目录：漏一项即红，册外裸检查亦红。</td><td>审计、验收</td><td class=ok>derived</td><td><a href="#f-AUD-11"><code>AUD-11</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
