@@ -1,0 +1,1365 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:c2b6e40baa4f8cd3",
+    "facts": 230,
+    "identities_digest": "idx:cc2c8a1492e2fb39",
+    "identities_stable": 229,
+    "lint_digest": "gl:b0afe75b97489c0d",
+    "neighbors_digest": "nb:67a82f74babb253b",
+    "rt_digest": "rt:e6e0417969721e07"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "added": [
+          null,
+          "si:1323129f00b3d868"
+        ]
+      },
+      "fact_id": "AGT-38",
+      "kinds": [
+        "added"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "AGT-38",
+      "kinds": [
+        "added"
+      ]
+    }
+  ],
+  "content_hash": "pp:9671d3c6eb481fd2",
+  "dedup_scan": [
+    {
+      "canon": "∀ q0 . (call_state(q0) ∈ call_state_set) ∧ (transition(q0, call_state(q0), next_state(q0)) → legal_edge(call_state(q0), next_state(q0)))",
+      "canon_free": "∀ q0 . (call_state(q0) ∈ qfv0) ∧ (transition(q0, call_state(q0), next_state(q0)) → legal_edge(call_state(q0), next_state(q0)))",
+      "fact_id": "AGT-38",
+      "identity": "si:1323129f00b3d868",
+      "identity_twin": [],
+      "rename_twin": [],
+      "tier": "alpha_normalized",
+      "verdict": "无撞"
+    }
+  ],
+  "disposition": "packet",
+  "gloss_lint": [
+    {
+      "fact_id": "AGT-38",
+      "gloss": "调用状态必在闭集内，状态转移只走合法边。",
+      "ok": true,
+      "why": ""
+    }
+  ],
+  "identity_table": [
+    [
+      "AGT-01",
+      "si:4f9c71d5e2fcc0e9",
+      "si:4f9c71d5e2fcc0e9"
+    ],
+    [
+      "AGT-02",
+      "si:80a59e99584209d3",
+      "si:80a59e99584209d3"
+    ],
+    [
+      "AGT-03",
+      "si:2b79c18b69845b91",
+      "si:2b79c18b69845b91"
+    ],
+    [
+      "AGT-04",
+      "si:4083a329dd0c9bda",
+      "si:4083a329dd0c9bda"
+    ],
+    [
+      "AGT-05",
+      "si:243c2b2f64c4d35b",
+      "si:243c2b2f64c4d35b"
+    ],
+    [
+      "AGT-06",
+      "si:86128e8bbe1ec777",
+      "si:86128e8bbe1ec777"
+    ],
+    [
+      "AGT-07",
+      "si:2c3615a590fca99f",
+      "si:2c3615a590fca99f"
+    ],
+    [
+      "AGT-08",
+      "si:bfce646d3b75203a",
+      "si:bfce646d3b75203a"
+    ],
+    [
+      "AGT-10",
+      "si:3d6b2f744b31bd50",
+      "si:3d6b2f744b31bd50"
+    ],
+    [
+      "AGT-11",
+      "si:b302d74b631b6214",
+      "si:b302d74b631b6214"
+    ],
+    [
+      "AGT-12",
+      "si:4f86fe6405fcda46",
+      "si:4f86fe6405fcda46"
+    ],
+    [
+      "AGT-13",
+      "si:bf165b4c01302b28",
+      "si:bf165b4c01302b28"
+    ],
+    [
+      "AGT-14",
+      "si:01ac90943aa2eec0",
+      "si:01ac90943aa2eec0"
+    ],
+    [
+      "AGT-15",
+      "si:67fb511ab52323ae",
+      "si:67fb511ab52323ae"
+    ],
+    [
+      "AGT-16",
+      "si:32aad0dd1428cba0",
+      "si:32aad0dd1428cba0"
+    ],
+    [
+      "AGT-17",
+      "si:aa1e3b783ee0e630",
+      "si:aa1e3b783ee0e630"
+    ],
+    [
+      "AGT-18",
+      "si:3807022acd2b6c43",
+      "si:3807022acd2b6c43"
+    ],
+    [
+      "AGT-19",
+      "si:bd5bd3c14f1893be",
+      "si:bd5bd3c14f1893be"
+    ],
+    [
+      "AGT-20",
+      "si:076179b25338449c",
+      "si:076179b25338449c"
+    ],
+    [
+      "AGT-21",
+      "si:363491bc691b894f",
+      "si:363491bc691b894f"
+    ],
+    [
+      "AGT-22",
+      "si:41bfa93efa290dfc",
+      "si:41bfa93efa290dfc"
+    ],
+    [
+      "AGT-23",
+      "si:da2bc72ecb337bb3",
+      "si:da2bc72ecb337bb3"
+    ],
+    [
+      "AGT-24",
+      "si:46175b7043e45b36",
+      "si:46175b7043e45b36"
+    ],
+    [
+      "AGT-25",
+      "si:85e04238fb8fbb36",
+      "si:85e04238fb8fbb36"
+    ],
+    [
+      "AGT-26",
+      "si:b95e468c94e88a12",
+      "si:b95e468c94e88a12"
+    ],
+    [
+      "AGT-27",
+      "si:4815afa83348a59a",
+      "si:4815afa83348a59a"
+    ],
+    [
+      "AGT-28",
+      "si:1500a7eca90a266b",
+      "si:1500a7eca90a266b"
+    ],
+    [
+      "AGT-29",
+      "si:6c54c9081725c924",
+      "si:6c54c9081725c924"
+    ],
+    [
+      "AGT-30",
+      "si:0e7c9ad4738e8dd9",
+      "si:0e7c9ad4738e8dd9"
+    ],
+    [
+      "AGT-31",
+      "si:9d2912401d784eb8",
+      "si:9d2912401d784eb8"
+    ],
+    [
+      "AGT-32",
+      "si:bd8ffee82c684a8b",
+      "si:bd8ffee82c684a8b"
+    ],
+    [
+      "AGT-33",
+      "si:751041db1a0f45cf",
+      "si:751041db1a0f45cf"
+    ],
+    [
+      "AGT-34",
+      "si:7c6467dc8de62199",
+      "si:7c6467dc8de62199"
+    ],
+    [
+      "AGT-35",
+      "si:bedf3bfccfbbd2cf",
+      "si:bedf3bfccfbbd2cf"
+    ],
+    [
+      "AGT-36",
+      "si:e6c5c62e1c3183d4",
+      "si:e6c5c62e1c3183d4"
+    ],
+    [
+      "AGT-37",
+      "si:30761bce0cdcdd80",
+      "si:30761bce0cdcdd80"
+    ],
+    [
+      "ANC-01",
+      "si:0e521f15021357bf",
+      "si:0e521f15021357bf"
+    ],
+    [
+      "ANC-02",
+      "si:be8be527b2bc7d67",
+      "si:be8be527b2bc7d67"
+    ],
+    [
+      "ANC-03",
+      "si:1d3091c1af7add61",
+      "si:1d3091c1af7add61"
+    ],
+    [
+      "ANC-04",
+      "si:eb0b44010a37a83c",
+      "si:eb0b44010a37a83c"
+    ],
+    [
+      "ANC-05",
+      "si:24ee2b8e0814ffa8",
+      "si:24ee2b8e0814ffa8"
+    ],
+    [
+      "ANC-06",
+      "si:c534021a8164f8fd",
+      "si:c534021a8164f8fd"
+    ],
+    [
+      "ANC-08",
+      "si:0eaf93df8c60f1de",
+      "si:0eaf93df8c60f1de"
+    ],
+    [
+      "ANC-09",
+      "si:8a5dfd93e746b581",
+      "si:8a5dfd93e746b581"
+    ],
+    [
+      "ANC-10",
+      "si:d23593335a2a62fb",
+      "si:d23593335a2a62fb"
+    ],
+    [
+      "AUD-01",
+      "si:0c63f7af6964e896",
+      "si:0c63f7af6964e896"
+    ],
+    [
+      "AUD-02",
+      "si:eba3be6313206b91",
+      "si:eba3be6313206b91"
+    ],
+    [
+      "AUD-03",
+      "si:b16795200c85b4c2",
+      "si:b16795200c85b4c2"
+    ],
+    [
+      "AUD-04",
+      "si:d5da165b37e0070b",
+      "si:d5da165b37e0070b"
+    ],
+    [
+      "AUD-05",
+      "si:17419f6dfa4ccfa1",
+      "si:17419f6dfa4ccfa1"
+    ],
+    [
+      "AUD-06",
+      "si:69cb9eb6e8ba8cad",
+      "si:69cb9eb6e8ba8cad"
+    ],
+    [
+      "AUD-07",
+      "si:b60ed0e7a015d0a4",
+      "si:b60ed0e7a015d0a4"
+    ],
+    [
+      "AUD-08",
+      "si:8400dace37310b41",
+      "si:8400dace37310b41"
+    ],
+    [
+      "AUD-10",
+      "si:a4c54378734be64a",
+      "si:a4c54378734be64a"
+    ],
+    [
+      "BLOB-01",
+      "si:f4a795d02a337129",
+      "si:f4a795d02a337129"
+    ],
+    [
+      "BLOB-02",
+      "si:16a986d788c240d1",
+      "si:16a986d788c240d1"
+    ],
+    [
+      "BLOB-03",
+      "si:70d18c74793a2532",
+      "si:70d18c74793a2532"
+    ],
+    [
+      "BLOB-04",
+      "si:fe4a77a83a5acf30",
+      "si:fe4a77a83a5acf30"
+    ],
+    [
+      "BLOB-05",
+      "si:59201b4d4d6aa819",
+      "si:59201b4d4d6aa819"
+    ],
+    [
+      "CTX-01",
+      "si:2e9bfacc3a728415",
+      "si:2e9bfacc3a728415"
+    ],
+    [
+      "CTX-02",
+      "si:9cab0a71b113df5d",
+      "si:9cab0a71b113df5d"
+    ],
+    [
+      "CTX-03",
+      "si:9b9c4f5f1a0be3bd",
+      "si:9b9c4f5f1a0be3bd"
+    ],
+    [
+      "CTX-04",
+      "si:0ce4df5c054cecf3",
+      "si:0ce4df5c054cecf3"
+    ],
+    [
+      "CTX-05",
+      "si:4a7760f21813ba64",
+      "si:4a7760f21813ba64"
+    ],
+    [
+      "CTX-06",
+      "si:c3a4fe03f9d5ce76",
+      "si:c3a4fe03f9d5ce76"
+    ],
+    [
+      "CTX-07",
+      "si:3b3f64387ed8df89",
+      "si:3b3f64387ed8df89"
+    ],
+    [
+      "CTX-08",
+      "si:8bc3a027ee3fec55",
+      "si:8bc3a027ee3fec55"
+    ],
+    [
+      "CTX-09",
+      "si:0674373a1d970eef",
+      "si:0674373a1d970eef"
+    ],
+    [
+      "CTX-10",
+      "si:301c351aaedaeab9",
+      "si:301c351aaedaeab9"
+    ],
+    [
+      "CTX-11",
+      "si:cdaf86cd69a66818",
+      "si:cdaf86cd69a66818"
+    ],
+    [
+      "CTX-12",
+      "si:63f2ea1ef90bad13",
+      "si:63f2ea1ef90bad13"
+    ],
+    [
+      "CTX-13",
+      "si:2162d2c293e271fa",
+      "si:2162d2c293e271fa"
+    ],
+    [
+      "CTX-14",
+      "si:cc364e0d5e82fa10",
+      "si:cc364e0d5e82fa10"
+    ],
+    [
+      "CTX-15",
+      "si:5a9802904316b745",
+      "si:5a9802904316b745"
+    ],
+    [
+      "CTX-16",
+      "si:84235e0a7a5cfa33",
+      "si:84235e0a7a5cfa33"
+    ],
+    [
+      "CTX-17",
+      "si:efb3e23fcddd4438",
+      "si:efb3e23fcddd4438"
+    ],
+    [
+      "CTX-18",
+      "si:1991ac016d6d8993",
+      "si:1991ac016d6d8993"
+    ],
+    [
+      "CTX-19",
+      "si:04d4575696de2da1",
+      "si:04d4575696de2da1"
+    ],
+    [
+      "CTX-20",
+      "si:25a16969bc2fb3a0",
+      "si:25a16969bc2fb3a0"
+    ],
+    [
+      "CTX-21",
+      "si:41eff9e75a88dfcf",
+      "si:41eff9e75a88dfcf"
+    ],
+    [
+      "CTX-22",
+      "si:ed5d894d19cc8506",
+      "si:ed5d894d19cc8506"
+    ],
+    [
+      "CTX-23",
+      "si:882c9eab8a0d2cdc",
+      "si:882c9eab8a0d2cdc"
+    ],
+    [
+      "CTX-23-full",
+      "si:e2f07931a7f3cebd",
+      "si:e2f07931a7f3cebd"
+    ],
+    [
+      "CTX-24",
+      "si:26e7368efa367593",
+      "si:26e7368efa367593"
+    ],
+    [
+      "CTX-25",
+      "si:61ed5646b4d33ab5",
+      "si:61ed5646b4d33ab5"
+    ],
+    [
+      "CTX-26",
+      "si:950ef00d780af3d9",
+      "si:950ef00d780af3d9"
+    ],
+    [
+      "CTX-27",
+      "si:371b6ed1129ce022",
+      "si:371b6ed1129ce022"
+    ],
+    [
+      "CTX-28",
+      "si:d92cdf0bd8d0a5a3",
+      "si:d92cdf0bd8d0a5a3"
+    ],
+    [
+      "EVC-01",
+      "si:59585c73ab526460",
+      "si:59585c73ab526460"
+    ],
+    [
+      "EVC-02",
+      "si:3a65cd9ff5aeb31b",
+      "si:3a65cd9ff5aeb31b"
+    ],
+    [
+      "EVC-03",
+      "si:608194439249061a",
+      "si:608194439249061a"
+    ],
+    [
+      "EVC-04",
+      "si:c10e7351bd145e68",
+      "si:c10e7351bd145e68"
+    ],
+    [
+      "EVC-05",
+      "si:41321b53fb51bf4e",
+      "si:41321b53fb51bf4e"
+    ],
+    [
+      "EVC-06",
+      "si:807ed607b143ed6f",
+      "si:807ed607b143ed6f"
+    ],
+    [
+      "EVC-07",
+      "si:5c6ce4d1b90a6036",
+      "si:5c6ce4d1b90a6036"
+    ],
+    [
+      "EVC-08",
+      "si:0b4113399fd404c9",
+      "si:0b4113399fd404c9"
+    ],
+    [
+      "EVI-01",
+      "si:7b4e6ce0246af902",
+      "si:7b4e6ce0246af902"
+    ],
+    [
+      "EVI-02",
+      "si:f038d87ed2b70faa",
+      "si:f038d87ed2b70faa"
+    ],
+    [
+      "EVI-03",
+      "si:aa06907d69dc8521",
+      "si:aa06907d69dc8521"
+    ],
+    [
+      "EVI-04",
+      "si:4b09f8b61d051398",
+      "si:4b09f8b61d051398"
+    ],
+    [
+      "GRA-01",
+      "si:afa6e8f705e6e3b5",
+      "si:afa6e8f705e6e3b5"
+    ],
+    [
+      "GRA-02",
+      "si:18e16e0e04d582a1",
+      "si:18e16e0e04d582a1"
+    ],
+    [
+      "GRA-03",
+      "si:c9a40ab05d9f6213",
+      "si:c9a40ab05d9f6213"
+    ],
+    [
+      "GRA-04",
+      "si:e414560b49ed0b6b",
+      "si:e414560b49ed0b6b"
+    ],
+    [
+      "GRA-06",
+      "si:1abd466c1c55f1bb",
+      "si:1abd466c1c55f1bb"
+    ],
+    [
+      "GRA-07",
+      "si:609b6776404c9042",
+      "si:609b6776404c9042"
+    ],
+    [
+      "GRA-08",
+      "si:33d53c70d7a20251",
+      "si:33d53c70d7a20251"
+    ],
+    [
+      "GRA-10",
+      "si:6f0283122e1e5324",
+      "si:6f0283122e1e5324"
+    ],
+    [
+      "GRA-12",
+      "si:511d6f9e6c8abd8d",
+      "si:511d6f9e6c8abd8d"
+    ],
+    [
+      "GRA-13",
+      "si:52247b7062c94f26",
+      "si:52247b7062c94f26"
+    ],
+    [
+      "GRA-14",
+      "si:1cf5fbce0dc9de05",
+      "si:1cf5fbce0dc9de05"
+    ],
+    [
+      "INT-01",
+      "si:55dc100e9d8ce822",
+      "si:55dc100e9d8ce822"
+    ],
+    [
+      "INT-02",
+      "si:c66d051f33f07d0f",
+      "si:c66d051f33f07d0f"
+    ],
+    [
+      "INT-03",
+      "si:69383c92a53c2b20",
+      "si:69383c92a53c2b20"
+    ],
+    [
+      "INT-04",
+      "si:2d6af243f2ca5a2e",
+      "si:2d6af243f2ca5a2e"
+    ],
+    [
+      "INT-05",
+      "si:357ae14f53243f46",
+      "si:357ae14f53243f46"
+    ],
+    [
+      "INT-06",
+      "si:b6519d33620c4026",
+      "si:b6519d33620c4026"
+    ],
+    [
+      "INT-07",
+      "si:37ffd5fd7bb15795",
+      "si:37ffd5fd7bb15795"
+    ],
+    [
+      "INT-08",
+      "si:cd945e216c85039e",
+      "si:cd945e216c85039e"
+    ],
+    [
+      "INT-09",
+      "si:f6d3e092b8d45793",
+      "si:f6d3e092b8d45793"
+    ],
+    [
+      "INT-10",
+      "si:a5379a2287407cf4",
+      "si:a5379a2287407cf4"
+    ],
+    [
+      "INT-11",
+      "si:40112f5bd978e1ae",
+      "si:40112f5bd978e1ae"
+    ],
+    [
+      "INT-12",
+      "si:9485e47632303f26",
+      "si:9485e47632303f26"
+    ],
+    [
+      "INT-13",
+      "si:e1dd8c2a00d8a3cb",
+      "si:e1dd8c2a00d8a3cb"
+    ],
+    [
+      "INT-14",
+      "si:a7fa159fa30a493f",
+      "si:a7fa159fa30a493f"
+    ],
+    [
+      "INT-15",
+      "si:4906956664ab33ce",
+      "si:4906956664ab33ce"
+    ],
+    [
+      "INT-16",
+      "si:ed7013436bf06ce2",
+      "si:ed7013436bf06ce2"
+    ],
+    [
+      "INT-17",
+      "si:f93c11a16962b8a4",
+      "si:f93c11a16962b8a4"
+    ],
+    [
+      "INT-18",
+      "si:32f25131e9c50ae9",
+      "si:32f25131e9c50ae9"
+    ],
+    [
+      "INT-19",
+      "si:4237fae88181567e",
+      "si:4237fae88181567e"
+    ],
+    [
+      "INT-20",
+      "si:3a647735b275594e",
+      "si:3a647735b275594e"
+    ],
+    [
+      "INT-21",
+      "si:7b3e7ef690c62aed",
+      "si:7b3e7ef690c62aed"
+    ],
+    [
+      "INT-22",
+      "si:90cbcdd6e2c07dc8",
+      "si:90cbcdd6e2c07dc8"
+    ],
+    [
+      "INT-23",
+      "si:0152121d90ae91cc",
+      "si:0152121d90ae91cc"
+    ],
+    [
+      "INT-24",
+      "si:c9770e47208d1bb3",
+      "si:c9770e47208d1bb3"
+    ],
+    [
+      "INT-25",
+      "si:9de1a78e30f38334",
+      "si:9de1a78e30f38334"
+    ],
+    [
+      "INT-26",
+      "si:0ee5d7163be6a0cc",
+      "si:0ee5d7163be6a0cc"
+    ],
+    [
+      "LSE-01",
+      "si:8b49aa53093360d9",
+      "si:8b49aa53093360d9"
+    ],
+    [
+      "LSE-02",
+      "si:45a0962a925cb057",
+      "si:45a0962a925cb057"
+    ],
+    [
+      "LSE-03",
+      "si:8748215816cc720e",
+      "si:8748215816cc720e"
+    ],
+    [
+      "LSE-04",
+      "si:a7eb2d54de9d9d0c",
+      "si:a7eb2d54de9d9d0c"
+    ],
+    [
+      "LSE-05",
+      "si:520c6dd14436dae8",
+      "si:520c6dd14436dae8"
+    ],
+    [
+      "LSE-06",
+      "si:d7ae20a0fac065d9",
+      "si:d7ae20a0fac065d9"
+    ],
+    [
+      "LSE-07",
+      "si:c4e96556c37c0b18",
+      "si:c4e96556c37c0b18"
+    ],
+    [
+      "LSE-08",
+      "si:1c615b105588663b",
+      "si:1c615b105588663b"
+    ],
+    [
+      "LSE-09",
+      "si:b01b6fa5afd28379",
+      "si:b01b6fa5afd28379"
+    ],
+    [
+      "LSE-10",
+      "si:d964e07a9671946c",
+      "si:d964e07a9671946c"
+    ],
+    [
+      "LSE-11",
+      "si:9cc7ed9d360b87fa",
+      "si:9cc7ed9d360b87fa"
+    ],
+    [
+      "LSE-12",
+      "si:b6c877cc3a2c8153",
+      "si:b6c877cc3a2c8153"
+    ],
+    [
+      "MEM-01",
+      "si:e9e1ef1c8b3f4055",
+      "si:e9e1ef1c8b3f4055"
+    ],
+    [
+      "MEM-02",
+      "si:560b948fd63cc2d1",
+      "si:560b948fd63cc2d1"
+    ],
+    [
+      "MEM-03",
+      "si:94275cd797314b6e",
+      "si:94275cd797314b6e"
+    ],
+    [
+      "MEM-04",
+      "si:66acd7512fd1a90e",
+      "si:66acd7512fd1a90e"
+    ],
+    [
+      "MEM-05",
+      "si:b26c6fa13d90eeca",
+      "si:b26c6fa13d90eeca"
+    ],
+    [
+      "MEM-06",
+      "si:a3bd76237df0360f",
+      "si:a3bd76237df0360f"
+    ],
+    [
+      "MEM-07",
+      "si:e11c24283a01395a",
+      "si:e11c24283a01395a"
+    ],
+    [
+      "MEM-08",
+      "si:38de1c3994a003b0",
+      "si:38de1c3994a003b0"
+    ],
+    [
+      "MEM-09",
+      "si:77dd7ed1b1434d10",
+      "si:77dd7ed1b1434d10"
+    ],
+    [
+      "MEM-10",
+      "si:35077ce24b999aae",
+      "si:35077ce24b999aae"
+    ],
+    [
+      "MEM-11",
+      "si:1bd9f82080fad542",
+      "si:1bd9f82080fad542"
+    ],
+    [
+      "MEM-12",
+      "si:019b6c4a18638fab",
+      "si:019b6c4a18638fab"
+    ],
+    [
+      "NPL-01",
+      "si:efb93d63bb9971a2",
+      "si:efb93d63bb9971a2"
+    ],
+    [
+      "NPL-02",
+      "si:e387f8ab87853ccd",
+      "si:e387f8ab87853ccd"
+    ],
+    [
+      "NPL-03",
+      "si:2daeb4bbb903bfa8",
+      "si:2daeb4bbb903bfa8"
+    ],
+    [
+      "NPL-04",
+      "si:94e3063128467ba8",
+      "si:94e3063128467ba8"
+    ],
+    [
+      "NPL-05",
+      "si:b2d2a5a96365b573",
+      "si:b2d2a5a96365b573"
+    ],
+    [
+      "NPL-06",
+      "si:50c9091b497b8504",
+      "si:50c9091b497b8504"
+    ],
+    [
+      "NPL-07",
+      "si:86fe57f466adcef2",
+      "si:86fe57f466adcef2"
+    ],
+    [
+      "NPL-08",
+      "si:1f078b2bd7eba854",
+      "si:1f078b2bd7eba854"
+    ],
+    [
+      "NPL-09",
+      "si:a975ae67ce7c266d",
+      "si:a975ae67ce7c266d"
+    ],
+    [
+      "NPL-10",
+      "si:e631a90cb062632a",
+      "si:e631a90cb062632a"
+    ],
+    [
+      "NPL-11",
+      "si:9a6475fdbf6828a3",
+      "si:9a6475fdbf6828a3"
+    ],
+    [
+      "NPL-12",
+      "si:b4ad9246c1b1bfd5",
+      "si:b4ad9246c1b1bfd5"
+    ],
+    [
+      "NPL-13",
+      "si:2c32a6942b32411a",
+      "si:2c32a6942b32411a"
+    ],
+    [
+      "NPL-14",
+      "si:56bb44b89b0cb1c5",
+      "si:56bb44b89b0cb1c5"
+    ],
+    [
+      "ONT-01",
+      "si:b66926dbec45d8a2",
+      "si:b66926dbec45d8a2"
+    ],
+    [
+      "ONT-02",
+      "si:e936eef8f191dd86",
+      "si:e936eef8f191dd86"
+    ],
+    [
+      "ONT-03",
+      "si:e4e2632d6fa44dee",
+      "si:e4e2632d6fa44dee"
+    ],
+    [
+      "ONT-04",
+      "si:6d56bb3d31f488b1",
+      "si:6d56bb3d31f488b1"
+    ],
+    [
+      "ONT-05",
+      "si:c1628538fc211e1e",
+      "si:c1628538fc211e1e"
+    ],
+    [
+      "ONT-06",
+      "si:80a40f2b80322a35",
+      "si:80a40f2b80322a35"
+    ],
+    [
+      "ONT-07",
+      "si:f852cd59eeb3868c",
+      "si:f852cd59eeb3868c"
+    ],
+    [
+      "ONT-08",
+      "si:7f64bc5bc076de38",
+      "si:7f64bc5bc076de38"
+    ],
+    [
+      "ONT-09",
+      "si:0b7439f68b99863c",
+      "si:0b7439f68b99863c"
+    ],
+    [
+      "ONT-10",
+      "si:870e4610f9140bf0",
+      "si:870e4610f9140bf0"
+    ],
+    [
+      "ONT-11",
+      "si:1baf5fe1207434b5",
+      "si:1baf5fe1207434b5"
+    ],
+    [
+      "ONT-12",
+      "si:6c6848bc817bd358",
+      "si:6c6848bc817bd358"
+    ],
+    [
+      "ONT-15",
+      "si:8cf0b71139a8e1ac",
+      "si:8cf0b71139a8e1ac"
+    ],
+    [
+      "ONT-16",
+      "si:fa42458f52660aa5",
+      "si:fa42458f52660aa5"
+    ],
+    [
+      "ONT-17",
+      "si:c7af322043879b77",
+      "si:c7af322043879b77"
+    ],
+    [
+      "ONT-18",
+      "si:e5d4af1b84cd0e1b",
+      "si:e5d4af1b84cd0e1b"
+    ],
+    [
+      "ONT-19",
+      "si:18ff3ecc8f37cbae",
+      "si:18ff3ecc8f37cbae"
+    ],
+    [
+      "ONT-20",
+      "si:6774128f56aaf765",
+      "si:6774128f56aaf765"
+    ],
+    [
+      "ONT-21",
+      "si:f943c7389f4df9f4",
+      "si:f943c7389f4df9f4"
+    ],
+    [
+      "ONT-22",
+      "si:93a83cb6190953e3",
+      "si:93a83cb6190953e3"
+    ],
+    [
+      "ONT-23",
+      "si:80e4deead763e1e7",
+      "si:80e4deead763e1e7"
+    ],
+    [
+      "ONT-24",
+      "si:e5cf291b4664f104",
+      "si:e5cf291b4664f104"
+    ],
+    [
+      "ONT-25",
+      "si:748d88a4cae60ea7",
+      "si:748d88a4cae60ea7"
+    ],
+    [
+      "ONT-26",
+      "si:b0bf9c90feef4591",
+      "si:b0bf9c90feef4591"
+    ],
+    [
+      "ONT-27",
+      "si:17fe63a5b2cc68b3",
+      "si:17fe63a5b2cc68b3"
+    ],
+    [
+      "RT-01",
+      "si:ab0626515e79b224",
+      "si:ab0626515e79b224"
+    ],
+    [
+      "RT-02",
+      "si:5b54230c235f9112",
+      "si:5b54230c235f9112"
+    ],
+    [
+      "RT-03",
+      "si:1443ec2c10b6ab09",
+      "si:1443ec2c10b6ab09"
+    ],
+    [
+      "RT-04",
+      "si:8ed34f4077b357da",
+      "si:8ed34f4077b357da"
+    ],
+    [
+      "RT-05",
+      "si:10e5c24d8e176653",
+      "si:10e5c24d8e176653"
+    ],
+    [
+      "RT-06",
+      "si:b2511d3f9bfdb319",
+      "si:b2511d3f9bfdb319"
+    ],
+    [
+      "RT-07",
+      "si:2517eb5263f00b6e",
+      "si:2517eb5263f00b6e"
+    ],
+    [
+      "RT-08",
+      "si:dc371787e8f7f8d2",
+      "si:dc371787e8f7f8d2"
+    ],
+    [
+      "RT-09",
+      "si:d24971532f061317",
+      "si:d24971532f061317"
+    ],
+    [
+      "RT-10",
+      "si:d1d77fbdeae144ab",
+      "si:d1d77fbdeae144ab"
+    ],
+    [
+      "RT-11",
+      "si:037e6a12ba2a1980",
+      "si:037e6a12ba2a1980"
+    ],
+    [
+      "RT-12",
+      "si:a7d435910d2497dc",
+      "si:a7d435910d2497dc"
+    ],
+    [
+      "THM-01",
+      "si:a0a6680fb34fb604",
+      "si:a0a6680fb34fb604"
+    ],
+    [
+      "THM-02",
+      "si:1f41e874df70e383",
+      "si:1f41e874df70e383"
+    ],
+    [
+      "THM-03",
+      "si:9b2e8ab53a103d51",
+      "si:9b2e8ab53a103d51"
+    ],
+    [
+      "THM-04",
+      "si:3e02c6b96925b342",
+      "si:3e02c6b96925b342"
+    ],
+    [
+      "TID-01",
+      "si:e69dc3be312090b8",
+      "si:e69dc3be312090b8"
+    ],
+    [
+      "TID-02",
+      "si:c359656ba7ab9e5e",
+      "si:c359656ba7ab9e5e"
+    ],
+    [
+      "TID-03",
+      "si:9133df93edae1fe6",
+      "si:9133df93edae1fe6"
+    ],
+    [
+      "TID-04",
+      "si:7ea656fa9b1487f6",
+      "si:7ea656fa9b1487f6"
+    ],
+    [
+      "TID-05",
+      "si:2a6069b339b1a7bb",
+      "si:2a6069b339b1a7bb"
+    ],
+    [
+      "TID-06",
+      "si:2edbb6dc9b88b3fa",
+      "si:2edbb6dc9b88b3fa"
+    ],
+    [
+      "TID-07",
+      "si:3430a87700f4cd0f",
+      "si:3430a87700f4cd0f"
+    ],
+    [
+      "TID-08",
+      "si:536b60d463d46cbb",
+      "si:536b60d463d46cbb"
+    ],
+    [
+      "TID-09",
+      "si:705cd330e7f36246",
+      "si:705cd330e7f36246"
+    ],
+    [
+      "TID-10",
+      "si:7d722f722893d8f7",
+      "si:7d722f722893d8f7"
+    ],
+    [
+      "TID-11",
+      "si:e053e79e624af7c4",
+      "si:e053e79e624af7c4"
+    ],
+    [
+      "TID-12",
+      "si:981da198de0856f0",
+      "si:981da198de0856f0"
+    ],
+    [
+      "TID-14",
+      "si:9441290cdb06bfa0",
+      "si:9441290cdb06bfa0"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [
+      {
+        "entries": [
+          {
+            "fid": "AGT-36",
+            "layer": 5,
+            "sim": 0.09481942194697845
+          },
+          {
+            "fid": "AGT-35",
+            "layer": 5,
+            "sim": 0.08812826621262174
+          },
+          {
+            "fid": "AGT-02",
+            "layer": 5,
+            "sim": 0.08111735449394607
+          },
+          {
+            "fid": "ANC-08",
+            "layer": 5,
+            "sim": 0.07984705131542034
+          },
+          {
+            "fid": "INT-26",
+            "layer": 5,
+            "sim": 0.07869509350104197
+          },
+          {
+            "fid": "AGT-32",
+            "layer": 5,
+            "sim": 0.07852279612659105
+          },
+          {
+            "fid": "AGT-26",
+            "layer": 5,
+            "sim": 0.0709900588074674
+          },
+          {
+            "fid": "ANC-10",
+            "layer": 5,
+            "sim": 0.06547634349376531
+          }
+        ],
+        "fact_id": "AGT-38",
+        "hot": [
+          {
+            "fid": "AGT-36",
+            "sim": 0.09481942194697845,
+            "via": [
+              "eye-ngram"
+            ]
+          },
+          {
+            "fid": "AGT-35",
+            "sim": 0.08812826621262174,
+            "via": [
+              "eye-ngram"
+            ]
+          },
+          {
+            "fid": "AGT-02",
+            "sim": 0.08111735449394607,
+            "via": [
+              "eye-ngram"
+            ]
+          },
+          {
+            "fid": "AGT-25",
+            "sim": 0.03943958624998176,
+            "via": [
+              "eye-llm-judge"
+            ],
+            "why": "以执行中／闲置／已移除三态闭集约束成员位置，对应草稿以 pending／invoking／done／error 闭集约束每次工具调用的状态。"
+          },
+          {
+            "fid": "AGT-26",
+            "sim": 0.0709900588074674,
+            "via": [
+              "eye-llm-judge"
+            ],
+            "why": "已移除成员不得复活，对应草稿中 done 终态不得退回 invoking 的终态单调律。"
+          }
+        ],
+        "nominations": [
+          {
+            "by": "eye-llm-judge",
+            "fid": "AGT-25",
+            "response_hash": "rh:0cfc877cec7a1a0d",
+            "why": "以执行中／闲置／已移除三态闭集约束成员位置，对应草稿以 pending／invoking／done／error 闭集约束每次工具调用的状态。"
+          },
+          {
+            "by": "eye-llm-judge",
+            "fid": "AGT-26",
+            "response_hash": "rh:0cfc877cec7a1a0d",
+            "why": "已移除成员不得复活，对应草稿中 done 终态不得退回 invoking 的终态单调律。"
+          }
+        ]
+      }
+    ],
+    "eye_policy": "ep:514e3e60c85faf23",
+    "eyes": [
+      {
+        "cost": "free",
+        "determinism": "deterministic",
+        "id": "eye-ngram",
+        "plate": "np:c227b9ab11558519",
+        "role": "ranker",
+        "status": "present"
+      },
+      {
+        "cost": "free",
+        "determinism": "deterministic",
+        "id": "eye-scripted-judge",
+        "plate": "np:d70c7925e7450298",
+        "role": "nominator",
+        "status": "present"
+      },
+      {
+        "cost": "premium",
+        "determinism": "anchored",
+        "id": "eye-llm-judge",
+        "plate": "np:70a62515b3f13edc",
+        "role": "nominator",
+        "status": "present"
+      },
+      {
+        "cost": "free",
+        "determinism": "deterministic",
+        "id": "eye-c7tower",
+        "plate": "np:b2b35f6412162a97",
+        "reason": "端点未配置",
+        "role": "nominator",
+        "status": "absent"
+      }
+    ],
+    "sim": "sim:2e2bbd70a9239285",
+    "topk": 8
+  },
+  "packet_hash": "ph:42bb868fcbc9dc03",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:9971ee029eca4ec2"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {
+      "backrefs": 233,
+      "claims": 237,
+      "derived": 233,
+      "formulas": 230,
+      "index_lines": 230
+    }
+  },
+  "signals": {
+    "facts_added": true
+  },
+  "tier": "D1",
+  "tier_name": "仅新增公式（经入库通道）"
+}
