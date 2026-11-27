@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 33 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 38 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 9 处（逐条注释在公理上方）：
+  本册改写/降级 14 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -25,6 +25,11 @@
     · AGT-27：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-27：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-29：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · AGT-36：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
+    · AGT-36：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · AGT-37：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
+    · AGT-39：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -36,8 +41,10 @@ axiom Subset : U → U → Prop
 axiom Pair : U → U → U
 axiom uBool : U → Prop
 axiom uAdd : U → U → U
+axiom uSub : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
+axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom L : U
@@ -47,11 +54,15 @@ axiom agt.removed : U
 axiom agt.running : U
 axiom artifact_kind : U → U
 axiom budget : U → U
+axiom call_in_turn : U → U → Prop
+axiom call_state : U → U
+axiom calls_in_turn : U → U → U
 axiom cancelled : U → Prop
 axiom canon : U → U
 axiom charter : U → U
 axiom check : U → U
 axiom child : U → U → Prop
+axiom close_after : U → U
 axiom committed : U → Prop
 axiom completed : U → Prop
 axiom count : U → U
@@ -67,6 +78,7 @@ axiom deliverable : U → U
 axiom effect : U → Prop
 axiom epoch : U → U
 axiom ev : U → U → U
+axiom finalized : U → Prop
 axiom gate_bound : U → Prop
 axiom hash : U → U
 axiom human_signed : U → Prop
@@ -76,15 +88,20 @@ axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
 axiom invoked : U → U → Prop
+axiom last_progress : U → U → U
+axiom legal_edge : U → U → Prop
 axiom llm_judge : U → Prop
 axiom lock : U → U
+axiom max_calls : U → U
 axiom max_turns : U → U
 axiom member : U → Prop
 axiom mentioned : U → Prop
 axiom moved : U → U → U → Prop
 axiom must_review : U → Prop
 axiom must_review_cmd : U → Prop
+axiom next_state : U → U
 axiom nil : U
+axiom nudge_after : U → U
 axiom nudged : U → Prop
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
@@ -96,11 +113,14 @@ axiom push_tool : U → Prop
 axiom rec : U → U
 axiom ref : U → U
 axiom refs : U → U
+axiom repair : U → Prop
 axiom report : U → U
 axiom requirement : U → Prop
 axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
+axiom result_in_turn : U → U → Prop
 axiom review_gate : U → U
+axiom same_result_count : U → U
 axiom sealed : U → Prop
 axiom sess : U → U
 axiom sign_policy : U → U
@@ -108,12 +128,16 @@ axiom signed : U → U → Prop
 axiom signed_tree : U → U
 axiom silent : U → Prop
 axiom spent : U → U → U
+axiom stall_threshold : U → U
+axiom stalled : U → U → U → Prop
 axiom start : U → Prop
 axiom state : U → U
 axiom subj : U → U
 axiom summed : U → U → Prop
 axiom tokens : U → U
 axiom tools : U → U
+axiom traced : U → Prop
+axiom transition : U → U → U → Prop
 axiom tree : U → U
 axiom turn : U → U → Prop
 axiom turns : U → U
@@ -296,3 +320,31 @@ axiom F_AGT_33 : (∀ r : U, ((requirement r) → (And (Ne (check r) nil) (decid
 --   原文：∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_34 : (∀ r : U, (∀ c : U, ((And (requirement r) (Eq (check r) c)) → (Not (llm_judge c)))))
+
+-- [AGT-35] 轮次原子与修复留痕
+--   原文：(∀ t . ∀ c . call_in_turn(t, c) → result_in_turn(t, c)) ∧ (∀ r . repair(r) → traced(r))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_35 : (And (∀ t : U, (∀ c : U, ((call_in_turn t c) → (result_in_turn t c)))) (∀ r : U, ((repair r) → (traced r))))
+
+-- [AGT-36] 停滞判据
+--   原文：∀ m . ∀ t . ∀ k . stalled(m, t, k) ⟺ ((k - last_progress(m, t)) > stall_threshold(m) ∧ ¬advanced(m, t))
+--   注：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+axiom F_AGT_36 : (∀ m : U, (∀ t : U, (∀ k : U, (Iff (stalled m t k) (And (uGt (uSub k (last_progress m t)) (stall_threshold m)) (Not (advanced m t)))))))
+
+-- [AGT-37] 不收敛强制收口
+--   原文：∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_37 : (∀ w : U, ((uGe (same_result_count w) (nudge_after w)) → (And (nudged w) ((uGe (same_result_count w) (uAdd (nudge_after w) (close_after w))) → (finalized w)))))
+
+-- [AGT-38] 调用状态闭集与合法转移
+--   原文：∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_38 (call_state_set : U) : (∀ c : U, (And (Mem (call_state c) call_state_set) ((transition c (call_state c) (next_state c)) → (legal_edge (call_state c) (next_state c)))))
+
+-- [AGT-39] 一轮多调用上限
+--   原文：∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_AGT_39 : (∀ a : U, (∀ t : U, (uLe (calls_in_turn a t) (max_calls a))))

@@ -32,6 +32,11 @@ AGT-31	agent-runtime.toml	3	0	py/witness/AGT-31.toml:5
 AGT-32	agent-runtime.toml	3	0	py/witness/AGT-32.toml:5
 AGT-33	agent-runtime.toml	3	0	py/witness/AGT-33.toml:5
 AGT-34	agent-runtime.toml	3	0	py/witness/AGT-34.toml:5
+AGT-35	agent-runtime.toml	4	0	py/witness/AGT-35.toml:5
+AGT-36	agent-runtime.toml	3	0	py/witness/AGT-36.toml:11
+AGT-37	agent-runtime.toml	4	0	py/witness/AGT-37.toml:9
+AGT-38	agent-runtime.toml	4	0	py/witness/AGT-38.toml:5
+AGT-39	agent-runtime.toml	3	0	py/witness/AGT-39.toml:9
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	11	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5

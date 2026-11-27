@@ -10,8 +10,9 @@
 跑法：
   cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b51_formal_spec.py -q
 
-⚠️ 如实口径：**spec 未经 TLC 验证**（本批 rig 无 Java Runtime）——本闸只管
-「spec 与码对得上」，**不管**「棋规有没有牙」；后者需 Java 环境另跑 TLC。
+⚠️ 如实口径：spec 的 TLC 验证**已在考场机真跑过**（两臂读数＋jar 双哈希＋退出码
+留痕＝`core/formal/tlc-b51/run-manifest.md`）；本闸只管「spec 与码对得上」，
+**不管**「棋规有没有牙」——后者由那两份运行档担着。
 """
 from __future__ import annotations
 
@@ -40,6 +41,16 @@ SPEC_TOKENS = ("VARIABLES", "Init", "Next", "Spec", "TypeOK", "Safety",
                "RuleMatchesTerminal", "ForcedSubmitCarriesSubmit",
                "CheckAtRoundBoundary", "ModelRound", "CheckAtStep",
                "EndStep", "StallGate", "NonconvGate")
+
+#: 棋规目录的 README（口径面的被验件）。
+README = REPO / "core" / "formal" / "README.md"
+#: **已验标记件**（证据件）——在盘即说明两臂 TLC 真跑过（jar 双哈希／Java 版本／
+#: 所设界／退出码／中途失败尝试，如实留档）。
+EVIDENCE = REPO / "core" / "formal" / "tlc-b51" / "run-manifest.md"
+#: 证据件在盘时 README 必须指向的路径串。
+EVIDENCE_REL = "tlc-b51/run-manifest.md"
+#: README 里「声称没验过」的那句话——口径分流**只认证据件在否**，不认本机 Java。
+NOT_VERIFIED = "未经 TLC 验证"
 
 
 # ---------------------------------------------------------------------------
@@ -295,14 +306,56 @@ class TestSpecCodeTable(unittest.TestCase):
         self.assertTrue(reds, "改码竟然没红（闸没牙）")
 
 
+def check_readme_evidence_pointer(readme_text: str, evidence_present: bool) -> list[str]:
+    """README 口径 ↔ 证据件（返回红单清单；空表＝绿）。**只验不改。**
+
+    **机器相对**：判据只看「证据件（tlc-b51/run-manifest.md）在不在盘」，
+    **不看本机有没有 Java**——有没有 Java 是机器的事；README 的口径只跟证据走。
+    """
+    reds: list[str] = []
+    if evidence_present and EVIDENCE_REL not in readme_text:
+        reds.append(f"证据件在盘（{EVIDENCE_REL}）——README 必须指向该证据件")
+    if "Java" not in readme_text and "TLC" not in readme_text:
+        reds.append("README 未说明验证口径（既不提 Java 也不提 TLC）")
+    return reds
+
+
+def check_readme_claim(readme_text: str, evidence_present: bool) -> list[str]:
+    """README 的「验没验」口径必须跟证据件在否一致（返回红单清单；空表＝绿）。
+
+    分流只看证据件在否——**不再看本机有没有 Java**：有 Java 的机器与无 Java 的
+    机器上判定必须一致（机器相对的分歧不许进断言）。
+    """
+    reds: list[str] = []
+    if evidence_present:
+        if NOT_VERIFIED in readme_text:
+            reds.append("证据件在盘（两臂 TLC 真跑过，见 " + EVIDENCE_REL
+                        + "）——README 不许再声称「" + NOT_VERIFIED + "」")
+    else:
+        if NOT_VERIFIED not in readme_text:
+            reds.append("证据件不在盘——README 必须如实声称「" + NOT_VERIFIED + "」")
+    return reds
+
+
 class TestHonestScope(unittest.TestCase):
-    """如实口径：spec **未经 TLC 验证**（本批 rig 无 Java）——不许冒充已验证。"""
+    """如实口径：README 的「验没验」**只跟证据件走**，不跟本机 Java 走。
+
+    批57 修（真互斥，非假想）：原先 `test_readme_states_tlc_not_run` **无条件**
+    要求 README 含「未经 TLC 验证」，而 `test_java_presence_matches_claims` 在
+    **本机有可运行 Java** 时又**禁**同一句——有 Java 的机器上两条必互斥（两臂
+    真跑过 ⇒ 不许说没验过；无 Java 的机器上又必须说没验过）。现改为按**已验
+    标记件**（`core/formal/tlc-b51/run-manifest.md`）在否分流：证据在 ⇒ README
+    不得声称没验过；证据不在 ⇒ README 必须如实声称没验过。
+    """
 
     def test_readme_states_tlc_not_run(self):
-        """棋规目录的 README 必须写明「未经 TLC 验证」与缺 Java 的实情。"""
-        readme = (REPO / "core" / "formal" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("未经 TLC 验证", readme)
-        self.assertIn("Java", readme)
+        """README 必须指向**证据件标记**并说明验证口径（名沿用批51工单指名）。
+
+        原口径＝无条件要求「未经 TLC 验证」——已验过之后不许再说没验过。
+        """
+        readme = README.read_text(encoding="utf-8")
+        reds = check_readme_evidence_pointer(readme, EVIDENCE.is_file())
+        self.assertEqual(reds, [], "；".join(reds))
 
     def test_no_tlc_result_claimed(self):
         """目录里**不得**有冒充 TLC 产出的反例轨迹件（没跑过就没有）。"""
@@ -311,24 +364,40 @@ class TestHonestScope(unittest.TestCase):
                                 "目录里出现了疑似 TLC 产出件——本批没跑 TLC")
 
     def test_java_presence_matches_claims(self):
-        """环境与口径**对得上**：没 Java ＝ 必须如实声称「未经 TLC 验证」。
+        """口径 ↔ **证据件**对得上（**不看本机 Java 在否**）。
 
-        有 Java 的话就不许再声称没验过——（本批无 Java，故此处走前一支）。
+        证据标记件在 ⇒ README 不得声称「未经 TLC 验证」（已验过就不许说没验）；
+        证据标记件不在 ⇒ README 必须如实声称「未经 TLC 验证」。
         """
+        readme = README.read_text(encoding="utf-8")
+        reds = check_readme_claim(readme, EVIDENCE.is_file())
+        self.assertEqual(reds, [], "；".join(reds))
+
+    # ---- 机器相对性自证（闸可杀，不自证）----
+    def test_java_presence_does_not_change_verdict(self):
+        """**机器相对性**：有 Java／无 Java 的机器上判定必须一致。"""
         import shutil
-        import subprocess
-        java = shutil.which("java")
-        available = False
-        if java is not None:
-            proc = subprocess.run([java, "-version"], capture_output=True, text=True)
-            available = proc.returncode == 0
-        readme = (REPO / "core" / "formal" / "README.md").read_text(encoding="utf-8")
-        if available:
-            self.assertNotIn("未经 TLC 验证", readme,
-                             "本机已有 Java——两臂该跑了，不许继续声称未验")
-        else:
-            self.assertIn("未经 TLC 验证", readme,
-                          "本机无 Java Runtime——必须如实声称 spec 未经 TLC 验证")
+        from unittest import mock
+        readme = README.read_text(encoding="utf-8")
+        present = EVIDENCE.is_file()
+        base = (check_readme_evidence_pointer(readme, present),
+                check_readme_claim(readme, present))
+        for fake_which in ("/usr/bin/java", None):
+            with mock.patch.object(shutil, "which", return_value=fake_which):
+                self.assertEqual(
+                    (check_readme_evidence_pointer(readme, present),
+                     check_readme_claim(readme, present)),
+                    base, "本机 Java 在否不该改变判定（机器相对的分歧不进断言）")
+
+    def test_red_when_claim_contradicts_evidence(self):
+        """闸可杀：口径与证据件对不上即红（两头各造一份坏料）。"""
+        readme = README.read_text(encoding="utf-8")
+        # 证据件在盘却声称没验过 → 红
+        self.assertTrue(check_readme_claim(readme + NOT_VERIFIED, True),
+                        "证据在盘却声称没验过，闸竟然没红")
+        # 证据件不在盘却不声称没验过 → 红
+        self.assertTrue(check_readme_claim(readme.replace(NOT_VERIFIED, ""), False),
+                        "证据不在盘却不声称没验过，闸竟然没红")
 
 
 if __name__ == "__main__":

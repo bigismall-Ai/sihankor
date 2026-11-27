@@ -13,10 +13,11 @@ LIV-04 ＋ 不收敛收口 LIV-02）立第一个**有界 TLA+ 棋规**，用 TLC
 
 ## TLC 两臂读数（批51尾款 2026-11-27 补跑，考场机 siinfer-si）
 
-批51 时本批 rig 无 Java Runtime，**未经 TLC 验证**（TLC 两臂停摆、jar 未下载，
-停摆口径的历史原文见批51完工报告与归并单 out-b51-merge.md）。批51尾款在考场机
-siinfer-si（**OpenJDK 21.0.13.1**，系统 Java，不用 docker；本地机无 Java 跑不了）
-补跑两臂。读数：
+批51 时本批 rig 无 Java Runtime，两臂 TLC 停摆（jar 未下载；停摆口径的历史原文
+见批51完工报告与归并单 out-b51-merge.md）。批51尾款在考场机 siinfer-si（**OpenJDK
+21.0.13.1**，系统 Java，不用 docker；本地机无 Java 跑不了）补跑两臂——**已验**：
+证据件＝`tlc-b51/run-manifest.md`（jar 双哈希／Java 版本／所设界／退出码／中途
+失败尝试如实留档）。读数：
 
 * **有牙臂（prefix，修复前行为）**：`Invariant Safety is violated` ＋完整饿死
   步骤序列——Init → ModelRound(clock=3) → **ModelRound(clock=6)**：clock=6
@@ -60,6 +61,38 @@ jar 来源（**上游官方发布**，批51尾款已下载并核哈希）：
   ——批51尾款实测 sha1 **逐字一致**；内容 sha256＝
   `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`
 * 落位：`/srv/siagent/bench/tlc-b51/tla2tools.jar`（考场机；新料不入家目录）
+
+## 纪律：件名 vs 模块名（TLA+ 硬要求）
+
+TLA+ 要求**文件名＝模块名**，模块名不允许连字符（解析器直报 "File name does
+not match the name of the top level module"）。据此本目录立两条纪律：
+
+* **仓本位的连字符件名只作「仓内可读名」**：`closure-gate.tla` 的模块名是
+  `ClosureGate`（见件内 `MODULE ClosureGate` 头注行）——连字符件名**不直接喂
+  TLC**，它只作仓内可读锚点与对表闸锚。
+* **喂 TLC 的件 stem 必须＝模块名**：运行副本在仓内以 `-run-copy` 后缀标记
+  （`tlc-b51/ClosureGate-run-copy.tla`：去掉后缀后 stem＝`ClosureGate`＝模块
+  名）；实际喂 TLC 时复制/重命名为模块名（`ClosureGate.tla`，见运行档
+  `tlc-b51/run-manifest.md` §机械形变①）。带连字符的件名（含 `-run-copy` 后缀）
+  **不得**直接喂 TLC。
+
+机器断言＝`runtime/tests/test_b57_formal_run_copy.py`：扫 `core/formal/` 下所有
+`.tla` 件——凡标为 TLC 输入的件（`-run-copy` 后缀）其 stem 去掉后缀后必须＝件内
+声明的模块名；仓本位连字符件必须存在对应运行副本（缺件即红）。
+
+## 纪律：运行副本是机械步骤（不留手工位）
+
+运行副本**由机器生成**，不手抄：`core/formal/make_run_copy.py`（纯标准库）＝
+仓本位 `closure-gate.tla` → `tlc-b51/ClosureGate-run-copy.tla`，两条机械规则：
+
+* ①去 `[] (` 包裹：只动性质段（TypeOK 定义之后）的行——动作/常量/Init/Next/
+  Spec/TypeOK 一字不动；命中处数必须恰为 5（与注记块所记「仅 5 行」相符）。
+* ②在头部注释块之后插入**固定**的运行副本注记块——注记文字逐字复用
+  `tlc-b51/run-copy.diff` 里已存的那段，不另起版本。
+
+留痕＝`tlc-b51/run-copy.diff`（普通 diff 格式，非 unified）。字节对表闸＝
+`runtime/tests/test_b57_formal_run_copy.py`（重跑生成件 ＝ 已落运行副本；
+`diff` 输出 ＝ 已落 diff 留痕，逐字节）。
 
 ## 界限（如实）
 

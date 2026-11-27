@@ -3435,6 +3435,87 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "(∀ q0 . ∀ q1 . call_in_turn(q0, q1) → result_in_turn(q0, q1)) ∧ (∀ q2 . repair(q2) → traced(q2))",
+   "canon_free": "(∀ q0 . ∀ q1 . call_in_turn(q0, q1) → result_in_turn(q0, q1)) ∧ (∀ q2 . repair(q2) → traced(q2))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(∀ q0 . ∀ q1 . call_in_turn(q0, q1) → result_in_turn(q0, q1)) ∧ (∀ q2 . repair(q2) → traced(q2))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "(∀ t . ∀ c . call_in_turn(t, c) → result_in_turn(t, c)) ∧ (∀ r . repair(r) → traced(r))",
+   "fact_id": "AGT-35",
+   "identity": "si:bedf3bfccfbbd2cf",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "∀ q0 . ∀ q1 . ∀ q2 . stalled(q0, q1, q2) ⟺ (((q2 - last_progress(q0, q1)) > stall_threshold(q0)) ∧ (¬advanced(q0, q1)))",
+   "canon_free": "∀ q0 . ∀ q1 . ∀ q2 . stalled(q0, q1, q2) ⟺ (((q2 - last_progress(q0, q1)) > stall_threshold(q0)) ∧ (¬advanced(q0, q1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . ∀ q2 . stalled(q0, q1, q2) ⟺ (((q2 - last_progress(q0, q1)) > stall_threshold(q0)) ∧ (¬advanced(q0, q1)))|7718a555916453cb|si:da2bc72ecb337bb3",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-23"
+   ],
+   "expression": "∀ m . ∀ t . ∀ k . stalled(m, t, k) ⟺ ((k - last_progress(m, t)) > stall_threshold(m) ∧ ¬advanced(m, t))",
+   "fact_id": "AGT-36",
+   "identity": "si:e6c5c62e1c3183d4",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "∀ q0 . (same_result_count(q0) ≥ nudge_after(q0)) → (nudged(q0) ∧ ((same_result_count(q0) ≥ (nudge_after(q0) + close_after(q0))) → finalized(q0)))",
+   "canon_free": "∀ q0 . (same_result_count(q0) ≥ nudge_after(q0)) → (nudged(q0) ∧ ((same_result_count(q0) ≥ (nudge_after(q0) + close_after(q0))) → finalized(q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (same_result_count(q0) ≥ nudge_after(q0)) → (nudged(q0) ∧ ((same_result_count(q0) ≥ (nudge_after(q0) + close_after(q0))) → finalized(q0)))|7718a555916453cb|si:46175b7043e45b36",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-24"
+   ],
+   "expression": "∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))",
+   "fact_id": "AGT-37",
+   "identity": "si:30761bce0cdcdd80",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "∀ q0 . (call_state(q0) ∈ call_state_set) ∧ (transition(q0, call_state(q0), next_state(q0)) → legal_edge(call_state(q0), next_state(q0)))",
+   "canon_free": "∀ q0 . (call_state(q0) ∈ qfv0) ∧ (transition(q0, call_state(q0), next_state(q0)) → legal_edge(call_state(q0), next_state(q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (call_state(q0) ∈ call_state_set) ∧ (transition(q0, call_state(q0), next_state(q0)) → legal_edge(call_state(q0), next_state(q0)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))",
+   "fact_id": "AGT-38",
+   "identity": "si:1323129f00b3d868",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "∀ q0 . ∀ q1 . calls_in_turn(q0, q1) ≤ max_calls(q0)",
+   "canon_free": "∀ q0 . ∀ q1 . calls_in_turn(q0, q1) ≤ max_calls(q0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . calls_in_turn(q0, q1) ≤ max_calls(q0)|7718a555916453cb|si:2c3615a590fca99f",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-07"
+   ],
+   "expression": "∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)",
+   "fact_id": "AGT-39",
+   "identity": "si:faf7cf85e9a28fd7",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -6751,7 +6832,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 232,
+  "formulas": 237,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

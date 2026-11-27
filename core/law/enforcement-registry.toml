@@ -2123,3 +2123,43 @@ status = "pure_law"
 note = "检查目录闭集律（跑过的检查恰等于声明的目录，缺一即红、册外裸检查亦红）——正文住 tide-transaction.toml AUD-11（intake 通道写入），见证夹具住 py/witness/AUD-11.toml（正例一臂＋负例二臂）；全壳（先决分层／超时／取消级联／泳道）属乙项巡检册候立项（out-distill-plan.md:89、:237），本批不立；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-35"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "轮次原子与修复留痕（调用—结果配对同进同出＋修复必留痕，A-8 反面纪律一并立）：公式级见证两臂在位（py/witness/AGT-35.toml：C-AGT-35-a 正例／b 配对断裂负例／c 静默修复负例／d 无修复不误伤正例）；执法点缺位——我方运行时无轮次原子性执法面（b44 A5／A-8 指的正是我方缺口），本条只立册条不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-36"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "停滞判据（停滞＝连续无进展超阈，非时长配额）：执法点在场（runtime/sihruntime/liveness.py:stall_threshold 读册器＋engine/runner/providers/gateway 授权链，阈值住 core/law/liveness-policy.toml [liveness]）；公式级见证两臂在位（py/witness/AGT-36.toml：a 正例超阈无进展／b 负例超阈有新进展／c 正例未超阈）；三查②语义钉——本 rig 无 git 面，执法登记门台账锚真 HEAD，rig 里读不出，故不硬凑 enforced，落 pure_law 带转绿路径（归并后在主仓重跑门禁即可转绿）。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-37"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "不收敛收口（催办超限强制收卷）：执法点在场（runtime/sihruntime/liveness.py:nc_close_after＋nc_nudge_after 读册器，阈住 liveness-policy.toml [nonconvergence]）；公式级见证两臂在位（py/witness/AGT-37.toml：a 正例达催办阈／b 负例超收口阈未收卷／c 正例已收卷／d 正例未达阈不误伤）；三查②语义钉——本 rig 无 git 面，台账 freshness 锚真 HEAD 读不出，故落 pure_law 带转绿路径。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-38"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "调用状态闭集与合法转移（旧单工具路＋多调用路并存的收编）：公式级见证两臂在位（py/witness/AGT-38.toml：a 正例 invoking→done 合法边／b 负例 done→invoking 越边／c 负例状态越闭集／d 正例无转移不误伤）；闭集与合法边表的数据件尚不存在（设计位）、我方运行时无工具调用状态机执法面，本条只立册条，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-39"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "一轮多调用上限（MAX_CALLS_PER_TURN 语义参数化入册）：执法点在场（runtime/sihruntime/engine.py:MAX_CALLS_PER_TURN 现行字面量 5）；公式级见证两臂在位（py/witness/AGT-39.toml：a 正例五次＝上限／b 负例六次越界／c 正例三次不误伤）；数值仍在码里字面量（参数化入册、码面拔字面量候工程批，本批引擎代码一字不动）；三查②语义钉——本 rig 无 git 面台账 freshness 读不出，故落 pure_law 带转绿路径。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"

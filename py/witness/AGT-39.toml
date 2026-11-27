@@ -1,0 +1,56 @@
+# 入库通道写入的见证夹具
+# 批57 修补（数值型必走 TOML 数字·不引号）：解释表的数值若落成字符串，
+# 公式里的比较虽仍可求值，但与同批算式型条目的数值口径不齐；
+# 一律走 TOML 数字（不引号），与仓内既有夹具同形。
+# 公式与册条一字未动——只修夹具面的数据类型。
+
+[[case]]
+id = "C-AGT-39-a"
+fact = "AGT-39"
+expected = true
+note = "正例：一轮五次调用，上限五次——不越界。"
+[case.domains]
+a = ["a1"]
+t = ["t1"]
+[[case.fn]]
+name = "calls_in_turn"
+args = ["a1", "t1"]
+value = 5
+[[case.fn]]
+name = "max_calls"
+args = ["a1"]
+value = 5
+
+[[case]]
+id = "C-AGT-39-b"
+fact = "AGT-39"
+expected = false
+note = "负例：一轮六次调用超上限五次——越界必假。"
+[case.domains]
+a = ["a1"]
+t = ["t1"]
+[[case.fn]]
+name = "calls_in_turn"
+args = ["a1", "t1"]
+value = 6
+[[case.fn]]
+name = "max_calls"
+args = ["a1"]
+value = 5
+
+[[case]]
+id = "C-AGT-39-c"
+fact = "AGT-39"
+expected = true
+note = "正例：一轮三次调用未触上限——不误伤。"
+[case.domains]
+a = ["a1"]
+t = ["t1"]
+[[case.fn]]
+name = "calls_in_turn"
+args = ["a1", "t1"]
+value = 3
+[[case.fn]]
+name = "max_calls"
+args = ["a1"]
+value = 5

@@ -1,0 +1,105 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-38-a"
+fact = "AGT-38"
+expected = true
+note = "正例：状态 invoking 在闭集内，转移 invoking→done 是合法边。"
+[case.assign]
+call_state_set = ["pending", "invoking", "done", "error"]
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "call_state"
+args = ["c1"]
+value = "invoking"
+[[case.fn]]
+name = "next_state"
+args = ["c1"]
+value = "done"
+[[case.fn]]
+name = "transition"
+args = ["c1", "invoking", "done"]
+value = true
+[[case.fn]]
+name = "legal_edge"
+args = ["invoking", "done"]
+value = true
+
+[[case]]
+id = "C-AGT-38-b"
+fact = "AGT-38"
+expected = false
+note = "负例：done 回到 invoking——不在合法边表内，必假。"
+[case.assign]
+call_state_set = ["pending", "invoking", "done", "error"]
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "call_state"
+args = ["c1"]
+value = "done"
+[[case.fn]]
+name = "next_state"
+args = ["c1"]
+value = "invoking"
+[[case.fn]]
+name = "transition"
+args = ["c1", "done", "invoking"]
+value = true
+[[case.fn]]
+name = "legal_edge"
+args = ["done", "invoking"]
+value = false
+
+[[case]]
+id = "C-AGT-38-c"
+fact = "AGT-38"
+expected = false
+note = "负例：状态值不在声明闭集内——越闭集即红。"
+[case.assign]
+call_state_set = ["pending", "invoking", "done", "error"]
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "call_state"
+args = ["c1"]
+value = "bogus"
+[[case.fn]]
+name = "next_state"
+args = ["c1"]
+value = "done"
+[[case.fn]]
+name = "transition"
+args = ["c1", "bogus", "done"]
+value = false
+[[case.fn]]
+name = "legal_edge"
+args = ["bogus", "done"]
+value = false
+
+[[case]]
+id = "C-AGT-38-d"
+fact = "AGT-38"
+expected = true
+note = "正例：状态在闭集内且本调用没有状态转移——不误伤。"
+[case.assign]
+call_state_set = ["pending", "invoking", "done", "error"]
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "call_state"
+args = ["c1"]
+value = "done"
+[[case.fn]]
+name = "next_state"
+args = ["c1"]
+value = "done"
+[[case.fn]]
+name = "transition"
+args = ["c1", "done", "done"]
+value = false
+[[case.fn]]
+name = "legal_edge"
+args = ["done", "done"]
+value = false

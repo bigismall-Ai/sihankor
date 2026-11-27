@@ -5487,3 +5487,191 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+# —— 批 57：AGT 冻结项收编（AGT-35..39 五式十七符号）——行随 intake 通道追加（rig 原样并集，零撞名）。——
+[[symbol]]
+name = "call_in_turn"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "一轮 t 内有调用 c；批57 AGT-35。"
+
+[[symbol]]
+name = "result_in_turn"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "轮 t 内有与调用 c 配对的结果；批57 AGT-35。"
+
+[[symbol]]
+name = "repair"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "一次配对修复动作（孤儿删／缺失补／首条补 user）；批57 AGT-35。"
+
+[[symbol]]
+name = "traced"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "该修复动作在账上留了痕（不许静默）；批57 AGT-35。"
+
+[[symbol]]
+name = "stalled"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "成员 m 在窗口 t、时刻 k 上被判定停滞；批57 AGT-36。"
+
+[[symbol]]
+name = "last_progress"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "成员 m 在窗口 t 上最后一次有进展的时刻；批57 AGT-36。"
+
+[[symbol]]
+name = "stall_threshold"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "成员 m 所在层的停滞判据秒数（住 liveness-policy.toml）；批57 AGT-36。"
+
+[[symbol]]
+name = "same_result_count"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "工作位 w 上同一工具连续同结果的次数；批57 AGT-37。"
+
+[[symbol]]
+name = "nudge_after"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "不收敛催办阈（住 liveness-policy.toml）；批57 AGT-37。"
+
+[[symbol]]
+name = "close_after"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "不收敛强制收口阈（住 liveness-policy.toml）；批57 AGT-37。"
+
+[[symbol]]
+name = "finalized"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "工作位 w 已强制收卷出终态；批57 AGT-37。"
+
+[[symbol]]
+name = "call_state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "调用 c 当前的状态；批57 AGT-38。"
+
+[[symbol]]
+name = "next_state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "调用 c 的下一状态；批57 AGT-38。"
+
+[[symbol]]
+name = "transition"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "调用 c 从状态 s 转移到状态 s2；批57 AGT-38。"
+
+[[symbol]]
+name = "legal_edge"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "状态转移 s→s2 是声明的合法边；批57 AGT-38。"
+
+[[symbol]]
+name = "calls_in_turn"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 在轮 t 内的调用数；批57 AGT-39。"
+
+[[symbol]]
+name = "max_calls"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "代理 a 一轮多调用上限（住 liveness-policy.toml）；批57 AGT-39。"

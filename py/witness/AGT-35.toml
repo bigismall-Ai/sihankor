@@ -1,0 +1,105 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-35-a"
+fact = "AGT-35"
+expected = true
+note = "正例：调用在轮内且结果同进同出；修过配对且留了痕。"
+[case.domains]
+t = ["t1"]
+c = ["c1"]
+r = ["r1"]
+[[case.fn]]
+name = "call_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "result_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "repair"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "traced"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-AGT-35-b"
+fact = "AGT-35"
+expected = false
+note = "负例：调用在轮内但结果落窗外——配对断裂（模型看到没有响应的调用）必假。"
+[case.domains]
+t = ["t1"]
+c = ["c1"]
+r = ["r1"]
+[[case.fn]]
+name = "call_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "result_in_turn"
+args = ["t1", "c1"]
+value = false
+[[case.fn]]
+name = "repair"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "traced"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-AGT-35-c"
+fact = "AGT-35"
+expected = false
+note = "负例：配对没破，但修复动作没留痕——静默修复必假。"
+[case.domains]
+t = ["t1"]
+c = ["c1"]
+r = ["r1"]
+[[case.fn]]
+name = "call_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "result_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "repair"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "traced"
+args = ["r1"]
+value = false
+
+[[case]]
+id = "C-AGT-35-d"
+fact = "AGT-35"
+expected = true
+note = "正例：配对完好且本轮没有修复动作——不误伤（无修复即无留痕义务）。"
+[case.domains]
+t = ["t1"]
+c = ["c1"]
+r = ["r1"]
+[[case.fn]]
+name = "call_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "result_in_turn"
+args = ["t1", "c1"]
+value = true
+[[case.fn]]
+name = "repair"
+args = ["r1"]
+value = false
+[[case.fn]]
+name = "traced"
+args = ["r1"]
+value = false

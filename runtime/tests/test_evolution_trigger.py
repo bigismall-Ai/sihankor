@@ -37,6 +37,16 @@ import evolution  # noqa: E402 触发器工具执法面（py/evolution.py）
 
 POLICY_SRC = REPO_ROOT / "core" / "law" / "evolution-policy.toml"
 LESION_POLICY_SRC = REPO_ROOT / "core" / "law" / "lesion-policy.toml"
+#: 《进化总章程》件——py/evolution.py 的 load_charter 是 fail-closed（缺件即红）。
+#: 批57 修：考题夹具没把它拷进临时仓 ⇒ 7 failed 3 passed（根因＝**夹具缺件**，
+#: 不是判据面问题）：章程缺件 → EvolutionError「章程缺件…（fail-closed，不跳过）」。
+CHARTER_SRC = REPO_ROOT / "core" / "law" / "evolution-charter.toml"
+#: 章程的锚件（章程拒载时逐个查锚件在不在盘：domains.post_hoc 的 anchor 段
+#: 只查文件在不在，gates.entry 的 anchor_file 还要查锚段在不在——缺锚即拒载）。
+ANCHOR_SRC = (
+    REPO_ROOT / "core" / "law" / "chat-memory.toml",
+    REPO_ROOT / "core" / "law" / "mutation-policy.toml",
+)
 
 # ==========================================================================
 # 预注册（开考前写死；实现须对上，不得回改本块去迎合实现）
@@ -93,6 +103,12 @@ class EvolutionTriggerTest(unittest.TestCase):
             POLICY_SRC.read_text(encoding="utf-8"), encoding="utf-8")
         (law / "lesion-policy.toml").write_text(
             LESION_POLICY_SRC.read_text(encoding="utf-8"), encoding="utf-8")
+        # 章程件＋其锚件（判据面零改动——只把真身拷进临时仓）。
+        (law / "evolution-charter.toml").write_text(
+            CHARTER_SRC.read_text(encoding="utf-8"), encoding="utf-8")
+        for anchor in ANCHOR_SRC:
+            (law / anchor.name).write_text(
+                anchor.read_text(encoding="utf-8"), encoding="utf-8")
         (law / "mutations").mkdir()
         (law / "feedback-queue.ndjson").write_text("", encoding="utf-8")
         (law / "model-coverage.toml").write_text("", encoding="utf-8")

@@ -1,0 +1,117 @@
+# 入库通道写入的见证夹具
+# 批57 修补（数值型必走 TOML 数字·不引号）：本条公式含加法算式
+# 「nudge_after(w) + close_after(w)」——若解释表把数值落成字符串，
+# 求值器的「+」支会走字符串拼接（"6"+"4"→"64"），收口阈即算错。
+# 公式与册条一字未动——只修夹具面的数据类型。
+
+[[case]]
+id = "C-AGT-37-a"
+fact = "AGT-37"
+expected = true
+note = "正例：连续同结果 6 次达催办阈 6——投了催办，尚未达收口阈（6+4=10）。"
+[case.domains]
+w = ["w1"]
+[[case.fn]]
+name = "same_result_count"
+args = ["w1"]
+value = 6
+[[case.fn]]
+name = "nudge_after"
+args = ["w1"]
+value = 6
+[[case.fn]]
+name = "close_after"
+args = ["w1"]
+value = 4
+[[case.fn]]
+name = "nudged"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "finalized"
+args = ["w1"]
+value = false
+
+[[case]]
+id = "C-AGT-37-b"
+fact = "AGT-37"
+expected = false
+note = "负例：连续同结果 12 次已超收口阈（6+4=10）却没强制收卷——必假。"
+[case.domains]
+w = ["w1"]
+[[case.fn]]
+name = "same_result_count"
+args = ["w1"]
+value = 12
+[[case.fn]]
+name = "nudge_after"
+args = ["w1"]
+value = 6
+[[case.fn]]
+name = "close_after"
+args = ["w1"]
+value = 4
+[[case.fn]]
+name = "nudged"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "finalized"
+args = ["w1"]
+value = false
+
+[[case]]
+id = "C-AGT-37-c"
+fact = "AGT-37"
+expected = true
+note = "正例：连续同结果 12 次且已强制收卷出终态。"
+[case.domains]
+w = ["w1"]
+[[case.fn]]
+name = "same_result_count"
+args = ["w1"]
+value = 12
+[[case.fn]]
+name = "nudge_after"
+args = ["w1"]
+value = 6
+[[case.fn]]
+name = "close_after"
+args = ["w1"]
+value = 4
+[[case.fn]]
+name = "nudged"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "finalized"
+args = ["w1"]
+value = true
+
+[[case]]
+id = "C-AGT-37-d"
+fact = "AGT-37"
+expected = true
+note = "正例：只跑了 3 次未达催办阈——不催不收（空真，不误伤）。"
+[case.domains]
+w = ["w1"]
+[[case.fn]]
+name = "same_result_count"
+args = ["w1"]
+value = 3
+[[case.fn]]
+name = "nudge_after"
+args = ["w1"]
+value = 6
+[[case.fn]]
+name = "close_after"
+args = ["w1"]
+value = 4
+[[case.fn]]
+name = "nudged"
+args = ["w1"]
+value = false
+[[case.fn]]
+name = "finalized"
+args = ["w1"]
+value = false

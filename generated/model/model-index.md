@@ -1,4 +1,4 @@
-<!-- source: ledger@dd12eb1bc32535f0 -->
+<!-- source: ledger@83f40b973e045bc7 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -34,6 +34,11 @@
 - AGT-32｜人签策略取值闭集｜alpha_normalized｜`∀ s . sign_policy(s) ∈ sign_policy_set`｜人话：人签策略的取值必在闭集内，越集即拒载。｜公理：AX-CANON-SUBSET｜回指：←M-233
 - AGT-33｜要求—检查一一绑定｜alpha_normalized｜`∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))`｜人话：凡要求必绑一个可判检查，缺绑定或不可判即红。｜公理：AX-CANON-SUBSET｜回指：←M-234
 - AGT-34｜检查必为机械判据｜alpha_normalized｜`∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)`｜人话：绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。｜公理：AX-CANON-SUBSET｜回指：←M-235
+- AGT-35｜轮次原子与修复留痕｜alpha_normalized｜`(∀ t . ∀ c . call_in_turn(t, c) → result_in_turn(t, c)) ∧ (∀ r . repair(r) → traced(r))`｜人话：一轮里的调用和它的结果同进同出，调用不许悬空；修复必留痕。｜公理：AX-CANON-SUBSET｜回指：←M-242
+- AGT-36｜停滞判据｜alpha_normalized｜`∀ m . ∀ t . ∀ k . stalled(m, t, k) ⟺ ((k - last_progress(m, t)) > stall_threshold(m) ∧ ¬advanced(m, t))`｜人话：停滞看的是连续没有进展多久，不是任务能跑多久的配额。｜公理：AX-CANON-SUBSET｜回指：←M-243
+- AGT-37｜不收敛强制收口｜alpha_normalized｜`∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))`｜人话：催办超了上限就强制收卷，没超不许封口。｜公理：AX-CANON-SUBSET｜回指：←M-244
+- AGT-38｜调用状态闭集与合法转移｜alpha_normalized｜`∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))`｜人话：调用状态必在闭集内，状态转移只走合法边。｜公理：AX-CANON-SUBSET｜回指：←M-245
+- AGT-39｜一轮多调用上限｜alpha_normalized｜`∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)`｜人话：一轮里的调用数不许超上限，超了就是越界。｜公理：AX-CANON-SUBSET｜回指：←M-246
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147

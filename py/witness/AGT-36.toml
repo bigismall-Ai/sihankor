@@ -1,0 +1,97 @@
+# 入库通道写入的见证夹具
+# 批57 修补（时间维谓词族·13 册零先例）：本族夹具自造时间解释——
+#   now         ＝ 本次判定的墙钟读数（量词变量 k 的取值位）
+#   last_progress ＝ 上一次可观测进展完成时的墙钟读数
+#   progressing ＝ 本判定窗口内**有没有**新进展（公式符号 advanced 的解释名）
+# 数值一律走 TOML 数字（不引号）：解释表的数值型若落成字符串，
+# 求值器的「+」支会走字符串拼接（"6"+"4"→"64"），阈值算式即失真。
+
+[[case]]
+id = "C-AGT-36-a"
+fact = "AGT-36"
+expected = true
+note = "正例：距上次进展 40 秒超阈 30 秒且本窗口无推进——停滞成立。"
+[case.domains]
+m = ["m1"]
+t = ["t1"]
+k = [100]
+[case.assign]
+now = 100
+last_progress = 60
+progressing = false
+[[case.fn]]
+name = "stalled"
+args = ["m1", "t1", 100]
+value = true
+[[case.fn]]
+name = "last_progress"
+args = ["m1", "t1"]
+value = 60
+[[case.fn]]
+name = "stall_threshold"
+args = ["m1"]
+value = 30
+[[case.fn]]
+name = "advanced"
+args = ["m1", "t1"]
+value = false
+
+[[case]]
+id = "C-AGT-36-b"
+fact = "AGT-36"
+expected = false
+note = "负例：差值同样超阈，但窗口内有新推进——有新进展就不许判停滞。"
+[case.domains]
+m = ["m1"]
+t = ["t1"]
+k = [100]
+[case.assign]
+now = 100
+last_progress = 60
+progressing = true
+[[case.fn]]
+name = "stalled"
+args = ["m1", "t1", 100]
+value = true
+[[case.fn]]
+name = "last_progress"
+args = ["m1", "t1"]
+value = 60
+[[case.fn]]
+name = "stall_threshold"
+args = ["m1"]
+value = 30
+[[case.fn]]
+name = "advanced"
+args = ["m1", "t1"]
+value = true
+
+[[case]]
+id = "C-AGT-36-c"
+fact = "AGT-36"
+expected = true
+note = "正例：差值未超阈（10 秒）——不许误判停滞。"
+[case.domains]
+m = ["m1"]
+t = ["t1"]
+k = [100]
+[case.assign]
+now = 100
+last_progress = 90
+progressing = false
+[[case.fn]]
+name = "stalled"
+args = ["m1", "t1", 100]
+value = false
+[[case.fn]]
+name = "last_progress"
+args = ["m1", "t1"]
+value = 90
+[[case.fn]]
+name = "stall_threshold"
+args = ["m1"]
+value = 30
+[[case.fn]]
+name = "advanced"
+args = ["m1", "t1"]
+value = false

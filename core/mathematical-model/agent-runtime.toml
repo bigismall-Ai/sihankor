@@ -308,3 +308,41 @@ expression = "∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(
 gloss = "绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。"
 derived_from = ["AGT-33"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-35"
+semantic_label = "轮次原子与修复留痕"
+expression = "(∀ t . ∀ c . call_in_turn(t, c) → result_in_turn(t, c)) ∧ (∀ r . repair(r) → traced(r))"
+gloss = "一轮里的调用和它的结果同进同出，调用不许悬空；修复必留痕。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-36"
+semantic_label = "停滞判据"
+expression = "∀ m . ∀ t . ∀ k . stalled(m, t, k) ⟺ ((k - last_progress(m, t)) > stall_threshold(m) ∧ ¬advanced(m, t))"
+gloss = "停滞看的是连续没有进展多久，不是任务能跑多久的配额。"
+derived_from = ["AGT-23"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-37"
+semantic_label = "不收敛强制收口"
+expression = "∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))"
+gloss = "催办超了上限就强制收卷，没超不许封口。"
+derived_from = ["AGT-24"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-38"
+semantic_label = "调用状态闭集与合法转移"
+expression = "∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))"
+gloss = "调用状态必在闭集内，状态转移只走合法边。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-39"
+semantic_label = "一轮多调用上限"
+expression = "∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)"
+gloss = "一轮里的调用数不许超上限，超了就是越界。"
+derived_from = ["AGT-07"]
+axiom_context = ["AX-CANON-SUBSET"]

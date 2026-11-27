@@ -1,4 +1,4 @@
-<!-- source: identities@3efb782c7e577c0f template@vt:38adb09820f40e06 -->
+<!-- source: identities@3c30dbecccfe1783 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@3efb782c7e577c0f template@vt:38adb09820f40e06 · 公式 232 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@3c30dbecccfe1783 template@vt:38adb09820f40e06 · 公式 237 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>232</div><div class=k>公式</div></div>
+<div class=card><div class='n '>237</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>232</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>237</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -250,6 +250,11 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-32'><td><code>AGT-32</code></td><td>人签策略取值闭集</td><td><code>∀ s . sign_policy(s) ∈ sign_policy_set</code><details><summary>人话</summary>人签策略的取值必在闭集内，越集即拒载。</details></td><td><code>si:bd8ffee82</code></td><td>✓ M-233</td><td>✓ C-AGT-32-a、C-AGT-32-b、C-AGT-32-c</td><td>←<a class=backref href="#m-M-233">M-233</a></td></tr>
 <tr id='f-AGT-33'><td><code>AGT-33</code></td><td>要求—检查一一绑定</td><td><code>∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))</code><details><summary>人话</summary>凡要求必绑一个可判检查，缺绑定或不可判即红。</details></td><td><code>si:751041db1</code></td><td>✓ M-234</td><td>✓ C-AGT-33-a、C-AGT-33-b、C-AGT-33-c</td><td>←<a class=backref href="#m-M-234">M-234</a></td></tr>
 <tr id='f-AGT-34'><td><code>AGT-34</code></td><td>检查必为机械判据</td><td><code>∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)</code><details><summary>人话</summary>绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。</details></td><td><code>si:7c6467dc8</code></td><td>✓ M-235</td><td>✓ C-AGT-34-a、C-AGT-34-b、C-AGT-34-c</td><td>←<a class=backref href="#m-M-235">M-235</a></td></tr>
+<tr id='f-AGT-35'><td><code>AGT-35</code></td><td>轮次原子与修复留痕</td><td><code>(∀ t . ∀ c . call_in_turn(t, c) → result_in_turn(t, c)) ∧ (∀ r . repair(r) → traced(r))</code><details><summary>人话</summary>一轮里的调用和它的结果同进同出，调用不许悬空；修复必留痕。</details></td><td><code>si:bedf3bfcc</code></td><td>✓ M-242</td><td>✓ C-AGT-35-a、C-AGT-35-b、C-AGT-35-c、C-AGT-35-d</td><td>←<a class=backref href="#m-M-242">M-242</a></td></tr>
+<tr id='f-AGT-36'><td><code>AGT-36</code></td><td>停滞判据</td><td><code>∀ m . ∀ t . ∀ k . stalled(m, t, k) ⟺ ((k - last_progress(m, t)) &gt; stall_threshold(m) ∧ ¬advanced(m, t))</code><details><summary>人话</summary>停滞看的是连续没有进展多久，不是任务能跑多久的配额。</details></td><td><code>si:e6c5c62e1</code></td><td>✓ M-243</td><td>✓ C-AGT-36-a、C-AGT-36-b、C-AGT-36-c</td><td>←<a class=backref href="#m-M-243">M-243</a></td></tr>
+<tr id='f-AGT-37'><td><code>AGT-37</code></td><td>不收敛强制收口</td><td><code>∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))</code><details><summary>人话</summary>催办超了上限就强制收卷，没超不许封口。</details></td><td><code>si:30761bce0</code></td><td>✓ M-244</td><td>✓ C-AGT-37-a、C-AGT-37-b、C-AGT-37-c、C-AGT-37-d</td><td>←<a class=backref href="#m-M-244">M-244</a></td></tr>
+<tr id='f-AGT-38'><td><code>AGT-38</code></td><td>调用状态闭集与合法转移</td><td><code>∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))</code><details><summary>人话</summary>调用状态必在闭集内，状态转移只走合法边。</details></td><td><code>si:1323129f0</code></td><td>✓ M-245</td><td>✓ C-AGT-38-a、C-AGT-38-b、C-AGT-38-c、C-AGT-38-d</td><td>←<a class=backref href="#m-M-245">M-245</a></td></tr>
+<tr id='f-AGT-39'><td><code>AGT-39</code></td><td>一轮多调用上限</td><td><code>∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)</code><details><summary>人话</summary>一轮里的调用数不许超上限，超了就是越界。</details></td><td><code>si:faf7cf85e</code></td><td>✓ M-246</td><td>✓ C-AGT-39-a、C-AGT-39-b、C-AGT-39-c</td><td>←<a class=backref href="#m-M-246">M-246</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -503,6 +508,11 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-239'><td><code>M-239</code></td><td>因配额或可用性走不通原路径时，必停下并上报，不许自动改换模型或执行路径。</td><td>回退、处置</td><td class=ok>derived</td><td><a href="#f-NPL-18"><code>NPL-18</code></a></td><td class=muted></td></tr>
 <tr id='m-M-240'><td><code>M-240</code></td><td>凡被引作通过凭据的测试证据，执行形态必为真实执行（非 mock、非 skip、非桩），且与真实命令输出对得上。</td><td>证据、验收</td><td class=ok>derived</td><td><a href="#f-EVI-05"><code>EVI-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-241'><td><code>M-241</code></td><td>凡跑体检，跑过的检查必恰等于声明的目录：漏一项即红，册外裸检查亦红。</td><td>审计、验收</td><td class=ok>derived</td><td><a href="#f-AUD-11"><code>AUD-11</code></a></td><td class=muted></td></tr>
+<tr id='m-M-242'><td><code>M-242</code></td><td>一轮内的工具调用与其全部结果同进同出：裁剪、计数、搬运都不得把调用与它的结果拆开——模型不得看到没有响应的调用（b44 §4.2 轮是原子单元；附录 A-8 第二来源 compaction.ts:28-32 佐证）。孤儿结果删、缺失结果补、首条必是 user 三类修复动作一旦发生，必须在账上留痕，不许静默修复（b44 A-8 反面纪律：他们的修复是 silent 的，我方口径相反——修复动作不自带读数即等于没修）。本条只立册条不改运行时：轮次原子性在我方目前没有对应执法点。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-35"><code>AGT-35</code></a></td><td class=muted></td></tr>
+<tr id='m-M-243'><td><code>M-243</code></td><td>停滞判据：停滞当且仅当连续无进展时长超阈——停滞是「无进展」的函数，不是「时长配额」。判据口径＝距上一次可观测动作完成（轮完成／新事件落账／工具返回）以来的时长；只要还在持续出可观测进展，计时器一直被重置，永不触发（本册不设任何总时长上限）。同输出重复调用不算进展，否则幻觉死循环会被误判成有进展而永不停表。阈值住 core/law/liveness-policy.toml 的 [liveness] 各层停滞秒数，册内零数值。本条是单成员维的停滞判据（团队维见 AGT-23），补上 b48 留的「另批立项」空位；收编自批㊷㊻ 已是实战件（政策件＋读册器＋engine/runner/providers/gateway 授权链），只立册条不改运行时。SR 154 读数佐证：LIV-05 墙钟检查住在推进循环头（宏步边界），宏步骤内部跑多个模型轮时长会话整段饿死——检查点必须落在模型轮边界，这正是「停滞判据是时间维函数、不是时长配额」的实战反证。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-36"><code>AGT-36</code></a></td><td class=muted></td></tr>
+<tr id='m-M-244'><td><code>M-244</code></td><td>不收敛收口：同一工具连续同结果次数达催办阈即投强提醒；强提醒之后仍无变化、再连续超收口阈，必须强制收卷出终态（进判分）。未达催办阈不许封口——收口是「连续同结果不收敛」的函数，不是时长配额。阈值（催办阈／收口阈／催交阈）住 core/law/liveness-policy.toml 的 [nonconvergence]，册内零数值。本条收编自批㊷第⑦件与批㊻第①件（验收全绿不交卷强制收口）——SR 二考「发现 A」八道题被墙钟切断其中七道早已做对，根因就是「做完了不交卷／反复跑同一测试输出一个字都不变」不收敛。本条只立册条不改运行时；触发全绿不交卷强制收口那半边（ LIV-04）不在本条，另条立项。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-37"><code>AGT-37</code></a></td><td class=muted></td></tr>
+<tr id='m-M-245'><td><code>M-245</code></td><td>工具调用状态机：每一次调用的状态必在声明的闭集内，状态转移只走声明的合法边（pending→invoking→done/error 单一状态机；done 不许回到 invoking）。语义形制借租约册 lease.state 与意图册 intent.state 先例（只借形不借义——终态单调说的是运行中调用的态，不是说记录可删）。我方旧单工具路与多调用路并存（多调用路一批 78 起 providers 单元素模板被多条调用取代、engine 按模型给的顺序逐个过网关判重取数账），缺的就是这一层「一轮多调用的状态推进」：AGT-02 管「调谁」、AGT-03 管「记账」，中间的空位由本条补上。闭集与合法边表是数据件（待工程批落），本册零数值、闭集与边表皆以自由变量代入。本条只立册条不改运行时。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-38"><code>AGT-38</code></a></td><td class=muted></td></tr>
+<tr id='m-M-246'><td><code>M-246</code></td><td>一轮多调用上限：单轮内的工具调用数不许超声明上限（与 AGT-07 轮数上限同族的第二个封顶面）。上限值现读 core/law/liveness-policy.toml，册内零数值；现行实现里这个数还是码内字面量（runtime/sihruntime/engine.py 的 MAX_CALLS_PER_TURN＝5），本批只把语义参数化入册、不动引擎代码——码面拔字面量（字面量搬进政策件）候工程批。本条只立册条不改运行时。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-39"><code>AGT-39</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
