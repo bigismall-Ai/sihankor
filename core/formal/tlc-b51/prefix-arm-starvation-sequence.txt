@@ -1,0 +1,30 @@
+Error: Invariant Safety is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ submitted = FALSE
+/\ steps = 0
+/\ terminal = "none"
+/\ turn = 0
+/\ rule = ""
+/\ clock = 0
+
+State 2: <ModelRound line 74, col 5 to line 85, col 40 of module ClosureGate>
+/\ submitted = FALSE
+/\ steps = 0
+/\ terminal = "none"
+/\ turn = 1
+/\ rule = ""
+/\ clock = 3
+
+State 3: <ModelRound line 74, col 5 to line 85, col 40 of module ClosureGate>
+/\ submitted = FALSE
+/\ steps = 0
+/\ terminal = "none"
+/\ turn = 2
+/\ rule = ""
+/\ clock = 6
+
+3 states generated, 3 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 3.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).
+Finished in 00s at (2026-11-27 12:10:37)

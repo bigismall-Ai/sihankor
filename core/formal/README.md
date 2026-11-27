@@ -7,41 +7,59 @@ LIV-04 ＋ 不收敛收口 LIV-02）立第一个**有界 TLA+ 棋规**，用 TLC
 
 | 件 | 是什么 | 本批状态 |
 |---|---|---|
-| `closure-gate.tla` | 棋规本体（同一份棋规，差一个常量 `CheckAtRoundBoundary` 摆两臂） | **已写**；**未经 TLC 验证**（本机无 Java Runtime） |
-| `closure-gate-prefix.cfg` | **有牙臂**（`CheckAtRoundBoundary = FALSE`＝修复前行为） | **未跑**（缺 Java） |
-| `closure-gate-postfix.cfg` | **保险臂**（`CheckAtRoundBoundary = TRUE`＝修复后行为） | **未跑**（缺 Java） |
+| `closure-gate.tla` | 棋规本体（同一份棋规，差一个常量 `CheckAtRoundBoundary` 摆两臂） | **已写并经 TLC 跑通**（仓本位一字未动；TLC 运行形＝`tlc-b51/` 运行副本，见下） |
+| `closure-gate-prefix.cfg` | **有牙臂**（`CheckAtRoundBoundary = FALSE`＝修复前行为） | **已跑**（批51尾款 2026-11-27，考场机 siinfer-si）：**Safety 被违反＋饿死反例** ✅ |
+| `closure-gate-postfix.cfg` | **保险臂**（`CheckAtRoundBoundary = TRUE`＝修复后行为） | **已跑**（同上）：**界内全穷尽无反例** ✅ |
 
-## ⚠️ 如实口径（不得冒充已验证）
+## TLC 两臂读数（批51尾款 2026-11-27 补跑，考场机 siinfer-si）
 
-* **本批 rig 无 Java Runtime**（`java -version` → `Unable to locate a Java Runtime`；
-  监工发车前亦已亲测同一结论）。按工单纪律**不擅自安装任何环境**（不装 JDK／
-  不装 brew 包）。
-* 因此：**TLC 摆棋两臂（有牙臂反例／保险臂无反例）＝本批停摆**；
-  **TLA+ spec 撰写**与 **spec↔码对表闸**不依赖 Java，**已做**。
-* **spec 未经 TLC 验证**——「棋规有没有牙」「界内有没有反例」两条读数**本批没有**。
-  归并单若要这两条读数，须先备 Java 环境再跑（命令见下）。
-* 本批**未下载** TLC jar（工单口径：jar 随「Java 可用」那一支落 rig 内；
-  无 Java 时下载一个跑不了的 jar 只会污染仓面）。
+批51 时本批 rig 无 Java Runtime，**未经 TLC 验证**（TLC 两臂停摆、jar 未下载，
+停摆口径的历史原文见批51完工报告与归并单 out-b51-merge.md）。批51尾款在考场机
+siinfer-si（**OpenJDK 21.0.13.1**，系统 Java，不用 docker；本地机无 Java 跑不了）
+补跑两臂。读数：
 
-## 怎么跑（备好 Java 之后）
+* **有牙臂（prefix，修复前行为）**：`Invariant Safety is violated` ＋完整饿死
+  步骤序列——Init → ModelRound(clock=3) → **ModelRound(clock=6)**：clock=6
+  已越过 Deadline=5 而 terminal 仍 "none"（墙钟检查只住宏步边界，宏步骤中途
+  到点无终态），与 SR 154 实战确诊同形。**棋规有牙。**
+* **保险臂（postfix，修复后行为）**：界内**全穷尽**（3 states generated,
+  3 distinct, 0 left on queue）→ `No error has been found.`——「设了墙钟的
+  会话，到点必出终态」在所设界内成立。
+* 所设界＝两臂 cfg 常量（MaxTurns=4／RoundCost=3／Deadline=5／StallAfter=
+  NonconvAfter=99），未另设界。
+* 跑法有**两处机械形变**（如实记，都是批51未跑过 TLC 而未暴露的）：①TLA+
+  要求文件名＝模块名，仓本位连字符件名进不了 TLC 解析器，运行目录放内容全同
+  的 `ClosureGate.tla`；②TLC 的 INVARIANTS 槽只收状态谓词，仓本位三条性质带
+  `[]` 包裹被拒，运行副本 `tlc-b51/ClosureGate-run-copy.tla` 仅去 5 行 `[]`
+  包裹（diff 留痕＝`tlc-b51/run-copy.diff`，动作/常量/Init/Next/Spec/TypeOK
+  一字未动）。**仓本位 spec 一字未动**——对表闸锚着 `Safety == [](...)` 形状，
+  运行形修复候批57 定夺。
+* 全部证据件（两臂 TLC 全日志＋饿死序列抽段＋运行档 run-manifest.md：jar 双
+  哈希／Java 版本／所设界／退出码／中途失败尝试）在 **`tlc-b51/`**。
+
+## 怎么跑（批51尾款实测可跑形）
 
 ```bash
+# 运行形两要点：①文件名＝模块名（运行目录放 ClosureGate.tla）；②INVARIANTS
+# 槽只收状态谓词（用 tlc-b51/ClosureGate-run-copy.tla 运行副本）。
 # ① 有牙臂（修复前行为）：期望 **Invariant Safety is violated** ＋完整步骤序列
-#    （Init → ModelRound×k：clock 越过 Deadline 而 terminal 仍为 "none"
-#      ＝检查被宏步骤饿死、到点无终态）
-java -cp tla2tools.jar tlc2.TLC -config closure-gate-prefix.cfg closure-gate.tla
-
+java -cp tla2tools.jar tlc2.TLC -config closure-gate-prefix.cfg ClosureGate.tla
 # ② 保险臂（修复后行为）：期望 **No error has been found.**
-java -cp tla2tools.jar tlc2.TLC -config closure-gate-postfix.cfg closure-gate.tla
+#    （终态无后继系本模型有意设计，-deadlock 关死锁断言；不加会报模型死锁，
+#     性质检查与穷举不受影响）
+java -cp tla2tools.jar tlc2.TLC -deadlock -config closure-gate-postfix.cfg ClosureGate.tla
 ```
 
-jar 来源（**上游官方发布**，未下载、未核哈希——无 Java 故无 sha256）：
+jar 来源（**上游官方发布**，批51尾款已下载并核哈希）：
 
 * 版本：**v1.7.4**（The Xenophanes release；tlaplus 最新发布，核于
-  `https://api.github.com/repos/tlaplus/tlaplus/releases/latest`）
+  `https://api.github.com/repos/tlaplus/tlaplus/releases/latest`；jar 内实测
+  TLC2 Version 2.19 of 08 August 2024, rev 5a47802）
 * URL：`https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar`
 * 上游公布的 sha1（tla2tools.jar）：`bee4a54f3ee3d4afc347c3240ec2d9e93b075104`
-* 下载后须记**内容 sha256** ＋落位（rig 内 `core/formal/`），由归并单定最终落位。
+  ——批51尾款实测 sha1 **逐字一致**；内容 sha256＝
+  `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`
+* 落位：`/srv/siagent/bench/tlc-b51/tla2tools.jar`（考场机；新料不入家目录）
 
 ## 界限（如实）
 

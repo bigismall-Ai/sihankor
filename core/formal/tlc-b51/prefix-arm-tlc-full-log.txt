@@ -1,0 +1,47 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Warning: Please run the Java VM which executes TLC with a throughput optimized garbage collector by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 66 and seed -8532261949831802730 with 1 worker on 32 cores with 23920MB heap and 64MB offheap memory [pid: 1843138] (Linux 7.0.0-34-generic amd64, Ubuntu 21.0.13.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /srv/siagent/bench/tlc-b51/run-prefix/ClosureGate.tla
+Parsing file /tmp/Naturals.tla
+Parsing file /tmp/TLC.tla
+Parsing file /tmp/Sequences.tla
+Parsing file /tmp/FiniteSets.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module ClosureGate
+Starting... (2026-11-27 12:10:37)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-11-27 12:10:37.
+Error: Invariant Safety is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ submitted = FALSE
+/\ steps = 0
+/\ terminal = "none"
+/\ turn = 0
+/\ rule = ""
+/\ clock = 0
+
+State 2: <ModelRound line 74, col 5 to line 85, col 40 of module ClosureGate>
+/\ submitted = FALSE
+/\ steps = 0
+/\ terminal = "none"
+/\ turn = 1
+/\ rule = ""
+/\ clock = 3
+
+State 3: <ModelRound line 74, col 5 to line 85, col 40 of module ClosureGate>
+/\ submitted = FALSE
+/\ steps = 0
+/\ terminal = "none"
+/\ turn = 2
+/\ rule = ""
+/\ clock = 6
+
+3 states generated, 3 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 3.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).
+Finished in 00s at (2026-11-27 12:10:37)

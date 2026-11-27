@@ -1,0 +1,29 @@
+26a27,38
+> (* ⚠️ 运行副本注记（批51尾款 2026-11-27，/srv/siagent/bench/tlc-b51/）：    *)
+> (* 本件与仓本位 closure-gate.tla（HEAD a143d44）的差异**只有**两处机械形变：*)
+> (* ① 文件名 ClosureGate.tla——TLA+ 要求文件名＝模块名，仓本位连字符件名     *)
+> (*    进不了 TLC 解析器；                                                    *)
+> (* ② Safety／RuleMatchesTerminal／ForcedSubmitCarriesSubmit 三条性质把      *)
+> (*    `[] (` 包裹改为 `(`——TLC 的 INVARIANTS 槽只收状态谓词（1.7.4 实测：   *)
+> (*    带 [] 报 "not a state predicate"）。等值性：[]P 对 Spec 全部行为成立  *)
+> (*    ⇔ P 对全部可达状态成立（TLC 逐状态查 invariant 即后者）。             *)
+> (* 动作、常量、Init/Next/Spec、TypeOK 一字未动；diff 留痕见运行档           *)
+> (* run-copy.diff。仓本位 spec 的运行形修复候批57 定夺（对表闸锚着           *)
+> (* `Safety == [](...)` 形状，本尾款单不越权改仓本位）。                      *)
+> (***************************************************************************)
+135c147
+< Safety == [] (clock >= Deadline => terminal # "none")
+---
+> Safety == (clock >= Deadline => terminal # "none")
+139,141c151,153
+<     /\ [] (terminal = "submitted" => rule = ForcedSubmitRule)
+<     /\ [] (terminal = "stalled" => rule = StallRule)
+<     /\ [] (terminal = "nonconv" => rule = NonconvRule)
+---
+>     /\ (terminal = "submitted" => rule = ForcedSubmitRule)
+>     /\ (terminal = "stalled" => rule = StallRule)
+>     /\ (terminal = "nonconv" => rule = NonconvRule)
+145c157
+<     [] (terminal = "submitted" => submitted)
+---
+>     (terminal = "submitted" => submitted)

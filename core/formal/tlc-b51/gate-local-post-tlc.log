@@ -1,0 +1,25 @@
+test_java_presence_matches_claims (__main__.TestHonestScope)
+环境与口径**对得上**：没 Java ＝ 必须如实声称「未经 TLC 验证」。 ... ok
+test_no_tlc_result_claimed (__main__.TestHonestScope)
+目录里**不得**有冒充 TLC 产出的反例轨迹件（没跑过就没有）。 ... ok
+test_readme_states_tlc_not_run (__main__.TestHonestScope)
+棋规目录的 README 必须写明「未经 TLC 验证」与缺 Java 的实情。 ... ok
+test_artifacts_exist (__main__.TestSpecCodeTable)
+棋规三件在盘（缺件即红——fail-closed）。 ... ok
+test_red_when_code_changes_rule_code (__main__.TestSpecCodeTable)
+改码 → 红：rule 码与棋规对不上（跨侧锚断）。 ... ok
+test_red_when_code_drops_round_guard_call (__main__.TestSpecCodeTable)
+改码 → 红：模型轮边界不再问交卷钩子（饿死复发）。 ... ok
+test_red_when_code_drops_session_reader (__main__.TestSpecCodeTable)
+改码 → 红：宏步骤内部那枚落账读不回来（交卷口径断了）。 ... ok
+test_red_when_spec_changes (__main__.TestSpecCodeTable)
+改 spec → 红：把 Safety 性质改掉。 ... ok
+test_red_when_spec_drops_a_struct (__main__.TestSpecCodeTable)
+改 spec → 红：把模型轮边界那处检查删掉。 ... ok
+test_spec_code_in_sync (__main__.TestSpecCodeTable)
+绿：spec 与码对得上（任一侧改了即红）。 ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.543s
+
+OK
