@@ -3203,6 +3203,136 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "(state(a) = agt.idle) → (∀ q0 . ¬invoked(a, q0))",
+   "canon_free": "(state(qfv0) = qfv1) → (∀ q0 . ¬invoked(qfv0, q0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(state(a) = agt.idle) → (∀ q0 . ¬invoked(a, q0))|7718a555916453cb|si:2c3615a590fca99f",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-07"
+   ],
+   "expression": "state(a) = agt.idle → ∀ d . ¬invoked(a, d)",
+   "fact_id": "AGT-21",
+   "identity": "si:363491bc691b894f",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "mentioned(a) → (state(a) ≠ agt.idle)",
+   "canon_free": "mentioned(qfv0) → (state(qfv0) ≠ qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "mentioned(a) → (state(a) ≠ agt.idle)|7718a555916453cb|si:363491bc691b894f",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-21"
+   ],
+   "expression": "mentioned(a) → state(a) ≠ agt.idle",
+   "fact_id": "AGT-22",
+   "identity": "si:41bfa93efa290dfc",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "silent(t) ⟺ (∀ q0 . ¬advanced(q0, t))",
+   "canon_free": "silent(qfv0) ⟺ (∀ q0 . ¬advanced(q0, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "silent(t) ⟺ (∀ q0 . ¬advanced(q0, t))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "silent(t) ⟺ ∀ m . ¬advanced(m, t)",
+   "fact_id": "AGT-23",
+   "identity": "si:da2bc72ecb337bb3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "silent(t) → (nudged(t) ⟺ (¬completed(task)))",
+   "canon_free": "silent(qfv0) → (nudged(qfv0) ⟺ (¬completed(qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "silent(t) → (nudged(t) ⟺ (¬completed(task)))|7718a555916453cb|si:da2bc72ecb337bb3",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-23"
+   ],
+   "expression": "silent(t) → (nudged(t) ⟺ ¬completed(task))",
+   "fact_id": "AGT-24",
+   "identity": "si:46175b7043e45b36",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "member(m) → (((state(m) = agt.running) ∨ (state(m) = agt.idle)) ∨ (state(m) = agt.removed))",
+   "canon_free": "member(qfv0) → (((state(qfv0) = qfv1) ∨ (state(qfv0) = qfv2)) ∨ (state(qfv0) = qfv3))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "member(m) → (((state(m) = agt.running) ∨ (state(m) = agt.idle)) ∨ (state(m) = agt.removed))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "member(m) → (state(m) = agt.running ∨ state(m) = agt.idle ∨ state(m) = agt.removed)",
+   "fact_id": "AGT-25",
+   "identity": "si:85e04238fb8fbb36",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "(¬moved(m, agt.removed, agt.running)) ∧ (¬moved(m, agt.removed, agt.idle))",
+   "canon_free": "(¬moved(qfv0, qfv1, qfv2)) ∧ (¬moved(qfv0, qfv1, qfv3))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(¬moved(m, agt.removed, agt.running)) ∧ (¬moved(m, agt.removed, agt.idle))|7718a555916453cb|si:85e04238fb8fbb36",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-25"
+   ],
+   "expression": "¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)",
+   "fact_id": "AGT-26",
+   "identity": "si:b95e468c94e88a12",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "((count(impls(w)) ≥ impl_min) ∧ (count(impls(w)) ≤ impl_max)) ∧ (∃ q0 . q0 ∈ verifiers(w))",
+   "canon_free": "((count(impls(qfv0)) ≥ qfv1) ∧ (count(impls(qfv0)) ≤ qfv2)) ∧ (∃ q0 . q0 ∈ verifiers(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((count(impls(w)) ≥ impl_min) ∧ (count(impls(w)) ≤ impl_max)) ∧ (∃ q0 . q0 ∈ verifiers(w))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))",
+   "fact_id": "AGT-27",
+   "identity": "si:4815afa83348a59a",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "∀ q0 . (q0 ∈ verifiers(w)) → (q0 ∉ impls(w))",
+   "canon_free": "∀ q0 . (q0 ∈ verifiers(qfv0)) → (q0 ∉ impls(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (q0 ∈ verifiers(w)) → (q0 ∉ impls(w))|7718a555916453cb|si:4815afa83348a59a",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-27"
+   ],
+   "expression": "∀ v . v ∈ verifiers(w) → v ∉ impls(w)",
+   "fact_id": "AGT-28",
+   "identity": "si:1500a7eca90a266b",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -5000,6 +5130,38 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "lease",
+   "canon": "brief(b) → ((has_owns(b) ∧ has_forbidden(b)) ∧ has_done(b))",
+   "canon_free": "brief(qfv0) → ((has_owns(qfv0) ∧ has_forbidden(qfv0)) ∧ has_done(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "brief(b) → ((has_owns(b) ∧ has_forbidden(b)) ∧ has_done(b))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)",
+   "fact_id": "LSE-09",
+   "identity": "si:b01b6fa5afd28379",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "∀ q0 . ∀ q1 . (q0 ≠ q1) → ((∀ q2 . (q2 ∈ owns(q0)) → (q2 ∉ owns(q1))) ∧ (∀ q3 . (q3 ∈ owns(q0)) → (q3 ∉ forbidden(q1))))",
+   "canon_free": "∀ q0 . ∀ q1 . (q0 ≠ q1) → ((∀ q2 . (q2 ∈ owns(q0)) → (q2 ∉ owns(q1))) ∧ (∀ q3 . (q3 ∈ owns(q0)) → (q3 ∉ forbidden(q1))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . (q0 ≠ q1) → ((∀ q2 . (q2 ∈ owns(q0)) → (q2 ∉ owns(q1))) ∧ (∀ q3 . (q3 ∈ owns(q0)) → (q3 ∉ forbidden(q1))))|7718a555916453cb|si:8b49aa53093360d9",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "LSE-01"
+   ],
+   "expression": "∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))",
+   "fact_id": "LSE-10",
+   "identity": "si:d964e07a9671946c",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "memory",
    "canon": "V(m, t) = decay(V0(m), age(m, t), tau)",
    "canon_free": "V(qfv0, qfv1) = decay(V0(qfv0), age(qfv0, qfv1), qfv2)",
@@ -6198,7 +6360,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 199,
+  "formulas": 209,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

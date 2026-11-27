@@ -1497,3 +1497,73 @@ text = "每张铭牌都得有同名的实现条目，铭牌面与实现面同键
 terms = ["组件"]
 disposition = "derived"
 derived_to = ["ONT-27"]
+
+[[claim]]
+id = "M-209"
+text = "任一成员在闲置态期间不许发起模型调用（发起即红，落败因记为「无谓消耗」）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-21"]
+
+[[claim]]
+id = "M-210"
+text = "有成员被他人提及时必须从闲置态被唤醒（被提及却仍闲置即红——叫了没醒判红，不许静默）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-22"]
+
+[[claim]]
+id = "M-211"
+text = "静默⟺在给定时窗内无任一成员有推进事件（全员维，不是单成员维）。本条只立团队级轴；单成员维的停滞判据不在本条（另批立项），不重复立。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-23"]
+
+[[claim]]
+id = "M-212"
+text = "静默 ∧ ¬任务完成 → 必投唤醒事件；静默 ∧ 任务完成 → 必不投（误投即红）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-24"]
+
+[[claim]]
+id = "M-213"
+text = "编排面每个成员必处于执行中、闲置、已移除三态之一（越态即红）。三态闭集住 core/law/orchestration-policy.toml，册内零数值。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-25"]
+
+[[claim]]
+id = "M-214"
+text = "已移除的成员不得回到执行中或闲置（复活即红；须由协调者新立一个成员接替）。口径警告：本条只借形（状态闭集＋终态单调），不借删记录的义——kill 的是运行中的成员，我方封的是已落的记录；只追加账本不删记录，照搬即撞 AGENTS.md 只追加账红线。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-26"]
+
+[[claim]]
+id = "M-215"
+text = "实现者数在配比区间内时必配验证者，配比越界即红（比值住 core/law/orchestration-policy.toml，册内零数值）。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-27"]
+
+[[claim]]
+id = "M-216"
+text = "任一成员不得同时是某段的实现者与该段的验证者（自验即红）。本条只立配比与不可兼任两条机械律，不立谁来判对错。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-28"]
+
+[[claim]]
+id = "M-217"
+text = "凡派工单必声明owns（我管哪几件）、forbidden（我必不碰哪几件）、done（做成什么样算完）三段，三段缺一即该派工单不成立，不成立者不许进编排面。"
+terms = []
+disposition = "derived"
+derived_to = ["LSE-09"]
+
+[[claim]]
+id = "M-218"
+text = "任两个执行者的owns集合互不相交，且任一执行者不得写落在别人的forbidden集合内（交即红，点名交点）。"
+terms = []
+disposition = "derived"
+derived_to = ["LSE-10"]

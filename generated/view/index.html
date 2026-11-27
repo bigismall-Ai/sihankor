@@ -1,4 +1,4 @@
-<!-- source: identities@f38e40d5ec3d1363 template@vt:38adb09820f40e06 -->
+<!-- source: identities@74cc90926887b753 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@f38e40d5ec3d1363 template@vt:38adb09820f40e06 · 公式 199 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@74cc90926887b753 template@vt:38adb09820f40e06 · 公式 209 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>199</div><div class=k>公式</div></div>
+<div class=card><div class='n '>209</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>199</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>209</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>20</div><div class=k>待定义符号</div></div>
@@ -226,6 +226,14 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-18'><td><code>AGT-18</code></td><td>封口即冻结</td><td><code>∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))</code><details><summary>人话</summary>跑的过程考题一个字不能变，对不上即作废。</details></td><td><code>si:3807022ac</code></td><td>✓ M-177</td><td>✓ C-AGT-18-a、C-AGT-18-b、C-AGT-18-c</td><td>←<a class=backref href="#m-M-177">M-177</a></td></tr>
 <tr id='f-AGT-19'><td><code>AGT-19</code></td><td>验收即心跳</td><td><code>completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass</code><details><summary>人话</summary>做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。</details></td><td><code>si:bd5bd3c14</code></td><td>✓ M-178</td><td>✓ C-AGT-19-a、C-AGT-19-b、C-AGT-19-c</td><td>←<a class=backref href="#m-M-178">M-178</a></td></tr>
 <tr id='f-AGT-20'><td><code>AGT-20</code></td><td>失败留证</td><td><code>wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))</code><details><summary>人话</summary>验收不过的批次，账上必留哪条命令、什么输出，只存引用。</details></td><td><code>si:076179b25</code></td><td>✓ M-179</td><td>✓ C-AGT-20-a、C-AGT-20-b、C-AGT-20-c</td><td>←<a class=backref href="#m-M-179">M-179</a></td></tr>
+<tr id='f-AGT-21'><td><code>AGT-21</code></td><td>闲置零消耗</td><td><code>state(a) = agt.idle → ∀ d . ¬invoked(a, d)</code><details><summary>人话</summary>闲置成员不许发起任何调用，动了就是无谓消耗。</details></td><td><code>si:363491bc6</code></td><td>✓ M-209</td><td>✓ C-AGT-21-a、C-AGT-21-b、C-AGT-21-c</td><td>←<a class=backref href="#m-M-209">M-209</a></td></tr>
+<tr id='f-AGT-22'><td><code>AGT-22</code></td><td>提及即唤醒</td><td><code>mentioned(a) → state(a) ≠ agt.idle</code><details><summary>人话</summary>被叫到的成员必须醒着，叫了没醒即红。</details></td><td><code>si:41bfa93ef</code></td><td>✓ M-210</td><td>✓ C-AGT-22-a、C-AGT-22-b、C-AGT-22-c</td><td>←<a class=backref href="#m-M-210">M-210</a></td></tr>
+<tr id='f-AGT-23'><td><code>AGT-23</code></td><td>团队静默判据</td><td><code>silent(t) ⟺ ∀ m . ¬advanced(m, t)</code><details><summary>人话</summary>团队静默就是全员都没推进。</details></td><td><code>si:da2bc72ec</code></td><td>✓ M-211</td><td>✓ C-AGT-23-a、C-AGT-23-b、C-AGT-23-c</td><td>←<a class=backref href="#m-M-211">M-211</a></td></tr>
+<tr id='f-AGT-24'><td><code>AGT-24</code></td><td>静默且未完成才催</td><td><code>silent(t) → (nudged(t) ⟺ ¬completed(task))</code><details><summary>人话</summary>全员静默且活没干完才催，干完了再催是误投。</details></td><td><code>si:46175b704</code></td><td>✓ M-212</td><td>✓ C-AGT-24-a、C-AGT-24-b、C-AGT-24-c</td><td>←<a class=backref href="#m-M-212">M-212</a></td></tr>
+<tr id='f-AGT-25'><td><code>AGT-25</code></td><td>成员态闭集</td><td><code>member(m) → (state(m) = agt.running ∨ state(m) = agt.idle ∨ state(m) = agt.removed)</code><details><summary>人话</summary>编排面成员必在执行中、闲置、已移除三态之一。</details></td><td><code>si:85e04238f</code></td><td>✓ M-213</td><td>✓ C-AGT-25-a、C-AGT-25-b、C-AGT-25-c</td><td>←<a class=backref href="#m-M-213">M-213</a></td></tr>
+<tr id='f-AGT-26'><td><code>AGT-26</code></td><td>终态不可复活</td><td><code>¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)</code><details><summary>人话</summary>已移除的成员不许回到执行中或闲置。</details></td><td><code>si:b95e468c9</code></td><td>✓ M-214</td><td>✓ C-AGT-26-a、C-AGT-26-b、C-AGT-26-c</td><td>←<a class=backref href="#m-M-214">M-214</a></td></tr>
+<tr id='f-AGT-27'><td><code>AGT-27</code></td><td>验证者配比</td><td><code>count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))</code><details><summary>人话</summary>实现者落在配比区间内，区间内必配验证者。</details></td><td><code>si:4815afa83</code></td><td>✓ M-215</td><td>✓ C-AGT-27-a、C-AGT-27-b、C-AGT-27-c</td><td>←<a class=backref href="#m-M-215">M-215</a></td></tr>
+<tr id='f-AGT-28'><td><code>AGT-28</code></td><td>验证者不兼任</td><td><code>∀ v . v ∈ verifiers(w) → v ∉ impls(w)</code><details><summary>人话</summary>验证席不许兼实现席，自验即红。</details></td><td><code>si:1500a7eca</code></td><td>✓ M-216</td><td>✓ C-AGT-28-a、C-AGT-28-b</td><td>←<a class=backref href="#m-M-216">M-216</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -446,6 +454,16 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-206'><td><code>M-206</code></td><td>结构谓词以声明数据住册，检查面由声明机械生成，不手写。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-25"><code>ONT-25</code></a></td><td class=muted></td></tr>
 <tr id='m-M-207'><td><code>M-207</code></td><td>实现图里存在源集合与目标集合之间的活边，谓词即判红。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-26"><code>ONT-26</code></a></td><td class=muted></td></tr>
 <tr id='m-M-208'><td><code>M-208</code></td><td>每张铭牌都得有同名的实现条目，铭牌面与实现面同键。</td><td>组件</td><td class=ok>derived</td><td><a href="#f-ONT-27"><code>ONT-27</code></a></td><td class=muted></td></tr>
+<tr id='m-M-209'><td><code>M-209</code></td><td>任一成员在闲置态期间不许发起模型调用（发起即红，落败因记为「无谓消耗」）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-21"><code>AGT-21</code></a></td><td class=muted></td></tr>
+<tr id='m-M-210'><td><code>M-210</code></td><td>有成员被他人提及时必须从闲置态被唤醒（被提及却仍闲置即红——叫了没醒判红，不许静默）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-22"><code>AGT-22</code></a></td><td class=muted></td></tr>
+<tr id='m-M-211'><td><code>M-211</code></td><td>静默⟺在给定时窗内无任一成员有推进事件（全员维，不是单成员维）。本条只立团队级轴；单成员维的停滞判据不在本条（另批立项），不重复立。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-23"><code>AGT-23</code></a></td><td class=muted></td></tr>
+<tr id='m-M-212'><td><code>M-212</code></td><td>静默 ∧ ¬任务完成 → 必投唤醒事件；静默 ∧ 任务完成 → 必不投（误投即红）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-24"><code>AGT-24</code></a></td><td class=muted></td></tr>
+<tr id='m-M-213'><td><code>M-213</code></td><td>编排面每个成员必处于执行中、闲置、已移除三态之一（越态即红）。三态闭集住 core/law/orchestration-policy.toml，册内零数值。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-25"><code>AGT-25</code></a></td><td class=muted></td></tr>
+<tr id='m-M-214'><td><code>M-214</code></td><td>已移除的成员不得回到执行中或闲置（复活即红；须由协调者新立一个成员接替）。口径警告：本条只借形（状态闭集＋终态单调），不借删记录的义——kill 的是运行中的成员，我方封的是已落的记录；只追加账本不删记录，照搬即撞 AGENTS.md 只追加账红线。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-26"><code>AGT-26</code></a></td><td class=muted></td></tr>
+<tr id='m-M-215'><td><code>M-215</code></td><td>实现者数在配比区间内时必配验证者，配比越界即红（比值住 core/law/orchestration-policy.toml，册内零数值）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-27"><code>AGT-27</code></a></td><td class=muted></td></tr>
+<tr id='m-M-216'><td><code>M-216</code></td><td>任一成员不得同时是某段的实现者与该段的验证者（自验即红）。本条只立配比与不可兼任两条机械律，不立谁来判对错。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-28"><code>AGT-28</code></a></td><td class=muted></td></tr>
+<tr id='m-M-217'><td><code>M-217</code></td><td>凡派工单必声明owns（我管哪几件）、forbidden（我必不碰哪几件）、done（做成什么样算完）三段，三段缺一即该派工单不成立，不成立者不许进编排面。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-09"><code>LSE-09</code></a></td><td class=muted></td></tr>
+<tr id='m-M-218'><td><code>M-218</code></td><td>任两个执行者的owns集合互不相交，且任一执行者不得写落在别人的forbidden集合内（交即红，点名交点）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-10"><code>LSE-10</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

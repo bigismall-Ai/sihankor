@@ -147,3 +147,88 @@ expression = "wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(
 gloss = "验收不过的批次，账上必留哪条命令、什么输出，只存引用。"
 derived_from = ["EVI-03"]
 axiom_context = ["AX-HASH", "AX-APPEND"]
+# ── AGT-21 闲置零消耗（D-02 上半：闲置成员不许发起任何调用）──
+# 来源：b48 编排面蒸馏 D-02（out-b48.md:384 预评甲——归 agent-runtime.toml AGT 族）。
+
+[[formula]]
+fact_id = "AGT-21"
+semantic_label = "闲置零消耗"
+expression = "state(a) = agt.idle → ∀ d . ¬invoked(a, d)"
+gloss = "闲置成员不许发起任何调用，动了就是无谓消耗。"
+derived_from = ["AGT-07"]
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-22 提及即唤醒（D-02 下半：叫了没醒判红，不许静默）──
+# 来源：b48 编排面蒸馏 D-02（out-b48.md:385）；「叫了没醒」判红是我方从其语义推出的。
+
+[[formula]]
+fact_id = "AGT-22"
+semantic_label = "提及即唤醒"
+expression = "mentioned(a) → state(a) ≠ agt.idle"
+gloss = "被叫到的成员必须醒着，叫了没醒即红。"
+derived_from = ["AGT-21"]
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-23 团队级静默判据（D-03 上半：静默⟺全员无推进）──
+# 来源：b48 编排面蒸馏 D-03（out-b48.md:397）。本条只立团队级轴；
+#   单成员维的停滞判据不在本条（与 distill-plan ⑤ 同族，另批立项），不重复立。
+
+[[formula]]
+fact_id = "AGT-23"
+semantic_label = "团队静默判据"
+expression = "silent(t) ⟺ ∀ m . ¬advanced(m, t)"
+gloss = "团队静默就是全员都没推进。"
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-24 静默且未完成才催（D-03 下半：误投即红）──
+# 来源：b48 编排面蒸馏 D-03（out-b48.md:398）。
+
+[[formula]]
+fact_id = "AGT-24"
+semantic_label = "静默且未完成才催"
+expression = "silent(t) → (nudged(t) ⟺ ¬completed(task))"
+gloss = "全员静默且活没干完才催，干完了再催是误投。"
+derived_from = ["AGT-23"]
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-25 成员态闭集（D-04 上半：执行中／闲置／已移除三态，越态即红）──
+# 来源：b48 编排面蒸馏 D-04（out-b48.md:410）。语义形制借 LSE 册 lease.state 与意图册
+#   intent.state 先例（out-distill-plan.md:67-69）；三态闭集住 core/law/orchestration-policy.toml。
+# 口径警告（随条同发，out-b48.md:413）：本条只借形（状态闭集＋终态单调），不借「删记录」的义——
+#   Antigravity kill 的是运行中的成员，我方封的是已落的记录；只追加账本不删记录，
+#   照搬成「我们也能删代理记录」即撞 AGENTS.md 只追加账红线（那条是我方自己的红线）。
+
+[[formula]]
+fact_id = "AGT-25"
+semantic_label = "成员态闭集"
+expression = "member(m) → (state(m) = agt.running ∨ state(m) = agt.idle ∨ state(m) = agt.removed)"
+gloss = "编排面成员必在执行中、闲置、已移除三态之一。"
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-26 终态不可复活（D-04 下半：已移除不许回到执行中或闲置）──
+# 来源：b48 编排面蒸馏 D-04（out-b48.md:411）；语义形制借 lease.state／intent.state 先例。
+# 口径警告（随条同发，out-b48.md:413）：只借形不借义——终态单调说的是运行中成员的态，
+#   不是说记录可以删；我方只追加账本不删记录（撞 AGENTS.md 只追加账红线）。
+
+[[formula]]
+fact_id = "AGT-26"
+semantic_label = "终态不可复活"
+expression = "¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)"
+gloss = "已移除的成员不许回到执行中或闲置。"
+derived_from = ["AGT-25"]
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-27 验证者配比（D-05 上半：实现者数在配比区间内必配验证者，越界即红）──
+# 来源：b48 编排面蒸馏 D-05（out-b48.md:423）；比值住 core/law/orchestration-policy.toml，册内零数值。
+# 口径警告（out-b48.md:426）：本条只立配比一条机械律，不立「谁来判对错」——判卷零 LLM。
+
+[[formula]]
+fact_id = "AGT-27"
+semantic_label = "验证者配比"
+expression = "count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))"
+gloss = "实现者落在配比区间内，区间内必配验证者。"
+axiom_context = ["AX-CANON-SUBSET"]
+# ── AGT-28 验证者不兼任实现者（D-05 下半：自验即红）──
+# 来源：b48 编排面蒸馏 D-05（out-b48.md:424）；只立不可兼任机械律，不立「谁来判对错」。
+
+[[formula]]
+fact_id = "AGT-28"
+semantic_label = "验证者不兼任"
+expression = "∀ v . v ∈ verifiers(w) → v ∉ impls(w)"
+gloss = "验证席不许兼实现席，自验即红。"
+derived_from = ["AGT-27"]
+axiom_context = ["AX-CANON-SUBSET"]

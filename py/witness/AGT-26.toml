@@ -1,0 +1,58 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-26-a"
+fact = "AGT-26"
+expected = true
+note = "正例：已移除成员没有复活转移。"
+[case.assign]
+m = "m1"
+"agt.running" = "agt.running"
+"agt.idle" = "agt.idle"
+"agt.removed" = "agt.removed"
+[[case.fn]]
+name = "moved"
+args = ["m1", "agt.removed", "agt.running"]
+value = false
+[[case.fn]]
+name = "moved"
+args = ["m1", "agt.removed", "agt.idle"]
+value = false
+
+[[case]]
+id = "C-AGT-26-b"
+fact = "AGT-26"
+expected = false
+note = "负例：已移除成员回到执行中——复活了。"
+[case.assign]
+m = "m1"
+"agt.running" = "agt.running"
+"agt.idle" = "agt.idle"
+"agt.removed" = "agt.removed"
+[[case.fn]]
+name = "moved"
+args = ["m1", "agt.removed", "agt.running"]
+value = true
+[[case.fn]]
+name = "moved"
+args = ["m1", "agt.removed", "agt.idle"]
+value = false
+
+[[case]]
+id = "C-AGT-26-c"
+fact = "AGT-26"
+expected = false
+note = "负例：已移除成员回到闲置——也是复活。"
+[case.assign]
+m = "m1"
+"agt.running" = "agt.running"
+"agt.idle" = "agt.idle"
+"agt.removed" = "agt.removed"
+[[case.fn]]
+name = "moved"
+args = ["m1", "agt.removed", "agt.running"]
+value = false
+[[case.fn]]
+name = "moved"
+args = ["m1", "agt.removed", "agt.idle"]
+value = true

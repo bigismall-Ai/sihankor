@@ -1,0 +1,70 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-21-a"
+fact = "AGT-21"
+expected = true
+note = "正例：闲置成员没发起任何调用。"
+[case.assign]
+a = "m1"
+"agt.idle" = "agt.idle"
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.idle"
+[[case.fn]]
+name = "invoked"
+args = ["m1", "d1"]
+value = false
+[[case.fn]]
+name = "invoked"
+args = ["m1", "d2"]
+value = false
+
+[[case]]
+id = "C-AGT-21-b"
+fact = "AGT-21"
+expected = false
+note = "负例：闲置成员动了手——无谓消耗。"
+[case.assign]
+a = "m1"
+"agt.idle" = "agt.idle"
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.idle"
+[[case.fn]]
+name = "invoked"
+args = ["m1", "d1"]
+value = true
+[[case.fn]]
+name = "invoked"
+args = ["m1", "d2"]
+value = false
+
+[[case]]
+id = "C-AGT-21-c"
+fact = "AGT-21"
+expected = true
+note = "正例：非闲置成员照常调用（闲置律不误伤）。"
+[case.assign]
+a = "m1"
+"agt.idle" = "agt.idle"
+[case.domains]
+d = ["d1", "d2"]
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.running"
+[[case.fn]]
+name = "invoked"
+args = ["m1", "d1"]
+value = true
+[[case.fn]]
+name = "invoked"
+args = ["m1", "d2"]
+value = false

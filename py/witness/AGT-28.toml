@@ -1,0 +1,37 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-28-a"
+fact = "AGT-28"
+expected = true
+note = "正例：验证席与实现席分开。"
+[case.assign]
+w = "w1"
+[case.domains]
+v = ["v1", "w1"]
+[[case.fn]]
+name = "verifiers"
+args = ["w1"]
+value = ["v1"]
+[[case.fn]]
+name = "impls"
+args = ["w1"]
+value = ["w1", "w2", "w3"]
+
+[[case]]
+id = "C-AGT-28-b"
+fact = "AGT-28"
+expected = false
+note = "负例：w1 既是实现者又是验证者——自验。"
+[case.assign]
+w = "w1"
+[case.domains]
+v = ["v1", "w1"]
+[[case.fn]]
+name = "verifiers"
+args = ["w1"]
+value = ["w1"]
+[[case.fn]]
+name = "impls"
+args = ["w1"]
+value = ["w1", "w2", "w3"]

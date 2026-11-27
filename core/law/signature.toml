@@ -4779,3 +4779,190 @@ role = "primitive"
 type = ""
 term = ""
 note = "实现面：铭牌键对应的实现条目（批52 谓词层）。"
+
+[[symbol]]
+name = "brief"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "派工单 b 成立于编排面（派工 brief）。"
+
+[[symbol]]
+name = "has_owns"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "派工单 b 声明了 owns 段（我管哪几件）。"
+
+[[symbol]]
+name = "has_forbidden"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "派工单 b 声明了 forbidden 段（我必不碰哪几件）。"
+
+[[symbol]]
+name = "has_done"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "派工单 b 声明了 done 段（做成什么样算完）。"
+
+[[symbol]]
+name = "owns"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "执行者 x 的 owns 写域集合（项位被套用，按函数记）。"
+
+[[symbol]]
+name = "forbidden"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "执行者 x 的 forbidden 禁写集合（项位被套用，按函数记）。"
+
+[[symbol]]
+name = "mentioned"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "成员 a 被他人提及。"
+
+[[symbol]]
+name = "advanced"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "成员 m 在窗口 t 内有推进事件。"
+
+[[symbol]]
+name = "silent"
+kind = "predicate"
+arity = 1
+defined_in = "AGT-23"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "团队在窗口 t 内静默（全员维）。"
+
+[[symbol]]
+name = "nudged"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "窗口 t 内投过唤醒事件（催办）。"
+
+[[symbol]]
+name = "member"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "m 是编排面成员。"
+
+[[symbol]]
+name = "moved"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "成员 m 从态 s1 转到态 s2。"
+
+[[symbol]]
+name = "impls"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "一段工作的实现者集合（项位被套用，按函数记）。"
+
+[[symbol]]
+name = "verifiers"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "一段工作的验证者集合（项位被套用，按函数记）。"
+
+[[symbol]]
+name = "agt.running"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：成员态之执行中；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "agt.idle"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：成员态之闲置；以裸名出现，按零元用计。"
+
+[[symbol]]
+name = "agt.removed"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：成员态之已移除（终态）；以裸名出现，按零元用计。"

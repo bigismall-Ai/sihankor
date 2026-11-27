@@ -1,0 +1,58 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-25-a"
+fact = "AGT-25"
+expected = true
+note = "正例：执行中——闭集内。"
+[case.assign]
+m = "m1"
+"agt.running" = "agt.running"
+"agt.idle" = "agt.idle"
+"agt.removed" = "agt.removed"
+[[case.fn]]
+name = "member"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.running"
+
+[[case]]
+id = "C-AGT-25-b"
+fact = "AGT-25"
+expected = true
+note = "正例：已移除——闭集内（终态仍合法）。"
+[case.assign]
+m = "m1"
+"agt.running" = "agt.running"
+"agt.idle" = "agt.idle"
+"agt.removed" = "agt.removed"
+[[case.fn]]
+name = "member"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.removed"
+
+[[case]]
+id = "C-AGT-25-c"
+fact = "AGT-25"
+expected = false
+note = "负例：态值越闭集——不是三态之一。"
+[case.assign]
+m = "m1"
+"agt.running" = "agt.running"
+"agt.idle" = "agt.idle"
+"agt.removed" = "agt.removed"
+[[case.fn]]
+name = "member"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.suspended"

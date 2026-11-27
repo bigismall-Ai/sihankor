@@ -1,0 +1,73 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-27-a"
+fact = "AGT-27"
+expected = true
+note = "正例：三个实现者配一个验证者——配比合规。"
+[case.assign]
+w = "w1"
+impl_min = 2
+impl_max = 4
+[case.domains]
+v = ["v1"]
+[[case.fn]]
+name = "impls"
+args = ["w1"]
+value = ["w1", "w2", "w3"]
+[[case.fn]]
+name = "verifiers"
+args = ["w1"]
+value = ["v1"]
+[[case.fn]]
+name = "count"
+args = [["w1", "w2", "w3"]]
+value = 3
+
+[[case]]
+id = "C-AGT-27-b"
+fact = "AGT-27"
+expected = false
+note = "负例：五个实现者——越配比上界。"
+[case.assign]
+w = "w1"
+impl_min = 2
+impl_max = 4
+[case.domains]
+v = ["v1"]
+[[case.fn]]
+name = "impls"
+args = ["w1"]
+value = ["w1", "w2", "w3", "w4", "w5"]
+[[case.fn]]
+name = "verifiers"
+args = ["w1"]
+value = ["v1"]
+[[case.fn]]
+name = "count"
+args = [["w1", "w2", "w3", "w4", "w5"]]
+value = 5
+
+[[case]]
+id = "C-AGT-27-c"
+fact = "AGT-27"
+expected = false
+note = "负例：三个实现者一个验证者都没配。"
+[case.assign]
+w = "w1"
+impl_min = 2
+impl_max = 4
+[case.domains]
+v = ["v1"]
+[[case.fn]]
+name = "impls"
+args = ["w1"]
+value = ["w1", "w2", "w3"]
+[[case.fn]]
+name = "verifiers"
+args = ["w1"]
+value = []
+[[case.fn]]
+name = "count"
+args = [["w1", "w2", "w3"]]
+value = 3

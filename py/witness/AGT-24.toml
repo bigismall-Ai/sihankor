@@ -1,0 +1,64 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-24-a"
+fact = "AGT-24"
+expected = true
+note = "正例：全员静默且活没干完——投了唤醒。"
+[case.assign]
+t = "t1"
+task = "k1"
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "nudged"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "completed"
+args = ["k1"]
+value = false
+
+[[case]]
+id = "C-AGT-24-b"
+fact = "AGT-24"
+expected = false
+note = "负例：活已干完还催——误投。"
+[case.assign]
+t = "t1"
+task = "k1"
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "nudged"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "completed"
+args = ["k1"]
+value = true
+
+[[case]]
+id = "C-AGT-24-c"
+fact = "AGT-24"
+expected = false
+note = "负例：活没干完却没催——漏催。"
+[case.assign]
+t = "t1"
+task = "k1"
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "nudged"
+args = ["t1"]
+value = false
+[[case.fn]]
+name = "completed"
+args = ["k1"]
+value = false

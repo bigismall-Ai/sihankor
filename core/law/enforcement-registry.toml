@@ -1853,3 +1853,83 @@ note = "铭牌与实现同键：每张铭牌都得有同名的实现条目——
 enforcers = ["py/layer_loading.py:check_predicates"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b52_layer_predicates.py::ONT-27 devices IMPL 侧同键（盲区闭合）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "LSE-09"
+book = "lease.toml"
+status = "pure_law"
+note = "派工单三段齐备（owns/forbidden/done 缺一即不成立）：公式级见证两臂在位（py/witness/LSE-09.toml：C-LSE-09-a 正例／C-LSE-09-b 负例缺 done／C-LSE-09-c 负例缺 forbidden）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law（见证面在覆盖门可查）。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "LSE-10"
+book = "lease.toml"
+status = "pure_law"
+note = "写域两两不交（owns 不相交且不碰对方 forbidden）：公式级见证两臂在位（py/witness/LSE-10.toml：C-LSE-10-a 正例／C-LSE-10-b 负例 owns 交点／C-LSE-10-c 负例写进对方禁区）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-21"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "闲置零消耗（闲置态不许发起任何调用）：公式级见证两臂在位（py/witness/AGT-21.toml：C-AGT-21-a 正例／C-AGT-21-b 负例闲置动手／C-AGT-21-c 正例非闲置不误伤）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-22"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "提及即唤醒（叫了没醒即红）：公式级见证两臂在位（py/witness/AGT-22.toml：C-AGT-22-a 正例／C-AGT-22-b 负例叫了没醒／C-AGT-22-c 正例没被叫不误伤）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-23"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "团队级静默判据（静默⟺全员无推进，全员维非单成员维）：公式级见证两臂在位（py/witness/AGT-23.toml：C-AGT-23-a 正例／C-AGT-23-b 负例有人推进／C-AGT-23-c 负例判据反向）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-24"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "静默且未完成才催（误投即红）：公式级见证两臂在位（py/witness/AGT-24.toml：C-AGT-24-a 正例／C-AGT-24-b 负例已完成还催／C-AGT-24-c 负例漏催）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-25"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "成员态闭集（执行中／闲置／已移除三态，越态即红；只借形不借义——不删记录，撞只追加账红线者不抄）：公式级见证两臂在位（py/witness/AGT-25.toml：C-AGT-25-a 正例／C-AGT-25-b 正例终态／C-AGT-25-c 负例越态）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-26"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "终态不可复活（已移除不许回到执行中或闲置；只借形不借义——不删记录）：公式级见证两臂在位（py/witness/AGT-26.toml：C-AGT-26-a 正例／C-AGT-26-b 负例复活到执行中／C-AGT-26-c 负例复活到闲置）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-27"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "验证者配比（实现者数落在政策件区间内时必配验证者，越界即红；比值住 core/law/orchestration-policy.toml，册内零数值）：公式级见证两臂在位（py/witness/AGT-27.toml：C-AGT-27-a 正例／C-AGT-27-b 负例越上界／C-AGT-27-c 负例没配验证者）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-28"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "验证者不兼任实现者（自验即红；只立不可兼任机械律，不立谁来判对错）：公式级见证两臂在位（py/witness/AGT-28.toml：C-AGT-28-a 正例／C-AGT-28-b 负例自验）；无独立行为执法点——批53 纯册不改运行时，故登记 pure_law。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"

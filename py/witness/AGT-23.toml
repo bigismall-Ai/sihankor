@@ -1,0 +1,67 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-23-a"
+fact = "AGT-23"
+expected = true
+note = "正例：全员都没推进——静默。"
+[case.assign]
+t = "t1"
+[case.domains]
+m = ["m1", "m2"]
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "advanced"
+args = ["m1", "t1"]
+value = false
+[[case.fn]]
+name = "advanced"
+args = ["m2", "t1"]
+value = false
+
+[[case]]
+id = "C-AGT-23-b"
+fact = "AGT-23"
+expected = false
+note = "负例：有人有推进——不算静默。"
+[case.assign]
+t = "t1"
+[case.domains]
+m = ["m1", "m2"]
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "advanced"
+args = ["m1", "t1"]
+value = true
+[[case.fn]]
+name = "advanced"
+args = ["m2", "t1"]
+value = false
+
+[[case]]
+id = "C-AGT-23-c"
+fact = "AGT-23"
+expected = false
+note = "负例：全员没推进却报静默——判据反了。"
+[case.assign]
+t = "t1"
+[case.domains]
+m = ["m1", "m2"]
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = false
+[[case.fn]]
+name = "advanced"
+args = ["m1", "t1"]
+value = false
+[[case.fn]]
+name = "advanced"
+args = ["m2", "t1"]
+value = false

@@ -1,0 +1,73 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-LSE-09-a"
+fact = "LSE-09"
+expected = true
+note = "正例：三段齐备的派工单，成立。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "brief"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_owns"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_forbidden"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_done"
+args = ["b1"]
+value = true
+
+[[case]]
+id = "C-LSE-09-b"
+fact = "LSE-09"
+expected = false
+note = "负例：缺 done 段——三段缺一即不成立。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "brief"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_owns"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_forbidden"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_done"
+args = ["b1"]
+value = false
+
+[[case]]
+id = "C-LSE-09-c"
+fact = "LSE-09"
+expected = false
+note = "负例：缺 forbidden 段——不成立。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "brief"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_owns"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "has_forbidden"
+args = ["b1"]
+value = false
+[[case.fn]]
+name = "has_done"
+args = ["b1"]
+value = true

@@ -90,3 +90,23 @@ expression = "consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((
 gloss = "幂等键定重放，同键换哈希即冲突，到期即授知。"
 derived_from = ["LSE-06", "AUD-07"]
 axiom_context = ["AX-HASH", "AX-APPEND"]
+# ── LSE-09 派工三段齐（D-01：派工 brief 三元组 owns/forbidden/done）──
+# 来源：b48 编排面蒸馏 D-01（out-b48.md:367 预评甲——归 lease.toml LSE 族）；
+#   三段缺一即该派工单不成立，不成立者不许进编排面。
+
+[[formula]]
+fact_id = "LSE-09"
+semantic_label = "派工三段齐"
+expression = "brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)"
+gloss = "派工单必带owns、forbidden、done三段，缺一即不成立。"
+axiom_context = ["AX-CANON-SUBSET"]
+# ── LSE-10 写域两两不交（D-01 下半：任两执行者 owns 不交、也不碰对方禁区）──
+# 来源：b48 编排面蒸馏 D-01（out-b48.md:371）；写域排他承重在 LSE-01，本条为扩维。
+
+[[formula]]
+fact_id = "LSE-10"
+semantic_label = "写域两两不交"
+expression = "∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))"
+gloss = "两个执行者的owns互不相交，也不许写进对方的禁区。"
+derived_from = ["LSE-01"]
+axiom_context = ["AX-CANON-SUBSET"]

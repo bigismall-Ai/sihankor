@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 19 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 27 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,13 +15,15 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 6 处（逐条注释在公理上方）：
+  本册改写/降级 8 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-15：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · AGT-27：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+    · AGT-27：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -33,9 +35,14 @@ axiom Subset : U → U → Prop
 axiom Pair : U → U → U
 axiom uAdd : U → U → U
 axiom uLe : U → U → Prop
+axiom uGe : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom L : U
+axiom advanced : U → U → Prop
+axiom agt.idle : U
+axiom agt.removed : U
+axiom agt.running : U
 axiom budget : U → U
 axiom cancelled : U → Prop
 axiom canon : U → U
@@ -43,6 +50,7 @@ axiom charter : U → U
 axiom child : U → U → Prop
 axiom committed : U → Prop
 axiom completed : U → Prop
+axiom count : U → U
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
 axiom ctx_version : U → U → U
@@ -55,12 +63,17 @@ axiom effect : U → Prop
 axiom epoch : U → U
 axiom ev : U → U → U
 axiom hash : U → U
+axiom impls : U → U
 axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
 axiom invoked : U → U → Prop
 axiom lock : U → U
 axiom max_turns : U → U
+axiom member : U → Prop
+axiom mentioned : U → Prop
+axiom moved : U → U → U → Prop
+axiom nudged : U → Prop
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
 axiom plate_at : U → U → U
@@ -77,8 +90,10 @@ axiom sealed : U → Prop
 axiom sess : U → U
 axiom signed : U → U → Prop
 axiom signed_tree : U → U
+axiom silent : U → Prop
 axiom spent : U → U → U
 axiom start : U → Prop
+axiom state : U → U
 axiom subj : U → U
 axiom summed : U → U → Prop
 axiom tokens : U → U
@@ -86,6 +101,7 @@ axiom tools : U → U
 axiom tree : U → U
 axiom turn : U → U → Prop
 axiom turns : U → U
+axiom verifiers : U → U
 axiom wo : U → U
 axiom wo.accept : U → U
 axiom wo.batches : U → U
@@ -195,3 +211,42 @@ axiom F_AGT_19 (s pass : U) : ((completed s) → (∃ c : U, (And (Mem c (wo.acc
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))
+
+-- [AGT-21] 闲置零消耗
+--   原文：state(a) = agt.idle → ∀ d . ¬invoked(a, d)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_21 (a : U) : ((Eq (state a) agt.idle) → (∀ d : U, (Not (invoked a d))))
+
+-- [AGT-22] 提及即唤醒
+--   原文：mentioned(a) → state(a) ≠ agt.idle
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_22 (a : U) : ((mentioned a) → (Ne (state a) agt.idle))
+
+-- [AGT-23] 团队静默判据
+--   原文：silent(t) ⟺ ∀ m . ¬advanced(m, t)
+axiom F_AGT_23 (t : U) : (Iff (silent t) (∀ m : U, (Not (advanced m t))))
+
+-- [AGT-24] 静默且未完成才催
+--   原文：silent(t) → (nudged(t) ⟺ ¬completed(task))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged t) (Not (completed task))))
+
+-- [AGT-25] 成员态闭集
+--   原文：member(m) → (state(m) = agt.running ∨ state(m) = agt.idle ∨ state(m) = agt.removed)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_25 (m : U) : ((member m) → (Or (Or (Eq (state m) agt.running) (Eq (state m) agt.idle)) (Eq (state m) agt.removed)))
+
+-- [AGT-26] 终态不可复活
+--   原文：¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)
+axiom F_AGT_26 (m : U) : (And (Not (moved m agt.removed agt.running)) (Not (moved m agt.removed agt.idle)))
+
+-- [AGT-27] 验证者配比
+--   原文：count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_AGT_27 (w impl_min impl_max : U) : (And (And (uGe (count (impls w)) impl_min) (uLe (count (impls w)) impl_max)) (∃ v : U, (Mem v (verifiers w))))
+
+-- [AGT-28] 验证者不兼任
+--   原文：∀ v . v ∈ verifiers(w) → v ∉ impls(w)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_AGT_28 (w : U) : (∀ v : U, ((Mem v (verifiers w)) → (Not (Mem v (impls w)))))

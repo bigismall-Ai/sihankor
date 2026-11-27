@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 8 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 10 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -37,6 +37,7 @@ axiom uGt : U → U → Prop
 axiom ahead : U → U → U
 axiom base : U → U
 axiom branch : U → U
+axiom brief : U → Prop
 axiom cancel : U → Prop
 axiom close_ok : U → Prop
 axiom conflict : U → Prop
@@ -45,6 +46,10 @@ axiom count : U → U
 axiom dispatch : U → Prop
 axiom disposition : U → U
 axiom expired : U → Prop
+axiom forbidden : U → U
+axiom has_done : U → Prop
+axiom has_forbidden : U → Prop
+axiom has_owns : U → Prop
 axiom hash : U → U
 axiom holder : U → U
 axiom idem : U → U
@@ -59,6 +64,7 @@ axiom lease.sealed : U
 axiom lease.stale : U
 axiom ledgered : U → Prop
 axiom merged : U → Prop
+axiom owns : U → U
 axiom pos : U → U → U
 axiom queue : U → Prop
 axiom queued : U → U → Prop
@@ -114,3 +120,13 @@ axiom F_LSE_07 (k : U) : (Iff (queue k) (And (∀ x : U, ((queued k x) → (Eq (
 --   原文：consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 axiom F_LSE_08 (op : U) : (Iff (consume op) (And (Eq (idem op) (Pair (scope op) (Pair (key op) (hash op)))) (Or (And (settled op) (Or (replay op) (conflict op))) (And (And (Not (settled op)) (expired op)) (dispatch op)))))
+
+-- [LSE-09] 派工三段齐
+--   原文：brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_LSE_09 (b : U) : ((brief b) → (And (And (has_owns b) (has_forbidden b)) (has_done b)))
+
+-- [LSE-10] 写域两两不交
+--   原文：∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_LSE_10 : (∀ x : U, (∀ y : U, ((Ne x y) → (And (∀ z : U, ((Mem z (owns x)) → (Not (Mem z (owns y))))) (∀ z : U, ((Mem z (owns x)) → (Not (Mem z (forbidden y)))))))))

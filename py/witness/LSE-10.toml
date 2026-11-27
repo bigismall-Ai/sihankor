@@ -1,0 +1,79 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-LSE-10-a"
+fact = "LSE-10"
+expected = true
+note = "正例：两人owns不交、也不碰对方禁区。"
+[case.domains]
+x = ["w1", "w2"]
+y = ["w1", "w2"]
+z = ["f1", "f2", "f3"]
+[[case.fn]]
+name = "owns"
+args = ["w1"]
+value = ["f1"]
+[[case.fn]]
+name = "owns"
+args = ["w2"]
+value = ["f2"]
+[[case.fn]]
+name = "forbidden"
+args = ["w1"]
+value = ["f3"]
+[[case.fn]]
+name = "forbidden"
+args = ["w2"]
+value = []
+
+[[case]]
+id = "C-LSE-10-b"
+fact = "LSE-10"
+expected = false
+note = "负例：两人owns有交点 f1——写域撞了。"
+[case.domains]
+x = ["w1", "w2"]
+y = ["w1", "w2"]
+z = ["f1", "f2", "f3"]
+[[case.fn]]
+name = "owns"
+args = ["w1"]
+value = ["f1"]
+[[case.fn]]
+name = "owns"
+args = ["w2"]
+value = ["f1", "f2"]
+[[case.fn]]
+name = "forbidden"
+args = ["w1"]
+value = []
+[[case.fn]]
+name = "forbidden"
+args = ["w2"]
+value = []
+
+[[case]]
+id = "C-LSE-10-c"
+fact = "LSE-10"
+expected = false
+note = "负例：w1 写进了 w2 的禁区 f3。"
+[case.domains]
+x = ["w1", "w2"]
+y = ["w1", "w2"]
+z = ["f1", "f2", "f3"]
+[[case.fn]]
+name = "owns"
+args = ["w1"]
+value = ["f3"]
+[[case.fn]]
+name = "owns"
+args = ["w2"]
+value = ["f2"]
+[[case.fn]]
+name = "forbidden"
+args = ["w1"]
+value = []
+[[case.fn]]
+name = "forbidden"
+args = ["w2"]
+value = ["f3"]

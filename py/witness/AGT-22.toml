@@ -1,0 +1,52 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-22-a"
+fact = "AGT-22"
+expected = true
+note = "正例：被叫到就醒了。"
+[case.assign]
+a = "m1"
+"agt.idle" = "agt.idle"
+[[case.fn]]
+name = "mentioned"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.running"
+
+[[case]]
+id = "C-AGT-22-b"
+fact = "AGT-22"
+expected = false
+note = "负例：被叫了还闲着——叫了没醒。"
+[case.assign]
+a = "m1"
+"agt.idle" = "agt.idle"
+[[case.fn]]
+name = "mentioned"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.idle"
+
+[[case]]
+id = "C-AGT-22-c"
+fact = "AGT-22"
+expected = true
+note = "正例：没被叫到的闲置成员不算红。"
+[case.assign]
+a = "m1"
+"agt.idle" = "agt.idle"
+[[case.fn]]
+name = "mentioned"
+args = ["m1"]
+value = false
+[[case.fn]]
+name = "state"
+args = ["m1"]
+value = "agt.idle"
