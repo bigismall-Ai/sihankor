@@ -256,12 +256,15 @@ class CoverageReadout(unittest.TestCase):
                "memory-retention")
 
     NEW_YELLOW = ("runtime-tests", "gate-wiring", "gate-wiring/red", "sync-manifest",
-                  "assay-support", "render-philosophy-patch")
+                  "assay-support", "render-philosophy-patch", "roadmap-view")
     # 批 b58 补笔（2026-11-27）：＋sync-manifest（同步对表器，FB-003 执行面，
     # 工程先行挂黄牌——公式候选候后续批 intake 入册）。
     # 批59 补笔（2026-11-27）：＋assay-support／render-philosophy-patch（批59 R2+R6
     # 两交付工具随裁定上册 model-coverage 挂 provisional 黄牌——主编排 2026-11-27
     # 授权，依据＝用户已批 R2+R6 立项；公式候选候后续批 intake 入册）。
+    # 批67 补笔（2026-11-28）：＋roadmap-view（路线现算视图，用户 2026-11-28 立项
+    # 「路线视图防腐烂」，工单 WORKORDER-b67；只读视图挂 provisional 黄牌，
+    # 公式候选候后续批 intake 入册）。
 
     def test_seven_units_left_yellow(self):
         import model_coverage

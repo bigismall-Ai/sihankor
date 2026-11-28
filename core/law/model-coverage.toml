@@ -2131,3 +2131,10 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-11-27"
 reason = "先码后法候补数学模型：工具〈render-philosophy-patch〉在执法登记册无在册法条锚（无对应 fact_id）；批59 R6 交付物（主编排 2026-11-27 授权上册，依据＝用户已批 R2+R6 立项）"
+
+[[unit]]
+name = "roadmap-view"
+kind = "tool"
+coverage = "provisional"
+since = "2026-11-28"
+reason = "先码后法候补数学模型：工具〈roadmap-view〉在执法登记册无在册法条锚（无对应 fact_id）；批67 交付物（用户 2026-11-28 立项「路线视图防腐烂」，工单 WORKORDER-b67；只读视图零代码写入面，通行证登记属立项授权延伸）"

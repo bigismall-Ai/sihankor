@@ -1,0 +1,57 @@
+# roadmap-domains.toml——路线现算视图的域分组判据（数据件；渲染器 py/roadmap_view.py 只求值）。
+#
+# 为什么住数据件：防腐红线「渲染器里除固定模板文字外零内容性字符串」——域名与命中词
+# 都是判读内容，照仓法「判据住数据件＋代码只求值」落本件。改分组＝改本件（随裁定走），
+# 渲染器一字不动。
+#
+# 分组纪律（工单 WORKORDER-b67）：域名承盘点报告 out-test-inventory.md 口径
+# （引擎／评测／治理／反哺）＋工程事实如实加组（法律与知识卷、意图线两条新线）。
+# 命中次序＝本件声明次序，先命中先归组；全部未命中的活项落「未归类」组如实列出
+# （不吞没、不猜测）。
+
+# ── 法律与知识卷线（工程事实新增域：factscribe／paperkit／反向指导／法律接入）──
+# 命中法两段：①种子标记——标题／引证／注任一含 seed_any 之一即入线；
+# ②续链闭包——任一活项的引证里出现线内成员项号（P-数字）即同线
+#   （候办账自己的续接指针，机械跟随，零推断；随批撰写时以「P-xxx 续」记续接关系）。
+[[domain]]
+name = "法律与知识卷"
+method = "seed-chain"
+seed_any = ["法律", "法条", "法典", "判例", "律师", "CCNL", "BOE", "欧盟",
+            "意大利", "西班牙", "修约", "SPEC-CHECKS", "规范素材", "LegalBench",
+            "反向指导", "解放智能", "kbpack", "facet", "paperkit", "factscribe",
+            "法国法", "真题", "blobstore", "FR "]
+
+# ── 反哺（语料／训练／调研喂回线；盘点报告 research＋models 侧）──
+[[domain]]
+name = "反哺"
+refs_prefix = ["research/", "models/"]
+title_any = ["反哺", "语料", "训练", "教材", "重标", "金标", "人标", "蒸馏",
+             "取件", "生态扫"]
+
+# ── 意图线（agent-framework 意图拆解应用线）──
+[[domain]]
+name = "意图线"
+refs_prefix = ["agent-framework/"]
+title_any = ["意图", "切段", "收敛", "入口", "判同", "分诊", "话语"]
+
+# ── 引擎（sihankor 引擎：runtime／rust／core／generated）──
+[[domain]]
+name = "引擎"
+refs_prefix = ["runtime/", "rust/", "core/", "generated/"]
+title_any = ["引擎", "判卷", "闸基建", "传输层", "wire", "blobstore"]
+
+# ── 评测（experiments 实验与考卷侧）──
+[[domain]]
+name = "评测"
+refs_prefix = ["experiments/"]
+title_any = ["考卷", "评测", "基准", "考试", "跑分", "覆盖", "留出"]
+
+# ── 治理（docs／sia-harness 治理与立法侧）──
+[[domain]]
+name = "治理"
+refs_prefix = ["docs/", "sia-harness/"]
+title_any = ["立法", "裁定", "词册", "门禁", "候办账", "正名", "命名", "注册表"]
+
+# ── 未还债节判据：债记号（工单钦定三记号；命中面＝标题＋注）──
+[debt]
+markers = ["债", "候签", "候裁"]
