@@ -78,6 +78,17 @@ def witnessed(rel: str) -> list[str]:
     return sorted(out)
 
 
+def _canon(rel: str) -> str:
+    """钉面形与册条形归一到册条形（批61 归并 F1 修）。
+
+    钉面 relpath 是仓根形 `runtime/tests/…`（照 gate-wiring 钉面口径），红名单
+    条目是 runtime 形 `tests/…`（照 load_known_reds 验盘口径）——文件粒度点名
+    前先归一，否则两形永不相交、钉面红一律误报「新增红」
+    （ACCEPT-B61-FINAL 项8 实锤：batch82 在册红被报新增红）。
+    """
+    return rel[len("runtime/"):] if rel.startswith("runtime/") else rel
+
+
 def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
     """已知红名单装载（批61 件7；判据住数据件 py/known-reds.toml）。
 
@@ -156,7 +167,7 @@ def main(argv: list[str]) -> int:
 
     failed: list[str] = []
     new_red: list[str] = []
-    known_files = {name.split("::", 1)[0] for name in known
+    known_files = {_canon(name.split("::", 1)[0]) for name in known
                    if not name.startswith("gate:")}
     for rel in pin:
         ok, tail = run_one(rel)
@@ -170,8 +181,9 @@ def main(argv: list[str]) -> int:
         #（退出码语义不变：有失败仍 1）。钉面是文件粒度；文件下任一条目在册
         # ＝已知红，全文件无在册条目＝新增红（点名逐件，人再钻文件看用例）。
         for item in failed:
-            if item in known_files:
-                hits = sorted(n for n in known if n.split("::", 1)[0] == item)
+            norm = _canon(item)
+            if norm in known_files:
+                hits = sorted(n for n in known if _canon(n.split("::", 1)[0]) == norm)
                 print(f"    = 已知红（在册：{'；'.join(h[:64] for h in hits[:2])}…）"
                       f"{item}")
             else:
