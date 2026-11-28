@@ -6171,6 +6171,106 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "session-convergence",
+   "canon": "(finite(Tests) ∧ (∀ q0 . F(q0) ⊆ Tests)) → wf_subset(pow(Tests))",
+   "canon_free": "(finite(qfv0) ∧ (∀ q0 . F(q0) ⊆ qfv0)) → wf_subset(pow(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "(finite(Tests) ∧ (∀ q0 . F(q0) ⊆ Tests)) → wf_subset(pow(Tests))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "((finite(Tests) ∧ (∀ s . F(s) ⊆ Tests)) → wf_subset(pow(Tests)))",
+   "fact_id": "CONV-01",
+   "identity": "si:58dc895827007a6e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "session-convergence",
+   "canon": "progress(s1, s2) ⟺ ((F(s2) ⊆ F(s1)) ∧ (F(s2) ≠ F(s1)))",
+   "canon_free": "progress(qfv0, qfv1) ⟺ ((F(qfv1) ⊆ F(qfv0)) ∧ (F(qfv1) ≠ F(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "progress(s1, s2) ⟺ ((F(s2) ⊆ F(s1)) ∧ (F(s2) ≠ F(s1)))|7718a555916453cb|si:58dc895827007a6e",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "CONV-01"
+   ],
+   "expression": "(progress(s1, s2) ⟺ (F(s2) ⊆ F(s1) ∧ F(s2) ≠ F(s1)))",
+   "fact_id": "CONV-02",
+   "identity": "si:09c98a406bbe8432",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "session-convergence",
+   "canon": "stalling(s, w) ⟺ (quiet(s, w) ∧ (w ≥ W_min(s)))",
+   "canon_free": "stalling(qfv0, qfv1) ⟺ (quiet(qfv0, qfv1) ∧ (qfv1 ≥ W_min(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "stalling(s, w) ⟺ (quiet(s, w) ∧ (w ≥ W_min(s)))|c0c462404b712f5a|si:09c98a406bbe8432",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "CONV-02"
+   ],
+   "expression": "(stalling(s, w) ⟺ (quiet(s, w) ∧ w ≥ W_min(s)))",
+   "fact_id": "CONV-03",
+   "identity": "si:2dd580e459feea35",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "session-convergence",
+   "canon": "destructive(s, i) ⟺ (regressed_at(s, i) ∧ quiet_after(s, i, R(s)))",
+   "canon_free": "destructive(qfv0, qfv1) ⟺ (regressed_at(qfv0, qfv1) ∧ quiet_after(qfv0, qfv1, R(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "destructive(s, i) ⟺ (regressed_at(s, i) ∧ quiet_after(s, i, R(s)))|c0c462404b712f5a|si:2dd580e459feea35",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "CONV-03"
+   ],
+   "expression": "(destructive(s, i) ⟺ (regressed_at(s, i) ∧ quiet_after(s, i, R(s))))",
+   "fact_id": "CONV-04",
+   "identity": "si:c402eb49c942da78",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "session-convergence",
+   "canon": "W_min(q) = p90(first_progress_rounds(pass_hist(q)))",
+   "canon_free": "W_min(qfv0) = p90(first_progress_rounds(pass_hist(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "W_min(q) = p90(first_progress_rounds(pass_hist(q)))|e96da0109dbe5a36",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "(W_min(q) = p90(first_progress_rounds(pass_hist(q))))",
+   "fact_id": "CONV-05",
+   "identity": "si:a60b59f5dee5d1c8",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "session-convergence",
+   "canon": "R(q) = W_min(q)",
+   "canon_free": "R(qfv0) = W_min(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "R(q) = W_min(q)|e96da0109dbe5a36|si:a60b59f5dee5d1c8",
+   "ctx": [
+    "AX-APPEND"
+   ],
+   "derived": [
+    "CONV-05"
+   ],
+   "expression": "(R(q) = W_min(q))",
+   "fact_id": "CONV-06",
+   "identity": "si:590c804a3ead53f7",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "tide-transaction",
    "canon": "G = ((G_imp ∪ G_orch) ∪ G_prov)",
    "canon_free": "qfv0 = ((qfv1 ∪ qfv2) ∪ qfv3)",
@@ -6832,7 +6932,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 237,
+  "formulas": 243,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },
