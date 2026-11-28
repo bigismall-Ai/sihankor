@@ -1,0 +1,177 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-1359"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-1359", license = "MIT License", fingerprint = "sha256:2f9dd06204f6f80c6cd827f7ec076d658b215c7bcaf65188ad6b0da4673d53f5" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=b40a0f4e33823e6d0f341f7e8684e359a99060d1; version=2.20; repo=marshmallow-code/marshmallow; created_at=2019-08-21 15:45:13; environment_setup_commit=7015fc4333a2f32cd58c3465296e834acd4496ff; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+match = "prefix"
+verify_targets = [
+  { id = "tests/test_fields.py::TestErrorMessages::test_fail", kind = "pytest-json" },
+  { id = "tests/test_fields.py::TestErrorMessages::test_make_error", kind = "pytest-json" },
+]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_fields.py::TestParentAndName::test_datetime_list_inner_format",
+]
+pass_to_pass = [
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_and_exclude_merged_with_nested[exclude-expected1]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_and_exclude_merged_with_nested[only-expected0]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[dump_only]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[exclude]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[load_only]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[only]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_partial_propagated_to_nested",
+  "tests/test_fields.py::TestErrorMessages::test_default_error_messages_get_merged_with_parent_error_messages",
+  "tests/test_fields.py::TestErrorMessages::test_default_error_messages_get_merged_with_parent_error_messages_cstm_msg",
+  "tests/test_fields.py::TestErrorMessages::test_fail[custom-Custom",
+  "tests/test_fields.py::TestErrorMessages::test_fail[null-Field",
+  "tests/test_fields.py::TestErrorMessages::test_fail[required-Missing",
+  "tests/test_fields.py::TestErrorMessages::test_fail[validator_failed-Invalid",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[custom-Custom",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[null-Field",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[required-Missing",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[validator_failed-Invalid",
+  "tests/test_fields.py::TestErrorMessages::test_make_error_key_doesnt_exist",
+  "tests/test_fields.py::TestField::test_custom_field_follows_data_key_if_set",
+  "tests/test_fields.py::TestField::test_custom_field_receives_attr_and_obj",
+  "tests/test_fields.py::TestField::test_custom_field_receives_data_key_if_set",
+  "tests/test_fields.py::TestField::test_error_raised_if_missing_is_set_on_required_field",
+  "tests/test_fields.py::TestField::test_error_raised_if_uncallable_validator_passed",
+  "tests/test_fields.py::TestField::test_repr",
+  "tests/test_fields.py::TestListNested::test_list_nested_only_and_exclude_merged_with_nested[exclude-expected1]",
+  "tests/test_fields.py::TestListNested::test_list_nested_only_and_exclude_merged_with_nested[only-expected0]",
+  "tests/test_fields.py::TestListNested::test_list_nested_only_exclude_dump_only_load_only_propagated_to_nested[dump_only]",
+  "tests/test_fields.py::TestListNested::test_list_nested_only_exclude_dump_only_load_only_propagated_to_nested[exclude]",
+  "tests/test_fields.py::TestListNested::test_list_nested_only_exclude_dump_only_load_only_propagated_to_nested[load_only]",
+  "tests/test_fields.py::TestListNested::test_list_nested_only_exclude_dump_only_load_only_propagated_to_nested[only]",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 76
+pass_to_pass_truncated = true
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_fields.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-1359"
+repo = "marshmallow-code/marshmallow"
+base_commit = "b40a0f4e33823e6d0f341f7e8684e359a99060d1"
+version = "2.20"
+environment_setup_commit = "7015fc4333a2f32cd58c3465296e834acd4496ff"
+created_at = "2019-08-21 15:45:13"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+3.0: DateTime fields cannot be used as inner field for List or Tuple fields
+Between releases 3.0.0rc8 and 3.0.0rc9, `DateTime` fields have started throwing an error when being instantiated as inner fields of container fields like `List` or `Tuple`. The snippet below works in <=3.0.0rc8 and throws the error below in >=3.0.0rc9 (and, worryingly, 3.0.0):\r
+\r
+```python\r
+from marshmallow import fields, Schema\r
+\r
+class MySchema(Schema):\r
+    times = fields.List(fields.DateTime())\r
+\r
+s = MySchema()\r
+```\r
+\r
+Traceback:\r
+```\r
+Traceback (most recent call last):\r
+  File "test-mm.py", line 8, in <module>\r
+    s = MySchema()\r
+  File "/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/schema.py", line 383, in __init__\r
+    self.fields = self._init_fields()\r
+  File "/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/schema.py", line 913, in _init_fields\r
+    self._bind_field(field_name, field_obj)\r
+  File "/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/schema.py", line 969, in _bind_field\r
+    field_obj._bind_to_schema(field_name, self)\r
+  File "/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/fields.py", line 636, in _bind_to_schema\r
+    self.inner._bind_to_schema(field_name, self)\r
+  File "/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/fields.py", line 1117, in _bind_to_schema\r
+    or getattr(schema.opts, self.SCHEMA_OPTS_VAR_NAME)\r
+AttributeError: 'List' object has no attribute 'opts'\r
+```\r
+\r
+It seems like it's treating the parent field as a Schema without checking that it is indeed a schema, so the `schema.opts` statement fails as fields don't have an `opts` attribute."""
+
+[material]
+gold_patch = """
+diff --git a/CHANGELOG.rst b/CHANGELOG.rst
+index 661f0288..3755e8b3 100644
+--- a/CHANGELOG.rst
++++ b/CHANGELOG.rst
+@@ -1,6 +1,14 @@
+ Changelog
+ ---------
+ 
++3.0.1 (unreleased)
++++++++++++++++++++
++
++Bug fixes:
++
++- Fix bug when nesting ``fields.DateTime`` within ``fields.List()`` or ``fields.Tuple`` (:issue:`1357`).
++  This bug was introduced in 3.0.0rc9. Thanks :user:`zblz` for reporting.
++
+ 3.0.0 (2019-08-18)
+ ++++++++++++++++++
+ 
+diff --git a/src/marshmallow/fields.py b/src/marshmallow/fields.py
+index 0b18e7dd..55e36e26 100644
+--- a/src/marshmallow/fields.py
++++ b/src/marshmallow/fields.py
+@@ -1114,7 +1114,7 @@ class DateTime(Field):
+         super()._bind_to_schema(field_name, schema)
+         self.format = (
+             self.format
+-            or getattr(schema.opts, self.SCHEMA_OPTS_VAR_NAME)
++            or getattr(self.root.opts, self.SCHEMA_OPTS_VAR_NAME)
+             or self.DEFAULT_FORMAT
+         )
+ 
+"""
+test_patch = """
+diff --git a/tests/test_fields.py b/tests/test_fields.py
+index b0a5a777..f79a54ca 100644
+--- a/tests/test_fields.py
++++ b/tests/test_fields.py
+@@ -169,6 +169,20 @@ class TestParentAndName:
+         assert schema2.fields["foo"].key_field.root == schema2
+         assert schema2.fields["foo"].value_field.root == schema2
+ 
++    # Regression test for https://github.com/marshmallow-code/marshmallow/issues/1357
++    def test_datetime_list_inner_format(self, schema):
++        class MySchema(Schema):
++            foo = fields.List(fields.DateTime())
++            bar = fields.Tuple((fields.DateTime(),))
++
++            class Meta:
++                datetimeformat = "iso8601"
++                dateformat = "iso8601"
++
++        schema = MySchema()
++        assert schema.fields["foo"].inner.format == "iso8601"
++        assert schema.fields["bar"].tuple_fields[0].format == "iso8601"
++
+ 
+ class TestMetadata:
+     @pytest.mark.parametrize("FieldClass", ALL_FIELDS)
+"""
+hints_text = """
+lafrech: LGTM. Thanks.\r
+\r
+While investigating #1357, I realized there are not tests to check that `_bind_to_schema` is called on inner from all container fields.\r
+\r
+Adding those tests as I proposed in https://github.com/marshmallow-code/marshmallow/issues/1357#issuecomment-523493231 can be done later on. No need to block this."""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-1359.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1359.test.patch"
+judge_test_cmd = "pytest -rA tests/test_fields.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

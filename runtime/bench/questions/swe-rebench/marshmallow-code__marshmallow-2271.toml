@@ -1,0 +1,179 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-2271"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-2271", license = "MIT License", fingerprint = "sha256:5297edee797641a306324c448eb83554419e0e8861ae8ffb5cbcbadc810168cb" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=c592536b649fab0bbfb4bc3f84b65577a13b8ca2; version=3.21; repo=marshmallow-code/marshmallow; created_at=2024-05-24 12:07:26; environment_setup_commit=c592536b649fab0bbfb4bc3f84b65577a13b8ca2; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_options.py::TestManyOption::test_many_by_default",
+]
+pass_to_pass = [
+  "tests/test_options.py::TestFieldOrdering::test_declared_field_order_is_maintained_on_dump",
+  "tests/test_options.py::TestFieldOrdering::test_declared_field_order_is_maintained_on_load",
+  "tests/test_options.py::TestFieldOrdering::test_meta_fields_order_is_maintained_on_dump",
+  "tests/test_options.py::TestFieldOrdering::test_meta_fields_order_is_maintained_on_load",
+  "tests/test_options.py::TestFieldOrdering::test_nested_field_order_with_exclude_arg_is_maintained",
+  "tests/test_options.py::TestFieldOrdering::test_nested_field_order_with_only_arg_is_maintained_on_dump",
+  "tests/test_options.py::TestFieldOrdering::test_nested_field_order_with_only_arg_is_maintained_on_load",
+  "tests/test_options.py::TestFieldOrdering::test_ordered_option_is_inherited[False]",
+  "tests/test_options.py::TestFieldOrdering::test_ordered_option_is_inherited[True]",
+  "tests/test_options.py::TestFieldOrdering::test_ordering_is_off_by_default",
+  "tests/test_options.py::TestIncludeOption::test_added_fields_are_inherited",
+  "tests/test_options.py::TestIncludeOption::test_fields_are_added",
+  "tests/test_options.py::TestIncludeOption::test_included_fields_ordered_after_declared_fields",
+  "tests/test_options.py::TestManyOption::test_explicit_single",
+  "tests/test_options.py::TestUnordered::test_unordered_dump_returns_dict",
+  "tests/test_options.py::TestUnordered::test_unordered_load_returns_dict",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 16
+pass_to_pass_truncated = false
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_options.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-2271"
+repo = "marshmallow-code/marshmallow"
+base_commit = "c592536b649fab0bbfb4bc3f84b65577a13b8ca2"
+version = "3.21"
+environment_setup_commit = "c592536b649fab0bbfb4bc3f84b65577a13b8ca2"
+created_at = "2024-05-24 12:07:26"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+Setting many=True through Meta - SchemaOpts
+I would like to propose adding support for setting `many=True` within the `Meta` class of a schema in Marshmallow. This feature would allow developers to configure a schema to always handle lists of objects by default, streamlining schema instantiation (no need to set `many=True` at every instantiation), reducing code redundancy and increasing consistency while reducing errors (the schema always handles lists of objects as intended).\r
+\r
+It finds its use cases where the instantiation is not always in place, but is first passed e.g. to a decorator that does the instantiation, loading of the schema (etc. other logic).\r
+\r
+Currently, to achieve this behavior, we must either set `many=True` during schema instantiation or create a custom base schema that enforces this behavior. Some example workaround:\r
+\r
+```python\r
+class MySchema(Schema):\r
+    field = fields.String()\r
+\r
+    class Meta:\r
+        many = True\r
+\r
+    @classmethod\r
+    def create(cls, many=True, *args, **kwargs):\r
+        return cls(many=many, *args, **kwargs)\r
+\r
+\r
+schema = MySchema.create()\r
+data = schema.load([{"field": "value"}])\r
+schema = MySchema(many=True)\r
+data = schema.load([{"field": "value"}])\r
+```\r
+\r
+Example of implemented:\r
+\r
+```python\r
+from marshmallow import Schema\r
+\r
+\r
+class MySchema(Schema):\r
+    class Meta:\r
+        many = True\r
+\r
+\r
+schema = MySchema()\r
+data = schema.load([{"field": "value"}])\r
+```\r
+\r
+Throws as expected ValidationError, because this options is not possible to be set through Meta as other options do.\r
+\r
+With this in place it would be always, if someone wants, giving more control, instead of just at the instance level.\r
+\r
+If this would be fine to be given a try, I'm happy to try and prepare a PR for that :smiley: """
+
+[material]
+gold_patch = """
+diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py
+index 4f2d0c76..99210ce7 100644
+--- a/src/marshmallow/schema.py
++++ b/src/marshmallow/schema.py
+@@ -227,6 +227,7 @@ class SchemaOpts:
+         self.dump_only = getattr(meta, "dump_only", ())
+         self.unknown = validate_unknown_parameter_value(getattr(meta, "unknown", RAISE))
+         self.register = getattr(meta, "register", True)
++        self.many = getattr(meta, "many", False)
+ 
+ 
+ class Schema(base.SchemaABC, metaclass=SchemaMeta):
+@@ -343,6 +344,7 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
+             `OrderedDict`.
+         - ``exclude``: Tuple or list of fields to exclude in the serialized result.
+             Nested fields can be represented with dot delimiters.
++        - ``many``: Whether the data is a collection by default.
+         - ``dateformat``: Default format for `Date <fields.Date>` fields.
+         - ``datetimeformat``: Default format for `DateTime <fields.DateTime>` fields.
+         - ``timeformat``: Default format for `Time <fields.Time>` fields.
+@@ -366,7 +368,7 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
+         *,
+         only: types.StrSequenceOrSet | None = None,
+         exclude: types.StrSequenceOrSet = (),
+-        many: bool = False,
++        many: bool | None = None,
+         context: dict | None = None,
+         load_only: types.StrSequenceOrSet = (),
+         dump_only: types.StrSequenceOrSet = (),
+@@ -380,7 +382,7 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
+             raise StringNotCollectionError('"exclude" should be a list of strings')
+         # copy declared fields from metaclass
+         self.declared_fields = copy.deepcopy(self._declared_fields)
+-        self.many = many
++        self.many = self.opts.many if many is None else many
+         self.only = only
+         self.exclude: set[typing.Any] | typing.MutableSet[typing.Any] = set(
+             self.opts.exclude
+"""
+test_patch = """
+diff --git a/tests/test_options.py b/tests/test_options.py
+index 2b052a31..4200ab90 100644
+--- a/tests/test_options.py
++++ b/tests/test_options.py
+@@ -262,3 +262,19 @@ class TestIncludeOption:
+         assert "email" in s._declared_fields.keys()
+         assert "from" in s._declared_fields.keys()
+         assert isinstance(s._declared_fields["from"], fields.Str)
++
++
++class TestManyOption:
++    class ManySchema(Schema):
++        foo = fields.Str()
++
++        class Meta:
++            many = True
++
++    def test_many_by_default(self):
++        test = self.ManySchema()
++        assert test.load([{"foo": "bar"}]) == [{"foo": "bar"}]
++
++    def test_explicit_single(self):
++        test = self.ManySchema(many=False)
++        assert test.load({"foo": "bar"}) == {"foo": "bar"}
+"""
+hints_text = """
+lafrech: LGTM.\r
+\r
+Not that it really matters but I think I'd test the whole payload rather than just the length. I mean I see no reason not to.\r
+\r
+Just a nitpick. We can merge as is.\r
+\r
+Thanks."""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-2271.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-2271.test.patch"
+judge_test_cmd = "pytest -rA tests/test_options.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

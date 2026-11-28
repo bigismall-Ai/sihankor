@@ -1,0 +1,34 @@
+# 入库通道写入的见证夹具（批61 修补夹具面：R 是函数调用——解释表逐项给值，
+# 不放自由变量；照 AGT-37「只修夹具面、公式与册条一字未动」先例。）
+
+[[case]]
+id = "C-CONV-06-a"
+fact = "CONV-06"
+expected = true
+note = "正例：R 与 W_min 同值（同一派生源）。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "R"
+args = ["q1"]
+value = 7
+[[case.fn]]
+name = "W_min"
+args = ["q1"]
+value = 7
+
+[[case]]
+id = "C-CONV-06-b"
+fact = "CONV-06"
+expected = false
+note = "负例（护栏臂）：R 另立第二常数（5≠7）——公式红，零第二常数。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "R"
+args = ["q1"]
+value = 5
+[[case.fn]]
+name = "W_min"
+args = ["q1"]
+value = 7

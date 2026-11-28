@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:43926aad4d50c99e",
+  "raw": "{\"nominations\":[{\"fid\":\"CONV-01\",\"why\":\"两者都以失败集的严格包含下降为核心：后态失败集必须是前态的真子集，即无新增失败且至少消除一个失败，CONV-01 将同一结构用于会话收敛。\"}]}",
+  "response_hash": "rh:920b88c8d66f134b",
+  "usage_tokens": 12068
+}

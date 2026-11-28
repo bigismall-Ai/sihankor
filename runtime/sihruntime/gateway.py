@@ -926,8 +926,14 @@ class Gateway:
                     "replaced": result.get("replaced"),
                     "sha16": result.get("sha16")}
         if tool == "run_tests":
-            return {"passed": result["passed"], "returncode": result["returncode"],
-                    "output_sha": result["output_sha"]}
+            summary = {"passed": result["passed"], "returncode": result["returncode"],
+                       "output_sha": result["output_sha"]}
+            # 批61 件4：失败测试集 F 随账落库（规范序列化——数据不新增事件类型，
+            # 落既有 tool.returned.summary 字段；键缺席＝F 无数据，旧会话逐字节不变）。
+            if "failure_targets" in result:
+                summary["failure_targets"] = [
+                    str(x) for x in (result.get("failure_targets") or [])]
+            return summary
         if tool == "present":
             return {"presented": result.get("presented", 0),
                     "files": [row.get("path") for row in result.get("files") or []]}

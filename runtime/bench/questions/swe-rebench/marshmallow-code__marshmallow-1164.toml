@@ -1,0 +1,190 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-1164"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-1164", license = "MIT License", fingerprint = "sha256:c52abac79f69e902406fb140976857733f3ebe165a111b6a52382c253c1a70a5" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=1e26d14facab213df5009300b997481aa43df80a; version=2.18; repo=marshmallow-code/marshmallow; created_at=2019-03-01 17:03:05; environment_setup_commit=1e26d14facab213df5009300b997481aa43df80a; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_serialization.py::test_nested_field_many_serializing_generator",
+]
+pass_to_pass = [
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Boolean]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[DateTime]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Date]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Decimal]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Dict]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Email]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Float]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[FormattedString]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Integer]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[LocalDateTime]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Number]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[String]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[TimeDelta]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Time]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[UUID]",
+  "tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Url]",
+  "tests/test_serialization.py::TestFieldSerialization::test_bad_list_field",
+  "tests/test_serialization.py::TestFieldSerialization::test_boolean_field_serialization",
+  "tests/test_serialization.py::TestFieldSerialization::test_callable_default",
+  "tests/test_serialization.py::TestFieldSerialization::test_callable_field",
+  "tests/test_serialization.py::TestFieldSerialization::test_constant_field_serialization",
+  "tests/test_serialization.py::TestFieldSerialization::test_constant_field_serialize_when_omitted",
+  "tests/test_serialization.py::TestFieldSerialization::test_constant_is_always_included_in_serialized_data",
+  "tests/test_serialization.py::TestFieldSerialization::test_date_field",
+  "tests/test_serialization.py::TestFieldSerialization::test_datetime_field_rfc822[rfc822]",
+  "tests/test_serialization.py::TestFieldSerialization::test_datetime_field_rfc822[rfc]",
+  "tests/test_serialization.py::TestFieldSerialization::test_datetime_format",
+  "tests/test_serialization.py::TestFieldSerialization::test_datetime_invalid_serialization[24]",
+  "tests/test_serialization.py::TestFieldSerialization::test_datetime_invalid_serialization[invalid]",
+  "tests/test_serialization.py::TestFieldSerialization::test_datetime_invalid_serialization[value1]",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 101
+pass_to_pass_truncated = true
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_serialization.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-1164"
+repo = "marshmallow-code/marshmallow"
+base_commit = "1e26d14facab213df5009300b997481aa43df80a"
+version = "2.18"
+environment_setup_commit = "1e26d14facab213df5009300b997481aa43df80a"
+created_at = "2019-03-01 17:03:05"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+2.x: Nested(many=True) eats first element from generator value when dumping
+As reproduced in Python 3.6.8:\r
+\r
+```py\r
+from marshmallow import Schema, fields\r
+\r
+class O(Schema):\r
+    i = fields.Int()\r
+\r
+class P(Schema):\r
+    os = fields.Nested(O, many=True)\r
+\r
+def gen():\r
+    yield {'i': 1}\r
+    yield {'i': 0}\r
+\r
+p = P()\r
+p.dump({'os': gen()})\r
+# MarshalResult(data={'os': [{'i': 0}]}, errors={})\r
+```\r
+\r
+Problematic code is here:\r
+\r
+https://github.com/marshmallow-code/marshmallow/blob/2.x-line/src/marshmallow/fields.py#L447\r
+\r
+And here:\r
+\r
+https://github.com/marshmallow-code/marshmallow/blob/2.x-line/src/marshmallow/schema.py#L832\r
+\r
+The easiest solution would be to cast `nested_obj` to list before calling `schema._update_fields`, just like a normal Schema with `many=True` does."""
+
+[material]
+gold_patch = """
+diff --git a/AUTHORS.rst b/AUTHORS.rst
+index 2892e5c3..9eecb9f5 100644
+--- a/AUTHORS.rst
++++ b/AUTHORS.rst
+@@ -89,3 +89,4 @@ Contributors (chronological)
+ - Jan Margeta `@jmargeta <https://github.com/jmargeta>`_
+ - AlexV `@asmodehn <https://github.com/asmodehn>`_
+ - `@miniscruff <https://github.com/miniscruff>`_
++- Kim Gustyr `@khvn26 <https://github.com/khvn26>`_
+diff --git a/src/marshmallow/fields.py b/src/marshmallow/fields.py
+index ce5eeec5..ddda20d0 100755
+--- a/src/marshmallow/fields.py
++++ b/src/marshmallow/fields.py
+@@ -443,6 +443,8 @@ class Nested(Field):
+         schema = self.schema
+         if nested_obj is None:
+             return None
++        if self.many and utils.is_iterable_but_not_string(nested_obj):
++            nested_obj = list(nested_obj)
+         if not self.__updated_fields:
+             schema._update_fields(obj=nested_obj, many=self.many)
+             self.__updated_fields = True
+diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py
+index acf728fd..b370035d 100644
+--- a/src/marshmallow/schema.py
++++ b/src/marshmallow/schema.py
+@@ -816,23 +816,14 @@ class BaseSchema(base.SchemaABC):
+ 
+         :param set field_names: Field names to include in the final
+             return dictionary.
++        :param object|Mapping|list obj The object to base filtered fields on.
+         :returns: An dict of field_name:field_obj pairs.
+         \"\"\"
+         if obj and many:
+-            try:  # Homogeneous collection
+-                # Prefer getitem over iter to prevent breaking serialization
+-                # of objects for which iter will modify position in the collection
+-                # e.g. Pymongo cursors
+-                if hasattr(obj, '__getitem__') and callable(getattr(obj, '__getitem__')):
+-                    try:
+-                        obj_prototype = obj[0]
+-                    except KeyError:
+-                        obj_prototype = next(iter(obj))
+-                else:
+-                    obj_prototype = next(iter(obj))
+-            except (StopIteration, IndexError):  # Nothing to serialize
++            try:  # list
++                obj = obj[0]
++            except IndexError:  # Nothing to serialize
+                 return dict((k, v) for k, v in self.declared_fields.items() if k in field_names)
+-            obj = obj_prototype
+         ret = self.dict_class()
+         for key in field_names:
+             if key in self.declared_fields:
+"""
+test_patch = """
+diff --git a/tests/test_serialization.py b/tests/test_serialization.py
+index 8ed9ac1e..f188386a 100644
+--- a/tests/test_serialization.py
++++ b/tests/test_serialization.py
+@@ -782,3 +782,21 @@ def test_serializing_slice():
+ 
+     serialized = ValueSchema(many=True).dump(slice).data
+     assert serialized == values
++
++
++# https://github.com/marshmallow-code/marshmallow/issues/1163
++def test_nested_field_many_serializing_generator():
++    class MySchema(Schema):
++        name = fields.Str()
++
++    class OtherSchema(Schema):
++        objects = fields.Nested(MySchema, many=True)
++
++    def gen():
++        yield {'name': 'foo'}
++        yield {'name': 'bar'}
++
++    obj = {'objects': gen()}
++    data, _ = OtherSchema().dump(obj)
++
++    assert data.get('objects') == [{'name': 'foo'}, {'name': 'bar'}]
+"""
+hints_text = """
+"""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-1164.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1164.test.patch"
+judge_test_cmd = "pytest -rA tests/test_serialization.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

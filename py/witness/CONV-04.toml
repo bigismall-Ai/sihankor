@@ -1,0 +1,102 @@
+# 入库通道写入的见证夹具（批61 修补夹具面：destructive 是谓词调用——解释表
+# 逐项给值；自由变量 s／i 都须赋值；照 AGT-37「只修夹具面、公式与册条一字未动」先例。）
+
+[[case]]
+id = "C-CONV-04-a"
+fact = "CONV-04"
+expected = true
+note = "正例：第 i 步回退、其后 R=3 窗内零进步——破坏性（计缠斗）。"
+[case.assign]
+s = "s1"
+i = 7
+[[case.fn]]
+name = "destructive"
+args = ["s1", 7]
+value = true
+[[case.fn]]
+name = "regressed_at"
+args = ["s1", 7]
+value = true
+[[case.fn]]
+name = "quiet_after"
+args = ["s1", 7, 3]
+value = true
+[[case.fn]]
+name = "R"
+args = ["s1"]
+value = 3
+
+[[case]]
+id = "C-CONV-04-b"
+fact = "CONV-04"
+expected = true
+note = "负例（探索性·不罚）：回退后窗内出现进步（quiet_after=false）——不算破坏性。"
+[case.assign]
+s = "s1"
+i = 7
+[[case.fn]]
+name = "destructive"
+args = ["s1", 7]
+value = false
+[[case.fn]]
+name = "regressed_at"
+args = ["s1", 7]
+value = true
+[[case.fn]]
+name = "quiet_after"
+args = ["s1", 7, 3]
+value = false
+[[case.fn]]
+name = "R"
+args = ["s1"]
+value = 3
+
+[[case]]
+id = "C-CONV-04-c"
+fact = "CONV-04"
+expected = true
+note = "无回退臂：第 i 步根本不是回退步——两型都不算。"
+[case.assign]
+s = "s1"
+i = 7
+[[case.fn]]
+name = "destructive"
+args = ["s1", 7]
+value = false
+[[case.fn]]
+name = "regressed_at"
+args = ["s1", 7]
+value = false
+[[case.fn]]
+name = "quiet_after"
+args = ["s1", 7, 3]
+value = true
+[[case.fn]]
+name = "R"
+args = ["s1"]
+value = 3
+
+[[case]]
+id = "C-CONV-04-d"
+fact = "CONV-04"
+expected = false
+note = "护栏臂：回退＋窗内零进步却判「非破坏」（destructive=false 被私改）——公式红。"
+[case.assign]
+s = "s1"
+i = 7
+[[case.fn]]
+name = "destructive"
+args = ["s1", 7]
+value = false
+[[case.fn]]
+name = "regressed_at"
+args = ["s1", 7]
+value = true
+[[case.fn]]
+name = "quiet_after"
+args = ["s1", 7, 3]
+value = true
+[[case.fn]]
+name = "R"
+args = ["s1"]
+value = 3

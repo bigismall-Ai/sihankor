@@ -26,6 +26,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -422,6 +423,64 @@ def load_bank(path: Path | None = None) -> Bank:
                 terminals=_load_terminals(doc.get("terminals"), run))
 
 
+def _validate_verify_targets(qid: str, targets) -> None:
+    """卷面 `[question.judge].verify_targets` 验装（批61 件1；可选声明——缺省不验）。
+
+    判据住数据件 core/law/judge-adapters.toml（适配器注册表，代码只求值）：
+      * 声明面：非空表清单，每条 {id, kind}——id 非空文本（验证目标身份）、
+        kind 须在适配器注册表 kind 闭集内；
+      * 注册面：kind 的注册行 **installed 必须 true**——未注册／注册占位
+        （反例床纪律：有真题需求才装）一律拒载（fail-closed）；
+      * 越闭集／形不对＝BankError（题目册装载即拒，与 judge 缺参同待遇）。
+    """
+    if targets is None:
+        return                                  # 可选声明——缺省＝现状逐字节不变
+    registry = _judge_adapters_registry()
+    kinds = registry["kinds"]
+    if not isinstance(targets, list) or not targets:
+        raise BankError(f"题目册 {qid} verify_targets 必须是非空表清单（可选声明，"
+                        "声明了就要成清单；整段删掉＝恢复缺省）")
+    seen: set[str] = set()
+    for i, row in enumerate(targets):
+        if not isinstance(row, dict):
+            raise BankError(f"题目册 {qid} verify_targets[{i}] 不是表（要 {{id, kind}}）")
+        tid = str(row.get("id") or "").strip()
+        if not tid:
+            raise BankError(f"题目册 {qid} verify_targets[{i}] 缺 id（验证目标身份不许空）")
+        kind = str(row.get("kind") or "").strip()
+        if not kind:
+            raise BankError(f"题目册 {qid} verify_targets[{i}]（id={tid!r}）缺 kind")
+        if kind not in kinds:
+            raise BankError(f"题目册 {qid} verify_targets[{i}] kind 越闭集：{kind!r} "
+                            f"∉ {list(kinds)}（闭集住 core/law/judge-adapters.toml）")
+        if not registry["installed"].get(kind, False):
+            raise BankError(f"题目册 {qid} verify_targets[{i}] 引用未安装适配器："
+                            f"kind={kind!r} 注册行在册但 installed=false（fail-closed；"
+                            "反例床纪律——有真题需求才装）")
+        if tid in seen:
+            raise BankError(f"题目册 {qid} verify_targets 重复 id：{tid!r}（一目标一行）")
+        seen.add(tid)
+
+
+def _judge_adapters_registry() -> dict:
+    """适配器注册表装载（lazy import py/failure_set——单一装载面，不复制判据）。
+
+    py/ 不在盘（判卷独立部署形态）＝fail-closed 拒载：verify_targets 的闭集
+    校验缺不了注册表，缺了就别装这份卷面。
+    """
+    repo = Path(__file__).resolve().parents[2]
+    if str(repo / "py") not in sys.path:
+        sys.path.insert(0, str(repo / "py"))
+    try:
+        import failure_set  # noqa: PLC0415——惰性 import（只验装 verify_targets 时走）
+    except ImportError as exc:                  # pragma: no cover——部署缺 py/ 面
+        raise BankError(f"适配器注册表装载失败（fail-closed）：{exc}") from exc
+    reg = failure_set.load_registry()
+    return {"kinds": reg["kinds"],
+            "installed": {k: bool(row.get("installed", False))
+                          for k, row in reg["adapters"].items()}}
+
+
 def _load_question(path: Path, index_id: str, schema: dict,
                    *, enabled_override: bool | None = None,
                    index_category: str | None = None,
@@ -476,6 +535,7 @@ def _load_question(path: Path, index_id: str, schema: dict,
         value = judge.get(param)
         if not isinstance(value, list) or not value:
             raise BankError(f"题目册 {qid} judge 缺参数 {param!r}（判据 {gate} 要求）")
+    _validate_verify_targets(qid, judge.get("verify_targets"))
 
     env = _require_table(raw.get("env"), f"题目册 {qid} env")
     form = _require_text(env.get("form"), f"题目册 {qid} env.form", "环境形")

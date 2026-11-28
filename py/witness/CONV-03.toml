@@ -1,0 +1,86 @@
+# 入库通道写入的见证夹具（批61 修补夹具面：stalling 是谓词调用——解释表逐项
+# 给值；自由变量 s／w 都须赋值；照 AGT-37「只修夹具面、公式与册条一字未动」先例。）
+
+[[case]]
+id = "C-CONV-03-a"
+fact = "CONV-03"
+expected = true
+note = "正例：窗内零进步且窗长 5 ≥ W_min 4——缠斗成立（闸开火有据）。"
+[case.assign]
+s = "s1"
+w = 5
+[[case.fn]]
+name = "stalling"
+args = ["s1", 5]
+value = true
+[[case.fn]]
+name = "quiet"
+args = ["s1", 5]
+value = true
+[[case.fn]]
+name = "W_min"
+args = ["s1"]
+value = 4
+
+[[case]]
+id = "C-CONV-03-b"
+fact = "CONV-03"
+expected = true
+note = "负例（978 型·重点）：窗长 10 已超 W_min，但窗内 F 在缓慢改善（quiet=false）——闸不开火（stalling=false）。"
+[case.assign]
+s = "s1"
+w = 10
+[[case.fn]]
+name = "stalling"
+args = ["s1", 10]
+value = false
+[[case.fn]]
+name = "quiet"
+args = ["s1", 10]
+value = false
+[[case.fn]]
+name = "W_min"
+args = ["s1"]
+value = 4
+
+[[case]]
+id = "C-CONV-03-c"
+fact = "CONV-03"
+expected = true
+note = "宽限臂：零进步但窗长 2 < W_min 4——不开火（缓刑未到，不误伤慢启动）。"
+[case.assign]
+s = "s1"
+w = 2
+[[case.fn]]
+name = "stalling"
+args = ["s1", 2]
+value = false
+[[case.fn]]
+name = "quiet"
+args = ["s1", 2]
+value = true
+[[case.fn]]
+name = "W_min"
+args = ["s1"]
+value = 4
+
+[[case]]
+id = "C-CONV-03-d"
+fact = "CONV-03"
+expected = false
+note = "护栏臂：零进步＋窗长够，却判「不缠斗」（stalling=false 被私改）——公式红。"
+[case.assign]
+s = "s1"
+w = 5
+[[case.fn]]
+name = "stalling"
+args = ["s1", 5]
+value = false
+[[case.fn]]
+name = "quiet"
+args = ["s1", 5]
+value = true
+[[case.fn]]
+name = "W_min"
+args = ["s1"]
+value = 4

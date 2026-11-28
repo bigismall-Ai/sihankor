@@ -1,0 +1,234 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-2800"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-2800", license = "MIT License", fingerprint = "sha256:565272019dd4419f976eaa429fb49c51ded0cbb9f77c1c92b176b6a3f78aebc2" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=ea26aeb08c37c4e4c5bd323689c873d14f13d58d; version=3.25; repo=marshmallow-code/marshmallow; created_at=2025-01-21 19:27:58; environment_setup_commit=ea26aeb08c37c4e4c5bd323689c873d14f13d58d; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+match = "prefix"
+verify_targets = [
+  { id = "tests/test_validate.py::test_email_invalid", kind = "pytest-json" },
+]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_validate.py::test_url_accepts_valid_file_urls[file:///tmp/tmp1234]",
+  "tests/test_validate.py::test_url_accepts_valid_file_urls[file:///C:/Users/test/file.txt]",
+  "tests/test_validate.py::test_url_accepts_valid_file_urls[file:///home/user/documents/test.pdf]",
+  "tests/test_validate.py::test_url_accepts_valid_file_urls[file:///tmp/test%20file.txt]",
+  "tests/test_validate.py::test_url_accepts_valid_file_urls[file:///]",
+]
+pass_to_pass = [
+  "tests/test_validate.py::test_and",
+  "tests/test_validate.py::test_contains_only_in_string",
+  "tests/test_validate.py::test_contains_only_unhashable_types",
+  "tests/test_validate.py::test_containsnoneof_custom_message",
+  "tests/test_validate.py::test_containsnoneof_error_message",
+  "tests/test_validate.py::test_containsnoneof_in_list",
+  "tests/test_validate.py::test_containsnoneof_in_string",
+  "tests/test_validate.py::test_containsnoneof_in_tuple",
+  "tests/test_validate.py::test_containsnoneof_mixing_types",
+  "tests/test_validate.py::test_containsnoneof_unhashable_types",
+  "tests/test_validate.py::test_containsonly_custom_message",
+  "tests/test_validate.py::test_containsonly_in_list",
+  "tests/test_validate.py::test_containsonly_in_tuple",
+  "tests/test_validate.py::test_containsonly_repr",
+  "tests/test_validate.py::test_email_custom_message",
+  "tests/test_validate.py::test_email_invalid[\"",
+  "tests/test_validate.py::test_email_invalid[\"much.more",
+  "tests/test_validate.py::test_email_invalid[\"very.(),:;<>[]\".VERY.\"very@\\\\",
+  "tests/test_validate.py::test_email_invalid[@nouser.com]",
+  "tests/test_validate.py::test_email_invalid[NiCeAnDsImPlE@eXaMpLe.CoM\\n]",
+  "tests/test_validate.py::test_email_invalid[None]",
+  "tests/test_validate.py::test_email_invalid[]",
+  "tests/test_validate.py::test_email_invalid[a\"b(c)d,e:f;g<h>i[j\\\\k]l@example.com]",
+  "tests/test_validate.py::test_email_invalid[example.com]",
+  "tests/test_validate.py::test_email_invalid[just\"not\"right@example.com]",
+  "tests/test_validate.py::test_email_invalid[niceandsimple\\n@example.com]",
+  "tests/test_validate.py::test_email_invalid[this",
+  "tests/test_validate.py::test_email_invalid[this\\\\",
+  "tests/test_validate.py::test_email_invalid[user@example]",
+  "tests/test_validate.py::test_email_invalid[user]",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 185
+pass_to_pass_truncated = true
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_validate.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-2800"
+repo = "marshmallow-code/marshmallow"
+base_commit = "ea26aeb08c37c4e4c5bd323689c873d14f13d58d"
+version = "3.25"
+environment_setup_commit = "ea26aeb08c37c4e4c5bd323689c873d14f13d58d"
+created_at = "2025-01-21 19:27:58"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+`fields.Url` does not accept `file` URLs without host
+# Steps to reproduce\r
+\r
+Run this test case:\r
+```\r
+import marshmallow as mm\r
+class LOL(mm.Schema):\r
+    url = mm.fields.Url(schemes={'file'})\r
+\r
+LOL().load(dict(url="file:///var/storage/somefile.zip"))\r
+```\r
+\r
+# Expected result\r
+```\r
+{'url': 'file:///var/storage/somefile.zip'}\r
+```\r
+\r
+# Actual behavior\r
+```\r
+Traceback (most recent call last):\r
+  File "<stdin>", line 1, in <module>\r
+  File "/Users/nisimond/work/blastarea/lolwut/lib/python3.11/site-packages/marshmallow/schema.py", line 756, in loads\r
+    return self.load(data, many=many, partial=partial, unknown=unknown)\r
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r
+  File "/Users/nisimond/work/blastarea/lolwut/lib/python3.11/site-packages/marshmallow/schema.py", line 722, in load\r
+    return self._do_load(\r
+           ^^^^^^^^^^^^^^\r
+  File "/Users/nisimond/work/blastarea/lolwut/lib/python3.11/site-packages/marshmallow/schema.py", line 909, in _do_load\r
+    raise exc\r
+marshmallow.exceptions.ValidationError: {'url': ['Not a valid URL.']}\r
+```\r
+\r
+# Workaround\r
+\r
+This works:\r
+```\r
+LOL().load(dict(url="file://localhost/var/storage/somefile.zip"))\r
+```\r
+...but the `hostname` portion is entirely optional with `file` URLs."""
+
+[material]
+gold_patch = """
+diff --git a/AUTHORS.rst b/AUTHORS.rst
+index dc645c3c..a43a00f0 100644
+--- a/AUTHORS.rst
++++ b/AUTHORS.rst
+@@ -176,3 +176,4 @@ Contributors (chronological)
+ - Peter C `@somethingnew2-0 <https://github.com/somethingnew2-0>`_
+ - Marcel Jackwerth `@mrcljx` <https://github.com/mrcljx>`_
+ - Fares Abubaker `@Fares-Abubaker <https://github.com/Fares-Abubaker>`_
++- Nicolas Simonds `@0xDEC0DE <https://github.com/0xDEC0DE>`_
+diff --git a/CHANGELOG.rst b/CHANGELOG.rst
+index 3037a01c..500aeea2 100644
+--- a/CHANGELOG.rst
++++ b/CHANGELOG.rst
+@@ -17,6 +17,8 @@ Bug fixes:
+ - Correctly handle multiple `@post_load <marshmallow.post_load>` methods where one method appends to
+   the data and another passes ``pass_original=True`` (:issue:`1755`).
+   Thanks :user:`ghostwheel42` for reporting.
++- ``URL`` fields now properly validate ``file`` paths (:issue:`2249`).
++  Thanks :user:`0xDEC0DE` for reporting and fixing.
+ 
+ Documentation:
+ 
+@@ -25,8 +27,8 @@ Documentation:
+ 
+ Deprecations:
+ 
+-- The ``ordered`` `class Meta <marshmallow.Schema.Meta>` option is deprecated (:issue:`2146`, :pr:`2762`). 
+-  Field order is already preserved by default. Set `marshmallow.Schema.dict_class` to `collections.OrderedDict` 
++- The ``ordered`` `class Meta <marshmallow.Schema.Meta>` option is deprecated (:issue:`2146`, :pr:`2762`).
++  Field order is already preserved by default. Set `marshmallow.Schema.dict_class` to `collections.OrderedDict`
+   to maintain the previous behavior.
+ 
+ 3.25.1 (2025-01-11)
+diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py
+index 98e181ac..d56912a3 100644
+--- a/src/marshmallow/validate.py
++++ b/src/marshmallow/validate.py
+@@ -216,6 +216,7 @@ class URL(Validator):
+             raise ValidationError(message)
+ 
+         # Check first if the scheme is valid
++        scheme = None
+         if "://" in value:
+             scheme = value.split("://")[0].lower()
+             if scheme not in self.schemes:
+@@ -225,7 +226,14 @@ class URL(Validator):
+             relative=self.relative, absolute=self.absolute, require_tld=self.require_tld
+         )
+ 
+-        if not regex.search(value):
++        # Hostname is optional for file URLS. If absent it means `localhost`.
++        # Fill it in for the validation if needed
++        if scheme == "file" and value.startswith("file:///"):
++            matched = regex.search(value.replace("file:///", "file://localhost/", 1))
++        else:
++            matched = regex.search(value)
++
++        if not matched:
+             raise ValidationError(message)
+ 
+         return value
+"""
+test_patch = """
+diff --git a/tests/test_validate.py b/tests/test_validate.py
+index 866276de..783e9006 100644
+--- a/tests/test_validate.py
++++ b/tests/test_validate.py
+@@ -205,6 +205,40 @@ def test_url_custom_scheme():
+     assert validator(url) == url
+ 
+ 
++@pytest.mark.parametrize(
++    "valid_url",
++    (
++        "file:///tmp/tmp1234",
++        "file://localhost/tmp/tmp1234",
++        "file:///C:/Users/test/file.txt",
++        "file://localhost/C:/Program%20Files/file.exe",
++        "file:///home/user/documents/test.pdf",
++        "file:///tmp/test%20file.txt",
++        "file:///",
++        "file://localhost/",
++    ),
++)
++def test_url_accepts_valid_file_urls(valid_url):
++    validator = validate.URL(schemes={"file"})
++    assert validator(valid_url) == valid_url
++
++
++@pytest.mark.parametrize(
++    "invalid_url",
++    (
++        "file://",
++        "file:/tmp/file.txt",
++        "file:tmp/file.txt",
++        "file://hostname/path",
++        "file:///tmp/test file.txt",
++    ),
++)
++def test_url_rejects_invalid_file_urls(invalid_url):
++    validator = validate.URL(schemes={"file"})
++    with pytest.raises(ValidationError, match="Not a valid URL."):
++        assert validator(invalid_url)
++
++
+ def test_url_relative_and_custom_schemes():
+     validator = validate.URL(relative=True)
+     # By default, ws not allowed
+"""
+hints_text = """
+sloria: we generally go the other way--merge into older release line then forward-port. but tbh it doesn't matter that much. happy to backport this if you don't have time to switch it
+0xDEC0DE: Done."""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-2800.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-2800.test.patch"
+judge_test_cmd = "pytest -rA tests/test_validate.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

@@ -1,0 +1,173 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-1063"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-1063", license = "MIT License", fingerprint = "sha256:2642f5aad2c9a6ff5c08604578421a4269e9039febd8042536871148f260d3a4" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=55932fa4e4ba7496f424ed2942d7963051030699; version=3.0; repo=marshmallow-code/marshmallow; created_at=2018-12-01 21:28:08; environment_setup_commit=8e217c8d6fefb7049ab3389f31a8d35824fa2d96; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_utils.py::test_get_value_from_object[obj2]",
+]
+pass_to_pass = [
+  "tests/test_utils.py::test_from_iso_date[False]",
+  "tests/test_utils.py::test_from_iso_date[True]",
+  "tests/test_utils.py::test_from_iso_datetime[False]",
+  "tests/test_utils.py::test_from_iso_datetime[True]",
+  "tests/test_utils.py::test_from_iso_time_with_microseconds[False]",
+  "tests/test_utils.py::test_from_iso_time_with_microseconds[True]",
+  "tests/test_utils.py::test_from_iso_time_without_microseconds[False]",
+  "tests/test_utils.py::test_from_iso_time_without_microseconds[True]",
+  "tests/test_utils.py::test_from_iso_with_tz",
+  "tests/test_utils.py::test_from_rfc[False]",
+  "tests/test_utils.py::test_from_rfc[True]",
+  "tests/test_utils.py::test_get_func_args",
+  "tests/test_utils.py::test_get_value",
+  "tests/test_utils.py::test_get_value_for_nested_object",
+  "tests/test_utils.py::test_get_value_from_dict",
+  "tests/test_utils.py::test_get_value_from_namedtuple_with_default",
+  "tests/test_utils.py::test_get_value_from_object[obj0]",
+  "tests/test_utils.py::test_get_value_from_object[obj1]",
+  "tests/test_utils.py::test_get_value_from_object[obj3]",
+  "tests/test_utils.py::test_is_collection",
+  "tests/test_utils.py::test_is_keyed_tuple",
+  "tests/test_utils.py::test_isoformat",
+  "tests/test_utils.py::test_isoformat_localtime",
+  "tests/test_utils.py::test_isoformat_tzaware",
+  "tests/test_utils.py::test_marshallable",
+  "tests/test_utils.py::test_rfcformat_central",
+  "tests/test_utils.py::test_rfcformat_central_localized",
+  "tests/test_utils.py::test_rfcformat_gmt_naive",
+  "tests/test_utils.py::test_set_value",
+  "tests/test_utils.py::test_to_marshallable_type",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 34
+pass_to_pass_truncated = true
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_utils.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-1063"
+repo = "marshmallow-code/marshmallow"
+base_commit = "55932fa4e4ba7496f424ed2942d7963051030699"
+version = "3.0"
+environment_setup_commit = "8e217c8d6fefb7049ab3389f31a8d35824fa2d96"
+created_at = "2018-12-01 21:28:08"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+Marshmallow 3 can't dump dict-likes with property
+I'm trying to port [umongo](https://github.com/Scille/umongo) to marshmallow 3 and I stumbled upon this:\r
+\r
+```py\r
+import marshmallow as ma\r
+\r
+\r
+class MyDict(dict):\r
+    @property\r
+    def prop(self):\r
+        return 12\r
+\r
+\r
+class MySchema(ma.Schema):\r
+    prop = ma.fields.Int()\r
+\r
+\r
+print(MySchema().dump(MyDict()))\r
+\r
+# MA 2\r
+MarshalResult(data={'prop': 12}, errors={})\r
+\r
+# MA 3\r
+{}\r
+```\r
+\r
+It is due to @taion's https://github.com/marshmallow-code/marshmallow/pull/811.\r
+\r
+In `get_value`, we try to get the value as key and in case of `KeyError`, `default` is returned before even trying to get as attribute.\r
+\r
+This is wrong for structures that can have keys and attributes.\r
+\r
+I think this is an issue in marshmallow."""
+
+[material]
+gold_patch = """
+diff --git a/marshmallow/utils.py b/marshmallow/utils.py
+index 909d00ab..49b1c336 100644
+--- a/marshmallow/utils.py
++++ b/marshmallow/utils.py
+@@ -362,12 +362,13 @@ def _get_value_for_keys(obj, keys, default):
+ 
+ 
+ def _get_value_for_key(obj, key, default):
++    if not hasattr(obj, '__getitem__'):
++        return getattr(obj, key, default)
++
+     try:
+         return obj[key]
+-    except (TypeError, AttributeError):
++    except (KeyError, IndexError, TypeError, AttributeError):
+         return getattr(obj, key, default)
+-    except (KeyError, IndexError):
+-        return default
+ 
+ 
+ def set_value(dct, key, value):
+@@ -393,6 +394,7 @@ def set_value(dct, key, value):
+     else:
+         dct[key] = value
+ 
++
+ def callable_or_raise(obj):
+     \"\"\"Check that an object is callable, else raise a :exc:`ValueError`.
+     \"\"\"
+"""
+test_patch = """
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index bf10a1bb..142a6d8f 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -48,18 +48,22 @@ class PointClass(object):
+         self.x = x
+         self.y = y
+ 
++class PointDict(dict):
++    def __init__(self, x, y):
++        super(PointDict, self).__init__({'x': x})
++        self.y = y
++
+ @pytest.mark.parametrize(
+     'obj', [
+         PointNT(24, 42),
+         PointClass(24, 42),
++        PointDict(24, 42),
+         {'x': 24, 'y': 42},
+     ],
+ )
+ def test_get_value_from_object(obj):
+-    result = utils.get_value(obj, 'x')
+-    assert result == 24
+-    result2 = utils.get_value(obj, 'y')
+-    assert result2 == 42
++    assert utils.get_value(obj, 'x') == 24
++    assert utils.get_value(obj, 'y') == 42
+ 
+ def test_get_value_from_namedtuple_with_default():
+     p = PointNT(x=42, y=None)
+"""
+hints_text = """
+"""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-1063.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1063.test.patch"
+judge_test_cmd = "pytest -rA tests/test_utils.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

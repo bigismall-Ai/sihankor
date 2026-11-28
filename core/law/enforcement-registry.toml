@@ -2163,3 +2163,52 @@ status = "pure_law"
 note = "一轮多调用上限（MAX_CALLS_PER_TURN 语义参数化入册）：执法点在场（runtime/sihruntime/engine.py:MAX_CALLS_PER_TURN 现行字面量 5）；公式级见证两臂在位（py/witness/AGT-39.toml：a 正例五次＝上限／b 负例六次越界／c 正例三次不误伤）；数值仍在码里字面量（参数化入册、码面拔字面量候工程批，本批引擎代码一字不动）；三查②语义钉——本 rig 无 git 面台账 freshness 读不出，故落 pure_law 带转绿路径。"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
+
+# ── 批61 会话收敛册（session-convergence.toml；CONV-01..06）────────────────
+[[entry]]
+fact_id = "CONV-01"
+book = "session-convergence.toml"
+status = "pure_law"
+note = "良基收敛（F(S) ⊆ Tests ∧ Tests 有限 ⇒ 包含序良基）：公式级见证两臂在位（py/witness/CONV-01.toml：a 正例前提成立良基成立／b 护栏臂判据被改坏公式红／c 空真臂无限域不发言）；执法点＝runtime/sihruntime/convergence.py 的 F 求值与 trajectory 面（F ⊆ Tests 由卷面 verify_targets 声明保证——runtime/tests/test_b61_verify_targets.py 考题24）；unittest 非一期合法钉型，落 pure_law 带转绿路径（归并后主仓重跑门禁）。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "CONV-02"
+book = "session-convergence.toml"
+status = "pure_law"
+note = "真进步＝F 严格子集（progress ⟺ F(s2) ⊊ F(s1)）：公式级见证四臂在位（py/witness/CONV-02.toml：a 正例红转绿／b 护栏臂冒充进步公式红／c 持平臂 4041 型不判进步／d 回退臂不判进步）；执法点＝runtime/sihruntime/convergence.py stall_window 的 progress 判定（runtime/tests/test_b61_convergence_runtime.py 考题 02/03）；落 pure_law 带转绿路径。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "CONV-03"
+book = "session-convergence.toml"
+status = "pure_law"
+note = "缠斗判定（stalling ⟺ 窗内零 progress ∧ w ≥ W_min）：执法点在场（runtime/sihruntime/convergence.py:probation_level＋runtime/sihruntime/engine.py:_conv_notice 缓刑级/_check_convergence 强制收卷级——engine.py 两处闸位照 stall_nudge 先例挂标记；数值住 core/law/liveness-policy.toml [convergence]，0＝闸休眠照 LIV-05 先例）；公式级见证四臂在位（py/witness/CONV-03.toml：a 正例／b 978 型负例 F 缓慢改善不开火／c 宽限臂／d 护栏臂）；runtime 考题 runtime/tests/test_b61_convergence_runtime.py 17 例（978 回放＋负例＋闸级位）；落 pure_law 带转绿路径（归并后主仓重跑门禁转绿）。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "CONV-04"
+book = "session-convergence.toml"
+status = "pure_law"
+note = "回退两型（破坏性＝regress 后 R 窗零 progress；探索性＝窗内有 progress 不罚）：公式级见证四臂在位（py/witness/CONV-04.toml：a 正例破坏性／b 探索性负例不罚／c 无回退臂／d 护栏臂）；运行时回退的执法由 best 快照机制承载（破坏性回退不丢 best——engine._conv_archive_best 每轮 |F| 新低存档）；R 数值与 W_min 同源（[convergence] 配置面）；落 pure_law 带转绿路径。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "CONV-05"
+book = "session-convergence.toml"
+status = "pure_law"
+note = "W_min 派生公式（＝同代 pass 会话首次进步轮数分布的 P90）：公式级见证两臂在位（py/witness/CONV-05.toml：a 正例派生值相等／b 护栏臂拍脑袋常数公式红）；数值面＝core/law/liveness-policy.toml [convergence] 段头注落账 batch2 代派生实测（pass 会话零失败面观测→总体空→本代派生不出数值→0＝闸休眠，漂移可见非静默）；落 pure_law 带转绿路径。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "CONV-06"
+book = "session-convergence.toml"
+status = "pure_law"
+note = "R 与 W_min 同源派生（R(q) = W_min(q)——零第二常数）：公式级见证两臂在位（py/witness/CONV-06.toml：a 正例同值／b 护栏臂另立第二常数公式红）；配置面单值（[convergence].w_min，close_window_mult 为工单件4 原文「缓刑后再 W_min」的级联结构非第二观察窗）；落 pure_law 带转绿路径。"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"

@@ -1,0 +1,134 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-1252"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-1252", license = "MIT License", fingerprint = "sha256:015ba5a06025128347c43db4648402690875ece0ddf5468c6b019d6b1eee50ee" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=b063a103ae5222a5953cd7453a1eb0d161dc5b52; version=2.19; repo=marshmallow-code/marshmallow; created_at=2019-06-17 13:44:50; environment_setup_commit=aea8428a764fbb22dd86407f4c559a3cff9981d4; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_utils.py::test_from_iso_datetime[timezone1-False]",
+]
+pass_to_pass = [
+  "tests/test_utils.py::test_from_datestring",
+  "tests/test_utils.py::test_from_iso_date[False]",
+  "tests/test_utils.py::test_from_iso_date[True]",
+  "tests/test_utils.py::test_from_iso_datetime[None-False]",
+  "tests/test_utils.py::test_from_iso_datetime[None-True]",
+  "tests/test_utils.py::test_from_iso_datetime[timezone1-True]",
+  "tests/test_utils.py::test_from_iso_time_with_microseconds[False]",
+  "tests/test_utils.py::test_from_iso_time_with_microseconds[True]",
+  "tests/test_utils.py::test_from_iso_time_without_microseconds[False]",
+  "tests/test_utils.py::test_from_iso_time_without_microseconds[True]",
+  "tests/test_utils.py::test_from_iso_with_tz",
+  "tests/test_utils.py::test_from_rfc[False]",
+  "tests/test_utils.py::test_from_rfc[True]",
+  "tests/test_utils.py::test_get_func_args",
+  "tests/test_utils.py::test_get_value",
+  "tests/test_utils.py::test_get_value_for_nested_object",
+  "tests/test_utils.py::test_get_value_from_dict",
+  "tests/test_utils.py::test_get_value_from_namedtuple_with_default",
+  "tests/test_utils.py::test_get_value_from_object[obj0]",
+  "tests/test_utils.py::test_get_value_from_object[obj1]",
+  "tests/test_utils.py::test_get_value_from_object[obj2]",
+  "tests/test_utils.py::test_is_collection",
+  "tests/test_utils.py::test_is_keyed_tuple",
+  "tests/test_utils.py::test_isoformat",
+  "tests/test_utils.py::test_isoformat_localtime",
+  "tests/test_utils.py::test_isoformat_tzaware",
+  "tests/test_utils.py::test_marshallable",
+  "tests/test_utils.py::test_missing_singleton_copy",
+  "tests/test_utils.py::test_rfcformat_central",
+  "tests/test_utils.py::test_rfcformat_central_localized",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 37
+pass_to_pass_truncated = true
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_utils.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-1252"
+repo = "marshmallow-code/marshmallow"
+base_commit = "b063a103ae5222a5953cd7453a1eb0d161dc5b52"
+version = "2.19"
+environment_setup_commit = "aea8428a764fbb22dd86407f4c559a3cff9981d4"
+created_at = "2019-06-17 13:44:50"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+ISO8601 DateTimes ending with Z considered not valid in 2.19.4
+Probably related to #1247 and #1234 - in marshmallow `2.19.4`, with `python-dateutil` _not_ installed, it seems that loading a datetime in ISO8601 that ends in `Z` (UTC time) results in an error:\r
+\r
+```python\r
+class Foo(Schema):\r
+    date = DateTime(required=True)\r
+\r
+\r
+foo_schema = Foo(strict=True)\r
+\r
+a_date_with_z = '2019-06-17T00:57:41.000Z'\r
+foo_schema.load({'date': a_date_with_z})\r
+```\r
+\r
+```\r
+marshmallow.exceptions.ValidationError: {'date': ['Not a valid datetime.']}\r
+```\r
+\r
+Digging a bit deeper, it seems [`from_iso_datetime`](https://github.com/marshmallow-code/marshmallow/blob/dev/src/marshmallow/utils.py#L213-L215) is failing with a `unconverted data remains: Z` - my understanding of the spec is rather limited, but it seems that they are indeed valid ISO8601 dates (and in `marshmallow==2.19.3` and earlier, the previous snippet seems to work without raising validation errors).\r
+"""
+
+[material]
+gold_patch = """
+diff --git a/src/marshmallow/utils.py b/src/marshmallow/utils.py
+index 113906d6..87bba69c 100755
+--- a/src/marshmallow/utils.py
++++ b/src/marshmallow/utils.py
+@@ -285,6 +285,9 @@ def from_iso(datestring, use_dateutil=True):
+         # Strip off timezone info.
+         if '.' in datestring:
+             # datestring contains microseconds
++            (dt_nomstz, mstz) = datestring.split('.')
++            ms_notz = mstz[:len(mstz) - len(mstz.lstrip('0123456789'))]
++            datestring = '.'.join((dt_nomstz, ms_notz))
+             return datetime.datetime.strptime(datestring[:26], '%Y-%m-%dT%H:%M:%S.%f')
+         return datetime.datetime.strptime(datestring[:19], '%Y-%m-%dT%H:%M:%S')
+ 
+"""
+test_patch = """
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index a5d68621..dff83171 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -200,6 +200,15 @@ def test_from_iso_datetime(use_dateutil, timezone):
+     assert type(result) == dt.datetime
+     assert_datetime_equal(result, d)
+ 
++    # Test with 3-digit only microseconds
++    # Regression test for https://github.com/marshmallow-code/marshmallow/issues/1251
++    d = dt.datetime.now(tz=timezone).replace(microsecond=123000)
++    formatted = d.isoformat()
++    formatted = formatted[:23] + formatted[26:]
++    result = utils.from_iso(formatted, use_dateutil=use_dateutil)
++    assert type(result) == dt.datetime
++    assert_datetime_equal(result, d)
++
+ def test_from_iso_with_tz():
+     d = central.localize(dt.datetime.now())
+     formatted = d.isoformat()
+"""
+hints_text = """
+"""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-1252.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1252.test.patch"
+judge_test_cmd = "pytest -rA tests/test_utils.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

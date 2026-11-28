@@ -1,0 +1,247 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-1810"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-1810", license = "MIT License", fingerprint = "sha256:3e8b3f1c0391c4a6e3bd734d4893be25bffe2b51c2b80eb87d028dbb1f1ba429" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=23d0551569d748460c504af85996451edd685371; version=3.12; repo=marshmallow-code/marshmallow; created_at=2021-05-10 18:53:41; environment_setup_commit=38b1dddc9e25f820316c8ef8468c77a33092ea2b; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+match = "prefix"
+verify_targets = [
+  { id = "tests/test_fields.py::TestErrorMessages::test_fail", kind = "pytest-json" },
+  { id = "tests/test_fields.py::TestErrorMessages::test_make_error", kind = "pytest-json" },
+]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_fields.py::TestParentAndName::test_field_named_parent_has_root",
+]
+pass_to_pass = [
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_and_exclude_merged_with_nested[exclude-expected1]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_and_exclude_merged_with_nested[only-expected0]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[dump_only]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[exclude]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[load_only]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_only_exclude_dump_only_load_only_propagated_to_nested[only]",
+  "tests/test_fields.py::TestDictNested::test_dict_nested_partial_propagated_to_nested",
+  "tests/test_fields.py::TestErrorMessages::test_default_error_messages_get_merged_with_parent_error_messages",
+  "tests/test_fields.py::TestErrorMessages::test_default_error_messages_get_merged_with_parent_error_messages_cstm_msg",
+  "tests/test_fields.py::TestErrorMessages::test_fail[custom-Custom",
+  "tests/test_fields.py::TestErrorMessages::test_fail[null-Field",
+  "tests/test_fields.py::TestErrorMessages::test_fail[required-Missing",
+  "tests/test_fields.py::TestErrorMessages::test_fail[validator_failed-Invalid",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[custom-Custom",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[null-Field",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[required-Missing",
+  "tests/test_fields.py::TestErrorMessages::test_make_error[validator_failed-Invalid",
+  "tests/test_fields.py::TestErrorMessages::test_make_error_key_doesnt_exist",
+  "tests/test_fields.py::TestField::test_custom_field_follows_data_key_if_set",
+  "tests/test_fields.py::TestField::test_custom_field_receives_attr_and_obj",
+  "tests/test_fields.py::TestField::test_custom_field_receives_data_key_if_set",
+  "tests/test_fields.py::TestField::test_error_raised_if_missing_is_set_on_required_field",
+  "tests/test_fields.py::TestField::test_error_raised_if_uncallable_validator_passed",
+  "tests/test_fields.py::TestField::test_repr",
+  "tests/test_fields.py::TestListNested::test_list_nested_class_multiple_dumps",
+  "tests/test_fields.py::TestListNested::test_list_nested_class_only_and_exclude_merged_with_nested[exclude-expected_attribute1-expected_dump1]",
+  "tests/test_fields.py::TestListNested::test_list_nested_class_only_and_exclude_merged_with_nested[only-expected_attribute0-expected_dump0]",
+  "tests/test_fields.py::TestListNested::test_list_nested_instance_multiple_dumps",
+  "tests/test_fields.py::TestListNested::test_list_nested_instance_only_and_exclude_merged_with_nested[exclude-expected_attribute1-expected_dump1]",
+  "tests/test_fields.py::TestListNested::test_list_nested_instance_only_and_exclude_merged_with_nested[only-expected_attribute0-expected_dump0]",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 111
+pass_to_pass_truncated = true
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_fields.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-1810"
+repo = "marshmallow-code/marshmallow"
+base_commit = "23d0551569d748460c504af85996451edd685371"
+version = "3.12"
+environment_setup_commit = "38b1dddc9e25f820316c8ef8468c77a33092ea2b"
+created_at = "2021-05-10 18:53:41"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+3.12 no longer supports fields named `parent`
+Pretty sure that #1631 broke it. Reproducible example:\r
+\r
+```py\r
+from marshmallow import INCLUDE\r
+from marshmallow.fields import Nested\r
+from sqlalchemy import Column, DATE, create_engine, ForeignKey\r
+from sqlalchemy.dialects.postgresql import UUID\r
+from sqlalchemy.orm import declarative_base, relationship\r
+from marshmallow_sqlalchemy import SQLAlchemyAutoSchema\r
+from testing.postgresql import Postgresql\r
+\r
+\r
+Base = declarative_base()\r
+\r
+\r
+class Author(Base):\r
+    __tablename__ = 'author'\r
+    id = Column(UUID(as_uuid=True), primary_key=True)\r
+    docs = relationship('Document', back_populates='parent')\r
+\r
+\r
+class Document(Base):\r
+    __tablename__ = 'document'\r
+    id = Column(UUID(as_uuid=True), primary_key=True)\r
+    parent_id = Column(UUID(as_uuid=True), ForeignKey('author.id'))\r
+    parent = relationship(Author, back_populates='docs')\r
+    last_updated = Column(DATE)\r
+\r
+\r
+class AuthorSchema(SQLAlchemyAutoSchema):\r
+    class Meta(SQLAlchemyAutoSchema.Meta):\r
+        model = Author\r
+\r
+\r
+class DocumentSchema(SQLAlchemyAutoSchema):\r
+    parent = Nested(AuthorSchema)\r
+\r
+    class Meta(SQLAlchemyAutoSchema.Meta):\r
+        model = Document\r
+\r
+\r
+with Postgresql() as postgresql:\r
+    url = postgresql.url(drivername='postgresql+psycopg2')\r
+    engine = create_engine(url, echo=True)\r
+    Base.metadata.create_all(engine)\r
+\r
+    DocumentSchema(unknown=INCLUDE)\r
+```\r
+\r
+Results in:\r
+\r
+```pytb\r
+Traceback (most recent call last):\r
+  File "/home/phil/.config/JetBrains/PyCharm2021.1/scratches/sqlalchemy-marshmallow-reprex.py", line 44, in <module>\r
+    DocumentSchema(unknown=INCLUDE)\r
+  File "/home/phil/Dev/Python/venvs/cellarity/lib/python3.9/site-packages/marshmallow_sqlalchemy/schema/load_instance_mixin.py", line 43, in __init__\r
+    super().__init__(*args, **kwargs)\r
+  File "/home/phil/Dev/Python/venvs/cellarity/lib/python3.9/site-packages/marshmallow/schema.py", line 392, in __init__\r
+    self._init_fields()\r
+  File "/home/phil/Dev/Python/venvs/cellarity/lib/python3.9/site-packages/marshmallow/schema.py", line 971, in _init_fields\r
+    self._bind_field(field_name, field_obj)\r
+  File "/home/phil/Dev/Python/venvs/cellarity/lib/python3.9/site-packages/marshmallow/schema.py", line 1030, in _bind_field\r
+    field_obj._bind_to_schema(field_name, self)\r
+  File "/home/phil/Dev/Python/venvs/cellarity/lib/python3.9/site-packages/marshmallow/fields.py", line 1201, in _bind_to_schema\r
+    or getattr(self.root.opts, self.SCHEMA_OPTS_VAR_NAME)\r
+AttributeError: 'NoneType' object has no attribute 'opts'\r
+```\r
+\r
+Here, `self.root` resolves to `None` for the `last_updated` field:\r
+\r
+https://github.com/marshmallow-code/marshmallow/blob/69270215ab9275dc566b010ecdb8777c186aa776/src/marshmallow/fields.py#L411-L420\r
+\r
+This happens since that field’s `.parent` is the `DocumentSchema` class, which *does* have a `.parent` attribute. However that attribute is a `Nested` instance, not another schema as expected"""
+
+[material]
+gold_patch = """
+diff --git a/CHANGELOG.rst b/CHANGELOG.rst
+index 78136223..eacdb4db 100644
+--- a/CHANGELOG.rst
++++ b/CHANGELOG.rst
+@@ -1,6 +1,15 @@
+ Changelog
+ ---------
+ 
++3.12.1 (unreleased)
++*******************
++
++Bug fixes:
++
++- Fix bug that raised an ``AttributeError`` when instantiating a
++  ``Schema`` with a field named ``parent`` (:issue:`1808`).
++  Thanks :user:`flying-sheep` for reporting and helping with the fix.
++
+ 3.12.0 (2021-05-09)
+ *******************
+ 
+diff --git a/src/marshmallow/base.py b/src/marshmallow/base.py
+index ad5368c3..bfc9bebf 100644
+--- a/src/marshmallow/base.py
++++ b/src/marshmallow/base.py
+@@ -15,6 +15,7 @@ class FieldABC:
+ 
+     parent = None
+     name = None
++    root = None
+ 
+     def serialize(self, attr, obj, accessor=None):
+         raise NotImplementedError
+diff --git a/src/marshmallow/fields.py b/src/marshmallow/fields.py
+index a82623be..437d339e 100644
+--- a/src/marshmallow/fields.py
++++ b/src/marshmallow/fields.py
+@@ -352,10 +352,13 @@ class Field(FieldABC):
+         :meth:`Schema._bind_field <marshmallow.Schema._bind_field>`.
+ 
+         :param str field_name: Field name set in schema.
+-        :param Schema schema: Parent schema.
++        :param Schema|Field schema: Parent object.
+         \"\"\"
+         self.parent = self.parent or schema
+         self.name = self.name or field_name
++        self.root = self.root or (
++            self.parent.root if isinstance(self.parent, FieldABC) else self.parent
++        )
+ 
+     def _serialize(self, value: typing.Any, attr: str, obj: typing.Any, **kwargs):
+         \"\"\"Serializes ``value`` to a basic Python datatype. Noop by default.
+@@ -408,17 +411,6 @@ class Field(FieldABC):
+         \"\"\"The context dictionary for the parent :class:`Schema`.\"\"\"
+         return self.parent.context
+ 
+-    @property
+-    def root(self):
+-        \"\"\"Reference to the `Schema` that this field belongs to even if it is buried in a
+-        container field (e.g. `List`).
+-        Return `None` for unbound fields.
+-        \"\"\"
+-        ret = self
+-        while hasattr(ret, "parent"):
+-            ret = ret.parent
+-        return ret if isinstance(ret, SchemaABC) else None
+-
+ 
+ class Raw(Field):
+     \"\"\"Field that applies no formatting.\"\"\"
+"""
+test_patch = """
+diff --git a/tests/test_fields.py b/tests/test_fields.py
+index 0b52adb7..123367a2 100644
+--- a/tests/test_fields.py
++++ b/tests/test_fields.py
+@@ -187,6 +187,14 @@ class TestParentAndName:
+         for field_name in ("bar", "qux"):
+             assert schema.fields[field_name].tuple_fields[0].format == "iso8601"
+ 
++    # Regression test for https://github.com/marshmallow-code/marshmallow/issues/1808
++    def test_field_named_parent_has_root(self, schema):
++        class MySchema(Schema):
++            parent = fields.Field()
++
++        schema = MySchema()
++        assert schema.fields["parent"].root == schema
++
+ 
+ class TestMetadata:
+     @pytest.mark.parametrize("FieldClass", ALL_FIELDS)
+"""
+hints_text = """
+"""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-1810.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1810.test.patch"
+judge_test_cmd = "pytest -rA tests/test_fields.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

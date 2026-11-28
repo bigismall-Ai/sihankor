@@ -525,3 +525,46 @@ def hits_test_paths(paths, patterns=None) -> list[str]:
                 hits.append(text)
                 break
     return hits
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 会话收敛闸读册器（批61 件4；判据公式住数学册 session-convergence.toml，
+# 数值住本册 [convergence]——照 LIV-05 先例：0／缺省＝闸休眠，引擎零字面量）
+# ══════════════════════════════════════════════════════════════════════
+
+
+def convergence(path: Path | None = None) -> dict:
+    """会话收敛闸的配置段（现读探活册 `[convergence]`；缺段＝空表——闸休眠）。"""
+    doc = _read_toml(policy_path(path))
+    section = doc.get("convergence")
+    return dict(section) if isinstance(section, dict) else {}
+
+
+def conv_enabled(path: Path | None = None) -> bool:
+    """收敛闸总开关（缺省 False＝休眠——缺段即休眠，不猜）。"""
+    return bool(convergence(path).get("enabled", False))
+
+
+def conv_w_min(path: Path | None = None) -> int:
+    """W_min：缠斗最小观察窗（失败面跑测观测数；CONV-05 派生）。0／缺省＝休眠。"""
+    section = convergence(path)
+    raw = section.get("w_min", 0)
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        return 0
+
+
+def conv_close_window_mult(path: Path | None = None) -> int:
+    """强制收卷级倍数：缓刑投出后窗口再涨 w_min×本值 → 收 best 快照走判卷。"""
+    section = convergence(path)
+    raw = section.get("close_window_mult", 2)
+    try:
+        return max(1, int(raw))
+    except (TypeError, ValueError):
+        return 2
+
+
+def conv_count_as_judged(path: Path | None = None) -> bool:
+    """收口是否计 judged（进验收失败分母）——现读，缺省＝计。"""
+    return bool(convergence(path).get("count_as_judged", True))

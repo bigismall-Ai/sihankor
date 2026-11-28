@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:bc723d03e754dbda",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-36\",\"why\":\"草稿以“窗内无进步且窗长达到经验阈值”的合取闸门判停滞，与代理侧按连续无进展时长越阈判停滞同构。\"}]}",
+  "response_hash": "rh:ec8896dd915ce340",
+  "usage_tokens": 16196
+}

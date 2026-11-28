@@ -25,6 +25,7 @@ from pathlib import Path
 
 from . import context as ctxmod
 from . import coldface
+from . import convergence as convmod
 from . import devices
 from . import exec_audit as execaudit
 from . import gates as gatesmod
@@ -426,6 +427,20 @@ STARVE_INVESTIGATE_WINDOW_MULT = 3
 #: 上（照 wrapup／stall 先例，不新增事件型）；`STARVE_NUDGE_MARK` 本身的语义与
 #: 消费面不动。
 STARVE_INVESTIGATE_MARK = STARVE_NUDGE_MARK + ":investigate"
+
+# ── 批61 件4：会话收敛闸（CONV-03 执法面）────────────────────────────────
+#: 判据公式住数学册 session-convergence.toml（CONV-01..06）；求值与窗口口径
+#: 住 runtime/sihruntime/convergence.py；数值住探活册 [convergence]
+#: （0／缺省＝闸休眠——照 LIV-05 先例，本文件零数值字面量）。
+#: 缓刑提醒的投递标记与**窗口锚**（照 stall_nudge／green_stall_anchor 先例，
+#: 挂既有 model.requested 载荷不新增事件型）：锚＝本段首枚失败面观测的 F
+#: 指纹——F 一变（progress 或换集）＝换段，不占旧额度。
+CONV_PROBATION_MARK = "conv_probation"
+CONV_ANCHOR_MARK = "conv_anchor"
+#: F 轨迹的规范序列化槽（挂 model.requested 载荷——「数据不新增事件类型，
+#: 落既有字段」）：{"window", "anchor", "best_ref", "best_n"}，park 重开与
+#: 诊断回放从这里读（批61 件5 的上轮遗产继承面）。
+CONV_STATE_MARK = "conv_state"
 
 
 def suggest_write_target(read_counts: dict, written: set) -> tuple[str, int] | None:
@@ -1089,6 +1104,11 @@ class Engine:
         # ＝旧路径逐字节不变；钩子在场＝每个模型轮边界问一次「要不要现在交卷」。
         # 载荷（rule／reason）由调用方给——引擎只负责「到这里为止，收工」。
         self.round_guard = round_guard
+        # 批61 件4：best 快照候选（**进程内存面**——候选 diff 只在本进程内累积；
+        # 每次存档同时把候选写进工件仓并把 ref 记到下一枚 model.requested 载荷
+        # （CONV_STATE_MARK），重启后 runner 从账上 ref 现读，不靠内存）。
+        self._conv_best: dict[str, list] = {}
+        self._conv_seen_rows: dict[str, int] = {}
         # 批 23（E-FINAL V5）：自证开关从臂里拆出来，独立、显式、入账。
         self.allow_self_verify = bool(allow_self_verify)
         # 批 23：对照名单（跑前入 git）／签人册／铭牌锁表。测试把 root 指到 tmp 时，
@@ -2484,6 +2504,178 @@ class Engine:
         })
         return True
 
+    # ---- 批61 件4：会话收敛闸（CONV-03 执法面）----
+
+    def _conv_traj(self, s: Session, st: dict, agent: dict) -> dict:
+        """账本面 → F 轨迹（有效观测逐条＋gap/green 另账——convergence.trajectory）。"""
+        history = st.get("history", {}).get(agent["id"], [])
+        return convmod.trajectory(history)
+
+    def _conv_archive_best(self, s: Session, st: dict, agent: dict) -> None:
+        """|F| 新低 → 存档 best 候选（护栏：候选必带 run_tests 证据的 diff）。
+
+        候选清单存进程内存（本会话键下）；每次新低同时把候选整包写进工件仓
+        ——ref 在 `_conv_state_marks` 随下一枚 model.requested 落账（重启后
+        runner 从账上 ref 现读，不靠内存）。抽 diff 失败＝跳过存档（不造空
+        diff——如实，无半成品候选）。
+        """
+        try:
+            w_min = int(liveness.conv_w_min())
+        except Exception:                               # noqa: BLE001——读不出＝不存档
+            return
+        if w_min <= 0 or not liveness.conv_enabled():
+            return
+        history = st.get("history", {}).get(agent["id"], [])
+        runs = [r for r in (history or [])
+                if isinstance(r, dict) and str(r.get("tool") or "") in
+                set(liveness.nc_tools())]
+        key = str(getattr(s, "dir", ""))
+        seen = int(self._conv_seen_rows.get(key, 0))
+        if len(runs) <= seen:
+            return                                      # 没有新跑测——不重复评估
+        self._conv_seen_rows[key] = len(runs)
+        obs = convmod.observe(runs[-1].get("result") if runs else None)
+        if obs["face"] == "gap":
+            return                                      # gap 面（F 无定义）——不存档
+        # 失败面（|F| 新低）与绿面（F=∅——978 型的 best 正是全绿那轮）都存档；
+        # gap（收集崩）不入序不存档（批72 公式 2）。
+        cands = self._conv_best.get(key, [])
+        min_fail = min((int(c.get("n_fail") or 0) for c in cands), default=None)
+        n_fail = len(obs.get("f") or frozenset())
+        if min_fail is not None and n_fail >= min_fail:
+            return                                      # 非新低——不存档
+        counts = self._run_test_counts(runs[-1].get("result"))
+        diff_text, _err = convmod.workspace_diff(
+            s.work, str(st.get("base_commit") or ""))
+        if not diff_text.strip():
+            return                                      # 抽不出 diff——如实跳过
+        _, cand = convmod.archive_on_new_low(
+            cands, {"face": obs["face"], "f": (obs.get("f") or frozenset())},
+            diff_text, counts.get("passed", 0), counts.get("failed", 0))
+        if cand is not None:
+            self._conv_best[key] = cands + [cand]
+            cand["ref"] = s.artifacts.put({
+                "kind": "conv_best_snapshot",
+                "diff": cand.get("diff", ""),
+                "f": cand.get("f", []),
+                "n_pass": cand.get("n_pass", 0),
+                "n_fail": cand.get("n_fail", 0),
+            })
+
+    def _run_test_counts(self, result) -> dict:
+        """失败面观测的通过数／失败数（counts 行交叉读数——选优判据的输入）。"""
+        counts = {"passed": 0, "failed": 0}
+        mod = convmod._failure_set_mod()
+        if not isinstance(result, dict) or mod is None:
+            return counts
+        text = "\n".join(str(part) for part in
+                         (result.get("summary"), result.get("failure_excerpt"))
+                         if part)
+        cc = mod.counts_console(text)
+        if cc.get("passed") is not None:
+            counts["passed"] = int(cc["passed"])
+        if cc.get("failed") is not None:
+            counts["failed"] = int(cc["failed"])
+        return counts
+
+    def _conv_delivered(self, s: Session, anchor: str) -> bool:
+        """这枚锚的缓刑提醒**投过**没有？（账本判——照 stall_nudge 先例）"""
+        if not anchor:
+            return False
+        for ev in s.ledger.events:
+            if ev.get("type") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            if payload.get(CONV_PROBATION_MARK) and \
+                    str(payload.get(CONV_ANCHOR_MARK) or "") == anchor:
+                return True
+        return False
+
+    def _conv_notice(self, s: Session, st: dict, agent: dict) -> str | None:
+        """缓刑级提醒（CONV-03；照 OpenHands 先提醒后停机两级的第一级）。
+
+        判据：窗口（连续零 progress 的失败面观测数）≥ W_min（数值现读探活册
+        [convergence]，0＝闸休眠）→ 投一条「失败集 X 轮未缩小，换路或交卷」。
+        提醒**不是判死**——照旧跑；再涨 W_min 才收口（`_check_convergence`）。
+        """
+        try:
+            w_min = int(liveness.conv_w_min())
+        except Exception:                               # noqa: BLE001——读不出＝不投
+            return None
+        if w_min <= 0 or not liveness.conv_enabled():
+            return None
+        traj = self._conv_traj(s, st, agent)
+        window, anchor, _total = convmod.stall_window(traj)
+        if window < w_min or not anchor:
+            return None
+        if self._conv_delivered(s, anchor):
+            return None
+        return (f"【缠斗·缓刑】失败测试集已经 {window} 次跑测没有任何缩小"
+                f"（无一次红转绿）——再重复下去不会变好：必须换路（换假设／"
+                "换修法／换验证口径）或者如实交卷说清卡在哪一步。")
+
+    def _check_convergence(self, s: Session, st: dict, agent: dict) -> bool:
+        """强制收卷级（CONV-03；缓刑投出后再涨 W_min 零 progress）→ 收 best 判卷。
+
+        收口**归 LIV-05 既有路径**（`task.failed` 落账、计 judged、不留 aborted
+        空账——不新增闭集值）；收卷对象＝**best 快照**（|F| 新低存档、分层选优，
+        护栏：没跑过测试的 diff 无资格参选）——防「跑得久的答案被丢」（978 型）。
+        返回 True＝已收口（调用方照既有终局路径返回）。
+        """
+        try:
+            w_min = int(liveness.conv_w_min())
+            counted = bool(liveness.conv_count_as_judged())
+        except Exception:                               # noqa: BLE001——读不出＝不收口
+            return False
+        if w_min <= 0 or not liveness.conv_enabled():
+            return False
+        traj = self._conv_traj(s, st, agent)
+        window, anchor, _total = convmod.stall_window(traj)
+        if not anchor or window < w_min * liveness.conv_close_window_mult():
+            return False
+        if not self._conv_delivered(s, anchor):
+            return False         # 缓刑还没投过 → 先投提醒，不直接收口
+        best = convmod.select_best(self._conv_best.get(str(getattr(s, "dir", ""))))
+        best_note = (f"best 快照在案（|F|={best.get('n_fail') if best else '∅'}，"
+                     f"ref={str(best.get('ref') or '')[:12]})" if best
+                     else "无 best 快照在案（本会话无失败面新低存档——收当前态）")
+        reason = (f"rule={convmod.CONV_RULE}：会话缠斗——失败集 {window} 次跑测"
+                  f"未缩小（缓刑已投、其后又涨 W_min 零 progress），强制收卷："
+                  f"收 best 快照走判卷（{best_note}）")
+        s.ledger.append("task.failed", {
+            "rule": convmod.CONV_RULE,
+            "reason": reason,
+            "reason_code": "real",
+            "window": window,
+            "anchor": anchor,
+            "best_ref": str(best.get("ref") or "") if best else "",
+            "count_as_judged": counted,
+        })
+        return True
+
+    def _conv_state_marks(self, s: Session, st: dict, agent: dict) -> dict:
+        """F 轨迹状态的**规范序列化**（挂 model.requested 载荷——不新增事件型）。
+
+        {"window", "anchor", "best_ref", "best_n"}——park 重开（批61 件5）与
+        诊断回放从这里读上轮遗产。闸休眠（w_min=0）＝空表（载荷零变化）。
+        """
+        try:
+            w_min = int(liveness.conv_w_min())
+        except Exception:                               # noqa: BLE001——读不出＝不挂
+            return {}
+        if w_min <= 0 or not liveness.conv_enabled():
+            return {}
+        traj = self._conv_traj(s, st, agent)
+        window, anchor, _total = convmod.stall_window(traj)
+        best = convmod.select_best(self._conv_best.get(str(getattr(s, "dir", ""))))
+        return {CONV_STATE_MARK: {
+            "window": window, "anchor": anchor,
+            "best_ref": str(best.get("ref") or "") if best else "",
+            "best_n": int(best.get("n_fail") or 0) if best else None,
+            "greens": int(traj.get("greens") or 0),
+            "gaps": int(traj.get("gaps") or 0),
+        }}
+
     def progress_ref(self, s: Session) -> float | None:
         """本会话「上一次**新信息**」的时刻（跑批层共用同一口径——批㊷ 第⑦件）。
 
@@ -3162,6 +3354,12 @@ class Engine:
             green_notice = self._green_stall_notice(s, st, agent)
             if green_notice:
                 notices = list(notices) + [green_notice]
+            # 批61 件4：会话收敛闸的**缓刑级**提醒（CONV-03 执法面）——失败集
+            # 连续 W_min 次跑测零缩小 → 投「换路或交卷」（照 OpenHands 先提醒
+            # 后停机两级；提醒不是判死，再涨 W_min 才强制收卷）。
+            conv_notice = self._conv_notice(s, st, agent)
+            if conv_notice:
+                notices = list(notices) + [conv_notice]
             starve_notice = self._write_starve_notice(s, agent, step, turn)
             if starve_notice:
                 notices = list(notices) + [starve_notice]
@@ -3236,6 +3434,17 @@ class Engine:
             if pen_notice:
                 request_marks = {**(request_marks or {}),
                                  PEN_RESTRICT_MARK: True}
+            if conv_notice:
+                # 缓刑提醒的投递标记（另立一枚）＋**窗口锚**（本段首枚失败面的
+                # F 指纹——F 一变＝换段，不占旧额度；照 stall_nudge 先例）。
+                request_marks = {**(request_marks or {}), CONV_PROBATION_MARK: True}
+                request_marks = {**(request_marks or {}),
+                                 CONV_ANCHOR_MARK: convmod.stall_window(
+                                     self._conv_traj(s, st, agent))[1]}
+            # F 轨迹状态随请求落账（规范序列化——不新增事件型；闸休眠＝空表
+            # 载荷零变化）。
+            for _k, _v in self._conv_state_marks(s, st, agent).items():
+                request_marks = {**(request_marks or {}), _k: _v}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
@@ -3404,6 +3613,12 @@ class Engine:
                     # 分母）。与第⑦件**并列不互抢**：同轮两类各自判、各自收口。
                     if self._check_green_stall(s, st, agent):
                         return
+                    # 批61 件4：会话收敛闸（CONV-03）——先按新观测存 best 快照，
+                    # 再判强制收卷级（缓刑后再涨 W_min 零 progress → 收 best
+                    # 走判卷；w_min=0 缺省＝闸休眠，零行为变化）。
+                    self._conv_archive_best(s, st, agent)
+                    if self._check_convergence(s, st, agent):
+                        return
                     # 批 40-A（MOD-06）：task_done 机械判据全过 → 走既有 _finish 收尾
                     # （落 task.completed；task.done 事件已由设备落账）。被拒时设备已落
                     # final.rejected，下一轮由 _missing_notices 把原因喂回模型。
@@ -3456,6 +3671,11 @@ class Engine:
                 # 批㊻ 第①件：验收全绿却一直不交卷 → **强制收口判卷**
                 # （终态计 judged 计分，不留 aborted 空账）。与第⑦件并列不互抢。
                 if self._check_green_stall(s, st, agent):
+                    return
+                # 批61 件4：会话收敛闸（CONV-03）——存 best 快照＋强制收卷级
+                # （与第⑦件／第①件并列不互抢；w_min=0 缺省＝闸休眠）。
+                self._conv_archive_best(s, st, agent)
+                if self._check_convergence(s, st, agent):
                     return
                 if batch["stop"] == "ask_user":
                     return

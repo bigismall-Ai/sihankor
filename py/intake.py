@@ -54,6 +54,10 @@ BOOK = {
     "LSE": "lease.toml",
     # 批 55：MEM 前缀归宿（memory.toml）——散册批 I 的 MEM 族新条走此行入册。
     "MEM": "memory.toml",
+    # 批 61：CONV 前缀归宿（session-convergence.toml）——会话收敛册（防缠斗
+    # 数学面）；归册由近邻探针定形（CONV 六条 L1-L4 全空、L5 弱邻居 0.027–0.074
+    # 指向 AGT 探活家族但语义对象不同——独立新册，见该册头注）。
+    "CONV": "session-convergence.toml",
 }
 
 

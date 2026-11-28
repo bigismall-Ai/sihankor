@@ -1,0 +1,162 @@
+[question]
+id = "swerebench/marshmallow-code__marshmallow-1079"
+source = { origin = "swe-rebench:marshmallow-code__marshmallow-1079", license = "MIT License", fingerprint = "sha256:04766adc634513e0d0bd83862b6eb45744e9301e6b4ccad1194bd0caaaa58159" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=09855418261af6faa74764b0af3a90944ab673c6; version=2.17; repo=marshmallow-code/marshmallow; created_at=2018-12-27 16:59:27; environment_setup_commit=09855418261af6faa74764b0af3a90944ab673c6; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "tests/test_registry.py::test_register_class_meta_option",
+]
+pass_to_pass = [
+  "tests/test_registry.py::test_can_use_full_module_path_to_class",
+  "tests/test_registry.py::test_invalid_class_name_in_nested_field_raises_error",
+  "tests/test_registry.py::test_multiple_classes_with_all",
+  "tests/test_registry.py::test_multiple_classes_with_same_name_raises_error",
+  "tests/test_registry.py::test_nesting_with_class_name_many",
+  "tests/test_registry.py::test_serializer_class_registry_override_if_same_classname_same_module",
+  "tests/test_registry.py::test_serializer_class_registry_register_same_classname_different_module",
+  "tests/test_registry.py::test_serializer_has_class_registry",
+  "tests/test_registry.py::test_two_way_nesting",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 9
+pass_to_pass_truncated = false
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA tests/test_registry.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-1079"
+repo = "marshmallow-code/marshmallow"
+base_commit = "09855418261af6faa74764b0af3a90944ab673c6"
+version = "2.17"
+environment_setup_commit = "09855418261af6faa74764b0af3a90944ab673c6"
+created_at = "2018-12-27 16:59:27"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+Proposal: Add a class Meta option to prevent adding a class to the internal registry
+## Purpose \r
+\r
+Implement a way to bypass marshmallow's internal class registry when it isn't necessary in order to optimize memory usage.\r
+\r
+\r
+## Proposed API\r
+\r
+```python\r
+class MyNonRegisteredSchema(Schema):\r
+    class Meta:\r
+        register = False\r
+```\r
+"""
+
+[material]
+gold_patch = """
+diff --git a/CHANGELOG.rst b/CHANGELOG.rst
+index e1b90723..b632a083 100644
+--- a/CHANGELOG.rst
++++ b/CHANGELOG.rst
+@@ -4,6 +4,11 @@ Changelog
+ 3.0.0rc2 (unreleased)
+ +++++++++++++++++++++
+ 
++Features:
++
++- Add ``register`` *class Meta* option to allow bypassing marshmallow's
++  internal class registry when memory usage is critical (:issue:`660`).
++
+ Bug fixes:
+ 
+ - Fix serializing dict-like objects with properties (:issue:`1060`).
+diff --git a/marshmallow/schema.py b/marshmallow/schema.py
+index fcbe8849..93167ba5 100644
+--- a/marshmallow/schema.py
++++ b/marshmallow/schema.py
+@@ -137,7 +137,7 @@ class SchemaMeta(type):
+     # NOTE: self is the class object
+     def __init__(self, name, bases, attrs):
+         super(SchemaMeta, self).__init__(name, bases, attrs)
+-        if name:
++        if name and self.opts.register:
+             class_registry.register(name, self)
+         self._hooks = self.resolve_hooks()
+ 
+@@ -216,6 +216,7 @@ class SchemaOpts(object):
+         self.load_only = getattr(meta, 'load_only', ())
+         self.dump_only = getattr(meta, 'dump_only', ())
+         self.unknown = getattr(meta, 'unknown', RAISE)
++        self.register = getattr(meta, 'register', True)
+ 
+ 
+ class BaseSchema(base.SchemaABC):
+@@ -329,6 +330,10 @@ class BaseSchema(base.SchemaABC):
+         - ``dump_only``: Tuple or list of fields to exclude from deserialization
+         - ``unknown``: Whether to exclude, include, or raise an error for unknown
+             fields in the data. Use `EXCLUDE`, `INCLUDE` or `RAISE`.
++        - ``register``: Whether to register the `Schema` with marshmallow's internal
++            class registry. Must be `True` if you intend to refer to this `Schema`
++            by class name in `Nested` fields. Only set this to `False` when memory
++            usage is critical. Defaults to `True`.
+         \"\"\"
+         pass
+ 
+"""
+test_patch = """
+diff --git a/tests/test_registry.py b/tests/test_registry.py
+index b54f5ebe..16234259 100644
+--- a/tests/test_registry.py
++++ b/tests/test_registry.py
+@@ -21,6 +21,36 @@ def test_serializer_has_class_registry():
+     assert 'tests.test_registry.MySubSchema' in class_registry._registry
+ 
+ 
++def test_register_class_meta_option():
++    class UnregisteredSchema(Schema):
++        class Meta:
++            register = False
++
++    class RegisteredSchema(Schema):
++        class Meta:
++            register = True
++
++    class RegisteredOverrideSchema(UnregisteredSchema):
++        class Meta:
++            register = True
++
++    class UnregisteredOverrideSchema(RegisteredSchema):
++        class Meta:
++            register = False
++
++    assert 'UnregisteredSchema' not in class_registry._registry
++    assert 'tests.test_registry.UnregisteredSchema' not in class_registry._registry
++
++    assert 'RegisteredSchema' in class_registry._registry
++    assert 'tests.test_registry.RegisteredSchema' in class_registry._registry
++
++    assert 'RegisteredOverrideSchema' in class_registry._registry
++    assert 'tests.test_registry.RegisteredOverrideSchema' in class_registry._registry
++
++    assert 'UnregisteredOverrideSchema' not in class_registry._registry
++    assert 'tests.test_registry.UnregisteredOverrideSchema' not in class_registry._registry
++
++
+ def test_serializer_class_registry_register_same_classname_different_module():
+ 
+     reglen = len(class_registry._registry)
+"""
+hints_text = """
+"""
+gold_path = "gold/swerebench/marshmallow-code__marshmallow-1079.patch"
+test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1079.test.patch"
+judge_test_cmd = "pytest -rA tests/test_registry.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

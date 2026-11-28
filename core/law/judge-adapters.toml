@@ -1,0 +1,57 @@
+# 判卷适配器注册表（judge-adapters）——判卷面的「语言无关」抽象：验证目标（verify
+# target）由各语言适配器从测试输出提取，引擎本体不动；新语言接入＝加适配器＋注册行。
+#
+# 授权链：工单批61（防缠斗机制终版）件1 → 本件 → 执法面
+#   py/failure_set.py（F 求值器：统一三元组 → 失败测试集 F）／
+#   runtime/bench/bank.py（卷面 [question.judge].verify_targets 验装——kind 闭集
+#   ＋适配器已装校验，越闭集／未装适配器拒载 fail-closed）。
+#
+# 统一三元组：(target_id, outcome, duration)——
+#   * target_id：测试身份（语言各自的 id 形制，适配器负责从测试输出提取）；
+#   * outcome ∈ [registry].outcome_values（闭集；越值拒载）；
+#   * duration：该测试耗时（秒；取不到＝0.0，不参与判据）。
+#
+# F（失败测试集）＝ {target_id : outcome ∈ [registry].failing_outcomes}——
+#   skip 不进 F（没跑≠失败）；error 进 F（收集错／夹具错也是红；批72 公式 2 的
+#   「gap」＝F 无定义另账，不在本件口径内）。
+#
+# 注册纪律（反例床，2026-11-28 口径）：**有真题需求才装适配器**——注册行可以先立
+# （kind 闭集占位、卷面不引用就不验装），installed=false 的适配器被卷面 verify_targets
+# 引用即拒载（fail-closed）。本批首装 python=pytest-json（pytest-json-report 形）；
+# java/go/rust 候后续批。
+
+[registry]
+schema = "judge-adapters@1"
+outcome_values = ["pass", "fail", "error", "skip"]
+failing_outcomes = ["fail", "error"]
+note = "kind 闭集＝下方 adapter 行的 kind 并集（禁手抄——以行为准）；outcome 越闭集 fail-closed；failing_outcomes 之外的一律不进 F（skip 不进 F、error 进 F）。"
+
+[[adapter]]
+kind = "pytest-json"
+language = "python"
+report_format = "pytest-json-report"
+impl = "failure_set.parse_json_report"
+impl_console = "failure_set.parse_console_output"
+installed = true
+note = "批61 首装：canonical 输入＝pytest-json-report 插件的 JSON 报告（tests[].nodeid/outcome/call.duration）；控制台文本面（impl_console）＝同形三元的文本提取（summary∪excerpt FAILED/ERROR 行，批72 抽取纪律：counts 行交叉校验、帽截抽样如实降级）——供插件不在场的环境与历史账回放。"
+
+[[adapter]]
+kind = "surefire-xml"
+language = "java"
+report_format = "maven-surefire-xml"
+installed = false
+note = "注册占位（kind 闭集成员）；实现候后续批（反例床纪律：有真题需求再装）——卷面引用本 kind 即拒载。"
+
+[[adapter]]
+kind = "test-json"
+language = "go"
+report_format = "go-test-json"
+installed = false
+note = "注册占位；实现候后续批（同上）。"
+
+[[adapter]]
+kind = "libtest"
+language = "rust"
+report_format = "rust-libtest"
+installed = false
+note = "注册占位；实现候后续批（同上）。"

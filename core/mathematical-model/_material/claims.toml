@@ -1763,3 +1763,45 @@ text = "一轮多调用上限：单轮内的工具调用数不许超声明上限
 terms = []
 disposition = "derived"
 derived_to = ["AGT-39"]
+
+[[claim]]
+id = "M-247"
+text = "会话收敛是定理不是统计：F(S) ⊆ Tests 且 Tests 有限 ⇒ 失败集的包含序良基，逐步严格下降的会话至多 |F₀| 步到空集（批72 §2.1：终止测度＝|F|，良基定理的直译；978 的进步以跳变方式满足前提，定理照样成立）。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-01"]
+
+[[claim]]
+id = "M-248"
+text = "progress(S₁,S₂) ⟺ F(S₂) ⊊ F(S₁)（严格子集）——「进步」的唯一机械判据（批72 公式 4：至少一测试红转绿且零新增；集内文本变化不冒充进步）。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-02"]
+
+[[claim]]
+id = "M-249"
+text = "stalling(S,w) ⟺ 窗 w 内零 progress ∧ w ≥ W_min；W_min 非立法常数——从历史 pass 会话「首次进步发生轮数」分布现算（P90，CONV-05），数值住跑批配置面。负例重点（978 型）：窗内 F 在缓慢改善（有 progress）则闸不开火——441 轮内 F 有变化就不算 stalling。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-03"]
+
+[[claim]]
+id = "M-250"
+text = "回退两型（CONV-04）：破坏性回退＝regress 后连续 R 轮零 progress（计缠斗）；探索性回退＝regress 后 R 窗内出现 progress（不罚——探索有时是必要搜索）；R 与 W_min 同源派生（CONV-06）。batch2 实测：探索性 0 例、破坏性 1 例（pydicom-443）——判据保留、执法从数据。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-04"]
+
+[[claim]]
+id = "M-251"
+text = "W_min 的派生公式本身是法条（批61 工单件3）：W_min(q)＝p90({首次进步发生轮数 : 同代历史 pass 会话})；派生公式入册、数值不进册——数值是跑批配置面（每代重算、漂移可见非静默；批68 蓝#9：跨代 pass 轮数分布漂移 10.3 倍实证）。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-05"]
+
+[[claim]]
+id = "M-252"
+text = "R 同 W_min 派生（批61 工单件3 CONV-04 条）：回退观察窗不另设常数，与缠斗最小窗同一分布同一分位——人为常数只许有一个来源（CONV-05 的 P90 派生）。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-06"]

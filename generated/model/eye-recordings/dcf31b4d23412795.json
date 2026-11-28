@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:bc723d03e754dbda",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-36\",\"why\":\"两者都把停滞定义为观察区间内持续无进展且无进展时长达到阈值的充要条件，任一进展出现都会使判据为假。\"}]}",
+  "response_hash": "rh:dcf31b4d23412795",
+  "usage_tokens": 14124
+}

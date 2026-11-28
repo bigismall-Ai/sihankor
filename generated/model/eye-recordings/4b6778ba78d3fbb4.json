@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:a2a314c82a5b5644",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-38\",\"why\":\"闭集状态只走前向合法边且终态不回返，与良基序禁止无限下降链同为无环的有限迁移结构。\"},{\"fid\":\"GRA-04\",\"why\":\"编排图以拒绝成环保证始终无环，与有限包含序的良基性都以无环排除无限执行链。\"},{\"fid\":\"AGT-26\",\"why\":\"终态单调且不可复活，与失败集只许严格缩小直至空集同为不可逆的单向终结结构。\"},{\"fid\":\"AGT-07\",\"why\":\"声明的轮数上限把迭代长度截成自然数有界量，与以 |F₀| 界定严格下降步数同为有限步终止证书。\"}]}",
+  "response_hash": "rh:4b6778ba78d3fbb4",
+  "usage_tokens": 24361
+}

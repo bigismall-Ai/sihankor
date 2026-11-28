@@ -148,3 +148,39 @@ green_stall_close = 3
 green_stall_submit_tools = ["report_verdict", "task_done", "present"]
 # 收口后是否**计 judged**（进验收失败分母）。true＝计（默认，照第⑦件口径）。
 green_stall_count_as_judged = true
+
+# ══════════════════════════════════════════════════════════════════════
+# 会话收敛闸（批61 件4；CONV-03 执法面）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 判据公式住数学册 core/mathematical-model/session-convergence.toml
+# （CONV-01 良基性／CONV-02 真进步／CONV-03 缠斗／CONV-04 回退两型／
+# CONV-05 W_min 派生／CONV-06 R 派生）——**本段只放跑批配置面的数值**
+# （照 LIV-05 先例：引擎缺省不带任何数值；**w_min＝0 或缺省＝闸休眠**，
+# 零行为变化）。
+#
+# 判据口径（运行时实现＝runtime/sihruntime/convergence.py）：
+#   * 只数**失败面**跑测观测（F≠∅ 且有效；F＝failure_targets，skip 不进 F、
+#     error 进 F——求值器 py/failure_set.py，kind 闭集住 judge-adapters.toml）；
+#   * 收集崩（rc∈{4,5}）＝gap 不入序（批72 公式 2）——另账不计时；
+#   * progress＝F 严格下降（CONV-02）：任何一例红转绿即归零窗口——
+#     **F 缓慢改善的会话永不开火**（978 型负例）；
+#   * 全绿面（F=∅）不进窗口（归 LIV-04 全绿不交卷闸管，两闸各管各面）；
+#   * 缓刑级：窗口 ≥ w_min → 投提醒「失败集 X 轮未缩小，换路或交卷」
+#     （照 OpenHands 先提醒后停机两级，恰投一次）；
+#   * 强制收卷级：缓刑投出后窗口再涨 w_min（≥ w_min×close_window_mult）→
+#     收 **best 快照**走判卷（best＝|F| 新低存档、证据护栏：没跑过测试的
+#     diff 无资格参选；判据＝通过数 desc→失败数 asc→F 字典序）。
+#
+# W_min 的数值来历（派生依据落账——防腐：漂移可见非静默）：
+#   CONV-05 公式＝同代 pass 会话「首次进步发生轮数」分布的 P90。batch2 代
+#   （2026-11-28 冻结账，_sup-b72/sessions-b72.jsonl 327 会话）实测：pass
+#   会话**零失败面观测**（进步全部发生在重试边界——b72 §1.1「24,371 转移
+#   零下降」）⇒ 公式的总体为空 ⇒ 本代派生不出数值 ⇒ **缺省 0＝闸休眠**。
+#   下一代考（有失败面 pass 会话的大样本）按公式现算重算本值；数值只住本段
+#   （跑批配置面），引擎本体零字面量。
+[convergence]
+enabled = true             # 总开关（false＝闸休眠；与 w_min=0 双保险）
+w_min = 0                  # W_min：缠斗最小观察窗（失败面跑测观测数）——CONV-05 派生；0＝休眠
+close_window_mult = 2      # 强制收卷级＝缓刑后再 w_min 零 progress（工单件4 原文「缓刑后再 W_min」）
+count_as_judged = true     # 收口计 judged（进验收失败分母——照 [nonconvergence] 口径）

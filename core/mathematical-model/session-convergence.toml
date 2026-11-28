@@ -1,0 +1,70 @@
+# 会话收敛册（session-convergence）——防无限缠斗的数学面：失败集 F 轨迹上的
+# 偏序下降与收敛判定（CONV-01..06 住本件，编号与文件对齐）。
+#
+# 来历：批61（工单四轮打磨终版；初案 a 轮数上限被 978 反例击毙 → 红蓝批68／
+#   ML 批69／同行批70／F 轨迹实验批72 补弹药 → 用户四针修正）。归册按 intake
+#   近邻探针定形（2026-11-28 实测：CONV 六条 L1-L4 全空、L5 弱邻居＝AGT-36/37/38
+#   探活家族 0.027–0.074——语义对象不同（会话失败集轨迹 vs 探活停滞时长），
+#   独立新册，不挤 tide/AGT）。
+#
+# 口径三件（承工单「缠斗的判定和终结全部走数学、零人为常数」）：
+#   * F(S)＝会话状态 S 的失败测试集合（统一三元组里 outcome ∈ {fail,error} 的
+#     target_id 集；skip 不进 F、error 进 F——求值器 py/failure_set.py，
+#     kind 闭集住 core/law/judge-adapters.toml）；
+#   * W_min／R 是派生量不是立法常数——派生公式入册（CONV-05/06），**数值不进
+#     册**（数值是跑批配置面，住 core/law/liveness-policy.toml [convergence]，
+#     每代按 P90 公式重算）；
+#   * 缠斗终结归 CONV-03 判定＋CONV-01 良基性保证（park 循环收敛的数学底座）。
+#
+# 执法面：runtime/sihruntime/convergence.py（F 轨迹求值＋CONV-03 检测）＋
+#   runtime/sihruntime/engine.py（闸的投递与收口——照 stall_nudge 先例，标记挂
+#   既有事件）；判卷零 LLM：本册全部公式是账本面上的集合运算，求值零模型调用。
+
+[model]
+name = "session-convergence"
+
+[[formula]]
+fact_id = "CONV-01"
+semantic_label = "良基收敛"
+expression = "((finite(Tests) ∧ (∀ s . F(s) ⊆ Tests)) → wf_subset(pow(Tests)))"
+gloss = "验证目标全集有限且失败集不越界，包含序就良基——下降链必终止。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CONV-02"
+semantic_label = "真进步"
+expression = "(progress(s1, s2) ⟺ (F(s2) ⊆ F(s1) ∧ F(s2) ≠ F(s1)))"
+gloss = "真进步＝失败集严格下降：有测试红转绿、且零新增红。"
+derived_from = ["CONV-01"]
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "CONV-03"
+semantic_label = "缠斗判定"
+expression = "(stalling(s, w) ⟺ (quiet(s, w) ∧ w ≥ W_min(s)))"
+gloss = "缠斗＝观察窗内零进步、且窗长够到派生的最小窗——两件齐了才算。"
+derived_from = ["CONV-02"]
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
+
+[[formula]]
+fact_id = "CONV-04"
+semantic_label = "回退两型"
+expression = "(destructive(s, i) ⟺ (regressed_at(s, i) ∧ quiet_after(s, i, R(s))))"
+gloss = "破坏性回退＝回退后 R 窗内零进步；窗内出现进步＝探索性回退，不罚。"
+derived_from = ["CONV-03"]
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
+
+[[formula]]
+fact_id = "CONV-05"
+semantic_label = "缠斗窗派生"
+expression = "(W_min(q) = p90(first_progress_rounds(pass_hist(q))))"
+gloss = "缠斗最小窗＝同代 pass 会话首进步轮数分布的 P90。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "CONV-06"
+semantic_label = "回退窗派生"
+expression = "(R(q) = W_min(q))"
+gloss = "回退窗 R 与缠斗最小窗 W_min 同源同值——零第二常数。"
+derived_from = ["CONV-05"]
+axiom_context = ["AX-APPEND"]

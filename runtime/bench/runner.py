@@ -63,6 +63,7 @@ from sihruntime.budget_policy import (BudgetPolicyError,  # noqa: E402
                                       resolve_budget_pointer)
 from sihruntime.engine import Engine, fold         # noqa: E402
 from sihruntime.engine import NONCONV_RULE         # noqa: E402
+from sihruntime.convergence import CONV_RULE       # noqa: E402  批61 件4：会话收敛闸
 from sihruntime.providers import ProviderError      # noqa: E402
 
 from . import bank as bankmod                        # noqa: E402
@@ -2587,6 +2588,12 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         if fired.get("reason"):
             forced_submit = str(fired["reason"])
 
+    # 批61 件4：会话收敛闸（CONV-03）的强制收卷——同走**强制交卷**路径（不是
+    # abort）：收 **best 快照**走判卷（见下③补丁抽取处），出 judged 终态。
+    conv_close: dict = session_convergence(session_dir)
+    if not forced_submit and conv_close.get("reason"):
+        forced_submit = str(conv_close["reason"])
+
     if absent:
         # 模型没跑起来：如实报缺席，零 token，不落成绩行（没跑的单不进分母）。
         return _wrap("model_absent", absent, terminal=terminal, session=sid,
@@ -2622,6 +2629,15 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     patch_text, patch_error, diff_info = _extract_session_patch(
         session.work, base_commit, form=form,
         recorded_head=str((base.get("workspace") or {}).get("head") or ""))
+    # 批61 件4：强制收卷（CONV-03 或 LIV-05 墙钟到点）→ **收 best 快照走判卷**
+    # （不是当前树）——best＝|F| 新低存档的候选（护栏：候选必带 run_tests 证据）；
+    # ref 取不到＝照旧收当前补丁（不造空 diff）。978 回归防护：441 轮的答案不被丢。
+    conv_best_used = ""
+    if forced_submit:
+        best_ref = str(conv_close.get("best_ref") or "") or \
+            session_conv_best_ref(session_dir)
+        patch_text, patch_error, conv_best_used = apply_best_snapshot(
+            patch_text, patch_error, session, best_ref)
     if form == "remote-docker":
         base["diff_baseline"] = diff_info
     diff_path = ""
@@ -2679,6 +2695,17 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 judged["failure_class"] = str(green.get("failure_class") or "judged")
                 judged["green_stall"] = True
                 reason = f"{green['reason']}｜{reason}"
+        # 批61 件4：会话终局「会话缠斗强制收卷」（CONV-03）→ 这一题**计 judged**
+        # （进验收失败分母；口径住探活册 `[convergence].count_as_judged`）。
+        # 终态 verdict＝判卷真值（判卷发生了），**不是** aborted 空账；
+        # best 快照已在③处顶替当前补丁（conv_best_used 在案即旁证）。
+        if conv_close.get("reason"):
+            if conv_close.get("count_as_judged", True):
+                judged = dict(judged or {})
+                judged["failure_class"] = "judged"
+                judged["convergence_forced"] = True
+                if conv_best_used:
+                    judged["best_ref"] = conv_best_used
     # 批㊻ 第②件：**到点强制交卷**——不是 aborted（**有成绩**：judged 终态），
     # 理由带可辨识前缀（照第⑦件 rule=LIV-0x 形制）。
     if forced_submit:
@@ -3644,6 +3671,98 @@ def session_nonconvergence(session_dir: str | Path) -> dict:
     return out
 
 
+def session_convergence(session_dir: str | Path) -> dict:
+    """会话账上的「会话缠斗强制收卷」终态事实（批61 件4；CONV-03）——现读账本。
+
+    读的是引擎落的那条 `task.failed`（rule＝CONV-03）：载荷带 `reason`、
+    `window`、`anchor`、`best_ref`（best 快照的工件 ref——收卷时取它走判卷，
+    防「跑得久的答案被丢」）、`count_as_judged`。读不出＝空表（照旧）。
+    """
+    out: dict = {}
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if str(event.get("type") or "") != "task.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("rule") or "") != CONV_RULE:
+            continue
+        out = {
+            "reason": str(payload.get("reason") or ""),
+            "window": int(payload.get("window") or 0),
+            "anchor": str(payload.get("anchor") or ""),
+            "best_ref": str(payload.get("best_ref") or ""),
+            "count_as_judged": bool(payload.get("count_as_judged", True)),
+        }
+    return out
+
+
+def best_diff_from_ref(session, ref: str) -> str:
+    """从会话工件仓取 best 快照的 diff 文本（护栏：ref 空／取不到＝空串——
+    上层照旧收当前补丁，不造空 diff）。"""
+    if not str(ref or "").strip():
+        return ""
+    try:
+        blob = session.artifacts.get(str(ref))
+    except Exception:                               # noqa: BLE001——取不到＝照旧
+        return ""
+    if not isinstance(blob, dict):
+        return ""
+    return str(blob.get("diff") or "")
+
+
+def session_conv_best_ref(session_dir: str | Path) -> str:
+    """账上**最近一枚** F 轨迹状态标记里的 best ref（批61 件4；wall-clock 强制
+    交卷同款收 best 的数据源——engine 的 conv_state 随 model.requested 落账）。
+    读不出＝空串（照旧收当前补丁，不猜）。"""
+    ref = ""
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ref
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict) or str(event.get("type") or "") != "model.requested":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        state = payload.get("conv_state")
+        if isinstance(state, dict) and str(state.get("best_ref") or "").strip():
+            ref = str(state["best_ref"])
+    return ref
+
+
+def apply_best_snapshot(patch_text: str, patch_error: str,
+                        session, best_ref: str) -> tuple[str, str, str]:
+    """best 快照顶替当前补丁（批61 件4 强制收卷的收卷对象——防「跑得久的答案
+    被丢」978 型回归）。护栏：ref 空／工件取不到／文本空＝照旧返回现值（不造
+    空 diff、不冒充存档）。返回 (patch_text, patch_error, used_ref)。"""
+    best_text = best_diff_from_ref(session, str(best_ref or ""))
+    if best_text.strip():
+        return best_text, "", str(best_ref)
+    return patch_text, patch_error, ""
+
+
 def abort_kinds(bank) -> tuple[str, ...]:
     """坏收场死因闭集（现读册子 [run].abort_kinds；空表＝不落死因——不猜）。"""
     run = dict(getattr(bank, "run", None) or {})
@@ -3712,6 +3831,10 @@ def closeout_class(row: dict) -> str:
         return "green_stall"
     if NONCONV_REASON_MARK in reason:
         return "nonconvergence"
+    # 批61 件4：会话收敛闸（CONV-03）的强制收卷**同归 forced_submit 类**
+    # （收卷动作同款——收 best 快照走判卷；不新增闭集值）。
+    if f"rule={CONV_RULE}" in reason:
+        return "forced_submit"
     return "normal"
 
 

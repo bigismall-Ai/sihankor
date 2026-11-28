@@ -1,0 +1,50 @@
+# 入库通道写入的见证夹具（批61 修补夹具面：W_min 是函数调用——解释表逐项给值，
+# 不放自由变量；有限集合实参走 TOML 嵌套数组；照 AGT-37「只修夹具面」先例。）
+
+[[case]]
+id = "C-CONV-05-a"
+fact = "CONV-05"
+expected = true
+note = "正例：W_min 恰等于分布 P90（同代 pass 会话首进步轮数 [7,7] 的 P90＝7）。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "W_min"
+args = ["q1"]
+value = 7
+[[case.fn]]
+name = "pass_hist"
+args = ["q1"]
+value = "H1"
+[[case.fn]]
+name = "first_progress_rounds"
+args = ["H1"]
+value = [7, 7]
+[[case.fn]]
+name = "p90"
+args = [[7, 7]]
+value = 7
+
+[[case]]
+id = "C-CONV-05-b"
+fact = "CONV-05"
+expected = false
+note = "负例（护栏臂）：拍脑袋常数（5）≠派生值（P90=7）——公式红，立法常数无容身位。"
+[case.assign]
+q = "q1"
+[[case.fn]]
+name = "W_min"
+args = ["q1"]
+value = 5
+[[case.fn]]
+name = "pass_hist"
+args = ["q1"]
+value = "H1"
+[[case.fn]]
+name = "first_progress_rounds"
+args = ["H1"]
+value = [7, 7]
+[[case.fn]]
+name = "p90"
+args = [[7, 7]]
+value = 7

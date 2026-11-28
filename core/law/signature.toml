@@ -5675,3 +5675,165 @@ role = "primitive"
 type = ""
 term = ""
 note = "代理 a 一轮多调用上限（住 liveness-policy.toml）；批57 AGT-39。"
+
+# ── 批61 会话收敛（CONV-01..06；session-convergence.toml）────────────────
+[[symbol]]
+name = "Tests"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "当卷验证目标全集（卷面 verify_targets 声明的有限清单）；批61 CONV-01。"
+
+[[symbol]]
+name = "F"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "F(s)：会话状态 s 的失败测试集合（统一三元组里 outcome ∈ {fail,error} 的 target_id 集；skip 不进 F、error 进 F）；批61 CONV-01。"
+
+[[symbol]]
+name = "finite"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "finite(x)：集合 x 有限；批61 CONV-01。"
+
+[[symbol]]
+name = "pow"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "pow(x)：集合 x 的幂集；批61 CONV-01。"
+
+[[symbol]]
+name = "wf_subset"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "wf_subset(x)：包含序（⊆）在 x 上良基——下降链必终止；批61 CONV-01。"
+
+[[symbol]]
+name = "progress"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "progress(s1, s2)：会话状态 s1→s2 是真进步（F 严格下降：有红转绿、零新增红）；批61 CONV-02。"
+
+[[symbol]]
+name = "quiet"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "quiet(s, w)：会话 s 的观察窗 w 内零 progress；批61 CONV-03。"
+
+[[symbol]]
+name = "stalling"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "stalling(s, w)：会话 s 在观察窗 w 内缠斗（CONV-03 判据；执法面＝runtime convergence 闸）；批61 CONV-03。"
+
+[[symbol]]
+name = "W_min"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "W_min(q)：题 q 所在代的缠斗最小观察窗——派生量非立法常数（P90 派生 CONV-05；数值住跑批配置面，册内零数值）；批61 CONV-03。"
+
+[[symbol]]
+name = "regressed_at"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "regressed_at(s, i)：会话 s 第 i 次跑测观测是回退步（F 有新增失败）；批61 CONV-04。"
+
+[[symbol]]
+name = "quiet_after"
+kind = "predicate"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "quiet_after(s, i, r)：会话 s 第 i 步后的 r 轮观察窗内零 progress；批61 CONV-04。"
+
+[[symbol]]
+name = "R"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "R(q)：题 q 所在代的回退窗（破坏性回退判据的观察宽）——与 W_min 同源派生（CONV-06）；批61 CONV-04。"
+
+[[symbol]]
+name = "destructive"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "destructive(s, i)：回退步是破坏性的（回退后 R 窗内零 progress——计缠斗；窗内出现 progress＝探索性回退，不罚）；批61 CONV-04。"
+
+[[symbol]]
+name = "pass_hist"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "pass_hist(q)：与题 q 同引擎代的全部历史 pass 会话集（判读词跑前冻结的账面）；批61 CONV-05。"
+
+[[symbol]]
+name = "first_progress_rounds"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "first_progress_rounds(ss)：会话集 ss 逐会话「首次 progress 发生轮数」的分布（多重集）；批61 CONV-05。"
+
+[[symbol]]
+name = "p90"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+note = "p90(d)：分布 d 的第 90 百分位数（机械分位，插值口径住跑批工具面）；批61 CONV-05。"

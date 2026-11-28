@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:43926aad4d50c99e",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-05\",\"why\":\"两者都用“后一集合不得超出前一集合”的包含关系刻画单调收缩；草稿进一步要求至少消除一个失败项，将包含强化为严格子集。\"}]}",
+  "response_hash": "rh:7eb47a3351e38352",
+  "usage_tokens": 18388
+}

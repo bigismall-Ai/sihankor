@@ -1,0 +1,84 @@
+# 入库通道写入的见证夹具（批61 修补夹具面数据类型：有限集合实参必走 TOML 嵌套
+# 数组——写入器把列表实参序列化成了带引号字符串，键对不上解释表；照 AGT-37
+# 「只修夹具面、公式与册条一字未动」先例。）
+
+[[case]]
+id = "C-CONV-01-a"
+fact = "CONV-01"
+expected = true
+note = "正例：Tests 有限且 F 落在界内——包含序良基成立（下降链必终止）。"
+[case.assign]
+Tests = ["t1", "t2"]
+s1 = "s1"
+[case.domains]
+s = ["s1"]
+[[case.fn]]
+name = "finite"
+args = [["t1", "t2"]]
+value = true
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+[[case.fn]]
+name = "pow"
+args = [["t1", "t2"]]
+value = "PT"
+[[case.fn]]
+name = "wf_subset"
+args = ["PT"]
+value = true
+
+[[case]]
+id = "C-CONV-01-b"
+fact = "CONV-01"
+expected = false
+note = "负例（护栏臂）：前提成立而「良基」判据被改坏（wf=false）——公式红，判据不许私改。"
+[case.assign]
+Tests = ["t1", "t2"]
+s1 = "s1"
+[case.domains]
+s = ["s1"]
+[[case.fn]]
+name = "finite"
+args = [["t1", "t2"]]
+value = true
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+[[case.fn]]
+name = "pow"
+args = [["t1", "t2"]]
+value = "PT"
+[[case.fn]]
+name = "wf_subset"
+args = ["PT"]
+value = false
+
+[[case]]
+id = "C-CONV-01-c"
+fact = "CONV-01"
+expected = true
+note = "空真臂：Tests 无限——前提不满足，本式不发言（不误伤，vacuous true）。"
+[case.assign]
+Tests = ["t1", "t2"]
+s1 = "s1"
+[case.domains]
+s = ["s1"]
+[[case.fn]]
+name = "finite"
+args = [["t1", "t2"]]
+value = false
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+[[case.fn]]
+name = "pow"
+args = [["t1", "t2"]]
+value = "PT"
+[[case.fn]]
+name = "wf_subset"
+args = ["PT"]
+value = true

@@ -1,0 +1,86 @@
+# 入库通道写入的见证夹具（批61 修补夹具面：progress 是谓词调用——解释表逐项
+# 给值，不放自由变量；照 AGT-37「只修夹具面、公式与册条一字未动」先例。）
+
+[[case]]
+id = "C-CONV-02-a"
+fact = "CONV-02"
+expected = true
+note = "正例：红转绿无回退（F 少了一个）——判进步。"
+[case.assign]
+s1 = "s1"
+s2 = "s2"
+[[case.fn]]
+name = "progress"
+args = ["s1", "s2"]
+value = true
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1", "t2"]
+[[case.fn]]
+name = "F"
+args = ["s2"]
+value = ["t1"]
+
+[[case]]
+id = "C-CONV-02-b"
+fact = "CONV-02"
+expected = false
+note = "负例（护栏臂）：失败集一字没动却冒充进步（progress=true）——公式红。"
+[case.assign]
+s1 = "s1"
+s2 = "s2"
+[[case.fn]]
+name = "progress"
+args = ["s1", "s2"]
+value = true
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+[[case.fn]]
+name = "F"
+args = ["s2"]
+value = ["t1"]
+
+[[case]]
+id = "C-CONV-02-c"
+fact = "CONV-02"
+expected = true
+note = "持平臂：失败集不变（4041 型跑步机）——不判进步。"
+[case.assign]
+s1 = "s1"
+s2 = "s2"
+[[case.fn]]
+name = "progress"
+args = ["s1", "s2"]
+value = false
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+[[case.fn]]
+name = "F"
+args = ["s2"]
+value = ["t1"]
+
+[[case]]
+id = "C-CONV-02-d"
+fact = "CONV-02"
+expected = true
+note = "回退臂：失败集变大（修一破一）——不判进步。"
+[case.assign]
+s1 = "s1"
+s2 = "s2"
+[[case.fn]]
+name = "progress"
+args = ["s1", "s2"]
+value = false
+[[case.fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+[[case.fn]]
+name = "F"
+args = ["s2"]
+value = ["t1", "t2"]

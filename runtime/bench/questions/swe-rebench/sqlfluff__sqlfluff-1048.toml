@@ -1,0 +1,197 @@
+[question]
+id = "swerebench/sqlfluff__sqlfluff-1048"
+source = { origin = "swe-rebench:sqlfluff__sqlfluff-1048", license = "MIT License", fingerprint = "sha256:a28b8ad90978f96eebca6a91a71593510485bb02d5e605ff5be2a9196ae18209" }
+category = "bugfix_nodes"
+enabled = true
+note = "base_commit=777fadb2c02dea44c6fdf86fab3235c820481f8b; version=0.5; repo=sqlfluff/sqlfluff; created_at=2021-05-13 15:57:28; environment_setup_commit=743a749012b2ac2ed608d5c2eacdaf6352befbd1; source_dataset=nebius/SWE-rebench"
+
+[question.judge]
+gate = "nodes_pass"
+fail_to_pass = [
+  "test/core/parser/markers_test.py::test_markers__infer_next_position[\\n-start_pos2-end_pos2]",
+  "test/core/parser/markers_test.py::test_markers__infer_next_position[boo\\n-start_pos3-end_pos3]",
+  "test/core/parser/markers_test.py::test_markers__infer_next_position[boo\\nfoo-start_pos4-end_pos4]",
+  "test/core/parser/markers_test.py::test_markers__infer_next_position[\\nfoo-start_pos5-end_pos5]",
+]
+pass_to_pass = [
+  "test/core/parser/markers_test.py::test_markers__infer_next_position[-start_pos1-end_pos1]",
+  "test/core/parser/markers_test.py::test_markers__infer_next_position[fsaljk-start_pos0-end_pos0]",
+  "test/core/parser/markers_test.py::test_markers__setting_position_raw",
+  "test/core/parser/markers_test.py::test_markers__setting_position_working",
+]
+fail_to_fail = [
+]
+pass_to_fail = [
+]
+pass_to_pass_total = 4
+pass_to_pass_truncated = false
+pass_to_pass_truncation = "alphabetical-head-30"
+judge_test_cmd = "pytest -rA test/core/parser/markers_test.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate sqlfluff && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+
+[question.env]
+form = "remote-docker"
+host = "siinfer"
+image = "swerebench/sweb.eval.x86_64.sqlfluff_1776_sqlfluff-1048"
+repo = "sqlfluff/sqlfluff"
+base_commit = "777fadb2c02dea44c6fdf86fab3235c820481f8b"
+version = "0.5"
+environment_setup_commit = "743a749012b2ac2ed608d5c2eacdaf6352befbd1"
+created_at = "2021-05-13 15:57:28"
+license_name = "MIT License"
+log_parser = "parse_log_pytest"
+
+[task]
+text = """
+Exception during linting: "Applying rule L016 threw an Exception: Fixes must provide an anchor."
+-- If this is a parsing or linting issue, please include a minimal SQL example which reproduces the issue, along with the `sqlfluff parse` output, `sqlfluff lint` output and `sqlfluff fix` output when relevant. Finally, please add any labels that are related to the issue before submitting so that it can be addressed easily! --\r
+\r
+## Expected Behaviour\r
+\r
+`sqlfluff lint` should run without reporting exceptions.\r
+\r
+## Observed Behaviour\r
+\r
+Saw this output:\r
+```\r
+CRITICAL   [L016] Applying rule L016 threw an Exception: Fixes must provide an anchor.\r
+Traceback (most recent call last):\r
+  File "/Users/bhart/dev/sqlfluff/src/sqlfluff/core/rules/base.py", line 310, in crawl\r
+    templated_file=templated_file,\r
+  File "/Users/bhart/dev/sqlfluff/src/sqlfluff/rules/L016.py", line 450, in _eval\r
+    fixes = self._eval_line_for_breaks(this_line)\r
+  File "/Users/bhart/dev/sqlfluff/src/sqlfluff/rules/L016.py", line 351, in _eval_line_for_breaks\r
+    segments, indent_section, self, indent\r
+  File "/Users/bhart/dev/sqlfluff/src/sqlfluff/rules/L016.py", line 165, in generate_fixes_to_coerce\r
+    WhitespaceSegment(new_indent),\r
+  File "/Users/bhart/dev/sqlfluff/src/sqlfluff/core/rules/base.py", line 117, in __init__\r
+    raise ValueError("Fixes must provide an anchor.")\r
+ValueError: Fixes must provide an anchor.\r
+```\r
+## Steps to Reproduce\r
+\r
+Run `sqlfluff lint` on this  SQL file:\r
+```\r
+CREATE OR REPLACE MODEL\r
+  `{{project}}.{{dataset}}.paid_propensity_gbm` OPTIONS(model_type='BOOSTED_TREE_REGRESSOR',\r
+    input_label_cols= ['convert']) AS\r
+\r
+   select    convert, days_since_activity, index_age , list_size_modified, country_modified, ecomm_level, pro, mandrill,sent_email from\r
+`{{project}}.{{dataset}}.user_starts_and_paid_with_active`\r
+ where rn < 0.8\r
+```\r
+\r
+## Version\r
+Include the output of `sqlfluff --version` along with your Python version\r
+SQLFluff: 0.5.4\r
+Python: 3.7.3\r
+\r
+## Configuration\r
+```\r
+[sqlfluff]\r
+verbose = 0\r
+nocolor = False\r
+dialect = bigquery\r
+templater = jinja\r
+rules = None\r
+exclude_rules = L029,L031,L032,L034\r
+recurse = 0\r
+\r
+[sqlfluff:templater:jinja:macros]\r
+\r
+# Some rules can be configured directly from the config common to other rules.\r
+[sqlfluff:rules]\r
+tab_space_size = 4\r
+max_line_length = 120\r
+\r
+# Some rules have their own specific config.\r
+[sqlfluff:rules:L010]\r
+capitalisation_policy = consistent\r
+\r
+[sqlfluff:rules:L014]\r
+capitalisation_policy = consistent\r
+\r
+[sqlfluff:rules:L030]\r
+capitalisation_policy = consistent\r
+\r
+# Settings in this section will be provided to SQL templates during the SQL\r
+# formatting/linting process. Generally, the exact values don't matter as long\r
+# as they result in valid SQL syntax when substituted in the file.\r
+[sqlfluff:templater:jinja:context]\r
+gcp_project=gcp_project\r
+project=gcp_project\r
+dataset=dataset\r
+user_filter=\r
+date_filter=\r
+```\r
+\r
+"""
+
+[material]
+gold_patch = """
+diff --git a/src/sqlfluff/core/parser/markers.py b/src/sqlfluff/core/parser/markers.py
+index 11e3758da..74d491713 100644
+--- a/src/sqlfluff/core/parser/markers.py
++++ b/src/sqlfluff/core/parser/markers.py
+@@ -165,13 +165,17 @@ class PositionMarker:
+ 
+     @staticmethod
+     def infer_next_position(raw: str, line_no: int, line_pos: int) -> Tuple[int, int]:
+-        \"\"\"Using the raw string provided to infer the position of the next.\"\"\"
++        \"\"\"Using the raw string provided to infer the position of the next.
++
++        NB: Line position in 1-indexed.
++        \"\"\"
++        # No content?
+         if not raw:
+             return line_no, line_pos
+         split = raw.split("\\n")
+         return (
+             line_no + len(split) - 1,
+-            line_pos + len(raw) if len(split) == 1 else len(split[-1]),
++            line_pos + len(raw) if len(split) == 1 else len(split[-1]) + 1,
+         )
+ 
+     def with_working_position(self, line_no: int, line_pos: int):
+diff --git a/src/sqlfluff/core/parser/segments/base.py b/src/sqlfluff/core/parser/segments/base.py
+index 1d379e761..a9ffc2294 100644
+--- a/src/sqlfluff/core/parser/segments/base.py
++++ b/src/sqlfluff/core/parser/segments/base.py
+@@ -526,7 +526,7 @@ class BaseSegment:
+ 
+     def get_start_loc(self):
+         \"\"\"Get a location tuple at the start of this segment.\"\"\"
+-        return self.pos_marker.working_loc()
++        return self.pos_marker.working_loc
+ 
+     def get_end_loc(self):
+         \"\"\"Get a location tuple at the end of this segment.\"\"\"
+"""
+test_patch = """
+diff --git a/test/core/parser/markers_test.py b/test/core/parser/markers_test.py
+index 0d2ccc37f..41be3ff02 100644
+--- a/test/core/parser/markers_test.py
++++ b/test/core/parser/markers_test.py
+@@ -11,10 +11,11 @@ from sqlfluff.core.parser.markers import PositionMarker
+     [\r
+         ("fsaljk", (0, 0), (0, 6)),\r
+         ("", (2, 2), (2, 2)),\r
+-        ("\\n", (2, 2), (3, 0)),\r
+-        ("boo\\n", (2, 2), (3, 0)),\r
+-        ("boo\\nfoo", (2, 2), (3, 3)),\r
+-        ("\\nfoo", (2, 2), (3, 3)),\r
++        # NB: 1 indexed, not 0 indexed.\r
++        ("\\n", (2, 2), (3, 1)),\r
++        ("boo\\n", (2, 2), (3, 1)),\r
++        ("boo\\nfoo", (2, 2), (3, 4)),\r
++        ("\\nfoo", (2, 2), (3, 4)),\r
+     ],\r
+ )\r
+ def test_markers__infer_next_position(raw, start_pos, end_pos):\r
+"""
+hints_text = """
+"""
+gold_path = "gold/swerebench/sqlfluff__sqlfluff-1048.patch"
+test_patch_path = "materials/swerebench/sqlfluff__sqlfluff-1048.test.patch"
+judge_test_cmd = "pytest -rA test/core/parser/markers_test.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate sqlfluff && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"

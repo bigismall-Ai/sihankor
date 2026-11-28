@@ -1209,6 +1209,18 @@ def _source_rel(raw: str, root: Path) -> str | None:
     return rel or None
 
 
+def _failure_set_module():
+    """py/failure_set 模块（lazy import；部署缺 py/ 面＝None——F 抽取面缺席）。"""
+    repo = Path(__file__).resolve().parents[2]
+    if str(repo / "py") not in sys.path:
+        sys.path.insert(0, str(repo / "py"))
+    try:
+        import failure_set  # noqa: PLC0415——惰性 import（run_tests 求值面）
+    except ImportError:
+        return None
+    return failure_set
+
+
 def extract_stack_files(output: str, root: Path) -> list[str]:
     """从测试输出里抽失败堆栈涉及的源文件（去重、保序、折相对路径）。
 
@@ -1346,6 +1358,16 @@ def run_tests(root: Path, *, no_cache: bool = False,
         "frames": [] if passed else extract_frames(raw, root),
         "output_sha": sha16(normalized),
     }
+    # 批61 件2/件4：失败测试集 F（统一三元组的控制台文本面——py/failure_set.py
+    # 求值，skip 不进 F、error 进 F；green＝空表也是判定）。抽不出唯一判定
+    # （无身份／越闭集）＝不落该键——如实缺，不造数据；键缺席时引擎面的 F
+    # 轨迹回落 summary∪excerpt 文本提取（同一套求值器）。
+    _fs = _failure_set_module()
+    if _fs is not None:
+        try:
+            result["failure_targets"] = sorted(_fs.failure_set_console(raw))
+        except _fs.FailureSetError:
+            pass
     if not passed:
         # 失败回灌增强（P1 族，2026-11-18）：run_tests fail 时**一律**附断言失败段
         # ——第七场实证（pylint-6506 两局盲修）：summary 只有末 5 行短摘要，断言

@@ -1,4 +1,4 @@
-<!-- source: ledger@83f40b973e045bc7 -->
+<!-- source: ledger@1c9a26bd5c02e7b5 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -63,6 +63,12 @@
 - BLOB-03｜不可变（重复写幂等，异内容拒）｜alpha_normalized｜`∀ i . ∀ b . ∀ c . (blob_stored(i, b) ∧ c = b → unchanged(write_at(i, c))) ∧ (blob_stored(i, b) ∧ c ≠ b → reject(write_at(i, c)))`｜人话：已存地址的内容不可改：同内容重复写＝空操作，不同内容写同一地址＝拒绝。｜公理：AX-HASH、AX-APPEND｜回指：←M-172
 - BLOB-04｜回收可审｜alpha_normalized｜`∀ i . collected(i) → (¬referenced(i) ∧ ∃ r . r ∈ GC ∧ r = (i, bytes_of(i), reason_of(i), refs_checked_of(i)))`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-173
 - BLOB-05｜单一写径（artifact 写入必过 blobstore）｜alpha_normalized｜`∀ a . artifact_written(a) → ∃ b . blob_written(b) ∧ a = b`｜人话：物件库的每次写入都必须先经过 blobstore，没有第二条旁路。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-174
+- CONV-01｜良基收敛｜alpha_normalized｜`((finite(Tests) ∧ (∀ s . F(s) ⊆ Tests)) → wf_subset(pow(Tests)))`｜人话：验证目标全集有限且失败集不越界，包含序就良基——下降链必终止。｜公理：AX-CANON-SUBSET｜回指：←M-247
+- CONV-02｜真进步｜alpha_normalized｜`(progress(s1, s2) ⟺ (F(s2) ⊆ F(s1) ∧ F(s2) ≠ F(s1)))`｜人话：真进步＝失败集严格下降：有测试红转绿、且零新增红。｜公理：AX-CANON-SUBSET｜回指：←M-248
+- CONV-03｜缠斗判定｜alpha_normalized｜`(stalling(s, w) ⟺ (quiet(s, w) ∧ w ≥ W_min(s)))`｜人话：缠斗＝观察窗内零进步、且窗长够到派生的最小窗——两件齐了才算。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-249
+- CONV-04｜回退两型｜alpha_normalized｜`(destructive(s, i) ⟺ (regressed_at(s, i) ∧ quiet_after(s, i, R(s))))`｜人话：破坏性回退＝回退后 R 窗内零进步；窗内出现进步＝探索性回退，不罚。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-250
+- CONV-05｜缠斗窗派生｜alpha_normalized｜`(W_min(q) = p90(first_progress_rounds(pass_hist(q))))`｜人话：缠斗最小窗＝同代 pass 会话首进步轮数分布的 P90。｜公理：AX-APPEND｜回指：←M-251
+- CONV-06｜回退窗派生｜alpha_normalized｜`(R(q) = W_min(q))`｜人话：回退窗 R 与缠斗最小窗 W_min 同源同值——零第二常数。｜公理：AX-APPEND｜回指：←M-252
 - CTX-01｜上下文分节装配｜alpha_normalized｜`ctx(a, t) = assemble(sections(a, t))`｜人话：上下文由选中的小节装配而成。｜公理：AX-CANON-SUBSET｜回指：←M-104
 - CTX-02｜预算不越（预算住章程）｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a)`｜人话：上下文不能超过代理的 token 预算。｜公理：AX-CANON-SUBSET｜回指：←M-105
 - CTX-03｜丢弃留痕｜alpha_normalized｜`dropped(s, t) → logged(s)`｜人话：被丢弃的小节必须留痕，不许静默截断。｜公理：AX-APPEND｜回指：←M-106

@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:bc723d03e754dbda",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-36\",\"why\":\"运行治理域的停滞同样以“持续无进展且超过时间阈值”为充要判据，事件缺失与时间门槛的合取骨架不变。\"},{\"fid\":\"AGT-23\",\"why\":\"编排域的团队静默同样由观察窗内是否出现推进事件作充要判据，任一推进即解除静默，对应草稿的“窗内零 progress”骨架。\"}]}",
+  "response_hash": "rh:e702f9fd4a544f89",
+  "usage_tokens": 16613
+}

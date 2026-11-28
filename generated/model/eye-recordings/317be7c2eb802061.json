@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://api.minimax.cn/v1",
+  "endpoint_source": "sih-file",
+  "eye": "eye-llm-judge",
+  "fixture": false,
+  "model": "MiniMax-M3.1-Flash",
+  "query_hash": "qh:b358663ba29e1333",
+  "raw": "{\"nominations\":[{\"fid\":\"AGT-14\",\"why\":\"花费必须由输入与输出机械算出而非另行自报，同构于回退窗必须由既有分布分位派生而非另设常数。\"},{\"fid\":\"BLOB-02\",\"why\":\"同一内容只对应一个规范地址，同构于同一来源分位只对应一个规范窗值，R 与 W_min 因而不能成为两项独立常数。\"},{\"fid\":\"BLOB-05\",\"why\":\"所有写入只能经过唯一的 blobstore 且无旁路，同构于所有相关窗值只能经过同一派生源且禁止第二常数来源。\"}]}",
+  "response_hash": "rh:317be7c2eb802061",
+  "usage_tokens": 20799
+}
