@@ -775,6 +775,99 @@ def verify_result_section(text: str, store=None) -> dict | None:
     }
 
 
+SESSION_LEGACY_KIND = "session-legacy"
+SESSION_LEGACY_SOURCE = "park-queue"
+
+
+def fold_park_legacy(legacy: dict) -> str:
+    """park 遗产载荷 → 人话正文（**机械折叠**——判卷零 LLM，全部账本面数据）。
+
+    三段：F 轨迹（失败面观测逐条：|F|／指纹）、best 快照指针（工件 ref＋|F|）、
+    上轮交卷声明（探查结论——上轮自己的 present/report 原文，不是引擎的转述）。
+    """
+    if not isinstance(legacy, dict):
+        return ""
+    lines: list[str] = [f"【上轮遗产（park 自会话 {str(legacy.get('from_sid') or '?')}）】"]
+    traj = legacy.get("f_traj")
+    if isinstance(traj, list) and traj:
+        lines.append("F 轨迹（上轮失败面观测，时间序；n=|F|，d=失败集指纹，"
+                     "红面带失败测试身份——照它接着修）：")
+        for row in traj[-20:]:
+            if not isinstance(row, dict):
+                continue
+            face = "绿" if row.get("face") == "green" else \
+                ("跳" if row.get("face") == "gap" else f"红(n={row.get('n')})")
+            f = row.get("f")
+            ids = ""
+            if isinstance(f, list) and f:
+                shown = [str(x) for x in f[:3]]
+                more = f" …+{len(f) - len(shown)}" if len(f) > len(shown) else ""
+                ids = f" [{'；'.join(shown)}{more}]"
+            lines.append(f"  - {face} d={str(row.get('digest') or '-')[:12]}{ids}")
+        window = legacy.get("window")
+        if isinstance(window, int):
+            lines.append(f"  - 上轮收口时缠斗窗口（连续零进步失败面观测数）＝{window}")
+    else:
+        lines.append("F 轨迹：（上轮无有效失败面观测）")
+    best_ref = str(legacy.get("best_ref") or "")
+    if best_ref:
+        lines.append(f"best 快照：工件 {best_ref[:16]}…（|F|={legacy.get('best_n')}，"
+                     "用 expand／工件引用取回；那是上轮跑得最好的树，不许弄丢）")
+    conclusions = str(legacy.get("conclusions") or "").strip()
+    if conclusions:
+        lines.append("上轮交卷声明（探查结论原文）：")
+        lines.append("  " + conclusions[:800])
+    return "\n".join(lines)
+
+
+def session_legacy_section(legacy: dict | None, store=None) -> dict | None:
+    """会话遗产小节（批61 件5）：kind=session-legacy、source=park-queue。
+
+    park 重开时上轮会话的遗产**一等段上下文**——法册 context-kinds@9 第 20 种：
+    derived/trusted/.02/单元 1200/预览 300/count_cap 1。形（照 intent-tree／
+    verify-result 同款，不新造机关）：
+      ① 正文＝`fold_park_legacy` 机械折叠（零 LLM）；**整份遗产载荷**（原始
+         dict）落会话物件库——重放可回溯；
+      ② 凭据 `derivation=park:<上轮会话 id>`——derived 无凭据不出节（CTX-20；
+         「装配失败关闭」的验装面在 engine.create：缺遗产的 park 重开根本开不了）；
+      ③ 超单元由装配器转指针卡（原文在物件库，ref 随卡走）。
+
+    没有载荷／载荷缺 from_sid／没有物件库就不出节（负例：不注入、不崩）。
+    """
+    if not isinstance(legacy, dict):
+        return None
+    from_sid = str(legacy.get("from_sid") or "").strip()
+    if not from_sid or store is None:
+        return None
+    spec = registry()["kinds"].get(SESSION_LEGACY_KIND)
+    if spec is None:                      # 法册没这一种：生产者闭嘴（装配器另有 CTX-15）
+        return None
+    text = fold_park_legacy(legacy)
+    if not text.strip():
+        return None
+    payload = dict(legacy)
+    payload_text = canonical_json(payload)
+    digest = store.put(payload)
+    ref = f"artifact:{digest}.json"
+    # CTX-10：自报 token 不得低于 ref 原文折算下界（原文字符/4）——遗产段如实
+    # 自报整份载荷的取回成本（正文是折叠摘要，但 ref 里是整份载荷，取回就是
+    # 这么大；两头都算，取大者）。
+    tokens = max(section_tokens(text, SESSION_LEGACY_SOURCE),
+                 (len(payload_text) + 3) // 4)
+    return {
+        "id": f"{SESSION_LEGACY_KIND}:{from_sid[:16]}",
+        "kind": SESSION_LEGACY_KIND,
+        "tokens": tokens,
+        "source": SESSION_LEGACY_SOURCE,
+        "content": text,
+        "version": sha16(text),
+        # CTX-20 凭据形闭集（artifact:<sha16>.json）——指整份遗产载荷的物件；
+        # 上轮会话 id 在 id 与正文里（park 自会话 <sid>），不在凭据形里私设新形。
+        "derivation": ref,
+        "ref": ref,
+    }
+
+
 def constraint_sections(constraints: list[dict] | None) -> list[dict]:
     """计划约束 → `kind="project-rule"` 小节（批 16）。
 
@@ -902,7 +995,8 @@ def build_sections(agent: dict, task: str, history: list[dict],
                    memory_root=None, memory_query: str = "",
                    intent: dict | None = None, budget: int = 0,
                    cold: dict | None = None,
-                   verify_result: str | None = None) -> list[dict]:
+                   verify_result: str | None = None,
+                   session_legacy: dict | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -965,6 +1059,12 @@ def build_sections(agent: dict, task: str, history: list[dict],
     # （空段不占预算）。证据面由引擎算好后交给本件，原文落物件库、超单元转指针。
     if verify_result:
         sec = verify_result_section(verify_result, store)
+        if sec is not None:
+            sections.append(sec)
+    # 批61 件5：会话遗产段（park 重开的上轮遗产——F 轨迹＋best 指针＋上轮结论）；
+    # derived 无凭据不出节（CTX-20）——验装的 fail-closed 面在 engine.create。
+    if session_legacy:
+        sec = session_legacy_section(session_legacy, store)
         if sec is not None:
             sections.append(sec)
     return sections
@@ -1288,7 +1388,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       cold: dict | None = None,
                       mode: str = "chat-first",
                       projection: dict | None = None,
-                      verify_result: str | None = None) -> dict:
+                      verify_result: str | None = None,
+                      session_legacy: dict | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -1350,7 +1451,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                               memory_root=memory_root,
                               memory_query=memory_query,
                               intent=intent, budget=budget,
-                              cold=cold, verify_result=verify_result)
+                              cold=cold, verify_result=verify_result,
+                              session_legacy=session_legacy)
     if mode == "ctx-first":
         # 路标指针小节（第 18 种 kind）＝冷面路标清单——ctx-first 的冷面入口。
         sec = route_pointer_section(projection)

@@ -366,18 +366,21 @@ class ColdCheckpointRhythm(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class SharePlacement(unittest.TestCase):
-    """⑧ 装载后 19 kind（route-pointer 第 18 种、verify-result 第 19 种）每键
-    ∈(0,1] 且合计=1.00；负例＝某键为 0→整册拒载。
+    """⑧ 装载后 20 kind（route-pointer 第 18、verify-result 第 19、session-legacy
+    第 20——批61 件5）每键 ∈(0,1] 且合计=1.00；负例＝某键为 0→整册拒载。
 
     批㉓乙修形制债：本考题原写「18 kind」——那是 ctx-loop 批（route-pointer
     第 18 种）时的数；法册 context-kinds@8（批⑳乙，用户裁定 2026-11-21）又立了
     第 19 种 `verify-result`，册子现数就是 19（份额腾挪后合计仍 1.00）。
+    批61 再修：context-kinds@9 立第 20 种 `session-legacy`（park 上轮遗产），
+    册子现数 20（history .04→.03 单让渡方，长效档覆盖后合计仍 1.00——
+    history 不在长效覆盖表；本考题循 @8 先例随册现数改）。
     """
 
-    def test_nineteen_kinds_and_sum_is_one(self):
+    def test_twenty_kinds_and_sum_is_one(self):
         reg = ctxmod.registry()
         kinds = reg["kinds"]
-        self.assertEqual(len(kinds), 19, f"种类数不对：{len(kinds)}")
+        self.assertEqual(len(kinds), 20, f"种类数不对：{len(kinds)}")
         total = 0.0
         for kid, row in kinds.items():
             share = row["budget_share"]

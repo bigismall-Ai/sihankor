@@ -106,6 +106,20 @@
 #      （kind 不换装）——evidence_ref 指针机制（AGT-20）的自然延伸。
 #   ④ 数值（.12／12000／300）为按既有先例起的建议值，待主编排复核；本次指纹随全文改字号重算
 #      （预期变化，不是漂移）。
+# 修订记：context-kinds@9（批61 件5·防缠斗机制，**立户**：会话遗产段上户口）：
+#   ① 加第 20 种 session-legacy（park 待续队列／derived／trusted／.01／单元 1200／预览 300／
+#      count_cap 1／drop=lowest／verify=declared）：park 重开时上轮会话的遗产一段装齐——
+#      F 轨迹＋best 快照指针＋上轮交卷声明（探查结论）；全部机械折叠自我方账本（判卷零 LLM）。
+#      derived 无凭据不出节（CTX-20）——park 重开的会话缺遗产即拒开（装配失败关闭，
+#      engine.create 验装面执法）。
+#   ② 份额腾挪，全书合计仍 1.00：history .04→.03（单让渡方——同为「从账上折出来的
+#      摘要」血缘最近；**长效档对表在案**：history 不在长效覆盖表里 ⇒ 长效档覆盖后
+#      合计仍 1.00；progress-doc 系长效覆盖种（覆盖 .01），动它的基值会破长效合计，
+#      故不动）。
+#   ③ 激活与终结判据零新增常数：park 激活＝CONV-03 判会话「在进步」（F 轨迹健康）、
+#      终结唯一＝CONV-03 缠斗或 F=∅ 收敛（数学册 session-convergence.toml CONV-03/01）；
+#      park 不设次数上限（循环收敛由 CONV-01 良基性保证）。
+#   ④ 本次指纹随全文改字号重算（预期变化，不是漂移）。
 # 份额约束句（冷热面批）：每 kind share ∈ (0,1]，全书合计=1.00，改任何键须复算合计。
 #
 # 裁定块（批⑳乙，用户裁定 2026-11-21）——测试结果段上户口：立第 19 种 `verify-result`。
@@ -133,7 +147,7 @@
 #   另加 cold-evidence（中程证伪族标记）与 cold-summary-over-share（冷面摘要被挤）。
 #
 [registry]
-schema = "context-kinds@8"
+schema = "context-kinds@9"
 ruling = "context-probe-1"
 revision = "batch20b-verify-result"
 calibration = "uncalibrated-v1"
@@ -275,13 +289,13 @@ id = "history"
 source = "会话账本"
 loading = "summary"
 trust = "trusted"
-budget_share = 0.04
+budget_share = 0.03
 drop = "summarize"
 verify = "summary-refs"
 unit_budget_tokens = 2000
 pointer_preview_tokens = 200
 expand_tool = "expand"
-note = "旧工具结果/旧轮次压成摘要；摘要引用必须是原文子集。"
+note = "旧工具结果/旧轮次压成摘要；摘要引用必须是原文子集。@9 让渡 .01 给会话遗产（session-legacy——批61 件5：park 重开的上轮遗产；两类同源「从账上折出来的摘要」，血缘最近）。"
 
 [[kind]]
 id = "memory"
@@ -321,6 +335,22 @@ unit_budget_tokens = 4000
 pointer_preview_tokens = 300
 expand_tool = "expand"
 note = "计划、决策、排除方案、评审结论；持久化，context 只带摘要＋引用。@8 起份额 .06→.05（让出 1% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=progress-doc）⇒ 现网装配字节零漂移。"
+
+# ---- 第 20 种（@9 批61 件5 新增）：会话遗产（park 重开的上轮遗产） ----
+
+[[kind]]
+id = "session-legacy"
+source = "park 待续队列（上轮会话账现算）"
+loading = "derived"
+trust = "trusted"
+budget_share = 0.01
+drop = "lowest"
+verify = "declared"
+unit_budget_tokens = 1200
+pointer_preview_tokens = 300
+expand_tool = "expand"
+count_cap = 1
+note = "会话遗产（第 20 种，@9 批61 件5 新增）：park 重开时上轮会话的遗产一段装齐——F 轨迹（失败面观测逐条：|F|／指纹／面）、best 快照指针（工件 ref＋|F| 读数）、上轮交卷声明（探查结论）。derived＝不常驻、不靠检索命中，凭 derivation（park:<上轮会话 id>）现算；无凭据不出节（CTX-20——装配失败关闭：park 重开的会话缺遗产即拒开，见 engine.create 验装面）。trusted＝全部机械折叠自我方账本（判卷零 LLM——F 轨迹是账本面集合运算，结论是上轮自己的交卷声明原文引用）。count_cap 1＝一轮只装一份遗产（上轮会话恰一个）。单元 1200／预览 300，超了转指针卡；drop=lowest＝挤不下时它先走，不抢既有小节。"
 
 [[kind]]
 id = "intent-history"

@@ -1053,12 +1053,25 @@ class LiveContainerReferenceTest(ProbeBase):
                               capture_output=True, text=True).stdout.strip()
 
     def test_workspace_return_carries_container_name(self):
-        """会话工作区段的返回里带着 container_name（活容器引用的真源位置）。"""
+        """会话工作区段的返回里带着 container_name（活容器引用的真源位置）。
+
+        批61 件7：开工暂名容器防撞（唯一后缀）——暂名＝定名前缀＋uuid 短尾，
+        本考题改按前缀断言（两局开工不再互撞同名——批64 v1 撞名崩溃实锤）。
+        """
         self._stub()
         out = runnermod.ensure_session_workspace(self._remote_question(),
                                                  self._target())
         self.assertTrue(out["ok"], out)
-        self.assertEqual(out["container_name"], OPENING_NAME)
+        self.assertTrue(str(out["container_name"]).startswith(OPENING_NAME),
+                        out["container_name"])
+        # 唯一后缀在案：暂名≠定名（uuid 短尾在册）；同 target 再入＝幂等跳过
+        #（既有语义：container_name 空串——真源不留旧名）。
+        self.assertNotEqual(out["container_name"], OPENING_NAME)
+        out2 = runnermod.ensure_session_workspace(self._remote_question(),
+                                                  self._target())
+        self.assertTrue(out2["ok"], out2)
+        self.assertEqual(out2.get("status"), "skipped")
+        self.assertEqual(out2.get("container_name"), "")
 
     def test_rename_updates_the_single_source_of_truth(self):
         """改名收编后：登记簿里的当前名字＝会话名（旧名不再出现）。"""

@@ -78,11 +78,54 @@ def witnessed(rel: str) -> list[str]:
     return sorted(out)
 
 
+def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
+    """已知红名单装载（批61 件7；判据住数据件 py/known-reds.toml）。
+
+    门级条目（gate:前缀）留档不验盘；家族条目验考题件在盘（查无此件＝条目
+    腐烂，点名器拒载 fail-closed）。
+    """
+    import tomllib
+    problems: list[str] = []
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {}, [f"红名单读不了（fail-closed）：{path}：{exc}"]
+    if not isinstance(doc.get("registry"), dict):
+        return {}, [f"红名单缺 [registry] 段（fail-closed）：{path}"]
+    known: dict[str, dict] = {}
+    for row in doc.get("red") or []:
+        test = str((row or {}).get("test") or "").strip()
+        if not test:
+            problems.append(f"红名单条目缺 test：{row!r}")
+            continue
+        if test.startswith("gate:"):
+            known[test] = dict(row)
+            continue
+        rel = test.split("::", 1)[0]
+        if not (ROOT / "runtime" / rel).is_file():
+            problems.append(f"红名单条目腐烂（考题件不在盘）：{test}")
+            continue
+        known[test] = dict(row)
+    return known, problems
+
+
 def main(argv: list[str]) -> int:
+    known_path = ""
+    if "--known-reds" in argv:
+        i = argv.index("--known-reds")
+        try:
+            known_path = argv[i + 1]
+        except IndexError:
+            print(json.dumps({"tool": "runtime-tests", "status": "usage",
+                              "detail": "--known-reds 需要文件路径",
+                              "forms_pending": []}, ensure_ascii=False))
+            return 2
+        argv = argv[:i] + argv[i + 2:]
     if argv not in ([], ["--stats"]):
         print(json.dumps({"tool": "runtime-tests", "status": "usage",
-                          "detail": "runtime_tests.py [--stats]", "forms_pending": []},
-                         ensure_ascii=False))
+                          "detail": "runtime_tests.py [--stats] "
+                                    "[--known-reds py/known-reds.toml]",
+                          "forms_pending": []}, ensure_ascii=False))
         return 2
 
     pin, problems = load_pin()
@@ -100,7 +143,21 @@ def main(argv: list[str]) -> int:
                           "forms_pending": []}, ensure_ascii=False))
         return 0
 
+    known, known_problems = ({}, [])
+    if known_path:
+        known, known_problems = load_known_reds(Path(known_path))
+        if known_problems:
+            for p in known_problems:
+                print(f"    - {p}")
+            print(json.dumps({"tool": "runtime-tests", "status": "reject",
+                              "detail": {"known_reds": known_problems},
+                              "forms_pending": []}, ensure_ascii=False))
+            return 1
+
     failed: list[str] = []
+    new_red: list[str] = []
+    known_files = {name.split("::", 1)[0] for name in known
+                   if not name.startswith("gate:")}
     for rel in pin:
         ok, tail = run_one(rel)
         ids = witnessed(rel)
@@ -108,10 +165,26 @@ def main(argv: list[str]) -> int:
         print(f"  [{'PASS' if ok else 'FAIL'}] {rel}{tag}" + (f"  ← {tail}" if not ok else ""))
         if not ok:
             failed.append(rel)
-    print(f"  {len(pin)} 件钉面：{len(pin) - len(failed)}/{len(pin)} 绿")
+    if known_path and failed:
+        # 批61 件7：机械点名「已知红 vs 新增红」——本表是点名器不是赦免器
+        #（退出码语义不变：有失败仍 1）。钉面是文件粒度；文件下任一条目在册
+        # ＝已知红，全文件无在册条目＝新增红（点名逐件，人再钻文件看用例）。
+        for item in failed:
+            if item in known_files:
+                hits = sorted(n for n in known if n.split("::", 1)[0] == item)
+                print(f"    = 已知红（在册：{'；'.join(h[:64] for h in hits[:2])}…）"
+                      f"{item}")
+            else:
+                new_red.append(item)
+                print(f"    ! 新增红（不在册）：{item}")
+    print(f"  {len(pin)} 件钉面：{len(pin) - len(failed)}/{len(pin)} 绿"
+          + (f"（失败 {len(failed)}＝已知 {len(failed) - len(new_red)}／新增 {len(new_red)}）"
+             if known_path and failed else ""))
     print(json.dumps({"tool": "runtime-tests",
                       "status": "ok" if not failed else "reject",
-                      "detail": {"pin": len(pin), "failed": failed},
+                      "detail": {"pin": len(pin), "failed": failed,
+                                 **({"known_reds_new": new_red}
+                                    if known_path else {})},
                       "forms_pending": []}, ensure_ascii=False))
     return 0 if not failed else 1
 

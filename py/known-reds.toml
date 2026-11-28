@@ -1,0 +1,151 @@
+# 已知红名单（known-reds）——回归家族与门禁的**预存在红**入仓名册（批61 件7 立法）。
+#
+# 来历：历批完工报告的「零新增红」核对全是**会话内手对**（基线拍照 vs 收工全跑，
+# 逐件同形比对在报告里、机械面零留存）——批61 把它立法成数据件：红名单入仓，
+# 消费面照名单机械点名「新增红 vs 已知红」，会话人不再肉眼对表。
+#
+# 消费面（GATES 扫口径，照 b67 roadmap-domains.toml 先例——数据件＋在册工具消费）：
+#   `python3 py/runtime_tests.py --known-reds py/known-reds.toml`——真机运行时门
+#   跑完把失败件对本表分类（known／NEW-RED 逐件点名）；不带旗＝逐字节照旧。
+#   门退出码语义**不变**（有失败仍 1——本表是**点名器**不是赦免器：已知红照样
+#   计失败，只是报表上分得开「新增」与「在册」）。
+#
+# 纪律：
+#   * 条目必须**逐字**对上 runtime/tests 的真实考题件与用例名（verify 面：
+#     文件在盘＋用例名在该件的收集面——查无此件＝条目腐烂，点名器拒载）；
+#   * reason 写**事实**（哪次基线拍照在案／什么环境形态独有），不写预测；
+#   * 红修好了就删条目（修红批次删，不_here 写「已修」——阳性面不放阴性记录，
+#     照节律·五）。
+
+[registry]
+schema = "known-reds@1"
+baseline = "4941f1d"
+note = "批61 基线（4941f1d 干树 worktree 逐件复核在案：13 failed＋1 error 与主树全量回放逐件同形）＝本表底册；条目增删随实测，禁手写未实测条。"
+
+# ── 回归家族（全量 runtime 套件）预存在红 ─────────────────────────────────
+
+[[red]]
+test = "tests/test_ctx_batch5_expand.py::ExpandBudget::test_expanded_result_still_becomes_pointer"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；同形复现于主树全量回放——归因候查，非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_ctx_batch6_dump.py::DumpPointerFlow::test_big_dump_becomes_pointer"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_ctx_batch6_dump.py::DumpPointerFlow::test_forced_inline_big_dump_rejected"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_ctx_batch6_dump.py::DumpPointerFlow::test_unit_budget_not_bypassed_by_big_total_budget"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_ctx_batch82_handbook.py::HandbookBatch82Test::test_cli_check_green"
+surface = "regression-family"
+reason = "handbook 陈旧红（批67 基线起就在真机运行时门点名）；干树预存在"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_enforcement_registry.py::GateWiring::test_gate24_in_gates_table"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_handbook_freshness.py::HandbookFreshnessTest::test_docs_handbook_is_current_projection"
+surface = "regression-family"
+reason = "handbook 投影陈旧红；4941f1d 干树预存在（批61 基线拍照）"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_live3_wrapup_nudge.py::RecreateBudgetUpgrade::test_other_capabilities_unchanged"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照，clean worktree 同形）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_seat_parity.py::SeatParityTest::test_live_access_matches_providers"
+surface = "regression-family"
+reason = "环境形态红（live 席位面依赖端点在场；本机端点缺席形态）——批61 基线拍照在案"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_selfhost_bridge.py::ExamSessionFace::test_default_face_unchanged"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_selfhost_bridge.py::ExamSessionFace::test_face_session_skips_exactly_four_with_banner"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_selfhost_bridge.py::ExamSessionFace::test_red_gate_still_rejects_whole_face"
+surface = "regression-family"
+reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_taskbook.py::CloseGateTest::test_pos_five_checks_green"
+surface = "regression-family"
+reason = "AGENTS.md 重渲差形态红（补笔检查：本 rig 提交里 AGENTS.md 与重渲面非零差——4941f1d 干树同形）；AGENTS.md 零改动红线批内不修"
+since = "b61-baseline"
+
+[[red]]
+test = "tests/test_ctx_batch21_test_evidence_ws.py::test_evidence_section"
+surface = "regression-family"
+kind = "error"
+reason = "收集错误（error 非 fail）；4941f1d 干树预存在（批61 基线拍照）"
+since = "b61-baseline"
+
+# ── 环境形态条件红（按环境点名单列；本 rig 有 .git 故实测不红，条目照工单点名留档）──
+
+[[red]]
+test = "tests/test_bench_batch33_judge_closeout.py::MaxTokensCleanupTest::test_no_other_generation_cap_config"
+surface = "regression-family"
+env = "rig-no-git"
+reason = "批33 git 类红——受控源树扫描靠 `git ls-files`，rig 无 .git 环境独有（批63/67 归并先例在案：主仓本绿）；本 rig 有 .git，实测不红——条目照批61 工单点名留档，防无 .git 考场误报"
+since = "b61-baseline"
+
+# ── 门禁预存在红（门级；点名器只认 runtime 家族件，门红在此留档供报表对照）──
+
+[[red]]
+test = "gate:核签"
+surface = "gates"
+reason = "96/98 fixtures——资产漂移 A1–A5（批58 停在人签形）；批63/67 基线红名单同形"
+since = "b61-baseline"
+
+[[red]]
+test = "gate:提交门"
+surface = "gates"
+reason = "重产重签 45f5561 失效（批63/67 基线同形）"
+since = "b61-baseline"
+
+[[red]]
+test = "gate:自报"
+surface = "gates"
+reason = "AGENTS.md 重渲差非零（4941f1d 干树同形；AGENTS.md 零改动红线批内不修）"
+since = "b61-baseline"
+
+[[red]]
+test = "gate:聊天口"
+surface = "gates"
+reason = "115 checks 端点缺席形态（deep 席等——本机无端点）"
+since = "b61-baseline"
+
+[[red]]
+test = "gate:真机运行时"
+surface = "gates"
+reason = "仅 test_ctx_batch82_handbook 件级既有陈旧红（批63/67 基线同形）"
+since = "b61-baseline"

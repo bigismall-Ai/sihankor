@@ -47,6 +47,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -63,6 +64,7 @@ from sihruntime.budget_policy import (BudgetPolicyError,  # noqa: E402
                                       resolve_budget_pointer)
 from sihruntime.engine import Engine, fold         # noqa: E402
 from sihruntime.engine import NONCONV_RULE         # noqa: E402
+from sihruntime import convergence as convmod      # noqa: E402  批61 件4/件5
 from sihruntime.convergence import CONV_RULE       # noqa: E402  批61 件4：会话收敛闸
 from sihruntime.providers import ProviderError      # noqa: E402
 
@@ -873,8 +875,13 @@ def ensure_session_workspace(question, target: Path) -> dict:
     # （会话终局才拆，见 `teardown_session_container`）。名字用「开场名」：
     # 确定性 ＋ 可重入（同名先拆后起，照批⑨口径）；拿到会话 id 后改名为
     # `sih-session-<题号>-<会话 id>`（批⑨口径的会话名，见 `session_container_name`）。
-    provisional = session_container_name(question.id, "opening")
-    _docker_cli(["rm", "--force", provisional], timeout=120)   # 上一局崩了留下的先拆
+    # 批61 件7：**开工暂名容器防撞（唯一后缀）**——暂名带 uuid 短尾，两路并发
+    # 开工（或残场未清）不再互撞同名（批64 v1 撞名崩溃实锤：开工 14s rc=1）。
+    # 旧口径的定名暂名残场照拆一次（防撞不等于留野）。
+    provisional = (f"{session_container_name(question.id, 'opening')}"
+                   f"-{uuid.uuid4().hex[:8]}")
+    _docker_cli(["rm", "--force", session_container_name(question.id, "opening")],
+                timeout=120)   # 上一局崩了留下的旧定名残场先拆
     created = _docker_cli(["create", "--name", provisional, image,
                            "sleep", "infinity"],
                           timeout=WORKSPACE_CREATE_TIMEOUT)
@@ -1958,11 +1965,15 @@ def _resolve_baseline_head(work: Path, recorded_head: str = "",
     途 commit 过时，按 HEAD 抽只剩最后一次提交后的增量；判卷容器停在题目基
     底上，增量打不上）。
 
-    三级取法（都不猜，逐级降级）：
-      一 **记录的基底 head**（会话工作区信息里的 workspace.head）——在会话
-        工作区里解得出提交就用它；
-      二 会话开档时记的 base_commit（解得出提交才用）——工作区被重抽重基线
-        时，记录值会失效，它才是这一局真正的起点；
+    三级取法（批61 件7 修补序——**以 base_commit 为准**，照批64 实锤裁定）：
+      一 **会话开档 base_commit**（解得出提交就用）——题目基底是判卷容器的
+        停靠点，diff 相对它抽才与判卷同基。**批64 污染实锤**：v1 撞名崩溃残场
+        把「镜像 .git 的 2013 初始提交」写进了 workspace.head——旧序第一级
+        「记录头 resolve 得了就用」让污染头压过真实基底 → 幻影 82 文件 diff
+        → R7 误拒。记录头与 base_commit **不一致时以 base_commit 为准并在
+        why 里留告警**（漂移可见非静默）；
+      二 **记录的基底 head**（workspace.head）——base_commit 缺席或解不出时
+        的降级项（why 注明「告警降级」）；
       三 **等价的抽取时首提交**（`git rev-list --reverse --max-parents=0
         HEAD`）——基线是 `git init` ＋ 全量首提交造出来的，是仓里唯一没有
         父的提交；工人往上提交动不了它。
@@ -1970,10 +1981,24 @@ def _resolve_baseline_head(work: Path, recorded_head: str = "",
     三级都取不到 → ("", 原因)：上层**回落老口径并落账**（不猜）。
     """
     work = Path(work)
-    for head, why in ((str(recorded_head or "").strip(),
-                       "记录的基底 head（workspace.head）"),
-                      (str(base_commit or "").strip(),
-                       "会话开档 base_commit")):
+    base = str(base_commit or "").strip()
+    recorded = str(recorded_head or "").strip()
+    base_ok = False
+    if base:
+        rc, _ = _git_read(work, ["rev-parse", "--verify", f"{base}^{{commit}}"])
+        base_ok = rc == 0
+    if base_ok:
+        why = "会话开档 base_commit（批61 件7：以任务基底为准）"
+        if recorded and recorded != base:
+            rc2, _ = _git_read(work,
+                               ["rev-parse", "--verify", f"{recorded}^{{commit}}"])
+            if rc2 == 0:
+                why += (f"（告警：记录头 {recorded[:12]} 与任务基底不一致——"
+                        "按批64 污染实锤以 base_commit 为准）")
+        return base, why
+    for head, why in ((recorded,
+                       "记录的基底 head（workspace.head）——告警降级"
+                       "（base_commit 缺席或解不出，批61 件7 降级序）"),):
         if not head:
             continue
         rc, _ = _git_read(work, ["rev-parse", "--verify", f"{head}^{{commit}}"])
@@ -1984,7 +2009,7 @@ def _resolve_baseline_head(work: Path, recorded_head: str = "",
         root = next((ln.strip() for ln in out.splitlines() if ln.strip()), "")
         if root:
             return root, "等价的抽取时首提交（仓里唯一无父提交）"
-    return "", "取不到基底 head（记录值／首提交／base_commit 三级皆无）"
+    return "", "取不到基底 head（base_commit／记录头／首提交三级皆无）"
 
 
 def _index_snapshot(work: Path) -> tuple[Path | None, bytes | None]:
@@ -2274,6 +2299,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     retry_evidence: str = "",   # 批⑳丙：打回证据材料件路径（空＝无）
                     retry_notice: str = "",     # 批⑳丙：旧文本通知（非 ctx 面回退）
                     wall_budget_s: int | None = None,   # 批㊻ 第②件：每题墙钟预算
+                    park_legacy: dict | None = None,   # 批61 件5：park 重开的上轮遗产
                     _live: dict | None = None) -> dict:   # 批⑯：活容器登记簿（单一真源）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
@@ -2418,6 +2444,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     sid = ""
     terminal = ""
     rounds = calls = tokens_in = tokens_out = 0
+    ooo_note = ""                       # 批61 件7：越册模型确认行（随成绩行落账）
     with _env_patch(**env_values):
         eng = Engine(sessions, task_class=task_class, provider_override=provider,
                      round_guard=_wall_submit_request)
@@ -2428,6 +2455,16 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         # 2026-11-24 单日 207 次 404、6 局白转。
         # 判据只有一条：**清单探到了、且模型名不在清单里**。探不到端口＝端口没起
         # （常态）→ 放行，归传输死因那一路如实记。
+        # 批61 件7：**越册模型确认**——provider 不在席卡（providers.toml 册）＝
+        # **不拒**（用户在命令行点名 provider 就是人的决定），但**醒目确认行**
+        # 打上 stderr ＋ 成绩行 reason 落账（越册可审计、不静默）。
+        if not seat_card(provider):
+            ooo_note = (f"【越册模型确认】provider {provider!r} 不在席卡 "
+                        "providers.toml（越册运行——模型名与端口全凭调用方自报，"
+                        "探针面放行）；请确认这是人的决定")
+            print(ooo_note, file=sys.stderr, flush=True)
+        else:
+            ooo_note = ""
         probe = probe_model_available(provider)
         if not probe.get("ok"):
             reason = (f"探端口 fail-closed：{probe.get('error') or '模型名不在服务端清单'}"
@@ -2452,7 +2489,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             sid = eng.create(material["task"], source=repo, ctx=ctx, max_steps=1,
                              task_class=task_class, workorder=envelope,
                              retry_evidence=retry_evidence or None,
-                             retry_notice=retry_notice)
+                             retry_notice=retry_notice,
+                             park_legacy=park_legacy)
         except ProviderError as exc:
             # 模型端口缺席：如实回退（不硬凑、不冒充过），零 token，也不落成绩行。
             return _wrap("model_absent", f"模型缺席：{exc}")
@@ -2706,6 +2744,35 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 judged["convergence_forced"] = True
                 if conv_best_used:
                     judged["best_ref"] = conv_best_used
+        # 批61 件5：**三路径收卷**——终结判据唯一＝CONV-03 缠斗或 F=∅ 收敛
+        # （零人为常数——无「最多几次」；判据全引用 CONV 册，码里零字面量）：
+        #   * 路径 C：判卷环境坏（机器故障探针命中）→ env 已按既有语义落账
+        #     （failure_class=machine）→ **不进 park**（环境没好之前续跑也是白烧）；
+        #   * 路径 A：pass（F=∅ 收敛达成）／CONV-03 判缠斗（本闸收口或轨迹
+        #     window≥W_min）→ 会话终结（现有终态落账路）；
+        #   * 路径 B（park，新增）：其余（墙钟/护栏切断但 F 轨迹健康——在进步
+        #     或窗口未满）→ 收 best → 判卷 → 落账（本行）→ **自动 park 进待续
+        #     队列**；重开走既有 context assembler（上轮遗产＝session-legacy 段，
+        #     法册 context-kinds@9 第 20 种）。
+        park_reason = ""
+        decision = park_decide(verdict, bool(machine_fault_reason(judged, reason)),
+                               conv_close, session_f_traj(session))
+        if decision["path"] == "C":
+            park_reason = "park=env"
+        elif decision["path"] == "A":
+            park_reason = f"park=no（{decision['why']}）"
+        else:
+            pv = decision["pv"]
+            legacy = build_park_legacy(session, pv, conv_close)
+            park_enqueue({"qid": qid, "sid": sid,
+                          "reason": _pfx(reason)[:200],
+                          "legacy": legacy})
+            judged = dict(judged or {})
+            judged["parked"] = True
+            park_reason = (f"park=queued（{decision['why']}——待续队列在案，"
+                           "重开走 assembler 继承上轮遗产）")
+        if park_reason:
+            reason = f"{reason}｜{park_reason}"
     # 批㊻ 第②件：**到点强制交卷**——不是 aborted（**有成绩**：judged 终态），
     # 理由带可辨识前缀（照第⑦件 rule=LIV-0x 形制）。
     if forced_submit:
@@ -2714,6 +2781,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         judged["forced_submit"] = True
 
     wall = round(time.monotonic() - started, 3)
+    # 批61 件7：越册模型确认随成绩行落账（醒目行已打 stderr——这里补账面）。
+    if ooo_note:
+        reason = f"{ooo_note}｜{reason}"
     # 基线回落（取不到基底 head）＝异常口径，reason 里点名（落账，不猜）。
     if str(diff_info.get("mode") or "") == "fallback":
         reason = f"{reason}（diff 基线回落：{diff_info.get('why') or '未知原因'}）"
@@ -3671,6 +3741,154 @@ def session_nonconvergence(session_dir: str | Path) -> dict:
     return out
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 批61 件5：park 待续队列（三路径收卷的路径 B）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 激活与终结判据**全部引用 CONV-03／CONV-01**（数学册 session-convergence.toml
+# ——件3 已入册，直接调）：park 激活＝CONV-03 判会话「在进步」（F 轨迹健康）；
+# 终结唯一＝CONV-03 缠斗或 F=∅ 收敛达成。**零人为常数**——没有「最多 park 几次」，
+# park 循环收敛由 CONV-01 良基性保证（F ⊆ Tests 有限 ⇒ 逐步下降必终止）。
+#
+# 队列＝只追加 NDJSON（append-only；行＝{qid, sid, reason, legacy}）；
+# 重开＝照行取 legacy 喂 `run_real(park_legacy=...)` → `eng.create` 验装
+# （装配失败关闭）→ 既有 assembler 装 session-legacy 段（法册 context-kinds@9
+# 第 20 种）。队列路径环境变量可覆盖（考题注入用），缺省会话根下。
+
+PARK_QUEUE_ENV = "SIH_PARK_QUEUE"
+
+
+def park_queue_path() -> Path:
+    """park 待续队列件路径（缺省＝会话根下 park-queue.ndjson；env 可覆盖）。"""
+    env = str(os.environ.get(PARK_QUEUE_ENV, "") or "").strip()
+    if env:
+        return Path(env)
+    return sessions_root() / "park-queue.ndjson"
+
+
+def park_enqueue(row: dict) -> dict:
+    """一行入队（append-only；写不进＝返回错误面，不炸跑批）。"""
+    path = park_queue_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        return {"ok": True, "path": str(path)}
+    except OSError as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def park_latest(qid: str) -> dict | None:
+    """某题**最近一枚** park 行（重开时取遗产；无队/无此题＝None）。"""
+    path = park_queue_path()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    out = None
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict) and str(row.get("qid") or "") == str(qid):
+            out = row
+    return out
+
+
+def park_decide(verdict: str, machine_hit: bool, conv_close: dict,
+                traj: dict, w_min: int | None = None) -> dict:
+    """三路径收卷判定（纯函数——考题直调；判据全部引用 CONV，零字面量）。
+
+    返回 {"path": "A"|"B"|"C", "pv": park_verdict 三态, "why": 人话}：
+      * C（判卷环境坏）：机器故障探针命中 → env 落账不 park（调用方按既有
+        machine 语义落 failure_class）；
+      * A（终结）：pass／F=∅ 收敛达成／CONV-03 判缠斗（本闸收口或窗口 ≥ W_min）；
+      * B（park）：其余（F 轨迹健康——在进步或窗口未满）→ 进待续队列。
+    """
+    if machine_hit:
+        return {"path": "C", "pv": {"state": "env", "window": 0},
+                "why": "判卷环境坏——env 落账，不进 park"}
+    pv = convmod.park_verdict(traj, w_min)
+    if verdict == "pass" or pv["state"] == "converged":
+        return {"path": "A", "pv": pv, "why": "F=∅ 收敛达成——终结"}
+    if conv_close.get("reason") or pv["state"] == "stall":
+        return {"path": "A", "pv": pv, "why": "CONV-03 判缠斗——终结"}
+    return {"path": "B", "pv": pv,
+            "why": f"CONV-03 判在进步（窗口 {pv.get('window')}）——park 待续"}
+
+
+def session_f_traj(session) -> dict:
+    """会话账 → F 轨迹（跑批层共用求值器——conv.observe 单一事实源）。"""
+    tools = set(liveness.nc_tools())
+    rows: list[dict] = []
+    greens = gaps = 0
+    for ev in session.ledger.events:
+        if str(ev.get("type") or "") != "tool.returned":
+            continue
+        payload = ev.get("payload") or {}
+        if str(payload.get("tool") or "") not in tools:
+            continue
+        try:
+            result = session.artifacts.get(str(payload.get("out_hash") or ""))
+        except Exception:                           # noqa: BLE001——取不到＝无据
+            result = None
+        obs = convmod.observe(result if isinstance(result, dict) else None)
+        if obs["face"] == "gap":
+            gaps += 1
+        elif obs["face"] == "green":
+            greens += 1
+            rows.append({"face": "green", "n": 0, "digest": "", "f": []})
+        else:
+            f = obs["f"] if obs["f"] is not None else frozenset()
+            rows.append({"face": "fail", "n": len(f),
+                         "digest": obs["digest"], "f": sorted(f)})
+    return {"rows": rows, "greens": greens, "gaps": gaps}
+
+
+def build_park_legacy(session, pv: dict, conv_close: dict) -> dict:
+    """上轮会话 → park 遗产载荷（件5：F 轨迹＋best 快照指针＋探查结论）。
+
+    三件全部机械折叠（判卷零 LLM）：
+      * f_traj＝账上 F 轨迹（conv.observe 求值，同件4 口径）＋收口窗口读数；
+      * best_ref／best_n＝CONV-03 收卷行或账上 conv_state 标记里最近一枚
+        best 快照工件 ref（重开后工人用 expand 取回那棵「跑得最好的树」）；
+      * conclusions＝上轮**自己的交卷声明原文**（present／report_verdict 载荷，
+        取最后一条非空——不是引擎的转述）。
+    """
+    best_ref = str(conv_close.get("best_ref") or "") or \
+        session_conv_best_ref(session.dir)
+    best_n = None
+    if best_ref:
+        try:
+            blob = session.artifacts.get(best_ref)
+            if isinstance(blob, dict):
+                best_n = int(blob.get("n_fail") or 0)
+        except Exception:                           # noqa: BLE001——取不到＝不猜
+            best_n = None
+    conclusions = ""
+    for ev in reversed(session.ledger.events):
+        if str(ev.get("type") or "") not in ("evidence.presented",
+                                             "report_verdict", "task.done"):
+            continue
+        payload = ev.get("payload") or {}
+        text = str(payload.get("text") or payload.get("note")
+                   or payload.get("summary") or "").strip()
+        if text:
+            conclusions = text
+            break
+    return {
+        "from_sid": session.dir.name,
+        "f_traj": session_f_traj(session)["rows"],
+        "window": int(pv.get("window") or 0),
+        "best_ref": best_ref,
+        "best_n": best_n,
+        "conclusions": conclusions,
+    }
+
+
 def session_convergence(session_dir: str | Path) -> dict:
     """会话账上的「会话缠斗强制收卷」终态事实（批61 件4；CONV-03）——现读账本。
 
@@ -4089,6 +4307,7 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     repo = target / "repo"
     judge_used = 0                    # 已用的判回次数（传输死局不计入——分家）
     transport_used = 0                # 已用的传输重开次数
+    bounced_empty = False             # 批61 件7：文本型 final 打回一次性旗
     fuse_hits: dict[str, int] = {}    # 批㉑乙 E2：签名＋死因类 → 连续命中次数
     transport_limit = _transport_retry_max(bank, transport_retry_max)
     prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
@@ -4179,6 +4398,15 @@ def run_real_iterative(bank, qid: str, *, provider: str,
             continue                   # 重开一局（判回预算不动）
         diff = out.get("diff") or ""
         if not diff or not os.path.isfile(diff):
+            # 批61 件7：打回机制——**文本型 final 无补丁 → 打回一次**（一次性旗；
+            # LIV 闸收的局不算「模型交卷」，照旧如实停）。同起点但带着新信息
+            # （点名「你交的卷没有补丁」），一次为限：再不补＝如实停不白烧。
+            if not bounced_empty and \
+                    voluntary_final(str(out.get("session_dir") or "")):
+                bounced_empty = True
+                retry_notice = TEXT_FINAL_BOUNCE_NOTICE
+                prefix = "打回无补丁:"
+                continue
             break                     # 空补丁：同起点重跑无增益，如实停
         if judge_used >= judge_retry_max:
             break
@@ -4203,6 +4431,34 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         evidence_path = write_retry_evidence(target, material)
         retry_notice = legacy_retry_notice(judged)
     return out
+
+
+#: 批61 件7：文本型 final 的打回通知（一次性——同起点但带着新信息：
+#: 「你交的卷里没有补丁」，模型可能根本没意识到自己没产出 diff）。
+TEXT_FINAL_BOUNCE_NOTICE = (
+    "【打回·无补丁】你上一局交的是文本型 final——账上没有补丁（diff）。"
+    "文字说明不能当补丁判分：请把对代码的实际改动做成补丁交上来"
+    "（propose_patch／apply_patch 照走），再如实交卷。")
+
+#: 打回一次性旗的判定：会话账里有 `task.completed`（模型自愿走完交付闭环）
+# ＝文本型 final；LIV 闸收口的 task.failed 不算（那是引擎收的，不是模型交的）。
+def voluntary_final(session_dir: str | Path) -> bool:
+    """会话账上有没有 `task.completed`（模型自愿交卷的终态事实——现读，不猜）。"""
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    for line in text.splitlines():
+        if '"task.completed"' not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if str(event.get("type") or "") == "task.completed":
+            return True
+    return False
 
 
 #: 语义门的 diff 概要行数（补丁文件首 N 行——组件契约口径，任务书定死）。

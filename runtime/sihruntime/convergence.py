@@ -295,3 +295,31 @@ def workspace_diff(work: Path, base_commit: str = "") -> tuple[str, str]:
         detail = ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:]
         return "", f"抽补丁失败：{detail}"
     return proc.stdout, ""
+
+
+# ══════════════════════════════════════════════════════════════════════
+# park 判定（批61 件5；三路径收卷的激活面——零人为常数，全部引用 CONV 判据）
+# ══════════════════════════════════════════════════════════════════════
+
+def park_verdict(traj, w_min: int | None = None) -> dict:
+    """F 轨迹 → park 三态判定（终结判据唯一：CONV-03 缠斗，或 F(S)=∅ 收敛达成）。
+
+    三态（工单件5）：
+      * "converged" —— 收敛达成：末枚有效观测是绿面（F=∅）——路径 A 终结（会话
+        的题已做完，park 无意义）；
+      * "stall"     —— CONV-03 判缠斗（窗口 ≥ W_min）——路径 A 终结（真缠斗，
+        不 park——park 是给「还在进步却被墙钟切断」的会话续命，不是给缠斗续命）；
+      * "healthy"   —— 其余（在进步／窗口未满）——路径 B：park 进待续队列。
+    W_min 缺省现读探活册（0＝闸休眠 → stall 永不成立——休眠代 park 判据退化为
+    「未收敛即 healthy」，照 LIV-05 先例由跑批配置面给数值）。
+    """
+    if w_min is None:
+        w_min = liveness.conv_w_min()
+    rows = [r for r in (traj or {}).get("rows", []) if isinstance(r, dict)]
+    last = rows[-1] if rows else None
+    if last is not None and str(last.get("face")) == "green":
+        return {"state": "converged", "window": 0}
+    window, _anchor, _total = stall_window(traj)
+    if w_min > 0 and window >= w_min:
+        return {"state": "stall", "window": window}
+    return {"state": "healthy", "window": window}

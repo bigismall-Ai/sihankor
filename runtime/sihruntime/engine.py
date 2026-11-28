@@ -826,6 +826,9 @@ def fold(session: Session) -> dict:
             # 批⑳丙：打回证据材料（旧会话缺键＝空表；不猜）。
             _mat = p.get("retry_evidence")
             st["retry_evidence"] = _mat if isinstance(_mat, dict) else {}
+            # 批61 件5：park 遗产（旧会话缺键＝None——普通开局零变化）。
+            _pl = p.get("park_legacy")
+            st["park_legacy"] = _pl if isinstance(_pl, dict) else None
         elif t == "step.started":
             st["started_steps"].add(p["step"])
         elif t == "tool.invoked":
@@ -1347,7 +1350,8 @@ class Engine:
                batch_manifest: Path | None = None,
                workorder=None, fixture: bool | None = None,
                retry_evidence: str | Path | None = None,
-               retry_notice: str = "") -> str:
+               retry_notice: str = "",
+               park_legacy: dict | None = None) -> str:
         # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
         # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
@@ -1368,6 +1372,23 @@ class Engine:
         # **解析提前到这儿**（批⑳丙）：面决定（ctx 面走 verify-result 段／非 ctx 面
         # 保留旧文本通知）要用它——开工声明那句在下面再落一次（同值，幂等）。
         ctx = self._ctx_default if ctx is None else bool(ctx)
+        # 批61 件5：park 重开的验装面（**装配失败关闭**）——
+        #   ① park 重开必须走既有 context assembler（遗产是装配的一等段，不是
+        #     任务文尾巴）：ctx 关着就拒开；
+        #   ② 遗产载荷缺必备三键（from_sid／f_traj／best_ref）＝拒开——缺遗产的
+        #     park 重开等于盲开（上轮怎么死的都不知道），宁可不开。
+        if park_legacy is not None:
+            if not ctx:
+                raise EngineError(
+                    "park 重开必须走 context assembler（ctx 关着＝遗产装不进去）"
+                    "——装配失败关闭，拒开")
+            if not isinstance(park_legacy, dict) \
+                    or not str(park_legacy.get("from_sid") or "").strip() \
+                    or not isinstance(park_legacy.get("f_traj"), list) \
+                    or not isinstance(park_legacy.get("best_ref"), str):
+                raise EngineError(
+                    "park 遗产载荷缺必备键（from_sid／f_traj／best_ref）——拒开"
+                    "（装配失败关闭：盲开的会话不受 CONV-01 良基性保护）")
         # 批⑳丙：打回证据的**投递面**在开工前定——
         #   ① ctx 面（有装配面）：任务文里那段截断通知**摘掉**（证据改由法册
         #      verify-result 段承载——法册的单元预算／份额／指针全套管着；旧那两截
@@ -1483,6 +1504,10 @@ class Engine:
         if _retry_mat or _retry_notice_text:
             opened["retry_evidence"] = {"material": _retry_mat,
                                         "notice": _retry_notice_text}
+        # 批61 件5：park 遗产随开档冻结（上轮会话 id／F 轨迹／best ref／窗口读数
+        # ＋交卷声明）——不给这一键＝普通开局，账上逐字节不变。
+        if park_legacy is not None:
+            opened["park_legacy"] = dict(park_legacy)
         # 批 48：产物截止轮与轮数覆盖随开档冻结，事后可判这单的规则。
         # 解析优先级＝任务类别 > 计划 > 默认 15；0＝关。
         deadline = defn.get("artifact_deadline_turn")
@@ -2361,16 +2386,58 @@ class Engine:
             return None
         history = st.get("history", {}).get(agent["id"], [])
         count, digest, tool_name = self._nonconv_repeat(history)
+        # 件6 仪表：判定落账（输入状态＋命中与否＋未命中原因）——不改行为。
         if count < threshold or not digest:
+            self._probe_record({"gate": "nonconv_nudge", "count": count,
+                                "digest": digest[:12], "threshold": threshold,
+                                "hit": False, "miss": "count_below_nudge"})
             return None
         if self._nonconv_nudged(s, digest):
+            self._probe_record({"gate": "nonconv_nudge", "count": count,
+                                "digest": digest[:12], "threshold": threshold,
+                                "hit": False, "miss": "already_delivered"})
             return None
+        self._probe_record({"gate": "nonconv_nudge", "count": count,
+                            "digest": digest[:12], "threshold": threshold,
+                            "hit": True, "miss": ""})
         return (f"【不收敛·强提醒】{tool_name} 已经连续 {count} 次返回**一模一样的"
                 f"结果**（输出哈希 {digest[:12]}）——再重复下去不会变好：必须换路"
                 "（换假设／换修法／换验证口径）或者直接交卷说清卡在哪；"
                 "不许再原地重复同一次调用。")
 
-    # ---- 批㊻ 第①件：验收全绿不交卷检测 ----
+    # ---- 批61 件6：nonconv_probe 仪表（批68 遗留第一件——诊断先于修法）----
+
+    NONCONV_PROBE_MARK = "nonconv_probe"
+    #: 探针的跑批配置面开关（env；缺省关＝**账面字节零变化**——预算 parity 面钉
+    #: 着 model.requested 载荷形，仪表默认挂载会动它。开探的批在跑批配置里设
+    #: SIH_NONCONV_PROBE=1；诊断先于修法：batch2 双谜已由离线回放答（_sup-b61/
+    #: nonconv-replay/），在线探针供下一代考对照）。
+    NONCONV_PROBE_ENV = "SIH_NONCONV_PROBE"
+
+    def _probe_record(self, row: dict) -> None:
+        """闸判定仪表：每次判定落一行探针（**只读账纯函数**——不改任何闸行为）。
+
+        探针行挂下一枚 model.requested 载荷（`nonconv_probe` 键——照 stall_nudge
+        先例，不新增事件型）：输入状态（计数／哈希／锚）＋判据命中与否＋未命中
+        原因。批68 §5.3 的谜（册面达标却未开火、107 会话只开火 1 次）已由离线
+        回放答（_sup-b61/nonconv-replay/report.md）；**缺省关**（env 不设＝本函数
+        零操作——账面字节零变化），开探的批设 SIH_NONCONV_PROBE=1。
+        """
+        if os.environ.get(self.NONCONV_PROBE_ENV, "") != "1":
+            return
+        rows = getattr(self, "_nonconv_probe_pending", None)
+        if rows is None:
+            rows = []
+            self._nonconv_probe_pending = rows
+        rows.append(row)
+
+    def _probe_take(self) -> dict:
+        """取走待挂的探针行（随下一枚 model.requested 落账；空＝不挂键）。"""
+        rows = getattr(self, "_nonconv_probe_pending", None)
+        if not rows:
+            return {}
+        self._nonconv_probe_pending = []
+        return {self.NONCONV_PROBE_MARK: rows}
 
     def _green_streak(self, st: dict, agent: dict) -> tuple[int, str]:
         """尾部连续「全绿且没交卷」的跑测次数 ＋ 本段锚（首枚全绿的输出哈希）。
@@ -2420,9 +2487,18 @@ class Engine:
             return None
         count, anchor = self._green_streak(st, agent)
         if count < threshold or not anchor:
+            self._probe_record({"gate": "green_stall_nudge", "count": count,
+                                "anchor": anchor[:12], "threshold": threshold,
+                                "hit": False, "miss": "count_below_nudge"})
             return None
         if self._green_stall_delivered(s, anchor):
+            self._probe_record({"gate": "green_stall_nudge", "count": count,
+                                "anchor": anchor[:12], "threshold": threshold,
+                                "hit": False, "miss": "already_delivered"})
             return None
+        self._probe_record({"gate": "green_stall_nudge", "count": count,
+                            "anchor": anchor[:12], "threshold": threshold,
+                            "hit": True, "miss": ""})
         return (f"【验收全绿·强催交】验收节点已经**全绿**了（连续 {count} 次"
                 f"跑测全过），而你还在继续跑测试／没有交卷——**立即交卷**："
                 f"present／task_done（或 report_verdict）如实交出当前补丁与结论，"
@@ -2450,9 +2526,21 @@ class Engine:
             return False
         count, anchor = self._green_streak(st, agent)
         if not anchor or count < nudge_after + extra:
+            self._probe_record({"gate": "green_stall_close", "count": count,
+                                "anchor": anchor[:12],
+                                "threshold": nudge_after + extra,
+                                "hit": False, "miss": "count_below_close"})
             return False
         if not self._green_stall_delivered(s, anchor):
+            self._probe_record({"gate": "green_stall_close", "count": count,
+                                "anchor": anchor[:12],
+                                "threshold": nudge_after + extra,
+                                "hit": False, "miss": "notice_not_delivered"})
             return False         # 强催交还没投过 → 先投提醒，不直接收口
+        self._probe_record({"gate": "green_stall_close", "count": count,
+                            "anchor": anchor[:12],
+                            "threshold": nudge_after + extra,
+                            "hit": True, "miss": ""})
         reason = (f"rule={GREEN_STALL_RULE}：验收全绿不交卷，强制收口"
                   f"（验收节点已连续 {count} 次全绿、仍未交卷；强催交已投"
                   f"{nudge_after} 次）——强制收口判卷：收当前补丁走判卷")
@@ -2488,9 +2576,21 @@ class Engine:
             return False
         count, digest, tool_name = liveness.repeat_run(history, tools)
         if not digest or count < threshold + extra:
+            self._probe_record({"gate": "nonconv_close", "count": count,
+                                "digest": digest[:12],
+                                "threshold": threshold + extra,
+                                "hit": False, "miss": "count_below_close"})
             return False
         if not self._nonconv_nudged(s, digest):
+            self._probe_record({"gate": "nonconv_close", "count": count,
+                                "digest": digest[:12],
+                                "threshold": threshold + extra,
+                                "hit": False, "miss": "notice_not_delivered"})
             return False         # 强提醒还没投过 → 先投提醒，不直接收口
+        self._probe_record({"gate": "nonconv_close", "count": count,
+                            "digest": digest[:12],
+                            "threshold": threshold + extra,
+                            "hit": True, "miss": ""})
         reason = (f"验收不收敛：同结果重复 {count} 次（{tool_name} 连续返回一模"
                   f"一样的输出，输出哈希 {digest[:12]}）——必须换路或交卷")
         s.ledger.append("task.failed", {
@@ -3295,6 +3395,10 @@ class Engine:
             # notices 通道（旧字符帽仍在，逐字节不变）。两条路径同源同资格判据。
             retry_notice = self._retry_notice(s, st, agent)
             verify_result = None
+            # 批61 件5：park 遗产段（park 重开的上轮遗产——F 轨迹＋best 指针＋
+            # 上轮交卷声明）。derived 无凭据不出节（CTX-20）；开档验装面已保证
+            # park 重开必有遗产且 ctx 开（装配失败关闭）。
+            park_legacy = st.get("park_legacy")
             if retry_notice:
                 if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                     verify_result = self._retry_evidence(s, st, agent)
@@ -3445,6 +3549,10 @@ class Engine:
             # 载荷零变化）。
             for _k, _v in self._conv_state_marks(s, st, agent).items():
                 request_marks = {**(request_marks or {}), _k: _v}
+            # 批61 件6：nonconv_probe 探针行随请求落账（闸判定的输入状态／命中
+            # ／未命中原因——只读账纯函数，不改任何闸行为）。
+            for _k, _v in self._probe_take().items():
+                request_marks = {**(request_marks or {}), _k: _v}
             # 批 8B（CTX-20）：preflight 的失败堆栈只作为写手的定位卡种子；
             # 卡是方向不是答案——条目里没有测试名、没有期望值。
             # 批 12：同一条预检证据里另有失败测试源码（test_evidence），一起装给写手。
@@ -3501,7 +3609,8 @@ class Engine:
                         share_overrides=self._ctx_shares(self.plans[st["plan"]]),
                         memory_root=s.work, memory_query=memory_query,
                         cold=cold_plan, mode=ctx_mode, projection=projection,
-                        verify_result=verify_result)
+                        verify_result=verify_result,
+                        session_legacy=park_legacy)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {
                         "rule": "CTX-02", "reason": str(exc), "reason_code": "env"})
