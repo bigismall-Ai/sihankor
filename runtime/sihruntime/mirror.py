@@ -97,6 +97,15 @@ def _effect(before, after) -> tuple[str, str]:
     return ("变了", "动了它，F 变了（有进有出）")
 
 
+def repeat_evidence(rows) -> list[dict]:
+    """重复证据块（**公开面**）——状态条件指令件用同一份机械判定。
+
+    与镜面热/冷两相用的是**同一份**证据（零第二事实面）：完全重复／同文件
+    重复的提案 ＋ 同一失败面重复跑测。
+    """
+    return _repeat_rows(rows)
+
+
 def _attempt_rows(rows) -> list[dict]:
     """独立尝试清单：**尝试**逐条（落地与未落地都记，各自带落地标记）。
 

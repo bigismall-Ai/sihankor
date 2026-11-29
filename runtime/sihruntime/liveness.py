@@ -568,3 +568,93 @@ def conv_close_window_mult(path: Path | None = None) -> int:
 def conv_count_as_judged(path: Path | None = None) -> bool:
     """收口是否计 judged（进验收失败分母）——现读，缺省＝计。"""
     return bool(convergence(path).get("count_as_judged", True))
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 状态条件指令（批80；镜面 v2）——判据与文案现读本册 [mirror_directive] 段
+# ══════════════════════════════════════════════════════════════════════
+
+#: 三条指令的 id 闭集（判据住本册 [mirror_directive].directive 段；码里零私设）。
+MIRROR_DIRECTIVE_IDS = ("explore_overdue", "construct_stalled", "budget_high_water")
+
+
+def _md_int(section: dict, key: str, path: Path) -> int:
+    """段内整数键（0＝该臂关；越型＝拒载点名）。"""
+    raw = section.get(key)
+    if not isinstance(raw, int) or isinstance(raw, bool) or raw < 0:
+        raise LivenessPolicyError(
+            f"探活册 [mirror_directive].{key} 须 ≥0 整数（0＝该臂关）：{raw!r}：{path}")
+    return int(raw)
+
+
+def _md_ratio(section: dict, key: str, path: Path) -> tuple[int, int]:
+    """段内分数串键（整数比，不走浮点——照 no_proposal_nudge_ratio 体例）。"""
+    raw = section.get(key)
+    text = str(raw or "").strip()
+    num_s, sep, den_s = text.partition("/")
+    if not sep or not num_s.strip().isdigit() or not den_s.strip().isdigit():
+        raise LivenessPolicyError(
+            f"探活册 [mirror_directive].{key} 须为分数串（整数比，如 \"2/3\"）：{raw!r}：{path}")
+    num, den = int(num_s), int(den_s)
+    if num <= 0 or den <= 0:
+        raise LivenessPolicyError(
+            f"探活册 [mirror_directive].{key} 须为正分数（分子分母皆 >0）：{raw!r}：{path}")
+    return num, den
+
+
+def mirror_directive(path: Path | None = None) -> dict:
+    """[mirror_directive] 段：状态条件指令的判据与文案（批80）。
+
+    返回：``{"explore_deadline_turn": int, "construct_stall_window": int,
+    "budget_high_water_ratio": (num, den), "wall_high_water_s": int,
+    "texts": {id: text}}``——**数值与文案一律现读本册**（码里零字面量）。
+
+    装载纪律（fail-closed）：
+      * **段缺** ⇒ 返回空表＝**三条指令一条也不投**（照 [convergence] 先例：
+        缺段＝闸休眠，不猜）；**不是**默认值兜底——没有默认阈值可猜。
+      * 段**在**而键缺／越型／越界 ⇒ 抛 LivenessPolicyError（拒载点名）——
+        错判据不许投指令（不跳过不默认）。
+    """
+    doc = load_policy(path)
+    section = doc.get("mirror_directive")
+    if section is None:
+        return {}
+    if not isinstance(section, dict):
+        raise LivenessPolicyError(
+            f"探活册 [mirror_directive] 须为表：{policy_path(path)}")
+    where = policy_path(path)
+    thresholds = {
+        "explore_deadline_turn": _md_int(section, "explore_deadline_turn", where),
+        "construct_stall_window": _md_int(section, "construct_stall_window", where),
+        "wall_high_water_s": _md_int(section, "wall_high_water_s", where),
+    }
+    thresholds["budget_high_water_ratio"] = _md_ratio(
+        section, "budget_high_water_ratio", where)
+    rows = section.get("directive")
+    if not isinstance(rows, list) or not rows:
+        raise LivenessPolicyError(
+            f"探活册 [mirror_directive].directive 缺（文案住本册，码里零字面量）：{where}")
+    texts: dict[str, str] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise LivenessPolicyError(
+                f"探活册 [mirror_directive].directive 条目须为表：{where}")
+        did = str(row.get("id") or "").strip()
+        text = str(row.get("text") or "").strip()
+        if not did or not text:
+            raise LivenessPolicyError(
+                f"探活册 [mirror_directive].directive 条目缺 id／text：{row!r}：{where}")
+        if did not in MIRROR_DIRECTIVE_IDS:
+            raise LivenessPolicyError(
+                f"探活册 [mirror_directive].directive 越闭集：{did!r}"
+                f"（闭集＝{list(MIRROR_DIRECTIVE_IDS)}）：{where}")
+        if did in texts:
+            raise LivenessPolicyError(
+                f"探活册 [mirror_directive].directive id 重复：{did!r}：{where}")
+        texts[did] = text
+    missing = [d for d in MIRROR_DIRECTIVE_IDS if d not in texts]
+    if missing:
+        raise LivenessPolicyError(
+            f"探活册 [mirror_directive].directive 缺条目：{missing}：{where}")
+    thresholds["texts"] = texts
+    return thresholds

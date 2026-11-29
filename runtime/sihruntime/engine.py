@@ -26,6 +26,7 @@ from pathlib import Path
 from . import context as ctxmod
 from . import coldface
 from . import convergence as convmod
+from . import directive as directivemod
 from . import mirror as mirrormod
 from . import devices
 from . import exec_audit as execaudit
@@ -2958,6 +2959,121 @@ class Engine:
         """
         return self._progress_ref(s, getattr(getattr(s, "dir", None), "name", "") or "")
 
+    # ---- 批80：状态条件指令（镜面 v2）——「看状态说话的指令」 ----
+    #
+    # 病根（批78 实测 1427）：706 轮纯 search/read（270+539 次）、零 edit 零
+    # 跑测——**镜面每轮在场**（705 次装配、相判定全程正确），模型照样打转。纯
+    # 事实仪表**不产生行动力**：charter 是静态的，镜面也是静态事实——缺一句
+    # 「看状态说话的指令」。另：905 类题可见套件全程绿（|F| 恒 0）——镜面 F
+    # 段在「隐藏验收」结构下**天生缺信号**，F 恒 0 既可能真过也可能白干。
+    #
+    # 判据与文案住探活册 [mirror_directive] 段（码里零字面量；渲染器
+    # runtime/sihruntime/directive.py 零内容字符串）——本段只求值。
+    # 三条各带各的**窗口锚**、**恰投一次**（照批61 _conv_notice 先例：投递记录
+    # 落 model.requested 载荷，**不新增账本事件型**；F 变化／相切换＝换局面
+    # ＝额度重置）。提醒**不是判死**——照旧跑，不掐停、不设上限。
+
+    def _mirror_directive_policy(self) -> dict:
+        """状态条件指令的判据与文案（住探活册 [mirror_directive] 段）。
+
+        段缺＝三条指令一条也不投（照 [convergence] 先例：缺段＝闸休眠，不猜）；
+        段在而键缺／越型＝读册器 fail-closed 抛错（错判据不许投指令）——
+        本方法**不吞异常**（不跳过不默认）。
+        """
+        return liveness.mirror_directive()
+
+    @staticmethod
+    def _f_streak(rows) -> tuple[int, str]:
+        """当前失败面连续不变的观测数与其指纹（收集崩不入序——照 CONV 口径）。
+
+        连续不变＝相邻两次观测的失败面指纹相同（指纹即失败集摘要，故等价于
+        |F| 不变）。返回 (streak, digest)：streak＝当前这一串相同指纹的长度
+        （一次观测＝1）。
+        """
+        streak = 0
+        last = None
+        digest = ""
+        for row in rows or []:
+            if not isinstance(row, dict) or row.get("kind") != mirrormod.ROW_RUN:
+                continue
+            if str(row.get("face") or "") == "gap":
+                continue                      # 收集崩：F 无定义，不入序
+            digest = str(row.get("digest") or "")
+            streak = streak + 1 if (last is not None and digest == last) else 1
+            last = digest
+        return streak, digest
+
+    def _mirror_directive_state(self, s: Session, st: dict, agent: dict,
+                                step: dict, turn: int) -> dict:
+        """账本事实 → 指令判据用的机械状态（零 LLM、零预测）。
+
+        * phase   —— 相判定（走镜面**同一份**相判定：步语义＋落地编辑事实）；
+        * landed  —— 已落地的 distinct 编辑数（落地工具名闭集住法册）；
+        * streak  —— 当前失败面连续不变的观测数（收集崩不入序）；
+        * digest  —— 当前失败面指纹（窗口锚的一半）；
+        * repeats —— 镜面「重复证据」块非空（同一份机械判定）。
+        """
+        rows = self._mirror_timeline(s, st)
+        mpolicy = self._mirror_policy()
+        landed = len({(str(r.get("path") or ""), str(r.get("sha") or ""))
+                      for r in rows
+                      if r.get("kind") == mirrormod.ROW_EDIT
+                      and str(r.get("path") or "")})
+        phase = mirrormod.phase_of(str((step or {}).get("id") or ""),
+                                    landed > 0, mpolicy)
+        streak, digest = self._f_streak(rows)
+        budget = self._mirror_budget(s, agent)
+        tokens = int(budget.get("tokens_in") or 0) + int(budget.get("tokens_out") or 0)
+        return {
+            "phase": phase,
+            "turn": int(turn),
+            "landed_edits": landed,
+            "f_streak": streak,
+            "f_digest": digest,
+            "repeats": bool(mirrormod.repeat_evidence(rows)),
+            "calls": int(budget.get("calls") or 0),
+            "calls_cap": int(budget.get("calls_cap") or 0),
+            "tokens": tokens,
+            "tokens_cap": int(budget.get("tokens_cap") or 0),
+            "wall_s": budget.get("wall_s"),
+        }
+
+    def _mirror_directive_delivered(self, s: Session, did: str,
+                                    anchor: str) -> bool:
+        """这枚指令在这枚锚上**投过**没有？（账本判——照批61 _conv_notice 先例）
+
+        「投递」＝随某轮模型请求发出（提示在 model_call 之前装配，故请求即
+        证据）；不设内存状态——重放账本得同一答案。
+        """
+        if not anchor:
+            return False
+        for ev in s.ledger.events:
+            if ev.get("type") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            marks = payload.get(directivemod.DIRECTIVE_MARK)
+            if isinstance(marks, dict) and str(marks.get(did) or "") == anchor:
+                return True
+        return False
+
+    def _mirror_directives(self, s: Session, st: dict, agent: dict,
+                           step: dict, turn: int) -> list[dict]:
+        """该投的状态条件指令（各恰投一次；提醒不是判死——照旧跑）。
+
+        候选由纯函数件求值（runtime/sihruntime/directive.py——零内容字符串）；
+        本方法只做**投递账本**那一刀：这枚锚上已投过的不再投。
+        """
+        policy = self._mirror_directive_policy()
+        if not policy:
+            return []                     # 段缺＝闸休眠（照 [convergence] 先例）
+        state = self._mirror_directive_state(s, st, agent, step, turn)
+        out: list[dict] = []
+        for cand in directivemod.evaluate(state, policy):
+            if self._mirror_directive_delivered(s, cand["id"], cand["anchor"]):
+                continue
+            out.append(cand)
+        return out
+
     def _abort_stalled(self, s: Session, st: dict, layer: str,
                        fact: dict) -> None:
         """停滞中止：按**既有**中止语义落行（`task.failed`＝终局 failed）。
@@ -3638,6 +3754,19 @@ class Engine:
             conv_notice = self._conv_notice(s, st, agent)
             if conv_notice:
                 notices = list(notices) + [conv_notice]
+            # 批80：状态条件指令（镜面 v2）——「看状态说话的指令」：三条各带各的
+            # 窗口锚、各恰投一次（照批61 _conv_notice 先例：投递记录落
+            # model.requested 载荷，不新增事件型；F 变化／相切换＝换局面＝额度
+            # 重置）。提醒**不是判死**——照旧跑，不掐停、不设上限。判据与文案住
+            # 探活册 [mirror_directive] 段（渲染器零内容字符串）。
+            # **只住装配面**（照镜面 v1 同款）：progress-mirror 是**装配面**的一种，
+            # 旧臂〔ctx=False〕压根没有镜面——指令是镜面的**动作面**，住在它旁边；
+            # 旧臂请求**逐字节不变**（本批零回归面钉）。
+            directives: list[dict] = []
+            if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
+                directives = self._mirror_directives(s, st, agent, step, turn)
+                for _d in directives:
+                    notices = list(notices) + [_d["text"]]
             starve_notice = self._write_starve_notice(s, agent, step, turn)
             if starve_notice:
                 notices = list(notices) + [starve_notice]
@@ -3719,6 +3848,17 @@ class Engine:
                 request_marks = {**(request_marks or {}),
                                  CONV_ANCHOR_MARK: convmod.stall_window(
                                      self._conv_traj(s, st, agent))[1]}
+            if directives:
+                # 状态条件指令的投递记录（**不新增账本事件型**——挂既有
+                # model.requested 载荷，照批61 _conv_notice 先例）：值＝该指令本轮
+                # 投出时的**窗口锚**（相＋F 指纹）。F 变化／相切换＝换局面＝
+                # 该锚的额度重置（可再投一次）。
+                _dm = dict((request_marks or {}).get(
+                    directivemod.DIRECTIVE_MARK) or {})
+                for _d in directives:
+                    _dm[str(_d["id"])] = str(_d["anchor"])
+                request_marks = {**(request_marks or {}),
+                                 directivemod.DIRECTIVE_MARK: _dm}
             # F 轨迹状态随请求落账（规范序列化——不新增事件型；闸休眠＝空表
             # 载荷零变化）。
             for _k, _v in self._conv_state_marks(s, st, agent).items():
