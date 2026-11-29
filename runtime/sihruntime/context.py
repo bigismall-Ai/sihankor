@@ -57,6 +57,7 @@ from pathlib import Path
 
 from .canon import canonical_json, sha16
 from . import coldface
+from . import mirror
 from . import projection
 from .devices import (PLATES, document_text, memory_retrieve,
                       memory_section_text)
@@ -868,6 +869,52 @@ def session_legacy_section(legacy: dict | None, store=None) -> dict | None:
     }
 
 
+PROGRESS_MIRROR_KIND = "progress-mirror"
+PROGRESS_MIRROR_SOURCE = "session-ledger"
+
+
+def progress_mirror_section(payload: dict | None, store=None) -> dict | None:
+    """进步镜小节（批78）：kind=progress-mirror、source=session-ledger。
+
+    每轮装进热面的一份**诚实的镜子**——法册 context-kinds@10 第 21 种：
+    derived/trusted/.05/单元 1200/预览 300/count_cap 1。形（照 session-legacy／
+    verify-result 同款，不新造机关）：
+      ① 正文＝`mirror.fold_text` 机械折叠（零 LLM）；**只装本相的热块**——
+         冷块（与本相相反的那一面：原始轨迹／失败细节）留在载荷里；
+      ② **整份载荷**（热块＋冷块）落会话物件库——冷面可取回（卡带 ref／
+         expand 通道），且不占热面预算；**零新增事件型**（不另立账本事件型）；
+      ③ 凭据 `derivation=artifact:<sha16>.json`——derived 无凭据不出节
+         （CTX-20；凭据形闭集照批61 session-legacy 先例）；
+      ④ CTX-10：自报 token 不低于 ref 原文折算下界（冷块也在库里，取回就是
+         这么大——两头都算，取大者）。
+
+    没有载荷／正文为空／没有物件库就不出节（负例：不注入、不崩）。
+    """
+    if not isinstance(payload, dict) or store is None:
+        return None
+    spec = registry()["kinds"].get(PROGRESS_MIRROR_KIND)
+    if spec is None:                      # 法册没这一种：生产者闭嘴（装配器另有 CTX-15）
+        return None
+    text = mirror.fold_text(payload)
+    if not text.strip():
+        return None
+    payload_text = canonical_json(payload)
+    digest = store.put(payload)
+    ref = f"artifact:{digest}.json"
+    tokens = max(section_tokens(text, PROGRESS_MIRROR_SOURCE),
+                 (len(payload_text) + 3) // 4)
+    return {
+        "id": f"{PROGRESS_MIRROR_KIND}:{digest[:8]}",
+        "kind": PROGRESS_MIRROR_KIND,
+        "tokens": tokens,
+        "source": PROGRESS_MIRROR_SOURCE,
+        "content": text,
+        "version": sha16(text),
+        "derivation": ref,
+        "ref": ref,
+    }
+
+
 def constraint_sections(constraints: list[dict] | None) -> list[dict]:
     """计划约束 → `kind="project-rule"` 小节（批 16）。
 
@@ -996,7 +1043,8 @@ def build_sections(agent: dict, task: str, history: list[dict],
                    intent: dict | None = None, budget: int = 0,
                    cold: dict | None = None,
                    verify_result: str | None = None,
-                   session_legacy: dict | None = None) -> list[dict]:
+                   session_legacy: dict | None = None,
+                   progress_mirror: dict | None = None) -> list[dict]:
     sections: list[dict] = []
     charter = str(agent.get("charter", ""))
     sections.append({"id": f"charter:{agent['id']}", "kind": "charter",
@@ -1065,6 +1113,11 @@ def build_sections(agent: dict, task: str, history: list[dict],
     # derived 无凭据不出节（CTX-20）——验装的 fail-closed 面在 engine.create。
     if session_legacy:
         sec = session_legacy_section(session_legacy, store)
+        if sec is not None:
+            sections.append(sec)
+    # 批78：进步镜段（诚实的镜子——如实记账＋冷热对转）；derived 无凭据不出节。
+    if progress_mirror:
+        sec = progress_mirror_section(progress_mirror, store)
         if sec is not None:
             sections.append(sec)
     return sections
@@ -1389,7 +1442,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                       mode: str = "chat-first",
                       projection: dict | None = None,
                       verify_result: str | None = None,
-                      session_legacy: dict | None = None) -> dict:
+                      session_legacy: dict | None = None,
+                      progress_mirror: dict | None = None) -> dict:
     """装一轮上下文；返回 {blob, request, plan_ref, plan_hash}。
 
     拒装即抛 ContextError（不退回手拼上下文）。批 3：给了 `store`（会话物件库）时，
@@ -1452,7 +1506,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                               memory_query=memory_query,
                               intent=intent, budget=budget,
                               cold=cold, verify_result=verify_result,
-                              session_legacy=session_legacy)
+                              session_legacy=session_legacy,
+                              progress_mirror=progress_mirror)
     if mode == "ctx-first":
         # 路标指针小节（第 18 种 kind）＝冷面路标清单——ctx-first 的冷面入口。
         sec = route_pointer_section(projection)

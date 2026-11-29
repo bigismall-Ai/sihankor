@@ -366,8 +366,9 @@ class ColdCheckpointRhythm(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class SharePlacement(unittest.TestCase):
-    """⑧ 装载后 20 kind（route-pointer 第 18、verify-result 第 19、session-legacy
-    第 20——批61 件5）每键 ∈(0,1] 且合计=1.00；负例＝某键为 0→整册拒载。
+    """⑧ 装载后 21 kind（route-pointer 第 18、verify-result 第 19、session-legacy
+    第 20——批61 件5、progress-mirror 第 21——批78）每键 ∈(0,1] 且合计=1.00；
+    负例＝某键为 0→整册拒载。
 
     批㉓乙修形制债：本考题原写「18 kind」——那是 ctx-loop 批（route-pointer
     第 18 种）时的数；法册 context-kinds@8（批⑳乙，用户裁定 2026-11-21）又立了
@@ -375,12 +376,16 @@ class SharePlacement(unittest.TestCase):
     批61 再修：context-kinds@9 立第 20 种 `session-legacy`（park 上轮遗产），
     册子现数 20（history .04→.03 单让渡方，长效档覆盖后合计仍 1.00——
     history 不在长效覆盖表；本考题循 @8 先例随册现数改）。
+    批78 再修：context-kinds@10 立第 21 种 `progress-mirror`（进步镜），册子现数 21
+    （让渡方＝intent .02→.01／handoff-shared .02→.01／intent-history .04→.01——
+    三者既零现网生产者又不在长效覆盖表内 ⇒ 长效档覆盖后合计仍 1.00、覆盖表零改；
+    本考题循 @8 先例随册现数改）。
     """
 
     def test_twenty_kinds_and_sum_is_one(self):
         reg = ctxmod.registry()
         kinds = reg["kinds"]
-        self.assertEqual(len(kinds), 20, f"种类数不对：{len(kinds)}")
+        self.assertEqual(len(kinds), 21, f"种类数不对：{len(kinds)}")
         total = 0.0
         for kid, row in kinds.items():
             share = row["budget_share"]
@@ -393,7 +398,7 @@ class SharePlacement(unittest.TestCase):
     def test_three_values_placement(self):
         kinds = ctxmod.registry()["kinds"]
         self.assertEqual(kinds["memory"]["budget_share"], 0.01)
-        self.assertEqual(kinds["intent-history"]["budget_share"], 0.04)
+        self.assertEqual(kinds["intent-history"]["budget_share"], 0.01)
         self.assertEqual(kinds["cold-summary"]["budget_share"], 0.02)
 
     def test_zero_share_is_rejected(self):

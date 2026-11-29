@@ -114,11 +114,11 @@ class RegistryExams(unittest.TestCase):
         self.assertEqual(int(row["count_cap"]), 1)
 
     def test_02_share_total_still_one(self):
-        """份额约束句：全书合计=1.00（20 种）。"""
+        """份额约束句：全书合计=1.00（21 种——批78 立第 21 种 progress-mirror）。"""
         reg = ctxmod.registry()
         total = sum(float(r["budget_share"]) for r in reg["kinds"].values())
         self.assertAlmostEqual(total, 1.0, places=6)
-        self.assertEqual(len(reg["kinds"]), 20)
+        self.assertEqual(len(reg["kinds"]), 21)
 
     def test_03_donors_and_load_bearers(self):
         """让渡方（history .03／progress-doc .04）与承重方（task .10）逐一对表。"""

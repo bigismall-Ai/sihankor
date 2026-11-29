@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: d7492ea327267ff8 -->
+<!-- inputs_sha: 9b24f214b22847a6 -->
 
 # 运行时手册（机械投影）
 
@@ -117,6 +117,7 @@
 | memory | system | 30 |
 | locator | system | 40 |
 | cold-summary | system | 50 |
+| progress-mirror | system | 55 |
 | task | user | 10 |
 | intent-tree | user_prefix | 10 |
 
@@ -146,7 +147,7 @@
 | A2 | runtime/agents/ctx-profiles.toml | profile.long_horizon_bugfix.shares.tool-result | 0.42 | 批 15：32k 下 tool-result 份额 .16→.45 定标；批⑳甲乙重配平 −.03 让渡给验收结果段（verify-result）＝现值 .42——批 b58 对账（声明随已批改动更新，照批 68 先例） | 漂移 |
 | A3 | runtime/agents/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 漂移 |
 | A4 | runtime/agents/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 漂移 |
-| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:6a84b389628370036fd2711e331837406ba8e3f71036d9d06f6c10aeb3648a99 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。 | 漂移 |
+| A5 | runtime/agents/render_policy.toml | <whole-file> | sha256:173ef5c4c0fd9ee493391f37e0107adc5a1e1df90e16ec22d2381412525864d4 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。批 78 加 progress-mirror 槽位（进步镜去向：system 槽，trusted 事实面照 cold-summary 同款口径）——**声明随已批改动更新，照批 68／b58 先例**，签核包与签名仍待人重产重签。 | 漂移 |
 
 ## 9. 题库跑批器
 

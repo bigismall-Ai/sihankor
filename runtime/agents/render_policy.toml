@@ -47,6 +47,14 @@ order = 50
 header = "冷面（本会话已试过且已死）"
 note = "（这些调用本会话已经试过并且死了；别原样重试，要换路）"
 
+# 批78：进步镜——每轮装进热面的一份「诚实的镜子」（F 现状／|F| 轨迹尾／尝试清单／
+# 重复证据／预算镜像）。trusted（自会话账机械折叠，零 LLM）→ 走 system（同 cold-summary
+# 口径：它是事实，不是规矩）。正文自带【进步镜·本相＝…】与劝诫句，表头不重复标。
+[[slot]]
+kind = "progress-mirror"
+to = "system"
+order = 55
+
 [[slot]]
 kind = "task"             # 任务正文
 to = "user"

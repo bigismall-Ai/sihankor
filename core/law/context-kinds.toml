@@ -120,6 +120,28 @@
 #      终结唯一＝CONV-03 缠斗或 F=∅ 收敛（数学册 session-convergence.toml CONV-03/01）；
 #      park 不设次数上限（循环收敛由 CONV-01 良基性保证）。
 #   ④ 本次指纹随全文改字号重算（预期变化，不是漂移）。
+# 修订记：context-kinds@10（批78·进步镜＋盲区①治理，**立户**）：上下文里立第 21 种
+#   `progress-mirror`（进步镜）——每轮装进热面的一份「诚实的镜子」。
+#   ① 立户：加第 21 种 progress-mirror（会话账现算／derived／trusted／.05／单元 1200／
+#      预览 300／count_cap 1／drop=lowest／verify=declared）：五块如实记账——F 现状
+#      （**0 次跑测必须如实标「0 次跑测」**，不许把没跑写成全绿——pydicom-1031 病根）、
+#      |F| 轨迹尾、独立尝试清单（已落地 distinct edit ＋各自对 F 的影响）、重复证据
+#      （本轮提议与历史提议的重复标记）、预算镜像（墙钟/token 已耗）。
+#   ② 份额腾挪，全书合计仍 1.00：**三个让渡方**——intent .02→.01、
+#      handoff-shared .02→.01、intent-history .04→.01（让出 .05 给 progress-mirror）。
+#      让渡口径照 @5／@8 先例但更严一格：**既零现网生产者**（runtime 装配面从不
+#      发这三种 kind ⇒ 现网装配字节零漂移），**又不在长效档覆盖表内**
+#      （runtime/agents/ctx-profiles.toml 的 [profile.long_horizon_bugfix.shares]
+#      六键：tool-result／repo-map／snippet／skill／tool-def／progress-doc）——
+#      故**长效档覆盖后合计仍 1.00**，覆盖表**零改**（动覆盖表内的键须同批重算
+#      该表，否则覆盖后合计越界即拒装）。snippet／progress-doc 两个覆盖种
+#      **份额未动**（@9 已记：动 progress-doc 的基值会破长效合计）。
+#      task／tool-result／verify-result／history 一分未动。
+#   ③ 加 [progress_mirror] 段：**相判定**（CONV-07）与冷热对转的判据住本件——
+#      相＝步语义（既有步 id 闭集）＋apply/edit 是否落地，**零新阈值常数**；
+#      同一物证两相身份相反（探查相轨迹热/尝试冷；施工相轨迹冷/尝试热）。
+#      段内 land_tools＝落地编辑的工具名闭集（代码零私设工具名）。
+#   ④ 本次指纹随全文改字号重算（预期变化，不是漂移）。
 # 份额约束句（冷热面批）：每 kind share ∈ (0,1]，全书合计=1.00，改任何键须复算合计。
 #
 # 裁定块（批⑳乙，用户裁定 2026-11-21）——测试结果段上户口：立第 19 种 `verify-result`。
@@ -147,9 +169,9 @@
 #   另加 cold-evidence（中程证伪族标记）与 cold-summary-over-share（冷面摘要被挤）。
 #
 [registry]
-schema = "context-kinds@9"
+schema = "context-kinds@10"
 ruling = "context-probe-1"
-revision = "batch20b-verify-result"
+revision = "batch78-progress-mirror"
 calibration = "uncalibrated-v1"
 note = "未校准 v1：取值可改默认，结构不可绕（加载即验，失败关闭）。@3 的 locator 四项取值（.02／3 条／120／40）照 R3-FINAL §一，仍是拍的数，待真会话 PCM 重校。"
 
@@ -184,13 +206,13 @@ id = "intent"
 source = "intent.toml / 填卡器"
 loading = "resident"
 trust = "trusted"
-budget_share = 0.02
+budget_share = 0.01
 drop = "never"
 verify = "intent"
 unit_budget_tokens = 600
 pointer_preview_tokens = 150
 expand_tool = "expand"
-note = "意图坐标（I′）；选料的罗盘。@5 起份额 .05→.02（借 3% 给任务树），单元 1000→600——2% × 32k＝640，上限不降则一有生产者即单元超额度（CTX-02）。"
+note = "意图坐标（I′）；选料的罗盘。@5 起份额 .05→.02（借 3% 给任务树），单元 1000→600——2% × 32k＝640，上限不降则一有生产者即单元超额度（CTX-02）。@10 起份额 .02→.01（让出 1% 给进步镜 progress-mirror）：让渡方为**零现网生产者**（runtime 装配面不发 kind=intent）⇒ 现网装配字节零漂移。"
 
 [[kind]]
 id = "tool-def"
@@ -282,7 +304,7 @@ verify = "source"
 unit_budget_tokens = 2000
 pointer_preview_tokens = 200
 expand_tool = "read_file_range"
-note = "代码/文档片段；检索命中才装，带文件＋行范围。@8 起份额 .10→.07（让出 3% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=snippet）⇒ 现网装配字节零漂移。"
+note = "代码/文档片段；检索命中才装，带文件＋行范围。@8 起份额 .10→.07（让出 3% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=snippet）⇒ 现网装配字节零漂移。@10 份额**未动**（进步镜的让渡方不取它——它是长效档覆盖种，见头注 @10 让渡口径）。"
 
 [[kind]]
 id = "history"
@@ -315,13 +337,13 @@ id = "handoff-shared"
 source = "父代理明借"
 loading = "resident"
 trust = "trusted"
-budget_share = 0.02
+budget_share = 0.01
 drop = "never"
 verify = "declared"
 unit_budget_tokens = 2000
 pointer_preview_tokens = 200
 expand_tool = "expand"
-note = "交接时显式共享的小节；必须在数据件声明，暗借即红。"
+note = "交接时显式共享的小节；必须在数据件声明，暗借即红。@10 起份额 .02→.01（让出 1% 给进步镜 progress-mirror）：让渡方为**零现网生产者**（runtime 装配面不发 kind=handoff-shared）⇒ 现网装配字节零漂移。"
 
 [[kind]]
 id = "progress-doc"
@@ -334,7 +356,7 @@ verify = "refs"
 unit_budget_tokens = 4000
 pointer_preview_tokens = 300
 expand_tool = "expand"
-note = "计划、决策、排除方案、评审结论；持久化，context 只带摘要＋引用。@8 起份额 .06→.05（让出 1% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=progress-doc）⇒ 现网装配字节零漂移。"
+note = "计划、决策、排除方案、评审结论；持久化，context 只带摘要＋引用。@8 起份额 .06→.05（让出 1% 给 verify-result）：让渡方为**零现网生产者**的种类（runtime 装配面不发 kind=progress-doc）⇒ 现网装配字节零漂移。@10 份额**未动**（长效档覆盖种——动它的基值会破长效合计，见头注 @9/@10 让渡口径）。"
 
 # ---- 第 20 种（@9 批61 件5 新增）：会话遗产（park 重开的上轮遗产） ----
 
@@ -352,19 +374,35 @@ expand_tool = "expand"
 count_cap = 1
 note = "会话遗产（第 20 种，@9 批61 件5 新增）：park 重开时上轮会话的遗产一段装齐——F 轨迹（失败面观测逐条：|F|／指纹／面）、best 快照指针（工件 ref＋|F| 读数）、上轮交卷声明（探查结论）。derived＝不常驻、不靠检索命中，凭 derivation（park:<上轮会话 id>）现算；无凭据不出节（CTX-20——装配失败关闭：park 重开的会话缺遗产即拒开，见 engine.create 验装面）。trusted＝全部机械折叠自我方账本（判卷零 LLM——F 轨迹是账本面集合运算，结论是上轮自己的交卷声明原文引用）。count_cap 1＝一轮只装一份遗产（上轮会话恰一个）。单元 1200／预览 300，超了转指针卡；drop=lowest＝挤不下时它先走，不抢既有小节。"
 
+# ---- 第 21 种（@10 批78 新增）：进步镜（诚实的镜子） ----
+
+[[kind]]
+id = "progress-mirror"
+source = "会话账现算（进步镜面 runtime/sihruntime/mirror.py）"
+loading = "derived"
+trust = "trusted"
+budget_share = 0.05
+drop = "lowest"
+verify = "declared"
+unit_budget_tokens = 1200
+pointer_preview_tokens = 300
+expand_tool = "expand"
+count_cap = 1
+note = "进步镜（第 21 种，@10 批78 新增）：每轮装进热面的一份**诚实的镜子**——引擎的正途不是预测式停机判据（一切预测式判据对某模型×任务×时代分布过拟合，978 与缠斗在 F 恒定观测面上不可分），而是**如实记账＋把判断交回模型**。五块（判据与相判定住本件 [progress_mirror] 段，代码零私设）：① F 现状＝当前失败测试集——**0 次跑测必须如实标「0 次跑测」**（不许把没跑写成全绿：pydicom-1031 病根＝上下文没如实端「0 次跑测」）；② |F| 轨迹尾（照批61 conv_state 既有序列化形制，数据路现成，缺的是装配段）；③ 独立尝试清单＝已落地 distinct edit 的概要＋各自对 F 的影响（「动了 X，F 不变」一句话级）；④ 重复证据＝本轮提议与历史提议的重复标记（同一物证两相身份相反）；⑤ 预算镜像＝墙钟/token 已耗（机械事实照实端上）。derived＝不常驻、不靠检索命中，凭 derivation（artifact:<sha16>.json）现算；无凭据不出节（CTX-20）。trusted＝全部机械折叠自我方账本（判卷零 LLM）。count_cap 1＝一轮只装一份镜面。冷面＝本相不进热面的块（落会话物件库，卡带 ref 可取回；零新增事件型）。单元 1200／预览 300，超了转指针卡；drop=lowest＝挤不下时它先走，不抢既有小节。"
+
 [[kind]]
 id = "intent-history"
 source = "意图历史投射（intent.hist.project）"
 loading = "search"
 trust = "trusted"
-budget_share = 0.04
+budget_share = 0.01
 drop = "lowest"
 verify = "refs"
 unit_budget_tokens = 2000
 pointer_preview_tokens = 200
 expand_tool = "expand"
 count_cap = 12
-note = "INT-01 的执法面：条数上限 count_cap（未校准 v1，取 12）＋token 单元/份额两头同执；超限按 lowest 丢并留痕。@6 起份额 .05→.04（让出 1% 给冷面摘要 cold-summary；见头注份额约束句）。"
+note = "INT-01 的执法面：条数上限 count_cap（未校准 v1，取 12）＋token 单元/份额两头同执；超限按 lowest 丢并留痕。@6 起份额 .05→.04（让出 1% 给冷面摘要 cold-summary；见头注份额约束句）。@10 起份额 .04→.01（让出 3% 给进步镜 progress-mirror）：让渡方为**零现网生产者**（runtime 装配面不发 kind=intent-history）⇒ 现网装配字节零漂移。"
 
 [[kind]]
 id = "intent-tree"
@@ -467,3 +505,35 @@ source_whys = ["duplicate-identical", "cold-evidence"]
 # 源事件型**现读本件**——代码零私设源。
 source_events = ["batch.judged"]
 basis = "untested：uniform-v0，N=3 无真会话实测撑腰（校准走本件修订链，不动公式）。source_whys＝逐出留痕里算冷面源的那几个 why（中程源：同一调用指纹本会话已试过、结果被查重丢弃）。"
+
+# —— 进步镜面（@10 批78 新增）：相判定（CONV-07）＋冷热对转判据 ——
+# 用户 2026-11-29 两针：「每步是否有进步的正途＝上下文装配当诚实的镜子」＋「冷热按相反转」。
+# ① **判官路径撤除**：预测式停机判据整体不立项——一切预测式判据（轮数阈值／学习权重／
+#    拟合分布）对某模型×任务×时代分布过拟合；978 与缠斗在 F 恒定观测面上不可分。
+#    引擎的正途＝上下文装配当**诚实的镜子**：如实记账＋冷热装配，判断交回模型。
+# ② **相判定**（CONV-07）：相不是物的属性，是相的属性——走**既有语义**现算，
+#    **零新阈值常数**（不发明任何数字）：
+#      phase(s) = construct ⟺ (step(s) ∈ phase_fix_steps) ∨ (landed_edits(s) ≠ ∅)
+#      phase(s) = explore   ⟺ ¬construct
+#    ① step(s)＝本轮所在步的 id（既有计划步 id 闭集——本段列全，不新造步名）；
+#    ② landed_edits(s)＝本会话**已落地**的编辑集（账本既有语义：write_file／edit_file／
+#       apply_patch 落地——落地与否由账上结果判，不由模型自述；工具名闭集住本段
+#       land_tools，代码零私设工具名）。
+# ③ **冷热对转**（同一物证两相身份相反）：
+#    探查相：探查轨迹与发现常驻**热面**；施工史与失败尝试**细节**进**冷面**。
+#    施工相：**当前补丁态**＋**F 目标**＋探查结论**浓缩版**（brief 化，非原始轨迹）＋
+#            失败尝试的**结论级一句话**进热面；**原始轨迹**与失败细节进冷面。
+#    即：轨迹与尝试清单两物在两相里身份相反（探查相：轨迹热／尝试冷；
+#         施工相：轨迹冷（浓缩版留热面）／尝试热（结论级一句话留热面））。
+#    重复证据与预算镜像两相皆热（重复证据＝**本轮**提议对历史提议的标记；预算＝机械事实）。
+# ④ **冷面**＝本相不进热面的块——落会话物件库（卡带 ref 可取回），**零新增事件型**。
+# ⑤ 下面三个数是**显示条数上限**（形制，非判据阈值；相判定本身零阈值）：
+#    轨迹尾行数／尝试清单条数／重复证据条数。
+[progress_mirror]
+phase_fix_steps = ["apply", "verify", "commit"]
+phase_explore_steps = ["investigate", "intent_decompose"]
+land_tools = ["write_file", "edit_file", "apply_patch"]
+traj_tail = 8
+attempt_cap = 8
+repeat_cap = 8
+note = "相判定与冷热对转的判据住本段（CONV-07；数学册 session-convergence.toml 同名条目，执法面＝runtime/sihruntime/mirror.py 相判定＋runtime/sihruntime/context.py 进步镜段）。phase_fix_steps／phase_explore_steps＝**既有计划步 id 闭集**（runtime/agents/plan.toml：investigate／apply／verify／commit／intent_decompose——preflight 是**角色**不是步 id，故不在册）——不新造步名、不新造阈值；land_tools＝**落地编辑的工具名闭集**（平台既有语义：这三个工具的落盘回执带 path/new_sha，落地与否由账上结果判，不由模型自述）——代码零私设工具名（照跑测工具集从 liveness-policy 现读的同款口径）；landed_edits 的判据＝账上落地事实。探查相＝轨迹与发现热／施工史与失败细节冷；施工相＝当前补丁态＋F 目标＋探查结论浓缩版＋失败尝试结论级一句话热／原始轨迹与失败细节冷（同一物证两相身份相反）。"

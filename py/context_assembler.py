@@ -229,6 +229,8 @@ def load_registry(path: Path = REGISTRY) -> dict:
     dropped_why = _load_dropped_why(doc)
     reason_codes = _load_reason_codes(doc)
     cold_face = _load_cold_face(doc, dropped_why)
+    # —— 批78 进步镜新增段（相判定判据住数据件，装载即验）——
+    progress_mirror = _load_progress_mirror(doc)
     for kid, row in kinds.items():
         why = row.get("squeeze_why")
         if why is None:
@@ -239,7 +241,7 @@ def load_registry(path: Path = REGISTRY) -> dict:
     order = {kid: i for i, kid in enumerate(kinds)}
     return {"meta": dict(reg), "kinds": kinds, "order": order,
             "dropped_why": dropped_why, "reason_codes": reason_codes,
-            "cold_face": cold_face,
+            "cold_face": cold_face, "progress_mirror": progress_mirror,
             "version": "ck:" + hashlib.sha256(raw).hexdigest()[:16]}
 
 
@@ -315,6 +317,46 @@ def _load_cold_face(doc: dict, dropped_why: dict | None = None) -> dict:
     return {"checkpoint_period": period, "entry_cap": cap,
             "source_whys": list(source_whys), "basis": basis,
             "source_events": list(source_events)}
+
+
+def _load_progress_mirror(doc: dict) -> dict:
+    """[progress_mirror] 段：相判定与冷热对转判据（批78／CONV-07）。缺段／缺键即拒载。
+
+    ① 相判定的步集＝**既有计划步 id 闭集**（照 liveness-policy／cold_face 的装配方
+       形：判据住数据件，代码零私设步名）；
+    ② 两相步集不许重叠（一个步不能同属两相）；
+    ③ 三个显示条数上限须 ≥1 整数（形制，非判据阈值——相判定本身零阈值）；
+    ④ land_tools＝落地编辑的工具名闭集（代码零私设工具名——照跑测工具集从
+       liveness-policy 现读的同款口径）。
+    """
+    sec = doc.get("progress_mirror")
+    if not isinstance(sec, dict):
+        raise AssembleError("缺 [progress_mirror] 段（相判定判据住数据件；fail-closed）")
+    fix = sec.get("phase_fix_steps")
+    explore = sec.get("phase_explore_steps")
+    for name, val in (("phase_fix_steps", fix), ("phase_explore_steps", explore)):
+        if not (isinstance(val, list) and val
+                and all(isinstance(v, str) and v.strip() for v in val)):
+            raise AssembleError(f"[progress_mirror].{name} 须是非空的字符串列表"
+                                "（既有计划步 id 闭集——不新造步名）")
+    overlap = sorted(set(fix) & set(explore))
+    if overlap:
+        raise AssembleError(f"[progress_mirror] 两相步集重叠：{overlap}"
+                            "（一个步不能同属两相——相判定会二义）")
+    land = sec.get("land_tools")
+    if not (isinstance(land, list) and land
+            and all(isinstance(v, str) and v.strip() for v in land)
+            and len(set(land)) == len(land)):
+        raise AssembleError("[progress_mirror].land_tools 须是非空、去重、全为非空"
+                            "字符串的列表（落地编辑的工具名闭集——代码零私设工具名）")
+    caps: dict[str, int] = {}
+    for key in ("traj_tail", "attempt_cap", "repeat_cap"):
+        val = sec.get(key)
+        if not (isinstance(val, int) and not isinstance(val, bool) and val >= 1):
+            raise AssembleError(f"[progress_mirror].{key} 须 ≥1 整数（显示条数上限）")
+        caps[key] = val
+    return {"phase_fix_steps": list(fix), "phase_explore_steps": list(explore),
+            "land_tools": list(land), **caps}
 
 
 # ==========================================================================
@@ -1004,6 +1046,11 @@ def _fixture_registry() -> dict:
         "cold_face": {"checkpoint_period": 3, "entry_cap": 12,
                       "source_whys": ["duplicate-identical", "cold-evidence"],
                       "basis": "untested：夹具"},
+        "progress_mirror": {"phase_fix_steps": ["apply", "verify", "commit"],
+                            "phase_explore_steps": ["investigate"],
+                            "land_tools": ["write_file", "edit_file", "apply_patch"],
+                            "traj_tail": 8, "attempt_cap": 8, "repeat_cap": 8,
+                            "note": "夹具"},
         "kind": [
             {"id": "charter", "source": "条", "loading": "resident", "trust": "trusted",
              "budget_share": 0.19, "drop": "never", "verify": "guide",
@@ -1051,7 +1098,7 @@ def _write_registry(doc: dict, td: Path) -> Path:
     for k, v in doc["registry"].items():
         out.append(f'{k} = "{v}"')
     # 冷热面一批的三段（闭集与节律）也写进去——夹具换册时判据面不许缺件。
-    for sec in ("dropped_why", "reason_codes", "cold_face"):
+    for sec in ("dropped_why", "reason_codes", "cold_face", "progress_mirror"):
         body = doc.get(sec)
         if not isinstance(body, dict):
             continue

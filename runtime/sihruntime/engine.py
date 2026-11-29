@@ -26,6 +26,7 @@ from pathlib import Path
 from . import context as ctxmod
 from . import coldface
 from . import convergence as convmod
+from . import mirror as mirrormod
 from . import devices
 from . import exec_audit as execaudit
 from . import gates as gatesmod
@@ -781,6 +782,9 @@ def fold(session: Session) -> dict:
         "workorder_voided": False, "batch_judged": [],
         # 批⑳丙：打回证据材料（旧会话没有这键 → 空表＝本单无打回证据）。
         "retry_evidence": {},
+        # 批78：卷面验证目标对应的测试文件集（旧会话没有这键 → 空表＝护栏只认
+        # 会话观测到的失败测试文件；假绿护栏的判据面之一）。
+        "verify_target_files": [],
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
@@ -800,6 +804,9 @@ def fold(session: Session) -> dict:
             st["allow_self_verify"] = bool(p.get("allow_self_verify", False))
             st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
             st["test_selector"] = str(p.get("test_selector", "") or "")
+            # 批78：卷面验证目标文件集（旧会话缺这键 → 空表；不猜）。
+            st["verify_target_files"] = [
+                str(x) for x in (p.get("verify_target_files") or []) if str(x)]
             st["task_class"] = str(p.get("task_class", "") or "")
             st["gate_name"] = str(p.get("gate", "") or "")
             st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
@@ -1351,7 +1358,8 @@ class Engine:
                workorder=None, fixture: bool | None = None,
                retry_evidence: str | Path | None = None,
                retry_notice: str = "",
-               park_legacy: dict | None = None) -> str:
+               park_legacy: dict | None = None,
+               verify_targets: list | None = None) -> str:
         # 批 23（E-FINAL V5）：`arm` 只剩历史字段，不再影响放行、不再选计划。
         # 合法值仍校验（旧账／旧脚本照写），但「免签」这件事已从臂上摘掉。
         if arm not in ("B", "C", "D"):
@@ -1508,6 +1516,12 @@ class Engine:
         # ＋交卷声明）——不给这一键＝普通开局，账上逐字节不变。
         if park_legacy is not None:
             opened["park_legacy"] = dict(park_legacy)
+        # 批78：卷面验证目标（假绿护栏的判据面之一）随开档冻结——**不给＝这一键
+        # 不进账，账上逐字节不变**（旧会话与未接线的调用方零变化）。文件集由
+        # 验证目标 id 机械映射（convergence.target_files：零 LLM、零猜）。
+        _vt_files = convmod.target_files(verify_targets or [])
+        if _vt_files:
+            opened["verify_target_files"] = sorted(_vt_files)
         # 批 48：产物截止轮与轮数覆盖随开档冻结，事后可判这单的规则。
         # 解析优先级＝任务类别 > 计划 > 默认 15；0＝关。
         deadline = defn.get("artifact_deadline_turn")
@@ -2651,7 +2665,8 @@ class Engine:
             return                                      # 抽不出 diff——如实跳过
         _, cand = convmod.archive_on_new_low(
             cands, {"face": obs["face"], "f": (obs.get("f") or frozenset())},
-            diff_text, counts.get("passed", 0), counts.get("failed", 0))
+            diff_text, counts.get("passed", 0), counts.get("failed", 0),
+            guarded_files=self._guarded_test_files(s, st))
         if cand is not None:
             self._conv_best[key] = cands + [cand]
             cand["ref"] = s.artifacts.put({
@@ -2661,6 +2676,22 @@ class Engine:
                 "n_pass": cand.get("n_pass", 0),
                 "n_fail": cand.get("n_fail", 0),
             })
+
+    def _guarded_test_files(self, s: Session, st: dict) -> set[str]:
+        """本单的**验证目标测试文件集**（机械判定；假绿护栏的判据面）。
+
+        两源并集（都机械、都不猜）：
+          ① 卷面显式注入的验证目标（`st["verify_target_files"]`——由 create 面
+             传入；考场机接线候同步批——本批考场机零动作）；
+          ② 本会话**观测到的失败测试**所属文件（账本现算——会话要过的正是这些
+             测试：F2P 族与卷面验证目标同族）。
+        触碰其中任一文件 ⇒ 该候选的 run_tests 证据不作参选依据（假绿护栏）。
+        """
+        out = {str(x) for x in (st.get("verify_target_files") or []) if str(x)}
+        for row in self._mirror_timeline(s, st):
+            if row.get("kind") == mirrormod.ROW_RUN:
+                out |= convmod.target_files(row.get("f") or [])
+        return out
 
     def _run_test_counts(self, result) -> dict:
         """失败面观测的通过数／失败数（counts 行交叉读数——选优判据的输入）。"""
@@ -2775,6 +2806,149 @@ class Engine:
             "greens": int(traj.get("greens") or 0),
             "gaps": int(traj.get("gaps") or 0),
         }}
+
+    # ---- 批78：进步镜面（诚实的镜子）——如实记账＋冷热对转 ----
+
+    @staticmethod
+    def _mirror_policy() -> dict:
+        """进步镜的相判定判据段（住法册 [progress_mirror] 段；读不出＝空表，不猜）。
+
+        落地编辑的工具名闭集（`land_tools`）也在这一段里——代码零私设工具名
+        （照跑测工具集从 liveness-policy 现读的同款口径）。法册读不出时**不猜**：
+        本镜面按「无落地编辑」算（相判定退到步语义一面），而装配面另有 fail-closed
+        闸（注册表拒载 ⇒ CTX-02 任务判红），不会静默放行。
+        """
+        try:
+            return ctxmod.registry().get("progress_mirror") or {}
+        except Exception:  # noqa: BLE001 — 册读不出＝本件无判据（不崩、不猜）
+            return {}
+
+    def _mirror_timeline(self, s: Session, st: dict) -> list[dict]:
+        """会话账 → 镜面时间线（行序即事实序；纯机械折算）。
+
+        三种行（镜面认的三型，代码零私设事件型）：
+          * run     —— 一次跑测观测（face／n／digest／F 集；**F 求值走 CONV 册
+                       同一份求值器** convergence.observe——零第二事实面）；
+          * edit    —— 一次**已落地**的编辑（path／新内容指纹）；
+          * propose —— 一次提案（path／新内容指纹／diff 指纹——未必落地）。
+
+        工具结果**从会话状态面取**（st["history"] 已由 fold 折好，含 result
+        正文）——本件不重读物件库：每轮重读会把长会话的读盘放大成 O(n²)。
+        """
+        events = list(getattr(getattr(s, "ledger", None), "events", None) or [])
+        results: dict[str, dict] = {}
+        for rows in (st.get("history") or {}).values():
+            for row in rows or []:
+                if not isinstance(row, dict):
+                    continue
+                out_hash = str(row.get("out_hash") or "")
+                if not out_hash:
+                    continue
+                res = row.get("result")
+                results[out_hash] = res if isinstance(res, dict) else {}
+        conv_tools = set(liveness.convergence().get("tools") or []) \
+            or set(liveness.nc_tools())
+        land_tools = {str(x) for x in (self._mirror_policy().get("land_tools") or [])
+                      if str(x)}
+        rows: list[dict] = []
+        for ev in events:
+            etype = str(ev.get("type") or "")
+            payload = ev.get("payload") or {}
+            if etype == "tool.returned":
+                tool = str(payload.get("tool") or "")
+                result = results.get(str(payload.get("out_hash") or ""), {})
+                if tool in conv_tools:
+                    obs = convmod.observe(result)
+                    rows.append({"kind": mirrormod.ROW_RUN, "face": obs["face"],
+                                 "n": obs["n"], "digest": obs["digest"],
+                                 "f": sorted(obs["f"] or [])})
+                elif tool in land_tools:
+                    path = str(result.get("path") or "")
+                    if path and result.get("applied") is not False:
+                        rows.append({"kind": mirrormod.ROW_EDIT, "path": path,
+                                     "sha": str(result.get("new_sha") or "")})
+            elif etype == "proposal.created":
+                rows.append({"kind": mirrormod.ROW_PROPOSE,
+                             "path": str(payload.get("path") or ""),
+                             "sha": str(payload.get("new_sha") or ""),
+                             "diff_sha": str(payload.get("diff_sha") or "")})
+        return rows
+
+    def _mirror_budget(self, s: Session, agent: dict) -> dict:
+        """预算镜像的机械事实：模型调用数／token 已耗／墙钟已耗。
+
+        全部现读会话账（调用数与 token）或盘上事实（墙钟）；读不出的项**不端**
+        （缺项就是不缺，不填 0 冒充读数——「已耗 0」与「没这项」不是一回事）。
+        """
+        events = list(getattr(getattr(s, "ledger", None), "events", None) or [])
+        calls = 0
+        tokens_in = 0
+        tokens_out = 0
+        for ev in events:
+            etype = str(ev.get("type") or "")
+            payload = ev.get("payload") or {}
+            if etype == "model.requested":
+                calls += 1
+                tokens_in += int(payload.get("input_tokens") or 0)
+            elif etype == "model.responded":
+                tokens_out += int(payload.get("tokens") or 0)
+        budget = agent.get("budget") or {}
+        out: dict = {"calls": calls}
+        if tokens_in or tokens_out:
+            out["tokens_in"] = tokens_in
+            out["tokens_out"] = tokens_out
+        cap = int(budget.get("tokens") or 0)
+        if cap > 0:
+            out["tokens_cap"] = cap
+        ccap = int(budget.get("calls") or 0)
+        if ccap > 0:
+            out["calls_cap"] = ccap
+        wall = self._session_wall_s(s)
+        if wall is not None:
+            out["wall_s"] = wall
+        last_at = _last_event_at(s)
+        if last_at is not None:
+            out["since_last_event_s"] = round(max(0.0, time.time() - last_at), 1)
+        return out
+
+    def _session_wall_s(self, s: Session, now: float | None = None) -> float | None:
+        """会话墙钟已耗（秒）——自会话目录创建起（机械事实；读不出＝不端）。
+
+        账本事件**无时间戳**（ledger.py 明写「无时间戳、无随机」——同输入重放同
+        字节），故墙钟取盘上事实：会话目录的创建时刻（st_birthtime；无则退
+        st_ctime）。读不出＝返回 None（**不端 0**——「已耗 0 秒」是谎话）。
+        """
+        try:
+            st = Path(s.dir).stat()
+        except OSError:
+            return None
+        born = getattr(st, "st_birthtime", None)
+        if born is None:
+            born = st.st_ctime
+        try:
+            return round(max(0.0, float((now if now is not None else time.time())
+                                        - float(born))), 1)
+        except (TypeError, ValueError):
+            return None
+
+    def _progress_mirror(self, s: Session, st: dict, agent: dict,
+                         step: dict) -> dict | None:
+        """账本事实 → 进步镜载荷（机械现算；判卷零 LLM；相判定零新阈值）。
+
+        **判官路径撤除**（用户 2026-11-29）：引擎不预测「这会话会不会进步」——
+        一切预测式判据对某模型×任务×时代分布过拟合。引擎的正途是把**事实**
+        如实端上去，让模型自己判。故本函数只折账，不下判断。
+
+        没有可端的事实（开局第一轮：零跑测、零编辑、零提案、零调用）＝**不出节**
+        （空镜面不占预算，也不改现网装配字节）。
+        """
+        policy = ctxmod.registry().get("progress_mirror") or {}
+        rows = self._mirror_timeline(s, st)
+        budget = self._mirror_budget(s, agent)
+        if not rows and not budget.get("calls"):
+            return None
+        return mirrormod.fold_mirror(rows, str((step or {}).get("id") or ""),
+                                     budget, policy)
 
     def progress_ref(self, s: Session) -> float | None:
         """本会话「上一次**新信息**」的时刻（跑批层共用同一口径——批㊷ 第⑦件）。
@@ -3597,6 +3771,9 @@ class Engine:
                                 else "chat-first")
                     projection = (ctxmod.projection_fold(s.ledger.events)
                                   if ctx_mode == "ctx-first" else None)
+                    # 批78：进步镜面（诚实的镜子）——账本事实现算，冷热按相反转
+                    # 装配（相判定走既有步语义＋落地事实，零新阈值常数）。
+                    mirror_payload = self._progress_mirror(s, st, agent, step)
                     built = ctxmod.assemble_for_turn(
                         agent=agent_view, task=st["task"], history=history,
                         session=s.dir.name, turn=turn, step=step["id"],
@@ -3610,7 +3787,8 @@ class Engine:
                         memory_root=s.work, memory_query=memory_query,
                         cold=cold_plan, mode=ctx_mode, projection=projection,
                         verify_result=verify_result,
-                        session_legacy=park_legacy)
+                        session_legacy=park_legacy,
+                        progress_mirror=mirror_payload)
                 except ctxmod.ContextError as exc:
                     s.ledger.append("task.failed", {
                         "rule": "CTX-02", "reason": str(exc), "reason_code": "env"})

@@ -235,24 +235,86 @@ def better_candidate(a: dict | None, b: dict) -> bool:
 
 
 def select_best(candidates) -> dict | None:
-    """候选清单 → best（分层判据；空表／无证据候选＝None——护栏 fail-closed）。"""
+    """候选清单 → best（分层判据；空表／无证据候选＝None——护栏 fail-closed）。
+
+    批78 假绿护栏：候选若带 `guarded_test_touched` 标记（本次会话 diff 触碰过
+    验证目标对应的测试文件），其 run_tests 证据**不作参选依据**——改过的测试
+    跑出来的绿不是证据（marshmallow-1252 型假绿）。形与批61 的
+    `has_run_tests_evidence` 同款：候选带标记，参选时过滤。
+    """
     eligible = [c for c in (candidates or [])
-                if isinstance(c, dict) and c.get("has_run_tests_evidence")]
+                if isinstance(c, dict) and c.get("has_run_tests_evidence")
+                and not c.get("guarded_test_touched")]
     if not eligible:
         return None
     return min(eligible, key=best_rank_key)
 
 
+def touched_files(diff_text: str) -> set[str]:
+    """补丁文本 → 本次会话 diff **触碰过的文件集**（机械解析；零 LLM）。
+
+    两形都认：`diff --git a/<p> b/<p>` 行（取 b/ 侧）与 `+++ b/<p>` 行；
+    `/dev/null`（新增／删除侧）跳过。路径一律去前导 `b/`。
+    """
+    out: set[str] = set()
+    for raw in str(diff_text or "").splitlines():
+        line = raw.strip()
+        if line.startswith("diff --git "):
+            parts = line.split()
+            if len(parts) >= 4:
+                path = parts[3]
+                if path.startswith("b/"):
+                    out.add(path[2:])
+        elif line.startswith("+++ "):
+            path = line[4:].strip()
+            if path.startswith("b/"):
+                out.add(path[2:])
+            elif path and path != "/dev/null":
+                out.add(path)
+    return out
+
+
+def target_files(target_ids) -> set[str]:
+    """验证目标 id 清单 → 对应**测试文件集**（机械映射；零 LLM、零猜）。
+
+    id 形制 `tests/test_utils.py::test_x` → 文件 `tests/test_utils.py`；
+    纯路径 id（无 `::` 但含 `/`）→ 自身；裸函数名（定位不出文件）→ **不映射**
+    （映射不出就不算触碰——不猜）。
+    """
+    out: set[str] = set()
+    for tid in (target_ids or []):
+        raw = str(tid).strip()
+        if not raw:
+            continue
+        head = raw.split("::", 1)[0].strip()
+        if not head:
+            continue
+        if "::" not in raw and "/" not in head:
+            continue                      # 裸名：定位不出文件（不猜）
+        out.add(head.lstrip("/"))
+    return out
+
+
 def archive_on_new_low(candidates, obs: dict, diff_text: str,
-                       n_pass: int, n_fail: int) -> tuple[list, dict | None]:
+                       n_pass: int, n_fail: int,
+                       guarded_files=None) -> tuple[list, dict | None]:
     """|F| 新低 → 存档候选（护栏：diff 必须带 run_tests 证据才许入围）。
 
     obs face ∈ {fail, green}（green＝F=∅——978 型的 best 正是全绿那轮）；
     gap 面（F 无定义）不存档。返回 (新候选清单, 本轮存档的候选或 None)。
+
+    批78 **假绿护栏**：本次会话 diff 触碰过**验证目标对应的测试文件**者，
+    其 run_tests 证据不作参选依据——改过的测试跑出来的绿不算证据
+    （marshmallow-1252 型：改测试后自跑绿入 best 存档）。机械判定：diff 文本
+    解析出的触碰文件 ∩ 验证目标文件集 非空 ⇒ 候选带 `guarded_test_touched`
+    标记（形与批61 的 `has_run_tests_evidence` 同款：候选留档可查，参选时过滤），
+    且**不占新低标杆**（不合格的证据不设门槛）。
     """
     face = str(obs.get("face") or "")
     if face not in ("fail", "green"):
         return (candidates or []), None
+    guarded = {str(x) for x in (guarded_files or []) if str(x)}
+    guarded_hit = sorted(touched_files(diff_text) & guarded) if guarded else []
     f = obs.get("f")
     f_set = set(f or frozenset())
     if face == "green":
@@ -261,14 +323,19 @@ def archive_on_new_low(candidates, obs: dict, diff_text: str,
         return (candidates or []), None     # 失败面必须带集（空集＝绿面的事）
     n = len(f_set)
     lows = [c for c in (candidates or []) if isinstance(c, dict)]
-    best_n = min((int(c.get("n_fail") or 0) for c in lows), default=None)
-    # |F| 新低＝比现有候选的最小失败数更小（首个候选无条件入围）。
+    # |F| 新低＝比现有**合格**候选的最小失败数更小（首个候选无条件入围）。
+    # 假绿候选（guarded_test_touched）不设标杆——不合格的证据不设门槛。
+    best_n = min((int(c.get("n_fail") or 0) for c in lows
+                  if not c.get("guarded_test_touched")), default=None)
     if best_n is None or n < best_n:
         cand = {
             "f": sorted(f_set), "n_fail": n,
             "n_pass": int(n_pass or 0),
             "diff": str(diff_text or ""),
             "has_run_tests_evidence": True,
+            # 批78 假绿护栏的标记（参选时过滤——见 select_best）。
+            "guarded_test_touched": bool(guarded_hit),
+            "guarded_files": guarded_hit,
             "digest": _f_digest(frozenset(f_set)),
         }
         return lows + [cand], cand
