@@ -13,7 +13,7 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／experiments／generated／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、README.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
 - core/law/：agents-template.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、layer-boundary-loading.toml、lease-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
-- py/：60 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- py/：61 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：assay-support／evolution／ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
 

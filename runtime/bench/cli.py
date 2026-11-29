@@ -208,6 +208,28 @@ def _cmd_run(args, out) -> int:
     return 0
 
 
+def _remains_hook(provider: str, phase: str) -> None:
+    """M Plan 余额查询接线（批75）：开跑前／收卷后各查一次，落 bench 根 remains.ndjson。
+
+    只在 provider 是 minimax 时查；接入件没有 remains_url 行＝不查。两种情形都
+    **现状逐字节不变**（不落行、不改输出）。查余额是 best-effort：网络失败／回包
+    形态不合＝一行不落（读数面返回 None），跑批不受阻。
+    """
+    try:
+        repo = Path(__file__).resolve().parents[2]
+        if str(repo / "py") not in sys.path:
+            sys.path.insert(0, str(repo / "py"))
+        import plan_remains
+        if str(provider) != plan_remains.PROVIDER:
+            return                                  # 非 minimax provider＝零行为变化
+        reading = plan_remains.query_remains(provider=str(provider))
+        if reading is None:
+            return                                  # 没查到＝一行不落（不造数）
+        plan_remains.append_remains(runnermod.bench_root(), phase, reading)
+    except Exception:  # noqa: BLE001 — 余额面坏了不炸跑批（best-effort）
+        return
+
+
 def _cmd_run_real(bank, args, out) -> int:
     """真模型档：给 provider 就真跑——推进到底、独立判卷、成绩落账。
 
@@ -243,6 +265,8 @@ def _cmd_run_real(bank, args, out) -> int:
             max_units = int((getattr(bank, "run", {}) or {}).get("freeze_split_max_units", 6) or 6)
         except Exception:
             max_units = 6
+    # 批75：开跑前查一次余额（开跑前 pre-query）——provider 非 minimax＝不查。
+    _remains_hook(str(args.provider), "pre")
     try:
         if split:
             result = runnermod.run_real_freeze_split(bank, args.id, provider=str(args.provider),
@@ -264,6 +288,8 @@ def _cmd_run_real(bank, args, out) -> int:
         out(f"出错：{exc}")
         _emit(out, "reject", {"error": str(exc)})
         return 2
+    # 批75：收卷后查一次余额（post-query）——与开跑前那行同账（remains.ndjson）。
+    _remains_hook(str(args.provider), "post")
     mode = "真模型档·冻笔拆批档" if split else "真模型档"
     out(f"run {result.get('id')}（{mode}·provider={result.get('provider')}）："
         f"{result.get('status')}")
