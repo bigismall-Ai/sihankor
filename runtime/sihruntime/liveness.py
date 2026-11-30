@@ -226,7 +226,7 @@ def result_green(result) -> bool:
     return bool(result.get("passed"))
 
 
-def green_stall_streak(history, tools, submit_tools) -> tuple[int, str]:
+def green_stall_streak(history, tools, submit_tools, green_judge=None) -> tuple[int, str]:
     """尾部连续「**全绿且没交卷**」的跑测次数 ＋ 本段的锚（首枚全绿的输出哈希）。
 
     口径（批㊻ 第①件）：
@@ -238,6 +238,12 @@ def green_stall_streak(history, tools, submit_tools) -> tuple[int, str]:
         不占旧额度——照第⑦件的哈希锚先例）。
 
     返回 `(次数, 锚哈希)`；一次都没匹配＝`(0, "")`。
+
+    **批87**：`green_judge` 入参＝「这次跑测算不算全绿」的判据（缺省＝既有
+    `result_green` 口径，逐字节不变）。引擎侧传**注册目标**口径的判据：
+    目标**真实执行且全过** ⇒ 算全绿（**不许因一个与目标无关的
+    `acceptance_green`／`narrowed` 标志让会话永远跑测**——smoke8 1252 真工件：
+    目标节点已 PASSED，会话却 380 轮反复跑测不能自然收卷）。
     """
     names = {str(t) for t in (tools or ())}
     if not names:
@@ -253,7 +259,8 @@ def green_stall_streak(history, tools, submit_tools) -> tuple[int, str]:
             break                       # 交卷了＝这段结束
         if name not in names:
             continue                    # 别的工具：不计次、也不断段
-        if not result_green(item.get("result")):
+        judge = green_judge or result_green
+        if not judge(item.get("result")):
             break                       # 全绿状态一变＝归零
         count += 1
         anchor = str(item.get("out_hash") or anchor)

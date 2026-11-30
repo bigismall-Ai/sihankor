@@ -787,6 +787,8 @@ def fold(session: Session) -> dict:
         # 批78：卷面验证目标对应的测试文件集（旧会话没有这键 → 空表＝护栏只认
         # 会话观测到的失败测试文件；假绿护栏的判据面之一）。
         "verify_target_files": [],
+        # 批87：注册验证目标 id 清单（旧会话没这一键 → 空表＝不判目标缺证）。
+        "verify_targets": [],
     }
     invoked: dict[tuple[str, str], dict] = {}
     requested: dict[str, dict] = {}
@@ -809,6 +811,8 @@ def fold(session: Session) -> dict:
             # 批78：卷面验证目标文件集（旧会话缺这键 → 空表；不猜）。
             st["verify_target_files"] = [
                 str(x) for x in (p.get("verify_target_files") or []) if str(x)]
+            st["verify_targets"] = [
+                str(x) for x in (p.get("verify_targets") or []) if str(x)]
             st["task_class"] = str(p.get("task_class", "") or "")
             st["gate_name"] = str(p.get("gate", "") or "")
             st["tool_specs_source"] = str(p.get("tool_specs_source", "") or "")
@@ -1524,6 +1528,14 @@ class Engine:
         _vt_files = convmod.target_files(verify_targets or [])
         if _vt_files:
             opened["verify_target_files"] = sorted(_vt_files)
+        # 批87：**注册验证目标 id 清单**随开档冻结——目标有效证据的判据面
+        # （目标 deselected／not_found ⇒ gap，不是 F=∅）。不给这一键＝普通开局，
+        # 账上逐字节不变（旧会话没有注册目标就没有「目标缺证」这回事）。
+        _vt_ids = [str(t.get("id") if isinstance(t, dict) else t).strip()
+                   for t in (verify_targets or [])]
+        _vt_ids = [t for t in _vt_ids if t]
+        if _vt_ids:
+            opened["verify_targets"] = _vt_ids
         # 批 48：产物截止轮与轮数覆盖随开档冻结，事后可判这单的规则。
         # 解析优先级＝任务类别 > 计划 > 默认 15；0＝关。
         deadline = defn.get("artifact_deadline_turn")
@@ -2464,6 +2476,11 @@ class Engine:
         口径（批㊻ 第①件）：**不依赖「同输出」**——全绿本身就是可辨识状态；
         全绿状态一变（不再全绿）或交卷即归零（判据住探活册
         `[nonconvergence].green_stall_*`；工具名集合照第⑦件那份）。
+
+        **批87**：判「全绿」用**注册目标**口径（目标真实执行且全过 ⇒ 算全绿）——
+        不许因一个与目标无关的 `acceptance_green`／`narrowed` 标志让会话永远
+        跑测（smoke8 1252 真工件：目标节点已 PASSED，会话却 380 轮反复跑测
+        不能自然收卷）。没注册目标的旧会话 ⇒ 照旧口径（逐字节不变）。
         """
         try:
             tools = liveness.nc_tools()
@@ -2471,7 +2488,27 @@ class Engine:
         except Exception:                               # noqa: BLE001——读不出＝不判
             return 0, ""
         history = st.get("history", {}).get(agent["id"], [])
-        return liveness.green_stall_streak(history, tools, submits)
+        targets = self._verify_target_ids(None, st)   # 目标清单只从 st 取（不碰会话）
+        if not targets:
+            return liveness.green_stall_streak(history, tools, submits)
+        return liveness.green_stall_streak(history, tools, submits,
+                                            green_judge=lambda res: self._green_by_target(
+                                                res, targets))
+
+    def _green_by_target(self, result, targets) -> bool:
+        """这次跑测**算不算验收全绿**（批87；注册目标口径；零 LLM、零阈值）。
+
+        口径：目标**真实执行且全过** ⇒ 算全绿（会话可按注册判据收口）；
+        目标**缺证**（deselected／not_found／未执行）⇒ **不算全绿**
+        （不得以可见套件绿放行——smoke8 905 真工件：镜面渲「失败 0 项」）。
+        目标**真跑过且真败** ⇒ 不算全绿（照旧）。
+        """
+        obs = convmod.observe(result, targets=targets)
+        if obs["face"] == "green":
+            return True
+        if obs["face"] == "gap":
+            return False
+        return False
 
     def _green_stall_delivered(self, s: Session, anchor: str) -> bool:
         """这条「验收全绿·强催交」在**本段**投过没有？（账本判——带段锚）
@@ -2653,7 +2690,11 @@ class Engine:
         if len(runs) <= seen:
             return                                      # 没有新跑测——不重复评估
         self._conv_seen_rows[key] = len(runs)
-        obs = convmod.observe(runs[-1].get("result") if runs else None)
+        # 批87：best 存档面**同读注册目标**（目标缺证 ⇒ gap ⇒ 不存档——
+        # 缺证的绿面不得进 best 冒充「跑得最好那棵」）。
+        targets = self._verify_target_ids(s, st)
+        obs = convmod.observe(runs[-1].get("result") if runs else None,
+                              targets=targets)
         if obs["face"] == "gap":
             return                                      # gap 面（F 无定义）——不存档
         # 失败面（|F| 新低）与绿面（F=∅——978 型的 best 正是全绿那轮）都存档；
@@ -2674,13 +2715,52 @@ class Engine:
             guarded_files=self._guarded_test_files(s, st))
         if cand is not None:
             self._conv_best[key] = cands + [cand]
+            # 批87：best 快照**写明基准**——快照一律 **base-relative**（相对会话
+            # 基底抽的 diff）；基准语义显式化后，「不可重放的快照」在选择面
+            # 就被挡住（smoke8 1252 真工件：best 补丁判卷报
+            # 「patch does not apply」——基准不唯一／不干净）。
             cand["ref"] = s.artifacts.put({
                 "kind": "conv_best_snapshot",
                 "diff": cand.get("diff", ""),
                 "f": cand.get("f", []),
                 "n_pass": cand.get("n_pass", 0),
                 "n_fail": cand.get("n_fail", 0),
+                # 基准语义（结构键）＋基准标识（可重放的唯一基准）。
+                "base_kind": convmod.BASE_RELATIVE,
+                "base": str(st.get("base_commit") or ""),
             })
+
+    def _verify_target_ids(self, s: Session, st: dict) -> list[str]:
+        """本单的**注册验证目标 id 清单**（批87；机械、零猜）。
+
+        两源并集（都机械）：
+          * 开档冻结的 `verify_targets`（卷面注册面给的验收目标 id）；
+          * 本单**测试选择器**（`st["test_selector"]`——开档冻结的验收面选择器
+            就是注册目标本身：smoke8 905 的 `test/api/simple_test.py::
+            test__api__fix_string`、1252 的 `tests/test_utils.py::
+            test_from_iso_datetime[timezone1-False]`）。
+
+        旧会话没这两键 ⇒ **空表**（没有注册目标就没有「目标缺证」这回事，
+        行为逐字节不变）。
+        """
+        out: list[str] = []
+        raw = st.get("verify_targets")
+        if isinstance(raw, (list, tuple)):
+            for item in raw:
+                tid = str(item.get("id") if isinstance(item, dict) else item).strip()
+                if tid:
+                    out.append(tid)
+        selector = str(st.get("test_selector") or "").strip()
+        if selector:
+            out.append(selector)
+        # 去重（保持序）——同一目标两处登记不算两条。
+        seen: set[str] = set()
+        uniq: list[str] = []
+        for tid in out:
+            if tid not in seen:
+                seen.add(tid)
+                uniq.append(tid)
+        return uniq
 
     def _guarded_test_files(self, s: Session, st: dict) -> set[str]:
         """本单的**验证目标测试文件集**（机械判定；假绿护栏的判据面）。
@@ -2841,6 +2921,8 @@ class Engine:
         正文）——本件不重读物件库：每轮重读会把长会话的读盘放大成 O(n²)。
         """
         events = list(getattr(getattr(s, "ledger", None), "events", None) or [])
+        # 批87：注册验证目标（目标有效证据的判据面——旧会话空表＝行为不变）。
+        targets = self._verify_target_ids(s, st)
         results: dict[str, dict] = {}
         for rows in (st.get("history") or {}).values():
             for row in rows or []:
@@ -2866,7 +2948,9 @@ class Engine:
                 tool = str(payload.get("tool") or "")
                 result = results.get(str(payload.get("out_hash") or ""), {})
                 if tool in conv_tools:
-                    obs = convmod.observe(result)
+                    # 批87：观测面同读**注册目标**（目标缺证 ⇒ gap，不是 F=∅）——
+                    # 镜面／F 轨迹／best／gate 四者同口径。
+                    obs = convmod.observe(result, targets=targets)
                     rows.append({"kind": mirrormod.ROW_RUN, "face": obs["face"],
                                  "n": obs["n"], "digest": obs["digest"],
                                  "f": sorted(obs["f"] or [])})
@@ -3276,6 +3360,15 @@ class Engine:
         args = dict(args) if isinstance(args, dict) else {}
         brief = self._starve_args_brief(args)
         out_hash = str(item.get("out_hash") or "")
+        # 批87：**指针必须指向承载原文的那件**——判重派生件（【已读物】那两行）
+        # 带上原文 provenance 时，ref 改指原文那件（smoke8 1427 实证：指针指
+        # 派生件 ⇒ expand 取回的是提示不是原代码）。provenance 缺 ⇒ 照旧指
+        # 本件（expand 据派生标记如实报 gap——不拿提示冒充原文）。
+        result = item.get("result")
+        if isinstance(result, dict):
+            origin = str(result.get(devices.ORIGIN_REF_KEY) or "")
+            if origin:
+                out_hash = origin[len("artifact:"):-len(".json")]
         ref = f"artifact:{out_hash}.json"
         return {directivemod.COLD_TOOL_KEY: tool,
                 directivemod.COLD_ARGS_KEY: args,
@@ -5394,7 +5487,14 @@ class Engine:
                 "repeated_turn": int(prior_turn),
                 "repeated_of": file_sha,
                 "delivered": [],
+                # 批87：这是**派生提示**不是原文——打上派生标记，并挂上**原文
+                # provenance**（首读那件的 ref）：断粮换指针时指针据此回到原文，
+                # expand 拿到提示件也据派生标记如实报 gap（不拿提示冒充原文）。
+                devices.DERIVED_KEY: devices.DERIVED_NOTICE,
             })
+            origin = self._origin_read_ref(s, agent["id"], path, file_sha)
+            if origin:
+                result[devices.ORIGIN_REF_KEY] = origin
             self._record_read_call(s, agent, step, turn, tool, args, result, {
                 "repeated": True, "path": path,
                 "bytes": result["bytes"], "sha": file_sha[:8],
@@ -5415,12 +5515,61 @@ class Engine:
             "incremental_of": file_sha,
             "delivered": remaining,
             "repeated": False,
+            # 批87：增量件同样是**派生件**（正文只有新增那几行）——打标记＋挂
+            # 原文 provenance，指针据此回到承载全文的那件。
+            devices.DERIVED_KEY: devices.DERIVED_INCREMENT,
         })
+        origin = self._origin_read_ref(s, agent["id"], path, file_sha)
+        if origin:
+            result[devices.ORIGIN_REF_KEY] = origin
         self._record_read_call(s, agent, step, turn, tool, args, result, {
             "incremental": True, "path": path, "bytes": result["bytes"],
             "sha": file_sha[:8], "delivered": remaining,
         })
         return result
+
+    def _origin_read_ref(self, s: Session, actor: str, path: str,
+                         file_sha: str) -> str:
+        """同一文件（同一 sha）**首读那件**的 artifact ref（批87 原文 provenance）。
+
+        机械求值（零 LLM、零猜）：账上 `tool.returned` 里，本 actor 在同一 path
+        上**成功读过**（非判重派生件）的那件——取**最早**一件的 out_hash。
+        读不到（首读没落账／旧账缺件）⇒ 空串（调用方照旧：指针只能指派生件，
+        expand 据派生标记如实报 gap——**不猜、不造**）。
+        """
+        if not path or not file_sha:
+            return ""
+        best = ""
+        for ev in s.ledger.events:
+            if ev.get("type") != "tool.returned":
+                continue
+            payload = ev.get("payload") or {}
+            if str(payload.get("actor") or "") != actor:
+                continue
+            if str(payload.get("tool") or "") not in ("read_file", "dump"):
+                continue
+            out_hash = str(payload.get("out_hash") or "")
+            if not out_hash:
+                continue
+            try:
+                blob = s.artifacts.get(out_hash)
+            except Exception:                   # noqa: BLE001——取不到就当没有
+                continue
+            if not isinstance(blob, dict):
+                continue
+            if devices.is_derived_notice(blob):
+                continue                        # 派生件不作原文
+            got_path = ctxmod.normalize_path(
+                str(blob.get("path") or payload.get("path") or ""), s.work)
+            if not got_path or got_path != path:
+                continue
+            span = blob.get("span") if isinstance(blob.get("span"), dict) else {}
+            sha = str(span.get("file_sha") or blob.get("sha") or "")
+            if sha and file_sha and sha != file_sha:
+                continue                        # 文件已改——旧件不作本轮原文
+            if not best:
+                best = out_hash
+        return f"artifact:{best}.json" if best else ""
 
     def _record_read_call(self, s: Session, agent: dict, step: dict, turn: int,
                           tool: str, args: dict, result: dict,

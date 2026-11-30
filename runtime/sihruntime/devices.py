@@ -528,6 +528,35 @@ def document_text(obj) -> tuple[str, str]:
 
 _ARTIFACT_DIGEST_RE = re.compile(r"[0-9a-f]{16}")
 
+#: 批87：**原文 provenance** 键（结构键，ASCII，无内容）。
+#:
+#: 重复读／增量读的**派生提示**（【已读物】／【增量】那两行）被落成物件后，
+#: 断粮换指针时若拿这件的摘要当冷面 ref，模型 expand 取回的就是提示本身
+#: （smoke8 1427 真工件：expand 回执 `total_lines=2`，取回的是提示不是原代码）。
+#: 本键把**承载原文的那件**（首读 out_hash）挂在派生件上 ⇒ 指针能回到原文。
+ORIGIN_REF_KEY = "origin_ref"
+
+#: 批87：**派生件**标记（结构键）——真件是「重复读／增量读的提示」，
+#: 不是原文。它让 expand 得以如实报 gap（不许拿提示冒充原文）。
+DERIVED_KEY = "derived"
+DERIVED_NOTICE = "repeat_notice"
+DERIVED_INCREMENT = "increment"
+
+
+def is_derived_notice(obj) -> bool:
+    """这件是**派生提示**（重复读／增量读）而不是原文吗（机械判据）。
+
+    两条并集（都机械）：
+      * 带派生标记（批87 起落的新件）；
+      * 带 `repeated`／`incremental` 标记（**旧账也认**——批14 那批判重件就是
+        这个形状：正文是【已读物】／【增量】提示，不是原文）。
+    """
+    if not isinstance(obj, dict):
+        return False
+    if str(obj.get(DERIVED_KEY) or "") in (DERIVED_NOTICE, DERIVED_INCREMENT):
+        return True
+    return bool(obj.get("repeated")) or bool(obj.get("incremental"))
+
 
 def _expand_digest(ref: str) -> str:
     """指针卡 ref → 物件库摘要；形不合即拒（不让 expand 变成任意读文件的口子）。"""
@@ -558,6 +587,23 @@ def expand(root: Path, ref: str, start: int = 1, end: int | None = None,
         raise DeviceError("expand 只能在网关内调用（需要会话物件库；无库不取件）")
     digest = _expand_digest(ref)
     obj = store.get(digest)                     # 取不到／被改即抛，错误原文上抛给网关留痕
+    # 批87：**派生提示不是原文**——重复读／增量读的提示件（【已读物】那两行）
+    # 若被当原文展开，模型拿回的是提示而不是代码（smoke8 1427 实证：expand
+    # 成功、取回 `total_lines=2` 的提示）。**如实报 gap**：把提示本体交回，
+    # 并标明「这是派生提示，不是原文」——不许拿提示冒充原文。
+    if is_derived_notice(obj):
+        return {
+            "ref": ref, "start": 1, "end": 0, "total_lines": 0,
+            "text": "", "sha": sha16(canonical_json(obj)), "field": "",
+            "bytes": 0, "truncated": False, "requested_end": None,
+            "span": {"start": 1, "end": 0, "total_lines": 0,
+                     "file_sha": sha16(canonical_json(obj))},
+            "span_basis": "artifact-doc", "doc_sha": sha16(canonical_json(obj)),
+            # gap 面：这一件不是原文，取不到原文（真回执里的空正文＋标记）。
+            "gap": True, "not_source": True,
+            "derived": str(obj.get(DERIVED_KEY) or ""),
+            "origin_ref": str(obj.get(ORIGIN_REF_KEY) or ""),
+        }
     doc, field = document_text(obj)
     lines = doc.splitlines()
     total = len(lines)

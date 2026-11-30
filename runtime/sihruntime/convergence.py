@@ -62,9 +62,223 @@ def _failure_set_mod():
 # 观测三值（批72 公式 2）：green／fail／gap
 # ────────────────────────────────────────────────────────────────────────
 
-def face_of(result) -> str:
-    """run_tests 结果 → 观测面（green／fail／gap；零题目知识）。"""
+#: 批87：**无有效证据**的机械闭集（目标没执行那几种形态）。
+#:
+#: 病根（smoke8 905 真工件）：跑测回执逐字为
+#: `passed=true, returncode=0, acceptance_green=false`，summary 含
+#: 「2 passed, **5 deselected**」——登记目标被 deselect（**未执行**）。旧口径下
+#: rc=0 ⇒ 既不是 green 也不是 gap ⇒ 落进「失败 N 项」分支且 N=0 ⇒ 镜面渲成
+#: 「最近一次跑测：失败 0 项」——**假绿**（目标压根没跑，却读成「跑了没败」）。
+#:
+#: 治法＝**如实分类**（不加阈值、不改判卷零 LLM）：目标 deselected／not_found／
+#: 未收集／未执行 ⇒ **gap（无有效证据，F 无定义）**，与「有执行且零失败
+#: （F=∅，真全绿）」严格分开。判据面在**这一件**求值，镜面／F 轨迹／best／gate
+#: 四者同读它 ⇒ 四者同口径。
+#:
+#: 键名（结构键，ASCII）：读数面上的目标证据。
+TARGET_EVIDENCE_KEY = "target_evidence"
+TARGET_COVERED = "covered"        # 目标有执行证据（跑了，且读得出结论）
+TARGET_MISSING = "missing"        # 目标没执行／没结论（deselected／not_found…）
+TARGET_DESELECTED = "deselected"  # 目标被 deselect（pytest 计数行）
+
+#: pytest 摘要行里的「N deselected」计数（机械文本判据——零题目知识）：
+#: 形如 ``2 passed, 5 deselected in 0.42s``。
+_DESELECTED_RE = None
+
+
+def _deselected_count(text) -> int:
+    """跑测输出里「deselected」计数（机械求值；取不到＝0）。
+
+    口径：pytest 摘要行 ``N passed, M deselected in Xs`` 里的 M；也认
+    ``M deselected`` 单独形。**只认数字＋deselected 这个词**（零题目知识）。
+    """
+    import re
+    global _DESELECTED_RE
+    if _DESELECTED_RE is None:
+        _DESELECTED_RE = re.compile(r"(\d+)\s+deselected")
+    total = 0
+    for line in str(text or "").splitlines():
+        for m in _DESELECTED_RE.finditer(line):
+            total += int(m.group(1))
+    return total
+
+
+def _observed_nodes(result) -> list[str]:
+    """这次跑测里**出现过结论**的测试身份（机械求值；零 LLM、零猜）。
+
+    两源并集：
+      * 读数面显式的结论表（`target_results`／`targets` 表：每项带 `id` 与
+        `status`）——**只收有结论的**（passed／failed／error／skipped）；
+        `not_found`／缺项＝**没有结论**（不算覆盖）；
+      * 输出文本里逐行解析出的节点行（`PASSED <nodeid>`／`FAILED <nodeid>`
+        等 pytest 摘要行）——形制通用，零题目知识。
+    """
     if not isinstance(result, dict):
+        return []
+    out: list[str] = []
+    rows = result.get("target_results")
+    if not isinstance(rows, (list, tuple)):
+        rows = result.get("targets")
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        tid = str(row.get("id") or row.get("node") or "").strip()
+        if not tid:
+            continue
+        status = str(row.get("status") or row.get("outcome") or "").strip()
+        if not status or status == "not_found":
+            continue                       # 没结论＝没覆盖（不猜）
+        out.append(tid)
+    out += _parsed_nodes(_result_text(result))
+    return out
+
+
+def _parsed_nodes(text) -> list[str]:
+    """输出文本 → 出现过结论的节点身份（pytest 摘要行形制；零题目知识）。
+
+    认 ``PASSED``／``FAILED``／``ERROR``／``SKIPPED``／``XFAIL``／``XPASS``
+    状态词后跟的 nodeid（形如 ``PASSED tests/test_x.py::test_y[param]``）。
+    """
+    import re
+    if not text:
+        return []
+    pat = re.compile(r"^(?:PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\s+(\S+)")
+    out: list[str] = []
+    for line in str(text).splitlines():
+        m = pat.match(line.strip())
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def _result_text(result) -> str:
+    """跑测回执里的可读文本（summary／failure_excerpt／output 并集）。"""
+    if not isinstance(result, dict):
+        return ""
+    parts: list[str] = []
+    for key in ("summary", "failure_excerpt", "output"):
+        val = result.get(key)
+        if isinstance(val, (list, tuple)):
+            parts += [str(x) for x in val if x]
+        elif val:
+            parts.append(str(val))
+    return "\n".join(parts)
+
+
+def _not_found_ids(result) -> list[str]:
+    """读数面显式报的「目标没找到」身份（not_found ⇒ 无有效证据）。"""
+    if not isinstance(result, dict):
+        return []
+    out: list[str] = []
+    rows = result.get("not_found")
+    if isinstance(rows, (list, tuple)):
+        for row in rows:
+            if isinstance(row, dict):
+                tid = str(row.get("id") or row.get("node") or "").strip()
+                if tid:
+                    out.append(tid)
+            elif isinstance(row, str) and row.strip():
+                out.append(row.strip())
+    return out
+
+
+def _declared_targets(result) -> list[str]:
+    """这次跑测**声明要跑**的目标身份（机械求值；取不到＝空表＝不判缺证）。"""
+    if not isinstance(result, dict):
+        return []
+    rows = result.get("targets")
+    out: list[str] = []
+    for row in (rows or []):
+        if isinstance(row, dict):
+            tid = str(row.get("id") or row.get("node") or "").strip()
+            if tid:
+                out.append(tid)
+        elif isinstance(row, str) and row.strip():
+            out.append(row.strip())
+    return out
+
+
+def target_evidence(result, targets=None) -> dict:
+    """目标**有效证据**的机械求值（批87）。
+
+    返回 ``{"covered": bool, "missing": [...], "deselected": int}``：
+
+      * **covered** ＝ 登记目标**有执行证据**（跑了，且读得出结论）——
+        真的全绿与「没跑」据此分得开；
+      * **missing** ＝ 登记目标**没证据**的那些（deselected／not_found／
+        未收集／未执行）；
+      * **deselected** ＝ 输出里 deselect 的计数（pytest 计数行，只作留痕）。
+
+    **判据面在这一件求值**（镜面／F 轨迹／best／gate 四者同读它 ⇒ 同口径）。
+
+    口径（零题目知识、零阈值）：
+      * `targets` 入参给了 ⇒ 以它为准（注册判据面给的验收目标）；没给 ⇒
+        读数面自带 `targets`；仍没有 ⇒ **没有注册目标就没有「缺证」这回事**
+        （照旧行为逐字节不变）。
+      * 目标**有结论**（出现在节点行／结论表里）⇒ 覆盖；
+        `not_found` 显式报出 ⇒ **缺证**（判卷器明说没这节点）。
+      * 声明了目标、目标**没结论** ⇒ 缺证。deselect 计数**不单独定罪**——
+        目标真跑过并 PASSED 时，同一次跑测里别的测试被 deselect 是常事
+        （smoke8 1252 真工件：「4 passed, 34 deselected」而目标 PASSED ⇒
+        那是真全绿，不是缺证）。
+    """
+    declared = [str(t).strip() for t in (targets or []) if str(t).strip()]
+    if not declared:
+        declared = _declared_targets(result)
+    text = _result_text(result)
+    deselected = 0
+    if isinstance(result, dict):
+        deselected = int(result.get("deselected") or 0)
+    if not deselected:
+        deselected = _deselected_count(text)
+    observed = _observed_nodes(result)
+    not_found = _not_found_ids(result)
+    if not declared:
+        # 没有注册目标 ⇒ 不判缺证（照旧）。但显式 not_found 仍是缺证。
+        return {"covered": not not_found, "missing": list(not_found),
+                "deselected": deselected}
+    missing = [t for t in declared
+               if t in not_found or not _target_observed(t, observed)]
+    covered = not missing
+    return {"covered": covered, "missing": missing, "deselected": deselected}
+
+
+def _target_observed(target: str, observed) -> bool:
+    """注册目标**有结论**吗（机械判据；参数化同族算命中）。
+
+    命中口径：逐字相同；或目标是观测节点的前缀且分界在 ``::``／``[`` 处
+    （参数化实例与其函数同族——``test_x`` ↔ ``test_x[param]``）。**不猜**：
+    形不近（``test__api__fix_string`` vs ``test__api__fix_string_specific``
+    这类**不同**节点）不算命中——那正是 smoke8 905 的病根（目标被 deselect，
+    跑的却是**别的**同名族节点）。
+    """
+    tid = str(target or "").strip()
+    if not tid:
+        return False
+    for node in observed or []:
+        node = str(node)
+        if node == tid:
+            return True
+        if node.startswith(tid + "[") or node.startswith(tid + "::"):
+            return True
+        if tid.startswith(node + "[") or tid.startswith(node + "::"):
+            return True
+    return False
+
+
+def face_of(result, targets=None) -> str:
+    """run_tests 结果 → 观测面（green／fail／gap；零题目知识）。
+
+    批87：**目标没执行 ＝ gap**（无有效证据）——`deselected`／`not_found`／
+    未收集／未执行时，F 无定义，**不得**与「有执行且零失败（F=∅）」混淆
+    （smoke8 905 实证：目标被 deselect，旧口径落进「失败 0 项」＝假绿）。
+    """
+    if not isinstance(result, dict):
+        return "gap"
+    # 批87：登记目标缺证 ⇒ 先判 gap（**先于** green／fail——目标没跑，
+    # 无论可见套件多绿都不构成目标的有效证据）。
+    ev = target_evidence(result, targets)
+    if not ev["covered"] and (ev["missing"] or ev["deselected"]):
         return "gap"
     if liveness.result_green(result):
         return "green"
@@ -107,17 +321,48 @@ def f_of(result, fs_mod=None) -> frozenset | None:
         return None                     # 抽不出唯一判定＝无数据（不造集）
 
 
-def observe(result, fs_mod=None) -> dict:
-    """一次跑测结果 → 一条观测（face＋F＋n＋指纹；gap 面带原因另账）。"""
-    face = face_of(result)
+def observe(result, fs_mod=None, targets=None) -> dict:
+    """一次跑测结果 → 一条观测（face＋F＋n＋指纹；gap 面带原因另账）。
+
+    批87：观测里带**目标有效证据**读数（`target_evidence`）——镜面／F 轨迹／
+    best／gate 四者同读它 ⇒ 四者同口径（目标缺证不得任一处显示 F=∅／绿）。
+    """
+    face = face_of(result, targets)
     f = f_of(result, fs_mod) if face != "gap" else None
+    ev = target_evidence(result, targets)
     return {
         "face": face,
         "f": f if face == "fail" else (f if face == "green" else None),
         "n": (len(f) if (face == "fail" and f is not None) else
               (0 if face == "green" else None)),
         "digest": ("" if f is None else _f_digest(f)),
+        # 批87：目标证据（同口径读数；旧账无此键时是空读数——载荷不新增字段，
+        # 这里只是观测字典的内部读数，调用方按需取）。
+        "target_evidence": ev,
     }
+
+
+#: 批87：best 快照的**基准语义**闭集（base-relative／incremental）。
+#:
+#: 病根（smoke8 1252 真工件）：第二局的 best 快照判卷报
+#: 「patch does not apply」——快照的基准不唯一／不干净（增量快照相对上一版，
+#: 不是相对基底 ⇒ 拿到干净副本上打不上）。故基准语义**写死**：best 快照一律
+#: **base-relative**（相对会话基底）；增量基准的快照**不得**进 best。
+BASE_RELATIVE = "base-relative"
+INCREMENTAL = "incremental"
+
+
+def replayable_base(blob) -> bool:
+    """best 快照**可重放**吗（批87）——机械判据。
+
+    可重放 ＝ 基准是 **base-relative**（相对会话基底）——拿到**干净副本**
+    上能直接 apply（增量快照相对上一版，打不上干净副本 ⇒ 不可重放）。
+    缺基准标识的旧快照按 base-relative 判（照旧语义逐字节不变）。
+    """
+    if not isinstance(blob, dict):
+        return False
+    kind = str(blob.get("base_kind") or BASE_RELATIVE)
+    return kind == BASE_RELATIVE
 
 
 def _f_digest(f: frozenset) -> str:
@@ -131,7 +376,7 @@ def _f_digest(f: frozenset) -> str:
 # F 轨迹与 CONV-03 窗口（纯函数——单测直调，账本面现算不设内存状态）
 # ────────────────────────────────────────────────────────────────────────
 
-def trajectory(history_rows, fs_mod=None) -> dict:
+def trajectory(history_rows, fs_mod=None, targets=None) -> dict:
     """工具历史（fold 的 history 行）→ F 轨迹（有效观测逐条＋gap/green 另账）。
 
     返回 {"rows": [...], "greens": int, "gaps": int}——rows 逐观测
@@ -146,7 +391,7 @@ def trajectory(history_rows, fs_mod=None) -> dict:
             continue
         if str(item.get("tool") or "") not in conv_tools:
             continue
-        obs = observe(item.get("result"), fs_mod)
+        obs = observe(item.get("result"), fs_mod, targets)
         if obs["face"] == "gap":
             gaps += 1
             continue
@@ -244,7 +489,11 @@ def select_best(candidates) -> dict | None:
     """
     eligible = [c for c in (candidates or [])
                 if isinstance(c, dict) and c.get("has_run_tests_evidence")
-                and not c.get("guarded_test_touched")]
+                and not c.get("guarded_test_touched")
+                # 批87：**不可重放的快照不得进 best**——基准语义不是 base-relative
+                # （增量快照相对上一版）的候选，拿到干净副本上打不上
+                # （smoke8 1252 真工件：best 补丁判卷报「patch does not apply」）。
+                and c.get("base_kind", BASE_RELATIVE) == BASE_RELATIVE]
     if not eligible:
         return None
     return min(eligible, key=best_rank_key)
@@ -333,6 +582,9 @@ def archive_on_new_low(candidates, obs: dict, diff_text: str,
             "n_pass": int(n_pass or 0),
             "diff": str(diff_text or ""),
             "has_run_tests_evidence": True,
+            # 批87：候选的基准语义（**base-relative**——相对会话基底；相对上一版
+            # 的增量快照不可重放，不得进 best，见 select_best）。
+            "base_kind": BASE_RELATIVE,
             # 批78 假绿护栏的标记（参选时过滤——见 select_best）。
             "guarded_test_touched": bool(guarded_hit),
             "guarded_files": guarded_hit,
