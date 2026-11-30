@@ -195,6 +195,23 @@ def _load_run(raw) -> dict:
         raise BankError("册子 [run].wall_budget_s 缺或不是非负整数"
                         "（0＝不设；负／非整数＝拒载）")
     out["wall_budget_s"] = value
+    # 批83：**外层**墙钟预算（跑批调用面的输入——外层 `timeout` 的秒数由人给）。
+    # 缺省无值＝不设（缺键给 0 ⇒ 跑批层不知道外层剩余 ⇒ 旧路径逐字节不变）；
+    # 负数／非整数／布尔＝拒载（照 wall_budget_s 同款）。
+    value = raw.get("outer_wall_budget_s", 0)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise BankError("册子 [run].outer_wall_budget_s 缺或不是非负整数"
+                        "（0＝不设；负／非整数＝拒载）")
+    out["outer_wall_budget_s"] = value
+    # 批83：传输死**退避**的启用面（跑批调用面的**运行决策**，不是判据——法册给
+    # 「等多久是对的」：core/law/liveness-policy.toml [transport_backoff].base_s）。
+    # 缺键＝缺省 False＝关＝零间隔重开＝批⑦ 旧路径逐字节不变；非布尔＝拒载
+    # （照 freeze_split 同款）。
+    value = raw.get("transport_backoff_enabled", False)
+    if not isinstance(value, bool):
+        raise BankError("册子 [run].transport_backoff_enabled 不是布尔"
+                        "（缺键＝缺省 False＝关）")
+    out["transport_backoff_enabled"] = value
     for key, default in (("freeze_split_unit_nodes", 3),
                          ("freeze_split_max_units", 6)):
         value = raw.get(key, default)

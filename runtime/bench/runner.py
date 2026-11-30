@@ -2327,6 +2327,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     retry_evidence: str = "",   # 批⑳丙：打回证据材料件路径（空＝无）
                     retry_notice: str = "",     # 批⑳丙：旧文本通知（非 ctx 面回退）
                     wall_budget_s: int | None = None,   # 批㊻ 第②件：每题墙钟预算
+                    outer_wall_budget_s: int | None = None,  # 批83：外层 timeout 剩余预算
                     park_legacy: dict | None = None,   # 批61 件5：park 重开的上轮遗产
                     _live: dict | None = None) -> dict:   # 批⑯：活容器登记簿（单一真源）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
@@ -2553,6 +2554,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         abort_kind = ""
         absent = ""
         iterations = 0
+        wrapper_cut = False               # 批83：SIGTERM（外层掐断）落的＝收卷走判卷
         # 批⑮：run_tests 进容器——会话期间把设备换成容器形（退出即还原）。
         # 工人（模型）调设备与闸面判据跑测都走这一条 ⇒ 同一口径。
         # 批⑯：换绑传**登记簿**（不是抄一份名字）——每次跑测现读当前名字
@@ -2566,9 +2568,20 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 # 探活（批㊷ G4）：**取消标记**在场 → 优雅中止（**不硬杀**）——
                 # 死因落 `external_cancel`（闭集扩位在册子 [run].abort_kinds）；
                 # 外壳 finally 照常拆容器（不留野容器）。
+                #
+                # 批83：**取消来源可辨**——SIGTERM（外层 `timeout` 掐断）落的是另一枚
+                # 载荷（法册 `[cancel].sigterm_payload`）⇒ 死因**细分**成
+                # `wrapper_timeout`（闭集加一值，**不再冒充 external_cancel**），
+                # 且**收 best 快照走判卷**（照 LIV-05／CONV-03 同款收卷：不是空账）。
+                # 显式取消（人写标记）＝**旧语义一字不动**（仍是 graceful abort）。
                 if cancel_requested():
-                    aborted = cancel_reason()
-                    abort_kind = ABORT_KIND_EXTERNAL_CANCEL
+                    if cancel_source() == liveness.CANCEL_SOURCE_SIGTERM:
+                        wrapper_cut = True          # 外层掐断 → 收卷走判卷（不是 abort）
+                        abort_kind = ABORT_KIND_WRAPPER_TIMEOUT
+                        aborted = ""
+                    else:
+                        aborted = cancel_reason()
+                        abort_kind = ABORT_KIND_EXTERNAL_CANCEL
                     consume_cancel_marker()      # 一次性请求：叫停这一局即消失
                     break
                 # 批㊻ 第②件：**墙钟预算到点 → 强制交卷**（不是 abort）——
@@ -2602,9 +2615,15 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 rounds = calls
                 # 探活（批㊷ G4）：引擎侧先落了取消终局（LIV-03）时，本层要**认**
                 # 这一刀——死因落 external_cancel（不落空账、不落 aborted 空跑）。
+                # 批83：同款**来源可辨**——SIGTERM 落的＝wrapper_timeout＋收卷判卷。
                 if cancel_requested():
-                    aborted = cancel_reason()
-                    abort_kind = ABORT_KIND_EXTERNAL_CANCEL
+                    if cancel_source() == liveness.CANCEL_SOURCE_SIGTERM:
+                        wrapper_cut = True
+                        abort_kind = ABORT_KIND_WRAPPER_TIMEOUT
+                        aborted = ""
+                    else:
+                        aborted = cancel_reason()
+                        abort_kind = ABORT_KIND_EXTERNAL_CANCEL
                     consume_cancel_marker()      # 一次性请求：叫停这一局即消失
                     break
                 if st.get("done"):
@@ -2698,8 +2717,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # 批61 件4：强制收卷（CONV-03 或 LIV-05 墙钟到点）→ **收 best 快照走判卷**
     # （不是当前树）——best＝|F| 新低存档的候选（护栏：候选必带 run_tests 证据）；
     # ref 取不到＝照旧收当前补丁（不造空 diff）。978 回归防护：441 轮的答案不被丢。
+    # 批83：外层 wrapper 掐断（SIGTERM）**同款收卷**——取消前的 best 快照走判卷
+    # （照 LIV-05／CONV-03 一条路；**不是空账**：那正是 SIGTERM 连环案的病根）。
     conv_best_used = ""
-    if forced_submit:
+    if forced_submit or wrapper_cut:
         best_ref = str(conv_close.get("best_ref") or "") or \
             session_conv_best_ref(session_dir)
         patch_text, patch_error, conv_best_used = apply_best_snapshot(
@@ -2721,6 +2742,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     judged: dict = {}
     kind: str | None = abort_kind or None
     status = "completed"
+    park_pv: dict = {}                  # 批83：park 遗产要的收口窗口读数（三路径判定给）
+    machine_hit = False                 # 批83：判卷环境坏（路径 C）＝不 park
     if aborted:
         status = "aborted"
         verdict = "aborted"
@@ -2739,6 +2762,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         machine = machine_fault_reason(judged, reason)
         if machine:
             reason = machine[1]
+        machine_hit = bool(machine)
         # 批㊷ 第⑦件：会话终局「验收不收敛」（LIV-02）→ 这一题**计 judged**
         # （进验收失败分母；口径住探活册 `[nonconvergence].count_as_judged`）。
         # 终态 verdict＝fail（判卷发生了＝题没做对），**不是** aborted 空账
@@ -2785,6 +2809,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         park_reason = ""
         decision = park_decide(verdict, bool(machine_fault_reason(judged, reason)),
                                conv_close, session_f_traj(session))
+        park_pv = dict(decision.get("pv") or {})
         if decision["path"] == "C":
             park_reason = "park=env"
         elif decision["path"] == "A":
@@ -2807,6 +2832,48 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         reason = f"{forced_submit}｜{reason}"
         judged = dict(judged or {})
         judged["forced_submit"] = True
+    # 批83：外层 wrapper 掐断（SIGTERM）——**收 best 快照走判卷**（不是空账：
+    # 那正是 SIGTERM 连环案的病根——掐掉的局连读数都没留下）。死因**细分**成
+    # `wrapper_timeout`（闭集加一值）：**不再冒充 external_cancel**。
+    # 判卷死因（copy_pollution 之类）若另有其人，照旧优先（既有语义不动）。
+    if wrapper_cut:
+        reason = (f"{WRAPPER_TIMEOUT_MARK}：外层 timeout 掐断（SIGTERM）"
+                   "——取消前 best 快照走判卷｜" + reason)
+        judged = dict(judged or {})
+        judged["wrapper_timeout"] = True
+        if not kind:
+            kind = ABORT_KIND_WRAPPER_TIMEOUT
+
+    # ── 批83：**park 代必死局**（外层预算闸）────────────────────────────────
+    # 判据：外层剩余墙钟 **< 续局最低起步量**（数值住法册 [outer_wall].min_start_s
+    # ——未校准 v1）⇒ 下一局**注定**被外层 SIGTERM 掐掉（掐掉＝空账＝白烧）⇒
+    # **不开新局**，改走**既有 park=queued**（遗产继承照批61 的 assembler 路：
+    # session-legacy 段＝法册 context-kinds@9 第 20 种；**零新机制**）。
+    #
+    # 三条前提（缺一即不 park，**照旧**）：
+    #   ① 外层预算**有值**（外层剩余未知＝闸休眠——没配外层预算就没有「剩余」）；
+    #   ② 本局**没过**（pass＝题做对了，没必要续）；
+    #   ③ 判卷环境**不坏**（路径 C：环境没好之前续跑也是白烧）。
+    outer_left_s: int | None = None
+    if outer_wall_budget_s:
+        outer_left_s = max(0, int(outer_wall_budget_s - (time.monotonic() - started)))
+    min_start_s = liveness.outer_min_start_s()
+    if (outer_left_s is not None and min_start_s > 0
+            and outer_left_s < min_start_s
+            and verdict != "pass" and not machine_hit):
+        park_note = (f"park 代必死局：外层剩余 {outer_left_s} 秒 < 续局起步量 "
+                     f"{min_start_s} 秒——**不开新局**（那一局注定被外层掐掉＝"
+                     "空账＝白烧）；待续队列在案，重开走 assembler 继承上轮遗产")
+        if not (judged or {}).get("parked"):
+            # 三路径里没 park 过（本闸）⇒ **补一次入队**（遗产＝本局现读的）。
+            legacy = build_park_legacy(session, park_pv, conv_close)
+            park_enqueue({"qid": qid, "sid": sid,
+                          "reason": _pfx(reason)[:200],
+                          "legacy": legacy})
+            judged = dict(judged or {})
+            judged["parked"] = True
+            park_note = f"park=queued（{park_note}）"
+        reason = f"{reason}｜{park_note}"
 
     wall = round(time.monotonic() - started, 3)
     # 批61 件7：越册模型确认随成绩行落账（醒目行已打 stderr——这里补账面）。
@@ -2827,11 +2894,14 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         # [run].abort_kinds，现读；码里不私设新值）。其余传输死因
         # （http／malformed／zero_output 父类）照旧落 transport。
         dkind = str(death["kind"])
-        if (dkind in (providers.ZERO_OUTPUT_TRUNCATED, providers.ZERO_OUTPUT_EMPTY)
-                and dkind in abort_kinds(bank)):
-            kind = dkind
-        elif "transport" in abort_kinds(bank):
-            kind = "transport"
+        # 批83：外层 wrapper 掐断（wrapper_cut）时**不**让传输死因盖住掐断死因
+        # （那正是 SIGTERM 连环案要分清的那一刀）；死因原文照旧进 reason。
+        if not wrapper_cut:
+            if (dkind in (providers.ZERO_OUTPUT_TRUNCATED, providers.ZERO_OUTPUT_EMPTY)
+                    and dkind in abort_kinds(bank)):
+                kind = dkind
+            elif "transport" in abort_kinds(bank):
+                kind = "transport"
     row = _score_row(qid=qid, question=question, rounds=rounds,
                      tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
                      sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
@@ -2842,7 +2912,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                  tokens=tokens_in + tokens_out, tokens_in=tokens_in,
                  tokens_out=tokens_out, wall_seconds=wall, diff=diff_path,
                  diff_bytes=diff_bytes, judged=judged, verdict=verdict,
-                 abort_kind=kind, scorecard=replay_score(None, bank))
+                 abort_kind=kind, outer_left_s=outer_left_s,
+                 scorecard=replay_score(None, bank))
 
 
 def _workorder_valid(envelope: dict | None) -> bool:
@@ -3322,6 +3393,20 @@ LAYER_SEAT = "seat"
 #: 批㊷ G4；闭集现读，越集不落）。
 ABORT_KIND_EXTERNAL_CANCEL = "external_cancel"
 
+#: 外层 wrapper 掐断的死因名（批83：**闭集加一值**，题库册 [run].abort_kinds
+#: 同步登记——既有七个值一字不动、顺序不动，只在末尾追加一位）。
+#:
+#: 为什么要有这一值（SIGTERM 连环案，主编排 2026-11-30 破案）：外层
+#: `timeout 8100` 到点 → SIGTERM → 落取消标记 → 账面记 external_cancel
+#: ——**冒充**了「人显式叫停」。四案（1702／5317／1252／1427）全是这一形。
+#: 细分后：显式取消＝external_cancel（**旧语义一字不动**）；外层掐断＝
+#: wrapper_timeout（且**收 best 快照走判卷**，不再是空账）。
+ABORT_KIND_WRAPPER_TIMEOUT = "wrapper_timeout"
+
+#: 成绩行 reason 里的可辨识标记（照 WALL_FORCE_MARK＝`rule=LIV-05` 形制）——
+#: 收卷方式轴按它单列（归既有 forced_submit 类，**不新增闭集值**）。
+WRAPPER_TIMEOUT_MARK = f"abort_kind={ABORT_KIND_WRAPPER_TIMEOUT}"
+
 #: R7 锁的「拒用」档位名（**档位现读** liveness.patch_lock_mode()；本常量只是
 #: 档位**词汇**的镜像——判据＝册子 [patch_lock].mode 的现值，不是本常量）。
 PATCH_LOCK_BLOCK_MODE = "block"
@@ -3456,6 +3541,19 @@ def cancel_requested() -> bool:
         return bool(liveness.cancel_requested())
     except Exception:                                   # noqa: BLE001——读不出＝不在场
         return False
+
+
+def cancel_source() -> str:
+    """取消的**来源**（批83：SIGTERM vs 显式取消——载荷判据住法册）。
+
+    返回 `liveness.CANCEL_SOURCE_SIGTERM`（外层 wrapper 掐断）／
+    `liveness.CANCEL_SOURCE_EXPLICIT`（人显式叫停）。读不出＝按显式取消处置
+    （旧语义＝保守默认，不静默改判）。
+    """
+    try:
+        return str(liveness.cancel_source() or liveness.CANCEL_SOURCE_EXPLICIT)
+    except Exception:                                   # noqa: BLE001——读不出＝显式取消
+        return liveness.CANCEL_SOURCE_EXPLICIT
 
 
 def install_cancel_handler() -> bool:
@@ -4058,11 +4156,114 @@ def _wall_budget_s(bank, override: int | None = None) -> int:
         return 0
 
 
+def _outer_wall_budget_s(bank, override: int | None = None) -> int:
+    """**外层墙钟预算**（秒）：入参优先 → 册子 [run].outer_wall_budget_s →
+    法册 [outer_wall].outer_budget_s → **0＝不设**。
+
+    口径（照 `_wall_budget_s` 同款）：**缺省无值＝不设**（0＝不设，不是「上限
+    为零」＝立刻掐）；读不出／越形一律回 0（不猜、不炸）。
+
+    这是**跑批调用面的输入**（外层 `timeout` 的秒数由人给），不是判据——判据
+    住法册（[outer_wall].min_start_s 起步量／[transport_backoff].base_s 退避）。
+    """
+    if override is not None:
+        try:
+            return max(0, int(override))
+        except (TypeError, ValueError):
+            return 0
+    run = dict(getattr(bank, "run", None) or {})
+    value = run.get("outer_wall_budget_s")
+    if value is None:
+        try:
+            return int(liveness.outer_budget_s())
+        except Exception:                               # noqa: BLE001——读不出＝不设
+            return 0
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _transport_backoff_enabled(bank) -> bool:
+    """**传输死退避的启用面**（跑批调用面的开关，不是判据）：册子
+    `[run].transport_backoff_enabled` 真值 ⇒ 开。
+
+    口径（照 `_outer_wall_budget_s` 同款）：**缺省＝关**（读不出／越形一律
+    关，不猜、不炸）——旧路径逐字节不变（零间隔重开＝批⑦ 既有行为）。
+
+    为什么开关不住法册：法册 [transport_backoff].base_s 给的是「等多久是对
+    的」（判据）；「这一跑要不要等」是**运行决策**——生产跑批册显式开闸
+    （runtime/bench/bank.toml），未开闸的跑批（迷你册／本地试跑）保持旧速。
+    """
+    run = dict(getattr(bank, "run", None) or {})
+    value = run.get("transport_backoff_enabled")
+    if value is None:
+        return False
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    try:
+        return int(value) != 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _effective_wall_budget_s(wall_deadline: float, outer_deadline: float,
+                             now: float | None = None) -> int:
+    """本局**实际生效**的墙钟预算（秒）＝ **min(声明剩余, 外层剩余)**。
+
+    **取小不取大**（批83）：宁可早交卷（LIV-05 强制交卷＝有读数），不许被外层
+    `timeout` 掐成空账。**0＝不设**（两个期限都没配）——旧路径逐字节不变。
+
+    口径：`0.0` 的期限＝**没配**（不参与取小）；已配但**已过期**⇒剩余 0
+    （＝该收卷了——开着 0 秒预算＝立刻到点）。
+    """
+    now = time.monotonic() if now is None else float(now)
+    lefts: list[int] = []
+    if wall_deadline:
+        lefts.append(max(0, int(wall_deadline - now)))
+    if outer_deadline:
+        lefts.append(max(0, int(outer_deadline - now)))
+    if not lefts:
+        return 0
+    return min(lefts)
+
+
+def _backoff_wait(seconds: float, deadline: float = 0.0) -> bool:
+    """退避等待（秒）——**分段**睡，每段查一次取消标记与外层期限。
+
+    返回 True＝**被打断**（取消标记在场／外层期限到点）⇒ 调用方不该再重开。
+
+    分段睡的理由：退避期间外层 `timeout` 可能到点（SIGTERM 落取消标记）——睡死
+    到退避结束就白等了；分段查＝**立刻**收手。段长 1 秒＝机制细节（不是判据；
+    判据是法册 [transport_backoff].base_s）。
+    """
+    try:
+        total = max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        return False
+    waited = 0.0
+    while waited < total:
+        if cancel_requested():
+            return True
+        if deadline and time.monotonic() >= float(deadline):
+            return True
+        chunk = min(1.0, total - waited)
+        try:
+            time.sleep(chunk)
+        except Exception:                               # noqa: BLE001——睡不成＝不炸
+            return True
+        waited += chunk
+    return cancel_requested()
+
+
 def closeout_class(row: dict) -> str:
     """这一行的**收卷方式**（成绩聚合的分类轴——三类可分）。
 
     四类（**不混**）：
-      * `forced_submit` —— 批㊻ 第②件：到点强制交卷（墙钟预算到点）；
+      * `forced_submit` —— 批㊻ 第②件：到点强制交卷（墙钟预算到点）＋**批83**：
+        外层 wrapper 掐断（SIGTERM）后**收 best 快照走判卷**（收卷动作同款）；
       * `green_stall`   —— 批㊻ 第①件：验收全绿不交卷，强制收口判卷；
       * `nonconvergence`—— 批㊷ 第⑦件：重复同结果不收敛收口；
       * `normal`        —— 正常收卷（模型自己交卷／判卷自然收场）。
@@ -4072,6 +4273,11 @@ def closeout_class(row: dict) -> str:
     """
     reason = str((row or {}).get("reason") or "")
     if WALL_FORCE_MARK in reason:
+        return "forced_submit"
+    # 批83：外层 wrapper 掐断（SIGTERM）——收卷动作与 LIV-05／CONV-03 **同款**
+    # （收 best 快照走判卷）⇒ 归既有 forced_submit 类（**不新增闭集值**）；
+    # 死因那一刀记在 abort_kind 轴上（wrapper_timeout）——两轴互不冒充。
+    if WRAPPER_TIMEOUT_MARK in reason:
         return "forced_submit"
     if f"rule={GREEN_STALL_RULE}" in reason:
         return "green_stall"
@@ -4303,7 +4509,8 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        max_rounds: int | None = None, ctx: bool | None = None,
                        gate_bridges=None,
                        transport_retry_max: int | None = None,
-                       wall_budget_s: int | None = None) -> dict:
+                       wall_budget_s: int | None = None,
+                       outer_wall_budget_s: int | None = None) -> dict:
     """迭代档（打回循环，2026-11-17 用户令「拆成小步走，通过引擎的循环迭代」）：
     judge fail → 上局补丁 apply 进靶场仓（累积迭代——下局从本局终点起步）→
     失败节点清单（**结构化证据材料**，批⑳丙）注入下局 → 重跑；pass／空补丁／次数耗尽即停。
@@ -4343,13 +4550,32 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     # 批㊻ 第②件：每题墙钟预算（跨打回局共享一个预算——「每题」不是「每局」）。
     wall_budget = _wall_budget_s(bank, wall_budget_s)
     wall_deadline = (time.monotonic() + wall_budget) if wall_budget else 0.0
+    # 批83：**外层墙钟预算**（外层 `timeout` 的秒数——跑批调用面的输入，不是判据；
+    # 缺省 0＝不设⇒下面整段闸门休眠⇒旧路径逐字节不变）。
+    outer_budget = _outer_wall_budget_s(bank, outer_wall_budget_s)
+    outer_deadline = (time.monotonic() + outer_budget) if outer_budget else 0.0
+    # 批83：续局最低起步量（法册 [outer_wall].min_start_s——未校准 v1；0＝不设）。
+    min_start_s = liveness.outer_min_start_s()
+    # 批83：传输死退避基数（法册 [transport_backoff].base_s；0＝关＝旧行为）。
+    # **启用面在跑批册**（[run].transport_backoff_enabled——跑批调用面的开关，不是
+    # 判据）：**缺省关 ⇒ 旧路径逐字节不变**（零间隔重开＝批⑦ 既有行为）。
+    # 为什么开关不在法册：退避是**这一跑要不要等**的运行决策（法册给「等多久是
+    # 对的」），不是判据本身；开关缺省关，前批考题（迷你册无此键）不被 180s
+    # 退避拖成挂死——生产册显式开闸（runtime/bench/bank.toml）。
+    backoff_base_s = (liveness.transport_backoff_base_s()
+                      if _transport_backoff_enabled(bank) else 0)
     while True:
         # 探活（批㊷ G4）：**取消标记**在场 → 优雅停（**不硬杀**）——成绩行
         # 照旧已落（append-only），这里改的是回执里的 reason（死因 external_cancel）。
+        # 批83：SIGTERM（外层掐断）⇒ 死因细分 wrapper_timeout（**不再冒充**
+        # external_cancel）；这一刀落在这里＝**局与局之间**被掐（上局已自行
+        # 收卷落账，本回执只记掐断死因）。
         if cancel_requested():
+            sigterm = cancel_source() == liveness.CANCEL_SOURCE_SIGTERM
             out["reason"] = (cancel_reason() + "｜"
                              + str(out.get("reason") or "").removeprefix(prefix))
-            out["abort_kind"] = ABORT_KIND_EXTERNAL_CANCEL
+            out["abort_kind"] = (ABORT_KIND_WRAPPER_TIMEOUT if sigterm
+                                 else ABORT_KIND_EXTERNAL_CANCEL)
             consume_cancel_marker()          # 一次性请求：叫停这一局即消失
             break
         # 探活（批㊷ G5）：**局中端口复检**（TTL 缓存住探活册）——端口死了交
@@ -4376,12 +4602,20 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         # 批⑳丙：证据随下一局传（件路径＋旧文本通知）——旧那串截断文本**照旧**随
         # 任务文走（下游兼容：非 ctx 面逐字节不变），另加**结构化材料**通道：ctx 面
         # 由引擎摘掉任务文里那段、改由法册 verify-result 段承载（完整摘录）。
+        #
+        # 批83：**本次开局的实际生效墙钟**＝ **min(声明 wall_budget 剩余, 外层剩余)**
+        # ——**取小不取大**（宁可早交卷，不许被外层掐成空账）；**零新闭集值**
+        # （沿用 LIV-05 既有强制交卷通路）。外层预算**没配**⇒只看声明值
+        # （旧路径逐字节不变）。
+        effective_budget = _effective_wall_budget_s(
+            wall_deadline, outer_deadline, now=time.monotonic())
         out = run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                        max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
                        extra_task=retry_notice, reason_prefix=prefix,
                        retry_evidence=evidence_path, retry_notice=retry_notice,
-                       wall_budget_s=(max(0, int(wall_deadline - time.monotonic()))
-                                      if wall_deadline else 0))
+                       wall_budget_s=effective_budget,
+                       outer_wall_budget_s=(max(0, int(outer_deadline - time.monotonic()))
+                                            if outer_deadline else 0))
         # 整题层的「进展」推进：这一局的会话账最后落笔时刻（现读，不缓存）。
         sess_dir = str(out.get("session_dir") or "")
         if sess_dir:
@@ -4394,6 +4628,26 @@ def run_real_iterative(bank, qid: str, *, provider: str,
             break                     # 端口缺席/拒绝：重跑无意义，如实停
         if out.get("abort_kind") == ABORT_KIND_EXTERNAL_CANCEL:
             break                     # 外部取消：不重开（不硬杀，已优雅停）
+        if out.get("abort_kind") == ABORT_KIND_WRAPPER_TIMEOUT:
+            break                     # 批83：外层掐断：不重开（已收 best 走判卷）
+        # ── 批83：**续局开局前的外层预算闸**（park 代必死局）──────────────
+        # 判据：外层剩余 < 续局最低起步量（法册 [outer_wall].min_start_s）⇒
+        # 下一局**注定**被外层 SIGTERM 掐掉（掐掉＝空账＝白烧）⇒ **不开新局**。
+        # 动作：改走**既有 park=queued**（已在局内入队——局内知道上轮遗产；
+        # 这里只**不再开新局**）。两处读同一个数（局内报的 outer_left_s 优先，
+        # 读不出＝用本层的剩余算），**同一把尺**。
+        left = out.get("outer_left_s")
+        if left is None and outer_deadline:
+            left = max(0, int(outer_deadline - time.monotonic()))
+        if (min_start_s > 0 and left is not None and int(left) < min_start_s):
+            out = dict(out)
+            out["park_stop"] = True
+            out["reason"] = (
+                f"外层墙钟剩余 {int(left)} 秒 < 续局起步量 {min_start_s} 秒"
+                "——**不开新局**（那一局注定被外层掐掉＝空账＝白烧）；"
+                "park 代必死局（待续队列在案，重开走 assembler 继承上轮遗产）｜"
+                + str(out.get("reason") or ""))
+            break
         # 传输死局（批 ⑦）：模型端口死了，不是模型答错——**不吃判回预算**，
         # 自动重开一局（另设上限 transport_retry_max）。真判负局走下面的老路。
         if _transport_death(out):
@@ -4422,6 +4676,21 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                 out["reason"] = (f"传输重试{transport_limit}次后仍死｜"
                                  f"{str(out.get('reason') or '').removeprefix(prefix)}")
                 break
+            # 批83：**退避重排**（driver 层＝跑批层，**不动引擎**）——第 N 波
+            # 重开前退避 ＝ **基数 × N** 秒（法册 [transport_backoff].base_s；
+            # 0＝关＝零间隔重开＝旧行为）。为什么：transport 死（如 MiniMax 529
+            # 过载）多半是**分钟级**的端点退潮——零间隔重开＝立刻再撞一次
+            # （1427 第 1 局即 529 过载就是这么连环撞下去的）。
+            if backoff_base_s:
+                waited = int(backoff_base_s) * transport_used
+                if _backoff_wait(waited, deadline=outer_deadline):
+                    # 退避期间被取消／外层期限到点 ⇒ 不再重开（如实停）。
+                    out = dict(out)
+                    out["reason"] = (
+                        f"传输重试{transport_used}：退避 {waited} 秒期间被叫停"
+                        "（取消标记／外层期限到点）——不再重开｜"
+                        f"{str(out.get('reason') or '').removeprefix(prefix)}")
+                    break
             prefix = f"传输重试{transport_used}:"
             continue                   # 重开一局（判回预算不动）
         diff = out.get("diff") or ""

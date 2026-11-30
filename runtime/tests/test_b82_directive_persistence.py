@@ -1025,12 +1025,17 @@ class ZeroRegressionExams(_Rig):
         self.assertEqual(proc.stdout.strip(), "",
                          "context-kinds.toml 被改了（kinds_version 会漂）")
         # 跑批层的三条闭集（现读 bank.toml 的 [run] 段；批82 不许越界改判据）。
+        # 批83（工单**授权**的语义变更）：死因闭集**末尾加一位** `wrapper_timeout`
+        # （外层 wrapper 掐断＝SIGTERM 落下，不再冒充 external_cancel）——
+        # **既有七个值一字不动、顺序不动**；其余两条闭集（verdicts／skip_terminals）
+        # 批83 仍**零动**。
         bank = tomllib.loads((REPO / "runtime" / "bench" / "bank.toml")
                               .read_text(encoding="utf-8"))["run"]
         self.assertEqual(list(bank["abort_kinds"]),
                          ["crash", "guardrail", "copy_pollution", "transport",
-                          "truncated", "empty", "external_cancel"],
-                         "abort_kind 闭集被动了")
+                          "truncated", "empty", "external_cancel",
+                          "wrapper_timeout"],
+                         "abort_kind 闭集被动了（批83 只许末尾加一位 wrapper_timeout）")
         self.assertEqual(list(bank["verdicts"]),
                          ["pass", "fail", "aborted", "rejected", "pending",
                           "awaiting_input"],

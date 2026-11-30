@@ -526,11 +526,17 @@ class TestCloseoutStats(PolicyCase):
                          ["env", "collect", "judged", "not_found", "machine"])
 
     def test_abort_kind_closed_set_unchanged(self):
-        """**红线**：bank.toml 的 abort_kind 闭集**未加值**（新机制靠 reason 前缀单列）。"""
+        """**红线**：bank.toml 的 abort_kind 闭集**只加一位**（批83 授权）。
+
+        批46 时是七值（crash／guardrail／copy_pollution／transport／truncated／
+        empty／external_cancel）；批83（SIGTERM 连环案）**末尾追加**一位
+        `wrapper_timeout`（外层 wrapper 掐断＝SIGTERM 落下，不再冒充
+        external_cancel）——**既有七个值一字不动、顺序不动**。
+        """
         kinds = runnermod.abort_kinds(bankmod.load_bank())
         self.assertEqual(list(kinds), ["crash", "guardrail", "copy_pollution",
                                        "transport", "truncated", "empty",
-                                       "external_cancel"])
+                                       "external_cancel", "wrapper_timeout"])
 
     def test_scorecard_fields_closed_set_unchanged(self):
         """**红线**：成绩账字段闭集不扩（新机制只走 reason 前缀）。"""

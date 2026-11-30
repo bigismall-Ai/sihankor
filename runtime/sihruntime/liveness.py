@@ -406,6 +406,52 @@ def cancel_marker_path(path: Path | None = None) -> Path:
     return candidate if candidate.is_absolute() else (ROOT / candidate)
 
 
+def _cancel_payload(doc: dict, key: str, fallback: str) -> str:
+    """取消标记载荷（现读 `[cancel]`；缺键＝退回缺省文本——**不炸**）。
+
+    载荷是**协议文本**（写方与读方对表用），不是判据——册子缺键时用缺省值，
+    保证旧行为逐字节不变（显式取消载荷＝"cancel requested"，与批㊷ 同）。
+    """
+    value = str((doc.get("cancel") or {}).get(key) or "").strip()
+    return value or fallback
+
+
+def cancel_payload_text(path: Path | None = None) -> str:
+    """显式取消的标记载荷（人写标记时落这段文本）。"""
+    return _cancel_payload(load_policy(path), "cancel_payload", "cancel requested")
+
+
+def sigterm_payload_text(path: Path | None = None) -> str:
+    """SIGTERM 的标记载荷（信号 handler 落这段文本——与显式取消可辨）。"""
+    return _cancel_payload(load_policy(path), "sigterm_payload", "sigterm")
+
+
+#: 取消来源闭集（判据侧的两个名字：码里不私设新值——载荷文本住法册）。
+CANCEL_SOURCE_SIGTERM = "sigterm"
+CANCEL_SOURCE_EXPLICIT = "cancel"
+
+
+def cancel_source(path: Path | None = None) -> str:
+    """取消标记的**来源**（现读载荷文本——判据住法册，码里零字面量）。
+
+    返回 `CANCEL_SOURCE_SIGTERM`（SIGTERM 落下的＝外层 wrapper 掐断）／
+    `CANCEL_SOURCE_EXPLICIT`（人写标记＝显式叫停）。
+
+    **读不出／形状不认识／标记不在场 ⇒ 按显式取消处置**（旧语义＝保守默认：
+    认不出就不改判，不静默把显式取消升级成 wrapper_timeout）。
+    """
+    try:
+        marker = cancel_marker_path(path)
+        text = marker.read_text(encoding="utf-8", errors="replace").strip()
+    except (LivenessPolicyError, OSError):
+        return CANCEL_SOURCE_EXPLICIT
+    if not text:
+        return CANCEL_SOURCE_EXPLICIT
+    if text == sigterm_payload_text(path):
+        return CANCEL_SOURCE_SIGTERM
+    return CANCEL_SOURCE_EXPLICIT
+
+
 def cancel_requested(path: Path | None = None) -> bool:
     """取消标记在场？（各层循环头查——在场即优雅中止，不硬杀。）"""
     try:
@@ -418,7 +464,7 @@ def write_cancel_marker(path: Path | None = None) -> Path:
     """落取消标记（SIGTERM handler 走这条——**同一路径语义**，不是硬杀）。"""
     marker = cancel_marker_path(path)
     marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text("cancel requested\n", encoding="utf-8")
+    marker.write_text(cancel_payload_text(path) + "\n", encoding="utf-8")
     return marker
 
 
@@ -465,7 +511,10 @@ def install_cancel_signal_handler(path: Path | None = None) -> bool:
             if target is None:
                 target = cancel_marker_path(path)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("cancel requested\n", encoding="utf-8")
+            # 批83：载荷**可辨**——SIGTERM 落 `sigterm_payload`（与显式取消的
+            # `cancel_payload` 不同字）⇒ 跑批层能把「外层 wrapper 掐断」与
+            # 「人显式叫停」分开记账（死因 external_cancel vs wrapper_timeout）。
+            target.write_text(sigterm_payload_text(path) + "\n", encoding="utf-8")
         except Exception:                             # noqa: BLE001——落不成就让它跑
             pass
 
@@ -884,3 +933,68 @@ def directive_persist_enabled(path: Path | None = None) -> bool:
     """持久化＋断粮是否开着（段缺／关＝休眠；读册器抛错时不吞——错判据不静默）。"""
     section = directive_persist(path)
     return bool(section.get("enabled")) if section else False
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 外层墙钟（批83）——「外层 timeout 不知道局数」那个洞的判据面
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（SIGTERM 连环案，主编排 2026-11-30 破案）：bench.cli 单次调用内引擎会
+# **自动开续局**（transport 死／LIV-05 到点），外层 `timeout 8100` 不知道局数
+# ⇒ 残局被 SIGTERM 掐掉 ⇒ 账面记 external_cancel（冒充人叫停）。
+#
+# 本段＝**跑批层**的三个判据（数值住法册，**码里零字面量**）：
+#   * `min_start_s` —— 续局**最低起步量**（外层剩余 < 它 ⇒ 不开新局，改走
+#     既有 park=queued；零新机制）；
+#   * `outer_budget_s` —— 外层预算的**缺省值**（0＝不设；真值由 CLI 旗
+#     `--outer-wall-budget` 覆盖——外层 `timeout` 的秒数是**调用面的输入**，
+#     不是判据）；
+#   * `[transport_backoff].base_s` —— 传输死退避基数（第 N 波退避＝基数×N）。
+#
+# **段缺／键缺 ⇒ 0＝不设**（照 [convergence]／[probe_channel] 先例：缺段＝闸
+# 休眠，不猜、不默认）——**零行为变化**是缺省态。
+
+
+def _ow_int(section: dict, key: str) -> int:
+    """整数取值（缺键／越型 ⇒ 0＝不设；不猜不炸）。"""
+    try:
+        return max(0, int(section.get(key)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def outer_wall(path: Path | None = None) -> dict:
+    """[outer_wall] 段（批83）：``{"min_start_s": int, "outer_budget_s": int}``。
+
+    段缺 ⇒ 两个键都 0（＝闸休眠：没有起步量、没有外层预算 ⇒ 跑批层零行为变化）。
+    """
+    doc = load_policy(path)
+    section = doc.get("outer_wall")
+    if not isinstance(section, dict):
+        return {"min_start_s": 0, "outer_budget_s": 0}
+    return {"min_start_s": _ow_int(section, "min_start_s"),
+            "outer_budget_s": _ow_int(section, "outer_budget_s")}
+
+
+def outer_min_start_s(path: Path | None = None) -> int:
+    """续局最低起步量（秒）——0＝不设（照旧：每局照开）。"""
+    return int(outer_wall(path).get("min_start_s") or 0)
+
+
+def outer_budget_s(path: Path | None = None) -> int:
+    """外层墙钟预算缺省（秒）——0＝不设（跑批层不知道外层剩余）。"""
+    return int(outer_wall(path).get("outer_budget_s") or 0)
+
+
+def transport_backoff(path: Path | None = None) -> dict:
+    """[transport_backoff] 段（批83）：``{"base_s": int}``（段缺 ⇒ 0＝退避不做）。"""
+    doc = load_policy(path)
+    section = doc.get("transport_backoff")
+    if not isinstance(section, dict):
+        return {"base_s": 0}
+    return {"base_s": _ow_int(section, "base_s")}
+
+
+def transport_backoff_base_s(path: Path | None = None) -> int:
+    """传输死退避基数（秒）——第 N 波退避＝基数×N；0＝关（零间隔重开＝旧行为）。"""
+    return int(transport_backoff(path).get("base_s") or 0)

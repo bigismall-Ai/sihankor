@@ -70,6 +70,35 @@ max_rounds = 0
 #   * 墙钟到点＝「交卷」→ judged（有成绩）。
 # 本键**只管跑批层**：引擎侧（runtime/sihruntime）没有墙钟预算这一层。
 wall_budget_s = 0
+# 外层墙钟预算（秒）——**外层 `timeout` 的秒数**（CLI 旗 `--outer-wall-budget`
+# 覆盖；0＝**不设**＝跑批层不知道外层剩余）。
+#
+# 病根（批83，SIGTERM 连环案——主编排 2026-11-30 破案，四案全对上）：bench.cli
+# 单次调用内引擎会**自动开续局**（transport 死／LIV-05 到点），外层 `timeout 8100`
+# **不知道局数** ⇒ 前几局烧掉大头后，续局只分到残料 ⇒ timeout 到点的 SIGTERM
+# 落在它头上 ⇒ 引擎写取消标记 ⇒ 账面记 external_cancel（冒充人叫停）。
+# 四案：1702（3 局）、5317（7278+829s）、1252（smoke3）、1427（smoke5：
+# 4542+2681+881s，第 1 局即 529 过载）。
+#
+# 口径：**这是跑批调用面的输入（人给多少算多少），不是判据**——判据住法册
+# core/law/liveness-policy.toml [outer_wall]（续局最低起步量）与
+# [transport_backoff]（传输死退避基数）。
+# **0＝不设** ⇒ 跑批层零行为变化（没有外层预算就不知道外层剩余：没有「取小」，
+# 没有「park 代必死局」，旧路径逐字节不变）。
+outer_wall_budget_s = 0
+# 传输死**退避**的启用面（批83；开关键——跑批调用面的运行决策，不是判据）。
+#
+# 病根：transport 死（如 MiniMax **529 过载**）触发自动重开一局（批⑦ 既有机制：
+# 传输死局不吃判回预算）——**零间隔**重开＝过载还没退，立刻再撞一次（1427 第 1 局
+# 即 529 过载就是这么连环撞下去的）。
+#
+# 治法＝重开前退避 **基数 × 波次**（基数 60s 住法册
+# core/law/liveness-policy.toml [transport_backoff].base_s——**未校准 v1**）。
+#
+# 口径：**缺省 false＝关**（读不出/越形一律关）⇒ 零间隔重开＝批⑦ 旧路径逐字节
+# 不变（未开闸的跑批——迷你册／本地试跑——不被 180s 退避拖慢）；**生产跑批册
+# 显式开闸**（本键 true）。
+transport_backoff_enabled = true
 # 迭代档（打回循环批 2026-11-17）：判卷 fail 的额外打回次数（CLI --judge-retry
 # 的缺省值）。0＝关＝单发（run_real 逐字节等价）；>0＝fail 后上局补丁累积进
 # 靶场仓、失败节点清单注入下局任务文重跑（上限封顶防无限打回）。
@@ -114,7 +143,10 @@ scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
                     "abort_kind", "ts"]
 # 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
-# **pass 行的 abort_kind 恒 null**；fail 行只在**模型端口传输死**时带 transport
+# **pass 行的 abort_kind 恒 null**（**批83 唯一例外**：`wrapper_timeout` 行＝外层
+# 掐断后**收 best 快照走判卷**的行——判卷真值在 verdict 列，掐断死因在
+# abort_kind 列，两轴分开记；那一行**本就不是「好收场」**——局被外层掐断了）；
+# fail 行只在**模型端口传输死**时带 transport
 # ——端口死了不是模型答错，死因与答卷分开记，册内注释随裁定改）。四源落 kind：
 # create 阶段异常／advance 阶段异常→crash；护栏越线→guardrail；判卷副本污染
 # →copy_pollution；**传输层死因（模型零输出／HTTP 异常／响应畸形）→transport**。
@@ -132,8 +164,17 @@ scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
 # 批㊷ G4：追加 "external_cancel"（外部打断——取消标记在场／SIGTERM 落同一
 # 路径语义，优雅中止不硬杀）。**闭集扩位**：既有六个值一字不动，顺序不动，
 # 只在末尾追加一位。判据住探活册 core/law/liveness-policy.toml `[cancel]`。
+#
+# 批83：追加 "wrapper_timeout"（**外层 wrapper 掐断**——SIGTERM 落下）。
+# 病根（SIGTERM 连环案，主编排 2026-11-30 破案）：外层 `timeout` 到点 ⇒
+# SIGTERM ⇒ 落取消标记 ⇒ 账面记 external_cancel＝**冒充**「人显式叫停」
+# （1702／5317／1252／1427 四案全是这一形）。
+# 细分：显式取消（人写标记）＝ external_cancel（**旧语义一字不动**）；外层
+# 掐断＝ wrapper_timeout（且**收 best 快照走判卷**——照 LIV-05／CONV-03 同款
+# 收卷：不再是空账）。判据住探活册 `[cancel]`（载荷可辨）＋法册 `[outer_wall]`。
+# **闭集扩位**：既有七个值一字不动，顺序不动，只在末尾追加一位。
 abort_kinds = ["crash", "guardrail", "copy_pollution", "transport",
-               "truncated", "empty", "external_cancel"]
+               "truncated", "empty", "external_cancel", "wrapper_timeout"]
 # 前置闸终态闭集（现读；终态 ∈ 本表＝不判卷不吐补丁，但仍落成绩行——该单真烧了
 # token，保守如实计入分母）。空表＝闸关（如实，不猜）。
 skip_terminals = ["pending", "awaiting_input"]
