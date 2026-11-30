@@ -747,3 +747,140 @@ def probe_tools(path: Path | None = None) -> tuple[str, str]:
     if not section:
         return ("", "")
     return (str(section.get("write_tool") or ""), str(section.get("run_tool") or ""))
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 指令持久化＋装配面断粮（批82）——判据现读本册 [directive_persist] 段
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（smoke5／905 机械实证）：批80 的「恰投一次」是**一锤子买卖**——指令投出
+# 一次之后逐轮蒸发（turn4 在场 1 次／turn99 与 turn599 全零）。本段给的是
+# **机械事实**：条件为真期间每轮在场（带未遵循计数）＋解除条件（首次落地动作）
+# ＋断粮的工具名闭集。判据与文案全住法册，码里零字面量。
+
+
+def _dp_bool(section: dict, key: str, where: Path) -> bool:
+    """段内布尔键（越型＝拒载点名）。"""
+    raw = section.get(key)
+    if not isinstance(raw, bool):
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist].{key} 须为布尔：{raw!r}：{where}")
+    return bool(raw)
+
+
+def _dp_tools(section: dict, key: str, where: Path, *, allow_empty: bool = False) -> tuple[str, ...]:
+    """段内工具名闭集（非空表；元素非空串；重复拒）。"""
+    raw = section.get(key)
+    if isinstance(raw, list) and not raw and allow_empty:
+        return ()
+    if not isinstance(raw, list) or not raw:
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist].{key} 缺（非空表）：{where}")
+    seen: list[str] = []
+    for row in raw:
+        name = str(row or "").strip()
+        if not name:
+            raise LivenessPolicyError(
+                f"探活册 [directive_persist].{key} 含空工具名：{raw!r}：{where}")
+        if name in seen:
+            raise LivenessPolicyError(
+                f"探活册 [directive_persist].{key} 工具名重复：{name!r}：{where}")
+        seen.append(name)
+    return tuple(seen)
+
+
+def _dp_release(section: dict, where: Path) -> dict:
+    """逐条指令的**解除工具闭集**（[directive_persist.release] 子表）。
+
+    口径：**逐条不同**（各条指令的「已遵循」动作不是同一件事——照各条文案自身
+    的诉求定）。空表＝该指令**不因落地动作解除**（预算高水位＝持久至终态）。
+    三条指令**必须逐条在册**（缺一条即拒载点名——不猜）。
+    """
+    raw = section.get("release")
+    if not isinstance(raw, dict):
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist.release] 须为表：{where}")
+    missing = [d for d in MIRROR_DIRECTIVE_IDS if d not in raw]
+    if missing:
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist.release] 缺条目：{missing}：{where}")
+    unknown = [str(k) for k in raw if str(k) not in MIRROR_DIRECTIVE_IDS]
+    if unknown:
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist.release] 越闭集：{unknown}"
+            f"（闭集＝{list(MIRROR_DIRECTIVE_IDS)}）：{where}")
+    out: dict[str, tuple[str, ...]] = {}
+    for did in MIRROR_DIRECTIVE_IDS:
+        out[did] = _dp_tools(raw, did, where, allow_empty=True)
+    return out
+
+
+def _dp_text(section: dict, key: str, where: Path, *, slots: tuple[str, ...] = ()) -> str:
+    """段内非空文本键（缺／空＝拒载点名）；给了 slots 则占位符必须齐全。"""
+    raw = section.get(key)
+    text = str(raw or "").strip()
+    if not text:
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist].{key} 缺（非空文本）：{raw!r}：{where}")
+    missing = [slot for slot in slots if slot not in text]
+    if missing:
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist].{key} 缺占位符 {missing}：{text!r}：{where}")
+    return text
+
+
+def directive_persist(path: Path | None = None) -> dict:
+    """[directive_persist] 段：持久化与断粮的判据（批82）。
+
+    返回：``{"enabled": bool, "starve_tools": (…), "release": {id: (…)},
+    "counter_template": str, "starve_template": str, "starve_note": str}``
+    ——**闭集与文案一律现读本册**（码里零字面量）。
+
+    装载纪律（fail-closed，照 [probe_channel] 同款）：
+      * **段缺** ⇒ 返回空表＝**持久化与断粮整体休眠**（照 [convergence] 先例：
+        缺段＝闸休眠，不猜）；
+      * 段**在**而键缺／越型／越闭集 ⇒ 抛 LivenessPolicyError（拒载点名）；
+      * **点名一致性**：探查相指令的文案必须**逐字包含**探针两支笔的工具名
+        （现读 [probe_channel] 段）——指令点名工具是本批的判据之一，文案与工具
+        名对不上即**拒载点名**（改名只改法册一处，指令不许漂）。
+    """
+    doc = load_policy(path)
+    section = doc.get("directive_persist")
+    if section is None:
+        return {}
+    if not isinstance(section, dict):
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist] 须为表：{policy_path(path)}")
+    where = policy_path(path)
+    out = {
+        "enabled": _dp_bool(section, "enabled", where),
+        "starve_tools": _dp_tools(section, "starve_tools", where),
+        "release": _dp_release(section, where),
+        "counter_template": _dp_text(section, "counter_template", where,
+                                     slots=("{first_turn}", "{n}")),
+        "starve_template": _dp_text(section, "starve_template", where,
+                                    slots=("{tool}", "{args}", "{ref}")),
+        "starve_note": _dp_text(section, "starve_note", where),
+    }
+    if not out["enabled"]:
+        return out
+    # 点名一致性：探查相指令的文案必须点名两支笔（探针通道开着才查）。
+    probe = probe_channel(path)
+    write_tool = str(probe.get("write_tool") or "")
+    run_tool = str(probe.get("run_tool") or "")
+    if write_tool and run_tool:
+        texts = dict((mirror_directive(path) or {}).get("texts") or {})
+        text = str(texts.get("explore_overdue") or "")
+        if text:
+            missing = [name for name in (write_tool, run_tool) if name not in text]
+            if missing:
+                raise LivenessPolicyError(
+                    f"探活册 [mirror_directive].directive 的探查相文案未点名探针"
+                    f"工具 {missing}（工具名现读 [probe_channel] 段）：{where}")
+    return out
+
+
+def directive_persist_enabled(path: Path | None = None) -> bool:
+    """持久化＋断粮是否开着（段缺／关＝休眠；读册器抛错时不吞——错判据不静默）。"""
+    section = directive_persist(path)
+    return bool(section.get("enabled")) if section else False

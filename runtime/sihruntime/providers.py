@@ -27,6 +27,7 @@ import time
 import urllib.error
 import urllib.request
 
+from .directive import COLD_LINE_KEY, COLD_REF_KEY
 from .renderpolicy import RenderPolicyError, load as load_render_policy
 
 TOOL_SCHEMAS = {
@@ -756,6 +757,13 @@ def _project_result(tool: str, result: dict) -> tuple[dict, list[str]]:
     """
     if result.get("rejected"):
         return result, []
+    if result.get(COLD_REF_KEY):
+        # 断粮冷面指针（批82）：正文已由**装配面**切进冷面，热面里只剩「可取回
+        # 的 ref＋一行摘要」——**原样透传**（走下面的投影会把指针洗成空字段，
+        # 模型就看不见「去哪儿取回」了）。渲染器**不造内容**：一行摘要的文案
+        # 住法册，渲染器只负责传（只带这两格，多余的键不外泄）。
+        return ({COLD_REF_KEY: result.get(COLD_REF_KEY),
+                 COLD_LINE_KEY: str(result.get(COLD_LINE_KEY) or "")}, [])
     if tool == "read_file":
         text = result.get("text") or ""
         clipped = len(text) > READ_FILE_LIMIT

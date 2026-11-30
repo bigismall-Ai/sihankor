@@ -48,6 +48,11 @@ ROW_PROBE = "probe"      # 一次**探针**读数（outcome/n_failed/f）——�
 #: 镜面的六块（工单件1：批78 五块 ＋ 批81 探针现状块）；块名闭集住本件。
 BLOCKS = ("f_now", "traj", "attempts", "repeats", "budget", "probe")
 
+#: 批82：另加两块（指令块／断粮块）——**空则不进载荷**（无指令无断粮的会话，
+#: 载荷逐字节不变，见 fold_mirror 的零回归纪律）。
+BLOCK_DIRECTIVE = "directive"
+BLOCK_STARVE = "starve"
+
 #: 探针三值（判据住法册 [probe_channel].outcomes；码里零私设闭集值）。
 PROBE_GREEN = "green"
 PROBE_FAIL = "fail"
@@ -364,7 +369,8 @@ def f_now_state(runs, probes=None) -> str:
 
 
 def fold_mirror(rows, step_id: str, budget: dict | None = None,
-                policy: dict | None = None) -> dict:
+                policy: dict | None = None, directives=None,
+                starve: dict | None = None) -> dict:
     """账本面时间线 → 镜面载荷（五块 ＋ 相 ＋ 冷热分派）。
 
     返回：
@@ -375,6 +381,10 @@ def fold_mirror(rows, step_id: str, budget: dict | None = None,
       探查相：f_now／traj(全)／repeats／budget 热；attempts(全) 冷；
       施工相：f_now／attempts(一句话)／traj(浓缩版)／repeats／budget 热；
               traj(全)／attempts(细节) 冷。
+
+    **批82 两块新面**（指令块／断粮块）：条件为真期间**每轮在场**的指令行
+    （带未遵循计数）与装配面断粮的冷面摘要。两块**只在有内容时进载荷**——
+    无指令无断粮的会话，载荷与 `version` 逐字节不变（零回归纪律，同探针块）。
     """
     policy = policy or {}
     rows = [r for r in (rows or []) if isinstance(r, dict)]
@@ -404,6 +414,14 @@ def fold_mirror(rows, step_id: str, budget: dict | None = None,
     # 逐字节不变（零回归：现网装配字节零漂移）。
     if probe.get("runs"):
         blocks["probe"] = {"full": probe, "rows": probe.get("rows") or []}
+    # 批82：指令块／断粮块**只在有内容时进载荷**——无指令无断粮的会话载荷逐字节
+    # 不变（同探针块的零回归纪律）。
+    directive_block = _directive_block(directives)
+    starve_block = _starve_block(starve)
+    if directive_block.get("rows"):
+        blocks[BLOCK_DIRECTIVE] = directive_block
+    if starve_block.get("rows"):
+        blocks[BLOCK_STARVE] = starve_block
     hot: dict[str, list] = {}
     cold: dict[str, list] = {}
     probe_lines = _probe_lines(probe, probe_cap)
@@ -425,10 +443,54 @@ def fold_mirror(rows, step_id: str, budget: dict | None = None,
     # 「重复证据与预算镜像两相皆热」先例：机械事实，不随相翻转）。
     if probe_lines:
         hot["probe"] = probe_lines
+    # 批82：指令块与断粮块**两相皆热**——指令是当前状态（机械事实），断粮是
+    # 装配层政策（当轮事实）；都不随相翻转（同「重复证据与预算镜像」先例）。
+    if directive_block.get("rows"):
+        hot[BLOCK_DIRECTIVE] = list(directive_block["rows"])
+    if starve_block.get("rows"):
+        hot[BLOCK_STARVE] = list(starve_block["rows"])
     payload = {"phase": phase, "step": str(step_id or ""),
                "hot": hot, "cold": cold, "blocks": blocks}
     payload["version"] = "pm:" + sha16(canonical_json(payload))
     return payload
+
+
+def _directive_block(directives) -> dict:
+    """指令块（批82）——条件为真期间**每轮在场**的指令行（带未遵循计数）。
+
+    入参＝引擎算好的候选（每条带 id／text／counter）。文案**逐字**来自法册；
+    计数行也是法册模板（引擎填两个数字）。**空表 ⇒ 空块**（不进载荷）。
+    """
+    rows: list[str] = []
+    items: list[dict] = []
+    for row in directives or []:
+        if not isinstance(row, dict):
+            continue
+        text = str(row.get("text") or "").strip()
+        if not text:
+            continue
+        counter = str(row.get("counter") or "").strip()
+        line = f"{text}（{counter}）" if counter else text
+        rows.append(line)
+        items.append({"id": str(row.get("id") or ""), "text": text,
+                      "counter": counter})
+    return {"rows": rows, "items": items}
+
+
+def _starve_block(starve) -> dict:
+    """断粮块（批82）——装配面断粮的冷面摘要（工具＋入参＋可取回的 ref）。
+
+    入参＝引擎算好的断粮事实 {"note": 文案, "lines": [一行摘要…]}。**空 ⇒ 空块**
+    （不进载荷）。
+    """
+    starve = starve if isinstance(starve, dict) else {}
+    note = str(starve.get("note") or "").strip()
+    lines = [str(x) for x in (starve.get("lines") or []) if str(x).strip()]
+    rows: list[str] = []
+    if note:
+        rows.append(note)
+    rows.extend(lines)
+    return {"rows": rows, "note": note, "lines": lines}
 
 
 def _probe_lines(probe: dict, cap: int = 3) -> list[str]:
@@ -520,7 +582,9 @@ def _budget_lines(budget: dict) -> list[str]:
 
 #: 冷热对转的块分派表（判据住法册 [progress_mirror] 段注；代码零私设相名）。
 #: 批81：探针块接在预算块之后——**两相皆热**（机械事实，不随相翻转）。
-HOT_ORDER = ("f_now", "attempts", "traj", "repeats", "budget", "probe")
+#: 批82：指令块／断粮块接在探针块之后——同样**两相皆热**（当前状态与当轮政策）。
+HOT_ORDER = ("f_now", "attempts", "traj", "repeats", "budget", "probe",
+             BLOCK_DIRECTIVE, BLOCK_STARVE)
 
 #: 块标题（人读；判据不承重，只是标签）。
 BLOCK_TITLES = {
@@ -530,6 +594,8 @@ BLOCK_TITLES = {
     "repeats": "重复证据",
     "budget": "预算镜像",
     "probe": "探针现状",
+    BLOCK_DIRECTIVE: "当前指令（条件为真期间每轮在场）",
+    BLOCK_STARVE: "断粮现状（装配面政策）",
 }
 
 

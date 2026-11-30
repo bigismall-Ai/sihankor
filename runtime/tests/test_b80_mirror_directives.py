@@ -60,11 +60,16 @@ RENDERER = REPO / "runtime" / "sihruntime" / "directive.py"
 #: 任务完成（验收在扣发面）——写个探针验证你的理解』」）：探查相那一条的文案
 #: **追加**了这一句（追加句与主句同属一条指令的文案，逐字照发）。
 #: 追加句**逐字**照抄工单——措辞是法，住在法册数据件。
+#:
+#: **批82 更新**（工单批82 明写「探查指令文案**点名工具** write_probe/run_probe」
+#: ＋「指令不再是射击事件」）：探查相文案**点名两支笔**（工具名现读法册
+#: [probe_channel] 段，读册器逐字校验，不一致即拒载）。其余两条**一字未动**。
 WORKORDER_TEXTS = {
     "explore_overdue": ("轮次太多，看再多不如动手试试——现在给出最可疑位置的假设，"
                         "落地第一处改动，或先跑一次测试拿基线读数。"
                         "可见套件全绿不等于任务完成（验收在扣发面）"
-                        "——写个探针验证你的理解"),
+                        "——用 write_probe 写个探针验证你的理解，"
+                        "再用 run_probe 跑它拿读数"),
     "construct_stalled": ("这个方向你已经试过多次、F 一格没动——换一个假设方向，"
                           "或明确收卷（把当前最好想法说完就 final）"),
     "budget_high_water": "所剩不多——现在收敛：落地你最有把握的改法、跑测、收卷",
@@ -353,9 +358,15 @@ class _Rig(unittest.TestCase):
 class ReplayExams(_Rig):
     """重放面：1427 恰投一次 ＋ 905 型触发 ＋ 额度重置。"""
 
-    def test_30_1427_replay_explore_directive_exactly_once(self):
+    def test_30_1427_replay_explore_directive_present_every_round(self):
         """**1427 重放**：706 轮纯 search/read（270+539 次）、零 edit 零跑测
-        → 「动手试试」指令**在第 5 轮恰投一次**（在场且仅一次）。"""
+        → 「动手试试」指令**自第 5 轮起每轮在场**（不再一锤子买卖）。
+
+        **批82 更新**（工单批82 明写「指令不再是射击事件——条件为真期间指令行
+        **每轮在镜面块内**，带未遵循计数」）：批80 的「恰投一次」口径**作废**
+        （那正是 smoke5 病根：turn4 在场 1 次、turn99／turn599 全零）。此处改钉
+        「自期限轮起**每轮都在**」——706 轮里投 702 次（turn 4…705）。
+        """
         s = self._session()
         eng = self._engine()
         agent = dict(self.AGENT)
@@ -376,13 +387,20 @@ class ReplayExams(_Rig):
                                 {"actor": "writer", "turn": turn,
                                  "mirror_directive": {c["id"]: c["anchor"]
                                                       for c in cands}})
-        self.assertEqual(len(deliveries), 1,
-                         f"706 轮探查里指令投了 {len(deliveries)} 次（应恰一次）")
+        self.assertEqual(len(deliveries), 702,
+                         f"706 轮探查里指令只在场 {len(deliveries)} 次"
+                         f"（应自第 5 轮起每轮在场＝702）")
         turn, cands = deliveries[0]
         self.assertEqual(turn + 1, 5, f"指令在第 {turn + 1} 轮投出（期限＝5）")
         self.assertEqual([c["id"] for c in cands], ["explore_overdue"])
         self.assertEqual(cands[0]["text"], WORKORDER_TEXTS["explore_overdue"],
                          "指令文案不是法册原文")
+        # 未遵循计数逐轮长（首投轮号固定＝账本判「首投」）。
+        last_turn, last_cands = deliveries[-1]
+        self.assertEqual(int(last_cands[0]["first_turn"]), 4,
+                         "首投轮号不是第 5 轮（账本判首投）")
+        self.assertIn(f"已 {last_turn - 4 + 1} 轮", str(last_cands[0]["counter"]),
+                      "未遵循计数没跟着轮次长")
 
     def test_31_905_replay_construct_directive_on_repeat_evidence(self):
         """**905 型重放**：|F| 恒 0（可见套件全程绿）的施工相 ⇒ ② 的重复证据
@@ -414,8 +432,14 @@ class ReplayExams(_Rig):
                          "905 型会话的施工相指令未触发")
         self.assertEqual(cands[0]["text"], WORKORDER_TEXTS["construct_stalled"])
 
-    def test_32_quota_resets_when_failure_set_changes(self):
-        """**恰投一次・额度重置**：F 变化后窗口锚变 ⇒ 同会话可二次投递。"""
+    def test_32_same_anchor_still_delivers_release_ends_it(self):
+        """**批82 更新**：同一窗口锚上**照旧每轮在场**（持久化）——额度重置的旧
+        口径（批80「锚变＝额度重置」）**作废**：在场的终止条件改成**解除**
+        （首次落地动作，工具名闭集现读法册）。
+
+        工单批82 明写：「解除条件＝首次落地动作（apply_patch/propose_patch/
+        run_tests 任一落地），解除即消失」＋「不唠叨已遵循的行为」。
+        """
         s = self._session()
         eng = self._engine()
         agent = dict(self.AGENT)
@@ -430,20 +454,22 @@ class ReplayExams(_Rig):
         s.ledger.append("model.requested",
                         {"actor": "writer", "turn": 4,
                          "mirror_directive": {c["id"]: c["anchor"] for c in first}})
-        # 同一锚 ⇒ 不再投（恰投一次）。
+        # 同一锚 ⇒ **仍在场**（持久化：不是一锤子买卖）。
         again = eng._mirror_directives(s, st, agent, step, 5)
-        self.assertEqual(again, [], "同一窗口锚上又投了一次（不恰投一次）")
-        # F 变化（一次跑测观测）⇒ 锚变 ⇒ 额度重置 ⇒ 可再投一次。
-        out = s.artifacts.put(_green_result())
+        self.assertEqual([c["id"] for c in again], ["explore_overdue"],
+                         "同一窗口锚上指令消失了（应持久在场）")
+        self.assertEqual(again[0]["anchor"], anchor_a, "锚不该变")
+        # 首次**落地动作**（apply_patch 回执：applied=True＋path）⇒ 解除即消失。
+        s.ledger.append("tool.invoked",
+                        {"actor": "writer", "step": "investigate",
+                         "tool": "apply_patch", "args_hash": "ap0", "turn": 6})
         s.ledger.append("tool.returned",
-                        {"tool": "run_tests", "actor": "writer",
-                         "args_hash": "r0", "out_hash": out})
+                        {"tool": "apply_patch", "actor": "writer",
+                         "args_hash": "ap0",
+                         "out_hash": s.artifacts.put(_landed_result())})
         st2 = fold(s)
-        second = eng._mirror_directives(s, st2, agent, step, 6)
-        self.assertEqual([c["id"] for c in second], ["explore_overdue"],
-                         "F 变化后额度未重置（同会话不能二次投递）")
-        self.assertNotEqual(second[0]["anchor"], anchor_a,
-                            "F 变了锚没变（额度不该重置）")
+        third = eng._mirror_directives(s, st2, agent, step, 6)
+        self.assertEqual(third, [], "落地动作后指令仍在场（应解除即消失）")
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -454,8 +480,13 @@ class EndToEndExams(_Rig):
     """端到端：真引擎 ⇒ 指令进模型请求 ＋ 投递记录落账。"""
 
     def test_40_engine_end_to_end_directive_reaches_model(self):
-        """真引擎跑八轮纯读取 ⇒ 第 5 轮那条指令**送到模型面前**，且投递记录
-        落在那一轮的 model.requested 载荷上（不新增账本事件型）。"""
+        """真引擎跑八轮纯读取 ⇒ 第 5 轮起那条指令**每轮送到模型面前**，且投递
+        记录落在那些轮的 model.requested 载荷上（不新增账本事件型）。
+
+        **批82 更新**：指令不再经 notices「投一次就完」，而是**每轮在镜面块内**
+        （带未遵循计数）——投递记录逐轮落账；镜面块缺席＝指令丢（故断言打在
+        **请求的镜面块**上，不只是「全文里有这句话」）。
+        """
         from sihruntime.providers import PROVIDERS, _final, _tool  # noqa: PLC0415
 
         seen: list[dict] = []
@@ -509,20 +540,22 @@ class EndToEndExams(_Rig):
                      for ev in session.ledger.events
                      if ev["type"] == "model.requested"
                      and ev["payload"].get("mirror_directive")]
-            self.assertEqual(len(marks), 1,
-                             f"投递记录落账 {len(marks)} 次（应恰一次）")
+            self.assertEqual(len(marks), 3,
+                             f"投递记录落账 {len(marks)} 次（应逐轮在场＝3："
+                             f"第 5–7 轮；第 7 轮模型交卷收工）")
             self.assertEqual(list(marks[0].keys()), ["explore_overdue"])
             self.assertTrue(str(marks[0]["explore_overdue"]).startswith("explore|"),
                             "投递记录缺窗口锚")
-            # 送到模型面前：第 5 轮（turn=4）那条指令逐字在请求里。
+            # 送到模型面前：第 5 轮（turn=4）起**每轮**都在请求里（镜面块内）。
             hit = [r for r in seen
                    if WORKORDER_TEXTS["explore_overdue"]
                    in json.dumps(r, ensure_ascii=False)]
-            self.assertTrue(hit, "指令没送到模型面前（notices 通道缺席）")
+            self.assertTrue(hit, "指令没送到模型面前（镜面块缺席）")
             self.assertEqual(int(hit[0].get("turn") or 0), 4,
                              "指令不在第 5 轮投出")
-            # 不逐轮唠叨：只出现一次。
-            self.assertEqual(len(hit), 1, f"指令逐轮唠叨（出现 {len(hit)} 次）")
+            # 批82：持久化——**逐轮在场**，不再是一锤子买卖。
+            self.assertEqual([int(r.get("turn") or 0) for r in hit], [4, 5, 6],
+                             "指令没逐轮在场（持久化失效）")
             # 零新增账本事件型：投递记录挂在既有 model.requested 上。
             types = {ev["type"] for ev in session.ledger.events}
             self.assertNotIn("model.requested.directive", types)

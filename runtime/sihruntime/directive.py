@@ -34,6 +34,15 @@ Each candidate carries a window anchor. The anchor is the phase plus the
 current failure-set fingerprint: a changed failure set or a changed phase
 means a changed situation, which resets the delivery quota for that anchor
 (same mechanism as the batch-61 probation notice).
+
+Batch 82 (instruction persistence) adds two fillers and two payload keys,
+nothing else: ``counter_line`` renders the law-book counter template with the
+first delivery turn and the non-compliance count, ``starve_line`` renders the
+law-book cold-face summary template. Both take the wording as an argument, so
+this module still holds no content strings of its own. The payload keys
+(``COLD_REF_KEY`` / ``COLD_LINE_KEY``) name the shape of a cold-face pointer --
+the result body that the assembly plane cut out of the hot face, leaving a
+retrievable reference plus the one-line summary behind.
 """
 from __future__ import annotations
 
@@ -52,6 +61,50 @@ PHASE_CONSTRUCT = "construct"
 #: Ledger payload key for delivery records. Attaches to an existing event
 #: type; no new event type is introduced.
 DIRECTIVE_MARK = "mirror_directive"
+
+#: Law-book template placeholders (structural identifiers only -- the wording
+#: itself lives in the law book).
+COUNTER_FIRST = "{first_turn}"
+COUNTER_N = "{n}"
+STARVE_TOOL = "{tool}"
+STARVE_ARGS = "{args}"
+STARVE_REF = "{ref}"
+
+#: Cold-face pointer shape (batch 82). The assembly plane cuts the result body
+#: out of the hot face and leaves this pointer behind: the retrievable
+#: reference plus the one-line summary (whose wording is law-book text). These
+#: are structural payload keys -- ASCII, no content.
+COLD_REF_KEY = "cold_ref"
+COLD_LINE_KEY = "cold_line"
+
+
+def counter_line(template: str, first_turn: int, turn: int) -> str:
+    """Non-compliance counter line (batch 82).
+
+    The wording is the law book's template; this function only supplies the
+    two numbers. The counter counts the rounds during which the directive has
+    been present without compliance: ``turn - first_turn + 1`` (the first
+    delivery round counts as round one).
+    """
+    first = int(first_turn)
+    n = max(0, int(turn) - first + 1)
+    out = str(template or "")
+    out = out.replace(COUNTER_FIRST, str(first))
+    out = out.replace(COUNTER_N, str(n))
+    return out
+
+
+def starve_line(template: str, tool: str, args: str, ref: str) -> str:
+    """One-line summary of a result moved to the cold face (batch 82).
+
+    The wording is the law book's template; this function only fills the
+    slots (tool name, argument digest, retrievable reference).
+    """
+    out = str(template or "")
+    out = out.replace(STARVE_TOOL, str(tool or ""))
+    out = out.replace(STARVE_ARGS, str(args or ""))
+    out = out.replace(STARVE_REF, str(ref or ""))
+    return out
 
 
 def window_anchor(state: dict) -> str:

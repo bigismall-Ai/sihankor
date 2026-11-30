@@ -2944,7 +2944,8 @@ class Engine:
             return None
 
     def _progress_mirror(self, s: Session, st: dict, agent: dict,
-                         step: dict) -> dict | None:
+                         step: dict, directives=None,
+                         starve: dict | None = None) -> dict | None:
         """账本事实 → 进步镜载荷（机械现算；判卷零 LLM；相判定零新阈值）。
 
         **判官路径撤除**（用户 2026-11-29）：引擎不预测「这会话会不会进步」——
@@ -2952,12 +2953,14 @@ class Engine:
         如实端上去，让模型自己判。故本函数只折账，不下判断。
 
         没有可端的事实（开局第一轮：零跑测、零编辑、零提案、零调用）＝**不出节**
-        （空镜面不占预算，也不改现网装配字节）。
+        （空镜面不占预算，也不改现网装配字节）。**例外（批82）**：有在场的指令
+        或**断粮在开**时**必须出节**——指令行住在镜面块内（镜面块不在＝指令丢）。
         """
         policy = ctxmod.registry().get("progress_mirror") or {}
         rows = self._mirror_timeline(s, st)
         budget = self._mirror_budget(s, agent)
-        if not rows and not budget.get("calls"):
+        starving = bool((starve or {}).get("active"))
+        if not rows and not budget.get("calls") and not directives and not starving:
             return None
         # 批81：探针块的显示条数上限（现读探活册 [probe_channel].report_cap）——
         # **不碰 context-kinds 册**（改那本会改 kinds_version ⇒ 现网装配字节漂移；
@@ -2971,7 +2974,8 @@ class Engine:
             policy = dict(policy)
             policy["probe_cap"] = int(probe_spec.get("report_cap") or 0)
         return mirrormod.fold_mirror(rows, str((step or {}).get("id") or ""),
-                                     budget, policy)
+                                     budget, policy, directives=directives,
+                                     starve=starve)
 
     def progress_ref(self, s: Session) -> float | None:
         """本会话「上一次**新信息**」的时刻（跑批层共用同一口径——批㊷ 第⑦件）。
@@ -3078,23 +3082,261 @@ class Engine:
                 return True
         return False
 
+    # ---- 批82：指令持久化＋装配面断粮 ----
+    #
+    # 病根（smoke5／905 机械实证，用户 2026-11-30 判定「905 复发就不算引擎
+    # 修好，指令的遵循度有问题」）：批80 的「恰投一次」是**一锤子买卖**——指令
+    # 投出一次之后逐轮蒸发（实证：turn4 装配在场 1 次，turn99／turn599 全零；
+    # 预算指令@390 同样蒸发）。flash 级模型在膨胀上下文里，一条一次性指令等于
+    # 没说。修法＝**指令不再是射击事件**：条件为真期间每轮在镜面块内（带未遵循
+    # 计数），解除条件＝首次落地动作（工具名闭集现读法册），解除即消失。
+    #
+    # 断粮（装配层政策，结构执行、非判官）：探查期新的 search／read_file **结果
+    # 不再进热面**（四针公理：无产出的探查即腐烂→冷面，冷面留一行摘要可取回）；
+    # 首次落地动作恢复供粮。**不判死、不预测、不停机、不拒工具调用**。
+
+    def _directive_persist_policy(self) -> dict:
+        """持久化与断粮的判据（住探活册 [directive_persist] 段）。
+
+        段缺＝**持久化与断粮整体休眠**（照 [probe_channel] 先例：缺段＝闸休眠，
+        不猜）；段在而键缺／越型＝读册器 fail-closed 抛错——本方法**不吞异常**
+        （不跳过不默认）。
+
+        **总开关**：段在但 `enabled = false` ⇒ 本方法返回**空表**（＝整体休眠，
+        照旧走批80 的「恰投一次」老路）——开关不许只写在册上不执法。
+        """
+        section = liveness.directive_persist()
+        if not section or not section.get("enabled"):
+            return {}
+        return section
+
+    def _directive_first_turn(self, s: Session, did: str) -> int | None:
+        """这枚指令**首投**在哪一轮？（账本判——照批61 _conv_notice 先例）
+
+        「首投」＝随某轮模型请求发出（提示在 model_call 之前装配，故请求即
+        证据）；不设内存状态——重放账本得同一答案。没投过⇒None。
+        """
+        best: int | None = None
+        for ev in s.ledger.events:
+            if ev.get("type") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            marks = payload.get(directivemod.DIRECTIVE_MARK)
+            if not isinstance(marks, dict) or did not in marks:
+                continue
+            turn = int(payload.get("turn") or 0)
+            if best is None or turn < best:
+                best = turn
+        return best
+
+    def _directive_release_turns(self, s: Session, st: dict,
+                                 release_tools) -> list[int]:
+        """**落地动作**发生的轮次（机械；工具名闭集现读法册）。
+
+        落地与否由**账上回执**判（回执在且无失败标记——apply_patch 的 applied
+        假、propose_patch 被拒、run_tests 崩了都**不算**落地），不由模型自述。
+        轮次取「事件发生时的当轮」（model.requested／tool.invoked 带 turn；
+        tool.returned 不带，按账序继承当轮）。
+        """
+        names = {str(x) for x in (release_tools or ()) if str(x)}
+        if not names:
+            return []
+        results: dict[str, dict] = {}
+        for rows in (st.get("history") or {}).values():
+            for row in rows or []:
+                if not isinstance(row, dict):
+                    continue
+                out_hash = str(row.get("out_hash") or "")
+                if not out_hash:
+                    continue
+                res = row.get("result")
+                results[out_hash] = res if isinstance(res, dict) else {}
+        turns: list[int] = []
+        current = 0
+        for ev in s.ledger.events:
+            etype = str(ev.get("type") or "")
+            payload = ev.get("payload") or {}
+            if etype in ("model.requested", "tool.invoked"):
+                current = int(payload.get("turn") or current)
+                continue
+            if etype != "tool.returned":
+                continue
+            if str(payload.get("tool") or "") not in names:
+                continue
+            res = results.get(str(payload.get("out_hash") or ""), {})
+            if not res:
+                continue                       # 回执读不出＝判不出落地
+            if res.get("rejected") or res.get("error"):
+                continue                       # 失败回执＝没落地
+            if res.get("applied") is False:
+                continue                       # 明确没落地
+            turns.append(current)
+        return turns
+
+    def _directive_released(self, s: Session, st: dict, did: str,
+                            first_turn: int) -> bool:
+        """这枚指令**已解除**没有？（首次落地动作——工单口径）
+
+        判据：**首投之后**（turn ≥ first_turn）发生过一次落地动作即解除——
+        解除即消失，不唠叨已遵循的行为。首投**之前**的落地动作不算（那不是
+        这条指令的「已遵循」，是别的动作）。
+        """
+        policy = self._directive_persist_policy()
+        if not policy:
+            return False
+        release = dict(policy.get("release") or {})
+        names = release.get(did) or ()
+        if not names:
+            return False                     # 该指令不因落地动作解除（持久至终态）
+        for turn in self._directive_release_turns(s, st, names):
+            if int(turn) >= int(first_turn):
+                return True
+        return False
+
     def _mirror_directives(self, s: Session, st: dict, agent: dict,
                            step: dict, turn: int) -> list[dict]:
-        """该投的状态条件指令（各恰投一次；提醒不是判死——照旧跑）。
+        """该投的状态条件指令。
 
         候选由纯函数件求值（runtime/sihruntime/directive.py——零内容字符串）；
-        本方法只做**投递账本**那一刀：这枚锚上已投过的不再投。
+        本方法只做**投递账本**那一刀：
+
+          * **批80 旧路**（持久化段缺／关）：同一窗口锚上已投过的不再投——
+            各恰投一次。
+          * **批82 新路**（持久化段开着）：条件为真期间**每轮都投**（指令行每轮
+            在镜面块内），带未遵循计数（首投轮号＋未遵循轮数）；**解除条件**＝
+            首次落地动作（工具名闭集现读法册）——解除即消失。
+
+        两条路都在**装配面**（旧臂 ctx=False 压根不进本函数，请求逐字节不变）。
         """
         policy = self._mirror_directive_policy()
         if not policy:
             return []                     # 段缺＝闸休眠（照 [convergence] 先例）
         state = self._mirror_directive_state(s, st, agent, step, turn)
+        persist = self._directive_persist_policy()
         out: list[dict] = []
         for cand in directivemod.evaluate(state, policy):
-            if self._mirror_directive_delivered(s, cand["id"], cand["anchor"]):
+            if not persist:
+                if self._mirror_directive_delivered(s, cand["id"], cand["anchor"]):
+                    continue
+                out.append(cand)
                 continue
-            out.append(cand)
+            # 批82：持久化路径——首投轮号取自账本（没投过＝本轮首投）。
+            first_turn = self._directive_first_turn(s, cand["id"])
+            if first_turn is None:
+                first_turn = int(turn)
+            if self._directive_released(s, st, cand["id"], first_turn):
+                continue                # 解除即消失（不唠叨已遵循的行为）
+            counter = directivemod.counter_line(
+                str(persist.get("counter_template") or ""),
+                int(first_turn), int(turn))
+            out.append({**cand, "first_turn": int(first_turn),
+                        "counter": counter})
         return out
+
+    @staticmethod
+    def _starve_args_digest(args) -> str:
+        """断粮摘要行里的**入参摘要**（机械：规范 JSON 的 sha 前 8 位）。"""
+        return sha16(canonical_json(args if isinstance(args, dict) else {}))[:8]
+
+    def _starve_pointer(self, item: dict, template: str) -> dict:
+        """一条断粮结果 → **冷面指针**（``cold_ref`` ＋ ``cold_line``）。
+
+        正文留在会话物件库（模型可用 expand 取回），热面里只剩指针＋一行摘要。
+        一行摘要的**文案住法册**（模板由 directivemod.starve_line 渲）——渲染器
+        零内容字符串，码里零字面量。模板由调用方**读一次**传进来（读册是
+        fail-closed 的那段解析，不许在循环里反复跑）。
+        """
+        tool = str(item.get("tool") or "")
+        digest = self._starve_args_digest(item.get("args"))
+        out_hash = str(item.get("out_hash") or "")
+        ref = f"artifact:{out_hash}.json"
+        return {directivemod.COLD_REF_KEY: ref,
+                directivemod.COLD_LINE_KEY: directivemod.starve_line(
+                    template, tool, digest, ref)}
+
+    def _starve_filter_history(self, s: Session, history, starve) -> list:
+        """断粮期：这几支笔的**结果正文**不进热面（装配输入过滤）。
+
+        **不断条、只断内容**（批82 修法）：history 条目**保留**（工具名＋入参
+        仍在）——条目本身是端口的**可数信号**（剧本端口按 history 里的读次数
+        决定何时收尾；整条剔出＝端口数不到自己读过的次数＝**死循环**，批51
+        实测挂死）。被切走的是**结果正文**：换成一枚**冷面指针**。
+
+        指针**落成物件库里的那件**（内容＝可取回的 ref ＋ 一行摘要）：装配单上
+        那张卡的正文就是这件指针（装配器的 CTX-05 闸要「卡片正文是原文子串」——
+        指针件的原文就是指针本身，闸过得去），而**原结果**留在冷面（物件库里
+        原件不动，模型拿 ref 可 expand 取回）。正文因此**不进装配单、不占预算、
+        不进模型所见**。
+
+        **工具调用本身不被拒**（照旧调、照旧回执落账）——这里只挡「进热面」
+        这一条路（四针公理：无产出的探查即腐烂→冷面）。断粮未开 ⇒ 原样返回
+        （装配输入逐字节不变）。
+        """
+        if not (starve or {}).get("active"):
+            return list(history or [])
+        tools = starve.get("tools") or set()
+        template = str((self._directive_persist_policy() or {}).get("starve_template") or "")
+        out: list = []
+        for h in (history or []):
+            item = dict(h or {})
+            if str(item.get("tool") or "") not in tools:
+                out.append(item)
+                continue
+            ptr = self._starve_pointer(item, template)
+            item["result"] = ptr
+            item["out_hash"] = s.artifacts.put(ptr)
+            out.append(item)
+        return out
+
+    def _directive_starve(self, s: Session, st: dict, agent: dict,
+                          step: dict, turn: int,
+                          directives: list[dict]) -> dict:
+        """装配面断粮（批82）——探查期新的 search／read_file **结果不再进热面**。
+
+        判据（机械，零 LLM）：**探查相指令在场**（explore_overdue 条件为真且未
+        解除）＝断粮期。断粮期里，这两支笔的**结果**不再进热面（照四针公理
+        「无产出的探查即腐烂→冷面」）；冷面留一行摘要（工具＋入参摘要＋可取回
+        的 ref），模型要用时自己 expand 取回。**工具调用本身不被拒**——照旧
+        调、照旧回执落账，只是不再供养打转。
+
+        解除＝首次落地动作（与指令同一份释放判据）——落地后供粮即恢复。
+        """
+        persist = self._directive_persist_policy()
+        if not persist:
+            return {"active": False, "lines": [], "note": "",
+                    "tools": set(), "items": []}
+        starve_tools = {str(x) for x in (persist.get("starve_tools") or ())
+                        if str(x)}
+        active = any(str(d.get("id") or "") == directivemod.EXPLORE_OVERDUE
+                     for d in (directives or []))
+        if not active or not starve_tools:
+            return {"active": False, "lines": [], "note": "",
+                    "tools": set(), "items": []}
+        items: list[dict] = []
+        template = str(persist.get("starve_template") or "")
+        for row in (st.get("history") or {}).get(agent["id"], []) or []:
+            if not isinstance(row, dict):
+                continue
+            tool = str(row.get("tool") or "")
+            if tool not in starve_tools:
+                continue
+            out_hash = str(row.get("out_hash") or "")
+            if not out_hash:
+                continue
+            args = row.get("args")
+            ptr = self._starve_pointer(row, template)
+            items.append({"tool": tool,
+                          "args": self._starve_args_digest(args),
+                          "ref": str(ptr.get(directivemod.COLD_REF_KEY) or ""),
+                          "out_hash": out_hash})
+        cap = int((self._mirror_policy().get("attempt_cap") or 8))
+        if cap > 0:
+            items = items[-cap:]
+        lines = [directivemod.starve_line(template, it["tool"], it["args"],
+                                           it["ref"]) for it in items]
+        return {"active": True, "lines": lines,
+                "note": str(persist.get("starve_note") or ""),
+                "tools": starve_tools, "items": items}
 
     def _abort_stalled(self, s: Session, st: dict, layer: str,
                        fact: dict) -> None:
@@ -3828,11 +4070,19 @@ class Engine:
             # **只住装配面**（照镜面 v1 同款）：progress-mirror 是**装配面**的一种，
             # 旧臂〔ctx=False〕压根没有镜面——指令是镜面的**动作面**，住在它旁边；
             # 旧臂请求**逐字节不变**（本批零回归面钉）。
+            #
+            # 批82：指令**不再经 notices 投一次就完**——条件为真期间**每轮在镜面
+            # 块内**（带未遵循计数；解除条件＝首次落地动作，解除即消失）。故此
+            # 处**不再往 notices 追加**（同一句话在一轮里出现两次＝噪音）：投递
+            # 记录照旧落 model.requested 载荷（账本判「首投在哪一轮」）。
             directives: list[dict] = []
+            starve: dict = {}
             if st.get("ctx_schema") in ("ctx@1", "ctx@2"):
                 directives = self._mirror_directives(s, st, agent, step, turn)
-                for _d in directives:
-                    notices = list(notices) + [_d["text"]]
+                # 批82：装配面**断粮**（结构执行、非判官）——探查期新的
+                # search／read_file 结果不再进热面（冷面留一行摘要可取回）。
+                starve = self._directive_starve(s, st, agent, step, turn,
+                                                directives)
             starve_notice = self._write_starve_notice(s, agent, step, turn)
             if starve_notice:
                 notices = list(notices) + [starve_notice]
@@ -3979,13 +4229,22 @@ class Engine:
                                   if ctx_mode == "ctx-first" else None)
                     # 批78：进步镜面（诚实的镜子）——账本事实现算，冷热按相反转
                     # 装配（相判定走既有步语义＋落地事实，零新阈值常数）。
-                    mirror_payload = self._progress_mirror(s, st, agent, step)
+                    # 批82：指令块／断粮块**进镜面载荷**（指令行每轮在镜面块内；
+                    # 断粮的冷面摘要也住镜面——冷面留一行摘要可取回）。
+                    mirror_payload = self._progress_mirror(s, st, agent, step,
+                                                           directives=directives,
+                                                           starve=starve)
                     # 批81：探针两支笔**条件注入**（通道面授予——能力面册子零改动，
                     # 旧臂请求字节零漂移）。条件＝模型此刻「没有反馈信号」：
                     # 探查相 ∧ 零落地编辑 ∧ 零跑测观测（1427/905 型会话）。
                     probe_view = self._probe_tool_view(s, st, agent, step, agent_view)
+                    # 批82：**装配面断粮**——断粮期这两支笔的**结果不进热面**
+                    # （照四针公理：无产出的探查即腐烂→冷面）。工具调用本身
+                    # **不被拒**（照旧调、照旧回执落账），只是不再供养打转。
+                    assembly_history = self._starve_filter_history(s, history, starve)
                     built = ctxmod.assemble_for_turn(
-                        agent=probe_view, task=st["task"], history=history,
+                        agent=probe_view, task=st["task"],
+                        history=assembly_history,
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
                         budget=self._ctx_budget(agent, self.plans[st["plan"]]),
@@ -4076,7 +4335,8 @@ class Engine:
             # 批 4A：body 面只属 ctx@2（none 会话不落 model.rendered，否则会被
             # verify_session 判成「声明不用、账上却装了」的自相矛盾）。
             if st.get("ctx_schema") == "ctx@2":
-                self._record_rendered(s, agent, step, turn, provider, response)
+                self._record_rendered(s, agent, step, turn, provider, response,
+                                      starved=bool((starve or {}).get("active")))
 
             if response.get("action") == "tool":
                 if not response.get("calls"):
@@ -5228,7 +5488,7 @@ class Engine:
         })
 
     def _record_rendered(self, s: Session, agent: dict, step: dict, turn: int,
-                         provider, response: dict) -> None:
+                         provider, response: dict, starved: bool = False) -> None:
         """body 入物件库＋落 `model.rendered`（CTX-17／CTX-03）。
 
         为什么是配对事件而不是塞进 `model.requested`：网关在**调用模型之前**就落
@@ -5260,7 +5520,9 @@ class Engine:
             "dropped_out_hashes": [str(x) for x in (dropped.get("out_hashes") or [])],
             "history_total": int(response.get("history_total", 0)),
             "history_kept": int(response.get("history_kept", 0)),
-            "reshaped": bool(response.get("reshaped", False)),
+            # 批82：断粮期模型看到的**不是**工具返回的原样（正文已被装配面切进
+            # 冷面，热面里只剩指针）——与渲染器丢字段同口径，一并记「重塑」。
+            "reshaped": bool(response.get("reshaped", False)) or bool(starved),
         })
 
     def _on_final(self, s: Session, st: dict, step: dict, agent: dict,

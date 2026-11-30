@@ -58,8 +58,15 @@ REPO_LAW = REPO / "core" / "law"
 LAW_BOOK = REPO_LAW / "liveness-policy.toml"
 
 #: 工单逐字给的探查相指令追加句（**法册必须逐字照抄**——措辞是法，不是码）。
+#:
+#: **批82 更新**（工单批82 明写「探查指令文案**点名工具** write_probe/run_probe」）：
+#: 这一句被**改写成点名两支笔**的版本（「——用 write_probe 写个探针验证你的理解，
+#: 再用 run_probe 跑它拿读数」）——病根不变（模型没有反馈信号），但「怎么做」变成
+#: **机械事实**（工具名现读 [probe_channel] 段，读册器逐字校验，不一致即拒载）。
+#: 措辞仍是法：住在法册数据件，码里零字面量。
 WORKORDER_PROBE_SENTENCE = ("可见套件全绿不等于任务完成（验收在扣发面）"
-                             "——写个探针验证你的理解")
+                             "——用 write_probe 写个探针验证你的理解，"
+                             "再用 run_probe 跑它拿读数")
 
 #: 工单逐字给的两态语义标签（镜面 F 段的两态读数）。
 WORKORDER_F_STATES = ("no_observation", "probe_green")
