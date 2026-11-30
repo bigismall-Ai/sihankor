@@ -26,6 +26,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from .directive import COLD_LINE_KEY, COLD_REF_KEY
 from .renderpolicy import RenderPolicyError, load as load_render_policy
@@ -2359,6 +2360,99 @@ PROVIDERS = {
     # 剧本施工工（交付型全链演示端口；真跑冒烟归主编排亲跑）。
     "scripted": ScriptedConstruction,
 }
+
+
+# ---------------------------------------------------------------------------
+# 钥匙解析（批 84 真机金标 401 修复）：主模型端口与意图管线端口共用一把钥匙
+#
+# 判据住法源 core/law/seat-policy.toml：
+#   * [resolution].order ＝ ["env", "access"]（钥匙面解析序两级：env → 接入件）；
+#   * [schema].keys_rel ＝ ".sih/keys.toml"（接入件落点·机器本地·不进 git）；
+#   * [schema].env_prefix ＝ "SIH_SEAT_"（新名 env 约定）；
+#   * [schema].registry_root_env ＝ "SIH_SEATS_ROOT"（册子根覆盖·测试与多仓场景）。
+#
+# env 级内部口径照 py/seats.py 现行顺序（席卡 api_key_env ≡ 接入段 auth_env）：
+#   SIH_SEAT_<段名>_API_KEY → 席卡 api_key_env → 接入段 legacy_env.api_key
+# 接入件级：接入段的 api_key（暗格）。
+#
+# **secret 卫生**：本面只把钥匙交给调用方内存——不进 repr／日志／回执／账本／
+# 成绩账；调用方自己决定注到哪里（端口面自己读，不落盘）。
+# ---------------------------------------------------------------------------
+
+
+def _repo_root() -> Path | None:
+    """仓根＝往上找带 core/law 的那层（与 runtime/sihruntime/budget_policy.py 同算法）。"""
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "core" / "law").is_dir():
+            return parent
+    return None
+
+
+def seat_policy() -> dict:
+    """法源座位政策（core/law/seat-policy.toml）；不在场＝空表（退回 env-only 老路）。"""
+    root = _repo_root()
+    if root is None:
+        return {}
+    try:
+        import tomllib
+        return tomllib.loads(
+            (root / "core" / "law" / "seat-policy.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def access_segments(*, root: Path | None = None) -> dict:
+    """接入件（.sih/keys.toml）→ {段名: 段}；不在场＝空表（不猜、不造默认钥匙）。"""
+    import tomllib
+    schema = dict(seat_policy().get("schema") or {})
+    rel = str(schema.get("keys_rel") or ".sih/keys.toml")
+    env_root = str(os.environ.get(
+        str(schema.get("registry_root_env") or "SIH_SEATS_ROOT"), "") or "").strip()
+    base = Path(root) if root is not None else (
+        Path(env_root) if env_root else (_repo_root() or Path.cwd()))
+    try:
+        doc = tomllib.loads((base / rel).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {str(name): row for name, row in (doc or {}).items() if isinstance(row, dict)}
+
+
+def resolve_api_key(provider: str, *, card: dict | None = None,
+                    env: dict | None = None, segments: dict | None = None
+                    ) -> tuple[str, str]:
+    """provider 的钥匙 → (钥匙, 来源名)。找不到＝("", "absent")。
+
+    来源名取法源 [schema].key_sources 闭集（env／access-file／absent）。
+    **钥匙值只在本函数的返回值里**——不进日志、不进 repr、不进回执。
+    """
+    env = dict(os.environ) if env is None else dict(env)
+    name = str(provider or "").strip()
+    card = dict(card or {})
+    seg = dict((segments if segments is not None else access_segments()).get(name) or {})
+    policy = seat_policy()
+    schema = dict(policy.get("schema") or {})
+    resolution = dict(policy.get("resolution") or {})
+    prefix = str(schema.get("env_prefix") or "SIH_SEAT_")
+    order = [str(level) for level in (resolution.get("order") or ["env", "access"])]
+    source_of = dict(resolution.get("key_source_of") or
+                      {"env": "env", "access": "access-file"})
+    uname = name.upper().replace("-", "_")
+    if "env" in order:
+        key = str(env.get(f"{prefix}{uname}_API_KEY", "") or "").strip()
+        if not key:
+            key = str(env.get(str(card.get("api_key_env") or "") or "", "") or "").strip()
+        if not key:
+            legacy = dict(seg.get("legacy_env") or {})
+            if legacy.get("api_key"):
+                key = str(env.get(str(legacy["api_key"]), "") or "").strip()
+        if key:
+            return key, str(source_of.get("env") or "env")
+    if "access" in order:
+        key = str(seg.get("api_key") or "").strip()
+        if key:
+            return key, str(source_of.get("access") or "access-file")
+    return "", "absent"
 
 
 def make_provider(name: str, **options):

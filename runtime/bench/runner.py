@@ -357,11 +357,14 @@ def plan_uses_intent(plan_id: str, plans_path: Path | None = None) -> bool:
 
 
 def intentpipe_env(provider: str) -> dict:
-    """意图管线的端口环境变量（现读席卡 `agents/providers.toml`）。
+    """意图管线的端口环境变量（现读席卡 `agents/providers.toml`）——**不含钥匙**。
 
     键名独立于 `SIH_BASE_URL`：老路口径一字不动（引擎主模型照旧按席卡／老路
-    解析），这里只把**本局那个模型端口**交给意图管线——同一地址、同一模型、
-    同一把钥匙。席卡读不出／没写地址＝不配（意图管线失败关闭，如实记 degraded）。
+    解析），这里只把**本局那个模型端口**交给意图管线——同一地址、同一模型。
+    席卡读不出／没写地址＝不配（意图管线失败关闭，如实记 degraded）。
+
+    钥匙走另一道（`intentpipe_key_env`）——**不进本函数的返回值**（secret 卫生：
+    地址/模型可以落回执，钥匙不行）。
     """
     card = seat_card(provider)
     base_url = str(card.get("base_url") or "").strip()
@@ -371,12 +374,23 @@ def intentpipe_env(provider: str) -> dict:
     model = str(card.get("model") or "").strip()
     if model:
         out["SIH_INTENTPIPE_MODEL"] = model
-    key_env = str(card.get("api_key_env") or "").strip()
-    if key_env:
-        key = str(os.environ.get(key_env) or "").strip()
-        if key:
-            out["SIH_INTENTPIPE_API_KEY"] = key
     return out
+
+
+def intentpipe_key_env(provider: str) -> dict:
+    """意图管线的钥匙环境变量——**复用主模型端口的钥匙解析链**（同一把钥匙）。
+
+    链条照法源 `core/law/seat-policy.toml` [resolution].order（env → 接入件
+    `.sih/keys.toml`）：env 级＝席卡 api_key_env ≡ 接入段 auth_env；接入件级＝
+    接入段的 api_key（暗格）。真机金标 401 的根因就在这里——原先只读 env，
+    读不到接入件里的钥匙，于是意图管线拿空钥匙去请求。
+
+    **secret 卫生**：这一份只交给跑批作用域内的环境补丁（跑完即复原）；
+    不进回执／成绩账／账本／日志。
+    """
+    card = seat_card(provider)
+    key, _source = providers.resolve_api_key(provider, card=card)
+    return {"SIH_INTENTPIPE_API_KEY": key} if key else {}
 
 
 def engine_material(question) -> dict:
@@ -2612,6 +2626,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # （现读席卡；同一地址／同一模型／同一把钥匙——不把席卡别名当 provider 名）。
     if plan_id and plan_uses_intent(plan_id):
         env_values.update(intentpipe_env(provider))
+        # 钥匙单独一道（批 84 真机金标 401 修复）：与主模型端口**同一把钥匙**
+        # （同一解析链：env → 接入件 .sih/keys.toml）。不进取回执/日志。
+        env_values.update(intentpipe_key_env(provider))
 
     sid = ""
     terminal = ""

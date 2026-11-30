@@ -48,6 +48,7 @@ from .policy import (CONVERGE_RATIO_KEY, PolicyError, STALL_ROUNDS_KEY,
 from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import (ProviderError, make_provider, normalize_reasoning_effort,
+                     resolve_api_key,
                         render_request, renderer_version as provider_renderer_version,
                         transport_error_excerpt, transport_error_kind,
                         WIRE_OPENAI, WIRE_KINDS)
@@ -1853,10 +1854,13 @@ class Engine:
                  or str((row or {}).get("model") or "")
                  or agent.get("model", ""))
         if row is not None:
-            key_env = row.get("api_key_env") or ""
+            # 批 84：钥匙走**统一解析链**（法源 seat-policy [resolution].order：
+            # env → 接入件 .sih/keys.toml）——与意图管线端口**同一把钥匙**
+            # （真机金标 401 的根因：只读 env，读不到接入件暗格里的钥匙）。
+            api_key, _key_source = resolve_api_key(wanted, card=row)
             options = {
                 "base_url": row["base_url"],
-                "api_key": os.environ.get(key_env, "") if key_env else "",
+                "api_key": api_key,
                 "model": model,
                 # 盖章批随修（2026-11-15）：请求时限住工位卡 timeout_s（缺省 120＝
                 # 旧行为）——重思考工位（Q 席本地 vLLM）单回合超 120s 即 AGT-05
