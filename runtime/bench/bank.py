@@ -80,6 +80,9 @@ class Question:
     task_text: str
     material: dict = field(default_factory=dict)
     path: Path | None = None
+    #: 批 84：题目级**计划声明**（册子索引行的 plan 指针；空串＝没声明）。
+    #: 声明的是「这一题走哪张计划」——任务类别的缺省计划（agents/tasks.toml）不受影响。
+    plan: str = ""
 
     @property
     def origin(self) -> str:
@@ -401,6 +404,26 @@ def load_bank(path: Path | None = None) -> Bank:
     if not isinstance(category_map, dict) or not category_map:
         raise BankError("册子 [schema].category_map 缺（类别→任务类别映射须现读）")
     schema["category_map"] = {str(k): str(v) for k, v in category_map.items()}
+    # 批 84：类别级**计划声明**（[schema].plan_map：类别 → 计划名）——可选段。
+    # 缺＝没有类别级声明（跑批面照旧走任务类别的缺省计划，逐字节不变）。
+    # 在＝装载即验：值须是非空字符串（空串＝形态不合，**拒载**，不许静默回退）；
+    # 键须在本册类别闭集里（不在＝非法映射，拒载点名）。
+    plan_map_raw = schema_raw.get("plan_map")
+    if plan_map_raw is not None:
+        if not isinstance(plan_map_raw, dict):
+            raise BankError("册子 [schema].plan_map 缺或不是表（类别→计划名映射）")
+        plan_map: dict[str, str] = {}
+        for key, value in plan_map_raw.items():
+            if str(key) not in schema["categories"]:
+                raise BankError(
+                    f"册子 [schema].plan_map 的类别 {key!r} 不在类别闭集 "
+                    f"{schema['categories']}（非法映射）")
+            if not isinstance(value, str) or not value.strip():
+                raise BankError(
+                    f"册子 [schema].plan_map[{key!r}] 缺或不是非空字符串"
+                    "（形态不合——不许回退缺省计划）")
+            plan_map[str(key)] = value.strip()
+        schema["plan_map"] = plan_map
 
     index = doc.get("question")
     if not isinstance(index, list) or not index:
@@ -428,10 +451,20 @@ def load_bank(path: Path | None = None) -> Bank:
         index_source = row.get("source")
         if index_source is not None and not isinstance(index_source, str):
             raise BankError(f"册子 [[question]]（{qid}）.source 不是字符串")
+        # 批 84：索引行的**计划声明**（可选）：这一题走哪张计划。
+        # 给了就以它为准（跑批面的计划解析入口读它）；缺省＝没声明（照旧走任务类别缺省）。
+        index_plan = row.get("plan")
+        if index_plan is not None:
+            if not isinstance(index_plan, str) or not index_plan.strip():
+                raise BankError(
+                    f"册子 [[question]]（{qid}）.plan 缺或不是非空字符串"
+                    "（形态不合——不许回退缺省计划）")
+            index_plan = index_plan.strip()
         questions.append(_load_question(root / book, qid, schema,
                                          enabled_override=index_enabled,
                                          index_category=index_category,
-                                         index_source=index_source))
+                                         index_source=index_source,
+                                         index_plan=index_plan))
 
     selection = doc.get("selection") if isinstance(doc.get("selection"), dict) else {}
     run = _load_run(doc.get("run"))
@@ -513,7 +546,8 @@ def _judge_adapters_registry() -> dict:
 def _load_question(path: Path, index_id: str, schema: dict,
                    *, enabled_override: bool | None = None,
                    index_category: str | None = None,
-                   index_source: str | None = None) -> Question:
+                   index_source: str | None = None,
+                   index_plan: str | None = None) -> Question:
     """装载一件题目册并验口径（缺出处／越闭集／judge 缺参／env 缺参一律拒）。
 
     `enabled_override`（可选）＝**册子索引级的在册开关**：给了就以它为准（索引
@@ -588,4 +622,5 @@ def _load_question(path: Path, index_id: str, schema: dict,
                     source={"origin": origin, "license": license_,
                             "fingerprint": fingerprint},
                     category=category, judge=judge, env=env, enabled=enabled,
-                    task_text=text, material=dict(material), path=path)
+                    task_text=text, material=dict(material), path=path,
+                    plan=str(index_plan or ""))

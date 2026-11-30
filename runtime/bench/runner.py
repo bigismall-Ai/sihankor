@@ -264,6 +264,121 @@ def task_class_of(bank, question) -> str:
     return name
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 计划解析入口（批 84）：声明制选路——缺省逐字节不变
+#
+# 优先级（一条链，四档）：
+#   ① 显式单次运行声明（CLI `--plan`／环境变量）＞ ② 题目声明（册子索引行的
+#   plan 指针）＞ ③ 类别声明（册子 [schema].plan_map）＞ ④ 任务类别缺省
+#   （agents/tasks.toml 的 plan 字段——**本档是现行行为，一个字节都不动**）。
+#
+# 纪律：
+#   * 声明了但形态不合（空串）／计划不在册＝**拒跑**（BankError），**不许静默
+#     回退到缺省计划**——「声明了 intent_pre 却跑了 fix_bug_pre」这种事必须看得见；
+#   * ④档返回空串＝「不覆盖」，引擎照旧从任务类别取缺省计划；
+#   * 码里零题号、零模型名、零仓库名：计划名只从册子与声明面来。
+# ══════════════════════════════════════════════════════════════════════
+
+def plan_map(bank) -> dict:
+    """类别 → 计划名（现读册子 [schema].plan_map；缺＝没有类别级声明）。"""
+    return dict(bank.schema.get("plan_map") or {})
+
+
+def question_plan(question) -> str:
+    """题目级计划声明（现读册子索引行的 plan 指针；缺＝空串＝没声明）。"""
+    return str(getattr(question, "plan", "") or "").strip()
+
+
+def plan_registry(plans_path: Path | None = None) -> dict:
+    """计划册（现读 `runtime/agents/plan.toml`）：名字 → 计划行。
+
+    只读投影——真校验归引擎装载面（它 `load_plan` 失败即拒载）；这里用它做
+    「声明的计划在不在册」的**拒跑**判据（不在册＝拒跑，不回退缺省计划）。
+    """
+    import tomllib
+    path = Path(plans_path or PLAN_CARD)
+    doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    out: dict[str, dict] = {}
+    for name, raw in (doc.get("plan") or {}).items():
+        if isinstance(raw, dict):
+            out[str(name)] = raw
+    return out
+
+
+def _registered_plan(name: str, source: str) -> str:
+    """声明的计划在不在册——不在册＝拒跑（不许静默回退缺省计划）。"""
+    registry = plan_registry()
+    if name not in registry:
+        raise bankmod.BankError(
+            f"{source}指向未注册计划：{name!r}"
+            f"（在册：{'、'.join(sorted(registry)) or '无'}）"
+            "——拒跑，不回退缺省计划")
+    return name
+
+
+def resolve_plan(bank, question, *, explicit: str | None = None) -> str:
+    """计划解析入口（批 84）：显式单次运行声明 > 题目声明 > 类别声明 > 任务类别缺省。
+
+    返回空串＝**不覆盖**——任务类别（agents/tasks.toml）的缺省计划照旧走
+    （缺省逐字节不变）。声明形态不合／计划不在册＝抛 BankError（拒跑）。
+    """
+    if explicit is not None:
+        name = str(explicit).strip()
+        if not name:
+            raise bankmod.BankError(
+                "显式计划声明是空串（形态不合）——拒跑，不回退缺省计划")
+        return _registered_plan(name, "显式单次运行声明")
+    qp = question_plan(question)
+    if qp:
+        return _registered_plan(qp, "题目声明")
+    category = (getattr(question, "category", None)
+                or (question.get("category") if isinstance(question, dict) else None))
+    mapping = plan_map(bank)
+    if category and str(category) in mapping:
+        name = str(mapping[str(category)]).strip()
+        if not name:
+            raise bankmod.BankError(
+                f"类别 {category!r} 的计划声明是空串（形态不合）——拒跑")
+        return _registered_plan(name, f"类别声明（{category}）")
+    return ""
+
+
+def plan_uses_intent(plan_id: str, plans_path: Path | None = None) -> bool:
+    """这张计划里有没有意图拆解工具步（现读计划册；判据在册里，码里零计划名）。
+
+    有＝本局要把「本局那个模型端口」交给意图管线（见 `intentpipe_env`）。
+    """
+    row = plan_registry(plans_path).get(str(plan_id)) or {}
+    steps = row.get("step") or []
+    for step in steps:
+        if isinstance(step, dict) and str(step.get("tool") or "") == "intent_decompose":
+            return True
+    return False
+
+
+def intentpipe_env(provider: str) -> dict:
+    """意图管线的端口环境变量（现读席卡 `agents/providers.toml`）。
+
+    键名独立于 `SIH_BASE_URL`：老路口径一字不动（引擎主模型照旧按席卡／老路
+    解析），这里只把**本局那个模型端口**交给意图管线——同一地址、同一模型、
+    同一把钥匙。席卡读不出／没写地址＝不配（意图管线失败关闭，如实记 degraded）。
+    """
+    card = seat_card(provider)
+    base_url = str(card.get("base_url") or "").strip()
+    if not base_url:
+        return {}
+    out = {"SIH_INTENTPIPE_BASE_URL": base_url}
+    model = str(card.get("model") or "").strip()
+    if model:
+        out["SIH_INTENTPIPE_MODEL"] = model
+    key_env = str(card.get("api_key_env") or "").strip()
+    if key_env:
+        key = str(os.environ.get(key_env) or "").strip()
+        if key:
+            out["SIH_INTENTPIPE_API_KEY"] = key
+    return out
+
+
 def engine_material(question) -> dict:
     """编译「喂给引擎的材料」：题面 ＋ 判据参数 ＋ 出处。
 
@@ -1785,15 +1900,26 @@ def _bench_env(bank, question, material: dict, target: Path,
     return env_values, envelope
 
 
-def run_dry(bank, qid: str, *, provider: str = "") -> dict:
+def run_dry(bank, qid: str, *, provider: str = "", plan: str | None = None) -> dict:
     """dry-run 档：不调模型，验证管线接到「模型缺席如实回退」即算通。
 
     真模型档留接口：把 `provider` 传成册子里的供应商名即可（模型缺席时如实
     报 model_absent，不硬凑、不冒充过）。
+
+    批 84：`plan`＝显式单次运行声明（None＝没声明）；声明形态不合／计划不在册
+    ＝拒跑（如实回执），**不回退缺省计划**。
     """
     question = bank.question(qid)
     material = engine_material(question)
     task_class = task_class_of(bank, question)
+    try:
+        plan_id = resolve_plan(bank, question, explicit=plan)
+    except bankmod.BankError as exc:
+        return {"id": qid, "status": "rejected", "verdict": "rejected",
+                "abort_kind": "crash", "model_calls": 0, "tokens": 0,
+                "task_class": task_class, "gate": material["gate"],
+                "selector": material["selector"], "session": "",
+                "reason": f"计划声明不合：{exc}"}
     target = range_dir(qid)
     repo = target / "repo"
 
@@ -1815,6 +1941,7 @@ def run_dry(bank, qid: str, *, provider: str = "") -> dict:
             try:
                 sid = eng.create(material["task"], source=source,
                                  max_steps=1, task_class=task_class,
+                                 plan_id=plan_id or None,
                                  workorder=envelope)
             except ProviderError as exc:
                 # 模型端口缺席：如实回退（不硬凑、不冒充过），零 token。
@@ -2329,6 +2456,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     wall_budget_s: int | None = None,   # 批㊻ 第②件：每题墙钟预算
                     outer_wall_budget_s: int | None = None,  # 批83：外层 timeout 剩余预算
                     park_legacy: dict | None = None,   # 批61 件5：park 重开的上轮遗产
+                    plan: str | None = None,   # 批 84：显式单次运行声明（None＝没声明）
                     _live: dict | None = None) -> dict:   # 批⑯：活容器登记簿（单一真源）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
@@ -2403,7 +2531,6 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             "accept_cmds": material["accept_cmds"],
             "limit_tokens": limit_tokens, "limit_rounds": limit_rounds,
             "inner_budget_override": override}
-
     def _pfx(text: str) -> str:
         """传输重试标记（批 ⑦）：只在前头加一句，原文一字不动——空前缀＝原值透传
         （逐字节不变，连非字符串都不改形）。"""
@@ -2427,6 +2554,18 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                "scorecard": extra.pop("scorecard", replay_score(None, bank))}
         row.update(extra)
         return row
+
+    # 批 84：计划解析（显式单次运行声明 > 题目声明 > 类别声明 > 任务类别缺省）。
+    # 形态不合／计划不在册＝**拒跑**（如实回执），**不许静默回退缺省计划**。
+    try:
+        plan_id = resolve_plan(bank, question, explicit=plan)
+    except bankmod.BankError as exc:
+        return _wrap("rejected", f"计划声明不合：{exc}")
+    base["plan"] = plan_id
+    base["plan_source"] = ("显式单次运行声明" if plan is not None else
+                           ("题目声明" if question_plan(question) else
+                            (f"类别声明（{question.category}）"
+                             if question.category in plan_map(bank) else "任务类别缺省")))
 
     if not gate_row["llm_standdown"]:
         # hold（结构缺件候人）：拒跑如实记——闸行已落闸账（gate.ndjson），成绩行不落。
@@ -2469,6 +2608,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                                       retry_notice=extra_task)
     base["workorder"] = envelope
     base["workorder_valid"] = _workorder_valid(envelope)
+    # 批 84：计划里有意图拆解步＝把**本局那个模型端口**交给意图管线
+    # （现读席卡；同一地址／同一模型／同一把钥匙——不把席卡别名当 provider 名）。
+    if plan_id and plan_uses_intent(plan_id):
+        env_values.update(intentpipe_env(provider))
 
     sid = ""
     terminal = ""
@@ -2477,6 +2620,11 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     with _env_patch(**env_values):
         eng = Engine(sessions, task_class=task_class, provider_override=provider,
                      round_guard=_wall_submit_request)
+        # 批 84：双查——声明的计划也得在**引擎册**里在册（跑批册与引擎册同源，
+        # 不同源即拒跑，不许跑到一半才发现没这张计划）。
+        if plan_id and plan_id not in eng.plans:
+            return _wrap("rejected",
+                         f"计划未在引擎册注册：{plan_id!r}——拒跑，不回退缺省计划")
         # 批㉓ R5：**开跑前探端口**（`GET /v1/models`）——席卡声明的模型名不在
         # 服务端清单里＝fail-closed 拒跑（不再白烧一局）。
         # 病根（批㉒取证 §二.2 实锤）：工牌写 `model="demo"`、端口服务
@@ -2516,7 +2664,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         # 失败验尸：双模型都改对文件、死于没读考题就写）。
         try:
             sid = eng.create(material["task"], source=repo, ctx=ctx, max_steps=1,
-                             task_class=task_class, workorder=envelope,
+                             task_class=task_class, plan_id=plan_id or None,
+                             workorder=envelope,
                              retry_evidence=retry_evidence or None,
                              retry_notice=retry_notice,
                              park_legacy=park_legacy)
@@ -3278,6 +3427,8 @@ def request_signature(qid: str, out: dict) -> str:
 
 #: 席卡（模型端口名录）路径——现读 `runtime/agents/providers.toml`。
 PROVIDERS_CARD = Path(__file__).resolve().parents[1] / "agents" / "providers.toml"
+#: 批 84：计划册（选路的「在册」判据现读它；真校验归引擎装载面）。
+PLAN_CARD = Path(__file__).resolve().parents[1] / "agents" / "plan.toml"
 
 #: 端口模型清单探测的时限（批㉓ R5）——探针是开跑前的一道小问，不宜久等。
 PROBE_TIMEOUT_S = 10
@@ -4510,7 +4661,8 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        gate_bridges=None,
                        transport_retry_max: int | None = None,
                        wall_budget_s: int | None = None,
-                       outer_wall_budget_s: int | None = None) -> dict:
+                       outer_wall_budget_s: int | None = None,
+                       plan: str | None = None) -> dict:
     """迭代档（打回循环，2026-11-17 用户令「拆成小步走，通过引擎的循环迭代」）：
     judge fail → 上局补丁 apply 进靶场仓（累积迭代——下局从本局终点起步）→
     失败节点清单（**结构化证据材料**，批⑳丙）注入下局 → 重跑；pass／空补丁／次数耗尽即停。
@@ -4615,7 +4767,8 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        retry_evidence=evidence_path, retry_notice=retry_notice,
                        wall_budget_s=effective_budget,
                        outer_wall_budget_s=(max(0, int(outer_deadline - time.monotonic()))
-                                            if outer_deadline else 0))
+                                            if outer_deadline else 0),
+                       plan=plan)
         # 整题层的「进展」推进：这一局的会话账最后落笔时刻（现读，不缓存）。
         sess_dir = str(out.get("session_dir") or "")
         if sess_dir:
@@ -4811,7 +4964,8 @@ def run_real_freeze_split(bank, qid: str, *, provider: str,
                           unit_max_nodes: int = 3, max_units: int = 6,
                           recheck_seat=None, decompose_seat=None,
                           gate_rounds: int = 1,
-                          intent_seat_name: str = "") -> dict:
+                          intent_seat_name: str = "",
+                          plan: str | None = None) -> dict:
     """冻笔自动拆批循环（exp-freeze-split，2026-11-17 用户令「做成自动的循环」）。
 
     首局整批试跑（同 run_real_iterative 首局）；空补丁（冻笔触发）且拆批开 →
@@ -4857,7 +5011,8 @@ def run_real_freeze_split(bank, qid: str, *, provider: str,
         return run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                         max_rounds=max_rounds, ctx=ctx,
                         gate_bridges=gate_bridges,
-                        extra_task=extra_task, judge_nodes=judge_nodes)
+                        extra_task=extra_task, judge_nodes=judge_nodes,
+                        plan=plan)
 
     def _final_judge():
         """全节点终判（对累积后状态；零新会话——判卷机器直判累积 diff）。"""

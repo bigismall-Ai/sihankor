@@ -89,6 +89,10 @@ def build_parser() -> argparse.ArgumentParser:
                          "空＝缺席——语义门走缺席卡，机械判卷说了算）")
     sr.add_argument("--gate-rounds", type=int, default=None,
                     help="意图循环：每叶语义打回上限（缺省取册子 [run].intent_loop_gate_rounds）")
+    sr.add_argument("--plan", default=None,
+                    help="批84 选路：显式单次运行声明（计划名，须在 agents/plan.toml 在册）。"
+                         "缺省＝不声明——走题目声明／类别声明／任务类别缺省（缺省零变化）；"
+                         "声明了但计划不在册＝拒跑，不回退缺省计划")
 
     sc = sub.add_parser("scorecard", help="成绩账：重放算分")
     sc.add_argument("--replay", action="store_true", help="重放算分（默认同）")
@@ -199,7 +203,8 @@ def _cmd_run(args, out) -> int:
     if str(args.provider or "").strip():
         return _cmd_run_real(bank, args, out)
     try:
-        result = runnermod.run_dry(bank, args.id, provider=str(args.provider or ""))
+        result = runnermod.run_dry(bank, args.id, provider=str(args.provider or ""),
+                                  plan=getattr(args, "plan", None))
     except bankmod.BankError as exc:
         out(f"出错：{exc}")
         _emit(out, "reject", {"error": str(exc)})
@@ -284,13 +289,15 @@ def _cmd_run_real(bank, args, out) -> int:
                                                "intent_loop_gate_rounds", 1) or 1)),
                               intent_seat_name=(args.intent_seat if args.intent_seat is not None
                                                 else str((getattr(bank, "run", {}) or {}).get(
-                                                    "intent_loop_seat", "") or "")))
+                                                    "intent_loop_seat", "") or "")),
+                              plan=getattr(args, "plan", None))
         else:
             result = runnermod.run_real_iterative(bank, args.id, provider=str(args.provider),
                            max_tokens=args.max_tokens, max_rounds=args.max_rounds,
                            judge_retry_max=retry,
                            wall_budget_s=getattr(args, "wall_budget", None),
-                           outer_wall_budget_s=getattr(args, "outer_wall_budget", None))
+                           outer_wall_budget_s=getattr(args, "outer_wall_budget", None),
+                           plan=getattr(args, "plan", None))
     except bankmod.BankError as exc:
         out(f"出错：{exc}")
         _emit(out, "reject", {"error": str(exc)})

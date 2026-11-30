@@ -178,15 +178,32 @@ def from_transport(transport, **options):
 
 
 def provider_from_env():
-    """按老路口径从环境变量建端口；没配地址就回 None（不静默造端口）。"""
-    base_url = (os.environ.get("SIH_BASE_URL") or "").strip()
+    """按老路口径从环境变量建端口；没配地址就回 None（不静默造端口）。
+
+    批 84：意图管线有**自己的**端口变量（`SIH_INTENTPIPE_BASE_URL`／
+    `SIH_INTENTPIPE_API_KEY`／`SIH_INTENTPIPE_MODEL`）——跑批面把席卡
+    （`agents/providers.toml`）里的地址／模型／钥匙名**现读**后交给它，
+    于是「意图拆解用的端口」＝「本局跑的那个模型端口」（同一把钥匙、同一模型），
+    **不把席卡别名当 provider 名**（别名不是 `make_provider` 的键）。
+    专属变量没配＝回落老路口径（`SIH_BASE_URL`…）——老夹具逐字节不变；
+    老路的语义一个字也不动（引擎主模型仍按席卡／老路解析）。
+    """
+    base_url = (os.environ.get("SIH_INTENTPIPE_BASE_URL") or "").strip()
+    api_key = (os.environ.get("SIH_INTENTPIPE_API_KEY") or "").strip()
+    model = (os.environ.get("SIH_INTENTPIPE_MODEL") or "").strip()
+    if not base_url:
+        base_url = (os.environ.get("SIH_BASE_URL") or "").strip()
+        if not api_key:
+            api_key = (os.environ.get("SIH_API_KEY") or "").strip()
+        if not model:
+            model = (os.environ.get("SIH_MODEL") or "").strip()
     if not base_url:
         return None
     from ..providers import OpenAICompatible  # 本仓模块；按需导入不拖启动
     return OpenAICompatible(
         base_url=base_url,
-        api_key=os.environ.get("SIH_API_KEY", ""),
-        model=os.environ.get("SIH_MODEL", ""),
+        api_key=api_key,
+        model=model,
     )
 
 
