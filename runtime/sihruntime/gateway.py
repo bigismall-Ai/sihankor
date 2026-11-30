@@ -125,6 +125,46 @@ def _probe_channel_tools() -> frozenset:
     return frozenset(names)
 
 
+def _starve_channel_tools(events, actor: str) -> frozenset:
+    """断粮**取回通道**面授予（批86）——现读账＋探活册 [directive_persist] 段。
+
+    **通道面授权**（照批81 探针通道同款）：冷面指针写着「可取回：artifact:…」，
+    模型就得真的取得回——断粮在开时，法册 ``retrieval_tools`` 里的笔（expand）
+    对该 actor 放行（工牌上没写也不拒）。**断粮在开**的判据＝账本机械事实：该
+    actor 最近一次 model.requested 的投递标记（DIRECTIVE_MARK）里**探查相指令
+    在场**（explore_overdue——与引擎断粮判据同一份事实，两册同源）。
+
+    为什么不进能力面工具清单：改能力面册子会改**旧臂**（ctx=False）的请求字节
+    ⇒ 破冻结基线（批80 教训）。解除＝下一轮请求不再带探查相指令 ⇒ 通道自然
+    收回（账本判，不设内存状态）。
+
+    段缺／读不出／断粮不在开 ⇒ 空集＝**通道休眠**（调用即拒，照旧）。
+    """
+    try:
+        from . import liveness  # noqa: PLC0415——惰性 import（避免环依赖）
+        from .directive import DIRECTIVE_MARK, EXPLORE_OVERDUE  # noqa: PLC0415
+        persist = liveness.directive_persist()
+        if not persist or not persist.get("enabled"):
+            return frozenset()
+        active = False
+        for ev in reversed(events or []):
+            if str(ev.get("type") or "") != "model.requested":
+                continue
+            payload = ev.get("payload") or {}
+            if str(payload.get("actor") or "") != actor:
+                continue
+            marks = payload.get(DIRECTIVE_MARK)
+            active = (isinstance(marks, dict)
+                      and EXPLORE_OVERDUE in marks)
+            break                       # 只看最近一次请求（解除即收回）
+        if not active:
+            return frozenset()
+        names = {str(n) for n in (persist.get("retrieval_tools") or ()) if str(n)}
+        return frozenset(names)
+    except Exception:                                   # noqa: BLE001——读不出＝休眠
+        return frozenset()
+
+
 def external_bounds(agent: dict) -> dict:
     """工牌上的外部调用上限：**0＝该档不设**（2026-11-25 用户裁定）。
 
@@ -684,6 +724,11 @@ class Gateway:
         # 的请求字节（工具清单进请求），破冻结基线（批80 教训：零新增红比新增能力
         # 贵）。通道面不动册子，授权判据住法册（现读，码里零字面量）。
         if tool not in allowed and tool in _probe_channel_tools():
+            allowed = list(allowed) + [tool]
+        # 批86：断粮取回通道——冷面指针写着「可取回」，通道就得真的开着
+        # （判据＝账上最近一次请求的投递标记里探查相指令在场；解除即收回）。
+        if tool not in allowed and tool in _starve_channel_tools(self.ledger.events,
+                                                                 actor):
             allowed = list(allowed) + [tool]
         if tool not in allowed:
             detail = f"{actor} 无权调用 {tool}（工牌上没写）"

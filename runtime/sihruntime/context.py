@@ -57,6 +57,7 @@ from pathlib import Path
 
 from .canon import canonical_json, sha16
 from . import coldface
+from . import directive as directivemod
 from . import mirror
 from . import projection
 from .devices import (PLATES, document_text, memory_retrieve,
@@ -213,6 +214,23 @@ def compact_result(result: dict) -> dict:
         else:
             out[key] = val
     return out
+
+
+def cold_pointer_entry(result) -> dict | None:
+    """结果里带**冷面指针**键 ⇒ 这是断粮条目（批86）——返回条目本身，否则 None。
+
+    断粮条目由引擎装配面生成（`engine._starve_pointer`）：它自带工具名、真入参
+    与可取回的冷面 ref，**不依赖小节是否挤进热面**。故本函数给装配面一个
+    「这条结果是不是断粮条目」的机械判据：带指针键就是。
+
+    非断粮结果返回 None ⇒ 装配面照旧「整节被丢弃＝这一轮看不见这条结果」
+    （健康会话与旧臂逐字节不变）。
+    """
+    if not isinstance(result, dict):
+        return None
+    if not result.get(directivemod.COLD_REF_KEY):
+        return None
+    return dict(result)
 
 
 def _tool_section(item: dict) -> dict:
@@ -1533,7 +1551,20 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
     for item in history:
         card = by_id.get(f"tool:{str(item.get('out_hash', ''))[:8]}")
         if card is None:
-            continue                      # 整节被丢弃：模型这一轮看不到这条结果
+            # 批86：**断粮条目不许从模型所见里消失**。小节被份额闸挤掉（正文占
+            # 预算挤不动）时，这条调用连同结果原本整条蒸发——模型看不见自己做过
+            # 什么、结果在哪（smoke7 1252 局：691 轮盲转的闭环之一）。
+            # 断粮条目**自带指针**（工具名＋真入参＋可取回的冷面 ref）⇒ 即便
+            # 小节没挤进热面，条目仍以**指针条目**形态在场（正文可换、条目不减）。
+            # **非断粮条目照旧**（整节被丢弃＝模型这一轮看不到这条结果；旧臂
+            # 与健康会话逐字节不变）。
+            entry = cold_pointer_entry(item.get("result"))
+            if entry is not None:
+                request_history.append({"tool": item.get("tool"),
+                                        "args": item.get("args", {}),
+                                        "result": entry,
+                                        "out_hash": item.get("out_hash")})
+            continue
         if card["mode"] == "pointer":
             # 批 5：指针卡补「总行数／总字节」——模型据此知道 expand 能取到哪
             # （行号 1 起，end 省略到末尾），不用盲猜范围。口径与 expand 同源：

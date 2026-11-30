@@ -583,8 +583,17 @@ def _budget_lines(budget: dict) -> list[str]:
 #: 冷热对转的块分派表（判据住法册 [progress_mirror] 段注；代码零私设相名）。
 #: 批81：探针块接在预算块之后——**两相皆热**（机械事实，不随相翻转）。
 #: 批82：指令块／断粮块接在探针块之后——同样**两相皆热**（当前状态与当轮政策）。
-HOT_ORDER = ("f_now", "attempts", "traj", "repeats", "budget", "probe",
-             BLOCK_DIRECTIVE, BLOCK_STARVE)
+#:
+#: **批86：指令块／断粮块提到最前**（排序这一道登记位）。为什么：
+#: 镜面小节的**单元预算**（法册 context-kinds 册 unit_budget_tokens）与**份额**
+#: 两道闸都可能在长会话里把镜面**转成指针卡**——转了以后渲染面只给
+#: `ref＋preview`（前 pointer_preview_tokens 个 token 的正文）。preview 是
+#: **开头**，块序在尾部 ⇒ 尾部两块（指令行／断粮摘要）**被截掉**——模型在
+#: 生产装配路径上就看不见那条持久化指令了（smoke7：镜面渲染丢失）。
+#: 把「当下可执行的那部分」放最前 ⇒ 无论镜面是内联还是指针，**指令行必在场**。
+#: （零回归：载荷的 hot/cold 分派与块内容一字未动，动的只是**正文的块序**。）
+HOT_ORDER = (BLOCK_DIRECTIVE, BLOCK_STARVE, "f_now", "attempts", "traj",
+             "repeats", "budget", "probe")
 
 #: 块标题（人读；判据不承重，只是标签）。
 BLOCK_TITLES = {

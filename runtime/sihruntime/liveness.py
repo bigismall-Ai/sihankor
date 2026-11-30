@@ -879,10 +879,11 @@ def _dp_text(section: dict, key: str, where: Path, *, slots: tuple[str, ...] = (
 
 
 def directive_persist(path: Path | None = None) -> dict:
-    """[directive_persist] 段：持久化与断粮的判据（批82）。
+    """[directive_persist] 段：持久化与断粮的判据（批82；批86 加两键）。
 
-    返回：``{"enabled": bool, "starve_tools": (…), "release": {id: (…)},
-    "counter_template": str, "starve_template": str, "starve_note": str}``
+    返回：``{"enabled": bool, "starve_tools": (…), "never_starve": (…),
+    "retrieval_tools": (…), "release": {id: (…)}, "counter_template": str,
+    "starve_template": str, "starve_note": str}``
     ——**闭集与文案一律现读本册**（码里零字面量）。
 
     装载纪律（fail-closed，照 [probe_channel] 同款）：
@@ -891,7 +892,10 @@ def directive_persist(path: Path | None = None) -> dict:
       * 段**在**而键缺／越型／越闭集 ⇒ 抛 LivenessPolicyError（拒载点名）；
       * **点名一致性**：探查相指令的文案必须**逐字包含**探针两支笔的工具名
         （现读 [probe_channel] 段）——指令点名工具是本批的判据之一，文案与工具
-        名对不上即**拒载点名**（改名只改法册一处，指令不许漂）。
+        名对不上即**拒载点名**（改名只改法册一处，指令不许漂）；
+      * **批86 交叉判据**：never_starve 与 starve_tools 的交集非空 ⇒ 拒载
+        （「永不饥饿」是结构判据，不许配置出内伤）；探针两支笔必须在
+        never_starve 在册（P-209 微积配对：微分永不入冷面）。
     """
     doc = load_policy(path)
     section = doc.get("directive_persist")
@@ -904,6 +908,8 @@ def directive_persist(path: Path | None = None) -> dict:
     out = {
         "enabled": _dp_bool(section, "enabled", where),
         "starve_tools": _dp_tools(section, "starve_tools", where),
+        "never_starve": _dp_tools(section, "never_starve", where),
+        "retrieval_tools": _dp_tools(section, "retrieval_tools", where),
         "release": _dp_release(section, where),
         "counter_template": _dp_text(section, "counter_template", where,
                                      slots=("{first_turn}", "{n}")),
@@ -913,11 +919,25 @@ def directive_persist(path: Path | None = None) -> dict:
     }
     if not out["enabled"]:
         return out
+    # 批86 交叉判据：永不饥饿与断粮两闭集不相交（交集非空＝配置内伤，拒载）。
+    overlap = sorted(set(out["never_starve"]) & set(out["starve_tools"]))
+    if overlap:
+        raise LivenessPolicyError(
+            f"探活册 [directive_persist].never_starve 与 starve_tools 相交："
+            f"{overlap}（永不饥饿是结构判据，不许断粮断到微分信号头上）：{where}")
     # 点名一致性：探查相指令的文案必须点名两支笔（探针通道开着才查）。
     probe = probe_channel(path)
     write_tool = str(probe.get("write_tool") or "")
     run_tool = str(probe.get("run_tool") or "")
     if write_tool and run_tool:
+        # 批86：探针两支笔必须在永不饥饿闭集在册（微分信号永不入冷面）。
+        missing_ns = [name for name in (write_tool, run_tool)
+                      if name not in out["never_starve"]]
+        if missing_ns:
+            raise LivenessPolicyError(
+                f"探活册 [directive_persist].never_starve 缺探针工具 "
+                f"{missing_ns}（P-209 微积配对：微分永不入冷面；工具名现读 "
+                f"[probe_channel] 段）：{where}")
         texts = dict((mirror_directive(path) or {}).get("texts") or {})
         text = str(texts.get("explore_overdue") or "")
         if text:

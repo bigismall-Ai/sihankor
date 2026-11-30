@@ -77,6 +77,22 @@ STARVE_REF = "{ref}"
 COLD_REF_KEY = "cold_ref"
 COLD_LINE_KEY = "cold_line"
 
+#: Batch 86: the cold-face pointer **entry** shape. The b82 pointer carried only
+#: the ref and the one-line summary; the entry itself therefore carried no
+#: identity beyond the *result* hash, so repeated identical calls collapsed into
+#: one card (deduped away as ``duplicate-identical``) and the squeezed ones
+#: vanished from the model's view entirely -- the model could no longer see
+#: which calls it had made. Batch 86 makes the entry self-describing:
+#: tool name + real arguments + cold-face pointer + the call's ordinal. The
+#: ordinal is what makes the entry identity **per call** rather than per
+#: content, so every call keeps its own admitted entry.
+#:
+#: These are structural payload keys -- ASCII, no content. The wording of the
+#: one-line summary stays in the law book (``starve_template``).
+COLD_TOOL_KEY = "cold_tool"
+COLD_ARGS_KEY = "cold_args"
+COLD_CALL_KEY = "cold_call"
+
 
 def counter_line(template: str, first_turn: int, turn: int) -> str:
     """Non-compliance counter line (batch 82).

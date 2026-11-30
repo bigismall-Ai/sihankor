@@ -3234,25 +3234,62 @@ class Engine:
         return out
 
     @staticmethod
-    def _starve_args_digest(args) -> str:
-        """断粮摘要行里的**入参摘要**（机械：规范 JSON 的 sha 前 8 位）。"""
-        return sha16(canonical_json(args if isinstance(args, dict) else {}))[:8]
+    def _starve_args_brief(args) -> str:
+        """断粮摘要行里的**真入参**（人可读；规范 JSON 截短——与账面摘要
+        `history:summary` 的入参摘要同式同宽，零新常数）。
 
-    def _starve_pointer(self, item: dict, template: str) -> dict:
-        """一条断粮结果 → **冷面指针**（``cold_ref`` ＋ ``cold_line``）。
+        批86 取代批82 的入参指纹行：smoke7 机械实证（1252 局 turn600，
+        siinfer-si 只读对表），指纹行让模型连「自己读过哪个文件」都看不见，
+        才有了 691 轮盲转——「条目准入可见」的入参必须是真入参。
+        """
+        return ctxmod._short_args(args if isinstance(args, dict) else {})
 
-        正文留在会话物件库（模型可用 expand 取回），热面里只剩指针＋一行摘要。
-        一行摘要的**文案住法册**（模板由 directivemod.starve_line 渲）——渲染器
-        零内容字符串，码里零字面量。模板由调用方**读一次**传进来（读册是
-        fail-closed 的那段解析，不许在循环里反复跑）。
+    def _starve_pointer(self, item: dict, template: str, call: int = 0) -> dict:
+        """一条断粮结果 → **冷面指针条目**（批86：条目自带身份与出处）。
+
+        正文留在会话物件库（模型可用 expand 取回），热面里只剩条目：一行摘要
+        （工具名＋真入参＋可取回的 ref）＋条目自身的结构字段。
+
+        条目形（``directive.py`` 的结构键，零内容字符串）：
+          * ``cold_tool``  —— 工具名；
+          * ``cold_args``  —— **真入参**（不是指纹）；
+          * ``cold_ref``   —— 冷面指针（可取回的 artifact ref）；
+          * ``cold_line``  —— 一行摘要（**文案住法册**，模板由
+            directivemod.starve_line 渲；渲染器零内容字符串）；
+          * ``cold_call``  —— **调用序号**（这条调用在本次会话 history 里的序位）。
+
+        **为什么带调用序号**（批86 的准入修复）：批82 的指针**只按结果内容**定
+        身份，于是同一结果多次读时，多条小节**塌成一条**（其余按
+        ``duplicate-identical`` 逐出），被挤掉的又整条从模型所见里消失——模型
+        看不见自己做过什么、结果在哪（smoke7 1252 局：691 轮盲转）。条目身份
+        按**调用**定（不是按内容）⇒ 每次调用都留一条自己的条目。
+
+        模板由调用方**读一次**传进来（读册是 fail-closed 的那段解析，不许在
+        循环里反复跑）。
         """
         tool = str(item.get("tool") or "")
-        digest = self._starve_args_digest(item.get("args"))
+        args = item.get("args")
+        args = dict(args) if isinstance(args, dict) else {}
+        brief = self._starve_args_brief(args)
         out_hash = str(item.get("out_hash") or "")
         ref = f"artifact:{out_hash}.json"
-        return {directivemod.COLD_REF_KEY: ref,
+        return {directivemod.COLD_TOOL_KEY: tool,
+                directivemod.COLD_ARGS_KEY: args,
+                directivemod.COLD_REF_KEY: ref,
                 directivemod.COLD_LINE_KEY: directivemod.starve_line(
-                    template, tool, digest, ref)}
+                    template, tool, brief, ref),
+                directivemod.COLD_CALL_KEY: int(call)}
+
+    def _never_starve_tools(self) -> set:
+        """**永不饥饿**闭集（批86）——微分信号永不入冷面（P-209 微积配对）。
+
+        法册 ``[directive_persist].never_starve`` 现读（码里零字面量）：测试与
+        探针是微分信号——断粮期这几支笔的结果**照常进热面**（原文不换指针）。
+        读册器已挡住「断粮闭集 ∩ 永不饥饿闭集 ≠ ∅」的配置内伤；这里再挡一道
+        （引擎侧不认配置、只认闭集：两闭集相交时**永不饥饿优先**）。
+        """
+        persist = self._directive_persist_policy() or {}
+        return {str(x) for x in (persist.get("never_starve") or ()) if str(x)}
 
     def _starve_filter_history(self, s: Session, history, starve) -> list:
         """断粮期：这几支笔的**结果正文**不进热面（装配输入过滤）。
@@ -3260,13 +3297,16 @@ class Engine:
         **不断条、只断内容**（批82 修法）：history 条目**保留**（工具名＋入参
         仍在）——条目本身是端口的**可数信号**（剧本端口按 history 里的读次数
         决定何时收尾；整条剔出＝端口数不到自己读过的次数＝**死循环**，批51
-        实测挂死）。被切走的是**结果正文**：换成一枚**冷面指针**。
+        实测挂死）。被切走的是**结果正文**：换成一枚**冷面指针条目**。
 
-        指针**落成物件库里的那件**（内容＝可取回的 ref ＋ 一行摘要）：装配单上
-        那张卡的正文就是这件指针（装配器的 CTX-05 闸要「卡片正文是原文子串」——
-        指针件的原文就是指针本身，闸过得去），而**原结果**留在冷面（物件库里
-        原件不动，模型拿 ref 可 expand 取回）。正文因此**不进装配单、不占预算、
-        不进模型所见**。
+        指针**落成物件库里的那件**（内容＝条目本身）：装配单上那张卡的正文
+        就是这件条目（装配器的 CTX-05 闸要「卡片正文是原文子串」——条目件的
+        原文就是条目本身，闸过得去），而**原结果**留在冷面（物件库原件不动，
+        模型拿 ref 可 expand 取回）。正文因此**不进装配单、不占预算、不进模型
+        所见**。
+
+        **批86：永不饥饿闭集优先**——测试与探针（微分信号）的结果**照常进热面**
+        （原文不换指针）：断粮断的是「无产出的探查」，不是微分信号。
 
         **工具调用本身不被拒**（照旧调、照旧回执落账）——这里只挡「进热面」
         这一条路（四针公理：无产出的探查即腐烂→冷面）。断粮未开 ⇒ 原样返回
@@ -3275,14 +3315,16 @@ class Engine:
         if not (starve or {}).get("active"):
             return list(history or [])
         tools = starve.get("tools") or set()
+        never = self._never_starve_tools()
         template = str((self._directive_persist_policy() or {}).get("starve_template") or "")
         out: list = []
-        for h in (history or []):
+        for idx, h in enumerate(history or []):
             item = dict(h or {})
-            if str(item.get("tool") or "") not in tools:
+            tool = str(item.get("tool") or "")
+            if tool not in tools or tool in never:
                 out.append(item)
                 continue
-            ptr = self._starve_pointer(item, template)
+            ptr = self._starve_pointer(item, template, call=idx)
             item["result"] = ptr
             item["out_hash"] = s.artifacts.put(ptr)
             out.append(item)
@@ -3291,13 +3333,22 @@ class Engine:
     def _directive_starve(self, s: Session, st: dict, agent: dict,
                           step: dict, turn: int,
                           directives: list[dict]) -> dict:
-        """装配面断粮（批82）——探查期新的 search／read_file **结果不再进热面**。
+        """装配面断粮（批82；批86 修准入）——探查期 search／read_file 的**结果
+        正文不再进热面**。
 
         判据（机械，零 LLM）：**探查相指令在场**（explore_overdue 条件为真且未
-        解除）＝断粮期。断粮期里，这两支笔的**结果**不再进热面（照四针公理
-        「无产出的探查即腐烂→冷面」）；冷面留一行摘要（工具＋入参摘要＋可取回
-        的 ref），模型要用时自己 expand 取回。**工具调用本身不被拒**——照旧
-        调、照旧回执落账，只是不再供养打转。
+        解除）＝断粮期。断粮期里，这两支笔的**结果正文**不再进热面（照四针公理
+        「无产出的探查即腐烂→冷面」）；冷面留一行摘要（工具＋**真入参**＋可取回
+        的 ref），模型要用时自己走取回通道（``retrieval_tools``——批86 断粮期
+        条件授予）。**工具调用本身不被拒**——照旧调、照旧回执落账，只是不再
+        供养打转。
+
+        **批86 两处修正**（工单口径「条目准入可见」）：
+          ① 断粮闭集**扣除永不饥饿闭集**（``never_starve``——P-209 微积配对：
+             测试与探针是微分信号，微分永不入冷面）；交集在读册器已 fail-closed
+             拒载，这里再扣除一道是**结构执法**（配置内伤进不了运行时）。
+          ② 摘要行的入参槽带**真入参**（不再是指纹——smoke7 1252 局实证：指纹
+             行让模型连自己读过哪个文件都看不见）。
 
         解除＝首次落地动作（与指令同一份释放判据）——落地后供粮即恢复。
         """
@@ -3305,8 +3356,9 @@ class Engine:
         if not persist:
             return {"active": False, "lines": [], "note": "",
                     "tools": set(), "items": []}
+        never = {str(x) for x in (persist.get("never_starve") or ()) if str(x)}
         starve_tools = {str(x) for x in (persist.get("starve_tools") or ())
-                        if str(x)}
+                        if str(x)} - never
         active = any(str(d.get("id") or "") == directivemod.EXPLORE_OVERDUE
                      for d in (directives or []))
         if not active or not starve_tools:
@@ -3326,7 +3378,7 @@ class Engine:
             args = row.get("args")
             ptr = self._starve_pointer(row, template)
             items.append({"tool": tool,
-                          "args": self._starve_args_digest(args),
+                          "args": self._starve_args_brief(args),
                           "ref": str(ptr.get(directivemod.COLD_REF_KEY) or ""),
                           "out_hash": out_hash})
         cap = int((self._mirror_policy().get("attempt_cap") or 8))
@@ -3337,6 +3389,92 @@ class Engine:
         return {"active": True, "lines": lines,
                 "note": str(persist.get("starve_note") or ""),
                 "tools": starve_tools, "items": items}
+
+    def _starve_tool_view(self, s: Session, st: dict, agent: dict,
+                          step: dict, view: dict, starve: dict) -> dict:
+        """断粮期**条件授予取回通道**（批86）——通道面授予，不改能力面册子。
+
+        冷面指针写着「可取回：artifact:…」，模型就得**真的取得回**（smoke7
+        1252 局实证：工牌上没有 expand，模型拿 ``read_file`` 去读 artifact 指针，
+        读回来的还是指针——691 轮盲转的闭环）。断粮在开时，把法册
+        ``retrieval_tools`` 里的笔**条件注入**工具视图（照批81 ``_probe_tool_view``
+        同款：装配面授予，旧臂压根不进本函数 ⇒ 旧臂请求逐字节不变；断粮解除
+        ＝通道消失，不唠叨已解除的通道）。
+        """
+        if not (starve or {}).get("active"):
+            return view
+        persist = self._directive_persist_policy()
+        if not persist:
+            return view
+        tools = list(view.get("tools") or [])
+        added = False
+        for name in (persist.get("retrieval_tools") or ()):
+            name = str(name)
+            if name and name not in tools:
+                tools.append(name)
+                added = True
+        if not added:
+            return view
+        out = dict(view)
+        out["tools"] = tools
+        return out
+
+    @staticmethod
+    def _channel_tools_completion(request_tools, channel_view,
+                                  plate_view, named_tools=()) -> list:
+        """**通道笔补齐**（批86）——通道授予的笔必须真到模型手里。
+
+        病根（smoke7 生产真工件，主编排 2356 份 payload 全量统计）：探查相指令
+        点名 write_probe，但 tool-def 说明书卡按份额装箱（long_horizon_bugfix 档
+        tool-def .01＝320 token）被 over-share 逐出（turn39 装配 dropped 明细：
+        ``tool-def:write_probe／over-share``）⇒ request.tools 里**没有**这支笔
+        （2356 份里 write_probe 出现 0 次）——指令 691 轮点名一支模型看不见的
+        笔，这不是模型不遵循，是**点名了未授予的工具**。
+
+        两路补齐（并集）：
+          ① 通道视图里有、工牌上没有的笔（``_probe_tool_view``＋
+             ``_starve_tool_view`` 的通道授予）——说明书卡被份额逐出也不许丢；
+          ② **指令点名的笔**（``_directive_named_tools``）——探查相指令在场
+             期间，被点名的探针两支笔**始终在场**（探针视图可因「已有跑测
+             观测」撤注入，指令还点名着它们——那 365 份 run_probe 也消失的
+             payload 就是这一形）。
+
+        授权面与网关 AGT-02 同源（``_probe_channel_tools`` unconditional-on-
+        enabled＋``_starve_channel_tools`` 账本判据），补的只是**模型可见面**
+        这一刀。指令不在场且通道没授＝零补齐（请求形态不变）。
+        """
+        tools = [str(t) for t in (request_tools or [])]
+        plate = {str(t) for t in (plate_view.get("tools") or [])}
+        channel = [str(t) for t in (channel_view.get("tools") or [])
+                   if str(t) not in plate]
+        for name in list(channel) + [str(t) for t in (named_tools or [])]:
+            if name and name not in tools:
+                tools.append(name)
+        return tools
+
+    def _directive_named_tools(self, directives, starve) -> list:
+        """**指令点名的笔**（批86，机械现读法册，码里零字面量）。
+
+        探查相指令在场 ⇒ 探针两支笔（文案点名一致性由读册器 fail-closed 钉死，
+        这里现读同一对名字）；断粮在开 ⇒ 取回通道（法册 retrieval_tools）。
+        """
+        out: list[str] = []
+        explore = any(str(d.get("id") or "") == directivemod.EXPLORE_OVERDUE
+                      for d in (directives or []))
+        if explore:
+            try:
+                write_tool, run_tool = liveness.probe_tools()
+            except Exception:  # noqa: BLE001——册读不出＝通道休眠＝不点名
+                write_tool = run_tool = ""
+            for name in (write_tool, run_tool):
+                if name:
+                    out.append(name)
+        if (starve or {}).get("active"):
+            persist = self._directive_persist_policy()
+            for name in (persist.get("retrieval_tools") or ()):
+                if str(name):
+                    out.append(str(name))
+        return out
 
     def _abort_stalled(self, s: Session, st: dict, layer: str,
                        fact: dict) -> None:
@@ -4238,12 +4376,18 @@ class Engine:
                     # 旧臂请求字节零漂移）。条件＝模型此刻「没有反馈信号」：
                     # 探查相 ∧ 零落地编辑 ∧ 零跑测观测（1427/905 型会话）。
                     probe_view = self._probe_tool_view(s, st, agent, step, agent_view)
+                    # 批86：断粮期**条件授予取回通道**（法册 retrieval_tools——
+                    # 照批81 通道面授予同款）——冷面指针写着「可取回」，模型就得
+                    # 真取得回（smoke7 1252 局实证：无 expand＝指针是死路）。
+                    starve_view = self._starve_tool_view(s, st, agent, step,
+                                                         probe_view, starve)
                     # 批82：**装配面断粮**——断粮期这两支笔的**结果不进热面**
                     # （照四针公理：无产出的探查即腐烂→冷面）。工具调用本身
                     # **不被拒**（照旧调、照旧回执落账），只是不再供养打转。
+                    # 批86：断粮闭集已扣永不饥饿闭集（run_tests／探针照常供原文）。
                     assembly_history = self._starve_filter_history(s, history, starve)
                     built = ctxmod.assemble_for_turn(
-                        agent=probe_view, task=st["task"],
+                        agent=starve_view, task=st["task"],
                         history=assembly_history,
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
@@ -4268,6 +4412,15 @@ class Engine:
                 # 再记它的全宽 sha256；原文进物件库，账上只记指纹与引用。
                 # 顺序有讲究：ctx_ref 是 blob 的摘要而 blob 不引用 payload，故无环。
                 request = dict(built["request"])
+                # 批86：**通道笔补齐**——指令点名的笔必须真在模型手里。装配的
+                # tool-def 小节按份额装箱（long_horizon_bugfix 档 tool-def .01），
+                # smoke7 机械实证：write_probe 的说明书卡被 over-share 逐出
+                # （turn39 装配 dropped 明细在案），指令 691 轮点名一支模型
+                # **看不见**的笔。通道授予的笔（探针两支＋断粮取回通道）照
+                # AGT-02 的授权面（网关同源）补进 request.tools——模型叫得应。
+                request["tools"] = self._channel_tools_completion(
+                    request.get("tools"), starve_view, agent_view,
+                    self._directive_named_tools(directives, starve))
                 request["ctx_version"] = blob["ctx_version"]
                 request["ctx_ref"] = ctx_ref
                 if specs is not None:
