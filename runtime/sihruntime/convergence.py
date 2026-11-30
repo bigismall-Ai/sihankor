@@ -151,6 +151,29 @@ def _parsed_nodes(text) -> list[str]:
     return out
 
 
+def _node_statuses(result) -> dict:
+    """输出文本 → 节点身份 → 状态（passed／failed／error／skipped；机械、零猜）。
+
+    口径：pytest 摘要行 ``PASSED <nodeid>``／``FAILED <nodeid>`` 等（形制通用，
+    零题目知识）。**只有带状态词的节点行才进表**——没有状态＝没有结论。
+    """
+    import re
+    text = _result_text(result)
+    if not text:
+        return {}
+    pat = re.compile(
+        r"^(?P<status>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\s+(?P<node>\S+)")
+    out: dict = {}
+    for line in text.splitlines():
+        m = pat.match(line.strip())
+        if not m:
+            continue
+        status = m.group("status").lower()
+        status = {"xpass": "passed", "xfail": "skipped"}.get(status, status)
+        out.setdefault(m.group("node"), status)
+    return out
+
+
 def _result_text(result) -> str:
     """跑测回执里的可读文本（summary／failure_excerpt／output 并集）。"""
     if not isinstance(result, dict):
@@ -272,14 +295,38 @@ def face_of(result, targets=None) -> str:
     批87：**目标没执行 ＝ gap**（无有效证据）——`deselected`／`not_found`／
     未收集／未执行时，F 无定义，**不得**与「有执行且零失败（F=∅）」混淆
     （smoke8 905 实证：目标被 deselect，旧口径落进「失败 0 项」＝假绿）。
+
+    批87补一：**有注册目标且目标有结论时，按目标自己的结论判 green/fail**——
+    不再被与目标无关的 `acceptance_green`／`narrowed` 标志卡住（smoke9 实测：
+    1252 工件 `target_evidence` 读数 covered=True／missing=[]／deselected=34
+    ——目标**真跑过且 PASSED**，但容器侧因工人给了 `-k` 选择器而标
+    `acceptance_green=False`（narrowed），旧口径下 `face_of` 仍返回 **fail** ⇒
+    会话永远收不了口，最后靠 529 后的 best 快照侥幸 pass，终态是 task.failed
+    而非 task.completed）。
+    口径（机械、零阈值）：
+      * 有注册目标 ⇒ 目标**缺证**仍判 gap（无有效证据）；
+      * 有注册目标且目标**有结论** ⇒ 按**目标结论**判：目标全过 ⇒ green；
+        目标真败 ⇒ fail；
+      * **无注册目标** ⇒ 照旧口径逐字节不变（`result_green` → rc 判据）。
     """
     if not isinstance(result, dict):
         return "gap"
     # 批87：登记目标缺证 ⇒ 先判 gap（**先于** green／fail——目标没跑，
     # 无论可见套件多绿都不构成目标的有效证据）。
     ev = target_evidence(result, targets)
-    if not ev["covered"] and (ev["missing"] or ev["deselected"]):
-        return "gap"
+    declared = [str(t).strip() for t in (targets or []) if str(t).strip()]
+    if not declared:
+        declared = _declared_targets(result)
+    if declared:
+        if not ev["covered"]:
+            return "gap"                # 目标缺证 ⇒ 无有效证据（F 无定义）
+        # 目标有结论 ⇒ 按目标结论判（不被无关的 acceptance_green／narrowed 卡住）。
+        tgt = target_outcome(result, declared)
+        if tgt["failed"]:
+            return "fail"
+        if tgt["passed"]:
+            return "green"
+        # 目标有结论但状态不明（如 skipped）⇒ 照旧口径兜底。
     if liveness.result_green(result):
         return "green"
     rc = result.get("returncode")
@@ -290,6 +337,74 @@ def face_of(result, targets=None) -> str:
     if rc_i in (4, 5):
         return "gap"                    # 收集崩＝没跑到任何测试——F 无定义
     return "fail"
+
+
+def target_outcome(result, targets) -> dict:
+    """注册目标的**结论**（批87补一；机械求值、零 LLM、零猜）。
+
+    返回 ``{"passed": [...], "failed": [...], "unknown": [...]}``——按目标身份
+    归三档：
+      * **passed** —— 目标行带 `PASSED`（或显式结论表 status=passed）；
+      * **failed** —— 目标行带 `FAILED`／`ERROR`（或显式结论表 status∈{failed,
+        error}）——**真败**（批87补一：目标真败仍判 fail，不许被绿色标志掩盖）；
+      * **unknown** —— 有身份但状态不明（skipped 等）／取不到行。
+
+    命中口径同 `target_observed`（逐字相同或参数化同族）。
+    """
+    declared = [str(t).strip() for t in (targets or []) if str(t).strip()]
+    passed: list[str] = []
+    failed: list[str] = []
+    unknown: list[str] = []
+    if not declared or not isinstance(result, dict):
+        return {"passed": passed, "failed": failed, "unknown": unknown}
+    statuses = _node_statuses(result)
+    # 显式结论表（target_results／targets 带 status）优先——它比文本行更权威。
+    explicit: dict = {}
+    rows = result.get("target_results")
+    if not isinstance(rows, (list, tuple)):
+        rows = result.get("targets")
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        tid = str(row.get("id") or row.get("node") or "").strip()
+        status = str(row.get("status") or row.get("outcome") or "").strip().lower()
+        if tid and status:
+            explicit[tid] = status
+    for tid in declared:
+        status = explicit.get(tid)
+        if not status:
+            for node, st in statuses.items():
+                if _same_target(tid, node):
+                    status = st
+                    break
+        if not status:
+            unknown.append(tid)
+        elif status in ("passed", "pass", "ok"):
+            passed.append(tid)
+        elif status in ("failed", "fail", "error"):
+            failed.append(tid)
+        else:
+            unknown.append(tid)
+    return {"passed": passed, "failed": failed, "unknown": unknown}
+
+
+def _same_target(target: str, node: str) -> bool:
+    """目标身份与观测节点是**同一个**吗（参数化同族算同一；形不近不算）。
+
+    `test__api__fix_string` vs `test__api__fix_string_specific` —— **不同**
+    （smoke8 905 的病根：跑的是别的同名族节点，目标压根没跑）。
+    """
+    tid = str(target or "").strip()
+    node = str(node or "").strip()
+    if not tid or not node:
+        return False
+    if node == tid:
+        return True
+    if node.startswith(tid + "[") or node.startswith(tid + "::"):
+        return True
+    if tid.startswith(node + "[") or tid.startswith(node + "::"):
+        return True
+    return False
 
 
 def f_of(result, fs_mod=None) -> frozenset | None:
