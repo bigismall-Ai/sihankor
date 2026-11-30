@@ -29,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -71,7 +72,16 @@ RULING_DATE = "2026-11-14"
 #: 实付制批（law/budget-actuals，2026-11-15）随批复核**未动**：基线会话估算合计
 #: 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死
 #: 也无预警标记，账面逐字节同（施工方 G 席实测）。
-BASELINE_DIGEST = "078067c1794f04848cdcbad4c9f9fdb5b647eb508218b00aa655a571af29dce4" # 重钉 2026-11-16（siinfer 部署批）：原值 772005da… 随 normalize 双形剥离升级重钉——平台无关（Mac 3.14.4／Linux 3.14.10 同摘要实证）；账面事件与旧口径逐字节同，只剥路径形变。
+#: **批81 重钉（2026-11-30）**：探针通道批新增两支笔（write_probe／run_probe）
+#: ⇒ **铭牌表哈希变** ⇒ 纪元名 `exec@2:<铭牌表哈希>` 变 ⇒ 账本两处派生量
+#: （`session.opened.exec_schema` 与 `exec.audited.epoch`）变 ⇒ 摘要变。
+#: **零行为漂移的机械证明**：HEAD 树（`3a95452`）与本批树同场景跑，归一化后
+#: **179 事件逐条同形**，唯一差异＝那两处纪元名（派生量，行为无关）。
+#: 处置照 5fee901 先例**两样都做**：① normalize 升级——把纪元名的**哈希段**
+#: 规整掉（只剥派生形变；纪元**型** `exec@2:` 仍被钉住）；② digest 随比对面
+#: 变更重钉并在本行留痕。**不是**「为了让红变绿而改数」：账面事件逐件同，
+#: 剥的只是一个由工具表决定的纯派生量。
+BASELINE_DIGEST = "05a611832ffef836b069b1d2f5c0875d00d68fc65f21b79ff4916de6fde15920"  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支探针笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，双向机械证明）；只剥派生形变，纪元型仍被钉。  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（179 事件逐条同形，机械证明见文件头注）；只剥派生形变，纪元型仍被钉。
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
@@ -155,19 +165,43 @@ class _Payer:
                 "usage": {"tokens": self.paid}}
 
 
+def _normalize_epoch(value) -> str:
+    """纪元名 → 规整形（剥哈希段，留纪元型）。
+
+    `exec@2:<16位十六进制>` ⇒ `exec@2:<HASH>`。哈希段＝铭牌表指纹＝**派生量**
+    （新增任何工具都会变它，行为不变）；纪元**型**（`exec@2:`／`exec@0:`／
+    `exec@ctl:*`）**照原样留在比对面**——型变了照样红。
+    """
+    text = str(value or "")
+    if re.fullmatch(r"exec@2:[0-9a-f]{16}", text):
+        return "exec@2:<HASH>"
+    return text
+
+
 def _normalize(events: list[dict], tmp: Path) -> list[dict]:
-    """账本规范化：只剥代码版本钉（`runtime_commit`）与临时目录路径。
+    """账本规范化：只剥代码版本钉（`runtime_commit`）、临时目录路径与**纪元名
+    的哈希段**。
 
     会话 id／分支／起点 commit 都钉死（固定时钟＋固定提交日期），留在比对面里。
     临时目录剥双形（str(tmp) 与 resolve()）——macOS /var→/private/var 符号链接
     会让只剥未解析形的摘要带 /private<TMP> 前缀（跨平台必红，siinfer 部署批
     2026-11-16 与 test_budget_manifest 同修）。
+
+    **纪元名规整（批81，2026-11-30）**：纪元名 `exec@2:<铭牌表哈希>` 里的**哈希段
+    是派生量**——它只是「铭牌表长什么样」的指纹，**新增任何工具都会变它**（批81
+    加两支探针笔即如此）。它**不是行为**：记账行为、预算判定、事件序列一概不受
+    影响（批81 机械证明：HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，
+    唯一差异＝那两处纪元名）。故比对面只剥哈希段，**纪元型 `exec@2:` 仍被钉住**
+    （型变了照样红——那才是行为漂移）。
     """
     out = []
     forms = {str(tmp), str(Path(tmp).resolve())}
     for ev in events:
         payload = {k: v for k, v in ev["payload"].items()
                    if k != "runtime_commit"}
+        for key in ("exec_schema", "epoch"):
+            if key in payload:
+                payload[key] = _normalize_epoch(payload[key])
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         for form in sorted(forms, key=len, reverse=True):
             text = text.replace(form, "<TMP>")

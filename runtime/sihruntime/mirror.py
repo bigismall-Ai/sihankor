@@ -43,9 +43,15 @@ PHASE_CONSTRUCT = "construct"
 ROW_RUN = "run"          # 一次跑测观测（face/f/n/digest）
 ROW_EDIT = "edit"        # 一次**已落地**的编辑（path/sha）
 ROW_PROPOSE = "propose"  # 一次提案（path/sha）——未必落地
+ROW_PROBE = "probe"      # 一次**探针**读数（outcome/n_failed/f）——批81
 
-#: 镜面的五块（工单件1）：块名闭集住本件，判据住法册。
-BLOCKS = ("f_now", "traj", "attempts", "repeats", "budget")
+#: 镜面的六块（工单件1：批78 五块 ＋ 批81 探针现状块）；块名闭集住本件。
+BLOCKS = ("f_now", "traj", "attempts", "repeats", "budget", "probe")
+
+#: 探针三值（判据住法册 [probe_channel].outcomes；码里零私设闭集值）。
+PROBE_GREEN = "green"
+PROBE_FAIL = "fail"
+PROBE_GAP = "gap"
 
 
 # ────────────────────────────────────────────────────────────────────────
@@ -223,20 +229,93 @@ def _traj_brief(traj) -> list[str]:
     return [f"跑测史（浓缩）：{len(traj)} 次观测｜{head}"]
 
 
-def _f_now_block(runs) -> dict:
+def _probe_rows(rows) -> list[dict]:
+    """探针观测行（批81）——探针**读数**不是跑测，故独立成行型。"""
+    return [r for r in (rows or [])
+            if isinstance(r, dict) and r.get("kind") == ROW_PROBE]
+
+
+def _probe_block(probes) -> dict:
+    """探针现状块（批81）——「模型对 bug 的理解第一次有了可跑的检验读数」。
+
+    三值（判据住法册 [probe_channel].outcomes，闭集＝green／fail／gap）：
+      * **green**：探针全过——**真信号**（模型的理解被自己的探针检验过且通过）；
+      * **fail** ：探针有挂——**真信号**（探针证伪了模型当前的理解）；
+      * **gap**  ：收集崩／跑不起来——**无读数**（既不是过也不是挂，如实标 gap）。
+
+    探针**不是**验收面：探针的 F 是「探针自己的失败集」，不进 F（验收面的失败集）。
+    """
+    probes = _probe_rows(probes)
+    if not probes:
+        return {"runs": 0, "outcome": "", "n_failed": 0, "f": [],
+                "headline": "", "rows": []}
+    last = probes[-1]
+    outcome = str(last.get("outcome") or "")
+    n_failed = int(last.get("n_failed") or 0)
+    failed = [str(x) for x in (last.get("f") or [])]
+    if outcome == PROBE_GREEN:
+        head = (f"最近一次探针：全过（{last.get('n_total') or 0} 个探针全绿）"
+                f"——**真信号**：你的理解被自己的探针检验过且通过")
+    elif outcome == PROBE_FAIL:
+        shown = "、".join(failed[:3])
+        more = f" …+{len(failed) - 3}" if len(failed) > 3 else ""
+        head = (f"最近一次探针：**挂 {n_failed} 项**｜{shown}{more}"
+                f"——**探针证伪了你的当前理解**（这不是验收面的失败，是你自己"
+                f"写的检验挂的）")
+    elif outcome == PROBE_GAP:
+        head = ("最近一次探针：收集崩／跑不起来——**无读数**"
+                "（既不是过也不是挂；探针本身要先能跑起来）")
+    else:
+        head = f"最近一次探针：读数不明（outcome={outcome!r}）——如实标缺"
+    return {"runs": len(probes), "outcome": outcome, "n_failed": n_failed,
+            "n_total": int(last.get("n_total") or 0), "f": failed,
+            "headline": head, "rows": probes}
+
+
+def _f_now_block(runs, probe_block=None) -> dict:
     """F 现状（当前失败测试集）——**0 次跑测如实标「0 次跑测」**。
 
     病根面（pydicom-1031）：200 轮 0 次跑测的会话，若上下文不端「0 次跑测」，
     模型就会把「没跑」当成「全绿」——镜子不诚实，模型就瞎。
+
+    **批81 两态化**（工单件2：verify_targets 空/非空两态化＋从零面 F 锚点）：
+      * **F 非空** ＝ 现状（照旧：有失败面就是有失败面）；
+      * **F 空 ∧ 有探针** ＝ 「探针全绿」（**真信号**：可见套件全绿不是证据，
+        自己的探针全绿才是）；
+      * **F 空 ∧ 无探针** ＝ 「**无观测面**」（如实：可见套件全绿**不等于任务
+        完成**——真验收在扣发面；没有探针就没有任何检验面，模型无从判断自己
+        的理解对错）。
+
+    **零回归纪律（两条）**：
+      ① headline 正文**在没有探针时逐字节不变**（照批80 教训：新语义不许改旧
+         臂的请求字节——「镜面 v2 只住装配面」同款：零新增红比新增措辞贵）；
+      ② 本块**不新增返回键**——`state` 另由 `f_now_state()` 单独求值（不进载荷
+         ⇒ 载荷 version 逐字节不变 ⇒ 现网装配字节零漂移）。两态的**装配读数**
+         差异靠「有探针时 headline 变 ＋ 镜面多出「探针现状」段」承载。
     """
+    probe_block = probe_block or {}
+    has_probe = bool(probe_block.get("runs"))
     if not runs:
-        return {"runs": 0, "face": "none", "n": None, "f": [],
-                "headline": "0 次跑测（**没跑过**——没有失败面读数可端；"
-                            "没跑不等于全绿，别拿没跑过的当过了）"}
+        if has_probe:
+            head = ("0 次跑测（**没跑过**——可见套件没有失败面读数）；"
+                    "但探针有读数：**探针面才是你的检验面**"
+                    "（见「探针现状」段）")
+        else:
+            head = ("0 次跑测（**没跑过**——没有失败面读数可端；"
+                    "没跑不等于全绿，别拿没跑过的当过了）")
+        return {"runs": 0, "face": "none", "n": None, "f": [], "headline": head}
     last = runs[-1]
     face = str(last.get("face") or "")
     if face == "green":
-        head = f"最近一次跑测：全绿（F=∅，n=0）"
+        if has_probe:
+            extra = ("可见套件全绿**不是**完成证据——**探针全绿**才是"
+                     "（见「探针现状」段）"
+                     if probe_block.get("outcome") == PROBE_GREEN else
+                     "可见套件全绿，但**探针有挂**——探针证伪了你的当前理解"
+                     "（见「探针现状」段）")
+            head = f"最近一次跑测：全绿（F=∅，n=0）——{extra}"
+        else:
+            head = "最近一次跑测：全绿（F=∅，n=0）"
     elif face == "gap":
         head = ("最近一次跑测：收集崩（rc∈{4,5}）——**F 无定义**，"
                 "这一轮没有失败面读数（别当全绿）")
@@ -247,6 +326,41 @@ def _f_now_block(runs) -> dict:
         head = (f"最近一次跑测：失败 {last.get('n')} 项｜{shown}{more}")
     return {"runs": len(runs), "face": face, "n": last.get("n"),
             "f": [str(x) for x in (last.get("f") or [])], "headline": head}
+
+
+#: F 段两态语义的状态闭集（批81；判据由 f_now_state 求值，**不进载荷**）。
+F_STATE_CURRENT = "current"              # F 非空＝现状
+F_STATE_NO_OBSERVATION = "no_observation"  # F 空 ∧ 无探针＝无观测面
+F_STATE_PROBE_GREEN = "probe_green"        # F 空 ∧ 有探针 ∧ 全绿＝真信号
+F_STATE_PROBE_FAIL = "probe_fail"          # F 空 ∧ 有探针 ∧ 有挂＝证伪
+
+
+def f_now_state(runs, probes=None) -> str:
+    """F 段两态语义（批81）——**结构化读数**，不进镜面载荷（载荷字节零漂移）。
+
+    判据（机械、零 LLM）：
+      * F 非空（最后一次跑测有失败面）＝ `current`（现状）；
+      * F 空 ∧ 有探针且探针全绿 ＝ `probe_green`（**真信号**：可见套件全绿不是
+        证据，自己的探针全绿才是）；
+      * F 空 ∧ 有探针但探针挂／无读数 ＝ `probe_fail`（探针证伪了当前理解）；
+      * F 空 ∧ 无探针 ＝ `no_observation`（**无观测面**：可见套件全绿**不等于
+        任务完成**——真验收在扣发面；没有探针就没有检验面）。
+
+    入参口径：`runs`＝**跑测行**（探针行不参与 F 判定——探针不是验收面）；
+    `probes`＝探针行（可与 runs 同一份时间线，本件按行型自取）。
+    """
+    runs = [r for r in (runs or [])
+            if isinstance(r, dict) and r.get("kind") == ROW_RUN]
+    probe = _probe_block(probes or [])
+    f_empty = True
+    if runs:
+        f_empty = str(runs[-1].get("face") or "") == "green"
+    if not f_empty:
+        return F_STATE_CURRENT
+    if not probe.get("runs"):
+        return F_STATE_NO_OBSERVATION
+    return (F_STATE_PROBE_GREEN if probe.get("outcome") == PROBE_GREEN
+            else F_STATE_PROBE_FAIL)
 
 
 def fold_mirror(rows, step_id: str, budget: dict | None = None,
@@ -268,13 +382,16 @@ def fold_mirror(rows, step_id: str, budget: dict | None = None,
     tail_n = int(policy.get("traj_tail") or 8)
     attempt_cap = int(policy.get("attempt_cap") or 8)
     repeat_cap = int(policy.get("repeat_cap") or 8)
+    probe_cap = int(policy.get("probe_cap") or 3)
     traj = runs[-tail_n:]
     attempts = _attempt_rows(rows)[-attempt_cap:]
     repeats = _repeat_rows(rows)[-repeat_cap:]
     # 相判定的「落地」只认真落地（ROW_EDIT）——提案未落地**不算**已施工。
     landed = any(bool(a.get("landed")) for a in attempts)
     phase = phase_of(step_id, landed, policy)
-    f_now = _f_now_block(runs)
+    # 探针块（批81）——探针读数**先算**，F 段的两态语义要用它（有无探针）。
+    probe = _probe_block(rows)
+    f_now = _f_now_block(runs, probe)
 
     blocks = {
         "f_now": f_now,
@@ -283,8 +400,13 @@ def fold_mirror(rows, step_id: str, budget: dict | None = None,
         "repeats": {"full": repeats},
         "budget": {"full": dict(budget or {})},
     }
+    # 批81：探针块**只在有探针读数时进载荷**——无探针会话的载荷结构与 version
+    # 逐字节不变（零回归：现网装配字节零漂移）。
+    if probe.get("runs"):
+        blocks["probe"] = {"full": probe, "rows": probe.get("rows") or []}
     hot: dict[str, list] = {}
     cold: dict[str, list] = {}
+    probe_lines = _probe_lines(probe, probe_cap)
     if phase == PHASE_EXPLORE:
         hot["f_now"] = [f_now["headline"]]
         hot["traj"] = _traj_lines(traj)
@@ -299,10 +421,28 @@ def fold_mirror(rows, step_id: str, budget: dict | None = None,
         hot["budget"] = _budget_lines(budget or {})
         cold["traj"] = _traj_lines(traj)
         cold["attempts"] = _attempt_lines(attempts)
+    # 探针现状块（批81）：**两相皆热**——探针是检验面，与相无关（照批78
+    # 「重复证据与预算镜像两相皆热」先例：机械事实，不随相翻转）。
+    if probe_lines:
+        hot["probe"] = probe_lines
     payload = {"phase": phase, "step": str(step_id or ""),
                "hot": hot, "cold": cold, "blocks": blocks}
     payload["version"] = "pm:" + sha16(canonical_json(payload))
     return payload
+
+
+def _probe_lines(probe: dict, cap: int = 3) -> list[str]:
+    """探针现状块的正文行（人话；探针**不是**验收面——明说它在哪儿）。"""
+    if not probe or not probe.get("runs"):
+        return []
+    head = str(probe.get("headline") or "")
+    lines = [head] if head else []
+    failed = [str(x) for x in (probe.get("f") or [])]
+    if failed:
+        lines.append("  挂的探针：" + "、".join(failed[:cap]))
+    lines.append("  （探针是你自己的检验面——**不进交卷补丁、不进判卷**；"
+                 "可见套件全绿不等于任务完成，真验收在扣发面）")
+    return lines
 
 
 def _attempt_brief(attempts) -> list[str]:
@@ -379,7 +519,8 @@ def _budget_lines(budget: dict) -> list[str]:
 # ────────────────────────────────────────────────────────────────────────
 
 #: 冷热对转的块分派表（判据住法册 [progress_mirror] 段注；代码零私设相名）。
-HOT_ORDER = ("f_now", "attempts", "traj", "repeats", "budget")
+#: 批81：探针块接在预算块之后——**两相皆热**（机械事实，不随相翻转）。
+HOT_ORDER = ("f_now", "attempts", "traj", "repeats", "budget", "probe")
 
 #: 块标题（人读；判据不承重，只是标签）。
 BLOCK_TITLES = {
@@ -388,6 +529,7 @@ BLOCK_TITLES = {
     "traj": "|F| 轨迹尾",
     "repeats": "重复证据",
     "budget": "预算镜像",
+    "probe": "探针现状",
 }
 
 

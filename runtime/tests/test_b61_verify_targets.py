@@ -147,13 +147,17 @@ class BankLoading(unittest.TestCase):
                 self._load(p)
 
     def test_13_bad_shapes_rejected(self):
-        """缺 id／缺 kind／空清单／重复 id → 一律拒载。"""
+        """缺 id／缺 kind／重复 id → 一律拒载。
+
+        **批81 两态化**（工单件2：从零面 F 锚点）：**空清单改为合法**——空表＝
+        「显式声明本题无验证目标」（从零题：起点零失败是常态不是异常）。
+        故本例把空清单从「拒载」族里**移出**，另立 test_13b 钉「空表照载」。
+        """
         for extra in (
             'gate = "nodes_pass"\nfail_to_pass = ["t::x"]\n'
             'verify_targets = [ { kind = "pytest-json" } ]\n',
             'gate = "nodes_pass"\nfail_to_pass = ["t::x"]\n'
             'verify_targets = [ { id = "t::x" } ]\n',
-            'gate = "nodes_pass"\nfail_to_pass = ["t::x"]\nverify_targets = []\n',
             'gate = "nodes_pass"\nfail_to_pass = ["t::x"]\n'
             'verify_targets = [ { id = "t::x", kind = "pytest-json" },'
             ' { id = "t::x", kind = "pytest-json" } ]\n',
@@ -161,6 +165,25 @@ class BankLoading(unittest.TestCase):
             p = self._write_question(extra)
             with self.assertRaises(bankmod.BankError):
                 self._load(p)
+
+    def test_13b_empty_declaration_is_legal(self):
+        """**批81**：空表声明**合法**（从零题）——与「缺省不声明」两态并存。
+
+        三态各归其位：
+          * 缺省（整段删掉）＝ 不声明——现状逐字节不变；
+          * 空表（`verify_targets = []`）＝ **显式声明「本题无验证目标」**——**照载**；
+          * 非空表 ＝ 逐条验装（照旧）。
+        """
+        p = self._write_question(
+            'gate = "nodes_pass"\nfail_to_pass = ["t::x"]\nverify_targets = []\n')
+        q = self._load(p)
+        self.assertEqual(q.judge.get("verify_targets"), [],
+                         "空声明应照载（从零题：起点零失败是常态非异常）")
+        # 形不对（非表）仍拒——两态化不许把 fail-closed 改成放行一切。
+        p2 = self._write_question(
+            'gate = "nodes_pass"\nfail_to_pass = ["t::x"]\nverify_targets = "x"\n')
+        with self.assertRaises(bankmod.BankError):
+            self._load(p2)
 
     def test_14_real_bank_still_loads(self):
         """真题库全量装载过（8 迁移卷面带 verify_targets 照载）＋缺省卷面不受扰。"""

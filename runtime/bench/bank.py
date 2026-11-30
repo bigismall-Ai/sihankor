@@ -427,19 +427,31 @@ def _validate_verify_targets(qid: str, targets) -> None:
     """卷面 `[question.judge].verify_targets` 验装（批61 件1；可选声明——缺省不验）。
 
     判据住数据件 core/law/judge-adapters.toml（适配器注册表，代码只求值）：
-      * 声明面：非空表清单，每条 {id, kind}——id 非空文本（验证目标身份）、
+      * 声明面：表清单，每条 {id, kind}——id 非空文本（验证目标身份）、
         kind 须在适配器注册表 kind 闭集内；
       * 注册面：kind 的注册行 **installed 必须 true**——未注册／注册占位
         （反例床纪律：有真题需求才装）一律拒载（fail-closed）；
       * 越闭集／形不对＝BankError（题目册装载即拒，与 judge 缺参同待遇）。
+
+    **批81 两态化**（工单件2：从零面 F 锚点——「卷面 verify_targets 声明『空』
+    合法」）：
+      * **缺省（None）** ＝ **不声明**——现状逐字节不变（照批61 先例）；
+      * **空表（[]）** ＝ **显式声明「本题没有验证目标」**——**合法**（从零题：
+        起点零失败是**常态不是异常**——没有 F 锚点不等于卷面有病）；
+      * **非空表** ＝ 逐条验装（照旧）。
+    两态的差别是**声明面**的：空表与缺省在**判卷行为**上等价（都没有验证目标），
+    差别在**卷面作者是否明说**——明说了＝「本题从零起步，没有失败面锚点」。
     """
     if targets is None:
         return                                  # 可选声明——缺省＝现状逐字节不变
+    if not isinstance(targets, list):
+        raise BankError(f"题目册 {qid} verify_targets 必须是表清单（可选声明，"
+                        "缺省＝不声明；空表＝显式声明「本题无验证目标」；"
+                        "整段删掉＝恢复缺省）")
+    if not targets:
+        return                                  # 批81：空声明合法（从零题）
     registry = _judge_adapters_registry()
     kinds = registry["kinds"]
-    if not isinstance(targets, list) or not targets:
-        raise BankError(f"题目册 {qid} verify_targets 必须是非空表清单（可选声明，"
-                        "声明了就要成清单；整段删掉＝恢复缺省）")
     seen: set[str] = set()
     for i, row in enumerate(targets):
         if not isinstance(row, dict):

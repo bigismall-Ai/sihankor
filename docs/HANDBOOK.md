@@ -1,11 +1,11 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 9b24f214b22847a6 -->
+<!-- inputs_sha: b337ca62451081ae -->
 
 # 运行时手册（机械投影）
 
 ## 1. 概览
 
-- 工具总数：33
+- 工具总数：35
 - 能力面数：6
 - 法条数：34
 - 已签：27
@@ -52,6 +52,7 @@
 | propose_patch | 生成补丁预览（旧哈希／新哈希／diff），不落盘；优先 old＋new 唯一片段替换，也可 new_content 整文件重写。 | builder、implementer、implementer_self |
 | read_file | 读工作目录内一个文本文件；大文件用 1 起始的行号范围只读相关段。 | builder、checker、implementer、implementer_self |
 | report_verdict | 验收员提交结构化判定 pass/fail/unknown；不写文件、不改代码。 | checker、implementer_self |
+| run_probe | 只跑探针目录下的 pytest（收集面钳在探针目录内，不跑全仓套件）。 | — |
 | run_tests | 跑项目自己的测试（pytest 或 unittest 自动识别），输出归一后入账；失败时附带失败堆栈涉及的源文件 `stack_files`（相对工作目录，CTX-18 取数口径）。 | builder、checker、implementer_self |
 | search | 在工作目录内按字面找词；只读，不写。 | builder、implementer、implementer_self |
 | shell | 在会话工作区内跑一条命令（/bin/sh -lc）：cwd 不得越界，超时即杀进程组；stdout／stderr 各截到 8KB（头 6KB＋尾 2KB，中间标 …truncated N bytes…）；子进程环境清掉 SIH_* 与 *_KEY／*_TOKEN（钥匙不漏进输出）。 | builder |
@@ -64,6 +65,7 @@
 | worktree_list | 解析 git worktree list --porcelain，返回每块 worktree 的 path／head／branch?／bare?，并用 current 标出当前会话工作区。 | builder |
 | worktree_remove | 只删我们建的 `sih-wt-*`（且不在会话工作区内、已在 git 登记）；干净才删。 | builder |
 | write_file | 把 content 写进工作目录内的文件：mode=overwrite 整体覆盖、append 追加；create_dirs 缺省 true 自动建父目录。 | builder、implementer |
+| write_probe | 把探针测试件写进探针目录（目录名现读探活册 [probe_channel].dir）。 | — |
 
 ## 4. 法条表
 

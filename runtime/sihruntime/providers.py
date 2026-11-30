@@ -209,6 +209,32 @@ TOOL_SCHEMAS = {
             "required": ["path", "old", "new"],
         },
     },
+    "write_probe": {
+        "description": "把你的探针测试件写进探针目录（目录名现读探活册 [probe_channel].dir）。"
+                       "只许写在探针目录内（越界即拒）；文件名须形如 test_*.py。"
+                       "探针是**你自己的检验面**——写完用 run_probe 拿读数。"
+                       "探针不进交卷补丁、不进判卷。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string",
+                         "description": "探针目录内的路径（如 test_probe.py 或 .probes/test_probe.py）"},
+                "content": {"type": "string", "description": "探针测试件的完整内容"},
+            },
+            "required": ["path", "content"],
+        },
+    },
+    "run_probe": {
+        "description": "只跑探针目录下的 pytest（收集面钳在探针目录内，不跑全仓套件）。"
+                       "回读三值：green＝探针全过（真信号——你的理解被自己的探针检验过）、"
+                       "fail＝探针有挂（探针证伪了你的当前理解）、gap＝收集崩/跑不起来"
+                       "（无读数，不是通过也不是失败）。",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+        },
+    },
     "worktree_create": {
         "description": "在会话工作区同级目录建一块 sih-wt-<name> 实验 worktree（detached，"
                        "不落在工作区内）。name 只许小写字母数字与连字符；重名即拒。",

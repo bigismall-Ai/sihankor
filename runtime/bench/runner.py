@@ -1915,6 +1915,7 @@ def _session_patch(work: Path, base_commit: str) -> tuple[str, str]:
         subprocess.run(git + ["add", "-A", "-N"], capture_output=True, text=True,
                        timeout=120)
         argv = git + ["diff", base_commit] if base_commit else git + ["diff", "HEAD"]
+        argv += _probe_exclude_specs()
         proc = subprocess.run(argv, capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.SubprocessError) as exc:
         return "", f"抽补丁失败：{exc}"
@@ -1922,6 +1923,32 @@ def _session_patch(work: Path, base_commit: str) -> tuple[str, str]:
         detail = ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:]
         return "", f"抽补丁失败：{detail}"
     return proc.stdout, ""
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 探针剥离（批81）——补丁生成面自动剔除探针目录
+# ══════════════════════════════════════════════════════════════════════
+#
+# 红线「判卷零接触」的**机械面**：探针是模型的**检验面**，不是**验收面**——它
+# 压根不该进交卷的补丁（进了＝判卷侧会看见模型自己写的验收集＝污染判卷）。
+#
+# 剥离判据**现读探活册 [probe_channel].dir**（与设备面写探针的落点判据**同一份**
+# ——一处判据两处用，零私设）。段缺＝探针通道休眠＝**不剥离**（补丁逐字节不变）。
+#
+# 剥离走 **git pathspec exclude**（`':(exclude)<dir>'`）——在 git 层就剔除，
+# 探针文件**连 diff 都不进**（不是「进了再删」：那会在文本层留痕、也会在二进制
+# 补丁面上出错）。机械证明＝补丁文本里零探针路径（逐字节可核）。
+
+def _probe_exclude_specs() -> list[str]:
+    """探针目录的 git pathspec 排除式（现读法册；段缺／未启用⇒空表＝不剥离）。"""
+    try:
+        from sihruntime import liveness  # noqa: PLC0415——惰性 import（bench 独立部署面）
+        name = str(liveness.probe_dir() or "")
+    except Exception:                                   # noqa: BLE001——读不出＝不剥离
+        return []
+    if not name:
+        return []
+    return [f":(exclude){name}/", f":(exclude){name}"]
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -2079,8 +2106,9 @@ def _session_patch_from_baseline(work: Path, recorded_head: str = "",
                      "why": f"暂存全量失败（{added['output'].strip()[-200:]}）"})
         return patch, err, info
     try:
-        proc = subprocess.run(["git", "-C", str(work), "diff", "--cached", head],
-                              capture_output=True, text=True, timeout=300)
+        argv = ["git", "-C", str(work), "diff", "--cached", head]
+        argv += _probe_exclude_specs()          # 批81：探针目录不进补丁（判卷零接触）
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.SubprocessError) as exc:
         _restore_index(work, snapshot)
         patch, err = _session_patch(work, base_commit)

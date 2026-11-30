@@ -2851,6 +2851,9 @@ class Engine:
             or set(liveness.nc_tools())
         land_tools = {str(x) for x in (self._mirror_policy().get("land_tools") or [])
                       if str(x)}
+        # 批81：探针跑测工具（现读探活册 [probe_channel].run_tool；段缺⇒空表＝
+        # 探针通道休眠⇒零探针行⇒镜面零探针块）。
+        _, probe_run_tool = liveness.probe_tools()
         rows: list[dict] = []
         for ev in events:
             etype = str(ev.get("type") or "")
@@ -2863,6 +2866,14 @@ class Engine:
                     rows.append({"kind": mirrormod.ROW_RUN, "face": obs["face"],
                                  "n": obs["n"], "digest": obs["digest"],
                                  "f": sorted(obs["f"] or [])})
+                elif probe_run_tool and tool == probe_run_tool:
+                    # 探针读数行（批81）：三值（green/fail/gap）现读工具回执；
+                    # 探针的失败集是「探针自己的 F」，不进验收面的 F。
+                    rows.append({"kind": mirrormod.ROW_PROBE,
+                                 "outcome": str(result.get("outcome") or ""),
+                                 "n_total": int(result.get("n_total") or 0),
+                                 "n_failed": int(result.get("n_failed") or 0),
+                                 "f": [str(x) for x in (result.get("failure_targets") or [])]})
                 elif tool in land_tools:
                     path = str(result.get("path") or "")
                     if path and result.get("applied") is not False:
@@ -2948,6 +2959,17 @@ class Engine:
         budget = self._mirror_budget(s, agent)
         if not rows and not budget.get("calls"):
             return None
+        # 批81：探针块的显示条数上限（现读探活册 [probe_channel].report_cap）——
+        # **不碰 context-kinds 册**（改那本会改 kinds_version ⇒ 现网装配字节漂移；
+        # 照批80 教训：零新增红比新增措辞贵）。探针判据（目录／工具名／三值闭集）
+        # 也住探活册——本册管「端几行」，探活册管「什么是探针」。
+        try:
+            probe_spec = liveness.probe_channel() or {}
+        except Exception:  # noqa: BLE001——册读不出＝不端探针（不猜）
+            probe_spec = {}
+        if probe_spec.get("report_cap") is not None:
+            policy = dict(policy)
+            policy["probe_cap"] = int(probe_spec.get("report_cap") or 0)
         return mirrormod.fold_mirror(rows, str((step or {}).get("id") or ""),
                                      budget, policy)
 
@@ -3570,6 +3592,50 @@ class Engine:
                          if name not in restricted]
         return view
 
+    def _probe_tool_view(self, s: Session, st: dict, agent: dict,
+                         step: dict, view: dict) -> dict:
+        """装配面**条件注入**探针两支笔（批81）——通道面授予，不改能力面册子。
+
+        **注入条件（机械，零 LLM）＝模型「没有反馈信号」的那一刻**：
+          * 探查相（走镜面**同一份**相判定）；
+          * 本会话**零落地编辑**（还没开始改）；
+          * 本会话**零跑测观测**（可见套件没给出任何失败面读数）。
+        ——正是 1427/905 型会话的状态：模型看不见任何可跑的检验面，自然不敢动手。
+
+        **为什么是条件注入而不是「能力面加两支笔」**：
+          ① 改能力面册子 ⇒ **旧臂**（ctx=False）的请求 `tools` 变 ⇒ 冻结基线
+             红（批80 教训：零新增红比新增能力贵）；
+          ② 旧臂正在退役（批17–29 的 ctx 迁移），新机制不往退役面加负担；
+          ③ 模型**已经有观测面**时（跑过测／改过东西）再塞探针＝噪音——那时的
+             反馈信号是验收面自己的读数。
+
+        **只住装配面**（与镜面 v2 同款）：旧臂（ctx=False）压根不进本函数
+        ⇒ 旧臂请求逐字节不变。
+        """
+        try:
+            write_tool, run_tool = liveness.probe_tools()
+        except Exception:  # noqa: BLE001——册读不出＝通道休眠＝不注入
+            return view
+        if not write_tool or not run_tool:
+            return view
+        rows = self._mirror_timeline(s, st)
+        runs = [r for r in rows if r.get("kind") == mirrormod.ROW_RUN]
+        edits = [r for r in rows if r.get("kind") == mirrormod.ROW_EDIT]
+        if runs or edits:
+            return view                      # 已有观测面／已施工 ⇒ 不装
+        landed = bool(edits)
+        policy = self._mirror_policy()
+        phase = mirrormod.phase_of(str((step or {}).get("id") or ""), landed, policy)
+        if phase != mirrormod.PHASE_EXPLORE:
+            return view
+        tools = list(view.get("tools") or [])
+        for name in (write_tool, run_tool):
+            if name not in tools:
+                tools.append(name)
+        out = dict(view)
+        out["tools"] = tools
+        return out
+
     def _run_agent(self, s: Session, st: dict, step: dict) -> None:
         agent = self.agents[step["agent"]]
         gw = self._gateway(s, st, step)
@@ -3914,8 +3980,12 @@ class Engine:
                     # 批78：进步镜面（诚实的镜子）——账本事实现算，冷热按相反转
                     # 装配（相判定走既有步语义＋落地事实，零新阈值常数）。
                     mirror_payload = self._progress_mirror(s, st, agent, step)
+                    # 批81：探针两支笔**条件注入**（通道面授予——能力面册子零改动，
+                    # 旧臂请求字节零漂移）。条件＝模型此刻「没有反馈信号」：
+                    # 探查相 ∧ 零落地编辑 ∧ 零跑测观测（1427/905 型会话）。
+                    probe_view = self._probe_tool_view(s, st, agent, step, agent_view)
                     built = ctxmod.assemble_for_turn(
-                        agent=agent_view, task=st["task"], history=history,
+                        agent=probe_view, task=st["task"], history=history,
                         session=s.dir.name, turn=turn, step=step["id"],
                         artifacts_dir=s.dir / "artifacts",
                         budget=self._ctx_budget(agent, self.plans[st["plan"]]),

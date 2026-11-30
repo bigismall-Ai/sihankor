@@ -658,3 +658,92 @@ def mirror_directive(path: Path | None = None) -> dict:
             f"探活册 [mirror_directive].directive 缺条目：{missing}：{where}")
     thresholds["texts"] = texts
     return thresholds
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 探针通道（批81）——判据现读本册 [probe_channel] 段
+# ══════════════════════════════════════════════════════════════════════
+
+#: 探针三值闭集（判据住本册 [probe_channel].outcomes；码里零私设闭集值）。
+PROBE_OUTCOMES = ("green", "fail", "gap")
+
+
+def _pc_int(section: dict, key: str, where: Path, *, minimum: int = 0) -> int:
+    """段内整数键（越型／越界＝拒载点名）。"""
+    raw = section.get(key)
+    if not isinstance(raw, int) or isinstance(raw, bool) or raw < minimum:
+        raise LivenessPolicyError(
+            f"探活册 [probe_channel].{key} 须 ≥{minimum} 整数：{raw!r}：{where}")
+    return int(raw)
+
+
+def _pc_text(section: dict, key: str, where: Path) -> str:
+    """段内非空文本键（缺／空＝拒载点名）。"""
+    raw = section.get(key)
+    text = str(raw or "").strip()
+    if not text:
+        raise LivenessPolicyError(
+            f"探活册 [probe_channel].{key} 缺（非空文本）：{raw!r}：{where}")
+    return text
+
+
+def probe_channel(path: Path | None = None) -> dict:
+    """[probe_channel] 段：探针通道的判据（批81）。
+
+    返回：``{"dir": str, "write_tool": str, "run_tool": str,
+    "outcomes": (…), "test_prefix": str, "test_suffix": str,
+    "timeout_s": int, "report_cap": int}``——**路径／闭集／阈值一律现读本册**
+    （码里零字面量）。
+
+    装载纪律（fail-closed，照 [mirror_directive] 同款）：
+      * **段缺** ⇒ 返回空表＝**探针通道整体休眠**（两支笔不装、探针目录不判、
+        补丁不剥离）——照 [convergence]／[mirror_directive] 先例：缺段＝闸休眠，
+        不猜、不默认。
+      * 段**在**而键缺／越型／越闭集 ⇒ 抛 LivenessPolicyError（拒载点名）。
+    """
+    doc = load_policy(path)
+    section = doc.get("probe_channel")
+    if section is None:
+        return {}
+    if not isinstance(section, dict):
+        raise LivenessPolicyError(
+            f"探活册 [probe_channel] 须为表：{policy_path(path)}")
+    where = policy_path(path)
+    outcomes = section.get("outcomes")
+    if not isinstance(outcomes, list) or not outcomes:
+        raise LivenessPolicyError(
+            f"探活册 [probe_channel].outcomes 缺（非空表）：{where}")
+    seen: list[str] = []
+    for row in outcomes:
+        name = str(row or "").strip()
+        if name not in PROBE_OUTCOMES:
+            raise LivenessPolicyError(
+                f"探活册 [probe_channel].outcomes 越闭集：{name!r}"
+                f"（闭集＝{list(PROBE_OUTCOMES)}）：{where}")
+        if name in seen:
+            raise LivenessPolicyError(
+                f"探活册 [probe_channel].outcomes 重复：{name!r}：{where}")
+        seen.append(name)
+    return {
+        "dir": _pc_text(section, "dir", where),
+        "write_tool": _pc_text(section, "write_tool", where),
+        "run_tool": _pc_text(section, "run_tool", where),
+        "outcomes": tuple(seen),
+        "test_prefix": _pc_text(section, "test_prefix", where),
+        "test_suffix": _pc_text(section, "test_suffix", where),
+        "timeout_s": _pc_int(section, "timeout_s", where, minimum=1),
+        "report_cap": _pc_int(section, "report_cap", where),
+    }
+
+
+def probe_dir(path: Path | None = None) -> str:
+    """探针目录（相对会话工作区）——段缺 ⇒ 空串＝**探针通道休眠**。"""
+    return str((probe_channel(path) or {}).get("dir") or "")
+
+
+def probe_tools(path: Path | None = None) -> tuple[str, str]:
+    """探针两支笔的工具名（写入、运行）——段缺 ⇒ 空表＝休眠。"""
+    section = probe_channel(path)
+    if not section:
+        return ("", "")
+    return (str(section.get("write_tool") or ""), str(section.get("run_tool") or ""))

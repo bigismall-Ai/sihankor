@@ -194,6 +194,28 @@ PLATES: dict[str, dict] = {
                 "失败时附带失败堆栈涉及的源文件 `stack_files`（相对工作目录，CTX-18 取数口径）。",
         "effect": True, "risk": "auto", "timeout": 900,
     },
+    # 批 81：探针通道两支笔——模型**自己写的验收集**。病根（smoke4 实证）：1427/905
+    # 两题模型 660/472 轮零 edit 零跑测，因为**可见套件全程绿＋真验收在扣发面**
+    # ⇒ 模型没有任何反馈信号，无从判断自己的理解对错。探针给的就是这个信号。
+    # 性质：**探针文件不进补丁**（补丁生成面按探活册 [probe_channel].dir 自动剥离），
+    # 成绩账不记、判卷器不读——探针是**检验面**，不是**验收面**。
+    "write_probe": {
+        "sig": "(path, content) → 落盘回执",
+        "spec": "把探针测试件写进探针目录（目录名现读探活册 [probe_channel].dir）。"
+                "只许写在探针目录内（越界即拒）；文件名须形如 test_*.py（探针是测试件）。"
+                "探针是你的**检验面**：写完用 run_probe 拿读数。探针不进交卷补丁"
+                "（补丁生成面自动剥离探针目录），也不进判卷——它只给你自己看。",
+        "effect": True, "risk": "auto", "timeout": 10,
+    },
+    "run_probe": {
+        "sig": "nil → 探针读数",
+        "spec": "只跑探针目录下的 pytest（收集面钳在探针目录内，不跑全仓套件）。"
+                "回读三值：green＝探针全过（真信号——你的理解被自己的探针检验过）、"
+                "fail＝探针有挂（探针证伪了你的当前理解）、gap＝收集崩/跑不起来"
+                "（无读数，不是通过也不是失败）。返回 {outcome, probes, n_failed, "
+                "failure_targets, summary}。探针不进补丁、不进判卷。",
+        "effect": True, "risk": "auto", "timeout": 180,
+    },
     "preflight": {
         "sig": "nil → 预检结果",
         "spec": "零模型预检：跑一次项目测试、抽失败堆栈帧（path／symbol／lineno／行段）、"
@@ -1376,6 +1398,234 @@ def run_tests(root: Path, *, no_cache: bool = False,
         # （160 行/12000 字，不因变胖失控）。
         result["failure_excerpt"] = _failure_excerpt(raw)
     return result
+
+
+# ---------------------------------------------------------------------------
+# 探针通道（批81）——模型自己写的验收集
+# ---------------------------------------------------------------------------
+#
+# 病根（smoke4 实证，用户 2026-11-30「测试的那个通道你没修复吗」）：1427/905 两题
+# 指令投了两次，模型 660/472 轮**零 edit 零跑测**——共同点＝**可见测试套件全程绿
+# （F 恒空）＋真验收在扣发面**：模型**没有任何反馈信号**，无从判断自己的理解对错，
+# 自然不敢动手。
+#
+# 治法：给模型**一个可跑的检验面**。`write_probe` 落探针文件（**只在探针目录
+# 内**），`run_probe` 只跑探针目录下的 pytest，读数照 failure_set 三值纪律回给模型
+# （green／fail／gap）。
+#
+# 判据（探针目录／工具名／三值闭集／超时）**全部现读探活册 [probe_channel] 段**
+# （`liveness.probe_channel()`）——码里零字面量；段缺＝通道休眠（两支笔不装）。
+
+#: 探针目录缺失时的读数（段缺＝休眠；工具压根不该在场——留此常量只为不崩）。
+PROBE_CHANNEL_OFF = {}
+
+
+def _probe_spec() -> dict:
+    """探针通道判据（现读探活册；读不出＝休眠＝空表，不猜默认值）。"""
+    try:
+        from . import liveness  # noqa: PLC0415——惰性 import（避免环依赖）
+        return liveness.probe_channel() or {}
+    except Exception:                                   # noqa: BLE001——册读不出即休眠
+        return {}
+
+
+def _probe_dir_name() -> str:
+    """探针目录名（相对会话工作区）——现读法册；段缺⇒空串。"""
+    return str(_probe_spec().get("dir") or "")
+
+
+def probe_registry_drift() -> list[str]:
+    """**防漂移闸**（批81）：法册声明的两支笔 ⇒ 铭牌册／分发表必须同名同在。
+
+    法册说「探针两支笔叫 write_probe／run_probe」，码里就得**有这两支笔**且
+    **名字一致**——法册改名而码没改（或反之）时，此闸点名（fail-closed 的另一
+    面：不是静默降级成「探针通道不存在」）。
+
+    返回漂移清单（空表＝对齐）。段缺＝通道休眠＝**不算漂移**（休眠是合法态）。
+    """
+    spec = _probe_spec()
+    if not spec:
+        return []
+    drift: list[str] = []
+    for key in ("write_tool", "run_tool"):
+        name = str(spec.get(key) or "")
+        if not name:
+            drift.append(f"[probe_channel].{key} 为空")
+            continue
+        if name not in PLATES:
+            drift.append(f"{name} 不在铭牌册（PLATES）")
+        if name not in IMPL:
+            drift.append(f"{name} 不在分发表（IMPL）")
+    return drift
+
+
+def _probe_root(root: Path) -> Path:
+    """探针目录的绝对路径（**新建即建**；不在工作区内的目录名＝拒）。"""
+    name = _probe_dir_name()
+    if not name:
+        raise DeviceError("探针通道未启用（探活册缺 [probe_channel] 段）")
+    base = Path(root).resolve()
+    target = (base / name).resolve()
+    if target != base and base not in target.parents:
+        raise DeviceError(f"探针目录越界：{name}")
+    return target
+
+
+def write_probe(root: Path, path: str, content: str) -> dict:
+    """把探针文件写进**探针目录内**（批81）。
+
+    与 `write_file` 的差别只有一处、但很要紧：**落点被钳在探针目录内**——模型写
+    探针不许顺手把探针目录当第二个工作区（那会绕过「探针不进补丁」的剥离面：
+    写在目录外的文件是普通文件，进补丁、进 R7 视野；写在目录内的文件被补丁生成
+    面自动剥离）。越界＝拒（错里写明探针目录）。
+
+    探针文件名形制（测试前缀／后缀）现读法册；不合形制＝拒（探针是**测试件**，
+    不是随便什么文件）。
+    """
+    if not isinstance(content, str):
+        raise DeviceError("write_probe 的 content 必须是字符串")
+    spec = _probe_spec()
+    if not spec:
+        raise DeviceError("探针通道未启用（探活册缺 [probe_channel] 段）")
+    if not isinstance(path, str) or not path.strip():
+        raise DeviceError("write_probe 的 path 不能为空")
+    base = Path(root).resolve()
+    pdir = _probe_root(base)
+    raw = Path(path)
+    # 允许模型给「探针目录/子目录/文件名」或裸文件名——两种都归到探针目录内。
+    rel = raw if not raw.is_absolute() else Path(raw.name)
+    try:
+        rel = rel.relative_to(_probe_dir_name())
+    except ValueError:
+        pass                                   # 裸文件名（不在探针目录名下）→ 照收
+    target = (pdir / rel).resolve()
+    if target != pdir and pdir not in target.parents:
+        raise DeviceError(
+            f"探针只能写在探针目录内：{path}（探针目录＝{_probe_dir_name()}/）")
+    name = target.name
+    prefix = str(spec.get("test_prefix") or "")
+    suffix = str(spec.get("test_suffix") or "")
+    if not (name.startswith(prefix) and name.endswith(suffix)):
+        raise DeviceError(
+            f"探针文件名须形如 {prefix}*{suffix}：{name}（探针是测试件）")
+    if target.exists() and not target.is_file():
+        raise DeviceError(f"不是普通文件，拒写：{path}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    data = content.encode("utf-8")
+    existed = target.is_file()
+    prev_sha = _blob_sha(target) if existed else ""
+    try:
+        target.write_bytes(data)
+    except OSError as exc:
+        raise DeviceError(f"写探针失败：{path}（{exc}）") from exc
+    out = {
+        "path": target.relative_to(base).as_posix(),
+        "bytes": len(data),
+        "sha16": _blob_sha(target),
+        "created": not existed,
+        "probe_dir": _probe_dir_name(),
+    }
+    if existed and prev_sha:
+        out["prev_sha16"] = prev_sha
+    return out
+
+
+def run_probe(root: Path) -> dict:
+    """只跑**探针目录下的** pytest（批81）——读数照三值纪律回给模型。
+
+    三值（法册 [probe_channel].outcomes，闭集＝green／fail／gap）：
+      * **green**＝探针全过（真信号：模型的理解被自己的探针检验过且通过）；
+      * **fail** ＝探针有挂（真信号：探针证伪了当前理解）；
+      * **gap** ＝收集崩／跑不起来（**不是**通过也不是失败——无读数，如实标 gap）。
+
+    与 `run_tests` 的差别：**收集面被钳在探针目录内**（不许跑成全仓套件——
+    那是验收面，不是模型的检验面）；读数里的 F 是**探针的** F（不是验收面的 F）。
+    """
+    spec = _probe_spec()
+    if not spec:
+        raise DeviceError("探针通道未启用（探活册缺 [probe_channel] 段）")
+    base = Path(root).resolve()
+    pdir = _probe_root(base)
+    prefix = str(spec.get("test_prefix") or "")
+    suffix = str(spec.get("test_suffix") or "")
+    probes = sorted(str(p.relative_to(pdir).as_posix())
+                    for p in pdir.rglob(f"{prefix}*{suffix}")
+                    if p.is_file()) \
+        if pdir.is_dir() else []
+    if not probes:
+        # 无探针＝**无读数**（gap）——不是「绿」。三值闭集现读法册。
+        gap = "gap" if "gap" in tuple(spec.get("outcomes") or ()) else ""
+        if not gap:
+            raise DeviceError("探活册 [probe_channel].outcomes 缺 gap 值——fail-closed")
+        return {
+            "outcome": gap,
+            "probes": [],
+            "n_total": 0,
+            "n_failed": 0,
+            "failure_targets": [],
+            "summary": [f"探针目录内无探针文件（{_probe_dir_name()}/ 下无 "
+                        f"{prefix}*{suffix}）——没有可跑的检验面"],
+            "probe_dir": _probe_dir_name(),
+        }
+    test_py = os.environ.get("SIH_TEST_PYTHON", "").strip() or sys.executable
+    timeout = int(spec.get("timeout_s") or 0) or 120
+    cmd = [test_py, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+    cmd += [f"{_probe_dir_name()}/{name}" for name in probes]
+    env = dict(os.environ)
+    env.update({"PYTHONDONTWRITEBYTECODE": "1"})
+    pycache_tmp = tempfile.mkdtemp(prefix="sih-probe-pycache-")
+    env["PYTHONPYCACHEPREFIX"] = pycache_tmp
+    try:
+        proc = subprocess.run(cmd, cwd=base, capture_output=True, text=True,
+                              timeout=timeout, env=env)
+        raw = (proc.stdout or "") + (proc.stderr or "")
+        returncode = int(proc.returncode)
+    except subprocess.TimeoutExpired:
+        raw = f"探针跑测超时（>{timeout}s）"
+        returncode = 124
+    except (OSError, subprocess.SubprocessError) as exc:
+        raw = f"探针跑测起不来：{exc}"
+        returncode = 125
+    finally:
+        shutil.rmtree(pycache_tmp, ignore_errors=True)
+    normalized = _normalize_test_output(raw)
+    tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
+    # 三值判定（按 pytest 的退出码语义，**零题目知识**）：
+    #   * rc=0 ＝ 全部通过 ＝ **green**；
+    #   * rc=1 ＝ 有测试挂了 ＝ **fail**（探针证伪了当前理解）；
+    #   * 其余（2＝收集崩中断／3＝内部错／4＝用法错／5＝没收集到测试／
+    #     124＝超时／125＝起不来）＝ **gap**——「没跑起来」**不是**通过，也不是
+    #     失败：如实标无读数。
+    failed_targets: list[str] = []
+    _fs = _failure_set_module()
+    if _fs is not None:
+        try:
+            failed_targets = sorted(_fs.failure_set_console(raw))
+        except _fs.FailureSetError:
+            failed_targets = []
+    if returncode == 0:
+        outcome = "green"
+    elif returncode == 1:
+        outcome = "fail"
+    else:
+        outcome = "gap"
+    # 三值闭集现读法册（码里零闭集字面量）：法册没列的读数＝拒载（fail-closed，
+    # 不产出越闭集的读数）。
+    allowed = tuple(spec.get("outcomes") or ())
+    if outcome not in allowed:
+        raise DeviceError(
+            f"探针读数越闭集：{outcome!r}（闭集＝{list(allowed)}）——fail-closed")
+    return {
+        "outcome": outcome,
+        "probes": probes,
+        "n_total": len(probes),
+        "n_failed": len(failed_targets),
+        "failure_targets": failed_targets,
+        "summary": tail,
+        "returncode": returncode,
+        "output_sha": sha16(normalized),
+        "probe_dir": _probe_dir_name(),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -5124,6 +5374,8 @@ IMPL = {
     "write_file": write_file,
     "edit_file": edit_file,
     "run_tests": run_tests,
+    "write_probe": write_probe,
+    "run_probe": run_probe,
     "preflight": preflight,
     "intent_decompose": intent_decompose,
     "declare_unknown": declare_unknown,

@@ -59,7 +59,11 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 # system／order 50）——固定请求不带 blocks，正文仍逐字节不变，只有判据面指纹换版。
 # 批 78：渲染去向政策件新增 `progress-mirror` 一行（进步镜 → system／order 55）——同理：
 # 固定请求不带 blocks，body 哈希仍逐字节不变，只有判据面指纹换版。
-GOLDEN_RENDERER_VERSION = "df2422735d76a307"  # 批78：render_policy 加进步镜槽位（诚实镜子去向）→版本戳必变；正文哈希不变（固定请求不带 blocks）
+#: 批 81：探针通道批新增两支笔（write_probe／run_probe）进**工具说明书**
+#: （TOOL_SCHEMAS）⇒ 渲染器**判据面指纹**换版（同批78 先例：render_policy 加一行
+#: 也是同一处置）——**正文哈希仍逐字节不变**（固定请求不带那两支笔；本测试第一行
+#: 的 body_hash 断言照旧成立，即「请求体没变」由机器钉着）。
+GOLDEN_RENDERER_VERSION = "e22ea1da0a0b5edd"  # 批81：TOOL_SCHEMAS 加探针两支笔（模型面菜单）→版本戳必变；正文哈希不变（固定请求不带 blocks）
 
 FIXED_REQUEST = {
     "agent": "writer",

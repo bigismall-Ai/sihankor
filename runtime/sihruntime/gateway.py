@@ -103,6 +103,28 @@ def restricted_tools(events, actor: str) -> set:
     return set()
 
 
+def _probe_channel_tools() -> frozenset:
+    """探针通道面授予的两支笔（批81）——现读探活册 [probe_channel] 段。
+
+    **通道面授权**（不是能力面授权）：探针是**检验面**的工具，不是任务能力的
+    工具——任何能力面在通道启用时都能用这两支笔（模型的「自己写个探针验证
+    理解」是**通用**能力，不是某个岗位的专属）。
+
+    为什么不进能力面工具清单：改能力面册子会改**旧臂**（ctx=False）的请求字节
+    （工具清单进请求）⇒ 破冻结基线（批80 教训：零新增红比新增能力贵）。通道面
+    不动册子，授权判据住法册（现读，码里零字面量）。
+
+    段缺／读不出 ⇒ 空集＝**通道休眠**（两支笔不在册，调用即拒）。
+    """
+    try:
+        from . import liveness  # noqa: PLC0415——惰性 import（避免环依赖）
+        write_tool, run_tool = liveness.probe_tools()
+    except Exception:                                   # noqa: BLE001——读不出＝休眠
+        return frozenset()
+    names = {n for n in (write_tool, run_tool) if n}
+    return frozenset(names)
+
+
 def external_bounds(agent: dict) -> dict:
     """工牌上的外部调用上限：**0＝该档不设**（2026-11-25 用户裁定）。
 
@@ -656,6 +678,13 @@ class Gateway:
         # 同一份账本事实（引擎那边也按它缩小给模型的工具清单），两册同源。
         allowed = [name for name in (agent.get("tools") or [])
                    if name not in restricted_tools(self.ledger.events, actor)]
+        # 批81：**探针通道面授予**——探针两支笔（判据住探活册 [probe_channel] 段）
+        # 不是能力面授予的笔，是**通道面**授予的：通道启用时对任何能力面放行。
+        # 为什么走通道面而不进能力面工具清单：改能力面册子会改**旧臂**（ctx=False）
+        # 的请求字节（工具清单进请求），破冻结基线（批80 教训：零新增红比新增能力
+        # 贵）。通道面不动册子，授权判据住法册（现读，码里零字面量）。
+        if tool not in allowed and tool in _probe_channel_tools():
+            allowed = list(allowed) + [tool]
         if tool not in allowed:
             detail = f"{actor} 无权调用 {tool}（工牌上没写）"
             self._deny("AGT-02", actor, tool,
@@ -933,6 +962,24 @@ class Gateway:
             if "failure_targets" in result:
                 summary["failure_targets"] = [
                     str(x) for x in (result.get("failure_targets") or [])]
+            return summary
+        # 批81：探针两支笔的摘要面——三值读数（green/fail/gap）＋探针身份＋
+        # 探针的失败集（**探针的 F，不是验收面的 F**）；落既有 tool.returned.summary
+        # 字段（零新增事件型）。探针不进成绩账、不进判卷（判卷只读验收面）。
+        if tool == "write_probe":
+            return {"path": result.get("path"), "sha16": result.get("sha16"),
+                    "bytes": result.get("bytes"),
+                    "created": bool(result.get("created")),
+                    "probe_dir": result.get("probe_dir")}
+        if tool == "run_probe":
+            summary = {"outcome": result.get("outcome"),
+                       "probes": [str(x) for x in (result.get("probes") or [])],
+                       "n_total": int(result.get("n_total") or 0),
+                       "n_failed": int(result.get("n_failed") or 0),
+                       "failure_targets": [
+                           str(x) for x in (result.get("failure_targets") or [])],
+                       "probe_dir": result.get("probe_dir"),
+                       "output_sha": result.get("output_sha")}
             return summary
         if tool == "present":
             return {"presented": result.get("presented", 0),

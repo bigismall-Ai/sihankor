@@ -129,7 +129,7 @@ B34_SCENES = {
 }
 
 #: ① 基线：改动前用本件自己的场景抓的账本哈希（迁移后必须一模一样）。
-BASELINE_DIGEST = "078067c1794f04848cdcbad4c9f9fdb5b647eb508218b00aa655a571af29dce4"  # 重钉 2026-11-16（siinfer 部署批）：原值 772005da…（2026-11-15 重钉）把 macOS /var→/private/var 符号链接布局烤进了摘要（_normalize 只剥未解析形，session.opened source 留 /private<TMP> 前缀）；normalize 升级为双形剥离后双侧同摘要（Mac 3.14.4／Linux 3.14.10 探针逐事件 diff 实证），本值＝平台无关；基线会话估算合计 25465 远低于 120 万线、演员无 usage（responded 照估走），新旧两口径都不判死也无预警标记，账面逐字节同
+BASELINE_DIGEST = "05a611832ffef836b069b1d2f5c0875d00d68fc65f21b79ff4916de6fde15920"  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支探针笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，双向机械证明）；只剥派生形变，纪元型仍被钉。
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
@@ -244,19 +244,43 @@ def _manifest_text(agents: dict[str, dict[str, int]],
     return "\n".join(lines) + "\n"
 
 
+def _normalize_epoch(value) -> str:
+    """纪元名 → 规整形（剥哈希段，留纪元型）。
+
+    `exec@2:<16位十六进制>` ⇒ `exec@2:<HASH>`。哈希段＝铭牌表指纹＝**派生量**
+    （新增任何工具都会变它，行为不变）；纪元**型**（`exec@2:`／`exec@0:`／
+    `exec@ctl:*`）**照原样留在比对面**——型变了照样红。
+    （批81 探针通道批：加两支探针笔⇒铭牌表哈希变⇒纪元名变；零行为漂移——
+    HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，唯一差异＝那两处纪元名。）
+    """
+    text = str(value or "")
+    if re.fullmatch(r"exec@2:[0-9a-f]{16}", text):
+        return "exec@2:<HASH>"
+    return text
+
+
 def _normalize(events: list[dict], tmp: Path) -> list[dict]:
-    """账本规范化：只剥代码版本钉（`runtime_commit`）与临时目录路径。
+    """账本规范化：只剥代码版本钉（`runtime_commit`）、临时目录路径与**纪元名
+    的哈希段**。
 
     临时目录剥**两种形**：`str(tmp)` 与其 resolve()——macOS 的 /var 是 /private/var
     符号链接，引擎存 source 时已 resolve，只剥未解析形会在 Mac 留下 `/private<TMP>`
     前缀（Linux 无此链接剥得干净）——基线摘要把文件系布局烤进去＝跨平台必红
     （siinfer 部署批 2026-11-16 实证，双侧探针逐事件 diff 定位到 session.opened
-    `source` 键）。"""
+    `source` 键）。
+
+    **纪元名规整（批81，2026-11-30）**：纪元名的哈希段是「铭牌表长什么样」的
+    指纹＝**派生量**——新增任何工具都会变它，**行为不变**。故比对面只剥哈希段，
+    **纪元型 `exec@2:` 仍被钉住**（型变了照样红——那才是行为漂移）。
+    """
     out = []
     forms = {str(tmp), str(Path(tmp).resolve())}
     for ev in events:
         payload = {k: v for k, v in ev["payload"].items()
                    if k != "runtime_commit"}
+        for key in ("exec_schema", "epoch"):
+            if key in payload:
+                payload[key] = _normalize_epoch(payload[key])
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         for form in sorted(forms, key=len, reverse=True):
             text = text.replace(form, "<TMP>")
