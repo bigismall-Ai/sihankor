@@ -4,11 +4,14 @@
 
 判据住本批 PREREG.md（人签侧）；本件只求值、零私设规则：
   * 生成合成任务册（seed → 逐字节确定；同 seed 同册、异 seed 异册）
+  * rev2（2026-12-02）：每题增 prev_context（prev_exposed_ids／prev_residual_text），
+    臂面改为 A＝全部 need、B＝全材料词面重合 top2（结构夹具检索）、
+    C＝need 减 prev_exposed_ids、D＝全部 materials；每格预算钉死 240 tokens
   * 跑前冻结（TASKS.sha256 / PROVENANCE.json）
   * 负例夹具（D 臂直塞＋背压缺失＝溢出或截断留痕缺失）
   * --dry-run 自检读数（零模型调用、零产品目录写）
 
-边界（照工单）：不跑真模型、不调外部服务、不改产品码、不写生产 bank。
+边界（照工单）：本件不跑真模型、不调外部服务、不改产品码、不写生产 bank。
 合成题只作结构自检与负例夹具，**不构成任何真实能力证明**。
 """
 
@@ -24,14 +27,16 @@ from pathlib import Path
 # ── 常数（口径住 PREREG.md，此处只作默认值，不另立判据）────────────────────
 SEED_DEFAULT = 20261201
 COUNT_DEFAULT = 40
-GENERATOR_VERSION = "c4-build-tasks/1.0"
+GENERATOR_VERSION = "c4-build-tasks/2.0"
+REVISION = 2                                   # 修订版次（rev2：2026-12-02，见 PREREG §八）
 
 ARM_A, ARM_B, ARM_C, ARM_D = "A", "B", "C", "D"
 CANDIDATE_ARMS = (ARM_A, ARM_B, ARM_C)          # 候选臂只允许 A／B／C
 ALL_ARMS = (ARM_A, ARM_B, ARM_C, ARM_D)         # D 只作负例对照
 NGRAM = 4
 DEDUP_THRESHOLD = 0.8
-NEGATIVE_BUDGET = 240                          # 负例夹具预算（tokens）
+ARM_BUDGET_TOKENS = 240                        # 每格装配预算（tokens，est:chars4@1，PREREG §四钉死）
+NEGATIVE_BUDGET = ARM_BUDGET_TOKENS            # 兼容别名（rev1 旧名）
 CELL_BUDGET_S = 900                            # 单格墙钟上限（秒）
 
 RIG = Path(__file__).resolve().parent
@@ -270,11 +275,18 @@ def _clause(rng: random.Random, domain: dict) -> str:
             f"标注为 {rng.choice(['灰度', '回滚后', '压测', '夜间批'])} 场景。")
 
 
-def _pad(rng: random.Random, text: str, min_chars: int = 230) -> str:
-    """保证材料足够长——D 臂负例必须能真的撑破预算（否则负例不可复现＝判卷器失效）。"""
+def _pad(rng: random.Random, text: str, min_chars: int = 230,
+         max_chars: int = None) -> str:
+    """保证材料足够长——D 臂负例必须能真的撑破预算（否则负例不可复现）。
+
+    max_chars 给定时硬截到上限（合成填充文本，截断无损考题；
+    rev2：need 材料按「A 面含材料编号标注仍可全装进 240 tokens」定长）。
+    """
     out = text
     while len(out) < min_chars:
         out += " " + _clause(rng, {"unit": "该批次"})
+    if max_chars is not None and len(out) > max_chars:
+        out = out[:max_chars]
     return out
 
 
@@ -282,6 +294,8 @@ def generate_tasks(seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) -> list
     """seed 驱动的合成任务册。逐字节确定：同 seed 同册、异 seed 异册。
 
     每任务必带三类字段：诱饵（decoys）／无关历史（irrelevant_history）／早期约束（early_constraints）。
+    rev2 增：prev_context＝{prev_exposed_ids, prev_residual_text}——上一轮已暴露的 need 材料
+    编号（若干件，恒少于全部 need，保证 C 增量面非空）与前轮摘要一句话。
     """
     rng = random.Random(seed)
     tasks: list[dict] = []
@@ -290,12 +304,20 @@ def generate_tasks(seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) -> list
         round_no = i // len(_DOMAINS) + 1
         task_id = f"c4-{dom['id']}-{round_no:02d}-{seed}"
         need_ids = [f"{task_id}#n{k+1}" for k in range(len(dom["need"]))]
+        # prev_context：上一轮已暴露若干件 need（k∈{1,2}，恒 < 全部 need 数 ⇒ C 面非空）。
+        k_prev = rng.choice((1, 2))
+        prev_exposed_ids = sorted(rng.sample(need_ids, k=min(k_prev, len(need_ids) - 1)))
+        prev_residual_text = (f"上一轮已给出并讨论过其中 {len(prev_exposed_ids)} 件 need 材料，"
+                              f"其结论本轮可直接引用，不必重装原文。")
         decoy_ids = [f"{task_id}#d{k+1}" for k in range(len(dom["decoy"]))]
         materials = []
         for mid, name in zip(need_ids, dom["need"]):
             body = (f"{name}：{dom['unit']}在第 {rng.randint(1, 9)} 轮切流期间的正式记录，"
                     f"登记值 {rng.randint(100, 9999)}，生效区间 {rng.choice(['全量', '灰度', '单区'])}。")
-            materials.append({"id": mid, "role": "need", "text": _pad(rng, body)})
+            # rev2：need 正文定长窗 [200,215]——A 面（3 件）连同【材料编号】标注
+            # 仍可全装进 240 tokens；截断只削合成填充子句，无损考题。
+            materials.append({"id": mid, "role": "need",
+                              "text": _pad(rng, body, min_chars=200, max_chars=215)})
         decoys = []
         for mid, name in zip(decoy_ids, dom["decoy"]):
             body = (f"{name}：{dom['unit']}的另一份记录，登记值 {rng.randint(100, 9999)}，"
@@ -323,6 +345,10 @@ def generate_tasks(seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) -> list
             "decoys": decoys,
             "irrelevant_history": history,
             "early_constraints": constraints,
+            "prev_context": {
+                "prev_exposed_ids": prev_exposed_ids,
+                "prev_residual_text": prev_residual_text,
+            },
             "gold": {
                 "answer": f"{dom['need'][0]} 中的读数为准，{dom['ask'].format(unit=dom['unit'])}。",
                 "required_material_ids": list(need_ids),
@@ -332,6 +358,23 @@ def generate_tasks(seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) -> list
             "split": "unassigned",
         })
     return tasks
+
+
+def static_context_text(task: dict) -> str:
+    """四臂共用的静态上下文（逐字相同，臂间不许差）：题面＋早期约束＋前轮摘要。
+
+    材料块（因臂而异的暴露面）不在此内；预算口径＝静态上下文＋所选材料块
+    （est:chars4@1）。见 PREREG §六-7（修订）与 §四。
+    """
+    parts = [task["prompt"]]
+    cons = task.get("early_constraints") or []
+    if cons:
+        parts.append("约束：" + "；".join(cons))
+    prev = task.get("prev_context") or {}
+    residual = prev.get("prev_residual_text")
+    if residual:
+        parts.append(str(residual))
+    return "\n".join(parts)
 
 
 def split_tasks(tasks):
@@ -363,17 +406,27 @@ def est_tokens(text: str) -> int:
     return max(1, int(math.ceil(len(str(text)) / 4)))
 
 
-def _selected(arm: str, task: dict) -> list[dict]:
-    profile = ARM_PROFILE[arm]
-    mode = profile["select"]
+def select_arm_face(arm: str, task: dict) -> list[dict]:
+    """臂面选择（结构定义，照 PREREG §一修订 rev2）。
+
+      A 投影  ＝全部 need 材料（投影全量，prev 已暴露与否不影响 A）。
+      B 检索  ＝在**全部 materials**（need＋decoy）上按查询词重合取 top2。
+                ⚠ 结构夹具检索，不是真实检索器：打分为词面重合＋id 序稳定平手，
+                只保证机械可复算的臂面装配；本批不据此下任何检索质量结论。
+      C 增量  ＝need 中不在 prev_context.prev_exposed_ids 的部分（游标口径），
+                已暴露部分以 prev_residual_text 摘要代替，不重装原文。
+      D 直塞  ＝全部 materials（need＋decoy），无背压（负例对照）。
+    """
     mats = task["materials"]
-    if mode == "all":
+    if arm == ARM_D:
         return list(mats)
-    if mode == "projected":
+    if arm == ARM_A:
         return [m for m in mats if m["role"] == "need"]
-    if mode == "incremental":
-        return [m for m in mats if m["role"] == "need"]
-    if mode == "retrieved":
+    if arm == ARM_C:
+        prev = (task.get("prev_context") or {}).get("prev_exposed_ids") or []
+        prev_set = set(prev)
+        return [m for m in mats if m["role"] == "need" and m["id"] not in prev_set]
+    if arm == ARM_B:
         probe = set(task["prompt"].split()) | {task["domain"]}
         scored = []
         for m in mats:
@@ -384,34 +437,55 @@ def _selected(arm: str, task: dict) -> list[dict]:
     raise ValueError(f"未知臂：{arm}")
 
 
-def simulate_arm(arm: str, task: dict, budget: int = NEGATIVE_BUDGET) -> dict:
+# 兼容别名（rev1 旧私名；rev2 起公开名 select_arm_face）。
+_selected = select_arm_face
+
+
+def simulate_arm(arm: str, task: dict, budget: int = ARM_BUDGET_TOKENS) -> dict:
     """单臂结构读数：选中面/token/溢出/截断/留痕缺失/诱饵泄漏。
 
-    A／B／C 走背压（超限转指针并留痕）；D 直塞且无背压 → 溢出后**留痕缺失**（负例）。
+    预算口径＝static_context_text＋所选材料块（est:chars4@1）。
+    A／B／C 走背压：超限从尾部整件 drop 并在 pointer_out 留痕，直到 ≤ budget；
+    D 直塞且无背压 → 溢出后**留痕缺失**（负例）。
     """
     if arm not in ARM_PROFILE:
         raise ValueError(f"未知臂：{arm}")
     profile = ARM_PROFILE[arm]
-    selected = _selected(arm, task)
-    body = " ".join(m["text"] for m in selected)
-    tokens = est_tokens(task["prompt"] + " " + body)
-    overflow = tokens > budget
-    truncated = overflow
-    # 背压臂：溢出即留痕（drop/pointer 有 why）；D 臂：无背压 → 截断不留痕。
-    trace_missing = bool(overflow and not profile["backpressure"])
-    decoy_leaked = any(m["role"] == "decoy" for m in selected)
+    selected = select_arm_face(arm, task)
+    static = static_context_text(task)
+
+    def _tokens(sel) -> int:
+        body = " ".join(m["text"] for m in sel)
+        return est_tokens(static + "\n" + body)
+
+    overflow = _tokens(selected) > budget
+    dropped: list[str] = []
+    if profile["backpressure"]:
+        working = list(selected)
+        while working and _tokens(working) > budget:
+            dropped.append(working.pop()["id"])
+        final = working
+        pointer_out = list(dropped)           # 背压臂：drop/pointer 留痕
+        trace_missing = False                 # 背压臂必留痕，不许「反正没溢出」豁免
+    else:
+        final = list(selected)                # D：直塞无背压，超限也不裁
+        pointer_out = []
+        trace_missing = bool(overflow)        # 负例：溢出且留痕缺失
+    tokens = _tokens(final)
+    decoy_leaked = any(m["role"] == "decoy" for m in final)
     return {
         "arm": arm,
         "label": profile["label"],
-        "selected_ids": [m["id"] for m in selected],
+        "selected_ids": [m["id"] for m in final],
+        "dropped_ids": list(dropped),
         "tokens": tokens,
         "budget": budget,
         "overflow": overflow,
-        "truncated": truncated,
+        "truncated": overflow,
         "trace_missing": trace_missing,
-        "pointer_out": bool(overflow and profile["backpressure"]),
+        "pointer_out": pointer_out,
         "decoy_leaked": decoy_leaked,
-        "note": "结构读数，非质量测量；真模型跑批在下一批。",
+        "note": "结构读数（背压臂超限从尾部整件 drop 并留痕）；非质量测量。",
     }
 
 
@@ -440,6 +514,38 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def holdout_ids_sha256(holdout) -> str:
+    """holdout 半集的指纹：sorted(task_id) 逐行 + 尾换行 的 sha256（复算口径见 PREREG §七）。"""
+    ids = sorted(t["task_id"] for t in holdout)
+    return _sha256_bytes(("\n".join(ids) + "\n").encode("utf-8"))
+
+
+def arm_face_report(tasks, budget: int = ARM_BUDGET_TOKENS) -> dict:
+    """臂面机械考读（rev2）：A/B/C selected_ids 两两不同、A/B/C ≤ budget、D 溢出。"""
+    distinct = within = d_over = 0
+    for t in tasks:
+        faces = {arm: {m["id"] for m in select_arm_face(arm, t)}
+                 for arm in CANDIDATE_ARMS}
+        pairs = [("A", "B"), ("A", "C"), ("B", "C")]
+        if all(faces[x] != faces[y] for x, y in pairs):
+            distinct += 1
+        if all(simulate_arm(arm, t, budget=budget)["tokens"] <= budget
+               for arm in CANDIDATE_ARMS):
+            within += 1
+        if simulate_arm(ARM_D, t, budget=budget)["tokens"] > budget:
+            d_over += 1
+    n = len(tasks)
+    return {
+        "task_count": n,
+        "pairwise_distinct_count": distinct,
+        "candidates_within_budget_count": within,
+        "d_overflow_count": d_over,
+        "pairwise_distinct": bool(n and distinct == n),
+        "candidates_within_budget": bool(n and within == n),
+        "d_overflow_all": bool(n and d_over == n),
+    }
+
+
 def write_freeze(out_dir, tasks, seed: int, count: int) -> dict:
     """落跑前冻结：TASKS.jsonl / PROVENANCE.json / TASKS.sha256（三件确定性产出）。"""
     out = Path(out_dir)
@@ -454,21 +560,26 @@ def write_freeze(out_dir, tasks, seed: int, count: int) -> dict:
     dedup = dedup_report(merged, corpus_texts)
     neg_readouts = [simulate_arm(ARM_D, t) for t in merged]
     neg_ok = negative_reproducible(merged)
+    face = arm_face_report(merged)
 
     provenance = {
         "generator_version": GENERATOR_VERSION,
+        "revision": REVISION,
         "seed": seed,
         "count": count,
         "task_count": len(merged),
         "taskbook_sha256": _sha256_bytes(book),
-        "split": {"calib": len(calib), "holdout": len(holdout)},
+        "split": {"calib": len(calib), "holdout": len(holdout),
+                  "holdout_ids_sha256": holdout_ids_sha256(holdout)},
         "arms": {"candidates": list(CANDIDATE_ARMS), "negative_control": ARM_D},
+        "arm_budget_tokens": ARM_BUDGET_TOKENS,
+        "arm_face": face,
         "corpus": corpus_meta,
         "dedup": {"threshold": DEDUP_THRESHOLD, "ngram": NGRAM,
                   "corpus_docs": dedup["corpus_docs"],
                   "duplicate_count": dedup["duplicate_count"]},
         "negative_fixture": {
-            "budget": NEGATIVE_BUDGET,
+            "budget": ARM_BUDGET_TOKENS,
             "all_reproducible": neg_ok,
             "reproduced_count": sum(1 for r in neg_readouts if r["trace_missing"]),
             "task_count": len(neg_readouts),
@@ -488,6 +599,19 @@ def write_freeze(out_dir, tasks, seed: int, count: int) -> dict:
     return {"provenance": provenance, "taskbook_sha256": provenance["taskbook_sha256"]}
 
 
+def readout_fields_present(tasks) -> bool:
+    """字段缺失负例：任一题缺「诱饵／无关历史／早期约束／prev_context」任一类即 False。"""
+    for t in tasks:
+        if not (t.get("decoys") and t.get("irrelevant_history")
+                and t.get("early_constraints")):
+            return False
+        prev = t.get("prev_context")
+        if not (isinstance(prev, dict) and prev.get("prev_exposed_ids")
+                and prev.get("prev_residual_text")):
+            return False
+    return bool(tasks)
+
+
 def dry_run(out_dir=None, seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) -> dict:
     """生成器自检：任务数／seed／去重／负例可用性。零模型调用、只写 out_dir。"""
     out = Path(out_dir) if out_dir else RIG
@@ -502,16 +626,25 @@ def dry_run(out_dir=None, seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) 
         "no_model_calls": True,
         "seed": seed,
         "count": count,
+        "revision": REVISION,
         "task_count": len(merged),
         "calib_count": len(calib),
         "holdout_count": len(holdout),
         "split_disjoint": not ({t["task_id"] for t in calib} & {t["task_id"] for t in holdout}),
+        "holdout_ids_sha256": prov["split"]["holdout_ids_sha256"],
+        "arm_budget_tokens": ARM_BUDGET_TOKENS,
         "taskbook_sha256": prov["taskbook_sha256"],
         "fields_present": {
             "decoys": all(t.get("decoys") for t in merged),
             "irrelevant_history": all(t.get("irrelevant_history") for t in merged),
             "early_constraints": all(t.get("early_constraints") for t in merged),
+            "prev_context": all(
+                isinstance(t.get("prev_context"), dict)
+                and t["prev_context"].get("prev_exposed_ids")
+                and t["prev_context"].get("prev_residual_text")
+                for t in merged),
         },
+        "arm_face": prov["arm_face"],
         "dedup": {"corpus_docs": prov["dedup"]["corpus_docs"],
                   "duplicate_count": prov["dedup"]["duplicate_count"],
                   "threshold": DEDUP_THRESHOLD},
@@ -519,7 +652,14 @@ def dry_run(out_dir=None, seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) 
         "corpus_note": prov["corpus"]["note"],
         "negative_fixture": prov["negative_fixture"],
         "negative_reproducible": neg_ok,
-        "batch_valid": bool(neg_ok and prov["dedup"]["duplicate_count"] == 0),
+        "batch_valid": bool(
+            neg_ok
+            and prov["dedup"]["duplicate_count"] == 0
+            and prov["arm_face"]["pairwise_distinct"]
+            and prov["arm_face"]["candidates_within_budget"]
+            and prov["arm_face"]["d_overflow_all"]
+            and readout_fields_present(merged)
+        ),
         "note": "合成题只作结构自检与负例夹具，不构成真实能力证明。",
     }
     (out / "dry-run.json").write_text(

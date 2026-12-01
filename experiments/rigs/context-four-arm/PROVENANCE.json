@@ -1,4 +1,14 @@
 {
+  "arm_budget_tokens": 240,
+  "arm_face": {
+    "candidates_within_budget": true,
+    "candidates_within_budget_count": 40,
+    "d_overflow_all": true,
+    "d_overflow_count": 40,
+    "pairwise_distinct": true,
+    "pairwise_distinct_count": 40,
+    "task_count": 40
+  },
   "arms": {
     "candidates": [
       "A",
@@ -80,7 +90,7 @@
     "ngram": 4,
     "threshold": 0.8
   },
-  "generator_version": "c4-build-tasks/1.0",
+  "generator_version": "c4-build-tasks/2.0",
   "negative_fixture": {
     "all_reproducible": true,
     "budget": 240,
@@ -89,11 +99,13 @@
   },
   "prereg": "PREREG.md",
   "python": "3.14",
+  "revision": 2,
   "seed": 20261201,
   "split": {
     "calib": 20,
-    "holdout": 20
+    "holdout": 20,
+    "holdout_ids_sha256": "60bee1ae49836be688efd94fd6ffc5e9bc33b931ea6182a2e59de40ae11bf43b"
   },
   "task_count": 40,
-  "taskbook_sha256": "b863dcd722fa30e3245b72f389a493b922e9f0ab04677d56a917a59084a5b62b"
+  "taskbook_sha256": "161678e5eab19d1bd15f0624fed4fdb5484f4749ed9d90edf1f5da3a98ab7a32"
 }
