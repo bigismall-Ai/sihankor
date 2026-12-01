@@ -5058,8 +5058,10 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
         duration_ms = int((time.time() - started) * 1000)
     else:
         # P0-2：模型面进 **OS 级沙箱**（判据住 core/law/shell-isolation-policy.toml）
-        # ——只许工作区读写与明确临时目录、默认禁网，并受内存／CPU／进程数／
-        # 输出体积／墙钟五项上限。沙箱不可用＝拒（失败关闭），不回退裸 shell。
+        # ——**写**只许工作区与明确临时目录（法源根 core/law 写禁：改册／删册即拒），
+        # **读**是系统只读面与工具链可读、家目录树禁读（不是「只许读工作区」），
+        # 默认禁网，并受内存／CPU／进程数／输出体积／墙钟五项上限。
+        # 沙箱不可用＝拒（失败关闭），不回退裸 shell。
         try:
             res = shell_sandbox.run_sandboxed(
                 root, cmd, _rel_cwd(root, workdir), applied, _clean_env())
