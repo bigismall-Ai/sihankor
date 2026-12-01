@@ -226,6 +226,14 @@
 
 ## 八、修订记录
 
+### revision 3（2026-12-02，calib 金标单格后、未开批量前）
+
+- **金标与题面一致性纠正**：题面明确「本题只认失效规则条款这一件」，rev2 金标却要求引全部 3 个 need；
+  Qwen 金标单格按题意只引 n1，被旧判卷误判缺 n2/n3。rev3 将 `required_material_ids` 收窄为首个 need（n1），
+  与 `gold.answer`、题面逐字一致；诱饵禁引契约不变。
+- 任务册与 PROVENANCE 重出，generator 升为 `c4-build-tasks/3.0`；旧 rev2 PIN 留档。
+- 本次纠正发生在 calib 批量开跑前，不是补跑；holdout 仍未被真实读数碰过。
+
 ### revision 2（2026-12-02，分支 `law/context-four-arm-real`）
 
 - **授权**：用户 2026-12-02 原文——「同意，你来安排，子代理或者mcode cli以及siinfer」。
