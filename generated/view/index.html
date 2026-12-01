@@ -1,4 +1,4 @@
-<!-- source: identities@bc863889556a6f72 template@vt:38adb09820f40e06 -->
+<!-- source: identities@f734276d0de24632 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@bc863889556a6f72 template@vt:38adb09820f40e06 · 公式 248 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@f734276d0de24632 template@vt:38adb09820f40e06 · 公式 249 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>248</div><div class=k>公式</div></div>
+<div class=card><div class='n '>249</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>248</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>249</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -528,6 +528,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-255'><td><code>M-255</code></td><td>派工失败熔断（Orca 派工合同批一 LSE-13）：同一 spec 的 expired 失败数达政策阈值即不许再派——失败计数只追加、现读现算，merged 不计失败。</td><td>阈值</td><td class=ok>derived</td><td><a href="#f-LSE-13"><code>LSE-13</code></a></td><td class=muted>出处：Orca 派工合同批一（law/dispatch-contract）；执法面＝py/taskbook.py:failure_circuit；见证 py/witness/LSE-13.toml。</td></tr>
 <tr id='m-M-256'><td><code>M-256</code></td><td>决策冲突判据（AGT-42）：两条决策同作用域、同前决而效果相异者即冲突——三位缺一不成立（作用域不同不冲突、前决不同不冲突、效果相同不冲突）；效果相异以效果位不等为准。批量：2026-12-01 用户裁定补入公式册。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-42"><code>AGT-42</code></a></td><td class=muted></td></tr>
 <tr id='m-M-257'><td><code>M-257</code></td><td>决策双向包含冗余判据（AGT-43）：两条决策互相收纳（双向各罩一次）者即冗余——单向收纳不构成冗余（单向包含不得判同的口径同源）；只有一条决策已覆盖另一条全部效果与前决时才算冗余。批量：2026-12-01 用户裁定补入公式册。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-43"><code>AGT-43</code></a></td><td class=muted></td></tr>
+<tr id='m-M-258'><td><code>M-258</code></td><td>正规取消律（LSE-14）：零提交、工作树干净、会话已停三件同时成立，废弃工地才能落 cancelled 终态并释放排他与押金槽位；有提交、有脏改或仍在跑都不得取消。取消不是归还，不冒充验收通过。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-14"><code>LSE-14</code></a></td><td class=muted>出处：P-228 租约工具修正；执法面＝py/lease.py:cancel、py/taskbook.py:cancel；见证 py/witness/LSE-14.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -526,11 +526,7 @@ resolve = "abort"
 # ── 事件账（append-only；事件型闭集＋字段闭集；装载即验）──
 path = "core/law/taskbook-runs.ndjson"
 events = ["dispatched", "collected", "merged", "expired", "cancelled"]
-# cancelled＝作废态（P-228 历史废弃工地等）：**终止事件，不是失败事件**——
-#   失败熔断只数 expired（见 [dispatch] 失败熔断段），cancelled 不进失败计数。
-#   为什么必须入闭集：账里已有的作废行装不进账 → 整本账「装载即验」红 →
-#   所有 collect 退人（作废两行能把整条链堵死）。闭集只管「准不许写」，
-#   不改任何既有事件的语义。
+# cancelled＝终止事件，不是失败事件；失败熔断只数 expired。
 # 字段名一律 lease 语义中性：不写 holder／owner／leasee／tenant／expires_at 这类
 #   占位语义名——将来的租约账另起 lease_* 字段即可兼容，本字段读法不动。
 #   seat＝本次派出的是哪一席（执行身份），不是「谁占着这个位」。

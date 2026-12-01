@@ -24,6 +24,7 @@ name = "真机运行时"
 cli = "runtime-tests"
 pin = [
   "runtime/tests/test_lease.py",
+  "runtime/tests/test_lease_cancel.py",
   "runtime/tests/test_queue_consume.py",
   "runtime/tests/test_dispatch_contract.py",
   "runtime/tests/test_ctx_batch66_blobinfra.py",

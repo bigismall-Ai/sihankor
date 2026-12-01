@@ -618,6 +618,14 @@ anchor = "fact"
 fact_id = "LSE-07"
 
 [[unit]]
+name = "lease-policy/cancel"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-14"
+since = "2026-12-01"
+
+[[unit]]
 name = "lease-policy/consume"
 kind = "policy"
 coverage = "modeled"
@@ -1372,6 +1380,13 @@ anchor = "fact"
 fact_id = "LSE-08"
 
 [[unit]]
+name = "py/lease.py:cancel"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-14"
+
+[[unit]]
 name = "py/lease.py:check_deposit"
 kind = "engine"
 coverage = "modeled"
@@ -1426,6 +1441,13 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RT-02"
+
+[[unit]]
+name = "py/taskbook.py:cancel"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-14"
 
 [[unit]]
 name = "py/taskbook.py:collect"

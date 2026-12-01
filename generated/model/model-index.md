@@ -1,4 +1,4 @@
-<!-- source: ledger@80d9798c47701a9c -->
+<!-- source: ledger@9df1a85e6291c940 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -165,6 +165,7 @@
 - LSE-11｜每代理专属 scratch 位｜alpha_normalized｜`∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))`｜人话：每个执行者必有一个专属 scratch 位，别人的位不许共用。｜公理：AX-CANON-SUBSET｜回指：←M-228
 - LSE-12｜过程性产出必落 scratch 位｜alpha_normalized｜`∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)`｜人话：过程性产出必落在作者的 scratch 位，落别处即红。｜公理：AX-CANON-SUBSET｜回指：←M-229
 - LSE-13｜派工失败熔断｜alpha_normalized｜`dispatch(b) → count(expired(b)) < failure_circuit_max(b)`｜人话：同一工单失败到阈值就不许再派，防止无限重试。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-255
+- LSE-14｜正规取消｜alpha_normalized｜`cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))`｜人话：零提交、干净、已停的工地才能正规取消；有活就不能取消。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-258
 - MEM-01｜校准衰减｜alpha_normalized｜`V(m,t) = decay(V0(m), age(m,t), tau)`｜人话：校准类记忆随龄指数遗忘，τ 是漂移的时间常数。｜公理：AX-ALPHA｜回指：←M-189
 - MEM-02｜容量淘汰｜alpha_normalized｜`count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)`｜人话：容量上限只管校准类，超限先淘汰价值最低者。｜公理：AX-CANON-SUBSET｜回指：←M-190
 - MEM-03｜相似去重｜alpha_normalized｜`J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)`｜人话：相似度过阈就合并，留价值高的当正本，落败的并档作证词。｜公理：AX-PAIRING｜回指：←M-191

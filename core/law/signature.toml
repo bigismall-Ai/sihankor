@@ -2594,6 +2594,17 @@ term = ""
 note = "零元常量：到期处置之清理；以裸名出现，按零元用计。"
 
 [[symbol]]
+name = "lease.cancelled"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：租约态之正规取消；终态，释放排他与押金槽位。"
+
+[[symbol]]
 name = "lease.expired"
 kind = "function"
 arity = 0
@@ -4526,6 +4537,39 @@ role = "primitive"
 type = ""
 term = ""
 note = "谓词：该项是否取消事件；原始符号（定义候裁）。"
+
+[[symbol]]
+name = "clean"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：租约工地工作树是否干净（P-228 正规取消条件）。"
+
+[[symbol]]
+name = "commits"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：租约基线后的提交集合（P-228 取消前实数）。"
+
+[[symbol]]
+name = "stopped"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：租约对应会话是否已停（P-228 正规取消条件）。"
 
 [[symbol]]
 name = "target"

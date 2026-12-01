@@ -2047,6 +2047,15 @@ tests = [{ type = "gate-selftest", ref = "runtime/tests/test_dispatch_contract.p
 watchers = ["执法登记", "真机运行时"]
 
 [[entry]]
+fact_id = "LSE-14"
+book = "lease.toml"
+status = "enforced"
+note = "正规取消：零提交、干净、已停三件齐才落 cancelled 终态并清场；有提交、脏面或在跑一律拒，取消后 collect 拒收。"
+enforcers = ["py/lease.py:cancel", "py/taskbook.py:cancel", "py/taskbook.py:collect"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_lease_cancel.py::零提交取消/脏面拒绝/有提交拒绝/在跑拒绝/双账取消", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
 fact_id = "AGT-29"
 book = "agent-runtime.toml"
 status = "pure_law"
