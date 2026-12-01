@@ -44,27 +44,28 @@ python3 run_real.py --port qwen --base-url http://127.0.0.1:8220/v1 \
   --workers 2 --cell-timeout 900
 ```
 
-### 端口 2：DeepSeek eco（本机直连）
+### 端口 2：MiniMax M3.1-Flash（本机直连，5h 窗恢复后）
 
-- 端点：`https://amr-link.open-design.ai/v1`
-- 模型：`deepseek-v4.1-flash-eco`
-- 密钥：只从环境变量 `OPENDESIGN_GO_KEY` 读，不进命令行、不进日志。
+- 端点：`https://api.minimax.cn/v1`
+- 模型：`MiniMax-M3.1-Flash`
+- 密钥：只从环境变量 `MINIMAX_API_KEY` 读，不进命令行、不进日志。
 - 执行位：本机持久目录 `experiments/rigs/context-four-arm-runs/`；收卷后同步到 siinfer。
 - 并发：2；429/5xx 不重试，落环境错后停批排查。
-- 输出封顶：`max_tokens=4096`、`temperature=0`（思考 token 可占 1000+，2048 仍出现空正文）。
+- 输出封顶：`max_tokens=4096`、`temperature=0`。
+- DeepSeek eco 两次发车分别因 2048 正文耗尽、传输错停止，现场已归档，不计入质量读数。
 
 ```bash
-export OPENDESIGN_GO_KEY=$(python3 -c 'import tomllib;print(tomllib.load(open(".sih/keys.toml","rb"))["opendesign-go"]["api_key"])')
-python3 run_real.py --port deepseek --base-url https://amr-link.open-design.ai/v1 \
-  --model deepseek-v4.1-flash-eco --api-key-env OPENDESIGN_GO_KEY \
+export MINIMAX_API_KEY=$(python3 -c 'import tomllib;print(tomllib.load(open(".sih/keys.toml","rb"))["minimax"]["api_key"])')
+python3 run_real.py --port minimax --base-url https://api.minimax.cn/v1 \
+  --model MiniMax-M3.1-Flash --api-key-env MINIMAX_API_KEY \
   --split calib --arms A,B,C,D \
-  --out /Users/moc/workspaces/SiAgent/experiments/rigs/context-four-arm-runs/calib-deepseek.jsonl \
+  --out /Users/moc/workspaces/SiAgent/experiments/rigs/context-four-arm-runs/calib-minimax.jsonl \
   --workers 2 --cell-timeout 900
 # margin 冻结后才开 holdout
-python3 run_real.py --port deepseek --base-url https://amr-link.open-design.ai/v1 \
-  --model deepseek-v4.1-flash-eco --api-key-env OPENDESIGN_GO_KEY \
+python3 run_real.py --port minimax --base-url https://api.minimax.cn/v1 \
+  --model MiniMax-M3.1-Flash --api-key-env MINIMAX_API_KEY \
   --split holdout --arms A,B,C,D \
-  --out /Users/moc/workspaces/SiAgent/experiments/rigs/context-four-arm-runs/holdout-deepseek.jsonl \
+  --out /Users/moc/workspaces/SiAgent/experiments/rigs/context-four-arm-runs/holdout-minimax.jsonl \
   --workers 2 --cell-timeout 900
 ```
 
@@ -72,9 +73,9 @@ python3 run_real.py --port deepseek --base-url https://amr-link.open-design.ai/v
 
 | 阶段 | 格数 | 预算上限 | 产物 |
 |---|---|---|---|
-| calib 烟雾（2 端口） | 4 臂×20 题×2 端口＝160 格 | 144000 s | `calib-{qwen,deepseek}.jsonl` |
+| calib 烟雾（2 端口） | 4 臂×20 题×2 端口＝160 格 | 144000 s | `calib-{qwen,minimax}.jsonl` |
 | margin 冻结 | — | — | `SMOKE.json`＋`PROVENANCE.json` 回填 |
-| holdout 正批（2 端口） | 160 格 | 144000 s | `holdout-{qwen,deepseek}.jsonl` |
+| holdout 正批（2 端口） | 160 格 | 144000 s | `holdout-{qwen,minimax}.jsonl` |
 
 两阶段合计 320 格、288000 秒（80 小时）；单格 900 秒。主编排每 15 分钟把四份 `progress-*.json` 的 `wall_clock_s_sum` 相加，超过 288000 即停，不补跑。
 

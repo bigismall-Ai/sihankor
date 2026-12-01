@@ -45,7 +45,7 @@ CELL_TIMEOUT_S_DEFAULT = bt.CELL_BUDGET_S      # 单格墙钟上限 900 秒
 TOTAL_BUDGET_S = 288000                        # 两阶段合计 320 格 × 900s（80h）
 ERROR_CLASSES = ("ok", "timeout", "transport", "rate_limit",
                  "server_error", "invalid_response", "judge_error")
-PORT_CHOICES = ("qwen", "deepseek", "custom")
+PORT_CHOICES = ("qwen", "deepseek", "minimax", "custom")
 WORD_LIMIT_RE = re.compile(r"答案不超过\s*(\d+)\s*字")
 
 SYSTEM_PROMPT = (
