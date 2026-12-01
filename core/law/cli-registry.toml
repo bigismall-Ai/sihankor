@@ -383,7 +383,7 @@ note = "健康指标面批（RUL health-law，待签）：进化引擎轮 2—�
 [[cli]]
 name = "model-snapshot"
 path = "py/model_snapshot.py"
-usage = "模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面：固定探针请求＋回包身份元数据；端点无快照能力如实 unknown，不伪造。"
+usage = "模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面（P0-5，2026-12-01）。"
 in_gates = false
 note = "模型快照身份批（law/p0-model-snapshot，2026-12-01，P0-5）：它回答「这局真实调用的是哪个模型快照」——请求体里的 model 名是点单名，服务端回包里的 model／system_fingerprint／revision 才是上桌的菜；金丝雀＝固定探针请求（prompt／max_tokens／session 住 core/law/health-policy.toml [canary] 段，probe_sha256 每行在账——探针的身自己是钉住的）＋回包身份元数据照抄（identity_keys 闭集与 runtime/sihruntime/providers.py 的 IDENTITY_KEYS 同文对表，一致性由考题盯着）；指纹＝ms:前缀＋身份规范 JSON 的 sha16（同身份同值，换指纹即换值——同名模型快照变化可侦测）；端点回包无身份键→状态 unknown、指纹记哨兵（不冒充已钉）；探活失败→error 行（不更新现势身份——传输抖动不是身份证据）；台账 core/law/model-snapshots.ndjson（append-only，字段闭集＋状态闭集装载即验）；消费面＝health 第六指标 model_snapshot_drift（漂移判据复用 health 基线冻结/人签发/漂移候选全链，期望锚 [baseline.model_snapshots]，期望变更走重冻人签）＋py/taskbook.py dispatch（运行账 dispatched 行补 model＋可得到的 model_snapshot——可得到才写，不冒充已钉）；子命令 canary（探一发落一行；api_key 只从 --api-key-env 指名的 env 取，不落账不落盘）／rows／latest／--selftest；非独立门（考题面在 runtime/tests/test_p0_model_snapshot.py）"
 
