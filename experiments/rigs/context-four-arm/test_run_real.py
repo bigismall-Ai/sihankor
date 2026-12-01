@@ -155,8 +155,14 @@ class TestPayload(unittest.TestCase):
     """3. 请求体：Qwen 附 enable_thinking=false；system/user 两消息。"""
 
     def test_qwen_disables_thinking(self):
-        p = rr.build_payload("qwen", "qwen27b-v21-mm", "sys", "user")
+        p = rr.build_payload("qwen", "qwen3.8-27b", "sys", "user")
         self.assertEqual(p["chat_template_kwargs"], {"enable_thinking": False})
+
+    def test_output_is_capped_and_deterministic(self):
+        for port in ("qwen", "deepseek", "custom"):
+            p = rr.build_payload(port, "m", "sys", "user")
+            self.assertEqual(p["max_tokens"], 256)
+            self.assertEqual(p["temperature"], 0)
 
     def test_deepseek_and_custom_have_no_extra_switch(self):
         for port in ("deepseek", "custom"):

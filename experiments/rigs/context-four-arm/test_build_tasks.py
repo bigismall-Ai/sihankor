@@ -112,7 +112,7 @@ class TestDedup(unittest.TestCase):
 
     def test_corpus_dedup_report_runs(self):
         tasks = bt.generate_tasks(seed=bt.SEED_DEFAULT, count=8)
-        corpus = bt.load_corpus_texts(bt.DEFAULT_CORPUS_FILES)
+        corpus = bt.load_corpus_texts(bt.default_corpus_files())
         report = bt.dedup_report(tasks, corpus, threshold=0.8)
         self.assertIn("corpus_docs", report)
         self.assertIn("duplicates", report)

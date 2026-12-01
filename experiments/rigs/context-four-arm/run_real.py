@@ -188,6 +188,8 @@ def build_payload(port: str, model: str, system_prompt: str, user_prompt: str) -
             {"role": "user", "content": user_prompt},
         ],
         "stream": False,
+        "max_tokens": 256,
+        "temperature": 0,
     }
     if port == "qwen":
         payload["chat_template_kwargs"] = {"enable_thinking": False}
