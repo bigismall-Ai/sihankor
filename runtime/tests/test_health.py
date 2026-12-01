@@ -49,6 +49,7 @@ PRE = {
         "lesion_open": 1,         # 夹具病灶台账人报行的 open 数
         "gate_red_drift": 1,      # 夹具门禁台账最近一行的红门数（基线红名单为空）
         "ruling_backlog": 5,      # 夹具 model-coverage.toml 的升级清单行数
+        "model_snapshot_drift": 0,  # P0-5：夹具无金丝雀台账＝无期望可对＝漂移 0
     },
     "after_source_change": {
         "yellow_count": 4,        # 加一张黄牌 → 指标跟着变（现算不是快照）
@@ -444,13 +445,13 @@ class TestHealthPolicyLoad(unittest.TestCase):
         """⑤指标闭集带重复／指标段越闭集／阈为负／阈键越闭集 → 一律拒载。"""
         text = _policy_text(self.root)
         marker = ('indicator_closed_set = ["yellow_count", "broken_count", "lesion_open", '
-                  '"gate_red_drift", "ruling_backlog"]')
+                  '"gate_red_drift", "ruling_backlog", "model_snapshot_drift"]')
         self.assertIn(marker, text, "政策件指标闭集行形状变了——考题需同步（先红）")
 
         _write_policy(self.root, text.replace(
             marker,
             'indicator_closed_set = ["yellow_count", "yellow_count", "lesion_open", '
-            '"gate_red_drift", "ruling_backlog"]'))
+            '"gate_red_drift", "ruling_backlog", "model_snapshot_drift"]'))
         with self.assertRaises(health.HealthError) as ctx:
             health.load_policy(self.root / "core" / "law" / "health-policy.toml")
         self.assertIn("闭集", str(ctx.exception))
@@ -463,16 +464,16 @@ class TestHealthPolicyLoad(unittest.TestCase):
 
         _write_policy(self.root, text.replace(
             'warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, '
-            'gate_red_drift = 1, ruling_backlog = 1 }',
+            'gate_red_drift = 1, ruling_backlog = 1, model_snapshot_drift = 1 }',
             'warn_delta = { yellow_count = -1, broken_count = 1, lesion_open = 1, '
-            'gate_red_drift = 1, ruling_backlog = 1 }'))
+            'gate_red_drift = 1, ruling_backlog = 1, model_snapshot_drift = 1 }'))
         with self.assertRaises(health.HealthError) as ctx:
             health.load_policy(self.root / "core" / "law" / "health-policy.toml")
         self.assertIn("越值", str(ctx.exception))
 
         _write_policy(self.root, text.replace(
             'warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, '
-            'gate_red_drift = 1, ruling_backlog = 1 }',
+            'gate_red_drift = 1, ruling_backlog = 1, model_snapshot_drift = 1 }',
             'warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, '
             'gate_red_drift = 1, ruling_backlog = 1, not_a_metric = 1 }'))
         with self.assertRaises(health.HealthError) as ctx:

@@ -503,4 +503,10 @@ events = ["dispatched", "collected", "merged", "expired"]
 fields = ["run_id", "event", "ts", "spec_path", "spec_sha256", "branch",
           "worktree", "backend", "seat", "session_pid", "output_file",
           "note", "steps"]
+# 可选字段（P0-5 模型快照身份批，2026-12-01）：在字段闭集**之外**声明「可不写」
+#   的键——写必须落在闭集内（越闭集仍拒），缺省不红（旧账行没有这些键照常装载，
+#   不回红）。model＝本单真派的模型名（dispatched 行必写）；model_snapshot＝
+#   金丝雀台账（core/law/model-snapshots.ndjson）里该模型最新一行的快照指纹——
+#   可得到才写（「ms:…」或如实 unknown），台账没探过＝不写（不冒充已钉）。
+optional_fields = ["model", "model_snapshot"]
 recording_dir = "generated/taskbook"

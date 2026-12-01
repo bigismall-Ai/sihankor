@@ -30,8 +30,10 @@ from sihruntime import providers  # noqa: E402
 
 # --- 夹具：同一逻辑响应（「看完了。」＋一次 read_file 工具调用）----------------
 
-#: 非流式 openai 回包（现状形）。
+#: 非流式 openai 回包（现状形＋P0-5 身份面：真回包头都带 `model`——服务端回的
+#:   模型名是快照身份的证据之一，四组合矩阵逐字段同形要求各路夹具身份对齐）。
 OPENAI_RAW = {
+    "model": "deepseek-v4.1-flash",
     "choices": [{
         "index": 0,
         "message": {
@@ -48,9 +50,11 @@ OPENAI_RAW = {
     "usage": {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18},
 }
 
-#: 同一逻辑响应的 openai SSE 流形（工具参数**分两片**、正文**分两片**、带 [DONE]）。
+#: 同一逻辑响应的 openai SSE 流形（工具参数**分两片**、正文**分两片**、带 [DONE]；
+#:   流片头照真回包带 `model`——P0-5 身份面从片里照抄）。
 OPENAI_SSE_LINES = [
-    'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"看"}}]}',
+    'data: {"model":"deepseek-v4.1-flash","choices":[{"index":0,'
+    '"delta":{"role":"assistant","content":"看"}}]}',
     'data: {"choices":[{"index":0,"delta":{"content":"完了。"}}]}',
     'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_0",'
     '"type":"function","function":{"name":"read_file","arguments":""}}]}}]}',
