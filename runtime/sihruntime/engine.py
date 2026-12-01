@@ -1521,7 +1521,14 @@ class Engine:
         # 批61 件5：park 遗产随开档冻结（上轮会话 id／F 轨迹／best ref／窗口读数
         # ＋交卷声明）——不给这一键＝普通开局，账上逐字节不变。
         if park_legacy is not None:
-            opened["park_legacy"] = dict(park_legacy)
+            # P-200b：park 重开**继承工件**——上局 best 快照**拷进新会话库**
+            # （内容寻址不变：同一份内容重算 sha16 仍得同一摘要 ⇒ best_ref
+            # 原样可取回；上局库读不到＝不拷，取回面如实报不可达，不猜）。
+            _legacy = dict(park_legacy)
+            _carried = self._carry_park_artifacts(sdir, _legacy)
+            if _carried:
+                _legacy["carried_refs"] = _carried
+            opened["park_legacy"] = _legacy
         # 批78：卷面验证目标（假绿护栏的判据面之一）随开档冻结——**不给＝这一键
         # 不进账，账上逐字节不变**（旧会话与未接线的调用方零变化）。文件集由
         # 验证目标 id 机械映射（convergence.target_files：零 LLM、零猜）。
@@ -1642,6 +1649,51 @@ class Engine:
         if not sdir.is_dir():
             raise EngineError(f"没有这个会话：{sid}")
         return Session(sdir, Artifacts(sdir / "artifacts"))
+
+    # ---- park 重开：上局工件拷进新会话库（P-200b）----
+    def _carry_park_artifacts(self, sdir: Path, legacy: dict) -> list[str]:
+        """park 重开时把上局的 best 快照工件**拷进新会话库**（跨会话可达）。
+
+        上局的 best_ref 落在**上局**的工件库（每会话一个库 ＋ 每会话一个
+        blobstore），新会话按 ref 取不到——跨库不可达。这里按**内容寻址**拷：
+        同一份内容重算 sha16 仍得同一摘要 ⇒ best_ref 原样可取回（拷不改寻址）。
+
+        上局库读不出（上局被清／跨根／ref 不合形）＝**不拷**——取回面如实报
+        不可达，不塞占位、不猜。
+        """
+        from_sid = str(legacy.get("from_sid") or "")
+        ref = str(legacy.get("best_ref") or "")
+        if (not from_sid or not ref or from_sid in (".", "..")
+                or "/" in from_sid or "\\" in from_sid):
+            return []
+        want = ref.strip()
+        if want.startswith("artifact:"):
+            want = want[len("artifact:"):]
+        if want.endswith(".json"):
+            want = want[:-5]
+        want = want.lower()
+        # 上局库**不在**（上局被清／跨根）＝**不拷**：连库都不开（不建出
+        # 幽灵目录），取回面如实报不可达，不塞占位、不猜。
+        src_root = self.sessions_dir / from_sid / "artifacts"
+        if not src_root.is_dir():
+            return []
+        # 两个工件库句柄（源库／目标库）都要 close——成功路径与失败路径都收口，
+        # 不留 SQLite 连接泄漏（blobstore 是长驻句柄）。
+        src = Artifacts(src_root)
+        try:
+            obj = src.get(ref)                     # 读本身即校验内容寻址
+        except Exception:                           # noqa: BLE001——读不到＝不拷
+            return []
+        finally:
+            src.close()                             # 成功／失败都收口（不漏句柄）
+        dst = Artifacts(sdir / "artifacts")
+        try:
+            digest = dst.put(obj)
+        except Exception:                           # noqa: BLE001——写不进＝不拷
+            return []
+        finally:
+            dst.close()                             # 成功／失败都收口（不漏句柄）
+        return [digest] if digest == want else []   # 寻址变了＝不算继承（不冒充）
 
     # ---- 工单批（AGT-17）：开仓前认准包线 ----
     def _admit_workorder(self, task: str, workorder,

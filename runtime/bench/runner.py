@@ -3049,6 +3049,15 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                            "重开走 assembler 继承上轮遗产）")
         if park_reason:
             reason = f"{reason}｜{park_reason}"
+        # P-200b：**账面如实**——继承成功/失败都写读数；继承自哪一局进 reason。
+        if park_legacy is not None:
+            _from_sid = str(park_legacy.get("from_sid") or "")
+            _carried = list(session_park_legacy(eng.session(sid).dir).get("carried_refs") or [])
+            reason = (f"{reason}｜park 继承：自 {_from_sid}"
+                      f"（best 工件已入新会话库：{'、'.join(_carried) or '无'}）")
+            judged = dict(judged or {})
+            judged["park_inherited_from"] = _from_sid
+            judged["park_carried_refs"] = _carried
     # 批㊻ 第②件：**到点强制交卷**——不是 aborted（**有成绩**：judged 终态），
     # 理由带可辨识前缀（照第⑦件 rule=LIV-0x 形制）。
     if forced_submit:
@@ -4155,6 +4164,50 @@ def park_latest(qid: str) -> dict | None:
     return out
 
 
+def park_reopen_legacy(qid: str) -> dict | None:
+    """重开取上轮遗产（**接线面**：park_latest 的生产调用方）。
+
+    待续队列里该题最近一枚 park 行的 legacy 载荷——**必备三键齐**（from_sid／
+    f_traj／best_ref，与 `Engine.create` 的验装面同口径）才给；不齐＝不给
+    （盲开不受 CONV-01 良基性保护）。队列无此题／读不出＝None（照旧开新局）。
+    """
+    row = park_latest(qid)
+    if not isinstance(row, dict):
+        return None
+    legacy = row.get("legacy")
+    if not isinstance(legacy, dict):
+        return None
+    if (not str(legacy.get("from_sid") or "").strip()
+            or not isinstance(legacy.get("f_traj"), list)
+            or not isinstance(legacy.get("best_ref"), str)):
+        return None
+    return dict(legacy)
+
+
+def session_park_legacy(sid: str) -> dict:
+    """开档账上的 park 遗产读数（from_sid／carried_refs）——现读账本，不猜。"""
+    out: dict = {}
+    ledger = Path(str(sid or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if '"session.opened"' not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict) or str(event.get("type") or "") != "session.opened":
+            continue
+        payload = event.get("payload") or {}
+        legacy = payload.get("park_legacy") if isinstance(payload, dict) else None
+        if isinstance(legacy, dict):
+            out = dict(legacy)
+    return out
+
+
 def park_decide(verdict: str, machine_hit: bool, conv_close: dict,
                 traj: dict, w_min: int | None = None) -> dict:
     """三路径收卷判定（纯函数——考题直调；判据全部引用 CONV，零字面量）。
@@ -4787,6 +4840,10 @@ def run_real_iterative(bank, qid: str, *, provider: str,
     bounced_empty = False             # 批61 件7：文本型 final 打回一次性旗
     fuse_hits: dict[str, int] = {}    # 批㉑乙 E2：签名＋死因类 → 连续命中次数
     transport_limit = _transport_retry_max(bank, transport_retry_max)
+    # P-200b：park 重开接线——待续队列里该题有行 ⇒ 本次开档**继承上轮遗产**
+    # （走 assembler 段；引擎那侧验装面 fail-closed）。ctx 关着不继承（装不进去）。
+    # **每轮现取**（不在循环外取一次）：传输重试必须拿到**刚失败那一局**新入队的
+    # 遗产——循环外取一次＝第二轮还抱着第一轮之前的旧载荷，继承的是过期遗产。
     prefix = ""                      # 本局的传输重试标记（成绩行 reason 前缀）
     job_progress_at = time.time()
     # 批㊻ 第②件：每题墙钟预算（跨打回局共享一个预算——「每题」不是「每局」）。
@@ -4851,6 +4908,10 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         # （旧路径逐字节不变）。
         effective_budget = _effective_wall_budget_s(
             wall_deadline, outer_deadline, now=time.monotonic())
+        # P-200b：park 遗产**本轮现取**——上一局若被判 park=queued，它的遗产行
+        # 已经入队；这一轮现取＝拿到的是**刚失败那一局**的载荷（不是上一轮之前
+        # 的旧载荷）。ctx 关着不继承（装不进去，引擎那侧也 fail-closed 拒开）。
+        park_legacy = park_reopen_legacy(qid) if ctx is not False else None
         out = run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                        max_rounds=max_rounds, ctx=ctx, gate_bridges=gate_bridges,
                        extra_task=retry_notice, reason_prefix=prefix,
@@ -4858,7 +4919,8 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        wall_budget_s=effective_budget,
                        outer_wall_budget_s=(max(0, int(outer_deadline - time.monotonic()))
                                             if outer_deadline else 0),
-                       plan=plan)
+                       plan=plan, **({"park_legacy": park_legacy}
+                                     if park_legacy is not None else {}))
         # 整题层的「进展」推进：这一局的会话账最后落笔时刻（现读，不缓存）。
         sess_dir = str(out.get("session_dir") or "")
         if sess_dir:
@@ -5098,11 +5160,17 @@ def run_real_freeze_split(bank, qid: str, *, provider: str,
         return True
 
     def _one(extra_task: str, judge_nodes=None) -> dict:
+        # P-200b：park 重开接线——**第二个生产入口**（冻笔拆批档）同样喂遗产。
+        # 每局现取（照 iterative 同口径）：上一局 park=queued 的遗产行入队后，
+        # 下一局现取＝拿到刚失败那一局的载荷。ctx 关着不继承。
+        _legacy = park_reopen_legacy(qid) if ctx is not False else None
         return run_real(bank, qid, provider=provider, max_tokens=max_tokens,
                         max_rounds=max_rounds, ctx=ctx,
                         gate_bridges=gate_bridges,
                         extra_task=extra_task, judge_nodes=judge_nodes,
-                        plan=plan)
+                        plan=plan,
+                        **({"park_legacy": _legacy}
+                           if _legacy is not None else {}))
 
     def _final_judge():
         """全节点终判（对累积后状态；零新会话——判卷机器直判累积 diff）。"""
