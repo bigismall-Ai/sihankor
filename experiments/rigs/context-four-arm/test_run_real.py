@@ -159,13 +159,13 @@ class TestPayload(unittest.TestCase):
         self.assertEqual(p["chat_template_kwargs"], {"enable_thinking": False})
 
     def test_output_is_capped_and_deterministic(self):
-        for port, cap in (("qwen", 256), ("deepseek", 4096), ("custom", 4096)):
+        for port, cap in (("qwen", 256), ("deepseek", 4096), ("minimax", 4096), ("custom", 4096)):
             p = rr.build_payload(port, "m", "sys", "user")
             self.assertEqual(p["max_tokens"], cap)
             self.assertEqual(p["temperature"], 0)
 
-    def test_deepseek_and_custom_have_no_extra_switch(self):
-        for port in ("deepseek", "custom"):
+    def test_non_qwen_ports_have_no_extra_switch(self):
+        for port in ("deepseek", "minimax", "custom"):
             p = rr.build_payload(port, "m", "sys", "user")
             self.assertNotIn("chat_template_kwargs", p)
 
