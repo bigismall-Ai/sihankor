@@ -467,6 +467,8 @@ class Guard:
         self._buckets = [str(b) for b in
                          (secrets.get("schema") or {}).get("len_buckets") or []]
         self._placeholder = str((secrets.get("schema") or {}).get("placeholder") or "")
+        self._on_hit_kinds = [str(m) for m in
+                              (secrets.get("schema") or {}).get("on_hit_kinds") or []]
         self._seat_paths = seat_local_paths()
 
     # —— 面 ——
@@ -480,6 +482,18 @@ class Guard:
     def surface_out(self, surface: str) -> str:
         row = self._secret_surfaces.get(surface) or self._action_surfaces.get(surface) or {}
         return str(row.get("out") or "")
+
+    def on_hit_mode(self, surface: str) -> str:
+        """命中处置模式（现读件内 [schema].on_hit_kinds 闭集）。
+
+        闭集里没有的模式＝判据缺段＝**fail-closed 取 reject**（不许猜、不许默认放行）：
+        私密路径与秘密原文都属"命中即不可继续"的一类。
+        """
+        row = self._secret_surfaces.get(surface) or self._action_surfaces.get(surface) or {}
+        mode = str(row.get("on_hit") or "")
+        if mode and mode in self._on_hit_kinds:
+            return mode
+        return "reject"
 
     # —— 秘密面 ——
 
@@ -529,7 +543,8 @@ class Guard:
             if op and str(args.get("op") or "") != op:
                 continue
             out.append({"surface": key, "field": str(row.get("field") or ""),
-                        "op": op, "out": str(row.get("out") or "")})
+                        "op": op, "out": str(row.get("out") or ""),
+                        "on_hit": self.on_hit_mode(key)})
         return out
 
     def scan(self, surface: str, text: str, live_keys=None) -> list[dict]:

@@ -363,7 +363,9 @@ slug_fallback = "taskbook"         # 标题里没有 ASCII 词时的兜底 slug
 worktree_dir_template = "{main_basename}-wt-{slug}"
 worktree_root_template = "{main_parent}"
 # 建场拷贝清单（机器本地件闭集——存在才拷，不在就不拷；这些件不入 git）
-copy_local_files = [".sih/keys.toml", ".sih/seats.toml", "eye-onnx.local.toml"]
+# P0-3（秘密边界）：**.sih/keys.toml 出清单**——钥匙件**不拷进工区**（工区里不许
+#   出现钥匙文件）；代理侧只拿短期调用资格（见 [dispatch.secret_boundary]）。
+copy_local_files = [".sih/seats.toml", "eye-onnx.local.toml"]
 # ── 执行纪律（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
 discipline_lines = [
   "对表 master：开工先跑 git log -3 --oneline --decorate，确认基线分支与 master 的关系，基线不对就停。",
@@ -371,6 +373,20 @@ discipline_lines = [
   "SIH_MODELS_ROOT：模型件在仓外时用 SIH_MODELS_ROOT 指根，仓内件不许写绝对路径。",
   "检查点：实现与考卷落盘后、跑任何长回归前先提交本批改动；测试若红再补提交。禁止把未提交成果拖到会话超时。",
 ]
+
+# ── 秘密边界（P0-3）：钥匙托管口径（**钥匙件不进工区**；代理侧只拿短期资格）──
+#   deny_copy＝永不许拷进工区的件（机器本地件清单；代码照此 fail-closed 拒拷，
+#   政策件被改成含钥匙件也拒——判据双写：清单里没有，禁拷表里也不许有）。
+#   capability_env＝短期调用资格的环境变量名（**资格不是钥匙**：令牌不透明、
+#   有 TTL、过期即失效；代理进程凭它向宿主侧 broker 换调用资格）。
+#   capability_ttl_seconds＝资格寿命（秒）；现读，代码零字面量。
+#   key_env_scrub＝代理子进程环境里的长期钥匙变量清洗（auto＝现读
+#   runtime/agents/providers.toml 的 api_key_env **名**（只读名不读值））。
+[dispatch.secret_boundary]
+deny_copy = [".sih/keys.toml"]
+capability_env = "SIH_CALL_CAPABILITY"
+capability_ttl_seconds = 300
+key_env_scrub = "auto"
 
 [collect]
 # ── 收口阈值：close 五项的红条上限（0＝必须全绿才进合并）──
