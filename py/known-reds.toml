@@ -55,6 +55,12 @@ reason = "handbook 陈旧红（批67 基线起就在真机运行时门点名）�
 since = "b61-baseline"
 
 [[red]]
+test = "tests/test_memory_law.py::CoverageReadout::test_seven_units_left_yellow"
+surface = "regression-family"
+reason = "9098b97 干树预存在（P0-2 单在基线 worktree 逐件复核在案：yellow 计 79≠75，与 P0-2 无关；本单零新增红）"
+since = "p0-2-baseline"
+
+[[red]]
 test = "tests/test_enforcement_registry.py::GateWiring::test_gate24_in_gates_table"
 surface = "regression-family"
 reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
