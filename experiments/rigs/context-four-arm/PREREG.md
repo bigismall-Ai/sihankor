@@ -233,6 +233,8 @@
   与 `gold.answer`、题面逐字一致；诱饵禁引契约不变。
 - 任务册与 PROVENANCE 重出，generator 升为 `c4-build-tasks/3.0`；旧 rev2 PIN 留档。
 - 本次纠正发生在 calib 批量开跑前，不是补跑；holdout 仍未被真实读数碰过。
+- **输出封顶**：Qwen `max_tokens=256`；DeepSeek `max_tokens=2048`（其思考 token 可占 1000+，1024 会耗尽而正文为空）；
+  两端 `temperature=0`。封顶只防无限生成，不改判卷契约。
 
 ### revision 2（2026-12-02，分支 `law/context-four-arm-real`）
 
