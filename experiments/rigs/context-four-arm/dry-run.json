@@ -1,0 +1,32 @@
+{
+  "batch_valid": true,
+  "calib_count": 20,
+  "corpus_note": "工单点的 718／ADJUDGE／试点 三套语料在本仓盘上未定位到同名件；回退到 runtime/bench/questions（题面＋题库快照），去重口径不变。",
+  "corpus_source": "fallback:runtime/bench/questions",
+  "count": 40,
+  "dedup": {
+    "corpus_docs": 979,
+    "duplicate_count": 0,
+    "threshold": 0.8
+  },
+  "dry_run": true,
+  "fields_present": {
+    "decoys": true,
+    "early_constraints": true,
+    "irrelevant_history": true
+  },
+  "holdout_count": 20,
+  "negative_fixture": {
+    "all_reproducible": true,
+    "budget": 240,
+    "reproduced_count": 40,
+    "task_count": 40
+  },
+  "negative_reproducible": true,
+  "no_model_calls": true,
+  "note": "合成题只作结构自检与负例夹具，不构成真实能力证明。",
+  "seed": 20261201,
+  "split_disjoint": true,
+  "task_count": 40,
+  "taskbook_sha256": "b863dcd722fa30e3245b72f389a493b922e9f0ab04677d56a917a59084a5b62b"
+}
