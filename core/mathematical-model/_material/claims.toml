@@ -1819,3 +1819,11 @@ text = "意图树与工单同会话绑定（INT-27）：意图树编成后必与
 terms = []
 disposition = "derived"
 derived_to = ["INT-27"]
+
+[[claim]]
+id = "M-255"
+text = "派工失败熔断（Orca 派工合同批一 LSE-13）：同一 spec 的 expired 失败数达政策阈值即不许再派——失败计数只追加、现读现算，merged 不计失败。"
+terms = ["阈值"]
+disposition = "derived"
+derived_to = ["LSE-13"]
+note = "出处：Orca 派工合同批一（law/dispatch-contract）；语义来历＝同一本书连炸三次就别再派（失败到阈值即熔断，防无限重试）；执法面＝py/taskbook.py 的 failure_circuit（阈值现读政策件 [dispatch].failure_circuit_max，代码零字面量）；见证 py/witness/LSE-13.toml。"

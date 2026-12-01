@@ -1,0 +1,55 @@
+# 见证夹具：LSE-13（派工失败熔断）
+# 判据：core/mathematical-model/lease.toml LSE-13——同一 spec 的 expired 失败数达政策
+#   阈值即不许再派；式子＝dispatch(b) → count(expired(b)) < failure_circuit_max(b)。
+# 执法面＝py/taskbook.py:failure_circuit（阈值现读政策件 [dispatch].failure_circuit_max，
+#   代码零字面量；失败计数从运行账现读，merged 不计失败）。
+# 自由变量 b＝工单 spec（运行账的 spec_sha256 维度）；阈值按值代入（政策件现值 3）。
+# 两臂各带反例：正例未达阈值仍许派；负例达阈值即熔断拒派（期望取反必红）。
+
+[[case]]
+id = "C-LSE-13-a"
+fact = "LSE-13"
+expected = true
+note = "正例：同 spec 两次 expired、阈值三——没到阈值，仍许派。"
+[case.assign]
+b = "spec1"
+[[case.fn]]
+name = "dispatch"
+args = ["spec1"]
+value = true
+[[case.fn]]
+name = "expired"
+args = ["spec1"]
+value = ["run-1", "run-2"]
+[[case.fn]]
+name = "count"
+args = ["[run-1, run-2]"]
+value = 2
+[[case.fn]]
+name = "failure_circuit_max"
+args = ["spec1"]
+value = 3
+
+[[case]]
+id = "C-LSE-13-b"
+fact = "LSE-13"
+expected = false
+note = "负例：同 spec 三次 expired、阈值三——达阈值，熔断拒派。"
+[case.assign]
+b = "spec1"
+[[case.fn]]
+name = "dispatch"
+args = ["spec1"]
+value = true
+[[case.fn]]
+name = "expired"
+args = ["spec1"]
+value = ["run-1", "run-2", "run-3"]
+[[case.fn]]
+name = "count"
+args = ["[run-1, run-2, run-3]"]
+value = 3
+[[case.fn]]
+name = "failure_circuit_max"
+args = ["spec1"]
+value = 3
