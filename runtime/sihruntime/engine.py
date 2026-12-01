@@ -30,6 +30,7 @@ from . import directive as directivemod
 from . import mirror as mirrormod
 from . import devices
 from . import exec_audit as execaudit
+from . import approval_auth as approvalauth
 from . import gates as gatesmod
 from . import liveness
 from .artifacts import Artifacts
@@ -1112,6 +1113,7 @@ class Engine:
                  control_roster: Path | None = None,
                  signers_path: Path | None = None,
                  plates_lock: Path | None = None,
+                 approval_keys: Path | None = None,
                  round_guard=None):
         self.root = Path(root)
         self.sessions_dir = self.root / ".sessions"
@@ -1135,6 +1137,9 @@ class Engine:
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
                                 or (self.root / "agents" / "plates.lock.json"))
+        # P0-1（审批认证）：密钥环位置（授权根；仓外不入 git）。不给＝现读默认
+        # 位置（环境变量 > 仓根 `.sih/` > 家目录 `.sih/`）。
+        self.approval_keys = Path(approval_keys) if approval_keys else None
         if agents_path is None:
             self.agents, self.capability_notice = load_capability_set(
                 DEFAULT_CAPABILITIES.parent)
@@ -1607,6 +1612,12 @@ class Engine:
             opened["control_ref"] = control_ref
         else:
             opened["exec_schema"] = execaudit.EPOCH2_PREFIX + plate_table_sha16()
+        # P0-1（审批认证）：开档即落**认证方案标记＋会话随机数**。
+        # 标记＝「这一节会话的批准必须带可验证 auth」的判据（审计面同口径）；
+        # 老会话没有这个键 ⇒ 按旧口径读，不追溯重分类。nonce 参与认证绑定，
+        # 跨会话冒用/重放都验不过。
+        opened["approval_auth"] = approvalauth.AUTH_VERSION
+        opened["approval_nonce"] = os.urandom(8).hex()
         self._ensure_lock(str(opened["exec_schema"]))
         # 批 23（E-FINAL V8）：批名单（跑前入 git）的指纹冻进开工声明——会话层分母
         # 事后可与 manifest 对表（删账本即查得出）。
@@ -1845,7 +1856,8 @@ class Engine:
             return
         verdict = execaudit.session_verdict(
             events, execaudit.load_signers(self.signers_path),
-            execaudit.load_roster(self.control_roster))
+            execaudit.load_roster(self.control_roster),
+            approval_keys=self.approval_keys)
         s.ledger.append("exec.audited", {
             "verdict": verdict["verdict"],
             "epoch": str(st.get("exec_schema") or ""),
@@ -1890,7 +1902,9 @@ class Engine:
                      # 批 40-B：background_job 的 bg/ 落会话目录（work 之外）。
                      session_ctx={"step_gate": self._step_gate(state, step)
                                   if step else "",
-                                  "session_dir": str(s.dir)})
+                                  "session_dir": str(s.dir)},
+                     # P0-1：密钥环（审批认证的授权根）——显式位置优先。
+                     approval_keys=self.approval_keys)
         # ctx-first 实验批（件五）：只读防线开关随计划件的 ctx_first 走——
         # 缺省假＝chat 模式**无**防线（分界断言）。
         gw.ctx_first = bool((self.plans.get(str(state.get("plan") or "")) or {})
@@ -6661,10 +6675,15 @@ class Engine:
 
     # ---- 人签 ----
     def approve(self, sid: str, approval_id: str, by: str, reason: str,
-                resume: bool = True) -> dict:
+                resume: bool = True, auth: dict | None = None) -> dict:
+        """人签一件待批事项（P0-1：**必须带可验证认证**）。
+
+        认证不过即拒：**不落 `approval.granted`、不恢复会话**（`gw.grant` 在
+        验签失败时抛 Reject，`advance` 压根不会被调到）。
+        """
         s = self.session(sid)
         gw = self._gateway(s)
-        gw.grant(approval_id, by, reason)
+        gw.grant(approval_id, by, reason, auth=auth)
         if resume:
             self.advance(sid)
         return fold(self.session(sid))

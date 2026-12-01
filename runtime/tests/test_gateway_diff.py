@@ -30,6 +30,7 @@ from sihruntime.devices import PLATES  # noqa: E402
 from sihruntime.exec_audit import EXEC2_EVENT_TYPES  # noqa: E402
 from sihruntime.gateway import ApprovalRequired, Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
 AGENTS = {
     "reader": {"tools": ["run_tests", "read_file"],
@@ -160,12 +161,17 @@ def _normalize(events: list[dict]) -> list[tuple[str, dict]]:
         if ev["type"] == "approval.auto_granted":
             payload.pop("control_ref", None)
             payload.pop("reason", None)
+        if ev["type"] == "approval.granted":
+            # P0-1 允许差集：认证回执带随机回执号／签发时刻，两跑不可逐字节相等
+            # （认证本身由 test_approval_auth.py 单独盯）。
+            payload.pop("auth", None)
         out.append((ev["type"], payload))
     return out
 
 
 class GatewayDiff(unittest.TestCase):
     def setUp(self):
+        install_keyring(self)          # P0-1：临时密钥环（人签要带认证）
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.work = self.root / "work"
@@ -196,7 +202,8 @@ class GatewayDiff(unittest.TestCase):
         except ApprovalRequired as exc:
             request = exc.request
             if signed:
-                gw.grant(request["approval_id"], "moc", "人工签字")
+                gw.grant(request["approval_id"], "moc", "人工签字",
+                         auth=sign_for(gw.ledger, request["approval_id"], "moc"))
                 out.append(gw.invoke("applier", "git_commit",
                                      {"message": "m", "tree": "t"}))
         out.append(gw.invoke("writer", "read_file", {"path": "a.py"}))

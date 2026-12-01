@@ -27,6 +27,7 @@ from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError, provider_accepts_events
 from . import guard as guardmod
 from . import workorder as womod
+from .approval_auth import AuthError, load_keyring, pending_binding, verify_auth
 from .workorder import WorkorderError
 
 #: 意图接入 B3（R3-FINAL 批 4）：外部调用计费的**上限档**（单次／每会话）。
@@ -235,7 +236,8 @@ class Gateway:
                  tool_defaults: dict[str, dict] | None = None,
                  control_ref: str = "",
                  require_sign_for_effects: bool = False,
-                 session_ctx: dict | None = None):
+                 session_ctx: dict | None = None,
+                 approval_keys: str | Path | None = None):
         self.ledger = ledger
         self.artifacts = artifacts
         self.agents = agents
@@ -261,6 +263,9 @@ class Gateway:
         self.unc_in: dict[str, float] = {}
         # 批一（守卫批）：守卫懒装一次（词典漂了＝拒载＝这台设备不干活）。
         self._guard_obj = None
+        # P0-1（审批认证）：密钥环位置（授权根；仓外不入 git）。显式路径优先，
+        # 其余现读环境变量／默认位置——验证时现读，缺件＝空册＝谁签都不算。
+        self.approval_keys = approval_keys
 
     # ---- 执行面自述（AGT-15 执法点）----
     @staticmethod
@@ -477,14 +482,55 @@ class Gateway:
                 out.append(p)
         return out
 
-    def grant(self, approval_id: str, by: str, reason: str) -> dict:
+    def grant(self, approval_id: str, by: str, reason: str,
+              auth: dict | None = None) -> dict:
         if not by.strip():
             raise Reject("AGT-10", "审批必须记名", reason_code="judge")
+        if by.strip().lower() == "auto":
+            # P0-1：自动放行永不冒充人签——它走 `approval.auto_granted`（control
+            # 分账），不许从人签通道进来。
+            raise Reject("AGT-10", "自动放行不许走人签通道（by=auto 归 control 分账）",
+                         reason_code="judge")
         self._check_fatigue(1, reason)
-        return self._grant_one(approval_id, by, reason)
+        return self._grant_one(approval_id, by, reason, auth)
 
-    def _grant_one(self, approval_id: str, by: str, reason: str) -> dict:
+    def _verify_auth(self, approval_id: str, by: str,
+                     auth: dict | None) -> dict:
+        """P0-1 执行前闸：验认证回执。**不过即拒，且不落任何事件。**
+
+        绑定三样（防跨动作／跨会话冒用）＋回执一次性（防重放）。
+        """
+        if auth is None:
+            raise Reject("AGT-10",
+                         "审批必须带可验证认证（auth）——自称人名不算批准",
+                         reason_code="judge")
+        if not isinstance(auth, dict) or not auth:
+            raise Reject("AGT-10", "认证件为空——自称人名不算批准",
+                         reason_code="judge")
+        try:
+            binding = pending_binding(self.ledger, approval_id)
+        except AuthError as exc:
+            raise Reject("AGT-10", f"认证不过：{exc}", reason_code="judge") from exc
+        ring = load_keyring(self.approval_keys)
+        ok, why = verify_auth(auth, approval_id=approval_id,
+                              action_hash=binding["action_hash"],
+                              nonce=binding["nonce"], by=by, keyring=ring)
+        if not ok:
+            raise Reject("AGT-10", f"审批认证不过：{why}", reason_code="judge")
+        receipt = str(auth.get("receipt", "") or "")
+        for ev in self.ledger.events:
+            if ev["type"] != "approval.granted":
+                continue
+            used = ((ev.get("payload") or {}).get("auth") or {}).get("receipt")
+            if used and str(used) == receipt:
+                raise Reject("AGT-10", f"认证回执已用过（重放）：{receipt}",
+                             reason_code="judge")
+        return binding
+
+    def _grant_one(self, approval_id: str, by: str, reason: str,
+                   auth: dict | None = None) -> dict:
         """人签一件（不含疲劳检查——批签按整批算一次）。"""
+        binding = self._verify_auth(approval_id, by, auth)
         pending = {p["approval_id"]: p for p in self.pending_approvals()}
         req = pending.get(approval_id)
         if req is None:
@@ -494,6 +540,7 @@ class Gateway:
             "action_hash": req["action_hash"],
             "by": by,
             "reason": reason,
+            "auth": dict(auth),
         })
 
     def _signed_count(self) -> int:
@@ -521,16 +568,34 @@ class Gateway:
                      f"同会话已签 {signed} 次（阈值 {threshold}）——须填理由才放行"
                      "（升级确认形态）", reason_code="judge")
 
-    def grant_batch(self, approval_ids: list[str], by: str, reason: str) -> dict:
+    @staticmethod
+    def _auth_map(ids: list[str], auth) -> dict[str, dict]:
+        """批签的认证映射：{approval_id: auth} 或与 ids 同序的列表。
+
+        缺件＝留空＝那一件在 `_grant_one` 里被拒（fail-closed，不静默放行）。
+        """
+        if isinstance(auth, dict):
+            return {str(k): v for k, v in auth.items()}
+        if isinstance(auth, (list, tuple)):
+            return {str(i): a for i, a in zip(ids, auth)}
+        return {}
+
+    def grant_batch(self, approval_ids: list[str], by: str, reason: str,
+                    auth: dict | None = None) -> dict:
         """批签：一批多件人签（上限住政策件 [batch] 段；账上一批一 args 哈希清单）。
 
         VERDICT 击 9：批签带上限（不给无限大的一批）＋疲劳计数入账＋越阈值须填理由。
+        P0-1：每件各带各的认证（绑定 approval_id＋action_hash，一件一枚回执）。
         """
         if not by.strip():
             raise Reject("AGT-10", "审批必须记名", reason_code="judge")
+        if by.strip().lower() == "auto":
+            raise Reject("AGT-10", "自动放行不许走人签通道（by=auto 归 control 分账）",
+                         reason_code="judge")
         ids = [str(a) for a in (approval_ids or [])]
         if not ids:
             raise Reject("AGT-10", "批签空批（没有待批事项）")
+        auth_map = self._auth_map(ids, auth)
         policy = self._guard_batch_policy()
         try:
             max_size = int(policy.get("max_size") or 0)
@@ -542,7 +607,7 @@ class Gateway:
                          "judge")
         # 疲劳按整批算一次（不签一半留一半）。
         self._check_fatigue(len(ids), reason)
-        granted = [self._grant_one(a, by, reason) for a in ids]
+        granted = [self._grant_one(a, by, reason, auth_map.get(a)) for a in ids]
         hashes = [str((ev.get("payload") or {}).get("action_hash") or "")
                   for ev in granted]
         batch_id = "gb:" + sha16(canonical_json(hashes))

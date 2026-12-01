@@ -34,6 +34,7 @@ from sihruntime.gateway import ApprovalRequired, Gateway        # noqa: E402
 from sihruntime.ledger import Ledger                            # noqa: E402
 from sihruntime.policy import load_capability_set, load_tasks   # noqa: E402
 from sihruntime.providers import PROVIDERS                      # noqa: E402
+from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"
@@ -530,6 +531,7 @@ class Exam4WorktreeBadges(unittest.TestCase):
     """考题④：worktree 三件套点亮上工牌（施工类工具面＋既有纪律照走）。"""
 
     def setUp(self):
+        install_keyring(self, owner="fixture-signer")  # P0-1：夹具签要带认证
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.repo = _repo(self.tmp)
@@ -607,7 +609,9 @@ class Exam4WorktreeBadges(unittest.TestCase):
         decided = [e for e in ledger.events if e["type"] == "effect.decided"]
         self.assertEqual(decided[-1]["payload"].get("danger"), ["worktree-force"])
         # 夹具签（人签 packet 纪律——不简化掉）。
-        gw.grant(ctx.exception.approval_id, "fixture-signer", "夹具签：强删实验地")
+        gw.grant(ctx.exception.approval_id, "fixture-signer", "夹具签：强删实验地",
+                 auth=sign_for(gw.ledger, ctx.exception.approval_id,
+                               "fixture-signer"))
         result = gw.invoke("builder", "worktree_remove",
                            {"path": out["path"], "force": True})
         self.assertTrue(result["removed"])

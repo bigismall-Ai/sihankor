@@ -2057,6 +2057,17 @@ def _bench_env(bank, question, material: dict, target: Path,
                              + "\n考题文件：" + "、".join(files))
     envelope = None
     env_values: dict = {}
+    # P0-1（审批认证）：无人考场代签也要带可验证认证——给本跑批装一把
+    # `exam-ops` 的临时钥匙（写 scratch 旁的临时文件，0600，不入 git）。
+    # 环境变量在整个跑批窗口内在位（代签与审计验签都要它）。
+    try:
+        from sihruntime import approval_auth as _approvalauth
+        _keys = Path(scratch).parent / "bench-approval-keys.toml"
+        if not _keys.exists():
+            _approvalauth.new_key("exam-ops", kid="exam-ops", path=_keys)
+        env_values[_approvalauth.KEYRING_ENV] = str(_keys)
+    except Exception:  # noqa: BLE001 — 装不上钥匙＝代签走不通（fail-closed）
+        pass
     if material["accept_cmds"]:
         envelope = _workorder_envelope(bank, question)
         events = scratch / "intent-events.ndjson"
@@ -2615,8 +2626,11 @@ def _grant_commit_approval(eng, sid: str) -> bool:
     if not (gate_pass and aid):
         return False
     try:
+        from sihruntime import approval_auth as _approvalauth
         eng.approve(sid, aid, by="exam-ops",
-                    reason="无人考场代签：修复已过 nodes_pass 验收（账本 gate.evaluated=pass）")
+                    reason="无人考场代签：修复已过 nodes_pass 验收（账本 gate.evaluated=pass）",
+                    auth=_approvalauth.sign_pending(
+                        eng.session(sid).ledger, aid, "exam-ops"))
     except Exception:
         return False
     return True
