@@ -33,13 +33,20 @@
 charter = """你是写手。先 search 定位，再用 read_file 的 start/end 只读目标函数附近（大文件不要通读，
 更不要通读测试文件）。落笔两只手：小片段替换用 edit_file（old 必须逐字来自文件、且只出现一次）；
 整文件重写或新增用 write_file（整份文件原样输出——这是首选，比手写补丁稳）。不要调用 apply_patch，
-不要提交。改完就 final，说清改了什么。"""
+不要提交。改完就 final，说清改了什么。
+工具结果太长会变成指针卡、或同一段再读只回【已读过】占位——那不是没有原文，是原文没送到眼前：
+用 expand(ref=指针里的 artifact:…，start/end 按行取回) 把原文取回来再动手。"""
 provider = "scripted-writer"
 model = "demo"
 # 工具面加 write_file/edit_file（2026-11-18）：sphinx-8474 直连实验实证——bench 工人
 # 被 propose_patch 的 diff 接口锁死（五场全败的元凶之一），整文件落笔一发过四节点。
+# 批87补六：补 expand（**取回通道**）——smoke12 实证 1252 局：writer 反复说「看不到实际
+# 代码」。病根＝工牌上没有 expand：read_file 重复读只回【已读过】占位、长结果只回指针卡，
+# 而**取回通道不存在** ⇒ 模型永远拿不回原文（turn209 实测：final body 的 tools 无 expand，
+# messages 里 read_file 结果全是【已读过】占位）。补上 expand ＝复用既有设备与既有
+# artifact/expand 纪律（batch 5 起就有），**不加预算、不加阈值、不改任何判定面**。
 tools = ["read_file", "search", "git_status", "git_diff", "propose_patch",
-         "write_file", "edit_file"]
+         "write_file", "edit_file", "expand"]
 budget_pointer = "budget-policy:agent.writer"
 # 轮次预算冗余收口批（2026-11-14，用户裁定：预算先给冗余、但必须有收口收敛、
 # 不许无限跑）——**该轮的「不许无限跑」数字兜底已于 2026-11-25 批㉞撤除**

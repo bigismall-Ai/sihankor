@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 68c717e2de4393d3 -->
+<!-- inputs_sha: df9db0f13bcbac98 -->
 
 # 运行时手册（机械投影）
 
@@ -23,7 +23,7 @@
 | applier | 4 | 0/0/2000 | — | fix_bug:apply、fix_bug:commit、fix_bug_self:apply、fix_bug_self:commit、intent_pre:apply、intent_pre:commit |
 | builder | 22 | 0/0/12000 | — | — |
 | checker | 4 | 0/0/8000 | tests_pass | fix_bug:verify、intent_pre:verify |
-| implementer | 7 | 0/0/12000 | — | fix_bug:investigate、intent_pre:investigate |
+| implementer | 8 | 0/0/12000 | — | fix_bug:investigate、intent_pre:investigate |
 | implementer_self | 7 | 0/0/12000 | tests_pass | fix_bug_self:investigate、fix_bug_self:verify |
 | preflight | 2 | 0/0/2000 | — | intent_pre:intent_decompose |
 
@@ -37,7 +37,7 @@
 | declare_unknown | 明说「没读全」：reason 必填，missing 必须逐项等于『要求读的减已读的』（CTX-19 不足必留清单）；差集不符即拒。 | — |
 | dump | 一次读工作目录内一个文本文件的**全文**（不设 start/end，不截行）。 | — |
 | edit_file | 在文件里做唯一片段替换：old 必须恰好出现 count 次，否则拒（错误里写明实际出现几次）。 | builder、implementer |
-| expand | 按行取回指针卡（artifact:<sha16>.json）里的原文；1 起行号，可省 end 表示到末尾。 | — |
+| expand | 按行取回指针卡（artifact:<sha16>.json）里的原文；1 起行号，可省 end 表示到末尾。 | implementer |
 | git_branch | 建／切一条沙箱分支；只在会话克隆里动，不碰原仓。 | — |
 | git_commit | 把暂存内容提交到当前分支；先验树哈希，防批完又改；高风险，须人签。 | applier |
 | git_diff | 看工作区相对 HEAD 的改动；只读。 | builder、checker、implementer、implementer_self |
