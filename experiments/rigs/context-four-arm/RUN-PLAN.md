@@ -51,7 +51,7 @@ python3 run_real.py --port qwen --base-url http://127.0.0.1:8220/v1 \
 - 密钥：只从环境变量 `MINIMAX_API_KEY` 读，不进命令行、不进日志。
 - 执行位：本机持久目录 `experiments/rigs/context-four-arm-runs/`；收卷后同步到 siinfer。
 - 并发：2；429/5xx 不重试，落环境错后停批排查。
-- 输出封顶：`max_tokens=4096`、`temperature=0`。
+- 输出封顶：`max_tokens=8192`、`temperature=0`（M3.1 思考 token 可占 3000+，4096 余量不足）。
 - DeepSeek eco 两次发车分别因 2048 正文耗尽、传输错停止，现场已归档，不计入质量读数。
 
 ```bash
