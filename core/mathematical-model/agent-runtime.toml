@@ -357,3 +357,22 @@ expression = "defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ m
 gloss = "分数有定义，当且仅当覆盖账本可用且真判数占总数不低于阈值——阈值现读失败分类册，覆盖不达标即无有效分（score=null）。"
 derived_from = ["AGT-34"]
 axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
+
+# ── AGT-42 决策冲突（同作用域同前决而效果相异）──
+# 来源：用户裁定（2026-12-01）＋批88a 决策/意图链口径；亲缘＝INT-18/INT-19（收纳与双向
+#   才等价）、LSE-08（同键换哈希即冲突的判读范式）——挂 AX-CANON-SUBSET＋AX-HASH。
+[[formula]]
+fact_id = "AGT-42"
+semantic_label = "决策冲突"
+expression = "decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)"
+gloss = "同作用域、同前决而效果相异者，即决策冲突。"
+axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]
+
+# ── AGT-43 决策双向包含冗余（互相收纳即冗余）──
+# 来源：同上；亲缘＝INT-19（判同必双向收纳）——判冗余亦取双向，单向收纳不算冗余。
+[[formula]]
+fact_id = "AGT-43"
+semantic_label = "决策双向包含冗余"
+expression = "decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)"
+gloss = "两决策互相收纳者，即决策冗余；单向收纳不算。"
+axiom_context = ["AX-CANON-SUBSET"]

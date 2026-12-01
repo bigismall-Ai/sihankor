@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 39 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 41 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -73,6 +73,9 @@ axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
 axiom ctx_version : U → U → U
 axiom decidable : U → Prop
+axiom decision.conflict : U → U → Prop
+axiom decision.redundant : U → U → Prop
+axiom decision.subsumes : U → U → Prop
 axiom declared : U → Prop
 axiom declared_effect : U → U
 axiom declared_risk : U → U
@@ -127,7 +130,9 @@ axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
 axiom result_in_turn : U → U → Prop
 axiom review_gate : U → U
+axiom same_precondition : U → U → Prop
 axiom same_result_count : U → U
+axiom same_scope : U → U → Prop
 axiom score : U → U
 axiom sealed : U → Prop
 axiom sess : U → U
@@ -363,3 +368,11 @@ axiom F_AGT_39 : (∀ a : U, (∀ t : U, (uLe (calls_in_turn a t) (max_calls a))
 --   注：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
 --   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 axiom F_AGT_40 (b : U) : (Iff (defined (score b)) (And (ledger_ok b) (uGe (uDiv (judged b) (total b)) (min_ratio b))))
+
+-- [AGT-42] 决策冲突
+--   原文：decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)
+axiom F_AGT_42 (d1 d2 : U) : (Iff (decision.conflict d1 d2) (And (And (same_scope d1 d2) (same_precondition d1 d2)) (Ne (effect d1) (effect d2))))
+
+-- [AGT-43] 决策双向包含冗余
+--   原文：decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)
+axiom F_AGT_43 (d1 d2 : U) : (Iff (decision.redundant d1 d2) (And (decision.subsumes d1 d2) (decision.subsumes d2 d1)))

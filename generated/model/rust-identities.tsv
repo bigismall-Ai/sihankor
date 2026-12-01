@@ -37,6 +37,9 @@ AGT-36	alpha_normalized	si:e6c5c62e1c3183d4
 AGT-37	alpha_normalized	si:30761bce0cdcdd80
 AGT-38	alpha_normalized	si:1323129f00b3d868
 AGT-39	alpha_normalized	si:faf7cf85e9a28fd7
+AGT-40	alpha_normalized	si:7581dddb501cd705
+AGT-42	alpha_normalized	si:ce5a3df94030b9a3
+AGT-43	alpha_normalized	si:eb327ffc1f557531
 ANC-01	alpha_normalized	si:0e521f15021357bf
 ANC-02	alpha_normalized	si:be8be527b2bc7d67
 ANC-03	alpha_normalized	si:1d3091c1af7add61
@@ -146,6 +149,7 @@ INT-23	alpha_normalized	si:0152121d90ae91cc
 INT-24	alpha_normalized	si:c9770e47208d1bb3
 INT-25	alpha_normalized	si:9de1a78e30f38334
 INT-26	alpha_normalized	si:0ee5d7163be6a0cc
+INT-27	alpha_normalized	si:0a5799fa0674a332
 LSE-01	alpha_normalized	si:8b49aa53093360d9
 LSE-02	alpha_normalized	si:45a0962a925cb057
 LSE-03	alpha_normalized	si:8748215816cc720e
@@ -158,6 +162,7 @@ LSE-09	alpha_normalized	si:b01b6fa5afd28379
 LSE-10	alpha_normalized	si:d964e07a9671946c
 LSE-11	alpha_normalized	si:9cc7ed9d360b87fa
 LSE-12	alpha_normalized	si:b6c877cc3a2c8153
+LSE-13	alpha_normalized	si:fafe23f1da5e2bb7
 MEM-01	alpha_normalized	si:e9e1ef1c8b3f4055
 MEM-02	alpha_normalized	si:560b948fd63cc2d1
 MEM-03	alpha_normalized	si:94275cd797314b6e

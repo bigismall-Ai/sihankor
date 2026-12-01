@@ -1,0 +1,122 @@
+# 见证夹具：AGT-42（决策冲突）——同作用域、同前决而效果相异者，即冲突。
+# 判据：core/mathematical-model/agent-runtime.toml AGT-42——
+#   decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)。
+# 读法：左式是「决策面记的冲突判定」，右式是「作用域／前决／效果三位机械算出的冲突判定」；
+#   ⟺ 要求两侧对齐——对不上即红（漏判冲突与谎报冲突都杀）。
+# effect 是已声明的一元谓词（效果位），effect(d1) ≠ effect(d2) 即两位效果相异。
+
+[[case]]
+id = "C-AGT-42-a"
+fact = "AGT-42"
+expected = true
+note = "正例：同作用域、同前决，两位效果相异——冲突判定与机械算式对齐。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.conflict"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_precondition"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = false
+
+[[case]]
+id = "C-AGT-42-b"
+fact = "AGT-42"
+expected = false
+note = "负例：决策面判了冲突，但作用域不同——右式不成立，谎报冲突即红。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.conflict"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "same_precondition"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = false
+
+[[case]]
+id = "C-AGT-42-c"
+fact = "AGT-42"
+expected = true
+note = "正例：作用域不同，冲突判定为假——两侧同假，对齐（不误伤不冲突者）。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.conflict"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "same_precondition"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = false
+
+[[case]]
+id = "C-AGT-42-d"
+fact = "AGT-42"
+expected = false
+note = "负例：作用域同、前决同、效果相异，右式成立，决策面却漏判冲突——漏判即红。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.conflict"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_precondition"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = false
