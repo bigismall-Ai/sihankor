@@ -34,8 +34,12 @@ accept_cmd_fields = ["cmd", "provenance"]   # 每条验收命令恰两格：命�
 # verdict 缓存机制**候办不建**（本批只立法字段，不建缓存）。
 envelope_fields_optional = [
   "pure",             # 声明幂等：验收命令重跑同判（布尔；缺省 true）
+  "intent_tree_sha16",    # 意图树指纹（intent.compiled 载荷 tree_sha16；str）
+  "intent_pipeline_sha",  # 意图管线指纹（intent.compiled 载荷 pipeline_sha；str）
+  "intent_tree_ref",      # 意图树引用（指向本会话物件库的 artifact: ref；str）
 ]
-envelope_optional_types = { pure = "bool" }  # 越型即拒（fail-closed）
+envelope_optional_types = { pure = "bool", intent_tree_sha16 = "str", intent_pipeline_sha = "str", intent_tree_ref = "str" }
+# 越型即拒（fail-closed）；类型名只许本件已声明者（"bool"／"str"）——执法面不认未声明类型。
 # 来源标记闭集（对齐银标制——标准答案可由 LLM 起草但须逐条标记出处，2026-11-07 用户裁定）：
 #   user＝用户亲给／compiled＝机械编译自法源／llm-proposed:human-confirmed＝LLM 起草、人已确认。
 provenance = ["user", "compiled", "llm-proposed:human-confirmed"]
@@ -59,4 +63,20 @@ fields = ["verdict", "exit_code", "evidence_ref", "sealed_hash",
           "attempt_fp", "delta_ref", "jf_fp", "jf_streak"]
 required = ["verdict", "exit_code", "evidence_ref", "sealed_hash"]
 note = "闭集纪律：载荷字段一律现读本件，代码零私设字段名。越闭集拒载（fail-closed）。后四格是 ctx-first 扩格：新账必带，老账（无后四格）照旧不追改——判据只管新写面。"
+
+# 意图树桥（批 88a，2026-12-01）：树指纹随工单封口走——只记指纹与引用，
+# **不把树节点复制进 targets／accept_cmds**（AGT-19 冻结面不动）。
+# 三格齐备才填（缺一格＝整组不填：半棵树指纹无用）；缺省不带＝旧五格工单
+# sealed_hash 逐字节不变。本段缺＝无桥（旧政策件照载，代码零私设字段名）。
+[workorder.intent_bridge]
+event = "intent.compiled"           # 取数事件型（本会话最近一条；不跨会话重放）
+fields = ["intent_tree_sha16", "intent_pipeline_sha", "intent_tree_ref"]
+ref_field = "intent_tree_ref"       # 引用格（只许指向本会话物件库）
+ref_pattern = 'artifact:[0-9a-f]{16}\.json'   # 引用形状（本体＝物件库键）
+# 事件载荷取数键：可选格名 → intent.compiled 载荷键（载荷键名随 runtime 事件面走，
+# 本件声明映射——代码不私设载荷字段名）。
+[workorder.intent_bridge.payload_keys]
+intent_tree_sha16 = "tree_sha16"
+intent_pipeline_sha = "pipeline_sha"
+intent_tree_ref = "tree_ref"
 

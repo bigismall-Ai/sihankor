@@ -248,13 +248,18 @@ _EVENT_TYPES_WO = (                                   # 工单批：工单出生
                                                        # 封口时从政策件现读名字（政策件改名→本闭集
                                                        # 匹配不上→封口拒，不漂）
 )
+_EVENT_TYPES_INTENT = (                              # 意图树桥批（批 88a）：树编译结局入会话账
+    "intent.compiled",                                # 工单封口现取树指纹的取数事件型（payload 键
+                                                       # 照 workorder-policy.toml [workorder.intent_bridge]
+                                                       # 的 payload_keys 映射取——代码零私设载荷字段名）
+)
 _EVENT_TYPES_LEGACY = (                            # @1 遗留型：新流不发，重放老账用
     "candidate.received", "evidence.attached", "verdict.decided", "executed",
     "retracted",
 )
 EVENT_TYPES = frozenset(_EVENT_TYPES_3B + _EVENT_TYPES_3A + _EVENT_TYPES_BASE
                         + _EVENT_TYPES_GEAR + _EVENT_TYPES_ROUTE + _EVENT_TYPES_HELD
-                        + _EVENT_TYPES_WO
+                        + _EVENT_TYPES_WO + _EVENT_TYPES_INTENT
                         + _EVENT_TYPES_LEGACY)
 LIST_SHAPING = frozenset({"anchor.derived", "anchor.edited", "anchor.deleted",
                           "anchor.added", "anchor.rescued"})   # 塑列表型：此后锚点列表卡重渲
@@ -3194,6 +3199,55 @@ class ChatEngine:
             self.sess.append("hypothesis.progress", {
                 "note": f"意图假设打回写不进（fail-closed）：{exc}（如实）"})
 
+    # —— 意图树桥（批 88a，2026-12-01）：树指纹随工单封口走（只读侧桥）——
+    def _intent_tree_cells(self, doc: dict) -> dict:
+        """工单可选格里的意图树三格——从**本会话最近**一条取数事件现取。
+
+        口径（全在政策件里，代码零私设）：
+          * 事件型、三格名、类型、载荷取数键、引用形状→workorder-policy.toml
+            `[workorder.intent_bridge]` 现读；
+          * 三格齐备且合法才填；缺一格／形状不合／引用不指向本会话物件库
+            ＝**整组不填**（取不到＝不填，不猜——半棵指纹无用）；
+          * 旧会话（无该事件）＝不填＝旧五格工单逐字节不变。
+        """
+        wo = doc.get("workorder") or {}
+        bridge = wo.get("intent_bridge") or {}
+        fields = [str(x) for x in (bridge.get("fields") or [])]
+        optional = [str(x) for x in (wo.get("envelope_fields_optional") or [])]
+        types = wo.get("envelope_optional_types") or {}
+        event = str(bridge.get("event") or "")
+        keys = {str(k): str(v) for k, v in (bridge.get("payload_keys") or {}).items()}
+        ref_field = str(bridge.get("ref_field") or "")
+        ref_pattern = str(bridge.get("ref_pattern") or "")
+        if not fields or not event:
+            return {}
+        payload: dict | None = None
+        for ev in self.sess.events:                    # 只在本会话账里找（不跨会话）
+            if str(ev.get("type") or "") != event:
+                continue
+            pl = ev.get("payload")
+            if isinstance(pl, dict):
+                payload = pl                            # 取最近一条（后写的盖前写的）
+        if not payload:
+            return {}
+        cells: dict[str, str] = {}
+        for name in fields:
+            if name not in optional or str(types.get(name, "")) != "str":
+                return {}                                # 可选格闭集外／类型非 str＝不填
+            key = keys.get(name, "")
+            val = payload.get(key) if key else None
+            if not isinstance(val, str) or not val.strip():
+                return {}                                # 缺一格＝整组不填
+            cells[name] = val
+        if ref_field and ref_pattern:
+            ref = cells.get(ref_field, "")
+            if not re.fullmatch(ref_pattern, ref):
+                return {}                                # 形状不合＝不填
+            obj = ref.rsplit(":", 1)[-1]                 # artifact:<件名> → 件名
+            if not (self.sess.path.parent / "artifacts" / obj).is_file():
+                return {}                                # 不指向本会话物件库＝不填
+        return cells
+
     # —— 工单批（AGT-17）：工单出生——plan.confirmed 后立即封包线快照（fail-closed）——
     def _birth_workorder(self, pl: dict) -> None:
         """封包线快照：字段照 workorder-policy.toml 求值；政策件读不了即不封口。
@@ -3273,6 +3327,9 @@ class ChatEngine:
             "accept_cmds": accept_cmds,
             "output_schema": {"targets": targets},
         }
+        # 意图树三格（批 88a）：封口前现取——本会话没有意图树编译结局＝不填
+        # （旧五格工单逐字节不变；不把树节点复制进 targets／accept_cmds）。
+        envelope.update(self._intent_tree_cells(doc))
         body = json.dumps(envelope, ensure_ascii=False, sort_keys=True)
         envelope["sealed_hash"] = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
         snapshot = self.sess.path.parent / f"workorder-p{pl.get('plan', 1)}.json"

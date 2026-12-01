@@ -47,6 +47,7 @@ ANCHOR_COVERS = (
 
 import copy
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -199,7 +200,12 @@ def _validate_replica(envelope, policy: dict, drop: frozenset = frozenset()) -> 
         return [f"包线快照不是表：{type(envelope).__name__}"]
     problems: list[str] = []
     want = set(policy["envelope_fields"])
-    optional = set(policy.get("envelope_fields_optional") or {})
+    opt_spec = policy.get("envelope_fields_optional") or {}
+    if isinstance(opt_spec, dict):
+        optional_types = {str(k): str(v) for k, v in opt_spec.items()}
+    else:
+        optional_types = {str(k): "" for k in opt_spec}
+    optional = set(optional_types)
     got = set(envelope)
     missing = sorted(want - got)
     extra = sorted(got - want - optional)
@@ -211,10 +217,25 @@ def _validate_replica(envelope, policy: dict, drop: frozenset = frozenset()) -> 
     if missing:
         return problems
     for field in sorted(optional & got):
-        if not isinstance(envelope[field], bool) and "pure" not in drop:
+        tname = optional_types.get(field, "")
+        if not tname:
+            continue
+        ok = (isinstance(envelope[field], bool) if tname == "bool"
+              else (isinstance(envelope[field], str) and bool(envelope[field].strip()))
+              if tname == "str" else True)
+        if not ok and "pure" not in drop:
             problems.append(
-                f"包线可选字段 {field} 越型（须布尔 true/false，缺省 true＝声明幂等）："
-                f"{envelope[field]!r}")
+                f"包线可选字段 {field} 越型（政策件声明类型 {tname!r}；"
+                f"str 型须非空串，bool 型须 true/false）：{envelope[field]!r}")
+    bridge = policy.get("intent_bridge") or {}
+    ref_field = str(bridge.get("ref_field") or "")
+    ref_pattern = str(bridge.get("ref_pattern") or "")
+    if ref_field and ref_pattern and ref_field in got:
+        ref_val = envelope.get(ref_field)
+        if not isinstance(ref_val, str) or not re.fullmatch(ref_pattern, ref_val):
+            problems.append(
+                f"包线可选字段 {ref_field} 形状不合（须匹配 {ref_pattern}——"
+                f"只许指向本会话物件库的 artifact: ref）：{ref_val!r}")
     if not str(envelope.get("source_hyp") or "").strip():
         problems.append("source_hyp 为空（AGT-17：开工吃的包线须挂来源假设）")
     kappa = envelope.get("kappa_at_seal")
