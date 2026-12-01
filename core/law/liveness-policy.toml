@@ -129,6 +129,15 @@ nudge_after = 6
 close_after = 4
 # 参与检测的工具名集合（首指 run_tests——验收席反复跑测试就是那个洞）。
 tools = ["run_tests"]
+# **批87补五**：真实交付（交卷）工具名集合——**与绿色计数同源**
+# （复用 `[nonconvergence].green_stall_submit_tools` 那一份，见下段批87补三
+# 的口径：自报判定 `report_verdict` 不是交付）。
+# 用途：重复失败序列（↓LIV-02）在**真实交付**处断段（交卷＝这段结束）；
+# **非监测工具**（`report_verdict`／`read_file` 等）**不参与计数、也不打断**
+# （病根：smoke11 实测 1252 同一失败 out_hash 连续 131 次仍不收口——
+# 工人每轮夹一个非监测工具就把尾部连续段打断 ⇒ 计数只剩 1 ⇒ 永不触发）。
+# 不参与 ≠ 打断；交付才断段。
+nonconv_submit_tools = ["task_done", "present"]
 # 收口后是否**计 judged**（进验收失败分母）。true＝计（默认）；false＝不计。
 count_as_judged = true
 # 催交补一条（批㊷ 第⑦件第 3 点）：同一工具连续这么多次结果不变**且仍失败**时，

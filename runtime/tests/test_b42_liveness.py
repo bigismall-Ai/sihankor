@@ -625,10 +625,18 @@ class TestNonConvergence(PolicyCase):
         self.assertEqual(digest, "h2")
 
     def test_repeat_run_ignores_other_tools(self):
-        """别的工具不参与计数。"""
-        count, _, _ = liveness.repeat_run(
-            _history([("run_tests", "h1"), ("read_file", "h1")]), ("run_tests",))
-        self.assertEqual(count, 0)
+        """别的工具不参与计数（**不参与 ≠ 打断**——批87补五）。
+
+        旧口径把非监测工具当「打断」：尾部一个 `read_file` 就让整段计数归零
+        （病根：smoke11 实测 1252 同一失败 out_hash 连续 131 次仍不收口）。
+        新口径：非监测工具**既不计数、也不打断**——尾部连续段照走。
+        """
+        count, digest, _ = liveness.repeat_run(
+            _history([("run_tests", "h1"), ("run_tests", "h1"),
+                      ("read_file", "h9")]), ("run_tests",))
+        self.assertEqual(count, 2,
+                         "非监测工具把目标序列打断了（不参与 ≠ 打断）")
+        self.assertEqual(digest, "h1")
 
     def test_same_output_is_not_progress(self):
         """**进展口径收紧**：同输出重复调用**不算进展**。"""

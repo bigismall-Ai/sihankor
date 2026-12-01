@@ -2344,18 +2344,22 @@ class Engine:
         """
         try:
             tools = liveness.nc_tools()
+            submits = liveness.nc_nonconv_submit_tools()
         except Exception:                               # noqa: BLE001——读不出＝不判
             return 0, ""
         if not tools:
             return 0, ""
         names = {str(t) for t in tools}
+        # 交付工具也入列（批87补五）——交付处**断段**（交卷＝这段结束）；
+        # 非监测工具不在列 ⇒ 既不计数、也不打断（不参与 ≠ 打断）。
+        names |= {str(t) for t in submits}
         rows = [ev for ev in s.ledger.events
                 if ev.get("type") == "tool.returned"
                 and str((ev.get("payload") or {}).get("tool") or "") in names]
         count, digest, _tool = liveness.repeat_run(
             [{"tool": (ev.get("payload") or {}).get("tool"),
               "out_hash": (ev.get("payload") or {}).get("out_hash")}
-             for ev in rows], tools)
+             for ev in rows], tools, submits)
         return count, digest
 
     def _wrapup_stuck_delivered(self, s: Session, digest: str) -> bool:
@@ -2376,12 +2380,18 @@ class Engine:
 
         口径（批㊷ 第⑦件）：只看**尾部连续段**——中途输出变过一次，计数即归零
         （「输出一变即重置」）。工具名集合现读探活册 `[nonconvergence].tools`。
+
+        **批87补五**：**非监测工具不参与计数、也不打断**目标序列（病根：
+        smoke11 实测 1252 同一失败 out_hash 连续 **131 次**仍不收口——工人每轮
+        夹一个 `report_verdict`／`read_file` 就把连续段打断）；**真实交付**
+        （`task_done`／`present`，现读册子）仍断段（与绿色计数同源）。
         """
         try:
             tools = liveness.nc_tools()
+            submits = liveness.nc_nonconv_submit_tools()
         except Exception:                               # noqa: BLE001——读不出＝不检测
             return 0, "", ""
-        return liveness.repeat_run(history, tools)
+        return liveness.repeat_run(history, tools, submits)
 
     def _nonconv_nudged(self, s: Session, digest: str) -> bool:
         """这枚哈希的强提醒**投过**没有？（账本判——照 stall_nudge 先例）

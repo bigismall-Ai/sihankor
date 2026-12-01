@@ -174,6 +174,20 @@ def nc_tools(path: Path | None = None) -> tuple[str, ...]:
     return tuple(str(t).strip() for t in raw if str(t).strip())
 
 
+def nc_nonconv_submit_tools(path: Path | None = None) -> tuple[str, ...]:
+    """重复失败序列的**真实交付**工具名集合（批87补五；现读；缺省＝空）。
+
+    **与绿色计数同源**（同一语义：交付＝`task_done`／`present`；自报判定
+    `report_verdict` 不是交付——批87补三口径）。读册器缺省＝空表＝不判交付
+    （旧会话逐字节不变）。
+    """
+    raw = nonconvergence(path).get("nonconv_submit_tools") or []
+    if not isinstance(raw, (list, tuple)):
+        raise LivenessPolicyError(
+            "[nonconvergence].nonconv_submit_tools 不是表")
+    return tuple(str(t).strip() for t in raw if str(t).strip())
+
+
 def nc_count_as_judged(path: Path | None = None) -> bool:
     """收口后是否**计 judged**（进验收失败分母）——现读，缺省＝计。"""
     return bool(nonconvergence(path).get("count_as_judged", True))
@@ -267,18 +281,31 @@ def green_stall_streak(history, tools, submit_tools, green_judge=None) -> tuple[
     return count, anchor
 
 
-def repeat_run(history, tools) -> tuple[int, str, str]:
+def repeat_run(history, tools, submit_tools=()) -> tuple[int, str, str]:
     """history 尾部「同一工具连续同输出哈希」的次数、那枚哈希与那个工具名。
 
     口径（批㊷ 第⑦件）：只看**尾部连续段**——中途输出变过一次，计数即归零
     （「输出一变即重置」）。`history` 是引擎侧的工具调用历史（每条带
     `tool` 与 `out_hash`）。`tools` ＝参与检测的工具名集合（现读册子）。
 
+    **批87补五**：**非监测工具不参与计数、也不打断目标序列**（`continue`）。
+    病根（smoke11 实测 1252）：同一失败 `out_hash` 已连续 **131 次**仍不收口
+    ——工人每轮「run_tests 失败 → `report_verdict`／`read_file` → run_tests
+    失败」，那些**不参与检测**的工具把尾部连续段**打断**（旧口径 `break`）
+    ⇒ 每次只剩 1 次 ⇒ 强提醒／收口**永不触发**。
+    口径说清：**不参与 ≠ 打断**——非监测工具既不计数、也不清零。
+    监测工具的输出哈希**一变仍立即重置**（段口径不变）；空哈希／坏行照旧
+    失败关闭（`break`——读不出证据就不给证据）。
+    `submit_tools` ＝**真实交付**工具集合（现读册子；缺省＝空＝不判交付）：
+    交付（`task_done`／`present`）**仍断段**（交卷＝这段结束，照补三绿色
+    计数的交卷语义对齐）。
+
     返回 `(次数, 哈希, 工具名)`；一次都没匹配＝`(0, "", "")`。
     """
     names = {str(t) for t in (tools or ())}
     if not names:
         return 0, "", ""
+    subs = {str(t) for t in (submit_tools or ())}
     count = 0
     digest = ""
     tool_name = ""
@@ -286,16 +313,18 @@ def repeat_run(history, tools) -> tuple[int, str, str]:
         if not isinstance(item, dict):
             break
         name = str(item.get("tool") or "")
+        if name in subs:
+            break                       # 真实交付＝这段结束（照绿色计数口径）
         if name not in names:
-            break
+            continue                    # 非监测工具：不计数、也不打断
         out_hash = str(item.get("out_hash") or "")
         if not out_hash:
-            break
+            break                       # 空哈希＝读不出证据＝失败关闭
         if not digest:
             digest = out_hash
             tool_name = name
         elif out_hash != digest:
-            break
+            break                       # 监测目标的哈希一变即重置
         count += 1
     return count, digest, tool_name
 
