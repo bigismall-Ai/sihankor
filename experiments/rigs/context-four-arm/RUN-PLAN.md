@@ -51,7 +51,7 @@ python3 run_real.py --port qwen --base-url http://127.0.0.1:8220/v1 \
 - 密钥：只从环境变量 `OPENDESIGN_GO_KEY` 读，不进命令行、不进日志。
 - 执行位：本机持久目录 `experiments/rigs/context-four-arm-runs/`；收卷后同步到 siinfer。
 - 并发：2；429/5xx 不重试，落环境错后停批排查。
-- 输出封顶：`max_tokens=2048`、`temperature=0`（思考 token 可占 1000+，1024 会耗尽而正文为空）。
+- 输出封顶：`max_tokens=4096`、`temperature=0`（思考 token 可占 1000+，2048 仍出现空正文）。
 
 ```bash
 export OPENDESIGN_GO_KEY=$(python3 -c 'import tomllib;print(tomllib.load(open(".sih/keys.toml","rb"))["opendesign-go"]["api_key"])')
