@@ -88,6 +88,9 @@ class TestTaskFields(unittest.TestCase):
             decoy_ids = {d["id"] for d in t["decoys"]}
             required = set(t["gold"]["required_material_ids"])
             self.assertFalse(required & decoy_ids, f"{t['task_id']} 金标混入诱饵")
+            need_ids = [m["id"] for m in t["materials"] if m["role"] == "need"]
+            self.assertEqual(t["gold"]["required_material_ids"], [need_ids[0]],
+                             f"{t['task_id']} 金标必须与题面『只认失效规则条款』一致")
 
 
 class TestDedup(unittest.TestCase):
@@ -466,15 +469,15 @@ class TestArmFaceFrozenBook(unittest.TestCase):
         self.assertFalse(readout["trace_missing"])
 
 
-class TestProvenanceRev2(unittest.TestCase):
-    """11（rev2）。PROVENANCE 增字段：revision=2／arm_budget_tokens=240／holdout_ids_sha256。"""
+class TestProvenanceRev3(unittest.TestCase):
+    """11（rev3）。PROVENANCE 增字段：revision=3／arm_budget_tokens=240／holdout_ids_sha256。"""
 
     @classmethod
     def setUpClass(cls):
         cls.prov = json.loads((RIG / "PROVENANCE.json").read_text(encoding="utf-8"))
 
     def test_revision_and_budget_fields(self):
-        self.assertEqual(self.prov.get("revision"), 2)
+        self.assertEqual(self.prov.get("revision"), 3)
         self.assertEqual(self.prov.get("arm_budget_tokens"), 240)
         self.assertEqual(self.prov["cost_policy"]["token_estimator"], "chars4@1")
 

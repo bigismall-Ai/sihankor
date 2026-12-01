@@ -27,8 +27,8 @@ from pathlib import Path
 # ── 常数（口径住 PREREG.md，此处只作默认值，不另立判据）────────────────────
 SEED_DEFAULT = 20261201
 COUNT_DEFAULT = 40
-GENERATOR_VERSION = "c4-build-tasks/2.0"
-REVISION = 2                                   # 修订版次（rev2：2026-12-02，见 PREREG §八）
+GENERATOR_VERSION = "c4-build-tasks/3.0"
+REVISION = 3                                   # rev3：calib 前金标与题面一致性纠正
 
 ARM_A, ARM_B, ARM_C, ARM_D = "A", "B", "C", "D"
 CANDIDATE_ARMS = (ARM_A, ARM_B, ARM_C)          # 候选臂只允许 A／B／C
@@ -356,7 +356,7 @@ def generate_tasks(seed: int = SEED_DEFAULT, count: int = COUNT_DEFAULT) -> list
             },
             "gold": {
                 "answer": f"{dom['need'][0]} 中的读数为准，{dom['ask'].format(unit=dom['unit'])}。",
-                "required_material_ids": list(need_ids),
+                "required_material_ids": [need_ids[0]],
                 "must_not_include_decoy_ids": list(decoy_ids),
             },
             "seed": seed,

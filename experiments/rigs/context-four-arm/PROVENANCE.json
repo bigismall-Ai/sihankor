@@ -90,7 +90,7 @@
     "ngram": 4,
     "threshold": 0.8
   },
-  "generator_version": "c4-build-tasks/2.0",
+  "generator_version": "c4-build-tasks/3.0",
   "negative_fixture": {
     "all_reproducible": true,
     "budget": 240,
@@ -99,7 +99,7 @@
   },
   "prereg": "PREREG.md",
   "python": "3.14",
-  "revision": 2,
+  "revision": 3,
   "seed": 20261201,
   "split": {
     "calib": 20,
@@ -107,5 +107,5 @@
     "holdout_ids_sha256": "60bee1ae49836be688efd94fd6ffc5e9bc33b931ea6182a2e59de40ae11bf43b"
   },
   "task_count": 40,
-  "taskbook_sha256": "161678e5eab19d1bd15f0624fed4fdb5484f4749ed9d90edf1f5da3a98ab7a32"
+  "taskbook_sha256": "1d94faa30971502d05bc9fda52da2b5bd1886d00092359f941ce6fa6f5b007a1"
 }
