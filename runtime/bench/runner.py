@@ -49,6 +49,7 @@ import time
 import urllib.request
 import uuid
 from datetime import datetime
+from fractions import Fraction
 from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
@@ -1944,13 +1945,33 @@ def selfcheck(bank, *, ids: list[str] | None = None) -> dict:
 # 跑批（run）——本批只做 dry-run 档
 # ══════════════════════════════════════════════════════════════════════
 
+def _bench_hypothesis_params() -> dict:
+    """题库侧的假设参数**现读**（`core/law/intent-chain-params.toml` [hypothesis] 段）。
+
+    κ 两值＋状态词两枚一律现读法源件——本件借 runtime 侧那一份读法
+    （`sihruntime.workorder.hypothesis_params`，零 import 各持同式），**不私设第二套**。
+    缺件／缺段／缺键／坏有理串／κ 越承诺域／状态词空或同词＝`BankError`
+    （fail-closed 拒跑，不许硬编码兜底——批 88b：bench 不得再硬编 κ/认准态）。
+    """
+    try:
+        return womod.hypothesis_params()
+    except womod.WorkorderError as exc:
+        raise bankmod.BankError(f"假设参数件不合口径（fail-closed 拒跑）：{exc}") from exc
+
+
 def _bench_intent_events(path: Path, hypothesis: str) -> None:
     """题库自用的意图事件账：登记一条「来源假设已认准」事件（哈希链自洽）。
 
     工单面的开工判据（AGT-17）要来源假设在认准态；题库自己开的假设登记在自己
     的账上（`SIH_INTENT_EVENTS` 覆盖账位），不碰法源账。
+
+    κ 与状态词**现读**法源件 [hypothesis] 段（批 88b）：认准态＝`state_confirmed`、
+    κ＝`kappa_confirmed`（**精确有理串照写**——浮点只在包线封口点转，见
+    `_workorder_envelope`；不得用浮点反写意图账）。
     """
-    payload = {"h": hypothesis, "kappa": "1", "state": "C"}
+    params = _bench_hypothesis_params()
+    payload = {"h": hypothesis, "kappa": str(params["kappa_confirmed"]),
+               "state": str(params["state_confirmed"])}
     body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     digest = hashlib.sha256(("0" * 16 + "|intent.hypothesis.transitioned|" + body)
                              .encode("utf-8")).hexdigest()[:16]
@@ -1961,9 +1982,21 @@ def _bench_intent_events(path: Path, hypothesis: str) -> None:
 
 
 def _workorder_envelope(bank, question) -> dict:
-    """题面编译成工单包线（accept_cmds 取判据的验收命令）。"""
+    """题面编译成工单包线（accept_cmds 取判据的验收命令）。
+
+    `kappa_at_seal` **现读**法源件 [hypothesis].kappa_confirmed（批 88b）：精确有理串
+    → float 的转换**只在这里**（包线封口点）发生一次；意图账里留的是有理串本体。
+    参数件缺件/缺段/缺键/坏值＝fail-closed 拒跑（见 `_bench_hypothesis_params`）。
+    """
     material = engine_material(question)
     policy = womod.load_policy()
+    params = _bench_hypothesis_params()
+    kappa_text = str(params["kappa_confirmed"])
+    try:
+        kappa_seal = float(Fraction(kappa_text))
+    except (ValueError, ZeroDivisionError) as exc:
+        raise bankmod.BankError(
+            f"假设参数件 kappa_confirmed 不是有理数串（fail-closed）：{kappa_text!r}") from exc
     provenance = policy["provenance"]
     marker = str(policy["provenance"][0])
     for value in ("compiled",):
@@ -1972,7 +2005,7 @@ def _workorder_envelope(bank, question) -> dict:
             break
     envelope = {
         "source_hyp": f"bench:{question.id}",
-        "kappa_at_seal": 1.0,
+        "kappa_at_seal": kappa_seal,
         "accept_cmds": [{"cmd": cmd, "provenance": marker}
                         for cmd in material["accept_cmds"]],
         "output_schema": material["gate"],
@@ -2644,6 +2677,21 @@ def run_real(bank, qid: str, **kwargs) -> dict:
                 out["session_container_teardown"] = torn_open
 
 
+def _apply_intent_binding(base: dict, binding: dict) -> dict:
+    """同会话绑定写进结果底座——**绑定非空才写**（旧会话不多空键）。
+
+    批 88b 修正：原来是无条件写 `base["intent_binding"]`，于是**没有意图树的旧会话**
+    （账上无 `intent.compiled`）也会平白多出一个空表键（`intent_binding: {}`）——
+    旧路径不再逐字节不变。现在绑定为空（无封口**或**无编译）⇒**一个键都不加**；
+    绑定非空才写进去（键的落位不变）。
+
+    判据在读侧（`womod.intent_workorder_binding`）：空表＝无绑定，不猜、不跨会话重放。
+    """
+    if binding:
+        base["intent_binding"] = binding
+    return base
+
+
 def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = None,
                     ctx: bool | None = None,   # None＝随 ctx_default（考场开）；考题可显式钉
                     max_rounds: int | None = None, gate_bridges=None,
@@ -3014,6 +3062,14 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     session_dir = str(session.dir)
     state = fold(session)
     base_commit = str(state.get("base_commit") or "")
+    # 批 88b：同会话绑定（工单封口 ↔ 意图树编译）——**读侧派生，零写**。
+    # 工单在会话前封口、意图树在会话内才编译：**封口后不许把树指纹塞回包线**
+    # （那会改 sealed_hash，破 AGT-18/19 冻结面）。这里从同会话账现读绑定四件，
+    # 缺任一事件＝无绑定（返回空表，不猜）。旧非 intent_pre 会话＝无绑定、
+    # 旧路径逐字节不变（干跑档输出一字不动——本函数只读账，不写任何东西）。
+    # **绑定非空才写进底座**（批 88b 修正）：无 compiled 的旧会话不多空键。
+    binding = womod.intent_workorder_binding(session_dir)
+    base = _apply_intent_binding(base, binding)
 
     # 批51：墙钟到点在**宏步骤内部**被检出（引擎侧模型轮边界落的 `task.failed`
     # ／rule＝LIV-05）——从会话账**现读**那枚落账，按**强制交卷**（不是 abort）

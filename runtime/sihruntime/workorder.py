@@ -435,3 +435,81 @@ def legacy_task_allowed(task: str) -> tuple[bool, str]:
         if entry["task_sha16"].lower() == digest:
             return True, str(entry.get("signed_by", ""))
     return False, f"旧 str 任务不在白名单（task_sha16={digest}；SIH_WO_LEGACY_WHITELIST）"
+
+
+# ---- 同会话绑定（批 88b）：工单封口 ↔ 意图树编译（读侧派生，零写）----
+
+def intent_workorder_binding(session_dir) -> dict:
+    """**同会话账**里取「工单封口 ↔ 意图树编译」绑定（读侧派生，零写）。
+
+    绑定四件：`{sealed_hash, tree_sha16, pipeline_sha, tree_ref}`——
+      * `sealed_hash`：该会话账上**最近**一条 `workorder.sealed` 事件的封口哈希；
+      * `tree_sha16`／`pipeline_sha`／`tree_ref`：该会话账上**最近**一条
+        `intent.compiled` 事件的载荷键（键名与载荷取数映射**现读**政策件
+        `[workorder.intent_bridge]`，代码零私设字段名）。
+
+    **缺任一事件＝无绑定**（返回 `{}`，不猜、不跨会话重放）：没有封口就没有工单，
+    没有编译就没有树——两件缺一即不成立。
+
+    **绝不改写已封口包线**：本函数只读账，既不写事件、也不写第二本权威账，
+    更不把树节点复制进 `targets`／`accept_cmds`（AGT-18/19 冻结面不动）。
+
+    口径（全在政策件里）：
+      * 事件型（`workorder.sealed`／`intent.compiled`）→ 政策件 `[events].kinds`
+        与 `[workorder.intent_bridge].event` 现读；
+      * 载荷取数键 → 政策件 `[workorder.intent_bridge].payload_keys` 现读。
+
+    旧非 intent_pre 会话（账上无 `intent.compiled`）→ 返回 `{}`（无绑定），
+    旧路径逐字节不变。
+    """
+    policy = load_policy()
+    bridge = policy.get("intent_bridge") or {}
+    compiled_event = str(bridge.get("event") or "")
+    payload_keys = {str(k): str(v) for k, v in (bridge.get("payload_keys") or {}).items()}
+    # 封口事件型：从政策件事件词表按尾段取（`sealed` 那一族）。
+    sealed_event = ""
+    for kind in policy["kinds"]:
+        if kind.rsplit(".", 1)[-1] == "sealed":
+            sealed_event = kind
+            break
+    if not sealed_event or not compiled_event or not payload_keys:
+        # 政策件缺桥段／缺事件型＝无桥可读（fail-closed：不猜，返回无绑定）。
+        return {}
+    ledger_path = Path(session_dir) / "ledger.ndjson"
+    if not ledger_path.is_file():
+        return {}
+    sealed_payload: dict | None = None
+    compiled_payload: dict | None = None
+    try:
+        lines = ledger_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return {}
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue                      # 坏行跳过（账坏由别处执法），不猜
+        if not isinstance(ev, dict):
+            continue
+        kind = str(ev.get("type") or "")
+        payload = ev.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        if kind == sealed_event:
+            sealed_payload = payload     # 后写的盖前写的（取最近一条）
+        elif kind == compiled_event:
+            compiled_payload = payload
+    if sealed_payload is None or compiled_payload is None:
+        return {}                         # 缺任一事件＝无绑定
+    sealed_hash = str(sealed_payload.get("sealed_hash") or "")
+    if not sealed_hash:
+        return {}
+    binding = {"sealed_hash": sealed_hash}
+    # 三格取数：载荷键名现读政策件映射（可选格名 → 载荷键）；缺一格＝该格空串
+    # （半棵指纹不补、不猜）。返回键＝载荷键名（tree_sha16／pipeline_sha／tree_ref）。
+    for cell, key in payload_keys.items():
+        value = compiled_payload.get(key) if key else None
+        binding[key] = str(value) if isinstance(value, str) else ""
+    return binding
