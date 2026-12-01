@@ -1357,6 +1357,13 @@ anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
+name = "py/taskbook.py:failure_circuit"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-13"
+
+[[unit]]
 name = "py/tide_poc.py:affect"
 kind = "engine"
 coverage = "modeled"

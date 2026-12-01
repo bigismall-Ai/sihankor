@@ -1,0 +1,53 @@
+# 代码判重政策（code-probe-policy）——probe --code 模式的判据面；代码只求值，判据不私设。
+#
+# 授权链：法源侧 NPL-02/NPL-03/NPL-04（core/mathematical-model/nameplate-registry.toml）
+#   ＋ MEM-03（core/mathematical-model/memory.toml）→ 本件 → py/code_index.py（索引与判重）
+#   ＋ py/probe.py --code scan|query|check（对外仍属 probe 设备，**不新增门**）。
+#
+# version 不写字面量（照 eye-policy 规矩）：政策指纹＝本件全文哈希，机器派生
+#   （code_index.policy_version）。改一字即换版本。
+#
+# 语义口径（法源侧原话照抄，机器只求值）：
+#   * NPL-02 机械判重：dup(i,j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))
+#     —— 落法：signature_hash 同 ∧ body_hash 同 ⇒ **精确重复**（check 面红）。
+#   * NPL-04 合法共存：sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i,j)
+#     —— 落法：signature_hash 同 ∧ body_hash 异 ⇒ 不判重（合法共存，不红）。
+#   * NPL-03 疑似退人：suspect(i,j) → human(i,j) ∧ ¬merge(i,j)
+#     —— 落法：token shingle Jaccard 近似候选 ⇒ **只列 suspect**，不自动合并、不阻断。
+#   * MEM-03 相似去重：J(m,m2) ≥ theta_dup → merge_into(m,m2)
+#     —— 落法：本件对代码**只取其审阅面**：近重复进审阅清单，不进判重闸。
+
+[policy]
+id = "code-probe-policy"
+note = "代码 AST 判重索引的判据面：扫描根与排除式、精确重复口径（signature_hash＋body_hash）、近似候选口径（token shingle Jaccard）。本批未授权新裁定，故本件不引 ruling id（裁定面零自设）。"
+
+# 扫描根（相对仓根）：py/ 与 runtime 的两个执行根。不扫 runtime/tests（排除式已含 tests）。
+roots = ["py", "runtime/sihruntime", "runtime/bench"]
+
+# 排除式：路径任一段命中即排除（目录段名或文件名同名皆中）。
+excludes = ["tests", "test", "generated", "vendor", ".git", "__pycache__", ".mypy_cache", ".pytest_cache", ".venv", "node_modules", "fixtures"]
+
+# 收录的符号种类：function／async_function／method／class。
+kinds = ["function", "async_function", "method", "class"]
+
+# 精确重复口径（NPL-02）：同 signature_hash ∧ 同 body_hash。
+exact_rule = "same_signature_hash_and_same_body_hash"
+
+# 近似候选口径（MEM-03）：token shingle Jaccard。
+suspect_rule = "token_shingle_jaccard"
+
+# shingle 长度（token 窗）：k 个连续规范化 token 成一 shingle。
+shingle_size = 5
+
+# Jaccard 阈值：≥ 即进 suspect 清单（只审阅，不红）。MEM-03 的 theta_dup 在代码面的收窄取值。
+theta_suspect = 0.85
+
+# 近似候选的最小 token 数：太短的符号（getter／一行体）结构噪音大于信息，不进近似清单。
+near_min_tokens = 8
+
+# 每个符号最多保留的近似伙伴数（降序取前几，同分按 id 升序）；全局清单上限。
+suspect_top_per_symbol = 5
+suspect_max_pairs = 500
+
+# scan 模式写出的索引件路径（相对仓根；生成物面，随渲重产，勿手改）。
+index_out = "generated/code-index.json"
