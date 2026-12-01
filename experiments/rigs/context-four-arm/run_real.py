@@ -188,7 +188,7 @@ def build_payload(port: str, model: str, system_prompt: str, user_prompt: str) -
             {"role": "user", "content": user_prompt},
         ],
         "stream": False,
-        "max_tokens": 256 if port == "qwen" else 4096,
+        "max_tokens": 256 if port == "qwen" else (8192 if port == "minimax" else 4096),
         "temperature": 0,
     }
     if port == "qwen":

@@ -236,7 +236,7 @@
 - **输出封顶**：Qwen `max_tokens=256`；DeepSeek `max_tokens=4096`（其思考 token 可占 1000+，2048 仍出现全思考空正文）；
   两端 `temperature=0`。封顶只防无限生成，不改判卷契约。cap2048 的首格无效响应已归档，不计入质量读数。
 - **第二端口切换**：DeepSeek eco 后续 calib 出现传输错，按停止条件停批并归档；正批第二端口改用 MiniMax M3.1-Flash，
-  待其 5h 窗恢复后发车。DeepSeek 所有无效读数均不计入质量分母。
+  待其 5h 窗恢复后发车。DeepSeek 所有无效读数均不计入质量分母。MiniMax `max_tokens=8192`（思考 token 可占 3000+）。
 
 ### revision 2（2026-12-02，分支 `law/context-four-arm-real`）
 
