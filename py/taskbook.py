@@ -1875,6 +1875,24 @@ def merge_finish(*, policy: dict, main_dir: Path, branch: str, base: str,
             "detail": {"gates": res.get("detail", "")}}
 
 
+def close_base_for(*, base: str, branch: str, lease_base: str,
+                   already_collected: bool, repo: Path) -> str:
+    """收稿比较基线：正常未合并分支对 master；已合并旧活才按建场基线补办。
+
+    P-225 纠正：旧实现只要 lease_base 在场就用它，导致主仓在派工后的所有提交
+    都被算成本批差异（decision 批实测 29 笔而非 1 笔）。只有分支已经并入
+    master、但 taskbook 没收过稿时，才需要用建场基线补办 close 五项。
+    """
+    if already_collected:
+        return base
+    merged = subprocess.run(
+        ["git", "-C", str(repo), "merge-base", "--is-ancestor", branch, base],
+        capture_output=True, text=True, timeout=60)
+    if merged.returncode == 0 and lease_base:
+        return lease_base
+    return base
+
+
 def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
             main_dir: Path | None = None, wait_seconds: int | None = None,
             gates_cmd: list[str] | None = None, baseline_file: str | None = None,
@@ -1994,17 +2012,9 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     # 不把幂等重收伪装成补办。
     already_collected = any(
         str(r.get("run_id")) == run_id and r.get("event") == "merged" for r in rows)
-    close_base = base
-    if already_collected:
-        close_base = base
-    elif lease_base:
-        close_base = lease_base
-    else:
-        mb = subprocess.run(["git", "-C", str(repo), "merge-base", base,
-                             str(d.get("branch", ""))],
-                            capture_output=True, text=True, timeout=60)
-        if mb.returncode == 0 and mb.stdout.strip():
-            close_base = mb.stdout.strip()
+    close_base = close_base_for(
+        base=base, branch=str(d.get("branch", "")), lease_base=lease_base,
+        already_collected=already_collected, repo=repo)
     close_results, exam_files, baseline, baseline_src = run_close_checks(
         policy, wt_dir, close_base, baseline_file, gates_cmd, profile, require_profile=True)
     close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
