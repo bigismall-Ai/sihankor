@@ -607,6 +607,44 @@ class Taskbook2RunsLedgerTest(unittest.TestCase):
             self.assertEqual(summary["by_event"]["merged"], 1)
             self.assertEqual(len(summary["runs"]), 1)
 
+    def test_09b_cancelled_event_in_closure(self):
+        """cancelled 入事件型闭集：作废行**可装载**；越型事件**仍拒**。
+
+        P-228 历史废弃工地留下的 cancelled 行若装不进账 → 整本账装载即验红 →
+        所有 collect 退人（两行作废堵死整条链）。本型钉两件事：
+          一 cancelled 行能写能装（闭集认它）；
+          二 闭集没扩容到「什么都收」——越型事件照样拒载。
+        """
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            policy = taskbook.load_policy(POLICY_PATH)
+            path = tmp / "runs.ndjson"
+            row = {f: "" for f in policy["runs"]["fields"]}
+            row.update({"run_id": "tb-cancel", "event": "cancelled",
+                        "ts": "2026-12-01T13:30:21Z",
+                        "spec_path": "s.md", "spec_sha256": "b" * 64, "branch": "law/x",
+                        "worktree": "/tmp/x", "backend": "mcode-exec", "seat": "g",
+                        "session_pid": 1, "output_file": "/tmp/x/out.txt",
+                        "note": "P-228 历史废弃工地", "steps": []})
+            # 一 cancelled 行：可写（append 不拒）且可装（装载即验零红）
+            taskbook.append_run_event(dict(row), path, policy)
+            rows, problems = taskbook.load_runs(path, policy)
+            self.assertEqual(problems, [], f"cancelled 行没装进账：{problems}")
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["event"], "cancelled")
+            summary = taskbook.summarize_runs(rows, policy)
+            self.assertEqual(summary["by_event"]["cancelled"], 1)
+            # 二 越型事件**仍拒**（闭集没被撑大）
+            bad = dict(row)
+            bad["event"] = "bogus"
+            path.write_text(json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
+            _, problems = taskbook.load_runs(path, policy)
+            self.assertTrue(problems, "越型事件没被拒载")
+            self.assertTrue(any("事件越闭集" in p for p in problems))
+            # 三 写侧同样按闭集拒（append 越型即拒，不许绕装载面写进账）
+            with self.assertRaises(taskbook.PolicyError):
+                taskbook.append_run_event(dict(bad), path, policy)
+
 
 class Taskbook2CommitMsgLintTest(unittest.TestCase):
     """⑩ merge-review-shadow 件1 接进：commit 主题行还须过固定模板 lint

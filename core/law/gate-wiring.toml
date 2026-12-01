@@ -63,6 +63,7 @@ pin = [
   "runtime/tests/test_task_validity.py",
   "runtime/tests/test_p0_model_snapshot.py",
   "runtime/tests/test_p06_judge_supply_chain.py",
+  "runtime/tests/test_shell_isolation.py",
 ]
 runs = [
   "runtime/sihruntime/",

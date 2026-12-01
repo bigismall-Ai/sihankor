@@ -14,6 +14,8 @@
   ⑥ 账重放：造账→单遍推导现势＝手算；篡改中间行→链验红；
   ⑦ 接线：dispatch 冒烟夹具（假后端）→ sealed 行在场带 run_id；collect merged→returned 行；
   ⑧ 政策件缺段／越闭集拒载。
+  ⑨ 作废事件（cancelled，P-228 清场）：作废行**可写可装**；作废租约是**终态**——
+     不占分支、不占押金；越型事件仍拒（闭集没被撑大）。
 
 诚实面（前置说明，不藏）：本件的扫场三态与漂移判定要真 git 事实，故在沙箱仓里跑真 git
 （沙箱仓＝临时目录里的真仓，master 分支＋真 worktree）；不碰仓内主检出，不联网。
@@ -406,6 +408,133 @@ class LeasePolicyTest(unittest.TestCase):
             self.assertIn("not_a_state", str(ctx2.exception), "越闭集时没点名越界的值")
             # 正常件装载即过
             self.assertTrue(lease.load_policy(POLICY_PATH))
+
+
+class LeaseCancelledEventTest(unittest.TestCase):
+    """⑨ 作废事件（cancelled）：作废行可装载；作废租约是终态——不占分支、不占押金。
+
+    P-228 清场在租约账里落了两行 cancelled：闭集不收它 ⇒ 租约账装载红 ⇒
+    precheck 抛「租约账装载红」⇒ **建场/派单全线退人**。本型钉四件事：
+      一 作废行能写能装（装载零红、链验零红）；
+      二 推导出的末态＝cancelled 且是终态（终态集合现读政策件）；
+      三 不占分支（排他闸放行）＋不占押金（不在「在手租约」集里）；
+      四 越型事件**仍拒**——闭集没被撑大到「什么都收」。
+    """
+
+    def test_09_cancelled_row_loads_and_is_terminal(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            wt = Path(td) / "wt-cancel"
+            _git(repo, "worktree", "add", "-b", "law/cancel", str(wt), "master")
+            sealed = lease.seal(branch="law/cancel", base_commit=_sha(wt, "HEAD"),
+                                holder="g", worktree=str(wt), run_id="run-c",
+                                policy=policy, repo=repo)
+            ledger = repo / policy["ledger"]["path"]
+            # 一 作废行：走真写面（prev/hash 由工具补）
+            draft = {f: "" for f in lease.body_fields(policy)}
+            draft.update({"lease_id": sealed["lease_id"], "event": "cancelled",
+                          "ts": "2026-12-01T13:30:21Z", "branch": "law/cancel",
+                          "base_commit": sealed["base_commit"], "worktree": str(wt),
+                          "holder": "g", "sealed_at": sealed["sealed_at"],
+                          "run_id": "run-c", "note": "P-228 清场"})
+            lease.append_event(draft, ledger, policy)
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [], f"cancelled 行没装进账：{problems}")
+            self.assertEqual(lease.check_chain(ledger, policy), [], "作废行链验就红")
+            # 二 推导：末态＝cancelled，且是终态
+            leases = lease.derive(rows, policy, lease.ahead_fn(repo))
+            state = {L["lease_id"]: L for L in leases}
+            L = state[sealed["lease_id"]]
+            self.assertEqual(L["state"], "cancelled", "作废行没落在 cancelled 态")
+            self.assertTrue(L["terminal"], "作废租约不是终态")
+            self.assertIn("cancelled", list(policy["states"]["terminal_states"]),
+                          "终态集合里没有 cancelled")
+            # 三 不占分支：作废租约在场的同分支仍可再签（排他闸不拦）
+            self.assertEqual(lease.check_exclusive(leases, "law/cancel"), "",
+                             "作废租约仍占着分支")
+            # 四 不占押金：作废态不在「在手租约」集里
+            active = list(_params(policy)["deposit_active_states"])
+            held = [x["lease_id"] for x in leases if str(x["state"]) in active]
+            self.assertNotIn(sealed["lease_id"], held, "作废租约仍占着押金")
+            # 五 越型事件仍拒（闭集没被撑大）
+            bad = dict(draft)
+            bad["event"] = "bogus"
+            with self.assertRaises(lease.LeaseError):
+                lease.append_event(bad, ledger, policy)
+
+    def test_10_terminal_leases_cannot_renew(self):
+        """终态租约不许续约：作废（cancelled）拒、已归还（returned）拒、活跃（active）仍可续。
+
+        续约闸按政策件 ``[states].terminal_states`` 判（不钉字面量）：作废租约被续约
+        会「复活」回 active——重新占分支、重新占押金，作废必须是真的作废。
+        """
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            terminal = list(policy["states"]["terminal_states"])
+            wt = Path(td) / "wt-renew"
+            _git(repo, "worktree", "add", "-b", "law/renew", str(wt), "master")
+            sealed = lease.seal(branch="law/renew", base_commit=_sha(wt, "HEAD"),
+                                holder="g", worktree=str(wt), run_id="run-r",
+                                policy=policy, repo=repo)
+            lid = sealed["lease_id"]
+            ledger = repo / policy["ledger"]["path"]
+
+            def _cancel(lid: str) -> None:
+                draft = {f: "" for f in lease.body_fields(policy)}
+                draft.update({"lease_id": lid, "event": "cancelled",
+                              "ts": "2026-12-01T13:30:21Z", "branch": "law/renew",
+                              "base_commit": sealed["base_commit"], "worktree": str(wt),
+                              "holder": "g", "sealed_at": sealed["sealed_at"],
+                              "run_id": "run-r", "note": "P-228 清场"})
+                lease.append_event(draft, ledger, policy)
+
+            # 一 作废租约：续约即拒（且不许被「复活」回 active）
+            _cancel(lid)
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease.renew(lid, policy=policy, repo=repo, note="探针")
+            self.assertIn("终态", str(ctx.exception), "续约拒时没点名终态")
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[lid], "cancelled", "作废租约被续约复活了")
+            self.assertNotIn("renewed", [r["event"] for r in rows],
+                             "作废租约竟落了 renewed 行")
+
+            # 二 已归还租约：续约仍拒（老口径不许被新改动放松）
+            _git(repo, "branch", "law/renew2", "master")
+            lid2 = lease.seal(branch="law/renew2", base_commit=_sha(wt, "HEAD"),
+                              holder="g", worktree=str(wt), run_id="run-r2",
+                              policy=policy, repo=repo)["lease_id"]
+            lease.returned(lid2, policy=policy, repo=repo, note="已收工")
+            with self.assertRaises(lease.LeaseError) as ctx2:
+                lease.renew(lid2, policy=policy, repo=repo, note="探针")
+            self.assertIn("终态", str(ctx2.exception), "已归还租约的续约拒没点名终态")
+
+            # 三 非终态租约：续约**仍可**（终态判定不许误伤活租约）
+            #   刚签＝sealed（非终态）→ 续约 → active → 再续约仍可
+            _git(repo, "branch", "law/renew3", "master")
+            lid3 = lease.seal(branch="law/renew3", base_commit=_sha(wt, "HEAD"),
+                              holder="g", worktree=str(wt), run_id="run-r3",
+                              policy=policy, repo=repo)["lease_id"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[lid3], "sealed", "刚签的租约态不是 sealed")
+            self.assertNotIn(states[lid3], terminal, "sealed 不该是终态")
+            renewed = lease.renew(lid3, policy=policy, repo=repo, note="续约探针")
+            self.assertEqual(renewed["event"], "renewed")
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[lid3], "active", "续约后态不是 active")
+            self.assertNotIn("active", terminal, "active 不该是终态")
+            renewed2 = lease.renew(lid3, policy=policy, repo=repo, note="再续约探针")
+            self.assertEqual(renewed2["event"], "renewed", "active 租约续约被拒＝误伤")
 
 
 # —— 替身件（⑦ 接线面沿用 taskbook2 同款：出与真件同形产物／末行 JSON）——

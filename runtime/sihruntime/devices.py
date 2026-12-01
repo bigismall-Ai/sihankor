@@ -30,6 +30,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 import urllib.error
@@ -40,6 +41,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import blobstore, search_backends
+from . import shell_sandbox
 from . import workorder as womod
 from . import named_deletion as memlaw07      # MEM-07 点名删除律（2026-11-20 删除立法批）
 from .canon import canonical_json, sha16
@@ -5031,23 +5033,49 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
         raise DeviceError(f"cwd 不是目录：{cwd!r}")
 
     started = time.time()
-    # 验收环境批：验收面（inherit_env=True）`-c` 不重读登录档——继承 PATH 才
-    # 落地（-l 的 /etc/profile 会把 PATH 洗回系统默认）；模型面 `-lc` 不动。
-    proc = subprocess.Popen(["/bin/sh", "-c" if inherit_env else "-lc", cmd], cwd=workdir,
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE,
-                            env=_accept_env() if inherit_env else _clean_env(),
-                            start_new_session=True)
-    timed_out = False
-    killed_after: float | None = None
-    try:
-        raw_out, raw_err = proc.communicate(timeout=applied)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        killed_after = time.time() - started
-        _kill_group(proc)
-        raw_out, raw_err = proc.communicate()
-    duration_ms = int((time.time() - started) * 1000)
+    sandbox_info: dict | None = None
+    limits_info: dict | None = None
+    resource_error: str | None = None
+    if inherit_env:
+        # 验收面：**不套模型沙箱**——验收命令是封口包线冻结的法定件，不是模型
+        # 现编的；仍走既有验收白名单环境（`_accept_env`）与既有墙钟钳
+        # （clamp_high 验收窗口）。两套策略边界见 core/law/shell-isolation-policy.toml。
+        proc = subprocess.Popen(["/bin/sh", "-c", cmd], cwd=workdir,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE,
+                                env=_accept_env(),
+                                start_new_session=True)
+        timed_out = False
+        killed_after: float | None = None
+        try:
+            raw_out, raw_err = proc.communicate(timeout=applied)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            killed_after = time.time() - started
+            _kill_group(proc)
+            raw_out, raw_err = proc.communicate()
+        exit_code = int(proc.returncode if proc.returncode is not None else -1)
+        duration_ms = int((time.time() - started) * 1000)
+    else:
+        # P0-2：模型面进 **OS 级沙箱**（判据住 core/law/shell-isolation-policy.toml）
+        # ——**写**只许工作区与明确临时目录（法源根 core/law 写禁：改册／删册即拒），
+        # **读**是系统只读面与工具链可读、家目录树禁读（不是「只许读工作区」），
+        # 默认禁网，并受内存／CPU／进程数／输出体积／墙钟五项上限。
+        # 沙箱不可用＝拒（失败关闭），不回退裸 shell。
+        try:
+            res = shell_sandbox.run_sandboxed(
+                root, cmd, _rel_cwd(root, workdir), applied, _clean_env())
+        except shell_sandbox.SandboxError as exc:
+            raise DeviceError(f"沙箱不可用（失败关闭）：{exc}") from exc
+        raw_out = res["stdout_bytes"]
+        raw_err = res["stderr_bytes"]
+        timed_out = bool(res["timed_out"])
+        killed_after = res["killed_after_s"]
+        exit_code = int(res["exit_code"])
+        duration_ms = int(res["duration_ms"])
+        sandbox_info = res["sandbox"]
+        limits_info = res["limits"]
+        resource_error = res["resource_error"]
 
     stdout, out_meta = _truncate_output(raw_out or b"")
     stderr, err_meta = _truncate_output(raw_err or b"")
@@ -5056,7 +5084,7 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     return {
         "cmd": cmd,
         "cwd": _rel_cwd(root, workdir),
-        "exit_code": int(proc.returncode if proc.returncode is not None else -1),
+        "exit_code": exit_code,
         "stdout": stdout,
         "stderr": stderr,
         "duration_ms": duration_ms,
@@ -5068,6 +5096,10 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
         "applied_timeout_s": applied,
         "out_sha": digest,
         "truncated": {"stdout": out_meta, "stderr": err_meta},
+        # P0-2 沙箱面（模型面有值；验收面为 None＝不套模型沙箱）。
+        "sandbox": sandbox_info,
+        "limits": limits_info,
+        "resource_error": resource_error,
     }
 
 
@@ -5251,10 +5283,19 @@ def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
     log_path = bg / f"{job_id}.log"
     log_fh = log_path.open("wb")
     try:
-        proc = subprocess.Popen(["/bin/sh", "-lc", cmd], cwd=Path(root),
+        # P0-2：后台作业（模型面）同样进 **OS 级沙箱**——沙箱不可用＝拒
+        # （失败关闭，不回退裸 shell）；资源上限与模型 shell 同册。
+        try:
+            plan = shell_sandbox.build_plan(workspace=Path(root))
+            limits = shell_sandbox.policy_limits()
+        except shell_sandbox.SandboxError as exc:
+            raise DeviceError(f"沙箱不可用（失败关闭）：{exc}") from exc
+        argv = list(plan["argv"]) + ["/bin/sh", "-c", cmd]
+        proc = subprocess.Popen(argv, cwd=Path(root),
                                 stdin=subprocess.DEVNULL, stdout=log_fh,
                                 stderr=subprocess.STDOUT, env=_clean_env(),
-                                start_new_session=True)
+                                start_new_session=True,
+                                preexec_fn=shell_sandbox.rlimit_preexec(limits))
     finally:
         log_fh.close()
     _BG_PROCS[int(proc.pid)] = proc
@@ -5264,11 +5305,75 @@ def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
             "requested_timeout_s": requested,
             "finished": False, "exit_code": None, "read_to": 0}
     _write_json(_bg_meta_path(bg, job_id), meta)
+    # P0-2：后台作业的资源核（进程数／内存／输出体积／墙钟）——与前台模型 shell
+    # 同册同口径（后台作业的输出落日志文件，故输出体积按**日志字节数**核）。
+    _bg_monitor(_bg_meta_path(bg, job_id), meta, log_path)
     return {"op": "start", "job_id": job_id, "pid": int(proc.pid),
             "log": f"bg/{job_id}.log", "pid_file": f"bg/{job_id}.pid",
             "cmd": cmd, "running": True, "exit_code": None,
             "timeout_s": limit, "requested_timeout_s": requested,
             "applied_timeout_s": limit}
+
+
+def _bg_monitor(meta_path: Path, meta: dict, log_path: Path) -> None:
+    """后台作业的资源核（守护线程）——进程数／内存／输出体积／墙钟四顶。
+
+    后台作业是「起了就不管」的形态：没人轮询时也得有人盯着上限，否则一个
+    无限 fork／无限写日志的后台作业就绕过了模型面的资源封顶。超限即杀组并
+    在元数据里留 ``resource_error``（账上可查，不静默）。
+    """
+    limits = shell_sandbox.policy_limits()
+    pid = int(meta.get("pid") or 0)
+    started = float(meta.get("started_at") or 0.0)
+    wall = limits["wall_clock_s"]
+    limit = meta.get("timeout_s")
+
+    def _run() -> None:
+        while True:
+            time.sleep(0.2)
+            # 输出体积**先**核：作业跑完了、日志已经超顶，照样是超顶（产出的
+            # 体积不会因为进程退了就不算）——故这一核排在「作业还在不在」之前。
+            try:
+                size = log_path.stat().st_size
+            except OSError:
+                size = 0
+            if size > limits["max_output_bytes"]:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "output_bytes")
+                return
+            if pid not in _BG_PROCS:
+                return
+            elapsed = time.time() - started
+            if (limit and elapsed > float(limit)) or elapsed > wall:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "wall_clock_s")
+                return
+            procs, rss = shell_sandbox.group_stats(pid)
+            if procs > limits["max_processes"]:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "max_processes")
+                return
+            if rss > limits["memory_bytes"]:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "memory_bytes")
+                return
+
+    try:
+        threading.Thread(target=_run, daemon=True).start()
+    except RuntimeError:  # pragma: no cover - 线程起不来时不阻塞作业本体
+        pass
+
+
+def _bg_mark(meta_path: Path, meta: dict, reason: str) -> None:
+    """把资源超限如实落进元数据（可查，不静默）。"""
+    meta = dict(meta)
+    meta["resource_error"] = reason
+    meta["finished"] = True
+    meta["exit_code"] = meta.get("exit_code")
+    try:
+        _write_json(meta_path, meta)
+    except OSError:  # pragma: no cover
+        pass
 
 
 def _bg_output(root: Path, bg: Path, job_id) -> dict:
@@ -5300,6 +5405,8 @@ def _bg_output(root: Path, bg: Path, job_id) -> dict:
         "killed_after_s": meta.get("killed_after_s"),
         "requested_timeout_s": meta.get("requested_timeout_s"),
         "applied_timeout_s": meta.get("timeout_s"),
+        # P0-2：资源超限项（后台作业的资源核留下的名字；未超限＝None）。
+        "resource_error": meta.get("resource_error"),
     }
 
 

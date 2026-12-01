@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -923,6 +923,48 @@ kind = "policy"
 coverage = "provisional"
 since = "2026-11-19"
 reason = "先码后法候补数学模型：政策件〈severe-testing〉判据段〈state_rules〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "shell-isolation-policy/limits"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈limits〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "shell-isolation-policy/platforms"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈platforms〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "shell-isolation-policy/profiles"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈profiles〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "shell-isolation-policy/paths"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈paths〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "shell-isolation-policy/backends"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈backends〉在执法登记册无在册数学模型锚"
+
+[[unit]]
+name = "shell-isolation-policy/faces"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈faces〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "signoff-policy/change_kinds"
