@@ -157,7 +157,12 @@ def _corpus_files() -> list[Path]:
     return [REPO / rel for rel in _resolve_corpus()["used_files"]]
 
 
-DEFAULT_CORPUS_FILES = _corpus_files()
+def default_corpus_files() -> list[Path]:
+    """语料只在显式冻结/去重时扫描；避免执行器 import 期遍历整台 /srv。"""
+    return _corpus_files()
+
+
+DEFAULT_CORPUS_FILES: list[Path] = []
 
 
 def dedup_report(tasks, corpus_texts, threshold: float = DEDUP_THRESHOLD) -> dict:
