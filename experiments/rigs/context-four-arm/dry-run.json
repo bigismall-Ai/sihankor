@@ -1,4 +1,14 @@
 {
+  "arm_budget_tokens": 240,
+  "arm_face": {
+    "candidates_within_budget": true,
+    "candidates_within_budget_count": 40,
+    "d_overflow_all": true,
+    "d_overflow_count": 40,
+    "pairwise_distinct": true,
+    "pairwise_distinct_count": 40,
+    "task_count": 40
+  },
   "batch_valid": true,
   "calib_count": 20,
   "corpus_note": "工单点的 718／ADJUDGE／试点 三套语料在本仓盘上未定位到同名件；回退到 runtime/bench/questions（题面＋题库快照），去重口径不变。",
@@ -13,9 +23,11 @@
   "fields_present": {
     "decoys": true,
     "early_constraints": true,
-    "irrelevant_history": true
+    "irrelevant_history": true,
+    "prev_context": true
   },
   "holdout_count": 20,
+  "holdout_ids_sha256": "60bee1ae49836be688efd94fd6ffc5e9bc33b931ea6182a2e59de40ae11bf43b",
   "negative_fixture": {
     "all_reproducible": true,
     "budget": 240,
@@ -25,8 +37,9 @@
   "negative_reproducible": true,
   "no_model_calls": true,
   "note": "合成题只作结构自检与负例夹具，不构成真实能力证明。",
+  "revision": 2,
   "seed": 20261201,
   "split_disjoint": true,
   "task_count": 40,
-  "taskbook_sha256": "b863dcd722fa30e3245b72f389a493b922e9f0ab04677d56a917a59084a5b62b"
+  "taskbook_sha256": "161678e5eab19d1bd15f0624fed4fdb5484f4749ed9d90edf1f5da3a98ab7a32"
 }

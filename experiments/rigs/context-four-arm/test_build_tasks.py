@@ -21,7 +21,7 @@ import build_tasks as bt  # noqa: E402
 import metrics as mx  # noqa: E402
 
 
-# 预注册必含七段（缺段即红）。段标题用固定串，便于机械对表。
+# 预注册必含八段（缺段即红）。段标题用固定串，便于机械对表。
 REQUIRED_PREREG_SECTIONS = (
     "## 一、四臂定义",
     "## 二、主判据",
@@ -30,7 +30,12 @@ REQUIRED_PREREG_SECTIONS = (
     "## 五、停止条件",
     "## 六、防背题措施",
     "## 七、冻结与复算",
+    "## 八、修订记录",
 )
+
+# rev2 判据钉死值（PREREG §八）：用户授权原文与预算口径，机械对表用。
+PREREG_REVISION_DATE = "2026-12-02"
+PREREG_AUTHORIZATION = "同意，你来安排，子代理或者mcode cli以及siinfer"
 
 
 def _git_status_porcelain():
@@ -241,9 +246,119 @@ class TestMetrics(unittest.TestCase):
             runs.append({"arm": "C", "task_id": f"c{i}", "quality_pass": i < 2,
                          "tokens": 10, "wall_clock_s": 0.1, "expand_count": 0,
                          "overflow": False, "truncation_traced": True})
-        verdict = mx.judge_noninferiority(runs, reference_arm="A", margin=0.05)
-        self.assertFalse(verdict["arms"]["C"]["noninferior"])
-        self.assertTrue(verdict["arms"]["A"]["noninferior"])
+        verdict = mx.judge_noninferiority(runs, reference_arm="A", margins=0.05)
+        arms = verdict["ports"][mx.LEGACY_PORT]["arms"]
+        self.assertFalse(arms["C"]["noninferior"])
+        self.assertTrue(arms["A"]["noninferior"])
+
+    def test_summary_ports_dimension(self):
+        runs = [
+            {"arm": "A", "port": "qwen", "task_id": "t1", "quality_pass": True,
+             "tokens": 100, "wall_clock_s": 1.0, "expand_count": 0,
+             "overflow": False, "truncation_traced": True},
+            {"arm": "A", "port": "deepseek", "task_id": "t1", "quality_pass": False,
+             "tokens": 110, "wall_clock_s": 2.0, "expand_count": 0,
+             "overflow": False, "truncation_traced": True},
+        ]
+        summary = mx.summarize(runs)
+        self.assertIn("ports", summary)
+        self.assertEqual(summary["arms"]["A"]["n"], 2)          # 兼容：逐臂汇总保留
+        self.assertEqual(summary["ports"]["qwen"]["n"], 1)
+        self.assertEqual(summary["ports"]["deepseek"]["n"], 1)
+        self.assertEqual(summary["ports"]["qwen"]["arms"]["A"]["quality_pass_count"], 1)
+        self.assertEqual(summary["ports"]["deepseek"]["arms"]["A"]["quality_pass_count"], 0)
+
+    def test_env_errors_not_counted_as_quality_failures(self):
+        runs = [
+            {"arm": "A", "port": "qwen", "task_id": "t1", "quality_pass": True,
+             "error_class": "ok", "tokens": 100, "wall_clock_s": 1.0},
+            {"arm": "A", "port": "qwen", "task_id": "t2", "quality_pass": False,
+             "error_class": "transport", "tokens": 0, "wall_clock_s": 0.0},
+        ]
+        slot = mx.summarize(runs)["arms"]["A"]
+        self.assertEqual(slot["env_error_count"], 1)
+        self.assertEqual(slot["n_ok"], 1)
+        self.assertEqual(slot["quality_pass_rate"], 1.0)   # 只由 ok 行现算
+        all_env = mx.summarize([
+            {"arm": "B", "port": "qwen", "task_id": "t1", "quality_pass": False,
+             "error_class": "timeout", "tokens": 0, "wall_clock_s": 900.0}])
+        self.assertIsNone(all_env["arms"]["B"]["quality_pass_rate"],
+                          "全环境错时不出假 0")
+
+    def test_per_port_independent_verdicts(self):
+        # B 在 qwen 劣后、在 deepseek 非劣 ⇒ 每端口裁决独立。
+        runs = []
+        for i in range(6):
+            runs.append({"arm": "A", "port": "qwen", "task_id": f"a{i}",
+                         "quality_pass": True, "tokens": 10, "wall_clock_s": 0.1,
+                         "error_class": "ok"})
+            runs.append({"arm": "B", "port": "qwen", "task_id": f"b{i}",
+                         "quality_pass": i < 2, "tokens": 10, "wall_clock_s": 0.1,
+                         "error_class": "ok"})
+            runs.append({"arm": "A", "port": "deepseek", "task_id": f"a{i}",
+                         "quality_pass": True, "tokens": 10, "wall_clock_s": 0.1,
+                         "error_class": "ok"})
+            runs.append({"arm": "B", "port": "deepseek", "task_id": f"b{i}",
+                         "quality_pass": True, "tokens": 10, "wall_clock_s": 0.1,
+                         "error_class": "ok"})
+        verdict = mx.judge_noninferiority(runs, "A", margins={"qwen": 0.05, "deepseek": 0.05},
+                                          margin_source="smoke:test")
+        self.assertFalse(verdict["ports"]["qwen"]["arms"]["B"]["noninferior"])
+        self.assertTrue(verdict["ports"]["deepseek"]["arms"]["B"]["noninferior"])
+        self.assertEqual(verdict["cross_port"]["B"]["direction"], "unstable")
+        self.assertEqual(verdict["margin_source"], "smoke:test")
+
+    def test_cross_port_same_direction(self):
+        runs = []
+        for port in ("qwen", "deepseek"):
+            for i in range(6):
+                runs.append({"arm": "A", "port": port, "task_id": f"a{i}",
+                             "quality_pass": True, "tokens": 10, "wall_clock_s": 0.1,
+                             "error_class": "ok"})
+                runs.append({"arm": "C", "port": port, "task_id": f"c{i}",
+                             "quality_pass": True, "tokens": 10, "wall_clock_s": 0.1,
+                             "error_class": "ok"})
+        verdict = mx.judge_noninferiority(runs, "A", margins=0.05, margin_source="s")
+        self.assertEqual(verdict["cross_port"]["C"]["direction"], "noninferior")
+
+    def test_margin_unset_never_silent_zero(self):
+        runs = [{"arm": "A", "port": "qwen", "task_id": "t1", "quality_pass": True,
+                 "tokens": 10, "wall_clock_s": 0.1, "error_class": "ok"},
+                {"arm": "C", "port": "qwen", "task_id": "t2", "quality_pass": True,
+                 "tokens": 10, "wall_clock_s": 0.1, "error_class": "ok"}]
+        verdict = mx.judge_noninferiority(runs, "A", margins=None)
+        self.assertEqual(verdict["verdict"], "unset")
+        self.assertIsNone(verdict["margin"])
+        self.assertEqual(verdict["margin_source"], "unset")
+        self.assertNotIn("noninferior", json.dumps(verdict["cross_port"]),
+                         "unset 不得携带任何非劣布尔结论")
+        # 单端口也不判优选（端口不足 2 ⇒ insufficient_ports）
+        verdict1 = mx.judge_noninferiority(runs, "A", margins=0.1, margin_source="s")
+        self.assertEqual(verdict1["cross_port"]["C"]["direction"],
+                         "insufficient_ports")
+
+    def test_smoke_file_rev2_and_legacy(self):
+        with _tmpdir() as tmp:
+            rev2 = {"margin_source": "smoke:SMOKE.json",
+                    "margins_by_port": {"qwen": 0.1, "deepseek": 0.2},
+                    "readings_by_port": {"qwen": {"A": [0.9]}}}
+            p2 = Path(tmp) / "SMOKE2.json"
+            p2.write_text(json.dumps(rev2), encoding="utf-8")
+            by_port, source = mx.load_smoke_file(str(p2))
+            self.assertEqual(by_port, {"qwen": 0.1, "deepseek": 0.2})
+            self.assertEqual(source, "smoke:SMOKE.json")
+            legacy = {"A": [0.8, 0.9], "B": [0.7, 0.75]}
+            p1 = Path(tmp) / "SMOKE1.json"
+            p1.write_text(json.dumps(legacy), encoding="utf-8")
+            by_port1, source1 = mx.load_smoke_file(str(p1))
+            self.assertEqual(by_port1, {})
+            self.assertTrue(source1.endswith(":legacy"))
+
+    def test_msw_zero_margin_zero_explicit(self):
+        # msw=0 ⇒ margin=0（明示接受口径，不臆造）
+        readings = {"A": [0.9, 0.9, 0.9], "B": [0.9, 0.9, 0.9]}
+        self.assertEqual(mx.noninferiority_margin(readings), 0.0)
+        self.assertEqual(mx.between_arm_se(readings), 0.0)
 
 
 class TestHoldoutSplit(unittest.TestCase):
@@ -263,6 +378,154 @@ class TestHoldoutSplit(unittest.TestCase):
             self.assertEqual(t["split"], "calib")
         for t in holdout:
             self.assertEqual(t["split"], "holdout")
+
+
+class TestPrevContext(unittest.TestCase):
+    """9（rev2）。每题带 prev_context：prev_exposed_ids 是 need 的真子集，C 增量面非空。"""
+
+    def test_all_tasks_carry_prev_context(self):
+        for t in bt.generate_tasks(seed=bt.SEED_DEFAULT, count=bt.COUNT_DEFAULT):
+            prev = t.get("prev_context")
+            self.assertIsInstance(prev, dict, f"{t['task_id']} 缺 prev_context")
+            exposed = prev.get("prev_exposed_ids")
+            residual = prev.get("prev_residual_text")
+            self.assertTrue(exposed, f"{t['task_id']} prev_exposed_ids 空")
+            self.assertIsInstance(residual, str)
+            self.assertTrue(residual.strip(), f"{t['task_id']} prev_residual_text 空")
+
+    def test_prev_exposed_is_proper_subset_of_needs(self):
+        for t in bt.generate_tasks(seed=bt.SEED_DEFAULT, count=bt.COUNT_DEFAULT):
+            need_ids = {m["id"] for m in t["materials"] if m["role"] == "need"}
+            exposed = set(t["prev_context"]["prev_exposed_ids"])
+            self.assertTrue(exposed <= need_ids, f"{t['task_id']} 暴露集越出 need")
+            self.assertLess(len(exposed), len(need_ids),
+                            f"{t['task_id']} 暴露集须为真子集（否则 C 面空）")
+
+    def test_arm_c_incremental_differs_from_a(self):
+        for t in bt.generate_tasks(seed=bt.SEED_DEFAULT, count=bt.COUNT_DEFAULT):
+            a_ids = {m["id"] for m in bt.select_arm_face(bt.ARM_A, t)}
+            c_ids = {m["id"] for m in bt.select_arm_face(bt.ARM_C, t)}
+            self.assertTrue(c_ids, f"{t['task_id']} C 面空")
+            self.assertTrue(c_ids < a_ids, f"{t['task_id']} C 应为 A 的真子集且不等于 A")
+
+    def test_arm_b_selects_two_from_all_materials(self):
+        for t in bt.generate_tasks(seed=bt.SEED_DEFAULT, count=bt.COUNT_DEFAULT):
+            b = bt.select_arm_face(bt.ARM_B, t)
+            self.assertEqual(len(b), 2, f"{t['task_id']} B 面应取 top2")
+            all_ids = {m["id"] for m in t["materials"]}
+            self.assertTrue({m["id"] for m in b} <= all_ids)
+
+
+class TestArmFaceFrozenBook(unittest.TestCase):
+    """10（rev2）。冻结册机械考题：40/40 题 A/B/C 两两不同；D>240；A/B/C≤240。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.book = [json.loads(line) for line in
+                    (RIG / "TASKS.jsonl").read_text(encoding="utf-8").splitlines()
+                    if line.strip()]
+
+    def test_frozen_book_has_40_tasks(self):
+        self.assertEqual(len(self.book), 40, "冻结册应为 40 题")
+
+    def test_frozen_book_abc_pairwise_distinct_40_of_40(self):
+        hits = 0
+        for t in self.book:
+            faces = {arm: {m["id"] for m in bt.select_arm_face(arm, t)}
+                     for arm in bt.CANDIDATE_ARMS}
+            pairs = [(bt.ARM_A, bt.ARM_B), (bt.ARM_A, bt.ARM_C), (bt.ARM_B, bt.ARM_C)]
+            if all(faces[x] != faces[y] for x, y in pairs):
+                hits += 1
+        self.assertEqual(hits, 40, f"A/B/C selected_ids 两两不同应 40/40，实为 {hits}")
+
+    def test_frozen_book_d_tokens_over_budget_40_of_40(self):
+        hits = sum(1 for t in self.book
+                   if bt.simulate_arm(bt.ARM_D, t, budget=240)["tokens"] > 240)
+        self.assertEqual(hits, 40, f"D 每题 tokens>240 应 40/40，实为 {hits}")
+
+    def test_frozen_book_candidate_tokens_within_budget_40_of_40(self):
+        hits = sum(1 for t in self.book
+                   if all(bt.simulate_arm(a, t, budget=240)["tokens"] <= 240
+                          for a in bt.CANDIDATE_ARMS))
+        self.assertEqual(hits, 40, f"A/B/C 每题 tokens≤240 应 40/40，实为 {hits}")
+
+    def test_arm_face_report_agrees(self):
+        report = bt.arm_face_report(self.book, budget=240)
+        self.assertTrue(report["pairwise_distinct"])
+        self.assertTrue(report["candidates_within_budget"])
+        self.assertTrue(report["d_overflow_all"])
+
+    def test_candidate_backpressure_drops_from_tail_with_trace(self):
+        # 小预算夹具：背压臂超限必须从尾部整件 drop 并在 pointer_out 留痕。
+        t = self.book[0]
+        readout = bt.simulate_arm(bt.ARM_A, t, budget=60)
+        self.assertTrue(readout["overflow"], "夹具预算下应先溢出")
+        self.assertTrue(readout["dropped_ids"], "背压臂应有整件 drop")
+        self.assertEqual(readout["pointer_out"], readout["dropped_ids"])
+        self.assertLessEqual(readout["tokens"], 60, "drop 后应回到预算内")
+        self.assertFalse(readout["trace_missing"])
+
+
+class TestProvenanceRev2(unittest.TestCase):
+    """11（rev2）。PROVENANCE 增字段：revision=2／arm_budget_tokens=240／holdout_ids_sha256。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.prov = json.loads((RIG / "PROVENANCE.json").read_text(encoding="utf-8"))
+
+    def test_revision_and_budget_fields(self):
+        self.assertEqual(self.prov.get("revision"), 2)
+        self.assertEqual(self.prov.get("arm_budget_tokens"), 240)
+        self.assertEqual(self.prov["cost_policy"]["token_estimator"], "chars4@1")
+
+    def test_holdout_ids_sha256_format(self):
+        sha = self.prov["split"].get("holdout_ids_sha256")
+        self.assertIsInstance(sha, str)
+        self.assertRegex(sha, r"^[0-9a-f]{64}$")
+
+    def test_holdout_ids_sha256_recomputes_from_taskbook(self):
+        book = [json.loads(line) for line in
+                (RIG / "TASKS.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+        holdout = [t for t in book if t["split"] == "holdout"]
+        self.assertEqual(bt.holdout_ids_sha256(holdout),
+                         self.prov["split"]["holdout_ids_sha256"])
+
+    def test_arm_face_recorded_green(self):
+        face = self.prov.get("arm_face", {})
+        self.assertTrue(face.get("pairwise_distinct"))
+        self.assertTrue(face.get("candidates_within_budget"))
+        self.assertTrue(face.get("d_overflow_all"))
+        self.assertEqual(face.get("pairwise_distinct_count"), 40)
+
+
+class TestPreregRevision(unittest.TestCase):
+    """12（rev2）。预注册修订节：授权原文、判卷契约、320 格总预算、margin 口径。"""
+
+    def setUp(self):
+        self.text = (RIG / "PREREG.md").read_text(encoding="utf-8")
+
+    def test_revision_section_with_authorization(self):
+        self.assertIn(PREREG_REVISION_DATE, self.text)
+        self.assertIn(PREREG_AUTHORIZATION, self.text, "缺用户授权原文")
+        self.assertIn("不改产品法源", self.text)
+
+    def test_judge_contract_written(self):
+        for token in ("judge", "required_material_ids", "must_not_include_decoy_ids",
+                      "答案不超过", "不读", "selected_ids"):
+            self.assertIn(token, self.text, f"判卷契约缺 token：{token}")
+
+    def test_total_matrix_and_budget_pinned(self):
+        self.assertIn("320", self.text, "缺总格数 320")
+        self.assertIn("288000", self.text, "缺总预算 288000 秒")
+        self.assertIn("240", self.text, "缺每格 token 预算 240")
+        self.assertIn("margin_source", self.text)
+
+    def test_d_negative_reclassified(self):
+        self.assertIn("跑前标定红", self.text, "D 负例须改口径为跑前标定红")
+        self.assertIn("margins_by_port", self.text)
+
+    def test_prerequisite_judge_in_place(self):
+        self.assertIn("判卷器就位", self.text, "前置条件缺「判卷器就位并过夹具」")
 
 
 def _tmpdir():
