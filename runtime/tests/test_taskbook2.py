@@ -320,6 +320,45 @@ class Taskbook2CollectTest(unittest.TestCase):
             self.assertIn("law/tb2p227", _git(repo, "log", "--oneline", "-3").stdout,
                           "分支活没被合并")
 
+    def test_03d_manually_merged_can_regularize_but_not_skip_checks(self):
+        """P-225：历史「补合并」活可补办验收——close 五项仍真跑，全绿才归还；
+        不许因已合并直接放行（对照 test_03c 双空仍拒）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+
+            def silent_agent(argv, cwd, out_path, err_path):
+                (cwd / "runtime" / "tests").mkdir(parents=True, exist_ok=True)
+                (cwd / "runtime" / "tests" / "test_tb2_probe.py").write_text(
+                    PROBE_GREEN, encoding="utf-8")
+                (cwd / "AGENTS.md").write_text("AGENTS-STUB-CANONICAL\n", encoding="utf-8")
+                (cwd / "docs").mkdir(parents=True, exist_ok=True)
+                (cwd / "docs" / "HANDBOOK.md").write_text(
+                    "HANDBOOK-STUB-CANONICAL\n", encoding="utf-8")
+                _git(cwd, "add", "-A")
+                _git(cwd, "commit", "--no-verify",
+                     "-m", "feat: tb2 假后端微批（考题件＋补笔）")
+                out_path.write_text("", encoding="utf-8")
+                err_path.write_text("mcode exec timeout\n", encoding="utf-8")
+                return 0
+
+            policy = taskbook.load_policy(POLICY_PATH)
+            spec = repo / "spec.md"
+            spec.write_text(GOOD_SPEC, encoding="utf-8")
+            res = taskbook.dispatch(spec, policy=policy, backend="mcode-exec",
+                                    seat="g", branch="law/tb2p225", repo_dir=repo,
+                                    runner=silent_agent, prober=_fake_prober)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            # 模拟历史补合并：分支已进 master，但 taskbook 没有 merged 事件。
+            _git(repo, "merge", "--ff-only", "law/tb2p225")
+            cres = taskbook.collect(res["detail"]["run_id"], policy=policy,
+                                    repo_dir=repo)
+            self.assertEqual(cres["status"], "ok",
+                             f"已合并旧活无法补办验收：{cres.get('detail')}")
+            # 补办不是免检：五项 close 必须出现在收稿步骤里。
+            close_steps = [s for s in cres["detail"]["steps"]
+                           if str(s.get("step", "")).startswith("close:")]
+            self.assertEqual(len(close_steps), 5, "补合并补办时 close 五项没真跑")
+
     def test_03c_empty_stdout_no_commits_still_refused(self):
         """P-227 负例：stdout 空**且**分支零提交 ⇒ 照旧退人（失败关闭不变松）。"""
         with tempfile.TemporaryDirectory() as td:

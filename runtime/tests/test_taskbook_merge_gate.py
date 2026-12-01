@@ -50,16 +50,24 @@ class MergeGateExam(unittest.TestCase):
         for L in alive:
             m = _git(REPO, "merge-base", "--is-ancestor",
                      str(L["branch"]), master_ref)
-            if m.returncode == 0:
-                stale_merged.append(
+            if m.returncode != 0:
+                continue
+            # 空工地（尚无施工提交）的分支起点本就在 master，不能误报成
+            # 补合并；分支 reflog 有至少两枚不同 HEAD＝历史上确实干过活。
+            rl = _git(REPO, "reflog", "show", "--format=%H",
+                      f"refs/heads/{L['branch']}")
+            hashes = {x for x in rl.stdout.splitlines() if x.strip()}
+            if len(hashes) < 2:
+                continue
+            stale_merged.append(
                     f"{L['lease_id']}（分支 {L['branch']} 已合并进 {master_ref}，"
                     f"state={L['state']}——补合并未归还）")
         self.assertEqual(
             stale_merged, [],
             "存在「分支已合并但租约未归还」的补合并活（"
             + "；".join(stale_merged)
-            + "）——正规出路：taskbook collect 收稿，或 `lease.py sweep --fix`"
-              " 对已合并者归还（P-225 面）；不许再手动合并新活")
+            + "）——正规出路：taskbook collect 补办验收（旧账用 --base-commit "
+              "声明施工前基线），close 五项全绿才归还；不许再手动合并新活")
 
 
 if __name__ == "__main__":

@@ -1448,6 +1448,15 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     if code != 0:
         return {"status": "reject",
                 "detail": {"reason": "建场失败（git worktree add 红）", "git": out[-400:]}}
+    # P-225：**施工前**冻结真建场基线（旧实现是在施工代理跑完后才读 HEAD，
+    # 把「完工 HEAD」误当基线——已合并旧活因此无法补办验收）。这个值同时
+    # 写进派单账 note 与租约 sealed 行，两账可对表。
+    site_base_code, site_base_out = _git(["rev-parse", "HEAD"], wt_dir)
+    if site_base_code != 0:
+        return {"status": "reject",
+                "detail": {"reason": "建场后读不出真基线——拒派（不落半行账）",
+                           "git": site_base_out[-200:]}}
+    site_base = site_base_out.strip()
 
     # ⑤ 机器本地件（存在才拷——清单闭集住政策件）
     copied: list[str] = []
@@ -1482,14 +1491,9 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
          "stdout": str(out_path), "stderr": str(err_path)},
         ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # ⑦ 建场即签约（租约）：落 sealed 行——带基线 commit（worktree 的真 HEAD）＋run_id
-    head_code, head_out = _git(["rev-parse", "HEAD"], wt_dir)
-    if head_code != 0:
-        return {"status": "reject",
-                "detail": {"reason": "读不出新工地 HEAD——租约签不了（不落半行账）",
-                           "git": head_out[-200:]}}
+    # ⑦ 建场即签约（租约）：落 sealed 行——带**施工前真基线**＋run_id
     try:
-        lease_row = lease_mod.seal(branch=br, base_commit=head_out.strip(),
+        lease_row = lease_mod.seal(branch=br, base_commit=site_base,
                                    holder=seat or "unknown", worktree=str(wt_dir),
                                    run_id=run_id, policy=lease_policy, repo=repo,
                                    note="taskbook dispatch 建场即签约")
@@ -1506,7 +1510,8 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
            "worktree": str(wt_dir), "backend": backend, "seat": seat,
            "session_pid": pid, "output_file": str(out_path),
            "note": f"lint={lint_res['type']}／{lint_res['how']}；纪律三行随书喂入；"
-                   f"拷贝本地件 {len(copied)} 件；租约 {lease_id} 已签", "steps": []}
+                   f"拷贝本地件 {len(copied)} 件；租约 {lease_id} 已签；"
+                   f"建场基线={site_base}", "steps": []}
     append_run_event(row, ledger, policy)
     return {"status": "ok",
             "detail": {"run_id": run_id, "branch": br, "worktree": str(wt_dir),
@@ -1724,7 +1729,8 @@ def merge_finish(*, policy: dict, main_dir: Path, branch: str, base: str,
 
 def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
             main_dir: Path | None = None, wait_seconds: int | None = None,
-            gates_cmd: list[str] | None = None, baseline_file: str | None = None) -> dict:
+            gates_cmd: list[str] | None = None, baseline_file: str | None = None,
+            base_commit: str | None = None) -> dict:
     """收稿一单：读会话产物 → close 五项自动跑 → 机械合并收尾 → 落账。
 
     close 有红即停在 collected(红) 态——不进合并，报告逐条点名。
@@ -1747,6 +1753,13 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                 "detail": {"reason": f"运行账里没有 {run_id} 的 dispatched 行"}}
     d = disp[-1]
     base = str(policy["dispatch"]["base_branch"])
+    # P-225：真建场基线优先取调用方显式声明（旧账补办），否则取新派单账
+    # note 里的「建场基线=」。旧租约 sealed 行记的是完工 HEAD，不能拿来当基线。
+    lease_base = str(base_commit or "")
+    if not lease_base:
+        _m = re.search(r"建场基线=([0-9a-fA-F]{7,64})", str(d.get("note", "")))
+        if _m:
+            lease_base = _m.group(1)
 
     # ① 等/读会话产物（超时不候＝expired；无产物＝expired）
     out_path = Path(str(d.get("output_file", "")))
@@ -1778,11 +1791,18 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
         # 用户 2026-12-01 令堵住）。worktree 相对建场基线有提交 ⇒ 按分支产物续收，
         # 交 close 五项判真伪（考题实跑等闸一件不少）。
         wt_dir = Path(str(d.get("worktree", "")))
-        base_c = str(d.get("base_commit", "") or "")
+        base_c = str(d.get("base_commit", "") or "") or lease_base
         n_commits = -1
         if wt_dir.is_dir():
-            # 建场基线有则用之；缺省 master..HEAD（零提交分支恒空，不会误判）
-            rng = f"{base_c}..HEAD" if base_c else "master..HEAD"
+            # 建场基线有则用之；缺省取 master 与本分支的共同祖先（已合并分支
+            # 也能认出「当初那几枚提交」，零提交分支恒空，不会误判）。
+            if not base_c:
+                probe_base = subprocess.run(
+                    ["git", "-C", str(wt_dir), "merge-base", "master", "HEAD"],
+                    capture_output=True, text=True, timeout=60)
+                if probe_base.returncode == 0:
+                    base_c = probe_base.stdout.strip()
+            rng = f"{base_c}..HEAD" if base_c else "HEAD"
             probe = subprocess.run(["git", "-C", str(wt_dir), "log", "--oneline",
                                     rng], capture_output=True, text=True,
                                    timeout=60)
@@ -1820,8 +1840,25 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
 
     # ③ close 五项自动跑（一期 close 的程序化调用）
     wt_dir = Path(str(d.get("worktree", "")))
+    # P-225：**已合并但没收稿**的旧活允许补办验收——close 仍逐项真跑，
+    # 但比较基线取 master 与本分支的共同祖先（不是 master 本身，否则
+    # master..HEAD 恒空、第一项必红）。已正规 collect 过的重收仍照旧拒，
+    # 不把幂等重收伪装成补办。
+    already_collected = any(
+        str(r.get("run_id")) == run_id and r.get("event") == "merged" for r in rows)
+    close_base = base
+    if already_collected:
+        close_base = base
+    elif lease_base:
+        close_base = lease_base
+    else:
+        mb = subprocess.run(["git", "-C", str(repo), "merge-base", base,
+                             str(d.get("branch", ""))],
+                            capture_output=True, text=True, timeout=60)
+        if mb.returncode == 0 and mb.stdout.strip():
+            close_base = mb.stdout.strip()
     close_results, exam_files, baseline, baseline_src = run_close_checks(
-        policy, wt_dir, base, baseline_file, gates_cmd, profile, require_profile=True)
+        policy, wt_dir, close_base, baseline_file, gates_cmd, profile, require_profile=True)
     close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
                     "detail": str(r.get("detail", ""))} for r in close_results]
     reds = [r for r in close_results if not r.get("ok")]
@@ -1986,6 +2023,7 @@ def cmd_collect(policy: dict, argv: list[str]) -> int:
     main_dir: str | None = None
     wait: int | None = None
     baseline_file: str | None = None
+    base_commit: str | None = None
     policy_path = POLICY
     while args:
         arg = args.pop(0)
@@ -1997,6 +2035,8 @@ def cmd_collect(policy: dict, argv: list[str]) -> int:
             wait = int(args.pop(0)) if args else None
         elif arg == "--baseline":
             baseline_file = args.pop(0) if args else ""
+        elif arg == "--base-commit":
+            base_commit = args.pop(0) if args else ""
         elif arg == "--policy":
             policy_path = Path(args.pop(0)) if args else POLICY
         elif run_id is None:
@@ -2007,7 +2047,7 @@ def cmd_collect(policy: dict, argv: list[str]) -> int:
         return emit("collect", "usage", "用法：collect <run-id> [--repo 仓] [--main-checkout 路径]", 2)
     res = collect(run_id, policy=policy, repo_dir=Path(repo) if repo else None,
                   main_dir=Path(main_dir) if main_dir else None, wait_seconds=wait,
-                  baseline_file=baseline_file)
+                  baseline_file=baseline_file, base_commit=base_commit)
     detail = res.get("detail", {})
     if res["status"] == "reject":
         print(f"收稿退人（{run_id}）——{detail.get('reason', '不合口径')}")

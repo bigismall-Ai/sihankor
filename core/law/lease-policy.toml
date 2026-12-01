@@ -56,9 +56,6 @@ deposit_active_states = ["sealed", "active", "stale"]
 # --fix 才动，且只走既有 git 通道（fix_channels 闭集）：人判类永不动（human_decide_never_touched）。
 # 拆完的工地按 expired 事件记账（到期由扫场判定留痕；returned 行只由 collect 落——
 #   归还要验收、合并、清场、账行四样齐，那是 collect 的执法面，见 LSE-05）。
-# P-225 例外（用户 2026-12-01 令「防止补合并的活」）：分支**已合并**＝工作完成的机械证据
-#   ——扫场 --fix 对已合并租约落**归还行**（不再落 expired：expired 会被 derive 的
-#   漂移判定改回 stale，押金位永占——2026-12-01 P-200 派工实测死锁）。未合并者处置不变。
 
 [sweep]
 dispositions = ["auto_clean", "human_decide", "clean"]
@@ -67,7 +64,6 @@ report_only = true
 human_decide_never_touched = true
 fix_channels = ["git-worktree-prune", "git-worktree-remove", "git-branch-delete"]
 expired_event = "expired"
-merged_return_event = "returned"
 
 # ==========================================================================
 # 四、接线（wiring）——建场即签约、收工即归还

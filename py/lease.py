@@ -516,21 +516,16 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
     auto, human, clean = disps[0], disps[1], disps[2]
     report: list[dict] = []
     actions: list[dict] = []
-    ret_ev = str(policy["sweep"].get("merged_return_event", ""))
     for L in leases:
         if str(L["state"]) == "returned":
             continue
         site = _site_on_disk(L)
         merged = _branch_merged(repo, str(L["branch"]), master_ref)
         disp = classify(site, merged, policy)
-        # P-225：已合并租约（无论 sealed／stale——collect 退人会停在 sealed）
-        #   都可被扫场归还（合并＝活完成的机械证据）；未合并者照旧按态闭集。
-        can_return_merged = bool(ret_ev) and merged
         item = {"lease_id": L["lease_id"], "branch": L["branch"], "state": L["state"],
                 "drift": L["drift"], "worktree": L["worktree"],
                 "site_on_disk": site, "merged": merged, "disposition": disp,
-                "actionable": (str(L["state"]) in targets or can_return_merged)
-                              and disp in (auto, clean),
+                "actionable": str(L["state"]) in targets and disp in (auto, clean),
                 "actions": []}
         report.append(item)
     if not fix:
@@ -566,29 +561,18 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
         item["actions"] = did
         if not did:
             continue
-        # 扫场只判到期（LSE-04）：归还行（returned）原则只由 taskbook collect 落——
+        # 扫场只判到期（LSE-04）：归还行（returned）只由 taskbook collect 落——
         #   归还的四条件里有 close 五绿，扫场不知道（不许替人认验收）。
-        # P-225 例外：**分支已合并**＝工作完成的机械证据（合并进了 master_ref）——
-        #   此时落**归还行**（policy merged_return_event）。仍落 expired 会叫 derive
-        #   的漂移判定把 state 改回 stale ⇒ 押金位永占（2026-12-01 P-200 派工实测
-        #   死锁：五张已合并租约占死押金，新派工全拒）。未合并者照旧 expired。
         ev = str(policy["sweep"]["expired_event"])
-        ret_ev = str(policy["sweep"].get("merged_return_event", ""))
         L = next((x for x in leases if x["lease_id"] == lid), None)
         if L is None or L["state"] == ev:
             continue
-        merged_now = _branch_merged(repo, str(L["branch"]),
-                                    str(policy["params"].get("master_ref", "master")))
-        if ret_ev and merged_now:
-            ev = ret_ev
         ts = _utc_now()
         draft = {"lease_id": lid, "event": ev, "ts": ts,
                  "branch": str(L["branch"]), "base_commit": str(L["base_commit"]),
                  "worktree": str(L["worktree"]), "holder": str(L["holder"]),
                  "sealed_at": str(L["sealed_at"]), "run_id": str(L["run_id"]),
-                 "note": (f"扫场归还（分支已合并＝活已完成）：{item['disposition']}：{'、'.join(did)}"
-                          if ev == ret_ev and ret_ev else
-                          f"扫场处置 {item['disposition']}：{'、'.join(did)}")}
+                 "note": f"扫场处置 {item['disposition']}：{'、'.join(did)}"}
         append_event(draft, ledger, policy)
         actions.append({"lease_id": lid, "disposition": item["disposition"],
                         "actions": did, "event": ev})

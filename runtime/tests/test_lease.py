@@ -245,17 +245,6 @@ class LeaseSweepTest(unittest.TestCase):
                              "clean 类的工地没拆")
             self.assertEqual(acted[merged["lease_id"]]["actions"], ["git-worktree-remove",
                                                                      "git-branch-delete"])
-            # P-225：**已合并**租约落**归还行**（returned）——不再落 expired
-            #   （expired 会被漂移判定改回 stale、押金位永占）。未合并者照旧非终态。
-            rows, _ = lease.load_ledger(repo / policy["ledger"]["path"], policy)
-            merged_rows = [r for r in rows if r.get("lease_id") == merged["lease_id"]]
-            self.assertEqual(merged_rows[-1]["event"], "returned",
-                             "已合并租约扫场后没落归还行（P-225）")
-            self.assertIn("已合并", str(merged_rows[-1].get("note", "")),
-                          "归还行没写明「已合并」依据")
-            unmerged_rows = [r for r in rows if r.get("lease_id") == unmerged["lease_id"]]
-            self.assertNotIn("returned", [r["event"] for r in unmerged_rows],
-                             "未合并租约被扫场归还了（越权认验收）")
 
 
 class LeaseDepositTest(unittest.TestCase):
@@ -343,10 +332,13 @@ class LeaseWiringTest(unittest.TestCase):
             self.assertEqual(sealed_rows[0]["branch"], "law/lease")
             self.assertTrue(sealed_rows[0]["base_commit"], "sealed 行没带基线 commit")
             self.assertTrue(sealed_rows[0]["worktree"], "sealed 行没带工地路径")
-            # 基线逐字对表工地 HEAD
+            # P-225：基线必须是**施工前**的 master，不是施工代理跑完后的工地 HEAD
+            # （旧实现把完工 HEAD 误当基线，已合并旧活因此无法补办验收）。
+            base = _sha(repo, "master")
             head = _sha(Path(res["detail"]["worktree"]), "HEAD")
-            self.assertEqual(sealed_rows[0]["base_commit"], head,
-                             "sealed 行的基线不是工地 HEAD")
+            self.assertNotEqual(base, head, "夹具没有产生施工提交，测不到旧病")
+            self.assertEqual(sealed_rows[0]["base_commit"], base,
+                             "sealed 行的基线不是施工前 master")
 
     def test_07b_collect_merged_writes_returned_row(self):
         """collect 合并成功→returned 行在场（LSE-05 的归还行由 collect 落）。"""
