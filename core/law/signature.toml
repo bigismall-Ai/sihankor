@@ -5992,9 +5992,9 @@ type = ""
 term = ""
 note = "项位被套用，按函数记；LSE-13：派工失败熔断阈值（政策件现读）。"
 
-# ── AGT-42/43 决策冲突与决策双向包含冗余（批：决策冲突数学化）──
-# 判据侧在 core/mathematical-model/agent-runtime.toml AGT-42/43；此处只登记符号面。
-# decision.conflict / decision.redundant 在公式左侧出现（定义位）；其余三者为被套用原语。
+# ── AGT-42/43/44 决策冲突、双向冗余与收纳（批：决策冲突机械执法）──
+# 判据侧在 core/mathematical-model/agent-runtime.toml AGT-42/43/44；此处只登记符号面。
+# decision.conflict / decision.redundant / decision.subsumes 在公式左侧出现（定义位）。
 
 [[symbol]]
 name = "decision.conflict"
@@ -6030,15 +6030,26 @@ term = ""
 note = "同前决谓词（二元）；只被套用，无左侧出现位。"
 
 [[symbol]]
-name = "decision.subsumes"
-kind = "predicate"
-arity = 2
+name = "precondition"
+kind = "function"
+arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "决策互相收纳谓词（二元，⊑ 单向）；只被套用，无左侧出现位（定义条未立，先作原语记）。"
+note = "决策前决集合（AGT-44 收纳方向判据）。"
+
+[[symbol]]
+name = "decision.subsumes"
+kind = "predicate"
+arity = 2
+defined_in = "AGT-44"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "决策收纳谓词（同作用域＋右前决包左前决＋左效果包右效果）；左侧出现位：AGT-44。"
 
 [[symbol]]
 name = "decision.redundant"

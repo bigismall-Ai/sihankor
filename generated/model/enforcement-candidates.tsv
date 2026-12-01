@@ -40,6 +40,7 @@ AGT-39	agent-runtime.toml	3	0	py/witness/AGT-39.toml:9
 AGT-40	agent-runtime.toml	4	0	py/witness/AGT-40.toml:7
 AGT-42	agent-runtime.toml	6	0	py/witness/AGT-42.toml:1
 AGT-43	agent-runtime.toml	6	0	py/witness/AGT-43.toml:1
+AGT-44	agent-runtime.toml	5	0	py/witness/AGT-44.toml:1
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	11	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5
@@ -150,12 +151,12 @@ INT-24	intent.toml	6	0	py/chat_entry.py:311
 INT-25	intent.toml	9	0	py/chat_entry.py:311
 INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
 INT-27	intent.toml	3	0	py/witness/INT-27.toml:6
-LSE-01	lease.toml	13	0	py/lease.py:13
+LSE-01	lease.toml	13	0	py/lease.py:14
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
-LSE-03	lease.toml	7	0	py/lease.py:678
-LSE-04	lease.toml	7	0	py/lease.py:23
-LSE-05	lease.toml	6	0	py/lease.py:22
-LSE-06	lease.toml	12	0	py/lease.py:342
+LSE-03	lease.toml	7	0	py/lease.py:843
+LSE-04	lease.toml	7	0	py/lease.py:24
+LSE-05	lease.toml	6	0	py/lease.py:23
+LSE-06	lease.toml	12	0	py/lease.py:360
 LSE-07	lease.toml	9	0	py/queue_consume.py:10
 LSE-08	lease.toml	11	0	py/evolution.py:1076
 LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
@@ -163,6 +164,7 @@ LSE-10	lease.toml	3	0	py/witness/LSE-10.toml:5
 LSE-11	lease.toml	3	0	py/witness/LSE-11.toml:5
 LSE-12	lease.toml	3	0	py/witness/LSE-12.toml:5
 LSE-13	lease.toml	4	0	py/witness/LSE-13.toml:1
+LSE-14	lease.toml	6	0	py/witness/LSE-14.toml:1
 MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	13	0	py/code_index.py:11

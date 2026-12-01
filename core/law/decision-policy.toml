@@ -1,0 +1,23 @@
+# 决策登记政策件（decision-policy）——AGT-42/43/44 的机械读法。
+# 判据住本件，py/decision_registry.py 只求值；账只追加、哈希链封口。
+# 取消/改判不删旧行：新决策用新 decision_id，旧行原样保留。
+
+[schema]
+id = "decision-policy"
+fingerprint_prefix = "dc:"
+superseded = []
+
+[ledger]
+path = "core/law/decisions.ndjson"
+fields = ["decision_id", "event", "ts", "scope", "precondition", "effect", "note", "prev", "hash"]
+events = ["registered"]
+genesis = "0000000000000000"
+
+[relations]
+scope = "exact"
+precondition = "set_equal_for_conflict"
+effect = "set_not_equal_for_conflict"
+subsumes_precondition = "right_subset_left"
+subsumes_effect = "left_subset_right"
+reject_on_register = true
+note = "冲突＝同作用域且前决集合相等且效果集合不同；收纳＝同作用域且右前决包左前决且左效果包右效果；双向收纳才冗余。"

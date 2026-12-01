@@ -1,0 +1,102 @@
+# 见证夹具：AGT-44（决策收纳）
+# 判据：core/mathematical-model/agent-runtime.toml AGT-44——同作用域、右前决包左前决、
+#   左效果包右效果时，左决策收纳右决策；单向收纳不得判同/判冗余。
+
+[[case]]
+id = "C-AGT-44-a"
+fact = "AGT-44"
+expected = true
+note = "正例：同作用域，右前决更窄、左效果更小——收纳成立。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "precondition"
+args = ["d1"]
+value = ["spec.sealed", "budget.ok"]
+[[case.fn]]
+name = "precondition"
+args = ["d2"]
+value = ["spec.sealed"]
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = ["run.tests"]
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = ["run.tests", "run.lint"]
+
+[[case]]
+id = "C-AGT-44-b"
+fact = "AGT-44"
+expected = false
+note = "负例：作用域不同——不收纳。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "precondition"
+args = ["d1"]
+value = ["spec.sealed", "budget.ok"]
+[[case.fn]]
+name = "precondition"
+args = ["d2"]
+value = ["spec.sealed"]
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = ["run.tests"]
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = ["run.tests", "run.lint"]
+
+[[case]]
+id = "C-AGT-44-c"
+fact = "AGT-44"
+expected = false
+note = "负例：前决方向反了——不收纳。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "same_scope"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "precondition"
+args = ["d1"]
+value = ["spec.sealed"]
+[[case.fn]]
+name = "precondition"
+args = ["d2"]
+value = ["spec.sealed", "budget.ok"]
+[[case.fn]]
+name = "effect"
+args = ["d1"]
+value = ["run.tests"]
+[[case.fn]]
+name = "effect"
+args = ["d2"]
+value = ["run.tests", "run.lint"]

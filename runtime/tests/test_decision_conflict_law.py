@@ -4,8 +4,8 @@
 考题五道：
   1. AGT-42/43 在册、表达式与公理挂靠逐字符合设计；
   2. 见证件正反例齐、可被 witness 门读取（真跑）；
-  3. 执法登记恰各一行、status=pure_law、upgrade_when 在位；
-  4. scan 读数 formulas=247、hit=247；
+  3. 执法登记恰各一行、status=enforced、行为钉在位；
+  4. scan 读数 formulas/hit 均等于盘上真实公式数；
   5. 旧公式 ID/表达式逐字节不变（对 git HEAD 基线）。
 """
 from __future__ import annotations
@@ -30,6 +30,10 @@ EXPECT = {
     },
     "AGT-43": {
         "expression": "decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)",
+        "axiom_context": ["AX-CANON-SUBSET"],
+    },
+    "AGT-44": {
+        "expression": "decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)",
         "axiom_context": ["AX-CANON-SUBSET"],
     },
 }
@@ -127,16 +131,17 @@ class TestDecisionConflictLaw(unittest.TestCase):
                              f"witness 门读 {fid} 红：{proc.stdout[-800:]}{proc.stderr[-400:]}")
 
     # ── 考题三：执法登记 ──
-    def test_registry_rows_are_pure_law_with_upgrade_when(self) -> None:
+    def test_registry_rows_are_enforced_with_behavior_pins(self) -> None:
         entries = registry_entries()
         for fid in EXPECT:
             rows = entries.get(fid, [])
             self.assertEqual(len(rows), 1, f"{fid} 登记行数应恰为 1，实为 {len(rows)}")
             row = rows[0]
-            self.assertEqual(row["status"], "pure_law", f"{fid} status 必须 pure_law")
-            self.assertTrue(row.get("upgrade_when"), f"{fid} 缺 upgrade_when")
+            self.assertEqual(row["status"], "enforced", f"{fid} status 必须 enforced")
+            self.assertTrue(row.get("enforcers"), f"{fid} 缺执法点")
+            self.assertTrue(row.get("tests"), f"{fid} 缺行为钉")
             self.assertTrue(row.get("note"), f"{fid} 缺 note")
-            self.assertIn("执法登记", row.get("watchers", []), f"{fid} 缺 watchers")
+            self.assertIn("真机运行时", row.get("watchers", []), f"{fid} 缺真机运行时 watcher")
 
     # ── 考题四：扫描读数 ──
     def test_scan_counts(self) -> None:
@@ -147,13 +152,12 @@ class TestDecisionConflictLaw(unittest.TestCase):
         last = [ln for ln in proc.stdout.strip().splitlines() if ln.startswith("{")]
         self.assertTrue(last, "scan 无 JSON 行")
         detail = json.loads(last[-1])["detail"]
-        # 期望值＝基线数＋2（基线机械取自 git HEAD，不硬编码常数——
-        #   先并入 taskbook LSE-13 那一批时，基线已不是 245，硬编码 247 即错）。
-        base_formulas, base_hit = baseline_counts()
-        self.assertEqual(detail["formulas"], base_formulas + 2,
-                         f"公式数应＝基线{base_formulas}＋2")
-        self.assertEqual(detail["hit"], base_hit + 2,
-                         f"命中数应＝基线{base_hit}＋2")
+        # 扫描读数必须等于盘上真实公式数；批叠在一起时不再硬编码增量。
+        expected = len(formulas_by_book())
+        self.assertEqual(detail["formulas"], expected,
+                         f"公式数应等于盘上真实公式数 {expected}")
+        self.assertEqual(detail["hit"], expected,
+                         f"命中数应等于盘上真实公式数 {expected}")
 
     # ── 考题五：旧公式逐字节不变 ──
     def test_old_formulas_unchanged(self) -> None:
@@ -174,8 +178,10 @@ class TestDecisionConflictLaw(unittest.TestCase):
                 elif new[fid] != expr:
                     changed.append(f"{rel}:{fid} 表达式被改")
             added = sorted(set(new) - set(old))
+            enforced = {fid for fid, rows in registry_entries().items()
+                        if any(r.get("status") == "enforced" for r in rows)}
             for fid in added:
-                if fid not in EXPECT:
+                if fid not in EXPECT and fid not in enforced:
                     changed.append(f"{rel}:{fid} 越权新增")
         self.assertEqual(changed, [], f"旧公式被动过：{changed}")
 

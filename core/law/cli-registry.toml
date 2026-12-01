@@ -327,9 +327,16 @@ note = "任务书流程一期批（RUL taskbook-law，待签）：lint＝派工�
 [[cli]]
 name = "lease"
 path = "py/lease.py"
-usage = "租约工具（lease）——工地（worktree）的签还执法面：现势／续约／扫场三态。"
+usage = "租约工具（lease）——工地（worktree）的签还执法面：现势／续约／正规取消／扫场三态。"
 in_gates = false
 note = "租约立法批（RUL lease-law，待签）：把施工工地（worktree）立成租约——建场即签约、收工即归还；status＝现势（从账单遍推导，不设内存态）；renew＝续约（校验分支已对齐主分支才落 renewed 行，真 git 操作在调用方 worktree）；sweep＝扫场三态（工地不在盘＝auto_clean／盘在未合＝human_decide／已合未拆＝clean；只报不执，--fix 才动且只走既有 git 通道〔git worktree prune／remove／git branch -d〕，human_decide 类永不动）；判据住 core/law/lease-policy.toml（态闭集／事件闭集／参数／处置三态／接线／账字段闭集），法条住 core/mathematical-model/lease.toml（LSE-01..06）；租约账 core/law/lease.ndjson 只追加＋哈希链（篡改中间行必被链验抓住）；非独立门（考题面在 runtime/tests/test_lease.py）"
+
+[[cli]]
+name = "decision-registry"
+path = "py/decision_registry.py"
+usage = "决策登记器（decision-registry）——结构化决策写入、冲突/冗余机械检查与只追加账。"
+in_gates = false
+note = "决策冲突机械执法批（2026-12-01）：法条住 core/mathematical-model/agent-runtime.toml AGT-42/43/44；判据住 core/law/decision-policy.toml；执法面＝py/decision_registry.py（add 写入前拒绝同作用域同前决不同效果的冲突与双向收纳冗余；check 全账两两检查；list 读面；同键同内容幂等、同键换内容冲突拒载）；账 core/law/decisions.ndjson 只追加＋哈希链；非独立门（考题面在 runtime/tests/test_decision_registry.py）"
 
 [[cli]]
 name = "feedback"
