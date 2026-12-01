@@ -5550,6 +5550,26 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "lease",
+   "canon": "cancel(l) → ((((state(l) = lease.cancelled) ∧ (count(commits(l)) = 0)) ∧ clean(l)) ∧ stopped(l))",
+   "canon_free": "cancel(qfv0) → ((((state(qfv0) = qfv1) ∧ (count(commits(qfv0)) = 0)) ∧ clean(qfv0)) ∧ stopped(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "cancel(l) → ((((state(l) = lease.cancelled) ∧ (count(commits(l)) = 0)) ∧ clean(l)) ∧ stopped(l))|c0c462404b712f5a|si:520c6dd14436dae8|si:8b49aa53093360d9|si:d7ae20a0fac065d9",
+   "ctx": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "LSE-01",
+    "LSE-05",
+    "LSE-06"
+   ],
+   "expression": "cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))",
+   "fact_id": "LSE-14",
+   "identity": "si:7c11835684c8397d",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "memory",
    "canon": "V(m, t) = decay(V0(m), age(m, t), tau)",
    "canon_free": "V(qfv0, qfv1) = decay(V0(qfv0), age(qfv0, qfv1), qfv2)",
@@ -7016,7 +7036,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 248,
+  "formulas": 249,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

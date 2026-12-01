@@ -2027,6 +2027,48 @@ def close_base_for(*, base: str, branch: str, lease_base: str,
     return base
 
 
+def cancel(run_id: str, *, policy: dict, repo_dir: Path | None = None,
+           reason: str = "") -> dict:
+    """正规取消零提交废弃工单：租约与运行账都落 cancelled，之后不许 collect。"""
+    repo = Path(repo_dir).resolve() if repo_dir else ROOT
+    ledger = repo / str(policy["runs"]["path"])
+    rows, problems = load_runs(ledger, policy)
+    if problems:
+        return {"status": "reject", "detail": {"reason": "运行账装载红——取消拒", "problems": problems}}
+    disp = [r for r in rows if str(r.get("run_id")) == run_id and r.get("event") == "dispatched"]
+    if not disp:
+        return {"status": "reject", "detail": {"reason": f"运行账里没有 {run_id} 的 dispatched 行"}}
+    if any(str(r.get("run_id")) == run_id and r.get("event") == "merged" for r in rows):
+        return {"status": "reject", "detail": {"reason": f"{run_id} 已合并——不许取消"}}
+    d = disp[-1]
+    lease_mod = _import_lease()
+    try:
+        lease_policy = lease_mod.load_policy()
+        lease_ledger = repo / str(lease_policy["ledger"]["path"])
+        lease_rows, lease_problems = lease_mod.load_ledger(lease_ledger, lease_policy)
+        if lease_problems:
+            raise lease_mod.LeaseError("租约账装载红：" + "；".join(lease_problems[:3]))
+        sealed = [r for r in lease_rows if str(r.get("run_id")) == run_id
+                  and r.get("event") == lease_policy["wiring"]["dispatch_event"]]
+        if not sealed:
+            raise lease_mod.LeaseError(f"租约账里没有 {run_id} 的 sealed 行")
+        lease_id = str(sealed[-1]["lease_id"])
+        event = lease_mod.cancel(lease_id, policy=lease_policy, repo=repo,
+                                 reason=reason or "taskbook 正规取消零提交废弃工单")
+    except lease_mod.LeaseError as exc:
+        return {"status": "reject", "detail": {"reason": f"租约取消拒：{exc}", "run_id": run_id}}
+    if not any(str(r.get("run_id")) == run_id and r.get("event") == "cancelled" for r in rows):
+        row = {"run_id": run_id, "event": "cancelled", "ts": _utc_now(),
+               "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+               "branch": str(d.get("branch", "")), "worktree": str(d.get("worktree", "")),
+               "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+               "session_pid": int(d.get("session_pid") or 0), "output_file": str(d.get("output_file", "")),
+               "note": reason or f"正规取消；租约 {lease_id} 已落 cancelled", "steps": []}
+        append_run_event(row, ledger, policy)
+    return {"status": "ok", "detail": {"run_id": run_id, "event": "cancelled",
+                                         "lease_id": lease_id, "branch": str(d.get("branch", ""))}}
+
+
 def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
             main_dir: Path | None = None, wait_seconds: int | None = None,
             gates_cmd: list[str] | None = None, baseline_file: str | None = None,
@@ -2037,16 +2079,19 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     """
     repo = Path(repo_dir).resolve() if repo_dir else ROOT
     cfg = policy["collect"]
-    # 跨仓收稿：先对表 profile（无匹配即拒收——不静默回落 sihankor）。
-    profile, profile_name, profile_err = resolve_profile(policy, repo)
-    if profile is None:
-        return {"status": "reject",
-                "detail": {"reason": profile_err, "repo": str(repo)}}
     ledger = repo / str(policy["runs"]["path"])
     rows, problems = load_runs(ledger, policy)
     if problems:
         return {"status": "reject",
                 "detail": {"reason": "运行账装载红（越型事件／缺字段）——拒收", "problems": problems}}
+    if any(str(r.get("run_id")) == run_id and r.get("event") == "cancelled" for r in rows):
+        return {"status": "reject",
+                "detail": {"reason": f"{run_id} 已正规取消——不许收稿合并", "run_id": run_id}}
+    # 跨仓收稿：先对表 profile（无匹配即拒收——不静默回落 sihankor）。
+    profile, profile_name, profile_err = resolve_profile(policy, repo)
+    if profile is None:
+        return {"status": "reject",
+                "detail": {"reason": profile_err, "repo": str(repo)}}
     disp = [r for r in rows if str(r.get("run_id")) == run_id and r.get("event") == "dispatched"]
     if not disp:
         return {"status": "reject",
@@ -2360,6 +2405,32 @@ def cmd_collect(policy: dict, argv: list[str]) -> int:
     return emit("collect", "ok", detail, 0)
 
 
+def cmd_cancel(policy: dict, argv: list[str]) -> int:
+    args = list(argv)
+    run_id: str | None = None
+    repo: str | None = None
+    reason = ""
+    while args:
+        arg = args.pop(0)
+        if arg == "--repo":
+            repo = args.pop(0) if args else ""
+        elif arg == "--reason":
+            reason = args.pop(0) if args else ""
+        elif run_id is None:
+            run_id = arg
+        else:
+            return emit("cancel", "usage", f"不认的参数：{arg}", 2)
+    if not run_id:
+        return emit("cancel", "usage", "用法：cancel <run-id> [--repo 仓] [--reason 理由]", 2)
+    res = cancel(run_id, policy=policy, repo_dir=Path(repo) if repo else None, reason=reason)
+    detail = res.get("detail", {})
+    if res["status"] == "reject":
+        print(f"取消拒（{run_id}）——{detail.get('reason', '不合口径')}")
+        return emit("cancel", "reject", detail, 1)
+    print(f"已正规取消 {run_id}：租约 {detail.get('lease_id', '')} 落 cancelled")
+    return emit("cancel", "ok", detail, 0)
+
+
 def cmd_runs(policy: dict, argv: list[str]) -> int:
     """运行账读面：装载即验＋重放汇总。"""
     args = list(argv)
@@ -2393,7 +2464,8 @@ def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__.splitlines()[0])
         print("用法：taskbook lint <spec.md> | taskbook close [--worktree 路径]"
-              " | taskbook dispatch <spec.md> | taskbook collect <run-id> | taskbook runs")
+              " | taskbook dispatch <spec.md> | taskbook collect <run-id>"
+              " | taskbook cancel <run-id> | taskbook runs")
         return emit("usage", "usage", "无参显用法", 2)
     op = argv[0]
     rest = argv[1:]
@@ -2414,6 +2486,8 @@ def main(argv: list[str]) -> int:
         return cmd_dispatch(policy, rest)
     if op == "collect":
         return cmd_collect(policy, rest)
+    if op == "cancel":
+        return cmd_cancel(policy, rest)
     if op == "runs":
         return cmd_runs(policy, rest)
     print(f"不认的子命令：{op}")

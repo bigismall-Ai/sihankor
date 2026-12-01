@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""租约工具（lease）——工地（worktree）的签还执法面：现势／续约／扫场三态。
+"""租约工具（lease）——工地（worktree）的签还执法面：现势／续约／正规取消／扫场三态。
 
 用法：
     python3 py/lease.py status            # 全部租约现势（从账单遍推导，不设内存态）
     python3 py/lease.py renew <lease_id>  # 续约：校验分支已对齐主分支，落 renewed 行
+    python3 py/lease.py cancel <lease_id> [--reason 理由]  # 正规取消零提交废弃工地
     python3 py/lease.py sweep [--fix]     # 扫场三态（只报；--fix 才动，且只走既有 git 通道）
     python3 py/lease.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
 退出码：0＝绿；1＝有红；2＝用法错。
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -36,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POLICY = ROOT / "core" / "law" / "lease-policy.toml"
 TOOL = "lease"
 
-REQUIRED_SECTIONS = ("schema", "states", "events", "params", "sweep", "wiring", "ledger")
+REQUIRED_SECTIONS = ("schema", "states", "events", "params", "sweep", "wiring", "cancel", "ledger")
 # 账行的必备键（政策件的字段闭集须含这些；代码只往这组键里写）。
 REQUIRED_BODY_KEYS = ("lease_id", "event", "ts", "branch", "base_commit",
                        "worktree", "holder", "sealed_at", "run_id", "note")
@@ -139,6 +141,17 @@ def load_policy(path: Path = POLICY) -> dict:
     cf = wiring.get("collect_failed_event")
     if cf and cf not in ev_closed:
         raise LeaseError(f"政策件 [wiring].collect_failed_event={cf!r} 越事件闭集 {ev_closed}")
+    runs_path = wiring.get("taskbook_runs_path")
+    if not isinstance(runs_path, str) or not runs_path.strip():
+        raise LeaseError("政策件 [wiring].taskbook_runs_path 不合法（须非空路径）")
+
+    cancel = doc["cancel"]
+    if cancel.get("event") not in ev_closed:
+        raise LeaseError(f"政策件 [cancel].event={cancel.get('event')!r} 越事件闭集 {ev_closed}")
+    for key in ("require_zero_commits", "require_clean", "require_stopped",
+                "remove_worktree", "delete_branch"):
+        if cancel.get(key) is not True:
+            raise LeaseError(f"政策件 [cancel].{key} 必须为 true（取消安全条件不许关闭）")
 
     fields = ledger.get("fields")
     if not isinstance(fields, list) or not fields:
@@ -329,20 +342,15 @@ def derive(rows: list[dict], policy: dict, ahead) -> list[dict]:
     return out
 
 
-def check_exclusive(leases: list[dict], branch: str) -> str:
-    """LSE-01 排他：同 branch 至多一张未归还的租约——违则点名（空＝过）。
-
-    「未归还」＝**非终态**（终态集合现读政策件 ``[states].terminal_states``），
-    不再把「returned」一个字面量钉死在这里：作废（cancelled）也是终态——作废租约
-    不占分支。没有 ``terminal`` 键的合成 dict（单测手造件）照旧按 ``returned`` 判。
-    """
+def check_exclusive(leases: list[dict], branch: str, policy: dict | None = None) -> str:
+    """LSE-01 排他：同 branch 至多一张非终态租约（终态集合现读政策件）。"""
+    terminal = set((policy or {}).get("states", {}).get("terminal_states", []))
     for L in leases:
         if str(L.get("branch")) != branch:
             continue
-        terminal = L.get("terminal")
-        if terminal is None:
-            terminal = str(L.get("state")) == "returned"
-        if not terminal:
+        is_terminal = bool(L.get("terminal")) if "terminal" in L else (
+            str(L.get("state")) in terminal if terminal else str(L.get("state")) == "returned")
+        if not is_terminal:
             return (f"分支 {branch} 上已有未归还的租约 {L.get('lease_id')}"
                     f"（state={L.get('state')}）")
     return ""
@@ -387,7 +395,7 @@ def precheck(*, branch: str, policy: dict, repo: Path) -> list[dict]:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
     leases = derive(rows, policy, ahead_fn(repo, master_ref))
-    excl = check_exclusive(leases, branch)
+    excl = check_exclusive(leases, branch, policy)
     if excl:
         raise LeaseError(f"排他（LSE-01）：{excl}——拒签")
     dep = check_deposit(leases, policy)
@@ -428,9 +436,7 @@ def renew(lease_id: str, *, policy: dict, repo: Path, note: str = "") -> dict:
     L = leases.get(str(lease_id))
     if L is None:
         raise LeaseError(f"租约 {lease_id} 不在场——无处可续")
-    # 终态即拒续——终态集合现读政策件 [states].terminal_states（不钉字面量）：
-    # returned 已归还、cancelled 已作废。作废租约被续约会「复活」回 active，
-    # 于是重新占分支、重新占押金——作废必须是真的作废。
+    # 终态即拒续：returned 已归还、cancelled 已作废；作废不许复活回 active。
     terminal = set(policy["states"].get("terminal_states", []))
     if str(L["state"]) in terminal:
         raise LeaseError(f"租约 {lease_id} 已是终态（state={L['state']}）——不许续约")
@@ -472,6 +478,8 @@ def returned(lease_id: str, *, policy: dict, repo: Path, note: str = "",
     L = leases.get(str(lease_id))
     if L is None:
         raise LeaseError(f"租约 {lease_id} 不在场——归还无对象")
+    if str(L["state"]) in policy["states"].get("terminal_states", []):
+        raise LeaseError(f"租约 {lease_id} 已是终态（{L['state']}）——不许再归还")
     ts = _utc_now()
     draft = {"lease_id": str(lease_id), "event": str(policy["wiring"]["collect_merged_event"]),
              "ts": ts, "branch": branch or str(L["branch"]),
@@ -480,6 +488,136 @@ def returned(lease_id: str, *, policy: dict, repo: Path, note: str = "",
              "holder": holder or str(L["holder"]),
              "sealed_at": str(L["sealed_at"]), "run_id": run_id or str(L["run_id"]),
              "note": note or "收工即归还（close 五绿＋合并＋清场＋账行）"}
+    return append_event(draft, ledger, policy)
+
+
+# ==========================================================================
+# 四之二、取消（P-228）——零提交废弃工地的正规出口
+# ==========================================================================
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
+    """运行账里该 run 的会话必须已停；账坏＝失败关闭。"""
+    rel = str(policy["wiring"]["taskbook_runs_path"])
+    path = repo / rel
+    if not path.exists() or not run_id:
+        return True
+    dispatched: list[dict] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise LeaseError(f"任务书运行账坏行（{rel}）：{exc}——取消拒") from exc
+        if isinstance(row, dict) and str(row.get("run_id")) == run_id \
+                and row.get("event") == "dispatched":
+            dispatched.append(row)
+    if not dispatched:
+        return True
+    return not _pid_alive(int(dispatched[-1].get("session_pid") or 0))
+
+
+def _cancel_facts(repo: Path, L: dict) -> tuple[bool, bool, int, str]:
+    """取消前事实：(工地干净, 分支身份一致, 基线后提交数, 诊断)。"""
+    branch = str(L.get("branch", ""))
+    base = str(L.get("base_commit", ""))
+    wt = Path(str(L.get("worktree", ""))) if L.get("worktree") else None
+    site = bool(wt and wt.is_dir())
+    branch_code, _ = _git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
+    branch_exists = branch_code == 0
+    if site:
+        code, top = _git(wt, "rev-parse", "--show-toplevel")
+        if code != 0 or Path(top.strip()).resolve() != wt.resolve():
+            return False, False, 0, "工地不是独立 git worktree 或路径身份不符"
+        code, cur = _git(wt, "branch", "--show-current")
+        if code != 0 or cur.strip() != branch:
+            return False, False, 0, "工地当前分支与租约分支不一致"
+        code, status = _git(wt, "status", "--porcelain")
+        if code != 0:
+            return False, False, 0, "工作树状态读不出"
+        clean = not status.strip()
+    else:
+        clean = True
+    if not branch_exists:
+        if site:
+            return clean, False, 0, "工地在盘但分支不在场"
+        return clean, True, 0, "工地与分支均不在盘"
+    if not base:
+        return clean, True, 0, "租约缺基线 commit"
+    code, count = _git(repo, "rev-list", "--count", f"{base}..{branch}")
+    if code != 0:
+        return clean, True, 0, "基线后提交数读不出"
+    try:
+        commits = int(count.strip())
+    except ValueError:
+        return clean, True, 0, "基线后提交数不是整数"
+    return clean, True, commits, ""
+
+
+def cancel(lease_id: str, *, policy: dict, repo: Path, reason: str = "") -> dict:
+    """正规取消零提交废弃工地：四道安全闸全过才清场并落 cancelled 终态。"""
+    ledger = ledger_path(policy, repo)
+    rows, problems = load_ledger(ledger, policy)
+    if problems:
+        raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
+    chain = chain_problems(rows, policy)
+    if chain:
+        raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    leases = {str(L["lease_id"]): L for L in derive(rows, policy, ahead_fn(repo, master_ref))}
+    L = leases.get(str(lease_id))
+    if L is None:
+        raise LeaseError(f"租约 {lease_id} 不在场——取消无对象")
+    terminal = set(policy["states"].get("terminal_states", []))
+    if str(L["state"]) in terminal:
+        if str(L["state"]) == str(policy["cancel"]["event"]):
+            prior = [r for r in rows if str(r.get("lease_id")) == str(lease_id)
+                     and r.get("event") == policy["cancel"]["event"]]
+            if prior:
+                return prior[-1]
+        raise LeaseError(f"租约 {lease_id} 已是终态（{L['state']}）——不许取消")
+    if not _session_stopped(repo, policy, str(L.get("run_id", ""))):
+        raise LeaseError(f"租约 {lease_id} 的会话仍在跑——取消拒（先停会话）")
+    clean, identity, commits, diag = _cancel_facts(repo, L)
+    if diag:
+        raise LeaseError(f"租约 {lease_id} 取消事实不清：{diag}——取消拒")
+    if not identity:
+        raise LeaseError(f"租约 {lease_id} 分支身份不一致——取消拒")
+    if policy["cancel"]["require_clean"] and not clean:
+        raise LeaseError(f"租约 {lease_id} 的工作树脏——取消拒（先处理未提交改动）")
+    if policy["cancel"]["require_zero_commits"] and commits != 0:
+        raise LeaseError(f"租约 {lease_id} 基线后有 {commits} 笔提交——取消拒（改走 collect 验收）")
+    wt_text = str(L.get("worktree", ""))
+    branch = str(L.get("branch", ""))
+    if policy["cancel"]["remove_worktree"] and wt_text and Path(wt_text).is_dir():
+        code, out = _git(repo, "worktree", "remove", wt_text)
+        if code != 0:
+            raise LeaseError(f"租约 {lease_id} 清场红（git worktree remove）：{out[-240:]}——未落取消账")
+    if policy["cancel"]["delete_branch"]:
+        code, _ = _git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
+        if code == 0:
+            code, out = _git(repo, "branch", "-d", branch)
+            if code != 0:
+                raise LeaseError(f"租约 {lease_id} 删分支红：{out[-240:]}——未落取消账")
+    ts = _utc_now()
+    draft = {"lease_id": str(lease_id), "event": str(policy["cancel"]["event"]),
+             "ts": ts, "branch": branch, "base_commit": str(L.get("base_commit", "")),
+             "worktree": wt_text, "holder": str(L.get("holder", "")),
+             "sealed_at": str(L.get("sealed_at", "")), "run_id": str(L.get("run_id", "")),
+             "note": reason or f"正规取消：零提交／干净／已停（基线后 {commits} 笔）"}
     return append_event(draft, ledger, policy)
 
 
@@ -531,7 +669,7 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
     report: list[dict] = []
     actions: list[dict] = []
     for L in leases:
-        if str(L["state"]) == "returned":
+        if str(L["state"]) in policy["states"].get("terminal_states", []):
             continue
         site = _site_on_disk(L)
         merged = _branch_merged(repo, str(L["branch"]), master_ref)
@@ -656,6 +794,19 @@ def cmd_sweep(policy: dict, repo: Path, argv: list[str]) -> int:
     return emit("ok", res, 0)
 
 
+def cmd_cancel(policy: dict, repo: Path, argv: list[str]) -> int:
+    if len(argv) not in (1, 3) or not argv[0].strip() or (len(argv) == 3 and argv[1] != "--reason"):
+        return emit("usage", "lease cancel <lease_id> [--reason 理由]", 2)
+    reason = argv[2] if len(argv) == 3 else ""
+    try:
+        row = cancel(argv[0], policy=policy, repo=repo, reason=reason)
+    except LeaseError as exc:
+        print(f"  [RED] {exc}")
+        return emit("reject", str(exc), 1)
+    print(f"  已正规取消 {row['lease_id']}：{row['note']}")
+    return emit("ok", row, 0)
+
+
 def selftest() -> int:
     """负例自证（闸可杀）：坏料必被抓住——不自己证明自己。"""
     out: list[tuple[str, bool, str]] = []
@@ -669,10 +820,10 @@ def selftest() -> int:
     leases = [{"lease_id": "ls-a", "branch": "law/x", "state": "returned"},
               {"lease_id": "ls-b", "branch": "law/x", "state": "stale"}]
     rec("闸可杀·同分支已有未归还租约即点名（LSE-01）",
-        "ls-b" in check_exclusive(leases, "law/x"), check_exclusive(leases, "law/x"))
+        "ls-b" in check_exclusive(leases, "law/x", policy), check_exclusive(leases, "law/x", policy))
     rec("对照·同分支只有已归还租约即放行（LSE-01 不误伤）",
         check_exclusive([{"lease_id": "ls-a", "branch": "law/x", "state": "returned"}],
-                        "law/x") == "", "已归还的租约不占分支")
+                        "law/x", policy) == "", "已归还的租约不占分支")
 
     # 夹具二：在手租约数达上限 → 押金点名
     limit = int(policy["params"]["deposit_max_active"])
@@ -732,7 +883,7 @@ def main(argv: list[str]) -> int:
         return emit("reject", str(exc), 2)
     if not args:
         print(__doc__.splitlines()[0])
-        print("用法：python3 py/lease.py <status|renew|sweep|--selftest> [参数…]")
+        print("用法：python3 py/lease.py <status|renew|cancel|sweep|--selftest> [参数…]")
         return emit("usage", "无参即用法", 2)
     if args[0] == "--selftest":
         return selftest()
@@ -742,6 +893,8 @@ def main(argv: list[str]) -> int:
         return cmd_status(policy, ROOT)
     if args[0] == "renew":
         return cmd_renew(policy, ROOT, args[1:])
+    if args[0] == "cancel":
+        return cmd_cancel(policy, ROOT, args[1:])
     if args[0] == "sweep":
         return cmd_sweep(policy, ROOT, args[1:])
     return emit("usage", f"不认得子命令 {args[0]!r}", 2)

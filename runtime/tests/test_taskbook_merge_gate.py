@@ -54,14 +54,15 @@ class MergeGateExam(unittest.TestCase):
     def test_no_merged_branch_with_unreturned_lease(self):
         if not POLICY_PATH.is_file() or not LEDGER.is_file():
             self.skipTest("无租约政策/账（非施工环境）——无租约即无违规")
-        policy = tomllib.loads((AUTH_REPO / "core" / "law" / "lease-policy.toml").read_text(encoding="utf-8"))
+        policy = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
         ledger = AUTH_REPO / "core" / "law" / "lease.ndjson"
         rows, problems = lease.load_ledger(ledger, policy)
         self.assertEqual(problems, [], "租约账装载红（链损是另一道闸的事，这里只绊补合并）")
         master_ref = str(policy.get("params", {}).get("master_ref", "master"))
         ahead = lease.ahead_fn(AUTH_REPO, master_ref)
         leases = lease.derive(rows, policy, ahead)
-        alive = [L for L in leases if str(L.get("state")) != "returned"]
+        terminal = set(policy.get("states", {}).get("terminal_states", []))
+        alive = [L for L in leases if str(L.get("state")) not in terminal]
         stale_merged: list[str] = []
         for L in alive:
             m = _git(AUTH_REPO, "merge-base", "--is-ancestor",

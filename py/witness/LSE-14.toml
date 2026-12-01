@@ -1,0 +1,135 @@
+# 见证夹具：LSE-14（正规取消）
+# 判据：core/mathematical-model/lease.toml LSE-14——零提交、干净、已停才可正规取消。
+# 执法面＝py/lease.py:cancel（四道安全闸＋清场＋cancelled 终态）、py/taskbook.py:cancel。
+
+[[case]]
+id = "C-LSE-14-a"
+fact = "LSE-14"
+expected = true
+note = "正例：零提交、干净、已停——正规取消成立。"
+[case.assign]
+l = "l1"
+"lease.cancelled" = "lease.cancelled"
+[[case.fn]]
+name = "cancel"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.cancelled"
+[[case.fn]]
+name = "commits"
+args = ["l1"]
+value = []
+[[case.fn]]
+name = "count"
+args = ["[]"]
+value = 0
+[[case.fn]]
+name = "clean"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "stopped"
+args = ["l1"]
+value = true
+
+[[case]]
+id = "C-LSE-14-b"
+fact = "LSE-14"
+expected = false
+note = "负例：基线后有一笔提交——有交付物，不得取消。"
+[case.assign]
+l = "l1"
+"lease.cancelled" = "lease.cancelled"
+[[case.fn]]
+name = "cancel"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.cancelled"
+[[case.fn]]
+name = "commits"
+args = ["l1"]
+value = ["c1"]
+[[case.fn]]
+name = "count"
+args = ["[c1]"]
+value = 1
+[[case.fn]]
+name = "clean"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "stopped"
+args = ["l1"]
+value = true
+
+[[case]]
+id = "C-LSE-14-c"
+fact = "LSE-14"
+expected = false
+note = "负例：工作树脏——不得取消。"
+[case.assign]
+l = "l1"
+"lease.cancelled" = "lease.cancelled"
+[[case.fn]]
+name = "cancel"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.cancelled"
+[[case.fn]]
+name = "commits"
+args = ["l1"]
+value = []
+[[case.fn]]
+name = "count"
+args = ["[]"]
+value = 0
+[[case.fn]]
+name = "clean"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "stopped"
+args = ["l1"]
+value = true
+
+[[case]]
+id = "C-LSE-14-d"
+fact = "LSE-14"
+expected = false
+note = "负例：会话仍在跑——不得取消。"
+[case.assign]
+l = "l1"
+"lease.cancelled" = "lease.cancelled"
+[[case.fn]]
+name = "cancel"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "state"
+args = ["l1"]
+value = "lease.cancelled"
+[[case.fn]]
+name = "commits"
+args = ["l1"]
+value = []
+[[case.fn]]
+name = "count"
+args = ["[]"]
+value = 0
+[[case.fn]]
+name = "clean"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "stopped"
+args = ["l1"]
+value = false

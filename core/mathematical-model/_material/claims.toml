@@ -1841,3 +1841,11 @@ text = "决策双向包含冗余判据（AGT-43）：两条决策互相收纳（
 terms = []
 disposition = "derived"
 derived_to = ["AGT-43"]
+
+[[claim]]
+id = "M-258"
+text = "正规取消律（LSE-14）：零提交、工作树干净、会话已停三件同时成立，废弃工地才能落 cancelled 终态并释放排他与押金槽位；有提交、有脏改或仍在跑都不得取消。取消不是归还，不冒充验收通过。"
+terms = []
+disposition = "derived"
+derived_to = ["LSE-14"]
+note = "出处：P-228 租约工具修正；执法面＝py/lease.py:cancel、py/taskbook.py:cancel；见证 py/witness/LSE-14.toml。"

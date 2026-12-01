@@ -144,3 +144,14 @@ semantic_label = "派工失败熔断"
 expression = "dispatch(b) → count(expired(b)) < failure_circuit_max(b)"
 gloss = "同一工单失败到阈值就不许再派，防止无限重试。"
 axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
+
+# ── LSE-14 正规取消：零提交、干净、已停才可取消并释放租约位（P-228）──
+# 取消不是归还：没有交付物可收时，用 cancelled 终态释放排他与押金槽位；
+# 任一安全条件不成立即拒，绝不把在途活或脏面当废弃工地清掉。
+[[formula]]
+fact_id = "LSE-14"
+semantic_label = "正规取消"
+expression = "cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))"
+gloss = "零提交、干净、已停的工地才能正规取消；有活就不能取消。"
+derived_from = ["LSE-01", "LSE-05", "LSE-06"]
+axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
