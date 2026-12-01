@@ -32,6 +32,7 @@ pin = [
   "runtime/tests/test_ctx_batch82_handbook.py",
   "runtime/tests/test_memory_law.py",
   "runtime/tests/test_memory_quarantine.py",
+  "runtime/tests/test_concurrency_limit.py",
   "runtime/tests/test_named_deletion.py",
   "runtime/tests/test_ctx_batch64_memory.py",
   "runtime/tests/test_ctx_payload_hash.py",

@@ -1,4 +1,4 @@
-<!-- source: identities@cf98c20e055432eb template@vt:38adb09820f40e06 -->
+<!-- source: identities@946eae6b38ffc3cd template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@cf98c20e055432eb template@vt:38adb09820f40e06 · 公式 253 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@946eae6b38ffc3cd template@vt:38adb09820f40e06 · 公式 254 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>253</div><div class=k>公式</div></div>
+<div class=card><div class='n '>254</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>253</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>254</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -260,6 +260,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-42'><td><code>AGT-42</code></td><td>决策冲突</td><td><code>decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)</code><details><summary>人话</summary>同作用域、同前决而效果相异者，即决策冲突。</details></td><td><code>si:ce5a3df94</code></td><td>✓ M-256</td><td>✓ C-AGT-42-a、C-AGT-42-b、C-AGT-42-c、C-AGT-42-d</td><td>←<a class=backref href="#m-M-256">M-256</a></td></tr>
 <tr id='f-AGT-43'><td><code>AGT-43</code></td><td>决策双向包含冗余</td><td><code>decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)</code><details><summary>人话</summary>两决策互相收纳者，即决策冗余；单向收纳不算。</details></td><td><code>si:eb327ffc1</code></td><td>✓ M-257</td><td>✓ C-AGT-43-a、C-AGT-43-b、C-AGT-43-c、C-AGT-43-d</td><td>←<a class=backref href="#m-M-257">M-257</a></td></tr>
 <tr id='f-AGT-44'><td><code>AGT-44</code></td><td>决策收纳</td><td><code>decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)</code><details><summary>人话</summary>同一作用域里，前决更窄、效果更小的决策被另一条收纳。</details></td><td><code>si:70c964932</code></td><td>✓ M-259</td><td>✓ C-AGT-44-a、C-AGT-44-b、C-AGT-44-c</td><td>←<a class=backref href="#m-M-259">M-259</a></td></tr>
+<tr id='f-AGT-45'><td><code>AGT-45</code></td><td>并发硬上限</td><td><code>active(l) ≤ limit(l)</code><details><summary>人话</summary>施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。</details></td><td><code>si:f1075a9e7</code></td><td>✓ M-263</td><td>✓ C-AGT-45-a、C-AGT-45-b、C-AGT-45-c</td><td>←<a class=backref href="#m-M-263">M-263</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -534,6 +535,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-260'><td><code>M-260</code></td><td>记忆写入隔离律（MEM-13）：非可信来源写入必须先进入 quarantined 隔离态，不得直接写活跃记忆；可信的空 actor 程序/人直调保留旧活跃写路。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-13"><code>MEM-13</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-13.toml。</td></tr>
 <tr id='m-M-261'><td><code>M-261</code></td><td>记忆可信转正律（MEM-14）：隔离件转正必须原有 quarantined 态、带非空 provenance，且由可信空 actor 发起；模型不得自转正。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-14"><code>MEM-14</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-14.toml。</td></tr>
 <tr id='m-M-262'><td><code>M-262</code></td><td>记忆注入活跃态律（MEM-15）：只有 status=active 的记忆才能进入召回与上下文注入；隔离件不参与 BM25 召回、配额与容量淘汰。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-15"><code>MEM-15</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory_retrieve；见证 py/witness/MEM-15.toml。</td></tr>
+<tr id='m-M-263'><td><code>M-263</code></td><td>并发硬上限律（AGT-45）：施工与调研两条泳道分别持 4 个 OS 文件锁槽，活跃数不得超过政策上限；taskbook 派单、网关工具执行、评测 harness 三处真拦，槽满即拒。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-45"><code>AGT-45</code></a></td><td class=muted>出处：4+4 并发执法批；执法面＝runtime/sihruntime/concurrency.py、py/taskbook.py:dispatch、runtime/sihruntime/gateway.py:invoke；见证 py/witness/AGT-45.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

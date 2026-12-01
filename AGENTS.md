@@ -12,7 +12,7 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／experiments／generated／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、DONE-B61.txt、DONE-B75.txt、DONE-B78.txt、DONE-B80.txt、DONE-B81.txt、DONE-B82.txt、DONE-B83.txt、DONE-B84.txt、DONE-B86.txt、README.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
-- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
+- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
 - py/：64 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：assay-support／evolution／ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
@@ -27,8 +27,8 @@
 
 ## 今日现数（机械抽取，勿抄进别处）
 
-- 公式身份：253 条（generated/model/identities.tsv）
-- 材料断言：260 条（core/mathematical-model/_material/claims.toml）
+- 公式身份：254 条（generated/model/identities.tsv）
+- 材料断言：261 条（core/mathematical-model/_material/claims.toml）
 - 裁定：80 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：27 道（py/gates.py GATES 现数）

@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 42 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 17 处（逐条注释在公理上方）：
+  本册改写/降级 18 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -33,6 +33,7 @@
     · AGT-40：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
     · AGT-40：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-44：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · AGT-45：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -53,6 +54,7 @@ axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom L : U
+axiom active : U → U
 axiom advanced : U → U → Prop
 axiom agt.idle : U
 axiom agt.removed : U
@@ -101,6 +103,7 @@ axiom judged : U → U
 axiom last_progress : U → U → U
 axiom ledger_ok : U → Prop
 axiom legal_edge : U → U → Prop
+axiom limit : U → U
 axiom llm_judge : U → Prop
 axiom lock : U → U
 axiom max_calls : U → U
@@ -384,3 +387,8 @@ axiom F_AGT_43 (d1 d2 : U) : (Iff (decision.redundant d1 d2) (And (decision.subs
 --   原文：decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)
 --   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
 axiom F_AGT_44 (d1 d2 : U) : (Iff (decision.subsumes d1 d2) (And (And (same_scope d1 d2) (Subset (precondition d2) (precondition d1))) (Subset (boolOf (effect d1)) (boolOf (effect d2)))))
+
+-- [AGT-45] 并发硬上限
+--   原文：active(l) ≤ limit(l)
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_AGT_45 (l : U) : (uLe (active l) (limit l))

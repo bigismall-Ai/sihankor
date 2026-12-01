@@ -1176,6 +1176,15 @@ def _import_model_snapshot():
     return model_snapshot
 
 
+def _import_concurrency():
+    """复用跨进程并发槽位（4+4 的 OS 级硬闸）。"""
+    runtime = str(ROOT / "runtime")
+    if runtime not in sys.path:
+        sys.path.insert(0, runtime)
+    from sihruntime import concurrency  # noqa: PLC0415
+    return concurrency
+
+
 def _slug_from_text(text: str, cfg: dict) -> str:
     """从 spec 标题取 slug（口径住政策件：取哪一行、几个词、怎么连、兜底是什么）。"""
     title = ""
@@ -1457,7 +1466,7 @@ def summarize_runs(rows: list[dict], policy: dict) -> dict:
 
 # —— 会话面（后端子进程：形状复用红蓝，异步起，起完即返回 run-id）——
 def _default_session_runner(argv: list[str], cwd: Path, out_path: Path,
-                            err_path: Path) -> int:
+                            err_path: Path, pass_fds: tuple[int, ...] = ()) -> int:
     """真起后端会话（异步子进程）——返回 pid；输出落盘，收稿归 collect。"""
     out_fh = open(out_path, "w", encoding="utf-8")
     err_fh = open(err_path, "w", encoding="utf-8")
@@ -1465,7 +1474,7 @@ def _default_session_runner(argv: list[str], cwd: Path, out_path: Path,
     env = _SESSION_ENV.pop(str(out_path), None)
     try:
         proc = subprocess.Popen(argv, cwd=str(cwd), stdout=out_fh, stderr=err_fh,
-                                stdin=subprocess.DEVNULL, env=env)
+                                stdin=subprocess.DEVNULL, env=env, pass_fds=pass_fds)
     finally:
         out_fh.close()
         err_fh.close()
@@ -1741,11 +1750,35 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
                  "--diagnostics-dir", diagnostics_dir] + argv[2:])
     out_path = rec_dir / "session.stdout.txt"
     err_path = rec_dir / "session.stderr.txt"
+    # AGT-45：派单前拿施工位；满位即拒，不建会话、不落 dispatched。
+    conc = _import_concurrency()
+    try:
+        conc_policy = conc.load_policy()
+        conc_slot = conc.acquire("construction", repo, conc_policy)
+    except conc.ConcurrencyError as exc:
+        try:
+            lease_mod.cancel(lease_id, policy=lease_policy, repo=repo,
+                             reason=f"并发满位自动取消未起会话工地：{exc}")
+        except lease_mod.LeaseError:
+            pass
+        return {"status": "reject",
+                "detail": {"reason": f"并发闸红——拒派（未起会话）：{exc}",
+                           "worktree": str(wt_dir), "branch": br,
+                           "lease_id": lease_id}}
     runner = runner or _default_session_runner
-    # P0-3（秘密边界）：备好子进程环境——本仓自有的长期钥匙变量洗掉；**不发死令牌**
-    # （A 路：外部后端用自有凭据；本仓不替它注入钥匙）。
+    # P0-3（秘密边界）：备好子进程环境——本仓自有的长期钥匙变量洗掉；不发死令牌。
     _SESSION_ENV[str(out_path)] = child_env(cfg, os.environ, backend=str(backend))
-    pid = int(runner(argv, wt_dir, out_path, err_path))
+    try:
+        if runner is _default_session_runner:
+            pid = int(runner(argv, wt_dir, out_path, err_path,
+                             pass_fds=(conc_slot.fd,)))
+            conc_slot.detach_to_child()  # 子进程继承锁 fd，父进程退出不提前释放
+        else:
+            pid = int(runner(argv, wt_dir, out_path, err_path))
+            conc_slot.release()          # 替身不继承锁，测试进程自行释放
+    except Exception:
+        conc_slot.release()
+        raise
     (rec_dir / "session.json").write_text(json.dumps(
         {"run_id": run_id, "pid": pid, "backend": backend, "seat": seat,
          "started_at": _utc_now(), "argv_head": argv[:-1],

@@ -3584,6 +3584,24 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "active(l) ≤ limit(l)",
+   "canon_free": "active(qfv0) ≤ limit(qfv0)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "active(l) ≤ limit(l)|7718a555916453cb|si:86128e8bbe1ec777|si:d7ae20a0fac065d9",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "LSE-06",
+    "AGT-06"
+   ],
+   "expression": "active(l) ≤ limit(l)",
+   "fact_id": "AGT-45",
+   "identity": "si:f1075a9e7deb9f9f",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -7111,7 +7129,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 253,
+  "formulas": 254,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

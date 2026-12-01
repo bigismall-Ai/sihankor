@@ -1881,3 +1881,11 @@ terms = []
 disposition = "derived"
 derived_to = ["MEM-15"]
 note = "出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory_retrieve；见证 py/witness/MEM-15.toml。"
+
+[[claim]]
+id = "M-263"
+text = "并发硬上限律（AGT-45）：施工与调研两条泳道分别持 4 个 OS 文件锁槽，活跃数不得超过政策上限；taskbook 派单、网关工具执行、评测 harness 三处真拦，槽满即拒。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-45"]
+note = "出处：4+4 并发执法批；执法面＝runtime/sihruntime/concurrency.py、py/taskbook.py:dispatch、runtime/sihruntime/gateway.py:invoke；见证 py/witness/AGT-45.toml。"

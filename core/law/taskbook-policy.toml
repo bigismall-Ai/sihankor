@@ -435,7 +435,7 @@ ledger_paths = ["core/law/gate-ledger.ndjson", "core/law/taskbook-runs.ndjson",
 #   tracked＝只看去跟踪件（执法登记门判台账新旧时用的是那一档）。
 dirty_scope = "all"
 # 豁免面（人声明的例外路径闭集——空＝无豁免；人可在此声明「这批在途件不算脏」）
-dirty_exempt_globs = []
+dirty_exempt_globs = [".sih/concurrency/**"]
 # ── 提交与重渲口径 ──
 commit_no_verify = true            # 仓内提交一律 --no-verify（提交门要签核包，机器无权签）
 merge_commit_message = "chore: taskbook 合并收尾——分支 {branch} 入 {base}"

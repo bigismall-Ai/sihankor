@@ -1,0 +1,50 @@
+# 见证夹具：AGT-45（并发硬上限）
+# active(lane) ≤ limit(lane)；槽满即拒，不排队、不静默超限。
+
+[[case]]
+id = "C-AGT-45-a"
+fact = "AGT-45"
+expected = true
+note = "正例：施工泳道活跃 3／上限 4。"
+[case.assign]
+l = "construction"
+[[case.fn]]
+name = "active"
+args = ["construction"]
+value = 3
+[[case.fn]]
+name = "limit"
+args = ["construction"]
+value = 4
+
+[[case]]
+id = "C-AGT-45-b"
+fact = "AGT-45"
+expected = false
+note = "负例：施工泳道活跃 5／上限 4——越限。"
+[case.assign]
+l = "construction"
+[[case.fn]]
+name = "active"
+args = ["construction"]
+value = 5
+[[case.fn]]
+name = "limit"
+args = ["construction"]
+value = 4
+
+[[case]]
+id = "C-AGT-45-c"
+fact = "AGT-45"
+expected = true
+note = "正例：调研泳道活跃 4／上限 4——正好满，合法。"
+[case.assign]
+l = "research"
+[[case.fn]]
+name = "active"
+args = ["research"]
+value = 4
+[[case.fn]]
+name = "limit"
+args = ["research"]
+value = 4
