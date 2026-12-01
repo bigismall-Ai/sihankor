@@ -234,6 +234,8 @@ def run_per_node(script: list[dict], *, question: dict | None = None) -> tuple[d
             return ok
         if judgemod.CONDA_PROBE_MARK in command:
             return ok                      # 探不到 → 退回官方路径
+        if "pytest" not in command:
+            return ok                      # 其余 exec（P0-6 镜像身份解析等）＝成功读数
         # 跑节点：现场＝剧本读数（逐条吃）。
         out = dict(script[min(len(test_calls), len(script) - 1)])
         out["argv"] = list(argv)

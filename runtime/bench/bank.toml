@@ -139,9 +139,15 @@ intent_loop_fallback = true
 # 缺这键＝不注入（工牌原值照旧，不猜）；指针形不合＝拒载（fail-closed）。
 writer_budget_pointer = "budget-policy:scene.bench.writer"
 # 成绩账一行的字段闭集（现读；行里没有的键记 null，不猜）。
+# P0-6 扩位（2026-12-01，判卷供应链身份批；判据住 core/law/judge-supply-chain.toml）：
+# 追加三列——image_digest（判卷环境身份：镜像 tag 解析出的不可变 digest；
+# remote-docker 真判行缺它＝invalid 不出有效分）、bank_sha256（题库册复合指纹：
+# bank.toml＋全部题目册——重放面现算对表，不符＝bank 变化＝invalid）、
+# gold_e2e（金标端到端自验最近状态，复用 sih bench selfcheck 的落账；查无＝
+# unknown 不冒充）。既有十三列一字不动、顺序不动，只追加。
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
-                    "abort_kind", "ts"]
+                    "abort_kind", "image_digest", "bank_sha256", "gold_e2e", "ts"]
 # 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
 # **pass 行的 abort_kind 恒 null**（**批83 唯一例外**：`wrapper_timeout` 行＝外层
 # 掐断后**收 best 快照走判卷**的行——判卷真值在 verdict 列，掐断死因在

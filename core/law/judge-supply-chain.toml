@@ -1,0 +1,63 @@
+# 判卷供应链身份判据（judge-supply-chain）——「同一题在不同时间必须能证明跑的
+# 是同一判卷环境」的判据面：
+#   * 镜像从可变 tag 解析为**不可变 digest**（解析不到＝缺身份）；解析／拉取时刻
+#     随行落账（钉住账 image-digests.ndjson，只追加）；
+#   * 同一 bank 条目（题号×镜像名）解析出与钉住账不同的 digest＝**tag 漂移**＝
+#     fail-closed 拒判（不许在变掉的环境里静默判卷）；
+#   * 成绩账**固定新增三列**：image_digest（判卷环境身份）／bank_sha256（题库册
+#     身份——bank.toml＋全部题目册的复合指纹）／gold_e2e（金标端到端自验状态，
+#     复用既有 `sih bench selfcheck`，不另造第二套）；
+#   * 缺 digest／缺 bank 哈希／bank 变化＝成绩行**明确 invalid**（重放面点数＋
+#     scorecard 闸红）——不出有效分，不静默；
+#   * gold_e2e 无自验记录＝如实记 unknown（不冒充绿）。
+#
+# 判据住本件，runtime/bench/supplychain.py 只求值——代码零私设规则（方案闭集、
+# 缺失处置、漂移处置、需身份的终态集、unknown 状态字面量全部现读本件）。
+#
+# 授权链：工单 P0-6（2026-12-01 施工总单）→ RUL bench-law（待签）第五节 → 本件
+#   → runtime/bench/supplychain.py（供应链身份执法面）／
+#   runtime/bench/judge.py（判卷路 digest 解析＋漂移闸）／
+#   runtime/bench/runner.py（成绩行三新列）／
+#   runtime/bench/cli.py（selfcheck 落自验账／scorecard 出身份读数）／
+#   runtime/tests/test_p06_judge_supply_chain.py（考题面）。
+
+[schema]
+id = "judge-supply-chain"
+ruling = "bench-law"
+# digest 方案闭集：只认这些方案的身份（越集＝SupplyChainError，不冒充身份）。
+digest_schemes = ["sha256"]
+# 成绩账固定新增的列名（现读本件；runner 侧字段闭集与册子 [run].scorecard_fields
+# 一致——两处都扩同三列，有考题钉着）。
+scorecard_columns = ["image_digest", "bank_sha256", "gold_e2e"]
+note = "镜像身份＝digest（不可变）；bank 身份＝bank.toml＋全部题目册的复合 sha256；gold_e2e＝金标端到端自验的最近状态（复用 sih bench selfcheck，零新判卷机制）。"
+
+# ── 处置段（缺失与漂移的处置面；值＝处置闭集成员）────────────────────────
+# 处置闭集：fail-closed（当场拒，不留成绩行／不判卷）／invalid（行照落但明确
+# 无效——重放面点数、scorecard 闸红、不出有效分）。
+dispositions = ["fail-closed", "invalid"]
+# 缺 digest（解析不到／docker 不在场）：行照落、digest 列空——重放面按 invalid
+# 计，不出有效分（不静默；也不许为兜底而伪造身份）。
+missing_digest = "invalid"
+# 缺 bank 哈希（行里 bank_sha256 列空）：同上，明确 invalid。
+bank_hash_missing = "invalid"
+# bank 变化（重放时现算 bank_sha256 ≠ 行内值——题库册与判卷时不同）：明确 invalid。
+bank_mismatch = "invalid"
+# tag 漂移（同一 bank 条目解析出与钉住账不同的 digest）：**当场拒判**（fail-closed
+# ——判卷环境变了，判出来的读数不可比；要换环境须人显式处理钉住账，机器不自旋）。
+tag_drift = "fail-closed"
+# 需要镜像身份的终态闭集（只有这些终态＝判卷真发生了——其余终态没进判卷，
+# digest 列按 null 记，不算 invalid）。
+digest_required_verdicts = ["pass", "fail"]
+# 金标端到端状态：自验账里查无该题记录时的如实状态值（不冒充绿）。
+unknown_gold_status = "unknown"
+
+# ── 账面段（只追加账的落点；根＝SIH_BENCH_ROOT（缺省仓根 generated/bench/），
+#    文件名住本件——与成绩账／覆盖账同一根纪律）────────────────────────────
+[ledgers]
+# 镜像 digest 钉住账（只追加）：每行 {ts, question, image, digest, pulled,
+# resolved_at, pulled_at}。同条目（question×image）出现第二个 digest＝tag 漂移。
+image_ledger_file = "image-digests.ndjson"
+# 金标端到端自验账（只追加）：`sih bench selfcheck` 每题一行 {ts, question,
+# verdict, gold_pass, nopatch_fail, wrongpatch_fail}——成绩行 gold_e2e 列的读数源。
+gold_ledger_file = "gold-e2e.ndjson"
+note = "两本账都只追加（append-only）；生成物面，手改即漂。钉住账是「同一 bank 条目只能指向固定 digest」的执法依据。"
