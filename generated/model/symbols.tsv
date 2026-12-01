@@ -141,6 +141,7 @@ declared_scope	predicate	1	1
 declared_slot	predicate	1	1	
 declared_unknown	predicate	1	2	
 decompose	predicate	1	1	
+defined	predicate	1	1	
 delegate	predicate	2	1	
 delete	predicate	1	2	
 deliver	predicate	1	1	EVC-08
@@ -231,6 +232,7 @@ intent.T	function	4	1
 intent.Z	function	1	2	INT-10
 intent.ask	predicate	1	1	INT-04
 intent.backtrack	predicate	1	1	
+intent.compiled	predicate	1	1	
 intent.cost	function	1	1	
 intent.cov	function	2	1	
 intent.cum_mis	function	2	1	
@@ -269,13 +271,16 @@ intent.theta	function	1	2
 intent.trace	function	2	2	
 intent.tree.child	predicate	2	1	
 intent.tree.restatement	predicate	2	1	
+intent.workorder.link_hash	function	1	1	
 invoked	predicate	2	6	
 is_commit	predicate	1	1	
+judged	function	1	1	
 key	function	1	2	
 kind_of	function	1	5	
 labeled	predicate	1	1	
 last_progress	function	2	1	
 law_source	function	1	2	
+ledger_ok	predicate	1	1	
 ledgered	predicate	1	1	
 legal_edge	predicate	2	1	
 len_each	function	1	1	
@@ -298,6 +303,7 @@ mentioned	predicate	1	1
 merge	predicate	2	2	NPL-09
 merge_into	predicate	2	1	
 merged	predicate	1	1	
+min_ratio	function	1	1	
 minted	predicate	1	3	RT-07
 missing	function	1	2	
 moved	predicate	3	2	
@@ -400,6 +406,7 @@ same	predicate	2	1
 same_result_count	function	1	2	
 scope	function	1	2	
 scope_of	function	1	1	
+score	function	1	1	
 scratch	function	1	3	
 sealed	predicate	1	2	AGT-15
 sealed_at	function	1	1	
@@ -456,6 +463,7 @@ tool_output	predicate	1	1
 tools	function	1	2	
 top	function	2	1	
 torn_down	predicate	1	1	
+total	function	1	1	
 trace	function	1	4	
 traced	predicate	1	1	
 transition	predicate	3	1	
@@ -488,5 +496,6 @@ wo.provenance	predicate	1	1
 wo.sealed	predicate	1	1	
 wo.sealed_hash	function	1	1	
 wo.snap	function	1	1	
+workorder.sealed_hash	function	1	1	
 write_at	function	2	2	
 zero_action	predicate	0	1	

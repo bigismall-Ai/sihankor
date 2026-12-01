@@ -37,6 +37,7 @@ AGT-36	agent-runtime.toml	3	0	py/witness/AGT-36.toml:11
 AGT-37	agent-runtime.toml	10	0	py/witness/AGT-37.toml:9
 AGT-38	agent-runtime.toml	4	0	py/witness/AGT-38.toml:5
 AGT-39	agent-runtime.toml	3	0	py/witness/AGT-39.toml:9
+AGT-40	agent-runtime.toml	4	0	py/witness/AGT-40.toml:7
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	11	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5
@@ -143,9 +144,10 @@ INT-20	intent.toml	6	0	py/chat_entry.py:76
 INT-21	intent.toml	8	0	py/intent_events.py:168
 INT-22	intent.toml	3	0	py/witness/INT-22.toml:5
 INT-23	intent.toml	15	0	py/chat_entry.py:178
-INT-24	intent.toml	6	0	py/chat_entry.py:306
-INT-25	intent.toml	9	0	py/chat_entry.py:306
+INT-24	intent.toml	6	0	py/chat_entry.py:311
+INT-25	intent.toml	9	0	py/chat_entry.py:311
 INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
+INT-27	intent.toml	3	0	py/witness/INT-27.toml:6
 LSE-01	lease.toml	13	0	py/lease.py:13
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
 LSE-03	lease.toml	7	0	py/lease.py:678

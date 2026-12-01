@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 38 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 39 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 14 处（逐条注释在公理上方）：
+  本册改写/降级 16 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -30,6 +30,8 @@
     · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-37：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-39：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · AGT-40：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
+    · AGT-40：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -42,6 +44,7 @@ axiom Pair : U → U → U
 axiom uBool : U → Prop
 axiom uAdd : U → U → U
 axiom uSub : U → U → U
+axiom uDiv : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
 axiom uGt : U → U → Prop
@@ -73,6 +76,7 @@ axiom decidable : U → Prop
 axiom declared : U → Prop
 axiom declared_effect : U → U
 axiom declared_risk : U → U
+axiom defined : U → Prop
 axiom delegate : U → U → Prop
 axiom deliverable : U → U
 axiom effect : U → Prop
@@ -88,7 +92,9 @@ axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
 axiom invoked : U → U → Prop
+axiom judged : U → U
 axiom last_progress : U → U → U
+axiom ledger_ok : U → Prop
 axiom legal_edge : U → U → Prop
 axiom llm_judge : U → Prop
 axiom lock : U → U
@@ -96,6 +102,7 @@ axiom max_calls : U → U
 axiom max_turns : U → U
 axiom member : U → Prop
 axiom mentioned : U → Prop
+axiom min_ratio : U → U
 axiom moved : U → U → U → Prop
 axiom must_review : U → Prop
 axiom must_review_cmd : U → Prop
@@ -121,6 +128,7 @@ axiom responded_tokens : U → U → U
 axiom result_in_turn : U → U → Prop
 axiom review_gate : U → U
 axiom same_result_count : U → U
+axiom score : U → U
 axiom sealed : U → Prop
 axiom sess : U → U
 axiom sign_policy : U → U
@@ -136,6 +144,7 @@ axiom subj : U → U
 axiom summed : U → U → Prop
 axiom tokens : U → U
 axiom tools : U → U
+axiom total : U → U
 axiom traced : U → Prop
 axiom transition : U → U → U → Prop
 axiom tree : U → U
@@ -348,3 +357,9 @@ axiom F_AGT_38 (call_state_set : U) : (∀ c : U, (And (Mem (call_state c) call_
 --   原文：∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 axiom F_AGT_39 : (∀ a : U, (∀ t : U, (uLe (calls_in_turn a t) (max_calls a))))
+
+-- [AGT-40] 判卷分数定义域
+--   原文：defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))
+--   注：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
+--   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
+axiom F_AGT_40 (b : U) : (Iff (defined (score b)) (And (ledger_ok b) (uGe (uDiv (judged b) (total b)) (min_ratio b))))

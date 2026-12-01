@@ -13,6 +13,11 @@
 
 九组考题（照工单）：
 
+法源锚：AGT-40（判卷分数定义域——`defined(score(b)) ⟺ (ledger_ok(b) ∧
+judged(b) / total(b) ≥ min_ratio(b))`，挂 AX-CANON-SUBSET／AX-APPEND；
+执法点＝runtime/bench/runner.py 的 coverage_spec／append_coverage／judge_coverage／
+replay_score，登记见 core/law/enforcement-registry.toml 的 AGT-40 行）。
+
   ① 全 judged：ratio=1.0、valid=true、score 正常出分；
   ② 环境错误／机器故障／收集崩：valid=false、score=null，分类计数正确；
   ③ 空补丁／补丁抽不出／补丁打不上：不得计 judged；

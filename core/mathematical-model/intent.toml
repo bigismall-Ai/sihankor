@@ -194,3 +194,15 @@ expression = "intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp
 gloss = "κ 与状态不另存，重放账本算出的读数就是。"
 derived_from = ["GRA-02", "INT-23", "INT-24", "INT-25"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
+
+# ── INT-27 意图树与工单同会话绑定（批88a 桥：可选格随封口走）──
+# 来源：批88a 意图工单桥（runtime/sihruntime/workorder.py validate_envelope＋py/chat_entry.py _intent_tree_cells）；
+#   亲缘＝INT-23（立假设入账）、INT-24（改κ入账）——挂靠入账＋哈希纪律。
+#   口径：链接件的封口哈希取函数式读法 link_hash(e)（法源侧表达式闭集不收字段访问语法，语义不变）。
+[[formula]]
+fact_id = "INT-27"
+semantic_label = "意图树与工单同会话绑定"
+expression = "intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)"
+gloss = "意图树编成后必与工单同会话绑定：链接件带的封口哈希必须等于工单封口哈希——chat 走包线可选格，bench 走同会话只读绑定；两路均不得改封口后的哈希。"
+derived_from = ["INT-23", "INT-24"]
+axiom_context = ["AX-HASH", "AX-CANON-SUBSET"]
