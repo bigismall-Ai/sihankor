@@ -20,15 +20,20 @@ superseded = []                      # 修订链（首版零条）
 # 态的来历：事件映射（event_state）＋漂移覆盖（drift_state）——两者都在闭集里，越集即拒载。
 #   sealed ＝签了、基线还钉在签约那一版；active ＝续过约、基线对齐过主分支；
 #   stale ＝主分支把基线甩过阈值；expired ＝到期行在场；returned ＝归还行在场（终态）。
+#   cancelled ＝作废行在场（P-228 清场等）——**终态**：作废租约不占分支、不占押金
+#   （终态集合＝terminal_states；排他闸与押金闸都按「非终态」算，不按字面量钉死一个态名）。
 
 [states]
-closed_set = ["sealed", "active", "stale", "expired", "returned"]
-event_state = { sealed = "sealed", renewed = "active", expired = "expired", returned = "returned" }
+closed_set = ["sealed", "active", "stale", "expired", "returned", "cancelled"]
+event_state = { sealed = "sealed", renewed = "active", expired = "expired", returned = "returned", cancelled = "cancelled" }
 drift_state = "stale"
-terminal_states = ["returned"]
+terminal_states = ["returned", "cancelled"]
 
 [events]
-closed_set = ["sealed", "renewed", "expired", "returned"]
+# 事件闭集与 [states].event_state 的键**必须同形**（装载即验：两表对不上即拒载）。
+# cancelled＝作废事件（P-228 清场）：写侧与装载侧都认它——账里已有的作废行装不进账
+# ⇒ 租约账装载红 ⇒ precheck 抛「租约账装载红」⇒ **建场/派单全线退人**。
+closed_set = ["sealed", "renewed", "expired", "returned", "cancelled"]
 
 # ==========================================================================
 # 二、参数（册内零数值——θ 与 N 都住这里；工具现读，代码不写死）

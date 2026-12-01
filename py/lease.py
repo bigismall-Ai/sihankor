@@ -330,9 +330,19 @@ def derive(rows: list[dict], policy: dict, ahead) -> list[dict]:
 
 
 def check_exclusive(leases: list[dict], branch: str) -> str:
-    """LSE-01 排他：同 branch 至多一张未归还的租约——违则点名（空＝过）。"""
+    """LSE-01 排他：同 branch 至多一张未归还的租约——违则点名（空＝过）。
+
+    「未归还」＝**非终态**（终态集合现读政策件 ``[states].terminal_states``），
+    不再把「returned」一个字面量钉死在这里：作废（cancelled）也是终态——作废租约
+    不占分支。没有 ``terminal`` 键的合成 dict（单测手造件）照旧按 ``returned`` 判。
+    """
     for L in leases:
-        if str(L.get("branch")) == branch and str(L.get("state")) != "returned":
+        if str(L.get("branch")) != branch:
+            continue
+        terminal = L.get("terminal")
+        if terminal is None:
+            terminal = str(L.get("state")) == "returned"
+        if not terminal:
             return (f"分支 {branch} 上已有未归还的租约 {L.get('lease_id')}"
                     f"（state={L.get('state')}）")
     return ""
