@@ -45,7 +45,9 @@ BEFORE = {"broken_total": 74, "redlist": 105, "batch": 55}
 #   接门数 ＋1）＝ 67。
 # ＋ 数学治理补批（批88，2026-12-01）：AGT-40 判卷分数定义域／INT-27 意图树与工单同会话绑定
 #   两条全数接上（机核钉在位、无新留红）＝ 72。
-BUCKET_TOTAL = 72
+# ＋ taskbook 接线补齐批（2026-12-01）：LSE-13 派工失败熔断律接上门——机核钉
+#   runtime/tests/test_dispatch_contract.py 落进真机运行时门 pin 面（接门数 ＋1、无新留红）＝ 73。
+BUCKET_TOTAL = 73
 BATCH = "接门批"
 
 

@@ -6,8 +6,19 @@
     python3 py/probe.py --draft <file>    # 草稿（单条或 [[formula]] 书）：逐条走完整 L1-L5
     python3 py/probe.py --eye <名>[,..] … # 临时换眼（只许选在册眼，选单须含恰一只定排者）
     python3 py/probe.py --selftest        # 自检夹具（确定性、L1/L2/L3 已知对、铭牌稳定、眼睛面）
+    python3 py/probe.py --code scan       # 代码 AST 判重索引：扫 py/ 与 runtime 执行根，出 generated/code-index.json
+    python3 py/probe.py --code query <符号> # 同名/同签名/同体候选（只列不判）
+    python3 py/probe.py --code check --base <ref> # 只对相对 base 改动文件里的精确重复判红
 退出码：0＝列出；2＝用法错或工具异常。机器只列不判：本件不是闸，不拦任何东西。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
+
+--code 模式（代码 AST 判重索引，判据住 core/law/code-probe-policy.toml）：
+  扫描 Python AST，每符号记 path/kind/name/signature_hash/ast_hash/body_hash/imports/起止行。
+  * 精确重复（NPL-02：同 signature_hash ∧ 同 body_hash）⇒ check 面**红**（只对相对 base
+    改动文件涉及的组——存量重复不红，避免噪音）；
+  * 同签名不同体（NPL-04：同口不同规格）⇒ 合法共存，不判重；
+  * 近似候选（MEM-03：token shingle Jaccard）⇒ 只列 suspect，**不自动合并、不阻断**（NPL-03）。
+  零模型、零网络、零写被扫描文件；不新增门。
 
 五层漏斗（RUL probe-layers §一）：
   L1 字面：canon 同（α-归一规范文本逐字同）——复用 tide_poc.canonical；
@@ -605,8 +616,107 @@ def selftest() -> int:
     return passed == len(ok)
 
 
+def _run_code_mode(argv: list[str]) -> int:
+    """--code 模式：scan｜query｜check（判据住 core/law/code-probe-policy.toml，代码只求值）。
+
+    scan  造索引并落 generated/code-index.json（生成物面，随渲重产）。
+    query <符号> 同名/同签名/同体候选（只列不判）。
+    check --base <ref> 只对「相对 base 涉及改动文件」的精确重复组判红（NPL-02）；
+          存量重复不红；近似候选只报不红（MEM-03/NPL-03）。
+    """
+    import code_index as ci  # noqa: PLC0415  同 probe 设备的执行根，不新增门
+    args = list(argv)
+    args.remove("--code")
+    flags: dict[str, str] = {}
+    positionals: list[str] = []
+    while args:
+        a = args.pop(0)
+        if a in ("--base", "--root", "--out"):
+            if not args:
+                return emit("usage", f"{a} 缺参数", 2)
+            flags[a[2:]] = args.pop(0)
+        elif a.startswith("--"):
+            return emit("usage", f"不认识的参数 {a!r}", 2)
+        else:
+            positionals.append(a)
+    if not positionals:
+        return emit("usage", "--code 缺模式（scan｜query｜check）", 2)
+    mode = positionals[0]
+    root = Path(flags["root"]).resolve() if flags.get("root") else ROOT
+    try:
+        pol = ci.load_policy()
+    except ci.CodeProbeError as e:
+        return emit("usage", str(e), 2)
+    try:
+        index = ci.build_index(pol, root)
+    except Exception as e:  # noqa: BLE001  工具面异常＝用法错面（不静默降级）
+        return emit("reject", f"索引面不可造：{e}", 2)
+
+    if mode == "scan":
+        out_path = Path(flags["out"]) if flags.get("out") else None
+        p = ci.write_index(index, out_path, pol)
+        print(f"  代码索引：{len(index['symbols'])} 符号／{len(index['files'])} 文件"
+              f"（政策 {pol['_version']}）")
+        print(f"  精确重复组：{len(index['exact_groups'])}"
+              f"（NPL-02：同 signature_hash ∧ 同 body_hash）")
+        print(f"  近似候选：{len(index['suspect_pairs'])}"
+              f"（MEM-03：Jaccard ≥ {pol.get('theta_suspect')}，只审阅不判红）")
+        for g in index["exact_groups"][:10]:
+            mem = "、".join(f"{m['path']}:{m['qualname']}@{m['start_line']}"
+                            for m in g["members"])
+            print(f"    - {g['name']}（{g['kind']}）：{mem}")
+        print(f"  索引件：{p}")
+        return emit("ok", {"mode": "scan", "index_path": str(p),
+                           "symbol_count": len(index["symbols"]),
+                           "file_count": len(index["files"]),
+                           "exact_groups": len(index["exact_groups"]),
+                           "suspect_pairs": len(index["suspect_pairs"]),
+                           "digest": index["digest"]}, 0)
+
+    if mode == "query":
+        if len(positionals) < 2:
+            return emit("usage", "--code query 缺符号名", 2)
+        res = ci.query(index, positionals[1])
+        print(f"  查询：{res['symbol']}（候选 {res['hit_count']}，机器只列不判）")
+        for h in res["hits"][:20]:
+            extra = f"｜Jaccard {h['jaccard']}" if "jaccard" in h else ""
+            print(f"    - {'、'.join(h['relation'])}｜{h['symbol']['path']}"
+                  f":{h['symbol']['qualname']}@{h['symbol']['start_line']}{extra}")
+        return emit("ok", {"mode": "query", **res}, 0)
+
+    if mode == "check":
+        base = flags.get("base")
+        if not base:
+            return emit("usage", "--code check 缺 --base <ref>", 2)
+        changed = ci.changed_files(base, root)
+        base_idx = ci.base_index(base, pol, root)
+        verdict = ci.check(index, changed, base_idx)
+        print(f"  改动面（相对 {base}）：{len(changed)} 文件"
+              f"｜基线对表：{'在' if verdict['base_compared'] else '缺席（退回保守口径）'}")
+        print(f"  精确重复组：全册 {verdict['exact_group_count']}／"
+              f"改动面新增 {verdict['red_count']} 红／存量 {verdict['stored_count']} 只报不红")
+        print(f"  近似候选（只审阅，不判红）：{verdict['suspect_count']}")
+        for g in verdict["red"]:
+            mem = "、".join(f"{m['path']}:{m['qualname']}@{m['start_line']}"
+                            for m in g["members"])
+            new = "、".join(f"{m['path']}:{m['qualname']}@{m['start_line']}"
+                            for m in g.get("new_members", []))
+            print(f"    ✗ 精确重复：{g['name']}（{g['kind']}）：{mem}"
+                  + (f"｜新增成员：{new}" if new else ""))
+        if verdict["verdict"] == "red":
+            print("  判定：红（改动面内新增精确重复——NPL-02 同口同规格）")
+        else:
+            print("  判定：绿（改动面内无新增精确重复）")
+        return emit("reject" if verdict["verdict"] == "red" else "ok",
+                    {"mode": "check", **verdict}, 1 if verdict["verdict"] == "red" else 0)
+
+    return emit("usage", f"不认识的 --code 模式 {mode!r}（scan｜query｜check）", 2)
+
+
 def main(argv: list[str]) -> int:
     rest = list(argv)
+    if "--code" in rest:
+        return _run_code_mode(rest)
     session = None
     if "--eye" in rest:
         i = rest.index("--eye")
@@ -622,7 +732,8 @@ def main(argv: list[str]) -> int:
     if not rest:
         print(json.dumps({"tool": TOOL, "status": "usage",
                           "detail": 'probe.py "<一句话>" │ --draft <file.toml> │ '
-                                    '--eye <名>[,..] │ --selftest',
+                                    '--eye <名>[,..] │ --selftest │ '
+                                    '--code scan｜query｜check',
                           "forms_pending": []}, ensure_ascii=False))
         return 2
     if rest[0] == "--selftest":

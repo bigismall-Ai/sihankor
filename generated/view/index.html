@@ -1,4 +1,4 @@
-<!-- source: identities@6562acbaa36665e6 template@vt:38adb09820f40e06 -->
+<!-- source: identities@3c6338bb03ba7213 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@6562acbaa36665e6 template@vt:38adb09820f40e06 · 公式 243 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@3c6338bb03ba7213 template@vt:38adb09820f40e06 · 公式 246 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>243</div><div class=k>公式</div></div>
+<div class=card><div class='n '>246</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>243</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>246</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -174,6 +174,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-INT-24'><td><code>INT-24</code></td><td>改κ入账</td><td><code>intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L</code><details><summary>人话</summary>承诺强度一改就入账，改后 κ 值与状态随行。</details></td><td><code>si:c9770e472</code></td><td>✓ M-160</td><td>✓ C-INT-24-a、C-INT-24-b、C-INT-24-c</td><td>←<a class=backref href="#m-M-160">M-160</a></td></tr>
 <tr id='f-INT-25'><td><code>INT-25</code></td><td>状态迁移入账</td><td><code>intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L</code><details><summary>人话</summary>状态一迁就入账，κ 值与到达态随行。</details></td><td><code>si:9de1a78e3</code></td><td>✓ M-161</td><td>✓ C-INT-25-a、C-INT-25-b、C-INT-25-c</td><td>←<a class=backref href="#m-M-161">M-161</a></td></tr>
 <tr id='f-INT-26'><td><code>INT-26</code></td><td>假设账重放</td><td><code>intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)</code><details><summary>人话</summary>κ 与状态不另存，重放账本算出的读数就是。</details></td><td><code>si:0ee5d7163</code></td><td>✓ M-162</td><td>✓ C-INT-26-a、C-INT-26-b、C-INT-26-c</td><td>←<a class=backref href="#m-M-162">M-162</a></td></tr>
+<tr id='f-INT-27'><td><code>INT-27</code></td><td>意图树与工单同会话绑定</td><td><code>intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)</code><details><summary>人话</summary>意图树编成后必与工单同会话绑定：链接件带的封口哈希必须等于工单封口哈希——chat 走包线可选格，bench 走同会话只读绑定；两路均不得改封口后的哈希。</details></td><td><code>si:0a5799fa0</code></td><td>✓ M-254</td><td>✓ C-INT-27-a、C-INT-27-b、C-INT-27-c</td><td>←<a class=backref href="#m-M-254">M-254</a></td></tr>
 </table>
 <h2>证据族（怎么判、谁来出、存什么）　<code>evidence</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -255,6 +256,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-37'><td><code>AGT-37</code></td><td>不收敛强制收口</td><td><code>∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))</code><details><summary>人话</summary>催办超了上限就强制收卷，没超不许封口。</details></td><td><code>si:30761bce0</code></td><td>✓ M-244</td><td>✓ C-AGT-37-a、C-AGT-37-b、C-AGT-37-c、C-AGT-37-d</td><td>←<a class=backref href="#m-M-244">M-244</a></td></tr>
 <tr id='f-AGT-38'><td><code>AGT-38</code></td><td>调用状态闭集与合法转移</td><td><code>∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))</code><details><summary>人话</summary>调用状态必在闭集内，状态转移只走合法边。</details></td><td><code>si:1323129f0</code></td><td>✓ M-245</td><td>✓ C-AGT-38-a、C-AGT-38-b、C-AGT-38-c、C-AGT-38-d</td><td>←<a class=backref href="#m-M-245">M-245</a></td></tr>
 <tr id='f-AGT-39'><td><code>AGT-39</code></td><td>一轮多调用上限</td><td><code>∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)</code><details><summary>人话</summary>一轮里的调用数不许超上限，超了就是越界。</details></td><td><code>si:faf7cf85e</code></td><td>✓ M-246</td><td>✓ C-AGT-39-a、C-AGT-39-b、C-AGT-39-c</td><td>←<a class=backref href="#m-M-246">M-246</a></td></tr>
+<tr id='f-AGT-40'><td><code>AGT-40</code></td><td>判卷分数定义域</td><td><code>defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))</code><details><summary>人话</summary>分数有定义，当且仅当覆盖账本可用且真判数占总数不低于阈值——阈值现读失败分类册，覆盖不达标即无有效分（score=null）。</details></td><td><code>si:7581dddb5</code></td><td>✓ M-253</td><td>✓ C-AGT-40-a、C-AGT-40-b、C-AGT-40-c、C-AGT-40-d</td><td>←<a class=backref href="#m-M-253">M-253</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -519,6 +521,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-250'><td><code>M-250</code></td><td>回退两型（CONV-04）：破坏性回退＝regress 后连续 R 轮零 progress（计缠斗）；探索性回退＝regress 后 R 窗内出现 progress（不罚——探索有时是必要搜索）；R 与 W_min 同源派生（CONV-06）。batch2 实测：探索性 0 例、破坏性 1 例（pydicom-443）——判据保留、执法从数据。</td><td>—</td><td class=ok>derived</td><td><a href="#f-CONV-04"><code>CONV-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-251'><td><code>M-251</code></td><td>W_min 的派生公式本身是法条（批61 工单件3）：W_min(q)＝p90({首次进步发生轮数 : 同代历史 pass 会话})；派生公式入册、数值不进册——数值是跑批配置面（每代重算、漂移可见非静默；批68 蓝#9：跨代 pass 轮数分布漂移 10.3 倍实证）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-CONV-05"><code>CONV-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-252'><td><code>M-252</code></td><td>R 同 W_min 派生（批61 工单件3 CONV-04 条）：回退观察窗不另设常数，与缠斗最小窗同一分布同一分位——人为常数只许有一个来源（CONV-05 的 P90 派生）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-CONV-06"><code>CONV-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-253'><td><code>M-253</code></td><td>判卷分数的定义域（AGT-40）：分数有定义当且仅当覆盖账本可用且真判数占总数不低于阈值——阈值现读失败分类册 [coverage].min_ratio；覆盖不达标即无有效分（score=null，score_status=insufficient_judge_coverage），旧臂安全收紧。批次根因：2026-12-01 首考 0/131（126 份判卷环境起不来、测试一条没跑，却当模型失败记进分母——那批分数作废）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-40"><code>AGT-40</code></a></td><td class=muted></td></tr>
+<tr id='m-M-254'><td><code>M-254</code></td><td>意图树与工单同会话绑定（INT-27）：意图树编成后必与工单同会话绑定——链接件带的封口哈希必须等于工单封口哈希；chat 走包线可选格（intent_tree_sha16／intent_pipeline_sha／intent_tree_ref），bench 走同会话只读绑定；两路均不得改封口后的哈希（旧五格工单逐字节不变）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-INT-27"><code>INT-27</code></a></td><td class=muted></td></tr>
+<tr id='m-M-255'><td><code>M-255</code></td><td>派工失败熔断（Orca 派工合同批一 LSE-13）：同一 spec 的 expired 失败数达政策阈值即不许再派——失败计数只追加、现读现算，merged 不计失败。</td><td>阈值</td><td class=ok>derived</td><td><a href="#f-LSE-13"><code>LSE-13</code></a></td><td class=muted>出处：Orca 派工合同批一（law/dispatch-contract）；语义来历＝同一本书连炸三次就别再派（失败到阈值即熔断，防无限重试）；执法面＝py/taskbook.py 的 failure_circuit（阈值现读政策件 [dispatch].failure_circuit_max，代码零字面量）；见证 py/witness/LSE-13.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
