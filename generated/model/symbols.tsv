@@ -119,7 +119,7 @@ consume	predicate	1	1	LSE-08
 consumed	function	1	5	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
-count	function	1	13	
+count	function	1	14	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
 covers_read	predicate	2	1	
@@ -225,6 +225,7 @@ impls	function	1	3
 imports	function	1	1	
 in_catalog	predicate	1	1	
 in_exec_face	predicate	1	1	
+inject	predicate	1	1	
 inline	predicate	2	2	
 inlined	predicate	1	1	
 intent	predicate	2	1	
@@ -366,9 +367,12 @@ present_before	predicate	1	1
 producer	function	1	3	
 progress	predicate	2	1	CONV-02
 project	predicate	1	3	ONT-19
+promote	predicate	1	1	
+promoter	function	1	1	
 proposal	predicate	1	2	
 proposal_signed	predicate	1	1	
 prov	function	1	3	RT-01
+provenance	function	1	1	
 pure	predicate	1	3	THM-04
 push_tool	predicate	1	1	
 put	function	1	3	
@@ -452,6 +456,8 @@ stalling	predicate	2	1	CONV-03
 start	predicate	1	2	
 start_run	predicate	1	3	
 state	function	1	15	
+status	function	1	2	
+status_before	function	1	1	
 stopped	predicate	1	1	
 stored	predicate	1	2	NPL-14
 stricter_of	function	2	1	
@@ -478,6 +484,7 @@ trace	function	1	4
 traced	predicate	1	1	
 transition	predicate	3	1	
 tree	function	1	1	
+trusted	predicate	1	2	
 turn	predicate	2	2	
 turns	function	1	1	
 unc	function	1	2	
@@ -507,5 +514,7 @@ wo.sealed	predicate	1	1
 wo.sealed_hash	function	1	1	
 wo.snap	function	1	1	
 workorder.sealed_hash	function	1	1	
+write	predicate	1	1	
 write_at	function	2	2	
+writer	function	1	1	
 zero_action	predicate	0	1	

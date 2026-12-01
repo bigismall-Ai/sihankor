@@ -1,4 +1,4 @@
-<!-- source: ledger@50b83c823e0a57a6 -->
+<!-- source: ledger@62995049e9e2198f -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -179,6 +179,9 @@
 - MEM-10｜知识形态闭集｜alpha_normalized｜`lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))`｜人话：教训必归入已声明的知识形态闭集。｜公理：AX-CANON-SUBSET｜回指：←M-225
 - MEM-11｜无则不产｜alpha_normalized｜`no_lesson(s) → ¬proposal(s)`｜人话：判不出可复用教训时必不产出提案。｜公理：AX-ALPHA｜回指：←M-226
 - MEM-12｜落位声明｜alpha_normalized｜`artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)`｜人话：落盘必声明作用域，作用域取自闭集。｜公理：AX-CANON-SUBSET｜回指：←M-227
+- MEM-13｜写入隔离｜alpha_normalized｜`write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)`｜人话：模型或外部来源写入的记忆先隔离，只有可信来源才能直接进活跃面。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-260
+- MEM-14｜可信转正｜alpha_normalized｜`promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))`｜人话：隔离记忆必须有出处，并且只能由可信方转正；模型不能自己批准自己。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-261
+- MEM-15｜注入只认活跃态｜alpha_normalized｜`inject(m) → status(m) = memory.active`｜人话：只有已转正的活跃记忆才能注入上下文；隔离件永不自动上桌。｜公理：AX-CANON-SUBSET｜回指：←M-262
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

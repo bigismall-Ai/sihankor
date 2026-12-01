@@ -101,3 +101,18 @@ knowledge_forms = ["rule", "skill"]
 placement_scopes = ["workspace", "global"]
 # 本批只立数据侧闭集与参数，**不改运行时行为**：执法面（memorylaw 侧读键）留位后续批。
 note = "MEM-08 的两键在 [params]（recall_overfetch_factor／recall_overfetch_cap）；本段只放闭集取值。"
+
+# ==========================================================================
+# 六、写入隔离与转正（MEM-13..15）——外部输入先隔离，可信转正后才进活跃面
+# ==========================================================================
+[quarantine]
+# 状态闭集：quarantined＝隔离待审；promoted＝已转正；active＝活跃记忆。
+statuses = ["quarantined", "promoted", "active"]
+# 非空 actor＝模型/外部调用，一律先写隔离；空 actor＝可信程序/人直调，保留旧活跃写路。
+untrusted_when_actor_nonempty = true
+# 隔离件必须带 provenance；转正还必须由可信调用方发起。
+require_provenance = true
+promote_requires_empty_actor = true
+# 隔离账按 scope 分文件，append-only；不参与活跃召回、注入、容量淘汰。
+file_template = "{scope}.quarantine.jsonl"
+note = "MEM-13 写入隔离／MEM-14 可信转正／MEM-15 注入只认 active；取消或拒绝不删隔离原件。"

@@ -49,7 +49,8 @@ BEFORE = {"broken_total": 74, "redlist": 105, "batch": 55}
 #   runtime/tests/test_dispatch_contract.py 落进真机运行时门 pin 面（接门数 ＋1、无新留红）＝ 73。
 # ＋ P-228 正规取消（2026-12-01）：LSE-14 接上门＝74。
 # ＋ 决策登记机械执法（2026-12-01）：AGT-42/43/44 三条接上门＝77。
-BUCKET_TOTAL = 77
+# ＋ 记忆隔离与转正（2026-12-02）：MEM-13/14/15 三条接上门＝80。
+BUCKET_TOTAL = 80
 BATCH = "接门批"
 
 

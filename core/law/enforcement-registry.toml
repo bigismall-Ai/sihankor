@@ -2022,6 +2022,33 @@ watchers = ["执法登记"]
 upgrade_when = "test-appears"
 
 [[entry]]
+fact_id = "MEM-13"
+book = "memory.toml"
+status = "enforced"
+note = "写入隔离：非空 actor 的模型/外部记忆写入只落 quarantine，不进活跃 WAL；可信空 actor 保留旧活跃写路。"
+enforcers = ["runtime/sihruntime/devices.py:memory"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_memory_quarantine.py::模型写入隔离/可信写入活跃", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "MEM-14"
+book = "memory.toml"
+status = "enforced"
+note = "可信转正：隔离件须有 provenance 且由空 actor 可信方发起；模型 actor 非空一律拒绝自转正。"
+enforcers = ["runtime/sihruntime/devices.py:memory"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_memory_quarantine.py::模型不得自转正/可信转正幂等", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "MEM-15"
+book = "memory.toml"
+status = "enforced"
+note = "注入只认活跃态：隔离账不参与活跃记录读取、BM25 召回、注入配额与容量淘汰。"
+enforcers = ["runtime/sihruntime/devices.py:memory_retrieve"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_memory_quarantine.py::隔离件不进read与retrieve", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
 fact_id = "LSE-11"
 book = "lease.toml"
 status = "pure_law"

@@ -1857,3 +1857,27 @@ terms = []
 disposition = "derived"
 derived_to = ["AGT-44"]
 note = "出处：决策冲突机械执法批；执法面＝py/decision_registry.py:subsumes/conflict/redundant；见证 py/witness/AGT-44.toml。"
+
+[[claim]]
+id = "M-260"
+text = "记忆写入隔离律（MEM-13）：非可信来源写入必须先进入 quarantined 隔离态，不得直接写活跃记忆；可信的空 actor 程序/人直调保留旧活跃写路。"
+terms = []
+disposition = "derived"
+derived_to = ["MEM-13"]
+note = "出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-13.toml。"
+
+[[claim]]
+id = "M-261"
+text = "记忆可信转正律（MEM-14）：隔离件转正必须原有 quarantined 态、带非空 provenance，且由可信空 actor 发起；模型不得自转正。"
+terms = []
+disposition = "derived"
+derived_to = ["MEM-14"]
+note = "出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-14.toml。"
+
+[[claim]]
+id = "M-262"
+text = "记忆注入活跃态律（MEM-15）：只有 status=active 的记忆才能进入召回与上下文注入；隔离件不参与 BM25 召回、配额与容量淘汰。"
+terms = []
+disposition = "derived"
+derived_to = ["MEM-15"]
+note = "出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory_retrieve；见证 py/witness/MEM-15.toml。"

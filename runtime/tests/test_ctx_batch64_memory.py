@@ -275,7 +275,7 @@ class StatsAndLedger(_MemoryCase):
         for key in ("id", "scope", "action", "V", "score", "jaccard"):
             self.assertIn(key, payload)
         self.assertEqual(payload["id"], receipt["id"])
-        self.assertEqual(payload["action"], "append")
+        self.assertEqual(payload["action"], "quarantine")
         self.assertEqual(payload["scope"], "project")
         self.assertEqual(payload["actor"], "builder")
 
@@ -303,7 +303,7 @@ class GatewayWiring(_MemoryCase):
         out = gate.invoke("builder", "memory", {
             "action": "append", "scope": "project", "text": "gateway note",
         })
-        self.assertEqual(out["action"], "append")
+        self.assertEqual(out["action"], "quarantine")
         changed = [ev for ev in ledger.events if ev["type"] == "memory.changed"]
         self.assertEqual(len(changed), 1)
         self.assertEqual(changed[0]["payload"]["scope"], "project")

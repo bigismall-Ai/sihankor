@@ -1,4 +1,4 @@
-<!-- source: identities@9aba5f2267583634 template@vt:38adb09820f40e06 -->
+<!-- source: identities@cf98c20e055432eb template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@9aba5f2267583634 template@vt:38adb09820f40e06 · 公式 250 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@cf98c20e055432eb template@vt:38adb09820f40e06 · 公式 253 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>250</div><div class=k>公式</div></div>
+<div class=card><div class='n '>253</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>250</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>253</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -531,6 +531,9 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-257'><td><code>M-257</code></td><td>决策双向包含冗余判据（AGT-43）：两条决策互相收纳（双向各罩一次）者即冗余——单向收纳不构成冗余（单向包含不得判同的口径同源）；只有一条决策已覆盖另一条全部效果与前决时才算冗余。批量：2026-12-01 用户裁定补入公式册。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-43"><code>AGT-43</code></a></td><td class=muted></td></tr>
 <tr id='m-M-258'><td><code>M-258</code></td><td>正规取消律（LSE-14）：零提交、工作树干净、会话已停三件同时成立，废弃工地才能落 cancelled 终态并释放排他与押金槽位；有提交、有脏改或仍在跑都不得取消。取消不是归还，不冒充验收通过。</td><td>—</td><td class=ok>derived</td><td><a href="#f-LSE-14"><code>LSE-14</code></a></td><td class=muted>出处：P-228 租约工具修正；执法面＝py/lease.py:cancel、py/taskbook.py:cancel；见证 py/witness/LSE-14.toml。</td></tr>
 <tr id='m-M-259'><td><code>M-259</code></td><td>决策收纳律（AGT-44）：同作用域内，右决策前决集合包左决策前决集合、且左决策效果集合包右决策效果集合时，左决策收纳右决策；方向固定，单向收纳不得判同或判冗余。结构化决策登记据此机械检查 AGT-42 冲突与 AGT-43 双向冗余。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-44"><code>AGT-44</code></a></td><td class=muted>出处：决策冲突机械执法批；执法面＝py/decision_registry.py:subsumes/conflict/redundant；见证 py/witness/AGT-44.toml。</td></tr>
+<tr id='m-M-260'><td><code>M-260</code></td><td>记忆写入隔离律（MEM-13）：非可信来源写入必须先进入 quarantined 隔离态，不得直接写活跃记忆；可信的空 actor 程序/人直调保留旧活跃写路。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-13"><code>MEM-13</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-13.toml。</td></tr>
+<tr id='m-M-261'><td><code>M-261</code></td><td>记忆可信转正律（MEM-14）：隔离件转正必须原有 quarantined 态、带非空 provenance，且由可信空 actor 发起；模型不得自转正。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-14"><code>MEM-14</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-14.toml。</td></tr>
+<tr id='m-M-262'><td><code>M-262</code></td><td>记忆注入活跃态律（MEM-15）：只有 status=active 的记忆才能进入召回与上下文注入；隔离件不参与 BM25 召回、配额与容量淘汰。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-15"><code>MEM-15</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory_retrieve；见证 py/witness/MEM-15.toml。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

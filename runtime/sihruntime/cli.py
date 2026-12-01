@@ -1224,7 +1224,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # 批 65：记忆库运维（compact／stats／verify），末行单行 JSON。
     # 批 84：加 `add`／`list`——不经过会话也能写／读 project scope（开工前用）。
-    p = sub.add_parser("memory", help="记忆库：add／list／compact／stats／verify")
+    p = sub.add_parser("memory", help="记忆库：add／list／compact／stats／verify／quarantine／promote")
     mp = p.add_subparsers(dest="memory_op", required=True)
 
     def _mem_common(sp):
@@ -1263,6 +1263,14 @@ def build_parser() -> argparse.ArgumentParser:
                     help="工作区（缺省＝当前目录）")
     mv.add_argument("--scope", default="", help="只看这一档（省略＝跨档找）")
     mv.set_defaults(func=cmd_memory)
+    mq = mp.add_parser("quarantine", help="列隔离待审记忆（不进活跃召回）")
+    _mem_common(mq)
+    mq.set_defaults(func=cmd_memory)
+    mpr = mp.add_parser("promote", help="可信转正一条隔离记忆")
+    _mem_common(mpr)
+    mpr.add_argument("--id", required=True, help="隔离记录 id")
+    mpr.add_argument("--source", default="raw:manual", help="转正人/来源标记")
+    mpr.set_defaults(func=cmd_memory)
 
     # 批 70：知识包新鲜度——status／update／confirm（用前或显式命令才探，无守护进程）。
     p = sub.add_parser("pack", help="知识包：status／update／confirm")
@@ -1411,6 +1419,11 @@ def cmd_memory(args) -> int:
             detail = dict(detail, workspace=str(root))
         elif op == "compact":
             detail = devmod.memory(root, "compact", args.scope or "project")
+        elif op == "quarantine":
+            detail = devmod.memory(root, "quarantine_list", args.scope or "project")
+        elif op == "promote":
+            detail = devmod.memory(root, "promote", args.scope or "project",
+                                   id=args.id, source=args.source)
         else:
             detail = devmod.memory(root, "verify", args.scope or "",
                                    archive=args.archive)
