@@ -639,6 +639,30 @@ def cmd_approval(args) -> int:
     return 2
 
 
+def cmd_broker_status(args) -> int:
+    """钥匙托管面（P0-3）：**只报面，不报钥匙**。
+
+    报什么：宿主 broker 持哪些 scope（scope 名＋来源 env／access-file）。
+    不报什么：钥匙值、令牌原文——**永不进命令面／日志／回执**（铁律五）。
+    """
+    from . import providers as providers_mod
+
+    broker = providers_mod.host_broker()
+    rows = [{"scope": scope, "source": broker.key_source(scope)}
+            for scope in broker.scopes()]
+    row = {"scopes": rows, "count": len(rows),
+           "note": "只报面（scope＋来源）；钥匙值不进命令面"}
+    print(json.dumps(row, ensure_ascii=False))
+    _emit("ok", row)
+    return 0
+
+
+def cmd_broker(args) -> int:
+    """钥匙托管命令面（子命令面见 usage）。"""
+    print(json.dumps({"usage": "sih broker status"}, ensure_ascii=False))
+    return 0
+
+
 def cmd_approval_keygen(args) -> int:
     """开钥匙：写密钥环（仓外 0600；**绝不进 git**）。"""
     from . import approval_auth
@@ -1024,6 +1048,13 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--keys", default="", help="密钥环路径（不给＝默认位置）")
     q.set_defaults(func=cmd_approval_verify)
     p.set_defaults(func=cmd_approval)
+
+    # P0-3（钥匙托管）：命令面——只报面（scope＋来源），**不报钥匙值**。
+    p = sub.add_parser("broker", help="钥匙托管面（P0-3）：只报面，不报钥匙")
+    ap = p.add_subparsers(dest="broker_op")
+    q = ap.add_parser("status", help="这台机器持哪些钥匙面（scope＋来源；不含钥匙值）")
+    q.set_defaults(func=cmd_broker_status)
+    p.set_defaults(func=cmd_broker)
 
     p = sub.add_parser("answer", help="回答会话里的一道提问（awaiting_input）")
     p.add_argument("text", help="回答正文")
@@ -1425,7 +1456,8 @@ def cmd_probe(args) -> int:
         secs: list[float] = []
         for _ in range(max(1, int(args.times))):
             url, headers, body, transport = providers_mod.probe_target(
-                row, model, wire=wire, stream=stream)
+                row, model, wire=wire, stream=stream,
+                broker=getattr(eng, "broker", None), scope=str(name))
             t0 = time.time()
             try:
                 transport(url, headers, body, timeout=60, _retry=0)

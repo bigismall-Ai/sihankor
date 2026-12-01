@@ -43,6 +43,10 @@ seat = "local-qwen"
 kind = "openai-compatible"
 base_url = "http://10.0.2.6:8220/v1"
 api_key_env = ""
+# P0-3（钥匙托管）：**显式声明本地无鉴权**——本端口不验钥匙（auth="none"）：
+#   不发 Authorization 头；宿主 broker 里没有它的钥匙也不拒（合法的无钥匙端口）。
+#   缺这一行＝默认 bearer＝需鉴权＝缺 broker 即 KEY-01 拒。
+auth = "none"
 # 模型名（批㉓ R5，2026-11-24 用户总授权「务必真正发动」＋AUDIT-G 开关家族审计）——
 # **席卡声明的模型名＝端口上服务着的那个名字**：请求里的 `model` 照它发。
 # 病根（批㉒取证 §二.2 实锤）：工牌写 `model="demo"`、端口服务 `qwen3.8-27b`

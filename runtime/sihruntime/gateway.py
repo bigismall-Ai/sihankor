@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import socket
 import urllib.error
@@ -386,6 +387,33 @@ class Gateway:
                 self._guard_blocked("secret", str(hit["rule_id"]), int(hit["length"]))
         return args
 
+    def _read_path_candidates(self, value: str) -> list[str]:
+        """读侧路径的候选形态：原文／**归一化**／**解链后的真实落点**。
+
+        归一化必须发生在判私密**之前**——否则同一落点有多种写法就都能绕过：
+          · `.sih/./keys.toml`、`.sih//keys.toml` → 归一化后＝`.sih/keys.toml`；
+          · 指向真身的**软链别名**（`alias.toml` → `.sih/keys.toml`）→ 解链后现真身。
+        三个形态都扫一遍：任一命中＝拒（私密的是**落点**，不是写法）。
+        """
+        out: list[str] = []
+        raw = str(value or "")
+        if raw:
+            out.append(raw)
+            try:
+                norm = posixpath.normpath(raw)
+            except (TypeError, ValueError):
+                norm = raw
+            if norm and norm not in out:
+                out.append(norm)
+        if raw:
+            try:
+                real = str((Path(self.workroot) / raw).resolve())
+                if real not in out:
+                    out.append(real)
+            except (OSError, ValueError, RuntimeError):
+                pass
+        return out
+
     def _guard_read_paths(self, actor: str, tool: str, args: dict, *,
                           turn=None, step=None) -> dict | None:
         """读侧私密路径闸（P0-3）：读侧工具的路径参数命中私密路径＝**拒**。
@@ -411,7 +439,13 @@ class Gateway:
                 return self._reject_private(actor, tool, args, turn, step,
                                             "GUARD-00", 0,
                                             "判据缺段（读侧私密路径规则不在场）")
-            hits = g.scan(surf["surface"], text)
+            hits = []
+            for candidate in self._read_path_candidates(text):
+                hits = g.scan(surf["surface"], candidate)
+                if hits:
+                    break
+            if not hits:
+                hits = self._container_hits(g, text)
             if not hits:
                 continue
             rule_id = str(hits[0]["rule_id"])
@@ -420,6 +454,33 @@ class Gateway:
             return self._reject_private(actor, tool, args, turn, step, rule_id,
                                         length, f"私密路径拒绝（规则 {rule_id}／档 {bucket}）")
         return None
+
+    def _container_hits(self, g, text: str) -> list[dict]:
+        """容器命中：候选路径是某私密件的**父目录**——读它就等于读得到那个件。
+
+        判据住法源侧（guard-secrets.toml 的 seat-path 规则声明 `match`；
+        代码只求值：不写规则号、不写私密路径清单）。
+        """
+        rule = g.seat_path_rule()
+        if str(rule.get("match") or "") != "path-or-container":
+            return []
+        rule_id = str(rule.get("id") or "")
+        if not rule_id:
+            return []
+        out: list[dict] = []
+        for private in g.seat_paths():
+            parent = posixpath.dirname(str(private or ""))
+            if not parent or parent == ".":
+                continue
+            for candidate in self._read_path_candidates(text):
+                c = posixpath.normpath(candidate)
+                if c == parent or c.endswith("/" + parent):
+                    length = len(c)
+                    out.append({"rule_id": rule_id, "kind": "seat-path", "start": 0,
+                                "end": length, "length": length,
+                                "len_bucket": g.len_bucket(length)})
+                    break
+        return out
 
     def _reject_private(self, actor: str, tool: str, args: dict, turn, step,
                         rule_id: str, length: int, detail: str) -> dict:
@@ -439,17 +500,27 @@ class Gateway:
         })
         return error
 
-    def _guard_artifact(self, result):
+    def _guard_artifact(self, result, *, actor: str = "", tool: str = "",
+                        turn=None, step=None):
         """物件库面闸（P0-3）：工具结果落库前扫——命中就地改写（原文不进库，只留占位符）。
 
         判据面住法源侧（`tool_result` 伪工具面／out="artifact"）；本段只求值。
-        递归扫字符串叶子（结果体、嵌套字典、字符串列表），命中片段换成占位符。
+        递归扫字符串叶子（结果体、嵌套字典、字符串列表），命中片段换成占位符——
+        **含路径名**（seat-path 面：结果里带私密路径名＝泄露路径本身）。
+
+        fail-closed：物件库扫描面缺段（或其规则不在场）＝**不许落未脱敏结果**
+        ——判据缺件时拒（GUARD-00），不静默放行原样落库。
         """
         g = self._guard()
         surfaces = [s for s in g.tool_surfaces("tool_result", {})
                     if str(s.get("on_hit") or "") == "redact"]
         if not surfaces:
-            return result
+            raise self._artifact_missing(actor, tool, turn, step,
+                                         "物件库扫描面缺段（判据缺件＝fail-closed）")
+        for surf in surfaces:
+            if not g.secret_rules(surf["surface"]):
+                raise self._artifact_missing(actor, tool, turn, step,
+                                             "物件库扫描规则缺段（fail-closed）")
 
         def scrub(value):
             if isinstance(value, str):
@@ -470,6 +541,20 @@ class Gateway:
             return value
 
         return scrub(result)
+
+    def _artifact_missing(self, actor: str, tool: str, turn, step,
+                          detail: str) -> Reject:
+        """物件库扫描面缺段＝拒（落一条 tool.rejected；不带结果原文）。"""
+        error = {"error": detail, "tool": tool, "rejected": True,
+                 "rule": "GUARD-00", "len_bucket": ""}
+        self.ledger.append("tool.rejected", {
+            "actor": actor, "tool": tool,
+            "args_hash": "",
+            "out_hash": self.artifacts.put(error),
+            "rule": "GUARD-00", "detail": detail[:200],
+            "turn": turn, "step": step,
+        })
+        return Reject("GUARD-00", detail, reason_code="env")
 
     def _guard_outbound(self, request: dict) -> dict:
         """模型出站体的秘密闸：命中就地改写后放行（供应商收到的是改写后的请求）。"""
@@ -1129,7 +1214,9 @@ class Gateway:
 
         # P0-3（物件库面闸）：结果体落库前先脱敏——命中片段换占位符（原文不进库、
         # 也不进回给模型的结果体）。脱敏在算 unc 之前，不改数值字段。
-        result = self._guard_artifact(result)
+        # 扫描面缺段＝拒（fail-closed，见 `_guard_artifact`）。
+        result = self._guard_artifact(result, actor=actor, tool=tool,
+                                      turn=turn, step=step)
         out_hash = self.artifacts.put(result)
         self.ledger.append("tool.returned", {
             "actor": actor,

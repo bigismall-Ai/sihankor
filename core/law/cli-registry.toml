@@ -229,7 +229,7 @@ path = "runtime/bin/sih"
 usage = "sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。"
 in_gates = false
 scope = "runtime"
-note = "指针行：主检出未跟踪目录（他窗在制），本 worktree 无此件；收编走裁定并子命令化（RUL cli-registry §一命名口径）；子命令 approval keygen|sign|verify——审批认证命令面（开钥匙／签回执／验回执；判据住 core/law/approval-auth-policy.toml，密钥环落 .sih/ 仓外不入 git）"
+note = "指针行：主检出未跟踪目录（他窗在制），本 worktree 无此件；收编走裁定并子命令化（RUL cli-registry §一命名口径）；子命令 approval keygen|sign|verify——审批认证命令面（开钥匙／签回执／验回执；判据住 core/law/approval-auth-policy.toml，密钥环落 .sih/ 仓外不入 git）；子命令 broker status——钥匙托管面（P0-3 秘密边界：只报面＝scope＋来源 env／access-file，**钥匙值永不进命令面**；判据住 runtime/sihruntime/keybroker.py）"
 
 [[cli]]
 name = "bench"

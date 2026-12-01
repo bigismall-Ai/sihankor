@@ -49,10 +49,11 @@ from .policy import (CONVERGE_RATIO_KEY, PolicyError, STALL_ROUNDS_KEY,
 from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import (ProviderError, make_provider, normalize_reasoning_effort,
-                     resolve_api_key,
+                     host_broker, host_key_map, resolve_api_key,
                         render_request, renderer_version as provider_renderer_version,
                         transport_error_excerpt, transport_error_kind,
                         WIRE_OPENAI, WIRE_KINDS)
+from .keybroker import BrokerError, KeyBroker
 
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
@@ -1114,7 +1115,8 @@ class Engine:
                  signers_path: Path | None = None,
                  plates_lock: Path | None = None,
                  approval_keys: Path | None = None,
-                 round_guard=None):
+                 round_guard=None,
+                 broker=None):
         self.root = Path(root)
         self.sessions_dir = self.root / ".sessions"
         # 批51（墙钟饿死修复）：**模型轮边界**的「交卷请求」钩子（跑批层装）——
@@ -1210,6 +1212,24 @@ class Engine:
         # 老路（SIH_BASE_URL 直指）一字不改。
         self.providers = self._load_providers(Path(providers_path or DEFAULT_PROVIDERS))
         self.provider_override = str(provider_override or "")
+        # P0-3（钥匙托管）：宿主 broker——**钥匙只在它的内存里**；provider 面
+        # （端口面／探针面）只从它取，不再各自直读 env／接入件（模型侧不许碰钥匙源）。
+        # 不给 broker 就现读宿主钥匙面装一个（宿主进程＝持钥面）；显式给 None＋
+        # `broker=False` 可关掉（老路单测用；关掉后鉴权端口一律 KEY-01 拒）。
+        if broker is False:
+            self.broker = None
+        elif broker is not None:
+            self.broker = broker
+        else:
+            def _host_loader() -> dict[str, tuple[str, str]]:
+                """宿主侧钥匙面（现读 env／接入件）——**懒装**：取钥时才读，
+                与旧路同口径（跑批面按题注入 env 补丁也照旧生效）。"""
+                table = host_key_map(cards=self.providers)
+                legacy = str(os.environ.get("SIH_API_KEY", "") or "").strip()
+                if legacy:
+                    table.setdefault("openai-compatible", (legacy, "env"))
+                return table
+            self.broker = KeyBroker(loader=_host_loader)
         self.source = Path(demo_src or DEFAULT_DEMO)
         self.provider_options = provider_options or {}
         self._providers: dict[str, object] = {}
@@ -1235,6 +1255,10 @@ class Engine:
                 "kind": str(row.get("kind", "openai-compatible")),
                 "base_url": str(row["base_url"]),
                 "api_key_env": str(row.get("api_key_env", "") or ""),
+                # P0-3（钥匙托管）：**鉴权形态显式声明**——"none"＝本地无鉴权端口
+                # （不发 Authorization 头；缺 broker 也不拒）；缺省＝bearer（需鉴权：
+                # 缺 broker／缺钥匙＝KEY-01 拒，fail-closed）。
+                "auth": str(row.get("auth", "") or ""),
                 # 批㉓ R5：席卡声明的**模型名**（＝端口上服务着的那个名字）——
                 # 请求里的 `model` 照它发；开跑前跑批层还会探一次 `/v1/models`
                 # 核对（对不上即 fail-closed 拒跑，见 bench/runner.py）。
@@ -1919,6 +1943,21 @@ class Engine:
                             .get("ctx_first"))
         return gw
 
+    def _provider_key(self, scope: str) -> str:
+        """端口钥匙：只从**宿主 broker**取（缺 broker／缺钥匙＝KEY-01 拒）。
+
+        宿主持钥面在引擎进程里；代理侧拿不到这个方法，也拿不到 broker 的钥匙表。
+        """
+        broker = self.broker
+        if broker is None:
+            raise ProviderError(
+                "KEY-01: 引擎无宿主 broker——provider 调用 fail-closed"
+                "（不许直读 env／接入件）")
+        try:
+            return broker.host_key(scope)
+        except BrokerError as exc:
+            raise ProviderError(f"KEY-01: {exc}") from None
+
     def _provider(self, agent: dict):
         """工牌上的 provider 名字 → 端口实例。
 
@@ -1940,10 +1979,12 @@ class Engine:
                  or str((row or {}).get("model") or "")
                  or agent.get("model", ""))
         if row is not None:
-            # 批 84：钥匙走**统一解析链**（法源 seat-policy [resolution].order：
-            # env → 接入件 .sih/keys.toml）——与意图管线端口**同一把钥匙**
-            # （真机金标 401 的根因：只读 env，读不到接入件暗格里的钥匙）。
-            api_key, _key_source = resolve_api_key(wanted, card=row)
+            # P0-3（钥匙托管）：钥匙只从**宿主 broker**取——端口面不再直读 env／
+            # 接入件（模型侧不许碰钥匙源）。鉴权端口缺 broker／缺钥匙＝KEY-01 拒
+            # （fail-closed：不静默降级成无钥匙请求）。
+            api_key = ""
+            if str(row.get("auth") or "bearer") != "none":
+                api_key = self._provider_key(wanted)
             options = {
                 "base_url": row["base_url"],
                 "api_key": api_key,
@@ -1982,7 +2023,8 @@ class Engine:
             if not options.get("base_url"):
                 options["base_url"] = os.environ.get("SIH_BASE_URL", "")
             if not options.get("api_key"):
-                options["api_key"] = os.environ.get("SIH_API_KEY", "")
+                # P0-3：老路的钥匙也从宿主 broker 取（启动时已装进 broker，来源 env）。
+                options["api_key"] = self._provider_key("openai-compatible")
             if not options.get("base_url"):
                 raise ProviderError(
                     "SIH_PROVIDER=openai-compatible 但没给地址：设 SIH_BASE_URL "

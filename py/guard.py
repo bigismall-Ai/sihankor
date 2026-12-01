@@ -522,6 +522,17 @@ class Guard:
                 return label
         return buckets[-1] if buckets else ""
 
+    def seat_paths(self) -> list[str]:
+        """私密路径清单（现读席位政策＋接入段声明；码不抄名单）。"""
+        return list(self._seat_paths)
+
+    def seat_path_rule(self) -> dict:
+        """路径级规则行（kind="seat-path" 的那条；现读件内）——码不写规则号。"""
+        for rule in self.secrets.get("rule") or []:
+            if str(rule.get("kind") or "") == "seat-path":
+                return dict(rule)
+        return {}
+
     def secret_rules(self, surface: str) -> list[dict]:
         """这个面上的秘密规则（按 kind_scope 限面；面自带 kinds 时再收窄）。"""
         out = str(self.surface_out(surface))

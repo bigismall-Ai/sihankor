@@ -63,6 +63,10 @@ CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_ch
 # 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
 LINT_GATES = ("hard", "report")
 RESOLVE_KINDS = ("union", "take_side_then_rerender", "abort")
+# P0-3（秘密边界）：外部后端认证路线闭集（判据住政策件 [dispatch.secret_boundary].route）。
+#   external-own-credentials（A 路）＝外部 CLI 用它自己的凭据；本仓不注入钥匙、不发死令牌。
+#   broker-token（B 路）＝发本仓短效资格令牌（须另配本地兑换面）。
+SECRET_BOUNDARY_ROUTES = ("external-own-credentials", "broker-token")
 # 跨仓收稿面：每仓 profile 的必填声明闭集（命令形状＋gates_pass 口径）。
 #   缺任一＝装载即拒／collect 拒收（fail-closed，防降级）；profile 不设「跳过」语义。
 PROFILE_REQUIRED = ("repo_match", "exam_glob", "exam_run_cmd", "gates_cmd",
@@ -224,15 +228,18 @@ def _check_phase2_sections(doc: dict) -> None:
         raise PolicyError(f"政策件 [dispatch].backend_source 指空：{disp['backend_source']}")
     if not disp.get("copy_local_files"):
         raise PolicyError("政策件 [dispatch].copy_local_files 空（建场拷贝清单闭集没写）")
-    # P0-3（秘密边界）：禁拷表与短效资格口径现读；缺段＝拒（fail-closed）。
+    # P0-3（秘密边界）：禁拷表与清洗口径现读；缺段＝拒（fail-closed）。
     sb = disp.get("secret_boundary")
     if not isinstance(sb, dict):
         raise PolicyError("政策件 [dispatch.secret_boundary] 缺（秘密边界口径没写）")
-    for key in ("deny_copy", "capability_env"):
+    for key in ("deny_copy", "capability_env", "route"):
         if not sb.get(key):
             raise PolicyError(f"政策件 [dispatch.secret_boundary] 缺 {key}")
-    if not isinstance(sb.get("capability_ttl_seconds"), int):
-        raise PolicyError("政策件 [dispatch.secret_boundary].capability_ttl_seconds 须是整数")
+    if str(sb.get("route")) not in SECRET_BOUNDARY_ROUTES:
+        raise PolicyError(f"政策件 [dispatch.secret_boundary].route={sb.get('route')!r} "
+                          f"越闭集 {list(SECRET_BOUNDARY_ROUTES)}")
+    if not isinstance(sb.get("backend_own_env"), dict):
+        raise PolicyError("政策件 [dispatch.secret_boundary].backend_own_env 须是表")
     clash = [str(x) for x in (disp.get("copy_local_files") or [])
              if str(x) in {str(y) for y in (sb.get("deny_copy") or [])}]
     if clash:
@@ -1480,13 +1487,12 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
-# —— P0-3（秘密边界）：钥匙托管口径（宿主侧持钥匙；代理侧只拿短期资格）——
+# —— P0-3（秘密边界）：钥匙托管口径（宿主侧持钥匙；代理侧不持长期钥匙）——
 #   禁拷表：政策件 [dispatch.secret_boundary].deny_copy ＋ 席位薄政策声明的接入件
 #   落点（keys_rel）——法源侧说私密，代码就一律不拷进工区。
-#   资格签发：令牌不透明、带 TTL；令牌只进代理子进程环境，钥匙原文永不下发。
+#   子进程环境：见 `child_env`（A 路＝外部后端用自有凭据；本仓钥匙洗出去，
+#   死令牌不发——发了也没人兑）。
 _SESSION_ENV: dict[str, dict] = {}     # out_path → 子进程环境（派单面用）
-_CAP_TOKENS: dict[str, dict] = {}       # 令牌 → {scope, expires_at}（宿主侧内存）
-_CAP_KEYS: dict[str, str] = {}           # scope → 钥匙原文（宿主侧内存；不下发）
 
 
 def _seat_keys_rel() -> str:
@@ -1533,7 +1539,10 @@ def _provider_key_env_names() -> list[str]:
 
 
 def _host_provider_keys() -> dict[str, str]:
-    """宿主侧 provider 钥匙面（scope＝provider 名 → 钥匙原文；只在宿主内存）。"""
+    """宿主侧 provider 钥匙面（scope＝provider 名 → 钥匙原文；只在宿主内存）。
+
+    A 路下**不外发**：外部后端用自有凭据——本仓的钥匙只留在宿主侧 broker 面。
+    """
     path = ROOT / "runtime" / "agents" / "providers.toml"
     try:
         doc = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -1550,48 +1559,41 @@ def _host_provider_keys() -> dict[str, str]:
     return out
 
 
-def _mint_capability(scope: str, keys: dict, ttl_seconds: int) -> str:
-    """签发短期资格令牌（不透明、带 TTL）。钥匙留宿主内存，**绝不下发**。"""
-    import secrets as _secrets
-    key = str((keys or {}).get(str(scope)) or "")
-    if not key:
-        return ""
-    token = _secrets.token_urlsafe(24)
-    _CAP_TOKENS[token] = {"scope": str(scope),
-                           "expires_at": time.time() + int(ttl_seconds)}
-    _CAP_KEYS[str(scope)] = key
-    return token
-
-
-def resolve_capability(token: str) -> str:
-    """资格 → 钥匙原文（**宿主侧专用**；过期/未知＝拒，fail-closed）。"""
-    rec = _CAP_TOKENS.get(str(token or ""))
-    if rec is None:
-        raise PolicyError("调用资格不在场——拒绝")
-    if time.time() >= float(rec["expires_at"]):
-        raise PolicyError("调用资格已过期——拒绝")
-    return _CAP_KEYS.get(str(rec["scope"]), "")
-
-
 def child_env(cfg: dict, base_env: dict | None = None, *,
-              keys: dict | None = None) -> dict:
-    """代理子进程环境：洗掉长期钥匙变量，注入**短期调用资格**（令牌，不是钥匙）。
+              keys: dict | None = None, backend: str = "") -> dict:
+    """代理子进程环境：**洗掉本仓自有的长期钥匙变量**（A 路：不注入任何钥匙）。
 
-    判据住政策件 [dispatch.secret_boundary]（capability_env／capability_ttl_seconds／
-    key_env_scrub）；代码零字面量（变量名与 TTL 都现读）。
+    A 路（`route = "external-own-credentials"`）：外部 CLI 用**它自己的**凭据
+    认证——本仓不替它注入钥匙，**也不发不可兑换的死令牌**（发了没人兑＝假安全）。
+    本仓只负责把自己那把钥匙**洗出**子进程环境。
+
+    洗哪些（判据现读，代码零字面量）：
+      ① 本仓自有变量族（`scrub_env_patterns`，fnmatch 口径）；
+      ② 本仓老路单钥匙（`scrub_extra_env`）；
+      ③ provider 名录里的钥匙变量名（`api_key_env`，现读 runtime/agents/providers.toml）
+         ——**除非**该后端在 `backend_own_env` 里声明它自有：那把钥匙是后端自己
+         认证用的（洗了它就登不上）；**这就是「本仓的钥匙」与「后端自有凭据」的
+         区分口径**（判据在件里，码不猜）。
+      ④ 本仓短效资格变量（`capability_env`）——A 路下它**必须不在**子进程里。
     """
     sb = dict((cfg or {}).get("secret_boundary") or {})
     env = dict(os.environ if base_env is None else base_env)
+    own = {str(x) for x in (sb.get("backend_own_env") or {}).get(str(backend or ""), [])}
+    patterns = [str(x) for x in (sb.get("scrub_env_patterns") or [])]
+    extra = [str(x) for x in (sb.get("scrub_extra_env") or [])]
     if str(sb.get("key_env_scrub") or "") == "auto":
-        for name in _provider_key_env_names():
+        extra += _provider_key_env_names()
+    for name in list(extra):
+        if name and name not in own:
             env.pop(name, None)
-    keys = dict(keys if keys is not None else {})
-    scope = str(sb.get("capability_scope") or "") or (sorted(keys)[0] if keys else "")
-    ttl = int(sb.get("capability_ttl_seconds") or 0)
-    token = _mint_capability(scope, keys, ttl) if (scope and ttl > 0) else ""
-    name = str(sb.get("capability_env") or "")
-    if name and token:
-        env[name] = token
+    for name in list(env):
+        if name in own:
+            continue
+        if any(fnmatch.fnmatch(name, pat) for pat in patterns if pat):
+            env.pop(name, None)
+    cap_env = str(sb.get("capability_env") or "")
+    if cap_env and not bool(sb.get("inject_capability")):
+        env.pop(cap_env, None)          # A 路：死令牌不发（发了也没人兑）
     return env
 
 
@@ -1740,10 +1742,9 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     out_path = rec_dir / "session.stdout.txt"
     err_path = rec_dir / "session.stderr.txt"
     runner = runner or _default_session_runner
-    # P0-3（秘密边界）：备好子进程环境——长期钥匙变量洗掉，只留短期调用资格
-    # （令牌不是钥匙；钥匙原文留在宿主侧 broker 面，永不下发）。
-    _SESSION_ENV[str(out_path)] = child_env(cfg, os.environ,
-                                            keys=_host_provider_keys())
+    # P0-3（秘密边界）：备好子进程环境——本仓自有的长期钥匙变量洗掉；**不发死令牌**
+    # （A 路：外部后端用自有凭据；本仓不替它注入钥匙）。
+    _SESSION_ENV[str(out_path)] = child_env(cfg, os.environ, backend=str(backend))
     pid = int(runner(argv, wt_dir, out_path, err_path))
     (rec_dir / "session.json").write_text(json.dumps(
         {"run_id": run_id, "pid": pid, "backend": backend, "seat": seat,

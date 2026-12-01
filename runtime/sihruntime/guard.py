@@ -511,6 +511,17 @@ class Guard:
                 return label
         return buckets[-1] if buckets else ""
 
+    def seat_paths(self) -> list[str]:
+        """私密路径清单（现读席位政策＋接入段声明；码不抄名单）。"""
+        return list(self._seat_paths)
+
+    def seat_path_rule(self) -> dict:
+        """路径级规则行（kind="seat-path" 的那条；现读件内）——码不写规则号。"""
+        for rule in self.secrets.get("rule") or []:
+            if str(rule.get("kind") or "") == "seat-path":
+                return dict(rule)
+        return {}
+
     def secret_rules(self, surface: str) -> list[dict]:
         """这个面上的秘密规则（按 kind_scope 限面；面自带 kinds 时再收窄）。"""
         out = str(self.surface_out(surface))
@@ -890,6 +901,8 @@ def live_keys_from_providers(env: dict | None = None) -> list[str]:
     """来源四（runtime 面）：在场 provider 的活钥匙值（环境变量现读；不入册，只进内存）。
 
     名录住 runtime/agents/providers.toml（只写钥匙变量名，绝不写钥匙本身）。
+    **接入件（.sih/keys.toml 席位暗格）里的钥匙值也进这个面**——那也是活钥匙
+    （解析态才认得出来的那一把）；不进这个面＝接入件里的钥匙进了出网体没人拦。
     读不到／没有变量名＝如实空（没有活钥匙可拦，不静默崩）。
     """
     env = dict(os.environ) if env is None else dict(env)
@@ -897,7 +910,7 @@ def live_keys_from_providers(env: dict | None = None) -> list[str]:
     try:
         doc = load_toml(path)[0]
     except GuardError:
-        return []
+        doc = {}
     out: list[str] = []
     for name, row in (doc.get("provider") or {}).items():
         key_env = str((row or {}).get("api_key_env") or "").strip()
@@ -906,4 +919,13 @@ def live_keys_from_providers(env: dict | None = None) -> list[str]:
         value = str(env.get(key_env) or "").strip()
         if value and value not in out:
             out.append(value)
+    # 接入件面（席位暗格）：钥匙值现读（只进内存，不入册、不落日志）。
+    try:
+        from .providers import access_segments
+        for row in (access_segments() or {}).values():
+            value = str((row or {}).get("api_key") or "").strip()
+            if value and value not in out:
+                out.append(value)
+    except Exception:  # noqa: BLE001——接入件面缺席＝如实没有（不静默崩）
+        pass
     return out

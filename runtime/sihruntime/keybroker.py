@@ -60,28 +60,93 @@ def _sha16(text: str) -> str:
 
 @dataclass
 class KeyBroker:
-    """宿主侧钥匙托管：持钥匙原文，签发短期资格，换钥匙只在宿主侧发生。"""
+    """宿主侧钥匙托管：持钥匙原文，签发短期资格，换钥匙只在宿主侧发生。
+
+    两种取用面（信任边界）：
+      · `host_key(scope)`——**宿主进程**（引擎／网关／跑批器）直取。宿主是持钥面，
+        它的内存里本来就该有钥匙；模型侧拿不到这个方法。
+      · `resolve(token, scope)`——**代理侧**凭短期资格换。令牌不透明、带 TTL、
+        过期/撤销即拒；换出的钥匙只在宿主请求头里活一瞬间。
+    """
 
     keys: dict[str, str] = field(default_factory=dict)
     ttl_seconds: int = 300
     clock: object = None
+    sources: dict[str, str] = field(default_factory=dict)
+    loader: object = None
 
     def __post_init__(self) -> None:
         self._keys = {str(k): str(v) for k, v in (self.keys or {}).items() if str(v or "")}
+        self._sources = {str(k): str(v) for k, v in (self.sources or {}).items()}
         self._ttl = int(self.ttl_seconds or 0)
         self._clock = self.clock or time.time
         self._caps: dict[str, dict] = {}
         self._audit: list[dict] = []
+        self._loaded = False
+        self._loader = self.loader
+
+    # —— 宿主侧装载（懒装一次）——
+    def _ensure_loaded(self) -> None:
+        """装载器在**首次取钥**时跑一次（宿主侧读 env／接入件 → 钥匙进内存）。
+
+        懒装的意义：环境变量在进程启动后仍可能被改（跑批面按题注入 env 补丁），
+        取钥时现读＝与旧路逐字同口径；钥匙仍只在 broker 内存里。
+        """
+        if self._loaded:
+            return
+        self._loaded = True
+        loader = self._loader
+        if loader is None:
+            return
+        try:
+            table = loader() or {}
+        except Exception:      # noqa: BLE001——装载失败＝钥匙面缺席（fail-closed），不崩
+            return
+        for scope, value in table.items():
+            if isinstance(value, (tuple, list)) and len(value) >= 2:
+                key, source = str(value[0] or ""), str(value[1] or "env")
+            else:
+                key, source = str(value or ""), "env"
+            self.import_key(scope, key, source=source)
 
     # —— 面：钥匙只在宿主侧 ——
     def has(self, scope: str) -> bool:
+        self._ensure_loaded()
         return bool(self._keys.get(str(scope or "")))
 
     def scopes(self) -> list[str]:
+        self._ensure_loaded()
         return sorted(self._keys)
 
     def key_names(self) -> list[str]:
+        self._ensure_loaded()
         return sorted(self._keys)
+
+    def import_key(self, scope: str, key: str, source: str = "env") -> None:
+        """宿主侧装载一把钥匙（进 broker 内存）。来源名照 key_sources 闭集。"""
+        if not str(key or ""):
+            return
+        self._keys[str(scope)] = str(key)
+        self._sources[str(scope)] = str(source or "env")
+
+    def key_source(self, scope: str) -> str:
+        """钥匙来源名（env／access-file／absent）——法源闭集，不自造第四值。"""
+        self._ensure_loaded()
+        if not self.has(scope):
+            return "absent"
+        return str(self._sources.get(str(scope)) or "env")
+
+    def host_key(self, scope: str) -> str:
+        """宿主侧直取钥匙（模型侧无此门）。不在场＝抛错（fail-closed，不回退裸读）。"""
+        self._ensure_loaded()
+        key = self._keys.get(str(scope or ""))
+        if not key:
+            raise BrokerError(f"钥匙面不在场：{scope}（不回退 env 直取）")
+        return key
+
+    def host_key_with_source(self, scope: str) -> tuple[str, str]:
+        """宿主侧直取（钥匙, 来源名）。"""
+        return self.host_key(scope), self.key_source(scope)
 
     # —— 签发 ——
     def issue(self, actor: str, scope: str, ttl_seconds: int | None = None) -> Capability:
