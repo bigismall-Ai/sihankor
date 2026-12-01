@@ -478,9 +478,15 @@ def _proc_table() -> list[tuple[int, int, int]]:
 
 
 def _kill_group(proc: subprocess.Popen) -> None:
-    """杀进程组（不留孤儿）。"""
+    """杀进程组（不留孤儿）。
+
+    组号直接用 ``proc.pid``（``start_new_session`` ⇒ 子进程自成组长，pgid == pid），
+    **不**回头 ``os.getpgid(proc.pid)`` 查：组长一旦被回收，那个查法就失败，
+    于是只杀掉组长，而孙进程（真正的越限元凶）活着继续烧资源——进程组在有成员
+    时并不会因组长被回收而消失，故按组号杀才杀得干净。
+    """
     try:
-        os.killpg(os.getpgid(proc.pid), 9)
+        os.killpg(proc.pid, 9)
     except (OSError, ProcessLookupError):
         try:
             proc.kill()
@@ -593,6 +599,11 @@ def run_sandboxed(root: Path, cmd: str, cwd: str, timeout_s: float,
         if time.monotonic() >= deadline:
             timed_out = True
             break
+        # 节流：wait4(WNOHANG) 是非阻塞的——不睡的话本圈会空转成
+        # 「每圈 fork 一次 ps」的忙轮询（实测：CPU 空烧、采样率虚高）。
+        # 每轮末尾睡 0.2s＝采样周期 200ms，与法面与报告口径一致；
+        # 墙钟超限最多迟 0.2s 判（超限仍由墙钟钳收口）。
+        time.sleep(0.2)
     # 收尾硬证据：直接子进程（含它等过的后代）的最大 RSS 超上限＝资源错。
     if resource_error is None and child_max_rss > limits["memory_bytes"]:
         resource_error = "memory_bytes"
