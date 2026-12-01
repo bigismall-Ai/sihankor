@@ -235,8 +235,8 @@
 - 本次纠正发生在 calib 批量开跑前，不是补跑；holdout 仍未被真实读数碰过。
 - **输出封顶**：Qwen `max_tokens=256`；DeepSeek `max_tokens=4096`（其思考 token 可占 1000+，2048 仍出现全思考空正文）；
   两端 `temperature=0`。封顶只防无限生成，不改判卷契约。cap2048 的首格无效响应已归档，不计入质量读数。
-- **第二端口切换**：DeepSeek eco 后续 calib 出现传输错，按停止条件停批并归档；正批第二端口改用 MiniMax M3.1-Flash，
-  待其 5h 窗恢复后发车。DeepSeek 所有无效读数均不计入质量分母。MiniMax `max_tokens=8192`（思考 token 可占 3000+）。
+- **第二端口切换**：DeepSeek eco 因正文耗尽/传输错停止，MiniMax 因无效响应停止，均按停止规则归档、不计质量分母；
+  正批第二端口改用 siinfer CPU 上的 Qwen3-1.7B（llama.cpp，端口 8221），与 GPU Qwen3.8-27B 形成两个独立模型端口。
 
 ### revision 2（2026-12-02，分支 `law/context-four-arm-real`）
 
