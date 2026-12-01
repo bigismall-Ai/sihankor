@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 12 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：lease｜公式 13 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,11 +15,13 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 4 处（逐条注释在公理上方）：
+  本册改写/降级 6 处（逐条注释在公理上方）：
     · LSE-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · LSE-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · LSE-07：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · LSE-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · LSE-13：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+    · LSE-13：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -29,8 +31,10 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
+axiom boolOf : Prop → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
+axiom uLt : U → U → Prop
 axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
@@ -46,6 +50,7 @@ axiom count : U → U
 axiom dispatch : U → Prop
 axiom disposition : U → U
 axiom expired : U → Prop
+axiom failure_circuit_max : U → U
 axiom forbidden : U → U
 axiom has_done : U → Prop
 axiom has_forbidden : U → Prop
@@ -143,3 +148,10 @@ axiom F_LSE_11 : (∀ x : U, (∃ s : U, (And (Eq (scratch x) s) (∀ y : U, ((N
 --   原文：∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_LSE_12 : (∀ o : U, (∀ x : U, ((out_by o x) → (Eq (out_at o) (scratch x)))))
+
+-- [LSE-13] 派工失败熔断
+--   原文：dispatch(b) → count(expired(b)) < failure_circuit_max(b)
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+--   注：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_LSE_13 (b : U) : ((dispatch b) → (uLt (count (boolOf (expired b))) (failure_circuit_max b)))

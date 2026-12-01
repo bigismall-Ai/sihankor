@@ -2038,6 +2038,15 @@ watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
 
 [[entry]]
+fact_id = "LSE-13"
+book = "lease.toml"
+status = "enforced"
+note = "派工失败熔断：同 spec 的 expired 失败数达政策阈值即拒派，建场前执法；失败计数从运行账现读，merged 不计失败。"
+enforcers = ["py/taskbook.py:failure_circuit"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_dispatch_contract.py::同spec失败熔断/不同spec隔离/阈值现读", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
 fact_id = "AGT-29"
 book = "agent-runtime.toml"
 status = "pure_law"

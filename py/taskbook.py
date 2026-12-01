@@ -44,6 +44,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -745,14 +746,29 @@ def _cmd_tokens(raw) -> list[str]:
 def expand_cmd(raw: list[str], *, exam: str = "", exam_path: str = "") -> list[str]:
     """命令词表占位符展开：{python}＝当前解释器／{exam}＝考题件名（去 .py）／{exam_path}＝仓内相对路径。
 
+    另两个分根占位符：{exam_dir}＝考题件所在目录（仓内相对路径）／{exam_file}＝考题件文件名（含 .py）。
+
     占位符属命令形状（判据住政策件）；代码只做机械替换，不私设仓结构。
     """
     out: list[str] = []
     for tok in raw:
         t = str(tok).replace("{python}", sys.executable)
         t = t.replace("{exam_path}", exam_path).replace("{exam}", exam)
+        t = t.replace("{exam_dir}", exam_dir(exam_path))
+        t = t.replace("{exam_file}", exam_file(exam_path))
         out.append(t)
     return out
+
+
+def exam_dir(exam_path: str) -> str:
+    """考题件所在目录（仓内相对路径，posix 形；顶层件＝.）。"""
+    parent = posixpath.dirname(str(exam_path).replace("\\", "/"))
+    return parent or "."
+
+
+def exam_file(exam_path: str) -> str:
+    """考题件文件名（含 .py）。"""
+    return posixpath.basename(str(exam_path).replace("\\", "/"))
 
 
 def _profile_globs(profile: dict | None) -> list[str]:
@@ -826,6 +842,29 @@ def check_commits(policy: dict, worktree: Path, base: str,
             "commits": commits, "exam_files": hits}
 
 
+def exam_root_for(cfg: dict, exam_path: str) -> tuple[str, list[str]] | None:
+    """考题分根：按考题路径前缀分派「跑哪个根、用什么命令形状」。
+
+    判据住政策件 [close.exam_roots]（前缀 → cwd 段＋命令词表）；代码只求值。
+    未命中任何前缀＝None＝走调用方给的默认形状（runtime 根＝旧行为逐字节不变）。
+    """
+    roots = cfg.get("exam_roots") or {}
+    if not isinstance(roots, dict):
+        raise PolicyError("政策件 [close.exam_roots] 不是表")
+    for name, spec in roots.items():
+        if not isinstance(spec, dict):
+            raise PolicyError(f"政策件 [close.exam_roots].{name} 不是表")
+        prefix = str(spec.get("prefix", ""))
+        if not prefix:
+            raise PolicyError(f"政策件 [close.exam_roots].{name} 缺 prefix")
+        cmd = [str(x) for x in (spec.get("cmd") or [])]
+        if not cmd:
+            raise PolicyError(f"政策件 [close.exam_roots].{name} 缺 cmd")
+        if str(exam_path).startswith(prefix):
+            return str(spec.get("cwd", ".")), cmd
+    return None
+
+
 def check_exam_run(policy: dict, worktree: Path, exam_files: list[str],
                    profile: dict | None = None) -> dict:
     cfg = policy.get("close", {})
@@ -845,8 +884,17 @@ def check_exam_run(policy: dict, worktree: Path, exam_files: list[str],
         return {"ok": False, "detail": "没有可跑的考题件名（test_*.py）"}
     outs = []
     for exam_file, stem in exam_pairs:
-        cmd = expand_cmd(raw_cmd, exam=stem, exam_path=exam_file)
-        code, out, err = _run(cmd, root, timeout=1800)
+        # 分根：命中 [close.exam_roots] 的考题按该根跑（experiments 考卷走仓根，
+        # 不并进 runtime 根）；未命中的走默认形状（runtime 根＝旧行为逐字节不变）。
+        hit = exam_root_for(cfg, exam_file) if not profile else None
+        if hit is not None:
+            cwd_rel, root_cmd = hit
+            run_root = worktree / cwd_rel
+            cmd = expand_cmd(root_cmd, exam=stem, exam_path=exam_file)
+        else:
+            run_root = root
+            cmd = expand_cmd(raw_cmd, exam=stem, exam_path=exam_file)
+        code, out, err = _run(cmd, run_root, timeout=1800)
         outs.append(f"{stem}:{'绿' if code == 0 else '红'}")
         if code != 0:
             tail = (out + err).strip().splitlines()[-3:]
@@ -1518,15 +1566,25 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
 
     # ⑥ 喂书起会话（异步：起完即返回 run-id，不阻塞等待）
     discipline = "\n".join(f"{i}. {ln}" for i, ln in enumerate(cfg["discipline_lines"], 1))
-    prompt = (text.rstrip() + "\n\n## 执行纪律（本单三条，照做）\n\n" + discipline + "\n")
+    prompt = (text.rstrip() + f"\n\n## 执行纪律（本单 {len(cfg['discipline_lines'])} 条，照做）\n\n"
+              + discipline + "\n")
     model = model or str(be.get("model_default", ""))
-    tmo = int(timeout or be.get("timeout_seconds", 600))
+    # 施工超时现读 taskbook 政策件（30 分钟）；红蓝后端原 600s 缺省不动。
+    tmo = int(timeout or cfg.get("timeout_seconds", be.get("timeout_seconds", 600)))
     argv = redblue.build_argv(be["spec"][backend], cwd=str(wt_dir), model=model,
                               timeout=tmo, prompt=prompt, policy=rb_doc)
     spec_sha = _sha256_text(text)
     run_id = _new_run_id(spec_sha)
     rec_dir = repo / str(policy["runs"]["recording_dir"]) / run_id
     rec_dir.mkdir(parents=True, exist_ok=True)
+    # mcode 施工必须流式留痕：text 模式超时时 stdout 常被缓冲成 0 字节，
+    # 只剩通用 stderr，既看不到进度，也无法诊断。stream-json＋diagnostics-dir
+    # 让超时前的工具调用/思考/测试输出可回放；diagnostics 目录必须新鲜。
+    diagnostics_dir = ""
+    if backend == "mcode-exec":
+        diagnostics_dir = str(rec_dir / "diagnostics")
+        argv = ([argv[0], argv[1], "--output-format", "stream-json",
+                 "--diagnostics-dir", diagnostics_dir] + argv[2:])
     out_path = rec_dir / "session.stdout.txt"
     err_path = rec_dir / "session.stderr.txt"
     runner = runner or _default_session_runner
@@ -1535,7 +1593,8 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
         {"run_id": run_id, "pid": pid, "backend": backend, "seat": seat,
          "started_at": _utc_now(), "argv_head": argv[:-1],
          "prompt_sha256": _sha256_text(prompt), "worktree": str(wt_dir),
-         "stdout": str(out_path), "stderr": str(err_path)},
+         "stdout": str(out_path), "stderr": str(err_path),
+         "diagnostics_dir": diagnostics_dir},
         ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # ⑦ 建场即签约（租约）：落 sealed 行——带**施工前真基线**＋run_id

@@ -359,6 +359,27 @@ class Taskbook2CollectTest(unittest.TestCase):
                            if str(s.get("step", "")).startswith("close:")]
             self.assertEqual(len(close_steps), 5, "补合并补办时 close 五项没真跑")
 
+    def test_03e_dispatch_uses_checkpoint_and_stream_diagnostics(self):
+        """施工超时30分钟、长测前检查点、mcode流式诊断真进argv。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            res = _dispatch(repo, GOOD_SPEC, branch="law/tb2resilience")
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            rec = Path(res["detail"]["output_file"]).parent / "session.json"
+            sess = json.loads(rec.read_text(encoding="utf-8"))
+            argv = sess["argv_head"]
+            self.assertIn("--timeout", argv)
+            self.assertEqual(argv[argv.index("--timeout") + 1], "1800s")
+            self.assertIn("--output-format", argv)
+            self.assertEqual(argv[argv.index("--output-format") + 1], "stream-json")
+            self.assertIn("--diagnostics-dir", argv)
+            self.assertTrue(str(sess.get("diagnostics_dir", "")).endswith("/diagnostics"))
+            policy = taskbook.load_policy(POLICY_PATH)
+            self.assertEqual(policy["dispatch"]["timeout_seconds"], 1800)
+            self.assertTrue(any("检查点" in line
+                                for line in policy["dispatch"]["discipline_lines"]),
+                            "派工纪律缺长测前提交检查点")
+
     def test_03c_empty_stdout_no_commits_still_refused(self):
         """P-227 负例：stdout 空**且**分支零提交 ⇒ 照旧退人（失败关闭不变松）。"""
         with tempfile.TemporaryDirectory() as td:

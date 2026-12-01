@@ -5936,3 +5936,14 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；批88 INT-27：工单封口哈希读数。"
+
+[[symbol]]
+name = "failure_circuit_max"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；LSE-13：派工失败熔断阈值（政策件现读）。"
