@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -38,6 +39,15 @@ INTENT_PARAMS_PATH = ROOT / "core" / "law" / "intent-chain-params.toml"
 
 class WorkorderError(Exception):
     """工单不合口径：fail-closed，不开仓／不判卷。"""
+
+
+#: 可选格的类型闭集（政策件声明的类型名 → 求值式）——代码只认这几名，
+#: 政策件声明了表外的类型名＝政策件缺陷，拒载（fail-closed，不许当 str 蒙过）。
+#: str 型：须是非空串（声明格在却填空＝没填，不许半吊子值进快照）。
+OPTIONAL_TYPES = {
+    "bool": lambda v: isinstance(v, bool),
+    "str": lambda v: isinstance(v, str) and bool(v.strip()),
+}
 
 
 def policy_path() -> Path:
@@ -78,9 +88,25 @@ def load_policy(path: Path | None = None) -> dict:
                 "envelope_optional_types 须表，fail-closed）")
         for name in opt_rows:
             optional[str(name)] = str(types.get(str(name), ""))
+        # 类型名越闭集＝政策件缺陷（fail-closed）：不许当 str 蒙过。
+        for name, tname in sorted(optional.items()):
+            if tname not in OPTIONAL_TYPES:
+                raise WorkorderError(
+                    f"工单政策件可选字段 {name} 的类型 {tname!r} 不在闭集 "
+                    f"{sorted(OPTIONAL_TYPES)}（fail-closed）")
+    # 意图树桥段（批 88a）：缺段＝无桥（旧政策件照载，代码零私设字段名）。
+    ib = (doc.get("workorder") or {}).get("intent_bridge") or {}
+    intent_bridge = {
+        "event": str(ib.get("event") or ""),
+        "fields": [str(x) for x in (ib.get("fields") or [])],
+        "ref_field": str(ib.get("ref_field") or ""),
+        "ref_pattern": str(ib.get("ref_pattern") or ""),
+        "payload_keys": {str(k): str(v) for k, v in (ib.get("payload_keys") or {}).items()},
+    }
     return {"envelope_fields": envelope_fields, "accept_cmd_fields": accept_cmd_fields,
             "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values,
             "envelope_fields_optional": optional,
+            "intent_bridge": intent_bridge,
             "judged_payload": judged_payload}
 
 
@@ -148,9 +174,15 @@ def validate_envelope(envelope, policy: dict, task_class: str = "",
         return [f"包线快照不是表：{type(envelope).__name__}"]
     problems: list[str] = []
     want = set(policy["envelope_fields"])
-    # R-07（fv 一期）：可选声明格（如 pure——声明幂等，缺省 true）在闭集外另有
-    # 小闭集；在则合型（bool），不在＝缺省，不报缺不报多。
-    optional = set(policy.get("envelope_fields_optional") or {})
+    # R-07（fv 一期）/批 88a（意图树桥）：可选声明格（pure——声明幂等，缺省 true；
+    # intent_tree_*——树指纹）在闭集外另有小闭集；在则合型（类型照政策件声明），
+    # 不在＝缺省，不报缺不报多。政策件给了类型名却不在类型闭集＝政策件缺陷，拒。
+    opt_spec = policy.get("envelope_fields_optional") or {}
+    if isinstance(opt_spec, dict):
+        optional_types = {str(k): str(v) for k, v in opt_spec.items()}
+    else:
+        optional_types = {str(k): "" for k in opt_spec}
+    optional = set(optional_types)
     got = set(envelope)
     missing = sorted(want - got)
     extra = sorted(got - want - optional)
@@ -162,10 +194,29 @@ def validate_envelope(envelope, policy: dict, task_class: str = "",
     if missing:
         return problems                      # 缺字段时后面判不了，先报缺
     for field in sorted(optional & got):
-        if not isinstance(envelope[field], bool):
+        tname = optional_types.get(field, "")
+        if not tname:
+            continue                       # 政策件没声明类型＝判不了型（不越判）
+        check = OPTIONAL_TYPES.get(tname)
+        if check is None:
+            problems.append(f"包线可选字段 {field} 的类型 {tname!r} 不在闭集 "
+                            f"{sorted(OPTIONAL_TYPES)}（政策件缺陷，fail-closed）")
+            continue
+        if not check(envelope[field]):
             problems.append(
-                f"包线可选字段 {field} 越型（须布尔 true/false，缺省 true＝声明幂等）："
-                f"{envelope[field]!r}")
+                f"包线可选字段 {field} 越型（政策件声明类型 {tname!r}；"
+                f"str 型须非空串，bool 型须 true/false）：{envelope[field]!r}")
+    # 意图树桥（批 88a）：引用格只许指向本会话物件库的 artifact: ref——
+    # 形状照政策件声明的正则（代码不私设形状）。
+    bridge = policy.get("intent_bridge") or {}
+    ref_field = str(bridge.get("ref_field") or "")
+    ref_pattern = str(bridge.get("ref_pattern") or "")
+    if ref_field and ref_pattern and ref_field in got:
+        ref_val = envelope.get(ref_field)
+        if not isinstance(ref_val, str) or not re.fullmatch(ref_pattern, ref_val):
+            problems.append(
+                f"包线可选字段 {ref_field} 形状不合（须匹配 {ref_pattern}——"
+                f"只许指向本会话物件库的 artifact: ref）：{ref_val!r}")
     if not str(envelope.get("source_hyp") or "").strip():
         problems.append("source_hyp 为空（AGT-17：开工吃的包线须挂来源假设）")
     kappa = envelope.get("kappa_at_seal")
