@@ -236,12 +236,21 @@ class NegativeFour(_Base):
         self.eng._birth_workorder(ce.last_plan(self.sess.events))
         self.assertEqual(len(self._sealed_payloads()), seals)
         self.assertTrue(any("未认准" in x for x in self.errs), self.errs)
-        # runtime 侧同红：回 U 的假设经 Engine 开仓拒（AGT-17——包线自身有效）
+        # runtime 侧同红：回 U 的假设经 Engine 开仓拒（AGT-17——包线自身有效；
+        # P0-4 收口：包线按现行法定形——钉 policy_fp＋子句表逐条对上 covers，
+        # 让唯一的红落在假设认准上）
         rt = Engine(self.tmp / "run", demo_src=_repo(self.tmp))
         bad_wo = self.tmp / "bad.json"
+        policy = womod.load_policy()
+        tv = womod.task_validity(policy)
         envelope = {"source_hyp": h, "kappa_at_seal": 1.0,
                     "accept_cmds": [{"cmd": "true", "provenance": "user"}],
                     "output_schema": {"targets": ["demo.py"]}}
+        if tv:
+            envelope["accept_cmds"][0][tv["covers_field"]] = ["C1"]
+            envelope[tv["clauses_field"]] = [{tv["clause_id_field"]: "C1",
+                                              "text": "夹具验收要求 1"}]
+            envelope[tv["law_fp_field"]] = policy["policy_version"]
         envelope["sealed_hash"] = womod.envelope_sha16(envelope)
         bad_wo.write_text(json.dumps(envelope, ensure_ascii=False, sort_keys=True)
                           + "\n", encoding="utf-8")

@@ -242,25 +242,39 @@ class ChatBirth(unittest.TestCase):
         for token in (TREE_SHA, PIPE_SHA, TREE_REF, "artifact:"):
             self.assertNotIn(token, blob, f"树内容漏进验收面：{token}")
 
+    def _assert_base_shape_no_tree_cells(self, env: dict) -> None:
+        """无树基线形（P0-4 收口后）：旧五格＋覆盖表／covers／policy_fp（封口强制
+        面开时），且**不含任何意图树三格**——树没编译出来就不填（88a 行为保真点）。"""
+        policy = womod.load_policy()
+        tv = womod.task_validity(policy)
+        want = set(OLD_FIELDS)
+        if tv and tv.get("seal_requires_clauses"):
+            want |= {tv["clauses_field"], tv["law_fp_field"]}
+            for row in env["accept_cmds"]:
+                self.assertIn(tv["covers_field"], row)
+        self.assertEqual(sorted(env), sorted(want))
+        for key in ("intent_tree_sha16", "intent_pipeline_sha", "intent_tree_ref"):
+            self.assertNotIn(key, env)
+
     def test_ref_not_in_session_library_fills_nothing(self):
         self._compiled()                       # 引用在账里，但物件库里没有这一件
         env = self._seal()
         self.assertNotIn("intent_tree_ref", env)
         self.assertNotIn("intent_tree_sha16", env)
-        self.assertEqual(sorted(env), list(OLD_FIELDS))
+        self._assert_base_shape_no_tree_cells(env)
 
     def test_partial_compiled_fills_nothing(self):
         self._artifact()
         self._compiled(tree_ref="")            # 缺一格＝整组不填
         env = self._seal()
-        self.assertEqual(sorted(env), list(OLD_FIELDS))
+        self._assert_base_shape_no_tree_cells(env)
 
     # ---- ⑤ 无 compiled（旧会话）----
     def test_no_compiled_keeps_five_cells_byte_identical(self):
         env = self._seal()
-        self.assertEqual(sorted(env), list(OLD_FIELDS))
+        self._assert_base_shape_no_tree_cells(env)
         self.assertEqual(env["sealed_hash"], womod.envelope_sha16(env))
-        # 与改码前同一形状：快照字节＝五格包的规范序列化
+        # 封口哈希覆盖全形（含覆盖表与钉版格）：动一格→重算对不上
         body = {k: v for k, v in env.items() if k != "sealed_hash"}
         self.assertEqual(env["sealed_hash"], womod.envelope_sha16(body))
 

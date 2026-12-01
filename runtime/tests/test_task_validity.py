@@ -10,9 +10,13 @@
   ② 每条 accept_cmd 必须声明 covers（覆盖的子句 id 清单；非空、无重、逐个 id
      在子句表内——引未声明 id＝伪覆盖）；
   ③ 封口时每个子句至少被一条 accept_cmd 覆盖——缺覆盖即拒封口；
-  ④ 旧工单兼容走版本豁免：accept_clauses／covers 两格全不带的完整旧形照政策件
-    [[superseded]] 链首条旧口径验（封口哈希逐字节不变）；有 covers 无子句表＝
-    伪覆盖形，拒——豁免只认完整旧形。
+  ④ 封口与读取分治（P0-4 收口，堵「两格都不带即永久豁免」的绕闸口）：
+     新封口必须钉 policy_fp＝现行法版＋带覆盖表＋每条命令 covers（三缺一即拒，
+     钉了修订链旧版同拒）；无钉版的既存旧账只在覆盖豁免白名单
+     （SIH_WO_COVERAGE_WHITELIST，[[exempt]] sealed_hash＋why＋signed_by，
+     fail-closed）逐条登记后才许封口／续跑——豁免判据＝登记在册的封口哈希，
+     不是「两格都不带」的形状推断；读取面（批次对表重算哈希、判卷收口）不重验
+     封口口径，既存旧账照 AGT-18 冻结面照旧可读可判。
 
 变异反证（考题：闸红必须红在覆盖闸上，不是别的检查顺带红）：
   - 配对探针：同一包线只差一条 covers 映射——补上映射即绿、缺它即红；
@@ -119,9 +123,11 @@ def _clauses(*ids: str) -> list[dict]:
 
 
 def _wo_cov(cmds=None, clauses="default", h: str = "h1", kappa: float = 1.0,
-            with_clauses: bool = True) -> dict:
-    """带覆盖表的包线（clauses="default"＝两子句 C1/C2 由两命令各覆盖一条）。"""
-    tv = _tv()
+            with_clauses: bool = True, with_fp: bool = True) -> dict:
+    """带覆盖表的包线（clauses="default"＝两子句 C1/C2 由两命令各覆盖一条；
+    with_fp＝钉现行法版 policy_fp——P0-4 收口后的合法封口形）。"""
+    policy = womod.load_policy()
+    tv = _tv(policy)
     if clauses == "default":
         clauses = _clauses("C1", "C2")
     if cmds is None:
@@ -137,12 +143,17 @@ def _wo_cov(cmds=None, clauses="default", h: str = "h1", kappa: float = 1.0,
     }
     if with_clauses and clauses is not None:
         envelope[tv["clauses_field"]] = clauses
+    if with_fp:
+        envelope[tv["law_fp_field"]] = policy["policy_version"]
     envelope["sealed_hash"] = womod.envelope_sha16(envelope)
     return envelope
 
 
-def _wo_legacy(cmds=None, h: str = "h1", kappa: float = 1.0) -> dict:
-    """完整旧形包线（P0-4 前口径）：五格、命令行恰 {cmd, provenance}。"""
+def _wo_legacy(cmds=None, h: str = "h1", kappa: float = 1.0,
+               with_fp: bool = False) -> dict:
+    """旧形包线（P0-4 前口径）：五格、命令行恰 {cmd, provenance}、无覆盖表；
+    with_fp=True＝仅钉版（「有版无表」的半新半旧形考题用）。"""
+    policy = womod.load_policy()
     envelope = {
         "source_hyp": h,
         "kappa_at_seal": kappa,
@@ -150,8 +161,22 @@ def _wo_legacy(cmds=None, h: str = "h1", kappa: float = 1.0) -> dict:
                                                        "provenance": "user"}],
         "output_schema": {"targets": ["out.txt"]},
     }
+    if with_fp:
+        envelope[_tv(policy)["law_fp_field"]] = policy["policy_version"]
     envelope["sealed_hash"] = womod.envelope_sha16(envelope)
     return envelope
+
+
+def _write_whitelist(test: unittest.TestCase, entries: list[tuple[str, str, str]]) -> Path:
+    """写覆盖豁免名单（[[exempt]] sealed_hash＋why＋signed_by）并指环境变量。"""
+    path = test.tmp / "coverage-whitelist.toml"
+    lines = ["# 测试豁免名单\n"]
+    for digest, why, by in entries:
+        lines += ['[[exempt]]\n', f'sealed_hash = "{digest}"\n',
+                  f'why = "{why}"\n', f'signed_by = "{by}"\n\n']
+    path.write_text("".join(lines), encoding="utf-8")
+    _Env(test, SIH_WO_COVERAGE_WHITELIST=str(path))
+    return path
 
 
 def _policy_pre_p04() -> dict:
@@ -217,25 +242,40 @@ class PolicySourced(unittest.TestCase):
                          "clause_list")
 
     def test_superseded_chain_declares_pre_p04_law(self):
-        """版本豁免链：首条指纹合法且非本版；其声明的旧口径恰＝现行减去 P0-4 两格。"""
+        """修订链：两条链上指纹合法且非本版；各条声明的旧口径逐层收窄——
+
+        链序（新→旧）：一审版（有 accept_clauses＋covers，无 policy_fp）→
+        原始版（五格，两格皆无）。每条的可选格集都必须是现行集的子集（老法不认
+        新格），最旧一条恰＝现行减去 P0-4 全部新格（accept_clauses／covers／
+        policy_fp）——「老账按其封口时口径验」的机械对表面。
+        """
         policy = womod.load_policy()
         tv = _tv(policy)
         doc_root = womod.policy_path()
         import tomllib
         raw = tomllib.loads(doc_root.read_text(encoding="utf-8"))
         chain = raw.get("superseded") or []
-        self.assertTrue(chain, "P0-4 起修订链应有首条（旧五格口径入链）")
+        self.assertTrue(chain, "P0-4 起修订链应有条目（被取代版本入链）")
+        current_optional = set(policy["envelope_fields_optional"])
+        for i, row in enumerate(chain, 1):
+            fp = str(row.get("fingerprint") or "")
+            self.assertTrue(re.fullmatch(r"wp:[0-9a-f]{16}", fp),
+                            f"链第 {i} 条指纹越形：{fp!r}")
+            self.assertNotEqual(fp, policy["policy_version"],
+                                f"链第 {i} 条不得声明本版指纹")
+            old_optional = set(row.get("envelope_fields_optional") or [])
+            self.assertTrue(old_optional < current_optional,
+                            f"链第 {i} 条旧口径须是现行可选格集的真子集：{old_optional}")
+        # 最旧一条（链尾）＝原始五格口径：恰缺 P0-4 全部新格。
+        oldest = chain[-1]
+        self.assertEqual(sorted(oldest.get("envelope_fields_optional") or []),
+                         sorted(current_optional
+                                - {tv["clauses_field"], "policy_fp"}))
+        self.assertEqual(oldest.get("accept_cmd_fields_optional"), [])
+        # 链首（最近被取代的一审版）：已有 covers（accept_cmd 行可选格）但无钉版格。
         first = chain[0]
-        self.assertTrue(re.fullmatch(r"wp:[0-9a-f]{16}",
-                                     str(first.get("fingerprint") or "")))
-        self.assertNotEqual(first["fingerprint"], policy["policy_version"],
-                            "链上不得声明本版指纹")
-        # 首条声明的旧口径＝现行可选格集减去 accept_clauses（accept_clauses 与
-        # covers 都是 P0-4 新格——豁免形里两格都不得出现）。
-        self.assertEqual(sorted(first.get("envelope_fields_optional") or []),
-                         sorted(k for k in policy["envelope_fields_optional"]
-                                if k != tv["clauses_field"]))
-        self.assertEqual(first.get("accept_cmd_fields_optional"), [])
+        self.assertEqual(first.get("accept_cmd_fields_optional"), [tv["covers_field"]])
+        self.assertNotIn("policy_fp", set(first.get("envelope_fields_optional") or []))
 
     def test_policy_version_is_machine_derived(self):
         text = womod.policy_path().read_text(encoding="utf-8")
@@ -565,9 +605,15 @@ class EndToEnd(_TempCase):
         self.assertEqual(ct["table"], {"C1": [1], "C2": [1]})
         self.assertEqual(ct["uncovered"], [])
 
-    def test_legacy_workorder_still_completes(self):
-        """④ 旧账兼容端到端：完整旧形工单（无子句表）照旧开仓、照旧判卷收工。"""
+    def test_legacy_workorder_via_whitelist_still_completes(self):
+        """④ 旧账兼容端到端（收口口径）：完整旧形工单在豁免名单**逐条登记**后
+        照旧开仓、批次对表照旧过、判卷收工照旧——既存旧账的读取面不受新闸。
+        同形旧账不登记即拒（对照组见 SealMandate.test_neg_new_seal_without_table_refused）。
+        """
         envelope = _wo_legacy(cmds=[{"cmd": "test -s out.txt", "provenance": "user"}])
+        _write_whitelist(self, [(envelope["sealed_hash"],
+                                 "既存旧账：P0-4 收口前封口的存量工单，续跑豁免",
+                                 "operator")])
         eng = self._eng()
         sid = eng.create("重建 out.txt", plan_id="recreate_loop", source=self.repo,
                          ctx=False, workorder=envelope)
@@ -582,9 +628,128 @@ class EndToEnd(_TempCase):
                       if e["type"] == _kinds()["sealed"])
         tv = _tv()
         self.assertNotIn(tv["clauses_field"], sealed)
+        self.assertNotIn(tv["law_fp_field"], sealed)
         body = {k: v for k, v in sealed.items()
                 if k not in ("sealed_hash", "snapshot_ref", "wo_ref")}
         self.assertEqual(sealed["sealed_hash"], sha16(canonical_json(body)))
+
+
+class SealMandate(_TempCase):
+    """P0-4 收口：封口强制面——「新封口」与「既存旧账」分治。
+
+    二审口径（判据住政策件 seal_requires_clauses／law_fp_field）：
+      * 新封口必须钉 policy_fp＝现行法版＋带 accept_clauses＋每条命令 covers；
+      * 无钉版的旧形工单只在覆盖豁免白名单（SIH_WO_COVERAGE_WHITELIST）在册时
+        才许封口／续跑——「两格都不带」的形状本身不是豁免判据；
+      * 读取面不重验封口口径（既存旧账照 AGT-18 冻结面可读可判）。
+    """
+
+    def test_neg_new_seal_without_table_refused(self):
+        """新封口缺覆盖表必拒——「两格都不带」不再放行（一审绕闸口已堵）。"""
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=None)
+        envelope = _wo_legacy()
+        with self.assertRaises(EngineError) as ctx:
+            self._eng().create("修复 add 函数", arm="D", workorder=envelope)
+        msg = str(ctx.exception)
+        self.assertIn("覆盖表", msg)
+        self.assertIn("accept_clauses", msg)
+        self.assertIn(envelope["sealed_hash"], msg, "拒绝消息须带封口哈希（白名单登记用）")
+        self.assertFalse((self.tmp / "run" / ".sessions").exists())
+
+    def test_neg_new_seal_fp_without_table_refused(self):
+        """钉了版但没带覆盖表——同拒（三缺一即拒）。"""
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=None)
+        envelope = _wo_legacy(with_fp=True)
+        with self.assertRaises(EngineError) as ctx:
+            self._eng().create("修复 add 函数", arm="D", workorder=envelope)
+        self.assertIn("覆盖表", str(ctx.exception))
+
+    def test_neg_new_seal_clauses_without_fp_refused(self):
+        """带了覆盖表但没钉版——同拒（钉版是新封口的身份判据）。"""
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=None)
+        envelope = _wo_cov()
+        fp_field = _tv()["law_fp_field"]
+        envelope.pop(fp_field)
+        envelope["sealed_hash"] = womod.envelope_sha16(
+            {k: v for k, v in envelope.items() if k != "sealed_hash"})
+        with self.assertRaises(EngineError) as ctx:
+            self._eng().create("修复 add 函数", arm="D", workorder=envelope)
+        msg = str(ctx.exception)
+        self.assertIn(fp_field, msg)
+        self.assertIn("钉现行法版", msg)
+
+    def test_neg_seal_fp_stale_refused(self):
+        """钉了别版（含修订链上的旧版）——同拒：封口只认现行法。"""
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=None)
+        envelope = _wo_cov()
+        fp_field = _tv()["law_fp_field"]
+        stale = "wp:" + "0" * 16
+        self.assertNotEqual(stale, womod.load_policy()["policy_version"])
+        envelope[fp_field] = stale
+        envelope["sealed_hash"] = womod.envelope_sha16(
+            {k: v for k, v in envelope.items() if k != "sealed_hash"})
+        with self.assertRaises(EngineError) as ctx:
+            self._eng().create("修复 add 函数", arm="D", workorder=envelope)
+        self.assertIn("不是现行法版", str(ctx.exception))
+
+    def test_neg_seal_missing_covers_row_refused(self):
+        """钉版＋带表但有一条命令缺 covers——同拒。"""
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=None)
+        tv = _tv()
+        envelope = _wo_cov(clauses=_clauses("C1", "C2"), cmds=[
+            {"cmd": "true", "provenance": "user", tv["covers_field"]: ["C1", "C2"]},
+            {"cmd": "true", "provenance": "user"},          # 第二条没声明 covers
+        ])
+        with self.assertRaises(EngineError) as ctx:
+            self._eng().create("修复 add 函数", arm="D", workorder=envelope)
+        self.assertIn("未声明 covers", str(ctx.exception))
+
+    def test_neg_seal_fp_stale_refused_even_if_whitelisted(self):
+        """白名单豁免的是「旧形」（无钉版格）——钉了错版的包线不因在册而放行。"""
+        envelope = _wo_cov()
+        fp_field = _tv()["law_fp_field"]
+        envelope[fp_field] = "wp:" + "0" * 16
+        envelope["sealed_hash"] = womod.envelope_sha16(
+            {k: v for k, v in envelope.items() if k != "sealed_hash"})
+        _write_whitelist(self, [(envelope["sealed_hash"], "测试登记", "tester")])
+        with self.assertRaises(EngineError) as ctx:
+            self._eng().create("修复 add 函数", arm="D", workorder=envelope)
+        self.assertIn("不是现行法版", str(ctx.exception))
+
+    def test_neg_whitelist_fail_closed(self):
+        """白名单 fail-closed：变量不设／文件不在／条目缺 why＝不放行。"""
+        digest = _wo_legacy()["sealed_hash"]
+        # ① 变量不设＝名单空。
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=None)
+        ok, why = womod.coverage_exempt(digest)
+        self.assertFalse(ok)
+        # ② 文件不在场。
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=str(self.tmp / "absent.toml"))
+        ok, why = womod.coverage_exempt(digest)
+        self.assertFalse(ok)
+        self.assertIn("不在场", why)
+        # ③ 条目缺 why（非空理由必填）＝整册不放行（在册条目也连坐）。
+        path = self.tmp / "wl.toml"
+        path.write_text(
+            '[[exempt]]\n'
+            f'sealed_hash = "{digest}"\n'
+            'signed_by = "tester"\n', encoding="utf-8")
+        _Env(self, SIH_WO_COVERAGE_WHITELIST=str(path))
+        ok, why = womod.coverage_exempt(digest)
+        self.assertFalse(ok)
+        self.assertIn("why", why)
+        # ④ 名单合法但哈希没登记＝不放行（另一份旧账，哈希不同）。
+        good = _wo_legacy(cmds=[{"cmd": "test -s other.txt", "provenance": "user"}])
+        self.assertNotEqual(good["sealed_hash"], digest)
+        _write_whitelist(self, [(digest, "别人的旧账", "tester")])
+        ok, why = womod.coverage_exempt(good["sealed_hash"])
+        self.assertFalse(ok)
+        self.assertIn("未登记", why)
+
+    def test_seal_mandate_off_when_gate_absent(self):
+        """闸未立（旧政策件无 task_validity 段）＝封口强制面零执法（旧政策件照载）。"""
+        envelope = _wo_legacy()
+        self.assertEqual(womod.seal_problems(envelope, _policy_pre_p04()), [])
 
 
 class GatewayRecompute(_TempCase):
@@ -601,6 +766,20 @@ class GatewayRecompute(_TempCase):
         sealed = dict(envelope)
         sealed["snapshot_ref"] = "artifact:" + arts.put(dict(envelope)) + ".json"
         gw.check_workorder(sealed)                # 不抛＝对得上（覆盖表进哈希照算）
+
+    def test_batch_check_ok_for_legacy_envelope(self):
+        """读取面不重验封口口径：既存旧账（无覆盖表无钉版）照 AGT-18 冻结面照读——
+        未登记白名单也不影响读取（白名单只把守封口）。"""
+        from sihruntime.gateway import Gateway
+        work = self.tmp / "work"
+        work.mkdir()
+        ledger = Ledger(self.tmp / "ledger.ndjson")
+        arts = Artifacts(self.tmp / "artifacts")
+        gw = Gateway(ledger, arts, {}, work)
+        envelope = _wo_legacy()
+        sealed = dict(envelope)
+        sealed["snapshot_ref"] = "artifact:" + arts.put(dict(envelope)) + ".json"
+        gw.check_workorder(sealed)                # 不抛＝旧账照读
 
     def test_batch_check_red_when_clause_table_tampered(self):
         """考题变了：封口后换子句表（wo_ref 件内）而封口没重封——重算对不上必作废。"""

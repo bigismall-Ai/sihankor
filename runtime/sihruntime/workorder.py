@@ -15,6 +15,12 @@ P0-4 任务有效性闸（law/p0-task-validity，2026-12-01）：开仓校验并
 accept 断言覆盖表（coverage_table／coverage_problems）——封口时每条 spec 验收子句
 至少被一条验收命令覆盖，缺覆盖／伪覆盖即拒封口；判据住政策件
 [workorder.task_validity]，本件零私设字段名。
+
+P0-4 收口（二审同日）：封口与读取分治——封口强制面 seal_problems（新封口必须带
+覆盖表＋逐条 covers＋钉 policy_fp 现行法版；无钉版旧形只在覆盖豁免白名单
+coverage_whitelist 在册时放行，豁免判据＝登记在册的封口哈希，不是「两格都不带」
+的形状推断）；读取面（批次对表／账本折叠／判卷收口）不重验封口口径，既存旧账
+照 AGT-18 冻结面照旧可读可判。
 """
 from __future__ import annotations
 
@@ -32,6 +38,9 @@ POLICY_PATH = ROOT / "core" / "law" / "workorder-policy.toml"
 # 旧 str 任务白名单（照 SIH_CTX_LEGACY_WHITELIST 同款结构）：变量不设或文件不在
 # ＝名单空＝旧任务一律拒（fail-closed）。
 LEGACY_WHITELIST_ENV = "SIH_WO_LEGACY_WHITELIST"
+# 覆盖豁免名单（P0-4 收口）：既存旧账（无 policy_fp 的完整旧形工单）逐条登记
+# sealed_hash 才许封口／续跑——变量不设或文件不在＝名单空＝不放行（fail-closed）。
+COVERAGE_WHITELIST_ENV = "SIH_WO_COVERAGE_WHITELIST"
 # 意图事件账（AGT-17 的来源假设状态面）——py/intent_events.py 写、本件只读。
 INTENT_EVENTS_ENV = "SIH_INTENT_EVENTS"
 INTENT_EVENTS_PATH = ROOT / "core" / "law" / "intent-events.ndjson"
@@ -179,11 +188,24 @@ def load_policy(path: Path | None = None) -> dict:
             raise WorkorderError(
                 f"工单政策件 task_validity.covers_field {covers_field!r} 为空或撞 "
                 f"accept_cmd 必填格（fail-closed）")
-        tv = {"clauses_field": clauses_field,
+        # 收口交叉对表（二审）：封口强制面开了，law_fp_field 须已声明为 str 可选格
+        # ——钉版格没立＝政策件缺陷，拒载（钉版是「新封口≠既存旧账」的判据本体）。
+        if tv_raw.get("seal_requires_clauses"):
+            law_fp_field = str(tv_raw.get("law_fp_field") or "")
+            if not law_fp_field or optional.get(law_fp_field) != "str":
+                raise WorkorderError(
+                    f"工单政策件 task_validity.seal_requires_clauses=true 须有 "
+                    f"law_fp_field 且已在 envelope_fields_optional 声明为 str 可选格"
+                    f"（现 {law_fp_field!r}→{optional.get(law_fp_field)!r}；fail-closed）")
+        else:
+            law_fp_field = str(tv_raw.get("law_fp_field") or "")
+        tv = {"seal_requires_clauses": bool(tv_raw.get("seal_requires_clauses")),
+              "clauses_field": clauses_field,
               "clause_id_field": clause_id_field,
               "clause_fields": clause_fields,
               "clause_id_pattern": clause_id_pattern,
-              "covers_field": covers_field}
+              "covers_field": covers_field,
+              "law_fp_field": law_fp_field}
     return {"envelope_fields": envelope_fields, "accept_cmd_fields": accept_cmd_fields,
             "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values,
             "envelope_fields_optional": optional,
@@ -384,6 +406,130 @@ def coverage_problems(envelope: dict, policy: dict) -> list[str]:
         problems.append(
             f"验收子句 {ct['uncovered']} 无任何 accept_cmd 覆盖（缺覆盖——封口拒："
             "每条 spec 验收子句至少被一条验收命令覆盖）")
+    return problems
+
+
+# ---- P0-4 收口（二审，2026-12-01）：封口强制面——「新封口」与「既存旧账读取」分治 ----
+#
+# 一审的豁免判据是「accept_clauses 与 covers 两格都不带」这一**形状**——新工单也照
+# 这个形状封口就永久绕闸。收口把两件事分开：
+#   * **封口**（engine.create／cli 预检／bench 备单自检＝seal_problems 的辖域）：
+#     必须钉现行法版（law_fp_field 格＝policy_version）＋带覆盖表＋逐条 covers；
+#     三缺一即拒。无钉版格的旧形工单只在显式白名单（SIH_WO_COVERAGE_WHITELIST，
+#     逐条 sealed_hash＋非空 why＋signed_by，fail-closed）登记在册才放行——豁免
+#     判据＝登记在册的封口哈希，不是形状推断。
+#   * **读取**（批次对表重算哈希、账本折叠、判卷收口）：不重验封口口径——既存
+#     旧账照 AGT-18 冻结面照旧可读可判（本件与执法点都不在读取路径加闸）。
+
+
+def coverage_whitelist() -> tuple[list[dict], list[str]]:
+    """读覆盖豁免名单（既存旧账显式登记）；返回 (合法条目, 问题)。
+
+    变量不设／文件不在＝条目空＝不放行（fail-closed）。文件形（TOML，只认这几键）：
+
+        [[exempt]]
+        sealed_hash = "<16位十六进制：包线封口哈希>"
+        why = "…"            # 非空理由必填
+        signed_by = "…"      # 登记人（不参与匹配）
+    """
+    raw = os.environ.get(COVERAGE_WHITELIST_ENV, "").strip()
+    if not raw:
+        return [], []                    # 缺省：没有豁免名单这回事
+    path = Path(raw)
+    if not path.is_file():
+        return [], [f"覆盖豁免名单文件不在场：{path}（{COVERAGE_WHITELIST_ENV} 指了路；不放行）"]
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return [], [f"覆盖豁免名单读不了：{exc}（不放行）"]
+    entries = doc.get("exempt", [])
+    if not isinstance(entries, list):
+        return [], ["覆盖豁免名单形状不合口径：`exempt` 须是条目数组（不放行）"]
+    clean: list[dict] = []
+    problems: list[str] = []
+    for n, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict):
+            problems.append(f"覆盖豁免名单第 {n} 条不是表（拒）")
+            continue
+        bad: list[str] = []
+        digest = entry.get("sealed_hash")
+        if not isinstance(digest, str) or len(digest) != 16 \
+                or not all(ch in "0123456789abcdefABCDEF" for ch in digest):
+            bad.append("sealed_hash 不是 16 位十六进制")
+        if not isinstance(entry.get("why"), str) or not entry["why"].strip():
+            bad.append("缺 why（非空理由必填）")
+        if bad:
+            problems.append(f"覆盖豁免名单第 {n} 条不合口径：{'；'.join(bad)}（拒）")
+            continue
+        clean.append(entry)
+    return clean, problems
+
+
+def coverage_exempt(sealed_hash: str) -> tuple[bool, str]:
+    """既存旧账在不在豁免名单（逐条 sealed_hash 对上＋why 非空）。
+
+    返回 (在册?, 说明)——不在册的说明带着名单指针，给拒绝消息指路。"""
+    digest = str(sealed_hash or "").strip().lower()
+    clean, problems = coverage_whitelist()
+    if problems:
+        return False, "；".join(problems)
+    for entry in clean:
+        if str(entry["sealed_hash"]).lower() == digest:
+            return True, f"豁免在册（why={entry['why']}）"
+    return False, (f"未登记进覆盖豁免名单（sealed_hash={digest or '缺封口哈希'}；"
+                   f"{COVERAGE_WHITELIST_ENV}）")
+
+
+def seal_problems(envelope: dict, policy: dict) -> list[str]:
+    """P0-4 封口强制面（**只执法封口**；读取面不调本函数）。
+
+    判据（全住政策件 [workorder.task_validity]，seal_requires_clauses=true 时执法）：
+      ① law_fp_field 格在场但 ≠ 现行法版（policy_version）→ 拒（封口只认现行法，
+        钉修订链旧版也拒——想按旧口径走的是既存旧账，出路是白名单不是谎报版本）；
+      ② 未登记白名单的新封口：缺钉版格、缺 clauses_field、任一 accept_cmd 行缺
+        covers——三缺一即拒；
+      ③ 白名单在册（sealed_hash 对上）→ 旧形放行（钉版／覆盖表／covers 不强制；
+        声明了覆盖表的结构检查照走——validate_envelope 辖域）。
+    accept_cmds 空的包线已由 AGT-17（包线非空）拒，此处不重复点名。闸未立
+    （段缺／seal_requires_clauses 非真）＝零执法（旧政策件照载）。
+    """
+    tv = task_validity(policy)
+    if not tv or not tv.get("seal_requires_clauses"):
+        return []
+    envelope = envelope if isinstance(envelope, dict) else {}
+    if not envelope.get("accept_cmds"):
+        return []                        # AGT-17 辖域：包线非空
+    problems: list[str] = []
+    fp_field = str(tv.get("law_fp_field") or "")
+    current = str((policy or {}).get("policy_version") or "")
+    clauses_field = tv["clauses_field"]
+    covers_field = tv["covers_field"]
+    whitelisted, why = coverage_exempt(envelope.get("sealed_hash"))
+    if fp_field:
+        fp = str(envelope.get(fp_field) or "").strip()
+        if fp:
+            if fp != current:
+                problems.append(
+                    f"包线 {fp_field} {fp!r} 不是现行法版（{current}）——封口须钉"
+                    "现行法版重封；既存旧账读取不走封口面，旧形豁免走白名单")
+        elif not whitelisted:
+            problems.append(
+                f"新封口必须钉现行法版：包线缺 {fp_field}（应为 {current}）"
+                "——P0-4 任务有效性闸（seal_requires_clauses）；既存旧账的出路是"
+                f"豁免名单不是免钉：{why}")
+    if not whitelisted:
+        if clauses_field not in envelope:
+            problems.append(
+                f"新封口必须带覆盖表：缺 {clauses_field}（spec 验收子句清单，逐条"
+                "带稳定 id）——「不带此格」只放行豁免名单登记过的既存旧账，"
+                f"本包线不在册：{why}")
+        missing_covers = [
+            str(i) for i, row in enumerate(envelope.get("accept_cmds") or [], 1)
+            if isinstance(row, dict) and covers_field not in row]
+        if missing_covers:
+            problems.append(
+                f"accept_cmds 第 {'、'.join(missing_covers)} 条未声明 {covers_field}"
+                "（新封口每条验收命令必须声明覆盖的子句 id——P0-4 收口）")
     return problems
 
 
