@@ -429,3 +429,49 @@ missing_forms = [
 path_forms = [
   'File "([^"]+)"',
 ]
+
+# ══════════════════════════════════════════════════════════════════════
+# 批㉞：判卷**覆盖率闸**——「多少题真的跑了测试」不达标就不出分
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-12-01 首考 0/131 实锤）：126 份判卷环境起不来、测试一条没跑，
+# 却被当模型失败记进分母——那批分数**作废**（没有一道是「模型没做对」的读数）。
+#
+# 治法＝**覆盖账 ＋ 覆盖率闸**（不加重试、不换写法、不改判据）：
+#   * 每次写成绩行**同时**写一条覆盖行（judge-coverage.ndjson，只追加）；
+#   * 覆盖行带**结构化**覆盖类别（coverage_class）——执法点现写，**不靠 reason
+#     文本反推**；
+#   * 重放成绩账时按 score_ref（内容寻址）把成绩行与覆盖行对表，算出覆盖率；
+#     覆盖率不达标 ⇒ **score=null**（score_status="insufficient_judge_coverage"），
+#     只出「未有效评测」，保留 total/passed/failed 供诊断。
+#
+# 覆盖类别闭集（names 是取值域；counts_as_judged 决定**分子**＝真判）：
+#   judged            真判——真有节点/命令执行证据
+#   empty_patch       空补丁——模型没交东西
+#   patch_error       补丁层出错——抽不出/打不上
+#   environment_error 环境/收集类错误——环境起不来、收集崩（判卷没发生）
+#   machine_error     机器故障——docker 没起来、容器死了
+#   not_run           未执行——副本污染、锁拒、会话中止（压根没进判卷）
+#   unknown           旧行——没有覆盖记录（**不得猜成 judged**）
+#
+# min_ratio＝1.0：官方成绩必须**全覆盖**（每行都得真判）；Partial 实验也不出
+# 正式分。阈值住本件（代码零字面量——改判据＝改本件，不走改码）。
+#
+# 失败关闭：覆盖账缺失／坏 JSON／重复 score_ref／越闭集 ⇒ 覆盖率无效，
+# 不准出分（不许静默回退旧口径）。
+
+[coverage]
+# 覆盖率阈值（官方成绩的下限；现读，码里零字面量）。
+min_ratio = 1.0
+# 覆盖类别闭集（取值域；越集＝拒载，不猜）。
+names = ["judged", "empty_patch", "patch_error", "environment_error", "machine_error", "not_run", "unknown"]
+# 覆盖类别 → 人话标签（现读）。
+labels = { judged = "真判", empty_patch = "空补丁", patch_error = "补丁出错", environment_error = "环境错误", machine_error = "机器故障", not_run = "未执行", unknown = "未知" }
+# 覆盖类别 → **算不算分子**（真判才算「这题真的跑了测试」）。
+counts_as_judged = { judged = true, empty_patch = false, patch_error = false, environment_error = false, machine_error = false, not_run = false, unknown = false }
+# 判卷失败分类 → 覆盖类别（现读；键须 ∈ [classes].names，值须 ∈ names）。
+from_failure_class = { judged = "judged", env = "environment_error", collect = "environment_error", machine = "machine_error", not_found = "not_run" }
+# 结构化前置事实 → 覆盖类别（现读；键＝事实名，值＝覆盖类别）。
+structural = { empty_patch = "empty_patch", patch_extract_error = "patch_error", patch_apply_error = "patch_error", copy_pollution = "not_run", patch_locked = "not_run", not_run = "not_run" }
+# 缺省覆盖类别（没写明事实时用哪个；须 ∈ names）。
+default_class = "not_run"

@@ -981,12 +981,73 @@ def _parse_failure_class_spec(doc: dict, target: Path) -> dict:
     quiet = _parse_quiet_spec(doc.get("quiet"), target)
     preflight = _parse_preflight_spec(doc.get("preflight"), names, target)
     collect = _parse_collect_spec(doc.get("collect"), names, target)
+    # 批㉞：覆盖率节（可选）——册子没带＝这台册子没有覆盖率闸（照旧出分）；
+    # 带了但写坏了 ⇒ 拒载（fail-closed）。
+    coverage = _parse_coverage_spec(doc.get("coverage"), names, target)
     return {"path": str(target), "names": names,
             "labels": {str(k): str(v) for k, v in labels.items()},
             "counts_as_failed": {str(k): bool(v) for k, v in counts.items()},
             "ran": ran, "catch_all": catch_all, "patterns": parsed,
             "machine": machine, "quiet": quiet, "preflight": preflight,
-            "collect": collect}
+            "collect": collect, "coverage": coverage}
+
+
+def _parse_coverage_spec(coverage, names: list[str], target: Path) -> dict:
+    """验并解析覆盖率节（`[coverage]`）——**判据现读，码里零字面量**。
+
+    本节**可选**：册子没带它 → 空表（这台册子没有覆盖率闸，照旧出分，不猜、
+    不默认阈值）；带了但写坏了（阈值缺失／闭集对不上／越集）→ **拒载**。
+    """
+    if coverage is None:
+        return {}
+    if not isinstance(coverage, dict):
+        raise JudgeError(f"失败分类册 [coverage] 段不是表：{target}")
+    ratio = coverage.get("min_ratio")
+    if not isinstance(ratio, (int, float)) or isinstance(ratio, bool):
+        raise JudgeError(f"失败分类册 [coverage].min_ratio 缺或不是数"
+                         f"（覆盖率阈值须现读）：{target}")
+    cov_names = coverage.get("names")
+    if not isinstance(cov_names, list) or not cov_names:
+        raise JudgeError(f"失败分类册 [coverage].names 缺或不是非空数组"
+                         f"（覆盖类别闭集须现读）：{target}")
+    cov_names = [str(n) for n in cov_names]
+    labels = coverage.get("labels")
+    if not isinstance(labels, dict) or {str(k) for k in labels} != set(cov_names):
+        raise JudgeError(f"失败分类册 [coverage].labels 与 names 对不上"
+                         f"（每个覆盖类别都要有人话标签）：{target}")
+    counts = coverage.get("counts_as_judged")
+    if not isinstance(counts, dict) or {str(k) for k in counts} != set(cov_names):
+        raise JudgeError(f"失败分类册 [coverage].counts_as_judged 与 names 对不上"
+                         f"（每个覆盖类别都要说清算不算分子）：{target}")
+    fmap = coverage.get("from_failure_class")
+    if not isinstance(fmap, dict) or not fmap:
+        raise JudgeError(f"失败分类册 [coverage].from_failure_class 缺"
+                         f"（失败分类→覆盖类别须现读）：{target}")
+    for key, value in fmap.items():
+        if str(key) not in names:
+            raise JudgeError(f"失败分类册 [coverage].from_failure_class 的键 {key!r} "
+                             f"越失败分类闭集 {names}：{target}")
+        if str(value) not in cov_names:
+            raise JudgeError(f"失败分类册 [coverage].from_failure_class 的值 {value!r} "
+                             f"越覆盖类别闭集 {cov_names}：{target}")
+    struct = coverage.get("structural")
+    if not isinstance(struct, dict) or not struct:
+        raise JudgeError(f"失败分类册 [coverage].structural 缺"
+                         f"（结构化前置事实→覆盖类别须现读）：{target}")
+    for value in struct.values():
+        if str(value) not in cov_names:
+            raise JudgeError(f"失败分类册 [coverage].structural 的值 {value!r} "
+                             f"越覆盖类别闭集 {cov_names}：{target}")
+    default_class = str(coverage.get("default_class") or "")
+    if default_class not in cov_names:
+        raise JudgeError(f"失败分类册 [coverage].default_class={default_class!r} "
+                         f"越覆盖类别闭集 {cov_names}：{target}")
+    return {"min_ratio": float(ratio), "names": cov_names,
+            "labels": {str(k): str(v) for k, v in labels.items()},
+            "counts_as_judged": {str(k): bool(v) for k, v in counts.items()},
+            "from_failure_class": {str(k): str(v) for k, v in fmap.items()},
+            "structural": {str(k): str(v) for k, v in struct.items()},
+            "default_class": default_class}
 
 
 def _parse_quiet_spec(quiet, target: Path) -> dict:

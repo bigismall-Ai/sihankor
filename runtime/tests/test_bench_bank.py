@@ -385,7 +385,32 @@ class ScorecardReplay(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertEqual(first["total"], 2)
             self.assertEqual(first["passed"], 1)
-            self.assertEqual(first["score"], 0.5)
+            # 批㉞（覆盖率闸）：旧臂目录**没有覆盖账** ⇒ 覆盖率 unknown ⇒
+            # **不出有效分数**（score=null，有意的安全收紧——旧目录重放不出
+            # 「有效分数」）；诊断读数（total/passed）照旧保留。
+            self.assertIsNone(first["score"])
+            self.assertEqual(first["score_status"], "insufficient_judge_coverage")
+            cov = first["judge_coverage"]
+            self.assertFalse(cov["valid"], cov)
+            self.assertEqual(cov["total"], 2, cov)
+            self.assertEqual(cov["judged"], 0, cov)
+            # 有覆盖账且全真判时 ⇒ 正常出分（0.5＝1 过／2 行）。
+            names = runnermod.scorecard_fields(bankmod.load_bank())
+            for row in ({"question": "probe/one", "round": 1, "tokens": 0,
+                         "verdict": "pass", "source": "self:probe"},
+                        {"question": "probe/two", "round": 1, "tokens": 0,
+                         "verdict": "fail", "source": "self:probe"}):
+                payload = {k: row.get(k) for k in names}
+                runnermod.append_coverage(root, runnermod.score_ref_of(payload),
+                                         question=str(payload.get("question") or ""),
+                                         session_id=str(payload.get("session_id") or ""),
+                                         verdict=str(payload.get("verdict") or ""),
+                                         coverage_class="judged",
+                                         failure_class="judged")
+            scored = runnermod.replay_score(root)
+            self.assertTrue(scored["judge_coverage"]["valid"], scored["judge_coverage"])
+            self.assertEqual(scored["score"], 0.5, scored)
+            self.assertEqual(scored["score_status"], "scored", scored)
 
     def test_append_only_no_rewrite(self):
         with tempfile.TemporaryDirectory() as td:
