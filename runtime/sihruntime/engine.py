@@ -1617,7 +1617,12 @@ class Engine:
         # 老会话没有这个键 ⇒ 按旧口径读，不追溯重分类。nonce 参与认证绑定，
         # 跨会话冒用/重放都验不过。
         opened["approval_auth"] = approvalauth.AUTH_VERSION
-        opened["approval_nonce"] = os.urandom(8).hex()
+        # nonce＝**确定性**派生量（会话身份＋任务名的指纹）——不是随机数：
+        # 仓里有一条铁律「同场景两跑账本逐字节同」，随机 nonce 会把它打破。
+        # 它只作绑定值（把认证回执绑死在这节会话上，跨会话冒用即验不过），
+        # 不是秘密——秘密在密钥环那把钥匙上。
+        opened["approval_nonce"] = sha16(canonical_json({
+            "sid": sid, "task": str(opened.get("task", "") or "")}))
         self._ensure_lock(str(opened["exec_schema"]))
         # 批 23（E-FINAL V8）：批名单（跑前入 git）的指纹冻进开工声明——会话层分母
         # 事后可与 manifest 对表（删账本即查得出）。
