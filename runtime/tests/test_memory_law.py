@@ -256,9 +256,15 @@ class CoverageReadout(unittest.TestCase):
                "memory-retention")
 
     NEW_YELLOW = ("runtime-tests", "gate-wiring", "gate-wiring/red", "sync-manifest",
-                  "assay-support", "render-philosophy-patch", "roadmap-view")
+                  "assay-support", "render-philosophy-patch", "roadmap-view",
+                  "model-snapshot")
     # 批 b58 补笔（2026-11-27）：＋sync-manifest（同步对表器，FB-003 执行面，
     # 工程先行挂黄牌——公式候选候后续批 intake 入册）。
+    # P0 三闸批收尾补笔（2026-12-01）：＋model-snapshot（P0-5 模型快照身份工具，
+    # law/p0-model-snapshot）——随 P0-5 上盘即红（不在法源通行证册），收尾批入册
+    # 挂 provisional 黄牌候立；health-policy/canary（P0-5 金丝雀探针段）同批入册
+    # 但走 modeled/EVC-05（期望锚＝基线锚律，照 indicators/baseline/refreeze 同款
+    # 换锚——四机关黄牌清零不变量不破，见 test_evolution_math）。
     # 批59 补笔（2026-11-27）：＋assay-support／render-philosophy-patch（批59 R2+R6
     # 两交付工具随裁定上册 model-coverage 挂 provisional 黄牌——主编排 2026-11-27
     # 授权，依据＝用户已批 R2+R6 立项；公式候选候后续批 intake 入册）。
