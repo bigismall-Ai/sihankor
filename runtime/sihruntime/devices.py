@@ -5328,7 +5328,7 @@ def _bg_monitor(meta_path: Path, meta: dict, log_path: Path) -> None:
 
     def _run() -> None:
         while True:
-            time.sleep(0.5)
+            time.sleep(0.2)
             # 输出体积**先**核：作业跑完了、日志已经超顶，照样是超顶（产出的
             # 体积不会因为进程退了就不算）——故这一核排在「作业还在不在」之前。
             try:

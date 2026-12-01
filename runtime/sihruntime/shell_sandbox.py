@@ -103,6 +103,24 @@ def _validate(doc: dict, where: str) -> dict:
             if not isinstance(item, str) or not item.startswith("/"):
                 raise SandboxError(
                     f"{where} 的 paths.{key} 只收绝对路径：{item!r}")
+    # 设备节点可写面（/dev/null 等）——缺项即拒载：没有它，``2>/dev/null``
+    # 这类常规习语会被写禁一刀切打死（面变形了还不自知）。
+    literals = paths.get("write_allow_literals")
+    if not isinstance(literals, list) or not literals:
+        raise SandboxError(f"{where} 缺 paths.write_allow_literals（非空数组）")
+    for item in literals:
+        if not isinstance(item, str) or not item.startswith("/"):
+            raise SandboxError(
+                f"{where} 的 paths.write_allow_literals 只收绝对路径：{item!r}")
+    # 法源根写禁（册不可改、不可删）——缺项即拒载：册是下一批的放行尺，
+    # 少了这条＝自我提权面敞开。
+    regexes = paths.get("immutable_law_regexes")
+    if not isinstance(regexes, list) or not regexes:
+        raise SandboxError(f"{where} 缺 paths.immutable_law_regexes（非空数组）")
+    for item in regexes:
+        if not isinstance(item, str) or not item.strip():
+            raise SandboxError(
+                f"{where} 的 paths.immutable_law_regexes 只收非空字符串：{item!r}")
     profiles = doc.get("profiles")
     if not isinstance(profiles, dict) or "macos" not in profiles:
         raise SandboxError(f"{where} 缺 [profiles.macos] 段")
@@ -205,16 +223,62 @@ def _subpath_clause(roots: list[Path]) -> str:
     return " ".join(out)
 
 
+def _literal_clause(paths: list[str]) -> str:
+    """字面量子句串：``(literal "X")`` 逐个一条（/dev/null 这类设备节点）。"""
+    out = []
+    for item in paths:
+        text = str(item)
+        if not text.startswith("/"):
+            continue
+        out.append(f'(literal "{text}")')
+    return " ".join(out)
+
+
+def _law_roots(workspace: Path) -> list[Path]:
+    """法源根（册所在目录）——沙箱内写禁。
+
+    三处都护：① 代码所在仓的 ``core/law``（真身册）② 工作区内的 ``core/law``
+    （另一个工作树的册）③ 现读册件本身（册被显式指到别处时）。
+    **为什么必须护**：册是下一批的放行尺——模型能改尺就等于给自己发权限
+    （放宽上限、换掉禁读根），故改册／删册在沙箱内一律拒。
+    """
+    roots: list[Path] = []
+    for candidate in (ROOT / "core" / "law", workspace / "core" / "law"):
+        try:
+            resolved = Path(candidate).resolve()
+        except OSError:
+            continue
+        if resolved.is_dir() and resolved not in roots:
+            roots.append(resolved)
+    return roots
+
+
+def _home_tree() -> Path:
+    """家目录树根（macOS＝/Users，Linux＝/home）——整棵树禁读。
+
+    只禁本家目录不够：他人目录（/Users/<别人>）同样是私域。工具链与工作区
+    另开后读子句覆盖（Seatbelt 取末条命中）。
+    """
+    home = _home_dir()
+    parent = home.parent
+    if str(parent) == "/" or parent == home:
+        return home
+    return parent
+
+
 def _macos_profile(doc: dict, workspace: Path) -> str:
     """按册内模板机械展开 Seatbelt profile（占位符只做替换，判据不住码）。"""
-    home = _home_dir()
     tmp_roots = [Path(p) for p in doc["paths"]["temp_roots"]]
     toolchain = _toolchain_roots()
+    law_roots = _law_roots(workspace)
     template = doc["profiles"]["macos"]["template"]
     subs = {
         "__WRITE_WORKSPACE__": _subpath_clause([workspace]),
         "__WRITE_SCOPE__": _subpath_clause(tmp_roots),
-        "__READ_HOME__": _subpath_clause([home]),
+        "__WRITE_LITERALS__": _literal_clause(
+            list(doc["paths"].get("write_allow_literals") or [])),
+        "__WRITE_DENY__": _law_deny_clauses(doc, law_roots),
+        "__READ_HOME__": _subpath_clause([_home_tree()]),
         "__READ_SCOPE__": _subpath_clause([workspace] + toolchain),
     }
     profile = template
@@ -226,6 +290,21 @@ def _macos_profile(doc: dict, workspace: Path) -> str:
     if denied:
         profile = profile.rstrip() + f"\n(deny file-read* {denied})\n"
     return profile
+
+
+def _law_deny_clauses(doc: dict, law_roots: list[Path]) -> str:
+    """法源根写禁子句——册不可改、不可删（自我提权面封死）。"""
+    clauses: list[str] = []
+    for root in law_roots:
+        clauses.append(f'(subpath "{root}")')
+    for pattern in doc["paths"].get("immutable_law_regexes") or []:
+        clauses.append(f'(regex "{pattern}")')
+    # 现读册件本身（显式路径指过来时，册可能不在 core/law 下）。
+    try:
+        clauses.append(f'(literal "{policy_path().resolve()}")')
+    except OSError:
+        pass
+    return " ".join(clauses)
 
 
 def _bwrap_argv(doc: dict, workspace: Path) -> list[str]:
@@ -265,6 +344,18 @@ def _bwrap_argv(doc: dict, workspace: Path) -> list[str]:
         if not text.startswith("/") or not Path(text).exists():
             continue
         argv += ["--ro-bind", text, text]
+    # root 专属根：只在以 root 身份跑时绑（非 root 绑它没意义）。
+    if os.geteuid() == 0:
+        for raw in backend.get("root_only_bind_roots", []):
+            text = str(raw)
+            if not text.startswith("/") or not Path(text).exists():
+                continue
+            argv += ["--ro-bind", text, text]
+    # 法源根只读绑定：放在工作区可写绑定**之后**——bwrap 按序施加，后者覆盖
+    # 前者，故册在沙箱内不可写（与 macOS 面同语义：册不可改、不可删）。
+    if bool(backend.get("law_ro_bind", True)):
+        for root in _law_roots(workspace):
+            argv += ["--ro-bind", str(root), str(root)]
     return argv
 
 

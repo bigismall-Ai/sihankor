@@ -54,13 +54,16 @@ other = "unsupported"
 [paths]
 denied_read_roots = ["/etc", "/private/etc"]
 temp_roots = ["/private/tmp", "/tmp"]
+write_allow_literals = ["/dev/null"]
+immutable_law_regexes = ["^.*/core/law(/.*)?$"]
 [profiles.macos]
 template = \"\"\"
 (version 1)
 (allow default)
 (deny network*)
 (deny file-write*)
-(allow file-write* __WRITE_WORKSPACE__ __WRITE_SCOPE__)
+(allow file-write* __WRITE_WORKSPACE__ __WRITE_SCOPE__ __WRITE_LITERALS__)
+(deny file-write* __WRITE_DENY__)
 (deny file-read* __READ_HOME__)
 (allow file-read* __READ_SCOPE__)
 \"\"\"
@@ -70,7 +73,9 @@ exe = "bwrap"
 unshare_all = true
 die_with_parent = true
 ro_bind_roots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc"]
+root_only_bind_roots = ["/root"]
 bind_roots = []
+law_ro_bind = true
 proc = "/proc"
 dev = "/dev"
 """
@@ -268,8 +273,46 @@ class ShellIsolationTest(unittest.TestCase):
         self.assertEqual(r["exit_code"], 0, r["stderr"])
         self.assertIn("accept-still-ok", r["stdout"])
 
-    # 九 后台作业（模型面）：同沙箱、同资源封顶
+    # 十 法源根写禁：沙箱内改册／删册一律拒（册是下一批的放行尺）
 
+    def test_law_policy_write_rejected(self):
+        """模型面不许改册——改了下一批就按放宽后的规则跑＝自我提权。"""
+        policy = REPO / "core" / "law" / "shell-isolation-policy.toml"
+        before = policy.read_bytes()
+        r = shell(REPO, "echo relaxed >> core/law/shell-isolation-policy.toml")
+        self.assertNotEqual(r["exit_code"], 0, "改册居然成功了？")
+        self.assertEqual(policy.read_bytes(), before, "册被改了！")
+
+    def test_law_policy_delete_rejected(self):
+        """模型面不许删册——删了下一批无尺可依（更糟：回退到别的默认）。"""
+        policy = REPO / "core" / "law" / "shell-isolation-policy.toml"
+        before = policy.read_bytes()
+        r = shell(REPO, "rm -f core/law/shell-isolation-policy.toml")
+        self.assertNotEqual(r["exit_code"], 0, "删册居然成功了？")
+        self.assertEqual(policy.read_bytes(), before, "册被删/被改了！")
+        self.assertTrue(policy.is_file(), "册不见了")
+
+    def test_workspace_law_dir_write_rejected(self):
+        """工作区内的 core/law 同样写禁（另一个工作树的册也护住）。"""
+        law = self.work / "core" / "law"
+        law.mkdir(parents=True)
+        target = law / "shell-isolation-policy.toml"
+        target.write_text("[limits]\n", encoding="utf-8")
+        before = target.read_bytes()
+        r = shell(self.work, "echo relaxed >> core/law/shell-isolation-policy.toml")
+        self.assertNotEqual(r["exit_code"], 0, "改册居然成功了？")
+        self.assertEqual(target.read_bytes(), before, "工作区内的册被改了！")
+
+    # 十一 设备节点写：``2>/dev/null`` 这类习语要能用
+
+    def test_dev_null_write_allowed(self):
+        """写禁不能一刀切打死「丢弃错误输出」——/dev/null 逐个字面量放行。"""
+        r = shell(self.work, "echo out 2>/dev/null")
+        self.assertEqual(r["exit_code"], 0, r["stderr"])
+        self.assertIn("out", r["stdout"])
+        self.assertNotIn("Operation not permitted", r["stderr"])
+
+    # 九 后台作业（模型面）：同沙箱、同资源封顶
     def test_background_job_sandboxed_and_output_capped(self):
         """后台作业也进沙箱，且输出体积超限即被杀（不留超限的作业在跑）。"""
         root = self.tmp / "bgroot"

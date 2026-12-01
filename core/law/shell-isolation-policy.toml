@@ -45,7 +45,10 @@ other = "unsupported"
 # 占位符由 runtime 面按实况展开（代码只做机械替换）：
 #   __WRITE_WORKSPACE__ → 工作区可写子路径子句
 #   __WRITE_SCOPE__     → 明确临时目录可写子路径子句
-#   __READ_HOME__       → 家目录子树禁读子句（家目录下的工具链另开后读子句）
+#   __WRITE_LITERALS__  → 逐个字面量可写子句（/dev/null 之类）
+#   __WRITE_DENY__      → 法源根（册）写禁子句——**放在工作区放行之后**，
+#                         故册在沙箱内不可改、不可删（下一批按放宽后的册跑＝自我提权）
+#   __READ_HOME__       → 家目录树禁读子句（家目录下的工具链另开后读子句）
 #   __READ_SCOPE__      → 工作区＋工具链可读子路径子句
 # 底子 (allow default)＋逐条 deny：Seatbelt 取**末条命中**者，故「先禁后开」。
 [profiles.macos]
@@ -54,17 +57,25 @@ template = """
 (allow default)
 (deny network*)
 (deny file-write*)
-(allow file-write* __WRITE_WORKSPACE__ __WRITE_SCOPE__)
+(allow file-write* __WRITE_WORKSPACE__ __WRITE_SCOPE__ __WRITE_LITERALS__)
+(deny file-write* __WRITE_DENY__)
 (deny file-read* __READ_HOME__)
 (allow file-read* __READ_SCOPE__)
 """
 
-# —— 读禁根（系统敏感面；不在工具链／工作区面内的一律禁读）——
-# 例外：家目录子树整体禁读（工具链目录另开后读子句覆盖）。
+# —— 路径面（读禁根／可写面／法源根）——
 [paths]
+# 系统敏感面：禁读（家目录树另由 __READ_HOME__ 禁）。
 denied_read_roots = ["/etc", "/private/etc"]
-# 临时目录（明确写出：模型面唯一许写的仓外目录）。
+# 临时目录（明确写出：模型面许写的仓外目录）。
 temp_roots = ["/private/tmp", "/tmp"]
+# 逐个字面量可写面：/dev/null 等设备节点——``2>/dev/null`` 这类习语要能用，
+# 否则禁写一刀切会把「丢弃错误输出」的常规写法也打死。
+write_allow_literals = ["/dev/null"]
+# 法源根（册所在目录）写禁：正则形（任意工作树的 core/law 都护住）＋
+# 代码侧再补具体目录（真身册与工作区内的册）。**沙箱内改册／删册一律拒**——
+# 册是下一批的放行尺，模型能改尺就等于给自己发权限。
+immutable_law_regexes = ["^.*/core/law(/.*)?$"]
 
 # —— Linux 后端（bwrap）——
 [backends.bwrap]
@@ -74,9 +85,14 @@ exe = "bwrap"
 unshare_all = true
 die_with_parent = true
 # 只读绑定（系统面）；不存在者跳过（不因缺目录拒载）。
-ro_bind_roots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt", "/root"]
+ro_bind_roots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt"]
+# root 专属绑定：只在以 root 身份跑时绑（非 root 绑它没有意义，
+# 还会因权限/属主差异把面搅浑）。
+root_only_bind_roots = ["/root"]
 # 可写绑定（工作区＋工具链＋临时目录）——与 macOS 面同语义。
 bind_roots = ["__WORKSPACE__", "__TOOLCHAIN__", "__TEMP__"]
+# 法源根只读绑定（与 macOS 面同语义：册在沙箱内不可写）。
+law_ro_bind = true
 # procfs／devfs（bwrap 必需面）。
 proc = "/proc"
 dev = "/dev"
@@ -84,8 +100,14 @@ dev = "/dev"
 # —— 两套策略的边界（报告与手册引这一段）——
 [faces]
 model = """
-inherit_env=False：进 OS 级沙箱（macOS=sandbox-exec／Linux=bwrap）＋五项资源上限；
-只许工作区读写与明确临时目录；默认禁网；越界／超限／沙箱不可用一律失败关闭。
+inherit_env=False：进 OS 级沙箱（macOS=sandbox-exec／Linux=bwrap）＋五项资源上限。
+**写**：只许工作区与明确临时目录（temp_roots）＋逐个字面量白名单（/dev/null）；
+法源根（core/law 册）写禁——沙箱内改册／删册一律拒（下一批按放宽后的册跑＝自我提权）。
+**读**：系统只读面（/usr／/bin／/sbin／/System／/Library 等）与工具链可读；
+家目录树（/Users 下本家与他人目录）禁读，工作区与工具链另开后读子句；
+/etc、/private/etc 禁读。**不是「只许读工作区」**——系统面是跑工具链的必需面，
+法面照实写，不夸大。
+**网**：默认禁。越界／超限／沙箱不可用一律失败关闭。
 危险正则（guard-actions 词典）**不替代**沙箱——它是沙箱**内**的第二层升签。
 """
 accept = """
