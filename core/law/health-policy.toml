@@ -17,13 +17,15 @@
 [schema]
 id = "health-policy"
 ruling = "health-law"
-# 指标闭集五项（顺序即呈现序；代码只读本闭集，不另设默认指标）。
-indicator_closed_set = ["yellow_count", "broken_count", "lesion_open", "gate_red_drift", "ruling_backlog"]
+# 指标闭集六项（顺序即呈现序；代码只读本闭集，不另设默认指标）。
+# 第六项 model_snapshot_drift（P0-5 模型快照身份批，2026-12-01）：金丝雀台账现算的
+#   「同名换指纹」漂移数——同一端点同一模型名，最新探针快照指纹 ≠ 冻结基线期望。
+indicator_closed_set = ["yellow_count", "broken_count", "lesion_open", "gate_red_drift", "ruling_backlog", "model_snapshot_drift"]
 # 指标口径闭集：代码按 mode 分派求值（mode→实现是代码侧的派发表，不是判据）。
-modes = ["toml-count", "lesion-open", "gate-red-diff"]
+modes = ["toml-count", "lesion-open", "gate-red-diff", "model-snapshot"]
 # 劣化方向闭集：higher-worse＝数值越大越坏；lower-worse＝数值越小越坏。
 directions = ["higher-worse", "lower-worse"]
-note = "五指标全部现算（读源件现况，零手抄）：yellow_count＝模型覆盖册 provisional 黄牌现数；broken_count＝执法登记册 broken 断链现数；lesion_open＝病灶台账人报行 open 现数；gate_red_drift＝门禁红名单相对基线的差集现数；ruling_backlog＝数模升级清单现数。闭集之外一律拒载。"
+note = "六指标全部现算（读源件现况，零手抄）：yellow_count＝模型覆盖册 provisional 黄牌现数；broken_count＝执法登记册 broken 断链现数；lesion_open＝病灶台账人报行 open 现数；gate_red_drift＝门禁红名单相对基线的差集现数；ruling_backlog＝数模升级清单现数；model_snapshot_drift＝金丝雀台账最新探针指纹相对基线期望的同名换指纹漂移数（unknown／无数据不算漂移——不冒充已钉，如实另报）。闭集之外一律拒载。"
 
 # ==========================================================================
 # 一、指标段（每项：口径 mode＋源参数；数值一律现算）
@@ -67,6 +69,11 @@ file = "core/law/model-coverage.toml"
 table = "upgrade_queue"
 note = "数模升级清单现数（凡 anchor=ruling 的机关自动进队——升级义务持续盯着）。"
 
+[indicators.model_snapshot_drift]
+mode = "model-snapshot"
+ledger = "core/law/model-snapshots.ndjson"
+note = "模型快照漂移现数（金丝雀台账现算，零手抄）：每「端点#模型」取最新有效探针行（ok／unknown；error 行不更新状态——传输抖动不是身份证据），最新指纹 ≠ 冻结基线期望的键数。unknown（端点不给身份）与无数据不算漂移——不冒充已钉，另在 status 的 snapshots 面如实报。"
+
 # ==========================================================================
 # 二、基线段（冻结基线：基线值＋法源指纹——基线锚在法源侧）
 # ==========================================================================
@@ -94,6 +101,18 @@ note = "基线锚在法源侧：values＝五指标冻结值；fingerprint_files 
 # 空表＝还没有人签过基线（pending）；落段时由 health refreeze --signed 写入。
 
 # ==========================================================================
+# 模型快照期望（P0-5 模型快照身份批，2026-12-01）——「同名换指纹」的对照锚：
+#   键＝「端点#模型」（金丝雀台账的 key 形），值＝冻结时刻的快照指纹（「ms:」前缀
+#   ＋身份元数据规范 JSON 的 sha16）。与 [baseline.fingerprints] 同款纪律：只钉
+#   已知指纹（unknown／无数据的模型不进锚——不冒充已钉）；金丝雀台账本身**不入**
+#   fingerprint_files 指纹锚（它是运行账，逐探逐变，变了是信号不是锚断）。
+#   期望变更走重冻人签（同 [refreeze] 纪律：dry-run 产待签件带 old/new 两张快照
+#   表，人签后才落段；机器永不自冻）。
+[baseline.model_snapshots]
+# 冻基线时各「端点#模型」的期望快照指纹（键＝「端点#模型」，值＝「ms:」指纹）。
+# 空表＝还没有人签过含快照的基线（pending）；落段时由 health refreeze --signed 写入。
+
+# ==========================================================================
 # 三、重冻段（重冻纪律：待签件＋签发件校验＋重冻记录）
 # ==========================================================================
 # 重冻两段式：①dry-run 产待签件（候人签，机器永不自冻——待签件不落段）；
@@ -106,7 +125,9 @@ note = "基线锚在法源侧：values＝五指标冻结值；fingerprint_files 
 pending_dir = "core/law/pending"
 pending_prefix = "health-refreeze-"
 record_path = "core/law/health-refreeze.ndjson"
-record_fields = ["ts", "signed_by", "signed_at", "old_values", "new_values", "old_fingerprints", "new_fingerprints", "old_red_set", "new_red_set", "source_line"]
+# P0-5：重冻记录随快照期望扩两格（old/new_model_snapshots）——期望变更同走人签，
+#   旧期望留在记录里不抹（与 old_values 同款留痕）。
+record_fields = ["ts", "signed_by", "signed_at", "old_values", "new_values", "old_fingerprints", "new_fingerprints", "old_red_set", "new_red_set", "old_model_snapshots", "new_model_snapshots", "source_line"]
 sign_fields = ["signed_by", "signed_at"]
 source_line_key = "来源"
 machine_self_sign = false
@@ -129,13 +150,41 @@ note = "机器永不自冻：dry-run 只产待签件（不落段）；落段只�
 
 [drift]
 mode = "degrade-only"
-direction = { yellow_count = "higher-worse", broken_count = "higher-worse", lesion_open = "higher-worse", gate_red_drift = "higher-worse", ruling_backlog = "higher-worse" }
+direction = { yellow_count = "higher-worse", broken_count = "higher-worse", lesion_open = "higher-worse", gate_red_drift = "higher-worse", ruling_backlog = "higher-worse", model_snapshot_drift = "higher-worse" }
 # warn_delta 即死区阈 δ 的 v1 口径（各指标允许的劣化格数＝偏差不过阈不算病灶的那一段；
 #   死区律见 core/mathematical-model/evolution-control.toml EVC-02）。
 #   未校准 v1：缺省保守值 1 格——校准数据待积累（δ 逐指标不同口径）。
-warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1 }
+#   model_snapshot_drift＝1 格：一个模型快照换脸即报（快照身份漂移没有「半格」）。
+warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1, model_snapshot_drift = 1 }
 alarm_output = "lesion-candidate"
 candidate_source = "human-report"
 candidate_evidence_prefix = "core/law/health-policy.toml#drift/"
 auto_write = false
-note = "劣化幅度 ≥ warn_delta 即报（warn_delta＝允许的劣化格数＝死区阈 δ 的 v1 口径，未校准 v1：缺省 1 格、校准数据待积累；0＝任何劣化都报）；改善方向不报（只报退化，不报进步，免得噪声淹没真警报）。报警不直接成病灶：产候选件＋人确认命令，人跑确认命令才入台账成 open（闸①不被机器判断扩大）。"
+note = "劣化幅度 ≥ warn_delta 即报（warn_delta＝允许的劣化格数＝死区阈 δ 的 v1 口径，未校准 v1：缺省 1 格、校准数据待积累；0＝任何劣化都报）；改善方向不报（只报退化，不报进步，免得噪声淹没真警报）。报警不直接成病灶：产候选件＋人确认命令，人跑确认命令才入台账成 open（闸①不被机器判断扩大）。model_snapshot_drift 的候选 note 带基线期望→现势指纹对照读数；期望变更（供应商升级快照）走重冻人签，不走候选确认。"
+
+# ==========================================================================
+# 五、金丝雀探针段（P0-5 模型快照身份批，2026-12-01）——固定探针请求＋回包身份元数据
+# ==========================================================================
+# 金丝雀＝对模型端点发**固定**探针请求（prompt／max_tokens／session 全住本段，改一字
+#   即换 probe_sha256——探针的身自己是钉住的），从回包抄**快照身份元数据**（身份键
+#   闭集见 identity_keys；服务端给什么抄什么，不倒推不编）。端点回包里一个身份键都
+#   没有 → 状态如实记 unknown（指纹记 unknown 哨兵值）——「端点无快照能力」与
+#   「快照是 X」在账上分得开，不冒充已钉。探活失败（传输／HTTP 红）→ 状态 error
+#   （error 行不更新各键的现势身份——传输抖动不是身份证据）。
+# 执法面＝py/model_snapshot.py（探针写手＋台账读面；本段零代码）；消费面＝
+#   [indicators.model_snapshot_drift]（health 现算）＋ py/taskbook.py dispatch
+#   （运行账补可得到的快照标识——复用读面，不另造）。
+# 台账＝append-only NDJSON，字段闭集见 fields；健康指标 mode=model-snapshot 现读。
+# 钥匙卫生：探针的 api_key 只从 env 取（--api-key-env 指名），不落账不落盘不进回执。
+
+[canary]
+ledger = "core/law/model-snapshots.ndjson"
+identity_keys = ["model", "system_fingerprint", "revision"]
+statuses = ["ok", "unknown", "error"]
+fields = ["ts", "endpoint", "model", "status", "identity", "fingerprint", "probe_sha256", "note"]
+fingerprint_prefix = "ms:"
+unknown_sentinel = "unknown"
+probe_prompt = "ping"
+probe_max_tokens = 4
+probe_session = "canary"
+note = "fingerprint＝fingerprint_prefix＋身份元数据规范 JSON（sort_keys）的 sha16——同一身份两次探针同值，身份一字之差即换值。identity＝回包里身份键闭集内的非空键值（原样抄录）。probe_sha256＝探针请求规范 JSON 的 sha256（固定探针请求的身自己钉住）。与 runtime/sihruntime/providers.py 的 IDENTITY_KEYS 同文对表（两根纪律：一致性由考题盯着）。"

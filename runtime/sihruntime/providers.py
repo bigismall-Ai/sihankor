@@ -568,6 +568,36 @@ DISCRIMINATOR_KEYS = ("finish_reason", "reasoning_present", "reasoning_len",
                        "completion_tokens", "reasoning_tokens", "total_tokens")
 
 
+#: 快照身份键闭集（P0-5 模型快照身份批，2026-12-01）——回包里**能钉住「这局真实
+#: 跑的是哪个模型快照」**的元数据键：`model`（服务端回的模型名——可能与请求同名
+#: 不同快照）＋可选 `system_fingerprint`（OpenAI 系服务端快照指纹）＋可选
+#: `revision`（部分网关给的版本号）。键缺席不写（旧账不漂，不伪造）。
+#: 与 py/model_snapshot.py 的 [canary].identity_keys 同文对表（两根纪律：runtime
+#: 不 import py——一致性由考题 runtime/tests/test_p0_model_snapshot.py 盯着）。
+IDENTITY_KEYS = ("model", "system_fingerprint", "revision")
+
+
+def response_identity(raw: dict) -> dict:
+    """回包 → **快照身份元数据**（纯函数；键缺席不写——旧账不漂，不伪造）。
+
+    与三判别位（`response_discriminators`）同款口径：服务端给什么抄什么，
+    不倒推、不编造；回包里一个身份键都没有 → 空表（调用方据此**不写**身份键
+    ——「端点无快照能力」与「快照身份是 X」在账上必须分得开）。
+    """
+    out: dict = {}
+    if not isinstance(raw, dict):
+        return out
+    for key in IDENTITY_KEYS:
+        value = raw.get(key)
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, str) and value.strip():
+            out[key] = value.strip()
+        elif isinstance(value, int):
+            out[key] = value
+    return out
+
+
 def response_discriminators(raw: dict) -> dict:
     """回包 → **三判别位**（纯函数；读不出的位不落键，不猜）。
 
@@ -1683,8 +1713,15 @@ def _from_anthropic_message(raw: dict) -> dict:
         cached = 0
     if cached:
         usage["prompt_tokens_details"] = {"cached_tokens": cached}
-    return {"choices": [{"index": 0, "message": message, "finish_reason": finish}],
-            "usage": usage}
+    # P0-5：anthropic 回包自带 `model`（服务端回的模型名）——出口归一时**原样带过**，
+    # 让快照身份提取在 anthropic 通道也读得到（system_fingerprint／revision 这类
+    # openai 系键 anthropic 不给＝不写——键缺席不写，不伪造）。
+    out: dict = {"choices": [{"index": 0, "message": message, "finish_reason": finish}],
+                 "usage": usage}
+    model_name = str(src.get("model") or "").strip()
+    if model_name:
+        out["model"] = model_name
+    return out
 
 
 def _sse_events(lines) -> list[tuple[str, str]]:
@@ -1729,6 +1766,9 @@ def _assemble_openai_sse(events) -> dict:
     slots: dict[int, dict] = {}
     finish = ""
     usage: dict = {}
+    # P0-5：SSE 片里的快照身份（OpenAI 系流式每片头都带 `model`／可选
+    # `system_fingerprint`）——片内非空即抄，逐片覆盖（末片为准，与 usage 同口径）。
+    identity: dict = {}
     done = False
     for _ev, data in events or []:
         if data == "[DONE]":
@@ -1740,6 +1780,7 @@ def _assemble_openai_sse(events) -> dict:
             continue
         if not isinstance(obj, dict):
             continue
+        identity.update(response_identity(obj))
         for choice in obj.get("choices") or []:
             if not isinstance(choice, dict):
                 continue
@@ -1794,6 +1835,8 @@ def _assemble_openai_sse(events) -> dict:
     raw: dict = {"choices": [{"index": 0, "message": message, "finish_reason": finish}]}
     if usage:
         raw["usage"] = usage
+    if identity:
+        raw.update(identity)
     return raw
 
 
@@ -2349,6 +2392,12 @@ class OpenAICompatible:
         # 批㉓ R1：回包三判别位随响应交给网关落账（`model.responded` 载荷）。
         if disc:
             response["responded"] = disc
+        # P0-5（模型快照身份批，2026-12-01）：回包快照身份随响应交给网关落账
+        # （`model.responded.model_identity`）。键缺席不写——端点不回身份元数据
+        # 时账上没有这个键（「无快照能力」与「快照是 X」在账上分得开；旧账不漂）。
+        identity = response_identity(raw)
+        if identity:
+            response["model_identity"] = identity
         return response
 
 

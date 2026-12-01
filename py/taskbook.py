@@ -1140,11 +1140,19 @@ def _import_redblue():
 
 
 def _import_lease():
-    """复用租约工具件（态闭集／事件闭集／扫场三态／账字段闭集的真身在那件）。"""
+    """复用租约工具件（工地签还执法面的真身在那件——本面不重造）。"""
     if str(ROOT / "py") not in sys.path:
         sys.path.insert(0, str(ROOT / "py"))
     import lease  # noqa: PLC0415
     return lease
+
+
+def _import_model_snapshot():
+    """复用模型快照身份件（金丝雀台账读面的真身在那件——本面不重造，P0-5）。"""
+    if str(ROOT / "py") not in sys.path:
+        sys.path.insert(0, str(ROOT / "py"))
+    import model_snapshot  # noqa: PLC0415
+    return model_snapshot
 
 
 def _slug_from_text(text: str, cfg: dict) -> str:
@@ -1314,10 +1322,22 @@ def classify_conflict(path: str, kinds: list[dict]) -> dict | None:
 
 
 # —— 运行账（append-only；事件型闭集＋字段闭集；装载即验）——
+def _runs_optional_fields(policy: dict) -> list[str]:
+    """运行账**可选字段**闭集（政策件 [runs].optional_fields 现读；缺键＝空表）。
+
+    可选字段＝「写必须落在闭集内（fields∪optional_fields）、缺省不红」的键
+    （P0-5 模型快照身份批：model／model_snapshot）——旧账行没有这些键照常装载，
+    不回红；越闭集的键仍然拒（fail-closed 纪律不松）。
+    """
+    fields = policy["runs"].get("optional_fields", [])
+    return [str(f) for f in fields] if isinstance(fields, list) else []
+
+
 def load_runs(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
-    """装载运行账并即验（越型事件／多键／缺键＝红单）。"""
+    """装载运行账并即验（越型事件／多键／缺键＝红单；可选字段缺省不红）。"""
     runs = policy["runs"]
     fields = list(runs["fields"])
+    optional = _runs_optional_fields(policy)
     rows: list[dict] = []
     problems: list[str] = []
     if not path.exists():
@@ -1333,7 +1353,7 @@ def load_runs(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
         if not isinstance(row, dict):
             problems.append(f"第 {i} 行不是对象")
             continue
-        extra = sorted(set(row) - set(fields))
+        extra = sorted(set(row) - set(fields) - set(optional))
         missing = sorted(set(fields) - set(row))
         if extra:
             problems.append(f"第 {i} 行多键 {extra}（字段闭集）")
@@ -1346,10 +1366,11 @@ def load_runs(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
 
 
 def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
-    """追加一行运行账（字段闭集越型即拒；只追加，不改历史行）。"""
+    """追加一行运行账（字段闭集越型即拒；可选字段缺省合法；只追加，不改历史行）。"""
     runs = policy["runs"]
     fields = list(runs["fields"])
-    extra = sorted(set(draft) - set(fields))
+    allowed = set(fields) | set(_runs_optional_fields(policy))
+    extra = sorted(set(draft) - allowed)
     missing = sorted(set(fields) - set(draft))
     if extra or missing:
         raise PolicyError(f"运行账行字段越闭集：多键 {extra}／缺键 {missing}（须 {fields}）")
@@ -1406,7 +1427,9 @@ def summarize_runs(rows: list[dict], policy: dict) -> dict:
         entry = per_run.setdefault(rid, {"run_id": rid, "events": [], "branch": row.get("branch", ""),
                                          "backend": row.get("backend", ""),
                                          "worktree": row.get("worktree", ""),
-                                         "spec_path": row.get("spec_path", "")})
+                                         "spec_path": row.get("spec_path", ""),
+                                         "model": row.get("model", ""),
+                                         "model_snapshot": row.get("model_snapshot", "")})
         entry["events"].append(ev)
     return {"rows": len(rows), "by_event": by_event, "runs": list(per_run.values())}
 
@@ -1611,13 +1634,30 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
 
     # ⑧ 落账 dispatched
     ledger = repo / str(policy["runs"]["path"])
+    # P0-5（模型快照身份批，2026-12-01）：运行账补 model＋可得到的快照标识——
+    #   model＝本单真派的模型名（必写）；model_snapshot＝金丝雀台账里该模型最新
+    #   一行的快照指纹（可得到才写：探过且端点给了身份＝「ms:…」，探过但端点
+    #   不给＝如实「unknown」，压根没探过＝不写——不冒充已钉）。台账读不得
+    #   （坏行／越闭集）时快照标识如实记「unknown」并把缘由并进 note 留痕，
+    #   不挡派工（台账健康归 model_snapshot 面与 health 门管，本面不重复执法）。
+    snapshot_read_error = ""
+    try:
+        ms = _import_model_snapshot()
+        snapshot = ms.latest_fingerprint_for_model(repo, model)
+    except Exception as exc:  # noqa: BLE001 —— 标识不可得＝如实 unknown，缘由留痕
+        snapshot = "unknown"
+        snapshot_read_error = f"{type(exc).__name__}: {exc}"[:120]
     row = {"run_id": run_id, "event": "dispatched", "ts": _utc_now(),
            "spec_path": str(spec_path), "spec_sha256": spec_sha, "branch": br,
            "worktree": str(wt_dir), "backend": backend, "seat": seat,
            "session_pid": pid, "output_file": str(out_path),
            "note": f"lint={lint_res['type']}／{lint_res['how']}；纪律三行随书喂入；"
                    f"拷贝本地件 {len(copied)} 件；租约 {lease_id} 已签；"
-                   f"建场基线={site_base}", "steps": []}
+                   f"建场基线={site_base}", "steps": [], "model": model}
+    if snapshot:
+        row["model_snapshot"] = str(snapshot)
+    if snapshot_read_error:
+        row["note"] += f"；快照标识读红（记 unknown）：{snapshot_read_error}"
     append_run_event(row, ledger, policy)
     return {"status": "ok",
             "detail": {"run_id": run_id, "branch": br, "worktree": str(wt_dir),
@@ -1625,6 +1665,8 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
                        "spec_sha256": spec_sha, "copied_local_files": copied,
                        "output_file": str(out_path), "ledger": str(ledger),
                        "lease_id": lease_id,
+                       "model": model,
+                       "model_snapshot": str(snapshot or ""),
                        "lint_type": lint_res["type"], "manual_hints": lint_res["manual"]}}
 
 
