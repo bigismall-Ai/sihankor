@@ -2,7 +2,9 @@
 
 法源：core/law/taskbook-policy.toml（[dispatch].failure_circuit_max 阈值现读／
 [runs] 事件型闭集与字段闭集）；租约面 core/law/lease-policy.toml（[wiring] 建场即签约／
-基线钉死 LSE-02）。
+基线钉死 LSE-02）。失败熔断律本体＝LSE-13（core/mathematical-model/lease.toml：
+dispatch(b) → count(expired(b)) < failure_circuit_max(b)）——本件即该条的机核钉面
+（法条 ID 落在本文件里，门跑时真执行该条）。
 
 本件考的六件事（每件都能红起来——断言「拒」／「对表得上」，不是断言「没发生」）：
 

@@ -15,7 +15,7 @@ AGT-14	agent-runtime.toml	19	0	py/claim_checks.py:258
 AGT-15	agent-runtime.toml	4	0	py/witness/AGT-15.toml:5
 AGT-16	agent-runtime.toml	3	0	py/witness/AGT-16.toml:5
 AGT-17	agent-runtime.toml	45	0	py/chat_entry.py:169
-AGT-18	agent-runtime.toml	13	2	py/enforcement_registry.py:50
+AGT-18	agent-runtime.toml	14	2	py/enforcement_registry.py:50
 AGT-19	agent-runtime.toml	18	5	py/enforcement_registry.py:50
 AGT-20	agent-runtime.toml	16	1	py/enforcement_registry.py:50
 AGT-21	agent-runtime.toml	3	0	py/witness/AGT-21.toml:5
@@ -160,7 +160,7 @@ LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
 LSE-10	lease.toml	3	0	py/witness/LSE-10.toml:5
 LSE-11	lease.toml	3	0	py/witness/LSE-11.toml:5
 LSE-12	lease.toml	3	0	py/witness/LSE-12.toml:5
-LSE-13	lease.toml	0	0	
+LSE-13	lease.toml	4	0	py/witness/LSE-13.toml:1
 MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	8	0	py/witness/MEM-03.toml:1
