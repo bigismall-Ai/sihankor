@@ -124,6 +124,147 @@ def scorecard_path(root: Path | None = None) -> Path:
     return (Path(root) if root is not None else bench_root()) / "scorecard.ndjson"
 
 
+#: 覆盖账文件名（只追加；与成绩账同根）——批㉞。
+COVERAGE_LEDGER_FILE = "judge-coverage.ndjson"
+
+
+def coverage_ledger_path(root: Path | None = None) -> Path:
+    """覆盖账路径（只追加；与成绩账同根）。"""
+    return (Path(root) if root is not None else bench_root()) / COVERAGE_LEDGER_FILE
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 批㉞：判卷覆盖率闸（覆盖账 → 覆盖率 → 达标才出分）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 病根（2026-12-01 首考 0/131）：126 份判卷环境起不来、测试一条没跑，却被当
+# 模型失败记进分母——分数里没有一道是「模型没做对」的读数。**那批分数作废**。
+#
+# 治法＝**如实记账 ＋ 失败关闭**：
+#   * 每次写成绩行**同时**写一条覆盖行（judge-coverage.ndjson，只追加），
+#     带**结构化**覆盖类别（coverage_class）——执法点现写，不靠 reason 文本猜；
+#   * score_ref＝**成绩行的内容寻址**（sha256）——配对不靠秒级时间戳；
+#   * 重放时按 score_ref 对表：覆盖账缺失／坏 JSON／重复 score_ref 冲突／
+#     越闭集 ⇒ 覆盖率无效；覆盖率不达阈值 ⇒ **score=null**（不出有效分数），
+#     保留 total/passed/failed 供诊断。
+#
+# 判据（阈值、覆盖类别闭集、映射表）**现读失败分类册 [coverage] 节**——
+# 代码零字面量（改判据＝改数据件，不走改码）。
+
+def coverage_spec() -> dict:
+    """覆盖率判据（现读失败分类册 [coverage] 节）——**失败关闭**。
+
+    册子不在场／读不出来／坏件／**缺 [coverage] 段** ⇒ 抛（JudgeError／
+    BankError）——**不许静默关闸**：静默返回空表＝闸被悄悄关掉（旧口径回
+    来了：那批 0/131 的假分数又出来了）。本仓册子已带 [coverage] 段，缺段
+    ＝册子坏了，不是「旧册」。
+    """
+    try:
+        spec = judgemod.load_failure_class_spec()
+    except Exception as exc:                           # noqa: BLE001——转成 BankError
+        raise bankmod.BankError(
+            f"失败分类册读不出来（覆盖率闸无法判读——失败关闭）：{exc}") from exc
+    cov = dict(spec.get("coverage") or {})
+    if not cov:
+        raise bankmod.BankError(
+            "失败分类册缺 [coverage] 段（覆盖率判据缺位——失败关闭，不许静默关闸）")
+    return cov
+
+
+def _coverage_class(structural_key: str, cov: dict) -> str:
+    """结构化前置事实 → 覆盖类别（现读映射表；读不出＝缺省类别）。"""
+    table = dict(cov.get("structural") or {})
+    name = str(table.get(structural_key) or cov.get("default_class") or "")
+    return name
+
+
+def _coverage_class_from_failure(failure_class: str, cov: dict) -> str:
+    """判卷失败分类 → 覆盖类别（现读映射表；越集＝缺省类别，不猜）。"""
+    table = dict(cov.get("from_failure_class") or {})
+    return str(table.get(str(failure_class or "")) or cov.get("default_class") or "")
+
+
+def _judge_evidence(out: dict) -> bool:
+    """判卷结果里**有节点/命令真的执行过**的证据（结构化，不看 reason 文本）。"""
+    rows = list((out or {}).get("nodes") or []) + list((out or {}).get("commands") or [])
+    for row in rows:
+        if str(row.get("status")) in ("passed", "failed", "error"):
+            return True
+    return False
+
+
+def _judge_coverage_class(out: dict, cov: dict) -> str:
+    """判卷结果 → 覆盖类别（结构化判定；**不靠 reason 文本**）。
+
+    真判（failure_class＝「节点跑到了」那一类）还得**真有执行证据**——静默
+    模式全过也认（quiet 模式落命令行证据）；没证据的「真判」＝没跑（not_run）。
+    """
+    if not cov:
+        return ""
+    out = dict(out or {})
+    failure_class = str(out.get("failure_class") or "")
+    ran_class = str(judgemod.load_failure_class_spec().get("ran") or "")
+    if failure_class and ran_class and failure_class == ran_class:
+        return "judged" if _judge_evidence(out) else \
+            str(cov.get("default_class") or "")
+    return _coverage_class_from_failure(failure_class, cov)
+
+
+def _cov_judged(out: dict, cov: dict, structural_key: str = "") -> dict:
+    """判卷明细 + **结构化覆盖类别**（coverage_class）——执法点现写。
+
+    不靠 reason 文本猜：前置事实（空补丁／补丁抽不出／补丁打不上／副本污染／
+    锁拒）走册子 [coverage].structural 的映射表；判卷真跑了则按失败分类映射
+    （真判还要**有执行证据**）。本册子没有覆盖率节时＝不写该键（旧册照旧）。
+    """
+    detail = dict(out or {})
+    if not cov:
+        return detail
+    if structural_key:
+        detail["coverage_class"] = _coverage_class(structural_key, cov)
+        detail.setdefault("failure_class", detail.get("failure_class") or "")
+        return detail
+    name = _judge_coverage_class(out, cov)
+    if name:
+        detail["coverage_class"] = name
+    return detail
+
+
+def score_ref_of(row: dict) -> str:
+    """成绩行的**内容寻址**（sha256）——覆盖账与成绩行的配对键。
+
+    不靠秒级时间戳配对（同秒两行也能分开）；内容相同的两行寻址相同——那正是
+    「重复 score_ref」的判定依据（冲突＝覆盖率无效）。
+    """
+    blob = json.dumps(row, ensure_ascii=False, sort_keys=True, default=str)
+    return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
+
+
+def append_coverage(root: Path | None, score_ref: str, *, question: str,
+                    session_id: str, verdict: str, coverage_class: str,
+                    failure_class: str = "", ts: str = "") -> Path:
+    """追加一条覆盖行（只追加，不改写旧行）。
+
+    覆盖类别闭集现读失败分类册 [coverage].names；越集＝拒载（fail-closed）——
+    覆盖账不认野值（不许把野类别写进账里蒙混过关）。
+    """
+    cov = coverage_spec()
+    names = [str(n) for n in (cov.get("names") or [])]
+    name = str(coverage_class or "")
+    if names and name not in names:
+        raise bankmod.BankError(
+            f"覆盖类别 {name!r} 越闭集 {names}（覆盖账不认野值——改判据＝改分类册）")
+    path = coverage_ledger_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"score_ref": str(score_ref), "question": str(question or ""),
+               "session_id": str(session_id or ""), "verdict": str(verdict or ""),
+               "coverage_class": name, "failure_class": str(failure_class or ""),
+               "ts": str(ts or _now_ts())}
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    return path
+
+
 #: 真模型档的护栏键（册子 [run]）：越线即中止的那两条线。
 GUARD_KEYS = ("max_tokens", "max_rounds")
 
@@ -2362,11 +2503,14 @@ def _judge_model_patch(question, target: Path, patch_text: str,
     """
     form = str((getattr(question, "env", None) or {}).get("form") or "")
     gate = str((getattr(question, "judge", None) or {}).get("gate") or "")
+    cov = coverage_spec()
     if form == "remote-docker" and gate == "nodes_pass":
         if patch_error:
-            return "fail", f"补丁抽不出：{patch_error}", {}, None
+            return "fail", f"补丁抽不出：{patch_error}", \
+                _cov_judged({}, cov, "patch_extract_error"), None
         if not patch_text.strip():
-            return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}, None
+            return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", \
+                _cov_judged({}, cov, "empty_patch"), None
         # 批㊷ R7：应用补丁**之前**查补丁动了哪些文件（动了测试文件且档位＝
         # 拒用 → 拒用该补丁，不打进容器）。
         lock = patch_lock_gate(patch_text, question, ledger=ledger,
@@ -2376,12 +2520,14 @@ def _judge_model_patch(question, target: Path, patch_text: str,
         out = judgemod.judge_docker_nodes(question, patch_text=patch_text,
                                          session_id=session_id)
         verdict = "pass" if str(out.get("verdict")) == "pass" else "fail"
-        return verdict, _judge_reason(out), out, None
+        return verdict, _judge_reason(out), _cov_judged(out, cov), None
     repo = target / "repo"
     if patch_error:
-        return "fail", f"补丁抽不出：{patch_error}", {}, None
+        return "fail", f"补丁抽不出：{patch_error}", \
+            _cov_judged({}, cov, "patch_extract_error"), None
     if not patch_text.strip():
-        return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", {}, None
+        return "fail", "空补丁：会话工作区相对起点无改动（模型没交东西）", \
+            _cov_judged({}, cov, "empty_patch"), None
     # 批㊷ R7：本地副本路同款——应用补丁**之前**过锁（拒用档位下补丁压根不贴）。
     lock = patch_lock_gate(patch_text, question, ledger=ledger,
                            session_dir=session_dir)
@@ -2390,21 +2536,23 @@ def _judge_model_patch(question, target: Path, patch_text: str,
     dirty = _git_porcelain(repo)
     if dirty:
         first = dirty.splitlines()[0][:120]
-        return ("rejected", f"判卷副本污染：靶场工作树不干净（{first}）", {},
-                "copy_pollution")
+        return ("rejected", f"判卷副本污染：靶场工作树不干净（{first}）",
+                _cov_judged({}, cov, "copy_pollution"), "copy_pollution")
     venv_python = _venv_python(target / "venv")
     python = str(venv_python) if venv_python.is_file() else sys.executable
     with tempfile.TemporaryDirectory(prefix="bench-judge-") as td:
         work = Path(td) / "judge"
         _copy_repo(repo, work)
         if _git_porcelain(work):
-            return "rejected", "判卷副本污染：副本工作树不干净", {}, "copy_pollution"
+            return "rejected", "判卷副本污染：副本工作树不干净", \
+                _cov_judged({}, cov, "copy_pollution"), "copy_pollution"
         applied = judgemod.apply_patch(work, patch_text)
         if not applied["applied"]:
-            return "fail", f"补丁打不上：{applied['error']}", {}, None
+            return "fail", f"补丁打不上：{applied['error']}", \
+                _cov_judged({}, cov, "patch_apply_error"), None
         out = judgemod.judge(question, work, python=python)
     verdict = "pass" if str(out.get("verdict")) == "pass" else "fail"
-    return verdict, _judge_reason(out), out, None
+    return verdict, _judge_reason(out), _cov_judged(out, cov), None
 
 
 def _grant_commit_approval(eng, sid: str) -> bool:
@@ -3144,7 +3292,14 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                      tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
                      sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
                      wall=wall)
-    append_score(None, row, fields=scorecard_fields(bank))
+    # 批㉞：**覆盖类别现读判卷明细**（结构化，不靠 reason 文本猜）——判卷真
+    # 跑了才写覆盖行；压根没进判卷（中止／前置闸）＝没覆盖记录。
+    _cov = dict(judged or {})
+    _cov_class = str(_cov.get("coverage_class") or "")
+    _cov_info = ({"coverage_class": _cov_class,
+                  "failure_class": str(_cov.get("failure_class") or "")}
+                 if _cov_class else None)
+    append_score(None, row, fields=scorecard_fields(bank), coverage=_cov_info)
     return _wrap(status, reason, terminal=terminal, session=sid,
                  session_dir=session_dir, rounds=rounds, model_calls=calls,
                  tokens=tokens_in + tokens_out, tokens_in=tokens_in,
@@ -3200,20 +3355,110 @@ SCORECARD_FIELDS = ("question", "round", "tokens", "tokens_in", "tokens_out",
 
 
 def append_score(root: Path | None, row: dict,
-                 fields: tuple[str, ...] | None = None) -> Path:
-    """追加一行成绩（只追加，不改写旧行）。字段闭集现读册子（缺则用兜底）。"""
+                 fields: tuple[str, ...] | None = None,
+                 coverage: dict | None = None) -> Path:
+    """追加一行成绩（只追加，不改写旧行）。字段闭集现读册子（缺则用兜底）。
+
+    批㉞：同时写一条**覆盖行**（coverage 给了才写——没给＝这条不是判卷产出的，
+    覆盖类别留空→重放时按「无覆盖记录」＝unknown 计，**不得猜成 judged**）。
+    """
     path = scorecard_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     names = tuple(fields) if fields else SCORECARD_FIELDS
     payload = {k: row.get(k) for k in names}
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    if coverage is not None:
+        append_coverage(root, score_ref_of(payload),
+                        question=str(payload.get("question") or ""),
+                        session_id=str(payload.get("session_id") or ""),
+                        verdict=str(payload.get("verdict") or ""),
+                        coverage_class=str(coverage.get("coverage_class") or ""),
+                        failure_class=str(coverage.get("failure_class") or ""),
+                        ts=str(payload.get("ts") or ""))
     return path
 
 
 def _default_bank():
     """缺省题库册（现读；装载即验——册子坏了就红，不拿兜底闭集冒充）。"""
     return bankmod.load_bank(bankmod.DEFAULT_BANK)
+
+
+def load_coverage(root: Path | None = None) -> tuple[dict[str, dict], list[str]]:
+    """读覆盖账 → (score_ref → 覆盖行, 问题清单)。
+
+    **失败关闭**：坏 JSON／重复 score_ref 冲突／越闭集＝问题（问题非空⇒
+    覆盖率无效，不准出分）。覆盖账不在场＝问题（不是「空账」——旧目录没这本
+    账 ⇒ 覆盖率为 unknown，score=null，这是有意的安全收紧）。
+    """
+    cov = coverage_spec()
+    names = [str(n) for n in (cov.get("names") or [])]
+    path = coverage_ledger_path(root)
+    problems: list[str] = []
+    out: dict[str, dict] = {}
+    if not path.is_file():
+        return out, [f"覆盖账不在场：{path}（无覆盖记录——覆盖率按 unknown 计）"]
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(),
+                                  start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            problems.append(f"覆盖账第 {lineno} 行不是 JSON：{exc}")
+            continue
+        if not isinstance(row, dict):
+            problems.append(f"覆盖账第 {lineno} 行不是表（一行一件）")
+            continue
+        name = str(row.get("coverage_class") or "")
+        if names and name not in names:
+            problems.append(f"覆盖账第 {lineno} 行 coverage_class={name!r} 越闭集 {names}")
+            continue
+        ref = str(row.get("score_ref") or "")
+        prior = out.get(ref)
+        if prior is not None:
+            if str(prior.get("coverage_class") or "") != name:
+                problems.append(f"覆盖账第 {lineno} 行 score_ref={ref!r} 重复且类别冲突")
+                continue
+            continue
+        out[ref] = row
+    return out, problems
+
+
+def judge_coverage(root: Path | None = None, rows: list[dict] | None = None,
+                   bank=None) -> dict:
+    """覆盖率读数（total／judged／ratio／by_class／threshold／valid）。
+
+    口径：total＝成绩行数；judged＝其中**真判**（真有执行证据）行数；
+    ratio＝judged／total；阈值现读失败分类册 [coverage].min_ratio。
+    valid＝无问题（覆盖账在、坏行零、重复零、越集零）**且** ratio≥阈值。
+    """
+    cov = coverage_spec()          # 坏册／缺段 ⇒ 抛（失败关闭，不静默关闸）
+    names = [str(n) for n in (cov.get("names") or [])]
+    counts = dict(cov.get("counts_as_judged") or {})
+    threshold = float(cov.get("min_ratio"))
+    if rows is None:
+        bank = bank if bank is not None else _default_bank()
+        rows = bankmod.load_rows(bank, scorecard_path(root))
+    coverage_rows, problems = load_coverage(root)
+    by_class = {name: 0 for name in names}
+    judged = 0
+    for row in rows:
+        ref = score_ref_of({k: row.get(k) for k in row})
+        hit = coverage_rows.get(ref)
+        name = str((hit or {}).get("coverage_class") or "") or (
+            "unknown" if "unknown" in by_class else (names[0] if names else ""))
+        if name not in by_class:
+            name = "unknown" if "unknown" in by_class else name
+        by_class[name] = by_class.get(name, 0) + 1
+        if counts.get(name):
+            judged += 1
+    total = len(rows)
+    ratio = (judged / total) if total else 0.0
+    valid = not problems and ratio >= threshold
+    return {"total": total, "judged": judged, "ratio": ratio,
+            "by_class": by_class, "threshold": threshold, "valid": valid,
+            "gated": True, "problems": problems}
 
 
 def replay_score(root: Path | None = None, bank=None) -> dict:
@@ -3263,6 +3508,16 @@ def replay_score(root: Path | None = None, bank=None) -> dict:
            "score": (passed / total) if total else 0.0, "tokens": tokens,
            "tokens_in": tokens_in, "tokens_out": tokens_out,
            "by_question": by_question, "rows": rows}
+    # 批㉞：**覆盖率闸**——覆盖率不达标 ⇒ score=null（不出有效分数），保留
+    # total/passed/failed 供诊断。旧臂（无覆盖账）＝覆盖率 unknown ⇒ 不出分
+    # （有意的安全收紧：旧目录重放不出有效分数）。
+    coverage = judge_coverage(root, rows=rows, bank=bank)
+    out["judge_coverage"] = coverage
+    if not coverage.get("valid"):
+        out["score"] = None
+        out["score_status"] = "insufficient_judge_coverage"
+    else:
+        out["score_status"] = "scored"
     out.update(by_axis)
     # 批㊻：**收卷方式**单列（强制交卷／不收敛收口／正常收卷三类可分，另带
     # 第①件的「验收全绿不交卷」收口）——「未收卷」与「没做对」**不混**：
@@ -4017,6 +4272,7 @@ def _patch_locked_verdict(gate_info: dict) -> tuple[str, str, dict, str | None]:
         reason = f"[{klass}] {reason}"
     judged = {"verdict": "fail", "reason": reason, "failure_class": klass,
               "patch_locked": True, "hits": hits,
+              "coverage_class": _coverage_class("patch_locked", coverage_spec()),
               "mode": str(gate_info.get("mode") or ""),
               "event": str(gate_info.get("event") or "")}
     return "fail", reason, judged, None
