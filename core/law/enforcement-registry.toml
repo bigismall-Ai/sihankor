@@ -2249,22 +2249,30 @@ note = "R 与 W_min 同源派生（R(q) = W_min(q)——零第二常数）：公
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
 
-# ── AGT-42/43 决策冲突与决策冗余（纯法条面）──
-# 限度：现有裁定只给叙事正文，仓内尚无结构化 decision registry（决策面的机器可读登记表）——
-#   故本两条无执法点可挂，status=pure_law 认输态；不虚报 enforced（诚实登记优先于好看）。
-#   升级条件＝structural-acknowledged：结构化 decision registry 落地并经人签认后转人重定性。
+# ── AGT-42/43/44 决策冲突、冗余与收纳（结构化机械执法）──
 [[entry]]
 fact_id = "AGT-42"
 book = "agent-runtime.toml"
-status = "pure_law"
-note = "决策冲突判据入册（作用域／前决／效果三位齐判）——现有裁定为叙事正文、仓内无结构化 decision registry，无机械执法点可挂，认输态不虚报 enforced"
-watchers = ["执法登记"]
-upgrade_when = "structural-acknowledged"
+status = "enforced"
+note = "决策冲突：同作用域、同前决集合、效果集合不同即冲突；结构化决策登记在写入前拒绝冲突。"
+enforcers = ["py/decision_registry.py:conflict", "py/decision_registry.py:register"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_decision_registry.py::同作用域同前决不同效果冲突/异作用域异前决不误判/登记拒冲突", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
 
 [[entry]]
 fact_id = "AGT-43"
 book = "agent-runtime.toml"
-status = "pure_law"
-note = "决策双向包含冗余判据入册（互相收纳才算冗余）——现有裁定为叙事正文、仓内无结构化 decision registry，无机械执法点可挂，认输态不虚报 enforced"
-watchers = ["执法登记"]
-upgrade_when = "structural-acknowledged"
+status = "enforced"
+note = "决策冗余：仅当双向收纳同时成立才判冗余；单向收纳不误判，结构化登记在写入前拒绝冗余。"
+enforcers = ["py/decision_registry.py:redundant", "py/decision_registry.py:register"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_decision_registry.py::相同决策冗余/单向收纳不判冗余", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "AGT-44"
+book = "agent-runtime.toml"
+status = "enforced"
+note = "决策收纳：同作用域且右前决包左前决、左效果包右效果；方向固定，防止单向包含被误判为等价。"
+enforcers = ["py/decision_registry.py:subsumes"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_decision_registry.py::单向收纳方向/双向冗余", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]

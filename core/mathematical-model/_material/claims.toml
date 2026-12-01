@@ -1849,3 +1849,11 @@ terms = []
 disposition = "derived"
 derived_to = ["LSE-14"]
 note = "出处：P-228 租约工具修正；执法面＝py/lease.py:cancel、py/taskbook.py:cancel；见证 py/witness/LSE-14.toml。"
+
+[[claim]]
+id = "M-259"
+text = "决策收纳律（AGT-44）：同作用域内，右决策前决集合包左决策前决集合、且左决策效果集合包右决策效果集合时，左决策收纳右决策；方向固定，单向收纳不得判同或判冗余。结构化决策登记据此机械检查 AGT-42 冲突与 AGT-43 双向冗余。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-44"]
+note = "出处：决策冲突机械执法批；执法面＝py/decision_registry.py:subsumes/conflict/redundant；见证 py/witness/AGT-44.toml。"

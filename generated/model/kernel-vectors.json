@@ -3565,6 +3565,25 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "decision.subsumes(d1, d2) ⟺ ((same_scope(d1, d2) ∧ (precondition(d2) ⊆ precondition(d1))) ∧ (effect(d1) ⊆ effect(d2)))",
+   "canon_free": "decision.subsumes(qfv0, qfv1) ⟺ ((same_scope(qfv0, qfv1) ∧ (precondition(qfv1) ⊆ precondition(qfv0))) ∧ (effect(qfv0) ⊆ effect(qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "decision.subsumes(d1, d2) ⟺ ((same_scope(d1, d2) ∧ (precondition(d2) ⊆ precondition(d1))) ∧ (effect(d1) ⊆ effect(d2)))|7718a555916453cb|si:3a647735b275594e|si:4237fae88181567e|si:eb327ffc1f557531",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "AGT-43",
+    "INT-19",
+    "INT-20"
+   ],
+   "expression": "decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)",
+   "fact_id": "AGT-44",
+   "identity": "si:70c964932bafa4e2",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -7036,7 +7055,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 249,
+  "formulas": 250,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },
