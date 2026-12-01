@@ -1,0 +1,429 @@
+{
+  "arms": {
+    "A": {
+      "budget_violation_count": 0,
+      "env_error_count": 0,
+      "error_classes": {
+        "ok": 40
+      },
+      "expand_count_mean": 0.0,
+      "expand_count_total": 0,
+      "n": 40,
+      "n_ok": 40,
+      "overflow_count": 0,
+      "overflow_traced": 0,
+      "quality_pass_count": 15,
+      "quality_pass_rate": 0.375,
+      "tokens_mean": 224.2,
+      "tokens_total": 8968,
+      "truncation_untraced": 0,
+      "wall_clock_s_mean": 6.40105,
+      "wall_clock_s_total": 256.042
+    },
+    "B": {
+      "budget_violation_count": 0,
+      "env_error_count": 0,
+      "error_classes": {
+        "ok": 40
+      },
+      "expand_count_mean": 0.0,
+      "expand_count_total": 0,
+      "n": 40,
+      "n_ok": 40,
+      "overflow_count": 0,
+      "overflow_traced": 0,
+      "quality_pass_count": 0,
+      "quality_pass_rate": 0.0,
+      "tokens_mean": 178.7,
+      "tokens_total": 7148,
+      "truncation_untraced": 0,
+      "wall_clock_s_mean": 5.629900000000001,
+      "wall_clock_s_total": 225.19600000000003
+    },
+    "C": {
+      "budget_violation_count": 0,
+      "env_error_count": 0,
+      "error_classes": {
+        "ok": 40
+      },
+      "expand_count_mean": 0.0,
+      "expand_count_total": 0,
+      "n": 40,
+      "n_ok": 40,
+      "overflow_count": 0,
+      "overflow_traced": 0,
+      "quality_pass_count": 5,
+      "quality_pass_rate": 0.125,
+      "tokens_mean": 136.35,
+      "tokens_total": 5454,
+      "truncation_untraced": 0,
+      "wall_clock_s_mean": 5.297325000000002,
+      "wall_clock_s_total": 211.89300000000006
+    },
+    "D": {
+      "budget_violation_count": 40,
+      "env_error_count": 0,
+      "error_classes": {
+        "ok": 40
+      },
+      "expand_count_mean": 0.0,
+      "expand_count_total": 0,
+      "n": 40,
+      "n_ok": 40,
+      "overflow_count": 40,
+      "overflow_traced": 0,
+      "quality_pass_count": 13,
+      "quality_pass_rate": 0.325,
+      "tokens_mean": 367.0,
+      "tokens_total": 14680,
+      "truncation_untraced": 40,
+      "wall_clock_s_mean": 6.762450000000001,
+      "wall_clock_s_total": 270.49800000000005
+    }
+  },
+  "n_runs": 160,
+  "noninferiority": {
+    "cross_port": {
+      "B": {
+        "direction": "unstable",
+        "note": "两端口不同向：记「不稳」，不判优选、不补跑",
+        "ports": {
+          "qwen": false,
+          "qwen-small": true
+        }
+      },
+      "C": {
+        "direction": "unstable",
+        "note": "两端口不同向：记「不稳」，不判优选、不补跑",
+        "ports": {
+          "qwen": false,
+          "qwen-small": true
+        }
+      },
+      "D": {
+        "direction": "noninferior",
+        "note": "两端口同向非劣",
+        "ports": {
+          "qwen": true,
+          "qwen-small": true
+        }
+      }
+    },
+    "margin_source": "smoke:calib-qwen+calib-qwen-small",
+    "margins_by_port": {
+      "qwen": 0.18064212949190014,
+      "qwen-small": 0.1069923755276638
+    },
+    "note": "跨端口结论只在两端口同向时成立；不同向＝不稳，不判优选。",
+    "ports": {
+      "qwen": {
+        "arms": {
+          "A": {
+            "env_error_count": 0,
+            "lower_bound": 0.46935787050809985,
+            "margin": 0.18064212949190014,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": true,
+            "note": "参考臂",
+            "quality_pass_rate": 0.65,
+            "reference_rate": 0.65
+          },
+          "B": {
+            "env_error_count": 0,
+            "lower_bound": 0.46935787050809985,
+            "margin": 0.18064212949190014,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": false,
+            "note": "",
+            "quality_pass_rate": 0.0,
+            "reference_rate": 0.65
+          },
+          "C": {
+            "env_error_count": 0,
+            "lower_bound": 0.46935787050809985,
+            "margin": 0.18064212949190014,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": false,
+            "note": "",
+            "quality_pass_rate": 0.2,
+            "reference_rate": 0.65
+          },
+          "D": {
+            "env_error_count": 0,
+            "lower_bound": 0.46935787050809985,
+            "margin": 0.18064212949190014,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": true,
+            "note": "",
+            "quality_pass_rate": 0.6,
+            "reference_rate": 0.65
+          }
+        },
+        "margin": 0.18064212949190014
+      },
+      "qwen-small": {
+        "arms": {
+          "A": {
+            "env_error_count": 0,
+            "lower_bound": -0.006992375527663797,
+            "margin": 0.1069923755276638,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": true,
+            "note": "参考臂",
+            "quality_pass_rate": 0.1,
+            "reference_rate": 0.1
+          },
+          "B": {
+            "env_error_count": 0,
+            "lower_bound": -0.006992375527663797,
+            "margin": 0.1069923755276638,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": true,
+            "note": "",
+            "quality_pass_rate": 0.0,
+            "reference_rate": 0.1
+          },
+          "C": {
+            "env_error_count": 0,
+            "lower_bound": -0.006992375527663797,
+            "margin": 0.1069923755276638,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": true,
+            "note": "",
+            "quality_pass_rate": 0.05,
+            "reference_rate": 0.1
+          },
+          "D": {
+            "env_error_count": 0,
+            "lower_bound": -0.006992375527663797,
+            "margin": 0.1069923755276638,
+            "n": 20,
+            "n_ok": 20,
+            "noninferior": true,
+            "note": "",
+            "quality_pass_rate": 0.05,
+            "reference_rate": 0.1
+          }
+        },
+        "margin": 0.1069923755276638
+      }
+    },
+    "reference_arm": "A",
+    "verdict": "ok"
+  },
+  "note": "机械现算；不含结论与优选判断。环境错单列，不计质量失败。",
+  "ports": {
+    "qwen": {
+      "arms": {
+        "A": {
+          "budget_violation_count": 0,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 0,
+          "overflow_traced": 0,
+          "quality_pass_count": 13,
+          "quality_pass_rate": 0.65,
+          "tokens_mean": 224.2,
+          "tokens_total": 4484,
+          "truncation_untraced": 0,
+          "wall_clock_s_mean": 6.094199999999999,
+          "wall_clock_s_total": 121.88399999999999
+        },
+        "B": {
+          "budget_violation_count": 0,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 0,
+          "overflow_traced": 0,
+          "quality_pass_count": 0,
+          "quality_pass_rate": 0.0,
+          "tokens_mean": 178.7,
+          "tokens_total": 3574,
+          "truncation_untraced": 0,
+          "wall_clock_s_mean": 5.694450000000002,
+          "wall_clock_s_total": 113.88900000000002
+        },
+        "C": {
+          "budget_violation_count": 0,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 0,
+          "overflow_traced": 0,
+          "quality_pass_count": 4,
+          "quality_pass_rate": 0.2,
+          "tokens_mean": 136.35,
+          "tokens_total": 2727,
+          "truncation_untraced": 0,
+          "wall_clock_s_mean": 5.872650000000001,
+          "wall_clock_s_total": 117.45300000000002
+        },
+        "D": {
+          "budget_violation_count": 20,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 20,
+          "overflow_traced": 0,
+          "quality_pass_count": 12,
+          "quality_pass_rate": 0.6,
+          "tokens_mean": 367.0,
+          "tokens_total": 7340,
+          "truncation_untraced": 20,
+          "wall_clock_s_mean": 6.264200000000001,
+          "wall_clock_s_total": 125.28400000000002
+        }
+      },
+      "budget_violation_count": 20,
+      "env_error_count": 0,
+      "error_classes": {
+        "ok": 80
+      },
+      "expand_count_mean": 0.0,
+      "expand_count_total": 0,
+      "n": 80,
+      "n_ok": 80,
+      "overflow_count": 20,
+      "overflow_traced": 0,
+      "quality_pass_count": 29,
+      "quality_pass_rate": 0.3625,
+      "tokens_mean": 226.5625,
+      "tokens_total": 18125,
+      "truncation_untraced": 20,
+      "wall_clock_s_mean": 5.981375,
+      "wall_clock_s_total": 478.51
+    },
+    "qwen-small": {
+      "arms": {
+        "A": {
+          "budget_violation_count": 0,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 0,
+          "overflow_traced": 0,
+          "quality_pass_count": 2,
+          "quality_pass_rate": 0.1,
+          "tokens_mean": 224.2,
+          "tokens_total": 4484,
+          "truncation_untraced": 0,
+          "wall_clock_s_mean": 6.707900000000002,
+          "wall_clock_s_total": 134.15800000000004
+        },
+        "B": {
+          "budget_violation_count": 0,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 0,
+          "overflow_traced": 0,
+          "quality_pass_count": 0,
+          "quality_pass_rate": 0.0,
+          "tokens_mean": 178.7,
+          "tokens_total": 3574,
+          "truncation_untraced": 0,
+          "wall_clock_s_mean": 5.5653500000000005,
+          "wall_clock_s_total": 111.307
+        },
+        "C": {
+          "budget_violation_count": 0,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 0,
+          "overflow_traced": 0,
+          "quality_pass_count": 1,
+          "quality_pass_rate": 0.05,
+          "tokens_mean": 136.35,
+          "tokens_total": 2727,
+          "truncation_untraced": 0,
+          "wall_clock_s_mean": 4.721999999999999,
+          "wall_clock_s_total": 94.43999999999997
+        },
+        "D": {
+          "budget_violation_count": 20,
+          "env_error_count": 0,
+          "error_classes": {
+            "ok": 20
+          },
+          "expand_count_mean": 0.0,
+          "expand_count_total": 0,
+          "n": 20,
+          "n_ok": 20,
+          "overflow_count": 20,
+          "overflow_traced": 0,
+          "quality_pass_count": 1,
+          "quality_pass_rate": 0.05,
+          "tokens_mean": 367.0,
+          "tokens_total": 7340,
+          "truncation_untraced": 20,
+          "wall_clock_s_mean": 7.260699999999998,
+          "wall_clock_s_total": 145.21399999999997
+        }
+      },
+      "budget_violation_count": 20,
+      "env_error_count": 0,
+      "error_classes": {
+        "ok": 80
+      },
+      "expand_count_mean": 0.0,
+      "expand_count_total": 0,
+      "n": 80,
+      "n_ok": 80,
+      "overflow_count": 20,
+      "overflow_traced": 0,
+      "quality_pass_count": 4,
+      "quality_pass_rate": 0.05,
+      "tokens_mean": 226.5625,
+      "tokens_total": 18125,
+      "truncation_untraced": 20,
+      "wall_clock_s_mean": 6.0639875,
+      "wall_clock_s_total": 485.11899999999997
+    }
+  },
+  "token_estimator": "chars4@1"
+}
