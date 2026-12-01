@@ -122,16 +122,29 @@ def _prov(marker: str) -> str:
 
 
 def _wo(cmds=None, targets=None, prov: str = "user", h: str = "h1") -> dict:
-    """照政策件五格造包线（sealed_hash＝除哈希自身外 canonical JSON 全文哈希）。
+    """照政策件造合法封口形包线（P0-4 收口：钉现行法版＋子句表逐条对上 covers；
+    sealed_hash＝除哈希自身外 canonical JSON 全文哈希）。
 
     targets=None（→空表）＝施工形的「目标不预钉」；cmds 缺省一条恒真命令。"""
+    policy = womod.load_policy()
+    tv = womod.task_validity(policy)
+    rows = [dict(r) for r in (cmds if cmds is not None
+                              else [{"cmd": "true", "provenance": _prov(prov)}])]
+    if tv:
+        for i, row in enumerate(rows, 1):
+            row.setdefault(tv["covers_field"], [f"C{i}"])
     envelope = {
         "source_hyp": h,
         "kappa_at_seal": 1.0,
-        "accept_cmds": cmds if cmds is not None else [{"cmd": "true",
-                                                       "provenance": _prov(prov)}],
+        "accept_cmds": rows,
         "output_schema": {"targets": list(targets or [])},
     }
+    if tv and rows:
+        envelope[tv["clauses_field"]] = [
+            {tv["clause_id_field"]: f"C{i}", "text": f"夹具验收要求 {i}"}
+            for i in range(1, len(rows) + 1)]
+    if tv:
+        envelope["policy_fp"] = policy["policy_version"]
     envelope["sealed_hash"] = womod.envelope_sha16(envelope)
     return envelope
 

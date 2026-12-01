@@ -2027,13 +2027,28 @@ def _workorder_envelope(bank, question) -> dict:
         if value in provenance:
             marker = value
             break
+    # P0-4 收口（law/p0-task-validity）：封口强制面——bench 的新封口也必须带覆盖表
+    # ＋逐条 covers＋钉现行法版。题面 spec 的机械形＝判卷命令集本身（fail_to_pass
+    # 考题的判过要求），故子句表按「一条命令一子句」机械编译，子句正文＝该命令的
+    # 判过要求——不是编造语义，是把题面已有的验收契约填进覆盖表。
+    tv = womod.task_validity(policy)
+    rows = [{"cmd": cmd, "provenance": marker} for cmd in material["accept_cmds"]]
+    if tv:
+        for i, row in enumerate(rows, 1):
+            row[tv["covers_field"]] = [f"Q{i}"]
     envelope = {
         "source_hyp": f"bench:{question.id}",
         "kappa_at_seal": kappa_seal,
-        "accept_cmds": [{"cmd": cmd, "provenance": marker}
-                        for cmd in material["accept_cmds"]],
+        "accept_cmds": rows,
         "output_schema": material["gate"],
     }
+    if tv and rows:
+        envelope[tv["clauses_field"]] = [
+            {tv["clause_id_field"]: f"Q{i}",
+             "text": f"题 {question.id} 验收命令 {i} 判过"}
+            for i in range(1, len(rows) + 1)]
+    if tv:
+        envelope["policy_fp"] = policy["policy_version"]
     envelope["sealed_hash"] = womod.envelope_sha16(envelope)
     return envelope
 
@@ -3397,11 +3412,17 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
 
 
 def _workorder_valid(envelope: dict | None) -> bool:
-    """工单包线是否合口径（政策件现读校验；不合即 False——不糊）。"""
+    """工单包线是否合口径（政策件现读校验＋封口强制面；不合即 False——不糊）。
+
+    本函数只吃**备单期的新包线**（封口前的自检面）——P0-4 收口起带封口强制面
+    （缺覆盖表／未钉 policy_fp 即 False）；既存旧账的读取不经这里（批次对表走
+    AGT-18 重算哈希，不重验封口口径）。"""
     if not envelope:
         return False
     try:
-        return not womod.validate_envelope(envelope, womod.load_policy())
+        policy = womod.load_policy()
+        return not (womod.validate_envelope(envelope, policy)
+                    or womod.seal_problems(envelope, policy))
     except Exception:                               # noqa: BLE001——读不了即不算合规
         return False
 

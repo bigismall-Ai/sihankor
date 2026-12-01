@@ -3266,7 +3266,8 @@ class ChatEngine:
         """
         try:
             import tomllib as _tl
-            doc = _tl.loads(WORKORDER_POLICY.read_text(encoding="utf-8"))
+            policy_raw = WORKORDER_POLICY.read_text(encoding="utf-8")
+            doc = _tl.loads(policy_raw)
             fields = [str(x) for x in doc["workorder"]["envelope_fields"]]
             cmd_fields = [str(x) for x in doc["workorder"]["accept_cmd_fields"]]
             provenance_set = [str(x) for x in doc["workorder"]["provenance"]]
@@ -3321,12 +3322,38 @@ class ChatEngine:
         if not compiled_prov or len(cmd_fields) != 2 or len(fields) != 5:
             self.err("工单未封口：政策件闭集不合口径（fail-closed）")
             return
+        # P0-4 收口（law/p0-task-validity）：封口强制面——新封口钉现行法版＋子句表
+        # 逐条对上 covers（判据现读政策件 [workorder.task_validity]，本件零私设字段
+        # 名；段缺／开关假＝旧政策件照载，包线逐字节同旧）。题面 spec 的机械形＝
+        # 确认计划的落点验收命令集：一条命令一子句，子句正文＝该落点的判过要求
+        # （不是编造语义，是把计划已有的验收契约填进覆盖表）。
+        _tv = doc.get("workorder", {}).get("task_validity")
+        _tv_on = bool(_tv.get("seal_requires_clauses")) if isinstance(_tv, dict) else False
+        if _tv_on:
+            _covers_field = str(_tv.get("covers_field") or "")
+            _clauses_field = str(_tv.get("clauses_field") or "")
+            _law_fp_field = str(_tv.get("law_fp_field") or "")
+            if not _covers_field or not _clauses_field or not _law_fp_field:
+                self.err("工单未封口：政策件 [workorder.task_validity] 缺键"
+                         "（seal_requires_clauses=true 须带 covers/clauses/law_fp "
+                         "三格名；fail-closed）")
+                return
+            for i, row in enumerate(accept_cmds, 1):
+                row[_covers_field] = [f"T{i}"]
         envelope = {
             "source_hyp": h,
             "kappa_at_seal": kappa_num,
             "accept_cmds": accept_cmds,
             "output_schema": {"targets": targets},
         }
+        if _tv_on:
+            envelope[_clauses_field] = [
+                {"id": f"T{i}", "text": f"落点 {targets[i - 1]} 判过（验收命令 {i}）"}
+                for i in range(1, len(accept_cmds) + 1)]
+            # 政策指纹＝全文哈希（含注释与空白，wp: 前缀）——与 runtime 侧
+            # workorder.policy_version 同式（两件同口径不 import，铁鸟对真机）。
+            envelope[_law_fp_field] = "wp:" + hashlib.sha256(
+                policy_raw.encode("utf-8")).hexdigest()[:16]
         # 意图树三格（批 88a）：封口前现取——本会话没有意图树编译结局＝不填
         # （旧五格工单逐字节不变；不把树节点复制进 targets／accept_cmds）。
         envelope.update(self._intent_tree_cells(doc))

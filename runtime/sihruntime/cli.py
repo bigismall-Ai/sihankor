@@ -329,12 +329,16 @@ def cmd_run(args) -> int:
                          or os.environ.get("SIH_TASK", "")).strip()
         if workorder is not None and not task.strip():
             from .workorder import resolve_workorder, load_policy, \
-                validate_envelope, envelope_sha16
+                validate_envelope, seal_problems, envelope_sha16
             envelope, _ = resolve_workorder(workorder)
             # 施工类批：包线校验带类别——targets 开集按类别放行（判据住 tasks.toml）。
-            problems = validate_envelope(envelope, load_policy(), task_class=task_class,
+            # P0-4 收口：预检带封口强制面（与 create 同闸——缺覆盖表／未钉版在这里
+            # 就红，不等到开仓）。
+            policy = load_policy()
+            problems = validate_envelope(envelope, policy, task_class=task_class,
                                          targets_open_classes=wo_targets_open_classes(
                                              eng.tasks))
+            problems += seal_problems(envelope, policy)
             if problems:
                 print("工单不合口径：" + "；".join(problems), file=sys.stderr)
                 return 2

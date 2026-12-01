@@ -1,0 +1,99 @@
+{
+  "arms": {
+    "candidates": [
+      "A",
+      "B",
+      "C"
+    ],
+    "negative_control": "D"
+  },
+  "corpus": {
+    "named_corpus_found": [],
+    "note": "工单点的 718／ADJUDGE／试点 三套语料在本仓盘上未定位到同名件；回退到 runtime/bench/questions（题面＋题库快照），去重口径不变。",
+    "requested_names": [
+      "718",
+      "ADJUDGE",
+      "试点"
+    ],
+    "used_files": [
+      "runtime/bench/questions/self/multiply.toml",
+      "runtime/bench/questions/self/slugify.toml",
+      "runtime/bench/questions/swe-lite/mwaskom__seaborn-2848.toml",
+      "runtime/bench/questions/swe-lite/mwaskom__seaborn-3190.toml",
+      "runtime/bench/questions/swe-lite/mwaskom__seaborn-3407.toml",
+      "runtime/bench/questions/swe-lite/pallets__flask-4045.toml",
+      "runtime/bench/questions/swe-lite/pallets__flask-4992.toml",
+      "runtime/bench/questions/swe-lite/pallets__flask-5063.toml",
+      "runtime/bench/questions/swe-lite/pydata__xarray-4094.toml",
+      "runtime/bench/questions/swe-lite/pydata__xarray-4248.toml",
+      "runtime/bench/questions/swe-lite/pydata__xarray-4493.toml",
+      "runtime/bench/questions/swe-lite/pylint-dev__pylint-6506.toml",
+      "runtime/bench/questions/swe-lite/pylint-dev__pylint-7114.toml",
+      "runtime/bench/questions/swe-lite/pylint-dev__pylint-7993.toml",
+      "runtime/bench/questions/swe-lite/pytest-dev__pytest-11143.toml",
+      "runtime/bench/questions/swe-lite/pytest-dev__pytest-11148.toml",
+      "runtime/bench/questions/swe-lite/pytest-dev__pytest-7220.toml",
+      "runtime/bench/questions/swe-lite/pytest-dev__pytest-7432.toml",
+      "runtime/bench/questions/swe-lite/sphinx-doc__sphinx-10325.toml",
+      "runtime/bench/questions/swe-lite/sphinx-doc__sphinx-7975.toml",
+      "runtime/bench/questions/swe-lite/sphinx-doc__sphinx-8282.toml",
+      "runtime/bench/questions/swe-lite/sphinx-doc__sphinx-8474.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1036.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1063.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1078.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1079.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1164.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1252.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1359.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1702.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-1810.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-2271.toml",
+      "runtime/bench/questions/swe-rebench/marshmallow-code__marshmallow-2800.toml",
+      "runtime/bench/questions/swe-rebench/matplotlib__matplotlib-29411.toml",
+      "runtime/bench/questions/swe-rebench/sphinx-doc__sphinx-13261.toml",
+      "runtime/bench/questions/swe-rebench/sphinx-doc__sphinx-13318.toml",
+      "runtime/bench/questions/swe-rebench/sphinx-doc__sphinx-13382.toml",
+      "runtime/bench/questions/swe-rebench/sqlfluff__sqlfluff-1048.toml",
+      "runtime/bench/questions/swe-rebench/sqlfluff__sqlfluff-1084.toml",
+      "runtime/bench/questions/swe-rebench/sqlfluff__sqlfluff-1133.toml",
+      "runtime/bench/questions/swe-rebench/sqlfluff__sqlfluff-1198.toml",
+      "runtime/bench/questions/swe-rebench/sqlfluff__sqlfluff-1389.toml",
+      "runtime/bench/questions/terminal-bench/cargo-flight-dispatch.toml",
+      "runtime/bench/questions/terminal-bench/interleaved-vigenere.toml",
+      "runtime/bench/questions/terminal-bench/sound-change-cascade.toml",
+      "runtime/bench/questions/self/multiply-taskfile.md",
+      "runtime/bench/questions/self/slugify-taskfile.md",
+      "runtime/bench/questions/terminal-bench/taskfiles/cargo-flight-dispatch.md",
+      "runtime/bench/questions/terminal-bench/taskfiles/interleaved-vigenere.md",
+      "runtime/bench/questions/terminal-bench/taskfiles/sound-change-cascade.md"
+    ],
+    "used_source": "fallback:runtime/bench/questions"
+  },
+  "cost_policy": {
+    "cell_budget_s": 900,
+    "token_estimator": "chars4@1"
+  },
+  "count": 40,
+  "dedup": {
+    "corpus_docs": 979,
+    "duplicate_count": 0,
+    "ngram": 4,
+    "threshold": 0.8
+  },
+  "generator_version": "c4-build-tasks/1.0",
+  "negative_fixture": {
+    "all_reproducible": true,
+    "budget": 240,
+    "reproduced_count": 40,
+    "task_count": 40
+  },
+  "prereg": "PREREG.md",
+  "python": "3.14",
+  "seed": 20261201,
+  "split": {
+    "calib": 20,
+    "holdout": 20
+  },
+  "task_count": 40,
+  "taskbook_sha256": "b863dcd722fa30e3245b72f389a493b922e9f0ab04677d56a917a59084a5b62b"
+}

@@ -151,13 +151,22 @@ def _seed_intents(path: Path) -> None:
 
 
 def _envelope(targets: list[str]) -> dict:
-    """照政策件五格造包线（sealed_hash＝除哈希自身外 canonical JSON 全文哈希）。"""
+    """照政策件造合法封口形包线（P0-4 收口：钉现行法版＋子句表逐条对上 covers；
+    sealed_hash＝除哈希自身外 canonical JSON 全文哈希）。"""
+    policy = womod.load_policy()
+    tv = womod.task_validity(policy)
+    rows = [{"cmd": "true", "provenance": "user"}]
     env = {
         "source_hyp": "h1",
         "kappa_at_seal": 1.0,
-        "accept_cmds": [{"cmd": "true", "provenance": "user"}],
+        "accept_cmds": rows,
         "output_schema": {"targets": targets},
     }
+    if tv:
+        rows[0][tv["covers_field"]] = ["C1"]
+        env[tv["clauses_field"]] = [{tv["clause_id_field"]: "C1",
+                                     "text": "夹具验收要求 1"}]
+        env["policy_fp"] = policy["policy_version"]
     env["sealed_hash"] = womod.envelope_sha16(env)
     return env
 
