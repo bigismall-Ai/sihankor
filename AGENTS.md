@@ -32,7 +32,7 @@
 - 裁定：80 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：27 道（py/gates.py GATES 现数）
-- CLI：54 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：55 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -67,7 +67,7 @@
 26. 真机运行时 ← runtime-tests（py/runtime_tests.py）
 27. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（54 件仓内＋3 行指针）：
+命令（55 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -115,7 +115,8 @@
 - runtime-tests（门） 真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。
 - gate-wiring（门） 接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。
 - lesion 病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。
-- health 健康指标面（health）——五指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
+- health 健康指标面（health）——六指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
+- model-snapshot 模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面：固定探针请求＋回包身份元数据；端点无快照能力如实 unknown，不伪造。
 - evolution 触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。
 - layer-loading 装载对表闸（layer-loading）——册↔码机器对表（ONT-03「总台独拼」组合声明）。
 - sync-manifest 同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。
