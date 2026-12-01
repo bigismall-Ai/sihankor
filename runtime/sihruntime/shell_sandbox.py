@@ -398,7 +398,11 @@ def run_sandboxed(root: Path, cmd: str, cwd: str, timeout_s: float,
         raise SandboxError(f"墙钟上限非法：{wall!r}")
 
     workdir = (workspace / str(cwd or ".")).resolve()
-    argv = list(plan["argv"]) + ["/bin/sh", "-lc", cmd]
+    # 沙箱内用 `-c`（**不**重读登录档）：/etc/profile 与 ~/.profile 都在禁读面内
+    # （~/.profile 可能藏着钥匙），`-lc` 重读只会给每条命令添两行
+    # 「Operation not permitted」噪声；而工具链 PATH 由继承的干净环境给足，
+    # 登录档在沙箱里本也读不到——`-lc` 在此无收益。
+    argv = list(plan["argv"]) + ["/bin/sh", "-c", cmd]
     started = time.time()
     proc = subprocess.Popen(
         argv, cwd=str(workdir), stdin=subprocess.DEVNULL,

@@ -5287,7 +5287,7 @@ def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
             limits = shell_sandbox.policy_limits()
         except shell_sandbox.SandboxError as exc:
             raise DeviceError(f"沙箱不可用（失败关闭）：{exc}") from exc
-        argv = list(plan["argv"]) + ["/bin/sh", "-lc", cmd]
+        argv = list(plan["argv"]) + ["/bin/sh", "-c", cmd]
         proc = subprocess.Popen(argv, cwd=Path(root),
                                 stdin=subprocess.DEVNULL, stdout=log_fh,
                                 stderr=subprocess.STDOUT, env=_clean_env(),
