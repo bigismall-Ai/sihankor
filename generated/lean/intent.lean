@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 26 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：intent｜公式 27 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -82,6 +82,7 @@ axiom intent.T : U → U → U → U → U
 axiom intent.Z : U → U
 axiom intent.ask : U → Prop
 axiom intent.backtrack : U → Prop
+axiom intent.compiled : U → Prop
 axiom intent.cost : U → U
 axiom intent.cov : U → U → U
 axiom intent.cum_mis : U → U → U
@@ -122,6 +123,8 @@ axiom intent.theta : U → U
 axiom intent.trace : U → U → U
 axiom intent.tree.child : U → U → Prop
 axiom intent.tree.restatement : U → U → Prop
+axiom intent.workorder.link_hash : U → U
+axiom workorder.sealed_hash : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -271,3 +274,8 @@ axiom F_INT_25 (h : U) : ((intent.hypothesis.transitioned h) → (Mem (intent.hy
 -- [INT-26] 假设账重放
 --   原文：intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)
 axiom F_INT_26 (h : U) : (And (Eq (intent.hyp.kappa h) (intent.hyp.replay.kappa L h)) (Eq (intent.hyp.state h) (intent.hyp.replay.state L h)))
+
+-- [INT-27] 意图树与工单同会话绑定
+--   原文：intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_INT_27 (e : U) : ((intent.compiled e) → (Eq (intent.workorder.link_hash e) (workorder.sealed_hash e)))

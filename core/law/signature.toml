@@ -5837,3 +5837,102 @@ status = "proposed"
 role = "primitive"
 type = ""
 note = "p90(d)：分布 d 的第 90 百分位数（机械分位，插值口径住跑批工具面）；批61 CONV-05。"
+
+[[symbol]]
+name = "defined"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；批88 AGT-40：分数是否有定义的判据位。"
+
+[[symbol]]
+name = "intent.compiled"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；批88 INT-27：意图树编成事件。"
+
+[[symbol]]
+name = "intent.workorder.link_hash"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；批88 INT-27：链接件带的封口哈希读数。"
+
+[[symbol]]
+name = "judged"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；批88 AGT-40：真判计数（分子）。"
+
+[[symbol]]
+name = "ledger_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "布尔位出现，按谓词记；批88 AGT-40：覆盖账本可用性。"
+
+[[symbol]]
+name = "min_ratio"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；批88 AGT-40：覆盖率阈值（现读失败分类册 [coverage].min_ratio，册内零数值）。"
+
+[[symbol]]
+name = "score"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；批88 AGT-40：判卷分数读数。"
+
+[[symbol]]
+name = "total"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；批88 AGT-40：判卷总数（分母）。"
+
+[[symbol]]
+name = "workorder.sealed_hash"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "项位被套用，按函数记；批88 INT-27：工单封口哈希读数。"

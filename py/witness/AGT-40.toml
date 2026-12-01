@@ -1,0 +1,131 @@
+# 判卷分数定义域（批88b 覆盖率闸）的见证夹具。
+# 四臂：达标有定义／分数无定义（覆盖账可读且比例达标）／比例不达标却出分／覆盖账坏却出分。
+# 阈值 min_ratio 现读失败分类册 [coverage]——夹具里的数值是本臂设定值，不是册内阈值。
+
+[[case]]
+id = "C-AGT-40-a"
+fact = "AGT-40"
+expected = true
+note = "正例：覆盖账可读、真判 4/4 不低于阈值 1——分数有定义。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "score"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "defined"
+args = ["true"]
+value = true
+[[case.fn]]
+name = "ledger_ok"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "judged"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "total"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "min_ratio"
+args = ["b1"]
+value = 1
+
+[[case]]
+id = "C-AGT-40-b"
+fact = "AGT-40"
+expected = false
+note = "负例：覆盖账可读且比例达标，但分数无定义——两侧对不上。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "score"
+args = ["b1"]
+value = false
+[[case.fn]]
+name = "defined"
+args = ["false"]
+value = false
+[[case.fn]]
+name = "ledger_ok"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "judged"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "total"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "min_ratio"
+args = ["b1"]
+value = 1
+
+[[case]]
+id = "C-AGT-40-c"
+fact = "AGT-40"
+expected = false
+note = "负例：真判 2/4 低于阈值 1——覆盖不达标却照样出分即红。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "score"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "defined"
+args = ["true"]
+value = true
+[[case.fn]]
+name = "ledger_ok"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "judged"
+args = ["b1"]
+value = 2
+[[case.fn]]
+name = "total"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "min_ratio"
+args = ["b1"]
+value = 1
+
+[[case]]
+id = "C-AGT-40-d"
+fact = "AGT-40"
+expected = false
+note = "负例：覆盖账本坏掉却照样出分——账不可用时分数不得有定义。"
+[case.assign]
+b = "b1"
+[[case.fn]]
+name = "score"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "defined"
+args = ["true"]
+value = true
+[[case.fn]]
+name = "ledger_ok"
+args = ["b1"]
+value = false
+[[case.fn]]
+name = "judged"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "total"
+args = ["b1"]
+value = 4
+[[case.fn]]
+name = "min_ratio"
+args = ["b1"]
+value = 1

@@ -1,0 +1,62 @@
+# 意图树与工单同会话绑定（批88a 桥）的见证夹具。
+# 三臂：编成且封口哈希对上／编成但链接件哈希与工单封口哈希对不上／未编成的意图树不要求绑定（不误伤）。
+
+[[case]]
+id = "C-INT-27-a"
+fact = "INT-27"
+expected = true
+note = "正例：意图树编成后链接件的封口哈希与工单封口哈希一致。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "intent.compiled"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "intent.workorder.link_hash"
+args = ["e1"]
+value = "abc123"
+[[case.fn]]
+name = "workorder.sealed_hash"
+args = ["e1"]
+value = "abc123"
+
+[[case]]
+id = "C-INT-27-b"
+fact = "INT-27"
+expected = false
+note = "负例：链接件带的封口哈希与工单封口哈希对不上——绑定脱钩即红。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "intent.compiled"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "intent.workorder.link_hash"
+args = ["e1"]
+value = "abc123"
+[[case.fn]]
+name = "workorder.sealed_hash"
+args = ["e1"]
+value = "deadbe"
+
+[[case]]
+id = "C-INT-27-c"
+fact = "INT-27"
+expected = true
+note = "正例：意图树未编成——不要求绑定，不误伤。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "intent.compiled"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "intent.workorder.link_hash"
+args = ["e1"]
+value = "abc123"
+[[case.fn]]
+name = "workorder.sealed_hash"
+args = ["e1"]
+value = "deadbe"

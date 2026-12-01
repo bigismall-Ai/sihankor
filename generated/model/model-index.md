@@ -1,4 +1,4 @@
-<!-- source: ledger@1c9a26bd5c02e7b5 -->
+<!-- source: ledger@0b8f94ebcc8154c0 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -39,6 +39,7 @@
 - AGT-37｜不收敛强制收口｜alpha_normalized｜`∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))`｜人话：催办超了上限就强制收卷，没超不许封口。｜公理：AX-CANON-SUBSET｜回指：←M-244
 - AGT-38｜调用状态闭集与合法转移｜alpha_normalized｜`∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))`｜人话：调用状态必在闭集内，状态转移只走合法边。｜公理：AX-CANON-SUBSET｜回指：←M-245
 - AGT-39｜一轮多调用上限｜alpha_normalized｜`∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)`｜人话：一轮里的调用数不许超上限，超了就是越界。｜公理：AX-CANON-SUBSET｜回指：←M-246
+- AGT-40｜判卷分数定义域｜alpha_normalized｜`defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-253
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147
@@ -148,6 +149,7 @@
 - INT-24｜改κ入账｜alpha_normalized｜`intent.hypothesis.kappa_changed(h) → intent.hyp.kappa.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：承诺强度一改就入账，改后 κ 值与状态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-160
 - INT-25｜状态迁移入账｜alpha_normalized｜`intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：状态一迁就入账，κ 值与到达态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-161
 - INT-26｜假设账重放｜alpha_normalized｜`intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)`｜人话：κ 与状态不另存，重放账本算出的读数就是。｜公理：AX-APPEND、AX-HASH｜回指：←M-162
+- INT-27｜意图树与工单同会话绑定｜alpha_normalized｜`intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)`｜人话：〔缺〕｜公理：AX-HASH、AX-CANON-SUBSET｜回指：←M-254
 - LSE-01｜同支互斥｜alpha_normalized｜`∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)`｜人话：同一分支上，只能留一张没还的租约。｜公理：AX-CANON-SUBSET｜回指：←M-183
 - LSE-02｜基线钉死｜alpha_normalized｜`state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t`｜人话：签约那一刻，基线、持有者、时间都钉死。｜公理：AX-HASH｜回指：←M-184
 - LSE-03｜漂移即滞涨｜alpha_normalized｜`ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale`｜人话：基线被主分支甩远，这张租约就滞涨。｜公理：AX-CANON-SUBSET｜回指：←M-185

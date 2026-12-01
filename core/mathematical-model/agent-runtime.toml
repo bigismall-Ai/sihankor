@@ -346,3 +346,14 @@ expression = "∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)"
 gloss = "一轮里的调用数不许超上限，超了就是越界。"
 derived_from = ["AGT-07"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-40 判卷分数定义域（覆盖率闸：分母只收真判）──
+# 来源：批88b 覆盖率闸（runtime/bench/runner.py coverage_spec/append_coverage/judge_coverage/replay_score）；
+#   亲缘＝AGT-34（判卷必为机械判据）。阈值现读失败分类册 [coverage].min_ratio——册内零数值。
+[[formula]]
+fact_id = "AGT-40"
+semantic_label = "判卷分数定义域"
+expression = "defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))"
+gloss = "分数有定义，当且仅当覆盖账本可用且真判数占总数不低于阈值——阈值现读失败分类册，覆盖不达标即无有效分（score=null）。"
+derived_from = ["AGT-34"]
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
