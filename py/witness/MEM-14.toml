@@ -1,0 +1,101 @@
+# 见证夹具：MEM-14（可信转正）
+# 隔离件须原有 quarantined 态、带非空 provenance，且由可信方转正。
+
+[[case]]
+id = "C-MEM-14-a"
+fact = "MEM-14"
+expected = true
+note = "正例：隔离件有出处，可信人转正。"
+[case.assign]
+m = "m1"
+"memory.quarantined" = "memory.quarantined"
+[[case.fn]]
+name = "promote"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "status_before"
+args = ["m1"]
+value = "memory.quarantined"
+[[case.fn]]
+name = "provenance"
+args = ["m1"]
+value = ["web:example"]
+[[case.fn]]
+name = "count"
+args = ["[web:example]"]
+value = 1
+[[case.fn]]
+name = "promoter"
+args = ["m1"]
+value = "human"
+[[case.fn]]
+name = "trusted"
+args = ["human"]
+value = true
+
+[[case]]
+id = "C-MEM-14-b"
+fact = "MEM-14"
+expected = false
+note = "负例：模型自转正——不可信。"
+[case.assign]
+m = "m1"
+"memory.quarantined" = "memory.quarantined"
+[[case.fn]]
+name = "promote"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "status_before"
+args = ["m1"]
+value = "memory.quarantined"
+[[case.fn]]
+name = "provenance"
+args = ["m1"]
+value = ["web:example"]
+[[case.fn]]
+name = "count"
+args = ["[web:example]"]
+value = 1
+[[case.fn]]
+name = "promoter"
+args = ["m1"]
+value = "model"
+[[case.fn]]
+name = "trusted"
+args = ["model"]
+value = false
+
+[[case]]
+id = "C-MEM-14-c"
+fact = "MEM-14"
+expected = false
+note = "负例：缺出处——不得转正。"
+[case.assign]
+m = "m1"
+"memory.quarantined" = "memory.quarantined"
+[[case.fn]]
+name = "promote"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "status_before"
+args = ["m1"]
+value = "memory.quarantined"
+[[case.fn]]
+name = "provenance"
+args = ["m1"]
+value = []
+[[case.fn]]
+name = "count"
+args = ["[]"]
+value = 0
+[[case.fn]]
+name = "promoter"
+args = ["m1"]
+value = "human"
+[[case.fn]]
+name = "trusted"
+args = ["human"]
+value = true

@@ -125,3 +125,30 @@ expression = "artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ sco
 gloss = "落盘必声明作用域，作用域取自闭集。"
 derived_from = ["MEM-09", "MEM-10"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── MEM-13 写入隔离：非可信来源先隔离，不得直接进活跃记忆 ───────────────────
+[[formula]]
+fact_id = "MEM-13"
+semantic_label = "写入隔离"
+expression = "write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)"
+gloss = "模型或外部来源写入的记忆先隔离，只有可信来源才能直接进活跃面。"
+derived_from = ["MEM-05", "MEM-09"]
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
+
+# ── MEM-14 可信转正：隔离件须有出处且由可信方转正 ────────────────────────────
+[[formula]]
+fact_id = "MEM-14"
+semantic_label = "可信转正"
+expression = "promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))"
+gloss = "隔离记忆必须有出处，并且只能由可信方转正；模型不能自己批准自己。"
+derived_from = ["MEM-13", "AGT-11"]
+axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]
+
+# ── MEM-15 注入只认活跃态：隔离件永不进入上下文召回 ──────────────────────────
+[[formula]]
+fact_id = "MEM-15"
+semantic_label = "注入只认活跃态"
+expression = "inject(m) → status(m) = memory.active"
+gloss = "只有已转正的活跃记忆才能注入上下文；隔离件永不自动上桌。"
+derived_from = ["MEM-04", "MEM-13"]
+axiom_context = ["AX-CANON-SUBSET"]

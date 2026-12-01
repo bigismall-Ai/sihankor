@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 12 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：memory｜公式 15 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   骨架零件（只保类型，不表达语义）：
@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 7 处（逐条注释在公理上方）：
+  本册改写/降级 9 处（逐条注释在公理上方）：
     · MEM-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · MEM-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · MEM-04：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
@@ -23,6 +23,8 @@
     · MEM-08：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
     · MEM-08：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · MEM-08：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
+    · MEM-14：数字字面量经 `uNum` 进论域（U 里没有原生数）
+    · MEM-14：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
 -/
 
 set_option autoImplicit false
@@ -31,10 +33,12 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
+axiom uNum : Nat → U
 axiom uMul : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
 axiom uLt : U → U → Prop
+axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom J : U → U → U
@@ -56,26 +60,37 @@ axiom delivered : U → U
 axiom dual_seat : U → U → Prop
 axiom form_of : U → U
 axiom higher_value : U → U → U
+axiom inject : U → Prop
 axiom len_each : U → U
 axiom lesson : U → Prop
+axiom memory.active : U
+axiom memory.quarantined : U
 axiom merge_into : U → U → Prop
 axiom named : U → Prop
 axiom no_lesson : U → Prop
 axiom not_evictable : U → Prop
 axiom permanent : U → Prop
 axiom present_before : U → Prop
+axiom promote : U → Prop
+axiom promoter : U → U
 axiom proposal : U → Prop
 axiom proposal_signed : U → Prop
+axiom provenance : U → U
 axiom rank : U → U → U
 axiom req_count : U → U
 axiom same : U → U → Prop
 axiom scope_of : U → U
 axiom share : U → U
 axiom shrink_logged : U → Prop
+axiom status : U → U
+axiom status_before : U → U
 axiom threshold_ok : U → U → U → U → Prop
 axiom top : U → U → U
+axiom trusted : U → Prop
 axiom usage : U → U
 axiom value_const : U → Prop
+axiom write : U → Prop
+axiom writer : U → U
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -141,3 +156,20 @@ axiom F_MEM_11 (s : U) : ((no_lesson s) → (Not (proposal s)))
 --   原文：artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_MEM_12 (s scopes : U) : ((artifact_written s) → (And (declared_scope s) (Mem (scope_of s) scopes)))
+
+-- [MEM-13] 写入隔离
+--   原文：write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_13 (m : U) : ((write m) → (Or (trusted (writer m)) (Eq (status m) memory.quarantined)))
+
+-- [MEM-14] 可信转正
+--   原文：promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))
+--   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_14 (m : U) : ((promote m) → (And (And (Eq (status_before m) memory.quarantined) (uGt (count (provenance m)) (uNum 0))) (trusted (promoter m))))
+
+-- [MEM-15] 注入只认活跃态
+--   原文：inject(m) → status(m) = memory.active
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_MEM_15 (m : U) : ((inject m) → (Eq (status m) memory.active))

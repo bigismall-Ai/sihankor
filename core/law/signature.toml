@@ -4572,6 +4572,138 @@ term = ""
 note = "谓词：租约对应会话是否已停（P-228 正规取消条件）。"
 
 [[symbol]]
+name = "status"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：记忆当前状态（active／quarantined／promoted）。"
+
+[[symbol]]
+name = "write"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：记忆写入事件（MEM-13）。"
+
+[[symbol]]
+name = "promote"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：隔离记忆转正事件（MEM-14）。"
+
+[[symbol]]
+name = "inject"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：记忆进入上下文注入（MEM-15）。"
+
+[[symbol]]
+name = "memory.active"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：记忆活跃态（可召回、可注入）。"
+
+[[symbol]]
+name = "memory.promoted"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：隔离记忆已转正。"
+
+[[symbol]]
+name = "memory.quarantined"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "零元常量：记忆隔离待审态。"
+
+[[symbol]]
+name = "trusted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "谓词：记忆写入方或转正方是否可信。"
+
+[[symbol]]
+name = "writer"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：记忆写入方。"
+
+[[symbol]]
+name = "promoter"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：记忆转正方。"
+
+[[symbol]]
+name = "provenance"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：记忆出处集合。"
+
+[[symbol]]
+name = "status_before"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：转正前记忆状态。"
+
+[[symbol]]
 name = "target"
 kind = "function"
 arity = 1

@@ -1,0 +1,36 @@
+# 见证夹具：MEM-15（注入只认活跃态）
+# 只有 active 记忆可注入；quarantined 隔离件不得上桌。
+
+[[case]]
+id = "C-MEM-15-a"
+fact = "MEM-15"
+expected = true
+note = "正例：活跃态记忆可注入。"
+[case.assign]
+m = "m1"
+"memory.active" = "memory.active"
+[[case.fn]]
+name = "inject"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "status"
+args = ["m1"]
+value = "memory.active"
+
+[[case]]
+id = "C-MEM-15-b"
+fact = "MEM-15"
+expected = false
+note = "负例：隔离态记忆被注入——违律。"
+[case.assign]
+m = "m1"
+"memory.active" = "memory.active"
+[[case.fn]]
+name = "inject"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "status"
+args = ["m1"]
+value = "memory.quarantined"

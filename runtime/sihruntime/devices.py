@@ -326,7 +326,9 @@ PLATES: dict[str, dict] = {
                 "落 memory.compacted）、verify（archive＝压缩件 sha16，解压后 sha256 复核，"
                 "不符即失败关闭）。存储只追加：scope=agent／project／user；project 落"
                 "工作区 .sih/memory.jsonl（WAL）＋.sih/memory.snapshot.jsonl＋.sih/archive/。"
-                "近重复（token-set Jaccard ≥0.8）不新增，改走 edit。",
+                "近重复（token-set Jaccard ≥0.8）不新增，改走 edit。"
+                "模型/外部非空 actor 写入一律进 quarantine，不进活跃召回；"
+                "quarantine_list 列待审件，promote 只许可信空 actor 转正。",
         "effect": True, "risk": "auto", "timeout": 20,
         "session": True,
     },
@@ -3051,7 +3053,8 @@ def symbol_search(root: Path, query: str, kind: str = "def", k: int = 20,
 #     无命中不出节。归档触发：WAL > 5MB 或 > 10000 行（~/.config/sih/memory.toml 可覆盖）。
 # ---------------------------------------------------------------------------
 MEMORY_SCOPES = ("agent", "project", "user")
-MEMORY_ACTIONS = ("read", "append", "edit", "forget", "stats", "compact", "verify")
+MEMORY_ACTIONS = ("read", "append", "edit", "forget", "stats", "compact", "verify",
+                  "quarantine_list", "promote")
 MEMORY_KINDS = ("pref", "fact", "rule", "lesson")
 MEMORY_DEFAULT_KIND = "lesson"
 MEMORY_DEFAULT_CONFIDENCE = 0.6
@@ -3181,6 +3184,22 @@ def memory_policy_problems(doc) -> list[str]:
         if not isinstance(markers, list) or any(
                 not isinstance(m, str) or not m.strip() for m in markers):
             problems.append("[usage].audit_markers 须是字符串数组")
+    quarantine = doc.get("quarantine")
+    if not isinstance(quarantine, dict):
+        problems.append("缺 [quarantine] 段（写入隔离判据不在册）")
+    else:
+        statuses = quarantine.get("statuses")
+        if not isinstance(statuses, list) or not statuses:
+            problems.append("[quarantine].statuses 须是非空数组")
+        elif set(statuses) != {"quarantined", "promoted", "active"}:
+            problems.append("[quarantine].statuses 须恰为 quarantined／promoted／active")
+        for key in ("untrusted_when_actor_nonempty", "require_provenance",
+                    "promote_requires_empty_actor"):
+            if quarantine.get(key) is not True:
+                problems.append(f"[quarantine].{key} 必须为 true")
+        if not isinstance(quarantine.get("file_template"), str) \
+                or "{scope}" not in quarantine["file_template"]:
+            problems.append("[quarantine].file_template 须含 {scope}")
     return problems
 
 
@@ -3350,6 +3369,24 @@ def _memory_snapshot_path(root: Path, scope: str) -> Path:
 
 def _memory_archive_dir(root: Path, scope: str) -> Path:
     return _memory_scope_dir(root, scope) / "archive"
+
+
+def _memory_quarantine_path(root: Path, scope: str) -> Path:
+    """隔离账路径（模板现读政策件；不参与活跃 WAL/snapshot）。"""
+    _memory_params_ready()
+    pol = _MEMORY_POLICY
+    template = str(pol["quarantine"]["file_template"])
+    return _memory_scope_dir(root, scope) / template.format(scope=scope)
+
+
+def _memory_quarantine_records(root: Path, scope: str) -> list[dict]:
+    return _memory_read_all(_memory_quarantine_path(root, scope))
+
+
+def _memory_quarantine_latest(root: Path, scope: str) -> list[dict]:
+    latest = _memory_latest(_memory_quarantine_records(root, scope))
+    return sorted((row for row in latest.values() if row.get("status") != "promoted"),
+                  key=lambda row: str(row.get("id", "")))
 
 
 def _memory_ensure_alias(root: Path, scope: str) -> None:
@@ -3585,7 +3622,11 @@ def _memory_result(record: dict, score: dict, **extra) -> dict:
         "score": round(float(score["score"]), 6),
         "tau_days": score["tau_days"],
         "usage": score.get("usage", ""),
+        "status": record.get("status", "active"),
     }
+    for key in ("provenance", "promoted_by", "promoted_from"):
+        if record.get(key):
+            row[key] = record[key]
     if record.get("reason"):
         row["reason"] = record["reason"]
     row.update(extra)
@@ -4104,6 +4145,26 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         kind_name = _memory_check_kind(kind)
         conf = _memory_check_confidence(confidence)
         moment = _memory_now()
+        # MEM-13：非空 actor＝模型/外部输入，先写隔离账，绝不进活跃 WAL。
+        if str(actor or "").strip():
+            created = _memory_iso(moment)
+            record_id = sha16(canonical_json({
+                "scope": scope_name, "text": value_text, "created_at": created,
+                "provenance": origin}))
+            quarantined = {
+                "id": record_id, "scope": scope_name, "text": value_text,
+                "kind": kind_name, "source": origin, "provenance": origin,
+                "confidence": conf, "created_at": created, "updated_at": created,
+                "revision": 1, "deleted": False, "status": "quarantined",
+            }
+            _memory_append_line(_memory_quarantine_path(root, scope_name), quarantined)
+            score = _memory_score(quarantined, now=moment)
+            _memory_log(ledger, action="quarantine", scope=scope_name,
+                        record_id=record_id, value=score, score=score,
+                        actor=actor, step=step, revision=1, source=origin,
+                        provenance=origin, status="quarantined", jaccard=0.0)
+            return {"action": "quarantine", "status": "quarantined",
+                    "provenance": origin, **_memory_result(quarantined, score)}
         path = _memory_wal_path(root, scope_name)
         records = _memory_records(root, scope_name)
         best: dict | None = None
@@ -4153,7 +4214,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
             "id": record_id, "scope": scope_name, "text": value_text,
             "kind": kind_name, "source": origin, "confidence": conf,
             "created_at": created, "updated_at": created,
-            "revision": 1, "deleted": False,
+            "revision": 1, "deleted": False, "status": "active",
         }
         _memory_append_line(path, record)
         _memory_ensure_alias(root, scope_name)
@@ -4163,7 +4224,7 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
                     actor=actor, step=step, revision=1, source=origin,
                     jaccard=round(best_jaccard, 6))
         after_write()
-        return {"action": "append", "jaccard": round(best_jaccard, 6),
+        return {"action": "append", "status": "active", "jaccard": round(best_jaccard, 6),
                 **_memory_result(record, score)}
 
     if action_name in ("edit", "forget"):
@@ -4203,6 +4264,54 @@ def memory(root: Path, action: str, scope: str = "", text: str | None = None,
         after_write()
         return {"action": "edit", "jaccard": round(jaccard, 6),
                 **_memory_result(new, score)}
+
+    if action_name == "quarantine_list":
+        rows = _memory_quarantine_latest(root, scope_name)
+        return {"action": "quarantine_list", "scope": scope_name,
+                "count": len(rows), "results": rows}
+
+    if action_name == "promote":
+        record_id = str(id or "").strip()
+        if not record_id:
+            raise DeviceError("memory 的 promote 必须给 id")
+        if str(actor or "").strip():
+            raise DeviceError("memory promote 只许可信调用方（空 actor）——模型不得自转正")
+        qlatest = {str(row.get("id")): row
+                   for row in _memory_latest(_memory_quarantine_records(root, scope_name)).values()}
+        active_latest = _memory_latest(_memory_records(root, scope_name))
+        if record_id in active_latest and not active_latest[record_id].get("deleted"):
+            existing = active_latest[record_id]
+            return {"action": "promote", "id": record_id, "scope": scope_name,
+                    "status": "active", "idempotent": True,
+                    **_memory_result(existing, _memory_score(existing))}
+        qrow = qlatest.get(record_id)
+        if qrow is None:
+            raise DeviceError(f"memory promote 找不到隔离件：{record_id}")
+        if qrow.get("status") == "promoted":
+            raise DeviceError(f"memory promote 隔离件已转正但活跃件缺席：{record_id}——账不一致")
+        provenance = str(qrow.get("provenance") or "").strip()
+        if not provenance:
+            raise DeviceError(f"memory promote 缺 provenance：{record_id}——拒转")
+        moment = _memory_now()
+        promoted = dict(qrow)
+        promoted.update({"status": "active", "revision": int(qrow.get("revision", 1)) + 1,
+                         "updated_at": _memory_iso(moment), "promoted_by": origin,
+                         "promoted_from": record_id, "deleted": False})
+        _memory_append_line(_memory_wal_path(root, scope_name), promoted)
+        _memory_ensure_alias(root, scope_name)
+        marker = dict(qrow)
+        marker.update({"status": "promoted", "revision": int(qrow.get("revision", 1)) + 1,
+                       "updated_at": _memory_iso(moment), "promoted_by": origin})
+        _memory_append_line(_memory_quarantine_path(root, scope_name), marker)
+        score = _memory_score(promoted, now=moment)
+        _memory_log(ledger, action="promote", scope=scope_name,
+                    record_id=record_id, value=score, score=score,
+                    actor=actor, step=step, revision=promoted["revision"],
+                    source=origin, provenance=provenance, status="active")
+        after_write()
+        return {"action": "promote", "id": record_id, "scope": scope_name,
+                "status": "active", "provenance": provenance,
+                **_memory_result(promoted, score)}
 
     if action_name == "read":
         query = str(text or "").strip()

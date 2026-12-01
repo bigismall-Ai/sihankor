@@ -1,0 +1,77 @@
+# 见证夹具：MEM-13（写入隔离）
+# 非可信来源写入必须落 quarantined；可信来源才可直接 active。
+
+[[case]]
+id = "C-MEM-13-a"
+fact = "MEM-13"
+expected = true
+note = "正例：可信来源直接写活跃态。"
+[case.assign]
+m = "m1"
+"memory.quarantined" = "memory.quarantined"
+[[case.fn]]
+name = "write"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "writer"
+args = ["m1"]
+value = "human"
+[[case.fn]]
+name = "trusted"
+args = ["human"]
+value = true
+[[case.fn]]
+name = "status"
+args = ["m1"]
+value = "memory.active"
+
+[[case]]
+id = "C-MEM-13-b"
+fact = "MEM-13"
+expected = true
+note = "正例：模型来源写入隔离态。"
+[case.assign]
+m = "m1"
+"memory.quarantined" = "memory.quarantined"
+[[case.fn]]
+name = "write"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "writer"
+args = ["m1"]
+value = "model"
+[[case.fn]]
+name = "trusted"
+args = ["model"]
+value = false
+[[case.fn]]
+name = "status"
+args = ["m1"]
+value = "memory.quarantined"
+
+[[case]]
+id = "C-MEM-13-c"
+fact = "MEM-13"
+expected = false
+note = "负例：模型来源却直接写活跃态——违隔离律。"
+[case.assign]
+m = "m1"
+"memory.quarantined" = "memory.quarantined"
+[[case.fn]]
+name = "write"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "writer"
+args = ["m1"]
+value = "model"
+[[case.fn]]
+name = "trusted"
+args = ["model"]
+value = false
+[[case.fn]]
+name = "status"
+args = ["m1"]
+value = "memory.active"

@@ -5801,6 +5801,62 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "memory",
+   "canon": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))",
+   "canon_free": "write(qfv0) → (trusted(writer(qfv0)) ∨ (status(qfv0) = qfv1))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))|c0c462404b712f5a|si:77dd7ed1b1434d10|si:b26c6fa13d90eeca",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "MEM-05",
+    "MEM-09"
+   ],
+   "expression": "write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)",
+   "fact_id": "MEM-13",
+   "identity": "si:fbd204e5fbb04481",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))",
+   "canon_free": "promote(qfv0) → (((status_before(qfv0) = qfv1) ∧ (count(provenance(qfv0)) > 0)) ∧ trusted(promoter(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))|d3fd326b745ca946|si:b302d74b631b6214|si:fbd204e5fbb04481",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "derived": [
+    "MEM-13",
+    "AGT-11"
+   ],
+   "expression": "promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))",
+   "fact_id": "MEM-14",
+   "identity": "si:c99cca448024d527",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "memory",
+   "canon": "inject(m) → (status(m) = memory.active)",
+   "canon_free": "inject(qfv0) → (status(qfv0) = qfv1)",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "inject(m) → (status(m) = memory.active)|7718a555916453cb|si:66acd7512fd1a90e|si:fbd204e5fbb04481",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "MEM-04",
+    "MEM-13"
+   ],
+   "expression": "inject(m) → status(m) = memory.active",
+   "fact_id": "MEM-15",
+   "identity": "si:beeb60bafb6ccb88",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "nameplate-registry",
    "canon": "plate(i) = (sig(i), spec(i), prov(i))",
    "canon_free": "plate(qfv0) = (sig(qfv0), spec(qfv0), prov(qfv0))",
@@ -7055,7 +7111,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 250,
+  "formulas": 253,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },
