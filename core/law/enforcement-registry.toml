@@ -636,7 +636,7 @@ book = "intent.toml"
 status = "enforced"
 note = "意图树与工单同会话绑定（封口后哈希不得漂）：执法点在场（runtime/sihruntime/workorder.py:validate_envelope 校验 intent_tree_ref 引用与封口哈希／py/chat_entry.py:ChatEngine:_intent_tree_cells chat 出生点现取本会话最近一条 intent.compiled 事件填三格）；公式级见证三臂在位（py/witness/INT-27.toml：a 哈希对上／b 链接件哈希脱钩／c 未编成不误伤）；行为钉＝runtime/tests/test_b88a_intent_workorder_bridge.py（真跑）；bench 同会话只读绑定面（批88b）落地后另补登记注记——本批不引用未存在符号。"
 enforcers = ["runtime/sihruntime/workorder.py:validate_envelope", "py/chat_entry.py:ChatEngine"]
-tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b88a_intent_workorder_bridge.py", runned_by = "真机运行时" }]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b88a_intent_workorder_bridge.py::意图树随工单封口走真跑（封口哈希不得漂·旧五格逐字节不变）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
 [[entry]]
@@ -2179,7 +2179,7 @@ book = "agent-runtime.toml"
 status = "enforced"
 note = "判卷分数定义域（覆盖率闸：覆盖不达标即无有效分，score=null）：执法点在场（runtime/bench/runner.py:coverage_spec 现读失败分类册 [coverage].min_ratio／append_coverage 覆盖行只追加／judge_coverage 阈值判定／replay_score 重放出分）；公式级见证四臂在位（py/witness/AGT-40.toml：a 达标有定义／b 分数无定义／c 比例不达标却出分／d 覆盖账坏却出分）；行为钉＝runtime/tests/test_judge_coverage_gate.py（真跑）。"
 enforcers = ["runtime/bench/runner.py:coverage_spec", "runtime/bench/runner.py:append_coverage", "runtime/bench/runner.py:judge_coverage", "runtime/bench/runner.py:replay_score"]
-tests = [{ type = "gate-selftest", ref = "runtime/tests/test_judge_coverage_gate.py", runned_by = "真机运行时" }]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_judge_coverage_gate.py::判卷覆盖率闸真跑（覆盖不达标即无有效分·九组考题）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
 # ── 批61 会话收敛册（session-convergence.toml；CONV-01..06）────────────────

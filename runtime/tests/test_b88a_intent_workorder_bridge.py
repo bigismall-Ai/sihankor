@@ -5,6 +5,11 @@
 不变；不另造平行 TaskPacket。
 
 考题（先红后绿）：
+
+法源锚：INT-27（意图树与工单同会话绑定——`intent.compiled(e) →
+intent.workorder.link_hash(e) = workorder.sealed_hash(e)`，挂 AX-HASH／AX-CANON-SUBSET；
+执法点＝runtime/sihruntime/workorder.py 的 validate_envelope＋py/chat_entry.py 的
+ChatEngine._intent_tree_cells，登记见 core/law/enforcement-registry.toml 的 INT-27 行）。
   ① 旧五格工单序列化/sealed_hash 与基线逐字节一致（钉基线读数）；
   ② 新可选格三件齐全且类型合法→封口成功；hash 包含新格（封口后不可变）；
   ③ 可选格越型（int/list/空 ref/非 artifact 引用）→拒载；

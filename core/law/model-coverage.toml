@@ -2138,3 +2138,31 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-11-28"
 reason = "先码后法候补数学模型：工具〈roadmap-view〉在执法登记册无在册法条锚（无对应 fact_id）；批67 交付物（用户 2026-11-28 立项「路线视图防腐烂」，工单 WORKORDER-b67；只读视图零代码写入面，通行证登记属立项授权延伸）"
+
+[[unit]]
+name = "runtime/bench/runner.py:coverage_spec"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-40"
+
+[[unit]]
+name = "runtime/bench/runner.py:append_coverage"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-40"
+
+[[unit]]
+name = "runtime/bench/runner.py:judge_coverage"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-40"
+
+[[unit]]
+name = "runtime/bench/runner.py:replay_score"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-40"
