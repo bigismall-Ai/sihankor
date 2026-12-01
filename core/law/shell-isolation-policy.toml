@@ -1,0 +1,94 @@
+# shell 隔离与资源上限册（P0-2）——判据住法源，runtime 面只求值。
+#
+# 授权链：RUL p0-2-shell-isolation（待签）→ 本件 → runtime/sihruntime/shell_sandbox.py
+#   （沙箱装配与资源核执法面）＋ runtime/sihruntime/devices.py（模型面 shell／
+#   background_job 走沙箱；验收面 inherit_env=True 不走）。
+#
+# 来历（2026-12-01，用户裁定原话：「你用租约立即开始P0 1-3」之 P0-2）：
+#   模型面（inherit_env=False）的 shell 必须进 **OS 级沙箱**——只许工作区读写
+#   与明确临时目录，默认禁网；同时受内存／CPU／进程数／输出体积／墙钟五项上限。
+#   验收面（inherit_env=True）不套模型沙箱（验收命令是封口包线的法定件），但仍
+#   走既有墙钟钳与验收白名单环境——两套策略的边界见 [faces]。
+#
+# 纪律：**数值住本件，代码零字面量**——改上限即改本件（随裁定），不许改码。
+# 失败关闭：件缺／键缺／值非法／平台无沙箱＝拒载（不猜、不降级到裸 shell）。
+
+[schema]
+id = "shell-isolation-policy"
+ruling = "p0-2-shell-isolation"
+face = "model-shell"
+
+# —— 资源上限（五项，缺一即拒载）——
+[limits]
+# 内存上限（MB）——RLIMIT_AS 执法。
+memory_mb = 2048
+# CPU 时间上限（秒）——RLIMIT_CPU 执法。
+cpu_seconds = 300
+# 进程数上限（同进程组内）——超限即杀组并报资源错。
+max_processes = 64
+# 输出体积上限（字节，stdout＋stderr 合计）——超限即杀组并报资源错。
+max_output_bytes = 1048576
+# 墙钟上限（秒）——模型面生效时限的硬顶（既有钳之外再加这一顶）。
+wall_clock_s = 300
+
+# —— 平台矩阵（不支持的平台明确拒模型 shell，不伪装支持）——
+[platforms]
+# macOS：系统自带 sandbox-exec（Seatbelt profile）——文件读写按 profile 裁剪，
+#   网络默认禁。不支持的 macOS 版本上 profile 拒载＝沙箱不可用＝失败关闭。
+macos = "sandbox-exec"
+# Linux：bubblewrap（bwrap）——命名空间隔离（网络命名空间＝断网）。
+linux = "bwrap"
+# 其它平台：一律拒绝模型面 shell（本册不认的字面量后端＝不存在）。
+other = "unsupported"
+
+# —— macOS Seatbelt profile 模板 ——
+# 占位符由 runtime 面按实况展开（代码只做机械替换）：
+#   __WRITE_WORKSPACE__ → 工作区可写子路径子句
+#   __WRITE_SCOPE__     → 明确临时目录可写子路径子句
+#   __READ_HOME__       → 家目录子树禁读子句（家目录下的工具链另开后读子句）
+#   __READ_SCOPE__      → 工作区＋工具链可读子路径子句
+# 底子 (allow default)＋逐条 deny：Seatbelt 取**末条命中**者，故「先禁后开」。
+[profiles.macos]
+template = """
+(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(allow file-write* __WRITE_WORKSPACE__ __WRITE_SCOPE__)
+(deny file-read* __READ_HOME__)
+(allow file-read* __READ_SCOPE__)
+"""
+
+# —— 读禁根（系统敏感面；不在工具链／工作区面内的一律禁读）——
+# 例外：家目录子树整体禁读（工具链目录另开后读子句覆盖）。
+[paths]
+denied_read_roots = ["/etc", "/private/etc"]
+# 临时目录（明确写出：模型面唯一许写的仓外目录）。
+temp_roots = ["/private/tmp", "/tmp"]
+
+# —— Linux 后端（bwrap）——
+[backends.bwrap]
+kind = "argv"
+exe = "bwrap"
+# 命名空间：网络／pid／ipc／uts 全断（--unshare-all 蕴含断网）。
+unshare_all = true
+die_with_parent = true
+# 只读绑定（系统面）；不存在者跳过（不因缺目录拒载）。
+ro_bind_roots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt", "/root"]
+# 可写绑定（工作区＋工具链＋临时目录）——与 macOS 面同语义。
+bind_roots = ["__WORKSPACE__", "__TOOLCHAIN__", "__TEMP__"]
+# procfs／devfs（bwrap 必需面）。
+proc = "/proc"
+dev = "/dev"
+
+# —— 两套策略的边界（报告与手册引这一段）——
+[faces]
+model = """
+inherit_env=False：进 OS 级沙箱（macOS=sandbox-exec／Linux=bwrap）＋五项资源上限；
+只许工作区读写与明确临时目录；默认禁网；越界／超限／沙箱不可用一律失败关闭。
+危险正则（guard-actions 词典）**不替代**沙箱——它是沙箱**内**的第二层升签。
+"""
+accept = """
+inherit_env=True：不套模型沙箱（验收命令是封口包线的法定冻结件，不是模型现编）；
+仍走既有验收白名单环境（_accept_env）与既有墙钟钳（clamp_high 验收窗口）。
+"""

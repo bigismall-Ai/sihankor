@@ -40,6 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import blobstore, search_backends
+from . import shell_sandbox
 from . import workorder as womod
 from . import named_deletion as memlaw07      # MEM-07 点名删除律（2026-11-20 删除立法批）
 from .canon import canonical_json, sha16
@@ -5031,23 +5032,47 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
         raise DeviceError(f"cwd 不是目录：{cwd!r}")
 
     started = time.time()
-    # 验收环境批：验收面（inherit_env=True）`-c` 不重读登录档——继承 PATH 才
-    # 落地（-l 的 /etc/profile 会把 PATH 洗回系统默认）；模型面 `-lc` 不动。
-    proc = subprocess.Popen(["/bin/sh", "-c" if inherit_env else "-lc", cmd], cwd=workdir,
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE,
-                            env=_accept_env() if inherit_env else _clean_env(),
-                            start_new_session=True)
-    timed_out = False
-    killed_after: float | None = None
-    try:
-        raw_out, raw_err = proc.communicate(timeout=applied)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        killed_after = time.time() - started
-        _kill_group(proc)
-        raw_out, raw_err = proc.communicate()
-    duration_ms = int((time.time() - started) * 1000)
+    sandbox_info: dict | None = None
+    limits_info: dict | None = None
+    resource_error: str | None = None
+    if inherit_env:
+        # 验收面：**不套模型沙箱**——验收命令是封口包线冻结的法定件，不是模型
+        # 现编的；仍走既有验收白名单环境（`_accept_env`）与既有墙钟钳
+        # （clamp_high 验收窗口）。两套策略边界见 core/law/shell-isolation-policy.toml。
+        proc = subprocess.Popen(["/bin/sh", "-c", cmd], cwd=workdir,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE,
+                                env=_accept_env(),
+                                start_new_session=True)
+        timed_out = False
+        killed_after: float | None = None
+        try:
+            raw_out, raw_err = proc.communicate(timeout=applied)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            killed_after = time.time() - started
+            _kill_group(proc)
+            raw_out, raw_err = proc.communicate()
+        exit_code = int(proc.returncode if proc.returncode is not None else -1)
+        duration_ms = int((time.time() - started) * 1000)
+    else:
+        # P0-2：模型面进 **OS 级沙箱**（判据住 core/law/shell-isolation-policy.toml）
+        # ——只许工作区读写与明确临时目录、默认禁网，并受内存／CPU／进程数／
+        # 输出体积／墙钟五项上限。沙箱不可用＝拒（失败关闭），不回退裸 shell。
+        try:
+            res = shell_sandbox.run_sandboxed(
+                root, cmd, _rel_cwd(root, workdir), applied, _clean_env())
+        except shell_sandbox.SandboxError as exc:
+            raise DeviceError(f"沙箱不可用（失败关闭）：{exc}") from exc
+        raw_out = res["stdout_bytes"]
+        raw_err = res["stderr_bytes"]
+        timed_out = bool(res["timed_out"])
+        killed_after = res["killed_after_s"]
+        exit_code = int(res["exit_code"])
+        duration_ms = int(res["duration_ms"])
+        sandbox_info = res["sandbox"]
+        limits_info = res["limits"]
+        resource_error = res["resource_error"]
 
     stdout, out_meta = _truncate_output(raw_out or b"")
     stderr, err_meta = _truncate_output(raw_err or b"")
@@ -5056,7 +5081,7 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
     return {
         "cmd": cmd,
         "cwd": _rel_cwd(root, workdir),
-        "exit_code": int(proc.returncode if proc.returncode is not None else -1),
+        "exit_code": exit_code,
         "stdout": stdout,
         "stderr": stderr,
         "duration_ms": duration_ms,
@@ -5068,6 +5093,10 @@ def shell(root: Path, cmd: str, cwd: str = ".", timeout_s: float = SHELL_TIMEOUT
         "applied_timeout_s": applied,
         "out_sha": digest,
         "truncated": {"stdout": out_meta, "stderr": err_meta},
+        # P0-2 沙箱面（模型面有值；验收面为 None＝不套模型沙箱）。
+        "sandbox": sandbox_info,
+        "limits": limits_info,
+        "resource_error": resource_error,
     }
 
 
@@ -5251,10 +5280,19 @@ def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
     log_path = bg / f"{job_id}.log"
     log_fh = log_path.open("wb")
     try:
-        proc = subprocess.Popen(["/bin/sh", "-lc", cmd], cwd=Path(root),
+        # P0-2：后台作业（模型面）同样进 **OS 级沙箱**——沙箱不可用＝拒
+        # （失败关闭，不回退裸 shell）；资源上限与模型 shell 同册。
+        try:
+            plan = shell_sandbox.build_plan(workspace=Path(root))
+            limits = shell_sandbox.policy_limits()
+        except shell_sandbox.SandboxError as exc:
+            raise DeviceError(f"沙箱不可用（失败关闭）：{exc}") from exc
+        argv = list(plan["argv"]) + ["/bin/sh", "-lc", cmd]
+        proc = subprocess.Popen(argv, cwd=Path(root),
                                 stdin=subprocess.DEVNULL, stdout=log_fh,
                                 stderr=subprocess.STDOUT, env=_clean_env(),
-                                start_new_session=True)
+                                start_new_session=True,
+                                preexec_fn=shell_sandbox.rlimit_preexec(limits))
     finally:
         log_fh.close()
     _BG_PROCS[int(proc.pid)] = proc
