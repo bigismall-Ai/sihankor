@@ -10,6 +10,11 @@
   engine.create   开仓前校验（字段闭集合规＋sealed_hash 重算对上＋来源假设认准 AGT-17）
   gateway         批次对表（重算对不上→workorder.voided，AGT-18）
   engine._finish  收工判定（包线内验收命令→batch.judged，AGT-19／AGT-20）
+
+P0-4 任务有效性闸（law/p0-task-validity，2026-12-01）：开仓校验并入 spec 验收子句→
+accept 断言覆盖表（coverage_table／coverage_problems）——封口时每条 spec 验收子句
+至少被一条验收命令覆盖，缺覆盖／伪覆盖即拒封口；判据住政策件
+[workorder.task_validity]，本件零私设字段名。
 """
 from __future__ import annotations
 
@@ -44,9 +49,13 @@ class WorkorderError(Exception):
 #: 可选格的类型闭集（政策件声明的类型名 → 求值式）——代码只认这几名，
 #: 政策件声明了表外的类型名＝政策件缺陷，拒载（fail-closed，不许当 str 蒙过）。
 #: str 型：须是非空串（声明格在却填空＝没填，不许半吊子值进快照）。
+#: clause_list 型（P0-4 任务有效性闸，law/p0-task-validity）：spec 验收子句清单——
+#: 非空表、逐条是表（行形与覆盖判据住政策件 [workorder.task_validity]，本闭集只管形状）。
 OPTIONAL_TYPES = {
     "bool": lambda v: isinstance(v, bool),
     "str": lambda v: isinstance(v, str) and bool(v.strip()),
+    "clause_list": lambda v: isinstance(v, list) and bool(v)
+                          and all(isinstance(row, dict) for row in v),
 }
 
 
@@ -54,11 +63,18 @@ def policy_path() -> Path:
     return Path(os.environ.get(POLICY_ENV, "") or POLICY_PATH)
 
 
+def policy_version(text: str) -> str:
+    """政策指纹＝全文哈希（含注释与空白；前缀 wp:）——机器派生，政策件不写字面量
+    version（政策件头注声明本式；与 canon.sha16 同式，py/eyes.policy_version 同款）。"""
+    return "wp:" + sha16(text)
+
+
 def load_policy(path: Path | None = None) -> dict:
     """加载政策件并取三件闭集（失败关闭——工单面无判据不执法）。"""
     p = Path(path) if path is not None else policy_path()
     try:
-        doc = tomllib.loads(p.read_text(encoding="utf-8"))
+        text = p.read_text(encoding="utf-8")
+        doc = tomllib.loads(text)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise WorkorderError(f"工单政策件读不了（fail-closed）：{p}：{exc}") from exc
     try:
@@ -103,11 +119,78 @@ def load_policy(path: Path | None = None) -> dict:
         "ref_pattern": str(ib.get("ref_pattern") or ""),
         "payload_keys": {str(k): str(v) for k, v in (ib.get("payload_keys") or {}).items()},
     }
+    # 修订链 [[superseded]]（P0-4 起有链）：被本版取代的政策指纹入链——旧形工单按其
+    # 封口时口径验（版本豁免，不静默降级；政策件头注声明本口径）。装载即验：条目须
+    # 是表、指纹须形如 wp:<16hex>（越形＝政策件缺陷，拒载）。链上放谁的指纹属立法
+    # 内容（是否真为被取代版本由人对法面审——数据断言在测试面钉链首≠本版）。
+    current_fp = policy_version(text)
+    superseded = doc.get("superseded") or []
+    if not isinstance(superseded, list):
+        raise WorkorderError("工单政策件 [[superseded]] 须是条目数组（fail-closed）")
+    for i, row in enumerate(superseded, 1):
+        if not isinstance(row, dict):
+            raise WorkorderError(
+                f"工单政策件 [[superseded]] 第 {i} 条不是表（fail-closed）")
+        fp = str(row.get("fingerprint") or "")
+        if not re.fullmatch(r"wp:[0-9a-f]{16}", fp):
+            raise WorkorderError(
+                f"工单政策件 [[superseded]] 第 {i} 条指纹须形如 wp:<16hex>，收到 {fp!r}")
+    # P0-4 任务有效性闸判据段（[workorder.task_validity]，law/p0-task-validity）：
+    # 段缺＝闸未立（旧政策件照载，零执法——与 intent_bridge 同款口径）；段在则逐键
+    # 必齐＋与可选格声明交叉对表（错一件＝政策件缺陷，拒载——判据住数据件，本件
+    # 零私设字段名）。
+    tv_raw = (doc.get("workorder") or {}).get("task_validity")
+    tv: dict = {}
+    if tv_raw is not None:
+        if not isinstance(tv_raw, dict):
+            raise WorkorderError(
+                "工单政策件 [workorder.task_validity] 不是表（fail-closed）")
+        try:
+            clauses_field = str(tv_raw["clauses_field"])
+            clause_id_field = str(tv_raw["clause_id_field"])
+            clause_fields = [str(x) for x in tv_raw["clause_fields"]]
+            clause_id_pattern = str(tv_raw["clause_id_pattern"])
+            covers_field = str(tv_raw["covers_field"])
+        except (KeyError, TypeError) as exc:
+            raise WorkorderError(
+                f"工单政策件 [workorder.task_validity] 缺键（fail-closed）：{exc}") from exc
+        # 交叉对表三道（政策件自洽——错一件即缺陷，拒载）：
+        #   ① clauses_field 须已入包线可选格闭集、且类型声明为 clause_list；
+        #   ② clause_fields 须含 id 格；id 形须可编译；
+        #   ③ covers_field 须非空、不撞 accept_cmd 必填格（它是行上可选格）。
+        if clauses_field not in optional:
+            raise WorkorderError(
+                f"工单政策件 task_validity.clauses_field {clauses_field!r} 未入 "
+                f"envelope_fields_optional（可选格闭集；fail-closed）")
+        if optional.get(clauses_field) != "clause_list":
+            raise WorkorderError(
+                f"工单政策件 {clauses_field} 的类型须声明为 clause_list"
+                f"（现 {optional.get(clauses_field)!r}；fail-closed）")
+        if clause_id_field not in clause_fields:
+            raise WorkorderError(
+                f"工单政策件 task_validity.clause_fields 缺 id 格 "
+                f"{clause_id_field!r}（fail-closed）")
+        try:
+            re.compile(clause_id_pattern)
+        except re.error as exc:
+            raise WorkorderError(
+                f"工单政策件 task_validity.clause_id_pattern 编译不了（fail-closed）：{exc}") from exc
+        if not covers_field or covers_field in set(accept_cmd_fields):
+            raise WorkorderError(
+                f"工单政策件 task_validity.covers_field {covers_field!r} 为空或撞 "
+                f"accept_cmd 必填格（fail-closed）")
+        tv = {"clauses_field": clauses_field,
+              "clause_id_field": clause_id_field,
+              "clause_fields": clause_fields,
+              "clause_id_pattern": clause_id_pattern,
+              "covers_field": covers_field}
     return {"envelope_fields": envelope_fields, "accept_cmd_fields": accept_cmd_fields,
             "provenance": provenance, "kinds": kinds, "verdict_values": verdict_values,
             "envelope_fields_optional": optional,
             "intent_bridge": intent_bridge,
-            "judged_payload": judged_payload}
+            "judged_payload": judged_payload,
+            "task_validity": tv,
+            "policy_version": current_fp}
 
 
 def event_kinds(policy: dict) -> dict[str, str]:
@@ -157,9 +240,161 @@ def envelope_sha16(envelope: dict) -> str:
     return sha16(canonical_json(body))
 
 
+# ---- P0-4 任务有效性闸（law/p0-task-validity，2026-12-01）----
+# spec 验收子句→accept 断言覆盖表。病根＝验收命令真跑过、但没测 spec 要求的那件事
+# （命令级通过≠任务有效）。判据全住政策件 [workorder.task_validity]，本件只求值：
+#   * 子句带稳定 id（形状照政策件声明的 clause_id_pattern 整串匹配）；
+#   * 每条 accept_cmd 必须声明 covers（覆盖的子句 id 清单）；
+#   * 封口时每个子句至少被一条 accept_cmd 覆盖——缺覆盖即拒封口；
+#   * covers 引未声明 id＝伪覆盖，同拒（覆盖表只认声明过的 id）。
+# 旧工单兼容（版本豁免，不静默降级）：accept_clauses 与 covers 两格全不带的完整旧形
+# 工单照政策件 [[superseded]] 链首条声明的旧口径验（封口哈希逐字节不变）；有 covers
+# 无子句表的半新半旧形＝伪覆盖形，拒——豁免只认完整旧形。
+
+
+def task_validity(policy: dict) -> dict | None:
+    """覆盖闸判据（政策件 [workorder.task_validity] 现读）；段缺＝闸未立（None）。"""
+    tv = (policy or {}).get("task_validity")
+    return tv if isinstance(tv, dict) and tv else None
+
+
+def coverage_table(envelope: dict, policy: dict) -> dict:
+    """覆盖表机械复算（P0-4）：纯函数零 IO，封口校验、测试与账面复算同锚这一张表。
+
+    返回：
+      {"table":    {子句 id: [覆盖它的 accept_cmd 序号（1 起始），升序]},
+       "uncovered": [无任何命令覆盖的子句 id（升序)],
+       "dangling":  [covers 引了但子句表没声明的 id（升序)]}
+    子句表不在场（旧形工单／闸未立）＝无覆盖表可言，三键皆空表。
+    """
+    empty = {"table": {}, "uncovered": [], "dangling": []}
+    tv = task_validity(policy)
+    if not tv or not isinstance(envelope, dict):
+        return empty
+    rows = envelope.get(tv["clauses_field"])
+    if not isinstance(rows, list):
+        return empty
+    cmds = envelope.get("accept_cmds") or []
+    table: dict[str, list[int]] = {}
+    id_field = tv["clause_id_field"]
+    covers_field = tv["covers_field"]
+    for row in rows:
+        if isinstance(row, dict):
+            cid = str(row.get(id_field) or "")
+            if cid:
+                table[cid] = []
+    for i, cmd in enumerate(cmds, 1):
+        if not isinstance(cmd, dict):
+            continue
+        for raw in cmd.get(covers_field) or []:
+            cid = str(raw)
+            if cid in table and i not in table[cid]:
+                table[cid].append(i)
+    uncovered = sorted(cid for cid, covered in table.items() if not covered)
+    declared = set(table)
+    dangling = sorted({str(raw) for cmd in cmds if isinstance(cmd, dict)
+                       for raw in (cmd.get(covers_field) or [])
+                       if str(raw) not in declared})
+    return {"table": table, "uncovered": uncovered, "dangling": dangling}
+
+
+def coverage_problems(envelope: dict, policy: dict) -> list[str]:
+    """P0-4 任务有效性闸求值（封口校验的组成面）；返回问题清单（空＝合规）。
+
+    口径（判据全住政策件 [workorder.task_validity]，本件零私设字段名）：
+      ① 子句表不在场：任一 accept_cmd 行带了 covers＝伪覆盖形（覆盖表无从对表），拒；
+        两格全不带＝完整旧形，版本豁免照旧放行（[[superseded]] 链首条声明的口径）；
+      ② 子句表在场：须非空（空表＝假声明）；子句行恰合 clause_fields 闭集、id 合形
+        且唯一、其余格非空串；每条 accept_cmd 必须声明 covers（非空、无重、逐个 id
+        在子句表内）；每个子句至少被一条命令覆盖（缺覆盖＝封口拒）。
+    """
+    tv = task_validity(policy)
+    if not tv:
+        return []
+    clauses_field = tv["clauses_field"]
+    covers_field = tv["covers_field"]
+    id_field = tv["clause_id_field"]
+    pattern = tv["clause_id_pattern"]
+    problems: list[str] = []
+    envelope = envelope if isinstance(envelope, dict) else {}
+    rows = envelope.get(clauses_field)
+    cmds = envelope.get("accept_cmds") or []
+    if not isinstance(rows, list):
+        if any(isinstance(c, dict) and covers_field in c for c in cmds):
+            problems.append(
+                f"accept_cmds 声明了 {covers_field} 却无 {clauses_field} 子句表"
+                f"（覆盖表无从对表——伪覆盖形，拒）")
+        return problems                      # 完整旧形＝版本豁免，无覆盖问题
+    if not rows:
+        problems.append(
+            f"{clauses_field} 为空表（要么声明子句要么不带此格——空表＝假声明，拒）")
+        return problems
+    clause_fields = set(tv["clause_fields"])
+    content_fields = [f for f in tv["clause_fields"] if f != id_field]
+    seen: dict[str, int] = {}
+    for i, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            problems.append(f"{clauses_field} 第 {i} 条不是表")
+            continue
+        bad = sorted(set(row) ^ clause_fields)
+        if bad:
+            problems.append(f"{clauses_field} 第 {i} 条字段不符闭集（差 {bad}）")
+            continue
+        cid = str(row.get(id_field) or "")
+        if not re.fullmatch(pattern, cid):
+            problems.append(
+                f"{clauses_field} 第 {i} 条 id 越形（须整串匹配 {pattern}）：{cid!r}")
+            continue
+        if cid in seen:
+            problems.append(
+                f"{clauses_field} 子句 id 重复：{cid!r}（第 {seen[cid]} 条与第 {i} 条"
+                "——id 稳定唯一，覆盖表按 id 对表）")
+            continue
+        seen[cid] = i
+        for field in content_fields:
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                problems.append(
+                    f"{clauses_field} 第 {i} 条 {field} 为空（子句须带非空内容）")
+    declared = set(seen)
+    for i, cmd in enumerate(cmds, 1):
+        if not isinstance(cmd, dict):
+            continue                         # 非表行已由包线闭集检查点名，不重报
+        covers = cmd.get(covers_field)
+        if covers_field not in cmd:
+            problems.append(
+                f"accept_cmds 第 {i} 条未声明 {covers_field}（{clauses_field} 在场时"
+                "每条验收命令必须声明覆盖的子句 id）")
+            continue
+        if not isinstance(covers, list) or not covers:
+            problems.append(
+                f"accept_cmds 第 {i} 条 {covers_field} 须是非空 id 清单"
+                "（声明覆盖却一条不指＝没指）")
+            continue
+        ids = [str(c) for c in covers]
+        if len(set(ids)) != len(ids):
+            problems.append(f"accept_cmds 第 {i} 条 {covers_field} 有重复 id：{ids}")
+        unknown = sorted({c for c in ids if c not in declared})
+        if unknown:
+            problems.append(
+                f"accept_cmds 第 {i} 条 {covers_field} 引用未声明的子句 id {unknown}"
+                f"（伪覆盖——覆盖表只认 {clauses_field} 里声明过的 id）")
+    ct = coverage_table(envelope, policy)
+    if ct["uncovered"]:
+        problems.append(
+            f"验收子句 {ct['uncovered']} 无任何 accept_cmd 覆盖（缺覆盖——封口拒："
+            "每条 spec 验收子句至少被一条验收命令覆盖）")
+    return problems
+
+
 def validate_envelope(envelope, policy: dict, task_class: str = "",
                       targets_open_classes: tuple[str, ...] | list[str] = ()) -> list[str]:
     """包线快照合不合口径（政策件三闭集逐条求值）；返回问题清单（空＝合规）。
+
+    P0-4（law/p0-task-validity）：任务有效性闸并入本出口——政策件
+    [workorder.task_validity] 在场时逐条求值 spec 验收子句→accept 断言覆盖表
+    （子句合形、covers 逐个可对表、每子句至少一条命令覆盖）；缺覆盖／伪覆盖即拒
+    封口。闸未立（段缺）＝零执法，旧政策件逐字节照旧。
 
     施工类批（law/construction-class，2026-11-15）按类别放行 targets 开集：
       * ``output_schema`` 是结构表且显式带 ``targets`` 键、值为空表时——
@@ -228,11 +463,15 @@ def validate_envelope(envelope, policy: dict, task_class: str = "",
         problems.append("accept_cmds 为空（AGT-17：包线非空）")
     else:
         cmd_fields = set(policy["accept_cmd_fields"])
+        # P0-4：covers 是行上可选格（政策件 [workorder.task_validity].covers_field
+        # 现读；闸未立＝无此可选格——旧政策件行闭集逐字节同旧）。
+        _covers_field = str((policy.get("task_validity") or {}).get("covers_field") or "")
+        _optional_cmd = {_covers_field} if _covers_field else set()
         for i, row in enumerate(cmds, 1):
             if not isinstance(row, dict):
                 problems.append(f"accept_cmds 第 {i} 条不是表")
                 continue
-            bad = sorted(set(row) ^ cmd_fields)
+            bad = sorted((set(row) ^ cmd_fields) - _optional_cmd)
             if bad:
                 problems.append(f"accept_cmds 第 {i} 条字段不符闭集（差 {bad}）")
                 continue
@@ -256,6 +495,10 @@ def validate_envelope(envelope, policy: dict, task_class: str = "",
                     f"output_schema.targets 空（类别 {cls} 的工单须预钉目标；"
                     "targets 开集类别："
                     f"{'、'.join(sorted(open_classes)) if open_classes else '无'}）")
+    # P0-4 任务有效性闸：spec 验收子句→accept 断言覆盖表（判据住政策件
+    # [workorder.task_validity]；缺覆盖／伪覆盖即拒封口——问题并入包线校验出口，
+    # 封口走 validate_envelope 的调用方一律拿到同一份红面）。
+    problems.extend(coverage_problems(envelope, policy))
     sealed = envelope.get("sealed_hash")
     if not isinstance(sealed, str) or not sealed.strip():
         problems.append("sealed_hash 缺位（AGT-17：未封口不许开工）")
