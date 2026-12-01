@@ -241,7 +241,6 @@ def _bwrap_argv(doc: dict, workspace: Path) -> list[str]:
     dev_root = str(backend.get("dev") or "/dev")
     argv += ["--proc", proc_root, "--dev", dev_root]
     bind_roots: list[Path] = [workspace]
-    bind_roots += _toolchain_roots()
     bind_roots += [Path(p) for p in doc["paths"]["temp_roots"]]
     seen: set[str] = set()
     for root in bind_roots:
@@ -252,6 +251,15 @@ def _bwrap_argv(doc: dict, workspace: Path) -> list[str]:
         if not Path(text).exists():
             continue
         argv += ["--bind", text, text]
+    # 工具链与系统面：**只读**绑定（与 macOS 面同语义——工具链可读不可写）。
+    for root in _toolchain_roots():
+        text = str(root)
+        if text in seen:
+            continue
+        seen.add(text)
+        if not Path(text).exists():
+            continue
+        argv += ["--ro-bind", text, text]
     for raw in backend.get("ro_bind_roots", []):
         text = str(raw)
         if not text.startswith("/") or not Path(text).exists():
