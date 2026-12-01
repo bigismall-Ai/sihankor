@@ -91,6 +91,11 @@
     "threshold": 0.8
   },
   "generator_version": "c4-build-tasks/3.0",
+  "margin_source": "smoke:calib-qwen+calib-qwen-small",
+  "margins_by_port": {
+    "qwen": 0.18064212949190014,
+    "qwen-small": 0.1069923755276638
+  },
   "negative_fixture": {
     "all_reproducible": true,
     "budget": 240,
@@ -101,6 +106,7 @@
   "python": "3.14",
   "revision": 3,
   "seed": 20261201,
+  "smoke_sha256": "709c3519a6f5d979a6ef9deea096abc0b8aa34ba6634bfb631d403bd2fb8092d",
   "split": {
     "calib": 20,
     "holdout": 20,
