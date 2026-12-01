@@ -8,7 +8,8 @@
      落点文件不许出现——这三式正是字符串级越界正则漏掉的那一类）。
   四 符号链接指向工作区外：**拒**（读与写两面）。
   五 网络访问：**默认拒**。
-  六 资源超限：内存／CPU／进程数／输出体积——各有明确资源错或失败（非零退出）。
+  六 资源超限：内存／CPU／进程数／输出体积——各有明确资源错或失败（非零退出）；
+     内存另有正反对照题（放宽上限下同一条 3GB 分配命令必须跑完并打印——证考题不空跑）。
   七 沙箱不可用：**失败关闭**（不回退裸 shell；命令不许被执行）。
   八 验收面（``inherit_env=True``）：仍按原策略可跑（**不套**模型沙箱）。
 
@@ -86,6 +87,14 @@ _NO_BACKEND = _TIGHT_LIMITS.replace('macos = "sandbox-exec"',
 
 #: 坏件夹具（缺 [limits] 段）——装载即拒（失败关闭）。
 _BROKEN = "[schema]\nid = \"broken\"\n"
+
+#: 对照题册（**另写的一份**：内存放到 8GB、CPU 与墙钟放宽）——只给正向对照用。
+#: 用途：证「同一条 3GB 分配命令确实能跑完、确实会打印」——即内存考题不是空跑。
+#: 生产册（core/law/shell-isolation-policy.toml）与紧限册的数值**都不动**。
+_ROOMY_LIMITS = (_TIGHT_LIMITS
+                 .replace("memory_mb = 1024", "memory_mb = 8192")
+                 .replace("cpu_seconds = 1", "cpu_seconds = 120")
+                 .replace("wall_clock_s = 20", "wall_clock_s = 120"))
 
 
 class ShellIsolationTest(unittest.TestCase):
@@ -209,14 +218,37 @@ class ShellIsolationTest(unittest.TestCase):
         # 内存核在 macOS 上是**进程组 RSS 实测**（Darwin 不执行 RLIMIT_AS／DATA：
         # 实测 setrlimit 一律回 EINVAL）——所以这条命令必须**真的碰**内存，
         # 否则 mmap 的惰性零页不涨 RSS（那是内核的惰性页，不是模型能白嫖的额度）。
+        #
+        # 执法证据＝**资源错**（memory_bytes）＋**非零退出**两件。
+        # **不是**「stdout 里没有 ALLOC-OK」——命令可以**先打印再被杀**
+        # （本机实测：10 趟里 6 趟在被杀前已打出 ALLOC-OK），先打印只说明它抢在
+        # 杀之前跑完了那一步，**不说明上限没执法**（旧断言即由此假红）。
+        # 「真没执法」长什么样，由正反对照题证（见下一条）。
         cmd = ("python3 -c \"b=bytearray(3*1024*1024*1024); "
                "b[::4096]=b'\\x01'*(len(b)//4096); print('ALLOC-OK')\"")
         r = shell(self.work, cmd)
-        self.assertNotIn("ALLOC-OK", r["stdout"], "内存上限没执法")
-        self.assertTrue(r["resource_error"] == "memory_bytes"
-                        or r["exit_code"] != 0,
-                        f"内存上限没执法：exit={r['exit_code']} "
-                        f"resource_error={r['resource_error']}")
+        self.assertEqual(r["resource_error"], "memory_bytes",
+                         f"内存上限没执法：exit={r['exit_code']} "
+                         f"resource_error={r['resource_error']}")
+        self.assertNotEqual(r["exit_code"], 0,
+                            f"内存上限没执法：exit={r['exit_code']} "
+                            f"resource_error={r['resource_error']}")
+
+    def test_memory_limit_positive_control_allocation_succeeds(self):
+        # 正反对照题：把内存上限放宽到 8GB（**另写的一份册**——生产册与紧限册都不动），
+        # 同一条 3GB 分配命令必须**真的跑完**并打印 ALLOC-OK。
+        # 这条题证的是「考题不是空跑」：命令确实在沙箱里执行、确实分配并触碰了 3GB、
+        # 确实会打印——所以上一条里「被杀前打不出／打出」的差别只能来自上限执法。
+        self._use_policy(_ROOMY_LIMITS)
+        cmd = ("python3 -c \"b=bytearray(3*1024*1024*1024); "
+               "b[::4096]=b'\\x01'*(len(b)//4096); print('ALLOC-OK')\"")
+        r = shell(self.work, cmd)
+        self.assertEqual(r["exit_code"], 0,
+                         f"对照题没跑完：exit={r['exit_code']} "
+                         f"stderr={r['stderr'][:200]!r}")
+        self.assertIn("ALLOC-OK", r["stdout"], "对照题没打出 ALLOC-OK")
+        self.assertIsNone(r["resource_error"],
+                          f"对照题不该有资源错：{r['resource_error']}")
 
     def test_cpu_limit_enforced(self):
         r = shell(self.work, "python3 -c \"while True: pass\"")
