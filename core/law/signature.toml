@@ -5947,3 +5947,62 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；LSE-13：派工失败熔断阈值（政策件现读）。"
+
+# ── AGT-42/43 决策冲突与决策双向包含冗余（批：决策冲突数学化）──
+# 判据侧在 core/mathematical-model/agent-runtime.toml AGT-42/43；此处只登记符号面。
+# decision.conflict / decision.redundant 在公式左侧出现（定义位）；其余三者为被套用原语。
+
+[[symbol]]
+name = "decision.conflict"
+kind = "predicate"
+arity = 2
+defined_in = "AGT-42"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "决策冲突谓词（作用域同＋前决同＋效果相异）；布尔位出现，按谓词记；左侧出现位：AGT-42。"
+
+[[symbol]]
+name = "same_scope"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "同作用域谓词（二元）；只被套用，无左侧出现位。"
+
+[[symbol]]
+name = "same_precondition"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "同前决谓词（二元）；只被套用，无左侧出现位。"
+
+[[symbol]]
+name = "decision.subsumes"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "决策互相收纳谓词（二元，⊑ 单向）；只被套用，无左侧出现位（定义条未立，先作原语记）。"
+
+[[symbol]]
+name = "decision.redundant"
+kind = "predicate"
+arity = 2
+defined_in = "AGT-43"
+status = "proposed"
+role = "defined"
+type = ""
+term = ""
+note = "决策冗余谓词（双向互收才算冗余）；布尔位出现，按谓词记；左侧出现位：AGT-43。"

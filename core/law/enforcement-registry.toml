@@ -2239,3 +2239,23 @@ status = "pure_law"
 note = "R 与 W_min 同源派生（R(q) = W_min(q)——零第二常数）：公式级见证两臂在位（py/witness/CONV-06.toml：a 正例同值／b 护栏臂另立第二常数公式红）；配置面单值（[convergence].w_min，close_window_mult 为工单件4 原文「缓刑后再 W_min」的级联结构非第二观察窗）；落 pure_law 带转绿路径。"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
+
+# ── AGT-42/43 决策冲突与决策冗余（纯法条面）──
+# 限度：现有裁定只给叙事正文，仓内尚无结构化 decision registry（决策面的机器可读登记表）——
+#   故本两条无执法点可挂，status=pure_law 认输态；不虚报 enforced（诚实登记优先于好看）。
+#   升级条件＝structural-acknowledged：结构化 decision registry 落地并经人签认后转人重定性。
+[[entry]]
+fact_id = "AGT-42"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "决策冲突判据入册（作用域／前决／效果三位齐判）——现有裁定为叙事正文、仓内无结构化 decision registry，无机械执法点可挂，认输态不虚报 enforced"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"
+
+[[entry]]
+fact_id = "AGT-43"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "决策双向包含冗余判据入册（互相收纳才算冗余）——现有裁定为叙事正文、仓内无结构化 decision registry，无机械执法点可挂，认输态不虚报 enforced"
+watchers = ["执法登记"]
+upgrade_when = "structural-acknowledged"

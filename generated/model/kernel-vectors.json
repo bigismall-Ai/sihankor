@@ -3516,6 +3516,55 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "agent-runtime",
+   "canon": "defined(score(b)) ⟺ (ledger_ok(b) ∧ ((judged(b) / total(b)) ≥ min_ratio(b)))",
+   "canon_free": "defined(score(qfv0)) ⟺ (ledger_ok(qfv0) ∧ ((judged(qfv0) / total(qfv0)) ≥ min_ratio(qfv0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "defined(score(b)) ⟺ (ledger_ok(b) ∧ ((judged(b) / total(b)) ≥ min_ratio(b)))|c0c462404b712f5a|si:7c6467dc8de62199",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-APPEND"
+   ],
+   "derived": [
+    "AGT-34"
+   ],
+   "expression": "defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))",
+   "fact_id": "AGT-40",
+   "identity": "si:7581dddb501cd705",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "decision.conflict(d1, d2) ⟺ ((same_scope(d1, d2) ∧ same_precondition(d1, d2)) ∧ (effect(d1) ≠ effect(d2)))",
+   "canon_free": "decision.conflict(qfv0, qfv1) ⟺ ((same_scope(qfv0, qfv1) ∧ same_precondition(qfv0, qfv1)) ∧ (effect(qfv0) ≠ effect(qfv1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "decision.conflict(d1, d2) ⟺ ((same_scope(d1, d2) ∧ same_precondition(d1, d2)) ∧ (effect(d1) ≠ effect(d2)))|d3fd326b745ca946",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)",
+   "fact_id": "AGT-42",
+   "identity": "si:ce5a3df94030b9a3",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "agent-runtime",
+   "canon": "decision.redundant(d1, d2) ⟺ (decision.subsumes(d1, d2) ∧ decision.subsumes(d2, d1))",
+   "canon_free": "decision.redundant(qfv0, qfv1) ⟺ (decision.subsumes(qfv0, qfv1) ∧ decision.subsumes(qfv1, qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "decision.redundant(d1, d2) ⟺ (decision.subsumes(d1, d2) ∧ decision.subsumes(d2, d1))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)",
+   "fact_id": "AGT-43",
+   "identity": "si:eb327ffc1f557531",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "anchor-algebra",
    "canon": "anchor.registered(x) ⟺ ((((anchor.tau(x) ∧ anchor.sem(x)) ∧ anchor.phi(x)) ∧ anchor.eps(x)) ∧ anchor.theta(x))",
    "canon_free": "anchor.registered(qfv0) ⟺ ((((anchor.tau(qfv0) ∧ anchor.sem(qfv0)) ∧ anchor.phi(qfv0)) ∧ anchor.eps(qfv0)) ∧ anchor.theta(qfv0))",
@@ -4877,6 +4926,25 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "intent",
+   "canon": "intent.compiled(e) → (intent.workorder.link_hash(e) = workorder.sealed_hash(e))",
+   "canon_free": "intent.compiled(qfv0) → (intent.workorder.link_hash(qfv0) = workorder.sealed_hash(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "intent.compiled(e) → (intent.workorder.link_hash(e) = workorder.sealed_hash(e))|d3fd326b745ca946|si:0152121d90ae91cc|si:c9770e47208d1bb3",
+   "ctx": [
+    "AX-HASH",
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "INT-23",
+    "INT-24"
+   ],
+   "expression": "intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)",
+   "fact_id": "INT-27",
+   "identity": "si:0a5799fa0674a332",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "layer-boundary",
    "canon": "((In : (I → Fmt)) ∧ (Out : (I → Fmt))) ∧ (sig(i) = (In(i), Out(i)))",
    "canon_free": "((qfv0 : (qfv1 → qfv2)) ∧ (qfv3 : (qfv1 → qfv2))) ∧ (sig(qfv4) = (In(qfv4), Out(qfv4)))",
@@ -5463,6 +5531,22 @@
    "expression": "∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)",
    "fact_id": "LSE-12",
    "identity": "si:b6c877cc3a2c8153",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "lease",
+   "canon": "dispatch(b) → (count(expired(b)) < failure_circuit_max(b))",
+   "canon_free": "dispatch(qfv0) → (count(expired(qfv0)) < failure_circuit_max(qfv0))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "dispatch(b) → (count(expired(b)) < failure_circuit_max(b))|c0c462404b712f5a",
+   "ctx": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "dispatch(b) → count(expired(b)) < failure_circuit_max(b)",
+   "fact_id": "LSE-13",
+   "identity": "si:fafe23f1da5e2bb7",
    "tier": "alpha_normalized"
   },
   {
@@ -6932,7 +7016,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 243,
+  "formulas": 248,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

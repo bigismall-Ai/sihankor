@@ -1826,4 +1826,18 @@ text = "派工失败熔断（Orca 派工合同批一 LSE-13）：同一 spec 的
 terms = ["阈值"]
 disposition = "derived"
 derived_to = ["LSE-13"]
-note = "出处：Orca 派工合同批一（law/dispatch-contract）；语义来历＝同一本书连炸三次就别再派（失败到阈值即熔断，防无限重试）；执法面＝py/taskbook.py 的 failure_circuit（阈值现读政策件 [dispatch].failure_circuit_max，代码零字面量）；见证 py/witness/LSE-13.toml。"
+note = "出处：Orca 派工合同批一（law/dispatch-contract）；执法面＝py/taskbook.py:failure_circuit；见证 py/witness/LSE-13.toml。"
+
+[[claim]]
+id = "M-256"
+text = "决策冲突判据（AGT-42）：两条决策同作用域、同前决而效果相异者即冲突——三位缺一不成立（作用域不同不冲突、前决不同不冲突、效果相同不冲突）；效果相异以效果位不等为准。批量：2026-12-01 用户裁定补入公式册。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-42"]
+
+[[claim]]
+id = "M-257"
+text = "决策双向包含冗余判据（AGT-43）：两条决策互相收纳（双向各罩一次）者即冗余——单向收纳不构成冗余（单向包含不得判同的口径同源）；只有一条决策已覆盖另一条全部效果与前决时才算冗余。批量：2026-12-01 用户裁定补入公式册。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-43"]

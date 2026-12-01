@@ -1,0 +1,89 @@
+# 见证夹具：AGT-43（决策双向包含冗余）——两决策互相收纳者，即冗余。
+# 判据：core/mathematical-model/agent-runtime.toml AGT-43——
+#   decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)。
+# 读法：左式是「决策面记的冗余判定」，右式是「双向收纳机械算出的冗余判定」；⟺ 要求两侧对齐。
+# 单向收纳不构成冗余（对表 INT-20：单向收纳不得判同）——负例 b 即此型。
+
+[[case]]
+id = "C-AGT-43-a"
+fact = "AGT-43"
+expected = true
+note = "正例：两决策互相收纳（双向罩住），冗余判定与机械算式对齐。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.redundant"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d2", "d1"]
+value = true
+
+[[case]]
+id = "C-AGT-43-b"
+fact = "AGT-43"
+expected = false
+note = "负例：只单向收纳，决策面却判冗余——单向收纳不算冗余，谎报即红。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.redundant"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d2", "d1"]
+value = false
+
+[[case]]
+id = "C-AGT-43-c"
+fact = "AGT-43"
+expected = true
+note = "正例：只单向收纳，冗余判定为假——两侧同假，对齐（单向不误判冗余）。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.redundant"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d2", "d1"]
+value = false
+
+[[case]]
+id = "C-AGT-43-d"
+fact = "AGT-43"
+expected = false
+note = "负例：双向收纳成立，决策面却漏判冗余——漏判即红。"
+[case.assign]
+d1 = "d1"
+d2 = "d2"
+[[case.fn]]
+name = "decision.redundant"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d1", "d2"]
+value = true
+[[case.fn]]
+name = "decision.subsumes"
+args = ["d2", "d1"]
+value = true
