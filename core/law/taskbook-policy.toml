@@ -335,6 +335,10 @@ backend_section = "backend"
 lint_gate = "hard"                 # 闭集 hard／report
 lint_violation_limit = 0           # 红条数上限（0＝零容忍）
 lint_type_override = ""            # 空＝按书内信号自动认型
+# ── 失败熔断闸：同一 spec（spec_sha256）连续失败到阈值即拒派（建场前）──
+#   只数 expired（超时／断流／零产物）；collected 红与 merged 不算失败。
+#   阈值现读——代码零字面量（改阈值＝改本件，随裁定）。
+failure_circuit_max = 3
 # ── 建场：从 base_branch 最新起 worktree＋分支 ──
 base_branch = "master"
 branch_prefix = "law/"

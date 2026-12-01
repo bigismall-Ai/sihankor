@@ -1313,6 +1313,38 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
     return draft
 
 
+def failure_circuit(spec_sha: str, *, policy: dict, repo: Path) -> dict:
+    """失败熔断读数：同 spec_sha256 的历史失败数（只数 expired）＋阈值现读。
+
+    失败＝expired 事件（超时／断流／零产物）。collected（红）与 merged **不算失败**；
+    走了 P-227「分支有提交→按分支产物续收」而后又 merged 的那一单，其 expired 只是
+    留痕（那单最终做成了），不计失败。
+
+    返回 {"failures": N, "threshold": M, "tripped": bool, "failed_run_ids": [...]}；
+    阈值现读政策件 [dispatch].failure_circuit_max（代码零字面量）；账坏即红（fail-closed）。
+    """
+    threshold = int(policy["dispatch"].get("failure_circuit_max", 0) or 0)
+    ledger = Path(repo) / str(policy["runs"]["path"])
+    rows, problems = load_runs(ledger, policy)
+    if problems:
+        raise PolicyError("运行账装载红（越型事件／缺字段）——熔断读数不可信："
+                          + "；".join(problems[:3]))
+    merged_runs = {str(r.get("run_id", "")) for r in rows if str(r.get("event")) == "merged"}
+    failed: list[str] = []
+    for r in rows:
+        if str(r.get("event")) != "expired":
+            continue
+        if str(r.get("spec_sha256", "")) != spec_sha:
+            continue
+        rid = str(r.get("run_id", ""))
+        if rid in merged_runs:
+            continue
+        failed.append(rid)
+    return {"failures": len(failed), "threshold": threshold,
+            "tripped": threshold > 0 and len(failed) >= threshold,
+            "failed_run_ids": failed}
+
+
 def summarize_runs(rows: list[dict], policy: dict) -> dict:
     """重放汇总：按事件型计数＋逐单读数（现算，不抄）。"""
     by_event: dict[str, int] = {}
@@ -1376,6 +1408,21 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     if not spec_path.is_file():
         return {"status": "reject", "detail": {"reason": "spec 不在场", "path": str(spec_path)}}
     text = spec_path.read_text(encoding="utf-8")
+    spec_sha = _sha256_text(text)
+
+    # ⓪ 失败熔断闸（先红后绿批一）：同一 spec 连续失败到阈值即拒派。
+    #   只数 expired（超时／断流／零产物）——collected 红或 merged 不算失败。
+    #   阈值现读政策件 [dispatch].failure_circuit_max（代码零字面量）。
+    #   执法点在建场**之前**：熔断命中则不建场、不起会话、不落 dispatched 账。
+    circuit = failure_circuit(spec_sha, policy=policy, repo=repo)
+    if circuit["tripped"]:
+        return {"status": "reject",
+                "detail": {"reason": f"失败熔断：同一 spec 已失败 {circuit['failures']} 次"
+                                     f"（阈值 {circuit['threshold']}）——拒派（不建场）",
+                           "spec_sha256": spec_sha,
+                           "failures": circuit["failures"],
+                           "threshold": circuit["threshold"],
+                           "failed_run_ids": circuit["failed_run_ids"]}}
 
     # ① lint 硬闸（一期是报告制，二期升级为硬闸——红即拒派并点名）
     override = type_override if type_override is not None else (
