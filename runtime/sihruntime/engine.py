@@ -1734,6 +1734,9 @@ class Engine:
             problems = womod.validate_envelope(
                 envelope, policy, task_class=str(task_class or ""),
                 targets_open_classes=wo_targets_open_classes(self.tasks))
+            # P0-4 收口：封口强制面（新封口必须带覆盖表＋逐条 covers＋钉现行法版；
+            # 无钉版旧形只在覆盖豁免白名单在册时放行——读取面不受此闸）。
+            problems += womod.seal_problems(envelope, policy)
             if problems:
                 raise WorkorderError("包线不合口径：" + "；".join(problems))
             confirmed, _kappa, why = womod.hypothesis_confirmed(

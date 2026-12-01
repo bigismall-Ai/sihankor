@@ -1353,6 +1353,13 @@ class Gateway:
         disc = response.get("responded")
         if isinstance(disc, dict) and disc:
             payload["responded"] = dict(disc)
+        # P0-5（模型快照身份批，2026-12-01）：回包快照身份（model／可选
+        # system_fingerprint／revision——providers.response_identity 现读服务端）
+        # 进 `model.responded.model_identity`。键缺席不写（端口没带＝账上没有这个键
+        # ——「端点无快照能力」与「快照是 X」分得开；既有账面一个字节不动）。
+        identity = response.get("model_identity")
+        if isinstance(identity, dict) and identity:
+            payload["model_identity"] = dict(identity)
         self.ledger.append("model.responded", payload)
         return response
 

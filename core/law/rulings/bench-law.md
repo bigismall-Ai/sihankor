@@ -52,3 +52,13 @@
 - 限度：本批零真模型调用——机关用夹具 provider（剧本演员 scripted-writer）验，真跑归主编排；判卷只跑 FAIL_TO_PASS 节点，不判 PASS_TO_PASS（回归面没判）；判卷副本是一次性临时件（会话与补丁件持久、判卷副本不持久）；会话目录实际落 generated/bench/sessions/.sessions/<id>/（引擎自带的一层 .sessions）。
 
 来源：题库建设批施工图（分支 law/bench-bank，2026-11-14）＋SWE-bench Lite 数据集快照（sha256 7a21f37b8bc179c7db5beeb14e88ac538ba283455c776e6b2535bbfb6e3551b4）＋b50 任务件镜像（Terminal-Bench 三道 taskfile 原文）＋真模型档补齐批施工图（分支 law/bench-real，2026-11-14）。
+
+## 五、判卷供应链身份批（P0-6，2026-12-01）
+
+- 缘由：施工总单 P0-6（2026-12-01）——「同一题在不同时间必须能证明跑的是同一判卷环境」。此前判卷镜像按可变 tag 起（`sweb.eval.*:latest` 一类），tag 被上游更新后两批成绩的判卷环境不可比，且成绩单上无任何环境身份可查。
+- 立法四件：①镜像 tag 解析为不可变 digest（已钉形态 `@sha256:` 直接认），解析／拉取时刻落**钉住账** `image-digests.ndjson`（只追加）；判卷容器**按 digest 起**（不认 tag 的当下指向）。②同一 bank 条目（题号×镜像名）解析出与钉住账不同的 digest＝tag 漂移＝**fail-closed 拒判**（要换环境须人显式处理钉住账，机器不自旋）。③成绩账固定新增三列 image_digest／bank_sha256／gold_e2e（字段闭集扩位：既有十三列一字不动只追加）；缺 digest／缺 bank 哈希／bank 变化（重放面现算 bank 复合指纹与行内不符）＝行明确 invalid，scorecard 闸红不出有效分，不静默。④gold_e2e 读数**复用既有 `sih bench selfcheck`**（每题结果落 `gold-e2e.ndjson` 只追加账；成绩行现读最近一条；查无＝如实 unknown），零第二套判卷。
+- bank 身份＝bank.toml＋全部题目册的复合 sha256（相对 bank 目录的路径＋逐件 sha256 喂进同一哈希——同内容同指纹，与检出位置无关）。
+- 判据住 core/law/judge-supply-chain.toml（方案闭集／处置面／需身份的终态集／unknown 状态字面量全现读）；执法面 runtime/bench/supplychain.py（docker 调用缝与 judge._docker 同契约——身份与判卷同一 daemon、考题替身可拦）＋judge.py（解析＋漂移闸）＋runner.py（成绩行三列与身份读数）＋cli.py（selfcheck 落自验账／scorecard 出身份读数）。
+- 考题：runtime/tests/test_p06_judge_supply_chain.py——正例（tag→digest 解析、按 digest 起容器、钉住账落行、三新列齐、身份读数有效）；tag 漂移负例（同条目第二 digest＝判卷拒判）；缺 digest 负例（解析不出＝行照落、读数 invalid）；bank 变化负例（重算指纹不符＝invalid）；旧账兼容（十三列旧行装载不红、读数如实点名）。
+
+来源：P0 4–6 施工总单（experiments/rigs/p0-4-6-WORKORDER.md，2026-11-25 用户令「接新基准或改判卷路，先过金标端到端再上大样本」节律·十的供应链面延伸）。

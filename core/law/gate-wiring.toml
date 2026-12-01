@@ -25,6 +25,7 @@ cli = "runtime-tests"
 pin = [
   "runtime/tests/test_lease.py",
   "runtime/tests/test_queue_consume.py",
+  "runtime/tests/test_dispatch_contract.py",
   "runtime/tests/test_ctx_batch66_blobinfra.py",
   "runtime/tests/test_ctx_batch82_handbook.py",
   "runtime/tests/test_memory_law.py",
@@ -59,6 +60,9 @@ pin = [
   "runtime/tests/test_judge_coverage_gate.py",
   "runtime/tests/test_b88a_intent_workorder_bridge.py",
   "runtime/tests/test_math_governance_b88.py",
+  "runtime/tests/test_task_validity.py",
+  "runtime/tests/test_p0_model_snapshot.py",
+  "runtime/tests/test_p06_judge_supply_chain.py",
 ]
 runs = [
   "runtime/sihruntime/",
@@ -76,7 +80,7 @@ runs = [
   "runtime/bench/runner.py",
   "py/chat_entry.py",
 ]
-note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。触发面法源批（2026-11-21）收编见证评估器 py/witness.py（真跑 EVC-07/08 夹具正反两半——法条行为的机器执法点）。批㊾（蒸馏丙路线第一批）补收：装载对表闸 py/layer_loading.py（ONT-03 册↔码 AST 对表）与提案员 py/chat_proposer.py（ANC-08/09/10 闭集与出口形），钉面补三件批㊾ 考题（装载对表／GRA 负例／断链转绿）。"
+note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。触发面法源批（2026-11-21）收编见证评估器 py/witness.py（真跑 EVC-07/08 夹具正反两半——法条行为的机器执法点）。批㊾（蒸馏丙路线第一批）补收：装载对表闸 py/layer_loading.py（ONT-03 册↔码 AST 对表）与提案员 py/chat_proposer.py（ANC-08/09/10 闭集与出口形），钉面补三件批㊾ 考题（装载对表／GRA 负例／断链转绿）。P0 三闸批（law/p0-task-validity／law/p0-model-snapshot／law/p0-judge-supply-chain，2026-12-01）补收三件考题族：任务有效性闸（spec 验收子句→accept 断言覆盖，封口强制面＋豁免白名单）、模型快照身份（canary 探针＋基线冻结/漂移告警/重冻人签）、判卷供应链版本治理（镜像 digest＋bank 哈希＋金标端到端留痕）。"
 
 [[gate]]
 name = "装配"

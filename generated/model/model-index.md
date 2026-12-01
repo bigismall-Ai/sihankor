@@ -162,7 +162,7 @@
 - LSE-10｜写域两两不交｜alpha_normalized｜`∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))`｜人话：两个执行者的owns互不相交，也不许写进对方的禁区。｜公理：AX-CANON-SUBSET｜回指：←M-218
 - LSE-11｜每代理专属 scratch 位｜alpha_normalized｜`∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))`｜人话：每个执行者必有一个专属 scratch 位，别人的位不许共用。｜公理：AX-CANON-SUBSET｜回指：←M-228
 - LSE-12｜过程性产出必落 scratch 位｜alpha_normalized｜`∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)`｜人话：过程性产出必落在作者的 scratch 位，落别处即红。｜公理：AX-CANON-SUBSET｜回指：←M-229
-- LSE-13｜派工失败熔断｜alpha_normalized｜`dispatch(b) → count(expired(b)) < failure_circuit_max(b)`｜人话：同一工单失败到阈值就不许再派，防止无限重试。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←∅
+- LSE-13｜派工失败熔断｜alpha_normalized｜`dispatch(b) → count(expired(b)) < failure_circuit_max(b)`｜人话：同一工单失败到阈值就不许再派，防止无限重试。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-255
 - MEM-01｜校准衰减｜alpha_normalized｜`V(m,t) = decay(V0(m), age(m,t), tau)`｜人话：校准类记忆随龄指数遗忘，τ 是漂移的时间常数。｜公理：AX-ALPHA｜回指：←M-189
 - MEM-02｜容量淘汰｜alpha_normalized｜`count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)`｜人话：容量上限只管校准类，超限先淘汰价值最低者。｜公理：AX-CANON-SUBSET｜回指：←M-190
 - MEM-03｜相似去重｜alpha_normalized｜`J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)`｜人话：相似度过阈就合并，留价值高的当正本，落败的并档作证词。｜公理：AX-PAIRING｜回指：←M-191

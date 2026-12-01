@@ -35,8 +35,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 TOOL = "health"
 POLICY_REL = "core/law/health-policy.toml"
 
-REQUIRED_SECTIONS = ("schema", "indicators", "baseline", "refreeze", "drift")
-INDICATOR_MODES = ("toml-count", "lesion-open", "gate-red-diff")
+REQUIRED_SECTIONS = ("schema", "indicators", "baseline", "refreeze", "drift", "canary")
+INDICATOR_MODES = ("toml-count", "lesion-open", "gate-red-diff", "model-snapshot")
 DIRECTIONS = ("higher-worse", "lower-worse")
 DRIFT_MODES = ("degrade-only",)
 ALARM_OUTPUTS = ("lesion-candidate",)
@@ -45,7 +45,9 @@ INDICATOR_KEYS = {
     "toml-count": ("file", "table"),
     "lesion-open": ("ledger", "policy"),
     "gate-red-diff": ("ledger", "state_key", "ok_value"),
+    "model-snapshot": ("ledger",),
 }
+CANARY_STATUS_SETS = ("ok", "unknown", "error")
 
 
 class HealthError(Exception):
@@ -95,6 +97,7 @@ def load_policy(path: Path) -> dict:
     _check_baseline(doc["baseline"], closed)
     _check_refreeze(doc["refreeze"])
     _check_drift(doc["drift"], closed)
+    _check_canary(doc["canary"])
     return doc
 
 
@@ -184,6 +187,18 @@ def _check_baseline(base: dict, closed: list[str]) -> None:
         lack = [f for f in fps if f not in fp_map]
         if lack:
             raise HealthError(f"政策件 [baseline.fingerprints] 缺锚 {lack}（frozen 态须锚全）")
+    # P0-5：模型快照期望表（[baseline.model_snapshots]）——缺席＝旧账形（P0-5 之前
+    #   冻的基线）按空期望待（不冒充已钉）；在场则键值都须非空字符串。
+    snaps = base.get("model_snapshots")
+    if snaps is None:
+        snaps = {}
+    if not isinstance(snaps, dict):
+        raise HealthError("政策件 [baseline.model_snapshots] 不合法（须表）")
+    for k, v in snaps.items():
+        if not str(k).strip():
+            raise HealthError(f"政策件 [baseline.model_snapshots] 有空键（须「端点#模型」）")
+        if not isinstance(v, str) or not v.strip():
+            raise HealthError(f"政策件 [baseline.model_snapshots].{k} 值须非空字符串指纹")
 
 
 def _check_refreeze(ref: dict) -> None:
@@ -209,6 +224,35 @@ def _check_refreeze(ref: dict) -> None:
     for token in ("{source}", "{evidence}", "{note}"):
         if token not in tmpl:
             raise HealthError(f"政策件 [refreeze].confirm_command_template 缺占位 {token}")
+
+
+def _check_canary(can: dict) -> None:
+    """金丝雀段装载即验（P0-5）：台账落点／身份键闭集／状态闭集／字段闭集／探针常量。"""
+    for key in ("ledger", "fingerprint_prefix", "unknown_sentinel",
+                "probe_prompt", "probe_session"):
+        if not str(can.get(key, "")).strip():
+            raise HealthError(f"政策件 [canary].{key} 缺（拒载）")
+    for key in ("probe_max_tokens",):
+        if not _is_int(can.get(key)) or int(can.get(key) or 0) <= 0:
+            raise HealthError(f"政策件 [canary].{key} 须正整数")
+    idkeys = can.get("identity_keys")
+    if (not isinstance(idkeys, list) or not idkeys
+            or not all(isinstance(k, str) and k.strip() for k in idkeys)):
+        raise HealthError("政策件 [canary].identity_keys 不合法（须非空字符串数组）")
+    if len(set(idkeys)) != len(idkeys):
+        raise HealthError(f"政策件 [canary].identity_keys 有重复：{idkeys}")
+    statuses = can.get("statuses")
+    if (not isinstance(statuses, list) or not statuses
+            or not all(isinstance(s, str) and s.strip() for s in statuses)):
+        raise HealthError("政策件 [canary].statuses 不合法（须非空字符串数组）")
+    if sorted(statuses) != sorted(CANARY_STATUS_SETS):
+        raise HealthError(f"政策件 [canary].statuses 越状态闭集 {list(CANARY_STATUS_SETS)}：{statuses}")
+    fields = can.get("fields")
+    if (not isinstance(fields, list) or not fields
+            or not all(isinstance(f, str) and f.strip() for f in fields)):
+        raise HealthError("政策件 [canary].fields 不合法（须非空字符串数组）")
+    if len(set(fields)) != len(fields):
+        raise HealthError(f"政策件 [canary].fields 有重复：{fields}")
 
 
 def _check_drift(drift: dict, closed: list[str]) -> None:
@@ -266,8 +310,139 @@ def indicator_values(root: Path, policy: dict) -> dict[str, int]:
             out[name] = _lesion_open(root, spec)
         elif mode == "gate-red-diff":
             out[name] = _gate_red_diff(root, spec, policy)
+        elif mode == "model-snapshot":
+            out[name] = _model_snapshot_drift(root, spec, policy)
         else:
             raise HealthError(f"指标 {name!r} 口径 {mode!r} 无实现（越口径闭集）")
+    return out
+
+
+# ==========================================================================
+# 二之五、金丝雀台账读面（P0-5 模型快照身份）——现算零手抄；坏行红；缺席＝空
+# ==========================================================================
+def canary_rows(root: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """金丝雀台账装载（字段闭集＋状态闭集即验；台账缺席＝空账不红——照
+    gate-red-diff 的台账缺席先例；坏行＝红，fail-closed）。"""
+    path = Path(root) / str(policy["canary"]["ledger"])
+    if not path.is_file():
+        return [], []
+    fields = [str(f) for f in policy["canary"]["fields"]]
+    statuses = [str(s) for s in policy["canary"]["statuses"]]
+    rows: list[dict] = []
+    problems: list[str] = []
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            problems.append(f"第 {i} 行不是 JSON（{exc}）")
+            continue
+        if not isinstance(row, dict):
+            problems.append(f"第 {i} 行不是对象")
+            continue
+        extra = sorted(set(row) - set(fields))
+        missing = sorted(set(fields) - set(row))
+        if extra:
+            problems.append(f"第 {i} 行多键 {extra}（字段闭集）")
+        if missing:
+            problems.append(f"第 {i} 行缺键 {missing}")
+        if row.get("status") not in statuses:
+            problems.append(f"第 {i} 行状态越闭集 {statuses}：{row.get('status')!r}")
+        rows.append(row)
+    return rows, problems
+
+
+def snapshot_states(root: Path, policy: dict) -> dict[str, dict]:
+    """金丝雀台账 → 各「端点#模型」的现势快照身份（最新有效行现算，零手抄）。
+
+    现势口径：台账 append-only，**行序即时序**——每键取最后一行有效行；
+    `status=error` 行不更新现势身份（传输抖动不是身份证据），`status=ok` 抄指纹、
+    `status=unknown` 抄 unknown 哨兵（端点不给身份＝如实 unknown，不冒充已钉）。
+    """
+    rows, problems = canary_rows(root, policy)
+    if problems:
+        raise HealthError("金丝雀台账装载红（越字段／越状态闭集）——快照读数不可信："
+                          + "；".join(problems[:3]))
+    sentinel = str(policy["canary"]["unknown_sentinel"])
+    states: dict[str, dict] = {}
+    for row in rows:
+        status = str(row.get("status", ""))
+        if status == "error":
+            continue
+        endpoint = str(row.get("endpoint", ""))
+        model = str(row.get("model", ""))
+        key = f"{endpoint}#{model}"
+        states[key] = {"key": key, "endpoint": endpoint, "model": model,
+                       "current": str(row.get("fingerprint", "") or sentinel),
+                       "status": status, "ts": str(row.get("ts", ""))}
+    return states
+
+
+def snapshot_map(root: Path, policy: dict) -> dict[str, str]:
+    """现势快照身份的**可钉面**：只收已知指纹（unknown／空不进——不冒充已钉）。
+
+    这是重冻（基线冻结）落 [baseline.model_snapshots] 的原料：期望只能钉已知，
+    钉不住的键留在台账里如实 unknown，不伪造。
+    """
+    sentinel = str(policy["canary"]["unknown_sentinel"])
+    return {key: s["current"] for key, s in snapshot_states(root, policy).items()
+            if s["current"] and s["current"] != sentinel}
+
+
+def _model_snapshot_drift(root: Path, spec: dict, policy: dict) -> int:
+    """同名换指纹漂移现数：最新指纹 ≠ 冻结基线期望的键数（unknown／无数据不算）。"""
+    base = policy["baseline"]
+    expected = base.get("model_snapshots") or {}
+    if base.get("state") != "frozen":
+        return 0            # 无基线期望＝无从对起（不猜、不误报）
+    sentinel = str(policy["canary"]["unknown_sentinel"])
+    drift = 0
+    for key, state in snapshot_states(root, policy).items():
+        current = state["current"]
+        if not current or current == sentinel:
+            continue        # unknown／无数据：不算漂移（另在 snapshots 面如实报）
+        want = expected.get(key)
+        if want is not None and want != current:
+            drift += 1
+    return drift
+
+
+def snapshot_report(root: Path, policy: dict) -> list[dict]:
+    """快照身份对照面（status 的 snapshots 面行集：期望 vs 现势，逐键如实）。
+
+    状态闭集（读面口径，非账面字段）：`ok`＝现势＝期望；`drifted`＝同名换指纹；
+    `unknown`＝端点无快照能力（现势是 unknown——不冒充已钉，优先于期望判定）；
+    `new`／`no_baseline`＝基线外新键（frozen／pending）；`no_data`＝期望在册但
+    台账已无现势行（端点下线——不猜、如实另报）。
+    """
+    base = policy["baseline"]
+    expected = base.get("model_snapshots") or {}
+    sentinel = str(policy["canary"]["unknown_sentinel"])
+    frozen = base.get("state") == "frozen"
+    states = snapshot_states(root, policy)
+    out: list[dict] = []
+    for key in sorted(set(states) | set(expected)):
+        state = states.get(key)
+        if state is None:
+            out.append({"key": key, "endpoint": key.rsplit("#", 1)[0],
+                        "model": key.rsplit("#", 1)[-1],
+                        "baseline": expected.get(key) or "", "current": "",
+                        "state": "no_data", "ts": ""})
+            continue
+        current = state["current"]
+        want = expected.get(key)
+        if not current or current == sentinel:
+            row_state = "unknown"          # 现势如实：端点不给身份＝unknown
+        elif want is None:
+            row_state = "new" if frozen else "no_baseline"
+        elif current != want:
+            row_state = "drifted"
+        else:
+            row_state = "ok"
+        out.append({"key": key, "endpoint": state["endpoint"],
+                    "model": state["model"], "baseline": want or "",
+                    "current": current, "state": row_state, "ts": state["ts"]})
     return out
 
 
@@ -450,10 +625,14 @@ def status(root: Path) -> dict:
         "baseline": {"frozen_at": str(base.get("frozen_at", "")),
                      "signed_by": str(base.get("signed_by", "")),
                      "values": base.get("values") or {},
-                     "red_set": base.get("red_set") or []},
+                     "red_set": base.get("red_set") or [],
+                     "model_snapshots": base.get("model_snapshots") or {}},
         "indicators": current,
         "fingerprint": {"files": list(base.get("fingerprint_files") or []),
                         "mismatched": mismatches},
+        # P0-5：快照身份对照面（逐「端点#模型」：期望 vs 现势，unknown／new／
+        # no_data 如实各报各态——无快照能力不冒充已钉）。
+        "snapshots": snapshot_report(root, policy),
         "baseline_expired": expired,
         "drift": drift,
         "candidates": candidates,
@@ -491,8 +670,12 @@ def refreeze_dry_run(root: Path) -> dict:
     current = indicator_values(root, policy)
     fps_now = fingerprint_now(root, policy)
     red_now = current_red_set(root, policy)
+    # P0-5：快照期望随冻——新期望＝金丝雀台账现势的**可钉面**（unknown 不进，
+    # 不冒充已钉）；旧期望＝基线里已冻结的期望表。
+    snaps_now = snapshot_map(root, policy)
     base = policy["baseline"]
     anchored = {k: v for k, v in (base.get("fingerprints") or {}).items() if k != "note"}
+    old_snaps = {k: str(v) for k, v in (base.get("model_snapshots") or {}).items()}
     body = {
         "old_values": {k: int(v) for k, v in (base.get("values") or {}).items()},
         "new_values": {k: int(v) for k, v in current.items()},
@@ -500,6 +683,8 @@ def refreeze_dry_run(root: Path) -> dict:
         "new_fingerprints": {k: str(v) for k, v in fps_now.items() if v},
         "old_red_set": list(base.get("red_set") or []),
         "new_red_set": list(red_now),
+        "old_model_snapshots": old_snaps,
+        "new_model_snapshots": {k: str(v) for k, v in snaps_now.items()},
     }
     ts = _utc_now()
     source_line = sha256_hex(canon(body))
@@ -525,10 +710,18 @@ def refreeze_dry_run(root: Path) -> dict:
     lines += ["", "[new_fingerprints]"]
     for k, v in sorted(body["new_fingerprints"].items()):
         lines.append(f'"{k}" = "{v}"')
+    lines += ["", "[old_model_snapshots]"]
+    for k, v in sorted(body["old_model_snapshots"].items()):
+        lines.append(f'"{k}" = "{v}"')
+    lines += ["", "[new_model_snapshots]"]
+    for k, v in sorted(body["new_model_snapshots"].items()):
+        lines.append(f'"{k}" = "{v}"')
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"pending": str(path), "source_line": source_line,
             "old_values": body["old_values"], "new_values": body["new_values"],
             "old_red_set": body["old_red_set"], "new_red_set": body["new_red_set"],
+            "old_model_snapshots": body["old_model_snapshots"],
+            "new_model_snapshots": body["new_model_snapshots"],
             "signed_by": "", "signed_at": "",
             "note": "待签件已产（未落段）——人填 signed_by 与 signed_at 后跑 "
                     "health refreeze --signed <件> 落段"}
@@ -591,23 +784,44 @@ def refreeze_signed(root: Path, signed_path: Path) -> dict:
     new_red = body.get("new_red_set") or []
     if not isinstance(new_red, list) or not all(isinstance(r, str) for r in new_red):
         raise HealthError("签发件 new_red_set 不合法（须字符串数组）")
+    # P0-5：快照期望随签——签发件 new_model_snapshots 键值须非空字符串
+    # （unknown／空不进锚——不冒充已钉）。
+    new_snaps = body.get("new_model_snapshots") or {}
+    if not isinstance(new_snaps, dict):
+        raise HealthError("签发件 new_model_snapshots 不合法（须表）")
+    for k, v in new_snaps.items():
+        if not str(k).strip():
+            raise HealthError("签发件 new_model_snapshots 有空键（须「端点#模型」）")
+        if not isinstance(v, str) or not v.strip():
+            raise HealthError(f"签发件 new_model_snapshots.{k} 值须非空字符串指纹")
     base = policy["baseline"]
     old_values = {k: int(v) for k, v in (base.get("values") or {}).items()}
     old_anchored = {k: str(v) for k, v in (base.get("fingerprints") or {}).items() if k != "note"}
     old_red = list(base.get("red_set") or [])
+    old_snaps = {k: str(v) for k, v in (base.get("model_snapshots") or {}).items()}
+    if policy["refreeze"].get("require_live_match"):
+        live_snaps = snapshot_map(root, policy)
+        if {k: str(v) for k, v in new_snaps.items()} != live_snaps:
+            raise HealthError("签发件 new_model_snapshots 与现势对不上——"
+                              "签的不是盘上金丝雀读数（重探或先理清快照漂移）")
     signed_by = str(doc.get("signed_by", "") or "").strip()
     signed_at = str(doc.get("signed_at", "") or "").strip()
     ts = _utc_now()
-    _land_baseline(root, policy, new_values, new_fps, new_red, signed_by, signed_at, ts)
+    _land_baseline(root, policy, new_values, new_fps, new_red, new_snaps,
+                   signed_by, signed_at, ts)
     record = {"ts": ts, "signed_by": signed_by, "signed_at": signed_at,
               "old_values": old_values, "new_values": {k: int(v) for k, v in new_values.items()},
               "old_fingerprints": old_anchored, "new_fingerprints": {k: str(v) for k, v in new_fps.items()},
               "old_red_set": old_red, "new_red_set": list(new_red),
+              "old_model_snapshots": old_snaps,
+              "new_model_snapshots": {k: str(v) for k, v in new_snaps.items()},
               "source_line": source_line}
     _append_record(root, policy, record)
     return {"landed": True, "old_values": old_values,
             "new_values": {k: int(v) for k, v in new_values.items()},
             "old_red_set": old_red, "new_red_set": list(new_red),
+            "old_model_snapshots": old_snaps,
+            "new_model_snapshots": {k: str(v) for k, v in new_snaps.items()},
             "signed_by": signed_by, "signed_at": signed_at,
             "source_line": source_line,
             "record_path": str(root / str(policy["refreeze"]["record_path"]))}
@@ -640,7 +854,8 @@ def _replace_key_line(lines: list[str], name: str, key: str, new_line: str) -> l
 
 
 def _land_baseline(root: Path, policy: dict, new_values: dict, new_fps: dict,
-                   new_red: list, signed_by: str, signed_at: str, ts: str) -> None:
+                   new_red: list, new_snaps: dict,
+                   signed_by: str, signed_at: str, ts: str) -> None:
     """把签发件落进 [baseline] 段（文本级就地改写——不动本段以外的字）。"""
     path = policy_path(root)
     text = path.read_text(encoding="utf-8")
@@ -652,6 +867,11 @@ def _land_baseline(root: Path, policy: dict, new_values: dict, new_fps: dict,
     lines = _replace_key_line(lines, "baseline", "red_set", f"red_set = {_render_inline_list(new_red)}")
     start, end = _section_span(lines, "baseline.fingerprints")
     block = [f'"{k}" = "{v}"' for k, v in sorted(new_fps.items())]
+    lines = lines[:start + 1] + block + lines[end:]
+    # P0-5：快照期望随落段（同 fingerprints 的段级就地替换；unknown 已在签发件
+    # 校验挡外——落进锚的只有已知指纹）。
+    start, end = _section_span(lines, "baseline.model_snapshots")
+    block = [f'"{k}" = "{v}"' for k, v in sorted(new_snaps.items())]
     lines = lines[:start + 1] + block + lines[end:]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -709,16 +929,19 @@ def selftest(root: Path = ROOT) -> int:
             return go
 
         red("坏料①指标闭集带重复拒载", patched(
-            'indicator_closed_set = ["yellow_count", "broken_count", "lesion_open", "gate_red_drift", "ruling_backlog"]',
-            'indicator_closed_set = ["yellow_count", "yellow_count", "lesion_open", "gate_red_drift", "ruling_backlog"]'))
+            'indicator_closed_set = ["yellow_count", "broken_count", "lesion_open", "gate_red_drift", "ruling_backlog", "model_snapshot_drift"]',
+            'indicator_closed_set = ["yellow_count", "yellow_count", "lesion_open", "gate_red_drift", "ruling_backlog", "model_snapshot_drift"]'))
         red("坏料②阈越值（负数）拒载", patched(
-            'warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1 }',
-            'warn_delta = { yellow_count = -1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1 }'))
+            'warn_delta = { yellow_count = 1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1, model_snapshot_drift = 1 }',
+            'warn_delta = { yellow_count = -1, broken_count = 1, lesion_open = 1, gate_red_drift = 1, ruling_backlog = 1, model_snapshot_drift = 1 }'))
         red("坏料③政策件缺段拒载", patched("[drift]\n", ""))
         red("坏料④指标段越闭集拒载", patched(
             "[indicators.yellow_count]\n", "[indicators.not_a_metric]\n"))
         red("坏料⑤机器自冻拒（machine_self_sign=true）", patched(
             "machine_self_sign = false", "machine_self_sign = true"))
+        red("坏料⑦金丝雀状态越闭集拒载", patched(
+            'statuses = ["ok", "unknown", "error"]',
+            'statuses = ["ok", "unknown", "error", "guess"]'))
 
         def forged() -> None:
             put(text)

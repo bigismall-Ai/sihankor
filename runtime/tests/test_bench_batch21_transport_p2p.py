@@ -345,9 +345,17 @@ class TransportDeathScoreRowTest(BR.BenchRealBase):
         self.assertEqual(replay["causes"].get("transport"), 1, replay)
 
     def test_scorecard_fields_closed_set_unchanged(self):
-        """⑪ 成绩行**字段闭集**不扩（死因走既有字段，不加新键）。"""
-        self.assertEqual(runnermod.SCORECARD_FIELDS, runnermod.scorecard_fields(self.bank))
-        for name in ("reason", "abort_kind"):
+        """⑪ 成绩行字段闭集对表（死因走既有字段）。
+
+        P0-6（2026-12-01）扩位：兜底闭集追加 image_digest／bank_sha256／gold_e2e
+        三列（判卷供应链身份，判据住 core/law/judge-supply-chain.toml）——
+        「两份须一致」的真不变量＝兜底闭集与**生产册**一致（迷你夹具册保留自己的
+        十三列闭集，随行键按各自册子过滤，互不越界）。
+        """
+        self.assertEqual(runnermod.SCORECARD_FIELDS,
+                         runnermod.scorecard_fields(bankmod.load_bank()))
+        for name in ("reason", "abort_kind", "image_digest", "bank_sha256",
+                     "gold_e2e"):
             self.assertIn(name, runnermod.SCORECARD_FIELDS)
         question = type("Q", (), {"origin": "self:probe"})()
         row = runnermod._score_row(qid="probe/mini", question=question,

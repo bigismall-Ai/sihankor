@@ -1385,6 +1385,13 @@ anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
+name = "py/taskbook.py:failure_circuit"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "LSE-13"
+
+[[unit]]
 name = "py/tide_poc.py:affect"
 kind = "engine"
 coverage = "modeled"
@@ -2194,3 +2201,21 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
+
+# P0 三闸批收编候补（law/p0-task-validity 收尾，2026-12-01）：P0-5 新面入册挂牌
+# （先码后法候补数学模型——黄牌照过但报，锚候立）。
+[[unit]]
+name = "model-snapshot"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-01"
+reason = "先码后法候补数学模型：模型快照身份工具（law/p0-model-snapshot，2026-12-01）尚无模型册法条与执法登记册锚——金丝雀探针指纹面候立"
+
+[[unit]]
+name = "health-policy/canary"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVC-05"
+since = "2026-12-01"
+note = "P0-5 金丝雀探针段（law/p0-model-snapshot，2026-12-01）：快照期望锚［baseline.model_snapshots］同走基线冻结/人签重冻全链（EVC-05 基线锚律——期望即基线锚，源变则过期，人签才重冻；unknown 不进锚不冒充已钉），照 indicators/baseline/refreeze 同款换锚。"

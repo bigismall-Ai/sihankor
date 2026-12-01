@@ -14,6 +14,10 @@ generated/ctx-legacy-whitelist.log
 # （铁律五：一切下载物落 generated/bench/cache/；边界：下载缓存 generated/ 不入 git）
 generated/bench/
 
+# 代码 AST 索引与眼睛试跑录音都是可重算运行物，不入 git（避免每批万行翻动）。
+generated/code-index.json
+generated/model/eye-recordings/
+
 # 模型资产批（2026-11-14）：models/ 大件不入 git——整段忽略后白名单反排除小件
 # （进 git 界＝bytes ≤16MB 且后缀属文本/词表/小 onnx——界住 core/law/model-assets.toml
 # [model] 段；指纹清单进 git，本体大件（c7 塔/ft10dv2/FT-9A model.onnx.data/包内 c7-negABC）
