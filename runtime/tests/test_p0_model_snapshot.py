@@ -22,6 +22,8 @@ runtime/sihruntime/gateway.py（model.responded 落账）＋ py/model_snapshot.p
      没探过 → 只有 model（不冒充已钉）；旧账行（无 model 键）装载不红；
      越闭集键仍拒（fail-closed 不松）。
   ⑥ 两根对表：py 面 [canary].identity_keys 与 runtime 面 IDENTITY_KEYS 同文一致。
+  ⑦ 防回归静态检查（验收批补）：本批新件里 .open( 必须住在 with 里
+    （文件句柄泄漏＝ResourceWarning 的病根——AST 行号点名，不玩 GC 时序）。
 
 诚实面（前置说明，不藏）：本件全在临时沙箱仓里跑（临时目录＋真文件件＋注入传输
 替身），不碰仓内主检出、不联网；taskbook 考题复用 test_taskbook2 的沙箱与假后端
@@ -421,10 +423,11 @@ class CanaryDriftTest(unittest.TestCase):
                {"model": "glm-5.3", "system_fingerprint": "fp_A"})
         policy = _policy(self.root)
         ledger = self.root / str(policy["canary"]["ledger"])
-        ledger.open("a", encoding="utf-8").write(
-            json.dumps({"ts": "x", "endpoint": "e", "model": "m", "status": "ok",
-                        "identity": {}, "fingerprint": "fp", "probe_sha256": "p",
-                        "note": "", "sneaky": 1}, ensure_ascii=False) + "\n")
+        with ledger.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"ts": "x", "endpoint": "e", "model": "m",
+                                 "status": "ok", "identity": {},
+                                 "fingerprint": "fp", "probe_sha256": "p",
+                                 "note": "", "sneaky": 1}, ensure_ascii=False) + "\n")
         with self.assertRaises(h.HealthError):
             h.snapshot_states(self.root, policy)
         with self.assertRaises(h.HealthError):
@@ -520,6 +523,50 @@ class TaskbookRunsIdentityTest(unittest.TestCase):
         with self.assertRaises(taskbook.PolicyError):
             taskbook.append_run_event({"run_id": "new-3", "event": "dispatched",
                                        "model": "m"}, ledger, self.policy)
+
+
+# ==========================================================================
+# 防回归静态检查（验收批补）：本批新件里 .open( 必须住在 with 里
+# ==========================================================================
+class NoUnclosedFileGuard(unittest.TestCase):
+    """测试资源泄漏防回归：新件里每个 `.open(` 调用必须是 with 的子句。
+
+    病根（2026-12-01 验收实录）：`ledger.open("a").write(...)` 链式写不关句柄
+    → ResourceWarning（文件句柄靠 GC 兜底收）。修法＝with；防回归＝AST 静态查
+    （确定性行号点名，不玩 GC 时序的运气）——两件新件里出现「不住在 with 里
+    的 .open(」即红。判据只扫本批新件（py/model_snapshot.py＋本考题件），不越界。
+    """
+
+    GUARD_FILES = (
+        REPO_ROOT / "py" / "model_snapshot.py",
+        Path(__file__).resolve(),
+    )
+
+    def test_15_every_open_call_sits_inside_with(self) -> None:
+        import ast
+        violations: list[str] = []
+        for path in self.GUARD_FILES:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            parents: dict[ast.AST, ast.AST] = {}
+            for node in ast.walk(tree):
+                for child in ast.iter_child_nodes(node):
+                    parents[child] = node
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Attribute)
+                        and node.func.attr == "open"):
+                    continue
+                cur, inside_with = node, False
+                while cur in parents:
+                    cur = parents[cur]
+                    if isinstance(cur, ast.With):
+                        inside_with = True
+                        break
+                if not inside_with:
+                    violations.append(f"{path.name}:{node.lineno} 的 .open( 不在 with 里")
+        self.assertEqual(
+            violations, [],
+            "文件句柄不住在 with（测试资源泄漏防回归红）：" + "；".join(violations))
 
 
 if __name__ == "__main__":

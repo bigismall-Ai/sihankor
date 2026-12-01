@@ -291,8 +291,9 @@ def selftest(root: Path = ROOT) -> int:
 
         def read_bad_row() -> list:
             import health
-            (base / str(policy["canary"]["ledger"])).open("a", encoding="utf-8").write(
-                json.dumps(dict(row, extra=1), ensure_ascii=False) + "\n")
+            with (base / str(policy["canary"]["ledger"])).open("a",
+                                                               encoding="utf-8") as fh:
+                fh.write(json.dumps(dict(row, extra=1), ensure_ascii=False) + "\n")
             _, problems = health.canary_rows(base, policy)
             if problems:
                 raise SnapshotError("；".join(problems[:2]))
