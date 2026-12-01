@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""健康指标面（health）——五指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
+"""健康指标面（health）——六指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
 
 用法：
-    python3 py/health.py status [--emit-candidates <件>]   # 五指标现算＋对基线＋漂移报告
+    python3 py/health.py status [--emit-candidates <件>]   # 六指标现算＋对基线＋漂移报告
     python3 py/health.py refreeze --dry-run                 # 产待签重冻件（不落段——机器永不自冻）
     python3 py/health.py refreeze --signed <件>             # 校验签发件后落段＋记重冻记录
     python3 py/health.py --selftest                         # 负例自证
@@ -13,7 +13,7 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 本件只求值，代码零私设规则（闭集、阈值、方向、候选出口、签发纪律全部现读政策件）。
 
 纪律（照进化引擎辩论裁决修订 v2＋本仓红线下规矩）：
-  · 五指标全部现算零手抄（读源件现况）；基线锚法源侧（源文件 sha256 指纹）。
+  · 六指标全部现算零手抄（读源件现况）；基线锚法源侧（源文件 sha256 指纹）。
   · 基线过期 ≠ 漂移：源文件变了→指纹失配→报「基线过期须重冻」，不报漂移误报。
   · 漂移只报劣化（劣化 ≥ 阈即报；改善不报）。
   · 报警不直接成病灶：只产病灶候选＋人确认命令；人跑确认命令才入台账成 open

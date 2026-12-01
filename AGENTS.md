@@ -116,7 +116,7 @@
 - gate-wiring（门） 接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。
 - lesion 病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。
 - health 健康指标面（health）——六指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
-- model-snapshot 模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面：固定探针请求＋回包身份元数据；端点无快照能力如实 unknown，不伪造。
+- model-snapshot 模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面（P0-5，2026-12-01）。
 - evolution 触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。
 - layer-loading 装载对表闸（layer-loading）——册↔码机器对表（ONT-03「总台独拼」组合声明）。
 - sync-manifest 同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。
