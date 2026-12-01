@@ -67,7 +67,7 @@ count_as_judged = {count_as_judged}
 wrapup_after = {wrapup_after}
 green_stall_nudge = {green_nudge}
 green_stall_close = {green_close}
-green_stall_submit_tools = ["report_verdict", "task_done", "present"]
+green_stall_submit_tools = ["task_done", "present"]
 green_stall_count_as_judged = {green_judged}
 """
 
@@ -177,11 +177,30 @@ class TestGreenStreak(PolicyCase):
         self.assertEqual(count, 0)
 
     def test_streak_resets_after_submit(self):
-        """交卷了 → 归零（绿了就交卷不算停滞）。"""
-        hist = _hist([("run_tests", True, "h1"), ("report_verdict", True, "h2")])
+        """交卷了 → 归零（绿了就交卷不算停滞）。
+
+        批87补三：交卷的语义＝**补丁与结论已交付**（`task_done`／`present`）。
+        `report_verdict` 是**自报判定**，不是交卷 ⇒ 不断段（见下一件）。
+        """
+        for submit in ("task_done", "present"):
+            hist = _hist([("run_tests", True, "h1"), (submit, True, "h2")])
+            count, _ = liveness.green_stall_streak(hist, ("run_tests",),
+                                                   ("task_done", "present"))
+            self.assertEqual(count, 0, f"{submit} 交卷后计数没归零")
+
+    def test_streak_not_reset_by_self_report(self):
+        """**批87补三：`report_verdict` 不再断段**（自报判定 ≠ 任务交卷）。
+
+        病根（smoke10 实测 1252）：工人每轮「run_tests 全绿 → report_verdict
+        → run_tests 全绿」，`report_verdict` 被算成交卷 ⇒ 全绿计数每轮清零
+        ⇒ nudge／close 永不触发（40+ 轮跑测仍不收卷）。
+        """
+        hist = _hist([("run_tests", True, "h1"), ("report_verdict", True, "h2"),
+                      ("run_tests", True, "h3")])
         count, _ = liveness.green_stall_streak(hist, ("run_tests",),
-                                               ("report_verdict",))
-        self.assertEqual(count, 0)
+                                               ("task_done", "present"))
+        self.assertEqual(count, 2,
+                         "自报判定把全绿计数清零了（收口闸永不触发）")
 
     def test_streak_ignores_other_tools(self):
         """别的工具不计次、也不断段。"""
@@ -584,7 +603,7 @@ count_as_judged = true
 wrapup_after = 2
 green_stall_nudge = 2
 green_stall_close = 3
-green_stall_submit_tools = ["report_verdict", "task_done", "present"]
+green_stall_submit_tools = ["task_done", "present"]
 green_stall_count_as_judged = true
 """
 

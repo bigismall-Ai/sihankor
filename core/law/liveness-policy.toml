@@ -163,7 +163,15 @@ wrapup_after = 2
 green_stall_nudge = 2
 green_stall_close = 3
 # 哪些工具算「交卷了」（绿了就交卷＝不算停滞；绿着不交卷＝停滞）。
-green_stall_submit_tools = ["report_verdict", "task_done", "present"]
+#
+# 批87补三：**`report_verdict` 不算交卷**（自报判定 ≠ 任务交卷）。
+# 病根（smoke10 实测 1252）：工人每轮「run_tests 全绿 → report_verdict →
+# run_tests 全绿」，`report_verdict` 被算成交卷 ⇒ 全绿计数**每轮清零**
+# ⇒ nudge／close 永不触发（40+ 轮跑测仍不收卷）。
+# 口径：**自报判定只答「模型认为结论是什么」，不答「任务是否交卷」**——
+# 交卷的语义是「补丁与结论已交付」（`task_done`／`present`）。
+# `task_done`／`present` 的真实完成语义**不动**；本段**不加新阈值**。
+green_stall_submit_tools = ["task_done", "present"]
 # 收口后是否**计 judged**（进验收失败分母）。true＝计（默认，照第⑦件口径）。
 green_stall_count_as_judged = true
 
