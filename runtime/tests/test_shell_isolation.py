@@ -25,6 +25,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -33,7 +34,7 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import shell_sandbox  # noqa: E402
-from sihruntime.devices import DeviceError, shell  # noqa: E402
+from sihruntime.devices import DeviceError, background_job, shell  # noqa: E402
 
 #: 紧限夹具册（一份测试用政策件）：CPU 1 秒、进程数 4、输出 4KB、内存 1GB。
 #: 数值写在**册**里（不是写在码里）——生产册的数值本件不碰。
@@ -266,6 +267,29 @@ class ShellIsolationTest(unittest.TestCase):
         r = shell(self.work, "echo accept-still-ok", inherit_env=True)
         self.assertEqual(r["exit_code"], 0, r["stderr"])
         self.assertIn("accept-still-ok", r["stdout"])
+
+    # 九 后台作业（模型面）：同沙箱、同资源封顶
+
+    def test_background_job_sandboxed_and_output_capped(self):
+        """后台作业也进沙箱，且输出体积超限即被杀（不留超限的作业在跑）。"""
+        root = self.tmp / "bgroot"
+        root.mkdir()
+        sess = self.tmp / "bgsess"
+        sess.mkdir()
+        started = background_job(root, "start",
+                                 cmd="python3 -c \"print('x'*200000)\"",
+                                 session_dir=sess)
+        out = {}
+        deadline = time.time() + 25
+        while time.time() < deadline:
+            out = background_job(root, "output", job_id=started["job_id"],
+                                 session_dir=sess)
+            if out.get("resource_error"):
+                break
+            time.sleep(0.4)
+        self.assertEqual(out.get("resource_error"), "output_bytes",
+                         f"后台作业输出体积没封顶：{out.get('resource_error')}")
+        self.assertFalse(bool(out.get("running")), "超限的作业还在跑")
 
 
 if __name__ == "__main__":

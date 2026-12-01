@@ -30,6 +30,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 import urllib.error
@@ -5302,11 +5303,75 @@ def _bg_start(root: Path, bg: Path, cmd, timeout_s) -> dict:
             "requested_timeout_s": requested,
             "finished": False, "exit_code": None, "read_to": 0}
     _write_json(_bg_meta_path(bg, job_id), meta)
+    # P0-2：后台作业的资源核（进程数／内存／输出体积／墙钟）——与前台模型 shell
+    # 同册同口径（后台作业的输出落日志文件，故输出体积按**日志字节数**核）。
+    _bg_monitor(_bg_meta_path(bg, job_id), meta, log_path)
     return {"op": "start", "job_id": job_id, "pid": int(proc.pid),
             "log": f"bg/{job_id}.log", "pid_file": f"bg/{job_id}.pid",
             "cmd": cmd, "running": True, "exit_code": None,
             "timeout_s": limit, "requested_timeout_s": requested,
             "applied_timeout_s": limit}
+
+
+def _bg_monitor(meta_path: Path, meta: dict, log_path: Path) -> None:
+    """后台作业的资源核（守护线程）——进程数／内存／输出体积／墙钟四顶。
+
+    后台作业是「起了就不管」的形态：没人轮询时也得有人盯着上限，否则一个
+    无限 fork／无限写日志的后台作业就绕过了模型面的资源封顶。超限即杀组并
+    在元数据里留 ``resource_error``（账上可查，不静默）。
+    """
+    limits = shell_sandbox.policy_limits()
+    pid = int(meta.get("pid") or 0)
+    started = float(meta.get("started_at") or 0.0)
+    wall = limits["wall_clock_s"]
+    limit = meta.get("timeout_s")
+
+    def _run() -> None:
+        while True:
+            time.sleep(0.5)
+            # 输出体积**先**核：作业跑完了、日志已经超顶，照样是超顶（产出的
+            # 体积不会因为进程退了就不算）——故这一核排在「作业还在不在」之前。
+            try:
+                size = log_path.stat().st_size
+            except OSError:
+                size = 0
+            if size > limits["max_output_bytes"]:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "output_bytes")
+                return
+            if pid not in _BG_PROCS:
+                return
+            elapsed = time.time() - started
+            if (limit and elapsed > float(limit)) or elapsed > wall:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "wall_clock_s")
+                return
+            procs, rss = shell_sandbox.group_stats(pid)
+            if procs > limits["max_processes"]:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "max_processes")
+                return
+            if rss > limits["memory_bytes"]:
+                _bg_kill(pid)
+                _bg_mark(meta_path, meta, "memory_bytes")
+                return
+
+    try:
+        threading.Thread(target=_run, daemon=True).start()
+    except RuntimeError:  # pragma: no cover - 线程起不来时不阻塞作业本体
+        pass
+
+
+def _bg_mark(meta_path: Path, meta: dict, reason: str) -> None:
+    """把资源超限如实落进元数据（可查，不静默）。"""
+    meta = dict(meta)
+    meta["resource_error"] = reason
+    meta["finished"] = True
+    meta["exit_code"] = meta.get("exit_code")
+    try:
+        _write_json(meta_path, meta)
+    except OSError:  # pragma: no cover
+        pass
 
 
 def _bg_output(root: Path, bg: Path, job_id) -> dict:
@@ -5338,6 +5403,8 @@ def _bg_output(root: Path, bg: Path, job_id) -> dict:
         "killed_after_s": meta.get("killed_after_s"),
         "requested_timeout_s": meta.get("requested_timeout_s"),
         "applied_timeout_s": meta.get("timeout_s"),
+        # P0-2：资源超限项（后台作业的资源核留下的名字；未超限＝None）。
+        "resource_error": meta.get("resource_error"),
     }
 
 

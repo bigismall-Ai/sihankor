@@ -342,6 +342,18 @@ def _rss_bytes(max_rss: int) -> int:
     return value * 1024
 
 
+def group_stats(pgid: int) -> tuple[int, int]:
+    """进程组实况：(活进程数, 合计 RSS 字节)——公开口（后台作业面用）。"""
+    count = 0
+    rss = 0
+    for _pid, pgid_row, rss_kb in _proc_table():
+        if pgid_row != pgid:
+            continue
+        count += 1
+        rss += int(rss_kb) * 1024
+    return count, rss
+
+
 def _proc_table() -> list[tuple[int, int, int]]:
     """全机进程表：[(pid, pgid, rss_kb)]——进程数与内存的实测面。
 
@@ -450,14 +462,7 @@ def run_sandboxed(root: Path, cmd: str, cwd: str, timeout_s: float,
 
     def _group_stats() -> tuple[int, int]:
         """进程组实况：(活进程数, 合计 RSS 字节)。"""
-        count = 0
-        rss = 0
-        for _pid, pgid_row, rss_kb in _proc_table():
-            if pgid_row != pgid:
-                continue
-            count += 1
-            rss += int(rss_kb) * 1024
-        return count, rss
+        return group_stats(pgid)
 
     while True:
         child_done = False
