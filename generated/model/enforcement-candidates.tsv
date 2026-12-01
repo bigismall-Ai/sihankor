@@ -160,6 +160,7 @@ LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
 LSE-10	lease.toml	3	0	py/witness/LSE-10.toml:5
 LSE-11	lease.toml	3	0	py/witness/LSE-11.toml:5
 LSE-12	lease.toml	3	0	py/witness/LSE-12.toml:5
+LSE-13	lease.toml	0	0	
 MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	8	0	py/witness/MEM-03.toml:1

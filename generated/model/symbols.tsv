@@ -117,7 +117,7 @@ consume	predicate	1	1	LSE-08
 consumed	function	1	5	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
-count	function	1	11	
+count	function	1	12	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
 covers_read	predicate	2	1	
@@ -157,7 +157,7 @@ disp.move	predicate	3	1
 disp.pending	predicate	1	1	
 disp.record	function	3	1	
 disp.signed	predicate	1	1	
-dispatch	predicate	1	2	
+dispatch	predicate	1	3	
 disposition	function	1	3	
 divisible	predicate	2	1	
 dropped	predicate	2	3	
@@ -179,7 +179,8 @@ evidence_req	function	1	3
 exec	predicate	1	1	
 exec_form	function	1	1	
 executor	function	1	1	
-expired	predicate	1	2	
+expired	predicate	1	3	
+failure_circuit_max	function	1	1	
 falsified	predicate	1	1	
 final	predicate	1	1	
 finalized	predicate	1	1	

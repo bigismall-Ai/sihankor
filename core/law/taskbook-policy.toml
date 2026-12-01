@@ -274,11 +274,22 @@ trigger = ""
 [close]
 base_branch = "master"
 ledger_path = "core/law/gate-ledger.ndjson"
-exam_globs = ["runtime/tests/test_*.py", "runtime/proofs/**"]
+# 考题件面：runtime 考卷（旧面，逐字节不变）＋ experiments 考卷（实验考卷新面）。
+exam_globs = ["runtime/tests/test_*.py", "runtime/proofs/**", "experiments/rigs/**/test_*.py"]
 test_root = "runtime"
 commit_prefixes = ["feat", "fix", "docs", "chore"]
 min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
 gates_runs = 2                  # gates 跑几趟（对照用：第一趟热身，第二趟判读）
+
+# 考题分根表：按考题路径前缀分派「跑哪棵根、用什么命令形状」。
+#   runtime 考卷＝旧面（cwd=runtime，discover -s tests -k <件名>）——不加此表条目时
+#     仍走 test_root 的旧默认形状（逐字节不变）。
+#   experiments 考卷＝仓根（cwd=仓根，discover -s <该件所在目录> -p <文件名>）——
+#     实验考卷自带相对路径，按目录就地跑，不并进 runtime 根（并进去＝找错根＝红）。
+[close.exam_roots.experiments]
+prefix = "experiments/"
+cwd = "."
+cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
 
 [[close_checks]]
 id = "commits"
@@ -339,6 +350,9 @@ lint_type_override = ""            # 空＝按书内信号自动认型
 #   只数 expired（超时／断流／零产物）；collected 红与 merged 不算失败。
 #   阈值现读——代码零字面量（改阈值＝改本件，随裁定）。
 failure_circuit_max = 3
+# mcode 施工会话总超时（秒）。20 分钟实测多次在“实现完成、长测试/提交前”掐断；
+# 30 分钟给长回归留余量，仍由 15 分钟心跳守护，不是无限跑。
+timeout_seconds = 1800
 # ── 建场：从 base_branch 最新起 worktree＋分支 ──
 base_branch = "master"
 branch_prefix = "law/"
@@ -350,11 +364,12 @@ worktree_dir_template = "{main_basename}-wt-{slug}"
 worktree_root_template = "{main_parent}"
 # 建场拷贝清单（机器本地件闭集——存在才拷，不在就不拷；这些件不入 git）
 copy_local_files = [".sih/keys.toml", ".sih/seats.toml", "eye-onnx.local.toml"]
-# ── 执行纪律三行（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
+# ── 执行纪律（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
 discipline_lines = [
   "对表 master：开工先跑 git log -3 --oneline --decorate，确认基线分支与 master 的关系，基线不对就停。",
   "受阻协议：宿主闸挡解释器时，绕行命令 uv run --no-project --python-preference only-system python3 优先用，不许编造输出。",
   "SIH_MODELS_ROOT：模型件在仓外时用 SIH_MODELS_ROOT 指根，仓内件不许写绝对路径。",
+  "检查点：实现与考卷落盘后、跑任何长回归前先提交本批改动；测试若红再补提交。禁止把未提交成果拖到会话超时。",
 ]
 
 [collect]

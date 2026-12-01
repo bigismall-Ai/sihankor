@@ -33,28 +33,44 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True)
 
 
+def _authoritative_repo() -> Path:
+    """worktree 的账本文件是历史快照；主检出的租约账才是权威现势。"""
+    proc = _git(REPO, "rev-parse", "--git-common-dir")
+    if proc.returncode == 0:
+        common = Path(proc.stdout.strip())
+        if not common.is_absolute():
+            common = (REPO / common).resolve()
+        if common.name == ".git":
+            return common.parent
+    return REPO
+
+
+AUTH_REPO = _authoritative_repo()
+
+
 class MergeGateExam(unittest.TestCase):
     """补合并绊线：已合并分支的租约必须已归还（returned），否则点名红。"""
 
     def test_no_merged_branch_with_unreturned_lease(self):
         if not POLICY_PATH.is_file() or not LEDGER.is_file():
             self.skipTest("无租约政策/账（非施工环境）——无租约即无违规")
-        policy = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
-        rows, problems = lease.load_ledger(LEDGER, policy)
+        policy = tomllib.loads((AUTH_REPO / "core" / "law" / "lease-policy.toml").read_text(encoding="utf-8"))
+        ledger = AUTH_REPO / "core" / "law" / "lease.ndjson"
+        rows, problems = lease.load_ledger(ledger, policy)
         self.assertEqual(problems, [], "租约账装载红（链损是另一道闸的事，这里只绊补合并）")
         master_ref = str(policy.get("params", {}).get("master_ref", "master"))
-        ahead = lease.ahead_fn(REPO, master_ref)
+        ahead = lease.ahead_fn(AUTH_REPO, master_ref)
         leases = lease.derive(rows, policy, ahead)
         alive = [L for L in leases if str(L.get("state")) != "returned"]
         stale_merged: list[str] = []
         for L in alive:
-            m = _git(REPO, "merge-base", "--is-ancestor",
+            m = _git(AUTH_REPO, "merge-base", "--is-ancestor",
                      str(L["branch"]), master_ref)
             if m.returncode != 0:
                 continue
             # 空工地（尚无施工提交）的分支起点本就在 master，不能误报成
             # 补合并；分支 reflog 有至少两枚不同 HEAD＝历史上确实干过活。
-            rl = _git(REPO, "reflog", "show", "--format=%H",
+            rl = _git(AUTH_REPO, "reflog", "show", "--format=%H",
                       f"refs/heads/{L['branch']}")
             hashes = {x for x in rl.stdout.splitlines() if x.strip()}
             if len(hashes) < 2:

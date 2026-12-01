@@ -135,3 +135,12 @@ expression = "∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)"
 gloss = "过程性产出必落在作者的 scratch 位，落别处即红。"
 derived_from = ["LSE-11"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── LSE-13 派工失败熔断（Orca 派工合同批一）──
+# 同一 spec 的 expired 失败数达政策阈值即不许再派；失败计数只追加，现读现算。
+[[formula]]
+fact_id = "LSE-13"
+semantic_label = "派工失败熔断"
+expression = "dispatch(b) → count(expired(b)) < failure_circuit_max(b)"
+gloss = "同一工单失败到阈值就不许再派，防止无限重试。"
+axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
