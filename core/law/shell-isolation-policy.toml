@@ -1,8 +1,9 @@
 # shell 隔离与资源上限册（P0-2）——判据住法源，runtime 面只求值。
 #
-# 授权链：RUL p0-2-shell-isolation（待签）→ 本件 → runtime/sihruntime/shell_sandbox.py
-#   （沙箱装配与资源核执法面）＋ runtime/sihruntime/devices.py（模型面 shell／
-#   background_job 走沙箱；验收面 inherit_env=True 不走）。
+# 授权链：P0-2 裁定（**待签**——本件不引未存在的裁定 slug；裁定签发后回填）→
+#   本件 → runtime/sihruntime/shell_sandbox.py（沙箱装配与资源核执法面）＋
+#   runtime/sihruntime/devices.py（模型面 shell／background_job 走沙箱；
+#   验收面 inherit_env=True 不走）。
 #
 # 来历（2026-12-01，用户裁定原话：「你用租约立即开始P0 1-3」之 P0-2）：
 #   模型面（inherit_env=False）的 shell 必须进 **OS 级沙箱**——只许工作区读写
@@ -15,7 +16,6 @@
 
 [schema]
 id = "shell-isolation-policy"
-ruling = "p0-2-shell-isolation"
 face = "model-shell"
 
 # —— 资源上限（五项，缺一即拒载）——
