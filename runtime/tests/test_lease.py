@@ -245,6 +245,17 @@ class LeaseSweepTest(unittest.TestCase):
                              "clean 类的工地没拆")
             self.assertEqual(acted[merged["lease_id"]]["actions"], ["git-worktree-remove",
                                                                      "git-branch-delete"])
+            # P-225：**已合并**租约落**归还行**（returned）——不再落 expired
+            #   （expired 会被漂移判定改回 stale、押金位永占）。未合并者照旧非终态。
+            rows, _ = lease.load_ledger(repo / policy["ledger"]["path"], policy)
+            merged_rows = [r for r in rows if r.get("lease_id") == merged["lease_id"]]
+            self.assertEqual(merged_rows[-1]["event"], "returned",
+                             "已合并租约扫场后没落归还行（P-225）")
+            self.assertIn("已合并", str(merged_rows[-1].get("note", "")),
+                          "归还行没写明「已合并」依据")
+            unmerged_rows = [r for r in rows if r.get("lease_id") == unmerged["lease_id"]]
+            self.assertNotIn("returned", [r["event"] for r in unmerged_rows],
+                             "未合并租约被扫场归还了（越权认验收）")
 
 
 class LeaseDepositTest(unittest.TestCase):

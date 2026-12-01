@@ -1772,15 +1772,42 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     if err_path.is_file():
         stderr_text = err_path.read_text(encoding="utf-8")
     if not stdout_text.strip():
+        # P-227：会话 stdout 空 ≠ 无产物——**分支提交面也是产物**（mcode 超时把
+        # 错误写 stderr、但代码已落盘并提交：2026-12-01 P-200 r3 棒实测，7 新题
+        # ＋252 回归绿却因 stdout 空被拒收，只能手动合并——那正是「补合并」的口子，
+        # 用户 2026-12-01 令堵住）。worktree 相对建场基线有提交 ⇒ 按分支产物续收，
+        # 交 close 五项判真伪（考题实跑等闸一件不少）。
+        wt_dir = Path(str(d.get("worktree", "")))
+        base_c = str(d.get("base_commit", "") or "")
+        n_commits = -1
+        if wt_dir.is_dir():
+            # 建场基线有则用之；缺省 master..HEAD（零提交分支恒空，不会误判）
+            rng = f"{base_c}..HEAD" if base_c else "master..HEAD"
+            probe = subprocess.run(["git", "-C", str(wt_dir), "log", "--oneline",
+                                    rng], capture_output=True, text=True,
+                                   timeout=60)
+            if probe.returncode == 0:
+                n_commits = len([x for x in probe.stdout.splitlines() if x.strip()])
+        if n_commits <= 0:
+            exp = {"run_id": run_id, "event": "expired", "ts": _utc_now(),
+                   "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
+                   "branch": str(d.get("branch", "")), "worktree": str(d.get("worktree", "")),
+                   "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
+                   "session_pid": pid, "output_file": str(out_path),
+                   "note": "会话无产物（空输出且分支无提交）", "steps": []}
+            append_run_event(exp, ledger, policy)
+            return {"status": "reject",
+                    "detail": {"reason": "会话无产物（expired）——退人", "run_id": run_id}}
+        # 分支有提交：落一行 expired 留痕（会话面）但**不退人**——续走收稿；
+        # note 如实记「按分支产物续收」。
         exp = {"run_id": run_id, "event": "expired", "ts": _utc_now(),
                "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
                "branch": str(d.get("branch", "")), "worktree": str(d.get("worktree", "")),
                "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
                "session_pid": pid, "output_file": str(out_path),
-               "note": "会话无产物（空输出）", "steps": []}
+               "note": f"会话 stdout 空（超时/断流）；分支有 {n_commits} 枚提交——按分支产物续收（P-227）",
+               "steps": []}
         append_run_event(exp, ledger, policy)
-        return {"status": "reject",
-                "detail": {"reason": "会话无产物（expired）——退人", "run_id": run_id}}
 
     # ② 完整录音落盘（可回放可审计——照红蓝录音先例）
     rec_dir = repo / str(policy["runs"]["recording_dir"]) / run_id

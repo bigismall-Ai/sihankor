@@ -1,0 +1,66 @@
+"""补合并绊线（P-225，用户 2026-12-01 令「最重要的是要防止补合并的活」）。
+
+病根（2026-12-01 实测）：collect 拒收后手动 `git merge` 把分支并进 master——
+租约账上还是「未归还」，分支却已合并 ⇒ 那张租约成为**永占押金位的死锁租约**
+（derive 漂移判定把 expired 改回 stale；returned 只由 collect 落，而 collect 对
+已合并分支必红）。五张死租约占死押金位，新派工全拒。
+
+本绊线读**真账**（core/law/lease.ndjson）：凡「非 returned 租约」其分支已合并进
+master ⇒ 红、逐张点名——补合并的活在这道线上一字永红，直到正规归还
+（collect 收稿，或扫场 --fix 对已合并者的归还——P-225 面）。
+
+读不到账（沙箱/无租约环境）＝绿：没有租约就没有违规。
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import lease  # noqa: E402  租约执法面（derive 等现读政策件）
+
+POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
+LEDGER = REPO / "core" / "law" / "lease.ndjson"
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args],
+                          capture_output=True, text=True)
+
+
+class MergeGateExam(unittest.TestCase):
+    """补合并绊线：已合并分支的租约必须已归还（returned），否则点名红。"""
+
+    def test_no_merged_branch_with_unreturned_lease(self):
+        if not POLICY_PATH.is_file() or not LEDGER.is_file():
+            self.skipTest("无租约政策/账（非施工环境）——无租约即无违规")
+        policy = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
+        rows, problems = lease.load_ledger(LEDGER, policy)
+        self.assertEqual(problems, [], "租约账装载红（链损是另一道闸的事，这里只绊补合并）")
+        master_ref = str(policy.get("params", {}).get("master_ref", "master"))
+        ahead = lease.ahead_fn(REPO, master_ref)
+        leases = lease.derive(rows, policy, ahead)
+        alive = [L for L in leases if str(L.get("state")) != "returned"]
+        stale_merged: list[str] = []
+        for L in alive:
+            m = _git(REPO, "merge-base", "--is-ancestor",
+                     str(L["branch"]), master_ref)
+            if m.returncode == 0:
+                stale_merged.append(
+                    f"{L['lease_id']}（分支 {L['branch']} 已合并进 {master_ref}，"
+                    f"state={L['state']}——补合并未归还）")
+        self.assertEqual(
+            stale_merged, [],
+            "存在「分支已合并但租约未归还」的补合并活（"
+            + "；".join(stale_merged)
+            + "）——正规出路：taskbook collect 收稿，或 `lease.py sweep --fix`"
+              " 对已合并者归还（P-225 面）；不许再手动合并新活")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -282,6 +282,66 @@ class Taskbook2DispatchTest(unittest.TestCase):
 class Taskbook2CollectTest(unittest.TestCase):
     """③ close 有红不进合并 ⑦ 主检出脏双向拒 ＋ 全链绿样例。"""
 
+    def test_03b_empty_stdout_with_branch_commits_still_collects(self):
+        """P-227：会话 stdout 空（超时/断流写 stderr）但**分支有提交** ⇒ 按分支
+        产物续收——close 五项照跑、走通合并，不再「会话无产物」退人（那正是
+        逼出「补合并」的口子，用户 2026-12-01 令堵住）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+
+            def silent_agent(argv, cwd, out_path, err_path):
+                """假后端：干真活（提交）但 stdout 空、stderr 记超时——r3 棒实况。"""
+                (cwd / "runtime" / "tests").mkdir(parents=True, exist_ok=True)
+                (cwd / "runtime" / "tests" / "test_tb2_probe.py").write_text(
+                    PROBE_GREEN, encoding="utf-8")
+                (cwd / "AGENTS.md").write_text("AGENTS-STUB-CANONICAL\n", encoding="utf-8")
+                (cwd / "docs").mkdir(parents=True, exist_ok=True)
+                (cwd / "docs" / "HANDBOOK.md").write_text(
+                    "HANDBOOK-STUB-CANONICAL\n", encoding="utf-8")
+                _git(cwd, "add", "-A")
+                _git(cwd, "commit", "--no-verify",
+                     "-m", "feat: tb2 假后端微批（考题件＋补笔）")
+                out_path.write_text("", encoding="utf-8")
+                err_path.write_text("mcode exec timeout: The run timed out.\n",
+                                    encoding="utf-8")
+                return 0
+
+            policy = taskbook.load_policy(POLICY_PATH)
+            spec = repo / "spec.md"
+            spec.write_text(GOOD_SPEC, encoding="utf-8")
+            res = taskbook.dispatch(spec, policy=policy, backend="mcode-exec",
+                                    seat="g", branch="law/tb2p227", repo_dir=repo,
+                                    runner=silent_agent, prober=_fake_prober)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            cres = taskbook.collect(res["detail"]["run_id"], policy=policy,
+                                    repo_dir=repo)
+            self.assertEqual(cres["status"], "ok",
+                             f"stdout 空＋分支有提交却被拒收（P-227 未生效）：{cres.get('detail')}")
+            self.assertIn("law/tb2p227", _git(repo, "log", "--oneline", "-3").stdout,
+                          "分支活没被合并")
+
+    def test_03c_empty_stdout_no_commits_still_refused(self):
+        """P-227 负例：stdout 空**且**分支零提交 ⇒ 照旧退人（失败关闭不变松）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+
+            def empty_agent(argv, cwd, out_path, err_path):
+                out_path.write_text("", encoding="utf-8")
+                err_path.write_text("mcode exec timeout\n", encoding="utf-8")
+                return 0
+
+            policy = taskbook.load_policy(POLICY_PATH)
+            spec = repo / "spec.md"
+            spec.write_text(GOOD_SPEC, encoding="utf-8")
+            res = taskbook.dispatch(spec, policy=policy, backend="mcode-exec",
+                                    seat="g", branch="law/tb2empty", repo_dir=repo,
+                                    runner=empty_agent, prober=_fake_prober)
+            self.assertEqual(res["status"], "ok", res.get("detail"))
+            cres = taskbook.collect(res["detail"]["run_id"], policy=policy,
+                                    repo_dir=repo)
+            self.assertEqual(cres["status"], "reject", "双空（无 stdout 无提交）却收了")
+            self.assertIn("会话无产物", cres["detail"]["reason"])
+
     def test_03_close_red_stops_without_merge(self):
         """close 五项有一红→停 collected(红) 态，不进合并，主检出不动。"""
         with tempfile.TemporaryDirectory() as td:
