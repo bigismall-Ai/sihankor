@@ -175,7 +175,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-10"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；行为钉＝runtime/tests/test_exec_audit.py::审批面三查（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；行为钉＝runtime/tests/test_exec_audit.py::审批面三查（真跑）（门跑时真执行该条）。P0-1 批（2026-12-01）执法点加了第四查（认证回执验签——判据住 core/law/approval-auth-policy.toml，缺件/坏件 fail-closed；by 自报不算批准），执法点仍是同一个 Gateway 类；第四查的行为钉＝runtime/tests/test_approval_auth.py（已钉进 core/law/gate-wiring.toml 的「真机运行时」钉面，门跑时真执行）。〔登记册 tests 行未加第二条：改登记必挂已签裁定，本单不签，故行为钉由门钉面承接〕"
 enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_exec_audit.py::审批面三查（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]

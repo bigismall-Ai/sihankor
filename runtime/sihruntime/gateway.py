@@ -27,7 +27,8 @@ from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError, provider_accepts_events
 from . import guard as guardmod
 from . import workorder as womod
-from .approval_auth import AuthError, load_keyring, pending_binding, verify_auth
+from .approval_auth import (AuthError, load_keyring, pending_binding,
+                             replay_guard, verify_auth)
 from .workorder import WorkorderError
 
 #: 意图接入 B3（R3-FINAL 批 4）：外部调用计费的**上限档**（单次／每会话）。
@@ -511,20 +512,18 @@ class Gateway:
             binding = pending_binding(self.ledger, approval_id)
         except AuthError as exc:
             raise Reject("AGT-10", f"认证不过：{exc}", reason_code="judge") from exc
-        ring = load_keyring(self.approval_keys)
+        try:
+            ring = load_keyring(self.approval_keys)
+        except AuthError as exc:
+            raise Reject("AGT-10", f"审批认证不过：{exc}", reason_code="judge") from exc
         ok, why = verify_auth(auth, approval_id=approval_id,
                               action_hash=binding["action_hash"],
                               nonce=binding["nonce"], by=by, keyring=ring)
         if not ok:
             raise Reject("AGT-10", f"审批认证不过：{why}", reason_code="judge")
-        receipt = str(auth.get("receipt", "") or "")
-        for ev in self.ledger.events:
-            if ev["type"] != "approval.granted":
-                continue
-            used = ((ev.get("payload") or {}).get("auth") or {}).get("receipt")
-            if used and str(used) == receipt:
-                raise Reject("AGT-10", f"认证回执已用过（重放）：{receipt}",
-                             reason_code="judge")
+        ok, why = replay_guard(self.ledger, auth)
+        if not ok:
+            raise Reject("AGT-10", f"审批认证不过：{why}", reason_code="judge")
         return binding
 
     def _grant_one(self, approval_id: str, by: str, reason: str,

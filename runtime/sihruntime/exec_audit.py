@@ -357,10 +357,19 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     # （历史分类不动，见 signers.toml 注）。
     auth_regime = bool(str(opened.get("approval_auth", "") or ""))
     session_nonce = str(opened.get("approval_nonce", "") or "")
-    ring = load_keyring(approval_keys) if auth_regime else {}
+    ring = {}
+    policy_problem = ""
+    if auth_regime:
+        try:
+            ring = load_keyring(approval_keys)
+        except Exception as exc:  # noqa: BLE001 — 政策件装载不过＝fail-closed
+            policy_problem = f"审批认证政策件装载失败（fail-closed）：{exc}"
+            ring = {}
     schema = opened.get("exec_schema")
     schema = schema if isinstance(schema, str) else ""
     problems: list[str] = []
+    if policy_problem:
+        problems.append(policy_problem)
 
     if schema.startswith(EPOCH2_PREFIX):
         epoch = schema

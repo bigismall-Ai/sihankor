@@ -642,7 +642,7 @@ def cmd_approval_keygen(args) -> int:
     try:
         entry, path = approval_auth.new_key(
             args.owner, kid=args.kid or None,
-            path=Path(args.keys) if args.keys else None)
+            keyring_path=Path(args.keys) if args.keys else None)
     except approval_auth.AuthError as exc:
         print(f"开不了钥匙：{exc}", file=sys.stderr)
         return 1
@@ -671,7 +671,7 @@ def cmd_approval_sign(args) -> int:
         auth = approval_auth.sign_pending(
             eng.session(sid).ledger, args.approval_id, args.by,
             keyring=approval_auth.load_keyring(
-                Path(args.keys) if args.keys else None))
+                keyring_path=Path(args.keys) if args.keys else None))
     except approval_auth.AuthError as exc:
         print(f"签不了：{exc}", file=sys.stderr)
         return 1
@@ -690,7 +690,8 @@ def cmd_approval_verify(args) -> int:
     if not auth:
         print("验不了：缺认证件", file=sys.stderr)
         return 2
-    ring = approval_auth.load_keyring(Path(args.keys) if args.keys else None)
+    ring = approval_auth.load_keyring(
+        keyring_path=Path(args.keys) if args.keys else None)
     entry = ring.get(str(auth.get("kid", "")))
     ok = False
     why = "钥匙不在册"

@@ -45,6 +45,7 @@ pin = [
   "runtime/tests/test_finish_rule_matrix.py",
   "runtime/tests/test_accept_retry_loop.py",
   "runtime/tests/test_exec_audit.py",
+  "runtime/tests/test_approval_auth.py",
   "runtime/tests/test_ctx_batch26_signflag.py",
   "runtime/tests/test_gate_wiring_laws.py",
   "runtime/tests/test_gate_wiring.py",

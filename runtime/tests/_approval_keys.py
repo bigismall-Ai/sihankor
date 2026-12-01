@@ -31,9 +31,9 @@ def install_keyring(case: unittest.TestCase, owner: str = OWNER,
     """装一把临时钥匙并把密钥环位置指到环境变量（用例结束自动回收）。"""
     tmp = Path(tempfile.mkdtemp(prefix="apkeys-"))
     path = tmp / "keys.toml"
-    approval_auth.new_key(owner, kid=kid, path=path)
+    approval_auth.new_key(owner, kid=kid, keyring_path=path)
     patcher = mock.patch.dict(os.environ,
-                              {approval_auth.KEYRING_ENV: str(path)})
+                              {approval_auth.keyring_env(): str(path)})
     patcher.start()
     case.addCleanup(patcher.stop)
     case.addCleanup(shutil.rmtree, tmp, ignore_errors=True)

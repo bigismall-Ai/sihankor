@@ -2065,7 +2065,7 @@ def _bench_env(bank, question, material: dict, target: Path,
         _keys = Path(scratch).parent / "bench-approval-keys.toml"
         if not _keys.exists():
             _approvalauth.new_key("exam-ops", kid="exam-ops", path=_keys)
-        env_values[_approvalauth.KEYRING_ENV] = str(_keys)
+        env_values[_approvalauth.keyring_env()] = str(_keys)
     except Exception:  # noqa: BLE001 — 装不上钥匙＝代签走不通（fail-closed）
         pass
     if material["accept_cmds"]:

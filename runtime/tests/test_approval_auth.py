@@ -59,10 +59,11 @@ class AuthBase(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="p01auth-"))
         self.keys = self.tmp / "keys.toml"
-        entry, _ = approval_auth.new_key("moc", kid="moc-1", path=self.keys)
+        entry, _ = approval_auth.new_key("moc", kid="moc-1",
+                                         keyring_path=self.keys)
         self.entry = entry
         patcher = mock.patch.dict(os.environ,
-                                  {approval_auth.KEYRING_ENV: str(self.keys)})
+                                  {approval_auth.keyring_env(): str(self.keys)})
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -78,7 +79,7 @@ class AuthBase(unittest.TestCase):
         lp = self.tmp / "ledger.ndjson"
         led = Ledger(lp)
         led.append("session.opened", {
-            "approval_auth": approval_auth.AUTH_VERSION,
+            "approval_auth": approval_auth.auth_version(),
             "approval_nonce": "n0ncen0ncen0nce",
             "exec_schema": "exec@2:" + sha16(canonical_json({})),
             "task": "P0-1 夹具", "plan": "", "arm": "D", "ctx_schema": "none",
@@ -108,7 +109,7 @@ class AuthBase(unittest.TestCase):
         sdir.mkdir(parents=True, exist_ok=True)
         led = Ledger(sdir / "ledger.ndjson")
         led.append("session.opened", {
-            "approval_auth": approval_auth.AUTH_VERSION,
+            "approval_auth": approval_auth.auth_version(),
             "approval_nonce": "n0ncen0ncen0nce",
             "exec_schema": "exec@2:" + sha16(canonical_json({})),
             "task": "P0-1 夹具", "plan": "", "arm": "D", "ctx_schema": "none",
@@ -163,8 +164,8 @@ class TestForged(AuthBase):
         gw = self._gateway()
         aid, ah = self._ask(gw)
         forged = {
-            "v": approval_auth.AUTH_VERSION,
-            "alg": approval_auth.AUTH_ALG,
+            "v": approval_auth.auth_version(),
+            "alg": approval_auth.auth_alg(),
             "kid": "moc-1",
             "owner": "moc",
             "approval_id": aid,
@@ -315,7 +316,7 @@ class TestAuditMolecule(AuthBase):
     def _events(self, granted_payload: dict) -> list[dict]:
         return [
             {"type": "session.opened", "t": 0, "payload": {
-                "approval_auth": approval_auth.AUTH_VERSION,
+                "approval_auth": approval_auth.auth_version(),
                 "approval_nonce": "n0ncen0ncen0nce",
                 "exec_schema": "exec@2:" + sha16(canonical_json({})),
                 "require_sign_for_effects": False}},
@@ -377,6 +378,109 @@ class TestAuditMolecule(AuthBase):
                             approval_keys=self.keys)
         self.assertEqual(row["covered_packet"]["signed"], 1)
         self.assertEqual(row["_bad_signer"], 0)
+
+
+class TestPolicyFailClosed(AuthBase):
+    """考题 8（法面收口）：缺政策／坏政策 ⇒ fail-closed（不许降级、不许猜）。"""
+
+    def _broken_policy(self, body: str) -> Path:
+        """写一份坏政策件（缺段／坏值），返回路径。"""
+        bad = self.tmp / "bad-policy.toml"
+        bad.write_text(body, encoding="utf-8")
+        return bad
+
+    def _good_policy(self) -> str:
+        return approval_auth.POLICY_FILE.read_text(encoding="utf-8")
+
+    def test_missing_policy_blocks_grant(self):
+        """政策件缺件 ⇒ 执行前拒签（且不落批准事件）。"""
+        gw = self._gateway()
+        aid, ah = self._ask(gw)
+        auth = approval_auth.make_auth(
+            approval_id=aid, action_hash=ah, nonce="n0ncen0ncen0nce",
+            owner="moc", kid="moc-1", secret=self.entry.secret)
+        missing = self.tmp / "no-such-policy.toml"
+        with mock.patch.object(approval_auth, "POLICY_FILE", missing):
+            with self.assertRaises(Reject) as ctx:
+                gw.grant(aid, "moc", "我同意", auth=auth)
+        self.assertIn("认证", str(ctx.exception))
+        self.assertEqual([e for e in gw.ledger.events
+                          if e["type"] == "approval.granted"], [])
+
+    def test_broken_policy_blocks_grant(self):
+        """政策件坏件（缺 [replay] 段）⇒ 执行前拒签。"""
+        gw = self._gateway()
+        aid, ah = self._ask(gw)
+        auth = approval_auth.make_auth(
+            approval_id=aid, action_hash=ah, nonce="n0ncen0ncen0nce",
+            owner="moc", kid="moc-1", secret=self.entry.secret)
+        body = self._good_policy().split("[replay]")[0]
+        bad = self._broken_policy(body)
+        with mock.patch.object(approval_auth, "POLICY_FILE", bad):
+            with self.assertRaises(Reject) as ctx:
+                gw.grant(aid, "moc", "我同意", auth=auth)
+        self.assertIn("认证", str(ctx.exception))
+        self.assertEqual([e for e in gw.ledger.events
+                          if e["type"] == "approval.granted"], [])
+
+    def test_missing_policy_blocks_minting(self):
+        """政策件缺件 ⇒ 签发面也发不出回执（不许私造回执）。"""
+        gw = self._gateway()
+        aid, _ = self._ask(gw)
+        missing = self.tmp / "no-such-policy.toml"
+        with mock.patch.object(approval_auth, "POLICY_FILE", missing):
+            with self.assertRaises(approval_auth.AuthError):
+                approval_auth.sign_pending(gw.ledger, aid, "moc")
+
+    def test_broken_policy_not_in_audit_molecule(self):
+        """政策件坏件 ⇒ 审计不进分子（fail-closed，不许当已签）。"""
+        events = [
+            {"type": "session.opened", "t": 0, "payload": {
+                "approval_auth": approval_auth.auth_version(),
+                "approval_nonce": "n0ncen0ncen0nce",
+                "exec_schema": "exec@2:" + sha16(canonical_json({})),
+                "require_sign_for_effects": False}},
+            {"type": "effect.decided", "t": 1, "payload": {
+                "actor": "writer", "tool": "run_tests", "decision": "ask",
+                "via": "packet", "approval_id": "ap:h", "args_hash": "h",
+                "turn": 1, "step": "s1"}},
+            {"type": "approval.requested", "t": 2, "payload": {
+                "approval_id": "ap:h", "action_hash": "h", "actor": "writer",
+                "tool": "run_tests", "args": {}, "args_digest": "d"}},
+            {"type": "approval.granted", "t": 3, "payload": {
+                "approval_id": "ap:h", "action_hash": "h", "by": "moc",
+                "reason": "签了", "auth": {
+                    "v": approval_auth.auth_version(),
+                    "alg": approval_auth.auth_alg(),
+                    "kid": "moc-1", "owner": "moc",
+                    "approval_id": "ap:h", "action_hash": "h",
+                    "nonce": "n0ncen0ncen0nce", "receipt": "abc123",
+                    "issued_at": "2026-12-01T00:00:00Z", "sig": "00" * 32}}},
+            {"type": "tool.invoked", "t": 4, "payload": {
+                "tool": "run_tests", "args_hash": "h", "effect": True,
+                "risk": "packet", "plate_sha16": "0" * 16}},
+            {"type": "effect.decided", "t": 5, "payload": {
+                "actor": "writer", "tool": "run_tests", "decision": "allow",
+                "via": "packet", "approval_id": "ap:h", "args_hash": "h",
+                "turn": 1, "step": "s1"}},
+        ]
+        bad = self._broken_policy(self._good_policy().split("[replay]")[0])
+        with mock.patch.object(approval_auth, "POLICY_FILE", bad):
+            row = audit_session("s1", events, signers=load_signers(None),
+                                approval_keys=self.keys)
+        self.assertEqual(row["covered_packet"]["signed"], 0)
+        self.assertEqual(row["_bad_signer"], 1)
+        self.assertTrue(any("政策件" in p for p in row["_problems"]))
+
+    def test_policy_file_is_law_side_and_live(self):
+        """政策件住法源侧（core/law/），且读数现读（改件即改判据）。"""
+        self.assertTrue(approval_auth.POLICY_FILE.is_file())
+        self.assertEqual(approval_auth.POLICY_FILE.parent.name, "law")
+        self.assertIn("core", approval_auth.POLICY_FILE.parts)
+        # 现读：同一个件读两次内容一致；指纹随全文哈希派生（不是代码字面量）。
+        self.assertEqual(approval_auth.policy_version(),
+                         approval_auth.policy_version())
+        self.assertTrue(approval_auth.policy_version().startswith("aa:"))
 
 
 class TestCliFailClosed(AuthBase):
