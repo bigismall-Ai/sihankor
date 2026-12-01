@@ -475,12 +475,25 @@ class TestGreenStallE2E(BenchCase):
     """验收全绿不交卷端到端：全绿死循环 → 引擎收口 → 成绩行 judged。"""
 
     def test_green_loop_closes_with_judged_row(self):
-        """「一直全绿却不交卷」形状 → 引擎强制收口 → 成绩行 **judged**（非 aborted）。"""
+        """「一直全绿却不交卷」形状 → 引擎强制收口 → 成绩行 **judged**（非 aborted）。
+
+        批87补四：stub 回执补上**目标节点行**——本单的注册目标是
+        `test_calc.py::TestAdd::test_add`（mini 题面 `judge.fail_to_pass`
+        ⇒ `SIH_TEST_SELECTOR` ⇒ 引擎 `test_selector` ⇒ 注册目标清单）。
+        批87主批起收口闸按**注册目标**判全绿（`_green_by_target`）：
+        回执里**只有**计数行（「1 passed in 0.01s」）⇒ 目标**没有结论行**
+        ⇒ `target_evidence` 合法判 **gap**（无有效证据）⇒ 全绿段不成立
+        ⇒ 绿停滞闸不开火，被 LIV-02（同结果重复）抢先收口。
+        真实 pytest 输出本就**带节点行**（`PASSED <nodeid>`），故此处按真实形状
+        补齐即可——**不放宽 `target_evidence`、不改生产判据**。
+        """
         original = devicesmod.IMPL.get("run_tests")
 
         def _green(root, *, no_cache=False, selector=None, excerpt=False):
             return {"passed": True, "returncode": 0,
-                    "summary": ["1 passed in 0.01s"], "stack_files": [],
+                    "summary": ["PASSED test_calc.py::TestAdd::test_add",
+                                "1 passed in 0.01s"],
+                    "stack_files": [],
                     "frames": [], "output_sha": "green-out"}
         devicesmod.IMPL["run_tests"] = _green
         try:
