@@ -6,6 +6,8 @@
 #      懒路「落盘→直接提交」从此进不来；找不到 lean 也拦（失败关闭，不开懒门）；
 #   三、潮汐事务（tide_poc --hook：自检＋全档大潮）任一红即拦——身份、账本、
 #      夹具、死边面都过一遍；--hook 口径下正脸新鲜度对暂存区比对（HEAD 是父提交）。
+# 尾部另挂：铭牌快面／执法登记快面（任一红即拦）；手册续鲜（handbook auto-refresh：
+# docs/HANDBOOK.md 过期即重算随本笔走，重算红＝拦）。
 # 全量面照旧走 py/gates.py（廿三道）。
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
@@ -57,5 +59,22 @@ out=$(env PYTHONPATH=py python3 py/enforcement_registry.py --staged 2>&1)
 if [ $? -ne 0 ]; then
   echo "$out" | head -2
   exit 1
+fi
+
+# 手册续鲜（handbook auto-refresh）：docs/HANDBOOK.md 是 `sih handbook` 的机械投影，
+# 此前只有 taskbook close 重渲——普通提交随批自愈：--check 红（盘上过期或缺文件）＝
+# 当场重算并 git add 随本笔提交（自愈，不拦）；重算本身红（输入缺件／形状坏）＝
+# 失败关闭拦下，不放行半份手册。本步居各门之后：门红仍先拦，续鲜不代门放行。
+out=$(python3 runtime/bin/sih handbook --check 2>&1)
+if [ $? -ne 0 ]; then
+  if ! out=$(python3 runtime/bin/sih handbook 2>&1); then
+    echo "[handbook 续鲜拦] docs/HANDBOOK.md 过期且重算失败（失败关闭）："
+    echo "$out" | tail -5
+    exit 1
+  fi
+  git add docs/HANDBOOK.md
+  echo "[handbook 续鲜] docs/HANDBOOK.md 已过期，重算并随本笔提交。过期 diff（截前 8 行）："
+  echo "$out" | head -8
+  git diff --cached --numstat -- docs/HANDBOOK.md
 fi
 exit 0

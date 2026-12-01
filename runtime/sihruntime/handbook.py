@@ -37,7 +37,9 @@ HEADER = (
     "手改会在下次生成被覆盖。 -->"
 )
 
-#: 固定输入（全部只读）。signoff-policy 只用来定位包仓，不参与正文。
+#: 固定输入（全部只读）。signoff-policy 只用来定位包仓，不参与正文；
+#: budget-policy 承能力面 budget_pointer 的正文数值（能力面表与第十节渲它）
+#: ——读了的件必须在册，否则 inputs_sha 不绑真实输入（漏绑＝改册不换指纹）。
 FIXED_INPUTS = (
     "runtime/agents/capabilities.toml",
     "runtime/agents/plan.toml",
@@ -48,6 +50,7 @@ FIXED_INPUTS = (
     "core/law/signoffs.ndjson",
     "core/law/signoff-policy.toml",
     "core/law/assets.toml",
+    "core/law/budget-policy.toml",
     "runtime/sihruntime/devices.py",
     "runtime/sihruntime/gates.py",
 )
