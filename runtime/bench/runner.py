@@ -2125,6 +2125,43 @@ def _git_read(repo: Path, argv: list[str], timeout: int = 120) -> tuple[int, str
     return int(proc.returncode), (proc.stdout or "") + (proc.stderr or "")
 
 
+#: 跑批层「打回累积」提交的主题前缀（**唯一**认自家累积提交的地方——
+#: 判卷停靠点＝累积链的起点＝最早那枚累积提交的父提交）。
+_ACCUM_SUBJECT = "bench 打回累积"
+
+
+def judge_dock_base(repo: Path) -> str:
+    """**判卷停靠点**（judge dock base）——判卷容器停靠的那个基底提交。
+
+    remote-docker 形：判卷容器从**镜像**起（原始基底），而跑批层把上局补丁
+    **提交**进靶场仓（打回累积）⇒ 会话工作区的 diff 基准若跟着会话基底走，
+    抽出来的就是「相对**含补丁**基底的增量」＝**空增量**（smoke12 1427 实锤：
+    续局抽不到补丁 → 到点收空卷 → fail）。
+
+    停靠点＝**累积链的起点**：最早那枚「bench 打回累积」提交的父提交（跨跑批
+    也对——上一趟跑批累积的提交同样带这个主题）；**没有**累积提交时＝仓当前
+    HEAD（未累积的原始基底）。**零新增阈值**：只认自家那一枚提交的主题。
+    """
+    work = Path(repo)
+    rc, out = _git_read(work, ["log", "--reverse", "--format=%H%x09%s"])
+    if rc == 0:
+        for line in out.splitlines():
+            parts = line.split("\t", 1)
+            if len(parts) == 2 and parts[1].startswith(_ACCUM_SUBJECT):
+                rc2, parent = _git_read(work, ["rev-parse", "--verify",
+                                               f"{parts[0]}^"])
+                if rc2 == 0:
+                    head = parent.strip().splitlines()
+                    if head:
+                        return head[0].strip()
+    rc3, head = _git_read(work, ["rev-parse", "HEAD"])
+    if rc3 == 0:
+        lines = head.strip().splitlines()
+        if lines:
+            return lines[0].strip()
+    return ""
+
+
 def _resolve_baseline_head(work: Path, recorded_head: str = "",
                            base_commit: str = "") -> tuple[str, str]:
     """解出**抽 diff 的基线 head**（remote-docker 形）。
@@ -2880,6 +2917,20 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     patch_text, patch_error, diff_info = _extract_session_patch(
         session.work, base_commit, form=form,
         recorded_head=str((base.get("workspace") or {}).get("head") or ""))
+    # P-200：**基准回到判卷停靠点**（remote-docker 形）——跑批层把上局补丁提交进
+    # 靶场仓（打回累积）后，会话基底已是「含补丁」的累积提交 ⇒ 相对它抽＝空增量
+    # （1427 实锤：续局抽不到补丁 → 到点收空卷）。判卷容器停在**原始基底**⇒
+    # 抽补丁的基准必须回到停靠点（累积链起点）。无累积链时停靠点＝HEAD＝会话
+    # 基底 ⇒ 老口径逐字节不变。
+    dock_base = ""
+    if form == "remote-docker":
+        dock_base = judge_dock_base(target / "repo")
+        if dock_base and dock_base != base_commit:
+            patch_text, patch_error, diff_info = _extract_session_patch(
+                session.work, dock_base, form=form,
+                recorded_head=str((base.get("workspace") or {}).get("head") or ""))
+    # 收卷来源（账面如实）：工作区／best 快照——两者皆空才出空卷。
+    collect_source = "工作区"
     # 批61 件4：强制收卷（CONV-03 或 LIV-05 墙钟到点）→ **收 best 快照走判卷**
     # （不是当前树）——best＝|F| 新低存档的候选（护栏：候选必带 run_tests 证据）；
     # ref 取不到＝照旧收当前补丁（不造空 diff）。978 回归防护：441 轮的答案不被丢。
@@ -2891,6 +2942,12 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             session_conv_best_ref(session_dir)
         patch_text, patch_error, conv_best_used = apply_best_snapshot(
             patch_text, patch_error, session, best_ref)
+    if conv_best_used:
+        collect_source = f"best 快照（工件 {conv_best_used[:16]}…）"
+    elif patch_text.strip():
+        collect_source = "工作区"
+    else:
+        collect_source = "空卷（工作区与 best 皆空）"
     if form == "remote-docker":
         base["diff_baseline"] = diff_info
     diff_path = ""
@@ -2998,6 +3055,12 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         reason = f"{forced_submit}｜{reason}"
         judged = dict(judged or {})
         judged["forced_submit"] = True
+    # P-200：收卷来源写进读数（**账面如实**）——工作区／best 快照；不许把 best
+    # 收卷冒充工作区收卷。
+    if collect_source:
+        reason = f"{reason}｜收卷来源＝{collect_source}"
+        judged = dict(judged or {})
+        judged["collect_source"] = collect_source
     # 批83：外层 wrapper 掐断（SIGTERM）——**收 best 快照走判卷**（不是空账：
     # 那正是 SIGTERM 连环案的病根——掐掉的局连读数都没留下）。死因**细分**成
     # `wrapper_timeout`（闭集加一值）：**不再冒充 external_cancel**。
@@ -4268,10 +4331,20 @@ def apply_best_snapshot(patch_text: str, patch_error: str,
                         session, best_ref: str) -> tuple[str, str, str]:
     """best 快照顶替当前补丁（批61 件4 强制收卷的收卷对象——防「跑得久的答案
     被丢」978 型回归）。护栏：ref 空／工件取不到／文本空＝照旧返回现值（不造
-    空 diff、不冒充存档）。返回 (patch_text, patch_error, used_ref)。"""
+    空 diff、不冒充存档）。返回 (patch_text, patch_error, used_ref)。
+
+    P-200：收 best 走**批87 的 base-relative 语义**——**不可重放的快照不得
+    冒充**（基准不是 base-relative ⇒ 拿到干净副本上打不上）：照旧返回现值，
+    used_ref 留空（读数如实说没收 best）。"""
     best_text = best_diff_from_ref(session, str(best_ref or ""))
     if best_text.strip():
-        return best_text, "", str(best_ref)
+        blob = {}
+        try:
+            blob = session.artifacts.get(str(best_ref or ""))
+        except Exception:                           # noqa: BLE001——取不到＝不收
+            blob = {}
+        if convmod.replayable_base(blob):
+            return best_text, "", str(best_ref)
     return patch_text, patch_error, ""
 
 
