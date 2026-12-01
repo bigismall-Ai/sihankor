@@ -1,6 +1,6 @@
 # 预注册：上下文四臂实验（投影／检索／增量／直塞背压）
 
-> 落位：`experiments/rigs/context-four-arm/`。分支 `law/context-four-arm-real`（rev2 施工分支，
+> 落位：`experiments/rigs/context-four-arm/`。分支 `law/context-four-arm-real`（rev2 基线＝master `ce549d6`；
 > rev1 备料批见 `law/context-four-arm-prep`，基线＝master `49e4c77`）。
 > 本件是**跑前**判据：人签侧定案，机器只求值（`build_tasks.py` 生成、`run_real.py` 执行、`metrics.py` 汇总）。
 > 批次性质（rev2，2026-12-02）：**实验批**——实现并离线测试真模型执行器 `run_real.py`，
@@ -8,7 +8,8 @@
 > **不改产品码、不改产品法源、不写生产 bank**。
 > 本批产出＝可冻结、可复算、带负例的实验包（rev2）；正批（真模型开跑）另走一道，须先复核 PIN。
 >
-> 签核状态：**待签**（人签前不得开正批）。签核人：＿＿＿＿＿ 日期：＿＿＿＿＿
+> 签核状态：**用户已授权开跑**（2026-12-02 原文见 §八）；主编排发车前复核 PIN 并具名。
+> 本件不伪造手写签名；授权原文与修订链即本实验批的签核依据。
 >
 > 偏差如实记：本件按工单「设计边界」段现写。工单先读清单点名的
 > `experiments/exp-runtime-ab/PREREG-C4.md`、`PREREG-C4-PIN.sha256`、`build_c4_tasks.py`、

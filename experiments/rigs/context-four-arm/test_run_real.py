@@ -272,6 +272,12 @@ class TestExecuteCell(unittest.TestCase):
         self.assertIsNotNone(row["usage"])
         self.assertGreaterEqual(row["wall_clock_s"], 0.0)
 
+    def test_empty_answer_is_quality_fail_not_environment_error(self):
+        row = rr.execute_cell(self.task, "A", "qwen", "m", "http://x/v1",
+                              cell_timeout=30, transport=_fake_openai_response("   "))
+        self.assertEqual(row["error_class"], "ok")
+        self.assertFalse(row["quality_pass"])
+
     def test_quality_fail_recorded(self):
         row = rr.execute_cell(self.task, "A", "qwen", "m", "http://x/v1",
                               cell_timeout=30,

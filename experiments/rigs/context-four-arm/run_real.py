@@ -305,8 +305,6 @@ def execute_cell(task: dict, arm: str, port: str, model: str, base_url: str,
         row["missing_ids"] = verdict["missing_ids"]
         row["forbidden_ids"] = verdict["forbidden_ids"]
         row["quality_pass"] = verdict["quality_pass"]
-        if not verdict["quality_pass"] and verdict["reason"] == "empty_answer":
-            row["error_class"] = "invalid_response"
     except CellError as exc:
         row["error_class"] = exc.error_class
         row["http_status"] = exc.http_status
