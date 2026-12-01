@@ -382,7 +382,7 @@ auto_resolve_kinds = ["ledger_union", "runs_ledger_union", "generated_rerender"]
 human_kinds = ["code"]
 # 台账行认定（主检出脏检查的豁免面：这些件的未提交改动只许是「随跑行」＝纯追加）
 ledger_paths = ["core/law/gate-ledger.ndjson", "core/law/taskbook-runs.ndjson",
-                "core/law/lease.ndjson"]
+                "core/law/lease.ndjson", "core/law/redblue-runs.ndjson"]
 # 脏面口径：all＝未跟踪件也算（缺省——病灶乙的手法就是 add -A 把未跟踪在途件卷进来）；
 #   tracked＝只看去跟踪件（执法登记门判台账新旧时用的是那一档）。
 dirty_scope = "all"
