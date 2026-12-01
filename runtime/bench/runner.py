@@ -71,6 +71,9 @@ from sihruntime.providers import ProviderError      # noqa: E402
 
 from . import bank as bankmod                        # noqa: E402
 from . import judge as judgemod                     # noqa: E402
+# 判卷供应链身份（P0-6）：bank 哈希／gold_e2e 读数／重放面身份读数的执法件
+# （判据住 core/law/judge-supply-chain.toml，本件只求值）。
+from . import supplychain as supplychainmod          # noqa: E402
 # 意图循环（exp-intent-loop）语义门＋入口形——**模块级导入**：函数内局部 import 会让
 # 考题替身缝失效（替身从 runnermod.recheck_step 缝入，缝的是模块面）。适配层零 LLM 依赖
 # （机械回退面纯本地），导入本件不引入模型调用面。
@@ -367,10 +370,28 @@ def _wait_terminal(st: dict, states: dict) -> str:
     return ""
 
 
+def _supply_identity(bank, qid: str) -> dict:
+    """供应链身份两列（P0-6，判据住 judge-supply-chain.toml）：
+
+    * bank_sha256＝题库册复合指纹（bank.toml＋全部题目册——重放面现算对表）；
+    * gold_e2e＝金标端到端自验最近状态（复用 `sih bench selfcheck` 的落账；
+      查无记录＝如实 unknown——不冒充绿）。
+    镜像 digest 不在此处：它来自判卷明细（判卷真跑了才有）。
+    """
+    return {"bank_sha256": supplychainmod.bank_sha256(bank),
+            "gold_e2e": supplychainmod.gold_status(qid)}
+
+
 def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: int,
                verdict: str, sid: str, diff: str, reason: str,
-               abort_kind: str | None, wall: float) -> dict:
-    """成绩账一行（字段闭集现读册子；行里没有的键记 null，不猜）。"""
+               abort_kind: str | None, wall: float,
+               image_digest: str | None = None, bank_sha256: str | None = None,
+               gold_e2e: str | None = None) -> dict:
+    """成绩账一行（字段闭集现读册子；行里没有的键记 null，不猜）。
+
+    P0-6 三新列：image_digest（判卷环境身份——判卷明细带出；没进判卷＝null）、
+    bank_sha256（题库册身份）、gold_e2e（金标端到端自验状态）。
+    """
     return {
         "question": qid,
         "round": rounds,
@@ -384,6 +405,9 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
         "diff": diff,
         "reason": reason,
         "abort_kind": abort_kind,
+        "image_digest": image_digest,
+        "bank_sha256": bank_sha256,
+        "gold_e2e": gold_e2e,
         "ts": _now_ts(),
     }
 
@@ -2899,7 +2923,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             row = _score_row(qid=qid, question=question, rounds=0, tokens_in=0,
                              tokens_out=0, verdict="rejected", sid="", diff="",
                              reason=_pfx(reason), abort_kind="transport",
-                             wall=round(time.monotonic() - started, 3))
+                             wall=round(time.monotonic() - started, 3),
+                             **_supply_identity(bank, qid))
             append_score(None, row, fields=scorecard_fields(bank))
             return _wrap("model_absent", reason, verdict="rejected",
                          abort_kind="transport", scorecard=replay_score(None, bank))
@@ -2929,7 +2954,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             row = _score_row(qid=qid, question=question, rounds=0, tokens_in=0,
                              tokens_out=0, verdict="rejected", sid="", diff="",
                              reason=_pfx(reason), abort_kind="crash",
-                             wall=round(time.monotonic() - started, 3))
+                             wall=round(time.monotonic() - started, 3),
+                             **_supply_identity(bank, qid))
             append_score(None, row, fields=scorecard_fields(bank))
             return _wrap("rejected", reason, verdict="rejected", abort_kind="crash",
                          scorecard=replay_score(None, bank))
@@ -3104,7 +3130,8 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
         row = _score_row(qid=qid, question=question, rounds=rounds,
                          tokens_in=tokens_in, tokens_out=tokens_out,
                          verdict=terminal, sid=sid, diff="", reason=_pfx(reason),
-                         abort_kind=None, wall=wall)
+                         abort_kind=None, wall=wall,
+                         **_supply_identity(bank, qid))
         append_score(None, row, fields=scorecard_fields(bank))
         return _wrap("skipped", reason, terminal=terminal, session=sid,
                      session_dir=session_dir, rounds=rounds, model_calls=calls,
@@ -3344,10 +3371,14 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 kind = dkind
             elif "transport" in abort_kinds(bank):
                 kind = "transport"
+    # P0-6：镜像 digest 从**判卷明细**带出（判卷真跑了才有——没进判卷＝null，
+    # 重放面照法源件处置计 invalid，不冒充身份）。
     row = _score_row(qid=qid, question=question, rounds=rounds,
                      tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
                      sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
-                     wall=wall)
+                     wall=wall,
+                     image_digest=(str((judged or {}).get("image_digest") or "") or None),
+                     **_supply_identity(bank, qid))
     # 批㉞：**覆盖类别现读判卷明细**（结构化，不靠 reason 文本猜）——判卷真
     # 跑了才写覆盖行；压根没进判卷（中止／前置闸）＝没覆盖记录。
     _cov = dict(judged or {})
@@ -3405,9 +3436,12 @@ def _session_usage(sessions_root: Path) -> tuple[int, int]:
 
 #: 成绩账一行的字段闭集（**兜底**：直接调 append_score 而不经册子时用这份；
 #: 跑批面一律现读册子 [run].scorecard_fields——两份须一致，有测试钉着）。
+#: P0-6 扩位：追加 image_digest／bank_sha256／gold_e2e 三列（判卷供应链身份，
+#: 判据住 core/law/judge-supply-chain.toml）——既有十三列一字不动，只追加。
 SCORECARD_FIELDS = ("question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff",
-                    "reason", "abort_kind", "ts")
+                    "reason", "abort_kind", "image_digest", "bank_sha256",
+                    "gold_e2e", "ts")
 
 
 def append_score(root: Path | None, row: dict,

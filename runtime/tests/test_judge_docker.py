@@ -573,11 +573,15 @@ class CleanupTest(DockerJudgeBase):
         self.assertNotEqual(out["verdict"], "pass")
 
     def test_stale_container_removed_before_start(self):
-        """可重入：同名容器先拆后起（上一局崩了留下的活容器不挡道）。"""
+        """可重入：同名容器先拆后起（上一局崩了留下的活容器不挡道）。
+
+        P0-6：判卷前先做镜像身份解析（inspect／pull 的调用在 rm 之前）——
+        本考只钉「rm 在 run 之前」这一可重入不变量（身份解析的调用面另有考题）。
+        """
         stub = self._stub()
         judgemod.judge(_question(), None, patch_text=GOLD_PATCH)
-        self.assertEqual(stub.docker_calls[0][1], "rm")
-        self.assertEqual(stub.docker_calls[1][1], "run")
+        lifecycle = [c[1] for c in stub.docker_calls if c[1] in ("rm", "run")]
+        self.assertEqual(lifecycle[:2], ["rm", "run"])
 
 
 class SelfcheckTest(DockerJudgeBase):

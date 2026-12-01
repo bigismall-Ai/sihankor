@@ -95,6 +95,11 @@ import time
 import tomllib
 from pathlib import Path
 
+#: 判卷供应链身份（P0-6）：tag → digest 解析＋钉住账漂移闸的执法件（同包，
+#: 判据住 core/law/judge-supply-chain.toml）。docker 调用缝把自己的 `_docker`
+#: 递过去——身份与判卷用同一 daemon、考题替身照常拦得住。
+from . import supplychain as supplychainmod
+
 #: 单条判卷命令的墙钟上限（秒）——不让一条挂死命令拖住整批。
 DEFAULT_TIMEOUT = 900
 
@@ -2598,8 +2603,10 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     """容器内判卷（真 SWE-bench 官方口径；remote-docker ＋ nodes_pass）。
 
     流程（顺序＝官方 harness）：
-      起容器 → 打工人补丁 → **恢复测试文件基座态** → 打测试补丁 → 逐节点跑 F2P
-      → F2P 全过才抽验 P2P → 拆容器。判：F2P 全过且 P2P 抽验无败＝pass（一败即 fail）。
+      **镜像 tag → digest（P0-6，判据住 judge-supply-chain.toml；漂移即拒判）** →
+      起容器（按 digest 起） → 打工人补丁 → **恢复测试文件基座态** → 打测试补丁
+      → 逐节点跑 F2P → F2P 全过才抽验 P2P → 拆容器。判：F2P 全过且 P2P 抽验
+      无败＝pass（一败即 fail）。
 
     批⑲己：打测试补丁**前**把测试文件恢复基座态（工人补丁可能改了测试文件 →
     不恢复就打不上测试补丁 → 整局判不了；官方 eval_script 同款动作）。
@@ -2617,6 +2624,37 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
     host = str(env.get("host") or "")
     if not image:
         raise JudgeError("容器判卷缺镜像（卷面 env.image 空）")
+    # ── P0-6 判卷供应链身份：可变 tag → 不可变 digest ─────────────────────
+    # * 解析出的 digest 随判卷明细走（成绩行 image_digest 列的读数源）＋落钉住账
+    #   （解析／拉取时刻入账）；
+    # * 容器**按 digest 起**（判卷环境即钉住账上的那一个，不认 tag 的当下指向）；
+    # * tag 漂移（同一 bank 条目钉住账上已钉别的 digest）＝**fail-closed 拒判**
+    #   （判据住 core/law/judge-supply-chain.toml [schema].tag_drift）；
+    # * 解析不出 digest（docker 不在场／镜像没有 registry 身份）＝缺身份：照旧
+    #   判卷但 digest 列留空——重放面照法源件处置（missing_digest＝invalid）
+    #   不出有效分，**不伪造身份兜底**。
+    image_ref = image                       # 起容器用的引用（digest 优先）
+    supply_digest = ""                      # 空串＝身份缺席（重放面 invalid 计）
+    supply_at = ""                          # 解析时刻（拉取时刻在钉住账行里）
+    if supplychainmod.digest_of_ref(image):
+        # 已钉形态（卷面自带 @sha256:）＝身份已在卷面，直接认（不另解析）。
+        image_ref = image
+        supply_digest = supplychainmod.digest_of_ref(image)
+        supply_at = supplychainmod.resolve_image_digest(image, docker=_docker)[
+            "resolved_at"]
+    else:
+        try:
+            info = supplychainmod.resolve_image_digest(image, docker=_docker)
+            supply_digest = str(info.get("digest") or "")
+            supply_at = str(info.get("resolved_at") or "")
+            if supply_digest:
+                image_ref = f"{image.split('@', 1)[0]}@{supply_digest}"
+                supplychainmod.record_resolution(_question_id(question), image,
+                                                 info)
+        except supplychainmod.TagDriftError as exc:
+            raise JudgeError(f"判卷拒判（供应链身份漂移，fail-closed）：{exc}") from exc
+        except supplychainmod.SupplyChainError:
+            pass                            # 缺身份：不冒充——读数侧会点数（invalid）
     nodes = [str(n) for n in (spec.get("fail_to_pass") or [])]
     if not nodes:
         raise JudgeError("判据 nodes_pass 缺 fail_to_pass 节点清单")
@@ -2645,6 +2683,7 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
 
     out: dict = {
         "verdict": "fail", "gate": gate, "form": "remote-docker", "image": image,
+        "image_digest": supply_digest, "image_digest_at": supply_at,
         "host": host, "container": container, "work_dir": DOCKER_REPO_DIR,
         "nodes": [], "pass_to_pass": [], "p2p_failed": [],
         "passed": 0, "failed": 0, "errored": 0, "total": 0,
@@ -2680,7 +2719,7 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
 
         # 可重入：同名容器先拆（上一局崩了留下的活容器不挡道，也不堆野容器）。
         _docker(["rm", "--force", container], timeout=120)
-        created = _docker(["run", "-d", "--name", container, image,
+        created = _docker(["run", "-d", "--name", container, image_ref,
                            "sleep", "infinity"], timeout=300)
         if created["returncode"] != 0:
             # 批㉝②：起容器失败＝**判卷压根没发生**——出**带分类标签的成绩行**，

@@ -25,6 +25,7 @@ if str(RUNTIME) not in sys.path:
 
 from bench import bank as bankmod      # noqa: E402
 from bench import runner as runnermod  # noqa: E402
+from bench import supplychain as supplychainmod  # noqa: E402  P0-6 判卷供应链身份
 
 TOOL = "bench"
 
@@ -153,6 +154,10 @@ def _cmd_selfcheck(args, out) -> int:
                f"｜{row.get('reason') or row.get('error') or ''}"))
     out(f"selfcheck：{result['passed']}/{result['total']} 双向全绿"
         f"（红 {result['failed']}／跳过 {result['skipped']}）")
+    # P0-6：自验读数落金标端到端账（只追加；成绩行 gold_e2e 列的读数源——
+    # 复用本 selfcheck，不另造第二套判卷）。落账失败不吞（fail-closed）。
+    gold_path = supplychainmod.append_gold_results(result)
+    out(f"  自验账：{gold_path}")
     _emit(out, "ok" if result["failed"] == 0 else "reject", result)
     return 0 if result["failed"] == 0 else 1
 
@@ -350,8 +355,21 @@ def _cmd_scorecard(args, out) -> int:
             out(f"  {name}[{key}]：{count}")
     for qid, entry in sorted(result["by_question"].items()):
         out(f"  {qid:<44} {entry['passed']}/{entry['total']}")
-    _emit(out, "ok", result)
-    return 0
+    # P0-6 供应链身份读数（成绩单可复算环境身份）：对每行复算 digest／bank 哈希
+    # ／gold 状态——缺身份或 bank 变化＝invalid（不出有效分，不静默）。
+    supply = supplychainmod.supply_readout(bank, bankmod.load_rows(
+        bank, runnermod.scorecard_path(None)))
+    out(f"  供应链身份：bank_sha256={supply['bank_sha256'][:19]}…"
+        f"｜缺 digest {supply['digest_missing']}"
+        f"｜缺 bank 哈希 {supply['bank_missing']}"
+        f"｜bank 变化 {supply['bank_mismatch']}"
+        f"｜gold unknown {supply['gold_unknown']}/{supply['total']}"
+        f"｜身份 {'有效' if supply['valid'] else 'INVALID（不出有效分）'}")
+    for problem in supply["problems"]:
+        out(f"  ⚑ {problem}")
+    _emit(out, "ok" if supply["valid"] else "reject",
+          {**result, "supply": supply})
+    return 0 if supply["valid"] else 1
 
 
 def _cmd_report(args, out) -> int:

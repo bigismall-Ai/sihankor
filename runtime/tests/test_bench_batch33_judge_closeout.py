@@ -282,6 +282,8 @@ def run_per_node(script: list[dict], *, question: dict | None = None,
             return ok
         if judgemod.CONDA_PROBE_MARK in command:
             return ok
+        if "pytest" not in command:
+            return ok                      # 其余 exec（P0-6 镜像身份解析等）＝成功读数
         out = dict(script[min(len(test_calls), len(script) - 1)])
         out["argv"] = list(argv)
         test_calls.append(argv)
