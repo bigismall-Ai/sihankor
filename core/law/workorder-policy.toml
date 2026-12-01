@@ -2,16 +2,42 @@
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希（含注释与空白），机器派生
 #   （workorder.policy_version，前缀 wp:）；改一字即换版本：修订必须走裁定（[[superseded]]
 #   声明修订链，老版本签的事件与包按其签发时口径验——冻结闭集，不回溯追改）。
-# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条（首版）。
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前两条（P0-4 一审与
+#   P0-4 收口各自被取代的前版入链，见文件末 [[superseded]]）。
 # 来历：工单批立法面草案（分支 law/workorder-roundtable，2026-11-10）——语义已由主编排
 #   定稿（用户已批），法源 AGT-17~20（core/mathematical-model/agent-runtime.toml）；
 #   本件收三件闭集：包线快照字段／来源标记／事件词表。人签立法与终签留给用户
 #   （签核包待签状态，本批不 sign）。
+# P0-4 修订（分支 law/p0-task-validity，2026-12-01）：任务有效性闸——spec 验收子句→
+#   accept 断言覆盖表。病根＝验收命令真跑过、但没测 spec 要求的那件事（命令级通过≠
+#   任务有效）。补两格可选声明＋一段覆盖判据（[workorder.task_validity]）：
+#   * 包线可选格 accept_clauses＝spec 验收子句清单，每条带稳定 id（形状住本件声明）；
+#   * accept_cmd 行可选格 covers＝该命令声明覆盖的子句 id 清单；
+#   * 封口时每个子句至少被一条 accept_cmd 覆盖——缺覆盖即拒封口；
+#   * covers 引未声明 id＝伪覆盖，同拒（覆盖表只认声明过的 id）。
+#   旧工单兼容走版本豁免（不静默降级）：不带这两格的完整旧形工单照 [[superseded]]
+#   链首条旧口径验（封口哈希逐字节不变）；半新半旧形（有 covers 无子句表）＝伪覆盖
+#   形，拒——豁免只认完整旧形。
+# P0-4 收口（同分支二审，2026-12-01）：堵「两格都不带即永久豁免」的绕闸口——
+#   * 封口强制面（seal_requires_clauses=true，判据住 [workorder.task_validity]）：
+#     **新封口必须带 accept_clauses 且每条 accept_cmd 必须声明 covers，并钉
+#     policy_fp＝现行法版**（包线可选格，类型 str）——三缺一即拒封口；
+#     policy_fp 钉了别版（含修订链上的旧版）同拒（封口只认现行法）；
+#   * 既存旧账的豁免收窄为**显式白名单**：无 policy_fp 的旧形工单只在
+#     SIH_WO_COVERAGE_WHITELIST（[[exempt]] 逐条 sealed_hash＋非空 why＋
+#     signed_by，fail-closed）登记在册才许封口／续跑——「两格都不带」这一形状
+#     本身不再是豁免判据；
+#   * 读取面（批次对表重算哈希、账本折叠、判卷收口）不重验封口口径——既存旧账
+#     照 AGT-18 冻结面照旧可读可判；豁免判据＝登记在册的封口哈希（逐条明确，
+#     不做形状推断）。
 # 授权链：人签裁定（待立；暂记 workorder-law，裁定正文由 ruling 设备渲）→ 本件 →
-#   执法面（未落码——本批只立法面；消费者候办，落码时加载即验、失败关闭）。
+#   执法面（runtime/sihruntime/workorder.py validate_envelope 落码执法，失败关闭）。
 # 加载即验（失败关闭，消费者落码时执法）：字段闭集缺一即拒载；provenance 越闭集即拒；
 #   accept_cmds 空数组即拒（包线非空，AGT-17）；sealed_hash 缺位即拒（未封口不许开工）；
-#   事件 kind 越 [events] 闭集即拒；batch.judged 的 verdict 越三值即拒。
+#   事件 kind 越 [events] 闭集即拒；batch.judged 的 verdict 越三值即拒；
+#   [workorder.task_validity] 段在则逐键必齐＋与可选格声明交叉对表（错一件即拒载；
+#   seal_requires_clauses=true 时 law_fp_field 须已声明为 str 可选格）；
+#   [[superseded]] 条目非表或指纹越形（须 wp:<16hex>）即拒载；链首≠本版指纹由测试面钉。
 
 [policy]
 id = "workorder-policy"
@@ -32,13 +58,19 @@ accept_cmd_fields = ["cmd", "provenance"]   # 每条验收命令恰两格：命�
 # 可选字段闭集（R-07 立法先行，fv 一期 2026-11-15）：封口快照可带的附加声明格——
 # 在则须合型，不在＝缺省 true（声明幂等）。pure=false（非幂等，重跑可能改世界）的
 # verdict 缓存机制**候办不建**（本批只立法字段，不建缓存）。
+# P0-4（2026-12-01）扩员 accept_clauses：spec 验收子句清单（clause_list 型——非空表、
+# 逐条是表；行形与覆盖判据住下方 [workorder.task_validity]）。
+# P0-4 收口（二审）扩员 policy_fp：封口钉的法版指纹（workorder.policy_version；str）
+# ——新封口必钉现行法版，缺/错版即拒（豁免只认白名单在册的既存旧账）。
 envelope_fields_optional = [
   "pure",             # 声明幂等：验收命令重跑同判（布尔；缺省 true）
   "intent_tree_sha16",    # 意图树指纹（intent.compiled 载荷 tree_sha16；str）
   "intent_pipeline_sha",  # 意图管线指纹（intent.compiled 载荷 pipeline_sha；str）
   "intent_tree_ref",      # 意图树引用（指向本会话物件库的 artifact: ref；str）
+  "accept_clauses",       # spec 验收子句清单（P0-4 任务有效性闸；clause_list）
+  "policy_fp",            # 封口钉的法版指纹（P0-4 收口；须＝workorder.policy_version）
 ]
-envelope_optional_types = { pure = "bool", intent_tree_sha16 = "str", intent_pipeline_sha = "str", intent_tree_ref = "str" }
+envelope_optional_types = { pure = "bool", intent_tree_sha16 = "str", intent_pipeline_sha = "str", intent_tree_ref = "str", accept_clauses = "clause_list", policy_fp = "str" }
 # 越型即拒（fail-closed）；类型名只许本件已声明者（"bool"／"str"）——执法面不认未声明类型。
 # 来源标记闭集（对齐银标制——标准答案可由 LLM 起草但须逐条标记出处，2026-11-07 用户裁定）：
 #   user＝用户亲给／compiled＝机械编译自法源／llm-proposed:human-confirmed＝LLM 起草、人已确认。
@@ -80,3 +112,33 @@ intent_tree_sha16 = "tree_sha16"
 intent_pipeline_sha = "pipeline_sha"
 intent_tree_ref = "tree_ref"
 
+# ---- P0-4 任务有效性闸判据段 ----
+
+# 任务有效性闸判据（P0-4，law/p0-task-validity，2026-12-01；二审收口同日）——
+# spec 验收子句→accept 断言覆盖表。本段在＝闸立（封口校验执法）；本段缺＝闸未立
+# （旧政策件照载，零执法——与 intent_bridge 同款「段缺＝无桥」口径）。字段名与 id
+# 形状全住本段，执法面零私设字段名。
+[workorder.task_validity]
+seal_requires_clauses = true        # 封口强制面：新封口必须带覆盖表＋逐条 covers＋钉 policy_fp（false＝只立软面，回退一审口径）
+clauses_field = "accept_clauses"    # 包线可选格名（须与 envelope_fields_optional 声明一致——装载即交叉对表）
+clause_fields = ["id", "text"]      # 子句行闭集：恰这两格——稳定 id＋人读验收要求
+clause_id_field = "id"              # id 格名（须在 clause_fields 内——装载即对表）
+clause_id_pattern = '[A-Za-z0-9][A-Za-z0-9._-]{0,63}'   # 稳定 id 形状（整串匹配；字母数字开头）
+covers_field = "covers"             # accept_cmd 行可选格名：该命令声明覆盖的子句 id 清单
+law_fp_field = "policy_fp"          # 封口钉版格名（须入 envelope_fields_optional 且类型 str——装载即对表）
+note = "封口强制面（seal_requires_clauses=true，只执法封口、不动读取）：新封口必须①带 accept_clauses（子句行合闭集、id 合形且唯一、text 非空）②每条 accept_cmd 声明 covers（非空、无重、逐个 id 在子句表内——引未声明 id＝伪覆盖）③钉 policy_fp＝现行法版（workorder.policy_version；钉别版含修订链旧版同拒）。三缺一即拒封口。既存旧账（无 policy_fp 的完整旧形）只在 SIH_WO_COVERAGE_WHITELIST（[[exempt]] sealed_hash＋非空 why＋signed_by，逐条登记、fail-closed）在册时才许封口／续跑——「两格都不带」的形状本身不是豁免判据。读取面（批次对表重算哈希、账本折叠、判卷收口）不重验封口口径：既存旧账照 AGT-18 冻结面照旧可读可判。覆盖完整性：每个子句至少被一条命令覆盖，缺覆盖＝封口拒。"
+
+# ---- 修订链（同 signoff-policy §五 口径：被本版取代的历史政策指纹，冻结闭集，----
+# ---- 不回溯追改；老账按其封口时口径验，读取面照 AGT-18 冻结面可读）。       ----
+
+[[superseded]]
+fingerprint = "wp:903235210fec49c1"   # P0-4 一审版（覆盖表软面：声明了才执法——「两格都不带」即豁免，被判绕闸口，本版收口）
+why = "P0-4 收口（law/p0-task-validity 二审，2026-12-01）：封口强制面 seal_requires_clauses=true＋policy_fp 钉版格——新封口必须带覆盖表＋covers＋钉现行法版；旧形豁免收窄为 SIH_WO_COVERAGE_WHITELIST 显式登记（形状推断退役）。一审版的软面（声明了 accept_clauses 才执法覆盖）与「完整旧形即豁免」一并退役"
+envelope_fields_optional = ["pure", "intent_tree_sha16", "intent_pipeline_sha", "intent_tree_ref", "accept_clauses"]
+accept_cmd_fields_optional = ["covers"]
+
+[[superseded]]
+fingerprint = "wp:1ed9a9d9d91f0b5f"   # P0-4 前首版（工单批立法面 law/workorder-roundtable，2026-11-10）
+why = "P0-4 任务有效性闸（law/p0-task-validity，2026-12-01）：包线新增可选格 accept_clauses＋accept_cmd 行新增可选格 covers＋覆盖表判据段 [workorder.task_validity]——旧形工单按本条旧口径验，封口哈希逐字节不变（版本豁免）"
+envelope_fields_optional = ["pure", "intent_tree_sha16", "intent_pipeline_sha", "intent_tree_ref"]
+accept_cmd_fields_optional = []

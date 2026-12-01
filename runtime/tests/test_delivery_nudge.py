@@ -681,15 +681,28 @@ max_turns = 1
 
 
 def _wo(cmds=None, targets=None) -> dict:
-    """照政策件五格造包线（与 test_accept_retry_loop 同款；工单开工的意图前置）。"""
+    """照政策件造合法封口形包线（与 test_accept_retry_loop 同款；P0-4 收口：
+    钉现行法版＋子句表逐条对上 covers；工单开工的意图前置）。"""
     from sihruntime import workorder as womod
+    policy = womod.load_policy()
+    tv = womod.task_validity(policy)
+    rows = [dict(r) for r in (cmds if cmds is not None else [
+        {"cmd": "grep -q GOOD out.txt", "provenance": "user"}])]
+    if tv:
+        for i, row in enumerate(rows, 1):
+            row.setdefault(tv["covers_field"], [f"C{i}"])
     envelope = {
         "source_hyp": "h1",
         "kappa_at_seal": 0.5,
-        "accept_cmds": cmds if cmds is not None else [
-            {"cmd": "grep -q GOOD out.txt", "provenance": "user"}],
+        "accept_cmds": rows,
         "output_schema": {"targets": targets if targets is not None else ["out.txt"]},
     }
+    if tv and rows:
+        envelope[tv["clauses_field"]] = [
+            {tv["clause_id_field"]: f"C{i}", "text": f"夹具验收要求 {i}"}
+            for i in range(1, len(rows) + 1)]
+    if tv:
+        envelope["policy_fp"] = policy["policy_version"]
     envelope["sealed_hash"] = womod.envelope_sha16(envelope)
     return envelope
 
