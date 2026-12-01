@@ -27,6 +27,7 @@ from sihruntime.gateway import ApprovalRequired, Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger, LedgerError  # noqa: E402
 from sihruntime.policy import PolicyError, load_agents, load_plan  # noqa: E402
 from sihruntime.providers import OpenAICompatible  # noqa: E402
+from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
 AGENTS = {
     "writer": {
@@ -96,6 +97,7 @@ def _gateway(tmp: Path, agents: dict | None = None, allow_self_verify=False,
 
 class HappyPath(unittest.TestCase):
     def test_full_arm_commit_and_replay(self):
+        install_keyring(self)   # P0-1：临时密钥环（人签要带认证）
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             repo = _make_repo(tmp)
@@ -109,7 +111,9 @@ class HappyPath(unittest.TestCase):
             self.assertEqual(st["pending"]["tool"], "git_commit")
             self.assertIn("verify", st["done_steps"])
 
-            eng.approve(sid, st["pending"]["approval_id"], "moc", "测试已独立跑过")
+            eng.approve(sid, st["pending"]["approval_id"], "moc", "测试已独立跑过",
+                        auth=sign_for(eng.session(sid).ledger,
+                                      st["pending"]["approval_id"], "moc"))
             st = eng.state(sid)
             self.assertEqual(st["done"], "completed")
 
@@ -192,6 +196,7 @@ class HappyPath(unittest.TestCase):
             self.assertEqual(len(opened["batch_manifest_sha16"]), 16)
 
     def test_exec_audited_only_at_terminal_and_idempotent(self):
+        install_keyring(self)   # P0-1：临时密钥环（人签要带认证）
         """批 23（V6）：挂起判 INCOMPLETE；重复推进不重复记；验收读最后一条。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -207,7 +212,9 @@ class HappyPath(unittest.TestCase):
                        if ev["type"] == "exec.audited"]
             self.assertEqual(len(audited), 1, "同一终局不许重复记（幂等键 sid+terminal_t）")
             st = eng.state(sid)
-            eng.approve(sid, st["pending"]["approval_id"], "moc", "签")
+            eng.approve(sid, st["pending"]["approval_id"], "moc", "签",
+                        auth=sign_for(eng.session(sid).ledger,
+                                      st["pending"]["approval_id"], "moc"))
             audited = [ev for ev in eng.session(sid).ledger.events
                        if ev["type"] == "exec.audited"]
             self.assertEqual(len(audited), 2, "终局变化要留新记录（旧记录不可改）")
@@ -283,13 +290,15 @@ class Negative(unittest.TestCase):
                 gw.invoke("applier", "git_commit", {"message": "x", "tree": "y"})
 
     def test_approval_binds_tree(self):
+        install_keyring(self)   # P0-1：临时密钥环（人签要带认证）
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             eng = _engine(tmp, _make_repo(tmp))
             sid = eng.create("修复 add 函数", arm="D")
             st = eng.state(sid)
             aid = st["pending"]["approval_id"]
-            eng.approve(sid, aid, "moc", "批这一版", resume=False)
+            eng.approve(sid, aid, "moc", "批这一版", resume=False,
+                        auth=sign_for(eng.session(sid).ledger, aid, "moc"))
 
             work = eng.session(sid).work
             (work / "calc.py").write_text("def add(a, b):\n    return a * b\n", encoding="utf-8")

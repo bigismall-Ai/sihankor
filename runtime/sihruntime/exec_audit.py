@@ -24,6 +24,7 @@ import tomllib
 from pathlib import Path
 
 from .canon import GENESIS, canonical_json, chain_hash, sha16
+from .approval_auth import load_keyring, verify_auth
 
 SCHEMA = "exec-report@1"
 EPOCH0 = "exec@0"
@@ -314,6 +315,25 @@ def _decided_before(events: list[dict], i: int, payload: dict) -> dict | None:
     return None
 
 
+def _auth_ok(auth, payload: dict, auth_regime: bool, nonce: str,
+             ring: dict) -> bool:
+    """P0-1：这条批准的认证验得过吗？
+
+    非认证纪元（旧账）⇒ 一律 True（不追溯重分类，历史分类不动）。
+    认证纪元 ⇒ 必须带 auth 且**离线验签通过**（钥匙在册、签名对、绑定对）。
+    """
+    if not auth_regime:
+        return True
+    try:
+        ok, _why = verify_auth(
+            auth, approval_id=str(payload.get("approval_id", "") or ""),
+            action_hash=str(payload.get("action_hash", "") or ""),
+            nonce=nonce, by=str(payload.get("by", "") or ""), keyring=ring)
+    except Exception:  # noqa: BLE001 — 验不过就是验不过（fail-closed）
+        return False
+    return bool(ok)
+
+
 def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
                   frozen_table: dict | None = None,
                   lock: dict | None = None,
@@ -322,7 +342,8 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
                   roster_sha: str = "",
                   in_frozen: bool = False,
                   frozen_entry: dict | None = None,
-                  ledger_sha: str = "") -> dict:
+                  ledger_sha: str = "",
+                  approval_keys=None) -> dict:
     """一本账 → 一行机器读数（epoch／三数／八出口／问题/判决）。"""
     signers = set(signers or [])
     roster = set(roster or [])
@@ -330,9 +351,25 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     opened = next((ev["payload"] for ev in events if ev["type"] == "session.opened"), {})
     # 批 26：本会话是不是「副作用须人签」的政策会话（旧账缺键＝False）。
     sign_flag = bool(opened.get("require_sign_for_effects", False))
+    # P0-1（审批认证）：**开着认证标记的会话**（＝新开的）——批准必须带且验过
+    # auth 才算人签；缺 auth／验不过 ⇒ 记 `bad_signer`，**不进 covered_packet
+    # 分子**。没标记的会话（＝本件之前开的旧账）按旧口径读，不追溯重分类
+    # （历史分类不动，见 signers.toml 注）。
+    auth_regime = bool(str(opened.get("approval_auth", "") or ""))
+    session_nonce = str(opened.get("approval_nonce", "") or "")
+    ring = {}
+    policy_problem = ""
+    if auth_regime:
+        try:
+            ring = load_keyring(approval_keys)
+        except Exception as exc:  # noqa: BLE001 — 政策件装载不过＝fail-closed
+            policy_problem = f"审批认证政策件装载失败（fail-closed）：{exc}"
+            ring = {}
     schema = opened.get("exec_schema")
     schema = schema if isinstance(schema, str) else ""
     problems: list[str] = []
+    if policy_problem:
+        problems.append(policy_problem)
 
     if schema.startswith(EPOCH2_PREFIX):
         epoch = schema
@@ -364,6 +401,8 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
     exits = {k: 0 for k in EXIT_COUNT_KEYS}
 
     human: dict[str, list[int]] = {}
+    # P0-1：每条 `approval.granted` 的两格——落款人 + 认证是否验过。
+    grant_meta: dict[int, tuple[str, bool]] = {}
     control: dict[str, list[int]] = {}
     requested: list[tuple[int, str]] = []
     closed_hashes: set[str] = set()
@@ -377,6 +416,9 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
             granted_n += 1
             human.setdefault(p["action_hash"], []).append(i)
             closed_hashes.add(p["action_hash"])
+            grant_meta[i] = (str(p.get("by", "") or ""),
+                             _auth_ok(p.get("auth"), p, auth_regime,
+                                      session_nonce, ring))
         elif t == "approval.auto_granted":
             control.setdefault(p["action_hash"], []).append(i)
             closed_hashes.add(p["action_hash"])
@@ -440,7 +482,9 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
                         grant_by = next((ev2["payload"].get("by") for ev2 in events[:i]
                                          if ev2["type"] == "approval.granted"
                                          and ev2["t"] == grant_t), None)
-                    if grant_t is not None and grant_by in signers:
+                    grant_auth_ok = grant_meta.get(grant_t, (None, True))[1] \
+                        if grant_t is not None else True
+                    if grant_t is not None and grant_by in signers and grant_auth_ok:
                         signed += 1
                         exits["E2"] += 1
                         human[str(p.get("args_hash"))].remove(grant_t)
@@ -449,7 +493,8 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
                         else:
                             decided_allow += 1
                     else:
-                        if grant_t is not None and grant_by not in signers:
+                        if grant_t is not None and (grant_by not in signers
+                                                   or not grant_auth_ok):
                             bad_signer += 1
                         control_hit = (
                             (decided is not None and decided.get("via") == "control")
@@ -485,12 +530,17 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
                         grant_by = next((ev2["payload"].get("by") for ev2 in events[:i]
                                          if ev2["type"] == "approval.granted"
                                          and ev2["t"] == grant_t), None)
-                    if grant_t is not None and grant_by in signers:
+                    grant_auth_ok = grant_meta.get(grant_t, (None, True))[1] \
+                        if grant_t is not None else True
+                    if grant_t is not None and grant_by in signers and grant_auth_ok:
                         exits["E2"] += 1
                         human[str(p.get("args_hash"))].remove(grant_t)
                     else:
                         # 开关为真却无签仍执行：不许冒充已签，也不混进旧缺口。
-                        problems.append("副作用开关下无签仍执行")
+                        if grant_t is not None and not grant_auth_ok:
+                            problems.append("副作用开关下认证不过的签仍执行")
+                        else:
+                            problems.append("副作用开关下无签仍执行")
                     if decided is None or decided.get("decision") != "allow":
                         decided_missing += 1
                     else:
@@ -556,12 +606,14 @@ def audit_session(sid: str, events: list[dict], *, chain_ok: bool = True,
 
 
 def session_verdict(events: list[dict], signers: list[str] | None = None,
-                    roster: list[str] | None = None) -> dict:
+                    roster: list[str] | None = None,
+                    approval_keys=None) -> dict:
     """引擎写 `exec.audited` 用：一本账 → 判决（payload 只读，不读铭牌）。
 
     `roster`＝跑前冻结名单：对照纪元要核 control_ref 命中（不给＝空名单＝判红）。
     """
-    row = audit_session("", events, signers=signers, roster=roster)
+    row = audit_session("", events, signers=signers, roster=roster,
+                        approval_keys=approval_keys)
     problems = row["_problems"]
     unsigned = row["_unsigned_packet"]
     missing = row["_decided_missing"]
@@ -609,7 +661,8 @@ def _read_session(path: Path) -> tuple[list[dict], bool]:
 
 
 def audit_dir(sessions_dir, *, manifest_path=None, lock_path=None,
-              signers_path=None, roster_path=None, retro: bool = False) -> dict:
+              signers_path=None, roster_path=None, retro: bool = False,
+              approval_keys=None) -> dict:
     """扫一个 .sessions 目录，出三数并列的机器报告（键闭集）。"""
     root = Path(sessions_dir)
     manifest = load_manifest(manifest_path) if manifest_path else {}
@@ -638,7 +691,7 @@ def audit_dir(sessions_dir, *, manifest_path=None, lock_path=None,
                 frozen_table=frozen_table if entry is not None else None,
                 lock=lock, signers=signers, roster=roster, roster_sha=roster_sha,
                 in_frozen=entry is not None, frozen_entry=entry,
-                ledger_sha=digest)
+                ledger_sha=digest, approval_keys=approval_keys)
             rows.append(row)
             present[sdir.name] = {
                 "calls": row["calls"]["effect"],

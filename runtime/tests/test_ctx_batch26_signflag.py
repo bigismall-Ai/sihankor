@@ -39,6 +39,7 @@ from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.gateway import ApprovalRequired, Gateway  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.policy import PolicyError, load_tasks  # noqa: E402
+from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
 DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
 
@@ -115,6 +116,7 @@ class TasksField(unittest.TestCase):
 class _GatewayCase(unittest.TestCase):
     def make(self, *, flag: bool, control_ref: str = "",
              require_approval: bool = True) -> Gateway:
+        install_keyring(self)          # P0-1：临时密钥环（人签要带认证）
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         root = Path(self._tmp.name)
@@ -164,7 +166,8 @@ class FlagOn(_GatewayCase):
     def test_grant_then_rerun_succeeds_without_auto_grant(self):
         gw = self.make(flag=True)
         exc, _ = self.expect_ask(gw, "run_tests")
-        gw.grant(exc.approval_id, "moc", "同意跑测试")
+        gw.grant(exc.approval_id, "moc", "同意跑测试",
+                 auth=sign_for(gw.ledger, exc.approval_id, "moc"))
         result = self.invoke(gw, "run_tests")
         self.assertTrue(result["passed"])
         self.assertNotIn("approval.auto_granted", self.types(gw))

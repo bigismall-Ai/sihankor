@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import os
 import subprocess
@@ -580,6 +581,26 @@ def cmd_forms(args) -> int:
     return 0
 
 
+def _read_auth_blob(raw: str, file_arg: str) -> dict:
+    """读认证回执（`--auth` 内联 JSON／`--auth-file` 文件）。读不出＝空 dict。"""
+    from . import approval_auth
+
+    text = str(file_arg or "").strip()
+    if not text:
+        text = str(raw or "").strip()
+        if text.startswith("@"):
+            text = text[1:]
+        else:
+            try:
+                return json.loads(text) if text else {}
+            except json.JSONDecodeError:
+                return {}
+    try:
+        return json.loads(Path(text).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def cmd_approve(args) -> int:
     eng = _engine(args)
     sid = args.session
@@ -591,8 +612,17 @@ def cmd_approve(args) -> int:
     if not sid:
         print(f"找不到待批事项：{args.approval_id}", file=sys.stderr)
         return 2
+    # P0-1：旧的无认证调用形一律判废（fail-closed）——不得留旁路。
+    auth = _read_auth_blob(getattr(args, "auth", ""),
+                           getattr(args, "auth_file", ""))
+    if not isinstance(auth, dict) or not auth:
+        print("批不了：缺认证（auth）——旧调用形已判废，先跑 `sih approval sign` "
+              "拿回执再用 `--auth` 传入", file=sys.stderr)
+        _emit("red", {"error": "缺认证（auth）", "approval_id": args.approval_id})
+        return 2
     try:
-        eng.approve(sid, args.approval_id, args.by, args.reason, resume=not args.no_run)
+        eng.approve(sid, args.approval_id, args.by, args.reason,
+                    resume=not args.no_run, auth=auth)
     except Exception as exc:  # noqa: BLE001
         print(f"批不了：{exc}", file=sys.stderr)
         return 1
@@ -601,6 +631,83 @@ def cmd_approve(args) -> int:
     forms = [summary["pending"]] if summary["pending"] else []
     _emit(summary["state"], summary, forms)
     return 0 if _awaiting_state(summary) else 1
+
+
+def cmd_approval(args) -> int:
+    """`sih approval …` 缺子命令＝列用法（不静默）。"""
+    print("用法：sih approval {keygen|sign|verify} …")
+    return 2
+
+
+def cmd_approval_keygen(args) -> int:
+    """开钥匙：写密钥环（仓外 0600；**绝不进 git**）。"""
+    from . import approval_auth
+
+    try:
+        entry, path = approval_auth.new_key(
+            args.owner, kid=args.kid or None,
+            keyring_path=Path(args.keys) if args.keys else None)
+    except approval_auth.AuthError as exc:
+        print(f"开不了钥匙：{exc}", file=sys.stderr)
+        return 1
+    row = {"kid": entry.kid, "owner": entry.owner, "keyring": str(path),
+           "secret_fp": entry.public_row()["secret_fp"]}
+    print(json.dumps(row, ensure_ascii=False))
+    _emit("ok", row)
+    return 0
+
+
+def cmd_approval_sign(args) -> int:
+    """签回执：从账上取绑定（approval_id＋action_hash＋nonce），用密钥环铸一枚。"""
+    from . import approval_auth
+
+    eng = _engine(args)
+    sid = args.session
+    if not sid:
+        for row in eng.sessions():
+            if row["pending"] == args.approval_id:
+                sid = row["id"]
+                break
+    if not sid:
+        print(f"找不到待批事项：{args.approval_id}", file=sys.stderr)
+        return 2
+    try:
+        auth = approval_auth.sign_pending(
+            eng.session(sid).ledger, args.approval_id, args.by,
+            keyring=approval_auth.load_keyring(
+                keyring_path=Path(args.keys) if args.keys else None))
+    except approval_auth.AuthError as exc:
+        print(f"签不了：{exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(auth, ensure_ascii=False, sort_keys=True))
+    _emit("ok", {"approval_id": args.approval_id, "kid": auth.get("kid"),
+                 "owner": auth.get("owner")})
+    return 0
+
+
+def cmd_approval_verify(args) -> int:
+    """验回执：离线验签（只验形状与签名；绑定核对要带账上那件）。"""
+    from . import approval_auth
+
+    auth = _read_auth_blob(getattr(args, "auth", ""),
+                           getattr(args, "auth_file", ""))
+    if not auth:
+        print("验不了：缺认证件", file=sys.stderr)
+        return 2
+    ring = approval_auth.load_keyring(
+        keyring_path=Path(args.keys) if args.keys else None)
+    entry = ring.get(str(auth.get("kid", "")))
+    ok = False
+    why = "钥匙不在册"
+    if entry is not None:
+        expect = approval_auth.signature(entry.secret, auth)
+        ok = hmac.compare_digest(str(auth.get("sig", "")), expect)
+        why = "签名对得上" if ok else "签名对不上"
+    row = {"ok": bool(ok), "kid": str(auth.get("kid", "")),
+           "owner": str(auth.get("owner", "")), "detail": why}
+    print(json.dumps(row, ensure_ascii=False))
+    _emit("ok" if ok else "red", row)
+    return 0 if ok else 1
 
 
 def cmd_answer(args) -> int:
@@ -721,6 +828,7 @@ def cmd_audit(args) -> int:
         signers_path=Path(args.signers) if args.signers else None,
         roster_path=Path(args.roster) if args.roster else None,
         retro=bool(args.retro),
+        approval_keys=Path(args.approval_keys) if args.approval_keys else None,
     )
     if args.json:
         print(exec_audit.render_json(report))
@@ -883,13 +991,39 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("forms", help="列待批事项")
     p.set_defaults(func=cmd_forms)
 
-    p = sub.add_parser("approve", help="人签一个待批事项")
+    p = sub.add_parser("approve", help="人签一个待批事项（P0-1：必须带认证）")
     p.add_argument("approval_id")
     p.add_argument("--by", required=True)
     p.add_argument("--reason", required=True)
+    p.add_argument("--auth", default="",
+                   help="认证回执（JSON；@path 读文件）——P0-1：缺件即拒，"
+                        "旧的无认证调用形一律判废")
+    p.add_argument("--auth-file", default="",
+                   help="认证回执文件（JSON）——与 --auth 二选一")
     p.add_argument("--session")
     p.add_argument("--no-run", action="store_true", help="只签字，不续跑")
     p.set_defaults(func=cmd_approve)
+
+    # P0-1（审批认证）：认证件的命令面——开钥匙／签回执／验回执。
+    p = sub.add_parser("approval", help="审批认证（密钥环／回执签发与验签）")
+    ap = p.add_subparsers(dest="approval_op")
+    q = ap.add_parser("keygen", help="开一把新钥匙（写密钥环；仓外不入 git）")
+    q.add_argument("--owner", required=True, help="钥匙主人（=落款人 by）")
+    q.add_argument("--kid", default="", help="钥匙号（不给＝自动生成）")
+    q.add_argument("--keys", default="", help="密钥环路径（不给＝默认位置）")
+    q.set_defaults(func=cmd_approval_keygen)
+    q = ap.add_parser("sign", help="给一件待批事项签认证回执（出 JSON）")
+    q.add_argument("approval_id")
+    q.add_argument("--session", default="", help="会话 id（不给＝最近一个待批会话）")
+    q.add_argument("--by", required=True, help="落款人（须在密钥环里有钥匙）")
+    q.add_argument("--keys", default="", help="密钥环路径（不给＝默认位置）")
+    q.set_defaults(func=cmd_approval_sign)
+    q = ap.add_parser("verify", help="验一枚认证回执（离线验签）")
+    q.add_argument("--auth", default="", help="认证回执 JSON（@path 读文件）")
+    q.add_argument("--auth-file", default="", help="认证回执文件（JSON）")
+    q.add_argument("--keys", default="", help="密钥环路径（不给＝默认位置）")
+    q.set_defaults(func=cmd_approval_verify)
+    p.set_defaults(func=cmd_approval)
 
     p = sub.add_parser("answer", help="回答会话里的一道提问（awaiting_input）")
     p.add_argument("text", help="回答正文")
@@ -922,6 +1056,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lock", default="", help="plates.lock.json 路径")
     p.add_argument("--signers", default="", help="签人册路径")
     p.add_argument("--roster", default="", help="对照名单路径")
+    p.add_argument("--approval-keys", default="",
+                   help="审批认证密钥环路径（P0-1：验批准回执用；不给＝默认位置）")
     p.add_argument("--retro", action="store_true",
                    help="旧账复现（默认清单＝reports/frozen-229.json）")
     p.add_argument("--json", action="store_true", help="只出报告 JSON（键闭集）")

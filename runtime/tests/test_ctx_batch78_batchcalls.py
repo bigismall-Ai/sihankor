@@ -25,6 +25,7 @@ import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（impo
 from sihruntime import providers  # noqa: E402
 from sihruntime.engine import Engine, fold  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
+from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
 
 def _reply(*calls):
@@ -204,6 +205,7 @@ class _EngineCase(unittest.TestCase):
     N_FILES = 8
 
     def setUp(self):
+        install_keyring(self)          # P0-1：临时密钥环（人签要带认证）
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.repo = self.tmp / "repo"
@@ -324,7 +326,9 @@ class PacketDefersRest(_EngineCase):
         self.assertEqual(len(_ScriptedProvider.requests), 1)
 
         st = eng.approve(sid, st["pending"]["approval_id"], by="moc",
-                         reason="批 78 夹具")
+                         reason="批 78 夹具",
+                         auth=sign_for(eng.session(sid).ledger,
+                                       st["pending"]["approval_id"], "moc"))
         self.assertEqual(st["done"], "completed")
         self.assertEqual(self._tool_names(eng.session(sid)),
                          ["read_file", "shell", "read_file"])

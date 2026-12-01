@@ -129,7 +129,7 @@ B34_SCENES = {
 }
 
 #: ① 基线：改动前用本件自己的场景抓的账本哈希（迁移后必须一模一样）。
-BASELINE_DIGEST = "05a611832ffef836b069b1d2f5c0875d00d68fc65f21b79ff4916de6fde15920"  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支探针笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，双向机械证明）；只剥派生形变，纪元型仍被钉。
+BASELINE_DIGEST = "1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719"  # 重钉 2026-12-01（P0-1 审批认证批，与 test_budget_zero.py 同批同值——照 py/budget_policy.py 的双副本规矩）：`session.opened` 多两个键——`approval_auth`（认证方案版本，常量）与 `approval_nonce`（会话绑派生值，**比对面剥掉**）。零行为漂移的机械证明：基线树 865cd92 与本批树同场景跑，归一化后 **179 事件逐条同形**，唯一差异＝session.opened 那一处多出上述两键；记账行为、预算判定、事件序列一概不受影响。摘要随比对面变更重钉并留痕——不是「为了让红变绿而改数」。  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支探针笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，双向机械证明）；只剥派生形变，纪元型仍被钉。
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
@@ -277,7 +277,7 @@ def _normalize(events: list[dict], tmp: Path) -> list[dict]:
     forms = {str(tmp), str(Path(tmp).resolve())}
     for ev in events:
         payload = {k: v for k, v in ev["payload"].items()
-                   if k != "runtime_commit"}
+                   if k not in ("runtime_commit", "approval_nonce")}
         for key in ("exec_schema", "epoch"):
             if key in payload:
                 payload[key] = _normalize_epoch(payload[key])

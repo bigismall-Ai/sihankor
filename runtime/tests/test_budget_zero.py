@@ -81,7 +81,7 @@ RULING_DATE = "2026-11-14"
 #: 规整掉（只剥派生形变；纪元**型** `exec@2:` 仍被钉住）；② digest 随比对面
 #: 变更重钉并在本行留痕。**不是**「为了让红变绿而改数」：账面事件逐件同，
 #: 剥的只是一个由工具表决定的纯派生量。
-BASELINE_DIGEST = "05a611832ffef836b069b1d2f5c0875d00d68fc65f21b79ff4916de6fde15920"  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支探针笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，双向机械证明）；只剥派生形变，纪元型仍被钉。  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（179 事件逐条同形，机械证明见文件头注）；只剥派生形变，纪元型仍被钉。
+BASELINE_DIGEST = "1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719"  # 重钉 2026-12-01（P0-1 审批认证批）：`session.opened` 多两个键——`approval_auth`（认证方案版本，常量）与 `approval_nonce`（每会话随机，**比对面剥掉**——随机量进摘要＝每跑必红）。零行为漂移的机械证明：基线树 865cd92 与本批树同场景跑，归一化后 **179 事件逐条同形**，唯一差异＝session.opened 那一处多出上述两键（其余 178 条逐字节同形，`source` 等路径量按 <TMP> 规整后同）；记账行为、预算判定、事件序列一概不受影响。故摘要随比对面变更**重钉**并在本行留痕——不是「为了让红变绿而改数」。  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支探针笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，双向机械证明）；只剥派生形变，纪元型仍被钉。  # 重钉 2026-11-30（批81 探针通道批）：原值 078067c1… 随 normalize 纪元名规整升级重钉——新增两支笔改铭牌表哈希⇒纪元名变（派生量），零行为漂移（179 事件逐条同形，机械证明见文件头注）；只剥派生形变，纪元型仍被钉。
 BASELINE_EVENTS = 179
 BASELINE_IN_TOKENS = 25465
 
@@ -187,6 +187,12 @@ def _normalize(events: list[dict], tmp: Path) -> list[dict]:
     会让只剥未解析形的摘要带 /private<TMP> 前缀（跨平台必红，siinfer 部署批
     2026-11-16 与 test_budget_manifest 同修）。
 
+    **P0-1 审批认证键（2026-12-01）**：`session.opened` 多两个键——
+    `approval_auth`（认证方案版本，常量）与 `approval_nonce`（**每会话随机**）。
+    随机量不能进摘要（否则每跑一次摘要就变＝红得没道理），故比对面只剥
+    `approval_nonce`；`approval_auth` 留在比对面里（常量，摘要因此显式钉住
+    本次形状变更，摘要随比对面变更**重钉**，留痕见 BASELINE_DIGEST 行注）。
+
     **纪元名规整（批81，2026-11-30）**：纪元名 `exec@2:<铭牌表哈希>` 里的**哈希段
     是派生量**——它只是「铭牌表长什么样」的指纹，**新增任何工具都会变它**（批81
     加两支探针笔即如此）。它**不是行为**：记账行为、预算判定、事件序列一概不受
@@ -198,7 +204,7 @@ def _normalize(events: list[dict], tmp: Path) -> list[dict]:
     forms = {str(tmp), str(Path(tmp).resolve())}
     for ev in events:
         payload = {k: v for k, v in ev["payload"].items()
-                   if k != "runtime_commit"}
+                   if k not in ("runtime_commit", "approval_nonce")}
         for key in ("exec_schema", "epoch"):
             if key in payload:
                 payload[key] = _normalize_epoch(payload[key])

@@ -35,6 +35,7 @@ from sihruntime import guard as rt_guard  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.gateway import ApprovalRequired, Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
 SECRET = "sk-abcdefghijklmnopqrstuvwx"
 
@@ -57,6 +58,7 @@ class _StubProvider:
 
 class GuardWiringTest(unittest.TestCase):
     def setUp(self):
+        install_keyring(self)          # P0-1：临时密钥环（人签要带认证）
         self.tmp = Path(tempfile.mkdtemp())
         self.work = self.tmp / "work"
         self.work.mkdir()
@@ -108,7 +110,8 @@ class GuardWiringTest(unittest.TestCase):
         self.assertEqual((last["decision"], last["via"], last["rule"]),
                          ("ask", "guard", "sudo-elevation"))
         self.assertFalse(_events(self.ledger, "tool.invoked"))
-        gw.grant(request["approval_id"], "moc", "夹具签字")
+        gw.grant(request["approval_id"], "moc", "夹具签字",
+                 auth=sign_for(gw.ledger, request["approval_id"], "moc"))
         gw.invoke("builder", "shell", {"cmd": "sudo -n true"}, step="build")
         self.assertTrue(_events(self.ledger, "tool.invoked"))
 
@@ -192,7 +195,7 @@ class GuardWiringTest(unittest.TestCase):
         max_size = int(policy["max_size"])
         ids = [f"ap:fake{i}" for i in range(max_size + 1)]
         with self.assertRaises(Reject):
-            gw.grant_batch(ids, "moc", "夹具")
+            gw.grant_batch(ids, "moc", "夹具")  # 无认证 ⇒ 判废（fail-closed）
 
     def test_batch_grant_signs_all_within_limit(self):
         gw = self._gateway()
@@ -203,7 +206,8 @@ class GuardWiringTest(unittest.TestCase):
             with self.assertRaises(ApprovalRequired) as caught:
                 gw.invoke("builder", "shell", {"cmd": f"sudo -n true #{i}"}, step="build")
             ids.append(caught.exception.request["approval_id"])
-        gw.grant_batch(ids, "moc", "夹具批签")
+        gw.grant_batch(ids, "moc", "夹具批签",
+                       auth={i: sign_for(gw.ledger, i, "moc") for i in ids})
         granted = _events(self.ledger, "approval.granted")
         self.assertEqual(len(granted), len(ids))
         batched = _events(self.ledger, "approval.batch_granted")
@@ -221,14 +225,16 @@ class GuardWiringTest(unittest.TestCase):
             with self.assertRaises(ApprovalRequired) as caught:
                 gw.invoke("builder", "shell", {"cmd": f"sudo -n true #{i}"}, step="build")
             approval_id = caught.exception.request["approval_id"]
-            gw.grant(approval_id, "moc", f"第 {i + 1} 次签字")
+            gw.grant(approval_id, "moc", f"第 {i + 1} 次签字",
+                     auth=sign_for(gw.ledger, approval_id, "moc"))
         with self.assertRaises(ApprovalRequired) as caught:
             gw.invoke("builder", "shell", {"cmd": "sudo -n true #again"}, step="build")
         last = caught.exception.request["approval_id"]
         with self.assertRaises(Reject) as caught:
-            gw.grant(last, "moc", "")
+            gw.grant(last, "moc", "", auth=sign_for(gw.ledger, last, "moc"))
         self.assertIn("理由", str(caught.exception.detail))
-        gw.grant(last, "moc", "补了理由")
+        gw.grant(last, "moc", "补了理由",
+                 auth=sign_for(gw.ledger, last, "moc"))
         self.assertTrue(_events(self.ledger, "approval.granted"))
 
     # 九 fail-closed
