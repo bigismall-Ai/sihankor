@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/decision-policy.toml", "core/law/memory-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/decision-policy.toml", "core/law/concurrency-policy.toml", "core/law/memory-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -623,6 +623,30 @@ kind = "policy"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-07"
+
+[[unit]]
+name = "concurrency-policy/lanes"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-45"
+since = "2026-12-01"
+
+[[unit]]
+name = "concurrency-policy/aliases"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-45"
+since = "2026-12-01"
+
+[[unit]]
+name = "concurrency-policy/slots"
+kind = "policy"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-45"
+since = "2026-12-01"
 
 [[unit]]
 name = "decision-policy/ledger"
@@ -1401,6 +1425,27 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-08"
+
+[[unit]]
+name = "runtime/sihruntime/concurrency.py:acquire"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-45"
+
+[[unit]]
+name = "py/taskbook.py:dispatch"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-45"
+
+[[unit]]
+name = "runtime/sihruntime/gateway.py:invoke_device_limited"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-45"
 
 [[unit]]
 name = "py/decision_registry.py:register"

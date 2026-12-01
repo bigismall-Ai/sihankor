@@ -1544,8 +1544,12 @@ def cmd_grade(args) -> int:
         return 1
 
     dataset = str(getattr(args, "dataset", "") or og.DEFAULT_DATASET)
+    from sihruntime import concurrency
+    conc_policy = concurrency.load_policy()
+    workers = concurrency.effective_workers(
+        "bench", int(getattr(args, "max_workers", 4) or 4), conc_policy)
     run = og.run_official(preds, dataset_name=dataset, run_id=run_id,
-                           max_workers=int(getattr(args, "max_workers", 4) or 4),
+                           max_workers=workers,
                            instance_ids=want, work_dir=work,
                            log_dir=getattr(args, "log_dir", "") or None,
                            local_dataset=getattr(args, "local_dataset", "") or None,

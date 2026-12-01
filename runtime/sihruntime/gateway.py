@@ -27,6 +27,7 @@ from .canon import canonical_json, sha16
 from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError, provider_accepts_events
 from . import guard as guardmod
+from . import concurrency
 from . import workorder as womod
 from .approval_auth import (AuthError, load_keyring, pending_binding,
                              replay_guard, verify_auth)
@@ -230,6 +231,12 @@ class ApprovalRequired(Exception):
         self.approval_id = approval_id
         self.request = request
         super().__init__(f"待审批 {approval_id}")
+
+
+def invoke_device_limited(func, workroot: Path, args: dict, **extra) -> dict:
+    """AGT-45：网关设备执行统一占施工位；槽满即拒，不排队不静默超限。"""
+    with concurrency.slot("gateway", Path(__file__).resolve().parents[2]):
+        return func(workroot, **args, **extra)
 
 
 class Gateway:
@@ -1185,19 +1192,22 @@ class Gateway:
             if not self.session_ctx.get("session_dir"):
                 raise Reject("AGT-02", f"{tool} 需要会话目录，但网关注入面里没有", reason_code="env")
         try:
+            # AGT-45：网关工具执行占施工位；4 个槽全满即拒绝，不排队不静默超限。
             if plate.get("session"):
                 extra = {"ledger": self.ledger, "actor": actor, "step": step,
                          "step_gate": str(self.session_ctx.get("step_gate") or "")}
                 if tool != "task_done":
                     extra.pop("step_gate", None)
-                result = IMPL[tool](self.workroot, **args, **extra)
+                result = invoke_device_limited(IMPL[tool], self.workroot, args, **extra)
             elif plate.get("session_dir"):
-                result = IMPL[tool](self.workroot, **args,
-                                    session_dir=self.session_ctx["session_dir"])
+                result = invoke_device_limited(
+                    IMPL[tool], self.workroot, args,
+                    session_dir=self.session_ctx["session_dir"])
             elif plate.get("store"):
-                result = IMPL[tool](self.workroot, store=self.artifacts, **args)
+                result = invoke_device_limited(
+                    IMPL[tool], self.workroot, args, store=self.artifacts)
             else:
-                result = IMPL[tool](self.workroot, **args)
+                result = invoke_device_limited(IMPL[tool], self.workroot, args)
         except Exception as exc:  # 设备报错也留痕（AGT-03）
             error = {"error": str(exc)[:300], "tool": tool, "rejected": True}
             self.ledger.append("tool.rejected", {

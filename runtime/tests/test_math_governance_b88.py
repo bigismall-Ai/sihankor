@@ -32,8 +32,8 @@ sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as er        # noqa: E402  执法登记扫描器（机械读数用）
 
-#: 当前模型书公式总数（主仓 248＋LSE-14＋AGT-44＋MEM-13..15）。
-FORMULA_TOTAL = 253
+#: 当前模型书公式总数（主仓 248＋LSE-14＋AGT-44..45＋MEM-13..15）。
+FORMULA_TOTAL = 254
 
 #: 旧公式逐字节基线：两册「尾部新增标记之前」的前缀 sha256。
 #: 钉死＝本批只许在尾部追加，不许改写任何既有公式的 ID／表达式／挂靠。

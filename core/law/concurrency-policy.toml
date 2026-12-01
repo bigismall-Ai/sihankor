@@ -1,0 +1,21 @@
+# 并发上限政策件（concurrency-policy）——用户 2026-12-01 裁定「4+4」的机械读法。
+# 4 个施工位＋4 个调研位；网关工具执行归施工位，评测 harness 归调研位。
+# 槽位用 OS 文件锁，跨进程生效；代码只求值，不私设数值。
+
+[schema]
+id = "concurrency-policy"
+fingerprint_prefix = "cc:"
+superseded = []
+
+[lanes]
+construction = 4
+research = 4
+
+[aliases]
+gateway = "construction"
+bench = "research"
+
+[slots]
+root_template = ".sih/concurrency/{lane}"
+file_template = "slot-{index:02d}.lock"
+note = "flock 非阻塞独占；子进程可继承锁 fd，父进程退出不释放仍在执行的子进程槽位。"

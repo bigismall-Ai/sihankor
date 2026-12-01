@@ -2303,3 +2303,12 @@ note = "决策收纳：同作用域且右前决包左前决、左效果包右效
 enforcers = ["py/decision_registry.py:subsumes"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_decision_registry.py::单向收纳方向/双向冗余", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
+
+[[entry]]
+fact_id = "AGT-45"
+book = "agent-runtime.toml"
+status = "enforced"
+note = "并发硬上限：construction／research 各 4 个跨进程 flock 槽；taskbook 派单、网关工具执行、评测 harness 三处真拦。"
+enforcers = ["runtime/sihruntime/concurrency.py:acquire", "py/taskbook.py:dispatch", "runtime/sihruntime/gateway.py:invoke_device_limited"]
+tests = [{ type = "gate-selftest", ref = "runtime/tests/test_concurrency_limit.py::4+4槽位/满位拒绝/释放恢复/worker钳制", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]

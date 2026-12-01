@@ -387,3 +387,12 @@ expression = "decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2
 gloss = "同一作用域里，前决更窄、效果更小的决策被另一条收纳。"
 derived_from = ["AGT-43", "INT-19", "INT-20"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── AGT-45 并发硬上限：每条泳道的活跃数都不许越政策上限 ─────────────────────
+[[formula]]
+fact_id = "AGT-45"
+semantic_label = "并发硬上限"
+expression = "active(l) ≤ limit(l)"
+gloss = "施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。"
+derived_from = ["LSE-06", "AGT-06"]
+axiom_context = ["AX-CANON-SUBSET"]

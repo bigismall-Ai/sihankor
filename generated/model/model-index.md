@@ -1,4 +1,4 @@
-<!-- source: ledger@62995049e9e2198f -->
+<!-- source: ledger@2f3164d5437e9d50 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -43,6 +43,7 @@
 - AGT-42｜决策冲突｜alpha_normalized｜`decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)`｜人话：同作用域、同前决而效果相异者，即决策冲突。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-256
 - AGT-43｜决策双向包含冗余｜alpha_normalized｜`decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)`｜人话：两决策互相收纳者，即决策冗余；单向收纳不算。｜公理：AX-CANON-SUBSET｜回指：←M-257
 - AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
+- AGT-45｜并发硬上限｜alpha_normalized｜`active(l) ≤ limit(l)`｜人话：施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。｜公理：AX-CANON-SUBSET｜回指：←M-263
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147

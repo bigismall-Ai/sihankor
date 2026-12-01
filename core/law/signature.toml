@@ -4616,6 +4616,39 @@ term = ""
 note = "谓词：记忆进入上下文注入（MEM-15）。"
 
 [[symbol]]
+name = "active"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：某并发泳道的活跃槽位数（AGT-45）。"
+
+[[symbol]]
+name = "limit"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：某并发泳道的政策上限（AGT-45）。"
+
+[[symbol]]
+name = "lane"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "函数：执行请求所属泳道（construction／research）。"
+
+[[symbol]]
 name = "memory.active"
 kind = "function"
 arity = 0
