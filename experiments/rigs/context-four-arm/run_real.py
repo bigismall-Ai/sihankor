@@ -45,7 +45,7 @@ CELL_TIMEOUT_S_DEFAULT = bt.CELL_BUDGET_S      # 单格墙钟上限 900 秒
 TOTAL_BUDGET_S = 288000                        # 两阶段合计 320 格 × 900s（80h）
 ERROR_CLASSES = ("ok", "timeout", "transport", "rate_limit",
                  "server_error", "invalid_response", "judge_error")
-PORT_CHOICES = ("qwen", "deepseek", "minimax", "custom")
+PORT_CHOICES = ("qwen", "qwen-small", "deepseek", "minimax", "custom")
 WORD_LIMIT_RE = re.compile(r"答案不超过\s*(\d+)\s*字")
 
 SYSTEM_PROMPT = (
@@ -188,10 +188,10 @@ def build_payload(port: str, model: str, system_prompt: str, user_prompt: str) -
             {"role": "user", "content": user_prompt},
         ],
         "stream": False,
-        "max_tokens": 256 if port == "qwen" else (8192 if port == "minimax" else 4096),
+        "max_tokens": 256 if port in ("qwen", "qwen-small") else (8192 if port == "minimax" else 4096),
         "temperature": 0,
     }
-    if port == "qwen":
+    if port in ("qwen", "qwen-small"):
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     return payload
 
