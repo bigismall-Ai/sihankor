@@ -428,8 +428,12 @@ def renew(lease_id: str, *, policy: dict, repo: Path, note: str = "") -> dict:
     L = leases.get(str(lease_id))
     if L is None:
         raise LeaseError(f"租约 {lease_id} 不在场——无处可续")
-    if str(L["state"]) == "returned":
-        raise LeaseError(f"租约 {lease_id} 已归还——不许续约")
+    # 终态即拒续——终态集合现读政策件 [states].terminal_states（不钉字面量）：
+    # returned 已归还、cancelled 已作废。作废租约被续约会「复活」回 active，
+    # 于是重新占分支、重新占押金——作废必须是真的作废。
+    terminal = set(policy["states"].get("terminal_states", []))
+    if str(L["state"]) in terminal:
+        raise LeaseError(f"租约 {lease_id} 已是终态（state={L['state']}）——不许续约")
     branch = str(L["branch"])
     code, out = _git(repo, "rev-parse", "--verify", f"refs/heads/{branch}")
     if code != 0:

@@ -463,6 +463,79 @@ class LeaseCancelledEventTest(unittest.TestCase):
             with self.assertRaises(lease.LeaseError):
                 lease.append_event(bad, ledger, policy)
 
+    def test_10_terminal_leases_cannot_renew(self):
+        """终态租约不许续约：作废（cancelled）拒、已归还（returned）拒、活跃（active）仍可续。
+
+        续约闸按政策件 ``[states].terminal_states`` 判（不钉字面量）：作废租约被续约
+        会「复活」回 active——重新占分支、重新占押金，作废必须是真的作废。
+        """
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            terminal = list(policy["states"]["terminal_states"])
+            wt = Path(td) / "wt-renew"
+            _git(repo, "worktree", "add", "-b", "law/renew", str(wt), "master")
+            sealed = lease.seal(branch="law/renew", base_commit=_sha(wt, "HEAD"),
+                                holder="g", worktree=str(wt), run_id="run-r",
+                                policy=policy, repo=repo)
+            lid = sealed["lease_id"]
+            ledger = repo / policy["ledger"]["path"]
+
+            def _cancel(lid: str) -> None:
+                draft = {f: "" for f in lease.body_fields(policy)}
+                draft.update({"lease_id": lid, "event": "cancelled",
+                              "ts": "2026-12-01T13:30:21Z", "branch": "law/renew",
+                              "base_commit": sealed["base_commit"], "worktree": str(wt),
+                              "holder": "g", "sealed_at": sealed["sealed_at"],
+                              "run_id": "run-r", "note": "P-228 清场"})
+                lease.append_event(draft, ledger, policy)
+
+            # 一 作废租约：续约即拒（且不许被「复活」回 active）
+            _cancel(lid)
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease.renew(lid, policy=policy, repo=repo, note="探针")
+            self.assertIn("终态", str(ctx.exception), "续约拒时没点名终态")
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[lid], "cancelled", "作废租约被续约复活了")
+            self.assertNotIn("renewed", [r["event"] for r in rows],
+                             "作废租约竟落了 renewed 行")
+
+            # 二 已归还租约：续约仍拒（老口径不许被新改动放松）
+            _git(repo, "branch", "law/renew2", "master")
+            lid2 = lease.seal(branch="law/renew2", base_commit=_sha(wt, "HEAD"),
+                              holder="g", worktree=str(wt), run_id="run-r2",
+                              policy=policy, repo=repo)["lease_id"]
+            lease.returned(lid2, policy=policy, repo=repo, note="已收工")
+            with self.assertRaises(lease.LeaseError) as ctx2:
+                lease.renew(lid2, policy=policy, repo=repo, note="探针")
+            self.assertIn("终态", str(ctx2.exception), "已归还租约的续约拒没点名终态")
+
+            # 三 非终态租约：续约**仍可**（终态判定不许误伤活租约）
+            #   刚签＝sealed（非终态）→ 续约 → active → 再续约仍可
+            _git(repo, "branch", "law/renew3", "master")
+            lid3 = lease.seal(branch="law/renew3", base_commit=_sha(wt, "HEAD"),
+                              holder="g", worktree=str(wt), run_id="run-r3",
+                              policy=policy, repo=repo)["lease_id"]
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[lid3], "sealed", "刚签的租约态不是 sealed")
+            self.assertNotIn(states[lid3], terminal, "sealed 不该是终态")
+            renewed = lease.renew(lid3, policy=policy, repo=repo, note="续约探针")
+            self.assertEqual(renewed["event"], "renewed")
+            rows, problems = lease.load_ledger(ledger, policy)
+            self.assertEqual(problems, [])
+            states = {L["lease_id"]: L["state"] for L in
+                      lease.derive(rows, policy, lease.ahead_fn(repo))}
+            self.assertEqual(states[lid3], "active", "续约后态不是 active")
+            self.assertNotIn("active", terminal, "active 不该是终态")
+            renewed2 = lease.renew(lid3, policy=policy, repo=repo, note="再续约探针")
+            self.assertEqual(renewed2["event"], "renewed", "active 租约续约被拒＝误伤")
+
 
 # —— 替身件（⑦ 接线面沿用 taskbook2 同款：出与真件同形产物／末行 JSON）——
 _GUIDE_STUB = '''#!/usr/bin/env python3
