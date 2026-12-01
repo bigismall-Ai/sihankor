@@ -307,6 +307,10 @@ def face_of(result, targets=None) -> str:
       * 有注册目标 ⇒ 目标**缺证**仍判 gap（无有效证据）；
       * 有注册目标且目标**有结论** ⇒ 按**目标结论**判：目标全过 ⇒ green；
         目标真败 ⇒ fail；
+      * 有注册目标但目标**没有明确的 passed 结论**（skipped／xfail／状态不明）
+        ⇒ 判 **gap**（批87补二）——**不得落回可见套件绿**
+        （`acceptance_green=True`／`passed=True` 只说明**别的**测试绿了，
+        目标压根没过 ⇒ 不许冒充全绿）；
       * **无注册目标** ⇒ 照旧口径逐字节不变（`result_green` → rc 判据）。
     """
     if not isinstance(result, dict):
@@ -324,9 +328,15 @@ def face_of(result, targets=None) -> str:
         tgt = target_outcome(result, declared)
         if tgt["failed"]:
             return "fail"
+        if tgt["unknown"]:
+            # 批87补二：目标**没有明确的 passed 结论**（skipped／xfail／
+            # 状态不明）⇒ gap。**不落回可见套件绿**——目标没过就没有
+            # 「验收全绿」这回事（`acceptance_green=True`／`passed=True`
+            # 只说明别的测试绿了）。
+            return "gap"
         if tgt["passed"]:
             return "green"
-        # 目标有结论但状态不明（如 skipped）⇒ 照旧口径兜底。
+        # 目标有结论但三档皆空（理论上不可达）⇒ 照旧口径兜底。
     if liveness.result_green(result):
         return "green"
     rc = result.get("returncode")
