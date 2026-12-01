@@ -37,7 +37,7 @@ closed_set = ["sealed", "renewed", "expired", "returned"]
 # 租期计量主口径：主分支前进的提交数（ahead(master, base) ≥ θ 即滞涨）。
 drift_threshold_commits = 10
 # 押金：在手租约数的上限（LSE-06）。
-deposit_max_active = 5
+deposit_max_active = 8
 # 墙钟口径可选：空串＝关（本批走提交数口径，墙钟不启用）。
 wall_clock_ttl_hours = ""
 # 主分支名（漂移比的就是它；基线与它对齐即续约成功）。
