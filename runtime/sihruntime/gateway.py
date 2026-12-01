@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import socket
 import urllib.error
@@ -238,11 +239,16 @@ class Gateway:
                  control_ref: str = "",
                  require_sign_for_effects: bool = False,
                  session_ctx: dict | None = None,
-                 approval_keys: str | Path | None = None):
+                 approval_keys: str | Path | None = None,
+                 broker=None, capability: str = ""):
         self.ledger = ledger
         self.artifacts = artifacts
         self.agents = agents
         self.workroot = Path(workroot)
+        # P0-3（钥匙托管）：broker＝宿主侧钥匙面（持钥匙原文）；capability＝代理侧
+        # 短期调用资格（令牌，不含钥匙）。代理进程只拿后者。
+        self.broker = broker
+        self.capability = str(capability or "")
         self.allow_self_verify = allow_self_verify
         # 批 23（E-FINAL V5）：运行时恒 True。这个开关只剩「直调 Gateway 的单元测试」
         # 一个消费者；引擎从不传 False。走它放行的 packet 会落一条**没有 control_ref
@@ -320,13 +326,40 @@ class Gateway:
             "len_bucket": g.len_bucket(int(length)),
         })
 
+    def issue_capability(self, actor: str, scope: str,
+                         ttl_seconds: int | None = None):
+        """签发短期调用资格（代理侧只拿令牌，不拿钥匙原文）。broker 不在场＝拒。"""
+        if self.broker is None:
+            raise Reject("KEY-01", "钥匙 broker 不在场——不发资格（fail-closed）",
+                         reason_code="env")
+        return self.broker.issue(actor, scope, ttl_seconds)
+
+    def provider_key(self, scope: str) -> str:
+        """provider 调用取钥：**只走 broker**（凭短期资格换钥匙原文）。
+
+        fail-closed：broker 不在场、资格过期／撤销／范围不符——一律拒；
+        **没有回退 env 直取、没有回退裸读**（回退＝钥匙又落到代理侧）。
+        """
+        if self.broker is None:
+            raise Reject("KEY-01", "钥匙 broker 不在场——拒绝 provider 调用（不回退裸读）",
+                         reason_code="env")
+        try:
+            return self.broker.resolve(self.capability, scope)
+        except Exception as exc:  # broker 侧一切异常＝资格无效＝拒
+            raise Reject("KEY-02", f"调用资格无效（{exc}）——拒绝 provider 调用",
+                         reason_code="env") from None
+
     def _guard_secrets(self, tool: str, args: dict) -> dict:
         """秘密闸（出网内容闸）：出网面上的秘密 → **就地改写**成占位符后放行。
 
         命中片段不出网；原件留本地（args 落物件库的是改写后的）；账上只落规则号与长度档。
+        拒面（on_hit="reject"，读侧私密路径面）不走改写——改写后放行＝漏，由
+        `_guard_read_paths` 整次拒。
         """
         g = self._guard()
         for surf in g.tool_surfaces(tool, args):
+            if str(surf.get("on_hit") or "") == "reject":
+                continue
             field = surf["field"]
             if field not in args:
                 continue
@@ -353,6 +386,175 @@ class Gateway:
             for hit in hits:
                 self._guard_blocked("secret", str(hit["rule_id"]), int(hit["length"]))
         return args
+
+    def _read_path_candidates(self, value: str) -> list[str]:
+        """读侧路径的候选形态：原文／**归一化**／**解链后的真实落点**。
+
+        归一化必须发生在判私密**之前**——否则同一落点有多种写法就都能绕过：
+          · `.sih/./keys.toml`、`.sih//keys.toml` → 归一化后＝`.sih/keys.toml`；
+          · 指向真身的**软链别名**（`alias.toml` → `.sih/keys.toml`）→ 解链后现真身。
+        三个形态都扫一遍：任一命中＝拒（私密的是**落点**，不是写法）。
+        """
+        out: list[str] = []
+        raw = str(value or "")
+        if raw:
+            out.append(raw)
+            try:
+                norm = posixpath.normpath(raw)
+            except (TypeError, ValueError):
+                norm = raw
+            if norm and norm not in out:
+                out.append(norm)
+        if raw:
+            try:
+                real = str((Path(self.workroot) / raw).resolve())
+                if real not in out:
+                    out.append(real)
+            except (OSError, ValueError, RuntimeError):
+                pass
+        return out
+
+    def _guard_read_paths(self, actor: str, tool: str, args: dict, *,
+                          turn=None, step=None) -> dict | None:
+        """读侧私密路径闸（P0-3）：读侧工具的路径参数命中私密路径＝**拒**。
+
+        拒＝整次调用不执行：既不读文件，也不把路径写进账或物件库（私密路径本身
+        即机密——泄露路径等于泄露）。账上只落规则号与长度档（铁律五）。
+
+        fail-closed 两条：
+          ① 法源侧登记了读侧面但**路径级规则不在场**＝判据缺段＝拒（不放行）；
+          ② 守卫装载失败＝拒（`_guard_or_raise`）。
+        """
+        g = self._guard()
+        for surf in g.tool_surfaces(tool, args):
+            if str(surf.get("on_hit") or "") != "reject":
+                continue
+            field = surf["field"]
+            if field not in args:
+                continue
+            text = str(args.get(field) or "")
+            if not text.strip():
+                continue
+            if not g.secret_rules(surf["surface"]):
+                return self._reject_private(actor, tool, args, turn, step,
+                                            "GUARD-00", 0,
+                                            "判据缺段（读侧私密路径规则不在场）")
+            hits = []
+            for candidate in self._read_path_candidates(text):
+                hits = g.scan(surf["surface"], candidate)
+                if hits:
+                    break
+            if not hits:
+                hits = self._container_hits(g, text)
+            if not hits:
+                continue
+            rule_id = str(hits[0]["rule_id"])
+            length = int(hits[0]["length"])
+            bucket = g.len_bucket(length)
+            return self._reject_private(actor, tool, args, turn, step, rule_id,
+                                        length, f"私密路径拒绝（规则 {rule_id}／档 {bucket}）")
+        return None
+
+    def _container_hits(self, g, text: str) -> list[dict]:
+        """容器命中：候选路径是某私密件的**父目录**——读它就等于读得到那个件。
+
+        判据住法源侧（guard-secrets.toml 的 seat-path 规则声明 `match`；
+        代码只求值：不写规则号、不写私密路径清单）。
+        """
+        rule = g.seat_path_rule()
+        if str(rule.get("match") or "") != "path-or-container":
+            return []
+        rule_id = str(rule.get("id") or "")
+        if not rule_id:
+            return []
+        out: list[dict] = []
+        for private in g.seat_paths():
+            parent = posixpath.dirname(str(private or ""))
+            if not parent or parent == ".":
+                continue
+            for candidate in self._read_path_candidates(text):
+                c = posixpath.normpath(candidate)
+                if c == parent or c.endswith("/" + parent):
+                    length = len(c)
+                    out.append({"rule_id": rule_id, "kind": "seat-path", "start": 0,
+                                "end": length, "length": length,
+                                "len_bucket": g.len_bucket(length)})
+                    break
+        return out
+
+    def _reject_private(self, actor: str, tool: str, args: dict, turn, step,
+                        rule_id: str, length: int, detail: str) -> dict:
+        """拒回执：只落规则号与长度档（**不落路径原文、不落 args 物件**）。"""
+        g = self._guard()
+        bucket = g.len_bucket(int(length)) if length else ""
+        error = {"error": detail, "tool": tool, "rejected": True,
+                 "rule": str(rule_id), "len_bucket": bucket}
+        if length:
+            self._guard_blocked("secret", str(rule_id), int(length))
+        self.ledger.append("tool.rejected", {
+            "actor": actor, "tool": tool,
+            "args_hash": sha16(canonical_json({"tool": tool, "args": args})),
+            "out_hash": self.artifacts.put(error),
+            "rule": str(rule_id), "detail": detail[:200],
+            "turn": turn, "step": step,
+        })
+        return error
+
+    def _guard_artifact(self, result, *, actor: str = "", tool: str = "",
+                        turn=None, step=None):
+        """物件库面闸（P0-3）：工具结果落库前扫——命中就地改写（原文不进库，只留占位符）。
+
+        判据面住法源侧（`tool_result` 伪工具面／out="artifact"）；本段只求值。
+        递归扫字符串叶子（结果体、嵌套字典、字符串列表），命中片段换成占位符——
+        **含路径名**（seat-path 面：结果里带私密路径名＝泄露路径本身）。
+
+        fail-closed：物件库扫描面缺段（或其规则不在场）＝**不许落未脱敏结果**
+        ——判据缺件时拒（GUARD-00），不静默放行原样落库。
+        """
+        g = self._guard()
+        surfaces = [s for s in g.tool_surfaces("tool_result", {})
+                    if str(s.get("on_hit") or "") == "redact"]
+        if not surfaces:
+            raise self._artifact_missing(actor, tool, turn, step,
+                                         "物件库扫描面缺段（判据缺件＝fail-closed）")
+        for surf in surfaces:
+            if not g.secret_rules(surf["surface"]):
+                raise self._artifact_missing(actor, tool, turn, step,
+                                             "物件库扫描规则缺段（fail-closed）")
+
+        def scrub(value):
+            if isinstance(value, str):
+                out = value
+                for surf in surfaces:
+                    hits = g.scan(surf["surface"], out)
+                    if not hits:
+                        continue
+                    out = g.redact(out, hits)
+                    for hit in hits:
+                        self._guard_blocked("secret", str(hit["rule_id"]),
+                                            int(hit["length"]))
+                return out
+            if isinstance(value, dict):
+                return {k: scrub(v) for k, v in value.items()}
+            if isinstance(value, list):
+                return [scrub(v) for v in value]
+            return value
+
+        return scrub(result)
+
+    def _artifact_missing(self, actor: str, tool: str, turn, step,
+                          detail: str) -> Reject:
+        """物件库扫描面缺段＝拒（落一条 tool.rejected；不带结果原文）。"""
+        error = {"error": detail, "tool": tool, "rejected": True,
+                 "rule": "GUARD-00", "len_bucket": ""}
+        self.ledger.append("tool.rejected", {
+            "actor": actor, "tool": tool,
+            "args_hash": "",
+            "out_hash": self.artifacts.put(error),
+            "rule": "GUARD-00", "detail": detail[:200],
+            "turn": turn, "step": step,
+        })
+        return Reject("GUARD-00", detail, reason_code="env")
 
     def _guard_outbound(self, request: dict) -> dict:
         """模型出站体的秘密闸：命中就地改写后放行（供应商收到的是改写后的请求）。"""
@@ -829,6 +1031,12 @@ class Gateway:
             for key, value in defaults.items():
                 args.setdefault(key, value)
 
+        # P0-3（读侧私密路径闸）：读侧工具的路径参数命中私密路径＝**拒**（不读、不落原文）。
+        # 拒在秘密闸之前——私密路径不可"改写后放行"，也不进 args_hash 之外的任何面。
+        rejected = self._guard_read_paths(actor, tool, args, turn=turn, step=step)
+        if rejected is not None:
+            return rejected
+
         # 批一（守卫批）：秘密闸先过——出网面上的秘密就地改写（改写后才算 args_hash，
         # 账上与物件库里都不留原文）。
         args = self._guard_secrets(tool, args)
@@ -1004,6 +1212,11 @@ class Gateway:
         if not plate["effect"] and unc_out < unc_in:
             raise Reject("ONT-24", f"{tool} 是纯设备却缩小了不确定度", reason_code="judge")
 
+        # P0-3（物件库面闸）：结果体落库前先脱敏——命中片段换占位符（原文不进库、
+        # 也不进回给模型的结果体）。脱敏在算 unc 之前，不改数值字段。
+        # 扫描面缺段＝拒（fail-closed，见 `_guard_artifact`）。
+        result = self._guard_artifact(result, actor=actor, tool=tool,
+                                      turn=turn, step=step)
         out_hash = self.artifacts.put(result)
         self.ledger.append("tool.returned", {
             "actor": actor,

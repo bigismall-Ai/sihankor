@@ -76,17 +76,17 @@
       "file_sha16": "8703de0d3ef92a86"
     },
     "guard-secrets": {
-      "file_sha16": "6475a50cdb1ccf93",
+      "file_sha16": "e8100c578f39926d",
       "rules": {
         "bearer-token": "ddebf212a852d0ce",
         "live-seat-key": "25ccfca080fa376c",
         "oc-sk-prefix-key": "e2fb6514917915d0",
         "pem-private-block": "9323b4ddbd2667ba",
-        "seat-local-path": "eddf0eea48695ca2",
+        "seat-local-path": "3f4274d4ae219fd4",
         "sk-prefix-key": "861dbf3d0cd51b8c"
       }
     }
   },
   "schema": "guard-lexicon-lock@1",
-  "self_proof": "00426ee8c2329c1a"
+  "self_proof": "8dadcb99397dcd0d"
 }

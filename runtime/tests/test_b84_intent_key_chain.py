@@ -166,8 +166,12 @@ class IntentKeyChainTests(unittest.TestCase):
             env = {"SIH_SEATS_ROOT": str(root)}
             with mock.patch.dict(os.environ, env, clear=False), \
                     mock.patch.dict(os.environ, {"MINIMAX_API_KEY": ""}, clear=False):
-                key, source = providers_mod.resolve_api_key(
-                    "minimax", card={"api_key_env": "MINIMAX_API_KEY"})
+                # P0-3（钥匙托管）：解析链走**宿主 broker**（宿主持钥面）——
+                # provider 面不再直读 env／接入件；解析序与来源名照旧。
+                broker = providers_mod.host_broker(
+                    env=dict(os.environ),
+                    cards={"minimax": {"api_key_env": "MINIMAX_API_KEY"}})
+                key, source = providers_mod.resolve_api_key("minimax", broker=broker)
                 self.assertEqual(key, SECRET)
                 self.assertEqual(source, "access-file")
                 # 注入面：地址/模型那份**不含钥匙**；钥匙单独一道。
@@ -186,8 +190,10 @@ class IntentKeyChainTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"SIH_SEATS_ROOT": str(root),
                                               "MINIMAX_API_KEY": "env-key-wins"},
                                  clear=False):
-                key, source = providers_mod.resolve_api_key(
-                    "minimax", card={"api_key_env": "MINIMAX_API_KEY"})
+                broker = providers_mod.host_broker(
+                    env=dict(os.environ),
+                    cards={"minimax": {"api_key_env": "MINIMAX_API_KEY"}})
+                key, source = providers_mod.resolve_api_key("minimax", broker=broker)
                 self.assertEqual(key, "env-key-wins")
                 self.assertEqual(source, "env")
 

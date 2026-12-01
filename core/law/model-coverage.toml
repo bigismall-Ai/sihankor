@@ -1084,6 +1084,14 @@ fact_id = "MEM-02"
 site = "runtime/sihruntime/domainpacks.py"
 
 [[unit]]
+name = "runtime/sihruntime/keybroker.py"
+kind = "engine"
+coverage = "provisional"
+since = "2026-12-01"
+site = "runtime/sihruntime/keybroker.py"
+reason = "先码后法候补数学模型：钥匙托管机关（P0-3 秘密边界：宿主持钥面＋短效调用资格）在执法登记册无在册法条锚（无对应 fact_id）——本批随裁定补数学册法条"
+
+[[unit]]
 name = "py/chat_entry.py:ChatEngine"
 kind = "engine"
 coverage = "modeled"

@@ -390,6 +390,7 @@ class ProbeRetirementTest(unittest.TestCase):
     def test_probe_reads_provider_row_model(self):
         """探针目标按 provider 行的 model 键取模型名。"""
         row = {"base_url": "https://wire.test/v1", "api_key_env": "",
+               "auth": "none",   # P0-3：显式无鉴权端口（本地行）——不需 broker
                "model": "deepseek-v4.1-flash"}
         url, headers, body, transport = providers.probe_target(row, "m-not-used")
         self.assertEqual(body["model"], "m-not-used")
@@ -401,6 +402,7 @@ class ProbeRetirementTest(unittest.TestCase):
     def test_probe_wire_stream_transports(self):
         """探针按声明选传输层：openai 流 → `_http_sse`；anthropic → `_http_anthropic`。"""
         row = {"base_url": "https://wire.test/v1", "api_key_env": "",
+               "auth": "none",   # P0-3：显式无鉴权端口（本地行）——不需 broker
                "model": "deepseek-v4.1-flash"}
         _, _, _, transport = providers.probe_target(row, "m", wire="openai", stream=True)
         self.assertIs(transport, providers._http_sse)

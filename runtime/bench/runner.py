@@ -555,7 +555,10 @@ def intentpipe_key_env(provider: str) -> dict:
     不进回执／成绩账／账本／日志。
     """
     card = seat_card(provider)
-    key, _source = providers.resolve_api_key(provider, card=card)
+    # P0-3（钥匙托管）：**宿主 broker** 取钥（宿主持钥面）——跑批器不再直读
+    # env／接入件；解析序与来源名照旧（env → 接入件），语义逐字不变。
+    broker = providers.host_broker(cards={str(provider): card})
+    key, _source = providers.resolve_api_key(provider, card=card, broker=broker)
     return {"SIH_INTENTPIPE_API_KEY": key} if key else {}
 
 

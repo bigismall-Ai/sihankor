@@ -363,7 +363,9 @@ slug_fallback = "taskbook"         # 标题里没有 ASCII 词时的兜底 slug
 worktree_dir_template = "{main_basename}-wt-{slug}"
 worktree_root_template = "{main_parent}"
 # 建场拷贝清单（机器本地件闭集——存在才拷，不在就不拷；这些件不入 git）
-copy_local_files = [".sih/keys.toml", ".sih/seats.toml", "eye-onnx.local.toml"]
+# P0-3（秘密边界）：**.sih/keys.toml 出清单**——钥匙件**不拷进工区**（工区里不许
+#   出现钥匙文件）；代理侧只拿短期调用资格（见 [dispatch.secret_boundary]）。
+copy_local_files = [".sih/seats.toml", "eye-onnx.local.toml"]
 # ── 执行纪律（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
 discipline_lines = [
   "对表 master：开工先跑 git log -3 --oneline --decorate，确认基线分支与 master 的关系，基线不对就停。",
@@ -371,6 +373,33 @@ discipline_lines = [
   "SIH_MODELS_ROOT：模型件在仓外时用 SIH_MODELS_ROOT 指根，仓内件不许写绝对路径。",
   "检查点：实现与考卷落盘后、跑任何长回归前先提交本批改动；测试若红再补提交。禁止把未提交成果拖到会话超时。",
 ]
+
+# ── 秘密边界（P0-3）：钥匙托管口径（**钥匙件不进工区**；代理侧不持长期钥匙）──
+#   deny_copy＝永不许拷进工区的件（机器本地件清单；代码照此 fail-closed 拒拷，
+#   政策件被改成含钥匙件也拒——判据双写：清单里没有，禁拷表里也不许有）。
+#   route＝外部后端认证路线闭集：
+#     "external-own-credentials"（A 路）＝外部 CLI 用**它自己的**凭据认证；本仓
+#       **不注入任何钥匙**、**不发不可兑换的死令牌**（发了也没人兑＝假安全）；
+#       本仓只负责把自己那把钥匙**洗出**子进程环境。
+#     "broker-token"（B 路）＝发本仓短效资格令牌，另配本地兑换面（未装）。
+#   inject_capability＝是否向子进程注入短效资格（A 路恒 false；B 路才 true）。
+#   capability_env＝短效资格的环境变量名（**禁注入面**：A 路下它必须不在子进程里）。
+#   key_env_scrub＝子进程环境清洗（auto＝现读 runtime/agents/providers.toml 的
+#     api_key_env **名**（只读名不读值））。
+#   scrub_extra_env＝本仓自有的长期钥匙变量（老路单钥匙等；现读，代码零字面量）。
+#   scrub_env_patterns＝本仓自有变量族（fnmatch 口径；如 SIH_SEAT_*_API_KEY）。
+#   backend_own_env＝**后端自有凭据**声明（后端名 → 变量名清单）：声明了的变量
+#     **不洗**——那把钥匙是后端自己认证用的（洗了它就登不上）；没声明的照洗。
+#     这就是「本仓的钥匙」与「外部后端自有凭据」的区分口径（判据在件里，码不猜）。
+[dispatch.secret_boundary]
+deny_copy = [".sih/keys.toml"]
+route = "external-own-credentials"
+inject_capability = false
+capability_env = "SIH_CALL_CAPABILITY"
+key_env_scrub = "auto"
+scrub_extra_env = ["SIH_API_KEY"]
+scrub_env_patterns = ["SIH_SEAT_*_API_KEY"]
+backend_own_env = {}
 
 [collect]
 # ── 收口阈值：close 五项的红条上限（0＝必须全绿才进合并）──

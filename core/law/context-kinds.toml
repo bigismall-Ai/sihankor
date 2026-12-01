@@ -482,7 +482,7 @@ note = "验收结果（第 19 种，@8 批⑳乙新增）：**测试员工位的
 [reason_codes]
 closed = ["env", "network", "timeout", "judge", "real", "budget", "exhausted"]
 default = "judge"
-rule_map = { "AGT-01" = "env", "AGT-02" = "env", "AGT-03" = "env", "AGT-05" = "network", "AGT-06" = "budget", "AGT-07" = "exhausted", "AGT-08" = "real", "AGT-10" = "judge", "AGT-18" = "real", "AGT-19" = "judge", "CTX-02" = "env", "CTX-18" = "real", "EVI-01" = "judge", "EVI-02" = "judge", "GUARD-00" = "env", "MOD-06" = "real", "ONT-24" = "judge", "PREFLIGHT" = "real" }
+rule_map = { "AGT-01" = "env", "AGT-02" = "env", "AGT-03" = "env", "AGT-05" = "network", "AGT-06" = "budget", "AGT-07" = "exhausted", "AGT-08" = "real", "AGT-10" = "judge", "AGT-18" = "real", "AGT-19" = "judge", "CTX-02" = "env", "CTX-18" = "real", "EVI-01" = "judge", "EVI-02" = "judge", "GUARD-00" = "env", "KEY-01" = "env", "KEY-02" = "env", "MOD-06" = "real", "ONT-24" = "judge", "PREFLIGHT" = "real" }
 note = "default＝judge：未在 rule_map 内的 rule 落「判不了」档——分类不出来就不许硬套（每新增 rule 须同批补映射；claim-check 第 7 检第二半会红）。AGT-05 的 network／timeout／env 三分由网关发射点按异常型别现判（HTTP 429／读超时／OSError），本表只兜底。"
 
 # —— 逐出 why 闭集（CTX-23 凡逐出必标类的执法面）——

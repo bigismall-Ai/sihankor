@@ -478,6 +478,8 @@ class Guard:
         self._buckets = [str(b) for b in
                          (secrets.get("schema") or {}).get("len_buckets") or []]
         self._placeholder = str((secrets.get("schema") or {}).get("placeholder") or "")
+        self._on_hit_kinds = [str(m) for m in
+                              (secrets.get("schema") or {}).get("on_hit_kinds") or []]
         self._seat_paths = seat_local_paths()
 
     # —— 面 ——
@@ -491,6 +493,18 @@ class Guard:
     def surface_out(self, surface: str) -> str:
         row = self._secret_surfaces.get(surface) or self._action_surfaces.get(surface) or {}
         return str(row.get("out") or "")
+
+    def on_hit_mode(self, surface: str) -> str:
+        """命中处置模式（现读件内 [schema].on_hit_kinds 闭集）。
+
+        闭集里没有的模式＝判据缺段＝**fail-closed 取 reject**（不许猜、不许默认放行）：
+        私密路径与秘密原文都属"命中即不可继续"的一类。
+        """
+        row = self._secret_surfaces.get(surface) or self._action_surfaces.get(surface) or {}
+        mode = str(row.get("on_hit") or "")
+        if mode and mode in self._on_hit_kinds:
+            return mode
+        return "reject"
 
     # —— 秘密面 ——
 
@@ -507,6 +521,17 @@ class Guard:
             if low <= length <= (high if high is not None else length):
                 return label
         return buckets[-1] if buckets else ""
+
+    def seat_paths(self) -> list[str]:
+        """私密路径清单（现读席位政策＋接入段声明；码不抄名单）。"""
+        return list(self._seat_paths)
+
+    def seat_path_rule(self) -> dict:
+        """路径级规则行（kind="seat-path" 的那条；现读件内）——码不写规则号。"""
+        for rule in self.secrets.get("rule") or []:
+            if str(rule.get("kind") or "") == "seat-path":
+                return dict(rule)
+        return {}
 
     def secret_rules(self, surface: str) -> list[dict]:
         """这个面上的秘密规则（按 kind_scope 限面；面自带 kinds 时再收窄）。"""
@@ -540,7 +565,8 @@ class Guard:
             if op and str(args.get("op") or "") != op:
                 continue
             out.append({"surface": key, "field": str(row.get("field") or ""),
-                        "op": op, "out": str(row.get("out") or "")})
+                        "op": op, "out": str(row.get("out") or ""),
+                        "on_hit": self.on_hit_mode(key)})
         return out
 
     def scan(self, surface: str, text: str, live_keys=None) -> list[dict]:

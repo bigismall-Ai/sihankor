@@ -30,6 +30,7 @@ from pathlib import Path
 
 from .directive import COLD_LINE_KEY, COLD_REF_KEY
 from .renderpolicy import RenderPolicyError, load as load_render_policy
+from .keybroker import BrokerError, KeyBroker
 
 TOOL_SCHEMAS = {
     "read_file": {
@@ -2149,22 +2150,41 @@ def _http_anthropic(url: str, headers: dict, payload: dict, timeout: int = 120,
 
 
 def probe_target(row: dict, model: str, *, wire: str = "", stream: bool = False,
-                 session: str = "probe", prompt: str = "ping", max_tokens: int = 4):
+                 session: str = "probe", prompt: str = "ping", max_tokens: int = 4,
+                 key: str | None = None, broker=None, capability: str = "",
+                 scope: str = ""):
     """探针目标：按 provider 行声明的 wire/stream 给出 `(url, headers, payload, transport)`。
 
     与端口面**共用同一套协议翻译**（同一份地址换算、同一份头换算、同一份体翻译）
     ——探针不走另一条路（否则「探通了」不等于「跑得通」）。
+
+    **钥匙面＝broker**（宿主持钥）：本函数**不再直读 env**——探针与端口面共用
+    同一把钥匙、同一个取钥门。鉴权行（`auth` ≠ "none"）缺 broker／缺钥匙＝
+    **KEY-01 拒**（fail-closed，不静默降级成无钥匙探活）；明确声明
+    `auth = "none"` 的本地行＝无鉴权（不发 Authorization 头）。
     """
     wire = str(wire or row.get("wire") or WIRE_OPENAI)
     stream = bool(stream or row.get("stream"))
     base_url = str(row.get("base_url") or "").rstrip("/")
-    key_env = str(row.get("api_key_env") or "")
-    key = os.environ.get(key_env, "") if key_env else ""
+    auth_kind = str(row.get("auth") or "bearer")
+    scope = str(scope or row.get("seat") or "")
+    key_value = ""
+    if key is not None:
+        key_value = str(key or "")
+    elif auth_kind != "none":
+        if broker is None:
+            raise ProviderError(
+                "KEY-01: 探针行需鉴权但缺 broker——fail-closed（不静默降级成无钥匙探活）")
+        try:
+            key_value = (broker.resolve(capability, scope) if capability
+                         else broker.host_key(scope))
+        except BrokerError as exc:
+            raise ProviderError(f"KEY-01: 探针钥匙面不在场（{exc}）——fail-closed")
     # 模型名：显式给的（`--model`）优先；否则读 provider 行——provider 行是唯一的账。
     model = str(model or row.get("model") or "")
     headers = {"Content-Type": "application/json", "x-opencode-session": session}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
+    if key_value:
+        headers["Authorization"] = f"Bearer {key_value}"
     url = f"{base_url}{OPENAI_CHAT_PATH}"
     if wire == WIRE_ANTHROPIC:
         payload = _anthropic_payload(
@@ -2467,17 +2487,100 @@ def access_segments(*, root: Path | None = None) -> dict:
     return {str(name): row for name, row in (doc or {}).items() if isinstance(row, dict)}
 
 
+def host_key_map(*, env: dict | None = None, cards: dict | None = None,
+                 segments: dict | None = None, policy: dict | None = None
+                 ) -> dict[str, tuple[str, str]]:
+    """宿主侧钥匙面：{scope: (钥匙, 来源名)}——**只有宿主侧调它**。
+
+    解析序照法源 seat-policy [resolution].order（env → 接入件）；env 级内部口径照
+    现行三条（SIH_SEAT_<段名>_API_KEY → 席卡 api_key_env → 接入段 legacy_env.api_key）；
+    接入件级＝接入段的 api_key（暗格）。来源名取法源 [schema].key_sources 闭集
+    （env／access-file／absent）——不自造第四值。
+
+    **模型侧不许直读 env／接入件**：钥匙先进 broker 内存（宿主持钥面），
+    provider 面只从 broker 取（见 `resolve_api_key(..., broker=...)`）。
+    """
+    env = dict(os.environ) if env is None else dict(env)
+    policy = dict(policy if policy is not None else seat_policy())
+    schema = dict(policy.get("schema") or {})
+    resolution = dict(policy.get("resolution") or {})
+    order = [str(level) for level in (resolution.get("order") or ["env", "access"])]
+    source_of = dict(resolution.get("key_source_of") or
+                      {"env": "env", "access": "access-file"})
+    prefix = str(schema.get("env_prefix") or "SIH_SEAT_")
+    cards = dict(cards if cards is not None else {})
+    segments = dict(segments if segments is not None else access_segments())
+    out: dict[str, tuple[str, str]] = {}
+    for name in sorted(set(cards) | set(segments)):
+        card = dict(cards.get(name) or {})
+        seg = dict(segments.get(name) or {})
+        if not seg:
+            # 名录行的名字与**席名**不同（`seat = "..."`）时，接入件的段按席名找。
+            seg = dict(segments.get(str(card.get("seat") or "")) or {})
+        uname = name.upper().replace("-", "_")
+        if "env" in order:
+            key = str(env.get(f"{prefix}{uname}_API_KEY", "") or "").strip()
+            if not key:
+                key = str(env.get(str(card.get("api_key_env") or ""), "") or "").strip()
+            if not key:
+                legacy = dict(seg.get("legacy_env") or {})
+                if legacy.get("api_key"):
+                    key = str(env.get(str(legacy["api_key"]), "") or "").strip()
+            if key:
+                out[name] = (key, str(source_of.get("env") or "env"))
+        if "access" in order and name not in out:
+            key = str(seg.get("api_key") or "").strip()
+            if key:
+                out[name] = (key, str(source_of.get("access") or "access-file"))
+    return out
+
+
+def host_broker(*, env: dict | None = None, cards: dict | None = None,
+                segments: dict | None = None, policy: dict | None = None,
+                ttl_seconds: int = 300) -> KeyBroker:
+    """宿主侧 broker：现读钥匙面进内存（模型侧不可达；进程退出即失）。
+
+    这就是「网关持钥」的那道门：**钥匙只在 broker 内存里**，provider 面
+    （resolve_api_key／probe_target）只从 broker 取，不再各自直读 env／接入件。
+    """
+    table = host_key_map(env=env, cards=cards, segments=segments, policy=policy)
+    return KeyBroker(keys={k: v[0] for k, v in table.items()},
+                     sources={k: v[1] for k, v in table.items()},
+                     ttl_seconds=int(ttl_seconds))
+
+
 def resolve_api_key(provider: str, *, card: dict | None = None,
-                    env: dict | None = None, segments: dict | None = None
-                    ) -> tuple[str, str]:
+                    env: dict | None = None, segments: dict | None = None,
+                    broker=None, capability: str = "",
+                    allow_legacy: bool = False) -> tuple[str, str]:
     """provider 的钥匙 → (钥匙, 来源名)。找不到＝("", "absent")。
+
+    **生产路径＝broker**（宿主持钥面）：给了 broker 就只从 broker 取——本函数
+    **不再直读 env／接入件**（模型侧不许碰钥匙源）。
+    `allow_legacy=True` 才走旧的 env→接入件直读链——**仅宿主侧旧路**
+    （跑批器旧调用点与单测用；生产调用点不许开）。
 
     来源名取法源 [schema].key_sources 闭集（env／access-file／absent）。
     **钥匙值只在本函数的返回值里**——不进日志、不进 repr、不进回执。
     """
-    env = dict(os.environ) if env is None else dict(env)
     name = str(provider or "").strip()
+    if broker is not None:
+        try:
+            key = (broker.resolve(capability, name) if capability
+                   else broker.host_key(name))
+        except BrokerError:
+            return "", "absent"
+        return key, broker.key_source(name)
+    if not allow_legacy:
+        raise ProviderError(
+            "KEY-01: provider 钥匙面缺 broker——fail-closed"
+            "（模型侧不直读 env／接入件；宿主持钥面请给 broker=）")
+    env = dict(os.environ) if env is None else dict(env)
     card = dict(card or {})
+    seg = dict((segments if segments is not None else access_segments()).get(name) or {})
+    if not seg:
+        seg = dict((segments if segments is not None else access_segments())
+                   .get(str(card.get("seat") or "")) or {})
     seg = dict((segments if segments is not None else access_segments()).get(name) or {})
     policy = seat_policy()
     schema = dict(policy.get("schema") or {})
