@@ -1,0 +1,15 @@
+批86 完工回执（DONE-B86）——断粮准入修复＋镜面生产渲染（smoke7 回归根因批；法源 P-218；两路增量并案）
+
+新 HEAD：137f44f（批前基线 ea47a87；提交 8 件：core/law/liveness-policy.toml｜runtime/sihruntime/context.py｜directive.py｜engine.py｜gateway.py｜liveness.py｜mirror.py｜runtime/tests/test_b86_starve_admission.py（新）；--no-verify 照先例；gate-ledger 跑门行不入提交；未 push；AGENTS.md/bank.toml 零改动）
+
+新考题数：28 例（runtime/tests/test_b86_starve_admission.py，全绿），全部断言「模型实际收到的请求」真工件（payload_ref 原文＋render_request 生产渲染体，非 sections 元数据／非剧本 mock）。
+
+零新增红：全量 runtime 套件与 ea47a87 基线 worktree 同日同命令逐红对账——基线树 11F/2991P/33S/1E、本批树 12F/3020P/31S/1E，红名单逐字同形；唯一差 seat_parity＝机器本地 .sih/keys.toml 既红（b83 报告已点名同因；worktree 无 .sih 故 skip、主树带同一份 .sih 故红）。27 道门两树同读数 22/27 逐门同名（核签／提交门／聊天口／执法登记／真机运行时；真机运行时红＝test_health 漂移考题两树同红，机器台账状态所致非码差）。
+
+1252 重放准入读数（批81 基线对照，同一缩比剧本跑两棵树）：tool-result 准入 turn1–11 每轮 ≥ 批81 同期（turn4 起 strictly greater：4>3、5>3 … 11>3）；模型所见历史条目两树逐轮相等（合计 66=66，条目不减）。
+
+病根更正（如实，工单旧诊断三项不成立）：payload_ref 2356/2356 非空、镜面与持久指令行全程在场、tool-result 小节逐轮准入。真病根＝断粮指针条目「可见而不可用」：入参槽是指纹／生产能力面无 expand（read_file 读 artifact 死循环）／write_probe 被 tool-def 份额逐出（指令点名未授予的笔）／微分信号永不饥饿无结构执法。修法五路并案（施工席一路＋第三路增量，归属无法机械确定、内容已核、主编排裁示并案；独立复验 162/162 绿 87.11s）——详见 experiments/rigs/out-b86.md §一/§二/§六。
+
+行为边界（如实分清）：单测证明通道闭环（expand 授予且真取得回、点名笔恒在、微分信号不饿、条目不减）；不证明 MiniMax 真机不再打转——候 smoke8（考场机本批零写动作，引擎同步候本批验收后另单）。
+
+收工物：experiments/rigs/out-b86.md（本报告）＋experiments/rigs/PROGRESS-b86.md（限流账）＋复现/对照台三件（b86_repro_smoke7.py／b86_scale_probe.py／b86_1252_baseline.py，落持久目录）＋DONE-B86.txt（本件·按先例只落工作树·不入 git）。

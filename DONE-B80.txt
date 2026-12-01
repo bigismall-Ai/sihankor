@@ -1,0 +1,36 @@
+B80-DONE
+批80（镜子 v2·状态条件指令＋期限机制）六件全毕：件1 法册新增 [mirror_directive] 段（core/law/liveness-policy.toml：
+三条指令的「条件→文案」＋四个阈值/期限＋出生证明头注「未校准 v1，候多题多样本校准」）＋件2 读册器
+（runtime/sihruntime/liveness.py：严格装载——缺段＝闸休眠照 [convergence] 先例；段在而键缺/越型/越闭集/重复 id
+＝fail-closed 拒载点名）＋件3 判定件（runtime/sihruntime/directive.py：纯函数三条件求值＋窗口锚，零 LLM、
+零中文、零内容字符串、零时间/随机源——法册文案与阈值不在其 AST 常量里）＋件4 引擎接线（engine.py：账本事实
+→机械状态→指令→notices 通道；投递记录落既有 model.requested 载荷的 mirror_directive 键＝该指令本轮投出时的
+窗口锚；零新增账本事件型）＋件5 镜面件补公开面（mirror.py：repeat_evidence——同一份重复证据判定，零第二事实面）
+＋件6 考题（runtime/tests/test_b80_mirror_directives.py，27 例）。
+附：执法登记候选面官方通道重渲后零 diff；AGENTS.md 官方通道重渲后零 diff。
+HEAD=3a95452（批前基线 c3a716c）。
+- 三条指令（逐字照工单）：①探查相 ∧ 落地编辑数=0 ∧ 轮数≥期限 →「轮次太多，看再多不如动手试试——现在给出最可疑
+  位置的假设，落地第一处改动，或先跑一次测试拿基线读数」；②施工相 ∧ |F| 连续多轮不变 ∧ 重复证据在场 →「这个方向你
+  已经试过多次、F 一格没动——换一个假设方向，或明确收卷（把当前最好想法说完就 final）」；③预算高水位（墙钟/token/
+  calls）→「所剩不多——现在收敛：落地你最有把握的改法、跑测、收卷」。
+- 阈值与期限＝政策族出生证明形制：数值住法册＋头注标「未校准 v1，候多题多样本校准」；同源复用优先——四个值全部
+  同族同值取自既有先例（artifact_deadline_turn=5／investigation_stall_rounds=3／investigation_converge_ratio="2/3"／
+  job_stall_s=3600），本批新增数值 0 个，三条指令的阈值同住本段一组（不新造第三组数）。
+- 恰投一次：照批61 _conv_notice 先例——各带窗口锚（相＋失败面指纹；F 变化/相切换＝换局面＝额度重置），投递记录
+  落账；不逐轮唠叨；提醒不是判死（不掐停、不设上限）。
+- 施工途中实测发现（落 experiments/rigs/out-b80.md §四·二）：首版把指令投在两条臂上，全量套件首跑打出 4 件新增红
+  （no_proposal 关态请求流 sha256／budget_manifest 账本 digest／budget_zero 账本 digest／budget_actuals 元测试——
+  全在 ctx=False 旧臂会话上）。处置不是重钉基线，而是改落点：镜面 v2 与镜面 v1 同住装配面（progress-mirror 是装配面
+  的一种，旧臂无镜面）⇒ 旧臂零指令、零投递标记、请求逐字节不变；改后四族基线全绿，零处冻结基线被改。
+- 验证：新考题 27 例全绿；1427 重放（706 轮纯 search/read、零 edit 零跑测）⇒「动手试试」指令第 5 轮恰投一次、
+  在场是、恰一次是（锚 explore|；端到端例另证该句逐字在第 5 轮请求里且只出现一次）；905 型重放（|F| 恒 0 的施工相）
+  ⇒ ② 的重复证据条件触发；F 变化 ⇒ 锚变 ⇒ 额度重置（同会话可二次投递）；全量 runtime 套件 2935 tests／9 failed+
+  1 error＝10 件红＝批78 基线逐件同形（2908＋27＝2935，零新增红）；门禁 27 道 23/27＝红 4（核签/提交门/聊天口/执法
+  登记）逐门同形。
+- 红线：考场机零动作（零跑批、零碰题库、零改 runtime/bench/*）；AGENTS.md 零改动；pyenv 3.14；--no-verify 带门禁红
+  入仓（跑门行照 b50-62 先例不入提交）；登记册零新增公式（明示取舍见 out-b80.md §八）；零新增 CLI／闭集值／账本事件型／
+  冻结基线重钉。
+- 收工回执：experiments/rigs/out-b80.md。
+- 候办：① 状态条件指令升格数学册正式条目（须走 intake→签核→witness 链，并同批重渲 identities.tsv 与 AGENTS.md）——候裁定；
+  ② 墙钟臂的生产读数未取（考场机零动作，本批未上真机）——候合成多样化后校准；③ token/calls 两臂现按预算册 0 语义关
+  （六张工牌 tokens/calls 自 2026-11-25 归 0＝不设），工牌写正数即自动生效。

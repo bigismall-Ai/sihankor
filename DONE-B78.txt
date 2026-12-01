@@ -1,0 +1,25 @@
+B78-DONE
+批78（进步镜·诚实的镜子＋冷热按相反转＋假绿护栏）八件全毕：件1 法册立第 21 种 progress-mirror
+（context-kinds@10：derived/trusted/.05/单元1200/预览300/count_cap1 ＋ [progress_mirror] 相判定段
+CONV-07：步语义＋落地事实，零新阈值常数；land_tools 落地工具名闭集）＋件2 镜面纯函数件
+（runtime/sihruntime/mirror.py：相判定＋五块折叠，判卷零 LLM）＋件3 装配段（context.py：CTX-20 凭据／
+CTX-10 自报／冷块落物件库）＋件4 引擎面（engine.py：账本现算镜面事实＋相判定＋预算镜像＋假绿护栏接线）＋
+件5 护栏面（convergence.py：触碰文件解析／验证目标映射／候选带 guarded_test_touched 标记／参选过滤）＋
+件6 渲染去向登记（render_policy.toml 加 progress-mirror 槽位：system／order 55——新 kind 第三道登记位，
+漏声明即渲染失败关闭）＋件7 考题（runtime/tests/test_b78_progress_mirror.py，31 例）＋
+件8 生成物随批机械重渲（执法登记候选面 8 行＋docs/HANDBOOK.md 3 行；AGENTS.md 零 diff）。
+HEAD=c3a716c（批前基线 e3937a8）。
+- 验证：新考题 31 例全绿（1031 重放「0 次跑测」如实标／相反转两例／905 重放重复证据在场／1252 重放假绿被拒／
+  零回归／端到端＋渲染去向登记）；全量 runtime 套件 2908 tests／9 failed+1 error／19 skipped＝10 件红
+  全在 known-reds 在册名册内（零新增红；本批引入的 4 件当场修净——根因是新 kind 未登记渲染去向；
+  两件 handbook 预存在红随批机械重渲转绿）；门禁 27 道 23/27＝批前 22/27 红名单逐门同形、真机运行时门
+  由红转绿（随批重渲 HANDBOOK 的连带面），自报门绿。
+- 明示偏离两件（详见 experiments/rigs/out-b78.md §八）：① 法源多动一件 core/law/assets.toml（A5 行）——
+  渲染政策件整件 sha 绑定，改该文件须随已批改动更新声明（照 A5 basis 的 b58 先例），签核包与签名仍待人
+  重产重签，本批未越权自签；② 生成物随批机械重渲 docs/HANDBOOK.md ⇒ 一条预存在红（投影陈旧）与真机运行时门
+  随之转绿＝少红，非新红，非藏红。
+- 收工回执：experiments/rigs/out-b78.md。
+- 候办：① 卷面验证目标接线（Engine.create(verify_targets=…) 接口已开，考场机零动作⇒本批只认「会话观测到的
+  失败测试所属文件」这一源）——另单；② 相判定升格数学册 CONV-07（须走 intake→签核→witness 链，并同批重渲
+  identities.tsv 与 AGENTS.md）——候裁定；③ A5 签核包待人重产重签。
+- 考场机：零动作（零跑批、零碰题库、零改 runtime/bench/runner.py）。

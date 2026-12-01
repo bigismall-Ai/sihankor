@@ -1,0 +1,13 @@
+批84 DONE（P-214 原生意图管线按声明选路＋生产金标端到端）
+
+主仓 HEAD：891a5d2（含批84选路 96ac409＋真机401钥匙同源修复 891a5d2；fast-forward，未 push）。
+
+主编排验收：
+- taskbook close 五项全过；18个选路考题＋4个钥匙同源考题在考场机全绿；批23/批80–86相关回归共186例通过，无新增红。
+- 真机金标：/srv/siagent/bench/b2-run/intent-gold-b84-run2，session=s00ed83f869；显式 plan=intent_pre。
+- intent.compiled 在场：nodes=4、edges=3、pipeline_sha=130ec478bf914646、tree_sha16=7a8d811c3e3268bb、tokens=5052；intent-tree 真进入 writer payload_ref=66b87c938a4c86d0。
+- 终态：32轮、135.4s，patch 仅改 src/marshmallow/utils.py，独立判卷 pass，task.completed 正常收口。
+- 秘密扫描：gold.log、scorecard.ndjson、ledger.ndjson 均不含真实 API key；无人考场代签 by=exam-ops 与真人签分列。
+- 生产类别缺省未切；远端679题登记册未动。
+
+总计划 M1 已完成；后续批87修 smoke8 暴露的观测/收卷真值，不以本批单题通过代替全量结论。

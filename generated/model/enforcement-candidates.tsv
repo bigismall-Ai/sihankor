@@ -1,6 +1,6 @@
 fact_id	book	hits	borrow	example
 AGT-01	agent-runtime.toml	13	2	py/model_coverage.py:473
-AGT-02	agent-runtime.toml	18	7	py/witness/AGT-02.toml:5
+AGT-02	agent-runtime.toml	20	7	py/witness/AGT-02.toml:5
 AGT-03	agent-runtime.toml	17	2	py/witness/AGT-03.toml:5
 AGT-04	agent-runtime.toml	3	0	py/witness/AGT-04.toml:5
 AGT-05	agent-runtime.toml	17	3	py/claim_checks.py:33

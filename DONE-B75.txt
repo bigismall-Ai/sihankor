@@ -1,0 +1,15 @@
+B75-DONE
+批75（M Plan 用量余额查询接进跑批对账面·A 线）三件全毕：件1 余额查询件（py/plan_remains.py，新）＋
+件2 bench 真模型档接线（runtime/bench/cli.py，两路公共面 pre/post-query）＋件3 考题（runtime/tests/
+test_b75_plan_remains.py，12 例）。HEAD=e3937a8（批前基线 9595c2a）。
+- 验证：新考题 12 例全绿；真调用一次＝interval 95%／weekly 19%（真读数非造数）；全量 runtime 套件
+  2877 tests／12 failed+1 error／20 skipped＝13 件红全在 known-reds 在册名册内（4 件经基线干净
+  worktree 复跑同形同因＝预存在），零新增红；门禁 27 道 22/27＝批前基线红名单逐门同形、同 detail 逐字，
+  自报门绿。
+- 明示偏离两件（详见 experiments/rigs/out-b75.md §六/§七）：① AGENTS.md 机械重渲一行数字（py/ 60→61，
+  叙述零改、零手改）——不重渲则自报门新增红；② 端点行落接入段内模型子表（非段级）——段级键是闭集，
+  段级越形＝整件拒载实测崩聊天口门；落位候裁定。
+- 收工回执：experiments/rigs/out-b75.md（＋PROGRESS-b75.md 交接面）。
+- 候办：端点行落位若要收回段级，须同批扩 seat-policy [segment].allowed_fields 并随裁定走法源；
+  docs/HANDBOOK.md 投影陈旧（inputs_sha 批前即红，本批未碰其输入面）候陈旧红清理批。
+- 考场机：零动作（B 线 12 题冒烟在跑，本批零跑批零烧额度）。

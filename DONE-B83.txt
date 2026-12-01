@@ -1,0 +1,15 @@
+批83 完工回执（DONE-B83）——外层墙钟×自动续局修法＋哨兵模式＋529 退避（SIGTERM 连环案破案后的修复批；P-200 结案件）
+
+新 HEAD：ea47a87（批前基线 aafd359；提交 11 件：core/law/liveness-policy.toml｜runtime/sihruntime/liveness.py｜runtime/bench/runner.py｜runtime/bench/cli.py｜runtime/bench/bank.toml｜runtime/bench/bank.py｜runtime/tests/test_b83_outer_wall.py（新）｜runtime/tests/test_b46_closure.py｜runtime/tests/test_b82_directive_persistence.py｜docs/HANDBOOK.md｜generated/model/enforcement-candidates.tsv；--no-verify，跑门行不入提交）
+
+新考题数：26 例（runtime/tests/test_b83_outer_wall.py，新件，全绿 83.61 秒）；连带更新前批 2 件闭集钉（死因闭集加一位：wrapper_timeout）。
+
+零新增红：全量 runtime 套件（分件跑法·199 件）passed 2917／failed 21／error 11／skipped 31／hung 0——红件与基线 aafd359 逐件同数（9 失败型＋1 环境型 seat_parity〔机器本地 .sih/keys.toml 造成；基线带同一份 .sih 同数同红〕＋10 分件跑法瞬态收集错误〔单独复跑本批树与基线树皆全绿〕）；27 道门 23/27 绿、红 4（核签／提交门／聊天口／执法登记）逐门同名（提交后复跑仍 23/27，执法登记红因再少一条：台账过旧已自愈，余「三查②·提交门预存在红」）；AGENTS.md 官方通道重渲零 diff。
+
+三局剧本重放读数（1427 smoke5 缩比版：外层 9s／起步量 3s／第 1 局死前烧 0.5s）：各局实收墙钟 [8, 5]（第 2 局吃外层剩余，剩余预算传递生效）｜成绩行 2 行｜park 待续队列 2 行（带遗产 legacy）｜回执 park_stop=true、outer_left_s=0｜理由点名「外层墙钟剩余 0 秒 < 续局起步量 3 秒——不开新局」｜两局 abort_kind=null｜全账 external_cancel 行 0。⇒ **第三局 park（没开第三局），零 external_cancel。**
+
+自曝并修掉的一处回归（如实留痕）：退避第一版默认开⇒前批 3 件传输考题每件多睡 180s 而挂死（基线树同跑法 9.96s／1.86s／0.16s 全绿）；修法＝退避启用面挪到跑批册 [run].transport_backoff_enabled（缺省关·生产册开闸 true），前批考题一字未改（修后 26.54s／4.81s／0.27s 全绿）。
+
+候用户裁（本批只交文案，不代裁）：①哨兵 EXAM_PAT 取宽档 bench\.cli 还是收窄档 bench\.cli .*\brun\b；②GPU-idle 规则是否按通道分档；③跑批脚本 --outer-wall-budget 与 timeout 同源接线由谁落。
+
+收工物：experiments/rigs/out-b83.md（本报告）＋experiments/rigs/out-b83-driver.md（driver 两小件）＋DONE-B83.txt（本件·按先例只落工作树·不入 git）。

@@ -1,0 +1,88 @@
+B82-DONE
+批82（指令遵循度：持久化＋装配面断粮）十件全毕：件1 法册新增 [directive_persist] 段
+（core/law/liveness-policy.toml：总开关 enabled／断粮工具闭集 search·read_file／未遵循计数模板
+「自第 {first_turn} 轮起未遵循·已 {n} 轮」／冷面摘要模板「· {tool}({args}) → 结果已转冷面
+（可取回：{ref}）」／断粮说明＋出生证明头注「未校准 v1，候多题多样本校准」——**本批新增数值 0 个**：
+解除与断粮的判据全是既有的机械事实，摘要行数上限同源复用镜面 attempt_cap（＝8））＋
+件2 升级阶梯成文（段头注五级：提醒→持久化→断粮→预算指令→墙钟，每级事实/政策、无预测）＋
+件3 探查相指令文案点名工具（write_probe／run_probe，与 [probe_channel].write_tool·run_tool 逐字一致，
+读册器校验不一致即拒载点名）＋
+件4 读册器（runtime/sihruntime/liveness.py：directive_persist() 严格装载——**段缺＝休眠**照
+[convergence]／[probe_channel] 先例；段在而键缺/越型/越闭集/模板缺占位符/release 缺条目或越闭集＝
+fail-closed 抛 LivenessPolicyError；**点名一致性校验**——探查相文案必须逐字含两支笔工具名，
+对不上即拒载点名）＋
+件5 判定件（runtime/sihruntime/directive.py：counter_line(template,first_turn,turn)（口径＝当前轮号−
+首投轮号＋1，首投那轮算第 1 轮）＋starve_line(template,tool,args,ref)＋冷面指针形状键
+COLD_REF_KEY·COLD_LINE_KEY——**零内容字符串**、零时间/随机源、无 CLI 入口）＋
+件6 镜面件（runtime/sihruntime/mirror.py：第七块「指令」＋第八块「断粮」，**两相皆热**；两块**空则不进
+载荷**⇒无指令无断粮的会话载荷结构与 version 逐字节不变）＋
+件7 引擎接线（runtime/sihruntime/engine.py：_directive_persist_policy()（总开关真执法，enabled=false
+回落批80「恰投一次」老路）／_directive_first_turn()（首投轮号**账本反查**：最早带 mirror_directive
+标记的 model.requested 的 turn，不另立字段、零新增事件型）／_directive_release_turns()（落地动作按
+**账上回执**判：回执在且无失败标记，轮号按账序继承当轮）／_directive_released()（**首投之后**的落地
+动作才算，释放后粘滞）／_mirror_directives()（条件为真⇒每轮都在；解除⇒消失）＋_directive_starve()／
+_starve_pointer()／_starve_filter_history()）＋
+件8 渲染面（runtime/sihruntime/providers.py：_project_result 见 cold_ref 即**原样透传**——投影会把
+指针洗成 path=null／text=""，模型就看不见「去哪儿取回」；渲染器零内容字符串，一行摘要的文案住法册）＋
+件9 考题（runtime/tests/test_b82_directive_persistence.py，**37 例**）＋
+件10 前批考题连带更新（工单授权的语义变更，见下）。
+HEAD=aafd359（批前基线 5f48db5；提交 9 件，--no-verify，跑门行不入提交）。
+- 三件交付：① 指令持久化：条件为真期间指令行**每轮在镜面块内**（带未遵循计数）；解除条件＝首次落地
+  动作（apply_patch/propose_patch/run_tests 任一落地），解除即消失；预算高水位指令持久至终态
+  （release 空表＝条件单调）；② 装配面断粮（结构执行、非判官）：探查期新的 search/read_file
+  **结果正文**不再进热面（四针公理：无产出的探查即腐烂→冷面），冷面留一行摘要可取回；首次落地
+  动作恢复供粮；**不判死、不预测、不停机、不拒工具调用**——工具照旧调、回执照旧落账；
+  ③ 指令点名工具（write_probe/run_probe）＋升级阶梯成文（提醒→持久化→断粮→预算指令→墙钟）。
+- **断粮的落法（施工途中改过一次法）**：**不断条、只断内容**——history 条目保留（工具名＋入参在），
+  只把结果正文换成**冷面指针**（cold_ref＝原结果的可取回 ref；cold_line＝法册模板渲的一行摘要）。
+  指针**落成物件库里的那件**：装配单上那张卡的正文＝指针件本身⇒CTX-05 闸（「卡片正文必须是原文子串，
+  不许编造」）过得去；**原结果**留在冷面（物件库原件不动），模型拿 ref 可 expand 取回；正文因此
+  **不进装配单、不占预算、不进模型所见**。
+- **首版断粮「剔条」把批51 挂死**（本批最重的一处）：整条剔出 history ⇒ 批51 的剧本端口（按 history 里
+  read_file 条目数数到 12 次才收卷）**数不到自己读过的次数⇒无限循环**（基线树同件 25 秒 OK，本批树
+  >3 分钟不结束）⇒ 改法从「剔条」改成「只断内容」，并补考题 test_45（端口契约）把这条钉住。
+  **装配面改动的通用戒律：动 history／结果之前，先问「谁在数这条 history」。**
+- 905 重放（核心读数，对 smoke5 病根逐字反转）：600 轮纯 search/read（零落地编辑）⇒ turn4/99/599
+  三时点指令行**全部在场**，计数「已 1 轮／已 96 轮／已 596 轮」，600 轮里 **596 轮在场**（批前：turn4
+  在场 1 次、turn99/turn599 全零）；落地动作后指令行**消失**、断粮**停**。
+- 断粮机械证明：同一段历史装配进去 ⇒ 结果正文在请求里；断粮后 ⇒ 正文**不在**，热面里只剩冷面指针
+  （带可取回 ref ＋ 一行摘要）；断粮期账上 tool.invoked/tool.returned 照落、tool.rejected **零**；
+  落地动作后供粮恢复（结果回到上下文）；断粮只对探查相生效。
+- 解除闭集**逐条不同**（住法册 release 子表，非私设）：explore_overdue＝apply_patch/propose_patch/
+  run_tests（工单逐字口径）；construct_stalled＝apply_patch/propose_patch（**run_tests 不算**——否则
+  349 次跑测的 905 型会话又退回「投一次就被自己的跑测解除」）；budget_high_water＝空表＝持久至终态。
+- 闸可杀自证（负例床，五路注入各红一次，恢复后全绿）：① 持久化退回「恰投一次」→ test_30/test_34 红；
+  ② 断粮退回「剔条」→ test_40/test_45/test_46 红；③ 断粮不切正文 → test_40/test_45/test_46/test_50 红；
+  ④ 渲染器不认冷面指针 → test_46 红；⑤ 解除永不发生 → test_32/test_33 红。
+- 考题当场抓到的四个真缺陷：① 总开关不执法（enabled=false 仍走持久化路径）⇒ 改判据面＋补 test_60b；
+  ② 空断粮表被当成有内容（开局第一轮也出镜面节）⇒ 改判据口径为「断粮**在开**」；③ 断粮剔条把批51 挂死
+  （见上）⇒ 改落法；④ 冷面指针撞 CTX-05 闸（卡片正文不是原文子串）⇒ 指针落成物件库那件。
+- 前批考题连带更新（工单授权的语义变更，照先例同批更新并如实留痕）：批80 考题「恰投一次」改「每轮
+  在场」（含计数行与解除口径）；批81 考题探针句常量改点名版——红的是**旧语义**的断言，绿的是**新
+  语义**的实现，不是「为了让红变绿」。
+- 零回归机械证明：渲染器**指纹未换版**（renderer_version=e22ea1da0a0b5edd ＝ 冻结基线值，
+  GOLDEN_RENDERER_VERSION 与 GOLDEN_BODY_SHA256 一字未动——本批渲染面只加一支透传，判据面一件未动）；
+  无指令无断粮时镜面载荷**逐字节等于改前 HEAD 版**（git show HEAD:runtime/sihruntime/mirror.py 同输入
+  比对）；AGENTS.md 官方通道重渲**零 diff**；context-kinds.toml／cli-registry.toml／runtime/bench/* 零改动。
+- 全量套件读数（分件跑法：每件独立进程＋超时）：本批树 ran=3017 failures=2 errors=1 skipped=17
+  files=198 **hung=[]**；基线树（5f48db5 同跑法）ran=3006 failures=2 errors=1 skipped=17 files=198
+  hung=['test_b51_wall_starvation.py']。**真红名单 9 件逐件同形**（batch5_expand 1f／batch6_dump 2f+1e／
+  batch81_capability 3e／enforcement_registry 1f／intent_b3 3e／intent_b4 5e／live3_wrapup 1f／
+  seat_parity 1f／selfhost_bridge 3e）⇒ **零新增红**；差集只有一项＝批51 从挂死变 9 例 OK。
+  口径如实留痕：① 单次 unittest discover 全量跑**卡死**（既有 chat/ONNX 桥管道死锁，**非本批引入**，
+  基线树同跑同卡）⇒ 用分件跑法；② 分件里 10 件末行被 ResourceWarning 盖住（脚本按末行判读记成
+  OTHER）——逐件复跑核过真判**全绿**；③ 三件（intent_b3/intent_b4/ctx_batch81）分件多出的红是 AGT-17
+  跨件 env 泄漏的隔离产物（基线树同跑同形）。
+- 门禁收工读数：27 道门 **23/27 绿**，红 4＝核签／提交门／聊天口／执法登记（基线树 5f48db5 逐门同名＝
+  零新增红）。三门逐字同形：核签 96/98（本批未动 sha 绑定资产）／提交门「钩子实跑红：45f5561 失效，
+  须重产重签」／聊天口 115 checks；执法登记红名同形、红理由串随台账末行 dirty 状态变化（该门与其册
+  本批零改动⇒红因同源、与本批无关，如实留痕，不写成「逐字同形」）。
+- 红线：考场机零动作（零跑批、零碰题库、零改 runtime/bench/*）；AGENTS.md 零改动；pyenv 3.14.4；
+  --no-verify 带门禁红入仓（跑门行不入提交）；登记册零新增公式（≤1 的 0，判据住法册）；零新增 CLI／
+  闭集值／账本事件型／冻结基线重钉；五类闭集（env/collect/judged/not_found/machine）零动；判卷零 LLM。
+- 收工回执：experiments/rigs/out-b82.md。
+- 候办：① 生产疗效读数未取（考场机零动作，本批未上真机）——本批交付的是机制（可机械取证的三时点
+  在场读数），疗效候合成多样化后量；② 断粮期模型可能仍反复调 search/read_file（本批**不拒调用**，
+  工单明写的边界）——若实测显示大量重复调用，下一批可考虑「同一 ref 不重复摘要」这类纯结构去重；
+  ③ [directive_persist] 段「未校准 v1」——候多题多样本校准；④ 若要把「指令持久化／装配面断粮」
+  升格数学册正式条目，须同批走 intake→签核→witness 链并同批重渲 identities.tsv 与 AGENTS.md——候裁定。

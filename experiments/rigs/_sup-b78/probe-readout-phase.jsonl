@@ -1,0 +1,34 @@
+== 自由文本｜相判定：施工相 ⟺ 本轮步属 fix/verify 族 ∨ 本会话已有落地编辑；
+  解析面：解析失败（unsupported——L1-L3 无从比，如实报，退人档口径）
+  L1 字面同（canon 同）：无
+  L2 换名同（canon_free 同）：无
+  L3 骨架同构（shape 同，报「同构换名」）：无
+  L4 同族（在册词条/符号反查）：无
+  L5 定排者榜（sim:2e2bbd70a9239285，CTX-24 居首）：
+     1. CTX-24   0.0269｜本会话已试过且已死的调用要按节律回读一次，好让干活方不再走死路。
+     2. INT-06   0.0260｜两个意图等价，当且仅当任何问策下轨迹都一样。
+     3. AGT-38   0.0177｜工具调用状态机：每一次调用的状态必在声明的闭集内，状态转移只走声明的合法边（pendin
+     4. AGT-36   0.0175｜停滞判据：停滞当且仅当连续无进展时长超阈——停滞是「无进展」的函数，不是「时长配额」。判
+     5. CONV-03  0.0174｜stalling(S,w) ⟺ 窗 w 内零 progress ∧ w ≥ W_min；
+     6. ANC-08   0.0158｜锚点证据按种类分型，闭集四值各有底座实例：proof＝Lean 证书（py/certif
+     7. INT-25   0.0142｜意图假设事件族入账面第三腿（状态迁移）：意图迁移即入账——每笔状态迁移事件在账本落一条记
+     8. ANC-04   0.0123｜链判定取值闭集为收下、退回、隔离三值，冒出第四值即违约。
+     9. EVI-03   0.0120｜状态里的证据只存引用，不存正文。
+    10. AGT-37   0.0118｜不收敛收口：同一工具连续同结果次数达催办阈即投强提醒；强提醒之后仍无变化、再连续超收口阈
+  近邻前排（L4/L5 合并去重，机器只列不判）：
+     1. CTX-24   层5｜0.0269｜本会话已试过且已死的调用要按节律回读一次，好让干活方不再走死路。
+     2. INT-06   层5｜0.0260｜两个意图等价，当且仅当任何问策下轨迹都一样。
+     3. AGT-38   层5｜0.0177｜工具调用状态机：每一次调用的状态必在声明的闭集内，状态转移只走声明的合法边（pe
+     4. AGT-36   层5｜0.0175｜停滞判据：停滞当且仅当连续无进展时长超阈——停滞是「无进展」的函数，不是「时长配
+     5. CONV-03  层5｜0.0174｜stalling(S,w) ⟺ 窗 w 内零 progress ∧ w ≥ W_
+     6. ANC-08   层5｜0.0158｜锚点证据按种类分型，闭集四值各有底座实例：proof＝Lean 证书（py/ce
+     7. INT-25   层5｜0.0142｜意图假设事件族入账面第三腿（状态迁移）：意图迁移即入账——每笔状态迁移事件在账本
+     8. ANC-04   层5｜0.0123｜链判定取值闭集为收下、退回、隔离三值，冒出第四值即违约。
+     9. EVI-03   层5｜0.0120｜状态里的证据只存引用，不存正文。
+    10. AGT-37   层5｜0.0118｜不收敛收口：同一工具连续同结果次数达催办阈即投强提醒；强提醒之后仍无变化、再连续
+  眼睛清单（政策 ep:514e3e60…，铭牌哈希入签核包）：eye-ngram［ranker·确定·free·present］、eye-scripted-judge［nominator·确定·free·present］、eye-llm-judge［nominator·锚定·premium·absent：端点不可达］、eye-c7tower［nominator·确定·free·absent：端点未配置］
+  热集（必处置面＝定排者前 k ∪ 追加提名，缺席眼不占席）：
+     1. CTX-24   0.0269｜via eye-ngram
+     2. INT-06   0.0260｜via eye-ngram
+     3. AGT-38   0.0177｜via eye-ngram
+{"tool": "probe", "status": "ok", "detail": {"mode": "text", "results": [{"input": "相判定：施工相 ⟺ 本轮步属 fix/verify 族 ∨ 本会话已有落地编辑；否则探查相——相不是物的属性，是相的属性（探查相轨迹热/施工史冷；施工相状态热/轨迹冷）", "result": {"parse": "unsupported", "l1": [], "l2": [], "l3": [], "l4": [], "l5": [["CTX-24", 0.0269], ["INT-06", 0.026], ["AGT-38", 0.0177], ["AGT-36", 0.0175], ["CONV-03", 0.0174], ["ANC-08", 0.0158], ["INT-25", 0.0142], ["ANC-04", 0.0123], ["EVI-03", 0.012], ["AGT-37", 0.0118]], "merged": [{"fid": "CTX-24", "layer": 5, "sim": 0.026862207075750266}, {"fid": "INT-06", "layer": 5, "sim": 0.02602406314245763}, {"fid": "AGT-38", "layer": 5, "sim": 0.01765015092445056}, {"fid": "AGT-36", "layer": 5, "sim": 0.017536177522257928}, {"fid": "CONV-03", "layer": 5, "sim": 0.017416839229543016}, {"fid": "ANC-08", "layer": 5, "sim": 0.015760010786283727}, {"fid": "INT-25", "layer": 5, "sim": 0.014160840286144376}, {"fid": "ANC-04", "layer": 5, "sim": 0.012274893323116338}, {"fid": "EVI-03", "layer": 5, "sim": 0.011950389356667177}, {"fid": "AGT-37", "layer": 5, "sim": 0.01176954401723375}], "sim": "sim:2e2bbd70a9239285", "eye_policy": "ep:514e3e60c85faf23", "eyes": [{"id": "eye-ngram", "role": "ranker", "determinism": "deterministic", "cost": "free", "plate": "np:c227b9ab11558519", "status": "present"}, {"id": "eye-scripted-judge", "role": "nominator", "determinism": "deterministic", "cost": "free", "plate": "np:d70c7925e7450298", "status": "present"}, {"id": "eye-llm-judge", "role": "nominator", "determinism": "anchored", "cost": "premium", "plate": "np:70a62515b3f13edc", "status": "absent", "reason": "端点不可达"}, {"id": "eye-c7tower", "role": "nominator", "determinism": "deterministic", "cost": "free", "plate": "np:b2b35f6412162a97", "status": "absent", "reason": "端点未配置"}], "nominations": [], "hot": [{"fid": "CTX-24", "sim": 0.0269, "via": ["eye-ngram"]}, {"fid": "INT-06", "sim": 0.026, "via": ["eye-ngram"]}, {"fid": "AGT-38", "sim": 0.0177, "via": ["eye-ngram"]}]}}]}, "forms_pending": []}
