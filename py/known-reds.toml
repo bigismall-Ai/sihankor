@@ -49,12 +49,6 @@ reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
 since = "b61-baseline"
 
 [[red]]
-test = "tests/test_ctx_batch82_handbook.py::HandbookBatch82Test::test_cli_check_green"
-surface = "regression-family"
-reason = "handbook 陈旧红（批67 基线起就在真机运行时门点名）；干树预存在"
-since = "b61-baseline"
-
-[[red]]
 test = "tests/test_memory_law.py::CoverageReadout::test_seven_units_left_yellow"
 surface = "regression-family"
 reason = "9098b97 干树预存在（P0-2 单在基线 worktree 逐件复核在案：yellow 计 79≠75，与 P0-2 无关；本单零新增红）"
@@ -64,12 +58,6 @@ since = "p0-2-baseline"
 test = "tests/test_enforcement_registry.py::GateWiring::test_gate24_in_gates_table"
 surface = "regression-family"
 reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_handbook_freshness.py::HandbookFreshnessTest::test_docs_handbook_is_current_projection"
-surface = "regression-family"
-reason = "handbook 投影陈旧红；4941f1d 干树预存在（批61 基线拍照）"
 since = "b61-baseline"
 
 [[red]]
@@ -153,5 +141,5 @@ since = "b61-baseline"
 [[red]]
 test = "gate:真机运行时"
 surface = "gates"
-reason = "仅 test_ctx_batch82_handbook 件级既有陈旧红（批63/67 基线同形）"
+reason = "handbook 陈旧红已清；当前基线红为 test_memory_law 黄牌期望数漂移（79≠75，p0-2-baseline 已逐件在册）"
 since = "b61-baseline"

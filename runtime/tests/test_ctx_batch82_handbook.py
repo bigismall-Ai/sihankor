@@ -74,6 +74,14 @@ to = "user"
 order = 10
 """
 
+# 预算册已入固定输入（inputs_sha 绑真实输入）——fixture 必带在册件。
+# 本件用内联 budget，此册只进指纹不进正文。
+BUDGETPOL = """
+[[agent]]
+name = "writer"
+budget = { calls = 1, tokens = 2, context_tokens = 3 }
+"""
+
 CONTEXT = """
 [model]
 name = "context"
@@ -172,6 +180,7 @@ def _write_minimal(root: Path) -> None:
         "core/law/signoffs.ndjson": "",
         "core/law/signoff-policy.toml": SIGNPOL,
         "core/law/assets.toml": "",
+        "core/law/budget-policy.toml": BUDGETPOL,
         "runtime/bench/bank.toml": BENCH_BANK,
         "runtime/bench/questions/probe.toml": BENCH_QUESTION,
     }
