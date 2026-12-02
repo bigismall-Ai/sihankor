@@ -20,6 +20,11 @@ default_path = "~/.sih/sihankor/ledger.sqlite"
 # 日志模式：wal（读写不互斥，并行推进的底座）；busy_timeout ＝ 写锁等待毫秒（并发排队等的就是这个）。
 journal_mode = "wal"
 busy_timeout_ms = 5000
+# 开库参数设置的重试：两进程同时打开新库设 PRAGMA 会撞 database is locked（日志模式切换可能
+#   绕过 busy 处理器直接返回 SQLITE_BUSY）——先设 busy_timeout，再对锁竞态有界重试，
+#   次数＝setup_retry_attempts、每次间隔毫秒＝setup_retry_backoff_ms；重试耗尽即 fail-closed。
+setup_retry_attempts = 10
+setup_retry_backoff_ms = 50
 
 [chain]
 # 链头与算法：链头是创世常量（非十六进制哈希），算法闭集＝sha256（代码只认这一种）。

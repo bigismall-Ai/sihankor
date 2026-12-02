@@ -36,6 +36,7 @@ import json
 import os
 import sqlite3
 import sys
+import time
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,6 +45,10 @@ ROOT = Path(__file__).resolve().parent.parent
 POLICY_PATH = ROOT / "core" / "law" / "ledger-policy.toml"
 
 REQUIRED_DB_KEYS = ("path_env", "default_path", "journal_mode", "busy_timeout_ms")
+# 开库参数设置的重试键：可选（老政策件缺省时用代码缺省值），在册政策件显式声明。
+OPTIONAL_DB_KEYS = ("setup_retry_attempts", "setup_retry_backoff_ms")
+DEFAULT_SETUP_RETRY_ATTEMPTS = 10
+DEFAULT_SETUP_RETRY_BACKOFF_MS = 50
 REQUIRED_CHAIN_KEYS = ("genesis", "algorithm")
 REQUIRED_STREAM_KEYS = ("legacy_path", "kind_key", "default_kind", "entity_key")
 JOURNAL_MODES = ("wal", "delete", "truncate", "persist", "memory", "off")
@@ -137,7 +142,7 @@ def _policy_problems(doc: dict) -> list[str]:
         problems.append("缺 [db] 段")
     else:
         missing = [k for k in REQUIRED_DB_KEYS if k not in db]
-        extra = sorted(set(db) - set(REQUIRED_DB_KEYS))
+        extra = sorted(set(db) - set(REQUIRED_DB_KEYS) - set(OPTIONAL_DB_KEYS))
         if missing:
             problems.append(f"[db] 缺键 {missing}")
         if extra:
@@ -146,6 +151,12 @@ def _policy_problems(doc: dict) -> list[str]:
             problems.append(f"[db].journal_mode 越闭集 {list(JOURNAL_MODES)}：{db['journal_mode']!r}")
         if "busy_timeout_ms" in db and not isinstance(db["busy_timeout_ms"], int):
             problems.append("[db].busy_timeout_ms 不是整数")
+        if "setup_retry_attempts" in db and (
+                not isinstance(db["setup_retry_attempts"], int) or db["setup_retry_attempts"] < 1):
+            problems.append("[db].setup_retry_attempts 须为 ≥1 的整数")
+        if "setup_retry_backoff_ms" in db and (
+                not isinstance(db["setup_retry_backoff_ms"], int) or db["setup_retry_backoff_ms"] < 0):
+            problems.append("[db].setup_retry_backoff_ms 须为 ≥0 的整数")
         if "path_env" in db and not str(db["path_env"]).strip():
             problems.append("[db].path_env 为空")
         if "default_path" in db:
@@ -234,6 +245,46 @@ def resolve_db_path(policy: dict, db_path=None) -> Path:
     return Path(str(policy["db"]["default_path"])).expanduser()
 
 
+def _is_locked_error(exc: BaseException) -> bool:
+    """库锁竞态的唯一识别口径：OperationalError 且消息含 database is locked。"""
+    return (isinstance(exc, sqlite3.OperationalError)
+            and "database is locked" in str(exc).lower())
+
+
+def _setup_connection(conn: sqlite3.Connection, db_cfg: dict) -> None:
+    """开库参数设置：先 busy_timeout（让后续锁等待走 busy 处理器），再 journal_mode／synchronous。
+
+    两进程同时打开新库设 PRAGMA 会撞 database is locked（SQLite 在日志模式切换时可能绕过
+    busy 处理器直接返回 SQLITE_BUSY）——对锁竞态做有界重试：次数与间隔现读政策件 [db]
+    （setup_retry_attempts／setup_retry_backoff_ms，老政策件缺省时用代码缺省值）。
+    重试耗尽仍 fail-closed；journal_mode 未达政策值即拒（不吞、不静默降级）。
+    """
+    busy_ms = max(0, int(db_cfg["busy_timeout_ms"]))
+    mode = str(db_cfg["journal_mode"])
+    attempts = max(1, int(db_cfg.get("setup_retry_attempts", DEFAULT_SETUP_RETRY_ATTEMPTS)))
+    backoff_ms = max(0, int(db_cfg.get("setup_retry_backoff_ms", DEFAULT_SETUP_RETRY_BACKOFF_MS)))
+    last_exc: sqlite3.OperationalError | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            conn.execute(f"PRAGMA busy_timeout={busy_ms}")
+            got = conn.execute(f"PRAGMA journal_mode={mode}").fetchone()
+            got_mode = "" if got is None else str(got[0]).lower()
+            if got_mode != mode.lower():
+                raise LedgerError(
+                    f"journal_mode 未达政策值（拒绝静默降级）：{got_mode!r}（期望 {mode!r}）")
+            conn.execute("PRAGMA synchronous=FULL")
+            return
+        except sqlite3.OperationalError as exc:
+            if not _is_locked_error(exc):
+                raise
+            last_exc = exc
+            if attempt >= attempts:
+                break
+            time.sleep(backoff_ms / 1000.0)
+    raise LedgerError(
+        f"库参数设置失败（database-is-locked 重试 {attempts} 次耗尽）：{last_exc}") from last_exc
+
+
 def connect(db_path=None, policy: dict | None = None) -> sqlite3.Connection:
     """开库：手动事务（isolation_level=None）、WAL、busy_timeout——并发写入靠写锁排队。"""
     pol = policy if policy is not None else load_policy()
@@ -249,9 +300,10 @@ def connect(db_path=None, policy: dict | None = None) -> sqlite3.Connection:
         raise LedgerError(f"开库失败：{path}（{exc}）") from exc
     conn.row_factory = sqlite3.Row
     try:
-        conn.execute(f"PRAGMA journal_mode={pol['db']['journal_mode']}")
-        conn.execute(f"PRAGMA busy_timeout={int(pol['db']['busy_timeout_ms'])}")
-        conn.execute("PRAGMA synchronous=FULL")
+        _setup_connection(conn, pol["db"])
+    except LedgerError:
+        conn.close()
+        raise
     except sqlite3.Error as exc:
         conn.close()
         raise LedgerError(f"库参数设置失败：{exc}") from exc

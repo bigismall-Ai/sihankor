@@ -249,3 +249,55 @@ FAILED (errors=1)
 `core/law/rulings/**`。
 
 **提交**：`feat: ledger-sqlite-s1 SQLite账底座——事务只追加＋哈希链＋旧账导入对表`（单笔，钩子真跑，未用 `--no-verify`）。
+
+---
+
+## 七、并发锁竞态修复（S1 复审打回）
+
+### 7.1 起因与复现读数
+
+主编排复跑 `runtime/tests/test_ledgerdb.py` 得 23 tests、1 failure：`test_11_multiprocessing_two_processes_append_200_rows_chain_green` 子进程 exit=1，stderr 为 `ledgerdb.LedgerError: 库参数设置失败：database is locked`。原报告 23/23 被判为时序侥幸。本机复现（Python 3.12，worktree `runtime/`，`PYTHONPATH=.:../py`）：
+
+| 复现面 | 轮数 | 结果 |
+|---|---|---|
+| 修前全量 `tests.test_ledgerdb` | 5 轮 | **3 轮红 / 5**（红率 60%：第 1、3、4 轮） |
+| 修前并发类 `tests.test_ledgerdb.ConcurrentAppendTest`（test_10＋test_11） | 10 轮 | **9 轮红 / 10**（仅第 1 轮绿） |
+
+失败现场原样摘录：
+
+```
+  File ".../py/ledgerdb.py", line 257, in connect
+    raise LedgerError(f"库参数设置失败：{exc}") from exc
+ledgerdb.LedgerError: 库参数设置失败：database is locked
+```
+
+机制：两进程同时打开**新库**并设 `PRAGMA journal_mode=wal`（从 delete 切 WAL 需独占锁），SQLite 在日志模式切换期可能绕过 busy 处理器直接返回 `SQLITE_BUSY`；当时 `connect()` 先设 journal_mode、后设 busy_timeout，故先手就撞锁、零等待失败。
+
+### 7.2 修法（最小面：仅 `connect`／PRAGMA 设置面）
+
+`py/ledgerdb.py`：
+
+1. 新增 `_setup_connection(conn, db_cfg)`：**先** `PRAGMA busy_timeout=<政策值>`，**再** `PRAGMA journal_mode=<政策值>`，**再** `PRAGMA synchronous=FULL`。
+2. 对 `sqlite3.OperationalError` 且消息含 `database is locked` 的设置步骤做**有界重试**：次数／间隔现读政策件 `[db].setup_retry_attempts`／`[db].setup_retry_backoff_ms`（老政策件缺省时用代码同名缺省值 10／50ms）；非锁类错误不重试、原样抛。
+3. 重试耗尽仍 **fail-closed**：抛 `LedgerError("库参数设置失败（database-is-locked 重试 N 次耗尽）…")`，不吞、不无限重试。
+4. `journal_mode` 返回模式必须等于政策值，否则拒载（堵「WAL 设置失败被静默降级」路径）。
+5. `core/law/ledger-policy.toml` `[db]` 声明两新键：`setup_retry_attempts = 10`、`setup_retry_backoff_ms = 50`；装载校验把 `[db]` 键集放宽为「必选四键＋可选两键」，未知多键仍拒，两键类型／范围校验（attempts≥1、backoff≥0）。
+
+**未改**：测试断言（200 行、seq 连续、链绿、每 tag 100 行）、政策件既有判据、链算式、写入事务，未新增任何通用阈值面。
+
+### 7.3 修后读数
+
+| 复跑面 | 轮数 | 结果 |
+|---|---|---|
+| 全量 `tests.test_ledgerdb` | 10 轮 | **10/10 全绿**（每轮 23 tests，约 0.50–0.64s） |
+| 并发类 `ConcurrentAppendTest`（修后先行） | 10 轮 | **10/10 全绿** |
+| 并发类加压 | 20 轮 | **20/20 全绿** |
+| `tests.test_lease tests.test_b88b_intent_bench_binding` | 1 轮 | **45 tests OK**（零回红） |
+| CLI 手跑（临时库） | `init`／`import gate`／`verify gate` | `init` exit=0（journal_mode=wal）；`import` 375/375 行；`verify` `{"ok":true,"events":375,"problems":[]}` |
+
+### 7.4 风险与边界
+
+1. **锁重试上限**：`attempts=10`、`backoff=50ms` ⇒ 重试睡眠上限 9×50ms＝450ms；每次尝试内另有 `busy_timeout_ms=5000` 的排队等待（若走 busy 处理器）。持续超限的锁（如外部进程长事务）仍会 fail-closed 抛 `LedgerError`——不降级、不丢行、不无限重试；调参只改政策件两键。
+2. **政策件两新键**：`setup_retry_attempts`／`setup_retry_backoff_ms` 是 `[db]` 可选键（老政策件不写走代码缺省值，在册件已显式声明）；`[db]` 其余键闭集不变。
+3. **重试范围**：只覆盖 `connect()` 的 PRAGMA 设置面；`init_db`／`append_event` 的并发写排队仍靠 `busy_timeout`，本轮读数该面未回红，未加额外重试。
+4. **本修复为第二笔追加提交**：`fix: ledger-sqlite-s1 并发开库busy重试——database-is-locked收口`；首笔 `feat:` 提交不动。
