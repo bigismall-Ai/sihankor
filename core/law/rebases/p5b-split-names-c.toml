@@ -1,0 +1,81 @@
+# 指纹变更申报：P5-B 表 B（nil 拆 content／claim＋ONT-01 式形）。
+# 依据：REPORT-p5a-heavy-types.md §四 表 B（代码行为：sig 口是文本、gate/check 返回 claim）。
+# 行权：P5-A 工单§四（用户裁定「照表直接拆，不必再裁」）；裁定引用落父裁定 p2-type-names。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+
+[[rebase]]
+fact_id = "AGT-33"
+old = "si:751041db1a0f45cf"
+new = "si:9976aa1146f23c56"
+reason = "nil→none（表 B 第 9 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-34"
+old = "si:7c6467dc8de62199"
+new = "si:174f3a6626d073b3"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-40"
+old = "si:7581dddb501cd705"
+new = "si:5d444aad72119128"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-04"
+old = "si:4b09f8b61d051398"
+new = "si:4d5756a545aa5f1a"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-05"
+old = "si:046e7f52f78f5a80"
+new = "si:29d4929b20d6349c"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-10"
+old = "si:e631a90cb062632a"
+new = "si:010b547e9427ede3"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-12"
+old = "si:b4ad9246c1b1bfd5"
+new = "si:2deb98a5a48fde78"
+reason = "nil→none（表 B 第 9 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-13"
+old = "si:2c32a6942b32411a"
+new = "si:3b1b223ad7762560"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-01"
+old = "si:b66926dbec45d8a2"
+new = "si:0cc20148c59f7da5"
+reason = "命题位类型注记移出、声明落数据件（表 B 第 10 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-17"
+old = "si:c7af322043879b77"
+new = "si:99d718108f2da185"
+reason = "nil→none（表 B 第 9 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-23"
+old = "si:80e4deead763e1e7"
+new = "si:e2545f455fd8d44c"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"

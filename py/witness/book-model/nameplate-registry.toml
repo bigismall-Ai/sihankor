@@ -26,6 +26,7 @@ reg = "reg1"
 dedup = true
 "tide.process" = "tp1"
 nil = "nil"
+none = "none"
 deny = "deny"
 ask = "ask"
 allow = "allow"

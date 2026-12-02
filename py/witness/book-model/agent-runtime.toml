@@ -52,6 +52,7 @@ impl_max = 4
 "agt.removed" = "removed"
 "intent.C" = "C"
 nil = "nil"
+none = "none"
 pass = "pass"
 
 [domains]
@@ -215,7 +216,7 @@ value = true
 
 # ---- AGT-14：令牌账 ----
 [[fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = [["cx1"]]
 value = 1
 
@@ -276,7 +277,7 @@ args = ["e1"]
 value = "ps1"
 
 [[fn]]
-name = "canon"
+name = "canon_tuple"
 args = [["sj1", "de1", "dr1"]]
 value = "cn1"
 
@@ -439,7 +440,7 @@ args = ["b1"]
 value = false
 
 [[fn]]
-name = "refs"
+name = "ledger_refs"
 args = [["e1"]]
 value = []
 
@@ -526,7 +527,7 @@ args = ["w1"]
 value = ["v0"]
 
 [[fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s0"]
 value = false
 

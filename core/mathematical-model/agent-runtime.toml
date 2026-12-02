@@ -89,7 +89,7 @@ axiom_context = ["AX-HASH", "AX-APPEND"]
 [[formula]]
 fact_id = "AGT-14"
 semantic_label = "花费按上下文复算"
-expression = "spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)"
+expression = "spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)"
 gloss = "花费等于装进去的加模型回来的，逐条相加。"
 derived_from = ["CTX-10"]
 axiom_context = ["AX-HASH"]
@@ -106,7 +106,7 @@ axiom_context = ["AX-APPEND"]
 [[formula]]
 fact_id = "AGT-15"
 semantic_label = "执行面自述"
-expression = "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))"
+expression = "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))"
 gloss = "每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。"
 axiom_context = ["AX-HASH", "AX-APPEND"]
 
@@ -143,7 +143,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "AGT-20"
 semantic_label = "失败留证"
-expression = "wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))"
+expression = "wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))"
 gloss = "验收不过的批次，账上必留哪条命令、什么输出，只存引用。"
 derived_from = ["EVI-03"]
 axiom_context = ["AX-HASH", "AX-APPEND"]
@@ -242,7 +242,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AGT-29"
 semantic_label = "产物类型闭集"
-expression = "∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types"
+expression = "∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types"
 gloss = "凡交付物必属于声明的产物类型闭集，越类型即红。"
 derived_from = ["AGT-19"]
 axiom_context = ["AX-CANON-SUBSET"]
@@ -290,7 +290,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AGT-33"
 semantic_label = "要求—检查一一绑定"
-expression = "∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))"
+expression = "∀ r . requirement(r) → (check(r) ≠ none ∧ decidable(check(r)))"
 gloss = "凡要求必绑一个可判检查，缺绑定或不可判即红。"
 derived_from = ["AGT-19"]
 axiom_context = ["AX-CANON-SUBSET"]

@@ -79,7 +79,7 @@ args = ["po1", "fe1"]
 value = "same"
 
 [[fn]]
-name = "verdict"
+name = "verdict_of"
 args = ["v1"]
 value = "same"
 

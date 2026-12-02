@@ -13,7 +13,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["c1"]
 value = 12
 [[case.fn]]
@@ -46,7 +46,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["c1"]
 value = 12
 [[case.fn]]
@@ -79,7 +79,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["c1"]
 value = 12
 [[case.fn]]

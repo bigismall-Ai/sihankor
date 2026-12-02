@@ -480,7 +480,7 @@ expected = true
 note = "挂了验收门，验收成立。"
 [case.assign]
 c = "c1"
-nil = "nil"
+none = "none"
 [[case.fn]]
 name = "gate"
 args = ["c1"]
@@ -1050,7 +1050,7 @@ expected = true
 note = "读得懂又有门，才敢自动判。"
 [case.assign]
 s = "s1"
-nil = "nil"
+none = "none"
 [[case.fn]]
 name = "parseable"
 args = ["s1"]
@@ -1268,14 +1268,14 @@ value = true
 id = "B5-03"
 fact = "ONT-17"
 expected = false
-note = "自称有验收（accepts 记真）却没挂门 gate(c1)=nil：没门可过，验收即挂门不成立。"
+note = "自称有验收（accepts 记真）却没挂门 gate(c1)=none：没门可过，验收即挂门不成立。"
 [case.assign]
 c = "c1"
-nil = "nil"
+none = "none"
 [[case.fn]]
 name = "gate"
 args = ["c1"]
-value = "nil"
+value = "none"
 [[case.fn]]
 name = "accepts"
 args = ["c1"]
@@ -1504,10 +1504,10 @@ value = true
 id = "B5-13"
 fact = "NPL-12"
 expected = false
-note = "自称能自动判（auto 记真），可它既读不懂（parseable 记假）又没挂门（gate=nil）：自动的前提一件也没有。"
+note = "自称能自动判（auto 记真），可它既读不懂（parseable 记假）又没挂门（gate=none）：自动的前提一件也没有。"
 [case.assign]
 s = "s1"
-nil = "nil"
+none = "none"
 [[case.fn]]
 name = "parseable"
 args = ["s1"]
@@ -1515,7 +1515,7 @@ value = false
 [[case.fn]]
 name = "gate"
 args = ["s1"]
-value = "nil"
+value = "none"
 [[case.fn]]
 name = "auto"
 args = ["s1"]

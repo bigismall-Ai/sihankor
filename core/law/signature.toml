@@ -111,7 +111,7 @@ status = "proposed"
 role = "meta"
 type = ""
 term = ""
-note = "元语言记号：输入口（符号约定声明）。"
+note = "元语言记号：输入口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (In : I → Fmt) 移出命题位，声明落本数据件——In : I → Fmt（I＝基础件集合，Fmt＝格式域）。"
 
 [[symbol]]
 name = "L"
@@ -122,7 +122,18 @@ status = "proposed"
 role = "meta"
 type = "set content"
 term = ""
-note = "论域记号：账本。"
+note = "论域记号：账本。P5-B 拆名：账本读法保留；政策件「每条限长」那处已改名 max_len（MEM-04）。"
+
+[[symbol]]
+name = "max_len"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "meta"
+type = "count"
+term = ""
+note = "P5-B 拆名（表 A 第 6 条）：政策件里每条限长（计数）；MEM-04 专用，与账本 L 无关。"
 
 [[symbol]]
 name = "L0"
@@ -166,7 +177,7 @@ status = "proposed"
 role = "meta"
 type = ""
 term = ""
-note = "元语言记号：输出口（符号约定声明）。"
+note = "元语言记号：输出口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (Out : I → Fmt) 移出命题位，声明落本数据件——Out : I → Fmt（I＝基础件集合，Fmt＝格式域）。"
 
 [[symbol]]
 name = "Raw"
@@ -896,7 +907,18 @@ status = "proposed"
 role = "primitive"
 type = "content -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。P5-B 拆名：只吃字节串／一串内容；吃三元组的那处已改名 canon_tuple。"
+
+[[symbol]]
+name = "canon_tuple"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prod content (prod content content) -> content"
+term = ""
+note = "P5-B 拆名（表 A 第 1 条）：吃三元组 (主体, 声明效应, 声明风险) 的规范形；AGT-15 专用。"
 
 [[symbol]]
 name = "canonical"
@@ -1345,9 +1367,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> claim"
 term = ""
-note = "会话的交付物（一元：会话）；验收命令在该物上判值。"
+note = "会话的交付物（一元：会话）；验收命令在该物上判值。P5-B 拆名：只留项位读法；谓词位已改名 is_deliverable。"
+
+[[symbol]]
+name = "is_deliverable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "P5-B 拆名（表 A 第 3 条）：布尔位「是交付物」；AGT-29 专用。"
 
 [[symbol]]
 name = "derived"
@@ -1534,7 +1567,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = "wiring"
-note = "边关系：GRA-06 作布尔判据（有一条边从 x 到 y），ONT-02 以 edge(D, D) = 0 记「无跨设备边」；两读同义（0/1 特征函数），按谓词记。"
+note = "边关系：GRA-06 作布尔判据（有一条边从 x 到 y）；ONT-02 已按表 A 第 8 条改成 ¬edge(D, D)（不再拿 0 比特征函数），一名一义、按谓词记。"
 
 [[symbol]]
 name = "edge.all"
@@ -1650,15 +1683,26 @@ term = "executor"
 note = "跑这条断言所指动作的执行者（一元）；EVI-02 用。"
 
 [[symbol]]
-name = "expired"
+name = "is_expired"
 kind = "predicate"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "claim"
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "P5-B 拆名（表 A 第 5 条）：布尔位「这张租约／操作过期了」；LSE-04／LSE-08。"
+
+[[symbol]]
+name = "expired_set"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "claim -> set claim"
+term = ""
+note = "P5-B 拆名（表 A 第 5 条）：一批里到期的集合（count 的操作数）；LSE-13。"
 
 [[symbol]]
 name = "falsified"
@@ -2820,9 +2864,20 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "content"
 term = ""
-note = "元语言记号：空输入（符号约定声明）。"
+note = "元语言记号：空输入／空内容（符号约定声明）。P5-B 拆名：只留 content 读法；「空判读件」那处已改名 none。"
+
+[[symbol]]
+name = "none"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "meta"
+type = "claim"
+term = ""
+note = "P5-B 拆名（表 B 第 9 条）：空判读件（gate／check 的零值，claim）；NPL-12、ONT-17、AGT-33 专用。"
 
 [[symbol]]
 name = "normalize"
@@ -3259,7 +3314,18 @@ status = "stable"
 role = "primitive"
 type = "claim -> set evidence"
 term = "refs"
-note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"
+note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。P5-B 拆名：只吃断言（claim → set evidence）；吃账本的那处已改名 ledger_refs。"
+
+[[symbol]]
+name = "ledger_refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> set content"
+term = ""
+note = "P5-B 拆名（表 A 第 2 条）：账本 L 的引用集；AGT-20 专用。"
 
 # —— 铁鸟组件层运行时（ONT-22／ONT-23；RUL iron-bird-laws）——
 
@@ -3781,9 +3847,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = ""
-note = "上下文的 token 数。"
+note = "上下文的 token 数。P5-B 拆名：只吃单个小节（content）；吃整份上下文的那处已改名 ctx_tokens。"
+
+[[symbol]]
+name = "ctx_tokens"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> count"
+term = ""
+note = "P5-B 拆名（表 A 第 4 条）：整份上下文的 token 数（一组小节）；CTX-02／CTX-14／CTX-27／AGT-14 专用。"
 
 [[symbol]]
 name = "tool_output"
@@ -3919,9 +3996,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
+type = "claim -> verdict"
+term = ""
+note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。P5-B 拆名：只吃一次判读（claim）；吃判读件 id 的那处已改名 verdict_of。"
+
+[[symbol]]
+name = "verdict_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
 type = "id -> verdict"
 term = ""
-note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
+note = "P5-B 拆名（表 A 第 7 条）：判读件 id 的判值；EVC-04 专用。"
 
 # —— 首飞前三螺丝（ONT-24 不确定度保守传播；RUL preflight-screws）——
 

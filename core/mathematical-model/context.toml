@@ -15,7 +15,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-02"
 semantic_label = "预算不越（预算住章程）"
-expression = "tokens(ctx(a, t)) ≤ budget(a)"
+expression = "ctx_tokens(ctx(a, t)) ≤ budget(a)"
 gloss = "上下文不能超过代理的 token 预算。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -101,7 +101,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-14"
 semantic_label = "预算双面"
-expression = "tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))"
+expression = "ctx_tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))"
 gloss = "预算既不可越，也必须声明。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -218,7 +218,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-27"
 semantic_label = "无损先于有损"
-expression = "tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))"
+expression = "ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))"
 gloss = "超预算先搬移；无损够了就不许摘要。"
 derived_from = ["CTX-16", "CTX-06"]
 axiom_context = ["AX-CANON-SUBSET"]

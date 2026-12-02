@@ -69,7 +69,7 @@ axiom settled : U → Prop
 axiom size : U → U
 axiom start_run : U → Prop
 axiom timer_fire : U → Prop
-axiom verdict : U → U
+axiom verdict_of : U → U
 axiom wake : U → U
 axiom watch_fire : U → U → Prop
 axiom zero_action : Prop
@@ -96,8 +96,8 @@ axiom F_EVC_02 (t m δ : U) : ((uLe (abs (uSub (u_measure t) (baseline m))) δ) 
 axiom F_EVC_03 (a capacity pre_approval_ports : U) : (Iff (act a) (And (And (∃ m : U, (∃ t : U, (lesion m t))) (Mem a capacity)) (Or (reversible a) (Mem a pre_approval_ports))))
 
 -- [EVC-04] 回测律
---   原文：verdict(v) = compare(post, frozen_expectation)
-axiom F_EVC_04 (v post frozen_expectation : U) : (Eq (verdict v) (compare post frozen_expectation))
+--   原文：verdict_of(v) = compare(post, frozen_expectation)
+axiom F_EVC_04 (v post frozen_expectation : U) : (Eq (verdict_of v) (compare post frozen_expectation))
 
 -- [EVC-05] 基线锚律
 --   原文：baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))

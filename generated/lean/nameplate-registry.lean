@@ -44,6 +44,7 @@ axiom in_catalog : U → Prop
 axiom merge : U → U → Prop
 axiom needs_human : U → Prop
 axiom nil : U
+axiom none : U
 axiom parseable : U → Prop
 axiom path_blocked : U → Prop
 axiom path_stopped : U → Prop
@@ -110,8 +111,8 @@ axiom F_NPL_10 (i j : U) : (Iff (human i j) (Or (needs_human i) (needs_human j))
 axiom F_NPL_11 (x : U) : (Iff (parseable x) (Ne (canon x) nil))
 
 -- [NPL-12] 可自动
---   原文：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil
-axiom F_NPL_12 (s : U) : (Iff (auto s) (And (parseable s) (Ne (gate s) nil)))
+--   原文：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none
+axiom F_NPL_12 (s : U) : (Iff (auto s) (And (parseable s) (Ne (gate s) none)))
 
 -- [NPL-13] 退人
 --   原文：needs_human(i) ⟺ ¬auto(spec(i))

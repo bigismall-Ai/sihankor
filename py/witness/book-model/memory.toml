@@ -44,6 +44,7 @@ N = 50
 K = 200
 cap = 10
 L = 800
+max_len = 800
 W = ["w1"]
 calibration_set = ["c1", "c2"]
 eviction_order = "c1"
@@ -434,7 +435,7 @@ args = ["a1", "t1"]
 value = "cv1"
 
 [[fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["cx1"]
 value = 10
 
@@ -509,7 +510,7 @@ args = ["b1"]
 value = false
 
 [[fn]]
-name = "refs"
+name = "ledger_refs"
 args = [800]
 value = ["r1"]
 

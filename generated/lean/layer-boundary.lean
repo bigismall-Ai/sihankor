@@ -15,11 +15,8 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 9 处（逐条注释在公理上方）：
-    · ONT-01：type 注记 `In : …` 不是 Lean 类型，整枝略去
-    · ONT-01：type 注记 `Out : …` 不是 Lean 类型，整枝略去
+  本册改写/降级 6 处（逐条注释在公理上方）：
     · ONT-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-    · ONT-02：谓词与 0/1 比大小按特征函数读法（符号表 note 已声明两读同义）
     · ONT-04：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-05：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -71,6 +68,7 @@ axiom impl : U → U
 axiom imports : U → U
 axiom live : U → Prop
 axiom nil : U
+axiom none : U
 axiom normalize : U → Prop
 axiom out : U → U
 axiom param : U → Prop
@@ -90,15 +88,12 @@ axiom verdict : U → U
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
 -- [ONT-01] 基础件带口
---   原文：(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))
---   注：type 注记 `In : …` 不是 Lean 类型，整枝略去
---   注：type 注记 `Out : …` 不是 Lean 类型，整枝略去
+--   原文：sig(i) = (In(i), Out(i))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 axiom F_ONT_01 (i : U) : (Eq (sig i) (Pair (In i) (Out i)))
 
 -- [ONT-02] 设备不认兄弟
---   原文：imports(d) ⊆ I ∧ edge(D, D) = 0
---   注：谓词与 0/1 比大小按特征函数读法（符号表 note 已声明两读同义）
+--   原文：imports(d) ⊆ I ∧ ¬edge(D, D)
 axiom F_ONT_02 (d : U) : (And (Subset (imports d) I) (Not (edge D D)))
 
 -- [ONT-03] 总台独拼
@@ -162,8 +157,8 @@ axiom F_ONT_15 (c : U) : (Iff (plan.component c) (Subset (plan.of c) D))
 axiom F_ONT_16 (c : U) : (Iff (param c) (Ne (spec c) nil))
 
 -- [ONT-17] 验收即挂门
---   原文：accepts(c) ⟺ gate(c) ≠ nil
-axiom F_ONT_17 (c : U) : (Iff (accepts c) (Ne (gate c) nil))
+--   原文：accepts(c) ⟺ gate(c) ≠ none
+axiom F_ONT_17 (c : U) : (Iff (accepts c) (Ne (gate c) none))
 
 -- [ONT-18] 换形即口不同且可逆
 --   原文：convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id

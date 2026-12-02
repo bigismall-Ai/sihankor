@@ -63,6 +63,7 @@ axiom covers : U → U → Prop
 axiom covers_read : U → U → Prop
 axiom ctx : U → U → U
 axiom ctx.refs : U → U
+axiom ctx_tokens : U → U
 axiom ctx_version : U → U → U
 axiom declared : U → Prop
 axiom declared_slot : U → Prop
@@ -132,9 +133,9 @@ axiom why : U → U
 axiom F_CTX_01 (a t : U) : (Eq (ctx a t) (assemble (sections a t)))
 
 -- [CTX-02] 预算不越（预算住章程）
---   原文：tokens(ctx(a, t)) ≤ budget(a)
+--   原文：ctx_tokens(ctx(a, t)) ≤ budget(a)
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_CTX_02 (a t : U) : (uLe (tokens (ctx a t)) (budget a))
+axiom F_CTX_02 (a t : U) : (uLe (ctx_tokens (ctx a t)) (budget a))
 
 -- [CTX-03] 丢弃留痕
 --   原文：dropped(s, t) → logged(s)
@@ -194,9 +195,9 @@ axiom F_CTX_12 (a t : U) : (Iff (stale (ctx a t)) (∃ s : U, (And (uBool (u_sec
 axiom F_CTX_13 (a b t : U) : ((handoff a b t) → (declared (shared a b)))
 
 -- [CTX-14] 预算双面
---   原文：tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))
+--   原文：ctx_tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_CTX_14 (a t : U) : (And (uLe (tokens (ctx a t)) (budget a)) (declared (budget a)))
+axiom F_CTX_14 (a t : U) : (And (uLe (ctx_tokens (ctx a t)) (budget a)) (declared (budget a)))
 
 -- [CTX-15] 小节必有已声明种类
 --   原文：selected(s, t) → declared(kind_of(s))
@@ -274,10 +275,10 @@ axiom F_CTX_25 (a t : U) : (∀ s : U, ((volatile s) → (Not (Mem s (stable_pre
 axiom F_CTX_26 : (∀ d : U, ((volatile d) → (∀ q : U, ((Not (volatile q)) → (uLe (slot_of q) (slot_of d))))))
 
 -- [CTX-27] 无损先于有损
---   原文：tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
+--   原文：ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
 --   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_27 (a t : U) : ((uGt (tokens (ctx a t)) (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
+axiom F_CTX_27 (a t : U) : ((uGt (ctx_tokens (ctx a t)) (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
 
 -- [CTX-28] 注入槽位声明
 --   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)

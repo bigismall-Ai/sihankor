@@ -43,7 +43,7 @@ AGT-43	agent-runtime.toml	6	0	py/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	py/witness/AGT-44.toml:1
 AGT-45	agent-runtime.toml	7	0	py/taskbook.py:1753
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
-ANC-02	anchor-algebra.toml	11	0	py/chat_entry.py:64
+ANC-02	anchor-algebra.toml	12	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5
 ANC-04	anchor-algebra.toml	3	0	py/chat_entry.py:130
 ANC-05	anchor-algebra.toml	16	0	py/chat_entry.py:128
@@ -56,7 +56,7 @@ AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:710
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:746
 AUD-05	tide-transaction.toml	7	0	py/coverage.py:18
-AUD-06	tide-transaction.toml	15	0	py/signoff.py:2725
+AUD-06	tide-transaction.toml	15	0	py/signoff.py:4330
 AUD-07	tide-transaction.toml	3	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	3	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	4	0	py/witness/comp.toml:643
@@ -124,7 +124,7 @@ GRA-08	tide-transaction.toml	3	0	py/witness/comp.toml:709
 GRA-10	tide-transaction.toml	4	0	py/witness/comp.toml:203
 GRA-12	tide-transaction.toml	3	0	py/witness/comp.toml:740
 GRA-13	tide-transaction.toml	4	0	py/witness/comp.toml:1200
-GRA-14	tide-transaction.toml	6	0	py/gates.py:42
+GRA-14	tide-transaction.toml	6	0	py/gates.py:44
 INT-01	intent.toml	7	0	py/context_assembler.py:107
 INT-02	intent.toml	8	0	py/intake.py:260
 INT-03	intent.toml	3	0	py/witness/INT-03.toml:6
@@ -133,7 +133,7 @@ INT-05	intent.toml	3	0	py/witness/INT-05.toml:6
 INT-06	intent.toml	4	0	py/witness/INT-06.toml:7
 INT-07	intent.toml	4	0	py/chat_web.py:877
 INT-08	intent.toml	14	0	py/chat_entry.py:2
-INT-09	intent.toml	11	0	py/gates.py:47
+INT-09	intent.toml	11	0	py/gates.py:49
 INT-10	intent.toml	5	0	py/intent_chain.py:81
 INT-11	intent.toml	5	0	py/intent_chain.py:86
 INT-12	intent.toml	4	0	py/intent_chain.py:93
@@ -225,7 +225,7 @@ ONT-25	layer-boundary.toml	2	0	py/witness/ONT-25.toml:5
 ONT-26	layer-boundary.toml	2	0	py/witness/ONT-26.toml:5
 ONT-27	layer-boundary.toml	2	0	py/witness/ONT-27.toml:5
 RT-01	roundtrip-closure.toml	4	0	py/witness/roundtrip-closure.toml:6
-RT-02	roundtrip-closure.toml	22	0	py/gates.py:28
+RT-02	roundtrip-closure.toml	22	0	py/gates.py:30
 RT-03	roundtrip-closure.toml	12	0	py/rt_check.py:17
 RT-04	roundtrip-closure.toml	23	0	py/rt_check.py:20
 RT-05	roundtrip-closure.toml	14	0	py/rt_check.py:15
@@ -237,8 +237,8 @@ RT-10	roundtrip-closure.toml	3	0	py/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	9	0	py/transcriber.py:19
 RT-12	roundtrip-closure.toml	8	0	py/intent_events.py:9
 THM-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:834
-THM-02	tide-transaction.toml	9	0	py/signoff.py:3075
-THM-03	tide-transaction.toml	6	0	py/signoff.py:3082
+THM-02	tide-transaction.toml	9	0	py/signoff.py:4690
+THM-03	tide-transaction.toml	6	0	py/signoff.py:4697
 THM-04	tide-transaction.toml	12	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162

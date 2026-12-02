@@ -1,0 +1,61 @@
+# 指纹变更申报：P5-B 拆名（表 A 第 5–8 条：expired／L／verdict／ONT-02 式形）。
+# 依据：REPORT-p5a-heavy-types.md §四 表 A；只换名／改式形，不动语义。
+# 行权：P5-A 工单§四（用户裁定「机械可分，P5-B 照表直接拆，不必再裁」）；
+# 本批非立法，裁定引用落到类型层父裁定 p2-type-names。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+
+[[rebase]]
+fact_id = "EVC-04"
+old = "si:c10e7351bd145e68"
+new = "si:88d5a5678221e2ca"
+reason = "verdict→verdict_of（表 A 第 7 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-04"
+old = "si:a7eb2d54de9d9d0c"
+new = "si:6b094fd4e1ffe082"
+reason = "expired→is_expired（表 A 第 5 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-08"
+old = "si:1c615b105588663b"
+new = "si:47fd413e1fdf7a17"
+reason = "expired→is_expired（表 A 第 5 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-13"
+old = "si:fafe23f1da5e2bb7"
+new = "si:5d9ec96268a03d7e"
+reason = "expired→expired_set（表 A 第 5 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-04"
+old = "si:b4cadf9f9c46309b"
+new = "si:c9344ad416ae7917"
+reason = "L→max_len（表 A 第 6 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-08"
+old = "si:ecfd55354df986a3"
+new = "si:a39371dcea340f38"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-15"
+old = "si:81b5142411c2ac2f"
+new = "si:3f812696220127bd"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-02"
+old = "si:e936eef8f191dd86"
+new = "si:eef3cb30e6df978b"
+reason = "edge(D,D)=0→¬edge(D,D)（表 A 第 8 条·式形）"
+ruling = "p2-type-names"
