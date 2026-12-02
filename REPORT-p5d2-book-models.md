@@ -187,7 +187,46 @@ model: anchor-algebra 整册单一有限模型（9 条公式同真；15 条边�
 
 ## 九、收口闸 close（实测）
 
-（见下，跑完补录）
+命令：
+`env PYTHONPATH=py python3 py/taskbook.py close --worktree <本工作树> --branch law/p5d2-book-models --base integ/p0-p6`
+
+结果：**0/5 项红（status ok）**。
+
+```
+基线红名单来源：台账最近一行（commit=dbf29882）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——10 笔提交；考题件：runtime/tests/test_derive_book_model_p5d2.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_derive_book_model_p5d2:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+```
+
+两处补笔（第一次 close 判 4/5 红后补的，如实记）：
+
+1. **考题件**：close 的「diff 含考题文件」是硬项，本批补了
+   `runtime/tests/test_derive_book_model_p5d2.py`（4 例：七本模型在场／全册同真／65 条边
+   全部由整册模型判成已判定且无反例／模型里子假必红）。**这不是改工具**，是新增的回归考题；
+   任务书「只新增 book-model 下文件」与 close 的考题硬项相抵，按 close 硬项补齐并在此点名。
+2. **AGENTS 补笔**：`py/guide.py --agents` 重渲后仓根清单多出本报告一件，已随批提交。
+
+另：close 自己会跑两趟 gates。第一趟把台账行锚到当前 HEAD 后，「执法登记」按自身口径
+（台账行 commit≠HEAD 即红）在趟间天然红——与基线同名单，不新增红；台账行已还原，不入施工提交。
+
+## 九·一、十笔提交一览
+
+```
+1ea6649 model: blobstore 整册单一有限模型（5 条公式同真；2 条边由整册模型判成已判定）
+2f16b31 model: evidence 整册单一有限模型（5 条公式同真；3 条边由整册模型判成已判定）
+c32b182 model: session-convergence 整册单一有限模型（6 条公式同真；4 条边由整册模型判成已判定）
+08daa01 model: roundtrip-closure 整册单一有限模型（12 条公式同真；10 条边由整册模型判成已判定）
+ae18273 model: lease 整册单一有限模型（14 条公式同真；16 条边由整册模型判成已判定）
+3f364ff model: evolution-control 整册单一有限模型（8 条公式同真；15 条边由整册模型判成已判定）
+5c81b27 model: anchor-algebra 整册单一有限模型（9 条公式同真；15 条边由整册模型判成已判定）
+fb6db5a docs: P5-D2 整册模型施工报告（七本 59 条公式同真；65 条边全判；符号跨类清单三处）
+4cbd2cc test: P5-D2 整册模型回归考题（七本全册同真＋65 条边全判＋模型护不住假边）
+dbf2988 chore: 补笔——AGENTS 重渲（P5-D2 报告入根）
+```
 
 ## 十、下一步
 
