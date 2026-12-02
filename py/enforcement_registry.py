@@ -22,6 +22,15 @@ stdout 末行输出单行 JSON。
     锚见证）× 忠实性锚自己声明的 covers 行做切片核验——文件在／行在界内／上下文引文逐字在；
     法源改一行、锚未随 → 当场红（震荡探测的传感器）。锚表住本件 [anchors] 段；
     锚件的 covers 行由锚件自己声明（ANCHOR_COVERS 常量，AST 读取不执行）。
+
+台账 SQLite 批（S2，2026-12-02，用户裁定「台账需要优化，并行推进是常态」「台账进 sqlite，
+用数据库排队事务来管理」→ RUL ledger-sqlite-s1 基建批）：门禁账（core/law/gate-ledger.ndjson）
+的**写与读切到 SQLite 流 gate**——旧文件自此只读史（原件一字不改），并行跑门不再产生文件级
+合并冲突。判据住 core/law/ledger-policy.toml（[streams.gate]／[db]），本件只求值：
+  · 读：load_ledger(LEDGER) 走 DB 流 gate 末行；显式路径（测试用）仍旧文件逐行读（旧测试零改）。
+  · 写：append_ledger_row 写 DB 流 gate（origin=live），旧文件不再增长。
+  · 迁移：首次读（流内 0 行且旧账在盘）自动 import_legacy 逐行导入，幂等不重复落。
+  · 失败关闭：政策件缺段／库路不可解析 ⇒ LedgerError（不静默降级、不退回旧文件）。
 """
 from __future__ import annotations
 
@@ -33,6 +42,8 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+
+import ledgerdb  # noqa: E402  台账 SQLite 底座（S2：门禁账读写切库——判据住政策件，本件只求值）
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "core" / "law" / "enforcement-registry.toml"
@@ -375,10 +386,19 @@ def ledger_freshness_problems(ledger_path: Path | None, head: str,
 
     自门列（执法登记）不计入「钉所指门全绿」——本门自己写台账，计入即循环自锁；
     dirty 只看已跟踪件（worktree 未跟踪在制件不入判读——照本批施工边界）。
+
+    台账最新行取自 DB 流 gate（默认门禁账形态，S2）；显式路径形态仍旧文件末行。
+    读不出来（政策件不合／库路不可解析）＝红单，不静默降级。
     """
-    if ledger_path is None or not Path(ledger_path).is_file():
+    if ledger_path is None:
         return ["门禁台账缺席（fail-closed）：core/law/gate-ledger.ndjson 不在场——先跑 py/gates.py"]
-    rows = load_ledger(Path(ledger_path))
+    path = Path(ledger_path)
+    if not _is_default_ledger(path) and not path.is_file():
+        return ["门禁台账缺席（fail-closed）：core/law/gate-ledger.ndjson 不在场——先跑 py/gates.py"]
+    try:
+        rows = load_ledger(path)
+    except ledgerdb.LedgerError as exc:
+        return [f"门禁台账读不了（fail-closed）：{exc}"]
     if not rows:
         return ["门禁台账为空（fail-closed）——先跑 py/gates.py"]
     last = rows[-1]
@@ -397,12 +417,75 @@ def ledger_freshness_problems(ledger_path: Path | None, head: str,
     return problems
 
 
-def load_ledger(path: Path) -> list[dict]:
-    """只追加台账读法：逐字节相同行去重（并行分支合并取并集）；冲突行（同 commit 不同
-    gates_sha）全保留，末行为准（R2-2 锚树＋考题钉）。"""
+# ── 门禁账 SQLite 流（S2：读写切库；旧文件变只读史） ──────────────────────
+# 流名与事件型现读政策件 [streams.gate]（default_kind＝gate_run）；本处常量只作
+# 缺省口径的记号，判据仍在 core/law/ledger-policy.toml。
+GATE_STREAM = "gate"
+GATE_KIND = "gate_run"
+
+
+def _is_default_ledger(path: Path) -> bool:
+    """默认门禁账路径判定（＝LEDGER 本体）：真＝DB 流形态；其余显式路径＝旧文件形态。"""
+    try:
+        return Path(path).expanduser().resolve() == LEDGER.resolve()
+    except OSError:
+        return False
+
+
+def _gate_conn():
+    """开门禁账的 SQLite 连接（流 gate）：政策件装载即验 → 开库 → 建表 → 首次自动导入旧账。
+
+    首次自动导入的触发口径：同流行数为 0 且旧账文件在盘 → import_legacy 逐行导入
+    （幂等：同流同 legacy 行号已有行则复用，不重复落；坏行拒载，不静默跳过）。
+    旧账文件自此只读——本函数是它唯一的入口，之后不再增长。
+    """
+    policy = ledgerdb.load_policy()
+    conn = ledgerdb.connect(policy=policy)
+    try:
+        ledgerdb.init_db(conn)
+        if ledgerdb.count_events(conn, GATE_STREAM) == 0 and LEDGER.is_file():
+            ledgerdb.import_legacy(conn, GATE_STREAM, LEDGER, policy)
+    except Exception:
+        conn.close()
+        raise
+    return conn
+
+
+def _gate_rows_db() -> list[dict]:
+    """DB 流 gate 的行面（payload＝旧行同形对象 {ts,commit,dirty,gates,gates_sha}）。
+
+    去重口径照旧文件读法：同 payload 只留一条（并行分支合并取并集），冲突行全保留、末行为准。
+    """
+    conn = _gate_conn()
+    try:
+        events = list(ledgerdb.iter_events(conn, GATE_STREAM))
+    finally:
+        conn.close()
     rows: list[dict] = []
     seen: set[str] = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for ev in events:
+        payload = ev.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        key = ledgerdb.canonical_json(payload)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(payload)
+    return rows
+
+
+def load_ledger(path: Path) -> list[dict]:
+    """只追加台账读法：默认门禁账（＝LEDGER）走 SQLite 流 gate；显式路径仍旧文件逐行读。
+
+    旧读法（逐字节相同行去重；冲突行同 commit 不同 gates_sha 全保留，末行为准）在两形态下一致。
+    """
+    p = Path(path)
+    if _is_default_ledger(p):
+        return _gate_rows_db()
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for line in p.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
@@ -703,8 +786,8 @@ def git_head(root: Path = ROOT) -> str:
 def git_dirty(root: Path = ROOT) -> bool:
     """dirty 只看已跟踪件（--untracked-files=no）：worktree 未跟踪在制件不入判读。
 
-    台账本件（core/law/gate-ledger.ndjson）的追加是跑门自产物——计入即「每跑必脏」
-    永久自锁，故排除（[gate].freshness 句的「dirty 只看已跟踪件」的判读细则）。"""
+    台账本件（core/law/gate-ledger.ndjson）自 S2 起只读史（跑门落行进 SQLite 流 gate），
+    但仍保留排除：谁再动它（含历史重渲）都不该把「跑门即脏」的自锁引进判读面。"""
     proc = subprocess.run(["git", "-C", str(root), "status", "--porcelain",
                            "--untracked-files=no"], capture_output=True, text=True)
     for line in proc.stdout.splitlines():
@@ -713,15 +796,31 @@ def git_dirty(root: Path = ROOT) -> bool:
     return False
 
 
-def append_ledger_row(results: dict[str, str], ledger_path: Path = LEDGER,
+def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
                       root: Path = ROOT) -> dict:
-    """跑门落一行（append-only）：{ts, commit, dirty, gates, gates_sha}。"""
+    """跑门落一行（append-only）：{ts, commit, dirty, gates, gates_sha}。
+
+    默认门禁账形态（S2）＝写 SQLite 流 gate（origin=live，同 commit 可多行），旧文件
+    不再增长（只读史）；显式路径形态（测试用）仍旧文件追加。写不进＝抛错，不冒充落行。
+
+    ledger_path 缺省在调用时现取模块级 LEDGER（不在定义时绑定）——默认门禁账的判定
+    与政策件声明同源，改判据走数据件不走改码。
+    """
     from datetime import datetime, timezone  # noqa: PLC0415
     row = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "commit": git_head(root), "dirty": git_dirty(root),
            "gates": dict(results), "gates_sha": gates_sha()}
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(ledger_path, "a", encoding="utf-8") as f:
+    path = Path(ledger_path) if ledger_path is not None else Path(LEDGER)
+    if _is_default_ledger(path):
+        conn = _gate_conn()
+        try:
+            ledgerdb.append_event(conn, GATE_STREAM, GATE_KIND, row["commit"], row,
+                                  ts=row["ts"], origin="live")
+        finally:
+            conn.close()
+        return row
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
 
