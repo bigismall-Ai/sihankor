@@ -1,7 +1,14 @@
-"""P-228 / LSE-14：零提交废弃工地必须有正规取消出口；有活、脏面、在跑都必须拒。"""
+"""P-228 / LSE-14：零提交废弃工地必须有正规取消出口；有活、脏面、在跑都必须拒。
+
+S3c 起取消前的「在跑会话」判定先读台账库流 taskbook-runs（S3b 后新派单行只进库）；
+库面没有可判的行时回退旧文件读法——既有考题的语义不变（沙箱仓的运行账仍走文件面）。
+本文件另加库路隔离（SIH_LEDGER_DB 指临时库）——既有考题不碰生产库，断言一字未改。
+"""
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,7 +64,24 @@ def _states(repo: Path) -> dict[str, str]:
     return {x["lease_id"]: x["state"] for x in lease.derive(rows, policy, lease.ahead_fn(repo))}
 
 
-class LeaseCancelTest(unittest.TestCase):
+class _DbIsolation(unittest.TestCase):
+    """库路隔离：SIH_LEDGER_DB 指临时库——既有考题零写生产库（断言不变）。"""
+
+    def setUp(self) -> None:
+        tmp = tempfile.mkdtemp(prefix="lease-cancel-db-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        self._old_env = os.environ.get("SIH_LEDGER_DB")
+        os.environ["SIH_LEDGER_DB"] = str(Path(tmp) / "ledger.sqlite")
+        self.addCleanup(self._restore_env)
+
+    def _restore_env(self) -> None:
+        if self._old_env is None:
+            os.environ.pop("SIH_LEDGER_DB", None)
+        else:
+            os.environ["SIH_LEDGER_DB"] = self._old_env
+
+
+class LeaseCancelTest(_DbIsolation):
     def test_zero_commit_clean_site_cancel_returns_slot_and_removes_site(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
@@ -137,7 +161,7 @@ class LeaseCancelTest(unittest.TestCase):
             self.assertNotEqual(_states(repo)[row["lease_id"]], "cancelled")
 
 
-class TaskbookCancelTest(unittest.TestCase):
+class TaskbookCancelTest(_DbIsolation):
     def test_taskbook_cancel_writes_both_ledgers_and_collect_refuses(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
