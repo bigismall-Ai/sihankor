@@ -657,6 +657,53 @@ def selftest() -> list[str]:
     status, detail, _ = run_check("false")
     if status != CHECK_FAILED:
         problems.append(f"红因分离失守：false 应记 check_failed，实测 {status}")
+
+    problems += evidence_selftest()
+    return problems
+
+
+def evidence_selftest() -> list[str]:
+    """证据欠账面负例自证（内存坏料，闸可杀）：
+
+    有证明的公理→不进欠账；无证据的公理→进欠账且提醒行点名；
+    只有反例搜索的公理→档位记 counterexample 且仍算欠账。
+    """
+    problems: list[str] = []
+    scans = {"AX-T-SCAN": "no_counterexample"}
+    cases = (
+        ("AX-T-PROOF", {"prover": "lean4"}, TIER_PROOF),
+        ("AX-T-PROP", {"prover": "prop-tests"}, TIER_PROPERTY),
+        ("AX-T-SCAN", None, TIER_COUNTEREXAMPLE),
+        ("AX-T-NONE", None, TIER_NONE),
+    )
+    for axiom_id, cert, want in cases:
+        axiom: dict = {"axiom_id": axiom_id}
+        if cert:
+            axiom["provenance"] = {"certificate": cert}
+        got = evidence_tier(axiom, scans)
+        if got != want:
+            problems.append(f"证据档位失守：{axiom_id} 期望 {want}，实测 {got}")
+
+    base = {"issued": "2026-10-21", "age_source": "首见提交", "age_days": 42, "crossings": 3}
+    rows = [
+        {**base, "axiom_id": "AX-T-PROOF", "tier": TIER_PROOF},
+        {**base, "axiom_id": "AX-T-NONE", "tier": TIER_NONE},
+        {**base, "axiom_id": "AX-T-SCAN", "tier": TIER_COUNTEREXAMPLE},
+    ]
+    ids = [r["axiom_id"] for r in debt_rows(rows)]
+    if "AX-T-PROOF" in ids:
+        problems.append("证据欠账失守：有证明的公理进了欠账")
+    if "AX-T-NONE" not in ids:
+        problems.append("证据欠账失守：无证据的公理没进欠账")
+    if "AX-T-SCAN" not in ids:
+        problems.append("证据欠账失守：只有反例搜索的公理没进欠账")
+    line = format_debt_line(rows)
+    if DEBT_MARK not in line or "AX-T-NONE" not in line or "AX-T-SCAN" not in line:
+        problems.append(f"证据欠账提醒失守：提醒行没点名欠账公理：{line}")
+    if "AX-T-PROOF" in line:
+        problems.append(f"证据欠账提醒失守：提醒行把有证明的公理也点了名：{line}")
+    if "counterexample" in line:
+        problems.append(f"证据欠账提醒失守：提醒行没把档位换成人话标签：{line}")
     return problems
 
 
@@ -736,7 +783,7 @@ def main(argv: list[str]) -> int:
             for p in problems:
                 print(f"  [FAIL] 负例自证：{p}")
             return emit("reject", {"selftest": problems}, 1)
-        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分")
+        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分；证据档位四档与欠账提醒可杀")
         return emit("ok", {"selftest": "green"}, 0)
 
     if argv[:1] == ["--print-hash"]:
