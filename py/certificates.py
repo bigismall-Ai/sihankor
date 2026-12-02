@@ -767,6 +767,7 @@ def main(argv: list[str]) -> int:
         rc = emit("ok" if not selftest_problems and not sorry_hits else "reject",
                   {"certificates": 0, "failed": [], "sorry": sorry_hits,
                    "selftest": selftest_problems}, 0 if not selftest_problems and not sorry_hits else 1)
+        print_debt_reminder()  # 黄提醒恒在末行：不改退出码，不阻塞门。
         return rc
 
     failed = []
@@ -810,6 +811,7 @@ def main(argv: list[str]) -> int:
                "axioms_used_rows": len(used_rows), "rewritten": rewritten,
                "evidence_tiers": evidence, "evidence_debt": len(debt)},
               0 if not red else 1)
+    print_debt_reminder(evidence)  # 黄提醒恒在末行：不改退出码，不阻塞门（见头注裁定）。
     return rc
 
 
