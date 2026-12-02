@@ -136,3 +136,22 @@ $ env PYTHONPATH=py python3 py/gates.py   # 编排令：只跑一次
    `python3 py/signoff.py mandate grant --by moc --delegate "D席-DeepSeek" --scope E1,E2 --signals all --from 2026-12-02 --to 2027-06-02 --max-uses 200 --reason "内容类日常签核"`
    ——grant 本身会落一张 `mp:` 人签包；之后 `sign <ph> --delegate <m:…> --actor "D席-DeepSeek"` 才可代签。
 4. 后续可把「证据包写盘」接成 CLI（当前 `build_evidence_pack` 已是纯函数，代签扫描已认证据包仓）；本轨未擅自扩命令面。
+
+## 九、收工（taskbook close，未合并）
+
+```
+$ env PYTHONPATH=py python3 py/taskbook.py close \
+    --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p07-mandate \
+    --branch law/p07-sign-mandate --base integ/p0-p6
+收口闸 close：…（分支 law/p07-sign-mandate／基线 integ/p0-p6）
+基线红名单来源：台账最近一行（commit=1fa2df3f）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——7 笔提交；考题件：experiments/rigs/p07-sign-mandate/test_p07_sign_mandate.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_p07_sign_mandate:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+{"tool":"taskbook","op":"close","status":"ok","detail":{"failed":0,...}}
+```
+
+**未合并**：本轨只交工作树与分支 `law/p07-sign-mandate`，不 merge、不 push；合入由主编排按人签结果执行。
