@@ -116,6 +116,21 @@ def load_policy(path: Path = POLICY) -> dict:
     for st in params.get("deposit_active_states", []):
         if st not in closed:
             raise LeaseError(f"政策件 [params].deposit_active_states 里的 {st!r} 越态闭集 {closed}")
+    # 漂移覆盖的法面键（[params].drift_override_states）：非空、值全在态闭集里、
+    #   且不得含终态——终态被漂移覆盖＝荒谬（死租约被打回在途，押金泄漏）。
+    override_states = params.get("drift_override_states")
+    if (not isinstance(override_states, list) or not override_states
+            or not all(isinstance(s, str) and s.strip() for s in override_states)):
+        raise LeaseError(f"政策件 [params].drift_override_states 不合法"
+                         f"（须非空字符串数组）：{override_states!r}")
+    for st in override_states:
+        if st not in closed:
+            raise LeaseError(f"政策件 [params].drift_override_states 里的 {st!r} "
+                             f"越态闭集 {closed}")
+    for st in override_states:
+        if st in states.get("terminal_states", []):
+            raise LeaseError(f"政策件 [params].drift_override_states 里的 {st!r} 是终态"
+                             f"（终态被漂移覆盖＝荒谬，死租约打回在途、押金泄漏）")
 
     disps = sweep.get("dispositions")
     if not isinstance(disps, list) or not disps:
@@ -298,6 +313,9 @@ def derive(rows: list[dict], policy: dict, ahead) -> list[dict]:
     states = policy["states"]
     terminal = list(states.get("terminal_states", []))
     theta = int(policy["params"]["drift_threshold_commits"])
+    # 漂移覆盖只许打在途工作态（法面键现读；装载闸已验：非空、在闭集、无终态）——
+    #   expired（到期行在场）是终局态，不许被打回 stale（打回＝死租约永远算在手、占押金）。
+    override_states = list(policy["params"]["drift_override_states"])
     leases: dict[str, dict] = {}
     order: list[str] = []
     for row in rows:
@@ -333,7 +351,7 @@ def derive(rows: list[dict], policy: dict, ahead) -> list[dict]:
         drift = 0
         if st not in terminal:
             drift = int(ahead(L) or 0)
-            if drift >= theta:
+            if drift >= theta and st in override_states:
                 st = str(states["drift_state"])
         L["drift"] = drift
         L["state"] = st

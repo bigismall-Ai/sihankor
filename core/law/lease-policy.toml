@@ -38,6 +38,11 @@ closed_set = ["sealed", "renewed", "expired", "returned", "cancelled"]
 [params]
 # 租期计量主口径：主分支前进的提交数（ahead(master, base) ≥ θ 即滞涨）。
 drift_threshold_commits = 10
+# 漂移覆盖只许打在途工作态（sealed／active）：expired（到期行在场）是终局态，
+#   不许被漂移打回 stale——否则扫场 --fix 落下的 expired 行会被同一状态机重算打回，
+#   已拆场、已归档的死租约永远算「在手」，押金（deposit_max_active）被死租约占满、
+#   新派单永远被拒，--fix 每趟还重复落 expired 行（2026-12-02 押金泄漏事故的法面钉死）。
+drift_override_states = ["sealed", "active"]
 # 押金：在手租约数的上限（LSE-06）。
 deposit_max_active = 12
 # 墙钟口径可选：空串＝关（本批走提交数口径，墙钟不启用）。

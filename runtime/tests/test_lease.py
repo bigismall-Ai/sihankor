@@ -16,6 +16,9 @@
   ⑧ 政策件缺段／越闭集拒载。
   ⑨ 作废事件（cancelled，P-228 清场）：作废行**可写可装**；作废租约是**终态**——
      不占分支、不占押金；越型事件仍拒（闭集没被撑大）。
+  ⑩ 漂移覆盖只打在途态（drift_override_states）：sealed 后漂移超阈再落 expired 行
+     → 终算＝expired（不被打回 stale），不占押金；sealed 在途漂移超阈 → 仍判 stale；
+     政策件该键越闭集／含终态／缺键 → 拒载。
 
 诚实面（前置说明，不藏）：本件的扫场三态与漂移判定要真 git 事实，故在沙箱仓里跑真 git
 （沙箱仓＝临时目录里的真仓，master 分支＋真 worktree）；不碰仓内主检出，不联网。
@@ -535,6 +538,109 @@ class LeaseCancelledEventTest(unittest.TestCase):
             self.assertNotIn("active", terminal, "active 不该是终态")
             renewed2 = lease.renew(lid3, policy=policy, repo=repo, note="再续约探针")
             self.assertEqual(renewed2["event"], "renewed", "active 租约续约被拒＝误伤")
+
+
+class LeaseDriftOverrideTest(unittest.TestCase):
+    """⑩ 漂移覆盖只打在途态（drift_override_states）：终局态不许被打回 stale。
+
+    旧病：状态重算只要「非终态＋漂移超阈」就无条件覆盖成 stale——扫场 --fix 落下的
+    expired 行被同一状态机重算打回，已拆场的死租约永远算「在手」，押金被占满、
+    新派单被拒、--fix 每趟重复落 expired 行。本型钉三件事：
+      一 sealed 后漂移超阈、再落 expired 行 → 终算＝expired（不是 stale），
+        且押金闸不把这张死租约计入「在手」（check_deposit 不点名它）；
+      二 sealed 在途＋漂移超阈 → 仍覆盖为 stale（原行为保留，防修过头）；
+      三 政策件 drift_override_states 缺键／越态闭集／含终态 → 拒载（fail-closed）。
+    """
+
+    def _advance_master(self, repo: Path, policy: dict) -> None:
+        """master 前进 θ+1 个提交：所有租约漂移超阈。"""
+        theta = int(_params(policy)["drift_threshold_commits"])
+        for i in range(theta + 1):
+            (repo / "work.txt").write_text(f"m{i}\n", encoding="utf-8")
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "--no-verify", "-m", f"chore: master {i}")
+
+    def _states(self, repo: Path, policy: dict) -> dict:
+        rows, problems = lease.load_ledger(repo / policy["ledger"]["path"], policy)
+        self.assertEqual(problems, [], "账装载即验没过")
+        return {L["lease_id"]: L for L in lease.derive(rows, policy, lease.ahead_fn(repo))}
+
+    def test_11_expired_row_survives_drift_and_frees_deposit(self):
+        """sealed→漂移超阈→落 expired 行：终算＝expired，不占押金。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            wt = Path(td) / "wt-exp"
+            _git(repo, "worktree", "add", "-b", "law/exp", str(wt), "master")
+            sealed = lease.seal(branch="law/exp", base_commit=_sha(wt, "HEAD"), holder="g",
+                                worktree=str(wt), run_id="run-exp", policy=policy, repo=repo)
+            lid = sealed["lease_id"]
+            # 填到「差一张就超限」：若死租约仍算在手，押金闸必点名它
+            limit = int(_params(policy)["deposit_max_active"])
+            for i in range(limit - 1):
+                _seal(repo, policy, f"law/filler{i}", run_id=f"run-f{i}")
+            self._advance_master(repo, policy)
+            # 落 expired 行（与扫场 --fix 同一写面 append_event；事件名取政策件）
+            ev = str(policy["sweep"]["expired_event"])
+            draft = {f: "" for f in lease.body_fields(policy)}
+            draft.update({"lease_id": lid, "event": ev, "ts": "2026-12-02T00:00:00Z",
+                          "branch": "law/exp", "base_commit": sealed["base_commit"],
+                          "worktree": str(wt), "holder": "g",
+                          "sealed_at": sealed["sealed_at"], "run_id": "run-exp",
+                          "note": "扫场处置 auto_clean（考题夹具）"})
+            lease.append_event(draft, repo / policy["ledger"]["path"], policy)
+            states = self._states(repo, policy)
+            expected = str(policy["states"]["event_state"][ev])
+            self.assertEqual(states[lid]["state"], expected,
+                             "expired 行被状态机重算打回了别的态（死租约没死成）")
+            self.assertNotEqual(states[lid]["state"], str(policy["states"]["drift_state"]),
+                                "终局态不许被漂移覆盖成 stale")
+            # 押金闸不点名死租约：其余 limit-1 张在手（stale），死租约不计入则押金零红；
+            # 若被计入则 held＝limit 达上限必点名——两断言一起钉死「不计入」
+            rows, _ = lease.load_ledger(repo / policy["ledger"]["path"], policy)
+            leases = lease.derive(rows, policy, lease.ahead_fn(repo))
+            dep = lease.check_deposit(leases, policy)
+            self.assertNotIn(lid, dep, "押金闸仍点名死租约（死租约还在占押金）")
+            self.assertEqual(dep, "", "押金闸误红（与「不计入死租约」矛盾）")
+
+    def test_11b_sealed_inflight_still_overridden_to_stale(self):
+        """sealed 在途＋漂移超阈 → 仍判 stale（原行为保留，防修过头）。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _sandbox(Path(td))
+            policy = _policy()
+            wt = Path(td) / "wt-hot"
+            _git(repo, "worktree", "add", "-b", "law/hot", str(wt), "master")
+            sealed = lease.seal(branch="law/hot", base_commit=_sha(wt, "HEAD"), holder="g",
+                                worktree=str(wt), run_id="run-hot", policy=policy, repo=repo)
+            self._advance_master(repo, policy)
+            states = self._states(repo, policy)
+            self.assertEqual(states[sealed["lease_id"]]["state"],
+                             str(policy["states"]["drift_state"]),
+                             "在途工作态漂移超阈没被判滞涨（修过头误伤了原行为）")
+
+    def test_11c_policy_override_key_missing_out_of_set_or_terminal_refused(self):
+        """政策件 drift_override_states 缺键／越闭集／含终态 → 拒载。"""
+        base = POLICY_PATH.read_text(encoding="utf-8")
+        needle = 'drift_override_states = ["sealed", "active"]'
+        self.assertIn(needle, base, "政策件法面键不在（考题夹具与政策件失配）")
+        terminal = str(_policy()["states"]["terminal_states"][0])
+        cases = [("缺键", "\n".join(l for l in base.splitlines()
+                                   if not l.startswith("drift_override_states")) + "\n",
+                  "drift_override_states", True),
+                 ("越态闭集", base.replace(needle, 'drift_override_states = ["sealed", "ghost_state"]'),
+                  "ghost_state", False),
+                 ("含终态", base.replace(needle, f'drift_override_states = ["sealed", "{terminal}"]'),
+                  terminal, False)]
+        for name, text, expect_named, key_only in cases:
+            with tempfile.TemporaryDirectory() as td:
+                p = Path(td) / "bad-override.toml"
+                p.write_text(text, encoding="utf-8")
+                with self.assertRaises(lease.LeaseError) as ctx:
+                    lease.load_policy(p)
+                msg = str(ctx.exception)
+                self.assertIn("drift_override_states", msg, f"{name} 拒载时没点名法面键")
+                if not key_only:
+                    self.assertIn(expect_named, msg, f"{name} 拒载时没点名越界的值")
 
 
 # —— 替身件（⑦ 接线面沿用 taskbook2 同款：出与真件同形产物／末行 JSON）——
