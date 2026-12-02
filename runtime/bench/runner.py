@@ -3302,7 +3302,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
             park_reason = f"park=no（{decision['why']}）"
         else:
             pv = decision["pv"]
-            legacy = build_park_legacy(session, pv, conv_close)
+            legacy = build_park_legacy(session, pv, conv_close, judged=judged)
             park_enqueue({"qid": qid, "sid": sid,
                           "reason": _pfx(reason)[:200],
                           "legacy": legacy})
@@ -3367,7 +3367,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                      "空账＝白烧）；待续队列在案，重开走 assembler 继承上轮遗产")
         if not (judged or {}).get("parked"):
             # 三路径里没 park 过（本闸）⇒ **补一次入队**（遗产＝本局现读的）。
-            legacy = build_park_legacy(session, park_pv, conv_close)
+            legacy = build_park_legacy(session, park_pv, conv_close, judged=judged)
             park_enqueue({"qid": qid, "sid": sid,
                           "reason": _pfx(reason)[:200],
                           "legacy": legacy})
@@ -4642,7 +4642,8 @@ def session_f_traj(session) -> dict:
     return {"rows": rows, "greens": greens, "gaps": gaps}
 
 
-def build_park_legacy(session, pv: dict, conv_close: dict) -> dict:
+def build_park_legacy(session, pv: dict, conv_close: dict,
+                      judged: dict | None = None) -> dict:
     """上轮会话 → park 遗产载荷（件5：F 轨迹＋best 快照指针＋探查结论）。
 
     三件全部机械折叠（判卷零 LLM）：
@@ -4651,6 +4652,11 @@ def build_park_legacy(session, pv: dict, conv_close: dict) -> dict:
         best 快照工件 ref（重开后工人用 expand 取回那棵「跑得最好的树」）；
       * conclusions＝上轮**自己的交卷声明原文**（present／report_verdict 载荷，
         取最后一条非空——不是引擎的转述）。
+
+    out-loop 失效批（缺口 A）：judged 给了且 verdict ≠ pass ⇒ 载荷增一格
+    `judge_verdict`＝机器判卷终态——上轮交卷声明与机器判卷相抵时，读侧
+    （fold_park_legacy）据此落机械翻案行（声明降级为探查史）。judged=None
+    ＝旧路径（载荷逐字节不含该键）。
     """
     best_ref = str(conv_close.get("best_ref") or "") or \
         session_conv_best_ref(session.dir)
@@ -4673,7 +4679,7 @@ def build_park_legacy(session, pv: dict, conv_close: dict) -> dict:
         if text:
             conclusions = text
             break
-    return {
+    legacy = {
         "from_sid": session.dir.name,
         "f_traj": session_f_traj(session)["rows"],
         "window": int(pv.get("window") or 0),
@@ -4681,6 +4687,9 @@ def build_park_legacy(session, pv: dict, conv_close: dict) -> dict:
         "best_n": best_n,
         "conclusions": conclusions,
     }
+    if judged is not None and str(judged.get("verdict")) != "pass":
+        legacy["judge_verdict"] = str(judged.get("verdict"))
+    return legacy
 
 
 def session_convergence(session_dir: str | Path) -> dict:

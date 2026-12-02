@@ -803,6 +803,10 @@ def fold_park_legacy(legacy: dict) -> str:
 
     三段：F 轨迹（失败面观测逐条：|F|／指纹）、best 快照指针（工件 ref＋|F|）、
     上轮交卷声明（探查结论——上轮自己的 present/report 原文，不是引擎的转述）。
+
+    out-loop 失效批（缺口 A）：载荷带 `judge_verdict`（机器判卷终态，≠pass）⇒
+    末尾追加一行机械翻案行——上轮交卷声明与机器判卷相抵时，声明降级为探查史；
+    不带该键（或值＝pass）⇒ 输出与旧版逐字节同。
     """
     if not isinstance(legacy, dict):
         return ""
@@ -836,6 +840,10 @@ def fold_park_legacy(legacy: dict) -> str:
     if conclusions:
         lines.append("上轮交卷声明（探查结论原文）：")
         lines.append("  " + conclusions[:800])
+    jv = str(legacy.get("judge_verdict") or "").strip()
+    if jv and jv != "pass":
+        lines.append(f"上轮交卷声明已被机器判卷推翻（judge_verdict={jv}）"
+                     "——上列声明只作探查史，不得当结论使用")
     return "\n".join(lines)
 
 

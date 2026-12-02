@@ -175,6 +175,51 @@ class SectionExams(unittest.TestCase):
         self.assertIn("artifact:abc.jso", text)
         self.assertIn("-k 后全绿", text)
 
+    # ---- N5（out-loop 失效批·缺口 A）：机器判卷终态翻案行 ----
+    def test_13_judge_verdict_fail_overturn_line(self):
+        """N5 红例：载荷带 judge_verdict=fail ⇒ 正文含机械翻案行（声明降级为探查史）。"""
+        legacy = self._legacy()
+        legacy["judge_verdict"] = "fail"
+        text = ctxmod.fold_park_legacy(legacy)
+        self.assertIn("已被机器判卷推翻", text)
+        self.assertIn("judge_verdict=fail", text)
+        self.assertIn("不得当结论使用", text)
+
+    def test_14_judge_verdict_pass_no_overturn(self):
+        """N5 反向误伤负例：judge_verdict=pass ⇒ 不含翻案行（判卷没推翻就不翻案）。"""
+        legacy = self._legacy()
+        legacy["judge_verdict"] = "pass"
+        text = ctxmod.fold_park_legacy(legacy)
+        self.assertNotIn("推翻", text)
+        self.assertNotIn("judge_verdict", text)
+
+    def test_15_judge_verdict_other_value_shown_verbatim(self):
+        """verdict 非 fail 的非 pass 值如实显示原值（不猜、不改写）。"""
+        legacy = self._legacy()
+        legacy["judge_verdict"] = "unknown"
+        text = ctxmod.fold_park_legacy(legacy)
+        self.assertIn("judge_verdict=unknown", text)
+        self.assertIn("已被机器判卷推翻", text)
+
+    def test_16_no_key_fold_output_has_no_overturn(self):
+        """不带键 ⇒ 输出与旧版同形（无翻案行；逐字节旧形由既有 10/11/12 哨守）。"""
+        text = ctxmod.fold_park_legacy(self._legacy())
+        self.assertNotIn("judge_verdict", text)
+        self.assertNotIn("推翻", text)
+        self.assertIn("探查结论原文", text)
+
+    def test_17_fold_replay_three_times_byte_identical(self):
+        """N6：同输入三次重放逐字节同（带翻案行与旧形两条路都在重放面内）。"""
+        legacy_fail = self._legacy()
+        legacy_fail["judge_verdict"] = "fail"
+        outs = [ctxmod.fold_park_legacy(dict(legacy_fail)) for _ in range(3)]
+        self.assertEqual(outs[0], outs[1])
+        self.assertEqual(outs[1], outs[2])
+        legacy_old = self._legacy()
+        outs_old = [ctxmod.fold_park_legacy(dict(legacy_old)) for _ in range(3)]
+        self.assertEqual(outs_old[0], outs_old[1])
+        self.assertEqual(outs_old[1], outs_old[2])
+
 
 class CreateGateExams(unittest.TestCase):
     """③ 开档验装面（装配失败关闭）。"""
@@ -304,6 +349,66 @@ class ParkPathExams(unittest.TestCase):
         self.assertEqual(legacy["conclusions"], "卡在 selector 转义上")
         # best ref：CONV-03 收卷行优先，回落 conv_state 标记；两缺＝空串（不猜）。
         self.assertEqual(legacy["best_ref"], "")
+
+    # ---- N5（out-loop 失效批·缺口 A）：build 侧 judge_verdict 随判卷终态走 ----
+    def _submitted_session(self):
+        """照 test_32 夹具形制：红面一发＋交卷声明一条（不動既有考题）。"""
+        s = self._make_session()
+        res = {"passed": False, "returncode": 1, "output_sha": "x",
+               "summary": ["FAILED test/a.py::t1 - AssertionError"],
+               "failure_excerpt": ""}
+        s.ledger.append("tool.returned", {"tool": "run_tests",
+                                          "actor": "v", "args_hash": "h",
+                                          "out_hash": s.artifacts.put(res)})
+        s.ledger.append("evidence.presented", {"note": "卡在 selector 转义上",
+                                               "files": [],
+                                               "proof": "git-verified"})
+        return s
+
+    def test_33_judged_fail_adds_judge_verdict(self):
+        """judged 终态非 pass ⇒ legacy 增一格 judge_verdict（翻案凭据随载荷走）。"""
+        s = self._submitted_session()
+        legacy = rn.build_park_legacy(s, {"state": "healthy", "window": 1}, {},
+                                      judged={"verdict": "fail"})
+        self.assertEqual(legacy["judge_verdict"], "fail")
+        # 其余格照旧（翻案凭据是加格，不是换格）。
+        self.assertEqual(legacy["from_sid"], s.dir.name)
+        self.assertEqual(legacy["conclusions"], "卡在 selector 转义上")
+
+    def test_34_judged_pass_no_key(self):
+        """judged 终态 pass ⇒ 不加格（没推翻就不翻案；反向误伤负例）。"""
+        s = self._submitted_session()
+        legacy = rn.build_park_legacy(s, {"state": "healthy", "window": 1}, {},
+                                      judged={"verdict": "pass"})
+        self.assertNotIn("judge_verdict", legacy)
+
+    def test_35_judged_none_old_path_byte_identical(self):
+        """judged=None（旧路径）⇒ legacy dict 与旧形逐字节同（键闭集对表）。"""
+        s = self._submitted_session()
+        legacy = rn.build_park_legacy(s, {"state": "healthy", "window": 1}, {})
+        self.assertNotIn("judge_verdict", legacy)
+        # 旧形六格闭集；json 规范形里不许出现 judge_verdict 字样。
+        self.assertEqual(sorted(legacy), ["best_n", "best_ref", "conclusions",
+                                          "f_traj", "from_sid", "window"])
+        self.assertNotIn("judge_verdict", json.dumps(legacy, ensure_ascii=False))
+        # 与「显式传 judged 但 verdict=pass」的输出逐字节同（None＝不判卷＝无翻案）。
+        legacy_pass = rn.build_park_legacy(s, {"state": "healthy", "window": 1}, {},
+                                           judged={"verdict": "pass"})
+        self.assertEqual(json.dumps(legacy, ensure_ascii=False, sort_keys=True),
+                         json.dumps(legacy_pass, ensure_ascii=False, sort_keys=True))
+
+    def test_36_build_replay_three_times_byte_identical(self):
+        """N6：build 同输入三次重放逐字节同（judged=fail 与 None 两路）。"""
+        s = self._submitted_session()
+        pv = {"state": "healthy", "window": 1}
+        outs_fail = [json.dumps(rn.build_park_legacy(s, pv, {}, judged={"verdict": "fail"}),
+                                ensure_ascii=False, sort_keys=True) for _ in range(3)]
+        self.assertEqual(outs_fail[0], outs_fail[1])
+        self.assertEqual(outs_fail[1], outs_fail[2])
+        outs_old = [json.dumps(rn.build_park_legacy(s, pv, {}),
+                               ensure_ascii=False, sort_keys=True) for _ in range(3)]
+        self.assertEqual(outs_old[0], outs_old[1])
+        self.assertEqual(outs_old[1], outs_old[2])
 
 
 class NineSevenEightParkReplay(unittest.TestCase):

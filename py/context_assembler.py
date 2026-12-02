@@ -1961,6 +1961,48 @@ def selftest() -> list[tuple[str, bool, str]]:
             and not any(c["id"] == "b.py#1-3" for c in res_sum["sections"]),
             canon(res_sum["dropped"]))
 
+        # —— N3（out-loop 失效批）：自指 ev:<sha16> 指纹不得被解引用 ——
+        # route-pointer／cold-summary 的凭据 ev:<id> 在生产侧（runtime
+        # route_pointer_section 同款构造）＝**小节正文自己的 sha16 指纹**（自指），
+        # 不是库内对象名。装配器只验凭据的形（CTX-20）——就算库里恰好躺着同摘要
+        # 的对象，也不许把它当库内对象解出内容。本例把同摘要的 JSON 预埋进库，
+        # 凭据照过形验、但预埋标记（或对象 ref 形）出现在装配面即红。
+        self_text = "\n".join(["- 第3轮 路标#a1b2c3d4｜原地｜exit=1",
+                               "- 第4轮 路标#a1b2c3d4｜挪位（上轮#a1b2c3d4）｜exit=2"])
+        self_source = "projection:route-pointers"
+        self_fp = sha16(self_text)
+        (art / f"{self_fp}.json").write_text(
+            canon({"n3_marker": "self-derivative-dereferenced"}), encoding="utf-8")
+        reg_self = copy.deepcopy(good)
+        reg_self["kinds"]["snippet"]["budget_share"] -= 0.03   # 腾给两 derived 夹具（合计仍 1.00）
+        for dk, dshare in (("route-pointer", 0.01), ("cold-summary", 0.02)):
+            reg_self["kinds"][dk] = {
+                "id": dk, "source": "会话账派生投影（夹具）", "loading": "derived",
+                "trust": "trusted", "budget_share": dshare, "drop": "lowest",
+                "verify": "declared", "unit_budget_tokens": 100,
+                "pointer_preview_tokens": 20, "expand_tool": "expand",
+                "count_cap": 12, "note": "夹具"}
+        self_tokens = max(1, -(-(len(self_text) + len(self_source)) // 4))
+        for dk in ("route-pointer", "cold-summary"):
+            sec_self = {"id": f"{dk}:selffp", "kind": dk, "tokens": self_tokens,
+                        "source": self_source, "content": self_text,
+                        "derivation": f"ev:{self_fp}", "version": self_fp}
+            res_self = _asm(_fixture_plan(budget=10000, extra=[sec_self]), reg_self, art)
+            card_self = next((c for c in res_self["sections"]
+                              if c["id"] == f"{dk}:selffp"), None)
+            rec(f"正例·{dk} 自指 ev:<sha16> 凭据照过形验（凭据与正文原样上卡，CTX-20 只验形）",
+                card_self is not None
+                and card_self.get("derivation") == f"ev:{self_fp}"
+                and card_self.get("content") == self_text
+                and card_self.get("mode") == "inline",
+                canon(card_self)[:200])
+            self_dump = canon(res_self)
+            rec(f"负例·{dk} 自指指纹不被当库内对象解出（预埋同摘要对象内容不入装配面）",
+                card_self is not None
+                and "self-derivative-dereferenced" not in self_dump
+                and f"{self_fp}.json" not in self_dump,
+                self_dump[:200])
+
     return out
 
 
