@@ -126,7 +126,7 @@ def witness_stats(cases: list[dict]) -> dict:
     both = sorted(f for f, s in by_fact.items() if s == {True, False})
     positive_only = sorted(f for f, s in by_fact.items() if s == {True})
     negative_only = sorted(f for f, s in by_fact.items() if s == {False})
-    return {"facts": len(by_fact), "both": len(both),
+    return {"facts": len(by_fact), "both": len(both), "both_ids": both,
             "positive_only": positive_only, "negative_only": negative_only,
             "positive_only_count": len(positive_only),
             "negative_only_count": len(negative_only)}
@@ -134,6 +134,29 @@ def witness_stats(cases: list[dict]) -> dict:
 
 def load_witness() -> list[dict]:
     return wit.load_cases_all(wit.WITNESS_DIR)
+
+
+def witness_selftest() -> list[dict]:
+    """负例自证：造一个只有正例的假公式目录（内存料），断言它不进双向见证。"""
+    fake_fact_dir = [
+        {"id": "FAKE-POS-1", "fact": "FAKE-ONLY-POS", "expected": True},
+        {"id": "FAKE-POS-2", "fact": "FAKE-ONLY-POS", "expected": True},
+    ]
+    both_fact_dir = [
+        {"id": "FAKE-BOTH-1", "fact": "FAKE-BOTH", "expected": True},
+        {"id": "FAKE-BOTH-2", "fact": "FAKE-BOTH", "expected": False},
+    ]
+    stats = witness_stats(fake_fact_dir + both_fact_dir)
+    checks = [
+        {"name": "只有正例的假公式不进双向见证",
+         "ok": "FAKE-ONLY-POS" not in stats["both_ids"]
+               and stats["positive_only"] == ["FAKE-ONLY-POS"],
+         "detail": f"both={stats['both_ids']}｜positive_only={stats['positive_only']}"},
+        {"name": "正反齐备的假公式进双向见证",
+         "ok": stats["both_ids"] == ["FAKE-BOTH"] and stats["facts"] == 2,
+         "detail": f"both={stats['both_ids']}｜facts={stats['facts']}"},
+    ]
+    return checks
 
 
 # ==========================================================================
@@ -233,6 +256,7 @@ def debt_stats() -> dict:
 def compute() -> dict:
     shape = shape_stats()
     wit_stats = witness_stats(load_witness())
+    wit_stats.pop("both_ids", None)   # 明细只留计数与缺项；254 条名单不塞进 JSON
     der = derive_stats()
     prf = proof_stats()
     sem = semantic_stats()
@@ -289,6 +313,7 @@ def md_table(d: dict) -> str:
 
 def main(argv: list[str]) -> int:
     want_md = False
+    want_selftest = False
     rest = list(argv)
     while rest:
         arg = rest.pop(0)
@@ -297,20 +322,35 @@ def main(argv: list[str]) -> int:
             return emit("ok", {"help": True}, 0)
         if arg == "--md":
             want_md = True
+        elif arg == "--selftest":
+            want_selftest = True
         else:
-            return emit("usage", f"不认识的参数：{arg}（--md）", 2)
+            return emit("usage", f"不认识的参数：{arg}（--md │ --selftest）", 2)
+
+    checks = witness_selftest()
+    if want_selftest:
+        for check in checks:
+            print(f"  [{'PASS' if check['ok'] else 'FAIL'}] {check['name']}"
+                  + ("" if check["ok"] else f"   ← {check['detail']}"))
+        bad = [check for check in checks if not check["ok"]]
+        return emit("reject" if bad else "ok", {"selftest": checks},
+                    1 if bad else 0)
 
     try:
         detail = compute()
     except (OSError, tomllib.TOMLDecodeError, wit.EvalError) as exc:
         return emit("reject", {"error": f"现算失败：{exc}"}, 1)
 
+    detail["selftest"] = checks
     if want_md:
         print(md_table(detail))
     else:
         print_human(detail)
+        for check in checks:
+            print(f"  [{'PASS' if check['ok'] else 'FAIL'}] {check['name']}")
     bad = (detail["shape"]["red_books"] or detail["derive"]["red"]
-           or detail["derive"]["dangling_parents"])
+           or detail["derive"]["dangling_parents"]
+           or any(not check["ok"] for check in checks))
     return emit("reject" if bad else "ok", detail, 1 if bad else 0)
 
 
