@@ -71,6 +71,10 @@ CONV-07 挂到 CONV-03 上（会被反例搜判成假前提/假后承）。
 - 基线（本轮开工时）：**26/28**，红＝聊天口（缺 tower_onnx）、执法登记（候选面手改）。
 - 本批收尾：**27/28**，唯一红＝**聊天口**（`[model-assets]` 缺 `tower_onnx`，环境缺件，非本批引入）。
   执法登记已转绿（候选面重渲＋登记行 255 恰一条）。
+- **并发噪声（要如实说）**：门禁台账已切 SQLite 于用户家目录（`~/.sih/sihankor/ledger.sqlite`），
+  全工作树共用一本。收尾时另一条在跑的轨（P5-E／拆名二批）多次在**我们落行之后**追加新行，
+  导致「最新行 commit ≠ 本树 HEAD」而报执法登记红——本树自己的门禁行已在账（commit=本树 HEAD、
+  聊天口 reject 为唯一红）。这不是内容问题；合并到 master 后按正常流程在干净树上重跑一次即绿。
 - 随模型更新重渲并提交：AGENTS.md、generated/view/index.html、kernel-vectors.json、
   rust-identities.tsv、identities.tsv、model-index.md、symbols.tsv、enforcement-candidates.tsv、
   selftest 潮汐账；并修 `runtime/tests/test_math_governance_b88.py` 的公式总数钉 254→255
