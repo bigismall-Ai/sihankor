@@ -6,11 +6,27 @@
 不另开 `_proofs` 分区：证书是公理的附件，附件离本体最近才不漂（同 gloss 与公式同文件之理）。
 一件公理至多一张证书。本件随裁定 `axiom-upgrade` 立制，签发生效前不入册执法。
 
+公式级证书同理住**公式本身的模型书**（`[[formula_certificate]]`），不另开证明登记处；
+证明文件住分析档法源树 `core/law/axioms/analysis/`（按 proof 路径分档，见下）。
+
 ## 执法边界：Lean 只进 CI，不进运行时（用户裁定）
 
 - 证明器（Lean 等）**只在 CI 里被调用**：跑 check 命令、核 hash。
 - 运行时（加载器、潮汐、审计、性质测试）**一律不得调用证明器**，只读 provenance 里的证书指针与 hash。
 - 任何运行时代码出现对 lean/lake 的调用即红——证明器与运行时零调用，与「工具间零调用」同一条纪律。
+
+## 证书分两档：公理证书（核心档）／公式级证书（分析档）
+
+证书绑定对象分两类，规矩分开写、互不吞并：
+
+| 档 | 绑定对象 | 住哪 | 规矩 |
+|---|---|---|---|
+| 公理证书 | `axiom_id`（公理件） | 公理件 provenance.certificate | 文件名＝公理名换后缀、`axiom_id` 对表——**本档规矩一字未动** |
+| 公式级证书 | `fact_id`＋`theorem`（模型书公式 ↔ 分析档定理） | 模型书 `[[formula_certificate]]` | 档位由 `proof` 路径前缀机械判定（`core/law/axioms/analysis/`＝分析档）；核心档不收公式级证书 |
+
+分析档（`core/law/axioms/analysis/`）可引 mathlib、只进 CI、不进运行时（承
+`core/law/rulings/lean-semantic-tier.md` §二③「证书件 proof 路径即档位」）。
+证明文件不必与公式同名——绑定靠 `fact_id` 与 `theorem` 两格，不靠文件名。
 
 ## 证书 schema（公理件 provenance 可选字段）
 
@@ -34,6 +50,31 @@ provenance = { ruling = "axiom-upgrade",
 - check：一条命令（禁管道），**CI 原样执行**；退出码 0＝绿，非 0＝红。
 - hash：proof 文件内容的 sha256；防「证着 A 提交 B」。
 
+## 公式级证书 schema（模型书 `[[formula_certificate]]`）
+
+```toml
+[[formula_certificate]]
+fact_id = "CONV-07"
+theorem = "Analysis.dist_iterate_fixedPoint_le"
+prover = "lean4"
+proof = "core/law/axioms/analysis/Convergence.lean"
+check = "lake --dir lean/analysis env lean core/law/axioms/analysis/Convergence.lean"
+hash = "sha256:<证明文件内容哈希>"
+```
+
+五查（任一红即整门红；与公理证书同一套四格，另加定理绑定）：
+
+1. `fact_id` 在册（模型书里有这条公式）；
+2. `proof` 文件存在、`hash` 与文件现内容一致；
+3. `theorem` 在 `proof` 文件里有 `theorem`／`lemma` 声明（带不带命名空间前缀都认）；
+4. `check` 命令原样执行，退出码 0；
+5. `#print axioms` 输出里解析到该定理的依赖表（拿不到即红，不默认空集）。
+   解析到的行落 `generated/lean/axioms-used.tsv`（第一列记 `fact_id`）。
+
+`check` 从仓根执行；分析档的 lakefile 在 `lean/analysis/`，故用 `lake --dir lean/analysis …`
+形（禁管道、单命令直跑）。核心档证书若被写成公式级（proof 不在 `analysis/` 前缀）即红——
+核心档仍走公理证书那条路，不混档。
+
 ## 升格流程（四步，缺一即红）
 
 1. 裁定换锚：公理 provenance 的 ruling 指针换成升格裁定（立法锚→证明锚）。
@@ -52,8 +93,11 @@ provenance = { ruling = "axiom-upgrade",
 
 ## 执法范围（当前）
 
-- 在册证书：零（证书指针挂接候 `axiom-upgrade` 签发）。首证 `AX-APPEND.lean` 已就位且
-  **本机 Lean 4.35.0 校验通过**（四定理全过，记录见 `AX-APPEND-CHECK.md`）；签发后按升格流程挂指针、CI 接 check。
+- 公理证书：六条在册（`proof` 档），每跑证书门原样执行 check＋核 hash。
+- 公式级证书：首张 = `CONV-07 ↦ Analysis.dist_iterate_fixedPoint_le`
+  （`session-convergence.toml` 的 `[[formula_certificate]]`；分析档，本机 Lean 4.35.0 校验通过）。
+- 负例夹具：证书门自测常驻两组——公式级证书指向真定理必绿；指向不存在定理／hash 不符必红
+  （另有非分析档即红一组）。
 - 半升格公理（AX-ALPHA、AX-CANON-SUBSET、AX-REP）可挂性质测试证书：
   check 指向 `PYTHONPATH=py python3 py/prop_tests.py` 形命令；
   证据档位在对应升格裁定里声明「性质测试＝证据不是证明」。
