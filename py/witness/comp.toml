@@ -1417,3 +1417,163 @@ value = false
 name = "suspect"
 args = ["i1", "j1"]
 value = true
+
+# NPL-08：coexist(i, j) ⟺ ¬dup(i, j)
+
+[[case]]
+id = "B5-09"
+fact = "NPL-08"
+expected = false
+note = "自称两条可并存（coexist 记真），可它们已判重 dup 记真：判了重的两条不能并存。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "coexist"
+args = ["i1", "j1"]
+value = true
+
+# NPL-09：merge(i, j) ⟺ dup(i, j)
+
+[[case]]
+id = "B5-10"
+fact = "NPL-09"
+expected = false
+note = "自称已并成一条（merge 记真）却没判重 dup 记假：没判重就并，等于没凭据地合并两条。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = false
+[[case.fn]]
+name = "merge"
+args = ["i1", "j1"]
+value = true
+
+# NPL-10：human(i, j) ⟺ needs_human(i) ∨ needs_human(j)
+
+[[case]]
+id = "B5-11"
+fact = "NPL-10"
+expected = false
+note = "自称交了人裁（human 记真），可两条都不需要人看（needs_human 双双记假）：没人要看的东西交人，只是空转。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "needs_human"
+args = ["j1"]
+value = false
+[[case.fn]]
+name = "human"
+args = ["i1", "j1"]
+value = true
+
+# NPL-11：parseable(x) ⟺ canon(x) ≠ nil
+
+[[case]]
+id = "B5-12"
+fact = "NPL-11"
+expected = false
+note = "自称读得懂（parseable 记真）却算不出规范形 canon(x1)=nil：规范形都算不出来，不算能解析。"
+[case.assign]
+x = "x1"
+nil = "nil"
+[[case.fn]]
+name = "canon"
+args = ["x1"]
+value = "nil"
+[[case.fn]]
+name = "parseable"
+args = ["x1"]
+value = true
+
+# NPL-12：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil
+
+[[case]]
+id = "B5-13"
+fact = "NPL-12"
+expected = false
+note = "自称能自动判（auto 记真），可它既读不懂（parseable 记假）又没挂门（gate=nil）：自动的前提一件也没有。"
+[case.assign]
+s = "s1"
+nil = "nil"
+[[case.fn]]
+name = "parseable"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "gate"
+args = ["s1"]
+value = "nil"
+[[case.fn]]
+name = "auto"
+args = ["s1"]
+value = true
+
+# NPL-13：needs_human(i) ⟺ ¬auto(spec(i))
+
+[[case]]
+id = "B5-14"
+fact = "NPL-13"
+expected = false
+note = "自称要人看（needs_human 记真），可它的规格自动判得过（auto(s1) 记真）：机器判得了还退人，退人条件不成立。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "auto"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = true
+
+# NPL-14：stored(r) ⟺ r ∈ Registry
+
+[[case]]
+id = "B5-15"
+fact = "NPL-14"
+expected = false
+note = "自称存下来了（stored 记真），可册子里只有 r2，r1 根本不在 Registry：不在册就不算存下来的。"
+[case.assign]
+r = "r1"
+Registry = ["r2"]
+[[case.fn]]
+name = "stored"
+args = ["r1"]
+value = true
+
+# RT-07：minted(m) ⟺ ∃ f . m ∈ src(f)
+
+[[case]]
+id = "B5-16"
+fact = "RT-07"
+expected = false
+note = "自称炼过（minted 记真），可域里唯一的配方 F1 的源料是 m2，m1 没被任何配方认作源料：没炼过。"
+[case.assign]
+m = "m1"
+[case.domains]
+f = ["F1"]
+[[case.fn]]
+name = "src"
+args = ["F1"]
+value = ["m2"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
