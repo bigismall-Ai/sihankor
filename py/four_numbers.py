@@ -16,12 +16,16 @@ stdout 末行输出单行 JSON（tool／status／detail／forms_pending）。
   3. 推导边：import py/derive_check.py 现跑（不重写求值器），取它的 edges／red／
      yellow_decided／yellow_undetermined。
   4. 机器证明：import py/certificates.py 的证据档位现算（proof／property／
-     counterexample／none）；公式级有证明＝该公式 axiom_context 里每条公理都是 proof 档。
-     另扫 core/law/axioms/analysis/ 的分析档证明件数。
+     counterexample／none）。**公式级有定理**只认「证书／定理直接指向该 fact_id」——
+     公理证书不算（引了已证公理只说明假设有证明，不说明公式成立）；扫
+     core/law/axioms/analysis/ 里以该 fact 命名的定理／文件名，以及 certificate 里
+     点名该 fact 的条目。
 
 两条附注同样现算：
   · 语义降级数：lean_sketch --semantic --all 的 degraded 合计；
   · 欠账三态：certificates 的 green／yellow／red（红优先于黄、黄优先于绿）。
+  · 公理底座齐全：该公式 axiom_context 全部 proof 档——只说明假设有证明，
+    不等于公式成立，故降为附注、不占第四数。
 
 纪律：只读不写盘（lean_sketch 的生成物写进系统临时目录，跑完即删）。
 """
@@ -159,6 +163,30 @@ def witness_selftest() -> list[dict]:
     return checks
 
 
+def theorem_selftest() -> list[dict]:
+    """公式级有定理负例：引了已证公理但无自身定理的假公式，不混进这个数。"""
+    formulas = [
+        {"fact_id": "FAKE-ASSUMED-ONLY", "axiom_context": ["AX-OK"]},
+        {"fact_id": "FAKE-PROVED", "axiom_context": ["AX-OK"]},
+    ]
+    fake_cert_doc = {"formula": [{"fact_id": "FAKE-PROVED",
+                                  "provenance": {"certificate": {
+                                      "prover": "lean4", "fact_id": "FAKE-PROVED"}}}]}
+    cert_targets: set[str] = set()
+    _walk_certificate_targets(fake_cert_doc, cert_targets)
+    result = classify_formulas(formulas, {"AX-OK"}, cert_targets, {"FAKE_PROVED_lemma"})
+    checks = [
+        {"name": "引了已证公理但无自身定理的假公式不进公式级有定理",
+         "ok": "FAKE-ASSUMED-ONLY" in result["base_covered"]
+               and "FAKE-ASSUMED-ONLY" not in result["direct"],
+         "detail": f"base_covered={result['base_covered']}｜direct={sorted(result['direct'])}"},
+        {"name": "证书直接指向 fact_id 的假公式进公式级有定理",
+         "ok": cert_targets == {"FAKE-PROVED"} and result["direct"] == {"FAKE-PROVED"},
+         "detail": f"cert_targets={sorted(cert_targets)}｜direct={sorted(result['direct'])}"},
+    ]
+    return checks
+
+
 # ==========================================================================
 # 三、推导边：import derive_check 现跑，不重写求值器
 # ==========================================================================
@@ -177,27 +205,105 @@ def derive_stats() -> dict:
 
 
 # ==========================================================================
-# 四、机器证明：公理证书档位分布＋公式级有证明条数
+# 四、机器证明：公理证书档位分布＋公式级有定理（直接指向 fact_id）
 # ==========================================================================
+CERT_TARGET_KEYS = ("fact_id", "fact", "target_fact", "formula_id")
+CERT_COLLECT_KEYS = ("covers", "formulas")
+
+
+def _walk_certificate_targets(node, out: set[str]) -> None:
+    """递归找 certificate 表里点名 fact 的字段（不在 certificate 里的普通 fact_id 不算）。"""
+    if isinstance(node, dict):
+        certificate = node.get("certificate")
+        if isinstance(certificate, dict):
+            for key in CERT_TARGET_KEYS:
+                value = certificate.get(key)
+                if isinstance(value, str):
+                    out.add(value)
+            for key in CERT_COLLECT_KEYS:
+                value = certificate.get(key)
+                if isinstance(value, list):
+                    out.update(item for item in value if isinstance(item, str))
+        for value in node.values():
+            _walk_certificate_targets(value, out)
+    elif isinstance(node, list):
+        for value in node:
+            _walk_certificate_targets(value, out)
+
+
+def load_certificate_targets() -> set[str]:
+    """读公理册与模型书里所有 certificate 表，收集它们直接点名的 fact_id。"""
+    targets: set[str] = set()
+    paths = sorted((ROOT / "core" / "law" / "axioms").glob("*.toml"))
+    paths += sorted(MODEL_DIR.glob("*.toml"))
+    for path in paths:
+        _walk_certificate_targets(tomllib.loads(path.read_text(encoding="utf-8")), targets)
+    return targets
+
+
+def load_theorem_names() -> set[str]:
+    """分析档里以公式命名的定理名／文件名（Lean 名不吃连字符，两种写法都收）。"""
+    names: set[str] = set()
+    for path in sorted(ANALYSIS_DIR.glob("*.lean")):
+        names.add(path.stem)
+        names.update(re.findall(r"^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)",
+                                path.read_text(encoding="utf-8"), re.M))
+    return names
+
+
+def _fact_variants(fact_id: str) -> set[str]:
+    return {fact_id, fact_id.replace("-", "_"), fact_id.replace("_", "-")}
+
+
+def _named_for_fact(name: str, fact_id: str) -> bool:
+    for variant in _fact_variants(fact_id):
+        if name == variant or name.startswith(variant + "_") or name.startswith(variant + "-"):
+            return True
+    return False
+
+
+def direct_theorem_facts(fact_ids: list[str], cert_targets: set[str],
+                         theorem_names: set[str]) -> set[str]:
+    """公式级有定理：certificate 精确点名该 fact，或有定理／文件名以该 fact 命名。"""
+    found: set[str] = set()
+    for fact_id in fact_ids:
+        variants = _fact_variants(fact_id)
+        if variants & cert_targets:
+            found.add(fact_id)
+        elif any(_named_for_fact(name, fact_id) for name in theorem_names):
+            found.add(fact_id)
+    return found
+
+
+def classify_formulas(formulas: list[dict], proof_axioms: set[str],
+                      cert_targets: set[str], theorem_names: set[str]) -> dict:
+    """两个数分开算，标签不许混：公理底座齐全 ≠ 公式级有定理。"""
+    base_covered: list[str] = []
+    base_without: list[str] = []
+    fact_ids: list[str] = []
+    for formula in formulas:
+        fact_id = formula.get("fact_id", "?")
+        fact_ids.append(fact_id)
+        context = formula.get("axiom_context") or []
+        if context and all(axiom in proof_axioms for axiom in context):
+            base_covered.append(fact_id)
+        else:
+            base_without.append(fact_id)
+    direct = direct_theorem_facts(fact_ids, cert_targets, theorem_names)
+    return {"base_covered": base_covered, "base_without": base_without, "direct": direct}
+
+
 def proof_stats() -> dict:
     rows = cert.evidence_rows()
     counted = Counter(row["tier"] for row in rows)
     tiers = {tier: counted.get(tier, 0) for tier in TIERS}
     proof_axioms = {row["axiom_id"] for row in rows if row["tier"] == cert.TIER_PROOF}
 
-    total = 0
-    with_proof: list[str] = []
-    without_proof: list[str] = []
+    formulas: list[dict] = []
     for path in sorted(MODEL_DIR.glob("*.toml")):
-        doc = tomllib.loads(path.read_text(encoding="utf-8"))
-        for formula in doc.get("formula", []):
-            total += 1
-            ctx = formula.get("axiom_context") or []
-            fid = formula.get("fact_id", "?")
-            if ctx and all(ax in proof_axioms for ax in ctx):
-                with_proof.append(fid)
-            else:
-                without_proof.append(fid)
+        formulas.extend(tomllib.loads(path.read_text(encoding="utf-8")).get("formula", []))
+    result = classify_formulas(formulas, proof_axioms,
+                               load_certificate_targets(), load_theorem_names())
 
     analysis_files = sorted(ANALYSIS_DIR.glob("*.lean"))
     analysis_theorems = sum(
@@ -207,11 +313,13 @@ def proof_stats() -> dict:
     return {
         "axioms": len(rows),
         "tiers": tiers,
-        "formulas": total,
-        "formulas_with_proof": len(with_proof),
-        "formulas_without_proof": without_proof,
+        "formulas": len(formulas),
         "analysis_files": len(analysis_files),
         "analysis_theorems": analysis_theorems,
+        "axiom_base": {"covered": len(result["base_covered"]),
+                       "without": result["base_without"]},
+        "formula_theorems": {"count": len(result["direct"]),
+                             "facts": sorted(result["direct"])},
     }
 
 
@@ -277,10 +385,12 @@ def print_human(d: dict) -> None:
     tiers = prf["tiers"]
     print(f"  机器证明：公理 {prf['axioms']} 条＝proof {tiers['proof']}／property "
           f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}"
-          f"｜公式级有证明 {prf['formulas_with_proof']}/{prf['formulas']}")
+          f"｜公式级有定理 {prf['formula_theorems']['count']}/{prf['formulas']}")
     print(f"  语义降级：{sem['degraded']} 处（--semantic）")
     print(f"  欠账三态：{_state_cn(debt['state'])}（绿 {debt['green']}｜黄 {debt['yellow']}"
           f"｜红 {debt['red']}）")
+    print(f"  附注·公理底座齐全：{prf['axiom_base']['covered']}/{prf['formulas']}"
+          f"（只说明假设有证明，不等于公式成立）")
 
 
 def _state_cn(state: str) -> str:
@@ -301,10 +411,13 @@ def md_table(d: dict) -> str:
         f"| 双向见证 | {wit['both']}/{wit['facts']} 条公式 | py/witness/*.toml 正反夹具 |",
         f"| 推导边 | {der['edges']} 条（红 {der['red']}／已判定 {der['decided']}"
         f"／判不了 {der['undetermined']}） | derive_check 现算 |",
-        f"| 机器证明 | 公理 {prf['axioms']} 条：proof {tiers['proof']}／property "
-        f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}；"
-        f"公式级有证明 {prf['formulas_with_proof']}/{prf['formulas']} | core/law/axioms 证书档位 |",
+        f"| 公式级有定理 | {prf['formula_theorems']['count']}/{prf['formulas']} 条公式"
+        f" | 证书／定理直接指向 fact_id（公理证书不算） |",
         "",
+        f"附注·公理 {prf['axioms']} 条：proof {tiers['proof']}／property "
+        f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}；"
+        f"公理底座齐全 {prf['axiom_base']['covered']}/{prf['formulas']}"
+        f"（只说明假设有证明，不等于公式成立）",
         f"语义降级 {sem['degraded']} 处（--semantic）｜欠账三态：{_state_cn(debt['state'])}"
         f"（绿 {debt['green']}／黄 {debt['yellow']}／红 {debt['red']}）",
     ]
@@ -327,7 +440,7 @@ def main(argv: list[str]) -> int:
         else:
             return emit("usage", f"不认识的参数：{arg}（--md │ --selftest）", 2)
 
-    checks = witness_selftest()
+    checks = witness_selftest() + theorem_selftest()
     if want_selftest:
         for check in checks:
             print(f"  [{'PASS' if check['ok'] else 'FAIL'}] {check['name']}"
