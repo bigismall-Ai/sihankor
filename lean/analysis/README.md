@@ -31,11 +31,19 @@
 
 ```bash
 cd lean/analysis
-lake exe cache get     # 拉 mathlib 预编译产物（首次必须；约 2–5 GB，视缓存命中）
+lake exe cache get     # 拉 mathlib 预编译产物（仅冷机首次需要；约 6.8 GB）
 lake build             # 编本包（mathlib 产物命中缓存时只编本包 2 个模块）
 ```
 
 前置：`elan` 在 PATH（`~/.elan/bin`）。工具链已由包内 `lean-toolchain` 指定为 v4.35.0。
+
+**多工作树请先装配共享缓存**（7.2 GB 包目录全仓只留一份，新树构建约 20 秒、不联网）：
+
+```bash
+experiments/rigs/mathlib_cache/setup_shared_cache.sh --worktree "$PWD"
+```
+
+冷机首装、热机运行、缓存键与清理、CI 与 P6 进门方案详见 [`CI.md`](CI.md)。
 
 ## 隔离闸
 
@@ -64,15 +72,18 @@ python3 lean/analysis/check_isolation.py --root . # 显式指定仓根
   with:
     path: |
       ~/.elan
-      lean/analysis/.lake/packages
+      ~/.cache/sihankor/lean
     key: lean-${{ hashFiles('lean/analysis/lean-toolchain', 'lean/analysis/lake-manifest.json') }}
+- run: experiments/rigs/mathlib_cache/setup_shared_cache.sh --worktree "$GITHUB_WORKSPACE"
 - run: cd lean/analysis && lake exe cache get
 - run: cd lean/analysis && lake build
 - run: python3 lean/analysis/check_isolation.py
 ```
 
 **缓存策略**：两层都要缓存——`~/.elan`（工具链，约 3 GB）与
-`lean/analysis/.lake/packages`（mathlib 检出＋oleans，最大头）。
+共享包缓存（`$SIH_LEAN_CACHE`，缺省 `~/.cache/sihankor/lean`；mathlib 检出＋oleans，最大头）。
+本地多工作树由 `experiments/rigs/mathlib_cache/setup_shared_cache.sh` 装配同一份缓存；
+CI 上的完整接法、缓存键与清理见 [`CI.md`](CI.md)。
 `lake exe cache get` 仍然照跑：它按内容哈希补齐缓存没覆盖的 olean，命中即秒回
 （本机实测：全部命中时 12 秒，输出 `No files to download`）。
 缓存 key 用 `lean-toolchain`＋`lake-manifest.json` 的哈希——**manifest 变了就必须换 key**，
