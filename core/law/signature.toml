@@ -716,10 +716,10 @@ name = "artifact_written"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "artifact-write"
 note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -815,10 +815,10 @@ name = "blob_stored"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "blob-stored"
 note = "布尔位出现，按谓词记（BLOB-03）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -826,10 +826,10 @@ name = "blob_written"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "blob-write"
 note = "布尔位出现，按谓词记（BLOB-05）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -870,10 +870,10 @@ name = "bytes_of"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "blob-bytes"
 note = "项位被套用，按函数记（BLOB-04 回收记录字节数）。"
 
 [[symbol]]
@@ -1024,10 +1024,10 @@ name = "collected"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "eviction"
 note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -1585,9 +1585,9 @@ name = "ev"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set evidence -> claim -> verdict"
 term = "evidence"
 note = "证据判定：证据 x 对断言 claim 的判值（二元）；值域三档由 EVI-01 约束，函数本身列本原。"
 
@@ -1610,9 +1610,9 @@ name = "evidence"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "state -> set evidence"
 term = "evidence"
 note = "取出这份状态里的证据清单（一元）；EVI-03 约束其只含引用。"
 
@@ -1643,10 +1643,10 @@ name = "executor"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim -> id"
+term = "executor"
 note = "跑这条断言所指动作的执行者（一元）；EVI-02 用。"
 
 [[symbol]]
@@ -1742,10 +1742,10 @@ name = "gate"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim -> claim"
+term = "gate"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -1764,10 +1764,10 @@ name = "get"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "blob-get"
 note = "项位被套用，按函数记（BLOB-01 取块）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -2899,10 +2899,10 @@ name = "owner"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim -> id"
+term = "holder"
 note = "担这条断言的主人（一元）；EVI-02 用。"
 
 [[symbol]]
@@ -2954,10 +2954,10 @@ name = "passed"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim"
+term = "acceptance"
 note = "布尔位出现，按谓词记；组件判过验收（一元）；判定由验收门给出，式子语言无构造子，列本原。"
 
 [[symbol]]
@@ -3075,10 +3075,10 @@ name = "producer"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "evidence -> id"
+term = "producer"
 note = "出这条证据的人（一元）；EVI-02 禁其与断言主人／执行者重合。"
 
 [[symbol]]
@@ -3130,10 +3130,10 @@ name = "put"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> id"
+term = "blob-put"
 note = "项位被套用，按函数记（BLOB-01／02 写块）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3185,10 +3185,10 @@ name = "reason_of"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> error"
+term = "eviction-reason"
 note = "项位被套用，按函数记（BLOB-04 回收原因）。"
 
 [[symbol]]
@@ -3244,10 +3244,10 @@ name = "referenced"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "referenced"
 note = "布尔位出现，按谓词记（BLOB-04）；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3255,10 +3255,10 @@ name = "refs"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim -> set evidence"
+term = "refs"
 note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"
 
 # —— 铁鸟组件层运行时（ONT-22／ONT-23；RUL iron-bird-laws）——
@@ -3268,10 +3268,10 @@ name = "refs_checked_of"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "refs-checked"
 note = "项位被套用，按函数记（BLOB-04 查过的引用数）。"
 
 [[symbol]]
@@ -3279,10 +3279,10 @@ name = "reject"
 kind = "predicate"
 arity = 1
 defined_in = "GRA-12"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "state"
+term = "blob-reject"
 note = "布尔位出现，按谓词记；左侧出现位：GRA-12。"
 
 [[symbol]]
@@ -3647,10 +3647,10 @@ name = "state"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim -> state"
+term = "state"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3878,10 +3878,10 @@ name = "unchanged"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "state"
+term = "unchanged"
 note = "布尔位出现，按谓词记（BLOB-03 同内容重复写不改内容）；无左侧出现位（原始符号，定义候裁）。"
 
 # —— 上下文模型（CTX-22：装配即送达；批 69 法层）——
@@ -4088,10 +4088,10 @@ name = "write_at"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content -> state"
+term = "write-at"
 note = "项位被套用，按函数记（BLOB-03 对已存地址的写尝试）。"
 
 # ===== 记忆立法批 2026-11-19：MEM-01..06 六法条引入的新符号 =====
@@ -5651,30 +5651,30 @@ name = "cited_pass"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "evidence"
+term = "evidence"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "exec_form"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "evidence -> form"
+term = "exec-form"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "output_match"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "evidence"
+term = "output-match"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "ran_checks"
@@ -5891,10 +5891,10 @@ name = "Tests"
 kind = "meta"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set ref"
+term = "test-set"
 note = "当卷验证目标全集（卷面 verify_targets 声明的有限清单）；批61 CONV-01。"
 
 [[symbol]]
@@ -5902,9 +5902,10 @@ name = "F"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> set ref"
+term = "failure-set"
 note = "F(s)：会话状态 s 的失败测试集合（统一三元组里 outcome ∈ {fail,error} 的 target_id 集；skip 不进 F、error 进 F）；批61 CONV-01。"
 
 [[symbol]]
@@ -5912,9 +5913,10 @@ name = "finite"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set ref"
+term = "finite"
 note = "finite(x)：集合 x 有限；批61 CONV-01。"
 
 [[symbol]]
@@ -5922,9 +5924,10 @@ name = "pow"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set ref -> set (set ref)"
+term = "powerset"
 note = "pow(x)：集合 x 的幂集；批61 CONV-01。"
 
 [[symbol]]
@@ -5932,9 +5935,10 @@ name = "wf_subset"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set (set ref)"
+term = "well-founded"
 note = "wf_subset(x)：包含序（⊆）在 x 上良基——下降链必终止；批61 CONV-01。"
 
 [[symbol]]
@@ -5942,9 +5946,10 @@ name = "progress"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id"
+term = "progress"
 note = "progress(s1, s2)：会话状态 s1→s2 是真进步（F 严格下降：有红转绿、零新增红）；批61 CONV-02。"
 
 [[symbol]]
@@ -5952,9 +5957,10 @@ name = "quiet"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> count"
+term = "quiet-window"
 note = "quiet(s, w)：会话 s 的观察窗 w 内零 progress；批61 CONV-03。"
 
 [[symbol]]
@@ -5962,9 +5968,10 @@ name = "stalling"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> count"
+term = "stalling"
 note = "stalling(s, w)：会话 s 在观察窗 w 内缠斗（CONV-03 判据；执法面＝runtime convergence 闸）；批61 CONV-03。"
 
 [[symbol]]
@@ -5972,9 +5979,10 @@ name = "W_min"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> count"
+term = "convergence-window"
 note = "W_min(q)：题 q 所在代的缠斗最小观察窗——派生量非立法常数（P90 派生 CONV-05；数值住跑批配置面，册内零数值）；批61 CONV-03。"
 
 [[symbol]]
@@ -5982,9 +5990,10 @@ name = "regressed_at"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id"
+term = "regression"
 note = "regressed_at(s, i)：会话 s 第 i 次跑测观测是回退步（F 有新增失败）；批61 CONV-04。"
 
 [[symbol]]
@@ -5992,9 +6001,10 @@ name = "quiet_after"
 kind = "predicate"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id -> count"
+term = "quiet-after"
 note = "quiet_after(s, i, r)：会话 s 第 i 步后的 r 轮观察窗内零 progress；批61 CONV-04。"
 
 [[symbol]]
@@ -6002,9 +6012,10 @@ name = "R"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> count"
+term = "rollback-window"
 note = "R(q)：题 q 所在代的回退窗（破坏性回退判据的观察宽）——与 W_min 同源派生（CONV-06）；批61 CONV-04。"
 
 [[symbol]]
@@ -6012,9 +6023,10 @@ name = "destructive"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id"
+term = "destructive"
 note = "destructive(s, i)：回退步是破坏性的（回退后 R 窗内零 progress——计缠斗；窗内出现 progress＝探索性回退，不罚）；批61 CONV-04。"
 
 [[symbol]]
@@ -6022,9 +6034,10 @@ name = "pass_hist"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> trace"
+term = "pass-history"
 note = "pass_hist(q)：与题 q 同引擎代的全部历史 pass 会话集（判读词跑前冻结的账面）；批61 CONV-05。"
 
 [[symbol]]
@@ -6032,9 +6045,10 @@ name = "first_progress_rounds"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "trace -> set count"
+term = "first-progress"
 note = "first_progress_rounds(ss)：会话集 ss 逐会话「首次 progress 发生轮数」的分布（多重集）；批61 CONV-05。"
 
 [[symbol]]
@@ -6042,9 +6056,10 @@ name = "p90"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set count -> count"
+term = "p90"
 note = "p90(d)：分布 d 的第 90 百分位数（机械分位，插值口径住跑批工具面）；批61 CONV-05。"
 
 [[symbol]]
