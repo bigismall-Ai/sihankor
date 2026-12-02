@@ -108,7 +108,13 @@ FAILED (failures=5)
 
   OK
   ```
-- **既有冷面考卷**：`tests.test_ctx_cold_hot` 全绿随命令1 同跑（38＝新卷 13 题＋既有卷 25 题，无回红）。
+- **既有冷面考卷**：`tests.test_ctx_cold_hot` 全绿随命令1 同跑（38＝新卷 9 题＋既有卷 29 题，无回红）。
+- **全量 runtime 回归（基线对表）**：本批另跑了**全量** `unittest discover -s tests`，并与**改动前基线**（另开工作树检 77d2736，同解释器同命令）逐项对表：
+  - 基线 77d2736：`Ran 3507 tests` ／ `FAILED (failures=55, errors=31, skipped=23)`
+  - 本批 4d7122f：`Ran 3516 tests` ／ `FAILED (failures=55, errors=31, skipped=22)`
+  - **红名集合逐字相同**（86 条 FAIL/ERROR 名单 `diff` 为空）⇒ **零新增红、零修复红**：本批未引入任何回归；既有 86 条红是**改动前就在**的环境红（主因＝子进程裸 `python3` 是 3.9 无 `tomllib`，与本批改动无关；施工单「执行受阻协议」已预告此事）。
+  - 测试数 +9＝本批新增卷的 9 个测试方法；skipped 差 1 已定位：`test_b67_roadmap_view::test_05_real_ledger_smoke` 因 `py/roadmap_view.py::find_workspace` 向上找 `.backlog/events.ndjson`——主工作树祖先 `/Users/moc/workspaces/SiAgent/.backlog/events.ndjson` 在场故不跳，基线树在 `/tmp` 下无此锚故跳。**路径环境差异，非本批行为。**
+
 - **真实账复算**（只读参照，`runtime/.sessions/s1418f4cb77/ledger.ndjson`）：门 fail 条目现为
   `{"tried": {"tool": "run_tests", "args_fp": "5f201d544b77cb15"}, "death": {"event": "gate.evaluated", "verdict": "fail", …}}`
   —— 与施工单要求的正解逐字一致（旧行为 `report_verdict`／`ada7a59981df5089`）。
@@ -118,7 +124,7 @@ FAILED (failures=5)
 ## 五、偏差如实
 
 1. **全账扫描的计数口径与施工单所述 119/119 不同**：本机主检出 `.sessions/` 下门 fail 事件只有 11 件（11/11 归属成功、零回退）；施工单所述「232 本真实会话账／119 门事件」的语料不在本机 `.sessions/` 目录内（`experiments/rigs/RUNTIME-COMPLETION-PLAN.md` 亦不在本仓）。本批的归属正确性**未依赖**该计数：改法本身在真实账 `s1418f4cb77` 上逐字复现正解，且新考卷把该形态固化成红例。**偏差性质＝语料面不可得，不是实现偏差。**
-2. **考卷题数比单上多**：单上列 4 类（真实形态红例／回退例／不误伤例／重放确定性），本批落 13 个测试方法——回退例拆成「evidence id 无 produced」「refs 指空（空列表／指不存在）」「回退时不许借别的调用充数」三支，真实形态例拆成「归 run_tests」「不许归 report_verdict」「同 out_hash 重复落账仍归 run_tests」三支，另加回退形态的重放确定性一支。**超题不超纲**：每支都是单上已定口径的展开，无新判据、无新阈值。
+2. **考题题数比单上多**：单上列 4 类（真实形态红例／回退例／不误伤例／重放确定性），本批落 **9 个测试方法**——回退例拆成「evidence id 无 produced」「refs 指空（空列表／指不存在）」「回退时不许借别的调用充数」三支，真实形态例拆成「归 run_tests」「不许归 report_verdict」「同 out_hash 重复落账仍归 run_tests」三支，另加回退形态的重放确定性一支。**超题不超纲**：每支都是单上已定口径的展开，无新判据、无新阈值。
 3. **新卷独立成文件**：`runtime/tests/test_coldface_precise.py`（未并进 `test_ctx_cold_hot.py`）——照单执行。
 4. 其余：**零偏差**（钩子真跑、无 `--no-verify`、未并 master 未 push、边界内未越线）。
 
@@ -130,13 +136,14 @@ FAILED (failures=5)
 4. **事件面依赖**：两跳依赖账上同时存在 `evidence.produced` 与 `tool.returned`。若某次会话账被截断到只剩门事件，两跳解析不出 ⇒ 落口径 b（空串），**不猜、不扩事件面**（照受阻协议）。
 5. **`task.failed` 源仍走启发式**：该源无证据链，误归属风险原样留存（单上明令本批不删不扩）。
 6. **跨进程纯净性**：`_index_evidence` 与 `_index_returns` 同为纯函数、同为全账扫描，同账重放逐字节同（考题④与既有考题⑤形同证）。
+7. **全量面的既有 86 条红不属本批，但需主编排知情**：基线与本批红名集合逐字相同（见 §四），主因是子进程裸 `python3`＝3.9 无 `tomllib`。本批**未修**这些红（不在本单边界内）；若后续要在 CI 收它们，需另派一笔把测试子进程的解释器口径钉住。
 
 ## 七、变更文件清单
 
 | 文件 | 性质 |
 |---|---|
 | `runtime/sihruntime/coldface.py` | 实现：门 fail 归属改两跳精确链（新增 `_index_evidence`／`_tried_of_chain`，门分支换链，头注补一段） |
-| `runtime/tests/test_coldface_precise.py` | 新增考卷：13 个测试方法（真实形态主例＋回退三支＋不误伤＋重放确定性） |
+| `runtime/tests/test_coldface_precise.py` | 新增考卷：9 个测试方法（真实形态主例三支＋回退三支＋不误伤＋重放确定性两支） |
 | `experiments/rigs/out-coldface-precise.md` | 本报告 |
 
 未改：`core/law/context-kinds.toml`、`runtime/sihruntime/gateway.py`、`runtime/sihruntime/context.py`、`runtime/sihruntime/engine.py`、`runtime/sihruntime/workorder.py`、`core/law/enforcement-registry.toml`、数学册（无新增公式故无数学册重渲面）。
