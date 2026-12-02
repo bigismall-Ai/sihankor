@@ -120,7 +120,7 @@ $ env PYTHONPATH=py python3 py/guide.py --check
 | ③ Lean 语义档 | **真实现算（外部依赖）** | 真跑 `lean_sketch --all --semantic` 子进程＋台账基线；无 Lean／超时＝不签。夹具用注入桩，未在每次 check 真跑 Lean。 |
 | ④ 身份波＋rebase | **真实现算** | 身份差分逐条对 `core/law/rebases/*.toml` 的 fact_id／old／new。 |
 | ⑤ 语义差异摘要 | **真实现算** | 从变更明细生成人可读行；不作门。 |
-| ⑥ expected=false 列档 | **真实现算** | 真读见证夹具负例逐条列档。 |
+| ⑥ expected=false 列档 | **真实现算** | 真读见证夹具负例逐条列档；新增条文每条必带至少一条反例，缺则本件不 ok。 |
 | ⑦ 潮汐闭合（删除专用） | **真实现算** | `tide_poc.affect` 下游闭包＋悬空扫描；闭合不过零落账。 |
 
 **另有占位/未落地**：裁定 §六「证据欠账」的**机器面**（现算欠账清单、每次跑门/自报/批报挂黄提醒、欠账年龄）按用户令「候 P0.6 轨」——本轨只立法，未写代码，未假装在跑；未落地前按裁定人工核。
@@ -137,15 +137,15 @@ $ env PYTHONPATH=py python3 py/taskbook.py close \
     --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p05-signscope \
     --branch law/p05-signoff-scope --base integ/p0-p6
 收口闸 close：…（分支 law/p05-signoff-scope／基线 integ/p0-p6）
-基线红名单来源：台账最近一行（commit=b0d92a5c）（2 道红）
-  ✓ 分支相对 master 有提交且 diff 含考题文件——7 笔提交；考题件：runtime/tests/test_p05_signoff_scope.py
+基线红名单来源：台账最近一行（commit=2325e063）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——4 笔提交；考题件：runtime/tests/test_p05_signoff_scope.py
   ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_p05_signoff_scope:绿
   ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记）
   ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
   ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
 ── 合计：0/5 项红（close 只核验，不合并）
 {"tool": "taskbook", "op": "close", "status": "ok", ... "failed": 0,
- "baseline": ["聊天口", "执法登记"], "baseline_source": "台账最近一行（commit=b0d92a5c）"}
+ "baseline": ["聊天口", "执法登记"], "baseline_source": "台账最近一行（commit=2325e063）"}
 ```
 
 > 说明：手动 `py/gates.py` 只跑了一趟（按编排令）；close 闸自带的「两趟对照」是收口流程内置的第二趟，落在干净 HEAD（dirty=false）：红仅剩 `聊天口`（缺模型件）与 `执法登记`（台账须在干净 HEAD 重跑），与基线一致，不劣化。
