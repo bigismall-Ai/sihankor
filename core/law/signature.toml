@@ -2050,7 +2050,7 @@ name = "intent.backtrack"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "state"
 term = "backtrack"
@@ -2061,10 +2061,10 @@ name = "intent.cost"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> real"
-term = ""
+term = "ask-cost"
 note = "问一次的代价；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2072,7 +2072,7 @@ name = "intent.cov"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "set id -> id -> count"
 term = "knowledge-coverage"
@@ -2105,10 +2105,10 @@ name = "intent.eig"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> real"
-term = ""
+term = "information-gain"
 note = "期望信息量（EIG）；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2116,10 +2116,10 @@ name = "intent.entropy"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "content -> real"
-term = ""
+term = "posterior-entropy"
 note = "后验熵（离散声明下合法）；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2127,10 +2127,10 @@ name = "intent.envelope"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> set claim"
-term = ""
+term = "intent-envelope"
 note = "意图的包线（验收域），集合值；项位被套用按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2138,10 +2138,10 @@ name = "intent.eps"
 kind = "function"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "real"
-term = ""
+term = "diffuseness-threshold"
 note = "零元常量：后验弥散阈值；以裸名出现，按零元用计。"
 
 [[symbol]]
@@ -2149,10 +2149,10 @@ name = "intent.equiv"
 kind = "predicate"
 arity = 2
 defined_in = "INT-06"
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "id -> id"
-term = "identifiability"
+term = "equivalence"
 note = "布尔位出现，按谓词记；左侧出现位：INT-06。"
 
 [[symbol]]
@@ -2171,10 +2171,10 @@ name = "intent.ev_ret"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "state -> real"
-term = ""
+term = "retreat-evidence"
 note = "导出的回退尺（边缘态后验对数赔率）；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2204,10 +2204,10 @@ name = "intent.hyp.backtrack"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id"
-term = ""
+term = "backtrack"
 note = "意图假设记录的回退迁移动作（状态迁移字段形的动作位）；布尔位出现按谓词记。"
 
 # 意图事件族（D5 意图事件族入账批）：三事件谓词名与 py/tide_poc.py 事件型闭集的
@@ -2219,10 +2219,10 @@ name = "intent.hyp.kappa"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> real"
-term = ""
+term = "commitment-strength"
 note = "意图假设记录自带的 κ 承诺强度字段（v5 原语二 S＝Σ×κ 的账本形）；项位被套用按函数记。"
 
 [[symbol]]
@@ -2279,10 +2279,10 @@ name = "intent.hyp.state"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> state"
-term = ""
+term = "intent-state"
 note = "意图假设记录的状态字段（Σ 七态取值，喂 ev_ret）；项位被套用按函数记。"
 
 [[symbol]]
@@ -2389,7 +2389,7 @@ name = "intent.kappa"
 kind = "function"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "real"
 term = "commitment-strength"
@@ -2449,10 +2449,10 @@ name = "intent.state"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> state"
-term = ""
+term = "intent-state"
 note = "原语 S：意图的状态（含承诺强度）；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2460,10 +2460,10 @@ name = "intent.subsumes"
 kind = "predicate"
 arity = 2
 defined_in = "INT-18"
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "id -> id"
-term = ""
+term = "subsumption"
 note = "包线收纳谓词（⊑ 单向：一方验收域罩住另一方）；布尔位出现按谓词记；左侧出现位：INT-18。"
 
 [[symbol]]
@@ -2471,10 +2471,10 @@ name = "intent.theta"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "real -> real"
-term = "commitment-strength"
+term = "commitment-threshold"
 note = "回退闸阈值，随承诺强度单调；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -2482,10 +2482,10 @@ name = "intent.trace"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> id -> trace"
-term = ""
+term = "intent-trace"
 note = "问策下意图的轨迹律；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
@@ -3559,10 +3559,10 @@ name = "smuggle"
 kind = "predicate"
 arity = 1
 defined_in = "RT-10"
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "set claim"
-term = ""
+term = "smuggling"
 note = "布尔位出现，按谓词记；左侧出现位：RT-10。"
 
 [[symbol]]
@@ -3724,10 +3724,10 @@ name = "syms"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "set claim -> set content"
-term = ""
+term = "sym-set"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3735,10 +3735,10 @@ name = "terms"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "set claim -> set content"
-term = ""
+term = "term-set"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -4344,10 +4344,10 @@ name = "baseline"
 kind = "function"
 arity = 1
 defined_in = "EVC-05"
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "id -> real"
-term = ""
+term = "baseline"
 note = "基线值：某指标在冻结时刻的基准（左侧出现位：EVC-05）。"
 
 [[symbol]]
@@ -4377,10 +4377,10 @@ name = "fingerprint"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
 type = "content -> real"
-term = ""
+term = "fingerprint"
 note = "法源指纹：源件内容哈希。"
 
 [[symbol]]
@@ -4399,10 +4399,10 @@ name = "human_signed"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
 type = "id"
-term = ""
+term = "human-signoff"
 note = "人签：机器永不自签，重冻只认人签。"
 
 [[symbol]]
@@ -4410,10 +4410,10 @@ name = "law_source"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
 type = "id -> content"
-term = ""
+term = "law-source"
 note = "法源件：基线锚的那一侧（判据侧件）。"
 
 [[symbol]]
@@ -4421,10 +4421,10 @@ name = "lesion"
 kind = "predicate"
 arity = 2
 defined_in = "EVC-01"
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "id -> time"
-term = ""
+term = "lesion"
 note = "病灶谓词：某指标某时刻是否超阈（左侧出现位：EVC-01）。"
 
 [[symbol]]
@@ -4862,10 +4862,10 @@ name = "coalesce"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
 type = "set content"
-term = ""
+term = "coalescing"
 note = "谓词：防抖窗内新事实聚成一次唤醒（一元：窗）；EVC-07 到达律；定义候裁。"
 
 [[symbol]]
