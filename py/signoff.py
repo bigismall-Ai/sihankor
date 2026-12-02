@@ -208,7 +208,7 @@ MANDATE_PACKET_KEYS = frozenset({
 })
 MANDATE_PACKET_KINDS = frozenset({"mandate", "mandate_revoke"})
 DEFAULT_MANDATE_LEDGER = LAW / "sign-mandates.ndjson"
-DEFAULT_MANDATE_PACKET_STORE = ROOT / "generated" / "model" / "sign-mandate-packets"
+DEFAULT_MANDATE_PACKET_STORE = ROOT / "generated" / "model" / "signoff-packets"
 DEFAULT_EVIDENCE_PACKET_STORE = ROOT / "generated" / "model" / "signoff-evidence-packets"
 # 代签事件字段闭集：基础键＋mandate 回溯＋actor；内容类另带 evidence。
 DELEGATED_BASE_KEYS = frozenset({
@@ -411,6 +411,9 @@ def _validate_policy(doc: dict) -> None:
         v = md[f]
         if not (isinstance(v, str) and v and not v.startswith("/") and ".." not in v):
             raise PolicyError(f"[mandate] {f} 须为仓内相对路径，收到 {v!r}")
+    if md["packet_store"] != pkt["store"]:
+        raise PolicyError(f"[mandate].packet_store 必须与 [packet].store 同仓（不另立目录）："
+                          f"{md['packet_store']!r} ≠ {pkt['store']!r}")
     if set(md["events"]) != MANDATE_EVENTS:
         raise PolicyError(f"授权状事件闭集与代码双面绑失败：政策 {sorted(md['events'])}，"
                           f"代码 {sorted(MANDATE_EVENTS)}")
@@ -1915,8 +1918,13 @@ def _scan_mandate_packets(store: Path = DEFAULT_MANDATE_PACKET_STORE) -> dict[st
             doc = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             continue
-        if isinstance(doc.get("packet_hash"), str):
-            out[doc["packet_hash"]] = (path.stem, doc)
+        if not isinstance(doc, dict):
+            continue
+        ph = doc.get("packet_hash")
+        if not (isinstance(ph, str) and (ph.startswith("mp:")
+                                        or doc.get("kind") in MANDATE_PACKET_KINDS)):
+            continue
+        out[ph] = (path.stem, doc)
     return out
 
 
@@ -2567,6 +2575,9 @@ def sign_packet(packet_hash: str, by: str, reason: str,
         return {"decision": "REFUSED",
                 "reason": f"packet_hash {packet_hash} 不在包仓（先经 intake --write 产包）"}
     tag, doc = packets[packet_hash]
+    if doc.get("kind") in MANDATE_PACKET_KINDS or packet_hash.startswith("mp:"):
+        return {"decision": "REFUSED",
+                "reason": "授权状包不走模型书人签流：grant／revoke 只能经 mandate grant／revoke 人签"}
     bad = check_packet_file(doc, tag, pol)
     if bad:
         return {"decision": "REFUSED", "reason": f"包 {tag} 四查红：{'；'.join(bad[:3])}"}
@@ -2872,6 +2883,8 @@ def check_packet_file(doc: dict, tag: str, policy: dict | None = None) -> list[s
     六件套闭集；修订链上老版本包按其签发时冻结闭集——历史包零追改，照样四查。
     """
     pol = policy if policy is not None else load_policy()
+    if doc.get("kind") in MANDATE_PACKET_KINDS or str(doc.get("packet_hash", "")).startswith("mp:"):
+        return check_mandate_packet(doc, tag, pol)
     pref = doc.get("policy")
     schema = (schema_for(pol, pref.get("version"))
               if isinstance(pref, dict) and isinstance(pref.get("version"), str) else None)
@@ -4783,6 +4796,31 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             and grant["human_event"]["packet_hash"].startswith("mp:")
             and grant["packet"]["packet_hash"] == grant["human_event"]["packet_hash"],
             grant.get("reason", ""))
+
+        # 生产事故补丁：mp: 包落标准包仓（与 ph: 同仓），包仓校验按 kind 分派 schema。
+        # 正例：不被六件套 schema 误杀；负例：字段多/少一个照样红（没放宽）。
+        mand_seen = _scan_mandate_packets(pack_store)
+        p_std, _n_std = check_packets(pack_store, pol)
+        rec("包仓分派正例·mp: 包在标准包仓按授权状闭集校验（不被六件套误杀）",
+            grant["packet"]["packet_hash"] in mand_seen
+            and grant["human_event"]["packet_hash"] in mand_seen
+            and not p_std, "；".join(p_std[:3]))
+        bad_extra = copy.deepcopy(grant["packet"])
+        bad_extra["extra_field"] = "夹具：多一个字段"
+        bad_store = td / "bad-mandate-packets"
+        bad_store.mkdir()
+        write_mandate_packet(bad_extra, pol, store=bad_store)
+        p_extra, _ = check_packets(bad_store, pol)
+        bad_missing = copy.deepcopy(grant["packet"])
+        bad_missing.pop("scope")
+        (bad_store / "missing.json").write_text(
+            json.dumps(bad_missing, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        p_missing, _ = check_packets(bad_store, pol)
+        rec("包仓分派负例·mp: 包字段多/少一个照样红（闭集没放宽）",
+            any("字段不符闭集" in x and "多" in x for x in p_extra)
+            and any("字段不符闭集" in x and "少" in x for x in p_missing),
+            f"多字段：{'；'.join(p_extra[:1])}｜少字段：{'；'.join(p_missing[:1])}")
         r_ok = delegated_sign(ev_packet["packet_hash"], mid, "夹具代签者", "范围内代签",
                               policy=pol, ledger_path=sign_led, mandate_ledger=mand_led,
                               packet_dir=pack_store, evidence_packet_dir=ev_store,

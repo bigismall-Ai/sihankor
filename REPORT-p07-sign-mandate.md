@@ -5,8 +5,8 @@
 - **为什么开始**：用户 2026-12-02 裁定「这个要做成一个自动化工具，我可以授权 LLM 或者自动化程序签署」。此前只有「人签」和「机器凭证据签」两条路；人不在场时，LLM 只能代录（人已决定、机器誊录），不能代签（人授范围、机器自行判断）。本轨把「人签一次范围授权、机器在范围内长期代签」做成机制。
 - **中途两条修正**（同一日，编排令）：其一「代签的东西经过你前面提过的那 7 道闸就可以变绿了，否则代签会变成无限债」——内容类代签七件全过即绿，不挂欠账；欠账只对方向类成立。其二「人签的黄，如果被闸打回来，照样要红，而且这个红必须是阻塞，比代签更严重」——证据面从「有证据/无证据」扩成绿/黄/红三态，红阻塞、退出码 1，且报告先报红。
 - **干了什么**：立裁定 `sign-mandate`（待签）；改 `signoff-policy.toml`（`[mandate]` 段、`delegated_signed` 等事件）；立 `core/law/sign-mandates.ndjson` 只追加账；改 `py/signoff.py`（mandate list/grant/revoke、`sign --delegate` 代签路由、授权状包人签、四类禁区、范围/次数/到期校验）；改 `py/certificates.py`（三态、红阻塞、机械归因）；`py/guide.py` 接常驻代签提醒；加 11 例代签夹具＋三态自证。
-- **结果**：`signoff check` 129/129 绿（原 118 全保）；`ruling check` 85 件全绿；`guide --check` 绿；`certificates` 三态读数＝绿 6／黄 2（AX-GLOSS、AX-LEX）／红 0；`gates` 26/28 绿，两红均为既有基线（聊天口缺 tower_onnx 模型件；执法登记因工作树未提交、台账 commit 对不上 HEAD）。
-- **下一步**：人签本裁定与政策 packet（`ph:41e0ae3a654281b1`）→ 合入 `integ/p0-p6`；随后才可真正发第一张授权状（grant 本身也要人签）。
+- **结果**：`signoff check` 131/131 绿（原 118 全保；生产事故补丁后 +2）；`ruling check` 85 件全绿；`guide --check` 绿；`handbook --check` 绿；`certificates` 三态读数＝绿 6／黄 2（AX-GLOSS、AX-LEX）／红 0；`gates` 26/28 绿，两红均为既有基线（聊天口缺 tower_onnx 模型件；执法登记因工作树未提交、台账 commit 对不上 HEAD）。
+- **下一步**：人签本裁定与政策 packet（`ph:6f7373b96b1b90d2`）→ 合入 `integ/p0-p6`；随后才可真正发第一张授权状（grant 本身也要人签）。
 
 ## 二、授权状 schema 全文
 
@@ -67,12 +67,12 @@
 ```
 $ env PYTHONPATH=py python3 py/signoff.py check
   ...
-  129/129 项通过
+  131/131 项通过
 ⚠ 代签授权 0 张有效——机器无代签权（人签一次授权才开）
-{"tool":"signoff","status":"ok","detail":{"fixtures":{"pass":129,"total":129},
- "ledger":{"events":238,"delegated_signed":0,"mandates":0,"human_signed":109,
+{"tool":"signoff","status":"ok","detail":{"fixtures":{"pass":131,"total":131},
+ "ledger":{"events":239,"delegated_signed":0,"mandates":0,"human_signed":110,
  "packet_tiers":["D1"],"evidence_tiers":["E1","E2"],"neighbor_audited":75,
- "policy_version":"sp:e6855a4e914914de","packets":145,...}}}
+ "policy_version":"sp:cb78d8d5d6200eb1","packets":146,...}}}
 
 $ env PYTHONPATH=py python3 py/ruling.py check
   裁定 85 件，格式与引用全绿
@@ -110,17 +110,18 @@ $ env PYTHONPATH=py python3 py/gates.py   # 编排令：只跑一次
 ## 六、待签 packet（我不签）
 
 - 政策件属方向类，已产整件 sha 包（未提交，留工作树）：
-  - **packet_hash：`ph:41e0ae3a654281b1`**
-  - content_hash：`pp:a8c239508bd99c99`
-  - 包文件：`generated/model/signoff-packets/signoff-policy-mandate.json`（**未跟踪、未提交**）
-  - 绑定：`core/law/signoff-policy.toml` 整件 sha256 `e6855a4e914914de84350860214bdf8a0b3a9572dc1681ed36c9019ef5ab5eba`
-  - 政策版本：`sp:e6855a4e914914de`
-- 签法（人执行）：`python3 py/signoff.py sign ph:41e0ae3a654281b1 --by <你> --reason "<理由>"`
+  - **packet_hash：`ph:6f7373b96b1b90d2`**
+  - content_hash：`pp:d9858f3f33e99183`
+  - 包文件：`generated/model/signoff-packets/signoff-policy-mandate-store-unify.json`（**未跟踪、未提交**）
+  - 绑定：`core/law/signoff-policy.toml` 整件 sha256 `cb78d8d5d6200eb15e60780c0b9ae5382adebebc8913d93fa7d1d48f2b68501a`
+  - 政策版本：`sp:cb78d8d5d6200eb1`
+- 签法（人执行）：`python3 py/signoff.py sign ph:6f7373b96b1b90d2 --by <你> --reason "<理由>"`
+- 历史：旧包 `ph:41e0ae3a654281b1` 已由人签（`sp:e685…`），本补丁改政策后它只代表旧版；新版待人签上面这张。
 - 裁定本身也待签：`python3 py/ruling.py sign sign-mandate --by <你>`
 
 ## 七、坑（如实记）
 
-1. **政策换版必须补 `[[superseded]]`**：新增 `[mandate]` 段与事件种类后政策指纹从 `sp:f552…` 变为 `sp:e685…`；不把旧版指纹入链，存量 238 条事件会全红。已入链，老包老签零追改。
+1. **政策换版必须补 `[[superseded]]`**：新增 `[mandate]` 段与事件种类后政策指纹从 `sp:f552…` 变为 `sp:e685…`，本补丁再变为 `sp:cb78…`；不把旧版指纹入链，存量事件会全红。已入链，老包老签零追改。
 2. **待签 packet 不能随批提交**：提交后它变成「非本批新建且未签」，红线四会红，后续提交被 GRA-14 钩子拦。故包留工作树未跟踪；合入前须先签，或由主编排决定随签提交。
 3. **授权状行多一个 `packet_hash` 字段**：原任务行形状未列，但代签事件要机械回溯授权状，必须有；已写进闭集并装载即验，属加强不属放宽。
 4. **D1 与内容类准入不同**：用户令「代签准入＝七件全过」落在内容类；D1 方向类没有七件可算，本轨按「逐条点名 axiom_id＋包面四查」处置，未点名的 D1 一律拒。D1 未因此机器化，也未新增内容类欠账。
@@ -130,12 +131,19 @@ $ env PYTHONPATH=py python3 py/gates.py   # 编排令：只跑一次
 
 ## 八、下一步
 
-1. 人签裁定 `sign-mandate` 与政策 packet `ph:41e0ae3a654281b1`。
+1. 人签裁定 `sign-mandate` 与政策 packet `ph:6f7373b96b1b90d2`（旧 `ph:41e0…` 只代表旧版）。
 2. 合入 `integ/p0-p6`；在干净 HEAD 重跑 `gates.py`，确认执法登记转绿（聊天口红仍是环境缺件）。
 3. 发第一张授权状（示例）：
    `python3 py/signoff.py mandate grant --by moc --delegate "D席-DeepSeek" --scope E1,E2 --signals all --from 2026-12-02 --to 2027-06-02 --max-uses 200 --reason "内容类日常签核"`
    ——grant 本身会落一张 `mp:` 人签包；之后 `sign <ph> --delegate <m:…> --actor "D席-DeepSeek"` 才可代签。
 4. 后续可把「证据包写盘」接成 CLI（当前 `build_evidence_pack` 已是纯函数，代签扫描已认证据包仓）；本轨未擅自扩命令面。
+
+## 八之二、生产事故补丁（包仓统一）
+
+- **症状**：授权状包原落 `generated/model/sign-mandate-packets/`；`handbook` 只认政策 `[packet].store`，所以把 mp 包复制进标准包仓后，`signoff check` 的红线五又拿六件套 schema 校验它，129→125（两条 FAIL）。两边互斥。
+- **修法**：`[mandate].packet_store` 与 `[packet].store` 同仓（政策装载即验，不同即拒载）；包仓校验按 kind／前缀分派——`ph:` 走六件套闭集，`mp:` 走授权状闭集；`sign_packet` 明确拒收 mp 包（授权状不走模型书人签流）。不放宽：字段多／少一个仍红。
+- **夹具**：+2 例真跑——①mp 包在标准包仓不被六件套误杀；②mp 包字段多／少一个照样红。`signoff check` 131/131；`handbook --check` 退出 0。
+- **政策版本**：`sp:cb78d8d5d6200eb1`；新版待签包 `ph:6f7373b96b1b90d2`（旧 `ph:41e0…` 是旧版已签包，留史不追改）。
 
 ## 九、收工（taskbook close，未合并）
 
