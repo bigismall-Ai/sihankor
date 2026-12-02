@@ -23,7 +23,7 @@ core/law/seat-policy.toml；同日接入件批后接入件升格为完整接入 
 env 旧名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经接入段 legacy_env 继续认、env 压过接入件）：
     解析序皆空＝闭集缺席「端点未配置」；席位册不在场（克隆态零席位）或角色未派席＝同样
     如实缺席「端点未配置」（不瘫工具——剧本兜底）；SIH_EYE_OFFLINE=1 时 env 与接入件的
-    钥匙两级一律空（隔离开关，测试不烧钱）。预算同 eye-policy [llm] budget_calls/
+    端点/模型/钥匙两级一律空（隔离开关＝整席拔线，测试不烧钱且不拿真地址敲真端点）。预算同 eye-policy [llm] budget_calls/
     budget_tokens（会话内自守一份计数）。录音记 endpoint_source（老词表映射兼容）。
 
 传输层＝curl 子进程（runtimes 侧教训：urllib 的客户端签名被端点边缘封禁 CF 1010，
@@ -144,7 +144,8 @@ def resolve_endpoint(policy_llm: dict | None = None) -> tuple[str, str, str, str
     派席表 .sih/seats.toml 只有 [seats] 一张角色→接入引用映射表。
     席位＝派席表里 chat-decomposer 角色所指的那条接入（chat 四席底座共用一个
     端点解析；旧 env 名 SIH_BASE_URL/SIH_MODEL/SIH_API_KEY 经接入段 legacy_env 继续认，
-    行为等价）。SIH_EYE_OFFLINE=1＝隔离开关照旧：env 与接入件的钥匙两级一律空（测试不烧钱）。
+    行为等价）。SIH_EYE_OFFLINE=1＝隔离开关照旧：env 与接入件的端点/模型/钥匙两级一律空
+    （离线＝整席拔线：端点也清，不拿真地址敲真端点；测试不烧钱）。
     解析序皆空＝("", "", "", "unconfigured")——propose 时按闭集理由缺席「端点未配置」；
     派席表不在场（克隆态零席位）或角色未派＝同样如实缺席（不瘫工具，剧本兜底）；
     source 经薄政策 [schema].legacy_sources 映射回老录音面词表（runtime-env/sih-file/
