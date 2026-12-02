@@ -32,6 +32,19 @@ stdout 末行输出单行 JSON。
 桩与 `U/Mem/Subset/uNum/Pair` 都是**骨架零件，不表达语义**，生成文件里有专段说明。
 
 纪律：本工具只读 core/，只写 generated/lean/<book>.lean；不改模型、不改符号表、不落证明。
+
+语义档（--semantic）的算子译法——**一律 Lean 核心真运算，不立无约束公理桩**：
+  ∈ → List.Mem（`x ∈ l`）；∉ → `¬ (x ∈ l)`；
+  ⊆ → 展开成 ∀-包含（`∀ z : α, z ∈ a → z ∈ b`），不另立 Subset 公理、不建集合论；
+  Σ x ∈ S . e → `List.foldr (fun x acc => e + acc) 0 S`（有界求和＝真的逐项加总）；
+  ∪ → List.append（`a ++ b`）；有界量词 ∀/∃ x ∈ S . e → `∀/∃ x : α, x ∈ S → e`。
+  边界（写清楚，免得下一个人以为都能用）：
+    · ∩ 要可判等（DecidableEq），核心不透明种类没有该实例 → **不接**，遇即整册退旧译法、进降级账；
+    · 数值升降档（count／money／real 互转）尚未建：一条式子里把计数与实数混算，
+      只能在字典里二选一，选不出即整条判不了；
+    · `type` 注记（`(x : T)`）是元语言声明，不是 Lean 类型 → 语义档不接（与旧译法同判，进降级账）。
+  负例自证：每次跑都跑 selftest_type_layer（坏式三条必须被杀、好式五条必须过且 Lean 真接受），
+  不传 --semantic 也跑——pre-commit 的 `lean_sketch --all` 即把它带进 CI。
 """
 from __future__ import annotations
 
@@ -647,11 +660,8 @@ class Inferencer:
         self.free_order: list[str] = []
         self.binder_ty: dict[tuple[int, str], Ty] = {}
         self.used: list[str] = []
-        self.mem_used = False
-        self.subset_used = False
-        self.sum_used = False
-        self.union_used = False
-        self.inter_used = False
+        self.binder_seq = 0                  # 展开 ⊆／Σ 时用的新鲜束定名序号（防捕获自由变量）
+        self.subset_ty: dict[int, object] = {}   # ⊆ 节点的元素种类，展开成 ∀-包含时要标出来
         self.numeric_vars: set[int] = set()   # 数字字面量留下的「须为 numeric 种类」约束
         self.ordered_vars: set[int] = set()   # 比较算子留下的「须为 ordered 种类」约束
 
@@ -804,11 +814,10 @@ class Inferencer:
             for name, dom in binds:
                 if dom is not None:
                     # 有界量词／有界求和（`∀ x ∈ S .`／`Σ x ∈ S .`）：论域必须是集合，
-                    # 束定变量取集合的成员种类——成员关系不进 Lean 类型，落成 MemL 前提。
+                    # 束定变量取集合的成员种类。译法是真运算（List.Mem／List.foldr），不是桩。
                     elem = self.fresh()
                     self.unify(self.infer(dom), Ty("set", (elem,)),
                                f"（量词 `{q} {name} ∈ …` 的论域必须是集合）")
-                    self.mem_used = True
                     v = elem
                 else:
                     v = self.fresh()
@@ -818,12 +827,9 @@ class Inferencer:
                 names.append((name, v))
             body_ty = self.infer(body)
             if q == "Σ":
-                self.sum_used = True
-                concrete = self.resolve(body_ty)
-                if not self.sorts.is_numeric(concrete):
-                    raise Unresolved(f"{self.fact}: 求和体不是 numeric 种类"
-                                     f"（{self.show(concrete)}）")
-                ret = concrete
+                # 求和体必须是 numeric 种类；落不定就进 numeric_vars，由末检兜底（不许默认成计数）。
+                self._require(body_ty, "numeric", "Σ")
+                ret = body_ty
             else:
                 self.unify(body_ty, PROP, "（量词体必须是命题）")
                 ret = PROP
@@ -845,18 +851,17 @@ class Inferencer:
             self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
             return PROP
         if op in ("∈", "∉"):
-            self.mem_used = True
             left = self.infer(lhs)
             right = self.infer(rhs)
             self.unify(right, Ty("set", (left,)), f"（{op} 右侧应为集合）")
             return PROP
         if op == "⊆":
-            self.subset_used = True
             left = self.infer(lhs)
             right = self.infer(rhs)
             elem = self.fresh()
             self.unify(left, Ty("set", (elem,)), "（⊆ 左侧应为集合）")
             self.unify(right, Ty("set", (elem,)), "（⊆ 右侧应为集合）")
+            self.subset_ty[id(node)] = elem
             return PROP
         if op in ("+", "-", "*", "/", "^"):
             ty = self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
@@ -866,17 +871,18 @@ class Inferencer:
             ty = self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
             self._require(ty, "ordered", op)
             return PROP
-        if op in ("∪", "∩"):
+        if op == "∪":
             left = self.infer(lhs)
             right = self.infer(rhs)
             elem = self.fresh()
-            self.unify(left, Ty("set", (elem,)), f"（`{op}` 左侧应为集合）")
-            self.unify(right, Ty("set", (elem,)), f"（`{op}` 右侧应为集合）")
-            if op == "∪":
-                self.union_used = True
-            else:
-                self.inter_used = True
+            self.unify(left, Ty("set", (elem,)), "（`∪` 左侧应为集合）")
+            self.unify(right, Ty("set", (elem,)), "（`∪` 右侧应为集合）")
             return Ty("set", (elem,))
+        if op == "∩":
+            # 交集要可判等（List.filter 需要 DecidableEq），本仓核心里不透明种类没有这个实例；
+            # 不拿桩冒充——整册退旧译法，逐条进降级账。
+            raise Unresolved(f"{self.fact}: 算子 `∩` 要可判等，核心不透明种类无可判等实例"
+                             "（本轨不接，留降级）")
         raise Unresolved(f"{self.fact}: 算子 `{op}` 无类型规则")
 
     def infer_formula(self, ast) -> None:
@@ -917,11 +923,13 @@ class Inferencer:
                 if dom is not None:
                     domt = self.text(dom)
                     if q == "Σ":
-                        inner = f"(SumL {domt} (fun {idt} : {tyt} => {inner}))"
+                        # 真运算：对集合（List）逐项加总的 foldr，不是桩。
+                        acc = self.fresh_binder("acc")
+                        inner = (f"(List.foldr (fun {idt} {acc} => {inner} + {acc}) 0 {domt})")
                     elif q == "∀":
-                        inner = f"(∀ {idt} : {tyt}, (MemL {idt} {domt} → {inner}))"
+                        inner = f"(∀ {idt} : {tyt}, ({idt} ∈ {domt} → {inner}))"
                     else:
-                        inner = f"(∃ {idt} : {tyt}, (MemL {idt} {domt} ∧ {inner}))"
+                        inner = f"(∃ {idt} : {tyt}, ({idt} ∈ {domt} ∧ {inner}))"
                 elif kw is not None:
                     inner = f"({kw} {idt} : {tyt}, {inner})"
                 else:
@@ -943,19 +951,36 @@ class Inferencer:
             if op == "≠":
                 return f"(Ne {left} {right})"
             if op == "∈":
-                return f"(MemL {left} {right})"
+                # 真运算：Lean 核心的 List.Mem（`x ∈ l`），不另立成员关系公理。
+                return f"({left} ∈ {right})"
             if op == "∉":
-                return f"(Not (MemL {left} {right}))"
+                return f"(¬ ({left} ∈ {right}))"
             if op == "⊆":
-                return f"(SubsetL {left} {right})"
+                # 真运算：包含展开成 ∀-包含（不建集合论，只用 List.Mem）。
+                elem = self.sorts.lean(self.resolve(self.subset_ty[id(node)]))
+                v = self.fresh_binder("sub")
+                return f"(∀ {v} : {elem}, ({v} ∈ {left} → {v} ∈ {right}))"
             if op in ("+", "-", "*", "/", "^", "≤", "≥", "<", ">"):
                 return f"({left} {op} {right})"
             if op == "∪":
-                return f"(UnionL {left} {right})"
+                # 真运算：List.append（`++`），不是桩。
+                return f"({left} ++ {right})"
             if op == "∩":
-                return f"(InterL {left} {right})"
+                raise Unresolved(f"{self.fact}: 算子 `∩` 本轨不接（要可判等，见 infer_bin）")
             raise Unresolved(f"{self.fact}: 算子 `{op}` 无文本译法")
         raise Unresolved(f"{self.fact}: 节点 {tag} 无文本译法")
+
+    def fresh_binder(self, base: str) -> str:
+        """展开 ⊆／Σ 用的束定名：必须不撞自由变量、不撞已用的束定名、不撞符号表，
+        否则 Lean 里会捕获（`∀ x, …` 把式子里的自由 x 吃掉）。"""
+        while True:
+            self.binder_seq += 1
+            name = f"{base}{self.binder_seq}"
+            if name in self.free or name in self.env or name in self.sig:
+                continue
+            if any(name == lean_ident(n) for n in self.used):
+                continue
+            return name
 
     def free_param_groups(self) -> list[tuple[list[str], Ty]]:
         groups: list[tuple[list[str], Ty]] = []
@@ -1117,7 +1142,6 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     texts = []
     errors: list[tuple[str, str]] = []
     used: list[str] = []
-    mem_used = subset_used = sum_used = union_used = inter_used = False
 
     for rec in book["formulas"]:
         fid = rec["fact_id"]
@@ -1136,11 +1160,6 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         for n in inf.used:
             if n not in used:
                 used.append(n)
-        mem_used = mem_used or inf.mem_used
-        subset_used = subset_used or inf.subset_used
-        sum_used = sum_used or inf.sum_used
-        union_used = union_used or inf.union_used
-        inter_used = inter_used or inf.inter_used
 
     if errors:
         # 整册退旧译法：生成物与关档逐字节同构，只在头注多一行「为什么退」。
@@ -1186,21 +1205,13 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
                      "  —— sorts.toml 里 params=0 的不透明种类")
     else:
         lines.append("    （无自有不透明种类）")
-    if mem_used:
-        lines.append("    MemL : {α : Type} → α → List α → Prop  —— ∈（set 用 List 表示；L 后缀避 Lean 核心名）")
-    if subset_used:
-        lines.append("    SubsetL : {α : Type} → List α → List α → Prop  —— ⊆（set 用 List 表示；L 后缀避 Lean 核心名）")
-    if sum_used:
-        lines.append("    SumL : {α β : Type} → [Add β] → [OfNat β 0] → List α → (α → β) → β"
-                     "  —— Σ（对集合逐项加总；只保类型与元数，语义不证）")
-    if union_used:
-        lines.append("    UnionL : {α : Type} → List α → List α → List α  —— ∪（只保类型与元数）")
-    if inter_used:
-        lines.append("    InterL : {α : Type} → List α → List α → List α  —— ∩（只保类型与元数）")
+    lines.append("    （∈／⊆／Σ／∪ 不立公理桩：一律译成 Lean 核心的真运算——")
+    lines.append("      ∈ 用 List.Mem，⊆ 展开成 ∀-包含，Σ 用 List.foldr，∪ 用 List.append；")
+    lines.append("      ∩ 要可判等、核心不透明种类没有该实例，本轨不接，遇即整册退旧译法。）")
     lines.append("")
     lines.append("  译法：call→套用；id→变量；num→Nat 字面量；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；")
-    lines.append("        →→Lean 箭头；∈→MemL；⊆→SubsetL；≤≥+-*/^→真运算；元组→Prod.mk；")
-    lines.append("        Σ→SumL；∪→UnionL；∩→InterL；有界量词→∀/∃＋MemL 前提；")
+    lines.append("        →→Lean 箭头；∈→List.Mem；⊆→∀-包含；≤≥+-*/^→真运算；元组→Prod.mk；")
+    lines.append("        Σ→List.foldr；∪→List.append；有界量词→∀/∃＋成员前提；")
     lines.append("        ∀∃→∀/∃ x : 真类型。")
     lines.append("-/")
     lines.append("")
@@ -1209,16 +1220,6 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     lines.append("-- ── 类型层零件（core/law/sorts.toml）─────────────────────────")
     for t in sorted(opaque):
         lines.append(f"axiom {t} : Type")
-    if mem_used:
-        lines.append("axiom MemL : {α : Type} → α → List α → Prop")
-    if subset_used:
-        lines.append("axiom SubsetL : {α : Type} → List α → List α → Prop")
-    if sum_used:
-        lines.append("axiom SumL : {α β : Type} → [Add β] → [OfNat β 0] → List α → (α → β) → β")
-    if union_used:
-        lines.append("axiom UnionL : {α : Type} → List α → List α → List α")
-    if inter_used:
-        lines.append("axiom InterL : {α : Type} → List α → List α → List α")
     lines.append("")
     lines.append("-- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──")
     for name in sorted(used):
@@ -1247,6 +1248,102 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     return "\n".join(lines), {"facts": facts, "degraded": [], "hard": [],
                               "line_map": line_map, "used": used,
                               "semantic": "typed"}
+
+
+# ==========================================================================
+# 三·六、类型层负例自证（闸可杀，不自证）——坏式必须红、好式必须绿
+# ==========================================================================
+# 每次跑都跑（不传 --semantic 也跑）：pre-commit 调 `lean_sketch --all`，本段随之进 CI。
+# 坏式＝故意让种类对不上（集合位给计数、命题位给计数），必须判不了（整册退旧译法）；
+# 好式＝把 ∈／⊆／Σ／∪／有界量词四条真运算各写一次，必须判得了，且 Lean 真接受。
+SELFTEST_SIG = [
+    ("st_set", "function", 1, "id -> set claim"),
+    ("st_cnt", "function", 1, "id -> count"),
+    ("st_prop", "predicate", 1, "id"),
+    ("st_onclaim", "predicate", 1, "claim"),
+    ("st_num", "function", 1, "id -> real"),
+    ("st_ids", "meta", 0, "set claim"),
+]
+SELFTEST_GOOD = [
+    "st_set(a) ⊆ st_set(b)",
+    "∀ c ∈ st_set(a) . st_onclaim(c)",
+    "st_num(a) = (Σ c ∈ st_set(a) . 1)",
+    "st_set(a) ∪ st_set(b) = st_set(c)",
+    "st_cnt(a) ≥ 0",
+    "x ∈ st_set(a)",
+]
+SELFTEST_BAD = [
+    ("集合位给了计数", "st_cnt(a) ⊆ st_set(b)"),
+    ("命题与计数比大小", "st_prop(a) = st_cnt(b)"),
+    ("交集本轨不接", "st_set(a) ∩ st_set(b) = st_set(c)"),
+]
+
+
+def _selftest_sig(sorts: SortTable) -> tuple[dict, dict]:
+    sig: dict[str, dict] = {}
+    for name, kind, arity, text in SELFTEST_SIG:
+        row = {"name": name, "kind": kind, "arity": arity, "type": text,
+               "status": "stable", "term": "selftest"}
+        sig[name] = {"kind": kind, "arity": arity, "multi": False, "row": row}
+    return sig, load_symbol_types(sig, sorts)
+
+
+def _selftest_compile(src: str) -> str | None:
+    """好式必须被 Lean 真吃掉；返回 None 表示过，返回文本表示红因。"""
+    binary, why = lean_path()
+    if binary is None:
+        return f"没有 lean（{why}）"
+    import tempfile
+    OUT.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix="_selftest_", suffix=".lean", dir=str(OUT))
+    try:
+        Path(name).write_text(src, encoding="utf-8")
+        p = subprocess.run([binary, name], capture_output=True, text=True,
+                           timeout=TIMEOUT, cwd=str(OUT),
+                           env={**os.environ,
+                                "PATH": str(Path(binary).parent) + ":" + os.environ.get("PATH", "")})
+        if p.returncode != 0:
+            return ((p.stdout + p.stderr).strip().splitlines() or ["lean 非零退出"])[0][:200]
+        return None
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def selftest_type_layer() -> list[str]:
+    """返回问题清单；空即自证过。任何一条不过 → 整个门判红（不许静默）。"""
+    problems: list[str] = []
+    try:
+        sorts = load_sorts()
+    except SortError as e:
+        return [f"种类词表装载失败：{e}"]
+    sig, symtypes = _selftest_sig(sorts)
+
+    good = {"name": "_selftest_good",
+            "formulas": [{"fact_id": f"_ST-G{i}", "expression": e,
+                          "semantic_label": "自证正例"} for i, e in enumerate(SELFTEST_GOOD, 1)]}
+    try:
+        src, meta = render_book_semantic(good, sig, sorts, symtypes)
+    except (SketchError, SortError) as e:
+        return [f"正例整套译不了：{e}"]
+    if meta.get("semantic") != "typed":
+        problems.append("正例（∈／⊆／Σ／∪／有界量词各一）没定成真类型——"
+                        f"{meta.get('semantic_errors', ['?'])[0]}")
+    else:
+        red = _selftest_compile(src)
+        if red:
+            problems.append(f"正例过了类型推理但 Lean 不收：{red}")
+
+    for why, expr in SELFTEST_BAD:
+        bad = {"name": "_selftest_bad",
+               "formulas": [{"fact_id": "_ST-X1", "expression": expr,
+                             "semantic_label": "自证负例"}]}
+        try:
+            _src, meta = render_book_semantic(bad, sig, sorts, symtypes)
+        except (SketchError, SortError):
+            continue          # 硬拒也算红（杀掉即合格）
+        if meta.get("semantic") != "fallback":
+            problems.append(f"负例没被杀（{why}）：{expr}")
+    return problems
 
 
 # ==========================================================================
@@ -1368,6 +1465,14 @@ def main(argv: list[str]) -> int:
     print("  口径：只验类型与元数一致，不证明命题为真（只陈述、无证明、无 sorry）")
 
     OUT.mkdir(parents=True, exist_ok=True)
+
+    st = selftest_type_layer()
+    if st:
+        for p in st:
+            print(f"  [SELFTEST RED] {p}")
+        return emit("reject", {"selftest": st}, 1)
+    print("  [SELFTEST] 通过：坏式三条被杀、好式（∈／⊆／Σ／∪／有界量词）Lean 真接受")
+
     report: dict[str, dict] = {}
     reds: list[dict] = []
     total_start = time.perf_counter()
