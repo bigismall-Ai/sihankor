@@ -1,0 +1,93 @@
+# lean/analysis —— 分析档隔离包（可引 mathlib，只进 CI）
+
+制度前提（用户 2026-12-02 同意）：语义分两档——
+**核心档**零依赖秒级（`core/law/axioms/*.lean`，`lean AX-*.lean` 直接跑）；
+**分析档**（本包）可引 mathlib，只进 CI，运行时零调用。
+
+本包是完全隔离的一棵树：自己带 `lean-toolchain`、`lakefile.toml`、`lake-manifest.json`，
+不碰仓根 `lean-toolchain`，也不让 `lean/analysis/` 之外的任何 `.lean` 引 mathlib。
+
+## 目录
+
+| 件 | 作用 |
+|---|---|
+| `lean-toolchain` | 包内工具链钉版：`leanprover/lean4:v4.35.0`（与仓根同版，也与所钉 mathlib commit 要求一致） |
+| `lakefile.toml` | 包定义；mathlib 钉死 commit `1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa`（2026-10-16），不用 `master` 浮动 |
+| `lake-manifest.json` | `lake update` 产出的完整依赖锁（mathlib 及其传递依赖逐条钉 rev） |
+| `Analysis.lean` | 库入口（`import Analysis.Basic`） |
+| `Analysis/Basic.lean` | 最小可用模块＋样板定理（压缩映射唯一不动点，`ℝ` 上 `f x = x/2`） |
+| `check_isolation.py` | 隔离闸：包外禁 mathlib、包内禁 `sorry`/`admit`、包内禁 umbrella `import Mathlib` |
+
+## 本地构建（单命令直跑）
+
+```bash
+cd lean/analysis
+lake exe cache get     # 拉 mathlib 预编译产物（首次必须；约 2–5 GB，视缓存命中）
+lake build             # 编本包（mathlib 产物命中缓存时只编本包 2 个模块）
+```
+
+前置：`elan` 在 PATH（`~/.elan/bin`）。工具链已由包内 `lean-toolchain` 指定为 v4.35.0。
+
+## 隔离闸
+
+```bash
+python3 lean/analysis/check_isolation.py          # 从脚本位置自动找仓根
+python3 lean/analysis/check_isolation.py --root . # 显式指定仓根
+```
+
+检查三条：
+
+1. `lean/analysis/` 之外的**任何** `.lean` 不许 `import Mathlib` / `import Mathlib.X`；
+2. `lean/analysis/` 之内不许 `sorry` / `admit`；
+3. `lean/analysis/` 之内不许 umbrella `import Mathlib`（只许引具体模块）。
+
+退出码：`0`＝绿，`1`＝有违例，`2`＝用法错/仓根不合。stdout 末行是单行 JSON。
+注释（`/- -/` 可嵌套、`--`）先剥再匹配，注释里提到 `sorry`/`import Mathlib` 不误报。
+
+## CI 接法
+
+```yaml
+# 关键步骤（命令单条直跑，禁管道吞退出码）
+- run: |
+    curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+    echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+- uses: actions/cache@v4
+  with:
+    path: |
+      ~/.elan
+      lean/analysis/.lake/packages
+    key: lean-${{ hashFiles('lean/analysis/lean-toolchain', 'lean/analysis/lake-manifest.json') }}
+- run: cd lean/analysis && lake exe cache get
+- run: cd lean/analysis && lake build
+- run: python3 lean/analysis/check_isolation.py
+```
+
+**缓存策略**：两层都要缓存——`~/.elan`（工具链，约 3 GB）与
+`lean/analysis/.lake/packages`（mathlib 检出＋oleans，最大头）。
+`lake exe cache get` 仍然照跑：它按内容哈希补齐缓存没覆盖的 olean，命中即秒回
+（本机实测：全部命中时 12 秒，输出 `No files to download`）。
+缓存 key 用 `lean-toolchain`＋`lake-manifest.json` 的哈希——**manifest 变了就必须换 key**，
+否则会拿旧 rev 的产物冒充新 rev（假绿）。
+
+**实测构建时间**（本机 macOS arm64，2026-12-02，钉版 mathlib `1e75e9d`）：
+
+- 冷启动（无 `.lake/packages`）：`lake update` 克隆 mathlib 及全部传递依赖＋
+  `cache get` 下载 9044 个文件（约 6.6 GB 解压后），合计约 **50 分钟**（下载约 1.5 MB/s）；
+- 缓存命中：`lake exe cache get` 12 秒（`No files to download`）；
+- `lake build`：首次 4.3 秒，复跑 1.4 秒（`Build completed successfully (1722 jobs)`）。
+  1722 个 job 里真正编的只有本包 2 个模块，其余全部走 mathlib 预编译产物。
+- 不跑 `cache get` 从零编 mathlib 是数小时级，CI 不可接受——所以缓存是硬要求。
+
+**失败回退方案**：
+1. `cache get` 失败（缓存服务不可达/哈希不命中）→ 先重试一次；仍失败则只编本包所依赖的
+   mathlib 模块子集（`lake build Analysis` 会按依赖编，仍可能很慢），CI 上加超时上限并报黄不报绿；
+2. git 拉取失败（网络抖动）→ 重试 `lake update`（增量续传，不重头克隆）；
+3. 工具链下载失败 → 用 `~/.elan` 缓存；无缓存则 CI 红（不静默降级）；
+4. 任何情况下**不许**把「没编过」报成绿：`lake build` 非零退出即红。
+
+## 升级 mathlib
+
+改两处且必须同版：`lakefile.toml` 的 `rev` 与包内 `lean-toolchain`
+（新 commit 的 `lean-toolchain` 是什么就写什么），然后 `lake update` 重生成
+`lake-manifest.json`，全量重跑本包与隔离闸。仓根 `lean-toolchain` 是否跟版，见
+`REPORT-p3-mathlib-pkg.md` 的红字提醒（核心档要不要跟，需人裁）。
