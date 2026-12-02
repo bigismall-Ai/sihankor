@@ -1,4 +1,4 @@
-<!-- source: identities@637073fbe2be0c3e template@vt:38adb09820f40e06 -->
+<!-- source: identities@4b75480568e2daea template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@637073fbe2be0c3e template@vt:38adb09820f40e06 · 公式 254 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@4b75480568e2daea template@vt:38adb09820f40e06 · 公式 255 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>254</div><div class=k>公式</div></div>
+<div class=card><div class='n '>255</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>254</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>255</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -536,6 +536,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-261'><td><code>M-261</code></td><td>记忆可信转正律（MEM-14）：隔离件转正必须原有 quarantined 态、带非空 provenance，且由可信空 actor 发起；模型不得自转正。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-14"><code>MEM-14</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory；见证 py/witness/MEM-14.toml。</td></tr>
 <tr id='m-M-262'><td><code>M-262</code></td><td>记忆注入活跃态律（MEM-15）：只有 status=active 的记忆才能进入召回与上下文注入；隔离件不参与 BM25 召回、配额与容量淘汰。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-15"><code>MEM-15</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory_retrieve；见证 py/witness/MEM-15.toml。</td></tr>
 <tr id='m-M-263'><td><code>M-263</code></td><td>并发硬上限律（AGT-45）：施工与调研两条泳道分别持 4 个 OS 文件锁槽，活跃数不得超过政策上限；taskbook 派单、网关工具执行、评测 harness 三处真拦，槽满即拒。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-45"><code>AGT-45</code></a></td><td class=muted>出处：4+4 并发执法批；执法面＝runtime/sihruntime/concurrency.py、py/taskbook.py:dispatch、runtime/sihruntime/gateway.py:invoke；见证 py/witness/AGT-45.toml。</td></tr>
+<tr id='m-M-264'><td><code>M-264</code></td><td>压缩迭代的几何收敛率（CONV-07）：T 是压缩映射、压缩常数 0 ≤ λ &lt; 1 时，对任意 ε &gt; 0 存在步数 N，此后迭代点到不动点的距离都小于 ε——收敛不只「会停」，还给跨轮快慢。机器证明住分析档 core/law/axioms/analysis/Convergence.lean（Analysis.dist_iterate_fixedPoint_le 等七定理，mathlib)；条文不挂 derived_from（方向是定理→条文，不是条文→条文），也不挂在册公理（证明自足于 mathlib）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-CONV-07"><code>CONV-07</code></a></td><td class=muted>出处：P4 首证（REPORT-p4-first-proof.md §四候选原文＋§五分析档证书卡点；P4-B 落册批补公式级证书分档）；见证 py/witness/CONV-07.toml（正例／误差不缩负例／非压缩空真臂）；定理文件＝core/law/axioms/analysis/Convergence.lean。</td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
