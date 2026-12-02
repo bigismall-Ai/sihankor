@@ -158,6 +158,7 @@ coverage：公式 254 覆盖 254、铭牌 18（孤儿 0）、problems []（statu
   2. **执法登记**：`门禁台账过旧：最新行 commit a0cf83716922 ≠ HEAD 5c4f3c7c344e——在 HEAD 干净树上重跑`。
 - 与本批直接相关的门全绿：自检、见证、推导、覆盖、核签、Lean、防漂、接门等。
 - 未跑第二趟全量门（按任务书纪律；收口 close 会自行跑两趟并对照基线）。
+  close 的两趟读数与本单趟的差异（补笔未做导致「自报」红）见 §七，已逐项交代。
 
 ## 六、下一步
 
@@ -170,4 +171,42 @@ coverage：公式 254 覆盖 254、铭牌 18（孤儿 0）、problems []（statu
 
 ## 七、收口 close（实测）
 
-（见下节实测输出。）
+命令：
+
+```
+env PYTHONPATH=py python3 py/taskbook.py close \
+  --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p5d1-bookmodels \
+  --branch law/p5d1-book-models --base integ/p0-p6
+```
+
+结果：**1/5 绿、4/5 红**（close 只核验，不合并；实测于 commit `6af5fe3`）。原样读数：
+
+```
+基线红名单来源：台账最近一行（commit=a0cf8371）（1 道红）
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+       （找 runtime/tests/test_*.py、runtime/proofs/**、experiments/rigs/**/test_*.py）
+      复现：git log --oneline master..HEAD && git diff --name-only master...HEAD
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+  ✗ gates 两趟对照（第二趟不劣于基线红名单）——第二趟比基线多红：自报、执法登记
+      第二趟红：["自报", "聊天口", "执法登记"]；基线：["聊天口"]
+  ✗ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——AGENTS.md 重渲后与提交里那件不同
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：4/5 项红（close 只核验，不合并）
+```
+
+**为什么不硬凑、逐项交代：**
+
+1. **考题件两项红是纯数据轨的结构性结果**：任务铁律只许新增 `py/witness/book-model/` 下的文件，
+   本批相对 `integ/p0-p6` 的 diff 因此只有 4 个模型 toml＋本报告，没有 `runtime/tests/test_*.py`
+   等考题件（P5-C 的 `test_derive_book_model.py` 已在基线里，不算本批新增）。要让这两项绿，
+   必须新增一件考题——与铁律冲突，故如实记红，不硬凑、不偷偷越界。
+2. **补笔红**：本报告落在仓根后，`AGENTS.md` 的「仓根地图」段少列了它；正确的补笔是跑
+   `py/guide.py --agents` 并提交生成物 `AGENTS.md`——那是改仓根生成物，铁律不许，故未做。
+   实测差异只有一行（地图根文件清单加入 `REPORT-p5d1-book-models.md`），与公式／模型无关。
+3. **gates 对照红**：第二趟多出的「自报」即上条补笔未做；「执法登记」是级联红——台账最新行
+   commit `a0cf8371` ≠ 当时 HEAD，而三查②又把上一行里「自报=reject」判为钉面不真绿。
+   本批自己的门两趟都绿（推导、见证、覆盖、自检、接门等），与 §五的手动单趟读数一致。
+4. **绿的一项**：提交前缀合仓规。
+
+close 跑出的 `core/law/gate-ledger.ndjson` 台账行按 P5-C 同规未扫进施工提交（已还原工作区改动）；
+本批的实质产物只有 4 个整册模型 toml 与本报告，未 merge、未碰主检出。
