@@ -321,4 +321,24 @@ cf58f77 test: P6-B 四数报账负例自证（只有正例的假公式目录不�
 
 ## 九、收口闸 close（口径修正后重跑）
 
-（close 跑完后在此补真实结果。）
+命令：
+
+```
+env PYTHONPATH=py python3 py/taskbook.py close --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p6b-fournumbers --branch feat/p6b-four-numbers --base integ/p0-p6
+```
+
+结果：**0/5 项红（status ok）**。
+
+```
+收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-p6b-fournumbers（分支 feat/p6b-four-numbers／基线 integ/p0-p6）
+基线红名单来源：台账最近一行（commit=f756c031）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——11 笔提交；考题件：runtime/tests/test_four_numbers.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_four_numbers:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记；基线来源：台账最近一行（commit=f756c031））
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+```
+
+说明：close 自己跑的两趟门第二趟红 2 道（聊天口、执法登记），与基线同名单；
+口径修正没有引入新红。close 追加的门禁台账行按既有先例**还原**，不混进施工提交。
