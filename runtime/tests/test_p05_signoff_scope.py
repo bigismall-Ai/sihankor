@@ -45,14 +45,12 @@ class SignoffEvidenceScopeExam(unittest.TestCase):
         tiers = {t["id"]: t for t in pol["tier"]}
         self.assertEqual("evidence", tiers["E1"]["disposition"])
         self.assertEqual("evidence", tiers["E2"]["disposition"])
-        self.assertEqual("packet", tiers["D1"]["disposition"])   # 新增 fact 仍人签（本次未改）
-        self.assertEqual("ruling", tiers["D3"]["disposition"])   # 动公理仍人签
-        self.assertEqual("ruling", tiers["D5"]["disposition"])   # 退档仍人签
+        self.assertEqual("packet", tiers["D1"]["disposition"])   # 动公理／退档仍人签
         self.assertEqual(7, len(pol["evidence"]["items"]))
         self.assertIn("tide_closure", pol["evidence"]["items"])
 
     def test_deletion_is_content_not_packet(self) -> None:
-        """删条目判 E2（evidence）；动公理判 D3（ruling）——两类别混线即红。"""
+        """删条目判 E2（evidence）；新增条文判 E1（evidence）；动公理判 D1（packet）。"""
         sys.path.insert(0, str(ROOT / "py"))
         import copy
 
@@ -70,12 +68,21 @@ class SignoffEvidenceScopeExam(unittest.TestCase):
         self.assertEqual("E2", cls["tier"])
         self.assertEqual("evidence", cls["disposition"])
 
+        after_add = copy.deepcopy(before)
+        after_add["facts"]["EXAM-NEW"] = {
+            "expression": "x_new = x_new", "axiom_context": [], "derived_from": [],
+            "identity": "si:" + "7" * 16, "tier": "alpha_normalized",
+            "label": "考题新增条文", "gloss": "只用于考题。"}
+        cls_add = so.classify(before, after_add, pol)
+        self.assertEqual("E1", cls_add["tier"])
+        self.assertEqual("evidence", cls_add["disposition"])
+
         aid = sorted(before["axioms"])[0]
         after_ax = copy.deepcopy(before)
         after_ax["axioms"][aid] = str(after_ax["axioms"][aid]) + " "
         cls_ax = so.classify(before, after_ax, pol)
-        self.assertEqual("D3", cls_ax["tier"])
-        self.assertEqual("ruling", cls_ax["disposition"])
+        self.assertEqual("D1", cls_ax["tier"])
+        self.assertEqual("packet", cls_ax["disposition"])
 
 
 if __name__ == "__main__":

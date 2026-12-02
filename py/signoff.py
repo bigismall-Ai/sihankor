@@ -1484,8 +1484,15 @@ def _semantic_diff_lines(changes: list[dict]) -> list[str]:
     return lines
 
 
-def _evidence_expected_false(after: dict, affected: list[str]) -> dict:
-    """六件之六：受影响公式的 expected=false 负例逐条列档（零条也如实记）。"""
+def _evidence_expected_false(after: dict, affected: list[str],
+                             added: list[str] | None = None, runner=None) -> dict:
+    """六件之六：受影响公式的 expected=false 逐条列档（零条也如实记）。
+
+    新增条文即改数学模型书（用户口径延伸）：每一条新增公式**至少一条反例**
+    （expected=false）——缺反例即本件不 ok，新增不签。
+    """
+    if runner is not None:
+        return runner(after, affected, added or [])
     sys.path.insert(0, str(PY))
     import witness as wit
 
@@ -1493,7 +1500,10 @@ def _evidence_expected_false(after: dict, affected: list[str]) -> dict:
     rows = [{"id": c.get("id"), "fact": c.get("fact"), "note": c.get("note", "")}
             for c in wit.load_cases_all(wit.WITNESS_DIR)
             if c.get("fact") in aff and c.get("expected") is False]
-    return {"ok": True, "rows": rows, "count": len(rows)}
+    have = {r["fact"] for r in rows}
+    missing = [fid for fid in (added or []) if fid not in have]
+    return {"ok": not missing, "rows": rows, "count": len(rows),
+            "missing_added": missing}
 
 
 def _evidence_tide_closure(before: dict, after: dict, deleted: list[str]) -> dict:
@@ -1544,7 +1554,8 @@ def build_evidence_pack(before: dict, after: dict, cls: dict | None = None,
                         policy: dict | None = None, *,
                         witness_runner=None, derive_runner=None,
                         lean_runner=None, lean_baseline=None,
-                        rebases: list[dict] | None = None) -> dict:
+                        rebases: list[dict] | None = None,
+                        expected_false_runner=None) -> dict:
     """纯函数（除注入的现算器外）：证据包六件逐项现算；缺项即 missing 点名。
 
     返回 {tier, tier_name, disposition, changes, basis, evidence}；evidence.items 逐件带
@@ -1554,6 +1565,7 @@ def build_evidence_pack(before: dict, after: dict, cls: dict | None = None,
     c = cls if cls is not None else classify(before, after, pol)
     affected = _evidence_affected(c["changes"])
     deleted = sorted(set(before["facts"]) - set(after["facts"]))
+    added = sorted(set(after["facts"]) - set(before["facts"]))
     items = {
         "witness_bidirectional": (witness_runner(before, after, affected)
                                   if witness_runner is not None
@@ -1566,7 +1578,8 @@ def build_evidence_pack(before: dict, after: dict, cls: dict | None = None,
             before, after, rebases if rebases is not None else _load_rebases()),
         "semantic_diff": {"ok": bool(_semantic_diff_lines(c["changes"])),
                           "lines": _semantic_diff_lines(c["changes"])},
-        "expected_false": _evidence_expected_false(after, affected),
+        "expected_false": _evidence_expected_false(
+            after, affected, added, runner=expected_false_runner),
         "tide_closure": _evidence_tide_closure(before, after, deleted),
     }
     missing = [k for k in EVIDENCE_ITEMS
@@ -1616,7 +1629,8 @@ def _last_evidence_baseline(events: list[dict], retracted: set[int]):
 def sign_evidence(before: dict, after: dict, policy: dict | None = None,
                   ledger_path: Path = DEFAULT_LEDGER, *,
                   witness_runner=None, derive_runner=None,
-                  lean_runner=None, rebases: list[dict] | None = None) -> dict:
+                  lean_runner=None, rebases: list[dict] | None = None,
+                  expected_false_runner=None) -> dict:
     """内容类机器签：档位处置＝evidence → 证据包六件全过 → 追加 evidence_signed。
 
     非法情形一律拒签、零落账：政策不在场／档位未命中／处置非 evidence／
@@ -1642,7 +1656,8 @@ def sign_evidence(before: dict, after: dict, policy: dict | None = None,
                                  witness_runner=witness_runner,
                                  derive_runner=derive_runner,
                                  lean_runner=lean_runner, lean_baseline=baseline,
-                                 rebases=rebases)
+                                 rebases=rebases,
+                                 expected_false_runner=expected_false_runner)
     missing = packet["evidence"]["missing"]
     if missing:
         return {"decision": "REFUSED",
@@ -2958,16 +2973,23 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             f"{nb} 包；真包被误伤={any('FIXTURE-D0' in x for x in all_bad)}")
 
     # —— D1 收签流正负例（RUL preflight-screws §三；全部临时目录，不碰生产台账）——
+    # 注：新增公式自 P0.5 起判 E1（evidence 机器签），本块的 D1 包只用于**验人签收签流
+    #     与包面四查的机械面**——把包改为 D1/packet 档并重算哈希（签核流夹具，非编造政策）。
     after_add = copy.deepcopy(before)
-    after_add["facts"]["EVI-98"] = {                       # 仅新增一条 → D1（处置 packet）
+    after_add["facts"]["EVI-98"] = {                       # 仅新增一条 → E1（处置 evidence）
         "expression": "a = a", "axiom_context": [], "derived_from": [],
         "identity": "si:" + "a" * 16, "tier": "alpha_normalized",
         "label": "测试新增", "gloss": "测试用新增公式，收签流夹具。"}
     cls_add = classify(before, after_add, pol)
-    rec("D1 正例·仅新增公式判 D1（处置 packet）",
-        cls_add["tier"] == "D1" and cls_add["disposition"] == "packet",
+    rec("E1 正例·仅新增公式判 E1（处置 evidence，不再人签）",
+        cls_add["tier"] == "E1" and cls_add["disposition"] == "evidence",
         f"tier={cls_add['tier']} disposition={cls_add['disposition']}")
     packet1 = build_packet(before, after_add, cls_add, pol)
+    packet1["tier"], packet1["disposition"] = "D1", "packet"   # 收签流机械面夹具
+    packet1["packet_hash"] = _packet_hash(_hashed_body(
+        packet1["policy"], packet1["tier"], packet1["disposition"],
+        packet1["basis"], packet1["changes"]))
+    packet1["content_hash"] = _content_hash(packet1)
     ph1 = packet1["packet_hash"]
     rec("六件套正例·D1 包带近邻节（probe 漏斗现算、带铭牌、L4/L5 合并 topk）",
         isinstance(packet1["neighbors"], dict)
@@ -3038,6 +3060,11 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
                                             identity="si:" + "b" * 16)
         cls_old = classify(before, after_old, pol)
         packet_old = build_packet(before, after_old, cls_old, pol)
+        packet_old["tier"], packet_old["disposition"] = "D1", "packet"  # 收签流机械面夹具
+        packet_old["packet_hash"] = _packet_hash(_hashed_body(
+            packet_old["policy"], packet_old["tier"], packet_old["disposition"],
+            packet_old["basis"], packet_old["changes"]))
+        packet_old["content_hash"] = _content_hash(packet_old)
         (store / "D1-OLD.json").write_text(
             json.dumps(packet_old, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8")
@@ -3215,13 +3242,42 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             r3["decision"] == "REFUSED" and "③" in r3.get("reason", "")
             and not led3.exists(), r3.get("reason", ""))
 
-        # 方向类仍人签：新增公式判 D1(packet)，sign_evidence 不得代签
-        led4 = td / "ev-dir.ndjson"
-        r4 = sign_evidence(before, after_add, pol, led4)
-        rec("方向类不许机器代签·新增公式仍判 D1(packet)，evidence 路径拒签",
-            cls_add["tier"] == "D1" and cls_add["disposition"] == "packet"
-            and r4["decision"] == "REFUSED" and "非内容类" in r4.get("reason", "")
-            and not led4.exists(), r4.get("reason", ""))
+        # 新增条文＝改数学模型书（用户口径延伸）：走 E1 证据签，不再 packet／人点头。
+        def _e_ok(_a, _aff, _add):
+            return {"ok": True, "rows": [], "count": 0, "missing_added": []}
+
+        led4 = td / "ev-add.ndjson"
+        r_add = sign_evidence(before, after_add, pol, led4, witness_runner=_w_ok,
+                              derive_runner=_d_ok, lean_runner=_l_ok, rebases=[],
+                              expected_false_runner=_e_ok)
+        rec("E1 正例·新增条文判 E1 且证据齐即机器签（不再人签）",
+            cls_add["tier"] == "E1" and cls_add["disposition"] == "evidence"
+            and r_add["decision"] == "SIGNED"
+            and r_add["event"]["kind"] == EVIDENCE_KIND,
+            r_add.get("reason", ""))
+
+        # 负例：新增条文证据缺第①件（见证双向）即不签、零落账
+        led5 = td / "ev-add-miss1.ndjson"
+        r_add_no = sign_evidence(before, after_add, pol, led5,
+                                 witness_runner=lambda _b, _a, _aff: {
+                                     "ok": False, "rows": [], "missing": ["EVI-98"]},
+                                 derive_runner=_d_ok, lean_runner=_l_ok, rebases=[],
+                                 expected_false_runner=_e_ok)
+        rec("E1 负例·新增条文证据缺①（见证双向）即不签且零落账",
+            r_add_no["decision"] == "REFUSED" and "①" in r_add_no.get("reason", "")
+            and not led5.exists(), r_add_no.get("reason", ""))
+
+        # 方向类仍人签：改公理判 D1(packet)，sign_evidence 不得代签
+        after_ax = copy.deepcopy(before)
+        ax_id = sorted(after_ax["axioms"])[0]
+        after_ax["axioms"][ax_id] = str(after_ax["axioms"][ax_id]) + " "
+        cls_ax = classify(before, after_ax, pol)
+        led6 = td / "ev-axiom.ndjson"
+        r_ax = sign_evidence(before, after_ax, pol, led6)
+        rec("方向类不许机器代签·改公理仍判 D1(packet)，evidence 路径拒签",
+            cls_ax["tier"] == "D1" and cls_ax["disposition"] == "packet"
+            and r_ax["decision"] == "REFUSED" and "非内容类" in r_ax.get("reason", "")
+            and not led6.exists(), r_ax.get("reason", ""))
 
         # 红线二可杀·证据包被改（降级数篡改）→ 摘要重算不符即红
         bad_ev = copy.deepcopy(r_ev["event"])
@@ -3303,6 +3359,11 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
          "disposition": "derived", "derived_to": ["EVI-99"]}]
     cls_hot = classify(before, after_hot, pol)
     packet_hot = build_packet(before, after_hot, cls_hot, pol)
+    packet_hot["tier"], packet_hot["disposition"] = "D1", "packet"  # 收签流机械面夹具
+    packet_hot["packet_hash"] = _packet_hash(_hashed_body(
+        packet_hot["policy"], packet_hot["tier"], packet_hot["disposition"],
+        packet_hot["basis"], packet_hot["changes"]))
+    packet_hot["content_hash"] = _content_hash(packet_hot)
     ph_hot = packet_hot["packet_hash"]
     hot_map = {}
     for row in packet_hot["neighbors"]["by_fact"]:
@@ -3314,7 +3375,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
                                 pol["neighbors"]["floor_sim"]))
     top1 = max(entries_hot, key=lambda e: float(e["sim"]))["fid"] if entries_hot else ""
     rec("处置事务夹具·热包如仪（EVI-99 全抄 GRA-02 语料 → GRA-02 居首名，定排者前 3 名必入热集）",
-        cls_hot["tier"] == "D1" and top1 == "GRA-02" and rank_top <= set(hot_fids),
+        cls_hot["tier"] == "E1" and top1 == "GRA-02" and rank_top <= set(hot_fids),
         f"hot={hot_fids} top3={sorted(rank_top)} top1={top1}")
     hot_all = hot_disps(packet_hot)
     hot_others = [d for d in hot_all if d["fid"] != "GRA-02"]
@@ -3523,6 +3584,11 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
                              if "AUD-06" not in c.get("derived_to", [])]
     cls_asym = classify(before_minus, after_minus, pol)
     packet_asym = build_packet(before_minus, after_minus, cls_asym, pol)
+    packet_asym["tier"], packet_asym["disposition"] = "D1", "packet"  # 收签流机械面夹具
+    packet_asym["packet_hash"] = _packet_hash(_hashed_body(
+        packet_asym["policy"], packet_asym["tier"], packet_asym["disposition"],
+        packet_asym["basis"], packet_asym["changes"]))
+    packet_asym["content_hash"] = _content_hash(packet_asym)
     ph_asym = packet_asym["packet_hash"]
     why_asym = "量化论域不同：AUD-06 审计域断言，非本夹具断言"
     with tempfile.TemporaryDirectory() as td:
@@ -3676,10 +3742,15 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         "gloss": "上下文箱里的大块内容换成可解指针与短预览，全文原文放物件库。"}
     cls_agt13 = classify(before, after_agt13, pol)
     packet_agt13 = build_packet(before, after_agt13, cls_agt13, pol)
+    packet_agt13["tier"], packet_agt13["disposition"] = "D1", "packet"  # 收签流机械面夹具
+    packet_agt13["packet_hash"] = _packet_hash(_hashed_body(
+        packet_agt13["policy"], packet_agt13["tier"], packet_agt13["disposition"],
+        packet_agt13["basis"], packet_agt13["changes"]))
+    packet_agt13["content_hash"] = _content_hash(packet_agt13)
     row13 = next(r for r in packet_agt13["neighbors"]["by_fact"] if r["fact_id"] == "AGT-91")
     hot13 = {h["fid"]: h for h in row13["hot"]}
     rec("验收硬标准一·AGT-13 逼出 EVI-03 进必处置清单（提名者在 n-gram 榜单外追加提名真起作用）",
-        cls_agt13["tier"] == "D1" and "EVI-03" in hot13
+        cls_agt13["tier"] == "E1" and "EVI-03" in hot13
         and "eye-scripted-judge" in hot13["EVI-03"]["via"]
         and not any(e["fid"] == "EVI-03" for e in row13["entries"]),
         f"hot={sorted(hot13)}")
@@ -3860,13 +3931,13 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             not any("录音" in x or "缺席不得提名" in x for x in probs_present),
             "；".join(probs_present[:3]))
 
-    # —— D2 负例：改一条旧公式表达式 ——
+    # —— E1 正例：改一条旧公式表达式（内容类，证据签；不再是 D2 ruling）——
     after2 = copy.deepcopy(before)
     after2["facts"]["THM-02"]["expression"] = "a ≠ b"
     after2["facts"]["THM-02"]["identity"] = "si:" + "f" * 16
     cls2 = classify(before, after2, pol)
-    rec("D2 负例·改旧公式表达式判 ≥D2（处置 ruling）",
-        cls2["tier"] in {"D2", "D3", "D4", "D5"} and cls2["disposition"] == "ruling",
+    rec("E1 正例·改旧公式表达式判 E1（处置 evidence，不人签）",
+        cls2["tier"] == "E1" and cls2["disposition"] == "evidence",
         f"tier={cls2['tier']} disposition={cls2['disposition']}")
 
     # —— 波及闭包正例：改有下游的旧公式（THM-03 ← RT-05），闭包必须点名下游 ——
@@ -3892,7 +3963,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         td = Path(td)
         led = td / "signoffs.ndjson"
         r2 = sign_d0(before, after2, pol, led)
-        rec("D2 负例·不许 auto_signed（拒签且零落账）",
+        rec("E1 负例·不许 auto_signed（拒签且零落账）",
             r2["decision"] == "REFUSED" and not led.exists(), r2.get("reason", ""))
         pm = {"id": pol["policy"]["id"], "version": pol["_version"]}
         basis2 = {"facts": n, "identities_stable": n - 1,
@@ -3908,7 +3979,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         f1 = td / "forged1.ndjson"
         f1.write_text(_canon(forged) + "\n", encoding="utf-8")
         pf1, _ = check(f1, pol)
-        rec("红线二可杀·D2 强写 auto_signed 即红", any("非 auto 档" in x for x in pf1),
+        rec("红线二可杀·内容类档强写 auto_signed 即红", any("非 auto 档" in x for x in pf1),
             "；".join(pf1[:3]))
         # 假签二：谎报 D0 但变更种类越档 → 红线二（判据住政策 allowed_change_kinds）
         forged2 = _build_event(pm, "D0", "auto", basis2,
