@@ -480,7 +480,7 @@ expected = true
 note = "挂了验收门，验收成立。"
 [case.assign]
 c = "c1"
-nil = "nil"
+none = "none"
 [[case.fn]]
 name = "gate"
 args = ["c1"]
@@ -1050,7 +1050,7 @@ expected = true
 note = "读得懂又有门，才敢自动判。"
 [case.assign]
 s = "s1"
-nil = "nil"
+none = "none"
 [[case.fn]]
 name = "parseable"
 args = ["s1"]
@@ -1219,4 +1219,756 @@ v = "v2"
 [[case.fn]]
 name = "derived"
 args = ["v1", "v2"]
+value = true
+
+# —— 批五（反向见证）：给只有 expected=true 的公式补一条真能违反它的赋值 ——
+# 逐条走「⟺ 左真右假」或「左假右真」；解释表条目给全（求值器不短路，缺项即红）。
+
+# ONT-12：effect(i) ⟺ In(i) = nil
+
+[[case]]
+id = "B5-01"
+fact = "ONT-12"
+expected = false
+note = "自称效应件（effect 记真）却输入端有口 In(i1)=f1≠nil：无输入这条前提不成立，充要式塌掉。"
+[case.assign]
+i = "i1"
+nil = "nil"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = true
+
+# ONT-16：param(c) ⟺ spec(c) ≠ nil
+
+[[case]]
+id = "B5-02"
+fact = "ONT-16"
+expected = false
+note = "自称有参数（param 记真）却规格为空 spec(c1)=nil：没有可调的东西，参数即规格非空不成立。"
+[case.assign]
+c = "c1"
+nil = "nil"
+[[case.fn]]
+name = "spec"
+args = ["c1"]
+value = "nil"
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+
+# ONT-17：accepts(c) ⟺ gate(c) ≠ nil
+
+[[case]]
+id = "B5-03"
+fact = "ONT-17"
+expected = false
+note = "自称有验收（accepts 记真）却没挂门 gate(c1)=none：没门可过，验收即挂门不成立。"
+[case.assign]
+c = "c1"
+none = "none"
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "none"
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+# ONT-18：convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id
+
+[[case]]
+id = "B5-04"
+fact = "ONT-18"
+expected = false
+note = "自称换形（convert 记真）却进出口同口 In=Out=f1：口没变就不算换形，右式的合取第一项即假。"
+[case.assign]
+i = "i1"
+id = "id1"
+[case.domains]
+j = ["j1"]
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "after"
+args = ["j1", "i1"]
+value = "id1"
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+
+# ONT-19：project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i
+
+[[case]]
+id = "B5-05"
+fact = "ONT-19"
+expected = false
+note = "自称投影（project 记真）却投两次变了样 after(i1,i1)=z9≠i1：不幂等就不算投影。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "z9"
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = true
+
+# ONT-20：normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i
+
+[[case]]
+id = "B5-06"
+fact = "ONT-20"
+expected = false
+note = "自称归一（normalize 记真）却输出不是规范形 canon(o1)=o2≠o1：归一后还得再归一次，不幂等。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "out"
+args = ["i1"]
+value = "o1"
+[[case.fn]]
+name = "canon"
+args = ["o1"]
+value = "o2"
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "i1"
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = true
+
+# ONT-21：bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2
+
+[[case]]
+id = "B5-07"
+fact = "ONT-21"
+expected = false
+note = "自称 f1→f2 有桥（bridge 记真），可域里唯一的换形件 i1 是 f2→f1 反着走的：没有一件从 f1 换到 f2。"
+[case.assign]
+f1 = "f1"
+f2 = "f2"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f2"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "bridge"
+args = ["f1", "f2"]
+value = true
+
+# NPL-07：suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)
+
+[[case]]
+id = "B5-08"
+fact = "NPL-07"
+expected = false
+note = "自称可疑同形（suspect 记真）却两条签名不同 sig(i1)=s1≠s2=sig(j1)：签名不同连「疑似」都够不上。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s2"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = false
+[[case.fn]]
+name = "suspect"
+args = ["i1", "j1"]
+value = true
+
+# NPL-08：coexist(i, j) ⟺ ¬dup(i, j)
+
+[[case]]
+id = "B5-09"
+fact = "NPL-08"
+expected = false
+note = "自称两条可并存（coexist 记真），可它们已判重 dup 记真：判了重的两条不能并存。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = true
+[[case.fn]]
+name = "coexist"
+args = ["i1", "j1"]
+value = true
+
+# NPL-09：merge(i, j) ⟺ dup(i, j)
+
+[[case]]
+id = "B5-10"
+fact = "NPL-09"
+expected = false
+note = "自称已并成一条（merge 记真）却没判重 dup 记假：没判重就并，等于没凭据地合并两条。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = false
+[[case.fn]]
+name = "merge"
+args = ["i1", "j1"]
+value = true
+
+# NPL-10：human(i, j) ⟺ needs_human(i) ∨ needs_human(j)
+
+[[case]]
+id = "B5-11"
+fact = "NPL-10"
+expected = false
+note = "自称交了人裁（human 记真），可两条都不需要人看（needs_human 双双记假）：没人要看的东西交人，只是空转。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "needs_human"
+args = ["j1"]
+value = false
+[[case.fn]]
+name = "human"
+args = ["i1", "j1"]
+value = true
+
+# NPL-11：parseable(x) ⟺ canon(x) ≠ nil
+
+[[case]]
+id = "B5-12"
+fact = "NPL-11"
+expected = false
+note = "自称读得懂（parseable 记真）却算不出规范形 canon(x1)=nil：规范形都算不出来，不算能解析。"
+[case.assign]
+x = "x1"
+nil = "nil"
+[[case.fn]]
+name = "canon"
+args = ["x1"]
+value = "nil"
+[[case.fn]]
+name = "parseable"
+args = ["x1"]
+value = true
+
+# NPL-12：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil
+
+[[case]]
+id = "B5-13"
+fact = "NPL-12"
+expected = false
+note = "自称能自动判（auto 记真），可它既读不懂（parseable 记假）又没挂门（gate=none）：自动的前提一件也没有。"
+[case.assign]
+s = "s1"
+none = "none"
+[[case.fn]]
+name = "parseable"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "gate"
+args = ["s1"]
+value = "none"
+[[case.fn]]
+name = "auto"
+args = ["s1"]
+value = true
+
+# NPL-13：needs_human(i) ⟺ ¬auto(spec(i))
+
+[[case]]
+id = "B5-14"
+fact = "NPL-13"
+expected = false
+note = "自称要人看（needs_human 记真），可它的规格自动判得过（auto(s1) 记真）：机器判得了还退人，退人条件不成立。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "spec"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "auto"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "needs_human"
+args = ["i1"]
+value = true
+
+# NPL-14：stored(r) ⟺ r ∈ Registry
+
+[[case]]
+id = "B5-15"
+fact = "NPL-14"
+expected = false
+note = "自称存下来了（stored 记真），可册子里只有 r2，r1 根本不在 Registry：不在册就不算存下来的。"
+[case.assign]
+r = "r1"
+Registry = ["r2"]
+[[case.fn]]
+name = "stored"
+args = ["r1"]
+value = true
+
+# RT-07：minted(m) ⟺ ∃ f . m ∈ src(f)
+
+[[case]]
+id = "B5-16"
+fact = "RT-07"
+expected = false
+note = "自称炼过（minted 记真），可域里唯一的配方 F1 的源料是 m2，m1 没被任何配方认作源料：没炼过。"
+[case.assign]
+m = "m1"
+[case.domains]
+f = ["F1"]
+[[case.fn]]
+name = "src"
+args = ["F1"]
+value = ["m2"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+
+# RT-08：covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)
+
+[[case]]
+id = "B5-17"
+fact = "RT-08"
+expected = false
+note = "自称全覆盖（covered 记真），可 m1 是炼过的（minted 记真）却不在它的溯源 trace 里：漏了一件炼过的，全称不成立。"
+[case.assign]
+x = "v1"
+[case.domains]
+m = ["m1"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = []
+[[case.fn]]
+name = "covered"
+args = ["v1"]
+value = true
+
+# RT-10：smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))
+
+[[case]]
+id = "B5-18"
+fact = "RT-10"
+expected = false
+note = "自称有走私词（smuggle 记真），可它出现的每个词 w1 都在符号表里（syms 含 w1）：有户口的词不算走私。"
+[case.assign]
+v = "v1"
+[case.domains]
+t = ["w1"]
+[[case.fn]]
+name = "terms"
+args = ["v1"]
+value = ["w1"]
+[[case.fn]]
+name = "syms"
+args = ["v1"]
+value = ["w1"]
+[[case.fn]]
+name = "src"
+args = ["v1"]
+value = "s1"
+[[case.fn]]
+name = "terms"
+args = ["s1"]
+value = ["w1"]
+[[case.fn]]
+name = "smuggle"
+args = ["v1"]
+value = true
+
+# GRA-06：cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)
+
+[[case]]
+id = "B5-19"
+fact = "GRA-06"
+expected = false
+note = "自称有环（cycle 记真），可 n1→n2 那条边去的 n2 不在 n1 的闭包里（闭包只有 n1）：走得出去走不回来，没有环。"
+[case.assign]
+G = "G1"
+[case.domains]
+x = ["n1"]
+y = ["n2"]
+[[case.fn]]
+name = "edge"
+args = ["n1", "n2"]
+value = true
+[[case.fn]]
+name = "closure"
+args = ["G1", "n1"]
+value = ["n1"]
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = true
+
+# GRA-07：acyclic(G) ⟺ ¬cycle(G)
+
+[[case]]
+id = "B5-20"
+fact = "GRA-07"
+expected = false
+note = "自称无环（acyclic 记真），可这张图判出有环（cycle 记真）：有环就不能叫无环。"
+[case.assign]
+G = "G1"
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+
+# GRA-08：dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)
+
+[[case]]
+id = "B5-21"
+fact = "GRA-08"
+expected = false
+note = "自称 DAG（dag 记真），可血缘族 G_prov 判出有环（cycle 记真）：三族里一族有环就不是 DAG。"
+[case.assign]
+G = "G1"
+G_orch = "Gorch"
+G_imp = "Gimp"
+G_prov = "Gprov"
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "cycle"
+args = ["Gorch"]
+value = false
+[[case.fn]]
+name = "cycle"
+args = ["Gimp"]
+value = false
+[[case.fn]]
+name = "cycle"
+args = ["Gprov"]
+value = true
+[[case.fn]]
+name = "dag"
+args = ["G1"]
+value = true
+
+# GRA-10：derived_from(d, x) ⟺ d ∈ closure(G_prov, x)
+
+[[case]]
+id = "B5-22"
+fact = "GRA-10"
+expected = false
+note = "自称派生自 x（derived_from 记真），可 x 的血缘闭包里只有 d2，没有 d1：不在上游闭包里就不是派生自它。"
+[case.assign]
+d = "d1"
+x = "x1"
+G_prov = "Gprov"
+[[case.fn]]
+name = "closure"
+args = ["Gprov", "x1"]
+value = ["d2"]
+[[case.fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = true
+
+# GRA-12：reject(x) ⟺ Tide(x) = rollback(x)
+
+[[case]]
+id = "B5-23"
+fact = "GRA-12"
+expected = false
+note = "自称判退（reject 记真），可这一潮落的是 commit 而回滚位是 rollback，两者不等：没走到回滚不算判退。"
+[case.assign]
+x = "p1"
+[[case.fn]]
+name = "Tide"
+args = ["p1"]
+value = "commit"
+[[case.fn]]
+name = "rollback"
+args = ["p1"]
+value = "rollback"
+[[case.fn]]
+name = "reject"
+args = ["p1"]
+value = true
+
+# GRA-13：derived(g, v) ⟺ g ≠ v
+
+[[case]]
+id = "B5-24"
+fact = "GRA-13"
+expected = false
+note = "版本确实不同（g=v1≠v2=v），却记成不陈旧（derived 记假）：版本不等就是陈旧，右真左假，充要式塌。"
+[case.assign]
+g = "v1"
+v = "v2"
+[[case.fn]]
+name = "derived"
+args = ["v1", "v2"]
+value = false
+
+# TID-09：accept(e) ⟺ hash(consumed(e)) = hash(out(e))
+
+[[case]]
+id = "B5-25"
+fact = "TID-09"
+expected = false
+note = "自称收下（accept 记真），可收到的是 v1、发出的是 v2，两次指纹 h1≠h2：对不上还收，就是收错账。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "consumed"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "out"
+args = ["e1"]
+value = "v2"
+[[case.fn]]
+name = "hash"
+args = ["v1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["v2"]
+value = "h2"
+[[case.fn]]
+name = "accept"
+args = ["e1"]
+value = true
+
+# TID-11：hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)
+
+[[case]]
+id = "B5-26"
+fact = "TID-11"
+expected = false
+note = "自称边上全收（hash_ok 记真），可它名下那条边 E1 没判收下（accept 记假）：有一条边收不下，全称就不成立。"
+[case.assign]
+x = "x1"
+[case.domains]
+e = ["E1"]
+[[case.fn]]
+name = "edge.all"
+args = ["x1"]
+value = ["E1"]
+[[case.fn]]
+name = "accept"
+args = ["E1"]
+value = false
+[[case.fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+# TID-12：pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))
+
+[[case]]
+id = "B5-27"
+fact = "TID-12"
+expected = false
+note = "自称重算全过（pass_all 记真），可波及点 u1 重算出来 r1、账上记的是 o1，两次指纹 h1≠h2：有一条对不上就不算全过。"
+[case.assign]
+x = "x1"
+G = "G1"
+[case.domains]
+u = ["u1"]
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = ["u1"]
+[[case.fn]]
+name = "recompute"
+args = ["u1"]
+value = "r1"
+[[case.fn]]
+name = "out"
+args = ["u1"]
+value = "o1"
+[[case.fn]]
+name = "hash"
+args = ["r1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["o1"]
+value = "h2"
+[[case.fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+# TID-14：tide.run(x) = Tide(x)
+
+[[case]]
+id = "B5-28"
+fact = "TID-14"
+expected = false
+note = "跑一次潮的落点（tide.run=commit）与这一潮的结论（Tide=rollback）不一致：等式本身不成立，说明这条路没真跑出同一潮。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "Tide"
+args = ["x1"]
+value = "rollback"
+[[case.fn]]
+name = "tide.run"
+args = ["x1"]
+value = "commit"
+
+# AUD-06：readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))
+
+[[case]]
+id = "B5-29"
+fact = "AUD-06"
+expected = false
+note = "自称只看不改（readonly 记真），可它碰过的那一片前后指纹 h1≠h2：写过了还说自己没写。"
+[case.assign]
+x = "audit"
+L0 = "l0"
+L1 = "l1"
+[[case.fn]]
+name = "slice"
+args = ["l0", "audit"]
+value = "s0"
+[[case.fn]]
+name = "slice"
+args = ["l1", "audit"]
+value = "s1"
+[[case.fn]]
+name = "hash"
+args = ["s0"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["s1"]
+value = "h2"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = true
+
+# AUD-07：idempotent(x) ⟺ after(x, x) = x
+
+[[case]]
+id = "B5-30"
+fact = "AUD-07"
+expected = false
+note = "自称再跑一个样（idempotent 记真），可连跑两遍落成 z9≠a1：第二遍改了东西，不幂等。"
+[case.assign]
+x = "a1"
+[[case.fn]]
+name = "after"
+args = ["a1", "a1"]
+value = "z9"
+[[case.fn]]
+name = "idempotent"
+args = ["a1"]
+value = true
+
+# AUD-08：audit.run(x) ⟺ readonly(x) ∧ idempotent(x)
+
+[[case]]
+id = "B5-31"
+fact = "AUD-08"
+expected = false
+note = "自称审过一次（audit.run 记真），可它只读（readonly 真）却不幂等（idempotent 假）：两件只齐一件，审计不算审过。"
+[case.assign]
+x = "audit"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["audit"]
+value = false
+[[case.fn]]
+name = "audit.run"
+args = ["audit"]
+value = true
+
+# AUD-10：witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L
+
+[[case]]
+id = "B5-32"
+fact = "AUD-10"
+expected = false
+note = "自称跑过（witnessed 记真），可能找到的那条流出记录 r1 不在账本 L 里（L 只有 r2）：账上没这一步，就不算跑过。"
+[case.assign]
+x = "e1"
+L = ["r2"]
+[case.domains]
+u = ["u1"]
+[[case.fn]]
+name = "out"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["e1", "u1", "v1"]
+value = "r1"
+[[case.fn]]
+name = "witnessed"
+args = ["e1"]
 value = true

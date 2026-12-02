@@ -17,7 +17,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["c1"]
 value = 7
 [[case.fn]]
@@ -42,7 +42,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["c1"]
 value = 7
 [[case.fn]]
@@ -67,7 +67,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["c1"]
 value = 0
 [[case.fn]]
@@ -80,7 +80,7 @@ value = 0
 #   「先于登记册入仓」的定性金标（DRAFT-A v2 §5 witness 形制；R2-13：挂钟候口径批重签）。
 # 冻结口径：输入侧 est:chars4@1 估算器＋输出侧 provider（core/law/rulings/context-ledger.md §四）
 #   与 agent-runtime.toml AGT-14 法文「逐条相加」并存＝C1 两处口径——本夹具冻结现行口径下的期望定性。
-# 行号级法条引用：agent-runtime.toml AGT-14（spent(a,t)=tokens(ctx(a,t))+responded_tokens(a,t)，
+# 行号级法条引用：agent-runtime.toml AGT-14（spent(a,t)=ctx_tokens(ctx(a,t))+responded_tokens(a,t)，
 #   逐条相加）；context.toml CTX-10（花费可复算）；context-ledger.md §四（估算器口径）。
 
 [[case]]
@@ -100,7 +100,7 @@ name = "ctx"
 args = ["a1", "turn-7"]
 value = "ctx-c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["ctx-c1"]
 value = 300
 [[case.fn]]
@@ -125,7 +125,7 @@ name = "ctx"
 args = ["a1", "turn-7"]
 value = "ctx-c1"
 [[case.fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["ctx-c1"]
 value = 300
 [[case.fn]]

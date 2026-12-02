@@ -1,0 +1,119 @@
+# 整册单一有限模型 —— blobstore（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 5 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：内容寻址仓库里存着两个字节串 b1／a1，各得一个地址 i1／ia1；
+# 往 i1 上写同内容算「没变」，写别的内容被拒；i1 无引用，回收记录四格账齐；
+# 写出的工件 a1 一定有对应的字节串。这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "blobstore"
+kind = "whole-book"
+note = "整册模型：两个字节串各得一地址；同内容写入不变、异内容拒写；无引用回收四格齐；工件有字节串。"
+
+[assign]
+GC = [["i1", "100", "unreferenced", ["ref-a"]]]
+
+[domains]
+a = ["a1"]
+b = ["b1", "a1"]
+b1 = ["b1", "a1"]
+b2 = ["b1", "a1"]
+c = ["b1"]
+i = ["i1"]
+r = [["i1", "100", "unreferenced", ["ref-a"]]]
+
+# ---- BLOB-01/02：往返恒等、地址单射 ----
+[[fn]]
+name = "put"
+args = ["b1"]
+value = "i1"
+
+[[fn]]
+name = "put"
+args = ["a1"]
+value = "ia1"
+
+[[fn]]
+name = "get"
+args = ["i1"]
+value = "b1"
+
+[[fn]]
+name = "get"
+args = ["ia1"]
+value = "a1"
+
+# ---- BLOB-03：同内容写入不变、异内容拒写 ----
+[[fn]]
+name = "blob_stored"
+args = ["i1", "b1"]
+value = true
+
+[[fn]]
+name = "blob_stored"
+args = ["i1", "a1"]
+value = false
+
+[[fn]]
+name = "write_at"
+args = ["i1", "b1"]
+value = "wa1"
+
+[[fn]]
+name = "unchanged"
+args = ["wa1"]
+value = true
+
+[[fn]]
+name = "reject"
+args = ["wa1"]
+value = true
+
+# ---- BLOB-04：回收可审（只删无引用＋四格账）----
+[[fn]]
+name = "collected"
+args = ["i1"]
+value = true
+
+[[fn]]
+name = "referenced"
+args = ["i1"]
+value = false
+
+[[fn]]
+name = "bytes_of"
+args = ["i1"]
+value = "100"
+
+[[fn]]
+name = "reason_of"
+args = ["i1"]
+value = "unreferenced"
+
+[[fn]]
+name = "refs_checked_of"
+args = ["i1"]
+value = ["ref-a"]
+
+# ---- BLOB-05：写工件先写字节串 ----
+[[fn]]
+name = "artifact_written"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "artifact_written"
+args = ["b1"]
+value = false
+
+[[fn]]
+name = "blob_written"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "blob_written"
+args = ["b1"]
+value = false

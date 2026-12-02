@@ -581,3 +581,421 @@ aliases = []
 definition = "作用域×键×请求哈希三件；凭它认出「这笔已经做过」，重做即重放原结果。"
 status = "proposed"
 anchor = "分布式系统术语：idempotency key（幂等键）。"
+
+[[term]]
+id = "blob-get"
+cn = "取块"
+aliases = []
+definition = "按地址把已存内容取出来。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "blob-put"
+cn = "存块"
+aliases = []
+definition = "把一份内容写进块存储并拿到地址。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "blob-stored"
+cn = "已存块"
+aliases = []
+definition = "某地址上已经存着某份内容。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "unchanged"
+cn = "不变"
+aliases = []
+definition = "一次写尝试没有改动任何已存内容。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "write-at"
+cn = "按址写"
+aliases = []
+definition = "对指定地址发起一次写尝试。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "referenced"
+cn = "被引用"
+aliases = []
+definition = "该地址还被别的对象指着。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "blob-bytes"
+cn = "块字节数"
+aliases = []
+definition = "一个块占多少字节。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "eviction-reason"
+cn = "回收原因"
+aliases = []
+definition = "回收一个块时记下的原因。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "refs-checked"
+cn = "查过引用"
+aliases = []
+definition = "回收前检查过多少条引用。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "artifact-write"
+cn = "物件写入"
+aliases = []
+definition = "往物件库写一次。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "blob-write"
+cn = "块写入"
+aliases = []
+definition = "往块存储写一次。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "blob-reject"
+cn = "写拒"
+aliases = []
+definition = "对已存地址写不同内容时被拒。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "producer"
+cn = "生产者"
+aliases = []
+definition = "出这条证据的一方。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "executor"
+cn = "执行者"
+aliases = []
+definition = "跑断言所指动作的一方。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "state"
+cn = "状态"
+aliases = []
+definition = "系统某一刻的完整快照。"
+status = "proposed"
+anchor = "软件工程：状态（state）。"
+
+[[term]]
+id = "refs"
+cn = "引用集"
+aliases = []
+definition = "一份对象持有的引用集合。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "gate"
+cn = "门"
+aliases = []
+definition = "组件过不过的判定口。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "cited-pass"
+cn = "引作凭据"
+aliases = []
+definition = "被引用为通过凭据的那条证据。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "exec-form"
+cn = "执行形"
+aliases = []
+definition = "证据对应的执行形态。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "output-match"
+cn = "输出对上"
+aliases = []
+definition = "证据输出与预期对上了。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "test-set"
+cn = "验证目标集"
+aliases = []
+definition = "一套考卷里全部验证目标的集合。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "failure-set"
+cn = "失败集"
+aliases = []
+definition = "一次会话里失败测试的集合。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "finite"
+cn = "有限"
+aliases = []
+definition = "集合元素个数有限。"
+status = "proposed"
+anchor = "数学：有限集（finite set）。"
+
+[[term]]
+id = "well-founded"
+cn = "良基"
+aliases = []
+definition = "包含序上没有无限下降链。"
+status = "proposed"
+anchor = "数学：良基关系（well-founded relation）。"
+
+[[term]]
+id = "powerset"
+cn = "幂集"
+aliases = []
+definition = "一个集合的全部子集构成的集合。"
+status = "proposed"
+anchor = "数学：幂集（power set）。"
+
+[[term]]
+id = "progress"
+cn = "进步"
+aliases = []
+definition = "失败集严格变小且无新增失败。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "quiet-window"
+cn = "静窗"
+aliases = []
+definition = "观察窗内没有任何进步。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "stalling"
+cn = "缠斗"
+aliases = []
+definition = "观察窗够长且窗内零进步。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "convergence-window"
+cn = "缠斗窗"
+aliases = []
+definition = "判定缠斗所需的最小观察窗。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "quiet-after"
+cn = "回退静窗"
+aliases = []
+definition = "回退之后一段窗内零进步。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "rollback-window"
+cn = "回退窗"
+aliases = []
+definition = "判破坏性回退用的观察窗。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "destructive"
+cn = "破坏性回退"
+aliases = []
+definition = "回退后窗内零进步的回退。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "regression"
+cn = "回退步"
+aliases = []
+definition = "一次跑测观测到失败集变大。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "first-progress"
+cn = "首进步轮"
+aliases = []
+definition = "会话第一次进步发生的轮数。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "p90"
+cn = "九十分位"
+aliases = []
+definition = "一个分布的第 90 百分位。"
+status = "proposed"
+anchor = "统计：百分位数（percentile）。"
+
+[[term]]
+id = "pass-history"
+cn = "通过史"
+aliases = []
+definition = "同代全部通过会话的历史。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+# —— P5-A 重债书类型化批补条（2026-12-02；符号表 type 字段的落点，照 P2 补 36 条形制）——
+
+[[term]]
+id = "intent-state"
+cn = "意图态"
+aliases = ["intent.state"]
+definition = "一个候选意图当前处在识别流程的哪一态。"
+status = "proposed"
+anchor = "公开锚点：状态机（state machine）里的状态（state）。"
+
+[[term]]
+id = "retreat-evidence"
+cn = "回退证据"
+aliases = ["intent.ev_ret"]
+definition = "支持回退这一步的证据强度，跟承诺阈比。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照证据强度（evidence strength）。"
+
+[[term]]
+id = "commitment-threshold"
+cn = "承诺阈"
+aliases = ["intent.theta"]
+definition = "承诺强度换算出来的回退门槛。"
+status = "proposed"
+anchor = "公开锚点：控制论里的阈值（threshold）。"
+
+[[term]]
+id = "posterior-entropy"
+cn = "后验熵"
+aliases = ["intent.entropy"]
+definition = "后验分布的弥散程度，越散越认不准。"
+status = "proposed"
+anchor = "公开锚点：信息熵（Shannon entropy）。"
+
+[[term]]
+id = "diffuseness-threshold"
+cn = "弥散阈"
+aliases = ["intent.eps"]
+definition = "后验熵过这条线就标认不出。"
+status = "proposed"
+anchor = "公开锚点：判定阈值（decision threshold）。"
+
+[[term]]
+id = "information-gain"
+cn = "信息增益"
+aliases = ["intent.eig"]
+definition = "问一次能拿到的信息量。"
+status = "proposed"
+anchor = "公开锚点：信息增益（information gain）。"
+
+[[term]]
+id = "ask-cost"
+cn = "问代价"
+aliases = ["intent.cost"]
+definition = "问一次要付的代价。"
+status = "proposed"
+anchor = "公开锚点：主动学习里的查询代价（query cost）。"
+
+[[term]]
+id = "intent-envelope"
+cn = "包线"
+aliases = ["intent.envelope"]
+definition = "一个意图能验收的全部命题组成的集合。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照包络（envelope）与验收域。"
+
+[[term]]
+id = "intent-trace"
+cn = "意图轨迹"
+aliases = ["intent.trace"]
+definition = "某一问法下意图给出的应答轨迹。"
+status = "proposed"
+anchor = "公开锚点：轨迹（trace）与行为等价（behavioral equivalence）。"
+
+[[term]]
+id = "intent-hypothesis"
+cn = "意图假设"
+aliases = ["intent.hyp"]
+definition = "带承诺强度的一条候选意图解释。"
+status = "proposed"
+anchor = "公开锚点：贝叶斯假设（hypothesis）与假设检验。"
+
+[[term]]
+id = "zero-action"
+cn = "零动作"
+aliases = ["zero_action"]
+definition = "误差在死区内时系统的合法不作为。"
+status = "proposed"
+anchor = "工业实践：统计过程控制里的无调整（no action）态。"
+
+[[term]]
+id = "coalescing"
+cn = "聚唤醒"
+aliases = ["coalesce"]
+definition = "同一防抖窗内的新事实并成一次巡检唤醒。"
+status = "proposed"
+anchor = "工业实践：防抖与合并（debounce／coalesce）。"
+
+[[term]]
+id = "law-source"
+cn = "法源"
+aliases = ["law_source"]
+definition = "一条基线所锚定的法源文件。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照单一事实源（single source of truth）。"
+
+[[term]]
+id = "term-set"
+cn = "词项集"
+aliases = ["terms"]
+definition = "一份形态映射里出现的词项集合。"
+status = "proposed"
+anchor = "公开锚点：术语表（terminology）与符号表（symbol table）。"
+
+[[term]]
+id = "sym-set"
+cn = "符号集"
+aliases = ["syms"]
+definition = "形态投影实际用到的符号集合。"
+status = "proposed"
+anchor = "公开锚点：符号表（symbol table）。"
+
+[[term]]
+id = "smuggling"
+cn = "夹带"
+aliases = ["smuggle"]
+definition = "投影里混进了没声明的词项。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照信息流违规（information-flow violation）。"

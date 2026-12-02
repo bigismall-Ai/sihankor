@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "py"))
 import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates／guide），防漂成两本账
 import gates as gates_mod  # noqa: E402  门数与门清单现读 GATES（顶层只常量与函数，import 无副作用）
+import certificates as cert_mod  # noqa: E402  证据欠账黄提醒同一句（现算，只读）
+import signoff as signoff_mod  # noqa: E402  代签授权常驻提醒（现算，只读）
 
 LAW = ROOT / "core" / "law"
 MODEL = ROOT / "core" / "mathematical-model"
@@ -284,7 +286,10 @@ def human_lines(f: dict, redlines: list[dict]) -> list[str]:
         f"地图：core/{{{','.join(f['map']['law_dirs'])}}}｜py/ {len(f['map']['py_cli'])} 件"
         f"｜rust/{','.join(f['map']['rust'])}｜generated/{{{','.join(f['map']['generated'])}}}",
         "红线（只给指针）：",
-    ] + [f"  - {rl['label'].strip()} → {rl['ptr'].strip()}" for rl in redlines]
+    ] + [f"  - {rl['label'].strip()} → {rl['ptr'].strip()}" for rl in redlines] + [
+        cert_mod.format_debt_line(cert_mod.evidence_rows()),
+        signoff_mod.format_mandate_line(),
+    ]
 
 
 # ———————————————— 自检面：--check（负例内存自证） ————————————————

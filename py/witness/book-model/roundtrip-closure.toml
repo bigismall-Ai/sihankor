@@ -1,0 +1,275 @@
+# 整册单一有限模型 —— roundtrip-closure（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 12 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：一份形式 f1 的源只含一个材料 m1，它的证明哈希与材料重算一致、不过期；
+# 材料 m1 是铸造出来的，落在追溯表 v1 里，追溯表可解、术语闭合；视图 vw1 没有偷渡术语；
+# 于是 f1 判「对齐」，x1 判「覆盖且可解」；待签未签的东西不算派生；一次位移有回执。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "roundtrip-closure"
+kind = "whole-book"
+note = "整册模型：f1 源=材料 m1、证明不过期；m1 已铸造且在追溯表内；视图无偷渡；位移有回执。"
+
+[assign]
+M = ["m1"]
+d = "d1"
+form = "f1"
+m = "m1"
+material = "mat1"
+p = "p1"
+v = "v1"
+x = "x1"
+G = []
+G_prov = "gp1"
+L = ["r1"]
+L0 = "L0v"
+L1 = "L1v"
+Registry = []
+audit_ok = true
+gloss = "g1"
+invocation = "inv1"
+"stale.value" = "sv1"
+version = "v1"
+
+[domains]
+e = ["e1"]
+f = ["f1"]
+i = ["i1"]
+m = ["m1"]
+t = ["t1"]
+v = ["v1"]
+
+# ---- RT-01：源是材料子集、证明是材料重算 ----
+[[fn]]
+name = "src"
+args = ["f1"]
+value = ["m1"]
+
+[[fn]]
+name = "canon"
+args = ["mat1"]
+value = "c1"
+
+[[fn]]
+name = "hash"
+args = ["c1"]
+value = "p1"
+
+[[fn]]
+name = "prov"
+args = ["f1"]
+value = "p1"
+
+# ---- RT-02/03/04：铸造入追溯、术语闭合、追溯可解 ----
+[[fn]]
+name = "minted"
+args = ["m1"]
+value = true
+
+[[fn]]
+name = "trace"
+args = ["v1"]
+value = ["m1"]
+
+[[fn]]
+name = "form.of"
+args = ["v1"]
+value = "f1"
+
+[[fn]]
+name = "terms"
+args = ["v1"]
+value = ["t1"]
+
+[[fn]]
+name = "terms"
+args = [["m1"]]
+value = ["t1"]
+
+[[fn]]
+name = "syms"
+args = ["f1"]
+value = []
+
+[[fn]]
+name = "resolvable"
+args = [["m1"]]
+value = true
+
+# ---- RT-05/06：过期判断与对齐 ----
+[[fn]]
+name = "stale.test"
+args = ["f1"]
+value = false
+
+[[fn]]
+name = "cur"
+args = ["mat1"]
+value = "p1"
+
+[[fn]]
+name = "covered"
+args = [["m1"]]
+value = true
+
+[[fn]]
+name = "view"
+args = ["f1"]
+value = "vw1"
+
+[[fn]]
+name = "smuggle"
+args = ["vw1"]
+value = false
+
+[[fn]]
+name = "aligned"
+args = ["f1"]
+value = true
+
+# ---- RT-07/08/09：铸造 ↔ 源、覆盖、可解 ----
+[[fn]]
+name = "covered"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "trace"
+args = ["x1"]
+value = ["m1"]
+
+[[fn]]
+name = "src"
+args = ["x1"]
+value = ["m1"]
+
+[[fn]]
+name = "resolvable"
+args = ["x1"]
+value = true
+
+# ---- RT-10：偷渡术语 ----
+[[fn]]
+name = "syms"
+args = ["v1"]
+value = ["t1"]
+
+[[fn]]
+name = "src"
+args = ["v1"]
+value = ["m1"]
+
+[[fn]]
+name = "smuggle"
+args = ["v1"]
+value = false
+
+[[fn]]
+name = "terms"
+args = ["vw1"]
+value = []
+
+[[fn]]
+name = "syms"
+args = ["vw1"]
+value = []
+
+[[fn]]
+name = "src"
+args = ["vw1"]
+value = []
+
+[[fn]]
+name = "terms"
+args = [[]]
+value = []
+
+# ---- RT-11/12：派生纪律、位移回执 ----
+[[fn]]
+name = "disp.pending"
+args = ["m1"]
+value = false
+
+[[fn]]
+name = "disp.signed"
+args = ["m1"]
+value = false
+
+[[fn]]
+name = "disp.derived"
+args = ["m1"]
+value = false
+
+[[fn]]
+name = "disp.move"
+args = ["m1", "p1", "d1"]
+value = false
+
+[[fn]]
+name = "disp.record"
+args = ["m1", "p1", "d1"]
+value = "dr1"
+
+[[fn]]
+name = "logged"
+args = ["dr1"]
+value = true
+
+# ---- 跨书父公式 ----
+# GRA-02（潮汐）：G_prov = fold(L, invocation)
+[[fn]]
+name = "fold"
+args = [["r1"], "inv1"]
+value = "gp1"
+
+# AUD-05（审计）：audit_ok ⟺ ∀i. i∈Registry → … ∧ ∀e. ebb.check(e)∈L → e∈G
+[[fn]]
+name = "ebb.check"
+args = ["e1"]
+value = "ec1"
+
+# THM-03（账本定理）：¬closed.test(x) → hash(L1)=hash(L0) ∧ stale.value = derived(gloss,version)
+[[fn]]
+name = "closed.test"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "hash"
+args = ["L1v"]
+value = "hL"
+
+[[fn]]
+name = "hash"
+args = ["L0v"]
+value = "hL"
+
+[[fn]]
+name = "derived"
+args = ["g1", "v1"]
+value = "sv1"
+
+# AUD-04（审计）：hidden(e) ⟺ ebb.check(e)∈L ∧ ¬(e∈G)
+[[fn]]
+name = "hidden"
+args = ["e1"]
+value = false
+
+# TID-05（潮汐）：closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)
+[[fn]]
+name = "paired"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "pass_all"
+args = ["x1"]
+value = true

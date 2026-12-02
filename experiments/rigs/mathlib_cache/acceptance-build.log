@@ -1,0 +1,17 @@
+⚠ [1720/1722] Built Basic (11s)
+warning: ../../core/law/axioms/analysis/Basic.lean: imports `Mathlib.Topology.MetricSpace.Contracting` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ../../core/law/axioms/analysis/Basic.lean: imports `Mathlib.Topology.UniformSpace.Real` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1721/1722] Built Convergence (1.7s)
+warning: ../../core/law/axioms/analysis/Convergence.lean: imports `Mathlib.Topology.MetricSpace.Contracting` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ../../core/law/axioms/analysis/Convergence.lean: imports `Mathlib.Topology.UniformSpace.Real` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+info: ../../core/law/axioms/analysis/Convergence.lean:101:0: 'Analysis.dist_iterate_fixedPoint_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ../../core/law/axioms/analysis/Convergence.lean:110:0: 'Analysis.existsUnique_fixedPoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ../../core/law/axioms/analysis/Convergence.lean:121:0: 'Analysis.exists_nat_dist_iterate_fixedPoint_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ../../core/law/axioms/analysis/Convergence.lean:134:0: 'Analysis.halfMap_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ../../core/law/axioms/analysis/Convergence.lean:142:0: 'Analysis.halfMap_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ../../core/law/axioms/analysis/Convergence.lean:159:0: 'Analysis.halfMap_epsN_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ../../core/law/axioms/analysis/Convergence.lean:167:0: 'Analysis.halfMap_epsN' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (1722 jobs).
+real 18.07
+user 3.23
+sys 4.37

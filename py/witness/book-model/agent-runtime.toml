@@ -1,0 +1,921 @@
+# 整册单一有限模型 —— agent-runtime（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 43 条公式（含 10 条跨书父公式）在同一有限模型下同时为真。
+#
+# 世界观（人话）：一个运行中的代理 a1 在一轮 t1 里干活——开工、调工具、记账、走章程；
+# 另有若干「异常路径」谓词（取消、静默、超预算、陈旧）取正常值。数值都取了具体数，
+# 布尔/集合谓词逐项解释。这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+#
+# 已知法源缺陷（本模型能成立的前提，报告里点名）：符号 effect 在 AGT-10 当布尔谓词
+# （有副作用），在 AGT-42/44 当效果集合（⊆/≠）。本模型靠把 AGT-10 的 d 赋成与
+# d1/d2 不同的值（cmd1 vs dec1/dec2）让同符号在不同实参上取不同类型而成立；
+# 这是无类型值空间下的权宜，不是类型纪律——按类型纪律读，这两处是同一符号跨类。
+
+[model]
+book = "agent-runtime"
+kind = "whole-book"
+note = "整册模型：代理 a1 正常开工、调工具、记账；异常路径谓词取正常值；effect 跨类按实参区分。"
+
+[assign]
+a = "a1"
+b = "b1"
+c = "c1"
+d = "cmd1"
+d1 = "dec1"
+d2 = "dec2"
+e = "e1"
+i1 = "iA"
+i2 = "iB"
+K = "K1"
+l = "l1"
+m = "m1"
+p = "p1"
+s = "sOne"
+s1 = "sA"
+s2 = "sB"
+t = "t1"
+w = "w1"
+x = "x1"
+task = "tk1"
+claim = "cl1"
+N = 10
+L = ["e1"]
+active_leases = []
+artifact_types = ["spec"]
+call_state_set = ["cs1"]
+sign_policy_set = ["sp1"]
+impl_min = 2
+impl_max = 4
+"agt.idle" = "idle"
+"agt.running" = "running"
+"agt.removed" = "removed"
+"intent.C" = "C"
+nil = "nil"
+none = "none"
+pass = "pass"
+
+[domains]
+a = ["a0"]
+b = ["b0"]
+c = ["c0"]
+d = ["d0"]
+e = ["e1"]
+h = ["h0"]
+k = [0, 1, 2]
+m = ["m0"]
+p = ["p0"]
+r = ["r0"]
+s = ["s0"]
+t = ["t0"]
+v = ["v0"]
+w = ["w0"]
+x = ["e1"]
+
+# ---- AGT-01/02/04/05/06/07：章程、工具、版本、委派、预算、轮数 ----
+[[fn]]
+name = "start"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "charter"
+args = ["a1"]
+value = "ch1"
+
+[[fn]]
+name = "declared"
+args = ["ch1"]
+value = true
+
+[[fn]]
+name = "invoked"
+args = ["a1", "cmd1"]
+value = true
+
+[[fn]]
+name = "declared"
+args = ["cmd1"]
+value = true
+
+[[fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = true
+
+[[fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "cv1"
+
+[[fn]]
+name = "declared"
+args = ["cv1"]
+value = true
+
+[[fn]]
+name = "delegate"
+args = ["a1", "b1"]
+value = true
+
+[[fn]]
+name = "tools"
+args = ["b1"]
+value = []
+
+[[fn]]
+name = "tools"
+args = ["a1"]
+value = []
+
+[[fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 2
+
+[[fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+
+[[fn]]
+name = "turns"
+args = ["a1"]
+value = 1
+
+[[fn]]
+name = "max_turns"
+args = ["a1"]
+value = 10
+
+# ---- AGT-08/10/11/12/13：取消、副作用、提交、推远程、上下文记账 ----
+[[fn]]
+name = "cancelled"
+args = ["p1"]
+value = false
+
+[[fn]]
+name = "child"
+args = ["c0", "p1"]
+value = false
+
+[[fn]]
+name = "cancelled"
+args = ["c0"]
+value = false
+
+[[fn]]
+name = "effect"
+args = ["cmd1"]
+value = true
+
+[[fn]]
+name = "signed"
+args = ["s0", "cmd1"]
+value = true
+
+[[fn]]
+name = "committed"
+args = ["c1"]
+value = false
+
+[[fn]]
+name = "tree"
+args = ["c1"]
+value = "tr1"
+
+[[fn]]
+name = "signed_tree"
+args = ["c1"]
+value = "tr1"
+
+[[fn]]
+name = "push_tool"
+args = ["p0"]
+value = false
+
+[[fn]]
+name = "ctx_recorded"
+args = ["a1", "t1"]
+value = false
+
+[[fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = ["cx1"]
+
+[[fn]]
+name = "ref"
+args = [["cx1"]]
+value = "rf1"
+
+[[fn]]
+name = "resolvable"
+args = ["rf1"]
+value = true
+
+# ---- AGT-14：令牌账 ----
+[[fn]]
+name = "ctx_tokens"
+args = [["cx1"]]
+value = 1
+
+[[fn]]
+name = "responded_tokens"
+args = ["a1", "t1"]
+value = 1
+
+# ---- AGT-15：封条式记录 ----
+[[fn]]
+name = "sealed"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "declared_effect"
+args = ["e1"]
+value = "de1"
+
+[[fn]]
+name = "declared_risk"
+args = ["e1"]
+value = "dr1"
+
+[[fn]]
+name = "declared"
+args = ["de1"]
+value = true
+
+[[fn]]
+name = "declared"
+args = ["dr1"]
+value = true
+
+[[fn]]
+name = "sess"
+args = ["e1"]
+value = "ss1"
+
+[[fn]]
+name = "epoch"
+args = ["ss1"]
+value = "ep1"
+
+[[fn]]
+name = "subj"
+args = ["e1"]
+value = "sj1"
+
+[[fn]]
+name = "plate_at"
+args = ["ep1", "sj1"]
+value = ["de1", "dr1"]
+
+[[fn]]
+name = "plate_sha"
+args = ["e1"]
+value = "ps1"
+
+[[fn]]
+name = "canon_tuple"
+args = [["sj1", "de1", "dr1"]]
+value = "cn1"
+
+[[fn]]
+name = "hash"
+args = ["cn1"]
+value = "ps1"
+
+[[fn]]
+name = "rec"
+args = ["e1"]
+value = ["a1", "cmd1"]
+
+# ---- AGT-16：版本与账 ----
+[[fn]]
+name = "epoch"
+args = ["sOne"]
+value = "ep1"
+
+[[fn]]
+name = "plate_table"
+args = ["sOne"]
+value = "pt1"
+
+[[fn]]
+name = "canon"
+args = ["pt1"]
+value = "cnp1"
+
+[[fn]]
+name = "hash"
+args = ["cnp1"]
+value = "ep1"
+
+[[fn]]
+name = "lock"
+args = ["ep1"]
+value = "lk1"
+
+[[fn]]
+name = "canon"
+args = ["lk1"]
+value = "cnl1"
+
+[[fn]]
+name = "hash"
+args = ["cnl1"]
+value = "ep1"
+
+[[fn]]
+name = "epoch"
+args = ["sA"]
+value = "epA"
+
+[[fn]]
+name = "epoch"
+args = ["sB"]
+value = "epB"
+
+[[fn]]
+name = "report"
+args = ["sA"]
+value = "rpA"
+
+[[fn]]
+name = "report"
+args = ["sB"]
+value = "rpB"
+
+[[fn]]
+name = "summed"
+args = ["rpA", "rpB"]
+value = false
+
+# ---- AGT-17/18：工单与批 ----
+[[fn]]
+name = "start"
+args = ["sOne"]
+value = false
+
+[[fn]]
+name = "wo"
+args = ["sOne"]
+value = []
+
+[[fn]]
+name = "intent.envelope"
+args = ["h0"]
+value = "env0"
+
+[[fn]]
+name = "wo.snap"
+args = ["env0"]
+value = []
+
+[[fn]]
+name = "intent.state"
+args = ["h0"]
+value = "C"
+
+[[fn]]
+name = "wo.accept"
+args = ["h0"]
+value = []
+
+[[fn]]
+name = "wo.provenance"
+args = ["c0"]
+value = false
+
+[[fn]]
+name = "wo.sealed"
+args = [[]]
+value = true
+
+[[fn]]
+name = "wo.batches"
+args = ["sOne"]
+value = []
+
+[[fn]]
+name = "wo.hash"
+args = [[]]
+value = "wh1"
+
+[[fn]]
+name = "open"
+args = ["sOne"]
+value = "op1"
+
+[[fn]]
+name = "wo.sealed_hash"
+args = ["op1"]
+value = "wh1"
+
+# ---- AGT-19/20：完成、失败 ----
+[[fn]]
+name = "completed"
+args = ["sOne"]
+value = false
+
+[[fn]]
+name = "wo.accept"
+args = [[]]
+value = []
+
+[[fn]]
+name = "deliverable"
+args = ["sOne"]
+value = false
+
+[[fn]]
+name = "ev"
+args = ["c0", false]
+value = "pass"
+
+[[fn]]
+name = "wo.failed"
+args = ["b1"]
+value = false
+
+[[fn]]
+name = "ledger_refs"
+args = [["e1"]]
+value = []
+
+[[fn]]
+name = "output"
+args = ["b1"]
+value = "out1"
+
+# ---- AGT-21/22/23/24/25/26：状态、静默、叫醒、成员 ----
+[[fn]]
+name = "state"
+args = ["a1"]
+value = "running"
+
+[[fn]]
+name = "invoked"
+args = ["a1", "d0"]
+value = false
+
+[[fn]]
+name = "invoked"
+args = ["a0", "d0"]
+value = false
+
+[[fn]]
+name = "mentioned"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "silent"
+args = ["t1"]
+value = true
+
+[[fn]]
+name = "advanced"
+args = ["m0", "t1"]
+value = false
+
+[[fn]]
+name = "nudged"
+args = ["t1"]
+value = true
+
+[[fn]]
+name = "completed"
+args = ["tk1"]
+value = false
+
+[[fn]]
+name = "member"
+args = ["m1"]
+value = false
+
+[[fn]]
+name = "state"
+args = ["m1"]
+value = "running"
+
+[[fn]]
+name = "moved"
+args = ["m1", "removed", "running"]
+value = false
+
+[[fn]]
+name = "moved"
+args = ["m1", "removed", "idle"]
+value = false
+
+# ---- AGT-27/28/29/30：实现数、验证者、交付物、闸 ----
+[[fn]]
+name = "impls"
+args = ["w1"]
+value = ["i1", "i2", "i3"]
+
+[[fn]]
+name = "count"
+args = [["i1", "i2", "i3"]]
+value = 3
+
+[[fn]]
+name = "verifiers"
+args = ["w1"]
+value = ["v0"]
+
+[[fn]]
+name = "is_deliverable"
+args = ["s0"]
+value = false
+
+[[fn]]
+name = "artifact_kind"
+args = ["s0"]
+value = "k0"
+
+[[fn]]
+name = "gate_bound"
+args = ["t0"]
+value = false
+
+[[fn]]
+name = "must_review"
+args = ["t0"]
+value = false
+
+[[fn]]
+name = "review_gate"
+args = ["t0"]
+value = "rg0"
+
+[[fn]]
+name = "human_signed"
+args = ["rg0"]
+value = false
+
+[[fn]]
+name = "in_exec_face"
+args = ["t0"]
+value = false
+
+# ---- AGT-31/32/33/34：待签、签策、需求、判官 ----
+[[fn]]
+name = "must_review_cmd"
+args = ["d0"]
+value = false
+
+[[fn]]
+name = "pending_sign"
+args = ["d0"]
+value = false
+
+[[fn]]
+name = "sign_policy"
+args = ["s0"]
+value = "sp1"
+
+[[fn]]
+name = "requirement"
+args = ["r0"]
+value = false
+
+[[fn]]
+name = "check"
+args = ["r0"]
+value = "ck0"
+
+[[fn]]
+name = "decidable"
+args = ["ck0"]
+value = true
+
+[[fn]]
+name = "llm_judge"
+args = ["ck0"]
+value = false
+
+[[fn]]
+name = "llm_judge"
+args = ["c0"]
+value = false
+
+# ---- AGT-35/36/37/38/39：轨迹、停滞、收束、调用状态、单轮调用数 ----
+[[fn]]
+name = "call_in_turn"
+args = ["t0", "c0"]
+value = false
+
+[[fn]]
+name = "result_in_turn"
+args = ["t0", "c0"]
+value = true
+
+[[fn]]
+name = "repair"
+args = ["r0"]
+value = false
+
+[[fn]]
+name = "traced"
+args = ["r0"]
+value = true
+
+[[fn]]
+name = "stalled"
+args = ["m0", "t0", 0]
+value = false
+
+[[fn]]
+name = "stalled"
+args = ["m0", "t0", 1]
+value = false
+
+[[fn]]
+name = "stalled"
+args = ["m0", "t0", 2]
+value = false
+
+[[fn]]
+name = "last_progress"
+args = ["m0", "t0"]
+value = 0
+
+[[fn]]
+name = "stall_threshold"
+args = ["m0"]
+value = 2
+
+[[fn]]
+name = "advanced"
+args = ["m0", "t0"]
+value = false
+
+[[fn]]
+name = "same_result_count"
+args = ["w0"]
+value = 0
+
+[[fn]]
+name = "nudge_after"
+args = ["w0"]
+value = 5
+
+[[fn]]
+name = "nudged"
+args = ["w0"]
+value = false
+
+[[fn]]
+name = "close_after"
+args = ["w0"]
+value = 1
+
+[[fn]]
+name = "finalized"
+args = ["w0"]
+value = false
+
+[[fn]]
+name = "call_state"
+args = ["c0"]
+value = "cs1"
+
+[[fn]]
+name = "next_state"
+args = ["c0"]
+value = "cs2"
+
+[[fn]]
+name = "transition"
+args = ["c0", "cs1", "cs2"]
+value = false
+
+[[fn]]
+name = "legal_edge"
+args = ["cs1", "cs2"]
+value = true
+
+[[fn]]
+name = "calls_in_turn"
+args = ["a0", "t0"]
+value = 0
+
+[[fn]]
+name = "max_calls"
+args = ["a0"]
+value = 5
+
+# ---- AGT-40/42/43/44/45：分数、决策、租约 ----
+[[fn]]
+name = "score"
+args = ["b1"]
+value = "sc1"
+
+[[fn]]
+name = "defined"
+args = ["sc1"]
+value = false
+
+[[fn]]
+name = "ledger_ok"
+args = ["b1"]
+value = false
+
+[[fn]]
+name = "judged"
+args = ["b1"]
+value = 0
+
+[[fn]]
+name = "total"
+args = ["b1"]
+value = 1
+
+[[fn]]
+name = "min_ratio"
+args = ["b1"]
+value = 0
+
+[[fn]]
+name = "decision.conflict"
+args = ["dec1", "dec2"]
+value = true
+
+[[fn]]
+name = "same_scope"
+args = ["dec1", "dec2"]
+value = true
+
+[[fn]]
+name = "same_precondition"
+args = ["dec1", "dec2"]
+value = true
+
+[[fn]]
+name = "effect"
+args = ["dec1"]
+value = ["ef1"]
+
+[[fn]]
+name = "effect"
+args = ["dec2"]
+value = ["ef2"]
+
+[[fn]]
+name = "decision.redundant"
+args = ["dec1", "dec2"]
+value = false
+
+[[fn]]
+name = "decision.subsumes"
+args = ["dec1", "dec2"]
+value = false
+
+[[fn]]
+name = "decision.subsumes"
+args = ["dec2", "dec1"]
+value = false
+
+[[fn]]
+name = "precondition"
+args = ["dec1"]
+value = []
+
+[[fn]]
+name = "precondition"
+args = ["dec2"]
+value = []
+
+[[fn]]
+name = "active"
+args = ["l1"]
+value = 1
+
+[[fn]]
+name = "limit"
+args = ["l1"]
+value = 5
+
+# ---- 跨书父公式：CTX-04 / CTX-10 / ONT-22 / INT-02 / INT-18 / EVI-02 / EVI-03 / INT-19 / INT-20 / LSE-06 ----
+[[fn]]
+name = "canonical"
+args = [["cx1"]]
+value = "can1"
+
+[[fn]]
+name = "hash"
+args = ["can1"]
+value = "cv1"
+
+[[fn]]
+name = "cost"
+args = [["cx1"]]
+value = 2
+
+[[fn]]
+name = "exec"
+args = ["c1"]
+value = false
+
+[[fn]]
+name = "plan.of"
+args = ["c1"]
+value = []
+
+[[fn]]
+name = "consumed"
+args = ["d0"]
+value = "cd0"
+
+[[fn]]
+name = "hash"
+args = ["cd0"]
+value = "hcd0"
+
+[[fn]]
+name = "out"
+args = ["d0"]
+value = "od0"
+
+[[fn]]
+name = "hash"
+args = ["od0"]
+value = "hod0"
+
+[[fn]]
+name = "dev.record"
+args = ["d0", "hcd0", "hod0"]
+value = false
+
+[[fn]]
+name = "intent.cov"
+args = ["K1", "cmd1"]
+value = 0
+
+[[fn]]
+name = "intent.state"
+args = ["x1"]
+value = "S"
+
+[[fn]]
+name = "intent.subsumes"
+args = ["iA", "iB"]
+value = true
+
+[[fn]]
+name = "intent.subsumes"
+args = ["iB", "iA"]
+value = true
+
+[[fn]]
+name = "intent.envelope"
+args = ["iA"]
+value = []
+
+[[fn]]
+name = "intent.envelope"
+args = ["iB"]
+value = []
+
+[[fn]]
+name = "intent.equiv"
+args = ["iA", "iB"]
+value = false
+
+[[fn]]
+name = "producer"
+args = ["e1"]
+value = "p1"
+
+[[fn]]
+name = "owner"
+args = ["cl1"]
+value = "own1"
+
+[[fn]]
+name = "executor"
+args = ["cl1"]
+value = "ex1"
+
+[[fn]]
+name = "evidence"
+args = ["st1"]
+value = []
+
+[[fn]]
+name = "refs"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "state"
+args = ["x1"]
+value = "st1"
+
+[[fn]]
+name = "count"
+args = [[]]
+value = 0

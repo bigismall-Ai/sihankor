@@ -1,0 +1,243 @@
+# 指纹变更申报（整批汇总）：P5-B 拆名 全批 base→final。
+# 基线：integ/p0-p6 的 0560c9a（本分支起点）；final＝本批收尾 identities.tsv。
+# 用途：内容类证据包（signoff E1）身份波按「整批 before=基线 / after=收尾」对表，
+# 逐条要有 base→final 的申报；逐笔的旧→新申报已在 a／b／c 三件（链式，互不冲突）。
+# 行权：P5-A 工单§四（用户裁定「机械可分，P5-B 照表直接拆，不必再裁」）；裁定引用落 p2-type-names。
+
+[[rebase]]
+fact_id = "AGT-14"
+old = "si:01ac90943aa2eec0"
+new = "si:335ee00fa250eb0e"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-15"
+old = "si:67fb511ab52323ae"
+new = "si:3113e253dfecac9a"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-20"
+old = "si:076179b25338449c"
+new = "si:5d3db417a5e4560c"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-29"
+old = "si:6c54c9081725c924"
+new = "si:fba0875f7056aeb3"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-33"
+old = "si:751041db1a0f45cf"
+new = "si:9976aa1146f23c56"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-34"
+old = "si:7c6467dc8de62199"
+new = "si:174f3a6626d073b3"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-40"
+old = "si:7581dddb501cd705"
+new = "si:5d444aad72119128"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-02"
+old = "si:9cab0a71b113df5d"
+new = "si:9868255986b6c420"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-14"
+old = "si:cc364e0d5e82fa10"
+new = "si:f27d22f95efbe770"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-16"
+old = "si:84235e0a7a5cfa33"
+new = "si:7641e3267f6c2412"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-27"
+old = "si:371b6ed1129ce022"
+new = "si:7ebd631d4c7a9348"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVC-04"
+old = "si:c10e7351bd145e68"
+new = "si:88d5a5678221e2ca"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-04"
+old = "si:4b09f8b61d051398"
+new = "si:4d5756a545aa5f1a"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-05"
+old = "si:046e7f52f78f5a80"
+new = "si:29d4929b20d6349c"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-04"
+old = "si:a7eb2d54de9d9d0c"
+new = "si:6b094fd4e1ffe082"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-08"
+old = "si:1c615b105588663b"
+new = "si:47fd413e1fdf7a17"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-13"
+old = "si:fafe23f1da5e2bb7"
+new = "si:5d9ec96268a03d7e"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-02"
+old = "si:560b948fd63cc2d1"
+new = "si:5c043177e5bd554a"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-04"
+old = "si:66acd7512fd1a90e"
+new = "si:c9344ad416ae7917"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-05"
+old = "si:b26c6fa13d90eeca"
+new = "si:64a2fc28a2138229"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-07"
+old = "si:e11c24283a01395a"
+new = "si:9b6c09e0f71fd6be"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-08"
+old = "si:38de1c3994a003b0"
+new = "si:a39371dcea340f38"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-10"
+old = "si:35077ce24b999aae"
+new = "si:3b490d5b76df0aac"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-12"
+old = "si:019b6c4a18638fab"
+new = "si:f1f8b6f9d543efa6"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-13"
+old = "si:fbd204e5fbb04481"
+new = "si:11a2effc9927179c"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-14"
+old = "si:c99cca448024d527"
+new = "si:edf1a51b2fc21420"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-15"
+old = "si:beeb60bafb6ccb88"
+new = "si:3f812696220127bd"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-10"
+old = "si:e631a90cb062632a"
+new = "si:010b547e9427ede3"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-12"
+old = "si:b4ad9246c1b1bfd5"
+new = "si:2deb98a5a48fde78"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-13"
+old = "si:2c32a6942b32411a"
+new = "si:3b1b223ad7762560"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-01"
+old = "si:b66926dbec45d8a2"
+new = "si:0cc20148c59f7da5"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-02"
+old = "si:e936eef8f191dd86"
+new = "si:eef3cb30e6df978b"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-17"
+old = "si:c7af322043879b77"
+new = "si:99d718108f2da185"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-23"
+old = "si:80e4deead763e1e7"
+new = "si:e2545f455fd8d44c"
+reason = "P5-B 拆名（表 A 8＋表 B 2）整批身份迁移；明细见 rebases/p5b-split-names-a/b/c.toml"
+ruling = "p2-type-names"

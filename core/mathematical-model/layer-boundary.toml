@@ -14,14 +14,14 @@ name = "layer-boundary"
 [[formula]]
 fact_id = "ONT-01"
 semantic_label = "基础件带口"
-expression = "(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))"
+expression = "sig(i) = (In(i), Out(i))"
 gloss = "基础件都标明吃进什么、吐出什么。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "ONT-02"
 semantic_label = "设备不认兄弟"
-expression = "imports(d) ⊆ I ∧ edge(D, D) = 0"
+expression = "imports(d) ⊆ I ∧ ¬edge(D, D)"
 gloss = "设备只引用基础件，互相不通气。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -117,7 +117,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ONT-17"
 semantic_label = "验收即挂门"
-expression = "accepts(c) ⟺ gate(c) ≠ nil"
+expression = "accepts(c) ⟺ gate(c) ≠ none"
 gloss = "组件自带一道验收门。"
 axiom_context = ["AX-CANON-SUBSET"]
 

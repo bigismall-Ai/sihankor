@@ -11,9 +11,9 @@
 两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
 
 地图（机械扫，今日盘况）：
-- 仓根：core／docs／experiments／generated／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、DONE-B61.txt、DONE-B75.txt、DONE-B78.txt、DONE-B80.txt、DONE-B81.txt、DONE-B82.txt、DONE-B83.txt、DONE-B84.txt、DONE-B86.txt、README.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
-- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、taskbook-policy.toml、terms.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
-- py/：65 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- 仓根：core／docs／experiments／generated／lean／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、DONE-B61.txt、DONE-B75.txt、DONE-B78.txt、DONE-B80.txt、DONE-B81.txt、DONE-B82.txt、DONE-B83.txt、DONE-B84.txt、DONE-B86.txt、README.md、REPORT-p0-lean-tier.md、REPORT-p05-signoff-scope.md、REPORT-p06-evidence-debt.md、REPORT-p07-sign-mandate.md、REPORT-p1a-proof-ledger.md、REPORT-p1b-derive-check.md、REPORT-p1c-witness-neg.md、REPORT-p2-type-names.md、REPORT-p3-mathlib-pkg.md、REPORT-p4-first-proof.md、REPORT-p5a-heavy-types.md、REPORT-p5b-split-names.md、REPORT-p5c-global-model.md、REPORT-p5d1-book-models.md、REPORT-p5d2-book-models.md、REPORT-p6a-mathlib-ci.md、REPORT-p6b-four-numbers.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
+- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、sorts.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
+- py/：67 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：assay-support／evolution／ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
 
@@ -29,49 +29,51 @@
 
 - 公式身份：254 条（generated/model/identities.tsv）
 - 材料断言：261 条（core/mathematical-model/_material/claims.toml）
-- 裁定：80 件（core/law/rulings/）
+- 裁定：85 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：27 道（py/gates.py GATES 现数）
-- CLI：57 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- 门：28 道（py/gates.py GATES 现数）
+- CLI：59 件仓内（被门引 28 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（27 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（28 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
 4. 见证 ← witness（py/witness.py）
-5. 覆盖 ← coverage（py/coverage.py）
-6. 合拢 ← rt-check（py/rt_check.py）
-7. 词册 ← terms（py/terms.py）
-8. 符号 ← symbols（py/symbols.py）
-9. 核签 ← signoff（py/signoff.py）
-10. 誊写 ← transcriber（py/transcriber.py）
-11. Lean ← lean-sketch（py/lean_sketch.py）
-12. 通道 ← intake（py/intake.py）
-13. 视图 ← view（py/view.py）
-14. 铁鸟 ← pcm（py/ironbird/pcm.py）
-15. 真机对表 ← crosscheck（py/ironbird/crosscheck.py）
-16. 内核对表 ← kernel-check（py/kernel_check.py）
-17. 提交门 ← hookgate（py/hookgate.py）
-18. 自报 ← guide（py/guide.py）
-19. 装配 ← context-assembler（py/context_assembler.py）
-20. 意图链 ← intent-chain（py/intent_chain.py）
-21. 聊天口 ← chat-entry（py/chat_entry.py）
-22. 严酷 ← severity（py/severity.py）
-23. 防漂 ← header-claims（py/header_claims.py）
-24. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
-25. 模型覆盖 ← model-coverage（py/model_coverage.py）
-26. 真机运行时 ← runtime-tests（py/runtime_tests.py）
-27. 接门 ← gate-wiring（py/gate_wiring.py）
+5. 推导 ← derive-check（py/derive_check.py）
+6. 覆盖 ← coverage（py/coverage.py）
+7. 合拢 ← rt-check（py/rt_check.py）
+8. 词册 ← terms（py/terms.py）
+9. 符号 ← symbols（py/symbols.py）
+10. 核签 ← signoff（py/signoff.py）
+11. 誊写 ← transcriber（py/transcriber.py）
+12. Lean ← lean-sketch（py/lean_sketch.py）
+13. 通道 ← intake（py/intake.py）
+14. 视图 ← view（py/view.py）
+15. 铁鸟 ← pcm（py/ironbird/pcm.py）
+16. 真机对表 ← crosscheck（py/ironbird/crosscheck.py）
+17. 内核对表 ← kernel-check（py/kernel_check.py）
+18. 提交门 ← hookgate（py/hookgate.py）
+19. 自报 ← guide（py/guide.py）
+20. 装配 ← context-assembler（py/context_assembler.py）
+21. 意图链 ← intent-chain（py/intent_chain.py）
+22. 聊天口 ← chat-entry（py/chat_entry.py）
+23. 严酷 ← severity（py/severity.py）
+24. 防漂 ← header-claims（py/header_claims.py）
+25. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
+26. 模型覆盖 ← model-coverage（py/model_coverage.py）
+27. 真机运行时 ← runtime-tests（py/runtime_tests.py）
+28. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（57 件仓内＋3 行指针）：
+命令（59 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
 - witness（门） 组件构成见证设备（witness）——拿有限赋值把公式算一遍，跟夹具的期望对表。
+- derive-check（门） 推导边反例搜索（derive-check）——拿见证夹具的有限模型搜「父真∧子假」，另核同书能否同时满足。
 - coverage（门） 覆盖门禁（coverage）——双向覆盖＋设备面执法：公式有材料锚、有见证；铭牌有考卷。缺一即红。
 - rt-check（门） 合拢门禁（rt_check）——回溯闭合的执法面：对已发布的索引面跑四检。
 - terms（门） 词册门禁（terms）——自建词册第一版：查词条本身，再核材料断言用词在册。
@@ -90,8 +92,9 @@
 - severity（门） 严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。
 - header-claims（门） 防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。
 - enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
+- four-numbers 四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
 - plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
-- gates 总门禁（gates）——一条命令跑完廿五道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完廿八道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。

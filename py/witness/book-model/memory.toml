@@ -1,0 +1,545 @@
+# 整册单一有限模型 —— memory（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 15 条公式＋10 条跨书父公式（AGT-16、AGT-20、AGT-11、AGT-03、
+# CTX-12、CTX-04、CTX-02、CTX-14、CTX-23、ANC-04、ANC-08、INT-07）在这同一个有限模型
+# 下同时为真。derive-check --model 复算为准。
+#
+# 世界观（人话）：一条审计用途的记忆 m=5（恒值、不可淘汰）与一条校准记忆 m2=6；
+# 校准集两条、注入一条、教训 s=800 已提案并签发落盘、作用域在闭集内；
+# 隔离件由可信方转正后注入活跃面；上下文一轮装配、令牌不超预算；账本只读。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+#
+# 符号跨类（报告里单列）：L 在 MEM-04 当数值上限、在 AGT-03/ANC-04 当账本集合；
+# s 在 MEM-04 当份额上限（数值）、在 MEM-09..12 当教训个体；m 在 MEM-08 当倍数、
+# 在其余条当记忆个体。本模型用「数值个体」让同一符号在不同实参上各取所值——
+# 无类型值空间下合法，但不是类型纪律。
+
+[model]
+book = "memory"
+kind = "whole-book"
+note = "整册模型：审计记忆永记、校准集限容、教训提案签发落盘、隔离转正后注入活跃面；跨书父公式同真。"
+
+[assign]
+m = 5
+m2 = 6
+t = "t1"
+s = 800
+q = "q1"
+x = "x1"
+a = "a1"
+b = "b1"
+c = "cp1"
+d = "d1"
+e = "e2"
+s1 = "s1"
+s2 = "s2"
+seat1 = "st1"
+seat2 = "st2"
+tau = "tau"
+t_hi = "4/5"
+t_lo = "1/5"
+theta_dup = "4/5"
+N = 50
+K = 200
+cap = 10
+L = 800
+max_len = 800
+W = ["w1"]
+calibration_set = ["c1", "c2"]
+eviction_order = "c1"
+kept = "hvm"
+injected = ["m1"]
+forms = ["rule", "skill"]
+scopes = ["sc1"]
+audit = "audit"
+control = "control"
+calibration = "calibration"
+"memory.active" = "active"
+"memory.quarantined" = "quarantined"
+"anchor.accept" = "accept"
+"anchor.reject" = "reject"
+"anchor.quarantine" = "quarantine"
+"anchor.ekind.proof" = "proof"
+"anchor.ekind.check" = "check"
+"anchor.ekind.trace" = "trace"
+"anchor.ekind.stat" = "stat"
+
+[domains]
+e = []
+s = ["s1"]
+
+# ==========================================================================
+# 本册 15 条
+# ==========================================================================
+
+# ---- MEM-01 校准衰减 ----
+[[fn]]
+name = "V"
+args = [5, "t1"]
+value = 10
+
+[[fn]]
+name = "V0"
+args = [5]
+value = 10
+
+[[fn]]
+name = "age"
+args = [5, "t1"]
+value = 2
+
+[[fn]]
+name = "decay"
+args = [10, 2, "tau"]
+value = 10
+
+# ---- MEM-02 容量淘汰 ----
+[[fn]]
+name = "count"
+args = [["c1", "c2"]]
+value = 2
+
+[[fn]]
+name = "argmin_value"
+args = [["c1", "c2"]]
+value = "c1"
+
+# ---- MEM-03 相似去重 ----
+[[fn]]
+name = "J"
+args = [5, 6]
+value = "1/2"
+
+[[fn]]
+name = "merge_into"
+args = [5, 6]
+value = true
+
+[[fn]]
+name = "higher_value"
+args = [5, 6]
+value = "hvm"
+
+# ---- MEM-04 注入配额 ----
+[[fn]]
+name = "rank"
+args = ["q1", 5]
+value = 1
+
+[[fn]]
+name = "top"
+args = [1, 50]
+value = ["m1"]
+
+[[fn]]
+name = "len_each"
+args = [["m1"]]
+value = 100
+
+[[fn]]
+name = "share"
+args = [["m1"]]
+value = "1/10"
+
+# ---- MEM-05 用途分层 ----
+[[fn]]
+name = "usage"
+args = [5]
+value = "audit"
+
+[[fn]]
+name = "permanent"
+args = [5]
+value = true
+
+[[fn]]
+name = "value_const"
+args = [5]
+value = true
+
+[[fn]]
+name = "not_evictable"
+args = [5]
+value = true
+
+[[fn]]
+name = "decays"
+args = [5]
+value = false
+
+# ---- MEM-06 判同双席 ----
+[[fn]]
+name = "same"
+args = [5, 6]
+value = false
+
+[[fn]]
+name = "dual_seat"
+args = [5, 6]
+value = true
+
+[[fn]]
+name = "threshold_ok"
+args = [5, 6, "4/5", "1/5"]
+value = true
+
+# ---- MEM-07 点名删除 ----
+[[fn]]
+name = "delete"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "named"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "present_before"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "absent_after"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "not_evictable"
+args = ["x1"]
+value = false
+
+# ---- MEM-08 召回过取 ----
+[[fn]]
+name = "candidates"
+args = ["q1"]
+value = ["c1", "c2", "c3", "c4", "c5"]
+
+[[fn]]
+name = "count"
+args = [["c1", "c2", "c3", "c4", "c5"]]
+value = 5
+
+[[fn]]
+name = "req_count"
+args = ["q1"]
+value = 1
+
+[[fn]]
+name = "delivered"
+args = ["q1"]
+value = ["c1", "c2", "c3", "c4", "c5"]
+
+[[fn]]
+name = "shrink_logged"
+args = ["q1"]
+value = false
+
+# ---- MEM-09 沉淀必提案 ----
+[[fn]]
+name = "lesson"
+args = [800]
+value = true
+
+[[fn]]
+name = "proposal"
+args = [800]
+value = true
+
+[[fn]]
+name = "artifact_written"
+args = [800]
+value = true
+
+[[fn]]
+name = "proposal_signed"
+args = [800]
+value = true
+
+# ---- MEM-10 知识形态闭集 ----
+[[fn]]
+name = "form_of"
+args = [800]
+value = "rule"
+
+[[fn]]
+name = "declared"
+args = [["rule", "skill"]]
+value = true
+
+# ---- MEM-11 无则不产 ----
+[[fn]]
+name = "no_lesson"
+args = [800]
+value = false
+
+# ---- MEM-12 落位声明 ----
+[[fn]]
+name = "declared_scope"
+args = [800]
+value = true
+
+[[fn]]
+name = "scope_of"
+args = [800]
+value = "sc1"
+
+# ---- MEM-13 写入隔离 ----
+[[fn]]
+name = "write"
+args = [5]
+value = true
+
+[[fn]]
+name = "writer"
+args = [5]
+value = "wr1"
+
+[[fn]]
+name = "trusted"
+args = ["wr1"]
+value = true
+
+[[fn]]
+name = "status"
+args = [5]
+value = "active"
+
+# ---- MEM-14 可信转正 ----
+[[fn]]
+name = "promote"
+args = [5]
+value = false
+
+[[fn]]
+name = "status_before"
+args = [5]
+value = "quarantined"
+
+[[fn]]
+name = "provenance"
+args = [5]
+value = ["pv1"]
+
+[[fn]]
+name = "promoter"
+args = [5]
+value = "wr1"
+
+# ---- MEM-15 注入只认活跃态 ----
+[[fn]]
+name = "inject"
+args = [5]
+value = true
+
+# ==========================================================================
+# 跨书父公式 10 条
+# ==========================================================================
+
+# ---- AGT-16 纪元皮肤（session = 800，与 memory 的 s 同赋） ----
+[[fn]]
+name = "epoch"
+args = [800]
+value = "E1"
+
+[[fn]]
+name = "plate_table"
+args = [800]
+value = "pt1"
+
+[[fn]]
+name = "canon"
+args = ["pt1"]
+value = "cpt1"
+
+[[fn]]
+name = "hash"
+args = ["cpt1"]
+value = "E1"
+
+[[fn]]
+name = "lock"
+args = ["E1"]
+value = "lk1"
+
+[[fn]]
+name = "canon"
+args = ["lk1"]
+value = "clk1"
+
+[[fn]]
+name = "hash"
+args = ["clk1"]
+value = "E1"
+
+[[fn]]
+name = "epoch"
+args = ["s1"]
+value = "E2"
+
+[[fn]]
+name = "epoch"
+args = ["s2"]
+value = "E3"
+
+[[fn]]
+name = "report"
+args = ["s1"]
+value = "rp1"
+
+[[fn]]
+name = "report"
+args = ["s2"]
+value = "rp2"
+
+[[fn]]
+name = "summed"
+args = ["rp1", "rp2"]
+value = false
+
+# ---- CTX-12 陈旧判据 / CTX-04/02/14 ----
+[[fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "cx1"
+
+[[fn]]
+name = "stale"
+args = ["cx1"]
+value = false
+
+[[fn]]
+name = "section"
+args = ["s1", "cx1"]
+value = true
+
+[[fn]]
+name = "changed"
+args = ["s1", "t1"]
+value = false
+
+[[fn]]
+name = "canonical"
+args = ["cx1"]
+value = "cc1"
+
+[[fn]]
+name = "hash"
+args = ["cc1"]
+value = "cv1"
+
+[[fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "cv1"
+
+[[fn]]
+name = "ctx_tokens"
+args = ["cx1"]
+value = 10
+
+[[fn]]
+name = "budget"
+args = ["a1"]
+value = 100
+
+[[fn]]
+name = "declared"
+args = [100]
+value = true
+
+# ---- CTX-23 逐出标类 ----
+[[fn]]
+name = "dropped"
+args = [800, "t1"]
+value = false
+
+[[fn]]
+name = "labeled"
+args = [800]
+value = true
+
+[[fn]]
+name = "why"
+args = [800]
+value = "w1"
+
+# ---- ANC-04 锚裁决闭集 ----
+[[fn]]
+name = "anchor.verdict"
+args = [800]
+value = "accept"
+
+# ---- ANC-08 证据件种闭集 ----
+[[fn]]
+name = "anchor.ekind"
+args = ["e2"]
+value = "proof"
+
+# ---- INT-07 判同双席 ----
+[[fn]]
+name = "intent.judge.admit"
+args = ["st1", "st2", "a1", "b1"]
+value = false
+
+[[fn]]
+name = "intent.judge.source"
+args = ["st1"]
+value = "src1"
+
+[[fn]]
+name = "intent.judge.source"
+args = ["st2"]
+value = "src2"
+
+[[fn]]
+name = "intent.judge.verdict"
+args = ["st1", "a1", "b1"]
+value = "yes"
+
+[[fn]]
+name = "intent.judge.verdict"
+args = ["st2", "a1", "b1"]
+value = "yes"
+
+# ---- AGT-20/AGT-03/AGT-11：失败、调用、提交（本世界均未发生） ----
+[[fn]]
+name = "wo.failed"
+args = ["b1"]
+value = false
+
+[[fn]]
+name = "ledger_refs"
+args = [800]
+value = ["r1"]
+
+[[fn]]
+name = "rec"
+args = ["e2"]
+value = ["b1", "cp1", "out1"]
+
+[[fn]]
+name = "output"
+args = ["b1"]
+value = "out1"
+
+[[fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = false
+
+[[fn]]
+name = "committed"
+args = ["cp1"]
+value = false
+
+[[fn]]
+name = "tree"
+args = ["cp1"]
+value = "tr1"
+
+[[fn]]
+name = "signed_tree"
+args = ["cp1"]
+value = "tr1"

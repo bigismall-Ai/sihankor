@@ -21,7 +21,7 @@ value = ["i1"]
 [[case.fn]]
 name = "edge"
 args = ["D1", "D1"]
-value = 0
+value = false
 
 [[case]]
 id = "LB-02"
@@ -39,7 +39,7 @@ value = ["i1", "x1"]
 [[case.fn]]
 name = "edge"
 args = ["D1", "D1"]
-value = 0
+value = false
 
 [[case]]
 id = "LB-03"
@@ -57,7 +57,7 @@ value = ["i1"]
 [[case.fn]]
 name = "edge"
 args = ["D1", "D1"]
-value = 1
+value = true
 
 # —— ONT-06：convert(i) → ∃ j . after(j, i) = id ——
 

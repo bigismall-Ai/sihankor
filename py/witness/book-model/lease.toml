@@ -1,0 +1,432 @@
+# 整册单一有限模型 —— lease（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 14 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：只有一张租约 l1，且已经「还了」（验收／合并／清场／账行四样齐）；
+# 它不滞涨、不到期、没被取消，所以「滞涨→到期」「取消→归零」这些异常路径的公式取空真。
+# 押金账上没有在手租约（0 ≤ 5）；排队键下没人排队、没人取消，所以排队序律成立。
+# 一次幂等操作 op1 有回放凭据（应收下）；简报 b1 三件齐；po 输出各归其位。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "lease"
+kind = "whole-book"
+note = "整册模型：一张已归还的租约；不滞涨/不到期/未取消；押金 0≤5；幂等回放应收；简报三件齐。"
+
+[assign]
+N = 5
+active_leases = []
+"lease.auto_clean" = "L.auto"
+"lease.cancelled" = "L.cancel"
+"lease.clean" = "L.clean"
+"lease.human_decide" = "L.human"
+"lease.master" = "master"
+"lease.returned" = "L.ret"
+"lease.sealed" = "L.seal"
+"lease.stale" = "L.stale"
+"anchor.accept" = "V.acc"
+"anchor.quarantine" = "V.qua"
+"anchor.reject" = "V.rej"
+"pass" = "pass"
+"θ" = 5
+L = ["L1"]
+a = "a1"
+b = "b1"
+d = "d1"
+k = "k1"
+l = "l1"
+op = "op1"
+s = "s1"
+t = "t1"
+x = "x1"
+
+[domains]
+c = ["cm1"]
+e = ["e1"]
+h = ["h1"]
+l = ["l1"]
+m = ["l1"]
+o = ["o1"]
+s = ["s1"]
+t = ["t1"]
+x = ["x1"]
+y = ["y1"]
+z = ["z1"]
+
+# ---- LSE-01/02/03/04：互斥、基线钉死、漂移、到期 ----
+[[fn]]
+name = "branch"
+args = ["l1"]
+value = "br1"
+
+[[fn]]
+name = "state"
+args = ["l1"]
+value = "L.ret"
+
+[[fn]]
+name = "base"
+args = ["l1"]
+value = "cm1"
+
+[[fn]]
+name = "is_commit"
+args = ["cm1"]
+value = true
+
+[[fn]]
+name = "holder"
+args = ["l1"]
+value = "h1"
+
+[[fn]]
+name = "sealed_at"
+args = ["l1"]
+value = "t1"
+
+[[fn]]
+name = "ahead"
+args = ["master", "cm1"]
+value = 0
+
+[[fn]]
+name = "renewed"
+args = ["l1"]
+value = true
+
+[[fn]]
+name = "is_expired"
+args = ["l1"]
+value = false
+
+[[fn]]
+name = "disposition"
+args = ["l1"]
+value = "L.clean"
+
+# ---- LSE-05：归还完整 ----
+[[fn]]
+name = "close_ok"
+args = ["l1"]
+value = true
+
+[[fn]]
+name = "merged"
+args = ["l1"]
+value = true
+
+[[fn]]
+name = "torn_down"
+args = ["l1"]
+value = true
+
+[[fn]]
+name = "ledgered"
+args = ["l1"]
+value = true
+
+# ---- LSE-06/07：押金上限、排队序律 ----
+[[fn]]
+name = "count"
+args = [[]]
+value = 0
+
+[[fn]]
+name = "queue"
+args = ["k1"]
+value = true
+
+[[fn]]
+name = "queued"
+args = ["k1", "x1"]
+value = false
+
+[[fn]]
+name = "pos"
+args = ["k1", "x1"]
+value = 0
+
+[[fn]]
+name = "seq"
+args = ["x1"]
+value = 1
+
+[[fn]]
+name = "seq"
+args = ["x0"]
+value = 0
+
+[[fn]]
+name = "target"
+args = ["x1"]
+value = "x0"
+
+[[fn]]
+name = "cancel"
+args = ["x1"]
+value = false
+
+# ---- LSE-08：幂等消费 ----
+[[fn]]
+name = "consume"
+args = ["op1"]
+value = true
+
+[[fn]]
+name = "idem"
+args = ["op1"]
+value = ["sc1", "ky1", "h1"]
+
+[[fn]]
+name = "scope"
+args = ["op1"]
+value = "sc1"
+
+[[fn]]
+name = "key"
+args = ["op1"]
+value = "ky1"
+
+[[fn]]
+name = "hash"
+args = ["op1"]
+value = "h1"
+
+[[fn]]
+name = "settled"
+args = ["op1"]
+value = true
+
+[[fn]]
+name = "replay"
+args = ["op1"]
+value = true
+
+[[fn]]
+name = "conflict"
+args = ["op1"]
+value = false
+
+[[fn]]
+name = "dispatch"
+args = ["op1"]
+value = false
+
+[[fn]]
+name = "is_expired"
+args = ["op1"]
+value = false
+
+# ---- LSE-09：简报三件 ----
+[[fn]]
+name = "brief"
+args = ["b1"]
+value = true
+
+[[fn]]
+name = "has_owns"
+args = ["b1"]
+value = true
+
+[[fn]]
+name = "has_forbidden"
+args = ["b1"]
+value = true
+
+[[fn]]
+name = "has_done"
+args = ["b1"]
+value = true
+
+# ---- LSE-10/11：范围不重叠、草稿位互斥 ----
+[[fn]]
+name = "owns"
+args = ["x1"]
+value = ["o1"]
+
+[[fn]]
+name = "owns"
+args = ["y1"]
+value = ["o2"]
+
+[[fn]]
+name = "forbidden"
+args = ["y1"]
+value = ["o3"]
+
+[[fn]]
+name = "scratch"
+args = ["x1"]
+value = "s1"
+
+[[fn]]
+name = "scratch"
+args = ["y1"]
+value = "s2"
+
+# ---- LSE-12：输出去处 ----
+[[fn]]
+name = "out_by"
+args = ["o1", "x1"]
+value = false
+
+[[fn]]
+name = "out_at"
+args = ["o1"]
+value = "ob1"
+
+# ---- LSE-13：熔断 ----
+[[fn]]
+name = "dispatch"
+args = ["b1"]
+value = false
+
+[[fn]]
+name = "expired_set"
+args = ["b1"]
+value = []
+
+[[fn]]
+name = "failure_circuit_max"
+args = ["b1"]
+value = 5
+
+# ---- LSE-14：取消即归零 ----
+[[fn]]
+name = "cancel"
+args = ["l1"]
+value = false
+
+[[fn]]
+name = "commits"
+args = ["l1"]
+value = []
+
+[[fn]]
+name = "clean"
+args = ["l1"]
+value = true
+
+[[fn]]
+name = "stopped"
+args = ["l1"]
+value = true
+
+# ---- 跨书父公式 ----
+# CTX-04（上下文）：ctx_version(a,t) = hash(canonical(ctx(a,t)))
+[[fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = "cx1"
+
+[[fn]]
+name = "canonical"
+args = ["cx1"]
+value = "cc1"
+
+[[fn]]
+name = "hash"
+args = ["cc1"]
+value = "cv1"
+
+[[fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "cv1"
+
+# CTX-12（上下文）：stale(ctx(a,t)) ⟺ ∃s. section(s,ctx(a,t)) ∧ changed(s,t)
+[[fn]]
+name = "section"
+args = ["s1", "cx1"]
+value = false
+
+[[fn]]
+name = "changed"
+args = ["s1", "t1"]
+value = false
+
+[[fn]]
+name = "stale"
+args = ["cx1"]
+value = false
+
+# ANC-05（锚代数）：隔离就必须挂复核与时限
+[[fn]]
+name = "anchor.verdict"
+args = [["L1"]]
+value = "V.acc"
+
+[[fn]]
+name = "anchor.review.on"
+args = [["L1"]]
+value = true
+
+[[fn]]
+name = "anchor.expiry.on"
+args = [["L1"]]
+value = true
+
+[[fn]]
+name = "anchor.expired"
+args = [["L1"]]
+value = false
+
+# AGT-19（零元）：完成就要有验收证据
+[[fn]]
+name = "completed"
+args = ["s1"]
+value = false
+
+[[fn]]
+name = "wo"
+args = ["s1"]
+value = "wo1"
+
+[[fn]]
+name = "wo.accept"
+args = ["wo1"]
+value = ["cm1"]
+
+[[fn]]
+name = "deliverable"
+args = ["s1"]
+value = "dv1"
+
+[[fn]]
+name = "ev"
+args = ["cm1", "dv1"]
+value = "pass"
+
+# AGT-03（零元）：调用就要有账行
+[[fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = false
+
+[[fn]]
+name = "rec"
+args = ["e1"]
+value = ["a1", "d1"]
+
+# AGT-06（零元）：花费不超预算
+[[fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 2
+
+[[fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+
+# AUD-07（审计）：幂等 ⟺ 连跑两遍一个样
+[[fn]]
+name = "idempotent"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "after"
+args = ["x1", "x1"]
+value = "x1"

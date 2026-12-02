@@ -91,7 +91,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "NPL-12"
 semantic_label = "可自动"
-expression = "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil"
+expression = "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none"
 gloss = "读得懂、挂了门，才敢自动判。"
 derived_from = ["NPL-11"]
 axiom_context = ["AX-CANON-SUBSET"]

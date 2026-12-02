@@ -1,0 +1,153 @@
+# 未消歧台账（undeclared-symbols）——P5-B 建（2026-12-03）。
+#
+# 这是什么：同一符号在册里有两种以上读法、本批**没有**（或只部分）拆开的登记面。
+# 这不是病灶台账（lesion）：病灶台账的人报口只认人（core/law/lesion-policy.toml
+# 的 human-report 只收 source_kinds = human），本代理不代录。本件只记「哪些符号
+# 还是一名多义、各读法是什么、出现在哪几条公式、为什么这一批拆不动」。
+#
+# 口径（每条必填四格）：
+#   symbol   符号名（册里签名表的名字；点号名按原样）
+#   readings 各读法（人话一句一条：哪处当什么用）
+#   formulas 出现在哪几条公式（fact_id）
+#   why      为什么拆不动——取值限三种：
+#              "代码两处不一致"＝执法代码在两处按不同含义执行，谁对谁错要人裁；
+#              "查无调用点"   ＝代码里没有按该读法使用它的调用点，判不出该拆成什么；
+#              "多读皆通"     ＝各读法在各自上下文都自洽，无机械判据可择一。
+#   另附 evidence（可查出处，文件:行）与 status（本批处置：未拆／部分拆／已拆名待定类型）。
+#
+# 与表 A 的关系：表 A 已机械拆掉的符号，本件只登记**拆后残留**的那部分歧义；
+# 不许把「已拆名」冒充成「已消歧」——拆名只分型，语义归裁定。
+
+[[symbol]]
+symbol = "effect"
+readings = [
+  "布尔谓词：有副作用（AGT-10 的 ∧ 左式、ONT-08／ONT-12 的 effect(i)）",
+  "有限集合：效果集（AGT-44 的 effect(d1) ⊆ effect(d2)）",
+  "值：拿它做值比（AGT-42）",
+]
+formulas = ["AGT-10", "AGT-42", "AGT-44", "ONT-08", "ONT-12"]
+why = "代码两处不一致"
+evidence = [
+  "runtime/sihruntime/gateway.py:288 effect = bool(plate[\"effect\"])（布尔：有无副作用）",
+  "py/decision_registry.py:65-66 subsumes_effect = left_subset_right（集合：效果集包含）",
+]
+status = "未拆（表 C 第 1 条；正名 has_effect／effects 或引泛型，须人裁）"
+
+[[symbol]]
+symbol = "cycle"
+readings = [
+  "查计划成环（GRA-04 的 cycle(plan)，plan 被 P2 的 reject : state 钉成 state）",
+  "查依赖图成环（GRA-06／GRA-07／GRA-08 的 cycle(G)，G 是图／集合）",
+]
+formulas = ["GRA-04", "GRA-06", "GRA-07", "GRA-08"]
+why = "代码两处不一致"
+evidence = [
+  "runtime/sihruntime/policy.py:666 _check_acyclic(plan_name, steps)（查计划）",
+  "runtime/sihruntime/domainpacks.py:1068 _fail(\"source_cycle\", …)（查依赖图）",
+]
+status = "未拆（表 C 第 2 条）"
+
+[[symbol]]
+symbol = "edge.all"
+readings = [
+  "图的全部边（TID-11／THM-01 吃图）",
+  "计划的全部步（ONT-11 吃 plan.of(c)）",
+]
+formulas = ["TID-11", "THM-01", "ONT-11"]
+why = "查无调用点"
+evidence = [
+  "代码里查无 edge.all／edges_of 一类调用点；只有图结构的内联遍历",
+]
+status = "未拆（表 C 第 3 条）"
+
+[[symbol]]
+symbol = "declared"
+readings = [
+  "喂集合（CTX-13 declared(shared(a,b))）",
+  "喂计数（CTX-14 declared(budget(a))）",
+  "喂种类（CTX-15 declared(kind_of(s))）",
+  "喂章节（CTX-22）",
+  "喂章程／工具／版本（agent-runtime AGT-01／AGT-02／AGT-04／AGT-15）",
+  "喂记忆条目（MEM-10）、喂组件（ONT-25）",
+]
+formulas = ["CTX-13", "CTX-14", "CTX-15", "CTX-22", "AGT-01", "AGT-02", "AGT-04",
+            "AGT-15", "MEM-10", "ONT-25"]
+why = "查无调用点"
+evidence = [
+  "运行时只有读声明数据件的局部变量：runtime/sihruntime/context.py:2205 sec.get(\"kind\") not in declared",
+  "只有验证模式名：core/law/context-kinds.toml:342 verify = \"declared\"；无「按种类使用该谓词」的调用点",
+]
+status = "未拆（表 C 第 4 条；拆成若干具体谓词还是立符号多读，属立法级，须人裁）"
+
+[[symbol]]
+symbol = "state"
+readings = [
+  "代理态（runtime/sihruntime/cli.py:100 state = \"running\"）",
+  "租约态（py/lease.py:317／352 的 sealed／returned）",
+  "断言态（P2 定为 claim → state，证据册用）",
+]
+formulas = ["LSE-04", "LSE-08", "EVI-01", "EVI-03"]
+why = "多读皆通"
+evidence = [
+  "runtime/sihruntime/cli.py:100 state = \"running\"",
+  "py/lease.py:317 py/lease.py:352（sealed／returned）",
+]
+status = "未拆（表 C 第 5 条；现靠把代理与租约都当 claim 勉强对齐）"
+
+[[symbol]]
+symbol = "reject"
+readings = [
+  "写拒（BLOB-03，P2 定为 state）",
+  "计划被拒（GRA-04 的 reject 两值之一）",
+]
+formulas = ["BLOB-03", "GRA-04"]
+why = "多读皆通"
+evidence = [
+  "core/law/sorts.toml 的 state 种类＋BLOB-03／GRA-04 两处用法（无独立调用点可判）",
+]
+status = "未拆（表 C 第 6 条；现靠把计划当 state 勉强对齐）"
+
+[[symbol]]
+symbol = "L"
+readings = [
+  "账本集合（AGT-03／AGT-15／AGT-20、CTX-19、INT-23…26、ONT-22、GRA-02、TID-03/04/07/10、AUD-04/05/10）",
+  "锚个体（anchor-algebra ANC-04／ANC-05／ANC-06 的 anchor.verdict(L)：P5-D2 造模型时只能把锚包进一元列表才跑通）",
+  "政策件每条限长（MEM-04；本批已按表 A 拆出 max_len）",
+]
+formulas = ["AGT-03", "AGT-15", "AGT-20", "ANC-04", "ANC-05", "ANC-06", "MEM-04"]
+why = "多读皆通"
+evidence = [
+  "py/witness/book-model/anchor-algebra.toml 把 L 赋成一元列表（P5-D2 §四.2 实测的权宜）",
+  "core/mathematical-model/memory.toml 头注把 L 列为政策件自由变量",
+]
+status = "部分拆（max_len 已拆，表 A 第 6 条）；锚册 L＝锚个体这一读法未拆，留给下一线"
+
+[[symbol]]
+symbol = "expired"
+readings = [
+  "布尔谓词：租约／操作到期（LSE-04／LSE-08；本批已拆为 is_expired）",
+  "有限集合：一批里到期的（LSE-13 的 count(expired(b))；本批已拆为 expired_set）",
+]
+formulas = ["LSE-04", "LSE-08", "LSE-13"]
+why = "查无调用点"
+evidence = [
+  "lease 三处都只有用法；代码侧查无「哪处是集合、哪处是谓词」的调用点可反查",
+]
+status = "已拆名（表 A 第 5 条），类型待定；语义口径（到期判据）仍归运行面"
+
+[[symbol]]
+symbol = "x"
+readings = [
+  "候选锚（ANC-01 五门、ANC-09 的 ε 引用）",
+  "证据（EVI-01 的 ev(x, claim)）",
+  "证据宿主状态（EVI-03 的 evidence(state(x)) ⊆ refs(x)）",
+  "工具输出（CTX-09 的 tool_output(x)）",
+  "交易（TID-05/06/09/11/12、AUD-07/08）",
+]
+formulas = ["ANC-01", "ANC-09", "EVI-01", "EVI-03", "CTX-09", "TID-05", "TID-06",
+            "TID-09", "TID-11", "TID-12", "AUD-07", "AUD-08"]
+why = "多读皆通"
+evidence = [
+  "P5-D2 §四.3：anchor-algebra 整册模型里同一 x 跨四类论域；各公式单独不矛盾，合读即签名面欠账",
+]
+status = "未拆（自由变量名，非签名符号；改名须逐公式申报，留下一线）"

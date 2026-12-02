@@ -42,7 +42,6 @@ axiom uGt : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom J : U → U → U
-axiom L : U
 axiom V : U → U → U
 axiom V0 : U → U
 axiom absent_after : U → Prop
@@ -63,6 +62,7 @@ axiom higher_value : U → U → U
 axiom inject : U → Prop
 axiom len_each : U → U
 axiom lesson : U → Prop
+axiom max_len : U
 axiom memory.active : U
 axiom memory.quarantined : U
 axiom merge_into : U → U → Prop
@@ -110,9 +110,9 @@ axiom F_MEM_02 (calibration_set K eviction_order : U) : (And (uLe (count calibra
 axiom F_MEM_03 (m m2 theta_dup kept : U) : ((uGe (J m m2) theta_dup) → (And (merge_into m m2) (Eq kept (higher_value m m2))))
 
 -- [MEM-04] 注入配额
---   原文：injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s
+--   原文：injected = top(rank(q,m), N) ∧ len_each(injected) ≤ max_len ∧ share(injected) ≤ s
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_MEM_04 (injected q m N s : U) : (And (And (Eq injected (top (rank q m) N)) (uLe (len_each injected) L)) (uLe (share injected) s))
+axiom F_MEM_04 (injected q m N s : U) : (And (And (Eq injected (top (rank q m) N)) (uLe (len_each injected) max_len)) (uLe (share injected) s))
 
 -- [MEM-05] 用途分层
 --   原文：(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))

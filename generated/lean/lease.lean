@@ -15,12 +15,11 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 7 处（逐条注释在公理上方）：
+  本册改写/降级 6 处（逐条注释在公理上方）：
     · LSE-03：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · LSE-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · LSE-07：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · LSE-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-    · LSE-13：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · LSE-13：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
     · LSE-14：数字字面量经 `uNum` 进论域（U 里没有原生数）
 -/
@@ -33,7 +32,6 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom uNum : Nat → U
 axiom Pair : U → U → U
-axiom boolOf : Prop → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
 axiom uLt : U → U → Prop
@@ -53,7 +51,7 @@ axiom consume : U → Prop
 axiom count : U → U
 axiom dispatch : U → Prop
 axiom disposition : U → U
-axiom expired : U → Prop
+axiom expired_set : U → U
 axiom failure_circuit_max : U → U
 axiom forbidden : U → U
 axiom has_done : U → Prop
@@ -63,6 +61,7 @@ axiom hash : U → U
 axiom holder : U → U
 axiom idem : U → U
 axiom is_commit : U → Prop
+axiom is_expired : U → Prop
 axiom key : U → U
 axiom lease.auto_clean : U
 axiom lease.cancelled : U
@@ -111,9 +110,9 @@ axiom F_LSE_02 (l : U) : ((Eq (state l) lease.sealed) → (∃ c : U, (∃ h : U
 axiom F_LSE_03 (l θ : U) : ((uGe (ahead lease.master (base l)) θ) → (Eq (state l) lease.stale))
 
 -- [LSE-04] 到期三态
---   原文：(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))
+--   原文：(state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_04 (l : U) : ((And (Eq (state l) lease.stale) (Not (renewed l))) → (And (expired l) (Or (Or (Eq (disposition l) lease.auto_clean) (Eq (disposition l) lease.human_decide)) (Eq (disposition l) lease.clean))))
+axiom F_LSE_04 (l : U) : ((And (Eq (state l) lease.stale) (Not (renewed l))) → (And (is_expired l) (Or (Or (Eq (disposition l) lease.auto_clean) (Eq (disposition l) lease.human_decide)) (Eq (disposition l) lease.clean))))
 
 -- [LSE-05] 归还完整
 --   原文：state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))
@@ -131,9 +130,9 @@ axiom F_LSE_06 (active_leases N : U) : (uLe (count active_leases) N)
 axiom F_LSE_07 (k : U) : (Iff (queue k) (And (∀ x : U, ((queued k x) → (Eq (pos k x) (seq x)))) (∀ x : U, ((cancel x) → (uGt (seq x) (seq (target x)))))))
 
 -- [LSE-08] 恰好一次消费
---   原文：consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))
+--   原文：consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-axiom F_LSE_08 (op : U) : (Iff (consume op) (And (Eq (idem op) (Pair (scope op) (Pair (key op) (hash op)))) (Or (And (settled op) (Or (replay op) (conflict op))) (And (And (Not (settled op)) (expired op)) (dispatch op)))))
+axiom F_LSE_08 (op : U) : (Iff (consume op) (And (Eq (idem op) (Pair (scope op) (Pair (key op) (hash op)))) (Or (And (settled op) (Or (replay op) (conflict op))) (And (And (Not (settled op)) (is_expired op)) (dispatch op)))))
 
 -- [LSE-09] 派工三段齐
 --   原文：brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)
@@ -156,11 +155,10 @@ axiom F_LSE_11 : (∀ x : U, (∃ s : U, (And (Eq (scratch x) s) (∀ y : U, ((N
 axiom F_LSE_12 : (∀ o : U, (∀ x : U, ((out_by o x) → (Eq (out_at o) (scratch x)))))
 
 -- [LSE-13] 派工失败熔断
---   原文：dispatch(b) → count(expired(b)) < failure_circuit_max(b)
---   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+--   原文：dispatch(b) → count(expired_set(b)) < failure_circuit_max(b)
 --   注：算子 `<` 在论域上不可见，译作桩 `uLt`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_13 (b : U) : ((dispatch b) → (uLt (count (boolOf (expired b))) (failure_circuit_max b)))
+axiom F_LSE_13 (b : U) : ((dispatch b) → (uLt (count (expired_set b)) (failure_circuit_max b)))
 
 -- [LSE-14] 正规取消
 --   原文：cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))

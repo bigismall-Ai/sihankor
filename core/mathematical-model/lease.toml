@@ -44,7 +44,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-04"
 semantic_label = "到期三态"
-expression = "(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))"
+expression = "(state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))"
 gloss = "滞涨又没续约就算到期，到期只有三种处置。"
 derived_from = ["ANC-05"]
 axiom_context = ["AX-APPEND"]
@@ -86,7 +86,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-08"
 semantic_label = "恰好一次消费"
-expression = "consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))"
+expression = "consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))"
 gloss = "幂等键定重放，同键换哈希即冲突，到期即授知。"
 derived_from = ["LSE-06", "AUD-07"]
 axiom_context = ["AX-HASH", "AX-APPEND"]
@@ -141,7 +141,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-13"
 semantic_label = "派工失败熔断"
-expression = "dispatch(b) → count(expired(b)) < failure_circuit_max(b)"
+expression = "dispatch(b) → count(expired_set(b)) < failure_circuit_max(b)"
 gloss = "同一工单失败到阈值就不许再派，防止无限重试。"
 axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
 

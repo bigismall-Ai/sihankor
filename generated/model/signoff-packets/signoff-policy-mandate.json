@@ -1,0 +1,62 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:4c7e868efa60929a",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "file_sha256": "e6855a4e914914de84350860214bdf8a0b3a9572dc1681ed36c9019ef5ab5eba",
+        "note": "RUL sign-mandate 同批政策改动：event_kinds 扩 delegated_signed／mandate_granted／mandate_revoked，新增 [mandate] 段",
+        "path": "core/law/signoff-policy.toml",
+        "policy_version": "sp:e6855a4e914914de"
+      },
+      "fact_id": "POLICY-signoff-policy-mandate",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "POLICY-signoff-policy-mandate",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:a8c239508bd99c99",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "POLICY-signoff-policy-mandate",
+      "e6855a4e914914de84350860214bdf8a0b3a9572dc1681ed36c9019ef5ab5eba",
+      "e6855a4e914914de84350860214bdf8a0b3a9572dc1681ed36c9019ef5ab5eba"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:41e0ae3a654281b1",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:e6855a4e914914de"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "政策件整件签（signoff-policy [mandate] 段）"
+}

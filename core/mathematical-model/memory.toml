@@ -50,7 +50,7 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "MEM-04"
 semantic_label = "注入配额"
-expression = "injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s"
+expression = "injected = top(rank(q,m), N) ∧ len_each(injected) ≤ max_len ∧ share(injected) ≤ s"
 gloss = "注入是配额制：取前 N 条、每条限长、整集限份额。"
 derived_from = ["CTX-02", "CTX-14"]
 axiom_context = ["AX-CANON-SUBSET"]
