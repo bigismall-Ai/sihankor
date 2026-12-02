@@ -248,14 +248,19 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
 
 ```
 收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-p5a-heavytypes（分支 law/p5a-heavy-types／基线 integ/p0-p6）
-基线红名单来源：台账最近一行（commit=…）（3 道红）
+基线红名单来源：台账最近一行（commit=2f261018）（1 道红）
   ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件（找 ['runtime/tests/test_*.py', 'runtime/proofs/**', 'experiments/rigs/**/test_*.py']）
+      复现：git log --oneline master..HEAD && git diff --name-only master...HEAD
   ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
-  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 1 道：聊天口）
+      复现：cd runtime && python3 -m unittest discover -s tests -k <考题件名>
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 1 道：聊天口；基线来源：台账最近一行（commit=2f261018））
   ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
-  ✓ commit 信息含批号/规范前缀
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
 ── 合计：2/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 2, "baseline": ["聊天口"], "baseline_source": "台账最近一行（commit=2f261018）"}}
 ```
 
 **剩下两红的性质**：close 闸要求每个分支都带 `runtime/tests/test_*.py` 考题件；本轨是法源侧字典＋类型层批，
-按令不许碰 `runtime/`（他窗在制），故这两红是结构性红，不是本批遗漏。全量门只由 close 自己跑了两趟（按令我没另跑）。
+按令不许碰 `runtime/`（他窗在制），故这两红是结构性红，不是本批遗漏。全量门只由 close 自己跑了两趟（按令我没另跑）；
+两趟对照只剩「聊天口」一道环境红，且它就是基线红名单里那一道（不劣于基线）。
+
