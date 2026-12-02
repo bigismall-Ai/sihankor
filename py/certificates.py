@@ -15,6 +15,12 @@
   3. 证明文件名＝公理文件名换后缀（AX-APPEND.toml ↔ AX-APPEND.lean）；
   4. check 命令原样执行，退出码 0。
 
+另加一查（P1-A 证明账本批）：#print axioms 落盘——check 绿后解析 lean stdout 的
+  `#print axioms` 段（`'名字' depends on axioms: [...]`／`'名字' does not depend on
+  any axioms`），产出 generated/lean/axioms-used.tsv（公理、定理、依赖公理、证明
+  sha256、渲染时间戳）。证明文件里列了而输出里没有的定理 → 记 unparsed 并红
+  （不猜、不默认空集）；工具链缺件时不重渲该公理行（保留上次好行，红走 env_missing 口径）。
+
 红因分离（P1-A 证明账本批）：check 不绿拆两态——env_missing（工具链缺件或不可用，
   判卷器根本没给出结果；detail 明标「环境缺件，非证明失败」）与 check_failed（判卷器
   真跑而退出码非 0，证明真的错）。两者都红，但报告里分别计数、detail 可区分；
@@ -34,10 +40,13 @@ import shlex
 import subprocess
 import sys
 import tomllib
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AXIOMS = ROOT / "core" / "law" / "axioms"
+GENERATED_LEAN = ROOT / "generated" / "lean"
+AXIOMS_USED = GENERATED_LEAN / "axioms-used.tsv"
 TIMEOUT = 600
 
 # 红因闭集（P1-A 红因分离）：ok／env_missing（工具链缺件，非证明失败）／
@@ -46,6 +55,7 @@ CHECK_OK = "ok"
 ENV_MISSING = "env_missing"
 CHECK_FAILED = "check_failed"
 NOT_RUN = "not_run"
+TSV_HEADER = ("axiom_id", "theorem", "depends_on", "proof_sha256", "rendered_at")
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -69,8 +79,8 @@ def load_certificates() -> list[tuple[Path, dict, dict]]:
     return out
 
 
-def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict]:
-    """核一张证书；返回（全绿?, 行明细）。
+def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dict]]:
+    """核一张证书；返回（全绿?, 行明细, #print axioms 行）。
 
     行明细里有 check_status（ok／env_missing／check_failed／not_run）——
     env_missing 与 check_failed 都红，但 detail 可区分（报告分别计数）。
@@ -85,13 +95,21 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict]:
         checks["proof_exists"] and "sha256:" + sha256(proof) == cert["hash"]
     )
     detail = ""
+    output = ""
     status = NOT_RUN
     if checks["proof_exists"] and checks["hash_matches"]:
-        status, detail, _ = run_check(cert["check"])
+        status, detail, output = run_check(cert["check"])
     else:
         detail = "未跑（文件或 hash 不过）"
     checks["check_ok"] = status == CHECK_OK
-    return all(checks.values()), {**checks, "check_status": status, "detail": detail}
+
+    used: list[dict] = []
+    if cert["proof"].endswith(".lean") and status in (CHECK_OK, CHECK_FAILED):
+        used, problems = collect_axioms_used(axiom["axiom_id"], proof, output)
+        if problems:
+            checks["axioms_parsed"] = False
+            detail = "；".join([p for p in (detail, *problems) if p])
+    return all(checks.values()), {**checks, "check_status": status, "detail": detail}, used
 
 
 def find_axiom(axiom_id: str) -> tuple[Path, dict] | None:
@@ -213,6 +231,109 @@ def run_check(command: str) -> tuple[str, str, str]:
     return CHECK_FAILED, tail[-1] if tail else f"exit {proc.returncode}", output
 
 
+# ==========================================================================
+# 一、#print axioms 解析与落盘（generated/lean/axioms-used.tsv）
+# ==========================================================================
+PRINT_LINE = re.compile(r"^#\s*print\s+axioms\s+([^\s]+)\s*$")
+DEPS_LINE = re.compile(
+    r"^'([^']+)' (?:depends on axioms: \[(.*)\]|does not depend on any axioms)$")
+
+
+def expected_print_names(proof: Path) -> list[str]:
+    """证明文件里 `#print axioms <名>` 的定理名（按文件顺序）。"""
+    names: list[str] = []
+    for line in proof.read_text(encoding="utf-8").splitlines():
+        m = PRINT_LINE.match(line.strip())
+        if m:
+            names.append(m.group(1))
+    return names
+
+
+def parse_print_axioms(output: str) -> tuple[dict[str, list[str]], list[str]]:
+    """解析 lean 输出里的 #print axioms 结果。
+
+    返回（{定理名: 依赖公理表}, 认不出的有关行）。认不出的行不猜——交给调用方记 unparsed。
+    """
+    deps: dict[str, list[str]] = {}
+    bad: list[str] = []
+    for raw in output.splitlines():
+        line = raw.strip()
+        m = DEPS_LINE.match(line)
+        if m:
+            name, blob = m.group(1), m.group(2)
+            deps[name] = [] if blob is None else [d.strip() for d in blob.split(",") if d.strip()]
+        elif line.startswith("'") and "depend" in line:
+            bad.append(line)
+    return deps, bad
+
+
+def collect_axioms_used(axiom_id: str, proof: Path, output: str) -> tuple[list[dict], list[str]]:
+    """把一份证明的 #print axioms 结果整理成 TSV 行（deps=None 记 unparsed）。"""
+    names = expected_print_names(proof)
+    parsed, bad = parse_print_axioms(output)
+    digest = sha256(proof)
+    rows: list[dict] = []
+    problems: list[str] = []
+    if not names:
+        problems.append("证明文件里没有 #print axioms 行")
+    for name in names:
+        hit = parsed.get(name)
+        rows.append({"axiom_id": axiom_id, "theorem": name, "deps": hit, "sha": digest})
+        if hit is None:
+            why = f"；无法解析行：{bad[0]}" if bad else ""
+            problems.append(f"#print axioms 输出里解析不到 {name}{why}")
+    return rows, problems
+
+
+def render_axioms_used(rows: list[dict]) -> list[str]:
+    """渲染 TSV 行；deps=None 写 unparsed，零依赖写 '-'。"""
+    lines: list[str] = []
+    for row in rows:
+        deps = row["deps"]
+        if deps is None:
+            blob = "unparsed"
+        else:
+            blob = ",".join(deps) if deps else "-"
+        lines.append("\t".join((row["axiom_id"], row["theorem"], blob, row["sha"])))
+    return lines
+
+
+def previous_axioms_used() -> dict[str, list[dict]]:
+    """读上一次的 TSV，按 axiom_id 分组（环境缺件时保留上次好行）。"""
+    out: dict[str, list[dict]] = {}
+    if not AXIOMS_USED.is_file():
+        return out
+    for line in AXIOMS_USED.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith(TSV_HEADER[0] + "\t"):
+            continue
+        cols = line.split("\t")
+        if len(cols) != len(TSV_HEADER):
+            continue
+        blob = cols[2]
+        deps = None if blob == "unparsed" else ([] if blob == "-" else blob.split(","))
+        out.setdefault(cols[0], []).append(
+            {"axiom_id": cols[0], "theorem": cols[1], "deps": deps, "sha": cols[3]})
+    return out
+
+
+def write_axioms_used(rows: list[dict]) -> tuple[bool, str]:
+    """重渲 TSV：行内容不变则不动文件（时间戳不制造空 diff）。返回（是否重写, 说明）。"""
+    body = render_axioms_used(rows)
+    existing: list[str] = []
+    if AXIOMS_USED.is_file():
+        existing = ["\t".join(l.split("\t")[:4])
+                    for l in AXIOMS_USED.read_text(encoding="utf-8").splitlines()
+                    if l and not l.startswith(TSV_HEADER[0] + "\t")]
+    if existing == body:
+        return False, "未变（不重写）"
+    GENERATED_LEAN.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    out = ["\t".join(TSV_HEADER)]
+    out.extend([f"{line}\t{stamp}" for line in body])
+    AXIOMS_USED.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return True, f"重渲 {len(body)} 行"
+
+
 def add_certificate(argv: list[str]) -> int:
     opts = {"axiom": None, "proof": None, "check": None, "force": False}
     i = 0
@@ -303,21 +424,38 @@ def main(argv: list[str]) -> int:
         return emit("ok", {"certificates": 0, "failed": []}, 0)
 
     failed = []
-    reasons = {CHECK_FAILED: [], ENV_MISSING: [], NOT_RUN: []}
+    reasons = {CHECK_FAILED: [], ENV_MISSING: [], NOT_RUN: [], "unparsed": []}
+    previous = previous_axioms_used()
+    used_rows: list[dict] = []
     for path, axiom, cert in certs:
-        ok, row = check_one(path, axiom, cert)
+        ok, row, used = check_one(path, axiom, cert)
         mark = "PASS" if ok else "FAIL"
         print(f"  [{mark}] {axiom['axiom_id']}  {row}")
         if not ok:
             failed.append(axiom["axiom_id"])
             status = row["check_status"]
-            if status in reasons:
+            if status in (CHECK_FAILED, ENV_MISSING, NOT_RUN):
                 reasons[status].append(axiom["axiom_id"])
+            elif row.get("axioms_parsed") is False:
+                reasons["unparsed"].append(axiom["axiom_id"])
+        if cert["proof"].endswith(".lean"):
+            if row["check_status"] in (ENV_MISSING, NOT_RUN):
+                # 判卷器没跑（缺件／没跑）：保留上次好行，不拿环境缺件当证伪。
+                used_rows.extend(previous.get(axiom["axiom_id"], []))
+            else:
+                used_rows.extend(used)
+
+    rewritten, note = write_axioms_used(used_rows)
+    print(f"  #print axioms 账：{len(used_rows)} 行 → "
+          f"{AXIOMS_USED.relative_to(ROOT)}（{note}）")
+
     print(f"  证书 {len(certs)} 张，{len(certs) - len(failed)} 绿"
           f"；红因：证明失败 {len(reasons[CHECK_FAILED])}／环境缺件 {len(reasons[ENV_MISSING])}"
-          f"／未跑 {len(reasons[NOT_RUN])}")
+          f"／未跑 {len(reasons[NOT_RUN])}／axioms 未解析 {len(reasons['unparsed'])}")
     return emit("ok" if not failed else "reject",
-                {"certificates": len(certs), "failed": failed, "reasons": reasons},
+                {"certificates": len(certs), "failed": failed, "reasons": reasons,
+                 "axioms_used": str(AXIOMS_USED.relative_to(ROOT)),
+                 "axioms_used_rows": len(used_rows), "rewritten": rewritten},
                 0 if not failed else 1)
 
 
