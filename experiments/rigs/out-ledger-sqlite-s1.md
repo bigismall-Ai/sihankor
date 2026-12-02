@@ -301,3 +301,55 @@ ledgerdb.LedgerError: 库参数设置失败：database is locked
 2. **政策件两新键**：`setup_retry_attempts`／`setup_retry_backoff_ms` 是 `[db]` 可选键（老政策件不写走代码缺省值，在册件已显式声明）；`[db]` 其余键闭集不变。
 3. **重试范围**：只覆盖 `connect()` 的 PRAGMA 设置面；`init_db`／`append_event` 的并发写排队仍靠 `busy_timeout`，本轮读数该面未回红，未加额外重试。
 4. **本修复为第二笔追加提交**：`fix: ledger-sqlite-s1 并发开库busy重试——database-is-locked收口`；首笔 `feat:` 提交不动。
+
+---
+
+## 八、模型覆盖登记（ledgerdb provisional）
+
+### 8.1 起因
+
+S1 收稿抓到真缺口：新工具 `ledgerdb` 已进 CLI 注册册（工具扫描面自动包含它），但未进模型覆盖册
+`core/law/model-coverage.toml`——机器判为「未经允许的代码写入」红牌，连带 `tests.test_memory_law::test_seven_units_left_yellow`
+红（该考卷断言 `out["red"] == []`）、真机运行时门红、执法登记级联红。
+
+复现（登记前）：`tests.test_memory_law` 15 例 1 红，红单为
+`[{'name': 'ledgerdb', 'kind': 'tool', 'reason': '未经允许的代码写入：不在法源通行证册'}]`；
+`py/model_coverage.py` 读数「红 1 件」。
+
+### 8.2 登记内容（先码后法挂黄牌）
+
+`core/law/model-coverage.toml` 追加：
+
+```toml
+[[unit]]
+name = "ledgerdb"
+kind = "tool"
+coverage = "provisional"
+reason = "S1 基建：治理台账 SQLite 底座（事务只追加＋哈希链＋旧账导入）；数学模型沿用既有 append/hash 公理，法条锚待 S2+ 补"
+since = "2026-12-02"
+```
+
+**黄牌归属**：`tool/ledgerdb`（provisional），落「待补法清单」，挂牌日 2026-12-02（读数挂牌 0 天）；
+非绿、非红——过但报，等 S2+ 补 fact／ruling 锚后换绿。
+
+**`[scan].policy_files` 未动**：`core/law/ledger-policy.toml` 不进政策扫描面——其 `[db]`／`[chain]`／`[streams]`
+是库参数与数据声明而非机关判据段，扫进来会把三段误当政策机关扫成红。`ledgerdb` 的工具面已由
+`core/law/cli-registry.toml` 在册覆盖（首笔 feat 提交已登记），无需另扩扫描面。
+
+### 8.3 登记后读数
+
+| 复跑面 | 结果 |
+|---|---|
+| `tests.test_memory_law` | **15/15 绿**（`red=[]`） |
+| `py/model_coverage.py` | **红 0**：绿(fact) 188／绿(ruling) 29／黄 87／升级清单 29；`ledgerdb` 在待补法清单（黄牌） |
+| `py/runtime_tests.py`（真机运行时门） | **46/46 绿**（python 3.12.13，zstd true，failed=[]） |
+| `tests.test_ledgerdb` | **10/10 轮全绿**（23 tests/轮） |
+
+黄牌总数 86→87（`ledgerdb` 一件），随批增长，考卷不锁全局总数；升级清单仍 29 件（provisional 不入升级清单，
+只有 ruling 锚机关入队）。
+
+### 8.4 风险与边界
+
+1. **黄牌是过渡态不是终态**：`provisional` 过但报，S2+ 补上执法登记册 fact 锚或真裁定锚后须换 `modeled`；否则黄牌长期挂账（机器逐次报「待补法」）。
+2. **扫描面未扩**：`ledger-policy.toml` 仍在扫描面外；若日后要求政策判据段也上通行证面，须先扩 `[scan].policy_files` 并同步处理 `db`/`chain`/`streams` 段名（否则误红），属另一次裁定。
+3. **本登记为第三笔追加提交**：`fix: ledger-sqlite-s1 模型覆盖登记ledgerdb provisional——先码后法挂牌`；前两笔提交不动。
