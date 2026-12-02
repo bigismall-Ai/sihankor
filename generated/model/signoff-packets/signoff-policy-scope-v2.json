@@ -1,0 +1,66 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:7767313c859fca4f",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "asset_id": "signoff-policy",
+        "basis": "RUL signoff-scope-v2（含 2026-12-02 补裁）：政策件属方向类，整件 sha 绑定；签名由人点头，施工代理不自签。",
+        "declared": "sha256:f552e0ee0bbb48608fe4301cf8dea07583dffb08c0689c3f7d3233282d0a730c",
+        "file_sha256": "f552e0ee0bbb48608fe4301cf8dea07583dffb08c0689c3f7d3233282d0a730c",
+        "note": "P0.5 补裁版：新增条文（facts_added）从 D1 移入 E1 证据签；D1 收窄为动公理／门与验收口径／引新依赖／退档；证据包七件（删除带潮汐闭合，新增必带反例）。",
+        "path": "core/law/signoff-policy.toml",
+        "pointer": "<whole-file>",
+        "value": "sha256:f552e0ee0bbb48608fe4301cf8dea07583dffb08c0689c3f7d3233282d0a730c"
+      },
+      "fact_id": "assert:signoff-policy",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "assert:signoff-policy",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:c0020818f168e865",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "assert:signoff-policy",
+      "f552e0ee0bbb48608fe4301cf8dea07583dffb08c0689c3f7d3233282d0a730c",
+      "f552e0ee0bbb48608fe4301cf8dea07583dffb08c0689c3f7d3233282d0a730c"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:26892d0a0c27f29d",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:f552e0ee0bbb4860"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "政策件整件签（signoff-policy 内容/方向分工改版·补裁版，RUL signoff-scope-v2）"
+}
