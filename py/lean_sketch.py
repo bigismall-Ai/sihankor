@@ -165,7 +165,7 @@ SORT_KEYS = {"name", "cn", "meaning", "lean", "params", "ordered", "numeric"}
 REGISTRY_KEYS = {"id", "ruling", "note"}
 SORT_NAME_RE = re.compile(r"^[a-z][a-z0-9]*$")
 # Lean 4 核心自带、不必再声明的类型名（sorts.toml 的 lean 字段可以直接写它们）。
-LEAN_BUILTIN = {"Nat", "Int", "Bool", "String", "Prop", "Type", "Unit", "Float"}
+LEAN_BUILTIN = {"Nat", "Int", "Bool", "String", "Prop", "Type", "Unit", "Float", "Rat"}
 TYPE_TOKEN = re.compile(r"->|[()]|[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -363,10 +363,15 @@ def parse_type_list(text: str, sorts: SortTable) -> list:
 def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
     """符号表 type 字段 → SigType。谓词只写参数，返回固定 Prop；函数最后一段是返回。"""
     text = row.get("type", "")
-    if not isinstance(text, str) or not text.strip():
-        return None
     if isinstance(row.get("arity"), list):
         raise SortError(f"符号 `{name}` 是双读（arity 数组），类型化只支持单读")
+    if row.get("kind") == "predicate" and arity == 0:
+        # 0 元谓词本身就是一个命题，没有可填的种类；填了反而该拒（防拿它偷偷改形）。
+        if isinstance(text, str) and text.strip():
+            raise SortError(f"0 元谓词 `{name}` 的 type 应留空（它已经是一个命题）")
+        return SigType((), PROP)
+    if not isinstance(text, str) or not text.strip():
+        return None
     items = parse_type_list(text, sorts)
     if row.get("kind") == "predicate":
         if len(items) != arity:
@@ -644,6 +649,11 @@ class Inferencer:
         self.used: list[str] = []
         self.mem_used = False
         self.subset_used = False
+        self.sum_used = False
+        self.union_used = False
+        self.inter_used = False
+        self.numeric_vars: set[int] = set()   # 数字字面量留下的「须为 numeric 种类」约束
+        self.ordered_vars: set[int] = set()   # 比较算子留下的「须为 ordered 种类」约束
 
     # —— 类型变量与合一 ——
     def fresh(self) -> TyVar:
@@ -668,11 +678,13 @@ class Inferencer:
         if isinstance(a, TyVar):
             if self.occurs(a, b):
                 raise Unresolved(f"{self.fact}: 类型自指 ?{a.id} {why}")
+            self._constrain(a, b, why)
             self.subst[a.id] = b
             return b
         if isinstance(b, TyVar):
             if self.occurs(b, a):
                 raise Unresolved(f"{self.fact}: 类型自指 ?{b.id} {why}")
+            self._constrain(b, a, why)
             self.subst[b.id] = a
             return a
         if a.name != b.name:
@@ -682,6 +694,34 @@ class Inferencer:
         for x, y in zip(a.args, b.args):
             self.unify(x, y, why)
         return self.walk(a)
+
+    def _constrain(self, var: TyVar, ty, why: str) -> None:
+        """数字字面量／有序算子留的约束随合一传播：绑到具体种类时必须合约束。"""
+        need = []
+        if var.id in self.numeric_vars:
+            need.append(("numeric", self.sorts.is_numeric))
+        if var.id in self.ordered_vars:
+            need.append(("ordered", self.sorts.is_ordered))
+        if not need:
+            return
+        w = self.walk(ty)
+        for kind, ok in need:
+            if isinstance(w, TyVar):
+                (self.numeric_vars if kind == "numeric" else self.ordered_vars).add(w.id)
+            elif not ok(w):
+                raise Unresolved(f"{self.fact}: 该位置要 {kind} 种类，实为"
+                                 f"（{self.show(w)}）{why}")
+
+    def _require(self, ty, kind: str, op: str) -> None:
+        """算子在种类上不可见时不留桩：要么落成合约束的种类，要么整条判不了。"""
+        w = self.walk(ty)
+        if isinstance(w, TyVar):
+            (self.numeric_vars if kind == "numeric" else self.ordered_vars).add(w.id)
+            return
+        ok = self.sorts.is_numeric(w) if kind == "numeric" else self.sorts.is_ordered(w)
+        if not ok:
+            raise Unresolved(f"{self.fact}: 算子 `{op}` 的操作数不是 {kind} 种类"
+                             f"（{self.show(w)}）")
 
     def show(self, ty) -> str:
         ty = self.walk(ty)
@@ -713,7 +753,11 @@ class Inferencer:
     def infer(self, node):
         tag = node[0]
         if tag == "num":
-            return Ty("count")
+            # 数字字面量：种类由上下文定（`1` 在计数位是 count、在概率位是 real）；
+            # 这里只钉「必须是 numeric 种类」，落定由合一决定，落不定即整条报 Unresolved。
+            v = self.fresh()
+            self.numeric_vars.add(v.id)
+            return self.walk(v)
         if tag == "id":
             name = node[1]
             if name in self.env:
@@ -759,17 +803,34 @@ class Inferencer:
             names = []
             for name, dom in binds:
                 if dom is not None:
-                    raise Unresolved(f"{self.fact}: 量词 `{q} {name} ∈ …` 的论域约束无法类型化")
+                    # 有界量词／有界求和（`∀ x ∈ S .`／`Σ x ∈ S .`）：论域必须是集合，
+                    # 束定变量取集合的成员种类——成员关系不进 Lean 类型，落成 MemL 前提。
+                    elem = self.fresh()
+                    self.unify(self.infer(dom), Ty("set", (elem,)),
+                               f"（量词 `{q} {name} ∈ …` 的论域必须是集合）")
+                    self.mem_used = True
+                    v = elem
+                else:
+                    v = self.fresh()
                 if name in self.env:
                     raise Unresolved(f"{self.fact}: 量词变量 `{name}` 重名遮蔽")
-                v = self.fresh()
                 self.env[name] = v
                 names.append((name, v))
-            self.unify(self.infer(body), PROP, "（量词体必须是命题）")
+            body_ty = self.infer(body)
+            if q == "Σ":
+                self.sum_used = True
+                concrete = self.resolve(body_ty)
+                if not self.sorts.is_numeric(concrete):
+                    raise Unresolved(f"{self.fact}: 求和体不是 numeric 种类"
+                                     f"（{self.show(concrete)}）")
+                ret = concrete
+            else:
+                self.unify(body_ty, PROP, "（量词体必须是命题）")
+                ret = PROP
             for name, v in names:
                 self.binder_ty[(id(node), name)] = self.resolve(v)
             self.env = saved
-            return PROP
+            return ret
         if tag == "bin":
             return self.infer_bin(node)
         raise Unresolved(f"{self.fact}: 未知节点 {tag}")
@@ -799,24 +860,32 @@ class Inferencer:
             return PROP
         if op in ("+", "-", "*", "/", "^"):
             ty = self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
-            concrete = self.resolve(ty)
-            if not self.sorts.is_numeric(concrete):
-                raise Unresolved(f"{self.fact}: 算子 `{op}` 的操作数不是 numeric 种类")
-            return concrete
+            self._require(ty, "numeric", op)
+            return ty
         if op in ("≤", "≥", "<", ">"):
             ty = self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
-            concrete = self.resolve(ty)
-            if not self.sorts.is_ordered(concrete):
-                raise Unresolved(f"{self.fact}: 算子 `{op}` 的操作数不是 ordered 种类")
+            self._require(ty, "ordered", op)
             return PROP
         if op in ("∪", "∩"):
-            raise Unresolved(f"{self.fact}: 算子 `{op}` 的集合运算未接线")
+            left = self.infer(lhs)
+            right = self.infer(rhs)
+            elem = self.fresh()
+            self.unify(left, Ty("set", (elem,)), f"（`{op}` 左侧应为集合）")
+            self.unify(right, Ty("set", (elem,)), f"（`{op}` 右侧应为集合）")
+            if op == "∪":
+                self.union_used = True
+            else:
+                self.inter_used = True
+            return Ty("set", (elem,))
         raise Unresolved(f"{self.fact}: 算子 `{op}` 无类型规则")
 
     def infer_formula(self, ast) -> None:
         self.unify(self.infer(ast), PROP, "（顶层必须是命题）")
         for name in self.free_order:
             self.resolve(self.free[name])
+        # 字面量／算子留下的种类约束必须落定：落不定就是「这条定不了类型」，不许默认成计数。
+        for vid in sorted(self.numeric_vars | self.ordered_vars):
+            self.resolve(TyVar(vid))
 
     # —— 文本 ——
     def text(self, node) -> str:
@@ -840,10 +909,23 @@ class Inferencer:
         if tag == "quant":
             _, q, binds, body = node
             inner = self.text(body)
-            kw = "∀" if q == "∀" else "∃"
-            for name, _dom in reversed(binds):
+            kw = {"∀": "∀", "∃": "∃"}.get(q)
+            for name, dom in reversed(binds):
                 ty = self.resolve(self.binder_ty[(id(node), name)])
-                inner = f"({kw} {lean_ident(name)} : {self.sorts.lean(ty)}, {inner})"
+                tyt = self.sorts.lean(ty)
+                idt = lean_ident(name)
+                if dom is not None:
+                    domt = self.text(dom)
+                    if q == "Σ":
+                        inner = f"(SumL {domt} (fun {idt} : {tyt} => {inner}))"
+                    elif q == "∀":
+                        inner = f"(∀ {idt} : {tyt}, (MemL {idt} {domt} → {inner}))"
+                    else:
+                        inner = f"(∃ {idt} : {tyt}, (MemL {idt} {domt} ∧ {inner}))"
+                elif kw is not None:
+                    inner = f"({kw} {idt} : {tyt}, {inner})"
+                else:
+                    raise Unresolved(f"{self.fact}: 无界求和 `Σ {name}` 无文本译法")
             return inner
         if tag == "bin":
             op, lhs, rhs = node[1], node[2], node[3]
@@ -868,6 +950,10 @@ class Inferencer:
                 return f"(SubsetL {left} {right})"
             if op in ("+", "-", "*", "/", "^", "≤", "≥", "<", ">"):
                 return f"({left} {op} {right})"
+            if op == "∪":
+                return f"(UnionL {left} {right})"
+            if op == "∩":
+                return f"(InterL {left} {right})"
             raise Unresolved(f"{self.fact}: 算子 `{op}` 无文本译法")
         raise Unresolved(f"{self.fact}: 节点 {tag} 无文本译法")
 
@@ -1031,7 +1117,7 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     texts = []
     errors: list[tuple[str, str]] = []
     used: list[str] = []
-    mem_used = subset_used = False
+    mem_used = subset_used = sum_used = union_used = inter_used = False
 
     for rec in book["formulas"]:
         fid = rec["fact_id"]
@@ -1052,6 +1138,9 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
                 used.append(n)
         mem_used = mem_used or inf.mem_used
         subset_used = subset_used or inf.subset_used
+        sum_used = sum_used or inf.sum_used
+        union_used = union_used or inf.union_used
+        inter_used = inter_used or inf.inter_used
 
     if errors:
         # 整册退旧译法：生成物与关档逐字节同构，只在头注多一行「为什么退」。
@@ -1101,9 +1190,17 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         lines.append("    MemL : {α : Type} → α → List α → Prop  —— ∈（set 用 List 表示；L 后缀避 Lean 核心名）")
     if subset_used:
         lines.append("    SubsetL : {α : Type} → List α → List α → Prop  —— ⊆（set 用 List 表示；L 后缀避 Lean 核心名）")
+    if sum_used:
+        lines.append("    SumL : {α β : Type} → [Add β] → [OfNat β 0] → List α → (α → β) → β"
+                     "  —— Σ（对集合逐项加总；只保类型与元数，语义不证）")
+    if union_used:
+        lines.append("    UnionL : {α : Type} → List α → List α → List α  —— ∪（只保类型与元数）")
+    if inter_used:
+        lines.append("    InterL : {α : Type} → List α → List α → List α  —— ∩（只保类型与元数）")
     lines.append("")
     lines.append("  译法：call→套用；id→变量；num→Nat 字面量；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；")
     lines.append("        →→Lean 箭头；∈→MemL；⊆→SubsetL；≤≥+-*/^→真运算；元组→Prod.mk；")
+    lines.append("        Σ→SumL；∪→UnionL；∩→InterL；有界量词→∀/∃＋MemL 前提；")
     lines.append("        ∀∃→∀/∃ x : 真类型。")
     lines.append("-/")
     lines.append("")
@@ -1116,6 +1213,12 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         lines.append("axiom MemL : {α : Type} → α → List α → Prop")
     if subset_used:
         lines.append("axiom SubsetL : {α : Type} → List α → List α → Prop")
+    if sum_used:
+        lines.append("axiom SumL : {α β : Type} → [Add β] → [OfNat β 0] → List α → (α → β) → β")
+    if union_used:
+        lines.append("axiom UnionL : {α : Type} → List α → List α → List α")
+    if inter_used:
+        lines.append("axiom InterL : {α : Type} → List α → List α → List α")
     lines.append("")
     lines.append("-- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──")
     for name in sorted(used):

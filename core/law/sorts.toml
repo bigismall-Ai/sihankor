@@ -22,7 +22,7 @@
 [registry]
 id = "sorts"
 ruling = "p2-type-names"
-note = "Lean 骨架类型层：16 种类；set／prod 是带参数的构造，其余是原子种类。"
+note = "Lean 骨架类型层：17 种类；set／prod 是带参数的构造，其余是原子种类。"
 
 # ── 原子种类 ──────────────────────────────────────────────────────────────
 
@@ -67,6 +67,15 @@ name = "time"
 cn = "时刻"
 meaning = "时间点或时长（以计数表示）；能比大小、能做加减。"
 lean = "Nat"
+params = 0
+ordered = true
+numeric = true
+
+[[sort]]
+name = "real"
+cn = "实数"
+meaning = "带小数的量（概率、对数比、度量）；能比大小、能做四则运算，用有理数精确表示。"
+lean = "Rat"
 params = 0
 ordered = true
 numeric = true
