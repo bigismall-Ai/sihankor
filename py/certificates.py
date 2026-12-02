@@ -3,6 +3,7 @@
 
 用法：
     python3 py/certificates.py                     # 核全部在册证书
+    python3 py/certificates.py --selftest          # 只跑负例夹具自证（闸可杀）
     python3 py/certificates.py --print-hash <file> # 取证明文件的 sha256
     python3 py/certificates.py --list              # 只列证书，不跑命令
     python3 py/certificates.py --add --axiom AX-XXXX --proof <相对路径>
@@ -15,15 +16,19 @@
   3. 证明文件名＝公理文件名换后缀（AX-APPEND.toml ↔ AX-APPEND.lean）；
   4. check 命令原样执行，退出码 0。
 
-另加一查（P1-A 证明账本批）：#print axioms 落盘——check 绿后解析 lean stdout 的
-  `#print axioms` 段（`'名字' depends on axioms: [...]`／`'名字' does not depend on
-  any axioms`），产出 generated/lean/axioms-used.tsv（公理、定理、依赖公理、证明
-  sha256、渲染时间戳）。证明文件里列了而输出里没有的定理 → 记 unparsed 并红
-  （不猜、不默认空集）；工具链缺件时不重渲该公理行（保留上次好行，红走 env_missing 口径）。
+另加两查（P1-A 证明账本批）：
+  5. #print axioms 落盘：check 绿后解析 lean stdout 的 `#print axioms` 段
+     （`'名字' depends on axioms: [...]`／`'名字' does not depend on any axioms`），
+     产出 generated/lean/axioms-used.tsv（公理、定理、依赖公理、证明 sha256、渲染时间戳）。
+     证明文件里列了而输出里没有的定理 → 记 unparsed 并红（不猜、不默认空集）。
+     工具链缺件时不重渲该公理行（保留上次好行，红走 env_missing 口径）。
+  6. sorry 禁令：core/law/axioms/*.lean 与 generated/lean/*.lean 里 sorry／admit
+     以关键字出现即红——按 Lean 词法近似判：-- 行注释、/- -/ 块注释（可嵌套）、
+     字符串字面量与 «引号标识符» 内不算；紧邻字母数字、下划线、撇号、感叹号、
+     问号或点号的不算（`intent.judge.admit`、`admitFoo` 一类合法符号名放过）。
 
-红因分离（P1-A 证明账本批）：check 不绿拆两态——env_missing（工具链缺件或不可用，
-  判卷器根本没给出结果；detail 明标「环境缺件，非证明失败」）与 check_failed（判卷器
-  真跑而退出码非 0，证明真的错）。两者都红，但报告里分别计数、detail 可区分；
+红因分离（P1-A）：工具链缺件（env_missing）与证明真跑而不过（check_failed）都红，
+  但 detail 逐条可区分（env_missing 明标「环境缺件，非证明失败」），报告里分别计数；
   文件／hash 不过而没跑（not_run）另计一态，不与前两者混。
 
 挂证（--add）：算 hash、写 provenance（保留 ruling/source/scope）、当场跑一次
@@ -39,6 +44,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,6 +61,10 @@ CHECK_OK = "ok"
 ENV_MISSING = "env_missing"
 CHECK_FAILED = "check_failed"
 NOT_RUN = "not_run"
+
+# sorry 禁令的二字闭集；判定按 Lean 词法近似，不做子串匹配。
+SORRY_WORDS = ("sorry", "admit")
+IDENT_CHARS = frozenset("_'!.?")
 TSV_HEADER = ("axiom_id", "theorem", "depends_on", "proof_sha256", "rendered_at")
 
 
@@ -334,6 +344,172 @@ def write_axioms_used(rows: list[dict]) -> tuple[bool, str]:
     return True, f"重渲 {len(body)} 行"
 
 
+# ==========================================================================
+# 二、sorry 禁令（Lean 词法近似：注释／字符串／标识符片段放过）
+# ==========================================================================
+def _ident_char(ch: str) -> bool:
+    return bool(ch) and (ch.isalnum() or ch in IDENT_CHARS)
+
+
+def lean_keyword_hits(text: str) -> list[tuple[int, int, str]]:
+    """扫 sorry／admit 关键字：返回 [(行, 列, 词)]（1 基）。
+
+    近似 Lean 词法：-- 行注释、/- -/ 块注释（可嵌套）、字符串、«引号标识符» 的内容不算；
+    关键字两侧紧邻标识符字符（字母数字、_ ' ! ? .）不算——`intent.judge.admit` 是符号名。
+    """
+    hits: list[tuple[int, int, str]] = []
+    i, line, col, depth, n = 0, 1, 1, 0, len(text)
+    while i < n:
+        if depth:
+            if text.startswith("/-", i):
+                depth += 1
+                i += 2
+                col += 2
+                continue
+            if text.startswith("-/", i):
+                depth -= 1
+                i += 2
+                col += 2
+                continue
+            if text[i] == "\n":
+                line, col = line + 1, 1
+            else:
+                col += 1
+            i += 1
+            continue
+        if text.startswith("--", i):
+            nl = text.find("\n", i)
+            if nl < 0:
+                break
+            i = nl
+            continue
+        if text.startswith("/-", i):
+            depth = 1
+            i += 2
+            col += 2
+            continue
+        if text[i] == '"':
+            i += 1
+            col += 1
+            while i < n:
+                ch = text[i]
+                if ch == "\\":
+                    i, col = i + 2, col + 2
+                    continue
+                if ch == '"':
+                    i, col = i + 1, col + 1
+                    break
+                if ch == "\n":
+                    line, col = line + 1, 1
+                else:
+                    col += 1
+                i += 1
+            continue
+        if text[i] == "«":
+            i += 1
+            col += 1
+            while i < n:
+                if text[i] == "»":
+                    i += 1
+                    col += 1
+                    break
+                if text[i] == "\n":
+                    line, col = line + 1, 1
+                else:
+                    col += 1
+                i += 1
+            continue
+        for word in SORRY_WORDS:
+            if text.startswith(word, i):
+                before = text[i - 1] if i else ""
+                after = text[i + len(word)] if i + len(word) < n else ""
+                if not _ident_char(before) and not _ident_char(after):
+                    hits.append((line, col, word))
+                break
+        if text[i] == "\n":
+            line, col = line + 1, 1
+        else:
+            col += 1
+        i += 1
+    return hits
+
+
+def lean_files() -> list[Path]:
+    return sorted(AXIOMS.glob("*.lean")) + sorted(GENERATED_LEAN.glob("*.lean"))
+
+
+def scan_sorry(files: list[Path] | None = None) -> list[dict]:
+    """扫全部证明与骨架 Lean 文件；命中即红。"""
+    hits: list[dict] = []
+    for path in files if files is not None else lean_files():
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            hits.append({"file": str(path.relative_to(ROOT)), "line": 0, "word": "unreadable",
+                         "detail": str(exc)})
+            continue
+        for line, col, word in lean_keyword_hits(text):
+            hits.append({"file": str(path.relative_to(ROOT)), "line": line, "col": col,
+                         "word": word})
+    return hits
+
+
+# ==========================================================================
+# 三、负例自证（闸可杀：坏料必红、合法名必绿）
+# ==========================================================================
+def _check_scan(tmp: Path, name: str, body: str, expect: bool) -> list[str]:
+    probe = tmp / f"{name}.lean"
+    probe.write_text(body, encoding="utf-8")
+    text = probe.read_text(encoding="utf-8")
+    got = bool(lean_keyword_hits(text))
+    if got != expect:
+        want = "红（抓到关键字）" if expect else "绿（不抓）"
+        return [f"负例「{name}」失守：期望{want}，实测 {'抓到' if got else '没抓到'}"]
+    return []
+
+
+def selftest() -> list[str]:
+    """负例自证四组：临时 Lean 文件造 sorry／合法 admit 符号名／注释字符串／解析器与红因。"""
+    problems: list[str] = []
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        problems += _check_scan(tmp, "sorry-keyword",
+                                "theorem t : 1 = 1 := by\n  sorry\n", True)
+        problems += _check_scan(tmp, "admit-keyword",
+                                "theorem t : 1 = 1 := by\n  admit\n", True)
+        problems += _check_scan(tmp, "admit-as-symbol",
+                                "axiom intent.judge.admit : Nat → Nat → Prop\n"
+                                "def admitFoo : Nat := 1\n"
+                                "def admit' : Nat := 2\n"
+                                "def mySorry : Nat := 3\n"
+                                "def x := intent.judge.admit\n", False)
+        problems += _check_scan(tmp, "sorry-in-line-comment",
+                                "-- sorry admit\n/- sorry admit -/\n"
+                                "def x : Nat := 1\n", False)
+        problems += _check_scan(tmp, "sorry-in-nested-block-comment",
+                                "/- outer /- inner sorry -/ admit -/\n"
+                                "def x : Nat := 1\n", False)
+        problems += _check_scan(tmp, "sorry-in-string",
+                                'def s : String := "sorry admit"\n', False)
+
+    deps, bad = parse_print_axioms(
+        "'a' does not depend on any axioms\n"
+        "'b' depends on axioms: [propext, Quot.sound]\n"
+        "'c' depends on axioms: ???\n")
+    if deps.get("a") != [] or deps.get("b") != ["propext", "Quot.sound"]:
+        problems.append(f"#print axioms 解析失守：{deps}")
+    if not bad:
+        problems.append("#print axioms 解析失守：认不出的行没有记 unparsed")
+
+    status, detail, _ = run_check("no-such-toolchain-binary-xyz")
+    if status != ENV_MISSING or "环境缺件" not in detail:
+        problems.append(f"红因分离失守：缺件应记 env_missing，实测 {status}")
+    status, detail, _ = run_check("false")
+    if status != CHECK_FAILED:
+        problems.append(f"红因分离失守：false 应记 check_failed，实测 {status}")
+    return problems
+
+
 def add_certificate(argv: list[str]) -> int:
     opts = {"axiom": None, "proof": None, "check": None, "force": False}
     i = 0
@@ -404,6 +580,15 @@ def add_certificate(argv: list[str]) -> int:
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--selftest"]:
+        problems = selftest()
+        if problems:
+            for p in problems:
+                print(f"  [FAIL] 负例自证：{p}")
+            return emit("reject", {"selftest": problems}, 1)
+        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分")
+        return emit("ok", {"selftest": "green"}, 0)
+
     if argv[:1] == ["--print-hash"]:
         if len(argv) != 2:
             return emit("usage", "--print-hash <file>", 2)
@@ -419,9 +604,19 @@ def main(argv: list[str]) -> int:
             print(f"  {axiom['axiom_id']}  {cert['prover']}  {cert['proof']}")
         return emit("ok", {"certificates": len(certs), "ran": False}, 0)
 
+    # 负例自证每次真跑（快、零外部依赖）：闸可杀不是自证。
+    selftest_problems = selftest()
+
+    # sorry 禁令：全量证明＋骨架 Lean 文件。
+    sorry_hits = scan_sorry()
+    for hit in sorry_hits:
+        print(f"  [FAIL] sorry 禁令：{hit['file']}:{hit['line']} 出现关键字 {hit['word']}")
+
     if not certs:
         print("  在册证书：零")
-        return emit("ok", {"certificates": 0, "failed": []}, 0)
+        return emit("ok" if not selftest_problems and not sorry_hits else "reject",
+                    {"certificates": 0, "failed": [], "sorry": sorry_hits,
+                     "selftest": selftest_problems}, 0 if not selftest_problems and not sorry_hits else 1)
 
     failed = []
     reasons = {CHECK_FAILED: [], ENV_MISSING: [], NOT_RUN: [], "unparsed": []}
@@ -451,12 +646,16 @@ def main(argv: list[str]) -> int:
 
     print(f"  证书 {len(certs)} 张，{len(certs) - len(failed)} 绿"
           f"；红因：证明失败 {len(reasons[CHECK_FAILED])}／环境缺件 {len(reasons[ENV_MISSING])}"
-          f"／未跑 {len(reasons[NOT_RUN])}／axioms 未解析 {len(reasons['unparsed'])}")
-    return emit("ok" if not failed else "reject",
+          f"／未跑 {len(reasons[NOT_RUN])}／axioms 未解析 {len(reasons['unparsed'])}"
+          f"；sorry 命中 {len(sorry_hits)}")
+
+    red = bool(failed or sorry_hits or selftest_problems)
+    return emit("ok" if not red else "reject",
                 {"certificates": len(certs), "failed": failed, "reasons": reasons,
+                 "sorry": sorry_hits, "selftest": selftest_problems,
                  "axioms_used": str(AXIOMS_USED.relative_to(ROOT)),
                  "axioms_used_rows": len(used_rows), "rewritten": rewritten},
-                0 if not failed else 1)
+                0 if not red else 1)
 
 
 if __name__ == "__main__":
