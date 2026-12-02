@@ -1766,3 +1766,209 @@ v = "v2"
 name = "derived"
 args = ["v1", "v2"]
 value = false
+
+# TID-09：accept(e) ⟺ hash(consumed(e)) = hash(out(e))
+
+[[case]]
+id = "B5-25"
+fact = "TID-09"
+expected = false
+note = "自称收下（accept 记真），可收到的是 v1、发出的是 v2，两次指纹 h1≠h2：对不上还收，就是收错账。"
+[case.assign]
+e = "e1"
+[[case.fn]]
+name = "consumed"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "out"
+args = ["e1"]
+value = "v2"
+[[case.fn]]
+name = "hash"
+args = ["v1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["v2"]
+value = "h2"
+[[case.fn]]
+name = "accept"
+args = ["e1"]
+value = true
+
+# TID-11：hash_ok(x) ⟺ ∀ e . e ∈ edge.all(x) → accept(e)
+
+[[case]]
+id = "B5-26"
+fact = "TID-11"
+expected = false
+note = "自称边上全收（hash_ok 记真），可它名下那条边 E1 没判收下（accept 记假）：有一条边收不下，全称就不成立。"
+[case.assign]
+x = "x1"
+[case.domains]
+e = ["E1"]
+[[case.fn]]
+name = "edge.all"
+args = ["x1"]
+value = ["E1"]
+[[case.fn]]
+name = "accept"
+args = ["E1"]
+value = false
+[[case.fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+# TID-12：pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))
+
+[[case]]
+id = "B5-27"
+fact = "TID-12"
+expected = false
+note = "自称重算全过（pass_all 记真），可波及点 u1 重算出来 r1、账上记的是 o1，两次指纹 h1≠h2：有一条对不上就不算全过。"
+[case.assign]
+x = "x1"
+G = "G1"
+[case.domains]
+u = ["u1"]
+[[case.fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = ["u1"]
+[[case.fn]]
+name = "recompute"
+args = ["u1"]
+value = "r1"
+[[case.fn]]
+name = "out"
+args = ["u1"]
+value = "o1"
+[[case.fn]]
+name = "hash"
+args = ["r1"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["o1"]
+value = "h2"
+[[case.fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+# TID-14：tide.run(x) = Tide(x)
+
+[[case]]
+id = "B5-28"
+fact = "TID-14"
+expected = false
+note = "跑一次潮的落点（tide.run=commit）与这一潮的结论（Tide=rollback）不一致：等式本身不成立，说明这条路没真跑出同一潮。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "Tide"
+args = ["x1"]
+value = "rollback"
+[[case.fn]]
+name = "tide.run"
+args = ["x1"]
+value = "commit"
+
+# AUD-06：readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))
+
+[[case]]
+id = "B5-29"
+fact = "AUD-06"
+expected = false
+note = "自称只看不改（readonly 记真），可它碰过的那一片前后指纹 h1≠h2：写过了还说自己没写。"
+[case.assign]
+x = "audit"
+L0 = "l0"
+L1 = "l1"
+[[case.fn]]
+name = "slice"
+args = ["l0", "audit"]
+value = "s0"
+[[case.fn]]
+name = "slice"
+args = ["l1", "audit"]
+value = "s1"
+[[case.fn]]
+name = "hash"
+args = ["s0"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["s1"]
+value = "h2"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = true
+
+# AUD-07：idempotent(x) ⟺ after(x, x) = x
+
+[[case]]
+id = "B5-30"
+fact = "AUD-07"
+expected = false
+note = "自称再跑一个样（idempotent 记真），可连跑两遍落成 z9≠a1：第二遍改了东西，不幂等。"
+[case.assign]
+x = "a1"
+[[case.fn]]
+name = "after"
+args = ["a1", "a1"]
+value = "z9"
+[[case.fn]]
+name = "idempotent"
+args = ["a1"]
+value = true
+
+# AUD-08：audit.run(x) ⟺ readonly(x) ∧ idempotent(x)
+
+[[case]]
+id = "B5-31"
+fact = "AUD-08"
+expected = false
+note = "自称审过一次（audit.run 记真），可它只读（readonly 真）却不幂等（idempotent 假）：两件只齐一件，审计不算审过。"
+[case.assign]
+x = "audit"
+[[case.fn]]
+name = "readonly"
+args = ["audit"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["audit"]
+value = false
+[[case.fn]]
+name = "audit.run"
+args = ["audit"]
+value = true
+
+# AUD-10：witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L
+
+[[case]]
+id = "B5-32"
+fact = "AUD-10"
+expected = false
+note = "自称跑过（witnessed 记真），可能找到的那条流出记录 r1 不在账本 L 里（L 只有 r2）：账上没这一步，就不算跑过。"
+[case.assign]
+x = "e1"
+L = ["r2"]
+[case.domains]
+u = ["u1"]
+[[case.fn]]
+name = "out"
+args = ["e1"]
+value = "v1"
+[[case.fn]]
+name = "flow.record"
+args = ["e1", "u1", "v1"]
+value = "r1"
+[[case.fn]]
+name = "witnessed"
+args = ["e1"]
+value = true
