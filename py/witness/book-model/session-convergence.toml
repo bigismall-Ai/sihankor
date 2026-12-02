@@ -1,0 +1,118 @@
+# 整册单一有限模型 —— session-convergence（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 6 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：测试全集里有两个用例，两个会话各自抓着一个／两个用例；s1 的抓手是 s2 的
+# 真子集，所以 s1 → s2 不是进展。s1 静默 3 轮，超过它的收敛阈值 2 轮，记为停滞；
+# 同期一个指标退化且静默达标，记为破坏性；阈值的取法与恢复期同一套数。这是「存在一个模型」的证据。
+
+[model]
+book = "session-convergence"
+kind = "whole-book"
+note = "整册模型：抓手真子集不算进展；静默 3 轮 > 阈值 2 轮判停滞；退化＋静默判破坏；阈值与恢复期同数。"
+
+[assign]
+Tests = ["t1", "t2"]
+i = "i1"
+q = "q1"
+s = "s1"
+s1 = "s1"
+s2 = "s2"
+w = 3
+
+[domains]
+s = ["s1"]
+
+# ---- CONV-01/02：抓手有限、真子集不算进展 ----
+[[fn]]
+name = "finite"
+args = [["t1", "t2"]]
+value = true
+
+[[fn]]
+name = "F"
+args = ["s1"]
+value = ["t1"]
+
+[[fn]]
+name = "F"
+args = ["s2"]
+value = ["t1", "t2"]
+
+[[fn]]
+name = "pow"
+args = [["t1", "t2"]]
+value = [["t1"], ["t1", "t2"]]
+
+[[fn]]
+name = "wf_subset"
+args = [[["t1"], ["t1", "t2"]]]
+value = true
+
+[[fn]]
+name = "progress"
+args = ["s1", "s2"]
+value = false
+
+# ---- CONV-03/04：停滞与破坏 ----
+[[fn]]
+name = "quiet"
+args = ["s1", 3]
+value = true
+
+[[fn]]
+name = "W_min"
+args = ["s1"]
+value = 2
+
+[[fn]]
+name = "stalling"
+args = ["s1", 3]
+value = true
+
+[[fn]]
+name = "regressed_at"
+args = ["s1", "i1"]
+value = true
+
+[[fn]]
+name = "R"
+args = ["s1"]
+value = 2
+
+[[fn]]
+name = "quiet_after"
+args = ["s1", "i1", 2]
+value = true
+
+[[fn]]
+name = "destructive"
+args = ["s1", "i1"]
+value = true
+
+# ---- CONV-05/06：阈值取法与恢复期 ----
+[[fn]]
+name = "pass_hist"
+args = ["q1"]
+value = ["r1"]
+
+[[fn]]
+name = "first_progress_rounds"
+args = [["r1"]]
+value = 2
+
+[[fn]]
+name = "p90"
+args = [2]
+value = 2
+
+[[fn]]
+name = "W_min"
+args = ["q1"]
+value = 2
+
+[[fn]]
+name = "R"
+args = ["q1"]
+value = 2
