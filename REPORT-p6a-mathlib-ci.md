@@ -31,6 +31,8 @@ P3 把分析档隔离包（`lean/analysis/`）建起来，P4 落了首证。但�
 - 工作树侧：`lean/analysis/.lake/packages` 换成指向共享目录的符号链接；`.lake/build` 仍本地。
 - 装配脚本：`experiments/rigs/mathlib_cache/setup_shared_cache.sh`（幂等、加锁、自动找种子、
   无种子才冷装；macOS 用 `cp -c` 写时复制，其他平台退回 `rsync -aH`）。
+- 考题：`experiments/rigs/mathlib_cache/test_shared_cache.py` 三题（链接＋种子、幂等＋换键、
+  收养本地目录），不联网、0.2 秒，随 close 的 discover 实跑绿。
 - `.lake/` 已被 `lean/analysis/.gitignore` 忽略，7.2 GB 包目录不会入 git（`git check-ignore` 实测命中）。
 
 ### 2) CI 接法（文档）
@@ -101,7 +103,9 @@ GATE_EXIT=0
 10126f2 feat: P6-A mathlib 缓存共享装配器——仓外单份包缓存按 manifest 键共享（幂等）
 188ef89 docs: P6-A 分析档 CI 与共享缓存接法——冷机/热机/清理/P6 进门方案
 7e2665c test: P6-A 共享缓存验收记录——全新工作树 18.1 秒、零网络、本树 4.1MB
-（最后一笔）docs: P6-A 完工报告与 AGENTS 重渲
+8a64092 docs: P6-A 完工报告——共享缓存 18.1 秒零网络、CI 与进门方案
+4749a1f test: P6-A 共享缓存装配器考题——链接/幂等/换键/收养本地目录
+8893102 docs: 补笔——P6-A 报告入根后 AGENTS 重渲
 ```
 
 ## 五、收口（close，原样）
@@ -114,11 +118,25 @@ env PYTHONPATH=py python3 py/taskbook.py close \
   --branch feat/p6a-mathlib-ci --base integ/p0-p6
 ```
 
-结果：
+结果（`CLOSE_EXIT=0`，5/5 全绿）：
 
 ```
-<CLOSE_RESULT>
+收口闸 close：...（分支 feat/p6a-mathlib-ci／基线 integ/p0-p6）
+基线红名单来源：台账最近一行（commit=8a64092d）（3 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——6 笔提交；考题件：experiments/rigs/mathlib_cache/test_shared_cache.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_shared_cache:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "ok", ... "failed": 0}
+CLOSE_EXIT=0
 ```
+
+说明：基线红名单 3 道（自报／聊天口／执法登记）来自首趟 close 时 AGENTS 未补笔的脏树；
+补笔提交后第二趟只剩 2 道（聊天口、执法登记），**不劣于基线、无新增红**。
+close 会往 `core/law/gate-ledger.ndjson` 追加跑门行；按纪律本轨未提交该行（不合并、不做台账清位），
+留待合并方按 `merge_finish` 流程处理。
 
 ## 六、边界与诚实口径
 
