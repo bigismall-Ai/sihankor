@@ -107,6 +107,7 @@ import json
 import re
 import sys
 import tomllib
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -190,6 +191,31 @@ EVIDENCE_EVENT_KEYS = frozenset({
     "kind", "policy", "tier", "disposition", "basis", "changes",
     "evidence", "prev", "packet_hash",
 })
+
+# 代签授权（RUL sign-mandate）：授权状事件闭集、档位闭集、四类禁区、行字段闭集。
+# 判据住政策件 [mandate] 段，代码与政策双面绑；授权状账本只追加、hash 链。
+DELEGATED_KIND = "delegated_signed"
+MANDATE_EVENTS = frozenset({"granted", "revoked", "expired"})
+MANDATE_TIERS = frozenset({"E1", "E2", "D1"})
+MANDATE_FORBIDDEN = frozenset({"mandate", "revoke", "retract", "axiom"})
+MANDATE_KEYS = frozenset({
+    "mandate_id", "event", "principal", "delegate", "scope", "signals", "axioms",
+    "from", "to", "max_uses", "used", "reason", "packet_hash", "prev", "hash",
+})
+MANDATE_PACKET_KEYS = frozenset({
+    "kind", "mandate_id", "principal", "delegate", "scope", "signals", "axioms",
+    "from", "to", "max_uses", "reason", "policy", "packet_hash",
+})
+MANDATE_PACKET_KINDS = frozenset({"mandate", "mandate_revoke"})
+DEFAULT_MANDATE_LEDGER = LAW / "sign-mandates.ndjson"
+DEFAULT_MANDATE_PACKET_STORE = ROOT / "generated" / "model" / "sign-mandate-packets"
+DEFAULT_EVIDENCE_PACKET_STORE = ROOT / "generated" / "model" / "signoff-evidence-packets"
+# 代签事件字段闭集：基础键＋mandate 回溯＋actor；内容类另带 evidence。
+DELEGATED_BASE_KEYS = frozenset({
+    "kind", "policy", "tier", "disposition", "basis", "changes", "prev",
+    "packet_hash", "mandate", "actor", "reason",
+})
+DELEGATED_EVENT_KEYS = DELEGATED_BASE_KEYS | {"evidence"}
 
 # 签核包六件套章节（闭集，有序呈现）——与政策件 [packet].sections 双面绑。
 PACKET_SECTIONS = ("changes", "blast_closure", "dedup_scan", "gloss_lint",
@@ -371,6 +397,32 @@ def _validate_policy(doc: dict) -> None:
     if tuple(ev["items"]) != EVIDENCE_ITEMS:
         raise PolicyError(f"证据包六件与代码双面绑失败：政策 {ev['items']}，"
                           f"代码 {list(EVIDENCE_ITEMS)}——缺一不签")
+
+    # —— 代签授权段（RUL sign-mandate）：授权状闭集与代码双面绑 ——
+    md = doc.get("mandate")
+    if not isinstance(md, dict):
+        raise PolicyError("缺 [mandate] 段（代签授权闭集，RUL sign-mandate）")
+    for f in ("ruling", "ledger", "packet_store", "events", "tiers", "forbidden"):
+        if f not in md:
+            raise PolicyError(f"[mandate] 缺 {f}")
+    if not (isinstance(md["ruling"], str) and md["ruling"].strip()):
+        raise PolicyError("[mandate] ruling 须非空字符串（立制裁定指针）")
+    for f in ("ledger", "packet_store"):
+        v = md[f]
+        if not (isinstance(v, str) and v and not v.startswith("/") and ".." not in v):
+            raise PolicyError(f"[mandate] {f} 须为仓内相对路径，收到 {v!r}")
+    if set(md["events"]) != MANDATE_EVENTS:
+        raise PolicyError(f"授权状事件闭集与代码双面绑失败：政策 {sorted(md['events'])}，"
+                          f"代码 {sorted(MANDATE_EVENTS)}")
+    if set(md["tiers"]) != MANDATE_TIERS:
+        raise PolicyError(f"授权档位闭集与代码双面绑失败：政策 {sorted(md['tiers'])}，"
+                          f"代码 {sorted(MANDATE_TIERS)}")
+    if set(md["forbidden"]) != MANDATE_FORBIDDEN:
+        raise PolicyError(f"四类禁区与代码双面绑失败：政策 {sorted(md['forbidden'])}，"
+                          f"代码 {sorted(MANDATE_FORBIDDEN)}")
+    for kind in (DELEGATED_KIND, "mandate_granted", "mandate_revoked"):
+        if kind not in head["event_kinds"]:
+            raise PolicyError(f"政策 event_kinds 缺 {kind}（代签授权事件型）")
 
     # —— 政策修订链（RUL probe-layers §五）：被取代版本＋其签发时冻结闭集 ——
     seen_fp: set[str] = set()
@@ -1676,6 +1728,622 @@ def sign_evidence(before: dict, after: dict, policy: dict | None = None,
     return {"decision": "SIGNED", "event": ev, "packet": packet}
 
 
+# ==========================================================================
+# 四之三、代签授权（RUL sign-mandate）：人签一次范围，机器在范围内代签
+# ==========================================================================
+def _mandate_hash(body: dict) -> str:
+    return "mh:" + sha16(_canon(body))
+
+
+def _mandate_packet_hash(body: dict) -> str:
+    return "mp:" + sha16(_canon(body))
+
+
+def _valid_date(s: str) -> bool:
+    try:
+        datetime.strptime(s, "%Y-%m-%d")
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _mandate_body_ok(line: dict) -> str | None:
+    """授权状行体校验（不含链）：返回错话或 None。"""
+    mid = line.get("mandate_id", "")
+    if not (isinstance(mid, str) and re.fullmatch(r"m:[0-9a-f]{16}", mid)):
+        return f"mandate_id 须形如 m:<16hex>，收到 {mid!r}"
+    if line.get("event") not in MANDATE_EVENTS:
+        return f"事件 {line.get('event')!r} 不在授权状闭集 {sorted(MANDATE_EVENTS)}"
+    principal, delegate = line.get("principal"), line.get("delegate")
+    if not (isinstance(principal, str) and principal.strip()):
+        return "缺 principal（授权人）"
+    if not (isinstance(delegate, str) and delegate.strip()):
+        return "缺 delegate（代签者）"
+    if principal.strip() == delegate.strip():
+        return "principal 与 delegate 同名（自己不能给自己授权）"
+    scope, signals = line.get("scope"), line.get("signals")
+    if not (isinstance(scope, list) and scope):
+        return "scope 为空（范围最小：空范围不许授权）"
+    if not set(scope) <= MANDATE_TIERS:
+        return f"scope 越闭集 {sorted(set(scope) - MANDATE_TIERS)}"
+    if not (isinstance(signals, list) and signals):
+        return "signals 为空（范围最小：空范围不许授权）"
+    if not set(signals) <= SIGNALS:
+        return f"signals 越闭集 {sorted(set(signals) - SIGNALS)}"
+    axioms = line.get("axioms")
+    if not (isinstance(axioms, list)
+            and all(isinstance(a, str) and a.strip() for a in axioms)):
+        return "axioms 须为字符串列表（D1 逐条点名；空列表表示不授权 D1）"
+    if "D1" in scope and not axioms:
+        return "scope 含 D1 但 axioms 为空（动公理必须逐条点名 axiom_id，不许写「全部」）"
+    if any(a.strip().lower() in ("all", "全部", "所有", "*") for a in axioms):
+        return "axioms 出现「全部／所有／*」（动公理必须逐条点名具体 axiom_id）"
+    if not (_valid_date(line.get("from", "")) and _valid_date(line.get("to", ""))):
+        return "from／to 须为 YYYY-MM-DD"
+    if line["from"] > line["to"]:
+        return "有效期倒置（from 晚于 to）"
+    mu, used = line.get("max_uses"), line.get("used")
+    if not (isinstance(mu, int) and not isinstance(mu, bool) and mu >= 1):
+        return f"max_uses 须 ≥1 整数，收到 {mu!r}"
+    if not (isinstance(used, int) and not isinstance(used, bool) and 0 <= used <= mu):
+        return f"used 须 0..max_uses 内整数，收到 {used!r}"
+    if not str(line.get("reason", "")).strip():
+        return "缺 reason（授权必须写为什么）"
+    if not (isinstance(line.get("packet_hash"), str)
+            and re.fullmatch(r"mp:[0-9a-f]{16}", line["packet_hash"])):
+        return "packet_hash 须形如 mp:<16hex>（授权状包哈希，供代签事件回溯）"
+    if not (isinstance(line.get("prev"), str)
+            and (line["prev"] == GENESIS
+                 or re.fullmatch(r"mh:[0-9a-f]{16}", line["prev"]))):
+        return "prev 须为链头（mh:<16hex> 或创世 16 个 0）"
+    return None
+
+
+def load_mandates(path: Path = DEFAULT_MANDATE_LEDGER) -> tuple[list[dict], list[str]]:
+    """读授权状只追加账并验链；坏行进问题单，不静默跳过。"""
+    if not path.exists():
+        return [], []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    out: list[dict] = []
+    problems: list[str] = []
+    prev = GENESIS
+    seen_grant: dict[str, dict] = {}
+    terminal: set[str] = set()
+    for i, raw in enumerate(lines, start=1):
+        if not raw.strip():
+            continue
+        try:
+            line = json.loads(raw)
+        except json.JSONDecodeError as e:
+            problems.append(f"第 {i} 行读不了：{e}")
+            continue
+        if not isinstance(line, dict) or set(line) != MANDATE_KEYS:
+            problems.append(f"第 {i} 行字段不合闭集（须恰为 {sorted(MANDATE_KEYS)}）")
+            continue
+        bad = _mandate_body_ok(line)
+        if bad:
+            problems.append(f"第 {i} 行 {line.get('mandate_id', '?')}：{bad}")
+            continue
+        body = {k: line[k] for k in MANDATE_KEYS if k != "hash"}
+        if line.get("hash") != _mandate_hash(body):
+            problems.append(f"第 {i} 行 hash 与重算不符（行被改或哈希伪造）")
+            continue
+        if line.get("prev") != prev:
+            problems.append(f"第 {i} 行 prev 链断（对不上前一行 hash）")
+            continue
+        mid = line["mandate_id"]
+        if line["event"] == "granted":
+            if mid in seen_grant:
+                problems.append(f"第 {i} 行 {mid} 重复 granted（授权状只能发一次）")
+                continue
+            seen_grant[mid] = line
+        else:
+            if mid not in seen_grant:
+                problems.append(f"第 {i} 行 {mid} 无 granted 先行（撤销／到期须有授权状）")
+                continue
+            if mid in terminal:
+                problems.append(f"第 {i} 行 {mid} 已有终止事件（撤销／到期只能一次）")
+                continue
+            g = seen_grant[mid]
+            immutable = ("principal", "delegate", "scope", "signals", "axioms",
+                         "from", "to", "max_uses")
+            diff = [k for k in immutable if g[k] != line[k]]
+            if diff:
+                problems.append(f"第 {i} 行 {mid} 终止事件改了不可变字段 {diff}")
+                continue
+            terminal.add(mid)
+        prev = line["hash"]
+        out.append(line)
+    return out, problems
+
+
+def _append_mandate(path: Path, line: dict) -> dict:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = {k: line[k] for k in MANDATE_KEYS if k != "hash"}
+    line = {**body, "hash": _mandate_hash(body)}
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(line, ensure_ascii=False, sort_keys=True) + "\n")
+    return line
+
+
+def mandate_state(mandates: list[dict], today: str | None = None) -> dict[str, dict]:
+    """按账本现算每张授权状的状态：active／revoked／expired／invalid。"""
+    today = today or _today()
+    state: dict[str, dict] = {}
+    for line in mandates:
+        mid = line["mandate_id"]
+        if line["event"] == "granted":
+            state[mid] = {"id": mid, "grant": line, "status": "active",
+                          "used": line["used"], "terminal": None}
+        elif mid in state:
+            state[mid]["terminal"] = line
+            state[mid]["used"] = line["used"]
+            state[mid]["status"] = ("revoked" if line["event"] == "revoked"
+                                    else "expired")
+    for mid, st in state.items():
+        if st["status"] == "active" and today > st["grant"]["to"]:
+            st["status"] = "expired"
+        if st["status"] == "active" and today < st["grant"]["from"]:
+            st["status"] = "not_yet"
+    return state
+
+
+def mandate_uses(events: list[dict], mandate_id: str,
+                 retracted: set[int] | None = None) -> int:
+    """按 signoffs 台账现算某授权状已用次数（未撤 delegated_signed 计数）。"""
+    retracted = retracted or set()
+    n = 0
+    for i, ev in enumerate(events):
+        if i in retracted or ev.get("kind") != DELEGATED_KIND:
+            continue
+        m = ev.get("mandate") or {}
+        if isinstance(m, dict) and m.get("id") == mandate_id:
+            n += 1
+    return n
+
+
+def _scan_mandate_packets(store: Path = DEFAULT_MANDATE_PACKET_STORE) -> dict[str, tuple[str, dict]]:
+    out: dict[str, tuple[str, dict]] = {}
+    if not store.is_dir():
+        return out
+    for path in sorted(store.glob("*.json")):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if isinstance(doc.get("packet_hash"), str):
+            out[doc["packet_hash"]] = (path.stem, doc)
+    return out
+
+
+def check_mandate_packet(doc: dict, tag: str, policy: dict | None = None) -> list[str]:
+    """授权状包四查：字段闭集／哈希／政策版本／主体闭集。"""
+    pol = policy if policy is not None else load_policy()
+    problems: list[str] = []
+    if set(doc) != MANDATE_PACKET_KEYS:
+        return [f"授权状包 {tag} 字段不符闭集（多 {sorted(set(doc) - MANDATE_PACKET_KEYS)} "
+                f"少 {sorted(MANDATE_PACKET_KEYS - set(doc))}）"]
+    if doc.get("kind") not in MANDATE_PACKET_KINDS:
+        problems.append(f"授权状包 {tag} kind 越闭集 {doc.get('kind')!r}")
+    pref = doc.get("policy")
+    if not (isinstance(pref, dict) and schema_for(pol, pref.get("version", "")) is not None):
+        problems.append(f"授权状包 {tag} 政策版本不在现版／修订链")
+    body = {k: doc[k] for k in MANDATE_PACKET_KEYS if k != "packet_hash"}
+    if doc.get("packet_hash") != _mandate_packet_hash(body):
+        problems.append(f"授权状包 {tag} packet_hash 与重算不符")
+    bad = _mandate_body_ok({**{k: doc.get(k) for k in MANDATE_KEYS if k in doc},
+                            "event": "granted", "used": 0, "prev": GENESIS,
+                            "reason": doc.get("reason", "")})
+    if bad:
+        problems.append(f"授权状包 {tag} 主体不合规：{bad}")
+    return problems
+
+
+def build_mandate_packet(mandate_id: str, principal: str, delegate: str,
+                         scope: list[str], signals: list[str], axioms: list[str],
+                         from_: str, to: str, max_uses: int, reason: str,
+                         policy: dict | None = None,
+                         kind: str = "mandate") -> dict:
+    pol = policy if policy is not None else load_policy()
+    body = {"kind": kind, "mandate_id": mandate_id,
+            "principal": str(principal).strip(), "delegate": str(delegate).strip(),
+            "scope": list(scope), "signals": list(signals), "axioms": list(axioms),
+            "from": from_, "to": to, "max_uses": int(max_uses),
+            "reason": str(reason).strip(),
+            "policy": {"id": pol["policy"]["id"], "version": pol["_version"]}}
+    return {**body, "packet_hash": _mandate_packet_hash(body)}
+
+
+def write_mandate_packet(packet: dict, policy: dict | None = None,
+                         store: Path | None = None) -> Path:
+    pol = policy if policy is not None else load_policy()
+    d = store if store is not None else DEFAULT_MANDATE_PACKET_STORE
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"{packet['mandate_id'].replace(':', '-')}-{packet['kind']}.json"
+    path.write_text(json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8")
+    return path
+
+
+def _new_mandate_id(packet_body: dict) -> str:
+    return "m:" + sha16(_canon(packet_body))
+
+
+def grant_mandate(principal: str, delegate: str, scope: list[str], signals: list[str],
+                  from_: str, to: str, max_uses: int, reason: str,
+                  axioms: list[str] | None = None,
+                  policy: dict | None = None,
+                  ledger_path: Path = DEFAULT_MANDATE_LEDGER,
+                  signoff_ledger: Path = DEFAULT_LEDGER,
+                  packet_store: Path | None = None) -> dict:
+    """人签一张范围授权状：先落授权状包与人签事件，再落 granted 行。"""
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {"decision": "REFUSED", "reason": f"政策不在场或不合口径：{e}"}
+    principal, delegate = str(principal).strip(), str(delegate).strip()
+    axioms = list(axioms or [])
+    if not principal:
+        return {"decision": "REFUSED", "reason": "缺授权人（--by）"}
+    if principal == delegate:
+        return {"decision": "REFUSED", "reason": "自己不能给自己授权（principal＝delegate）"}
+    mandates, problems = load_mandates(ledger_path)
+    if problems:
+        return {"decision": "REFUSED",
+                "reason": f"授权状账本已有坏行（先修账再授权）：{problems[0]}"}
+    if any(m["delegate"] == principal for m in mandates if m["event"] == "granted"):
+        return {"decision": "REFUSED",
+                "reason": f"{principal} 是在册代签者（不许套娃：代签者不得再授权给第三方）"}
+    if not str(reason).strip():
+        return {"decision": "REFUSED", "reason": "缺理由（授权必须写为什么）"}
+    if not scope:
+        return {"decision": "REFUSED", "reason": "scope 为空（范围最小：空范围不许授权）"}
+    if not signals:
+        return {"decision": "REFUSED", "reason": "signals 为空（范围最小：空范围不许授权）"}
+    if set(scope) - MANDATE_TIERS:
+        return {"decision": "REFUSED",
+                "reason": f"scope 越闭集：{sorted(set(scope) - MANDATE_TIERS)}"}
+    if set(signals) - SIGNALS:
+        return {"decision": "REFUSED",
+                "reason": f"signals 越闭集：{sorted(set(signals) - SIGNALS)}"}
+    if "D1" in scope and not axioms:
+        return {"decision": "REFUSED",
+                "reason": "scope 含 D1 但未逐条点名 axiom_id（动公理不许写「全部」）"}
+    if any(a.strip().lower() in ("all", "全部", "所有", "*") for a in axioms):
+        return {"decision": "REFUSED", "reason": "axioms 出现「全部／所有／*」（必须逐条点名）"}
+    if not (_valid_date(from_) and _valid_date(to)) or from_ > to:
+        return {"decision": "REFUSED", "reason": "有效期不合法（YYYY-MM-DD 且 from ≤ to）"}
+    if not (isinstance(max_uses, int) and not isinstance(max_uses, bool) and max_uses >= 1):
+        return {"decision": "REFUSED", "reason": "max_uses 须 ≥1 整数"}
+
+    body_seed = {"principal": principal, "delegate": delegate, "scope": scope,
+                 "signals": signals, "axioms": axioms, "from": from_, "to": to,
+                 "max_uses": max_uses, "reason": reason,
+                 "policy": {"id": pol["policy"]["id"], "version": pol["_version"]}}
+    mid = _new_mandate_id(body_seed)
+    packet = build_mandate_packet(mid, principal, delegate, scope, signals, axioms,
+                                  from_, to, max_uses, reason, pol, kind="mandate")
+    bad = check_mandate_packet(packet, mid, pol)
+    if bad:
+        return {"decision": "REFUSED", "reason": "授权状包不合规：" + "；".join(bad)}
+    path = write_mandate_packet(packet, pol, packet_store)
+
+    events, _bad = load_events(signoff_ledger)
+    prev = events[-1]["packet_hash"] if events else GENESIS
+    human = {"kind": "human_signed",
+             "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+             "packet_hash": packet["packet_hash"], "signer": principal,
+             "reason": f"授权状人签：{delegate} 可在 {scope}／{signals} 内代签，"
+                       f"{from_}～{to}，最多 {max_uses} 次；{reason}",
+             "prev": prev}
+    _append_event(signoff_ledger, human)
+
+    last = mandates[-1]["hash"] if mandates else GENESIS
+    line = _append_mandate(ledger_path, {
+        "mandate_id": mid, "event": "granted", "principal": principal,
+        "delegate": delegate, "scope": scope, "signals": signals, "axioms": axioms,
+        "from": from_, "to": to, "max_uses": max_uses, "used": 0,
+        "reason": reason, "packet_hash": packet["packet_hash"],
+        "prev": last, "hash": "",
+    })
+    return {"decision": "GRANTED", "mandate": line, "packet": packet,
+            "packet_path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+            "human_event": human}
+
+
+def revoke_mandate(mandate_id: str, by: str, reason: str,
+                   policy: dict | None = None,
+                   ledger_path: Path = DEFAULT_MANDATE_LEDGER,
+                   signoff_ledger: Path = DEFAULT_LEDGER,
+                   packet_store: Path | None = None,
+                   today: str | None = None) -> dict:
+    """人签撤销一张授权状；撤销立即生效，delegate 无权自行撤销。"""
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {"decision": "REFUSED", "reason": f"政策不在场或不合口径：{e}"}
+    mandates, problems = load_mandates(ledger_path)
+    if problems:
+        return {"decision": "REFUSED", "reason": f"授权状账本已有坏行：{problems[0]}"}
+    state = mandate_state(mandates, today)
+    st = state.get(mandate_id)
+    if st is None:
+        return {"decision": "REFUSED", "reason": f"授权状 {mandate_id} 不在账"}
+    if st["status"] != "active":
+        return {"decision": "REFUSED",
+                "reason": f"授权状 {mandate_id} 状态 {st['status']}，不能撤销"}
+    g = st["grant"]
+    by = str(by).strip()
+    if by != g["principal"]:
+        return {"decision": "REFUSED",
+                "reason": f"只有 principal（{g['principal']}）能撤销；收到 {by!r}"}
+    if not str(reason).strip():
+        return {"decision": "REFUSED", "reason": "缺撤因（撤销必须写为什么）"}
+    events, _bad = load_events(signoff_ledger)
+    retracted, _src, _fail = _resolve_retractions(events)
+    used = mandate_uses(events, mandate_id, retracted)
+    packet = build_mandate_packet(mandate_id, g["principal"], g["delegate"],
+                                  g["scope"], g["signals"], g["axioms"],
+                                  g["from"], g["to"], g["max_uses"], reason,
+                                  pol, kind="mandate_revoke")
+    path = write_mandate_packet(packet, pol, packet_store)
+    prev = events[-1]["packet_hash"] if events else GENESIS
+    human = {"kind": "human_signed",
+             "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+             "packet_hash": packet["packet_hash"], "signer": g["principal"],
+             "reason": f"撤销授权状 {mandate_id}（立即生效）：{reason}",
+             "prev": prev}
+    _append_event(signoff_ledger, human)
+    last = mandates[-1]["hash"] if mandates else GENESIS
+    line = _append_mandate(ledger_path, {
+        "mandate_id": mandate_id, "event": "revoked", "principal": g["principal"],
+        "delegate": g["delegate"], "scope": g["scope"], "signals": g["signals"],
+        "axioms": g["axioms"], "from": g["from"], "to": g["to"],
+        "max_uses": g["max_uses"], "used": used, "reason": reason,
+        "packet_hash": g["packet_hash"], "prev": last, "hash": "",
+    })
+    return {"decision": "REVOKED", "mandate": line, "packet": packet,
+            "packet_path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)}
+
+
+def _packet_signals(doc: dict) -> set[str]:
+    raw = doc.get("signals")
+    if isinstance(raw, dict):
+        return {k for k, v in raw.items() if v}
+    out: set[str] = set()
+    for ch in doc.get("changes") or []:
+        for kind in ch.get("kinds") or []:
+            if kind in ("added",):
+                out.add("facts_added")
+            elif kind in ("removed",):
+                out.add("facts_removed")
+            elif kind in _KIND_TO_SIGNAL:
+                out.add(_KIND_TO_SIGNAL[kind])
+    return out
+
+
+def _axiom_ids_in(doc: dict) -> set[str]:
+    out: set[str] = set()
+    for ch in doc.get("changes") or []:
+        kinds = set(ch.get("kinds") or [])
+        if kinds & {"axiom", "context"}:
+            fid = ch.get("fact_id")
+            if isinstance(fid, str) and fid:
+                out.add(fid)
+    return out
+
+
+def check_evidence_packet_file(doc: dict, tag: str, policy: dict | None = None) -> list[str]:
+    """内容类证据包四查：字段闭集／证据七件全 ok／摘要与哈希重算。"""
+    pol = policy if policy is not None else load_policy()
+    fields = {"policy", "tier", "tier_name", "disposition", "basis", "changes",
+              "evidence", "packet_hash"}
+    if set(doc) != fields:
+        return [f"证据包 {tag} 字段不符闭集（多 {sorted(set(doc) - fields)} "
+                f"少 {sorted(fields - set(doc))}）"]
+    problems: list[str] = []
+    pref = doc.get("policy")
+    if not (isinstance(pref, dict) and schema_for(pol, pref.get("version", "")) is not None):
+        problems.append(f"证据包 {tag} 政策版本不在现版／修订链")
+    if doc.get("tier") not in evidence_tiers(pol):
+        problems.append(f"证据包 {tag} 档位 {doc.get('tier')!r} 非 evidence 档")
+    if doc.get("disposition") != "evidence":
+        problems.append(f"证据包 {tag} disposition 非 evidence")
+    evd = doc.get("evidence")
+    if not (isinstance(evd, dict) and isinstance(evd.get("items"), dict)
+            and set(evd["items"]) == set(EVIDENCE_ITEMS)):
+        problems.append(f"证据包 {tag} 证据项不合 schema（须恰为七件）")
+    else:
+        if evd.get("missing"):
+            problems.append(f"证据包 {tag} 有缺件：{evd['missing']}（缺一不签）")
+        bad_items = [k for k in EVIDENCE_ITEMS
+                     if not (isinstance(evd["items"][k], dict)
+                             and evd["items"][k].get("ok"))]
+        if bad_items:
+            problems.append(f"证据包 {tag} 有件不 ok：{bad_items}（fail-closed）")
+        if evd.get("digest") != "ed:" + sha16(_canon(evd["items"])):
+            problems.append(f"证据包 {tag} 证据摘要与重算不符")
+    digest = (evd or {}).get("digest") if isinstance(evd, dict) else None
+    if not isinstance(digest, str) or doc.get("packet_hash") != _evidence_hash(
+            doc.get("policy"), doc.get("tier"), doc.get("disposition"),
+            doc.get("basis"), doc.get("changes"), digest):
+        problems.append(f"证据包 {tag} packet_hash 与重算不符")
+    return problems
+
+
+def write_evidence_packet(packet: dict, name: str, policy: dict | None = None,
+                          store: Path | None = None) -> Path:
+    d = store if store is not None else DEFAULT_EVIDENCE_PACKET_STORE
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"{name}.json"
+    path.write_text(json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8")
+    return path
+
+
+def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
+                   policy: dict | None = None,
+                   ledger_path: Path = DEFAULT_LEDGER,
+                   mandate_ledger: Path = DEFAULT_MANDATE_LEDGER,
+                   packet_dir: Path | None = None,
+                   evidence_packet_dir: Path | None = None,
+                   today: str | None = None) -> dict:
+    """范围授权代签：校验授权在期／未撤／包在范围内／四类禁区／内容类七件。"""
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {"decision": "REFUSED", "reason": f"政策不在场或不合口径：{e}"}
+    if not str(actor).strip():
+        return {"decision": "REFUSED", "reason": "缺 actor（代签者必须署名）"}
+    if not str(reason).strip():
+        return {"decision": "REFUSED", "reason": "缺理由（代签也必须写为什么）"}
+    mandates, problems = load_mandates(mandate_ledger)
+    if problems:
+        return {"decision": "REFUSED",
+                "reason": f"授权状账本已有坏行（fail-closed）：{problems[0]}"}
+    st = mandate_state(mandates, today).get(mandate_id)
+    if st is None:
+        return {"decision": "REFUSED", "reason": f"授权状 {mandate_id} 不在账"}
+    if st["status"] != "active":
+        return {"decision": "REFUSED",
+                "reason": f"授权状 {mandate_id} 状态 {st['status']}（到期即失效／撤销立即生效）"}
+    g = st["grant"]
+    if str(actor).strip() != g["delegate"]:
+        return {"decision": "REFUSED",
+                "reason": f"actor {actor!r} 不是授权状点名 delegate（{g['delegate']}）"}
+    events, _bad = load_events(ledger_path)
+    retracted, _src, _fail = _resolve_retractions(events)
+    used = mandate_uses(events, mandate_id, retracted)
+    if used >= g["max_uses"]:
+        return {"decision": "REFUSED",
+                "reason": f"授权状 {mandate_id} 已用满（{used}/{g['max_uses']}）"}
+
+    # —— 四类禁区先于范围判定（写死，不可授权）——
+    if packet_hash.startswith("mp:"):
+        return {"decision": "REFUSED",
+                "reason": "四类禁区：授权状本身永不代签（grant／revoke 只能人签）"}
+    store = packet_dir if packet_dir is not None else packet_store(pol)
+    ev_store = evidence_packet_dir if evidence_packet_dir is not None else DEFAULT_EVIDENCE_PACKET_STORE
+    packets = _scan_packets(store)
+    ev_packets = _scan_packets(ev_store)
+    mandate_packets = _scan_mandate_packets()
+    if packet_hash in mandate_packets or packet_hash in packets and \
+            (packets[packet_hash][1].get("kind") in MANDATE_PACKET_KINDS):
+        return {"decision": "REFUSED",
+                "reason": "四类禁区：授权状本身永不代签（grant／revoke 只能人签）"}
+    if packet_hash not in packets and packet_hash not in ev_packets:
+        return {"decision": "REFUSED",
+                "reason": f"packet_hash {packet_hash} 不在包仓／证据包仓（先产包）"}
+    is_evidence = packet_hash in ev_packets
+    tag, doc = ev_packets[packet_hash] if is_evidence else packets[packet_hash]
+    if is_evidence:
+        evd0 = doc.get("evidence") or {}
+        miss0 = list(evd0.get("missing") or [])
+        if not miss0 and isinstance(evd0.get("items"), dict):
+            miss0 = [k for k in EVIDENCE_ITEMS
+                     if not (isinstance(evd0["items"].get(k), dict)
+                             and evd0["items"][k].get("ok"))]
+        if miss0:
+            return {"decision": "REFUSED",
+                    "reason": "证据包缺件（缺一不签，绝不降级为普通签）："
+                              + "；".join(EVIDENCE_ITEM_LABELS.get(m, m) for m in miss0),
+                    "missing": miss0}
+        bad = check_evidence_packet_file(doc, tag, pol)
+    else:
+        bad = check_packet_file(doc, tag, pol)
+    if bad:
+        return {"decision": "REFUSED", "reason": f"包 {tag} 四查红：{'；'.join(bad[:3])}"}
+    if doc.get("kind") in ("retract", "mandate_revoke") or doc.get("kind") == "mandate":
+        return {"decision": "REFUSED",
+                "reason": "四类禁区：授权状／撤销／撤单永不代签"}
+
+    tier = doc.get("tier")
+    if tier not in g["scope"]:
+        return {"decision": "REFUSED",
+                "reason": f"越界：包档 {tier!r} 不在授权范围 {g['scope']}（范围外一律拒签）"}
+    sigs = _packet_signals(doc)
+    out_scope = sorted(sigs - set(g["signals"]))
+    if out_scope:
+        return {"decision": "REFUSED",
+                "reason": f"越界：信号 {out_scope} 不在授权范围 {g['signals']}"}
+    axiom_ids = _axiom_ids_in(doc)
+    if sigs & {"axioms_changed", "contexts_changed"}:
+        unnamed = sorted(axiom_ids - set(g["axioms"]))
+        if unnamed:
+            return {"decision": "REFUSED",
+                    "reason": f"四类禁区：动公理未逐条点名 {unnamed}"
+                              f"（授权状 axioms={g['axioms']}；不许写「全部」）"}
+    if "D1" in g["scope"] and tier == "D1" and not g["axioms"]:
+        return {"decision": "REFUSED",
+                "reason": "四类禁区：D1 未逐条点名 axiom_id"}
+
+    evd = None
+    if tier in evidence_tiers(pol):
+        if not is_evidence:
+            return {"decision": "REFUSED",
+                    "reason": f"内容类 {tier} 代签必须走证据包（七件全过），"
+                              f"收到非证据包 {tag}"}
+        evd = doc.get("evidence")
+        if not evd or evd.get("missing"):
+            missing = (evd or {}).get("missing") or list(EVIDENCE_ITEMS)
+            return {"decision": "REFUSED",
+                    "reason": "证据包缺件（缺一不签，绝不降级为普通签）："
+                              + "；".join(EVIDENCE_ITEM_LABELS.get(m, m) for m in missing),
+                    "missing": missing}
+    elif is_evidence:
+        return {"decision": "REFUSED",
+                "reason": f"证据包档位 {tier} 非内容类（证据签只对 E1／E2）"}
+
+    for j, ev in enumerate(events):
+        if j in retracted:
+            continue
+        if ev.get("kind") in (HUMAN_KINDS | {EVIDENCE_KIND, DELEGATED_KIND}) \
+                and ev.get("packet_hash") == packet_hash:
+            return {"decision": "REFUSED",
+                    "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口）"}
+    prev = events[-1]["packet_hash"] if events else GENESIS
+    ev = {"kind": DELEGATED_KIND,
+          "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+          "tier": tier, "disposition": doc.get("disposition"),
+          "basis": doc.get("basis"), "changes": doc.get("changes"),
+          "prev": prev, "packet_hash": packet_hash,
+          "mandate": {"id": mandate_id, "packet_hash": g.get("packet_hash", ""),
+                      "principal": g["principal"], "delegate": g["delegate"]},
+          "actor": str(actor).strip(), "reason": str(reason).strip()}
+    if evd is not None:
+        ev["evidence"] = evd
+    _append_event(ledger_path, ev)
+    return {"decision": "SIGNED", "event": ev, "status": "evidenced",
+            "used": used + 1, "max_uses": g["max_uses"]}
+
+
+def format_mandate_line(mandates: list[dict] | None = None,
+                        events: list[dict] | None = None,
+                        today: str | None = None) -> str:
+    """常驻黄提醒：几张有效代签授权、覆盖哪些档位、何时到期（不阻塞）。"""
+    if mandates is None:
+        mandates, _p = load_mandates()
+    if events is None:
+        events, _b = load_events(DEFAULT_LEDGER)
+    retracted, _s, _f = _resolve_retractions(events)
+    state = mandate_state(mandates, today)
+    active = [st for st in state.values() if st["status"] == "active"]
+    if not active:
+        return "⚠ 代签授权 0 张有效——机器无代签权（人签一次授权才开）"
+    parts = []
+    for st in sorted(active, key=lambda x: x["id"]):
+        g = st["grant"]
+        used = mandate_uses(events, st["id"], retracted)
+        parts.append(f"{st['id']}：{g['delegate']} 可代 {'/'.join(g['scope'])}，"
+                     f"至 {g['to']}，已用 {used}/{g['max_uses']}")
+    return f"⚠ 代签授权 {len(active)} 张有效（{'；'.join(parts)}）——代签者只在你授权的范围内说话"
+
+
+
 
 # ==========================================================================
 # 四之二、D1 收签流（RUL preflight-screws §三）：人签/驳落 signoffs.ndjson
@@ -1904,6 +2572,10 @@ def sign_packet(packet_hash: str, by: str, reason: str,
         return {"decision": "REFUSED", "reason": f"包 {tag} 四查红：{'；'.join(bad[:3])}"}
     ptiers = packet_tiers(pol)
     if doc.get("tier") not in ptiers:
+        if doc.get("tier") in evidence_tiers(pol):
+            return {"decision": "REFUSED",
+                    "reason": f"内容类包（档 {doc.get('tier')}）缺证据也不许人签绕过："
+                              f"七件齐才签（RUL sign-mandate §四）"}
         return {"decision": "REFUSED",
                 "reason": f"包档 {doc.get('tier')!r} 处置非 packet"
                           f"（收签流只对 {sorted(ptiers)} 档；auto 机器自签、ruling 走裁定）"}
@@ -2494,13 +3166,23 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     evtiers = evidence_tiers(pol)
     fingerprints = known_fingerprints(pol)
     events, problems = load_events(ledger_path)
+    # —— 授权状包仓（RUL sign-mandate）：human_signed 引用的 mp: 包在此解析 ——
+    mandate_packets = _scan_mandate_packets()
+    for ph, (tag, mdoc) in mandate_packets.items():
+        problems += [f"授权状包 {tag}：{p}" for p in check_mandate_packet(mdoc, tag, pol)]
+    ev_packets = _scan_packets(DEFAULT_EVIDENCE_PACKET_STORE)
+    for ph, (tag, edoc) in ev_packets.items():
+        problems += [f"证据包 {tag}：{p}" for p in check_evidence_packet_file(edoc, tag, pol)]
     # —— 撤单生效集（signoff_retracted 解析，tombstone）：被撤行不再计入台账红线
     #    与热集对表（行仍在、可追查）；不生效撤单（指空／重复撤／撤撤单／对不上）即红 ——
     retracted, retract_src, retract_fail = _resolve_retractions(events)
     problems += [retract_fail[i] for i in sorted(retract_fail)]
     seen: dict[str, int] = {}
     prev = GENESIS
-    n_auto = n_human = n_evidence = 0
+    n_auto = n_human = n_evidence = n_delegated = 0
+    mandates, mandate_problems = load_mandates()
+    problems += [f"授权状账本：{p}" for p in mandate_problems]
+    mstate = mandate_state(mandates)
     for i, ev in enumerate(events):
         if i in retracted:
             # 已撤行：不再计入台账红线与热集对表；prev 物理链照验（行仍在链上，链不断）。
@@ -2602,9 +3284,62 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                     and all(isinstance(c, dict) and c.get("fact_id")
                             and isinstance(c.get("kinds"), list) for c in chs)):
                 problems.append(f"{tag} 事件体不合 schema（changes 缺 fact_id／kinds）")
+        # —— 代签（RUL sign-mandate）：delegated_signed 只许授权范围内的包；
+        #    内容类七件全过、四类禁区未触碰；事件可回溯授权状 ——
+        if kind == DELEGATED_KIND:
+            n_delegated += 1
+            tier = ev.get("tier")
+            allowed_tier = (tier in evtiers or tier in packet_tiers(pol))
+            if not allowed_tier:
+                problems.append(f"{tag} 档位 {tier!r} 非 evidence／packet 档却出现 delegated_signed")
+            if ev.get("disposition") not in ("evidence", "packet"):
+                problems.append(f"{tag} delegated_signed disposition 非 evidence／packet")
+            evd = ev.get("evidence")
+            expected = DELEGATED_EVENT_KEYS if evd is not None else DELEGATED_BASE_KEYS
+            if set(ev) != expected:
+                problems.append(f"{tag} delegated_signed 事件体不合 schema（字段闭集 "
+                                f"{sorted(expected)}，实际 {sorted(ev)}）")
+            mref = ev.get("mandate")
+            if not (isinstance(mref, dict) and mref.get("id") in mstate):
+                problems.append(f"{tag} delegated_signed 的 mandate 指空（授权状不在账）")
+            else:
+                st = mstate[mref["id"]]
+                g = st["grant"]
+                if ev.get("actor") != g["delegate"]:
+                    problems.append(f"{tag} delegated_signed actor 非授权状 delegate")
+                if tier not in g["scope"]:
+                    problems.append(f"{tag} delegated_signed 越界：档 {tier} 不在 {g['scope']}")
+                sigs = _packet_signals(ev)
+                out = sorted(sigs - set(g["signals"]))
+                if out:
+                    problems.append(f"{tag} delegated_signed 越界：信号 {out} 不在 {g['signals']}")
+                if sigs & {"axioms_changed", "contexts_changed"}:
+                    unnamed = sorted(_axiom_ids_in(ev) - set(g["axioms"]))
+                    if unnamed:
+                        problems.append(f"{tag} delegated_signed 动公理未点名 {unnamed}")
+            if evd is not None:
+                if not (isinstance(evd, dict) and isinstance(evd.get("items"), dict)
+                        and set(evd["items"]) == set(EVIDENCE_ITEMS)):
+                    problems.append(f"{tag} delegated_signed 证据包不合 schema（须恰为七件）")
+                else:
+                    if evd.get("missing"):
+                        problems.append(f"{tag} 证据包缺件却仍落 delegated_signed："
+                                        f"{evd.get('missing')}（缺一不签）")
+                    bad_items = [k for k in EVIDENCE_ITEMS
+                                 if not (isinstance(evd["items"][k], dict)
+                                         and evd["items"][k].get("ok"))]
+                    if bad_items:
+                        problems.append(f"{tag} 证据包有件不 ok 却仍落账：{bad_items}")
+                    if evd.get("digest") != "ed:" + sha16(_canon(evd["items"])):
+                        problems.append(f"{tag} 证据摘要与重算不符")
+                digest = (evd or {}).get("digest") if isinstance(evd, dict) else None
+                if not isinstance(digest, str) or ev.get("packet_hash") != _evidence_hash(
+                        ev.get("policy"), ev.get("tier"), ev.get("disposition"),
+                        ev.get("basis"), ev.get("changes"), digest):
+                    problems.append(f"{tag} delegated_signed packet_hash 与证据事件体重算不符")
         # —— 红线三：packet_hash 查重（裁决事件面：人签/驳与 auto 签）、（auto_signed）重算、prev 链 ——
         ph = ev.get("packet_hash")
-        if kind in HUMAN_KINDS or kind in ("auto_signed", EVIDENCE_KIND):
+        if kind in HUMAN_KINDS or kind in ("auto_signed", EVIDENCE_KIND, DELEGATED_KIND):
             # 一包一决只对裁决事件；过程事件（blocked/escalated）可多条（回炉重签合法）
             if ph in seen:
                 problems.append(f"{tag} packet_hash 重复（与 #{seen[ph]} 同包双签）")
@@ -2683,8 +3418,10 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         if i in retracted or ev.get("kind") == RETRACT_KIND:
             continue
         if (ev.get("kind") in HUMAN_KINDS or ev.get("kind") in PROCESS_KINDS
-                or ev.get("kind") == VOLUNTARY_KIND) \
-                and ev.get("packet_hash") not in packets:
+                or ev.get("kind") == VOLUNTARY_KIND or ev.get("kind") == DELEGATED_KIND) \
+                and ev.get("packet_hash") not in packets \
+                and ev.get("packet_hash") not in ev_packets \
+                and ev.get("packet_hash") not in mandate_packets:
             problems.append(f"#{i} {ev.get('kind')} 引用的 packet_hash "
                             f"{ev.get('packet_hash')!r} 不在包仓（指空）")
     ptiers = packet_tiers(pol)
@@ -2746,6 +3483,10 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
              "evidence_signed": sum(1 for j, e in enumerate(events)
                                     if j not in retracted
                                     and e.get("kind") == EVIDENCE_KIND),
+             "delegated_signed": sum(1 for j, e in enumerate(events)
+                                     if j not in retracted
+                                     and e.get("kind") == DELEGATED_KIND),
+             "mandates": len(mstate),
              "human_signed": sum(1 for j, e in enumerate(events)
                                  if j not in retracted
                                  and e.get("kind") == "human_signed"),
@@ -4075,6 +4816,7 @@ def cmd_check() -> int:
             line += f"   ← {detail}"
         print(line)
     print(f"\n  {passed}/{len(results)} 项通过")
+    print(format_mandate_line())  # 代签授权常驻黄提醒：每次跑门必现，不阻塞。
     detail = {"fixtures": {"pass": passed, "total": len(results)},
               "ledger": stats}
     if pol is not None:
@@ -4089,12 +4831,16 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
     """sign/reject 子命令：人签/驳一个 D1 包（RUL preflight-screws §三＋probe-layers §三）。
     用法：signoff.py sign <packet_hash> --by <签名人> --reason <理由>
                   [--neighbor "<fid>:distinct:<why>" | --neighbor "<fid>:withdraw"
-                   | --neighbor "<fid>:escalate"]…（reject 同形，不带 --neighbor）。"""
+                   | --neighbor "<fid>:escalate"]…（reject 同形，不带 --neighbor）。
+    代签：signoff.py sign <packet_hash> --delegate <m:…> --actor <代签者> --reason <理由>
+    （给了 --delegate 即走代签路由；不降级成普通签）。"""
     ph, by, reason, disps, usage_err = None, None, None, [], None
+    delegate, actor = None, None
     rest = list(argv)
     if not rest:
         return emit("usage", f"{TOOL}.py {'sign' if kind == 'human_signed' else 'reject'}"
                              " <packet_hash> --by <签名人> --reason <理由>"
+                             " [--delegate <m:…> --actor <代签者>]"
                              " [--neighbor <fid>:distinct:<why>|<fid>:withdraw|<fid>:escalate]…", 2)
     ph = rest.pop(0)
     while rest:
@@ -4103,6 +4849,10 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
             by = rest.pop(0)
         elif a == "--reason" and rest:
             reason = rest.pop(0)
+        elif a == "--delegate" and rest:
+            delegate = rest.pop(0)
+        elif a == "--actor" and rest:
+            actor = rest.pop(0)
         elif a == "--neighbor" and rest:
             entry, err = _parse_disposition(rest.pop(0))
             if err:
@@ -4110,9 +4860,31 @@ def _cmd_sign(argv: list[str], kind: str) -> int:
             else:
                 disps.append(entry)
         else:
-            usage_err = f"不认识的参数 {a!r}（--by／--reason／--neighbor）"
+            usage_err = f"不认识的参数 {a!r}（--by／--reason／--delegate／--actor／--neighbor）"
     if usage_err:
         return emit("usage", usage_err, 2)
+    if delegate:
+        if kind != "human_signed":
+            return emit("refused", {"packet_hash": ph,
+                                    "reason": "驳包不走代签（reject 只能人做）"}, 1)
+        if disps:
+            return emit("refused", {"packet_hash": ph,
+                                    "reason": "代签不带近邻处置（处置归人）"}, 1)
+        r = delegated_sign(ph, delegate, actor or "", reason or "")
+        if r["decision"] == "REFUSED":
+            return emit("refused", {"packet_hash": ph, "delegate": delegate,
+                                    "reason": r["reason"],
+                                    "missing": r.get("missing", []),
+                                    "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
+        ev = r["event"]
+        print(f"  已落 {ev['kind']}：{ev['packet_hash']}｜代签者 {ev['actor']}｜"
+              f"授权 {ev['mandate']['id']}（principal {ev['mandate']['principal']}）｜"
+              f"用次 {r['used']}/{r['max_uses']}｜prev {ev['prev'][:11]}…")
+        return emit("ok", {"event": ev, "status": r["status"],
+                           "used": r["used"], "max_uses": r["max_uses"],
+                           "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
+    if actor:
+        return emit("usage", "给了 --actor 但缺 --delegate（代签须同时点名授权状）", 2)
     r = sign_packet(ph, by or "", reason or "", kind=kind, dispositions=disps)
     if r["decision"] == "REFUSED":
         return emit("refused", {"packet_hash": ph, "reason": r["reason"],
@@ -4185,6 +4957,91 @@ def _cmd_retract(argv: list[str]) -> int:
                        "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
 
 
+def _cmd_mandate(argv: list[str]) -> int:
+    """mandate list|grant|revoke（RUL sign-mandate）。
+    用法：mandate list
+          mandate grant --by <principal> --delegate <名> --scope E1,E2 --signals all
+                        --from YYYY-MM-DD --to YYYY-MM-DD --max-uses N --reason <理由>
+                        [--axioms AX-1,AX-2]（D1 必须逐条点名）
+          mandate revoke <m:…> --by <principal> --reason <撤因>"""
+    if not argv:
+        return emit("usage", "mandate list │ mandate grant … │ mandate revoke <m:…> --by <人> --reason <理由>", 2)
+    sub = argv[0]
+    if sub == "list":
+        mandates, problems = load_mandates()
+        events, _bad = load_events(DEFAULT_LEDGER)
+        retracted, _s, _f = _resolve_retractions(events)
+        state = mandate_state(mandates)
+        if not mandates:
+            print("  授权状：零（机器无代签权）")
+        for mid, st in sorted(state.items()):
+            g = st["grant"]
+            used = mandate_uses(events, mid, retracted)
+            print(f"  {mid}  {st['status']:<8} principal={g['principal']} "
+                  f"delegate={g['delegate']} scope={'/'.join(g['scope'])} "
+                  f"signals={','.join(g['signals'])} {g['from']}～{g['to']} "
+                  f"used={used}/{g['max_uses']}")
+        for p in problems:
+            print(f"  [RED] {p}")
+        print(format_mandate_line(mandates, events))
+        return emit("ok" if not problems else "reject",
+                    {"mandates": len(state), "problems": problems}, 0 if not problems else 1)
+    if sub == "grant":
+        opts = {"by": None, "delegate": None, "scope": "", "signals": "",
+                "from": None, "to": None, "max_uses": None, "reason": None,
+                "axioms": ""}
+        rest = list(argv[1:])
+        while rest:
+            a = rest.pop(0)
+            key = a.lstrip("-").replace("-", "_")
+            if key not in opts or not rest:
+                return emit("usage", f"不认识的参数 {a!r}（--by／--delegate／--scope／"
+                                     f"--signals／--from／--to／--max-uses／--reason／--axioms）", 2)
+            opts[key] = rest.pop(0)
+        if not all(opts[k] for k in ("by", "delegate", "scope", "signals", "from",
+                                     "to", "max_uses", "reason")):
+            return emit("usage", "grant 须给 --by／--delegate／--scope／--signals／"
+                                 "--from／--to／--max-uses／--reason", 2)
+        try:
+            max_uses = int(opts["max_uses"])
+        except ValueError:
+            return emit("usage", "--max-uses 须为整数", 2)
+        scope = [x.strip() for x in opts["scope"].split(",") if x.strip()]
+        signals = (sorted(SIGNALS) if opts["signals"].strip().lower() == "all"
+                   else [x.strip() for x in opts["signals"].split(",") if x.strip()])
+        axioms = [x.strip() for x in opts["axioms"].split(",") if x.strip()]
+        r = grant_mandate(opts["by"], opts["delegate"], scope, signals,
+                          opts["from"], opts["to"], max_uses, opts["reason"], axioms)
+        if r["decision"] == "REFUSED":
+            return emit("refused", {"reason": r["reason"]}, 1)
+        m = r["mandate"]
+        print(f"  已发授权状 {m['mandate_id']}：{m['principal']} → {m['delegate']}｜"
+              f"scope={'/'.join(m['scope'])}｜{m['from']}～{m['to']}｜"
+              f"最多 {m['max_uses']} 次｜授权状包 {r['packet']['packet_hash']}（人签已落）")
+        return emit("ok", {"mandate": m, "packet": r["packet"],
+                           "packet_path": r["packet_path"]}, 0)
+    if sub == "revoke":
+        if len(argv) < 2:
+            return emit("usage", "mandate revoke <m:…> --by <principal> --reason <撤因>", 2)
+        mid = argv[1]
+        by = reason = None
+        rest = list(argv[2:])
+        while rest:
+            a = rest.pop(0)
+            if a == "--by" and rest:
+                by = rest.pop(0)
+            elif a == "--reason" and rest:
+                reason = rest.pop(0)
+            else:
+                return emit("usage", f"不认识的参数 {a!r}（--by／--reason）", 2)
+        r = revoke_mandate(mid, by or "", reason or "")
+        if r["decision"] == "REFUSED":
+            return emit("refused", {"mandate_id": mid, "reason": r["reason"]}, 1)
+        print(f"  已撤销授权状 {mid}（立即生效）：used={r['mandate']['used']}")
+        return emit("ok", {"mandate": r["mandate"], "packet": r["packet"]}, 0)
+    return emit("usage", f"不认识的 mandate 子命令 {sub!r}（list／grant／revoke）", 2)
+
+
 def main(argv: list[str]) -> int:
     try:
         if argv[:1] == ["check"]:
@@ -4197,12 +5054,15 @@ def main(argv: list[str]) -> int:
             return _cmd_retract(argv[1:])
         if argv[:1] == ["asset"]:
             return _cmd_asset(argv[1:])
+        if argv[:1] == ["mandate"]:
+            return _cmd_mandate(argv[1:])
         if not argv:
             return emit("usage", "signoff.py check │ sign <packet_hash> --by <人> --reason <理由>"
-                                 " [--neighbor …] │ reject <packet_hash> --by <人> --reason <理由>"
+                                 " [--delegate <m:…> --actor <代签者>] [--neighbor …]"
+                                 " │ reject <packet_hash> --by <人> --reason <理由>"
                                  " │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因>"
-                                 " │ asset <声明 id>", 2)
-        return emit("usage", "signoff.py check │ sign │ reject │ retract │ asset", 2)
+                                 " │ asset <声明 id> │ mandate list|grant|revoke", 2)
+        return emit("usage", "signoff.py check │ sign │ reject │ retract │ asset │ mandate", 2)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit("error", f"{type(e).__name__}: {e}", 2)
 
