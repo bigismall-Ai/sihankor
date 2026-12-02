@@ -183,6 +183,27 @@ e3c0178 chore: P5-B 补笔——生成面随改重渲＋两处运行时考题夹
 f01156f fix(law): layer-boundary 整册模型补 none 赋值（ONT-17 已改用 none，模型缺项即黄）
 ```
 
+## 五·一、收口闸 close（原样贴）
+
+命令：`env PYTHONPATH=py python3 py/taskbook.py close --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p5b-splitnames --branch law/p5b-split-names --base integ/p0-p6`
+
+```
+收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-p5b-splitnames（分支 law/p5b-split-names／基线 integ/p0-p6）
+基线红名单来源：台账最近一行（commit=f756c031）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——9 笔提交；考题件：runtime/tests/test_evolution_math.py、runtime/tests/test_math_governance_b88.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_evolution_math:绿、test_math_governance_b88:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 1 道：聊天口；基线来源：台账最近一行（commit=f756c031））
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "ok", "detail": {"failed": 0,
+ "baseline": ["聊天口", "执法登记"], "baseline_source": "台账最近一行（commit=f756c031）"}}
+```
+
+口径说明：close 自己跑两趟 gates。第一趟把台账行锚到当前 HEAD 后，「执法登记」按自身口径
+（台账行 commit≠HEAD 即红）在趟间自然转绿；台账行已还原，不入施工提交（照 P5-A／P5-D2 先例）。
+两个「考题件」是本批改过的既有题（绑定旧名／旧字节的两处夹具），不是本批新加题。
+
 ## 六、给下一线的三件事
 
 1. **先修证据包第二件**（`py/derive_check.check_edge` 无父恒红），否则 E1 内容类签名对
