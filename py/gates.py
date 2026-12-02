@@ -30,7 +30,7 @@ stdout 末行输出单行 JSON。
   7. 合拢      rt-check               （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
   8. 词册      terms                  （id/cn/别名/状态/释义，断言用词在册）
   9. 符号      symbols                （式子与符号表对表，派生面重算）
-  10. 核签      signoff check          （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
+ 10. 核签      signoff check          （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
               RUL signoff-d0/signoff-packet/preflight-screws §三）
  11. 誊写      transcriber --check    （铭牌、事件链、账图对账；RUL transcriber-v1）
  12. Lean      lean-sketch --all
