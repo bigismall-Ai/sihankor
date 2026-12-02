@@ -848,6 +848,11 @@ def intent_workorder_binding(session_dir) -> dict:
         与 `[workorder.intent_bridge].event` 现读；
       * 载荷取数键 → 政策件 `[workorder.intent_bridge].payload_keys` 现读。
 
+    **作废认账（out-loop 失效批·缺口 B）**：最后一条 sealed 的账行序之后出现过
+    voided（作废后没有再封）⇒ 返回 `{}`——旧封口已被作废，旧四件不许再当绑定
+    返回；voided 后再 sealed ⇒ sealed 行序更新在前，自然取新 seal。voided 事件型
+    照 sealed 同款尾段取法从政策件 kinds 闭集现读（代码零私设事件名）。
+
     旧非 intent_pre 会话（账上无 `intent.compiled`）→ 返回 `{}`（无绑定），
     旧路径逐字节不变。
     """
@@ -861,6 +866,13 @@ def intent_workorder_binding(session_dir) -> dict:
         if kind.rsplit(".", 1)[-1] == "sealed":
             sealed_event = kind
             break
+    # 作废事件型：同款尾段取法（`voided` 那一族）——缺型＝词表没这一族，
+    # 序号哨兵恒 -1，作废闸永不触发（旧政策件照旧）。
+    voided_event = ""
+    for kind in policy["kinds"]:
+        if kind.rsplit(".", 1)[-1] == "voided":
+            voided_event = kind
+            break
     if not sealed_event or not compiled_event or not payload_keys:
         # 政策件缺桥段／缺事件型＝无桥可读（fail-closed：不猜，返回无绑定）。
         return {}
@@ -869,11 +881,13 @@ def intent_workorder_binding(session_dir) -> dict:
         return {}
     sealed_payload: dict | None = None
     compiled_payload: dict | None = None
+    sealed_seq = -1                       # 最后一条 sealed 的账行序
+    voided_seq = -1                       # 最新一条 voided 的账行序（-1＝无作废）
     try:
         lines = ledger_path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return {}
-    for line in lines:
+    for seq, line in enumerate(lines):
         if not line.strip():
             continue
         try:
@@ -888,10 +902,15 @@ def intent_workorder_binding(session_dir) -> dict:
             continue
         if kind == sealed_event:
             sealed_payload = payload     # 后写的盖前写的（取最近一条）
+            sealed_seq = seq
         elif kind == compiled_event:
             compiled_payload = payload
+        elif kind == voided_event:
+            voided_seq = seq             # 作废事件（取最新一条的行序）
     if sealed_payload is None or compiled_payload is None:
         return {}                         # 缺任一事件＝无绑定
+    if voided_seq > sealed_seq:
+        return {}                         # 作废后没有再封＝绑定失效（缺口 B）
     sealed_hash = str(sealed_payload.get("sealed_hash") or "")
     if not sealed_hash:
         return {}
