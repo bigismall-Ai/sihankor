@@ -9,7 +9,8 @@
 4. 顺手清零两本小书：evolution-control（8→0）、roundtrip-closure（1→0）。真类型书 6 本、已定类型符号 155。
 5. 按用户裁定，**扩能那一笔不撤**，但已改造成"真运算＋负例自证＋边界写清"（§一）。
    `Σ`／`∪`／有界量词／`∈`／`⊆` 都译成 Lean 核心可定义运算，**没有一个是新的无约束桩**；`∩` 做不成真运算（缺可判等实例）→ 本轨不接、不冒充。
-6. **撞名拆分提案 12 条已交**（§四，P5-B 的输入），逐条标了「机械可分」还是「要判读裁量」。
+6. **P5-B 工单已交**（§四）：7 条机械撞名＋1 条式形可直接拆；6 条判读按"以执法代码行为为准"定——2 条由代码证据定为拆、4 条代码说不清（两处不一致或查无调用点）→ 记病灶；外加 `state`／`reject` 两条既有勉强对齐，**病灶共 6 条**。
+7. **新增并列指标**：全册这些算子里 `∈/∉` 70 处、`⊆` 17、`Σ` 5、`∪` 4，合计 96 处——**真运算 25 处、仍是桩 71 处**（§二·五，逐本计数）。
 
 ---
 
@@ -105,6 +106,40 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
 `git status --porcelain generated/lean | wc -l` → `0`；`git diff 7212fb8 HEAD -- generated/lean | wc -l` → `0`
 （关档 111 处降级原样，一字节没动；selftest 只加检查、不改产物）。
 
+### 二·五、降级计数已经不再反映语义质量（本轨最值钱的一笔，必须单列）
+
+> **降级计数已经不再反映语义质量：把它们从无约束桩换成可计算真运算，计数一分没降，但这批公式第一次真的有了意思。**
+
+四个桩（`MemL`／`SubsetL`／`SumL`／`UnionL`）删掉之前，"∈／⊆／Σ／∪ 在类型层通过"只说明**元数对**；
+换成 `List.Mem`／∀-包含／`List.foldr`／`List.append` 之后，同样的 68 处降级，其中 6 本书的对应公式第一次可以被求值。
+
+**全册 254 条公式里，这几类算子的现况（逐本，机器现算）：**
+
+| 书 | 语义档状态 | ∈/∉ | ⊆ | Σ | ∪ | ∩ | 有界量词 | 公式 |
+|---|---|---|---|---|---|---|---|---|
+| blobstore | 真运算 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
+| evidence | 真运算 | 0 | 1 | 0 | 0 | 0 | 0 | 5 |
+| session-convergence | 真运算 | 0 | 2 | 0 | 0 | 0 | 0 | 6 |
+| intent | 真运算 | 3 | 1 | 5 | 0 | 0 | 0 | 27 |
+| evolution-control | 真运算 | 2 | 0 | 0 | 0 | 0 | 0 | 8 |
+| roundtrip-closure | 真运算 | 6 | 3 | 0 | 1 | 0 | 0 | 12 |
+| agent-runtime | 桩 | 14 | 3 | 0 | 0 | 0 | 0 | 43 |
+| anchor-algebra | 桩 | 2 | 0 | 0 | 0 | 0 | 0 | 9 |
+| context | 桩 | 10 | 2 | 0 | 1 | 0 | 3 | 29 |
+| layer-boundary | 桩 | 6 | 3 | 0 | 0 | 0 | 0 | 25 |
+| lease | 桩 | 4 | 0 | 0 | 0 | 0 | 0 | 14 |
+| memory | 桩 | 2 | 0 | 0 | 0 | 0 | 0 | 15 |
+| nameplate-registry | 桩 | 1 | 0 | 0 | 0 | 0 | 0 | 18 |
+| tide-transaction | 桩 | 19 | 2 | 0 | 2 | 0 | 0 | 38 |
+| **合计** | — | **70** | **17** | **5** | **4** | **0** | **3** | **254** |
+
+**|算子| 现值：`∈/∉` 70 处（真运算 12｜桩 58）、`⊆` 17（真 7｜桩 10）、`Σ` 5（真 5｜桩 0）、`∪` 4（真 1｜桩 3）。
+合计 **96 处：真运算 25 处、仍是桩 71 处**；另 `∩` 0 处、有界量词 3 处（全在 context，按桩算）。
+桩的形态：`∈`→`Mem` 公理、`⊆`→`Subset` 公理、`∪`→`uUnion` 桩、**`Σ`→旧的量词译法直接落成 `∃`**（最歪的一档，只有 intent 因为清零才不用它）。
+
+这个数以后与降级数**并列上报**（两个数各说一件事：降级数说"多少册还没进真类型"，真运算数说"进了真类型的那些是不是真算子"）。
+
+
 ---
 
 ## 三、疑似语义缺陷：11 条（本轨主产出）
@@ -145,49 +180,59 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
 
 ---
 
-## 四、撞名拆分提案（P5-B 的输入）
+## 四、P5-B 工单：拆名与病灶（可直接照表施工）
 
-> 本轨**不改条文**：拆名要改编模型书条文、触发身份波与 rebase 申报，须单独成批走证据签。
-> 下表每行＝一处拆分：原名 → 两个新名、各自种类、各自出现的公式、可分性。
-> 「机械可分」＝看实参形状就能判；「要裁量」＝两种读法都讲得通，得人定语义。
+> 本轨不改条文。下表按用户规则分三类：**机械可分（直接拆）／按代码行为定名／记病灶**。
+> 「依据」列只有三种取值：`机械`（看实参形状即判）、`代码行为`（给出文件:行）、`病灶`（代码说不清，不许硬拆）。
 
-| # | 原名 | → 拆成 | 种类 | 各自出现于 | 可分性 |
+### 表 A｜机械可分：P5-B 直接拆（7 条撞名 ＋ 1 条式形）
+
+| # | 原名 | 拆成 | 种类 | 出现在哪几条公式 | 依据 |
 |---|---|---|---|---|---|
-| 1 | `canon` | `canon` | `content → content` | RT-01、NPL-02、NPL-11、ONT-20、AGT-16 | **机械**（看实参是不是字节串） |
-|   |   | `canon_tuple` | `prod content (prod content content) → content` | AGT-15 | |
-| 2 | `refs` | `refs` | `claim → set evidence` | EVI-03、EVI-04 | **机械**（实参是账本即下一条） |
-|   |   | `ledger_refs` | `set content → set content` | AGT-20 | |
-| 3 | `deliverable` | `deliverable` | `id → claim` | AGT-19 | **机械**（项位 vs 布尔位） |
-|   |   | `is_deliverable` | `id → Prop` | AGT-29 | |
-| 4 | `effect` | `has_effect` | `id → Prop` | AGT-10、ONT-08、ONT-12 | **半机械**：谓词/非谓词机械；但 |
-|   |   | `effect_set` | `id → set claim` | AGT-44、AGT-42 | AGT-42 究竟是"效果值"还是"作用域集"**要裁量** |
-| 5 | `declared` | `declared_set` | `set claim → Prop` | CTX-13 | **要裁量**（这是万能元谓词，见 §五-3 的机制选项） |
-|   |   | `declared_count` | `count → Prop` | CTX-14 | |
-|   |   | `declared_kind` | `set content → Prop` | CTX-15、CTX-22 | |
-|   |   | （另议）`declared_thing` | 章程/工具/版本/效果/形态/目录：AGT-01、AGT-02、AGT-04、AGT-15、MEM-10、ONT-25 | |
-| 6 | `tokens` | `ctx_tokens` | `set content → count` | CTX-02、CTX-14、CTX-27、AGT-14 | **机械**（一组 vs 一个） |
-|   |   | `tokens` | `content → count` | CTX-16 | |
-| 7 | `expired` | `is_expired` | `claim → Prop` | LSE-04、LSE-08 | **机械**（谓词位 vs `count(...)` 里） |
-|   |   | `expired_set` | `claim → set claim` | LSE-13 | |
-| 8 | `L` | `L` | `set content`（账本） | AGT-03/15/20、ANC-04/05/06、CTX-19、INT-23/24/25/26、ONT-22、GRA-02、TID-03/04/07/10、AUD-04/05/10 | **机械**（memory 那处是政策参数，不是账本） |
-|   |   | `max_len` | `count`（每条限长） | MEM-04 | |
-| 9 | `nil` | `nil` | `content`（空内容） | NPL-11、ONT-08（`sig(i) = (nil, Raw)` 需一并定 sig 的种类） | **要裁量**（`nil` 是跨种类"空值"，也可能该立泛型） |
-|   |   | `none` | `claim`（空值） | NPL-12、AGT-33、ONT-16、ONT-17 | |
-| 10 | `cycle` | `cyclic_graph` | `set claim → Prop` | GRA-06、GRA-07、GRA-08 | **要裁量**（连坐 `reject`：blobstore 的 `reject : state` 与潮汐的 `reject(plan)` 也要一并定） |
-|   |   | `cyclic_plan` | `state → Prop` | GRA-04 | |
-| 11 | `edge.all` | `edges_of_graph` | `set claim → set claim` | TID-11、THM-01 | **要裁量**（ONT-11 的 `plan.of(c)` 是图还是计划，须先定） |
-|   |   | `edges_of_plan` | `state → set claim` | ONT-11 | |
-| 12 | `verdict` | `verdict` | `claim → verdict` | ONT-23 | **机械**（claim vs id：一次判读 vs 判读件） |
-|   |   | `verdict_of` | `id → verdict` | EVC-04 | |
-| 13 | （不是名字，是式形）ONT-01 | 把 `(In : I → Fmt)` 这类**类型声明**从命题位移出 | — | ONT-01 | **要裁量**（要定"书里允不允放声明"这条立法） |
-| 14 | （不是名字，是读法）ONT-02 | `edge(D,D) = 0` → `¬edge(D,D)`（或语义档接特征函数两读） | — | ONT-02 | **机械**（旧译法已有此特例，语义档照抄即可） |
+| 1 | `canon` | `canon` | `content → content` | RT-01、NPL-02、NPL-11、ONT-20、AGT-16 | 机械（实参是字节串／一串内容） |
+|   |   | `canon_tuple` | `prod content (prod content content) → content` | AGT-15 | 机械（实参是三元组，形状一眼可判） |
+| 2 | `refs` | `refs` | `claim → set evidence` | EVI-03、EVI-04 | 机械（P2 已定；实参是断言） |
+|   |   | `ledger_refs` | `set content → set content` | AGT-20 | 机械（实参是账本 `L`） |
+| 3 | `deliverable` | `deliverable` | `id → claim` | AGT-19 | 机械（项位：`ev(c, deliverable(s))`） |
+|   |   | `is_deliverable` | `id → Prop` | AGT-29 | 机械（布尔位：`deliverable(s) → …`） |
+| 4 | `tokens` | `ctx_tokens` | `set content → count` | CTX-02、CTX-14、CTX-27、AGT-14 | 机械（实参是整份上下文＝一组小节） |
+|   |   | `tokens` | `content → count` | CTX-16 | 机械（实参是单个小节） |
+| 5 | `expired` | `is_expired` | `claim → Prop` | LSE-04、LSE-08 | 机械（谓词位） |
+|   |   | `expired_set` | `claim → set claim` | LSE-13 | 机械（出现在 `count(expired(b))` 里） |
+| 6 | `L` | `L` | `set content`（账本） | AGT-03/15/20、ANC-04/05/06、CTX-19、INT-23/24/25/26、ONT-22、GRA-02、TID-03/04/07/10、AUD-04/05/10 | 机械（这些位置全是 `∈ L`／`rec(…) ∈ L`） |
+|   |   | `max_len` | `count`（每条限长） | MEM-04 | 机械（memory 头注自己把 `L` 列为政策件自由变量，与账本无关） |
+| 7 | `verdict` | `verdict` | `claim → verdict` | ONT-23 | 机械（实参是 `gate(c)`，claim） |
+|   |   | `verdict_of` | `id → verdict` | EVC-04 | 机械（实参是判读件 id） |
+| 8（式形） | `edge(D, D) = 0` | 改写成 `¬edge(D, D)` | — | ONT-02 | 机械（旧译法已有"特征函数两读"特例，语义档照抄即可） |
 
-**另有两处"能过但语义勉强"，建议 P5-B 一并看**（不算撞名，已由本批字典统一强行对齐）：
+### 表 B｜要判读的 6 条：以执法代码的实际行为为准
 
-- `state`：P2 定为 `claim → state`（证据册"一条断言的态"），本批把**代理**（AGT-21/22/25）与**租约**（LSE-01…05）都当 claim 才过——语义上是把代理/租约说成"断言"。建议 `agent_state` / `lease_state`。
-- `reject`：P2 定为 `state`（blobstore BLOB-03），潮汐 GRA-04 的 `reject(plan)` 也是 state——靠"计划＝状态"勉强对齐。
+| # | 原名 | 结论 | 拆成／病灶 | 种类 | 出现在哪几条公式 | 依据（代码证据） |
+|---|---|---|---|---|---|---|
+| 9 | `nil` | **拆** | `nil` | `content`（空口／空内容） | NPL-11、ONT-08、ONT-12、ONT-16 | 代码行为：`py/ironbird/devices.py:152`「机械切铭牌 sig 的口：nil＝效应件无输入（ONT-08／ONT-12）；元组＝多名口」——`nil` 在代码里是**签名口的空标记**，且铭牌 `sig` 在数据件里就是文本（`runtime/sihruntime/devices.py:194` `"sig": "nil → 测试结果"`），故落 content |
+|   |   |   | `none` | `claim`（空判读件） | NPL-12、ONT-17、AGT-33 | 代码行为：这三处另一侧是 `gate(…)`／`check(…)` 的返回值，P2 已定为 `claim → claim` |
+| 10 | `ONT-01`（式形） | **移出命题位** | 删掉 `(In : I → Fmt)` 这类注记，声明改落数据件 | — | ONT-01 | 代码行为：签名是**数据**不是命题——`runtime/sihruntime/devices.py:194…` 的 plates 表里 `sig` 全是字符串（`"nil → 测试结果"`），执法只读它、不证明它 |
+| 11 | `effect` | **病灶** | — | — | AGT-10、AGT-42、AGT-44、ONT-08、ONT-12 | 代码**两处不一致**：`runtime/sihruntime/gateway.py:288` `effect = bool(plate["effect"])`（布尔：有无副作用）vs `py/decision_registry.py:65-66` `subsumes_effect = left_subset_right`（集合：效果集包含） |
+| 12 | `cycle` | **病灶** | — | — | GRA-04、GRA-06、GRA-07、GRA-08 | 代码**两处不一致**：`runtime/sihruntime/policy.py:666` `_check_acyclic(plan_name, steps)`（查**计划**成环）vs `runtime/sihruntime/domainpacks.py:1068` `_fail("source_cycle", …)`（查**依赖图**成环） |
+| 13 | `edge.all` | **病灶** | — | — | TID-11、THM-01、ONT-11 | 算不出：代码里查无 `edge.all`／`edges_of` 一类调用点（只有图结构的内联遍历），无消歧证据 |
+| 14 | `declared` | **病灶** | — | — | CTX-13、CTX-14、CTX-15、CTX-22、AGT-01、AGT-02、AGT-04、AGT-15、MEM-10、ONT-25 | 算不出：代码里没有"按种类使用该谓词"的调用点——只有读声明数据件的局部变量（`runtime/sihruntime/context.py:2205` `sec.get("kind") not in declared`）与验证模式名（`core/law/context-kinds.toml:342` `verify = "declared"`） |
 
----
+### 表 C｜病灶 6 条（不许硬拆，交下一批）
+
+台账人报口只认人（`core/law/lesion-policy.toml`：`human-report` 的 `source_kinds = human`），**我没有代录**；
+下面是可直接跑的录入命令（每条都有可查出处）：
+
+| # | 病灶 | 两边用法差异 | 录入命令 |
+|---|---|---|---|
+| L1 | `effect` | 布尔「有无副作用」vs 集合「效果集包含」 | `python3 py/lesion.py report human-report --evidence "core/mathematical-model/agent-runtime.toml#AGT-44" --note "effect 一词两读：gateway.py:288 布尔 vs decision_registry.py:65 集合"` |
+| L2 | `cycle` | 计划成环 vs 依赖图成环 | `python3 py/lesion.py report human-report --evidence "core/mathematical-model/tide-transaction.toml#GRA-04" --note "cycle 一词两读：policy.py:666 查计划 vs domainpacks.py:1068 查图"` |
+| L3 | `edge.all` | 图的全部边 vs 计划的全部步 | `python3 py/lesion.py report human-report --evidence "core/mathematical-model/tide-transaction.toml#THM-01" --note "edge.all 代码无调用点，无法消歧（TID-11/THM-01 吃图，ONT-11 吃计划）"` |
+| L4 | `declared` | 万能元谓词，受事有集合／计数／种类／章程／工具／版本六种 | `python3 py/lesion.py report human-report --evidence "core/law/signature.toml#declared" --note "declared 十处受事跨六种，代码无按种类调用点"` |
+| L5 | `state` | 代理态（`runtime/sihruntime/cli.py:100` `state = "running"`）vs 租约态（`py/lease.py:317/352` `sealed`／`returned`）vs 证据册的"断言态"（P2 定为 `claim → state`） | `python3 py/lesion.py report human-report --evidence "core/law/signature.toml#state" --note "state 三域同名：代理/租约/断言，现靠把代理与租约都当 claim 勉强对齐"` |
+| L6 | `reject` | 写拒（BLOB-03，P2 定为 `state`）vs 计划被拒（GRA-04） | `python3 py/lesion.py report human-report --evidence "core/mathematical-model/tide-transaction.toml#GRA-04" --note "reject 两域同名：写拒 vs 计划拒，现靠把计划当 state 勉强对齐"` |
+
+**账**：7 条机械撞名 ＋ 1 条式形 → P5-B 直接拆；6 条判读里 2 条（`nil`／`ONT-01`）由代码证据定为拆、4 条落病灶；
+外加 `state`／`reject` 两条既有勉强对齐 → 病灶共 6 条。拆完 + 病灶处置完，68 处降级归零（病灶处置＝按裁定选一侧或引泛型）。
 
 ## 五、需人签处
 
@@ -196,8 +241,10 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
    - 概率族按 `real` 记——唯一不撒谎的可选（count/money/time 都不对）；
    - `intent.cum_mis` 的步数 `n` 按 `real` 记（INT-17 是 `delta * n`：增益率×步数；数值塔没建，混算处只能取宽的）。
      要严格就引数值塔（count→real 隐式升降档），那是另一批。
-3. **§四 的 14 条拆分裁定**（12 处撞名＋2 处式形）：裁完这套，68 → 0。
-4. **`declared`／`nil` 这类"万能元谓词/空值"**：拆成若干具体谓词，还是立"符号多读/泛型"机制？后者是立法级，且会让降级数这个指标变钝（任何判不了的都能声明成泛型），我的建议是**只在"同一概念确实按受事变型"处用**，其余一律拆名。
+3. **§四 表 A 的 8 条（7 撞名＋1 式形）**：属机械可分，P5-B 照表直接拆即可，不必再裁。
+4. **§四 表 C 的 6 条病灶**：我没有代录（人报口只认人），命令已给，请您或编排录一行。
+   `declared` 这类"万能元谓词"另有一个机制选择：拆成若干具体谓词，还是立"符号多读/泛型"？
+   后者是立法级，且会让降级数这个指标变钝（任何判不了的都能声明成泛型）——我的建议是**只在"同一概念确实按受事变型"处用**，其余一律拆名。
 
 ---
 
@@ -219,7 +266,7 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
 2. **87 条已填 type 的符号仍 `proposed`**（未编词条）。
 3. **没做**：符号多读／泛型、数值塔、`type` 注记的语义档处置、`∩`。
 4. **下一步（按性价比）**：
-   ① 裁 §四 的 14 条（拆名），裁完 68 → 0，且 agent-runtime／context 只需补字典（探针已把类型约束算好）；
+   ① 照 §四 表 A 拆 8 条、录 §四 表 C 的 6 条病灶、处置 4 条判读病灶——做完 68 → 0，且 agent-runtime／context 只需补字典（探针已把类型约束算好）；
    ② 定 `real` 与两处妥协的名分；
    ③ 若不愿拆名，再议"符号多读"机制（立法级）；
    ④ 最后才铺剩下 405 个未定符号。
