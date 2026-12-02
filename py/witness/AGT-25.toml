@@ -15,7 +15,7 @@ name = "member"
 args = ["m1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.running"
 
@@ -34,7 +34,7 @@ name = "member"
 args = ["m1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.removed"
 
@@ -53,6 +53,6 @@ name = "member"
 args = ["m1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.suspended"

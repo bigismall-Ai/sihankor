@@ -37,7 +37,7 @@ axiom_context = ["AX-APPEND", "AX-HASH"]
 [[formula]]
 fact_id = "GRA-04"
 semantic_label = "锁死无环"
-expression = "cycle(plan) → reject(plan) ∧ acyclic(G)"
+expression = "plan_cyclic(plan) → tide_reject(plan) ∧ acyclic(G)"
 gloss = "编排出环，当场拒绝。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -75,7 +75,7 @@ axiom_context = ["AX-APPEND", "AX-HASH"]
 [[formula]]
 fact_id = "GRA-12"
 semantic_label = "判退"
-expression = "reject(x) ⟺ Tide(x) = rollback(x)"
+expression = "tide_reject(x) ⟺ Tide(x) = rollback(x)"
 gloss = "判退就是不落账，退回重来。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -189,7 +189,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "THM-02"
 semantic_label = "增量即全量"
-expression = "state(tide.run(x)) = state(full(x))"
+expression = "object_state(tide.run(x)) = object_state(full(x))"
 gloss = "增量算完等于从头全算。"
 derived_from = ["TID-02", "TID-06"]
 axiom_context = ["AX-HASH"]

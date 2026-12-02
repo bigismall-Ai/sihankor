@@ -85,15 +85,16 @@ axiom hash : U → U
 axiom hash_ok : U → Prop
 axiom hidden : U → Prop
 axiom idempotent : U → Prop
+axiom object_state : U → U
 axiom orphan : U → Prop
 axiom out : U → U
 axiom paired : U → Prop
 axiom pass_all : U → Prop
+axiom plan_cyclic : U → Prop
 axiom pure : U → Prop
 axiom ran_checks : U → U
 axiom readonly : U → Prop
 axiom recompute : U → U
-axiom reject : U → Prop
 axiom repo.commit : U → Prop
 axiom reverse : U → U → Prop
 axiom rollback : U → U
@@ -101,9 +102,9 @@ axiom signoff.packet : U → U
 axiom signoff.signed : U → Prop
 axiom slice : U → U → U
 axiom stale.value : U
-axiom state : U → U
 axiom stored : U → Prop
 axiom tide.run : U → U
+axiom tide_reject : U → Prop
 axiom wave : U → U → Prop
 axiom witnessed : U → Prop
 
@@ -124,9 +125,9 @@ axiom F_GRA_02 (invocation : U) : (Eq G_prov (u_fold L invocation))
 axiom F_GRA_03 : (Not (∃ r : U, (And (stored r) (reverse r G))))
 
 -- [GRA-04] 锁死无环
---   原文：cycle(plan) → reject(plan) ∧ acyclic(G)
+--   原文：plan_cyclic(plan) → tide_reject(plan) ∧ acyclic(G)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_GRA_04 (plan : U) : ((cycle plan) → (And (reject plan) (acyclic G)))
+axiom F_GRA_04 (plan : U) : ((plan_cyclic plan) → (And (tide_reject plan) (acyclic G)))
 
 -- [GRA-06] 有环
 --   原文：cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)
@@ -145,8 +146,8 @@ axiom F_GRA_08 : (Iff (dag G) (And (And (And (acyclic G) (Not (cycle G_orch))) (
 axiom F_GRA_10 (d x : U) : (Iff (derived_from d x) (Mem d (closure G_prov x)))
 
 -- [GRA-12] 判退
---   原文：reject(x) ⟺ Tide(x) = rollback(x)
-axiom F_GRA_12 (x : U) : (Iff (reject x) (Eq (Tide x) (rollback x)))
+--   原文：tide_reject(x) ⟺ Tide(x) = rollback(x)
+axiom F_GRA_12 (x : U) : (Iff (tide_reject x) (Eq (Tide x) (rollback x)))
 
 -- [TID-01] 波及面
 --   原文：Affect(x) = closure(G, x)
@@ -218,8 +219,8 @@ axiom F_TID_14 (x : U) : (Eq (tide.run x) (Tide x))
 axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb.all)) (uMul (uNum 2) (count (edge.all G)))) (uLe (recompute u) (uNum 1))))
 
 -- [THM-02] 增量即全量
---   原文：state(tide.run(x)) = state(full(x))
-axiom F_THM_02 (x : U) : (Eq (state (tide.run x)) (state (full x)))
+--   原文：object_state(tide.run(x)) = object_state(full(x))
+axiom F_THM_02 (x : U) : (Eq (object_state (tide.run x)) (object_state (full x)))
 
 -- [THM-03] 失败的潮无痕
 --   原文：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)

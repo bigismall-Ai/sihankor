@@ -1,10 +1,10 @@
-<!-- source: ledger@46e972154bf1f90f -->
+<!-- source: ledger@a06e44d11654cc5b -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
-- AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
-- AGT-02｜工具必在铭牌｜alpha_normalized｜`invoked(a, d) → declared(d)`｜人话：代理只能调用已在铭牌册声明的工具。｜公理：AX-CANON-SUBSET｜回指：←M-121
+- AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
+- AGT-02｜工具必在铭牌｜alpha_normalized｜`invoked(a, d) → registered(d)`｜人话：代理只能调用已在铭牌册声明的工具。｜公理：AX-CANON-SUBSET｜回指：←M-121
 - AGT-03｜每步必入账｜alpha_normalized｜`invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)`｜人话：每次动手，账本里必有一条对应记录。｜公理：AX-APPEND｜回指：←M-133
-- AGT-04｜上下文钉版｜alpha_normalized｜`turn(a, t) → declared(ctx_version(a, t))`｜人话：每一轮看到的东西都有版本号，事后查得到。｜公理：AX-HASH｜回指：←M-123
+- AGT-04｜上下文钉版｜alpha_normalized｜`turn(a, t) → registered(ctx_version(a, t))`｜人话：每一轮看到的东西都有版本号，事后查得到。｜公理：AX-HASH｜回指：←M-123
 - AGT-05｜委派不扩权｜alpha_normalized｜`delegate(a, b) → tools(b) ⊆ tools(a)`｜人话：子代理能用的工具，不能比父代理更多。｜公理：AX-CANON-SUBSET｜回指：←M-124
 - AGT-06｜预算不可越｜alpha_normalized｜`spent(a, t) ≤ budget(a)`｜人话：花超预算，当场停。｜公理：AX-CANON-SUBSET｜回指：←M-125
 - AGT-07｜轮数有上限｜alpha_normalized｜`turns(a) ≤ max_turns(a)`｜人话：代理不许无限打转，到轮数就停。｜公理：AX-CANON-SUBSET｜回指：←M-126
@@ -20,11 +20,11 @@
 - AGT-18｜封口即冻结｜alpha_normalized｜`∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))`｜人话：跑的过程考题一个字不能变，对不上即作废。｜公理：AX-HASH｜回指：←M-177
 - AGT-19｜验收即心跳｜alpha_normalized｜`completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass`｜人话：做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。｜公理：AX-HASH｜回指：←M-178
 - AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
-- AGT-21｜闲置零消耗｜alpha_normalized｜`state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
-- AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210
+- AGT-21｜闲置零消耗｜alpha_normalized｜`object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
+- AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → object_state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210
 - AGT-23｜团队静默判据｜alpha_normalized｜`silent(t) ⟺ ∀ m . ¬advanced(m, t)`｜人话：团队静默就是全员都没推进。｜公理：AX-CANON-SUBSET｜回指：←M-211
 - AGT-24｜静默且未完成才催｜alpha_normalized｜`silent(t) → (nudged(t) ⟺ ¬completed(task))`｜人话：全员静默且活没干完才催，干完了再催是误投。｜公理：AX-CANON-SUBSET｜回指：←M-212
-- AGT-25｜成员态闭集｜alpha_normalized｜`member(m) → (state(m) = agt.running ∨ state(m) = agt.idle ∨ state(m) = agt.removed)`｜人话：编排面成员必在执行中、闲置、已移除三态之一。｜公理：AX-CANON-SUBSET｜回指：←M-213
+- AGT-25｜成员态闭集｜alpha_normalized｜`member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)`｜人话：编排面成员必在执行中、闲置、已移除三态之一。｜公理：AX-CANON-SUBSET｜回指：←M-213
 - AGT-26｜终态不可复活｜alpha_normalized｜`¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)`｜人话：已移除的成员不许回到执行中或闲置。｜公理：AX-CANON-SUBSET｜回指：←M-214
 - AGT-27｜验证者配比｜alpha_normalized｜`count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))`｜人话：实现者落在配比区间内，区间内必配验证者。｜公理：AX-CANON-SUBSET｜回指：←M-215
 - AGT-28｜验证者不兼任｜alpha_normalized｜`∀ v . v ∈ verifiers(w) → v ∉ impls(w)`｜人话：验证席不许兼实现席，自验即红。｜公理：AX-CANON-SUBSET｜回指：←M-216
@@ -40,18 +40,18 @@
 - AGT-38｜调用状态闭集与合法转移｜alpha_normalized｜`∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))`｜人话：调用状态必在闭集内，状态转移只走合法边。｜公理：AX-CANON-SUBSET｜回指：←M-245
 - AGT-39｜一轮多调用上限｜alpha_normalized｜`∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)`｜人话：一轮里的调用数不许超上限，超了就是越界。｜公理：AX-CANON-SUBSET｜回指：←M-246
 - AGT-40｜判卷分数定义域｜alpha_normalized｜`defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-253
-- AGT-42｜决策冲突｜alpha_normalized｜`decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)`｜人话：同作用域、同前决而效果相异者，即决策冲突。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-256
+- AGT-42｜决策冲突｜alpha_normalized｜`decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)`｜人话：同作用域、同前决而效果相异者，即决策冲突。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-256
 - AGT-43｜决策双向包含冗余｜alpha_normalized｜`decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)`｜人话：两决策互相收纳者，即决策冗余；单向收纳不算。｜公理：AX-CANON-SUBSET｜回指：←M-257
-- AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
+- AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
 - AGT-45｜并发硬上限｜alpha_normalized｜`active(l) ≤ limit(l)`｜人话：施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。｜公理：AX-CANON-SUBSET｜回指：←M-263
-- ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
+- ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(z) ⟺ anchor.tau(z) ∧ anchor.sem(z) ∧ anchor.phi(z) ∧ anchor.eps(z) ∧ anchor.theta(z)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147
-- ANC-04｜判定三值闭集｜alpha_normalized｜`anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine`｜人话：链判定只有收下、退回、隔离三值。｜公理：AX-CANON-SUBSET｜回指：←M-148
-- ANC-05｜隔离带复核与期限｜alpha_normalized｜`anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)`｜人话：隔离必带复核条件与期限，过期即退。｜公理：AX-HASH｜回指：←M-149
-- ANC-06｜一边拒整链退｜alpha_normalized｜`(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject`｜人话：链上任一边不过，整链就退回。｜公理：AX-CANON-SUBSET｜回指：←M-150
+- ANC-04｜判定三值闭集｜alpha_normalized｜`anchor.verdict(anc) = anchor.accept ∨ anchor.verdict(anc) = anchor.reject ∨ anchor.verdict(anc) = anchor.quarantine`｜人话：链判定只有收下、退回、隔离三值。｜公理：AX-CANON-SUBSET｜回指：←M-148
+- ANC-05｜隔离带复核与期限｜alpha_normalized｜`anchor.verdict(anc) = anchor.quarantine → anchor.review.on(anc) ∧ anchor.expiry.on(anc) ∧ (anchor.expired(anc) → anchor.verdict(anc) = anchor.reject)`｜人话：隔离必带复核条件与期限，过期即退。｜公理：AX-HASH｜回指：←M-149
+- ANC-06｜一边拒整链退｜alpha_normalized｜`(∃ e . e ∈ anchor.edge.all(anc) ∧ ¬anchor.pass(e)) → anchor.verdict(anc) = anchor.reject`｜人话：链上任一边不过，整链就退回。｜公理：AX-CANON-SUBSET｜回指：←M-150
 - ANC-08｜证据分型闭集｜alpha_normalized｜`anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat`｜人话：证据种类只有证明、检查、轨迹、统计四值。｜公理：AX-CANON-SUBSET｜回指：←M-151
-- ANC-09｜证据件必带种类｜alpha_normalized｜`anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))`｜人话：锚点带的每份证据都标了种类，且在四值闭集里。｜公理：AX-CANON-SUBSET｜回指：←M-152
+- ANC-09｜证据件必带种类｜alpha_normalized｜`anchor.eps(z) → (∀ e . (e ∈ anchor.eps.refs(z) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))`｜人话：锚点带的每份证据都标了种类，且在四值闭集里。｜公理：AX-CANON-SUBSET｜回指：←M-152
 - ANC-10｜不可信通道收口｜alpha_normalized｜`anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(c) ∧ ¬anchor.exec.touch(c))`｜人话：不可信通道出口必为候选对象加证据草案，碰不到执行面。｜公理：AX-CANON-SUBSET｜回指：←M-153
 - AUD-01｜大潮只看｜alpha_normalized｜`readonly(audit.process) ∧ idempotent(audit.process)`｜人话：大潮只看不改，连跑两遍一个样。｜公理：AX-PAIRING｜回指：←M-073
 - AUD-02｜结构孤儿｜alpha_normalized｜`orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach`｜人话：在册却没人用的，是影子。｜公理：AX-PAIRING｜回指：←M-074
@@ -82,7 +82,7 @@
 - CTX-06｜摘要保引用｜alpha_normalized｜`summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))`｜人话：摘要只能引用原文已有的内容。｜公理：AX-PAIRING、AX-HASH｜回指：←M-109
 - CTX-07｜交接不扩权｜alpha_normalized｜`handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))`｜人话：交给子代理的上下文不得超出父代理。｜公理：AX-CANON-SUBSET｜回指：←M-110
 - CTX-08｜分解要覆盖｜alpha_normalized｜`decompose(x) → covers(subtasks(x), x)`｜人话：子任务合起来必须覆盖原任务。｜公理：AX-CANON-SUBSET｜回指：←M-111
-- CTX-09｜工具输出不可信（须独立复核）｜alpha_normalized｜`tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)`｜人话：工具输出不可信，须非生产者复核。｜公理：AX-PAIRING｜回指：←M-112
+- CTX-09｜工具输出不可信（须独立复核）｜alpha_normalized｜`tool_output(z) → untrusted(z) ∧ verifier(z) ≠ producer(z)`｜人话：工具输出不可信，须非生产者复核。｜公理：AX-PAIRING｜回指：←M-112
 - CTX-10｜花费可复算｜alpha_normalized｜`spent(a, t) = cost(ctx(a, t))`｜人话：本轮花费可按上下文复算。｜公理：AX-HASH｜回指：←M-113
 - CTX-11｜装配服务意图｜alpha_normalized｜`selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)`｜人话：进什么上下文由意图坐标决定。｜公理：AX-CANON-SUBSET｜回指：←M-114
 - CTX-12｜陈旧传播｜alpha_normalized｜`stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)`｜人话：依赖小节一变，上下文就陈旧。｜公理：AX-HASH｜回指：←M-115
@@ -111,20 +111,20 @@
 - EVC-06｜定时律｜alpha_normalized｜`timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)`｜人话：定时器只投事件不直接启 run。｜公理：AX-PAIRING｜回指：←M-200
 - EVC-07｜到达律｜alpha_normalized｜`(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-204
 - EVC-08｜到期律｜alpha_normalized｜`(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_event(x) ∧ ¬ start_run(x))) ∧ (deliver(a) ⟺ (idem(a) = (scope(a), key(a), hash(a)) ∧ (settled(a) → (replay(a) ∨ conflict(a))) ∧ (¬ settled(a) → dispatch(a))))`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-205
-- EVI-01｜证据三值｜alpha_normalized｜`ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
+- EVI-01｜证据三值｜alpha_normalized｜`ev(z, claim) = pass ∨ ev(z, claim) = fail ∨ ev(z, claim) = unknown`｜人话：证据判一条断言，只有过、不过、认不出三值。｜公理：AX-PAIRING、AX-HASH｜回指：←M-095
 - EVI-02｜生产者不得自证｜alpha_normalized｜`producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)`｜人话：出证据的不能是担断言的，也不能是跑执行的。｜公理：AX-PAIRING、AX-HASH｜回指：←M-096
-- EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(x)) ⊆ refs(x)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
+- EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(z)) ⊆ refs(z)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
 - EVI-04｜验收吃证据｜alpha_normalized｜`passed(c) → ev(refs(gate(c)), gate(c)) = pass`｜人话：组件要过，门引用的证据必须判过；没有证据同样不得过。｜公理：AX-PAIRING、AX-HASH｜回指：←M-101
 - EVI-05｜凭据非伪证｜alpha_normalized｜`cited_pass(e) → (exec_form(e) = real ∧ output_match(e))`｜人话：被引作通过凭据的证据必真跑真对上。｜公理：AX-PAIRING、AX-HASH｜回指：←M-240
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET｜回指：←M-057
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH｜回指：←M-058
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH｜回指：←M-059
-- GRA-04｜锁死无环｜alpha_normalized｜`cycle(plan) → reject(plan) ∧ acyclic(G)`｜人话：编排出环，当场拒绝。｜公理：AX-CANON-SUBSET｜回指：←M-060
+- GRA-04｜锁死无环｜alpha_normalized｜`plan_cyclic(plan) → tide_reject(plan) ∧ acyclic(G)`｜人话：编排出环，当场拒绝。｜公理：AX-CANON-SUBSET｜回指：←M-060
 - GRA-06｜有环｜alpha_normalized｜`cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)`｜人话：有一条边出去、又能绕回自己，就是有环。｜公理：AX-CANON-SUBSET｜回指：←M-018
 - GRA-07｜无环｜alpha_normalized｜`acyclic(G) ⟺ ¬cycle(G)`｜人话：绕不回自己，就是无环。｜公理：AX-CANON-SUBSET｜回指：←M-019
 - GRA-08｜三族无环｜alpha_normalized｜`dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)`｜人话：三族各自无环，整张图才是 DAG。｜公理：AX-CANON-SUBSET｜回指：←M-020
 - GRA-10｜血缘认上游｜alpha_normalized｜`derived_from(d, x) ⟺ d ∈ closure(G_prov, x)`｜人话：派生就是落在血缘闭包里。｜公理：AX-APPEND、AX-HASH｜回指：←M-008
-- GRA-12｜判退｜alpha_normalized｜`reject(x) ⟺ Tide(x) = rollback(x)`｜人话：判退就是不落账，退回重来。｜公理：AX-CANON-SUBSET｜回指：←M-021
+- GRA-12｜判退｜alpha_normalized｜`tide_reject(x) ⟺ Tide(x) = rollback(x)`｜人话：判退就是不落账，退回重来。｜公理：AX-CANON-SUBSET｜回指：←M-021
 - GRA-13｜陈旧即版本不等｜alpha_normalized｜`derived(g, v) ⟺ g ≠ v`｜人话：人话版本与当前版本不等，就是陈旧。｜公理：AX-HASH｜回指：←M-041
 - GRA-14｜提交须带签核包｜alpha_normalized｜`∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))`｜人话：进仓的提交必须带已签的签核包。｜公理：AX-PAIRING｜回指：←M-102,M-103
 - INT-01｜历史投射上界｜alpha_normalized｜`count(intent.hist.project(h, task)) ≤ intent.N_max`｜人话：历史里能捞出的知识子集，条数有上限。｜公理：AX-CANON-SUBSET｜回指：←M-042
@@ -154,11 +154,11 @@
 - INT-25｜状态迁移入账｜alpha_normalized｜`intent.hypothesis.transitioned(h) → intent.hyp.trans.rec(h, intent.hyp.kappa(h), intent.hyp.state(h)) ∈ L`｜人话：状态一迁就入账，κ 值与到达态随行。｜公理：AX-APPEND、AX-HASH｜回指：←M-161
 - INT-26｜假设账重放｜alpha_normalized｜`intent.hyp.kappa(h) = intent.hyp.replay.kappa(L, h) ∧ intent.hyp.state(h) = intent.hyp.replay.state(L, h)`｜人话：κ 与状态不另存，重放账本算出的读数就是。｜公理：AX-APPEND、AX-HASH｜回指：←M-162
 - INT-27｜意图树与工单同会话绑定｜alpha_normalized｜`intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)`｜人话：〔缺〕｜公理：AX-HASH、AX-CANON-SUBSET｜回指：←M-254
-- LSE-01｜同支互斥｜alpha_normalized｜`∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)`｜人话：同一分支上，只能留一张没还的租约。｜公理：AX-CANON-SUBSET｜回指：←M-183
-- LSE-02｜基线钉死｜alpha_normalized｜`state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t`｜人话：签约那一刻，基线、持有者、时间都钉死。｜公理：AX-HASH｜回指：←M-184
-- LSE-03｜漂移即滞涨｜alpha_normalized｜`ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale`｜人话：基线被主分支甩远，这张租约就滞涨。｜公理：AX-CANON-SUBSET｜回指：←M-185
-- LSE-04｜到期三态｜alpha_normalized｜`(state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
-- LSE-05｜归还完整｜alpha_normalized｜`state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
+- LSE-01｜同支互斥｜alpha_normalized｜`∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (object_state(l) = lease.returned ∨ object_state(m) = lease.returned)`｜人话：同一分支上，只能留一张没还的租约。｜公理：AX-CANON-SUBSET｜回指：←M-183
+- LSE-02｜基线钉死｜alpha_normalized｜`object_state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t`｜人话：签约那一刻，基线、持有者、时间都钉死。｜公理：AX-HASH｜回指：←M-184
+- LSE-03｜漂移即滞涨｜alpha_normalized｜`ahead(lease.master, base(l)) ≥ θ → object_state(l) = lease.stale`｜人话：基线被主分支甩远，这张租约就滞涨。｜公理：AX-CANON-SUBSET｜回指：←M-185
+- LSE-04｜到期三态｜alpha_normalized｜`(object_state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
+- LSE-05｜归还完整｜alpha_normalized｜`object_state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
 - LSE-06｜押金上限｜alpha_normalized｜`count(active_leases) ≤ N`｜人话：同时在手的租约，不能超过押金上限。｜公理：AX-CANON-SUBSET｜回指：←M-188
 - LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
 - LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
@@ -167,7 +167,7 @@
 - LSE-11｜每代理专属 scratch 位｜alpha_normalized｜`∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))`｜人话：每个执行者必有一个专属 scratch 位，别人的位不许共用。｜公理：AX-CANON-SUBSET｜回指：←M-228
 - LSE-12｜过程性产出必落 scratch 位｜alpha_normalized｜`∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)`｜人话：过程性产出必落在作者的 scratch 位，落别处即红。｜公理：AX-CANON-SUBSET｜回指：←M-229
 - LSE-13｜派工失败熔断｜alpha_normalized｜`dispatch(b) → count(expired_set(b)) < failure_circuit_max(b)`｜人话：同一工单失败到阈值就不许再派，防止无限重试。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-255
-- LSE-14｜正规取消｜alpha_normalized｜`cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))`｜人话：零提交、干净、已停的工地才能正规取消；有活就不能取消。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-258
+- LSE-14｜正规取消｜alpha_normalized｜`cancel(l) → (object_state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))`｜人话：零提交、干净、已停的工地才能正规取消；有活就不能取消。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-258
 - MEM-01｜校准衰减｜alpha_normalized｜`V(m,t) = decay(V0(m), age(m,t), tau)`｜人话：校准类记忆随龄指数遗忘，τ 是漂移的时间常数。｜公理：AX-ALPHA｜回指：←M-189
 - MEM-02｜容量淘汰｜alpha_normalized｜`count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)`｜人话：容量上限只管校准类，超限先淘汰价值最低者。｜公理：AX-CANON-SUBSET｜回指：←M-190
 - MEM-03｜相似去重｜alpha_normalized｜`J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)`｜人话：相似度过阈就合并，留价值高的当正本，落败的并档作证词。｜公理：AX-PAIRING｜回指：←M-191
@@ -211,7 +211,7 @@
 - ONT-08｜效应只读世界｜alpha_normalized｜`effect(i) → sig(i) = (nil, Raw)`｜人话：效应件没有输入，只把世界读进来。｜公理：AX-CANON-SUBSET｜回指：←M-055
 - ONT-09｜表示态射生成元｜alpha_normalized｜`(convert(i) ∨ project(i) ∨ normalize(i)) → i ∈ I ∧ Rep(i)`｜人话：换形、投影、归一只搬信息，都算表示件。｜公理：AX-REP｜回指：←M-056
 - ONT-10｜组件三件齐｜alpha_normalized｜`comp(c) ⟺ plan.component(c) ∧ param(c) ∧ accepts(c)`｜人话：组件就是计划、参数、验收三件齐，缺一不可。｜公理：AX-CANON-SUBSET｜回指：←M-001,M-003,M-092
-- ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP｜回指：←M-002
+- ONT-11｜组件内部只搬信息｜alpha_normalized｜`∀ c . ∀ e . e ∈ step.all(plan.of(c)) → Rep(e)`｜人话：组件内部的连线只搬信息，不碰世界。｜公理：AX-REP｜回指：←M-002
 - ONT-12｜无输入即效应｜alpha_normalized｜`effect(i) ⟺ In(i) = nil`｜人话：没有输入口，只把世界读进来。｜公理：AX-CANON-SUBSET｜回指：←M-010
 - ONT-15｜计划排的都是设备｜alpha_normalized｜`plan.component(c) ⟺ plan.of(c) ⊆ D`｜人话：计划里排的都是设备才算组件计划。｜公理：AX-CANON-SUBSET｜回指：←M-012
 - ONT-16｜参数即规格非空｜alpha_normalized｜`param(c) ⟺ spec(c) ≠ nil`｜人话：规格里写着可调的值，就是参数。｜公理：AX-CANON-SUBSET｜回指：←M-013
@@ -223,7 +223,7 @@
 - ONT-22｜执行必入账｜alpha_normalized｜`exec(c) → ∀ d . d ∈ plan.of(c) → dev.record(d, hash(consumed(d)), hash(out(d))) ∈ L`｜人话：总台一跑，每台设备的进出都要记账。｜公理：AX-PAIRING、AX-HASH｜回指：←M-098
 - ONT-23｜验收不过不通过｜alpha_normalized｜`passed(c) → verdict(gate(c)) = pass`｜人话：组件要过，验收门必须判过。｜公理：AX-CANON-SUBSET｜回指：←M-099
 - ONT-24｜纯设备不缩小不确定度｜alpha_normalized｜`pure(d) → unc(out(d)) ≥ unc(consumed(d))`｜人话：纯设备只搬信息，出口不确定度不小于进口。｜公理：AX-REP｜回指：←M-100
-- ONT-25｜结构谓词只以声明数据住册｜alpha_normalized｜`declared(p) → check(p) = gen(p)`｜人话：谓词只以声明数据住册，检查面由声明机械生成。｜公理：AX-CANON-SUBSET｜回指：←M-206
+- ONT-25｜结构谓词只以声明数据住册｜alpha_normalized｜`registered(p) → check(p) = gen(p)`｜人话：谓词只以声明数据住册，检查面由声明机械生成。｜公理：AX-CANON-SUBSET｜回指：←M-206
 - ONT-26｜活边即谓词红｜alpha_normalized｜`red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B`｜人话：实现图里有那条活边，谓词就红。｜公理：AX-CANON-SUBSET｜回指：←M-207
 - ONT-27｜铭牌与实现同键｜alpha_normalized｜`plate(k) → impl(k)`｜人话：有铭牌就有同名实现。｜公理：AX-CANON-SUBSET｜回指：←M-208
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
@@ -239,7 +239,7 @@
 - RT-11｜未签不得炼｜alpha_normalized｜`disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)`｜人话：没人点头的待定话，不许当已炼成。｜公理：AX-PAIRING｜回指：←M-090
 - RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
-- THM-02｜增量即全量｜alpha_normalized｜`state(tide.run(x)) = state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
+- THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
 - THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
 - THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET｜回指：←M-072
 - TID-01｜波及面｜alpha_normalized｜`Affect(x) = closure(G, x)`｜人话：改动波及谁，沿正向闭包现算。｜公理：AX-HASH｜回指：←M-061

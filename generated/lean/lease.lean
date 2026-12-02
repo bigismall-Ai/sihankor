@@ -73,6 +73,7 @@ axiom lease.sealed : U
 axiom lease.stale : U
 axiom ledgered : U → Prop
 axiom merged : U → Prop
+axiom object_state : U → U
 axiom out_at : U → U
 axiom out_by : U → U → Prop
 axiom owns : U → U
@@ -86,7 +87,6 @@ axiom scratch : U → U
 axiom sealed_at : U → U
 axiom seq : U → U
 axiom settled : U → Prop
-axiom state : U → U
 axiom stopped : U → Prop
 axiom target : U → U
 axiom torn_down : U → Prop
@@ -94,29 +94,29 @@ axiom torn_down : U → Prop
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
 -- [LSE-01] 同支互斥
---   原文：∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)
+--   原文：∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (object_state(l) = lease.returned ∨ object_state(m) = lease.returned)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_01 : (∀ l : U, (∀ m : U, ((And (Ne l m) (Eq (branch l) (branch m))) → (Or (Eq (state l) lease.returned) (Eq (state m) lease.returned)))))
+axiom F_LSE_01 : (∀ l : U, (∀ m : U, ((And (Ne l m) (Eq (branch l) (branch m))) → (Or (Eq (object_state l) lease.returned) (Eq (object_state m) lease.returned)))))
 
 -- [LSE-02] 基线钉死
---   原文：state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t
+--   原文：object_state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_02 (l : U) : ((Eq (state l) lease.sealed) → (∃ c : U, (∃ h : U, (∃ t : U, (And (And (And (Eq (base l) c) (is_commit c)) (Eq (holder l) h)) (Eq (sealed_at l) t))))))
+axiom F_LSE_02 (l : U) : ((Eq (object_state l) lease.sealed) → (∃ c : U, (∃ h : U, (∃ t : U, (And (And (And (Eq (base l) c) (is_commit c)) (Eq (holder l) h)) (Eq (sealed_at l) t))))))
 
 -- [LSE-03] 漂移即滞涨
---   原文：ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale
+--   原文：ahead(lease.master, base(l)) ≥ θ → object_state(l) = lease.stale
 --   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_03 (l θ : U) : ((uGe (ahead lease.master (base l)) θ) → (Eq (state l) lease.stale))
+axiom F_LSE_03 (l θ : U) : ((uGe (ahead lease.master (base l)) θ) → (Eq (object_state l) lease.stale))
 
 -- [LSE-04] 到期三态
---   原文：(state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))
+--   原文：(object_state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_04 (l : U) : ((And (Eq (state l) lease.stale) (Not (renewed l))) → (And (is_expired l) (Or (Or (Eq (disposition l) lease.auto_clean) (Eq (disposition l) lease.human_decide)) (Eq (disposition l) lease.clean))))
+axiom F_LSE_04 (l : U) : ((And (Eq (object_state l) lease.stale) (Not (renewed l))) → (And (is_expired l) (Or (Or (Eq (disposition l) lease.auto_clean) (Eq (disposition l) lease.human_decide)) (Eq (disposition l) lease.clean))))
 
 -- [LSE-05] 归还完整
---   原文：state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))
-axiom F_LSE_05 (l : U) : (Iff (Eq (state l) lease.returned) (And (And (And (close_ok l) (merged l)) (torn_down l)) (ledgered l)))
+--   原文：object_state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))
+axiom F_LSE_05 (l : U) : (Iff (Eq (object_state l) lease.returned) (And (And (And (close_ok l) (merged l)) (torn_down l)) (ledgered l)))
 
 -- [LSE-06] 押金上限
 --   原文：count(active_leases) ≤ N
@@ -161,7 +161,7 @@ axiom F_LSE_12 : (∀ o : U, (∀ x : U, ((out_by o x) → (Eq (out_at o) (scrat
 axiom F_LSE_13 (b : U) : ((dispatch b) → (uLt (count (expired_set b)) (failure_circuit_max b)))
 
 -- [LSE-14] 正规取消
---   原文：cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))
+--   原文：cancel(l) → (object_state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))
 --   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_LSE_14 (l : U) : ((cancel l) → (And (And (And (Eq (state l) lease.cancelled) (Eq (count (commits l)) (uNum 0))) (clean l)) (stopped l)))
+axiom F_LSE_14 (l : U) : ((cancel l) → (And (And (And (Eq (object_state l) lease.cancelled) (Eq (count (commits l)) (uNum 0))) (clean l)) (stopped l)))

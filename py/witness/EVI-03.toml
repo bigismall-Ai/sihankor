@@ -7,7 +7,7 @@ fact = "EVI-03"
 expected = true
 note = "证据清单是引用集的子集：只存了引用。"
 [case.assign]
-x = "s1"
+z = "s1"
 [[case.fn]]
 name = "state"
 args = ["s1"]
@@ -27,7 +27,7 @@ fact = "EVI-03"
 expected = false
 note = "证据清单里混进了引用集没有的条目（正文偷渡）：子集被破。"
 [case.assign]
-x = "s1"
+z = "s1"
 [[case.fn]]
 name = "state"
 args = ["s1"]

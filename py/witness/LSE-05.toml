@@ -11,7 +11,7 @@ note = "四样齐了且态是归还：合式。"
 l = "l1"
 "lease.returned" = "lease.returned"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.returned"
 [[case.fn]]
@@ -40,7 +40,7 @@ note = "负例：态是归还但验收没过——归还不完整。"
 l = "l1"
 "lease.returned" = "lease.returned"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.returned"
 [[case.fn]]

@@ -27,11 +27,11 @@ name = "precondition"
 args = ["d2"]
 value = ["spec.sealed"]
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = ["run.tests"]
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = ["run.tests", "run.lint"]
 
@@ -60,11 +60,11 @@ name = "precondition"
 args = ["d2"]
 value = ["spec.sealed"]
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = ["run.tests"]
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = ["run.tests", "run.lint"]
 
@@ -93,10 +93,10 @@ name = "precondition"
 args = ["d2"]
 value = ["spec.sealed", "budget.ok"]
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = ["run.tests"]
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = ["run.tests", "run.lint"]

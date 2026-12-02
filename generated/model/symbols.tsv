@@ -9,7 +9,7 @@ G_prov	meta	0	4	GRA-02
 I	meta	0	4	
 In	meta	1	7	
 J	function	2	1	
-L	meta	0	29	
+L	meta	0	19	
 L0	meta	0	2	
 L1	meta	0	2	
 M	meta	0	1	
@@ -130,7 +130,7 @@ ctx_recorded	predicate	2	1
 ctx_tokens	function	1	4	
 ctx_version	function	2	2	CTX-04
 cur	function	1	1	
-cycle	predicate	1	6	GRA-06
+cycle	predicate	1	5	GRA-06
 dag	predicate	1	2	GRA-08
 dead	predicate	1	1	AUD-03
 deadline	function	1	1	
@@ -141,7 +141,7 @@ decided_by	function	2	1
 decision.conflict	predicate	2	1	AGT-42
 decision.redundant	predicate	2	1	AGT-43
 decision.subsumes	predicate	2	3	AGT-44
-declared	predicate	1	12	
+declared	predicate	1	8	
 declared_effect	function	1	3	
 declared_risk	function	1	3	
 declared_scope	predicate	1	1	
@@ -175,8 +175,9 @@ dup	predicate	2	4	NPL-02
 ebb.check	function	1	2	
 ebb.record	function	4	2	
 edge	predicate	2	2	
-edge.all	function	1	3	
-effect	predicate	1	7	ONT-12
+edge.all	function	1	2	
+effect	predicate	1	3	ONT-12
+effects	function	1	4	
 emit_event	predicate	1	3	
 entries	function	1	1	
 epoch	function	1	6	AGT-16
@@ -333,6 +334,7 @@ not_evictable	predicate	1	2
 now	function	1	1	
 nudge_after	function	1	2	
 nudged	predicate	1	2	
+object_state	function	1	14	
 open	function	1	1	
 original	function	1	1	
 orphan	predicate	1	1	AUD-02
@@ -361,6 +363,7 @@ perm_verdict	function	1	5
 permanent	predicate	1	1	
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
+plan_cyclic	predicate	1	1	
 plate	predicate	1	2	NPL-01
 plate_at	function	2	1	
 plate_sha	function	1	1	
@@ -401,8 +404,9 @@ ref	function	1	2
 referenced	predicate	1	1	
 refs	function	1	2	
 refs_checked_of	function	1	1	
+registered	predicate	1	4	
 regressed_at	predicate	2	1	
-reject	predicate	1	3	GRA-12
+reject	predicate	1	1	
 rejected	predicate	2	1	
 render	function	1	1	
 renewed	predicate	1	1	
@@ -461,9 +465,10 @@ stalled	predicate	3	1
 stalling	predicate	2	1	CONV-03
 start	predicate	1	2	
 start_run	predicate	1	3	
-state	function	1	15	
+state	function	1	1	
 status	function	1	2	
 status_before	function	1	1	
+step.all	function	1	1	
 stopped	predicate	1	1	
 stored	predicate	1	2	NPL-14
 stricter_of	function	2	1	
@@ -479,6 +484,7 @@ terms	function	1	4
 text	function	1	1	
 threshold_ok	predicate	4	1	
 tide.run	function	1	2	TID-14
+tide_reject	predicate	1	2	GRA-12
 timer_fire	predicate	1	1	
 tokens	function	1	2	
 tool_output	predicate	1	1	

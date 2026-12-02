@@ -13,7 +13,7 @@ name = "mentioned"
 args = ["m1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.running"
 
@@ -30,7 +30,7 @@ name = "mentioned"
 args = ["m1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.idle"
 
@@ -47,6 +47,6 @@ name = "mentioned"
 args = ["m1"]
 value = false
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.idle"

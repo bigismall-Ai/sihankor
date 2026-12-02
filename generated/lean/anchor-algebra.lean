@@ -24,7 +24,6 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
-axiom L : U
 axiom anchor.accept : U
 axiom anchor.candidate : U → Prop
 axiom anchor.edge.all : U → U
@@ -62,8 +61,8 @@ axiom anchor.verdict : U → U
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
 -- [ANC-01] 锚点五元齐
---   原文：anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)
-axiom F_ANC_01 (x : U) : (Iff (anchor.registered x) (And (And (And (And (anchor.tau x) (anchor.sem x)) (anchor.phi x)) (anchor.eps x)) (anchor.theta x)))
+--   原文：anchor.registered(z) ⟺ anchor.tau(z) ∧ anchor.sem(z) ∧ anchor.phi(z) ∧ anchor.eps(z) ∧ anchor.theta(z)
+axiom F_ANC_01 (z : U) : (Iff (anchor.registered z) (And (And (And (And (anchor.tau z) (anchor.sem z)) (anchor.phi z)) (anchor.eps z)) (anchor.theta z)))
 
 -- [ANC-02] 边携带契约
 --   原文：anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)
@@ -75,27 +74,27 @@ axiom F_ANC_02 (e x y : U) : ((anchor.link e x y) → (And (anchor.pre.on e) (an
 axiom F_ANC_03 (e : U) : (Iff (anchor.pass e) (And (And (And (And (anchor.fits e) (anchor.pre.holds e)) (anchor.post.holds e)) (anchor.phi.ok e)) (anchor.eps.ok e)))
 
 -- [ANC-04] 判定三值闭集
---   原文：anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine
-axiom F_ANC_04 : (Or (Or (Eq (anchor.verdict L) anchor.accept) (Eq (anchor.verdict L) anchor.reject)) (Eq (anchor.verdict L) anchor.quarantine))
+--   原文：anchor.verdict(anc) = anchor.accept ∨ anchor.verdict(anc) = anchor.reject ∨ anchor.verdict(anc) = anchor.quarantine
+axiom F_ANC_04 (anc : U) : (Or (Or (Eq (anchor.verdict anc) anchor.accept) (Eq (anchor.verdict anc) anchor.reject)) (Eq (anchor.verdict anc) anchor.quarantine))
 
 -- [ANC-05] 隔离带复核与期限
---   原文：anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)
+--   原文：anchor.verdict(anc) = anchor.quarantine → anchor.review.on(anc) ∧ anchor.expiry.on(anc) ∧ (anchor.expired(anc) → anchor.verdict(anc) = anchor.reject)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ANC_05 : ((Eq (anchor.verdict L) anchor.quarantine) → (And (And (anchor.review.on L) (anchor.expiry.on L)) ((anchor.expired L) → (Eq (anchor.verdict L) anchor.reject))))
+axiom F_ANC_05 (anc : U) : ((Eq (anchor.verdict anc) anchor.quarantine) → (And (And (anchor.review.on anc) (anchor.expiry.on anc)) ((anchor.expired anc) → (Eq (anchor.verdict anc) anchor.reject))))
 
 -- [ANC-06] 一边拒整链退
---   原文：(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject
+--   原文：(∃ e . e ∈ anchor.edge.all(anc) ∧ ¬anchor.pass(e)) → anchor.verdict(anc) = anchor.reject
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ANC_06 : ((∃ e : U, (And (Mem e (anchor.edge.all L)) (Not (anchor.pass e)))) → (Eq (anchor.verdict L) anchor.reject))
+axiom F_ANC_06 (anc : U) : ((∃ e : U, (And (Mem e (anchor.edge.all anc)) (Not (anchor.pass e)))) → (Eq (anchor.verdict anc) anchor.reject))
 
 -- [ANC-08] 证据分型闭集
 --   原文：anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat
 axiom F_ANC_08 (e : U) : (Or (Or (Or (Eq (anchor.ekind e) anchor.ekind.proof) (Eq (anchor.ekind e) anchor.ekind.check)) (Eq (anchor.ekind e) anchor.ekind.trace)) (Eq (anchor.ekind e) anchor.ekind.stat))
 
 -- [ANC-09] 证据件必带种类
---   原文：anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))
+--   原文：anchor.eps(z) → (∀ e . (e ∈ anchor.eps.refs(z) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ANC_09 (x : U) : ((anchor.eps x) → (∀ e : U, ((Mem e (anchor.eps.refs x)) → (Or (Or (Or (Eq (anchor.ekind e) anchor.ekind.proof) (Eq (anchor.ekind e) anchor.ekind.check)) (Eq (anchor.ekind e) anchor.ekind.trace)) (Eq (anchor.ekind e) anchor.ekind.stat)))))
+axiom F_ANC_09 (z : U) : ((anchor.eps z) → (∀ e : U, ((Mem e (anchor.eps.refs z)) → (Or (Or (Or (Eq (anchor.ekind e) anchor.ekind.proof) (Eq (anchor.ekind e) anchor.ekind.check)) (Eq (anchor.ekind e) anchor.ekind.trace)) (Eq (anchor.ekind e) anchor.ekind.stat)))))
 
 -- [ANC-10] 不可信通道收口
 --   原文：anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(c) ∧ ¬anchor.exec.touch(c))

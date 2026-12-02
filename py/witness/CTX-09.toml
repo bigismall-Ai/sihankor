@@ -6,7 +6,7 @@ fact = "CTX-09"
 expected = true
 note = "工具输出不可信且由别人复核。"
 [case.assign]
-x = "x1"
+z = "x1"
 [[case.fn]]
 name = "tool_output"
 args = ["x1"]
@@ -30,7 +30,7 @@ fact = "CTX-09"
 expected = false
 note = "生产者自己复核。"
 [case.assign]
-x = "x1"
+z = "x1"
 [[case.fn]]
 name = "tool_output"
 args = ["x1"]
@@ -54,7 +54,7 @@ fact = "CTX-09"
 expected = true
 note = "不是工具输出，不受约束。"
 [case.assign]
-x = "x1"
+z = "x1"
 [[case.fn]]
 name = "tool_output"
 args = ["x1"]

@@ -18,7 +18,7 @@ name = "lease"
 [[formula]]
 fact_id = "LSE-01"
 semantic_label = "同支互斥"
-expression = "∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)"
+expression = "∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (object_state(l) = lease.returned ∨ object_state(m) = lease.returned)"
 gloss = "同一分支上，只能留一张没还的租约。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -26,7 +26,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-02"
 semantic_label = "基线钉死"
-expression = "state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t"
+expression = "object_state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t"
 gloss = "签约那一刻，基线、持有者、时间都钉死。"
 derived_from = ["CTX-04"]
 axiom_context = ["AX-HASH"]
@@ -35,7 +35,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "LSE-03"
 semantic_label = "漂移即滞涨"
-expression = "ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale"
+expression = "ahead(lease.master, base(l)) ≥ θ → object_state(l) = lease.stale"
 gloss = "基线被主分支甩远，这张租约就滞涨。"
 derived_from = ["CTX-12"]
 axiom_context = ["AX-CANON-SUBSET"]
@@ -44,7 +44,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-04"
 semantic_label = "到期三态"
-expression = "(state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))"
+expression = "(object_state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))"
 gloss = "滞涨又没续约就算到期，到期只有三种处置。"
 derived_from = ["ANC-05"]
 axiom_context = ["AX-APPEND"]
@@ -53,7 +53,7 @@ axiom_context = ["AX-APPEND"]
 [[formula]]
 fact_id = "LSE-05"
 semantic_label = "归还完整"
-expression = "state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))"
+expression = "object_state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))"
 gloss = "验收、合并、清场、账行齐了，才算归还。"
 derived_from = ["AGT-19", "AGT-03"]
 axiom_context = ["AX-HASH", "AX-APPEND"]
@@ -151,7 +151,7 @@ axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-14"
 semantic_label = "正规取消"
-expression = "cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))"
+expression = "cancel(l) → (object_state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))"
 gloss = "零提交、干净、已停的工地才能正规取消；有活就不能取消。"
 derived_from = ["LSE-01", "LSE-05", "LSE-06"]
 axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]

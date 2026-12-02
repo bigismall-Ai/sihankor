@@ -20,7 +20,7 @@ fail = "fail"
 pass = "pass"
 real = "real"
 unknown = "unknown"
-x = "e1"
+z = "e1"
 
 # ---- EVI-01/02：三值判值与职责分离 ----
 [[fn]]

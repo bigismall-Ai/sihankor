@@ -7,7 +7,7 @@ fact = "ANC-04"
 expected = true
 note = "判值落在三档里的「收下」。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.accept" = "accept"
 "anchor.reject" = "reject"
 "anchor.quarantine" = "quarantine"
@@ -22,7 +22,7 @@ fact = "ANC-04"
 expected = false
 note = "判值冒出第四档「再议」：三值被破，必假。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.accept" = "accept"
 "anchor.reject" = "reject"
 "anchor.quarantine" = "quarantine"

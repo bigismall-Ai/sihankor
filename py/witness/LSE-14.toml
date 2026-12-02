@@ -15,7 +15,7 @@ name = "cancel"
 args = ["l1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.cancelled"
 [[case.fn]]
@@ -48,7 +48,7 @@ name = "cancel"
 args = ["l1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.cancelled"
 [[case.fn]]
@@ -81,7 +81,7 @@ name = "cancel"
 args = ["l1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.cancelled"
 [[case.fn]]
@@ -114,7 +114,7 @@ name = "cancel"
 args = ["l1"]
 value = true
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.cancelled"
 [[case.fn]]

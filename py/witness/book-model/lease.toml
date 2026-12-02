@@ -40,6 +40,7 @@ op = "op1"
 s = "s1"
 t = "t1"
 x = "x1"
+anc = "L1"
 
 [domains]
 c = ["cm1"]
@@ -61,7 +62,7 @@ args = ["l1"]
 value = "br1"
 
 [[fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "L.ret"
 
@@ -354,22 +355,22 @@ value = false
 # ANC-05（锚代数）：隔离就必须挂复核与时限
 [[fn]]
 name = "anchor.verdict"
-args = [["L1"]]
+args = ["L1"]
 value = "V.acc"
 
 [[fn]]
 name = "anchor.review.on"
-args = [["L1"]]
+args = ["L1"]
 value = true
 
 [[fn]]
 name = "anchor.expiry.on"
-args = [["L1"]]
+args = ["L1"]
 value = true
 
 [[fn]]
 name = "anchor.expired"
-args = [["L1"]]
+args = ["L1"]
 value = false
 
 # AGT-19（零元）：完成就要有验收证据

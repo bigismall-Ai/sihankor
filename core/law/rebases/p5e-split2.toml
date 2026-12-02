@@ -1,0 +1,347 @@
+# 指纹变更申报：P5-E 拆名二批（9 条全拆）。
+# 依据：core/law/undeclared-symbols.toml 台账九条＋P5-E 工单；只换名字／变量名，不动语义。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+# 行权：P5-E 工单（用户裁定「这 9 条全部拆」）；裁定引用落到类型层父裁定 p2-type-names。
+
+[[rebase]]
+fact_id = "AGT-01"
+old = "si:4f9c71d5e2fcc0e9"
+new = "si:3e318e65361c872f"
+reason = "declared→registered（名册在册读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-02"
+old = "si:80a59e99584209d3"
+new = "si:14c1bbb79fdaac57"
+reason = "declared→registered（名册在册读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-04"
+old = "si:4083a329dd0c9bda"
+new = "si:1e6d6f23d7f818f4"
+reason = "declared→registered（名册在册读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-20"
+old = "si:5d3db417a5e4560c"
+new = "si:0e55e7036086930a"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-21"
+old = "si:363491bc691b894f"
+new = "si:88e840acdc18d4a0"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-22"
+old = "si:41bfa93efa290dfc"
+new = "si:759b46f42eab16c5"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-25"
+old = "si:85e04238fb8fbb36"
+new = "si:e8d48ca09bee0afb"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-26"
+old = "si:b95e468c94e88a12"
+new = "si:67970c8eea33e6b2"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-42"
+old = "si:ce5a3df94030b9a3"
+new = "si:8e9441ce287d7b83"
+reason = "effect→effects（效果集）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-44"
+old = "si:70c964932bafa4e2"
+new = "si:2a9bee67ed03578d"
+reason = "effect→effects（效果集）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-01"
+old = "si:0e521f15021357bf"
+new = "si:53a9311e9f398f2e"
+reason = "x→z（候选料变量，离开跨类 x）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-04"
+old = "si:eb0b44010a37a83c"
+new = "si:2feda9b1f22e3eba"
+reason = "L→anc（锚个体读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-05"
+old = "si:24ee2b8e0814ffa8"
+new = "si:f94087a3e9c9d2b7"
+reason = "L→anc（锚个体读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-06"
+old = "si:c534021a8164f8fd"
+new = "si:d069eb45f9e3527d"
+reason = "L→anc（锚个体读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-08"
+old = "si:0eaf93df8c60f1de"
+new = "si:1786e594a93771ff"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-09"
+old = "si:8a5dfd93e746b581"
+new = "si:81045382615316f5"
+reason = "x→z（候选料变量，离开跨类 x）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-10"
+old = "si:d23593335a2a62fb"
+new = "si:c07f55fc9392ce1f"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-09"
+old = "si:0674373a1d970eef"
+new = "si:ac7cb995b4241635"
+reason = "x→z（候选料变量，离开跨类 x）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-01"
+old = "si:7b4e6ce0246af902"
+new = "si:b9edf706e285b83e"
+reason = "x→z（候选料变量，离开跨类 x）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-03"
+old = "si:aa06907d69dc8521"
+new = "si:532b74618042b06a"
+reason = "x→z（候选料变量，离开跨类 x）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-04"
+old = "si:4d5756a545aa5f1a"
+new = "si:3070ca8f916cd11d"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVI-05"
+old = "si:29d4929b20d6349c"
+new = "si:37983ddea6a547f7"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "GRA-04"
+old = "si:e414560b49ed0b6b"
+new = "si:16dea8d6fb171301"
+reason = "cycle→plan_cyclic＋reject→tide_reject"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "GRA-12"
+old = "si:511d6f9e6c8abd8d"
+new = "si:12342c74a7ff7356"
+reason = "reject→tide_reject（潮退）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-01"
+old = "si:8b49aa53093360d9"
+new = "si:d84ff8f1c5fa3874"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-02"
+old = "si:45a0962a925cb057"
+new = "si:b3c1a2476266a777"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-03"
+old = "si:8748215816cc720e"
+new = "si:a29a8626627e2f39"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-04"
+old = "si:6b094fd4e1ffe082"
+new = "si:0a8955ddb5af6f6f"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-05"
+old = "si:520c6dd14436dae8"
+new = "si:754c6c2399830d62"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-07"
+old = "si:c4e96556c37c0b18"
+new = "si:19840dae047f1543"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-10"
+old = "si:d964e07a9671946c"
+new = "si:29ee7a51bd10ae86"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-11"
+old = "si:9cc7ed9d360b87fa"
+new = "si:63cbe0e29ecc394e"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-12"
+old = "si:b6c877cc3a2c8153"
+new = "si:c6ddfff8d66ef710"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-14"
+old = "si:7c11835684c8397d"
+new = "si:ba24a58952e364bd"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-02"
+old = "si:5c043177e5bd554a"
+new = "si:e89fe07b8a8f0500"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-03"
+old = "si:94275cd797314b6e"
+new = "si:2100f997d32c6195"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-05"
+old = "si:64a2fc28a2138229"
+new = "si:4dcdaeb45e7c4c01"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-06"
+old = "si:a3bd76237df0360f"
+new = "si:5fbff712c7f1e67f"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-07"
+old = "si:9b6c09e0f71fd6be"
+new = "si:95b7d7fc603d17cd"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-09"
+old = "si:77dd7ed1b1434d10"
+new = "si:6bba41089604639c"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-10"
+old = "si:3b490d5b76df0aac"
+new = "si:b319b9f75776452a"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-11"
+old = "si:1bd9f82080fad542"
+new = "si:6bd4400caa0aa969"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-12"
+old = "si:f1f8b6f9d543efa6"
+new = "si:08281c88ad69d329"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-13"
+old = "si:11a2effc9927179c"
+new = "si:f33234d99885c6b5"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-14"
+old = "si:edf1a51b2fc21420"
+new = "si:022f5eae4687a1f1"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-15"
+old = "si:3f812696220127bd"
+new = "si:ce32b79df5c2b79b"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-11"
+old = "si:1baf5fe1207434b5"
+new = "si:b023b704acfb478e"
+reason = "edge.all→step.all（步集）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ONT-25"
+old = "si:748d88a4cae60ea7"
+new = "si:cd8853847f9e3127"
+reason = "declared→registered（名册在册读法）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "THM-02"
+old = "si:1f41e874df70e383"
+new = "si:4a95bba28099df89"
+reason = "state→object_state（运行件态）"
+ruling = "p2-type-names"
