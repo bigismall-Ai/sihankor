@@ -4753,6 +4753,178 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         pr, _ = check(led, pol, is_committed=lambda _rel: False)
         rec("同一账本对回真政策仍绿", not pr, "；".join(pr[:3]))
 
+    # —— 代签授权正负例（RUL sign-mandate）：人签一次范围，机器在范围内代签。
+    #    全程临时授权状账本／包仓／证据包仓，不碰生产账。 ——
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        sign_led = td / "signoffs.ndjson"
+        mand_led = td / "sign-mandates.ndjson"
+        pack_store = td / "signoff-packets"
+        ev_store = td / "evidence-packets"
+        pack_store.mkdir()
+        ev_store.mkdir()
+
+        ev_packet = build_evidence_pack(before, after_sym, cls_sym, pol,
+                                        witness_runner=_w_ok, derive_runner=_d_ok,
+                                        lean_runner=_l_ok, rebases=[])
+        ev_packet["packet_hash"] = _evidence_hash(
+            ev_packet["policy"], ev_packet["tier"], ev_packet["disposition"],
+            ev_packet["basis"], ev_packet["changes"], ev_packet["evidence"]["digest"])
+        write_evidence_packet(ev_packet, "E1-SYM", pol, store=ev_store)
+
+        grant = grant_mandate("夹具授权人", "夹具代签者", ["E1"], ["symbols_changed"],
+                              "2026-01-01", "2027-12-31", 5, "夹具：E1 代签",
+                              policy=pol, ledger_path=mand_led,
+                              signoff_ledger=sign_led, packet_store=pack_store)
+        mid = grant["mandate"]["mandate_id"]
+        rec("代签正例·授权状本身人签（human_signed 事件＋mp: 包哈希）",
+            grant["decision"] == "GRANTED"
+            and grant["human_event"]["kind"] == "human_signed"
+            and grant["human_event"]["packet_hash"].startswith("mp:")
+            and grant["packet"]["packet_hash"] == grant["human_event"]["packet_hash"],
+            grant.get("reason", ""))
+        r_ok = delegated_sign(ev_packet["packet_hash"], mid, "夹具代签者", "范围内代签",
+                              policy=pol, ledger_path=sign_led, mandate_ledger=mand_led,
+                              packet_dir=pack_store, evidence_packet_dir=ev_store,
+                              today="2026-06-01")
+        rec("代签正例·范围内＋七件齐＝代签成功、状态绿、事件可回溯授权状",
+            r_ok["decision"] == "SIGNED" and r_ok["status"] == "evidenced"
+            and r_ok["event"]["kind"] == DELEGATED_KIND
+            and r_ok["event"]["mandate"]["id"] == mid
+            and r_ok["event"]["mandate"]["packet_hash"] == grant["packet"]["packet_hash"]
+            and r_ok["event"]["evidence"]["missing"] == []
+            and len(sign_led.read_text(encoding="utf-8").splitlines()) == 2,
+            r_ok.get("reason", ""))
+        rec("代签正例·常驻黄提醒报有效授权张数、档位与到期",
+            "1 张有效" in format_mandate_line(load_mandates(mand_led)[0],
+                                              load_events(sign_led)[0], today="2026-06-01"),
+            format_mandate_line(load_mandates(mand_led)[0],
+                                load_events(sign_led)[0], today="2026-06-01"))
+
+        # 负例①：范围外拒绝
+        g2 = grant_mandate("夹具授权人", "夹具代签者", ["E2"], ["facts_removed"],
+                           "2026-01-01", "2027-12-31", 5, "夹具：只授 E2",
+                           policy=pol, ledger_path=mand_led,
+                           signoff_ledger=sign_led, packet_store=pack_store)
+        r_scope = delegated_sign(ev_packet["packet_hash"], g2["mandate"]["mandate_id"],
+                                 "夹具代签者", "越界代签", policy=pol,
+                                 ledger_path=sign_led, mandate_ledger=mand_led,
+                                 packet_dir=pack_store, evidence_packet_dir=ev_store,
+                                 today="2026-06-01")
+        rec("代签负例①·范围外（E1 包 vs 只授 E2）即拒签并点名越界",
+            r_scope["decision"] == "REFUSED" and "越界" in r_scope.get("reason", ""),
+            r_scope.get("reason", ""))
+
+        # 负例②：已撤销拒绝
+        g3 = grant_mandate("夹具授权人", "夹具代签者", ["E1"], ["symbols_changed"],
+                           "2026-01-01", "2027-12-31", 5, "夹具：待撤销",
+                           policy=pol, ledger_path=mand_led,
+                           signoff_ledger=sign_led, packet_store=pack_store)
+        mid3 = g3["mandate"]["mandate_id"]
+        rev = revoke_mandate(mid3, "夹具授权人", "夹具：撤销即失效", policy=pol,
+                             ledger_path=mand_led, signoff_ledger=sign_led,
+                             packet_store=pack_store, today="2026-06-01")
+        r_rev = delegated_sign(ev_packet["packet_hash"], mid3, "夹具代签者", "撤后仍签",
+                               policy=pol, ledger_path=sign_led, mandate_ledger=mand_led,
+                               packet_dir=pack_store, evidence_packet_dir=ev_store,
+                               today="2026-06-01")
+        rec("代签负例②·已撤销拒绝（撤销立即生效）",
+            rev["decision"] == "REVOKED" and r_rev["decision"] == "REFUSED"
+            and "revoked" in r_rev.get("reason", ""), r_rev.get("reason", ""))
+
+        # 负例③：过期拒绝
+        g4 = grant_mandate("夹具授权人", "夹具代签者", ["E1"], ["symbols_changed"],
+                           "2020-01-01", "2020-12-31", 5, "夹具：已过期",
+                           policy=pol, ledger_path=mand_led,
+                           signoff_ledger=sign_led, packet_store=pack_store)
+        r_exp = delegated_sign(ev_packet["packet_hash"], g4["mandate"]["mandate_id"],
+                               "夹具代签者", "过期仍签", policy=pol,
+                               ledger_path=sign_led, mandate_ledger=mand_led,
+                               packet_dir=pack_store, evidence_packet_dir=ev_store,
+                               today="2026-06-01")
+        rec("代签负例③·过期拒绝（到期即失效）",
+            r_exp["decision"] == "REFUSED" and "expired" in r_exp.get("reason", ""),
+            r_exp.get("reason", ""))
+
+        # 负例④：代签者不得再授权（套娃拒绝）
+        g5 = grant_mandate("夹具代签者", "夹具第三方", ["E1"], ["symbols_changed"],
+                           "2026-01-01", "2027-12-31", 5, "夹具：套娃授权",
+                           policy=pol, ledger_path=mand_led,
+                           signoff_ledger=sign_led, packet_store=pack_store)
+        rec("代签负例④·代签者不得再授权（套娃拒绝）",
+            g5["decision"] == "REFUSED" and "套娃" in g5.get("reason", ""),
+            g5.get("reason", ""))
+
+        # 负例⑤：动公理未点名拒绝（D1 包，授权状只点名 AX-ALPHA）
+        ax_id2 = sorted(before["axioms"])[0]
+        after_ax2 = copy.deepcopy(before)
+        after_ax2["axioms"][ax_id2] = str(after_ax2["axioms"][ax_id2]) + " "
+        cls_ax2 = classify(before, after_ax2, pol)
+        packet_ax = build_packet(before, after_ax2, cls_ax2, pol)
+        packet_ax["packet_hash"] = _packet_hash(_hashed_body(
+            packet_ax["policy"], packet_ax["tier"], packet_ax["disposition"],
+            packet_ax["basis"], packet_ax["changes"]))
+        packet_ax["content_hash"] = _content_hash(packet_ax)
+        (pack_store / "D1-AX.json").write_text(
+            json.dumps(packet_ax, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        named = "AX-ALPHA" if ax_id2 != "AX-ALPHA" else "AX-APPEND"
+        g6 = grant_mandate("夹具授权人", "夹具代签者", ["D1"], ["axioms_changed"],
+                           "2026-01-01", "2027-12-31", 5, "夹具：D1 点名",
+                           axioms=[named], policy=pol, ledger_path=mand_led,
+                           signoff_ledger=sign_led, packet_store=pack_store)
+        r_ax = delegated_sign(packet_ax["packet_hash"], g6["mandate"]["mandate_id"],
+                              "夹具代签者", "未点名动公理", policy=pol,
+                              ledger_path=sign_led, mandate_ledger=mand_led,
+                              packet_dir=pack_store, evidence_packet_dir=ev_store,
+                              today="2026-06-01")
+        rec("代签负例⑤·动公理未点名拒绝（逐条点名，不许写「全部」）",
+            r_ax["decision"] == "REFUSED" and "未逐条点名" in r_ax.get("reason", "")
+            and ax_id2 in r_ax.get("reason", ""), r_ax.get("reason", ""))
+
+        # 负例⑥：证据缺①拒绝（七件缺一不签）
+        bad_packet = copy.deepcopy(ev_packet)
+        bad_packet["evidence"]["items"]["witness_bidirectional"] = {
+            "ok": False, "rows": [], "missing": ["FIXTURE"]}
+        bad_packet["evidence"]["missing"] = ["witness_bidirectional"]
+        bad_packet["evidence"]["digest"] = "ed:" + sha16(_canon(bad_packet["evidence"]["items"]))
+        bad_packet["packet_hash"] = _evidence_hash(
+            bad_packet["policy"], bad_packet["tier"], bad_packet["disposition"],
+            bad_packet["basis"], bad_packet["changes"], bad_packet["evidence"]["digest"])
+        write_evidence_packet(bad_packet, "E1-MISS1", pol, store=ev_store)
+        r_miss = delegated_sign(bad_packet["packet_hash"], mid, "夹具代签者", "缺证据代签",
+                                policy=pol, ledger_path=sign_led, mandate_ledger=mand_led,
+                                packet_dir=pack_store, evidence_packet_dir=ev_store,
+                                today="2026-06-01")
+        rec("代签负例⑥·证据缺①拒绝（七件缺一不签，绝不降级）",
+            r_miss["decision"] == "REFUSED" and "①" in r_miss.get("reason", ""),
+            r_miss.get("reason", ""))
+
+        # 负例⑦：内容类包缺证据走人签路径 → 必须拒（人签不得成为逃生口）
+        human_packet = build_packet(before, after_sym, cls_sym, pol)
+        human_packet["packet_hash"] = _packet_hash(_hashed_body(
+            human_packet["policy"], human_packet["tier"], human_packet["disposition"],
+            human_packet["basis"], human_packet["changes"]))
+        human_packet["content_hash"] = _content_hash(human_packet)
+        (pack_store / "E1-HUMAN.json").write_text(
+            json.dumps(human_packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        r_human = sign_packet(human_packet["packet_hash"], by="夹具签名人",
+                              reason="内容类缺证据人签", ledger_path=sign_led,
+                              policy=pol, packet_dir=pack_store, snap=after_sym)
+        rec("人签不得成为缺证据逃生口·内容类包人签同样拒（不许绕过七件）",
+            r_human["decision"] == "REFUSED"
+            and "不许人签绕过" in r_human.get("reason", ""), r_human.get("reason", ""))
+
+        # 负例⑧：授权状本身／撤销不得代签（四类禁区）
+        r_self = delegated_sign(grant["packet"]["packet_hash"], mid, "夹具代签者",
+                                "代签授权状", policy=pol, ledger_path=sign_led,
+                                mandate_ledger=mand_led, packet_dir=pack_store,
+                                evidence_packet_dir=ev_store, today="2026-06-01")
+        rec("代签负例⑧·授权状本身永不代签（四类禁区先于范围）",
+            r_self["decision"] == "REFUSED" and "授权状本身" in r_self.get("reason", ""),
+            r_self.get("reason", ""))
+
     prod_ledger_after = (DEFAULT_LEDGER.exists(),
                          DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b"")
     rec("夹具不碰生产台账、生产包仓与盘上模型书（测完如初）",
