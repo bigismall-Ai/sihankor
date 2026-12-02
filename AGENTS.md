@@ -12,8 +12,8 @@
 
 地图（机械扫，今日盘况）：
 - 仓根：core／docs／experiments／generated／lean／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、DONE-B61.txt、DONE-B75.txt、DONE-B78.txt、DONE-B80.txt、DONE-B81.txt、DONE-B82.txt、DONE-B83.txt、DONE-B84.txt、DONE-B86.txt、README.md、REPORT-p0-lean-tier.md、REPORT-p05-signoff-scope.md、REPORT-p06-evidence-debt.md、REPORT-p07-sign-mandate.md、REPORT-p1a-proof-ledger.md、REPORT-p1b-derive-check.md、REPORT-p1c-witness-neg.md、REPORT-p2-type-names.md、REPORT-p3-mathlib-pkg.md、REPORT-p4-first-proof.md、REPORT-p5a-heavy-types.md、REPORT-p5b-split-names.md、REPORT-p5c-global-model.md、REPORT-p5d1-book-models.md、REPORT-p5d2-book-models.md、REPORT-p6a-mathlib-ci.md、REPORT-p6b-four-numbers.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
-- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、sorts.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
-- py/：66 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
+- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、sorts.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：14 本模型书＋_material/
+- py/：67 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
 - generated/：assay-support／evolution／ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
 
@@ -32,7 +32,7 @@
 - 裁定：85 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：28 道（py/gates.py GATES 现数）
-- CLI：58 件仓内（被门引 28 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：59 件仓内（被门引 28 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -68,7 +68,7 @@
 27. 真机运行时 ← runtime-tests（py/runtime_tests.py）
 28. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（58 件仓内＋3 行指针）：
+命令（59 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -127,6 +127,7 @@
 - assay-support 鉴之经验支撑交付面投影（assay-support）——从既有机器面只读采集，渲一份可审计的事实面。
 - render-philosophy-patch 哲学反哺 patch 渲染设备（render-philosophy-patch）——把采纳的草案渲成 unified diff，供用户亲套。
 - roadmap-view 路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。
+- ledgerdb 台账 SQLite 底座（ledgerdb）——事务只追加＋哈希链＋旧账导入对表；S1 基建批，不切读者。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。

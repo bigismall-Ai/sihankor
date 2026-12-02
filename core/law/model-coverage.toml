@@ -2455,3 +2455,11 @@ anchor = "fact"
 fact_id = "EVC-05"
 since = "2026-12-01"
 note = "P0-5 金丝雀探针段（law/p0-model-snapshot，2026-12-01）：快照期望锚［baseline.model_snapshots］同走基线冻结/人签重冻全链（EVC-05 基线锚律——期望即基线锚，源变则过期，人签才重冻；unknown 不进锚不冒充已钉），照 indicators/baseline/refreeze 同款换锚。"
+
+# S1 基建批（law/ledger-sqlite-s1，2026-12-02）：新工具随码上台，数学模型候 S2+ 补——先码后法挂黄牌。
+[[unit]]
+name = "ledgerdb"
+kind = "tool"
+coverage = "provisional"
+reason = "S1 基建：治理台账 SQLite 底座（事务只追加＋哈希链＋旧账导入）；数学模型沿用既有 append/hash 公理，法条锚待 S2+ 补"
+since = "2026-12-02"

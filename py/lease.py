@@ -14,6 +14,12 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 法条住 core/mathematical-model/lease.toml（LSE-01..06）——本件只求值，代码零私设规则
 （闭集、阈值、处置、字段、账路全部现读政策件）。
 
+账路（S3a：租约账切库）：默认账（本仓内 canonical 账路 core/law/lease.ndjson）的读写
+走 SQLite 流「lease」（底座 py/ledgerdb.py，判据住 core/law/ledger-policy.toml）；
+旧账文件退化为只读史（导入源＋历史），一字不改。显式临时路径（沙箱仓的账件）仍走文件
+读法——既有考题零改。首次读（流空且旧账在盘）自动 import_legacy（幂等）。库路由环境
+变量 SIH_LEDGER_DB 隔离（测试一律指临时库，不写生产库）。
+
 纪律（照前人血泪修正）：
   · sweep 只报不执：报告模式一件东西都不动、不写账；--fix 才动，且只走既有 git 通道
     （git worktree prune／git worktree remove／git branch -d）；人判类（human_decide）永不动。
@@ -25,9 +31,11 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tomllib
@@ -203,12 +211,122 @@ def ledger_path(policy: dict, repo: Path) -> Path:
     return Path(repo) / str(policy["ledger"]["path"])
 
 
+# ── SQLite 账面（S3a：租约账切库） ───────────────────────────────────────
+# 默认账（本仓内 canonical 账路）读写走底座流「lease」；旧账文件退化为只读史。
+# 库路判据住 core/law/ledger-policy.toml（path_env＝SIH_LEDGER_DB／default_path／
+#   journal_mode／busy_timeout）；链参数、哈希算法、流声明全部现读政策件——代码零私设规则。
+DB_STREAM = "lease"
+
+
+def _db_module():
+    """台账底座件（py/ledgerdb.py）——按需导入（缺件即红，不静默降级成文件账）。"""
+    try:
+        import ledgerdb  # noqa: PLC0415
+    except ImportError as exc:  # pragma: no cover - 底座缺件属环境事故
+        raise LeaseError(f"台账底座件缺件（py/ledgerdb.py 不可导入）：{exc}") from exc
+    return ledgerdb
+
+
+def _is_db_ledger(path: Path) -> bool:
+    """默认账判定：账路在本仓（ROOT）内＝canonical 账走 SQLite；仓外显式路径走文件。
+
+    沙箱仓（临时目录里的真仓）的账件不在 ROOT 内 ⇒ 走文件读法（既有考题零改）；
+    本仓（含任一 worktree）内的默认账 ⇒ 走底座流 lease。
+    """
+    try:
+        target = Path(path).resolve()
+        root = ROOT.resolve()
+    except OSError:
+        return False
+    return target == root or root in target.parents
+
+
+def _db_path_label() -> str:
+    """库路标签（显式路径 ＞ 环境变量 SIH_LEDGER_DB ＞ 政策缺省路径）——现读政策件。"""
+    ldb = _db_module()
+    return str(ldb.resolve_db_path(ldb.load_policy(), None))
+
+
+def _import_legacy_once(conn, path: Path, ldb, pol) -> dict:
+    """旧账一次性导入：流空且旧账在盘 ⇒ import_legacy（幂等：同 legacy 行号不重复落）。"""
+    if ldb.count_events(conn, DB_STREAM) > 0:
+        return {"imported": False, "reason": "流已有行（不重复导入）"}
+    src = Path(path)
+    if not src.is_file():
+        return {"imported": False, "reason": "旧账文件不在盘"}
+    out = ldb.import_legacy(conn, DB_STREAM, src, pol)
+    return {"imported": True, "detail": out}
+
+
+@contextlib.contextmanager
+def _db_conn(path: Path):
+    """开库＋建表＋首次自动导入旧账——DB 面的唯一入口（事务排队、只追加）。"""
+    ldb = _db_module()
+    pol = ldb.load_policy()
+    conn = ldb.connect(None, pol)
+    try:
+        ldb.init_db(conn)
+        _import_legacy_once(conn, path, ldb, pol)
+        yield conn, pol
+    finally:
+        conn.close()
+
+
+def _load_ledger_db(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """DB 面读账：行序＝seq 升序；字段闭集与事件闭集仍在本件原处校验（不放宽）。"""
+    fields = list(policy["ledger"]["fields"])
+    events = list(policy["events"]["closed_set"])
+    rows: list[dict] = []
+    problems: list[str] = []
+    ldb = _db_module()
+    with _db_conn(path) as (conn, _pol):
+        for rec in ldb.iter_events(conn, DB_STREAM):
+            i = len(rows) + 1
+            payload = rec.get("payload")
+            if not isinstance(payload, dict):
+                problems.append(f"第 {i} 行 payload 不是对象")
+                continue
+            row = dict(payload)
+            # 链字段（prev/hash）：旧账行自带（文件链口径），新行取底座链列（DB 链口径）——
+            #   两个来源都补齐成同一形状，字段闭集校验一字不放宽。
+            row.setdefault("prev", str(rec.get("prev_hash", "")))
+            row.setdefault("hash", str(rec.get("hash", "")))
+            extra = sorted(set(row) - set(fields))
+            missing = sorted(set(fields) - set(row))
+            if extra:
+                problems.append(f"第 {i} 行多键 {extra}（字段闭集）")
+            if missing:
+                problems.append(f"第 {i} 行缺键 {missing}")
+            if row.get("event") not in events:
+                problems.append(f"第 {i} 行事件越闭集 {events}：{row.get('event')!r}")
+            rows.append(row)
+    return rows, problems
+
+
+def _append_event_db(draft: dict, path: Path) -> dict:
+    """默认账写面：底座追加（只追加＋事务排队；并发写靠写锁排队）。"""
+    ldb = _db_module()
+    with _db_conn(path) as (conn, pol):
+        rec = ldb.append_event(conn, DB_STREAM, str(draft["event"]),
+                               str(draft.get("lease_id", "")), dict(draft),
+                               ts=str(draft.get("ts") or ""), origin="live", policy=pol)
+    body = dict(rec.get("payload") or {})
+    body.setdefault("prev", str(rec.get("prev_hash", "")))
+    body.setdefault("hash", str(rec.get("hash", "")))
+    return body
+
+
 def body_fields(policy: dict) -> list[str]:
     return [f for f in policy["ledger"]["fields"] if f not in ("prev", "hash")]
 
 
 def load_ledger(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
-    """装载租约账并即验（越型事件／多键／缺键＝红单）。"""
+    """装载租约账并即验（越型事件／多键／缺键＝红单）。
+
+    默认账（本仓内 canonical 账路）走 SQLite 流 lease；仓外显式路径走文件读法。
+    """
+    if _is_db_ledger(path):
+        return _load_ledger_db(path, policy)
     fields = list(policy["ledger"]["fields"])
     events = list(policy["events"]["closed_set"])
     rows: list[dict] = []
@@ -255,9 +373,22 @@ def chain_problems(rows: list[dict], policy: dict) -> list[str]:
 
 
 def check_chain(path: Path, policy: dict) -> list[str]:
-    """账本装载＋链验——返回红单（空＝过）。"""
+    """账本装载＋链验——返回红单（空＝过）。DB 面走底座链口径，文件面走本件链口径。"""
+    if _is_db_ledger(path):
+        ldb = _db_module()
+        with _db_conn(path) as (conn, pol):
+            return ldb.verify_chain(conn, DB_STREAM, pol)
     rows, problems = load_ledger(path, policy)
     return problems + chain_problems(rows, policy)
+
+
+def ledger_problems(path: Path, rows: list[dict], policy: dict) -> list[str]:
+    """链问题：DB 面走底座链口径（ledgerdb 的 sha256 链），文件面走本件的 prev/hash 链。"""
+    if _is_db_ledger(path):
+        ldb = _db_module()
+        with _db_conn(path) as (conn, pol):
+            return ldb.verify_chain(conn, DB_STREAM, pol)
+    return chain_problems(rows, policy)
 
 
 def append_event(draft: dict, path: Path, policy: dict) -> dict:
@@ -269,6 +400,8 @@ def append_event(draft: dict, path: Path, policy: dict) -> dict:
         raise LeaseError(f"租约账行字段越闭集：多键 {extra}／缺键 {missing}（须 {fields}）")
     if draft.get("event") not in policy["events"]["closed_set"]:
         raise LeaseError(f"租约账事件越闭集 {policy['events']['closed_set']}：{draft.get('event')!r}")
+    if _is_db_ledger(path):
+        return _append_event_db(draft, path)
     path = Path(path)
     rows, problems = load_ledger(path, policy)
     if problems:
@@ -408,7 +541,7 @@ def precheck(*, branch: str, policy: dict, repo: Path) -> list[dict]:
     rows, problems = load_ledger(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = chain_problems(rows, policy)
+    chain = ledger_problems(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -445,7 +578,7 @@ def renew(lease_id: str, *, policy: dict, repo: Path, note: str = "") -> dict:
     rows, problems = load_ledger(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = chain_problems(rows, policy)
+    chain = ledger_problems(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -487,7 +620,7 @@ def returned(lease_id: str, *, policy: dict, repo: Path, note: str = "",
     rows, problems = load_ledger(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = chain_problems(rows, policy)
+    chain = ledger_problems(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -526,12 +659,63 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
-def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
-    """运行账里该 run 的会话必须已停；账坏＝失败关闭。"""
+# —— 运行账切库（S3c）：取消前的「在跑会话」判定读 SQLite 流 taskbook-runs ——
+# 判据住 core/law/ledger-policy.toml（流声明 taskbook-runs：kind_key=event／entity_key=run_id／
+#   库路 SIH_LEDGER_DB）；底座住 py/ledgerdb.py（S1·只求值）。旧账文件降为只读史——只在
+#   「流无行／流里没有该 run 的 dispatched 行」时回退（S3b 之前派的老行只在文件里）。
+# 库坏（开库红／读红／政策件不合）⇒ 失败关闭：抛 LeaseError，不许当「已停」放行取消。
+RUNS_STREAM = "taskbook-runs"
+
+
+def _runs_db_dispatched(run_id: str) -> list[dict]:
+    """读台账库流 taskbook-runs 里该 run 的 dispatched 行（seq 升序；末行＝最新）。
+
+    返回空列表＝「库面没有可判的行」（流未声明／库不在盘／流无行／无该 run 的行）
+    ⇒ 调用方回退旧文件读法（迁移期兼容）。
+    库面出错 ⇒ 抛 LeaseError（失败关闭，不静默降级成「已停」）。
+    """
+    if not run_id:
+        return []
+    ldb = _db_module()
+    try:
+        pol = ldb.load_policy()
+        if RUNS_STREAM not in pol.get("streams", {}):
+            return []                       # 流未在政策件声明 ⇒ 库面无此流（回退文件面）
+        db_path = Path(ldb.resolve_db_path(pol, None))
+        if not db_path.is_file():
+            return []                       # 库不在盘 ⇒ 不可用（回退文件面；读面不凭空建库）
+        conn = ldb.connect(None, pol)
+        try:
+            ldb.init_db(conn)
+            if ldb.count_events(conn, RUNS_STREAM) == 0:
+                return []                   # 流空 ⇒ 回退文件面（迁移期兼容）
+            rows: list[dict] = []
+            for rec in ldb.iter_events(conn, RUNS_STREAM):
+                payload = rec.get("payload")
+                if not isinstance(payload, dict):
+                    continue
+                kind = str(rec.get("kind") or "")
+                if str(payload.get("event") or kind) != "dispatched":
+                    continue
+                rid = str(payload.get("run_id") or rec.get("entity_key") or "")
+                if rid != str(run_id):
+                    continue
+                rows.append(payload)
+            return rows
+        finally:
+            conn.close()
+    except ldb.LedgerError as exc:
+        raise LeaseError(f"台账库读红（流 {RUNS_STREAM}）：{exc}——取消拒") from exc
+    except sqlite3.Error as exc:
+        raise LeaseError(f"台账库读红（流 {RUNS_STREAM}）：{exc}——取消拒") from exc
+
+
+def _runs_file_dispatched(repo: Path, policy: dict, run_id: str) -> list[dict]:
+    """旧运行账文件面：该 run 的 dispatched 行（坏行＝失败关闭，与旧读法同一纪律）。"""
     rel = str(policy["wiring"]["taskbook_runs_path"])
     path = repo / rel
-    if not path.exists() or not run_id:
-        return True
+    if not path.exists():
+        return []
     dispatched: list[dict] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -543,9 +727,34 @@ def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
         if isinstance(row, dict) and str(row.get("run_id")) == run_id \
                 and row.get("event") == "dispatched":
             dispatched.append(row)
+    return dispatched
+
+
+def _session_pid(row: dict) -> int:
+    """运行账行的会话 pid（不是整数＝账坏⇒失败关闭，不许猜 0 当「已停」）。"""
+    raw = row.get("session_pid")
+    try:
+        return int(raw or 0)
+    except (TypeError, ValueError) as exc:
+        raise LeaseError(f"运行账行的 session_pid 不是整数（{raw!r}）——取消拒") from exc
+
+
+def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
+    """运行账里该 run 的会话必须已停；账坏＝失败关闭。
+
+    S3c：判据先读 SQLite 流 taskbook-runs（S3b 起新派单行只进库、旧文件不再接新行——
+    只读文件会看不见新会话、把「在跑」误判成「已停」）。库面没有可判的行（流未声明／
+    库不在盘／流无行／无该 run 行）⇒ 回退旧文件读法（S3b 之前的老行只在文件里）。
+    库面出错 ⇒ 抛 LeaseError（失败关闭，不许当「已停」放行取消）。
+    """
+    if not run_id:
+        return True
+    dispatched = _runs_db_dispatched(run_id)
+    if not dispatched:
+        dispatched = _runs_file_dispatched(repo, policy, run_id)
     if not dispatched:
         return True
-    return not _pid_alive(int(dispatched[-1].get("session_pid") or 0))
+    return not _pid_alive(_session_pid(dispatched[-1]))
 
 
 def _cancel_facts(repo: Path, L: dict) -> tuple[bool, bool, int, str]:
@@ -591,7 +800,7 @@ def cancel(lease_id: str, *, policy: dict, repo: Path, reason: str = "") -> dict
     rows, problems = load_ledger(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = chain_problems(rows, policy)
+    chain = ledger_problems(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -675,7 +884,7 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
     rows, problems = load_ledger(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = chain_problems(rows, policy)
+    chain = ledger_problems(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -756,10 +965,12 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
 def cmd_status(policy: dict, repo: Path) -> int:
     ledger = ledger_path(policy, repo)
     rows, problems = load_ledger(ledger, policy)
-    chain = chain_problems(rows, policy)
+    chain = ledger_problems(ledger, rows, policy)
     master_ref = str(policy["params"].get("master_ref", "master"))
     leases = derive(rows, policy, ahead_fn(repo, master_ref))
     print(f"  租约 {len(leases)} 张｜账 {len(rows)} 行｜账路 {ledger}")
+    if _is_db_ledger(ledger):
+        print(f"  台账流 {DB_STREAM}｜库 {_db_path_label()}｜旧账 {ledger}（只读史）")
     print(f"  {'租约':<16} {'态':<9} {'漂移':>4}  {'分支':<24} 持有者")
     for L in leases:
         print(f"  {L['lease_id']:<16} {L['state']:<9} {L['drift']:>4}  "

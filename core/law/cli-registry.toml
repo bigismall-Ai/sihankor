@@ -449,3 +449,10 @@ path = "py/roadmap_view.py"
 usage = "路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。"
 in_gates = false
 note = "批67 新增工具：路线现算视图——三层活账（候办账／批件史／事实层）现算一页 markdown，防腐三铁律（确定／不回流／不编造）为宪法；只读视图不进门（消费方＝主编排＋用户，治理域非引擎域）；域分组判据住数据件 py/roadmap-domains.toml（考题面在 runtime/tests/test_b67_roadmap_view.py）。上册依据＝批67 工单（用户 2026-11-28 立项「路线视图防腐烂」），登记属立项授权延伸"
+
+[[cli]]
+name = "ledgerdb"
+path = "py/ledgerdb.py"
+usage = "台账 SQLite 底座（ledgerdb）——事务只追加＋哈希链＋旧账导入对表；S1 基建批，不切读者。"
+in_gates = false
+note = "S1 施工微批（用户裁定 2026-12-02「台账需要优化，并行推进是常态」＋「台账进 sqlite，用数据库排队事务来管理」→ RUL ledger-sqlite-s1）：治理台账底座从共享 NDJSON 文件换成 SQLite 事务账——判据住 core/law/ledger-policy.toml（库路／链头／算法／四流声明／旧账字段映射），代码只求值；events 表（AUTOINCREMENT seq＋prev_hash/hash 链＋origin live|legacy＋legacy_line＋dedup_key 部分唯一索引）＋BEFORE UPDATE/DELETE 触发器 RAISE(ABORT)（只追加，可杀）；append 走 BEGIN IMMEDIATE 事务（并发写靠写锁排队，busy_timeout 等）；子命令 init／import／verify（导出面在 S5 再议）；本批不切读者——gate/lease/taskbook/signoff 的现有读写一行不改（读者切换在 S2）；非独立门（考题面在 runtime/tests/test_ledgerdb.py，七型：政策件 fail-closed／两进程并发追加／只追加触发器负例／幂等／链负例／旧账导入对表／重放确定性）"
