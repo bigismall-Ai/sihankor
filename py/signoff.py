@@ -104,6 +104,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -150,18 +151,45 @@ NEIGHBOR_ACTIONS = frozenset({"distinct", "withdraw", "escalate"})
 SIGNALS = frozenset({
     "facts_added", "facts_removed", "expressions_changed", "contexts_changed",
     "edges_changed", "identities_changed", "axioms_changed", "tiers_demoted",
+    "symbols_changed", "sorts_changed", "terms_changed",
 })
 # 代码可产的变更种类（闭集）——与政策件 [change_kinds] 双面绑。
 CHANGE_KINDS = frozenset({
     "label", "gloss", "expression", "context", "edge", "identity",
     "axiom", "added", "removed", "demoted",
+    "symbols_changed", "sorts_changed", "terms_changed",
 })
+# 处置闭集（RUL signoff-scope-v2 起扩 evidence）——与政策件 [policy].dispositions 双面绑。
+DISPOSITIONS = frozenset({"auto", "evidence", "packet", "ruling"})
 # 变更种类 → 机械信号（label／gloss 不触发任何信号：那是 D0 容许的残差）。
 _KIND_TO_SIGNAL = {
     "expression": "expressions_changed", "context": "contexts_changed",
     "edge": "edges_changed", "identity": "identities_changed",
     "demoted": "tiers_demoted", "axiom": "axioms_changed",
+    "symbols_changed": "symbols_changed", "sorts_changed": "sorts_changed",
+    "terms_changed": "terms_changed",
 }
+# 内容类事件（evidence_signed）与证据包六件（RUL signoff-scope-v2）：
+# 六件缺一不签；判据住政策件 [evidence].items，代码与政策双面绑。
+EVIDENCE_KIND = "evidence_signed"
+EVIDENCE_ITEMS = ("witness_bidirectional", "derive_counterexample", "lean_semantic",
+                  "identity_wave", "semantic_diff", "expected_false", "tide_closure")
+# 方向类信号（RUL signoff-scope-v2）：动公理（语句／上下文）、退档。内容类证据档
+# 必须 all_absent 覆盖它们——混合批落空 → on_unmatched ruling（机器不替人挡方向）。
+DIRECTION_SIGNALS = frozenset({"axioms_changed", "contexts_changed", "tiers_demoted"})
+EVIDENCE_ITEM_LABELS = {
+    "witness_bidirectional": "① 受影响公式的见证双向（每条至少一正一反）",
+    "derive_counterexample": "② 受影响推导边的反例搜索结果（有红即拒）",
+    "lean_semantic": "③ lean_sketch --semantic 绿且降级数不增",
+    "identity_wave": "④ 身份波清单＋rebase 申报齐",
+    "semantic_diff": "⑤ 语义差异摘要（人可读）",
+    "expected_false": "⑥ 本次预期的 expected=false 逐条列档",
+    "tide_closure": "⑦ 潮汐闭合证明（仅删除类必带）",
+}
+EVIDENCE_EVENT_KEYS = frozenset({
+    "kind", "policy", "tier", "disposition", "basis", "changes",
+    "evidence", "prev", "packet_hash",
+})
 
 # 签核包六件套章节（闭集，有序呈现）——与政策件 [packet].sections 双面绑。
 PACKET_SECTIONS = ("changes", "blast_closure", "dedup_scan", "gloss_lint",
@@ -228,10 +256,15 @@ def _validate_policy(doc: dict) -> None:
     dispositions = head["dispositions"]
     if not (isinstance(dispositions, list) and dispositions):
         raise PolicyError("dispositions 须非空列表")
+    if set(dispositions) != DISPOSITIONS:
+        raise PolicyError(f"处置闭集与代码双面绑失败：政策 {sorted(set(dispositions))}，"
+                          f"代码 {sorted(DISPOSITIONS)}——改处置集必须换政策件并再走裁定")
     if head["on_unmatched"] not in dispositions:
         raise PolicyError("on_unmatched 必须在 dispositions 闭集内")
     if not (isinstance(head["event_kinds"], list) and head["event_kinds"]):
         raise PolicyError("event_kinds 须非空列表")
+    if EVIDENCE_KIND not in head["event_kinds"]:
+        raise PolicyError(f"政策 event_kinds 缺 {EVIDENCE_KIND}（内容类机器签事件型）")
 
     declared_signals = set(doc.get("signals", {}))
     if declared_signals != SIGNALS:
@@ -263,6 +296,17 @@ def _validate_policy(doc: dict) -> None:
                 raise PolicyError(f"档位 {t['id']} 引用未声明信号 {s!r}")
         if t["disposition"] == "auto" and "allowed_change_kinds" not in t:
             raise PolicyError(f"auto 档 {t['id']} 必须声明 allowed_change_kinds（红线二求值依据）")
+        if t["disposition"] == "evidence":
+            if "allowed_change_kinds" not in t:
+                raise PolicyError(f"evidence 档 {t['id']} 必须声明 allowed_change_kinds"
+                                  f"（内容类只许内容信号种类）")
+            missing = sorted(DIRECTION_SIGNALS - set(aa))
+            if missing:
+                raise PolicyError(f"evidence 档 {t['id']} 的 all_absent 必须覆盖全部方向类信号，"
+                                  f"缺 {missing}——机器不替人挡方向（fail-closed）")
+            if set(ap) & DIRECTION_SIGNALS:
+                raise PolicyError(f"evidence 档 {t['id']} 的 any_present 只许内容类信号"
+                                  f"（收到 {sorted(set(ap) & DIRECTION_SIGNALS)}）")
         for k in t.get("allowed_change_kinds", []):
             if k not in CHANGE_KINDS:
                 raise PolicyError(f"档位 {t['id']} 容许未声明变更种类 {k!r}")
@@ -314,6 +358,19 @@ def _validate_policy(doc: dict) -> None:
     if not (isinstance(sw, list) and sw
             and all(isinstance(w, str) and w.strip() for w in sw)):
         raise PolicyError("[neighbors] structural_words 须非空字符串表（distinct 理由地板词表）")
+
+    # —— 证据包六件段（RUL signoff-scope-v2）：条目闭集双面绑 ——
+    ev = doc.get("evidence")
+    if not isinstance(ev, dict):
+        raise PolicyError("缺 [evidence] 段（证据包六件闭集，RUL signoff-scope-v2）")
+    for f in ("ruling", "items"):
+        if f not in ev:
+            raise PolicyError(f"[evidence] 缺 {f}")
+    if not (isinstance(ev["ruling"], str) and ev["ruling"].strip()):
+        raise PolicyError("[evidence] ruling 须非空字符串（立制裁定指针）")
+    if tuple(ev["items"]) != EVIDENCE_ITEMS:
+        raise PolicyError(f"证据包六件与代码双面绑失败：政策 {ev['items']}，"
+                          f"代码 {list(EVIDENCE_ITEMS)}——缺一不签")
 
     # —— 政策修订链（RUL probe-layers §五）：被取代版本＋其签发时冻结闭集 ——
     seen_fp: set[str] = set()
@@ -401,6 +458,11 @@ def auto_tiers(pol: dict) -> dict[str, dict]:
 def packet_tiers(pol: dict) -> dict[str, dict]:
     """政策里处置＝packet 的档位（现行＝D1；人签收签流只对这类档，由政策求值）。"""
     return {t["id"]: t for t in pol["tier"] if t["disposition"] == "packet"}
+
+
+def evidence_tiers(pol: dict) -> dict[str, dict]:
+    """政策里处置＝evidence 的档位（现行＝E1；内容类机器凭证据包签，由政策求值）。"""
+    return {t["id"]: t for t in pol["tier"] if t["disposition"] == "evidence"}
 
 
 # ==========================================================================
@@ -721,12 +783,25 @@ def repo_snapshot() -> dict:
     if claims_path.is_file():
         claims = tomllib.loads(claims_path.read_text(encoding="utf-8")).get("claim", [])
     term_names: set[str] = set()
+    term_table: dict[str, dict] = {}
     terms_path = ROOT / "core" / "law" / "terms.toml"
     if terms_path.is_file():
         for t in tomllib.loads(terms_path.read_text(encoding="utf-8")).get("term", []):
             term_names.add(t["cn"])
             term_names.update(t.get("aliases", []))
-    return {"facts": facts, "axioms": axioms, "claims": claims, "terms": term_names}
+            term_table[t["id"]] = dict(t)
+    symbols: dict[str, dict] = {}
+    sig_path = ROOT / "core" / "law" / "signature.toml"
+    if sig_path.is_file():
+        for row in tomllib.loads(sig_path.read_text(encoding="utf-8")).get("symbol", []):
+            symbols[row["name"]] = dict(row)
+    sorts: dict[str, dict] = {}
+    sorts_path = ROOT / "core" / "law" / "sorts.toml"
+    if sorts_path.is_file():
+        for row in tomllib.loads(sorts_path.read_text(encoding="utf-8")).get("sort", []):
+            sorts[row["name"]] = dict(row)
+    return {"facts": facts, "axioms": axioms, "claims": claims, "terms": term_names,
+            "term_table": term_table, "symbols": symbols, "sorts": sorts}
 
 
 # ==========================================================================
@@ -769,8 +844,99 @@ def compute_signals(before: dict, after: dict) -> tuple[dict, list[dict]]:
             changes.append({"fact_id": aid, "kinds": ["axiom"],
                             "detail": {"axiom": [bax.get(aid), aax.get(aid)]}})
             signals["axioms_changed"] = True
+    # —— 内容类三信号（RUL signoff-scope-v2）：符号表 type／term／status、种类表、词册 ——
+    # 每条变更带 affects（受影响公式清单）：证据包六件的取证面，不许由人手填。
+    bsy, asy = before.get("symbols", {}), after.get("symbols", {})
+    for name in sorted(set(bsy) | set(asy)):
+        b, a = bsy.get(name), asy.get(name)
+        if b is None or a is None:
+            det = {"symbols_changed": {"name": name, "added": b is None,
+                                       "removed": a is None,
+                                       "fields": {"<row>": [b, a]}}}
+        else:
+            fields = {k: [b.get(k), a.get(k)] for k in ("type", "term", "status")
+                      if b.get(k) != a.get(k)}
+            if not fields:
+                continue
+            det = {"symbols_changed": {"name": name, "fields": fields}}
+        det["affects"] = _affected_by_symbols(after if a is not None else before, [name])
+        changes.append({"fact_id": f"symbols:{name}", "kinds": ["symbols_changed"],
+                        "detail": det})
+        signals["symbols_changed"] = True
+
+    bso, aso = before.get("sorts", {}), after.get("sorts", {})
+    sort_keys = ("cn", "meaning", "lean", "params", "ordered", "numeric")
+    for name in sorted(set(bso) | set(aso)):
+        b, a = bso.get(name), aso.get(name)
+        if b is None or a is None:
+            det = {"sorts_changed": {"name": name, "added": b is None,
+                                     "removed": a is None}}
+            state = after if a is not None else before
+        else:
+            fields = {k: [b.get(k), a.get(k)] for k in sort_keys if b.get(k) != a.get(k)}
+            if not fields:
+                continue
+            det = {"sorts_changed": {"name": name, "fields": fields}}
+            state = after
+        sym_names = [sn for sn, row in state.get("symbols", {}).items()
+                     if _mentions(str(row.get("type", "")), name)]
+        det["affects"] = _affected_by_symbols(state, sym_names)
+        changes.append({"fact_id": f"sorts:{name}", "kinds": ["sorts_changed"],
+                        "detail": det})
+        signals["sorts_changed"] = True
+
+    btt, att = before.get("term_table", {}), after.get("term_table", {})
+    term_keys = ("cn", "aliases", "definition", "status", "anchor")
+    for tid in sorted(set(btt) | set(att)):
+        b, a = btt.get(tid), att.get(tid)
+        if b is None or a is None:
+            det = {"terms_changed": {"id": tid, "added": b is None, "removed": a is None}}
+            state = after if a is not None else before
+            row = a if a is not None else b
+            words = [str(row.get("cn", "")), *[str(x) for x in row.get("aliases", [])]]
+        else:
+            fields = {k: [b.get(k), a.get(k)] for k in term_keys if b.get(k) != a.get(k)}
+            if not fields:
+                continue
+            det = {"terms_changed": {"id": tid, "fields": fields}}
+            state = after
+            words = [str(a.get("cn", "")), *[str(x) for x in a.get("aliases", [])]]
+        det["affects"] = _affected_by_term(state, words)
+        changes.append({"fact_id": f"terms:{tid}", "kinds": ["terms_changed"],
+                        "detail": det})
+        signals["terms_changed"] = True
+
     changes.sort(key=lambda c: (c["fact_id"], c["kinds"]))
     return signals, changes
+
+
+def _mentions(text: str, name: str) -> bool:
+    """名字是否作为完整记号出现在文本里（前后不得接字母/数字/下划线/点）。"""
+    if not name:
+        return False
+    pat = r"(?<![0-9A-Za-z_.])" + re.escape(name) + r"(?![0-9A-Za-z_.])"
+    return re.search(pat, text) is not None
+
+
+def _affected_by_symbols(state: dict, names: list[str]) -> list[str]:
+    """受影响公式＝表达式里出现这些符号名的条目（内容类取证面）。"""
+    out: list[str] = []
+    for fid in sorted(state.get("facts", {})):
+        expr = str(state["facts"][fid].get("expression", ""))
+        if any(_mentions(expr, n) for n in names):
+            out.append(fid)
+    return out
+
+
+def _affected_by_term(state: dict, words: list[str]) -> list[str]:
+    """受影响公式＝人话里用到这些词的条目（词册变的取证面）。"""
+    out: list[str] = []
+    uniq = sorted({w for w in words if len(w) >= 2})
+    for fid in sorted(state.get("facts", {})):
+        gloss = str(state["facts"][fid].get("gloss", ""))
+        if any(w in gloss for w in uniq):
+            out.append(fid)
+    return out
 
 
 def _tier_matches(tier: dict, signals: dict) -> bool:
@@ -1117,6 +1283,383 @@ def sign_d0(before: dict, after: dict, policy: dict | None = None,
 def packet_store(policy: dict | None = None) -> Path:
     pol = policy if policy is not None else load_policy()
     return ROOT / pol["packet"]["store"]
+
+
+# ==========================================================================
+# 四之三、内容类机器签（RUL signoff-scope-v2）：证据包六件现算 → evidence_signed
+#   硬边界：六件由机器现算，不接受手写填补；缺一件（缺件／算红／算不了）即不签，
+#   点名缺第几件——绝不降级为 auto 放行（那会退回「签名＝仪式」）。
+# ==========================================================================
+REBASE_DIR = LAW / "rebases"
+_REBASE_KEYS = ("fact_id", "old", "new", "reason", "ruling")
+
+
+def _evidence_affected(changes: list[dict]) -> list[str]:
+    """证据包取证面：本批变更点名的公式（事实条目＋内容类变更 detail.affects）。"""
+    out: set[str] = set()
+    for ch in changes:
+        fid = str(ch.get("fact_id", ""))
+        if not fid.startswith(("symbols:", "sorts:", "terms:")):
+            out.add(fid)
+        out |= {str(f) for f in (ch.get("detail") or {}).get("affects", [])}
+    return sorted(out)
+
+
+def _load_rebases(directory: Path | None = None) -> list[dict]:
+    """读 core/law/rebases/*.toml 的身份变更申报（缺件＝空表；坏件由门另报）。"""
+    d = directory if directory is not None else REBASE_DIR
+    rows: list[dict] = []
+    if not d.is_dir():
+        return rows
+    for path in sorted(d.glob("*.toml")):
+        try:
+            doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError:
+            continue
+        for row in doc.get("rebase", []):
+            if isinstance(row, dict):
+                rows.append(dict(row))
+    return rows
+
+
+def _evidence_witness(before: dict, after: dict, affected: list[str]) -> dict:
+    """六件之一：受影响公式的见证双向（每条至少一正一反，且现算必须过）。"""
+    sys.path.insert(0, str(PY))
+    import witness as wit
+
+    cases = wit.load_cases_all(wit.WITNESS_DIR)
+    by_fact: dict[str, list[dict]] = {}
+    for c in cases:
+        by_fact.setdefault(c.get("fact", ""), []).append(c)
+    rows, missing = [], []
+    for fid in affected:
+        if fid not in after["facts"]:
+            continue        # 已删条目：见证面由第七件潮汐闭合证明接管
+        cs = by_fact.get(fid, [])
+        pos = [c for c in cs if c.get("expected") is True]
+        neg = [c for c in cs if c.get("expected") is False]
+        fails = []
+        for c in cs:
+            try:
+                ok, why = wit.run_case(c, after["facts"])
+            except (wit.EvalError, KeyError, ValueError) as e:
+                ok, why = False, f"{type(e).__name__}: {e}"
+            if not ok:
+                fails.append(f"{c.get('id', '?')}：{why}")
+        rows.append({"fact": fid, "positive": len(pos), "negative": len(neg),
+                     "run_ok": not fails, "fails": fails[:3]})
+        if not pos or not neg or fails:
+            missing.append(fid)
+    return {"ok": not missing, "rows": rows, "missing": missing}
+
+
+def _evidence_derive(after: dict, affected: list[str]) -> dict:
+    """六件之二：受影响推导边的反例搜索（同案模型父真∧子假＝红即拒）。"""
+    sys.path.insert(0, str(PY))
+    import derive_check as dc
+
+    cases = dc.load_cases(dc.WITNESS_DIR)
+    cases_by_fact: dict[str, list[dict]] = {}
+    for c in cases:
+        cases_by_fact.setdefault(c.get("fact", ""), []).append(c)
+    by_id = after["facts"]
+    aff = set(affected)
+    rows, reds = [], []
+    for child in sorted(by_id):
+        rec = by_id[child]
+        parents = list(rec.get("derived_from", []))
+        if child not in aff and not (set(parents) & aff):
+            continue
+        if any(p not in by_id for p in parents):
+            rows.append({"edge": f"{child} ← {' ∧ '.join(parents)}", "verdict": "yellow",
+                         "basis": "父不在册，无从搜（fail-closed 记黄）", "red": False})
+            continue
+        r = dc.check_edge(child, rec, by_id, cases_by_fact)
+        is_red = r["verdict"] == "red"
+        rows.append({"edge": r["edge"], "verdict": r["verdict"], "basis": r["basis"],
+                     "red": is_red, "counterexample": r.get("counterexample")})
+        if is_red:
+            reds.append(r["edge"])
+    return {"ok": not reds, "edges": rows, "red": reds}
+
+
+def _run_lean_sketch_semantic() -> dict:
+    """六件之三现算面：真跑 lean_sketch --all --semantic（绿＝退出 0 且无红）。
+
+    找不到 lean／超时／输出不合＝算不了 → 该件不 ok（fail-closed，不静默跳过）。
+    降级数不增的基线由 sign_evidence 从台账上一条 evidence_signed 读入。
+    """
+    import subprocess
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(PY / "lean_sketch.py"), "--all", "--semantic"],
+            capture_output=True, text=True, cwd=str(ROOT), timeout=1800)
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"ok": False, "reason": f"lean_sketch 起不来：{type(e).__name__}: {e}"}
+    last = ""
+    for line in proc.stdout.splitlines():
+        if line.strip().startswith("{"):
+            last = line.strip()
+    try:
+        doc = json.loads(last) if last else {}
+    except json.JSONDecodeError:
+        doc = {}
+    if proc.returncode != 0 or doc.get("status") != "ok":
+        tail = " / ".join((proc.stdout or proc.stderr).strip().splitlines()[-3:])
+        return {"ok": False, "reason": f"lean_sketch --semantic 不绿：{tail[:300]}"}
+    degrade = (doc.get("detail") or {}).get("degraded")
+    if not isinstance(degrade, int):
+        return {"ok": False, "reason": "lean_sketch 输出缺 degraded 计数（算不了）"}
+    return {"ok": True, "degrade": degrade,
+            "typed_books": (doc.get("detail") or {}).get("typed_books", []),
+            "fallback_books": (doc.get("detail") or {}).get("fallback_books", []),
+            "legacy_books": (doc.get("detail") or {}).get("legacy_books", [])}
+
+
+def _evidence_lean(before: dict, after: dict, baseline, runner) -> dict:
+    """六件之三：lean_sketch --semantic 绿且降级数不增（基线＝上一条 evidence_signed）。"""
+    res = (runner or _run_lean_sketch_semantic)()
+    out = {"ok": False, "baseline": baseline, **res}
+    if not res.get("ok"):
+        out.setdefault("reason", "算不了")
+        return out
+    degrade = res["degrade"]
+    if baseline is not None and degrade > baseline:
+        out["reason"] = f"降级数增加：基线 {baseline} → 本批 {degrade}（不增才签）"
+        return out
+    out["ok"] = True
+    out["reason"] = f"绿；降级 {degrade}" + ("（无基线，首次）" if baseline is None
+                                             else f" ≤ 基线 {baseline}")
+    return out
+
+
+def _evidence_identity(before: dict, after: dict, rebases: list[dict]) -> dict:
+    """六件之四：身份波清单＋rebase 申报齐（每条身份变动逐条对申报，缺一即不签）。"""
+    changed, rows, missing = [], [], []
+    for fid in sorted(set(before["facts"]) & set(after["facts"])):
+        old, new = before["facts"][fid]["identity"], after["facts"][fid]["identity"]
+        if old == new:
+            continue
+        changed.append(fid)
+        hit = [r for r in rebases
+               if r.get("fact_id") == fid and r.get("old") == old and r.get("new") == new]
+        rows.append({"fact": fid, "old": old, "new": new,
+                     "declared": bool(hit),
+                     "ruling": hit[0].get("ruling") if hit else None})
+        if not hit:
+            missing.append(fid)
+    return {"ok": not missing, "changed": changed, "rows": rows, "missing": missing}
+
+
+def _semantic_diff_lines(changes: list[dict]) -> list[str]:
+    """六件之五：人可读语义差异摘要——改了哪几条、从什么改成什么（机器现算）。"""
+    lines: list[str] = []
+    for ch in changes:
+        fid, kinds = ch["fact_id"], ch["kinds"]
+        detail = ch.get("detail") or {}
+        if "symbols_changed" in detail:
+            d = detail["symbols_changed"]
+            if d.get("added") or d.get("removed"):
+                lines.append(f"符号 {d.get('name')}：{'新增' if d.get('added') else '删除'}")
+            for k, (b, a) in (d.get("fields") or {}).items():
+                lines.append(f"符号 {d.get('name')}：{k} 从 {b!r} 改成 {a!r}")
+            continue
+        if "sorts_changed" in detail:
+            d = detail["sorts_changed"]
+            if d.get("added") or d.get("removed"):
+                lines.append(f"种类 {d.get('name')}：{'新增' if d.get('added') else '删除'}")
+            for k, (b, a) in (d.get("fields") or {}).items():
+                lines.append(f"种类 {d.get('name')}：{k} 从 {b!r} 改成 {a!r}")
+            continue
+        if "terms_changed" in detail:
+            d = detail["terms_changed"]
+            if d.get("added") or d.get("removed"):
+                lines.append(f"词条 {d.get('id')}：{'新增' if d.get('added') else '删除'}")
+            for k, (b, a) in (d.get("fields") or {}).items():
+                lines.append(f"词条 {d.get('id')}：{k} 从 {b!r} 改成 {a!r}")
+            continue
+        for k in kinds:
+            if k in detail and isinstance(detail[k], list) and len(detail[k]) == 2:
+                lines.append(f"{fid}：{k} 从 {detail[k][0]!r} 改成 {detail[k][1]!r}")
+    return lines
+
+
+def _evidence_expected_false(after: dict, affected: list[str]) -> dict:
+    """六件之六：受影响公式的 expected=false 负例逐条列档（零条也如实记）。"""
+    sys.path.insert(0, str(PY))
+    import witness as wit
+
+    aff = set(affected)
+    rows = [{"id": c.get("id"), "fact": c.get("fact"), "note": c.get("note", "")}
+            for c in wit.load_cases_all(wit.WITNESS_DIR)
+            if c.get("fact") in aff and c.get("expected") is False]
+    return {"ok": True, "rows": rows, "count": len(rows)}
+
+
+def _evidence_tide_closure(before: dict, after: dict, deleted: list[str]) -> dict:
+    """七件之七·潮汐闭合证明（仅删除类）：删一条即掀潮，下游引用必须逐条显式点名。
+
+    口径（不另立语义，复用 tide_poc 的波及闭包）：
+      · 下游面＝以被删条目为根，在 before 声明边（派生边＋公理上下文）上求正向消费者闭包；
+      · 悬空面＝after 里仍引用被删条目的公式（派生边／公理上下文）与材料断言（derived_to）——
+        悬空即点名，不许静默消失；任一处悬空＝闭合不过＝不落账（rollback）。
+      · required＝本批有删除；非删除类不要求本件（ok 记 true，required 记 false）。
+    纯求值，不改盘。
+    """
+    if not deleted:
+        return {"ok": True, "required": False, "deleted": [], "downstream": [],
+                "dangling": [], "reason": "本批无删除，第七件不要求"}
+    sys.path.insert(0, str(PY))
+    import tide_poc as tp
+
+    edges: list[tuple[str, str]] = []
+    for state in (before["facts"], after["facts"]):
+        for fid, f in state.items():
+            for a in f["axiom_context"]:
+                edges.append((fid, a))
+            for u in f["derived_from"]:
+                edges.append((fid, u))
+    saved = list(tp.EDGES)
+    tp.EDGES[:] = edges
+    try:
+        downstream = sorted(tp.affect(set(deleted)))
+    finally:
+        tp.EDGES[:] = saved
+    gone = set(deleted)
+    dangling_facts = sorted(
+        fid for fid, f in after["facts"].items()
+        if (set(f["axiom_context"]) & gone) or (set(f["derived_from"]) & gone))
+    dangling_claims = sorted(
+        str(c.get("id")) for c in after.get("claims", [])
+        if set(c.get("derived_to", [])) & gone)
+    dangling = [f"公式 {fid}" for fid in dangling_facts] + \
+               [f"材料断言 {cid}" for cid in dangling_claims]
+    return {"ok": not dangling, "required": True, "deleted": sorted(gone),
+            "downstream": downstream, "dangling": dangling,
+            "reason": ("闭合：下游已点名、无悬空" if not dangling
+                       else "闭合不过：删后仍有悬空引用——rollback，不落账")}
+
+
+def build_evidence_pack(before: dict, after: dict, cls: dict | None = None,
+                        policy: dict | None = None, *,
+                        witness_runner=None, derive_runner=None,
+                        lean_runner=None, lean_baseline=None,
+                        rebases: list[dict] | None = None) -> dict:
+    """纯函数（除注入的现算器外）：证据包六件逐项现算；缺项即 missing 点名。
+
+    返回 {tier, tier_name, disposition, changes, basis, evidence}；evidence.items 逐件带
+    ok／明细，missing＝不 ok 的件名。签名走 sign_evidence（missing 非空即拒）。
+    """
+    pol = policy if policy is not None else load_policy()
+    c = cls if cls is not None else classify(before, after, pol)
+    affected = _evidence_affected(c["changes"])
+    deleted = sorted(set(before["facts"]) - set(after["facts"]))
+    items = {
+        "witness_bidirectional": (witness_runner(before, after, affected)
+                                  if witness_runner is not None
+                                  else _evidence_witness(before, after, affected)),
+        "derive_counterexample": (derive_runner(after, affected)
+                                  if derive_runner is not None
+                                  else _evidence_derive(after, affected)),
+        "lean_semantic": _evidence_lean(before, after, lean_baseline, lean_runner),
+        "identity_wave": _evidence_identity(
+            before, after, rebases if rebases is not None else _load_rebases()),
+        "semantic_diff": {"ok": bool(_semantic_diff_lines(c["changes"])),
+                          "lines": _semantic_diff_lines(c["changes"])},
+        "expected_false": _evidence_expected_false(after, affected),
+        "tide_closure": _evidence_tide_closure(before, after, deleted),
+    }
+    missing = [k for k in EVIDENCE_ITEMS
+               if not items[k].get("ok") and not
+               (k == "tide_closure" and not items[k].get("required"))]
+    evidence = {"items": items, "missing": missing,
+                "digest": "ed:" + sha16(_canon(items))}
+    survive = sorted(set(before["facts"]) & set(after["facts"]))
+    basis = {
+        "facts": len(after["facts"]),
+        "identities_stable": sum(1 for fid in survive
+                                 if before["facts"][fid]["identity"]
+                                 == after["facts"][fid]["identity"]),
+        "evidence_digest": evidence["digest"],
+    }
+    policy_meta = {"id": pol["policy"]["id"], "version": pol["_version"]}
+    return {"policy": policy_meta, "tier": c["tier"], "tier_name": c["tier_name"],
+            "disposition": c["disposition"], "basis": basis,
+            "changes": [{"fact_id": ch["fact_id"], "kinds": ch["kinds"]}
+                        for ch in c["changes"]],
+            "evidence": evidence}
+
+
+def _evidence_hash(policy_meta: dict, tier: str, disposition: str, basis: dict,
+                   changes: list[dict], evidence_digest: str) -> str:
+    body = {"policy": policy_meta, "tier": tier, "disposition": disposition,
+            "basis": basis, "changes": changes, "evidence_digest": evidence_digest}
+    return "ph:" + sha16(_canon(body))
+
+
+def _last_evidence_baseline(events: list[dict], retracted: set[int]):
+    """台账上最后一条未撤 evidence_signed 的 lean 降级数（无则 None）。"""
+    for i in range(len(events) - 1, -1, -1):
+        if i in retracted:
+            continue
+        ev = events[i]
+        if ev.get("kind") != EVIDENCE_KIND:
+            continue
+        try:
+            deg = ev["evidence"]["items"]["lean_semantic"]["degrade"]
+        except (KeyError, TypeError):
+            return None
+        return deg if isinstance(deg, int) else None
+    return None
+
+
+def sign_evidence(before: dict, after: dict, policy: dict | None = None,
+                  ledger_path: Path = DEFAULT_LEDGER, *,
+                  witness_runner=None, derive_runner=None,
+                  lean_runner=None, rebases: list[dict] | None = None) -> dict:
+    """内容类机器签：档位处置＝evidence → 证据包六件全过 → 追加 evidence_signed。
+
+    非法情形一律拒签、零落账：政策不在场／档位未命中／处置非 evidence／
+    六件任一不 ok（点名缺件）。绝不降级为 auto。
+    """
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {"decision": "REFUSED", "reason": f"政策不在场或不合口径：{e}",
+                "tier": None, "disposition": None}
+    c = classify(before, after, pol)
+    if not c["matched"]:
+        return {"decision": "REFUSED", "reason": "信号组合未命中任何档（政策 on_unmatched 从重）",
+                "tier": c["tier"], "disposition": c["disposition"]}
+    if c["disposition"] != "evidence":
+        return {"decision": "REFUSED",
+                "reason": f"档位 {c['tier']} 处置 {c['disposition']}（政策：非内容类机器签）",
+                "tier": c["tier"], "disposition": c["disposition"]}
+    events, _bad = load_events(ledger_path)
+    retracted, _src, _fail = _resolve_retractions(events)
+    baseline = _last_evidence_baseline(events, retracted)
+    packet = build_evidence_pack(before, after, c, pol,
+                                 witness_runner=witness_runner,
+                                 derive_runner=derive_runner,
+                                 lean_runner=lean_runner, lean_baseline=baseline,
+                                 rebases=rebases)
+    missing = packet["evidence"]["missing"]
+    if missing:
+        return {"decision": "REFUSED",
+                "reason": "证据包缺件（缺一不签，绝不降级为 auto）："
+                          + "；".join(EVIDENCE_ITEM_LABELS[m] for m in missing),
+                "tier": c["tier"], "disposition": c["disposition"],
+                "missing": missing, "evidence": packet["evidence"]}
+    prev = events[-1]["packet_hash"] if events else GENESIS
+    ph = _evidence_hash(packet["policy"], packet["tier"], packet["disposition"],
+                        packet["basis"], packet["changes"], packet["evidence"]["digest"])
+    ev = {"kind": EVIDENCE_KIND, "policy": packet["policy"], "tier": packet["tier"],
+          "disposition": packet["disposition"], "basis": packet["basis"],
+          "changes": packet["changes"], "evidence": packet["evidence"],
+          "prev": prev, "packet_hash": ph}
+    _append_event(ledger_path, ev)
+    return {"decision": "SIGNED", "event": ev, "packet": packet}
+
 
 
 # ==========================================================================
@@ -1933,6 +2476,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     except PolicyError as e:
         return [f"政策件不可载：{e}"], {"events": 0}
     autos = auto_tiers(pol)
+    evtiers = evidence_tiers(pol)
     fingerprints = known_fingerprints(pol)
     events, problems = load_events(ledger_path)
     # —— 撤单生效集（signoff_retracted 解析，tombstone）：被撤行不再计入台账红线
@@ -1941,7 +2485,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     problems += [retract_fail[i] for i in sorted(retract_fail)]
     seen: dict[str, int] = {}
     prev = GENESIS
-    n_auto = n_human = 0
+    n_auto = n_human = n_evidence = 0
     for i, ev in enumerate(events):
         if i in retracted:
             # 已撤行：不再计入台账红线与热集对表；prev 物理链照验（行仍在链上，链不断）。
@@ -1994,9 +2538,58 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                     and all(isinstance(c, dict) and c.get("fact_id")
                             and isinstance(c.get("kinds"), list) for c in chs)):
                 problems.append(f"{tag} 事件体不合 schema（changes 缺 fact_id／kinds）")
+        # —— 红线二之证据面（RUL signoff-scope-v2）：evidence_signed 只许 evidence 档、
+        #    六件缺一即红、证据摘要与事件体重算不符即红 ——
+        if kind == EVIDENCE_KIND:
+            n_evidence += 1
+            tier = ev.get("tier")
+            t = evtiers.get(tier)
+            if t is None:
+                problems.append(f"{tag} 档位 {tier!r} 非 evidence 档却出现 evidence_signed"
+                                f"（政策 evidence 档＝{sorted(evtiers)}）")
+            else:
+                allowed = set(t.get("allowed_change_kinds", []))
+                for ch in ev.get("changes", []) if isinstance(ev.get("changes"), list) else []:
+                    bad = set(ch.get("kinds", [])) - allowed
+                    if bad:
+                        problems.append(f"{tag} 变更种类越档：{ch.get('fact_id')} "
+                                        f"{sorted(bad)} 不在 {tier} 容许 {sorted(allowed)}")
+            if ev.get("disposition") != "evidence":
+                problems.append(f"{tag} disposition 非 evidence 却 evidence_signed")
+            if set(ev) != EVIDENCE_EVENT_KEYS:
+                problems.append(f"{tag} evidence_signed 事件体不合 schema（字段闭集 "
+                                f"{sorted(EVIDENCE_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            evd = ev.get("evidence")
+            if not (isinstance(evd, dict)
+                    and isinstance(evd.get("items"), dict)
+                    and set(evd["items"]) == set(EVIDENCE_ITEMS)):
+                problems.append(f"{tag} 证据包不合 schema（items 须恰为六件 "
+                                f"{list(EVIDENCE_ITEMS)}）")
+            else:
+                if evd.get("missing"):
+                    problems.append(f"{tag} 证据包缺件却仍落 evidence_signed："
+                                    f"{evd.get('missing')}（缺一不签）")
+                bad_items = [k for k in EVIDENCE_ITEMS
+                             if not (isinstance(evd["items"][k], dict)
+                                     and evd["items"][k].get("ok"))]
+                if bad_items:
+                    problems.append(f"{tag} 证据包有件不 ok 却仍落账：{bad_items}（fail-closed）")
+                if evd.get("digest") != "ed:" + sha16(_canon(evd["items"])):
+                    problems.append(f"{tag} 证据摘要与重算不符（包内任一件被改或哈希伪造）")
+            b = ev.get("basis")
+            if not (isinstance(b, dict) and isinstance(b.get("facts"), int)
+                    and isinstance(b.get("identities_stable"), int)
+                    and isinstance(b.get("evidence_digest"), str)):
+                problems.append(f"{tag} 事件体不合 schema（basis 缺 facts／identities_stable/"
+                                f"evidence_digest）")
+            chs = ev.get("changes")
+            if not (isinstance(chs, list)
+                    and all(isinstance(c, dict) and c.get("fact_id")
+                            and isinstance(c.get("kinds"), list) for c in chs)):
+                problems.append(f"{tag} 事件体不合 schema（changes 缺 fact_id／kinds）")
         # —— 红线三：packet_hash 查重（裁决事件面：人签/驳与 auto 签）、（auto_signed）重算、prev 链 ——
         ph = ev.get("packet_hash")
-        if kind in HUMAN_KINDS or kind == "auto_signed":
+        if kind in HUMAN_KINDS or kind in ("auto_signed", EVIDENCE_KIND):
             # 一包一决只对裁决事件；过程事件（blocked/escalated）可多条（回炉重签合法）
             if ph in seen:
                 problems.append(f"{tag} packet_hash 重复（与 #{seen[ph]} 同包双签）")
@@ -2008,6 +2601,14 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                                 ev.get("basis"), ev.get("changes"))
             if ph != _packet_hash(body):
                 problems.append(f"{tag} packet_hash 与重算不符（事件体被改或哈希伪造）")
+        elif kind == EVIDENCE_KIND:
+            # 证据事件哈希绑六件摘要：重算须对得上（证据摘要在上面已对表）
+            digest = ((ev.get("evidence") or {}).get("digest")
+                      if isinstance(ev.get("evidence"), dict) else None)
+            if not isinstance(digest, str) or ph != _evidence_hash(
+                    ev.get("policy"), ev.get("tier"), ev.get("disposition"),
+                    ev.get("basis"), ev.get("changes"), digest):
+                problems.append(f"{tag} packet_hash 与重算不符（证据事件体被改或哈希伪造）")
         elif kind in HUMAN_KINDS:
             # —— 红线五前半：人签事件体 schema（按政策版本选闭集）——
             n_human += 1
@@ -2099,8 +2700,12 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         _ptag, pdoc = found
         if _asset_change(pdoc) is not None:
             continue        # 资产包无公式面，不走近邻审计（资产漂移另在资产节查）
-        if pdoc.get("policy", {}).get("version") != pol["_version"]:
-            continue
+        nb_doc = pdoc.get("neighbors")
+        if not (isinstance(nb_doc, dict) and nb_doc.get("sim") is not None):
+            continue        # 近邻前的五件套老包无近邻面，审计无从重算（老包老签按其年代口径）
+        if (pdoc.get("policy", {}).get("version") != pol["_version"]
+                and not (isinstance(nb_doc.get("eyes"), list) and nb_doc["eyes"])):
+            continue        # 眼睛插座前的老包（无清单）：按签发年代口径，不追改
         if ev.get("kind") == VOLUNTARY_KIND:
             n_voluntary += 1
             n_vol_items += len(ev.get("neighbors") or [])
@@ -2123,6 +2728,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     asset_counts["rows"] = asset_rows
     asset_counts["problems"] = asset_problems
     stats = {"events": len(events), "auto_signed": n_auto,
+             "evidence_signed": sum(1 for j, e in enumerate(events)
+                                    if j not in retracted
+                                    and e.get("kind") == EVIDENCE_KIND),
              "human_signed": sum(1 for j, e in enumerate(events)
                                  if j not in retracted
                                  and e.get("kind") == "human_signed"),
@@ -2142,6 +2750,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
              "neighbor_audited": n_audited,
              "superseded_chain": [s["fingerprint"] for s in pol.get("superseded", [])],
              "auto_tiers": sorted(autos), "packet_tiers": sorted(ptiers),
+             "evidence_tiers": sorted(evtiers),
              "policy_version": pol["_version"],
              "packets": n_packets, "packet_store": pol["packet"]["store"],
              "assets": asset_counts}
@@ -2497,6 +3106,187 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("D1 负例·auto 档包拒签（处置不对口：auto 机器自签、ruling 走裁定）",
             r6["decision"] == "REFUSED" and "处置非 packet" in r6.get("reason", ""),
             r6.get("reason", ""))
+
+    # —— 内容类机器签正负例（RUL signoff-scope-v2）：符号／种类／词册判 E1；
+    #    证据包六件缺一不签；方向类改动仍走人签档。全程内存夹具＋临时台账 ——
+    if before["symbols"]:
+        sym_name = sorted(before["symbols"])[0]
+        after_sym = copy.deepcopy(before)
+        srow = dict(after_sym["symbols"][sym_name])
+        srow["type"] = "" if str(srow.get("type", "")).strip() else "count"
+        after_sym["symbols"][sym_name] = srow
+    else:                                        # 盘上无符号表：内存造一条
+        after_sym = copy.deepcopy(before)
+        after_sym["symbols"] = {"FIXTURE-SYM": {"name": "FIXTURE-SYM", "type": "count",
+                                                "term": "", "status": "proposed"}}
+    cls_sym = classify(before, after_sym, pol)
+    rec("E1 正例·符号 type 变判 E1（处置 evidence，不走人签）",
+        cls_sym["tier"] == "E1" and cls_sym["disposition"] == "evidence",
+        f"tier={cls_sym['tier']} disposition={cls_sym['disposition']}")
+    rec("E1 正例·符号变不再被 D0 吞掉（D0 的 all_absent 覆盖内容信号）",
+        cls_sym["signals"].get("symbols_changed") is True
+        and cls_sym["tier"] != "D0", str(cls_sym["signals"]))
+
+    after_sort = copy.deepcopy(before)
+    if after_sort.get("sorts"):
+        sn = sorted(after_sort["sorts"])[0]
+        srt = dict(after_sort["sorts"][sn])
+        srt["meaning"] = str(srt.get("meaning", "")) + "（夹具改一字的种类说明）"
+        after_sort["sorts"][sn] = srt
+    else:
+        after_sort["sorts"] = {"fixturesort": {"name": "fixturesort"}}
+    cls_sort = classify(before, after_sort, pol)
+    rec("E1 正例·种类表变判 E1（处置 evidence）",
+        cls_sort["tier"] == "E1" and cls_sort["signals"].get("sorts_changed") is True,
+        f"tier={cls_sort['tier']}")
+
+    after_term = copy.deepcopy(before)
+    if after_term.get("term_table"):
+        tid = sorted(after_term["term_table"])[0]
+        tr = dict(after_term["term_table"][tid])
+        tr["definition"] = str(tr.get("definition", "")) + "（夹具改一字的词条释义）"
+        after_term["term_table"][tid] = tr
+    else:
+        after_term["term_table"] = {"fixtureterm": {"id": "fixtureterm", "cn": "夹具词"}}
+    cls_term = classify(before, after_term, pol)
+    rec("E1 正例·词册变判 E1（处置 evidence）",
+        cls_term["tier"] == "E1" and cls_term["signals"].get("terms_changed") is True,
+        f"tier={cls_term['tier']}")
+
+    def _w_ok(_b, _a, _aff):
+        return {"ok": True, "rows": [], "missing": []}
+
+    def _d_ok(_a, _aff):
+        return {"ok": True, "edges": [], "red": []}
+
+    def _l_ok():
+        return {"ok": True, "degrade": 7, "typed_books": [], "fallback_books": [],
+                "legacy_books": []}
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        led = td / "evidence.ndjson"
+        r_ev = sign_evidence(before, after_sym, pol, led, witness_runner=_w_ok,
+                             derive_runner=_d_ok, lean_runner=_l_ok, rebases=[])
+        rec("E1 正例·证据包六件全过 → evidence_signed 落账（一行、无时间戳无随机）",
+            r_ev["decision"] == "SIGNED"
+            and r_ev["event"]["kind"] == EVIDENCE_KIND
+            and set(r_ev["event"]) == EVIDENCE_EVENT_KEYS
+            and not r_ev["event"]["evidence"]["missing"]
+            and len(led.read_text(encoding="utf-8").splitlines()) == 1,
+            r_ev.get("reason", ""))
+        rec("E1 正例·语义差异摘要人可读（改了哪条、从什么改成什么）",
+            bool(r_ev["packet"]["evidence"]["items"]["semantic_diff"]["lines"]),
+            str(r_ev["packet"]["evidence"]["items"]["semantic_diff"]["lines"])[:120])
+        p_ev, st_ev = check(led, pol, is_committed=lambda _rel: False)
+        rec("E1 正例·六红线零（evidence 事件自洽）", not p_ev, "；".join(p_ev[:3]))
+        rec("E1 正例·stats 报 evidence_signed 计数",
+            st_ev.get("evidence_signed") == 1
+            and st_ev.get("evidence_tiers") == ["E1", "E2"],
+            f"{st_ev.get('evidence_signed')}／{st_ev.get('evidence_tiers')}")
+
+        # 负例①：见证双向缺件 → 不签、零落账
+        led1 = td / "ev-miss1.ndjson"
+        r1 = sign_evidence(before, after_sym, pol, led1,
+                           witness_runner=lambda _b, _a, _aff: {"ok": False, "rows": [],
+                                                                "missing": ["FIXTURE"]},
+                           derive_runner=_d_ok, lean_runner=_l_ok, rebases=[])
+        rec("E1 负例·证据缺第①件（见证双向）即不签且零落账",
+            r1["decision"] == "REFUSED" and "①" in r1.get("reason", "")
+            and "missing" in r1 and not led1.exists(), r1.get("reason", ""))
+
+        # 负例②：推导边反例搜索有红 → 不签、零落账
+        led2 = td / "ev-miss2.ndjson"
+        r2 = sign_evidence(before, after_sym, pol, led2, witness_runner=_w_ok,
+                           derive_runner=lambda _a, _aff: {"ok": False, "edges": [],
+                                                           "red": ["FIXTURE-EDGE"]},
+                           lean_runner=_l_ok, rebases=[])
+        rec("E1 负例·证据缺第②件（推导边反例有红）即不签且零落账",
+            r2["decision"] == "REFUSED" and "②" in r2.get("reason", "")
+            and not led2.exists(), r2.get("reason", ""))
+
+        # 负例③：lean 语义档算不了／不绿 → 不签、零落账
+        led3 = td / "ev-miss3.ndjson"
+        r3 = sign_evidence(before, after_sym, pol, led3, witness_runner=_w_ok,
+                           derive_runner=_d_ok,
+                           lean_runner=lambda: {"ok": False, "reason": "夹具：lean 算不了"},
+                           rebases=[])
+        rec("E1 负例·证据缺第③件（lean 语义档不绿）即不签且零落账",
+            r3["decision"] == "REFUSED" and "③" in r3.get("reason", "")
+            and not led3.exists(), r3.get("reason", ""))
+
+        # 方向类仍人签：新增公式判 D1(packet)，sign_evidence 不得代签
+        led4 = td / "ev-dir.ndjson"
+        r4 = sign_evidence(before, after_add, pol, led4)
+        rec("方向类不许机器代签·新增公式仍判 D1(packet)，evidence 路径拒签",
+            cls_add["tier"] == "D1" and cls_add["disposition"] == "packet"
+            and r4["decision"] == "REFUSED" and "非内容类" in r4.get("reason", "")
+            and not led4.exists(), r4.get("reason", ""))
+
+        # 红线二可杀·证据包被改（降级数篡改）→ 摘要重算不符即红
+        bad_ev = copy.deepcopy(r_ev["event"])
+        bad_ev["evidence"]["items"]["lean_semantic"]["degrade"] = 999
+        led_bad = td / "ev-tampered.ndjson"
+        led_bad.write_text(_canon(bad_ev) + "\n", encoding="utf-8")
+        p_bad, _ = check(led_bad, pol, is_committed=lambda _rel: False)
+        rec("红线二可杀·证据包篡改（降级数改 999）即红（摘要在摘要重算）",
+            any("证据摘要与重算不符" in x for x in p_bad), "；".join(p_bad[:3]))
+
+        # 红线二可杀·缺件却仍落 evidence_signed（强写 missing）→ 红
+        bad_ev2 = copy.deepcopy(r_ev["event"])
+        bad_ev2["evidence"]["missing"] = ["lean_semantic"]
+        bad_ev2["evidence"]["digest"] = "ed:" + sha16(_canon(bad_ev2["evidence"]["items"]))
+        bad_ev2["packet_hash"] = _evidence_hash(
+            bad_ev2["policy"], bad_ev2["tier"], bad_ev2["disposition"],
+            bad_ev2["basis"], bad_ev2["changes"], bad_ev2["evidence"]["digest"])
+        led_bad2 = td / "ev-missing-forced.ndjson"
+        led_bad2.write_text(_canon(bad_ev2) + "\n", encoding="utf-8")
+        p_bad2, _ = check(led_bad2, pol, is_committed=lambda _rel: False)
+        rec("红线二可杀·证据缺件却仍落 evidence_signed 即红（缺一不签）",
+            any("证据包缺件却仍落" in x for x in p_bad2), "；".join(p_bad2[:3]))
+
+    # —— 删除走证据签＋第七件潮汐闭合证明（RUL signoff-scope-v2 用户驳回修正一）——
+    # 盘上事实全被消费（无天然叶）：内存造一条只存在于 before 的叶条目，再删掉它。
+    before_del = copy.deepcopy(before)
+    before_del["facts"]["EVI-96"] = {
+        "expression": "x_leaf = x_leaf", "axiom_context": [], "derived_from": [],
+        "identity": "si:" + "9" * 16, "tier": "alpha_normalized",
+        "label": "删除夹具叶条目", "gloss": "只用于删除证据签夹具，无人消费。"}
+    after_del = copy.deepcopy(before)
+    cls_del = classify(before_del, after_del, pol)
+    rec("E2 正例·删条目判 E2（处置 evidence，不人签）",
+        cls_del["tier"] == "E2" and cls_del["disposition"] == "evidence",
+        f"tier={cls_del['tier']} disposition={cls_del['disposition']}")
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        led = td / "delete.ndjson"
+        r_del = sign_evidence(before_del, after_del, pol, led,
+                              witness_runner=_w_ok, derive_runner=_d_ok,
+                              lean_runner=_l_ok, rebases=[])
+        tide = r_del.get("packet", {}).get("evidence", {}).get("items", {}).get(
+            "tide_closure", {})
+        rec("E2 正例·删除证据包带第七件潮汐闭合证明且闭合（下游点名、无悬空）→ 落账",
+            r_del["decision"] == "SIGNED" and tide.get("required") is True
+            and tide.get("ok") is True and tide.get("deleted") == ["EVI-96"]
+            and not tide.get("dangling")
+            and len(led.read_text(encoding="utf-8").splitlines()) == 1,
+            r_del.get("reason", ""))
+        # 负例：删后仍留悬空引用（材料断言回指被删条目）→ 闭合不过、rollback 零落账
+        after_bad = copy.deepcopy(after_del)
+        after_bad["claims"] = list(after_bad["claims"]) + [
+            {"id": "M-FIXTURE-DANGLE", "text": "删后悬空回指夹具。", "terms": [],
+             "disposition": "derived", "derived_to": ["EVI-96"]}]
+        led_bad = td / "delete-dangling.ndjson"
+        r_bad = sign_evidence(before_del, after_bad, pol, led_bad,
+                              witness_runner=_w_ok, derive_runner=_d_ok,
+                              lean_runner=_l_ok, rebases=[])
+        rec("E2 负例·删后悬空引用（潮汐闭合不过）即不签且零落账（rollback）",
+            r_bad["decision"] == "REFUSED" and "⑦" in r_bad.get("reason", "")
+            and not led_bad.exists(), r_bad.get("reason", ""))
+        # 非删除类不要求第七件：符号变的包 tide_closure.required=False
+        rec("E1 正例·非删除类第七件不要求（required=false，不因缺它拒签）",
+            r_ev["packet"]["evidence"]["items"]["tide_closure"]["required"] is False,
+            str(r_ev["packet"]["evidence"]["items"]["tide_closure"]))
 
     # —— 近邻处置事务正负例（RUL probe-layers §三；热包＝新公式文本全抄 GRA-02 语料 →
     #     L5 相似度 1.0 ≥ 阈值，全程临时目录，不碰生产台账）——

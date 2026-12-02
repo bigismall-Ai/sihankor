@@ -5,17 +5,21 @@
 # 授权链：RUL signoff-d0（人签政策）→ 本件 → 机器按政策执行、落 auto_signed 实例事件（人签政策、机器签实例）。
 #   签核包五件套（[packet] 段）：RUL signoff-d0 起步、RUL signoff-packet 补全；
 #   近邻节＋处置事务＋审计回放（[neighbors] 段与事件扩员）：RUL probe-layers。
+#   内容类由证据包机器签（E1 档＋evidence_signed 事件＋[evidence] 六件）：RUL signoff-scope-v2
+#   （2026-12-02 用户裁定：符号／种类／词册／公式这类计算与正反例不该甩给人签）。
 # 事件台账：core/law/signoffs.ndjson（append-only，无时间戳无随机）。
 
 [policy]
 id = "signoff-policy"
 ruling = "signoff-d0"
 on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
-dispositions = ["auto", "packet", "ruling"]   # 处置闭集：机器自动签／机器备签人点头／必须裁定
-event_kinds = ["auto_signed", "human_signed", "signoff_rejected",
+dispositions = ["auto", "evidence", "packet", "ruling"]   # 处置闭集：机器自动签／机器凭证据包签／机器备签人点头／必须裁定
+event_kinds = ["auto_signed", "evidence_signed", "human_signed", "signoff_rejected",
                "signoff_blocked_neighbor", "neighbor_escalated", "neighbor_disposition",
                "signoff_retracted"]
 # 台账事件种类闭集；别的种类一律红。
+# evidence_signed＝内容类机器签（RUL signoff-scope-v2）：证据包六件全过才落账，
+#   缺一件即不签（fail-closed，绝不降级为 auto）；字段含证据包摘要，可回放。
 # human_signed／signoff_rejected＝D1 收签流（RUL preflight-screws §三：人签/驳包裁决，
 #   带 policy 引用与 prev 链，无时间戳无随机；一包一决——同包双签即红线三）。
 # signoff_blocked_neighbor／neighbor_escalated＝近邻处置事务的过程事件（RUL probe-layers §三）：
@@ -47,6 +51,9 @@ edges_changed = "存活条目的 derived_from 变了"
 identities_changed = "存活条目的身份指纹变了"
 axioms_changed = "公理 id 集或语句文本变了"
 tiers_demoted = "存活条目从可解析退到解析不了（退人档）"
+symbols_changed = "符号表 type／term／status 变了（内容类，RUL signoff-scope-v2）"
+sorts_changed = "种类表（sorts.toml）任一条变了（内容类）"
+terms_changed = "词册（terms.toml）任一条变了（内容类）"
 
 # 变更种类词表（闭集）：变更清单只产这些种类；每档声明自己容许哪些（红线二求值用）。
 [change_kinds]
@@ -60,6 +67,9 @@ axiom = "公理语句变了"
 added = "新条目"
 removed = "条目消失"
 demoted = "退人档"
+symbols_changed = "符号表 type／term／status 变"
+sorts_changed = "种类表变"
+terms_changed = "词册变"
 
 # 分级：求值顺序＝本文件罗列顺序（first-match，命中即停）。
 [[tier]]
@@ -69,6 +79,7 @@ disposition = "auto"                # 机器自动核签（唯一授权：政策
 all_absent = [                      # 全部信号为假才命中：fact_id 集不变、每条身份不变、公理语句集不变
   "facts_added", "facts_removed", "expressions_changed", "contexts_changed",
   "edges_changed", "identities_changed", "axioms_changed", "tiers_demoted",
+  "symbols_changed", "sorts_changed", "terms_changed",
 ]
 allowed_change_kinds = ["label", "gloss"]   # auto_signed 事件里的变更种类必须全在此列
 
@@ -79,6 +90,7 @@ disposition = "packet"              # 机器备签，人点头
 all_absent = [
   "facts_removed", "expressions_changed", "contexts_changed", "edges_changed",
   "identities_changed", "axioms_changed", "tiers_demoted",
+  "symbols_changed", "sorts_changed", "terms_changed",
 ]
 
 [[tier]]
@@ -101,9 +113,53 @@ any_present = ["edges_changed"]
 
 [[tier]]
 id = "D5"
-name = "删条目或退人档"
+name = "退人档"
 disposition = "ruling"
-any_present = ["facts_removed", "tiers_demoted"]
+any_present = ["tiers_demoted"]
+
+# E1＝内容类（RUL signoff-scope-v2）：符号表的 type／term／status、种类表、词册、纯类型补全。
+# 处置＝evidence（机器凭证据包签，人不点头）；方向类信号任一在场即不命中本档（上面各档优先）。
+# 混合变更（方向＋内容）在本档落空 → on_unmatched＝ruling（fail-closed，机器不替人挡方向）。
+[[tier]]
+id = "E1"
+name = "内容类：符号／种类／词册／纯类型补全（证据包机器签）"
+disposition = "evidence"
+all_absent = [
+  "facts_added", "facts_removed", "expressions_changed", "contexts_changed",
+  "edges_changed", "identities_changed", "axioms_changed", "tiers_demoted",
+]
+any_present = ["symbols_changed", "sorts_changed", "terms_changed"]
+allowed_change_kinds = ["symbols_changed", "sorts_changed", "terms_changed"]
+
+# E2＝内容类·删除条目（RUL signoff-scope-v2 用户驳回修正一）：删条文改走证据签，
+# 不人签；删即掀潮，证据包必带第七件「潮汐闭合证明」（下游悬空逐条点名，闭合不过
+# 即 rollback 零落账）。纯表达／派生边／身份变动的混合批由上面各档先接（走 ruling）。
+[[tier]]
+id = "E2"
+name = "内容类：删除条目（证据包机器签＋潮汐闭合证明）"
+disposition = "evidence"
+all_absent = [
+  "expressions_changed", "contexts_changed", "edges_changed", "identities_changed",
+  "axioms_changed", "tiers_demoted",
+]
+any_present = ["facts_removed"]
+allowed_change_kinds = ["removed"]
+
+# 证据包七件（RUL signoff-scope-v2）——包面字段闭集住本件，代码只求值：
+# 一、受影响公式的见证双向（每条至少一正一反）；
+# 二、受影响推导边的反例搜索结果（有红即拒）；
+# 三、lean_sketch --semantic 绿且降级数不增（基线＝台账上一条 evidence_signed）；
+# 四、身份波清单＋rebase 申报齐；
+# 五、语义差异摘要（人可读，改了哪几条、从什么改成什么）；
+# 六、本次预期的 expected=false 逐条列档；
+# 七、潮汐闭合证明（仅删除类必带；非删除类不要求）。
+# 缺一不签：任一件缺/算红/算不了即不落 evidence_signed，点名缺件，绝不降级为 auto。
+[evidence]
+ruling = "signoff-scope-v2"
+items = [
+  "witness_bidirectional", "derive_counterexample", "lean_semantic",
+  "identity_wave", "semantic_diff", "expected_false", "tide_closure",
+]
 
 # 签核包六件套（[packet]，RUL signoff-packet 五件＋RUL probe-layers 近邻节）——包面字段闭集
 # 住本件，代码只求值。六件：变更清单／波及闭包／查重比对／人话 lint／RT 四检／近邻节；
@@ -198,6 +254,27 @@ digest_keys = [
 #   零改动，照近邻时代闭集冻结，老包老签零追改。
 [[superseded]]
 fingerprint = "sp:857985d970ac980d"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+
+# sp:9971…＝内容类改版前版（六件套＋撤单时代，108 条人签／143 包全在此版下落账）。
+#   本版起 dispositions 扩 evidence、event_kinds 扩 evidence_signed、档位扩 E1
+#   （RUL signoff-scope-v2）——包面六件套与人签事件闭集零改动，老包老签零追改
+#   （照近邻时代闭集冻结，RUL probe-layers §五）。
+[[superseded]]
+fingerprint = "sp:9971ee029eca4ec2"
 human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
 packet_sections = [
   "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
