@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完廿五道门；任一红即红。
+"""总门禁（gates）——一条命令跑完廿八道门；任一红即红。
 
 用法：
-    python3 py/gates.py                # 全量面（缺省，27 道门）
+    python3 py/gates.py                # 全量面（缺省，28 道门）
     python3 py/gates.py --face session # 会话面（跳 4 跑 21，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
@@ -16,7 +16,7 @@ stdout 末行输出单行 JSON。
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
 类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
-廿七道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+廿八道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -24,28 +24,30 @@ stdout 末行输出单行 JSON。
   2. 裁定      ruling check           （格式、编号、引用）
   3. 证书      certificates           （Lean 证明：文件、hash、命令）
   4. 见证      witness                （正反样例）
-  5. 覆盖      coverage               （公式有材料锚、有见证；铭牌有考卷）
-  6. 合拢      rt-check               （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
-  7. 词册      terms                  （id/cn/别名/状态/释义，断言用词在册）
-  8. 符号      symbols                （式子与符号表对表，派生面重算）
-  9. 核签      signoff check          （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
+  5. 推导      derive-check           （推导边反例搜索：夹具声明的有限模型上搜「父真∧子假」，
+               单一声明模型反例才判红；另核同书全册能否同时满足）
+  6. 覆盖      coverage               （公式有材料锚、有见证；铭牌有考卷）
+  7. 合拢      rt-check               （RT-02/03/04/05 四检：覆盖、无走私、回指可解、新鲜）
+  8. 词册      terms                  （id/cn/别名/状态/释义，断言用词在册）
+  9. 符号      symbols                （式子与符号表对表，派生面重算）
+ 10. 核签      signoff check          （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
               RUL signoff-d0/signoff-packet/preflight-screws §三）
- 10. 誊写      transcriber --check    （铭牌、事件链、账图对账；RUL transcriber-v1）
- 11. Lean      lean-sketch --all
- 12. 通道      intake --replay-all
- 13. 视图      view --check           （模板件、回指列、材料册；RUL view-template）
- 14. 铁鸟      pcm --check            （PCM 全跑＋报告新鲜度＋账链自洽＋零未处置偏差；RUL iron-bird-env）
- 15. 真机对表  crosscheck --check     （Rust 核心 v0 构建＋跑批＋与铁鸟账本逐事件对表零偏差
+ 11. 誊写      transcriber --check    （铭牌、事件链、账图对账；RUL transcriber-v1）
+ 12. Lean      lean-sketch --all
+ 13. 通道      intake --replay-all
+ 14. 视图      view --check           （模板件、回指列、材料册；RUL view-template）
+ 15. 铁鸟      pcm --check            （PCM 全跑＋报告新鲜度＋账链自洽＋零未处置偏差；RUL iron-bird-env）
+ 16. 真机对表  crosscheck --check     （Rust 核心 v0 构建＋跑批＋与铁鸟账本逐事件对表零偏差
               ＋双跑确定性＋报告新鲜度；RUL rust-core-v0）
- 16. 内核对表  kernel-check --check   （Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
+ 17. 内核对表  kernel-check --check   （Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
               逐行逐字节零差＋向量面 cargo test 全绿＋双跑与向量新鲜度；权威不翻，RUL rust-core-v1）
- 17. 提交门    hookgate               （GRA-14 执法面在位检查）
- 18. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
+ 18. 提交门    hookgate               （GRA-14 执法面在位检查）
+ 19. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
               AGENTS.md 生成物新鲜度——手改即红；负例四型自证。RUL cli-registry）
- 19. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
+ 20. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
               RUL context-assembler）
- 20. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
- 21. 聊天口    chat-entry --selftest（锚点工作台＋干活循环＋拆解检出接线＋自主档位＋问句分流＋判官独立＋本地四件套：拆解全链／
+ 21. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
+ 22. 聊天口    chat-entry --selftest（锚点工作台＋干活循环＋拆解检出接线＋自主档位＋问句分流＋判官独立＋本地四件套：拆解全链／
               编辑四操作／规划器边契约／五触发退人闭集／自动收退重试／白名单与 --live／
               检查执法硬证（按落点扩展名族·τ 纠偏留痕）／交付卡三档／@1 老账兼容重放／
               LlmDecomposer 缺席回退／塔桥缺席退 canon-only／持久面装载回写救回／重放字节／
@@ -55,19 +57,19 @@ stdout 末行输出单行 JSON。
               〔CRITERIA-C7X5 三格合并式：塔判同＝格 same admit·塔判异才问交叉分格 contra/
               unrelated·交叉缺席降单席——换装批 2026-10-28 塔席换 c7-sib4ABC〕／质检闸拒复述
               〔INT-08 树良构灰条可救回·缺席免闸〕／参数缺省与 [chat-models] 保段；RUL chat-entry-mvp1）
- 22. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
+ 23. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
               〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
- 23. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
+ 24. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
               锚点须逐字在法册里、登记检查不许无人引用；负例五型自证；RUL header-claims）
- 24. 执法登记  enforcement-registry verify
+ 25. 执法登记  enforcement-registry verify
                                     （每条法条一张执法牌：登记册装载即验＋三查对表〔执法点在场∧
               语义钉在台账最近行真绿∧对表无差〕＋门禁台账判读〔最新行 commit==HEAD ∧
               dirty=false〕＋候选面新鲜；RUL enforcement-registry-law）
- 25. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
+ 26. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
               RUL model-coverage-law）
- 26. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
+ 27. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
               那些法条的执法点；钉面清单住 core/law/gate-wiring.toml）
- 27. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
+ 28. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
               在位∧留红码纪律〕＋负例四型自证）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
@@ -96,6 +98,7 @@ GATES = [
     ("裁定", "ruling", ["check"]),
     ("证书", "certificates", []),
     ("见证", "witness", []),
+    ("推导", "derive-check", []),
     ("覆盖", "coverage", []),
     ("合拢", "rt-check", []),
     ("词册", "terms", []),
