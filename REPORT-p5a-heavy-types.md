@@ -176,7 +176,7 @@ context          worktree=b794ba909528d950  HEAD=b794ba909528d950
 
 ---
 
-## 八、交付清单（分支 law/p5a-heavy-types，六笔）
+## 八、交付清单（分支 law/p5a-heavy-types，七笔）
 
 ```
 2cade86 feat(lean): 语义档扩能——有界量词／Σ／并集接线＋数字字面量按上下文定种类＋实数种类
@@ -184,8 +184,45 @@ context          worktree=b794ba909528d950  HEAD=b794ba909528d950
 8f93cfc feat(law): 进化控制册符号填真类型（32 条）——降级 8→0
 5d8234d feat(law): 往返闭包册符号填真类型（22 条）——降级 1→0
 31b15cb docs(law): 词册补 16 条＋符号表 26 条提 stable（类型层的落点）
-（本笔）docs: P5-A 重债书类型化报告——109→68、11 处撞名待裁
+58f48e7 docs: P5-A 重债书类型化报告——109→68、11 处撞名待裁
+2f26101 chore: P5-A 补笔——AGENTS 随新报告续鲜＋执法候选面重渲＋门禁台账落盘
 ```
+
+## 九、收口 taskbook close（原样贴，两次；未合并）
+
+第一次（补笔前）：
+
+```
+收口闸 close：…／分支 law/p5a-heavy-types／基线 integ/p0-p6
+基线红名单来源：台账最近一行（commit=e444bb52）（1 道红）
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+  ✗ gates 两趟对照——第二趟比基线多红：自报、执法登记
+  ✗ 补笔检查——AGENTS.md 重渲后与提交里那件不同（补笔没做或做了没提交）
+  ✓ commit 信息含批号/规范前缀
+── 合计：4/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 4, …}}
+```
+
+两次红里有三处是本批自己欠的账，已当场补齐（补笔一笔 `2f26101`）：AGENTS 重渲、执法候选面重渲（`enforcement_registry.py scan`，符号表一改就必须重渲，否则第 24 道门判"生成物手改"）。
+
+第二次（补笔后，终态）：
+
+```
+收口闸 close：…／分支 law/p5a-heavy-types／基线 integ/p0-p6
+基线红名单来源：台账最近一行（commit=58f48e73）（3 道红）
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件（找 ['runtime/tests/test_*.py', 'runtime/proofs/**', 'experiments/rigs/**/test_*.py']）
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 1 道：聊天口）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+── 合计：2/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 2, "baseline": ["自报", "聊天口", "执法登记"], …}}
+```
+
+**剩下两红的性质**：close 闸要求每个分支都带 `runtime/tests/test_*.py` 考题件；本轨是**法源侧字典＋类型层**批，
+按令不许碰 `runtime/`（他窗在制），故这两红是结构性红，不是本批遗漏。另：全量门只由 close 自己跑了两趟，
+我没有另跑第二趟（按编排令）；两趟对照的残余红只剩「聊天口」（环境红，基线就有）。
 
 模型书（`core/mathematical-model/*.toml`）**零改动**；`py/gates.py`、`cli-registry.toml`、`gate-wiring.toml`、
 `model-coverage.toml`、`py/witness/`、`generated/` 均未碰。
