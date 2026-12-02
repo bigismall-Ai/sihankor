@@ -19,6 +19,18 @@ reason_code 不进 real 类，永久如此」写死在本件（考题⑤重放�
     unknown verdict 一律不进冷面（钉死）：门判 unknown、task.failed 没带
     reason_code，都不是「死」，不许进冷面。
 
+门 fail 的归属（两跳精确链——冷面归属批 2026-12-02）：
+    gate.evaluated 的「试过什么」**不走启发式**（同轮同人的最后一次调用——
+    真实账上会把门 fail 误归到 report_verdict），改走证据链两跳：
+      ① payload.evidence（ev:<id> 列表）→ 账上 payload.id 匹配的
+         evidence.produced 事件；
+      ② 该证据 payload.refs（out_hash 列表）→ 账上 payload.out_hash 匹配的
+         tool.returned，取 tool＋args_hash。
+    两跳任一解析不出（evidence id 无对应 produced／refs 指空）⇒ **口径 b**
+    窄门：tried 两格置空串（照 dropped 源无归属条目的既有形）——死状是账面
+    事实，不许因归属解析失败而消失；但也不许静默误归属到别的调用上。
+    task.failed 分支无证据链，仍走 `_tried_of_tool` 启发式（本批不删不扩）。
+
 条目规格三件（纯机械，B5：无「为何死」自由文本）：
     tried   试过什么：工具＋参数指纹（args_hash）
     death   死状：事件型＋verdict＋退出码（或丢弃型）
@@ -37,6 +49,10 @@ DROPPED_EVENT = "dropped"
 TOOL_RETURNED_EVENT = "tool.returned"
 CONTEXT_EVENT = "context.assembled"
 
+#: 证据产出事件型（**既有**事件型，非新增——门 fail 两跳精确链第一跳的锚；
+#: 发射面在 gateway.py::record_evidence）。
+EVIDENCE_PRODUCED_EVENT = "evidence.produced"
+
 #: verdict 闭集（门判三值）：只有 fail 是「死」；unknown 是判不了，不是死。
 FAIL_VERDICT = "fail"
 
@@ -50,6 +66,7 @@ def fold(events: list[dict], policy: dict, config_version: str = "") -> dict:
     source_whys = set(policy.get("source_whys") or [])
     cap = int(policy.get("entry_cap") or 0)
     returns, by_hash = _index_returns(events)
+    evidence_index = _index_evidence(events)
     entries: list[dict] = []
     for idx, ev in enumerate(events):
         etype = str(ev.get("type") or "")
@@ -59,9 +76,7 @@ def fold(events: list[dict], policy: dict, config_version: str = "") -> dict:
                 continue                       # pass／unknown 不进冷面
             entries.append(_entry(
                 event=GATE_EVENT, verdict=FAIL_VERDICT,
-                tried=_tried_of_tool(payload, returns)
-                or {"tool": f"gate:{str(payload.get('gate') or '')}",
-                    "args_fp": sha16(canonical_json(payload.get("evidence") or []))},
+                tried=_tried_of_chain(payload, evidence_index, by_hash),
                 exit_code=_last_exit_code(events, idx),
                 line=idx, out_hash=""))
         elif etype == TASK_FAILED_EVENT:
@@ -231,6 +246,24 @@ def _index_returns(events: list[dict]) -> tuple[list[dict], dict]:
     return rows, by_hash
 
 
+def _index_evidence(events: list[dict]) -> dict:
+    """证据产出索引：证据 id → evidence.produced 的 payload（两跳精确链第一跳）。
+
+    只认既有事件型 `evidence.produced`（发射面 gateway.py::record_evidence）；
+    零新增载荷键——索引的键就是事件 payload 已有的 `id`。
+    """
+    index: dict[str, dict] = {}
+    for ev in events:
+        if str(ev.get("type") or "") != EVIDENCE_PRODUCED_EVENT:
+            continue
+        p = ev.get("payload") or {}
+        ev_id = str(p.get("id") or "")
+        if not ev_id:
+            continue
+        index[ev_id] = p
+    return index
+
+
 def _tried_of_tool(payload: dict, rows: list[dict]) -> dict | None:
     """「试过什么」的归属：同轮同人的最后一次工具调用；没有就退到账上最后一次。
 
@@ -244,6 +277,29 @@ def _tried_of_tool(payload: dict, rows: list[dict]) -> dict | None:
     if same:
         return same[-1]["tried"]
     return rows[-1]["tried"] if rows else None
+
+
+def _tried_of_chain(payload: dict, evidence_index: dict, by_hash: dict) -> dict:
+    """门 fail 的「试过什么」：两跳精确链（证据 → 引用 → 调用）。
+
+    第一跳：payload.evidence（ev:<id> 列表）→ 账上 payload.id 匹配的
+            evidence.produced 事件；
+    第二跳：该证据 payload.refs（out_hash 列表）→ 账上 payload.out_hash 匹配的
+            tool.returned，取 tool＋args_hash。
+
+    **fail-closed 窄门（口径 b）**：两跳任一解析不出（evidence id 无对应
+    produced／refs 指空）⇒ 返回两格空串（照 dropped 源无归属条目的既有形）——
+    死状是账面事实（不许条目消失），但也不许静默误归属到别的调用上。
+    """
+    for ev_id in (payload.get("evidence") or []):
+        produced = evidence_index.get(str(ev_id))
+        if not produced:
+            continue
+        for ref in (produced.get("refs") or []):
+            row = by_hash.get(str(ref))
+            if row:
+                return dict(row["tried"])
+    return {"tool": "", "args_fp": ""}
 
 
 def _last_exit_code(events: list[dict], upto: int) -> int | None:
