@@ -41,6 +41,10 @@
 有限域刻意取小（多数种类单元素，个别 2–3 元素），这是「存在一个模型」的最小证据，不是
 「全部情形都如此」的证明——门的状态本来就写作「有限模型内未找到反例（非证明）」。
 
+3. **回归考题（`runtime/tests/test_derive_book_model.py`，6 例）**：三本模型在场且全册同真、
+   75 条边全部由整册模型判成「已判定」无反例、闸可杀（模型里子假必红）、加载器 fail-closed
+   （kind 不对／同键多值拒收）。`close` 的「考题实跑绿」一项即跑这 6 例。
+
 ## 二、重跑结果（`env PYTHONPATH=py python3 py/derive_check.py`，退出码 0）
 
 | 书 | 边数 | 改前 已判定/判不了 | 改后 已判定/判不了 | 红 |
@@ -121,3 +125,22 @@
 2. `effect` 符号跨类按裁定改法源（正名或拆分），并重渲受影响公式的 Lean/视图面。
 3. 若要让「已判定」更有分量，可给整册模型加多元素域（当前多为单元素），或对同一模型做
    多赋值抽样，把「一个模型无反例」升级成「一族模型无反例」。
+
+## 七、收口闸 close（实测）
+
+命令：
+`env PYTHONPATH=py python3 py/taskbook.py close --worktree <本工作树> --branch law/p5c-global-model --base integ/p0-p6`
+
+结果：**0/5 项红**（status ok）。
+
+```
+✓ 分支相对 master 有提交且 diff 含考题文件——6 笔提交；考题件：runtime/tests/test_derive_book_model.py
+✓ 考题实跑绿（对新考题件跑 discover）——test_derive_book_model:绿
+✓ gates 两趟对照（第二趟不劣于基线红名单）——红 2 道：聊天口、执法登记（与基线同）
+✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位
+```
+
+说明：close 依政策自身跑两趟 gates；基线红名单（聊天口／执法登记）来自台账最近一行，
+本批未新增红门。close 跑出的 `core/law/gate-ledger.ndjson` 台账行未扫进施工提交
+（原因见 §四.6，台账新鲜度是既有基线红，不混入本批 diff）。
