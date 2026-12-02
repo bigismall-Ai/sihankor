@@ -128,7 +128,36 @@
 
 ---
 
-## 七、给下一线的三件事
+## 七、收口闸 close（原样贴）
+
+命令：`env PYTHONPATH=py python3 py/taskbook.py close --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p5e-split2 --branch law/p5e-split-2 --base master`
+
+```
+收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-p5e-split2（分支 law/p5e-split-2／基线 master）
+基线红名单来源：台账最近一行（commit=d57bb96b）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——3 笔提交；考题件：runtime/tests/test_math_governance_b88.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_math_governance_b88:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 1 道：聊天口；基线来源：台账最近一行（commit=d57bb96b））
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "ok", "detail": {"failed": 0,
+ "baseline": ["聊天口", "执法登记"], "baseline_source": "台账最近一行（commit=d57bb96b）"}}
+```
+
+口径说明：close 自己跑两趟 gates。第一趟把门禁台账行锚到当前 HEAD 后，「执法登记」在趟间
+自然转绿——所以第二趟只剩「聊天口」一道（基线 2 道），不劣化。台账行不入施工提交（照 P5-A／
+P5-D2 先例）。本报告最后一笔是纯文档提交（close 之后补读数），不碰判据与生成面。
+
+## 八、提交清单
+
+```
+11bc0e0 feat: P5-E 拆名二批——9 条全拆（模型／签名／词册／见证夹具／身份申报）
+c62a2f5 docs: P5-E 拆名二批施工报告（九条全拆／三道验收／签核／门禁对照）
+12522e2 chore: P5-E 补笔——AGENTS 重渲（根文件表纳入本批报告）
+```
+
+## 九、给下一线的三件事
 
 1. `effect`／`cycle` 的代码侧仍停在旧读法（见 §一末）；要不要改代码、改哪一侧，等人裁。
 2. `x` 台账只列了 12 条公式；ANC-02（`anchor.link(e,x,y)`）等未列入的 `x` 本批未动——
