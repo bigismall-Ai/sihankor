@@ -32,7 +32,7 @@
 - 裁定：85 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：28 道（py/gates.py GATES 现数）
-- CLI：57 件仓内（被门引 28 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：58 件仓内（被门引 28 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -68,7 +68,7 @@
 27. 真机运行时 ← runtime-tests（py/runtime_tests.py）
 28. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（57 件仓内＋3 行指针）：
+命令（58 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -92,6 +92,7 @@
 - severity（门） 严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。
 - header-claims（门） 防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。
 - enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
+- four-numbers 四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
 - plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
 - gates 总门禁（gates）——一条命令跑完廿八道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。

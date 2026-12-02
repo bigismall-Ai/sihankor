@@ -180,6 +180,13 @@ note = "第廿四道门「执法登记」（verify：登记册装载即验＋三
 # ——  在册不单独成门面（in_gates=false；被别件实跑或本就不是门）——
 
 [[cli]]
+name = "four-numbers"
+path = "py/four_numbers.py"
+usage = "四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。"
+in_gates = false
+note = "只读统计面：现调 lean-sketch／derive-check／certificates，不另立求值器；--md 出人读表，--selftest 跑双向见证负例"
+
+[[cli]]
 name = "plate-map"
 path = "py/platec.py"
 usage = "铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。"

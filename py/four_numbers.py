@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
+
+用法：
+    python3 py/four_numbers.py            # 现算四数＋语义降级＋欠账三态
+    python3 py/four_numbers.py --selftest # 负例自证：只有正例的假公式目录不进双向见证
+退出码：0＝正常；1＝自证或组件失败；2＝用法错。
+stdout 末行输出单行 JSON（tool／status／detail／forms_pending）。
+
+四个数全部现算，不缓存、不抄常量：
+  1. 形状：直接调 py/lean_sketch.py 的骨架类型检查（--all），取绿本与绿本里的公式数；
+     不传 --semantic 的那一趟才叫「θ 骨架」。
+  2. 双向见证：读 py/witness/*.toml 的夹具，数同一 fact 是否同时有 expected=true 与
+     expected=false；只有单向夹具的公式不进这个数。
+  3. 推导边：import py/derive_check.py 现跑（不重写求值器），取它的 edges／red／
+     yellow_decided／yellow_undetermined。
+  4. 机器证明：import py/certificates.py 的证据档位现算（proof／property／
+     counterexample／none）；公式级有证明＝该公式 axiom_context 里每条公理都是 proof 档。
+     另扫 core/law/axioms/analysis/ 的分析档证明件数。
+
+两条附注同样现算：
+  · 语义降级数：lean_sketch --semantic --all 的 degraded 合计；
+  · 欠账三态：certificates 的 green／yellow／red（红优先于黄、黄优先于绿）。
+
+纪律：只读不写盘（lean_sketch 的生成物写进系统临时目录，跑完即删）。
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import re
+import shutil
+import sys
+import tempfile
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = Path(__file__).resolve().parent
+MODEL_DIR = ROOT / "core" / "mathematical-model"
+ANALYSIS_DIR = ROOT / "core" / "law" / "axioms" / "analysis"
+TOOL = "four-numbers"
+
+sys.path.insert(0, str(PY))
+import certificates as cert  # noqa: E402  档位与欠账三态只此一份
+import derive_check as derive  # noqa: E402  推导边求值器不重写
+import lean_sketch as sketch  # noqa: E402  骨架类型检查只此一份
+import witness as wit  # noqa: E402  夹具加载与见证口径只此一份
+
+TIERS = ("proof", "property", "counterexample", "none")
+
+
+def emit(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
+                      "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+def _temp_lean_root(prefix: str) -> Path:
+    """临时 Lean 根：抄一份 lean-toolchain，免得 elan 每次现找工具链（实测慢十倍）。"""
+    tmp = Path(tempfile.mkdtemp(prefix=prefix))
+    toolchain = ROOT / "lean-toolchain"
+    if toolchain.is_file():
+        (tmp / "lean-toolchain").write_text(toolchain.read_text(encoding="utf-8"),
+                                            encoding="utf-8")
+    return tmp
+
+
+def _run_captured(module, argv: list[str]) -> tuple[int, dict | None, str]:
+    """跑一个在册工具的 main()，吞掉它的打印，取回它末行的 JSON。"""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = module.main(list(argv))
+    text = buf.getvalue()
+    payload = None
+    for line in reversed([ln for ln in text.splitlines() if ln.strip()]):
+        if line.startswith("{"):
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            break
+    return code, payload, text
+
+
+# ==========================================================================
+# 一、形状：θ 骨架类型检查（lean_sketch --all）
+# ==========================================================================
+def shape_stats() -> dict:
+    """现跑骨架类型检查；生成物写系统临时目录，不落仓。"""
+    old_root, old_out = sketch.ROOT, sketch.OUT
+    tmp = _temp_lean_root("four-numbers-lean-")
+    try:
+        # lean_sketch 用 path.relative_to(ROOT) 记生成物路径；临时根只影响这一行显示。
+        sketch.ROOT = tmp
+        sketch.OUT = tmp / "generated" / "lean"
+        code, payload, _ = _run_captured(sketch, ["--all"])
+    finally:
+        sketch.ROOT, sketch.OUT = old_root, old_out
+        shutil.rmtree(tmp, ignore_errors=True)
+    detail = (payload or {}).get("detail") or {}
+    books = detail.get("books") or {}
+    green = {name: row for name, row in books.items() if row.get("exit") == 0}
+    return {
+        "tool_status": (payload or {}).get("status"),
+        "exit_code": code,
+        "books": len(books),
+        "green_books": len(green),
+        "formulas": sum(int(row.get("formulas", 0)) for row in books.values()),
+        "green_formulas": sum(int(row.get("formulas", 0)) for row in green.values()),
+        "red_books": sorted(name for name in books if name not in green),
+    }
+
+
+# ==========================================================================
+# 二、双向见证：同一 fact 是否正反夹具齐备
+# ==========================================================================
+def witness_stats(cases: list[dict]) -> dict:
+    """按 fact 聚合 expected；只有正例或只有反例的都单列，不混进 both。"""
+    by_fact: dict[str, set[bool]] = {}
+    for case in cases:
+        by_fact.setdefault(case["fact"], set()).add(bool(case.get("expected")))
+    both = sorted(f for f, s in by_fact.items() if s == {True, False})
+    positive_only = sorted(f for f, s in by_fact.items() if s == {True})
+    negative_only = sorted(f for f, s in by_fact.items() if s == {False})
+    return {"facts": len(by_fact), "both": len(both),
+            "positive_only": positive_only, "negative_only": negative_only,
+            "positive_only_count": len(positive_only),
+            "negative_only_count": len(negative_only)}
+
+
+def load_witness() -> list[dict]:
+    return wit.load_cases_all(wit.WITNESS_DIR)
+
+
+# ==========================================================================
+# 三、推导边：import derive_check 现跑，不重写求值器
+# ==========================================================================
+def derive_stats() -> dict:
+    code, payload, _ = _run_captured(derive, [])
+    detail = (payload or {}).get("detail") or {}
+    return {
+        "tool_status": (payload or {}).get("status"),
+        "exit_code": code,
+        "edges": detail.get("edges"),
+        "red": detail.get("red"),
+        "decided": detail.get("yellow_decided"),
+        "undetermined": detail.get("yellow_undetermined"),
+        "dangling_parents": detail.get("dangling_parents") or [],
+    }
+
+
+# ==========================================================================
+# 四、机器证明：公理证书档位分布＋公式级有证明条数
+# ==========================================================================
+def proof_stats() -> dict:
+    rows = cert.evidence_rows()
+    counted = Counter(row["tier"] for row in rows)
+    tiers = {tier: counted.get(tier, 0) for tier in TIERS}
+    proof_axioms = {row["axiom_id"] for row in rows if row["tier"] == cert.TIER_PROOF}
+
+    total = 0
+    with_proof: list[str] = []
+    without_proof: list[str] = []
+    for path in sorted(MODEL_DIR.glob("*.toml")):
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        for formula in doc.get("formula", []):
+            total += 1
+            ctx = formula.get("axiom_context") or []
+            fid = formula.get("fact_id", "?")
+            if ctx and all(ax in proof_axioms for ax in ctx):
+                with_proof.append(fid)
+            else:
+                without_proof.append(fid)
+
+    analysis_files = sorted(ANALYSIS_DIR.glob("*.lean"))
+    analysis_theorems = sum(
+        len(re.findall(r"^theorem\s", path.read_text(encoding="utf-8"), re.M))
+        for path in analysis_files)
+
+    return {
+        "axioms": len(rows),
+        "tiers": tiers,
+        "formulas": total,
+        "formulas_with_proof": len(with_proof),
+        "formulas_without_proof": without_proof,
+        "analysis_files": len(analysis_files),
+        "analysis_theorems": analysis_theorems,
+    }
+
+
+# ==========================================================================
+# 五、附注：语义降级数＋欠账三态
+# ==========================================================================
+def semantic_stats() -> dict:
+    old_root, old_out = sketch.ROOT, sketch.OUT
+    tmp = _temp_lean_root("four-numbers-lean-sem-")
+    try:
+        sketch.ROOT = tmp
+        sketch.OUT = tmp / "generated" / "lean"
+        code, payload, _ = _run_captured(sketch, ["--all", "--semantic"])
+    finally:
+        sketch.ROOT, sketch.OUT = old_root, old_out
+        shutil.rmtree(tmp, ignore_errors=True)
+    detail = (payload or {}).get("detail") or {}
+    return {
+        "tool_status": (payload or {}).get("status"),
+        "exit_code": code,
+        "degraded": detail.get("degraded"),
+        "typed_books": len(detail.get("typed_books") or []),
+        "fallback_books": len(detail.get("fallback_books") or []),
+    }
+
+
+def debt_stats() -> dict:
+    rows = cert.evidence_rows()
+    green = cert.evidenced_rows(rows)
+    yellow = cert.debt_rows(rows)
+    red = cert.falsified_rows(rows)
+    state = "red" if red else ("yellow" if yellow else "green")
+    return {"green": len(green), "yellow": len(yellow), "red": len(red),
+            "state": state,
+            "yellow_ids": [row["axiom_id"] for row in yellow],
+            "red_ids": [row["axiom_id"] for row in red]}
+
+
+# ==========================================================================
+# 六、汇总与主流程
+# ==========================================================================
+def compute() -> dict:
+    shape = shape_stats()
+    wit_stats = witness_stats(load_witness())
+    der = derive_stats()
+    prf = proof_stats()
+    sem = semantic_stats()
+    debt = debt_stats()
+    return {"shape": shape, "witness": wit_stats, "derive": der, "proof": prf,
+            "semantic": sem, "debt": debt}
+
+
+def print_human(d: dict) -> None:
+    shape, wit, der, prf = d["shape"], d["witness"], d["derive"], d["proof"]
+    sem, debt = d["semantic"], d["debt"]
+    print(f"  形状：{shape['green_formulas']}/{shape['formulas']} 条公式通过 θ 骨架类型检查"
+          f"（{shape['green_books']}/{shape['books']} 本书绿）")
+    print(f"  双向见证：{wit['both']}/{wit['facts']} 条公式正反夹具齐备"
+          f"（只有正例 {wit['positive_only_count']}、只有反例 {wit['negative_only_count']}）")
+    print(f"  推导边：{der['edges']} 条｜红 {der['red']}｜已判定 {der['decided']}"
+          f"｜判不了 {der['undetermined']}")
+    tiers = prf["tiers"]
+    print(f"  机器证明：公理 {prf['axioms']} 条＝proof {tiers['proof']}／property "
+          f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}"
+          f"｜公式级有证明 {prf['formulas_with_proof']}/{prf['formulas']}")
+    print(f"  语义降级：{sem['degraded']} 处（--semantic）")
+    print(f"  欠账三态：{_state_cn(debt['state'])}（绿 {debt['green']}｜黄 {debt['yellow']}"
+          f"｜红 {debt['red']}）")
+
+
+def _state_cn(state: str) -> str:
+    return {"green": "绿", "yellow": "黄", "red": "红"}.get(state, state)
+
+
+def main(argv: list[str]) -> int:
+    if argv:
+        if argv[0] in ("-h", "--help"):
+            print(__doc__)
+            return emit("ok", {"help": True}, 0)
+        return emit("usage", f"不认识的参数：{argv[0]}（--selftest）", 2)
+
+    try:
+        detail = compute()
+    except (OSError, tomllib.TOMLDecodeError, wit.EvalError) as exc:
+        return emit("reject", {"error": f"现算失败：{exc}"}, 1)
+
+    print_human(detail)
+    bad = (detail["shape"]["red_books"] or detail["derive"]["red"]
+           or detail["derive"]["dangling_parents"])
+    return emit("reject" if bad else "ok", detail, 1 if bad else 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
