@@ -112,10 +112,10 @@ $ env PYTHONPATH=py python3 py/gates.py   # 编排令：只跑一次
 - 政策件属方向类，已产整件 sha 包（未提交，留工作树）：
   - **packet_hash：`ph:6f7373b96b1b90d2`**
   - content_hash：`pp:d9858f3f33e99183`
-  - 包文件：`generated/model/signoff-packets/signoff-policy-mandate-store-unify.json`（**未跟踪、未提交**）
+  - 包文件：`drafts/signoff-policy-mandate-store-unify.json`（**gitignored 的待签草稿**；签前复制回标准包仓）
   - 绑定：`core/law/signoff-policy.toml` 整件 sha256 `cb78d8d5d6200eb15e60780c0b9ae5382adebebc8913d93fa7d1d48f2b68501a`
   - 政策版本：`sp:cb78d8d5d6200eb1`
-- 签法（人执行）：`python3 py/signoff.py sign ph:6f7373b96b1b90d2 --by <你> --reason "<理由>"`
+- 签法（人执行）：`cp drafts/signoff-policy-mandate-store-unify.json generated/model/signoff-packets/ && python3 py/signoff.py sign ph:6f7373b96b1b90d2 --by <你> --reason "<理由>"`
 - 历史：旧包 `ph:41e0ae3a654281b1` 已由人签（`sp:e685…`），本补丁改政策后它只代表旧版；新版待人签上面这张。
 - 裁定本身也待签：`python3 py/ruling.py sign sign-mandate --by <你>`
 
