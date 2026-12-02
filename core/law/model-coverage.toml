@@ -211,6 +211,13 @@ ruling = "lean-auto"
 since = "2026-11-19"
 
 [[unit]]
+name = "derive-check"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-02"
+reason = "先码后法候补数学模型：推导边反例搜索（derive-check：见证夹具有限模型上搜「父真∧子假」＋同书全册满足性）在执法登记册无在册法条锚——GRA-10 只核推导指针可解与波及闭包，不核「子能否从父推出」；判据待补（P1-B 推导边反例搜索轨）"
+
+[[unit]]
 name = "decision-registry"
 kind = "tool"
 coverage = "modeled"
