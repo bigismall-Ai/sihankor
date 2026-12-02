@@ -1409,7 +1409,14 @@ def _evidence_witness(before: dict, after: dict, affected: list[str]) -> dict:
 
 
 def _evidence_derive(after: dict, affected: list[str]) -> dict:
-    """六件之二：受影响推导边的反例搜索（同案模型父真∧子假＝红即拒）。"""
+    """六件之二：本批波及推导边的反例搜索（三态：成立／不适用／红）。
+
+    - 成立（holds）：该边受本批波及，查过且未找到反例（含夹具不足但未判红——如实记）；
+    - 不适用（not_applicable）：该条无上游（根公式，无父真子假可搜），或不受本批波及；
+    - 红（red）：该边受本批波及，且在同一模型里查父真∧子假。
+    只有「查过且找到反例」才红；不适用不阻断签，但证据包里如实写明。
+    全库 195 条边是 derive-check 门的事；签包只查本批波及边（affected 闭包）。
+    """
     sys.path.insert(0, str(PY))
     import derive_check as dc
 
@@ -1420,22 +1427,34 @@ def _evidence_derive(after: dict, affected: list[str]) -> dict:
     by_id = after["facts"]
     aff = set(affected)
     rows, reds = [], []
+    total_edges = sum(len(rec.get("derived_from", [])) for rec in by_id.values())
     for child in sorted(by_id):
         rec = by_id[child]
         parents = list(rec.get("derived_from", []))
         if child not in aff and not (set(parents) & aff):
             continue
+        if not parents:
+            rows.append({"edge": f"{child} ← （根）", "verdict": "not_applicable",
+                         "status": "not_applicable",
+                         "basis": "不适用：无上游（根公式，无父真子假可搜）",
+                         "red": False})
+            continue
         if any(p not in by_id for p in parents):
             rows.append({"edge": f"{child} ← {' ∧ '.join(parents)}", "verdict": "yellow",
-                         "basis": "父不在册，无从搜（fail-closed 记黄）", "red": False})
+                         "status": "unknown",
+                         "basis": "父不在册，无从搜（记黄，不冒充红）", "red": False})
             continue
         r = dc.check_edge(child, rec, by_id, cases_by_fact)
         is_red = r["verdict"] == "red"
-        rows.append({"edge": r["edge"], "verdict": r["verdict"], "basis": r["basis"],
-                     "red": is_red, "counterexample": r.get("counterexample")})
+        rows.append({"edge": r["edge"], "verdict": r["verdict"],
+                     "status": "red" if is_red else "holds",
+                     "basis": r["basis"], "red": is_red,
+                     "counterexample": r.get("counterexample")})
         if is_red:
             reds.append(r["edge"])
-    return {"ok": not reds, "edges": rows, "red": reds}
+    return {"ok": not reds, "edges": rows, "red": reds,
+            "scanned_edges": len(rows), "total_edges": total_edges,
+            "affected": sorted(aff)}
 
 
 def _run_lean_sketch_semantic() -> dict:
@@ -4097,6 +4116,49 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("E1 正例·非删除类第七件不要求（required=false，不因缺它拒签）",
             r_ev["packet"]["evidence"]["items"]["tide_closure"]["required"] is False,
             str(r_ev["packet"]["evidence"]["items"]["tide_closure"]))
+
+    # —— 证据包第二件三态（工具缺陷修复）：根公式不适用、波及边有反例红、波及边成立 ——
+    snap_now = before
+    root_res = _evidence_derive(snap_now, ["ONT-08"])
+    rec("证据②三态·根公式无上游 → 不适用（ok，可签）并写明「不适用：无上游」",
+        root_res["ok"] and not root_res["red"]
+        and any(r.get("status") == "not_applicable" and "无上游" in r.get("basis", "")
+                for r in root_res["edges"]),
+        str(root_res["edges"][:2]))
+    holds_res = _evidence_derive(snap_now, ["THM-04"])
+    rec("证据②三态·波及边查过无反例 → 成立（ok，可签）",
+        holds_res["ok"] and not holds_res["red"]
+        and any(r.get("status") == "holds" for r in holds_res["edges"]),
+        str(holds_res["edges"][:2]))
+    import derive_check as _dc_mod
+    from unittest.mock import patch as _patch
+    _fake_red = {"edge": "THM-04 ← ONT-08", "verdict": "red",
+                 "basis": "夹具：同一模型父真子假",
+                 "counterexample": {"seed": "FIXTURE-RED", "edge": "THM-04 ← ONT-08"}}
+    with _patch.object(_dc_mod, "check_edge", return_value=_fake_red):
+        red_res = _evidence_derive(snap_now, ["THM-04"])
+    rec("证据②三态·波及边有反例 → 红（不适用逻辑没放宽）",
+        not red_res["ok"] and "THM-04 ← ONT-08" in red_res["red"],
+        str(red_res["edges"]))
+    with tempfile.TemporaryDirectory() as td2:
+        led_red = Path(td2) / "derive-red.ndjson"
+        r_red_gate = sign_evidence(before, after_sym, pol, led_red,
+                                   witness_runner=_w_ok,
+                                   derive_runner=lambda _a, _aff: red_res,
+                                   lean_runner=_l_ok, rebases=[])
+        rec("证据②三态·波及边有反例 → 拒签且零落账",
+            r_red_gate["decision"] == "REFUSED" and "②" in r_red_gate.get("reason", "")
+            and not led_red.exists(), r_red_gate.get("reason", ""))
+        led_hold = Path(td2) / "derive-hold.ndjson"
+        r_hold_gate = sign_evidence(before, after_sym, pol, led_hold,
+                                    witness_runner=_w_ok,
+                                    derive_runner=lambda _a, _aff: holds_res,
+                                    lean_runner=_l_ok, rebases=[])
+        rec("证据②三态·波及边成立（无反例） → 可签并落账",
+            r_hold_gate["decision"] == "SIGNED"
+            and r_hold_gate["event"]["evidence"]["items"]["derive_counterexample"]["ok"]
+            and r_hold_gate["event"]["evidence"]["items"]["derive_counterexample"]["scanned_edges"] >= 1,
+            r_hold_gate.get("reason", ""))
 
     # —— 近邻处置事务正负例（RUL probe-layers §三；热包＝新公式文本全抄 GRA-02 语料 →
     #     L5 相似度 1.0 ≥ 阈值，全程临时目录，不碰生产台账）——

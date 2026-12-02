@@ -145,6 +145,17 @@ $ env PYTHONPATH=py python3 py/gates.py   # 编排令：只跑一次
 - **夹具**：+2 例真跑——①mp 包在标准包仓不被六件套误杀；②mp 包字段多／少一个照样红。`signoff check` 131/131；`handbook --check` 退出 0。
 - **政策版本**：`sp:cb78d8d5d6200eb1`；新版待签包 `ph:6f7373b96b1b90d2`（旧 `ph:41e0…` 是旧版已签包，留史不追改）。
 
+## 十、工具缺陷修复：证据②三态（2026-12-03）
+
+- **症状**：E1 代签的证据第二件（推导边反例）对「无上游的根公式」恒判红——拿本批未改的 `ONT-08` 也能复现；任何内容类改动都签不下来。
+- **根因**：`_evidence_derive` 对 `derived_from == []` 的条目仍调 `derive_check.check_edge`；空父合取被当恒真，子公式自己的负例就成了「父真∧子假」的同案反例。空集当失败，把「不适用」误当「不通过」。
+- **修法**：第二件改三态——成立（holds）／不适用（not_applicable）／红（red）；无上游记「不适用：无上游（根公式，无父真子假可搜）」且 `ok=True`；检查面收窄到本批波及边（`affected` 闭包），全库 195 条仍归 derive-check 门；只有「查过且找到反例」才红，不适用不阻断签。
+- **夹具**：+5 条真跑——根公式不适用可签；波及边成立可签；波及边有反例红且拒签零落账；波及边成立落账；不适用逻辑没放宽。
+- **P5-B 复现与真签**：从基底 `0560c9a` 取 before、当前 P5-B 取 after，跑 E1 证据包，七件 `missing: []`；第二件 43 条波及边查过、红 0、11 条根公式不适用。经授权状 `m:b52f906d5e9018e0`（principal moc → delegate d）代签成功：
+  - `delegated_signed` 事件：`packet_hash=ph:6e22580bcb624bdb`、`tier=E1`、`disposition=evidence`、`actor=d`、`prev=mp:9b01c937df10f89f`；
+  - 授权状已用 1/500；`signoff check` **136/136** 绿。
+- **门禁**：`py/gates.py` 26/28 绿；两红＝既有基线（聊天口缺 `tower_onnx`；执法登记台账 commit 对不上当前 HEAD）。
+
 ## 九、收工（taskbook close，未合并）
 
 ```
