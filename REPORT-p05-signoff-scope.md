@@ -130,12 +130,34 @@ $ env PYTHONPATH=py python3 py/guide.py --check
 - 没做完：裁定与政策 packet 均待人签；证据欠账机器面候 P0.6；gates 未按令重跑第二趟（唯一本轨红已单门复验绿）。
 - 下一步（人）：①签裁定；②签 packet `ph:e2034d2bda4d5fea`；③把 packet 随签提交（或签名后重产再提交）；④合入 `integ/p0-p6`；⑤P0.6 落证据欠账机器面（8 公理基线、AX-GLOSS／AX-LEX 先挂黄）。
 
-## 八、提交清单
+## 八、收口（taskbook close）真实输出
+
+```
+$ env PYTHONPATH=py python3 py/taskbook.py close \
+    --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p05-signscope \
+    --branch law/p05-signoff-scope --base integ/p0-p6
+收口闸 close：…（分支 law/p05-signoff-scope／基线 integ/p0-p6）
+基线红名单来源：台账最近一行（commit=b0d92a5c）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——7 笔提交；考题件：runtime/tests/test_p05_signoff_scope.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_p05_signoff_scope:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "ok", ... "failed": 0,
+ "baseline": ["聊天口", "执法登记"], "baseline_source": "台账最近一行（commit=b0d92a5c）"}
+```
+
+> 说明：手动 `py/gates.py` 只跑了一趟（按编排令）；close 闸自带的「两趟对照」是收口流程内置的第二趟，落在干净 HEAD（dirty=false）：红仅剩 `聊天口`（缺模型件）与 `执法登记`（台账须在干净 HEAD 重跑），与基线一致，不劣化。
+
+## 九、提交清单
 
 - `law:` 立 RUL signoff-scope-v2（含 AGENTS 重渲）
 - `policy:` signoff-policy E1/E2＋evidence_signed＋[evidence] 七件；model-coverage 登记
 - `feat(signoff):` evidence 处置与事件＋证据包七件现算
 - `test(signoff):` 夹具 116/116（原 98 全保）
-- 本报告 + gates 台账一行
+- `docs:` 施工报告＋gates 台账留痕
+- `feat:` 永久考题 `runtime/tests/test_p05_signoff_scope.py`（3 例；用户「出错即入考题」落地）
+- `docs:` 收口两趟 gates 台账补录
 
 来源：2026-12-02 P0.5 签核分工改版批，施工代理（D 席）代录；口径按用户同日两次驳回修正。
