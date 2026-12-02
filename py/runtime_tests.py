@@ -49,10 +49,13 @@ def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
 
 
 def run_one(rel: str) -> tuple[bool, str]:
-    """一件钉面＝一个独立进程的真跑（cwd=runtime，PYTHONPATH=仓根）。"""
+    """一件钉面＝一个独立进程的真跑（cwd=runtime，PYTHONPATH=仓根，PATH 钉门解释器）。"""
     name = Path(rel).name
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT)
+    # 子测试里可能有裸 `python3`（如 test_health 的确认命令跑 py/lesion.py）：PATH
+    # 首段钉成门自己的解释器目录，别让外部 shell 的 python3（可能是 3.9，无 tomllib）漂进来。
+    env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name],
         cwd=str(ROOT / "runtime"), env=env, capture_output=True, text=True, timeout=600)

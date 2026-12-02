@@ -1,17 +1,22 @@
 """真机运行时门（runtime-tests）——环境读数可辨：python／zstd 两格如实。
 
-覆盖（3 例）：
+覆盖（4 例）：
   ① 正例：门 JSON detail 带 python／zstd 两键，zstd＝blobstore.zstd_available() 实值；
   ② 负例：blobstore.zstd_backend 返回 None 时 zstd=false 如实（门不崩、不改判）；
-  ③ 守门：钉面 run_one 判红时门仍 reject（本批只补环境，不改判定逻辑与退出码语义）。
+  ③ 守门：钉面 run_one 判红时门仍 reject（本批只补环境，不改判定逻辑与退出码语义）；
+  ④ 复现性：run_one 的 PATH 首段钉成门自己的解释器目录——子测试里裸 `python3`
+     （如 test_health 的确认命令）命中同一解释器，`import tomllib` 必过。
 
-子进程面打桩（load_pin／run_one）只在本件内做替身：本件验的是门 JSON 的
-环境读数与退出码语义，不把 46 件钉面再跑一遍（真跑由门本身的验收读数覆盖）。
+子进程面打桩（load_pin／run_one／subprocess.run）只在本件内做替身：本件验的是
+门 JSON 的环境读数、PATH 钉法与退出码语义，不把 46 件钉面再跑一遍（真跑由门本
+身的验收读数覆盖）。
 """
 from __future__ import annotations
 
 import io
 import json
+import os
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -73,3 +78,24 @@ class EnvReadings(unittest.TestCase):
         self.assertEqual(doc["detail"]["failed"], [PIN])
         self.assertIn("python", doc["detail"])
         self.assertIn("zstd", doc["detail"])
+
+
+class RunOnePathPin(unittest.TestCase):
+    def test_path_head_pins_gate_interpreter(self):
+        """run_one 的 PATH 首段＝sys.executable 父目录；子进程裸 python3 同解释器。"""
+        seen: dict = {}
+
+        def fake_run(cmd, **kwargs):
+            seen["env"] = dict(kwargs["env"])
+            return subprocess.CompletedProcess(cmd, 0, "OK", "")
+
+        with mock.patch.object(rt.subprocess, "run", new=fake_run):
+            ok, _ = rt.run_one(PIN)
+        self.assertTrue(ok)
+        path = seen["env"]["PATH"]
+        self.assertEqual(path.split(os.pathsep)[0], str(Path(sys.executable).parent))
+        probe = subprocess.run(
+            ["python3", "-c", "import sys, tomllib; print(sys.version.split()[0])"],
+            env=seen["env"], capture_output=True, text=True, timeout=120)
+        self.assertEqual(probe.returncode, 0, probe.stdout + probe.stderr)
+        self.assertEqual(probe.stdout.strip(), sys.version.split()[0])
