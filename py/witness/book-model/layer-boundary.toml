@@ -28,6 +28,7 @@ k = "k1"
 f1 = "f1"
 f2 = "f1"
 nil = "nil"
+none = "none"
 Raw = "raw1"
 # 类型标注 (In : I → Fmt) 的名字位：求值时按注释记真，但自由变量扫描要求赋位。
 In = "InFn"
