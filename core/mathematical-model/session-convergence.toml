@@ -80,3 +80,12 @@ semantic_label = "收敛率"
 expression = "(contracting(T, λ) ∧ (0 ≤ λ) ∧ (λ < 1) → (∀ ε . (ε > 0) → ∃ N . ∀ n . (n ≥ N) → dist(iterate(T, n, s), fixpoint(T)) < ε))"
 gloss = "压缩迭代必收敛到唯一不动点，且收敛是几何级：任意小 ε 都有步数 N，此后误差都小于 ε——给出跨轮收敛的快慢（不只保证会停）。"
 axiom_context = []
+
+# CONV-07 的公式级证书（P4-B 证书分档）：fact_id → 分析档定理；档位由 proof 路径判定。
+[[formula_certificate]]
+fact_id = "CONV-07"
+theorem = "Analysis.dist_iterate_fixedPoint_le"
+prover = "lean4"
+proof = "core/law/axioms/analysis/Convergence.lean"
+check = "lake --dir lean/analysis env lean core/law/axioms/analysis/Convergence.lean"
+hash = "sha256:976eb943d6adc4b4d0d41771832d408c74fab0c8b1b70b78875cca04fd993007"
