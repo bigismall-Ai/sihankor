@@ -36,6 +36,12 @@ stdout 末行输出单行 JSON（tool/op/status/violations…）。
     干净面，非台账随跑行的改动即中止退人）。每一步都落账。
   · 绝不自动 push。
 
+三期面（S3b·运行账切库）：默认运行账（policy["runs"].path 指向本仓账）读写改走 SQLite 流
+  taskbook-runs（判据住 core/law/ledger-policy.toml 的流声明，底座 py/ledgerdb.py 只求值）——
+  事务排队写入，并行派工/收稿不再撞同一个文件；旧账文件降为只读史（首次按「流为空且旧账在盘」
+  自动 import_legacy，幂等，原件一字不改）；显式临时路径仍走文件读法（既有考题零改）。
+  本批不切 lease/gate/signoff：他仓账与他面读法保持原状。
+
 边界：改判据＝改 core/law/taskbook-policy.toml＋随裁定（RUL taskbook-law），不许在本件私设。
 """
 from __future__ import annotations
@@ -1363,8 +1369,92 @@ def _runs_optional_fields(policy: dict) -> list[str]:
     return [str(f) for f in fields] if isinstance(fields, list) else []
 
 
+# —— 运行账切库（S3b）：默认账读写走 SQLite 流，旧文件降为只读史 ——
+# 判据住 core/law/ledger-policy.toml（流声明／库路／链参数），底座住 py/ledgerdb.py（S1）——
+# 本件只求值、零私设规则：流名现读政策件声明，不写死第二套账规。
+RUNS_STREAM = "taskbook-runs"
+
+
+def _ledgerdb():
+    """装载台账底座（py/ledgerdb.py·S1）——执行根只求值，判据住 ledger-policy.toml。"""
+    if str(ROOT / "py") not in sys.path:
+        sys.path.insert(0, str(ROOT / "py"))
+    import ledgerdb  # noqa: PLC0415 —— 晚加载：底座不反向依赖本件
+    return ledgerdb
+
+
+def _is_default_runs_path(path: Path, policy: dict) -> bool:
+    """默认账判定：本仓默认运行账（ROOT/policy["runs"].path）⇒ 走 SQLite 流 taskbook-runs。
+
+    其余路径仍走文件读法：显式临时路径（既有考题的临时账夹具）零改；他仓账不混进本仓流
+    （流是本仓账的声明，跨仓 dispatch/collect 的账仍落他仓自己的文件）。
+    """
+    try:
+        default = (ROOT / str(policy["runs"]["path"])).resolve()
+        return Path(path).resolve() == default
+    except OSError:
+        return False
+
+
+def _runs_db(policy: dict):
+    """开台账库——库路现读政策件（环境变量 SIH_LEDGER_DB 优先，缺省落用户家目录）。"""
+    ld = _ledgerdb()
+    pol = ld.load_policy()
+    conn = ld.connect(None, pol)
+    ld.init_db(conn)
+    return conn, ld, pol
+
+
+def _ensure_legacy_imported(conn, ld, pol, legacy_path: Path) -> dict | None:
+    """旧账自动导入（幂等）：流为空且旧账文件在盘 ⇒ import_legacy；已导过则不重复导。
+
+    旧账原件一字不改（只作导入源与只读史）；导入行 origin="legacy"、行序即 legacy_line。
+    """
+    if ld.count_events(conn, RUNS_STREAM) > 0:
+        return None
+    src = Path(legacy_path)
+    if not src.is_file():
+        return None
+    return ld.import_legacy(conn, RUNS_STREAM, src, pol)
+
+
+def _load_runs_db(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """从台账库读运行账（默认账）——装载即验与文件面同一闭集（校验不放宽）。"""
+    runs = policy["runs"]
+    fields = list(runs["fields"])
+    optional = _runs_optional_fields(policy)
+    conn, ld, pol = _runs_db(policy)
+    try:
+        _ensure_legacy_imported(conn, ld, pol, path)
+        events = list(ld.iter_events(conn, RUNS_STREAM))
+    finally:
+        conn.close()
+    rows: list[dict] = []
+    problems: list[str] = []
+    for i, ev in enumerate(events, start=1):
+        row = ev.get("payload")
+        if not isinstance(row, dict):
+            problems.append(f"第 {i} 行不是对象")
+            continue
+        extra = sorted(set(row) - set(fields) - set(optional))
+        missing = sorted(set(fields) - set(row))
+        if extra:
+            problems.append(f"第 {i} 行多键 {extra}（字段闭集）")
+        if missing:
+            problems.append(f"第 {i} 行缺键 {missing}")
+        if row.get("event") not in runs["events"]:
+            problems.append(f"第 {i} 行事件越闭集 {runs['events']}：{row.get('event')!r}")
+        rows.append(row)
+    return rows, problems
+
+
 def load_runs(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
-    """装载运行账并即验（越型事件／多键／缺键＝红单；可选字段缺省不红）。"""
+    """装载运行账并即验（越型事件／多键／缺键＝红单；可选字段缺省不红）。
+
+    默认账（本仓 policy["runs"].path）走 SQLite 流 taskbook-runs；显式临时路径走文件。
+    """
+    if _is_default_runs_path(path, policy):
+        return _load_runs_db(Path(path), policy)
     runs = policy["runs"]
     fields = list(runs["fields"])
     optional = _runs_optional_fields(policy)
@@ -1396,7 +1486,11 @@ def load_runs(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
 
 
 def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
-    """追加一行运行账（字段闭集越型即拒；可选字段缺省合法；只追加，不改历史行）。"""
+    """追加一行运行账（字段闭集越型即拒；可选字段缺省合法；只追加，不改历史行）。
+
+    默认账 ⇒ 追加进 SQLite 流 taskbook-runs（事务排队，并行派工/收稿不撞文件）；
+    显式临时路径 ⇒ 旧文件追加（既有考题零改）。旧账文件本身一字不改（只读史）。
+    """
     runs = policy["runs"]
     fields = list(runs["fields"])
     allowed = set(fields) | set(_runs_optional_fields(policy))
@@ -1406,6 +1500,17 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
         raise PolicyError(f"运行账行字段越闭集：多键 {extra}／缺键 {missing}（须 {fields}）")
     if draft.get("event") not in runs["events"]:
         raise PolicyError(f"运行账事件越闭集 {runs['events']}：{draft.get('event')!r}")
+    if _is_default_runs_path(path, policy):
+        conn, ld, pol = _runs_db(policy)
+        try:
+            _ensure_legacy_imported(conn, ld, pol, Path(path))
+            ts = str(draft.get("ts") or "")
+            ld.append_event(conn, RUNS_STREAM, str(draft.get("event")),
+                            str(draft.get("run_id") or ""), payload=draft,
+                            ts=ts or None, policy=pol)
+        finally:
+            conn.close()
+        return draft
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(draft, ensure_ascii=False) + "\n")
@@ -2481,7 +2586,12 @@ def cmd_runs(policy: dict, argv: list[str]) -> int:
     ledger = repo_dir / str(policy["runs"]["path"])
     rows, problems = load_runs(ledger, policy)
     summary = summarize_runs(rows, policy)
-    print(f"运行账：{ledger}（{summary['rows']} 行）")
+    if _is_default_runs_path(ledger, policy):
+        ld = _ledgerdb()
+        source = f"台账库 {ld.resolve_db_path(ld.load_policy(), None)}（流 {RUNS_STREAM}）"
+    else:
+        source = str(ledger)
+    print(f"运行账：{source}（{summary['rows']} 行）")
     for ev, n in summary["by_event"].items():
         print(f"  {ev}：{n}")
     for r in summary["runs"]:
