@@ -154,10 +154,10 @@ INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
 INT-27	intent.toml	3	0	py/witness/INT-27.toml:6
 LSE-01	lease.toml	13	0	py/lease.py:14
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
-LSE-03	lease.toml	7	0	py/lease.py:995
+LSE-03	lease.toml	7	0	py/lease.py:1072
 LSE-04	lease.toml	7	0	py/lease.py:30
 LSE-05	lease.toml	6	0	py/lease.py:29
-LSE-06	lease.toml	12	0	py/lease.py:510
+LSE-06	lease.toml	12	0	py/lease.py:511
 LSE-07	lease.toml	9	0	py/queue_consume.py:10
 LSE-08	lease.toml	11	0	py/evolution.py:1076
 LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
