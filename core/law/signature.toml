@@ -6329,3 +6329,51 @@ role = "defined"
 type = ""
 term = ""
 note = "决策冗余谓词（双向互收才算冗余）；布尔位出现，按谓词记；左侧出现位：AGT-43。"
+
+# ── P4-B CONV-07 收敛率（2026-12-03；分析档符号，P5-E 并轨时复核 type/term）─────
+# 四个名字是 P4 首证报告 §四的候选名；CONV-07 落册必须入表，否则 Commit 门（Lean 骨架）
+# 与符号门都硬拦。type 按 sorts 词表填（state 用 id 承既有口径：F: id -> set ref，
+# 会话状态在册内一贯按 id 记；度量 dist 出 real）。
+[[symbol]]
+name = "contracting"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> real"
+term = ""
+note = "contracting(T, λ)：T 是压缩映射、压缩常数 λ；P4-B CONV-07。"
+
+[[symbol]]
+name = "iterate"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> count -> id -> id"
+term = ""
+note = "iterate(T, n, s)：把 T 从 s 迭代 n 次；P4-B CONV-07。"
+
+[[symbol]]
+name = "fixpoint"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "fixpoint(T)：T 的不动点；P4-B CONV-07。"
+
+[[symbol]]
+name = "dist"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id -> real"
+term = ""
+note = "dist(x, y)：两点间距离（度量空间）；P4-B CONV-07。"

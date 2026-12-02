@@ -118,6 +118,7 @@ conflict	predicate	1	2
 connect	predicate	2	1	ONT-04
 consume	predicate	1	1	LSE-08
 consumed	function	1	5	
+contracting	predicate	2	1	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
 count	function	1	14	
@@ -166,6 +167,7 @@ disp.record	function	3	1
 disp.signed	predicate	1	1	
 dispatch	predicate	1	3	
 disposition	function	1	3	
+dist	function	2	1	
 divisible	predicate	2	1	
 dropped	predicate	2	3	
 dst	function	1	1	
@@ -194,6 +196,7 @@ finalized	predicate	1	1
 fingerprint	function	1	2	
 finite	predicate	1	1	
 first_progress_rounds	function	1	1	
+fixpoint	function	1	1	
 flow.record	function	3	3	
 fold	function	2	2	
 forbidden	function	1	1	
@@ -285,6 +288,7 @@ invoked	predicate	2	6
 is_commit	predicate	1	1	
 is_deliverable	predicate	1	1	
 is_expired	predicate	1	2	
+iterate	function	3	1	
 judged	function	1	1	
 key	function	1	2	
 kind_of	function	1	5	

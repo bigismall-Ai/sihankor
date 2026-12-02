@@ -1,0 +1,117 @@
+# CONV-07 收敛率的见证夹具（P4-B 落册批）。
+# 有限模型：λ=1/2 的压缩迭代，ε=1 与 ε=1/4 各有步数 N 兜住；反例臂是「误差不缩」。
+# 公式里的 T／λ／s 是自由变量，ε／N／n 是量词变量（域必须显式给，禁隐式全域）。
+
+[[case]]
+id = "C-CONV-07-a"
+fact = "CONV-07"
+expected = true
+note = "正例：λ=1/2 的压缩迭代误差按 1/2^n 收敛——ε=1 与 ε=1/4 都存在步数 N 兜住（几何收敛率成立）。"
+[case.assign]
+T = "half"
+"λ" = "1/2"
+s = "s1"
+[case.domains]
+"ε" = ["1", "1/4"]
+N = [1, 2, 3]
+n = [1, 2, 3]
+[[case.fn]]
+name = "contracting"
+args = ["half", "1/2"]
+value = true
+[[case.fn]]
+name = "iterate"
+args = ["half", 1, "s1"]
+value = "x1"
+[[case.fn]]
+name = "iterate"
+args = ["half", 2, "s1"]
+value = "x2"
+[[case.fn]]
+name = "iterate"
+args = ["half", 3, "s1"]
+value = "x3"
+[[case.fn]]
+name = "fixpoint"
+args = ["half"]
+value = "x0"
+[[case.fn]]
+name = "dist"
+args = ["x1", "x0"]
+value = "1/2"
+[[case.fn]]
+name = "dist"
+args = ["x2", "x0"]
+value = "1/4"
+[[case.fn]]
+name = "dist"
+args = ["x3", "x0"]
+value = "1/8"
+
+[[case]]
+id = "C-CONV-07-b"
+fact = "CONV-07"
+expected = false
+note = "负例（护栏臂）：压缩前提全成立，但误差恒为 1/2——ε=1/4 找不到任何 N 兜住，公式必红（收敛率不是「会停」的重复说法）。"
+[case.assign]
+T = "stuck"
+"λ" = "1/2"
+s = "s1"
+[case.domains]
+"ε" = ["1/4"]
+N = [1, 2]
+n = [1, 2]
+[[case.fn]]
+name = "contracting"
+args = ["stuck", "1/2"]
+value = true
+[[case.fn]]
+name = "iterate"
+args = ["stuck", 1, "s1"]
+value = "y1"
+[[case.fn]]
+name = "iterate"
+args = ["stuck", 2, "s1"]
+value = "y2"
+[[case.fn]]
+name = "fixpoint"
+args = ["stuck"]
+value = "y0"
+[[case.fn]]
+name = "dist"
+args = ["y1", "y0"]
+value = "1/2"
+[[case.fn]]
+name = "dist"
+args = ["y2", "y0"]
+value = "1/2"
+
+[[case]]
+id = "C-CONV-07-c"
+fact = "CONV-07"
+expected = true
+note = "空真臂：T 不是压缩映射（contracting=false）——前提不满足，本式不发言（不误伤非压缩迭代）。"
+[case.assign]
+T = "half"
+"λ" = "1/2"
+s = "s1"
+[case.domains]
+"ε" = ["1"]
+N = [1]
+n = [1]
+[[case.fn]]
+name = "contracting"
+args = ["half", "1/2"]
+value = false
+[[case.fn]]
+name = "iterate"
+args = ["half", 1, "s1"]
+value = "x1"
+[[case.fn]]
+name = "fixpoint"
+args = ["half"]
+value = "x0"
+[[case.fn]]
+name = "dist"
+args = ["x1", "x0"]
+value = "1/2"

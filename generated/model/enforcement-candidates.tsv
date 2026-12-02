@@ -56,7 +56,7 @@ AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:710
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:746
 AUD-05	tide-transaction.toml	7	0	py/coverage.py:18
-AUD-06	tide-transaction.toml	15	0	py/signoff.py:4330
+AUD-06	tide-transaction.toml	15	0	py/signoff.py:4392
 AUD-07	tide-transaction.toml	3	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	3	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	4	0	py/witness/comp.toml:643
@@ -66,12 +66,13 @@ BLOB-02	blobstore.toml	5	0	py/witness/BLOB-02.toml:1
 BLOB-03	blobstore.toml	7	0	py/witness/BLOB-03.toml:1
 BLOB-04	blobstore.toml	8	0	py/witness/BLOB-04.toml:1
 BLOB-05	blobstore.toml	5	0	py/witness/BLOB-05.toml:1
-CONV-01	session-convergence.toml	6	0	py/witness/CONV-01.toml:7
+CONV-01	session-convergence.toml	7	0	py/certificates.py:978
 CONV-02	session-convergence.toml	6	0	py/witness/CONV-02.toml:6
 CONV-03	session-convergence.toml	21	0	py/failure_set.py:5
 CONV-04	session-convergence.toml	4	0	py/witness/CONV-04.toml:6
 CONV-05	session-convergence.toml	3	0	py/witness/CONV-05.toml:6
 CONV-06	session-convergence.toml	2	0	py/witness/CONV-06.toml:6
+CONV-07	session-convergence.toml	9	0	py/context_assembler.py:323
 CTX-01	context.toml	4	0	py/witness/CTX-01.toml:5
 CTX-02	context.toml	8	1	py/context_assembler.py:19
 CTX-03	context.toml	21	0	py/context_assembler.py:19
@@ -206,7 +207,7 @@ ONT-04	layer-boundary.toml	11	4	py/ironbird/devices.py:174
 ONT-05	layer-boundary.toml	2	0	py/witness/layer-boundary.toml:340
 ONT-06	layer-boundary.toml	5	0	py/prop_tests.py:14
 ONT-07	layer-boundary.toml	5	0	py/prop_tests.py:15
-ONT-08	layer-boundary.toml	14	0	py/scaffold.py:66
+ONT-08	layer-boundary.toml	18	0	py/scaffold.py:66
 ONT-09	layer-boundary.toml	3	0	py/witness/layer-boundary.toml:148
 ONT-10	layer-boundary.toml	18	2	py/rt_check.py:234
 ONT-11	layer-boundary.toml	5	0	py/witness/comp.toml:1
@@ -237,9 +238,9 @@ RT-10	roundtrip-closure.toml	3	0	py/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	9	0	py/transcriber.py:19
 RT-12	roundtrip-closure.toml	8	0	py/intent_events.py:9
 THM-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:834
-THM-02	tide-transaction.toml	9	0	py/signoff.py:4690
-THM-03	tide-transaction.toml	6	0	py/signoff.py:4697
-THM-04	tide-transaction.toml	12	0	py/scaffold.py:17
+THM-02	tide-transaction.toml	9	0	py/signoff.py:4752
+THM-03	tide-transaction.toml	6	0	py/signoff.py:4759
+THM-04	tide-transaction.toml	17	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162
 TID-03	tide-transaction.toml	12	0	py/tide_poc.py:1302

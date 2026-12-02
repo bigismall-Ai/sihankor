@@ -77,7 +77,9 @@ from tide_poc import ExprError, Parser, tokenize  # noqa: E402  式子解析器�
 # CTX-22 的 inline/2 入册后骨架报「inline has already been declared」，与 match 同类处理）。
 PRELUDE_CLASH = {"id": "id_unit", "inline": "u_inline",
                  # Lean 先占名（Init/WF.lean：abbrev measure —— 量词度量，非本仓「测量值」）
-                 "measure": "u_measure"}
+                 "measure": "u_measure",
+                 # `λ` 是 Lean 的 lambda 绑定符，不能当标识符（CONV-07 的压缩常数）
+                 "λ": "lam"}
 # Lean 4 保留字/关键字：`match`/`section` 等不能当标识符；统一加 `u_` 前缀。
 LEAN_RESERVED = {
     "match", "section", "end", "fun", "let", "in", "where", "do", "if", "then",
@@ -482,7 +484,7 @@ class Translator:
             row = self.sig.get(name)
             if row is None:
                 self.free_var(name)
-                return name, "U"
+                return lean_ident(name), "U"
             self.use(name)
             ln = lean_ident(name)
             if ln != name:
@@ -1082,7 +1084,8 @@ def render_book(book: dict, sig: dict[str, dict]) -> tuple[str, dict]:
         if f["prop"] is None:
             lines.append(f"--   [RED] 译不了：见 stderr/JSON")
             continue
-        params = f" ({' '.join(f['free'])} : U)" if f["free"] else ""
+        params = (f" ({' '.join(lean_ident(n) for n in f['free'])} : U)"
+                  if f["free"] else "")
         line_map[len(lines) + 1] = f["fact_id"]
         lines.append(f"axiom {f['lean']}{params} : {f['prop']}")
     lines.append("")
