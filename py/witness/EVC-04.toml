@@ -12,7 +12,7 @@ v = "v1"
 post = "p1"
 frozen_expectation = "e1"
 [[case.fn]]
-name = "verdict"
+name = "verdict_of"
 args = ["v1"]
 value = true
 [[case.fn]]
@@ -30,7 +30,7 @@ v = "v1"
 post = "p1"
 frozen_expectation = "e2"
 [[case.fn]]
-name = "verdict"
+name = "verdict_of"
 args = ["v1"]
 value = true
 [[case.fn]]

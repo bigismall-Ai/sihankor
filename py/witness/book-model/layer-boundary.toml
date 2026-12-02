@@ -84,7 +84,7 @@ value = ["x1"]
 [[fn]]
 name = "edge"
 args = [["d1"], ["d1"]]
-value = 0
+value = false
 
 # ---- ONT-03/10/15/16/17：组件与拼装 ----
 [[fn]]

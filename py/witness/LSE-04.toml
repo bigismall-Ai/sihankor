@@ -22,7 +22,7 @@ name = "renewed"
 args = ["l1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["l1"]
 value = true
 [[case.fn]]
@@ -50,7 +50,7 @@ name = "renewed"
 args = ["l1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["l1"]
 value = false
 [[case.fn]]
@@ -78,7 +78,7 @@ name = "renewed"
 args = ["l1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["l1"]
 value = true
 [[case.fn]]

@@ -122,7 +122,18 @@ status = "proposed"
 role = "meta"
 type = "set content"
 term = ""
-note = "论域记号：账本。"
+note = "论域记号：账本。P5-B 拆名：账本读法保留；政策件「每条限长」那处已改名 max_len（MEM-04）。"
+
+[[symbol]]
+name = "max_len"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "meta"
+type = "count"
+term = ""
+note = "P5-B 拆名（表 A 第 6 条）：政策件里每条限长（计数）；MEM-04 专用，与账本 L 无关。"
 
 [[symbol]]
 name = "L0"
@@ -1556,7 +1567,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = "wiring"
-note = "边关系：GRA-06 作布尔判据（有一条边从 x 到 y），ONT-02 以 edge(D, D) = 0 记「无跨设备边」；两读同义（0/1 特征函数），按谓词记。"
+note = "边关系：GRA-06 作布尔判据（有一条边从 x 到 y）；ONT-02 已按表 A 第 8 条改成 ¬edge(D, D)（不再拿 0 比特征函数），一名一义、按谓词记。"
 
 [[symbol]]
 name = "edge.all"
@@ -1672,15 +1683,26 @@ term = "executor"
 note = "跑这条断言所指动作的执行者（一元）；EVI-02 用。"
 
 [[symbol]]
-name = "expired"
+name = "is_expired"
 kind = "predicate"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "claim"
 term = ""
-note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "P5-B 拆名（表 A 第 5 条）：布尔位「这张租约／操作过期了」；LSE-04／LSE-08。"
+
+[[symbol]]
+name = "expired_set"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "claim -> set claim"
+term = ""
+note = "P5-B 拆名（表 A 第 5 条）：一批里到期的集合（count 的操作数）；LSE-13。"
 
 [[symbol]]
 name = "falsified"
@@ -3963,9 +3985,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
+type = "claim -> verdict"
+term = ""
+note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。P5-B 拆名：只吃一次判读（claim）；吃判读件 id 的那处已改名 verdict_of。"
+
+[[symbol]]
+name = "verdict_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
 type = "id -> verdict"
 term = ""
-note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
+note = "P5-B 拆名（表 A 第 7 条）：判读件 id 的判值；EVC-04 专用。"
 
 # —— 首飞前三螺丝（ONT-24 不确定度保守传播；RUL preflight-screws）——
 

@@ -44,6 +44,7 @@ N = 50
 K = 200
 cap = 10
 L = 800
+max_len = 800
 W = ["w1"]
 calibration_set = ["c1", "c2"]
 eviction_order = "c1"

@@ -15,11 +15,10 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 9 处（逐条注释在公理上方）：
+  本册改写/降级 8 处（逐条注释在公理上方）：
     · ONT-01：type 注记 `In : …` 不是 Lean 类型，整枝略去
     · ONT-01：type 注记 `Out : …` 不是 Lean 类型，整枝略去
     · ONT-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-    · ONT-02：谓词与 0/1 比大小按特征函数读法（符号表 note 已声明两读同义）
     · ONT-04：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-05：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -97,8 +96,7 @@ axiom verdict : U → U
 axiom F_ONT_01 (i : U) : (Eq (sig i) (Pair (In i) (Out i)))
 
 -- [ONT-02] 设备不认兄弟
---   原文：imports(d) ⊆ I ∧ edge(D, D) = 0
---   注：谓词与 0/1 比大小按特征函数读法（符号表 note 已声明两读同义）
+--   原文：imports(d) ⊆ I ∧ ¬edge(D, D)
 axiom F_ONT_02 (d : U) : (And (Subset (imports d) I) (Not (edge D D)))
 
 -- [ONT-03] 总台独拼

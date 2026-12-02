@@ -52,7 +52,7 @@ axiom_context = ["AX-PAIRING"]
 [[formula]]
 fact_id = "EVC-04"
 semantic_label = "回测律"
-expression = "verdict(v) = compare(post, frozen_expectation)"
+expression = "verdict_of(v) = compare(post, frozen_expectation)"
 gloss = "干预后对照跑前冻结预期，不靠被测者自证。"
 derived_from = ["TID-09", "AUD-08"]
 axiom_context = ["AX-HASH"]

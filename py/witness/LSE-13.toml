@@ -10,7 +10,7 @@
 id = "C-LSE-13-a"
 fact = "LSE-13"
 expected = true
-note = "正例：同 spec 两次 expired、阈值三——没到阈值，仍许派。"
+note = "正例：同 spec 两次 expired_set、阈值三——没到阈值，仍许派。"
 [case.assign]
 b = "spec1"
 [[case.fn]]
@@ -18,7 +18,7 @@ name = "dispatch"
 args = ["spec1"]
 value = true
 [[case.fn]]
-name = "expired"
+name = "expired_set"
 args = ["spec1"]
 value = ["run-1", "run-2"]
 [[case.fn]]
@@ -34,7 +34,7 @@ value = 3
 id = "C-LSE-13-b"
 fact = "LSE-13"
 expected = false
-note = "负例：同 spec 三次 expired、阈值三——达阈值，熔断拒派。"
+note = "负例：同 spec 三次 expired_set、阈值三——达阈值，熔断拒派。"
 [case.assign]
 b = "spec1"
 [[case.fn]]
@@ -42,7 +42,7 @@ name = "dispatch"
 args = ["spec1"]
 value = true
 [[case.fn]]
-name = "expired"
+name = "expired_set"
 args = ["spec1"]
 value = ["run-1", "run-2", "run-3"]
 [[case.fn]]

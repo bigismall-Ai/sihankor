@@ -1,4 +1,4 @@
-<!-- source: ledger@4f0772869188eb42 -->
+<!-- source: ledger@3ed4b4198e730141 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -106,7 +106,7 @@
 - EVC-01｜误差律｜alpha_normalized｜`lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ`｜人话：病灶＝测量对基线的超阈偏差（SPC 超限点）。｜公理：AX-HASH｜回指：←M-195
 - EVC-02｜死区律｜alpha_normalized｜`abs(measure(t) - baseline(m)) ≤ δ → zero_action`｜人话：误差在死区内＝合法 idle，系统不找活干。｜公理：AX-HASH｜回指：←M-196
 - EVC-03｜执行律｜alpha_normalized｜`act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)`｜人话：动作仅当误差在、容量内；可逆者自旋、不可逆回四口。｜公理：AX-PAIRING｜回指：←M-197
-- EVC-04｜回测律｜alpha_normalized｜`verdict(v) = compare(post, frozen_expectation)`｜人话：干预后对照跑前冻结预期，不靠被测者自证。｜公理：AX-HASH｜回指：←M-198
+- EVC-04｜回测律｜alpha_normalized｜`verdict_of(v) = compare(post, frozen_expectation)`｜人话：干预后对照跑前冻结预期，不靠被测者自证。｜公理：AX-HASH｜回指：←M-198
 - EVC-05｜基线锚律｜alpha_normalized｜`baseline(m) = fingerprint(law_source(m)) ∧ (fingerprint(law_source(m)) ≠ frozen_fingerprint(m) → human_signed(m))`｜人话：基线锚法源指纹；源变则过期，人签才重冻。｜公理：AX-HASH、AX-APPEND｜回指：←M-199
 - EVC-06｜定时律｜alpha_normalized｜`timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)`｜人话：定时器只投事件不直接启 run。｜公理：AX-PAIRING｜回指：←M-200
 - EVC-07｜到达律｜alpha_normalized｜`(watch_fire(a, t) → (new_fact(a, t) ∧ emit_event(a) ∧ ¬ start_run(a))) ∧ (coalesce(B) ⟺ (size(B) ≥ 1 ∧ wake(B) = 1))`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-204
@@ -157,21 +157,21 @@
 - LSE-01｜同支互斥｜alpha_normalized｜`∀ l . ∀ m . (l ≠ m ∧ branch(l) = branch(m)) → (state(l) = lease.returned ∨ state(m) = lease.returned)`｜人话：同一分支上，只能留一张没还的租约。｜公理：AX-CANON-SUBSET｜回指：←M-183
 - LSE-02｜基线钉死｜alpha_normalized｜`state(l) = lease.sealed → ∃ c . ∃ h . ∃ t . base(l) = c ∧ is_commit(c) ∧ holder(l) = h ∧ sealed_at(l) = t`｜人话：签约那一刻，基线、持有者、时间都钉死。｜公理：AX-HASH｜回指：←M-184
 - LSE-03｜漂移即滞涨｜alpha_normalized｜`ahead(lease.master, base(l)) ≥ θ → state(l) = lease.stale`｜人话：基线被主分支甩远，这张租约就滞涨。｜公理：AX-CANON-SUBSET｜回指：←M-185
-- LSE-04｜到期三态｜alpha_normalized｜`(state(l) = lease.stale ∧ ¬renewed(l)) → (expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
+- LSE-04｜到期三态｜alpha_normalized｜`(state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
 - LSE-05｜归还完整｜alpha_normalized｜`state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
 - LSE-06｜押金上限｜alpha_normalized｜`count(active_leases) ≤ N`｜人话：同时在手的租约，不能超过押金上限。｜公理：AX-CANON-SUBSET｜回指：←M-188
 - LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
-- LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
+- LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
 - LSE-09｜派工三段齐｜alpha_normalized｜`brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)`｜人话：派工单必带owns、forbidden、done三段，缺一即不成立。｜公理：AX-CANON-SUBSET｜回指：←M-217
 - LSE-10｜写域两两不交｜alpha_normalized｜`∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))`｜人话：两个执行者的owns互不相交，也不许写进对方的禁区。｜公理：AX-CANON-SUBSET｜回指：←M-218
 - LSE-11｜每代理专属 scratch 位｜alpha_normalized｜`∀ x . ∃ s . scratch(x) = s ∧ (∀ y . y ≠ x → s ≠ scratch(y))`｜人话：每个执行者必有一个专属 scratch 位，别人的位不许共用。｜公理：AX-CANON-SUBSET｜回指：←M-228
 - LSE-12｜过程性产出必落 scratch 位｜alpha_normalized｜`∀ o . ∀ x . out_by(o, x) → out_at(o) = scratch(x)`｜人话：过程性产出必落在作者的 scratch 位，落别处即红。｜公理：AX-CANON-SUBSET｜回指：←M-229
-- LSE-13｜派工失败熔断｜alpha_normalized｜`dispatch(b) → count(expired(b)) < failure_circuit_max(b)`｜人话：同一工单失败到阈值就不许再派，防止无限重试。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-255
+- LSE-13｜派工失败熔断｜alpha_normalized｜`dispatch(b) → count(expired_set(b)) < failure_circuit_max(b)`｜人话：同一工单失败到阈值就不许再派，防止无限重试。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-255
 - LSE-14｜正规取消｜alpha_normalized｜`cancel(l) → (state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))`｜人话：零提交、干净、已停的工地才能正规取消；有活就不能取消。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-258
 - MEM-01｜校准衰减｜alpha_normalized｜`V(m,t) = decay(V0(m), age(m,t), tau)`｜人话：校准类记忆随龄指数遗忘，τ 是漂移的时间常数。｜公理：AX-ALPHA｜回指：←M-189
 - MEM-02｜容量淘汰｜alpha_normalized｜`count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)`｜人话：容量上限只管校准类，超限先淘汰价值最低者。｜公理：AX-CANON-SUBSET｜回指：←M-190
 - MEM-03｜相似去重｜alpha_normalized｜`J(m,m2) ≥ theta_dup → merge_into(m,m2) ∧ kept = higher_value(m,m2)`｜人话：相似度过阈就合并，留价值高的当正本，落败的并档作证词。｜公理：AX-PAIRING｜回指：←M-191
-- MEM-04｜注入配额｜alpha_normalized｜`injected = top(rank(q,m), N) ∧ len_each(injected) ≤ L ∧ share(injected) ≤ s`｜人话：注入是配额制：取前 N 条、每条限长、整集限份额。｜公理：AX-CANON-SUBSET｜回指：←M-192
+- MEM-04｜注入配额｜alpha_normalized｜`injected = top(rank(q,m), N) ∧ len_each(injected) ≤ max_len ∧ share(injected) ≤ s`｜人话：注入是配额制：取前 N 条、每条限长、整集限份额。｜公理：AX-CANON-SUBSET｜回指：←M-192
 - MEM-05｜用途分层｜alpha_normalized｜`(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))`｜人话：按法定用途分层：审计与控制律的数据永记，可忘的只有校准类。｜公理：AX-REP｜回指：←M-193
 - MEM-06｜判同双席｜alpha_normalized｜`same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)`｜人话：同义判定走双席位双阈，缺席如实降单席并记理由。｜公理：AX-ALPHA｜回指：←M-194
 - MEM-07｜点名删除｜alpha_normalized｜`(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))`｜人话：〔缺〕｜公理：AX-ALPHA｜回指：←M-203
@@ -202,7 +202,7 @@
 - NPL-17｜权限判定序闭集｜alpha_normalized｜`(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))`｜人话：判值只有三档，冲突按禁止＞询问＞允许取严。｜公理：AX-CANON-SUBSET｜回指：←M-238
 - NPL-18｜不擅自降级｜alpha_normalized｜`path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))`｜人话：走不通就停下上报，不许自动改换路径。｜公理：AX-CANON-SUBSET｜回指：←M-239
 - ONT-01｜基础件带口｜alpha_normalized｜`(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET｜回指：←M-048
-- ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ edge(D, D) = 0`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET｜回指：←M-049
+- ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ ¬edge(D, D)`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET｜回指：←M-049
 - ONT-03｜总台独拼｜alpha_normalized｜`compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D`｜人话：拼装只许总台动手。｜公理：AX-CANON-SUBSET｜回指：←M-050
 - ONT-04｜口对不上不接｜alpha_normalized｜`connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))`｜人话：口子对不上就接不上，接缝必须显式。｜公理：AX-CANON-SUBSET｜回指：←M-051
 - ONT-05｜桥即基础件｜alpha_normalized｜`∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)`｜人话：换格式必须过桥，桥本身是基础件。｜公理：AX-CANON-SUBSET｜回指：←M-052

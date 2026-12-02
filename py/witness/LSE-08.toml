@@ -44,7 +44,7 @@ name = "conflict"
 args = ["op1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["op1"]
 value = false
 [[case.fn]]
@@ -92,7 +92,7 @@ name = "conflict"
 args = ["op1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["op1"]
 value = false
 [[case.fn]]
@@ -140,7 +140,7 @@ name = "conflict"
 args = ["op1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["op1"]
 value = false
 [[case.fn]]
@@ -188,7 +188,7 @@ name = "conflict"
 args = ["op1"]
 value = false
 [[case.fn]]
-name = "expired"
+name = "is_expired"
 args = ["op1"]
 value = true
 [[case.fn]]

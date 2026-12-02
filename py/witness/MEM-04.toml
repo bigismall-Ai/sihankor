@@ -12,7 +12,7 @@ injected = ["i1", "i2"]
 q = "q1"
 m = "m1"
 N = "5"
-L = "40"
+max_len = "40"
 s = "0.02"
 [[case.fn]]
 name = "rank"
@@ -41,7 +41,7 @@ injected = ["i1", "i2"]
 q = "q1"
 m = "m1"
 N = "5"
-L = "40"
+max_len = "40"
 s = "0.02"
 [[case.fn]]
 name = "rank"
