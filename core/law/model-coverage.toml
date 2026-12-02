@@ -218,6 +218,13 @@ since = "2026-12-02"
 reason = "先码后法候补数学模型：推导边反例搜索（derive-check：见证夹具有限模型上搜「父真∧子假」＋同书全册满足性）在执法登记册无在册法条锚——GRA-10 只核推导指针可解与波及闭包，不核「子能否从父推出」；判据待补（P1-B 推导边反例搜索轨）"
 
 [[unit]]
+name = "four-numbers"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-03"
+reason = "先码后法候补数学模型：只读四数报账（four-numbers：形状／双向见证／推导边／机器证明现算）是汇总面，无独立法条锚——各数分别由 lean-sketch／witness／derive-check／certificates 的现有门与册定义；本件不另立判据，只做单一命令的只读汇总"
+
+[[unit]]
 name = "decision-registry"
 kind = "tool"
 coverage = "modeled"
