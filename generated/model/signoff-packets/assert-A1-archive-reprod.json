@@ -1,0 +1,66 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:82de8dd3a104785c",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "asset_id": "A1",
+        "basis": "F7/F8 与 F11/F12：16k 1/3、32k 6/6、64k 2/3",
+        "declared": 32000,
+        "file_sha256": "17509e6830b858d32770a9fb868ec99be6be145959b85d625dbabbe2b1dbae11",
+        "note": "长程修 bug 类专用，不是全局默认",
+        "path": "runtime/agents/ctx-profiles.toml",
+        "pointer": "profile.long_horizon_bugfix.context_tokens",
+        "value": 32000
+      },
+      "fact_id": "assert:A1",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "assert:A1",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:82d38478049b01e3",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "assert:A1",
+      "17509e6830b858d32770a9fb868ec99be6be145959b85d625dbabbe2b1dbae11",
+      "17509e6830b858d32770a9fb868ec99be6be145959b85d625dbabbe2b1dbae11"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:861fd819f33c1297",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:9971ee029eca4ec2"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "资产声明（assert:A1）"
+}

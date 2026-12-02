@@ -543,6 +543,155 @@ class GatewayBatchCheck(unittest.TestCase):
                                    opened_hash=envelope["sealed_hash"])
 
 
+class BatchMidAdvanceRecheck(unittest.TestCase):
+    """批内复核（AGT-18）：封口对表不许只在批次开头——同一 advance 内、第一步
+    之后篡改工单，必须在下一步开工前被阻断（第二步实际工具执行不许发生）；
+    无工单旧臂行为不变。
+
+    夹具＝两个只读工具步（read_file 探针）的最小计划：步骤是否真跑过以账本
+    step.finished／tool.invoked 为准；篡改面＝工单件真被重写（只动这一个外部
+    事实，不动对表链——advance→批次对表件→网关三道对表全是真链路）。
+    """
+
+    AGENTS = """\
+[agent.builder]
+charter = "批内复核夹具：只读探针工。"
+provider = "wo-probe-stub"
+model = "demo"
+tools = ["read_file"]
+budget = { calls = 5, tokens = 5000, context_tokens = 4000 }
+max_turns = 2
+
+[agent.writer]
+charter = "占位写手（create 记端口三元组用）。"
+provider = "wo-probe-stub"
+model = "demo"
+tools = ["read_file"]
+budget = { calls = 2, tokens = 1000, context_tokens = 1000 }
+max_turns = 1
+"""
+
+    PLAN = """\
+[plan.wo_recheck]
+description = "批内复核夹具：两个只读工具步"
+
+[[plan.wo_recheck.step]]
+id = "probe1"
+agent = "builder"
+tool = "read_file"
+args = { path = "out.txt" }
+needs = []
+
+[[plan.wo_recheck.step]]
+id = "probe2"
+agent = "builder"
+tool = "read_file"
+args = { path = "out.txt" }
+needs = ["probe1"]
+"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.repo = _repo(self.tmp)
+        self.intents = self.tmp / "intent-events.ndjson"
+        _Env(self, SIH_INTENT_EVENTS=str(self.intents))
+        for key in ("SIH_TASK", "SIH_PLAN", "SIH_TEST_SELECTOR", "SIH_MODEL"):
+            os.environ.pop(key, None)
+        self.agents = self.tmp / "agents.toml"
+        self.agents.write_text(self.AGENTS, encoding="utf-8")
+        self.plan = self.tmp / "plan.toml"
+        self.plan.write_text(self.PLAN, encoding="utf-8")
+        self._orig_run_tool = Engine._run_tool_step
+        self.tool_steps_run: list[str] = []
+
+    def tearDown(self):
+        Engine._run_tool_step = self._orig_run_tool
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _eng(self) -> Engine:
+        return Engine(self.tmp / "run", agents_path=self.agents,
+                      plans_path=self.plan, demo_src=self.repo)
+
+    def _tamper_after_first_tool_step(self, wo_file: Path) -> None:
+        """第一步工具步真跑完后，在同一批内重写工单件（考题变了没重封）。
+
+        篡改面＝json.loads 后**显式改一个非判据字段**（kappa_at_seal：封口时的
+        置信度，不碰 accept_cmds 判据本身）再 json.dumps——只改工单内容、改动
+        不依赖任何字符串在文中的位置；封口哈希盖全包线，改一字即对不上。
+        """
+        original = Engine._run_tool_step
+
+        def wrapped(engine, s, st, step):
+            original(engine, s, st, step)
+            self.tool_steps_run.append(step["id"])
+            if len(self.tool_steps_run) == 1:
+                tampered = json.loads(wo_file.read_text(encoding="utf-8"))
+                tampered["kappa_at_seal"] = \
+                    float(tampered["kappa_at_seal"]) + 0.1
+                wo_file.write_text(
+                    json.dumps(tampered, ensure_ascii=False, sort_keys=True)
+                    + "\n", encoding="utf-8")
+        Engine._run_tool_step = wrapped
+
+    def test_tamper_after_first_step_blocks_before_next_step(self):
+        _seed_intents(self.intents, [
+            (INTENT_TRANSITIONED, {"h": "h1", "kappa": "1", "state": "C"}),
+        ])
+        envelope = _wo(cmds=[{"cmd": "true", "provenance": "user"}])
+        wo_file = self.tmp / "wo.json"
+        wo_file.write_text(
+            json.dumps(envelope, ensure_ascii=False, sort_keys=True) + "\n",
+            encoding="utf-8")
+        eng = self._eng()
+        self._tamper_after_first_tool_step(wo_file)
+        # create() 末尾就跑第一批（advance）：批内第一步之后篡改工单——阻断必须
+        # 发生在同一 advance 的第二步开工之前。
+        sid = eng.create("修复 add 函数", plan_id="wo_recheck",
+                         source=self.repo, workorder=wo_file)
+        s = eng.session(sid)
+        types = [ev["type"] for ev in s.ledger.events]
+        st = eng.state(sid)
+        # ① 工单作废＋任务失败，死因是 AGT-18（不是跑到收工才被 AGT-19 拦下）。
+        self.assertIn(_kinds()["voided"], types, "批内篡改必须落 workorder.voided")
+        self.assertEqual(st["done"], "failed", "批内篡改不许静默继续")
+        failed = [e["payload"] for e in s.ledger.events
+                  if e["type"] == "task.failed"]
+        self.assertTrue(failed, "批内篡改必须落 task.failed")
+        self.assertEqual(failed[-1]["rule"], "AGT-18")
+        # ② 第二步一步都没真跑：账上只有第一步的收尾与真实工具执行。
+        finished = [e["payload"]["step"] for e in s.ledger.events
+                    if e["type"] == "step.finished"]
+        self.assertEqual(finished, ["probe1"], finished)
+        invoked_steps = [e["payload"].get("step") for e in s.ledger.events
+                         if e["type"] == "tool.invoked"]
+        self.assertTrue(invoked_steps, "第一步的工具应该真执行过")
+        self.assertNotIn("probe2", invoked_steps, "第二步的工具不许真执行")
+        # ③ 阻断点在批内：voided 落在第一步收尾之后（不是批首对表拦的）。
+        self.assertGreater(types.index(_kinds()["voided"]),
+                           types.index("step.finished"),
+                           "voided 必须落在第一步之后（批内），不是批首")
+        # ④ 终局审计照既有路径收口（fold 见 done=failed 即停，不死循环）。
+        self.assertEqual([e["type"] for e in s.ledger.events].count("exec.audited"),
+                         1, "终局 exec.audited 恰一条")
+
+    def test_no_workorder_session_unaffected(self):
+        """无工单旧臂零变化：同夹具两步照跑完（completed），账上无工单事件。"""
+        eng = self._eng()
+        sid = eng.create("修复 add 函数", plan_id="wo_recheck", source=self.repo)
+        s = eng.session(sid)
+        st = eng.state(sid)
+        self.assertEqual(st["done"], "completed",
+                         [e["type"] for e in s.ledger.events])
+        finished = [e["payload"]["step"] for e in s.ledger.events
+                    if e["type"] == "step.finished"]
+        self.assertEqual(finished, ["probe1", "probe2"], finished)
+        types = [ev["type"] for ev in s.ledger.events]
+        self.assertNotIn(_kinds()["voided"], types)
+        self.assertFalse([e for e in s.ledger.events if e["type"] == "task.failed"])
+        self.assertEqual(st["workorder_sealed"], "")
+
+
 class PolicySourced(unittest.TestCase):
     """判据住法源：闭集全部从政策件读（抄一个字面量进断言即违例——本组只读不断言）。"""
 
