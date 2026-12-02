@@ -1798,6 +1798,12 @@ class Engine:
         # 对不上即作废＋任务失败，不静默继续。无工单会话零行为变化。
         self._check_workorder_batch(sid)
         for _ in range(max_steps):
+            # AGT-18 批内复核（loop-integrity 批）：封口后批内工单仍可能被篡改，
+            # 只在批次开头对表不够——每步开工前照批次同一件重算对表。对不上即
+            # 网关落 workorder.voided＋这里落 task.failed，下一轮头 fold 见
+            # done=failed 走既有终局路径收口；done／voided／无工单会话由该件
+            # 自身早退跳过（旧臂零行为变化，不另造检查器）。
+            self._check_workorder_batch(sid)
             s = self.session(sid)
             st = fold(s)
             if st["done"] or st["pending"] or st["pending_input"]:
