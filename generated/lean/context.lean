@@ -169,9 +169,9 @@ axiom F_CTX_07 (a b t : U) : ((handoff a b t) → (Subset (ctx b t) (uUnion (ctx
 axiom F_CTX_08 (x : U) : ((decompose x) → (covers (subtasks x) x))
 
 -- [CTX-09] 工具输出不可信（须独立复核）
---   原文：tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)
+--   原文：tool_output(z) → untrusted(z) ∧ verifier(z) ≠ producer(z)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_09 (x : U) : ((tool_output x) → (And (untrusted x) (Ne (verifier x) (producer x))))
+axiom F_CTX_09 (z : U) : ((tool_output z) → (And (untrusted z) (Ne (verifier z) (producer z))))
 
 -- [CTX-10] 花费可复算
 --   原文：spent(a, t) = cost(ctx(a, t))

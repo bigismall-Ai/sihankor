@@ -13,7 +13,7 @@ name = "evidence"
 [[formula]]
 fact_id = "EVI-01"
 semantic_label = "证据三值"
-expression = "ev(x, claim) = pass ∨ ev(x, claim) = fail ∨ ev(x, claim) = unknown"
+expression = "ev(z, claim) = pass ∨ ev(z, claim) = fail ∨ ev(z, claim) = unknown"
 gloss = "证据判一条断言，只有过、不过、认不出三值。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
 
@@ -27,7 +27,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "EVI-03"
 semantic_label = "状态只存引用"
-expression = "evidence(state(x)) ⊆ refs(x)"
+expression = "evidence(state(z)) ⊆ refs(z)"
 gloss = "状态里的证据只存引用，不存正文。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
 

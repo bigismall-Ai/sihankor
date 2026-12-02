@@ -86,7 +86,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ONT-11"
 semantic_label = "组件内部只搬信息"
-expression = "∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)"
+expression = "∀ c . ∀ e . e ∈ step.all(plan.of(c)) → Rep(e)"
 gloss = "组件内部的连线只搬信息，不碰世界。"
 derived_from = ["ONT-09"]
 axiom_context = ["AX-REP"]
@@ -178,7 +178,7 @@ axiom_context = ["AX-REP"]
 [[formula]]
 fact_id = "ONT-25"
 semantic_label = "结构谓词只以声明数据住册"
-expression = "declared(p) → check(p) = gen(p)"
+expression = "registered(p) → check(p) = gen(p)"
 gloss = "谓词只以声明数据住册，检查面由声明机械生成。"
 axiom_context = ["AX-CANON-SUBSET"]
 

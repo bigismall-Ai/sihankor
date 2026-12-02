@@ -8,7 +8,7 @@ note = "声明在册，检查面由声明机械生成，两边同形。"
 [case.assign]
 p = "p1"
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["p1"]
 value = true
 [[case.fn]]
@@ -28,7 +28,7 @@ note = "检查面与声明机械生成的面不同形：手写检查混进来了
 [case.assign]
 p = "p1"
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["p1"]
 value = true
 [[case.fn]]

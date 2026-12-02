@@ -7,7 +7,7 @@ fact = "ANC-05"
 expected = true
 note = "隔离带复核带期限且未过期，三条款全守。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.reject" = "reject"
 "anchor.quarantine" = "quarantine"
 [[case.fn]]
@@ -33,7 +33,7 @@ fact = "ANC-05"
 expected = false
 note = "隔离却没挂过期时限，必假（expired 补表项：合取急求值，缺项即红不默认）。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.reject" = "reject"
 "anchor.quarantine" = "quarantine"
 [[case.fn]]
@@ -59,7 +59,7 @@ fact = "ANC-05"
 expected = false
 note = "隔离已过期却还停在隔离值（quarantine≠reject），必假。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.reject" = "reject"
 "anchor.quarantine" = "quarantine"
 [[case.fn]]

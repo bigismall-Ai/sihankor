@@ -138,7 +138,7 @@ name = "plan.of"
 args = ["c1"]
 value = "P1"
 [[case.fn]]
-name = "edge.all"
+name = "step.all"
 args = ["P1"]
 value = ["E1", "E2"]
 [[case.fn]]
@@ -167,7 +167,7 @@ name = "plan.of"
 args = ["c1"]
 value = "P1"
 [[case.fn]]
-name = "edge.all"
+name = "step.all"
 args = ["P1"]
 value = ["E1", "E2"]
 [[case.fn]]
@@ -192,7 +192,7 @@ name = "plan.of"
 args = ["c1"]
 value = "P1"
 [[case.fn]]
-name = "edge.all"
+name = "step.all"
 args = ["P1"]
 value = []
 [[case.fn]]
@@ -751,7 +751,7 @@ name = "rollback"
 args = ["p1"]
 value = "rollback"
 [[case.fn]]
-name = "reject"
+name = "tide_reject"
 args = ["p1"]
 value = true
 
@@ -1748,7 +1748,7 @@ name = "rollback"
 args = ["p1"]
 value = "rollback"
 [[case.fn]]
-name = "reject"
+name = "tide_reject"
 args = ["p1"]
 value = true
 

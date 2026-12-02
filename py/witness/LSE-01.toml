@@ -21,11 +21,11 @@ name = "branch"
 args = ["l2"]
 value = "law/x"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.sealed"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l2"]
 value = "lease.returned"
 
@@ -48,10 +48,10 @@ name = "branch"
 args = ["l2"]
 value = "law/x"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.sealed"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l2"]
 value = "lease.stale"

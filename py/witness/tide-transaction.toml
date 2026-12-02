@@ -90,11 +90,11 @@ note = "计划里绕成环，当场拒，全局图仍无环。"
 plan = "P1"
 G = "G1"
 [[case.fn]]
-name = "cycle"
+name = "plan_cyclic"
 args = ["P1"]
 value = true
 [[case.fn]]
-name = "reject"
+name = "tide_reject"
 args = ["P1"]
 value = true
 [[case.fn]]
@@ -111,11 +111,11 @@ note = "计划里有环却没拒：锁死无环这一条没落实。"
 plan = "P1"
 G = "G1"
 [[case.fn]]
-name = "cycle"
+name = "plan_cyclic"
 args = ["P1"]
 value = true
 [[case.fn]]
-name = "reject"
+name = "tide_reject"
 args = ["P1"]
 value = false
 [[case.fn]]
@@ -493,7 +493,7 @@ name = "tide.run"
 args = ["x1"]
 value = "s1"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["s1"]
 value = "st1"
 [[case.fn]]
@@ -501,7 +501,7 @@ name = "full"
 args = ["x1"]
 value = "s2"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["s2"]
 value = "st1"
 
@@ -517,7 +517,7 @@ name = "tide.run"
 args = ["x1"]
 value = "s1"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["s1"]
 value = "st1"
 [[case.fn]]
@@ -525,7 +525,7 @@ name = "full"
 args = ["x1"]
 value = "s2"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["s2"]
 value = "st2"
 

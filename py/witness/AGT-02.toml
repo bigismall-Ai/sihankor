@@ -13,7 +13,7 @@ name = "invoked"
 args = ["a1", "d1"]
 value = true
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["d1"]
 value = true
 
@@ -30,7 +30,7 @@ name = "invoked"
 args = ["a1", "d1"]
 value = true
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["d1"]
 value = false
 
@@ -47,6 +47,6 @@ name = "invoked"
 args = ["a1", "d1"]
 value = false
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["d1"]
 value = false

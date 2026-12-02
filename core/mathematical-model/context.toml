@@ -66,7 +66,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-09"
 semantic_label = "工具输出不可信（须独立复核）"
-expression = "tool_output(x) → untrusted(x) ∧ verifier(x) ≠ producer(x)"
+expression = "tool_output(z) → untrusted(z) ∧ verifier(z) ≠ producer(z)"
 gloss = "工具输出不可信，须非生产者复核。"
 axiom_context = ["AX-PAIRING"]
 

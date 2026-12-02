@@ -14,7 +14,7 @@ l = "l1"
 "lease.human_decide" = "lease.human_decide"
 "lease.clean" = "lease.clean"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.stale"
 [[case.fn]]
@@ -42,7 +42,7 @@ l = "l1"
 "lease.human_decide" = "lease.human_decide"
 "lease.clean" = "lease.clean"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.stale"
 [[case.fn]]
@@ -70,7 +70,7 @@ l = "l1"
 "lease.human_decide" = "lease.human_decide"
 "lease.clean" = "lease.clean"
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.stale"
 [[case.fn]]

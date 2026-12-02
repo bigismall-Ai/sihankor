@@ -36,6 +36,8 @@ v = "v1"
 c = "c1"
 e = "e1"
 x = "x1"
+z = "x1"
+anc = "L1"
 y = "y1"
 
 [domains]
@@ -124,27 +126,27 @@ value = true
 # ---- ANC-04/05/06：判值三态、隔离、边集驳回 ----
 [[fn]]
 name = "anchor.verdict"
-args = [["L1"]]
+args = ["L1"]
 value = "V.acc"
 
 [[fn]]
 name = "anchor.review.on"
-args = [["L1"]]
+args = ["L1"]
 value = true
 
 [[fn]]
 name = "anchor.expiry.on"
-args = [["L1"]]
+args = ["L1"]
 value = true
 
 [[fn]]
 name = "anchor.expired"
-args = [["L1"]]
+args = ["L1"]
 value = false
 
 [[fn]]
 name = "anchor.edge.all"
-args = [["L1"]]
+args = ["L1"]
 value = []
 
 # ---- ANC-08/09：证据类别、ε 引用在册 ----
@@ -282,7 +284,7 @@ value = "pass"
 
 # GRA-12（潮汐）：驳回 ⟺ 判回滚
 [[fn]]
-name = "reject"
+name = "tide_reject"
 args = ["x1"]
 value = false
 
@@ -336,7 +338,7 @@ args = ["a1", "d1"]
 value = true
 
 [[fn]]
-name = "declared"
+name = "registered"
 args = ["d1"]
 value = true
 

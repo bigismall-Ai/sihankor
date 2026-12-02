@@ -999,3 +999,62 @@ aliases = ["smuggle"]
 definition = "投影里混进了没声明的词项。"
 status = "proposed"
 anchor = "内部术语，豁免待裁：比照信息流违规（information-flow violation）。"
+
+# —— P5-E 拆名二批（9 条全拆）新增词条 ——
+# 只收拆出来的新名；旧名读法保留在符号表 note 里，不另立词条。
+
+[[term]]
+id = "effects"
+cn = "效果集"
+aliases = []
+definition = "一次决策落地会改动的那些东西的集合。"
+status = "proposed"
+anchor = "工业实践：变更影响集（change set／impact set）。"
+
+[[term]]
+id = "plan-cyclic"
+cn = "计划成环"
+aliases = []
+definition = "一份计划里的步骤能绕回自己的起点。"
+status = "proposed"
+anchor = "图论：有环图（cyclic graph）；计划面为借用叫法。"
+
+[[term]]
+id = "step-all"
+cn = "步集"
+aliases = []
+definition = "一份计划的全部步骤。"
+status = "proposed"
+anchor = "工业实践：作业拆解结构（WBS）的工序全集。"
+
+[[term]]
+id = "registered"
+cn = "在册"
+aliases = []
+definition = "某个件或标识已登记在对应名册或册页里。"
+status = "proposed"
+anchor = "工业实践：注册表登记（registry enrollment）。"
+
+[[term]]
+id = "object-state"
+cn = "对象态"
+aliases = []
+definition = "一个运行对象（代理、租约、潮汐结果）当下的状态。"
+status = "proposed"
+anchor = "软件工程：运行时对象状态（object state）。"
+
+[[term]]
+id = "tide-reject"
+cn = "潮退"
+aliases = []
+definition = "一潮或一份计划被判回滚、不落账。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照事务回滚（transaction rollback）。"
+
+[[term]]
+id = "anchor-individual"
+cn = "锚个体"
+aliases = ["anc"]
+definition = "单独一张锚，不是整本账。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照个体与集合的区分（individual vs set）。"

@@ -52,11 +52,9 @@ axiom compose : U → U
 axiom connect : U → U → Prop
 axiom consumed : U → U
 axiom u_convert : U → Prop  -- 原 convert
-axiom declared : U → Prop
 axiom dev.record : U → U → U → U
 axiom dst : U → U
 axiom edge : U → U → Prop
-axiom edge.all : U → U
 axiom effect : U → Prop
 axiom exec : U → Prop
 axiom gate : U → U
@@ -79,9 +77,11 @@ axiom plate : U → U
 axiom project : U → Prop
 axiom pure : U → Prop
 axiom red : U → Prop
+axiom registered : U → Prop
 axiom sig : U → U
 axiom spec : U → U
 axiom src : U → U
+axiom step.all : U → U
 axiom unc : U → U
 axiom verdict : U → U
 
@@ -140,9 +140,9 @@ axiom F_ONT_09 (i : U) : ((Or (Or (u_convert i) (project i)) (normalize i)) → 
 axiom F_ONT_10 (c : U) : (Iff (comp c) (And (And (plan.component c) (param c)) (accepts c)))
 
 -- [ONT-11] 组件内部只搬信息
---   原文：∀ c . ∀ e . e ∈ edge.all(plan.of(c)) → Rep(e)
+--   原文：∀ c . ∀ e . e ∈ step.all(plan.of(c)) → Rep(e)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ONT_11 : (∀ c : U, (∀ e : U, ((Mem e (edge.all (plan.of c))) → (Rep e))))
+axiom F_ONT_11 : (∀ c : U, (∀ e : U, ((Mem e (step.all (plan.of c))) → (Rep e))))
 
 -- [ONT-12] 无输入即效应
 --   原文：effect(i) ⟺ In(i) = nil
@@ -196,9 +196,9 @@ axiom F_ONT_23 (c pass : U) : ((passed c) → (Eq (verdict (gate c)) pass))
 axiom F_ONT_24 (d : U) : ((pure d) → (uGe (unc (out d)) (unc (consumed d))))
 
 -- [ONT-25] 结构谓词只以声明数据住册
---   原文：declared(p) → check(p) = gen(p)
+--   原文：registered(p) → check(p) = gen(p)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ONT_25 (p : U) : ((declared p) → (Eq (check p) (gen p)))
+axiom F_ONT_25 (p : U) : ((registered p) → (Eq (check p) (gen p)))
 
 -- [ONT-26] 活边即谓词红
 --   原文：red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B

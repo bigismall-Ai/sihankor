@@ -7,7 +7,7 @@ fact = "ANC-06"
 expected = true
 note = "两条边全过关：没有不过的边，整链不受罚（∃ 无内联域照 GRA-06 形，夹具给有限域）。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.reject" = "reject"
 [case.domains]
 e = ["e1", "e2"]
@@ -34,7 +34,7 @@ fact = "ANC-06"
 expected = false
 note = "e1 不过却判收下（accept≠reject），必假。"
 [case.assign]
-L = "L1"
+anc = "L1"
 "anchor.reject" = "reject"
 "anchor.accept" = "accept"
 [case.domains]

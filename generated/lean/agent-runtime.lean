@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 17 处（逐条注释在公理上方）：
+  本册改写/降级 16 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -31,7 +31,6 @@
     · AGT-39：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-40：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
     · AGT-40：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
-    · AGT-44：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · AGT-45：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 -/
 
@@ -42,7 +41,6 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
-axiom boolOf : Prop → U
 axiom uAdd : U → U → U
 axiom uSub : U → U → U
 axiom uDiv : U → U → U
@@ -87,6 +85,7 @@ axiom defined : U → Prop
 axiom delegate : U → U → Prop
 axiom deliverable : U → U
 axiom effect : U → Prop
+axiom effects : U → U
 axiom epoch : U → U
 axiom ev : U → U → U
 axiom finalized : U → Prop
@@ -120,6 +119,7 @@ axiom next_state : U → U
 axiom none : U
 axiom nudge_after : U → U
 axiom nudged : U → Prop
+axiom object_state : U → U
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
 axiom pending_sign : U → Prop
@@ -130,6 +130,7 @@ axiom precondition : U → U
 axiom push_tool : U → Prop
 axiom rec : U → U
 axiom ref : U → U
+axiom registered : U → Prop
 axiom repair : U → Prop
 axiom report : U → U
 axiom requirement : U → Prop
@@ -151,7 +152,6 @@ axiom spent : U → U → U
 axiom stall_threshold : U → U
 axiom stalled : U → U → U → Prop
 axiom start : U → Prop
-axiom state : U → U
 axiom subj : U → U
 axiom summed : U → U → Prop
 axiom tools : U → U
@@ -175,19 +175,19 @@ axiom wo.snap : U → U
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
 -- [AGT-01] 代理必有章程
---   原文：start(a) → declared(charter(a))
+--   原文：start(a) → registered(charter(a))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_01 (a : U) : ((start a) → (declared (charter a)))
+axiom F_AGT_01 (a : U) : ((start a) → (registered (charter a)))
 
 -- [AGT-02] 工具必在铭牌
---   原文：invoked(a, d) → declared(d)
+--   原文：invoked(a, d) → registered(d)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_02 (a d : U) : ((invoked a d) → (declared d))
+axiom F_AGT_02 (a d : U) : ((invoked a d) → (registered d))
 
 -- [AGT-04] 上下文钉版
---   原文：turn(a, t) → declared(ctx_version(a, t))
+--   原文：turn(a, t) → registered(ctx_version(a, t))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_04 (a t : U) : ((turn a t) → (declared (ctx_version a t)))
+axiom F_AGT_04 (a t : U) : ((turn a t) → (registered (ctx_version a t)))
 
 -- [AGT-05] 委派不扩权
 --   原文：delegate(a, b) → tools(b) ⊆ tools(a)
@@ -273,14 +273,14 @@ axiom F_AGT_19 (s pass : U) : ((completed s) → (∃ c : U, (And (Mem c (wo.acc
 axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))
 
 -- [AGT-21] 闲置零消耗
---   原文：state(a) = agt.idle → ∀ d . ¬invoked(a, d)
+--   原文：object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_21 (a : U) : ((Eq (state a) agt.idle) → (∀ d : U, (Not (invoked a d))))
+axiom F_AGT_21 (a : U) : ((Eq (object_state a) agt.idle) → (∀ d : U, (Not (invoked a d))))
 
 -- [AGT-22] 提及即唤醒
---   原文：mentioned(a) → state(a) ≠ agt.idle
+--   原文：mentioned(a) → object_state(a) ≠ agt.idle
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_22 (a : U) : ((mentioned a) → (Ne (state a) agt.idle))
+axiom F_AGT_22 (a : U) : ((mentioned a) → (Ne (object_state a) agt.idle))
 
 -- [AGT-23] 团队静默判据
 --   原文：silent(t) ⟺ ∀ m . ¬advanced(m, t)
@@ -292,9 +292,9 @@ axiom F_AGT_23 (t : U) : (Iff (silent t) (∀ m : U, (Not (advanced m t))))
 axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged t) (Not (completed task))))
 
 -- [AGT-25] 成员态闭集
---   原文：member(m) → (state(m) = agt.running ∨ state(m) = agt.idle ∨ state(m) = agt.removed)
+--   原文：member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_25 (m : U) : ((member m) → (Or (Or (Eq (state m) agt.running) (Eq (state m) agt.idle)) (Eq (state m) agt.removed)))
+axiom F_AGT_25 (m : U) : ((member m) → (Or (Or (Eq (object_state m) agt.running) (Eq (object_state m) agt.idle)) (Eq (object_state m) agt.removed)))
 
 -- [AGT-26] 终态不可复活
 --   原文：¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)
@@ -375,17 +375,16 @@ axiom F_AGT_39 : (∀ a : U, (∀ t : U, (uLe (calls_in_turn a t) (max_calls a))
 axiom F_AGT_40 (b : U) : (Iff (defined (score b)) (And (ledger_ok b) (uGe (uDiv (judged b) (total b)) (min_ratio b))))
 
 -- [AGT-42] 决策冲突
---   原文：decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)
-axiom F_AGT_42 (d1 d2 : U) : (Iff (decision.conflict d1 d2) (And (And (same_scope d1 d2) (same_precondition d1 d2)) (Ne (effect d1) (effect d2))))
+--   原文：decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)
+axiom F_AGT_42 (d1 d2 : U) : (Iff (decision.conflict d1 d2) (And (And (same_scope d1 d2) (same_precondition d1 d2)) (Ne (effects d1) (effects d2))))
 
 -- [AGT-43] 决策双向包含冗余
 --   原文：decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)
 axiom F_AGT_43 (d1 d2 : U) : (Iff (decision.redundant d1 d2) (And (decision.subsumes d1 d2) (decision.subsumes d2 d1)))
 
 -- [AGT-44] 决策收纳
---   原文：decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)
---   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
-axiom F_AGT_44 (d1 d2 : U) : (Iff (decision.subsumes d1 d2) (And (And (same_scope d1 d2) (Subset (precondition d2) (precondition d1))) (Subset (boolOf (effect d1)) (boolOf (effect d2)))))
+--   原文：decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)
+axiom F_AGT_44 (d1 d2 : U) : (Iff (decision.subsumes d1 d2) (And (And (same_scope d1 d2) (Subset (precondition d2) (precondition d1))) (Subset (effects d1) (effects d2))))
 
 -- [AGT-45] 并发硬上限
 --   原文：active(l) ≤ limit(l)

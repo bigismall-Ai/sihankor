@@ -23,7 +23,7 @@ name = "anchor-algebra"
 [[formula]]
 fact_id = "ANC-01"
 semantic_label = "锚点五元齐"
-expression = "anchor.registered(x) ⟺ anchor.tau(x) ∧ anchor.sem(x) ∧ anchor.phi(x) ∧ anchor.eps(x) ∧ anchor.theta(x)"
+expression = "anchor.registered(z) ⟺ anchor.tau(z) ∧ anchor.sem(z) ∧ anchor.phi(z) ∧ anchor.eps(z) ∧ anchor.theta(z)"
 gloss = "锚点在册，当且仅当五个字段齐备。"
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -46,7 +46,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ANC-04"
 semantic_label = "判定三值闭集"
-expression = "anchor.verdict(L) = anchor.accept ∨ anchor.verdict(L) = anchor.reject ∨ anchor.verdict(L) = anchor.quarantine"
+expression = "anchor.verdict(anc) = anchor.accept ∨ anchor.verdict(anc) = anchor.reject ∨ anchor.verdict(anc) = anchor.quarantine"
 gloss = "链判定只有收下、退回、隔离三值。"
 derived_from = ["EVI-01", "GRA-12"]
 axiom_context = ["AX-CANON-SUBSET"]
@@ -54,7 +54,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ANC-05"
 semantic_label = "隔离带复核与期限"
-expression = "anchor.verdict(L) = anchor.quarantine → anchor.review.on(L) ∧ anchor.expiry.on(L) ∧ (anchor.expired(L) → anchor.verdict(L) = anchor.reject)"
+expression = "anchor.verdict(anc) = anchor.quarantine → anchor.review.on(anc) ∧ anchor.expiry.on(anc) ∧ (anchor.expired(anc) → anchor.verdict(anc) = anchor.reject)"
 gloss = "隔离必带复核条件与期限，过期即退。"
 derived_from = ["GRA-13", "ANC-04"]
 axiom_context = ["AX-HASH"]
@@ -62,7 +62,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "ANC-06"
 semantic_label = "一边拒整链退"
-expression = "(∃ e . e ∈ anchor.edge.all(L) ∧ ¬anchor.pass(e)) → anchor.verdict(L) = anchor.reject"
+expression = "(∃ e . e ∈ anchor.edge.all(anc) ∧ ¬anchor.pass(e)) → anchor.verdict(anc) = anchor.reject"
 gloss = "链上任一边不过，整链就退回。"
 derived_from = ["ANC-03", "TID-06"]
 axiom_context = ["AX-CANON-SUBSET"]
@@ -78,7 +78,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ANC-09"
 semantic_label = "证据件必带种类"
-expression = "anchor.eps(x) → (∀ e . (e ∈ anchor.eps.refs(x) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))"
+expression = "anchor.eps(z) → (∀ e . (e ∈ anchor.eps.refs(z) → (anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat)))"
 gloss = "锚点带的每份证据都标了种类，且在四值闭集里。"
 derived_from = ["ANC-08", "EVI-03"]
 axiom_context = ["AX-CANON-SUBSET"]

@@ -26,11 +26,11 @@ name = "same_precondition"
 args = ["d1", "d2"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = false
 
@@ -55,11 +55,11 @@ name = "same_precondition"
 args = ["d1", "d2"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = false
 
@@ -84,11 +84,11 @@ name = "same_precondition"
 args = ["d1", "d2"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = false
 
@@ -113,10 +113,10 @@ name = "same_precondition"
 args = ["d1", "d2"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d1"]
 value = true
 [[case.fn]]
-name = "effect"
+name = "effects"
 args = ["d2"]
 value = false

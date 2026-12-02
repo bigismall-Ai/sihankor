@@ -14,7 +14,7 @@ c = ["c1"]
 h = ["h1"]
 t = ["t1"]
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.sealed"
 [[case.fn]]
@@ -47,7 +47,7 @@ c = ["c1"]
 h = ["h1"]
 t = ["t1"]
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["l1"]
 value = "lease.sealed"
 [[case.fn]]

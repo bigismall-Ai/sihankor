@@ -11,7 +11,7 @@ a = "m1"
 [case.domains]
 d = ["d1", "d2"]
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.idle"
 [[case.fn]]
@@ -34,7 +34,7 @@ a = "m1"
 [case.domains]
 d = ["d1", "d2"]
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.idle"
 [[case.fn]]
@@ -57,7 +57,7 @@ a = "m1"
 [case.domains]
 d = ["d1", "d2"]
 [[case.fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "agt.running"
 [[case.fn]]

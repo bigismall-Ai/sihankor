@@ -122,7 +122,7 @@ status = "proposed"
 role = "meta"
 type = "set content"
 term = ""
-note = "论域记号：账本。P5-B 拆名：账本读法保留；政策件「每条限长」那处已改名 max_len（MEM-04）。"
+note = "论域记号：账本。P5-B 拆名：账本读法保留；政策件「每条限长」那处已改名 max_len（MEM-04）。P5-E 拆名二批：锚个体读法另立 anc（ANC-04/05/06，原名保留账本集合读法）。"
 
 [[symbol]]
 name = "max_len"
@@ -1259,7 +1259,7 @@ status = "proposed"
 role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；左侧出现位：GRA-06；判据是「出边＋回得来」的非空边路，不用自反闭包。"
+note = "布尔位出现，按谓词记；左侧出现位：GRA-06；判据是「出边＋回得来」的非空边路，不用自反闭包。P5-E 拆名二批：原名保留依赖图成环读法（GRA-06/07/08）；查计划成环另立 plan_cyclic（GRA-04）。"
 
 [[symbol]]
 name = "dag"
@@ -1292,7 +1292,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "某对象已在数据件中显式声明。"
+note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。"
 
 [[symbol]]
 name = "declared_effect"
@@ -1589,7 +1589,18 @@ status = "proposed"
 role = "defined"
 type = ""
 term = ""
-note = "布尔位出现，按谓词记；左侧出现位：ONT-12。"
+note = "布尔位出现，按谓词记；左侧出现位：ONT-12。P5-E 拆名二批：原名保留「有无副作用」布尔读法（AGT-10、ONT-08/12）；决策效果集读法另立 effects（AGT-42/44）。"
+
+[[symbol]]
+name = "effects"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "effects"
+note = "P5-E 拆名二批：一次决策落地会改动的那些东西的集合（⊆／≠ 的操作数）；AGT-42／AGT-44。与 effect 布尔读法分名。"
 
 [[symbol]]
 name = "entries"
@@ -2935,6 +2946,17 @@ term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "object_state"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "object-state"
+note = "P5-E 拆名二批：一个运行对象（代理／租约／潮汐结果）当下的状态。AGT-21/22/25、LSE-01/02/03/04/05/14、THM-02；与断言宿主态 state（claim -> state，EVI-03）分名。"
+
+[[symbol]]
 name = "output"
 kind = "function"
 arity = 1
@@ -3058,6 +3080,17 @@ role = "primitive"
 type = ""
 term = "plan"
 note = "下挂动词：取计划；计划是网关装配时挂上的对象，式子语言没有构造子，故列本原。"
+
+[[symbol]]
+name = "plan_cyclic"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "plan-cyclic"
+note = "P5-E 拆名二批：查一份计划自身是否成环（GRA-04）。与依赖图成环 cycle（GRA-06/07/08）分名。"
 
 [[symbol]]
 name = "plate"
@@ -3344,12 +3377,23 @@ note = "项位被套用，按函数记（BLOB-04 查过的引用数）。"
 name = "reject"
 kind = "predicate"
 arity = 1
-defined_in = "GRA-12"
+defined_in = ""
 status = "stable"
-role = "defined"
+role = "primitive"
 type = "state"
 term = "blob-reject"
-note = "布尔位出现，按谓词记；左侧出现位：GRA-12。"
+note = "布尔位出现，按谓词记。P5-E 拆名二批：原名保留写拒读法（BLOB-03，P2 定为 state）；计划／潮汐被拒（左式定义见 GRA-12）另立 tide_reject。"
+
+[[symbol]]
+name = "registered"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "registered"
+note = "P5-E 拆名二批：某个件／标识已在对应名册或册页里登记（在册）。AGT-01／AGT-02／AGT-04／ONT-25；与数据件声明值读法 declared 分名。"
 
 [[symbol]]
 name = "rejected"
@@ -3717,7 +3761,18 @@ status = "stable"
 role = "primitive"
 type = "claim -> state"
 term = "state"
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。P5-E 拆名二批：原名保留断言宿主态读法（claim -> state，EVI-03）；代理／租约／潮汐的运行件态另立 object_state。"
+
+[[symbol]]
+name = "step.all"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "step-all"
+note = "P5-E 拆名二批：一份计划的全部步骤（ONT-11 的 plan.of(c) 吃它）；与图的全部边 edge.all（TID-11／THM-01）分名。"
 
 [[symbol]]
 name = "stored"
@@ -3839,6 +3894,17 @@ role = "defined"
 type = ""
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：TID-14。"
+
+[[symbol]]
+name = "tide_reject"
+kind = "predicate"
+arity = 1
+defined_in = "GRA-12"
+status = "proposed"
+role = "defined"
+type = ""
+term = "tide-reject"
+note = "P5-E 拆名二批：一潮／一份计划被判回滚（GRA-12 左式定义；GRA-04 吃它）。与写拒 reject（BLOB-03）分名。"
 
 [[symbol]]
 name = "tokens"

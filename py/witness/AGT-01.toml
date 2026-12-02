@@ -16,7 +16,7 @@ name = "charter"
 args = ["a1"]
 value = "c1"
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["c1"]
 value = true
 
@@ -36,7 +36,7 @@ name = "charter"
 args = ["a1"]
 value = "c1"
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["c1"]
 value = false
 
@@ -56,6 +56,6 @@ name = "charter"
 args = ["a1"]
 value = "c1"
 [[case.fn]]
-name = "declared"
+name = "registered"
 args = ["c1"]
 value = false

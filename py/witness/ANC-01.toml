@@ -6,7 +6,7 @@ fact = "ANC-01"
 expected = true
 note = "五元全落位、在册，双向都成立。"
 [case.assign]
-x = "a1"
+z = "a1"
 [[case.fn]]
 name = "anchor.registered"
 args = ["a1"]
@@ -38,7 +38,7 @@ fact = "ANC-01"
 expected = false
 note = "证据元缺位却算在册：等价不成立，必假。"
 [case.assign]
-x = "a1"
+z = "a1"
 [[case.fn]]
 name = "anchor.registered"
 args = ["a1"]

@@ -6,7 +6,7 @@ fact = "ANC-09"
 expected = true
 note = "两份证据各带种kind（证明、统计），逐份落在闭集里。"
 [case.assign]
-x = "A1"
+z = "A1"
 "anchor.ekind.proof" = "proof"
 "anchor.ekind.check" = "check"
 "anchor.ekind.trace" = "trace"
@@ -36,7 +36,7 @@ fact = "ANC-09"
 expected = false
 note = "E2 无种kind（传闻档）却留在锚点证据集里：不合形，必假。"
 [case.assign]
-x = "A1"
+z = "A1"
 "anchor.ekind.proof" = "proof"
 "anchor.ekind.check" = "check"
 "anchor.ekind.trace" = "trace"

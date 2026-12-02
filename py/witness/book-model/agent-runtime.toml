@@ -37,6 +37,7 @@ s2 = "sB"
 t = "t1"
 w = "w1"
 x = "x1"
+z = "x1"
 task = "tk1"
 claim = "cl1"
 N = 10
@@ -84,7 +85,7 @@ args = ["a1"]
 value = "ch1"
 
 [[fn]]
-name = "declared"
+name = "registered"
 args = ["ch1"]
 value = true
 
@@ -94,7 +95,7 @@ args = ["a1", "cmd1"]
 value = true
 
 [[fn]]
-name = "declared"
+name = "registered"
 args = ["cmd1"]
 value = true
 
@@ -109,7 +110,7 @@ args = ["a1", "t1"]
 value = "cv1"
 
 [[fn]]
-name = "declared"
+name = "registered"
 args = ["cv1"]
 value = true
 
@@ -451,7 +452,7 @@ value = "out1"
 
 # ---- AGT-21/22/23/24/25/26：状态、静默、叫醒、成员 ----
 [[fn]]
-name = "state"
+name = "object_state"
 args = ["a1"]
 value = "running"
 
@@ -496,7 +497,7 @@ args = ["m1"]
 value = false
 
 [[fn]]
-name = "state"
+name = "object_state"
 args = ["m1"]
 value = "running"
 
@@ -755,12 +756,12 @@ args = ["dec1", "dec2"]
 value = true
 
 [[fn]]
-name = "effect"
+name = "effects"
 args = ["dec1"]
 value = ["ef1"]
 
 [[fn]]
-name = "effect"
+name = "effects"
 args = ["dec2"]
 value = ["ef2"]
 

@@ -189,7 +189,7 @@ args = ["idv"]
 value = true
 
 [[fn]]
-name = "edge.all"
+name = "step.all"
 args = [["d1"]]
 value = ["e1"]
 
@@ -267,7 +267,7 @@ value = true
 
 # ---- ONT-25/26/27：声明谓词、活边、铭牌 ----
 [[fn]]
-name = "declared"
+name = "registered"
 args = ["p1"]
 value = false
 
