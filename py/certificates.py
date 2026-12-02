@@ -15,6 +15,11 @@
   3. 证明文件名＝公理文件名换后缀（AX-APPEND.toml ↔ AX-APPEND.lean）；
   4. check 命令原样执行，退出码 0。
 
+红因分离（P1-A 证明账本批）：check 不绿拆两态——env_missing（工具链缺件或不可用，
+  判卷器根本没给出结果；detail 明标「环境缺件，非证明失败」）与 check_failed（判卷器
+  真跑而退出码非 0，证明真的错）。两者都红，但报告里分别计数、detail 可区分；
+  文件／hash 不过而没跑（not_run）另计一态，不与前两者混。
+
 挂证（--add）：算 hash、写 provenance（保留 ruling/source/scope）、当场跑一次
 check；check 红则原样回滚文件。已有证书须 --force 才覆盖。
 纪律：默认模式不改 hash、不修证明、不摘证书；hash 落笔只走 --add 或 --print-hash。
@@ -34,6 +39,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AXIOMS = ROOT / "core" / "law" / "axioms"
 TIMEOUT = 600
+
+# 红因闭集（P1-A 红因分离）：ok／env_missing（工具链缺件，非证明失败）／
+# check_failed（判卷器真跑而证不过）／not_run（文件或 hash 不过，没跑）。
+CHECK_OK = "ok"
+ENV_MISSING = "env_missing"
+CHECK_FAILED = "check_failed"
+NOT_RUN = "not_run"
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -58,6 +70,11 @@ def load_certificates() -> list[tuple[Path, dict, dict]]:
 
 
 def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict]:
+    """核一张证书；返回（全绿?, 行明细）。
+
+    行明细里有 check_status（ok／env_missing／check_failed／not_run）——
+    env_missing 与 check_failed 都红，但 detail 可区分（报告分别计数）。
+    """
     proof = ROOT / cert["proof"]
     checks = {
         "proof_exists": proof.is_file(),
@@ -68,22 +85,13 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict]:
         checks["proof_exists"] and "sha256:" + sha256(proof) == cert["hash"]
     )
     detail = ""
+    status = NOT_RUN
     if checks["proof_exists"] and checks["hash_matches"]:
-        try:
-            proc = subprocess.run(shlex.split(cert["check"]), cwd=ROOT,
-                                  capture_output=True, text=True, timeout=TIMEOUT)
-        except FileNotFoundError:
-            checks["check_exit_zero"] = False
-            detail = f"命令不可执行：{shlex.split(cert['check'])[0]} 不在 PATH"
-        else:
-            checks["check_exit_zero"] = proc.returncode == 0
-            if proc.returncode != 0:
-                tail = (proc.stderr or proc.stdout).strip().splitlines()
-                detail = tail[-1] if tail else f"exit {proc.returncode}"
+        status, detail, _ = run_check(cert["check"])
     else:
-        checks["check_exit_zero"] = False
         detail = "未跑（文件或 hash 不过）"
-    return all(checks.values()), {**checks, "detail": detail}
+    checks["check_ok"] = status == CHECK_OK
+    return all(checks.values()), {**checks, "check_status": status, "detail": detail}
 
 
 def find_axiom(axiom_id: str) -> tuple[Path, dict] | None:
@@ -178,8 +186,13 @@ def write_certificate(path: Path, axiom_id: str, cert: dict) -> str:
     return "".join(lines)
 
 
-def run_check(command: str) -> tuple[int | None, str]:
-    """跑一条 check 命令；PATH 里没有 lean 时把 ~/.elan/bin 前置。返回（退出码, 尾行）。"""
+def run_check(command: str) -> tuple[str, str, str]:
+    """跑一条 check 命令；PATH 里没有 lean 时把 ~/.elan/bin 前置。
+
+    返回（status, detail, output）：status ∈ ok／env_missing／check_failed。
+    env_missing＝工具链缺件或不可用（判卷器没给出结果——不是证明失败）；
+    check_failed＝判卷器真跑而退出码非 0（证明真的错）。output＝判卷器全输出。
+    """
     parts = shlex.split(command)
     env = dict(os.environ)
     elan = Path.home() / ".elan" / "bin"
@@ -190,13 +203,14 @@ def run_check(command: str) -> tuple[int | None, str]:
         proc = subprocess.run(parts, cwd=ROOT, capture_output=True, text=True,
                               timeout=TIMEOUT, env=env)
     except FileNotFoundError:
-        return None, f"命令不可执行：{parts[0]} 不在 PATH"
+        return ENV_MISSING, f"环境缺件，非证明失败：{parts[0]} 不在 PATH", ""
     except subprocess.TimeoutExpired:
-        return None, f"命令超时（>{TIMEOUT}s）"
+        return ENV_MISSING, f"环境缺件，非证明失败：工具链超时（>{TIMEOUT}s）", ""
+    output = (proc.stdout or "") + (proc.stderr or "")
     if proc.returncode == 0:
-        return 0, ""
+        return CHECK_OK, "", output
     tail = (proc.stderr or proc.stdout).strip().splitlines()
-    return proc.returncode, tail[-1] if tail else f"exit {proc.returncode}"
+    return CHECK_FAILED, tail[-1] if tail else f"exit {proc.returncode}", output
 
 
 def add_certificate(argv: list[str]) -> int:
@@ -256,16 +270,16 @@ def add_certificate(argv: list[str]) -> int:
         return emit("reject", {"axiom": axiom_id, "why": "write_failed", "detail": str(exc)}, 1)
 
     toml_path.write_text(new_text, encoding="utf-8")
-    code, detail = run_check(cert["check"])
-    if code != 0:
+    status, detail, _ = run_check(cert["check"])
+    if status != CHECK_OK:
         toml_path.write_text(original, encoding="utf-8")
-        print(f"  check 未过（{code if code is not None else '不可执行'}），已回滚 {toml_path.name}")
+        print(f"  check 未过（{status}：{detail}），已回滚 {toml_path.name}")
         return emit("reject", {"axiom": axiom_id, "proof": proof_rel, "hash": cert["hash"],
-                               "check": code, "detail": detail, "rolled_back": True}, 1)
+                               "check": status, "detail": detail, "rolled_back": True}, 1)
 
     print(f"  已挂证书 {axiom_id}：{proof_rel}  {cert['hash']}  check 退出 0")
     return emit("ok", {"axiom": axiom_id, "proof": proof_rel, "hash": cert["hash"],
-                       "check": code}, 0)
+                       "check": status}, 0)
 
 
 def main(argv: list[str]) -> int:
@@ -289,15 +303,21 @@ def main(argv: list[str]) -> int:
         return emit("ok", {"certificates": 0, "failed": []}, 0)
 
     failed = []
+    reasons = {CHECK_FAILED: [], ENV_MISSING: [], NOT_RUN: []}
     for path, axiom, cert in certs:
         ok, row = check_one(path, axiom, cert)
         mark = "PASS" if ok else "FAIL"
         print(f"  [{mark}] {axiom['axiom_id']}  {row}")
         if not ok:
             failed.append(axiom["axiom_id"])
-    print(f"  证书 {len(certs)} 张，{len(certs) - len(failed)} 绿")
+            status = row["check_status"]
+            if status in reasons:
+                reasons[status].append(axiom["axiom_id"])
+    print(f"  证书 {len(certs)} 张，{len(certs) - len(failed)} 绿"
+          f"；红因：证明失败 {len(reasons[CHECK_FAILED])}／环境缺件 {len(reasons[ENV_MISSING])}"
+          f"／未跑 {len(reasons[NOT_RUN])}")
     return emit("ok" if not failed else "reject",
-                {"certificates": len(certs), "failed": failed},
+                {"certificates": len(certs), "failed": failed, "reasons": reasons},
                 0 if not failed else 1)
 
 
