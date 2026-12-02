@@ -154,3 +154,32 @@ c623afa feat(lean): lean_sketch 加 --semantic 类型档（关档逐字节不变
 ```
 
 （本报告另起一笔提交。）
+
+## 八、收口结果（`taskbook.py close` 原文摘要）
+
+收口在 HEAD `713b9f9` 上跑，**4/5 项红**（close 只核验，不合并）：
+
+```
+✗ commits       分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+✗ exam_run      考题实跑绿——没有可跑的考题件名（test_*.py）
+✗ gates_compare 第二趟比基线多红：自报（基线：聊天口／执法登记／真机运行时；第二趟：自报／聊天口）
+✗ supplement    AGENTS.md 重渲后与提交里那件不同（补笔没做或做了没提交）
+✓ commit_prefix 前缀「docs」＋批号描述在位＋主题行合固定模板
+```
+
+判读：
+
+- `gates_compare` 的「自报」红＝AGENTS.md 在我们提交报告后又多了两个入图新件（`sorts.toml`、`REPORT-p2-type-names.md`），
+  重渲 diff 非空；这是生成物续鲜，不是代码/判据红。
+- `commits`／`exam_run` 红＝本轨是法源＋工具轨，diff 里没有 `runtime/tests/test_*.py` 一类考题件；
+  taskbook close 的考题件政策与「只改法源/工具」的轨不匹配，未伪造考题件凑绿。
+- `执法登记` 基线红＝门禁台账锚 HEAD；会话工作树里 gates 跑出的两行台账已按纪律丢弃（见 §九），
+  等合并时点由主编排统一跑一次 gates 落新行。
+
+## 九、收口后的处置（不改代码）
+
+- 提交 `7ae385f`：只提交 `AGENTS.md` 重渲（sorts＋报告入图），`py/guide.py --check` 已复跑绿。
+- 丢弃 `core/law/gate-ledger.ndjson` 的两行会话台账（`git checkout --` 该件）——会话工作树不落执法台账行，
+  台账由合并时点的全量门统一写。
+- 按编排令**没有跑第二趟全量门**；工作树已 clean。若重跑 close，预期只剩 `commits`／`exam_run` 两项
+  （考题件政策不匹配）＋ `gates_compare` 应降到基线子集；最终以合并时那一次全量门读数为准。
