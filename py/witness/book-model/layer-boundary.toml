@@ -1,0 +1,286 @@
+# 整册单一有限模型 —— layer-boundary（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 25 条公式＋跨书父公式 THM-04 在这同一个有限模型下同时为真。
+# derive-check --model 复算为准。
+#
+# 世界观（人话）：只有一件表示件 i=idv（进出口同形 f1→f1、投影与归一都幂等、不是换形、
+# 不是效应件）；一个设备 d1 引用一件外部基础件 x1、不吃兄弟；一个组件 c1 由 d1 拼成，
+# 计划/参数/验收三件齐；组件内只有一条表示性连线 e1；实现图里没有活边（谓词不红）。
+# 设备与表示件都是「纯」的：出口不确定度不小于进口。这是「存在一个模型」的证据，
+# 不是「全部情形都如此」的证明。
+
+[model]
+book = "layer-boundary"
+kind = "whole-book"
+note = "整册模型：一件同形幂等表示件、一台只引用基础件的设备、一个三件齐组件；无活边、无换形。"
+
+[assign]
+i = "idv"
+id = "idv"
+d = "d1"
+dj = "d1"
+dk = "d1"
+c = "c1"
+C = "cmp1"
+p = "p1"
+k = "k1"
+f1 = "f1"
+f2 = "f1"
+nil = "nil"
+Raw = "raw1"
+# 类型标注 (In : I → Fmt) 的名字位：求值时按注释记真，但自由变量扫描要求赋位。
+In = "InFn"
+Out = "OutFn"
+Fmt = "Fmt"
+pass = "pass"
+I = ["idv", "x1"]
+D = ["d1"]
+A = ["a1"]
+B = ["b1"]
+L = ["rec1"]
+"intent.C" = "C"
+
+[domains]
+i = ["idv"]
+j = ["idv"]
+c = ["c1"]
+d = ["d1"]
+e = ["e1"]
+f1 = ["f1"]
+f2 = ["f1"]
+
+# ---- ONT-01/02：基础件带口；设备不认兄弟 ----
+[[fn]]
+name = "In"
+args = ["idv"]
+value = "f1"
+
+[[fn]]
+name = "Out"
+args = ["idv"]
+value = "f1"
+
+[[fn]]
+name = "sig"
+args = ["idv"]
+value = ["f1", "f1"]
+
+[[fn]]
+name = "In"
+args = ["d1"]
+value = "f1"
+
+[[fn]]
+name = "Out"
+args = ["d1"]
+value = "f1"
+
+[[fn]]
+name = "imports"
+args = ["d1"]
+value = ["x1"]
+
+[[fn]]
+name = "edge"
+args = [["d1"], ["d1"]]
+value = 0
+
+# ---- ONT-03/10/15/16/17：组件与拼装 ----
+[[fn]]
+name = "plan.of"
+args = ["c1"]
+value = ["d1"]
+
+[[fn]]
+name = "gateway"
+args = [["d1"]]
+value = "cmp1"
+
+[[fn]]
+name = "compose"
+args = ["c1"]
+value = "cmp1"
+
+[[fn]]
+name = "plan.component"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "spec"
+args = ["c1"]
+value = "sp1"
+
+[[fn]]
+name = "param"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+
+[[fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "comp"
+args = ["c1"]
+value = true
+
+# ---- ONT-04：口对不上不接 ----
+[[fn]]
+name = "connect"
+args = ["d1", "d1"]
+value = true
+
+# ---- ONT-05/18/21：桥与换形（本世界无换形件） ----
+[[fn]]
+name = "bridge"
+args = ["f1", "f1"]
+value = false
+
+[[fn]]
+name = "convert"
+args = ["idv"]
+value = false
+
+# ---- ONT-06/07/18/19/20：换形、投影、归一 ----
+[[fn]]
+name = "after"
+args = ["idv", "idv"]
+value = "idv"
+
+[[fn]]
+name = "project"
+args = ["idv"]
+value = true
+
+[[fn]]
+name = "normalize"
+args = ["idv"]
+value = true
+
+[[fn]]
+name = "out"
+args = ["idv"]
+value = "o1"
+
+[[fn]]
+name = "canon"
+args = ["o1"]
+value = "o1"
+
+# ---- ONT-08/12：效应件 ----
+[[fn]]
+name = "effect"
+args = ["idv"]
+value = false
+
+# ---- ONT-09/11：表示态射与组件内部 ----
+[[fn]]
+name = "Rep"
+args = ["idv"]
+value = true
+
+[[fn]]
+name = "edge.all"
+args = [["d1"]]
+value = ["e1"]
+
+[[fn]]
+name = "Rep"
+args = ["e1"]
+value = true
+
+# ---- ONT-22/23：执行入账、验收 ----
+[[fn]]
+name = "exec"
+args = ["c1"]
+value = false
+
+[[fn]]
+name = "consumed"
+args = ["d1"]
+value = "i1"
+
+[[fn]]
+name = "out"
+args = ["d1"]
+value = "o1"
+
+[[fn]]
+name = "hash"
+args = ["i1"]
+value = "h1"
+
+[[fn]]
+name = "hash"
+args = ["o1"]
+value = "h2"
+
+[[fn]]
+name = "dev.record"
+args = ["d1", "h1", "h2"]
+value = "rec1"
+
+[[fn]]
+name = "verdict"
+args = ["g1"]
+value = "pass"
+
+[[fn]]
+name = "passed"
+args = ["c1"]
+value = false
+
+# ---- ONT-24/THM-04：纯设备与纯组件 ----
+[[fn]]
+name = "pure"
+args = ["d1"]
+value = true
+
+[[fn]]
+name = "unc"
+args = ["o1"]
+value = 2
+
+[[fn]]
+name = "unc"
+args = ["i1"]
+value = 1
+
+[[fn]]
+name = "devices"
+args = ["cmp1"]
+value = ["d1"]
+
+[[fn]]
+name = "pure"
+args = ["cmp1"]
+value = true
+
+# ---- ONT-25/26/27：声明谓词、活边、铭牌 ----
+[[fn]]
+name = "declared"
+args = ["p1"]
+value = false
+
+[[fn]]
+name = "live"
+args = ["e1"]
+value = false
+
+[[fn]]
+name = "red"
+args = ["p1"]
+value = false
+
+[[fn]]
+name = "plate"
+args = ["k1"]
+value = false

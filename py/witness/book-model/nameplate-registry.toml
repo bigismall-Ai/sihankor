@@ -1,0 +1,181 @@
+# 整册单一有限模型 —— nameplate-registry（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 18 条公式在这同一个有限模型下同时为真。derive-check --model 复算为准。
+#
+# 世界观（人话）：两张铭牌 i1／j2 同口（sig 相同）但规格不同（sp1 未过解析、sp2 能解析）；
+# 于是「同口不同规格」合法共存、判不了重先当疑似、疑似退人。另有一张在册条目 r1、
+# 一条入目录但没过解析闸的条目 e1，权限判值为 allow（冲突未发生）。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "nameplate-registry"
+kind = "whole-book"
+note = "整册模型：i1/j2 同口异规格共存且疑似退人；r1 在册；e1 未过解析闸；权限判 allow 无冲突。"
+
+[assign]
+i = "i1"
+j = "j2"
+s = "sp1"
+x = "sp1"
+r = "r1"
+e = "e1"
+c = "c1"
+p = "p1"
+reg = "reg1"
+dedup = true
+"tide.process" = "tp1"
+nil = "nil"
+deny = "deny"
+ask = "ask"
+allow = "allow"
+Registry = ["r1"]
+
+[domains]
+
+# ---- NPL-01：铭牌三格 ----
+[[fn]]
+name = "sig"
+args = ["i1"]
+value = ["f1", "f2"]
+
+[[fn]]
+name = "spec"
+args = ["i1"]
+value = "sp1"
+
+[[fn]]
+name = "prov"
+args = ["i1"]
+value = "pr1"
+
+[[fn]]
+name = "plate"
+args = ["i1"]
+value = [["f1", "f2"], "sp1", "pr1"]
+
+# ---- NPL-02/04/07/08/09：同口异规格 ----
+[[fn]]
+name = "sig"
+args = ["j2"]
+value = ["f1", "f2"]
+
+[[fn]]
+name = "spec"
+args = ["j2"]
+value = "sp2"
+
+[[fn]]
+name = "canon"
+args = ["sp1"]
+value = "nil"
+
+[[fn]]
+name = "canon"
+args = ["sp2"]
+value = "spc2"
+
+[[fn]]
+name = "dup"
+args = ["i1", "j2"]
+value = false
+
+[[fn]]
+name = "suspect"
+args = ["i1", "j2"]
+value = true
+
+[[fn]]
+name = "coexist"
+args = ["i1", "j2"]
+value = true
+
+[[fn]]
+name = "merge"
+args = ["i1", "j2"]
+value = false
+
+# ---- NPL-03/05/10/13：未过解析即退人 ----
+[[fn]]
+name = "parseable"
+args = ["sp1"]
+value = false
+
+[[fn]]
+name = "parseable"
+args = ["sp2"]
+value = true
+
+[[fn]]
+name = "gate"
+args = ["sp1"]
+value = true
+
+[[fn]]
+name = "auto"
+args = ["sp1"]
+value = false
+
+[[fn]]
+name = "needs_human"
+args = ["i1"]
+value = true
+
+[[fn]]
+name = "human"
+args = ["i1", "j2"]
+value = true
+
+# ---- NPL-06：双钩 ----
+[[fn]]
+name = "gate"
+args = ["reg1"]
+value = true
+
+[[fn]]
+name = "audit.run"
+args = ["tp1"]
+value = true
+
+# ---- NPL-14/15/16：在册、入目录、只读目录 ----
+[[fn]]
+name = "stored"
+args = ["r1"]
+value = true
+
+[[fn]]
+name = "canon"
+args = ["e1"]
+value = "nil"
+
+[[fn]]
+name = "in_catalog"
+args = ["e1"]
+value = false
+
+[[fn]]
+name = "catalog_read"
+args = ["c1"]
+value = false
+
+# ---- NPL-17：权限判值三档 ----
+[[fn]]
+name = "perm_verdict"
+args = ["r1"]
+value = "allow"
+
+[[fn]]
+name = "perm_verdict"
+args = ["sp1"]
+value = "deny"
+
+[[fn]]
+name = "perm_conflict"
+args = ["r1", "sp1"]
+value = false
+
+# ---- NPL-18：走不通即停 ----
+[[fn]]
+name = "path_blocked"
+args = ["p1"]
+value = false

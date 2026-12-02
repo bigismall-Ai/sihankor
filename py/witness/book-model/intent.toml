@@ -1,0 +1,408 @@
+# 整册单一有限模型 —— intent（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 27 条公式＋跨书父公式 GRA-02（G_prov = fold(L, invocation)）
+# 在这同一个有限模型下同时为真。derive-check --model 复算为准。
+#
+# 世界观（人话）：单意图 iA、单状态 s1 的最小概率世界——先验 1、发射 1、归一 1、
+# 更新 1、跳变后仍是 1；失配尺与回退尺都是 log(1/1)=0。另一条意图 iB 与 iA 轨迹相同、
+# 包线互罩，所以等价；假设 h1 的 κ=1/2 在零到一之间，立/改/迁三笔都已入账，
+# 账本重放读回同一个 κ 与状态。意图树编成后与工单封口哈希一致。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "intent"
+kind = "whole-book"
+note = "整册模型：单意图单状态的贝叶斯更新链全取 1；失配/回退尺为 0；假设账三笔在册、重放一致。"
+
+[assign]
+t = "t1"
+tp = "t0"
+i = "iA"
+i1 = "iA"
+i2 = "iB"
+s = "s1"
+s2 = "s1"
+o = "o1"
+h = "h1"
+task = "task1"
+"intent.kappa" = "kappa1"
+n = 1
+eps = "1/2"
+"intent.eps" = "1/2"
+eps0 = "1/10"
+delta = "1/2"
+"intent.N_max" = 10
+"intent.C" = "C"
+unknown = "unknown"
+
+# INT-01 历史投射（h 与假设链共用同一自由变量，取 h1）
+
+# INT-02 覆盖缺失
+K = "K1"
+d = "d1"
+x = "x1"
+
+# INT-03/22 回退闸
+# （s, intent.kappa 已在上）
+
+# INT-04 问策划算
+q = "q1"
+
+# INT-07 判同双席
+seat1 = "st1"
+seat2 = "st2"
+a = "a1"
+b = "b1"
+
+# INT-08 树良构
+p = "p1"
+c = "c1"
+
+# INT-23..26 假设账
+L = ["r1", "r2", "r3"]
+
+# INT-27 工单绑定
+e = "e1"
+
+# GRA-02 跨书父公式
+G_prov = "gprov1"
+invocation = "inv1"
+
+# 量词域（显式 ∈ 域，须是有限集合）
+I = ["iA"]
+S = ["s1"]
+
+[domains]
+pi = ["p1"]
+
+# ==========================================================================
+# 本册 27 条
+# ==========================================================================
+
+# ---- INT-01 历史投射上界 ----
+[[fn]]
+name = "intent.hist.project"
+args = ["h1", "task1"]
+value = ["k1", "k2"]
+
+[[fn]]
+name = "count"
+args = [["k1", "k2"]]
+value = 2
+
+# ---- INT-02 覆盖缺失不确认 ----
+[[fn]]
+name = "intent.cov"
+args = ["K1", "d1"]
+value = 0
+
+[[fn]]
+name = "intent.state"
+args = ["x1"]
+value = "uncertain"
+
+# ---- INT-03 回退闸 ----
+[[fn]]
+name = "intent.backtrack"
+args = ["s1"]
+value = true
+
+[[fn]]
+name = "intent.ev_ret"
+args = ["s1"]
+value = 1
+
+[[fn]]
+name = "intent.theta"
+args = ["kappa1"]
+value = "1/2"
+
+# ---- INT-04 问策划算 ----
+[[fn]]
+name = "intent.ask"
+args = ["q1"]
+value = true
+
+[[fn]]
+name = "intent.eig"
+args = ["q1"]
+value = 2
+
+[[fn]]
+name = "intent.cost"
+args = ["q1"]
+value = 1
+
+# ---- INT-05 弥散标记 ----
+[[fn]]
+name = "intent.entropy"
+args = ["o1"]
+value = 1
+
+[[fn]]
+name = "intent.flag"
+args = ["unknown"]
+value = true
+
+# ---- INT-06 轨迹等价 ----
+[[fn]]
+name = "intent.equiv"
+args = ["iA", "iB"]
+value = true
+
+[[fn]]
+name = "intent.trace"
+args = ["p1", "iA"]
+value = "tr1"
+
+[[fn]]
+name = "intent.trace"
+args = ["p1", "iB"]
+value = "tr1"
+
+# ---- INT-07 判同双席位独立 ----
+[[fn]]
+name = "intent.judge.admit"
+args = ["st1", "st2", "a1", "b1"]
+value = true
+
+[[fn]]
+name = "intent.judge.source"
+args = ["st1"]
+value = "src1"
+
+[[fn]]
+name = "intent.judge.source"
+args = ["st2"]
+value = "src2"
+
+[[fn]]
+name = "intent.judge.verdict"
+args = ["st1", "a1", "b1"]
+value = "yes"
+
+[[fn]]
+name = "intent.judge.verdict"
+args = ["st2", "a1", "b1"]
+value = "yes"
+
+# ---- INT-08 树良构不复述 ----
+[[fn]]
+name = "intent.tree.child"
+args = ["p1", "c1"]
+value = true
+
+[[fn]]
+name = "intent.tree.restatement"
+args = ["p1", "c1"]
+value = false
+
+# ---- INT-09 预测行（S={s1}） ----
+[[fn]]
+name = "intent.P_pred"
+args = ["t1", "iA", "s1"]
+value = 1
+
+[[fn]]
+name = "intent.T"
+args = ["s1", "s1", "o1", "iA"]
+value = 1
+
+[[fn]]
+name = "intent.P_post"
+args = ["t0", "iA", "s1"]
+value = 1
+
+# ---- INT-10 归一分母 ----
+[[fn]]
+name = "intent.Z"
+args = ["t1"]
+value = 1
+
+[[fn]]
+name = "intent.P_emit"
+args = ["o1", "iA", "s1"]
+value = 1
+
+# ---- INT-11 更新行 ----
+[[fn]]
+name = "intent.P_upd"
+args = ["t1", "iA", "s1"]
+value = 1
+
+# ---- INT-12 跳变行 ----
+[[fn]]
+name = "intent.jump"
+args = ["s1", "o1", "iA"]
+value = "s1"
+
+[[fn]]
+name = "intent.ind"
+args = ["s1", "s1"]
+value = 1
+
+[[fn]]
+name = "intent.P_post"
+args = ["t1", "iA", "s1"]
+value = 1
+
+# ---- INT-13 先验混地板 ----
+[[fn]]
+name = "intent.pi0"
+args = ["iA"]
+value = "9/10"
+
+[[fn]]
+name = "intent.smax"
+args = ["iA"]
+value = 1
+
+[[fn]]
+name = "intent.dbot"
+args = ["iA"]
+value = 0
+
+# ---- INT-14 失配尺 ----
+[[fn]]
+name = "intent.ev_mis"
+args = ["o1", "iA", "s1"]
+value = 0
+
+[[fn]]
+name = "intent.P_emit_bot"
+args = ["o1"]
+value = 1
+
+[[fn]]
+name = "intent.logr"
+args = [1, 1]
+value = 0
+
+# ---- INT-15 回退尺 ----
+[[fn]]
+name = "intent.log_odds"
+args = ["t1", "s1", "s1"]
+value = 0
+
+# ---- INT-16 边缘态 ----
+[[fn]]
+name = "intent.P_s"
+args = ["t1", "s1"]
+value = 1
+
+# ---- INT-17 P9有限形 ----
+[[fn]]
+name = "intent.cum_mis"
+args = [1, "iA"]
+value = 1
+
+# ---- INT-18 包线收纳 ----
+[[fn]]
+name = "intent.subsumes"
+args = ["iA", "iB"]
+value = true
+
+[[fn]]
+name = "intent.envelope"
+args = ["iA"]
+value = ["e1"]
+
+[[fn]]
+name = "intent.envelope"
+args = ["iB"]
+value = ["e1"]
+
+# ---- INT-19 判同含双向收纳 ----
+[[fn]]
+name = "intent.subsumes"
+args = ["iB", "iA"]
+value = true
+
+# ---- INT-21 假设承诺域 ----
+[[fn]]
+name = "intent.hyp.kappa"
+args = ["h1"]
+value = "1/2"
+
+# ---- INT-22 假设回退随己闸 ----
+[[fn]]
+name = "intent.hyp.backtrack"
+args = ["h1"]
+value = true
+
+[[fn]]
+name = "intent.hyp.state"
+args = ["h1"]
+value = "s1"
+
+[[fn]]
+name = "intent.theta"
+args = ["1/2"]
+value = "1/4"
+
+# ---- INT-23/24/25 立假设、改κ、迁状态入账 ----
+[[fn]]
+name = "intent.hypothesis.opened"
+args = ["h1"]
+value = true
+
+[[fn]]
+name = "intent.hyp.open.rec"
+args = ["h1", "1/2", "s1"]
+value = "r1"
+
+[[fn]]
+name = "intent.hypothesis.kappa_changed"
+args = ["h1"]
+value = true
+
+[[fn]]
+name = "intent.hyp.kappa.rec"
+args = ["h1", "1/2", "s1"]
+value = "r2"
+
+[[fn]]
+name = "intent.hypothesis.transitioned"
+args = ["h1"]
+value = true
+
+[[fn]]
+name = "intent.hyp.trans.rec"
+args = ["h1", "1/2", "s1"]
+value = "r3"
+
+# ---- INT-26 假设账重放 ----
+[[fn]]
+name = "intent.hyp.replay.kappa"
+args = [["r1", "r2", "r3"], "h1"]
+value = "1/2"
+
+[[fn]]
+name = "intent.hyp.replay.state"
+args = [["r1", "r2", "r3"], "h1"]
+value = "s1"
+
+# ---- INT-27 意图树与工单同会话绑定 ----
+[[fn]]
+name = "intent.compiled"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "intent.workorder.link_hash"
+args = ["e1"]
+value = "hx1"
+
+[[fn]]
+name = "workorder.sealed_hash"
+args = ["e1"]
+value = "hx1"
+
+# ==========================================================================
+# 跨书父公式 GRA-02
+# ==========================================================================
+[[fn]]
+name = "fold"
+args = [["r1", "r2", "r3"], "inv1"]
+value = "gprov1"
