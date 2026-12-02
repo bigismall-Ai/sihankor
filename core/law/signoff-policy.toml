@@ -14,9 +14,10 @@ id = "signoff-policy"
 ruling = "signoff-d0"
 on_unmatched = "ruling"                      # 信号组合没命中任何档：从重处置，必须裁定（fail-closed）
 dispositions = ["auto", "evidence", "packet", "ruling"]   # 处置闭集：机器自动签／机器凭证据包签／机器备签人点头／必须裁定
-event_kinds = ["auto_signed", "evidence_signed", "human_signed", "signoff_rejected",
-               "signoff_blocked_neighbor", "neighbor_escalated", "neighbor_disposition",
-               "signoff_retracted"]
+event_kinds = ["auto_signed", "evidence_signed", "human_signed", "delegated_signed",
+               "signoff_rejected", "signoff_blocked_neighbor", "neighbor_escalated",
+               "neighbor_disposition", "signoff_retracted",
+               "mandate_granted", "mandate_revoked"]
 # 台账事件种类闭集；别的种类一律红。
 # evidence_signed＝内容类机器签（RUL signoff-scope-v2）：证据包六件全过才落账，
 #   缺一件即不签（fail-closed，绝不降级为 auto）；字段含证据包摘要，可回放。
@@ -25,6 +26,10 @@ event_kinds = ["auto_signed", "evidence_signed", "human_signed", "signoff_reject
 # signoff_blocked_neighbor／neighbor_escalated＝近邻处置事务的过程事件（RUL probe-layers §三）：
 #   前者＝withdraw 中断留痕（提示先撤草稿）、后者＝escalate 包转待人裁（gates 不红，stats 报数）；
 #   过程事件不是裁决，同一包可再走 sign（回炉后重签合法），不进「一包一决」判重面。
+# delegated_signed＝范围授权代签（RUL sign-mandate）：signer 记 delegate、mandate 字段
+#   回溯授权状；内容类七件全过才落账（过了即绿，不挂欠账）；四类禁区先于范围判定。
+# mandate_granted／mandate_revoked＝授权状自身的人签留痕（与 sign-mandates.ndjson 的
+#   granted／revoked 行一一对应）；授权状本身永不代签。
 # neighbor_disposition＝自愿处置（RUL probe-trigger-relative）：签名后另落一行，只收
 #   热集之外、机器近邻清单（前 topk）之内的 distinct；能自愿，不能自编对象（防注入）。
 # signoff_retracted＝撤单（误事件闭集修正，tombstone 形）：追加一行引用被撤行的行指纹
@@ -171,6 +176,18 @@ structural_words = [                                   # distinct 处置理由�
   "波及", "闭包", "子集", "集合", "论断", "断言", "证据", "账本",
 ]
 
+# 代签授权（RUL sign-mandate）——判据住本段，代码（py/signoff.py）只求值。
+# principal 人签范围授权状（mandate packet 必须 human_signed），delegate 在范围内代签；
+# 授权状自身、撤销、翻案/撤单、未点名的动公理四类永不代签。
+# 内容类代签准入＝证据七件全过（过了即绿，不挂欠账）；D1 只在逐条点名 axiom_id 时开放。
+[mandate]
+ruling = "sign-mandate"
+ledger = "core/law/sign-mandates.ndjson"              # 授权状只追加账（hash 链）
+packet_store = "generated/model/sign-mandate-packets" # 授权状包仓（mp: 前缀）
+events = ["granted", "revoked", "expired"]           # 授权状事件闭集
+tiers = ["E1", "E2", "D1"]                            # 可授权档位（子集，不许越此闭集）
+forbidden = ["mandate", "revoke", "retract", "axiom"] # 四类禁区（写死，不可授权）
+
 # 政策修订链（RUL probe-layers §五）——被本版取代的历史政策指纹（冻结闭集，不回溯追改）：
 # 老版本签的事件与包按下列签发时口径验（红线一认链上版本；包面四查按包内政策版本选表）；
 # 链上两版都是 probe 批之前的口径：五件套无近邻节、人签事件六键、basis 五摘要——
@@ -251,6 +268,28 @@ digest_keys = [
 #   （照近邻时代闭集冻结，RUL probe-layers §五）。
 [[superseded]]
 fingerprint = "sp:9971ee029eca4ec2"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+
+# sp:f552…＝代签授权批前版（内容类证据签生效版：118 夹具、109 人签、144 包、
+#   审计 75 条全在此版下落账）。本版起 dispositions 不变、event_kinds 扩
+#   delegated_signed／mandate_granted／mandate_revoked 并新增 [mandate] 段
+#   （RUL sign-mandate）——包面六件套与人签事件闭集零改动，老包老签零追改
+#   （照近邻时代闭集冻结，RUL probe-layers §五）。
+[[superseded]]
+fingerprint = "sp:f552e0ee0bbb4860"
 human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
 packet_sections = [
   "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",

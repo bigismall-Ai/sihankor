@@ -1043,6 +1043,13 @@ since = "2026-12-02"
 reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈evidence〉在执法登记册无在册数学模型锚（RUL signoff-scope-v2 新立证据包七件）"
 
 [[unit]]
+name = "signoff-policy/mandate"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-02"
+reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈mandate〉在执法登记册无在册数学模型锚（RUL sign-mandate 新立代签授权状）"
+
+[[unit]]
 name = "signoff-policy/neighbors"
 kind = "policy"
 coverage = "provisional"

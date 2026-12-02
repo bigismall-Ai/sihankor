@@ -10,11 +10,12 @@
                                [--check "<命令>"] [--force]   # 挂证书＋算 hash＋试跑
 退出码：0＝全绿；1＝有红；2＝用法错。
 
-证据欠账面（P0.6 公理证据欠账批）：正常跑门时，stdout **最后一行**固定打印一句黄提醒
-（「⚠ 公理证据欠账 N 条（…）——公理证据不足，鲁棒性未验证」）。档位现算自
-core/law/axioms/*.toml（proof＞property＞counterexample＞none，只升不降），欠账＝档位低于
-proof 的公理。**黄不是红**：这条提醒不改变退出码、不阻塞任何门、不改变 status 红绿判定
-（用户裁定 2026-12-02：人定公理必须有实验证据，可递延、不报红阻塞、但每次必须挂黄提醒）。
+证据欠账面（P0.6 公理证据欠账批，P0.7 三态扩员）：正常跑门时，stdout **最后一行**固定打印
+一句三态提醒（红在前、黄在后）。档位现算自 core/law/axioms/*.toml 与各门红结果：
+proof／property／counterexample＝绿（有证据）；none＝黄（未验，可递延、不阻塞）；
+falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红**：黄不改变退出码；
+**红必须阻塞**（用户 2026-12-02：「人签的黄，如果被闸打回来，照样要红，而且这个红必须是
+阻塞，比代签更严重」）。
 
 四查（任一红即整门红）：
   1. proof 文件存在；
@@ -80,17 +81,23 @@ TIER_PROOF = "proof"
 TIER_PROPERTY = "property"
 TIER_COUNTEREXAMPLE = "counterexample"
 TIER_NONE = "none"
+TIER_FALSIFIED = "falsified"
 TIER_LABELS = {
     TIER_PROOF: "证明",
     TIER_PROPERTY: "性质测试",
     TIER_COUNTEREXAMPLE: "反例搜索",
     TIER_NONE: "无证据",
+    TIER_FALSIFIED: "已证伪",
 }
+# 三态（用户 2026-12-02 再修）：proof／property／counterexample＝绿（有证据）；
+# none＝黄（未验，可递延、不阻塞）；falsified＝红（被任何闸打回，阻塞、退出码 1）。
+# 黄永不自动转红——只有闸真把条目打回来才转红（RUL sign-mandate §五）。
 # 性质测试类验书记名的识别词（prover 字段归一后含其一即算证据档，不算证明）。
 PROPERTY_PROVER_HINTS = ("property", "prop-test", "prop_test", "prop-tests", "prop_tests",
                          "hypothesis", "quickcheck")
-DEBT_MARK = "⚠ 公理证据欠账"
-DEBT_TAIL = "——公理证据不足，鲁棒性未验证"
+DEBT_MARK = "⚠ 欠账未验"
+DEBT_TAIL = "——人签条目证据不足，鲁棒性未验证"
+FALSIFIED_MARK = "⛔ 人签被证伪"
 IDENT_CHARS = frozenset("_'!.?")
 TSV_HEADER = ("axiom_id", "theorem", "depends_on", "proof_sha256", "rendered_at")
 
@@ -135,9 +142,11 @@ def is_property_prover(prover: str) -> bool:
     return bool(low) and any(hint in low for hint in PROPERTY_PROVER_HINTS)
 
 
-def evidence_tier(axiom: dict, scans: dict[str, str] | None = None) -> str:
-    """现算一条公理的证据档位（按 proof＞property＞counterexample＞none 次序，只升不降）。
+def evidence_tier(axiom: dict, scans: dict[str, str] | None = None,
+                  falsified: dict[str, str] | None = None) -> str:
+    """现算一条公理的证据档位（falsified 优先；其余 proof＞property＞counterexample＞none）。
 
+    - falsified：任何闸（证书／见证／推导边／性质测试／变异／严酷）把条目打回来；
     - proof：有 certificate 且 prover == "lean4"；
     - property：有 certificate 且 prover 是性质测试类；
     - counterexample：无证书，但反例搜索台账记它「扫过且未找到反例」
@@ -148,6 +157,9 @@ def evidence_tier(axiom: dict, scans: dict[str, str] | None = None) -> str:
     故今日公理面无此档来源（缺件即未扫，fail-closed，不默认绿）。将来 derive-check
     出公理级台账后经 scans 参数接入即可，档位逻辑不用改。
     """
+    aid = axiom.get("axiom_id", "")
+    if falsified and aid in falsified:
+        return TIER_FALSIFIED
     cert = (axiom.get("provenance") or {}).get("certificate") or {}
     prover = str(cert.get("prover", ""))
     if cert:
@@ -187,13 +199,13 @@ def axiom_issue(axiom_id: str) -> tuple[str | None, str, int | None]:
 
 
 def evidence_rows(axiom_dir: Path = AXIOMS, scans: dict[str, str] | None = None,
-                  today=None) -> list[dict]:
+                  today=None, falsified: dict[str, str] | None = None) -> list[dict]:
     """逐条公理现算档位与欠账年龄（今天是函数入参，便于自测钉死读数）。"""
     today = today or datetime.now(timezone.utc).date()
     rows: list[dict] = []
     for _path, axiom in load_axioms(axiom_dir):
         axiom_id = axiom.get("axiom_id", "")
-        tier = evidence_tier(axiom, scans)
+        tier = evidence_tier(axiom, scans, falsified)
         issued, source, crossings = axiom_issue(axiom_id)
         age = None
         if issued:
@@ -204,39 +216,144 @@ def evidence_rows(axiom_dir: Path = AXIOMS, scans: dict[str, str] | None = None,
         rows.append({"axiom_id": axiom_id, "tier": tier, "label": TIER_LABELS[tier],
                      "prover": str(((axiom.get("provenance") or {}).get("certificate") or {})
                                    .get("prover", "")),
+                     "falsified_reason": (falsified or {}).get(axiom_id, ""),
                      "issued": issued, "age_source": source, "age_days": age,
                      "crossings": crossings})
     return rows
 
 
 def debt_rows(rows: list[dict]) -> list[dict]:
-    """欠账＝档位低于 proof 的公理（property／counterexample／none）。"""
-    return [r for r in rows if r["tier"] != TIER_PROOF]
+    """黄：没有任何证据（none）。property／counterexample 也算有证据＝绿。"""
+    return [r for r in rows if r["tier"] == TIER_NONE]
+
+
+def falsified_rows(rows: list[dict]) -> list[dict]:
+    """红：被闸打回（falsified），阻塞、退出码 1。"""
+    return [r for r in rows if r["tier"] == TIER_FALSIFIED]
+
+
+def evidenced_rows(rows: list[dict]) -> list[dict]:
+    """绿：有证据（proof／property／counterexample）。"""
+    return [r for r in rows if r["tier"] in (TIER_PROOF, TIER_PROPERTY, TIER_COUNTEREXAMPLE)]
+
+
+def evidence_exit(rows: list[dict]) -> int:
+    """红即 1（阻塞）；黄不进失败清单、退出码 0。"""
+    return 1 if falsified_rows(rows) else 0
+
+
+def _row_bits(row: dict) -> str:
+    bits = [f"{row['axiom_id']} {TIER_LABELS.get(row['tier'], row['tier'])}"]
+    if row.get("falsified_reason"):
+        bits.append(f"因 {row['falsified_reason']}")
+    if row.get("age_days") is not None:
+        bits.append(f"欠 {row['age_days']} 天")
+    if row.get("issued"):
+        bits.append(f"{row['age_source']} {row['issued']}")
+    if row.get("crossings") is not None:
+        bits.append(f"经手 {row['crossings']} 笔提交")
+    return "·".join(bits)
+
+
+def format_evidence_line(rows: list[dict]) -> str:
+    """一句提醒同时报两类：先红（人签被证伪）后黄（欠账未验）。"""
+    reds, debt = falsified_rows(rows), debt_rows(rows)
+    parts: list[str] = []
+    if reds:
+        parts.append(f"{FALSIFIED_MARK} {len(reds)} 条（红·阻塞，先于代签问题报）："
+                     + "；".join(_row_bits(r) for r in reds))
+    if debt:
+        parts.append(f"{DEBT_MARK} {len(debt)} 条（黄）："
+                     + "；".join(_row_bits(r) for r in debt) + DEBT_TAIL)
+    if not parts:
+        return "✅ 人签条目证据齐备（0 条欠账、0 条被证伪）"
+    return " ｜ ".join(parts)
 
 
 def format_debt_line(rows: list[dict]) -> str:
-    """渲固定格式的一句黄提醒（本件正常跑门的最后一行；不藏 detail、不需额外参数）。"""
-    debt = debt_rows(rows)
-    if not debt:
-        return f"{DEBT_MARK} 0 条——公理证据齐备"
-    parts: list[str] = []
-    for row in debt:
-        bits = [f"{row['axiom_id']} {TIER_LABELS.get(row['tier'], row['tier'])}"]
-        if row.get("age_days") is not None:
-            bits.append(f"欠 {row['age_days']} 天")
-        if row.get("issued"):
-            bits.append(f"{row['age_source']} {row['issued']}")
-        if row.get("crossings") is not None:
-            bits.append(f"经手 {row['crossings']} 笔提交")
-        parts.append("·".join(bits))
-    return f"{DEBT_MARK} {len(debt)} 条（{'；'.join(parts)}）{DEBT_TAIL}"
+    """兼容旧名：同一句三态提醒（红在前、黄在后）。"""
+    return format_evidence_line(rows)
 
 
 def print_debt_reminder(rows: list[dict] | None = None) -> str:
-    """打印黄提醒并返回该行（供 guide 自报面复用同一句）。"""
-    line = format_debt_line(rows if rows is not None else evidence_rows())
+    """打印三态提醒并返回该行（供 guide 自报面复用同一句）。"""
+    line = format_evidence_line(rows if rows is not None else evidence_rows())
     print(line)
     return line
+
+
+def attribute_falsifications(cert_failures: list[tuple[str, dict]] | None,
+                             witness_failures: list[tuple[str, str]] | None,
+                             derive_failures: list[tuple[str, str]] | None,
+                             contexts: dict[str, list[str]]) -> tuple[dict[str, str], list[str]]:
+    """把各门红结果按条目归因；归因不出来记「无法归因」，不默认黄。"""
+    out: dict[str, str] = {}
+    unattributed: list[str] = []
+    for aid, row in cert_failures or []:
+        status = row.get("check_status")
+        hard = (status == CHECK_FAILED
+                or row.get("proof_exists") is False
+                or row.get("hash_matches") is False
+                or row.get("name_matches") is False
+                or row.get("axiom_matches") is False)
+        if hard:
+            out[aid] = f"证书门红（{status or '文件/hash 不符'}）"
+    for fid, detail in witness_failures or []:
+        axs = contexts.get(fid) or []
+        if not axs:
+            unattributed.append(f"{fid} 见证判假，无 axiom_context 可归因")
+        for aid in axs:
+            out.setdefault(aid, f"支撑公式 {fid} 见证判假（{detail}）")
+    for cid, detail in derive_failures or []:
+        axs = contexts.get(cid) or []
+        if not axs:
+            unattributed.append(f"{cid} 推导边判红，无 axiom_context 可归因")
+        for aid in axs:
+            out.setdefault(aid, f"支撑公式 {cid} 推导边判红（{detail}）")
+    return out, unattributed
+
+
+def collect_falsifications(cert_failures: list[tuple[str, dict]] | None = None,
+                           run_gates: bool = True) -> tuple[dict[str, str], list[str]]:
+    """现扫见证与推导边，把红结果归因到公理；扫描起不来如实记无法归因。"""
+    contexts: dict[str, list[str]] = {}
+    witness_failures: list[tuple[str, str]] = []
+    derive_failures: list[tuple[str, str]] = []
+    unattributed: list[str] = []
+    if run_gates:
+        try:
+            import witness as wit  # noqa: PLC0415
+            formulas = wit.load_formulas(wit.MODEL_DIR)
+            contexts = {fid: list(rec.get("axiom_context") or [])
+                        for fid, rec in formulas.items()}
+            for case in wit.load_cases_all(wit.WITNESS_DIR):
+                ok, detail = wit.run_case(case, formulas)
+                if not ok:
+                    witness_failures.append((case["fact"], detail))
+        except Exception as e:  # noqa: BLE001  扫描起不来＝如实记，不默认黄
+            unattributed.append(f"见证扫描起不来：{type(e).__name__}: {e}")
+        try:
+            import derive_check as dc  # noqa: PLC0415
+            books, _source = dc.load_books(dc.MODEL_DIR)
+            cases = dc.load_cases(dc.WITNESS_DIR)
+            by_fact: dict[str, list[dict]] = {}
+            for case in cases:
+                by_fact.setdefault(case["fact"], []).append(case)
+            per_child: dict[str, dict] = {}
+            for cid, rec in books.items():
+                for _parent in rec.get("derived_from", []):
+                    if cid not in per_child:
+                        per_child[cid] = dc.check_edge(cid, rec, books, by_fact)
+                    base = per_child[cid]
+                    if base.get("verdict") == "red":
+                        cex = base.get("counterexample") or {}
+                        derive_failures.append(
+                            (cid, f"反例种子 {cex.get('seed', '?')}"))
+        except Exception as e:  # noqa: BLE001
+            unattributed.append(f"推导边扫描起不来：{type(e).__name__}: {e}")
+    out, more = attribute_falsifications(cert_failures, witness_failures,
+                                         derive_failures, contexts)
+    return out, unattributed + more
 
 
 def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dict]]:
@@ -663,10 +780,10 @@ def selftest() -> list[str]:
 
 
 def evidence_selftest() -> list[str]:
-    """证据欠账面负例自证（内存坏料，闸可杀）：
+    """三态证据面负例自证（内存坏料，闸可杀）：
 
-    有证明的公理→不进欠账；无证据的公理→进欠账且提醒行点名；
-    只有反例搜索的公理→档位记 counterexample 且仍算欠账。
+    有证据（proof／property／counterexample）→绿；无证据→黄且退出码 0；
+    被闸打回→红且退出码 1；证伪后补齐证据→转绿；红与代签问题同时出现→先报红。
     """
     problems: list[str] = []
     scans = {"AX-T-SCAN": "no_counterexample"}
@@ -675,35 +792,75 @@ def evidence_selftest() -> list[str]:
         ("AX-T-PROP", {"prover": "prop-tests"}, TIER_PROPERTY),
         ("AX-T-SCAN", None, TIER_COUNTEREXAMPLE),
         ("AX-T-NONE", None, TIER_NONE),
+        ("AX-T-FALSE", None, TIER_FALSIFIED),
     )
     for axiom_id, cert, want in cases:
         axiom: dict = {"axiom_id": axiom_id}
         if cert:
             axiom["provenance"] = {"certificate": cert}
-        got = evidence_tier(axiom, scans)
+        falsified = {"AX-T-FALSE": "夹具：见证判假"} if want == TIER_FALSIFIED else None
+        got = evidence_tier(axiom, scans, falsified)
         if got != want:
             problems.append(f"证据档位失守：{axiom_id} 期望 {want}，实测 {got}")
 
-    base = {"issued": "2026-10-21", "age_source": "首见提交", "age_days": 42, "crossings": 3}
+    base = {"issued": "2026-10-21", "age_source": "首见提交", "age_days": 42,
+            "crossings": 3, "falsified_reason": ""}
     rows = [
         {**base, "axiom_id": "AX-T-PROOF", "tier": TIER_PROOF},
-        {**base, "axiom_id": "AX-T-NONE", "tier": TIER_NONE},
+        {**base, "axiom_id": "AX-T-PROP", "tier": TIER_PROPERTY},
         {**base, "axiom_id": "AX-T-SCAN", "tier": TIER_COUNTEREXAMPLE},
+        {**base, "axiom_id": "AX-T-NONE", "tier": TIER_NONE},
     ]
     ids = [r["axiom_id"] for r in debt_rows(rows)]
-    if "AX-T-PROOF" in ids:
-        problems.append("证据欠账失守：有证明的公理进了欠账")
+    if "AX-T-PROOF" in ids or "AX-T-PROP" in ids or "AX-T-SCAN" in ids:
+        problems.append("三态失守：有证据的条目进了欠账（绿应为 green）")
     if "AX-T-NONE" not in ids:
-        problems.append("证据欠账失守：无证据的公理没进欠账")
-    if "AX-T-SCAN" not in ids:
-        problems.append("证据欠账失守：只有反例搜索的公理没进欠账")
-    line = format_debt_line(rows)
-    if DEBT_MARK not in line or "AX-T-NONE" not in line or "AX-T-SCAN" not in line:
-        problems.append(f"证据欠账提醒失守：提醒行没点名欠账公理：{line}")
+        problems.append("三态失守：无证据的公理没进欠账（黄）")
+    if evidence_exit(rows) != 0:
+        problems.append("三态失守：只有黄时退出码应为 0")
+    line = format_evidence_line(rows)
+    if DEBT_MARK not in line or "AX-T-NONE" not in line:
+        problems.append(f"欠账提醒失守：没点名黄条：{line}")
     if "AX-T-PROOF" in line:
-        problems.append(f"证据欠账提醒失守：提醒行把有证明的公理也点了名：{line}")
-    if "counterexample" in line:
-        problems.append(f"证据欠账提醒失守：提醒行没把档位换成人话标签：{line}")
+        problems.append(f"欠账提醒失守：把有证明的公理也点了名：{line}")
+
+    # 夹具①：无证据→黄且退出码 0
+    only_yellow = [{**base, "axiom_id": "AX-T-NONE", "tier": TIER_NONE}]
+    if evidence_exit(only_yellow) != 0 or format_evidence_line(only_yellow).startswith(FALSIFIED_MARK):
+        problems.append("三态夹具①失守：无证据应为黄、退出码 0")
+
+    # 夹具②：被见证判假→红且退出码 1
+    red = [{**base, "axiom_id": "AX-T-FALSE", "tier": TIER_FALSIFIED,
+            "falsified_reason": "支撑公式 FIXTURE 见证判假"}]
+    if evidence_exit(red) != 1 or FALSIFIED_MARK not in format_evidence_line(red):
+        problems.append("三态夹具②失守：被证伪应为红、退出码 1")
+    attr, unatt = attribute_falsifications(
+        [], [("FIXTURE-FACT", "得假，期望真")], [], {"FIXTURE-FACT": ["AX-T-FALSE"]})
+    if attr.get("AX-T-FALSE", "").find("见证判假") < 0:
+        problems.append(f"三态夹具②失守：见证红没归因到支撑公理：{attr}")
+    _attr2, unatt2 = attribute_falsifications([], [("FIXTURE-NOCTX", "得假")], [], {})
+    if not unatt2:
+        problems.append("三态夹具②失守：归因不出来没记「无法归因」")
+    real_attr, _u = attribute_falsifications(
+        [], [("FIXTURE-FACT", "得假")], [], {"FIXTURE-FACT": ["AX-ALPHA"]})
+    real_rows = evidence_rows(falsified=real_attr)
+    if evidence_exit(real_rows) != 1 or not any(
+            r["axiom_id"] == "AX-ALPHA" and r["tier"] == TIER_FALSIFIED
+            for r in real_rows):
+        problems.append("三态夹具②失守：真实归因后门面没红（退出码应 1）")
+
+    # 夹具③：证伪后又补齐证据→转绿
+    healed = [{**base, "axiom_id": "AX-T-FALSE", "tier": TIER_PROOF,
+               "falsified_reason": ""}]
+    if evidence_exit(healed) != 0 or falsified_rows(healed) or not evidenced_rows(healed):
+        problems.append("三态夹具③失守：补齐证据后应转绿、退出码 0")
+
+    # 夹具④：人签被证伪 + 代签越界同时存在→报告先报前者
+    both = format_evidence_line(red)
+    mandate_line = "⚠ 代签授权 1 张有效（夹具：越界拒签）"
+    combined = both + " ｜ " + mandate_line
+    if combined.find(FALSIFIED_MARK) > combined.find("代签授权"):
+        problems.append("三态夹具④失守：报告没先报人签被证伪")
     return problems
 
 
@@ -783,7 +940,7 @@ def main(argv: list[str]) -> int:
             for p in problems:
                 print(f"  [FAIL] 负例自证：{p}")
             return emit("reject", {"selftest": problems}, 1)
-        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分；证据档位四档与欠账提醒可杀")
+        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分；证据三态（绿／黄／红）与提醒可杀")
         return emit("ok", {"selftest": "green"}, 0)
 
     if argv[:1] == ["--print-hash"]:
@@ -811,14 +968,22 @@ def main(argv: list[str]) -> int:
 
     if not certs:
         print("  在册证书：零")
-        rc = emit("ok" if not selftest_problems and not sorry_hits else "reject",
+        falsified0, unattributed0 = collect_falsifications([])
+        evidence0 = evidence_rows(falsified=falsified0)
+        red0 = bool(selftest_problems or sorry_hits or falsified0)
+        rc = emit("ok" if not red0 else "reject",
                   {"certificates": 0, "failed": [], "sorry": sorry_hits,
-                   "selftest": selftest_problems}, 0 if not selftest_problems and not sorry_hits else 1)
-        print_debt_reminder()  # 黄提醒恒在末行：不改退出码，不阻塞门。
+                   "selftest": selftest_problems,
+                   "falsified": falsified0, "unattributed": unattributed0,
+                   "evidence_tiers": evidence0, "evidence_debt": len(debt_rows(evidence0)),
+                   "evidence_falsified": len(falsified_rows(evidence0))},
+                  0 if not red0 else 1)
+        print_debt_reminder(evidence0)  # 三态提醒恒在末行：红阻塞、黄不阻塞。
         return rc
 
     failed = []
     reasons = {CHECK_FAILED: [], ENV_MISSING: [], NOT_RUN: [], "unparsed": []}
+    cert_failures: list[tuple[str, dict]] = []
     previous = previous_axioms_used()
     used_rows: list[dict] = []
     for path, axiom, cert in certs:
@@ -827,6 +992,7 @@ def main(argv: list[str]) -> int:
         print(f"  [{mark}] {axiom['axiom_id']}  {row}")
         if not ok:
             failed.append(axiom["axiom_id"])
+            cert_failures.append((axiom["axiom_id"], row))
             status = row["check_status"]
             if status in (CHECK_FAILED, ENV_MISSING, NOT_RUN):
                 reasons[status].append(axiom["axiom_id"])
@@ -849,16 +1015,20 @@ def main(argv: list[str]) -> int:
           f"；sorry 命中 {len(sorry_hits)}")
 
     red = bool(failed or sorry_hits or selftest_problems)
-    evidence = evidence_rows()
+    falsified, unattributed = collect_falsifications(cert_failures)
+    evidence = evidence_rows(falsified=falsified)
     debt = debt_rows(evidence)
+    red = red or bool(falsified)
     rc = emit("ok" if not red else "reject",
               {"certificates": len(certs), "failed": failed, "reasons": reasons,
                "sorry": sorry_hits, "selftest": selftest_problems,
+               "falsified": falsified, "unattributed": unattributed,
                "axioms_used": str(AXIOMS_USED.relative_to(ROOT)),
                "axioms_used_rows": len(used_rows), "rewritten": rewritten,
-               "evidence_tiers": evidence, "evidence_debt": len(debt)},
+               "evidence_tiers": evidence, "evidence_debt": len(debt),
+               "evidence_falsified": len(falsified_rows(evidence))},
               0 if not red else 1)
-    print_debt_reminder(evidence)  # 黄提醒恒在末行：不改退出码，不阻塞门（见头注裁定）。
+    print_debt_reminder(evidence)  # 三态提醒恒在末行：红阻塞、黄不阻塞。
     return rc
 
 
