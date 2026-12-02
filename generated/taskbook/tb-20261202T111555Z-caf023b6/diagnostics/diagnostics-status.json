@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx615fxf_bvdiak",
+  "sessionId": "mvs_ce41ac7733884cdbb54f3760b41a4827",
+  "turnId": "turn_mx615fxf_bvdiak",
+  "modelSteps": 26,
+  "toolCalls": 35,
+  "lastActivityAt": 1796210414589,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}

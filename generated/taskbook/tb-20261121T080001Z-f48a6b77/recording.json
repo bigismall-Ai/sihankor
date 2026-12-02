@@ -1,0 +1,10 @@
+{
+  "run_id": "tb-20261121T080001Z-f48a6b77",
+  "backend": "mcode-exec",
+  "seat": "",
+  "ts": "2026-11-21T08:00:01Z",
+  "returncode": 0,
+  "stdout": "\n── 主编排验收补记 ──\n- session1 一班干完（feat f76a023）；其后台验收链照例陪葬，主编排亲补：gates 两趟 21/27 红集 {自检,裁定,核签,提交门,聊天口,执法登记} 与基线逐字一致＝零劣化；考题家族 test_taskbook* 全绿（53＋skip1，含新 11 道）。\n- 台账随跑行已另笔 chore（6ee612d）。全量 runtime discover 未复跑（『最多跑一次』口径：既有链 test_taskbook* 53 绿＋gates 真机运行时门 28 钉件在两趟内真跑全绿为凭）。\n- 提交链：f76a023 feat＋6ee612d chore。未 push、未 sign、bench 零接触、无后台 worker。\n",
+  "stderr": "",
+  "output_hash": "sha256:c6be6c1c9ee61076cd42a484a891c69bebca28e2d06c188771290b069d5799ca"
+}

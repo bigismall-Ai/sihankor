@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx5q5twt_m59vwr",
+  "sessionId": "mvs_89276d31854946419b6ca75bf6263c6d",
+  "turnId": "turn_mx5q5twt_m59vwr",
+  "modelSteps": 91,
+  "toolCalls": 111,
+  "lastActivityAt": 1796193086889,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}

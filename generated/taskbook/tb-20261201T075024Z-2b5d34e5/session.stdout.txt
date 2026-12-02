@@ -1,0 +1,39 @@
+批次完成（提交 `ab5f163`，未 push、未合并）。
+
+## ① 先红后绿新件 `runtime/tests/test_math_governance_b88.py`（14 题，五组）。红态是**换回基线两册真跑**复现的：
+
+```
+基线册：Ran 14 tests → FAILED (failures=4, errors=4)   ← 243 != 245
+本批册：Ran 14 tests in 20.7s → OK
+```
+
+收敛实录：见证夹具 AGT-40（33/33）→ INT-27（32/32）→ 符号门红（9 个新符号缺登记）→ 补 `core/law/signature.toml` 后 ok → 14 题全绿。
+
+## ② 两条公式与公理挂靠
+
+- **AGT-40**（agent-runtime.toml 末尾）：`defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))`，挂 `["AX-CANON-SUBSET","AX-APPEND"]`，亲缘 AGT-34；阈值现读失败分类册 `[coverage].min_ratio`，册内零数值。
+- **INT-27**（intent.toml 末尾）：`intent.compiled(e) → intent.workorder.link_hash(e) = workorder.sealed_hash(e)`，挂 `["AX-HASH","AX-CANON-SUBSET"]`；gloss 写清 chat 走包线可选格、bench 走同会话只读绑定，均不得改封口后哈希。
+- **偏差（如实）**：工单原式 `intent.workorder.link(e).sealed_hash` 是字段访问，法源侧表达式闭集不收（`tp.canonical` 判 unsupported → 见证做不了 → 覆盖门红），改写为函数式 `link_hash(e)`，语义/挂靠/执法点未动。
+- 四件套补齐：材料锚 M-253/M-254、见证夹具四臂/三臂（含负例）、符号声明 9 个（机器出稿）、执法登记两行。
+
+## ③ 执法登记读数
+
+`scan`：**公式 245｜有命中 245｜有效承载 138（136→138）｜红清单 107 不变**。两行 `status=enforced`；AGT-40 执法点＝`runtime/bench/runner.py` 四个符号；INT-27＝`workorder.py:validate_envelope`＋`py/chat_entry.py:ChatEngine`（登记门只认 AST 顶层符号，故取类名）；行为钉三件已进真机运行时门钉面。
+
+## ④ Lean 读数
+
+14 本全绿、红 0；agent-runtime 38→39、intent 26→27，两条新式子**未降级**；identities.tsv 两条均为 `alpha_normalized`。
+
+## ⑤ PCM 未覆盖声明
+
+PCM 本批不加任务：覆盖率闸与意图桥**尚未进入铁鸟标准任务集**，故「法源预测 vs 铁鸟实测」偏差面仍缺。公式/登记已补 ≠已有铁鸟侧实测。
+
+## ⑥ 验收与红名单
+
+`gates.py` 实跑（提交后）：18/27 绿。**本批引入的三处红已全部修净并逐门重跑绿**：模型覆盖（四个 bench 执法机关补通行证）、接门（ref 改机核钉形＋`runs` 补文件＋钉面件点写法 ID＋桶内守恒 70→72）、真机运行时（连带两件）。余下：视图/内核对表＝本批新公式带来的**生成物待重渲**（未处置，如实标红）；核签/提交门/聊天口＝基线遗留；执法登记＝台账 commit≠HEAD，提交后重跑即转绿。既有考卷零回红：`test_judge_coverage_gate.py` 28 OK、`test_b88a*.py` 19 OK。补笔已渲：AGENTS.md（245 公式/252 断言）、HANDBOOK 一致。
+
+## ⑦ 偏差如实
+
+红态靠回放取得（先落码后写考题）；INT-27 表达式改写；INT-27 执法点取类名；符号 role 按无左侧出现位取 `primitive`；接门桶内总数由 70 增至 72（本批两条全数接上）；未 push/未合并、运行时码一字未改、未新增阈值、未新造册或公理。
+
+报告：[out-math-governance-b88.md](/Users/moc/workspaces/SiAgent/sihankor-wt-math-governance-b88/experiments/rigs/out-math-governance-b88.md)

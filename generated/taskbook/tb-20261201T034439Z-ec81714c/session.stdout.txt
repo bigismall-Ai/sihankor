@@ -1,0 +1,33 @@
+## 回执
+
+**分支 HEAD**：`61049a7`（＝master，含补六 `72b6c74`），分支 `law/resume-patch-carry-r2`，工作区干净。
+**新考题数**：**0** — 考卷文件与生产改动**本轮未落**。
+**零新增红**：**未取得** — 生产件未改，gates/b8x 回归未跑，无基线红名单可比对。
+
+### 续局继承三组读数（smoke12 真工件，远端只读取证实锤）
+
+| 轮 | session | 读数 | 工作区实测 |
+|---|---|---|---|
+| ① round=77 | `sd75e352808` | 验收不收敛｜验收节点没过 `std_L016_L36_combo.py::test__rules__std_L016_L036_long_line_fix2`｜park=queued(窗口 11) | `M src/sqlfluff/rules/L016.py` **有真实补丁** |
+| ② round=416 | `s6295f3a821` | 传输死因 HTTP 529｜空补丁｜park=queued(窗口 0) | — |
+| ③ round=148 | `s18d094d543` | `传输重试1:rule=LIV-05：到点强制交卷（墙钟 2236 秒)`｜**空补丁：会话工作区相对起点无改动**｜park=queued(窗口 0) | — |
+
+### 病根链（三条，全有工件对账）
+
+1. **续局丢补丁＝丢的是基准，不是补丁内容。** 首局补丁没丢，它在靶场仓已提交态 `9cc2338 bench 打回累积（attempt 1）` 里。跑批层打回累积（`runner.py:4883-4892`）commit 后，下局 `Engine.create` 从靶场仓 clone（`engine.py:1445-1450`），**会话 base_commit 变成含首局补丁的 `9cc2338`** ⇒ `_extract_session_patch`（`runner.py:2880`）抽「工作区 vs 含补丁的 base」⇒ 增量为空。而 remote-docker 判卷容器停在**原始基底 `6cde244`** —— 判卷要相对 `6cde244` 的补丁，会话给的是相对 `9cc2338` 的增量，**基准错位一拍**。
+
+2. **到点收空卷＝收的是基准错位的空增量。** 第③局 LIV-05 强制交卷走 `runner.py:2889` 的 `apply_best_snapshot`，取不到 best 就照旧返回现值（空增量）⇒ 落 `runner.py:2332/2347` 的「空补丁…无改动」⇒ fail。**关键是 best 这条退路当时结构性无货**：远端 `park-queue.ndjson` 三行全载 `"best_ref": ""`、`"best_n": null` —— 首局 f_traj 十一行同一 digest `11b58590625a5a10`/n=1，从未 |F| 新低 ⇒ 无候选 ⇒ 无 ref。
+
+3. **`park=queued` 承诺未兑现（差行已定位）。** 承诺原文 `runner.py:2991-2992`；遗产载荷 `build_park_legacy`（`runner.py:4145-4183`）确实造了；但 **`park_latest`（`runner.py:4075`）全仓无生产调用方**（只被 `test_b61_park.py` 引用），`run_real_iterative`/`run_real_freeze_split` 开局都不传 `park_legacy` ——「重开走 assembler 继承上轮遗产」那一半**没接线**。
+
+### 偏差如实（本轮未完成，须明说）
+
+- **交付未完成**：本轮只完成「诊断＋取证＋落点设计＋报告」，**生产改动与 `test_p200_resume_patch_carry.py` 考卷均未落**。原因是单轮执行时间预算耗尽（跨三个大文件 + 远端取证 + 两路并行代码地图侦察）。
+- **未 commit**：任务书给的 commit 文案 `feat: resume-patch-carry 续局继承补丁＋到点收卷不收空卷（P-200）` 声称已实现；只提交一份报告配此文案会**冒充完成**，故本轮不提交，交接由下一棒按实情落。
+- **推断未实测**：best_ref 跨会话不可达（`Artifacts` 每会话一个，`engine.py:1644`；`expand` 只读本局库）——属推断；「`park_latest` 无调用方」是代码级事实，但「有意（人工重开）还是未接线」无裁定件佐证，未擅自定性。
+- **未触碰**：1252 型诚实空卷、905 的 LIV-02→park=no 链、wrapper_timeout/best 收卷既有语义、生产 bank.toml/679 登记册、smoke12/13 历史工件（远端仅 `ls`/`cat`/`git log`/`git status` 只读）。
+- **遗留**：smoke13 是否已出 1427 新读数**未取**（无对照）；gates 基线红名单**未取**（须先基线再对照）。
+
+### 报告
+
+[out-P200.md](/Users/moc/workspaces/SiAgent/sihankor-wt-resume-patch-carry-r2/experiments/rigs/out-P200.md) —— 含三段 scorecard 原文、远端工作树实测、四个落点表（① 续局继承 ② 收卷取货顺序 ③ park 接线 ④ 账面如实，均零新增阈值）、关键代码坐标表，供下一棒直接落笔。

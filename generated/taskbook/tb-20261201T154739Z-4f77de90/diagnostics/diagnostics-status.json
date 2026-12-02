@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx4vf1f4_tbpleo",
+  "sessionId": "mvs_ca7de4f0a0ae4de6b02f06dcef503ebe",
+  "turnId": "turn_mx4vf1f4_tbpleo",
+  "modelSteps": 56,
+  "toolCalls": 68,
+  "lastActivityAt": 1796140720363,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}

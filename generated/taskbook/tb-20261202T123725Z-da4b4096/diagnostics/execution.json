@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "version": "0.7.6",
+  "sessionId": "mvs_f8ea02d454b24b9ea313e7504a83ae7b",
+  "turnId": "turn_mx6428v3_tygptq",
+  "runId": "exec_turn_mx6428v3_tygptq",
+  "startedAt": 1796215047177,
+  "model": {
+    "providerId": "minimax",
+    "modelId": "MiniMax-M3.1-Flash",
+    "variant": "thinking",
+    "providerSource": "provider",
+    "providerKind": "minimax-managed"
+  },
+  "status": "succeeded",
+  "durationMs": 1143835,
+  "endedAt": 1796216191702,
+  "shutdownComplete": true,
+  "exitCode": 0
+}

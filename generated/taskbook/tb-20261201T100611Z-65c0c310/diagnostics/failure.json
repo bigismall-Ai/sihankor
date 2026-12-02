@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "modelSteps": 51,
+  "toolCalls": 80,
+  "lastActivityAt": 1796120774923,
+  "droppedOperations": 0,
+  "unfinishedOperations": [
+    {
+      "operationId": "turn_mx4j7xq8_e47gdl:model:51",
+      "kind": "model",
+      "startedAtMs": 1796120771132,
+      "elapsedMs": 4244.627249999903
+    }
+  ],
+  "kind": "answer_excluded",
+  "messageId": "46bbff4c-cf65-47db-bac5-5c7fa1db0f85",
+  "reason": "tool_calls",
+  "status": "timeout",
+  "answerBytes": 0,
+  "savedBytes": 0,
+  "truncated": false,
+  "redacted": true
+}

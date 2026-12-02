@@ -66,12 +66,13 @@ BLOB-02	blobstore.toml	5	0	py/witness/BLOB-02.toml:1
 BLOB-03	blobstore.toml	7	0	py/witness/BLOB-03.toml:1
 BLOB-04	blobstore.toml	8	0	py/witness/BLOB-04.toml:1
 BLOB-05	blobstore.toml	5	0	py/witness/BLOB-05.toml:1
-CONV-01	session-convergence.toml	6	0	py/witness/CONV-01.toml:7
+CONV-01	session-convergence.toml	7	0	py/certificates.py:978
 CONV-02	session-convergence.toml	6	0	py/witness/CONV-02.toml:6
 CONV-03	session-convergence.toml	21	0	py/failure_set.py:5
 CONV-04	session-convergence.toml	4	0	py/witness/CONV-04.toml:6
 CONV-05	session-convergence.toml	3	0	py/witness/CONV-05.toml:6
 CONV-06	session-convergence.toml	2	0	py/witness/CONV-06.toml:6
+CONV-07	session-convergence.toml	10	0	py/context_assembler.py:323
 CTX-01	context.toml	4	0	py/witness/CTX-01.toml:5
 CTX-02	context.toml	8	1	py/context_assembler.py:19
 CTX-03	context.toml	21	0	py/context_assembler.py:19

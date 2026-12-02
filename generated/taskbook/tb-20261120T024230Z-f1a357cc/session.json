@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261120T024230Z-f1a357cc",
+  "pid": 50522,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-11-20T02:42:30Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-math",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "22fd4f3db564820ae5f7aaa28decaafc62de8741ecc741add3aa2b9f130fb686",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-math",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261120T024230Z-f1a357cc/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261120T024230Z-f1a357cc/session.stderr.txt"
+}

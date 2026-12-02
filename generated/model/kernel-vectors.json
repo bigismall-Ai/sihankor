@@ -6468,6 +6468,19 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "session-convergence",
+   "canon": "((contracting(T, λ) ∧ (0 ≤ λ)) ∧ (λ < 1)) → (∀ q0 . (q0 > 0) → (∃ q1 . ∀ q2 . (q2 ≥ q1) → (dist(iterate(T, q2, s), fixpoint(T)) < q0)))",
+   "canon_free": "((contracting(qfv0, qfv1) ∧ (0 ≤ qfv1)) ∧ (qfv1 < 1)) → (∀ q0 . (q0 > 0) → (∃ q1 . ∀ q2 . (q2 ≥ q1) → (dist(iterate(qfv0, q2, qfv2), fixpoint(qfv0)) < q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "((contracting(T, λ) ∧ (0 ≤ λ)) ∧ (λ < 1)) → (∀ q0 . (q0 > 0) → (∃ q1 . ∀ q2 . (q2 ≥ q1) → (dist(iterate(T, q2, s), fixpoint(T)) < q0)))|e3b0c44298fc1c14",
+   "ctx": [],
+   "derived": [],
+   "expression": "(contracting(T, λ) ∧ (0 ≤ λ) ∧ (λ < 1) → (∀ ε . (ε > 0) → ∃ N . ∀ n . (n ≥ N) → dist(iterate(T, n, s), fixpoint(T)) < ε))",
+   "fact_id": "CONV-07",
+   "identity": "si:4551e6f57db11264",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "tide-transaction",
    "canon": "G = ((G_imp ∪ G_orch) ∪ G_prov)",
    "canon_free": "qfv0 = ((qfv1 ∪ qfv2) ∪ qfv3)",
@@ -7129,7 +7142,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 254,
+  "formulas": 255,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "version": "0.7.6",
+  "sessionId": "mvs_948754ff0a1344138c086076b4959a21",
+  "turnId": "turn_mx615fw0_eb77n8",
+  "runId": "exec_turn_mx615fw0_eb77n8",
+  "startedAt": 1796210157295,
+  "model": {
+    "providerId": "minimax",
+    "modelId": "MiniMax-M3.1-Flash",
+    "variant": "thinking",
+    "providerSource": "provider",
+    "providerKind": "minimax-managed"
+  },
+  "status": "succeeded",
+  "durationMs": 246151,
+  "endedAt": 1796210404207,
+  "shutdownComplete": true,
+  "exitCode": 0
+}

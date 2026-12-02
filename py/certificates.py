@@ -58,9 +58,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AXIOMS = ROOT / "core" / "law" / "axioms"
+MODEL_DIR = ROOT / "core" / "mathematical-model"
 GENERATED_LEAN = ROOT / "generated" / "lean"
 AXIOMS_USED = GENERATED_LEAN / "axioms-used.tsv"
 TIMEOUT = 600
+
+# 公式级证书（同为 2026-12-03 P4-B 分档）：住模型书的 [[formula_certificate]]，
+# 把 fact_id 绑到分析档（core/law/axioms/analysis/）里的定理。档位由 proof 路径
+# 前缀机械判定（承 RUL lean-semantic-tier §二③「证书件 proof 路径即档位」）；
+# 核心档证书的规矩（文件名＝公理名、axiom_id 对表）一字不动。
+ANALYSIS_PREFIX = "core/law/axioms/analysis/"
+FORMULA_CERT_KEYS = ("fact_id", "theorem", "prover", "proof", "check", "hash")
 
 # 红因闭集（P1-A 红因分离）：ok／env_missing（工具链缺件，非证明失败）／
 # check_failed（判卷器真跑而证不过）／not_run（文件或 hash 不过，没跑）。
@@ -121,6 +129,39 @@ def load_certificates() -> list[tuple[Path, dict, dict]]:
             if cert:
                 out.append((path, axiom, cert))
     return out
+
+
+def load_formula_certificates() -> list[tuple[Path, dict]]:
+    """公式级证书：读各模型书的 [[formula_certificate]]（缺段＝没有，不算错）。"""
+    out: list[tuple[Path, dict]] = []
+    for path in sorted(MODEL_DIR.glob("*.toml")):
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        for cert in doc.get("formula_certificate", []):
+            out.append((path, cert))
+    return out
+
+
+def load_formulas() -> dict[str, dict]:
+    """在册公式（fact_id → 记录），供公式级证书核「绑的 fact 真在册」。"""
+    out: dict[str, dict] = {}
+    for path in sorted(MODEL_DIR.glob("*.toml")):
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        for formula in doc.get("formula", []):
+            out[formula.get("fact_id", "")] = formula
+    return out
+
+
+def certificate_tier(cert: dict) -> str:
+    """档位现算：proof 路径前缀 core/law/axioms/analysis/ → 分析档，否则核心档。"""
+    return "analysis" if str(cert.get("proof", "")).startswith(ANALYSIS_PREFIX) else "core"
+
+
+def theorem_declared(proof: Path, theorem: str) -> bool:
+    """定理名在证明文件里真有 `theorem`／`lemma` 声明（带不带命名空间前缀都认）。"""
+    names = {theorem, theorem.rsplit(".", 1)[-1]}
+    pattern = re.compile(r"^\s*(?:theorem|lemma)\s+("
+                         + "|".join(re.escape(n) for n in names) + r")\b", re.M)
+    return bool(pattern.search(proof.read_text(encoding="utf-8")))
 
 
 # ==========================================================================
@@ -387,6 +428,63 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dic
             checks["axioms_parsed"] = False
             detail = "；".join([p for p in (detail, *problems) if p])
     return all(checks.values()), {**checks, "check_status": status, "detail": detail}, used
+
+
+def check_formula_one(cert: dict) -> tuple[bool, dict, list[dict]]:
+    """核一张公式级证书；返回（全绿?, 行明细, #print axioms 行）。
+
+    与公理证书同一套四格（prover／proof／check／hash），但绑定对象是 fact_id＋theorem：
+      · fact 在册；
+      · proof 存在、hash 与现内容一致；
+      · theorem 在 proof 文件里有声明；
+      · check 退出 0（CI 原样执行）；
+      · #print axioms 输出里解析到该定理的依赖表（拿不到即红，不默认空集）。
+    档位按 proof 路径前缀分档：本体只收分析档（核心档证书规矩零改动）。
+    """
+    missing = [k for k in FORMULA_CERT_KEYS if not cert.get(k)]
+    row = {
+        "fact_id": cert.get("fact_id", ""),
+        "theorem": cert.get("theorem", ""),
+        "tier": certificate_tier(cert),
+        "missing_fields": missing,
+    }
+    checks = {f"field_{k}": k not in missing for k in FORMULA_CERT_KEYS}
+    checks["fact_exists"] = cert.get("fact_id") in load_formulas()
+    checks["tier_analysis"] = row["tier"] == "analysis"
+    checks["prover_lean4"] = str(cert.get("prover", "")).strip().lower() == "lean4"
+    proof = ROOT / str(cert.get("proof", "")) if cert.get("proof") else None
+    checks["proof_exists"] = bool(proof and proof.is_file())
+    checks["hash_matches"] = bool(checks["proof_exists"]
+                                  and "sha256:" + sha256(proof) == cert.get("hash"))
+    checks["theorem_exists"] = bool(checks["proof_exists"] and cert.get("theorem")
+                                    and theorem_declared(proof, str(cert["theorem"])))
+
+    detail = ""
+    output = ""
+    status = NOT_RUN
+    if checks["proof_exists"] and checks["hash_matches"] and cert.get("check"):
+        status, detail, output = run_check(str(cert["check"]))
+    else:
+        detail = "未跑（文件或 hash 不过）"
+    checks["check_ok"] = status == CHECK_OK
+
+    used: list[dict] = []
+    deps = None
+    if output:
+        parsed, _bad = parse_print_axioms(output)
+        deps = parsed.get(str(cert.get("theorem", "")))
+        if deps is None:
+            checks["axioms_parsed"] = False
+            problems = [f"#print axioms 输出里解析不到 {cert.get('theorem')}"]
+            detail = "；".join([p for p in (detail, *problems) if p])
+        else:
+            checks["axioms_parsed"] = True
+            used.append({"axiom_id": str(cert.get("fact_id", "")),
+                         "theorem": str(cert.get("theorem", "")),
+                         "deps": deps,
+                         "sha": sha256(proof)})
+    row.update({**checks, "check_status": status, "detail": detail, "deps": deps})
+    return all(checks.values()), row, used
 
 
 def find_axiom(axiom_id: str) -> tuple[Path, dict] | None:
@@ -702,7 +800,8 @@ def lean_keyword_hits(text: str) -> list[tuple[int, int, str]]:
 
 
 def lean_files() -> list[Path]:
-    return sorted(AXIOMS.glob("*.lean")) + sorted(GENERATED_LEAN.glob("*.lean"))
+    """全部证明与骨架 Lean 文件（核心档＋分析档＋生成骨架；分析档在子目录，须递归）。"""
+    return sorted(AXIOMS.rglob("*.lean")) + sorted(GENERATED_LEAN.glob("*.lean"))
 
 
 def scan_sorry(files: list[Path] | None = None) -> list[dict]:
@@ -776,6 +875,7 @@ def selftest() -> list[str]:
         problems.append(f"红因分离失守：false 应记 check_failed，实测 {status}")
 
     problems += evidence_selftest()
+    problems += formula_certificate_selftest()
     return problems
 
 
@@ -861,6 +961,44 @@ def evidence_selftest() -> list[str]:
     combined = both + " ｜ " + mandate_line
     if combined.find(FALSIFIED_MARK) > combined.find("代签授权"):
         problems.append("三态夹具④失守：报告没先报人签被证伪")
+    return problems
+
+
+def formula_certificate_selftest() -> list[str]:
+    """公式级证书负正测（P4-B）：指向真定理必绿；指向不存在定理／hash 不符必红。
+
+    坏料不落盘：green 夹具用分析档真文件＋真定理名，check 换成 `true`（只验四格与解析逻辑，
+    不真跑 Lean——证书门的主跑会原样执行真 check 命令）。
+    """
+    problems: list[str] = []
+    proof = AXIOMS / "analysis" / "Convergence.lean"
+    if not proof.is_file():
+        return ["公式级证书自测缺件：core/law/axioms/analysis/Convergence.lean 不在"]
+    digest = "sha256:" + sha256(proof)
+    base = {"fact_id": "CONV-01",
+            "theorem": "Analysis.dist_iterate_fixedPoint_le",
+            "prover": "lean4",
+            "proof": str(proof.relative_to(ROOT)),
+            "check": "true",
+            "hash": digest}
+    ok, row, _used = check_formula_one(base)
+    if not ok:
+        problems.append(f"公式级证书夹具①失守：指向真定理应绿，实测红 {row}")
+
+    bad_theorem = {**base, "theorem": "Analysis.no_such_theorem_xyz"}
+    ok, row, _used = check_formula_one(bad_theorem)
+    if ok or row.get("theorem_exists") is not False:
+        problems.append(f"公式级证书夹具②失守：指向不存在定理应红，实测 {row}")
+
+    bad_hash = {**base, "hash": "sha256:" + "0" * 64}
+    ok, row, _used = check_formula_one(bad_hash)
+    if ok or row.get("hash_matches") is not False:
+        problems.append(f"公式级证书夹具③失守：hash 不符应红，实测 {row}")
+
+    core_path = {**base, "proof": "core/law/axioms/AX-APPEND.lean"}
+    ok, row, _used = check_formula_one(core_path)
+    if ok or row.get("tier_analysis") is not False:
+        problems.append(f"公式级证书夹具④失守：非分析档应红，实测 {row}")
     return problems
 
 
@@ -953,10 +1091,15 @@ def main(argv: list[str]) -> int:
         return add_certificate(argv[1:])
 
     certs = load_certificates()
+    f_certs = load_formula_certificates()
     if "--list" in argv:
         for path, axiom, cert in certs:
             print(f"  {axiom['axiom_id']}  {cert['prover']}  {cert['proof']}")
-        return emit("ok", {"certificates": len(certs), "ran": False}, 0)
+        for _path, cert in f_certs:
+            print(f"  {cert.get('fact_id')}  {cert.get('prover')}  {cert.get('proof')}"
+                  f"  （公式级／{certificate_tier(cert)}；定理 {cert.get('theorem')}）")
+        return emit("ok", {"certificates": len(certs), "formula_certificates": len(f_certs),
+                           "ran": False}, 0)
 
     # 负例自证每次真跑（快、零外部依赖）：闸可杀不是自证。
     selftest_problems = selftest()
@@ -966,13 +1109,14 @@ def main(argv: list[str]) -> int:
     for hit in sorry_hits:
         print(f"  [FAIL] sorry 禁令：{hit['file']}:{hit['line']} 出现关键字 {hit['word']}")
 
-    if not certs:
+    if not certs and not f_certs:
         print("  在册证书：零")
         falsified0, unattributed0 = collect_falsifications([])
         evidence0 = evidence_rows(falsified=falsified0)
         red0 = bool(selftest_problems or sorry_hits or falsified0)
         rc = emit("ok" if not red0 else "reject",
-                  {"certificates": 0, "failed": [], "sorry": sorry_hits,
+                  {"certificates": 0, "formula_certificates": 0,
+                   "failed": [], "sorry": sorry_hits,
                    "selftest": selftest_problems,
                    "falsified": falsified0, "unattributed": unattributed0,
                    "evidence_tiers": evidence0, "evidence_debt": len(debt_rows(evidence0)),
@@ -1005,11 +1149,31 @@ def main(argv: list[str]) -> int:
             else:
                 used_rows.extend(used)
 
+    for _path, fcert in f_certs:
+        ok, row, used = check_formula_one(fcert)
+        mark = "PASS" if ok else "FAIL"
+        print(f"  [{mark}] {row['fact_id']}（公式级／{row['tier']}·定理 {row['theorem']}）"
+              f"  {row}")
+        if not ok:
+            failed.append(row["fact_id"])
+            cert_failures.append((row["fact_id"], row))
+            status = row["check_status"]
+            if status in (CHECK_FAILED, ENV_MISSING, NOT_RUN):
+                reasons[status].append(row["fact_id"])
+            elif row.get("axioms_parsed") is False:
+                reasons["unparsed"].append(row["fact_id"])
+        if row["check_status"] in (ENV_MISSING, NOT_RUN):
+            used_rows.extend(previous.get(row["fact_id"], []))
+        else:
+            used_rows.extend(used)
+
     rewritten, note = write_axioms_used(used_rows)
     print(f"  #print axioms 账：{len(used_rows)} 行 → "
           f"{AXIOMS_USED.relative_to(ROOT)}（{note}）")
 
-    print(f"  证书 {len(certs)} 张，{len(certs) - len(failed)} 绿"
+    total_certs = len(certs) + len(f_certs)
+    print(f"  证书 {total_certs} 张（公理 {len(certs)}＋公式级 {len(f_certs)}），"
+          f"{total_certs - len(failed)} 绿"
           f"；红因：证明失败 {len(reasons[CHECK_FAILED])}／环境缺件 {len(reasons[ENV_MISSING])}"
           f"／未跑 {len(reasons[NOT_RUN])}／axioms 未解析 {len(reasons['unparsed'])}"
           f"；sorry 命中 {len(sorry_hits)}")
@@ -1020,7 +1184,8 @@ def main(argv: list[str]) -> int:
     debt = debt_rows(evidence)
     red = red or bool(falsified)
     rc = emit("ok" if not red else "reject",
-              {"certificates": len(certs), "failed": failed, "reasons": reasons,
+              {"certificates": total_certs, "axiom_certificates": len(certs),
+               "formula_certificates": len(f_certs), "failed": failed, "reasons": reasons,
                "sorry": sorry_hits, "selftest": selftest_problems,
                "falsified": falsified, "unattributed": unattributed,
                "axioms_used": str(AXIOMS_USED.relative_to(ROOT)),

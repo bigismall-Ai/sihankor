@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261201T032849Z-ec81714c",
+  "pid": 76748,
+  "backend": "mcode-exec",
+  "seat": "g",
+  "started_at": "2026-12-01T03:28:49Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-resume-patch-carry",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "813ee273a45982f12da7c03732869ccfa0e689ef434a7d9179b3a1021b888a69",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-resume-patch-carry",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T032849Z-ec81714c/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T032849Z-ec81714c/session.stderr.txt"
+}

@@ -1,4 +1,4 @@
-<!-- source: ledger@a06e44d11654cc5b -->
+<!-- source: ledger@d751579a45e6a28f -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -74,6 +74,7 @@
 - CONV-04｜回退两型｜alpha_normalized｜`(destructive(s, i) ⟺ (regressed_at(s, i) ∧ quiet_after(s, i, R(s))))`｜人话：破坏性回退＝回退后 R 窗内零进步；窗内出现进步＝探索性回退，不罚。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-250
 - CONV-05｜缠斗窗派生｜alpha_normalized｜`(W_min(q) = p90(first_progress_rounds(pass_hist(q))))`｜人话：缠斗最小窗＝同代 pass 会话首进步轮数分布的 P90。｜公理：AX-APPEND｜回指：←M-251
 - CONV-06｜回退窗派生｜alpha_normalized｜`(R(q) = W_min(q))`｜人话：回退窗 R 与缠斗最小窗 W_min 同源同值——零第二常数。｜公理：AX-APPEND｜回指：←M-252
+- CONV-07｜收敛率｜alpha_normalized｜`(contracting(T, λ) ∧ (0 ≤ λ) ∧ (λ < 1) → (∀ ε . (ε > 0) → ∃ N . ∀ n . (n ≥ N) → dist(iterate(T, n, s), fixpoint(T)) < ε))`｜人话：〔缺〕｜公理：｜回指：←M-264
 - CTX-01｜上下文分节装配｜alpha_normalized｜`ctx(a, t) = assemble(sections(a, t))`｜人话：上下文由选中的小节装配而成。｜公理：AX-CANON-SUBSET｜回指：←M-104
 - CTX-02｜预算不越（预算住章程）｜alpha_normalized｜`ctx_tokens(ctx(a, t)) ≤ budget(a)`｜人话：上下文不能超过代理的 token 预算。｜公理：AX-CANON-SUBSET｜回指：←M-105
 - CTX-03｜丢弃留痕｜alpha_normalized｜`dropped(s, t) → logged(s)`｜人话：被丢弃的小节必须留痕，不许静默截断。｜公理：AX-APPEND｜回指：←M-106

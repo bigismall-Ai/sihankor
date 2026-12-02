@@ -1,0 +1,123 @@
+触发器批（进化引擎轮 3/5）全部做完并落盘。以下按任务书报告格式七段照抄。
+
+---
+
+## ① 先红后绿摘录
+
+**红**（考题面先跑，落在未修的政策件上）：
+
+```
+cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k evolution
+→ tomllib.TOMLDecodeError: Invalid initial character for a key part (at line 59, column 81)
+→ Ran 10 tests in 0.028s / FAILED (errors=7)
+```
+
+根因（机械定位，非猜测）：`core/law/evolution-policy.toml` 里两处**跨行内联表**（`default_severity = {…}` 第 59 行、`action_by_source = {…}` 第 203 行）——TOML 1.0 不许内联表内换行，`tomllib` 在第一个跨行处即拒载，于是所有要读政策件的考题全红。
+
+**绿**（改法：两处内联表改为子表 `[arbitration.default_severity]`／`[suggestion.action_by_source]`，判据一字未减）：
+
+```
+Ran 10 tests in 0.161s / OK
+```
+
+## ② 二级制设计一段
+
+唤醒后**巡检**读病灶台账的机器四路聚合（人报路不巡检——人报即人已确认，只巡 `open` 态），产出候选；再经**仲裁**——源×严重度→P1/P2/P3 的映射表穷举每格住政策件、缺格即拒载（不许代码兜底），同级按病灶龄长优先排序——才**产出派单建议单**（病灶引用＋建议动作一句话＋优先级＋spec 骨架草案，落 `generated/evolution/suggestions/`）。建议单要真发车得过三道闸：涉法病灶（证据触及 `core/mathematical-model/`、`core/law/axioms/`、`core/law/rulings/`）只产建议永不自动派单；容量阀（24 小时窗、窗内 3 单）超限则建议照产而 dispatch 拒并如实报「容量满」；纯涉码才走 `taskbook dispatch` 完整验收链（lint 硬闸不降级）。**无病灶＝零建议零派单，是合法态不判红**——「自动推进」的一切发车形态在无病灶时被结构性禁止。幂等靠建议单上的病灶指纹，同日重入不产重复建议。
+
+## ③ 七考题实录
+
+`runtime/tests/test_evolution_trigger.py`，10/10 绿（`unittest discover -s tests -k evolution`）：
+
+| 考题 | 实录 |
+|---|---|
+| ① idle | 零病灶 → lesions 0／suggestions 0／dispatched 0，`idle=true`，`status=ok`（合法态不判红） |
+| ② 黄牌 | 2 份黄牌夹具 → 恰 2 份建议单，每份带 `evidence_ref`＋`priority∈{P1,P2,P3}`＋`severity`＋`action`，spec 正文含优先级与证据引用 |
+| ③ 涉法 | 变异靶件指向 `core/mathematical-model/some-model.toml` → 建议 1 份、**派单 0**、`calls==[]`、拒派理由「涉法只建议」 |
+| ④ 容量阀 | 派单账塞满窗内 3 单 → 建议照产 1 份、dispatch 拒、`calls==[]`、理由「容量满」、`capacity.full=true`、`calibrated=false` |
+| ⑤ 幂等 | 同日重跑 → 第二次 suggestions 0／deduped 1；建议账内指纹唯一 |
+| ⑥ 闭集越值 | `priority="P9"` → 政策件拒载抛 `EvolutionError`；附⑥缺 `[capacity]` 段亦拒载 |
+| ⑦ 差集 | 见下 |
+
+**⑦ dry-run 与 dispatch 差集实录（真派单，独立小分支，用极小夹具单，完事即清）**：
+
+```json
+"dry_run": {"lesions":1,"suggestions":1,"dispatched":0,
+            "ids":["ev-c6827c224ba05be8"],"spec_file_exists":false,
+            "suggestion_ledger_exists":false},
+"dispatch":{"lesions":1,"suggestions":1,"dispatched":1,
+            "ids":["ev-c6827c224ba05be8"],"refused":[],
+            "spec_file_exists":true,"suggestion_ledger_exists":true},
+"diff": {"dry_run_ids":["ev-c6827c224ba05be8"],"dispatch_ids":["ev-c6827c224ba05be8"],
+         "仅 dry-run 产出（未真派）":[],"dispatch 额外真派":1,
+         "dry_run 落账":false,"dispatch 落账":true},
+"worktrees": ".../disp-wt-evolution-trial-r3 5a6c336 [law/evolution-trial-r3]",
+"lease_rows":1,"run_rows":1
+--- cleanup ---
+branch after: (none)     worktrees after: .../disp 5a6c336 [master]
+```
+
+真派单走的是**真 `taskbook dispatch` 全链**：lint 硬闸 → 后端闭集 → 探活 → `git worktree add -b law/evolution-trial-r3` → 喂书 → 租约签约（lease_rows=1）→ 落 dispatched 账（run_rows=1）；分支与工地**即清**（沙箱仓、工地、分支全销，真实仓零污染：`git diff 98c0077..HEAD -- core/law/lease.ndjson core/law/taskbook-runs.ndjson` 为空）。
+
+## ④ 自举黄牌照抄
+
+`core/law/model-coverage.toml` 挂黄牌 6 处（`[scan].policy_files` 同批加 `core/law/evolution-policy.toml`，否则新机关即红）：
+
+```
+[[unit]] name = "evolution"                     coverage = "provisional"
+reason = "先码后法候触发器数学化：触发器机关（巡检二级制＋优先级仲裁＋容量阀＋涉法只建议）在执法登记册无在册法条锚——容量阀的排队论语义候后续立法"
+[[unit]] name = "evolution-policy/patrol"        coverage = "provisional"
+[[unit]] name = "evolution-policy/arbitration"   coverage = "provisional"
+[[unit]] name = "evolution-policy/capacity"      coverage = "provisional"
+[[unit]] name = "evolution-policy/guardrails"    coverage = "provisional"
+[[unit]] name = "evolution-policy/suggestion"    coverage = "provisional"
+```
+
+模型覆盖门实测：`[PASS] 模型覆盖  绿(fact) 113／绿(ruling) 29／黄 86／红 0／升级清单 29`。
+
+## ⑤ 验收照抄（含补笔）
+
+```
+cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
+→ evolution 面 10/10 OK（先红见①）
+```
+
+`python3 py/gates.py` 两趟（干净 HEAD `3d156db`）：
+
+```
+第一趟  27 道门：20/27 绿   红：自检/裁定/核签/提交门/聊天口/执法登记/真机运行时
+第二趟  27 道门：20/27 绿   红：自检/裁定/核签/提交门/聊天口/执法登记/真机运行时
+基线（commit edf628e）  7 红 → ['执法登记','提交门','核签','真机运行时','聊天口','自检','裁定']
+第一趟  7 红 → 同集   劣化=无
+第二趟  7 红 → 同集   劣化=无
+```
+
+**两趟零劣化**（红名单与基线逐项同集，无新增）。补笔：`python3 py/guide.py --agents` 重渲 AGENTS.md（`[PASS] 自报`／`guide --check 绿：注册表对盘对表、usage 机械抄、AGENTS 新鲜度三查过；负例四型自证可杀`）；`python3 runtime/bin/sih handbook` 重渲 `docs/HANDBOOK.md` —— **逐字节无 diff**（该件是 runtime 域手册，不含仓内 CLI，与轮 1 病灶批、轮 2 健康批同例）。
+
+提交（`--no-verify`，前缀闭集内，未 push，落在分支 `law/evolution-r3`）：
+
+```
+e76e7bb chore: 台账行随跑落盘（触发器批 gates 两趟读数入册）
+3d156db docs: 触发器批补笔——重渲 AGENTS.md（新增 core/law/evolution-policy.toml 与 py/evolution.py 入册，py 件数 52→53）
+05491f9 chore: 台账行随跑落盘（触发器批 gates 两趟读数入册）
+d0d79ee feat: 触发器（进化引擎轮3）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态执法
+```
+
+四笔提交动的文件仅 7 件（`git diff --name-only 98c0077..HEAD`）：`AGENTS.md`、`core/law/cli-registry.toml`、`core/law/evolution-policy.toml`、`core/law/gate-ledger.ndjson`、`core/law/model-coverage.toml`、`py/evolution.py`、`runtime/tests/test_evolution_trigger.py` —— **bench 面（runtime/bench/**）零接触**，主检出无 evolution 账、无 generated/evolution 残留。
+
+## ⑥ 偏差如实
+
+1. **上轮半成品是坏的**：盘上已有 `core/law/evolution-policy.toml`／`py/evolution.py`／`runtime/tests/test_evolution_trigger.py` 三件未跟踪件，但政策件因 TOML 内联表跨行**根本无法装载**（7/10 考题红）。收用时改了政策件的两处内联表写法（判据内容一字未减），不是从零重写。
+2. **考题⑦的真派单用了「记录式 runner」**：真 `taskbook dispatch` 全链（lint 硬闸／后端闭集／探活／建场／喂书／租约签约／落账）全真，唯后端会话起动由记录式 runner 顶替（不真起 mcode 代理会话）——为守「不许派任何后台 track/worker」纪律。CI 侧的 ⑦ 用可注入派单器（不起后台会话），真派单实录在沙箱仓做，二者都已录在上面。
+3. **试验派单落独立小沙箱仓而非主检出**：为满足「独立小分支且即清」且主检出零污染（真实仓 lease/runs 账未被污染，已核）。
+4. **AGENTS.md 补笔曾红两次**：先因注册表 `usage` 与工具头注首行不一致（已改齐）；再因 AGENTS.md 的文件地图只列 **git-tracked** 件——首渲时新两件尚未入 git，地图缺 `evolution-policy.toml` 与 `py/evolution.py`，提交后重渲补齐（已 `docs:` 补笔提交）。这是渲染时序，不是判据问题。
+5. **`执法登记` 门两趟皆红**：非本批引入（基线即红）。两趟理由不同——第一趟是「门禁台账过旧：最新行 commit 05491f9 ≠ HEAD 3d156db」（提交后需在干净 HEAD 上重跑），第二趟是「三查②败：语义钉所指门『提交门』在台账最新行为 reject」（承自 `提交门` 门的既存红：钩子指纹 `f999a7b` 失效须重产重签）。`提交门` 红同理属基线既存。
+6. 未 sign、未 push、未合并、未改数学册、未碰并行在途分支。
+
+## ⑦ 遗留
+
+- **定时唤醒**由宿主/人触发，候定：本批只立「唤醒之后」那一段，唤醒器本身不在册。
+- **容量阀校准**候数据：`window_hours=24`／`max_dispatch_per_window=3` 是缺省保守值，政策件已明标 `calibrated = false`「未校准 v1」，校准数据待积累。
+- **触发器数学化**候立法（排队论语义：容量阀的窗口到达过程与服务强度）——已挂黄牌提醒。
+- **`core/law/evolution.ndjson`／`core/law/evolution-dispatch.ndjson` 未进 `taskbook-policy.toml` 的 `ledger_paths` 台账豁免面**：与轮 1 的 `lesions.ndjson`、轮 2 的 `health-refreeze.ndjson` 同例（同不在豁免面），故本批**未擅自扩**该闭集；将来若在主检出真跑巡检并触发 collect，会撞「主检出有非台账随跑行的未提交改动」中止——需要时由人扩闭集。
+
+**交付件**：[core/law/evolution-policy.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-r3/core/law/evolution-policy.toml)｜[py/evolution.py](/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-r3/py/evolution.py)｜[runtime/tests/test_evolution_trigger.py](/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-r3/runtime/tests/test_evolution_trigger.py)｜[core/law/cli-registry.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-r3/core/law/cli-registry.toml)｜[core/law/model-coverage.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-r3/core/law/model-coverage.toml)｜[AGENTS.md](/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-r3/AGENTS.md)

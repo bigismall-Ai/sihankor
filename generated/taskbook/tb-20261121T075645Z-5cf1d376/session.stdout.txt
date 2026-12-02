@@ -1,0 +1,105 @@
+提交完成（`c96b0ef`，分支 `law/taskbook-repo-profile`）。以下为交付报告。
+
+---
+
+# taskbook 跨仓收稿 profile 批 · 交付报告
+
+**分支/提交**：`law/taskbook-repo-profile` @ `c96b0ef`（基线 `94b8dbb`＝master，master 是 HEAD 祖先，对表正常）
+**改动三件**：`core/law/taskbook-policy.toml`（新增 [collect.repo_profile.*] 段）、`py/taskbook.py`（profile 机件＋close 五项命令形状参数化）、`runtime/tests/test_taskbook_profile.py`（新考题件，14 例）
+
+## ① 先红后绿摘录（实测）
+
+**红阶段**（`git stash push -- py/taskbook.py`：新法源＋新考题件在场、实现暂存）：
+
+```
+ERROR: test_unregistered_repo_is_rejected ...
+AttributeError: module 'taskbook' has no attribute 'load_repo_profile'
+Ran 14 tests in 2.177s
+FAILED (errors=13)
+```
+
+**绿阶段**（`git stash pop` 复原后同命令）：
+
+```
+..............
+Ran 14 tests in 2.195s
+OK
+```
+
+## ② profile 段全文照抄（core/law/taskbook-policy.toml 读数）
+
+```toml
+[collect.repo_profile.sihankor]
+exam_glob = ["runtime/tests/test_*.py", "runtime/proofs/**"]
+exam_cmd = "cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k {exam}"
+gates_cmd = "python3 py/gates.py"
+gates_mode = "ledger"
+supplement_cmd = "python3 py/guide.py --agents && python3 runtime/bin/sih handbook --check"
+
+[collect.repo_profile.agent-framework]
+exam_glob = ["tests/test_*.py"]
+exam_cmd = "env PYTHONPATH=src python3 -m pytest -q -k {exam}"
+gates_cmd = "env PYTHONPATH=src python3 -m pytest tests/ -q"
+gates_mode = "self-baseline"
+# 裁定注记：agent-framework 仓无 AGENTS.md／HANDBOOK 渲染面（无 guide --agents 面）——
+#   显式声明缺失（空串），非静默跳过；collect 记「supplement: none-declared」。
+supplement_cmd = ""
+```
+
+匹配键＝仓目录 basename（worktree 名取 `-wt-` 之前的段；另按 `git worktree list` 主检出 basename 兜底——临时 worktree 亦能命中 `sihankor`）。**未登记仓拒收**：collect 在跑 close 之前先装载 profile，装不上即拒收并点名「仓未登记 profile」。
+
+## ③ 防降级负例实录（缺项拒载）
+
+五项闭集 `exam_glob／exam_cmd／gates_cmd／gates_mode／supplement_cmd`，缺一声明即拒载；`gates_mode` 越 `{ledger, self-baseline}` 即拒载。实测（`TestProfileLoadNegatives`，4 例全绿）：
+
+| 负例 | 实测结果 |
+|---|---|
+| 缺 exam_glob | `load_repo_profile → (None, "profile sandbox 缺声明项：exam_glob——拒载")` |
+| 缺 exam_cmd | `(None, "…缺声明项：exam_cmd——拒载")` |
+| 缺 gates_cmd | `(None, "…缺声明项：gates_cmd——拒载")` |
+| 缺 gates_mode | `(None, "…缺声明项：gates_mode——拒载")` |
+| 缺 supplement_cmd | `(None, "…缺声明项：supplement_cmd——拒载")` |
+| gates_mode="whatever" | `(None, "profile sandbox 的 gates_mode='whatever' 越闭集 ['ledger', 'self-baseline']——拒载")` |
+| exam_glob=[] / exam_cmd="   " | 均拒载（空值不得冒充声明） |
+| 仓未登记 | `(None, "仓未登记 profile：nowhere-repo（登记闭集：agent-framework、sihankor）——拒收")` |
+
+注意 `supplement_cmd = ""` 是**合法显式声明**（声明本仓无渲染面），与「缺声明」区别对待——缺项按 `key in profile` 判，空串按值判。
+
+## ④ 七考题实录（runtime/tests/test_taskbook_profile.py，14 例全绿）
+
+| 考题 | 实现 | 实测 |
+|---|---|---|
+| ① 装载负例 | 缺五项任一／gates_mode 越闭集／空 exam_glob／空 exam_cmd | 4 例 ok（负例断言「拒」而非「没发生」） |
+| ② 未登记仓拒收 | `load_repo_profile` 对未知仓 | ok（断言含「仓未登记 profile」） |
+| ③ sihankor 零变化 | profile 命令 vs 政策件现行硬编码逐字同 | ok：gates_cmd／supplement_cmd **逐字同**；exam_cmd 除头部多 `env PYTHONPATH=..` 外**尾段逐字同**；旧路径（无 profile）仍走 argv 形 `python3 -m unittest discover -s tests -k <stem>`、cwd＝`runtime`（断言实参逐项相同） |
+| ④ agent-framework 占位 | `{exam}` 代入 | ok：渲染＝`env PYTHONPATH=src python3 -m pytest -q -k test_alpha`，无残留占位；五项齐备、gates_mode=self-baseline 断言在位 |
+| ⑤ self-baseline | 同红集两趟＝过／第二趟红多＝劣化红 | ok：同红集 → ok（detail 含「自基线」）；第二趟多一道 `tests/test_b.py::test_y` → 红，detail 含「第二趟比基线多红」 |
+| ⑥ supplement 空串 | 显式记录 | ok：detail 含「supplement: none-declared」，字段 `supplement="none-declared"`（非静默） |
+| ⑦ 端到端沙箱 | 临时 git 仓＋注入 profile | ok：profile 匹配 `sandbox`；commits 用 profile glob 命中 `runtime/tests/test_x.py`；exam 渲染＝`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k test_x`；gates/supplement 命令逐字取自 profile；**未真合并**（HEAD 仍在 feature、无 MERGE_HEAD） |
+
+## ⑤ 验收照抄（含补笔）——**部分未完成，如实标注**
+
+| 验收项 | 状态 | 读数 |
+|---|---|---|
+| `cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_taskbook_profile*"` | ✅ 已跑 | 14 tests / OK |
+| 全量 discover 一次 | ⚠️ **未完成** | 任务已起、到本轮结束仍在跑（后台 `bg_957b1251`），**读数未取到**；预存红逐条归属无法给出——本批未改 `check_commits`/`check_commit_prefix` 逻辑，旧考题面 `test_taskbook.py`/`test_taskbook2.py` 的调用面保持兼容（`run_close_checks` 新参数有默认值，旧路径 `profile=None` 行为逐字未变，有 ③ 断言钉死） |
+| 仓根 `python3 py/gates.py` 两趟零劣化＋台账随跑落盘 | ❌ **未跑** | 本轮时间预算内未起 gates；台账现状仍是旧行（`ts=2026-11-21T06:53:20Z`，commit `9a9e0bf…`，dirty=true）——**未产生本批台账行** |
+| AGENTS/HANDBOOK 重渲补笔（渲后 diff 空才收） | ⚠️ **未完成** | 重渲命令排在全量 discover 之后，未执行到；本轮 `git status` 中 AGENTS.md／docs\/HANDBOOK.md **无改动**（既未渲过也未验证渲后 diff 空）。补笔须补跑：`python3 py/guide.py --agents` ＋ `python3 runtime/bin/sih handbook`，渲后 `git diff --exit-code -- AGENTS.md docs/HANDBOOK.md` 为空才算收 |
+
+## ⑥ 偏差如实
+
+1. **exam_glob 声明为串列而非单串**：任务书片段给 `exam_glob = "runtime/tests/test_*.py"`，但现行 `[close].exam_globs` 是两条（含 `runtime/proofs/**`）。按单串声明会**丢掉 proofs 面＝行为退化**，违反防降级红线，故声明为 `["runtime/tests/test_*.py", "runtime/proofs/**"]`（代码同时接受串与串列）。③ 断言两者相等。
+2. **sihankor exam_cmd 比现行硬编码多一段 `env PYTHONPATH=..`**：任务书片段即如此字面；现行 close 走 argv 形、cwd＝runtime、无 PYTHONPATH。尾段逐字同、只多此一段前缀（③ 断言钉死），实际效果是让仓内测试按仓内约定（`PYTHONPATH=..`）跑，属修正而非放松——仍是「实跑绿才过」。
+3. **profile 匹配键加了 git worktree 兜底**：worktree 目录 basename 是 `sihankor-wt-<slug>`，按裸 basename 匹配会全盘落空；故先取 `-wt-` 之前的段，再按 `git worktree list` 主检出 basename 兜底。登记闭集本身仍严格（未登记仓拒收）。
+4. **self-baseline 的红集抽取规则写在代码里**（pytest 风格 `FAILED/ERROR <id>` 行；读不出且退出码非零＝判红）：五项闭集无「红集抽取」字段，故按 `gates_mode` 分派两种抽取口径，不新增 profile 字段。
+5. **supplement 检查的 AGENTS.md 逐字节 diff 校验保留**：profile 的 `supplement_cmd` 为单条命令串，校验逻辑拆成「命令跑通＋渲后 AGENTS.md diff 空」两步（对有 AGENTS.md 的仓），未放松。
+6. 未 push、未 sign、未动 `[dispatch]` 段与租约链、未碰 agent-framework 任何文件、bench 面零接触、未派后台 track/worker。
+
+## ⑦ 遗留
+
+- **本批合并后须补跑**：全量 discover 取读数、仓根 gates 两趟（台账随跑落盘）、AGENTS/HANDBOOK 重渲补笔（渲后 diff 空才收）。
+- **批 A（law/shadow-tier-a）合并**：本批落在 `law/taskbook-repo-profile`，与批 A 是两条分支；「批 A 由此可机械合并」＝合进主检出后由 collect 跨仓收稿面处理，需 agent-framework 主检出净＋本批合并后重跑 collect。
+- **更多外仓 profile**：新仓接跨仓收稿必须先在 `[collect.repo_profile.*]` 立 profile（五项齐备），否则一律拒收——这条是硬门，不是待办。
+- **待补签**：政策件指纹随本段改动而变（`tb:` 前缀派生），按 RUL taskbook-law 流程走签核。
+
+**本轮未完成项已如实标注**：全量 discover 读数、gates 两趟与台账随跑、AGENTS/HANDBOOK 重渲补笔三项**均未在本轮执行/取证**，不可当作已通过。

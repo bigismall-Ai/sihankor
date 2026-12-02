@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261201T062144Z-ed9a85d0",
+  "pid": 94764,
+  "backend": "mcode-exec",
+  "seat": "g",
+  "started_at": "2026-12-01T06:21:44Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-judge-coverage-gate",
+    "--permission",
+    "off",
+    "--timeout",
+    "1200s"
+  ],
+  "prompt_sha256": "2fa4e5d7c85627a46a7a0e7128a39d54b61d33e0e1a32f25b99556629a0048d0",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-judge-coverage-gate",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T062144Z-ed9a85d0/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T062144Z-ed9a85d0/session.stderr.txt"
+}

@@ -1,0 +1,38 @@
+批 88a 完工并已提交（`78c7017`，分支 `law/intent-workorder-bridge`，基线 `e22dcd3`＝master，未 push/未合并）。
+
+## ① 先红后绿
+
+新件 `runtime/tests/test_b88a_intent_workorder_bridge.py`（19 题）。把四个源码件暂存回基线后跑同一考题：**FAILED (failures=3, errors=6)**（红点如 `'intent_tree_sha16' not found in {'pure': 'bool'}`）。施工中三轮收敛：TOML 非法（内联表跨行＋子表吞了 `provenance`）→ `validate_envelope` 把可选格当 set 用 → **OK (19 tests, 0.021s)**。
+
+## ② 可选格与封口点
+
+判据全在 `core/law/workorder-policy.toml`：`envelope_fields_optional` 增三格 `intent_tree_sha16`／`intent_pipeline_sha`／`intent_tree_ref`，`envelope_optional_types` 声明为 `str`，新段 `[workorder.intent_bridge]` 声明取数事件型（`intent.compiled`）、载荷取数键映射、引用形状正则 `artifact:[0-9a-f]{16}\.json`——**代码零私设字段名**。
+
+- `runtime/sihruntime/workorder.py`：可选格校验**从 bool-only 泛化到政策件声明的类型**（str 型须非空串；类型名越闭集＝政策件缺陷拒载）；引用格形状核。
+- `py/chat_entry.py`：新增只读侧桥 `_intent_tree_cells`——从**本会话最近**一条 `intent.compiled` 现取，三格齐备且合法才填，缺一格／形状不合／引用不指向本会话物件库＝**整组不填**（取不到＝不填，不猜）。
+- 封口点：`_birth_workorder` 里 envelope 四格成形后、算 `sealed_hash` **之前**填 ⇒ 哈希覆盖三格（封口后不可变，动一格即 hash 对不上）。`targets/accept_cmds/κ/source_hyp` 派生式零改动，树节点不复制进验收面（有专题钉死）。
+- `runtime/proofs/workorder-open-faithful.py` 副本同步泛化＋补引用形状检查（副本失真当场红）。
+
+## ③ 旧哈希不变读数
+
+改码前从 `e22dcd3` 的执法面现算同一份五格快照：`39f689f04ead52f6`；改码后重算仍是 `39f689f04ead52f6`，快照规范序列化逐字节照旧。可选格是**声明制**（缺省＝不带，**不补缺省值**），故旧工单计算体一格不多一格不少。chat 侧无 `intent.compiled` 的会话（含全部旧会话）出的仍是旧五格、字节同形。
+
+## ④ 验收与红名单
+
+新件 19 题 OK；`test_workorder.py` 21 OK；`test_b84*.py` 22 OK；`test_intentpipe_contract.py` 24 OK；`test_intent_hypothesis_e2e.py` 9 OK；`test_event_closure.py` 7 OK；`workorder-open-faithful.py` 性质锚 13/13、4 变异全被逮。
+
+`python3 py/gates.py`：**23/27 绿，红四道＝核签／提交门／聊天口／执法登记——与干净树基线同点复跑逐门相同，零新增红**（聊天口红于 `tower_onnx` 模型件不在盘；执法登记红于门禁台账过旧）。`sih handbook --check` 一致；`AGENTS.md` 与 `generated/` 零改动。
+
+## ⑤ 偏差如实
+
+- 派单写的 `py/workorder.py` 仓里不存在，真源在 `runtime/sihruntime/workorder.py`，按实际落点改。
+- `intent.compiled` 进 chat 词表但**暂无生产点**（chat 拆解席不产树指纹）——本批是读侧桥，考题用合成事件驱动三格真填。
+- 载荷键 `tree_ref` 在 runtime 侧尚无同名字段（树件在 `tool.returned{out_hash}` 侧）：映射已声明在政策件，但写侧接线前须做一次口径对齐。
+- chat 会话目录今天没有 `artifacts/` 子目录，故「引用须指向本会话物件库」这条判据在 chat 侧今天恒为不填——有意 fail-closed，也意味着桥面要等写侧接线才真正生效。
+- 门禁不是「全绿」：23/27，红在基线就在。
+
+## ⑥ 遗留（批 88b bench 写侧）
+
+写侧生产者接线、`tree_ref` 与 `out_hash` 的口径统一、bench `runner.py` 现读三格与参数填格（本批一行未碰）、`intent.compiled` 若长期无生产点按「预留无产出」纪律另行登记。
+
+完工报告：[experiments/rigs/out-b88a.md](/Users/moc/workspaces/SiAgent/sihankor-wt-intent-workorder-bridge/experiments/rigs/out-b88a.md)｜新考题：[runtime/tests/test_b88a_intent_workorder_bridge.py](/Users/moc/workspaces/SiAgent/sihankor-wt-intent-workorder-bridge/runtime/tests/test_b88a_intent_workorder_bridge.py)

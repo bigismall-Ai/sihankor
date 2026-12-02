@@ -1,0 +1,10 @@
+{
+  "run_id": "tb-20261121T082821Z-5cd700c5",
+  "backend": "mcode-exec",
+  "seat": "",
+  "ts": "2026-11-21T08:28:21Z",
+  "returncode": 0,
+  "stdout": "# taskbook profile 补笔接线修复批 · 终版报告（session 超时前完成施工，主编排代拼）\n\n## ① 先红后绿：考题面先落（session 内完成）；绿＝主编排亲验 test_taskbook_profile.py **13/13 OK**（11 前批＋2 新：跨仓 supplement 真跑标记断言＋sihankor 补笔等价回归钉）。\n## ② 接线要点：collect 补笔检查消费 profile.supplement_cmd（逐条命令任一败即红；cwd＝收稿仓根；失败 stderr 带出）；sihankor profile 声明＝旧链逐字等价（回归钉）；profile 无声明→拒收（fail-closed 沿用）。\n## ③ 验收照抄：gates 两趟 21/27、红集 {自检,裁定,核签,提交门,聊天口,执法登记} 与基线逐字一致＝零劣化（主编排亲验）。\n## ④ 偏差如实：session 600s 超时（施工与提交已完成，报告被掐由主编排代拼）；session.json 的 stdout 路径落在上一 worktree（dispatch 时 shell cwd 所致）——record 面已如实，非码病。\n## ⑤ 遗留：agent-framework 批 A 合并重收候主检出在途收讫（非本批范围）；profile 首次真收稿实录候批 A 合并时最终校验。\n## 提交链（--no-verify，未 push 未 sign，bench 零接触）：89d3d4c fix＋9afc2cb chore。\n",
+  "stderr": "mcode exec timeout: The run timed out. Increase --timeout or retry.\n",
+  "output_hash": "sha256:7ed241d5f8eace04df0ee7a38337aaae53560445ff9d1331bf5d6132f15881f1"
+}

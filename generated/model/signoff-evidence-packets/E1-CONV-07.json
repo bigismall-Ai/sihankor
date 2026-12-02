@@ -1,0 +1,149 @@
+{
+  "basis": {
+    "evidence_digest": "ed:802fff487364591d",
+    "facts": 255,
+    "identities_stable": 254
+  },
+  "changes": [
+    {
+      "fact_id": "CONV-07",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "fact_id": "symbols:contracting",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:dist",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:fixpoint",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:iterate",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:802fff487364591d",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "CONV-07"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CONV-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 1,
+        "total_edges": 195
+      },
+      "expected_false": {
+        "count": 1,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CONV-07",
+            "id": "C-CONV-07-b",
+            "note": "负例（护栏臂）：压缩前提全成立，但误差恒为 1/2——ε=1/4 找不到任何 N 兜住，公式必红（收敛率不是「会停」的重复说法）。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 63,
+        "fallback_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "context",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 63（无基线，首次）",
+        "typed_books": [
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "CONV-07：added 从 None 改成 'si:4551e6f57db11264'",
+          "符号 contracting：新增",
+          "符号 contracting：<row> 从 None 改成 {'name': 'contracting', 'kind': 'predicate', 'arity': 2, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'id -> real', 'term': '', 'note': 'contracting(T, λ)：T 是压缩映射、压缩常数 λ；P4-B CONV-07。'}",
+          "符号 dist：新增",
+          "符号 dist：<row> 从 None 改成 {'name': 'dist', 'kind': 'function', 'arity': 2, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'id -> id -> real', 'term': '', 'note': 'dist(x, y)：两点间距离（度量空间）；P4-B CONV-07。'}",
+          "符号 fixpoint：新增",
+          "符号 fixpoint：<row> 从 None 改成 {'name': 'fixpoint', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'id -> id', 'term': '', 'note': 'fixpoint(T)：T 的不动点；P4-B CONV-07。'}",
+          "符号 iterate：新增",
+          "符号 iterate：<row> 从 None 改成 {'name': 'iterate', 'kind': 'function', 'arity': 3, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'id -> count -> id -> id', 'term': '', 'note': 'iterate(T, n, s)：把 T 从 s 迭代 n 次；P4-B CONV-07。'}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CONV-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:991c253f163e5f36",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:cb78d8d5d6200eb1"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

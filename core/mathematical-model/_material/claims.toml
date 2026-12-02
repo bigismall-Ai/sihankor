@@ -1889,3 +1889,11 @@ terms = []
 disposition = "derived"
 derived_to = ["AGT-45"]
 note = "出处：4+4 并发执法批；执法面＝runtime/sihruntime/concurrency.py、py/taskbook.py:dispatch、runtime/sihruntime/gateway.py:invoke；见证 py/witness/AGT-45.toml。"
+
+[[claim]]
+id = "M-264"
+text = "压缩迭代的几何收敛率（CONV-07）：T 是压缩映射、压缩常数 0 ≤ λ < 1 时，对任意 ε > 0 存在步数 N，此后迭代点到不动点的距离都小于 ε——收敛不只「会停」，还给跨轮快慢。机器证明住分析档 core/law/axioms/analysis/Convergence.lean（Analysis.dist_iterate_fixedPoint_le 等七定理，mathlib)；条文不挂 derived_from（方向是定理→条文，不是条文→条文），也不挂在册公理（证明自足于 mathlib）。"
+terms = []
+disposition = "derived"
+derived_to = ["CONV-07"]
+note = "出处：P4 首证（REPORT-p4-first-proof.md §四候选原文＋§五分析档证书卡点；P4-B 落册批补公式级证书分档）；见证 py/witness/CONV-07.toml（正例／误差不缩负例／非压缩空真臂）；定理文件＝core/law/axioms/analysis/Convergence.lean。"

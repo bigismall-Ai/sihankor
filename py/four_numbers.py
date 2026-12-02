@@ -171,7 +171,8 @@ def theorem_selftest() -> list[dict]:
     ]
     fake_cert_doc = {"formula": [{"fact_id": "FAKE-PROVED",
                                   "provenance": {"certificate": {
-                                      "prover": "lean4", "fact_id": "FAKE-PROVED"}}}]}
+                                      "prover": "lean4", "fact_id": "FAKE-PROVED"}}}],
+                     "formula_certificate": [{"fact_id": "FAKE-PROVED"}]}
     cert_targets: set[str] = set()
     _walk_certificate_targets(fake_cert_doc, cert_targets)
     result = classify_formulas(formulas, {"AX-OK"}, cert_targets, {"FAKE_PROVED_lemma"})
@@ -183,6 +184,9 @@ def theorem_selftest() -> list[dict]:
         {"name": "证书直接指向 fact_id 的假公式进公式级有定理",
          "ok": cert_targets == {"FAKE-PROVED"} and result["direct"] == {"FAKE-PROVED"},
          "detail": f"cert_targets={sorted(cert_targets)}｜direct={sorted(result['direct'])}"},
+        {"name": "公式级证书（[[formula_certificate]]）的 fact_id 也进公式级有定理",
+         "ok": cert_targets == {"FAKE-PROVED"},
+         "detail": f"cert_targets={sorted(cert_targets)}"},
     ]
     return checks
 
@@ -224,6 +228,10 @@ def _walk_certificate_targets(node, out: set[str]) -> None:
                 value = certificate.get(key)
                 if isinstance(value, list):
                     out.update(item for item in value if isinstance(item, str))
+        # 公式级证书（[[formula_certificate]]，P4-B 分档）：fact_id 直接点名该公式。
+        for row in node.get("formula_certificate") or []:
+            if isinstance(row, dict) and isinstance(row.get("fact_id"), str):
+                out.add(row["fact_id"])
         for value in node.values():
             _walk_certificate_targets(value, out)
     elif isinstance(node, list):

@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261201T043046Z-95003991",
+  "pid": 2343,
+  "backend": "mcode-exec",
+  "seat": "g",
+  "started_at": "2026-12-01T04:30:46Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-park-reopen",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "899287c15393de960ac168e3b934fdbf245e46fc3ef68e1a5e9e41955ebd0e4a",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-park-reopen",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T043046Z-95003991/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T043046Z-95003991/session.stderr.txt"
+}

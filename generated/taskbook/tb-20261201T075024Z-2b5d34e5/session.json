@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261201T075024Z-2b5d34e5",
+  "pid": 11556,
+  "backend": "mcode-exec",
+  "seat": "g",
+  "started_at": "2026-12-01T07:50:24Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-math-governance-b88",
+    "--permission",
+    "off",
+    "--timeout",
+    "1200s"
+  ],
+  "prompt_sha256": "2311908fcebc887989bb301301bb805aa24b1f6252c66614751914e56f9d8468",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-math-governance-b88",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T075024Z-2b5d34e5/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T075024Z-2b5d34e5/session.stderr.txt"
+}

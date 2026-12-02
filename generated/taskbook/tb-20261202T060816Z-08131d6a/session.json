@@ -1,0 +1,26 @@
+{
+  "run_id": "tb-20261202T060816Z-08131d6a",
+  "pid": 39886,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-12-02T06:08:16Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--output-format",
+    "stream-json",
+    "--diagnostics-dir",
+    "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261202T060816Z-08131d6a/diagnostics",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-coldface-precise-ownership",
+    "--permission",
+    "off",
+    "--timeout",
+    "1800s"
+  ],
+  "prompt_sha256": "e61740006bc5e902624f45d7d1a0f96f86f279b664b66f7279e844bdadb3f74b",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-coldface-precise-ownership",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261202T060816Z-08131d6a/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261202T060816Z-08131d6a/session.stderr.txt",
+  "diagnostics_dir": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261202T060816Z-08131d6a/diagnostics"
+}

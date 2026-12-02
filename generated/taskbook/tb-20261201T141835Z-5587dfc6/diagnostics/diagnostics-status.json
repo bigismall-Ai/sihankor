@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx4s8i77_i3vi58",
+  "sessionId": "mvs_521121a75dbe4f548d1d932025a13757",
+  "turnId": "turn_mx4s8i77_i3vi58",
+  "modelSteps": 90,
+  "toolCalls": 116,
+  "lastActivityAt": 1796135668570,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}

@@ -1,0 +1,49 @@
+**批二/二 主体落件完毕**（提交 `e66285e`）；全量验收链（gates 两趟＋AGENTS 重渲＋HANDBOOK 重渲）正在后台单线程跑，结果回执后补报。
+
+## ① 先红后绿摘录
+
+**修前红（既有硬伤，本批必修）**：`python3 -c "import evolution; evolution.load_policy(...)"` 对真政策件直接红——`政策件 [watch] 投递面落在排除面：wake_ledger 'core/law/evolution-wake.ndjson'——拒载`。根因：`_check_watch` 把判据面（投递面**永在**排除面）写成了「落在排除面即拒载」，方向写反。改正为「投递面不在排除面即拒载」后真政策件装载转绿。另修 `watch` CLI 不吞 `--once`（原 `watch --once --selftest` 报「用法错：watch 多余参数 ['--once']」）。
+
+**本批新件**（`runtime/tests/test_trigger_face_exec.py`）11/11 绿：`Ran 11 tests in 0.049s / OK`（首轮 3 红：默认静默窗 `22:00-08:00` 正覆盖当次 UTC 06 时余钟段 → 夹具自控静默窗后转绿；预注册块 `PRE` 未回改）。
+
+## ② 执行器三件设计一段
+
+**游标**：哈希游标不用字节偏移——`generated/evolution/watch-cursor.json` 存每本源件「已见末行 sha16」，重启后从账头扫到游标行，物理上不丢行，游标前行数＝0 即不重放。
+**幂等**：唤醒投递一律经消费面 `queue_consume.consume(scope=wake-delivery)`，幂等三件＝作用域×键×请求哈希；同键换请求哈希即冲突红，账上已有完成记录则 replay 原结果、不重执行（唤醒账不增行）。
+**追发**：`catch_up_mode="fire-once"`——停机后按 `armed_seq` 序对 due≤now 且未投递的行只追发一次并带 `missed=true`，超 `max_catch_up` 如实报「超 max_catch_up——如实报（不静默）」，不灌历史。
+
+## ③ 行为钉照抄（EVC-06 ref 前后对照）
+
+| | 前 | 后 |
+|---|---|---|
+| note 行为钉 | `行为钉＝runtime/tests/test_evolution_math.py::定时器只投事件（真跑）（门跑时真执行该条）`（指向不存在符号＝既有硬伤） | `行为钉＝runtime/tests/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）（门跑时真执行该条——ref 已从不存在符号改指真名考题）` |
+| tests ref | `runtime/tests/test_evolution_math.py::EVC-06 见证（真跑）` | `runtime/tests/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）` |
+| enforcers | `["py/evolution.py:_check_timer"]` | `["py/evolution.py:_check_timer", "py/evolution.py:cmd_timer"]` |
+
+EVC-07 enforcers 补 `py/evolution.py:cmd_watch`、EVC-08 补 `py/evolution.py:cmd_timer`（两行 note 均改「行为钉真跑候执法批（批二）」→「行为钉真跑已落执法批（批二）」）。
+
+## ④ 十一考题实录（全绿）
+
+① `test_watch_new_line_wakes_exactly_once_and_replay_does_not_rewake` ok（游标复位重扫→`replayed`，唤醒账仍 1 行）② `test_watch_debounce_coalesces_many_lines_into_one_wake` ok（5 行→1 唤醒＋1 消费行）③ `test_timer_only_emits_event_never_starts_run` ok（wake 行 `delivered=true`、alarms `settled=true`、全文件 grep 无 `start_run/subprocess/Popen/os.system/os.exec/start_new_session/fork(`、timer 源内无 `dispatch`/`patrol(`）④ `test_watch_self_excitation_sources_rejected` ok（装载面＋运行时面双红）⑤ `test_wake_delivery_surface_is_closed` ok（三本闭集账字节不变＋投递面指向闭集账即拒载）⑥ `test_timer_catch_up_fires_once_with_missed_and_reports_over_cap` ok（追发 1 条带 `missed=true`＋`pending_over_cap=1`＋如实报）⑦ `test_watchdog_reports_missed_heartbeat_without_autostart` ok（missed-heartbeat 事件＋`restart_action=归宿主（引擎不自启进程）`）⑧ `test_watch_restart_does_not_replay_old_lines` ok（第二轮 `facts=0`）⑨ `test_quiet_hours_downgrades_wake_to_record_only` ok（`recorded-only`＋`delivered=false`＋消费账 0 行）⑩ `test_max_wakes_per_day_downgrades_to_suggest_only` ok（`日额满`＋`delivered=false`）⑪ `test_load_rejects_missing_section_and_smuggled_fields` ok（缺段／交集非空／字段走私三红＋`REQUIRED_SECTIONS` 含 watch/timer）。
+
+## ⑤ 验收照抄（含补笔）
+
+- `python3 py/evolution.py watch --once --selftest` → `status ok`，4 项坏料全红（自激闸／静默形／字段越闭集／追发语义）
+- `python3 py/evolution.py timer --selftest` → `status ok`，3 项坏料全红
+- `python3 py/evolution.py watchdog --selftest` → `status ok`，2 项坏料全红
+- `cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k trigger_face_exec` → 11/11 OK
+- 全量 discover 一次、`python3 py/gates.py` 两趟零劣化、`python3 py/guide.py --agents`、`python3 runtime/bin/sih handbook`：**后台单线程链正在跑**（任务 `bg_d58e755a`），回执到达后按「预存红逐条注明归属」补报；台账 chore 笔待门绿后落（不 push、不 sign）。
+
+## ⑥ 偏差如实
+
+- **Linger 参数面落点**：落 `core/law/evolution-policy.toml [watch]`（`quiet_hours="22:00-08:00"`、`max_wakes_per_day=3`，均带未校准 v1 注记），既有段语义零改动。
+- **心跳件形态选择**：落单件 `generated/evolution/watch-heartbeat.json`（不入账，防自投自激），watchdog 判新鲜度读它。
+- **装载闸方向修正**（非新增语义）：`_check_watch` 投递面闸原写反，本批改正——已在报告与 commit body 点名。
+- **CLI 缺口**：watch 原不认 `--once`，一并修。
+- 考题夹具自控静默窗（默认政策件静默段恰覆盖当次 UTC 06 时余钟段），预注册 `PRE` 未回改。
+
+## ⑦ 遗留
+
+常驻 watch 进程监管归宿主（候运维批）；静默窗／日额参数校准候数据积累；观察面扩员（sources 白名单增员）候批；`--loop` 形态未接进程监管，仅考题内短跑即停。
+
+**本批落件**：[py/evolution.py](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/py/evolution.py)、[runtime/tests/test_trigger_face_exec.py](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/runtime/tests/test_trigger_face_exec.py)（新）、[core/law/cli-registry.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/core/law/cli-registry.toml)、[core/law/enforcement-registry.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/core/law/enforcement-registry.toml)、[core/law/evolution-policy.toml](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/core/law/evolution-policy.toml)、[core/law/evolution-wake.ndjson](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/core/law/evolution-wake.ndjson)（新）、[core/law/alarms.ndjson](/Users/moc/workspaces/SiAgent/sihankor-wt-trigger-face-exec/core/law/alarms.ndjson)（新）。

@@ -1,0 +1,10 @@
+{
+  "run_id": "tb-20261201T062144Z-ed9a85d0",
+  "backend": "mcode-exec",
+  "seat": "g",
+  "ts": "2026-12-01T06:21:44Z",
+  "returncode": 0,
+  "stdout": "",
+  "stderr": "mcode exec timeout: The run timed out. Increase --timeout or retry.\n",
+  "output_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

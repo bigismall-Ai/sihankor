@@ -1,0 +1,23 @@
+最后一组取证回来了，补一条更硬的证据，并确认最终状态。
+
+**执法登记门的基线对表已闭环**：在基线 `49e4c77` 上跑出的两条红与本 HEAD **逐字相同**，只有 HEAD 哈希不同：
+
+| 位置 | 门禁台账行 | 候选面 |
+|---|---|---|
+| 基线 `49e4c77` | `最新行 commit 0a0104ba6ae6 ≠ HEAD 49e4c77f0067` | `候选面被手改（生成物手改即红）` |
+| 本 HEAD `ae002b0` | `最新行 commit 5db8229bc5df ≠ HEAD ae002b0c0631` | `候选面被手改（生成物手改即红）` |
+
+登记行数 243（enforced 136／pure_law 72／broken 33）两边也一致。**两条红都是前既存**：台账过旧是仓里既有的台账与 HEAD 脱节，候选面被手改指的是 `core/law/` 侧生成面需重渲——本批未往 `core/law/` 写任何东西（`git diff 49e4c77 HEAD -- core/ py/ rust/ AGENTS.md docs/` 零改动）。这两条需要人签处置（`py/enforcement_registry.py scan` 重渲 + 干净树重跑 gates），不在本批范围。
+
+跑门时追加的 `core/law/gate-ledger.ndjson` 行已两次回退，工作树现在干净（`git status --porcelain` 空），HEAD ＝ `ae002b0`。
+
+**最终交付状态**
+
+- 备料包 10 件全落 `experiments/rigs/context-four-arm/`，1533 行新增，commit `ae002b0`。
+- 25/25 考题绿；`--dry-run` exit 0；PIN 两行 checksum OK 且复跑逐字不变。
+- 四红门禁逐条在基线 worktree 复跑取证，**均非本批所致**（hookgate 同句、执法登记两红同因、核签同批 drift、聊天口是 `tower_onnx` 模型件不在盘）。
+- 边界全程守住：不跑真模型、不调外部服务、不改产品码、不写生产 bank、不 push／合并／sign。
+
+正批开跑前的门槛按 `REPORT.md` ⑦ 逐条挂着，其中**主编排复核 PIN** 与 **PREREG 人签** 是硬前置，`margin` 冻结值须等 calib 半集烟雾读数算出后回填并**重出 PIN**。
+
+[REPORT.md](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/REPORT.md) · [PREREG.md](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/PREREG.md) · [build_tasks.py](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/build_tasks.py) · [metrics.py](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/metrics.py) · [test_build_tasks.py](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/test_build_tasks.py) · [TASKS.sha256](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/TASKS.sha256) · [PROVENANCE.json](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/PROVENANCE.json) · [dry-run.json](/Users/moc/workspaces/SiAgent/sihankor-wt-context-four-arm-prep/experiments/rigs/context-four-arm/dry-run.json)

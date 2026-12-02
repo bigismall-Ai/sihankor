@@ -1,0 +1,30 @@
+批 84 的离线工件已完工并提交；真机金标与门禁全量仍是待办。
+
+## 回执（先报三读数）
+
+- **分支 HEAD**：`law/intent-pre` @ `9cd2495`（基线 `137f44f`＝master，批86 HEAD，未 rebase、未动批86文件）
+- **新考题数**：18（`runtime/tests/test_b84_intent_pre_runner.py`，全绿）
+- **零新增红**：批23／批80–86 回归 `Ran 168 tests, OK`；`python3 py/gates.py` **本轮未跑（状态未知，未跑≠绿）**
+- **生产工件读数**：E2E（真 Engine＋可回放端口）账上 `intent.compiled`（`pipeline_sha` 非空、`tokens>0`）、`external.requested`＋`external.called`（`tokens>0`），写手真实请求体含 `intent-tree:` 小节；失败臂＝`intent.degraded`＋`task.failed`，**无** `intent.compiled`、请求体无树、计划仍 `intent_pre`（没降级）
+
+## 选路优先级（一条链四档）
+
+显式单次运行声明（`sih bench run --plan`）＞ 题目声明（册子索引行 `plan`）＞ 类别声明（册子 `[schema].plan_map`）＞ 任务类别缺省（`tasks.toml`，**一个字节未动**）。声明形态不合（空串）、计划不在册、类别不在闭集，一律**拒载／拒跑**，绝不静默回退 `fix_bug_pre`。
+
+改动落点：`runtime/bench/runner.py`（`resolve_plan` 等 7 个新函数＋四档跑批透传 `plan`）、`runtime/bench/bank.py`（`plan_map`＋索引行 `plan`＋`Question.plan`）、`runtime/bench/cli.py`（`--plan`）、`runtime/sihruntime/intentpipe/fill.py`（读 `SIH_INTENTPIPE_*`，**老路 `SIH_BASE_URL` 未动**）。生产 `bank.toml` 的全量类别缺省**未切**，远端 679 题登记册未碰。
+
+意图管线端口＝本局那个模型端口（现读席卡 `providers.toml` 的地址/模型/钥匙名），不把 `local-qwen` 这类席卡别名当 provider 名；走的是原生 `intentpipe` 本地管线（出卡→填卡→三闸→挂枝→折叠），没造第二套拆解器。
+
+## 偏差与遗留（如实）
+
+- 解析入口落在跑批面、声明面落在题库册（`tasks.toml` 接缝未动）；计划注册判据用 `plan.toml` 只读投影＋引擎册双查。
+- **真机金标端到端未做**（无真模型额度／未上考场机，未用 mock 冒充）；**生产类别缺省未切**（未过金标前不切）；smoke 扩样（smoke8）在并行在途，本批未碰。
+- 补笔核对（`sih handbook`／`docs/HANDBOOK.md`、`core/law/cli-registry.toml`／`py/guide.py --json`，CLI 面新增 `--plan` 旗）**本轮未跑**。
+- `DONE-B84.txt` **未签发**（须主编排在真机金标通过后签）。
+
+工件：
+- [experiments/rigs/out-b84.md](/Users/moc/workspaces/SiAgent/sihankor-wt-intent-pre/experiments/rigs/out-b84.md)
+- [PROGRESS-b84.md](/Users/moc/workspaces/SiAgent/sihankor-wt-intent-pre/PROGRESS-b84.md)
+- [runtime/tests/test_b84_intent_pre_runner.py](/Users/moc/workspaces/SiAgent/sihankor-wt-intent-pre/runtime/tests/test_b84_intent_pre_runner.py)
+
+未 push、未 sign、未合并；`AGENTS.md` 零改动，未手改生成物。

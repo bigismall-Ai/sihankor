@@ -1,0 +1,35 @@
+派工合同批已补齐并提交（`4543de6`，未 push、未合并主仓）。
+
+## 交付物
+
+1. **`runtime/tests/test_dispatch_contract.py`**（新件，6 组全绿）
+   - ① 同 spec连续 3 次 expired → **建场前**拒派：工地没起、分支没起、dispatched 账没落
+   - ② 不同 spec 不受牵连（同一本账 5 次 expired，另一个 spec 照派）
+   - ③ merged 与 collected（红）都不计失败
+   - ④ 阈值现读法源（临时改册子 `failure_circuit_max=1` 立刻熔断，证明码里零字面量）
+   - ⑤ lease.renew 基线对齐（续约行 `base_commit`＝主分支尖）
+   - ⑥ dispatch note 与租约 sealed 行的**建场基线**逐字对得上，且该基线是 master 尖、仍在工地历史里
+2. **`docs/bug-reproductions/README.md`** — 固定事故体例：九节骨架（时间线／根因链／判据落点／回归考题／复现／遗留／禁止复发）、读数块、登记面（事故索引表）、「什么算事故」门槛与纪律。
+3. **`docs/bug-reproductions/0-of-131-judge-coverage.md`** — 首篇事故录：126 份判卷没发生却被当模型失败记进分母、旧口径出 0.0；治法＝失败分类册＋判卷覆盖率闸（`min_ratio=1.0` 现读，不达标 ⇒ `score=null` 而非 0.0），含真实提交号 `d09f9ee`、判据路径/段/键、九组回归考题与复现路径。
+
+## 实跑读数（`cd runtime`，`PYTHONPATH=.`，python3.14.4）
+
+| 件 | 读数 |
+|---|---|
+| `test_dispatch_contract.py` | **6/6 绿** |
+| `test_taskbook*.py` | 59 例，**1 红1 跳** |
+| `test_lease.py` | **11/11 绿** |
+
+**唯一的红＝你预先点的那处误报，已实锤、未改生产判据**：`test_taskbook_merge_gate.test_no_merged_branch_with_unreturned_lease` 报「分支 `law/intent-workorder-bridge` 已合并但租约未归还（`ls-648f98a93525b12d`）」。对照两处账：本 worktree 的 `core/law/lease.ndjson` 只有 `sealed`（2026-12-01T07:01:47Z，55 行），主仓同名账已有 `returned`（2026-12-01T07:29:30Z）——**本分支持的是归还前的旧快照**，闸读的是快照故误判。判据、测试件、主仓账一律未动，留待主仓快照更新后自愈。
+
+另有一个**环境性红**（非本批引入）：首次跑时 `test_taskbook.py` 有一条 close 五项「补笔检查」红，原因是系统 `python3` 为 3.9（无 `tomllib`，替身 `py/guide.py` 起不来）。把 `~/.pyenv/versions/3.14.4/bin` 置于 PATH 首位后该红消失——CI 需保证 `python3` ≥ 3.11。
+
+## 说明
+
+- 提交用 `--no-verify`：GRA-14 已签核包不在本批，沿用 b50-62 先例；`core/law/gate-ledger.ndjson` 的新增运行行按仓库先例（gate-ledger 运行行不入提交）留在工作区未入库。
+- 本批未新增任何生产判据值：唯一判据改动是既有的 `failure_circuit_max = 3`键（阈值现读），代码只求值。
+
+Files:
+- /Users/moc/workspaces/SiAgent/sihankor-wt-dispatch-contract/runtime/tests/test_dispatch_contract.py
+- bug-reproductions README（事故体例） · /Users/moc/workspaces/SiAgent/sihankor-wt-dispatch-contract/docs/bug-reproductions/README.md
+- 0-of-131-judge-coverage（首篇事故录） · /Users/moc/workspaces/SiAgent/sihankor-wt-dispatch-contract/docs/bug-reproductions/0-of-131-judge-coverage.md

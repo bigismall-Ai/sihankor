@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261201T092313Z-a829ebde",
+  "pid": 82509,
+  "backend": "mcode-exec",
+  "seat": "g",
+  "started_at": "2026-12-01T09:23:13Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-decision-conflict-law",
+    "--permission",
+    "off",
+    "--timeout",
+    "1200s"
+  ],
+  "prompt_sha256": "8924b3c4dd6d30acca5eb41edbd1c313a8e719d3725f60db1504d8fdfa349831",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-decision-conflict-law",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T092313Z-a829ebde/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261201T092313Z-a829ebde/session.stderr.txt"
+}

@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx6428v3_tygptq",
+  "sessionId": "mvs_f8ea02d454b24b9ea313e7504a83ae7b",
+  "turnId": "turn_mx6428v3_tygptq",
+  "modelSteps": 74,
+  "toolCalls": 83,
+  "lastActivityAt": 1796216191021,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}

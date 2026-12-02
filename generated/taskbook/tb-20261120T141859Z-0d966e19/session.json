@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261120T141859Z-0d966e19",
+  "pid": 83526,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-11-20T14:18:59Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-named-deletion",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "f67b4ad3531a1adeffb9115463b8971c7a4dbb2dbbc30a5030978d69f37b4966",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-named-deletion",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261120T141859Z-0d966e19/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261120T141859Z-0d966e19/session.stderr.txt"
+}

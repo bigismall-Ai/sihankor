@@ -1,0 +1,10 @@
+{
+  "run_id": "tb-20261120T141859Z-0d966e19",
+  "backend": "mcode-exec",
+  "seat": "",
+  "ts": "2026-11-20T14:18:59Z",
+  "returncode": 0,
+  "stdout": "\n── 收尾报告（session2 完成，末步超时由主编排代拼：提交三笔已落地、脏面归零、报告按任务书格式补全）──\n\n## ① 先红后绿：先红由第一班过程承担（法条未立时考题件先行）；绿段＝主编排亲验 test_named_deletion.py 12/12（discover 复跑）＋第一班 witness MEM-07 32/32。\n## ② MEM-07 全文：expression=`(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))`；derived_from=[MEM-05, AGT-03]；法条原文（⇔/⊥/∈/Δ 记号）逐字在册注——机器口径用解析器子集同义子式（偏差①）。memory 册公式总数 193→194（enforcement scan 现抽）。\n## ③ 已立/缺口对表：删除显式化半边既有（墓碑制/豁免如实报/MEM-05 结构性禁删/EVC-05 基线人签）；本批补「缺位≠删除」法条级明文＋重写对账断言（runtime/sihruntime/named_deletion.py）＋chat_entry 全量重渲升格执法面。\n## ④ 考题实录：12/12 绿（复述缺位红/点名删除绿/not_evictable 点名也拒/装载缺锚拒载/豁免不误伤——第一班实录＋主编排复跑）。\n## ⑤ 验收照抄：gates 终验 21/27、红门集 {自检,裁定,核签,提交门,聊天口,执法登记} 与基线同集＝零劣化（主编排亲验）；台账三趟读数随跑落盘；AGENTS/HANDBOOK 重渲（11c53b1 补笔：法源通行证册补引擎机关＋接门钉面补真机运行时考题）。\n## ⑥ 偏差如实：第一班四条照录（记号归一/AGT-03 编号核实/证据面不在检出内照任务书转录/断言覆盖重写路径不覆盖手改文件——文件是唯一账本，如实划界）＋session2 末步超时（三笔提交与补笔已落地，报告由主编排代拼）。\n## ⑦ 遗留：进化产物面同款断言候 evolution 批引用；手改文件面的防护候账本外挂批；豁免清单校准候数据。\n\n提交三笔：612625c feat 主批｜11c53b1 chore 补笔接线｜327ee6b chore 台账随跑＋桶内总数补正。不 push、不 sign、bench 面零接触、无后台 track/worker（第一班遗留的 gates 后台任务已由主编排确认死透并同步重跑）。\n",
+  "stderr": "",
+  "output_hash": "sha256:8db6dfad622ad41f08d9592c8b0415451cbad1cc7c7b1e87cc5e7ffa4c9ff5ac"
+}

@@ -1,0 +1,21 @@
+{
+  "run_id": "tb-20261120T003259Z-b82199da",
+  "pid": 36864,
+  "backend": "mcode-exec",
+  "seat": "",
+  "started_at": "2026-11-20T00:32:59Z",
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-engine",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s"
+  ],
+  "prompt_sha256": "b59cfaabe29ccda2af5f14e9d5ca760b00dc2a2f5e92cd01982cb3424480fdd7",
+  "worktree": "/Users/moc/workspaces/SiAgent/sihankor-wt-evolution-engine",
+  "stdout": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261120T003259Z-b82199da/session.stdout.txt",
+  "stderr": "/Users/moc/workspaces/SiAgent/sihankor/generated/taskbook/tb-20261120T003259Z-b82199da/session.stderr.txt"
+}
