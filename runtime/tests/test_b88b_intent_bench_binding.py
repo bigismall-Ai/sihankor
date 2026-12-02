@@ -37,6 +37,7 @@ sys.path.insert(0, str(REPO / "py"))
 
 from bench import runner as runnermod                     # noqa: E402
 from sihruntime import workorder as womod                # noqa: E402
+from sihruntime.artifacts import Artifacts               # noqa: E402
 from sihruntime.ledger import Ledger                     # noqa: E402
 
 PARAMS_ENV = womod.INTENT_PARAMS_ENV
@@ -431,6 +432,103 @@ def _assigned_keys(stmts) -> set[str]:
                         and isinstance(tgt.slice.value, str)):
                     keys.add(tgt.slice.value)
     return keys
+
+
+# ══════════════════════════════════════════════════════════════════════
+# N4/N1/N2（out-loop 失效批·缺口 B）：绑定认作废——sealed 后工单被 voided
+# ⇒ 旧绑定不许再返回；voided 后再 sealed ⇒ 取新 seal；物证不标废。
+# ══════════════════════════════════════════════════════════════════════
+
+class BindingVoidedInvalidation(unittest.TestCase):
+    """作废认账（缺口 B）：绑定读侧必须看账上 voided 的**行序**。
+
+    判据（行序，不是数数）：最后一条 sealed 之后出现过 voided（作废后没有
+    再封）⇒ 绑定空表；voided 后再 sealed ⇒ 取新 seal（本类红例二钉死实现
+    不许过度失效——一刀切「见 voided 即空」会被它红）。
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.session = self.tmp / "sess-void"
+        self.session.mkdir(parents=True, exist_ok=True)
+        self.ledger = Ledger(self.session / "ledger.ndjson")
+
+    # ---- 夹具（照 BindingReads 那套）----
+    def _envelope(self, source_hyp: str = "bench:probe/one") -> dict:
+        env = {
+            "source_hyp": source_hyp,
+            "kappa_at_seal": 1.0,
+            "accept_cmds": [{"cmd": "python3 -m py_compile py/x.py", "provenance": "compiled"}],
+            "output_schema": {"targets": ["py/x.py"]},
+        }
+        env["sealed_hash"] = womod.envelope_sha16(env)
+        return env
+
+    def _seal(self, envelope: dict) -> str:
+        sealed_hash = envelope["sealed_hash"]
+        self.ledger.append("workorder.sealed", dict(envelope))
+        return sealed_hash
+
+    def _compile(self, **over):
+        payload = {"tree_sha16": TREE_SHA, "pipeline_sha": PIPE_SHA, "tree_ref": TREE_REF}
+        payload.update(over)
+        self.ledger.append("intent.compiled", payload)
+        return payload
+
+    def _voided(self, **over):
+        payload = {"reason": "封口哈希对不上（考题变了；AGT-18 批次对表）"}
+        payload.update(over)
+        self.ledger.append("workorder.voided", payload)
+
+    # ---- N4 红例一：sealed→compiled→voided ⇒ 绑定空表 ----
+    def test_n4_sealed_compiled_then_voided_no_binding(self):
+        """作废后没有再封 ⇒ 旧四件不许再当绑定返回（不猜、不装没看见）。"""
+        self._seal(self._envelope())
+        self._compile()
+        self._voided()
+        self.assertEqual(womod.intent_workorder_binding(self.session), {})
+
+    # ---- N4 红例二：sealed→voided→再 sealed→compiled ⇒ 取新 seal ----
+    def test_n4_resealed_after_voided_takes_new_seal(self):
+        """voided 后再 sealed ⇒ 绑定取新 sealed_hash（不许被旧作废连坐）。"""
+        old_hash = self._seal(self._envelope())
+        self._voided()
+        env2 = self._envelope(source_hyp="bench:probe/two")   # 换题 ⇒ 换封口哈希
+        self.assertNotEqual(env2["sealed_hash"], old_hash)
+        new_hash = self._seal(env2)
+        self._compile()
+        binding = womod.intent_workorder_binding(self.session)
+        self.assertEqual(binding["sealed_hash"], new_hash)
+        self.assertNotEqual(binding["sealed_hash"], old_hash)
+
+    # ---- N1 反例：无 voided 的既有会话 ⇒ 四件逐字节与旧版同（回归哨）----
+    def test_n1_session_without_voided_binding_byte_identical(self):
+        """既有主路（无 voided）⇒ 绑定四件逐字节不变（json 规范形对表）。"""
+        sealed_hash = self._seal(self._envelope())
+        self._compile()
+        binding = womod.intent_workorder_binding(self.session)
+        expected = {"sealed_hash": sealed_hash, "tree_sha16": TREE_SHA,
+                    "pipeline_sha": PIPE_SHA, "tree_ref": TREE_REF}
+        self.assertEqual(json.dumps(binding, ensure_ascii=False, sort_keys=True),
+                         json.dumps(expected, ensure_ascii=False, sort_keys=True))
+
+    # ---- N2：sealed→voided 后，旧判卷证据物证仍可从物件库取回（物证不标废）----
+    def test_n2_judged_evidence_artifact_survives_voided(self):
+        """作废只作废绑定，不动物件库——判卷证据照取回、逐字节同。"""
+        store = Artifacts(self.session / "artifacts")
+        evidence = {"verdict": "fail", "exit_code": 1, "evidence_ref": "",
+                    "summary": ["FAILED test_x.py::t1 - AssertionError"]}
+        digest = store.put(evidence)
+        sealed_hash = self._seal(self._envelope())
+        # 旧判卷批（batch.judged，verdict 三值闭集第三值）挂着证据 ref。
+        self.ledger.append("batch.judged", {"verdict": "fail", "exit_code": 1,
+                                            "evidence_ref": f"artifact:{digest}",
+                                            "sealed_hash": sealed_hash})
+        self._voided()
+        blob = store.get(digest)
+        self.assertEqual(json.dumps(blob, ensure_ascii=False, sort_keys=True),
+                         json.dumps(evidence, ensure_ascii=False, sort_keys=True))
 
 
 if __name__ == "__main__":
