@@ -43,12 +43,15 @@ import subprocess
 import sys
 import time
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = Path(__file__).resolve().parent
 MODEL = ROOT / "core" / "mathematical-model"
-SIG = ROOT / "core" / "law" / "signature.toml"
+LAW = ROOT / "core" / "law"
+SIG = LAW / "signature.toml"
+SORTS = LAW / "sorts.toml"
 OUT = ROOT / "generated" / "lean"
 TOOL = "lean_sketch"
 TIMEOUT = 300
@@ -133,7 +136,7 @@ def load_signature() -> dict[str, dict]:
         multi = isinstance(arity, list)
         if multi:
             arity = arity[0] if arity else 0
-        table[name] = {"kind": kind, "arity": arity, "multi": multi}
+        table[name] = {"kind": kind, "arity": arity, "multi": multi, "row": row}
     return table
 
 
@@ -153,6 +156,239 @@ def symbol_type(row: dict) -> str:
     if row["kind"] == "predicate":
         return " → ".join(["U"] * arity + ["Prop"])
     return " → ".join(["U"] * arity + ["U"])
+
+
+# ==========================================================================
+# 一·五、类型层（core/law/sorts.toml）——只在 --semantic 时装载
+# ==========================================================================
+SORT_KEYS = {"name", "cn", "meaning", "lean", "params", "ordered", "numeric"}
+REGISTRY_KEYS = {"id", "ruling", "note"}
+SORT_NAME_RE = re.compile(r"^[a-z][a-z0-9]*$")
+# Lean 4 核心自带、不必再声明的类型名（sorts.toml 的 lean 字段可以直接写它们）。
+LEAN_BUILTIN = {"Nat", "Int", "Bool", "String", "Prop", "Type", "Unit", "Float"}
+TYPE_TOKEN = re.compile(r"->|[()]|[A-Za-z_][A-Za-z0-9_]*")
+
+
+class SortError(Exception):
+    """sorts.toml 装载即验失败（缺段／越闭集／占位对不上）——整册拒载。"""
+
+
+@dataclass(frozen=True)
+class Ty:
+    """种类项：Ty('set', (Ty('ref'),)) 读作「ref 的集合」。"""
+    name: str
+    args: tuple = ()
+
+
+PROP = Ty("Prop")
+UNIV = Ty("U")
+
+
+@dataclass(frozen=True)
+class TyVar:
+    """类型变量：推理时先用它占位，最后必须落成具体种类。"""
+    id: int
+
+
+@dataclass(frozen=True)
+class SigType:
+    """一个符号的真签名：参数种类（可能有多个）＋返回种类（谓词固定 Prop）。"""
+    args: tuple
+    ret: object
+
+
+class SortTable:
+    def __init__(self, sorts: dict[str, dict], registry: dict):
+        self.sorts = sorts
+        self.registry = registry
+
+    def get(self, name: str) -> dict | None:
+        return self.sorts.get(name)
+
+    def is_ordered(self, ty) -> bool:
+        return isinstance(ty, Ty) and ty.name in self.sorts and bool(self.sorts[ty.name]["ordered"])
+
+    def is_numeric(self, ty) -> bool:
+        return isinstance(ty, Ty) and ty.name in self.sorts and bool(self.sorts[ty.name]["numeric"])
+
+    def lean(self, ty) -> str:
+        """种类项 → Lean 类型文本；类型变量或未知种类即硬伤。"""
+        if isinstance(ty, TyVar):
+            raise SortError(f"类型变量 ?{ty.id} 未落定，不能出 Lean 类型")
+        if ty.name == "Prop":
+            return "Prop"
+        if ty.name == "U":
+            return "U"
+        row = self.sorts.get(ty.name)
+        if row is None:
+            raise SortError(f"未登记的种类 `{ty.name}`")
+        if len(ty.args) != row["params"]:
+            raise SortError(f"种类 `{ty.name}` 要 {row['params']} 个参数，给了 {len(ty.args)} 个")
+        out = row["lean"]
+        for i, arg in enumerate(ty.args):
+            rendered = self.lean(arg)
+            # 复合类型当参数必须先加括号：List List SRef 会被 Lean 读成 (List List) SRef。
+            if " " in rendered or "→" in rendered:
+                rendered = f"({rendered})"
+            out = out.replace("{%d}" % i, rendered)
+        return out
+
+
+def _check_lean_template(name: str, lean: str, params: int) -> None:
+    found = [int(x) for x in re.findall(r"\{(\d+)\}", lean)]
+    if params == 0:
+        if found or "{" in lean or "}" in lean:
+            raise SortError(f"种类 `{name}` params=0，lean 里不该有占位符：{lean!r}")
+        return
+    if sorted(set(found)) != list(range(params)):
+        raise SortError(f"种类 `{name}` 的 lean 占位符应恰为 "
+                        f"{['{%d}' % i for i in range(params)]}，实为 {lean!r}")
+    if lean.count("{") != len(found) or lean.count("}") != len(found):
+        raise SortError(f"种类 `{name}` 的 lean 花括号不成对：{lean!r}")
+
+
+def load_sorts() -> SortTable:
+    """装载 sorts.toml：缺段／越闭集／字段不合法一律拒载（fail-closed）。"""
+    if not SORTS.is_file():
+        raise SortError(f"缺种类词表 {SORTS.relative_to(ROOT)}（fail-closed，不跳过）")
+    try:
+        doc = tomllib.loads(SORTS.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        raise SortError(f"种类词表解析失败：{e}") from e
+    extra = set(doc) - {"registry", "sort"}
+    if extra:
+        raise SortError(f"种类词表顶层多了段：{sorted(extra)}（闭集只许 registry／sort）")
+    registry = doc.get("registry")
+    if not isinstance(registry, dict):
+        raise SortError("缺 [registry] 段（fail-closed，不跳过）")
+    extra = set(registry) - REGISTRY_KEYS
+    if extra:
+        raise SortError(f"[registry] 多了键：{sorted(extra)}（闭集只许 {sorted(REGISTRY_KEYS)}）")
+    for key in ("id", "ruling"):
+        if not isinstance(registry.get(key), str) or not registry[key].strip():
+            raise SortError(f"[registry] 缺 `{key}`（fail-closed，不跳过）")
+    rows = doc.get("sort", [])
+    if not isinstance(rows, list) or not rows:
+        raise SortError("缺 [[sort]] 段或为空（fail-closed，不跳过）")
+    sorts: dict[str, dict] = {}
+    for i, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise SortError(f"[[sort]] 第 {i} 条不是表")
+        missing = SORT_KEYS - set(row)
+        if missing:
+            raise SortError(f"[[sort]] 第 {i} 条缺字段：{sorted(missing)}")
+        extra = set(row) - SORT_KEYS
+        if extra:
+            raise SortError(f"[[sort]] 第 {i} 条多了字段：{sorted(extra)}（闭集拒载）")
+        name = row["name"]
+        if not isinstance(name, str) or not SORT_NAME_RE.match(name):
+            raise SortError(f"[[sort]] 第 {i} 条 name 不合法：{name!r}（小写字母开头，只许小写字母数字）")
+        if name in ("Prop", "U"):
+            raise SortError(f"种类名 `{name}` 是 Lean 保留名，不许入册")
+        if name in sorts:
+            raise SortError(f"种类重名：{name}")
+        for key in ("cn", "meaning", "lean"):
+            if not isinstance(row[key], str) or not row[key].strip():
+                raise SortError(f"种类 `{name}` 的 {key} 为空")
+        params = row["params"]
+        if not isinstance(params, int) or isinstance(params, bool) or params < 0:
+            raise SortError(f"种类 `{name}` 的 params 必须是非负整数：{params!r}")
+        for key in ("ordered", "numeric"):
+            if not isinstance(row[key], bool):
+                raise SortError(f"种类 `{name}` 的 {key} 必须是布尔：{row[key]!r}")
+        _check_lean_template(name, row["lean"], params)
+        sorts[name] = row
+    return SortTable(sorts, registry)
+
+
+class TypeParser:
+    """种类类型串 → Ty/箭头链。参数个数从 sorts.toml 现读，不猜。"""
+
+    def __init__(self, text: str, sorts: SortTable):
+        self.text = text
+        self.tokens = TYPE_TOKEN.findall(text)
+        # 防「看起来解析成功、其实吞了乱字符」：去掉合法记号与空白后必须什么都不剩。
+        leftover = TYPE_TOKEN.sub("", text).replace(" ", "").replace("\t", "").replace("\n", "")
+        if leftover:
+            raise SortError(f"类型串 `{text}` 含不合法字符：{leftover!r}")
+        self.i = 0
+        self.sorts = sorts
+
+    def peek(self) -> str | None:
+        return self.tokens[self.i] if self.i < len(self.tokens) else None
+
+    def take(self) -> str | None:
+        tok = self.peek()
+        if tok is not None:
+            self.i += 1
+        return tok
+
+    def parse_type(self):
+        tok = self.take()
+        if tok is None:
+            raise SortError(f"类型串 `{self.text}` 意外结束")
+        if tok == "(":
+            inside = self.parse_list()
+            if len(inside) != 1:
+                raise SortError(f"类型串 `{self.text}`：括号里只能是单个种类（箭头写最外层）")
+            if self.take() != ")":
+                raise SortError(f"类型串 `{self.text}` 缺右括号")
+            return inside[0]
+        if tok in ("->", ")"):
+            raise SortError(f"类型串 `{self.text}` 在 `{tok}` 处缺类型名")
+        row = self.sorts.get(tok)
+        if row is None:
+            raise SortError(f"类型串 `{self.text}` 用了未登记的种类 `{tok}`")
+        args = tuple(self.parse_type() for _ in range(row["params"]))
+        return Ty(tok, args)
+
+    def parse_list(self) -> list:
+        items = [self.parse_type()]
+        while self.peek() == "->":
+            self.take()
+            items.append(self.parse_type())
+        return items
+
+    def parse_all(self) -> list:
+        items = self.parse_list()
+        if self.peek() is not None:
+            raise SortError(f"类型串 `{self.text}` 还剩记号：{self.tokens[self.i:]}")
+        return items
+
+
+def parse_type_list(text: str, sorts: SortTable) -> list:
+    return TypeParser(text, sorts).parse_all()
+
+
+def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
+    """符号表 type 字段 → SigType。谓词只写参数，返回固定 Prop；函数最后一段是返回。"""
+    text = row.get("type", "")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    if isinstance(row.get("arity"), list):
+        raise SortError(f"符号 `{name}` 是双读（arity 数组），类型化只支持单读")
+    items = parse_type_list(text, sorts)
+    if row.get("kind") == "predicate":
+        if len(items) != arity:
+            raise SortError(f"谓词 `{name}` 声明 {arity} 元，type 里给了 {len(items)} 段")
+        return SigType(tuple(items), PROP)
+    if len(items) != arity + 1:
+        raise SortError(f"函数 `{name}` 声明 {arity} 元，type 里应给 {arity + 1} 段"
+                        f"（参数＋返回），实给 {len(items)} 段")
+    return SigType(tuple(items[:-1]), items[-1])
+
+
+def load_symbol_types(sig: dict[str, dict], sorts: SortTable) -> dict[str, SigType]:
+    """把所有填了 type 的符号解析成真签名；填了却解析不了即拒载。"""
+    out: dict[str, SigType] = {}
+    for name, rec in sig.items():
+        try:
+            st = parse_sig_type(rec["row"], sorts, rec["arity"], name)
+        except SortError as e:
+            raise SortError(f"符号 `{name}` 的 type 不合法：{e}") from e
+        if st is not None:
+            out[name] = st
+    return out
 
 
 # ==========================================================================
@@ -357,6 +593,297 @@ class Translator:
 
 
 # ==========================================================================
+# 二·五、语义档：类型推理（种类层）——只在 --semantic 时走
+# ==========================================================================
+class Unresolved(Exception):
+    """这条公式在语义档里定不了类型：整册退旧译法，逐条进降级账。"""
+
+
+def walk_ast(node):
+    """只读遍历 AST；用来查一条公式用了哪些符号。"""
+    yield node
+    tag = node[0]
+    if tag in ("num", "id"):
+        return
+    if tag == "call":
+        for a in node[2]:
+            yield from walk_ast(a)
+    elif tag == "tuple":
+        for a in node[1]:
+            yield from walk_ast(a)
+    elif tag == "type":
+        yield from walk_ast(node[1])
+        yield from walk_ast(node[2])
+    elif tag == "bin":
+        yield from walk_ast(node[2])
+        yield from walk_ast(node[3])
+    elif tag == "un":
+        yield from walk_ast(node[2])
+    elif tag == "quant":
+        for _, dom in node[2]:
+            if dom is not None:
+                yield from walk_ast(dom)
+        yield from walk_ast(node[3])
+
+
+class Inferencer:
+    """一条公式的类型推理＋Lean 文本生成。定不了就抛 Unresolved，不猜。"""
+
+    def __init__(self, sig: dict[str, dict], symtypes: dict[str, SigType],
+                 sorts: SortTable, fact_id: str):
+        self.sig = sig
+        self.symtypes = symtypes
+        self.sorts = sorts
+        self.fact = fact_id
+        self.subst: dict[int, object] = {}
+        self.counter = 0
+        self.env: dict[str, TyVar] = {}
+        self.free: dict[str, TyVar] = {}
+        self.free_order: list[str] = []
+        self.binder_ty: dict[tuple[int, str], Ty] = {}
+        self.used: list[str] = []
+        self.mem_used = False
+        self.subset_used = False
+
+    # —— 类型变量与合一 ——
+    def fresh(self) -> TyVar:
+        self.counter += 1
+        return TyVar(self.counter)
+
+    def walk(self, ty):
+        while isinstance(ty, TyVar) and ty.id in self.subst:
+            ty = self.subst[ty.id]
+        return ty
+
+    def occurs(self, var: TyVar, ty) -> bool:
+        ty = self.walk(ty)
+        if isinstance(ty, TyVar):
+            return ty.id == var.id
+        return any(self.occurs(var, a) for a in ty.args)
+
+    def unify(self, a, b, why: str = ""):
+        a, b = self.walk(a), self.walk(b)
+        if isinstance(a, TyVar) and isinstance(b, TyVar) and a.id == b.id:
+            return a
+        if isinstance(a, TyVar):
+            if self.occurs(a, b):
+                raise Unresolved(f"{self.fact}: 类型自指 ?{a.id} {why}")
+            self.subst[a.id] = b
+            return b
+        if isinstance(b, TyVar):
+            if self.occurs(b, a):
+                raise Unresolved(f"{self.fact}: 类型自指 ?{b.id} {why}")
+            self.subst[b.id] = a
+            return a
+        if a.name != b.name:
+            raise Unresolved(f"{self.fact}: 类型对不上 {self.show(a)} vs {self.show(b)} {why}")
+        if len(a.args) != len(b.args):
+            raise Unresolved(f"{self.fact}: 类型参数个数对不上 {self.show(a)} vs {self.show(b)} {why}")
+        for x, y in zip(a.args, b.args):
+            self.unify(x, y, why)
+        return self.walk(a)
+
+    def show(self, ty) -> str:
+        ty = self.walk(ty)
+        if isinstance(ty, TyVar):
+            return f"?{ty.id}"
+        if not ty.args:
+            return ty.name
+        return ty.name + "(" + ",".join(self.show(a) for a in ty.args) + ")"
+
+    def resolve(self, ty) -> Ty:
+        ty = self.walk(ty)
+        if isinstance(ty, TyVar):
+            raise Unresolved(f"{self.fact}: 类型变量 ?{ty.id} 未落定")
+        return Ty(ty.name, tuple(self.resolve(a) for a in ty.args))
+
+    def use(self, name: str) -> None:
+        if name not in self.used:
+            self.used.append(name)
+
+    def get_var(self, name: str):
+        if name in self.env:
+            return self.walk(self.env[name])
+        if name not in self.free:
+            self.free[name] = self.fresh()
+            self.free_order.append(name)
+        return self.walk(self.free[name])
+
+    # —— 推理 ——
+    def infer(self, node):
+        tag = node[0]
+        if tag == "num":
+            return Ty("count")
+        if tag == "id":
+            name = node[1]
+            if name in self.env:
+                return self.walk(self.env[name])
+            if name in self.symtypes:
+                st = self.symtypes[name]
+                if st.args:
+                    raise Unresolved(f"{self.fact}: `{name}` 是 {len(st.args)} 元符号，裸名出现")
+                self.use(name)
+                return st.ret
+            if name in self.sig:
+                raise Unresolved(f"{self.fact}: 符号 `{name}` 没有类型")
+            return self.get_var(name)
+        if tag == "call":
+            name, args = node[1], node[2]
+            if name not in self.sig:
+                raise SketchError(f"{self.fact}: 符号表缺名 `{name}`（调用点 {len(args)} 元）")
+            self.use(name)
+            st = self.symtypes.get(name)
+            if st is None:
+                raise Unresolved(f"{self.fact}: 符号 `{name}` 没有类型")
+            if len(args) != len(st.args):
+                raise Unresolved(f"{self.fact}: `{name}` 签名 {len(st.args)} 元，调用 {len(args)} 元")
+            for arg, expect in zip(args, st.args):
+                self.unify(self.infer(arg), expect, f"（{name} 的实参）")
+            return st.ret
+        if tag == "tuple":
+            items = [self.infer(a) for a in node[1]]
+            if not items:
+                raise Unresolved(f"{self.fact}: 空元组无法类型化")
+            ty = items[-1]
+            for it in reversed(items[:-1]):
+                ty = Ty("prod", (it, ty))
+            return ty
+        if tag == "type":
+            raise Unresolved(f"{self.fact}: `type` 注记不是 Lean 类型")
+        if tag == "un":
+            self.unify(self.infer(node[2]), PROP, "（¬ 的操作数）")
+            return PROP
+        if tag == "quant":
+            _, q, binds, body = node
+            saved = dict(self.env)
+            names = []
+            for name, dom in binds:
+                if dom is not None:
+                    raise Unresolved(f"{self.fact}: 量词 `{q} {name} ∈ …` 的论域约束无法类型化")
+                if name in self.env:
+                    raise Unresolved(f"{self.fact}: 量词变量 `{name}` 重名遮蔽")
+                v = self.fresh()
+                self.env[name] = v
+                names.append((name, v))
+            self.unify(self.infer(body), PROP, "（量词体必须是命题）")
+            for name, v in names:
+                self.binder_ty[(id(node), name)] = self.resolve(v)
+            self.env = saved
+            return PROP
+        if tag == "bin":
+            return self.infer_bin(node)
+        raise Unresolved(f"{self.fact}: 未知节点 {tag}")
+
+    def infer_bin(self, node):
+        op, lhs, rhs = node[1], node[2], node[3]
+        if op in ("∧", "∨", "→", "⟺"):
+            self.unify(self.infer(lhs), PROP, f"（{op} 左侧）")
+            self.unify(self.infer(rhs), PROP, f"（{op} 右侧）")
+            return PROP
+        if op in ("=", "≠"):
+            self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
+            return PROP
+        if op in ("∈", "∉"):
+            self.mem_used = True
+            left = self.infer(lhs)
+            right = self.infer(rhs)
+            self.unify(right, Ty("set", (left,)), f"（{op} 右侧应为集合）")
+            return PROP
+        if op == "⊆":
+            self.subset_used = True
+            left = self.infer(lhs)
+            right = self.infer(rhs)
+            elem = self.fresh()
+            self.unify(left, Ty("set", (elem,)), "（⊆ 左侧应为集合）")
+            self.unify(right, Ty("set", (elem,)), "（⊆ 右侧应为集合）")
+            return PROP
+        if op in ("+", "-", "*", "/", "^"):
+            ty = self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
+            concrete = self.resolve(ty)
+            if not self.sorts.is_numeric(concrete):
+                raise Unresolved(f"{self.fact}: 算子 `{op}` 的操作数不是 numeric 种类")
+            return concrete
+        if op in ("≤", "≥", "<", ">"):
+            ty = self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
+            concrete = self.resolve(ty)
+            if not self.sorts.is_ordered(concrete):
+                raise Unresolved(f"{self.fact}: 算子 `{op}` 的操作数不是 ordered 种类")
+            return PROP
+        if op in ("∪", "∩"):
+            raise Unresolved(f"{self.fact}: 算子 `{op}` 的集合运算未接线")
+        raise Unresolved(f"{self.fact}: 算子 `{op}` 无类型规则")
+
+    def infer_formula(self, ast) -> None:
+        self.unify(self.infer(ast), PROP, "（顶层必须是命题）")
+        for name in self.free_order:
+            self.resolve(self.free[name])
+
+    # —— 文本 ——
+    def text(self, node) -> str:
+        tag = node[0]
+        if tag == "num":
+            return str(node[1])
+        if tag == "id":
+            return lean_ident(node[1])
+        if tag == "call":
+            name, args = node[1], node[2]
+            parts = [self.text(a) for a in args]
+            return "(" + " ".join([lean_ident(name)] + parts) + ")"
+        if tag == "tuple":
+            items = [self.text(a) for a in node[1]]
+            acc = items[-1]
+            for it in reversed(items[:-1]):
+                acc = f"(Prod.mk {it} {acc})"
+            return acc
+        if tag == "un":
+            return f"(Not {self.text(node[2])})"
+        if tag == "quant":
+            _, q, binds, body = node
+            inner = self.text(body)
+            kw = "∀" if q == "∀" else "∃"
+            for name, _dom in reversed(binds):
+                ty = self.resolve(self.binder_ty[(id(node), name)])
+                inner = f"({kw} {lean_ident(name)} : {self.sorts.lean(ty)}, {inner})"
+            return inner
+        if tag == "bin":
+            op, lhs, rhs = node[1], node[2], node[3]
+            left, right = self.text(lhs), self.text(rhs)
+            if op == "∧":
+                return f"(And {left} {right})"
+            if op == "∨":
+                return f"(Or {left} {right})"
+            if op == "→":
+                return f"({left} → {right})"
+            if op == "⟺":
+                return f"(Iff {left} {right})"
+            if op == "=":
+                return f"(Eq {left} {right})"
+            if op == "≠":
+                return f"(Ne {left} {right})"
+            if op == "∈":
+                return f"(MemL {left} {right})"
+            if op == "∉":
+                return f"(Not (MemL {left} {right}))"
+            if op == "⊆":
+                return f"(SubsetL {left} {right})"
+            if op in ("+", "-", "*", "/", "^", "≤", "≥", "<", ">"):
+                return f"({left} {op} {right})"
+            raise Unresolved(f"{self.fact}: 算子 `{op}` 无文本译法")
+        raise Unresolved(f"{self.fact}: 节点 {tag} 无文本译法")
+
+    def free_param_groups(self) -> list[tuple[list[str], Ty]]:
+        groups: list[tuple[list[str], Ty]] = []
+        for name in self.free_order:
+            ty = self.resolve(self.free[name])
+            lean_name = lean_ident(name)
+            if groups and groups[-1][1] == ty:
+                groups[-1][0].append(lean_name)
+            else:
+                groups.append(([lean_name], ty))
+        return groups
+
+
+# ==========================================================================
 # 三、一本书 → 一个 Lean 文件
 # ==========================================================================
 def render_book(book: dict, sig: dict[str, dict]) -> tuple[str, dict]:
@@ -453,6 +980,173 @@ def render_book(book: dict, sig: dict[str, dict]) -> tuple[str, dict]:
 
 
 # ==========================================================================
+# 三·五、语义档：一本书 → 真类型 Lean 文件（定不了就整册退旧译法）
+# ==========================================================================
+def _lean_sig(st: SigType, sorts: SortTable) -> str:
+    """签名 → Lean 函数类型文本（谓词的返回已是 Prop）。"""
+    parts = [sorts.lean(a) for a in st.args] + [sorts.lean(st.ret)]
+    return " → ".join(parts)
+
+
+def _collect_opaque(ty: Ty, sorts: SortTable, seen: set[str]) -> None:
+    if ty.name in ("Prop", "U"):
+        return
+    row = sorts.get(ty.name)
+    if row is None:
+        raise SortError(f"未登记的种类 `{ty.name}`")
+    if row["params"] == 0 and row["lean"] not in LEAN_BUILTIN:
+        seen.add(row["lean"])
+    for arg in ty.args:
+        _collect_opaque(arg, sorts, seen)
+
+
+def _book_uses_typed(book: dict, symtypes: dict[str, SigType]) -> bool:
+    for rec in book["formulas"]:
+        try:
+            ast = Parser(tokenize(rec["expression"])).parse()
+        except ExprError:
+            continue
+        for node in walk_ast(ast):
+            if node[0] == "call" and node[1] in symtypes:
+                return True
+            if node[0] == "id" and node[1] in symtypes:
+                return True
+    return False
+
+
+def _insert_semantic_note(src: str, note: str) -> str:
+    """把语义档说明插进旧译法头注的「目的」行之后；只动注释，不动公理。"""
+    trailing = "\n" if src.endswith("\n") else ""
+    lines = src.splitlines()
+    for i, line in enumerate(lines):
+        if "目的：" in line:
+            lines.insert(i + 1, "  " + note)
+            return "\n".join(lines) + trailing
+    return src
+
+
+def render_book_semantic(book: dict, sig: dict[str, dict],
+                         sorts: SortTable, symtypes: dict[str, SigType]) -> tuple[str, dict]:
+    """语义档：先试全册真类型；定不了就整册退旧译法（不混排，避免半边真类型半边 U）。"""
+    texts = []
+    errors: list[tuple[str, str]] = []
+    used: list[str] = []
+    mem_used = subset_used = False
+
+    for rec in book["formulas"]:
+        fid = rec["fact_id"]
+        try:
+            ast = Parser(tokenize(rec["expression"])).parse()
+        except ExprError as e:
+            raise SketchError(f"{fid}: 式子解析不了：{e}")
+        inf = Inferencer(sig, symtypes, sorts, fid)
+        try:
+            inf.infer_formula(ast)
+            text = inf.text(ast)
+        except (Unresolved, SortError) as e:
+            errors.append((fid, str(e)))
+            continue
+        texts.append((rec, inf, text))
+        for n in inf.used:
+            if n not in used:
+                used.append(n)
+        mem_used = mem_used or inf.mem_used
+        subset_used = subset_used or inf.subset_used
+
+    if errors:
+        # 整册退旧译法：生成物与关档逐字节同构，只在头注多一行「为什么退」。
+        src, meta = render_book(book, sig)
+        n = len(meta["degraded"])
+        if _book_uses_typed(book, symtypes):
+            why = (f"语义档：开；本册有 {len(errors)} 条公式定不了类型"
+                   f"（首个：{errors[0][0]}：{errors[0][1]}），整册退旧译法；"
+                   f"本册降级 {n} 处（因：语义档定不了类型，回落到旧骨架的桩／过桥／元组降级）。")
+            meta["semantic"] = "fallback"
+        else:
+            why = (f"语义档：开；本册无已定类型符号，沿用旧译法；"
+                   f"本册降级 {n} 处（旧译法原账，因：算子／过桥／元组在旧骨架里只有桩）。")
+            meta["semantic"] = "legacy"
+        meta["semantic_errors"] = [f"{fid}：{msg}" for fid, msg in errors]
+        return _insert_semantic_note(src, why), meta
+
+    # 全册类型都定下来了：出真类型文件。
+    opaque: set[str] = set()
+    for name in used:
+        st = symtypes[name]
+        for arg in st.args:
+            _collect_opaque(arg, sorts, opaque)
+        _collect_opaque(st.ret, sorts, opaque)
+    for _rec, inf, _text in texts:
+        for name in inf.free_order:
+            _collect_opaque(inf.resolve(inf.free[name]), sorts, opaque)
+        for ty in inf.binder_ty.values():
+            _collect_opaque(ty, sorts, opaque)
+
+    lines: list[str] = []
+    lines.append("/-")
+    lines.append(f"  自动生成：py/lean_sketch.py（勿手改）｜书：{book['name']}｜公式 {len(texts)} 条")
+    lines.append("")
+    lines.append("  目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。")
+    lines.append(f"  语义档：开（core/law/sorts.toml，{len(sorts.sorts)} 种类）"
+                 "——符号按种类词表映射成真 Lean 类型。")
+    lines.append("  本册降级 0 处（没有定不了的符号；无桩、无过桥、无元组降级）。")
+    lines.append("")
+    lines.append("  类型层零件（真类型，不是桩）：")
+    if opaque:
+        lines.append(f"    {' '.join(sorted(opaque))} : Type"
+                     "  —— sorts.toml 里 params=0 的不透明种类")
+    else:
+        lines.append("    （无自有不透明种类）")
+    if mem_used:
+        lines.append("    MemL : {α : Type} → α → List α → Prop  —— ∈（set 用 List 表示；L 后缀避 Lean 核心名）")
+    if subset_used:
+        lines.append("    SubsetL : {α : Type} → List α → List α → Prop  —— ⊆（set 用 List 表示；L 后缀避 Lean 核心名）")
+    lines.append("")
+    lines.append("  译法：call→套用；id→变量；num→Nat 字面量；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；")
+    lines.append("        →→Lean 箭头；∈→MemL；⊆→SubsetL；≤≥+-*/^→真运算；元组→Prod.mk；")
+    lines.append("        ∀∃→∀/∃ x : 真类型。")
+    lines.append("-/")
+    lines.append("")
+    lines.append("set_option autoImplicit false")
+    lines.append("")
+    lines.append("-- ── 类型层零件（core/law/sorts.toml）─────────────────────────")
+    for t in sorted(opaque):
+        lines.append(f"axiom {t} : Type")
+    if mem_used:
+        lines.append("axiom MemL : {α : Type} → α → List α → Prop")
+    if subset_used:
+        lines.append("axiom SubsetL : {α : Type} → List α → List α → Prop")
+    lines.append("")
+    lines.append("-- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──")
+    for name in sorted(used):
+        ln = lean_ident(name)
+        ty = _lean_sig(symtypes[name], sorts)
+        tag = f"  -- 原 {name}" if ln != name else ""
+        lines.append(f"axiom {ln} : {ty}{tag}")
+    lines.append("")
+    lines.append("-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────")
+    facts: list[dict] = []
+    line_map: dict[int, str] = {}
+    for rec, inf, text in texts:
+        fid = rec["fact_id"]
+        lines.append("")
+        lines.append(f"-- [{fid}] {rec.get('semantic_label', '')}")
+        lines.append(f"--   原文：{rec['expression']}")
+        params = ""
+        for names, ty in inf.free_param_groups():
+            params += f" ({' '.join(names)} : {sorts.lean(ty)})"
+        line_map[len(lines) + 1] = fid
+        lines.append(f"axiom {axiom_name(fid)}{params} : {text}")
+        facts.append({"fact_id": fid, "label": rec.get("semantic_label", ""),
+                      "expr": rec["expression"], "lean": axiom_name(fid),
+                      "prop": text, "free": list(inf.free_order), "notes": []})
+    lines.append("")
+    return "\n".join(lines), {"facts": facts, "degraded": [], "hard": [],
+                              "line_map": line_map, "used": used,
+                              "semantic": "typed"}
+
+
+# ==========================================================================
 # 四、跑 Lean
 # ==========================================================================
 def lean_path() -> tuple[str | None, str | None]:
@@ -520,6 +1214,7 @@ def emit(status: str, detail, code: int) -> int:
 def main(argv: list[str]) -> int:
     verbose = "--verbose" in argv
     clean = "--clean" in argv
+    semantic = "--semantic" in argv
     books_arg: list[str] = []
     do_all = "--all" in argv
     rest = list(argv)
@@ -529,12 +1224,12 @@ def main(argv: list[str]) -> int:
             if not rest:
                 return emit("usage", "--book 后要跟书名", 2)
             books_arg.append(rest.pop(0))
-        elif a in ("--all", "--keep", "--clean", "--verbose"):
+        elif a in ("--all", "--keep", "--clean", "--verbose", "--semantic"):
             continue
         else:
-            return emit("usage", f"不认识的参数 {a}（--all │ --book <name> │ --keep │ --clean │ --verbose）", 2)
+            return emit("usage", f"不认识的参数 {a}（--all │ --book <name> │ --keep │ --clean │ --verbose │ --semantic）", 2)
     if not do_all and not books_arg:
-        print("  用法：python3 py/lean_sketch.py --all │ --book <name> │ [--verbose] [--clean]")
+        print("  用法：python3 py/lean_sketch.py --all │ --book <name> │ [--verbose] [--clean] [--semantic]")
         return emit("usage", "缺选择器：--all 或 --book <name>", 2)
 
     books = load_books()
@@ -548,6 +1243,15 @@ def main(argv: list[str]) -> int:
         picked = books
 
     sig = load_signature()
+    sorts = None
+    symtypes: dict[str, SigType] = {}
+    if semantic:
+        try:
+            sorts = load_sorts()
+            symtypes = load_symbol_types(sig, sorts)
+        except SortError as e:
+            print(f"  [RED] {e}")
+            return emit("reject", {"semantic": True, "reason": str(e)}, 1)
     binary, why = lean_path()
     if binary is None:
         print(f"  [RED] {why}")
@@ -555,6 +1259,9 @@ def main(argv: list[str]) -> int:
     version = lean_version(binary)
     print(f"  Lean：{version}")
     print(f"  lean：{binary}｜符号表 {len(sig)} 行｜书 {len(picked)} 本")
+    if semantic:
+        print(f"  语义档：开｜种类 {len(sorts.sorts)}｜已定类型符号 {len(symtypes)}"
+              f"｜未定类型符号 {len(sig) - len(symtypes)}")
     print("  口径：只验类型与元数一致，不证明命题为真（只陈述、无证明、无 sorry）")
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -564,7 +1271,10 @@ def main(argv: list[str]) -> int:
 
     for book in picked:
         try:
-            src, meta = render_book(book, sig)
+            if semantic:
+                src, meta = render_book_semantic(book, sig, sorts, symtypes)
+            else:
+                src, meta = render_book(book, sig)
         except SketchError as e:
             # 译不了（式子解析不了/注记当项用）：不生成半截文件，直接判红。
             reds.append({"book": book["name"], "fact_id": str(e).split(":")[0],
@@ -592,8 +1302,9 @@ def main(argv: list[str]) -> int:
         green = res["exit"] == 0
         mark = "PASS" if green else "FAIL"
         n_lines = len(src.splitlines())
+        sem_tag = f"｜语义 {meta.get('semantic')}" if semantic else ""
         print(f"  [{mark}] {book['name']}｜公式 {len(meta['facts'])}｜降级 {len(meta['degraded'])}"
-              f"｜{n_lines} 行｜{res['seconds']}s｜exit {res['exit']}")
+              f"{sem_tag}｜{n_lines} 行｜{res['seconds']}s｜exit {res['exit']}")
         if not green:
             reds.extend(res["errors"])
             for e in res["errors"][:3]:
@@ -601,10 +1312,13 @@ def main(argv: list[str]) -> int:
                 print(f"        ← {e['where']} 公式 {tag}：{e['message']}")
             for ln in res["output"][:5]:
                 print(f"        | {ln}")
-        report[book["name"]] = {"exit": res["exit"], "formulas": len(meta["facts"]),
-                                "degraded": len(meta["degraded"]), "lines": n_lines,
-                                "seconds": res["seconds"], "red": len(res["errors"]),
-                                "file": str(path.relative_to(ROOT))}
+        entry = {"exit": res["exit"], "formulas": len(meta["facts"]),
+                 "degraded": len(meta["degraded"]), "lines": n_lines,
+                 "seconds": res["seconds"], "red": len(res["errors"]),
+                 "file": str(path.relative_to(ROOT))}
+        if semantic:
+            entry["semantic"] = meta.get("semantic")
+        report[book["name"]] = entry
         if verbose:
             for f in meta["facts"]:
                 p = f["prop"] if f["prop"] is not None else "<译不了>"
@@ -623,6 +1337,16 @@ def main(argv: list[str]) -> int:
               "total_seconds": total,
               "degraded": sum(r["degraded"] for r in report.values()),
               "red": reds}
+    if semantic:
+        detail["semantic"] = True
+        detail["sorts"] = len(sorts.sorts)
+        detail["typed_symbols"] = len(symtypes)
+        detail["typed_books"] = sorted(n for n, r in report.items()
+                                       if r.get("semantic") == "typed")
+        detail["fallback_books"] = sorted(n for n, r in report.items()
+                                          if r.get("semantic") == "fallback")
+        detail["legacy_books"] = sorted(n for n, r in report.items()
+                                        if r.get("semantic") == "legacy")
     return emit("ok" if not reds else "reject", detail, 0 if not reds else 1)
 
 
