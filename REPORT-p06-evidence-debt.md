@@ -128,14 +128,32 @@ $ env PYTHONPATH=py PATH="$HOME/.elan/bin:$HOME/.cargo/bin:$PATH" python3 py/gat
 
 **基线对照**：台账最近一行（commit `08ee429`，本轨起跑前）红名单同为 **聊天口、执法登记** 两道。本批跑完红名单一字未增：证书门、自报门均 PASS；**欠账没有把任何门弄红**（欠账只改 stdout 黄提醒与 JSON detail 的只读字段，不碰退出码与 status）。执法登记的「台账过旧」是起跑前台账未更新到本 HEAD 的时序现象，本趟跑门已落 HEAD 行（见下条），非本批引入。
 
-## 六、提交
+## 六、收口（close）
+
+```
+$ env PYTHONPATH=py python3 py/taskbook.py close --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-p06-evidencedebt \
+    --branch feat/p06-evidence-debt --base integ/p0-p6
+  ✓ 分支相对 master 有提交且 diff 含考题文件——5 笔提交；考题件：experiments/rigs/p06_evidence_debt/test_evidence_debt.py
+  ✓ 考题实跑绿（对新考题件跑 discover）——考题实跑绿：test_evidence_debt:绿
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——第二趟不劣于基线（红 2 道：聊天口、执法登记）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：0/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "ok", ..., "failed": 0}
+```
+
+## 七、提交
 
 1. `cbeab07 feat: 公理证据档位现算——proof/property/counterexample/none 只升不降，欠账年龄与经手笔数现抽`
 2. `015d2bb feat: 欠账黄提醒接线——证书门末行恒挂提醒，guide 自报面同句；不改退出码不阻塞门`
 3. `b09202d test: 证据欠账负例自证——四档可杀＋真跑门末行提醒＋实验考卷五题`
-4. 本报告与门禁台账行（`core/law/gate-ledger.ndjson`）随 docs 笔落盘。
+4. `43c7ab0 docs: P0.6 证据欠账报告与门禁台账落盘（8 条档位表、提醒样例、gates 基线对照）`
+5. `5c6bca2 docs: 补笔——报告入根目录后 AGENTS 重渲（地图根文件行）与收口门禁台账落行`
+6. 收口门禁台账行随最后一笔 docs 落盘。
 
-## 七、坑
+## 八、坑
+
+- **报告落根目录会让 AGENTS 地图行过期**：`guide` 的根文件清单是 git 跟踪事实现抽，新增 `REPORT-p06-evidence-debt.md` 后必须重渲 AGENTS 并提交，否则 close 的补笔检查红（首趟 close 就红在这里，第二趟修好）。
 
 - **裁定档没有日期**（`裁定去掉日期与序号` 批把日期拿掉了），签发日取不到，只能退回 git 首见提交日——报告与提醒里逐条标注了来源。
 - **公理件搬过家**：按当前路径 `git log` 只能看到搬家那一笔（AX-GLOSS 只数到 1 笔）；改用文件名 glob `*AX-XXX.toml` 跨历史路径，才拿回真实首见（2026-10-21）与经手笔数。
@@ -144,7 +162,7 @@ $ env PYTHONPATH=py PATH="$HOME/.elan/bin:$HOME/.cargo/bin:$PATH" python3 py/gat
 - **反例搜索档今日无数据源**：derive-check 扫推导边、不扫公理语句；本批按「缺件即未扫」处理（none），没有假装它扫过。档位逻辑已支持台账接入。
 - **gates 首趟执法登记红是台账时序**：该门要求台账最新行 commit＝＝HEAD，跑门落行发生在门检查之后，所以在旧 HEAD 上首跑必红一次；本趟已把 HEAD 行落盘。基线红名单里本来就有它，不新增红。
 
-## 八、下一步
+## 九、下一步
 
 1. **补 AX-GLOSS／AX-LEX 证据**：优先给 AX-LEX（封闭词表纪律）挂性质测试证书（`prop-tests` 类验书记名，证据档，不冒充证明）；AX-GLOSS 需要先把语句口径对到可求值形式，再接有限模型反例搜索或 Lean。
 2. **derive-check 出公理级台账**：给 `--axioms` 形参数产「公理→扫过/反例/未判定」台账，`certificates.evidence_rows(scans=…)` 即可接上 counterexample 档。
