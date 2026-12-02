@@ -1,0 +1,19 @@
+# 分析档（analysis）——可引 mathlib 的**完全隔离**包：只进 CI，不进运行时。
+# 制度前提（用户 2026-12-02 同意）：语义分两档——核心档零依赖秒级（core/law/axioms/*.lean），
+# 分析档（本包）可引 mathlib、只在 CI 跑。
+#
+# mathlib 钉死 commit，不用 master 浮动：
+#   1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa（2026-10-16，mathlib master）
+#   该 commit 的 lean-toolchain = leanprover/lean4:v4.35.0，与仓根 lean-toolchain 同版——
+#   本包自带的 lean-toolchain 因此也写 v4.35.0，CI 无需另装第二套工具链。
+#   升级 mathlib = 改本件 rev 与包内 lean-toolchain（两处必须同版），并重跑 lean/analysis 全套。
+name = "sihankor-analysis"
+defaultTargets = ["Analysis"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa"
+
+[[lean_lib]]
+name = "Analysis"
