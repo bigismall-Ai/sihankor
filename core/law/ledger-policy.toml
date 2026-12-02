@@ -1,0 +1,58 @@
+# 台账底座政策件（ledger-policy）——治理台账 SQLite 化的机械判据面：库路／链参数／流声明。
+# 判据住本件，py/ledgerdb.py 只求值——代码零私设规则（路径、链头、哈希算法、流清单、字段映射全现读）。
+# 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」＋「台账进 sqlite，用数据库排队事务来管理」
+#   → RUL ledger-sqlite-s1（施工微批 S1：建库与对表）→ 本件 → py/ledgerdb.py（执行根）＋
+#   runtime/tests/test_ledgerdb.py（考题面）。
+# 本批边界（S1）：只交付库与对表物证，不切任何读者——gate/lease/taskbook/signoff 的读写一行不改；
+#   读者切换在 S2，导出面在 S5。旧账文件只作导入源与只读史，原件一字不改。
+# 装载即验（fail-closed）：缺段／缺键／路径不可解析即拒载——不猜、不兜底、不静默降级。
+#
+# 哈希链口径（本件定死，代码只求值）：
+#   hash = sha256( prev_hash ‖ canonical_json({stream,kind,entity_key,payload,ts,origin,legacy_line}) )
+#   prev_hash ＝同流上一行的 hash；首行用 [chain].genesis。
+#   canonical_json ＝ UTF-8、键序升序、无空格分隔符、非 ASCII 不转义。
+#   payload 在链里以「规范化 JSON 文本」入算——链即是对文本的承诺，不对对象语义做承诺。
+
+[db]
+# 库路：环境变量优先（测试与多库场景用显式路径），缺省落用户家目录。
+path_env = "SIH_LEDGER_DB"
+default_path = "~/.sih/sihankor/ledger.sqlite"
+# 日志模式：wal（读写不互斥，并行推进的底座）；busy_timeout ＝ 写锁等待毫秒（并发排队等的就是这个）。
+journal_mode = "wal"
+busy_timeout_ms = 5000
+
+[chain]
+# 链头与算法：链头是创世常量（非十六进制哈希），算法闭集＝sha256（代码只认这一种）。
+genesis = "GENESIS-LEDGER"
+algorithm = "sha256"
+
+# ── 流声明 ────────────────────────────────────────────────────────────────
+# 四条流＝四本既有治理台账。每条流声明：旧账文件（导入源与只读史）、事件型字段映射、
+#   实体键字段映射、缺省事件型（旧账行没有对应字段时用）。
+# kind_key / entity_key 指旧账行里的字段名——代码不许硬编码哪个字段是什么，映射住本件。
+# 旧账路径相对仓根解析；文件不在盘＝拒载（导入源缺件＝红单，不静默造空账）。
+# legacy_path 只作导入源与只读史——本批不改任何旧账文件内容。
+
+[streams.gate]
+legacy_path = "core/law/gate-ledger.ndjson"
+kind_key = ""                      # 门禁跑批行没有事件型字段（一次跑批＝一行）
+default_kind = "gate_run"
+entity_key = "commit"              # 实体键＝被跑批的提交
+
+[streams.lease]
+legacy_path = "core/law/lease.ndjson"
+kind_key = "event"                 # 租约事件闭集（sealed/renewed/expired/returned/cancelled）
+default_kind = "lease_event"
+entity_key = "lease_id"
+
+[streams.taskbook-runs]
+legacy_path = "core/law/taskbook-runs.ndjson"
+kind_key = "event"                 # 派工运行事件（dispatched/…）
+default_kind = "taskbook_run"
+entity_key = "run_id"
+
+[streams.signoffs]
+legacy_path = "core/law/signoffs.ndjson"
+kind_key = "kind"                  # 核签事件闭集（auto_signed/human_signed/…）
+default_kind = "signoff_event"
+entity_key = "packet_hash"
