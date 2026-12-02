@@ -654,10 +654,15 @@ def _resolve_segment(d: dict, access: str, model_name: str, env: dict, label: st
             res.key_source = resolution["absent_source"]      # 本地件不涉钥匙（本地模型件）
             res.absent_reason = ""
         return res
-    env_base, env_model, env_key = _env_values(access, seg, d, env, _offline(env))
-    acc_base = seg["base_url"]
-    acc_model = model_name
-    acc_key = "" if _offline(env) else seg["api_key"]
+    offline = _offline(env)
+    env_base, env_model, env_key = _env_values(access, seg, d, env, offline)
+    # 隔离开关＝整席拔线（CHAT-1，2026-12-02）：接入级端点/模型/钥匙三值一起空。
+    # 旧行为只清钥匙——端点留着＝离线考试仍拿着真地址去敲真端点（401 收场），
+    # 缺席理由报「钥匙未配置」而非「端点未配置」，兜底考题听不到真未配置语义。
+    # 本地模型件路径不受此分支管（本地件不涉端点，见上段 local 分支·行为照旧）。
+    acc_base = "" if offline else seg["base_url"]
+    acc_model = "" if offline else model_name
+    acc_key = "" if offline else seg["api_key"]
     base, model = "", ""
     ep_source = resolution["absent_source"]
     for level in resolution["endpoint_order"]:
@@ -1348,17 +1353,30 @@ note = "没人引用"
         return True, ""
     rec_try("兼容·source 老词表映射（access-file→sih-file 录音兼容；旧值已退）", _legacy_map_ok)
 
-    # ⑳ 隔离开关：env 与接入段的钥匙一律空（端点面照旧）
+    # ⑳ 隔离开关：env 与接入段的端点＋钥匙一律空（离线＝整席拔线·真未配置语义；
+    #     原考题只断钥匙——端点留着＝离线仍拿真地址敲真端点，缺席理由说错）
     def _offline_ok() -> tuple[bool, str]:
         with tempfile.TemporaryDirectory() as td:
             _fx_root(td)
             doc = load_registry(root=Path(td))
             r = resolve_role("chat-router", env={OFFLINE_ENV: "1"}, doc=doc)
-            ok = (r.source == "access-file" and r.base_url == "https://cloud.example/v1"
+            ok = (r.source == "absent" and not r.base_url and not r.model
                   and not r.api_key and r.key_source == "absent"
-                  and r.absent_reason == "钥匙未配置")
-            return ok, f"source={r.source} reason={r.absent_reason} key_source={r.key_source}"
-    rec_try("缺席·隔离开关 SIH_EYE_OFFLINE=1 时 env 与接入段钥匙一律空", _offline_ok)
+                  and r.absent_reason == "端点未配置")
+            if not ok:
+                return ok, (f"source={r.source} base={r.base_url!r} model={r.model!r} "
+                            f"key_source={r.key_source} reason={r.absent_reason}")
+            # 防修过头：不离线时接入级三值照旧有值（端点/模型/钥匙各归各源）
+            r2 = resolve_role("chat-router", env={}, doc=doc)
+            ok2 = (r2.source == "access-file" and r2.base_url == "https://cloud.example/v1"
+                   and r2.model == "fx.cloud-v1" and r2.api_key == "k-cloud-secret"
+                   and r2.key_source == "access-file" and not r2.absent_reason)
+            return ok2, ("" if ok2 else
+                         f"在线面被误清：source={r2.source} base={r2.base_url!r} "
+                         f"model={r2.model!r} key_source={r2.key_source} "
+                         f"reason={r2.absent_reason}")
+    rec_try("缺席·隔离开关 SIH_EYE_OFFLINE=1 时 env 与接入段端点＋钥匙一律空（离线＝整席拔线）",
+            _offline_ok)
 
     # ㉑ 卫生：接入段的钥匙值不进 repr/输出（只有指纹）
     def _hygiene() -> tuple[bool, str]:
