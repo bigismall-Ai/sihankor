@@ -5,7 +5,11 @@
 **分析档**（本包）可引 mathlib，只进 CI，运行时零调用。
 
 本包是完全隔离的一棵树：自己带 `lean-toolchain`、`lakefile.toml`、`lake-manifest.json`，
-不碰仓根 `lean-toolchain`，也不让 `lean/analysis/` 之外的任何 `.lean` 引 mathlib。
+不碰仓根 `lean-toolchain`，也不让分析档两个落点之外的任何 `.lean` 引 mathlib。
+
+**目录制（承 `core/law/rulings/lean-semantic-tier.md` §二③）**：分析档**证明源**住
+`core/law/axioms/analysis/`（与核心档同法源树、分目录），本目录 `lean/analysis/`
+只放构建基建，构建产物 `.lake/` 也落本目录。`lakefile.toml` 的 `srcDir` 指回法源侧。
 
 ## 目录
 
@@ -14,9 +18,14 @@
 | `lean-toolchain` | 包内工具链钉版：`leanprover/lean4:v4.35.0`（与仓根同版，也与所钉 mathlib commit 要求一致） |
 | `lakefile.toml` | 包定义；mathlib 钉死 commit `1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa`（2026-10-16），不用 `master` 浮动 |
 | `lake-manifest.json` | `lake update` 产出的完整依赖锁（mathlib 及其传递依赖逐条钉 rev） |
-| `Analysis.lean` | 库入口（`import Analysis.Basic`） |
-| `Analysis/Basic.lean` | 最小可用模块＋样板定理（压缩映射唯一不动点，`ℝ` 上 `f x = x/2`） |
-| `check_isolation.py` | 隔离闸：包外禁 mathlib、包内禁 `sorry`/`admit`、包内禁 umbrella `import Mathlib` |
+| `check_isolation.py` | 隔离闸：分析档外禁 mathlib、档内禁 `sorry`/`admit`、档内禁 umbrella `import Mathlib` |
+
+证明源（住法源侧 `core/law/axioms/analysis/`）：
+
+| 件 | 作用 |
+|---|---|
+| `Basic.lean` | 最小可用模块＋样板定理（压缩映射唯一不动点，`ℝ` 上 `f x = x/2`） |
+| `Convergence.lean` | 收敛率正核：`d (T^[n] x) x* ≤ λ^n · d x x*`、ε–N、`x/2` 实例与显式 N |
 
 ## 本地构建（单命令直跑）
 
@@ -35,11 +44,11 @@ python3 lean/analysis/check_isolation.py          # 从脚本位置自动找仓�
 python3 lean/analysis/check_isolation.py --root . # 显式指定仓根
 ```
 
-检查三条：
+检查三条（分析档两个落点＝`lean/analysis/` 构建基建＋`core/law/axioms/analysis/` 证明源）：
 
-1. `lean/analysis/` 之外的**任何** `.lean` 不许 `import Mathlib` / `import Mathlib.X`；
-2. `lean/analysis/` 之内不许 `sorry` / `admit`；
-3. `lean/analysis/` 之内不许 umbrella `import Mathlib`（只许引具体模块）。
+1. 两个落点之外的**任何** `.lean` 不许 `import Mathlib` / `import Mathlib.X`；
+2. 两个落点之内不许 `sorry` / `admit`；
+3. 两个落点之内不许 umbrella `import Mathlib`（只许引具体模块）。
 
 退出码：`0`＝绿，`1`＝有违例，`2`＝用法错/仓根不合。stdout 末行是单行 JSON。
 注释（`/- -/` 可嵌套、`--`）先剥再匹配，注释里提到 `sorry`/`import Mathlib` 不误报。

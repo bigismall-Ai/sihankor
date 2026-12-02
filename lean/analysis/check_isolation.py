@@ -2,12 +2,15 @@
 """分析档隔离闸（analysis isolation gate）——机械检查两件事，任红即非零退出。
 
 制度前提（用户 2026-12-02 同意）：语义分两档——核心档零依赖秒级，分析档可引 mathlib、只进 CI。
-本闸守的正是这条边界：
+本闸守的正是这条边界。分析档有两个落点（承 lean-semantic-tier.md §二③）：
 
-  1. `lean/analysis/` 之外的任何 `.lean` 不许 import Mathlib（含 `import Mathlib.X`）；
+  * 构建基建：`lean/analysis/`（lakefile／manifest／本闸，产物 .lake 也在此）；
+  * 证明源：`core/law/axioms/analysis/`（与核心档同法源树、分目录）。
+
+  1. 上述两个落点**之外**的任何 `.lean` 不许 import Mathlib（含 `import Mathlib.X`）；
      —— 核心档证明必须保持零依赖，首次构建才秒级。
-  2. `lean/analysis/` 之内不许出现 `sorry` / `admit`（证明不许留洞）；
-     另加一条包内卫生：不许 `import Mathlib` 一把梭（只许引具体模块）。
+  2. 分析档两个落点之内不许出现 `sorry` / `admit`（证明不许留洞）；
+     另加一条卫生：不许 `import Mathlib` 一把梭（只许引具体模块）。
 
 用法：
     python3 lean/analysis/check_isolation.py            # 从脚本位置自动找仓根
@@ -27,7 +30,8 @@ import sys
 from pathlib import Path
 
 TOOL = "analysis-isolation"
-PKG_PARTS = ("lean", "analysis")
+PKG_PARTS = ("lean", "analysis")                    # 构建基建落点
+PROOF_PARTS = ("core", "law", "axioms", "analysis")  # 分析档证明源落点
 HOLE_RE = re.compile(r"\b(sorry|admit)\b")
 
 
@@ -70,7 +74,8 @@ def scan_file(path: Path, root: Path) -> list[str]:
         return [f"{rel}: 读取失败（{exc}）"]
     code = strip_comments(raw)
     hits: list[str] = []
-    in_pkg = path.relative_to(root).parts[:2] == PKG_PARTS
+    parts = path.relative_to(root).parts
+    in_pkg = parts[:2] == PKG_PARTS or parts[:4] == PROOF_PARTS
 
     for lineno, line in enumerate(code.splitlines(), start=1):
         stripped = line.strip()
@@ -115,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         rel = path.relative_to(root)
         if any(part.startswith(".") for part in rel.parts):
             continue
-        if rel.parts[:2] == PKG_PARTS:
+        if rel.parts[:2] == PKG_PARTS or rel.parts[:4] == PROOF_PARTS:
             inside += 1
         else:
             outside += 1

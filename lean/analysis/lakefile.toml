@@ -2,6 +2,11 @@
 # 制度前提（用户 2026-12-02 同意）：语义分两档——核心档零依赖秒级（core/law/axioms/*.lean），
 # 分析档（本包）可引 mathlib、只在 CI 跑。
 #
+# 目录制（承 core/law/rulings/lean-semantic-tier.md §二③）：
+#   分析档**证明源**住 core/law/axioms/analysis/（与核心档同法源树、分目录）；
+#   本目录 lean/analysis/ 只放构建基建（lakefile／manifest／隔离闸），构建产物 .lake 也落本目录。
+#   `srcDir` 因此指回法源侧目录；模块名＝该目录下的相对路径（Basic、Convergence）。
+#
 # mathlib 钉死 commit，不用 master 浮动：
 #   1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa（2026-10-16，mathlib master）
 #   该 commit 的 lean-toolchain = leanprover/lean4:v4.35.0，与仓根 lean-toolchain 同版——
@@ -17,3 +22,5 @@ rev = "1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa"
 
 [[lean_lib]]
 name = "Analysis"
+srcDir = "../../core/law/axioms/analysis"
+roots = ["Basic"]
