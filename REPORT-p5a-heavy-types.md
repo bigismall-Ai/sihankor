@@ -295,7 +295,7 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
 
 ```
 收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-p5a-heavytypes（分支 law/p5a-heavy-types／基线 integ/p0-p6）
-基线红名单来源：台账最近一行（commit=2f261018）（1 道红）
+基线红名单来源：台账最近一行（commit=a48b4793）（1 道红）
   ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件（找 ['runtime/tests/test_*.py', 'runtime/proofs/**', 'experiments/rigs/**/test_*.py']）
       复现：git log --oneline master..HEAD && git diff --name-only master...HEAD
   ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
@@ -304,7 +304,7 @@ ruling  → {"status":"ok","rulings":83}（格式与引用全绿）
   ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
   ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
 ── 合计：2/5 项红（close 只核验，不合并）
-{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 2, "baseline": ["聊天口"], "baseline_source": "台账最近一行（commit=2f261018）"}}
+{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 2, "baseline": ["聊天口"], "baseline_source": "台账最近一行（commit=a48b4793）"}}
 ```
 
 **剩下两红的性质**：close 闸要求每个分支都带 `runtime/tests/test_*.py` 考题件；本轨是法源侧字典＋类型层批，
