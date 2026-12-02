@@ -1220,3 +1220,200 @@ v = "v2"
 name = "derived"
 args = ["v1", "v2"]
 value = true
+
+# —— 批五（反向见证）：给只有 expected=true 的公式补一条真能违反它的赋值 ——
+# 逐条走「⟺ 左真右假」或「左假右真」；解释表条目给全（求值器不短路，缺项即红）。
+
+# ONT-12：effect(i) ⟺ In(i) = nil
+
+[[case]]
+id = "B5-01"
+fact = "ONT-12"
+expected = false
+note = "自称效应件（effect 记真）却输入端有口 In(i1)=f1≠nil：无输入这条前提不成立，充要式塌掉。"
+[case.assign]
+i = "i1"
+nil = "nil"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "effect"
+args = ["i1"]
+value = true
+
+# ONT-16：param(c) ⟺ spec(c) ≠ nil
+
+[[case]]
+id = "B5-02"
+fact = "ONT-16"
+expected = false
+note = "自称有参数（param 记真）却规格为空 spec(c1)=nil：没有可调的东西，参数即规格非空不成立。"
+[case.assign]
+c = "c1"
+nil = "nil"
+[[case.fn]]
+name = "spec"
+args = ["c1"]
+value = "nil"
+[[case.fn]]
+name = "param"
+args = ["c1"]
+value = true
+
+# ONT-17：accepts(c) ⟺ gate(c) ≠ nil
+
+[[case]]
+id = "B5-03"
+fact = "ONT-17"
+expected = false
+note = "自称有验收（accepts 记真）却没挂门 gate(c1)=nil：没门可过，验收即挂门不成立。"
+[case.assign]
+c = "c1"
+nil = "nil"
+[[case.fn]]
+name = "gate"
+args = ["c1"]
+value = "nil"
+[[case.fn]]
+name = "accepts"
+args = ["c1"]
+value = true
+
+# ONT-18：convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id
+
+[[case]]
+id = "B5-04"
+fact = "ONT-18"
+expected = false
+note = "自称换形（convert 记真）却进出口同口 In=Out=f1：口没变就不算换形，右式的合取第一项即假。"
+[case.assign]
+i = "i1"
+id = "id1"
+[case.domains]
+j = ["j1"]
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "after"
+args = ["j1", "i1"]
+value = "id1"
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+
+# ONT-19：project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i
+
+[[case]]
+id = "B5-05"
+fact = "ONT-19"
+expected = false
+note = "自称投影（project 记真）却投两次变了样 after(i1,i1)=z9≠i1：不幂等就不算投影。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "z9"
+[[case.fn]]
+name = "project"
+args = ["i1"]
+value = true
+
+# ONT-20：normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i
+
+[[case]]
+id = "B5-06"
+fact = "ONT-20"
+expected = false
+note = "自称归一（normalize 记真）却输出不是规范形 canon(o1)=o2≠o1：归一后还得再归一次，不幂等。"
+[case.assign]
+i = "i1"
+[[case.fn]]
+name = "out"
+args = ["i1"]
+value = "o1"
+[[case.fn]]
+name = "canon"
+args = ["o1"]
+value = "o2"
+[[case.fn]]
+name = "after"
+args = ["i1", "i1"]
+value = "i1"
+[[case.fn]]
+name = "normalize"
+args = ["i1"]
+value = true
+
+# ONT-21：bridge(f1, f2) ⟺ ∃ i . convert(i) ∧ In(i) = f1 ∧ Out(i) = f2
+
+[[case]]
+id = "B5-07"
+fact = "ONT-21"
+expected = false
+note = "自称 f1→f2 有桥（bridge 记真），可域里唯一的换形件 i1 是 f2→f1 反着走的：没有一件从 f1 换到 f2。"
+[case.assign]
+f1 = "f1"
+f2 = "f2"
+[case.domains]
+i = ["i1"]
+[[case.fn]]
+name = "convert"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "In"
+args = ["i1"]
+value = "f2"
+[[case.fn]]
+name = "Out"
+args = ["i1"]
+value = "f1"
+[[case.fn]]
+name = "bridge"
+args = ["f1", "f2"]
+value = true
+
+# NPL-07：suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)
+
+[[case]]
+id = "B5-08"
+fact = "NPL-07"
+expected = false
+note = "自称可疑同形（suspect 记真）却两条签名不同 sig(i1)=s1≠s2=sig(j1)：签名不同连「疑似」都够不上。"
+[case.assign]
+i = "i1"
+j = "j1"
+[[case.fn]]
+name = "sig"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "sig"
+args = ["j1"]
+value = "s2"
+[[case.fn]]
+name = "dup"
+args = ["i1", "j1"]
+value = false
+[[case.fn]]
+name = "suspect"
+args = ["i1", "j1"]
+value = true
