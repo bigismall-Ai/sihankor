@@ -153,7 +153,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "set claim"
 term = ""
 note = "论域记号：材料断言集。"
 
@@ -296,7 +296,7 @@ arity = 1
 defined_in = "RT-06"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set claim"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-06。"
 
@@ -894,7 +894,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1147,7 +1147,7 @@ arity = 1
 defined_in = "RT-08"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set claim"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-08。"
 
@@ -1224,7 +1224,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1400,7 +1400,7 @@ arity = 1
 defined_in = "RT-11"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = "disposition"
 note = "布尔位出现，按谓词记；左侧出现位：RT-11；处置已炼成。带 disp. 前缀点名，与 GRA-13 的 derived(x, y) 二元函数避撞。"
 
@@ -1411,7 +1411,7 @@ arity = 3
 defined_in = "RT-12"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> content -> content"
 term = "disposition"
 note = "布尔位出现，按谓词记；左侧出现位：RT-12；断言 m 的处置从 p 挪到 d。"
 
@@ -1422,7 +1422,7 @@ arity = 1
 defined_in = "RT-11"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = "disposition"
 note = "布尔位出现，按谓词记；左侧出现位：RT-11；处置停在待定。"
 
@@ -1433,7 +1433,7 @@ arity = 3
 defined_in = "RT-12"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> content -> content -> content"
 term = ""
 note = "下挂动词：记一条处置转移（三元）；转移事件作为账本对象，故由 RT-12 记 logged。"
 
@@ -1444,7 +1444,7 @@ arity = 1
 defined_in = "RT-11"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = "human-signoff"
 note = "布尔位出现，按谓词记；左侧出现位：RT-11；人已点头。"
 
@@ -1722,7 +1722,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set claim"
 term = ""
 note = "下挂动词：按视图取公式（RT-03）。"
 
@@ -2710,7 +2710,7 @@ arity = 1
 defined_in = "RT-12"
 status = "proposed"
 role = "defined"
-type = ""
+type = "content"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-12；事件留在账里、可重放。"
 
@@ -2776,7 +2776,7 @@ arity = 1
 defined_in = "RT-07"
 status = "proposed"
 role = "defined"
-type = ""
+type = "claim"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-07。"
 
@@ -3099,7 +3099,7 @@ arity = 1
 defined_in = "RT-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set claim -> content"
 term = ""
 note = "项位被套用，按函数记；左侧出现位：RT-01。"
 
@@ -3349,7 +3349,7 @@ arity = 1
 defined_in = "RT-09"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set claim"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-09。"
 
@@ -3561,7 +3561,7 @@ arity = 1
 defined_in = "RT-10"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set claim"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：RT-10。"
 
@@ -3594,7 +3594,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set claim"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3616,7 +3616,7 @@ arity = 1
 defined_in = "RT-05"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set claim"
 term = ""
 note = "下挂动词：陈旧判断（一元）。"
 
@@ -3726,7 +3726,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3737,7 +3737,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3825,7 +3825,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set claim"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3943,7 +3943,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set claim"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
