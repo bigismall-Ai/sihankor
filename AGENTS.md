@@ -29,7 +29,7 @@
 
 - 公式身份：254 条（generated/model/identities.tsv）
 - 材料断言：261 条（core/mathematical-model/_material/claims.toml）
-- 裁定：80 件（core/law/rulings/）
+- 裁定：81 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：27 道（py/gates.py GATES 现数）
 - CLI：56 件仓内（被门引 27 件）＋3 行 runtime 指针（core/law/cli-registry.toml）

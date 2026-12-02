@@ -1,0 +1,173 @@
+# 种类词表（sorts）——Lean 骨架的类型层法源：一个符号属于哪一种东西，就映射成哪一种 Lean 类型。
+#
+# 为什么有本件：旧骨架只有一个论域 `U : Type`，`Mem`／`Subset` 是互不相干的空公理，
+# 111 处算子被换成无约束桩（uLe／uAdd／uSub…）——只能验「形状」，验不了「意思」。
+# 本件给骨架一张型号表：符号表（core/law/signature.toml）的 `type` 字段用本件的名字写，
+# py/lean_sketch.py --semantic 照本件把它们翻成真 Lean 类型；翻不了的逐条进降级账。
+#
+# 口径：
+#   name    小写英文名，符号表 type 字段里用的就是它；
+#   cn      中文名（人读）；
+#   meaning 一句人话：这种「东西」是什么；
+#   lean    映射到的 Lean 4 核心类型；带参数的用 `{0}`／`{1}` 占位（如 List {0}、Prod {0} {1}）；
+#   params  参数个数（0＝原子类型；1＝List 这类单参构造；2＝Prod 这类双参构造）；
+#   ordered 这种值能不能比大小（≤ ≥ < >）；
+#   numeric 这种值能不能做算术（+ - * / ^）。
+# 闭集：[[sort]] 的键只许 name／cn／meaning／lean／params／ordered／numeric，多一键少一键
+#   即整册拒载；[registry] 只许 id／ruling／note。装载即验（py/lean_sketch.py:load_sorts）：
+#   缺段、重名、params 与 `{n}` 占位对不上、ordered／numeric 非布尔，一律拒载（fail-closed）。
+# 本件只定「种类」，不定「哪个符号属于哪种」——后者住符号表的 type 字段。
+# 授权链：本批 P2 类型层（签名工单）；本件先落数据，signoff 与人签另走核签链。
+
+[registry]
+id = "sorts"
+ruling = "p2-type-names"
+note = "Lean 骨架类型层：16 种类；set／prod 是带参数的构造，其余是原子种类。"
+
+# ── 原子种类 ──────────────────────────────────────────────────────────────
+
+[[sort]]
+name = "id"
+cn = "标识"
+meaning = "一个对象或一次写入的名字；只拿来认，不拿来算。"
+lean = "SId"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "content"
+cn = "内容"
+meaning = "一段可存可取的内容（字节串）；只保证能原样取回。"
+lean = "SContent"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "count"
+cn = "计数"
+meaning = "非负的个数（测试数、字节数、轮数）；能比大小、能做加减乘。"
+lean = "Nat"
+params = 0
+ordered = true
+numeric = true
+
+[[sort]]
+name = "money"
+cn = "金额"
+meaning = "带符号的钱数；能比大小、能做加减乘除。"
+lean = "Int"
+params = 0
+ordered = true
+numeric = true
+
+[[sort]]
+name = "time"
+cn = "时刻"
+meaning = "时间点或时长（以计数表示）；能比大小、能做加减。"
+lean = "Nat"
+params = 0
+ordered = true
+numeric = true
+
+[[sort]]
+name = "bool"
+cn = "真值"
+meaning = "只有真／假两值的开关。"
+lean = "Bool"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "state"
+cn = "状态"
+meaning = "系统在某一刻的完整快照；不是单个字段，是整份状态。"
+lean = "SState"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "verdict"
+cn = "判值"
+meaning = "一条证据对一条断言的判定结果（过／不过／认不出三档之一）。"
+lean = "SVerdict"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "ref"
+cn = "引用"
+meaning = "指向另一个对象的引用或句柄；只保证能指认，不保证内容。"
+lean = "SRef"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "trace"
+cn = "轨迹"
+meaning = "按时间排好的一串记录（历史、日志）；顺序有意义。"
+lean = "STrace"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "error"
+cn = "错因"
+meaning = "一次拒绝或回收的原因文本；只拿来读，不拿来算。"
+lean = "SError"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "claim"
+cn = "断言"
+meaning = "一条待验的说法或待判的组件；是判定与证据指向的对象。"
+lean = "SClaim"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "form"
+cn = "执行形"
+meaning = "证据对应的执行形态（真跑／剧本代跑等）；只拿来比对。"
+lean = "SForm"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "evidence"
+cn = "证据"
+meaning = "一条证据；判值、生产者、执行形都挂在它上面。"
+lean = "SEvidence"
+params = 0
+ordered = false
+numeric = false
+
+# ── 带参数的构造 ──────────────────────────────────────────────────────────
+
+[[sort]]
+name = "set"
+cn = "集合"
+meaning = "同一类东西的一组；用 Lean 的 List 表示，成员关系照旧走 axiom，不建集合论。"
+lean = "List {0}"
+params = 1
+ordered = false
+numeric = false
+
+[[sort]]
+name = "prod"
+cn = "元组"
+meaning = "几样东西并排捆在一起；用 Lean 的 Prod 右嵌套表示，只保结构与类型。"
+lean = "Prod {0} {1}"
+params = 2
+ordered = false
+numeric = false
