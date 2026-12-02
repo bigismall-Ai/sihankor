@@ -3107,6 +3107,187 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             r6["decision"] == "REFUSED" and "处置非 packet" in r6.get("reason", ""),
             r6.get("reason", ""))
 
+    # —— 内容类机器签正负例（RUL signoff-scope-v2）：符号／种类／词册判 E1；
+    #    证据包六件缺一不签；方向类改动仍走人签档。全程内存夹具＋临时台账 ——
+    if before["symbols"]:
+        sym_name = sorted(before["symbols"])[0]
+        after_sym = copy.deepcopy(before)
+        srow = dict(after_sym["symbols"][sym_name])
+        srow["type"] = "" if str(srow.get("type", "")).strip() else "count"
+        after_sym["symbols"][sym_name] = srow
+    else:                                        # 盘上无符号表：内存造一条
+        after_sym = copy.deepcopy(before)
+        after_sym["symbols"] = {"FIXTURE-SYM": {"name": "FIXTURE-SYM", "type": "count",
+                                                "term": "", "status": "proposed"}}
+    cls_sym = classify(before, after_sym, pol)
+    rec("E1 正例·符号 type 变判 E1（处置 evidence，不走人签）",
+        cls_sym["tier"] == "E1" and cls_sym["disposition"] == "evidence",
+        f"tier={cls_sym['tier']} disposition={cls_sym['disposition']}")
+    rec("E1 正例·符号变不再被 D0 吞掉（D0 的 all_absent 覆盖内容信号）",
+        cls_sym["signals"].get("symbols_changed") is True
+        and cls_sym["tier"] != "D0", str(cls_sym["signals"]))
+
+    after_sort = copy.deepcopy(before)
+    if after_sort.get("sorts"):
+        sn = sorted(after_sort["sorts"])[0]
+        srt = dict(after_sort["sorts"][sn])
+        srt["meaning"] = str(srt.get("meaning", "")) + "（夹具改一字的种类说明）"
+        after_sort["sorts"][sn] = srt
+    else:
+        after_sort["sorts"] = {"fixturesort": {"name": "fixturesort"}}
+    cls_sort = classify(before, after_sort, pol)
+    rec("E1 正例·种类表变判 E1（处置 evidence）",
+        cls_sort["tier"] == "E1" and cls_sort["signals"].get("sorts_changed") is True,
+        f"tier={cls_sort['tier']}")
+
+    after_term = copy.deepcopy(before)
+    if after_term.get("term_table"):
+        tid = sorted(after_term["term_table"])[0]
+        tr = dict(after_term["term_table"][tid])
+        tr["definition"] = str(tr.get("definition", "")) + "（夹具改一字的词条释义）"
+        after_term["term_table"][tid] = tr
+    else:
+        after_term["term_table"] = {"fixtureterm": {"id": "fixtureterm", "cn": "夹具词"}}
+    cls_term = classify(before, after_term, pol)
+    rec("E1 正例·词册变判 E1（处置 evidence）",
+        cls_term["tier"] == "E1" and cls_term["signals"].get("terms_changed") is True,
+        f"tier={cls_term['tier']}")
+
+    def _w_ok(_b, _a, _aff):
+        return {"ok": True, "rows": [], "missing": []}
+
+    def _d_ok(_a, _aff):
+        return {"ok": True, "edges": [], "red": []}
+
+    def _l_ok():
+        return {"ok": True, "degrade": 7, "typed_books": [], "fallback_books": [],
+                "legacy_books": []}
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        led = td / "evidence.ndjson"
+        r_ev = sign_evidence(before, after_sym, pol, led, witness_runner=_w_ok,
+                             derive_runner=_d_ok, lean_runner=_l_ok, rebases=[])
+        rec("E1 正例·证据包六件全过 → evidence_signed 落账（一行、无时间戳无随机）",
+            r_ev["decision"] == "SIGNED"
+            and r_ev["event"]["kind"] == EVIDENCE_KIND
+            and set(r_ev["event"]) == EVIDENCE_EVENT_KEYS
+            and not r_ev["event"]["evidence"]["missing"]
+            and len(led.read_text(encoding="utf-8").splitlines()) == 1,
+            r_ev.get("reason", ""))
+        rec("E1 正例·语义差异摘要人可读（改了哪条、从什么改成什么）",
+            bool(r_ev["packet"]["evidence"]["items"]["semantic_diff"]["lines"]),
+            str(r_ev["packet"]["evidence"]["items"]["semantic_diff"]["lines"])[:120])
+        p_ev, st_ev = check(led, pol, is_committed=lambda _rel: False)
+        rec("E1 正例·六红线零（evidence 事件自洽）", not p_ev, "；".join(p_ev[:3]))
+        rec("E1 正例·stats 报 evidence_signed 计数",
+            st_ev.get("evidence_signed") == 1
+            and st_ev.get("evidence_tiers") == ["E1", "E2"],
+            f"{st_ev.get('evidence_signed')}／{st_ev.get('evidence_tiers')}")
+
+        # 负例①：见证双向缺件 → 不签、零落账
+        led1 = td / "ev-miss1.ndjson"
+        r1 = sign_evidence(before, after_sym, pol, led1,
+                           witness_runner=lambda _b, _a, _aff: {"ok": False, "rows": [],
+                                                                "missing": ["FIXTURE"]},
+                           derive_runner=_d_ok, lean_runner=_l_ok, rebases=[])
+        rec("E1 负例·证据缺第①件（见证双向）即不签且零落账",
+            r1["decision"] == "REFUSED" and "①" in r1.get("reason", "")
+            and "missing" in r1 and not led1.exists(), r1.get("reason", ""))
+
+        # 负例②：推导边反例搜索有红 → 不签、零落账
+        led2 = td / "ev-miss2.ndjson"
+        r2 = sign_evidence(before, after_sym, pol, led2, witness_runner=_w_ok,
+                           derive_runner=lambda _a, _aff: {"ok": False, "edges": [],
+                                                           "red": ["FIXTURE-EDGE"]},
+                           lean_runner=_l_ok, rebases=[])
+        rec("E1 负例·证据缺第②件（推导边反例有红）即不签且零落账",
+            r2["decision"] == "REFUSED" and "②" in r2.get("reason", "")
+            and not led2.exists(), r2.get("reason", ""))
+
+        # 负例③：lean 语义档算不了／不绿 → 不签、零落账
+        led3 = td / "ev-miss3.ndjson"
+        r3 = sign_evidence(before, after_sym, pol, led3, witness_runner=_w_ok,
+                           derive_runner=_d_ok,
+                           lean_runner=lambda: {"ok": False, "reason": "夹具：lean 算不了"},
+                           rebases=[])
+        rec("E1 负例·证据缺第③件（lean 语义档不绿）即不签且零落账",
+            r3["decision"] == "REFUSED" and "③" in r3.get("reason", "")
+            and not led3.exists(), r3.get("reason", ""))
+
+        # 方向类仍人签：新增公式判 D1(packet)，sign_evidence 不得代签
+        led4 = td / "ev-dir.ndjson"
+        r4 = sign_evidence(before, after_add, pol, led4)
+        rec("方向类不许机器代签·新增公式仍判 D1(packet)，evidence 路径拒签",
+            cls_add["tier"] == "D1" and cls_add["disposition"] == "packet"
+            and r4["decision"] == "REFUSED" and "非内容类" in r4.get("reason", "")
+            and not led4.exists(), r4.get("reason", ""))
+
+        # 红线二可杀·证据包被改（降级数篡改）→ 摘要重算不符即红
+        bad_ev = copy.deepcopy(r_ev["event"])
+        bad_ev["evidence"]["items"]["lean_semantic"]["degrade"] = 999
+        led_bad = td / "ev-tampered.ndjson"
+        led_bad.write_text(_canon(bad_ev) + "\n", encoding="utf-8")
+        p_bad, _ = check(led_bad, pol, is_committed=lambda _rel: False)
+        rec("红线二可杀·证据包篡改（降级数改 999）即红（摘要在摘要重算）",
+            any("证据摘要与重算不符" in x for x in p_bad), "；".join(p_bad[:3]))
+
+        # 红线二可杀·缺件却仍落 evidence_signed（强写 missing）→ 红
+        bad_ev2 = copy.deepcopy(r_ev["event"])
+        bad_ev2["evidence"]["missing"] = ["lean_semantic"]
+        bad_ev2["evidence"]["digest"] = "ed:" + sha16(_canon(bad_ev2["evidence"]["items"]))
+        bad_ev2["packet_hash"] = _evidence_hash(
+            bad_ev2["policy"], bad_ev2["tier"], bad_ev2["disposition"],
+            bad_ev2["basis"], bad_ev2["changes"], bad_ev2["evidence"]["digest"])
+        led_bad2 = td / "ev-missing-forced.ndjson"
+        led_bad2.write_text(_canon(bad_ev2) + "\n", encoding="utf-8")
+        p_bad2, _ = check(led_bad2, pol, is_committed=lambda _rel: False)
+        rec("红线二可杀·证据缺件却仍落 evidence_signed 即红（缺一不签）",
+            any("证据包缺件却仍落" in x for x in p_bad2), "；".join(p_bad2[:3]))
+
+    # —— 删除走证据签＋第七件潮汐闭合证明（RUL signoff-scope-v2 用户驳回修正一）——
+    # 盘上事实全被消费（无天然叶）：内存造一条只存在于 before 的叶条目，再删掉它。
+    before_del = copy.deepcopy(before)
+    before_del["facts"]["EVI-96"] = {
+        "expression": "x_leaf = x_leaf", "axiom_context": [], "derived_from": [],
+        "identity": "si:" + "9" * 16, "tier": "alpha_normalized",
+        "label": "删除夹具叶条目", "gloss": "只用于删除证据签夹具，无人消费。"}
+    after_del = copy.deepcopy(before)
+    cls_del = classify(before_del, after_del, pol)
+    rec("E2 正例·删条目判 E2（处置 evidence，不人签）",
+        cls_del["tier"] == "E2" and cls_del["disposition"] == "evidence",
+        f"tier={cls_del['tier']} disposition={cls_del['disposition']}")
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        led = td / "delete.ndjson"
+        r_del = sign_evidence(before_del, after_del, pol, led,
+                              witness_runner=_w_ok, derive_runner=_d_ok,
+                              lean_runner=_l_ok, rebases=[])
+        tide = r_del.get("packet", {}).get("evidence", {}).get("items", {}).get(
+            "tide_closure", {})
+        rec("E2 正例·删除证据包带第七件潮汐闭合证明且闭合（下游点名、无悬空）→ 落账",
+            r_del["decision"] == "SIGNED" and tide.get("required") is True
+            and tide.get("ok") is True and tide.get("deleted") == ["EVI-96"]
+            and not tide.get("dangling")
+            and len(led.read_text(encoding="utf-8").splitlines()) == 1,
+            r_del.get("reason", ""))
+        # 负例：删后仍留悬空引用（材料断言回指被删条目）→ 闭合不过、rollback 零落账
+        after_bad = copy.deepcopy(after_del)
+        after_bad["claims"] = list(after_bad["claims"]) + [
+            {"id": "M-FIXTURE-DANGLE", "text": "删后悬空回指夹具。", "terms": [],
+             "disposition": "derived", "derived_to": ["EVI-96"]}]
+        led_bad = td / "delete-dangling.ndjson"
+        r_bad = sign_evidence(before_del, after_bad, pol, led_bad,
+                              witness_runner=_w_ok, derive_runner=_d_ok,
+                              lean_runner=_l_ok, rebases=[])
+        rec("E2 负例·删后悬空引用（潮汐闭合不过）即不签且零落账（rollback）",
+            r_bad["decision"] == "REFUSED" and "⑦" in r_bad.get("reason", "")
+            and not led_bad.exists(), r_bad.get("reason", ""))
+        # 非删除类不要求第七件：符号变的包 tide_closure.required=False
+        rec("E1 正例·非删除类第七件不要求（required=false，不因缺它拒签）",
+            r_ev["packet"]["evidence"]["items"]["tide_closure"]["required"] is False,
+            str(r_ev["packet"]["evidence"]["items"]["tide_closure"]))
+
     # —— 近邻处置事务正负例（RUL probe-layers §三；热包＝新公式文本全抄 GRA-02 语料 →
     #     L5 相似度 1.0 ≥ 阈值，全程临时目录，不碰生产台账）——
     gra02 = before["facts"]["GRA-02"]
