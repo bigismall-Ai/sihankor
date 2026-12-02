@@ -10,6 +10,12 @@
                                [--check "<命令>"] [--force]   # 挂证书＋算 hash＋试跑
 退出码：0＝全绿；1＝有红；2＝用法错。
 
+证据欠账面（P0.6 公理证据欠账批）：正常跑门时，stdout **最后一行**固定打印一句黄提醒
+（「⚠ 公理证据欠账 N 条（…）——公理证据不足，鲁棒性未验证」）。档位现算自
+core/law/axioms/*.toml（proof＞property＞counterexample＞none，只升不降），欠账＝档位低于
+proof 的公理。**黄不是红**：这条提醒不改变退出码、不阻塞任何门、不改变 status 红绿判定
+（用户裁定 2026-12-02：人定公理必须有实验证据，可递延、不报红阻塞、但每次必须挂黄提醒）。
+
 四查（任一红即整门红）：
   1. proof 文件存在；
   2. 文件 sha256 与 certificate.hash 逐字相同；
@@ -64,6 +70,27 @@ NOT_RUN = "not_run"
 
 # sorry 禁令的二字闭集；判定按 Lean 词法近似，不做子串匹配。
 SORRY_WORDS = ("sorry", "admit")
+
+# --------------------------------------------------------------------------
+# 证据档位闭集（P0.6 公理证据欠账批）：只升不降——proof ＞ property ＞
+# counterexample ＞ none。档位现算自公理件 provenance，不另维护档位表。
+# 欠账＝档位低于 proof；欠账只进黄提醒，**绝不改红/退出码/status**（见本件头注）。
+# --------------------------------------------------------------------------
+TIER_PROOF = "proof"
+TIER_PROPERTY = "property"
+TIER_COUNTEREXAMPLE = "counterexample"
+TIER_NONE = "none"
+TIER_LABELS = {
+    TIER_PROOF: "证明",
+    TIER_PROPERTY: "性质测试",
+    TIER_COUNTEREXAMPLE: "反例搜索",
+    TIER_NONE: "无证据",
+}
+# 性质测试类验书记名的识别词（prover 字段归一后含其一即算证据档，不算证明）。
+PROPERTY_PROVER_HINTS = ("property", "prop-test", "prop_test", "prop-tests", "prop_tests",
+                         "hypothesis", "quickcheck")
+DEBT_MARK = "⚠ 公理证据欠账"
+DEBT_TAIL = "——公理证据不足，鲁棒性未验证"
 IDENT_CHARS = frozenset("_'!.?")
 TSV_HEADER = ("axiom_id", "theorem", "depends_on", "proof_sha256", "rendered_at")
 
@@ -87,6 +114,129 @@ def load_certificates() -> list[tuple[Path, dict, dict]]:
             if cert:
                 out.append((path, axiom, cert))
     return out
+
+
+# ==========================================================================
+# 零、证据档位现算与欠账黄提醒（P0.6 公理证据欠账批）
+# ==========================================================================
+def load_axioms(axiom_dir: Path = AXIOMS) -> list[tuple[Path, dict]]:
+    """读全部公理件（一件一文件，文件可含多条 axiom——与 load_certificates 同读法）。"""
+    out: list[tuple[Path, dict]] = []
+    for path in sorted(axiom_dir.glob("*.toml")):
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+        for axiom in doc.get("axiom", []):
+            out.append((path, axiom))
+    return out
+
+
+def is_property_prover(prover: str) -> bool:
+    """验书记名是否性质测试类（证据档，不是形式证明）。"""
+    low = (prover or "").strip().lower()
+    return bool(low) and any(hint in low for hint in PROPERTY_PROVER_HINTS)
+
+
+def evidence_tier(axiom: dict, scans: dict[str, str] | None = None) -> str:
+    """现算一条公理的证据档位（按 proof＞property＞counterexample＞none 次序，只升不降）。
+
+    - proof：有 certificate 且 prover == "lean4"；
+    - property：有 certificate 且 prover 是性质测试类；
+    - counterexample：无证书，但反例搜索台账记它「扫过且未找到反例」
+      （scans[axiom_id] == "no_counterexample"；有限模型，不等于证明）；
+    - none：无任何证据（含证书在但验书记名认不出——不猜档，按未定档记 none）。
+
+    反例搜索台账缺省空：py/derive_check.py 现扫公式推导边、不扫公理语句，
+    故今日公理面无此档来源（缺件即未扫，fail-closed，不默认绿）。将来 derive-check
+    出公理级台账后经 scans 参数接入即可，档位逻辑不用改。
+    """
+    cert = (axiom.get("provenance") or {}).get("certificate") or {}
+    prover = str(cert.get("prover", ""))
+    if cert:
+        if prover.strip().lower() == "lean4":
+            return TIER_PROOF
+        if is_property_prover(prover):
+            return TIER_PROPERTY
+    if (scans or {}).get(axiom.get("axiom_id")) == "no_counterexample":
+        return TIER_COUNTEREXAMPLE
+    return TIER_NONE
+
+
+def axiom_issue(axiom_id: str) -> tuple[str | None, str, int | None]:
+    """取公理的「欠账起点」：签发日→仓内 git 首见提交日；退而求其次用 toml mtime。
+
+    裁定档已去日期（slug 文件名即引用名），拿不到签发日——取 git 首见提交日为基。
+    返回（日期, 来源说明, 经手提交笔数）：来源 ∈ 首见提交／mtime／缺件；
+    经手笔数＝git 全史触碰该公理件的提交数（取不到就不写——不瞎编批次号）。
+    """
+    path = AXIOMS / f"{axiom_id}.toml"
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(ROOT), "log", "--all", "--format=%cI", "--",
+             f"*{axiom_id}.toml"],
+            capture_output=True, text=True, timeout=30)
+        stamps = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+        if proc.returncode == 0 and stamps:
+            # 文件名 glob 跨历史路径（公理件搬过家），首见＝最老一条。
+            return stamps[-1][:10], "首见提交", len(stamps)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        return (datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d"),
+                "mtime", None)
+    except OSError:
+        return None, "缺件", None
+
+
+def evidence_rows(axiom_dir: Path = AXIOMS, scans: dict[str, str] | None = None,
+                  today=None) -> list[dict]:
+    """逐条公理现算档位与欠账年龄（今天是函数入参，便于自测钉死读数）。"""
+    today = today or datetime.now(timezone.utc).date()
+    rows: list[dict] = []
+    for _path, axiom in load_axioms(axiom_dir):
+        axiom_id = axiom.get("axiom_id", "")
+        tier = evidence_tier(axiom, scans)
+        issued, source, crossings = axiom_issue(axiom_id)
+        age = None
+        if issued:
+            try:
+                age = (today - datetime.strptime(issued, "%Y-%m-%d").date()).days
+            except ValueError:
+                age = None
+        rows.append({"axiom_id": axiom_id, "tier": tier, "label": TIER_LABELS[tier],
+                     "prover": str(((axiom.get("provenance") or {}).get("certificate") or {})
+                                   .get("prover", "")),
+                     "issued": issued, "age_source": source, "age_days": age,
+                     "crossings": crossings})
+    return rows
+
+
+def debt_rows(rows: list[dict]) -> list[dict]:
+    """欠账＝档位低于 proof 的公理（property／counterexample／none）。"""
+    return [r for r in rows if r["tier"] != TIER_PROOF]
+
+
+def format_debt_line(rows: list[dict]) -> str:
+    """渲固定格式的一句黄提醒（本件正常跑门的最后一行；不藏 detail、不需额外参数）。"""
+    debt = debt_rows(rows)
+    if not debt:
+        return f"{DEBT_MARK} 0 条——公理证据齐备"
+    parts: list[str] = []
+    for row in debt:
+        bits = [f"{row['axiom_id']} {TIER_LABELS.get(row['tier'], row['tier'])}"]
+        if row.get("age_days") is not None:
+            bits.append(f"欠 {row['age_days']} 天")
+        if row.get("issued"):
+            bits.append(f"{row['age_source']} {row['issued']}")
+        if row.get("crossings") is not None:
+            bits.append(f"经手 {row['crossings']} 笔提交")
+        parts.append("·".join(bits))
+    return f"{DEBT_MARK} {len(debt)} 条（{'；'.join(parts)}）{DEBT_TAIL}"
+
+
+def print_debt_reminder(rows: list[dict] | None = None) -> str:
+    """打印黄提醒并返回该行（供 guide 自报面复用同一句）。"""
+    line = format_debt_line(rows if rows is not None else evidence_rows())
+    print(line)
+    return line
 
 
 def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dict]]:
@@ -614,9 +764,10 @@ def main(argv: list[str]) -> int:
 
     if not certs:
         print("  在册证书：零")
-        return emit("ok" if not selftest_problems and not sorry_hits else "reject",
-                    {"certificates": 0, "failed": [], "sorry": sorry_hits,
-                     "selftest": selftest_problems}, 0 if not selftest_problems and not sorry_hits else 1)
+        rc = emit("ok" if not selftest_problems and not sorry_hits else "reject",
+                  {"certificates": 0, "failed": [], "sorry": sorry_hits,
+                   "selftest": selftest_problems}, 0 if not selftest_problems and not sorry_hits else 1)
+        return rc
 
     failed = []
     reasons = {CHECK_FAILED: [], ENV_MISSING: [], NOT_RUN: [], "unparsed": []}
@@ -650,12 +801,16 @@ def main(argv: list[str]) -> int:
           f"；sorry 命中 {len(sorry_hits)}")
 
     red = bool(failed or sorry_hits or selftest_problems)
-    return emit("ok" if not red else "reject",
-                {"certificates": len(certs), "failed": failed, "reasons": reasons,
-                 "sorry": sorry_hits, "selftest": selftest_problems,
-                 "axioms_used": str(AXIOMS_USED.relative_to(ROOT)),
-                 "axioms_used_rows": len(used_rows), "rewritten": rewritten},
-                0 if not red else 1)
+    evidence = evidence_rows()
+    debt = debt_rows(evidence)
+    rc = emit("ok" if not red else "reject",
+              {"certificates": len(certs), "failed": failed, "reasons": reasons,
+               "sorry": sorry_hits, "selftest": selftest_problems,
+               "axioms_used": str(AXIOMS_USED.relative_to(ROOT)),
+               "axioms_used_rows": len(used_rows), "rewritten": rewritten,
+               "evidence_tiers": evidence, "evidence_debt": len(debt)},
+              0 if not red else 1)
+    return rc
 
 
 if __name__ == "__main__":
