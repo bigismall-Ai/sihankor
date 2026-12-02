@@ -3,6 +3,7 @@
 
 用法：
     python3 py/four_numbers.py            # 现算四数＋语义降级＋欠账三态
+    python3 py/four_numbers.py --md       # 另出一张可贴进报告的四行 Markdown 表
     python3 py/four_numbers.py --selftest # 负例自证：只有正例的假公式目录不进双向见证
 退出码：0＝正常；1＝自证或组件失败；2＝用法错。
 stdout 末行输出单行 JSON（tool／status／detail／forms_pending）。
@@ -262,19 +263,52 @@ def _state_cn(state: str) -> str:
     return {"green": "绿", "yellow": "黄", "red": "红"}.get(state, state)
 
 
+def md_table(d: dict) -> str:
+    """四行 Markdown 表（可直接贴进报告）；数字与 JSON 同一份 detail。"""
+    shape, wit, der, prf = d["shape"], d["witness"], d["derive"], d["proof"]
+    tiers, sem, debt = prf["tiers"], d["semantic"], d["debt"]
+    lines = [
+        "## 四数报账",
+        "",
+        "| 数 | 读数 | 口径 |",
+        "|---|---|---|",
+        f"| 形状 | {shape['green_formulas']}/{shape['formulas']} 条公式"
+        f"（{shape['green_books']}/{shape['books']} 本书绿） | lean_sketch 骨架类型检查 |",
+        f"| 双向见证 | {wit['both']}/{wit['facts']} 条公式 | py/witness/*.toml 正反夹具 |",
+        f"| 推导边 | {der['edges']} 条（红 {der['red']}／已判定 {der['decided']}"
+        f"／判不了 {der['undetermined']}） | derive_check 现算 |",
+        f"| 机器证明 | 公理 {prf['axioms']} 条：proof {tiers['proof']}／property "
+        f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}；"
+        f"公式级有证明 {prf['formulas_with_proof']}/{prf['formulas']} | core/law/axioms 证书档位 |",
+        "",
+        f"语义降级 {sem['degraded']} 处（--semantic）｜欠账三态：{_state_cn(debt['state'])}"
+        f"（绿 {debt['green']}／黄 {debt['yellow']}／红 {debt['red']}）",
+    ]
+    return "\n".join(lines)
+
+
 def main(argv: list[str]) -> int:
-    if argv:
-        if argv[0] in ("-h", "--help"):
+    want_md = False
+    rest = list(argv)
+    while rest:
+        arg = rest.pop(0)
+        if arg in ("-h", "--help"):
             print(__doc__)
             return emit("ok", {"help": True}, 0)
-        return emit("usage", f"不认识的参数：{argv[0]}（--selftest）", 2)
+        if arg == "--md":
+            want_md = True
+        else:
+            return emit("usage", f"不认识的参数：{arg}（--md）", 2)
 
     try:
         detail = compute()
     except (OSError, tomllib.TOMLDecodeError, wit.EvalError) as exc:
         return emit("reject", {"error": f"现算失败：{exc}"}, 1)
 
-    print_human(detail)
+    if want_md:
+        print(md_table(detail))
+    else:
+        print_human(detail)
     bad = (detail["shape"]["red_books"] or detail["derive"]["red"]
            or detail["derive"]["dangling_parents"])
     return emit("reject" if bad else "ok", detail, 1 if bad else 0)
