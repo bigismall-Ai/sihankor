@@ -205,12 +205,12 @@ class EvolutionMathTest(unittest.TestCase):
         same = {**base,
                 "assign": {**base.get("assign", {}), "v": "v1", "post": "p1",
                            "frozen_expectation": "e1"},
-                "fn": [{"name": "verdict", "args": ["v1"], "value": True},
+                "fn": [{"name": "verdict_of", "args": ["v1"], "value": True},
                        {"name": "compare", "args": ["p1", "e1"], "value": True}]}
         changed = {**base,
                    "assign": {**base.get("assign", {}), "v": "v1", "post": "p1",
                               "frozen_expectation": "e2"},
-                   "fn": [{"name": "verdict", "args": ["v1"], "value": True},
+                   "fn": [{"name": "verdict_of", "args": ["v1"], "value": True},
                           {"name": "compare", "args": ["p1", "e2"], "value": False}]}
         self.assertTrue(self._eval("EVC-04", same))
         self.assertFalse(self._eval("EVC-04", changed))
