@@ -1,0 +1,62 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:19040e3895125b2e",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "file_sha256": "cb78d8d5d6200eb15e60780c0b9ae5382adebebc8913d93fa7d1d48f2b68501a",
+        "note": "生产事故补丁：授权状包并入 [packet].store；包仓按 kind 分派 schema（ph: 六件套／mp: 授权状闭集）",
+        "path": "core/law/signoff-policy.toml",
+        "policy_version": "sp:cb78d8d5d6200eb1"
+      },
+      "fact_id": "POLICY-signoff-policy-mandate-store-unify",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "POLICY-signoff-policy-mandate-store-unify",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:d9858f3f33e99183",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "POLICY-signoff-policy-mandate-store-unify",
+      "cb78d8d5d6200eb15e60780c0b9ae5382adebebc8913d93fa7d1d48f2b68501a",
+      "cb78d8d5d6200eb15e60780c0b9ae5382adebebc8913d93fa7d1d48f2b68501a"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:6f7373b96b1b90d2",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:cb78d8d5d6200eb1"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "政策件整件签（signoff-policy 包仓统一／mp: schema 分派）"
+}

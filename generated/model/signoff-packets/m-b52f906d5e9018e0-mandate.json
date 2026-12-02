@@ -1,0 +1,33 @@
+{
+  "axioms": [],
+  "delegate": "d",
+  "from": "2026-12-02",
+  "kind": "mandate",
+  "mandate_id": "m:b52f906d5e9018e0",
+  "max_uses": 500,
+  "packet_hash": "mp:9b01c937df10f89f",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:cb78d8d5d6200eb1"
+  },
+  "principal": "moc",
+  "reason": "用户 2026-12-02 明示「授权给你」：内容类（条文/符号/种类/词册/类型/见证）与删除签交机器，过七件证据闸即绿；方向类（动公理/改政策/门/依赖/退档）仍人签",
+  "scope": [
+    "E1",
+    "E2"
+  ],
+  "signals": [
+    "axioms_changed",
+    "contexts_changed",
+    "edges_changed",
+    "expressions_changed",
+    "facts_added",
+    "facts_removed",
+    "identities_changed",
+    "sorts_changed",
+    "symbols_changed",
+    "terms_changed",
+    "tiers_demoted"
+  ],
+  "to": "2027-03-02"
+}
