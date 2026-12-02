@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: cb6f0bec21be20ee -->
+<!-- inputs_sha: b2280d809d11288e -->
 
 # 运行时手册（机械投影）
 

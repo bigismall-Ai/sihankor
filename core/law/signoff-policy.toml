@@ -183,7 +183,7 @@ structural_words = [                                   # distinct 处置理由�
 [mandate]
 ruling = "sign-mandate"
 ledger = "core/law/sign-mandates.ndjson"              # 授权状只追加账（hash 链）
-packet_store = "generated/model/sign-mandate-packets" # 授权状包仓（mp: 前缀）
+packet_store = "generated/model/signoff-packets"     # 与 [packet].store 同仓（不另立目录）
 events = ["granted", "revoked", "expired"]           # 授权状事件闭集
 tiers = ["E1", "E2", "D1"]                            # 可授权档位（子集，不许越此闭集）
 forbidden = ["mandate", "revoke", "retract", "axiom"] # 四类禁区（写死，不可授权）
@@ -290,6 +290,27 @@ digest_keys = [
 #   （照近邻时代闭集冻结，RUL probe-layers §五）。
 [[superseded]]
 fingerprint = "sp:f552e0ee0bbb4860"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+
+# sp:e685…＝代签授权批首版（本轨 129 夹具、包面六件套时代；授权状包另立目录）。
+#   本版起 [mandate].packet_store 与 [packet].store 同仓，包仓校验按 kind 分派
+#   schema（ph: 走六件套／mp: 走授权状闭集）——生产事故补丁，包面六件套与人签
+#   事件闭集零改动，老包老签零追改（照近邻时代闭集冻结，RUL probe-layers §五）。
+[[superseded]]
+fingerprint = "sp:e6855a4e914914de"
 human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
 packet_sections = [
   "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
