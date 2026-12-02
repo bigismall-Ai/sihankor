@@ -23,6 +23,18 @@ Convergence.lean — 压缩迭代的收敛率（带 ε–N）：Lean 4 + mathlib
        d (T^[n] x) x* < ε。
      即迭代序列按距离收敛到不动点。
 
+   实例化（ℝ 上 T x = x/2，λ = 1/2，x* = 0，d x 0 = |x|）：
+
+   定理 4（精确迭代式）：(T^[n]) x = x / 2^n。
+
+   定理 5（精确收敛率）：d ((T^[n]) x) 0 = |x| / 2^n
+     —— 定理 1 的等号实例，误差恰是 λ^n·|x|。
+
+   定理 6（显式 N）：N := ⌈|x| / ε⌉ + 1 就够：
+     对一切 n ≥ N 有 |x| / 2^n < ε，从而 d ((T^[n]) x) 0 < ε。
+     证明只用两条算术事实：2^n > n（`Nat.lt_two_pow_self`）与
+     ⌈|x|/ε⌉ ≥ |x|/ε（`Nat.le_ceil`）。
+
 口径与用法：
 
   * 本文件不重证 Banach 不动点定理，全部复用 mathlib 现成件：
@@ -107,5 +119,51 @@ theorem exists_nat_dist_iterate_fixedPoint_lt (hT : ContractingWith K T) (x : X)
   Metric.tendsto_atTop.1 (hT.tendsto_iterate_fixedPoint x) ε hε
 
 #print axioms Analysis.exists_nat_dist_iterate_fixedPoint_lt
+
+/-! ## 实例化：`ℝ` 上 `T x = x/2`（`λ = 1/2`，`x* = 0`） -/
+
+/-- `halfMap` 的 n 次迭代恰是除以 `2^n`。 -/
+theorem halfMap_iterate (x : ℝ) (n : ℕ) : (halfMap^[n]) x = x / 2 ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [iterate_succ_apply', ih]
+      simp only [halfMap]
+      rw [div_div, ← pow_succ]
+
+#print axioms Analysis.halfMap_iterate
+
+/-- 精确收敛率：`halfMap` 的迭代点到 `0` 的距离恰为 `|x| / 2^n`。 -/
+theorem halfMap_rate (x : ℝ) (n : ℕ) :
+    dist ((halfMap^[n]) x) (0 : ℝ) = |x| / 2 ^ n := by
+  rw [halfMap_iterate, Real.dist_eq, sub_zero, abs_div]
+  rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ n)]
+
+#print axioms Analysis.halfMap_rate
+
+/-- 显式 N：取 `N = ⌈|x|/ε⌉ + 1`，则一切 `n ≥ N` 有 `|x| / 2^n < ε`。 -/
+theorem halfMap_epsN_explicit (x : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, |x| / 2 ^ n < ε := by
+  refine ⟨Nat.ceil (|x| / ε) + 1, fun n hn => ?_⟩
+  have hpow : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
+  have hceil : |x| / ε ≤ (Nat.ceil (|x| / ε) : ℝ) := Nat.le_ceil _
+  have hle : (Nat.ceil (|x| / ε) : ℝ) ≤ (n : ℝ) := by
+    exact_mod_cast Nat.le_of_succ_le hn
+  have hn_lt : (n : ℝ) < (2 : ℝ) ^ n := by
+    exact_mod_cast (Nat.lt_two_pow_self (n := n))
+  have hlt : |x| / ε < (2 : ℝ) ^ n := lt_of_le_of_lt (hceil.trans hle) hn_lt
+  rw [div_lt_iff₀ hpow]
+  have := (div_lt_iff₀ hε).1 hlt
+  linarith
+
+#print axioms Analysis.halfMap_epsN_explicit
+
+/-- 显式 N 的 `dist` 版本：`N = ⌈|x|/ε⌉ + 1` 保证迭代误差小于 `ε`。 -/
+theorem halfMap_epsN (x : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, dist ((halfMap^[n]) x) (0 : ℝ) < ε := by
+  obtain ⟨N, hN⟩ := halfMap_epsN_explicit x hε
+  exact ⟨N, fun n hn => by rw [halfMap_rate]; exact hN n hn⟩
+
+#print axioms Analysis.halfMap_epsN
 
 end Analysis
