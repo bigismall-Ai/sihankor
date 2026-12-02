@@ -290,7 +290,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AGT-33"
 semantic_label = "要求—检查一一绑定"
-expression = "∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))"
+expression = "∀ r . requirement(r) → (check(r) ≠ none ∧ decidable(check(r)))"
 gloss = "凡要求必绑一个可判检查，缺绑定或不可判即红。"
 derived_from = ["AGT-19"]
 axiom_context = ["AX-CANON-SUBSET"]

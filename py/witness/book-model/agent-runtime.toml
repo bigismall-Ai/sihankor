@@ -52,6 +52,7 @@ impl_max = 4
 "agt.removed" = "removed"
 "intent.C" = "C"
 nil = "nil"
+none = "none"
 pass = "pass"
 
 [domains]

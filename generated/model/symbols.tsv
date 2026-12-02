@@ -2,19 +2,18 @@ name	kind	arity	count	defined_in
 Affect	function	1	1	TID-01
 D	meta	0	4	
 F	meta	1	5	
-Fmt	predicate	0	2	
 G	meta	0	16	GRA-01
 G_imp	meta	0	2	
 G_orch	meta	0	3	
 G_prov	meta	0	4	GRA-02
-I	meta	0	6	
-In	meta	1	8	
+I	meta	0	4	
+In	meta	1	7	
 J	function	2	1	
 L	meta	0	29	
 L0	meta	0	2	
 L1	meta	0	2	
 M	meta	0	1	
-Out	meta	1	7	
+Out	meta	1	6	
 R	function	1	2	CONV-06
 Raw	meta	0	1	
 Reach	meta	0	1	
@@ -327,7 +326,7 @@ named	predicate	1	2
 needs_human	predicate	1	4	NPL-13
 new_fact	predicate	2	1	
 next_state	function	1	2	
-nil	meta	0	7	
+nil	meta	0	4	
 no_lesson	predicate	1	1	
 normalize	predicate	1	3	ONT-20
 not_evictable	predicate	1	2	

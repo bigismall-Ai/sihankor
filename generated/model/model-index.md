@@ -1,4 +1,4 @@
-<!-- source: ledger@3ed4b4198e730141 -->
+<!-- source: ledger@46e972154bf1f90f -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -32,7 +32,7 @@
 - AGT-30｜类型—审阅门绑定｜alpha_normalized｜`∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))`｜人话：每型必绑一个审阅门；必审型未人签不许进执行面。｜公理：AX-CANON-SUBSET｜回指：←M-231
 - AGT-31｜命令级人签覆盖｜alpha_normalized｜`∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)`｜人话：必审命令的调用无论会话策略为何，一律挂起待签。｜公理：AX-CANON-SUBSET｜回指：←M-232
 - AGT-32｜人签策略取值闭集｜alpha_normalized｜`∀ s . sign_policy(s) ∈ sign_policy_set`｜人话：人签策略的取值必在闭集内，越集即拒载。｜公理：AX-CANON-SUBSET｜回指：←M-233
-- AGT-33｜要求—检查一一绑定｜alpha_normalized｜`∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))`｜人话：凡要求必绑一个可判检查，缺绑定或不可判即红。｜公理：AX-CANON-SUBSET｜回指：←M-234
+- AGT-33｜要求—检查一一绑定｜alpha_normalized｜`∀ r . requirement(r) → (check(r) ≠ none ∧ decidable(check(r)))`｜人话：凡要求必绑一个可判检查，缺绑定或不可判即红。｜公理：AX-CANON-SUBSET｜回指：←M-234
 - AGT-34｜检查必为机械判据｜alpha_normalized｜`∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)`｜人话：绑到要求的检查必是零 LLM 判据，LLM 当判卷不成立。｜公理：AX-CANON-SUBSET｜回指：←M-235
 - AGT-35｜轮次原子与修复留痕｜alpha_normalized｜`(∀ t . ∀ c . call_in_turn(t, c) → result_in_turn(t, c)) ∧ (∀ r . repair(r) → traced(r))`｜人话：一轮里的调用和它的结果同进同出，调用不许悬空；修复必留痕。｜公理：AX-CANON-SUBSET｜回指：←M-242
 - AGT-36｜停滞判据｜alpha_normalized｜`∀ m . ∀ t . ∀ k . stalled(m, t, k) ⟺ ((k - last_progress(m, t)) > stall_threshold(m) ∧ ¬advanced(m, t))`｜人话：停滞看的是连续没有进展多久，不是任务能跑多久的配额。｜公理：AX-CANON-SUBSET｜回指：←M-243
@@ -194,14 +194,14 @@
 - NPL-09｜合并即判重｜alpha_normalized｜`merge(i, j) ⟺ dup(i, j)`｜人话：判重就并成一条。｜公理：AX-CANON-SUBSET｜回指：←M-031
 - NPL-10｜人裁｜alpha_normalized｜`human(i, j) ⟺ needs_human(i) ∨ needs_human(j)`｜人话：有一头要人看，这对就人裁。｜公理：AX-CANON-SUBSET｜回指：←M-032
 - NPL-11｜可解析｜alpha_normalized｜`parseable(x) ⟺ canon(x) ≠ nil`｜人话：算得出规范形，就算能解析。｜公理：AX-CANON-SUBSET｜回指：←M-033
-- NPL-12｜可自动｜alpha_normalized｜`auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil`｜人话：读得懂、挂了门，才敢自动判。｜公理：AX-CANON-SUBSET｜回指：←M-034
+- NPL-12｜可自动｜alpha_normalized｜`auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none`｜人话：读得懂、挂了门，才敢自动判。｜公理：AX-CANON-SUBSET｜回指：←M-034
 - NPL-13｜退人｜alpha_normalized｜`needs_human(i) ⟺ ¬auto(spec(i))`｜人话：自动判不了的，交人。｜公理：AX-CANON-SUBSET｜回指：←M-035
 - NPL-14｜存下来的｜alpha_normalized｜`stored(r) ⟺ r ∈ Registry`｜人话：在册落定的东西才算存下来。｜公理：AX-APPEND｜回指：←M-023
 - NPL-15｜未受信必过闸｜alpha_normalized｜`in_catalog(e) → parseable(e)`｜人话：入目录的条目必过解析闸。｜公理：AX-CANON-SUBSET｜回指：←M-236
 - NPL-16｜目录不可变｜alpha_normalized｜`catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))`｜人话：目录只读且带版本，读了不改。｜公理：AX-HASH｜回指：←M-237
 - NPL-17｜权限判定序闭集｜alpha_normalized｜`(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))`｜人话：判值只有三档，冲突按禁止＞询问＞允许取严。｜公理：AX-CANON-SUBSET｜回指：←M-238
 - NPL-18｜不擅自降级｜alpha_normalized｜`path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))`｜人话：走不通就停下上报，不许自动改换路径。｜公理：AX-CANON-SUBSET｜回指：←M-239
-- ONT-01｜基础件带口｜alpha_normalized｜`(In : I → Fmt) ∧ (Out : I → Fmt) ∧ sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET｜回指：←M-048
+- ONT-01｜基础件带口｜alpha_normalized｜`sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET｜回指：←M-048
 - ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ ¬edge(D, D)`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET｜回指：←M-049
 - ONT-03｜总台独拼｜alpha_normalized｜`compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D`｜人话：拼装只许总台动手。｜公理：AX-CANON-SUBSET｜回指：←M-050
 - ONT-04｜口对不上不接｜alpha_normalized｜`connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))`｜人话：口子对不上就接不上，接缝必须显式。｜公理：AX-CANON-SUBSET｜回指：←M-051
@@ -215,7 +215,7 @@
 - ONT-12｜无输入即效应｜alpha_normalized｜`effect(i) ⟺ In(i) = nil`｜人话：没有输入口，只把世界读进来。｜公理：AX-CANON-SUBSET｜回指：←M-010
 - ONT-15｜计划排的都是设备｜alpha_normalized｜`plan.component(c) ⟺ plan.of(c) ⊆ D`｜人话：计划里排的都是设备才算组件计划。｜公理：AX-CANON-SUBSET｜回指：←M-012
 - ONT-16｜参数即规格非空｜alpha_normalized｜`param(c) ⟺ spec(c) ≠ nil`｜人话：规格里写着可调的值，就是参数。｜公理：AX-CANON-SUBSET｜回指：←M-013
-- ONT-17｜验收即挂门｜alpha_normalized｜`accepts(c) ⟺ gate(c) ≠ nil`｜人话：组件自带一道验收门。｜公理：AX-CANON-SUBSET｜回指：←M-014
+- ONT-17｜验收即挂门｜alpha_normalized｜`accepts(c) ⟺ gate(c) ≠ none`｜人话：组件自带一道验收门。｜公理：AX-CANON-SUBSET｜回指：←M-014
 - ONT-18｜换形即口不同且可逆｜alpha_normalized｜`convert(i) ⟺ In(i) ≠ Out(i) ∧ ∃ j . after(j, i) = id`｜人话：口不同且换得回来，才是换形。｜公理：AX-REP｜回指：←M-015
 - ONT-19｜投影即同口且幂等｜alpha_normalized｜`project(i) ⟺ In(i) = Out(i) ∧ after(i, i) = i`｜人话：同口进出且投两次如一次，才是投影。｜公理：AX-REP｜回指：←M-016
 - ONT-20｜归一即输出规范且幂等｜alpha_normalized｜`normalize(i) ⟺ canon(out(i)) = out(i) ∧ after(i, i) = i`｜人话：输出值已是规范形且归一再归一不变，才是归一。｜公理：AX-REP｜回指：←M-017

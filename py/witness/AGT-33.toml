@@ -6,7 +6,7 @@ fact = "AGT-33"
 expected = true
 note = "正例：要求各自绑了可判检查。"
 [case.assign]
-nil = "nil"
+none = "none"
 [case.domains]
 r = ["r1", "r2"]
 [[case.fn]]
@@ -38,9 +38,9 @@ value = true
 id = "C-AGT-33-b"
 fact = "AGT-33"
 expected = false
-note = "负例：要求没绑检查（nil）——绑定缺一即红。"
+note = "负例：要求没绑检查（none）——绑定缺一即红。"
 [case.assign]
-nil = "nil"
+none = "none"
 [case.domains]
 r = ["r1", "r2"]
 [[case.fn]]
@@ -54,7 +54,7 @@ value = false
 [[case.fn]]
 name = "check"
 args = ["r1"]
-value = "nil"
+value = "none"
 [[case.fn]]
 name = "check"
 args = ["r2"]
@@ -69,7 +69,7 @@ args = ["t2"]
 value = true
 [[case.fn]]
 name = "decidable"
-args = ["nil"]
+args = ["none"]
 value = false
 
 [[case]]
@@ -78,7 +78,7 @@ fact = "AGT-33"
 expected = false
 note = "负例：要求绑的检查不可判（无判据）——要求不成立。"
 [case.assign]
-nil = "nil"
+none = "none"
 [case.domains]
 r = ["r1", "r2"]
 [[case.fn]]

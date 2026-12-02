@@ -117,7 +117,7 @@ axiom moved : U → U → U → Prop
 axiom must_review : U → Prop
 axiom must_review_cmd : U → Prop
 axiom next_state : U → U
-axiom nil : U
+axiom none : U
 axiom nudge_after : U → U
 axiom nudged : U → Prop
 axiom u_open : U → U  -- 原 open
@@ -331,9 +331,9 @@ axiom F_AGT_31 : (∀ d : U, (∀ a : U, ((And (invoked a d) (must_review_cmd d)
 axiom F_AGT_32 (sign_policy_set : U) : (∀ s : U, (Mem (sign_policy s) sign_policy_set))
 
 -- [AGT-33] 要求—检查一一绑定
---   原文：∀ r . requirement(r) → (check(r) ≠ nil ∧ decidable(check(r)))
+--   原文：∀ r . requirement(r) → (check(r) ≠ none ∧ decidable(check(r)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_33 : (∀ r : U, ((requirement r) → (And (Ne (check r) nil) (decidable (check r)))))
+axiom F_AGT_33 : (∀ r : U, ((requirement r) → (And (Ne (check r) none) (decidable (check r)))))
 
 -- [AGT-34] 检查必为机械判据
 --   原文：∀ r . ∀ c . (requirement(r) ∧ check(r) = c) → ¬llm_judge(c)
