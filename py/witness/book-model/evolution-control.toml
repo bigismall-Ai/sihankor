@@ -1,0 +1,392 @@
+# 整册单一有限模型 —— evolution-control（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 8 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：量测 10、基线 5、阈值 δ=3——偏差 5 越过阈值，所以判「病灶」；
+# 基线指纹就是法源指纹，与冻结指纹一致（不必人签）；病灶在容量内且可逆，于是判「动」；
+# 定时器／监看／到期三条异常口都只发事件、不起跑；一次幂等派发有回放凭据。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "evolution-control"
+kind = "whole-book"
+note = "整册模型：量测 10 对基线 5 越 δ=3 判病灶；指纹一致不必人签；可逆在容量判动；事件不起跑。"
+
+[assign]
+B = ["b1"]
+a = "a1"
+capacity = ["a1"]
+"δ" = 3
+frozen_expectation = "fe1"
+m = "m1"
+post = "po1"
+pre_approval_ports = []
+t = "t1"
+v = "v1"
+x = "x1"
+zero_action = false
+G = "G1"
+L = ["fr1", "er1"]
+Registry = []
+e = "e1"
+g = "g1"
+p = "p1"
+u = "u1"
+
+[domains]
+m = ["m1"]
+p = ["p1"]
+t = ["t1"]
+u = ["u1"]
+
+# ---- EVC-01/02：病灶与零动作 ----
+[[fn]]
+name = "measure"
+args = ["t1"]
+value = 10
+
+[[fn]]
+name = "baseline"
+args = ["m1"]
+value = 5
+
+[[fn]]
+name = "abs"
+args = [5]
+value = 5
+
+[[fn]]
+name = "lesion"
+args = ["m1", "t1"]
+value = true
+
+# ---- EVC-03：动（容量内、可逆或预批） ----
+[[fn]]
+name = "act"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "reversible"
+args = ["a1"]
+value = true
+
+# ---- EVC-04：审断比对 ----
+[[fn]]
+name = "compare"
+args = ["po1", "fe1"]
+value = "same"
+
+[[fn]]
+name = "verdict"
+args = ["v1"]
+value = "same"
+
+# ---- EVC-05：基线指纹与冻结指纹 ----
+[[fn]]
+name = "law_source"
+args = ["m1"]
+value = "ls1"
+
+[[fn]]
+name = "fingerprint"
+args = ["ls1"]
+value = 5
+
+[[fn]]
+name = "frozen_fingerprint"
+args = ["m1"]
+value = 5
+
+[[fn]]
+name = "human_signed"
+args = ["m1"]
+value = true
+
+# ---- EVC-06/07：定时器、监看、合流 ----
+[[fn]]
+name = "timer_fire"
+args = ["t1"]
+value = true
+
+[[fn]]
+name = "emit_event"
+args = ["t1"]
+value = true
+
+[[fn]]
+name = "emit_event"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "emit_event"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "start_run"
+args = ["t1"]
+value = false
+
+[[fn]]
+name = "start_run"
+args = ["a1"]
+value = false
+
+[[fn]]
+name = "start_run"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "watch_fire"
+args = ["a1", "t1"]
+value = true
+
+[[fn]]
+name = "new_fact"
+args = ["a1", "t1"]
+value = true
+
+[[fn]]
+name = "size"
+args = [["b1"]]
+value = 1
+
+[[fn]]
+name = "wake"
+args = [["b1"]]
+value = 1
+
+[[fn]]
+name = "coalesce"
+args = [["b1"]]
+value = true
+
+# ---- EVC-08：到期投递与幂等派发 ----
+[[fn]]
+name = "now"
+args = ["t1"]
+value = 10
+
+[[fn]]
+name = "deadline"
+args = ["x1"]
+value = 5
+
+[[fn]]
+name = "due"
+args = ["x1", "t1"]
+value = true
+
+[[fn]]
+name = "idem"
+args = ["a1"]
+value = ["sc1", "ky1", "h1"]
+
+[[fn]]
+name = "scope"
+args = ["a1"]
+value = "sc1"
+
+[[fn]]
+name = "key"
+args = ["a1"]
+value = "ky1"
+
+[[fn]]
+name = "hash"
+args = ["a1"]
+value = "h1"
+
+[[fn]]
+name = "settled"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "replay"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "conflict"
+args = ["a1"]
+value = false
+
+[[fn]]
+name = "dispatch"
+args = ["a1"]
+value = false
+
+[[fn]]
+name = "deliver"
+args = ["a1"]
+value = true
+
+# ---- 跨书父公式 ----
+# TID-01（潮汐）：Affect(x) = closure(G, x)
+[[fn]]
+name = "Affect"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = []
+
+# TID-12（潮汐）：pass_all(x) ⟺ ∀u. u∈closure(G,x) → hash(recompute(u))=hash(out(u))
+[[fn]]
+name = "recompute"
+args = ["u1"]
+value = "rc1"
+
+[[fn]]
+name = "out"
+args = ["u1"]
+value = "ou1"
+
+[[fn]]
+name = "hash"
+args = ["rc1"]
+value = "h1"
+
+[[fn]]
+name = "hash"
+args = ["ou1"]
+value = "h1"
+
+[[fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+# TID-03/04（潮汐）：一涨一落都在账上
+[[fn]]
+name = "out"
+args = ["p1"]
+value = "op1"
+
+[[fn]]
+name = "flow.record"
+args = ["p1", "u1", "op1"]
+value = "fr1"
+
+[[fn]]
+name = "consumed"
+args = ["u1"]
+value = "cu1"
+
+[[fn]]
+name = "accept"
+args = ["u1"]
+value = true
+
+[[fn]]
+name = "ebb.record"
+args = ["u1", "p1", "cu1", true]
+value = "er1"
+
+# TID-05（潮汐）：闭合检查三关齐
+[[fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "paired"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+# TID-06（潮汐）：合拢判提交、不合拢判回滚
+[[fn]]
+name = "Tide"
+args = ["x1"]
+value = "CM"
+
+[[fn]]
+name = "commit"
+args = ["x1"]
+value = "CM"
+
+[[fn]]
+name = "rollback"
+args = ["x1"]
+value = "RB"
+
+# TID-09（潮汐）：收下 ⟺ 消耗与产出的哈希一致
+[[fn]]
+name = "accept"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "consumed"
+args = ["e1"]
+value = "ce1"
+
+[[fn]]
+name = "out"
+args = ["e1"]
+value = "oe1"
+
+[[fn]]
+name = "hash"
+args = ["ce1"]
+value = "he1"
+
+[[fn]]
+name = "hash"
+args = ["oe1"]
+value = "he1"
+
+# AUD-08 / AUD-07（审计）：只读且幂等才算审计跑过
+[[fn]]
+name = "audit.run"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "readonly"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "idempotent"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "after"
+args = ["x1", "x1"]
+value = "x1"
+
+# GRA-13（派生）：派生 ⟺ 两物不同
+[[fn]]
+name = "derived"
+args = ["g1", "v1"]
+value = true
+
+# TID-02（潮汐）：波 ⟺ 哈希不同
+[[fn]]
+name = "hash"
+args = ["v1"]
+value = "hv1"
+
+[[fn]]
+name = "hash"
+args = ["u1"]
+value = "hu1"
+
+[[fn]]
+name = "wave"
+args = ["u1", "v1"]
+value = true

@@ -1,0 +1,362 @@
+# 整册单一有限模型 —— anchor-algebra（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 9 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：一个候选 x1 的五门（τ／语义／φ／ε／θ）都开，登记成立；一条链接 e1 的前后
+# 条件都在，它放行；一张锚 L1 判「收」，不隔离；L1 的边集为空，所以「有边不放行就驳回」取空真；
+# 证据 e1 的类别是「证明」，被 ε 引用且都在册；一个外部候选 c1 不可信，只能进草稿位。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "anchor-algebra"
+kind = "whole-book"
+note = "整册模型：候选五门全开；链接前后条件在位；锚判收不隔离且边集空；证据类别在册；外部候选只进草稿。"
+
+[assign]
+L = ["L1"]
+G = "G1"
+a = "a1"
+claim = "k1"
+d = "d1"
+dj = "dj1"
+dk = "dk1"
+g = "g1"
+v = "v1"
+"anchor.accept" = "V.acc"
+"anchor.ekind.check" = "E.check"
+"anchor.ekind.proof" = "E.proof"
+"anchor.ekind.stat" = "E.stat"
+"anchor.ekind.trace" = "E.trace"
+"anchor.quarantine" = "V.qua"
+"anchor.reject" = "V.rej"
+"pass" = "pass"
+"fail" = "fail"
+"unknown" = "unknown"
+c = "c1"
+e = "e1"
+x = "x1"
+y = "y1"
+
+[domains]
+e = ["e1"]
+i = ["i1"]
+p = ["p1"]
+u = ["u1"]
+
+# ---- ANC-01/02：登记五门、链接前后条件 ----
+[[fn]]
+name = "anchor.registered"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "anchor.tau"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "anchor.sem"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "anchor.phi"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "anchor.eps"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "anchor.theta"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "anchor.link"
+args = ["e1", "x1", "y1"]
+value = true
+
+[[fn]]
+name = "anchor.pre.on"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "anchor.post.on"
+args = ["e1"]
+value = true
+
+# ---- ANC-03：放行 ----
+[[fn]]
+name = "anchor.pass"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "anchor.fits"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "anchor.pre.holds"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "anchor.post.holds"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "anchor.phi.ok"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "anchor.eps.ok"
+args = ["e1"]
+value = true
+
+# ---- ANC-04/05/06：判值三态、隔离、边集驳回 ----
+[[fn]]
+name = "anchor.verdict"
+args = [["L1"]]
+value = "V.acc"
+
+[[fn]]
+name = "anchor.review.on"
+args = [["L1"]]
+value = true
+
+[[fn]]
+name = "anchor.expiry.on"
+args = [["L1"]]
+value = true
+
+[[fn]]
+name = "anchor.expired"
+args = [["L1"]]
+value = false
+
+[[fn]]
+name = "anchor.edge.all"
+args = [["L1"]]
+value = []
+
+# ---- ANC-08/09：证据类别、ε 引用在册 ----
+[[fn]]
+name = "anchor.ekind"
+args = ["e1"]
+value = "E.proof"
+
+[[fn]]
+name = "anchor.eps.refs"
+args = ["x1"]
+value = ["e1"]
+
+# ---- ANC-10：外部候选只进草稿位 ----
+[[fn]]
+name = "anchor.untrusted"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "anchor.candidate"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "anchor.eps.draft"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "anchor.exec.touch"
+args = ["c1"]
+value = false
+
+# ---- 跨书父公式 ----
+# ONT-04（层界）：connect(dj,dk) ⟺ Out(dj)=In(dk) ∨ ∃i. sig(i)=(Out(dj),In(dk))
+[[fn]]
+name = "connect"
+args = ["dj1", "dk1"]
+value = true
+
+[[fn]]
+name = "Out"
+args = ["dj1"]
+value = "o1"
+
+[[fn]]
+name = "In"
+args = ["dk1"]
+value = "o1"
+
+[[fn]]
+name = "sig"
+args = ["i1"]
+value = ["o1", "o1"]
+
+# TID-10（潮汐）：配对 ⟺ 涨落逐条相对
+[[fn]]
+name = "paired"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "closure"
+args = ["G1", "x1"]
+value = []
+
+[[fn]]
+name = "out"
+args = ["p1"]
+value = "op1"
+
+[[fn]]
+name = "flow.record"
+args = ["p1", "u1", "op1"]
+value = "fr1"
+
+[[fn]]
+name = "consumed"
+args = ["u1"]
+value = "cu1"
+
+[[fn]]
+name = "accept"
+args = ["u1"]
+value = true
+
+[[fn]]
+name = "ebb.record"
+args = ["u1", "p1", "cu1", true]
+value = "er1"
+
+# TID-11（潮汐）：边全放行 ⟺ 哈希可重算
+[[fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "edge.all"
+args = ["x1"]
+value = []
+
+# TID-12（潮汐）：三关全通
+[[fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "recompute"
+args = ["u1"]
+value = "rc1"
+
+[[fn]]
+name = "out"
+args = ["u1"]
+value = "ou1"
+
+[[fn]]
+name = "hash"
+args = ["rc1"]
+value = "h1"
+
+[[fn]]
+name = "hash"
+args = ["ou1"]
+value = "h1"
+
+# EVI-01（证据）：判值三档
+[[fn]]
+name = "ev"
+args = ["x1", "k1"]
+value = "pass"
+
+# GRA-12（潮汐）：驳回 ⟺ 判回滚
+[[fn]]
+name = "reject"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "Tide"
+args = ["x1"]
+value = "CM"
+
+[[fn]]
+name = "commit"
+args = ["x1"]
+value = "CM"
+
+[[fn]]
+name = "rollback"
+args = ["x1"]
+value = "RB"
+
+# GRA-13（潮汐）：派生 ⟺ 两物不同
+[[fn]]
+name = "derived"
+args = ["g1", "v1"]
+value = true
+
+# TID-06（潮汐）：合拢判提交
+[[fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+
+# EVI-03（证据）：证据清单是引用子集
+[[fn]]
+name = "state"
+args = ["x1"]
+value = "st1"
+
+[[fn]]
+name = "evidence"
+args = ["st1"]
+value = ["r1"]
+
+[[fn]]
+name = "refs"
+args = ["x1"]
+value = ["r1"]
+
+# AGT-02（零元）：调用必有声明
+[[fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+
+[[fn]]
+name = "declared"
+args = ["d1"]
+value = true
+
+# CTX-09（上下文）：工具输出不可信、非自验
+[[fn]]
+name = "tool_output"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "untrusted"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "verifier"
+args = ["x1"]
+value = "v1"
+
+[[fn]]
+name = "producer"
+args = ["x1"]
+value = "p1"

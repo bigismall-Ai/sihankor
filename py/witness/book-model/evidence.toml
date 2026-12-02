@@ -1,0 +1,103 @@
+# 整册单一有限模型 —— evidence（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 5 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：证据 e1 判「过」，判值只取三档；生产证据的与持有、执行者不是同一个人；
+# 证据只引用了状态里已有引用；组件 c1 报过，它那道门引用的证据也判过；
+# 被引用为「过」的证据，执行面是真的、输出也对得上。这是「存在一个模型」的证据。
+
+[model]
+book = "evidence"
+kind = "whole-book"
+note = "整册模型：e1 判过（三值内）、职责分离、引用闭合、门后证据同判过、引用即真执行。"
+
+[assign]
+c = "c1"
+claim = "k1"
+e = "e1"
+fail = "fail"
+pass = "pass"
+real = "real"
+unknown = "unknown"
+x = "e1"
+
+# ---- EVI-01/02：三值判值与职责分离 ----
+[[fn]]
+name = "ev"
+args = ["e1", "k1"]
+value = "pass"
+
+[[fn]]
+name = "producer"
+args = ["e1"]
+value = "pe1"
+
+[[fn]]
+name = "owner"
+args = ["k1"]
+value = "ok1"
+
+[[fn]]
+name = "executor"
+args = ["k1"]
+value = "ek1"
+
+# ---- EVI-03：证据清单是引用集的子集 ----
+[[fn]]
+name = "state"
+args = ["e1"]
+value = "st1"
+
+[[fn]]
+name = "evidence"
+args = ["st1"]
+value = ["r1"]
+
+[[fn]]
+name = "refs"
+args = ["e1"]
+value = ["r1", "r2"]
+
+# ---- EVI-04：组件判过则门引用的证据也判过 ----
+[[fn]]
+name = "passed"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "gate"
+args = ["c1"]
+value = "g1"
+
+[[fn]]
+name = "refs"
+args = ["g1"]
+value = ["e1"]
+
+[[fn]]
+name = "ev"
+args = [["e1"], "g1"]
+value = "pass"
+
+# ---- EVI-05：引用即真执行、输出对得上 ----
+[[fn]]
+name = "cited_pass"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "exec_form"
+args = ["e1"]
+value = "real"
+
+[[fn]]
+name = "output_match"
+args = ["e1"]
+value = true
+
+# ---- 跨书父公式 ONT-23（层界）：passed(c) → verdict(gate(c)) = pass ----
+[[fn]]
+name = "verdict"
+args = ["g1"]
+value = "pass"
