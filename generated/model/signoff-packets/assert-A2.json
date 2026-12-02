@@ -3,7 +3,7 @@
     "closure_digest": "cl:4f53cda18c2baa0c",
     "dedup_digest": "dd:4f53cda18c2baa0c",
     "facts": 0,
-    "identities_digest": "idx:cd982ba0d7baba24",
+    "identities_digest": "idx:4795ec95c5116834",
     "identities_stable": 1,
     "lint_digest": "gl:4f53cda18c2baa0c",
     "neighbors_digest": "nb:448343e84030adf0",
@@ -14,13 +14,13 @@
     {
       "detail": {
         "asset_id": "A2",
-        "basis": "批 15：32k 下 tool-result 份额 .16→.45，读进来的料留得住",
-        "declared": 0.45,
-        "file_sha256": "17509e6830b858d32770a9fb868ec99be6be145959b85d625dbabbe2b1dbae11",
-        "note": "只在本档覆盖，全局默认份额仍为 .16",
+        "basis": "批 15：32k 下 tool-result 份额 .16→.45 定标；批⑳甲乙重配平 −.03 让渡给验收结果段（verify-result）＝现值 .42——批 b58 对账（声明随已批改动更新，照批 68 先例）",
+        "declared": 0.42,
+        "file_sha256": "d7cbcbe50e1e0a1d82a9cd7352bac760f1cb6d4c5d981057c1ec8827a70a15aa",
+        "note": "只在本档覆盖，全局默认份额仍为 .16；签核包与签名待人重产重签（b58 停在人签形）",
         "path": "runtime/agents/ctx-profiles.toml",
         "pointer": "profile.long_horizon_bugfix.shares.tool-result",
-        "value": 0.45
+        "value": 0.42
       },
       "fact_id": "assert:A2",
       "kinds": []
@@ -32,15 +32,15 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:36d5d65ab4e28f53",
+  "content_hash": "pp:dbb25c2bbc0ff389",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
   "identity_table": [
     [
       "assert:A2",
-      "17509e6830b858d32770a9fb868ec99be6be145959b85d625dbabbe2b1dbae11",
-      "17509e6830b858d32770a9fb868ec99be6be145959b85d625dbabbe2b1dbae11"
+      "d7cbcbe50e1e0a1d82a9cd7352bac760f1cb6d4c5d981057c1ec8827a70a15aa",
+      "d7cbcbe50e1e0a1d82a9cd7352bac760f1cb6d4c5d981057c1ec8827a70a15aa"
     ]
   ],
   "neighbors": {
@@ -50,7 +50,7 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:5b919368da7fd89f",
+  "packet_hash": "ph:b9e9f502c0f1485a",
   "policy": {
     "id": "signoff-policy",
     "version": "sp:9971ee029eca4ec2"

@@ -3,7 +3,7 @@
     "closure_digest": "cl:4f53cda18c2baa0c",
     "dedup_digest": "dd:4f53cda18c2baa0c",
     "facts": 0,
-    "identities_digest": "idx:e577e5a167bb998e",
+    "identities_digest": "idx:50e04fa27efc4589",
     "identities_stable": 1,
     "lint_digest": "gl:4f53cda18c2baa0c",
     "neighbors_digest": "nb:448343e84030adf0",
@@ -14,13 +14,13 @@
     {
       "detail": {
         "asset_id": "A5",
-        "basis": "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位（system／order 50）——**声明已随新文件更新，签核包与签名待人重产重签（本批不 sign）**。",
-        "declared": "sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac",
-        "file_sha256": "be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac",
-        "note": "整件 sha 绑定，任何字节变化都算漂移；cold-summary 槽位＝冷面摘要的渲染去向（CTX-24）",
+        "basis": "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。批 78 加 progress-mirror 槽位（进步镜去向：system 槽，trusted 事实面照 cold-summary 同款口径）——**声明随已批改动更新，照批 68／b58 先例**，签核包与签名仍待人重产重签。",
+        "declared": "sha256:173ef5c4c0fd9ee493391f37e0107adc5a1e1df90e16ec22d2381412525864d4",
+        "file_sha256": "173ef5c4c0fd9ee493391f37e0107adc5a1e1df90e16ec22d2381412525864d4",
+        "note": "整件 sha 绑定，任何字节变化都算漂移；cold-summary 槽位＝冷面摘要的渲染去向（CTX-24）；verify-result 通道路由＝验收结果段回灌（批⑳乙）；progress-mirror 槽位＝进步镜（诚实的镜子）的渲染去向（批78）",
         "path": "runtime/agents/render_policy.toml",
         "pointer": "<whole-file>",
-        "value": "sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac"
+        "value": "sha256:173ef5c4c0fd9ee493391f37e0107adc5a1e1df90e16ec22d2381412525864d4"
       },
       "fact_id": "assert:A5",
       "kinds": []
@@ -32,15 +32,15 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:a780fb8510600c03",
+  "content_hash": "pp:ae9b98f6fa84c5c3",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
   "identity_table": [
     [
       "assert:A5",
-      "be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac",
-      "be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac"
+      "173ef5c4c0fd9ee493391f37e0107adc5a1e1df90e16ec22d2381412525864d4",
+      "173ef5c4c0fd9ee493391f37e0107adc5a1e1df90e16ec22d2381412525864d4"
     ]
   ],
   "neighbors": {
@@ -50,7 +50,7 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:71252ad1645f5561",
+  "packet_hash": "ph:f11980d78703fee1",
   "policy": {
     "id": "signoff-policy",
     "version": "sp:9971ee029eca4ec2"

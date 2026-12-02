@@ -1,0 +1,66 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:e577e5a167bb998e",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "asset_id": "A5",
+        "basis": "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位（system／order 50）——**声明已随新文件更新，签核包与签名待人重产重签（本批不 sign）**。",
+        "declared": "sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac",
+        "file_sha256": "be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac",
+        "note": "整件 sha 绑定，任何字节变化都算漂移；cold-summary 槽位＝冷面摘要的渲染去向（CTX-24）",
+        "path": "runtime/agents/render_policy.toml",
+        "pointer": "<whole-file>",
+        "value": "sha256:be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac"
+      },
+      "fact_id": "assert:A5",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "assert:A5",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:a780fb8510600c03",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "assert:A5",
+      "be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac",
+      "be55c9a6fabaeae43757e34075719918d7ce390d8da35514f7424d8d06340fac"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:71252ad1645f5561",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:9971ee029eca4ec2"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "资产声明（assert:A5）"
+}
