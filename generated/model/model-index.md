@@ -1,4 +1,4 @@
-<!-- source: ledger@2f3164d5437e9d50 -->
+<!-- source: ledger@4f0772869188eb42 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → declared(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -13,13 +13,13 @@
 - AGT-11｜提交绑树｜alpha_normalized｜`committed(c) → tree(c) = signed_tree(c)`｜人话：提交的内容必须正是签字时看到的那一版。｜公理：AX-PAIRING、AX-HASH｜回指：←M-129
 - AGT-12｜不推远程｜alpha_normalized｜`¬∃ p . push_tool(p)`｜人话：运行时根本没有推远程这件工具，想推也调不到。｜公理：AX-CANON-SUBSET｜回指：←M-130
 - AGT-13｜上下文只记引用｜alpha_normalized｜`ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))`｜人话：账上只留版本与引用，引用必须指得到原文。｜公理：AX-HASH、AX-APPEND｜回指：←M-131
-- AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
-- AGT-15｜执行面自述｜alpha_normalized｜`(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))`｜人话：每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。｜公理：AX-HASH、AX-APPEND｜回指：←M-168
+- AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
+- AGT-15｜执行面自述｜alpha_normalized｜`(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))`｜人话：每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。｜公理：AX-HASH、AX-APPEND｜回指：←M-168
 - AGT-16｜纪元分表｜alpha_normalized｜`epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))`｜人话：改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。｜公理：AX-HASH｜回指：←M-169
 - AGT-17｜工单闭集｜alpha_normalized｜`start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))`｜人话：没认准不许开工，包线非空、每条验收标来源、已封口。｜公理：AX-CANON-SUBSET｜回指：←M-176
 - AGT-18｜封口即冻结｜alpha_normalized｜`∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))`｜人话：跑的过程考题一个字不能变，对不上即作废。｜公理：AX-HASH｜回指：←M-177
 - AGT-19｜验收即心跳｜alpha_normalized｜`completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass`｜人话：做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。｜公理：AX-HASH｜回指：←M-178
-- AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
+- AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
 - AGT-21｜闲置零消耗｜alpha_normalized｜`state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
 - AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210
 - AGT-23｜团队静默判据｜alpha_normalized｜`silent(t) ⟺ ∀ m . ¬advanced(m, t)`｜人话：团队静默就是全员都没推进。｜公理：AX-CANON-SUBSET｜回指：←M-211
@@ -28,7 +28,7 @@
 - AGT-26｜终态不可复活｜alpha_normalized｜`¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)`｜人话：已移除的成员不许回到执行中或闲置。｜公理：AX-CANON-SUBSET｜回指：←M-214
 - AGT-27｜验证者配比｜alpha_normalized｜`count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))`｜人话：实现者落在配比区间内，区间内必配验证者。｜公理：AX-CANON-SUBSET｜回指：←M-215
 - AGT-28｜验证者不兼任｜alpha_normalized｜`∀ v . v ∈ verifiers(w) → v ∉ impls(w)`｜人话：验证席不许兼实现席，自验即红。｜公理：AX-CANON-SUBSET｜回指：←M-216
-- AGT-29｜产物类型闭集｜alpha_normalized｜`∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types`｜人话：凡交付物必属于声明的产物类型闭集，越类型即红。｜公理：AX-CANON-SUBSET｜回指：←M-230
+- AGT-29｜产物类型闭集｜alpha_normalized｜`∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types`｜人话：凡交付物必属于声明的产物类型闭集，越类型即红。｜公理：AX-CANON-SUBSET｜回指：←M-230
 - AGT-30｜类型—审阅门绑定｜alpha_normalized｜`∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))`｜人话：每型必绑一个审阅门；必审型未人签不许进执行面。｜公理：AX-CANON-SUBSET｜回指：←M-231
 - AGT-31｜命令级人签覆盖｜alpha_normalized｜`∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)`｜人话：必审命令的调用无论会话策略为何，一律挂起待签。｜公理：AX-CANON-SUBSET｜回指：←M-232
 - AGT-32｜人签策略取值闭集｜alpha_normalized｜`∀ s . sign_policy(s) ∈ sign_policy_set`｜人话：人签策略的取值必在闭集内，越集即拒载。｜公理：AX-CANON-SUBSET｜回指：←M-233
@@ -75,7 +75,7 @@
 - CONV-05｜缠斗窗派生｜alpha_normalized｜`(W_min(q) = p90(first_progress_rounds(pass_hist(q))))`｜人话：缠斗最小窗＝同代 pass 会话首进步轮数分布的 P90。｜公理：AX-APPEND｜回指：←M-251
 - CONV-06｜回退窗派生｜alpha_normalized｜`(R(q) = W_min(q))`｜人话：回退窗 R 与缠斗最小窗 W_min 同源同值——零第二常数。｜公理：AX-APPEND｜回指：←M-252
 - CTX-01｜上下文分节装配｜alpha_normalized｜`ctx(a, t) = assemble(sections(a, t))`｜人话：上下文由选中的小节装配而成。｜公理：AX-CANON-SUBSET｜回指：←M-104
-- CTX-02｜预算不越（预算住章程）｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a)`｜人话：上下文不能超过代理的 token 预算。｜公理：AX-CANON-SUBSET｜回指：←M-105
+- CTX-02｜预算不越（预算住章程）｜alpha_normalized｜`ctx_tokens(ctx(a, t)) ≤ budget(a)`｜人话：上下文不能超过代理的 token 预算。｜公理：AX-CANON-SUBSET｜回指：←M-105
 - CTX-03｜丢弃留痕｜alpha_normalized｜`dropped(s, t) → logged(s)`｜人话：被丢弃的小节必须留痕，不许静默截断。｜公理：AX-APPEND｜回指：←M-106
 - CTX-04｜上下文钉版（规范形）｜alpha_normalized｜`ctx_version(a, t) = hash(canonical(ctx(a, t)))`｜人话：每轮上下文有规范形指纹，可重放。｜公理：AX-HASH｜回指：←M-107
 - CTX-05｜入选有据（回指可解）｜alpha_normalized｜`selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)`｜人话：入选小节必须有可解查询依据。｜公理：AX-CANON-SUBSET｜回指：←M-108
@@ -87,7 +87,7 @@
 - CTX-11｜装配服务意图｜alpha_normalized｜`selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)`｜人话：进什么上下文由意图坐标决定。｜公理：AX-CANON-SUBSET｜回指：←M-114
 - CTX-12｜陈旧传播｜alpha_normalized｜`stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)`｜人话：依赖小节一变，上下文就陈旧。｜公理：AX-HASH｜回指：←M-115
 - CTX-13｜交接声明显式｜alpha_normalized｜`handoff(a, b, t) → declared(shared(a, b))`｜人话：显式共享必须声明在数据件。｜公理：AX-CANON-SUBSET｜回指：←M-116
-- CTX-14｜预算双面｜alpha_normalized｜`tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))`｜人话：预算既不可越，也必须声明。｜公理：AX-CANON-SUBSET｜回指：←M-117
+- CTX-14｜预算双面｜alpha_normalized｜`ctx_tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))`｜人话：预算既不可越，也必须声明。｜公理：AX-CANON-SUBSET｜回指：←M-117
 - CTX-15｜小节必有已声明种类｜alpha_normalized｜`selected(s, t) → declared(kind_of(s))`｜人话：进上下文的小节必须有已声明的种类。｜公理：AX-CANON-SUBSET｜回指：←M-118
 - CTX-16｜单元预算与指针｜alpha_normalized｜`(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))`｜人话：单个输入点超预算就转指针，不许独占上下文。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-119
 - CTX-17｜所见即所哈希｜alpha_normalized｜`payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))`｜人话：账上记的指纹，就是模型当时看到的原文的哈希。｜公理：AX-HASH｜回指：←M-163
@@ -101,7 +101,7 @@
 - CTX-24｜冷面回读检查点｜alpha_normalized｜`size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-182
 - CTX-25｜稳定前缀无易变件｜alpha_normalized｜`∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))`｜人话：稳定前缀段里不许有会变的小节。｜公理：AX-CANON-SUBSET｜回指：←M-219
 - CTX-26｜动态面近生成点｜alpha_normalized｜`∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))`｜人话：易变小节的位置不早于任何静态小节。｜公理：AX-CANON-SUBSET｜回指：←M-220
-- CTX-27｜无损先于有损｜alpha_normalized｜`tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))`｜人话：超预算先搬移；无损够了就不许摘要。｜公理：AX-CANON-SUBSET｜回指：←M-221
+- CTX-27｜无损先于有损｜alpha_normalized｜`ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))`｜人话：超预算先搬移；无损够了就不许摘要。｜公理：AX-CANON-SUBSET｜回指：←M-221
 - CTX-28｜注入槽位声明｜alpha_normalized｜`selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)`｜人话：进上下文的小节必须声明槽位，槽位在闭集内。｜公理：AX-CANON-SUBSET｜回指：←M-222
 - EVC-01｜误差律｜alpha_normalized｜`lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ`｜人话：病灶＝测量对基线的超阈偏差（SPC 超限点）。｜公理：AX-HASH｜回指：←M-195
 - EVC-02｜死区律｜alpha_normalized｜`abs(measure(t) - baseline(m)) ≤ δ → zero_action`｜人话：误差在死区内＝合法 idle，系统不找活干。｜公理：AX-HASH｜回指：←M-196

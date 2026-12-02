@@ -10,11 +10,11 @@ artifact_types = ["spec", "score_row"]
 [case.domains]
 s = ["s1", "s2"]
 [[case.fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s1"]
 value = true
 [[case.fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s2"]
 value = false
 [[case.fn]]
@@ -36,11 +36,11 @@ artifact_types = ["spec", "score_row"]
 [case.domains]
 s = ["s1", "s2"]
 [[case.fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s1"]
 value = true
 [[case.fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s2"]
 value = false
 [[case.fn]]
@@ -62,11 +62,11 @@ artifact_types = ["spec", "score_row"]
 [case.domains]
 s = ["s1", "s2"]
 [[case.fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s1"]
 value = false
 [[case.fn]]
-name = "deliverable"
+name = "is_deliverable"
 args = ["s2"]
 value = false
 [[case.fn]]

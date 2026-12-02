@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 18 处（逐条注释在公理上方）：
+  本册改写/降级 17 处（逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -24,7 +24,6 @@
     · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-27：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-27：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-    · AGT-29：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
     · AGT-36：算子 `-` 在论域上不可见，译作桩 `uSub`（只保元数）
     · AGT-36：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
@@ -44,7 +43,6 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
 axiom boolOf : Prop → U
-axiom uBool : U → Prop
 axiom uAdd : U → U → U
 axiom uSub : U → U → U
 axiom uDiv : U → U → U
@@ -66,6 +64,7 @@ axiom call_state : U → U
 axiom calls_in_turn : U → U → U
 axiom cancelled : U → Prop
 axiom canon : U → U
+axiom canon_tuple : U → U
 axiom charter : U → U
 axiom check : U → U
 axiom child : U → U → Prop
@@ -75,6 +74,7 @@ axiom completed : U → Prop
 axiom count : U → U
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
+axiom ctx_tokens : U → U
 axiom ctx_version : U → U → U
 axiom decidable : U → Prop
 axiom decision.conflict : U → U → Prop
@@ -99,9 +99,11 @@ axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
 axiom invoked : U → U → Prop
+axiom is_deliverable : U → Prop
 axiom judged : U → U
 axiom last_progress : U → U → U
 axiom ledger_ok : U → Prop
+axiom ledger_refs : U → U
 axiom legal_edge : U → U → Prop
 axiom limit : U → U
 axiom llm_judge : U → Prop
@@ -128,7 +130,6 @@ axiom precondition : U → U
 axiom push_tool : U → Prop
 axiom rec : U → U
 axiom ref : U → U
-axiom refs : U → U
 axiom repair : U → Prop
 axiom report : U → U
 axiom requirement : U → Prop
@@ -153,7 +154,6 @@ axiom start : U → Prop
 axiom state : U → U
 axiom subj : U → U
 axiom summed : U → U → Prop
-axiom tokens : U → U
 axiom tools : U → U
 axiom total : U → U
 axiom traced : U → Prop
@@ -229,9 +229,9 @@ axiom F_AGT_12 : (Not (∃ p : U, (push_tool p)))
 axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ref (ctx a t))))
 
 -- [AGT-14] 花费按上下文复算
---   原文：spent(a, t) = tokens(ctx(a, t)) + responded_tokens(a, t)
+--   原文：spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)
 --   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
-axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (tokens (ctx a t)) (responded_tokens a t)))
+axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (ctx_tokens (ctx a t)) (responded_tokens a t)))
 
 -- [AGT-03] 每步必入账
 --   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)
@@ -240,10 +240,10 @@ axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (tokens (ctx a t)) (responded_t
 axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec e) (Pair a d)))))
 
 -- [AGT-15] 执行面自述
---   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))
+--   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec x) (Pair a d))) (sealed x)))))
+axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec x) (Pair a d))) (sealed x)))))
 
 -- [AGT-16] 纪元分表
 --   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
@@ -267,10 +267,10 @@ axiom F_AGT_18 (s : U) : (∀ b : U, ((Mem b (wo.batches s)) → (Eq (wo.hash (w
 axiom F_AGT_19 (s pass : U) : ((completed s) → (∃ c : U, (And (Mem c (wo.accept (wo s))) (Eq (ev c (deliverable s)) pass))))
 
 -- [AGT-20] 失败留证
---   原文：wo.failed(b) → ∃ e . e ∈ refs(L) ∧ rec(e) = (b, c, output(b))
+--   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))
+axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))
 
 -- [AGT-21] 闲置零消耗
 --   原文：state(a) = agt.idle → ∀ d . ¬invoked(a, d)
@@ -312,10 +312,9 @@ axiom F_AGT_27 (w impl_min impl_max : U) : (And (And (uGe (count (impls w)) impl
 axiom F_AGT_28 (w : U) : (∀ v : U, ((Mem v (verifiers w)) → (Not (Mem v (impls w)))))
 
 -- [AGT-29] 产物类型闭集
---   原文：∀ s . deliverable(s) → artifact_kind(s) ∈ artifact_types
---   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   原文：∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_29 (artifact_types : U) : (∀ s : U, ((uBool (deliverable s)) → (Mem (artifact_kind s) artifact_types)))
+axiom F_AGT_29 (artifact_types : U) : (∀ s : U, ((is_deliverable s) → (Mem (artifact_kind s) artifact_types)))
 
 -- [AGT-30] 类型—审阅门绑定
 --   原文：∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))

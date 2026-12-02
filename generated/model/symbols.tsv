@@ -86,7 +86,8 @@ calls_in_turn	function	2	1
 cancel	predicate	1	2	
 cancelled	predicate	1	2	
 candidates	function	1	2	
-canon	function	1	8	
+canon	function	1	7	
+canon_tuple	function	1	1	
 canonical	function	1	1	
 catalog	function	1	2	
 catalog_immutable	predicate	1	1	
@@ -127,6 +128,7 @@ covers_read	predicate	2	1
 ctx	function	2	15	CTX-01
 ctx.refs	function	1	2	
 ctx_recorded	predicate	2	1	
+ctx_tokens	function	1	4	
 ctx_version	function	2	2	CTX-04
 cur	function	1	1	
 cycle	predicate	1	6	GRA-06
@@ -151,7 +153,7 @@ defined	predicate	1	1
 delegate	predicate	2	1	
 delete	predicate	1	2	
 deliver	predicate	1	1	EVC-08
-deliverable	predicate	1	2	
+deliverable	function	1	1	
 delivered	function	1	1	
 derived	predicate	2	2	GRA-13
 derived_from	predicate	2	2	GRA-10
@@ -282,6 +284,7 @@ intent.tree.restatement	predicate	2	1
 intent.workorder.link_hash	function	1	1	
 invoked	predicate	2	6	
 is_commit	predicate	1	1	
+is_deliverable	predicate	1	1	
 judged	function	1	1	
 key	function	1	2	
 kind_of	function	1	5	
@@ -289,6 +292,7 @@ labeled	predicate	1	1
 last_progress	function	2	1	
 law_source	function	1	2	
 ledger_ok	predicate	1	1	
+ledger_refs	function	1	1	
 ledgered	predicate	1	1	
 legal_edge	predicate	2	1	
 len_each	function	1	1	
@@ -395,7 +399,7 @@ recorded	predicate	3	1
 red	predicate	1	1	ONT-26
 ref	function	1	2	
 referenced	predicate	1	1	
-refs	function	1	3	
+refs	function	1	2	
 refs_checked_of	function	1	1	
 regressed_at	predicate	2	1	
 reject	predicate	1	3	GRA-12
@@ -476,7 +480,7 @@ text	function	1	1
 threshold_ok	predicate	4	1	
 tide.run	function	1	2	TID-14
 timer_fire	predicate	1	1	
-tokens	function	1	6	
+tokens	function	1	2	
 tool_output	predicate	1	1	
 tools	function	1	2	
 top	function	2	1	

@@ -1,0 +1,131 @@
+# 指纹变更申报：P5-B 拆名（表 A 第 1–4 条：canon／refs／deliverable／tokens）。
+# 依据：REPORT-p5a-heavy-types.md §四 表 A；只换符号名，不动语义。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+# 行权：P5-A 工单§四（用户裁定「机械可分，P5-B 照表直接拆，不必再裁」）；
+# 本批非立法，裁定引用落到类型层父裁定 p2-type-names（拆名是填类型的前提）。
+
+[[rebase]]
+fact_id = "AGT-14"
+old = "si:01ac90943aa2eec0"
+new = "si:335ee00fa250eb0e"
+reason = "tokens→ctx_tokens（表 A 第 4 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-15"
+old = "si:67fb511ab52323ae"
+new = "si:3113e253dfecac9a"
+reason = "canon→canon_tuple（表 A 第 1 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-20"
+old = "si:076179b25338449c"
+new = "si:5d3db417a5e4560c"
+reason = "refs→ledger_refs（表 A 第 2 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-29"
+old = "si:6c54c9081725c924"
+new = "si:fba0875f7056aeb3"
+reason = "deliverable→is_deliverable（表 A 第 3 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-02"
+old = "si:9cab0a71b113df5d"
+new = "si:9868255986b6c420"
+reason = "tokens→ctx_tokens（表 A 第 4 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-14"
+old = "si:cc364e0d5e82fa10"
+new = "si:f27d22f95efbe770"
+reason = "tokens→ctx_tokens（表 A 第 4 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-16"
+old = "si:84235e0a7a5cfa33"
+new = "si:7641e3267f6c2412"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-27"
+old = "si:371b6ed1129ce022"
+new = "si:7ebd631d4c7a9348"
+reason = "tokens→ctx_tokens（表 A 第 4 条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-02"
+old = "si:560b948fd63cc2d1"
+new = "si:5c043177e5bd554a"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-04"
+old = "si:66acd7512fd1a90e"
+new = "si:b4cadf9f9c46309b"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-05"
+old = "si:b26c6fa13d90eeca"
+new = "si:64a2fc28a2138229"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-07"
+old = "si:e11c24283a01395a"
+new = "si:9b6c09e0f71fd6be"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-08"
+old = "si:38de1c3994a003b0"
+new = "si:ecfd55354df986a3"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-10"
+old = "si:35077ce24b999aae"
+new = "si:3b490d5b76df0aac"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-12"
+old = "si:019b6c4a18638fab"
+new = "si:f1f8b6f9d543efa6"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-13"
+old = "si:fbd204e5fbb04481"
+new = "si:11a2effc9927179c"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-14"
+old = "si:c99cca448024d527"
+new = "si:edf1a51b2fc21420"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-15"
+old = "si:beeb60bafb6ccb88"
+new = "si:81b5142411c2ac2f"
+reason = "上游身份变（拆名波及，derived_from 含改名条）"
+ruling = "p2-type-names"

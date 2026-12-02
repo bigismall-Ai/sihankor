@@ -53,7 +53,7 @@ args = ["sec1"]
 value = ["c1"]
 
 [[fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = [["c1"]]
 value = 10
 

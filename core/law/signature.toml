@@ -896,7 +896,18 @@ status = "proposed"
 role = "primitive"
 type = "content -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。P5-B 拆名：只吃字节串／一串内容；吃三元组的那处已改名 canon_tuple。"
+
+[[symbol]]
+name = "canon_tuple"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prod content (prod content content) -> content"
+term = ""
+note = "P5-B 拆名（表 A 第 1 条）：吃三元组 (主体, 声明效应, 声明风险) 的规范形；AGT-15 专用。"
 
 [[symbol]]
 name = "canonical"
@@ -1345,9 +1356,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> claim"
 term = ""
-note = "会话的交付物（一元：会话）；验收命令在该物上判值。"
+note = "会话的交付物（一元：会话）；验收命令在该物上判值。P5-B 拆名：只留项位读法；谓词位已改名 is_deliverable。"
+
+[[symbol]]
+name = "is_deliverable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "P5-B 拆名（表 A 第 3 条）：布尔位「是交付物」；AGT-29 专用。"
 
 [[symbol]]
 name = "derived"
@@ -3259,7 +3281,18 @@ status = "stable"
 role = "primitive"
 type = "claim -> set evidence"
 term = "refs"
-note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。"
+note = "这份状态持有的引用集（一元）；EVI-03 的右边参照。P5-B 拆名：只吃断言（claim → set evidence）；吃账本的那处已改名 ledger_refs。"
+
+[[symbol]]
+name = "ledger_refs"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> set content"
+term = ""
+note = "P5-B 拆名（表 A 第 2 条）：账本 L 的引用集；AGT-20 专用。"
 
 # —— 铁鸟组件层运行时（ONT-22／ONT-23；RUL iron-bird-laws）——
 
@@ -3781,9 +3814,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = ""
-note = "上下文的 token 数。"
+note = "上下文的 token 数。P5-B 拆名：只吃单个小节（content）；吃整份上下文的那处已改名 ctx_tokens。"
+
+[[symbol]]
+name = "ctx_tokens"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> count"
+term = ""
+note = "P5-B 拆名（表 A 第 4 条）：整份上下文的 token 数（一组小节）；CTX-02／CTX-14／CTX-27／AGT-14 专用。"
 
 [[symbol]]
 name = "tool_output"

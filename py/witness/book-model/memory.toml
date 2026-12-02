@@ -434,7 +434,7 @@ args = ["a1", "t1"]
 value = "cv1"
 
 [[fn]]
-name = "tokens"
+name = "ctx_tokens"
 args = ["cx1"]
 value = 10
 
@@ -509,7 +509,7 @@ args = ["b1"]
 value = false
 
 [[fn]]
-name = "refs"
+name = "ledger_refs"
 args = [800]
 value = ["r1"]
 

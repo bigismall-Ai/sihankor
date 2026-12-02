@@ -16,7 +16,7 @@ name = "wo.failed"
 args = ["b1"]
 value = true
 [[case.fn]]
-name = "refs"
+name = "ledger_refs"
 args = ["L1"]
 value = ["e1", "e2"]
 [[case.fn]]
@@ -48,7 +48,7 @@ name = "wo.failed"
 args = ["b1"]
 value = true
 [[case.fn]]
-name = "refs"
+name = "ledger_refs"
 args = ["L1"]
 value = ["e1", "e2"]
 [[case.fn]]
@@ -80,7 +80,7 @@ name = "wo.failed"
 args = ["b2"]
 value = false
 [[case.fn]]
-name = "refs"
+name = "ledger_refs"
 args = ["L1"]
 value = ["e1"]
 [[case.fn]]
