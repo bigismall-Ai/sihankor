@@ -1,0 +1,501 @@
+# 整册单一有限模型 —— context（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 29 条公式（含跨书父公式 CTX-06←RT-03、CTX-08←RT-02、
+# CTX-21←AGT-03）在这同一个有限模型下同时为真。derive-check --model 复算为准。
+#
+# 世界观（人话）：一个代理 a1 在轮次 t1 上装配出含一段 c1 的上下文；预算、花费、令牌
+# 都给了具体数；选段、丢弃、超预算、冷面检查等情景都取「正常路径」的取值。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "context"
+kind = "whole-book"
+note = "整册模型：一个代理一轮装配出含 c1 的上下文；选段/丢弃/检查/交接各 predicates 都已解释。"
+
+[assign]
+a = "a1"
+b = "b1"
+d = "d1"
+f = "f1"
+s = "s1"
+span = "sp1"
+t = "t1"
+x = "x1"
+L = ["e1"]
+N = 2
+W = ["w1"]
+slots = [0]
+
+[domains]
+d = ["d1"]
+e = ["e1"]
+i = ["i1"]
+m = ["m1"]
+q = ["q1"]
+s = ["s0"]
+v = ["v1"]
+
+# ---- CTX-01/02/04/10/14/17：装配与计数 ----
+[[fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = ["c1"]
+
+[[fn]]
+name = "sections"
+args = ["a1", "t1"]
+value = "sec1"
+
+[[fn]]
+name = "assemble"
+args = ["sec1"]
+value = ["c1"]
+
+[[fn]]
+name = "tokens"
+args = [["c1"]]
+value = 10
+
+[[fn]]
+name = "budget"
+args = ["a1"]
+value = 100
+
+[[fn]]
+name = "declared"
+args = [100]
+value = true
+
+[[fn]]
+name = "declared"
+args = [[]]
+value = true
+
+[[fn]]
+name = "declared"
+args = ["k1"]
+value = true
+
+[[fn]]
+name = "cost"
+args = [["c1"]]
+value = 10
+
+[[fn]]
+name = "spent"
+args = ["a1", "t1"]
+value = 10
+
+[[fn]]
+name = "ctx_version"
+args = ["a1", "t1"]
+value = "vh1"
+
+[[fn]]
+name = "canonical"
+args = [["c1"]]
+value = "can1"
+
+[[fn]]
+name = "hash"
+args = ["can1"]
+value = "vh1"
+
+[[fn]]
+name = "payload"
+args = ["a1", "t1"]
+value = "pay1"
+
+[[fn]]
+name = "hash"
+args = ["pay1"]
+value = "ph1"
+
+[[fn]]
+name = "payload_hash"
+args = ["a1", "t1"]
+value = "ph1"
+
+[[fn]]
+name = "recorded"
+args = ["a1", "t1", "ph1"]
+value = true
+
+# ---- CTX-03/23/23-full：丢弃与会话 ----
+[[fn]]
+name = "dropped"
+args = ["s1", "t1"]
+value = true
+
+[[fn]]
+name = "logged"
+args = ["s1"]
+value = true
+
+[[fn]]
+name = "labeled"
+args = ["s1"]
+value = true
+
+[[fn]]
+name = "why"
+args = ["s1"]
+value = "w1"
+
+[[fn]]
+name = "falsified"
+args = ["s1"]
+value = true
+
+# ---- CTX-05/11/15/28：选段 ----
+[[fn]]
+name = "selected"
+args = ["s1", "t1"]
+value = true
+
+[[fn]]
+name = "query"
+args = ["q1", "t1"]
+value = true
+
+[[fn]]
+name = "resolvable"
+args = ["q1"]
+value = true
+
+[[fn]]
+name = "match"
+args = ["q1", "s1"]
+value = true
+
+[[fn]]
+name = "intent"
+args = ["i1", "t1"]
+value = true
+
+[[fn]]
+name = "serves"
+args = ["s1", "i1"]
+value = true
+
+[[fn]]
+name = "kind_of"
+args = ["s1"]
+value = "k1"
+
+[[fn]]
+name = "declared_slot"
+args = ["s1"]
+value = true
+
+[[fn]]
+name = "slot_of"
+args = ["s1"]
+value = 0
+
+# ---- CTX-06/07/08/09/13：摘要、交接、拆解、工具输出 ----
+[[fn]]
+name = "summary"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "original"
+args = ["x1"]
+value = "orig1"
+
+[[fn]]
+name = "ctx.refs"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "ctx.refs"
+args = ["orig1"]
+value = []
+
+[[fn]]
+name = "handoff"
+args = ["a1", "b1", "t1"]
+value = true
+
+[[fn]]
+name = "ctx"
+args = ["b1", "t1"]
+value = ["c1"]
+
+[[fn]]
+name = "shared"
+args = ["a1", "b1"]
+value = []
+
+[[fn]]
+name = "decompose"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "subtasks"
+args = ["x1"]
+value = "st1"
+
+[[fn]]
+name = "covers"
+args = ["st1", "x1"]
+value = true
+
+[[fn]]
+name = "tool_output"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "untrusted"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "verifier"
+args = ["x1"]
+value = "v1"
+
+[[fn]]
+name = "producer"
+args = ["x1"]
+value = "p1"
+
+# ---- CTX-12/25/26：过期与稳定前缀 ----
+[[fn]]
+name = "stale"
+args = [["c1"]]
+value = false
+
+[[fn]]
+name = "section"
+args = ["s0", ["c1"]]
+value = false
+
+[[fn]]
+name = "changed"
+args = ["s0", "t1"]
+value = false
+
+[[fn]]
+name = "volatile"
+args = ["c1"]
+value = true
+
+[[fn]]
+name = "stable_prefix"
+args = ["a1", "t1"]
+value = []
+
+[[fn]]
+name = "slot_of"
+args = ["c1"]
+value = 0
+
+# ---- CTX-16/27：预算与超限 ----
+[[fn]]
+name = "inlined"
+args = ["s1"]
+value = true
+
+[[fn]]
+name = "tokens"
+args = ["s1"]
+value = 5
+
+[[fn]]
+name = "unit_budget"
+args = ["k1"]
+value = 10
+
+[[fn]]
+name = "pointer"
+args = ["s1"]
+value = false
+
+[[fn]]
+name = "ref"
+args = ["s1"]
+value = "rf1"
+
+[[fn]]
+name = "resolvable"
+args = ["rf1"]
+value = true
+
+[[fn]]
+name = "lossless_tried"
+args = ["a1"]
+value = false
+
+[[fn]]
+name = "lossless_ok"
+args = ["a1"]
+value = false
+
+[[fn]]
+name = "summarized"
+args = ["a1"]
+value = false
+
+# ---- CTX-18/19/20：覆盖与未知 ----
+[[fn]]
+name = "final"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "evidence_req"
+args = ["a1"]
+value = []
+
+[[fn]]
+name = "read"
+args = ["a1"]
+value = []
+
+[[fn]]
+name = "covers_read"
+args = [[], []]
+value = true
+
+[[fn]]
+name = "declared_unknown"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "arg"
+args = ["e1"]
+value = ["a1", []]
+
+[[fn]]
+name = "missing"
+args = ["a1"]
+value = []
+
+[[fn]]
+name = "locator"
+args = ["a1"]
+value = true
+
+[[fn]]
+name = "entries"
+args = ["a1"]
+value = []
+
+[[fn]]
+name = "hits"
+args = ["e1", "q1"]
+value = false
+
+# ---- CTX-21/22/24：轨迹、内联、检查点 ----
+[[fn]]
+name = "read_span"
+args = ["a1", "f1", "sp1"]
+value = true
+
+[[fn]]
+name = "logged_span"
+args = ["a1", "f1", "sp1"]
+value = true
+
+[[fn]]
+name = "inline"
+args = ["a1", "s1"]
+value = true
+
+[[fn]]
+name = "render"
+args = ["a1"]
+value = "r1"
+
+[[fn]]
+name = "text"
+args = ["s1"]
+value = "txt1"
+
+[[fn]]
+name = "appears"
+args = ["r1", "txt1"]
+value = true
+
+[[fn]]
+name = "rejected"
+args = ["a1", "s1"]
+value = false
+
+[[fn]]
+name = "cold_face"
+args = ["a1", "t1"]
+value = ["k1"]
+
+[[fn]]
+name = "size"
+args = [["k1"]]
+value = 1
+
+[[fn]]
+name = "turn"
+args = ["a1", "t1"]
+value = 4
+
+[[fn]]
+name = "divisible"
+args = [4, 2]
+value = true
+
+[[fn]]
+name = "checkpoint"
+args = ["a1", "t1"]
+value = true
+
+# ---- 跨书父公式 CTX-06←RT-03 / CTX-08←RT-02 / CTX-21←AGT-03 ----
+[[fn]]
+name = "terms"
+args = ["v1"]
+value = []
+
+[[fn]]
+name = "form.of"
+args = ["v1"]
+value = "fov1"
+
+[[fn]]
+name = "src"
+args = ["fov1"]
+value = "s1v"
+
+[[fn]]
+name = "terms"
+args = ["s1v"]
+value = []
+
+[[fn]]
+name = "syms"
+args = ["fov1"]
+value = []
+
+[[fn]]
+name = "minted"
+args = ["m1"]
+value = true
+
+[[fn]]
+name = "trace"
+args = ["v1"]
+value = ["m1"]
+
+[[fn]]
+name = "invoked"
+args = ["a1", "d1"]
+value = true
+
+[[fn]]
+name = "rec"
+args = ["e1"]
+value = ["a1", "d1"]
