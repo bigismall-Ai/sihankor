@@ -1577,3 +1577,192 @@ value = ["m2"]
 name = "minted"
 args = ["m1"]
 value = true
+
+# RT-08：covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)
+
+[[case]]
+id = "B5-17"
+fact = "RT-08"
+expected = false
+note = "自称全覆盖（covered 记真），可 m1 是炼过的（minted 记真）却不在它的溯源 trace 里：漏了一件炼过的，全称不成立。"
+[case.assign]
+x = "v1"
+[case.domains]
+m = ["m1"]
+[[case.fn]]
+name = "minted"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "trace"
+args = ["v1"]
+value = []
+[[case.fn]]
+name = "covered"
+args = ["v1"]
+value = true
+
+# RT-10：smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))
+
+[[case]]
+id = "B5-18"
+fact = "RT-10"
+expected = false
+note = "自称有走私词（smuggle 记真），可它出现的每个词 w1 都在符号表里（syms 含 w1）：有户口的词不算走私。"
+[case.assign]
+v = "v1"
+[case.domains]
+t = ["w1"]
+[[case.fn]]
+name = "terms"
+args = ["v1"]
+value = ["w1"]
+[[case.fn]]
+name = "syms"
+args = ["v1"]
+value = ["w1"]
+[[case.fn]]
+name = "src"
+args = ["v1"]
+value = "s1"
+[[case.fn]]
+name = "terms"
+args = ["s1"]
+value = ["w1"]
+[[case.fn]]
+name = "smuggle"
+args = ["v1"]
+value = true
+
+# GRA-06：cycle(G) ⟺ ∃ x . ∃ y . edge(x, y) ∧ y ∈ closure(G, x)
+
+[[case]]
+id = "B5-19"
+fact = "GRA-06"
+expected = false
+note = "自称有环（cycle 记真），可 n1→n2 那条边去的 n2 不在 n1 的闭包里（闭包只有 n1）：走得出去走不回来，没有环。"
+[case.assign]
+G = "G1"
+[case.domains]
+x = ["n1"]
+y = ["n2"]
+[[case.fn]]
+name = "edge"
+args = ["n1", "n2"]
+value = true
+[[case.fn]]
+name = "closure"
+args = ["G1", "n1"]
+value = ["n1"]
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = true
+
+# GRA-07：acyclic(G) ⟺ ¬cycle(G)
+
+[[case]]
+id = "B5-20"
+fact = "GRA-07"
+expected = false
+note = "自称无环（acyclic 记真），可这张图判出有环（cycle 记真）：有环就不能叫无环。"
+[case.assign]
+G = "G1"
+[[case.fn]]
+name = "cycle"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+
+# GRA-08：dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)
+
+[[case]]
+id = "B5-21"
+fact = "GRA-08"
+expected = false
+note = "自称 DAG（dag 记真），可血缘族 G_prov 判出有环（cycle 记真）：三族里一族有环就不是 DAG。"
+[case.assign]
+G = "G1"
+G_orch = "Gorch"
+G_imp = "Gimp"
+G_prov = "Gprov"
+[[case.fn]]
+name = "acyclic"
+args = ["G1"]
+value = true
+[[case.fn]]
+name = "cycle"
+args = ["Gorch"]
+value = false
+[[case.fn]]
+name = "cycle"
+args = ["Gimp"]
+value = false
+[[case.fn]]
+name = "cycle"
+args = ["Gprov"]
+value = true
+[[case.fn]]
+name = "dag"
+args = ["G1"]
+value = true
+
+# GRA-10：derived_from(d, x) ⟺ d ∈ closure(G_prov, x)
+
+[[case]]
+id = "B5-22"
+fact = "GRA-10"
+expected = false
+note = "自称派生自 x（derived_from 记真），可 x 的血缘闭包里只有 d2，没有 d1：不在上游闭包里就不是派生自它。"
+[case.assign]
+d = "d1"
+x = "x1"
+G_prov = "Gprov"
+[[case.fn]]
+name = "closure"
+args = ["Gprov", "x1"]
+value = ["d2"]
+[[case.fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = true
+
+# GRA-12：reject(x) ⟺ Tide(x) = rollback(x)
+
+[[case]]
+id = "B5-23"
+fact = "GRA-12"
+expected = false
+note = "自称判退（reject 记真），可这一潮落的是 commit 而回滚位是 rollback，两者不等：没走到回滚不算判退。"
+[case.assign]
+x = "p1"
+[[case.fn]]
+name = "Tide"
+args = ["p1"]
+value = "commit"
+[[case.fn]]
+name = "rollback"
+args = ["p1"]
+value = "rollback"
+[[case.fn]]
+name = "reject"
+args = ["p1"]
+value = true
+
+# GRA-13：derived(g, v) ⟺ g ≠ v
+
+[[case]]
+id = "B5-24"
+fact = "GRA-13"
+expected = false
+note = "版本确实不同（g=v1≠v2=v），却记成不陈旧（derived 记假）：版本不等就是陈旧，右真左假，充要式塌。"
+[case.assign]
+g = "v1"
+v = "v2"
+[[case.fn]]
+name = "derived"
+args = ["v1", "v2"]
+value = false
