@@ -1799,7 +1799,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3539,7 +3539,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content -> count"
 term = ""
 note = "集合基数（一元：集合）；冷面清单的条目数。"
 
@@ -3919,7 +3919,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> verdict"
 term = ""
 note = "验收门给出的判值（一元；取值口径同证据三值常量）；门的内部逻辑在式子语言外，列本原。"
 
@@ -4324,7 +4324,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "real -> real"
 term = ""
 note = "绝对值：偏差取正数（式子用 |x| 不可解析，改记 abs(x)）。"
 
@@ -4335,7 +4335,7 @@ arity = 1
 defined_in = "EVC-03"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "动作谓词：是否真的动手了（执行律左侧出现位：EVC-03）。"
 
@@ -4346,7 +4346,7 @@ arity = 1
 defined_in = "EVC-05"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> real"
 term = ""
 note = "基线值：某指标在冻结时刻的基准（左侧出现位：EVC-05）。"
 
@@ -4357,7 +4357,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content -> content -> verdict"
 term = ""
 note = "对照：干预后结果与事前冻结预期的比较。"
 
@@ -4368,7 +4368,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id"
 term = ""
 note = "投事件：定时器到点只投事件、不直接启 run。"
 
@@ -4379,7 +4379,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content -> real"
 term = ""
 note = "法源指纹：源件内容哈希。"
 
@@ -4390,7 +4390,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id -> real"
 term = ""
 note = "冻结指纹：基线锚住的那份指纹。"
 
@@ -4401,7 +4401,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id"
 term = ""
 note = "人签：机器永不自签，重冻只认人签。"
 
@@ -4412,7 +4412,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id -> content"
 term = ""
 note = "法源件：基线锚的那一侧（判据侧件）。"
 
@@ -4423,7 +4423,7 @@ arity = 2
 defined_in = "EVC-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> time"
 term = ""
 note = "病灶谓词：某指标某时刻是否超阈（左侧出现位：EVC-01）。"
 
@@ -4434,7 +4434,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "time -> real"
 term = ""
 note = "测量值：潮汐重算的现势读数。"
 
@@ -4445,7 +4445,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id"
 term = ""
 note = "可逆性判据：动作可逆才准自动动手。"
 
@@ -4456,7 +4456,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id"
 term = ""
 note = "启 run：真正起执行（定时器不得直接启）。"
 
@@ -4467,7 +4467,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id"
 term = ""
 note = "定时器到点。"
 
@@ -4765,7 +4765,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> prod id (prod content content)"
 term = ""
 note = "项位被套用：幂等键三件（作用域×键×请求哈希）；原始符号（定义候裁）。"
 
@@ -4776,7 +4776,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> id"
 term = ""
 note = "项位被套用：消费作用域；原始符号（定义候裁）。"
 
@@ -4787,7 +4787,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用：消费键；原始符号（定义候裁）；与 witness 求值器内部 key() 函数无关。"
 
@@ -4798,7 +4798,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "谓词：账上已有确定性程序记的完成记录；原始符号（定义候裁）。"
 
@@ -4809,7 +4809,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "谓词：重放原结果（不重执行）；原始符号（定义候裁）。"
 
@@ -4820,7 +4820,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "谓词：同键换请求哈希即冲突；原始符号（定义候裁）。"
 
@@ -4831,7 +4831,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "谓词：到期后的合法重派；原始符号（定义候裁）。"
 
@@ -4842,7 +4842,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id -> time"
 term = ""
 note = "谓词：观察面触发（新事实到达）二元（事实×时刻）；EVC-07 到达律左侧；定义候裁。"
 
@@ -4853,7 +4853,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id -> time"
 term = ""
 note = "谓词：观察面出现新事实二元（事实×时刻）；EVC-07 到达律；定义候裁。"
 
@@ -4864,7 +4864,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "set content"
 term = ""
 note = "谓词：防抖窗内新事实聚成一次唤醒（一元：窗）；EVC-07 到达律；定义候裁。"
 
@@ -4875,7 +4875,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "set content -> count"
 term = ""
 note = "项位被套用：窗内唤醒次数（一元：窗）；EVC-07 到达律；原始符号（定义候裁）。"
 
@@ -4886,7 +4886,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id -> time"
 term = ""
 note = "谓词：闹钟到期判据二元（闹钟×时刻）；EVC-08 到期律左侧；定义候裁。"
 
@@ -4897,7 +4897,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "id -> time"
 term = ""
 note = "项位被套用：到期时刻（一元：闹钟）；EVC-08 到期律；原始符号（定义候裁）。"
 
@@ -4908,7 +4908,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content"
 term = ""
 note = "谓词：幂等投递（一元：投递请求）；EVC-08 到期律；定义候裁。"
 
@@ -4919,7 +4919,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "time -> time"
 term = ""
 note = "项位被套用：当前时刻（一元：时刻）；EVC-08 到期律；原始符号（定义候裁）。"
 
