@@ -1,0 +1,529 @@
+# 整册单一有限模型 —— tide-transaction（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 38 条公式（含跨书父公式 TID-01←ONT-04、THM-04←ONT-08）
+# 在同一有限模型下同时为真。
+#
+# 世界观（人话）：图 G 为空（无环），账 L 里有一涨一落两条记录（flow/ebb 各一），
+# 一次闭合检查通过（closed.test 真），于是判提交（Tide=commit）；审计进程只读且幂等。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "tide-transaction"
+kind = "whole-book"
+note = "整册模型：空图无环、一涨一落入账、闭合检查通过判提交、审计只读幂等。"
+
+[assign]
+C = "C1"
+G = []
+G_imp = []
+G_orch = []
+G_prov = []
+L = ["fr1", "er1"]
+L0 = []
+L1 = []
+Reach = []
+Registry = []
+d = "d1"
+dj = "dj1"
+dk = "dk1"
+e = "e1"
+g = "g1"
+i = "i1"
+p = "p1"
+u = "u1"
+v = "v1"
+x = "x1"
+plan = "pl1"
+sc = "sc1"
+nil = "nil1"
+Raw = "Raw1"
+"audit.process" = "ap1"
+audit_ok = true
+"closed.value" = "cv1"
+"stale.value" = true
+closure_check = "closure_check1"
+gloss = "gloss1"
+invocation = "invocation1"
+version = "version1"
+"ebb.all" = ["er1"]
+"flow.all" = ["fr1"]
+
+[domains]
+c = ["c0"]
+d = ["d0"]
+e = ["e0"]
+i = ["i0"]
+p = ["p0"]
+r = ["r0"]
+u = ["u0"]
+x = ["x0"]
+y = ["y0"]
+
+# ---- GRA-01/02/03/04/06/07/08/10：图与环 ----
+[[fn]]
+name = "fold"
+args = [["fr1", "er1"], "invocation1"]
+value = []
+
+[[fn]]
+name = "stored"
+args = ["r0"]
+value = false
+
+[[fn]]
+name = "reverse"
+args = ["r0", []]
+value = false
+
+[[fn]]
+name = "cycle"
+args = ["pl1"]
+value = false
+
+[[fn]]
+name = "reject"
+args = ["pl1"]
+value = false
+
+[[fn]]
+name = "acyclic"
+args = [[]]
+value = true
+
+[[fn]]
+name = "edge"
+args = ["x0", "y0"]
+value = false
+
+[[fn]]
+name = "closure"
+args = [[], "x0"]
+value = []
+
+[[fn]]
+name = "cycle"
+args = [[]]
+value = false
+
+[[fn]]
+name = "dag"
+args = [[]]
+value = true
+
+[[fn]]
+name = "derived_from"
+args = ["d1", "x1"]
+value = false
+
+[[fn]]
+name = "closure"
+args = [[], "x1"]
+value = []
+
+# ---- GRA-12/13/14：回滚、派生、提交签核 ----
+[[fn]]
+name = "Tide"
+args = ["x1"]
+value = "CM"
+
+[[fn]]
+name = "rollback"
+args = ["x1"]
+value = "RB"
+
+[[fn]]
+name = "reject"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "derived"
+args = ["g1", "v1"]
+value = true
+
+[[fn]]
+name = "repo.commit"
+args = ["c0"]
+value = false
+
+[[fn]]
+name = "signoff.packet"
+args = ["c0"]
+value = "spk0"
+
+[[fn]]
+name = "signoff.signed"
+args = ["spk0"]
+value = true
+
+# ---- TID-01/02/03/04：影响集、波、两账 ----
+[[fn]]
+name = "Affect"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "hash"
+args = ["v1"]
+value = "hv1"
+
+[[fn]]
+name = "hash"
+args = ["u1"]
+value = "hu1"
+
+[[fn]]
+name = "wave"
+args = ["u1", "v1"]
+value = true
+
+[[fn]]
+name = "out"
+args = ["p1"]
+value = "op1"
+
+[[fn]]
+name = "flow.record"
+args = ["p1", "u1", "op1"]
+value = "fr1"
+
+[[fn]]
+name = "consumed"
+args = ["u1"]
+value = "cu1"
+
+[[fn]]
+name = "accept"
+args = ["u1"]
+value = true
+
+[[fn]]
+name = "ebb.record"
+args = ["u1", "p1", "cu1", true]
+value = "er1"
+
+# ---- TID-05/06/07/09/14：闭合、判提交、值 ----
+[[fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "paired"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "hash_ok"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "pass_all"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "commit"
+args = ["x1"]
+value = "CM"
+
+[[fn]]
+name = "fold"
+args = [["fr1", "er1"], "closure_check1"]
+value = "cv1"
+
+[[fn]]
+name = "accept"
+args = ["e1"]
+value = true
+
+[[fn]]
+name = "consumed"
+args = ["e1"]
+value = "ce1"
+
+[[fn]]
+name = "hash"
+args = ["ce1"]
+value = "hce1"
+
+[[fn]]
+name = "out"
+args = ["e1"]
+value = "oe1"
+
+[[fn]]
+name = "hash"
+args = ["oe1"]
+value = "hce1"
+
+[[fn]]
+name = "tide.run"
+args = ["x1"]
+value = "CM"
+
+# ---- TID-08/10/11/12：手写、配对、哈希、重算 ----
+[[fn]]
+name = "handwritten"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "derived_from"
+args = ["d0", "x1"]
+value = false
+
+[[fn]]
+name = "out"
+args = ["p0"]
+value = "op0"
+
+[[fn]]
+name = "flow.record"
+args = ["p0", "u0", "op0"]
+value = "fr0"
+
+[[fn]]
+name = "ebb.record"
+args = ["u0", "p0", "cu0", true]
+value = "er0"
+
+[[fn]]
+name = "consumed"
+args = ["u0"]
+value = "cu0"
+
+[[fn]]
+name = "accept"
+args = ["u0"]
+value = true
+
+[[fn]]
+name = "edge.all"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "accept"
+args = ["e0"]
+value = true
+
+[[fn]]
+name = "recompute"
+args = ["u0"]
+value = 0
+
+[[fn]]
+name = "out"
+args = ["u0"]
+value = "ou0"
+
+[[fn]]
+name = "hash"
+args = ["ou0"]
+value = "hou0"
+
+[[fn]]
+name = "hash"
+args = [0]
+value = "h0"
+
+# ---- THM-01/02/03/04：账本定理 ----
+[[fn]]
+name = "count"
+args = [["fr1"]]
+value = 1
+
+[[fn]]
+name = "count"
+args = [["er1"]]
+value = 1
+
+[[fn]]
+name = "edge.all"
+args = [[]]
+value = ["e0"]
+
+[[fn]]
+name = "count"
+args = [["e0"]]
+value = 1
+
+[[fn]]
+name = "recompute"
+args = ["u1"]
+value = 1
+
+[[fn]]
+name = "state"
+args = ["CM"]
+value = "done"
+
+[[fn]]
+name = "full"
+args = ["x1"]
+value = "f1"
+
+[[fn]]
+name = "state"
+args = ["f1"]
+value = "done"
+
+[[fn]]
+name = "hash"
+args = [[]]
+value = "hempty"
+
+[[fn]]
+name = "derived"
+args = ["gloss1", "version1"]
+value = true
+
+[[fn]]
+name = "pure"
+args = ["C1"]
+value = true
+
+[[fn]]
+name = "devices"
+args = ["C1"]
+value = []
+
+# ---- AUD-01..11：审计 ----
+[[fn]]
+name = "readonly"
+args = ["ap1"]
+value = true
+
+[[fn]]
+name = "idempotent"
+args = ["ap1"]
+value = true
+
+[[fn]]
+name = "after"
+args = ["ap1", "ap1"]
+value = "ap1"
+
+[[fn]]
+name = "orphan"
+args = ["i1"]
+value = false
+
+[[fn]]
+name = "dead"
+args = ["e1"]
+value = false
+
+[[fn]]
+name = "witnessed"
+args = ["e1"]
+value = false
+
+[[fn]]
+name = "ebb.check"
+args = ["e1"]
+value = "ec1"
+
+[[fn]]
+name = "hidden"
+args = ["e1"]
+value = false
+
+[[fn]]
+name = "audit.run"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "readonly"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "idempotent"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "witnessed"
+args = ["x1"]
+value = false
+
+[[fn]]
+name = "slice"
+args = [[], "x1"]
+value = "slx1"
+
+[[fn]]
+name = "hash"
+args = ["slx1"]
+value = "hslx1"
+
+[[fn]]
+name = "after"
+args = ["x1", "x1"]
+value = "x1"
+
+[[fn]]
+name = "flow.record"
+args = ["x1", "u0", "ox1"]
+value = "fx1"
+
+[[fn]]
+name = "out"
+args = ["x1"]
+value = "ox1"
+
+[[fn]]
+name = "ran_checks"
+args = ["sc1"]
+value = ["chk1"]
+
+[[fn]]
+name = "catalog"
+args = ["sc1"]
+value = ["chk1"]
+
+[[fn]]
+name = "witnessed"
+args = ["i0"]
+value = false
+
+[[fn]]
+name = "ebb.check"
+args = ["e0"]
+value = "ec0"
+
+# ---- 跨书父公式：TID-01←ONT-04 / THM-04←ONT-08 ----
+[[fn]]
+name = "connect"
+args = ["dj1", "dk1"]
+value = false
+
+[[fn]]
+name = "Out"
+args = ["dj1"]
+value = "o1"
+
+[[fn]]
+name = "In"
+args = ["dk1"]
+value = "i1"
+
+[[fn]]
+name = "sig"
+args = ["i0"]
+value = "sig0"
+
+[[fn]]
+name = "effect"
+args = ["i1"]
+value = false
+
+[[fn]]
+name = "sig"
+args = ["i1"]
+value = "sig1"
