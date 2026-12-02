@@ -10,6 +10,8 @@
 代码只求值：一件钉面＝一件 runtime 考题件，门跑的时候就在跑它。
 每件独立进程跑（跨件状态不串：runtime 考题多有全局态打桩，串跑会互相污染）。
 跑法与 runtime/tests 既有约定同款：cwd=runtime，PYTHONPATH 指向仓根。
+测试解释器需 zstd 后端：第三方 zstandard 或 Python 3.14 标准库 compression.zstd
+（无后端时 blobstore／memory 钉面红＝环境红，门 JSON detail 的 python／zstd 两格供分辨）。
 """
 from __future__ import annotations
 
@@ -47,15 +49,44 @@ def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
 
 
 def run_one(rel: str) -> tuple[bool, str]:
-    """一件钉面＝一个独立进程的真跑（cwd=runtime，PYTHONPATH=仓根）。"""
+    """一件钉面＝一个独立进程的真跑（cwd=runtime，PYTHONPATH=仓根，PATH 钉门解释器）。"""
     name = Path(rel).name
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT)
+    # 子测试里可能有裸 `python3`（如 test_health 的确认命令跑 py/lesion.py）：PATH
+    # 首段钉成门自己的解释器目录，别让外部 shell 的 python3（可能是 3.9，无 tomllib）漂进来。
+    env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name],
         cwd=str(ROOT / "runtime"), env=env, capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return proc.returncode == 0, (tail[-1][:160] if tail else "")
+
+
+def env_readings() -> dict:
+    """门 JSON 的环境两格：解释器版本＋zstd 后端在不在。
+
+    子进程统一用 sys.executable 起，同一门换解释器跑读数不同：门读数必须
+    能分辨「代码红」还是「环境红」（无 zstd 后端时 blobstore／memory 钉面红）。
+    blobstore 导入失败（路径不通／库坏）＝zstd false，门本身不因此崩。
+    """
+    out = {"python": sys.version.split()[0], "zstd": False}
+    runtime_dir = str(ROOT / "runtime")
+    inserted = runtime_dir not in sys.path
+    if inserted:
+        sys.path.insert(0, runtime_dir)
+    try:
+        from sihruntime import blobstore
+        out["zstd"] = bool(blobstore.zstd_available())
+    except Exception:
+        pass
+    finally:
+        if inserted:
+            try:
+                sys.path.remove(runtime_dir)
+            except ValueError:
+                pass
+    return out
 
 
 def witnessed(rel: str) -> list[str]:
@@ -195,6 +226,7 @@ def main(argv: list[str]) -> int:
     print(json.dumps({"tool": "runtime-tests",
                       "status": "ok" if not failed else "reject",
                       "detail": {"pin": len(pin), "failed": failed,
+                                 **env_readings(),
                                  **({"known_reds_new": new_red}
                                     if known_path else {})},
                       "forms_pending": []}, ensure_ascii=False))
