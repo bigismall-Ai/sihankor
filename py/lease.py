@@ -35,6 +35,7 @@ import contextlib
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tomllib
@@ -658,12 +659,63 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
-def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
-    """运行账里该 run 的会话必须已停；账坏＝失败关闭。"""
+# —— 运行账切库（S3c）：取消前的「在跑会话」判定读 SQLite 流 taskbook-runs ——
+# 判据住 core/law/ledger-policy.toml（流声明 taskbook-runs：kind_key=event／entity_key=run_id／
+#   库路 SIH_LEDGER_DB）；底座住 py/ledgerdb.py（S1·只求值）。旧账文件降为只读史——只在
+#   「流无行／流里没有该 run 的 dispatched 行」时回退（S3b 之前派的老行只在文件里）。
+# 库坏（开库红／读红／政策件不合）⇒ 失败关闭：抛 LeaseError，不许当「已停」放行取消。
+RUNS_STREAM = "taskbook-runs"
+
+
+def _runs_db_dispatched(run_id: str) -> list[dict]:
+    """读台账库流 taskbook-runs 里该 run 的 dispatched 行（seq 升序；末行＝最新）。
+
+    返回空列表＝「库面没有可判的行」（流未声明／库不在盘／流无行／无该 run 的行）
+    ⇒ 调用方回退旧文件读法（迁移期兼容）。
+    库面出错 ⇒ 抛 LeaseError（失败关闭，不静默降级成「已停」）。
+    """
+    if not run_id:
+        return []
+    ldb = _db_module()
+    try:
+        pol = ldb.load_policy()
+        if RUNS_STREAM not in pol.get("streams", {}):
+            return []                       # 流未在政策件声明 ⇒ 库面无此流（回退文件面）
+        db_path = Path(ldb.resolve_db_path(pol, None))
+        if not db_path.is_file():
+            return []                       # 库不在盘 ⇒ 不可用（回退文件面；读面不凭空建库）
+        conn = ldb.connect(None, pol)
+        try:
+            ldb.init_db(conn)
+            if ldb.count_events(conn, RUNS_STREAM) == 0:
+                return []                   # 流空 ⇒ 回退文件面（迁移期兼容）
+            rows: list[dict] = []
+            for rec in ldb.iter_events(conn, RUNS_STREAM):
+                payload = rec.get("payload")
+                if not isinstance(payload, dict):
+                    continue
+                kind = str(rec.get("kind") or "")
+                if str(payload.get("event") or kind) != "dispatched":
+                    continue
+                rid = str(payload.get("run_id") or rec.get("entity_key") or "")
+                if rid != str(run_id):
+                    continue
+                rows.append(payload)
+            return rows
+        finally:
+            conn.close()
+    except ldb.LedgerError as exc:
+        raise LeaseError(f"台账库读红（流 {RUNS_STREAM}）：{exc}——取消拒") from exc
+    except sqlite3.Error as exc:
+        raise LeaseError(f"台账库读红（流 {RUNS_STREAM}）：{exc}——取消拒") from exc
+
+
+def _runs_file_dispatched(repo: Path, policy: dict, run_id: str) -> list[dict]:
+    """旧运行账文件面：该 run 的 dispatched 行（坏行＝失败关闭，与旧读法同一纪律）。"""
     rel = str(policy["wiring"]["taskbook_runs_path"])
     path = repo / rel
-    if not path.exists() or not run_id:
-        return True
+    if not path.exists():
+        return []
     dispatched: list[dict] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -675,9 +727,34 @@ def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
         if isinstance(row, dict) and str(row.get("run_id")) == run_id \
                 and row.get("event") == "dispatched":
             dispatched.append(row)
+    return dispatched
+
+
+def _session_pid(row: dict) -> int:
+    """运行账行的会话 pid（不是整数＝账坏⇒失败关闭，不许猜 0 当「已停」）。"""
+    raw = row.get("session_pid")
+    try:
+        return int(raw or 0)
+    except (TypeError, ValueError) as exc:
+        raise LeaseError(f"运行账行的 session_pid 不是整数（{raw!r}）——取消拒") from exc
+
+
+def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
+    """运行账里该 run 的会话必须已停；账坏＝失败关闭。
+
+    S3c：判据先读 SQLite 流 taskbook-runs（S3b 起新派单行只进库、旧文件不再接新行——
+    只读文件会看不见新会话、把「在跑」误判成「已停」）。库面没有可判的行（流未声明／
+    库不在盘／流无行／无该 run 行）⇒ 回退旧文件读法（S3b 之前的老行只在文件里）。
+    库面出错 ⇒ 抛 LeaseError（失败关闭，不许当「已停」放行取消）。
+    """
+    if not run_id:
+        return True
+    dispatched = _runs_db_dispatched(run_id)
+    if not dispatched:
+        dispatched = _runs_file_dispatched(repo, policy, run_id)
     if not dispatched:
         return True
-    return not _pid_alive(int(dispatched[-1].get("session_pid") or 0))
+    return not _pid_alive(_session_pid(dispatched[-1]))
 
 
 def _cancel_facts(repo: Path, L: dict) -> tuple[bool, bool, int, str]:
