@@ -4,7 +4,7 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（4 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：12 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：14 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 10 次；用过转换的公式：AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-36、AGT-40。
   本册降级 8 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
@@ -79,8 +79,6 @@ axiom limit : U → U
 axiom llm_judge : U → Prop
 axiom max_calls : U → U
 axiom max_turns : U → U
-axiom member : U → Prop
-axiom mentioned : U → Prop
 axiom moved : U → U → U → Prop
 axiom next_state : U → U
 axiom none : U
@@ -130,6 +128,7 @@ axiom wo.snap : U → U
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
 axiom SContent : Type
 axiom SId : Type
+axiom SState : Type
 axiom S_sk_1 : Type
 axiom S_sk_2 : Type
 axiom coerce_id_content : SId → SContent
@@ -139,6 +138,9 @@ noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 namespace Coerced
 axiom L : List SContent
 axiom advanced : SContent → Nat → Prop
+axiom agt.idle : SState
+axiom agt.removed : SState
+axiom agt.running : SState
 axiom budget : SContent → Nat
 axiom canon : SContent → SContent
 axiom committed : SId → Prop
@@ -156,9 +158,12 @@ axiom judged : SId → Nat
 axiom last_progress : SId → Nat → Nat
 axiom ledger_ok : SId → Prop
 axiom lock : SContent → SContent
+axiom member : SContent → Prop
+axiom mentioned : SContent → Prop
 axiom min_ratio : SId → Nat
 axiom must_review : SContent → Prop
 axiom must_review_cmd : SContent → Prop
+axiom object_state : SContent → SState
 axiom pending_sign : SContent → Prop
 axiom plate_table : SId → SContent
 axiom rec_pair : SContent → Prod SId SId
@@ -281,10 +286,9 @@ axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_re
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_21 (a : U) : ((Eq (object_state a) agt.idle) → (∀ d : U, (Not (invoked a d))))
 
--- [AGT-22] 提及即唤醒
+-- [AGT-22] 提及即唤醒（真类型）
 --   原文：mentioned(a) → object_state(a) ≠ agt.idle
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_22 (a : U) : ((mentioned a) → (Ne (object_state a) agt.idle))
+axiom F_AGT_22 (a : SContent) : ((Coerced.mentioned a) → (Ne (Coerced.object_state a) Coerced.agt.idle))
 
 -- [AGT-23] 团队静默判据
 --   原文：silent(t) ⟺ ∀ m . ¬advanced(m, t)
@@ -295,10 +299,9 @@ axiom F_AGT_23 (t : U) : (Iff (silent t) (∀ m : U, (Not (advanced m t))))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged_window t) (Not (completed task))))
 
--- [AGT-25] 成员态闭集
+-- [AGT-25] 成员态闭集（真类型）
 --   原文：member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_25 (m : U) : ((member m) → (Or (Or (Eq (object_state m) agt.running) (Eq (object_state m) agt.idle)) (Eq (object_state m) agt.removed)))
+axiom F_AGT_25 (m : SContent) : ((Coerced.member m) → (Or (Or (Eq (Coerced.object_state m) Coerced.agt.running) (Eq (Coerced.object_state m) Coerced.agt.idle)) (Eq (Coerced.object_state m) Coerced.agt.removed)))
 
 -- [AGT-26] 终态不可复活
 --   原文：¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)

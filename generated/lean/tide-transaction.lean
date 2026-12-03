@@ -4,7 +4,7 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（1 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：1 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：2 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 1 次；用过转换的公式：GRA-03。
   本册降级 7 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · GRA-01：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
@@ -72,13 +72,11 @@ axiom edge.all : U → U
 axiom flow.all : U
 axiom flow.record : U → U → U → U
 axiom u_fold : U → U → U  -- 原 fold
-axiom full : U → U
 axiom handwritten : U → Prop
 axiom hash : U → U
 axiom hash_ok : U → Prop
 axiom hidden : U → Prop
 axiom idempotent : U → Prop
-axiom object_state : U → U
 axiom orphan : U → Prop
 axiom out : U → U
 axiom paired : U → Prop
@@ -104,14 +102,18 @@ axiom witnessed : U → Prop
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
 axiom SContent : Type
 axiom SId : Type
+axiom SState : Type
 axiom coerce_id_content : SId → SContent
 noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
 namespace Coerced
 axiom G : List SId
+axiom full : SId → SContent
+axiom object_state : SContent → SState
 axiom reverse : SContent → List SId → Prop
 axiom stored : SId → Prop
+axiom tide.run : SId → SContent
 end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -225,9 +227,9 @@ axiom F_TID_14 (x : U) : (Eq (tide.run x) (Tide x))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb.all)) (uMul (uNum 2) (count (edge.all G)))) (uLe (recompute_count u) (uNum 1))))
 
--- [THM-02] 增量即全量
+-- [THM-02] 增量即全量（真类型）
 --   原文：object_state(tide.run(x)) = object_state(full(x))
-axiom F_THM_02 (x : U) : (Eq (object_state (tide.run x)) (object_state (full x)))
+axiom F_THM_02 (x : SId) : (Eq (Coerced.object_state (Coerced.tide.run x)) (Coerced.object_state (Coerced.full x)))
 
 -- [THM-03] 失败的潮无痕
 --   原文：¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)

@@ -2974,9 +2974,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> state"
+type = "∀ α ∈ {id, content}. α -> state"
 term = "object-state"
-note = "P5-E 拆名二批：一个运行对象（代理／租约／潮汐结果）当下的状态。AGT-21/22/25、LSE-01/02/03/04/05/14、THM-02；与断言宿主态 state（claim -> state，EVI-03）分名。"
+note = "P5-E 拆名二批：一个运行对象（代理／租约／潮汐结果）当下的状态。AGT-21/22/25、LSE-01/02/03/04/05/14、THM-02；与断言宿主态 state（claim -> state，EVI-03）分名。L2 完整泛型（诊断补表）：对象位 id（代理标识）／content（对象内容）两读；有界防「任何东西都有状态」假绿。"
 
 [[symbol]]
 name = "output"
