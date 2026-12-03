@@ -33,7 +33,7 @@ stdout 末行输出单行 JSON。
  10. 核签      signoff check          （政策件、签核台账与包仓五红线、D1 收签流、夹具负正测；
               RUL signoff-d0/signoff-packet/preflight-screws §三）
  11. 誊写      transcriber --check    （铭牌、事件链、账图对账；RUL transcriber-v1）
- 12. Lean      lean-sketch --all
+ 12. Lean      lean-sketch --all --semantic（语义档：真运算真类型，与已提交生成书同档零差）
  13. 通道      intake --replay-all
  14. 视图      view --check           （模板件、回指列、材料册；RUL view-template）
  15. 铁鸟      pcm --check            （PCM 全跑＋报告新鲜度＋账链自洽＋零未处置偏差；RUL iron-bird-env）
@@ -112,7 +112,7 @@ GATES = [
     ("符号", "symbols", []),
     ("核签", "signoff", ["check"]),
     ("誊写", "transcriber", ["--check"]),
-    ("Lean", "lean-sketch", ["--all"]),
+    ("Lean", "lean-sketch", ["--all", "--semantic"]),
     ("通道", "intake", ["--replay-all"]),
     ("视图", "view", ["--check"]),
     ("铁鸟", "pcm", ["--check"]),

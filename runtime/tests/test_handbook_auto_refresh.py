@@ -296,7 +296,7 @@ class HookAutoRefreshTest(unittest.TestCase):
 
     def test_hook_still_runs_gates_and_refresh_is_last(self):
         src = HOOK.read_text(encoding="utf-8")
-        for needle in ("py/signoff.py check", "py/lean_sketch.py --all",
+        for needle in ("py/signoff.py check", "py/lean_sketch.py --all --semantic",
                        "py/tide_poc.py --hook", "py/platec.py --staged",
                        "py/enforcement_registry.py --staged"):
             self.assertIn(needle, src, f"续鲜批不得动既有门：{needle}")

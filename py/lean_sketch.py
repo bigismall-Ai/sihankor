@@ -46,7 +46,7 @@ stdout 末行输出单行 JSON。
     · `type` 注记（`(x : T)`）是元语言声明，不是 Lean 类型 → 语义档不接（与旧译法同判，进降级账）。
   负例自证：每次跑都跑 selftest_type_layer（坏式三条＋prop 误用负例一条必须被杀、
   好式六条必须过且 Lean 真接受），
-  不传 --semantic 也跑——pre-commit 的 `lean_sketch --all` 即把它带进 CI。
+  不传 --semantic 也跑——pre-commit 的 `lean_sketch --all --semantic` 即把它带进 CI。
 """
 from __future__ import annotations
 
@@ -1652,7 +1652,7 @@ def render_semantic_checked(book: dict, sig: dict[str, dict], sorts: SortTable,
 # ==========================================================================
 # 三·六、类型层负例自证（闸可杀，不自证）——坏式必须红、好式必须绿
 # ==========================================================================
-# 每次跑都跑（不传 --semantic 也跑）：pre-commit 调 `lean_sketch --all`，本段随之进 CI。
+# 每次跑都跑（不传 --semantic 也跑）：pre-commit 调 `lean_sketch --all --semantic`，本段随之进 CI。
 # 坏式＝故意让种类对不上（集合位给计数、命题位给计数），必须判不了（整册退旧译法）；
 # 好式＝把 ∈／⊆／Σ／∪／有界量词四条真运算各写一次，另加 `st_holds(st_idv)`（id→content
 # 单向 coercion 正例），必须判得了，且 Lean 真接受；坏式另加「content 传 id 位」反向负例。
