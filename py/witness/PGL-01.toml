@@ -1,0 +1,98 @@
+# 见证夹具：PGL-01（内容寻址）
+# 判据：core/mathematical-model/ledger.toml PGL-01；页号格式住 core/law/ledger-policy.toml [page]。
+# 执法点：py/page_ledger/page.py compute_page_id／validate_page（page_id 自寻址重算）。
+# 赋值口径：pid／rep 的值是页号串；body 是页体规范形的代名（同号必同体的载体）。
+
+
+[[case]]
+id = "C-PGL-01-a"
+fact = "PGL-01"
+expected = true
+note = "正例：两页各落各号，落号与重算一致。"
+[case.assign]
+Pg = ["p1", "p2"]
+[case.domains]
+p = ["p1", "p2"]
+q = ["p1", "p2"]
+[[case.fn]]
+name = "pid"
+args = ["p1"]
+value = "pg:aa"
+[[case.fn]]
+name = "pid"
+args = ["p2"]
+value = "pg:bb"
+[[case.fn]]
+name = "rep"
+args = ["p1"]
+value = "pg:aa"
+[[case.fn]]
+name = "rep"
+args = ["p2"]
+value = "pg:bb"
+[[case.fn]]
+name = "body"
+args = ["p1"]
+value = "body-a"
+[[case.fn]]
+name = "body"
+args = ["p2"]
+value = "body-b"
+
+[[case]]
+id = "C-PGL-01-b"
+fact = "PGL-01"
+expected = false
+note = "负例：页体被篡改而落号没换——重算不符。"
+[case.assign]
+Pg = ["p1"]
+[case.domains]
+p = ["p1"]
+q = ["p1"]
+[[case.fn]]
+name = "pid"
+args = ["p1"]
+value = "pg:aa"
+[[case.fn]]
+name = "rep"
+args = ["p1"]
+value = "pg:cc"
+[[case.fn]]
+name = "body"
+args = ["p1"]
+value = "body-tampered"
+
+[[case]]
+id = "C-PGL-01-c"
+fact = "PGL-01"
+expected = false
+note = "负例：同号不同体——两页冒用同一个号。"
+[case.assign]
+Pg = ["p1", "p2"]
+[case.domains]
+p = ["p1", "p2"]
+q = ["p1", "p2"]
+[[case.fn]]
+name = "pid"
+args = ["p1"]
+value = "pg:aa"
+[[case.fn]]
+name = "pid"
+args = ["p2"]
+value = "pg:aa"
+[[case.fn]]
+name = "rep"
+args = ["p1"]
+value = "pg:aa"
+[[case.fn]]
+name = "rep"
+args = ["p2"]
+value = "pg:aa"
+[[case.fn]]
+name = "body"
+args = ["p1"]
+value = "body-a"
+[[case.fn]]
+name = "body"
+args = ["p2"]
+value = "body-b"

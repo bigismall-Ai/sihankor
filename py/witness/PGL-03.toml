@@ -1,0 +1,137 @@
+# 见证夹具：PGL-03（因果闭合）
+# 判据：core/mathematical-model/ledger.toml PGL-03；kind 闭集住 core/law/ledger-policy.toml [page.kinds]。
+# 执法点：py/page_ledger/dag.py validate（父缺失／环／非 genesis 空父）。
+# 赋值口径：parents 的值是父页号列表；anc(a,b)=a 沿父边可达 b（不含自身）；count 复用 LSE-06 符号。
+
+
+[[case]]
+id = "C-PGL-03-a"
+fact = "PGL-03"
+expected = true
+note = "正例：创世页空父，两子页父在册，无环。"
+[case.assign]
+Pg = ["g1", "p1", "p2"]
+[case.domains]
+p = ["g1", "p1", "p2"]
+[[case.fn]]
+name = "parents"
+args = ["g1"]
+value = []
+[[case.fn]]
+name = "parents"
+args = ["p1"]
+value = ["g1"]
+[[case.fn]]
+name = "parents"
+args = ["p2"]
+value = ["g1"]
+[[case.fn]]
+name = "genesis"
+args = ["g1"]
+value = true
+[[case.fn]]
+name = "genesis"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "genesis"
+args = ["p2"]
+value = false
+[[case.fn]]
+name = "count"
+args = [[""]]
+value = 0
+[[case.fn]]
+name = "count"
+args = [["g1"]]
+value = 1
+[[case.fn]]
+name = "ancestor"
+args = ["g1", "g1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p2"]
+value = false
+
+[[case]]
+id = "C-PGL-03-b"
+fact = "PGL-03"
+expected = false
+note = "负例：父页号指空——引用的父不在册。"
+[case.assign]
+Pg = ["p1"]
+[case.domains]
+p = ["p1"]
+[[case.fn]]
+name = "parents"
+args = ["p1"]
+value = ["p9"]
+[[case.fn]]
+name = "genesis"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "count"
+args = [["p9"]]
+value = 1
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p1"]
+value = false
+
+[[case]]
+id = "C-PGL-03-c"
+fact = "PGL-03"
+expected = false
+note = "负例：非创世页空父——脱链页。"
+[case.assign]
+Pg = ["p2"]
+[case.domains]
+p = ["p2"]
+[[case.fn]]
+name = "parents"
+args = ["p2"]
+value = []
+[[case.fn]]
+name = "genesis"
+args = ["p2"]
+value = false
+[[case.fn]]
+name = "count"
+args = [[""]]
+value = 0
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p2"]
+value = false
+
+[[case]]
+id = "C-PGL-03-d"
+fact = "PGL-03"
+expected = false
+note = "负例：页是自己的祖先——环。"
+[case.assign]
+Pg = ["p1"]
+[case.domains]
+p = ["p1"]
+[[case.fn]]
+name = "parents"
+args = ["p1"]
+value = ["g1"]
+[[case.fn]]
+name = "genesis"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "count"
+args = [["g1"]]
+value = 1
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p1"]
+value = true

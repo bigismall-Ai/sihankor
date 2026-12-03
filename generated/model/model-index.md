@@ -1,4 +1,4 @@
-<!-- source: ledger@d751579a45e6a28f -->
+<!-- source: ledger@63529e4b0cb06567 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -227,6 +227,13 @@
 - ONT-25｜结构谓词只以声明数据住册｜alpha_normalized｜`registered(p) → check(p) = gen(p)`｜人话：谓词只以声明数据住册，检查面由声明机械生成。｜公理：AX-CANON-SUBSET｜回指：←M-206
 - ONT-26｜活边即谓词红｜alpha_normalized｜`red(p) ⟺ ∃ e . live(e) ∧ src(e) ∈ A ∧ dst(e) ∈ B`｜人话：实现图里有那条活边，谓词就红。｜公理：AX-CANON-SUBSET｜回指：←M-207
 - ONT-27｜铭牌与实现同键｜alpha_normalized｜`plate(k) → impl(k)`｜人话：有铭牌就有同名实现。｜公理：AX-CANON-SUBSET｜回指：←M-208
+- PGL-01｜内容寻址｜alpha_normalized｜`∀ p . p ∈ Pg → (pid(p) = rep(p) ∧ (∀ q . q ∈ Pg ∧ pid(q) = pid(p) → body(q) = body(p)))`｜人话：页号由页体内容算出，同号必同体。｜公理：AX-HASH｜回指：←M-265
+- PGL-03｜因果闭合｜alpha_normalized｜`∀ p . p ∈ Pg → ((count(parents(p)) = 0 ⟺ genesis(p)) ∧ parents(p) ⊆ Pg ∧ ¬ancestor(p, p))`｜人话：除创世页外页页有父，父都在册且无环。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-266
+- PGL-04｜并集幂等｜alpha_normalized｜`∀ x . nodup(x) → (union(x, x) = x ∧ union(union(x, x), x) = union(x, union(x, x)))`｜人话：账并账幂等：并过再并还是原册。｜公理：AX-CANON-SUBSET｜回指：←M-267
+- PGL-06｜脱敏边界｜alpha_normalized｜`∀ p . p ∈ Pg → (fields(p) = openf(p) ∧ ¬carries(p))`｜人话：页只收公开字段加引用，敏感原文不进账。｜公理：AX-CANON-SUBSET｜回指：←M-268
+- PGL-09｜决定唯一｜alpha_normalized｜`∀ a . ∀ b . (unresolved(a, b) ⟺ (sid(a) = sid(b) ∧ dh(a) ≠ dh(b) ∧ ¬ancestor(a, b) ∧ ¬ancestor(b, a) ∧ ¬adjudged(a, b)))`｜人话：同义并发异决即冲突，有裁决才消红。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-269
+- PGL-13｜批清单完整｜alpha_normalized｜`∀ bt . (count(batch(bt)) > 0 ∧ bt ≠ ledger.control → (∃ m . manifest(m, bt) ∧ mset(m) = batch(bt) ∧ (∀ m2 . manifest(m2, bt) → m2 = m) ∧ (∀ p . p ∈ batch(bt) → ancestor(p, m))))`｜人话：实批恰一份清单，批内页页被盖。｜公理：AX-HASH、AX-CANON-SUBSET｜回指：←M-270
+- PGL-14｜检查点单调｜alpha_normalized｜`(checkpoint_red(Pg) ⟺ ((∃ c1 . ∃ c2 . ckhead(c1) ∧ ckhead(c2) ∧ c1 ≠ c2) ∨ (∃ p . p ∈ Pg ∧ ¬control_page(p) ∧ ¬(∃ c . ckpt(c) ∧ ckhead(c) ∧ ancestor(p, c)))))`｜人话：检查点只进不退：岔头或漏盖即红。｜公理：AX-APPEND、AX-HASH｜回指：←M-271
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086

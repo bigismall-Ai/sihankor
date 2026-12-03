@@ -1,0 +1,69 @@
+# 见证夹具：PGL-04（并集幂等）
+# 判据：core/mathematical-model/ledger.toml PGL-04；执法点 py/page_ledger/dag.py union（按 page_id 并集）。
+# 机器证明：core/law/axioms/PGL-04.lean（核心档零依赖——规范形账册上的自并恒等）。
+# 赋值口径：x 的域元素是页号列表本身；union 的解释表按列表结构键入。
+
+
+[[case]]
+id = "C-PGL-04-a"
+fact = "PGL-04"
+expected = true
+note = "正例：无重复账册自并、换序再并，页集不变。"
+[case.domains]
+x = [["p1", "p2"]]
+[[case.fn]]
+name = "nodup"
+args = [["p1", "p2"]]
+value = true
+[[case.fn]]
+name = "union"
+args = [["p1", "p2"], ["p1", "p2"]]
+value = ["p1", "p2"]
+
+[[case]]
+id = "C-PGL-04-b"
+fact = "PGL-04"
+expected = false
+note = "负例：并集丢了页——再并不还原。"
+[case.domains]
+x = [["p1", "p2"]]
+[[case.fn]]
+name = "nodup"
+args = [["p1", "p2"]]
+value = true
+[[case.fn]]
+name = "union"
+args = [["p1", "p2"], ["p1", "p2"]]
+value = ["p1"]
+[[case.fn]]
+name = "union"
+args = [["p1"], ["p1", "p2"]]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "union"
+args = [["p1", "p2"], ["p1"]]
+value = ["p1", "p2"]
+
+[[case]]
+id = "C-PGL-04-c"
+fact = "PGL-04"
+expected = true
+note = "护栏臂：重复页的账不在本条管辖区（nodup 不成立，空转保真）。"
+[case.domains]
+x = [["p1", "p1"]]
+[[case.fn]]
+name = "nodup"
+args = [["p1", "p1"]]
+value = false
+[[case.fn]]
+name = "union"
+args = [["p1", "p1"], ["p1", "p1"]]
+value = ["p1"]
+[[case.fn]]
+name = "union"
+args = [["p1"], ["p1", "p1"]]
+value = ["p1"]
+[[case.fn]]
+name = "union"
+args = [["p1", "p1"], ["p1"]]
+value = ["p1"]

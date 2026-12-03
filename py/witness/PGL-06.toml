@@ -1,0 +1,71 @@
+# 见证夹具：PGL-06（脱敏边界）
+# 判据：core/mathematical-model/ledger.toml PGL-06；公开字段闭集住 core/law/ledger-policy.toml [page.kinds.*].public_fields。
+# 执法点：py/page_ledger/page.py validate_page（public 闭集查）；A2 sensitive_fields 置空前登记态＝pure_law。
+# 赋值口径：fields／openf 的值是字段名列表；carries=true 即页里搬进了敏感原文。
+
+
+[[case]]
+id = "C-PGL-06-a"
+fact = "PGL-06"
+expected = true
+note = "正例：字段恰为公开闭集，未搬原文。"
+[case.assign]
+Pg = ["p1"]
+[case.domains]
+p = ["p1"]
+[[case.fn]]
+name = "fields"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[case.fn]]
+name = "openf"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[case.fn]]
+name = "carries"
+args = ["p1"]
+value = false
+
+[[case]]
+id = "C-PGL-06-b"
+fact = "PGL-06"
+expected = false
+note = "负例：私带字段——页里多塞了闭集外的 note。"
+[case.assign]
+Pg = ["p1"]
+[case.domains]
+p = ["p1"]
+[[case.fn]]
+name = "fields"
+args = ["p1"]
+value = ["entity_key", "note", "ts"]
+[[case.fn]]
+name = "openf"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[case.fn]]
+name = "carries"
+args = ["p1"]
+value = false
+
+[[case]]
+id = "C-PGL-06-c"
+fact = "PGL-06"
+expected = false
+note = "负例：搬原文——字段合闭集但页里带着敏感原文。"
+[case.assign]
+Pg = ["p1"]
+[case.domains]
+p = ["p1"]
+[[case.fn]]
+name = "fields"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[case.fn]]
+name = "openf"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[case.fn]]
+name = "carries"
+args = ["p1"]
+value = true

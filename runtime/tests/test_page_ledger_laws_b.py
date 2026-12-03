@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""活页账 v2 规矩册考题面（test_page_ledger_laws_b）——PGL 七条入册的机器钉面。
+
+七组考题（判据住法源件，本件只求值）：
+  一、册面：ledger.toml 七条公式在册、号段/标签/公理挂靠合 spec-page-ledger-v2 §6，
+     PGL-04 挂核心档公式级证书（零 import 证明件＋hash 对表＋无 sorry）；
+  二、登记面：执法登记册恰七行 PGL（一行不少一行不多），七条如实 pure_law
+     （机械接门闸：enforced 机核钉须落 runned_by 门 pin——钉面件归 F 批；
+     upgrade_when 各在其钟，执法点 enforcers 在盘可解）；
+  三、覆盖面：model-coverage 九个页账机关全绿 fact 锚（锚到 PGL 在册法条）；
+  四、见证面：每条 PGL 至少一正一反夹具（真臂与假臂都承重）；
+  五、整册模型：book-model/ledger.toml 单一有限模型下七条同时为真（逐条复算，不靠声明）；
+  六、脱敏边界登记态：A2 未落地（政策件 work/lease/taskbook 流 sensitive_fields 非空）——
+     PGL-06 upgrade_when=test-appears 的钟面事实；
+  七、生成面：enforcement-candidates.tsv 与机械重渲逐字节同（生成物手改即红）。
+
+跑法（runtime 分根，2026-12-03 形状）：
+  cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_page_ledger_laws_b.py
+"""
+from __future__ import annotations
+
+import hashlib
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+RUNTIME = Path(__file__).resolve().parents[1]
+REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
+
+import enforcement_registry as er        # noqa: E402  登记册工具面（scan／verify 纯函数）
+import tide_poc as tp                    # noqa: E402  同一解析器（式子解析只此一份）
+import witness as wit                    # noqa: E402  同一求值器（有限模型口径同源）
+from derive_check import load_book_models, model_case  # noqa: E402  整册模型装载与转种子
+
+MODEL = REPO / "core" / "mathematical-model"
+LAW = REPO / "core" / "law"
+BOOK = MODEL / "ledger.toml"
+REGISTRY = LAW / "enforcement-registry.toml"
+COVERAGE = LAW / "model-coverage.toml"
+POLICY = LAW / "ledger-policy.toml"
+LEAN_PROOF = LAW / "axioms" / "PGL-04.lean"
+
+PGL_IDS = ["PGL-01", "PGL-03", "PGL-04", "PGL-06", "PGL-09", "PGL-13", "PGL-14"]
+LABEL_OF = {
+    "PGL-01": "内容寻址", "PGL-03": "因果闭合", "PGL-04": "并集幂等",
+    "PGL-06": "脱敏边界", "PGL-09": "决定唯一", "PGL-13": "批清单完整",
+    "PGL-14": "检查点单调",
+}
+AXIOMS_OF = {
+    "PGL-01": {"AX-HASH"}, "PGL-03": {"AX-CANON-SUBSET", "AX-APPEND"},
+    "PGL-04": {"AX-CANON-SUBSET"}, "PGL-06": {"AX-CANON-SUBSET"},
+    "PGL-09": {"AX-APPEND", "AX-CANON-SUBSET"},
+    "PGL-13": {"AX-HASH", "AX-CANON-SUBSET"},
+    "PGL-14": {"AX-APPEND", "AX-HASH"},
+}
+#: 七条全 pure_law（机械接门闸：enforced 机核钉须落 runned_by 门 pin 清单内，
+#: 钉面件 gate-wiring.toml 归 F 批——照 CONV-01 先例挂转绿钟，落 pin 后转人重定性）。
+STATUS_OF = {fid: "pure_law" for fid in PGL_IDS}
+UPGRADE_OF = {**{fid: "test-appears" for fid in PGL_IDS},
+              "PGL-04": "structural-acknowledged"}
+
+#: A2 未落地的事实面（v1 政策件）：这些流的 sensitive_fields 仍非空——
+#: PGL-06 的转绿钟（test-appears）还不许敲，登记态必须如实 pure_law。
+A2_PENDING_STREAMS = ("lease_event", "taskbook_run", "work_dispatch", "work_result")
+
+
+def load_book() -> dict:
+    return tomllib.loads(BOOK.read_text(encoding="utf-8"))
+
+
+def load_registry_rows() -> dict[str, dict]:
+    doc = tomllib.loads(REGISTRY.read_text(encoding="utf-8"))
+    return {r["fact_id"]: r for r in doc.get("entry", []) if "fact_id" in r}
+
+
+def load_policy() -> dict:
+    return tomllib.loads(POLICY.read_text(encoding="utf-8"))
+
+
+class BookFace(unittest.TestCase):
+    """一、册面：七条在册、挂靠与证书合规矩。"""
+
+    def setUp(self):
+        self.book = load_book()
+        self.formulas = {f["fact_id"]: f for f in self.book.get("formula", [])}
+
+    def test_seven_formulas_in_book(self):
+        self.assertEqual(sorted(self.formulas), sorted(PGL_IDS),
+                         "PGL 号段恰七条（一行不少一行不多）")
+
+    def test_labels_and_axioms(self):
+        for fid in PGL_IDS:
+            f = self.formulas[fid]
+            self.assertEqual(f.get("semantic_label"), LABEL_OF[fid], f"{fid} 标签")
+            self.assertEqual(set(f.get("axiom_context", [])), AXIOMS_OF[fid],
+                             f"{fid} 公理挂靠")
+            tier, _ = tp.canonical(f["expression"])
+            self.assertEqual(tier, "alpha_normalized", f"{fid} 式子解析不了")
+
+    def test_pgl04_certificate_core_tier(self):
+        certs = [c for c in self.book.get("formula_certificate", [])
+                 if c.get("fact_id") == "PGL-04"]
+        self.assertEqual(len(certs), 1, "PGL-04 恰一张公式级证书")
+        cert = certs[0]
+        self.assertEqual(cert.get("tier"), "core", "PGL-04 证书＝核心档")
+        self.assertEqual(cert.get("prover"), "lean4")
+        proof = REPO / cert["proof"]
+        self.assertTrue(proof.is_file(), "证明件在盘")
+        digest = hashlib.sha256(proof.read_bytes()).hexdigest()
+        self.assertEqual(cert.get("hash"), "sha256:" + digest, "证书 hash 与证明件一致")
+        text = proof.read_text(encoding="utf-8")
+        self.assertIn(cert["theorem"], text, "定理在证明件里有声明")
+        for word in ("sorry", "admit"):
+            self.assertNotIn(f" {word}", text, f"核心档证明禁 {word}")
+
+    def test_pgl04_lean_compiles(self):
+        """PGL-04 小定理真编译（照证书门同一条 check 路——PATH 缺 lean 时前置 ~/.elan/bin）。"""
+        import certificates as certs_mod
+        cert = [c for c in load_book().get("formula_certificate", [])
+                if c.get("fact_id") == "PGL-04"][0]
+        status, detail, output = certs_mod.run_check(cert["check"])
+        self.assertEqual(status, "ok", f"Lean 编译红：{detail}")
+        self.assertIn("depends on axioms", output, "#print axioms 段在输出里")
+        self.assertIn("propext", output, "依赖面如实（零新公理，只 propext）")
+
+
+class RegistryFace(unittest.TestCase):
+    """二、登记面：恰七行、状态如实、执法点在盘。"""
+
+    def setUp(self):
+        self.rows = load_registry_rows()
+
+    def test_seven_rows_exact(self):
+        for fid in PGL_IDS:
+            self.assertIn(fid, self.rows, f"{fid} 无登记行")
+        pgl = [k for k in self.rows if k.startswith("PGL-")]
+        self.assertEqual(sorted(pgl), sorted(PGL_IDS), "PGL 行恰七条")
+
+    def test_statuses_honest(self):
+        for fid in PGL_IDS:
+            row = self.rows[fid]
+            self.assertEqual(row.get("book"), "ledger.toml", f"{fid} 来历书名")
+            self.assertEqual(row.get("status"), STATUS_OF[fid], f"{fid} 登记态")
+            self.assertEqual(row.get("watchers"), ["执法登记"], f"{fid} watchers")
+            self.assertEqual(row.get("upgrade_when"), UPGRADE_OF[fid], f"{fid} 升级钟")
+            self.assertTrue(str(row.get("note", "")).strip(), f"{fid} pure_law 带 note")
+
+    def test_enforcers_resolvable(self):
+        """执法点在盘可解（pure_law 也带 enforcers 面——真执法点不虚记）。"""
+        for fid in ("PGL-01", "PGL-03", "PGL-04", "PGL-09", "PGL-13", "PGL-14"):
+            problems = er.enforcer_problems(self.rows[fid], root=REPO)
+            self.assertEqual(problems, [], f"{fid} 执法点在盘可解：{problems}")
+
+    def test_no_smuggled_enforced(self):
+        """反例护栏：PGL 七行不得谎报 enforced（机械接门闸未过即不许挂绿牌）。"""
+        for fid in PGL_IDS:
+            self.assertNotEqual(self.rows[fid].get("status"), "enforced",
+                                f"{fid} 在 F 批落 pin 前不得登 enforced")
+
+
+class CoverageFace(unittest.TestCase):
+    """三、覆盖面：九个页账机关全绿 fact 锚。"""
+
+    UNITS = [
+        ("py/page_ledger/page.py:compute_page_id", "PGL-01"),
+        ("py/page_ledger/page.py:validate_page", "PGL-01"),
+        ("py/page_ledger/dag.py:validate", "PGL-03"),
+        ("py/page_ledger/dag.py:union", "PGL-04"),
+        ("py/page_ledger/conflict.py:conflicts", "PGL-09"),
+        ("py/page_ledger/conflict.py:unresolved", "PGL-09"),
+        ("py/page_ledger/manifest.py:verify_manifest", "PGL-13"),
+        ("py/page_ledger/checkpoint.py:verify_monotonic", "PGL-14"),
+        ("py/page_ledger/checkpoint.py:uncovered", "PGL-14"),
+    ]
+
+    def test_engine_units_modeled(self):
+        doc = tomllib.loads(COVERAGE.read_text(encoding="utf-8"))
+        units = {u["name"]: u for u in doc.get("unit", [])}
+        for name, fid in self.UNITS:
+            self.assertIn(name, units, f"机关未登记：{name}")
+            u = units[name]
+            self.assertEqual(u.get("coverage"), "modeled", f"{name} 应绿")
+            self.assertEqual(u.get("anchor"), "fact", f"{name} 锚型")
+            self.assertEqual(u.get("fact_id"), fid, f"{name} 锚 {fid}")
+
+
+class WitnessFace(unittest.TestCase):
+    """四、见证面：每条至少一正一反，且真臂假臂都承重（同书逐条复算）。"""
+
+    def test_each_fact_positive_and_negative(self):
+        formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
+        wdir = REPO / "py" / "witness"
+        for fid in PGL_IDS:
+            cases = []
+            for path in sorted(wdir.glob(f"{fid}.toml")):
+                doc = tomllib.loads(path.read_text(encoding="utf-8"))
+                cases += [c for c in doc.get("case", []) if c.get("fact") == fid]
+            self.assertGreaterEqual(len(cases), 2, f"{fid} 至少两条夹具")
+            trues = [c for c in cases if c["expected"] is True]
+            falses = [c for c in cases if c["expected"] is False]
+            self.assertGreaterEqual(len(trues), 1, f"{fid} 缺正例臂")
+            self.assertGreaterEqual(len(falses), 1, f"{fid} 缺反例臂")
+            # 逐条真算（不只看声明）：得值必须与期望一致
+            for c in cases:
+                got = wit.eval_formula(formulas[fid], c)
+                self.assertEqual(got, c["expected"],
+                                 f"{fid}/{c['id']} 得 {got}，期望 {c['expected']}")
+
+    def test_selftest_flip_red(self):
+        """自证：每条期望取反必红（期望不承重即本面是摆设）。"""
+        formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
+        wdir = REPO / "py" / "witness"
+        for fid in PGL_IDS:
+            for path in sorted(wdir.glob(f"{fid}.toml")):
+                for c in tomllib.loads(path.read_text(encoding="utf-8")).get("case", []):
+                    if c.get("fact") != fid:
+                        continue
+                    got = wit.eval_formula(formulas[fid], c)
+                    self.assertNotEqual(got, (not c["expected"]),
+                                        f"{fid}/{c['id']} 期望取反仍同值——不承重")
+
+
+class BookModelFace(unittest.TestCase):
+    """五、整册模型：单一有限模型下七条同时为真（逐条复算）。"""
+
+    def test_whole_book_model_true(self):
+        models = load_book_models(REPO / "py" / "witness" / "book-model")
+        self.assertIn("ledger", models, "整册模型在盘")
+        model = models["ledger"]
+        formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
+        for fid in PGL_IDS:
+            case = model_case(model, fid)
+            got = wit.eval_formula(formulas[fid], case)
+            self.assertIs(got, True, f"{fid} 在整册模型下不为真（得 {got}）")
+
+
+class A2BoundaryFace(unittest.TestCase):
+    """六、脱敏边界登记态：A2 未落地的事实面钉住。"""
+
+    def test_policy_sensitive_fields_not_emptied(self):
+        policy = load_policy()
+        kinds = policy["page"]["kinds"]
+        for kind in A2_PENDING_STREAMS:
+            sensitive = kinds[kind].get("sensitive_fields", [])
+            self.assertNotEqual(
+                sensitive, [],
+                f"{kind}.sensitive_fields 已置空＝A2 落地——PGL-06 该按 test-appears 转人重定性")
+
+    def test_pgl06_registered_pure_law(self):
+        row = load_registry_rows()["PGL-06"]
+        self.assertEqual(row.get("status"), "pure_law")
+        self.assertEqual(row.get("upgrade_when"), "test-appears")
+
+
+class GeneratedFace(unittest.TestCase):
+    """七、生成面：candidates 与机械重渲逐字节同。"""
+
+    def test_candidates_fresh(self):
+        problems = er.candidates_freshness_problems(
+            REPO / "generated" / "model" / "enforcement-candidates.tsv")
+        self.assertEqual(problems, [], f"候选面新鲜：{problems}")
+
+    def test_intake_book_has_pgl(self):
+        import intake
+        self.assertEqual(intake.BOOK.get("PGL"), "ledger.toml", "intake BOOK 有 PGL 归宿")
+
+
+if __name__ == "__main__":
+    unittest.main()

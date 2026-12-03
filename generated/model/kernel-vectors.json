@@ -5607,6 +5607,121 @@
    "tier": "alpha_normalized"
   },
   {
+   "book": "ledger",
+   "canon": "∀ q0 . (q0 ∈ Pg) → ((pid(q0) = rep(q0)) ∧ (∀ q1 . ((q1 ∈ Pg) ∧ (pid(q1) = pid(q0))) → (body(q1) = body(q0))))",
+   "canon_free": "∀ q0 . (q0 ∈ qfv0) → ((pid(q0) = rep(q0)) ∧ (∀ q1 . ((q1 ∈ qfv0) ∧ (pid(q1) = pid(q0))) → (body(q1) = body(q0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (q0 ∈ Pg) → ((pid(q0) = rep(q0)) ∧ (∀ q1 . ((q1 ∈ Pg) ∧ (pid(q1) = pid(q0))) → (body(q1) = body(q0))))|4779a0459396e810",
+   "ctx": [
+    "AX-HASH"
+   ],
+   "derived": [],
+   "expression": "∀ p . p ∈ Pg → (pid(p) = rep(p) ∧ (∀ q . q ∈ Pg ∧ pid(q) = pid(p) → body(q) = body(p)))",
+   "fact_id": "PGL-01",
+   "identity": "si:e7aaf95c6f38cbf9",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "ledger",
+   "canon": "∀ q0 . (q0 ∈ Pg) → ((((count(parents(q0)) = 0) ⟺ genesis(q0)) ∧ (parents(q0) ⊆ Pg)) ∧ (¬ancestor(q0, q0)))",
+   "canon_free": "∀ q0 . (q0 ∈ qfv0) → ((((count(parents(q0)) = 0) ⟺ genesis(q0)) ∧ (parents(q0) ⊆ qfv0)) ∧ (¬ancestor(q0, q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (q0 ∈ Pg) → ((((count(parents(q0)) = 0) ⟺ genesis(q0)) ∧ (parents(q0) ⊆ Pg)) ∧ (¬ancestor(q0, q0)))|c0c462404b712f5a",
+   "ctx": [
+    "AX-CANON-SUBSET",
+    "AX-APPEND"
+   ],
+   "derived": [],
+   "expression": "∀ p . p ∈ Pg → ((count(parents(p)) = 0 ⟺ genesis(p)) ∧ parents(p) ⊆ Pg ∧ ¬ancestor(p, p))",
+   "fact_id": "PGL-03",
+   "identity": "si:f31da2aecb63ecb5",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "ledger",
+   "canon": "∀ q0 . nodup(q0) → ((union(q0, q0) = q0) ∧ (union(union(q0, q0), q0) = union(q0, union(q0, q0))))",
+   "canon_free": "∀ q0 . nodup(q0) → ((union(q0, q0) = q0) ∧ (union(union(q0, q0), q0) = union(q0, union(q0, q0))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . nodup(q0) → ((union(q0, q0) = q0) ∧ (union(union(q0, q0), q0) = union(q0, union(q0, q0))))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "∀ x . nodup(x) → (union(x, x) = x ∧ union(union(x, x), x) = union(x, union(x, x)))",
+   "fact_id": "PGL-04",
+   "identity": "si:753bb4ff8e4ea3a1",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "ledger",
+   "canon": "∀ q0 . (q0 ∈ Pg) → ((fields(q0) = openf(q0)) ∧ (¬carries(q0)))",
+   "canon_free": "∀ q0 . (q0 ∈ qfv0) → ((fields(q0) = openf(q0)) ∧ (¬carries(q0)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . (q0 ∈ Pg) → ((fields(q0) = openf(q0)) ∧ (¬carries(q0)))|7718a555916453cb",
+   "ctx": [
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [],
+   "expression": "∀ p . p ∈ Pg → (fields(p) = openf(p) ∧ ¬carries(p))",
+   "fact_id": "PGL-06",
+   "identity": "si:a35aaabafad7f16e",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "ledger",
+   "canon": "∀ q0 . ∀ q1 . unresolved(q0, q1) ⟺ (((((sid(q0) = sid(q1)) ∧ (dh(q0) ≠ dh(q1))) ∧ (¬ancestor(q0, q1))) ∧ (¬ancestor(q1, q0))) ∧ (¬adjudged(q0, q1)))",
+   "canon_free": "∀ q0 . ∀ q1 . unresolved(q0, q1) ⟺ (((((sid(q0) = sid(q1)) ∧ (dh(q0) ≠ dh(q1))) ∧ (¬ancestor(q0, q1))) ∧ (¬ancestor(q1, q0))) ∧ (¬adjudged(q0, q1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ∀ q1 . unresolved(q0, q1) ⟺ (((((sid(q0) = sid(q1)) ∧ (dh(q0) ≠ dh(q1))) ∧ (¬ancestor(q0, q1))) ∧ (¬ancestor(q1, q0))) ∧ (¬adjudged(q0, q1)))|c0c462404b712f5a|si:f31da2aecb63ecb5",
+   "ctx": [
+    "AX-APPEND",
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "PGL-03"
+   ],
+   "expression": "∀ a . ∀ b . (unresolved(a, b) ⟺ (sid(a) = sid(b) ∧ dh(a) ≠ dh(b) ∧ ¬ancestor(a, b) ∧ ¬ancestor(b, a) ∧ ¬adjudged(a, b)))",
+   "fact_id": "PGL-09",
+   "identity": "si:0dc2ca7e9f76a583",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "ledger",
+   "canon": "∀ q0 . ((count(batch(q0)) > 0) ∧ (q0 ≠ ledger.control)) → (∃ q1 . ((manifest(q1, q0) ∧ (mset(q1) = batch(q0))) ∧ (∀ q2 . manifest(q2, q0) → (q2 = q1))) ∧ (∀ q3 . (q3 ∈ batch(q0)) → ancestor(q3, q1)))",
+   "canon_free": "∀ q0 . ((count(batch(q0)) > 0) ∧ (q0 ≠ qfv0)) → (∃ q1 . ((manifest(q1, q0) ∧ (mset(q1) = batch(q0))) ∧ (∀ q2 . manifest(q2, q0) → (q2 = q1))) ∧ (∀ q3 . (q3 ∈ batch(q0)) → ancestor(q3, q1)))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "∀ q0 . ((count(batch(q0)) > 0) ∧ (q0 ≠ ledger.control)) → (∃ q1 . ((manifest(q1, q0) ∧ (mset(q1) = batch(q0))) ∧ (∀ q2 . manifest(q2, q0) → (q2 = q1))) ∧ (∀ q3 . (q3 ∈ batch(q0)) → ancestor(q3, q1)))|d3fd326b745ca946|si:f31da2aecb63ecb5",
+   "ctx": [
+    "AX-HASH",
+    "AX-CANON-SUBSET"
+   ],
+   "derived": [
+    "PGL-03"
+   ],
+   "expression": "∀ bt . (count(batch(bt)) > 0 ∧ bt ≠ ledger.control → (∃ m . manifest(m, bt) ∧ mset(m) = batch(bt) ∧ (∀ m2 . manifest(m2, bt) → m2 = m) ∧ (∀ p . p ∈ batch(bt) → ancestor(p, m))))",
+   "fact_id": "PGL-13",
+   "identity": "si:0901dc92ac84695c",
+   "tier": "alpha_normalized"
+  },
+  {
+   "book": "ledger",
+   "canon": "checkpoint_red(Pg) ⟺ ((∃ q0 . ∃ q1 . (ckhead(q0) ∧ ckhead(q1)) ∧ (q0 ≠ q1)) ∨ (∃ q2 . ((q2 ∈ Pg) ∧ (¬control_page(q2))) ∧ (¬(∃ q3 . (ckpt(q3) ∧ ckhead(q3)) ∧ ancestor(q2, q3)))))",
+   "canon_free": "checkpoint_red(qfv0) ⟺ ((∃ q0 . ∃ q1 . (ckhead(q0) ∧ ckhead(q1)) ∧ (q0 ≠ q1)) ∨ (∃ q2 . ((q2 ∈ qfv0) ∧ (¬control_page(q2))) ∧ (¬(∃ q3 . (ckpt(q3) ∧ ckhead(q3)) ∧ ancestor(q2, q3)))))",
+   "canon_free_tier": "alpha_normalized",
+   "content_parts": "checkpoint_red(Pg) ⟺ ((∃ q0 . ∃ q1 . (ckhead(q0) ∧ ckhead(q1)) ∧ (q0 ≠ q1)) ∨ (∃ q2 . ((q2 ∈ Pg) ∧ (¬control_page(q2))) ∧ (¬(∃ q3 . (ckpt(q3) ∧ ckhead(q3)) ∧ ancestor(q2, q3)))))|5252bdfd5ae48665|si:f31da2aecb63ecb5",
+   "ctx": [
+    "AX-APPEND",
+    "AX-HASH"
+   ],
+   "derived": [
+    "PGL-03"
+   ],
+   "expression": "(checkpoint_red(Pg) ⟺ ((∃ c1 . ∃ c2 . ckhead(c1) ∧ ckhead(c2) ∧ c1 ≠ c2) ∨ (∃ p . p ∈ Pg ∧ ¬control_page(p) ∧ ¬(∃ c . ckpt(c) ∧ ckhead(c) ∧ ancestor(p, c)))))",
+   "fact_id": "PGL-14",
+   "identity": "si:ed6d5e730213e39a",
+   "tier": "alpha_normalized"
+  },
+  {
    "book": "memory",
    "canon": "V(m, t) = decay(V0(m), age(m, t), tau)",
    "canon_free": "V(qfv0, qfv1) = decay(V0(qfv0), age(qfv0, qfv1), qfv2)",
@@ -7142,7 +7257,7 @@
  "meta": {
   "axioms": 8,
   "ctx_versions": 256,
-  "formulas": 255,
+  "formulas": 262,
   "human_cases": 3,
   "tool": "kernel_vectors"
  },

@@ -2463,3 +2463,78 @@ kind = "tool"
 coverage = "provisional"
 reason = "S1 基建：治理台账 SQLite 底座（事务只追加＋哈希链＋旧账导入）；数学模型沿用既有 append/hash 公理，法条锚待 S2+ 补"
 since = "2026-12-02"
+
+# 活页账 v2 规矩册批（law/page-ledger-v2-b，2026-12-03）：页账法面执法点入册挂牌——
+# 执法登记册 PGL 七行的 enforcers 面即引擎扫描面（engine_field=enforcers），九个
+# 页账机关照绿 fact 锚（锚 PGL-01/03/04/09/13/14 在册法条）。
+[[unit]]
+name = "py/page_ledger/page.py:compute_page_id"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-01"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/page.py:validate_page"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-01"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/dag.py:validate"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-03"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/dag.py:union"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-04"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/conflict.py:conflicts"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-09"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/conflict.py:unresolved"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-09"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/manifest.py:verify_manifest"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-13"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/checkpoint.py:verify_monotonic"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-14"
+since = "2026-12-03"
+
+[[unit]]
+name = "py/page_ledger/checkpoint.py:uncovered"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-14"
+since = "2026-12-03"

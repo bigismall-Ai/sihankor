@@ -1,0 +1,161 @@
+# 见证夹具：PGL-14（检查点单调）
+# 判据：core/mathematical-model/ledger.toml PGL-14；检查点政策住 core/law/ledger-policy.toml [page]。
+# 执法点：py/page_ledger/checkpoint.py verify_monotonic（岔头红）＋uncovered（漏盖红，require-checkpoint）。
+# 赋值口径：ckhead=当前检查点头；ckpt=检查点页；control=控制页（genesis／checkpoint）；checkpoint_red 吃 Pg 整表。
+
+
+[[case]]
+id = "C-PGL-14-a"
+fact = "PGL-14"
+expected = true
+note = "正例：单检查点头、非控制页页页有锚——不出红。"
+[case.assign]
+Pg = ["p1", "p2", "ck1"]
+[case.domains]
+c1 = ["ck1"]
+c2 = ["ck1"]
+c = ["ck1"]
+p = ["p1", "p2"]
+[[case.fn]]
+name = "ckhead"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "ckpt"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "control_page"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "control_page"
+args = ["p2"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "ck1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "ck1"]
+value = true
+[[case.fn]]
+name = "checkpoint_red"
+args = [["p1", "p2", "ck1"]]
+value = false
+
+[[case]]
+id = "C-PGL-14-b"
+fact = "PGL-14"
+expected = false
+note = "负例：岔了头却报健康——两个检查点头并存。"
+[case.assign]
+Pg = ["p1", "ck1", "ck2"]
+[case.domains]
+c1 = ["ck1", "ck2"]
+c2 = ["ck1", "ck2"]
+c = ["ck1"]
+p = ["p1"]
+[[case.fn]]
+name = "ckhead"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "ckhead"
+args = ["ck2"]
+value = true
+[[case.fn]]
+name = "ckpt"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "control_page"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "ck1"]
+value = true
+[[case.fn]]
+name = "checkpoint_red"
+args = [["p1", "ck1", "ck2"]]
+value = false
+
+[[case]]
+id = "C-PGL-14-c"
+fact = "PGL-14"
+expected = false
+note = "负例：新页漏盖——p3 够不到任何检查点头却报健康。"
+[case.assign]
+Pg = ["p1", "p3", "ck1"]
+[case.domains]
+c1 = ["ck1"]
+c2 = ["ck1"]
+c = ["ck1"]
+p = ["p1", "p3"]
+[[case.fn]]
+name = "ckhead"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "ckpt"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "control_page"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "control_page"
+args = ["p3"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "ck1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p3", "ck1"]
+value = false
+[[case.fn]]
+name = "checkpoint_red"
+args = [["p1", "p3", "ck1"]]
+value = false
+
+[[case]]
+id = "C-PGL-14-d"
+fact = "PGL-14"
+expected = true
+note = "正例：真红如实报——岔头存在且红面立起。"
+[case.assign]
+Pg = ["p1", "ck1", "ck2"]
+[case.domains]
+c1 = ["ck1", "ck2"]
+c2 = ["ck1", "ck2"]
+c = ["ck1"]
+p = ["p1"]
+[[case.fn]]
+name = "ckhead"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "ckhead"
+args = ["ck2"]
+value = true
+[[case.fn]]
+name = "ckpt"
+args = ["ck1"]
+value = true
+[[case.fn]]
+name = "control_page"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "ck1"]
+value = true
+[[case.fn]]
+name = "checkpoint_red"
+args = [["p1", "ck1", "ck2"]]
+value = true

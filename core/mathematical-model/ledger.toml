@@ -1,0 +1,88 @@
+# 活页账册（ledger）——页账（page ledger）的页体与结构法面（第 15 本模型书）。
+# 来历：活页账 v2 规矩册批（用户裁定 2026-12-03「只脱敏，不锁」「旧账退役，只有一本账」；
+#   施工契约 experiments/rigs/spec-page-ledger-v2.md §6；详细方案 plan-page-ledger-v2-detailed.md W5）。
+# 前件：v1 已合入 master 500c912（323 例绿）；执法面＝py/page_ledger/（page/dag/conflict/
+#   manifest/checkpoint 六件真执法点）＋政策件 core/law/ledger-policy.toml [page] 段。
+# 编号 PGL-01..14（仓内三字母风格；号段按法条语义取自 v1 spec 章节序，缺号留候补）：
+#   01 内容寻址（page_id＝页体内容哈希，同号必同体）；
+#   03 因果闭合（页页有父、父都在册、无环）；
+#   04 并集幂等（按页号并集不增不删——本批挂 Lean 小定理，核心档零依赖）；
+#   06 脱敏边界（页只收公开字段＋引用，敏感原文不进账——A2 sensitive_fields 置空前的
+#      登记态如实登 pure_law，转绿路径 upgrade_when=test-appears）；
+#   09 决定唯一（同义并发异决即冲突，裁决页只增；同书 derived_from=03）；
+#   13 批清单完整（实批恰一份清单、集合相等、批内页页被盖；derived_from=03）；
+#   14 检查点单调（不岔头、非控制页页页有锚；derived_from=03）。
+# 承诺绑定／选择性披露／隐藏性**不在 v2 核心册**（用户定案：不锁、无抽屉、无钥匙——
+#   未来若要把原文托管进账本，照 AX-HASH 显式假设另立批，不装定理）。
+# 口径： Pg＝账的页集合（自由变量，见证夹具给有限域）；批内业务页集 batch(b) 不含清单页
+#   与控制页（清单覆盖面＝同批除清单自身外全部页，照 py/page_ledger/manifest.py 口径）；
+#   count 复用 LSE-06 在册符号（元数 1）。参数（页号格式 pg:<hex>、批键 batch:、控制批名）
+#   全住政策件 core/law/ledger-policy.toml，册内零字面量。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+
+[model]
+name = "ledger"
+
+[[formula]]
+fact_id = "PGL-01"
+semantic_label = "内容寻址"
+expression = "∀ p . p ∈ Pg → (pid(p) = rep(p) ∧ (∀ q . q ∈ Pg ∧ pid(q) = pid(p) → body(q) = body(p)))"
+gloss = "页号由页体内容算出，同号必同体。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "PGL-03"
+semantic_label = "因果闭合"
+expression = "∀ p . p ∈ Pg → ((count(parents(p)) = 0 ⟺ genesis(p)) ∧ parents(p) ⊆ Pg ∧ ¬ancestor(p, p))"
+gloss = "除创世页外页页有父，父都在册且无环。"
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
+
+[[formula]]
+fact_id = "PGL-04"
+semantic_label = "并集幂等"
+expression = "∀ x . nodup(x) → (union(x, x) = x ∧ union(union(x, x), x) = union(x, union(x, x)))"
+gloss = "账并账幂等：并过再并还是原册。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "PGL-06"
+semantic_label = "脱敏边界"
+expression = "∀ p . p ∈ Pg → (fields(p) = openf(p) ∧ ¬carries(p))"
+gloss = "页只收公开字段加引用，敏感原文不进账。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "PGL-09"
+semantic_label = "决定唯一"
+expression = "∀ a . ∀ b . (unresolved(a, b) ⟺ (sid(a) = sid(b) ∧ dh(a) ≠ dh(b) ∧ ¬ancestor(a, b) ∧ ¬ancestor(b, a) ∧ ¬adjudged(a, b)))"
+gloss = "同义并发异决即冲突，有裁决才消红。"
+derived_from = ["PGL-03"]
+axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "PGL-13"
+semantic_label = "批清单完整"
+expression = "∀ bt . (count(batch(bt)) > 0 ∧ bt ≠ ledger.control → (∃ m . manifest(m, bt) ∧ mset(m) = batch(bt) ∧ (∀ m2 . manifest(m2, bt) → m2 = m) ∧ (∀ p . p ∈ batch(bt) → ancestor(p, m))))"
+gloss = "实批恰一份清单，批内页页被盖。"
+derived_from = ["PGL-03"]
+axiom_context = ["AX-HASH", "AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "PGL-14"
+semantic_label = "检查点单调"
+expression = "(checkpoint_red(Pg) ⟺ ((∃ c1 . ∃ c2 . ckhead(c1) ∧ ckhead(c2) ∧ c1 ≠ c2) ∨ (∃ p . p ∈ Pg ∧ ¬control_page(p) ∧ ¬(∃ c . ckpt(c) ∧ ckhead(c) ∧ ancestor(p, c)))))"
+gloss = "检查点只进不退：岔头或漏盖即红。"
+derived_from = ["PGL-03"]
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+# PGL-04 的公式级证书（规矩册批）：核心档——零 import、不用 mathlib、不用 lake。
+# 证明：按页号查重并集的自并恒等＋两种结合次序同果（uunion_self 一经 drop_all 一般化）。
+# 「同号异字节即拒」是执法面错误路径，不在可证正命题取值面内（照 TID-06 先例如实声明）。
+[[formula_certificate]]
+fact_id = "PGL-04"
+theorem = "PageLedger.pgl04_union_idem"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/PGL-04.lean"
+check = "lean core/law/axioms/PGL-04.lean"
+hash = "sha256:e91df6548c23d0962aa259138019536cad47980512bba574a0eca4dbb9252c24"
