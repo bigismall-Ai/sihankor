@@ -1,0 +1,15 @@
+# 指纹变更申报：N2 context／nameplate 收口（law/ctx-npl-close）。
+#
+# 本波只改签名表两处：
+#   ① kind_of：type `content -> set content` → `content -> id`（CTX-16 第一层；
+#      依据 REPORT-cov3.md §四「kind_of 取 id（故 unit_budget : id -> count）」，
+#      兄弟片若取另一头由总编排按降级数裁，本编排裁定取 id）。
+#   ② signature.toml 的 [[freevar]] 新增 reg = `set claim`（NPL-06；依据 G1
+#      设计书 §九 B1「reg 登记为 set claim」；原由 gate 窄签名副作用钉住）。
+#
+# 公式表达式、公理上下文（axiom_context）、derived_from 一字未动，故公式身份波
+# 0 条（before==after，262/262 稳定）；本件无 [[rebase]] 行可申报。
+# 先例：I2b（core/law/rebases/i2b-evidence-split.toml）明确「符号表 type 改动
+# 不改公式身份，不在本件申报」；H3／M1 报告同口径。
+#
+# 裁定指针：总编排 2026-12-04 裁定取 id；G1 设计书 §九 B1；REPORT-cov3.md §四。
