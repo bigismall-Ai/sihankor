@@ -65,7 +65,7 @@ TOOL = "taskbook"
 
 ANTIPATTERN_KINDS = ("wordlist", "slot_missing", "slot_element", "redblue_cross")
 CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_check",
-                "commit_prefix")
+                "commit_prefix", "prediction_reconcile")
 # 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
 LINT_GATES = ("hard", "report")
 RESOLVE_KINDS = ("union", "take_side_then_rerender", "abort")
@@ -632,9 +632,13 @@ def lint(policy: dict, text: str, override_type: str | None, root: Path = ROOT) 
                            "why": item.get("why", ""), "judge": item.get("judge", "")})
 
     skipped = [s for s in slot_defs if s not in required_slots]
+    # 预测面黄提示（OPT-N2·report-only）：缺预测节／空预测节＝黄，不进 violations
+    # （lint 现行口径＝红条数计派工闸；黄不拦派工）。
+    prediction_hints = prediction_lint_hints(text)
     return {"type": tname, "how": tinfo["how"], "required_slots": required_slots,
             "skipped_slots": skipped, "slot_checks": slot_checks,
-            "violations": violations, "manual": manual}
+            "violations": violations, "manual": manual,
+            "prediction_hints": prediction_hints}
 
 
 def cmd_lint(policy: dict, argv: list[str]) -> int:
@@ -681,14 +685,20 @@ def cmd_lint(policy: dict, argv: list[str]) -> int:
         print("── 人判提示（machine 不判，归主编排人判）")
         for item in result["manual"]:
             print(f"  · {item['label']}——{item['why']}（判定人：{item['judge']}）")
+    if result.get("prediction_hints"):
+        print("── 预测面黄提示（report-only：不拦派工）")
+        for hint in result["prediction_hints"]:
+            print(f"  · {hint['msg']}")
     n = len(result["violations"])
     print(f"── 合计：{n} 条红（lint 只报告不拦截派工）")
     return emit("lint", "reject" if n else "ok",
                 {"violations": result["violations"], "manual": result["manual"],
                  "type": result["type"], "how": result["how"],
+                 "prediction_hints": result.get("prediction_hints", []),
                  "count": n}, 1 if n else 0,
                 extra={"violations": result["violations"], "manual": result["manual"],
-                       "type": result["type"], "how": result["how"], "count": n})
+                       "type": result["type"], "how": result["how"], "count": n,
+                       "prediction_hints": result.get("prediction_hints", [])})
 
 
 # ==========================================================================
@@ -2139,12 +2149,14 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
 def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | None,
                      gates_cmd: list[str] | None,
                      profile: dict | None = None,
-                     require_profile: bool = False) -> tuple[list[dict], list[str], list[str], str]:
+                     require_profile: bool = False,
+                     ctx: dict | None = None) -> tuple[list[dict], list[str], list[str], str]:
     """跑 close 五项机械核验——返回（逐项结果, 考题件清单, 基线红名单, 基线来源）。
 
     profile 非空＝五项检查的命令形状按仓现读（跨仓收稿面）；profile 为空＝旧硬编码面。
     require_profile＝collect 路（跨仓收稿）：补笔检查只认 profile.supplement_cmd，
       缺声明即拒收——不回落硬编码旧链（fail-closed，沿用前批口径）。
+    ctx＝新增检查项的上下文（OPT-N2 预测面对账要施工单路径与 run_id）——缺省空。
     """
     baseline, baseline_src = _read_baseline(policy, baseline_file, wt)
     results: list[dict] = []
@@ -2165,12 +2177,222 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
                                     chk.get("handbook_cmd"), profile, require_profile)
         elif kind == "commit_prefix":
             res = check_commit_prefix(policy, wt)
+        elif kind == "prediction_reconcile":
+            res = check_prediction_reconcile(
+                policy, wt, chk,
+                spec_path=str((ctx or {}).get("spec_path", "")),
+                run_id=str((ctx or {}).get("run_id", "")),
+                prior_results=results)
         else:
             res = {"ok": False, "detail": f"不识别的检查项 kind={kind}"}
         res.update({"id": cid, "label": chk.get("label", cid), "kind": kind,
                     "repro": chk.get("repro", "")})
         results.append(res)
     return results, exam_files, baseline, baseline_src
+
+
+# ==========================================================================
+# 预测面（prediction face）——评价前冻结＋收稿机械对账（OPT-N2·report-only）
+# ==========================================================================
+# 口径（design 1）：施工单可含 `## 预测` 节，行形「预测：<对象>：<预期>」
+#   （对象＝门名或读数名；预期＝绿／红／具体读数）。至少一条**与现状不同的可核项**；
+#   没有就写一行「预测：无差异预测」——显式标计黄，防仪式化（过拟合节 R5）。
+# 三态语义**对齐 py/certificates.py 的证据欠账三态**（绿＝proof/property/
+#   counterexample 有证据；黄＝none 未验、可递延不阻塞；红＝falsified 被闸打回）
+#   ——本单不自造第二套词汇表（design 5）。
+# 不阻塞（design 4）：本检查 ok 恒 true（v1）；落空（missed）只记账不罚——
+#   门禁保下限、账本管翻案，惩罚面留给人裁；misses 不改 collect 结论。
+# 事件闭集零改动（design 6）：侧车档承载，不往 taskbook-runs 加新事件型。
+
+PRED_STATE_FIXED = "predicted-fixed"      # 绿：预测与实测相符
+PRED_STATE_MISSED = "missed"              # 红：预测落空（仅报告不阻塞）
+PRED_STATE_UNRESOLVED = "unresolved"      # 黄：未决（无机械源／无差异预测）
+PRED_STATES = (PRED_STATE_FIXED, PRED_STATE_MISSED, PRED_STATE_UNRESOLVED)
+PRED_SECTION_TITLE = "预测"
+PRED_NO_DIFF_MARK = "无差异预测"
+PRED_LINE_RE = re.compile(r"^预测[：:]\s*([^：:]+?)\s*[：:]\s*(.+?)\s*$")
+PRED_SIDECAR_FIELDS = ("spec_sha", "predictions", "actual", "states")
+# 词汇对齐钉：本面三态与 py/certificates.py 证据欠账三态一一对位（防词汇漂移）——
+#   绿＝proof/property/counterexample（有证据）／黄＝none（未验可递延）／红＝falsified（被闸打回）。
+PRED_TIER_ALIGNMENT = ("三态对齐 certificates.py 证据欠账三态"
+                        "（绿＝proof/property/counterexample、黄＝none、红＝falsified）")
+
+
+def parse_prediction_face(text: str) -> dict:
+    """解析施工单的「预测」节。
+
+    返回 {present, entries, no_diff, malformed, section_title}：
+      entries——[{object, expect, raw}]（行形「预测：<对象>：<预期>」）；
+      no_diff——是否写了「预测：无差异预测」标记行；
+      malformed——认不出的预测行（如实记账，不抛错不阻塞）。
+    旧格式施工单（无预测节）＝ present=False——按黄提示路径走，不报错。
+    """
+    target = None
+    for sec in split_sections(str(text or "")):
+        if sec["level"] == SECTION_LEVEL and section_title(sec["title"]) == PRED_SECTION_TITLE:
+            target = sec
+            break
+    if target is None:
+        return {"present": False, "entries": [], "no_diff": False,
+                "malformed": [], "section_title": None}
+    entries: list[dict] = []
+    malformed: list[str] = []
+    no_diff = False
+    for raw in target["body"].splitlines():
+        line = raw.strip().lstrip("-*").lstrip("|").strip()
+        if not line or not line.startswith("预测"):
+            continue
+        if PRED_NO_DIFF_MARK in line:
+            no_diff = True
+            continue
+        m = PRED_LINE_RE.match(line)
+        if not m:
+            malformed.append(line)
+            continue
+        entries.append({"object": m.group(1).strip(), "expect": m.group(2).strip(),
+                        "raw": line})
+    return {"present": True, "entries": entries, "no_diff": no_diff,
+            "malformed": malformed, "section_title": target["title"]}
+
+
+def prediction_lint_hints(text: str) -> list[dict]:
+    """预测面黄提示（report-only：缺预测节＝黄；有节但既无差异项也无无差异标记＝黄）。
+
+    黄提示**不进 violations**——lint 现行口径是红条数计派工闸；黄不拦派工。
+    """
+    parsed = parse_prediction_face(text)
+    if not parsed["present"]:
+        return [{"id": "prediction_missing", "level": "yellow",
+                 "msg": "缺节「预测」——评价前冻结缺面（黄提示·不拦派工）"}]
+    if not parsed["entries"] and not parsed["no_diff"]:
+        return [{"id": "prediction_empty", "level": "yellow",
+                 "msg": "预测节既无差异项也无「预测：无差异预测」标记（黄提示·不拦派工）"}]
+    return []
+
+
+def reconcile_prediction_face(spec_text: str, gates_red: list[str] | None,
+                              gate_roster: list[str] | None = None) -> dict:
+    """预测 × 第二趟门结果机械对账——三态落账（绿／红／黄）。
+
+    门名在册：不在第二趟红名单＝绿，在红名单＝红；读数名／具体读数无机械源＝黄（未决）。
+    「预测：无差异预测」＝计黄一行，不算命中也不算 miss。
+    """
+    parsed = parse_prediction_face(spec_text)
+    roster = [str(x) for x in (gate_roster or [])]
+    reds = {str(x) for x in (gates_red or [])}
+    rows: list[dict] = []
+    for entry in parsed["entries"]:
+        obj = str(entry["object"])
+        expect = str(entry["expect"])
+        if obj in roster:
+            actual = "红" if obj in reds else "绿"
+        else:
+            actual = "未决"
+        want_green = expect in ("绿", "green")
+        want_red = expect in ("红", "red")
+        if obj in roster and (want_green or want_red):
+            state = PRED_STATE_FIXED if actual == expect else PRED_STATE_MISSED
+        else:
+            state = PRED_STATE_UNRESOLVED
+        rows.append({"object": obj, "expect": expect, "actual": actual,
+                     "state": state, "kind": "prediction"})
+    if parsed["no_diff"]:
+        rows.append({"object": PRED_NO_DIFF_MARK, "expect": PRED_NO_DIFF_MARK,
+                     "actual": "未决", "state": PRED_STATE_UNRESOLVED,
+                     "kind": "no-diff"})
+    states = {r["object"]: r["state"] for r in rows}
+    counts = {s: sum(1 for r in rows if r["state"] == s) for s in PRED_STATES}
+    return {"present": parsed["present"], "entries": parsed["entries"],
+            "no_diff": parsed["no_diff"], "malformed": parsed["malformed"],
+            "rows": rows, "states": states, "counts": counts}
+
+
+def _prediction_gate_roster() -> list[str]:
+    """门名册＝py/gates.py 的 GATES 表（门名唯一事实源在那件，本面不重造）。
+
+    读不出＝空册——空册时一切预测落黄（未决），绝不冒充绿。
+    """
+    try:
+        if str(ROOT / "py") not in sys.path:
+            sys.path.insert(0, str(ROOT / "py"))
+        import gates  # noqa: PLC0415
+        return [str(g[0]) for g in gates.GATES]
+    except Exception:  # noqa: BLE001  门名册读不出＝空册（退黄，不冒充绿）
+        return []
+
+
+def _prediction_sidecar_path(worktree: Path, run_id: str, spec_sha: str,
+                             sidecar_dir: str) -> Path:
+    """侧车档路径＝<sidecar_dir>/<run_id>.json（run_id 缺省退回 spec 哈希头）。"""
+    rid = str(run_id or "").strip() or f"pred-{str(spec_sha or '')[:8]}"
+    return Path(worktree) / str(sidecar_dir or "generated/predictions") / f"{rid}.json"
+
+
+def check_prediction_reconcile(policy: dict, worktree: Path, chk: dict, *,
+                                spec_path: str = "", run_id: str = "",
+                                prior_results: list[dict] | None = None) -> dict:
+    """close 新检查：预测面机械对账（report-only——ok 恒 true，落空只记账不阻塞）。
+
+    判据住政策件（[[close_checks]] 项：sidecar_dir 等），代码只求值。
+    三态对齐 certificates.py 证据欠账三态（见 PRED_TIER_ALIGNMENT）。
+    """
+    sidecar_dir = str(chk.get("sidecar_dir", "generated/predictions"))
+    spec_text = ""
+    spec_sha = ""
+    spec = Path(str(spec_path)) if spec_path else None
+    if spec is not None and spec.is_file():
+        spec_text = spec.read_text(encoding="utf-8")
+        spec_sha = _sha256_text(spec_text)
+    else:
+        return {"ok": True,
+                "detail": ("本单无预测面——施工单路径不在场（黄·不阻塞）；" + PRED_TIER_ALIGNMENT),
+                "states": {}, "counts": {}, "rows": [], "sidecar": ""}
+
+    gates_red: list[str] = []
+    for res in (prior_results or []):
+        if str(res.get("kind", "")) == "gates_twice":
+            gates_red = [str(x) for x in (res.get("second") or [])]
+            break
+    rec = reconcile_prediction_face(spec_text, gates_red, _prediction_gate_roster())
+    counts = rec["counts"]
+    if not rec["present"]:
+        # 无预测面＝不落侧车档（无预测可记）——detail 如实标「本单无预测面」，不阻塞。
+        return {"ok": True,
+                "detail": ("本单无预测面——缺「预测」节（黄·不阻塞）；" + PRED_TIER_ALIGNMENT),
+                "states": {}, "counts": {}, "rows": [], "sidecar": "",
+                "spec_sha": spec_sha}
+    detail = (f"预测对账：predicted-fixed {counts[PRED_STATE_FIXED]}／"
+              f"missed {counts[PRED_STATE_MISSED]}／"
+              f"unresolved {counts[PRED_STATE_UNRESOLVED]}"
+              f"（差异预测 {len(rec['entries'])} 条"
+              f"／无差异预测行 {1 if rec['no_diff'] else 0}）；"
+              f"落空只记账不阻塞（门禁保下限·账本管翻案）；" + PRED_TIER_ALIGNMENT)
+    if rec["malformed"]:
+        detail += f"；认不出的预测行 {len(rec['malformed'])} 条（记账不阻塞）"
+    sidecar = _prediction_sidecar_path(worktree, run_id, spec_sha, sidecar_dir)
+    payload = {
+        "spec_sha": spec_sha,
+        "predictions": [{"object": e["object"], "expect": e["expect"], "raw": e["raw"]}
+                        for e in rec["entries"]],
+        "actual": {"gates_red": gates_red, "rows": rec["rows"],
+                   "no_diff": bool(rec["no_diff"])},
+        "states": rec["states"],
+    }
+    sidecar_note = ""
+    if sidecar.is_file():
+        sidecar_note = f"；侧车档已在场（不重写）：{sidecar}"
+    else:
+        try:
+            sidecar.parent.mkdir(parents=True, exist_ok=True)
+            sidecar.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                               encoding="utf-8")
+            sidecar_note = f"；侧车档已落：{sidecar}"
+        except OSError as exc:
+            sidecar_note = f"；侧车档写不进（如实记账）：{exc}"
+    return {"ok": True, "detail": detail + sidecar_note,
+            "states": rec["states"], "counts": counts, "rows": rec["rows"],
+            "sidecar": str(sidecar), "spec_sha": spec_sha,
+            "sidecar_fields": list(PRED_SIDECAR_FIELDS)}
 
 
 # ==========================================================================
@@ -2524,7 +2746,8 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
         base=base, branch=str(d.get("branch", "")), lease_base=lease_base,
         already_collected=already_collected, repo=repo)
     close_results, exam_files, baseline, baseline_src = run_close_checks(
-        policy, wt_dir, close_base, baseline_file, gates_cmd, profile, require_profile=True)
+        policy, wt_dir, close_base, baseline_file, gates_cmd, profile, require_profile=True,
+        ctx={"spec_path": str(d.get("spec_path", "")), "run_id": run_id})
     close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
                     "detail": str(r.get("detail", ""))} for r in close_results]
     reds = [r for r in close_results if not r.get("ok")]

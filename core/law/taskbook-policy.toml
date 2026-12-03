@@ -362,6 +362,16 @@ label = "commit 信息含批号/规范前缀"
 kind = "commit_prefix"
 repro = "git log -1 --format=%s"
 
+# 预测面对账（OPT-N2·report-only）：评价前冻结的预测 × 第二趟门结果机械对账。
+#   三态＝predicted-fixed（绿）／missed（红·仅报告不阻塞）／unresolved（黄）。
+#   sidecar_dir＝侧车档落点（generated/ 已入 git，随之跟踪）；JSON 只写一次。
+[[close_checks]]
+id = "prediction_reconcile"
+label = "预测面对账（predicted vs 实测·三态·report-only 不阻塞）"
+kind = "prediction_reconcile"
+sidecar_dir = "generated/predictions"
+repro = "python3 py/taskbook.py lint <spec.md> && 查 generated/predictions/<run_id>.json"
+
 # ==========================================================================
 # 六、二期：派单（dispatch）／收稿（collect）／运行账（runs）
 # ==========================================================================
