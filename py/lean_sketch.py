@@ -179,6 +179,7 @@ def symbol_type(row: dict) -> str:
 # 一·五、类型层（core/law/sorts.toml）——只在 --semantic 时装载
 # ==========================================================================
 SORT_KEYS = {"name", "cn", "meaning", "lean", "params", "ordered", "numeric"}
+SUBTYPE_KEYS = {"from", "to"}
 REGISTRY_KEYS = {"id", "ruling", "note"}
 SORT_NAME_RE = re.compile(r"^[a-z][a-z0-9]*$")
 # Lean 4 核心自带、不必再声明的类型名（sorts.toml 的 lean 字段可以直接写它们）。
@@ -215,12 +216,36 @@ class SigType:
 
 
 class SortTable:
-    def __init__(self, sorts: dict[str, dict], registry: dict):
+    def __init__(self, sorts: dict[str, dict], registry: dict,
+                 subtypes: list[tuple[str, str]] | None = None):
         self.sorts = sorts
         self.registry = registry
+        self.subtypes = list(subtypes or [])
+        # from → {to…}：只存直接边；coerces 走传递闭包（成环已在装载时拒掉）。
+        self._edges: dict[str, set[str]] = {}
+        for frm, to in self.subtypes:
+            self._edges.setdefault(frm, set()).add(to)
 
     def get(self, name: str) -> dict | None:
         return self.sorts.get(name)
+
+    def coerces(self, frm: str, to: str) -> bool:
+        """`frm` 能否当 `to` 用（单向子类型）。只认在册原子种类；成环已拒载。"""
+        if frm == to:
+            return False
+        if frm not in self.sorts or to not in self.sorts:
+            return False
+        seen: set[str] = set()
+        stack = [frm]
+        while stack:
+            cur = stack.pop()
+            for nxt in self._edges.get(cur, ()):
+                if nxt == to:
+                    return True
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return False
 
     def is_ordered(self, ty) -> bool:
         return isinstance(ty, Ty) and ty.name in self.sorts and bool(self.sorts[ty.name]["ordered"])
@@ -272,9 +297,9 @@ def load_sorts() -> SortTable:
         doc = tomllib.loads(SORTS.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as e:
         raise SortError(f"种类词表解析失败：{e}") from e
-    extra = set(doc) - {"registry", "sort"}
+    extra = set(doc) - {"registry", "sort", "subtype"}
     if extra:
-        raise SortError(f"种类词表顶层多了段：{sorted(extra)}（闭集只许 registry／sort）")
+        raise SortError(f"种类词表顶层多了段：{sorted(extra)}（闭集只许 registry／sort／subtype）")
     registry = doc.get("registry")
     if not isinstance(registry, dict):
         raise SortError("缺 [registry] 段（fail-closed，不跳过）")
@@ -315,7 +340,51 @@ def load_sorts() -> SortTable:
                 raise SortError(f"种类 `{name}` 的 {key} 必须是布尔：{row[key]!r}")
         _check_lean_template(name, row["lean"], params)
         sorts[name] = row
-    return SortTable(sorts, registry)
+    subtypes = _load_subtypes(doc.get("subtype", []), sorts)
+    return SortTable(sorts, registry, subtypes)
+
+
+def _load_subtypes(rows, sorts: dict[str, dict]) -> list[tuple[str, str]]:
+    """装载子类型边：端点在册、不许自环、不许成环（fail-closed）。"""
+    if not isinstance(rows, list):
+        raise SortError("[[subtype]] 必须是数组")
+    subtypes: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for i, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise SortError(f"[[subtype]] 第 {i} 条不是表")
+        missing = SUBTYPE_KEYS - set(row)
+        if missing:
+            raise SortError(f"[[subtype]] 第 {i} 条缺字段：{sorted(missing)}")
+        extra = set(row) - SUBTYPE_KEYS
+        if extra:
+            raise SortError(f"[[subtype]] 第 {i} 条多了字段：{sorted(extra)}（闭集拒载）")
+        frm, to = row["from"], row["to"]
+        if not isinstance(frm, str) or not isinstance(to, str):
+            raise SortError(f"[[subtype]] 第 {i} 条 from／to 必须是字符串")
+        for end in (frm, to):
+            if end not in sorts:
+                raise SortError(f"[[subtype]] 第 {i} 条的端点 `{end}` 不在册种类里")
+        if frm == to:
+            raise SortError(f"[[subtype]] 第 {i} 条自环：{frm} → {to}")
+        if (frm, to) in seen:
+            raise SortError(f"[[subtype]] 第 {i} 条重复：{frm} → {to}")
+        seen.add((frm, to))
+        subtypes.append((frm, to))
+    # 成环检测：沿 from→to 走，回到起点即拒（传递闭包由 SortTable.coerces 现算）。
+    edges: dict[str, list[str]] = {}
+    for frm, to in subtypes:
+        edges.setdefault(frm, []).append(to)
+
+    def walk(node: str, path: set[str]) -> None:
+        for nxt in edges.get(node, ()):
+            if nxt in path:
+                raise SortError(f"[[subtype]] 成环：{' → '.join(sorted(path))} → {nxt}")
+            walk(nxt, path | {nxt})
+
+    for frm in edges:
+        walk(frm, {frm})
+    return subtypes
 
 
 class TypeParser:
@@ -682,6 +751,10 @@ class Inferencer:
         self.subset_ty: dict[int, object] = {}   # ⊆ 节点的元素种类，展开成 ∀-包含时要标出来
         self.numeric_vars: set[int] = set()   # 数字字面量留下的「须为 numeric 种类」约束
         self.ordered_vars: set[int] = set()   # 比较算子留下的「须为 ordered 种类」约束
+        # 本公式里发生的 id→content 转换（引用被取值），逐次记账供书级汇总审计。
+        self.coercions: list[dict] = []
+        # 混排册里真类型片段用 `Coerced.` 前缀，避免与旧译法的 U 侧同名声明打架。
+        self.sym_prefix = ""
 
     # —— 类型变量与合一 ——
     def fresh(self) -> TyVar:
@@ -699,7 +772,7 @@ class Inferencer:
             return ty.id == var.id
         return any(self.occurs(var, a) for a in ty.args)
 
-    def unify(self, a, b, why: str = ""):
+    def unify(self, a, b, why: str = "", coerce: bool = True):
         a, b = self.walk(a), self.walk(b)
         if isinstance(a, TyVar) and isinstance(b, TyVar) and a.id == b.id:
             return a
@@ -716,11 +789,18 @@ class Inferencer:
             self.subst[b.id] = a
             return a
         if a.name != b.name:
+            # 子类型单向：实际（a）是期待（b）的子类 → 放行并记账。
+            # 只在原子种类、合一最外层生效；构造子内部的元素不自动改写（set id ≠ set content）。
+            if (coerce and not a.args and not b.args
+                    and self.sorts.coerces(a.name, b.name)):
+                self.coercions.append({"fact": self.fact, "from": a.name,
+                                       "to": b.name, "why": why})
+                return b
             raise Unresolved(f"{self.fact}: 类型对不上 {self.show(a)} vs {self.show(b)} {why}")
         if len(a.args) != len(b.args):
             raise Unresolved(f"{self.fact}: 类型参数个数对不上 {self.show(a)} vs {self.show(b)} {why}")
         for x, y in zip(a.args, b.args):
-            self.unify(x, y, why)
+            self.unify(x, y, why, coerce=False)
         return self.walk(a)
 
     def _constrain(self, var: TyVar, ty, why: str) -> None:
@@ -911,17 +991,24 @@ class Inferencer:
         for vid in sorted(self.numeric_vars | self.ordered_vars):
             self.resolve(TyVar(vid))
 
+    def sym_ref(self, name: str) -> str:
+        """符号引用名：混排册的真类型片段加 `Coerced.` 前缀（束定名／自由变量不加）。"""
+        return self.sym_prefix + lean_ident(name)
+
     # —— 文本 ——
     def text(self, node) -> str:
         tag = node[0]
         if tag == "num":
             return str(node[1])
         if tag == "id":
-            return lean_ident(node[1])
+            name = node[1]
+            if name in self.env or name not in self.symtypes:
+                return lean_ident(name)
+            return self.sym_ref(name)
         if tag == "call":
             name, args = node[1], node[2]
             parts = [self.text(a) for a in args]
-            return "(" + " ".join([lean_ident(name)] + parts) + ")"
+            return "(" + " ".join([self.sym_ref(name)] + parts) + ")"
         if tag == "tuple":
             items = [self.text(a) for a in node[1]]
             acc = items[-1]
@@ -1157,10 +1244,13 @@ def _insert_semantic_note(src: str, note: str) -> str:
 
 def render_book_semantic(book: dict, sig: dict[str, dict],
                          sorts: SortTable, symtypes: dict[str, SigType]) -> tuple[str, dict]:
-    """语义档：先试全册真类型；定不了就整册退旧译法（不混排，避免半边真类型半边 U）。"""
+    """语义档：先试全册真类型；定不了就退旧译法。
+    若某条公式仅靠 id→content coercion 就能定型，则该条混排出真类型（Coerced 命名空间），
+    其余公式仍走旧译法；没有 coercion 的书仍整册退旧译法，逐字节与基线相同。"""
     texts = []
     errors: list[tuple[str, str]] = []
     used: list[str] = []
+    coercions: list[dict] = []
 
     for rec in book["formulas"]:
         fid = rec["fact_id"]
@@ -1175,12 +1265,19 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         except (Unresolved, SortError) as e:
             errors.append((fid, str(e)))
             continue
-        texts.append((rec, inf, text))
+        texts.append((rec, inf, text, ast))
+        coercions.extend(inf.coercions)
         for n in inf.used:
             if n not in used:
                 used.append(n)
 
     if errors:
+        # 有 coercion 能单独定型的公式：混排上真类型（只升级用了转换的公式，其余仍旧译法），
+        # 这样降级数按公式真降；没有 coercion 的书仍走整册旧译法，逐字节不变。
+        promoted = [t for t in texts if t[1].coercions]
+        if promoted:
+            return render_book_mixed(book, sig, sorts, symtypes, texts, promoted,
+                                     errors, coercions)
         # 整册退旧译法：生成物与关档逐字节同构，只在头注多一行「为什么退」。
         src, meta = render_book(book, sig)
         n = len(meta["degraded"])
@@ -1203,11 +1300,18 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         for arg in st.args:
             _collect_opaque(arg, sorts, opaque)
         _collect_opaque(st.ret, sorts, opaque)
-    for _rec, inf, _text in texts:
+    for _rec, inf, _text, _ast in texts:
         for name in inf.free_order:
             _collect_opaque(inf.resolve(inf.free[name]), sorts, opaque)
         for ty in inf.binder_ty.values():
             _collect_opaque(ty, sorts, opaque)
+    edges: list[tuple[str, str]] = []
+    for c in coercions:
+        if (c["from"], c["to"]) not in edges:
+            edges.append((c["from"], c["to"]))
+    for frm, to in edges:
+        _collect_opaque(Ty(frm), sorts, opaque)
+        _collect_opaque(Ty(to), sorts, opaque)
 
     lines: list[str] = []
     lines.append("/-")
@@ -1217,6 +1321,13 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     lines.append(f"  语义档：开（core/law/sorts.toml，{len(sorts.sorts)} 种类）"
                  "——符号按种类词表映射成真 Lean 类型。")
     lines.append("  本册降级 0 处（没有定不了的符号；无桩、无过桥、无元组降级）。")
+    if coercions:
+        cfacts = []
+        for c in coercions:
+            if c["fact"] not in cfacts:
+                cfacts.append(c["fact"])
+        lines.append(f"  本册 coercion {len(coercions)} 次（id→content，引用被取值）；"
+                     f"用过转换的公式：{'、'.join(cfacts)}。")
     lines.append("")
     lines.append("  类型层零件（真类型，不是桩）：")
     if opaque:
@@ -1239,6 +1350,10 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     lines.append("-- ── 类型层零件（core/law/sorts.toml）─────────────────────────")
     for t in sorted(opaque):
         lines.append(f"axiom {t} : Type")
+    for frm, to in edges:
+        lf, lt = sorts.lean(Ty(frm)), sorts.lean(Ty(to))
+        lines.append(f"axiom coerce_{frm}_{to} : {lf} → {lt}")
+        lines.append(f"noncomputable instance : Coe {lf} {lt} := ⟨coerce_{frm}_{to}⟩")
     lines.append("")
     lines.append("-- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──")
     for name in sorted(used):
@@ -1250,7 +1365,7 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     lines.append("-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────")
     facts: list[dict] = []
     line_map: dict[int, str] = {}
-    for rec, inf, text in texts:
+    for rec, inf, text, _ast in texts:
         fid = rec["fact_id"]
         lines.append("")
         lines.append(f"-- [{fid}] {rec.get('semantic_label', '')}")
@@ -1266,7 +1381,166 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     lines.append("")
     return "\n".join(lines), {"facts": facts, "degraded": [], "hard": [],
                               "line_map": line_map, "used": used,
-                              "semantic": "typed"}
+                              "semantic": "typed",
+                              "coercions": coercions}
+
+
+def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
+                      symtypes: dict[str, SigType], texts: list, promoted: list,
+                      errors: list[tuple[str, str]], coercions: list[dict]) -> tuple[str, dict]:
+    """混排：整册仍 fallback，但**用了 coercion 且已定型的公式**出真类型；
+    其余公式仍走旧译法。真类型符号住 `Coerced` 命名空间，与旧译法的 U 侧同名声明隔离。
+    降级账只计仍走旧译法的公式——被 coercion 提升的公式不再占桩。"""
+    promoted_ids = {rec["fact_id"] for rec, _inf, _text, _ast in promoted}
+    old: dict[str, tuple[dict, Translator]] = {}
+    used_old: list[str] = []
+    stubs: set[str] = set()
+    degraded: list[str] = []
+    for rec in book["formulas"]:
+        fid = rec["fact_id"]
+        if fid in promoted_ids:
+            continue
+        tr = Translator(sig, fid)
+        try:
+            ast = Parser(tokenize(rec["expression"])).parse()
+            text, sort = tr.tr(ast, {})
+            if text is None:
+                prop = "True"
+                tr.note("整条公式只剩注记节点，退成 `True`")
+            else:
+                prop = tr.to_prop(text, sort)
+        except ExprError as e:
+            raise SketchError(f"{fid}: 式子解析不了：{e}")
+        old[fid] = ({"fact_id": fid, "label": rec.get("semantic_label", ""),
+                     "expr": rec["expression"], "lean": axiom_name(fid),
+                     "prop": prop, "free": list(tr.free), "notes": list(tr.notes)}, tr)
+        for n in tr.used:
+            if n not in used_old:
+                used_old.append(n)
+        stubs |= tr.stubs
+        degraded += [f"{fid}：{n}" for n in tr.rewrites]
+
+    # 真类型片段：先把符号引用切到 Coerced 命名空间，再取文本。
+    typed_infos = []
+    used_typed: list[str] = []
+    opaque: set[str] = set()
+    edges: list[tuple[str, str]] = []
+    for rec, inf, _text, ast in promoted:
+        inf.sym_prefix = "Coerced."
+        typed_infos.append((rec, inf, inf.text(ast)))
+        for n in inf.used:
+            if n not in used_typed:
+                used_typed.append(n)
+        for name in inf.used:
+            st = symtypes[name]
+            for arg in st.args:
+                _collect_opaque(arg, sorts, opaque)
+            _collect_opaque(st.ret, sorts, opaque)
+        for name in inf.free_order:
+            _collect_opaque(inf.resolve(inf.free[name]), sorts, opaque)
+        for ty in inf.binder_ty.values():
+            _collect_opaque(ty, sorts, opaque)
+        for c in inf.coercions:
+            if (c["from"], c["to"]) not in edges:
+                edges.append((c["from"], c["to"]))
+    for frm, to in edges:
+        _collect_opaque(Ty(frm), sorts, opaque)
+        _collect_opaque(Ty(to), sorts, opaque)
+
+    cfacts: list[str] = []
+    for c in coercions:
+        if c["fact"] not in cfacts:
+            cfacts.append(c["fact"])
+
+    lines: list[str] = []
+    lines.append("/-")
+    lines.append(f"  自动生成：py/lean_sketch.py（勿手改）｜书：{book['name']}｜公式 {len(book['formulas'])} 条")
+    lines.append("")
+    lines.append("  目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。")
+    lines.append(f"  语义档：开（core/law/sorts.toml，{len(sorts.sorts)} 种类）；本册整册仍 fallback"
+                 f"（{len(errors)} 条公式定不了类型）。")
+    lines.append(f"  混排：{len(promoted)} 条公式因 id→content coercion（引用被取值）已用真类型，"
+                 f"其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。")
+    lines.append(f"  本册 coercion {len(coercions)} 次；用过转换的公式：{'、'.join(cfacts)}。")
+    lines.append(f"  本册降级 {len(degraded)} 处（只计仍走旧译法的公式，逐条注释在公理上方）：")
+    for d in degraded:
+        lines.append(f"    · {d}")
+    lines.append("")
+    lines.append("  骨架零件（旧译法侧，只保类型，不表达语义）：")
+    lines.append("    U : Type｜Mem Subset : U → U → Prop｜uNum Pair boolOf uBool｜uAdd…uGt")
+    lines.append("-/")
+    lines.append("")
+    lines.append("set_option autoImplicit false")
+    lines.append("")
+    lines.append("-- ── 骨架零件（旧译法侧）────────────────────────────────────")
+    for name, ty in CORE_STUBS:
+        lines.append(f"axiom {name} : {ty}")
+    for name in STUB_ORDER:
+        if name in stubs:
+            lines.append(f"axiom {name} : {STUB_SIG[name]}")
+    lines.append("")
+    lines.append("-- ── 旧译法符号表（U 侧）───────────────────────────────────")
+    for name in sorted(used_old):
+        row = sig[name]
+        ln = lean_ident(name)
+        tag = f"  -- 原 {name}" if ln != name else ""
+        lines.append(f"axiom {ln} : {symbol_type(row)}{tag}")
+    lines.append("")
+    lines.append("-- ── 真类型零件（core/law/sorts.toml）──────────────────────")
+    for t in sorted(opaque):
+        lines.append(f"axiom {t} : Type")
+    for frm, to in edges:
+        lf, lt = sorts.lean(Ty(frm)), sorts.lean(Ty(to))
+        lines.append(f"axiom coerce_{frm}_{to} : {lf} → {lt}")
+        lines.append(f"noncomputable instance : Coe {lf} {lt} := ⟨coerce_{frm}_{to}⟩")
+    lines.append("")
+    lines.append("-- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────")
+    lines.append("namespace Coerced")
+    for name in sorted(used_typed):
+        ln = lean_ident(name)
+        tag = f"  -- 原 {name}" if ln != name else ""
+        lines.append(f"axiom {ln} : {_lean_sig(symtypes[name], sorts)}{tag}")
+    lines.append("end Coerced")
+    lines.append("")
+    lines.append("-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────")
+    facts: list[dict] = []
+    line_map: dict[int, str] = {}
+    for rec in book["formulas"]:
+        fid = rec["fact_id"]
+        lines.append("")
+        if fid in promoted_ids:
+            _rec, inf, ttext = next(t for t in typed_infos if t[0]["fact_id"] == fid)
+            lines.append(f"-- [{fid}] {rec.get('semantic_label', '')}（真类型，经 coercion）")
+            lines.append(f"--   原文：{rec['expression']}")
+            for c in inf.coercions:
+                lines.append(f"--   注：coercion {c['from']}→{c['to']}{c['why']}")
+            params = ""
+            for names, ty in inf.free_param_groups():
+                params += f" ({' '.join(names)} : {sorts.lean(ty)})"
+            line_map[len(lines) + 1] = fid
+            lines.append(f"axiom {axiom_name(fid)}{params} : {ttext}")
+            facts.append({"fact_id": fid, "label": rec.get("semantic_label", ""),
+                          "expr": rec["expression"], "lean": axiom_name(fid),
+                          "prop": ttext, "free": list(inf.free_order), "notes": []})
+        else:
+            f, tr = old[fid]
+            lines.append(f"-- [{fid}] {f['label']}")
+            lines.append(f"--   原文：{f['expr']}")
+            for n in f["notes"]:
+                lines.append(f"--   注：{n}")
+            params = (f" ({' '.join(lean_ident(n) for n in f['free'])} : U)"
+                      if f["free"] else "")
+            line_map[len(lines) + 1] = fid
+            lines.append(f"axiom {f['lean']}{params} : {f['prop']}")
+            facts.append(f)
+    lines.append("")
+    return "\n".join(lines), {"facts": facts, "degraded": degraded, "hard": [],
+                              "line_map": line_map, "used": used_old,
+                              "semantic": "fallback", "mixed": True,
+                              "mixed_formulas": sorted(promoted_ids),
+                              "coercions": coercions,
+                              "semantic_errors": [f"{fid}：{msg}" for fid, msg in errors]}
+
 
 
 # ==========================================================================
@@ -1274,7 +1548,8 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
 # ==========================================================================
 # 每次跑都跑（不传 --semantic 也跑）：pre-commit 调 `lean_sketch --all`，本段随之进 CI。
 # 坏式＝故意让种类对不上（集合位给计数、命题位给计数），必须判不了（整册退旧译法）；
-# 好式＝把 ∈／⊆／Σ／∪／有界量词四条真运算各写一次，必须判得了，且 Lean 真接受。
+# 好式＝把 ∈／⊆／Σ／∪／有界量词四条真运算各写一次，另加 `st_holds(st_idv)`（id→content
+# 单向 coercion 正例），必须判得了，且 Lean 真接受；坏式另加「content 传 id 位」反向负例。
 SELFTEST_SIG = [
     ("st_set", "function", 1, "id -> set claim"),
     ("st_cnt", "function", 1, "id -> count"),
@@ -1283,6 +1558,11 @@ SELFTEST_SIG = [
     ("st_num", "function", 1, "id -> real"),
     ("st_ids", "meta", 0, "set claim"),
     ("st_zero", "predicate", 0, "prop"),
+    # 子类型正负例：st_holds 吃 content；st_idv 是 id；st_want_id 吃 id；st_contentv 是 content。
+    ("st_holds", "predicate", 1, "content"),
+    ("st_idv", "meta", 0, "id"),
+    ("st_want_id", "predicate", 1, "id"),
+    ("st_contentv", "meta", 0, "content"),
 ]
 SELFTEST_GOOD = [
     "st_set(a) ⊆ st_set(b)",
@@ -1292,11 +1572,13 @@ SELFTEST_GOOD = [
     "st_cnt(a) ≥ 0",
     "x ∈ st_set(a)",
     "st_zero",
+    "st_holds(st_idv)",      # 期待 content、实得 id → 放行并记 coercion
 ]
 SELFTEST_BAD = [
     ("集合位给了计数", "st_cnt(a) ⊆ st_set(b)"),
     ("命题与计数比大小", "st_prop(a) = st_cnt(b)"),
     ("交集本轨不接", "st_set(a) ∩ st_set(b) = st_set(c)"),
+    ("内容当引用（期待 id、实得 content）", "st_want_id(st_contentv)"),
 ]
 
 
@@ -1353,6 +1635,20 @@ def selftest_type_layer() -> list[str]:
         red = _selftest_compile(src)
         if red:
             problems.append(f"正例过了类型推理但 Lean 不收：{red}")
+        if not meta.get("coercions"):
+            problems.append("正例 `st_holds(st_idv)` 没记 coercion（id→content 应放行并记账）")
+
+    # 子类型装载即验：自环／成环／端点不在册必须拒（方向数据不许坏）。
+    for why, rows in [
+        ("自环", [{"from": "id", "to": "id"}]),
+        ("成环", [{"from": "id", "to": "content"}, {"from": "content", "to": "id"}]),
+        ("端点不在册", [{"from": "id", "to": "nope"}]),
+    ]:
+        try:
+            _load_subtypes(rows, sorts.sorts)
+            problems.append(f"子类型坏数据没被拒（{why}）")
+        except SortError:
+            pass
 
     for why, expr in SELFTEST_BAD:
         bad = {"name": "_selftest_bad",
@@ -1510,7 +1806,8 @@ def main(argv: list[str]) -> int:
         for p in st:
             print(f"  [SELFTEST RED] {p}")
         return emit("reject", {"selftest": st}, 1)
-    print("  [SELFTEST] 通过：坏式三条被杀、好式（∈／⊆／Σ／∪／有界量词）Lean 真接受")
+    print("  [SELFTEST] 通过：坏式四条被杀（含 content 传 id 位）、"
+          "好式（∈／⊆／Σ／∪／有界量词＋id→content coercion）Lean 真接受")
 
     report: dict[str, dict] = {}
     reds: list[dict] = []
@@ -1565,6 +1862,12 @@ def main(argv: list[str]) -> int:
                  "file": str(path.relative_to(ROOT))}
         if semantic:
             entry["semantic"] = meta.get("semantic")
+            cfacts = []
+            for c in meta.get("coercions", []):
+                if c["fact"] not in cfacts:
+                    cfacts.append(c["fact"])
+            entry["coercions"] = len(meta.get("coercions", []))
+            entry["coercion_facts"] = cfacts
         report[book["name"]] = entry
         if verbose:
             for f in meta["facts"]:
@@ -1594,6 +1897,10 @@ def main(argv: list[str]) -> int:
                                           if r.get("semantic") == "fallback")
         detail["legacy_books"] = sorted(n for n, r in report.items()
                                         if r.get("semantic") == "legacy")
+        detail["coercions"] = sum(r.get("coercions", 0) for r in report.values())
+        detail["coercion_formulas"] = {n: r.get("coercion_facts", [])
+                                       for n, r in report.items()
+                                       if r.get("coercion_facts")}
     return emit("ok" if not reds else "reject", detail, 0 if not reds else 1)
 
 
