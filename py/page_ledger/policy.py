@@ -36,10 +36,12 @@ except ImportError:  # pragma: no cover - 合并 A1 后本分支不再触发
 ROOT = Path(__file__).resolve().parents[2]
 POLICY_PATH = ROOT / "core" / "law" / "ledger-policy.toml"
 
-# kind 闭集（spec §4.2 表；v1 恰九件，多一件少一件都拒载）。
+# kind 闭集（spec §4.2 表；v1 九件＋v2 波三 E 席签收六件，多一件少一件都拒载）。
 KINDS: tuple[str, ...] = (
     "gate_run", "lease_event", "taskbook_run", "work_dispatch", "work_result",
     "batch_manifest", "checkpoint", "conflict_resolved", "genesis",
+    "signoff_human", "signoff_auto", "signoff_evidence", "signoff_delegated",
+    "signoff_process", "signoff_retract",
 )
 # 合并策略闭集：观察／裁决页／工作号／人工裁决／控制页。
 MERGE_MODES: tuple[str, ...] = ("observation", "decision", "work", "adjudication", "control")
@@ -226,7 +228,8 @@ def _page_problems(page: dict) -> list[str]:
         if undeclared:
             problems.append(f"[page.kinds] kind 越闭集 {list(KINDS)}：{undeclared}")
         if missing_kinds:
-            problems.append(f"[page.kinds] kind 缺件（闭集要求恰九件）：{missing_kinds}")
+            problems.append(
+                f"[page.kinds] kind 缺件（闭集要求恰 {len(KINDS)} 件）：{missing_kinds}")
         for name in sorted(declared & set(KINDS)):
             problems.extend(_kind_problems(name, kinds[name]))
         if not undeclared and not missing_kinds:

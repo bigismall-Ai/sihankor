@@ -3,7 +3,7 @@
 
 八型：
   一、政策装载：仓内 default 件过载、旧 [db]/[chain]/[streams] 原样保留、旧 ledgerdb 装载器零回红；
-  二、kind 闭集：恰九件；未知 kind 求值即拒；
+  二、kind 闭集：恰十五件（v1 九件＋v2 波三签收六件）；未知 kind 求值即拒；
   三、字段面：public 与 sensitive 不交叠；semantic/decision ⊆ public；observation 的
       semantic 不含结果（与 decision 不交）；事件 kind 的 terminal_events/conflict_pairs 自洽；
   四、装载即验 fail-closed：缺 [page]／版本越闭集／kind 越闭集或缺件／字段交叠或越界／
@@ -92,9 +92,13 @@ class PolicyLoadTest(unittest.TestCase):
             self.assertEqual(self.doc[section], old[section], f"旧段 {section} 被 [page] 追加波及")
         self.assertEqual(old["page"], self.page)
 
-    def test_kind_closed_set_is_nine(self):
-        self.assertEqual(len(KINDS), 9)
+    def test_kind_closed_set_is_fifteen(self):
+        # v1 九件＋v2 波三 E 席签收六件（spec-page-ledger-v2.md §8）。
+        self.assertEqual(len(KINDS), 15)
         self.assertEqual(self.page["kinds"].keys(), set(KINDS))
+        for kind in ("signoff_human", "signoff_auto", "signoff_evidence",
+                     "signoff_delegated", "signoff_process", "signoff_retract"):
+            self.assertIn(kind, self.page["kinds"])
 
     def test_unknown_kind_rejected(self):
         for bogus in ("signoff_event", "", None, 123):
@@ -228,8 +232,8 @@ class PolicyFailClosedTest(unittest.TestCase):
             ("kind 缺件",
              lambda t: _mutate(t, "[page.kinds.checkpoint]", "[page.kinds.checkpoint_off]")),
             ("page 多键", lambda t: _mutate(
-                t, 'agent_names = ["ZCode","mcode","opencode","Qwen"]',
-                'agent_names = ["ZCode","mcode","opencode","Qwen"]\nextra_key = "x"')),
+                t, 'agent_names = ["ZCode","mcode","opencode","Qwen","d"]',
+                'agent_names = ["ZCode","mcode","opencode","Qwen","d"]\nextra_key = "x"')),
             ("human_names 不在 by_names",
              lambda t: _mutate(t, 'human_names = ["moc"]', 'human_names = ["outsider"]')),
             ("public/sensitive 交叠", lambda t: _mutate(

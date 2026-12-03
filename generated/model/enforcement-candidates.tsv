@@ -56,7 +56,7 @@ AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:710
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:746
 AUD-05	tide-transaction.toml	7	0	py/coverage.py:18
-AUD-06	tide-transaction.toml	15	0	py/signoff.py:4456
+AUD-06	tide-transaction.toml	15	0	py/signoff.py:4616
 AUD-07	tide-transaction.toml	3	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	3	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	4	0	py/witness/comp.toml:643
@@ -125,7 +125,7 @@ GRA-08	tide-transaction.toml	3	0	py/witness/comp.toml:709
 GRA-10	tide-transaction.toml	4	0	py/witness/comp.toml:203
 GRA-12	tide-transaction.toml	3	0	py/witness/comp.toml:740
 GRA-13	tide-transaction.toml	5	0	py/prop_tests.py:394
-GRA-14	tide-transaction.toml	6	0	py/gates.py:44
+GRA-14	tide-transaction.toml	9	0	py/gates.py:44
 INT-01	intent.toml	7	0	py/context_assembler.py:107
 INT-02	intent.toml	8	0	py/intake.py:263
 INT-03	intent.toml	3	0	py/witness/INT-03.toml:6
@@ -245,8 +245,8 @@ RT-10	roundtrip-closure.toml	3	0	py/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	9	0	py/transcriber.py:19
 RT-12	roundtrip-closure.toml	8	0	py/intent_events.py:9
 THM-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:834
-THM-02	tide-transaction.toml	9	0	py/signoff.py:4816
-THM-03	tide-transaction.toml	6	0	py/signoff.py:4823
+THM-02	tide-transaction.toml	9	0	py/signoff.py:4976
+THM-03	tide-transaction.toml	6	0	py/signoff.py:4983
 THM-04	tide-transaction.toml	17	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162

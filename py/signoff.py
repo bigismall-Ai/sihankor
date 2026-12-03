@@ -104,6 +104,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import tomllib
@@ -2660,13 +2661,28 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                           f"（收签流只对 {sorted(ptiers)} 档；auto 机器自签、ruling 走裁定）"}
     events, _bad_lines = load_events(ledger_path)
     retracted, _rsrc, _rfail = _resolve_retractions(events)
-    for j, ev in enumerate(events):
-        if j in retracted:
-            continue        # 已撤裁决不算数——误签正路：撤了再签（撤后重签合法）
-        if (ev.get("kind") in HUMAN_KINDS and ev.get("packet_hash") == packet_hash):
+    if signoff_page_read_enabled():
+        # v2 读分流（旗 SIH_SIGNOFF_PAGE_READ on 才走）：一包一决闸两面取并——
+        # 页账生效集与旧台账任一判已决即拒（拒绝闸从宽，影子期不产生假绿）。
+        decided = dict(_page_human_decided(ledger_path))
+        for j, ev in enumerate(events):
+            if j in retracted:
+                continue
+            if ev.get("kind") in HUMAN_KINDS:
+                decided.setdefault(ev.get("packet_hash"), ev.get("kind"))
+        old_kind = decided.get(packet_hash)
+        if old_kind is not None:
             return {"decision": "REFUSED",
-                    "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口；"
+                    "reason": f"包 {tag} 已有 {old_kind} 事件（一包一决，不改口；"
                               f"要翻案先 retract 该事件）"}
+    else:
+        for j, ev in enumerate(events):
+            if j in retracted:
+                continue        # 已撤裁决不算数——误签正路：撤了再签（撤后重签合法）
+            if (ev.get("kind") in HUMAN_KINDS and ev.get("packet_hash") == packet_hash):
+                return {"decision": "REFUSED",
+                        "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口；"
+                                  f"要翻案先 retract 该事件）"}
     prev = events[-1]["packet_hash"] if events else GENESIS
 
     # —— 近邻处置事务（只对现版政策的包；修订链上老包按其口径签，无近邻面）——
@@ -2775,15 +2791,159 @@ def sign_packet(packet_hash: str, by: str, reason: str,
     return {"decision": "SIGNED" if kind == "human_signed" else "REJECTED", "event": ev}
 
 
+# ==========================================================================
+# 五之二、活页账双写与读分流（page-ledger-v2 波三 E 席；缺省全 off——旗 off 旧路径一字不变）
+#   SIH_SIGNOFF_PAGE_LEDGER ∈ {1,on,true} → 双写：每落一行签收台账，同事件发一张签收页
+#     （页根＝SIH_LEDGER_HOME、批键＝SIH_BATCH_ID 或 batch:shadow:<会话/pid>——与
+#     gate/lease/taskbook 适配器同根同账、同一张 DAG）。归因（回炉口径，2026-12-03）：
+#     机器事件（process/auto/evidence）by="signoff"（不记人名下）；delegated actor=d →
+#     by=d on_behalf_of=moc；实时 human/rejected/retract 的 ZCode/别名机器代录形状
+#     fail-closed 拒写（不落人签页——只有 legacy 迁移可带回填依据）；其余形状
+#     fail-closed 拒写（报错不静默）。
+#   SIH_SIGNOFF_PAGE_READ ∈ {1,on,true} → 读分流：sign 的一包一决闸改读页账生效集
+#     （页账缺席/空回退旧台账——仅影子期；页 verifier 见 page_ledger.signoff_pages）。
+#   GRA-14 钩子缺省仍走旧 check（gates.py 一字未动）；影子零差证据用 page_shadow_reconcile
+#     显式跑，零差后翻读面。不在 v2 自动签——auto/evidence 页只在旧面落行时镜像。
+# ==========================================================================
+SIGNOFF_PAGE_FLAG_ENV = "SIH_SIGNOFF_PAGE_LEDGER"
+SIGNOFF_PAGE_READ_ENV = "SIH_SIGNOFF_PAGE_READ"
+_SIGNOFF_PAGE_ENABLE = ("1", "on", "true")
+
+
+def signoff_page_enabled(environ=None) -> bool:
+    """双写旗：SIH_SIGNOFF_PAGE_LEDGER ∈ {1,on,true} 才开；缺省（含其他值）＝off。"""
+    env = os.environ if environ is None else environ
+    value = env.get(SIGNOFF_PAGE_FLAG_ENV)
+    return isinstance(value, str) and value.strip() in _SIGNOFF_PAGE_ENABLE
+
+
+def signoff_page_read_enabled(environ=None) -> bool:
+    """读分流旗：SIH_SIGNOFF_PAGE_READ ∈ {1,on,true} 才开；缺省＝off（读旧台账）。"""
+    env = os.environ if environ is None else environ
+    value = env.get(SIGNOFF_PAGE_READ_ENV)
+    return isinstance(value, str) and value.strip() in _SIGNOFF_PAGE_ENABLE
+
+
+def _page_decision_to_old_kind(decision: str) -> str:
+    """页 decision 值 → 旧事件种类（读分流回退对表／报错文案用）。"""
+    return "human_signed" if decision == "sign" else "signoff_rejected"
+
+
+def _page_human_decided(ledger_path: Path) -> dict[str, str]:
+    """页账生效集里已决的包（human 面）：packet_hash→旧事件种类；页账缺席/空＝{}。
+
+    只对 signoff_human 的生效裁决（未被撤）计——与旧面「HUMAN_KINDS 一包一决」同口；
+    页根未设/缺席/空（影子期未迁/未双写）回退空表——调用方以旧台账并集兜底
+    （spec §4「页账在场读页，缺席回退」的影子期口径）；页在而坏仍 fail-closed 抛。
+    """
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415  旗 on 才装载
+    from page_ledger import writer as _writer  # noqa: PLC0415
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    try:
+        root = _writer.shadow_root()
+    except PageLedgerError:
+        return {}                             # 页根未设＝影子期未开——回退旧行
+    pages = [p for p in PageStore(root).iter_pages()
+             if p.get("kind") in _sp.PAGE_KINDS]
+    decisions, _failed = _sp.effective_decisions(pages)
+    out: dict[str, str] = {}
+    for packet_hash, group in decisions.items():
+        for page in group:
+            if page.get("kind") == "signoff_human":
+                out.setdefault(packet_hash, _page_decision_to_old_kind(
+                    page.get("public", {}).get("decision", "")))
+    return out
+
+
+def _page_dual_write(ev: dict, ledger_path: Path) -> dict:
+    """旗 on：台账落行后同事件发一张签收页（红即抛——影子期绝不静默掉页）。
+
+    归因/映射与迁移同表（page_ledger.signoff_pages.event_to_page_draft＋迁移归因规则）；
+    撤单行先在页账里按 target 行指纹找被撤页（找不到即拒——撤单必须撤已迁的页）。
+    """
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415  旗 on 才装载
+    from page_ledger import writer as _writer  # noqa: PLC0415
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+    from page_ledger.migrate_signoffs import _attribute, emit_signoff_page  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+
+    old_kind = ev.get("kind")
+    if old_kind not in _sp.OLD_KIND_MAP:
+        raise PageLedgerError(f"签收页双写：事件种类越闭集（不映射）：{old_kind!r}")
+    root = _writer.shadow_root()
+    policy = _writer.load_policy()
+    store = PageStore(root, policy=policy)
+    attr = _attribute(ev, line_no=0, live=True)   # 实时归因：机器代签 human/retract 拒写
+    target_page_id = None
+    if old_kind == "signoff_retracted":
+        target = ev.get("target")
+        tdigest = target.get("digest") if isinstance(target, dict) else None
+        if isinstance(tdigest, str):
+            for page in store.iter_pages():
+                public = page.get("public")
+                if isinstance(public, dict) and public.get("source") == tdigest:
+                    target_page_id = page.get("page_id")
+                    break
+        if target_page_id is None:
+            raise PageLedgerError(
+                f"签收页双写：撤单 target 行指纹 {tdigest!r} 在页账无对应页"
+                f"（撤单必须撤已落页的行——fail-closed）")
+    draft = _sp.event_to_page_draft(
+        row=ev, source=_sp.legacy_line_digest(ev),
+        by=attr["by"], via=attr["via"],
+        ts=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        batch_id=_writer.shadow_batch_id(),
+        on_behalf_of=attr["on_behalf_of"],
+        legacy_basis=attr["legacy_basis"],
+        target_page_id=target_page_id)
+    return emit_signoff_page(root=root, draft=draft, policy=policy)
+
+
+def page_shadow_reconcile(root=None, ledger_path: Path = DEFAULT_LEDGER,
+                          policy=None, packet_dirs=(), mandate_ledger=None) -> dict:
+    """影子对账（GRA-14 翻面依据）：旧 check 与页 verifier 同跑，出零差证据。
+
+    - 旧面＝check(ledger_path) 全量红单（GRA-14 现行门面）；
+    - 页面＝verify_signoff_pages（页模型/撤单生效集/一包一决/来源行/包仓授权状解析）；
+    - zero_diff＝两面红单皆空。旗不参与——本函数是显式调用面（不进 check/cmd_check）。
+    """
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415  显式调用才装载
+    from page_ledger import writer as _writer  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    if root is None:
+        root = _writer.shadow_root()
+    old_problems, old_stats = check(ledger_path)
+    pages = [p for p in PageStore(root).iter_pages()
+             if p.get("kind") in _sp.PAGE_KINDS]
+    page_problems, page_stats = _sp.verify_signoff_pages(
+        pages, policy=policy, ledger_path=ledger_path,
+        packet_dirs=packet_dirs, mandate_ledger=mandate_ledger)
+    return {
+        "old_problems": old_problems,
+        "old_stats": old_stats,
+        "page_problems": page_problems,
+        "page_stats": page_stats,
+        "pages": page_stats.get("pages", 0),
+        "zero_diff": not old_problems and not page_problems,
+    }
+
+
 def _strip_when(d: dict) -> dict:
     """处置进事件：{fid, action, why}（闭键；why 空串保留——withdraw/escalate 可无理由）。"""
     return {"fid": d["fid"], "action": d["action"], "why": d.get("why", "")}
 
 
 def _append_event(ledger_path: Path, ev: dict) -> dict:
-    """台账唯一写入口（人签/驳/过程事件共用；无时间戳无随机）。"""
+    """台账唯一写入口（人签/驳/过程事件共用；无时间戳无随机）。
+
+    v2 双写（旗 SIH_SIGNOFF_PAGE_LEDGER on 才走，缺省 off 旧路径一字不变）：落行后
+    同事件发一张签收页（page_ledger.signoff_pages 映射；红即抛——影子期绝不静默掉页）。
+    """
     with open(ledger_path, "a", encoding="utf-8") as f:
         f.write(_canon(ev) + "\n")
+    if signoff_page_enabled():
+        _page_dual_write(ev, ledger_path)
     return ev
 
 
@@ -5436,6 +5596,30 @@ def _cmd_mandate(argv: list[str]) -> int:
     return emit("usage", f"不认识的 mandate 子命令 {sub!r}（list／grant／revoke）", 2)
 
 
+def _cmd_page_shadow() -> int:
+    """page-shadow 子命令：影子对账（旧 check vs 页 verifier），出零差证据。
+
+    页根＝SIH_LEDGER_HOME（缺即红）；旗不参与——翻读面（SIH_SIGNOFF_PAGE_READ）前的
+    显式证据面。退出码：0＝零差；1＝有差。"""
+    import json as _json
+    try:
+        report = page_shadow_reconcile(
+            packet_dirs=(DEFAULT_MANDATE_PACKET_STORE, DEFAULT_EVIDENCE_PACKET_STORE),
+            mandate_ledger=DEFAULT_MANDATE_LEDGER)
+    except Exception as e:  # noqa: BLE001  对账面崩＝红（页根缺席等 fail-closed）
+        return emit("error", f"{type(e).__name__}: {e}", 1)
+    print(f"  旧 check 红单 {len(report['old_problems'])} 条；"
+          f"页 verifier 红单 {len(report['page_problems'])} 条"
+          f"（页 {report.get('pages', 0)} 张）")
+    for p in report["page_problems"][:5]:
+        print(f"    [PAGE-RED] {p}")
+    print(_json.dumps({"tool": TOOL, "status": "ok" if report["zero_diff"] else "reject",
+                       "detail": {k: report[k] for k in
+                                  ("old_problems", "page_problems", "zero_diff", "page_stats")},
+                       "forms_pending": []}, ensure_ascii=False))
+    return 0 if report["zero_diff"] else 1
+
+
 def main(argv: list[str]) -> int:
     try:
         if argv[:1] == ["check"]:
@@ -5450,13 +5634,17 @@ def main(argv: list[str]) -> int:
             return _cmd_asset(argv[1:])
         if argv[:1] == ["mandate"]:
             return _cmd_mandate(argv[1:])
+        if argv[:1] == ["page-shadow"]:
+            return _cmd_page_shadow()
         if not argv:
             return emit("usage", "signoff.py check │ sign <packet_hash> --by <人> --reason <理由>"
                                  " [--delegate <m:…> --actor <代签者>] [--neighbor …]"
                                  " │ reject <packet_hash> --by <人> --reason <理由>"
                                  " │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因>"
-                                 " │ asset <声明 id> │ mandate list|grant|revoke", 2)
-        return emit("usage", "signoff.py check │ sign │ reject │ retract │ asset │ mandate", 2)
+                                 " │ asset <声明 id> │ mandate list|grant|revoke"
+                                 " │ page-shadow", 2)
+        return emit("usage", "signoff.py check │ sign │ reject │ retract │ asset │ mandate"
+                             " │ page-shadow", 2)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit("error", f"{type(e).__name__}: {e}", 2)
 

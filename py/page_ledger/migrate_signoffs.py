@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""签收账迁移（page_ledger.migrate_signoffs）——旧签收台账 → 签收页（波三 E 席）。
+
+按施工契约 §8（experiments/rigs/spec-page-ledger-v2.md）实现四步（步步 fail-closed）：
+  1. 只读旧签收台账 core/law/signoffs.ndjson（原件一字不改；246 行＝迁移时冻结快照）；
+  2. 把冻结字节写成档案 <root>/archive/signoffs-legacy.ndjson（archive_root＝"ar:"+sha256
+     (字节)；已存在同字节＝幂等，异字节拒——旧账冻结的机械锚）；
+  3. 逐行映射为签收页（映射表归 page_ledger.signoff_pages；本件只做归因与发射）：
+     迁移页 origin="legacy"、ts 统一（缺省裁定日 2026-12-03T00:00:00Z）、
+     批键 batch:legacy:signoffs、链式接父；页根空先发 genesis 锚档案（照 v1 migrate 口径）；
+  4. 跑页 verifier（verify_signoff_pages）自验，红即整体拒迁（账不落半本）。
+
+归因规则（用户 2026-03-12 只批「35 行 live 非 moc 直签 human_signed」；回炉收窄）：
+  - human_signed 行：signer=="moc" → by=moc、via="signoff"、legacy_basis=""（本人直签）；
+    signer=="ZCode" 或 "moc（用户批准，…）" 别名 → by=moc、via="ZCode"：live 未撤 →
+    legacy_basis="user_confirmed_2026-12-03"（恰 35 行批准范围），被撤 →
+    legacy_basis="legacy_unverified"（不在批准范围）；其余 signer 拒迁（fail-closed）。
+  - signoff_rejected 行：ZCode/别名 → by=moc、via="ZCode"、legacy_basis=
+    "legacy_unverified"（驳回不在批准范围）。
+  - 撤单行：ZCode/别名 → by=moc、via="ZCode"、legacy_basis="legacy_unverified"；
+    本人撤单 → basis 空。
+  - 过程行（blocked/escalated/disposition）与 auto/evidence 行：by="signoff"
+    （机器事件不记人名下），via=ZCode／signoff，无 basis。
+  - delegated 行：actor=="d" → by=d、on_behalf_of=moc、via="d"；其余 actor 拒迁。
+
+幂等：全量已导（来源行指纹全在页账）→ 不动零发射；部分已导 → 拒（fail-closed，
+绝不叠账）；档案同字节复用。旧 ndjson 冻结不碰；不写 ~/.sih、不碰生产库。
+
+授权链：用户裁定 2026-12-03「35 行历史签收按批准过记」＋活页账 v2 波三签收迁移
+→ experiments/rigs/spec-page-ledger-v2.md §8 → 本件
+→ runtime/tests/test_page_ledger_migrate_signoffs.py（考题面）。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+from pathlib import Path
+
+from .errors import PageLedgerError
+from .policy import load_policy
+from .signoff_pages import (
+    LEGACY_AGENT_VIA, LEGACY_BASIS_MARKER, LEGACY_BASIS_UNVERIFIED, MACHINE_BY,
+    OLD_KIND_MAP, PAGE_KINDS, VIA_SIGNOFF, _row_retractions,
+    effective_retractions, event_to_page_draft, legacy_line_digest,
+    verify_signoff_pages,
+)
+from .store import PageStore
+from .writer import emit
+
+DEFAULT_LEGACY_LEDGER = Path(__file__).resolve().parents[2] / "core" / "law" / "signoffs.ndjson"
+
+MIGRATE_VIA = "page_ledger migrate_signoffs"
+LEGACY_BATCH_ID = "batch:legacy:signoffs"
+LEGACY_TS = "2026-12-03T00:00:00Z"       # 用户裁定日（旧账行无时间戳，统一锚裁定日）
+ARCHIVE_DIRNAME = "archive"
+ARCHIVE_FILENAME = "signoffs-legacy.ndjson"
+
+
+# ── 旧账只读与档案锚 ──────────────────────────────────────────────────────
+def read_legacy(ledger_path) -> tuple[bytes, list[dict]]:
+    """读旧签收台账：返回（冻结字节，行列表）。缺件/坏行即拒（不静默造空账）。"""
+    path = Path(ledger_path)
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise PageLedgerError(f"旧签收台账缺件（fail-closed 拒迁）：{path}（{exc}）") from exc
+    rows: list[dict] = []
+    for no, line in enumerate(raw.decode("utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise PageLedgerError(f"旧签收台账第 {no} 行不是合法 JSON：{path}（{exc}）") from exc
+        if not isinstance(row, dict) or not isinstance(row.get("kind"), str) \
+                or row["kind"] not in OLD_KIND_MAP:
+            raise PageLedgerError(f"旧签收台账第 {no} 行 kind 越闭集（不映射）")
+        rows.append(row)
+    return raw, rows
+
+
+def _write_archive(root: Path, raw: bytes) -> tuple[Path, str]:
+    """冻结字节 → <root>/archive/signoffs-legacy.ndjson；同字节幂等，异字节拒。"""
+    archive_dir = root / ARCHIVE_DIRNAME
+    try:
+        archive_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise PageLedgerError(f"档案目录不可建：{archive_dir}（{exc}）") from exc
+    path = archive_dir / ARCHIVE_FILENAME
+    if path.exists():
+        try:
+            existing = path.read_bytes()
+        except OSError as exc:
+            raise PageLedgerError(f"档案不可读（{path}）：{exc}") from exc
+        if existing != raw:
+            raise PageLedgerError(
+                f"档案已存在且字节不同（旧账冻结快照被换，拒绝覆盖，fail-closed）：{path}")
+    else:
+        fd, tmp_name = tempfile.mkstemp(dir=str(archive_dir), prefix=f".{path.name}.",
+                                        suffix=".tmp")
+        placed = False
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(raw)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if path.exists():
+                # 竞态守恒：落位前他人已放同件且字节不同即拒（同字节＝幂等）。
+                if path.read_bytes() != raw:
+                    raise PageLedgerError(
+                        f"档案已存在且字节不同（拒绝覆盖，fail-closed）：{path}")
+            else:
+                os.replace(tmp_name, path)
+                placed = True
+        finally:
+            if not placed:
+                try:
+                    os.unlink(tmp_name)
+                except FileNotFoundError:
+                    pass
+    return path, "ar:" + hashlib.sha256(raw).hexdigest()
+
+
+# ── 归因 ──────────────────────────────────────────────────────────────────
+_ALIAS_PREFIX = "moc（用户批准"
+
+
+def _is_agent_recorded(signer) -> bool:
+    """signer 是否机器代录形状（ZCode／moc（用户批准… 别名）。"""
+    return isinstance(signer, str) and (signer == LEGACY_AGENT_VIA
+                                        or signer.startswith(_ALIAS_PREFIX))
+
+
+def _attribute(row: dict, line_no: int = 0, *, retracted: bool = False,
+               live: bool = False) -> dict:
+    """旧行 → 页归因（by/via/on_behalf_of/legacy_basis）；越规则即拒（fail-closed）。
+
+    批准范围（用户 2026-03-12 只批「35 行 live 非 moc 直签 human_signed」，回炉收窄）：
+      - signoff_human：live 未撤的 ZCode/别名直签 → user_confirmed（恰 35 页）；
+        live 驳回（5 行）与被撤人签（38 行）→ legacy_unverified（不在批准范围）；
+        本人直签 → 空。实时（live=True）的 ZCode/别名 human 形状 → fail-closed 拒写
+        （只有 legacy 迁移可带 basis）。
+      - signoff_retract：ZCode/别名撤单 → legacy_unverified；本人撤单 → 空；
+        实时 ZCode 撤单 → 拒（human_by_required，页模型也容不下 by=ZCode）。
+      - 机器事件（process/auto/evidence）→ by="signoff"（不记到人名下），无 basis。
+      - delegated：actor=d → by=d on_behalf_of=moc；其余拒。
+    """
+    kind = row["kind"]
+    mapped = OLD_KIND_MAP[kind]
+    out: dict = {"by": None, "via": None, "on_behalf_of": None, "legacy_basis": ""}
+    if mapped["kind"] == "signoff_human":
+        signer = row.get("signer")
+        if live and _is_agent_recorded(signer):
+            raise PageLedgerError(
+                f"签收页双写：实时 human 事件 signer={signer!r} 是机器代录形状——"
+                f"fail-closed 拒写（机器不落人签；只有 legacy 迁移可带回填依据）")
+        if signer == "moc":
+            out["by"], out["via"] = "moc", VIA_SIGNOFF
+        elif _is_agent_recorded(signer):
+            out["by"], out["via"] = "moc", LEGACY_AGENT_VIA
+            if row["kind"] == "signoff_rejected" or retracted:
+                out["legacy_basis"] = LEGACY_BASIS_UNVERIFIED      # 驳回／被撤不在批准范围
+            else:
+                out["legacy_basis"] = LEGACY_BASIS_MARKER          # live 未撤直签＝批准范围
+        else:
+            raise PageLedgerError(
+                f"第 {line_no} 行 human 事件 signer 不在归因规则内（moc／ZCode／"
+                f"{_ALIAS_PREFIX}… 别名）：{signer!r}——新别名须先裁定再迁")
+    elif mapped["kind"] == "signoff_delegated":
+        actor = row.get("actor")
+        if actor == "d":
+            out["by"], out["via"], out["on_behalf_of"] = "d", "d", "moc"
+        else:
+            raise PageLedgerError(
+                f"第 {line_no} 行 delegated 行 actor {actor!r} 不在 by_names/agent_names"
+                f"（现行只认 d）——扩名单须先改政策件再迁")
+    elif mapped["kind"] in ("signoff_auto", "signoff_evidence"):
+        out["by"], out["via"] = MACHINE_BY, VIA_SIGNOFF
+    elif mapped["kind"] == "signoff_process":
+        signer = row.get("signer")
+        out["by"] = MACHINE_BY                                # 机器事件不记人名下
+        if _is_agent_recorded(signer):
+            out["via"] = LEGACY_AGENT_VIA
+        elif signer == "moc":
+            out["via"] = VIA_SIGNOFF
+        else:
+            raise PageLedgerError(
+                f"第 {line_no} 行 process 事件 signer 不在归因规则内：{signer!r}")
+    else:  # signoff_retract（human_by_required，by 只认人）
+        signer = row.get("signer")
+        if live and _is_agent_recorded(signer):
+            raise PageLedgerError(
+                f"签收页双写：实时撤单 signer={signer!r} 是机器代录形状——"
+                f"fail-closed 拒写（撤单须本人：by 只认 human_names）")
+        if _is_agent_recorded(signer):
+            out["by"], out["via"] = "moc", LEGACY_AGENT_VIA
+            out["legacy_basis"] = LEGACY_BASIS_UNVERIFIED
+        elif signer == "moc":
+            out["by"], out["via"] = "moc", VIA_SIGNOFF
+        else:
+            raise PageLedgerError(
+                f"第 {line_no} 行 retract 事件 signer 不在归因规则内：{signer!r}")
+    return out
+
+
+# ── 页账对表小件 ──────────────────────────────────────────────────────────
+def emit_signoff_page(*, root, draft: dict, policy: dict, parents=None,
+                      origin: str = "live") -> dict:
+    """发射一张签收页（build_page＋store＋index 单页写路径；writer.emit 的同锁同定头）。
+
+    为什么不走 writer.emit：emit 不收 attests（撤单页 attests/refs 须指向被撤页——
+    spec §8「撤单页 attests/refs 指向 target」），而 writer 归 A1 席本批不动。本助手
+    复用 writer 的包内件（_emit_lock／_auto_parents／_check_explicit_parents——同锁、
+    同定头快路径、同缺父拒写），只补 attests／origin 两跳；敏感面恒空（签收页无抽屉
+    依赖）。迁移传 origin="legacy"，实时双写缺省 "live"。
+    """
+    from .writer import _auto_parents, _check_explicit_parents, _emit_lock
+    from .page import build_page
+    from .index import PageIndex
+    with _emit_lock(root):
+        store = PageStore(root, policy=policy)
+        if parents is None:
+            parents = _auto_parents(store, policy, draft["kind"])
+        else:
+            _check_explicit_parents(store, parents)
+        page = build_page(
+            kind=draft["kind"],
+            entity_key=draft["entity_key"],
+            semantic_key=draft["semantic_key"],
+            decision=draft["decision"],
+            public=draft["payload"],
+            commitment=None,
+            content_ref=None,
+            refs=draft["refs"],
+            parents=parents,
+            attests=draft.get("attests"),
+            by=draft["by"],
+            via=draft["via"],
+            on_behalf_of=draft.get("on_behalf_of"),
+            origin=origin,
+            batch_id=draft["batch_id"],
+            ts=draft["ts"],
+            policy=policy,
+        )
+        path = store.write(page)
+        db_path = store.root / "index.sqlite"
+        index = PageIndex(db_path)
+        try:
+            index.upsert(page, str(path))
+        finally:
+            index.close()
+        return page
+
+
+def _existing_sources(root, policy: dict) -> set[str]:
+    """页账内已有签收页的来源行指纹集（幂等对表用）。"""
+    store = PageStore(root, policy=policy)
+    out: set[str] = set()
+    for page in store.iter_pages():
+        if page.get("kind") not in PAGE_KINDS:
+            continue
+        public = page.get("public")
+        if isinstance(public, dict) and isinstance(public.get("source"), str):
+            out.add(public["source"])
+    return out
+
+
+def _page_root_empty(root, policy: dict) -> bool:
+    pages_dir = PageStore(root, policy=policy).pages_dir
+    if not pages_dir.exists():
+        return True
+    if not pages_dir.is_dir():
+        raise PageLedgerError(f"页根不是目录：{pages_dir}")
+    return not any(pages_dir.iterdir())
+
+
+# ── 迁移主面 ──────────────────────────────────────────────────────────────
+def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
+            batch_id=LEGACY_BATCH_ID, verify=True, packet_dirs=(),
+            mandate_ledger=None, by="moc") -> dict:
+    """旧签收台账 → 档案锚 → genesis（空根时）→ 签收页；返回迁移读数。
+
+    步序（旧账原件一字不改）：
+      1. 只读旧行＋冻结字节；红（缺件/坏行/越闭集）即拒；
+      2. 冻结字节写档案（同字节幂等，异字节拒）；
+      3. 幂等对表：全量已导 → 零发射原样返回；部分已导 → 拒（fail-closed 绝不叠账）；
+      4. 页根空 → 先发 genesis 锚档案（refs=[archive:…]）；随后按行序逐行发射签收页
+         （撤单行的 target 取更早行的页 ID——行序乱即拒）；
+      5. verify=True（缺省）：迁完跑 verify_signoff_pages（撤单生效集／一包一决／
+         来源行解析），红即 PageLedgerError——已落页是内容寻址合法页，排错后重跑幂等。
+    """
+    policy = policy if policy is not None else load_policy()
+    root = Path(root)
+    raw, rows = read_legacy(ledger_path)
+    archive_path, archive_root = _write_archive(root, raw)
+    archive_ref = f"archive:{archive_root}"
+    digests = [legacy_line_digest(row) for row in rows]
+
+    existing = _existing_sources(root, policy)
+    overlap = existing & set(digests)
+    if overlap and len(overlap) != len(digests):
+        raise PageLedgerError(
+            f"页账已有 {len(overlap)}/{len(rows)} 行签收页（部分导入，fail-closed 拒叠账）："
+            f"{root}")
+    if len(overlap) == len(digests):
+        reds: list[str] = []
+        stats: dict = {}
+        if verify:
+            reds, stats = verify_signoff_pages(
+                PageStore(root, policy=policy).iter_pages(), policy=policy,
+                ledger_path=ledger_path,
+                archive_path=root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME,
+                packet_dirs=packet_dirs, mandate_ledger=mandate_ledger)
+            if reds:
+                raise PageLedgerError(
+                    "签收页账自验红（全量已导面不绿，fail-closed）："
+                    + "；".join(reds[:5]))
+        return {"ledger": str(Path(ledger_path)), "rows": len(rows), "imported": 0,
+                "archive": str(root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME),
+                "archive_root": archive_root, "genesis": None, "pages": [],
+                "attribution": {}, "retracts_effective": stats.get("retracts", 0),
+                "verify_reds": reds}
+
+    genesis_page = None
+    if _page_root_empty(root, policy):
+        page_cfg = policy.get("page") if isinstance(policy.get("page"), dict) else policy
+        ledger_version = str(page_cfg.get("version", "page-v1")) \
+            if isinstance(page_cfg, dict) else "page-v1"
+        genesis_page = emit(
+            root=root,
+            kind="genesis",
+            entity_key=archive_root,
+            semantic_key={"archive_root": archive_root},
+            decision={"archive_root": archive_root, "archive_page_count": len(rows)},
+            payload={"archive_root": archive_root, "archive_page_count": len(rows),
+                     "ledger_version": ledger_version, "created_at": ts},
+            parents=[],
+            refs=[archive_ref],
+            by=by,
+            via=MIGRATE_VIA,
+            batch_id="batch:control",
+            ts=ts,
+            policy=policy,
+        )
+
+    emitted: list[dict] = []
+    source_to_page: dict[str, dict] = {}
+    attribution: dict[str, int] = {}
+    retracted_rows, _rsrc, _rfail = _row_retractions(rows)   # 被撤行号集（批准范围判定入参）
+    for line_no, (row, digest) in enumerate(zip(rows, digests), start=1):
+        attr = _attribute(row, line_no, retracted=(line_no - 1) in retracted_rows)
+        target_page_id = None
+        if row["kind"] == "signoff_retracted":
+            target = row.get("target")
+            tdigest = target.get("digest") if isinstance(target, dict) else None
+            target_page = source_to_page.get(tdigest) if isinstance(tdigest, str) else None
+            if target_page is None:
+                raise PageLedgerError(
+                    f"第 {line_no} 行撤单引用的行指纹 {tdigest!r} 不在更早各行"
+                    f"（迁移须按行序整本迁，fail-closed）")
+            target_page_id = target_page["page_id"]
+        draft = event_to_page_draft(
+            row=row, source=digest, by=attr["by"], via=attr["via"], ts=ts,
+            batch_id=batch_id, on_behalf_of=attr["on_behalf_of"],
+            legacy_basis=attr["legacy_basis"], target_page_id=target_page_id,
+            archive_ref=archive_ref)
+        page = emit_signoff_page(root=root, draft=draft, policy=policy, origin="legacy")
+        source_to_page[digest] = page
+        emitted.append(page)
+        attribution[draft["kind"]] = attribution.get(draft["kind"], 0) + 1
+
+    reds = []
+    stats = {}
+    if verify:
+        pages_all = list(PageStore(root, policy=policy).iter_pages())
+        reds, stats = verify_signoff_pages(
+            pages_all, policy=policy, ledger_path=ledger_path,
+            archive_path=root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME,
+            packet_dirs=packet_dirs, mandate_ledger=mandate_ledger)
+        if reds:
+            raise PageLedgerError(
+                "签收迁移自验红（账不落半本；已落页为内容寻址合法页，排错后重跑幂等）："
+                + "；".join(reds[:5]))
+
+    retracted, _src, _fail = effective_retractions(emitted, policy)
+    return {
+        "ledger": str(Path(ledger_path)),
+        "rows": len(rows),
+        "imported": len(emitted),
+        "archive": str(root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME),
+        "archive_root": archive_root,
+        "genesis": genesis_page["page_id"] if genesis_page is not None else None,
+        "pages": [page["page_id"] for page in emitted],
+        "attribution": attribution,
+        "retracts_effective": len(retracted),
+        "verify_reds": reds,
+        "stats": stats,
+    }
