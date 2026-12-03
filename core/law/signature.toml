@@ -5370,9 +5370,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "id -> set id"
+type = "∀ β ∈ {claim, id}. id -> set β"
 term = ""
-note = "一段工作的实现者集合（项位被套用，按函数记）。类型待裁：count 只吃 set claim，实现者集合是代理（content），跨种类无升降档。"
+note = "一段工作的实现者集合（项位被套用，按函数记）。L2 完整泛型（G1 B4）：w 是工作标识（id），元素种类随读法变（count 读 claim／verifiers 同集读 id）；β 只在返回位，未落定按 D6 skolem 成不透明种类。"
 
 [[symbol]]
 name = "verifiers"

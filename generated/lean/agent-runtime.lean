@@ -4,7 +4,7 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（4 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：11 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：12 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 10 次；用过转换的公式：AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-36、AGT-40。
   本册降级 8 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
@@ -68,7 +68,6 @@ axiom epoch : U → U
 axiom ev : U → U → U
 axiom finalized : U → Prop
 axiom hash : U → U
-axiom impls : U → U
 axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
@@ -118,7 +117,6 @@ axiom traced : U → Prop
 axiom transition : U → U → U → Prop
 axiom turn_at : U → U → Prop
 axiom turns : U → U
-axiom verifiers : U → U
 axiom wo : U → U
 axiom wo.accept : U → U
 axiom wo.batches : U → U
@@ -132,6 +130,8 @@ axiom wo.snap : U → U
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
 axiom SContent : Type
 axiom SId : Type
+axiom S_sk_1 : Type
+axiom S_sk_2 : Type
 axiom coerce_id_content : SId → SContent
 noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
@@ -142,14 +142,14 @@ axiom advanced : SContent → Nat → Prop
 axiom budget : SContent → Nat
 axiom canon : SContent → SContent
 axiom committed : SId → Prop
-axiom count : List SId → Nat
+axiom count : {α : Type} → List α → Nat
 axiom defined : Nat → Prop
 axiom effect : SId → Prop
 axiom epoch : SId → SContent
 axiom gate_bound : SId → Prop
 axiom hash : SContent → SContent
 axiom human_signed : SId → Prop
-axiom impls : SId → List SId
+axiom impls : {α : Type} → SId → List α
 axiom in_exec_face : SContent → Prop
 axiom invoked : {α : Type} → SId → α → Prop
 axiom judged : SId → Nat
@@ -306,12 +306,11 @@ axiom F_AGT_26 (m : U) : (And (Not (moved m agt.removed agt.running)) (Not (move
 
 -- [AGT-27] 验证者配比（真类型）
 --   原文：count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))
-axiom F_AGT_27 (w : SId) (impl_min impl_max : Nat) : (And (And ((Coerced.count (Coerced.impls w)) ≥ impl_min) ((Coerced.count (Coerced.impls w)) ≤ impl_max)) (∃ v : SId, (v ∈ (Coerced.verifiers w))))
+axiom F_AGT_27 (w : SId) (impl_min impl_max : Nat) : (And (And ((Coerced.count (@Coerced.impls S_sk_1 w)) ≥ impl_min) ((Coerced.count (@Coerced.impls S_sk_2 w)) ≤ impl_max)) (∃ v : SId, (v ∈ (Coerced.verifiers w))))
 
--- [AGT-28] 验证者不兼任
+-- [AGT-28] 验证者不兼任（真类型）
 --   原文：∀ v . v ∈ verifiers(w) → v ∉ impls(w)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_28 (w : U) : (∀ v : U, ((Mem v (verifiers w)) → (Not (Mem v (impls w)))))
+axiom F_AGT_28 (w : SId) : (∀ v : SId, ((v ∈ (Coerced.verifiers w)) → (¬ (v ∈ (@Coerced.impls SId w)))))
 
 -- [AGT-29] 产物类型闭集
 --   原文：∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types
