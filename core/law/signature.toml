@@ -782,11 +782,11 @@ name = "audit_ok"
 kind = "predicate"
 arity = 0
 defined_in = "AUD-05"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：AUD-05。"
+type = "prop"
+term = "audit-ok"
+note = "布尔位出现，按谓词记；左侧出现位：AUD-05。0 元命题，type 显式填 prop（S1 第 18 种类）。"
 
 [[symbol]]
 name = "author"
@@ -4686,11 +4686,11 @@ name = "zero_action"
 kind = "predicate"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
-note = "零动作：不过阈就什么都不做（idle 合法态）。类型待裁：0 元谓词本身即命题，type 字段必须留空（工具口径），无法满足 stable 的 type 非空。"
+type = "prop"
+term = "zero-action"
+note = "零动作：不过阈就什么都不做（idle 合法态）。0 元命题，type 显式填 prop（S1 第 18 种类）。"
 
 [[symbol]]
 name = "queue"
