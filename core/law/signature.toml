@@ -677,10 +677,10 @@ name = "anchor.verdict"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "id -> verdict"
-term = "disposition"
+term = "anchor-verdict"
 note = "链判定 D(L)——统一判定原语的取值面。"
 
 [[symbol]]
@@ -1288,10 +1288,10 @@ name = "declared"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "set content"
-term = ""
+term = "declared-value"
 note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。"
 
 [[symbol]]
@@ -4311,10 +4311,10 @@ name = "decay"
 kind = "function"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "real -> time -> time -> real"
-term = ""
+term = "memory-decay"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -4454,10 +4454,10 @@ name = "usage"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "content -> id"
-term = ""
+term = "usage"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -4642,10 +4642,10 @@ name = "queue"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "content"
-term = ""
+term = "queue"
 note = "排队面判据（键在排队序列中）；左侧出现位：LSE-07。"
 
 [[symbol]]
@@ -4752,10 +4752,10 @@ name = "promote"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
 type = "content"
-term = ""
+term = "memory-promote"
 note = "谓词：隔离记忆转正事件（MEM-14）。"
 
 [[symbol]]
@@ -4906,10 +4906,10 @@ name = "consume"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "defined"
 type = "content"
-term = ""
+term = "consume"
 note = "消费面判据（操作可被消费）；左侧出现位：LSE-08。"
 
 [[symbol]]
