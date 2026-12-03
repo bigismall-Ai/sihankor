@@ -329,11 +329,53 @@ prefix = "runtime/tests/"
 cwd = "."
 cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s runtime/tests -p '{exam_file}'"]
 
+# —— 泄漏筛（leak_screen）判据：考题件字面量 × 实现件 diff 新增行 ——————
+#   目标：收稿时在考题实跑**之前**机械筛一遍——考题件里的长串/数值字面量有没有
+#   原样出现在本批实现件的新增行里（泄漏候选不得先挣分）。命中先出报告不拦截。
+#   report_only=true 硬编码于法面且装载校验必须为 true：v1 不做开关，
+#     转红是后续批的人裁事（改判据须随裁定走）。
+#   min_len＝字面量长度门槛（字符串按字符数；数值按 repr 文本长度——短数不入筛面）。
+#   白名单两张表（增删走人签）：
+#     whitelist_paths——实现件路径 glob 豁免该件（法源册/生成物面不是实现件）；
+#     whitelist_substrings——字面量值或实现件路径含该子串即豁免（法源路径字面量、
+#       考题路径字面量与公共错误消息前缀属共享面，不是泄漏）。
+#   卫生：报告里只出字面量指纹（sha256 前 12 位），字面量值不进原文；
+#     上下文句里命中片段就地脱敏（照 guard-secrets 的绊线口径：记指纹不记原文）。
+[close.leak_screen]
+report_only = true
+min_len = 8
+
+[[close.leak_screen.whitelist_paths]]
+path = "core/law/**"
+why = "法源册＝判据面：法源件里出现考题字面量属正常引用（口径件不是实现件）。"
+
+[[close.leak_screen.whitelist_paths]]
+path = "generated/**"
+why = "生成物面＝法源投影：随渲重产，字面量随源走不是泄漏。"
+
+[[close.leak_screen.whitelist_substrings]]
+text = "core/law/"
+why = "法源路径字面量：考题与实现件引用同一路径串＝正常引用，不是泄漏。"
+
+[[close.leak_screen.whitelist_substrings]]
+text = "runtime/tests/"
+why = "考题路径字面量：考题件路径/文件名出现在实现件＝正常引用。"
+
+[[close.leak_screen.whitelist_substrings]]
+text = "政策件"
+why = "本仓错误消息公共前缀：公共前缀命中率高，属共享面不是魔法串。"
+
 [[close_checks]]
 id = "commits"
 label = "分支相对 master 有提交且 diff 含考题文件"
 kind = "git_commits"
 repro = "git log --oneline master..HEAD && git diff --name-only master...HEAD"
+
+[[close_checks]]
+id = "leak_screen"
+label = "泄漏筛（report-only）：考题字面量是否原样出现在实现件 diff 新增行"
+kind = "leak_screen"
+repro = "git diff --unified=0 master...HEAD"
 
 [[close_checks]]
 id = "exam_run"
