@@ -32,10 +32,12 @@ def _load_taskbook():
 
 TB = _load_taskbook()
 
-# 旧硬编码（sihankor 形状）——逐字钉死：profile 解析出来必须与它逐项等价。
+# 钉死形状（sihankor profile，2026-12-03 改钉：-k 词干过匹配全族→-p 精确文件名＋PYTHONPATH）
+# ——逐字钉死：profile 解析出来必须与它逐项等价。
 OLD_EXAM_GLOBS = ["runtime/tests/test_*.py", "runtime/proofs/**"]
-OLD_EXAM_CWD = "runtime"
-OLD_EXAM_RUN_CMD = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-k"]
+OLD_EXAM_CWD = "."
+OLD_EXAM_RUN_CMD = ["env", "PYTHONPATH=runtime", sys.executable, "-m", "unittest",
+                    "discover", "-s", "runtime/tests", "-p", "test_taskbook_profile.py"]
 OLD_GATES_CMD = ["python3", "py/gates.py"]
 OLD_SUPPLEMENT_CMD = [
     ["python3", "py/guide.py", "--agents"],
@@ -61,8 +63,9 @@ class TestProfileParse(ProfileBase):
         self.assertEqual(prof["exam_glob"], OLD_EXAM_GLOBS)
         self.assertEqual(prof["exam_cwd"], OLD_EXAM_CWD)
         self.assertEqual(
-            TB.expand_cmd(prof["exam_run_cmd"], exam="test_taskbook_profile"),
-            OLD_EXAM_RUN_CMD + ["test_taskbook_profile"])
+            TB.expand_cmd(prof["exam_run_cmd"], exam="test_taskbook_profile",
+                          exam_path="runtime/tests/test_taskbook_profile.py"),
+            OLD_EXAM_RUN_CMD)
         self.assertEqual(prof["gates_cmd"], OLD_GATES_CMD)
         self.assertEqual(prof["gates_pass"], "same_as_first")
         self.assertEqual(prof["supplement_cmd"], OLD_SUPPLEMENT_CMD)
@@ -128,7 +131,7 @@ class TestProfileFailClosed(ProfileBase):
 
         def mutate_empty(text):
             return text.replace(
-                'exam_run_cmd = ["{python}", "-m", "unittest", "discover", "-s", "tests", "-k", "{exam}"]',
+                'exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "runtime/tests", "-p", "{exam_file}"]',
                 'exam_run_cmd = []', 1)
         msg2 = self._load_mutated(mutate_empty)
         self.assertIn("exam_run_cmd", msg2)

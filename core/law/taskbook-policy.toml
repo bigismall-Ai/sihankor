@@ -485,12 +485,17 @@ rerender = [
 # 占位符：{python}＝当前解释器／{exam}＝考题件名（去 .py）／{exam_path}＝仓内相对路径。
 
 [collect.profile.sihankor]
-# 现行为逐字固化——重构不改行为，回归考题钉死（runtime/tests/test_taskbook_profile.py ①）。
+# 命令形状改钉（2026-12-03）：-k 词干过匹配——词干「test_taskbook」把
+#   test_taskbook_merge_gate.py、test_taskbook_experiment_exam.py 等全族文件都拽进
+#   考题跑（89 例），其中 test_no_merged_branch_with_unreturned_lease 是活账面不变量
+#   （并行会话手动合并未归还租约的债），与在制批无关却把任何带 taskbook 考题的批染红。
+#   -p 精确文件名＝「对投产考题件本身跑」的本来语义；PYTHONPATH=runtime 治本机残留
+#   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
 repo_match = ["sihankor"]
 repo_markers = ["py/gates.py", "py/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
 exam_glob = ["runtime/tests/test_*.py", "runtime/proofs/**"]
-exam_cwd = "runtime"
-exam_run_cmd = ["{python}", "-m", "unittest", "discover", "-s", "tests", "-k", "{exam}"]
+exam_cwd = "."
+exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "runtime/tests", "-p", "{exam_file}"]
 gates_cmd = ["python3", "py/gates.py"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [
