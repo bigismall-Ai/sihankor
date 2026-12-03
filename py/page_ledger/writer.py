@@ -1,49 +1,64 @@
 #!/usr/bin/env python3
-"""活页账统一写入面（page_ledger.writer）——一事件一页的唯一起笔处（F 席）。
+"""活页账统一写入面（page_ledger.writer）——一事件一页的唯一起笔处。
 
-按施工契约 §11（experiments/rigs/spec-page-ledger-v1.md）实现：
-
+v1 面（spec-page-ledger-v1.md §11）原样保留：
     emit(*, root, kind, entity_key, semantic_key, decision, payload,
          parents=None, refs=(), by, via, batch_id, drawer=None,
-         on_behalf_of=None, ts=None, policy=None) -> dict
-
+         on_behalf_of=None, ts=None, policy=None, ops=None) -> dict
 写序（每步 fail-closed，任何一步不合即抛、不落半张页）：
   1. policy 缺省 load_policy（盘上政策件是唯一判据源）；
   2. public.split_public 拆公开/敏感（payload 键面必须恰为 public∪sensitive 闭集）；
   3. 敏感值非空 ⇒ 必须给 drawer，drawer.put 得 commitment/content_ref；
      全空 ⇒ 不承诺（页上无 commitment/content_ref 两字段）；
-  4. parents=None ⇒ 扫页取 dag.heads：恰一头则接在其后；多头即拒（先合并检查点
-     或显式给 parents）；空账只允许 genesis；
+  4. parents=None ⇒ 定头接父：快路径取 PageIndex.heads()＋store.has()（索引缺席/
+     未验回退全扫，慢而正确）；恰一头则接在其后；多头即拒；空账只允许 genesis；
   5. build_page（政策件全量校验）→ store.write（原子、幂等、绝不覆盖）
-     → index.upsert（索引库 <root>/index.sqlite）；返回页。
+     → index.upsert（索引库 <root>/index.sqlite）；ops 给了则同事务落本机工作台。
 
-本件另出适配器开关三小件与只读投影（spec §11 双写面；缺省 off 零行为变化）：
-    page_ledger_enabled(environ)   SIH_PAGE_LEDGER ∈ {"1","on","true"} 才开
-    shadow_root(environ)           页根＝SIH_LEDGER_HOME（缺即 fail-closed）
-    shadow_batch_id(environ)       SIH_BATCH_ID，否则 batch:shadow:<session|pid>
-    shadow_drawer(policy, environ) 从 env 装抽屉（缺根/缺钥即抛；不落 ~/.sih 缺省）
-    sensitive_nonempty(policy, kind, payload)  敏感面是否有非空值
-    read_pages_for_stream(root, stream)        从页集合投影 gate/lease/taskbook 行
-                                                （默认读面不切换；仅供测试/对表）
+v2 新面（spec-page-ledger-v2.md §3，用户裁定 2026-12-03「只脱敏，不锁」）：
+    ops(dict|None)              操作字段只进本机工作台 ops 表（不共享、不导出）；
+                                None＝不动（重放同页不误清），{}＝显式清空。
+    read_ops(root, page_id)     读操作字段（无索引/无记录＝{}，查询语义）。
+    batch_key_run/lease/gate    批键：batch:run:<run_id>／batch:lease:<lease_id>／
+                                batch:gate:<ts>-<gates_sha8>。
+    emit_many(*, root, drafts)  一次扫头、批内链式接父、索引单事务。
+    close_batch(*, root, batch_id, replay, by, via, ts, ...)  批收口：按 batch 过滤
+                                页；缺页按草稿重 emit（sid 对差，同字节幂等）；
+                                build_manifest＋聚焦预验（清单验红整批拒）；
+                                checkpoint_every_batches 每 N 批自动检查点。
+    全部写径（emit/emit_many/close_batch）全程持 <root>/.emit-lock flock
+    （本机盘；同进程同线程可重入，跨进程/跨线程互斥由内核 flock 保证）。
 
-边界：页根由调用方给；本件不写 ~/.sih、不碰生产库。加密经 D 席 Drawer（openssl CLI）。
+边界：页根由调用方给；本件不写 ~/.sih、不碰生产库；加密经 D 席 Drawer（openssl CLI）。
+v2 口径提示：页照旧（本波不动 sensitive_fields/drawer——A2 波改 public-only 后
+敏感面自然为空，此处 v1 行为原样保留）。
 
 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）
 → experiments/rigs/spec-page-ledger-v1.md §11 → 本件
-→ runtime/tests/test_page_ledger_e2e.py（考题面）。
+→ 用户裁定 2026-12-03「只脱敏，不锁」（v2 §2／§3）→ 本件 v2 面
+→ runtime/tests/test_page_ledger_e2e.py（v1 面）＋ test_page_ledger_v2_write.py（v2 面）。
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import os
+import re
+import sqlite3
+import threading
 from pathlib import Path
 
+from .canon import tagged_hash
 from .dag import heads as dag_heads
 from .drawer import Drawer, load_key_from_env, load_root_from_env
 from .errors import PageLedgerError
-from .page import build_page
+from .index import PageIndex
+from .manifest import build_manifest, verify_manifest
+from .page import PAGE_ID_FIELD, TS_RE, build_page
 from .policy import load_policy
 from .public import split_public
-from .store import PageStore
+from .store import PAGE_FILE_RE, PageStore
+from .checkpoint import build_checkpoint
 
 # 适配器双写的三条流 → 页 kind（spec §11；映射与政策件流声明同源，仅此三流）。
 STREAM_KINDS: dict[str, str] = {
@@ -59,6 +74,20 @@ ROOT_ENV = "SIH_LEDGER_HOME"
 BATCH_ENV = "SIH_BATCH_ID"
 SESSION_ENV = "SIH_SESSION_ID"
 
+# 批键闭集（v2 §3.2）：taskbook run／lease 生命周期／gate 单次门跑。
+_RUN_KEY_RE = re.compile(r"batch:run:\S+$")
+_LEASE_KEY_RE = re.compile(r"batch:lease:\S+$")
+_GATE_KEY_RE = re.compile(r"batch:gate:\S+-\S+$")
+_SHA8_RE = re.compile(r"(?:gs:|sha256:)?([0-9a-zA-Z_-]{8,})")
+
+# 草稿键闭集（emit_many／close_batch replay 的页草稿）：必填 8＋可选 6。
+_DRAFT_REQUIRED: tuple[str, ...] = (
+    "kind", "entity_key", "semantic_key", "decision", "payload", "by", "via", "batch_id",
+)
+_DRAFT_OPTIONAL: tuple[str, ...] = (
+    "refs", "on_behalf_of", "ts", "drawer", "ops", "parents",
+)
+
 
 # ── 政策件读取（接受全文或 [page] 段，与其他件同口径） ─────────────────────
 def _page_cfg(policy: dict) -> dict:
@@ -72,6 +101,10 @@ def _page_cfg(policy: dict) -> dict:
     raise PageLedgerError("政策件缺 [page] 段")
 
 
+def _pointer(policy: dict, key: str, default: str) -> str:
+    return str(_page_cfg(policy).get(key, default))
+
+
 def _sensitive_filled(value) -> bool:
     """敏感值是否「非空」：None／空白字符串＝空；其余（含容器、布尔）＝非空。"""
     if value is None:
@@ -81,25 +114,141 @@ def _sensitive_filled(value) -> bool:
     return True
 
 
-# ── 统一写入面 ────────────────────────────────────────────────────────────
-def emit(*, root, kind, entity_key, semantic_key, decision, payload,
-         parents=None, refs=(), by, via, batch_id, drawer=None,
-         on_behalf_of=None, ts=None, policy=None) -> dict:
-    """一事件一页：拆面→承诺→定父→建页→落盘→进索引；返回页（含 page_id）。
+# ── emit 锁（v2 §3.1：<root>/.emit-lock flock，全程持锁） ──────────────────
+# 同进程同线程可重入（深度计数）；跨线程由不同 fd 的 flock 互斥；跨进程由内核保证。
+_TLS = threading.local()
 
-    - policy 缺省读盘上政策件；root 由调用方给（本件不写 ~/.sih）；
-    - payload 键面必须恰为该 kind 的 public_fields ∪ sensitive_fields（split_public 把关）；
-    - 敏感值非空而未给 drawer ⇒ PageLedgerError（fail-closed，绝不静默明文降级）；
-    - parents=None 时自动接当前唯一头；多头即拒（先合并检查点）；空账只允许 genesis。
+
+@contextlib.contextmanager
+def _emit_lock(root):
+    root = Path(root)
+    try:
+        root.mkdir(parents=True, exist_ok=True)  # 锁文件须有落点（新根首写即建）
+        lock_path = str((root / ".emit-lock").resolve())
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+    except OSError as exc:
+        raise PageLedgerError(f".emit-lock 不可开（页根须本机可写盘）：{root}（{exc}）") from exc
+    stack = getattr(_TLS, "locks", None)
+    if stack is None:
+        stack = _TLS.locks = {}
+    entry = stack.get(lock_path)
+    if entry is None:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except OSError as exc:
+            os.close(fd)
+            raise PageLedgerError(
+                f".emit-lock 不可锁（flock 须本机盘，NFS 不支持）：{lock_path}（{exc}）") from exc
+        stack[lock_path] = [fd, 1]
+    else:
+        entry[1] += 1
+    try:
+        yield
+    finally:
+        entry = stack.get(lock_path)
+        if entry is not None:
+            entry[1] -= 1
+            if entry[1] <= 0:
+                try:
+                    fcntl.flock(entry[0], fcntl.LOCK_UN)
+                finally:
+                    os.close(entry[0])
+                stack.pop(lock_path, None)
+
+
+# ── 定头快路径（v2 §3.3：父取 PageIndex.heads()＋store.has()；未验回退全扫） ──
+def _count_page_files(store: PageStore) -> int:
+    """页目录里页形文件的个数（只报名不读内容——快路径的新鲜度对表）。"""
+    pages_dir = store.pages_dir
+    if not pages_dir.is_dir():
+        return 0
+    count = 0
+    for name in os.listdir(pages_dir):
+        if PAGE_FILE_RE.fullmatch(name) is not None:
+            count += 1
+    return count
+
+
+def _fast_head(store: PageStore, index: PageIndex | None = None):
+    """快路径探当前头；可信才答，不可信返回 None（调用方回退全扫）。
+
+    index 给了就用调用方的连接（emit 复用同一连接探＋写，省一次开库）；
+    没给则自己开一次并关闭。可信口径（防手滑足够，不防恶意——恶意改页归
+    verify 判）：索引库在场可开、索引页数与页目录页文件数相等（手滑删索引/
+    盘外补页都会破等式）、头页文件在场（store.has）。答三形："empty"（空账）／
+    ("one", head_id)／("multi", heads)。
     """
-    policy = policy if policy is not None else load_policy()
-    if not isinstance(root, (str, os.PathLike)):
-        raise PageLedgerError(f"页根必须是路径（实得 {type(root).__name__}）")
+    owned = index is None
+    if owned:
+        db_path = store.root / "index.sqlite"
+        if not db_path.is_file():
+            return None
+        try:
+            index = PageIndex(db_path)
+        except PageLedgerError:
+            return None
+    try:
+        file_count = _count_page_files(store)
+        if index.count() != file_count:
+            return None
+        heads = index.heads()
+        if not heads:
+            return "empty" if file_count == 0 else None
+        if len(heads) > 1:
+            return ("multi", heads)
+        head = heads[0]
+        if not store.has(head):
+            return None
+        return ("one", head)
+    except (PageLedgerError, OSError, sqlite3.Error):
+        return None
+    finally:
+        if owned:
+            index.close()
 
-    # 1) 拆公开/敏感面（键面闭集由 split_public 把关，多一少一即拒）。
+
+def _auto_parents(store: PageStore, policy: dict, kind: str,
+                  index: PageIndex | None = None) -> tuple[str, ...]:
+    """parents=None 的定头：快路径优先，索引缺席/未验回退全扫（v1 行为）。"""
+    genesis_kind = str(_page_cfg(policy).get("genesis_kind", "genesis"))
+    fast = _fast_head(store, index)
+    if fast == "empty":
+        if kind != genesis_kind:
+            raise PageLedgerError(
+                f"空账只允许 genesis（实得 kind={kind!r}）——先迁移建锚或显式给 parents")
+        return ()
+    if isinstance(fast, tuple) and fast[0] == "one":
+        return (fast[1],)
+    if isinstance(fast, tuple) and fast[0] == "multi":
+        raise PageLedgerError(
+            f"当前多头 {fast[1]}——先建合并检查点，或显式给 parents 指定合并点")
+    # 回退全扫（慢而正确；v1 原路径）。
+    pages = list(store.iter_pages())
+    current = dag_heads(pages)
+    if not current:
+        if kind != genesis_kind:
+            raise PageLedgerError(
+                f"空账只允许 genesis（实得 kind={kind!r}）——先迁移建锚或显式给 parents")
+        return ()
+    if len(current) == 1:
+        return (current[0],)
+    raise PageLedgerError(
+        f"当前多头 {current}——先建合并检查点，或显式给 parents 指定合并点")
+
+
+def _check_explicit_parents(store: PageStore, parents) -> None:
+    """显式 parents 逐个验在场＋验形（缺父即 v1 同文拒；坏形原样抛）。"""
+    for parent in (parents or ()):
+        if not isinstance(parent, str) or not parent:
+            raise PageLedgerError(f"parents 含非字符串或空串元素：{parent!r}")
+        if not store.has(parent):
+            raise PageLedgerError(f"父页不在账内（缺父拒写）：{parent}")
+        store.read(parent)  # 在场顺带验 canonical／page_id 重算（坏形 fail-closed）
+
+
+def _split_with_drawer(policy, kind: str, payload: dict, drawer):
+    """拆公开/敏感面＋承诺（v1 第 2/3 步；敏感非空无抽屉即拒）。"""
     public, sensitive = split_public(policy, kind, payload)
-
-    # 2) 敏感非空 ⇒ 必须给 drawer；全空 ⇒ 不承诺。
     commitment = None
     content_ref = None
     filled = {name: value for name, value in sensitive.items() if _sensitive_filled(value)}
@@ -109,58 +258,427 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
                 f"kind {kind!r} 敏感值非空（{sorted(filled)}）但未给 drawer——"
                 "fail-closed 拒写（不静默明文降级）")
         commitment, content_ref = drawer.put(filled)
+    return public, commitment, content_ref
 
-    # 3) 定父：None ⇒ 扫页取头；显式给 ⇒ 查父存在。
-    store = PageStore(root, policy=policy)
-    pages = list(store.iter_pages())
-    page_ids = {page.get("page_id") for page in pages}
-    genesis_kind = str(_page_cfg(policy).get("genesis_kind", "genesis"))
-    if parents is None:
-        current = dag_heads(pages)
-        if not current:
-            if kind != genesis_kind:
-                raise PageLedgerError(
-                    f"空账只允许 genesis（实得 kind={kind!r}）——先迁移建锚或显式给 parents")
-            parents = ()
-        elif len(current) == 1:
-            parents = (current[0],)
-        else:
-            raise PageLedgerError(
-                f"当前多头 {current}——先建合并检查点，或显式给 parents 指定合并点")
-    else:
-        for parent in (parents or ()):
-            if not isinstance(parent, str) or not parent:
-                raise PageLedgerError(f"parents 含非字符串或空串元素：{parent!r}")
-            if parent not in page_ids:
-                raise PageLedgerError(f"父页不在账内（缺父拒写）：{parent}")
 
-    # 4) 建页（政策件全量校验，任何不合即抛）→ 落盘 → 进索引。
-    page = build_page(
-        kind=kind,
-        entity_key=entity_key,
-        semantic_key=semantic_key,
-        decision=decision,
-        public=public,
-        commitment=commitment,
-        content_ref=content_ref,
-        refs=refs,
-        parents=parents,
-        by=by,
-        via=via,
-        on_behalf_of=on_behalf_of,
-        ts=ts,
-        batch_id=batch_id,
-        policy=policy,
-    )
-    path = store.write(page)
-    from .index import PageIndex  # 晚加载：与 store 同待遇，读路径不提前碰盘
+# ── 统一写入面 ────────────────────────────────────────────────────────────
+def emit(*, root, kind, entity_key, semantic_key, decision, payload,
+         parents=None, refs=(), by, via, batch_id, drawer=None,
+         on_behalf_of=None, ts=None, policy=None, ops=None) -> dict:
+    """一事件一页：拆面→承诺→定父→建页→落盘→进索引；返回页（含 page_id）。
 
-    index = PageIndex(store.root / "index.sqlite")
+    - policy 缺省读盘上政策件；root 由调用方给（本件不写 ~/.sih）；
+    - payload 键面必须恰为该 kind 的 public_fields ∪ sensitive_fields（split_public 把关）；
+    - 敏感值非空而未给 drawer ⇒ PageLedgerError（fail-closed，绝不静默明文降级）；
+    - parents=None 时自动接当前唯一头（v2 快路径：索引头＋has，未验回退全扫）；
+      多头即拒（先建合并检查点）；空账只允许 genesis；
+    - ops（v2）：操作字段只进本机工作台 ops 表；None＝不动，{}＝清空；
+    - 全程持 <root>/.emit-lock flock（同线程可重入，跨进程互斥）。
+    """
+    policy = policy if policy is not None else load_policy()
+    if not isinstance(root, (str, os.PathLike)):
+        raise PageLedgerError(f"页根必须是路径（实得 {type(root).__name__}）")
+
+    with _emit_lock(root):
+        store = PageStore(root, policy=policy)
+        db_path = store.root / "index.sqlite"
+        index: PageIndex | None = None
+        if db_path.is_file():  # 索引在场：同一连接先探头后落库（快路径省一次开库）
+            try:
+                index = PageIndex(db_path)
+            except PageLedgerError:
+                index = None
+        try:
+            # 1) 拆公开/敏感面＋承诺（键面闭集由 split_public 把关，多一少一即拒）。
+            public, commitment, content_ref = _split_with_drawer(
+                policy, kind, payload, drawer)
+
+            # 2) 定父：None ⇒ 快路径/回扫定头；显式给 ⇒ 逐个验在场。
+            if parents is None:
+                parents = _auto_parents(store, policy, kind, index=index)
+            else:
+                _check_explicit_parents(store, parents)
+
+            # 3) 建页（政策件全量校验）→ 落盘 → 进索引（ops 同事务）。
+            page = build_page(
+                kind=kind,
+                entity_key=entity_key,
+                semantic_key=semantic_key,
+                decision=decision,
+                public=public,
+                commitment=commitment,
+                content_ref=content_ref,
+                refs=refs,
+                parents=parents,
+                by=by,
+                via=via,
+                on_behalf_of=on_behalf_of,
+                ts=ts,
+                batch_id=batch_id,
+                policy=policy,
+            )
+            path = store.write(page)
+            if index is None:
+                index = PageIndex(db_path)  # 首写建索引（v1 行为保持）
+            index.upsert(page, str(path), ops)
+            return page
+        finally:
+            if index is not None:
+                index.close()
+
+
+def read_ops(root, page_id: str) -> dict:
+    """读某页的本机工作台操作字段（v2）；无索引/无记录＝{}（查询语义）。
+
+    「缺项报红/退人」的读面政策归消费方（A2 的 read_rows_for_stream）——
+    本件只给机械读数，不替读者定红绿。
+    """
+    db_path = Path(root).expanduser() / "index.sqlite"
+    if not db_path.is_file():
+        return {}
+    index = PageIndex(db_path)
     try:
-        index.upsert(page, str(path))
+        return index.read_ops(page_id)
     finally:
         index.close()
-    return page
+
+
+# ── 草稿小件（emit_many／close_batch 共用；v2 §3.2／§3.3） ─────────────────
+def _draft_check(draft, where: str, *, allow_parents: bool) -> dict:
+    """草稿键面校验：必填 8 齐、可选 6 内、无陌生键；返回草稿本体。"""
+    if not isinstance(draft, dict):
+        raise PageLedgerError(f"{where} 草稿必须是对象，实得 {type(draft).__name__}")
+    missing = [key for key in _DRAFT_REQUIRED if key not in draft]
+    if missing:
+        raise PageLedgerError(f"{where} 草稿缺必填键：{missing}")
+    allowed = set(_DRAFT_REQUIRED) | set(_DRAFT_OPTIONAL)
+    extra = sorted(key for key in draft if key not in allowed)
+    if extra:
+        raise PageLedgerError(f"{where} 草稿含陌生键：{extra}")
+    if not allow_parents and draft.get("parents") is not None:
+        raise PageLedgerError(
+            f"{where} 草稿不得自带 parents（收口链由 close_batch 定，保重放确定性）")
+    return draft
+
+
+def _draft_emit_kwargs(draft: dict) -> dict:
+    """草稿 → emit 建页入参（drawer/ops/parents 由调用面另行处置）。"""
+    kwargs = {key: draft[key] for key in _DRAFT_REQUIRED}
+    for key in ("refs", "on_behalf_of", "ts"):
+        if draft.get(key) is not None:
+            kwargs[key] = draft[key]
+    return kwargs
+
+
+def _draft_sid(draft: dict) -> str:
+    """草稿的 semantic_id（与页模型同公式；判「该页是否已在账」的对差键）。"""
+    return tagged_hash(
+        "sid",
+        {"kind": draft["kind"], "entity_key": draft["entity_key"],
+         **draft["semantic_key"]},
+    )
+
+
+def emit_many(*, root, drafts, policy=None) -> list[dict]:
+    """批量发射（v2 §3.3）：一次扫头、批内链式接父、索引单事务。
+
+    - drafts＝页草稿列表（键面见 _DRAFT_REQUIRED/_DRAFT_OPTIONAL）；
+    - 链式接父：首张无 parents 草稿自动定头，其后逐张接前一张（显式 parents 的
+      草稿按给定的接，逐个验在场）；
+    - 页文件逐张落盘（原子、幂等），索引全部攒齐后单事务 upsert（含 ops）；
+      任一草稿坏形即整体拒（已落盘的页是内容寻址合法页，重跑幂等）；
+    - 全程持 <root>/.emit-lock flock。
+    """
+    policy = policy if policy is not None else load_policy()
+    if isinstance(drafts, (dict, str, bytes)) or not hasattr(drafts, "__iter__"):
+        raise PageLedgerError("drafts 必须是草稿列表")
+    items = list(drafts)
+    if not items:
+        return []
+
+    with _emit_lock(root):
+        store = PageStore(root, policy=policy)
+        pages: list[dict] = []
+        pairs: list[tuple[dict, str, dict | None]] = []
+        prev_id: str | None = None
+        for i, draft in enumerate(items):
+            where = f"emit_many[{i}]"
+            _draft_check(draft, where, allow_parents=True)
+            explicit = draft.get("parents")
+            if explicit is not None:
+                _check_explicit_parents(store, explicit)
+            elif prev_id is not None:
+                explicit = (prev_id,)
+            else:
+                explicit = _auto_parents(store, policy, draft["kind"])
+            public, commitment, content_ref = _split_with_drawer(
+                policy, draft["kind"], draft["payload"], draft.get("drawer"))
+            page = build_page(
+                kind=draft["kind"],
+                entity_key=draft["entity_key"],
+                semantic_key=draft["semantic_key"],
+                decision=draft["decision"],
+                public=public,
+                commitment=commitment,
+                content_ref=content_ref,
+                parents=explicit,
+                by=draft["by"],
+                via=draft["via"],
+                on_behalf_of=draft.get("on_behalf_of"),
+                ts=draft.get("ts"),
+                batch_id=draft["batch_id"],
+                policy=policy,
+            )
+            path = store.write(page)
+            prev_id = page[PAGE_ID_FIELD]
+            pages.append(page)
+            pairs.append((page, str(path), draft.get("ops")))
+        index = PageIndex(store.root / "index.sqlite")
+        try:
+            index.upsert_many(pairs)  # 单事务：页行＋边＋refs＋ops 一把落
+        finally:
+            index.close()
+        return pages
+
+
+# ── 批键（v2 §3.2：taskbook run／lease 生命周期／gate 单次门跑） ────────────
+def batch_key_run(run_id: str) -> str:
+    """taskbook 批键：batch:run:<run_id>（一个 run 一批）。"""
+    if not isinstance(run_id, str) or not run_id.strip() or run_id != run_id.strip():
+        raise PageLedgerError(f"run_id 必须是非空且首尾无空白的字符串，实得 {run_id!r}")
+    key = f"batch:run:{run_id}"
+    if _RUN_KEY_RE.fullmatch(key) is None:
+        raise PageLedgerError(f"批键形不合（batch:run:<run_id>）：{key!r}")
+    return key
+
+
+def batch_key_lease(lease_id: str) -> str:
+    """lease 批键：batch:lease:<lease_id>（一个租约生命周期一批）。"""
+    if not isinstance(lease_id, str) or not lease_id.strip() or lease_id != lease_id.strip():
+        raise PageLedgerError(f"lease_id 必须是非空且首尾无空白的字符串，实得 {lease_id!r}")
+    key = f"batch:lease:{lease_id}"
+    if _LEASE_KEY_RE.fullmatch(key) is None:
+        raise PageLedgerError(f"批键形不合（batch:lease:<lease_id>）：{key!r}")
+    return key
+
+
+def batch_key_gate(ts: str, gates_sha: str) -> str:
+    """gate 批键：batch:gate:<ts>-<gates_sha8>（一次门跑一批，先求稳）。
+
+    gates_sha8＝gates_sha 前 8 字符（容忍 gs:/sha256: 前缀）；ts 须合页模型
+    UTC 形（与页 ts 同口径）。
+    """
+    if not isinstance(ts, str) or TS_RE.fullmatch(ts) is None:
+        raise PageLedgerError(
+            f"gate 批键 ts 须形如 YYYY-MM-DDTHH:MM:SSZ（UTC），实得 {ts!r}")
+    if not isinstance(gates_sha, str):
+        raise PageLedgerError(f"gates_sha 必须是字符串，实得 {type(gates_sha).__name__}")
+    matched = _SHA8_RE.fullmatch(gates_sha.strip())
+    if matched is None:
+        raise PageLedgerError(f"gates_sha 须至少 8 位字符（可带 gs:/sha256: 前缀），实得 {gates_sha!r}")
+    sha8 = matched.group(1)[:8]
+    key = f"batch:gate:{ts}-{sha8}"
+    if _GATE_KEY_RE.fullmatch(key) is None:
+        raise PageLedgerError(f"批键形不合（batch:gate:<ts>-<gates_sha8>）：{key!r}")
+    return key
+
+
+# ── 批收口（v2 §3.2：close_batch） ────────────────────────────────────────
+def _replay_drafts(replay) -> list[dict]:
+    """replay＝期望页草稿列表或可调用（返回列表）；形不合即拒。"""
+    drafts = replay() if callable(replay) else replay
+    if drafts is None:
+        return []
+    if isinstance(drafts, (dict, str, bytes)) or not hasattr(drafts, "__iter__"):
+        raise PageLedgerError("replay 必须是草稿列表或返回草稿列表的可调用")
+    return list(drafts)
+
+
+def close_batch(*, root, batch_id, replay=None, policy=None, by, via, ts=None,
+                drawer=None, checkpoint_every_batches=None) -> dict:
+    """批收口（v2 §3.2）：缺页补 emit→清单→预验→落账；返回收口读数。
+
+    步序（全程持 <root>/.emit-lock flock）：
+      1. 按 batch 过滤页；空集且 replay 补后仍无页 ⇒ 不建清单（显式守卫）；
+      2. replay（期望页草稿列表或可调用）按 semantic_id 对差，缺页重 emit——
+         草稿须自带确定性 ts（同字节幂等）；草稿 sid 已在他批在账即拒（批口径
+         分歧 fail-closed）；补页链在当前唯一头后（批内页与他批页在时间上交错，
+         不假设批内自成一条链——清单以 parents=批内全部页 ID 汇合兜后代性）；
+      3. build_manifest(pages_in_batch=批内全部页, parents=批内全部页 ID, by/via/ts)；
+         ts 缺省取批内最大页 ts（收口重跑同字节幂等）；
+      4. 聚焦预验：verify_manifest 只对本批页集跑（清单验红整批拒，账不落半张）；
+         全账清单普查仍归 cli verify（并发批各自在途不互卡收口）；
+      5. 落清单；checkpoint_every_batches（函数参数或 [page] 政策键，缺省不起）
+         每 N 份清单自动建一次合并检查点（ts＝清单 ts，重跑幂等）。
+    """
+    policy = policy if policy is not None else load_policy()
+    if not isinstance(batch_id, str) or not batch_id.startswith("batch:") \
+            or not batch_id[len("batch:"):].strip():
+        raise PageLedgerError(f"batch_id 必须形如 batch:<非空>：{batch_id!r}")
+    control_batch = _pointer(policy, "batch_control", "batch:control")
+    if batch_id == control_batch:
+        raise PageLedgerError(f"控制批 {control_batch!r} 不收口（不建清单）")
+
+    with _emit_lock(root):
+        store = PageStore(root, policy=policy)
+        pages_all = list(store.iter_pages())
+        manifest_kind = _pointer(policy, "manifest_kind", "batch_manifest")
+
+        batch_pages = [p for p in pages_all
+                       if p.get("batch_id") == batch_id
+                       and p.get("kind") != manifest_kind]
+        batch_sids = {p.get("semantic_id") for p in batch_pages}
+
+        # ── replay 对差：sid 判「已在账」，缺页补 emit ──────────────────────
+        drafts = _replay_drafts(replay)
+        emitted: list[dict] = []
+        if drafts:
+            existing_sids: dict[str, dict] = {}
+            for page in pages_all:
+                sid = page.get("semantic_id")
+                if isinstance(sid, str):
+                    existing_sids.setdefault(sid, page)
+            seen_draft_sids: set[str] = set()
+            pending: list[dict] = []
+            for i, draft in enumerate(drafts):
+                _draft_check(draft, f"replay[{i}]", allow_parents=False)
+                if draft.get("ts") is None:
+                    raise PageLedgerError(
+                        f"replay[{i}] 草稿缺 ts（收口重放须确定性时间戳，同字节幂等）")
+                split_public(policy, draft["kind"], draft["payload"])  # 键面闭集先过
+                sid = _draft_sid(draft)
+                if sid in seen_draft_sids:
+                    raise PageLedgerError(f"replay[{i}] 草稿 sid 重复：{sid}")
+                seen_draft_sids.add(sid)
+                if sid in batch_sids:
+                    continue  # 已在账（同点同位；决定不同归冲突面，不在收口改写）
+                elsewhere = existing_sids.get(sid)
+                if elsewhere is not None:
+                    raise PageLedgerError(
+                        f"replay[{i}] 草稿 sid 已以他批在账"
+                        f"（batch={elsewhere.get('batch_id')!r}）——批口径分歧，拒收口")
+                pending.append(draft)
+            prev_id: str | None = None
+            for draft in pending:
+                if prev_id is not None:
+                    parents = (prev_id,)
+                else:
+                    # 补页接当前唯一头（多头即拒——先合并检查点再收口）。
+                    parents = _auto_parents(store, policy, draft["kind"])
+                public, commitment, content_ref = _split_with_drawer(
+                    policy, draft["kind"], draft["payload"],
+                    draft.get("drawer", drawer))
+                page = build_page(
+                    kind=draft["kind"],
+                    entity_key=draft["entity_key"],
+                    semantic_key=draft["semantic_key"],
+                    decision=draft["decision"],
+                    public=public,
+                    commitment=commitment,
+                    content_ref=content_ref,
+                    parents=parents,
+                    by=draft["by"],
+                    via=draft["via"],
+                    on_behalf_of=draft.get("on_behalf_of"),
+                    ts=draft["ts"],
+                    batch_id=batch_id,
+                    policy=policy,
+                )
+                path = store.write(page)
+                prev_id = page[PAGE_ID_FIELD]
+                emitted.append(page)
+            if emitted:
+                index = PageIndex(store.root / "index.sqlite")
+                try:
+                    index.upsert_many([(p, str(store.path_for(p[PAGE_ID_FIELD])),
+                                        d.get("ops"))
+                                       for p, d in zip(emitted, pending)])
+                finally:
+                    index.close()
+
+        # ── 空集守卫：批内无页 ⇒ 不建清单 ──────────────────────────────────
+        if not batch_pages and not emitted:
+            return {
+                "batch_id": batch_id,
+                "manifest": None,
+                "pages_in_batch": 0,
+                "emitted": [],
+                "checkpoint": None,
+                "verify_problems": [],
+            }
+
+        # ── 清单：批内全部页覆盖、全部页 ID 汇父；ts 缺省取批内最大 ts ──────
+        batch_all = [p for p in pages_all + emitted
+                     if p.get("batch_id") == batch_id]
+        parent_ids = sorted(p[PAGE_ID_FIELD] for p in batch_all
+                            if p.get("kind") != manifest_kind)
+        manifest_ts = ts if ts is not None else max(
+            str(p.get("ts")) for p in batch_all if p.get("kind") != manifest_kind)
+        candidate = build_manifest(
+            batch_id=batch_id,
+            pages_in_batch=batch_all,
+            parents=parent_ids,
+            by=by,
+            via=via,
+            ts=manifest_ts,
+            policy=policy,
+        )
+
+        # ── 聚焦预验：清单验红整批拒（不落半张账） ─────────────────────────
+        scope = [p for p in pages_all if p.get("batch_id") == batch_id]
+        problems = verify_manifest(candidate, scope + emitted + [candidate], policy)
+        if problems:
+            raise PageLedgerError(
+                "批收口拒（清单预验红，整批不落）：" + "；".join(problems))
+
+        path = store.write(candidate)
+        index = PageIndex(store.root / "index.sqlite")
+        try:
+            index.upsert(candidate, str(path))
+
+            # ── 每 N 批自动检查点（缺省不起；政策键 A2 后补） ──────────────
+            checkpoint_id = None
+            every = checkpoint_every_batches
+            if every is None:
+                every = _page_cfg(policy).get("checkpoint_every_batches")
+            if every is not None:
+                try:
+                    n = int(every)
+                except (TypeError, ValueError) as exc:
+                    raise PageLedgerError(
+                        f"checkpoint_every_batches 必须是整数，实得 {every!r}") from exc
+                if n < 1:
+                    raise PageLedgerError(
+                        f"checkpoint_every_batches 须 ≥1，实得 {n}")
+                # 重跑幂等：候选清单可能与账内同页（同 page_id），去重再计数。
+                unique_now = {p[PAGE_ID_FIELD]: p
+                              for p in pages_all + emitted + [candidate]}
+                all_now = list(unique_now.values())
+                manifest_total = sum(
+                    1 for p in all_now if p.get("kind") == manifest_kind)
+                if manifest_total % n == 0:
+                    checkpoint = build_checkpoint(
+                        pages=all_now,
+                        heads=dag_heads(all_now),
+                        by=by,
+                        via=via,
+                        ts=candidate["ts"],
+                        policy=policy,
+                    )
+                    cp_path = store.write(checkpoint)
+                    index.upsert(checkpoint, str(cp_path))
+                    checkpoint_id = checkpoint[PAGE_ID_FIELD]
+        finally:
+            index.close()
+
+        return {
+            "batch_id": batch_id,
+            "manifest": candidate[PAGE_ID_FIELD],
+            "pages_in_batch": len(parent_ids),
+            "emitted": [p[PAGE_ID_FIELD] for p in emitted],
+            "checkpoint": checkpoint_id,
+            "ts": manifest_ts,
+        }
 
 
 # ── 适配器开关三小件（缺省 off 零行为变化；spec §11） ──────────────────────
