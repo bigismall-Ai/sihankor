@@ -227,6 +227,8 @@ in slice1 but unchanged: ['declared_risk', 'plate_at']
 | `8915a18` | 3/4 上下文／铭牌／调用态段 | 13（+1 proposed） | `ph:e96409ae4a5a2e4f` |
 | `e7499dc` | 4/4 判分／选择／共享／可信段 | 13 | `ph:9a5d790e44ecc35f` |
 | `df6ed7f` | AGENTS 重渲（补记 s3 报告，生成物） | — | — |
+| `7ef8203` | 本报告 | — | — |
+| `8b64567` | AGENTS 重渲（补记本报告，生成物） | — | — |
 
 核签全部为内容类代签：`tier=E1`、`disposition=evidence`、授权
 `m:b52f906d5e9018e0`（principal `moc` → delegate `d`），用次 6→10/500；
@@ -244,7 +246,9 @@ in slice1 but unchanged: ['declared_risk', 'plate_at']
 
 ---
 
-## 八、总门禁（用户令：只跑一次）
+## 八、总门禁与收口闸
+
+### 1) 全量门（用户令：只跑一次）
 
 在 `e7499dc`（全量提交后、AGENTS 重渲前）用全量面跑了一次
 `env PYTHONPATH=py PATH="$HOME/.elan/bin:$HOME/.cargo/bin:$PATH" python3 py/gates.py`：
@@ -260,7 +264,7 @@ in slice1 but unchanged: ['declared_risk', 'plate_at']
 三条红逐条定性：
 
 1. **证书 = 环境缺件，非判据红**。本工作树没装 mathlib（需要联网 `lake` 拉包），
-   与本次补类型无关；`数学分析档`证书在本机一律 env_missing。
+   与本次补类型无关；数学分析档证书在本机一律 env_missing。
 2. **自报 = 生成物陈旧，已修**。`df6ed7f` 重渲后 `guide --check` 复跑绿：
    `status ok｜四查＋负例五型`。
 3. **执法登记 = 自指新鲜度**。台账要求「最新行 commit == HEAD ∧ dirty=false」，而 gates
@@ -268,6 +272,28 @@ in slice1 but unchanged: ['declared_risk', 'plate_at']
    本跑已为本 HEAD 落一行，合并时点按仓规复跑即绿。
 
 **结论**：本次补类型没有引入任何门禁红；三条红都与本片内容无关（两条环境/生成物、一条自指时序）。
+
+### 2) 收口闸（`taskbook close --base master`，只核验不合并）
+
+在 `8b64567` 上跑 `python3 py/taskbook.py close --branch law/types-cov1 --base master`：
+
+```
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名
+  ✗ gates 两趟对照——第二趟比基线多红：证书（基线来源：台账最近一行 commit=d57bb96b）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+  ── 合计：3/5 项红（close 只核验，不合并）
+```
+
+逐条：
+
+1. **两条考题红 = 批次形态使然**。本片是「补类型」数据面施工，不新增可跑考题件
+   （考题在 `runtime/tests/`，本轨授权禁改工具与测试）；这两项对纯法源补类型批本就不适用。
+2. **gates 两趟对照 = 仅差环境**。基线（他分支台账行 `d57bb96b`）红面 `[聊天口, 执法登记]`；
+   本片第二趟红面 `[证书, 执法登记]`——`执法登记`两边都有，`聊天口`已绿，**唯一新增是
+   `证书`（mathlib 未装配）**，与补类型无关。
+3. **补笔与提交前缀两项绿**，说明 AGENTS／handbook 已随渲、末笔提交合仓规模板。
 
 ---
 
