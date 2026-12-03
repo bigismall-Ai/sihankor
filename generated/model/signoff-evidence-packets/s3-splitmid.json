@@ -1,0 +1,763 @@
+{
+  "basis": {
+    "evidence_digest": "ed:cfb053dcf7c8feb7",
+    "facts": 255,
+    "identities_stable": 239
+  },
+  "changes": [
+    {
+      "fact_id": "AGT-03",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "AGT-15",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "AGT-20",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "CTX-21",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "LSE-05",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "LSE-14",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-02",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-05",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-07",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-10",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-12",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-13",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-14",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-15",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "RT-05",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "THM-03",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:derived_value",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:rec",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:rec_pair",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:rec_triple",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:derived-value",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:rec-pair",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:rec-triple",
+      "kinds": [
+        "terms_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:cfb053dcf7c8feb7",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-03",
+          "AGT-15",
+          "AGT-20",
+          "CTX-21",
+          "LSE-05",
+          "LSE-14",
+          "MEM-02",
+          "MEM-05",
+          "MEM-07",
+          "MEM-10",
+          "MEM-12",
+          "MEM-13",
+          "MEM-14",
+          "MEM-15",
+          "RT-05",
+          "THM-03"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-03 ← ONT-22",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-15 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "AGT-20 ← EVI-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-21 ← AGT-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "LSE-05 ← AGT-03 ∧ AGT-19",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "LSE-14 ← LSE-01 ∧ LSE-05 ∧ LSE-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "MEM-02 ← AGT-20 ∧ CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-05 ← AGT-20 ∧ CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-07 ← AGT-03 ∧ MEM-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-10 ← MEM-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-12 ← MEM-09 ∧ MEM-10",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-13 ← MEM-05 ∧ MEM-09",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-14 ← AGT-11 ∧ MEM-13",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-15 ← MEM-04 ∧ MEM-13",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "RT-05 ← THM-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "THM-03 ← TID-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 16,
+        "total_edges": 195
+      },
+      "expected_false": {
+        "count": 23,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-03",
+            "id": "C-AGT-03-b",
+            "note": "账本里没有对应记录。"
+          },
+          {
+            "fact": "AGT-15",
+            "id": "C-AGT-15-c",
+            "note": "自述与铭牌都对得上，但账上没有本次调用的封口记录：义务落空。"
+          },
+          {
+            "fact": "AGT-20",
+            "id": "C-AGT-20-b",
+            "note": "负例：账上有事件但记的不是这批这条命令的输出——留证落空。"
+          },
+          {
+            "fact": "CTX-21",
+            "id": "C-CTX-21-c",
+            "note": "读数缺段：读了 b.py 的 5-12，账上没有这一段（当轮 evidence.read 缺 span）即违。"
+          },
+          {
+            "fact": "CTX-21",
+            "id": "C-CTX-21-d",
+            "note": "记错段：读的是 c.py 的 5-12，账上却把整份 1-80 当那段记了——段对不上即违。"
+          },
+          {
+            "fact": "LSE-05",
+            "id": "C-LSE-05-b",
+            "note": "负例：态是归还但验收没过——归还不完整。"
+          },
+          {
+            "fact": "LSE-14",
+            "id": "C-LSE-14-b",
+            "note": "负例：基线后有一笔提交——有交付物，不得取消。"
+          },
+          {
+            "fact": "LSE-14",
+            "id": "C-LSE-14-c",
+            "note": "负例：工作树脏——不得取消。"
+          },
+          {
+            "fact": "LSE-14",
+            "id": "C-LSE-14-d",
+            "note": "负例：会话仍在跑——不得取消。"
+          },
+          {
+            "fact": "MEM-02",
+            "id": "C-MEM-02-b",
+            "note": "负例：校准集两条、上限一条——越界。"
+          },
+          {
+            "fact": "MEM-05",
+            "id": "C-MEM-05-b",
+            "note": "负例：审计类却标成可淘汰（not_evictable 假）——违分层律。"
+          },
+          {
+            "fact": "MEM-07",
+            "id": "C-MEM-07-b",
+            "note": "复述缺位：条目重写后消失却无点名删除事件（沉默≠删除）——违点名删除律。"
+          },
+          {
+            "fact": "MEM-07",
+            "id": "C-MEM-07-c",
+            "note": "结构性禁删优先（MEM-05 承重条）：永记类即使被点名也不许删除——违律。"
+          },
+          {
+            "fact": "MEM-10",
+            "id": "C-MEM-10-b",
+            "note": "负例：形态越闭集——违律。"
+          },
+          {
+            "fact": "MEM-10",
+            "id": "C-MEM-10-c",
+            "note": "负例：闭集未声明——违律。"
+          },
+          {
+            "fact": "MEM-12",
+            "id": "C-MEM-12-b",
+            "note": "负例：作用域未声明——违律。"
+          },
+          {
+            "fact": "MEM-12",
+            "id": "C-MEM-12-c",
+            "note": "负例：作用域越闭集——违律。"
+          },
+          {
+            "fact": "MEM-13",
+            "id": "C-MEM-13-c",
+            "note": "负例：模型来源却直接写活跃态——违隔离律。"
+          },
+          {
+            "fact": "MEM-14",
+            "id": "C-MEM-14-b",
+            "note": "负例：模型自转正——不可信。"
+          },
+          {
+            "fact": "MEM-14",
+            "id": "C-MEM-14-c",
+            "note": "负例：缺出处——不得转正。"
+          },
+          {
+            "fact": "MEM-15",
+            "id": "C-MEM-15-b",
+            "note": "负例：隔离态记忆被注入——违律。"
+          },
+          {
+            "fact": "RT-05",
+            "id": "RC-09",
+            "note": "指纹与现行材料一致，却判陈旧：陈旧不是算出来的。"
+          },
+          {
+            "fact": "THM-03",
+            "id": "TT-26",
+            "note": "失败的潮却改了账本：无痕这一条破了。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "AGT-03",
+          "AGT-15",
+          "AGT-20",
+          "CTX-21",
+          "LSE-05",
+          "LSE-14",
+          "MEM-02",
+          "MEM-05",
+          "MEM-07",
+          "MEM-10",
+          "MEM-12",
+          "MEM-13",
+          "MEM-14",
+          "MEM-15",
+          "RT-05",
+          "THM-03"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "AGT-03",
+            "new": "si:4070093be69f2467",
+            "old": "si:2b79c18b69845b91",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "AGT-15",
+            "new": "si:fdee92a727efbb50",
+            "old": "si:3113e253dfecac9a",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "AGT-20",
+            "new": "si:d3da4aa16d3c3625",
+            "old": "si:0e55e7036086930a",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "CTX-21",
+            "new": "si:8c77f6e6cbf08e20",
+            "old": "si:41eff9e75a88dfcf",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "LSE-05",
+            "new": "si:111e4bf2b98519b1",
+            "old": "si:754c6c2399830d62",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "LSE-14",
+            "new": "si:2c493d2d6f1dc37f",
+            "old": "si:ba24a58952e364bd",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-02",
+            "new": "si:aae3e69d8f12c60b",
+            "old": "si:e89fe07b8a8f0500",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-05",
+            "new": "si:e9c462bd0d76f47c",
+            "old": "si:4dcdaeb45e7c4c01",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-07",
+            "new": "si:fc70e9daa656827c",
+            "old": "si:95b7d7fc603d17cd",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-10",
+            "new": "si:b0c783471ea5beea",
+            "old": "si:b319b9f75776452a",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-12",
+            "new": "si:867e277037411963",
+            "old": "si:08281c88ad69d329",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-13",
+            "new": "si:33d19adb154d4daa",
+            "old": "si:f33234d99885c6b5",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-14",
+            "new": "si:147758a9d4346370",
+            "old": "si:022f5eae4687a1f1",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "MEM-15",
+            "new": "si:455a0f3757e18090",
+            "old": "si:ce32b79df5c2b79b",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "RT-05",
+            "new": "si:8c7e0dbee6e5ec81",
+            "old": "si:10e5c24d8e176653",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "THM-03",
+            "new": "si:0ebbb9fd3af9e046",
+            "old": "si:9b2e8ab53a103d51",
+            "ruling": "p2-type-names"
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": 40,
+        "degrade": 39,
+        "fallback_books": [
+          "agent-runtime",
+          "context",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 39 ≤ 基线 40",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-03：expression 从 'invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)' 改成 'invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)'",
+          "AGT-03：identity 从 'si:2b79c18b69845b91' 改成 'si:4070093be69f2467'",
+          "AGT-15：expression 从 '(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))' 改成 '(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))'",
+          "AGT-15：identity 从 'si:3113e253dfecac9a' 改成 'si:fdee92a727efbb50'",
+          "AGT-20：expression 从 'wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))' 改成 'wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))'",
+          "AGT-20：identity 从 'si:0e55e7036086930a' 改成 'si:d3da4aa16d3c3625'",
+          "CTX-21：identity 从 'si:41eff9e75a88dfcf' 改成 'si:8c77f6e6cbf08e20'",
+          "LSE-05：identity 从 'si:754c6c2399830d62' 改成 'si:111e4bf2b98519b1'",
+          "LSE-14：identity 从 'si:ba24a58952e364bd' 改成 'si:2c493d2d6f1dc37f'",
+          "MEM-02：identity 从 'si:e89fe07b8a8f0500' 改成 'si:aae3e69d8f12c60b'",
+          "MEM-05：identity 从 'si:4dcdaeb45e7c4c01' 改成 'si:e9c462bd0d76f47c'",
+          "MEM-07：identity 从 'si:95b7d7fc603d17cd' 改成 'si:fc70e9daa656827c'",
+          "MEM-10：identity 从 'si:b319b9f75776452a' 改成 'si:b0c783471ea5beea'",
+          "MEM-12：identity 从 'si:08281c88ad69d329' 改成 'si:867e277037411963'",
+          "MEM-13：identity 从 'si:f33234d99885c6b5' 改成 'si:33d19adb154d4daa'",
+          "MEM-14：identity 从 'si:022f5eae4687a1f1' 改成 'si:147758a9d4346370'",
+          "MEM-15：identity 从 'si:ce32b79df5c2b79b' 改成 'si:455a0f3757e18090'",
+          "RT-05：identity 从 'si:10e5c24d8e176653' 改成 'si:8c7e0dbee6e5ec81'",
+          "THM-03：expression 从 '¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)' 改成 '¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)'",
+          "THM-03：identity 从 'si:9b2e8ab53a103d51' 改成 'si:0ebbb9fd3af9e046'",
+          "符号 derived_value：新增",
+          "符号 derived_value：<row> 从 None 改成 {'name': 'derived_value', 'kind': 'function', 'arity': 2, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'derived-value', 'note': 'S3 拆名：版本比较算出的陈旧值（取值读法，THM-03 的 stale.value = derived_value(gloss, version)）。'}",
+          "符号 rec：删除",
+          "符号 rec：<row> 从 {'name': 'rec', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': '', 'note': '账本事件 e 的记录内容（代理, 设备）。'} 改成 None",
+          "符号 rec_pair：新增",
+          "符号 rec_pair：<row> 从 None 改成 {'name': 'rec_pair', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'rec-pair', 'note': 'S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。'}",
+          "符号 rec_triple：新增",
+          "符号 rec_triple：<row> 从 None 改成 {'name': 'rec_triple', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'rec-triple', 'note': 'S3 拆名：账本事件 e 的三元记录（批次, 命令, 输出）；对应 AGT-20。'}",
+          "词条 derived-value：新增",
+          "词条 rec-pair：新增",
+          "词条 rec-triple：新增"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-20",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-21",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "LSE-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "LSE-14",
+            "fails": [],
+            "negative": 3,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-07",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-10",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-12",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-13",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-14",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RT-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "THM-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:6763559369a0df43",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:e3240e0400656796"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

@@ -1,0 +1,41 @@
+# 指纹变更申报：S2 拆名第一波·低风险第 3 条（plate）。
+# 依据：plate(i) = (sig,spec,prov) 是元组取值，plate(k) → impl(k) 是谓词——一名两义，拆开。
+# 只换名字，不动语义：plate_of＝取值读法（NPL-01 的 plate_of(i) = …）；
+#                     plate＝谓词读法（ONT-27 的 plate(k) → impl(k)，保留原名）。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+# 裁定引用落到类型层父裁定 p2-type-names。
+
+[[rebase]]
+fact_id = "NPL-01"
+old = "si:efb93d63bb9971a2"
+new = "si:80100f1d46551901"
+reason = "plate→plate_of（取值读法：plate_of(i) = (sig(i), spec(i), prov(i))）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-02"
+old = "si:e387f8ab87853ccd"
+new = "si:91a791c774c046ca"
+reason = "上游身份变（derived_from 含 NPL-01——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-07"
+old = "si:86fe57f466adcef2"
+new = "si:40a2fcf3f430fb9d"
+reason = "上游身份变（derived_from 含 NPL-02——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-08"
+old = "si:1f078b2bd7eba854"
+new = "si:85e3385ac7aacb2d"
+reason = "上游身份变（derived_from 含 NPL-02——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "NPL-09"
+old = "si:a975ae67ce7c266d"
+new = "si:355fed9624a88dad"
+reason = "上游身份变（derived_from 含 NPL-02——拆名波及）"
+ruling = "p2-type-names"

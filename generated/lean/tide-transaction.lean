@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 8 处（逐条注释在公理上方）：
+  本册改写/降级 7 处（逐条注释在公理上方）：
     · GRA-01：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · TID-04：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · TID-10：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
@@ -23,7 +23,6 @@
     · THM-01：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · THM-01：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
     · THM-01：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-    · GRA-13：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 -/
 
 set_option autoImplicit false
@@ -34,7 +33,6 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom uNum : Nat → U
 axiom boolOf : Prop → U
-axiom uBool : U → Prop
 axiom uAdd : U → U → U
 axiom uMul : U → U → U
 axiom uUnion : U → U → U
@@ -68,8 +66,9 @@ axiom count : U → U
 axiom cycle : U → Prop
 axiom dag : U → Prop
 axiom dead : U → Prop
-axiom derived : U → U → U
+axiom derived : U → U → Prop
 axiom derived_from : U → U → Prop
+axiom derived_value : U → U → U
 axiom devices : U → U
 axiom ebb.all : U
 axiom ebb.check : U → U
@@ -94,7 +93,8 @@ axiom plan_cyclic : U → Prop
 axiom pure : U → Prop
 axiom ran_checks : U → U
 axiom readonly : U → Prop
-axiom recompute : U → U
+axiom recompute_count : U → U
+axiom recompute_trace : U → U
 axiom repo.commit : U → Prop
 axiom reverse : U → U → Prop
 axiom rollback : U → U
@@ -201,31 +201,31 @@ axiom F_TID_10 (x : U) : (Iff (paired x) (∀ p : U, (∀ u : U, ((Mem p (closur
 axiom F_TID_11 (x : U) : (Iff (hash_ok x) (∀ e : U, ((Mem e (edge.all x)) → (accept e))))
 
 -- [TID-12] 重算全过
---   原文：pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))
+--   原文：pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute_trace(u)) = hash(out(u))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_TID_12 (x : U) : (Iff (pass_all x) (∀ u : U, ((Mem u (closure G x)) → (Eq (hash (recompute u)) (hash (out u))))))
+axiom F_TID_12 (x : U) : (Iff (pass_all x) (∀ u : U, ((Mem u (closure G x)) → (Eq (hash (recompute_trace u)) (hash (out u))))))
 
 -- [TID-14] 跑一次潮
 --   原文：tide.run(x) = Tide(x)
 axiom F_TID_14 (x : U) : (Eq (tide.run x) (Tide x))
 
 -- [THM-01] 一涨一落
---   原文：dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1
+--   原文：dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1
 --   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
 --   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
 --   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb.all)) (uMul (uNum 2) (count (edge.all G)))) (uLe (recompute u) (uNum 1))))
+axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb.all)) (uMul (uNum 2) (count (edge.all G)))) (uLe (recompute_count u) (uNum 1))))
 
 -- [THM-02] 增量即全量
 --   原文：object_state(tide.run(x)) = object_state(full(x))
 axiom F_THM_02 (x : U) : (Eq (object_state (tide.run x)) (object_state (full x)))
 
 -- [THM-03] 失败的潮无痕
---   原文：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)
+--   原文：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_THM_03 (x gloss version : U) : ((Not (closed.test x)) → (And (Eq (hash L1) (hash L0)) (Eq stale.value (derived gloss version))))
+axiom F_THM_03 (x gloss version : U) : ((Not (closed.test x)) → (And (Eq (hash L1) (hash L0)) (Eq stale.value (derived_value gloss version))))
 
 -- [THM-04] 纯性传播
 --   原文：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)
@@ -271,8 +271,7 @@ axiom F_AUD_10 (x : U) : (Iff (witnessed x) (∃ u : U, (Mem (flow.record x u (o
 
 -- [GRA-13] 陈旧即版本不等
 --   原文：derived(g, v) ⟺ g ≠ v
---   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
-axiom F_GRA_13 (g v : U) : (Iff (uBool (derived g v)) (Ne g v))
+axiom F_GRA_13 (g v : U) : (Iff (derived g v) (Ne g v))
 
 -- [GRA-14] 提交须带签核包
 --   原文：∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))

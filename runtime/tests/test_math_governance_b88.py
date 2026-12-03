@@ -39,7 +39,7 @@ FORMULA_TOTAL = 262
 #: 钉死＝本批只许在尾部追加，不许改写任何既有公式的 ID／表达式／挂靠。
 PREFIX_SHA256 = {
     "core/mathematical-model/agent-runtime.toml": (
-        "\n# ── AGT-40 ", "bd34bedd8fba4adbd84ab0ed64e1cdaa4dd7363bee33ac057a9617e1923a87af"),
+        "\n# ── AGT-40 ", "c4975ef9fd8013fe403746df1471bb0f1f7ab255ad439441b56ca1f38ecdfb81"),
     "core/mathematical-model/intent.toml": (
         "\n# ── INT-27 ", "7ef775d307141a41dc306f54fea67fa170873414fa13cd2dd9acd0c0b9ea7e08"),
 }

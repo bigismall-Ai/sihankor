@@ -26,11 +26,17 @@
 #     一条式子里把计数与实数混算（如「步数 × 增益率」），只能在字典里二选一，
 #     选不出就整条判不了（本批在 INT-17 的选择见 REPORT-p5a-heavy-types.md §四-4）。
 #   · ordered／numeric 都为真，所以它和其余可序种类在类型层同权；差别只在 Lean 侧映射到 Rat。
+#
+# 第 18 种类 prop（2026-12-03 S1 prop 种类批，待签发）——**适用边界写在这里**：
+#   · 只给「一个命题（真或假）」用：谓词位、命题参数位（如 ebb.record 的第 4 个实参）。
+#   · 不进项位：不能当普通值比较、不能做算术、不能塞进集合或元组后当内容用。
+#   · Lean 侧映射到 Prop；它和 bool（Bool）不是一回事——bool 是可判两值的开关，prop 是命题本身。
+#   · 本行只立种类，不改任何符号的 type；现有 14 本书不因它自动改判（降级数保持 42）。
 
 [registry]
 id = "sorts"
 ruling = "p2-type-names"
-note = "Lean 骨架类型层：17 种类；set／prod 是带参数的构造，其余是原子种类。"
+note = "Lean 骨架类型层：18 种类；set／prod 是带参数的构造，其余是原子种类。"
 
 # ── 原子种类 ──────────────────────────────────────────────────────────────
 
@@ -93,6 +99,15 @@ name = "bool"
 cn = "真值"
 meaning = "只有真／假两值的开关。"
 lean = "Bool"
+params = 0
+ordered = false
+numeric = false
+
+[[sort]]
+name = "prop"
+cn = "命题"
+meaning = "一个命题（真或假），只能出现在谓词位／命题参数位，不能当普通值来算。"
+lean = "Prop"
 params = 0
 ordered = false
 numeric = false

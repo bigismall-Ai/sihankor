@@ -100,7 +100,7 @@ args = ["cmd1"]
 value = true
 
 [[fn]]
-name = "turn"
+name = "turn_at"
 args = ["a1", "t1"]
 value = true
 
@@ -206,7 +206,7 @@ args = ["a1", "t1"]
 value = ["cx1"]
 
 [[fn]]
-name = "ref"
+name = "ctx_ref"
 args = [["cx1"]]
 value = "rf1"
 
@@ -288,7 +288,7 @@ args = ["cn1"]
 value = "ps1"
 
 [[fn]]
-name = "rec"
+name = "rec_pair"
 args = ["e1"]
 value = ["a1", "cmd1"]
 
@@ -482,7 +482,7 @@ args = ["m0", "t1"]
 value = false
 
 [[fn]]
-name = "nudged"
+name = "nudged_window"
 args = ["t1"]
 value = true
 

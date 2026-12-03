@@ -57,6 +57,7 @@ stdout 末行输出单行 JSON（tool/op/status/violations…）。
 """
 from __future__ import annotations
 
+import ast
 import fnmatch
 import hashlib
 import json
@@ -76,8 +77,9 @@ POLICY = ROOT / "core" / "law" / "taskbook-policy.toml"
 TOOL = "taskbook"
 
 ANTIPATTERN_KINDS = ("wordlist", "slot_missing", "slot_element", "redblue_cross")
-CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_check",
-                "commit_prefix")
+CLOSE_KINDS = ("git_commits", "leak_screen", "unittest_discover", "gates_twice",
+                "supplement_check", "commit_prefix", "prediction_reconcile")
+
 # 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
 LINT_GATES = ("hard", "report")
 RESOLVE_KINDS = ("union", "take_side_then_rerender", "abort")
@@ -92,6 +94,8 @@ PROFILE_REQUIRED = ("repo_match", "exam_glob", "exam_run_cmd", "gates_cmd",
 GATES_PASS_KINDS = ("green", "same_as_first")
 # 活页账 v2 D 席（work 精确判重闸）的闸形闭集——判据住政策件 [work]，本件只认不设。
 WORK_GATES = ("hard", "off")
+# 呈现口径（非判据）：泄漏筛上下文句的截断长度——报告可读性上限，不参与命中判定。
+_LEAK_CONTEXT_MAX = 160
 
 
 class PolicyError(Exception):
@@ -223,6 +227,30 @@ def load_policy(path: Path = POLICY) -> dict:
         kind = str(chk.get("kind", "")).strip()
         if kind not in CLOSE_KINDS:
             raise PolicyError(f"政策件收口检查项 {cid} 的 kind={kind!r} 越闭集 {list(CLOSE_KINDS)}")
+
+    # —— [close.leak_screen]：泄漏筛判据（装载即验，fail-closed）——
+    #   report_only=true 硬编码于法面：v1 拒绝任何把它设 false 的政策件
+    #   （转红是后续批的人裁事——本批不做开关）。
+    ls = close.get("leak_screen")
+    if not isinstance(ls, dict):
+        raise PolicyError("政策件缺 [close.leak_screen]（泄漏筛判据没写）")
+    if ls.get("report_only") is not True:
+        raise PolicyError(f"政策件 [close.leak_screen].report_only={ls.get('report_only')!r} "
+                          "——v1 只许 report_only=true（转红是后续批的人裁事）")
+    min_len = ls.get("min_len")
+    if not isinstance(min_len, int) or isinstance(min_len, bool) or min_len < 1:
+        raise PolicyError("政策件 [close.leak_screen].min_len 须是正整数")
+    for key, id_key in (("whitelist_paths", "path"), ("whitelist_substrings", "text")):
+        items = ls.get(key, [])
+        if not isinstance(items, list):
+            raise PolicyError(f"政策件 [close.leak_screen].{key} 须是表")
+        for it in items:
+            if not isinstance(it, dict):
+                raise PolicyError(f"政策件 [close.leak_screen].{key} 的条目不是表")
+            if not str(it.get(id_key, "")).strip():
+                raise PolicyError(f"政策件 [close.leak_screen].{key} 有条目缺 {id_key}")
+            if not str(it.get("why", "")).strip():
+                raise PolicyError(f"政策件 [close.leak_screen].{key} 的条目缺 why（白名单增删走人签）")
 
     _check_phase2_sections(doc)
     _check_work_section(doc)
@@ -692,9 +720,13 @@ def lint(policy: dict, text: str, override_type: str | None, root: Path = ROOT) 
                            "why": item.get("why", ""), "judge": item.get("judge", "")})
 
     skipped = [s for s in slot_defs if s not in required_slots]
+    # 预测面黄提示（OPT-N2·report-only）：缺预测节／空预测节＝黄，不进 violations
+    # （lint 现行口径＝红条数计派工闸；黄不拦派工）。
+    prediction_hints = prediction_lint_hints(text)
     return {"type": tname, "how": tinfo["how"], "required_slots": required_slots,
             "skipped_slots": skipped, "slot_checks": slot_checks,
-            "violations": violations, "manual": manual}
+            "violations": violations, "manual": manual,
+            "prediction_hints": prediction_hints}
 
 
 def cmd_lint(policy: dict, argv: list[str]) -> int:
@@ -741,14 +773,20 @@ def cmd_lint(policy: dict, argv: list[str]) -> int:
         print("── 人判提示（machine 不判，归主编排人判）")
         for item in result["manual"]:
             print(f"  · {item['label']}——{item['why']}（判定人：{item['judge']}）")
+    if result.get("prediction_hints"):
+        print("── 预测面黄提示（report-only：不拦派工）")
+        for hint in result["prediction_hints"]:
+            print(f"  · {hint['msg']}")
     n = len(result["violations"])
     print(f"── 合计：{n} 条红（lint 只报告不拦截派工）")
     return emit("lint", "reject" if n else "ok",
                 {"violations": result["violations"], "manual": result["manual"],
                  "type": result["type"], "how": result["how"],
+                 "prediction_hints": result.get("prediction_hints", []),
                  "count": n}, 1 if n else 0,
                 extra={"violations": result["violations"], "manual": result["manual"],
-                       "type": result["type"], "how": result["how"], "count": n})
+                       "type": result["type"], "how": result["how"], "count": n,
+                       "prediction_hints": result.get("prediction_hints", [])})
 
 
 # ==========================================================================
@@ -990,6 +1028,274 @@ def check_exam_run(policy: dict, worktree: Path, exam_files: list[str],
     return {"ok": True, "detail": "考题实跑绿：" + "、".join(outs), "runs": outs}
 
 
+
+def _leak_literals(src: str, min_len: int) -> list[tuple[int, str, str]]:
+    """抽考题件里的字面量（ast 解析，不裸正则）：返回 [(行号, 类别, 值文本)]。
+
+    字符串按字符数过门槛；数值按 repr 文本长度过门槛（短数不入筛面）；bool 跳过。
+    """
+    out: list[tuple[int, str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    try:
+        tree = ast.parse(src)
+    except SyntaxError as exc:
+        raise ValueError(f"语法解析不过：{exc}") from exc
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant):
+            continue
+        val = node.value
+        if isinstance(val, bool) or not isinstance(val, (str, int, float)):
+            continue
+        if isinstance(val, str):
+            if len(val) < min_len:
+                continue
+            kind, text = "str", val
+        else:
+            text = repr(val)
+            if len(text) < min_len:
+                continue
+            kind = "num"
+        if (kind, text) in seen:
+            continue          # 同一字面量在考题件里出现多次＝一处泄漏候选（取首处行号）
+        seen.add((kind, text))
+        out.append((node.lineno, kind, text))
+    return out
+
+
+def _leak_fingerprint(kind: str, value: str) -> str:
+    """字面量指纹（sha256 前 12 位）——字面量值不进报告原文，只进指纹。"""
+    material = ("s:" if kind == "str" else "n:") + value
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
+
+
+def _diff_added_lines(worktree: Path, base: str) -> tuple[dict[str, list[tuple[int, str]]], str]:
+    """解析 git diff base...HEAD 的新增行：返回 {路径: [(新文件行号, 行文本)]} 与失败原因。"""
+    code, out = _git(["diff", "--unified=0", "--no-color", f"{base}...HEAD"], worktree)
+    if code != 0:
+        return {}, f"git diff {base}...HEAD 读不出来：{out.strip()[:200]}"
+    files: dict[str, list[tuple[int, str]]] = {}
+    cur: str | None = None
+    newno = 0
+    for line in out.splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].strip()
+            if path == "/dev/null":
+                cur = None
+                continue
+            if path.startswith("b/"):
+                path = path[2:]
+            cur = path
+            files.setdefault(cur, [])
+            continue
+        if line.startswith("@@"):
+            m = re.search(r"\+(\d+)", line)
+            newno = int(m.group(1)) if m else 1
+            continue
+        if cur is None:
+            continue
+        if line.startswith("+"):
+            files[cur].append((newno, line[1:]))
+            newno += 1
+    return files, ""
+
+
+def _leak_whitelisted_path(path: str, patterns: list[str]) -> bool:
+    """实现件路径命中白名单 glob 即豁免该件（法源册/生成物面不是实现件）。"""
+    for pat in patterns:
+        if fnmatch.fnmatch(path, pat) or fnmatch.fnmatch(path, pat.replace("/**", "/*")):
+            return True
+    return False
+
+
+def check_leak_screen(policy: dict, worktree: Path, base: str,
+                      exam_files: list[str], profile: dict | None = None) -> dict:
+    """泄漏筛（report-only）——考题件字面量 × 实现件 diff 新增行。
+
+    对每对（考题件，实现件）：抽考题件里长度 ≥min_len 的字符串/数值字面量（ast 解析），
+    在实现件 diff 的**新增行**里查原样出现；命中列四元组（考题件:行／字面量指纹／
+    实现件:行／上下文一句话）。字面量值不进报告原文（只进指纹），上下文句里命中片段
+    就地脱敏（照 guard-secrets 的绊线口径：记指纹不记原文）。
+
+    判据住政策件 [close.leak_screen]（report_only／min_len／白名单两张表）；
+    本面只读不动任何考题（R7：考题清单冻结口径）。report_only 时命中不拦截。
+    """
+    cfg = policy.get("close", {})
+    spec = cfg.get("leak_screen") or {}
+    if spec.get("report_only") is not True:
+        return {"ok": False, "detail": "政策件 [close.leak_screen].report_only≠true——拒跑"
+                                       "（v1 只许 report-only）", "hits": [], "skipped": []}
+    min_len = int(spec.get("min_len", 8))
+    wl_paths = [str(x.get("path", "")) for x in (spec.get("whitelist_paths") or [])
+                if isinstance(x, dict)]
+    wl_subs = [str(x.get("text", "")) for x in (spec.get("whitelist_substrings") or [])
+               if isinstance(x, dict)]
+
+    if not exam_files:
+        return {"ok": True, "detail": "没有考题件清单（无考题面可对，泄漏筛无对象）",
+                "hits": [], "skipped": []}
+    added, derr = _diff_added_lines(worktree, base)
+    if derr:
+        return {"ok": False, "detail": derr, "hits": [], "skipped": []}
+
+    exam_set = {str(x) for x in exam_files}
+    impl_files = [p for p in added if p not in exam_set]
+    hits: list[dict] = []
+    skipped: list[str] = []
+    wl_files: list[str] = []
+    wl_literals = 0
+    for exam in exam_files:
+        if not str(exam).endswith(".py"):
+            skipped.append(f"{exam}：非 Python 考题件（跳过并列明，不硬解析）")
+            continue
+        exam_path = worktree / str(exam)
+        if not exam_path.is_file():
+            skipped.append(f"{exam}：考题件不在场（跳过并列明）")
+            continue
+        try:
+            lits = _leak_literals(exam_path.read_text(encoding="utf-8"), min_len)
+        except (OSError, UnicodeDecodeError) as exc:
+            skipped.append(f"{exam}：读不出来（{exc}）")
+            continue
+        except ValueError as exc:
+            skipped.append(f"{exam}：{exc}")
+            continue
+        if not lits:
+            continue
+        for impl in impl_files:
+            if _leak_whitelisted_path(impl, wl_paths):
+                wl_files.append(impl)
+                continue
+            for eline, kind, value in lits:
+                if any(sub and (sub in value or sub in impl) for sub in wl_subs):
+                    wl_literals += 1
+                    continue
+                for iline, text in added[impl]:
+                    if value in text:
+                        ctx = text.strip().replace(value, "<字面量已脱敏>")
+                        if len(ctx) > _LEAK_CONTEXT_MAX:
+                            ctx = ctx[:_LEAK_CONTEXT_MAX] + "…"
+                        hits.append({"exam": str(exam), "exam_line": eline,
+                                     "fingerprint": _leak_fingerprint(kind, value),
+                                     "impl": impl, "impl_line": iline, "context": ctx})
+                        break
+    detail = (f"泄漏筛（report-only）：考题 {len(exam_files)} 件 × 实现件 {len(impl_files)} 件；"
+              f"命中 {len(hits)} 处（不拦截）")
+    if hits:
+        detail += "；命中四元组（考题件:行｜指纹｜实现件:行｜上下文）：" + "；".join(
+            f"{h['exam']}:{h['exam_line']}｜{h['fingerprint']}｜{h['impl']}:{h['impl_line']}"
+            f"｜{h['context']}" for h in hits)
+    if wl_files:
+        detail += f"；白名单路径豁免 {len(set(wl_files))} 件"
+    if wl_literals:
+        detail += f"；白名单子串豁免字面量 {wl_literals} 处"
+    if skipped:
+        detail += "；跳过并列明：" + "、".join(skipped)
+    return {"ok": True, "detail": detail, "hits": hits, "skipped": skipped}
+
+
+# —— 差分噪声带（OPT-N1·批次一）判据面：门对照从「红数硬比」升为「差分噪声带」——
+# 带值、provenance、适用门名单全住法面件 core/law/taskbook-policy.toml [close]，
+# 本段只求值（代码零字面量：δ／名单／趟数下限都不写死在代码里）。
+# 判式：第二趟红数 − 第一趟红数 ≤ 带值 ＝「不劣于」；超带即劣。
+# 名单（noise_band_applies_to）＝带覆盖的门（环境敏感抖动门）——名单内新红走黄报
+# 点名放行；名单外新红仍按旧口径硬红（闸有牙）；锚定语义闸（六忠实锚对应机制，
+# 由执法登记册 [anchors] 派生）新红无视带宽直接红（零豁免）。
+NOISE_BAND_PROVENANCE_KEYS = ("measured_at", "head", "runs", "condition")
+NOISE_BAND_VALUE_KEYS = ("value", "min_runs")
+
+
+def load_noise_band(policy: dict) -> tuple[dict | None, list[str]]:
+    """差分噪声带装载（fail-closed）：缺 provenance／趟数不足即拒载。
+
+    带值与 provenance 四键（measured_at／head／runs／condition）全在法面件里，
+    少一键即「没测过就敢用带」＝拒载（不回落旧硬比口径，也不默认 0）。
+    """
+    problems: list[str] = []
+    band = policy.get("close", {}).get("noise_band_diff")
+    if not isinstance(band, dict):
+        return None, ["法面缺 [close.noise_band_diff]（差分带无判据——fail-closed）"]
+    for key in (*NOISE_BAND_VALUE_KEYS, *NOISE_BAND_PROVENANCE_KEYS):
+        if key not in band:
+            problems.append(f"噪声带缺键：{key}")
+    if problems:
+        return None, problems
+    try:
+        value = int(band["value"])
+        min_runs = int(band["min_runs"])
+        runs = int(band["runs"])
+    except (TypeError, ValueError):
+        return None, ["噪声带数值键不是整数（value／min_runs／runs）"]
+    if value < 0:
+        problems.append(f"噪声带带值为负（value={value}）")
+    if min_runs < 1:
+        problems.append(f"噪声带趟数下限不成立（min_runs={min_runs}）")
+    if runs < min_runs:
+        problems.append(f"噪声带测量趟数不足（runs={runs} < min_runs={min_runs}）——"
+                        "未测够不许用带（fail-closed）")
+    if problems:
+        return None, problems
+    return {"value": value, "min_runs": min_runs, "runs": runs,
+            "measured_at": str(band["measured_at"]), "head": str(band["head"]),
+            "condition": str(band["condition"])}, []
+
+
+def load_noise_band_scope(policy: dict) -> tuple[dict[str, str], list[str]]:
+    """适用门名单装载（fail-closed）：每条须有门名＋一句理由（理由缺＝条目腐烂）。"""
+    problems: list[str] = []
+    rows = policy.get("close", {}).get("noise_band_applies_to") or []
+    scope: dict[str, str] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            problems.append(f"适用名单条目不成形：{row!r}")
+            continue
+        gate = str(row.get("gate") or "").strip()
+        reason = str(row.get("reason") or "").strip()
+        if not gate:
+            problems.append(f"适用名单条目缺门名：{row!r}")
+            continue
+        if not reason:
+            problems.append(f"适用名单条目缺理由：{gate}（每条须一句理由）")
+            continue
+        scope[gate] = reason
+    if problems:
+        return {}, problems
+    return scope, []
+
+
+def derive_anchor_gates(worktree: Path | None = None,
+                         registry_path: Path | None = None) -> list[str]:
+    """锚定门名单派生（零豁免面）：执法登记册 [anchors] → 锚覆盖的法条 →
+    真正跑这些法条的门（entry.tests[].runned_by）。
+
+    门名不抄进代码：法源侧登记册是唯一出处，读不出即空名单（不猜）。
+    """
+    path = registry_path or (Path(worktree or ".") / "core" / "law"
+                             / "enforcement-registry.toml")
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
+        return []
+    covered: set[str] = set()
+    for entry in (doc.get("anchors") or {}).get("entry") or []:
+        if not isinstance(entry, dict):
+            continue
+        covered.update(str(c) for c in (entry.get("covers") or []))
+    if not covered:
+        return []
+    gates: set[str] = set()
+    for row in doc.get("entry") or []:
+        if not isinstance(row, dict) or str(row.get("fact_id")) not in covered:
+            continue
+        for t in row.get("tests") or []:
+            if not isinstance(t, dict):
+                continue
+            runner = str(t.get("runned_by") or "").strip()
+            if runner:
+                gates.add(runner)
+    return sorted(gates)
+
+
+
 def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
                       baseline_src: str, cmd: list[str] | None,
                       profile: dict | None = None) -> dict:
@@ -1022,15 +1328,52 @@ def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
         reds_per_run.append(reds)
     if len(reds_per_run) < 2:
         return {"ok": False, "detail": "gates 趟数不足两趟（对照不成立）"}
+    first = reds_per_run[0]
     second = reds_per_run[-1]
-    new_reds = [r for r in second if r not in baseline]
-    if new_reds:
+    band, band_problems = load_noise_band(policy)
+    if band_problems:
         return {"ok": False,
-                "detail": f"第二趟比基线多红：{'、'.join(new_reds)}（基线来源：{baseline_src}）",
-                "second": second, "baseline": baseline}
+                "detail": "差分带法面拒载：" + "、".join(band_problems),
+                "second": second, "first": first, "baseline": baseline}
+    scope, scope_problems = load_noise_band_scope(policy)
+    if scope_problems:
+        return {"ok": False,
+                "detail": "差分带适用范围法面拒载：" + "、".join(scope_problems),
+                "second": second, "first": first, "baseline": baseline}
+    anchor_gates = derive_anchor_gates(worktree)
+    delta = len(second) - len(first)
+    if delta > band["value"]:
+        return {"ok": False,
+                "detail": (f"第二趟红数劣化超差分带（Δ={delta} > 带值 {band['value']}；"
+                           f"第一趟红 {len(first)} 道、第二趟红 {len(second)} 道；"
+                           f"带实测：{band['runs']} 趟于 {band['measured_at']}／"
+                           f"head={band['head']}／{band['condition']}）"),
+                "second": second, "first": first, "baseline": baseline, "delta": delta}
+    new_reds = [r for r in second if r not in baseline]
+    anchored_new = [r for r in new_reds if r in anchor_gates]
+    if anchored_new:
+        return {"ok": False,
+                "detail": (f"锚定语义闸新红（零豁免，差分带不适用）：{'、'.join(anchored_new)}"
+                           "（锚定门＝六忠实锚对应机制，由执法登记册 [anchors] 派生）"),
+                "second": second, "first": first, "baseline": baseline, "delta": delta}
+    uncovered = [r for r in new_reds if r not in scope]
+    if uncovered:
+        return {"ok": False,
+                "detail": (f"第二趟比基线多红：{'、'.join(uncovered)}"
+                           f"（不在差分带适用范围；基线来源：{baseline_src}）"),
+                "second": second, "first": first, "baseline": baseline, "delta": delta}
+    covered = [r for r in new_reds if r in scope]
+    detail = (f"第二趟不劣于第一趟（Δ={delta} ≤ 带值 {band['value']}；"
+              f"红 {len(second)} 道：{'、'.join(second) or '无'}；基线来源：{baseline_src}）")
+    if covered:
+        detail += f"；差分带放行（点名）：{'、'.join(covered)}"
     return {"ok": True,
-            "detail": f"第二趟不劣于基线（红 {len(second)} 道：{'、'.join(second) or '无'}；基线来源：{baseline_src}）",
-            "second": second, "baseline": baseline}
+            "detail": detail,
+            "second": second, "first": first, "baseline": baseline,
+            "delta": delta, "covered": covered,
+            "band": {"value": band["value"], "runs": band["runs"],
+                     "measured_at": band["measured_at"], "head": band["head"]},
+            "anchor_gates": anchor_gates}
 
 
 def _supplement_fail_detail(idx: int, step: list[str], cmd: list[str], cwd: Path,
@@ -2709,12 +3052,14 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
 def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | None,
                      gates_cmd: list[str] | None,
                      profile: dict | None = None,
-                     require_profile: bool = False) -> tuple[list[dict], list[str], list[str], str]:
+                     require_profile: bool = False,
+                     ctx: dict | None = None) -> tuple[list[dict], list[str], list[str], str]:
     """跑 close 五项机械核验——返回（逐项结果, 考题件清单, 基线红名单, 基线来源）。
 
     profile 非空＝五项检查的命令形状按仓现读（跨仓收稿面）；profile 为空＝旧硬编码面。
     require_profile＝collect 路（跨仓收稿）：补笔检查只认 profile.supplement_cmd，
       缺声明即拒收——不回落硬编码旧链（fail-closed，沿用前批口径）。
+    ctx＝新增检查项的上下文（OPT-N2 预测面对账要施工单路径与 run_id）——缺省空。
     """
     baseline, baseline_src = _read_baseline(policy, baseline_file, wt)
     results: list[dict] = []
@@ -2727,6 +3072,8 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
             exam_files = res.get("exam_files", [])
         elif kind == "unittest_discover":
             res = check_exam_run(policy, wt, exam_files, profile)
+        elif kind == "leak_screen":
+            res = check_leak_screen(policy, wt, base, exam_files, profile)
         elif kind == "gates_twice":
             res = check_gates_twice(policy, wt, baseline, baseline_src,
                                     gates_cmd or chk.get("cmd"), profile)
@@ -2735,12 +3082,222 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
                                     chk.get("handbook_cmd"), profile, require_profile)
         elif kind == "commit_prefix":
             res = check_commit_prefix(policy, wt)
+        elif kind == "prediction_reconcile":
+            res = check_prediction_reconcile(
+                policy, wt, chk,
+                spec_path=str((ctx or {}).get("spec_path", "")),
+                run_id=str((ctx or {}).get("run_id", "")),
+                prior_results=results)
         else:
             res = {"ok": False, "detail": f"不识别的检查项 kind={kind}"}
         res.update({"id": cid, "label": chk.get("label", cid), "kind": kind,
                     "repro": chk.get("repro", "")})
         results.append(res)
     return results, exam_files, baseline, baseline_src
+
+
+# ==========================================================================
+# 预测面（prediction face）——评价前冻结＋收稿机械对账（OPT-N2·report-only）
+# ==========================================================================
+# 口径（design 1）：施工单可含 `## 预测` 节，行形「预测：<对象>：<预期>」
+#   （对象＝门名或读数名；预期＝绿／红／具体读数）。至少一条**与现状不同的可核项**；
+#   没有就写一行「预测：无差异预测」——显式标计黄，防仪式化（过拟合节 R5）。
+# 三态语义**对齐 py/certificates.py 的证据欠账三态**（绿＝proof/property/
+#   counterexample 有证据；黄＝none 未验、可递延不阻塞；红＝falsified 被闸打回）
+#   ——本单不自造第二套词汇表（design 5）。
+# 不阻塞（design 4）：本检查 ok 恒 true（v1）；落空（missed）只记账不罚——
+#   门禁保下限、账本管翻案，惩罚面留给人裁；misses 不改 collect 结论。
+# 事件闭集零改动（design 6）：侧车档承载，不往 taskbook-runs 加新事件型。
+
+PRED_STATE_FIXED = "predicted-fixed"      # 绿：预测与实测相符
+PRED_STATE_MISSED = "missed"              # 红：预测落空（仅报告不阻塞）
+PRED_STATE_UNRESOLVED = "unresolved"      # 黄：未决（无机械源／无差异预测）
+PRED_STATES = (PRED_STATE_FIXED, PRED_STATE_MISSED, PRED_STATE_UNRESOLVED)
+PRED_SECTION_TITLE = "预测"
+PRED_NO_DIFF_MARK = "无差异预测"
+PRED_LINE_RE = re.compile(r"^预测[：:]\s*([^：:]+?)\s*[：:]\s*(.+?)\s*$")
+PRED_SIDECAR_FIELDS = ("spec_sha", "predictions", "actual", "states")
+# 词汇对齐钉：本面三态与 py/certificates.py 证据欠账三态一一对位（防词汇漂移）——
+#   绿＝proof/property/counterexample（有证据）／黄＝none（未验可递延）／红＝falsified（被闸打回）。
+PRED_TIER_ALIGNMENT = ("三态对齐 certificates.py 证据欠账三态"
+                        "（绿＝proof/property/counterexample、黄＝none、红＝falsified）")
+
+
+def parse_prediction_face(text: str) -> dict:
+    """解析施工单的「预测」节。
+
+    返回 {present, entries, no_diff, malformed, section_title}：
+      entries——[{object, expect, raw}]（行形「预测：<对象>：<预期>」）；
+      no_diff——是否写了「预测：无差异预测」标记行；
+      malformed——认不出的预测行（如实记账，不抛错不阻塞）。
+    旧格式施工单（无预测节）＝ present=False——按黄提示路径走，不报错。
+    """
+    target = None
+    for sec in split_sections(str(text or "")):
+        if sec["level"] == SECTION_LEVEL and section_title(sec["title"]) == PRED_SECTION_TITLE:
+            target = sec
+            break
+    if target is None:
+        return {"present": False, "entries": [], "no_diff": False,
+                "malformed": [], "section_title": None}
+    entries: list[dict] = []
+    malformed: list[str] = []
+    no_diff = False
+    for raw in target["body"].splitlines():
+        line = raw.strip().lstrip("-*").lstrip("|").strip()
+        if not line or not line.startswith("预测"):
+            continue
+        if PRED_NO_DIFF_MARK in line:
+            no_diff = True
+            continue
+        m = PRED_LINE_RE.match(line)
+        if not m:
+            malformed.append(line)
+            continue
+        entries.append({"object": m.group(1).strip(), "expect": m.group(2).strip(),
+                        "raw": line})
+    return {"present": True, "entries": entries, "no_diff": no_diff,
+            "malformed": malformed, "section_title": target["title"]}
+
+
+def prediction_lint_hints(text: str) -> list[dict]:
+    """预测面黄提示（report-only：缺预测节＝黄；有节但既无差异项也无无差异标记＝黄）。
+
+    黄提示**不进 violations**——lint 现行口径是红条数计派工闸；黄不拦派工。
+    """
+    parsed = parse_prediction_face(text)
+    if not parsed["present"]:
+        return [{"id": "prediction_missing", "level": "yellow",
+                 "msg": "缺节「预测」——评价前冻结缺面（黄提示·不拦派工）"}]
+    if not parsed["entries"] and not parsed["no_diff"]:
+        return [{"id": "prediction_empty", "level": "yellow",
+                 "msg": "预测节既无差异项也无「预测：无差异预测」标记（黄提示·不拦派工）"}]
+    return []
+
+
+def reconcile_prediction_face(spec_text: str, gates_red: list[str] | None,
+                              gate_roster: list[str] | None = None) -> dict:
+    """预测 × 第二趟门结果机械对账——三态落账（绿／红／黄）。
+
+    门名在册：不在第二趟红名单＝绿，在红名单＝红；读数名／具体读数无机械源＝黄（未决）。
+    「预测：无差异预测」＝计黄一行，不算命中也不算 miss。
+    """
+    parsed = parse_prediction_face(spec_text)
+    roster = [str(x) for x in (gate_roster or [])]
+    reds = {str(x) for x in (gates_red or [])}
+    rows: list[dict] = []
+    for entry in parsed["entries"]:
+        obj = str(entry["object"])
+        expect = str(entry["expect"])
+        if obj in roster:
+            actual = "红" if obj in reds else "绿"
+        else:
+            actual = "未决"
+        want_green = expect in ("绿", "green")
+        want_red = expect in ("红", "red")
+        if obj in roster and (want_green or want_red):
+            state = PRED_STATE_FIXED if actual == expect else PRED_STATE_MISSED
+        else:
+            state = PRED_STATE_UNRESOLVED
+        rows.append({"object": obj, "expect": expect, "actual": actual,
+                     "state": state, "kind": "prediction"})
+    if parsed["no_diff"]:
+        rows.append({"object": PRED_NO_DIFF_MARK, "expect": PRED_NO_DIFF_MARK,
+                     "actual": "未决", "state": PRED_STATE_UNRESOLVED,
+                     "kind": "no-diff"})
+    states = {r["object"]: r["state"] for r in rows}
+    counts = {s: sum(1 for r in rows if r["state"] == s) for s in PRED_STATES}
+    return {"present": parsed["present"], "entries": parsed["entries"],
+            "no_diff": parsed["no_diff"], "malformed": parsed["malformed"],
+            "rows": rows, "states": states, "counts": counts}
+
+
+def _prediction_gate_roster() -> list[str]:
+    """门名册＝py/gates.py 的 GATES 表（门名唯一事实源在那件，本面不重造）。
+
+    读不出＝空册——空册时一切预测落黄（未决），绝不冒充绿。
+    """
+    try:
+        if str(ROOT / "py") not in sys.path:
+            sys.path.insert(0, str(ROOT / "py"))
+        import gates  # noqa: PLC0415
+        return [str(g[0]) for g in gates.GATES]
+    except Exception:  # noqa: BLE001  门名册读不出＝空册（退黄，不冒充绿）
+        return []
+
+
+def _prediction_sidecar_path(worktree: Path, run_id: str, spec_sha: str,
+                             sidecar_dir: str) -> Path:
+    """侧车档路径＝<sidecar_dir>/<run_id>.json（run_id 缺省退回 spec 哈希头）。"""
+    rid = str(run_id or "").strip() or f"pred-{str(spec_sha or '')[:8]}"
+    return Path(worktree) / str(sidecar_dir or "generated/predictions") / f"{rid}.json"
+
+
+def check_prediction_reconcile(policy: dict, worktree: Path, chk: dict, *,
+                                spec_path: str = "", run_id: str = "",
+                                prior_results: list[dict] | None = None) -> dict:
+    """close 新检查：预测面机械对账（report-only——ok 恒 true，落空只记账不阻塞）。
+
+    判据住政策件（[[close_checks]] 项：sidecar_dir 等），代码只求值。
+    三态对齐 certificates.py 证据欠账三态（见 PRED_TIER_ALIGNMENT）。
+    """
+    sidecar_dir = str(chk.get("sidecar_dir", "generated/predictions"))
+    spec_text = ""
+    spec_sha = ""
+    spec = Path(str(spec_path)) if spec_path else None
+    if spec is not None and spec.is_file():
+        spec_text = spec.read_text(encoding="utf-8")
+        spec_sha = _sha256_text(spec_text)
+    else:
+        return {"ok": True,
+                "detail": ("本单无预测面——施工单路径不在场（黄·不阻塞）；" + PRED_TIER_ALIGNMENT),
+                "states": {}, "counts": {}, "rows": [], "sidecar": ""}
+
+    gates_red: list[str] = []
+    for res in (prior_results or []):
+        if str(res.get("kind", "")) == "gates_twice":
+            gates_red = [str(x) for x in (res.get("second") or [])]
+            break
+    rec = reconcile_prediction_face(spec_text, gates_red, _prediction_gate_roster())
+    counts = rec["counts"]
+    if not rec["present"]:
+        # 无预测面＝不落侧车档（无预测可记）——detail 如实标「本单无预测面」，不阻塞。
+        return {"ok": True,
+                "detail": ("本单无预测面——缺「预测」节（黄·不阻塞）；" + PRED_TIER_ALIGNMENT),
+                "states": {}, "counts": {}, "rows": [], "sidecar": "",
+                "spec_sha": spec_sha}
+    detail = (f"预测对账：predicted-fixed {counts[PRED_STATE_FIXED]}／"
+              f"missed {counts[PRED_STATE_MISSED]}／"
+              f"unresolved {counts[PRED_STATE_UNRESOLVED]}"
+              f"（差异预测 {len(rec['entries'])} 条"
+              f"／无差异预测行 {1 if rec['no_diff'] else 0}）；"
+              f"落空只记账不阻塞（门禁保下限·账本管翻案）；" + PRED_TIER_ALIGNMENT)
+    if rec["malformed"]:
+        detail += f"；认不出的预测行 {len(rec['malformed'])} 条（记账不阻塞）"
+    sidecar = _prediction_sidecar_path(worktree, run_id, spec_sha, sidecar_dir)
+    payload = {
+        "spec_sha": spec_sha,
+        "predictions": [{"object": e["object"], "expect": e["expect"], "raw": e["raw"]}
+                        for e in rec["entries"]],
+        "actual": {"gates_red": gates_red, "rows": rec["rows"],
+                   "no_diff": bool(rec["no_diff"])},
+        "states": rec["states"],
+    }
+    sidecar_note = ""
+    if sidecar.is_file():
+        sidecar_note = f"；侧车档已在场（不重写）：{sidecar}"
+    else:
+        try:
+            sidecar.parent.mkdir(parents=True, exist_ok=True)
+            sidecar.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                               encoding="utf-8")
+            sidecar_note = f"；侧车档已落：{sidecar}"
+        except OSError as exc:
+            sidecar_note = f"；侧车档写不进（如实记账）：{exc}"
+    return {"ok": True, "detail": detail + sidecar_note,
+            "states": rec["states"], "counts": counts, "rows": rec["rows"],
+            "sidecar": str(sidecar), "spec_sha": spec_sha,
+            "sidecar_fields": list(PRED_SIDECAR_FIELDS)}
 
 
 # ==========================================================================
@@ -3115,7 +3672,8 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
         base=base, branch=str(d.get("branch", "")), lease_base=lease_base,
         already_collected=already_collected, repo=repo)
     close_results, exam_files, baseline, baseline_src = run_close_checks(
-        policy, wt_dir, close_base, baseline_file, gates_cmd, profile, require_profile=True)
+        policy, wt_dir, close_base, baseline_file, gates_cmd, profile, require_profile=True,
+        ctx={"spec_path": str(d.get("spec_path", "")), "run_id": run_id})
     close_steps = [{"step": f"close:{r.get('id', '')}", "ok": bool(r.get("ok")),
                     "detail": str(r.get("detail", ""))} for r in close_results]
     reds = [r for r in close_results if not r.get("ok")]

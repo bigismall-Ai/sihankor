@@ -311,7 +311,7 @@ args = ["e0"]
 value = true
 
 [[fn]]
-name = "recompute"
+name = "recompute_trace"
 args = ["u0"]
 value = 0
 
@@ -352,7 +352,7 @@ args = [["e0"]]
 value = 1
 
 [[fn]]
-name = "recompute"
+name = "recompute_count"
 args = ["u1"]
 value = 1
 
@@ -377,7 +377,7 @@ args = [[]]
 value = "hempty"
 
 [[fn]]
-name = "derived"
+name = "derived_value"
 args = ["gloss1", "version1"]
 value = true
 

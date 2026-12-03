@@ -1,0 +1,660 @@
+{
+  "basis": {
+    "evidence_digest": "ed:39aeef082b02a875",
+    "facts": 255,
+    "identities_stable": 242
+  },
+  "changes": [
+    {
+      "fact_id": "AGT-04",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "ANC-03",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "ANC-06",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "CTX-24",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "EVC-01",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "EVC-02",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "NPL-01",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "NPL-02",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "NPL-07",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "NPL-08",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "NPL-09",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "THM-01",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "TID-12",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:plate_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:recompute",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:recompute_count",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:recompute_trace",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:turn",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:turn_at",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:turn_no",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:plate-of",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:recompute-count",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:recompute-trace",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:turn-at",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:turn-no",
+      "kinds": [
+        "terms_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:39aeef082b02a875",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-04",
+          "ANC-03",
+          "ANC-06",
+          "CTX-24",
+          "EVC-01",
+          "EVC-02",
+          "NPL-01",
+          "NPL-02",
+          "NPL-07",
+          "NPL-08",
+          "NPL-09",
+          "THM-01",
+          "TID-12"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-04 ← CTX-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "ANC-03 ← TID-10 ∧ TID-11 ∧ TID-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "ANC-06 ← ANC-03 ∧ TID-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-24 ← CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "EVC-01 ← TID-01 ∧ TID-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "EVC-02 ← TID-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-02 ← NPL-01",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-07 ← NPL-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-08 ← NPL-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "NPL-09 ← NPL-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "THM-01 ← TID-03 ∧ TID-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "TID-12 ← TID-01 ∧ TID-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 13,
+        "total_edges": 195
+      },
+      "expected_false": {
+        "count": 13,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-04",
+            "id": "C-AGT-04-b",
+            "note": "该轮版本号没入账。"
+          },
+          {
+            "fact": "ANC-03",
+            "id": "C-ANC-03-b",
+            "note": "口型对不上却判过关：左真右假，必假。"
+          },
+          {
+            "fact": "ANC-06",
+            "id": "C-ANC-06-b",
+            "note": "e1 不过却判收下（accept≠reject），必假。"
+          },
+          {
+            "fact": "CTX-24",
+            "id": "C-CTX-24-a2",
+            "note": "冷面非空且轮次合节律，却没装检查点：违——该装不装。"
+          },
+          {
+            "fact": "EVC-01",
+            "id": "C-EVC-01-negative",
+            "note": "负例：偏差不过阈却自称病灶（超阈点被伪报）——违误差律。"
+          },
+          {
+            "fact": "EVC-02",
+            "id": "C-EVC-02-inside-negative",
+            "note": "负例：偏差在死区内却动手（过度开发）——违死区律。"
+          },
+          {
+            "fact": "NPL-07",
+            "id": "B5-08",
+            "note": "自称可疑同形（suspect 记真）却两条签名不同 sig(i1)=s1≠s2=sig(j1)：签名不同连「疑似」都够不上。"
+          },
+          {
+            "fact": "NPL-08",
+            "id": "B5-09",
+            "note": "自称两条可并存（coexist 记真），可它们已判重 dup 记真：判了重的两条不能并存。"
+          },
+          {
+            "fact": "NPL-09",
+            "id": "B5-10",
+            "note": "自称已并成一条（merge 记真）却没判重 dup 记假：没判重就并，等于没凭据地合并两条。"
+          },
+          {
+            "fact": "TID-12",
+            "id": "B5-27",
+            "note": "自称重算全过（pass_all 记真），可波及点 u1 重算出来 r1、账上记的是 o1，两次指纹 h1≠h2：有一条对不上就不算全过。"
+          },
+          {
+            "fact": "NPL-02",
+            "id": "NP-02",
+            "note": "规格规范形不同却判重：把不同的两件并了。"
+          },
+          {
+            "fact": "NPL-01",
+            "id": "NP-12",
+            "note": "铭牌第二格与规格对不上：三格里有一格错位。"
+          },
+          {
+            "fact": "THM-01",
+            "id": "TT-42",
+            "note": "涨了三条落了二条，5 ≠ 2×2：一涨一落配不平。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "AGT-04",
+          "ANC-03",
+          "ANC-06",
+          "CTX-24",
+          "EVC-01",
+          "EVC-02",
+          "NPL-01",
+          "NPL-02",
+          "NPL-07",
+          "NPL-08",
+          "NPL-09",
+          "THM-01",
+          "TID-12"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "AGT-04",
+            "new": "si:10fb8c143a241b3f",
+            "old": "si:1e6d6f23d7f818f4",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "ANC-03",
+            "new": "si:e80f2feee5079cce",
+            "old": "si:1d3091c1af7add61",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "ANC-06",
+            "new": "si:5841d744c9c382f3",
+            "old": "si:d069eb45f9e3527d",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "CTX-24",
+            "new": "si:4128b2c567535bd4",
+            "old": "si:26e7368efa367593",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "EVC-01",
+            "new": "si:ce09019bce1681ad",
+            "old": "si:59585c73ab526460",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "EVC-02",
+            "new": "si:5c24521ce2cbac59",
+            "old": "si:3a65cd9ff5aeb31b",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-01",
+            "new": "si:80100f1d46551901",
+            "old": "si:efb93d63bb9971a2",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-02",
+            "new": "si:91a791c774c046ca",
+            "old": "si:e387f8ab87853ccd",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-07",
+            "new": "si:40a2fcf3f430fb9d",
+            "old": "si:86fe57f466adcef2",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-08",
+            "new": "si:85e3385ac7aacb2d",
+            "old": "si:1f078b2bd7eba854",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-09",
+            "new": "si:355fed9624a88dad",
+            "old": "si:a975ae67ce7c266d",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "THM-01",
+            "new": "si:25ca7556e54df00e",
+            "old": "si:a0a6680fb34fb604",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "TID-12",
+            "new": "si:afa686a98da3ad64",
+            "old": "si:981da198de0856f0",
+            "ruling": "p2-type-names"
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 40,
+        "fallback_books": [
+          "agent-runtime",
+          "context",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 40（无基线，首次）",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-04：expression 从 'turn(a, t) → registered(ctx_version(a, t))' 改成 'turn_at(a, t) → registered(ctx_version(a, t))'",
+          "AGT-04：identity 从 'si:1e6d6f23d7f818f4' 改成 'si:10fb8c143a241b3f'",
+          "ANC-03：identity 从 'si:1d3091c1af7add61' 改成 'si:e80f2feee5079cce'",
+          "ANC-06：identity 从 'si:d069eb45f9e3527d' 改成 'si:5841d744c9c382f3'",
+          "CTX-24：expression 从 'size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)' 改成 'size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)'",
+          "CTX-24：identity 从 'si:26e7368efa367593' 改成 'si:4128b2c567535bd4'",
+          "EVC-01：identity 从 'si:59585c73ab526460' 改成 'si:ce09019bce1681ad'",
+          "EVC-02：identity 从 'si:3a65cd9ff5aeb31b' 改成 'si:5c24521ce2cbac59'",
+          "NPL-01：expression 从 'plate(i) = (sig(i), spec(i), prov(i))' 改成 'plate_of(i) = (sig(i), spec(i), prov(i))'",
+          "NPL-01：identity 从 'si:efb93d63bb9971a2' 改成 'si:80100f1d46551901'",
+          "NPL-02：identity 从 'si:e387f8ab87853ccd' 改成 'si:91a791c774c046ca'",
+          "NPL-07：identity 从 'si:86fe57f466adcef2' 改成 'si:40a2fcf3f430fb9d'",
+          "NPL-08：identity 从 'si:1f078b2bd7eba854' 改成 'si:85e3385ac7aacb2d'",
+          "NPL-09：identity 从 'si:a975ae67ce7c266d' 改成 'si:355fed9624a88dad'",
+          "THM-01：expression 从 'dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1' 改成 'dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1'",
+          "THM-01：identity 从 'si:a0a6680fb34fb604' 改成 'si:25ca7556e54df00e'",
+          "TID-12：expression 从 'pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))' 改成 'pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute_trace(u)) = hash(out(u))'",
+          "TID-12：identity 从 'si:981da198de0856f0' 改成 'si:afa686a98da3ad64'",
+          "符号 plate_of：新增",
+          "符号 plate_of：<row> 从 None 改成 {'name': 'plate_of', 'kind': 'function', 'arity': 1, 'defined_in': 'NPL-01', 'status': 'proposed', 'role': 'defined', 'type': '', 'term': 'plate-of', 'note': 'S2 拆名（低风险三条之 plate）：铭牌三格取值（取值读法，NPL-01 的 plate_of(i) = (sig(i), spec(i), prov(i))）。'}",
+          "符号 recompute：删除",
+          "符号 recompute：<row> 从 {'name': 'recompute', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': '', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。'} 改成 None",
+          "符号 recompute_count：新增",
+          "符号 recompute_count：<row> 从 None 改成 {'name': 'recompute_count', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'recompute-count', 'note': 'S2 拆名（低风险三条之 recompute）：重算次数（序数读法，THM-01 的 recompute_count(u) ≤ 1）。'}",
+          "符号 recompute_trace：新增",
+          "符号 recompute_trace：<row> 从 None 改成 {'name': 'recompute_trace', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'recompute-trace', 'note': 'S2 拆名（低风险三条之 recompute）：重算结果指纹（内容读法，TID-12 的 hash(recompute_trace(u))）。'}",
+          "符号 turn：删除",
+          "符号 turn：<row> 从 {'name': 'turn', 'kind': 'predicate', 'arity': 2, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': '', 'note': '代理 a 的第 t 轮。'} 改成 None",
+          "符号 turn_at：新增",
+          "符号 turn_at：<row> 从 None 改成 {'name': 'turn_at', 'kind': 'predicate', 'arity': 2, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'turn-at', 'note': 'S2 拆名（低风险三条之 turn）：某代理的某一轮（命题读法，AGT-04 的 turn_at(a, t) → …）。'}",
+          "符号 turn_no：新增",
+          "符号 turn_no：<row> 从 None 改成 {'name': 'turn_no', 'kind': 'function', 'arity': 2, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': '', 'term': 'turn-no', 'note': 'S2 拆名（低风险三条之 turn）：某代理某轮的序号（计数读法，CTX-24 的 divisible(turn_no(a, t), N)）。'}",
+          "词条 plate-of：新增",
+          "词条 recompute-count：新增",
+          "词条 recompute-trace：新增",
+          "词条 turn-at：新增",
+          "词条 turn-no：新增"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "ANC-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "ANC-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-24",
+            "fails": [],
+            "negative": 1,
+            "positive": 4,
+            "run_ok": true
+          },
+          {
+            "fact": "EVC-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "EVC-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-08",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-09",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "THM-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TID-12",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:f567594ae5b7d5e8",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:e3240e0400656796"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

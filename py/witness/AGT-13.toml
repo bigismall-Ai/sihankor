@@ -17,7 +17,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "ref"
+name = "ctx_ref"
 args = ["c1"]
 value = "r1"
 [[case.fn]]
@@ -42,7 +42,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "ref"
+name = "ctx_ref"
 args = ["c1"]
 value = "r1"
 [[case.fn]]
@@ -67,7 +67,7 @@ name = "ctx"
 args = ["a1", "t1"]
 value = "c1"
 [[case.fn]]
-name = "ref"
+name = "ctx_ref"
 args = ["c1"]
 value = "r1"
 [[case.fn]]

@@ -441,7 +441,7 @@ args = [["k1"]]
 value = 1
 
 [[fn]]
-name = "turn"
+name = "turn_no"
 args = ["a1", "t1"]
 value = 4
 
@@ -497,6 +497,6 @@ args = ["a1", "d1"]
 value = true
 
 [[fn]]
-name = "rec"
+name = "rec_pair"
 args = ["e1"]
 value = ["a1", "d1"]

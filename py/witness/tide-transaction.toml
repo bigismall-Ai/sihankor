@@ -529,7 +529,7 @@ name = "object_state"
 args = ["s2"]
 value = "st2"
 
-# —— THM-03：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version) ——
+# —— THM-03：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version) ——
 
 [[case]]
 id = "TT-25"
@@ -556,7 +556,7 @@ name = "hash"
 args = ["l0"]
 value = "h0"
 [[case.fn]]
-name = "derived"
+name = "derived_value"
 args = ["g1", "v1"]
 value = "st1"
 
@@ -585,7 +585,7 @@ name = "hash"
 args = ["l0"]
 value = "h0"
 [[case.fn]]
-name = "derived"
+name = "derived_value"
 args = ["g1", "v1"]
 value = "st1"
 
@@ -886,7 +886,7 @@ name = "count"
 args = [["e1", "e2"]]
 value = 2
 [[case.fn]]
-name = "recompute"
+name = "recompute_count"
 args = ["u1"]
 value = 1
 
@@ -921,6 +921,6 @@ name = "count"
 args = [["e1", "e2"]]
 value = 2
 [[case.fn]]
-name = "recompute"
+name = "recompute_count"
 args = ["u1"]
 value = 1

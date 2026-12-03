@@ -281,6 +281,35 @@ commit_prefixes = ["feat", "fix", "docs", "chore"]
 min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
 gates_runs = 2                  # gates 跑几趟（对照用：第一趟热身，第二趟判读）
 
+# 差分噪声带（OPT-N1·批次一）——门对照的「不劣于」判式由「红数硬比」升为差分带：
+#   第二趟红数 − 第一趟红数 ≤ noise_band_diff.value ＝ 不劣；超带即劣。
+# 带值与 provenance 全在本表（先测后写：同 HEAD 连跑 5 趟实测抖动幅度入账），
+# 判式代码只求值（代码零字面量：带值／名单／趟数下限都不写死在 py/ 里）。
+# 缺 provenance 或测量趟数不足 → 装载闸拒载（fail-closed，不回落旧硬比口径）。
+[close.noise_band_diff]
+value = 1                        # δ_diff＝相邻趟红数差的最大绝对值（实测值）
+measured_at = "2026-12-03T04:15:17Z"   # 实测窗口起点（UTC）
+head = "c08a893"                 # 实测所在 HEAD（同一 HEAD 连跑 5 趟）
+runs = 5                         # 实测趟数（< min_runs 即拒载）
+min_runs = 5                     # 趟数下限：没测够不许用带（fail-closed）
+condition = "本机常态工况（py/gates.py 门内 4+4 并发）；同 HEAD 连跑 5 趟逐趟记红门数与红门名清单"
+
+# 适用门名单（差分带覆盖到的门）：这些门受环境形态影响会抖，带内新红走黄报点名
+# 放行；名单外新红仍按旧口径硬红（闸有牙）。锚定语义闸（六忠实锚对应机制，由
+# enforcement-registry.toml [anchors] 派生）永不进本名单——统计带不许碰锚定语义，
+# 锚定门新红无视带宽直接红（零豁免）。名单增删走人签。
+[[close.noise_band_applies_to]]
+gate = "执法登记"
+reason = "台账新鲜度红：台账末行 dirty=true（跑门时工作区有未提交改动）即判红——形态随工作区状态漂，属环境敏感门"
+
+[[close.noise_band_applies_to]]
+gate = "聊天口"
+reason = "端点缺席形态红（deep 席等端点不在场时 115 checks 形态独有）——环境形态敏感门"
+
+[[close.noise_band_applies_to]]
+gate = "自报"
+reason = "AGENTS.md 重渲差非零形态红（补笔重渲面未对齐时形态独有）——环境形态敏感门"
+
 # 考题分根表：按考题路径前缀分派「跑哪棵根、用什么命令形状」。
 #   runtime 考卷＝旧面（cwd=runtime，discover -s tests -k <件名>）——不加此表条目时
 #     仍走 test_root 的旧默认形状（逐字节不变）。
@@ -291,11 +320,62 @@ prefix = "experiments/"
 cwd = "."
 cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
 
+# runtime 分根（2026-12-03）：默认形状（cwd=runtime·-k 词干·无 PYTHONPATH）在全新工地
+#   被本机残留 editable .pth 劫持包名 tests（SiHankor/sih-tools/facet）→ from tests.* 全灭
+#   （实证：CHAT-2b 收稿 exam_run 4 红＋close 夹具探针 4 error）。改带 PYTHONPATH 的
+#   -p 文件名形状：只装载考题件本身，无关模块不加载，且不受包名劫持。
+[close.exam_roots.runtime]
+prefix = "runtime/tests/"
+cwd = "."
+cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s runtime/tests -p '{exam_file}'"]
+
+# —— 泄漏筛（leak_screen）判据：考题件字面量 × 实现件 diff 新增行 ——————
+#   目标：收稿时在考题实跑**之前**机械筛一遍——考题件里的长串/数值字面量有没有
+#   原样出现在本批实现件的新增行里（泄漏候选不得先挣分）。命中先出报告不拦截。
+#   report_only=true 硬编码于法面且装载校验必须为 true：v1 不做开关，
+#     转红是后续批的人裁事（改判据须随裁定走）。
+#   min_len＝字面量长度门槛（字符串按字符数；数值按 repr 文本长度——短数不入筛面）。
+#   白名单两张表（增删走人签）：
+#     whitelist_paths——实现件路径 glob 豁免该件（法源册/生成物面不是实现件）；
+#     whitelist_substrings——字面量值或实现件路径含该子串即豁免（法源路径字面量、
+#       考题路径字面量与公共错误消息前缀属共享面，不是泄漏）。
+#   卫生：报告里只出字面量指纹（sha256 前 12 位），字面量值不进原文；
+#     上下文句里命中片段就地脱敏（照 guard-secrets 的绊线口径：记指纹不记原文）。
+[close.leak_screen]
+report_only = true
+min_len = 8
+
+[[close.leak_screen.whitelist_paths]]
+path = "core/law/**"
+why = "法源册＝判据面：法源件里出现考题字面量属正常引用（口径件不是实现件）。"
+
+[[close.leak_screen.whitelist_paths]]
+path = "generated/**"
+why = "生成物面＝法源投影：随渲重产，字面量随源走不是泄漏。"
+
+[[close.leak_screen.whitelist_substrings]]
+text = "core/law/"
+why = "法源路径字面量：考题与实现件引用同一路径串＝正常引用，不是泄漏。"
+
+[[close.leak_screen.whitelist_substrings]]
+text = "runtime/tests/"
+why = "考题路径字面量：考题件路径/文件名出现在实现件＝正常引用。"
+
+[[close.leak_screen.whitelist_substrings]]
+text = "政策件"
+why = "本仓错误消息公共前缀：公共前缀命中率高，属共享面不是魔法串。"
+
 [[close_checks]]
 id = "commits"
 label = "分支相对 master 有提交且 diff 含考题文件"
 kind = "git_commits"
 repro = "git log --oneline master..HEAD && git diff --name-only master...HEAD"
+
+[[close_checks]]
+id = "leak_screen"
+label = "泄漏筛（report-only）：考题字面量是否原样出现在实现件 diff 新增行"
+kind = "leak_screen"
+repro = "git diff --unified=0 master...HEAD"
 
 [[close_checks]]
 id = "exam_run"
@@ -323,6 +403,16 @@ id = "commit_prefix"
 label = "commit 信息含批号/规范前缀"
 kind = "commit_prefix"
 repro = "git log -1 --format=%s"
+
+# 预测面对账（OPT-N2·report-only）：评价前冻结的预测 × 第二趟门结果机械对账。
+#   三态＝predicted-fixed（绿）／missed（红·仅报告不阻塞）／unresolved（黄）。
+#   sidecar_dir＝侧车档落点（generated/ 已入 git，随之跟踪）；JSON 只写一次。
+[[close_checks]]
+id = "prediction_reconcile"
+label = "预测面对账（predicted vs 实测·三态·report-only 不阻塞）"
+kind = "prediction_reconcile"
+sidecar_dir = "generated/predictions"
+repro = "python3 py/taskbook.py lint <spec.md> && 查 generated/predictions/<run_id>.json"
 
 # ==========================================================================
 # 六、二期：派单（dispatch）／收稿（collect）／运行账（runs）
@@ -365,7 +455,19 @@ worktree_root_template = "{main_parent}"
 # 建场拷贝清单（机器本地件闭集——存在才拷，不在就不拷；这些件不入 git）
 # P0-3（秘密边界）：**.sih/keys.toml 出清单**——钥匙件**不拷进工区**（工区里不许
 #   出现钥匙文件）；代理侧只拿短期调用资格（见 [dispatch.secret_boundary]）。
-copy_local_files = [".sih/seats.toml", "eye-onnx.local.toml"]
+# 2026-12-03（CHAT-2b 收稿闸实证）：**.sih/seats.toml 出清单**——排班表**不再拷进工区**。
+#   理由两条（法源侧写死，代码只求值）：
+#     ① P0-3 路线＝external-own-credentials（外部后端用**它自己的**凭据认证）——工区
+#        本就不该持有任何指向接入段的本地件；钥匙件不拷，**排班表（引用接入段的
+#        派席映射）也不拷**：排班表入工地＝引用一把工区没有的钥匙的接入段。
+#     ② 工地面必须**自足**：裸跑（不带 SIH_SEATS_ROOT）时装载即崩——派席表引用的
+#        接入段不在接入件在册（接入件真身在宿主 .sih/keys.toml，不进工区），
+#        席位面装载即抛「不在接入件在册」。**真克隆态＝零席位＝如实缺席路径**
+#        （席位册不在场时工具照跑、剧本兜底，不瘫工具）；拷排班表进工地＝把
+#        「如实缺席」改成「装载即崩」——2026-12-03 收稿闸实证。
+#   保留 eye-onnx.local.toml：它是眼模型的**本地路径指针**（非密钥、非接入段
+#   引用），缺它眼面无模型可载；拷它不引入任何凭据。
+copy_local_files = ["eye-onnx.local.toml"]
 # ── 执行纪律（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
 discipline_lines = [
   "对表 master：开工先跑 git log -3 --oneline --decorate，确认基线分支与 master 的关系，基线不对就停。",
@@ -464,12 +566,17 @@ rerender = [
 # 占位符：{python}＝当前解释器／{exam}＝考题件名（去 .py）／{exam_path}＝仓内相对路径。
 
 [collect.profile.sihankor]
-# 现行为逐字固化——重构不改行为，回归考题钉死（runtime/tests/test_taskbook_profile.py ①）。
+# 命令形状改钉（2026-12-03）：-k 词干过匹配——词干「test_taskbook」把
+#   test_taskbook_merge_gate.py、test_taskbook_experiment_exam.py 等全族文件都拽进
+#   考题跑（89 例），其中 test_no_merged_branch_with_unreturned_lease 是活账面不变量
+#   （并行会话手动合并未归还租约的债），与在制批无关却把任何带 taskbook 考题的批染红。
+#   -p 精确文件名＝「对投产考题件本身跑」的本来语义；PYTHONPATH=runtime 治本机残留
+#   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
 repo_match = ["sihankor"]
 repo_markers = ["py/gates.py", "py/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
 exam_glob = ["runtime/tests/test_*.py", "runtime/proofs/**"]
-exam_cwd = "runtime"
-exam_run_cmd = ["{python}", "-m", "unittest", "discover", "-s", "tests", "-k", "{exam}"]
+exam_cwd = "."
+exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "runtime/tests", "-p", "{exam_file}"]
 gates_cmd = ["python3", "py/gates.py"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [

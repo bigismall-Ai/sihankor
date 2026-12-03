@@ -72,6 +72,7 @@ axiom completed : U → Prop
 axiom count : U → U
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
+axiom ctx_ref : U → U
 axiom ctx_tokens : U → U
 axiom ctx_version : U → U → U
 axiom decidable : U → Prop
@@ -119,6 +120,7 @@ axiom next_state : U → U
 axiom none : U
 axiom nudge_after : U → U
 axiom nudged : U → Prop
+axiom nudged_window : U → Prop
 axiom object_state : U → U
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
@@ -128,8 +130,8 @@ axiom plate_sha : U → U
 axiom plate_table : U → U
 axiom precondition : U → U
 axiom push_tool : U → Prop
-axiom rec : U → U
-axiom ref : U → U
+axiom rec_pair : U → U
+axiom rec_triple : U → U
 axiom registered : U → Prop
 axiom repair : U → Prop
 axiom report : U → U
@@ -159,7 +161,7 @@ axiom total : U → U
 axiom traced : U → Prop
 axiom transition : U → U → U → Prop
 axiom tree : U → U
-axiom turn : U → U → Prop
+axiom turn_at : U → U → Prop
 axiom turns : U → U
 axiom verifiers : U → U
 axiom wo : U → U
@@ -185,9 +187,9 @@ axiom F_AGT_01 (a : U) : ((start a) → (registered (charter a)))
 axiom F_AGT_02 (a d : U) : ((invoked a d) → (registered d))
 
 -- [AGT-04] 上下文钉版
---   原文：turn(a, t) → registered(ctx_version(a, t))
+--   原文：turn_at(a, t) → registered(ctx_version(a, t))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_04 (a t : U) : ((turn a t) → (registered (ctx_version a t)))
+axiom F_AGT_04 (a t : U) : ((turn_at a t) → (registered (ctx_version a t)))
 
 -- [AGT-05] 委派不扩权
 --   原文：delegate(a, b) → tools(b) ⊆ tools(a)
@@ -224,9 +226,9 @@ axiom F_AGT_11 (c : U) : ((committed c) → (Eq (tree c) (signed_tree c)))
 axiom F_AGT_12 : (Not (∃ p : U, (push_tool p)))
 
 -- [AGT-13] 上下文只记引用
---   原文：ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))
+--   原文：ctx_recorded(a, t) → resolvable(ctx_ref(ctx(a, t)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ref (ctx a t))))
+axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ctx_ref (ctx a t))))
 
 -- [AGT-14] 花费按上下文复算
 --   原文：spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)
@@ -234,16 +236,16 @@ axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ref (ctx a t))))
 axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (ctx_tokens (ctx a t)) (responded_tokens a t)))
 
 -- [AGT-03] 每步必入账
---   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)
+--   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec e) (Pair a d)))))
+axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec_pair e) (Pair a d)))))
 
 -- [AGT-15] 执行面自述
---   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))
+--   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec x) (Pair a d))) (sealed x)))))
+axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec_pair x) (Pair a d))) (sealed x)))))
 
 -- [AGT-16] 纪元分表
 --   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
@@ -267,10 +269,10 @@ axiom F_AGT_18 (s : U) : (∀ b : U, ((Mem b (wo.batches s)) → (Eq (wo.hash (w
 axiom F_AGT_19 (s pass : U) : ((completed s) → (∃ c : U, (And (Mem c (wo.accept (wo s))) (Eq (ev c (deliverable s)) pass))))
 
 -- [AGT-20] 失败留证
---   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))
+--   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))
+axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_refs L)) (Eq (rec_triple e) (Pair b (Pair c (output b)))))))
 
 -- [AGT-21] 闲置零消耗
 --   原文：object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)
@@ -287,9 +289,9 @@ axiom F_AGT_22 (a : U) : ((mentioned a) → (Ne (object_state a) agt.idle))
 axiom F_AGT_23 (t : U) : (Iff (silent t) (∀ m : U, (Not (advanced m t))))
 
 -- [AGT-24] 静默且未完成才催
---   原文：silent(t) → (nudged(t) ⟺ ¬completed(task))
+--   原文：silent(t) → (nudged_window(t) ⟺ ¬completed(task))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged t) (Not (completed task))))
+axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged_window t) (Not (completed task))))
 
 -- [AGT-25] 成员态闭集
 --   原文：member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)

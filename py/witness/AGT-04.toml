@@ -9,7 +9,7 @@ note = "该轮版本号已入账。"
 a = "a1"
 t = "t1"
 [[case.fn]]
-name = "turn"
+name = "turn_at"
 args = ["a1", "t1"]
 value = true
 [[case.fn]]
@@ -30,7 +30,7 @@ note = "该轮版本号没入账。"
 a = "a1"
 t = "t1"
 [[case.fn]]
-name = "turn"
+name = "turn_at"
 args = ["a1", "t1"]
 value = true
 [[case.fn]]
@@ -51,7 +51,7 @@ note = "不是这一轮，不受约束。"
 a = "a1"
 t = "t1"
 [[case.fn]]
-name = "turn"
+name = "turn_at"
 args = ["a1", "t1"]
 value = false
 [[case.fn]]

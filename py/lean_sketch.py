@@ -10,7 +10,8 @@
 stdout 末行输出单行 JSON。
 
 目的：**只验类型与元数一致，不证明命题为真**。
-  · 符号表里的 predicate → `axiom name : U → … → Prop`；
+  · 符号表里的 predicate → `axiom name : U → … → Prop`（0 元谓词 type 可留空或填 `prop`，
+    签名的返回都是 Prop；0 元符号返回 prop 却记成 function 等一律拒）；
   · function／meta → `… → U`（参数与返回统一用 `U : Type`，meta 0 元即 `axiom name : U`）；
   · 每条公式 → `axiom F_<fact_id> : <prop>`（陈述库存；**不写证明，不用 sorry**）。
     fact_id 里的连字符译作下划线（Lean 名不吃 `-`）：ONT-01 → `F_ONT_01`。
@@ -43,7 +44,8 @@ stdout 末行输出单行 JSON。
     · 数值升降档（count／money／real 互转）尚未建：一条式子里把计数与实数混算，
       只能在字典里二选一，选不出即整条判不了；
     · `type` 注记（`(x : T)`）是元语言声明，不是 Lean 类型 → 语义档不接（与旧译法同判，进降级账）。
-  负例自证：每次跑都跑 selftest_type_layer（坏式三条必须被杀、好式五条必须过且 Lean 真接受），
+  负例自证：每次跑都跑 selftest_type_layer（坏式三条＋prop 误用负例一条必须被杀、
+  好式六条必须过且 Lean 真接受），
   不传 --semantic 也跑——pre-commit 的 `lean_sketch --all` 即把它带进 CI。
 """
 from __future__ import annotations
@@ -354,6 +356,10 @@ class TypeParser:
         row = self.sorts.get(tok)
         if row is None:
             raise SortError(f"类型串 `{self.text}` 用了未登记的种类 `{tok}`")
+        # 命题种类（sorts.toml 里 lean="Prop" 的原子种类）就是内部 PROP；
+        # 不这样认，Ty("prop") 与谓词返回的 PROP 是两个名字，真谓词进不了命题参数位。
+        if row["params"] == 0 and row["lean"] == "Prop":
+            return PROP
         args = tuple(self.parse_type() for _ in range(row["params"]))
         return Ty(tok, args)
 
@@ -381,9 +387,14 @@ def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
     if isinstance(row.get("arity"), list):
         raise SortError(f"符号 `{name}` 是双读（arity 数组），类型化只支持单读")
     if row.get("kind") == "predicate" and arity == 0:
-        # 0 元谓词本身就是一个命题，没有可填的种类；填了反而该拒（防拿它偷偷改形）。
-        if isinstance(text, str) and text.strip():
-            raise SortError(f"0 元谓词 `{name}` 的 type 应留空（它已经是一个命题）")
+        # 0 元谓词本身就是一个命题：type 可留空，也可显式填 `prop`
+        # （S1 第 18 种类，lean=Prop）。只认 `prop` 这一种，别的一律拒——
+        # 豁免是定向下给命题的，不许拿它当万能类型位偷偷改形。
+        if not isinstance(text, str) or not text.strip():
+            return SigType((), PROP)
+        items = parse_type_list(text, sorts)
+        if len(items) != 1 or items[0] != PROP:
+            raise SortError(f"0 元谓词 `{name}` 的 type 只许留空或填 `prop`，实为 {text!r}")
         return SigType((), PROP)
     if not isinstance(text, str) or not text.strip():
         return None
@@ -395,6 +406,11 @@ def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
     if len(items) != arity + 1:
         raise SortError(f"函数 `{name}` 声明 {arity} 元，type 里应给 {arity + 1} 段"
                         f"（参数＋返回），实给 {len(items)} 段")
+    # prop 不是普通值：0 元符号返回 prop 其实就是命题，kind 该记 predicate。
+    # 只卡 0 元这一档（不碰既有带参函数——它们的 function/predicate 错记是另案候裁）。
+    if arity == 0 and items[-1] == PROP:
+        raise SortError(f"0 元符号 `{name}` 的 kind 是 {row.get('kind')!r}，"
+                        f"返回 prop 说明它是命题——kind 应记 predicate（prop 不许当函数的返回）")
     return SigType(tuple(items[:-1]), items[-1])
 
 
@@ -1266,6 +1282,7 @@ SELFTEST_SIG = [
     ("st_onclaim", "predicate", 1, "claim"),
     ("st_num", "function", 1, "id -> real"),
     ("st_ids", "meta", 0, "set claim"),
+    ("st_zero", "predicate", 0, "prop"),
 ]
 SELFTEST_GOOD = [
     "st_set(a) ⊆ st_set(b)",
@@ -1274,6 +1291,7 @@ SELFTEST_GOOD = [
     "st_set(a) ∪ st_set(b) = st_set(c)",
     "st_cnt(a) ≥ 0",
     "x ∈ st_set(a)",
+    "st_zero",
 ]
 SELFTEST_BAD = [
     ("集合位给了计数", "st_cnt(a) ⊆ st_set(b)"),
@@ -1346,6 +1364,24 @@ def selftest_type_layer() -> list[str]:
             continue          # 硬拒也算红（杀掉即合格）
         if meta.get("semantic") != "fallback":
             problems.append(f"负例没被杀（{why}）：{expr}")
+
+    # prop 豁免是定向下给 0 元谓词的：0 元函数填 prop 必须拒（防 prop 成万能位）。
+    bad_fn = {"name": "st_zero_fn", "kind": "function", "arity": 0,
+              "type": "prop", "status": "stable", "term": "selftest"}
+    try:
+        parse_sig_type(bad_fn, sorts, 0, "st_zero_fn")
+        problems.append("负例没被杀：0 元函数填 type=prop 应拒（prop 不是万能位）")
+    except SortError:
+        pass
+    # 反面：0 元谓词留空与填 prop 必须同签（都是 () → Prop）。
+    blank_pred = {"name": "st_zero_blank", "kind": "predicate", "arity": 0,
+                  "type": "", "status": "stable", "term": "selftest"}
+    try:
+        st = parse_sig_type(blank_pred, sorts, 0, "st_zero_blank")
+        if st != SigType((), PROP):
+            problems.append(f"0 元谓词留空的签名不是 () → Prop：{st}")
+    except SortError as e:
+        problems.append(f"0 元谓词留空被拒（应放过）：{e}")
     return problems
 
 

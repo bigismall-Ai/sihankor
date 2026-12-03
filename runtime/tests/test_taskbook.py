@@ -516,6 +516,81 @@ class CloseGateTest(unittest.TestCase):
         chk = self._check(data, "commit_prefix")
         self.assertFalse(chk["ok"], "commit 前缀不合该被点名")
 
+    def test_runtime_exam_root_hit(self):
+        """runtime 分根钉（2026-12-03）：runtime/tests/ 考题命中带 PYTHONPATH 的 -p 形状。
+
+        默认形状（cwd=runtime·-k 词干·无 PYTHONPATH）在全新工地被本机残留 editable
+        .pth 劫持包名 tests → from tests.* 全灭；政策件须有 runtime 分根，且旧根不破。
+        """
+        cfg = self.policy.get("close", {})
+        hit = taskbook.exam_root_for(cfg, "runtime/tests/test_x.py")
+        self.assertIsNotNone(hit, "runtime/tests/ 考题未命中任何分根")
+        cwd_rel, cmd = hit
+        self.assertEqual(cwd_rel, ".", "runtime 分根 cwd 应为仓根")
+        self.assertIn("-p", " ".join(cmd), "runtime 分根命令应含 -p 文件名形状")
+        exp = taskbook.exam_root_for(cfg, "experiments/rigs/foo/test_bar.py")
+        self.assertIsNotNone(exp, "experiments 考卷分根被改坏")
+        self.assertIn("{exam_dir}", exp[1],
+                      "experiments/ 考题应命中 experiments 分根（-s {exam_dir} 形状）")
+
+
+class LocalCopyPlanTest(unittest.TestCase):
+    """建场拷贝清单（CHAT-2b，2026-12-03）：**排班表不进工区**——工地面必须自足。
+
+    理由（法源侧见 core/law/taskbook-policy.toml [dispatch].copy_local_files 注释）：
+    P0-3 路线＝external-own-credentials——钥匙件不拷，**引用接入段的派席表也不拷**；
+    排班表入工地＝裸跑时装载即崩（派席表引用的接入段不在接入件在册），
+    而真克隆态＝零席位＝如实缺席路径（工具照跑，不瘫工具）。
+    """
+
+    def _cfg(self) -> dict:
+        policy = taskbook.load_policy()
+        return dict(policy.get("dispatch") or {})
+
+    def test_01_seats_registry_not_in_copy_list(self):
+        """政策件拷贝清单不含排班表（.sih/seats.toml）。"""
+        cfg = self._cfg()
+        listed = [str(x) for x in (cfg.get("copy_local_files") or [])]
+        self.assertNotIn(".sih/seats.toml", listed,
+                         "拷贝清单又含排班表了——排班表进工地＝裸跑装载即崩")
+
+    def test_02_keys_and_seats_absent_from_plan(self):
+        """派单拷贝计划既不含钥匙件，也不含排班表。"""
+        cfg = self._cfg()
+        plan = taskbook.plan_local_copies(cfg, REPO_ROOT)
+        self.assertNotIn(".sih/seats.toml", [str(x) for x in plan],
+                         "派单拷贝计划含排班表")
+        keys_rel = str((taskbook.load_policy().get("dispatch", {})
+                        .get("secret_boundary", {}) or {}).get("deny_copy", [None])[0]
+                       or ".sih/keys.toml")
+        self.assertNotIn(keys_rel, [str(x) for x in plan],
+                         "派单拷贝计划含钥匙件——钥匙不进工区")
+
+    def test_03_copied_worktree_has_no_seats_nor_keys(self):
+        """真拷一遍到临时工区：工区里既没有排班表，也没有钥匙文件。"""
+        import shutil
+        cfg = self._cfg()
+        plan = taskbook.plan_local_copies(cfg, REPO_ROOT)
+        with tempfile.TemporaryDirectory() as td:
+            wt = Path(td) / "wt"
+            wt.mkdir()
+            for rel in plan:
+                src = REPO_ROOT / rel
+                dst = wt / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+            self.assertFalse((wt / ".sih" / "seats.toml").exists(),
+                             "工区里落了排班表——裸跑装载即崩（2026-12-03 收稿闸实证）")
+            self.assertFalse((wt / ".sih" / "keys.toml").exists(),
+                             "工区里落了钥匙件——钥匙不进工区")
+
+    def test_04_eye_onnx_pointer_still_copied(self):
+        """保留件：眼模型本地路径指针仍拷（缺它眼面无模型可载；它不含任何凭据）。"""
+        cfg = self._cfg()
+        listed = [str(x) for x in (cfg.get("copy_local_files") or [])]
+        self.assertIn("eye-onnx.local.toml", listed,
+                      "眼模型路径指针被误删——它不含凭据，不属排班表那一类")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -41,7 +41,7 @@ AGT-40	agent-runtime.toml	4	0	py/witness/AGT-40.toml:7
 AGT-42	agent-runtime.toml	6	0	py/witness/AGT-42.toml:1
 AGT-43	agent-runtime.toml	6	0	py/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	py/witness/AGT-44.toml:1
-AGT-45	agent-runtime.toml	7	0	py/taskbook.py:2588
+AGT-45	agent-runtime.toml	7	0	py/taskbook.py:2931
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	12	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5
@@ -86,7 +86,7 @@ CTX-10	context.toml	34	0	py/context_assembler.py:41
 CTX-11	context.toml	3	0	py/witness/CTX-11.toml:5
 CTX-12	context.toml	6	0	py/context_assembler.py:58
 CTX-13	context.toml	3	0	py/witness/CTX-13.toml:5
-CTX-14	context.toml	7	0	py/budget_policy.py:87
+CTX-14	context.toml	8	0	py/budget_policy.py:87
 CTX-15	context.toml	16	0	py/context_assembler.py:12
 CTX-16	context.toml	67	0	py/context_assembler.py:13
 CTX-17	context.toml	50	0	py/model_snapshot.py:92
@@ -200,7 +200,7 @@ NPL-15	nameplate-registry.toml	3	0	py/witness/NPL-15.toml:5
 NPL-16	nameplate-registry.toml	4	0	py/witness/NPL-16.toml:5
 NPL-17	nameplate-registry.toml	4	0	py/witness/NPL-17.toml:5
 NPL-18	nameplate-registry.toml	4	0	py/witness/NPL-18.toml:5
-ONT-01	layer-boundary.toml	13	3	py/lean_sketch.py:16
+ONT-01	layer-boundary.toml	13	3	py/lean_sketch.py:17
 ONT-02	layer-boundary.toml	5	0	py/ironbird/devices.py:5
 ONT-03	layer-boundary.toml	9	0	py/layer_loading.py:2
 ONT-04	layer-boundary.toml	11	4	py/ironbird/devices.py:174
@@ -214,7 +214,7 @@ ONT-11	layer-boundary.toml	5	0	py/witness/comp.toml:1
 ONT-12	layer-boundary.toml	16	0	py/scaffold.py:66
 ONT-15	layer-boundary.toml	8	1	py/scaffold.py:130
 ONT-16	layer-boundary.toml	11	2	py/scaffold.py:307
-ONT-17	layer-boundary.toml	11	2	py/scaffold.py:512
+ONT-17	layer-boundary.toml	12	2	py/scaffold.py:512
 ONT-18	layer-boundary.toml	4	0	py/witness/comp.toml:495
 ONT-19	layer-boundary.toml	4	0	py/witness/comp.toml:549
 ONT-20	layer-boundary.toml	9	0	py/ironbird/devices.py:9

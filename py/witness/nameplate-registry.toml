@@ -280,7 +280,7 @@ note = "铭牌三格与口、规格、血缘逐项对上。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "plate"
+name = "plate_of"
 args = ["i1"]
 value = ["s1", "sp1", "p1"]
 [[case.fn]]
@@ -304,7 +304,7 @@ note = "铭牌第二格与规格对不上：三格里有一格错位。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "plate"
+name = "plate_of"
 args = ["i1"]
 value = ["s1", "spX", "p1"]
 [[case.fn]]

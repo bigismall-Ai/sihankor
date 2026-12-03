@@ -6285,32 +6285,64 @@ note = "夹具模型"
         rec("语义闸·⑥历史锚点清单空 → 读数行无命中·判定 llm（保守·未校准期）",
             ok60f, f"rows={rows}")
 
-    # 61) 预算册归一批（2026-11-14）＋批㉚（2026-11-25 用户裁定「撤 token 钱包」）：
+    # 61) 预算册归一批（2026-11-14）＋批㉚（2026-11-25 用户裁定「撤 token 钱包」）
+    #     ＋批㉞（2026-11-25 用户裁定「调用次数归零」）：
     #     chat 会话预算缺省构造现读法源册 core/law/budget-policy.toml 的
-    #     [scene.chat.session]——④考题：缺省值同值（**4/0**：tokens 档批㉚归零
-    #     ＝该档不设，calls 档 4 照旧）＋改册值 → over_line 时机随变（判据住册
-    #     不走码）＋归零后**消耗照记**（用户原话：「我的本意是要知道每次的消耗，
-    #     而不是每次都要给我限制用量」）。
+    #     [scene.chat.session]——④考题：**期望值现读册，不写死任何数字**（现册
+    #     两档归零＝该档不设）＋归零档花再多也不越线（**0＝不限**，用户原话：
+    #     「预算不可越的数值可以改成 0，就是不设预算」）＋**消耗照记**（用户原话：
+    #     「归零不是不记，是不限」：「我的本意是要知道每次的消耗，而不是每次都
+    #     要给我限制用量」）＋改册副本 calls=1 → over_line 时机随变（判据住册
+    #     不走码）。
     #     全离线：只把读册面指向册副本改数，不碰真册、不出网。
-    _bud_scene_line = "budget = { calls = 4, tokens = 0 }"
+    _bud_exp = cw.budget_policy.chat_session_budget()      # 期望值现读册（判据住册）
+    _bud_exp_calls = int(_bud_exp["calls"])
+    _bud_exp_tokens = int(_bud_exp["tokens"])
     _bud_src = (cw.ROOT / "core" / "law" / "budget-policy.toml").read_text(encoding="utf-8")
     _bud_default = cw.SessionBudget()
     _bud_default.spend(1000)
-    _bud_ok_default = (_bud_default.budget_calls == 4
-                       and _bud_default.budget_tokens == 0
-                       and not _bud_default.over_line()
+    # 越线期望按册值语义现算（0＝该档不设，不参与判定；到数即停）：
+    # spend 一次后 calls=1／tokens=1000
+    _bud_exp_over = ((_bud_exp_calls > 0 and 1 >= _bud_exp_calls)
+                     or (_bud_exp_tokens > 0 and 1000 >= _bud_exp_tokens))
+    _bud_ok_default = (_bud_default.budget_calls == _bud_exp_calls
+                       and _bud_default.budget_tokens == _bud_exp_tokens
+                       and _bud_default.over_line() == _bud_exp_over
                        and _bud_default.tokens == 1000)   # 归零≠不记：消耗照记
+    # 改册断言：只把 [scene.chat.session] 段里那一行 budget 定位出来改 calls
+    #（不写死整行字样——册里那一行随裁定变；其余字节照旧）
+    _bud_copy_lines = _bud_src.splitlines(keepends=True)
+    _bud_copy_ok = False
+    for _bud_i, _bud_ln in enumerate(_bud_copy_lines):
+        if _bud_ln.strip() == "[scene.chat.session]":
+            for _bud_j in range(_bud_i + 1, len(_bud_copy_lines)):
+                _bud_s = _bud_copy_lines[_bud_j].strip()
+                if _bud_s.startswith("["):
+                    break
+                if _bud_s.startswith("budget"):
+                    _bud_copy_lines[_bud_j] = re.sub(
+                        r"\bcalls\s*=\s*\d+", "calls = 1",
+                        _bud_copy_lines[_bud_j], count=1)
+                    _bud_copy_ok = True
+                    break
+            break
     _bud_tmp = tempfile.TemporaryDirectory()
     _bud_manifest = Path(_bud_tmp.name) / "budget-policy.toml"
-    _bud_manifest.write_text(_bud_src.replace(
-        _bud_scene_line, "budget = { calls = 1, tokens = 0 }"), encoding="utf-8")
+    _bud_manifest.write_text("".join(_bud_copy_lines), encoding="utf-8")
     _prev_bud = _os.environ.get("SIH_BUDGET_POLICY")
     _os.environ["SIH_BUDGET_POLICY"] = str(_bud_manifest)
     cw.budget_policy.reset_cache()
+    _bud_changed = None
+    _bud_err = ""
+    _bud_ok_changed = False
     try:
         _bud_changed = cw.SessionBudget()
         _bud_changed.spend(1)
-        _bud_ok_changed = (_bud_changed.budget_calls == 1 and _bud_changed.over_line())
+        _bud_ok_changed = (_bud_copy_ok and _bud_changed.budget_calls == 1
+                           and _bud_changed.over_line())
+    except Exception as exc:  # noqa: BLE001 — 册副本读不出＝红（fail-closed），如实记原因
+        _bud_ok_changed = False
+        _bud_err = f"{type(exc).__name__}: {exc}"
     finally:
         if _prev_bud is None:
             _os.environ.pop("SIH_BUDGET_POLICY", None)
@@ -6318,11 +6350,15 @@ note = "夹具模型"
             _os.environ["SIH_BUDGET_POLICY"] = _prev_bud
         cw.budget_policy.reset_cache()
         _bud_tmp.cleanup()
-    rec("预算册·chat 会话预算缺省读册（[scene.chat.session] 4/0 同值·tokens 档归零＝"
-        "不设·第 1 次不越线·消耗照记；改册 calls=1 → over_line 时机随变·判据住册不走码）",
+    rec("预算册·chat 会话预算缺省读册（[scene.chat.session] 同册现值·期望值现读册"
+        "不写死数字·0 档＝该档不设（不限）·花再多不越线·消耗照记；改册 calls=1 → "
+        "over_line 时机随变·判据住册不走码）",
         _bud_ok_default and _bud_ok_changed,
+        f"expect={_bud_exp_calls}/{_bud_exp_tokens} "
         f"default={_bud_default.budget_calls}/{_bud_default.budget_tokens} "
-        f"spent={_bud_default.tokens} changed={_bud_changed.budget_calls}")
+        f"spent={_bud_default.tokens} "
+        f"changed={_bud_changed.budget_calls if _bud_changed else 'n/a'}"
+        + (f" err={_bud_err}" if _bud_err else ""))
 
     # 假设链接账批：还原全局意图事件账隔离（进程将退，守卫不漏面）
     if _prev_ie_global is None:

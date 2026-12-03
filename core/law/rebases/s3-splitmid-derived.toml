@@ -1,0 +1,21 @@
+# 指纹变更申报：S3 拆名第二波·中风险第 1 条（derived）。
+# 依据：GRA-13 的 derived(g, v) ⟺ g ≠ v 是谓词（是否陈旧）；
+#       THM-03 的 stale.value = derived(gloss, version) 是取值（陈旧值）——一名两义，拆开。
+# 只换名字，不动语义：derived＝谓词读法（GRA-13，保留原名）；
+#                     derived_value＝取值读法（THM-03 的 stale.value = derived_value(...)）。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+# 裁定引用落到类型层父裁定 p2-type-names。
+
+[[rebase]]
+fact_id = "THM-03"
+old = "si:9b2e8ab53a103d51"
+new = "si:0ebbb9fd3af9e046"
+reason = "derived→derived_value（取值读法：stale.value = derived_value(gloss, version)）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "RT-05"
+old = "si:10e5c24d8e176653"
+new = "si:8c7e0dbee6e5ec81"
+reason = "上游身份变（derived_from 含 THM-03——拆名波及）"
+ruling = "p2-type-names"

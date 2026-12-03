@@ -349,11 +349,11 @@ name = "closure"
 args = ["G1", "x1"]
 value = ["u1"]
 [[case.fn]]
-name = "recompute"
+name = "recompute_trace"
 args = ["u1"]
 value = "r1"
 [[case.fn]]
-name = "recompute"
+name = "recompute_trace"
 args = ["u2"]
 value = "r2"
 [[case.fn]]
@@ -1838,7 +1838,7 @@ name = "closure"
 args = ["G1", "x1"]
 value = ["u1"]
 [[case.fn]]
-name = "recompute"
+name = "recompute_trace"
 args = ["u1"]
 value = "r1"
 [[case.fn]]

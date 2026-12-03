@@ -240,7 +240,7 @@ value = []
 
 # TID-12（潮汐）：pass_all(x) ⟺ ∀u. u∈closure(G,x) → hash(recompute(u))=hash(out(u))
 [[fn]]
-name = "recompute"
+name = "recompute_trace"
 args = ["u1"]
 value = "rc1"
 
