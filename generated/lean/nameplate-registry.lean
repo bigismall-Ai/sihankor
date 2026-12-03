@@ -2,9 +2,9 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 18 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（6 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：1 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：5 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 1 次；用过转换的公式：NPL-18。
   本册降级 1 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · NPL-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -59,9 +59,17 @@ noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
 namespace Coerced
+axiom auto : SContent → Prop
+axiom canon : SContent → SContent
+axiom coexist : SId → SId → Prop
+axiom dup : SId → SId → Prop
+axiom needs_human : SId → Prop
+axiom parseable : SContent → Prop
 axiom path_blocked : SId → Prop
 axiom path_stopped : SContent → Prop
 axiom path_switched : SId → Prop
+axiom sig : SId → Prod SContent SContent
+axiom spec : SId → SContent
 end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -71,24 +79,22 @@ end Coerced
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 axiom F_NPL_01 (i : U) : (Eq (plate_of i) (Pair (sig i) (Pair (spec i) (prov i))))
 
--- [NPL-02] 机械判重
+-- [NPL-02] 机械判重（真类型）
 --   原文：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))
-axiom F_NPL_02 (i j : U) : (Iff (dup i j) (And (Eq (sig i) (sig j)) (Eq (canon (spec i)) (canon (spec j)))))
+axiom F_NPL_02 (i j : SId) : (Iff (Coerced.dup i j) (And (Eq (Coerced.sig i) (Coerced.sig j)) (Eq (Coerced.canon (Coerced.spec i)) (Coerced.canon (Coerced.spec j)))))
 
 -- [NPL-03] 疑似退人
 --   原文：suspect(i, j) → human(i, j) ∧ ¬merge(i, j)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_NPL_03 (i j : U) : ((suspect i j) → (And (human i j) (Not (merge i j))))
 
--- [NPL-04] 合法共存
+-- [NPL-04] 合法共存（真类型）
 --   原文：sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_NPL_04 (i j : U) : ((And (Eq (sig i) (sig j)) (Ne (spec i) (spec j))) → (coexist i j))
+axiom F_NPL_04 (i j : SId) : ((And (Eq (Coerced.sig i) (Coerced.sig j)) (Ne (Coerced.spec i) (Coerced.spec j))) → (Coerced.coexist i j))
 
--- [NPL-05] 三硬规则
+-- [NPL-05] 三硬规则（真类型）
 --   原文：¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_NPL_05 (i : U) : ((Not (parseable (spec i))) → (And (needs_human i) (Not (auto (spec i)))))
+axiom F_NPL_05 (i : SId) : ((Not (Coerced.parseable (Coerced.spec i))) → (And (Coerced.needs_human i) (Not (Coerced.auto (Coerced.spec i)))))
 
 -- [NPL-06] 双钩
 --   原文：dedup = gate(reg) ∧ audit.run(tide.process)
@@ -118,9 +124,9 @@ axiom F_NPL_11 (x : U) : (Iff (parseable x) (Ne (canon x) nil))
 --   原文：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none
 axiom F_NPL_12 (s : U) : (Iff (auto s) (And (parseable s) (Ne (gate s) none)))
 
--- [NPL-13] 退人
+-- [NPL-13] 退人（真类型）
 --   原文：needs_human(i) ⟺ ¬auto(spec(i))
-axiom F_NPL_13 (i : U) : (Iff (needs_human i) (Not (auto (spec i))))
+axiom F_NPL_13 (i : SId) : (Iff (Coerced.needs_human i) (Not (Coerced.auto (Coerced.spec i))))
 
 -- [NPL-14] 存下来的
 --   原文：stored(r) ⟺ r ∈ Registry

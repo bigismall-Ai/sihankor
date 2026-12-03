@@ -3748,9 +3748,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "claim -> content"
+type = "∀ α ∈ {claim, id}. α -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L2 完整泛型（G1 B3）：两读＝断言（claim）与标识（id），返回恒 content；有限域防「任何东西都有规格」假绿。"
 
 [[symbol]]
 name = "spent"
