@@ -146,6 +146,18 @@ RETRACT_KIND = "signoff_retracted"
 RETRACT_TARGET_KEYS = frozenset({"digest", "kind"})
 RETRACT_EVENT_KEYS = frozenset(
     {"kind", "policy", "packet_hash", "target", "signer", "reason", "prev"})
+# 身份漂移归因（RUL drift-attribution）：旧签包冻结的是「签发时点」的公式身份
+# （identity_table）。现语料与包内记录不符时不直接判红——先在**已签包**的身份
+# 变迁链里找路；找得到即落 drift_attributed 过程事件（不是裁决，不进一包一决），
+# 找不到才红并点名缺哪一段链。只认已签的包（未签改动不构成归因）；本批自身的
+# 包可作来源（否则「要签才发现漂移、漂移不归因就签不了」死锁）。
+DRIFT_KIND = "drift_attributed"
+# 归因只认**已成仓库**的签核事件：人签／证据签／代签。delegated_signed 是
+# 「有授权状的机器签」，与 evidence_signed 同级；被拒签（撤销／越界／过期）不落账，
+# 自然不入图——只认真正落账成功的那一行。
+DRIFT_SIGNED_KINDS = frozenset({"human_signed", "evidence_signed", "delegated_signed"})
+DRIFT_EVENT_KEYS = frozenset(
+    {"kind", "policy", "packet_hash", "signer", "reason", "prev", "drift"})
 # 近邻处置三值（闭集）——与政策件 [neighbors].actions 双面绑，恰等才肯载。
 NEIGHBOR_ACTIONS = frozenset({"distinct", "withdraw", "escalate"})
 
@@ -385,6 +397,12 @@ def _validate_policy(doc: dict) -> None:
         raise PolicyError(f"政策 event_kinds 缺 {VOLUNTARY_KIND}（自愿处置事件型）")
     if RETRACT_KIND not in doc["policy"]["event_kinds"]:
         raise PolicyError(f"政策 event_kinds 缺 {RETRACT_KIND}（撤单事件型）")
+    if DRIFT_KIND not in doc["policy"]["event_kinds"]:
+        raise PolicyError(f"政策 event_kinds 缺 {DRIFT_KIND}（身份漂移归因过程事件型）")
+    drift = doc.get("drift")
+    if not (isinstance(drift, dict) and isinstance(drift.get("ruling"), str)
+            and drift["ruling"].strip()):
+        raise PolicyError("缺 [drift] 段或 ruling 指针（身份漂移归因，RUL drift-attribution）")
     if set(nb["actions"]) != NEIGHBOR_ACTIONS:
         raise PolicyError(f"处置三值与代码双面绑失败：政策 {sorted(nb['actions'])}，"
                           f"代码 {sorted(NEIGHBOR_ACTIONS)}——改处置集必须换政策件并再走裁定")
@@ -3173,8 +3191,158 @@ def check_packets(packet_dir: Path | None = None,
 # ==========================================================================
 # 五、红线六·审计回放（RUL probe-layers §四）：已签事件的近邻处置与当前重算对表
 # ==========================================================================
+def _identity_transitions(doc: dict):
+    """逐条产出 (fact_id, prev_identity, new_identity)——包内「签发时点」身份记录。
+
+    D1 六件套包＝identity_table 的 [fid, before, after] 行（存活条目的全量快照）；
+    证据包＝evidence.items.identity_wave.rows 的 {fact, old, new}（E1/E2 不产六件套）。
+    """
+    it = doc.get("identity_table")
+    if isinstance(it, list):
+        for row in it:
+            if (isinstance(row, list) and len(row) == 3
+                    and all(isinstance(x, str) for x in row)):
+                yield row[0], row[1], row[2]
+    rows = (((doc.get("evidence") or {}).get("items") or {})
+            .get("identity_wave") or {}).get("rows")
+    if isinstance(rows, list):
+        for r in rows:
+            if (isinstance(r, dict) and isinstance(r.get("fact"), str)
+                    and isinstance(r.get("old"), str) and isinstance(r.get("new"), str)):
+                yield r["fact"], r["old"], r["new"]
+
+
+def _packet_identity_map(doc: dict) -> dict[str, str]:
+    """包内每条公式在**签发时点**的身份（identity_table 的 after／identity_wave 的 new）。"""
+    return {fid: new for fid, _old, new in _identity_transitions(doc)}
+
+
+def drift_edges_from(signed_docs, include_docs=()) -> dict[tuple[str, str], list[dict]]:
+    """从已签包的身份记录建有向边 prev→new（多跳归因图）。
+
+    signed_docs／include_docs 元素均为 (tag, doc)。include_docs 只收「本批自身的包」
+    （RUL drift-attribution §六：正在签的那张包可作来源，否则死锁）；未签且非本批的
+    包不进图（§五：未签改动不构成归因）。
+    """
+    edges: dict[tuple[str, str], list[dict]] = {}
+    for tag, doc in list(signed_docs) + list(include_docs):
+        ph = doc.get("packet_hash")
+        for fid, old, new in _identity_transitions(doc):
+            if old == new or old == GENESIS or new == GENESIS:
+                continue
+            edges.setdefault((old, new), []).append(
+                {"tag": tag, "packet_hash": ph, "fact_id": fid,
+                 "from": old, "to": new})
+    return edges
+
+
+def signed_drift_docs(events: list[dict], packets: dict,
+                      retracted: set[int] | frozenset[int] = frozenset()
+                      ) -> list[tuple[str, dict]]:
+    """台账里**已签**事件引用的包（human_signed／evidence_signed／delegated_signed）
+    ——归因唯一来源。
+
+    代签（delegated_signed）是「有授权状的机器签」，与证据签同级；被拒签（撤销／越界／
+    过期）不落账，故不在 events 里、自然不入图。撤单行不计；未签的包不在台账事件里，
+    自然不入图（RUL drift-attribution §五）。
+    """
+    out: list[tuple[str, dict]] = []
+    for j, ev in enumerate(events):
+        if j in retracted or ev.get("kind") not in DRIFT_SIGNED_KINDS:
+            continue
+        found = packets.get(ev.get("packet_hash"))
+        if found is not None:
+            out.append(found)
+    return out
+
+
+def find_drift_chain(edges: dict, start: str, goal: str) -> list[dict] | None:
+    """在身份变迁图里找 start→goal 的有向路（BFS 最短路；同变迁多来源取确定序）。"""
+    if not start or not goal:
+        return None
+    if start == goal:
+        return []
+    frontier: list[tuple[str, list[dict]]] = [(start, [])]
+    seen = {start}
+    while frontier:
+        node, path = frontier.pop(0)
+        for (a, b), recs in sorted(edges.items()):
+            if a != node or b in seen:
+                continue
+            rec = sorted(recs, key=lambda r: (str(r.get("tag") or ""),
+                                              str(r.get("packet_hash") or "")))[0]
+            step = {"tag": rec.get("tag"), "packet_hash": rec.get("packet_hash"),
+                    "fact_id": rec.get("fact_id"), "from": a, "to": b}
+            if b == goal:
+                return path + [step]
+            seen.add(b)
+            frontier.append((b, path + [step]))
+    return None
+
+
+def _drift_candidates(facts, snap: dict, identity_map: dict,
+                      edges: dict) -> list[dict]:
+    """候选漂移：包内记的签发时点身份 ≠ 现语料身份；附归因链（None＝缺链）。"""
+    cur_facts = snap.get("facts", {})
+    out: list[dict] = []
+    for fid in facts:
+        old = identity_map.get(fid)
+        now = (cur_facts.get(fid) or {}).get("identity")
+        if not (isinstance(old, str) and isinstance(now, str)) or old == now:
+            continue
+        out.append({"fact_id": fid, "from": old, "to": now,
+                    "chain": find_drift_chain(edges, old, now)})
+    return out
+
+
+def _drift_reason(rec: dict, audited: str) -> str:
+    chain = " → ".join(
+        f"{s.get('tag')}（{s.get('fact_id')} {s.get('from')} → {s.get('to')}）"
+        for s in rec.get("chain") or [])
+    return (f"身份漂移归因：{rec['fact_id']} 由 {rec['from']} 漂到 {rec['to']}；"
+            f"已签包链 {chain}；被解释的包 {audited}")
+
+
+def record_drift_events(ledger_path: Path, attributions: list[dict], policy: dict,
+                        events: list[dict] | None = None) -> int:
+    """把归因结果落成 drift_attributed 过程事件（append-only，幂等）。
+
+    同一 (fact_id, from, to) 已有归因行即跳过——check 反复跑不会追加重复行。
+    """
+    if not attributions:
+        return 0
+    evs = events if events is not None else load_events(ledger_path)[0]
+    have = {(d.get("fact_id"), d.get("from"), d.get("to"))
+            for e in evs if e.get("kind") == DRIFT_KIND
+            for d in [e.get("drift") if isinstance(e.get("drift"), dict) else {}]}
+    last = evs[-1].get("packet_hash") if evs else GENESIS
+    n = 0
+    for a in attributions:
+        key = (a["fact_id"], a["from"], a["to"])
+        if key in have or not a.get("chain"):
+            continue
+        ev = {"kind": DRIFT_KIND,
+              "policy": {"id": policy["policy"]["id"], "version": policy["_version"]},
+              "packet_hash": a.get("audited_packet") or "",
+              "signer": "signoff-check",
+              "reason": _drift_reason(
+                  a, a.get("audited_event") or a.get("audited_packet") or "?"),
+              "drift": {"fact_id": a["fact_id"], "from": a["from"], "to": a["to"],
+                        "chain": a["chain"]},
+              "prev": last}
+        _append_event(ledger_path, ev)
+        last = ev["packet_hash"]
+        have.add(key)
+        n += 1
+    return n
+
+
 def audit_neighbors(ev: dict, doc: dict, pol: dict,
-                    face: dict | None = None, snap: dict | None = None) -> list[str]:
+                    face: dict | None = None, snap: dict | None = None,
+                    identity_map: dict | None = None,
+                    drift_edges: dict | None = None,
+                    attributions: list | None = None,
+                    audited_tag: str = "") -> list[str]:
     """对一个带近邻处置的 human_signed 事件做审计回放，返回红单（空＝过）。
 
     对表面（全按**当前**语料世界现算）：
@@ -3187,13 +3355,18 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
 
     眼睛面（RUL eye-socket §四·红线六适配）：
       零、现版包缺眼睛清单（eyes）即红；清单缺在役眼（被抹掉的静默缺席）即红；
-      一、deterministic 眼现场重算对表——定排者榜 sim 逐条对（语料文本被改即红）
-          ＋确定提名者提名恰等对表（规则件／语料已变即红）；
+      一、deterministic 眼现场重算对表——定排者榜 sim 逐条对＋确定提名者提名恰等对表；
       二、anchored 眼读录音对表——响应哈希入包而录音不在场／指纹不自洽／提名与录音
           不符即红；包说在场而提名无哈希、包说缺席而有提名即红；
       三、现算热集（定排者前 k ∪ 追加提名）逐条须有处置——「仍在热集而无处置」即红；
       四、处置理由为空/纯空话（地板检查）或 action 非 distinct 即红；
       五、distinct 而今 L1/L2 现判重（后来真重了）即红。
+
+    身份漂移归因（RUL drift-attribution）：sim／确定提名与包内冻结值不符时**不直接
+    判红**——先看是包内哪条公式的身份从签发时点漂到了现语料，再在已签包的身份变迁
+    链里找路（drift_edges，多跳）。找得到＝归因成功：不红，归因记录进 attributions
+    （check 落 drift_attributed 过程事件）；找不到＝红，点名公式、从哪个值漂到哪个值、
+    缺哪一段链。identity_map 缺省＝包内 identity_table／identity_wave 的签发时点值。
     """
     sys.path.insert(0, str(PY))
     import eyes as eyes_mod
@@ -3202,6 +3375,13 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
     problems: list[str] = []
     tag = ev.get("packet_hash", "?")[:14]
     nb = doc.get("neighbors") or {}
+    if identity_map is None:
+        identity_map = _packet_identity_map(doc)
+    if drift_edges is None:
+        drift_edges = {}
+    if attributions is None:
+        attributions = []
+    audited = audited_tag or str(doc.get("packet_hash") or "?")
     if nb.get("sim") != probe.SIM_NAMEPLATE:
         problems.append(f"事件 {tag} 包内相似度器铭牌 {nb.get('sim')!r} ≠ 现装 "
                         f"{probe.SIM_NAMEPLATE}——换装后老处置未复审（RUL probe-layers §四）")
@@ -3264,9 +3444,25 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
                       if isinstance(e, dict) and e.get("fid")}
         for o in sorted(set(stored_sims) & set(fresh_sims)):
             if stored_sims[o] != fresh_sims[o]:
-                problems.append(f"事件 {tag} 定排者重算漂移：{o} 包内 sim "
-                                f"{stored_sims[o]:.4f} ≠ 现算 {fresh_sims[o]:.4f}"
-                                f"（语料文本已被改——deterministic 眼现场重算对表）")
+                cands = _drift_candidates([fid, o], snap, identity_map, drift_edges)
+                explained = [c for c in cands if c["chain"] is not None]
+                if explained:
+                    for c in explained:
+                        attributions.append({**c, "audited_packet": doc.get("packet_hash"),
+                                             "audited_event": ev.get("packet_hash")})
+                    continue
+                miss = [c for c in cands if c["chain"] is None]
+                if miss:
+                    c = miss[0]
+                    problems.append(
+                        f"事件 {tag} 定排者重算漂移：{o} 包内 sim "
+                        f"{stored_sims[o]:.4f} ≠ 现算 {fresh_sims[o]:.4f}；归因失败："
+                        f"公式 {c['fact_id']} 身份 {c['from']} → {c['to']} 缺链"
+                        f"（无已签包解释这一段变迁）")
+                else:
+                    problems.append(f"事件 {tag} 定排者重算漂移：{o} 包内 sim "
+                                    f"{stored_sims[o]:.4f} ≠ 现算 {fresh_sims[o]:.4f}"
+                                    f"（语料文本已被改——deterministic 眼现场重算对表）")
         stored_det = sorted((n.get("fid"), n.get("by"), n.get("why"))
                             for n in row.get("nominations", [])
                             if isinstance(n, dict) and n.get("by") in det_ids)
@@ -3274,8 +3470,24 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
                            for n in rr.get("nominations", [])
                            if isinstance(n, dict) and n.get("by") in det_ids)
         if stored_det != fresh_det:
-            problems.append(f"事件 {tag} 确定提名者漂移：包内 {stored_det[:2]} ≠ 现算 "
-                            f"{fresh_det[:2]}（规则件或语料已变——现场重算对表）")
+            diff = {x[0] for x in set(stored_det) ^ set(fresh_det)} | {fid}
+            cands = _drift_candidates(sorted(diff), snap, identity_map, drift_edges)
+            explained = [c for c in cands if c["chain"] is not None]
+            if explained:
+                for c in explained:
+                    attributions.append({**c, "audited_packet": doc.get("packet_hash"),
+                                         "audited_event": ev.get("packet_hash")})
+            else:
+                miss = [c for c in cands if c["chain"] is None]
+                if miss:
+                    c = miss[0]
+                    problems.append(
+                        f"事件 {tag} 确定提名者漂移：包内 {stored_det[:2]} ≠ 现算 "
+                        f"{fresh_det[:2]}；归因失败：公式 {c['fact_id']} 身份 "
+                        f"{c['from']} → {c['to']} 缺链（无已签包解释这一段变迁）")
+                else:
+                    problems.append(f"事件 {tag} 确定提名者漂移：包内 {stored_det[:2]} ≠ 现算 "
+                                    f"{fresh_det[:2]}（规则件或语料已变——现场重算对表）")
     # —— anchored 眼读录音对表 ——
     for row in nb.get("by_fact", []):
         fid = row.get("fact_id")
@@ -3380,7 +3592,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
           assets_path: Path | None = None,
           asset_root: Path | None = None,
           mandate_ledger: Path | None = None,
-          evidence_packet_dir: Path | None = None) -> tuple[list[str], dict]:
+          evidence_packet_dir: Path | None = None,
+          record_attribution: bool | None = None,
+          drift_include: list | None = None) -> tuple[list[str], dict]:
     """返回（问题列表，统计）。空列表＝六红线零红。
 
     红线一：无政策引用或政策版本既非现版也不在 [[superseded]] 修订链；
@@ -3393,6 +3607,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     红线六（RUL probe-layers §四）：带近邻处置的已签事件审计回放——与当前重算的
             近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）；
             验单面＝包内冻结热集∪撤单生效集。
+            身份漂移归因（RUL drift-attribution）：sim／确定提名不符不直接判红，先在
+            已签包的身份变迁链里找路；成功落 drift_attributed 过程事件（record_attribution
+            缺省＝仅生产台账写、夹具临时账本不写），失败才红并点名缺链。
     资产节（批 87）：core/law/assets.toml 逐条 vs 现盘与已签包——声明值、文件 sha、
             path、pointer 任一不符即「资产漂移」；声明 path／pointer 不在场即缺失（红）；
             尚无签核事件只报 unsigned（不红）。
@@ -3421,6 +3638,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     #    与热集对表（行仍在、可追查）；不生效撤单（指空／重复撤／撤撤单／对不上）即红 ——
     retracted, retract_src, retract_fail = _resolve_retractions(events)
     problems += [retract_fail[i] for i in sorted(retract_fail)]
+    drift_attr: list[dict] = []
     seen: dict[str, int] = {}
     prev = GENESIS
     n_auto = n_human = n_evidence = n_delegated = n_delegated_legacy = 0
@@ -3654,6 +3872,21 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                 problems.append(f"{tag} {kind} 缺签名人")
             if not str(ev.get("reason", "")).strip():
                 problems.append(f"{tag} {kind} 缺理由")
+        elif kind == DRIFT_KIND:
+            # —— 身份漂移归因过程事件（RUL drift-attribution）：不是裁决，可多条 ——
+            if set(ev) != set(DRIFT_EVENT_KEYS):
+                problems.append(f"{tag} {kind} 事件体不合 schema（字段闭集 "
+                                f"{sorted(DRIFT_EVENT_KEYS)}，实际 {sorted(ev)}）")
+            if not str(ev.get("signer", "")).strip():
+                problems.append(f"{tag} {kind} 缺归因执行人")
+            if not str(ev.get("reason", "")).strip():
+                problems.append(f"{tag} {kind} 缺理由（须写明包／公式／身份变迁）")
+            d = ev.get("drift")
+            if not (isinstance(d, dict) and isinstance(d.get("fact_id"), str)
+                    and isinstance(d.get("from"), str) and isinstance(d.get("to"), str)
+                    and isinstance(d.get("chain"), list) and d["chain"]):
+                problems.append(f"{tag} {kind} 归因体不合形"
+                                f"（须 {{fact_id, from, to, chain[]}}，chain 非空）")
         if ev.get("prev") != prev:
             problems.append(f"{tag} prev 链断（对不上前一事件 packet_hash／签前账本头）")
         prev = ph
@@ -3691,6 +3924,12 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         problems.append(f"packet 档（{sorted(ptiers)}）包无签/驳事件且非本批新建："
                         f"{'、'.join(unsigned_old)}（人点头入台账：signoff.py sign/reject；"
                         f"escalate 转待人裁亦豁免）")
+    # —— 身份漂移归因图（RUL drift-attribution）：来源＝已成仓库（human_signed／
+    #    evidence_signed／delegated_signed，撤单行不计）的身份记录；未签包不入图
+    #    （未签改动不构成归因；被拒签的代签不落账，故也不入图）。——
+    drift_sources: dict = {**packets, **ev_packets}
+    drift_edges = drift_edges_from(signed_drift_docs(events, drift_sources, retracted),
+                                   include_docs=drift_include or ())
     # —— 红线六（RUL probe-layers §四）：现版包的已签事件审计回放（与当前重算对表）——
     # 触发面＝事件的包是现版政策产的（带近邻节）；事件带没带处置都要审——带没带由
     # 现算热集说了算（漏处置正是型一要抓的）。修订链上老包老签按其年代口径，不追改。
@@ -3721,7 +3960,11 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         n_audited += 1
         problems += [f"红线六·#{i} {m}" for m in
                      audit_neighbors(ev, pdoc, pol,
-                                     face=audit_face, snap=audit_snap)]
+                                     face=audit_face, snap=audit_snap,
+                                     identity_map=_packet_identity_map(pdoc),
+                                     drift_edges=drift_edges,
+                                     attributions=drift_attr,
+                                     audited_tag=f"#{i}·{_ptag}")]
     # —— 资产声明 vs 现盘（批 87）：逐条 ok／drift／missing／unsigned ——
     # 声明件本身不可载、声明 path／pointer 不在场、签后文件或字段变了 → 进红单；
     # 尚无签核事件只报 unsigned，不红（资产可以先声明后签）。
@@ -3734,7 +3977,14 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         asset_counts[status] = sum(1 for row in asset_rows if row["status"] == status)
     asset_counts["rows"] = asset_rows
     asset_counts["problems"] = asset_problems
-    stats = {"events": len(events), "auto_signed": n_auto,
+    # —— 归因落账（RUL drift-attribution §三）：有归因才追加，且幂等（同 fact/from/to
+    #    已有行即跳过）。生产台账默认写；夹具临时账本默认不写（record_attribution 可覆盖）。——
+    do_record = (record_attribution if record_attribution is not None
+                 else ledger_path == DEFAULT_LEDGER)
+    n_drift_recorded = 0
+    if do_record and drift_attr:
+        n_drift_recorded = record_drift_events(ledger_path, drift_attr, pol, events)
+    stats = {"events": len(events) + n_drift_recorded, "auto_signed": n_auto,
              "evidence_signed": sum(1 for j, e in enumerate(events)
                                     if j not in retracted
                                     and e.get("kind") == EVIDENCE_KIND),
@@ -3756,6 +4006,10 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                                        if j not in retracted
                                        and e.get("kind") == "neighbor_escalated"),
              "neighbor_disposition": n_voluntary,
+             "drift_attributed": sum(1 for j, e in enumerate(events)
+                                     if j not in retracted
+                                     and e.get("kind") == DRIFT_KIND)
+                                + n_drift_recorded,
              "signoff_retracted": len(retract_src),
              "retracted_lines": len(retracted),
              "voluntary_items": n_vol_items,
@@ -4610,6 +4864,119 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("红线六可杀·相似度器铭牌换哈希未复审即红（换装自动对表）",
             r_swap["decision"] == "SIGNED"
             and any("铭牌" in x for x in p_swap), "；".join(p_swap[:3]))
+        # —— K1 身份漂移归因（RUL drift-attribution）：旧签包冻的是签发时点身份；
+        #    现语料不符先在已签包的身份变迁链里找路——找到＝不红＋落 drift_attributed，
+        #    找不到＝红点名缺链；未签包不算来源，本批自身的包可作来源（防死锁）。——
+        k1_fid, k1_nb = "EVI-99", "GRA-02"
+        k1_a = "si:" + "a" * 16       # 更早的旧包记 A→B 的 A
+        k1_b = "si:" + "b" * 16       # 旧包签发时点身份（B）
+        k1_c = "si:" + "c" * 16       # 现语料身份（C）
+        snap_k1 = copy.deepcopy(after_hot)
+        snap_k1["facts"][k1_fid]["gloss"] = "身份漂移归因夹具：现语料已改写后的新人话。"
+        snap_k1["facts"][k1_fid]["identity"] = k1_c
+        face_k1 = _neighbors_face_from(snap_k1, exclude=frozenset({k1_fid}))
+        drift_doc = copy.deepcopy(packet_hot)
+        for row in drift_doc["neighbors"]["by_fact"]:
+            for e in row.get("entries", []):
+                if e.get("fid") == k1_nb:
+                    e["sim"] = 0.5      # 强制一条「包内冻结相似度 ≠ 现算」
+        # 旧包的身份对比表记 A→B（签发时点值 B；现语料 C）
+        drift_doc["identity_table"] = list(drift_doc.get("identity_table") or []) + [
+            [k1_fid, k1_a, k1_b]]
+        ident_k1 = _packet_identity_map(drift_doc)
+        q_doc = {"packet_hash": "ph:" + "1" * 16,
+                 "identity_table": [[k1_fid, k1_a, k1_b]]}   # 已签包 Q：A→B
+        r_doc = {"packet_hash": "ph:" + "2" * 16,
+                 "identity_table": [[k1_fid, k1_b, k1_c]]}   # 已签包 R：B→C
+        signed_k1 = drift_edges_from([("K1-Q", q_doc), ("K1-R", r_doc)])
+        k1_hot_event = r_ok["event"]   # 本批旧包的 human_signed 事件（后段代签块会重名 r_ok）
+        attr_k1: list = []
+        probs_k1 = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
+                                   snap=snap_k1, identity_map=ident_k1,
+                                   drift_edges=signed_k1, attributions=attr_k1,
+                                   audited_tag="K1-旧包")
+        rec("K1 正例·可归因：旧包记 A→B、已签包记 B→C、现语料 C → 不红且记归因",
+            not any("重算漂移" in x or "确定提名者漂移" in x for x in probs_k1)
+            and any(a["fact_id"] == k1_fid and a["from"] == k1_b
+                    and a["to"] == k1_c and a["chain"] for a in attr_k1),
+            f"红={probs_k1[:2]}；归因="
+            f"{[(a['fact_id'], a['from'], a['to']) for a in attr_k1][:1]}")
+        attr_k1n: list = []
+        probs_k1n = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
+                                    snap=snap_k1, identity_map=ident_k1,
+                                    drift_edges=drift_edges_from([]),
+                                    attributions=attr_k1n, audited_tag="K1-旧包")
+        rec("K1 负例·不可归因：无已签包解释 B→C → 红并点名公式／旧值／新值／缺链",
+            any("归因失败" in x and "缺链" in x and k1_fid in x
+                and k1_b in x and k1_c in x for x in probs_k1n) and not attr_k1n,
+            "；".join(probs_k1n[:2]))
+        unsigned_sources = signed_drift_docs([], {"ph:" + "2" * 16: ("K1-R", r_doc)})
+        rec("K1 规则五·未签的包即使记 B→C 也不算归因（来源只认已签）",
+            unsigned_sources == [] and drift_edges_from(unsigned_sources) == {},
+            f"sources={unsigned_sources}")
+        attr_self: list = []
+        probs_self = audit_neighbors(
+            k1_hot_event, drift_doc, pol, face=face_k1, snap=snap_k1,
+            identity_map=ident_k1,
+            drift_edges=drift_edges_from([], include_docs=[("K1-R", r_doc)]),
+            attributions=attr_self, audited_tag="K1-本批")
+        rec("K1 规则六·本批自身的包可作归因来源（防死锁）",
+            not any("重算漂移" in x for x in probs_self) and bool(attr_self),
+            f"红={probs_self[:1]}；归因={len(attr_self)}")
+        led_k1 = td / "k1-drift.ndjson"
+        led_k1.write_text(_canon(k1_hot_event) + "\n", encoding="utf-8")
+        n_k1 = record_drift_events(led_k1, attr_k1, pol)
+        n_k1b = record_drift_events(led_k1, attr_k1, pol)
+        ev_k1 = json.loads(led_k1.read_text(encoding="utf-8").splitlines()[-1])
+        rec("K1 过程事件·归因成功落 drift_attributed（包／公式／身份写明；重跑幂等）",
+            n_k1 == 1 and n_k1b == 0 and ev_k1["kind"] == DRIFT_KIND
+            and set(ev_k1) == set(DRIFT_EVENT_KEYS)
+            and ev_k1["drift"]["fact_id"] == k1_fid
+            and "K1-R" in ev_k1["reason"] and k1_b in ev_k1["reason"]
+            and k1_c in ev_k1["reason"],
+            f"n={n_k1}/{n_k1b}；reason={ev_k1.get('reason', '')[:100]}")
+        p_k1, st_k1 = check(led_k1, pol, store, is_committed=lambda _rel: False,
+                            audit_face=face_k1, audit_snap=snap_k1)
+        rec("K1 台账自洽·drift_attributed 过红线（过程事件不破 prev 链／不重复）",
+            not any(DRIFT_KIND in x or "归因体不合形" in x for x in p_k1)
+            and st_k1.get("drift_attributed") == 1,
+            "；".join(p_k1[:3]))
+        # 生产落账路径：check 发现可归因漂移 → 自动追加 drift_attributed；再跑不重复
+        # （本批自身的包经 drift_include 入图——RUL drift-attribution §六防死锁正路）
+        drift_doc["basis"]["identities_digest"] = "idx:" + sha16(
+            _canon(drift_doc["identity_table"]))
+        drift_doc["basis"]["neighbors_digest"] = "nb:" + sha16(
+            _canon(drift_doc["neighbors"]))
+        drift_doc["packet_hash"] = _packet_hash(_hashed_body(
+            drift_doc["policy"], drift_doc["tier"], drift_doc["disposition"],
+            drift_doc["basis"], drift_doc["changes"]))
+        drift_doc["content_hash"] = _content_hash(drift_doc)
+        store_k1 = td / "k1-store"
+        store_k1.mkdir()
+        (store_k1 / "K1-OLD.json").write_text(
+            json.dumps(drift_doc, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        ev_old = {"kind": "human_signed", "policy": drift_doc["policy"],
+                  "packet_hash": drift_doc["packet_hash"], "signer": "夹具签名人",
+                  "reason": "K1 旧包（签发时点身份 B）", "prev": GENESIS,
+                  "neighbors": r_ok["event"]["neighbors"]}
+        led_k1_auto = td / "k1-drift-auto.ndjson"
+        led_k1_auto.write_text(_canon(ev_old) + "\n", encoding="utf-8")
+        _p_a1, st_a1 = check(led_k1_auto, pol, store_k1,
+                             is_committed=lambda _rel: False,
+                             audit_face=face_k1, audit_snap=snap_k1,
+                             record_attribution=True,
+                             drift_include=[("K1-R", r_doc)])
+        _p_a2, st_a2 = check(led_k1_auto, pol, store_k1,
+                             is_committed=lambda _rel: False,
+                             audit_face=face_k1, audit_snap=snap_k1,
+                             record_attribution=True,
+                             drift_include=[("K1-R", r_doc)])
+        rec("K1 落账路径·check 自动追加 drift_attributed（二次跑不重复）",
+            st_a1.get("drift_attributed") == 1 and st_a2.get("drift_attributed") == 1
+            and len(led_k1_auto.read_text(encoding="utf-8").splitlines()) == 2,
+            f"一次={st_a1.get('drift_attributed')} 二次={st_a2.get('drift_attributed')}"
+            f"；红={'；'.join(_p_a1[:2])}")
 
     # —— 撤单正负例（signoff_retracted，误事件闭集修正；全程临时目录，不碰生产台账）。
     # 底本＝意图册二批自误自愿处置（提交 59094a1）：签包多带一条不在包内清单的自愿处置
@@ -5213,6 +5580,39 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("代签负例②·已撤销拒绝（撤销立即生效）",
             rev["decision"] == "REVOKED" and r_rev["decision"] == "REFUSED"
             and "revoked" in r_rev.get("reason", ""), r_rev.get("reason", ""))
+
+        # K1·代签也是签（RUL drift-attribution §五）：delegated_signed 落账成功＝归因
+        # 来源；被拒签（撤销／越界／过期）不落账，不算。
+        k1_ph = ev_packet["packet_hash"]
+        chain_deleg = {"packet_hash": k1_ph,
+                       "identity_table": [[k1_fid, k1_b, k1_c]]}
+        signed_deleg = signed_drift_docs(load_events(sign_led)[0],
+                                         {k1_ph: ("K1-DELEG", chain_deleg)})
+        attr_deleg: list = []
+        probs_deleg = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
+                                      snap=snap_k1, identity_map=ident_k1,
+                                      drift_edges=drift_edges_from(signed_deleg),
+                                      attributions=attr_deleg, audited_tag="K1-代签")
+        rec("K1 代签正例·delegated_signed 包记 B→C、现语料 C → 不红且记归因",
+            [t for t, _d in signed_deleg] == ["K1-DELEG"]
+            and not any("重算漂移" in x for x in probs_deleg)
+            and any(a["fact_id"] == k1_fid and a["from"] == k1_b
+                    and a["to"] == k1_c for a in attr_deleg),
+            f"来源={[t for t, _d in signed_deleg]}；红={probs_deleg[:1]}；"
+            f"归因={len(attr_deleg)}")
+        k1_rev_ph = "ph:" + "9" * 16
+        rev_chain = {"packet_hash": k1_rev_ph,
+                     "identity_table": [[k1_fid, k1_b, k1_c]]}
+        signed_rev = signed_drift_docs(load_events(sign_led)[0],
+                                       {k1_rev_ph: ("K1-REVOKED", rev_chain)})
+        probs_rev = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
+                                    snap=snap_k1, identity_map=ident_k1,
+                                    drift_edges=drift_edges_from(signed_rev),
+                                    attributions=[], audited_tag="K1-撤销代签")
+        rec("K1 代签负例·授权已撤销（拒签未落账）不算归因 → 红点名缺链",
+            r_rev["decision"] == "REFUSED" and signed_rev == []
+            and any("缺链" in x and k1_b in x and k1_c in x for x in probs_rev),
+            f"拒签={r_rev['decision']}；来源={signed_rev}；红={probs_rev[:1]}")
 
         # 负例③：过期拒绝
         g4 = grant_mandate("夹具授权人", "夹具代签者", ["E1"], ["symbols_changed"],

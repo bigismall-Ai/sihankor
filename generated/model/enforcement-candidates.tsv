@@ -41,7 +41,7 @@ AGT-40	agent-runtime.toml	4	0	py/witness/AGT-40.toml:7
 AGT-42	agent-runtime.toml	6	0	py/witness/AGT-42.toml:1
 AGT-43	agent-runtime.toml	6	0	py/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	py/witness/AGT-44.toml:1
-AGT-45	agent-runtime.toml	7	0	py/taskbook.py:2931
+AGT-45	agent-runtime.toml	7	0	py/taskbook.py:2253
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	12	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5
@@ -56,7 +56,7 @@ AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:726
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:762
 AUD-05	tide-transaction.toml	7	0	py/coverage.py:18
-AUD-06	tide-transaction.toml	15	0	py/signoff.py:4616
+AUD-06	tide-transaction.toml	15	0	py/signoff.py:4823
 AUD-07	tide-transaction.toml	3	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	3	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	4	0	py/witness/comp.toml:643
@@ -116,7 +116,7 @@ EVI-03	evidence.toml	34	0	py/probe.py:555
 EVI-04	evidence.toml	9	0	py/ironbird/gateway.py:14
 EVI-05	evidence.toml	6	0	py/witness/EVI-05.toml:5
 GRA-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:850
-GRA-02	tide-transaction.toml	36	0	py/probe.py:587
+GRA-02	tide-transaction.toml	37	0	py/probe.py:587
 GRA-03	tide-transaction.toml	6	0	py/ironbird/gateway.py:18
 GRA-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:82
 GRA-06	tide-transaction.toml	6	0	py/witness/ANC-06.toml:8
@@ -125,9 +125,9 @@ GRA-08	tide-transaction.toml	3	0	py/witness/comp.toml:709
 GRA-10	tide-transaction.toml	4	0	py/witness/comp.toml:203
 GRA-12	tide-transaction.toml	3	0	py/witness/comp.toml:740
 GRA-13	tide-transaction.toml	5	0	py/prop_tests.py:394
-GRA-14	tide-transaction.toml	9	0	py/gates.py:44
+GRA-14	tide-transaction.toml	6	0	py/gates.py:44
 INT-01	intent.toml	7	0	py/context_assembler.py:107
-INT-02	intent.toml	8	0	py/intake.py:263
+INT-02	intent.toml	8	0	py/intake.py:260
 INT-03	intent.toml	3	0	py/witness/INT-03.toml:6
 INT-04	intent.toml	3	0	py/witness/INT-04.toml:5
 INT-05	intent.toml	3	0	py/witness/INT-05.toml:6
@@ -155,10 +155,10 @@ INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
 INT-27	intent.toml	3	0	py/witness/INT-27.toml:6
 LSE-01	lease.toml	13	0	py/lease.py:14
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
-LSE-03	lease.toml	7	0	py/lease.py:1263
+LSE-03	lease.toml	7	0	py/lease.py:1125
 LSE-04	lease.toml	7	0	py/lease.py:30
 LSE-05	lease.toml	6	0	py/lease.py:29
-LSE-06	lease.toml	13	0	py/lease.py:692
+LSE-06	lease.toml	12	0	py/lease.py:564
 LSE-07	lease.toml	9	0	py/queue_consume.py:10
 LSE-08	lease.toml	11	0	py/evolution.py:1076
 LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
@@ -225,13 +225,6 @@ ONT-24	layer-boundary.toml	34	2	py/scaffold.py:18
 ONT-25	layer-boundary.toml	2	0	py/witness/ONT-25.toml:5
 ONT-26	layer-boundary.toml	2	0	py/witness/ONT-26.toml:5
 ONT-27	layer-boundary.toml	2	0	py/witness/ONT-27.toml:5
-PGL-01	ledger.toml	6	0	py/intake.py:61
-PGL-03	ledger.toml	6	0	py/witness/PGL-03.toml:1
-PGL-04	ledger.toml	6	0	py/witness/PGL-04.toml:1
-PGL-06	ledger.toml	5	0	py/witness/PGL-06.toml:1
-PGL-09	ledger.toml	6	0	py/witness/PGL-09.toml:1
-PGL-13	ledger.toml	6	0	py/witness/PGL-13.toml:1
-PGL-14	ledger.toml	6	0	py/witness/PGL-14.toml:1
 RT-01	roundtrip-closure.toml	4	0	py/witness/roundtrip-closure.toml:6
 RT-02	roundtrip-closure.toml	22	0	py/gates.py:30
 RT-03	roundtrip-closure.toml	12	0	py/rt_check.py:17
@@ -245,8 +238,8 @@ RT-10	roundtrip-closure.toml	3	0	py/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	9	0	py/transcriber.py:19
 RT-12	roundtrip-closure.toml	8	0	py/intent_events.py:9
 THM-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:850
-THM-02	tide-transaction.toml	9	0	py/signoff.py:4976
-THM-03	tide-transaction.toml	6	0	py/signoff.py:4983
+THM-02	tide-transaction.toml	9	0	py/signoff.py:5183
+THM-03	tide-transaction.toml	6	0	py/signoff.py:5190
 THM-04	tide-transaction.toml	17	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162

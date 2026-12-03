@@ -16,7 +16,7 @@ on_unmatched = "ruling"                      # 信号组合没命中任何档：
 dispositions = ["auto", "evidence", "packet", "ruling"]   # 处置闭集：机器自动签／机器凭证据包签／机器备签人点头／必须裁定
 event_kinds = ["auto_signed", "evidence_signed", "human_signed", "delegated_signed",
                "signoff_rejected", "signoff_blocked_neighbor", "neighbor_escalated",
-               "neighbor_disposition", "signoff_retracted",
+               "neighbor_disposition", "signoff_retracted", "drift_attributed",
                "mandate_granted", "mandate_revoked"]
 # 台账事件种类闭集；别的种类一律红。
 # evidence_signed＝内容类机器签（RUL signoff-scope-v2）：证据包六件全过才落账，
@@ -178,6 +178,14 @@ structural_words = [                                   # distinct 处置理由�
   "波及", "闭包", "子集", "集合", "论断", "断言", "证据", "账本",
 ]
 
+# 身份漂移归因（RUL drift-attribution）——红线六：sim／身份不符不直接判红，先在
+# 已签包的身份变迁链里找路；成功落 drift_attributed 过程事件（不是裁决、可多条、
+# 不进一包一决），失败才红并点名缺链。只认已签包（human_signed／evidence_signed／
+# delegated_signed 三类都已落账的签核事件；delegated 是有授权状的机器签，与 evidence
+# 同级），本批自身的包可作来源（防死锁）。判据住裁定，代码只求值。
+[drift]
+ruling = "drift-attribution"
+
 # 代签授权（RUL sign-mandate）——判据住本段，代码（py/signoff.py）只求值。
 # principal 人签范围授权状（mandate packet 必须 human_signed），delegate 在范围内代签；
 # 授权状自身、撤销、翻案/撤单、未点名的动公理四类永不代签。
@@ -336,6 +344,27 @@ digest_keys = [
 #   事件闭集零改动，老包老签零追改（照近邻时代闭集冻结，RUL probe-layers §五）。
 [[superseded]]
 fingerprint = "sp:cb78d8d5d6200eb1"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+
+# sp:e324…＝K1 漂移归因批前版（T1 修补后的现行版：141 夹具、113 人签、148 包全在
+#   此版下落账）。本版起 event_kinds 扩 drift_attributed 并新增 [drift] 段
+#   （RUL drift-attribution）——包面六件套与人签事件闭集零改动，老包老签零追改
+#   （照近邻时代闭集冻结，RUL probe-layers §五）。
+[[superseded]]
+fingerprint = "sp:e3240e0400656796"
 human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
 packet_sections = [
   "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
