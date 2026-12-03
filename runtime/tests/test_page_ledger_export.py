@@ -14,6 +14,10 @@
   六、不读抽屉：导出不要求抽屉钥，SIH_DRAWER_ROOT 指向不存在处也照常导出；
   七、空集合导出空文件、嵌套导出目录自建、返回路径恰为 <out>/pages.jsonl。
 
+v2 增量（spec-page-ledger-v2 §7，C 席）：export_ext 同写 policy-snapshot.json
+  （[page] 段去敏感/抽屉配置）——快照面四型见 ExportSnapshotTest；验真面在
+  tests.test_page_ledger_extverify。
+
 跑法（PY312 绝对路径；从 runtime 跑）：
   env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_export
 全部落 tempfile 临时根；不碰 ~/.sih、不碰生产库。
@@ -35,9 +39,10 @@ sys.path.insert(0, str(REPO / "py"))
 from page_ledger.canon import canonical_json, tagged_hash  # noqa: E402
 from page_ledger.drawer import Drawer, verify_commitment  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
-from page_ledger.export import export_ext  # noqa: E402
+from page_ledger.export import export_ext, policy_snapshot  # noqa: E402
 from page_ledger.page import build_page, compute_page_id, validate_page  # noqa: E402
 from page_ledger.policy import load_policy, semantic_fields  # noqa: E402
+from page_ledger.public import scan_export  # noqa: E402
 
 POLICY = load_policy()
 PARENT = "pg:" + "0" * 64
@@ -322,6 +327,68 @@ class ExportRejectTest(unittest.TestCase):
             with self.subTest(bad=type(bad).__name__), \
                     self.assertRaises(PageLedgerError):
                 export_ext(bad, self.tmp / "arg", POLICY)
+
+
+class ExportSnapshotTest(unittest.TestCase):
+    """v2 §7（C 席）：export_ext 同写 policy-snapshot.json——公开面最小快照。
+
+    一、同目录同写且内容＝[page] 段去敏感/抽屉面（drawer/export/sensitive_fields 不出门）；
+    二、快照可复算（与政策件 [page] 逐键对表，kinds 逐 kind 对表）；
+    三、确定性：同输入重导同字节、传入顺序无关；
+    四、拒导（扫描命中/源页不合规）时快照同样一条不写。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="pl-export-snap-")
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _snapshot_of(self, pages) -> tuple[Path, dict]:
+        out = self.tmp / f"out-{len(list(self.tmp.iterdir()))}"
+        export_ext(pages, out, POLICY)
+        snap_path = out / "policy-snapshot.json"
+        self.assertTrue(snap_path.is_file(), snap_path)
+        return snap_path, json.loads(snap_path.read_text(encoding="utf-8"))
+
+    def test_snapshot_written_alongside_pages_and_minimized(self):
+        snap_path, snap = self._snapshot_of([gate_page(), lease_page()])
+        # 版本在（外验认版本的锚点），抽屉与导出扫描面禁入。
+        self.assertEqual(snap["version"], POLICY["page"]["version"])
+        self.assertNotIn("drawer", snap)
+        self.assertNotIn("export", snap)
+        # 键面恰为 [page] 段去 drawer/export。
+        expected_keys = set(POLICY["page"]) - {"drawer", "export"}
+        self.assertEqual(set(snap), expected_keys)
+        # 每 kind 规则去 sensitive_fields，其余逐键相等。
+        self.assertEqual(set(snap["kinds"]), set(POLICY["page"]["kinds"]))
+        for kind, rule in snap["kinds"].items():
+            self.assertNotIn("sensitive_fields", rule)
+            expected_rule = {key: value for key, value
+                             in POLICY["page"]["kinds"][kind].items()
+                             if key != "sensitive_fields"}
+            self.assertEqual(rule, expected_rule, kind)
+        # 快照自体也过导出禁词扫描（公开面承诺：快照本身不带秘密形字样）。
+        self.assertEqual(scan_export(POLICY, snap), [])
+        self.assertTrue(snap_path.name == "policy-snapshot.json")
+
+    def test_snapshot_non_object_policy_rejected(self):
+        with self.assertRaises(PageLedgerError):
+            policy_snapshot({"no": "page section"})
+
+    def test_snapshot_deterministic_and_order_free(self):
+        pages = [gate_page(commit="aaa"), lease_page()]
+        first, _ = self._snapshot_of(pages)
+        second, _ = self._snapshot_of(list(reversed(pages)))
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_failed_export_writes_no_snapshot(self):
+        out = self.tmp / "rejected"
+        with self.assertRaises(PageLedgerError):
+            export_ext([gate_page(commit="sk-leak")], out, POLICY)
+        # 拒导即一条不写（含快照）：全验在前，目录都不落。
+        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
