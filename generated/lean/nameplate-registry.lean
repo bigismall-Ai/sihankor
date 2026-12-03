@@ -15,8 +15,9 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 1 处（逐条注释在公理上方）：
+  本册改写/降级 2 处（逐条注释在公理上方）：
     · NPL-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · NPL-01：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
 -/
 
 set_option autoImplicit false
@@ -26,6 +27,7 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
+axiom boolOf : Prop → U
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
 axiom Registry : U
@@ -51,7 +53,7 @@ axiom path_stopped : U → Prop
 axiom path_switched : U → Prop
 axiom perm_conflict : U → U → Prop
 axiom perm_verdict : U → U
-axiom plate : U → U
+axiom plate : U → Prop
 axiom prov : U → U
 axiom sig : U → U
 axiom spec : U → U
@@ -65,7 +67,8 @@ axiom tide.process : U
 -- [NPL-01] 铭牌三格
 --   原文：plate(i) = (sig(i), spec(i), prov(i))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-axiom F_NPL_01 (i : U) : (Eq (plate i) (Pair (sig i) (Pair (spec i) (prov i))))
+--   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
+axiom F_NPL_01 (i : U) : (Eq (boolOf (plate i)) (Pair (sig i) (Pair (spec i) (prov i))))
 
 -- [NPL-02] 机械判重
 --   原文：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))
