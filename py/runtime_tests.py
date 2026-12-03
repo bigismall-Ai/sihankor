@@ -4,7 +4,15 @@
 用法：
     python3 py/runtime_tests.py          # 门面：照覆盖面册钉面逐件真跑（每件独立进程）
     python3 py/runtime_tests.py --stats  # 读数（钉面清单，不跑）
+    python3 py/runtime_tests.py --gate-delta <行1> <行2>   # 门禁台账任意两行现算
 退出码：0＝全绿；1＝有红；2＝用法错。
+
+门禁台账现算模式（--gate-delta，行1＝上版／行2＝本次）：
+    逐门算三清单——Δ_hurt（上版能过这次改坏）／Δ_gap（两版都不行）／已愈（上版红本次绿）。
+    行选择器＝台账行号（1 起）或 commit 前缀。纯报告：只读台账，不改任何状态。
+    手册（py/known-reds.toml）与现算的优先级注记住手册件注释面：
+    现算为主（台账里有的红一律现算点名），手册只补账外红（环境类、台账里没有的）。
+    现算连续 N 批覆盖同名红 → 该手册条目列「可删候选」（N 住册，不写死在代码里）。
 
 判据住 core/law/gate-wiring.toml（[[gate]] name="真机运行时" 的 pin 面＝钉面清单），
 代码只求值：一件钉面＝一件 runtime 考题件，门跑的时候就在跑它。
@@ -25,7 +33,96 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAW_PATH = ROOT / "core" / "law" / "gate-wiring.toml"
 REGISTRY_PATH = ROOT / "core" / "law" / "enforcement-registry.toml"
+POLICY_PATH = ROOT / "core" / "law" / "taskbook-policy.toml"
 CLI_NAME = "runtime-tests"
+
+
+def ledger_path() -> Path:
+    """门禁台账路径（判据住法源侧政策件 [close].ledger_path，不写死）。"""
+    try:
+        doc = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
+        rel = str((doc.get("close") or {}).get("ledger_path") or "").strip()
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
+        rel = ""
+    return ROOT / (rel or "core/law/gate-ledger.ndjson")
+
+
+def load_ledger_rows(path: Path) -> list[dict]:
+    """读台账行（只读；坏行跳过不猜——行序即批次序）。"""
+    rows: list[dict] = []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return rows
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):
+            rows.append(data)
+    return rows
+
+
+def select_row(rows: list[dict], selector: str) -> int:
+    """行选择器＝行号（1 起）或 commit 前缀；命中多行即拒（不猜）。"""
+    sel = str(selector).strip()
+    if sel.isdigit():
+        idx = int(sel) - 1
+        if 0 <= idx < len(rows):
+            return idx
+        raise ValueError(f"台账行号越界：{sel}（台账共 {len(rows)} 行）")
+    hits = [i for i, r in enumerate(rows) if str(r.get("commit", "")).startswith(sel)]
+    if len(hits) == 1:
+        return hits[0]
+    if not hits:
+        raise ValueError(f"台账里没有匹配 {sel} 的行")
+    raise ValueError(f"匹配 {sel} 的行有多条（{len(hits)} 条）——请给更长的 commit 前缀或行号")
+
+
+def red_set(row: dict) -> set[str]:
+    """一行台账里的红门名（状态非 ok 即红）。"""
+    gates = row.get("gates")
+    if not isinstance(gates, dict):
+        return set()
+    return {str(k) for k, v in gates.items() if v != "ok"}
+
+
+def gate_delta(rows: list[dict], i1: int, i2: int) -> dict:
+    """逐门差分三清单（零参数：无锚定假设、不看手册、不看法面——纯台账两行相减）。
+
+    Δ_hurt＝上版能过这次改坏（行1 绿、行2 红）；Δ_gap＝两版都不行；
+    已愈＝上版红本次绿。
+    """
+    r1 = red_set(rows[i1])
+    r2 = red_set(rows[i2])
+    return {"hurt": sorted(r2 - r1), "gap": sorted(r1 & r2), "healed": sorted(r1 - r2)}
+
+
+def retire_candidates(rows: list[dict], i2: int, known: dict[str, dict],
+                      n_batches: int) -> list[str]:
+    """手册可删候选：现算连续 N 批覆盖同名红 → 手册条目即可删（人删，工具只点名）。
+
+    「覆盖」＝该红在连续 N 批的两两相邻批里都在册（即持续在册红）。
+    """
+    out: list[str] = []
+    if n_batches < 1 or i2 < n_batches:
+        return out
+    for name in sorted(known):
+        if not name.startswith("gate:"):
+            continue
+        gate = name[len("gate:"):]
+        covered = True
+        for k in range(i2 - n_batches, i2 + 1):
+            if gate not in red_set(rows[k]):
+                covered = False
+                break
+        if covered:
+            out.append(gate)
+    return out
 
 
 def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
@@ -151,8 +248,94 @@ def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
     return known, problems
 
 
+def known_reds_registry(path: Path) -> dict:
+    """读手册件的 [registry] 段（N＝手册退役批数住册，不写死在代码里）。"""
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
+        return {}
+    reg = doc.get("registry")
+    return dict(reg) if isinstance(reg, dict) else {}
+
+
+def gate_delta_mode(sel1: str, sel2: str, known_path: str,
+                    ledger_override: str = "") -> int:
+    """门禁台账现算模式（纯报告：不跑考题、不改任何状态）。
+
+    三清单逐门对表：Δ_hurt（上版能过这次改坏）／Δ_gap（两版都不行）／已愈。
+    带手册时另给「手册可删候选」（现算连续 N 批覆盖同名红；N 住册）。
+    """
+    path = Path(ledger_override) if ledger_override else ledger_path()
+    rows = load_ledger_rows(path)
+    if not rows:
+        print(json.dumps({"tool": "runtime-tests", "status": "reject",
+                          "detail": {"gate_delta": f"台账读不到行（{path}）"},
+                          "forms_pending": []}, ensure_ascii=False))
+        return 1
+    try:
+        i1 = select_row(rows, sel1)
+        i2 = select_row(rows, sel2)
+    except ValueError as exc:
+        print(json.dumps({"tool": "runtime-tests", "status": "usage",
+                          "detail": {"gate_delta": str(exc)},
+                          "forms_pending": []}, ensure_ascii=False))
+        return 2
+    d = gate_delta(rows, i1, i2)
+    print(f"  台账行1（{sel1}→#{i1 + 1}）commit={str(rows[i1].get('commit', ''))[:8]} "
+          f"红 {len(red_set(rows[i1]))} 道；"
+          f"行2（{sel2}→#{i2 + 1}）commit={str(rows[i2].get('commit', ''))[:8]} "
+          f"红 {len(red_set(rows[i2]))} 道")
+    print(f"  Δ_hurt（上版能过这次改坏）{len(d['hurt'])} 道：{'、'.join(d['hurt']) or '无'}")
+    print(f"  Δ_gap（两版都不行）{len(d['gap'])} 道：{'、'.join(d['gap']) or '无'}")
+    print(f"  已愈（上版红本次绿）{len(d['healed'])} 道：{'、'.join(d['healed']) or '无'}")
+    detail: dict = {"row1": i1 + 1, "row2": i2 + 1,
+                    "commit1": str(rows[i1].get("commit", ""))[:8],
+                    "commit2": str(rows[i2].get("commit", ""))[:8],
+                    "hurt": d["hurt"], "gap": d["gap"], "healed": d["healed"]}
+    if known_path:
+        known, problems = load_known_reds(Path(known_path))
+        if problems:
+            print(json.dumps({"tool": "runtime-tests", "status": "reject",
+                              "detail": {"known_reds": problems},
+                              "forms_pending": []}, ensure_ascii=False))
+            return 1
+        reg = known_reds_registry(Path(known_path))
+        try:
+            n_batches = int(reg.get("retire_after_batches", 0))
+        except (TypeError, ValueError):
+            n_batches = 0
+        if n_batches < 1:
+            print("  手册退役批数：册里没写 retire_after_batches（fail-closed——不猜）")
+            detail["retire_candidates"] = []
+        else:
+            cands = retire_candidates(rows, i2, known, n_batches)
+            detail["retire_candidates"] = cands
+            detail["retire_after_batches"] = n_batches
+            print(f"  手册可删候选（现算连续 {n_batches} 批覆盖同名红）："
+                  f"{'、'.join(cands) or '无'}")
+        outside = [n[len("gate:"):] for n in sorted(known) if n.startswith("gate:")
+                   and n[len("gate:"):] not in red_set(rows[i2])]
+        detail["manual_offledger"] = outside
+        print(f"  手册账外红（台账里没有、手册在册——环境类）：{'、'.join(outside) or '无'}")
+    print(json.dumps({"tool": "runtime-tests", "status": "ok",
+                      "detail": {"gate_delta": detail}, "forms_pending": []},
+                     ensure_ascii=False))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     known_path = ""
+    ledger_override = ""
+    if "--ledger" in argv:
+        i = argv.index("--ledger")
+        try:
+            ledger_override = argv[i + 1]
+        except IndexError:
+            print(json.dumps({"tool": "runtime-tests", "status": "usage",
+                              "detail": "--ledger 需要文件路径",
+                              "forms_pending": []}, ensure_ascii=False))
+            return 2
+        argv = argv[:i] + argv[i + 2:]
     if "--known-reds" in argv:
         i = argv.index("--known-reds")
         try:
@@ -163,10 +346,21 @@ def main(argv: list[str]) -> int:
                               "forms_pending": []}, ensure_ascii=False))
             return 2
         argv = argv[:i] + argv[i + 2:]
+    if "--gate-delta" in argv:
+        i = argv.index("--gate-delta")
+        try:
+            sel1, sel2 = argv[i + 1], argv[i + 2]
+        except IndexError:
+            print(json.dumps({"tool": "runtime-tests", "status": "usage",
+                              "detail": "--gate-delta 需要两个行选择器（行号或 commit 前缀）",
+                              "forms_pending": []}, ensure_ascii=False))
+            return 2
+        return gate_delta_mode(sel1, sel2, known_path, ledger_override)
     if argv not in ([], ["--stats"]):
         print(json.dumps({"tool": "runtime-tests", "status": "usage",
                           "detail": "runtime_tests.py [--stats] "
-                                    "[--known-reds py/known-reds.toml]",
+                                    "[--known-reds py/known-reds.toml] "
+                                    "[--gate-delta <行1> <行2>] [--ledger <件>]",
                           "forms_pending": []}, ensure_ascii=False))
         return 2
 
