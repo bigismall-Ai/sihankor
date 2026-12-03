@@ -46,3 +46,133 @@ readings = [
   { fact_ids = ["NPL-06"], requires = "登记册（gate(reg) 对登记册过闸）", note = "去重闸作用于登记册" },
   { fact_ids = ["NPL-12"], requires = "规格（gate(s) 与 none 比，s 是铭牌规格）", note = "铭牌规格过闸" },
 ]
+
+# ── R2 agent-runtime 残余类型批（2026-12-03）追加 ────────────────────────────
+# 病型：declared_effect／declared_risk／plate_at／invoked 为「跨符号参数冲突」
+# （被另一符号的窄签名钉死）；impls／judged／stalled 为同族（计数／集合／时刻
+# 无参数化）。两条真两义（ref、nudged）已拆名，不入本台账。
+
+[[symbol]]
+symbol = "declared_effect"
+gap = "参数化种类：函数返回被 declared（set content）与 canon_tuple／plate_at（content）两向钉死，一个返回种类写不出两种用法。"
+impact = "1 本书、1 条公式（agent-runtime AGT-15）翻不动；declared 已单列本台账（冻结），本行记其字段访问的同源缺口。"
+decision = "not_split"
+decision_note = "两处共享「铭牌字段自述」一个语义，差别只在受事种类（字段值 vs 声明集）；拆会把语义割裂，故不拆。"
+revisit = "declared 改宽成参数化种类，或类型语言支持 content 与 set content 的公共上界时。"
+readings = [
+  { fact_ids = ["AGT-15"], requires = "内容（canon_tuple((subj, declared_effect(e), …)) 与 plate_at 的成对相等要 content）", note = "铭牌字段值参与三元组规范化" },
+  { fact_ids = ["AGT-15"], requires = "集合（declared(declared_effect(e)) 要 set content）", note = "密封判读要求字段已声明" },
+]
+
+[[symbol]]
+symbol = "declared_risk"
+gap = "参数化种类：函数返回被 declared（set content）与 canon_tuple／plate_at（content）两向钉死，一个返回种类写不出两种用法。"
+impact = "1 本书、1 条公式（agent-runtime AGT-15）翻不动；与 declared_effect 同源，根在 declared（冻结）。"
+decision = "not_split"
+decision_note = "与 declared_effect 同语义、同受事，拆会割裂「铭牌字段自述」；不拆。"
+revisit = "declared 改宽成参数化种类，或类型语言支持 content 与 set content 的公共上界时。"
+readings = [
+  { fact_ids = ["AGT-15"], requires = "内容（canon_tuple 与 plate_at 的成对相等要 content）", note = "铭牌字段值参与三元组规范化" },
+  { fact_ids = ["AGT-15"], requires = "集合（declared(declared_risk(e)) 要 set content）", note = "密封判读要求字段已声明" },
+]
+
+[[symbol]]
+symbol = "plate_at"
+gap = "参数化种类：返回的二元组元素种类随 declared_effect／declared_risk 而定，二者被 declared（set content）与 canon_tuple（content）两向钉死，二元组种类写不出歧义。"
+impact = "1 本书、1 条公式（agent-runtime AGT-15）翻不动；与 declared_effect／declared_risk 同源。"
+decision = "not_split"
+decision_note = "plate_at 只取「纪元×主体 → 铭牌自述对」一义，拆名会割裂同一条式子的取对关系；不拆。"
+revisit = "declared_effect／declared_risk 的返回种类落定，或 declared 改宽成参数化种类时。"
+readings = [
+  { fact_ids = ["AGT-15"], requires = "prod content content（canon_tuple 读法：铭牌字段是内容值）", note = "对两字段值的成对相等" },
+  { fact_ids = ["AGT-15"], requires = "prod (set content) (set content)（declared 读法：铭牌字段是声明集）", note = "若字段按集合读，对也随之变集" },
+]
+
+[[symbol]]
+symbol = "invoked"
+gap = "参数化种类：设备位 d 被 content（registered、rec_pair 配对）与 id（effect、pending_sign）两向钉死；id 与 content 之间无升降档。"
+impact = "1 本书、5 条公式（agent-runtime AGT-02/03/10/21/31）翻不动。"
+decision = "not_split"
+decision_note = "invoked 的「代理调设备」一义不变，两读只差受事种类；拆名会把同一次调用劈成「内容调用／标识调用」，故不拆。"
+revisit = "effect／pending_sign 对齐到 content，或 registered／rec_pair 改吃 id，使设备位归一种类时。"
+readings = [
+  { fact_ids = ["AGT-02", "AGT-03", "AGT-15"], requires = "content（registered(d) 与 rec_pair(x)=(a,d) 的配对）", note = "设备须在名册、须与代理配对入账" },
+  { fact_ids = ["AGT-10", "AGT-31"], requires = "id（effect(d) 与 pending_sign(d) 要设备标识）", note = "副作用与必审待签按设备标识判" },
+]
+
+[[symbol]]
+symbol = "impls"
+gap = "参数化种类：实现者集合被 count（只吃 set claim）与 verifiers（set id）两向钉死；计数函数需要参数化的集合元素种类。"
+impact = "1 本书、2 条公式（agent-runtime AGT-27/28）翻不动。"
+decision = "not_split"
+decision_note = "impls 就是「一段工作的实现者集合」一义；拆名会割裂实现者概念，且 verifiers 仍要同集比较，故不拆。"
+revisit = "count 改成参数化（多态集合计数），或 verifiers／impls 元素种类与 claim 对齐时。"
+readings = [
+  { fact_ids = ["AGT-27"], requires = "set claim（count(impls(w)) 的计数受事）", note = "实现者数落在配比区间" },
+  { fact_ids = ["AGT-28"], requires = "set id（v ∈ impls(w) 与 v ∈ verifiers(w) 同集比较）", note = "验证席不兼任实现席" },
+]
+
+[[symbol]]
+symbol = "judged"
+gap = "参数化种类：真判计数的受事 b 被 score／ledger_ok（id）与 total（content）两向钉死。"
+impact = "1 本书、1 条公式（agent-runtime AGT-40）翻不动。"
+decision = "not_split"
+decision_note = "judged 只取「真判计数（分子）」一义；拆名会割裂分母／分子同受事的比例语义，故不拆。"
+revisit = "total 与 score／ledger_ok 对齐同一受事种类时。"
+readings = [
+  { fact_ids = ["AGT-40"], requires = "id（score(b)、ledger_ok(b) 的 b 是 id）", note = "分母分子的受事同判卷分数" },
+  { fact_ids = ["AGT-40"], requires = "content（total(b) 的 b 是 content）", note = "总题数按内容受事取" },
+]
+
+[[symbol]]
+symbol = "stalled"
+gap = "参数化种类：三元谓词的成员／窗口／时刻三位分别被 advanced（content→time）、last_progress（id→id→time）与 stall_threshold（count）多向钉死；time 与 count 无自动升降档。"
+impact = "1 本书、1 条公式（agent-runtime AGT-36）翻不动。"
+decision = "not_split"
+decision_note = "stalled 只取「成员在窗口 t 的时刻 k 上停滞」一义；拆名会割裂停滞判据本身，故不拆。"
+revisit = "advanced／last_progress／stall_threshold 对齐同一成员与时间种类，或类型语言支持 time 与 count 的公共数值上界时。"
+readings = [
+  { fact_ids = ["AGT-36"], requires = "成员 m、窗口 t 为 id（last_progress(m,t) 是 id→id→time）", note = "以最近进展时刻判停滞" },
+  { fact_ids = ["AGT-36"], requires = "成员 m 为 content、窗口 t 为 time（advanced 是 content→time）", note = "以「未推进」补判" },
+  { fact_ids = ["AGT-36"], requires = "时刻 k 为 time 或 count（k−last_progress 要 time，> stall_threshold 要 count）", note = "同上两种时刻种类" },
+
+]
+[[symbol]]
+symbol = "count"
+gap = "参数化类型：基数函数要接受任意元素种类的集合（set claim／set content／set id），当前 type 只能写 set claim，sorts 也没有「集合的元素种类随实参定」的种类变量。"
+impact = "5 本书、9 条公式翻不动或只能按 set claim 读（agent-runtime 1、intent 1、lease 3、memory 3、tide-transaction 1）；R3 的 ebb.all／flow.all（set content）与 edge.all(G)（set id）即卡在此处。"
+decision = "not_split"
+decision_note = "count 在四本已真类型的书（intent／lease／memory／agent-runtime）里都按 set claim 用、是本批不得动的现役读法；拆成 count.claim／count.content 会把「数个数」一个意思劈成按元素种类的多个函数。R3 只给账本集自己定 set content，不谎报成 claim。"
+revisit = "类型语言支持参数化种类（List α／kind polymorphism），或签名表允许写「∀ α. set α → count」时。"
+readings = [
+  { fact_ids = ["THM-01"], requires = "set content（flow.all／ebb.all 是账本记录集）", note = "一涨一落数条数" },
+  { fact_ids = ["THM-01"], requires = "set id（edge.all(G) 是图的边集）", note = "数图的边" },
+  { fact_ids = ["AGT-27"], requires = "set claim（impls(w) 是实现者集）", note = "实现者个数下限/上限" },
+  { fact_ids = ["INT-01"], requires = "set claim（intent.hist.project 投影出断言集）", note = "历史投影条数上限" },
+  { fact_ids = ["LSE-06", "LSE-13", "LSE-14"], requires = "set claim（active_leases／expired_set／commits）", note = "租约并发与熔断计数" },
+  { fact_ids = ["MEM-02", "MEM-08", "MEM-14"], requires = "set claim（calibration_set／candidates／delivered／provenance）", note = "记忆校准与召回计数" },
+]
+
+[[symbol]]
+symbol = "spec"
+gap = "参数化类型：同一个「取某物的规格文」关系，受事在层界册是组件（claim）、在铭牌册是铭牌（id）；当前 type 只能写 claim -> content。"
+impact = "2 本书、6 条公式翻不动（layer-boundary 1、nameplate-registry 5）；R3 的 auto（content）在 NPL-05／NPL-13 就卡在 spec 的 claim 入参上。"
+decision = "not_split"
+decision_note = "ONT-16 的 spec(c) 与 param(c)（claim）同链，NPL 的 spec(i) 与 sig／plate_of／needs_human（id）同链；把 spec 改成 id 会把层界册的组件链（param／comp／accepts）整体拖下水，不是本册能单独收的口。拆名（spec／spec.of）会割裂「规格文」一个意思，故按泛型缺口登记。"
+revisit = "类型语言支持参数化受事种类，或组件与铭牌在种类层有公共上界（如 object）时。"
+readings = [
+  { fact_ids = ["ONT-16"], requires = "claim -> content（c 是组件，param(c) 同链为 claim）", note = "组件的规格文" },
+  { fact_ids = ["NPL-01", "NPL-02", "NPL-04", "NPL-05", "NPL-13"], requires = "id -> content（i／j 是铭牌，sig／needs_human 同链为 id）", note = "铭牌的规格文" },
+]
+
+[[symbol]]
+symbol = "edge.all"
+gap = "参数化类型：同一个「取全部边」关系，受事在 TID-11 是点（id）、在 THM-01 是图（set id）；当前 type 只能写 id -> set id。"
+impact = "1 本书、2 条公式翻不动（tide-transaction 的 TID-11／THM-01）；R3 按 TID-11 与 anchor.edge.all 的同口径定 id → set id，THM-01 的图读法留缺口。"
+decision = "not_split"
+decision_note = "P5-E 已把「计划的全部步」分出去（step.all），edge.all 只剩图／点两读；再拆一个名字会与 P5-E 的裁定面打架，且 THM-01 已被 count 的泛型缺口挡住，拆名也翻不动。故登记缺口，不改名。"
+revisit = "count 的泛型缺口收掉之后，若仍要区分「图的全部边」与「点的全部边」，再按拆名流程走。"
+readings = [
+  { fact_ids = ["TID-11"], requires = "id（x 是潮里的改动/点；与 anchor.edge.all 的 id → set id 同口径）", note = "某个点的全部边" },
+  { fact_ids = ["THM-01"], requires = "set id（G 是依赖图）", note = "图的全边" },
+]

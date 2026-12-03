@@ -782,11 +782,11 @@ name = "audit_ok"
 kind = "predicate"
 arity = 0
 defined_in = "AUD-05"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
-note = "布尔位出现，按谓词记；左侧出现位：AUD-05。"
+type = "prop"
+term = "audit-ok"
+note = "布尔位出现，按谓词记；左侧出现位：AUD-05。0 元命题，type 显式填 prop（S1 第 18 种类）。"
 
 [[symbol]]
 name = "author"
@@ -806,9 +806,9 @@ arity = 1
 defined_in = "NPL-12"
 status = "proposed"
 role = "defined"
-type = ""
+type = "content"
 term = ""
-note = "布尔位出现，按谓词记；左侧出现位：NPL-12。"
+note = "R3 核过：单一读法——受事是规格文（content）。NPL-12 里 s 被 gate 逼成 claim，是 gate 的既有表达力缺口（expr-gap）不是 auto 两义；拆 auto 也救不了 NPL-12（parseable 仍要 content）。"
 
 [[symbol]]
 name = "base"
@@ -1541,11 +1541,11 @@ name = "ebb.all"
 kind = "function"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set content"
 term = "receipt"
-note = "下挂名词位：全部回执（集合，零元）。类型待裁：count 只吃 set claim，而账本 L 是 set content，回执集两读冲突。"
+note = "下挂名词位：全部回执（集合，零元）。R3 定 set content（账本 L 是 set content）；count 只吃 set claim 的冲突归 count 的泛型缺口（expr-gap），不由本符号改名消解。"
 
 [[symbol]]
 name = "ebb.check"
@@ -1585,11 +1585,11 @@ name = "edge.all"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> set id"
 term = "wiring"
-note = "下挂名词位：某个东西的全部边（一元；筛选就是这个参数，不另立符号）。类型待裁：图的全部边 vs 计划的全部步（P5-A 病灶 L3，代码无调用点），且 count 只吃 set claim。"
+note = "下挂名词位：某个点（id）的全部边（一元）。R3 定 id → set id：TID-11 的 edge.all(x) 与 anchor.edge.all（id → set id）同口径。THM-01 的 edge.all(G)（G 是 set id）是另一受事种类，连同 count 的泛型缺口另记 expr-gap。"
 
 [[symbol]]
 name = "effect"
@@ -1755,9 +1755,9 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content"
 term = ""
-note = "下挂名词位：全部涨潮步（集合，零元）。类型待裁：count 只吃 set claim，而账本 L 是 set content，涨潮步集两读冲突。"
+note = "下挂名词位：全部涨潮步（集合，零元）。R3 定 set content（账本 L 是 set content，flow.record 产 content）；count 只吃 set claim 的冲突归 count 的泛型缺口（expr-gap），不由本符号改名消解。"
 
 [[symbol]]
 name = "flow.record"
@@ -2798,9 +2798,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> content"
 term = ""
-note = "查询命中某小节；机械面接分意器。类型待裁：query 的实参被 resolvable（set claim）与自然读法（查询对象）夹住，跨片未定。"
+note = "R3 按出现式定：CTX-05 的 q 被 query／resolvable（set claim）钉住、s 被 selected（content）钉住，故 set claim → content → Prop。第一参的「查询对象」自然读法被 resolvable 的既有类型压成 set claim；resolvable 的 content 读法（CTX-16 的 ref）待其本册（RT）处理。"
 
 [[symbol]]
 name = "max_turns"
@@ -3367,9 +3367,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> ref"
 term = ""
-note = "指针卡片指向的物件引用。类型待裁：一处吃整份上下文（set content），一处吃单个小节（content），两读不能合一。"
+note = "指针卡片指向的物件引用（吃单个小节）。S 轨拆名：本行留小节读法（content → ref，CTX-16）；吃整份上下文的那处置名 ctx_ref。"
+
+[[symbol]]
+name = "ctx_ref"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> ref"
+term = ""
+note = "整份上下文（set content）的引用句柄。S 轨拆名：由 ref 拆出（照 tokens／ctx_tokens 的整份 vs 小节先例），AGT-13 用。"
 
 [[symbol]]
 name = "referenced"
@@ -4686,11 +4697,11 @@ name = "zero_action"
 kind = "predicate"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
-note = "零动作：不过阈就什么都不做（idle 合法态）。类型待裁：0 元谓词本身即命题，type 字段必须留空（工具口径），无法满足 stable 的 type 非空。"
+type = "prop"
+term = "zero-action"
+note = "零动作：不过阈就什么都不做（idle 合法态）。0 元命题，type 显式填 prop（S1 第 18 种类）。"
 
 [[symbol]]
 name = "queue"
@@ -5304,9 +5315,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
-note = "窗口 t 内投过唤醒事件（催办）。"
+note = "工作片 w 上投过唤醒事件（催办）。S 轨拆名：本行留工作片读法（id，AGT-37）；静默窗口读法已改名 nudged_window。"
+
+[[symbol]]
+name = "nudged_window"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "time"
+term = ""
+note = "静默窗口 t 内投过唤醒事件（催办）。S 轨拆名：由 nudged 拆出（窗口读法，time，AGT-24）。"
 
 [[symbol]]
 name = "member"

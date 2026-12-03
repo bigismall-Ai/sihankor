@@ -1268,6 +1268,14 @@ status = "stable"
 anchor = "工业实践：审计运行（audit run）。"
 
 [[term]]
+id = "audit-ok"
+cn = "审计通过"
+aliases = ["audit_ok"]
+definition = "零元命题：这次审计的账与现场一致、无缺口。"
+status = "proposed"
+anchor = "工业实践：审计结论的通过态（pass／no findings）。"
+
+[[term]]
 id = "call-in-turn"
 cn = "轮内调用"
 aliases = []

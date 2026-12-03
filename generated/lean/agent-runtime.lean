@@ -2,7 +2,7 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开；本册有 26 条公式定不了类型（首个：AGT-01：AGT-01: 类型对不上 content vs id （charter 的实参）），整册退旧译法；本册降级 16 处（因：语义档定不了类型，回落到旧骨架的桩／过桥／元组降级）。
+  语义档：开；本册有 24 条公式定不了类型（首个：AGT-01：AGT-01: 类型对不上 content vs id （charter 的实参）），整册退旧译法；本册降级 16 处（因：语义档定不了类型，回落到旧骨架的桩／过桥／元组降级）。
   骨架零件（只保类型，不表达语义）：
     U : Type                     —— 统一论域（参数与返回值同型）
     Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
@@ -73,6 +73,7 @@ axiom completed : U → Prop
 axiom count : U → U
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
+axiom ctx_ref : U → U
 axiom ctx_tokens : U → U
 axiom ctx_version : U → U → U
 axiom decidable : U → Prop
@@ -120,6 +121,7 @@ axiom next_state : U → U
 axiom none : U
 axiom nudge_after : U → U
 axiom nudged : U → Prop
+axiom nudged_window : U → Prop
 axiom object_state : U → U
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
@@ -131,7 +133,6 @@ axiom precondition : U → U
 axiom push_tool : U → Prop
 axiom rec_pair : U → U
 axiom rec_triple : U → U
-axiom ref : U → U
 axiom registered : U → Prop
 axiom repair : U → Prop
 axiom report : U → U
@@ -226,9 +227,9 @@ axiom F_AGT_11 (c : U) : ((committed c) → (Eq (tree c) (signed_tree c)))
 axiom F_AGT_12 : (Not (∃ p : U, (push_tool p)))
 
 -- [AGT-13] 上下文只记引用
---   原文：ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))
+--   原文：ctx_recorded(a, t) → resolvable(ctx_ref(ctx(a, t)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ref (ctx a t))))
+axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ctx_ref (ctx a t))))
 
 -- [AGT-14] 花费按上下文复算
 --   原文：spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)
@@ -289,9 +290,9 @@ axiom F_AGT_22 (a : U) : ((mentioned a) → (Ne (object_state a) agt.idle))
 axiom F_AGT_23 (t : U) : (Iff (silent t) (∀ m : U, (Not (advanced m t))))
 
 -- [AGT-24] 静默且未完成才催
---   原文：silent(t) → (nudged(t) ⟺ ¬completed(task))
+--   原文：silent(t) → (nudged_window(t) ⟺ ¬completed(task))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged t) (Not (completed task))))
+axiom F_AGT_24 (t task : U) : ((silent t) → (Iff (nudged_window t) (Not (completed task))))
 
 -- [AGT-25] 成员态闭集
 --   原文：member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)
