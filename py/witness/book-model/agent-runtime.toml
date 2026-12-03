@@ -206,7 +206,7 @@ args = ["a1", "t1"]
 value = ["cx1"]
 
 [[fn]]
-name = "ref"
+name = "ctx_ref"
 args = [["cx1"]]
 value = "rf1"
 
@@ -482,7 +482,7 @@ args = ["m0", "t1"]
 value = false
 
 [[fn]]
-name = "nudged"
+name = "nudged_window"
 args = ["t1"]
 value = true
 

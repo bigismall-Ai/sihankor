@@ -13,7 +13,7 @@ name = "silent"
 args = ["t1"]
 value = true
 [[case.fn]]
-name = "nudged"
+name = "nudged_window"
 args = ["t1"]
 value = true
 [[case.fn]]
@@ -34,7 +34,7 @@ name = "silent"
 args = ["t1"]
 value = true
 [[case.fn]]
-name = "nudged"
+name = "nudged_window"
 args = ["t1"]
 value = true
 [[case.fn]]
@@ -55,7 +55,7 @@ name = "silent"
 args = ["t1"]
 value = true
 [[case.fn]]
-name = "nudged"
+name = "nudged_window"
 args = ["t1"]
 value = false
 [[case.fn]]
