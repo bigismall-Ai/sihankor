@@ -1587,9 +1587,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> set id"
+type = "∀ α ∈ {id, set id}. α -> set id"
 term = "wiring"
-note = "下挂名词位：某个点（id）的全部边（一元）。R3 定 id → set id：TID-11 的 edge.all(x) 与 anchor.edge.all（id → set id）同口径。THM-01 的 edge.all(G)（G 是 set id）是另一受事种类，连同 count 的泛型缺口另记 expr-gap。"
+note = "下挂名词位：某个点（id）或一张图（set id）的全部边（一元）。R3 定返回恒 set id：TID-11 的 edge.all(x) 与 anchor.edge.all（id → set id）同口径。L2 完整泛型（G1 B5）：点读（id）与图读（set id）两受事；与 count 同批清 THM-01。"
 
 [[symbol]]
 name = "effect"
