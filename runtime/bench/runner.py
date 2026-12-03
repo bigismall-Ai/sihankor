@@ -827,7 +827,9 @@ def _patch_already_in_place(repo: Path, patch_path: Path, patch_sha: str,
 def prepare(bank, qid: str, *, force: bool = False) -> dict:
     """按环境形备靶场。
 
-    local-venv：clone@base_commit → 打测试补丁 → 造 venv → 装 install_cmd；
+    local-venv：clone@base_commit → 打测试补丁 → 造 venv → 装 install_cmd
+    → **统一保 git 仓＋起点提交**（冒烟修复 2026-12-03：file:// 本地件拷贝路
+    此前不建 .git，真跑会话没有 git 起点、交付闸 present 永远对不了账）；
     remote-docker：`ssh <别名>` 只读验镜像在场（不改装、不起容器）。
     """
     question = bank.question(qid)
@@ -839,6 +841,68 @@ def prepare(bank, qid: str, *, force: bool = False) -> dict:
         return _prepare_remote_docker(question, target)
     return {"status": "error", "id": qid,
             "error": f"环境形越闭集：{form!r}"}
+
+
+def _ensure_git_base(repo: Path, steps: list[dict]) -> str:
+    """靶场仓统一保 **git 仓＋起点提交**，返回起点 sha（冒烟修复 2026-12-03）。
+
+    file:// 本地件走 `shutil.copytree` 铺靶场——铺出来的目录没有 .git；引擎
+    真跑开档见非 git 源就走拷贝路，会话账 `session.opened.base_commit` 落 None，
+    交付闸 present（MOD-06 集合等式）报「present 需要 git 会话起点」——smoke
+    2026-12-03T141721Z 实锤：模型 29 轮白干、终态 awaiting_input、无成绩。
+    这里补齐：无 .git 就 init＋add－A＋commit 一枚起点提交；已有 .git（clone 路）
+    零动作，只读出 HEAD 作起点（＝会话开档引擎 clone 到的基线，两路同义）。
+    """
+    if (repo / ".git").exists():
+        res = _run(["git", "rev-parse", "HEAD"], cwd=repo)
+        sha = res["output"].strip() if res["returncode"] == 0 else ""
+        steps.append({"step": "git_base",
+                      "status": "skipped" if sha else "error",
+                      "why": "已在场（幂等复用）" if sha else "读不出 HEAD"})
+        return sha
+    res = _run(["git", "init"], cwd=repo)
+    steps.append({"step": "git_init", "returncode": res["returncode"],
+                  "output": res["output"][-200:]})
+    if res["returncode"] != 0:
+        return ""
+    res = _run(["git", "add", "-A"], cwd=repo)
+    steps.append({"step": "git_add", "returncode": res["returncode"],
+                  "output": res["output"][-200:]})
+    if res["returncode"] != 0:
+        return ""
+    res = _run(["git", "-c", "user.name=bench", "-c", "user.email=bench@localhost",
+                "commit", "-m", "bench base (prepared)"], cwd=repo)
+    steps.append({"step": "git_base", "returncode": res["returncode"],
+                  "output": res["output"][-200:]})
+    if res["returncode"] != 0:
+        return ""
+    res = _run(["git", "rev-parse", "HEAD"], cwd=repo)
+    return res["output"].strip() if res["returncode"] == 0 else ""
+
+
+def _prepared_git_base(target: Path, form: str) -> str:
+    """prepared state 里的靶场 git 起点提交（冒烟修复 2026-12-03）。
+
+    只 local-venv 形取（该形靶场是本地仓，起点提交可机械对账）；remote-docker
+    形照旧走会话工作区那套基线——**一字不改**。
+    """
+    if str(form or "") != "local-venv":
+        return ""
+    return str(_read_state(target).get("git_base_commit") or "")
+
+
+def _refresh_git_base_state(target: Path, repo: Path) -> None:
+    """打回累积提交落仓后，把 prepared state 的 git 起点提交刷到当前 HEAD
+    （下一局会话基线＝本局终点）。state 没记过这键（旧靶场）＝不动。"""
+    proc = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(repo),
+                          capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0:
+        return
+    state = _read_state(target)
+    if not state.get("git_base_commit"):
+        return
+    state["git_base_commit"] = (proc.stdout or "").strip()
+    _write_state(target, state)
 
 
 def _prepare_local_venv(question, target: Path, *, force: bool = False) -> dict:
@@ -943,21 +1007,26 @@ def _prepare_local_venv(question, target: Path, *, force: bool = False) -> dict:
         return {"status": "error", "id": question.id, "range": str(target),
                 "steps": steps, "error": "依赖装不上（env_missing）"}
 
-    # ④ 仓声明了版本文件写点、但构建没生成 → 补写占位（否则仓内包导不进来）
-    written = _ensure_version_files(repo, venv)
-    if written:
-        steps.append({"step": "version_file", "status": "ok", "written": written})
+    # ⑤ git 仓＋起点提交（冒烟修复 2026-12-03）：放在版本文件补写之后——起点
+    # 提交=靶场备齐时的完整内容（源件＋考题材料＋版本占位），真跑开档引擎克隆
+    # 到的就是它。建不出来＝fail-closed（不交一个没有 git 起点的靶场）。
+    git_base_commit = _ensure_git_base(repo, steps)
+    if not git_base_commit:
+        return {"status": "error", "id": question.id, "range": str(target),
+                "steps": steps, "error": "git 起点提交建不出（靶场无法对账交卷）"}
 
     meta = {"id": question.id, "base_commit": base_commit, "repo_url": repo_url,
-            "python": str(_venv_python(venv)), "install_cmd": cmd}
+            "python": str(_venv_python(venv)), "install_cmd": cmd,
+            "git_base_commit": git_base_commit}
     (target / "meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     state.update({"id": question.id, "base_commit": base_commit, "repo_url": repo_url,
                   "install_cmd": cmd, "python": meta["python"], "installed": True,
-                  "test_patch_sha256": patch_sha or state.get("test_patch_sha256", "")})
+                  "test_patch_sha256": patch_sha or state.get("test_patch_sha256", ""),
+                  "git_base_commit": git_base_commit})
     _write_state(target, state)
     return {"status": "ok", "id": question.id, "range": str(target), "steps": steps,
-            "python": meta["python"]}
+            "python": meta["python"], "git_base_commit": git_base_commit}
 
 
 def _prepare_remote_docker(question, target: Path) -> dict:
@@ -3120,6 +3189,13 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     session_dir = str(session.dir)
     state = fold(session)
     base_commit = str(state.get("base_commit") or "")
+    # 冒烟修复（2026-12-03）：local-venv 形靶场 prepare 已统一建 git 起点
+    # 提交（state.git_base_commit）——会话补丁基线**认准这枚**（＝会话开档时
+    # 引擎克隆到的 HEAD，两读数同源；这里显式取 prepared state，旧会话／无
+    # 记录时回退上一行旧口径）。remote-docker 形一字不改（helper 返空）。
+    git_base = _prepared_git_base(target, form)
+    if git_base:
+        base_commit = git_base
     # 批 88b：同会话绑定（工单封口 ↔ 意图树编译）——**读侧派生，零写**。
     # 工单在会话前封口、意图树在会话内才编译：**封口后不许把树指纹塞回包线**
     # （那会改 sealed_hash，破 AGT-18/19 冻结面）。这里从同会话账现读绑定四件，
@@ -5418,6 +5494,11 @@ def run_real_iterative(bank, qid: str, *, provider: str,
         _sp.run(["git", "-c", "user.name=bench-iter", "-c", "user.email=bench@iter",
                  "commit", "-q", "-a", "-m", f"bench 打回累积（attempt {judge_used}）"],
                 cwd=str(repo), capture_output=True, text=True)
+        # 冒烟修复随件（2026-12-03）：累积提交后**刷新** prepared state 的 git
+        # 起点提交——下一局会话基线＝本局终点（打回累积的既定语义「下局从本局
+        # 终点起步」）。不刷新＝下一局 diff 还钉在旧起点，把累积补丁又抽一遍
+        # （判卷容器/副本打不上，打回必炸）。remote-docker 形不读这键（零影响）。
+        _refresh_git_base_state(target, repo)
         # 打回证据（批⑳丙）：**结构化材料**落靶场根，随下一局传给引擎（引擎按面投
         # 递：ctx 面经法册 verify-result 段类进装配；非 ctx 面回退旧文本通知）。
         # bench 层不再自组截断文本通知（旧口径降级为非 ctx 面的回退，逐字节照旧）。

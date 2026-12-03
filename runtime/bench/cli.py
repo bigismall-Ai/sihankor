@@ -336,10 +336,21 @@ def _cmd_run_real(bank, args, out) -> int:
     card = result.get("scorecard") or {}
     out(f"  成绩账：{card.get('total', 0)} 条｜过 {card.get('passed', 0)}"
         f"｜红 {card.get('failed', 0)}｜中止 {card.get('aborted', 0)}"
-        f"｜拒 {card.get('rejected', 0)}｜得分 {float(card.get('score') or 0):.4f}")
+        f"｜拒 {card.get('rejected', 0)}"
+        f"｜得分 {_score_text(card.get('score'), card.get('score_status', ''))}")
     status = result.get("status")
     _emit(out, "ok" if status == "completed" else "reject", result)
     return 0 if status == "completed" else 1
+
+
+def _score_text(score, status: str = "") -> str:
+    """得分人面文案（None 安全——冒烟 2026-12-03 实锤：score=None 时
+    `%.4f` 直接 TypeError 崩了回放）。None＝未出分：不出有效分数就说未出分，
+    不拿 0.0000 冒充读数；JSON 里 score 仍如实 null。"""
+    if score is None:
+        why = "（覆盖不足——不出有效分数）" if status != "scored" else ""
+        return f"未出分{why}"
+    return f"{float(score):.4f}"
 
 
 def _cmd_scorecard(args, out) -> int:
@@ -347,7 +358,8 @@ def _cmd_scorecard(args, out) -> int:
     result = runnermod.replay_score(None, bank)
     out(f"成绩账：{result['total']} 条｜过 {result['passed']}｜红 {result['failed']}"
         f"｜中止 {result.get('aborted', 0)}｜拒 {result.get('rejected', 0)}"
-        f"｜得分 {result['score']:.4f}｜tokens {result['tokens']}"
+        f"｜得分 {_score_text(result.get('score'), result.get('score_status', ''))}"
+        f"｜tokens {result['tokens']}"
         f"（入 {result.get('tokens_in', 0)}／出 {result.get('tokens_out', 0)}）")
     for spec in bankmod.count_axes(bank):
         name = bankmod.AXIS_OUTPUT_KEYS.get(str(spec["axis"]), str(spec["axis"]))
