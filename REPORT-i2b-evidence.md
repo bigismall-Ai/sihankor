@@ -11,7 +11,7 @@
 
 1. **为什么开始**：上一版（`law/evidence-split`）被驳回两条——①**净收益 0**（context 少 1、evidence 多 1）；②**用 `--no-verify` 绕了提交钩子**。本版重做，且两件都不再犯。
 2. **干了什么**：按已定口径把 CTX-18/19/20 三条条文**按语义重写**（claim＝可判定断言、content＝任意文本、evidence＝一次执行的证据件）；`ev` 采**方案 (a)**（收整批证据，EVI-04 一字不动）；符号类型与见证夹具同步；逐条申报身份波；签核前发现归因器一处会让本批永远签不下来的缺口，补之并加夹具。
-3. **结果**：**未定类型公式 context 5→2、evidence 0→0，净 −3**（上一版是净 0）；**Lean 降级 33 不升**（15 本全绿）；推导 **198 边／红 0／判不了 0**；见证 **726 例 755/755**；签核 **151/151**；`py/gates.py` **28/29**（唯一红＝「执法登记」的台账行时机，与基线同形，见 §九-5）；**钩子全过提交，未用 `--no-verify`**。
+3. **结果**：**未定类型公式 context 5→2、evidence 0→0，净 −3**（上一版是净 0）；**Lean 降级 33 不升**（15 本全绿）；推导 **198 边／红 0／判不了 0**；见证 **726 例 755/755**；签核 **151/151**；`py/gates.py` **28/29**（唯一红＝「执法登记」的台账行时机，与基线同形，见 §九-5）；**钩子全过提交，未用 `--no-verify`**；收口闸 close **7/7**（含口径钉面考题 10 例）。
 4. **下一步**：①运行时执法面仍用 `covers_read`（读全），还没跟上「判过」的新口径——需另批改判或改登记；②`AGT-19` 拿 claim 当 evidence 传给 ev，在语义档仍不可定型（agent-runtime 本就有 5 条卡点）；③「执法登记」门要常绿，得把 `generated/lean` 的提交面统一到闸的旧译法（本批未做，避免制造 15 本无意义翻面）。
 
 ---
@@ -194,6 +194,25 @@ $ python3 py/gates.py
 
 ## 十、提交与收口
 
-- 提交：`feat(law): I2b 断言/证据三分——CTX-18/19/20 按语义重写（ev 取整批证据，方案 a）`（钩子全过，无 `--no-verify`）。
+三笔提交（全部走钩子，无 `--no-verify`）：
+
+| 提交 | 内容 |
+|---|---|
+| `97c397d` | `feat(law): I2b 断言/证据三分——CTX-18/19/20 按语义重写（ev 取整批证据，方案 a）` |
+| `dac1064` | `docs: I2b 施工报告＋候选面重渲＋covers_read 退役注记` |
+| `f7da0aa` | `feat: I2b 口径钉面考题 10 例＋AGENTS 补笔（报告入图）` |
+
+`taskbook close --worktree . --branch law/evidence-split2 --base master`：
+
+```
+── 合计：0/7 项红（close 只核验，不合并）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——3 笔提交；考题件 runtime/tests/test_i2b_evidence_split.py
+  ✓ 考题实跑绿：test_i2b_evidence_split:绿
+  ✓ gates 两趟对照——Δ=0 ≤ 带值 1（红 1 道：执法登记；基线同项红）
+  ✓ 补笔检查——guide --agents 重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀
+  ✓ 泄漏筛（report-only）：命中 42 处不拦截（考题钉的是仓内既有条文文本，非保密答案）
+{"tool": "taskbook", "op": "close", "status": "ok", "detail": {"failed": 0, ...}}
+```
+
 - 未 merge、未 push。
-- `taskbook close --base master` 读数见下（只核验，不合并）。
