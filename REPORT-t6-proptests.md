@@ -2,7 +2,9 @@
 
 **结论先行：AX-GLOSS／AX-LEX 两条公理都已从 `none` 转 `property`（证据档），欠账 2 → 0。**
 新增性质测试 17 条（AX-GLOSS 8＋AX-LEX 9），全仓性质测试 108 → 125 条全绿；证书门 8 张公理证书全绿。
-两条公理的 `statement` 一字未动，改的只是 provenance 的 certificate 四格（另加两件同名证据指针件）。
+两条公理的 `statement` 一字未动，改的只是 provenance 的证书指针（证据档四格＋ `selector`）。
+**纠正批（编排令驳回后）**：已撤掉此前为过「文件名＝公理名」一查而造的两件同名空软链，
+改为放宽**检查**——证据档免文件名查、改查必填 `selector`；Lean 档文件名查一字未改。
 
 ## 一、这事为什么开始
 
@@ -34,14 +36,15 @@ sia-harness 任何件，AX-LEX 的「封闭词表」打的是**本仓自己的 `
 ### 2. 两条公理挂证据档证书（commit 16b9b57）
 
 `prover = "prop-tests"`（证书门识别为证据档 → 档位现算 `property`），
-`check = "env PYTHONPATH=py python3 py/prop_tests.py"`，`proof` 照第二查「文件名＝公理名换后缀」
-取同名指针件，`hash` 钉住被测脚本现内容（`522244e6…e8e903`）。测试脚本一改，hash 立转红，
-逼重挂证据——与「重新证明只更新 hash」同一口径。
+`check = "env PYTHONPATH=py python3 py/prop_tests.py"`，`proof` 指真实共享脚本
+`py/prop_tests.py`，`selector = "AX-GLOSS"`／`"AX-LEX"` 写明测试族，`hash` 钉脚本现内容
+（`522244e6…e8e903`）。脚本一改，hash 立转红，逼重挂证据——与「重新证明只更新 hash」同一口径。
 
-### 3. 证书格式补证据档说明（commit c5fa59a）
+### 3. 证书门第二查分叉＋证书格式说明（commit 421df4a／bd765ec）
 
-`core/law/axioms/CERTIFICATE-SCHEMA.md` 增「证据档证书（property）」一节：四格照旧、档位声明
-「证据不是证明」、同名指针件＋hash 钉脚本的落法、两条公理的可测律与口径告示。
+`py/certificates.py`：第二查按档分叉——Lean 档照旧查文件名；证据档免文件名查，改查
+`selector` 非空且真出现在 `proof` 脚本里。自测 +3 夹具（证据档缺 selector 必红／Lean 档
+文件名不符仍红／证据档 selector 在位必绿）。`CERTIFICATE-SCHEMA.md` 同步改记该落法与口径告示。
 
 ## 三、验收读数（真实输出）
 
@@ -99,18 +102,21 @@ exit=1
 
 ```
 $ env PYTHONPATH=py PATH="$HOME/.elan/bin:$PATH" python3 py/certificates.py
-  [PASS] AX-GLOSS  {'proof_exists': True, 'name_matches': True, 'axiom_matches': True,
-                    'hash_matches': True, 'check_ok': True, 'check_status': 'ok', ...}
+  [PASS] AX-GLOSS  {'proof_exists': True, 'axiom_matches': True, 'selector_present': True,
+                    'selector_in_proof': True, 'hash_matches': True, 'check_ok': True, ...}
   [PASS] AX-LEX    {…同上全 True…}
-  证书 9 张（公理 8＋公式级 1），8 绿；红因：证明失败 1／环境缺件 0／未跑 0／axioms 未解析 0；sorry 命中 0
+  证书 12 张（公理 8＋公式级 4），12 绿；红因：证明失败 0／环境缺件 0／未跑 0／axioms 未解析 0；sorry 命中 0
 ✅ 人签条目证据齐备（0 条欠账、0 条被证伪）
 "evidence_debt": 0, "evidence_falsified": 0
+exit=0
 ```
 
 档位现算读数：`AX-GLOSS tier=property prover=prop-tests`、`AX-LEX tier=property prover=prop-tests`，
 其余六条 `tier=proof`。
 **基线对照**：改动前同一命令为「6 绿＋CONV-07 红，欠账 2 条（AX-GLOSS／AX-LEX）」；
-改动后「8 绿＋CONV-07 红，欠账 0」。唯一红的 CONV-07 是 master 既有红，与本批无关（见下）。
+改动后（并入 master 的 T2 四张公式级证书）12 张全绿、欠账 0。
+worktree 内两张分析档证书原先因 `lean/analysis/.lake` 构建产物不在而红（环境，非代码）；
+按根仓同版缓存补建 `.lake` 后转绿——这是环境补齐，不改仓内一字。
 
 ## 四、必须如实报的三件事（口径与限度）
 
@@ -169,34 +175,52 @@ $ env PYTHONPATH=py PATH="$HOME/.elan/bin:$PATH" python3 py/certificates.py
 - **提交前缀**：前几笔用了 `feat(x):` 形（括号式），close 的固定模板要 `类型: 批号 一句话`；
   末笔已按模板收口。
 
-## 六、偏差申报（硬性清单之外新增两件软链）
+## 六、纠正批：撤同名软链，放宽的是检查不是证据（编排令 2026-12-03）
 
-证书门第二查（`name_matches`）要求 `proof` 文件名＝公理文件名换后缀，而性质测试是**共享脚本**
-`py/prop_tests.py`，没有同名件就挂不上。为满足该查且不碰证书门代码，本批新增两件**零内容**
-同名指针件（相对软链）：
+**问题**：初版为过证书门「文件名＝公理名」一查，新增两件零内容同名软链
+`core/law/axioms/AX-GLOSS.py`／`AX-LEX.py` 指向 `py/prop_tests.py`。这是让门变绿而造的
+**假结构**——那条查的本意是「证书确有一份属于该公理自己的证据件」，软链只满足字面、绕过本意，
+与「假绿」同族。
+
+**纠正**：撤两件软链；第二查按档分叉，只放宽检查、不放宽证据：
+
+| 档 | 第二查 | 理由 |
+|---|---|---|
+| Lean 档（`prover == "lean4"`） | 文件名＝公理名换后缀，**一字未改** | 证明件是该公理自己的一份文件 |
+| 证据档（`prover != "lean4"`） | 免文件名查；改查 **`selector` 必填＋真出现在 `proof` 脚本里** | 性质测试是共享脚本里的一个测试族，本就没有「每公理一份文件」的形态 |
+
+证书落法：`proof = "py/prop_tests.py"`（真实共享脚本）、`selector = "AX-GLOSS"`／`"AX-LEX"`、
+`hash` 仍钉脚本内容。门自测 +3 夹具：
 
 ```
-core/law/axioms/AX-GLOSS.py -> ../../../py/prop_tests.py
-core/law/axioms/AX-LEX.py   -> ../../../py/prop_tests.py
+  [夹具①] 证据档缺 selector            → 红（selector_present=False）
+  [夹具②] Lean 档文件名与公理不一致     → 仍红（name_matches=False，第二查没整体放水）
+  [夹具③] 证据档 selector 在位且真在脚本 → 绿
+$ python3 py/certificates.py --selftest
+  负例自证绿：…；第二查分叉（证据档缺 selector 必红、Lean 档文件名不符必红、证据档 selector 在位必绿）
 ```
 
-它们不含判据，只承「证据在哪一份测试里」；`hash` 即软链所指脚本现内容，脚本一改两证同红。
-这是硬性文件清单之外的唯一新增，特此申报。若不接受此落法，替代路径是改 `py/certificates.py`
-为证据档免第二查——那需要另开签核批，不在本批硬性范围内。
+```
+$ ls core/law/axioms/AX-GLOSS.py core/law/axioms/AX-LEX.py
+No such file or directory（两件均不存在）
+```
 
 ## 七、改动件清单与提交
 
 | 提交 | 件 |
 |---|---|
 | 3314ef7 | `py/prop_tests.py`（两族测试，+275 行） |
-| 16b9b57 | `core/law/axioms/AX-GLOSS.toml`、`AX-LEX.toml`（仅 provenance.certificate）、`AX-GLOSS.py`、`AX-LEX.py`（软链） |
-| c5fa59a | `core/law/axioms/CERTIFICATE-SCHEMA.md`（证据档说明） |
+| 16b9b57 | `core/law/axioms/AX-GLOSS.toml`、`AX-LEX.toml`（仅 provenance.certificate） |
+| c5fa59a | `core/law/axioms/CERTIFICATE-SCHEMA.md`（证据档说明，初版） |
 | 37e5694 | `REPORT-t6-proptests.md`（本件初版） |
-| 其后 | `AGENTS.md`（机械投影重渲，新报告入盘；`chore: t6-proptests 重渲 AGENTS 地图`） |
+| 8ac2927 | merge master（T1／T2／T3／T4／T7／T8 已入，公式级证书 4 张） |
+| 421df4a | `py/certificates.py` 第二查分叉＋`AX-GLOSS.toml`／`AX-LEX.toml` 改指 `py/prop_tests.py`＋`selector`；**删** `AX-GLOSS.py`／`AX-LEX.py` 两软链 |
+| bd765ec | `CERTIFICATE-SCHEMA.md` 改记 `selector` 与分叉 |
 
-未改：任何公理 `statement`、`core/law/terms.toml`、`py/tide_poc.py`、`py/certificates.py`、
-`py/gates.py`、`generated/`（证书门重渲的 `generated/lean/axioms-used.tsv` 已回退）。
-分支 `feat/proptests-gloss-lex`（base master），不 merge。
+未改：任何公理 `statement`、`core/law/terms.toml`、`py/tide_poc.py`、`py/gates.py`、
+`generated/`（证书门重渲的 `generated/lean/axioms-used.tsv` 已回退）。
+`py/certificates.py` 的改动仅限第二查分叉与 `--add` 的 `--prover`／`--selector` 支持，
+Lean 档四查一字未改。分支 `feat/proptests-gloss-lex`（base master），不 merge。
 
 ## 八、下一步
 
