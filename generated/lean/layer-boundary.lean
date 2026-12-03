@@ -15,13 +15,12 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 6 处（逐条注释在公理上方）：
+  本册改写/降级 5 处（逐条注释在公理上方）：
     · ONT-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-04：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-05：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-08：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · ONT-24：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
-    · ONT-27：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 -/
 
 set_option autoImplicit false
@@ -31,7 +30,6 @@ axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
-axiom uBool : U → Prop
 axiom uGe : U → U → Prop
 
 -- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
@@ -62,7 +60,7 @@ axiom gateway : U → U
 axiom gen : U → U
 axiom hash : U → U
 axiom id_unit : U  -- 原 id
-axiom impl : U → U
+axiom impl : U → Prop
 axiom imports : U → U
 axiom live : U → Prop
 axiom nil : U
@@ -73,7 +71,7 @@ axiom param : U → Prop
 axiom passed : U → Prop
 axiom plan.component : U → Prop
 axiom plan.of : U → U
-axiom plate : U → U
+axiom plate : U → Prop
 axiom project : U → Prop
 axiom pure : U → Prop
 axiom red : U → Prop
@@ -206,6 +204,5 @@ axiom F_ONT_26 (p A B : U) : (Iff (red p) (∃ e : U, (And (And (live e) (Mem (s
 
 -- [ONT-27] 铭牌与实现同键
 --   原文：plate(k) → impl(k)
---   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_ONT_27 (k : U) : ((uBool (plate k)) → (uBool (impl k)))
+axiom F_ONT_27 (k : U) : ((plate k) → (impl k))
