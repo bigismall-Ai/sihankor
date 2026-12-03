@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-GLOSS"
 statement = "hash(pair(Phi, G)) = hash(Phi)"
-provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md", certificate = { prover = "prop-tests", proof = "core/law/axioms/AX-GLOSS.py", check = "env PYTHONPATH=py python3 py/prop_tests.py", hash = "sha256:522244e6eb4bbcfd4613abfe09c167b91b490eca9b1ec336f496f30d40e8e903" } }

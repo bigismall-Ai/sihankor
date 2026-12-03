@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-LEX"
 statement = "∀ x . registered(x) → terms(x) ⊆ W"
-provenance = { ruling = "structure-and-rt", source = "core/law/rulings/structure-and-rt.md" }
+provenance = { ruling = "structure-and-rt", source = "core/law/rulings/structure-and-rt.md", certificate = { prover = "prop-tests", proof = "core/law/axioms/AX-LEX.py", check = "env PYTHONPATH=py python3 py/prop_tests.py", hash = "sha256:522244e6eb4bbcfd4613abfe09c167b91b490eca9b1ec336f496f30d40e8e903" } }
