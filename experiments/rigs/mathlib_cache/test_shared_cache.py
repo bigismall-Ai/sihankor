@@ -32,10 +32,10 @@ def make_worktree(root: Path, manifest: str = '{"version":"1.0.0","packages":[]}
     return root
 
 
-def run_setup(*args: str) -> subprocess.CompletedProcess:
+def run_setup(*args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["bash", str(SCRIPT), *args],
-        text=True, capture_output=True, timeout=120,
+        text=True, capture_output=True, timeout=120, encoding="utf-8", env=env,
     )
 
 
@@ -102,6 +102,64 @@ class SharedCacheTest(unittest.TestCase):
         self.assertTrue(self.link().is_symlink())
         target = Path(os.path.realpath(self.link()))
         self.assertTrue((target / "mathlib" / "local.olean").is_file())
+
+
+    def test_dry_run_touches_nothing(self) -> None:
+        cp = run_setup("--worktree", str(self.wt), "--shared", str(self.shared),
+                       "--seed-from", str(self.seed), "--dry-run")
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+        self.assertIn("dry-run", cp.stdout)
+        self.assertFalse(self.shared.exists())
+        self.assertFalse((self.wt / "lean" / "analysis" / ".lake").exists())
+
+    def test_rollback_restores_local_dir(self) -> None:
+        local = self.wt / "lean" / "analysis" / ".lake" / "packages"
+        (local / "mathlib").mkdir(parents=True)
+        (local / "mathlib" / "local.olean").write_text("y", encoding="utf-8")
+        # 共享缓存同键已有 mathlib → 触发「本地目录改名留档」再建链；在链接前注入故障。
+        cached = self.shared / "mathlib" / key_of(self.wt / "lean" / "analysis") / "packages" / "mathlib"
+        cached.mkdir(parents=True)
+        (cached / "cached.olean").write_text("z", encoding="utf-8")
+        env = dict(os.environ, SIH_CACHE_FAULT="before-link")
+        cp = run_setup("--worktree", str(self.wt), "--shared", str(self.shared), env=env)
+        self.assertNotEqual(cp.returncode, 0)
+        self.assertIn("回滚", cp.stderr)
+        self.assertTrue(local.is_dir())
+        self.assertFalse(local.is_symlink())
+        self.assertTrue((local / "mathlib" / "local.olean").is_file())
+        self.assertEqual(list(local.parent.glob("packages.local-*")), [])
+
+    def test_sh_invocation_refused(self) -> None:
+        cp = subprocess.run(["sh", str(SCRIPT), "--help"], text=True,
+                            capture_output=True, encoding="utf-8")
+        self.assertNotEqual(cp.returncode, 0)
+        self.assertIn("bash", cp.stderr)
+
+    def test_preflight_refuses_readonly_shared(self) -> None:
+        ro = self.root / "ro"
+        ro.mkdir()
+        os.chmod(ro, 0o555)
+        try:
+            cp = run_setup("--worktree", str(self.wt), "--shared", str(ro),
+                           "--seed-from", str(self.seed))
+        finally:
+            os.chmod(ro, 0o755)
+        self.assertNotEqual(cp.returncode, 0)
+        self.assertIn("不可写", cp.stderr)
+        self.assertFalse((self.wt / "lean" / "analysis" / ".lake").exists())
+
+    def test_idempotent_with_readonly_cache(self) -> None:
+        args = ("--worktree", str(self.wt), "--shared", str(self.shared),
+                "--seed-from", str(self.seed))
+        self.assertEqual(run_setup(*args).returncode, 0)
+        key_dir = self.shared / "mathlib" / key_of(self.wt / "lean" / "analysis")
+        os.chmod(key_dir, 0o555)
+        try:
+            cp = run_setup(*args)
+        finally:
+            os.chmod(key_dir, 0o755)
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+        self.assertIn("已装配", cp.stdout)
 
 
 if __name__ == "__main__":
