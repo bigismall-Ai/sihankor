@@ -354,10 +354,12 @@ class Taskbook2CollectTest(unittest.TestCase):
                                     repo_dir=repo)
             self.assertEqual(cres["status"], "ok",
                              f"已合并旧活无法补办验收：{cres.get('detail')}")
-            # 补办不是免检：五项 close 必须出现在收稿步骤里。
+            # 补办不是免检：close 检查项必须出现在收稿步骤里。
+            # OPT-N3：收口闸新增 leak_screen 项（泄漏筛 report-only），close 检查项
+            # 由五项变六项——数目随政策件 [[close_checks]] 现读，此处照实点 6。
             close_steps = [s for s in cres["detail"]["steps"]
                            if str(s.get("step", "")).startswith("close:")]
-            self.assertEqual(len(close_steps), 5, "补合并补办时 close 五项没真跑")
+            self.assertEqual(len(close_steps), 6, "补合并补办时 close 检查项没真跑")
 
     def test_03e_dispatch_uses_checkpoint_and_stream_diagnostics(self):
         """施工超时30分钟、长测前检查点、mcode流式诊断真进argv。"""

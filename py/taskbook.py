@@ -46,6 +46,7 @@ stdout 末行输出单行 JSON（tool/op/status/violations…）。
 """
 from __future__ import annotations
 
+import ast
 import fnmatch
 import hashlib
 import json
@@ -64,8 +65,8 @@ POLICY = ROOT / "core" / "law" / "taskbook-policy.toml"
 TOOL = "taskbook"
 
 ANTIPATTERN_KINDS = ("wordlist", "slot_missing", "slot_element", "redblue_cross")
-CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_check",
-                "commit_prefix")
+CLOSE_KINDS = ("git_commits", "leak_screen", "unittest_discover", "gates_twice",
+                "supplement_check", "commit_prefix")
 # 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
 LINT_GATES = ("hard", "report")
 RESOLVE_KINDS = ("union", "take_side_then_rerender", "abort")
@@ -78,6 +79,8 @@ SECRET_BOUNDARY_ROUTES = ("external-own-credentials", "broker-token")
 PROFILE_REQUIRED = ("repo_match", "exam_glob", "exam_run_cmd", "gates_cmd",
                      "gates_pass", "supplement_cmd")
 GATES_PASS_KINDS = ("green", "same_as_first")
+# 呈现口径（非判据）：泄漏筛上下文句的截断长度——报告可读性上限，不参与命中判定。
+_LEAK_CONTEXT_MAX = 160
 
 
 class PolicyError(Exception):
@@ -209,6 +212,30 @@ def load_policy(path: Path = POLICY) -> dict:
         kind = str(chk.get("kind", "")).strip()
         if kind not in CLOSE_KINDS:
             raise PolicyError(f"政策件收口检查项 {cid} 的 kind={kind!r} 越闭集 {list(CLOSE_KINDS)}")
+
+    # —— [close.leak_screen]：泄漏筛判据（装载即验，fail-closed）——
+    #   report_only=true 硬编码于法面：v1 拒绝任何把它设 false 的政策件
+    #   （转红是后续批的人裁事——本批不做开关）。
+    ls = close.get("leak_screen")
+    if not isinstance(ls, dict):
+        raise PolicyError("政策件缺 [close.leak_screen]（泄漏筛判据没写）")
+    if ls.get("report_only") is not True:
+        raise PolicyError(f"政策件 [close.leak_screen].report_only={ls.get('report_only')!r} "
+                          "——v1 只许 report_only=true（转红是后续批的人裁事）")
+    min_len = ls.get("min_len")
+    if not isinstance(min_len, int) or isinstance(min_len, bool) or min_len < 1:
+        raise PolicyError("政策件 [close.leak_screen].min_len 须是正整数")
+    for key, id_key in (("whitelist_paths", "path"), ("whitelist_substrings", "text")):
+        items = ls.get(key, [])
+        if not isinstance(items, list):
+            raise PolicyError(f"政策件 [close.leak_screen].{key} 须是表")
+        for it in items:
+            if not isinstance(it, dict):
+                raise PolicyError(f"政策件 [close.leak_screen].{key} 的条目不是表")
+            if not str(it.get(id_key, "")).strip():
+                raise PolicyError(f"政策件 [close.leak_screen].{key} 有条目缺 {id_key}")
+            if not str(it.get("why", "")).strip():
+                raise PolicyError(f"政策件 [close.leak_screen].{key} 的条目缺 why（白名单增删走人签）")
 
     _check_phase2_sections(doc)
     return doc
@@ -928,6 +955,170 @@ def check_exam_run(policy: dict, worktree: Path, exam_files: list[str],
             return {"ok": False, "detail": f"考题 {stem} 实跑红（{' | '.join(tail)[:400]}）",
                     "runs": outs}
     return {"ok": True, "detail": "考题实跑绿：" + "、".join(outs), "runs": outs}
+
+
+def _leak_literals(src: str, min_len: int) -> list[tuple[int, str, str]]:
+    """抽考题件里的字面量（ast 解析，不裸正则）：返回 [(行号, 类别, 值文本)]。
+
+    字符串按字符数过门槛；数值按 repr 文本长度过门槛（短数不入筛面）；bool 跳过。
+    """
+    out: list[tuple[int, str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    try:
+        tree = ast.parse(src)
+    except SyntaxError as exc:
+        raise ValueError(f"语法解析不过：{exc}") from exc
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant):
+            continue
+        val = node.value
+        if isinstance(val, bool) or not isinstance(val, (str, int, float)):
+            continue
+        if isinstance(val, str):
+            if len(val) < min_len:
+                continue
+            kind, text = "str", val
+        else:
+            text = repr(val)
+            if len(text) < min_len:
+                continue
+            kind = "num"
+        if (kind, text) in seen:
+            continue          # 同一字面量在考题件里出现多次＝一处泄漏候选（取首处行号）
+        seen.add((kind, text))
+        out.append((node.lineno, kind, text))
+    return out
+
+
+def _leak_fingerprint(kind: str, value: str) -> str:
+    """字面量指纹（sha256 前 12 位）——字面量值不进报告原文，只进指纹。"""
+    material = ("s:" if kind == "str" else "n:") + value
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
+
+
+def _diff_added_lines(worktree: Path, base: str) -> tuple[dict[str, list[tuple[int, str]]], str]:
+    """解析 git diff base...HEAD 的新增行：返回 {路径: [(新文件行号, 行文本)]} 与失败原因。"""
+    code, out = _git(["diff", "--unified=0", "--no-color", f"{base}...HEAD"], worktree)
+    if code != 0:
+        return {}, f"git diff {base}...HEAD 读不出来：{out.strip()[:200]}"
+    files: dict[str, list[tuple[int, str]]] = {}
+    cur: str | None = None
+    newno = 0
+    for line in out.splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].strip()
+            if path == "/dev/null":
+                cur = None
+                continue
+            if path.startswith("b/"):
+                path = path[2:]
+            cur = path
+            files.setdefault(cur, [])
+            continue
+        if line.startswith("@@"):
+            m = re.search(r"\+(\d+)", line)
+            newno = int(m.group(1)) if m else 1
+            continue
+        if cur is None:
+            continue
+        if line.startswith("+"):
+            files[cur].append((newno, line[1:]))
+            newno += 1
+    return files, ""
+
+
+def _leak_whitelisted_path(path: str, patterns: list[str]) -> bool:
+    """实现件路径命中白名单 glob 即豁免该件（法源册/生成物面不是实现件）。"""
+    for pat in patterns:
+        if fnmatch.fnmatch(path, pat) or fnmatch.fnmatch(path, pat.replace("/**", "/*")):
+            return True
+    return False
+
+
+def check_leak_screen(policy: dict, worktree: Path, base: str,
+                      exam_files: list[str], profile: dict | None = None) -> dict:
+    """泄漏筛（report-only）——考题件字面量 × 实现件 diff 新增行。
+
+    对每对（考题件，实现件）：抽考题件里长度 ≥min_len 的字符串/数值字面量（ast 解析），
+    在实现件 diff 的**新增行**里查原样出现；命中列四元组（考题件:行／字面量指纹／
+    实现件:行／上下文一句话）。字面量值不进报告原文（只进指纹），上下文句里命中片段
+    就地脱敏（照 guard-secrets 的绊线口径：记指纹不记原文）。
+
+    判据住政策件 [close.leak_screen]（report_only／min_len／白名单两张表）；
+    本面只读不动任何考题（R7：考题清单冻结口径）。report_only 时命中不拦截。
+    """
+    cfg = policy.get("close", {})
+    spec = cfg.get("leak_screen") or {}
+    if spec.get("report_only") is not True:
+        return {"ok": False, "detail": "政策件 [close.leak_screen].report_only≠true——拒跑"
+                                       "（v1 只许 report-only）", "hits": [], "skipped": []}
+    min_len = int(spec.get("min_len", 8))
+    wl_paths = [str(x.get("path", "")) for x in (spec.get("whitelist_paths") or [])
+                if isinstance(x, dict)]
+    wl_subs = [str(x.get("text", "")) for x in (spec.get("whitelist_substrings") or [])
+               if isinstance(x, dict)]
+
+    if not exam_files:
+        return {"ok": True, "detail": "没有考题件清单（无考题面可对，泄漏筛无对象）",
+                "hits": [], "skipped": []}
+    added, derr = _diff_added_lines(worktree, base)
+    if derr:
+        return {"ok": False, "detail": derr, "hits": [], "skipped": []}
+
+    exam_set = {str(x) for x in exam_files}
+    impl_files = [p for p in added if p not in exam_set]
+    hits: list[dict] = []
+    skipped: list[str] = []
+    wl_files: list[str] = []
+    wl_literals = 0
+    for exam in exam_files:
+        if not str(exam).endswith(".py"):
+            skipped.append(f"{exam}：非 Python 考题件（跳过并列明，不硬解析）")
+            continue
+        exam_path = worktree / str(exam)
+        if not exam_path.is_file():
+            skipped.append(f"{exam}：考题件不在场（跳过并列明）")
+            continue
+        try:
+            lits = _leak_literals(exam_path.read_text(encoding="utf-8"), min_len)
+        except (OSError, UnicodeDecodeError) as exc:
+            skipped.append(f"{exam}：读不出来（{exc}）")
+            continue
+        except ValueError as exc:
+            skipped.append(f"{exam}：{exc}")
+            continue
+        if not lits:
+            continue
+        for impl in impl_files:
+            if _leak_whitelisted_path(impl, wl_paths):
+                wl_files.append(impl)
+                continue
+            for eline, kind, value in lits:
+                if any(sub and (sub in value or sub in impl) for sub in wl_subs):
+                    wl_literals += 1
+                    continue
+                for iline, text in added[impl]:
+                    if value in text:
+                        ctx = text.strip().replace(value, "<字面量已脱敏>")
+                        if len(ctx) > _LEAK_CONTEXT_MAX:
+                            ctx = ctx[:_LEAK_CONTEXT_MAX] + "…"
+                        hits.append({"exam": str(exam), "exam_line": eline,
+                                     "fingerprint": _leak_fingerprint(kind, value),
+                                     "impl": impl, "impl_line": iline, "context": ctx})
+                        break
+    detail = (f"泄漏筛（report-only）：考题 {len(exam_files)} 件 × 实现件 {len(impl_files)} 件；"
+              f"命中 {len(hits)} 处（不拦截）")
+    if hits:
+        detail += "；命中四元组（考题件:行｜指纹｜实现件:行｜上下文）：" + "；".join(
+            f"{h['exam']}:{h['exam_line']}｜{h['fingerprint']}｜{h['impl']}:{h['impl_line']}"
+            f"｜{h['context']}" for h in hits)
+    if wl_files:
+        detail += f"；白名单路径豁免 {len(set(wl_files))} 件"
+    if wl_literals:
+        detail += f"；白名单子串豁免字面量 {wl_literals} 处"
+    if skipped:
+        detail += "；跳过并列明：" + "、".join(skipped)
+    return {"ok": True, "detail": detail, "hits": hits, "skipped": skipped}
 
 
 def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
@@ -2018,6 +2209,8 @@ def run_close_checks(policy: dict, wt: Path, base: str, baseline_file: str | Non
             exam_files = res.get("exam_files", [])
         elif kind == "unittest_discover":
             res = check_exam_run(policy, wt, exam_files, profile)
+        elif kind == "leak_screen":
+            res = check_leak_screen(policy, wt, base, exam_files, profile)
         elif kind == "gates_twice":
             res = check_gates_twice(policy, wt, baseline, baseline_src,
                                     gates_cmd or chk.get("cmd"), profile)
