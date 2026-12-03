@@ -1,0 +1,326 @@
+{
+  "basis": {
+    "evidence_digest": "ed:9f575ea50e1d19a4",
+    "facts": 262,
+    "identities_stable": 262
+  },
+  "changes": [
+    {
+      "fact_id": "symbols:adjudged",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ancestor",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:carries",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:checkpoint_red",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ckhead",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ckpt",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:control_page",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:genesis",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:manifest",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:nodup",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:unresolved",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:9f575ea50e1d19a4",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "PGL-03",
+          "PGL-04",
+          "PGL-06",
+          "PGL-09",
+          "PGL-13",
+          "PGL-14"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "PGL-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "PGL-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "PGL-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "PGL-09 ← PGL-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "PGL-13 ← PGL-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "PGL-14 ← PGL-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 6,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 13,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "PGL-03",
+            "id": "C-PGL-03-b",
+            "note": "负例：父页号指空——引用的父不在册。"
+          },
+          {
+            "fact": "PGL-03",
+            "id": "C-PGL-03-c",
+            "note": "负例：非创世页空父——脱链页。"
+          },
+          {
+            "fact": "PGL-03",
+            "id": "C-PGL-03-d",
+            "note": "负例：页是自己的祖先——环。"
+          },
+          {
+            "fact": "PGL-04",
+            "id": "C-PGL-04-b",
+            "note": "负例：并集丢了页——再并不还原。"
+          },
+          {
+            "fact": "PGL-06",
+            "id": "C-PGL-06-b",
+            "note": "负例：私带字段——页里多塞了闭集外的 note。"
+          },
+          {
+            "fact": "PGL-06",
+            "id": "C-PGL-06-c",
+            "note": "负例：搬原文——字段合闭集但页里带着敏感原文。"
+          },
+          {
+            "fact": "PGL-09",
+            "id": "C-PGL-09-c",
+            "note": "负例：误报——先后有序不并发却报未裁红。"
+          },
+          {
+            "fact": "PGL-09",
+            "id": "C-PGL-09-d",
+            "note": "负例：谎报未裁——已有裁决还挂着红。"
+          },
+          {
+            "fact": "PGL-13",
+            "id": "C-PGL-13-b",
+            "note": "负例：一个批两份清单——唯一性破。"
+          },
+          {
+            "fact": "PGL-13",
+            "id": "C-PGL-13-c",
+            "note": "负例：清单不是批内每页的后代——p2 没被盖。"
+          },
+          {
+            "fact": "PGL-13",
+            "id": "C-PGL-13-d",
+            "note": "负例：清单漏页——声明的页号集与批面集合不等。"
+          },
+          {
+            "fact": "PGL-14",
+            "id": "C-PGL-14-b",
+            "note": "负例：岔了头却报健康——两个检查点头并存。"
+          },
+          {
+            "fact": "PGL-14",
+            "id": "C-PGL-14-c",
+            "note": "负例：新页漏盖——p3 够不到任何检查点头却报健康。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 33,
+        "fallback_books": [
+          "agent-runtime",
+          "context",
+          "ledger",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 33（无基线，首次）",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "符号 adjudged：type 从 '' 改成 'id -> id'",
+          "符号 ancestor：type 从 '' 改成 'id -> id'",
+          "符号 carries：type 从 '' 改成 'id'",
+          "符号 checkpoint_red：type 从 '' 改成 'set id'",
+          "符号 ckhead：type 从 '' 改成 'id'",
+          "符号 ckpt：type 从 '' 改成 'id'",
+          "符号 control_page：type 从 '' 改成 'id'",
+          "符号 genesis：type 从 '' 改成 'id'",
+          "符号 manifest：type 从 '' 改成 'id -> id'",
+          "符号 nodup：type 从 '' 改成 'set id'",
+          "符号 unresolved：type 从 '' 改成 'id -> id'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "PGL-03",
+            "fails": [],
+            "negative": 3,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "PGL-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "PGL-06",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "PGL-09",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "PGL-13",
+            "fails": [],
+            "negative": 3,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "PGL-14",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:cba9e53b52e6f959",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}
