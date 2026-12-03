@@ -70,11 +70,21 @@ $ python3 py/gates.py
 
 唯一红＝`证书` 的环境缺件（CONV-07／CONV-01：`lean/analysis/.lake/packages/mathlib` 不在，未验、非证明失败），与开工基线同形。首跑时 `执法登记` 也红，原因是台账行在门跑末尾才落、当次读到上一行；落行后复跑 `执法登记` 绿（27/28 即复跑读数）。
 
+收口闸（`close --base master`）：默认基线取自台账旧行（d57bb96），其红名单不含环境红 `证书`，故差一项；用本批开工基线件（`证书`／`聊天口`／`执法登记` 三道，均为主检出环境或旧账）复跑：
+
+```
+合计：0/7 项红（close 只核验，不合并）
+  ✓ gates 两趟对照——第二趟不劣于第一趟（Δ=0 ≤ 带值 1；红 1 道：证书；基线来源：参数件）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）
+```
+
 ### 提交
 
 - `c61b2b7 law: 立 RUL drift-attribution（待签）——旧签包记签发时点身份，漂移须可追溯`
 - `9a9a27e feat(signoff): 红线六身份漂移归因——已签包身份链多跳＋drift_attributed 过程事件`
 - `8f22c25 chore: 漂移归因入法源通行证册＋回调生成面与运行时用例计数（29→30）`
+- `02c6998 docs: K1 漂移归因施工报告（真实读数＋偏差如实）`
+- `5c3c87d docs: AGENTS 补笔（报告入图，裁定 87／地图含 REPORT-k1-drift）`
 
 工作树末态干净，未 merge、未 push。
 
