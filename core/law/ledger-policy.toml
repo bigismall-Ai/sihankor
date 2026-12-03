@@ -61,3 +61,132 @@ legacy_path = "core/law/signoffs.ndjson"
 kind_key = "kind"                  # 核签事件闭集（auto_signed/human_signed/…）
 default_kind = "signoff_event"
 entity_key = "packet_hash"
+
+# ════════════════════════════════════════════════════════════════════════════
+# 活页账 v1（page-ledger-v1）——[page] 段，求值件 py/page_ledger/（spec §4）。
+# 本段只属活页账；上方 [db]/[chain]/[streams] 供旧 SQLite 底座，一字不改。
+# 装载即验（fail-closed）：缺段／kind 越闭集／public 与 sensitive 交叠／
+#   semantic_fields 或 decision_fields 不在 public_fields 内／observation 的 semantic 掺结果
+#   ——一律拒载（py/page_ledger/policy.py 只求值，规则住本段）。
+# 字段面口径：public_fields＝页面上公开的键闭集；sensitive_fields＝只进加密抽屉的键；
+#   两集合不交叠。semantic_fields 与 decision_fields 必须 ⊆ public_fields（ID 只对公开面
+#   做承诺：semantic_id 对「是什么」，decision_hash 对「结果/裁决」）。
+# observation（观察类）的 semantic_fields 绝不含结果——结果进 decision_fields，从而
+#   同 commit 同 gates_sha 的 reject/ok 必然冲突（spec §3.2／§7）。
+# refs 形如 "<prefix>:<value>"，前缀须在每 kind 的 ref_prefixes 闭集内。
+# ════════════════════════════════════════════════════════════════════════════
+
+[page]
+version = "page-v1"
+canon = "json-sort-utf8"
+hash = "sha256"
+batch_control = "batch:control"
+genesis_kind = "genesis"
+manifest_kind = "batch_manifest"
+checkpoint_kind = "checkpoint"
+conflict_kind = "conflict_resolved"
+normalization_version = "wk-v1"
+by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator"]
+human_names = ["moc"]
+agent_names = ["ZCode","mcode","opencode","Qwen"]
+
+[page.drawer]
+# 抽屉（敏感原文加密存放）的根与主钥来源；缺钥／坏钥一律 fail-closed（spec §10）。
+root_env = "SIH_DRAWER_ROOT"
+key_env = "SIH_DRAWER_KEY"
+key_file_env = "SIH_DRAWER_KEY_FILE"
+default_root = "~/.sih/sihankor/drawer"
+
+[page.export]
+# 导出扫描禁词（大小写不敏感子串）：秘密、绝对路径、加密抽屉痕迹；命中即拒导。
+forbidden_patterns = ["-----BEGIN", "sk-", "ghp_", "xoxb", "/Users/", "/home/", "C:\\", ".sih", "password", "secret"]
+
+# ── 每 kind 合并策略与字段面（A2 按 spec §4.2 表逐行落地） ─────────────────
+
+[page.kinds.gate_run]
+semantic_fields = ["commit", "gates_sha"]
+decision_fields = ["dirty", "gates"]
+public_fields = ["commit", "dirty", "gates", "gates_sha"]
+sensitive_fields = []
+merge_mode = "observation"
+human_by_required = false
+ref_prefixes = ["commit", "gates_sha", "page"]
+
+[page.kinds.lease_event]
+# 终局事件闭集：一旦落终局即不可再转；冲突对＝同实体并发落两终局事件即冲突（spec §7）。
+semantic_fields = ["lease_id", "event"]
+decision_fields = ["lease_id", "event", "branch", "base_commit"]
+public_fields = ["lease_id", "event", "branch", "base_commit", "holder", "run_id"]
+sensitive_fields = ["worktree", "note"]
+merge_mode = "decision"
+human_by_required = false
+terminal_events = ["cancelled", "expired", "returned"]
+conflict_pairs = [["returned", "cancelled"], ["returned", "expired"], ["cancelled", "expired"]]
+ref_prefixes = ["lease", "page"]
+
+[page.kinds.taskbook_run]
+# 终局事件闭集与冲突对口径同 lease_event（spec §4.2 补充键）。
+semantic_fields = ["run_id", "event"]
+decision_fields = ["run_id", "event"]
+public_fields = ["run_id", "event", "branch", "spec_sha256", "backend", "seat"]
+sensitive_fields = ["spec_path", "worktree", "output_file", "note"]
+merge_mode = "decision"
+human_by_required = false
+terminal_events = ["cancelled", "collected", "merged"]
+conflict_pairs = [["merged", "cancelled"], ["collected", "cancelled"]]
+ref_prefixes = ["run", "spec", "page"]
+
+[page.kinds.work_dispatch]
+# 工作号精确判同：semantic 只含 work_key（goal/action 原文进抽屉，key 是公开派生物）。
+semantic_fields = ["work_key"]
+decision_fields = ["work_key", "lease_id", "fence", "status"]
+public_fields = ["work_key", "intent_id", "lease_id", "fence", "status"]
+sensitive_fields = ["goal", "action", "note"]
+merge_mode = "work"
+human_by_required = false
+ref_prefixes = ["work", "lease", "page"]
+
+[page.kinds.work_result]
+semantic_fields = ["work_key"]
+decision_fields = ["work_key", "outcome", "result_ref"]
+public_fields = ["work_key", "outcome", "result_ref", "commit"]
+sensitive_fields = ["summary", "note"]
+merge_mode = "work"
+human_by_required = false
+ref_prefixes = ["work", "commit", "page"]
+
+[page.kinds.batch_manifest]
+semantic_fields = ["batch_id"]
+decision_fields = ["page_count", "page_ids_root"]
+public_fields = ["batch_id", "page_count", "page_ids_root"]
+sensitive_fields = []
+merge_mode = "decision"
+human_by_required = false
+ref_prefixes = ["page"]
+
+[page.kinds.checkpoint]
+semantic_fields = ["set_root"]
+decision_fields = ["heads", "set_root", "page_count"]
+public_fields = ["heads", "set_root", "page_count"]
+sensitive_fields = []
+merge_mode = "decision"
+human_by_required = false
+ref_prefixes = ["page"]
+
+[page.kinds.conflict_resolved]
+semantic_fields = ["conflict_key"]
+decision_fields = ["chosen", "resolved"]
+public_fields = ["conflict_key", "chosen", "resolved"]
+sensitive_fields = ["reason"]
+merge_mode = "adjudication"
+human_by_required = true
+ref_prefixes = ["page"]
+
+[page.kinds.genesis]
+semantic_fields = ["archive_root"]
+decision_fields = ["archive_root", "archive_page_count"]
+public_fields = ["archive_root", "archive_page_count", "ledger_version", "created_at"]
+sensitive_fields = []
+merge_mode = "control"
+human_by_required = true
+ref_prefixes = ["archive", "page"]
