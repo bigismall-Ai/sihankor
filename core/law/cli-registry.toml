@@ -470,3 +470,10 @@ path = "py/page_ledger/extverify.py"
 usage = "活页账外部独立验证器（page_ledger.extverify）——只凭导出物裸跑验真（spec v2 §7，C 席）。"
 in_gates = false
 note = "活页账 v2 外部验证器（C 席，spec-page-ledger-v2 §7）：python3 -m page_ledger.extverify <pages.jsonl|导出目录>——只凭公开导出物（pages.jsonl＋policy-snapshot.json）裸跑验真，重算 page_id/semantic_id/decision_hash＋DAG/清单/检查点全套＋refs 指空三形，政策版本不认即拒验；不读抽屉、不读本机 ops、不读仓内政策件；非独立门（考题面在 runtime/tests/test_extverify，即 runtime/tests/test_page_ledger_extverify.py）；py/ 子包件经模块形 -m 调用"
+
+[[cli]]
+name = "work-dedupe"
+path = "py/work_dedupe.py"
+usage = "工作判重语义候选器（work_dedupe）——L2 词族＋L3 塔/眼提名，**只列不判**。"
+in_gates = false
+note = "活页账 v2 波四 G 语义候选批（spec-page-ledger-v2 §10，2026-12-03）：L2 词族（core/law/work-terms.toml）＋L3 打分（Tower.score＋eye-llm-judge 追加提名）只列候选不判——candidates 只进派单报告附注（taskbook dispatch 的 detail.dedupe），永不单独否决/合并，任何路由效果须人签 cluster 页；缺席纪律＝塔/眼缺席如实注记退精确层（L1 精确 work_key 闸照常执法），配置坏 fail-closed；判据住 core/law/work-dedupe-policy.toml；非独立门（考题面在 runtime/tests/test_work_dedupe.py）"
