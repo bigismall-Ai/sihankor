@@ -129,7 +129,7 @@ CHANGED agent-runtime / context / nameplate-registry / tide-transaction
 
 ## 八、提交与纪律
 
-- 细粒度提交（B0 引擎、B1 预登记、B2 count、B3a/b/c、B4a/b/c/d、B5a/b，共 12 笔），均走 pre-commit 钩子，**未用 `--no-verify`、未 `2>/dev/null`**。
+- 细粒度提交：12 笔施工（B0 引擎、B1 预登记、B2 count、B3a/b/c、B4a/b/c/d、B5a/b）＋3 笔收口（B6 文档、AGENTS 重渲、报告补读数）；均走 pre-commit 钩子，**未用 `--no-verify`、未 `2>/dev/null`**。
 - `render_book`／`Translator`（旧译法）一行未碰；`sorts.toml` 一字未改。
 - `set *` 已降为 `∀ α. set α` 的糖（解析层化归），保留 `sorts.toml` 立下的默认 claim；显式 `∀ α` 的残余是硬错。无两套语义并存。
 - 归因：本批跨符号同批，所有「书翻绿」读数标 **confounded**；未把后续种类对齐的功劳记到泛型头上。
