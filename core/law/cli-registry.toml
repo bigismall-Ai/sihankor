@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；廿九道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；三十道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -136,6 +136,13 @@ in_gates = true
 note = "门「内核对表」（--check）"
 
 [[cli]]
+name = "lawcov"
+path = "py/lawcov.py"
+usage = "法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。"
+in_gates = true
+note = "门「法源覆盖」（F2 法源变更签核闸：总审计 A3 第 5 项结构性绕过——git merge 不触发 pre-commit，L2／N1 由此无签核包入库；本门不看提交信息，机械对表签核台账的已签事件 changes＋时间窗，merge 提交照算，另挂 post-merge 自检。基线缺省 9b8b65c4（A3 固定点），可 --base 改；L2／N1 补签前本门在 master 上预期红）"
+
+[[cli]]
 name = "hookgate"
 path = "py/hookgate.py"
 usage = "提交门（第十六道）：GRA-14 执法面的在位检查。"
@@ -196,7 +203,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完廿九道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完三十道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

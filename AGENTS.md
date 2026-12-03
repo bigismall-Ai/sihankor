@@ -31,14 +31,14 @@
 - 材料断言：269 条（core/mathematical-model/_material/claims.toml）
 - 裁定：87 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：29 道（py/gates.py GATES 现数）
-- CLI：62 件仓内（被门引 29 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- 门：30 道（py/gates.py GATES 现数）
+- CLI：63 件仓内（被门引 30 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（29 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（30 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
@@ -68,8 +68,9 @@
 27. 模型覆盖 ← model-coverage（py/model_coverage.py）
 28. 真机运行时 ← runtime-tests（py/runtime_tests.py）
 29. 接门 ← gate-wiring（py/gate_wiring.py）
+30. 法源覆盖 ← lawcov（py/lawcov.py）
 
-命令（62 件仓内＋3 行指针）：
+命令（63 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -87,6 +88,7 @@
 - pcm（门） 铁鸟 PCM（产品校准监控 PoC）——每批跑标准任务集，量测「法源预测 vs 铁鸟实测」的偏差。
 - crosscheck（门） 真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。
 - kernel-check（门） 内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。
+- lawcov（门） 法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。
 - hookgate（门） 提交门（第十六道）：GRA-14 执法面的在位检查。
 - context-assembler（门） 上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 - guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
@@ -95,7 +97,7 @@
 - enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
 - four-numbers 四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
 - plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
-- gates 总门禁（gates）——一条命令跑完廿九道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完三十道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
