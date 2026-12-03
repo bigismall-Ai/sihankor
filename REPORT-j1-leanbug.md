@@ -152,7 +152,7 @@ H1SubtypeTest：    Ran 4 tests … OK
 
 ---
 
-## 五、`py/gates.py` 一次
+## 五、`py/gates.py`（提交后跑，终读数）
 
 ```
 28 道门：26/28 绿
@@ -161,9 +161,13 @@ H1SubtypeTest：    Ran 4 tests … OK
 两红均为**基线既有**，与本批改动无关：
 
 - **证书**：`CONV-07`／`CONV-01` 的 `mathlib 包未装配`（`env_missing`；未验，非证明失败），H3/H5 报告同款；
-- **执法登记**：门禁台账末行 commit 与 HEAD 不一致（台账只在「HEAD∧干净树」的合并时点重跑，会话工作树必显旧），H3/H5 报告同款。
+- **执法登记**：门禁台账最新行 `dirty=true`／commit 与 HEAD 不一致（gates 自身跑 `lean_sketch --all`
+  会重写生成物，把树弄脏后才落台账行），H3/H5 报告同款。
 
-（本批在提交前先跑过一次是 25/28——多出来的一红是 **自报**：`AGENTS.md` 在 master 上就已陈旧，H5 报告未随批重渲；本批已用 `py/guide.py --agents` 重渲修好，提交后应为 26/28。）
+**一个操作注记（给下一个人）**：`py/hooks/pre-commit` 与 `py/gates.py` 里跑的是
+`lean_sketch --all`（**无** `--semantic`），会把 `generated/lean/` 重写成旧译法；
+本批提交按仓内既有口径以 `--semantic` 重渲后入库（提交后再次 `--semantic` 重渲把工作树复原）。
+若后续提交发现 `generated/lean/` 变回旧译法，是钩子的已知行为，不是本批回退。
 
 ---
 
@@ -172,6 +176,6 @@ H1SubtypeTest：    Ran 4 tests … OK
 1. `fix(lean): 齐次等式显式写出 coercion（AGT-17 真类型化）＋单条 Lean 拒收回退留痕`
 2. `test(j1): 混排误升红回归四例（引擎修正／真编译／单条回退／错误不吞）`
 3. `chore: 语义档重渲 14 本（H3/H5 签名合并后首次重渲；AGT-17 真类型化；头注新增判定不一致计数）`
-4. `docs: J1 报告入仓根＋AGENTS 重渲`
+4. `docs: J1 报告入仓根＋AGENTS 重渲`（两份：报告本体、AGENTS 收入报告清单）
 
 不 merge；close 以 `--base master` 另行收口。
