@@ -1375,6 +1375,57 @@ def _runs_optional_fields(policy: dict) -> list[str]:
 RUNS_STREAM = "taskbook-runs"
 
 
+# ── 活页账双写（F 席，spec-page-ledger-v1 §11；缺省 off 零行为变化） ───────
+# 页面投影（政策件 [page.kinds.taskbook_run]）：public 六键＋sensitive 四键恰闭集；
+#   draft 的 ts/session_pid/steps/model/model_snapshot 不进页。敏感非空 ⇒ 须有抽屉
+#   （env 给根与钥，缺一即抛）；全空 ⇒ 不建抽屉不承诺。
+_TASKBOOK_PAGE_PUBLIC = ("run_id", "event", "branch", "spec_sha256", "backend", "seat")
+_TASKBOOK_PAGE_SENSITIVE = ("spec_path", "worktree", "output_file", "note")
+
+
+def _page_ledger_emit_taskbook(draft: dict) -> None:
+    """SIH_PAGE_LEDGER 开着才把本次派工行双写成 taskbook_run 页；失败即抛，不吞。
+
+    by="taskbook"、via="taskbook.py"；semantic＝{run_id,event}；decision＝同两键；
+    refs＝run:<run_id>／spec:<spec_sha256>。缺 SIH_LEDGER_HOME 即抛——fail-closed。
+    """
+    from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    if not writer.page_ledger_enabled():
+        return
+    page_policy = writer.load_policy()
+    payload = {key: ("" if draft.get(key) is None else draft.get(key))
+               for key in _TASKBOOK_PAGE_PUBLIC + _TASKBOOK_PAGE_SENSITIVE}
+    run_id = str(draft.get("run_id", ""))
+    event = str(draft.get("event", ""))
+    drawer = None
+    if writer.sensitive_nonempty(page_policy, "taskbook_run", payload):
+        drawer = writer.shadow_drawer(page_policy)
+    writer.emit(
+        root=writer.shadow_root(),
+        kind="taskbook_run",
+        entity_key=run_id,
+        semantic_key={"run_id": run_id, "event": event},
+        decision={"run_id": run_id, "event": event},
+        payload=payload,
+        refs=(f"run:{run_id}", f"spec:{draft.get('spec_sha256', '')}"),
+        by="taskbook",
+        via="taskbook.py",
+        batch_id=writer.shadow_batch_id(),
+        ts=draft.get("ts") or None,
+        drawer=drawer,
+        policy=page_policy,
+    )
+
+
+def read_pages_for_stream(stream: str) -> list[dict]:
+    """只读投影：SIH_LEDGER_HOME 页集合里流 stream（taskbook-runs）的行。
+
+    默认读面不切换（仍读旧 DB 流 taskbook-runs）——只供测试与一致对表用（spec §11）。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    return writer.read_pages_for_stream(writer.shadow_root(), stream)
+
+
 def _ledgerdb():
     """装载台账底座（py/ledgerdb.py·S1）——执行根只求值，判据住 ledger-policy.toml。"""
     if str(ROOT / "py") not in sys.path:
@@ -1508,6 +1559,7 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
             ld.append_event(conn, RUNS_STREAM, str(draft.get("event")),
                             str(draft.get("run_id") or ""), payload=draft,
                             ts=ts or None, policy=pol)
+            _page_ledger_emit_taskbook(draft)
         finally:
             conn.close()
         return draft
