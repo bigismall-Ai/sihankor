@@ -106,7 +106,21 @@ guide --check 绿：注册表对盘对表、usage 机械抄、AGENTS 新鲜度�
 
 最终（报告提交后干净 HEAD 重跑）：
 
-<!-- GATES_FINAL -->
+```
+[PASS] 自检　[PASS] 裁定　[FAIL] 证书（既有欠账黄：AX-GLOSS／AX-LEX）
+[PASS] 见证　[PASS] 推导　[PASS] 覆盖　[PASS] 合拢　[PASS] 词册　[PASS] 符号
+[PASS] 核签　[PASS] 誊写　[PASS] Lean　[PASS] 通道　[PASS] 视图　[PASS] 铁鸟
+[PASS] 真机对表　[PASS] 内核对表　[PASS] 提交门　[PASS] 自报　[PASS] 装配
+[PASS] 意图链　[FAIL] 聊天口（既有：tower_onnx 缺件）
+[PASS] 严酷　[PASS] 防漂　[FAIL] 执法登记（既有：门禁台账过旧，最新行 commit 8d1e1d1e92ef ≠ HEAD c8d352416853）
+[PASS] 模型覆盖　[PASS] 真机运行时　[PASS] 接门
+
+28 道门：25/28 绿
+{"tool": "gates", "status": "reject", "detail": {"failed": ["证书", "聊天口", "执法登记"], "forms_pending": []}}
+```
+
+对照结论：最终红门集合与基线**完全一致**（证书／聊天口／执法登记，均为本批之前既有红）；
+本批新增的「自报」「模型覆盖」「真机运行时」均绿，未引入新红。
 
 ## 四、边界与未做
 
