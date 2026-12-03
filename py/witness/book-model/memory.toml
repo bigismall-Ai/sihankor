@@ -516,7 +516,7 @@ args = [800]
 value = ["r1"]
 
 [[fn]]
-name = "rec"
+name = "rec_triple"
 args = ["e2"]
 value = ["b1", "cp1", "out1"]
 

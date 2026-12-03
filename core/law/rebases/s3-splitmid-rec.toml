@@ -1,0 +1,105 @@
+# 指纹变更申报：S3 拆名第二波·中风险第 2 条（rec）。
+# 依据：rec(e) = (a, d) 是二元记录（AGT-03／AGT-15）；
+#       rec(e) = (b, c, output(b)) 是三元记录（AGT-20）——返回元数一名两义，拆开。
+# 只换名字，不动语义：rec_pair＝二元读法；
+#                     rec_triple＝三元读法。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+# 裁定引用落到类型层父裁定 p2-type-names。
+
+[[rebase]]
+fact_id = "AGT-03"
+old = "si:2b79c18b69845b91"
+new = "si:4070093be69f2467"
+reason = "rec→rec_pair（二元读法：rec_pair(e) = (a, d)）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-15"
+old = "si:3113e253dfecac9a"
+new = "si:fdee92a727efbb50"
+reason = "rec→rec_pair（二元读法：rec_pair(x) = (a, d)）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-20"
+old = "si:0e55e7036086930a"
+new = "si:d3da4aa16d3c3625"
+reason = "rec→rec_triple（三元读法：rec_triple(e) = (b, c, output(b))）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-21"
+old = "si:41eff9e75a88dfcf"
+new = "si:8c77f6e6cbf08e20"
+reason = "上游身份变（derived_from 含 AGT-03——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-05"
+old = "si:754c6c2399830d62"
+new = "si:111e4bf2b98519b1"
+reason = "上游身份变（derived_from 含 AGT-03——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "LSE-14"
+old = "si:ba24a58952e364bd"
+new = "si:2c493d2d6f1dc37f"
+reason = "上游身份变（derived_from 含 LSE-05——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-02"
+old = "si:e89fe07b8a8f0500"
+new = "si:aae3e69d8f12c60b"
+reason = "上游身份变（derived_from 含 AGT-20——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-05"
+old = "si:4dcdaeb45e7c4c01"
+new = "si:e9c462bd0d76f47c"
+reason = "上游身份变（derived_from 含 AGT-20——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-07"
+old = "si:95b7d7fc603d17cd"
+new = "si:fc70e9daa656827c"
+reason = "上游身份变（derived_from 含 AGT-03／MEM-05——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-10"
+old = "si:b319b9f75776452a"
+new = "si:b0c783471ea5beea"
+reason = "上游身份变（derived_from 含 MEM-05——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-12"
+old = "si:08281c88ad69d329"
+new = "si:867e277037411963"
+reason = "上游身份变（derived_from 含 MEM-10——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-13"
+old = "si:f33234d99885c6b5"
+new = "si:33d19adb154d4daa"
+reason = "上游身份变（derived_from 含 MEM-05——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-14"
+old = "si:022f5eae4687a1f1"
+new = "si:147758a9d4346370"
+reason = "上游身份变（derived_from 含 MEM-13——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "MEM-15"
+old = "si:ce32b79df5c2b79b"
+new = "si:455a0f3757e18090"
+reason = "上游身份变（derived_from 含 MEM-13——拆名波及）"
+ruling = "p2-type-names"

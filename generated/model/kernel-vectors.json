@@ -3088,35 +3088,35 @@
   },
   {
    "book": "agent-runtime",
-   "canon": "invoked(a, d) → (∃ q0 . (q0 ∈ L) ∧ (rec(q0) = (a, d)))",
-   "canon_free": "invoked(qfv0, qfv1) → (∃ q0 . (q0 ∈ qfv2) ∧ (rec(q0) = (qfv0, qfv1)))",
+   "canon": "invoked(a, d) → (∃ q0 . (q0 ∈ L) ∧ (rec_pair(q0) = (a, d)))",
+   "canon_free": "invoked(qfv0, qfv1) → (∃ q0 . (q0 ∈ qfv2) ∧ (rec_pair(q0) = (qfv0, qfv1)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "invoked(a, d) → (∃ q0 . (q0 ∈ L) ∧ (rec(q0) = (a, d)))|e96da0109dbe5a36|si:93a83cb6190953e3",
+   "content_parts": "invoked(a, d) → (∃ q0 . (q0 ∈ L) ∧ (rec_pair(q0) = (a, d)))|e96da0109dbe5a36|si:93a83cb6190953e3",
    "ctx": [
     "AX-APPEND"
    ],
    "derived": [
     "ONT-22"
    ],
-   "expression": "invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)",
+   "expression": "invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)",
    "fact_id": "AGT-03",
-   "identity": "si:2b79c18b69845b91",
+   "identity": "si:4070093be69f2467",
    "tier": "alpha_normalized"
   },
   {
    "book": "agent-runtime",
-   "canon": "(sealed(e) ⟺ (((declared(declared_effect(e)) ∧ declared(declared_risk(e))) ∧ ((declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)))) ∧ (plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e))))))) ∧ (invoked(a, d) → (∃ q0 . ((q0 ∈ L) ∧ (rec(q0) = (a, d))) ∧ sealed(q0)))",
-   "canon_free": "(sealed(qfv0) ⟺ (((declared(declared_effect(qfv0)) ∧ declared(declared_risk(qfv0))) ∧ ((declared_effect(qfv0), declared_risk(qfv0)) = plate_at(epoch(sess(qfv0)), subj(qfv0)))) ∧ (plate_sha(qfv0) = hash(canon_tuple((subj(qfv0), declared_effect(qfv0), declared_risk(qfv0))))))) ∧ (invoked(qfv1, qfv2) → (∃ q0 . ((q0 ∈ qfv3) ∧ (rec(q0) = (qfv1, qfv2))) ∧ sealed(q0)))",
+   "canon": "(sealed(e) ⟺ (((declared(declared_effect(e)) ∧ declared(declared_risk(e))) ∧ ((declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)))) ∧ (plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e))))))) ∧ (invoked(a, d) → (∃ q0 . ((q0 ∈ L) ∧ (rec_pair(q0) = (a, d))) ∧ sealed(q0)))",
+   "canon_free": "(sealed(qfv0) ⟺ (((declared(declared_effect(qfv0)) ∧ declared(declared_risk(qfv0))) ∧ ((declared_effect(qfv0), declared_risk(qfv0)) = plate_at(epoch(sess(qfv0)), subj(qfv0)))) ∧ (plate_sha(qfv0) = hash(canon_tuple((subj(qfv0), declared_effect(qfv0), declared_risk(qfv0))))))) ∧ (invoked(qfv1, qfv2) → (∃ q0 . ((q0 ∈ qfv3) ∧ (rec_pair(q0) = (qfv1, qfv2))) ∧ sealed(q0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(sealed(e) ⟺ (((declared(declared_effect(e)) ∧ declared(declared_risk(e))) ∧ ((declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)))) ∧ (plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e))))))) ∧ (invoked(a, d) → (∃ q0 . ((q0 ∈ L) ∧ (rec(q0) = (a, d))) ∧ sealed(q0)))|5252bdfd5ae48665",
+   "content_parts": "(sealed(e) ⟺ (((declared(declared_effect(e)) ∧ declared(declared_risk(e))) ∧ ((declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)))) ∧ (plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e))))))) ∧ (invoked(a, d) → (∃ q0 . ((q0 ∈ L) ∧ (rec_pair(q0) = (a, d))) ∧ sealed(q0)))|5252bdfd5ae48665",
    "ctx": [
     "AX-HASH",
     "AX-APPEND"
    ],
    "derived": [],
-   "expression": "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))",
+   "expression": "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))",
    "fact_id": "AGT-15",
-   "identity": "si:3113e253dfecac9a",
+   "identity": "si:fdee92a727efbb50",
    "tier": "alpha_normalized"
   },
   {
@@ -3186,10 +3186,10 @@
   },
   {
    "book": "agent-runtime",
-   "canon": "wo.failed(b) → (∃ q0 . (q0 ∈ ledger_refs(L)) ∧ (rec(q0) = (b, c, output(b))))",
-   "canon_free": "wo.failed(qfv0) → (∃ q0 . (q0 ∈ ledger_refs(qfv1)) ∧ (rec(q0) = (qfv0, qfv2, output(qfv0))))",
+   "canon": "wo.failed(b) → (∃ q0 . (q0 ∈ ledger_refs(L)) ∧ (rec_triple(q0) = (b, c, output(b))))",
+   "canon_free": "wo.failed(qfv0) → (∃ q0 . (q0 ∈ ledger_refs(qfv1)) ∧ (rec_triple(q0) = (qfv0, qfv2, output(qfv0))))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "wo.failed(b) → (∃ q0 . (q0 ∈ ledger_refs(L)) ∧ (rec(q0) = (b, c, output(b))))|5252bdfd5ae48665|si:532b74618042b06a",
+   "content_parts": "wo.failed(b) → (∃ q0 . (q0 ∈ ledger_refs(L)) ∧ (rec_triple(q0) = (b, c, output(b))))|5252bdfd5ae48665|si:532b74618042b06a",
    "ctx": [
     "AX-HASH",
     "AX-APPEND"
@@ -3197,9 +3197,9 @@
    "derived": [
     "EVI-03"
    ],
-   "expression": "wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))",
+   "expression": "wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))",
    "fact_id": "AGT-20",
-   "identity": "si:0e55e7036086930a",
+   "identity": "si:d3da4aa16d3c3625",
    "tier": "alpha_normalized"
   },
   {
@@ -4165,7 +4165,7 @@
    "canon": "read_span(a, f, span) → logged_span(a, f, span)",
    "canon_free": "read_span(qfv0, qfv1, qfv2) → logged_span(qfv0, qfv1, qfv2)",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "read_span(a, f, span) → logged_span(a, f, span)|5252bdfd5ae48665|si:1991ac016d6d8993|si:2b79c18b69845b91",
+   "content_parts": "read_span(a, f, span) → logged_span(a, f, span)|5252bdfd5ae48665|si:1991ac016d6d8993|si:4070093be69f2467",
    "ctx": [
     "AX-APPEND",
     "AX-HASH"
@@ -4176,7 +4176,7 @@
    ],
    "expression": "read_span(a, f, span) → logged_span(a, f, span)",
    "fact_id": "CTX-21",
-   "identity": "si:41eff9e75a88dfcf",
+   "identity": "si:8c77f6e6cbf08e20",
    "tier": "alpha_normalized"
   },
   {
@@ -5436,7 +5436,7 @@
    "canon": "(object_state(l) = lease.returned) ⟺ (((close_ok(l) ∧ merged(l)) ∧ torn_down(l)) ∧ ledgered(l))",
    "canon_free": "(object_state(qfv0) = qfv1) ⟺ (((close_ok(qfv0) ∧ merged(qfv0)) ∧ torn_down(qfv0)) ∧ ledgered(qfv0))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(object_state(l) = lease.returned) ⟺ (((close_ok(l) ∧ merged(l)) ∧ torn_down(l)) ∧ ledgered(l))|5252bdfd5ae48665|si:2b79c18b69845b91|si:bd5bd3c14f1893be",
+   "content_parts": "(object_state(l) = lease.returned) ⟺ (((close_ok(l) ∧ merged(l)) ∧ torn_down(l)) ∧ ledgered(l))|5252bdfd5ae48665|si:4070093be69f2467|si:bd5bd3c14f1893be",
    "ctx": [
     "AX-HASH",
     "AX-APPEND"
@@ -5447,7 +5447,7 @@
    ],
    "expression": "object_state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))",
    "fact_id": "LSE-05",
-   "identity": "si:754c6c2399830d62",
+   "identity": "si:111e4bf2b98519b1",
    "tier": "alpha_normalized"
   },
   {
@@ -5591,7 +5591,7 @@
    "canon": "cancel(l) → ((((object_state(l) = lease.cancelled) ∧ (count(commits(l)) = 0)) ∧ clean(l)) ∧ stopped(l))",
    "canon_free": "cancel(qfv0) → ((((object_state(qfv0) = qfv1) ∧ (count(commits(qfv0)) = 0)) ∧ clean(qfv0)) ∧ stopped(qfv0))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "cancel(l) → ((((object_state(l) = lease.cancelled) ∧ (count(commits(l)) = 0)) ∧ clean(l)) ∧ stopped(l))|c0c462404b712f5a|si:754c6c2399830d62|si:d7ae20a0fac065d9|si:d84ff8f1c5fa3874",
+   "content_parts": "cancel(l) → ((((object_state(l) = lease.cancelled) ∧ (count(commits(l)) = 0)) ∧ clean(l)) ∧ stopped(l))|c0c462404b712f5a|si:111e4bf2b98519b1|si:d7ae20a0fac065d9|si:d84ff8f1c5fa3874",
    "ctx": [
     "AX-APPEND",
     "AX-CANON-SUBSET"
@@ -5603,7 +5603,7 @@
    ],
    "expression": "cancel(l) → (object_state(l) = lease.cancelled ∧ count(commits(l)) = 0 ∧ clean(l) ∧ stopped(l))",
    "fact_id": "LSE-14",
-   "identity": "si:ba24a58952e364bd",
+   "identity": "si:2c493d2d6f1dc37f",
    "tier": "alpha_normalized"
   },
   {
@@ -5629,7 +5629,7 @@
    "canon": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))",
    "canon_free": "(count(qfv0) ≤ qfv1) ∧ (qfv2 = argmin_value(qfv0))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))|7718a555916453cb|si:0e55e7036086930a|si:882c9eab8a0d2cdc",
+   "content_parts": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))|7718a555916453cb|si:882c9eab8a0d2cdc|si:d3da4aa16d3c3625",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5639,7 +5639,7 @@
    ],
    "expression": "count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)",
    "fact_id": "MEM-02",
-   "identity": "si:e89fe07b8a8f0500",
+   "identity": "si:aae3e69d8f12c60b",
    "tier": "alpha_normalized"
   },
   {
@@ -5683,7 +5683,7 @@
    "canon": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))",
    "canon_free": "((usage(qfv0) = qfv1) ∨ (usage(qfv0) = qfv2)) → (((permanent(qfv0) ∧ value_const(qfv0)) ∧ not_evictable(qfv0)) ∧ ((usage(qfv0) = qfv3) → decays(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))|503d530826635412|si:0e55e7036086930a|si:882c9eab8a0d2cdc",
+   "content_parts": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))|503d530826635412|si:882c9eab8a0d2cdc|si:d3da4aa16d3c3625",
    "ctx": [
     "AX-REP"
    ],
@@ -5693,7 +5693,7 @@
    ],
    "expression": "(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))",
    "fact_id": "MEM-05",
-   "identity": "si:4dcdaeb45e7c4c01",
+   "identity": "si:e9c462bd0d76f47c",
    "tier": "alpha_normalized"
   },
   {
@@ -5719,7 +5719,7 @@
    "canon": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))",
    "canon_free": "((delete(qfv0) → named(qfv0)) ∧ ((present_before(qfv0) ∧ absent_after(qfv0)) → named(qfv0))) ∧ (not_evictable(qfv0) → (¬delete(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))|e93a8026202a403f|si:2b79c18b69845b91|si:4dcdaeb45e7c4c01",
+   "content_parts": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))|e93a8026202a403f|si:4070093be69f2467|si:e9c462bd0d76f47c",
    "ctx": [
     "AX-ALPHA"
    ],
@@ -5729,7 +5729,7 @@
    ],
    "expression": "(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))",
    "fact_id": "MEM-07",
-   "identity": "si:95b7d7fc603d17cd",
+   "identity": "si:fc70e9daa656827c",
    "tier": "alpha_normalized"
   },
   {
@@ -5771,7 +5771,7 @@
    "canon": "lesson(s) → ((form_of(s) ∈ forms) ∧ declared(forms))",
    "canon_free": "lesson(qfv0) → ((form_of(qfv0) ∈ qfv1) ∧ declared(qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "lesson(s) → ((form_of(s) ∈ forms) ∧ declared(forms))|7718a555916453cb|si:4dcdaeb45e7c4c01",
+   "content_parts": "lesson(s) → ((form_of(s) ∈ forms) ∧ declared(forms))|7718a555916453cb|si:e9c462bd0d76f47c",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5780,7 +5780,7 @@
    ],
    "expression": "lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))",
    "fact_id": "MEM-10",
-   "identity": "si:b319b9f75776452a",
+   "identity": "si:b0c783471ea5beea",
    "tier": "alpha_normalized"
   },
   {
@@ -5805,7 +5805,7 @@
    "canon": "artifact_written(s) → (declared_scope(s) ∧ (scope_of(s) ∈ scopes))",
    "canon_free": "artifact_written(qfv0) → (declared_scope(qfv0) ∧ (scope_of(qfv0) ∈ qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "artifact_written(s) → (declared_scope(s) ∧ (scope_of(s) ∈ scopes))|7718a555916453cb|si:6bba41089604639c|si:b319b9f75776452a",
+   "content_parts": "artifact_written(s) → (declared_scope(s) ∧ (scope_of(s) ∈ scopes))|7718a555916453cb|si:6bba41089604639c|si:b0c783471ea5beea",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5815,7 +5815,7 @@
    ],
    "expression": "artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)",
    "fact_id": "MEM-12",
-   "identity": "si:08281c88ad69d329",
+   "identity": "si:867e277037411963",
    "tier": "alpha_normalized"
   },
   {
@@ -5823,7 +5823,7 @@
    "canon": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))",
    "canon_free": "write(qfv0) → (trusted(writer(qfv0)) ∨ (status(qfv0) = qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))|c0c462404b712f5a|si:4dcdaeb45e7c4c01|si:6bba41089604639c",
+   "content_parts": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))|c0c462404b712f5a|si:6bba41089604639c|si:e9c462bd0d76f47c",
    "ctx": [
     "AX-CANON-SUBSET",
     "AX-APPEND"
@@ -5834,7 +5834,7 @@
    ],
    "expression": "write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)",
    "fact_id": "MEM-13",
-   "identity": "si:f33234d99885c6b5",
+   "identity": "si:33d19adb154d4daa",
    "tier": "alpha_normalized"
   },
   {
@@ -5842,7 +5842,7 @@
    "canon": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))",
    "canon_free": "promote(qfv0) → (((status_before(qfv0) = qfv1) ∧ (count(provenance(qfv0)) > 0)) ∧ trusted(promoter(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))|d3fd326b745ca946|si:b302d74b631b6214|si:f33234d99885c6b5",
+   "content_parts": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))|d3fd326b745ca946|si:33d19adb154d4daa|si:b302d74b631b6214",
    "ctx": [
     "AX-CANON-SUBSET",
     "AX-HASH"
@@ -5853,7 +5853,7 @@
    ],
    "expression": "promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))",
    "fact_id": "MEM-14",
-   "identity": "si:022f5eae4687a1f1",
+   "identity": "si:147758a9d4346370",
    "tier": "alpha_normalized"
   },
   {
@@ -5861,7 +5861,7 @@
    "canon": "inject(m) → (status(m) = memory.active)",
    "canon_free": "inject(qfv0) → (status(qfv0) = qfv1)",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "inject(m) → (status(m) = memory.active)|7718a555916453cb|si:c9344ad416ae7917|si:f33234d99885c6b5",
+   "content_parts": "inject(m) → (status(m) = memory.active)|7718a555916453cb|si:33d19adb154d4daa|si:c9344ad416ae7917",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5871,7 +5871,7 @@
    ],
    "expression": "inject(m) → status(m) = memory.active",
    "fact_id": "MEM-15",
-   "identity": "si:ce32b79df5c2b79b",
+   "identity": "si:455a0f3757e18090",
    "tier": "alpha_normalized"
   },
   {
@@ -6239,7 +6239,7 @@
    "canon": "stale.test(form) ⟺ (prov(form) ≠ cur(material))",
    "canon_free": "stale.test(qfv0) ⟺ (prov(qfv0) ≠ cur(qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(material))|4779a0459396e810|si:9b2e8ab53a103d51",
+   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(material))|4779a0459396e810|si:0ebbb9fd3af9e046",
    "ctx": [
     "AX-HASH"
    ],
@@ -6248,7 +6248,7 @@
    ],
    "expression": "stale.test(form) ⟺ prov(form) ≠ cur(material)",
    "fact_id": "RT-05",
-   "identity": "si:10e5c24d8e176653",
+   "identity": "si:8c7e0dbee6e5ec81",
    "tier": "alpha_normalized"
   },
   {
@@ -6887,10 +6887,10 @@
   },
   {
    "book": "tide-transaction",
-   "canon": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived(gloss, version)))",
-   "canon_free": "(¬closed.test(qfv0)) → ((hash(qfv1) = hash(qfv2)) ∧ (qfv3 = derived(qfv4, qfv5)))",
+   "canon": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived_value(gloss, version)))",
+   "canon_free": "(¬closed.test(qfv0)) → ((hash(qfv1) = hash(qfv2)) ∧ (qfv3 = derived_value(qfv4, qfv5)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived(gloss, version)))|9bbed9125d4f9adc|si:2edbb6dc9b88b3fa",
+   "content_parts": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived_value(gloss, version)))|9bbed9125d4f9adc|si:2edbb6dc9b88b3fa",
    "ctx": [
     "AX-APPEND",
     "AX-GLOSS"
@@ -6898,9 +6898,9 @@
    "derived": [
     "TID-06"
    ],
-   "expression": "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)",
+   "expression": "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)",
    "fact_id": "THM-03",
-   "identity": "si:9b2e8ab53a103d51",
+   "identity": "si:0ebbb9fd3af9e046",
    "tier": "alpha_normalized"
   },
   {

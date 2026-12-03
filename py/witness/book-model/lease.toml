@@ -406,7 +406,7 @@ args = ["a1", "d1"]
 value = false
 
 [[fn]]
-name = "rec"
+name = "rec_pair"
 args = ["e1"]
 value = ["a1", "d1"]
 

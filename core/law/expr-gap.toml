@@ -1,0 +1,48 @@
+# 表达力缺口台账（expr-gap）——S4 建（2026-12-03）。
+#
+# 这是什么：有些符号不是「一词两义」，而是同一个谓词／关系被套在不同类型的
+# 实参上——计数、内容、集合；组件、规格、登记册。类型语言写不出「接受多种
+# 实参种类」的签名，于是每处用法单独看都对，合到一张签名表里就写不下。
+# 本件只登记这类**泛型缺口**，不登记命名问题（命名拆并见 undeclared-symbols）。
+#
+# 口径：硬拆会把一个意思劈成两个（如把 declared 拆成 declared_set／
+# declared_count／declared_kind），故 decision 一律 not_split；等类型语言能
+# 表达参数化种类时再回来重估（revisit）。本件是台账，不是门——符号是否在册
+# 由 py/symbols.py 的只读检查机械核对，红只落在「台账登了、签名表没有」。
+#
+# 每条六格：
+#   symbol   符号名（须在 core/law/signature.toml 在册）
+#   readings 各读法：fact_ids（出现在哪几条公式）＋ requires（该处要求什么类型）
+#   gap      缺什么语言能力（一句人话）
+#   impact   几本书、几条公式因此翻不动（Lean 类型写不出／整册降级）
+#   decision 本批处置（not_split＝拆会割裂语义）
+#   revisit  什么条件下重新评估
+
+[[symbol]]
+symbol = "declared"
+gap = "参数化类型：谓词需要接受多种实参种类（集合、计数、种类、字段值），当前一个 type 槽只能写一种。"
+impact = "3 本书、6 条公式翻不动（agent-runtime 1、context 4、memory 1）；硬拆会把「已显式声明」一个意思劈成集合／计数／种类／字段四个谓词。"
+decision = "not_split"
+decision_note = "四处读法共享同一语义「该值／字段／集合已在其数据件里显式声明」，差别只在受事种类；拆名会把语义割裂，故不拆。"
+revisit = "类型语言支持参数化种类（kind polymorphism／依值类型），或签名表允许按实参种类写重载签名时。"
+readings = [
+  { fact_ids = ["AGT-15"], requires = "字段值（铭牌字段：declared_effect(e)、declared_risk(e)）", note = "密封判读要求铭牌字段已声明" },
+  { fact_ids = ["CTX-13"], requires = "集合（shared(a, b) 是共享陈述集）", note = "交接要求共享集已声明" },
+  { fact_ids = ["CTX-14"], requires = "计数（budget(a) 是 token 预算数）", note = "上下文预算已声明" },
+  { fact_ids = ["CTX-15", "CTX-22"], requires = "种类（kind_of(s) 是上下文种类）", note = "选中项的种类已声明；内联渲染按种类分派" },
+  { fact_ids = ["MEM-10"], requires = "集合（forms 是形态集）", note = "课条形态属于已声明形态集" },
+]
+
+[[symbol]]
+symbol = "gate"
+gap = "参数化类型：关系需要接受多种受事种类（claim、规格、登记册），当前 type 只能写 claim -> claim。"
+impact = "3 本书、5 条公式翻不动（evidence 1、layer-boundary 2、nameplate-registry 2）；硬拆会把「过闸／闸位」一个关系劈成 claim 闸、规格闸、登记册闸。"
+decision = "not_split"
+decision_note = "各读法共享同一语义「某物经闸并给出判读件」，差别只在受事种类；拆名会把语义割裂，故不拆。"
+revisit = "类型语言能表达 claim／规格／登记册的公共上界，或支持参数化受事种类时。"
+readings = [
+  { fact_ids = ["EVI-04"], requires = "claim（判读件：gate(c) 的返回值参与 ev(refs(...))）", note = "证据链取闸的判读件" },
+  { fact_ids = ["ONT-17", "ONT-23"], requires = "claim（gate(c) 与 none 比、再喂 verdict）", note = "层界接受条件与判读结论" },
+  { fact_ids = ["NPL-06"], requires = "登记册（gate(reg) 对登记册过闸）", note = "去重闸作用于登记册" },
+  { fact_ids = ["NPL-12"], requires = "规格（gate(s) 与 none 比，s 是铭牌规格）", note = "铭牌规格过闸" },
+]

@@ -2,7 +2,7 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：tide-transaction｜公式 38 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开；本册有 38 条公式定不了类型（首个：GRA-01：GRA-01: 符号 `G` 没有类型），整册退旧译法；本册降级 8 处（因：语义档定不了类型，回落到旧骨架的桩／过桥／元组降级）。
+  语义档：开；本册有 7 条公式定不了类型（首个：GRA-03：GRA-03: 类型对不上 id vs content （reverse 的实参）），整册退旧译法；本册降级 7 处（因：语义档定不了类型，回落到旧骨架的桩／过桥／元组降级）。
   骨架零件（只保类型，不表达语义）：
     U : Type                     —— 统一论域（参数与返回值同型）
     Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
@@ -16,7 +16,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 8 处（逐条注释在公理上方）：
+  本册改写/降级 7 处（逐条注释在公理上方）：
     · GRA-01：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · TID-04：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · TID-10：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
@@ -24,7 +24,6 @@
     · THM-01：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · THM-01：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
     · THM-01：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-    · GRA-13：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 -/
 
 set_option autoImplicit false
@@ -35,7 +34,6 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom uNum : Nat → U
 axiom boolOf : Prop → U
-axiom uBool : U → Prop
 axiom uAdd : U → U → U
 axiom uMul : U → U → U
 axiom uUnion : U → U → U
@@ -69,8 +67,9 @@ axiom count : U → U
 axiom cycle : U → Prop
 axiom dag : U → Prop
 axiom dead : U → Prop
-axiom derived : U → U → U
+axiom derived : U → U → Prop
 axiom derived_from : U → U → Prop
+axiom derived_value : U → U → U
 axiom devices : U → U
 axiom ebb.all : U
 axiom ebb.check : U → U
@@ -225,9 +224,9 @@ axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb
 axiom F_THM_02 (x : U) : (Eq (object_state (tide.run x)) (object_state (full x)))
 
 -- [THM-03] 失败的潮无痕
---   原文：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)
+--   原文：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_THM_03 (x gloss version : U) : ((Not (closed.test x)) → (And (Eq (hash L1) (hash L0)) (Eq stale.value (derived gloss version))))
+axiom F_THM_03 (x gloss version : U) : ((Not (closed.test x)) → (And (Eq (hash L1) (hash L0)) (Eq stale.value (derived_value gloss version))))
 
 -- [THM-04] 纯性传播
 --   原文：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)
@@ -273,8 +272,7 @@ axiom F_AUD_10 (x : U) : (Iff (witnessed x) (∃ u : U, (Mem (flow.record x u (o
 
 -- [GRA-13] 陈旧即版本不等
 --   原文：derived(g, v) ⟺ g ≠ v
---   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
-axiom F_GRA_13 (g v : U) : (Iff (uBool (derived g v)) (Ne g v))
+axiom F_GRA_13 (g v : U) : (Iff (derived g v) (Ne g v))
 
 -- [GRA-14] 提交须带签核包
 --   原文：∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))

@@ -288,7 +288,7 @@ args = ["cn1"]
 value = "ps1"
 
 [[fn]]
-name = "rec"
+name = "rec_pair"
 args = ["e1"]
 value = ["a1", "cmd1"]
 

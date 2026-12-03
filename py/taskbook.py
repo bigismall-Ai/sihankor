@@ -957,6 +957,7 @@ def check_exam_run(policy: dict, worktree: Path, exam_files: list[str],
     return {"ok": True, "detail": "考题实跑绿：" + "、".join(outs), "runs": outs}
 
 
+
 def _leak_literals(src: str, min_len: int) -> list[tuple[int, str, str]]:
     """抽考题件里的字面量（ast 解析，不裸正则）：返回 [(行号, 类别, 值文本)]。
 
@@ -1121,6 +1122,109 @@ def check_leak_screen(policy: dict, worktree: Path, base: str,
     return {"ok": True, "detail": detail, "hits": hits, "skipped": skipped}
 
 
+# —— 差分噪声带（OPT-N1·批次一）判据面：门对照从「红数硬比」升为「差分噪声带」——
+# 带值、provenance、适用门名单全住法面件 core/law/taskbook-policy.toml [close]，
+# 本段只求值（代码零字面量：δ／名单／趟数下限都不写死在代码里）。
+# 判式：第二趟红数 − 第一趟红数 ≤ 带值 ＝「不劣于」；超带即劣。
+# 名单（noise_band_applies_to）＝带覆盖的门（环境敏感抖动门）——名单内新红走黄报
+# 点名放行；名单外新红仍按旧口径硬红（闸有牙）；锚定语义闸（六忠实锚对应机制，
+# 由执法登记册 [anchors] 派生）新红无视带宽直接红（零豁免）。
+NOISE_BAND_PROVENANCE_KEYS = ("measured_at", "head", "runs", "condition")
+NOISE_BAND_VALUE_KEYS = ("value", "min_runs")
+
+
+def load_noise_band(policy: dict) -> tuple[dict | None, list[str]]:
+    """差分噪声带装载（fail-closed）：缺 provenance／趟数不足即拒载。
+
+    带值与 provenance 四键（measured_at／head／runs／condition）全在法面件里，
+    少一键即「没测过就敢用带」＝拒载（不回落旧硬比口径，也不默认 0）。
+    """
+    problems: list[str] = []
+    band = policy.get("close", {}).get("noise_band_diff")
+    if not isinstance(band, dict):
+        return None, ["法面缺 [close.noise_band_diff]（差分带无判据——fail-closed）"]
+    for key in (*NOISE_BAND_VALUE_KEYS, *NOISE_BAND_PROVENANCE_KEYS):
+        if key not in band:
+            problems.append(f"噪声带缺键：{key}")
+    if problems:
+        return None, problems
+    try:
+        value = int(band["value"])
+        min_runs = int(band["min_runs"])
+        runs = int(band["runs"])
+    except (TypeError, ValueError):
+        return None, ["噪声带数值键不是整数（value／min_runs／runs）"]
+    if value < 0:
+        problems.append(f"噪声带带值为负（value={value}）")
+    if min_runs < 1:
+        problems.append(f"噪声带趟数下限不成立（min_runs={min_runs}）")
+    if runs < min_runs:
+        problems.append(f"噪声带测量趟数不足（runs={runs} < min_runs={min_runs}）——"
+                        "未测够不许用带（fail-closed）")
+    if problems:
+        return None, problems
+    return {"value": value, "min_runs": min_runs, "runs": runs,
+            "measured_at": str(band["measured_at"]), "head": str(band["head"]),
+            "condition": str(band["condition"])}, []
+
+
+def load_noise_band_scope(policy: dict) -> tuple[dict[str, str], list[str]]:
+    """适用门名单装载（fail-closed）：每条须有门名＋一句理由（理由缺＝条目腐烂）。"""
+    problems: list[str] = []
+    rows = policy.get("close", {}).get("noise_band_applies_to") or []
+    scope: dict[str, str] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            problems.append(f"适用名单条目不成形：{row!r}")
+            continue
+        gate = str(row.get("gate") or "").strip()
+        reason = str(row.get("reason") or "").strip()
+        if not gate:
+            problems.append(f"适用名单条目缺门名：{row!r}")
+            continue
+        if not reason:
+            problems.append(f"适用名单条目缺理由：{gate}（每条须一句理由）")
+            continue
+        scope[gate] = reason
+    if problems:
+        return {}, problems
+    return scope, []
+
+
+def derive_anchor_gates(worktree: Path | None = None,
+                         registry_path: Path | None = None) -> list[str]:
+    """锚定门名单派生（零豁免面）：执法登记册 [anchors] → 锚覆盖的法条 →
+    真正跑这些法条的门（entry.tests[].runned_by）。
+
+    门名不抄进代码：法源侧登记册是唯一出处，读不出即空名单（不猜）。
+    """
+    path = registry_path or (Path(worktree or ".") / "core" / "law"
+                             / "enforcement-registry.toml")
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
+        return []
+    covered: set[str] = set()
+    for entry in (doc.get("anchors") or {}).get("entry") or []:
+        if not isinstance(entry, dict):
+            continue
+        covered.update(str(c) for c in (entry.get("covers") or []))
+    if not covered:
+        return []
+    gates: set[str] = set()
+    for row in doc.get("entry") or []:
+        if not isinstance(row, dict) or str(row.get("fact_id")) not in covered:
+            continue
+        for t in row.get("tests") or []:
+            if not isinstance(t, dict):
+                continue
+            runner = str(t.get("runned_by") or "").strip()
+            if runner:
+                gates.add(runner)
+    return sorted(gates)
+
+
+
 def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
                       baseline_src: str, cmd: list[str] | None,
                       profile: dict | None = None) -> dict:
@@ -1153,15 +1257,52 @@ def check_gates_twice(policy: dict, worktree: Path, baseline: list[str],
         reds_per_run.append(reds)
     if len(reds_per_run) < 2:
         return {"ok": False, "detail": "gates 趟数不足两趟（对照不成立）"}
+    first = reds_per_run[0]
     second = reds_per_run[-1]
-    new_reds = [r for r in second if r not in baseline]
-    if new_reds:
+    band, band_problems = load_noise_band(policy)
+    if band_problems:
         return {"ok": False,
-                "detail": f"第二趟比基线多红：{'、'.join(new_reds)}（基线来源：{baseline_src}）",
-                "second": second, "baseline": baseline}
+                "detail": "差分带法面拒载：" + "、".join(band_problems),
+                "second": second, "first": first, "baseline": baseline}
+    scope, scope_problems = load_noise_band_scope(policy)
+    if scope_problems:
+        return {"ok": False,
+                "detail": "差分带适用范围法面拒载：" + "、".join(scope_problems),
+                "second": second, "first": first, "baseline": baseline}
+    anchor_gates = derive_anchor_gates(worktree)
+    delta = len(second) - len(first)
+    if delta > band["value"]:
+        return {"ok": False,
+                "detail": (f"第二趟红数劣化超差分带（Δ={delta} > 带值 {band['value']}；"
+                           f"第一趟红 {len(first)} 道、第二趟红 {len(second)} 道；"
+                           f"带实测：{band['runs']} 趟于 {band['measured_at']}／"
+                           f"head={band['head']}／{band['condition']}）"),
+                "second": second, "first": first, "baseline": baseline, "delta": delta}
+    new_reds = [r for r in second if r not in baseline]
+    anchored_new = [r for r in new_reds if r in anchor_gates]
+    if anchored_new:
+        return {"ok": False,
+                "detail": (f"锚定语义闸新红（零豁免，差分带不适用）：{'、'.join(anchored_new)}"
+                           "（锚定门＝六忠实锚对应机制，由执法登记册 [anchors] 派生）"),
+                "second": second, "first": first, "baseline": baseline, "delta": delta}
+    uncovered = [r for r in new_reds if r not in scope]
+    if uncovered:
+        return {"ok": False,
+                "detail": (f"第二趟比基线多红：{'、'.join(uncovered)}"
+                           f"（不在差分带适用范围；基线来源：{baseline_src}）"),
+                "second": second, "first": first, "baseline": baseline, "delta": delta}
+    covered = [r for r in new_reds if r in scope]
+    detail = (f"第二趟不劣于第一趟（Δ={delta} ≤ 带值 {band['value']}；"
+              f"红 {len(second)} 道：{'、'.join(second) or '无'}；基线来源：{baseline_src}）")
+    if covered:
+        detail += f"；差分带放行（点名）：{'、'.join(covered)}"
     return {"ok": True,
-            "detail": f"第二趟不劣于基线（红 {len(second)} 道：{'、'.join(second) or '无'}；基线来源：{baseline_src}）",
-            "second": second, "baseline": baseline}
+            "detail": detail,
+            "second": second, "first": first, "baseline": baseline,
+            "delta": delta, "covered": covered,
+            "band": {"value": band["value"], "runs": band["runs"],
+                     "measured_at": band["measured_at"], "head": band["head"]},
+            "anchor_gates": anchor_gates}
 
 
 def _supplement_fail_detail(idx: int, step: list[str], cmd: list[str], cwd: Path,

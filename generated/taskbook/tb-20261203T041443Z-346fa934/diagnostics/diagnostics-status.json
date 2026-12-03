@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx71jmsw_pfiek2",
+  "sessionId": "mvs_135400bf95424ac4ab77e68a62bfd05c",
+  "turnId": "turn_mx71jmsw_pfiek2",
+  "modelSteps": 42,
+  "toolCalls": 57,
+  "lastActivityAt": 1796271939247,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}
