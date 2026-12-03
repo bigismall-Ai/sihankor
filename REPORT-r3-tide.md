@@ -125,7 +125,23 @@ degraded = 39（改前 39，不升）
 
 ## 五、`gates.py` 一次（收工跑）
 
-（待跑后回填）
+在 HEAD `e2f2999` 干净树上跑：
+
+```
+28 道门：26/28 绿
+{"tool": "gates", "status": "reject", "detail": {"failed": ["证书", "执法登记"]}}
+```
+
+基线对照：把未改动的基底 `82daabc` 单独 check-out 到 `/tmp/sihankor-r3-base` 跑同一命令：
+
+```
+28 道门：26/28 绿
+{"tool": "gates", "status": "reject", "detail": {"failed": ["证书", "执法登记"]}}
+```
+
+**本批零新增红**：两红与基底同类——「证书」是本机 mathlib 环境缺件（输出行本身仍 ✅）；
+「执法登记」是 S2 之后的已知自锁（跑门会把生成面按旧骨架重渲成 dirty，基底同红）。
+本批已把重渲后的执法候选面随 `chore(r3)` 一笔收进提交，干净树上不再多加红。
 
 ---
 
@@ -144,23 +160,54 @@ degraded = 39（改前 39，不升）
 
 ---
 
-## 七、给 R2（agent-runtime 轨）的对齐项
+## 七、与 R2（agent-runtime 轨）的对齐（已对过其报告 `REPORT-r2-agentrt.md`）
 
-1. **`count` 本批已登记泛型缺口，类型仍是 `set claim → count`。** 请勿为了 `impls(w)`
-   改 `count`（会把 intent／lease／memory 三本已真类型的书拖下 fallback）；
-   `impls` 请按 `set claim` 填（或另记缺口）。
-2. **`ctx`／`ctx_version`／`budget` 本批未动**（与 agent-runtime 共用的旧口径）：
-   若 R2 把 agent 实体统一定成 `content`、轮次定成 `count`，本册 context 的同类错会同步收敛；
-   本批只动了 nameplate／tide 独有符号与 `match`，未在这三处先斩。
-3. **`ref` 仍是 R2 的未定符号**：context 的 CTX-16 `resolvable(ref(s))` 等它；
-   本批按令没碰。
+1. **`count` 两边一致**：本批记 `count` 泛型缺口、类型保持 `set claim → count`；
+   R2 也把 `impls` 记缺口并明写「被 `count: set claim` 与 `verifiers: set id` 两向钉死」，
+   没有改 `count`——两轨不会互拆台。
+2. **`ctx`／`ctx_version`／`budget` 两边都没动**：R2 报告 §〇-4 明写 agent-runtime 未转真类型
+   的原因是「`charter`／`ctx_version`／`child`／`tree`／`wo`／`output` 等 15 处 content↔id 相抵」，
+   并注「不属本轨授权」。本批同样按令没在这三处先斩；这三处留给后续对齐批。
+3. **`ref` 已由 R2 拆名**（`ref`／`ctx_ref`），都返回 `ref` 种类，而 `resolvable` 仍是
+   `set claim`，所以 context 的 CTX-16 仍不会被这次拆名救活——本批按令没碰 `ref`／`resolvable`。
+4. **合并注意**：两轨都往 `core/law/expr-gap.toml` 末尾追加条目、都重渲了 `generated/lean/`
+   与 `AGENTS.md`——合并时这三处会有文本冲突，按「两边条目都留、生成面合并后重渲」处理，
+   不要手挑一边。
 
 ---
 
 ## 八、交付清单
 
 ```
-（见 git log）
+91687a1 feat(r3): 补 tide/nameplate/context 残余类型 5 条＋记 3 条表达力缺口
+e2f2999 chore(r3): E1 代签入账（包 ph:a8c111ec960dac98）＋AGENTS 重渲＋执法候选面重渲
+（本笔）docs: R3 tide 施工报告（逐符号表＋缺口＋收口读数）
 ```
 
 未 merge；close 用 `--base master`。
+
+## 九、收口 close（`--base master`，只核验不合并）
+
+首跑 4/5 红，唯一非结构性红是「末笔提交主题行」带了 `(r3)`（模板要求 `前缀: 描述`）。
+修末笔（本报告一笔改 `docs:`）后复跑读数：
+
+```
+收口闸 close：sihankor-wt-r3-tide（分支 law/types-tide／基线 master）
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+  ✗ gates 两趟对照（第二趟不劣于基线红名单）——第二趟比基线多红：证书
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：3/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "reject",
+ "detail": {"failed": 3, "baseline": ["聊天口", "执法登记"],
+            "baseline_source": "台账最近一行（commit=d57bb96b）"}}
+```
+
+三条结构红/环境红的性质：
+
+1. **考题两红是结构性的**：本批是纯法源＋类型字典批，按令不碰 `runtime/` 与
+   `experiments/rigs/**/test_*.py`，分支自然没有考题件——close 对所有「只改法源」批的固定红。
+2. **gates 对照红「证书」**：基线台账行 `d57bb96b` 是旧环境（红「聊天口／执法登记」），本机实跑
+   红「证书／执法登记」；两趟自身一致（first＝second），多出的「证书」是 mathlib 环境缺件，
+   与基底 `82daabc` 实跑同项（§五已给基线对照）。
