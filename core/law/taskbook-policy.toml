@@ -538,5 +538,44 @@ fields = ["run_id", "event", "ts", "spec_path", "spec_sha256", "branch",
 #   不回红）。model＝本单真派的模型名（dispatched 行必写）；model_snapshot＝
 #   金丝雀台账（core/law/model-snapshots.ndjson）里该模型最新一行的快照指纹——
 #   可得到才写（「ms:…」或如实 unknown），台账没探过＝不写（不冒充已钉）。
-optional_fields = ["model", "model_snapshot"]
+# work_key（活页账 v2 D 席，2026-12-03）：work 闸放行的派单随跑钉进运行行——
+#   collect/cancel 落 work_result 页时按行取号，不必回读 spec（spec 被清的旧行
+#   才走「按 spec_path 现算」兜底）。页账旗 off／work 闸旁路的行不写此键。
+optional_fields = ["model", "model_snapshot", "work_key"]
 recording_dir = "generated/taskbook"
+
+# ==========================================================================
+# 八、work 精确判重（活页账 v2 D 席，spec-page-ledger-v2 §5；
+#     用户 2026-12-03「复用入口流量组件——不新增意图/目标/动作三栏」）
+# ==========================================================================
+# work_key 三源全取既有面（本段只声明映射，不开新表单）：
+#   intent_id ＝ 入口意图原文哈希：派单书「一句话目标」行即入口意图原文（聊天口
+#     intent.received 的意图原文随书落在这里），取其 wk-v1 规范形（NFKC＋casefold
+#     ＋空白折叠＋尾标点剥离，py/page_ledger/work.py normalize）的 sha256 截头——
+#     全角/大小写/空白/尾标点换说法同键；原文留在派单书，页只带哈希。
+#   goal      ＝ 既有骨架槽位 goal（一句话目标）行原文（标记后内容，窄提取防全书抖动）。
+#   action    ＝ 既有骨架槽位 acceptance（验收）节原文（detect_slot 既有认场）。
+# 执法点（py/taskbook.py dispatch）：建场前查 work_status（none 放行／active 拒点
+#   run／done 默认拒、显式 rerun_of 才放／conflict 拒并点双方／unknown 退人）；
+#   租约 seal 后 emit work_dispatch（fence=lease_id，batch=batch:run:<run_id>，
+#   public 恰五键）；collect/cancel 终局 emit work_result（outcome 映射住本段）。
+# 页账旗（SIH_PAGE_LEDGER）off＝整闸旁路，旧路一字不变。
+
+[work]
+gate = "hard"                      # 闭集 hard／off（off＝整闸旁路）
+goal_slot = "goal"                 # 复用骨架槽位 id（一句话目标＋裁定原话）——不新增三栏
+action_slot = "acceptance"         # 复用骨架槽位 id（验收）——不新增三栏
+goal_line_markers = ["一句话：", "一句话目标："]   # 目标行认法：含任一标记的首行，取标记后原文
+intent_id_prefix = "ih"            # 入口意图哈希前缀（与聊天口意图假设 id 同族 ih:）
+intent_id_hex = 16                 # 哈希截长（8–64）
+fence_source = "lease_id"          # work_dispatch.fence 取租约行哪一格（seal 后发射）
+dispatch_status = "active"         # work_dispatch.status 落账值
+by = "taskbook"                    # work 页 by（页政策件 [page].by_names 在册值）
+via = "taskbook.py"                # work 页 via
+rerun_flag = "--rerun-of"          # done 放行的显式旗名（拒绝话术点名用）
+
+[work.outcomes]
+merged = "done"                    # 收稿合并＝活成了
+collected = "failed"               # collected 红停／合并中止＝活没成（run 级失败，可 rerun_of 重派）
+expired = "expired"                # 超时／零产退人
+cancelled = "cancelled"            # 正规取消

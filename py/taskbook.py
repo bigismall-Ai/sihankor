@@ -42,6 +42,17 @@ stdout 末行输出单行 JSON（tool/op/status/violations…）。
   自动 import_legacy，幂等，原件一字不改）；显式临时路径仍走文件读法（既有考题零改）。
   本批不切 lease/gate/signoff：他仓账与他面读法保持原状。
 
+四期面（活页账 v2 D 席·work 精确判重闸，spec-page-ledger-v2 §5；用户 2026-12-03
+  「复用入口流量组件——不新增意图/目标/动作三栏」）：dispatch 建场前查 work_status
+  （none 放行／active 拒点 run／done 默认拒、显式 --rerun-of 才放／conflict 拒并点双方／
+  unknown 退人）；work_key 三源全取既有面（intent_id＝一句话目标行的规范形哈希——
+  即入口意图原文哈希；goal/action＝既有骨架槽位，映射住政策件 [work]）；租约 seal 后
+  emit work_dispatch（fence=lease_id，batch=batch:run:<run_id>，public 恰五键）；
+  collect/cancel 终局 emit work_result（outcome 映射住 [work].outcomes；P-227 续收留痕行
+  不落结果页——一单恰一张结果页）；发射红→取消租约/终止会话/拆场删分支/拒派，不留半行。
+  goal/action 原文留在入口/派单书——页只带 work_key＋引用，无抽屉无 ops。
+  页账旗（SIH_PAGE_LEDGER）off＝整闸旁路，旧路一字不变。
+
 边界：改判据＝改 core/law/taskbook-policy.toml＋随裁定（RUL taskbook-law），不许在本件私设。
 """
 from __future__ import annotations
@@ -53,6 +64,7 @@ import os
 import posixpath
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -78,6 +90,8 @@ SECRET_BOUNDARY_ROUTES = ("external-own-credentials", "broker-token")
 PROFILE_REQUIRED = ("repo_match", "exam_glob", "exam_run_cmd", "gates_cmd",
                      "gates_pass", "supplement_cmd")
 GATES_PASS_KINDS = ("green", "same_as_first")
+# 活页账 v2 D 席（work 精确判重闸）的闸形闭集——判据住政策件 [work]，本件只认不设。
+WORK_GATES = ("hard", "off")
 
 
 class PolicyError(Exception):
@@ -211,6 +225,7 @@ def load_policy(path: Path = POLICY) -> dict:
             raise PolicyError(f"政策件收口检查项 {cid} 的 kind={kind!r} 越闭集 {list(CLOSE_KINDS)}")
 
     _check_phase2_sections(doc)
+    _check_work_section(doc)
     return doc
 
 
@@ -357,6 +372,51 @@ def _check_phase2_sections(doc: dict) -> None:
     dup = [f for f in runs["fields"] if list(runs["fields"]).count(f) > 1]
     if dup:
         raise PolicyError(f"政策件 [runs].fields 有重复字段：{sorted(set(dup))}")
+
+
+def _check_work_section(doc: dict) -> None:
+    """[work] 段装载即验（活页账 v2 D 席）：闸形／槽位在册／标记非空／哈希长／映射闭集。
+
+    铁律：goal/action 两槽**只许复用骨架槽位册里已登记的 id**（用户 2026-12-03
+    「复用入口流量组件」）——点名册外槽位即拒载（不开新表单、不加三栏）。
+    """
+    work = doc.get("work")
+    if not isinstance(work, dict):
+        raise PolicyError("政策件缺 [work] 段（work_key 来源映射没写）")
+    if str(work.get("gate", "")) not in WORK_GATES:
+        raise PolicyError(f"政策件 [work].gate={work.get('gate')!r} 越闭集 {list(WORK_GATES)}")
+    slot_ids = {str(s.get("id", "")) for s in doc.get("skeleton", {}).get("slots", [])}
+    for key in ("goal_slot", "action_slot"):
+        sid = str(work.get(key, "")).strip()
+        if not sid:
+            raise PolicyError(f"政策件 [work] 缺 {key}")
+        if sid not in slot_ids:
+            raise PolicyError(f"政策件 [work].{key}={sid!r} 不在骨架槽位册"
+                              "（只许复用既有槽位，不得新增意图/目标/动作三栏）")
+    markers = work.get("goal_line_markers")
+    if (not isinstance(markers, list) or not markers
+            or not all(isinstance(m, str) and m.strip() for m in markers)):
+        raise PolicyError("政策件 [work].goal_line_markers 须是非空字符串列表")
+    if not str(work.get("intent_id_prefix", "")).strip():
+        raise PolicyError("政策件 [work] 缺 intent_id_prefix")
+    hexn = work.get("intent_id_hex")
+    if not isinstance(hexn, int) or isinstance(hexn, bool) or not 8 <= hexn <= 64:
+        raise PolicyError("政策件 [work].intent_id_hex 须是 8–64 的整数")
+    if not str(work.get("fence_source", "")).strip():
+        raise PolicyError("政策件 [work] 缺 fence_source")
+    for key in ("dispatch_status", "by", "via", "rerun_flag"):
+        if not str(work.get(key, "")).strip():
+            raise PolicyError(f"政策件 [work] 缺 {key}")
+    outcomes = work.get("outcomes")
+    if not isinstance(outcomes, dict) or not outcomes:
+        raise PolicyError("政策件 [work].outcomes 缺（终局事件→outcome 映射没写）")
+    events = {str(e) for e in (doc.get("runs", {}).get("events") or [])}
+    for ev, oc in outcomes.items():
+        if str(ev) not in events:
+            raise PolicyError(f"政策件 [work].outcomes 点名越运行账事件闭集：{ev!r}"
+                              f"（须 ⊆ {sorted(events)}）")
+        if not str(oc).strip():
+            raise PolicyError(f"政策件 [work].outcomes.{ev} 的 outcome 为空")
 
 
 # ==========================================================================
@@ -1489,6 +1549,368 @@ def _page_ledger_close_run(run_id: str, *, policy: dict) -> dict | None:
                               by="taskbook", via="taskbook.py", policy=page_policy)
 
 
+# ── work 精确判重闸（活页账 v2 D 席，spec-page-ledger-v2 §5；用户 2026-12-03
+#    「复用入口流量组件——不新增意图/目标/动作三栏」）──
+# work_key 三源全取既有面（映射住政策件 [work]，本件只求值）：
+#   intent_id ＝ 入口意图原文哈希（一句话目标行的 wk-v1 规范形 sha256 截头；
+#               聊天口 intent.received 的意图原文随派单书落在这一行）；
+#   goal      ＝ 既有骨架槽位 goal（一句话目标）行原文；
+#   action    ＝ 既有骨架槽位 acceptance（验收）节原文。
+# 执法点：dispatch 建场前查 work_status（none 放行／active 拒点 run／done 默认拒、
+#   显式 rerun_of 才放／conflict 拒并点双方／unknown 退人）；租约 seal 后 emit
+#   work_dispatch（fence=lease_id，batch=batch:run:<run_id>，public 恰五键）；
+#   collect/cancel 终局 emit work_result（outcome 映射住 [work].outcomes）。
+#   goal/action 原文留在入口/派单书——页只带 work_key＋引用，无抽屉无 ops。
+#   页账旗（SIH_PAGE_LEDGER）off＝整闸旁路，旧路一字不变。
+
+
+def _work_cfg(policy: dict) -> dict:
+    """[work] 段现读（装载即验已过；直读兜底仍 fail-closed）。"""
+    cfg = policy.get("work")
+    if not isinstance(cfg, dict):
+        raise PolicyError("政策件缺 [work] 段（work_key 来源映射没写）")
+    return cfg
+
+
+def _work_goal_line(text: str, cfg: dict) -> str:
+    """一句话目标行窄提取：含任一标记的首行，取标记之后的原文（剥行首引用记号）。
+
+    窄提取（不取全书）防「无关小改抖动 work_key」；换说法判同交给 wk-v1 normalize。
+    """
+    for raw in text.splitlines():
+        line = raw.strip()
+        while line.startswith(">"):
+            line = line[1:].lstrip()
+        for marker in (str(m) for m in cfg["goal_line_markers"]):
+            idx = line.find(marker)
+            if idx < 0:
+                continue
+            return line[idx + len(marker):].strip()
+    return ""
+
+
+def _work_sources(text: str, policy: dict) -> dict:
+    """work_key 三源提取（缺项即空串——调用方 fail-closed 退人）。"""
+    from page_ledger.work import normalize  # noqa: PLC0415 晚加载：旗 off 零导入成本
+    cfg = _work_cfg(policy)
+    sections = split_sections(text)
+    slot_defs = {str(s.get("id", "")): s for s in policy["skeleton"]["slots"]}
+    goal_text = _work_goal_line(text, cfg)
+    action_slot = detect_slot(slot_defs[str(cfg["action_slot"])], text, sections)
+    action_text = str(action_slot.get("scope", "")) if action_slot.get("present") else ""
+    intent_id = ""
+    if goal_text:
+        digest = hashlib.sha256(
+            normalize(goal_text).encode("utf-8")).hexdigest()
+        intent_id = (str(cfg["intent_id_prefix"]) + ":"
+                     + digest[: int(cfg["intent_id_hex"])])
+    return {"intent_id": intent_id, "goal": goal_text, "action": action_text}
+
+
+def _work_key_of(text: str, policy: dict) -> str:
+    """spec 文本 → work_key（三源缺项＝空串，不抛）；结果发射的旧行兜底用。"""
+    from page_ledger.work import work_key as page_work_key  # noqa: PLC0415
+    sources = _work_sources(text, policy)
+    if not all(sources[k] for k in ("intent_id", "goal", "action")):
+        return ""
+    try:
+        return page_work_key(sources["intent_id"], sources["goal"], sources["action"])
+    except Exception:  # noqa: BLE001 —— 兜底算号：坏形如实记空，不冒充
+        return ""
+
+
+def _work_related_pages(pages: list[dict], wk: str) -> list[dict]:
+    """某 work_key 的相关页（work_dispatch／work_result；按 page_id 排序确定性）。"""
+    hits = [p for p in pages
+            if p.get("kind") in ("work_dispatch", "work_result")
+            and isinstance(p.get("public"), dict)
+            and p["public"].get("work_key") == wk]
+    hits.sort(key=lambda p: str(p.get("page_id")))
+    return hits
+
+
+def _work_runs_of(related: list[dict]) -> set[str]:
+    """相关页 → 涉事 run 清单（work 页 batch=batch:run:<run_id>，从批键反提）。"""
+    runs: set[str] = set()
+    for page in related:
+        bid = str(page.get("batch_id", ""))
+        if bid.startswith("batch:run:"):
+            runs.add(bid[len("batch:run:"):])
+    return runs
+
+
+def _work_rerun_target(pages: list[dict], wk: str, rerun_of: str) -> dict | None:
+    """rerun_of 校验：须指到本 work_key 的一张既有 work_dispatch 页；不对即 None。"""
+    target = str(rerun_of or "").strip()
+    if not target:
+        return None
+    for page in pages:
+        if (page.get("page_id") == target and page.get("kind") == "work_dispatch"
+                and isinstance(page.get("public"), dict)
+                and page["public"].get("work_key") == wk):
+            return page
+    return None
+
+
+def work_gate(spec_text: str, *, policy: dict, rerun_of: str = "") -> dict | None:
+    """派单前 work_status 读数（建场前闸；页账旗 off 或 [work].gate=off ⇒ None＝旁路）。
+
+    返回 {"verdict": "pass"|"reject", "detail": {...}, "emit": {...}|None}：
+      none    → pass（emit 上下文随行，seal 后发射用）；
+      active  → reject 点 run（work 页批键反提 run_id）与租约；
+      done    → 默认拒；显式 rerun_of 指到本 work_key 的既有 work_dispatch 页才放；
+      conflict→ reject 并点双方页；
+      unknown → reject 退人（读页账红／折叠红／坏形——fail-closed，不静默放行）。
+    """
+    cfg = _work_cfg(policy)
+    if str(cfg.get("gate")) == "off":
+        return None
+    from page_ledger import writer as page_writer  # noqa: PLC0415 晚加载：旗 off 零导入成本
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    from page_ledger.work import work_key as page_work_key, work_status  # noqa: PLC0415
+    if not page_writer.page_ledger_enabled():
+        return None
+    sources = _work_sources(spec_text, policy)
+    missing = [k for k in ("intent_id", "goal", "action") if not sources[k]]
+    if missing:
+        return {"verdict": "reject", "emit": None,
+                "detail": {"reason": "work_key 源缺项（fail-closed）——拒派退人"
+                                     "（复用既有槽位，不新增三栏）",
+                           "missing": missing}}
+    try:
+        wk = page_work_key(sources["intent_id"], sources["goal"], sources["action"])
+    except PageLedgerError as exc:
+        return {"verdict": "reject", "emit": None,
+                "detail": {"reason": f"work_key 算不出（fail-closed）——退人：{exc}",
+                           "status": "unknown"}}
+    try:
+        root = page_writer.shadow_root()
+        page_policy = page_writer.load_policy()
+        pages = list(PageStore(root, policy=page_policy).iter_pages())
+        status = work_status(pages, wk, page_policy)
+    except PageLedgerError as exc:
+        return {"verdict": "reject", "emit": None,
+                "detail": {"reason": f"work 闸读页账红（fail-closed）——退人：{exc}",
+                           "work_key": wk, "status": "unknown"}}
+    base = {"work_key": wk, "intent_id": sources["intent_id"],
+            "goal": sources["goal"], "action": sources["action"], "status": status}
+    emit_ctx = {"work_key": wk, "intent_id": sources["intent_id"],
+                "goal": sources["goal"], "action": sources["action"], "rerun_of": ""}
+    related = _work_related_pages(pages, wk)
+    page_ids = [str(p["page_id"]) for p in related]
+    if status == "none":
+        return {"verdict": "pass", "detail": dict(base), "emit": emit_ctx}
+    if status == "active":
+        return {"verdict": "reject", "emit": None,
+                "detail": dict(base,
+                               reason="同一件活已在跑（work_status=active）——拒派（点 run）",
+                               pages=page_ids,
+                               runs=sorted(_work_runs_of(related)),
+                               leases=sorted({str(p["public"].get("lease_id", ""))
+                                              for p in related
+                                              if p.get("kind") == "work_dispatch"}))}
+    if status == "conflict":
+        return {"verdict": "reject", "emit": None,
+                "detail": dict(base,
+                               reason="同一件活双派并发（work_status=conflict）——拒派并点双方",
+                               pages=page_ids)}
+    if status == "done":
+        target = _work_rerun_target(pages, wk, rerun_of)
+        if target is None:
+            return {"verdict": "reject", "emit": None,
+                    "detail": dict(base,
+                                   reason=f"同一件活已收（work_status=done）——默认拒派；"
+                                          f"显式 {cfg['rerun_flag']} <既有 work_dispatch 页 id> 才放",
+                                   pages=page_ids)}
+        emit_ctx["rerun_of"] = str(target["page_id"])
+        return {"verdict": "pass", "detail": dict(base, rerun_of=emit_ctx["rerun_of"]),
+                "emit": emit_ctx}
+    return {"verdict": "reject", "emit": None,
+            "detail": dict(base, reason="work_status=unknown——退人（人工对账后重试）",
+                           pages=page_ids)}
+
+
+def _work_dispatch_draft(emit_ctx: dict, *, lease_row: dict, run_id: str, ts: str,
+                         policy: dict) -> dict:
+    """work_dispatch 页草稿（public 恰五键；fence 取租约行声明格；同输入同字节）。"""
+    from page_ledger import writer  # noqa: PLC0415
+    cfg = _work_cfg(policy)
+    wk = str(emit_ctx["work_key"])
+    fence = str(lease_row.get(str(cfg["fence_source"]), "") or "").strip()
+    if not fence:
+        raise PolicyError(f"work_dispatch 发不出：租约行缺 fence 源格"
+                          f"（[work].fence_source={cfg['fence_source']!r}）——拒派")
+    lease_id = str(lease_row.get("lease_id", "") or "")
+    refs = [f"lease:{lease_id}"]
+    rerun_of = str(emit_ctx.get("rerun_of") or "").strip()
+    if rerun_of:
+        refs.append(f"page:{rerun_of}")
+    status = str(cfg["dispatch_status"])
+    return {
+        "kind": "work_dispatch",
+        "entity_key": wk,
+        "semantic_key": {"work_key": wk},
+        "decision": {"work_key": wk, "lease_id": lease_id, "fence": fence,
+                     "status": status},
+        "payload": {"work_key": wk, "intent_id": str(emit_ctx["intent_id"]),
+                    "lease_id": lease_id, "fence": fence, "status": status},
+        "refs": refs,
+        "by": str(cfg["by"]),
+        "via": str(cfg["via"]),
+        "batch_id": writer.batch_key_run(run_id),
+        "ts": ts,
+    }
+
+
+def _work_emit_dispatch(emit_ctx: dict, *, lease_row: dict, run_id: str, ts: str,
+                        policy: dict) -> dict:
+    """租约 seal 后 emit work_dispatch 页（失败即抛，不吞——调用方回滚）。"""
+    from page_ledger import writer  # noqa: PLC0415
+    draft = _work_dispatch_draft(emit_ctx, lease_row=lease_row, run_id=run_id,
+                                 ts=ts, policy=policy)
+    page_policy = writer.load_policy()
+    return writer.emit(root=writer.shadow_root(), policy=page_policy, **draft)
+
+
+def _work_key_from_spec_row(d: dict, policy: dict) -> str:
+    """旧行兜底：按派单行 spec_path 现算 work_key（spec 不在/提不出＝空串，不抛）。"""
+    spec_path = Path(str(d.get("spec_path", "")))
+    if not spec_path.is_file():
+        return ""
+    try:
+        return _work_key_of(spec_path.read_text(encoding="utf-8"), policy)
+    except OSError:
+        return ""
+
+
+def _work_result_draft(d: dict, outcome: str, *, commit: str, dispatch_page_id: str,
+                       ts: str, policy: dict) -> dict:
+    """work_result 页草稿（public 恰四键：work_key/outcome/result_ref/commit）。"""
+    from page_ledger import writer  # noqa: PLC0415
+    cfg = _work_cfg(policy)
+    wk = str(d.get("work_key", ""))
+    run_id = str(d.get("run_id", ""))
+    result_ref = f"commit:{commit}" if commit else f"run:{run_id}"
+    refs = [f"page:{dispatch_page_id}"] if dispatch_page_id else []
+    if commit:
+        refs.append(f"commit:{commit}")
+    return {
+        "kind": "work_result",
+        "entity_key": wk,
+        "semantic_key": {"work_key": wk},
+        "decision": {"work_key": wk, "outcome": outcome, "result_ref": result_ref},
+        "payload": {"work_key": wk, "outcome": outcome,
+                    "result_ref": result_ref, "commit": commit},
+        "refs": refs,
+        "by": str(cfg["by"]),
+        "via": str(cfg["via"]),
+        "batch_id": writer.batch_key_run(run_id),
+        "ts": ts,
+    }
+
+
+def _work_emit_result(d: dict, event: str, *, ts: str, policy: dict,
+                      commit: str = "") -> dict | None:
+    """终局运行行 → work_result 页（outcome 映射住 [work].outcomes；失败即抛）。
+
+    - 事件不在映射内（如 P-227「按分支产物续收」的留痕 expired 行）＝不落结果页
+      ——一单恰一张结果页，不造「同活并发异 outcome」的假冲突；
+    - 幂等守卫：同 work_key 已有同 outcome 结果页＝跳过（补办收稿不双计）；
+    - work_key 取派单行随跑的可选字段；旧行（闸上线前/闸旁路的派单）没有则按
+      spec 现算兜底，仍提不出＝**跳过不落页**（该单在页账里本无 work 身份——
+      无 work_dispatch 页即无结果页可落；不阻塞旧账的 collect/cancel）。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    if not writer.page_ledger_enabled():
+        return None
+    cfg = _work_cfg(policy)
+    outcomes = {str(k): str(v) for k, v in (cfg.get("outcomes") or {}).items()}
+    if str(event) not in outcomes:
+        return None
+    wk = str(d.get("work_key", "") or "")
+    if not wk:
+        wk = _work_key_from_spec_row(d, policy)
+    if not wk:
+        return None  # 闸前旧单：无 work 身份即无页可收口（不阻塞旧路 collect/cancel）
+    outcome = outcomes[str(event)]
+    root = writer.shadow_root()
+    page_policy = writer.load_policy()
+    pages = list(PageStore(root, policy=page_policy).iter_pages())
+    for page in pages:
+        if (page.get("kind") == "work_result"
+                and isinstance(page.get("public"), dict)
+                and page["public"].get("work_key") == wk
+                and page["public"].get("outcome") == outcome):
+            return None  # 幂等：同 outcome 已落页（补办收稿不双计）
+    run_batch = writer.batch_key_run(str(d.get("run_id", "")))
+    dispatch_page_id = ""
+    for page in pages:
+        if (page.get("kind") == "work_dispatch"
+                and isinstance(page.get("public"), dict)
+                and page["public"].get("work_key") == wk
+                and page.get("batch_id") == run_batch):
+            dispatch_page_id = str(page["page_id"])
+    draft = _work_result_draft(d, outcome, commit=commit,
+                               dispatch_page_id=dispatch_page_id, ts=ts,
+                               policy=policy)
+    try:
+        return writer.emit(root=root, policy=page_policy, **draft)
+    except PageLedgerError as exc:
+        raise PolicyError(f"work_result 页发射红（fail-closed）——退人：{exc}") from exc
+
+
+def _work_dispatch_rollback(*, lease_mod, lease_policy, lease_id: str, repo: Path,
+                            wt_dir: Path, rec_dir: Path, br: str, pid: int,
+                            out_path: Path, reason: str) -> dict:
+    """work_dispatch 发射红回滚：取消租约→终止会话→拆场删分支——不留半行。
+
+    各步 best-effort 不互相阻断（页账整体坏形时租约取消页也写不出——如实记，
+    租约 sweep 兜底；会话不在场＝无需终止）。回滚读数随拒派 detail 点名。
+    """
+    steps: list[str] = []
+    try:
+        lease_mod.cancel(lease_id, policy=lease_policy, repo=repo, reason=reason)
+        steps.append("租约已取消")
+    except lease_mod.LeaseError as exc:
+        steps.append(f"租约取消红（sweep 兜底）：{exc}")
+    proc = _SESSIONS.pop(str(out_path), None)
+    if proc is not None:
+        try:
+            proc.terminate()
+            steps.append("会话已终止")
+        except OSError as exc:
+            steps.append(f"会话终止红：{exc}")
+    else:
+        try:
+            pid_n = int(pid)
+        except (TypeError, ValueError):
+            pid_n = 0
+        if pid_n > 0:  # pid≤0（替身会话/未起会话）不发信号——os.kill(0) 会误伤整个进程组
+            try:
+                os.kill(pid_n, signal.SIGTERM)
+                steps.append("会话已终止（按 pid）")
+            except OSError as exc:
+                steps.append(f"会话终止红：{exc}")
+        else:
+            steps.append("会话不在场（无需终止）")
+    shutil.rmtree(wt_dir, ignore_errors=True)
+    shutil.rmtree(rec_dir, ignore_errors=True)
+    _git(["worktree", "prune"], repo)   # 已拆工地的 git 记录先清，分支才删得掉
+    code, out = _git(["branch", "-D", br], repo)
+    steps.append("工地已拆" if not Path(wt_dir).exists() else "工地拆除红（手工清）")
+    if code == 0:
+        steps.append("分支已删")
+    elif "not found" in out:
+        # 租约取消（cancel.remove_worktree/delete_branch）已顺手清场删分支——不在场＝清
+        steps.append("分支已不在场（租约取消已清）")
+    else:
+        steps.append("分支删除红（手工清）")
+    return {"steps": steps}
+
+
 def read_pages_for_stream(stream: str) -> list[dict]:
     """只读投影：SIH_LEDGER_HOME 页集合里流 stream（taskbook-runs）的行。
 
@@ -1885,10 +2307,12 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
              branch: str | None = None, repo_dir: Path | None = None,
              type_override: str | None = None, model: str = "",
              runner=None, prober=None, timeout: int | None = None,
-             backend_policy_path: Path | None = None) -> dict:
-    """派一单：lint 硬闸 → 建场 → 异步起后端会话 → 落账 dispatched。
+             backend_policy_path: Path | None = None,
+             rerun_of: str = "") -> dict:
+    """派一单：lint 硬闸 → work 判重闸 → 建场 → 异步起后端会话 → 落账 dispatched。
 
     返回 {"status": "ok"|"reject", "detail": {...}}；reject 时 detail 带逐条点名。
+    rerun_of：done 态放行的显式旗（须指到本 work_key 的既有 work_dispatch 页 id）。
     """
     repo = Path(repo_dir).resolve() if repo_dir else ROOT
     cfg = policy["dispatch"]
@@ -1944,6 +2368,13 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
             return {"status": "reject",
                     "detail": {"reason": "后端不在场（探活红）——拒派",
                                "probe": probe_argv, "stderr": (perr or "")[-300:]}}
+
+    # ③之二 work 精确判重闸（spec-page-ledger-v2 §5：建场前查 work_status——
+    #   none 放行／active 拒点 run／done 默认拒、显式 rerun_of 才放／conflict 拒并点
+    #   双方／unknown 退人。页账旗 off＝None＝旁路，旧路一字不变。）
+    gate = work_gate(text, policy=policy, rerun_of=str(rerun_of or ""))
+    if gate is not None and gate.get("verdict") == "reject":
+        return {"status": "reject", "detail": gate["detail"]}
 
     # ④ 建场：从 base 分支最新起 worktree＋分支
     base = str(cfg["base_branch"])
@@ -2074,6 +2505,26 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
                            "worktree": str(wt_dir), "branch": br}}
     lease_id = str(lease_row.get("lease_id", ""))
 
+    # ⑦之二 work_dispatch 页发射（租约 seal 后；fence=lease_id，batch=batch:run:<run_id>）。
+    #   发射红→取消租约/终止会话/拆场删分支/拒派——不留半行（spec-page-ledger-v2 §5）。
+    row_ts = _utc_now()
+    if gate is not None and gate.get("verdict") == "pass":
+        try:
+            _work_emit_dispatch(gate["emit"], lease_row=lease_row, run_id=run_id,
+                                ts=row_ts, policy=policy)
+        except Exception as exc:  # noqa: BLE001 —— 发射红＝整单回滚（页账红形逐类如实点名）
+            rolled = _work_dispatch_rollback(
+                lease_mod=lease_mod, lease_policy=lease_policy, lease_id=lease_id,
+                repo=repo, wt_dir=wt_dir, rec_dir=rec_dir, br=br,
+                pid=pid, out_path=out_path,
+                reason=f"work_dispatch 页发射红——回滚（不留半行）：{exc}")
+            return {"status": "reject",
+                    "detail": {"reason": f"work_dispatch 页发射红——拒派"
+                                         f"（已取消租约＋拆场，不留半行）：{exc}",
+                               "work_key": str(gate["emit"].get("work_key", "")),
+                               "lease_id": lease_id, "branch": br,
+                               "rollback": rolled}}
+
     # ⑧ 落账 dispatched
     ledger = repo / str(policy["runs"]["path"])
     # P0-5（模型快照身份批，2026-12-01）：运行账补 model＋可得到的快照标识——
@@ -2089,7 +2540,7 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     except Exception as exc:  # noqa: BLE001 —— 标识不可得＝如实 unknown，缘由留痕
         snapshot = "unknown"
         snapshot_read_error = f"{type(exc).__name__}: {exc}"[:120]
-    row = {"run_id": run_id, "event": "dispatched", "ts": _utc_now(),
+    row = {"run_id": run_id, "event": "dispatched", "ts": row_ts,
            "spec_path": str(spec_path), "spec_sha256": spec_sha, "branch": br,
            "worktree": str(wt_dir), "backend": backend, "seat": seat,
            "session_pid": pid, "output_file": str(out_path),
@@ -2098,18 +2549,24 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
                    f"建场基线={site_base}", "steps": [], "model": model}
     if snapshot:
         row["model_snapshot"] = str(snapshot)
+    if gate is not None and gate.get("verdict") == "pass":
+        row["work_key"] = str(gate["emit"]["work_key"])  # 可选字段（[runs].optional_fields）
     if snapshot_read_error:
         row["note"] += f"；快照标识读红（记 unknown）：{snapshot_read_error}"
     append_run_event(row, ledger, policy)
-    return {"status": "ok",
-            "detail": {"run_id": run_id, "branch": br, "worktree": str(wt_dir),
-                       "backend": backend, "seat": seat, "session_pid": pid,
-                       "spec_sha256": spec_sha, "copied_local_files": copied,
-                       "output_file": str(out_path), "ledger": str(ledger),
-                       "lease_id": lease_id,
-                       "model": model,
-                       "model_snapshot": str(snapshot or ""),
-                       "lint_type": lint_res["type"], "manual_hints": lint_res["manual"]}}
+    detail = {"run_id": run_id, "branch": br, "worktree": str(wt_dir),
+              "backend": backend, "seat": seat, "session_pid": pid,
+              "spec_sha256": spec_sha, "copied_local_files": copied,
+              "output_file": str(out_path), "ledger": str(ledger),
+              "lease_id": lease_id,
+              "model": model,
+              "model_snapshot": str(snapshot or ""),
+              "lint_type": lint_res["type"], "manual_hints": lint_res["manual"]}
+    if gate is not None and gate.get("verdict") == "pass":
+        detail["work_key"] = str(gate["emit"]["work_key"])
+        if gate["emit"].get("rerun_of"):
+            detail["rerun_of"] = str(gate["emit"]["rerun_of"])
+    return {"status": "ok", "detail": detail}
 
 
 # ==========================================================================
@@ -2372,6 +2829,7 @@ def cancel(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
                "session_pid": int(d.get("session_pid") or 0), "output_file": str(d.get("output_file", "")),
                "note": reason or f"正规取消；租约 {lease_id} 已落 cancelled", "steps": []}
+        _work_emit_result(d, "cancelled", ts=str(row["ts"]), policy=policy)  # 页先行：红即不落行
         append_run_event(row, ledger, policy)
         _page_ledger_close_run(run_id, policy=policy)  # 终局行后批收口（v2 A2）
     return {"status": "ok", "detail": {"run_id": run_id, "event": "cancelled",
@@ -2445,6 +2903,7 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
                "session_pid": pid, "output_file": str(out_path),
                "note": f"会话超时未完成（等 {wait}s）", "steps": []}
+        _work_emit_result(d, "expired", ts=str(exp["ts"]), policy=policy)  # 页先行：红即不落行
         append_run_event(exp, ledger, policy)
         return {"status": "reject",
                 "detail": {"reason": "会话超时未完成（expired）——退人", "run_id": run_id,
@@ -2485,11 +2944,13 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                    "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
                    "session_pid": pid, "output_file": str(out_path),
                    "note": "会话无产物（空输出且分支无提交）", "steps": []}
+            _work_emit_result(d, "expired", ts=str(exp["ts"]), policy=policy)  # 页先行
             append_run_event(exp, ledger, policy)
             return {"status": "reject",
                     "detail": {"reason": "会话无产物（expired）——退人", "run_id": run_id}}
         # 分支有提交：落一行 expired 留痕（会话面）但**不退人**——续走收稿；
-        # note 如实记「按分支产物续收」。
+        # note 如实记「按分支产物续收」。此行不落 work_result（终局 outcome 以
+        # 本单最终出口为准——续收后 merged 落 done，避免假造并发异 outcome 冲突）。
         exp = {"run_id": run_id, "event": "expired", "ts": _utc_now(),
                "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
                "branch": str(d.get("branch", "")), "worktree": str(d.get("worktree", "")),
@@ -2533,6 +2994,7 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                "session_pid": pid, "output_file": str(out_path),
                "note": f"close 五项有 {len(reds)} 红——停在 collected 红态，不进合并",
                "steps": close_steps}
+        _work_emit_result(d, "collected", ts=str(row["ts"]), policy=policy)  # 页先行
         append_run_event(row, ledger, policy)
         return {"status": "reject",
                 "detail": {"reason": f"close 五项有 {len(reds)} 红——不进合并，退人",
@@ -2555,6 +3017,7 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                "session_pid": pid, "output_file": str(out_path),
                "note": f"机械合并收尾中止（{mf.get('abort')}）——退人，不回滚",
                "steps": steps_all}
+        _work_emit_result(d, "collected", ts=str(row["ts"]), policy=policy)  # 页先行
         append_run_event(row, ledger, policy)
         return {"status": "reject",
                 "detail": {"reason": f"机械合并收尾中止：{mf.get('abort')}", "run_id": run_id,
@@ -2592,8 +3055,18 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
         print(f"  [RED] 租约归还行未落：{lease_status.get('reason')}——租约保持未归还，下趟 sweep 会现形")
 
     # ⑥ 落账 collected（收稿＋验收落账）＋ merged（合并收尾落账）
+    #   work_result（outcome=done）页先行：发射红即中止落行——不留「合了没账」的半行。
     no_verify = ["--no-verify"] if cfg.get("commit_no_verify", True) else []
-    row = {"run_id": run_id, "event": "collected", "ts": _utc_now(),
+    merge_commit = ""
+    if _work_cfg(policy).get("gate") != "off":
+        from page_ledger import writer as _pw  # noqa: PLC0415
+        if _pw.page_ledger_enabled():
+            ccode, cout = _git(["rev-parse", "HEAD"], main)
+            if ccode == 0:
+                merge_commit = cout.strip()
+    row_ts = _utc_now()
+    _work_emit_result(d, "merged", ts=row_ts, policy=policy, commit=merge_commit)
+    row = {"run_id": run_id, "event": "collected", "ts": row_ts,
            "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
            "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
            "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
@@ -2601,7 +3074,7 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
            "note": f"收稿完成：close 五项全绿；机械合并收尾五步全绿（合并到 {base}）——未 push",
            "steps": steps_all}
     append_run_event(row, ledger, policy)
-    row = {"run_id": run_id, "event": "merged", "ts": _utc_now(),
+    row = {"run_id": run_id, "event": "merged", "ts": row_ts,
            "spec_path": str(d.get("spec_path", "")), "spec_sha256": str(d.get("spec_sha256", "")),
            "branch": str(d.get("branch", "")), "worktree": str(wt_dir),
            "backend": str(d.get("backend", "")), "seat": str(d.get("seat", "")),
@@ -2622,7 +3095,7 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
 
 
 def cmd_dispatch(policy: dict, argv: list[str]) -> int:
-    """派一单：lint 硬闸 → 建场 → 异步起后端会话 → 落账 dispatched。"""
+    """派一单：lint 硬闸 → work 判重闸 → 建场 → 异步起后端会话 → 落账 dispatched。"""
     args = list(argv)
     spec: str | None = None
     backend = "mcode-exec"
@@ -2631,6 +3104,7 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
     repo: str | None = None
     type_override: str | None = None
     model = ""
+    rerun_of = ""
     policy_path = POLICY
     while args:
         arg = args.pop(0)
@@ -2646,6 +3120,8 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
             type_override = args.pop(0) if args else ""
         elif arg == "--model":
             model = args.pop(0) if args else ""
+        elif arg == "--rerun-of":
+            rerun_of = args.pop(0) if args else ""
         elif arg == "--policy":
             policy_path = Path(args.pop(0)) if args else POLICY
         elif spec is None:
@@ -2654,10 +3130,11 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
             return emit("dispatch", "usage", f"不认的参数：{arg}", 2)
     if not spec:
         return emit("dispatch", "usage",
-                    "用法：dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]", 2)
+                    "用法：dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]"
+                    " [--rerun-of <work_dispatch 页 id>]", 2)
     res = dispatch(Path(spec), policy=policy, backend=backend, seat=seat, branch=branch,
                    repo_dir=Path(repo) if repo else None, type_override=type_override,
-                   model=model)
+                   model=model, rerun_of=rerun_of)
     detail = res.get("detail", {})
     if res["status"] == "reject":
         print(f"派单拒（{spec}）——{detail.get('reason', '不合口径')}")
@@ -2669,6 +3146,9 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
             print(f"  ✗ 探活输出：{detail['stderr']}")
         return emit("dispatch", "reject", detail, 1)
     print(f"已派单：{detail['run_id']}")
+    if detail.get("work_key"):
+        print(f"  work：{detail['work_key']}"
+              + (f"（rerun_of={detail['rerun_of']}）" if detail.get("rerun_of") else ""))
     print(f"  分支：{detail['branch']}｜worktree：{detail['worktree']}")
     print(f"  后端：{detail['backend']}｜席：{detail['seat'] or '（未指定）'}｜pid：{detail['session_pid']}")
     print(f"  产物落盘：{detail['output_file']}")
