@@ -4998,17 +4998,17 @@
   },
   {
    "book": "layer-boundary",
-   "canon": "(imports(d) ⊆ I) ∧ (¬edge(D, D))",
-   "canon_free": "(imports(qfv0) ⊆ qfv1) ∧ (¬edge(qfv2, qfv2))",
+   "canon": "(imports(d) ⊆ I) ∧ (¬(∃ q0 . ∃ q1 . ((q0 ∈ D) ∧ (q1 ∈ D)) ∧ edge(q0, q1)))",
+   "canon_free": "(imports(qfv0) ⊆ qfv1) ∧ (¬(∃ q0 . ∃ q1 . ((q0 ∈ qfv2) ∧ (q1 ∈ qfv2)) ∧ edge(q0, q1)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(imports(d) ⊆ I) ∧ (¬edge(D, D))|7718a555916453cb",
+   "content_parts": "(imports(d) ⊆ I) ∧ (¬(∃ q0 . ∃ q1 . ((q0 ∈ D) ∧ (q1 ∈ D)) ∧ edge(q0, q1)))|7718a555916453cb",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
    "derived": [],
-   "expression": "imports(d) ⊆ I ∧ ¬edge(D, D)",
+   "expression": "imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))",
    "fact_id": "ONT-02",
-   "identity": "si:eef3cb30e6df978b",
+   "identity": "si:4ee179c996242bfd",
    "tier": "alpha_normalized"
   },
   {
@@ -6239,7 +6239,7 @@
    "canon": "stale.test(form) ⟺ (prov(form) ≠ cur(material))",
    "canon_free": "stale.test(qfv0) ⟺ (prov(qfv0) ≠ cur(qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(material))|4779a0459396e810|si:0ebbb9fd3af9e046",
+   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(material))|4779a0459396e810|si:67855f8cf2717be7",
    "ctx": [
     "AX-HASH"
    ],
@@ -6248,7 +6248,7 @@
    ],
    "expression": "stale.test(form) ⟺ prov(form) ≠ cur(material)",
    "fact_id": "RT-05",
-   "identity": "si:8c7e0dbee6e5ec81",
+   "identity": "si:15c6625bf745ffc6",
    "tier": "alpha_normalized"
   },
   {
@@ -6887,10 +6887,10 @@
   },
   {
    "book": "tide-transaction",
-   "canon": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived_value(gloss, version)))",
-   "canon_free": "(¬closed.test(qfv0)) → ((hash(qfv1) = hash(qfv2)) ∧ (qfv3 = derived_value(qfv4, qfv5)))",
+   "canon": "(¬closed.test(x)) → ((hash(serialize(L1)) = hash(serialize(L0))) ∧ (stale.value = derived_value(gloss, version)))",
+   "canon_free": "(¬closed.test(qfv0)) → ((hash(serialize(qfv1)) = hash(serialize(qfv2))) ∧ (qfv3 = derived_value(qfv4, qfv5)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(¬closed.test(x)) → ((hash(L1) = hash(L0)) ∧ (stale.value = derived_value(gloss, version)))|9bbed9125d4f9adc|si:2edbb6dc9b88b3fa",
+   "content_parts": "(¬closed.test(x)) → ((hash(serialize(L1)) = hash(serialize(L0))) ∧ (stale.value = derived_value(gloss, version)))|9bbed9125d4f9adc|si:2edbb6dc9b88b3fa",
    "ctx": [
     "AX-APPEND",
     "AX-GLOSS"
@@ -6898,9 +6898,9 @@
    "derived": [
     "TID-06"
    ],
-   "expression": "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)",
+   "expression": "¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)",
    "fact_id": "THM-03",
-   "identity": "si:0ebbb9fd3af9e046",
+   "identity": "si:67855f8cf2717be7",
    "tier": "alpha_normalized"
   },
   {

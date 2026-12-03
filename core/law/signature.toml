@@ -142,7 +142,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = "content"
+type = "set content"
 term = ""
 note = "论域记号：账本前态。"
 
@@ -153,7 +153,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = "content"
+type = "set content"
 term = ""
 note = "论域记号：账本后态。"
 
@@ -938,7 +938,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> time"
+type = "content -> count"
 term = "section-changed"
 note = "某小节在某轮之后发生变化。"
 
@@ -1037,7 +1037,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> time -> set content"
+type = "id -> count -> set content"
 term = "cold-face"
 note = "冷面账：代理 a 在第 t 轮的冷面清单（二元：代理、轮次）；会话账派生投影，非空即有死过的调用。"
 
@@ -1202,7 +1202,7 @@ arity = 2
 defined_in = "CTX-01"
 status = "stable"
 role = "defined"
-type = "id -> id -> set content"
+type = "id -> count -> set content"
 term = "context"
 note = "上下文装配；双读 1/2 元（单代理上下文／带轮次），候裁。"
 
@@ -1224,7 +1224,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> time"
+type = "id -> count"
 term = "ctx-recorded"
 note = "该轮上下文已入账。"
 
@@ -1235,7 +1235,7 @@ arity = 2
 defined_in = "CTX-04"
 status = "stable"
 role = "defined"
-type = "id -> id -> content"
+type = "id -> count -> content"
 term = "context-version"
 note = "上下文规范形指纹。"
 
@@ -1521,7 +1521,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> time"
+type = "content -> count"
 term = ""
 note = "某小节在某轮因预算被丢弃。"
 
@@ -1576,9 +1576,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set id -> set id"
+type = "id -> id"
 term = "wiring"
-note = "边关系：GRA-06 作布尔判据（有一条边从 x 到 y）；ONT-02 已按表 A 第 8 条改成 ¬edge(D, D)（不再拿 0 比特征函数），一名一义、按谓词记。"
+note = "边关系（一条边连两个节点）：GRA-06 作布尔判据（有一条边从 x 到 y）；ONT-02 按新签名改调用侧为「D 内没有一条设备到设备的边」（¬∃ x y ∈ D . edge(x, y)）。"
 
 [[symbol]]
 name = "edge.all"
@@ -1843,7 +1843,7 @@ arity = 3
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> id"
+type = "id -> id -> count"
 term = "handoff"
 note = "父代理把任务交给子代理。"
 
@@ -1857,6 +1857,17 @@ role = "primitive"
 type = "id"
 term = "handwritten"
 note = "档位判断：身份由人工命名（退人档）。由登记面提供，不进公式；不冒充 parseable 的否定。"
+
+[[symbol]]
+name = "serialize"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> content"
+term = "serialize"
+note = "规范化序列化：把内容集合按固定键序、无多余空白压成一个字节串，供 hash 取值（账本 L0/L1 是集合，hash 只吃 content）。THM-03 专用。"
 
 [[symbol]]
 name = "hash"
@@ -2041,7 +2052,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> id -> state -> real"
+type = "count -> id -> state -> real"
 term = ""
 note = "跳后后验 P_t(i,s⁺)；Φ 跳变行左值。"
 
@@ -2052,7 +2063,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> id -> state -> real"
+type = "count -> id -> state -> real"
 term = ""
 note = "预测分布 P_t⁻(i,s⁻)；Φ 预测行左值。"
 
@@ -2063,7 +2074,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> state -> real"
+type = "count -> state -> real"
 term = ""
 note = "边缘态后验 P_t(s)＝Σ_i P_t(i,s)（Ev_ret 的边缘化口径）。"
 
@@ -2074,7 +2085,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> id -> state -> real"
+type = "count -> id -> state -> real"
 term = ""
 note = "更新后已归一：P̃_t(i,s⁻)＝预测×似然÷Z。"
 
@@ -2096,7 +2107,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> real"
+type = "count -> real"
 term = ""
 note = "归一分母（更新行的除子，全意图全状态似然加权加总）。"
 
@@ -2468,7 +2479,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> state -> state -> real"
+type = "count -> state -> state -> real"
 term = ""
 note = "Ev_ret 对向形 logr(P_s(t,s2), P_s(t,s))——回退尺的定义位（INT-03 的 ev_ret 是其包面 1 元用）。"
 
@@ -3055,7 +3066,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> time -> content"
+type = "id -> count -> content"
 term = "payload"
 note = "某代理某轮实际看到的原文（二元：代理、轮次）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3066,7 +3077,7 @@ arity = 2
 defined_in = "CTX-17"
 status = "stable"
 role = "defined"
-type = "id -> time -> content"
+type = "id -> count -> content"
 term = "payload-hash"
 note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
 
@@ -3253,7 +3264,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set claim -> time"
+type = "set claim -> count"
 term = ""
 note = "某轮存在某条检索查询。"
 
@@ -3352,7 +3363,7 @@ arity = 3
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> time -> content"
+type = "id -> count -> content"
 term = "recorded"
 note = "账本已记下该载荷指纹（三元：代理、轮次、指纹）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；与 ctx_recorded 不同名不同义。"
 
@@ -3525,7 +3536,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> count"
+type = "id -> count -> count"
 term = "responded-tokens"
 note = "该轮模型回来的输出 token。"
 
@@ -3594,7 +3605,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "id -> id -> set content"
+type = "id -> count -> set content"
 term = ""
 note = "取出某代理某轮的可选小节集合。"
 
@@ -3605,7 +3616,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> time"
+type = "content -> count"
 term = "selected"
 note = "某小节在某轮被选入上下文。"
 
@@ -3748,7 +3759,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> count"
+type = "id -> count -> count"
 term = "spent"
 note = "某代理某轮的花费。"
 
@@ -4045,7 +4056,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id"
+type = "id -> count"
 term = "turn-at"
 note = "S2 拆名（低风险三条之 turn）：某代理的某一轮（命题读法，AGT-04 的 turn_at(a, t) → …）。"
 
@@ -4056,7 +4067,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> count"
+type = "id -> count -> count"
 term = "turn-no"
 note = "S2 拆名（低风险三条之 turn）：某代理某轮的序号（计数读法，CTX-24 的 divisible(turn_no(a, t), N)）。"
 
@@ -4299,9 +4310,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "set claim -> content"
+type = "set claim -> id"
 term = "workorder"
-note = "把意图假设的验收包线定格成工单快照（一元：包线）。"
+note = "把意图假设的验收包线定格成工单快照（一元：包线）；快照是可被引用的工单对象，故返回引用 id（AGT-17 与 wo(s) 等号对齐）。"
 
 [[symbol]]
 name = "write_at"
@@ -5293,7 +5304,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> time"
+type = "content -> count"
 term = ""
 note = "成员 m 在窗口 t 内有推进事件。"
 
@@ -5304,7 +5315,7 @@ arity = 1
 defined_in = "AGT-23"
 status = "stable"
 role = "defined"
-type = "time"
+type = "count"
 term = "silent"
 note = "团队在窗口 t 内静默（全员维）。"
 
@@ -5326,7 +5337,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time"
+type = "count"
 term = ""
 note = "静默窗口 t 内投过唤醒事件（催办）。S 轨拆名：由 nudged 拆出（窗口读法，time，AGT-24）。"
 
@@ -5419,7 +5430,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "undefined"
-type = "id -> id -> set content"
+type = "id -> count -> set content"
 term = "stable-prefix"
 note = "该轮稳定前缀段的小节集（缓存可复用面）。"
 
@@ -5936,7 +5947,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id"
+type = "count -> id"
 term = "call-in-turn"
 note = "一轮 t 内有调用 c；批57 AGT-35。"
 
@@ -5947,7 +5958,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "id -> id"
+type = "count -> id"
 term = ""
 note = "轮 t 内有与调用 c 配对的结果；批57 AGT-35。"
 
@@ -5980,7 +5991,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> count -> time"
 term = ""
 note = "成员 m 在窗口 t、时刻 k 上被判定停滞；批57 AGT-36。类型待裁：窗口 t 按计数／时刻／对象三读都说得通，跨片未定。"
 
@@ -5991,7 +6002,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> time"
+type = "id -> count -> time"
 term = "last-progress"
 note = "成员 m 在窗口 t 上最后一次有进展的时刻；批57 AGT-36。"
 
@@ -6002,7 +6013,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> count"
+type = "id -> time"
 term = "stall-threshold"
 note = "成员 m 所在层的停滞判据秒数（住 liveness-policy.toml）；批57 AGT-36。"
 
@@ -6101,7 +6112,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> count"
+type = "id -> count -> count"
 term = "calls-in-turn"
 note = "代理 a 在轮 t 内的调用数；批57 AGT-39。"
 

@@ -529,17 +529,17 @@ name = "object_state"
 args = ["s2"]
 value = "st2"
 
-# —— THM-03：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version) ——
+# —— THM-03：¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version) ——
 
 [[case]]
 id = "TT-25"
 fact = "THM-03"
 expected = true
-note = "潮没合拢，账本哈希没动，陈旧是算出来的。"
+note = "潮没合拢，账本序列化后哈希没动，陈旧是算出来的。"
 [case.assign]
 x = "x1"
-L1 = "l1"
-L0 = "l0"
+L1 = ["r2"]
+L0 = ["r1"]
 "stale.value" = "st1"
 gloss = "g1"
 version = "v1"
@@ -548,12 +548,20 @@ name = "closed.test"
 args = ["x1"]
 value = false
 [[case.fn]]
+name = "serialize"
+args = [["r2"]]
+value = "s1"
+[[case.fn]]
+name = "serialize"
+args = [["r1"]]
+value = "s0"
+[[case.fn]]
 name = "hash"
-args = ["l1"]
+args = ["s1"]
 value = "h0"
 [[case.fn]]
 name = "hash"
-args = ["l0"]
+args = ["s0"]
 value = "h0"
 [[case.fn]]
 name = "derived_value"
@@ -567,8 +575,8 @@ expected = false
 note = "失败的潮却改了账本：无痕这一条破了。"
 [case.assign]
 x = "x1"
-L1 = "l1"
-L0 = "l0"
+L1 = ["r2"]
+L0 = ["r1"]
 "stale.value" = "st1"
 gloss = "g1"
 version = "v1"
@@ -577,12 +585,20 @@ name = "closed.test"
 args = ["x1"]
 value = false
 [[case.fn]]
+name = "serialize"
+args = [["r2"]]
+value = "s1"
+[[case.fn]]
+name = "serialize"
+args = [["r1"]]
+value = "s0"
+[[case.fn]]
 name = "hash"
-args = ["l1"]
+args = ["s1"]
 value = "h9"
 [[case.fn]]
 name = "hash"
-args = ["l0"]
+args = ["s0"]
 value = "h0"
 [[case.fn]]
 name = "derived_value"
