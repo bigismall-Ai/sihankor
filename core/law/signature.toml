@@ -1026,7 +1026,7 @@ arity = 2
 defined_in = "NPL-08"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-08。"
 
@@ -3132,7 +3132,7 @@ arity = 1
 defined_in = "NPL-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> prod (prod content content) (prod content content)"
 term = "plate-of"
 note = "S2 拆名（低风险三条之 plate）：铭牌三格取值（取值读法，NPL-01 的 plate_of(i) = (sig(i), spec(i), prov(i))）。"
 
@@ -3880,7 +3880,7 @@ arity = 2
 defined_in = "NPL-07"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：NPL-07。"
 
@@ -3924,7 +3924,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "下挂名词位：潮汐这个过程（零元）；进程状态在式子语言外，故列本原。"
 
@@ -5762,7 +5762,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
@@ -5812,7 +5812,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id -> verdict"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
@@ -5822,7 +5822,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "verdict -> verdict -> verdict"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
