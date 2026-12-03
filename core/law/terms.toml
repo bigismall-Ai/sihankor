@@ -1098,3 +1098,13 @@ aliases = ["declared"]
 definition = "在数据件里显式写出、机器可读的那个值（不是推导出来的）。"
 status = "proposed"
 anchor = "工业实践：声明式配置（declarative configuration）。"
+
+# —— S1 prop 种类批补条（2026-12-03；sorts.toml 第 18 种类的落点）——
+
+[[term]]
+id = "prop"
+cn = "命题"
+aliases = ["proposition"]
+definition = "一个真或假的说法，只能占谓词位或命题参数位。"
+status = "proposed"
+anchor = "公开锚点：命题（proposition），逻辑学与 Lean 4 的 Prop。"
