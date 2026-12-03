@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import ast
 import copy
 import json
 import re
@@ -316,4 +317,119 @@ def spent_tokens_sums_ledger() -> tuple[bool, str]:
     ok = (got == expected)
     detail = (f"合成账本逐条相加＝{expected}；网关 _spent_tokens＝{got}；"
               f"自报面（99999 当账）＝{counterfeit}——{'一致' if ok else '不一致'}")
+    return (ok, detail)
+
+
+# ———————————————— 第九条声明的检查（产品／预研边界批，RUL product-lab-boundary） ————————————————
+
+#: 预研仓的 Python 包根：只对 import 语句判红（叙述性提及不是依赖）。
+FOREIGN_PY_MODULES = frozenset({"briefing", "nomenclator", "voyage"})
+#: 依赖／调用形：预研仓名与预研仓命令路径。正则源码自身不含整字（字符类与非捕获组
+#: 写法使本文件不被自己扫红——检查件必须能站在自己的扫描面里）。
+FOREIGN_REF_RE = re.compile(r"sia[-_]harness|bin/(?:sia|components)")
+#: 依赖声明形：只有 `path = ...` 键承载「指向预研仓」的依赖（Cargo／pyproject 同形）；
+#: 数据件里的分类标签（如路线视图的域前缀）不是依赖，不按裸词判红。
+FOREIGN_DEP_RE = re.compile(r"\bpath\s*=")
+
+
+def _py_foreign_hits(text: str) -> list[tuple[int, str]]:
+    """一段 Python 源码的越界依赖（AST 判 import；字符串常量判仓名／命令路径）。"""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as e:
+        return [(e.lineno or 0, f"解析失败（{e.msg}）——没法证明干净")]
+    hits: list[tuple[int, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split(".")[0] in FOREIGN_PY_MODULES:
+                    hits.append((node.lineno, f"import {alias.name}"))
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            root = (node.module or "").split(".")[0]
+            if root in FOREIGN_PY_MODULES:
+                hits.append((node.lineno, f"from {node.module} import …"))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            m = FOREIGN_REF_RE.search(node.value)
+            if m:
+                hits.append((node.lineno, f"引用 {m.group(0)}"))
+    return hits
+
+
+def _text_foreign_hits(text: str) -> list[tuple[int, str]]:
+    """非 Python 源码（.rs／钩子脚本）按行判仓名与命令路径。"""
+    hits: list[tuple[int, str]] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        m = FOREIGN_REF_RE.search(line)
+        if m:
+            hits.append((lineno, f"引用 {m.group(0)}"))
+    return hits
+
+
+def _toml_foreign_hits(text: str) -> list[tuple[int, str]]:
+    """数据件只判 `path = ...` 依赖声明；分类标签不是依赖，不连坐。"""
+    hits: list[tuple[int, str]] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if FOREIGN_DEP_RE.search(line):
+            m = FOREIGN_REF_RE.search(line)
+            if m:
+                hits.append((lineno, f"path 依赖 {m.group(0)}"))
+    return hits
+
+
+def _scan_product_roots(root: Path) -> list[str]:
+    """扫产品仓 py/、rust/：返回「文件:行:命中」，空＝干净（二进制件跳过）。"""
+    hits: list[str] = []
+    for base in ("py", "rust"):
+        for path in sorted((root / base).rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if path.suffix == ".py":
+                found = _py_foreign_hits(text)
+            elif path.suffix == ".toml":
+                found = _toml_foreign_hits(text)
+            else:
+                found = _text_foreign_hits(text)
+            rel = path.relative_to(root)
+            hits += [f"{rel}:{line}:{what}" for line, what in found]
+    return hits
+
+
+@machine_check("foreign_dependency_free",
+               "产品边界：py/、rust/ 下代码件不许 import／调用预研件——三个预研模块名、"
+               "预研仓命令路径、path 依赖声明，出现即红（负例三型自证）")
+def foreign_dependency_free() -> tuple[bool, str]:
+    """RUL product-lab-boundary：产品不 import／不调用／不把预研件当运行时依赖。
+
+    判红口径＝依赖形与调用形（import 语句／仓名或命令路径常量／path 依赖声明）；
+    叙述性提及与数据件分类标签不是依赖，不连坐。
+    负例自证（临时目录三型坏料＋一型正常件，全内存，不碰盘上法源）：三型都必须被抓、
+    正常件必须放行——漏抓一型即本检自红。
+    """
+    hits = _scan_product_roots(ROOT)
+    # 坏料字符串用拼串写出：整字不出现在本文件常量里，检查件不扫红自己。
+    bad_call = 'run(["bin/' + 's' + 'ia"])\n'
+    bad_use = "use sia_" + "harness::terms;\n"
+    with tempfile.TemporaryDirectory() as tds:
+        td = Path(tds)
+        (td / "py").mkdir()
+        (td / "rust").mkdir()
+        (td / "py" / "bad_import.py").write_text("import briefing\n", encoding="utf-8")
+        (td / "py" / "bad_call.py").write_text(bad_call, encoding="utf-8")
+        (td / "rust" / "bad_use.rs").write_text(bad_use, encoding="utf-8")
+        (td / "py" / "good.py").write_text("import json\njson.dumps({})\n",
+                                           encoding="utf-8")
+        probes = _scan_product_roots(td)
+    caught_import = any("import briefing" in p for p in probes)
+    caught_call = any("bin/" in p for p in probes)
+    caught_use = any("sia_" in p for p in probes)
+    ok_neg = caught_import and caught_call and caught_use and len(probes) == 3
+    ok_pos = _py_foreign_hits("import json\njson.dumps({})\n") == []
+    ok = (not hits) and ok_neg and ok_pos
+    detail = (f"产品仓 py/、rust/ 代码件命中 {len(hits)} 处{('：' + str(hits[:3])) if hits else ''}；"
+              f"负例三型（import／命令路径／use）＝{ok_neg}（抓到 {len(probes)} 处）；"
+              f"正常件放行＝{ok_pos}")
     return (ok, detail)
