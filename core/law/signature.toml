@@ -2600,9 +2600,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "∀ α ∈ {id, content}. id -> α"
+type = "id -> id"
 term = ""
-note = "代理 a 调用了设备 d。L2 完整泛型（G1 B4）：代理位恒 id，设备位两读（id 标识／content 内容）；有限域防「任何东西都是设备」假绿。"
+note = "代理 a 调用了设备 d。N1 收口（AGT-21）：设备位收窄为 id——全仓 6 处第 2 实参均被 id 类谓词（registered／effect／rec_pair 的 prod id id）约束，AGT-31 的 must_review_cmd／pending_sign 走 id→content 取值 coercion；这是收紧不是放宽。原 L2 泛型 id -> α 见 rebase 申报。"
 
 [[symbol]]
 name = "is_commit"
