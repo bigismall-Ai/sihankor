@@ -1,0 +1,56 @@
+# 指纹变更申报：N1 agent-runtime 收口 · AGT-19 取证来源改判（ev 第一实参 c → refs(c)）。
+#
+# 依据：本批工单口径——验收命令的证据由该命令自身的引用集取出，再喂 ev；
+#   命令本身是 claim（断言），不是 evidence（证据件），ev 的第一位要 set evidence。
+#   仓内无独立裁定文件，照 i2b-evidence-split.toml 先例不挂空裁定指针、不自造法律叙事。
+#
+# 身份波：AGT-19 条文改 → 其派生条身份随上游变（AGT-29/30/33，再 AGT-34/40）；
+#   跨册 LSE-05 的 derived_from 含 AGT-19、LSE-14 含 LSE-05，一并随动。
+
+[[rebase]]
+fact_id = "AGT-19"
+old = "si:bd5bd3c14f1893be"
+new = "si:873fd73f06065465"
+reason = "取证来源改判：ev(c, deliverable(s)) → ev(refs(c), deliverable(s))——验收命令 c 是 claim，证据须由 refs(c) 取集合后判；语义见见证 C-AGT-19-d（命令自称判过、引用证据判不过即不成立）。"
+
+[[rebase]]
+fact_id = "AGT-29"
+old = "si:fba0875f7056aeb3"
+new = "si:2cb54690e1f78bae"
+reason = "条文未改；上游 AGT-19 身份变，derived_from 含 AGT-19，身份随上游派生。"
+
+[[rebase]]
+fact_id = "AGT-30"
+old = "si:0e7c9ad4738e8dd9"
+new = "si:18d1847a1564a300"
+reason = "条文未改；上游 AGT-19 身份变，derived_from 含 AGT-19，身份随上游派生。"
+
+[[rebase]]
+fact_id = "AGT-33"
+old = "si:9976aa1146f23c56"
+new = "si:2dc8760ff84e08b1"
+reason = "条文未改；上游 AGT-19 身份变，derived_from 含 AGT-19，身份随上游派生。"
+
+[[rebase]]
+fact_id = "AGT-34"
+old = "si:174f3a6626d073b3"
+new = "si:b487f8b0697a5551"
+reason = "条文未改；上游 AGT-33 身份变（AGT-33 又随 AGT-19），derived_from 含 AGT-33，身份随上游派生。"
+
+[[rebase]]
+fact_id = "AGT-40"
+old = "si:5d444aad72119128"
+new = "si:793c5f96279e47d9"
+reason = "条文未改；上游 AGT-34 身份变（链回 AGT-19），derived_from 含 AGT-34，身份随上游派生。"
+
+[[rebase]]
+fact_id = "LSE-05"
+old = "si:111e4bf2b98519b1"
+new = "si:07f792548383ba17"
+reason = "条文未改；跨册上游 AGT-19 身份变，derived_from 含 AGT-19，身份随上游派生。"
+
+[[rebase]]
+fact_id = "LSE-14"
+old = "si:2c493d2d6f1dc37f"
+new = "si:429ec690614adc3b"
+reason = "条文未改；上游 LSE-05 身份变（LSE-05 又随 AGT-19），derived_from 含 LSE-05，身份随上游派生。"
