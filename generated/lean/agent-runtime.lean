@@ -4,12 +4,11 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（4 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：10 条公式出真类型（其中 9 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
-  本册 coercion 13 次；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-31、AGT-36、AGT-40。
-  本册降级 9 处（只计仍走旧译法的公式，逐条注释在公理上方）：
+  混排：11 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 10 次；用过转换的公式：AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-36、AGT-40。
+  本册降级 8 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
-    · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-15：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
@@ -138,6 +137,7 @@ noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
 namespace Coerced
+axiom L : List SContent
 axiom advanced : SContent → Nat → Prop
 axiom budget : SContent → Nat
 axiom canon : SContent → SContent
@@ -151,7 +151,7 @@ axiom hash : SContent → SContent
 axiom human_signed : SId → Prop
 axiom impls : SId → List SId
 axiom in_exec_face : SContent → Prop
-axiom invoked : SId → SId → Prop
+axiom invoked : {α : Type} → SId → α → Prop
 axiom judged : SId → Nat
 axiom last_progress : SId → Nat → Nat
 axiom ledger_ok : SId → Prop
@@ -161,6 +161,7 @@ axiom must_review : SContent → Prop
 axiom must_review_cmd : SContent → Prop
 axiom pending_sign : SContent → Prop
 axiom plate_table : SId → SContent
+axiom rec_pair : SContent → Prod SId SId
 axiom registered : SContent → Prop
 axiom report : SContent → SContent
 axiom review_gate : SId → SId
@@ -183,10 +184,9 @@ end Coerced
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_01 (a : U) : ((start a) → (registered (charter a)))
 
--- [AGT-02] 工具必在铭牌（真类型，经 coercion）
+-- [AGT-02] 工具必在铭牌（真类型）
 --   原文：invoked(a, d) → registered(d)
---   注：coercion id→content（registered 的实参）
-axiom F_AGT_02 (a d : SId) : ((Coerced.invoked a d) → (Coerced.registered d))
+axiom F_AGT_02 (a : SId) (d : SContent) : ((Coerced.invoked a d) → (Coerced.registered d))
 
 -- [AGT-04] 上下文钉版
 --   原文：turn_at(a, t) → registered(ctx_version(a, t))
@@ -238,11 +238,9 @@ axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ctx_ref (ctx a t
 --   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
 axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (ctx_tokens (ctx a t)) (responded_tokens a t)))
 
--- [AGT-03] 每步必入账
+-- [AGT-03] 每步必入账（真类型）
 --   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)
---   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec_pair e) (Pair a d)))))
+axiom F_AGT_03 (a d : SId) : ((Coerced.invoked a d) → (∃ e : SContent, (And (e ∈ Coerced.L) (Eq (Coerced.rec_pair e) (Prod.mk a d)))))
 
 -- [AGT-15] 执行面自述
 --   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))
@@ -326,11 +324,9 @@ axiom F_AGT_29 (artifact_types : U) : (∀ s : U, ((is_deliverable s) → (Mem (
 --   注：coercion id→content（in_exec_face 的实参）
 axiom F_AGT_30 (artifact_types : List SId) : (∀ t : SId, ((t ∈ artifact_types) → (And (Coerced.gate_bound t) ((And (Coerced.must_review t) (Not (Coerced.human_signed (Coerced.review_gate t)))) → (Not (Coerced.in_exec_face t))))))
 
--- [AGT-31] 命令级人签覆盖（真类型，经 coercion）
+-- [AGT-31] 命令级人签覆盖（真类型）
 --   原文：∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)
---   注：coercion id→content（must_review_cmd 的实参）
---   注：coercion id→content（pending_sign 的实参）
-axiom F_AGT_31 : (∀ d : SId, (∀ a : SId, ((And (Coerced.invoked a d) (Coerced.must_review_cmd d)) → (Coerced.pending_sign d))))
+axiom F_AGT_31 : (∀ d : SContent, (∀ a : SId, ((And (Coerced.invoked a d) (Coerced.must_review_cmd d)) → (Coerced.pending_sign d))))
 
 -- [AGT-32] 人签策略取值闭集
 --   原文：∀ s . sign_policy(s) ∈ sign_policy_set

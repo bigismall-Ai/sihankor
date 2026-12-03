@@ -2600,9 +2600,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "id -> id"
+type = "∀ α ∈ {id, content}. id -> α"
 term = ""
-note = "代理 a 调用了设备 d。"
+note = "代理 a 调用了设备 d。L2 完整泛型（G1 B4）：代理位恒 id，设备位两读（id 标识／content 内容）；有限域防「任何东西都是设备」假绿。"
 
 [[symbol]]
 name = "is_commit"
