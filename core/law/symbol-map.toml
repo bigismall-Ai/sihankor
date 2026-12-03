@@ -1,0 +1,39 @@
+# 法—码符号映射表（symbol-map）——T4 建（2026-12-03）。
+#
+# 这是什么：P5-E 把条文侧的 `effect`／`cycle` 拆开了（`effect`→`effects`、
+# `cycle`→`plan_cyclic`），但代码侧仍按旧读法执行。本表把这个差异**显式**登记，
+# 不让它在「法说一套、码跑一套」之间偷偷漂着。
+#
+# 口径：
+#   formula_symbol  法源侧名（必须在 core/law/signature.toml 在册）；
+#   code_symbol     代码侧实际符号名（函数／键名，以 code_ref 指向处为准）；
+#   code_ref        代码指位，形如 `file:symbol` 或 `file:line`；本表统一用
+#                   `file:symbol`（文本存在性口径：该记号须作为完整词元出现在文件里，
+#                   比行号稳；行号随改动漂移会误报）；
+#   divergence      一句人话：两边到底差在哪；
+#   debt            待对齐批次，`pending`＝尚未对齐（py/symbols.py 每次跑门点名报黄，
+#                   不阻塞）；对齐后改成对应批次或 `aligned`。
+#
+# 扩展位：新差异照五格追加 [[map]]；不在这里的差异视为未登记。
+
+# P5-E 拆名二批（core/law/rebases/p5e-split2.toml）：effect → effect／effects。
+# 法源 `effects` 是一次决策落地会改动的那些东西的集合（function，1 元）；
+# 代码 py/decision_registry.py 仍用决策记录里的 `effect` 键做集合运算
+#（conflict／subsumes：set(a["effect"])、set(b["effect"])）。
+[[map]]
+formula_symbol = "effects"
+code_symbol = "effect"
+code_ref = "py/decision_registry.py:effect"
+divergence = "法源 effects 是效果集合（function，1 元，⊆／≠ 的操作数）；代码仍用决策记录的 effect 键按集合做冲突／收纳判据——名与读法都还停在拆名前。"
+debt = "pending"
+
+# P5-E 拆名二批：cycle → cycle（依赖图成环，保留）／plan_cyclic（计划成环）。
+# 法源 `plan_cyclic` 查一份计划自身是否成环（GRA-04，predicate，1 元）；
+# 代码 runtime/sihruntime/policy.py 的 `_check_acyclic` 仍在加载计划时判环
+#（旧概念名 cycle，函数名尚未跟法源改名）。
+[[map]]
+formula_symbol = "plan_cyclic"
+code_symbol = "cycle"
+code_ref = "runtime/sihruntime/policy.py:_check_acyclic"
+divergence = "法源已拆出 plan_cyclic（GRA-04，计划成环）；代码仍是 policy.py 的 _check_acyclic（旧概念名 cycle），加载计划即判环——名未跟法走，判据一致。"
+debt = "pending"
