@@ -2,21 +2,10 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 29 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  骨架零件（只保类型，不表达语义）：
-    U : Type                     —— 统一论域（参数与返回值同型）
-    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
-    uNum : Nat → U               —— 数字字面量进论域
-    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
-    boolOf : Prop → U            —— 谓词落到项位的过桥
-    uBool : U → Prop             —— 项落到布尔位的过桥
-    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
-    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
-
-  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
-        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
-
-  本册改写/降级 15 处（逐条注释在公理上方）：
-    · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（14 条公式定不了类型）。
+  混排：2 条公式因 id→content coercion（引用被取值）已用真类型，其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 4 次；用过转换的公式：CTX-02、CTX-27。
+  本册降级 13 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
     · CTX-12：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
@@ -30,12 +19,14 @@
     · CTX-26：量词 `∀ d ∈ …` 的论域约束略去（论域统一 U）
     · CTX-26：量词 `∀ q ∈ …` 的论域约束略去（论域统一 U）
     · CTX-26：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-    · CTX-27：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+
+  骨架零件（旧译法侧，只保类型，不表达语义）：
+    U : Type｜Mem Subset : U → U → Prop｜uNum Pair boolOf uBool｜uAdd…uGt
 -/
 
 set_option autoImplicit false
 
--- ── 骨架零件 ──────────────────────────────────────────────
+-- ── 骨架零件（旧译法侧）────────────────────────────────────
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
@@ -46,7 +37,7 @@ axiom uUnion : U → U → U
 axiom uLe : U → U → Prop
 axiom uGt : U → U → Prop
 
--- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+-- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom L : U
 axiom appears : U → U → Prop
 axiom arg : U → U
@@ -84,8 +75,6 @@ axiom labeled : U → Prop
 axiom locator : U → Prop
 axiom logged : U → Prop
 axiom logged_span : U → U → U → Prop
-axiom lossless_ok : U → Prop
-axiom lossless_tried : U → Prop
 axiom u_match : U → U → Prop  -- 原 match
 axiom missing : U → U
 axiom original : U → U
@@ -112,7 +101,6 @@ axiom spent : U → U → U
 axiom stable_prefix : U → U → U
 axiom stale : U → Prop
 axiom subtasks : U → U
-axiom summarized : U → Prop
 axiom summary : U → Prop
 axiom text : U → U
 axiom tokens : U → U
@@ -124,16 +112,32 @@ axiom verifier : U → U
 axiom volatile : U → Prop
 axiom why : U → U
 
+-- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SContent : Type
+axiom SId : Type
+axiom coerce_id_content : SId → SContent
+noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
+
+-- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
+namespace Coerced
+axiom budget : SContent → Nat
+axiom ctx : SId → SId → List SContent
+axiom ctx_tokens : List SContent → Nat
+axiom lossless_ok : SContent → Prop
+axiom lossless_tried : SId → Prop
+axiom summarized : SContent → Prop
+end Coerced
+
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
 -- [CTX-01] 上下文分节装配
 --   原文：ctx(a, t) = assemble(sections(a, t))
 axiom F_CTX_01 (a t : U) : (Eq (ctx a t) (assemble (sections a t)))
 
--- [CTX-02] 预算不越（预算住章程）
+-- [CTX-02] 预算不越（预算住章程）（真类型，经 coercion）
 --   原文：ctx_tokens(ctx(a, t)) ≤ budget(a)
---   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_CTX_02 (a t : U) : (uLe (ctx_tokens (ctx a t)) (budget a))
+--   注：coercion id→content（budget 的实参）
+axiom F_CTX_02 (a t : SId) : ((Coerced.ctx_tokens (Coerced.ctx a t)) ≤ (Coerced.budget a))
 
 -- [CTX-03] 丢弃留痕
 --   原文：dropped(s, t) → logged(s)
@@ -271,11 +275,12 @@ axiom F_CTX_25 (a t : U) : (∀ s : U, ((volatile s) → (Not (Mem s (stable_pre
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_CTX_26 : (∀ d : U, ((volatile d) → (∀ q : U, ((Not (volatile q)) → (uLe (slot_of q) (slot_of d))))))
 
--- [CTX-27] 无损先于有损
+-- [CTX-27] 无损先于有损（真类型，经 coercion）
 --   原文：ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
---   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_27 (a t : U) : ((uGt (ctx_tokens (ctx a t)) (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
+--   注：coercion id→content（budget 的实参）
+--   注：coercion id→content（lossless_ok 的实参）
+--   注：coercion id→content（summarized 的实参）
+axiom F_CTX_27 (a t : SId) : (((Coerced.ctx_tokens (Coerced.ctx a t)) > (Coerced.budget a)) → (And (Coerced.lossless_tried a) ((Coerced.lossless_ok a) → (Not (Coerced.summarized a)))))
 
 -- [CTX-28] 注入槽位声明
 --   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)

@@ -2,20 +2,10 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  骨架零件（只保类型，不表达语义）：
-    U : Type                     —— 统一论域（参数与返回值同型）
-    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
-    uNum : Nat → U               —— 数字字面量进论域
-    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
-    boolOf : Prop → U            —— 谓词落到项位的过桥
-    uBool : U → Prop             —— 项落到布尔位的过桥
-    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
-    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
-
-  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
-        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
-
-  本册改写/降级 16 处（逐条注释在公理上方）：
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（21 条公式定不了类型）。
+  混排：3 条公式因 id→content coercion（引用被取值）已用真类型，其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 6 次；用过转换的公式：AGT-11、AGT-16、AGT-30。
+  本册降级 16 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -32,11 +22,14 @@
     · AGT-40：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
     · AGT-40：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-45：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+
+  骨架零件（旧译法侧，只保类型，不表达语义）：
+    U : Type｜Mem Subset : U → U → Prop｜uNum Pair boolOf uBool｜uAdd…uGt
 -/
 
 set_option autoImplicit false
 
--- ── 骨架零件 ──────────────────────────────────────────────
+-- ── 骨架零件（旧译法侧）────────────────────────────────────
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
@@ -48,7 +41,7 @@ axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
 axiom uGt : U → U → Prop
 
--- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+-- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom L : U
 axiom active : U → U
 axiom advanced : U → U → Prop
@@ -61,13 +54,11 @@ axiom call_in_turn : U → U → Prop
 axiom call_state : U → U
 axiom calls_in_turn : U → U → U
 axiom cancelled : U → Prop
-axiom canon : U → U
 axiom canon_tuple : U → U
 axiom charter : U → U
 axiom check : U → U
 axiom child : U → U → Prop
 axiom close_after : U → U
-axiom committed : U → Prop
 axiom completed : U → Prop
 axiom count : U → U
 axiom ctx : U → U → U
@@ -90,11 +81,8 @@ axiom effects : U → U
 axiom epoch : U → U
 axiom ev : U → U → U
 axiom finalized : U → Prop
-axiom gate_bound : U → Prop
 axiom hash : U → U
-axiom human_signed : U → Prop
 axiom impls : U → U
-axiom in_exec_face : U → Prop
 axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
@@ -107,14 +95,12 @@ axiom ledger_refs : U → U
 axiom legal_edge : U → U → Prop
 axiom limit : U → U
 axiom llm_judge : U → Prop
-axiom lock : U → U
 axiom max_calls : U → U
 axiom max_turns : U → U
 axiom member : U → Prop
 axiom mentioned : U → Prop
 axiom min_ratio : U → U
 axiom moved : U → U → U → Prop
-axiom must_review : U → Prop
 axiom must_review_cmd : U → Prop
 axiom next_state : U → U
 axiom none : U
@@ -127,19 +113,16 @@ axiom output : U → U
 axiom pending_sign : U → Prop
 axiom plate_at : U → U → U
 axiom plate_sha : U → U
-axiom plate_table : U → U
 axiom precondition : U → U
 axiom push_tool : U → Prop
 axiom rec_pair : U → U
 axiom rec_triple : U → U
 axiom registered : U → Prop
 axiom repair : U → Prop
-axiom report : U → U
 axiom requirement : U → Prop
 axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
 axiom result_in_turn : U → U → Prop
-axiom review_gate : U → U
 axiom same_precondition : U → U → Prop
 axiom same_result_count : U → U
 axiom same_scope : U → U → Prop
@@ -148,19 +131,16 @@ axiom sealed : U → Prop
 axiom sess : U → U
 axiom sign_policy : U → U
 axiom signed : U → U → Prop
-axiom signed_tree : U → U
 axiom silent : U → Prop
 axiom spent : U → U → U
 axiom stall_threshold : U → U
 axiom stalled : U → U → U → Prop
 axiom start : U → Prop
 axiom subj : U → U
-axiom summed : U → U → Prop
 axiom tools : U → U
 axiom total : U → U
 axiom traced : U → Prop
 axiom transition : U → U → U → Prop
-axiom tree : U → U
 axiom turn_at : U → U → Prop
 axiom turns : U → U
 axiom verifiers : U → U
@@ -173,6 +153,31 @@ axiom wo.provenance : U → Prop
 axiom wo.sealed : U → Prop
 axiom wo.sealed_hash : U → U
 axiom wo.snap : U → U
+
+-- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SContent : Type
+axiom SId : Type
+axiom coerce_id_content : SId → SContent
+noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
+
+-- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
+namespace Coerced
+axiom canon : SContent → SContent
+axiom committed : SId → Prop
+axiom epoch : SId → SContent
+axiom gate_bound : SId → Prop
+axiom hash : SContent → SContent
+axiom human_signed : SId → Prop
+axiom in_exec_face : SContent → Prop
+axiom lock : SContent → SContent
+axiom must_review : SContent → Prop
+axiom plate_table : SId → SContent
+axiom report : SContent → SContent
+axiom review_gate : SId → SId
+axiom signed_tree : SContent → SContent
+axiom summed : SContent → SContent → Prop
+axiom tree : SContent → SContent
+end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -216,10 +221,11 @@ axiom F_AGT_08 (p : U) : ((cancelled p) → (∀ c : U, ((child c p) → (cancel
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_10 (d a : U) : ((And (effect d) (invoked a d)) → (∃ s : U, (signed s d)))
 
--- [AGT-11] 提交绑树
+-- [AGT-11] 提交绑树（真类型，经 coercion）
 --   原文：committed(c) → tree(c) = signed_tree(c)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_11 (c : U) : ((committed c) → (Eq (tree c) (signed_tree c)))
+--   注：coercion id→content（tree 的实参）
+--   注：coercion id→content（signed_tree 的实参）
+axiom F_AGT_11 (c : SId) : ((Coerced.committed c) → (Eq (Coerced.tree c) (Coerced.signed_tree c)))
 
 -- [AGT-12] 不推远程
 --   原文：¬∃ p . push_tool(p)
@@ -247,10 +253,11 @@ axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (re
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec_pair x) (Pair a d))) (sealed x)))))
 
--- [AGT-16] 纪元分表
+-- [AGT-16] 纪元分表（真类型，经 coercion）
 --   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_16 (s s1 s2 : U) : (And (And (Eq (epoch s) (hash (canon (plate_table s)))) (Eq (hash (canon (lock (epoch s)))) (epoch s))) ((Ne (epoch s1) (epoch s2)) → (Not (summed (report s1) (report s2)))))
+--   注：coercion id→content（report 的实参）
+--   注：coercion id→content（report 的实参）
+axiom F_AGT_16 (s s1 s2 : SId) : (And (And (Eq (Coerced.epoch s) (Coerced.hash (Coerced.canon (Coerced.plate_table s)))) (Eq (Coerced.hash (Coerced.canon (Coerced.lock (Coerced.epoch s)))) (Coerced.epoch s))) ((Ne (Coerced.epoch s1) (Coerced.epoch s2)) → (Not (Coerced.summed (Coerced.report s1) (Coerced.report s2)))))
 
 -- [AGT-17] 工单闭集
 --   原文：start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))
@@ -318,10 +325,11 @@ axiom F_AGT_28 (w : U) : (∀ v : U, ((Mem v (verifiers w)) → (Not (Mem v (imp
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_29 (artifact_types : U) : (∀ s : U, ((is_deliverable s) → (Mem (artifact_kind s) artifact_types)))
 
--- [AGT-30] 类型—审阅门绑定
+-- [AGT-30] 类型—审阅门绑定（真类型，经 coercion）
 --   原文：∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_30 (artifact_types : U) : (∀ t : U, ((Mem t artifact_types) → (And (gate_bound t) ((And (must_review t) (Not (human_signed (review_gate t)))) → (Not (in_exec_face t))))))
+--   注：coercion id→content（must_review 的实参）
+--   注：coercion id→content（in_exec_face 的实参）
+axiom F_AGT_30 (artifact_types : List SId) : (∀ t : SId, ((t ∈ artifact_types) → (And (Coerced.gate_bound t) ((And (Coerced.must_review t) (Not (Coerced.human_signed (Coerced.review_gate t)))) → (Not (Coerced.in_exec_face t))))))
 
 -- [AGT-31] 命令级人签覆盖
 --   原文：∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)
