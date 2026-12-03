@@ -1193,7 +1193,7 @@ status = "stable"
 role = "primitive"
 type = "set content -> set content"
 term = "covers-read"
-note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。"
+note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。I2b 后 CTX-18 不再调它（读过≠判过，改判 ev(read(a),c)=pass）；运行时执法面仍用（runtime/sihruntime/context.py:covers_read），本册留名候改判——删名要走退役面。"
 
 [[symbol]]
 name = "ctx"
