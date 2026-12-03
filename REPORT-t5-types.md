@@ -155,7 +155,39 @@ $ env PYTHONPATH=py python3 py/terms.py
 
 ---
 
-## 七、下一步（给接手的人）
+## 七、收口读数（gates 一次＋taskbook close 一次）
+
+### `py/gates.py`（28 道门）
+
+```
+28 道门：25/28 绿
+  [FAIL] 证书      ← 证据欠账 2 条（AX-GLOSS／AX-LEX 无证据，43 天）
+  [FAIL] 聊天口    ← model-assets 缺件：tower_onnx（不在盘，环境问题）
+  [FAIL] 执法登记  ← 门禁台账最新行 dirty=true（跑门自身重渲 axioms-used.tsv 导致）
+```
+
+三条红都在基底上也复现：证书门在基底 commit（01c6742／master）单跑同样红
+（CONV-07 证书 `check_failed`，`git` 外部命令退出 128）；聊天口是模型件缺文件；
+执法登记是「跑门即弄脏工作区」的既有工具行为。**本批没有让任何门从绿转红。**
+
+### `py/taskbook.py close --base master`
+
+```
+✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——绿
+✓ commit 信息含批号/规范前缀——绿
+✗ 分支相对 master 有提交且 diff 含考题文件——本轨是纯数据批，没有新增 test_*.py
+✗ 考题实跑绿——同上（无考题件可跑）
+✗ gates 两趟对照——第二趟比基线多红「证书」（基底即红，见上）
+── 合计：3/5 项红（close 只核验，不合并）
+```
+
+前两条红是**本轨性质**决定的：任务明令「只改 signature.toml 与 terms.toml、不许改工具」，
+故没有新增考题件；要 close 全绿，需要另立一条「类型门考题」批（把
+`lean_sketch --all --semantic` 的降级数上限、typed 书清单写成 `runtime/tests/test_*.py`）。
+
+---
+
+## 八、下一步（给接手的人）
 
 1. 四本 fallback 要转真型，得先做**模型级拆名／改式形**（与 P5-B 同路）：
    `ebb.record` 第四参、`derived`、`recompute`、`turn`、`declared`、`shared`、
