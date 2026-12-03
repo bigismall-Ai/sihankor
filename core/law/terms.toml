@@ -1149,3 +1149,29 @@ aliases = ["proposition"]
 definition = "一个真或假的说法，只能占谓词位或命题参数位。"
 status = "proposed"
 anchor = "公开锚点：命题（proposition），逻辑学与 Lean 4 的 Prop。"
+
+# —— S3 拆名第二波（derived／rec）新增词条：只收拆出的新名 ——
+
+[[term]]
+id = "derived-value"
+cn = "陈旧值"
+aliases = []
+definition = "版本比较后算出的陈旧那一格的值（取值读法，不是「是否陈旧」的判定）。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照派生值（derived value）与内容寻址的值摘要。"
+
+[[term]]
+id = "rec-pair"
+cn = "二元记录"
+aliases = []
+definition = "账本事件里记的二元组：谁（代理）对哪台设备动了手。"
+status = "proposed"
+anchor = "数据库记录（record）的二元元组读法；关系模型里的二元关系。"
+
+[[term]]
+id = "rec-triple"
+cn = "三元记录"
+aliases = []
+definition = "账本事件里记的三元组：哪一批、哪条命令、什么输出。"
+status = "proposed"
+anchor = "数据库记录（record）的三元元组读法；关系模型里的三元关系。"

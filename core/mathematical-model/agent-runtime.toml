@@ -98,7 +98,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "AGT-03"
 semantic_label = "每步必入账"
-expression = "invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)"
+expression = "invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)"
 gloss = "每次动手，账本里必有一条对应记录。"
 derived_from = ["ONT-22"]
 axiom_context = ["AX-APPEND"]
@@ -106,7 +106,7 @@ axiom_context = ["AX-APPEND"]
 [[formula]]
 fact_id = "AGT-15"
 semantic_label = "执行面自述"
-expression = "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))"
+expression = "(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))"
 gloss = "每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。"
 axiom_context = ["AX-HASH", "AX-APPEND"]
 
@@ -143,7 +143,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "AGT-20"
 semantic_label = "失败留证"
-expression = "wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))"
+expression = "wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))"
 gloss = "验收不过的批次，账上必留哪条命令、什么输出，只存引用。"
 derived_from = ["EVI-03"]
 axiom_context = ["AX-HASH", "AX-APPEND"]

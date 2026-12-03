@@ -1384,14 +1384,25 @@ note = "P5-B 拆名（表 A 第 3 条）：布尔位「是交付物」；AGT-29 
 
 [[symbol]]
 name = "derived"
-kind = "function"
+kind = "predicate"
 arity = 2
 defined_in = "GRA-13"
 status = "proposed"
 role = "defined"
 type = ""
 term = ""
-note = "GRA-13 定义：版本不等即陈旧；只服务 THM-03 的 derived(gloss, version)。"
+note = "GRA-13 定义：版本不等即陈旧（谓词读法，布尔位）。S3 拆名：取值读法另名 derived_value（THM-03）。"
+
+[[symbol]]
+name = "derived_value"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "derived-value"
+note = "S3 拆名：版本比较算出的陈旧值（取值读法，THM-03 的 stale.value = derived_value(gloss, version)）。"
 
 [[symbol]]
 name = "derived_from"
@@ -3291,15 +3302,26 @@ term = "eviction-reason"
 note = "项位被套用，按函数记（BLOB-04 回收原因）。"
 
 [[symbol]]
-name = "rec"
+name = "rec_pair"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
-term = ""
-note = "账本事件 e 的记录内容（代理, 设备）。"
+term = "rec-pair"
+note = "S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。"
+
+[[symbol]]
+name = "rec_triple"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "rec-triple"
+note = "S3 拆名：账本事件 e 的三元记录（批次, 命令, 输出）；对应 AGT-20。"
 
 [[symbol]]
 name = "recompute_count"

@@ -20,11 +20,11 @@ name = "ledger_refs"
 args = ["L1"]
 value = ["e1", "e2"]
 [[case.fn]]
-name = "rec"
+name = "rec_triple"
 args = ["e1"]
 value = ["b1", "c1", "out1"]
 [[case.fn]]
-name = "rec"
+name = "rec_triple"
 args = ["e2"]
 value = ["zz"]
 [[case.fn]]
@@ -52,11 +52,11 @@ name = "ledger_refs"
 args = ["L1"]
 value = ["e1", "e2"]
 [[case.fn]]
-name = "rec"
+name = "rec_triple"
 args = ["e1"]
 value = ["b1", "c9", "out1"]
 [[case.fn]]
-name = "rec"
+name = "rec_triple"
 args = ["e2"]
 value = ["b1", "c1", "out9"]
 [[case.fn]]
@@ -84,7 +84,7 @@ name = "ledger_refs"
 args = ["L1"]
 value = ["e1"]
 [[case.fn]]
-name = "rec"
+name = "rec_triple"
 args = ["e1"]
 value = ["zz"]
 [[case.fn]]

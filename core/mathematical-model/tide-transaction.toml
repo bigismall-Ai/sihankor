@@ -197,7 +197,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "THM-03"
 semantic_label = "失败的潮无痕"
-expression = "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)"
+expression = "¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)"
 gloss = "失败的潮不留账，陈旧是算出来的。"
 derived_from = ["TID-06"]
 axiom_context = ["AX-APPEND", "AX-GLOSS"]
