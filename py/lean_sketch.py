@@ -237,9 +237,9 @@ class Ty:
 
 PROP = Ty("Prop")
 UNIV = Ty("U")
-# 元素通配 `set *`（L1 最小泛型，2026-12-03 用户令）：只许写在参数位的
-# `set *` 里，表示「元素种类任意的集合」。`*` 不裸用、不进返回位、不进其它构造子。
-WILD = Ty("*")
+# `*` 语法已废（F1 类型真值守卫修复）：`set *` 曾用、已由 `∀ α` 取代；
+# 签名类型串里再出现 `*`（参数位／返回位／任何嵌套）一律装载即拒。
+# TYPE_TOKEN 仍认 `*` 记号，只为给出「不再受理」的明确报错，不让它静默跳过。
 
 
 @dataclass(frozen=True)
@@ -311,8 +311,6 @@ class SortTable:
             return ty.name
         if isinstance(ty, TyVar):
             raise SortError(f"类型变量 ?{ty.id} 未落定，不能出 Lean 类型")
-        if ty == WILD:
-            raise SortError("通配符 `*` 只许写在参数位的 `set *` 里，不能直接出 Lean 类型")
         if ty.name == "Prop":
             return "Prop"
         if ty.name == "U":
@@ -447,7 +445,7 @@ class TypeParser:
     """种类类型串 → Ty/箭头链。参数个数从 sorts.toml 现读，不猜。
 
     完整泛型（G1）：可选前缀 `∀ α ∈ {claim, id}, β. ` 声明符号级类型变量；
-    `_` 与 `set *` 里的 `*` 都是匿名变量（每次出现各造一个新变量）。"""
+    `_` 是匿名变量（每次出现各造一个新变量）；`*` 语法已废，出现即装载即拒。"""
     def __init__(self, text: str, sorts: SortTable):
         self.text = text
         self.tokens = TYPE_TOKEN.findall(text)
@@ -517,16 +515,16 @@ class TypeParser:
                 return
             raise SortError(f"类型串 `{self.text}`：变量绑定应以 `,` 或 `.` 结束，实得 {sep!r}")
 
-    def parse_type(self, allow_wild: bool = False):
+    def parse_type(self):
         tok = self.take()
         if tok is None:
             raise SortError(f"类型串 `{self.text}` 意外结束")
         if tok == "*":
-            # `*` 先记成占位，parse_sig_type 末尾只把顶层段的 `set *` 化成 `set α`。
-            if not allow_wild:
-                raise SortError(f"类型串 `{self.text}`：`*` 只许紧跟 `set` 写"
-                                "（写成 `set *`），不许裸用或进其它构造子")
-            return WILD
+            # F1 类型真值守卫修复：`set *` 曾用、已废（由 `∀ α` 取代）。
+            # 不再保留「参数位糖」——参数位写 `*` 与返回位写 `*` 同罪，一律装载即拒。
+            raise SortError(f"类型串 `{self.text}`：`*` 不再受理"
+                            "（`set *` 曾是 L1 的历史语法，已被 `∀ α` 取代；"
+                            "参数位与返回位都不许写 `*`）")
         if tok == "_":
             # `_` 是匿名变量：每次出现各造一个新变量，零新语义。
             return self._new_var("_hole", None)
@@ -550,10 +548,8 @@ class TypeParser:
         # 不这样认，Ty("prop") 与谓词返回的 PROP 是两个名字，真谓词进不了命题参数位。
         if row["params"] == 0 and row["lean"] == "Prop":
             return PROP
-        # `*` 只许做 `set` 的直接参数：只有 set 的单参位置放开 allow_wild，
-        # 其它构造子（prod 等）与非 set 位置一律不放（`prod * content` 即拒）。
-        args = tuple(self.parse_type(allow_wild=(tok == "set" and row["params"] == 1))
-                     for _ in range(row["params"]))
+        # `*` 不再受理（parse_type 即拒），构造子参数照常解析。
+        args = tuple(self.parse_type() for _ in range(row["params"]))
         return Ty(tok, args)
 
     def parse_list(self) -> list:
@@ -572,19 +568,6 @@ class TypeParser:
 
     def binder(self) -> tuple:
         return tuple(self.binds)
-
-    def expand_stars(self, ty, allow: bool):
-        """把 `set *` 化成 `set α`（匿名变量）。`*` 只许出现在顶层段的 `set` 直接参数位。"""
-        if ty == WILD:
-            raise SortError(f"类型串 `{self.text}`：`*` 只许写成顶层段的 `set *`")
-        if not isinstance(ty, Ty):
-            return ty
-        if ty.name == "set" and len(ty.args) == 1 and ty.args[0] == WILD:
-            if not allow:
-                raise SortError(f"类型串 `{self.text}`：`*` 只许写成顶层段的 `set *`"
-                                "（不许嵌在其它构造子或更深层 set 里）")
-            return Ty("set", (self._new_var("_star", None),))
-        return Ty(ty.name, tuple(self.expand_stars(a, False) for a in ty.args))
 
 
 def parse_type_list(text: str, sorts: SortTable) -> list:
@@ -639,7 +622,6 @@ def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
         return None
     p = TypeParser(text, sorts)
     items = p.parse_all()
-    items = [p.expand_stars(it, True) for it in items]
     binder = p.binder()
     if row.get("kind") == "predicate":
         if len(items) != arity:
@@ -942,7 +924,6 @@ class Inferencer:
         self.bounds: dict[int, frozenset | None] = {}
         # 每使用点新建的一套变量；只出现在返回位的变量才是 existential（可 skolem）。
         self.existential: set[int] = set()
-        self.star_vars: set[int] = set()   # `set *` 糖产生的匿名变量（保留 L1 的默认 claim）
         self.instantiations: dict[int, list[TyVar]] = {}   # 调用节点 id → 本次新鲜变量
         self.call_symbol: dict[int, str] = {}              # 调用节点 id → 符号名
         self.inst_types: dict[int, list] = {}              # 调用节点 id → 落定后的类型实参
@@ -1106,12 +1087,10 @@ class Inferencer:
         arg_var_ids = {a.id for a in st.args if isinstance(a, TyVar)}
         for arg in st.args:
             arg_var_ids |= _collect_tvar_ids(arg)
-        for vid, vname, bound in st.binder:
+        for vid, _vname, bound in st.binder:
             fv = self.fresh(bound)
             mapping[vid] = fv
             fresh_vars.append(fv)
-            if vname == "_star":
-                self.star_vars.add(fv.id)
             if vid not in arg_var_ids:
                 self.existential.add(fv.id)
         args = tuple(_subst_sig(a, mapping) for a in st.args)
@@ -1276,12 +1255,6 @@ class Inferencer:
 
     def infer_formula(self, ast) -> None:
         self.unify(self.infer(ast), PROP, "（顶层必须是命题）")
-        # `set *` 是 L1 的糖，sorts.toml 立了默认：元素变量全式推完仍未落定才落 claim。
-        # 显式 `∀ α` 的变量没有这个默认（残余即硬错），两者由此区分开。
-        for vid in sorted(self.star_vars):
-            w = self.walk(TyVar(vid))
-            if isinstance(w, TyVar):
-                self.subst[w.id] = Ty("claim")
         for name in self.free_order:
             self.resolve(self.free[name])
         # 每个使用点的类型实参落定：非 existential 悬空＝Residual 硬错；
@@ -1556,7 +1529,7 @@ def _lean_sig(st: SigType, sorts: SortTable, insts: list | None = None) -> str:
     完整泛型（G1）的两种发射（D9）：
       · 全册只有一种具体实例化（insts 去重后只剩一种）→ 特化，逐字节同今日；
       · 多种或含 skolem → 隐式类型参数 `{α : Type} → …`。
-    `set *` 是 `∀ α. set α` 的糖：解析层已化归，发射同此两条路。"""
+    `∀ α` 是唯一泛型写法（`set *` 糖已废）：这两种发射同此两条路。"""
     if not st.binder:
         return " → ".join(sorts.lean(a) for a in (*st.args, st.ret))
 
@@ -1586,8 +1559,6 @@ def _lean_sig(st: SigType, sorts: SortTable, insts: list | None = None) -> str:
 def _collect_opaque(ty, sorts: SortTable, seen: set[str]) -> None:
     if isinstance(ty, Skolem):
         seen.add(ty.name)
-        return
-    if ty == WILD:
         return
     if not isinstance(ty, Ty):
         return
@@ -2119,10 +2090,8 @@ SELFTEST_SIG = [
     ("st_ids", "meta", 0, "set claim"),
     ("st_ids2", "meta", 0, "set id"),
     ("st_zero", "predicate", 0, "prop"),
-    # `set *`（L1 最小泛型）自证件：任意元素集合收、非集合拒；G1 起是 `∀ α. set α` 的糖。
-    ("st_countw", "function", 1, "set * -> count"),
-    ("st_declw", "predicate", 1, "set *"),
     # 完整泛型自证件：有界变量、无界集合变量、返回位只出现变量的 skolem 正例。
+    # F1 起 `set *` 语法已废，泛型只此一条路（`∀ α`）。
     ("st_bound", "predicate", 1, "∀ α ∈ {claim}. α"),
     ("st_gclaim", "meta", 0, "claim"),
     ("st_countg", "function", 1, "∀ α. set α -> count"),
@@ -2143,10 +2112,9 @@ SELFTEST_GOOD = [
     "x ∈ st_set(a)",
     "st_zero",
     "st_holds(st_idv)",      # 期待 content、实得 id → 放行并记 coercion
-    "st_countw(st_set(a)) ≥ 0",   # 期待 set *、实得 set claim → 放行
-    "st_declw(st_set(a))",        # 谓词位 set * 同样放行
-    "st_countg(st_set(a)) ≥ 0",   # 显式泛型（非糖）第一种实例化
+    "st_countg(st_set(a)) ≥ 0",   # 显式泛型第一种实例化（set claim）
     "st_countg(st_ids2) ≥ 0",     # N6：同一泛型符号第二种实例化（set id）→ 多态发射
+    "st_declg(st_set(a))",        # 泛型谓词吃任意元素集合 → 放行
     "st_bound(st_gclaim)",        # 有界泛型吃域内实参 → 放行
 ]
 SELFTEST_BAD = [
@@ -2154,9 +2122,9 @@ SELFTEST_BAD = [
     ("命题与计数比大小", "st_prop(a) = st_cnt(b)"),
     ("交集本轨不接", "st_set(a) ∩ st_set(b) = st_set(c)"),
     ("内容当引用（期待 id、实得 content）", "st_want_id(st_contentv)"),
-    ("set * 收到数字", "st_countw(42)"),
-    ("set * 收到 id（非集合）", "st_countw(st_idv)"),
-    ("set * 谓词收到单个 content", "st_declw(st_contentv)"),
+    ("泛型 count 收到数字", "st_countg(42) ≥ 0"),
+    ("泛型 count 收到 id（非集合）", "st_countg(st_idv) ≥ 0"),
+    ("泛型 declared 收到单个 content（非集合）", "st_declg(st_contentv)"),
     ("N3 有界泛型吃域外实参（content ∉ {claim}）", "st_bound(st_contentv)"),
     ("N7 元素种类无人定的 count → residual 硬错", "st_countg(a) ≥ 0"),
 ]
@@ -2284,10 +2252,12 @@ def selftest_type_layer() -> list[str]:
             problems.append(f"0 元谓词留空的签名不是 () → Prop：{st}")
     except SortError as e:
         problems.append(f"0 元谓词留空被拒（应放过）：{e}")
-    # 泛型宿主／通配的装载面负例：裸变量返回、未绑定变量、裸用／嵌套 `*` 必须装载即拒。
+    # 泛型宿主／通配的装载面负例：裸变量返回、未绑定变量、`*`（已废）各种写法必须装载即拒。
     for why, text, kind, arity in [
         ("N4 返回位裸变量", "∀ α. α -> α", "function", 1),
         ("N5 未绑定的类型变量", "set γ -> count", "function", 1),
+        ("返回位写 *（规格限制一，恢复守卫）", "set * -> set *", "function", 1),
+        ("参数位写 *（糖已废，同罪）", "set * -> count", "function", 1),
         ("裸用 *", "* -> count", "function", 1),
         ("prod 里写 *", "prod * content -> count", "function", 1),
         ("嵌在更深层 set 里", "set (set *) -> count", "function", 1),
@@ -2300,20 +2270,20 @@ def selftest_type_layer() -> list[str]:
             problems.append(f"泛型装载负例没被杀：{why}（{text}）")
         except SortError:
             pass
-    # 正例：参数位 `set *` 必须装载成「一个符号级变量 α 的 `set α`」。
-    good_w = {"name": "st_good_wild", "kind": "function", "arity": 1,
-              "type": "set * -> count", "status": "stable", "term": "selftest"}
+    # 正例：泛型主路径 `∀ α` 必须照常装载（`*` 移除后这条是唯一泛型写法）。
+    good_g = {"name": "st_good_generic", "kind": "function", "arity": 1,
+              "type": "∀ α. set α -> count", "status": "stable", "term": "selftest"}
     try:
-        st = parse_sig_type(good_w, sorts, 1, "st_good_wild")
+        st = parse_sig_type(good_g, sorts, 1, "st_good_generic")
         ok = (len(st.binder) == 1 and st.binder[0][2] is None
               and len(st.args) == 1 and st.args[0].name == "set"
               and isinstance(st.args[0].args[0], TyVar)
               and st.args[0].args[0].id == st.binder[0][0]
               and st.ret == Ty("count"))
         if not ok:
-            problems.append(f"参数位 `set *` 装载结果不是 ∀α. set α → count：{st}")
+            problems.append(f"泛型 `∀ α. set α -> count` 装载结果不对：{st}")
     except SortError as e:
-        problems.append(f"参数位 `set *` 被拒（应放过）：{e}")
+        problems.append(f"泛型正例 `∀ α. set α -> count` 被拒（应放过）：{e}")
     return problems
 
 
@@ -2444,8 +2414,9 @@ def main(argv: list[str]) -> int:
         for p in st:
             print(f"  [SELFTEST RED] {p}")
         return emit("reject", {"selftest": st}, 1)
-    print("  [SELFTEST] 通过：坏式七条＋装载负例四条全被杀（含集合位给计数、set * 收非集合、"
-          "返回位/裸用/其它构造子写 *）、好式（∈／⊆／Σ／∪／有界量词＋id→content coercion＋set *）Lean 真接受")
+    print(f"  [SELFTEST] 通过：坏式 {len(SELFTEST_BAD)} 条＋装载负例 8 条全被杀（含集合位给计数、"
+          "泛型收非集合、返回位/参数位/裸用/其它构造子写 *）、好式（∈／⊆／Σ／∪／有界量词"
+          "＋id→content coercion＋∀ α）Lean 真接受")
 
     report: dict[str, dict] = {}
     reds: list[dict] = []

@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""类型层负例（type-negatives）——「该拒的都拒」真跑探针；任一该红不红即红。
+
+用法：
+    python3 py/type_negatives.py
+
+跑两族真探针，不写仓、不读生成物：
+  一、装载负例（真跑 parse_sig_type）：`*` 语法已废——返回位、参数位、裸用、
+      其它构造子、更深层 set 里出现 `*` 一律必须 SortError（装载即拒）；
+      另含返回位裸变量、未绑定类型变量两型。
+  二、合一负例（真跑 Inferencer）：非集合当集合传、单值 content／set claim 越出
+      declared 有限域，必须拒；真实读法（set id／set claim 计数、set content 声明、
+      id 声明）必须照常通过。
+退出码：0＝全部按预期（该红都红、该绿都绿）；1＝有预期落空（闸红）；2＝用法错。
+
+本件是门「类型层负例」的执法面：任一条「该红不红」即 exit 1，gates 照红。
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "py"))
+
+import lean_sketch as L  # noqa: E402
+from tide_poc import Parser, tokenize  # noqa: E402
+
+TOOL = "type-negatives"
+
+# 装载负例：类型串 → 必须装载即拒（SortError）。
+LOAD_NEGATIVES = [
+    ("返回位写 *（规格限制一，F1 恢复守卫）", "set * -> set *", "function", 1),
+    ("参数位写 *（糖已废，同罪）", "set * -> count", "function", 1),
+    ("裸用 *", "* -> count", "function", 1),
+    ("prod 里写 *", "prod * content -> count", "function", 1),
+    ("嵌在更深层 set 里", "set (set *) -> count", "function", 1),
+    ("返回位裸变量", "∀ α. α -> α", "function", 1),
+    ("未绑定的类型变量", "set γ -> count", "function", 1),
+]
+
+# 合一负例：表达式 → 必须被 Inferencer 拒（任何异常都算红，不特判类）。
+INFER_NEGATIVES = [
+    ("数字当集合传", "count(42) ≥ 0"),
+    ("id 值当集合传", "count(tn_id) ≥ 0"),
+    ("claim 越出 declared 域（F1 删掉的零使用读法）", "declared(tn_claim)"),
+    ("set claim 越出 declared 域（F1 删掉的零使用读法）", "declared(tn_set_claim)"),
+]
+
+# 合一正例：表达式 → 必须照常通过（∀ α 主路径与 declared 保留读法）。
+INFER_POSITIVES = [
+    ("任意元素集合：set id", "count(tn_set_id) ≥ 0"),
+    ("任意元素集合：set claim", "count(tn_set_claim) ≥ 0"),
+    # content 是真实读法（AGT-15：declared_effect／declared_risk 都返回 content），
+    # 收紧后保留，故「单值 content」必须照常放行——不是假绿，是本域的真实依据。
+    ("declared 真实读法：单值 content（AGT-15）", "declared(tn_content)"),
+    ("declared 真实读法：set content（CTX-13／MEM-10）", "declared(tn_set_content)"),
+    ("declared 真实读法：id（CTX-15/22 经 kind_of）", "declared(tn_id)"),
+]
+
+
+def build_symtypes() -> tuple[dict, dict, L.SortTable]:
+    """真签名表＋四个只为探针补的 0 元值（真实符号表没有单值常量）。"""
+    sorts = L.load_sorts()
+    sig = L.load_signature()
+    for name, ty in (("tn_id", "id"), ("tn_content", "content"),
+                     ("tn_claim", "claim"), ("tn_set_id", "set id"),
+                     ("tn_set_claim", "set claim"),
+                     ("tn_set_content", "set content")):
+        sig[name] = {"kind": "meta", "arity": 0, "multi": False,
+                     "row": {"name": name, "kind": "meta", "arity": 0,
+                             "type": ty, "status": "stable", "term": "rig"}}
+    return sig, L.load_symbol_types(sig, sorts), sorts
+
+
+def main(argv: list[str]) -> int:
+    if argv:
+        print(f"用法：python3 py/type_negatives.py（不接参数，实得 {argv}）")
+        return 2
+
+    sig, symtypes, sorts = build_symtypes()
+    failures: list[str] = []
+
+    print("== 装载负例（真跑 parse_sig_type）：`*` 已废，任何写法都必须装载即拒 ==")
+    for why, text, kind, arity in LOAD_NEGATIVES:
+        row = {"name": "tn_bad", "kind": kind, "arity": arity,
+               "type": text, "status": "stable", "term": "rig"}
+        try:
+            L.parse_sig_type(row, sorts, arity, "tn_bad")
+            failures.append(f"装载负例没拒：{why}（{text}）")
+            print(f"  [BAD ] {why}：{text} —— 装载通过（应拒）")
+        except L.SortError as e:
+            print(f"  [RED ] {why}：{text} —— {e}")
+
+    print("== 合一负例（真跑 Inferencer）：该红的必须红 ==")
+    for why, expr in INFER_NEGATIVES:
+        try:
+            inf = L.Inferencer(sig, symtypes, sorts, "TYPE-NEG")
+            inf.infer_formula(Parser(tokenize(expr)).parse())
+            failures.append(f"合一负例没红：{why}（{expr}）")
+            print(f"  [BAD ] {why}：{expr} —— 仍然通过（应红）")
+        except Exception as e:  # noqa: BLE001 - 任何拒绝都算红
+            print(f"  [RED ] {why}：{expr} —— {type(e).__name__}: {e}")
+
+    print("== 合一正例（真跑 Inferencer）：`∀ α` 与 declared 保留读法必须照常 ==")
+    for why, expr in INFER_POSITIVES:
+        try:
+            inf = L.Inferencer(sig, symtypes, sorts, "TYPE-NEG")
+            inf.infer_formula(Parser(tokenize(expr)).parse())
+            print(f"  [OK  ] {why}：{expr}")
+        except Exception as e:  # noqa: BLE001
+            failures.append(f"合一正例被拒：{why}（{expr}）：{e}")
+            print(f"  [FAIL] {why}：{expr} —— {type(e).__name__}: {e}")
+
+    if failures:
+        print("\nFAIL（该红不红／该绿不绿）：")
+        for f in failures:
+            print("  ·", f)
+        print(f"{TOOL}：{len(failures)} 条预期落空")
+        return 1
+    print(f"\nOK：装载负例 {len(LOAD_NEGATIVES)} 条全拒、合一负例 "
+          f"{len(INFER_NEGATIVES)} 条全红、合一正例 {len(INFER_POSITIVES)} 条全过")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
