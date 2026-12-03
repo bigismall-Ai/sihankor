@@ -2336,7 +2336,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "PGL-01"
 book = "ledger.toml"
 status = "pure_law"
-note = "内容寻址：page_id＝页体规范形哈希，落号与重算必一致、同号必同体。执法点＝py/page_ledger/page.py 的 compute_page_id／validate_page（自寻址重算，篡改页体必红）；行为钉＝runtime/tests/test_page_ledger_page.py::test_page_id_formula_and_recompute／test_same_input_same_page／test_all_kinds_page_id_recompute（在盘真跑绿；接门钉面归 F 批，落 pin 即转人重定性 enforced）"
+note = "内容寻址：page_id＝页体规范形哈希，落号与重算必一致、同号必同体。执法点＝py/page_ledger/page.py 的 compute_page_id／validate_page（自寻址重算，篡改页体必红）；行为钉＝runtime/tests/test_page_ledger_page.py::test_page_id_formula_and_recompute／test_same_input_same_page／test_all_kinds_page_id_recompute（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/page.py:compute_page_id", "py/page_ledger/page.py:validate_page"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2345,7 +2345,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-03"
 book = "ledger.toml"
 status = "pure_law"
-note = "因果闭合：只有创世页可空父，父页号全在册（引用不指空），沿父边无环。执法点＝py/page_ledger/dag.py 的 validate（父缺失／环／非 genesis 空父三查）；行为钉＝runtime/tests/test_page_ledger_dag.py::test_missing_parent_red／test_parent_cycle_red／test_self_parent_cycle_red／test_non_genesis_empty_parents_red／test_genesis_empty_parents_green（在盘真跑绿；接门钉面归 F 批，落 pin 即转人重定性 enforced）"
+note = "因果闭合：只有创世页可空父，父页号全在册（引用不指空），沿父边无环。执法点＝py/page_ledger/dag.py 的 validate（父缺失／环／非 genesis 空父三查）；行为钉＝runtime/tests/test_page_ledger_dag.py::test_missing_parent_red／test_parent_cycle_red／test_self_parent_cycle_red／test_non_genesis_empty_parents_red／test_genesis_empty_parents_green（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/dag.py:validate"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2354,7 +2354,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-04"
 book = "ledger.toml"
 status = "pure_law"
-note = "并集幂等（可证）：按页号并集不增不删——机器证明住核心档 core/law/axioms/PGL-04.lean（PageLedger.pgl04_union_idem，零 import，公式级证书住 ledger.toml [[formula_certificate]]）；执法点＝py/page_ledger/dag.py 的 union（同号同字节去重／异字节同号抛错，行为钉＝runtime/tests/test_page_ledger_dag.py union 考题）；witness 钉型非一期合法钉型，落 pure_law 带证书与考题双见证。"
+note = "并集幂等（可证）：按页号并集不增不删——机器证明住核心档 core/law/axioms/PGL-04.lean（PageLedger.pgl04_union_idem，零 import，公式级证书住 ledger.toml [[formula_certificate]]）；执法点＝py/page_ledger/dag.py 的 union（同号同字节去重／异字节同号抛错，行为钉＝runtime/tests/test_page_ledger_dag.py union 考题）；witness 钉型非一期合法钉型，落 pure_law 带证书与考题双见证。F 批台账门已落接门钉面（core/law/gate-wiring.toml [[gate]] name=台账），转 enforced 待人重定性。"
 enforcers = ["py/page_ledger/dag.py:union"]
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
@@ -2363,7 +2363,7 @@ upgrade_when = "structural-acknowledged"
 fact_id = "PGL-06"
 book = "ledger.toml"
 status = "pure_law"
-note = "脱敏边界：页只收政策件声明的公开字段（一字段不多一字段不少），敏感原文不搬进账。执法点半在＝py/page_ledger/page.py 的 validate_page（public 闭集查已在）；A2 全值待落地（core/law/ledger-policy.toml [page] sensitive_fields 置空＋v2 live 页 commitment/content_ref 禁令考题）——升级钟＝test-appears，A2 落地即转人重定性（用户 2026-12-03 定案「只脱敏，不锁」）。"
+note = "脱敏边界：页只收政策件声明的公开字段（一字段不多一字段不少），敏感原文不搬进账。执法点半在＝py/page_ledger/page.py 的 validate_page（public 闭集查已在）；A2 全值待落地（core/law/ledger-policy.toml [page] sensitive_fields 置空＋v2 live 页 commitment/content_ref 禁令考题）——升级钟＝test-appears，A2 落地即转人重定性（用户 2026-12-03 定案「只脱敏，不锁」）。F 批台账门已落接门钉面（core/law/gate-wiring.toml [[gate]] name=台账），本条 A2 全值未落地，照旧 pure_law 不拔高。"
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
 
@@ -2371,7 +2371,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-09"
 book = "ledger.toml"
 status = "pure_law"
-note = "决定唯一：同义并发异决即冲突；红免当且仅当无裁决页盖住双方；冲突页只增不删。执法点＝py/page_ledger/conflict.py 的 conflicts／unresolved；行为钉＝runtime/tests/test_page_ledger_conflict.py::test_same_point_reject_ok_conflicts／test_unresolved_red_then_resolution_green／test_sequential_different_decision_not_conflict／test_resolution_not_descendant_still_red（在盘真跑绿；接门钉面归 F 批，落 pin 即转人重定性 enforced）"
+note = "决定唯一：同义并发异决即冲突；红免当且仅当无裁决页盖住双方；冲突页只增不删。执法点＝py/page_ledger/conflict.py 的 conflicts／unresolved；行为钉＝runtime/tests/test_page_ledger_conflict.py::test_same_point_reject_ok_conflicts／test_unresolved_red_then_resolution_green／test_sequential_different_decision_not_conflict／test_resolution_not_descendant_still_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/conflict.py:conflicts", "py/page_ledger/conflict.py:unresolved"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2380,7 +2380,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-13"
 book = "ledger.toml"
 status = "pure_law"
-note = "批清单完整：实批恰一份清单、清单页号集与批面集合相等（重算根＋条数）、清单是批内每页的后代；空批与控制批不建清单。执法点＝py/page_ledger/manifest.py 的 verify_manifest；行为钉＝runtime/tests/test_page_ledger_manifest_checkpoint.py::test_subset_coverage_red／test_two_manifests_red／test_missing_manifest_for_other_batch_red（在盘真跑绿；接门钉面归 F 批，落 pin 即转人重定性 enforced）"
+note = "批清单完整：实批恰一份清单、清单页号集与批面集合相等（重算根＋条数）、清单是批内每页的后代；空批与控制批不建清单。执法点＝py/page_ledger/manifest.py 的 verify_manifest；行为钉＝runtime/tests/test_page_ledger_manifest_checkpoint.py::test_subset_coverage_red／test_two_manifests_red／test_missing_manifest_for_other_batch_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/manifest.py:verify_manifest"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2389,7 +2389,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-14"
 book = "ledger.toml"
 status = "pure_law"
-note = "检查点单调：不岔头（后检查点必收当前检查点头进祖先）＋覆盖面开时非控制页页页有锚。执法点＝py/page_ledger/checkpoint.py 的 verify_monotonic／uncovered；行为钉＝runtime/tests/test_page_ledger_manifest_checkpoint.py::test_fork_red_and_merge_checkpoint_heals／test_monotonic_history_green／test_uncovered_pages_red（在盘真跑绿；接门钉面归 F 批，落 pin 即转人重定性 enforced）"
+note = "检查点单调：不岔头（后检查点必收当前检查点头进祖先）＋覆盖面开时非控制页页页有锚。执法点＝py/page_ledger/checkpoint.py 的 verify_monotonic／uncovered；行为钉＝runtime/tests/test_page_ledger_manifest_checkpoint.py::test_fork_red_and_merge_checkpoint_heals／test_monotonic_history_green／test_uncovered_pages_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/checkpoint.py:verify_monotonic", "py/page_ledger/checkpoint.py:uncovered"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"

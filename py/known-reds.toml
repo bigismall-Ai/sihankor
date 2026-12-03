@@ -49,18 +49,6 @@ reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
 since = "b61-baseline"
 
 [[red]]
-test = "tests/test_memory_law.py::CoverageReadout::test_seven_units_left_yellow"
-surface = "regression-family"
-reason = "9098b97 干树预存在（P0-2 单在基线 worktree 逐件复核在案：yellow 计 79≠75，与 P0-2 无关；本单零新增红）"
-since = "p0-2-baseline"
-
-[[red]]
-test = "tests/test_enforcement_registry.py::GateWiring::test_gate24_in_gates_table"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
 test = "tests/test_live3_wrapup_nudge.py::RecreateBudgetUpgrade::test_other_capabilities_unchanged"
 surface = "regression-family"
 reason = "4941f1d 干树预存在（批61 基线拍照，clean worktree 同形）；非批61 引入"
@@ -70,24 +58,6 @@ since = "b61-baseline"
 test = "tests/test_seat_parity.py::SeatParityTest::test_live_access_matches_providers"
 surface = "regression-family"
 reason = "环境形态红（live 席位面依赖端点在场；本机端点缺席形态）——批61 基线拍照在案"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_selfhost_bridge.py::ExamSessionFace::test_default_face_unchanged"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_selfhost_bridge.py::ExamSessionFace::test_face_session_skips_exactly_four_with_banner"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_selfhost_bridge.py::ExamSessionFace::test_red_gate_still_rejects_whole_face"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
 since = "b61-baseline"
 
 [[red]]
