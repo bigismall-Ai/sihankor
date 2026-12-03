@@ -2017,3 +2017,274 @@ aliases = []
 definition = "判卷得到的分数读数。"
 status = "proposed"
 anchor = "评测实践：评分（score）／判卷（grading）。"
+[[term]]
+id = "reach"
+cn = "可达集"
+aliases = []
+definition = "从一个起点沿边能走到的全部对象的集合。"
+status = "proposed"
+anchor = "图论：可达集（reachable set）。"
+
+[[term]]
+id = "registry"
+cn = "名册全集"
+aliases = []
+definition = "在册登记的全部对象的集合，是查影子的底册。"
+status = "proposed"
+anchor = "工业实践：注册表（registry）。"
+
+[[term]]
+id = "acyclic"
+cn = "无环"
+aliases = []
+definition = "沿边怎么走都回不到起点，图里没有环。"
+status = "proposed"
+anchor = "图论：无环图（acyclic graph）／有向无环图。"
+
+[[term]]
+id = "catalog-versioned"
+cn = "目录带版本"
+aliases = []
+definition = "目录每次改动都带版本号，读到的版本可追溯。"
+status = "proposed"
+anchor = "工业实践：版本化目录（versioned catalog）。"
+
+[[term]]
+id = "closure"
+cn = "闭包"
+aliases = []
+definition = "从一点沿边反复走能到达的全部点的集合。"
+status = "proposed"
+anchor = "图论：可达闭包／传递闭包（transitive closure）。"
+
+[[term]]
+id = "commit"
+cn = "落账"
+aliases = []
+definition = "事务判定为合拢，把这次的结果记进账本。"
+status = "proposed"
+anchor = "数据库：事务提交（commit）。"
+
+[[term]]
+id = "cost"
+cn = "开销"
+aliases = []
+definition = "某份上下文折算出的花费，按计数记。"
+status = "proposed"
+anchor = "工程实践：成本模型（cost model）。"
+
+[[term]]
+id = "covers-read"
+cn = "已读覆盖"
+aliases = []
+definition = "实际读过的材料盖住了该读的材料。"
+status = "proposed"
+anchor = "测试：覆盖率（coverage）的集合包含读法。"
+
+[[term]]
+id = "declared-slot"
+cn = "已声明槽"
+aliases = []
+definition = "小节在装配序里的槽位已经声明过。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "final-answer"
+cn = "已终答"
+aliases = []
+definition = "代理已交出最终答复，不再改口。"
+status = "proposed"
+anchor = "协议：最终答复（final answer）。"
+
+[[term]]
+id = "flow-record"
+cn = "记潮步"
+aliases = []
+definition = "把涨潮中的一步（起点、落点、输出）记进账本。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：事件记录 event record）。"
+
+[[term]]
+id = "full-recompute"
+cn = "全量算"
+aliases = []
+definition = "不看增量，从头把结果整份重算一遍。"
+status = "proposed"
+anchor = "工程实践：全量重算（full recomputation）。"
+
+[[term]]
+id = "handwritten"
+cn = "手写"
+aliases = []
+definition = "身份由人工命名，属于退人档。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "human-judge"
+cn = "人裁"
+aliases = []
+definition = "这一对拿不准，交给人来判断。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：人工复核 human review）。"
+
+[[term]]
+id = "legal-edge"
+cn = "合法边"
+aliases = []
+definition = "状态到状态的这次转移是声明过的合法边。"
+status = "proposed"
+anchor = "图论：允许转移（legal transition）。"
+
+[[term]]
+id = "lossless-ok"
+cn = "无损达标"
+aliases = []
+definition = "无损搬移之后已经达到预算要求。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：无损压缩 lossless）。"
+
+[[term]]
+id = "member"
+cn = "成员"
+aliases = []
+definition = "这个对象是编排面上的一个成员。"
+status = "proposed"
+anchor = "工业实践：成员（member）。"
+
+[[term]]
+id = "missing-reads"
+cn = "缺读集"
+aliases = []
+definition = "该读却没读到的材料集合。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "needs-human"
+cn = "待人"
+aliases = []
+definition = "自动判不了，得等人来看。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：人工介入 human-in-the-loop）。"
+
+[[term]]
+id = "pass-all"
+cn = "全过"
+aliases = []
+definition = "波及面里每一点重算都对得上，全部通过。"
+status = "proposed"
+anchor = "工业实践：全通过（all-pass）。"
+
+[[term]]
+id = "path-blocked"
+cn = "路阻"
+aliases = []
+definition = "这条路走不通，只能停下上报。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：失败路径 failure path）。"
+
+[[term]]
+id = "path-switched"
+cn = "改路"
+aliases = []
+definition = "运行中自动改换了另一条路径。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：路径切换 path switch）。"
+
+[[term]]
+id = "perm-verdict"
+cn = "权限判值"
+aliases = []
+definition = "权限判定的结果，只有允许／询问／禁止三档。"
+status = "proposed"
+anchor = "工业实践：访问控制决策（access-control decision）。"
+
+[[term]]
+id = "plate-sha"
+cn = "铭牌指纹"
+aliases = []
+definition = "铭牌三格算出的内容指纹。"
+status = "proposed"
+anchor = "工业实践：内容哈希（content hash）。"
+
+[[term]]
+id = "read-span"
+cn = "读段"
+aliases = []
+definition = "某代理读了某文件的某一段。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "readonly"
+cn = "只读"
+aliases = []
+definition = "跑完之后它写的那一片账没变。"
+status = "proposed"
+anchor = "工业实践：只读（read-only）。"
+
+[[term]]
+id = "session-report"
+cn = "会话报告"
+aliases = []
+definition = "一次会话结束时交出的报告件。"
+status = "proposed"
+anchor = "工业实践：报告（report）。"
+
+[[term]]
+id = "rollback"
+cn = "退回"
+aliases = []
+definition = "事务判定不合拢，这次结果不留账，退回重来。"
+status = "proposed"
+anchor = "数据库：事务回滚（rollback）。"
+
+[[term]]
+id = "sealed"
+cn = "封口"
+aliases = []
+definition = "该对象已经封口，内容不可再改。"
+status = "proposed"
+anchor = "工业实践：密封／封存（sealed）。"
+
+[[term]]
+id = "spent"
+cn = "花费"
+aliases = []
+definition = "某代理某一轮已经花掉的量。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似：用量 usage）。"
+
+[[term]]
+id = "tool-output"
+cn = "工具输出"
+aliases = []
+definition = "这个对象是工具跑出来的输出，默认不可信。"
+status = "proposed"
+anchor = "工业实践：工具输出（tool output）。"
+
+[[term]]
+id = "tool-set"
+cn = "工具集"
+aliases = []
+definition = "某代理当前可用的工具集合。"
+status = "proposed"
+anchor = "工业实践：工具集（tool set）。"
+
+[[term]]
+id = "commit-tree"
+cn = "提交树"
+aliases = []
+definition = "一次提交所指向的树。"
+status = "proposed"
+anchor = "版本控制：树对象（tree object）。"
+
+[[term]]
+id = "wo-sealed"
+cn = "工单封口"
+aliases = []
+definition = "工单快照已经封口，是冻结锚。"
+status = "proposed"
+anchor = "内部术语，豁免待裁。"
