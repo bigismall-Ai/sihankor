@@ -138,8 +138,15 @@ OK：没用 coercion 的书逐字节不变；总降级下降；无新增红。
 - 若后续要补一张显式 E1 证据包，授权状 `m:b52f906d5e9018e0`（d 可代 E1/E2，用次 12/500）仍在有效期内；
   本批未自行伪造包。
 
-## 六、提交
+## 六、提交与收口
 
-- 代码＋法源＋闸件：`74a9fb5 feat(law): 子类型边 id→content 入法源＋单向 coercion 与 H1 回归闸`
-- 生成物＋报告：`ee6fc94 chore: H1 语义档重渲 14 本（降级 39→37）＋施工报告`
-- 未 merge、未 push；close 走 `--base master`。
+- `74a9fb5 feat(law): 子类型边 id→content 入法源＋单向 coercion 与 H1 回归闸`
+- `ee6fc94 chore: H1 语义档重渲 14 本（降级 39→37）＋施工报告`
+- `3781d22 docs: H1 报告补最终门读数（会话面 24/24 绿、提交哈希）`
+- `953adff test(h1): 子类型单向性考题四例（装载/正例/负例/坏数据拒载）`
+- `78e2ae2 docs: AGENTS 重渲（H1 报告入仓根清单）`
+- 本笔 `docs:` 报告收口（补全提交清单与 close 读数）
+- `python3 py/taskbook.py close --worktree . --base master` → **6/6 项全过**
+  （分支相对 master 六笔提交、考题 `test_h1_subtype.py` 绿、gates 两趟 Δ=0、
+  补笔 diff 空＋handbook 绿、末笔前缀 docs、预测面黄不阻塞）。
+- 未 merge、未 push。
