@@ -9,6 +9,7 @@
 4. **负例自证通过**：临时塞入假符号 `no_such_symbol_xyz` → 退出码 1、`[RED] …不在 signature.toml 在册`；恢复后两条 → 退出码 0、绿＋黄。
 5. **零误杀**：正常两条全绿；未动 `signature.toml`、`terms.toml`、模型书、`sorts.toml`，未改任何条文一个字。
 6. **总门禁 25/28 绿**：红为 `证书／聊天口／执法登记`——前两项是环境缺件（mathlib／tower_onnx），第三项是台账陈旧；对照 `gate-ledger` 最近行（聊天口／执法登记），**无本批新增红**，符号门 PASS。
+7. **close 3/5 红**（只核验不合并）：两条是「无考题件」结构性红（本轨只立台账），一条是 `证书` mathlib 环境缺件；补笔与 commit 前缀两项绿。
 
 ## 一、为什么做（前因）
 
@@ -76,11 +77,12 @@ negative exit=1
 restored exit=0
 ```
 
-### 4.4 总门禁（红门对照基线）
+### 4.4 总门禁（红门对照基线，末次跑于提交后 HEAD 8e0e8e0）
 
 ```
 $ env PYTHONPATH=py python3 py/gates.py
   [PASS] 符号
+  [PASS] 自报
   ...
   28 道门：25/28 绿
 {"tool": "gates", "status": "reject",
@@ -95,9 +97,28 @@ $ env PYTHONPATH=py python3 py/gates.py
   `check_status=env_missing`（`lean/analysis/.lake/packages/mathlib` 未装配，**不是证明失败**）；
   证明失败 0。worktree 不共享 `lean/analysis/.lake` 构建物，属工地环境差异。
 - `聊天口`：`[model-assets] 拒载点名：tower_onnx：缺件`，模型文件不在盘，属环境差异。
-- `执法登记`：门禁台账最新行 commit 1f345b0 ≠ HEAD ee42fa6，属台账陈旧（本批尚未产生提交前的既有状态）。
+- `执法登记`：门禁台账最新行 commit c08a893 ≠ HEAD 8e0e8e0，属台账陈旧（本批未重写门禁台账）。
+- `自报`：提交前跑时曾因新件未入库而判 AGENTS.md 陈旧；已按机器重渲提交（8e0e8e0），
+  末次跑 `[PASS] 自报`，`py/guide.py --check` 绿。
 
-符号门（第 9 道）本趟 **PASS**；其余 24 道亦 PASS。无本批新增红。
+符号门（第 9 道）本趟 **PASS**；其余 24 道亦 PASS。无本批新增代码红；
+`证书／聊天口` 为环境缺件，`执法登记` 为台账陈旧（基线同项）。
+
+### 4.5 收口闸 close（`--base master`，只核验不合并）
+
+```
+$ env PYTHONPATH=py python3 py/taskbook.py close \
+    --worktree /Users/moc/workspaces/SiAgent/sihankor-wt-s4-exprgap \
+    --branch law/expr-gap --base master
+── 合计：3/5 项红（close 只核验，不合并）
+```
+
+- ✗ 考题件：本轨只立台账＋只读检查，未新增 `runtime/tests/test_*.py`（结构性红，
+  与 S2 等小轨同形；台账结构校验已进 `symbols --selftest` 两例）。
+- ✗ 考题实跑：无考题件名可跑（同上）。
+- ✗ gates 两趟对照：第二趟比基线多红 `证书`——即 4.4 的 mathlib 环境缺件，非本批引入。
+- ✓ 补笔检查：`guide --agents` 重渲 diff 空＋`handbook --check` 绿。
+- ✓ commit 前缀：`chore`＋批号描述在位。
 
 ## 五、边界与未做
 
@@ -110,3 +131,11 @@ $ env PYTHONPATH=py python3 py/gates.py
 - 新增 `core/law/expr-gap.toml`
 - 修改 `py/symbols.py`
 - 新增 `REPORT-s4-exprgap.md`（本件）
+- 重渲 `AGENTS.md`（生成物，机器补记新件入图；非条文改动）
+
+提交（细粒度，未 merge）：
+`05364af` 台账 → `13d17a2` 只读检查 → `6033c62` 报告 → `8e0e8e0` AGENTS 重渲。
+
+效果归因：本批为单轨同组件改动（台账＋读它的同一检查），非跨组件多变量；
+黄提示的出现可直接归因于 `py/symbols.py` 的 `check_expr_gap()` 被调用，且由
+`expr-gap.toml` 两条驱动（负例实测可证）。
