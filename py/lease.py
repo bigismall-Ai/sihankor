@@ -310,10 +310,63 @@ def _append_event_db(draft: dict, path: Path) -> dict:
         rec = ldb.append_event(conn, DB_STREAM, str(draft["event"]),
                                str(draft.get("lease_id", "")), dict(draft),
                                ts=str(draft.get("ts") or ""), origin="live", policy=pol)
+        _page_ledger_emit_lease(draft)
     body = dict(rec.get("payload") or {})
     body.setdefault("prev", str(rec.get("prev_hash", "")))
     body.setdefault("hash", str(rec.get("hash", "")))
     return body
+
+
+# ── 活页账双写（F 席，spec-page-ledger-v1 §11；缺省 off 零行为变化） ───────
+# 页面投影（政策件 [page.kinds.lease_event]）：public 六键＋sensitive 两键恰闭集；
+#   draft 的 ts/sealed_at 不进页（页上 ts 即页字段）。敏感非空 ⇒ 须有抽屉（env 给根
+#   与钥，缺一即抛）；全空 ⇒ 不建抽屉不承诺。
+_LEASE_PAGE_PUBLIC = ("lease_id", "event", "branch", "base_commit", "holder", "run_id")
+_LEASE_PAGE_SENSITIVE = ("worktree", "note")
+
+
+def _page_ledger_emit_lease(draft: dict) -> None:
+    """SIH_PAGE_LEDGER 开着才把本次租约行双写成 lease_event 页；失败即抛，不吞。
+
+    by="lease"、via="lease.py"；semantic＝{lease_id,event}；decision＝四键决定面；
+    refs＝lease:<lease_id>。缺 SIH_LEDGER_HOME 即抛——fail-closed，不猜路径。
+    """
+    from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    if not writer.page_ledger_enabled():
+        return
+    policy = writer.load_policy()
+    payload = {key: ("" if draft.get(key) is None else draft.get(key))
+               for key in _LEASE_PAGE_PUBLIC + _LEASE_PAGE_SENSITIVE}
+    lease_id = str(draft.get("lease_id", ""))
+    event = str(draft.get("event", ""))
+    drawer = None
+    if writer.sensitive_nonempty(policy, "lease_event", payload):
+        drawer = writer.shadow_drawer(policy)
+    writer.emit(
+        root=writer.shadow_root(),
+        kind="lease_event",
+        entity_key=lease_id,
+        semantic_key={"lease_id": lease_id, "event": event},
+        decision={"lease_id": lease_id, "event": event,
+                  "branch": payload["branch"], "base_commit": payload["base_commit"]},
+        payload=payload,
+        refs=(f"lease:{lease_id}",),
+        by="lease",
+        via="lease.py",
+        batch_id=writer.shadow_batch_id(),
+        ts=draft.get("ts") or None,
+        drawer=drawer,
+        policy=policy,
+    )
+
+
+def read_pages_for_stream(stream: str) -> list[dict]:
+    """只读投影：SIH_LEDGER_HOME 页集合里流 stream（lease）的行。
+
+    默认读面不切换（仍读旧 DB 流 lease）——本函数只供测试与一致对表用（spec §11）。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    return writer.read_pages_for_stream(writer.shadow_root(), stream)
 
 
 def body_fields(policy: dict) -> list[str]:

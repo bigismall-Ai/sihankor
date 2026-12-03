@@ -805,6 +805,11 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
 
     ledger_path 缺省在调用时现取模块级 LEDGER（不在定义时绑定）——默认门禁账的判定
     与政策件声明同源，改判据走数据件不走改码。
+
+    活页账双写（F，spec-page-ledger-v1 §11）：仅当 SIH_PAGE_LEDGER ∈ {"1","on","true"}
+    时，DB 落行后再 emit 一张 gate_run 页（页根＝SIH_LEDGER_HOME）；开关缺省 off 时
+    旧行为一字不变。页发射失败即抛（不静默吞）——此时 DB 行已落，属于双写的
+    fail-closed 语义（宁可调用方看到红，也不许账面两本悄悄分叉）。
     """
     from datetime import datetime, timezone  # noqa: PLC0415
     row = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -818,11 +823,51 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
                                   ts=row["ts"], origin="live")
         finally:
             conn.close()
+        _page_ledger_emit_gate(row)
         return row
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
+
+
+# ── 活页账双写（F 席，spec-page-ledger-v1 §11；缺省 off 零行为变化） ───────
+def _page_ledger_emit_gate(row: dict) -> None:
+    """SIH_PAGE_LEDGER 开着才把本次门禁落行双写成 gate_run 页；失败即抛，不吞。
+
+    页面投影（政策件 [page.kinds.gate_run]）：public＝{commit,dirty,gates,gates_sha}；
+    敏感面为空 ⇒ 无抽屉、无承诺。by="gate"、via="gates.py"；refs＝commit:／gates_sha:。
+    缺 SIH_LEDGER_HOME（页根）即抛——fail-closed，不猜路径。
+    """
+    from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    if not writer.page_ledger_enabled():
+        return
+    policy = writer.load_policy()
+    payload = {"commit": row["commit"], "dirty": row["dirty"],
+               "gates": row["gates"], "gates_sha": row["gates_sha"]}
+    writer.emit(
+        root=writer.shadow_root(),
+        kind="gate_run",
+        entity_key=str(row["commit"]),
+        semantic_key={"commit": row["commit"], "gates_sha": row["gates_sha"]},
+        decision={"dirty": row["dirty"], "gates": row["gates"]},
+        payload=payload,
+        refs=(f"commit:{row['commit']}", f"gates_sha:{row['gates_sha']}"),
+        by="gate",
+        via="gates.py",
+        batch_id=writer.shadow_batch_id(),
+        ts=row["ts"],
+        policy=policy,
+    )
+
+
+def read_pages_for_stream(stream: str) -> list[dict]:
+    """只读投影：SIH_LEDGER_HOME 页集合里流 stream（gate）的行。
+
+    默认读面不切换（仍读旧 DB 流 gate）——本函数只供测试与一致对表用（spec §11）。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    return writer.read_pages_for_stream(writer.shadow_root(), stream)
 
 
 def sum_events_like_gateway(events: list[dict], actor: str = "a") -> int:
