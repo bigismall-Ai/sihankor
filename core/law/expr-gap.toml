@@ -136,6 +136,7 @@ readings = [
   { fact_ids = ["AGT-36"], requires = "成员 m 为 content、窗口 t 为 time（advanced 是 content→time）", note = "以「未推进」补判" },
   { fact_ids = ["AGT-36"], requires = "时刻 k 为 time 或 count（k−last_progress 要 time，> stall_threshold 要 count）", note = "同上两种时刻种类" },
 
+]
 [[symbol]]
 symbol = "count"
 gap = "参数化类型：基数函数要接受任意元素种类的集合（set claim／set content／set id），当前 type 只能写 set claim，sorts 也没有「集合的元素种类随实参定」的种类变量。"
