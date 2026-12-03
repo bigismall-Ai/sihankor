@@ -894,7 +894,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "任务已撤销。"
 
@@ -1092,7 +1092,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "会话宣称做完（一元：会话）；唯一有效说法是包线验收判过（AGT-19），自报不算。"
 
@@ -2765,7 +2765,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3231,7 +3231,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "推远程工具（运行时不得有）。"
 
@@ -3308,7 +3308,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> prod content content"
 term = "rec-pair"
 note = "S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。"
 
@@ -3616,7 +3616,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3649,7 +3649,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "签署人 s 签过动作 d 的包。"
 
@@ -3660,7 +3660,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "签核时看到的那棵树。"
 
@@ -3792,7 +3792,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "代理开工（有章程才可开）。"
 
@@ -4222,7 +4222,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> set content"
 term = ""
 note = "该会话在工单下跑出的批次集（一元：会话）。"
 
@@ -4233,7 +4233,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "该批次验收未过（一元：批次）。"
 
@@ -4277,7 +4277,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "封口事件留下的工单哈希（一元：开工事件）；冻结锚，对不上即作废。"
 
@@ -4288,7 +4288,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> content"
 term = "workorder"
 note = "把意图假设的验收包线定格成工单快照（一元：包线）。"
 
@@ -5282,7 +5282,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> time"
 term = ""
 note = "成员 m 在窗口 t 内有推进事件。"
 
@@ -5326,7 +5326,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> state -> state"
 term = ""
 note = "成员 m 从态 s1 转到态 s2。"
 
@@ -5381,7 +5381,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "state"
 term = ""
 note = "零元常量：成员态之已移除（终态）；以裸名出现，按零元用计。"
 
@@ -5639,7 +5639,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "产物类型 t 已绑定一个审阅门；批54 AGT-30。"
 
@@ -5683,7 +5683,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "命令 d 属必审命令集（命令级硬覆盖压过会话策略）；批54 AGT-31。"
 
@@ -5925,7 +5925,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "time -> content"
 term = ""
 note = "轮 t 内有与调用 c 配对的结果；批57 AGT-35。"
 
@@ -5947,7 +5947,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "该修复动作在账上留了痕（不许静默）；批57 AGT-35。"
 
@@ -6002,7 +6002,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> count"
 term = ""
 note = "不收敛催办阈（住 liveness-policy.toml）；批57 AGT-37。"
 
@@ -6355,7 +6355,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = ""
 note = "项位被套用，按函数记；批88 AGT-40：判卷总数（分母）。"
 
@@ -6414,7 +6414,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "同前决谓词（二元）；只被套用，无左侧出现位。"
 
@@ -6425,7 +6425,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> set id"
 term = ""
 note = "决策前决集合（AGT-44 收纳方向判据）。"
 
@@ -6436,7 +6436,7 @@ arity = 2
 defined_in = "AGT-44"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> id"
 term = ""
 note = "决策收纳谓词（同作用域＋右前决包左前决＋左效果包右效果）；左侧出现位：AGT-44。"
 
