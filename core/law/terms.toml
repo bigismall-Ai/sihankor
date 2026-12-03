@@ -1116,3 +1116,19 @@ aliases = []
 definition = "重算得出的那段内容，可再取其指纹与账上对账。"
 status = "proposed"
 anchor = "工业实践：重算产物及其摘要（recomputed artifact／digest）。"
+
+[[term]]
+id = "turn-at"
+cn = "在某轮"
+aliases = []
+definition = "某一轮确实属于某代理（命题读法：是不是它的第 t 轮）。"
+status = "proposed"
+anchor = "对话轮次（dialogue turn）的命题化读法；回合制交互（turn-based）。"
+
+[[term]]
+id = "turn-no"
+cn = "轮次号"
+aliases = []
+definition = "某代理某轮的序号，可与节律 N 取余判是否该装。"
+status = "proposed"
+anchor = "对话轮次序号（turn number）；回合计数（round index）。"

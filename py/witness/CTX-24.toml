@@ -22,7 +22,7 @@ name = "size"
 args = [["e1", "e2"]]
 value = 2
 [[case.fn]]
-name = "turn"
+name = "turn_no"
 args = ["a1", "t1"]
 value = 6
 [[case.fn]]
@@ -52,7 +52,7 @@ name = "size"
 args = [["e1"]]
 value = 1
 [[case.fn]]
-name = "turn"
+name = "turn_no"
 args = ["a1", "t1"]
 value = 6
 [[case.fn]]
@@ -82,7 +82,7 @@ name = "size"
 args = [[]]
 value = 0
 [[case.fn]]
-name = "turn"
+name = "turn_no"
 args = ["a1", "t1"]
 value = 6
 [[case.fn]]
@@ -112,7 +112,7 @@ name = "size"
 args = [["e1"]]
 value = 1
 [[case.fn]]
-name = "turn"
+name = "turn_no"
 args = ["a1", "t1"]
 value = 7
 [[case.fn]]
@@ -142,7 +142,7 @@ name = "size"
 args = [["e1"]]
 value = 1
 [[case.fn]]
-name = "turn"
+name = "turn_no"
 args = ["a1", "t1"]
 value = 4
 [[case.fn]]

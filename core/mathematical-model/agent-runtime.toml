@@ -25,7 +25,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AGT-04"
 semantic_label = "上下文钉版"
-expression = "turn(a, t) → registered(ctx_version(a, t))"
+expression = "turn_at(a, t) → registered(ctx_version(a, t))"
 gloss = "每一轮看到的东西都有版本号，事后查得到。"
 derived_from = ["CTX-04"]
 axiom_context = ["AX-HASH"]
