@@ -32,7 +32,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "set id"
 term = ""
 note = "论域记号：设备集合。"
 
@@ -109,7 +109,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "id -> content"
 term = ""
 note = "元语言记号：输入口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (In : I → Fmt) 移出命题位，声明落本数据件——In : I → Fmt（I＝基础件集合，Fmt＝格式域）。"
 
@@ -175,7 +175,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "id -> content"
 term = ""
 note = "元语言记号：输出口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (Out : I → Fmt) 移出命题位，声明落本数据件——Out : I → Fmt（I＝基础件集合，Fmt＝格式域）。"
 
@@ -186,7 +186,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "content"
 term = ""
 note = "元语言记号：未加工输出（符号约定声明）。"
 
@@ -219,7 +219,7 @@ arity = 1
 defined_in = "ONT-09"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = "representer"
 note = "回生成元口径：由 ONT-09 生成元 + AX-REP 闭包共同定义；拼装封闭不再靠当且仅当硬写。"
 
@@ -263,7 +263,7 @@ arity = 1
 defined_in = "ONT-17"
 status = "proposed"
 role = "defined"
-type = ""
+type = "claim"
 term = "acceptance"
 note = "布尔位出现，按谓词记；左侧出现位：ONT-17。"
 
@@ -285,7 +285,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id -> id"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -861,7 +861,7 @@ arity = 2
 defined_in = "ONT-21"
 status = "proposed"
 role = "defined"
-type = ""
+type = "content -> content"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-21。"
 
@@ -1081,7 +1081,7 @@ arity = 1
 defined_in = "ONT-10"
 status = "proposed"
 role = "defined"
-type = ""
+type = "claim"
 term = "component"
 note = "布尔位出现，按谓词记；左侧出现位：ONT-10。"
 
@@ -1103,7 +1103,7 @@ arity = 1
 defined_in = "ONT-03"
 status = "proposed"
 role = "defined"
-type = ""
+type = "claim -> id"
 term = ""
 note = "项位被套用，按函数记；左侧出现位：ONT-03。"
 
@@ -1114,7 +1114,7 @@ arity = 2
 defined_in = "ONT-04"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-04。"
 
@@ -1125,7 +1125,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1136,7 +1136,7 @@ arity = 1
 defined_in = "ONT-18"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-18；口不同且存在撤销键（可逆），与 ONT-06 同气相求。"
 
@@ -1411,7 +1411,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content -> content -> content"
 term = ""
 note = "下挂动词：记一条设备调用（三元：设备、进口哈希、出口哈希）；调用事件是账本对象，取账本索引，列本原。"
 
@@ -1565,7 +1565,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set id -> set id"
 term = "wiring"
 note = "边关系：GRA-06 作布尔判据（有一条边从 x 到 y）；ONT-02 已按表 A 第 8 条改成 ¬edge(D, D)（不再拿 0 比特征函数），一名一义、按谓词记。"
 
@@ -1587,7 +1587,7 @@ arity = 1
 defined_in = "ONT-12"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-12。P5-E 拆名二批：原名保留「有无副作用」布尔读法（AGT-10、ONT-08/12）；决策效果集读法另立 effects（AGT-42/44）。"
 
@@ -1678,7 +1678,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "claim"
 term = ""
 note = "布尔位出现，按谓词记；总台对组件跑一次执行（一元）；执行是运行动作，式子语言无构造子，列本原。"
 
@@ -1810,7 +1810,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set id -> id"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1920,7 +1920,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "id"
 term = ""
 note = "元语言记号：单位态射（符号约定声明）。"
 
@@ -1942,7 +1942,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> set id"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -2897,7 +2897,7 @@ arity = 1
 defined_in = "ONT-20"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-20；论输出口 Out（不是跑出值 out），并带幂等。"
 
@@ -2941,7 +2941,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3000,7 +3000,7 @@ arity = 1
 defined_in = "ONT-16"
 status = "proposed"
 role = "defined"
-type = ""
+type = "claim"
 term = "parameter"
 note = "布尔位出现，按谓词记；左侧出现位：ONT-16。"
 
@@ -3066,7 +3066,7 @@ arity = 1
 defined_in = "ONT-15"
 status = "proposed"
 role = "defined"
-type = ""
+type = "claim"
 term = "plan"
 note = "布尔位出现，按谓词记；左侧出现位：ONT-15。"
 
@@ -3077,7 +3077,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "claim -> set id"
 term = "plan"
 note = "下挂动词：取计划；计划是网关装配时挂上的对象，式子语言没有构造子，故列本原。"
 
@@ -3094,12 +3094,12 @@ note = "P5-E 拆名二批：查一份计划自身是否成环（GRA-04）。与�
 
 [[symbol]]
 name = "plate"
-kind = "function"
+kind = "predicate"
 arity = 1
 defined_in = "NPL-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "项位被套用，按函数记；左侧出现位：NPL-01。"
 
@@ -3176,7 +3176,7 @@ arity = 1
 defined_in = "ONT-19"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：ONT-19；同口进出且幂等，与 ONT-07 同气相求。"
 
@@ -3198,7 +3198,7 @@ arity = 1
 defined_in = "THM-04"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：THM-04。"
 
@@ -3391,7 +3391,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = "registered"
 note = "P5-E 拆名二批：某个件／标识已在对应名册或册页里登记（在册）。AGT-01／AGT-02／AGT-04／ONT-25；与数据件声明值读法 declared 分名。"
 
@@ -3594,7 +3594,7 @@ arity = 1
 defined_in = "ONT-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> prod content content"
 term = ""
 note = "项位被套用，按函数记；左侧出现位：ONT-01。"
 
@@ -3682,7 +3682,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "claim -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3770,7 +3770,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set id -> set id"
 term = "step-all"
 note = "P5-E 拆名二批：一份计划的全部步骤（ONT-11 的 plan.of(c) 吃它）；与图的全部边 edge.all（TID-11／THM-01）分名。"
 
@@ -4012,7 +4012,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> real"
 term = "uncertainty"
 note = "项位被套用，按函数记；值 x 携带的不确定度（一元；元语言数值，逐键包络后可比大小）；度量住运行时值槽，式子语言无构造子，列本原。"
 
@@ -5084,7 +5084,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> claim"
 term = ""
 note = "谓词的检查面：由声明机械生成的那一件检查（批52 谓词层）。"
 
@@ -5095,7 +5095,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> claim"
 term = ""
 note = "机械生成：把声明展开成检查面的那一步（批52 谓词层）。"
 
@@ -5106,7 +5106,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim"
 term = ""
 note = "活边：实现图上真实存在的边（批52 谓词层）。"
 
@@ -5117,7 +5117,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "谓词判红：声明被违反（批52 谓词层）。"
 
@@ -5128,18 +5128,18 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> set claim"
 term = ""
 note = "活边的目标端（批52 谓词层）。"
 
 [[symbol]]
 name = "impl"
-kind = "function"
+kind = "predicate"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "实现面：铭牌键对应的实现条目（批52 谓词层）。"
 
