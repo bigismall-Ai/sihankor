@@ -153,7 +153,21 @@ context／nameplate-registry 的模型书与签名一字未动（`git diff 2f140
 
 唯一红＝「证书」：`CONV-01／CONV-07` 的 mathlib 未装配（`lean/analysis/.lake/packages/mathlib` 缺件，`env_missing`），**证明失败 0**——与 L1／L2／R2 报告同款基线红，非本批引入。
 
-`py/taskbook.py close --base master`：见 §六（运行读数原样附后）。
+`py/taskbook.py close --base master`（只核验、不合并）：
+
+```
+收口闸 close：…/sihankor-wt-n1-agentrt（基线 master）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——8 笔提交；考题件：accept-gate-faithful.py、test_math_governance_b88.py
+  ✓ 泄漏筛（report-only）——命中 11 处（不拦截，多为报告里的命令/路径字面量）
+  ✓ 考题实跑绿——test_math_governance_b88:绿
+  ✗ gates 两趟对照——第二趟比基线多红：证书（基线来源：台账最近一行 commit=d57bb96b；delta=0）
+  ✓ 补笔检查——guide --agents 重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀
+  ✓ 预测面对账（无预测面，黄·不阻塞）
+── 合计：1/7 项红（close 只核验，不合并）
+```
+
+唯一红＝`gates 两趟对照`：比对基线取的是台账旧行 `d57bb96b`（其红名单为「聊天口／执法登记」），本 HEAD 两趟红名单都是「证书」，**delta=0**（没有新增红），只是旧基线的红项名字与现在不同名——R2 报告同款基线陈旧所致，不是本批引入。
 
 ---
 
