@@ -1,6 +1,6 @@
 # T5 补类型（批 3）施工报告
 
-工作树：`sihankor-wt-t5-types`｜分支：`law/types-batch3`｜基底：`master`（01c6742）
+工作树：`sihankor-wt-t5-types`｜分支：`law/types-batch3`｜基底：`master`（建树时 01c6742；收口时 master 已前进到 69ddbc9，按令不 merge）
 范围：只动 `core/law/signature.toml`（type／term／status，另有两处 kind 归一）与
 `core/law/terms.toml`（补 5 条）；模型书、工具、门禁、见证夹具一字未改。
 
