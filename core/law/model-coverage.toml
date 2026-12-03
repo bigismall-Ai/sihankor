@@ -2567,3 +2567,12 @@ anchor = "fact"
 fact_id = "PGL-01"
 since = "2026-12-03"
 note = "活页账外部独立验证器（C 席，spec v2 §7）：只凭公开导出物重算 page_id/semantic_id/decision_hash＋DAG/清单/检查点全套——锚挂 PGL-01（外部复算与落号必一致即其第一执法点）。"
+
+# 活页账 v2 波四 G 语义候选批（2026-12-03）：工作判重语义候选器随码上台，先码后法挂黄牌——
+# 只列不判（candidates 只进派单报告附注，任何路由效果须人签 cluster 页），不进审计关键路径。
+[[unit]]
+name = "work-dedupe"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-03"
+reason = "G 语义候选批，2026-12-03；只列不判，不进审计关键路径"
