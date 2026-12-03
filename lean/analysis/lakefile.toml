@@ -23,4 +23,4 @@ rev = "1e75e9dd53d483fa01eff9ac7d4ea0472ce9d1fa"
 [[lean_lib]]
 name = "Analysis"
 srcDir = "../../core/law/axioms/analysis"
-roots = ["Basic", "Convergence"]
+roots = ["Basic", "Convergence", "ConvergenceRate"]

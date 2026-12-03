@@ -296,3 +296,20 @@ semantic_label = "检查目录闭集"
 expression = "ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)"
 gloss = "跑过的检查恰等于声明的目录，缺一即红。"
 axiom_context = ["AX-PAIRING"]
+
+# TID-06 的公式级证书（T7 全成或全退）：核心档——证明零 import、不引 mathlib。
+# 档位按「依赖」判（用户 2026-12-03 令）：核心档公式级证书当前 schema 只认
+# analysis/ 前缀，tier 字段为「schema 待扩」的显式声明（T2 补）；证明本体已
+# 机器检查通过（lean core/law/axioms/TID-06.lean）。
+#
+# 口径写死：证明是「显式操作语义 Tide(x)=if closed.test(x) then commit(x)
+# else rollback(x)」下的语义模型证明，不是 runtime 实现抽取；它证明该语义下
+# 全成或全退，不证明 runtime 代码符合该语义（后者由 runtime-tests 门执法）。
+[[formula_certificate]]
+fact_id = "TID-06"
+theorem = "TideAtomicity.tid06_all_or_nothing"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/TID-06.lean"
+check = "lean core/law/axioms/TID-06.lean"
+hash = "sha256:5a39c0c7af132b62ed11aa195ac64e72b66a9bcad0fcc20c7d5e1c6b1b74f98c"

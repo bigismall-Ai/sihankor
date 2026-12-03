@@ -44,3 +44,16 @@ expression = "∀ a . artifact_written(a) → ∃ b . blob_written(b) ∧ a = b"
 gloss = "物件库的每次写入都必须先经过 blobstore，没有第二条旁路。"
 derived_from = ["BLOB-01", "BLOB-02"]
 axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]
+
+# BLOB-01 的公式级证书（T7 往返恒等）：核心档——证明零 import、不引 mathlib。
+# 档位按「依赖」判（用户 2026-12-03 令）：核心档公式级证书当前 schema 只认
+# analysis/ 前缀，tier 字段为「schema 待扩」的显式声明（T2 补）；证明本体已
+# 机器检查通过（lean core/law/axioms/BLOB-01.lean）。
+[[formula_certificate]]
+fact_id = "BLOB-01"
+theorem = "Blobstore.blob01_roundtrip"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/BLOB-01.lean"
+check = "lean core/law/axioms/BLOB-01.lean"
+hash = "sha256:d60c365c403dc4d05d4600afb8f50692e34a910cbc0aaed3b79e6e0b9559ac13"
