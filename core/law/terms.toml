@@ -1273,3 +1273,93 @@ aliases = []
 definition = "同结果连续次数超过此值即强制收口。"
 status = "proposed"
 anchor = "工业实践：重试上限（retry limit）；内部术语，近似锚待裁。"
+
+# —— 类型覆盖率分片 1（2026-12-03；符号表补 type 随批补词条）——
+
+[[term]]
+id = "derived-stale"
+cn = "陈旧判"
+aliases = []
+definition = "人话版本与当前版本不等，即判为陈旧。"
+status = "proposed"
+anchor = "版本控制：陈旧判定（staleness check）；内容寻址。"
+
+[[term]]
+id = "derived-from"
+cn = "派生自"
+aliases = []
+definition = "一条东西落在另一条的血缘闭包里。"
+status = "proposed"
+anchor = "数据工程：派生自（derived from）／血缘闭包（lineage closure）。"
+
+[[term]]
+id = "duplicate-plate"
+cn = "重牌"
+aliases = []
+definition = "两块铭牌的口与规格完全一致。"
+status = "proposed"
+anchor = "工业实践：重复件（duplicate part）；数据库：重复记录（duplicate record）。"
+
+[[term]]
+id = "locator-entries"
+cn = "定位条目集"
+aliases = []
+definition = "定位卡上列出的条目集合。"
+status = "proposed"
+anchor = "信息检索：定位卡（locator card）条目；内部术语近似锚。"
+
+[[term]]
+id = "hidden-edge"
+cn = "隐边"
+aliases = []
+definition = "账上有回执却不在依赖图里的边。"
+status = "proposed"
+anchor = "图论：隐边（hidden edge／implicit edge）。"
+
+[[term]]
+id = "idempotence"
+cn = "幂等"
+aliases = []
+definition = "重复执行一次与执行一次结果相同。"
+status = "proposed"
+anchor = "数学：幂等（idempotence），f(f(x))＝f(x)。"
+
+[[term]]
+id = "section-kind"
+cn = "节种类"
+aliases = []
+definition = "小节的种类，指向种类注册表。"
+status = "proposed"
+anchor = "类型系统：种类（kind）；内部术语近似锚。"
+
+[[term]]
+id = "lossless-tried"
+cn = "已试无损"
+aliases = []
+definition = "本轮已经试过无损搬移。"
+status = "proposed"
+anchor = "数据工程：无损压缩／搬移（lossless move）；内部术语近似锚。"
+
+[[term]]
+id = "in-exec-face"
+cn = "进执行面"
+aliases = []
+definition = "该产物类型已进入执行面（可被执行）。"
+status = "proposed"
+anchor = "系统工程：执行面（execution plane／runtime surface）。"
+
+[[term]]
+id = "in-catalog"
+cn = "入目录"
+aliases = []
+definition = "该条目已收进目录。"
+status = "proposed"
+anchor = "软件工程：目录（catalog／registry）收录。"
+
+[[term]]
+id = "score-defined"
+cn = "分数有定义"
+aliases = []
+definition = "判卷分数在覆盖达标时才有定义。"
+status = "proposed"
+anchor = "数学：定义域（domain of definition）／偏函数（partial function）。"

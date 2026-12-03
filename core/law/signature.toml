@@ -1387,10 +1387,10 @@ name = "derived"
 kind = "predicate"
 arity = 2
 defined_in = "GRA-13"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "content -> content"
+term = "derived-stale"
 note = "GRA-13 定义：版本不等即陈旧（谓词读法，布尔位）。S3 拆名：取值读法另名 derived_value（THM-03）。"
 
 [[symbol]]
@@ -1398,9 +1398,9 @@ name = "derived_value"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "content -> content -> content"
 term = "derived-value"
 note = "S3 拆名：版本比较算出的陈旧值（取值读法，THM-03 的 stale.value = derived_value(gloss, version)）。"
 
@@ -1409,10 +1409,10 @@ name = "derived_from"
 kind = "predicate"
 arity = 2
 defined_in = "GRA-10"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "derived-from"
 note = "布尔位出现，按谓词记；左侧出现位：GRA-10。"
 
 [[symbol]]
@@ -1530,10 +1530,10 @@ name = "dup"
 kind = "predicate"
 arity = 2
 defined_in = "NPL-02"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "duplicate-plate"
 note = "布尔位出现，按谓词记；左侧出现位：NPL-02。"
 
 [[symbol]]
@@ -1563,9 +1563,9 @@ name = "ebb.record"
 kind = "function"
 arity = 4
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id -> content -> prop -> content"
 term = "receipt"
 note = "下挂动词：记一条回执（四元）。"
 
@@ -1607,9 +1607,9 @@ name = "effects"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> set content"
 term = "effects"
 note = "P5-E 拆名二批：一次决策落地会改动的那些东西的集合（⊆／≠ 的操作数）；AGT-42／AGT-44。与 effect 布尔读法分名。"
 
@@ -1618,10 +1618,10 @@ name = "entries"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> set content"
+term = "locator-entries"
 note = "该代理本轮定位卡上的条目集合（一元：代理）；项位被套用，按函数记；条目＝路径＋符号＋行段＋为何在此。"
 
 [[symbol]]
@@ -1885,10 +1885,10 @@ name = "hidden"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-04"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "hidden-edge"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-04。"
 
 [[symbol]]
@@ -1940,10 +1940,10 @@ name = "idempotent"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-07"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "idempotence"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-07。"
 
 [[symbol]]
@@ -2609,10 +2609,10 @@ name = "kind_of"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> set content"
+term = "section-kind"
 note = "小节的种类（指向种类注册表）。"
 
 [[symbol]]
@@ -5439,10 +5439,10 @@ name = "lossless_tried"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
+type = "id"
+term = "lossless-tried"
 note = "本轮是否已试无损搬移（转指针／卸载）。"
 
 [[symbol]]
@@ -5670,10 +5670,10 @@ name = "in_exec_face"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "in-exec-face"
 note = "产物类型 t 的产物已进入执行面；批54 AGT-30。"
 
 [[symbol]]
@@ -5750,10 +5750,10 @@ name = "in_catalog"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "in-catalog"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "catalog_read"
@@ -6276,10 +6276,10 @@ name = "defined"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "count"
+term = "score-defined"
 note = "布尔位出现，按谓词记；批88 AGT-40：分数是否有定义的判据位。"
 
 [[symbol]]
