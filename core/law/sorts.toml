@@ -14,9 +14,21 @@
 #   ordered 这种值能不能比大小（≤ ≥ < >）；
 #   numeric 这种值能不能做算术（+ - * / ^）。
 # 闭集：[[sort]] 的键只许 name／cn／meaning／lean／params／ordered／numeric，多一键少一键
-#   即整册拒载；[registry] 只许 id／ruling／note。装载即验（py/lean_sketch.py:load_sorts）：
-#   缺段、重名、params 与 `{n}` 占位对不上、ordered／numeric 非布尔，一律拒载（fail-closed）。
+#   即整册拒载；[registry] 只许 id／ruling／note；[[subtype]] 只许 from／to。装载即验
+#   （py/lean_sketch.py:load_sorts）：缺段、重名、params 与 `{n}` 占位对不上、
+#   ordered／numeric 非布尔、子类型端点不在册／自环／成环，一律拒载（fail-closed）。
 # 本件只定「种类」，不定「哪个符号属于哪种」——后者住符号表的 type 字段。
+#
+# 子类型边（2026-12-03 用户裁定，H1 种类子类型轨）：**id 是引用，content 是值；
+#   引用可以取值当值用（单向），值不能当引用。**
+#   口径原话：「在内容里的 id 就是 content，只有指针代指才是 id。如果要用 id 代指的话，
+#   就是 id 不是 content。」
+#   方向钉死：[subtype] from = "id" to = "content" 只此一条——
+#     · 期待 content、实得 id → 放行，并记一次 coercion（引用被取值）；
+#     · 期待 id、实得 content → 拒（红，值不能当引用）；
+#     · 其它种类对一律不变。
+#   本表不许反向、不许顺手加别的边、不许成环；方向由装载即验与 py/lean_sketch.py
+#   的合一共用同一条数据，引擎里没有第二条私设边。
 # 授权链：本批 P2 类型层（签名工单）；本件先落数据，signoff 与人签另走核签链。
 #
 # 第 17 种类 real（2026-12-02 P5-A 重债书类型化批，待签发）——**适用边界写在这里**：
@@ -36,7 +48,13 @@
 [registry]
 id = "sorts"
 ruling = "p2-type-names"
-note = "Lean 骨架类型层：18 种类；set／prod 是带参数的构造，其余是原子种类。"
+note = "Lean 骨架类型层：18 种类；set／prod 是带参数的构造，其余是原子种类；子类型边只一条 id→content。"
+
+# ── 子类型边（只此一条，方向钉死）────────────────────────────────────────
+# 读作「from 可以当 to 用」（引用可以被取值）；反向不成立。
+[[subtype]]
+from = "id"
+to = "content"
 
 # ── 原子种类 ──────────────────────────────────────────────────────────────
 
