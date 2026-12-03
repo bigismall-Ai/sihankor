@@ -1301,9 +1301,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "账上自报的执行效果字段（一元：账行内容）。N1 收口（AGT-15）：字段是「内容值」不是集合——同一值既喂 declared 又进 canon_tuple 三元组，故 content -> content。"
 
 [[symbol]]
 name = "declared_risk"
@@ -1312,9 +1312,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "账上自报的风险字段（一元：账行内容）。N1 收口（AGT-15）：同 declared_effect，字段是内容值。"
 
 [[symbol]]
 name = "declared_unknown"
@@ -3132,9 +3132,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content -> prod content content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "某纪元下某主体的铭牌字段对（二元：纪元内容、主体）。N1 收口（AGT-15）：返回二元组＝(declared_effect, declared_risk)，两元素皆内容值。"
 
 [[symbol]]
 name = "plate_of"
@@ -3638,9 +3638,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> content"
+type = "content -> id"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "账行所属会话（一元：账行内容）。N1 收口（AGT-15）：epoch 吃 id，故会话位是引用 id；本符号为 proposed 行，可改。"
 
 [[symbol]]
 name = "shared"

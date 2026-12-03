@@ -2,15 +2,14 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（1 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：15 条公式出真类型（其中 9 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：16 条公式出真类型（其中 9 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 13 次；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-31、AGT-36、AGT-40。
-  本册降级 9 处（只计仍走旧译法的公式，逐条注释在公理上方）：
+  本册降级 8 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-    · AGT-15：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-37：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
@@ -44,7 +43,6 @@ axiom call_in_turn : U → U → Prop
 axiom call_state : U → U
 axiom calls_in_turn : U → U → U
 axiom cancelled : U → Prop
-axiom canon_tuple : U → U
 axiom charter : U → U
 axiom check : U → U
 axiom child : U → U → Prop
@@ -57,16 +55,11 @@ axiom decidable : U → Prop
 axiom decision.conflict : U → U → Prop
 axiom decision.redundant : U → U → Prop
 axiom decision.subsumes : U → U → Prop
-axiom declared : U → Prop
-axiom declared_effect : U → U
-axiom declared_risk : U → U
 axiom delegate : U → U → Prop
 axiom deliverable : U → U
 axiom effects : U → U
-axiom epoch : U → U
 axiom ev : U → U → U
 axiom finalized : U → Prop
-axiom hash : U → U
 axiom intent.C : U
 axiom intent.envelope : U → U
 axiom intent.state : U → U
@@ -86,8 +79,6 @@ axiom nudged : U → Prop
 axiom nudged_window : U → Prop
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
-axiom plate_at : U → U → U
-axiom plate_sha : U → U
 axiom precondition : U → U
 axiom push_tool : U → Prop
 axiom rec_pair : U → U
@@ -100,13 +91,10 @@ axiom result_in_turn : U → U → Prop
 axiom same_precondition : U → U → Prop
 axiom same_result_count : U → U
 axiom same_scope : U → U → Prop
-axiom sealed : U → Prop
-axiom sess : U → U
 axiom sign_policy : U → U
 axiom silent : U → Prop
 axiom spent : U → U → U
 axiom start : U → Prop
-axiom subj : U → U
 axiom tools : U → U
 axiom traced : U → Prop
 axiom transition : U → U → U → Prop
@@ -134,17 +122,22 @@ noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
 namespace Coerced
+axiom L : List SContent
 axiom advanced : SContent → Nat → Prop
 axiom agt.idle : SState
 axiom agt.removed : SState
 axiom agt.running : SState
 axiom budget : SContent → Nat
 axiom canon : SContent → SContent
+axiom canon_tuple : Prod SContent (Prod SContent SContent) → SContent
 axiom committed : SId → Prop
 axiom count : {α : Type} → List α → Nat
 axiom ctx : SId → Nat → List SContent
 axiom ctx_recorded : SId → Nat → Prop
 axiom ctx_ref : List SContent → SRef
+axiom declared : SContent → Prop
+axiom declared_effect : SContent → SContent
+axiom declared_risk : SContent → SContent
 axiom defined : Nat → Prop
 axiom effect : SId → Prop
 axiom epoch : SId → SContent
@@ -165,17 +158,23 @@ axiom must_review : SContent → Prop
 axiom must_review_cmd : SContent → Prop
 axiom object_state : {α : Type} → α → SState
 axiom pending_sign : SContent → Prop
+axiom plate_at : SContent → SContent → Prod SContent SContent
+axiom plate_sha : SContent → SContent
 axiom plate_table : SId → SContent
+axiom rec_pair : SContent → Prod SId SId
 axiom registered : SContent → Prop
 axiom report : SContent → SContent
 axiom resolvable : SRef → Prop
 axiom review_gate : SId → SId
 axiom score : SId → Nat
+axiom sealed : SContent → Prop
+axiom sess : SContent → SId
 axiom signed : SId → SContent → Prop
 axiom signed_tree : SContent → SContent
 axiom spent : SId → Nat → Nat
 axiom stall_threshold : SId → Nat
 axiom stalled : SId → Nat → Nat → Prop
+axiom subj : SContent → SContent
 axiom summed : SContent → SContent → Prop
 axiom total : SContent → Nat
 axiom tree : SContent → SContent
@@ -249,11 +248,9 @@ axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (ctx_tokens (ctx a t)) (respond
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec_pair e) (Pair a d)))))
 
--- [AGT-15] 执行面自述
+-- [AGT-15] 执行面自述（真类型）
 --   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))
---   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec_pair x) (Pair a d))) (sealed x)))))
+axiom F_AGT_15 (e : SContent) (a d : SId) : (And (Iff (Coerced.sealed e) (And (And (And (Coerced.declared (Coerced.declared_effect e)) (Coerced.declared (Coerced.declared_risk e))) (Eq (Prod.mk (Coerced.declared_effect e) (Coerced.declared_risk e)) (Coerced.plate_at (Coerced.epoch (Coerced.sess e)) (Coerced.subj e)))) (Eq (Coerced.plate_sha e) (Coerced.hash (Coerced.canon_tuple (Prod.mk (Coerced.subj e) (Prod.mk (Coerced.declared_effect e) (Coerced.declared_risk e)))))))) ((Coerced.invoked a d) → (∃ x : SContent, (And (And (x ∈ Coerced.L) (Eq (Coerced.rec_pair x) (Prod.mk a d))) (Coerced.sealed x)))))
 
 -- [AGT-16] 纪元分表（真类型，经 coercion）
 --   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
