@@ -1,0 +1,112 @@
+# 工作词册（work-terms）——work 判重语义候选 L2 词族（活页账 v2 G 席）。
+# 授权链：用户裁定 2026-12-03（活页账 v2 波次表「G 语义/cluster」）
+#   → experiments/rigs/spec-page-ledger-v2.md §10 → 本件 → py/work_dedupe.py。
+#
+# 形制（probe L4 同族层的词册形状，py/probe.py load_terms 同构）：
+#   每个 [[term]] 一族工作词：id（机器名）＋cn（正名）＋aliases（别名，含正名同义词）；
+#   L2 命中＝任一 cn/alias 是 goal 行文本的**子串**（py/probe.py probe_one 的
+#   hit_terms 同款形状：alias2cn 子串反查）。
+# 纪律（照 py/terms.py 五查同源）：
+#   - id 合法（小写字母/数字开头，只含小写字母、数字、连字符）且唯一；
+#   - cn 非空且唯一；别名非空且不得与任何 id／cn／别的别名撞；
+#   - status ∈ {proposed, stable}；definition 非空；anchor 非空（命名纪律：
+#     公开谱系锚点——学术术语或成熟工业实践，自造词不入册）。
+# 收词口径：只收「工作家族」词（这活是干哪一类的），不收泛词——
+#   L2 是候选检索层（倒排索引同构），词太泛＝万物皆候选，预算闸（work-dedupe-policy
+#   的 l2_max_candidates／l3_max_candidates）兜不住噪声。禁单字别名。
+
+[[term]]
+id = "work-ledger"
+cn = "台账"
+aliases = ["活页账", "页账", "账本"]
+definition = "append-only 页账，审计事实的权威源。"
+anchor = "append-only ledger（审计账本通行实践，Hyperledger 等）"
+status = "stable"
+
+[[term]]
+id = "work-dedupe"
+cn = "判重"
+aliases = ["判同", "去重", "重复派工", "同一件活"]
+definition = "判定两件活是否同一件，重复派工只派一次。"
+anchor = "record linkage / duplicate detection（数据质量工程标准术语）"
+status = "stable"
+
+[[term]]
+id = "work-lease"
+cn = "租约"
+aliases = ["排他租约", "独占租约"]
+definition = "工地的排他占用凭据，seal 后派工。"
+anchor = "lease（分布式系统资源租约，e.g. Chubby lease）"
+status = "stable"
+
+[[term]]
+id = "work-dispatch"
+cn = "派单"
+aliases = ["派工", "派单书", "任务书"]
+definition = "把一句话需求派成一场施工会话。"
+anchor = "task dispatching（作业调度工业术语）"
+status = "stable"
+
+[[term]]
+id = "work-gate"
+cn = "门禁"
+aliases = ["正式门", "门线"]
+definition = "会话面的机械判定清单，红即不收。"
+anchor = "quality gate（CI/CD 质量门工业术语）"
+status = "stable"
+
+[[term]]
+id = "work-signoff"
+cn = "签收"
+aliases = ["核签", "签署", "核签包"]
+definition = "人对证据包的可否决裁决记录。"
+anchor = "sign-off（工程验收签署通行实践）"
+status = "stable"
+
+[[term]]
+id = "work-cluster"
+cn = "并簇"
+aliases = ["同活并簇", "簇页"]
+definition = "人签的同活归并页，签后改派工路由。"
+anchor = "entity resolution / clustering（记录归并统计术语）"
+status = "proposed"
+
+[[term]]
+id = "work-checkpoint"
+cn = "检查点"
+aliases = ["合并检查点"]
+definition = "页集合的指纹锚，未覆盖检测的基准。"
+anchor = "checkpoint（数据库/流处理一致性锚通行术语）"
+status = "stable"
+
+[[term]]
+id = "work-manifest"
+cn = "批清单"
+aliases = ["清单页", "批收口"]
+definition = "一批页的覆盖清单，收口时恰一份。"
+anchor = "manifest（发布工程清单件通行实践）"
+status = "stable"
+
+[[term]]
+id = "work-worktree"
+cn = "建场"
+aliases = ["工地", "工作树", "拆场"]
+definition = "从基线起 git worktree 供会话施工。"
+anchor = "git worktree（git 官方术语）"
+status = "stable"
+
+[[term]]
+id = "work-extverify"
+cn = "外验"
+aliases = ["外部验证", "裸跑验真", "外验证器"]
+definition = "账本脱离本仓可验真的独立验证器。"
+anchor = "independent verification（审计独立验证通行术语）"
+status = "stable"
+
+[[term]]
+id = "work-terminology"
+cn = "词册"
+aliases = ["术语册", "词条"]
+definition = "概念正名与别名的一词一件清单。"
+anchor = "controlled vocabulary / terminology registry（信息科学标准术语）"
+status = "stable"

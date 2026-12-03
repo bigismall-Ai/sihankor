@@ -1,0 +1,32 @@
+# 工作判重政策件（work-dedupe-policy）——语义候选的判据/阈值/预算（活页账 v2 G 席）。
+# 授权链：用户裁定 2026-12-03（活页账 v2 波次表「G 语义/cluster」）
+#   → experiments/rigs/spec-page-ledger-v2.md §10 → 本件 → py/work_dedupe.py。
+#
+# 总口径（spec §10；R-B 研究定案）：语义候选**只列不判**——输出只进派单报告附注，
+#   永不单独否决/合并一笔派工；AI 结论不是审计证据；unknown 一律退人；
+#   任何路由效果都必须以人签 cluster 页（py/page_ledger/cluster.py）为准。
+# 装载即验（fail-closed）：缺段／缺键／越闭集／形状不合即拒载——不猜、不兜底、
+#   不静默降级。判据住本件，代码零私设阈值。
+
+[dedupe]
+version = "wdp-v1"
+# L2 词族层开关（probe L4 同款：work-terms.toml 的 cn/alias 子串反查）。
+l2_enabled = true
+# L2 候选封顶：共享词族条目超过此数即截断（按共享词数降序、work_key 升序保序）——
+#   截断如实注记，不静默丢。
+l2_max_candidates = 8
+# L3 预算闸：候选集 ≤ 此数才上塔/眼（一台打分一台提名）；超预算＝不上设备，
+#   候选照列（L2 面）＋注记退人。
+l3_max_candidates = 4
+# 塔分地板线：tower_sim 低于此线的候选照列但注记「弱」——**不做否决**（只列不判）。
+tower_floor = 0.50
+# 眼开关：false＝语义层只走 L2/塔（眼提名整层关——派单热路不借外端点的缺省保守态）。
+eye_enabled = false
+# 眼预算：单次 assess 最多提名调用次数（eye-policy 的预算另有总账，两处都守）。
+llm_max_calls = 1
+# 眼录音落点（anchored 审计：响应哈希入报告附注，录音可回放对表）；
+#   仓内相对路径，相对仓根解析。
+recordings_dir = "generated/model/eye-recordings"
+# 设备缺席旗（env，测试与热路逃生用；值 ∈ {off, 0, false} 认关）：
+#   SIH_WORK_DEDUPE_TOWER=off → 塔按旗关闭；SIH_WORK_DEDUPE_EYE=off → 眼按旗关闭。
+#   关闭与缺席同等对待：如实注记、退精确层，不阻塞派工。
