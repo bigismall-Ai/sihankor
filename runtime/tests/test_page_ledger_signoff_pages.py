@@ -4,7 +4,8 @@
 覆盖（spec-page-ledger-v2.md §8；任务单 E 五项）：
   一、公式钉死：行指纹/指纹公式与旧面逐行对表（全部 246 行 legacy_line_digest ==
       signoff.event_digest；sha16 公式同源）；
-  二、映射表：九种旧事件→六 kind 页草稿一比一（retract 带 attests/refs/target；
+  二、映射表：十种旧事件→六 kind 页草稿一比一（含 drift_attributed→signoff_process；
+      retract 带 attests/refs/target；
       坏 kind/坏 packet_hash/retract 缺 target 拒）；
   三、撤单生效集：撤后重签合法（绿）；四负例逐型红（指空／撤撤单／重复撤／对不上）；
   四、一包一决：生效集内同包双决跨 kind 红；被撤页退出后同包重签绿；
@@ -96,7 +97,8 @@ def _retract_event(prev: str, target_digest: str, target_kind: str,
 
 
 _MACHINE_OLD_KINDS = ("neighbor_escalated", "signoff_blocked_neighbor",
-                      "neighbor_disposition", "auto_signed", "evidence_signed")
+                      "neighbor_disposition", "auto_signed", "evidence_signed",
+                      "drift_attributed")
 
 
 def _draft(row: dict, **kw) -> dict:
@@ -134,18 +136,19 @@ def _seed_genesis(root: Path) -> dict:
 
 
 class FormulaParityTest(unittest.TestCase):
-    """一：行指纹公式与旧面逐行对表（256 行全量；公式漂移即红）。
+    """一：行指纹公式与旧面逐行对表（行数随真账走；公式漂移即红）。
 
     行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
-    I1 批再追加 1 行代签 255→256；人签/驳/撤三类行数未动）。
+    I1 批再追加 1 行代签 255→256；I2b 批追加 3 行 drift_attributed＋1 行
+    delegated_signed 256→260）。
     """
 
     def test_legacy_line_digest_matches_old_face_on_real_ledger(self):
         events, bad = S.load_events(REAL_LEDGER)
         self.assertEqual(bad, [])
-        self.assertEqual(len(events), 256)
+        self.assertEqual(len(events), 260)
         for i, ev in enumerate(events):
-            if i % 7 == 0 or i == 255:   # 抽七分之一＋末行全查（全量对表在迁移测试的真账面）
+            if i % 7 == 0 or i == len(events) - 1:   # 抽七分之一＋末行全查（全量对表在迁移测试的真账面）
                 with self.subTest(line=i):
                     self.assertEqual(SP.legacy_line_digest(ev), S.event_digest(ev))
 
@@ -156,7 +159,7 @@ class FormulaParityTest(unittest.TestCase):
 
 
 class MappingTableTest(unittest.TestCase):
-    """二：九种旧事件 → 六 kind 一比一映射。"""
+    """二：十种旧事件 → 六 kind 一比一映射。"""
 
     def test_human_sign_and_reject(self):
         for kind, decision in (("human_signed", "sign"), ("signoff_rejected", "reject")):
@@ -185,8 +188,10 @@ class MappingTableTest(unittest.TestCase):
         self.assertEqual(d["decision"]["mandate_id"], "m:" + "a" * 16)
         for old_kind, process in (("signoff_blocked_neighbor", "blocked_neighbor"),
                                   ("neighbor_escalated", "escalated"),
-                                  ("neighbor_disposition", "disposition")):
-            row = {"kind": old_kind, "packet_hash": "ph:" + "9" * 16, "signer": "ZCode",
+                                  ("neighbor_disposition", "disposition"),
+                                  ("drift_attributed", "drift")):
+            row = {"kind": old_kind, "packet_hash": "ph:" + "9" * 16,
+                   "signer": "signoff-check" if old_kind == "drift_attributed" else "ZCode",
                    "reason": "过程", "prev": "0" * 16, "neighbors": []}
             d = _draft(row)
             self.assertEqual(d["kind"], "signoff_process")
@@ -539,6 +544,31 @@ class VerifierRedsTest(unittest.TestCase):
                   _human_event(self.ph, self.ph)]
         self.assertTrue(any("同包双签" in r for r in SP.verify_rows(double)))
 
+    def test_drift_rows_face_and_process_pages(self):
+        """drift 行行面绿：kind 在册；同 packet_hash 两行是过程事件不算同包双签；
+        过程页（process=drift）过 verifier 且不进裁决计数。"""
+        ph = "ph:" + "7" * 16
+
+        def drift(prev: str, fact: str, reason: str) -> dict:
+            return {"kind": "drift_attributed", "policy": dict(POLICY_META),
+                    "packet_hash": ph, "signer": SP.CHECKER_SIGNER, "reason": reason,
+                    "drift": {"fact_id": fact, "from": "si:" + "a" * 16,
+                              "to": "si:" + "b" * 16,
+                              "chain": [{"fact_id": fact, "packet_hash": ph}]},
+                    "prev": prev}
+
+        rows = [drift("0" * 16, "CTX-18", "归因甲"), drift(ph, "CTX-20", "归因乙")]
+        self.assertEqual(SP.verify_rows(rows), [])           # 过程事件同包多行＝合法
+        root_d = self.tmp / "pages-drift"
+        _seed_genesis(root_d)
+        for row in rows:
+            _emit_page(root_d, row, origin="legacy")
+        pages = list(PageStore(root_d, policy=POLICY).iter_pages())
+        reds, stats = SP.verify_signoff_pages(pages, policy=POLICY)
+        self.assertEqual(reds, [])
+        self.assertEqual(stats["decisions_effective"], 0)    # 过程页不进裁决计数
+        self.assertEqual(len([p for p in pages if p["kind"] == "signoff_process"]), 2)
+
 
 class ShadowParityTest(unittest.TestCase):
     """六：影子同形矩阵——旧 check 与页 verifier 对同一批夹具同判。
@@ -754,6 +784,35 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
         self.assertEqual(page["via"], SP.LEGACY_AGENT_VIA)
         self.assertNotIn("legacy_basis", page["public"])
 
+    def test_flag_on_drift_event_dual_writes_process_page(self):
+        """旗 on 时 drift_attributed 过程事件落 signoff_process 页（process=drift，
+        by=signoff、via=signoff-check——不冒名 ZCode 不记人名下；verifier 绿）。"""
+        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        os.environ["SIH_LEDGER_HOME"] = str(self.root)
+        ev = {"kind": "drift_attributed", "policy": dict(POLICY_META),
+              "packet_hash": self.ph, "signer": SP.CHECKER_SIGNER,
+              "reason": "身份漂移归因：包内公式身份由签发时点漂到现语料，已签包链找得到路",
+              "drift": {"fact_id": "CTX-1", "from": "si:" + "a" * 16,
+                        "to": "si:" + "b" * 16,
+                        "chain": [{"fact_id": "CTX-1", "packet_hash": self.ph}]},
+              "prev": "0" * 16}
+        S._append_event(self.ledger, ev)                     # 行＋页同落
+        self.assertEqual(self._page_count(), 1)
+        page = next(p for p in PageStore(self.root, policy=POLICY).iter_pages()
+                    if p["kind"] in SP.PAGE_KINDS)
+        self.assertEqual(page["kind"], "signoff_process")
+        self.assertEqual(page["public"]["process"], "drift")
+        self.assertEqual(page["by"], SP.MACHINE_BY)
+        self.assertEqual(page["via"], SP.CHECKER_VIA)
+        self.assertEqual(page["origin"], "live")
+        self.assertNotIn("legacy_basis", page["public"])
+        reds, stats = SP.verify_signoff_pages(
+            [p for p in PageStore(self.root, policy=POLICY).iter_pages()
+             if p["kind"] in SP.PAGE_KINDS],
+            policy=POLICY, ledger_path=self.ledger)
+        self.assertEqual(reds, [])
+        self.assertEqual(stats["decisions_effective"], 0)    # 过程事件不进裁决计数
+
     def test_read_switch_union_refusal(self):
         """读分流：旗 on 一包一决闸两面取并——页账已决即拒；旗 off 走旧路同判。"""
         pol = S.load_policy()
@@ -789,10 +848,11 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
 
 class Gra14UntouchedTest(unittest.TestCase):
-    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（256 事件）。
+    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（260 事件）。
 
     行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
-    I1 批再追加 1 行代签 255→256）。
+    I1 批再追加 1 行代签 255→256；I2b 批追加 3 行 drift_attributed＋1 行
+    delegated_signed 256→260）。
     """
 
     def test_old_check_ignores_flags(self):
@@ -802,7 +862,7 @@ class Gra14UntouchedTest(unittest.TestCase):
         try:
             problems, stats = S.check()
             self.assertEqual(problems, [])
-            self.assertEqual(stats["events"], 256)
+            self.assertEqual(stats["events"], 260)
         finally:
             for key in ("SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
                         "SIH_LEDGER_HOME"):

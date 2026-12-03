@@ -2,7 +2,7 @@
 """签收账迁移考题面（test_page_ledger_migrate_signoffs）——波三 E 席验收口径。
 
 覆盖（spec-page-ledger-v2.md §8；任务单 E 五项）：
-  一、合成账迁移：九种事件→六 kind 页一比一；origin=legacy、统一 ts、批键、链式接父；
+  一、合成账迁移：十种事件→六 kind 页一比一（含 I2b 新增 drift_attributed 过程事件）；origin=legacy、统一 ts、批键、链式接父；
       空根先 genesis 锚档案；档案字节＝旧账冻结字节；旧账原件一字不改；
   二、归因：moc 直签 by=moc via=signoff；live 未撤 ZCode/别名 by=moc via=ZCode＋
       user_confirmed（恰批准的 35 行）；驳回与被撤人签 legacy_unverified；actor=d
@@ -11,10 +11,14 @@
   三、撤单映射：retract 页 attests/refs/decision.target 指向被撤页；撤单生效集计数；
   四、fail-closed：未知 signer／未知 actor／坏 JSON／越闭集 kind／档案异字节／部分已导
       ——一律拒迁；
-  五、真实 246 行迁移：246→246 页＋genesis；human 161（含驳 5）／process 38（by=signoff）／
-      retract 43／delegated 4；user_confirmed 恰 35（live 非 moc 直签）；legacy_unverified
+  五、真实行迁移（行数随真账走，2026-12-03 现 260）：260→260 页＋genesis；
+      human 161（含驳 5）／process 41（含 drift 归因 3，by=signoff）／
+      retract 43／delegated 15；user_confirmed 恰 35（live 非 moc 直签）；legacy_unverified
       恰 86（5 驳回＋38 被撤人签＋43 撤单）；幂等复跑零发射；
       迁完 verifier 绿＋影子对账零差（含包仓/授权状解析，只读真实包仓）。
+  六、drift_attributed 过程事件（I2b 批新增 kind）：映射 signoff_process（process=drift）、
+      by=signoff via=signoff-check、不进裁决计数；同 packet_hash 两行（重复事件体）
+      各成一页（来源行指纹不同→页不同），一包一决不红；逐字节重复行同页只发一次。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
   env PYTHONPATH=.:../py SIH_LEDGER_DB=/tmp/v2e-old.sqlite python3.12 -m unittest \
@@ -325,12 +329,134 @@ class MigrateFailClosedTest(unittest.TestCase):
             MS.migrate(ledger_path=ledger2, root=root, policy=POLICY)
         self.assertIn("字节不同", str(ctx.exception))
 
+    def test_unknown_drift_signer_refused(self):
+        """drift 行 signer 不在归因规则内（只认 signoff-check）→ 拒迁。"""
+        ledger = self.tmp / "l.ndjson"
+        ev = _drift_event("0" * 16, "ph:" + "1" * 16)
+        ev["signer"] = "ghost"
+        _write_ledger(ledger, [ev])
+        with self.assertRaises(PageLedgerError) as ctx:
+            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY)
+        self.assertIn("归因规则", str(ctx.exception))
+
+
+def _drift_event(prev: str, packet_hash: str, *, fact_id: str = "CTX-1",
+                 reason: str = "身份漂移归因：身份由签发时点漂到现语料，已签包链里找得到路",
+                 signer: str = SP.CHECKER_SIGNER) -> dict:
+    """drift_attributed 行（K1 身份漂移归因过程事件；字段闭集照旧面 DRIFT_EVENT_KEYS）。"""
+    chain = [{"fact_id": fact_id, "from": "si:" + "a" * 16, "to": "si:" + "b" * 16,
+              "packet_hash": packet_hash, "tag": "fixture"}]
+    return {"kind": "drift_attributed",
+            "policy": {"id": "signoff-policy", "version": "sp:fixture"},
+            "packet_hash": packet_hash, "signer": signer, "reason": reason,
+            "drift": {"fact_id": fact_id, "from": "si:" + "a" * 16,
+                      "to": "si:" + "b" * 16, "chain": chain},
+            "prev": prev}
+
+
+class DriftProcessPagesTest(unittest.TestCase):
+    """六：drift_attributed 过程事件迁移（I2b 批新增 kind——映射/归因/重复 packet/幂等）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="v2e-drift-"))
+
+    @classmethod
+    def tearDownClass(cls):
+        for child in sorted(cls.tmp.rglob("*"), reverse=True):
+            if child.is_file():
+                child.unlink()
+            elif child.is_dir():
+                child.rmdir()
+        cls.tmp.rmdir()
+
+    def _migrate(self, name: str, rows: list[dict], *, verify: bool = True) -> tuple[Path, dict]:
+        ledger = self.tmp / f"{name}.ndjson"
+        _write_ledger(ledger, rows)
+        root = self.tmp / f"{name}-pages"
+        res = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=verify)
+        return root, res
+
+    def _pages(self, root: Path) -> list[dict]:
+        return [p for p in PageStore(root, policy=POLICY).iter_pages()
+                if p["kind"] in SP.PAGE_KINDS]
+
+    def test_drift_maps_to_process_page(self):
+        """正例：drift 行 → signoff_process 页（process=drift、by=signoff、via=signoff-check）。"""
+        ph = "ph:" + "1" * 16
+        root, res = self._migrate("drift-one", [_drift_event("0" * 16, ph)])
+        self.assertEqual((res["rows"], res["imported"]), (1, 1))
+        self.assertEqual(res["attribution"], {"signoff_process": 1})
+        pages = self._pages(root)
+        self.assertEqual(len(pages), 1)
+        page = pages[0]
+        self.assertEqual(page["kind"], "signoff_process")
+        self.assertEqual(page["public"]["process"], "drift")
+        self.assertEqual(page["by"], SP.MACHINE_BY)          # 机器事件不记人名下
+        self.assertEqual(page["via"], SP.CHECKER_VIA)        # check 工具通道如实记
+        self.assertNotIn("legacy_basis", page["public"])
+        self.assertEqual(page["origin"], "legacy")
+        # 过程事件不进裁决计数：生效裁决为空。
+        reds, stats = SP.verify_signoff_pages(
+            list(PageStore(root, policy=POLICY).iter_pages()), policy=POLICY,
+            ledger_path=self.tmp / "drift-one.ndjson")
+        self.assertEqual(reds, [])
+        self.assertEqual(stats["decisions_effective"], 0)
+
+    def test_duplicate_packet_drift_rows_two_pages(self):
+        """同 packet_hash 两条 drift 行（I2b 实形）：各成一页，一包一决不红，复跑零发射。"""
+        ph = "ph:" + "2" * 16
+        rows = [_drift_event("0" * 16, ph, fact_id="CTX-18", reason="归因甲：包内公式身份漂移"),
+                _drift_event(ph, ph, fact_id="CTX-20", reason="归因乙：另一条链同包再归因")]
+        root, res = self._migrate("drift-dup", rows)
+        self.assertEqual((res["rows"], res["imported"]), (2, 2))
+        pages = sorted(self._pages(root), key=lambda p: p["page_id"])
+        self.assertEqual(len(pages), 2)
+        self.assertNotEqual(pages[0]["page_id"], pages[1]["page_id"])  # 来源行指纹不同→页不同
+        self.assertTrue(all(p["public"]["packet_hash"] == ph for p in pages))
+        self.assertTrue(all(p["public"]["process"] == "drift" for p in pages))
+        # 同包双过程页不是双决：一包一决绿，生效裁决仍 0。
+        reds, stats = SP.verify_signoff_pages(
+            list(PageStore(root, policy=POLICY).iter_pages()), policy=POLICY,
+            ledger_path=self.tmp / "drift-dup.ndjson")
+        self.assertEqual([r for r in reds if "一包二决" in r], [])
+        self.assertEqual(reds, [])
+        self.assertEqual(stats["decisions_effective"], 0)
+        # 幂等复跑：唯一行指纹全在页账 → 零发射。
+        res2 = MS.migrate(ledger_path=self.tmp / "drift-dup.ndjson", root=root,
+                          policy=POLICY, verify=True)
+        self.assertEqual(res2["imported"], 0)
+
+    def test_byte_identical_duplicate_row_emits_once(self):
+        """逐字节重复行（同指纹）：同页只发一次不叠账；对表按唯一指纹集算。
+
+        夹具照 I2b 实形（末行 prev＝同包前一行的 packet_hash）造——逐字节重复行的
+        prev 链须自洽（首行 genesis 之后的重复行 prev＝前一行 packet_hash）。
+        """
+        ph = "ph:" + "3" * 16
+        first = _drift_event("0" * 16, ph, fact_id="CTX-1")
+        second = _drift_event(ph, ph, fact_id="CTX-2")   # prev＝前一行 packet_hash
+        root, res = self._migrate("drift-byte-dup", [first, second, dict(second)])
+        self.assertEqual(res["rows"], 3)
+        self.assertEqual(res["imported"], 2)
+        self.assertEqual(res["duplicate_rows"], 1)
+        self.assertEqual(len(self._pages(root)), 2)
+        reds, _ = SP.verify_signoff_pages(
+            list(PageStore(root, policy=POLICY).iter_pages()), policy=POLICY,
+            ledger_path=self.tmp / "drift-byte-dup.ndjson")
+        self.assertEqual(reds, [])
+        # 复跑：唯一行指纹全在页账 → 零发射（不因重复行误判部分导入）。
+        res2 = MS.migrate(ledger_path=self.tmp / "drift-byte-dup.ndjson", root=root,
+                          policy=POLICY, verify=True)
+        self.assertEqual(res2["imported"], 0)
+
 
 class MigrateRealLedgerTest(unittest.TestCase):
-    """五：真实 256 行迁移（只读真实旧账/包仓/授权状账本；页账落临时目录）。
+    """五：真实 260 行迁移（只读真实旧账/包仓/授权状账本；页账落临时目录）。
 
     行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
-    I1 批再追加 1 行代签 255→256）。
+    I1 批再追加 1 行代签 255→256；I2b 批追加 3 行 drift_attributed＋1 行
+    delegated_signed 256→260——drift 为过程事件映射 signoff_process，代签 14→15）。
     """
 
     @classmethod
@@ -354,12 +480,14 @@ class MigrateRealLedgerTest(unittest.TestCase):
         res = self.result
         # 行数随真账走（2026-12-03 合并针）：master H3 批在同一张代签状下追加
         # 9 行 delegated_signed（246→255），I1 批再追加 1 行（255→256）；
-        # 人签/流程/撤账三类归因未动，代签 4→13→14。
-        self.assertEqual(res["rows"], 256)
-        self.assertEqual(res["imported"], 256)
+        # I2b 批追加 3 行 drift_attributed（K1 过程事件，同 packet_hash 两行合法）
+        # ＋1 行 delegated_signed（256→260）；人签/驳回/撤账未动，代签 4→13→14→15。
+        self.assertEqual(res["rows"], 260)
+        self.assertEqual(res["imported"], 260)
+        self.assertEqual(res["duplicate_rows"], 0)
         self.assertEqual(res["attribution"], {
-            "signoff_human": 161, "signoff_process": 38,
-            "signoff_retract": 43, "signoff_delegated": 14})
+            "signoff_human": 161, "signoff_process": 41,
+            "signoff_retract": 43, "signoff_delegated": 15})
         self.assertEqual(res["retracts_effective"], 43)
         self.assertEqual(res["verify_reds"], [])
 
@@ -368,8 +496,8 @@ class MigrateRealLedgerTest(unittest.TestCase):
 
         - user_confirmed 恰 35 页（live 未撤 ZCode 直签 22＋别名 13，全为 sign 决策）；
         - legacy_unverified 恰 86 页（live 驳回 5＋被撤人签 38＋撤单 43，逐项断言）；
-        - moc 直签 83 页空 basis；机器事件（process 38）by=signoff 无 basis；
-          无其他 user_confirmed。
+        - moc 直签 83 页空 basis；机器事件（process 41＝38 过程＋3 drift 归因）
+          by=signoff 无 basis；无其他 user_confirmed。
         """
         store = PageStore(self.root, policy=POLICY)
         counts: dict[tuple[str, str, str], int] = {}
@@ -387,8 +515,8 @@ class MigrateRealLedgerTest(unittest.TestCase):
         self.assertEqual(unverified_retract, 43)    # 撤单 43
         self.assertEqual(unverified_human + unverified_retract, 86)
         self.assertEqual(plain_human, 83)           # moc 直签空 basis
-        self.assertEqual(counts.get(("signoff_process", "", SP.MACHINE_BY), 0), 38)
-        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0), 14)  # 4＋H3 批 9＋I1 批 1（同一张代签状）
+        self.assertEqual(counts.get(("signoff_process", "", SP.MACHINE_BY), 0), 41)
+        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0), 15)  # 4＋H3 批 9＋I1 批 1＋I2b 批 1（同一张代签状）
         # 无其他 user_confirmed：MARKER 只出现在 signoff_human 上。
         for (kind, basis, _by), n in counts.items():
             if basis == SP.LEGACY_BASIS_MARKER:
@@ -424,15 +552,15 @@ class MigrateRealLedgerTest(unittest.TestCase):
         self.assertEqual(report["old_problems"], [])
         self.assertEqual(report["page_problems"], [])
         self.assertTrue(report["zero_diff"])
-        # 生效裁决数两面一致：113 人签＋5 驳＋14 代签＝132（合并针：H3 批代签
-        # 4→13，I1 批 13→14，同一张代签状）。
-        self.assertEqual(report["page_stats"]["decisions_effective"], 132)
+        # 生效裁决数两面一致：113 人签＋5 驳＋15 代签＝133（合并针：H3 批代签
+        # 4→13，I1 批 13→14，I2b 批 14→15，同一张代签状；drift 过程页不进本数）。
+        self.assertEqual(report["page_stats"]["decisions_effective"], 133)
         self.assertEqual(report["page_stats"]["retracts"], 43)
 
     def test_delegated_pages_resolve_real_mandate(self):
         store = PageStore(self.root, policy=POLICY)
         delegated = [p for p in store.iter_pages() if p["kind"] == "signoff_delegated"]
-        self.assertEqual(len(delegated), 14)  # 4＋H3 批 9＋I1 批 1（同一张代签状，合并针）
+        self.assertEqual(len(delegated), 15)  # 4＋H3 批 9＋I1 批 1＋I2b 批 1（同一张代签状，合并针）
         for page in delegated:
             self.assertEqual(page["by"], "d")
             self.assertEqual(page.get("on_behalf_of"), "moc")

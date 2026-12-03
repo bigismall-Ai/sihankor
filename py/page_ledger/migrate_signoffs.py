@@ -2,7 +2,7 @@
 """签收账迁移（page_ledger.migrate_signoffs）——旧签收台账 → 签收页（波三 E 席）。
 
 按施工契约 §8（experiments/rigs/spec-page-ledger-v2.md）实现四步（步步 fail-closed）：
-  1. 只读旧签收台账 core/law/signoffs.ndjson（原件一字不改；246 行＝迁移时冻结快照）；
+  1. 只读旧签收台账 core/law/signoffs.ndjson（原件一字不改；行数随真账走——迁移时冻结快照）；
   2. 把冻结字节写成档案 <root>/archive/signoffs-legacy.ndjson（archive_root＝"ar:"+sha256
      (字节)；已存在同字节＝幂等，异字节拒——旧账冻结的机械锚）；
   3. 逐行映射为签收页（映射表归 page_ledger.signoff_pages；本件只做归因与发射）：
@@ -19,12 +19,15 @@
     "legacy_unverified"（驳回不在批准范围）。
   - 撤单行：ZCode/别名 → by=moc、via="ZCode"、legacy_basis="legacy_unverified"；
     本人撤单 → basis 空。
-  - 过程行（blocked/escalated/disposition）与 auto/evidence 行：by="signoff"
-    （机器事件不记人名下），via=ZCode／signoff，无 basis。
+  - 过程行（blocked/escalated/disposition/drift_attributed）与 auto/evidence 行：
+    by="signoff"（机器事件不记人名下），via=ZCode／signoff／signoff-check（drift 行
+    是 check 工具自记归因，via 如实记工具通道），无 basis。
   - delegated 行：actor=="d" → by=d、on_behalf_of=moc、via="d"；其余 actor 拒迁。
 
 幂等：全量已导（来源行指纹全在页账）→ 不动零发射；部分已导 → 拒（fail-closed，
-绝不叠账）；档案同字节复用。旧 ndjson 冻结不碰；不写 ~/.sih、不碰生产库。
+绝不叠账）；档案同字节复用。对表按**唯一**行指纹集算（同 packet_hash 的 drift
+过程行是合法多行——同包多因各成一页；逐字节重复行只发一次页，不叠账）。
+旧 ndjson 冻结不碰；不写 ~/.sih、不碰生产库。
 
 授权链：用户裁定 2026-12-03「35 行历史签收按批准过记」＋活页账 v2 波三签收迁移
 → experiments/rigs/spec-page-ledger-v2.md §8 → 本件
@@ -41,10 +44,10 @@ from pathlib import Path
 from .errors import PageLedgerError
 from .policy import load_policy
 from .signoff_pages import (
-    LEGACY_AGENT_VIA, LEGACY_BASIS_MARKER, LEGACY_BASIS_UNVERIFIED, MACHINE_BY,
-    OLD_KIND_MAP, PAGE_KINDS, VIA_SIGNOFF, _row_retractions,
-    effective_retractions, event_to_page_draft, legacy_line_digest,
-    verify_signoff_pages,
+    CHECKER_SIGNER, CHECKER_VIA, LEGACY_AGENT_VIA, LEGACY_BASIS_MARKER,
+    LEGACY_BASIS_UNVERIFIED, MACHINE_BY, OLD_KIND_MAP, PAGE_KINDS, VIA_SIGNOFF,
+    _row_retractions, effective_retractions, event_to_page_draft,
+    legacy_line_digest, verify_signoff_pages,
 )
 from .store import PageStore
 from .writer import emit
@@ -144,7 +147,10 @@ def _attribute(row: dict, line_no: int = 0, *, retracted: bool = False,
         （只有 legacy 迁移可带 basis）。
       - signoff_retract：ZCode/别名撤单 → legacy_unverified；本人撤单 → 空；
         实时 ZCode 撤单 → 拒（human_by_required，页模型也容不下 by=ZCode）。
-      - 机器事件（process/auto/evidence）→ by="signoff"（不记到人名下），无 basis。
+      - 机器事件（process/auto/evidence）→ by="signoff"（不记到人名下），无 basis；
+        过程行 signer：ZCode/别名 → via=ZCode、本人 → via=signoff、
+        "signoff-check"（check 工具自记的 drift_attributed 归因行）→ via=signoff-check
+        （工具通道如实记，不冒名 ZCode 也不记到人名下）；其余 signer 拒。
       - delegated：actor=d → by=d on_behalf_of=moc；其余拒。
     """
     kind = row["kind"]
@@ -185,6 +191,8 @@ def _attribute(row: dict, line_no: int = 0, *, retracted: bool = False,
             out["via"] = LEGACY_AGENT_VIA
         elif signer == "moc":
             out["via"] = VIA_SIGNOFF
+        elif signer == CHECKER_SIGNER:
+            out["via"] = CHECKER_VIA     # drift_attributed 行：check 工具自记归因
         else:
             raise PageLedgerError(
                 f"第 {line_no} 行 process 事件 signer 不在归因规则内：{signer!r}")
@@ -299,12 +307,13 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
     digests = [legacy_line_digest(row) for row in rows]
 
     existing = _existing_sources(root, policy)
-    overlap = existing & set(digests)
-    if overlap and len(overlap) != len(digests):
+    unique_digests = set(digests)   # 对表按唯一行指纹（同 packet_hash 的 drift 多行合法）
+    overlap = existing & unique_digests
+    if overlap and len(overlap) != len(unique_digests):
         raise PageLedgerError(
-            f"页账已有 {len(overlap)}/{len(rows)} 行签收页（部分导入，fail-closed 拒叠账）："
+            f"页账已有 {len(overlap)}/{len(unique_digests)} 行签收页（部分导入，fail-closed 拒叠账）："
             f"{root}")
-    if len(overlap) == len(digests):
+    if len(overlap) == len(unique_digests):
         reds: list[str] = []
         stats: dict = {}
         if verify:
@@ -318,6 +327,7 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
                     "签收页账自验红（全量已导面不绿，fail-closed）："
                     + "；".join(reds[:5]))
         return {"ledger": str(Path(ledger_path)), "rows": len(rows), "imported": 0,
+                "duplicate_rows": len(rows) - len(unique_digests),
                 "archive": str(root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME),
                 "archive_root": archive_root, "genesis": None, "pages": [],
                 "attribution": {}, "retracts_effective": stats.get("retracts", 0),
@@ -348,8 +358,13 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
     emitted: list[dict] = []
     source_to_page: dict[str, dict] = {}
     attribution: dict[str, int] = {}
+    duplicate_rows = 0
     retracted_rows, _rsrc, _rfail = _row_retractions(rows)   # 被撤行号集（批准范围判定入参）
     for line_no, (row, digest) in enumerate(zip(rows, digests), start=1):
+        if digest in source_to_page:
+            # 逐字节重复行：同页只发一次（该行指纹已被已发页盖住——不叠账不重发）。
+            duplicate_rows += 1
+            continue
         attr = _attribute(row, line_no, retracted=(line_no - 1) in retracted_rows)
         target_page_id = None
         if row["kind"] == "signoff_retracted":
@@ -394,6 +409,7 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
         "genesis": genesis_page["page_id"] if genesis_page is not None else None,
         "pages": [page["page_id"] for page in emitted],
         "attribution": attribution,
+        "duplicate_rows": duplicate_rows,
         "retracts_effective": len(retracted),
         "verify_reds": reds,
         "stats": stats,

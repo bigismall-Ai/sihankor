@@ -3,11 +3,13 @@
 
 按施工契约 §8（experiments/rigs/spec-page-ledger-v2.md 签收迁移，E 席）实现四面：
 
-  一、旧账行 → 签收页的映射表（event_to_page_draft）：旧签收台账九种事件一比一映射
+  一、旧账行 → 签收页的映射表（event_to_page_draft）：旧签收台账十种事件一比一映射
      六 kind 页（human_signed/signoff_rejected→signoff_human、auto_signed→signoff_auto、
      evidence_signed→signoff_evidence、delegated_signed→signoff_delegated、
-     signoff_blocked_neighbor/neighbor_escalated/neighbor_disposition→signoff_process、
-     signoff_retracted→signoff_retract）；reason/changes/basis/evidence 原文一概不进页，
+     signoff_blocked_neighbor/neighbor_escalated/neighbor_disposition/
+     drift_attributed→signoff_process、signoff_retracted→signoff_retract；
+     drift_attributed 是过程事件（K1 身份漂移归因，不进裁决计数），process="drift"）；
+     reason/changes/basis/evidence 原文一概不进页，
      页只带 reason 指纹（reason_ref="rf:<16hex>"）与来源行指针（source="ev:<16hex>"，
      旧账行指纹）——原文留旧签收台账与证据包（脱敏口径，用户 2026-12-03「只脱敏，不锁」）。
   二、撤单生效集（effective_retractions）：signoff_retract 页 attests/public.target 指向
@@ -47,6 +49,7 @@ __all__ = [
     "PAGE_KINDS", "DECISION_KINDS", "PROCESS_KIND", "RETRACT_KIND",
     "SLOT_BY_KIND", "OLD_KIND_MAP", "LEGACY_BASIS_MARKER",
     "LEGACY_BASIS_UNVERIFIED", "MACHINE_BY", "VIA_SIGNOFF",
+    "CHECKER_SIGNER", "CHECKER_VIA",
     "reason_fingerprint", "legacy_line_digest", "event_to_page_draft",
     "effective_retractions", "effective_decisions", "one_packet_reds",
     "verify_rows", "verify_signoff_pages",
@@ -77,13 +80,16 @@ OLD_KIND_MAP: dict[str, dict] = {
     "signoff_blocked_neighbor": {"kind": "signoff_process", "process": "blocked_neighbor"},
     "neighbor_escalated": {"kind": "signoff_process", "process": "escalated"},
     "neighbor_disposition": {"kind": "signoff_process", "process": "disposition"},
+    "drift_attributed": {"kind": "signoff_process", "process": "drift"},
     "signoff_retracted": {"kind": "signoff_retract"},
 }
 HUMAN_DECISIONS: tuple[str, ...] = ("sign", "reject")
-PROCESSES: tuple[str, ...] = ("blocked_neighbor", "escalated", "disposition")
+PROCESSES: tuple[str, ...] = ("blocked_neighbor", "escalated", "disposition", "drift")
 # 撤单 by 只认人（human_by_required）；代理席只经 via 或 signoff_delegated 的 by=d。
 VIA_SIGNOFF = "signoff"          # 本人在场直签（旧账 moc 直签行／实时人签）的 via
 MACHINE_BY = "signoff"           # 机器事件（process/auto/evidence）的 by（不记人名下）
+CHECKER_SIGNER = "signoff-check"  # drift_attributed 行的 signer（check 工具自记归因）
+CHECKER_VIA = "signoff-check"    # drift 页的 via（check 工具通道，如实记不冒名）
 LEGACY_BASIS_MARKER = "user_confirmed_2026-12-03"   # 用户批准过（恰 35 行 live 非 moc 直签）
 LEGACY_BASIS_UNVERIFIED = "legacy_unverified"       # 批准范围外的历史行（驳回/被撤/撤单）
 LEGACY_AGENT_VIA = "ZCode"       # ZCode/别名代录行的 via（按裁定回填 by=moc、via=ZCode）
@@ -111,7 +117,7 @@ def legacy_line_digest(row: dict) -> str:
 
     规范形与旧面完全一致：json.dumps(ensure_ascii=False, sort_keys=True)（默认分隔符）。
     与 py/signoff.py 的 event_digest 同公式；本件不 import 旧面（防循环依赖），
-    一致性由考题面用全部 246 行逐行对表钉死。
+    一致性由考题面逐行对表钉死（行数随真账走）。
     """
     if not isinstance(row, dict):
         raise PageLedgerError(f"旧账行须为对象，实得 {type(row).__name__}")
@@ -455,7 +461,7 @@ def verify_rows(rows: list[dict], *, label: str = "台账") -> list[str]:
     """旧台账行面对齐（影子零差牙口）：链、重算、撤单、一包一决——与旧 check 同判。
 
     检查面（与旧面红线同形的行级部分）：
-      一、kind 越旧面闭集（九种事件外一律红）；
+      一、kind 越旧面闭集（十种事件外一律红）；
       二、prev 链断（首行 prev 须为 16 零，其后 prev 须等于前一行 packet_hash）；
       三、auto 行 packet_hash 与事件体重算不符；evidence/delegated 证据行重算不符；
       四、行级撤单四负例（指空／撤撤单／重复撤／对不上——失效即红不生效）；
@@ -518,7 +524,7 @@ def verify_signoff_pages(pages, *, policy: dict | None = None,
     检查面（按序）：
       一、逐页 validate_page（内容寻址自洽——篡改页内任一字段重算必不符）；
       二、kind/slot/decision 值闭集（slot 恒值、decision∈{sign,reject}、verdict=sign、
-          process 三值闭集、reason_ref/source/packet_hash/target/mandate_id 形合；
+          process 四值闭集、reason_ref/source/packet_hash/target/mandate_id 形合；
           legacy_basis 配对——非空须等于裁定依据标记且 origin=legacy，live 页须空）；
       三、撤单生效集四负例（指空／撤撤单／重复撤／对不上——effective_retractions）；
       四、一包一决（生效集内同包第二张裁决页——one_packet_reds）；

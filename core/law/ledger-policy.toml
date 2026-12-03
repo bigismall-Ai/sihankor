@@ -206,11 +206,13 @@ ref_prefixes = ["archive", "page"]
 
 # ════════════════════════════════════════════════════════════════════════════
 # 签收迁移（page-ledger-v2 波三 E 席）——签收页六 kind（spec-page-ledger-v2.md §8）。
-# 旧签收台账（core/law/signoffs.ndjson）九种事件一比一映射为六 kind 页：
+# 旧签收台账（core/law/signoffs.ndjson）十种事件一比一映射为六 kind 页：
 #   human_signed／signoff_rejected → signoff_human（decision=sign|reject 区分）；
 #   auto_signed → signoff_auto；evidence_signed → signoff_evidence；
 #   delegated_signed → signoff_delegated；signoff_blocked_neighbor／
-#   neighbor_escalated／neighbor_disposition → signoff_process；
+#   neighbor_escalated／neighbor_disposition／drift_attributed → signoff_process
+#   （drift_attributed＝K1 身份漂移归因过程事件，process="drift"，不进裁决计数；
+#   过程值闭集住 py/page_ledger/signoff_pages.py 的 PROCESSES）；
 #   signoff_retracted → signoff_retract。
 # 脱敏口径（用户 2026-12-03「只脱敏，不锁」）：reason／changes／basis／evidence 等
 #   原文一概不进页——原文留旧签收台账与证据包，页只带指纹（reason_ref="rf:<16hex>"）
