@@ -10,7 +10,7 @@
 
 1. **裁定落盘**：`core/law/rulings/drift-attribution.md`，由 `py/ruling.py render` 从草稿渲染（非手写），七节逐条对应用户口径。当前为**待签**（本代理不自签）。
 2. **红线六改造**（`py/signoff.py`）：
-   - 新增身份变迁图：从**已签包**（`human_signed`／`evidence_signed`）的 `identity_table`（D1 包）与 `identity_wave.rows`（证据包）取 `prev→new` 有向边；`find_drift_chain` 用 BFS 找多跳路径。
+   - 新增身份变迁图：从**已签包**（`human_signed`／`evidence_signed`／`delegated_signed`）的 `identity_table`（D1 包）与 `identity_wave.rows`（证据包）取 `prev→new` 有向边；`find_drift_chain` 用 BFS 找多跳路径。代签是「有授权状的机器签」，与证据签同级；被拒签（撤销／越界／过期）不落账，不算。
    - 定排者 sim 不符／确定提名不符时，先看是包内哪条公式的身份从签发时点漂到现语料；有链＝不红并把归因记进 `attributions`，无链＝红，理由点名「公式、旧值、新值、缺链」。
    - `check` 在首次归因时向生产台账幂等追加一行 `drift_attributed`（同 `fact/from/to` 已有即跳过）；夹具临时账本默认不写。
    - `drift_include` 参数承载「本批自身的包可作来源」（防死锁）；未签包不入图。
@@ -41,7 +41,9 @@ $ python3 py/signoff.py check
   [PASS] K1 过程事件·归因成功落 drift_attributed（包／公式／身份写明；重跑幂等）
   [PASS] K1 台账自洽·drift_attributed 过红线（过程事件不破 prev 链／不重复）
   [PASS] K1 落账路径·check 自动追加 drift_attributed（二次跑不重复）
-  148/148 项通过
+  [PASS] K1 代签正例·delegated_signed 包记 B→C、现语料 C → 不红且记归因
+  [PASS] K1 代签负例·授权已撤销（拒签未落账）不算归因 → 红点名缺链
+  150/150 项通过
 ```
 
 正例的实际归因（独立演示脚本，真实输出）：
@@ -91,7 +93,7 @@ $ python3 py/gates.py
 ## 四、如实偏差与限度
 
 1. **裁定待签**：按本仓惯例，裁定由设备渲成待签，签发是用户动作。签发命令：`python3 py/ruling.py sign core/law/rulings/drift-attribution.md --by <签名>`。
-2. **归因来源严格照裁定**：只认 `human_signed`／`evidence_signed`。`delegated_signed`（代签）是签核事件但不在裁定列举的两类内，本批未纳入；若需纳入，是一行常量＋裁定补一句的事。
+2. **归因来源认三类已签事件**：`human_signed`／`evidence_signed`／`delegated_signed`。代签是「有授权状的机器签」，与证据签同级；被拒签（授权已撤销／越界／过期）不落账，故不入图——只认真正落账成功的那一行。未签包与撤单行仍不算。
 3. **归因触发面**：只在旧包邻居 sim／确定提名与现语料不符时触发（这就是红线六原先的红点）。身份变了但邻居文本没变（上游身份传递）不产生该红，也就不需要归因。
 4. **纯 label/gloss 改动仍不豁免**：它改语料文本但不改公式身份，身份链无从承载；本批没有放宽这类旧包近邻红。若日后要覆盖，需要另一类「文本变迁链」裁定。
 5. **内容质量不豁免**：归因只解释文本为何变；字重（L1/L2 现判重）、热集覆盖、铭牌换装、包四查、一包一决全部原样。
@@ -100,5 +102,4 @@ $ python3 py/gates.py
 ## 五、下一步
 
 1. 用户签发 `drift-attribution.md`。
-2. 若要认代签包为归因来源，补一句裁定并扩 `DRIFT_SIGNED_KINDS`。
-3. 观察下一次真实条文改写：预期旧包不再因合法改写变红，台账出现 `drift_attributed` 行；若出现无法归因的红，按新红单点名补链。
+2. 观察下一次真实条文改写：预期旧包不再因合法改写变红，台账出现 `drift_attributed` 行；若出现无法归因的红，按新红单点名补链。
