@@ -66,10 +66,7 @@ TOOL = "taskbook"
 
 ANTIPATTERN_KINDS = ("wordlist", "slot_missing", "slot_element", "redblue_cross")
 CLOSE_KINDS = ("git_commits", "leak_screen", "unittest_discover", "gates_twice",
-                "supplement_check", "commit_prefix")
-
-CLOSE_KINDS = ("git_commits", "unittest_discover", "gates_twice", "supplement_check",
-                "commit_prefix", "prediction_reconcile")
+                "supplement_check", "commit_prefix", "prediction_reconcile")
 
 # 二期面（dispatch／collect／runs）的判据闭集——同样住政策件，本件只认不设。
 LINT_GATES = ("hard", "report")
