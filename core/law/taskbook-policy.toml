@@ -291,6 +291,15 @@ prefix = "experiments/"
 cwd = "."
 cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
 
+# runtime 分根（2026-12-03）：默认形状（cwd=runtime·-k 词干·无 PYTHONPATH）在全新工地
+#   被本机残留 editable .pth 劫持包名 tests（SiHankor/sih-tools/facet）→ from tests.* 全灭
+#   （实证：CHAT-2b 收稿 exam_run 4 红＋close 夹具探针 4 error）。改带 PYTHONPATH 的
+#   -p 文件名形状：只装载考题件本身，无关模块不加载，且不受包名劫持。
+[close.exam_roots.runtime]
+prefix = "runtime/tests/"
+cwd = "."
+cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s runtime/tests -p '{exam_file}'"]
+
 [[close_checks]]
 id = "commits"
 label = "分支相对 master 有提交且 diff 含考题文件"
@@ -365,7 +374,19 @@ worktree_root_template = "{main_parent}"
 # 建场拷贝清单（机器本地件闭集——存在才拷，不在就不拷；这些件不入 git）
 # P0-3（秘密边界）：**.sih/keys.toml 出清单**——钥匙件**不拷进工区**（工区里不许
 #   出现钥匙文件）；代理侧只拿短期调用资格（见 [dispatch.secret_boundary]）。
-copy_local_files = [".sih/seats.toml", "eye-onnx.local.toml"]
+# 2026-12-03（CHAT-2b 收稿闸实证）：**.sih/seats.toml 出清单**——排班表**不再拷进工区**。
+#   理由两条（法源侧写死，代码只求值）：
+#     ① P0-3 路线＝external-own-credentials（外部后端用**它自己的**凭据认证）——工区
+#        本就不该持有任何指向接入段的本地件；钥匙件不拷，**排班表（引用接入段的
+#        派席映射）也不拷**：排班表入工地＝引用一把工区没有的钥匙的接入段。
+#     ② 工地面必须**自足**：裸跑（不带 SIH_SEATS_ROOT）时装载即崩——派席表引用的
+#        接入段不在接入件在册（接入件真身在宿主 .sih/keys.toml，不进工区），
+#        席位面装载即抛「不在接入件在册」。**真克隆态＝零席位＝如实缺席路径**
+#        （席位册不在场时工具照跑、剧本兜底，不瘫工具）；拷排班表进工地＝把
+#        「如实缺席」改成「装载即崩」——2026-12-03 收稿闸实证。
+#   保留 eye-onnx.local.toml：它是眼模型的**本地路径指针**（非密钥、非接入段
+#   引用），缺它眼面无模型可载；拷它不引入任何凭据。
+copy_local_files = ["eye-onnx.local.toml"]
 # ── 执行纪律（喂给后端的抬头——法源侧固定句，不含任何他方内容）──
 discipline_lines = [
   "对表 master：开工先跑 git log -3 --oneline --decorate，确认基线分支与 master 的关系，基线不对就停。",
@@ -464,12 +485,17 @@ rerender = [
 # 占位符：{python}＝当前解释器／{exam}＝考题件名（去 .py）／{exam_path}＝仓内相对路径。
 
 [collect.profile.sihankor]
-# 现行为逐字固化——重构不改行为，回归考题钉死（runtime/tests/test_taskbook_profile.py ①）。
+# 命令形状改钉（2026-12-03）：-k 词干过匹配——词干「test_taskbook」把
+#   test_taskbook_merge_gate.py、test_taskbook_experiment_exam.py 等全族文件都拽进
+#   考题跑（89 例），其中 test_no_merged_branch_with_unreturned_lease 是活账面不变量
+#   （并行会话手动合并未归还租约的债），与在制批无关却把任何带 taskbook 考题的批染红。
+#   -p 精确文件名＝「对投产考题件本身跑」的本来语义；PYTHONPATH=runtime 治本机残留
+#   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
 repo_match = ["sihankor"]
 repo_markers = ["py/gates.py", "py/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
 exam_glob = ["runtime/tests/test_*.py", "runtime/proofs/**"]
-exam_cwd = "runtime"
-exam_run_cmd = ["{python}", "-m", "unittest", "discover", "-s", "tests", "-k", "{exam}"]
+exam_cwd = "."
+exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "runtime/tests", "-p", "{exam_file}"]
 gates_cmd = ["python3", "py/gates.py"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [
