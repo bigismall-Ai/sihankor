@@ -1158,9 +1158,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set claim -> count"
+type = "set * -> count"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L1 最小泛型：`set *` 收任意元素种类的集合（set claim／content／id…），非集合拒。"
 
 [[symbol]]
 name = "covered"
@@ -1290,9 +1290,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "set content"
+type = "set *"
 term = "declared-value"
-note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。"
+note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。L1 最小泛型：`set *` 收任意元素种类的集合，单个值（content／count）拒。"
 
 [[symbol]]
 name = "declared_effect"

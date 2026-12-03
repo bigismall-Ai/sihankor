@@ -2,18 +2,16 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（5 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（4 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：9 条公式出真类型（其中 9 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：10 条公式出真类型（其中 9 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 13 次；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-31、AGT-36、AGT-40。
-  本册降级 11 处（只计仍走旧译法的公式，逐条注释在公理上方）：
+  本册降级 9 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-15：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · AGT-20：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-    · AGT-27：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
-    · AGT-27：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-37：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-39：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
@@ -52,7 +50,6 @@ axiom check : U → U
 axiom child : U → U → Prop
 axiom close_after : U → U
 axiom completed : U → Prop
-axiom count : U → U
 axiom ctx : U → U → U
 axiom ctx_recorded : U → U → Prop
 axiom ctx_ref : U → U
@@ -145,12 +142,14 @@ axiom advanced : SContent → Nat → Prop
 axiom budget : SContent → Nat
 axiom canon : SContent → SContent
 axiom committed : SId → Prop
+axiom count : List SId → Nat
 axiom defined : Nat → Prop
 axiom effect : SId → Prop
 axiom epoch : SId → SContent
 axiom gate_bound : SId → Prop
 axiom hash : SContent → SContent
 axiom human_signed : SId → Prop
+axiom impls : SId → List SId
 axiom in_exec_face : SContent → Prop
 axiom invoked : SId → SId → Prop
 axiom judged : SId → Nat
@@ -174,6 +173,7 @@ axiom stalled : SId → Nat → Nat → Prop
 axiom summed : SContent → SContent → Prop
 axiom total : SContent → Nat
 axiom tree : SContent → SContent
+axiom verifiers : SId → List SId
 end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -306,11 +306,9 @@ axiom F_AGT_25 (m : U) : ((member m) → (Or (Or (Eq (object_state m) agt.runnin
 --   原文：¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)
 axiom F_AGT_26 (m : U) : (And (Not (moved m agt.removed agt.running)) (Not (moved m agt.removed agt.idle)))
 
--- [AGT-27] 验证者配比
+-- [AGT-27] 验证者配比（真类型）
 --   原文：count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))
---   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
---   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_AGT_27 (w impl_min impl_max : U) : (And (And (uGe (count (impls w)) impl_min) (uLe (count (impls w)) impl_max)) (∃ v : U, (Mem v (verifiers w))))
+axiom F_AGT_27 (w : SId) (impl_min impl_max : Nat) : (And (And ((Coerced.count (Coerced.impls w)) ≥ impl_min) ((Coerced.count (Coerced.impls w)) ≤ impl_max)) (∃ v : SId, (v ∈ (Coerced.verifiers w))))
 
 -- [AGT-28] 验证者不兼任
 --   原文：∀ v . v ∈ verifiers(w) → v ∉ impls(w)
