@@ -26,13 +26,22 @@ class J1LeanFallbackTest(unittest.TestCase):
         cls.symtypes = L.load_symbol_types(cls.sig, cls.sorts)
 
     # —— 1. 引擎修正：显式 coerce ——
+    # 用自证签名造一条与原 AGT-17 同构的等式（id = content），不绑具体法源签名——
+    # 这样 I1 等后续批次改签名后，本考题仍只考「合一放行后文本是否显式写 coerce」。
     def test_eq_coercion_is_written_explicitly(self):
-        book = next(b for b in L.load_books() if b["name"] == "agent-runtime")
-        _src, meta = L.render_book_semantic(book, self.sig, self.sorts, self.symtypes)
-        self.assertIn("AGT-17", meta.get("mixed_formulas") or [])
-        prop = next(f["prop"] for f in meta["facts"] if f["fact_id"] == "AGT-17")
-        self.assertIn("(coerce_id_content (Coerced.wo s))", prop)
-        self.assertNotIn("(Eq (Coerced.wo s) (Coerced.wo.snap", prop)
+        sig, _symtypes = L._selftest_sig(self.sorts)
+        row = {"name": "st_ct", "kind": "function", "arity": 1,
+               "type": "id -> content", "status": "stable", "term": "selftest"}
+        sig["st_ct"] = {"kind": "function", "arity": 1, "multi": False, "row": row}
+        symtypes = L.load_symbol_types(sig, self.sorts)
+        book = {"name": "_j1_eq_coerce",
+                "formulas": [{"fact_id": "J1-EQ", "expression": "st_idv = st_ct(st_idv)",
+                              "semantic_label": "id=content 等式"}]}
+        src, meta = L.render_book_semantic(book, sig, self.sorts, symtypes)
+        self.assertEqual(meta.get("semantic"), "typed")
+        prop = next(f["prop"] for f in meta["facts"] if f["fact_id"] == "J1-EQ")
+        self.assertIn("(coerce_id_content st_idv)", prop)
+        self.assertIn("coerce_id_content", src)
 
     @unittest.skipUnless(L.lean_path()[0], "没有 lean，跳过真编译考题")
     def test_agent_runtime_is_really_accepted_by_lean(self):
