@@ -38,6 +38,12 @@ falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红*
   但 detail 逐条可区分（env_missing 明标「环境缺件，非证明失败」），报告里分别计数；
   文件／hash 不过而没跑（not_run）另计一态，不与前两者混。
 
+环境探针（T2 证书环境与挂门）：check 是 `lake --dir <目录> …` 时，跑之前先读该目录
+  lakefile.toml 的 [[require]] 包名、逐个探 `<目录>/.lake/packages/<包>`——
+  缺包记 env_missing 并写明「mathlib 包未装配」（没验就是没验，不转绿、不当证明失败）；
+  包在才真编译。分析档公式证书另按证书面归档：包在而证明文件 hash 与证书不符记
+  check_failed（同是红，但与环境缺件分开）；核心档仍记 not_run，规矩不动。
+
 挂证（--add）：算 hash、写 provenance（保留 ruling/source/scope）、当场跑一次
 check；check 红则原样回滚文件。已有证书须 --force 才覆盖。
 纪律：默认模式不改 hash、不修证明、不摘证书；hash 落笔只走 --add 或 --print-hash。
@@ -63,11 +69,13 @@ GENERATED_LEAN = ROOT / "generated" / "lean"
 AXIOMS_USED = GENERATED_LEAN / "axioms-used.tsv"
 TIMEOUT = 600
 
-# 公式级证书（同为 2026-12-03 P4-B 分档）：住模型书的 [[formula_certificate]]，
-# 把 fact_id 绑到分析档（core/law/axioms/analysis/）里的定理。档位由 proof 路径
-# 前缀机械判定（承 RUL lean-semantic-tier §二③「证书件 proof 路径即档位」）；
-# 核心档证书的规矩（文件名＝公理名、axiom_id 对表）一字不动。
+# 公式级证书（同为 2026-12-03 P4-B 分档；T2b 扩核心档）：住模型书的
+# [[formula_certificate]]，把 fact_id 绑到证明文件里的定理。档位由 proof 路径
+# 前缀机械判定（承 RUL lean-semantic-tier §二③「证书件 proof 路径即档位」）：
+# core/law/axioms/analysis/＝分析档（可引 mathlib）；core/law/axioms/ 其余＝核心档
+# （零依赖，机械扫 import）。与公理证书共用 certificate_tier，不许两套判法。
 ANALYSIS_PREFIX = "core/law/axioms/analysis/"
+CORE_PREFIX = "core/law/axioms/"
 FORMULA_CERT_KEYS = ("fact_id", "theorem", "prover", "proof", "check", "hash")
 
 # 红因闭集（P1-A 红因分离）：ok／env_missing（工具链缺件，非证明失败）／
@@ -152,8 +160,17 @@ def load_formulas() -> dict[str, dict]:
 
 
 def certificate_tier(cert: dict) -> str:
-    """档位现算：proof 路径前缀 core/law/axioms/analysis/ → 分析档，否则核心档。"""
-    return "analysis" if str(cert.get("proof", "")).startswith(ANALYSIS_PREFIX) else "core"
+    """档位现算（RUL lean-semantic-tier §二③）：proof 路径前缀即档位。
+
+    analysis/ 前缀＝分析档（可引 mathlib）；core/law/axioms/ 其余＝核心档（零依赖）。
+    公理证书与公式级证书共用本函数——档位不许有两套判法。
+    """
+    proof = str(cert.get("proof", ""))
+    if proof.startswith(ANALYSIS_PREFIX):
+        return "analysis"
+    if proof.startswith(CORE_PREFIX):
+        return "core"
+    return "invalid"
 
 
 def theorem_declared(proof: Path, theorem: str) -> bool:
@@ -162,6 +179,28 @@ def theorem_declared(proof: Path, theorem: str) -> bool:
     pattern = re.compile(r"^\s*(?:theorem|lemma)\s+("
                          + "|".join(re.escape(n) for n in names) + r")\b", re.M)
     return bool(pattern.search(proof.read_text(encoding="utf-8")))
+
+
+IMPORT_LINE = re.compile(r"^\s*import\s+([A-Za-z0-9_.]+)")
+
+
+def proof_imports(proof: Path) -> list[str]:
+    """证明文件里显式 import 的模块名（按文件顺序，去重保序）。"""
+    names: list[str] = []
+    for line in proof.read_text(encoding="utf-8").splitlines():
+        m = IMPORT_LINE.match(line)
+        if m and m.group(1) not in names:
+            names.append(m.group(1))
+    return names
+
+
+def core_import_violations(proof: Path) -> list[str]:
+    """核心档硬约束①：零依赖（只许 Init），import Mathlib／分析档模块即违。
+
+    分析档模块在这里按「不是 Init」一律算违——核心档零依赖不是口号，扫得出来。
+    """
+    return [name for name in proof_imports(proof)
+            if not (name == "Init" or name.startswith("Init."))]
 
 
 # ==========================================================================
@@ -416,10 +455,22 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dic
     output = ""
     status = NOT_RUN
     if checks["proof_exists"] and checks["hash_matches"]:
-        status, detail, output = run_check(cert["check"])
+        probe = probe_lake_env(str(cert.get("check", "")))
+        if probe is not None and probe[0] == ENV_MISSING:
+            status, detail = ENV_MISSING, probe[1]
+        else:
+            status, detail, output = run_check(cert["check"])
     else:
         detail = "未跑（文件或 hash 不过）"
     checks["check_ok"] = status == CHECK_OK
+
+    # 核心档硬约束①（RUL lean-semantic-tier §二①）：零依赖，机械扫 import。
+    if cert["proof"].endswith(".lean") and certificate_tier(cert) == "core":
+        violations = core_import_violations(proof) if checks["proof_exists"] else []
+        checks["imports_core"] = not violations
+        if violations:
+            detail = "；".join(p for p in (
+                detail, "核心档证明不得 import Mathlib／分析档：" + "、".join(violations)) if p)
 
     used: list[dict] = []
     if cert["proof"].endswith(".lean") and status in (CHECK_OK, CHECK_FAILED):
@@ -430,7 +481,7 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dic
     return all(checks.values()), {**checks, "check_status": status, "detail": detail}, used
 
 
-def check_formula_one(cert: dict) -> tuple[bool, dict, list[dict]]:
+def check_formula_one(cert: dict, root: Path = ROOT) -> tuple[bool, dict, list[dict]]:
     """核一张公式级证书；返回（全绿?, 行明细, #print axioms 行）。
 
     与公理证书同一套四格（prover／proof／check／hash），但绑定对象是 fact_id＋theorem：
@@ -439,7 +490,10 @@ def check_formula_one(cert: dict) -> tuple[bool, dict, list[dict]]:
       · theorem 在 proof 文件里有声明；
       · check 退出 0（CI 原样执行）；
       · #print axioms 输出里解析到该定理的依赖表（拿不到即红，不默认空集）。
-    档位按 proof 路径前缀分档：本体只收分析档（核心档证书规矩零改动）。
+    档位与公理证书同一判法（certificate_tier）：analysis/ 前缀＝分析档（可引 mathlib，
+    check 前先探 lake 包目录，缺包记 env_missing）；core/law/axioms/ 其余＝核心档
+    （零依赖，机械扫 import，import Mathlib／分析档即红）。
+    root 仅供负例夹具把证明放进临时目录（缺省即仓根，生产证书不传）。
     """
     missing = [k for k in FORMULA_CERT_KEYS if not cert.get(k)]
     row = {
@@ -450,23 +504,45 @@ def check_formula_one(cert: dict) -> tuple[bool, dict, list[dict]]:
     }
     checks = {f"field_{k}": k not in missing for k in FORMULA_CERT_KEYS}
     checks["fact_exists"] = cert.get("fact_id") in load_formulas()
-    checks["tier_analysis"] = row["tier"] == "analysis"
+    checks["tier_known"] = row["tier"] in ("analysis", "core")
+    row["tier_analysis"] = row["tier"] == "analysis"
+    row["tier_core"] = row["tier"] == "core"
     checks["prover_lean4"] = str(cert.get("prover", "")).strip().lower() == "lean4"
-    proof = ROOT / str(cert.get("proof", "")) if cert.get("proof") else None
+    proof = root / str(cert.get("proof", "")) if cert.get("proof") else None
     checks["proof_exists"] = bool(proof and proof.is_file())
     checks["hash_matches"] = bool(checks["proof_exists"]
                                   and "sha256:" + sha256(proof) == cert.get("hash"))
     checks["theorem_exists"] = bool(checks["proof_exists"] and cert.get("theorem")
                                     and theorem_declared(proof, str(cert["theorem"])))
 
+    # 核心档硬约束①：零依赖，机械扫 import（与公理证书同一口径）。
+    if row["tier"] == "core" and checks["proof_exists"]:
+        violations = core_import_violations(proof)
+        checks["imports_core"] = not violations
+    else:
+        violations = []
+
     detail = ""
     output = ""
     status = NOT_RUN
-    if checks["proof_exists"] and checks["hash_matches"] and cert.get("check"):
-        status, detail, output = run_check(str(cert["check"]))
+    check_cmd = str(cert.get("check") or "")
+    probe = probe_lake_env(check_cmd) if check_cmd else None
+    if probe is not None and probe[0] == ENV_MISSING:
+        # 包没装配：不跑、不当证明失败、更不当绿——红因单列环境缺件。
+        status, detail = ENV_MISSING, probe[1]
+    elif checks["proof_exists"] and checks["hash_matches"] and check_cmd:
+        status, detail, output = run_check(check_cmd)
+    elif row["tier"] == "analysis" and check_cmd and checks["proof_exists"] \
+            and not checks["hash_matches"]:
+        # 分析档：包在，但证明文件与证书 hash 对不上——记证明不过（与缺件分开）。
+        status = CHECK_FAILED
+        detail = "分析档证书与证明文件不符（sha256 对不上），未跑命令"
     else:
         detail = "未跑（文件或 hash 不过）"
     checks["check_ok"] = status == CHECK_OK
+    if violations:
+        detail = "；".join(p for p in (
+            detail, "核心档证明不得 import Mathlib／分析档：" + "、".join(violations)) if p)
 
     used: list[dict] = []
     deps = None
@@ -604,6 +680,63 @@ def run_check(command: str) -> tuple[str, str, str]:
         return CHECK_OK, "", output
     tail = (proc.stderr or proc.stdout).strip().splitlines()
     return CHECK_FAILED, tail[-1] if tail else f"exit {proc.returncode}", output
+
+
+# ==========================================================================
+# 环境探针（T2）：check 是 `lake --dir <目录> …` 时，跑之前先探包目录装配面。
+# ==========================================================================
+def lake_requires(lake_dir: Path) -> list[str]:
+    """读 lakefile.toml 的 [[require]] 包名（没有 TOML lakefile 即空表＝不探）。"""
+    lakefile = lake_dir / "lakefile.toml"
+    if not lakefile.is_file():
+        return []
+    try:
+        doc = tomllib.loads(lakefile.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    names: list[str] = []
+    for req in doc.get("require", []):
+        name = str(req.get("name") or "").strip()
+        if name:
+            names.append(name)
+    return names
+
+
+def probe_lake_env(command: str) -> tuple[str, str] | None:
+    """探一条 check 命令的包装配面。
+
+    只在命令是 `lake … --dir <目录> …` 时探；返回 None＝不涉 lake 目录（不探）；
+    否则（ENV_MISSING, detail）或（CHECK_OK, ""）。缺包只记环境缺件：不跑、不当绿。
+    """
+    try:
+        parts = shlex.split(command)
+    except ValueError:
+        return None
+    if not parts or Path(parts[0]).name != "lake":
+        return None
+    try:
+        idx = parts.index("--dir")
+    except ValueError:
+        return None
+    if idx + 1 >= len(parts):
+        return None
+    lake_dir = Path(parts[idx + 1])
+    if not lake_dir.is_absolute():
+        lake_dir = ROOT / lake_dir
+    requires = lake_requires(lake_dir)
+    if not requires:
+        return None
+    missing = [name for name in requires
+               if not (lake_dir / ".lake" / "packages" / name).is_dir()]
+    if not missing:
+        return CHECK_OK, ""
+    try:
+        shown = lake_dir.relative_to(ROOT)
+    except ValueError:
+        shown = lake_dir
+    where = "、".join(f"{shown}/.lake/packages/{name}" for name in missing)
+    return ENV_MISSING, (f"环境缺件：{'／'.join(missing)} 包未装配（{where} 不在；"
+                         "未验，非证明失败）")
 
 
 # ==========================================================================
@@ -965,10 +1098,10 @@ def evidence_selftest() -> list[str]:
 
 
 def formula_certificate_selftest() -> list[str]:
-    """公式级证书负正测（P4-B）：指向真定理必绿；指向不存在定理／hash 不符必红。
+    """公式级证书负正测（P4-B／T2／T2b）：两档都收，坏料必红。
 
-    坏料不落盘：green 夹具用分析档真文件＋真定理名，check 换成 `true`（只验四格与解析逻辑，
-    不真跑 Lean——证书门的主跑会原样执行真 check 命令）。
+    坏料不落盘：绿夹具用真文件＋真定理名，check 换成 `true`（只验四格、档位、
+    import 扫与解析逻辑，不真跑 Lean——证书门的主跑会原样执行真 check 命令）。
     """
     problems: list[str] = []
     proof = AXIOMS / "analysis" / "Convergence.lean"
@@ -995,10 +1128,66 @@ def formula_certificate_selftest() -> list[str]:
     if ok or row.get("hash_matches") is not False:
         problems.append(f"公式级证书夹具③失守：hash 不符应红，实测 {row}")
 
-    core_path = {**base, "proof": "core/law/axioms/AX-APPEND.lean"}
-    ok, row, _used = check_formula_one(core_path)
-    if ok or row.get("tier_analysis") is not False:
-        problems.append(f"公式级证书夹具④失守：非分析档应红，实测 {row}")
+    # 夹具④：proof 不在两档目录内 → 档位判不出 → 红（档位是法源事实，不猜）。
+    stray_proof = ROOT / "README.md"
+    stray = {**base, "proof": "README.md", "hash": "sha256:" + sha256(stray_proof)}
+    ok, row, _used = check_formula_one(stray)
+    if ok or row.get("tier") != "invalid":
+        problems.append(f"公式级证书夹具④失守：档位判不出应红，实测 {row}")
+
+    # 夹具⑤（T2b）：核心档公式证书指向零依赖证明 → 绿。
+    core_proof = AXIOMS / "AX-APPEND.lean"
+    if not core_proof.is_file():
+        return problems + ["公式级证书自测缺件：core/law/axioms/AX-APPEND.lean 不在"]
+    core = {"fact_id": "CONV-01",
+            "theorem": "del_snoc",
+            "prover": "lean4",
+            "proof": "core/law/axioms/AX-APPEND.lean",
+            "check": "true",
+            "hash": "sha256:" + sha256(core_proof)}
+    ok, row, _used = check_formula_one(core)
+    if not ok or row.get("tier") != "core":
+        problems.append(f"公式级证书夹具⑤失守：核心档零依赖证明应绿，实测红 {row}")
+
+    # 夹具⑥（T2b）：核心档证书的证明里 import Mathlib → 红（核心档命门）。
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_root = Path(tmpdir)
+        tmp_core = tmp_root / "core" / "law" / "axioms"
+        tmp_core.mkdir(parents=True)
+        leaky = tmp_core / "FIX-CORE-IMPORT.lean"
+        leaky.write_text("import Mathlib\n\ntheorem fixture_zero_dep : 1 = 1 := rfl\n",
+                         encoding="utf-8")
+        leaky_cert = {"fact_id": "CONV-01",
+                      "theorem": "fixture_zero_dep",
+                      "prover": "lean4",
+                      "proof": "core/law/axioms/FIX-CORE-IMPORT.lean",
+                      "check": "true",
+                      "hash": "sha256:" + sha256(leaky)}
+        ok, row, _used = check_formula_one(leaky_cert, root=tmp_root)
+        if ok or row.get("imports_core") is not False:
+            problems.append(f"公式级证书夹具⑥失守：核心档 import Mathlib 应红，实测 {row}")
+
+    # 夹具⑦⑧（T2）：临时 lake 目录造缺包／有包，不碰生产包。
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_lake = Path(tmpdir) / "lake"
+        tmp_lake.mkdir()
+        (tmp_lake / "lakefile.toml").write_text(
+            'name = "fixture"\n\n[[require]]\nname = "mathlib"\n'
+            'git = "https://example.invalid/mathlib4.git"\nrev = "deadbeef"\n',
+            encoding="utf-8")
+        lake_cmd = f"lake --dir {tmp_lake} env lean {proof.relative_to(ROOT)}"
+        missing_cert = {**base, "check": lake_cmd}
+        ok, row, _used = check_formula_one(missing_cert)
+        if (ok or row.get("check_status") != ENV_MISSING
+                or "mathlib 包未装配" not in str(row.get("detail", ""))):
+            problems.append(f"公式级证书夹具⑦失守：缺包应记 env_missing，实测 {row}")
+
+        (tmp_lake / ".lake" / "packages" / "mathlib").mkdir(parents=True)
+        bad_hash2 = {**missing_cert, "hash": "sha256:" + "0" * 64}
+        ok, row, _used = check_formula_one(bad_hash2)
+        if (ok or row.get("check_status") != CHECK_FAILED
+                or row.get("hash_matches") is not False):
+            problems.append(f"公式级证书夹具⑧失守：包在而 hash 不符应记 check_failed，实测 {row}")
     return problems
 
 

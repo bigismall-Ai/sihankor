@@ -59,6 +59,7 @@ tiers_demoted = "存活条目从可解析退到解析不了（退人档）"
 symbols_changed = "符号表 type／term／status 变了（内容类，RUL signoff-scope-v2）"
 sorts_changed = "种类表（sorts.toml）任一条变了（内容类）"
 terms_changed = "词册（terms.toml）任一条变了（内容类）"
+policy_changed = "政策信号面文件（*-policy.toml／signoff-policy.toml／gate-wiring.toml）内容变了（方向类）"
 
 # 变更种类词表（闭集）：变更清单只产这些种类；每档声明自己容许哪些（红线二求值用）。
 [change_kinds]
@@ -75,6 +76,7 @@ demoted = "退人档"
 symbols_changed = "符号表 type／term／status 变"
 sorts_changed = "种类表变"
 terms_changed = "词册变"
+policy_changed = "政策信号面文件变（三类政策件）"
 
 # 分级：求值顺序＝本文件罗列顺序（first-match，命中即停）。
 [[tier]]
@@ -84,15 +86,15 @@ disposition = "auto"                # 机器自动核签（唯一授权：政策
 all_absent = [                      # 全部信号为假才命中：fact_id 集不变、每条身份不变、公理语句集不变
   "facts_added", "facts_removed", "expressions_changed", "contexts_changed",
   "edges_changed", "identities_changed", "axioms_changed", "tiers_demoted",
-  "symbols_changed", "sorts_changed", "terms_changed",
+  "symbols_changed", "sorts_changed", "terms_changed", "policy_changed",
 ]
 allowed_change_kinds = ["label", "gloss"]   # auto_signed 事件里的变更种类必须全在此列
 
 [[tier]]
 id = "D1"
-name = "方向类：动公理／改门与验收口径／引新依赖／退档（人签）"
+name = "方向类：动公理／改门与验收口径／引新依赖／退档／改政策件（人签）"
 disposition = "packet"              # 机器备签，人点头；D1 之外不再有人签
-any_present = ["axioms_changed", "contexts_changed", "tiers_demoted"]
+any_present = ["axioms_changed", "contexts_changed", "tiers_demoted", "policy_changed"]
 
 # E1＝内容类（RUL signoff-scope-v2）：新增／修改公式、符号表的 type／term／status、
 # 种类表、词册、推导边、纯类型补全。处置＝evidence（机器凭证据包签，人不点头）。
@@ -102,7 +104,7 @@ any_present = ["axioms_changed", "contexts_changed", "tiers_demoted"]
 id = "E1"
 name = "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
 disposition = "evidence"
-all_absent = ["axioms_changed", "contexts_changed", "tiers_demoted"]
+all_absent = ["axioms_changed", "contexts_changed", "tiers_demoted", "policy_changed"]
 any_present = [
   "facts_added", "expressions_changed", "edges_changed", "identities_changed",
   "symbols_changed", "sorts_changed", "terms_changed",
@@ -121,7 +123,7 @@ name = "内容类：删除条目（证据包机器签＋潮汐闭合证明）"
 disposition = "evidence"
 all_absent = [
   "expressions_changed", "contexts_changed", "edges_changed", "identities_changed",
-  "axioms_changed", "tiers_demoted",
+  "axioms_changed", "tiers_demoted", "policy_changed",
 ]
 any_present = ["facts_removed"]
 allowed_change_kinds = ["removed"]
@@ -311,6 +313,29 @@ digest_keys = [
 #   事件闭集零改动，老包老签零追改（照近邻时代闭集冻结，RUL probe-layers §五）。
 [[superseded]]
 fingerprint = "sp:e6855a4e914914de"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
+
+# sp:cb78…＝T1 签核三处修补批前版（代签授权生产事故补丁版：136 夹具、112 人签、
+#   3 条 delegated_signed、147 包全在此版下落账）。本版起 [signals]／[change_kinds]
+#   扩 policy_changed（政策信号面三类文件：*-policy.toml／signoff-policy.toml／
+#   gate-wiring.toml）并落 D1 方向类；delegated_signed 事件体加顶层 mandate_id
+#   （取自 --delegate；历史无该键的行豁免为 legacy，不追改）——包面六件套与人签
+#   事件闭集零改动，老包老签零追改（照近邻时代闭集冻结，RUL probe-layers §五）。
+[[superseded]]
+fingerprint = "sp:cb78d8d5d6200eb1"
 human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
 packet_sections = [
   "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",

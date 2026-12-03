@@ -3,8 +3,9 @@
 
 用法：
     python3 py/symbols.py                        # 跑门禁＋重写派生面
-    python3 py/symbols.py --list                 # 列符号与四查状态
+    python3 py/symbols.py --list                 # 列符号与五查状态
     python3 py/symbols.py --draft <path> [--force]  # 起草声明面（机器出稿，不覆盖既有件）
+    python3 py/symbols.py --selftest             # 映射表三负一正自证（内存夹具，不落盘）
 退出码：0＝全绿（可有黄）；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -23,6 +24,13 @@ stdout 末行输出单行 JSON。
   · 符号＝被套用的名字（call 头）、布尔位出现的名字、或元语言记号（META）；
   · 纯项位裸名按变量/对象实参处理，不入册（另在 detail 里报数）；
   · arity＝调用点参数个数；同名多读时声明面可写数组并注「双读候裁」。
+
+法—码映射表（core/law/symbol-map.toml，T4）：
+  · 每条 formula_symbol 必须在 signature.toml 在册，否则红；
+  · code_ref 按 `file:symbol` 或 `file:line` 指位；口径＝**文本存在性**——
+    文件须在仓内，symbol 须作为完整词元出现在文件文本里（不建 AST），line 须在行数内，
+    指空即红；
+  · debt=pending 的条目每次跑门都点名报黄（不阻塞），提醒该对齐了。
 """
 from __future__ import annotations
 
@@ -37,6 +45,7 @@ PY = Path(__file__).resolve().parent
 MODEL = ROOT / "core" / "mathematical-model"
 LAW = ROOT / "core" / "law"
 SIG = LAW / "signature.toml"
+SYMBOL_MAP = LAW / "symbol-map.toml"
 TERMS = LAW / "terms.toml"
 OUT = ROOT / "generated" / "model" / "symbols.tsv"
 
@@ -46,6 +55,7 @@ from tide_poc import ExprError, Parser, tokenize  # noqa: E402  解析器只此�
 TOOL = "symbols"
 KINDS = ("predicate", "function", "meta", "unknown")
 STATUSES = ("proposed", "stable")
+MAP_FIELDS = ("formula_symbol", "code_symbol", "code_ref", "divergence", "debt")
 BOOL_OPS = {"∧", "∨", "→", "⟺"}
 NAME_RE = re.compile(r"^[A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9_'.]*$")
 
@@ -261,6 +271,136 @@ def load_term_ids() -> tuple[set[str], dict[str, str], list[str]]:
     return ids, hint, []
 
 
+# ==========================================================================
+# 二之一、法—码符号映射表（T4）
+# ==========================================================================
+def _rel(path: Path) -> str:
+    try:
+        return str(Path(path).relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def load_symbol_map(path: Path | None = None) -> tuple[list[dict], list[str]]:
+    """装载法—码映射表（失败关闭）：缺件／坏 TOML／空表都记问题。"""
+    path = SYMBOL_MAP if path is None else Path(path)
+    if not path.is_file():
+        return [], [f"缺符号映射表 {_rel(path)}（fail-closed，不跳过）"]
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        return [], [f"符号映射表解析失败：{e}"]
+    rows = doc.get("map", [])
+    if not isinstance(rows, list):
+        return [], ["符号映射表 [map] 须是条目数组"]
+    if not rows:
+        return [], ["符号映射表为空（fail-closed，不跳过）"]
+    return rows, []
+
+
+def code_ref_exists(ref: str, root: Path | None = None) -> tuple[bool, str]:
+    """code_ref 指位存在性。口径＝文本存在性（不建 AST）：
+    `file:symbol` → 文件内须有完整词元；`file:line` → 行号须在行数内。
+    返回 (是否存在, 失败原因)。"""
+    base = ROOT if root is None else Path(root)
+    if not isinstance(ref, str) or ":" not in ref:
+        return False, "格式须为 file:symbol 或 file:line"
+    file_part, target = ref.rsplit(":", 1)
+    if not file_part.strip() or not target.strip():
+        return False, "格式须为 file:symbol 或 file:line"
+    path = base / file_part.strip()
+    if not path.is_file():
+        return False, f"文件不存在：{file_part.strip()}"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        return False, f"文件读不了：{e}"
+    target = target.strip()
+    if target.isdigit():
+        total = len(text.splitlines())
+        line = int(target)
+        if line < 1 or line > total:
+            return False, f"行号越界（{file_part.strip()} 共 {total} 行）"
+        return True, ""
+    pattern = r"(?<![\w.'])" + re.escape(target) + r"(?![\w'])"
+    if not re.search(pattern, text):
+        return False, f"文件里找不到完整词元：{target}"
+    return True, ""
+
+
+def check_symbol_map(rows: list[dict], table: dict[str, dict],
+                     root: Path | None = None) -> tuple[list[str], list[str], int]:
+    """映射表三查：法源名在册、code_ref 不指空、pending 点名报黄。
+    返回 (红, 黄, pending 条数)。"""
+    problems: list[str] = []
+    yellows: list[str] = []
+    pending = 0
+    seen: set[str] = set()
+    for i, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            problems.append(f"映射第 {i} 条不是表")
+            continue
+        label = row.get("formula_symbol") if isinstance(row.get("formula_symbol"), str) else ""
+        label = label or f"第{i}条"
+        for field in MAP_FIELDS:
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                problems.append(f"映射 {label} 的 {field} 缺失或为空")
+        formula = row.get("formula_symbol")
+        if isinstance(formula, str) and formula.strip():
+            formula = formula.strip()
+            if formula in seen:
+                problems.append(f"映射 formula_symbol 重复登记：{formula}")
+            seen.add(formula)
+            if formula not in table:
+                problems.append(f"映射 {formula} 的 formula_symbol 不在 signature.toml 在册")
+        ref = row.get("code_ref")
+        if isinstance(ref, str) and ref.strip():
+            ok, why = code_ref_exists(ref.strip(), root)
+            if not ok:
+                problems.append(f"映射 {label} 的 code_ref 指空：{ref.strip()}（{why}）")
+        debt = row.get("debt")
+        if isinstance(debt, str) and debt.strip() == "pending":
+            pending += 1
+            yellows.append(
+                f"映射 {label}（法）↔{row.get('code_symbol', '?')}（码）仍待对齐："
+                f"{row.get('divergence', '')}（debt=pending，每次跑门点名提醒）")
+    return problems, yellows, pending
+
+
+def selftest() -> int:
+    """映射表检查的三负一正自证（内存夹具，不落盘、不改仓件）。"""
+    import tempfile
+    checks: list[tuple[str, bool]] = []
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        (root / "sample.py").write_text(
+            "def effect():\n    return {'effect': 1}\n", encoding="utf-8")
+        table = {"effects": {"name": "effects"}}
+        good = {"formula_symbol": "effects", "code_symbol": "effect",
+                "code_ref": "sample.py:effect", "divergence": "样例", "debt": "aligned"}
+
+        p, _, _ = check_symbol_map([good], table, root)
+        checks.append(("正常条目绿", not p))
+
+        p, _, _ = check_symbol_map([{**good, "formula_symbol": "no_such_formula"}],
+                                   table, root)
+        checks.append(("formula_symbol 不在册 → 红",
+                       any("不在 signature.toml 在册" in x for x in p)))
+
+        p, _, _ = check_symbol_map([{**good, "code_ref": "sample.py:no_such_symbol"}],
+                                   table, root)
+        checks.append(("code_ref 指空 → 红", any("指空" in x for x in p)))
+
+        p, y, n = check_symbol_map([{**good, "debt": "pending"}], table, root)
+        checks.append(("debt=pending → 黄且不红", not p and len(y) == 1 and n == 1))
+
+    red = [name for name, ok in checks if not ok]
+    for name, ok in checks:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}")
+    return emit("reject" if red else "ok", {"red": red}, 1 if red else 0)
+
+
 def arity_of(row: dict):
     """把声明面的 arity 统一成列表；不合法返回 None。"""
     a = row.get("arity")
@@ -327,16 +467,21 @@ def render_draft(symbols: dict[str, dict], hint: dict[str, str]) -> str:
 
 
 # ==========================================================================
-# 三、对表四查
+# 三、对表五查（原四查＋法—码映射表）
 # ==========================================================================
 def main(argv: list[str]) -> int:
+    if "--selftest" in argv:
+        extra = [a for a in argv if a != "--selftest"]
+        if extra:
+            return emit("usage", "symbols.py --selftest（不带其他参数）", 2)
+        return selftest()
     listing = "--list" in argv
     draft_path = None
     force = "--force" in argv
     rest = [a for a in argv if a not in ("--list", "--force")]
     if rest:
         if rest[0] != "--draft" or len(rest) != 2:
-            return emit("usage", "symbols.py [--list] | --draft <path> [--force]", 2)
+            return emit("usage", "symbols.py [--list] | --draft <path> [--force] | --selftest", 2)
         draft_path = Path(rest[1])
 
     formulas = load_formulas()
@@ -393,6 +538,10 @@ def main(argv: list[str]) -> int:
             problems.append(f"{name} 的 role 缺失或越界：{role!r}")
 
     yellows: list[str] = []
+    map_rows, map_problems = load_symbol_map()
+    map_red, map_yellow, map_pending = check_symbol_map(map_rows, table)
+    problems += map_problems + map_red
+    yellows += map_yellow
     missing = sorted(set(symbols) - set(table))
     if missing:
         problems.append(f"式子里用了、表里没有：{'、'.join(missing)}")
@@ -441,7 +590,8 @@ def main(argv: list[str]) -> int:
     from collections import Counter
     roles = Counter(row.get("role") for row in table.values())
     print(f"  公式 {len(formulas)}｜符号 {len(symbols)}｜表行 {len(table)}｜"
-          f"变量不入册 {len(variables)}｜双读 {len(double)}｜黄 {len(yellows)}")
+          f"变量不入册 {len(variables)}｜双读 {len(double)}｜黄 {len(yellows)}｜"
+          f"映射 {len(map_rows)}（pending {map_pending}）")
     print(f"  角色：已定义 {roles.get('defined', 0)}｜本原 {roles.get('primitive', 0)}｜"
           f"元语言 {roles.get('meta', 0)}｜待定义 {roles.get('undefined', 0)}")
     for p in problems:
@@ -454,6 +604,8 @@ def main(argv: list[str]) -> int:
               "arity_conflict": len(arity_bad), "unused_rows": unused,
               "roles": dict(Counter(row.get("role") for row in table.values())),
               "double_read": len(double), "yellows": len(yellows),
+              "symbol_map": {"rows": len(map_rows), "pending": map_pending,
+                             "problems": map_problems + map_red},
               "tsv": str(OUT.relative_to(ROOT)), "problems": problems}
     return emit("ok" if not problems else "reject", detail, 0 if not problems else 1)
 

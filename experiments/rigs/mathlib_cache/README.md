@@ -23,6 +23,12 @@ experiments/rigs/mathlib_cache/setup_shared_cache.sh --seed-from /other/worktree
 参数速查：`--worktree` 目标工作树根；`--shared` 共享缓存根；`--seed-from` 播种源；
 `--verify` 装配后跑 `lake build` 并计时。退出码：0 装配好，1 环境/参数问题，2 仅 `--verify` 时构建失败。
 
+## 三条速查
+
+- **怎么跑**：`bash experiments/rigs/mathlib_cache/setup_shared_cache.sh --worktree /path/to/worktree`（必须用 bash；用 `sh` 调用会在开头直接报错退出，不会半跑）。
+- **先预演**：加 `--dry-run`——只做预检并打印计划，不建目录、不建锁、不改名、不建链（跑完盘上零变化）。
+- **失败怎么办**：脚本自动回滚（把改名的本地 `packages` 搬回原位、还原旧链接）并打印「恢复命令」；照抄那几条即可人工核对，修好原因后重跑本命令。
+
 ## 布局与键
 
 ```
