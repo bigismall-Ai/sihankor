@@ -121,6 +121,10 @@ CHANGED agent-runtime / context / nameplate-registry / tide-transaction
 
 即：**11 本原 typed 书逐字节不变（ledger 在内）**；4 本 fallback 生成物随泛型改写（允许），其中 tide 升级为 typed。
 
+**双基线对表（G2 基线与 L1 合并点）**：
+- G2 老基线（`sihankor-wt-g2-baseline/experiments/rigs/generic-baseline`，钉于 `master 5397990`）14 件：先剥掉后来新增的「引擎/Lean 判定不一致」头注行后，**9/14 body 相同**；5 件不同＝agent-runtime／context／layer-boundary／nameplate-registry／tide-transaction。再做 **6d4ca23（L1 合并点）vs G2 基线** 的同法对比，不同的仍是这 5 件——说明这些差异**在 L2 之前已存在**（layer-boundary 是 ONT-02 公式改写，其余是 fallback 册），不是本批引入。L2 的硬证据以 L1 合并点基线为准：11 本 typed 全同。
+- 需要说明：G2 README 里「L1 后两本因 `set *` 已变」与本次实测不完全一致（实测 G2→L1 有 5 件差异）；按工单「L1 合并点重取」口径，以 6d4ca23 基线为权威。
+
 `py/gates.py`：本机已知红为「证书」的两张 analysis 证书（`CONV-01/CONV-07`：`lean/analysis/.lake/packages/mathlib` 未装配，`env_missing`，非证明失败，L1 报告同款基线红）；本批未引入新红（提交后复跑见下）。
 
 ## 八、提交与纪律
