@@ -6584,7 +6584,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "genesis(p)：p 是创世页（唯一允许空父的页）；PGL-03。"
 
@@ -6606,7 +6606,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "ancestor(a, b)：a 是 b 的祖先（parents 边可达，不含自身）；PGL-03/09/13/14。（名避 anchor 册自由变量 anc——规矩册批改定）"
 
@@ -6617,7 +6617,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set id"
 term = ""
 note = "nodup(x)：集合 x 无重复元素（并集幂等的规范形前提）；PGL-04。"
 
@@ -6661,7 +6661,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "carries(p)：页 p 搬进了敏感原文（v2 live 页禁；legacy 页豁免）；PGL-06。"
 
@@ -6694,7 +6694,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "adjudged(a, b)：冲突对 (a, b) 已有裁决页盖住（裁决页是双方后代）；PGL-09。"
 
@@ -6705,7 +6705,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "unresolved(a, b)：冲突对 (a, b) 未裁决（出红免的真条件）；PGL-09。"
 
@@ -6716,7 +6716,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "manifest(m, b)：m 是批 b 的清单页（kind=batch_manifest）；PGL-13。"
 
@@ -6760,7 +6760,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set id"
 term = ""
 note = "checkpoint_red(Pg)：账 Pg 的检查点面出红（岔头或非控制页漏盖）；PGL-14。"
 
@@ -6771,7 +6771,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "ckhead(c)：c 是当前检查点头（未被别的检查点作祖先的检查点）；PGL-14。"
 
@@ -6782,7 +6782,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "ckpt(c)：c 是检查点页（kind=checkpoint）；PGL-14。"
 
@@ -6793,6 +6793,6 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "control_page(p)：p 是控制页（genesis／checkpoint，检查点覆盖豁免面）；PGL-14。（名避 memory 册自由变量 control——规矩册批改定）"
