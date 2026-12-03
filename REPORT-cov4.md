@@ -101,11 +101,19 @@ degraded = 39（改前 39）
 
 ## 五、`gates.py` 一次（原样）与基线对照
 
-本工作树 HEAD（`a0f7163`）上跑一次：
+未做补笔前在 HEAD 上跑一次：
 
 ```
 28 道门：25/28 绿
 {"tool": "gates", "status": "reject", "detail": {"failed": ["证书", "自报", "执法登记"]}}
+```
+
+「自报」是因为本批新增了 `REPORT-cov4.md`、AGENTS 地图还没重渲；按 close 的补笔要求跑
+`py/guide.py --agents` 后已提交（AGENTS 只多一行报告文件名）。补笔后又跑一次：
+
+```
+28 道门：26/28 绿
+{"tool": "gates", "status": "reject", "detail": {"failed": ["证书", "执法登记"]}}
 ```
 
 为归因，另把未改动的基底 `f96a334` 单独 check-out 到临时 worktree 跑同一命令：
@@ -115,8 +123,10 @@ degraded = 39（改前 39）
 {"tool": "gates", "status": "reject", "detail": {"failed": ["证书", "自报", "执法登记"]}}
 ```
 
-**同一组三红，本片没有新增红门、也没有把绿门跑红。**
-（「执法登记」是提示性红：要求台账在 HEAD 干净树上重跑；「自报」是 AGENTS 重渲 diff；「证书」输出本身是 ✅，门仍旧红，属环境/基线口径，非本批引入。）
+**本片没有新增红门，还顺手把「自报」补绿了（25/28 → 26/28）。**
+剩两红的性质：「证书」是环境缺件（CONV-07／CONV-01 的 Lean 证明环境不在本机，输出行本身仍是 ✅）；
+「执法登记」是 S2 之后的已知自锁——跑门会把语义生成物按旧骨架重渲、`git status` 变脏，
+门就判 `dirty=true`（基底台账行 `d57bb96b` 也是 `dirty=true`），与本批改动无关。
 
 ---
 
@@ -163,7 +173,35 @@ degraded = 39（改前 39）
 b563f6c feat(law): 分片4 补类型 C2——context 组 14 条
 9923bc9 feat(law): 分片4 补类型 C3——evolution/nameplate 组 9 条
 a0f7163 feat(law): 分片4 补类型 C4——tide 组 14 条
-（本笔）chore(law): 分片4 生成面重渲＋E1 代签入账（ph:540b39c5ca080b69）＋施工报告
+bf5afb6 chore(law): 分片4 生成面重渲＋E1 代签入账（ph:540b39c5ca080b69）＋施工报告
+edba6e4 docs: cov4 分片4 施工报告＋补笔重渲（AGENTS 收 REPORT-cov4）
+b68bac9 chore: cov4 执法候选面重渲（分片4 类型落点）
+（本笔）docs: cov4 分片4 报告补 final gates／close 读数
 ```
 
 未 merge；close 用 `--base master`。
+
+---
+
+## 九、收口 close（`--base master`，原样）
+
+```
+收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-cov4（分支 当前／基线 master）
+基线红名单来源：台账最近一行（commit=d57bb96b）（2 道红）
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+  ✗ gates 两趟对照（第二趟不劣于基线红名单）——第二趟比基线多红：证书
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「chore」＋批号描述在位＋主题行合固定模板
+── 合计：3/5 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 3, "baseline": ["聊天口", "执法登记"], "baseline_source": "台账最近一行（commit=d57bb96b）"}}
+```
+
+三红的性质：
+
+1. **考题两红是结构性的**：本片只碰法源字典，按令不碰 `runtime/` 与 `experiments/rigs/**/test_*.py`，
+   分支自然没有考题件——这是 close 对所有「只改法源」批的固定红，不是遗漏。
+2. **gates 对照**：基线台账行是 `d57bb96b`（旧环境，红「聊天口」）；本机实跑红「证书／执法登记」。
+   两边共有的只有「执法登记」，多出的一项是环境缺件「证书」——和基底 `f96a334` 上的红一致。
+   台账最新行也被本轮的跑门更新过，但 S2 后台账落 SQLite、跑门自身会把生成面重渲成 dirty，
+   拿不到 `dirty=false` 的新行（基底行同样是 `dirty=true`），故这一红在本约束下无法消掉。
