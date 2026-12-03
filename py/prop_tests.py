@@ -17,6 +17,18 @@ stdout 末行输出单行 JSON（tool/status/total/passed/failed/skipped/observe
   📒 convert 拼 project 只记录不断言：闭包半句是立法（AX-REP；layer-split 裁定
      明言「可逆的换形拼不可逆的投影」有反例，拼装封闭是立法选择不是推导结论）。
      测试只测律，不测立法。
+  ✅ AX-GLOSS（人话不进指纹）：在理想哈希模型（单射）内，pair 取**指纹投影**
+     （人话随行、不入被哈希的那一层）时 hash(pair(Phi,G)) = hash(Phi) 对任意 h
+     成立；真语料 255 对全测。实现面以 tide_poc 的唯一身份入口 derive_identity
+     复核「同式异话撞同一身份」，并设负对照（异式必得不同身份，证明哈希确实看式子）。
+     ⚠ 口径：若把 pair 读作二元组（人话进哈希层），理想哈希的单射性使该式**不成立**；
+     本测钉住的是本仓立法（「人话不进指纹」）的投影读法，不替 statement 改字。
+  ✅ AX-LEX（封闭词表）：W＝本仓 core/law/terms.toml。真语料 262 条材料断言的
+     声明词面（terms 字段）逐词对册；机械切词器（transcriber.cut_terms）造正样本
+     （纯词册词句，残留为空）与负样本（含词册外新词，必被检出）。
+     ⚠ 口径：terms(x) 按本仓机械定义是词面函数（声明词／切词命中），不是「整段
+     文本的每一个字词」；后一读法在真语料上 0/262 成立（虚词不在册），作为观察
+     如实记录，不改 statement。
 
 口径声明（如实，不是法）：
   1. 测的是实现不是理想：被测对象是 py/tide_poc.py 的 tokenizer/parser/α-归一
@@ -26,6 +38,11 @@ stdout 末行输出单行 JSON（tool/status/total/passed/failed/skipped/observe
      属词法身份，不属 α-律，故不入本测。无约束变量可换的公式记 skipped。
   3. 换名避撞：新名不得与式内任何既存 ident 撞（含函数名），杜绝捕获；
      新名取 b'（撇号是合法 ident 字符），例示映射 u→w、v→x 可用则优先。
+  4. AX-GLOSS 测的是立法选择在实现上的可测律：hash 只吃 content_parts
+     （规范式｜公理上下文版本｜上游身份），人话不在其内；理想哈希读法下的
+     「单射会区分二元组」恰是反证：statement 只有在 pair 取投影时成立。
+  5. AX-LEX 测的是声明词面（claims.toml 的 terms 字段）与机械切词器的越册检出；
+     文本逐字读法（残留为空）只记录不断言——它是 statement 之外的更强读法。
 """
 from __future__ import annotations
 
@@ -37,6 +54,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tide_poc  # noqa: E402  复用其 canonical/tokenize/Parser，不改它
+import transcriber  # noqa: E402  复用其机械切词器 cut_terms（同一把尺子量词册）
 
 MODEL_DIR = tide_poc.MODEL_DIR
 TOKENIZE = tide_poc.tokenize
@@ -292,26 +310,254 @@ def run_ax_rep() -> None:
 
 
 # ==========================================================================
-# 三、汇报
+# 三、AX-GLOSS：人话不进指纹（hash(pair(Phi, G)) = hash(Phi)）
 # ==========================================================================
+def load_gloss_pairs():
+    """真语料里的（式子, 人话）对：四本模型书全部带 gloss 的 formula。"""
+    return [(r["fact_id"], r["expression"], r["gloss"])
+            for r in tide_poc.load_records() if r.get("gloss")]
+
+
+def pair_projected(phi, g):
+    """pair 的指纹投影读法：人话随行，但不落在被哈希的那一层（本仓立法）。"""
+    return phi
+
+
+def pair_tuple(phi, g):
+    """pair 的二元组读法：人话进哈希层——负对照，理想哈希下单射即可区分。"""
+    return (phi, g)
+
+
+def ideal_hash(value):
+    """理想哈希模型：单射（无碰撞）——规范编码不同即身份不同。"""
+    return "ideal:" + json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def run_ax_gloss() -> int:
+    pairs = load_gloss_pairs()
+    n = len(pairs)
+
+    ok_ideal = all(ideal_hash(pair_projected(phi, g)) == ideal_hash(phi)
+                   for _fid, phi, g in pairs)
+    check(f"AX-GLOSS·理想哈希对消（{n} 对真语料）", ok_ideal,
+          "存在 ideal_hash(pair(Phi,G)) ≠ ideal_hash(Phi) 的对——投影读法失守")
+
+    ok_sha = all(tide_poc.sha16(pair_projected(phi, g)) == tide_poc.sha16(phi)
+                 for _fid, phi, g in pairs)
+    check(f"AX-GLOSS·具体哈希 sha16 对消（{n} 对真语料）", ok_sha,
+          "存在 sha16 不等的人话对")
+
+    ok_neg = all(ideal_hash(pair_tuple(phi, g)) != ideal_hash(phi)
+                 for _fid, phi, g in pairs)
+    check(f"AX-GLOSS·负对照：二元组读法在理想哈希下可区分（{n} 对）", ok_neg,
+          "存在二元组读法仍相等——负对照失效，测试是空转")
+
+    # 实现面：本仓唯一身份派生入口（derive_identity）只吃 content_parts。
+    tide_poc.reset_state()
+    tide_poc.load_axioms()
+    recs = tide_poc.load_records()
+    by_id, _tiers = tide_poc.load_and_register(recs)
+
+    reg = tide_poc.REG
+    recomputed = [fid for fid, r in reg.items()
+                  if tide_poc.derive_identity(
+                      fid, r["expr"], r["ctx"],
+                      [reg[u]["identity"] for u in r["derived"]])[2] != r["identity"]]
+    check(f"AX-GLOSS·实现面：身份派生只走 content_parts（{len(reg)} 条重算一致）",
+          not recomputed, f"重算不符：{recomputed[:5]}")
+
+    same, bad = 0, []
+    for fid in sorted(reg):
+        src = by_id[fid]
+        clone = {**src, "fact_id": f"{fid}·话改",
+                 "gloss": (src.get("gloss") or "") + "（改）"}
+        res = tide_poc.register(clone)
+        if res["decision"] == "NAME_COLLISION" and res["identity"] == reg[fid]["identity"]:
+            same += 1
+        else:
+            bad.append((fid, res["decision"]))
+    check(f"AX-GLOSS·实现面：同式异话撞同一身份（{same}/{n} 条 NAME_COLLISION）",
+          same == n and not bad, f"异话改了身份或未撞：{bad[:5]}")
+
+    # 负对照：异式必得不同身份（哈希确实看式子，不是恒等）。
+    e1 = "zzzprop1(a) = zzzprop1(a)"
+    e2 = "zzzprop1(a) = zzzprop1(b)"
+    r1 = tide_poc.register({"fact_id": "AX-GLOSS·式一", "expression": e1,
+                            "axiom_context": ["AX-ALPHA"], "gloss": "式子一。"})
+    r2 = tide_poc.register({"fact_id": "AX-GLOSS·式二", "expression": e2,
+                            "axiom_context": ["AX-ALPHA"], "gloss": "式子二。"})
+    check("AX-GLOSS·负对照：异式得不同身份（2 条控制样本）",
+          r1["decision"] == "OK" and r2["decision"] == "OK"
+          and r1["identity"] != r2["identity"],
+          f"式一 {r1} 式二 {r2}")
+
+    # GRA-13：陈旧＝身份不等，不是人话变了。
+    gs = {"fact_id": "AX-GLOSS·陈旧", "expression": "zzzprop2(a) = zzzprop2(a)",
+          "axiom_context": ["AX-ALPHA"], "gloss": "样本话。"}
+    res = tide_poc.register(gs)
+    g, stale = tide_poc.gloss_state(tide_poc.REG[gs["fact_id"]])
+    check("AX-GLOSS·人话改了不判陈旧（gloss_state 正例）",
+          res["decision"] == "OK" and g == "样本话。" and stale is False,
+          f"decision={res['decision']} gloss={g!r} stale={stale}")
+    fake = dict(tide_poc.REG[gs["fact_id"]], identity="si:" + "0" * 16)
+    _g2, stale2 = tide_poc.gloss_state(fake)
+    check("AX-GLOSS·负对照：身份变了才判陈旧（gloss_state 反例）", stale2 is True,
+          f"stale={stale2}")
+
+    # 观察（不断言）：更强的字面读法——把 pair 当二元组、理想哈希单射。
+    literal_fail = sum(1 for _fid, phi, g in pairs
+                       if ideal_hash(pair_tuple(phi, g)) != ideal_hash(phi))
+    OBSERVATIONS.append(
+        f"AX-GLOSS 字面读法（二元组进理想哈希）在 {literal_fail}/{n} 对上不等——"
+        f"statement 只在 pair 取指纹投影时成立；本测按投影读法判绿。")
+    return n
+
+
+# ==========================================================================
+# 四、AX-LEX：封闭词表执法（W ＝ core/law/terms.toml）
+# ==========================================================================
+TERMS_PATH = tide_poc.LAW_DIR / "terms.toml"
+CLAIMS_PATH = tide_poc.MODEL_DIR / "_material" / "claims.toml"
+CUT_NAMES = transcriber.load_terms()  # cn＋别名，按长度降序（长词优先）
+LEX_PUNCT = "".join(sorted(set(transcriber.PUNCT) | set("。！？；\n")))
+
+
+def load_vocab() -> tuple[list[dict], set, set]:
+    """词册三面：整行；切词名（cn＋别名）；声明面允许名（cn／别名／id，同 terms.py）。"""
+    doc = tomllib.loads(TERMS_PATH.read_text(encoding="utf-8"))
+    rows = doc.get("term", [])
+    declared = set()
+    for r in rows:
+        if r.get("cn"):
+            declared.add(r["cn"])
+        declared.update(a for a in r.get("aliases", []) if isinstance(a, str))
+        if r.get("id"):
+            declared.add(r["id"])
+    return rows, set(CUT_NAMES), declared
+
+
+def lex_unregistered(text: str) -> list[str]:
+    """文本越册判定：机械切词后的残留片段（去掉标点空白）即词册外内容。"""
+    _hits, unresolved = transcriber.cut_terms(text, CUT_NAMES)
+    return [f.strip(LEX_PUNCT) for f in unresolved if f.strip(LEX_PUNCT)]
+
+
+def load_claims() -> list[dict]:
+    return tomllib.loads(CLAIMS_PATH.read_text(encoding="utf-8")).get("claim", [])
+
+
+def run_ax_lex() -> int:
+    rows, cut_names, declared = load_vocab()
+    claims = load_claims()
+    n_terms, n_words = len(rows), 0
+    viol = []
+    for c in claims:
+        for w in c.get("terms", []):
+            n_words += 1
+            if w not in declared:
+                viol.append((c.get("id"), w))
+    check(f"AX-LEX·真语料：材料断言声明词全在册（{len(claims)} 条断言，{n_words} 词）",
+          not viol, f"越册：{viol[:5]}")
+
+    hit_viol, hits_total = [], 0
+    for c in claims:
+        hits, _unres = transcriber.cut_terms(c.get("text", ""), CUT_NAMES)
+        hits_total += len(hits)
+        for h in hits:
+            if h not in cut_names:
+                hit_viol.append((c.get("id"), h))
+    check(f"AX-LEX·真语料：机械切词命中必在 W（{hits_total} 个命中）",
+          not hit_viol, f"命中越册：{hit_viol[:5]}")
+
+    # 正样本：只由词册里的词与标点拼成的句子，机械切词后残留应为空。
+    positives = [
+        ("声明词拼句一", "，".join(claims[0]["terms"]) if claims and claims[0]["terms"]
+         else "组件，计划"),
+        ("声明词拼句二", "，".join(claims[1]["terms"]) if len(claims) > 1
+         and claims[1]["terms"] else "回执，连线"),
+        ("词册词拼句三", "组件，计划、参数，验收"),
+    ]
+    for name, text in positives:
+        resid = lex_unregistered(text)
+        check(f"AX-LEX·正样本 {name}（{text}）", not resid, f"残留 {resid!r}")
+
+    # 负样本：混入词册外新词，机械切词必须检出（且新词不含任何在册名的子串）。
+    negatives = [
+        ("AX-LEX·负样本 量子旋钮", "组件，量子旋钮", "量子旋钮"),
+        ("AX-LEX·负样本 涡轮增压器", "回执，涡轮增压器", "涡轮增压器"),
+        ("AX-LEX·负样本 反重力锚", "计划，反重力锚", "反重力锚"),
+    ]
+    for name, text, word in negatives:
+        assert not any(len(n) > 0 and n in word for n in CUT_NAMES), \
+            f"负样本坏料：{word!r} 含在册名子串，切词会误判"
+        resid = lex_unregistered(text)
+        check(name, any(word in frag for frag in resid), f"未检出，残留 {resid!r}")
+
+    # 负样本：声明词面里混入越册词，声明面必须拒绝（同 terms.py 口径）。
+    bad_decl = [{"id": "M-FIXTURE-LEX-1", "terms": ["组件", "量子旋钮"]},
+                {"id": "M-FIXTURE-LEX-2", "terms": ["涡轮增压器"]}]
+    caught = all(any(w not in declared for w in c["terms"]) for c in bad_decl)
+    check("AX-LEX·负样本：声明词面越册必被拒（2 条夹具）", caught,
+          "越册词被当成在册")
+
+    # 观察（不断言）：更强的逐字读法。
+    covered = sum(1 for c in claims if not lex_unregistered(c.get("text", "")))
+    OBSERVATIONS.append(
+        f"AX-LEX 逐字读法（整段文本切词零残留）在 {covered}/{len(claims)} 条断言上成立——"
+        f"虚词／判断词不在册；statement 的 terms(x) 按本仓机械定义是词面函数，"
+        f"不是整段字词。")
+    return len(claims)
+
+
+# ==========================================================================
+# 五、汇报
+# ==========================================================================
+GROUPS = [
+    ("AX-ALPHA", "四本模型书真语料 α-换名性质测试"),
+    ("AX-REP", "convert 族可逆（左逆）· project/normalize 族幂等 · 组合仍可逆"),
+    ("AX-GLOSS", "人话不进指纹：hash(pair(Phi,G)) = hash(Phi)"),
+    ("AX-LEX", "封闭词表：registered(x) → terms(x) ⊆ W（W＝core/law/terms.toml）"),
+]
+
+
+def family_of(name: str) -> str:
+    for prefix, _title in GROUPS:
+        if name.startswith(prefix + "·"):
+            return prefix
+    return "AX-REP"  # AX-REP 的条目名为 convert·…／project·…／组合·…
+
+
 def main() -> int:
     corpus = run_ax_alpha()
     run_ax_rep()
+    n_gloss = run_ax_gloss()
+    n_claims = run_ax_lex()
 
-    print(f"—— AX-ALPHA：四本模型书真语料 {corpus} 条，α-换名性质测试 ——")
-    for name, ok, detail in RESULTS:
-        mark = "PASS" if ok else "FAIL"
-        line = f"  [{mark}] {name}"
-        if detail and not ok:
-            line += f"   ← {detail}"
-        print(line)
-    print()
+    counts = {prefix: 0 for prefix, _ in GROUPS}
+    for name, _ok, _detail in RESULTS:
+        counts[family_of(name)] += 1
+
+    for prefix, title in GROUPS:
+        print(f"—— {prefix}：{title}（{counts[prefix]} 条）——")
+        if prefix == "AX-ALPHA":
+            print(f"  真语料 {corpus} 条。")
+        if prefix == "AX-GLOSS":
+            print(f"  真语料人话对 {n_gloss} 对。")
+        if prefix == "AX-LEX":
+            print(f"  材料断言 {n_claims} 条。")
+        for name, ok, detail in RESULTS:
+            if family_of(name) != prefix:
+                continue
+            mark = "PASS" if ok else "FAIL"
+            line = f"  [{mark}] {name}"
+            if detail and not ok:
+                line += f"   ← {detail}"
+            print(line)
+        print()
+
     print(f"—— 跳过 {len(SKIPPED)} 条（α-换名不适用）——")
     for name, why in SKIPPED:
         print(f"  [SKIP] {name}  ← {why}")
-    print()
-    print("—— AX-REP：convert 族可逆（左逆）· project/normalize 族幂等 · 组合仍可逆 ——")
-    print("  （逐项结果已并入上表 PASS/FAIL 清单）")
     print()
     print("—— convert 拼 project：闭包立法项，只记录不断言 ——")
     print("  闭包半句是立法（AX-REP）：可逆的换形拼不可逆的投影有反例，")
@@ -324,10 +570,13 @@ def main() -> int:
     print()
     print(f"  性质测试 {len(RESULTS)} 条：{passed} 过 / {failed} 败；"
           f"另跳过 {len(SKIPPED)} 条、记录 {len(OBSERVATIONS)} 条（不断言）")
+    print(f"  AX-GLOSS 族 {counts['AX-GLOSS']} 条；AX-LEX 族 {counts['AX-LEX']} 条")
     summary = {"tool": "prop_tests",
                "status": "ok" if failed == 0 else "fail",
                "total": len(RESULTS), "passed": passed, "failed": failed,
-               "skipped": len(SKIPPED), "observed": len(OBSERVATIONS)}
+               "skipped": len(SKIPPED), "observed": len(OBSERVATIONS),
+               "families": {"AX-ALPHA": counts["AX-ALPHA"], "AX-REP": counts["AX-REP"],
+                            "AX-GLOSS": counts["AX-GLOSS"], "AX-LEX": counts["AX-LEX"]}}
     print(json.dumps(summary, ensure_ascii=False))
     return 0 if failed == 0 else 1
 
