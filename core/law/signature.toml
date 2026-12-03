@@ -3096,12 +3096,12 @@ note = "P5-E 拆名二批：查一份计划自身是否成环（GRA-04）。与�
 name = "plate"
 kind = "predicate"
 arity = 1
-defined_in = "NPL-01"
+defined_in = ""
 status = "proposed"
-role = "defined"
+role = "primitive"
 type = "id"
 term = ""
-note = "项位被套用，按函数记；左侧出现位：NPL-01。"
+note = "S2 拆名（低风险三条之 plate）：布尔位「有同名铭牌」（谓词读法，ONT-27 的 plate(k) → impl(k)）；取值读法另名 plate_of（NPL-01）。"
 
 [[symbol]]
 name = "plate_at"
@@ -3113,6 +3113,17 @@ role = "primitive"
 type = ""
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "plate_of"
+kind = "function"
+arity = 1
+defined_in = "NPL-01"
+status = "proposed"
+role = "defined"
+type = ""
+term = "plate-of"
+note = "S2 拆名（低风险三条之 plate）：铭牌三格取值（取值读法，NPL-01 的 plate_of(i) = (sig(i), spec(i), prov(i))）。"
 
 [[symbol]]
 name = "plate_sha"

@@ -1132,3 +1132,11 @@ aliases = []
 definition = "某代理某轮的序号，可与节律 N 取余判是否该装。"
 status = "proposed"
 anchor = "对话轮次序号（turn number）；回合计数（round index）。"
+
+[[term]]
+id = "plate-of"
+cn = "铭牌三格"
+aliases = []
+definition = "一份铭牌的取值：口、规格、出处三格（取值读法）。"
+status = "proposed"
+anchor = "工业实践：设备铭牌三要素（标识/规格/出处）。"
