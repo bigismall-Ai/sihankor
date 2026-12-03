@@ -61,7 +61,7 @@ checks = [
 [[rule]]
 fact_id = "ONT-02"
 semantic_label = "设备不认兄弟"
-symbols = ["D", "I", "d", "edge", "imports"]
+symbols = ["D", "I", "d", "edge", "imports", "x", "y"]
 code = ""
 mode = "symbols-only"
 note = "邻条（架构层界陈述）：码侧无对应结构（运行时未实现「设备互不通气」的结构面）——本批只对符号面，留账不判红。"
