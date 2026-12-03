@@ -3367,9 +3367,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> ref"
 term = ""
-note = "指针卡片指向的物件引用。类型待裁：一处吃整份上下文（set content），一处吃单个小节（content），两读不能合一。"
+note = "指针卡片指向的物件引用（吃单个小节）。S 轨拆名：本行留小节读法（content → ref，CTX-16）；吃整份上下文的那处置名 ctx_ref。"
+
+[[symbol]]
+name = "ctx_ref"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set content -> ref"
+term = ""
+note = "整份上下文（set content）的引用句柄。S 轨拆名：由 ref 拆出（照 tokens／ctx_tokens 的整份 vs 小节先例），AGT-13 用。"
 
 [[symbol]]
 name = "referenced"
@@ -5304,9 +5315,20 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
-note = "窗口 t 内投过唤醒事件（催办）。"
+note = "工作片 w 上投过唤醒事件（催办）。S 轨拆名：本行留工作片读法（id，AGT-37）；静默窗口读法已改名 nudged_window。"
+
+[[symbol]]
+name = "nudged_window"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "time"
+term = ""
+note = "静默窗口 t 内投过唤醒事件（催办）。S 轨拆名：由 nudged 拆出（窗口读法，time，AGT-24）。"
 
 [[symbol]]
 name = "member"

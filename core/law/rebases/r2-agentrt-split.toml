@@ -1,0 +1,26 @@
+# 指纹变更申报：R2 agent-runtime 残余类型批（拆 ref／nudged 两读）。
+# 依据：agent-runtime 册残余无类型符号逐条诊断（报告 REPORT-r2-agentrt.md）；
+#   只换名字，不动语义——ref 的整份上下文读法改 ctx_ref；nudged 的静默窗口读法
+#   改 nudged_window（照 tokens／ctx_tokens 拆名先例）。
+# 下游派生条身份随上游变（AGT-37 derived_from 含 AGT-24），一并申报。
+
+[[rebase]]
+fact_id = "AGT-13"
+old = "si:bf165b4c01302b28"
+new = "si:cfa94dcf833b3a4f"
+reason = "ref→ctx_ref（整份上下文读法，set content -> ref）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-24"
+old = "si:46175b7043e45b36"
+new = "si:ed283539a9424a8c"
+reason = "nudged→nudged_window（静默窗口读法，time）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "AGT-37"
+old = "si:30761bce0cdcdd80"
+new = "si:0ae8be0ac48fafb4"
+reason = "上游身份变（AGT-24 已拆名，derived_from 含 AGT-24）"
+ruling = "p2-type-names"

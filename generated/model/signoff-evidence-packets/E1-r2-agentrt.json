@@ -1,0 +1,267 @@
+{
+  "basis": {
+    "evidence_digest": "ed:ce0efe17f0f1b240",
+    "facts": 255,
+    "identities_stable": 252
+  },
+  "changes": [
+    {
+      "fact_id": "AGT-13",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "AGT-24",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "AGT-37",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:ctx_ref",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:nudged",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:nudged_window",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ref",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:ce0efe17f0f1b240",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-13",
+          "AGT-24",
+          "AGT-37",
+          "CTX-16"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-13 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-24 ← AGT-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-37 ← AGT-24",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-16 ← CTX-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-27 ← CTX-06 ∧ CTX-16",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 5,
+        "total_edges": 195
+      },
+      "expected_false": {
+        "count": 5,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-13",
+            "id": "C-AGT-13-b",
+            "note": "引用指空。"
+          },
+          {
+            "fact": "AGT-24",
+            "id": "C-AGT-24-b",
+            "note": "负例：活已干完还催——误投。"
+          },
+          {
+            "fact": "AGT-24",
+            "id": "C-AGT-24-c",
+            "note": "负例：活没干完却没催——漏催。"
+          },
+          {
+            "fact": "AGT-37",
+            "id": "C-AGT-37-b",
+            "note": "负例：连续同结果 12 次已超收口阈（6+4=10）却没强制收卷——必假。"
+          },
+          {
+            "fact": "CTX-16",
+            "id": "C-CTX-16-c",
+            "note": "超限却没转指针。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "AGT-13",
+          "AGT-24",
+          "AGT-37"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "AGT-13",
+            "new": "si:cfa94dcf833b3a4f",
+            "old": "si:bf165b4c01302b28",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "AGT-24",
+            "new": "si:ed283539a9424a8c",
+            "old": "si:46175b7043e45b36",
+            "ruling": "p2-type-names"
+          },
+          {
+            "declared": true,
+            "fact": "AGT-37",
+            "new": "si:0ae8be0ac48fafb4",
+            "old": "si:30761bce0cdcdd80",
+            "ruling": "p2-type-names"
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 39,
+        "fallback_books": [
+          "agent-runtime",
+          "context",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 39（无基线，首次）",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-13：expression 从 'ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))' 改成 'ctx_recorded(a, t) → resolvable(ctx_ref(ctx(a, t)))'",
+          "AGT-13：identity 从 'si:bf165b4c01302b28' 改成 'si:cfa94dcf833b3a4f'",
+          "AGT-24：expression 从 'silent(t) → (nudged(t) ⟺ ¬completed(task))' 改成 'silent(t) → (nudged_window(t) ⟺ ¬completed(task))'",
+          "AGT-24：identity 从 'si:46175b7043e45b36' 改成 'si:ed283539a9424a8c'",
+          "AGT-37：identity 从 'si:30761bce0cdcdd80' 改成 'si:0ae8be0ac48fafb4'",
+          "符号 ctx_ref：新增",
+          "符号 ctx_ref：<row> 从 None 改成 {'name': 'ctx_ref', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'set content -> ref', 'term': '', 'note': '整份上下文（set content）的引用句柄。S 轨拆名：由 ref 拆出（照 tokens／ctx_tokens 的整份 vs 小节先例），AGT-13 用。'}",
+          "符号 nudged：type 从 '' 改成 'id'",
+          "符号 nudged_window：新增",
+          "符号 nudged_window：<row> 从 None 改成 {'name': 'nudged_window', 'kind': 'predicate', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'time', 'term': '', 'note': '静默窗口 t 内投过唤醒事件（催办）。S 轨拆名：由 nudged 拆出（窗口读法，time，AGT-24）。'}",
+          "符号 ref：type 从 '' 改成 'content -> ref'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-13",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-24",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-37",
+            "fails": [],
+            "negative": 1,
+            "positive": 3,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-16",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:a038ab66fce1300e",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:e3240e0400656796"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

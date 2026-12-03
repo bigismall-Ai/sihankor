@@ -82,7 +82,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AGT-13"
 semantic_label = "上下文只记引用"
-expression = "ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))"
+expression = "ctx_recorded(a, t) → resolvable(ctx_ref(ctx(a, t)))"
 gloss = "账上只留版本与引用，引用必须指得到原文。"
 axiom_context = ["AX-HASH", "AX-APPEND"]
 
@@ -183,7 +183,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "AGT-24"
 semantic_label = "静默且未完成才催"
-expression = "silent(t) → (nudged(t) ⟺ ¬completed(task))"
+expression = "silent(t) → (nudged_window(t) ⟺ ¬completed(task))"
 gloss = "全员静默且活没干完才催，干完了再催是误投。"
 derived_from = ["AGT-23"]
 axiom_context = ["AX-CANON-SUBSET"]
