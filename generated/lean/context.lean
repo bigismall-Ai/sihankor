@@ -2,15 +2,14 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 29 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（1 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：7 条公式出真类型（其中 4 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
-  本册 coercion 6 次；用过转换的公式：CTX-02、CTX-22、CTX-24、CTX-27。
-  本册降级 11 处（只计仍走旧译法的公式，逐条注释在公理上方）：
+  混排：8 条公式出真类型（其中 5 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 8 次；用过转换的公式：CTX-02、CTX-14、CTX-22、CTX-24、CTX-27。
+  本册降级 10 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
     · CTX-12：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
-    · CTX-14：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-16：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-16：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
     · CTX-19：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -39,16 +38,13 @@ axiom uGt : U → U → Prop
 axiom L : U
 axiom arg : U → U
 axiom assemble : U → U
-axiom budget : U → U
 axiom canonical : U → U
 axiom changed : U → U → Prop
 axiom cost : U → U
 axiom covers : U → U → Prop
 axiom ctx : U → U → U
 axiom ctx.refs : U → U
-axiom ctx_tokens : U → U
 axiom ctx_version : U → U → U
-axiom declared : U → Prop
 axiom declared_slot : U → Prop
 axiom declared_unknown : U → Prop
 axiom decompose : U → Prop
@@ -113,7 +109,7 @@ axiom checkpoint : SContent → Nat → Prop
 axiom cold_face : SId → Nat → List SContent
 axiom ctx : SId → Nat → List SContent
 axiom ctx_tokens : List SContent → Nat
-axiom declared : List SContent → Prop
+axiom declared : {α : Type} → α → Prop
 axiom divisible : Nat → Nat → Prop
 axiom handoff : SId → SId → Nat → Prop
 axiom u_inline : SId → SContent → Prop  -- 原 inline
@@ -198,10 +194,11 @@ axiom F_CTX_12 (a t : U) : (Iff (stale (ctx a t)) (∃ s : U, (And (uBool (u_sec
 --   原文：handoff(a, b, t) → declared(shared(a, b))
 axiom F_CTX_13 (a b : SId) (t : Nat) : ((Coerced.handoff a b t) → (Coerced.declared (Coerced.shared a b)))
 
--- [CTX-14] 预算双面
+-- [CTX-14] 预算双面（真类型，经 coercion）
 --   原文：ctx_tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))
---   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_CTX_14 (a t : U) : (And (uLe (ctx_tokens (ctx a t)) (budget a)) (declared (budget a)))
+--   注：coercion id→content（budget 的实参）
+--   注：coercion id→content（budget 的实参）
+axiom F_CTX_14 (a : SId) (t : Nat) : (And ((Coerced.ctx_tokens (Coerced.ctx a t)) ≤ (Coerced.budget a)) (Coerced.declared (Coerced.budget a)))
 
 -- [CTX-15] 小节必有已声明种类（真类型）
 --   原文：selected(s, t) → declared(kind_of(s))
