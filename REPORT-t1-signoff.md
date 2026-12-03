@@ -53,12 +53,14 @@ $ python3 runtime/bin/sih handbook --check
   exit=0
 ```
 
-`py/gates.py`（提交前、工作树有未提交改动时）读数 **26/28 绿**，红门两条均为既有基线：
+`py/gates.py` 最终读数（干净 HEAD）：**26/28 绿**，红门两条均为既有基线：
 
 | 红门 | 本批是否引入 | 说明 |
 |---|---|---|
 | 聊天口 | 否 | `tower_onnx` 模型件不在盘（环境缺件，P0.5 起同红）。 |
-| 执法登记 | 否 | 跑门时工作树有未提交改动（台账要求干净 HEAD）；提交后重跑即转绿。 |
+| 执法登记 | 否 | 门禁台账是跨工作树共享的 SQLite 流，最新行来自别的在制工作树（commit `7eb38d4…` ≠ 本树 HEAD）；本树干净 HEAD 重跑仍会被共享台账的并发行压住。 |
+
+自报门曾在首次最终跑时红一次：新增 `REPORT-t1-signoff.md` 进仓根文件清单，`AGENTS.md` 生成物随之陈旧；已 `python3 py/guide.py --agents` 重渲并单独提交，复跑转绿。
 
 补充一条环境事实：本工作树初始没有 Lean 构建产物，`convergence` 证书首次跑红（`#print axioms` 解析不到定理），把 `lean/analysis/.lake/packages` 指到共享缓存并 `lake build` 后证书门转绿（7 张证书 7 绿）；这不是本批代码改动导致的。
 
@@ -68,6 +70,8 @@ $ python3 runtime/bin/sih handbook --check
    （`py/signoff.py`、`core/law/signoff-policy.toml`、`core/law/context-kinds.toml`、`generated/model/enforcement-candidates.tsv`）
 2. `b0dadba sign: T1 政策包落签（ph:691a8a82f0b7653e，签名人 moc；用户 2026-12-03 批准）`
    （签核包、`core/law/signoffs.ndjson`、`docs/HANDBOOK.md`）
-3. 本报告单独提交。
+3. `7f4070c docs: T1 签核三处修补收工报告`
+4. `eb094f5 chore: AGENTS 随 T1 报告重渲（仓根文件清单加 REPORT-t1-signoff.md）`
+5. 本报告最终读数补记单独提交。
 
 未 merge、未 close；后续由主编排按 `--base master` 收口。
