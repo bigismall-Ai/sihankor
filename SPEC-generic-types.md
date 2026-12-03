@@ -12,18 +12,39 @@
 
 配套一条硬口径：**10 本已真类型的书在整条迁移线上必须保持 `typed` 且逐字节不变**——这条一破即停，因为它是「引擎改动没污染既有执法面」的唯一机械证据。
 
-### 今日基线（本件写作时实测，可复算，见附录 B）
+### 基线（G1 写作时，2026-12-03；旧数，留档）
 
-| 读数 | 现值 |
+| 读数 | G1 写作时 |
 |---|---|
 | 模型书 | 14 本（真类型 10／退旧译法 4：agent-runtime、context、nameplate-registry、tide-transaction） |
 | 公式级类型错误 | **54 条**（agent-runtime 24｜context 16｜nameplate 8｜tide 6） |
-| `expr-gap` 登记缺口 | 12 条（declared、gate、declared_effect、declared_risk、plate_at、invoked、impls、judged、stalled、count、spec、edge.all） |
-| 泛型能直接清掉的错误 | **9 条**（spec 4｜impls 2｜gate 1｜invoked 1｜count+edge.all 合打 1） |
-| 泛型会**新暴露**的错误 | **2 条**（LSE-06、NPL-06——都是「自由变量原来被窄签名偷偷钉住种类」，见 §九 B1） |
-| 迁移后翻成 `typed` 的书 | **0 本**（54→47，见 §九：剩下 47 条不是泛型缺口） |
+| `expr-gap` 登记缺口 | 12 条 |
+| 泛型能直接清掉的错误 | **9 条** |
+| 泛型会**新暴露**的错误 | **2 条**（LSE-06、NPL-06） |
+| 迁移后翻成 `typed` 的书 | **0 本**（54→47） |
 
-**这张表是本件最重要的一句话**：泛型是对的、是必须做的，但它**不会**让四本缺口书变绿——那四本书剩下的 47 条错是「内容 vs 标识」「时 vs 计」这类**种类对齐**问题，属另一条线。谁把「做了泛型」报成「四本书翻绿」，就是拿归因骗人（AGENTS 效果归因分级：跨组件同批改动一律 confounded）。
+### L2 施工前复算（L1 合并点 `6d4ca233`，2026-12-04）
+
+| 读数 | 复算值 |
+|---|---|
+| 模型书 | 15 本（L1 后新增 ledger；真类型 11／退旧译法 4：agent-runtime、context、nameplate-registry、tide-transaction） |
+| 语义档未定公式 | **13 条**（agent-runtime 4｜context 2｜nameplate 6｜tide 1；ledger 已由 M1 补型翻 typed） |
+| 降级 | **28 处** |
+| 推导边／见证／签核 | 198 边红 0；见证 755/755；签核 151/151 |
+
+### L2 施工后复算（`law/full-generic` 收口，2026-12-04）
+
+| 读数 | 收口值 | 变化 |
+|---|---|---|
+| 真类型书 `typed` | **12 本**（新增 tide-transaction） | +1 |
+| `typed_skolem` | 0 本（agent-runtime 整册 fallback；skolem 只出现在混合片段） | — |
+| 退旧译法 | 3 本（agent-runtime、context、nameplate-registry） | −1 |
+| 语义档未定公式 | **5 条**（agent-runtime 3｜context 1｜nameplate 1） | 13→5 |
+| 降级 | **18 处** | 28→18 |
+| 引擎/Lean 判定不一致 | 0 条 | — |
+| 11 本原 typed 书生成物 | **逐字节不变**（ledger 在内） | 哈希闸 |
+
+**归因（confounded）**：本批多符号同批落地，且 tide 翻绿是 count＋edge.all 两条合打的结果；不得把某本书翻绿归到单个符号头上。剩下 5 条不是泛型缺口：AGT-15（铭牌字段语义裁定）、AGT-19（取证来源裁定）、AGT-21（invoked 设备位残留 d 种类未定）、CTX-16 第一层（kind_of 种类对齐）、NPL-06（reg 钉法需机制裁定，本批停点）。
 
 ---
 
@@ -463,7 +484,9 @@ CAND = {                                   # 候选泛型签名（本件 §1.4 �
 # （脚本全文在工单附件；关键点：L.Inferencer.__init__ 里把 self 挂到全局，dict.get 用它的 counter）
 ```
 
-**实测读数（2026-12-03，Lean 4.35.0，本仓 master 基底）**
+**实测读数（2026-12-03，Lean 4.35.0，本仓 master 基底；G1 写作时探针，L1 前旧数）**
+
+> 下表是 G1 写作时的近似探针读数，**不得当 L2 收口读数复用**。L2 正式读数见 §〇「L2 施工后复算」与 `REPORT-l2-fullgen.md`。
 
 ```
 基线 54 条

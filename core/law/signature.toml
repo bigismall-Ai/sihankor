@@ -1158,9 +1158,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set * -> count"
+type = "∀ α. set α -> count"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L1 最小泛型：`set *` 收任意元素种类的集合（set claim／content／id…），非集合拒。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L2 完整泛型（G1 B2）：基数对任何元素种类都成立，故无界 `∀ α`（不加 bound 是假精确）；`set *` 是其糖。"
 
 [[symbol]]
 name = "covered"
@@ -1290,9 +1290,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "set *"
+type = "∀ α ∈ {count, content, set content, set claim, id, claim}. α"
 term = "declared-value"
-note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。L1 最小泛型：`set *` 收任意元素种类的集合，单个值（content／count）拒。"
+note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。L2 完整泛型（G1 B5）：六读有限域（计数／字段值／种类集／共享集／标识／断言），谓词只写参数位。"
 
 [[symbol]]
 name = "declared_effect"
@@ -1587,9 +1587,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> set id"
+type = "∀ α ∈ {id, set id}. α -> set id"
 term = "wiring"
-note = "下挂名词位：某个点（id）的全部边（一元）。R3 定 id → set id：TID-11 的 edge.all(x) 与 anchor.edge.all（id → set id）同口径。THM-01 的 edge.all(G)（G 是 set id）是另一受事种类，连同 count 的泛型缺口另记 expr-gap。"
+note = "下挂名词位：某个点（id）或一张图（set id）的全部边（一元）。R3 定返回恒 set id：TID-11 的 edge.all(x) 与 anchor.edge.all（id → set id）同口径。L2 完整泛型（G1 B5）：点读（id）与图读（set id）两受事；与 count 同批清 THM-01。"
 
 [[symbol]]
 name = "effect"
@@ -1810,9 +1810,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "claim -> claim"
+type = "∀ α ∈ {claim, content, set claim}. α -> claim"
 term = "gate"
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L2 完整泛型（G1 B3）：三读＝断言（claim）／铭牌规格（content）／登记册（set claim），返回恒 claim；有限域防「任何东西都过闸」假绿。"
 
 [[symbol]]
 name = "gateway"
@@ -2600,9 +2600,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "id -> id"
+type = "∀ α ∈ {id, content}. id -> α"
 term = ""
-note = "代理 a 调用了设备 d。"
+note = "代理 a 调用了设备 d。L2 完整泛型（G1 B4）：代理位恒 id，设备位两读（id 标识／content 内容）；有限域防「任何东西都是设备」假绿。"
 
 [[symbol]]
 name = "is_commit"
@@ -2974,9 +2974,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> state"
+type = "∀ α ∈ {id, content}. α -> state"
 term = "object-state"
-note = "P5-E 拆名二批：一个运行对象（代理／租约／潮汐结果）当下的状态。AGT-21/22/25、LSE-01/02/03/04/05/14、THM-02；与断言宿主态 state（claim -> state，EVI-03）分名。"
+note = "P5-E 拆名二批：一个运行对象（代理／租约／潮汐结果）当下的状态。AGT-21/22/25、LSE-01/02/03/04/05/14、THM-02；与断言宿主态 state（claim -> state，EVI-03）分名。L2 完整泛型（诊断补表）：对象位 id（代理标识）／content（对象内容）两读；有界防「任何东西都有状态」假绿。"
 
 [[symbol]]
 name = "output"
@@ -3220,9 +3220,9 @@ arity = 1
 defined_in = "RT-01"
 status = "proposed"
 role = "defined"
-type = "set claim -> content"
+type = "∀ α ∈ {id, set claim}. α -> content"
 term = ""
-note = "项位被套用，按函数记；左侧出现位：RT-01。"
+note = "项位被套用，按函数记；左侧出现位：RT-01。L2 完整泛型（G1 补表）：标识（铭牌 id）与断言集（roundtrip 的 form）两读；窄修成 id 会破 RT-01/05，故必须泛型。"
 
 [[symbol]]
 name = "pure"
@@ -3525,9 +3525,9 @@ arity = 1
 defined_in = "RT-09"
 status = "proposed"
 role = "defined"
-type = "set claim"
+type = "∀ α ∈ {set claim, ref}. α"
 term = ""
-note = "布尔位出现，按谓词记；左侧出现位：RT-09。"
+note = "布尔位出现，按谓词记；左侧出现位：RT-09。L2 完整泛型（诊断补表）：断言集（roundtrip／context 的 query）与引用（context 的 ref(s)、agent-runtime 的 ctx_ref）两读；有限域防「任何值都可解析」假绿。"
 
 [[symbol]]
 name = "responded_tokens"
@@ -3748,9 +3748,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "claim -> content"
+type = "∀ α ∈ {claim, id}. α -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L2 完整泛型（G1 B3）：两读＝断言（claim）与标识（id），返回恒 content；有限域防「任何东西都有规格」假绿。"
 
 [[symbol]]
 name = "spent"
@@ -5370,9 +5370,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "id -> set id"
+type = "∀ β ∈ {claim, id}. id -> set β"
 term = ""
-note = "一段工作的实现者集合（项位被套用，按函数记）。类型待裁：count 只吃 set claim，实现者集合是代理（content），跨种类无升降档。"
+note = "一段工作的实现者集合（项位被套用，按函数记）。L2 完整泛型（G1 B4）：w 是工作标识（id），元素种类随读法变（count 读 claim／verifiers 同集读 id）；β 只在返回位，未落定按 D6 skolem 成不透明种类。"
 
 [[symbol]]
 name = "verifiers"
@@ -6796,3 +6796,13 @@ role = "primitive"
 type = "id"
 term = ""
 note = "control_page(p)：p 是控制页（genesis／checkpoint，检查点覆盖豁免面）；PGL-14。（名避 memory 册自由变量 control——规矩册批改定）"
+
+# ── 自由变量类型预登记（[[freevar]]，L2 泛型 B1）────────────────────────────
+# 纯项位裸名按「自由变量／对象实参」不入符号表（见文件头取词口径）；但有些自由变量
+# 原先的种类是某个窄签名副作用的产物，签名一泛型就悬空。这里把它们钉成显式数据：
+# 输出仍是公式的显式参数（不是常量公理），只是种类确定，生成物逐字节不变。
+# 引擎面：py/lean_sketch.py 的 load_free_var_types；只作用于 --semantic 推理。
+[[freevar]]
+name = "active_leases"
+type = "set claim"
+note = "L2 泛型 B1：在手租约集合（LSE-06 的 count 操作数）。原由 `count : set claim -> count` 的窄签名副作用钉成 set claim；count 升格为 ∀ α 后改由本行登记，元素种类不悬空。"
