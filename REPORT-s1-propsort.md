@@ -106,6 +106,27 @@ env PYTHONPATH=py PATH="$HOME/.elan/bin:$PATH" python3 experiments/s1-propsort/p
   等旧行号），与 `sorts.toml` 改动无关。
 - 本轨没有新增红门。
 
+### 3.5 收口闸 close（`--base master`）
+
+```
+python3 py/taskbook.py close --base master
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✗ 考题实跑绿——没有可跑的考题件名（test_*.py）
+  ✗ gates 两趟对照——第二趟比基线多红：证书、真机运行时
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check 绿）
+  ✓ commit 信息含批号/规范前缀
+── 合计：3/5 项红（close 只核验，不合并）
+```
+
+- 前两项红是“没有 `test_*.py` 考题件”——本轨的验收本身（真谓词进 prop 位）
+  现在就是红的，不拿一个假绿的考题件充数；与 `REPORT-t5-types.md` 同款处置。
+- `证书`红＝本机 mathlib 未装配（`CONV-01／CONV-07` 环境缺件，非证明失败）；
+  `聊天口`红＝`tower_onnx` 模型件不在盘；`执法登记`红＝本机门禁台账/候选面旧账。
+  这三道在加行前的基线里也在红名单（`证书`在 close 台账基线 d57bb96b 时不在，
+  因为那台当时 mathlib 在位；本工作树实测基线即红）。
+- `真机运行时`在 close 的连续两趟里偶发红一次；单独连跑两次
+  `python3 py/runtime_tests.py` 均为 **46/46 绿**，属环境偶发，不是本轨改动。
+
 ## 四、阻塞点：为什么“一行数据”不够
 
 类型推理里的“命题”是内部类型 `PROP = Ty("Prop")`，而 `sorts.toml` 的
@@ -146,7 +167,8 @@ if row["params"] == 0 and row["lean"] == "Prop":
 提交（细粒度，未 merge）：
 - `9a81840 feat(law): sorts.toml 立第 18 种类 prop（Lean Prop）`
 - `b78a412 feat(law): 词册补命题（prop）词条`
-- 第三笔：本报告＋夹具（随本件入仓）。
+- `65c4b27 docs: s1-propsort 边界自证（一行数据不够接真实谓词）`（报告＋夹具＋AGENTS 重渲）
+- 第四笔：本报告补记 close 读数。
 
 ## 六、下一步（需要拍板）
 
