@@ -2602,7 +2602,7 @@ status = "proposed"
 role = "primitive"
 type = "id -> id"
 term = ""
-note = "代理 a 调用了设备 d。N1 收口（AGT-21）：设备位收窄为 id——全仓 6 处第 2 实参均被 id 类谓词（registered／effect／rec_pair 的 prod id id）约束，AGT-31 的 must_review_cmd／pending_sign 走 id→content 取值 coercion；这是收紧不是放宽。原 L2 泛型 id -> α 见 rebase 申报。"
+note = "代理 a 调用了设备 d。N1 收口（AGT-21）：设备位收窄为 id——全仓 6 处第 2 实参均被 id 类谓词（registered／effect／rec_pair 的 prod id id）约束，AGT-31 的 must_review_cmd／pending_sign 走 id→content 取值 coercion；这是收紧不是放宽。原 L2 泛型 id -> α 的处置见 expr-gap 台账 invoked 条目（签名改动不产生公式身份波）。"
 
 [[symbol]]
 name = "is_commit"
