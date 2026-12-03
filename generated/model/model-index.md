@@ -1,4 +1,4 @@
-<!-- source: ledger@15c4822cd627e977 -->
+<!-- source: ledger@a34c264a870986c9 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -203,7 +203,7 @@
 - NPL-17｜权限判定序闭集｜alpha_normalized｜`(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))`｜人话：判值只有三档，冲突按禁止＞询问＞允许取严。｜公理：AX-CANON-SUBSET｜回指：←M-238
 - NPL-18｜不擅自降级｜alpha_normalized｜`path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))`｜人话：走不通就停下上报，不许自动改换路径。｜公理：AX-CANON-SUBSET｜回指：←M-239
 - ONT-01｜基础件带口｜alpha_normalized｜`sig(i) = (In(i), Out(i))`｜人话：基础件都标明吃进什么、吐出什么。｜公理：AX-CANON-SUBSET｜回指：←M-048
-- ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ ¬edge(D, D)`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET｜回指：←M-049
+- ONT-02｜设备不认兄弟｜alpha_normalized｜`imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))`｜人话：设备只引用基础件，互相不通气。｜公理：AX-CANON-SUBSET｜回指：←M-049
 - ONT-03｜总台独拼｜alpha_normalized｜`compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D`｜人话：拼装只许总台动手。｜公理：AX-CANON-SUBSET｜回指：←M-050
 - ONT-04｜口对不上不接｜alpha_normalized｜`connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))`｜人话：口子对不上就接不上，接缝必须显式。｜公理：AX-CANON-SUBSET｜回指：←M-051
 - ONT-05｜桥即基础件｜alpha_normalized｜`∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)`｜人话：换格式必须过桥，桥本身是基础件。｜公理：AX-CANON-SUBSET｜回指：←M-052
@@ -248,7 +248,7 @@
 - RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
-- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
+- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
 - THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET｜回指：←M-072
 - TID-01｜波及面｜alpha_normalized｜`Affect(x) = closure(G, x)`｜人话：改动波及谁，沿正向闭包现算。｜公理：AX-HASH｜回指：←M-061
 - TID-02｜哈希门控｜alpha_normalized｜`wave(u, v) ⟺ hash(v) ≠ hash(u)`｜人话：输出没变，波就地停下。｜公理：AX-HASH｜回指：←M-062

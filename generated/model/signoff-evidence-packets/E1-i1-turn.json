@@ -1,0 +1,1443 @@
+{
+  "basis": {
+    "evidence_digest": "ed:28537649e8229162",
+    "facts": 255,
+    "identities_stable": 252
+  },
+  "changes": [
+    {
+      "fact_id": "ONT-02",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "RT-05",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "THM-03",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:L0",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:L1",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:advanced",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:call_in_turn",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:calls_in_turn",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:changed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:cold_face",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ctx",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ctx_recorded",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ctx_version",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:dropped",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:edge",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:handoff",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:intent.P_post",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:intent.P_pred",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:intent.P_s",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:intent.P_upd",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:intent.Z",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:intent.log_odds",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:last_progress",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:nudged_window",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:payload",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:payload_hash",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:query",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:recorded",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:responded_tokens",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:result_in_turn",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:sections",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:selected",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:serialize",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:silent",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:spent",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:stable_prefix",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:stall_threshold",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:stalled",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:turn_at",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:turn_no",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:wo.snap",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "terms:serialize",
+      "kinds": [
+        "terms_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:28537649e8229162",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-04",
+          "AGT-06",
+          "AGT-13",
+          "AGT-14",
+          "AGT-17",
+          "AGT-23",
+          "AGT-24",
+          "AGT-35",
+          "AGT-36",
+          "AGT-39",
+          "AUD-06",
+          "CTX-01",
+          "CTX-02",
+          "CTX-03",
+          "CTX-04",
+          "CTX-05",
+          "CTX-07",
+          "CTX-10",
+          "CTX-11",
+          "CTX-12",
+          "CTX-13",
+          "CTX-14",
+          "CTX-15",
+          "CTX-17",
+          "CTX-23",
+          "CTX-23-full",
+          "CTX-24",
+          "CTX-25",
+          "CTX-26",
+          "CTX-27",
+          "CTX-28",
+          "GRA-06",
+          "INT-09",
+          "INT-10",
+          "INT-11",
+          "INT-12",
+          "INT-15",
+          "INT-16",
+          "ONT-02",
+          "RT-05",
+          "THM-03"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-04 ← CTX-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-13 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-14 ← CTX-10",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "AGT-17 ← INT-02 ∧ INT-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-23 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-24 ← AGT-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-35 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-36 ← AGT-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-37 ← AGT-24",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-39 ← AGT-07",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-45 ← AGT-06 ∧ LSE-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AUD-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AUD-08 ← AUD-06 ∧ AUD-07",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-10 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-11 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-12 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-13 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-14 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-15 ← CTX-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-16 ← CTX-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-17 ← CTX-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-18 ← CTX-05 ∧ CTX-08",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-19 ← CTX-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-20 ← CTX-05 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-22 ← CTX-05 ∧ CTX-17",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-23 ← CTX-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-23-full ← CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-24 ← CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-25 ← CTX-01",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-26 ← CTX-01",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-27 ← CTX-06 ∧ CTX-16",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-28 ← CTX-15",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "GRA-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "GRA-07 ← GRA-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "INT-09 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "INT-10 ← INT-09",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "INT-11 ← INT-09 ∧ INT-10",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "INT-12 ← INT-11",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "INT-15 ← INT-14 ∧ INT-16",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "INT-16 ← INT-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "LSE-02 ← CTX-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "LSE-03 ← CTX-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "LSE-06 ← AGT-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-01 ← AGT-16 ∧ CTX-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "MEM-02 ← AGT-20 ∧ CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "MEM-03 ← ANC-08 ∧ CTX-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-04 ← CTX-02 ∧ CTX-14",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-05 ← AGT-20 ∧ CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "ONT-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "RT-05 ← THM-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "THM-03 ← TID-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 58,
+        "total_edges": 195
+      },
+      "expected_false": {
+        "count": 51,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-04",
+            "id": "C-AGT-04-b",
+            "note": "该轮版本号没入账。"
+          },
+          {
+            "fact": "AGT-06",
+            "id": "C-AGT-06-b",
+            "note": "花费超预算。"
+          },
+          {
+            "fact": "AGT-13",
+            "id": "C-AGT-13-b",
+            "note": "引用指空。"
+          },
+          {
+            "fact": "AGT-14",
+            "id": "C-AGT-14-b",
+            "note": "自报花费与两段之和对不上。"
+          },
+          {
+            "fact": "AGT-14",
+            "id": "C1-AGT-14-self-report-excluded",
+            "note": "自报面不入账：把自报总数 99999 当作 responded_tokens 时与逐条相加（340）对不上——「无自报」的机械指纹（登记册 AGT-14 行钉 claim_checks.spent_tokens_sums_ledger 的负例同源）。"
+          },
+          {
+            "fact": "AGT-17",
+            "id": "C-AGT-17-b",
+            "note": "负例：验收 c2 没带来源标记——包线里有一条裸验收，开工即违例。"
+          },
+          {
+            "fact": "AGT-17",
+            "id": "C-AGT-17-c",
+            "note": "负例：包线是空的——没有验收命令还开工，违非空腿。"
+          },
+          {
+            "fact": "AGT-23",
+            "id": "C-AGT-23-b",
+            "note": "负例：有人有推进——不算静默。"
+          },
+          {
+            "fact": "AGT-23",
+            "id": "C-AGT-23-c",
+            "note": "负例：全员没推进却报静默——判据反了。"
+          },
+          {
+            "fact": "AGT-24",
+            "id": "C-AGT-24-b",
+            "note": "负例：活已干完还催——误投。"
+          },
+          {
+            "fact": "AGT-24",
+            "id": "C-AGT-24-c",
+            "note": "负例：活没干完却没催——漏催。"
+          },
+          {
+            "fact": "AGT-35",
+            "id": "C-AGT-35-b",
+            "note": "负例：调用在轮内但结果落窗外——配对断裂（模型看到没有响应的调用）必假。"
+          },
+          {
+            "fact": "AGT-35",
+            "id": "C-AGT-35-c",
+            "note": "负例：配对没破，但修复动作没留痕——静默修复必假。"
+          },
+          {
+            "fact": "AGT-36",
+            "id": "C-AGT-36-b",
+            "note": "负例：差值同样超阈，但窗口内有新推进——有新进展就不许判停滞。"
+          },
+          {
+            "fact": "AGT-39",
+            "id": "C-AGT-39-b",
+            "note": "负例：一轮六次调用超上限五次——越界必假。"
+          },
+          {
+            "fact": "CTX-01",
+            "id": "C-CTX-01-b",
+            "note": "装配结果与登记上下文不一致。"
+          },
+          {
+            "fact": "CTX-02",
+            "id": "C-CTX-02-b",
+            "note": "十二 token 超十 token 预算。"
+          },
+          {
+            "fact": "CTX-03",
+            "id": "C-CTX-03-b",
+            "note": "丢了却没记：静默截断。"
+          },
+          {
+            "fact": "CTX-04",
+            "id": "C-CTX-04-b",
+            "note": "哈希对不上登记版本。"
+          },
+          {
+            "fact": "CTX-05",
+            "id": "C-CTX-05-b",
+            "note": "有查询可解但没命中。"
+          },
+          {
+            "fact": "CTX-07",
+            "id": "C-CTX-07-b",
+            "note": "子代理多出 s9。"
+          },
+          {
+            "fact": "CTX-10",
+            "id": "C-CTX-10-b",
+            "note": "花费对不上上下文开销。"
+          },
+          {
+            "fact": "CTX-11",
+            "id": "C-CTX-11-b",
+            "note": "小节不服务任何意图。"
+          },
+          {
+            "fact": "CTX-12",
+            "id": "C-CTX-12-b",
+            "note": "小节变了，上下文却不陈旧。"
+          },
+          {
+            "fact": "CTX-13",
+            "id": "C-CTX-13-b",
+            "note": "共享没声明。"
+          },
+          {
+            "fact": "CTX-14",
+            "id": "C-CTX-14-b",
+            "note": "超预算。"
+          },
+          {
+            "fact": "CTX-14",
+            "id": "C-CTX-14-c",
+            "note": "预算没声明。"
+          },
+          {
+            "fact": "CTX-15",
+            "id": "C-CTX-15-b",
+            "note": "选中了，但种类没在注册表声明。"
+          },
+          {
+            "fact": "CTX-17",
+            "id": "C-CTX-17-c",
+            "note": "账上记的指纹对不上原文的哈希（记的是另一份原文的指纹）。"
+          },
+          {
+            "fact": "CTX-17",
+            "id": "C-CTX-17-d",
+            "note": "指纹算对了却没记账（未记录即违）。"
+          },
+          {
+            "fact": "CTX-23",
+            "id": "C-CTX-23-a2",
+            "note": "逐出了却没标类（无名逐出）：违——凡逐出必标类。"
+          },
+          {
+            "fact": "CTX-23",
+            "id": "C-CTX-23-a3",
+            "note": "逐出了、标了类，但 why 不在闭集内（越闭集的标类）：违——闭集由数据件说了算。"
+          },
+          {
+            "fact": "CTX-23-full",
+            "id": "C-CTX-23f-a2",
+            "note": "挤不下就逐出、但没证伪：违完整语义（挤不是逐出的理由）。"
+          },
+          {
+            "fact": "CTX-24",
+            "id": "C-CTX-24-a2",
+            "note": "冷面非空且轮次合节律，却没装检查点：违——该装不装。"
+          },
+          {
+            "fact": "CTX-25",
+            "id": "C-CTX-25-b",
+            "note": "负例：易变小节落进稳定前缀段——违律。"
+          },
+          {
+            "fact": "CTX-26",
+            "id": "C-CTX-26-b",
+            "note": "负例：动态节排在静态节之前——违律。"
+          },
+          {
+            "fact": "CTX-27",
+            "id": "C-CTX-27-b",
+            "note": "负例：超预算、无损已达标却做了摘要——违律。"
+          },
+          {
+            "fact": "CTX-28",
+            "id": "C-CTX-28-b",
+            "note": "负例：槽位未声明——违律。"
+          },
+          {
+            "fact": "CTX-28",
+            "id": "C-CTX-28-c",
+            "note": "负例：槽位越闭集——违律。"
+          },
+          {
+            "fact": "INT-09",
+            "id": "C-INT-09-b",
+            "note": "同料但预测值给错（1/4≠1/3），必假。"
+          },
+          {
+            "fact": "INT-10",
+            "id": "C-INT-10-b",
+            "note": "同 a 料但 Z 给错（1/2≠61/192），必假（初版负例自己算出来恰好为真，勘正）。"
+          },
+          {
+            "fact": "INT-11",
+            "id": "C-INT-11-b",
+            "note": "更新值给错（1/2≠16/61），必假。"
+          },
+          {
+            "fact": "INT-12",
+            "id": "C-INT-12-b",
+            "note": "同 a 料但跳后值给错（16/61≠19/61），必假。"
+          },
+          {
+            "fact": "INT-15",
+            "id": "C-INT-15-b",
+            "note": "回退尺给错（0≠1），必假。"
+          },
+          {
+            "fact": "INT-16",
+            "id": "C-INT-16-b",
+            "note": "边缘值给错（30/61），必假。"
+          },
+          {
+            "fact": "GRA-06",
+            "id": "B5-19",
+            "note": "自称有环（cycle 记真），可 n1→n2 那条边去的 n2 不在 n1 的闭包里（闭包只有 n1）：走得出去走不回来，没有环。"
+          },
+          {
+            "fact": "AUD-06",
+            "id": "B5-29",
+            "note": "自称只看不改（readonly 记真），可它碰过的那一片前后指纹 h1≠h2：写过了还说自己没写。"
+          },
+          {
+            "fact": "ONT-02",
+            "id": "LB-02",
+            "note": "引用里混进一个不是基础件的 x1：越界引用。"
+          },
+          {
+            "fact": "ONT-02",
+            "id": "LB-03",
+            "note": "设备之间自己连了一条边：兄弟通气了。"
+          },
+          {
+            "fact": "RT-05",
+            "id": "RC-09",
+            "note": "指纹与现行材料一致，却判陈旧：陈旧不是算出来的。"
+          },
+          {
+            "fact": "THM-03",
+            "id": "TT-26",
+            "note": "失败的潮却改了账本：无痕这一条破了。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "ONT-02",
+          "RT-05",
+          "THM-03"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "ONT-02",
+            "new": "si:4ee179c996242bfd",
+            "old": "si:eef3cb30e6df978b",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "RT-05",
+            "new": "si:15c6625bf745ffc6",
+            "old": "si:8c7e0dbee6e5ec81",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "THM-03",
+            "new": "si:67855f8cf2717be7",
+            "old": "si:0ebbb9fd3af9e046",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 30,
+        "fallback_books": [
+          "agent-runtime",
+          "context",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 30（无基线，首次）",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "ONT-02：expression 从 'imports(d) ⊆ I ∧ ¬edge(D, D)' 改成 'imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))'",
+          "ONT-02：identity 从 'si:eef3cb30e6df978b' 改成 'si:4ee179c996242bfd'",
+          "RT-05：identity 从 'si:8c7e0dbee6e5ec81' 改成 'si:15c6625bf745ffc6'",
+          "THM-03：expression 从 '¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)' 改成 '¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)'",
+          "THM-03：identity 从 'si:0ebbb9fd3af9e046' 改成 'si:67855f8cf2717be7'",
+          "符号 L0：type 从 'content' 改成 'set content'",
+          "符号 L1：type 从 'content' 改成 'set content'",
+          "符号 advanced：type 从 'content -> time' 改成 'content -> count'",
+          "符号 call_in_turn：type 从 'id -> id' 改成 'count -> id'",
+          "符号 calls_in_turn：type 从 'id -> id -> count' 改成 'id -> count -> count'",
+          "符号 changed：type 从 'content -> time' 改成 'content -> count'",
+          "符号 cold_face：type 从 'id -> time -> set content' 改成 'id -> count -> set content'",
+          "符号 ctx：type 从 'id -> id -> set content' 改成 'id -> count -> set content'",
+          "符号 ctx_recorded：type 从 'id -> time' 改成 'id -> count'",
+          "符号 ctx_version：type 从 'id -> id -> content' 改成 'id -> count -> content'",
+          "符号 dropped：type 从 'content -> time' 改成 'content -> count'",
+          "符号 edge：type 从 'set id -> set id' 改成 'id -> id'",
+          "符号 handoff：type 从 'id -> id -> id' 改成 'id -> id -> count'",
+          "符号 intent.P_post：type 从 'time -> id -> state -> real' 改成 'count -> id -> state -> real'",
+          "符号 intent.P_pred：type 从 'time -> id -> state -> real' 改成 'count -> id -> state -> real'",
+          "符号 intent.P_s：type 从 'time -> state -> real' 改成 'count -> state -> real'",
+          "符号 intent.P_upd：type 从 'time -> id -> state -> real' 改成 'count -> id -> state -> real'",
+          "符号 intent.Z：type 从 'time -> real' 改成 'count -> real'",
+          "符号 intent.log_odds：type 从 'time -> state -> state -> real' 改成 'count -> state -> state -> real'",
+          "符号 last_progress：type 从 'id -> id -> time' 改成 'id -> count -> time'",
+          "符号 nudged_window：type 从 'time' 改成 'count'",
+          "符号 payload：type 从 'id -> time -> content' 改成 'id -> count -> content'",
+          "符号 payload_hash：type 从 'id -> time -> content' 改成 'id -> count -> content'",
+          "符号 query：type 从 'set claim -> time' 改成 'set claim -> count'",
+          "符号 recorded：type 从 'id -> time -> content' 改成 'id -> count -> content'",
+          "符号 responded_tokens：type 从 'id -> id -> count' 改成 'id -> count -> count'",
+          "符号 result_in_turn：type 从 'id -> id' 改成 'count -> id'",
+          "符号 sections：type 从 'id -> id -> set content' 改成 'id -> count -> set content'",
+          "符号 selected：type 从 'content -> time' 改成 'content -> count'",
+          "符号 serialize：新增",
+          "符号 serialize：<row> 从 None 改成 {'name': 'serialize', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'set content -> content', 'term': 'serialize', 'note': '规范化序列化：把内容集合按固定键序、无多余空白压成一个字节串，供 hash 取值（账本 L0/L1 是集合，hash 只吃 content）。THM-03 专用。'}",
+          "符号 silent：type 从 'time' 改成 'count'",
+          "符号 spent：type 从 'id -> id -> count' 改成 'id -> count -> count'",
+          "符号 stable_prefix：type 从 'id -> id -> set content' 改成 'id -> count -> set content'",
+          "符号 stall_threshold：type 从 'id -> count' 改成 'id -> time'",
+          "符号 stalled：type 从 '' 改成 'id -> count -> time'",
+          "符号 turn_at：type 从 'id -> id' 改成 'id -> count'",
+          "符号 turn_no：type 从 'id -> id -> count' 改成 'id -> count -> count'",
+          "符号 wo.snap：type 从 'set claim -> content' 改成 'set claim -> id'",
+          "词条 serialize：新增"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-13",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-14",
+            "fails": [],
+            "negative": 2,
+            "positive": 3,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-17",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-23",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-24",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-35",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-36",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-39",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AUD-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-10",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-11",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-12",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-13",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-14",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-17",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-23",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-23-full",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-24",
+            "fails": [],
+            "negative": 1,
+            "positive": 4,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-25",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-26",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-27",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-28",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "GRA-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-09",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-10",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-11",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-12",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-16",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "ONT-02",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RT-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "THM-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:e3589b8a3bd04965",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:e3240e0400656796"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

@@ -45,6 +45,8 @@ L = ["rec1"]
 [domains]
 i = ["idv"]
 j = ["idv"]
+x = ["d1"]
+y = ["d1"]
 c = ["c1"]
 d = ["d1"]
 e = ["e1"]
@@ -84,7 +86,7 @@ value = ["x1"]
 
 [[fn]]
 name = "edge"
-args = [["d1"], ["d1"]]
+args = ["d1", "d1"]
 value = false
 
 # ---- ONT-03/10/15/16/17：组件与拼装 ----

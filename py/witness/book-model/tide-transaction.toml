@@ -372,8 +372,13 @@ args = ["f1"]
 value = "done"
 
 [[fn]]
-name = "hash"
+name = "serialize"
 args = [[]]
+value = "sempty"
+
+[[fn]]
+name = "hash"
+args = ["sempty"]
 value = "hempty"
 
 [[fn]]

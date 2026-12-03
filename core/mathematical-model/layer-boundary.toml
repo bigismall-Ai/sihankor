@@ -21,7 +21,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "ONT-02"
 semantic_label = "设备不认兄弟"
-expression = "imports(d) ⊆ I ∧ ¬edge(D, D)"
+expression = "imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))"
 gloss = "设备只引用基础件，互相不通气。"
 axiom_context = ["AX-CANON-SUBSET"]
 

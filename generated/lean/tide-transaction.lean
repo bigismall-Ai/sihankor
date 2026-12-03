@@ -98,6 +98,7 @@ axiom recompute_trace : U → U
 axiom repo.commit : U → Prop
 axiom reverse : U → U → Prop
 axiom rollback : U → U
+axiom serialize : U → U
 axiom signoff.packet : U → U
 axiom signoff.signed : U → Prop
 axiom slice : U → U → U
@@ -223,9 +224,9 @@ axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb
 axiom F_THM_02 (x : U) : (Eq (object_state (tide.run x)) (object_state (full x)))
 
 -- [THM-03] 失败的潮无痕
---   原文：¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)
+--   原文：¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_THM_03 (x gloss version : U) : ((Not (closed.test x)) → (And (Eq (hash L1) (hash L0)) (Eq stale.value (derived_value gloss version))))
+axiom F_THM_03 (x gloss version : U) : ((Not (closed.test x)) → (And (Eq (hash (serialize L1)) (hash (serialize L0))) (Eq stale.value (derived_value gloss version))))
 
 -- [THM-04] 纯性传播
 --   原文：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)

@@ -1,0 +1,27 @@
+# 指纹变更申报：I1 轮次／图／账本口径批（分支 law/turn-as-count）。
+#
+# 依据：主编排按语义推导定死的口径（本批任务书）——①轮次 t＝第几轮＝count；
+# ②边 edge : id -> id（一条边连两个节点）；③账本 L0/L1 : set content、
+# hash(L0) → hash(serialize(L0))。仓内无对应裁定文件，故照
+# coldhot-ctx24-turn-arity.toml 先例不挂空裁定指针、不自造法律叙事。
+#
+# 本件只收「条文内容变了」的三条（表达式改动导致身份波）；
+# 符号表 type 改动（轮次一组）不改任何公式语句，不在本件申报。
+
+[[rebase]]
+fact_id = "ONT-02"
+old = "si:eef3cb30e6df978b"
+new = "si:4ee179c996242bfd"
+reason = "edge 签名由集合二元组（set id -> set id）改为节点二元关系（id -> id）；条文 ¬edge(D, D) 按新签名改调用侧为 ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))，语义不变（设备之间一条边都没有）。"
+
+[[rebase]]
+fact_id = "THM-03"
+old = "si:0ebbb9fd3af9e046"
+new = "si:67855f8cf2717be7"
+reason = "账本 L0/L1 由 content 改 set content，hash 只吃 content；hash(L0)/hash(L1) 改为 hash(serialize(L0))/hash(serialize(L1))，新立 serialize : set content -> content（规范化序列化）。语义不变（同一账本集合的规范字节串哈希）。"
+
+[[rebase]]
+fact_id = "RT-05"
+old = "si:8c7e0dbee6e5ec81"
+new = "si:15c6625bf745ffc6"
+reason = "上游 THM-03 身份变，RT-05 身份随 derived_from 上游派生；本条公式语句未改。"

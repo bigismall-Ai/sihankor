@@ -91,8 +91,8 @@ axiom verdict : U → U
 axiom F_ONT_01 (i : U) : (Eq (sig i) (Pair (In i) (Out i)))
 
 -- [ONT-02] 设备不认兄弟
---   原文：imports(d) ⊆ I ∧ ¬edge(D, D)
-axiom F_ONT_02 (d : U) : (And (Subset (imports d) I) (Not (edge D D)))
+--   原文：imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))
+axiom F_ONT_02 (d : U) : (And (Subset (imports d) I) (Not (∃ x : U, (∃ y : U, (And (And (Mem x D) (Mem y D)) (edge x y))))))
 
 -- [ONT-03] 总台独拼
 --   原文：compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D
