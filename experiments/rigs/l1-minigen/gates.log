@@ -1,0 +1,31 @@
+  [PASS] 自检
+  [PASS] 裁定
+  [FAIL] 证书  ← ✅ 人签条目证据齐备（0 条欠账、0 条被证伪）
+  [PASS] 见证
+  [PASS] 推导
+  [PASS] 覆盖
+  [PASS] 合拢
+  [PASS] 词册
+  [PASS] 符号
+  [PASS] 核签
+  [PASS] 誊写
+  [PASS] Lean
+  [PASS] 通道
+  [PASS] 视图
+  [PASS] 铁鸟
+  [PASS] 真机对表
+  [PASS] 内核对表
+  [PASS] 提交门
+  [PASS] 自报
+  [PASS] 装配
+  [PASS] 意图链
+  [PASS] 聊天口
+  [PASS] 严酷
+  [PASS] 防漂
+  [PASS] 台账
+  [PASS] 执法登记
+  [PASS] 模型覆盖
+  [PASS] 真机运行时
+  [PASS] 接门
+  29 道门：28/29 绿
+{"tool": "gates", "status": "reject", "detail": {"failed": ["证书"]}, "forms_pending": []}

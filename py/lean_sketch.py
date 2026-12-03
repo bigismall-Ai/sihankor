@@ -184,7 +184,7 @@ REGISTRY_KEYS = {"id", "ruling", "note"}
 SORT_NAME_RE = re.compile(r"^[a-z][a-z0-9]*$")
 # Lean 4 核心自带、不必再声明的类型名（sorts.toml 的 lean 字段可以直接写它们）。
 LEAN_BUILTIN = {"Nat", "Int", "Bool", "String", "Prop", "Type", "Unit", "Float", "Rat"}
-TYPE_TOKEN = re.compile(r"->|[()]|[A-Za-z_][A-Za-z0-9_]*")
+TYPE_TOKEN = re.compile(r"->|\*|[()]|[A-Za-z_][A-Za-z0-9_]*")
 
 
 class SortError(Exception):
@@ -200,6 +200,9 @@ class Ty:
 
 PROP = Ty("Prop")
 UNIV = Ty("U")
+# 元素通配 `set *`（L1 最小泛型，2026-12-03 用户令）：只许写在参数位的
+# `set *` 里，表示「元素种类任意的集合」。`*` 不裸用、不进返回位、不进其它构造子。
+WILD = Ty("*")
 
 
 @dataclass(frozen=True)
@@ -257,6 +260,8 @@ class SortTable:
         """种类项 → Lean 类型文本；类型变量或未知种类即硬伤。"""
         if isinstance(ty, TyVar):
             raise SortError(f"类型变量 ?{ty.id} 未落定，不能出 Lean 类型")
+        if ty == WILD:
+            raise SortError("通配符 `*` 只许写在参数位的 `set *` 里，不能直接出 Lean 类型")
         if ty.name == "Prop":
             return "Prop"
         if ty.name == "U":
@@ -409,10 +414,15 @@ class TypeParser:
             self.i += 1
         return tok
 
-    def parse_type(self):
+    def parse_type(self, allow_wild: bool = False):
         tok = self.take()
         if tok is None:
             raise SortError(f"类型串 `{self.text}` 意外结束")
+        if tok == "*":
+            if not allow_wild:
+                raise SortError(f"类型串 `{self.text}`：`*` 只许紧跟 `set` 写在参数位"
+                                "（写成 `set *`），不许裸用或进其它构造子")
+            return WILD
         if tok == "(":
             inside = self.parse_list()
             if len(inside) != 1:
@@ -429,7 +439,10 @@ class TypeParser:
         # 不这样认，Ty("prop") 与谓词返回的 PROP 是两个名字，真谓词进不了命题参数位。
         if row["params"] == 0 and row["lean"] == "Prop":
             return PROP
-        args = tuple(self.parse_type() for _ in range(row["params"]))
+        # `*` 只许做 `set` 的直接参数：只有 set 的单参位置放开 allow_wild，
+        # 其它构造子（prod 等）与非 set 位置一律不放（`prod * content` 即拒）。
+        args = tuple(self.parse_type(allow_wild=(tok == "set" and row["params"] == 1))
+                     for _ in range(row["params"]))
         return Ty(tok, args)
 
     def parse_list(self) -> list:
@@ -448,6 +461,24 @@ class TypeParser:
 
 def parse_type_list(text: str, sorts: SortTable) -> list:
     return TypeParser(text, sorts).parse_all()
+
+
+def _has_wild(ty) -> bool:
+    if isinstance(ty, TyVar):
+        return False
+    if ty == WILD:
+        return True
+    return any(_has_wild(a) for a in ty.args)
+
+
+def _check_param_wild(name: str, ty) -> None:
+    """参数位里的通配只许是顶层的 `set *`（元素通配）这一种形状。"""
+    if not _has_wild(ty):
+        return
+    if isinstance(ty, Ty) and ty.name == "set" and len(ty.args) == 1 and ty.args[0] == WILD:
+        return
+    raise SortError(f"符号 `{name}` 的 `*` 只许写成参数位的 `set *`"
+                    "（不许裸用、不许嵌在其它构造子或更深层 set 里）")
 
 
 def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
@@ -471,10 +502,17 @@ def parse_sig_type(row: dict, sorts: SortTable, arity: int, name: str):
     if row.get("kind") == "predicate":
         if len(items) != arity:
             raise SortError(f"谓词 `{name}` 声明 {arity} 元，type 里给了 {len(items)} 段")
+        for it in items:
+            _check_param_wild(name, it)
         return SigType(tuple(items), PROP)
     if len(items) != arity + 1:
         raise SortError(f"函数 `{name}` 声明 {arity} 元，type 里应给 {arity + 1} 段"
                         f"（参数＋返回），实给 {len(items)} 段")
+    for it in items[:-1]:
+        _check_param_wild(name, it)
+    # 返回位不许写 `*`：调用方不能自选返回种类（L1 三条限制之一，装载即拒）。
+    if _has_wild(items[-1]):
+        raise SortError(f"函数 `{name}` 的返回位不许写 `*`（通配只许在参数位的 `set *`）")
     # prop 不是普通值：0 元符号返回 prop 其实就是命题，kind 该记 predicate。
     # 只卡 0 元这一档（不碰既有带参函数——它们的 function/predicate 错记是另案候裁）。
     if arity == 0 and items[-1] == PROP:
@@ -751,6 +789,10 @@ class Inferencer:
         self.subset_ty: dict[int, object] = {}   # ⊆ 节点的元素种类，展开成 ∀-包含时要标出来
         self.numeric_vars: set[int] = set()   # 数字字面量留下的「须为 numeric 种类」约束
         self.ordered_vars: set[int] = set()   # 比较算子留下的「须为 ordered 种类」约束
+        # `set *` 的元素变量：先不钉死（元素种类任意），全式推完仍未落定才默认 claim
+        # （默认只为保住「自由变量被窄签名钉住」的既有读数，见 sorts.toml 头注）。
+        self.wild_vars: set[int] = set()
+        self.wild_insts: dict[str, list] = {}   # 符号 → 每次调用实得的元素种类（发射特化用）
         # 本公式里发生的 id→content 转换（引用被取值），逐次记账供书级汇总审计。
         self.coercions: list[dict] = []
         # 混排册里真类型片段用 `Coerced.` 前缀，避免与旧译法的 U 侧同名声明打架。
@@ -823,6 +865,31 @@ class Inferencer:
                 raise Unresolved(f"{self.fact}: 该位置要 {kind} 种类，实为"
                                  f"（{self.show(w)}）{why}")
 
+    def unify_arg(self, actual, expect, name: str, why: str) -> None:
+        """调用实参与签名合一时专走这里：`set *` 接任何集合，其它走原合一。"""
+        ew = self.walk(expect)
+        if (isinstance(ew, Ty) and ew.name == "set" and len(ew.args) == 1
+                and ew.args[0] == WILD):
+            aw = self.walk(actual)
+            if isinstance(aw, TyVar):
+                if aw.id in self.numeric_vars or aw.id in self.ordered_vars:
+                    raise Unresolved(f"{self.fact}: `{name}` 的实参要是集合（set *），"
+                                     f"实为数字／有序量 {why}")
+                elem = self.fresh()
+                self.wild_vars.add(elem.id)
+                self.unify(aw, Ty("set", (elem,)), why)
+                self.wild_insts.setdefault(name, []).append(self.walk(elem))
+                return
+            if not (isinstance(aw, Ty) and aw.name == "set" and len(aw.args) == 1):
+                raise Unresolved(f"{self.fact}: `{name}` 的实参要是集合（set *），"
+                                 f"实为 {self.show(aw)} {why}")
+            elem = self.walk(aw.args[0])
+            if isinstance(elem, TyVar):
+                self.wild_vars.add(elem.id)
+            self.wild_insts.setdefault(name, []).append(elem)
+            return
+        self.unify(actual, expect, why)
+
     def _require(self, ty, kind: str, op: str) -> None:
         """算子在种类上不可见时不留桩：要么落成合约束的种类，要么整条判不了。"""
         w = self.walk(ty)
@@ -893,7 +960,7 @@ class Inferencer:
             if len(args) != len(st.args):
                 raise Unresolved(f"{self.fact}: `{name}` 签名 {len(st.args)} 元，调用 {len(args)} 元")
             for arg, expect in zip(args, st.args):
-                self.unify(self.infer(arg), expect, f"（{name} 的实参）")
+                self.unify_arg(self.infer(arg), expect, name, f"（{name} 的实参）")
             return st.ret
         if tag == "tuple":
             items = [self.infer(a) for a in node[1]]
@@ -995,6 +1062,12 @@ class Inferencer:
 
     def infer_formula(self, ast) -> None:
         self.unify(self.infer(ast), PROP, "（顶层必须是命题）")
+        # `set *` 的元素变量只在这个位置默认：全式推完仍未落定才落 claim。
+        # 先于自由变量 resolve——自由变量的种类可能就是「某集合的元素」。
+        for vid in sorted(self.wild_vars):
+            w = self.walk(TyVar(vid))
+            if isinstance(w, TyVar):
+                self.subst[w.id] = Ty("claim")
         for name in self.free_order:
             self.resolve(self.free[name])
         # 字面量／算子留下的种类约束必须落定：落不定就是「这条定不了类型」，不许默认成计数。
@@ -1116,6 +1189,17 @@ class Inferencer:
                 groups.append(([lean_name], ty))
         return groups
 
+    def wildcard_insts(self) -> dict[str, list]:
+        """本公式里每个 `set *` 符号实得的元素种类（未落定按默认 claim，与 infer_formula 同口径）。"""
+        out: dict[str, list] = {}
+        for name, tys in self.wild_insts.items():
+            lst = []
+            for t in tys:
+                w = self.walk(t)
+                lst.append(Ty("claim") if isinstance(w, TyVar) else w)
+            out[name] = lst
+        return out
+
 
 # ==========================================================================
 # 三、一本书 → 一个 Lean 文件
@@ -1217,13 +1301,74 @@ def render_book(book: dict, sig: dict[str, dict]) -> tuple[str, dict]:
 # ==========================================================================
 # 三·五、语义档：一本书 → 真类型 Lean 文件（定不了就整册退旧译法）
 # ==========================================================================
-def _lean_sig(st: SigType, sorts: SortTable) -> str:
-    """签名 → Lean 函数类型文本（谓词的返回已是 Prop）。"""
-    parts = [sorts.lean(a) for a in st.args] + [sorts.lean(st.ret)]
-    return " → ".join(parts)
+def _lean_sig(st: SigType, sorts: SortTable, insts: list | None = None) -> str:
+    """签名 → Lean 函数类型文本（谓词的返回已是 Prop）。
+
+    `set *` 的两种发射（L1 最小泛型）：
+      · 全册只有一种具体实例化（insts 去重后只剩一种）→ 特化，逐字节同今日；
+      · 多种或未落定 → 隐式类型参数 `{α : Type} → List α → …`（调用点不必改）。"""
+    if _has_wild(st.ret):
+        raise SortError("返回位出现通配 `*`（装载即拒）")
+    wild_count = sum(_count_wild(a) for a in st.args)
+    if wild_count == 0:
+        return " → ".join(sorts.lean(a) for a in (*st.args, st.ret))
+
+    def render(repl: list[str]) -> list[str]:
+        it = iter(repl)
+        return [_lean_with_wild(a, sorts, it) for a in (*st.args, st.ret)]
+
+    concrete = None
+    if insts:
+        resolved = []
+        for t in insts:
+            if isinstance(t, TyVar) or _has_wild(t):
+                resolved = []
+                break
+            if t not in resolved:
+                resolved.append(t)
+        if len(resolved) == 1:
+            concrete = resolved[0]
+    if concrete is not None:
+        return " → ".join(render([sorts.lean(concrete)] * wild_count))
+    greek = ["α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ"]
+    names = [greek[i] if i < len(greek) else f"α{i}" for i in range(wild_count)]
+    binders = " → ".join(f"{{{n} : Type}}" for n in names)
+    return binders + " → " + " → ".join(render(names))
+
+
+def _count_wild(ty) -> int:
+    if not isinstance(ty, Ty):
+        return 0
+    if ty == WILD:
+        return 1
+    return sum(_count_wild(a) for a in ty.args)
+
+
+def _lean_with_wild(ty, sorts: SortTable, repl) -> str:
+    """渲染含 `*` 的种类项：把每个通配换成 repl 里的 Lean 类型文本。"""
+    if ty == WILD:
+        return next(repl)
+    if not isinstance(ty, Ty):
+        raise SortError(f"通配类型渲染遇到非种类项：{ty!r}")
+    if ty.name in ("Prop", "U"):
+        return ty.name
+    row = sorts.get(ty.name)
+    if row is None:
+        raise SortError(f"未登记的种类 `{ty.name}`")
+    if len(ty.args) != row["params"]:
+        raise SortError(f"种类 `{ty.name}` 要 {row['params']} 个参数，给了 {len(ty.args)} 个")
+    out = row["lean"]
+    for i, arg in enumerate(ty.args):
+        rendered = _lean_with_wild(arg, sorts, repl)
+        if " " in rendered or "→" in rendered:
+            rendered = f"({rendered})"
+        out = out.replace("{%d}" % i, rendered)
+    return out
 
 
 def _collect_opaque(ty: Ty, sorts: SortTable, seen: set[str]) -> None:
+    if not isinstance(ty, Ty) or ty == WILD:
+        return
     if ty.name in ("Prop", "U"):
         return
     row = sorts.get(ty.name)
@@ -1304,7 +1449,10 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         if promote is not None:
             promoted = [t for t in texts if t[0]["fact_id"] in promote]
         else:
-            promoted = [t for t in texts if t[1].coercions]
+            # 整册 fallback 时只有「靠类型层新能力才定型」的公式进混排：
+            # 旧口径是 id→content coercion；`set *` 同属这类（元素通配让它定型），
+            # 故一并升格（用 Coerced 命名空间与 U 侧隔离，不会半边真类型半边 U）。
+            promoted = [t for t in texts if t[1].coercions or t[1].wild_insts]
         if promoted:
             return render_book_mixed(book, sig, sorts, symtypes, texts, promoted,
                                      errors, coercions)
@@ -1324,6 +1472,10 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
         return _insert_semantic_note(src, why), meta
 
     # 全册类型都定下来了：出真类型文件。
+    insts: dict[str, list] = {}
+    for _rec, inf, _text, _ast in texts:
+        for name, tys in inf.wildcard_insts().items():
+            insts.setdefault(name, []).extend(tys)
     opaque: set[str] = set()
     for name in used:
         st = symtypes[name]
@@ -1388,7 +1540,7 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     lines.append("-- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──")
     for name in sorted(used):
         ln = lean_ident(name)
-        ty = _lean_sig(symtypes[name], sorts)
+        ty = _lean_sig(symtypes[name], sorts, insts.get(name))
         tag = f"  -- 原 {name}" if ln != name else ""
         lines.append(f"axiom {ln} : {ty}{tag}")
     lines.append("")
@@ -1453,6 +1605,7 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
     # 真类型片段：先把符号引用切到 Coerced 命名空间，再取文本。
     typed_infos = []
     used_typed: list[str] = []
+    insts: dict[str, list] = {}
     opaque: set[str] = set()
     edges: list[tuple[str, str]] = []
     for rec, inf, _text, ast in promoted:
@@ -1461,6 +1614,8 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
         for n in inf.used:
             if n not in used_typed:
                 used_typed.append(n)
+        for wname, wtys in inf.wildcard_insts().items():
+            insts.setdefault(wname, []).extend(wtys)
         for name in inf.used:
             st = symtypes[name]
             for arg in st.args:
@@ -1534,7 +1689,7 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
     for name in sorted(used_typed):
         ln = lean_ident(name)
         tag = f"  -- 原 {name}" if ln != name else ""
-        lines.append(f"axiom {ln} : {_lean_sig(symtypes[name], sorts)}{tag}")
+        lines.append(f"axiom {ln} : {_lean_sig(symtypes[name], sorts, insts.get(name))}{tag}")
     lines.append("end Coerced")
     lines.append("")
     lines.append("-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────")
@@ -1664,6 +1819,9 @@ SELFTEST_SIG = [
     ("st_num", "function", 1, "id -> real"),
     ("st_ids", "meta", 0, "set claim"),
     ("st_zero", "predicate", 0, "prop"),
+    # `set *`（L1 最小泛型）自证件：任意元素集合收、非集合拒。
+    ("st_countw", "function", 1, "set * -> count"),
+    ("st_declw", "predicate", 1, "set *"),
     # 子类型正负例：st_holds 吃 content；st_idv 是 id；st_want_id 吃 id；st_contentv 是 content。
     ("st_holds", "predicate", 1, "content"),
     ("st_idv", "meta", 0, "id"),
@@ -1679,12 +1837,17 @@ SELFTEST_GOOD = [
     "x ∈ st_set(a)",
     "st_zero",
     "st_holds(st_idv)",      # 期待 content、实得 id → 放行并记 coercion
+    "st_countw(st_set(a)) ≥ 0",   # 期待 set *、实得 set claim → 放行
+    "st_declw(st_set(a))",        # 谓词位 set * 同样放行
 ]
 SELFTEST_BAD = [
     ("集合位给了计数", "st_cnt(a) ⊆ st_set(b)"),
     ("命题与计数比大小", "st_prop(a) = st_cnt(b)"),
     ("交集本轨不接", "st_set(a) ∩ st_set(b) = st_set(c)"),
     ("内容当引用（期待 id、实得 content）", "st_want_id(st_contentv)"),
+    ("set * 收到数字", "st_countw(42)"),
+    ("set * 收到 id（非集合）", "st_countw(st_idv)"),
+    ("set * 谓词收到单个 content", "st_declw(st_contentv)"),
 ]
 
 
@@ -1784,6 +1947,29 @@ def selftest_type_layer() -> list[str]:
             problems.append(f"0 元谓词留空的签名不是 () → Prop：{st}")
     except SortError as e:
         problems.append(f"0 元谓词留空被拒（应放过）：{e}")
+    # `set *` 三条限制的装载面负例：返回位、裸用、别的构造子，必须装载即拒。
+    for why, text, kind, arity in [
+        ("返回位写 *", "set * -> set *", "function", 1),
+        ("裸用 *", "* -> count", "function", 1),
+        ("prod 里写 *", "prod * content -> count", "function", 1),
+        ("嵌在更深层 set 里", "set (set *) -> count", "function", 1),
+    ]:
+        bad = {"name": "st_bad_wild", "kind": kind, "arity": arity,
+               "type": text, "status": "stable", "term": "selftest"}
+        try:
+            parse_sig_type(bad, sorts, arity, "st_bad_wild")
+            problems.append(f"`set *` 负例没被杀：{why}（{text}）")
+        except SortError:
+            pass
+    # 正例：参数位 `set *` 必须装载成 set(*)，不能当成未登记种类。
+    good_w = {"name": "st_good_wild", "kind": "function", "arity": 1,
+              "type": "set * -> count", "status": "stable", "term": "selftest"}
+    try:
+        if parse_sig_type(good_w, sorts, 1, "st_good_wild") != SigType(
+                (Ty("set", (WILD,)),), Ty("count")):
+            problems.append("参数位 `set *` 装载结果不是 (set *) → count")
+    except SortError as e:
+        problems.append(f"参数位 `set *` 被拒（应放过）：{e}")
     return problems
 
 
@@ -1912,8 +2098,8 @@ def main(argv: list[str]) -> int:
         for p in st:
             print(f"  [SELFTEST RED] {p}")
         return emit("reject", {"selftest": st}, 1)
-    print("  [SELFTEST] 通过：坏式四条被杀（含 content 传 id 位）、"
-          "好式（∈／⊆／Σ／∪／有界量词＋id→content coercion）Lean 真接受")
+    print("  [SELFTEST] 通过：坏式七条＋装载负例四条全被杀（含集合位给计数、set * 收非集合、"
+          "返回位/裸用/其它构造子写 *）、好式（∈／⊆／Σ／∪／有界量词＋id→content coercion＋set *）Lean 真接受")
 
     report: dict[str, dict] = {}
     reds: list[dict] = []

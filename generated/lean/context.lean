@@ -4,7 +4,7 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：4 条公式出真类型（其中 4 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：6 条公式出真类型（其中 4 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 6 次；用过转换的公式：CTX-02、CTX-22、CTX-24、CTX-27。
   本册降级 11 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
@@ -116,12 +116,15 @@ axiom ctx : SId → Nat → List SContent
 axiom ctx_tokens : List SContent → Nat
 axiom declared : List SContent → Prop
 axiom divisible : Nat → Nat → Prop
+axiom handoff : SId → SId → Nat → Prop
 axiom u_inline : SId → SContent → Prop  -- 原 inline
 axiom kind_of : SContent → List SContent
 axiom lossless_ok : SContent → Prop
 axiom lossless_tried : SId → Prop
 axiom rejected : SContent → SContent → Prop
 axiom render : SId → SContent
+axiom selected : SContent → Nat → Prop
+axiom shared : SId → SId → List SContent
 axiom size : List SContent → Nat
 axiom summarized : SContent → Prop
 axiom text : SContent → SContent
@@ -191,20 +194,18 @@ axiom F_CTX_11 (s t : U) : ((selected s t) → (∃ i : U, (And (uBool (intent i
 --   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
 axiom F_CTX_12 (a t : U) : (Iff (stale (ctx a t)) (∃ s : U, (And (uBool (u_section s (ctx a t))) (changed s t))))
 
--- [CTX-13] 交接声明显式
+-- [CTX-13] 交接声明显式（真类型）
 --   原文：handoff(a, b, t) → declared(shared(a, b))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_13 (a b t : U) : ((handoff a b t) → (declared (shared a b)))
+axiom F_CTX_13 (a b : SId) (t : Nat) : ((Coerced.handoff a b t) → (Coerced.declared (Coerced.shared a b)))
 
 -- [CTX-14] 预算双面
 --   原文：ctx_tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 axiom F_CTX_14 (a t : U) : (And (uLe (ctx_tokens (ctx a t)) (budget a)) (declared (budget a)))
 
--- [CTX-15] 小节必有已声明种类
+-- [CTX-15] 小节必有已声明种类（真类型）
 --   原文：selected(s, t) → declared(kind_of(s))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_15 (s t : U) : ((selected s t) → (declared (kind_of s)))
+axiom F_CTX_15 (s : SContent) (t : Nat) : ((Coerced.selected s t) → (Coerced.declared (Coerced.kind_of s)))
 
 -- [CTX-16] 单元预算与指针
 --   原文：(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))
