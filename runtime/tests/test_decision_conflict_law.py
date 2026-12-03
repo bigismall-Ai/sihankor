@@ -161,23 +161,38 @@ class TestDecisionConflictLaw(unittest.TestCase):
 
     # ── 考题五：旧公式逐字节不变 ──
     def test_old_formulas_unchanged(self) -> None:
+        # 本门钉的是「**最近这一笔**没手改公式」：线性史对 HEAD^；合并提交
+        # （两亲）钉「无第三版」——合并树里每条旧公式的表达式必须与两亲之一
+        # 逐字同形（各支线自己的合法演进都算数，唯独合并时手改出来的第三版
+        # 一律红）。新增公式照旧走 EXPECT/执法登记册白名单。
+        parents = subprocess.run(
+            ["git", "rev-list", "--parents", "-n", "1", "HEAD"], cwd=str(ROOT),
+            capture_output=True, text=True).stdout.split()
+        bases = ["HEAD^"] if len(parents) <= 2 else ["HEAD^", "HEAD^2"]
         changed = []
         for path in sorted(MODEL.glob("*.toml")):
             rel = path.relative_to(ROOT).as_posix()
-            proc = subprocess.run(["git", "show", f"HEAD^:{rel}"], cwd=str(ROOT),
-                                  capture_output=True, text=True)
-            if proc.returncode != 0:
+            olds: list[dict[str, str]] = []
+            for b in bases:
+                proc = subprocess.run(["git", "show", f"{b}:{rel}"], cwd=str(ROOT),
+                                      capture_output=True, text=True)
+                if proc.returncode != 0:
+                    continue   # 该亲没有此书（如 v2 侧新立的 ledger.toml）＝跳过这一亲
+                olds.append({r["fact_id"]: r["expression"]
+                             for r in tomllib.loads(proc.stdout).get("formula", [])})
+            if not olds:
                 continue
-            old = {r["fact_id"]: r["expression"]
-                   for r in tomllib.loads(proc.stdout).get("formula", [])}
             new = {r["fact_id"]: r["expression"]
                    for r in tomllib.loads(path.read_text(encoding="utf-8")).get("formula", [])}
-            for fid, expr in old.items():
+            all_old: set[str] = set()
+            for old in olds:
+                all_old |= set(old)
+            for fid in sorted(all_old):
                 if fid not in new:
                     changed.append(f"{rel}:{fid} 消失")
-                elif new[fid] != expr:
+                elif not any(o.get(fid) == new[fid] for o in olds):
                     changed.append(f"{rel}:{fid} 表达式被改")
-            added = sorted(set(new) - set(old))
+            added = sorted(set(new) - all_old)
             enforced = {fid for fid, rows in registry_entries().items()
                         if any(r.get("status") == "enforced" for r in rows)}
             for fid in added:

@@ -327,7 +327,10 @@ class MigrateFailClosedTest(unittest.TestCase):
 
 
 class MigrateRealLedgerTest(unittest.TestCase):
-    """五：真实 246 行迁移（只读真实旧账/包仓/授权状账本；页账落临时目录）。"""
+    """五：真实 255 行迁移（只读真实旧账/包仓/授权状账本；页账落临时目录）。
+
+    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签，246→255）。
+    """
 
     @classmethod
     def setUpClass(cls):
@@ -348,11 +351,13 @@ class MigrateRealLedgerTest(unittest.TestCase):
 
     def test_counts_match_directive(self):
         res = self.result
-        self.assertEqual(res["rows"], 246)
-        self.assertEqual(res["imported"], 246)
+        # 行数随真账走（2026-12-03 合并针）：master H3 批在同一张代签状下追加
+        # 9 行 delegated_signed，246→255；人签/流程/撤账三类归因未动，代签 4→13。
+        self.assertEqual(res["rows"], 255)
+        self.assertEqual(res["imported"], 255)
         self.assertEqual(res["attribution"], {
             "signoff_human": 161, "signoff_process": 38,
-            "signoff_retract": 43, "signoff_delegated": 4})
+            "signoff_retract": 43, "signoff_delegated": 13})
         self.assertEqual(res["retracts_effective"], 43)
         self.assertEqual(res["verify_reds"], [])
 
@@ -381,7 +386,7 @@ class MigrateRealLedgerTest(unittest.TestCase):
         self.assertEqual(unverified_human + unverified_retract, 86)
         self.assertEqual(plain_human, 83)           # moc 直签空 basis
         self.assertEqual(counts.get(("signoff_process", "", SP.MACHINE_BY), 0), 38)
-        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0), 4)
+        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0), 13)  # 4＋H3 批 9（同一张代签状）
         # 无其他 user_confirmed：MARKER 只出现在 signoff_human 上。
         for (kind, basis, _by), n in counts.items():
             if basis == SP.LEGACY_BASIS_MARKER:
@@ -417,14 +422,14 @@ class MigrateRealLedgerTest(unittest.TestCase):
         self.assertEqual(report["old_problems"], [])
         self.assertEqual(report["page_problems"], [])
         self.assertTrue(report["zero_diff"])
-        # 生效裁决数两面一致：113 人签＋5 驳＋4 代签＝122。
-        self.assertEqual(report["page_stats"]["decisions_effective"], 122)
+        # 生效裁决数两面一致：113 人签＋5 驳＋13 代签＝131（合并针：H3 批代签 4→13）。
+        self.assertEqual(report["page_stats"]["decisions_effective"], 131)
         self.assertEqual(report["page_stats"]["retracts"], 43)
 
     def test_delegated_pages_resolve_real_mandate(self):
         store = PageStore(self.root, policy=POLICY)
         delegated = [p for p in store.iter_pages() if p["kind"] == "signoff_delegated"]
-        self.assertEqual(len(delegated), 4)
+        self.assertEqual(len(delegated), 13)  # 4＋H3 批 9（同一张代签状，2026-12-03 合并针）
         for page in delegated:
             self.assertEqual(page["by"], "d")
             self.assertEqual(page.get("on_behalf_of"), "moc")
