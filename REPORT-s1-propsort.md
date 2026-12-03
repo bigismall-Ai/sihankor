@@ -128,7 +128,7 @@ exit=0
 python3 py/taskbook.py close --base master
   ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
   ✗ 考题实跑绿——没有可跑的考题件名（test_*.py）
-  ✗ gates 两趟对照——第二趟比基线多红：证书、真机运行时
+  ✗ gates 两趟对照——第二趟比基线多红：证书
   ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check 绿）
   ✓ commit 信息含批号/规范前缀
 ── 合计：3/5 项红（close 只核验，不合并）
@@ -141,7 +141,7 @@ python3 py/taskbook.py close --base master
   `聊天口`红＝`tower_onnx` 模型件不在盘；`执法登记`红＝本机门禁台账/候选面旧账。
   这三道在加行前的基线里也在红名单（`证书`在 close 台账基线 d57bb96b 时不在，
   因为那台当时 mathlib 在位；本工作树实测基线即红）。
-- `真机运行时`在 close 的连续两趟里偶发红一次；单独连跑两次
+- 早先一趟 close 里 `真机运行时`偶发红过一次；末次 close 未复现，单独连跑两次
   `python3 py/runtime_tests.py` 均为 **46/46 绿**，属环境偶发，不是本轨改动。
 
 ## 四、阻塞点与修法（已获授权落地）
