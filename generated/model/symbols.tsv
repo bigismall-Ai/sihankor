@@ -133,7 +133,6 @@ cost	function	1	1
 count	function	1	16	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
-covers_read	predicate	2	1	
 ctx	function	2	15	CTX-01
 ctx.refs	function	1	2	
 ctx_recorded	predicate	2	1	
@@ -195,7 +194,7 @@ effects	function	1	4
 emit_event	predicate	1	3	
 entries	function	1	1	
 epoch	function	1	6	AGT-16
-ev	function	2	5	
+ev	function	2	7	
 evidence	function	1	1	
 evidence_req	function	1	3	
 exec	predicate	1	1	

@@ -27,8 +27,10 @@ L = ["e1"]
 N = 2
 W = ["w1"]
 slots = [0]
+pass = "pass"
 
 [domains]
+c = ["c1"]
 d = ["d1"]
 e = ["e1"]
 i = ["i1"]
@@ -359,10 +361,16 @@ name = "read"
 args = ["a1"]
 value = []
 
+# ev(S, c)：这一批证据对断言 c 的整体判值（有一条判过即 pass）；本模型空集，故皆 fail。
 [[fn]]
-name = "covers_read"
-args = [[], []]
-value = true
+name = "ev"
+args = [[], "c1"]
+value = "fail"
+
+[[fn]]
+name = "ev"
+args = [[], "d1"]
+value = "fail"
 
 [[fn]]
 name = "declared_unknown"

@@ -1,0 +1,33 @@
+# 指纹变更申报：I2b 断言/证据三分批（CTX-18／19／20 条文按语义重写＋CTX-21 随动）。
+#
+# 依据：主编排按语义推导定死的口径（本批任务书）——claim＝一条可判定断言；content＝任意文本；
+# evidence＝一次执行的证据件。要求清单＝set claim；读到/执行到的＝set evidence。
+# 本批三条条文按语义重写（不是只改类型），四条身份变都是条文语言或上游身份变所致。
+# 仓内无对应裁定文件，照 i1-turn-graph-ledger.toml 先例不挂空裁定指针、不自造法律叙事。
+#
+# 注：本件只收「条文内容变了」的条目（表达式改动导致身份波）；符号表 type 改动
+# （read／entries／hits／missing／arg／final／declared_unknown）不改公式身份，不在本件申报。
+
+[[rebase]]
+fact_id = "CTX-18"
+old = "si:1991ac016d6d8993"
+new = "si:1df5649f21692172"
+reason = "取数覆盖改判「判过」不再「读过」：final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a) 改为 final(a) → (∀ c . c ∈ evidence_req(a) → ev(read(a), c) = pass) ∨ declared_unknown(a)。read 由 set content 收紧为 set evidence，需求集是 set claim；ev 收整批证据（一条判过即 pass）。"
+
+[[rebase]]
+fact_id = "CTX-19"
+old = "si:04d4575696de2da1"
+new = "si:7298c45ffa497497"
+reason = "缺失清单由「没读到的文本」改判「没判过的断言」：外壳 declared_unknown(a) → ∃ e ∈ L ∧ arg(e) = (a, missing(a)) 逐字保留，内层 d ∉ read(a) 改为 ev(read(a), d) ≠ pass；missing 由 set content 改为 set claim，arg 的清单位由 set (set claim) 改为 set claim。"
+
+[[rebase]]
+fact_id = "CTX-20"
+old = "si:25a16969bc2fb3a0"
+new = "si:ee53e6f0ef82c6cc"
+reason = "句子一字未动；上游 CTX-18 身份变，derived_from 含 CTX-18，身份随上游派生。"
+
+[[rebase]]
+fact_id = "CTX-21"
+old = "si:8c77f6e6cbf08e20"
+new = "si:38d4487d0b9ee8b9"
+reason = "本条公式语句未改；上游 CTX-18 身份变，derived_from 含 CTX-18，身份随上游派生。"

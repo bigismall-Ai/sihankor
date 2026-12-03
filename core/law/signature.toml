@@ -712,9 +712,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> prod content (set (set claim))"
+type = "content -> prod id (set claim)"
 term = ""
-note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"
+note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理 id、缺失断言清单 set claim）二元组——I2 三分后缺失清单是断言集不是文本集。"
 
 # —— 上下文模型（CTX-20／CTX-21：定位有据与读数留段；批 8 法层）——
 # 撞名核：read（一元，已读集合）与 recorded（三元，载荷指纹已记账）均在册且义不同，
@@ -1193,7 +1193,7 @@ status = "stable"
 role = "primitive"
 type = "set content -> set content"
 term = "covers-read"
-note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。"
+note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。I2b 后 CTX-18 不再调它（读过≠判过，改判 ev(read(a),c)=pass）；运行时执法面仍用（runtime/sihruntime/context.py:covers_read），本册留名候改判——删名要走退役面。"
 
 [[symbol]]
 name = "ctx"
@@ -1323,9 +1323,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content"
+type = "id"
 term = ""
-note = "代理明说「没读全／不知道」（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "代理明说「没读全／不知道」（一元：代理＝id）；I2 三分：与 CTX-18 的 a 同钉 id；布尔位出现，按谓词记；无左侧出现位。"
 
 [[symbol]]
 name = "decompose"
@@ -1620,9 +1620,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> set content"
+type = "id -> set evidence"
 term = "locator-entries"
-note = "该代理本轮定位卡上的条目集合（一元：代理）；项位被套用，按函数记；条目＝路径＋符号＋行段＋为何在此。"
+note = "该代理本轮定位卡上的条目集合（一元：代理）；I2 三分：卡上每条是一个证据件（evidence），不是任意文本；项位被套用，按函数记；条目＝路径＋符号＋行段＋为何在此。"
 
 [[symbol]]
 name = "epoch"
@@ -1744,9 +1744,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content"
+type = "id"
 term = "final-answer"
-note = "代理已交最终答复（一元）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+note = "代理已交最终答复（一元：代理＝id，不是任意文本）；I2 三分：CTX-18 的 a 由 evidence_req／read 钉成 id，本谓词同钉 id；布尔位出现，按谓词记；无左侧出现位。"
 
 [[symbol]]
 name = "flow.all"
@@ -1909,9 +1909,9 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "claim -> claim"
+type = "evidence -> claim"
 term = "hits"
-note = "定位条目命中本轮的一条证据需求（二元：条目、需求）；含路径、符号、行段三项对得上且有界，口径见 CTX-20。"
+note = "定位条目命中本轮的一条证据需求（二元：证据件、断言）；I2 三分：条目是证据件（evidence）、需求是断言（claim）；谓词返回固定 prop，符号表机械约定只写参数段，等价于 evidence -> claim -> prop；含路径、符号、行段三项对得上且有界，口径见 CTX-20。"
 
 [[symbol]]
 name = "holder"
@@ -2864,9 +2864,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> set content"
+type = "id -> set claim"
 term = "missing-reads"
-note = "要求读而没读到的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；其口径见 CTX-19 的逐元等价式。"
+note = "要求判过而没判过的断言集合（一元：代理）；I2 三分：缺的是断言（claim），不是文本——CTX-19 的逐元等价式把它定义成 evidence_req(a) 里 ev(read(a), d) ≠ pass 的那些 d；项位被套用，按函数记；无左侧出现位。"
 
 [[symbol]]
 name = "named"
@@ -3275,9 +3275,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> set content"
+type = "id -> set evidence"
 term = "read-set"
-note = "某代理本轮实际读过的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "某代理本轮实际读到的东西（一元：代理）；I2 三分：读的是证据件（evidence），不是任意文本（content）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
 name = "read_span"

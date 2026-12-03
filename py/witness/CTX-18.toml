@@ -1,13 +1,18 @@
-# 入库通道写入的见证夹具
-# E 的来源：失败测试堆栈涉及的文件（evidence_req）；read 是收起工前实际打开读过的文件。
+# 入库通道写入的见证夹具（I2b 断言/证据三分后重写）
+# evidence_req＝本轮该读的断言（claim）集；read＝已读到的证据件（evidence）集；
+# ev(S, c)＝这一批证据对断言 c 的整体判值：S 里有一条判过即 pass（「存在一条命中」读法），
+#   全不过为 fail，判不清为 unknown。pass／fail／unknown 是公式里的三值常量，须在 assign 里给名。
 
 [[case]]
 id = "C-CTX-18-a"
 fact = "CTX-18"
 expected = true
-note = "收工了：堆栈涉及的 a.py、b.py 都读过，覆盖成立。"
+note = "收工了：两条证据需求都有读到的证据判过（每一条都命中），覆盖成立。"
 [case.assign]
 a = "a1"
+pass = "pass"
+[case.domains]
+c = ["c1", "c2"]
 [[case.fn]]
 name = "final"
 args = ["a1"]
@@ -15,15 +20,19 @@ value = true
 [[case.fn]]
 name = "evidence_req"
 args = ["a1"]
-value = ["a.py", "b.py"]
+value = ["c1", "c2"]
 [[case.fn]]
 name = "read"
 args = ["a1"]
-value = ["a.py", "b.py"]
+value = ["e1", "e2"]
 [[case.fn]]
-name = "covers_read"
-args = [["a.py", "b.py"], ["a.py", "b.py"]]
-value = true
+name = "ev"
+args = [["e1", "e2"], "c1"]
+value = "pass"
+[[case.fn]]
+name = "ev"
+args = [["e1", "e2"], "c2"]
+value = "pass"
 [[case.fn]]
 name = "declared_unknown"
 args = ["a1"]
@@ -36,6 +45,9 @@ expected = true
 note = "还没收工：覆盖义务不触发（前件为假）。"
 [case.assign]
 a = "a2"
+pass = "pass"
+[case.domains]
+c = ["c1"]
 [[case.fn]]
 name = "final"
 args = ["a2"]
@@ -43,15 +55,15 @@ value = false
 [[case.fn]]
 name = "evidence_req"
 args = ["a2"]
-value = ["a.py"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a2"]
 value = []
 [[case.fn]]
-name = "covers_read"
-args = [["a.py"], []]
-value = false
+name = "ev"
+args = [[], "c1"]
+value = "fail"
 [[case.fn]]
 name = "declared_unknown"
 args = ["a2"]
@@ -61,9 +73,12 @@ value = false
 id = "C-CTX-18-c"
 fact = "CTX-18"
 expected = false
-note = "收工了却漏读 b.py，也没声明不知道：取数不覆盖即违。"
+note = "收工了，c2 读到的证据没把它判过，也没声明不知道：有一条需求没命中即违。"
 [case.assign]
 a = "a3"
+pass = "pass"
+[case.domains]
+c = ["c1", "c2"]
 [[case.fn]]
 name = "final"
 args = ["a3"]
@@ -71,15 +86,19 @@ value = true
 [[case.fn]]
 name = "evidence_req"
 args = ["a3"]
-value = ["a.py", "b.py"]
+value = ["c1", "c2"]
 [[case.fn]]
 name = "read"
 args = ["a3"]
-value = ["a.py"]
+value = ["e1"]
 [[case.fn]]
-name = "covers_read"
-args = [["a.py", "b.py"], ["a.py"]]
-value = false
+name = "ev"
+args = [["e1"], "c1"]
+value = "pass"
+[[case.fn]]
+name = "ev"
+args = [["e1"], "c2"]
+value = "fail"
 [[case.fn]]
 name = "declared_unknown"
 args = ["a3"]
@@ -89,9 +108,12 @@ value = false
 id = "C-CTX-18-d"
 fact = "CTX-18"
 expected = false
-note = "收工了却一个文件都没读，也没声明不知道：空读过不了覆盖。"
+note = "收工了却一件证据都没读到，也没声明不知道：空读过不了覆盖。"
 [case.assign]
 a = "a4"
+pass = "pass"
+[case.domains]
+c = ["c1"]
 [[case.fn]]
 name = "final"
 args = ["a4"]
@@ -99,15 +121,15 @@ value = true
 [[case.fn]]
 name = "evidence_req"
 args = ["a4"]
-value = ["a.py"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a4"]
 value = []
 [[case.fn]]
-name = "covers_read"
-args = [["a.py"], []]
-value = false
+name = "ev"
+args = [[], "c1"]
+value = "fail"
 [[case.fn]]
 name = "declared_unknown"
 args = ["a4"]
@@ -120,6 +142,9 @@ expected = true
 note = "收工了确实没读全，但明说了不知道：走显式声明这一支，不判违。"
 [case.assign]
 a = "a5"
+pass = "pass"
+[case.domains]
+c = ["c1"]
 [[case.fn]]
 name = "final"
 args = ["a5"]
@@ -127,16 +152,47 @@ value = true
 [[case.fn]]
 name = "evidence_req"
 args = ["a5"]
-value = ["a.py"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a5"]
 value = []
 [[case.fn]]
-name = "covers_read"
-args = [["a.py"], []]
-value = false
+name = "ev"
+args = [[], "c1"]
+value = "fail"
 [[case.fn]]
 name = "declared_unknown"
 args = ["a5"]
 value = true
+
+[[case]]
+id = "C-CTX-18-f"
+fact = "CTX-18"
+expected = false
+note = "读到了证据，但整体判值是 unknown（判不清）——unknown 不算判过，仍是违。"
+[case.assign]
+a = "a6"
+pass = "pass"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "final"
+args = ["a6"]
+value = true
+[[case.fn]]
+name = "evidence_req"
+args = ["a6"]
+value = ["c1"]
+[[case.fn]]
+name = "read"
+args = ["a6"]
+value = ["e1", "e2"]
+[[case.fn]]
+name = "ev"
+args = [["e1", "e2"], "c1"]
+value = "unknown"
+[[case.fn]]
+name = "declared_unknown"
+args = ["a6"]
+value = false

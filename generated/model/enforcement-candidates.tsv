@@ -41,7 +41,7 @@ AGT-40	agent-runtime.toml	4	0	py/witness/AGT-40.toml:7
 AGT-42	agent-runtime.toml	6	0	py/witness/AGT-42.toml:1
 AGT-43	agent-runtime.toml	6	0	py/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	py/witness/AGT-44.toml:1
-AGT-45	agent-runtime.toml	7	0	py/taskbook.py:2945
+AGT-45	agent-runtime.toml	7	0	py/taskbook.py:2931
 ANC-01	anchor-algebra.toml	2	0	py/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	12	0	py/chat_entry.py:64
 ANC-03	anchor-algebra.toml	2	0	py/witness/ANC-03.toml:5
@@ -56,7 +56,7 @@ AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:726
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:762
 AUD-05	tide-transaction.toml	7	0	py/coverage.py:18
-AUD-06	tide-transaction.toml	15	0	py/signoff.py:4983
+AUD-06	tide-transaction.toml	15	0	py/signoff.py:5031
 AUD-07	tide-transaction.toml	3	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	3	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	4	0	py/witness/comp.toml:643
@@ -90,8 +90,8 @@ CTX-14	context.toml	8	0	py/budget_policy.py:87
 CTX-15	context.toml	16	0	py/context_assembler.py:12
 CTX-16	context.toml	67	0	py/context_assembler.py:13
 CTX-17	context.toml	50	0	py/model_snapshot.py:92
-CTX-18	context.toml	28	3	py/enforcement_registry.py:62
-CTX-19	context.toml	19	3	py/witness/CTX-19.toml:6
+CTX-18	context.toml	29	3	py/enforcement_registry.py:62
+CTX-19	context.toml	20	3	py/witness/CTX-19.toml:8
 CTX-20	context.toml	37	0	py/claim_checks.py:182
 CTX-21	context.toml	9	0	py/witness/CTX-21.toml:8
 CTX-22	context.toml	12	0	py/enforcement_registry.py:62
@@ -245,8 +245,8 @@ RT-10	roundtrip-closure.toml	3	0	py/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	9	0	py/transcriber.py:19
 RT-12	roundtrip-closure.toml	8	0	py/intent_events.py:9
 THM-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:850
-THM-02	tide-transaction.toml	9	0	py/signoff.py:5343
-THM-03	tide-transaction.toml	6	0	py/signoff.py:5350
+THM-02	tide-transaction.toml	9	0	py/signoff.py:5391
+THM-03	tide-transaction.toml	6	0	py/signoff.py:5398
 THM-04	tide-transaction.toml	17	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162
