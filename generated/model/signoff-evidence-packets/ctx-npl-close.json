@@ -1,0 +1,182 @@
+{
+  "basis": {
+    "evidence_digest": "ed:942879192d0fe40b",
+    "facts": 262,
+    "identities_stable": 262
+  },
+  "changes": [
+    {
+      "fact_id": "symbols:kind_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:942879192d0fe40b",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "CTX-15",
+          "CTX-16",
+          "CTX-22"
+        ],
+        "edges": [
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-15 ← CTX-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-16 ← CTX-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-22 ← CTX-05 ∧ CTX-17",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-27 ← CTX-06 ∧ CTX-16",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-28 ← CTX-15",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 5,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 4,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CTX-15",
+            "id": "C-CTX-15-b",
+            "note": "选中了，但种类没在注册表声明。"
+          },
+          {
+            "fact": "CTX-16",
+            "id": "C-CTX-16-c",
+            "note": "超限却没转指针。"
+          },
+          {
+            "fact": "CTX-22",
+            "id": "C-CTX-22-c",
+            "note": "未知 kind 未声明、渲染也没拒（静默丢）：违——失败关闭没执行。"
+          },
+          {
+            "fact": "CTX-22",
+            "id": "C-CTX-22-d",
+            "note": "memory 已声明且内联，但 payload 里找不到正文——批 67 的同形病，违。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 8,
+        "fallback_books": [
+          "agent-runtime"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 8（无基线，首次）",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "符号 kind_of：type 从 'content -> set content' 改成 'content -> id'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CTX-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-16",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-22",
+            "fails": [],
+            "negative": 2,
+            "positive": 7,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:594bf300c92e6b6e",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}
