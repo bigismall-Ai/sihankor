@@ -2818,10 +2818,10 @@ name = "merge"
 kind = "predicate"
 arity = 2
 defined_in = "NPL-09"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "plate-merge"
 note = "布尔位出现，按谓词记；左侧出现位：NPL-09。"
 
 [[symbol]]
@@ -2917,10 +2917,10 @@ name = "open"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "open-event"
 note = "会话的开工事件（一元：会话）；封口哈希记在该事件上。"
 
 [[symbol]]
@@ -3317,9 +3317,9 @@ name = "rec_triple"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "content -> prod id (prod content content)"
 term = "rec-triple"
 note = "S3 拆名：账本事件 e 的三元记录（批次, 命令, 输出）；对应 AGT-20。"
 
@@ -3350,10 +3350,10 @@ name = "recorded"
 kind = "predicate"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> time -> content"
+term = "recorded"
 note = "账本已记下该载荷指纹（三元：代理、轮次、指纹）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；与 ctx_recorded 不同名不同义。"
 
 # —— 上下文模型（CTX-18／CTX-19：取数覆盖与不足留清单；批 7 法层）——
@@ -3457,10 +3457,10 @@ name = "render"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "render"
 note = "该代理本轮最终发给模型的载荷（一元：代理）；项位被套用，按函数记；其哈希口径见 CTX-17 的 payload_hash。"
 
 [[symbol]]
@@ -3479,10 +3479,10 @@ name = "repo.commit"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "repo-commit"
 note = "提交判据：一笔改动进 git 历史（GRA-14 引入，首飞立法；避撞 TID-06 的 commit 函数故加 repo. 前缀）。"
 
 [[symbol]]
@@ -5659,10 +5659,10 @@ name = "must_review"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "must-review"
 note = "产物类型 t 属必审型（进执行面前须人签）；批54 AGT-30。"
 
 [[symbol]]
@@ -5840,10 +5840,10 @@ name = "path_stopped"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "path-stopped"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "path_switched"
@@ -5890,10 +5890,10 @@ name = "ran_checks"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> set content"
+term = "ran-checks"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "catalog"
@@ -5934,10 +5934,10 @@ name = "repair"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "pair-repair"
 note = "一次配对修复动作（孤儿删／缺失补／首条补 user）；批57 AGT-35。"
 
 [[symbol]]
@@ -5989,10 +5989,10 @@ name = "same_result_count"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "same-result-count"
 note = "工作位 w 上同一工具连续同结果的次数；批57 AGT-37。"
 
 [[symbol]]
@@ -6044,10 +6044,10 @@ name = "next_state"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> state"
+term = "next-state"
 note = "调用 c 的下一状态；批57 AGT-38。"
 
 [[symbol]]
@@ -6331,10 +6331,10 @@ name = "min_ratio"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "min-ratio"
 note = "项位被套用，按函数记；批88 AGT-40：覆盖率阈值（现读失败分类册 [coverage].min_ratio，册内零数值）。"
 
 [[symbol]]

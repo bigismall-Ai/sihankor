@@ -1363,3 +1363,101 @@ aliases = []
 definition = "判卷分数在覆盖达标时才有定义。"
 status = "proposed"
 anchor = "数学：定义域（domain of definition）／偏函数（partial function）。"
+
+# —— 类型覆盖率分片 1（2026-12-03；符号表补 type 随批补词条）——
+
+[[term]]
+id = "plate-merge"
+cn = "合牌"
+aliases = []
+definition = "两块重复铭牌合并为一块。"
+status = "proposed"
+anchor = "工业实践：零件合并（part merge）；数据库：记录合并（merge）。"
+
+[[term]]
+id = "open-event"
+cn = "开工事件"
+aliases = []
+definition = "会话的开工事件；封口哈希记在它上面。"
+status = "proposed"
+anchor = "事件溯源：开工事件（open event）；内部术语近似锚。"
+
+[[term]]
+id = "recorded"
+cn = "已入账"
+aliases = []
+definition = "账本已经记下这条载荷指纹。"
+status = "proposed"
+anchor = "审计实践：入账（recorded／booked）。"
+
+[[term]]
+id = "render"
+cn = "渲染载荷"
+aliases = []
+definition = "本轮最终发给模型的载荷。"
+status = "proposed"
+anchor = "软件工程：渲染（render）／载荷（payload）。"
+
+[[term]]
+id = "repo-commit"
+cn = "进史"
+aliases = []
+definition = "一笔改动进入 git 历史。"
+status = "proposed"
+anchor = "版本控制：提交（commit）。"
+
+[[term]]
+id = "must-review"
+cn = "必审"
+aliases = []
+definition = "该产物类型进执行面前必须人签。"
+status = "proposed"
+anchor = "合规实践：强制评审（mandatory review）；四眼原则（four-eyes）。"
+
+[[term]]
+id = "path-stopped"
+cn = "路径停"
+aliases = []
+definition = "路径走不通后停下上报。"
+status = "proposed"
+anchor = "系统工程：故障停机（fail-stop）；内部术语近似锚。"
+
+[[term]]
+id = "ran-checks"
+cn = "已跑检查"
+aliases = []
+definition = "实际跑过的检查集合。"
+status = "proposed"
+anchor = "测试实践：已执行检查（executed checks）；内部术语近似锚。"
+
+[[term]]
+id = "pair-repair"
+cn = "配对修复"
+aliases = []
+definition = "修补调用与结果配对的动作。"
+status = "proposed"
+anchor = "软件工程：修复（repair）；消息配对（request-response pairing）。"
+
+[[term]]
+id = "same-result-count"
+cn = "同结果计数"
+aliases = []
+definition = "同一工具连续同结果的次数。"
+status = "proposed"
+anchor = "监控实践：重复计数（repeat count）；内部术语近似锚。"
+
+[[term]]
+id = "next-state"
+cn = "次态"
+aliases = []
+definition = "一次调用之后的下一个状态。"
+status = "proposed"
+anchor = "自动机理论：次态（next state）／状态转移（transition）。"
+
+[[term]]
+id = "min-ratio"
+cn = "覆盖阈"
+aliases = []
+definition = "判卷覆盖率的下限阈值。"
+status = "proposed"
+anchor = "统计：阈值（threshold）／比例下限（minimum ratio）。"
