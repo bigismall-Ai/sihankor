@@ -8,7 +8,7 @@
   本册 coercion 13 次（id→content，引用被取值）；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-31、AGT-36、AGT-40。
 
   类型层零件（真类型，不是桩）：
-    SClaim SContent SEvidence SId SRef SState SVerdict S_sk_1 S_sk_2 : Type  —— sorts.toml 里 params=0 的不透明种类
+    SClaim SContent SEvidence SId SRef SState SVerdict : Type  —— sorts.toml 里 params=0 的不透明种类
     （∈／⊆／Σ／∪ 不立公理桩：一律译成 Lean 核心的真运算——
       ∈ 用 List.Mem，⊆ 展开成 ∀-包含，Σ 用 List.foldr，∪ 用 List.append；
       ∩ 要可判等、核心不透明种类没有该实例，本轨不接，遇即整册退旧译法。）
@@ -29,8 +29,6 @@ axiom SId : Type
 axiom SRef : Type
 axiom SState : Type
 axiom SVerdict : Type
-axiom S_sk_1 : Type
-axiom S_sk_2 : Type
 axiom coerce_id_content : SId → SContent
 noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
@@ -55,7 +53,7 @@ axiom child : SId → SId → Prop
 axiom close_after : SId → Nat
 axiom committed : SId → Prop
 axiom completed : SId → Prop
-axiom count : {α : Type} → List α → Nat
+axiom count : List SId → Nat
 axiom ctx : SId → Nat → List SContent
 axiom ctx_recorded : SId → Nat → Prop
 axiom ctx_ref : List SContent → SRef
@@ -79,7 +77,7 @@ axiom finalized : SId → Prop
 axiom gate_bound : SId → Prop
 axiom hash : SContent → SContent
 axiom human_signed : SId → Prop
-axiom impls : {α : Type} → SId → List α
+axiom impls : SId → List SId
 axiom in_exec_face : SContent → Prop
 axiom intent.C : SState
 axiom intent.envelope : SId → List SClaim
@@ -265,11 +263,11 @@ axiom F_AGT_26 (m : SContent) : (And (Not (moved m agt.removed agt.running)) (No
 
 -- [AGT-27] 验证者配比
 --   原文：count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))
-axiom F_AGT_27 (w : SId) (impl_min impl_max : Nat) : (And (And ((count (@impls S_sk_1 w)) ≥ impl_min) ((count (@impls S_sk_2 w)) ≤ impl_max)) (∃ v : SId, (v ∈ (verifiers w))))
+axiom F_AGT_27 (w : SId) (impl_min impl_max : Nat) : (And (And ((count (impls w)) ≥ impl_min) ((count (impls w)) ≤ impl_max)) (∃ v : SId, (v ∈ (verifiers w))))
 
 -- [AGT-28] 验证者不兼任
 --   原文：∀ v . v ∈ verifiers(w) → v ∉ impls(w)
-axiom F_AGT_28 (w : SId) : (∀ v : SId, ((v ∈ (verifiers w)) → (¬ (v ∈ (@impls SId w)))))
+axiom F_AGT_28 (w : SId) : (∀ v : SId, ((v ∈ (verifiers w)) → (¬ (v ∈ (impls w)))))
 
 -- [AGT-29] 产物类型闭集
 --   原文：∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types

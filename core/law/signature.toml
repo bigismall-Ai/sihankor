@@ -5370,9 +5370,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "∀ β ∈ {claim, id}. id -> set β"
+type = "id -> set id"
 term = ""
-note = "一段工作的实现者集合（项位被套用，按函数记）。L2 完整泛型（G1 B4）：w 是工作标识（id），元素种类随读法变（count 读 claim／verifiers 同集读 id）；β 只在返回位，未落定按 D6 skolem 成不透明种类。"
+note = "一段工作的实现者集合（一元：工作标识）。N1 收口：元素种类收窄为 id——全仓两处用法（AGT-27 计数、AGT-28 与 verifiers 同集比较）都以设备／席位标识读；verifiers 即 set id，见证夹具亦全用 id。收紧后 AGT-27 不再按 D6 skolem，整册从 typed_skolem 落回 typed；见证判值逐条不变。"
 
 [[symbol]]
 name = "verifiers"
