@@ -1,0 +1,284 @@
+/-
+  自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 29 条
+
+  目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
+  语义档：开；本册有 16 条公式定不了类型（首个：CTX-01：CTX-01: 类型对不上 id vs content （sections 的实参）），整册退旧译法；本册降级 15 处（因：语义档定不了类型，回落到旧骨架的桩／过桥／元组降级）。
+  骨架零件（只保类型，不表达语义）：
+    U : Type                     —— 统一论域（参数与返回值同型）
+    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
+    uNum : Nat → U               —— 数字字面量进论域
+    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
+    boolOf : Prop → U            —— 谓词落到项位的过桥
+    uBool : U → Prop             —— 项落到布尔位的过桥
+    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
+    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
+
+  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
+        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
+
+  本册改写/降级 15 处（逐条注释在公理上方）：
+    · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
+    · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · CTX-12：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+    · CTX-14：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-16：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-16：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · CTX-19：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+    · CTX-24：数字字面量经 `uNum` 进论域（U 里没有原生数）
+    · CTX-24：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+    · CTX-25：量词 `∀ s ∈ …` 的论域约束略去（论域统一 U）
+    · CTX-26：量词 `∀ d ∈ …` 的论域约束略去（论域统一 U）
+    · CTX-26：量词 `∀ q ∈ …` 的论域约束略去（论域统一 U）
+    · CTX-26：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+    · CTX-27：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+-/
+
+set_option autoImplicit false
+
+-- ── 骨架零件 ──────────────────────────────────────────────
+axiom U : Type
+axiom Mem : U → U → Prop
+axiom Subset : U → U → Prop
+axiom uNum : Nat → U
+axiom Pair : U → U → U
+axiom uBool : U → Prop
+axiom uUnion : U → U → U
+axiom uLe : U → U → Prop
+axiom uGt : U → U → Prop
+
+-- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+axiom L : U
+axiom appears : U → U → Prop
+axiom arg : U → U
+axiom assemble : U → U
+axiom budget : U → U
+axiom canonical : U → U
+axiom changed : U → U → Prop
+axiom checkpoint : U → U → Prop
+axiom cold_face : U → U → U
+axiom cost : U → U
+axiom covers : U → U → Prop
+axiom covers_read : U → U → Prop
+axiom ctx : U → U → U
+axiom ctx.refs : U → U
+axiom ctx_tokens : U → U
+axiom ctx_version : U → U → U
+axiom declared : U → Prop
+axiom declared_slot : U → Prop
+axiom declared_unknown : U → Prop
+axiom decompose : U → Prop
+axiom divisible : U → U → Prop
+axiom dropped : U → U → Prop
+axiom entries : U → U
+axiom evidence_req : U → U
+axiom falsified : U → Prop
+axiom final : U → Prop
+axiom handoff : U → U → U → Prop
+axiom hash : U → U
+axiom hits : U → U → Prop
+axiom u_inline : U → U → Prop  -- 原 inline
+axiom inlined : U → Prop
+axiom intent : U → U → U
+axiom kind_of : U → U
+axiom labeled : U → Prop
+axiom locator : U → Prop
+axiom logged : U → Prop
+axiom logged_span : U → U → U → Prop
+axiom lossless_ok : U → Prop
+axiom lossless_tried : U → Prop
+axiom u_match : U → U → Prop  -- 原 match
+axiom missing : U → U
+axiom original : U → U
+axiom payload : U → U → U
+axiom payload_hash : U → U → U
+axiom pointer : U → Prop
+axiom producer : U → U
+axiom query : U → U → Prop
+axiom read : U → U
+axiom read_span : U → U → U → Prop
+axiom recorded : U → U → U → Prop
+axiom ref : U → U
+axiom rejected : U → U → Prop
+axiom render : U → U
+axiom resolvable : U → Prop
+axiom u_section : U → U → U  -- 原 section
+axiom sections : U → U → U
+axiom selected : U → U → Prop
+axiom serves : U → U → Prop
+axiom shared : U → U → U
+axiom size : U → U
+axiom slot_of : U → U
+axiom spent : U → U → U
+axiom stable_prefix : U → U → U
+axiom stale : U → Prop
+axiom subtasks : U → U
+axiom summarized : U → Prop
+axiom summary : U → Prop
+axiom text : U → U
+axiom tokens : U → U
+axiom tool_output : U → Prop
+axiom turn_no : U → U → U
+axiom unit_budget : U → U
+axiom untrusted : U → Prop
+axiom verifier : U → U
+axiom volatile : U → Prop
+axiom why : U → U
+
+-- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
+
+-- [CTX-01] 上下文分节装配
+--   原文：ctx(a, t) = assemble(sections(a, t))
+axiom F_CTX_01 (a t : U) : (Eq (ctx a t) (assemble (sections a t)))
+
+-- [CTX-02] 预算不越（预算住章程）
+--   原文：ctx_tokens(ctx(a, t)) ≤ budget(a)
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_CTX_02 (a t : U) : (uLe (ctx_tokens (ctx a t)) (budget a))
+
+-- [CTX-03] 丢弃留痕
+--   原文：dropped(s, t) → logged(s)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_03 (s t : U) : ((dropped s t) → (logged s))
+
+-- [CTX-04] 上下文钉版（规范形）
+--   原文：ctx_version(a, t) = hash(canonical(ctx(a, t)))
+axiom F_CTX_04 (a t : U) : (Eq (ctx_version a t) (hash (canonical (ctx a t))))
+
+-- [CTX-05] 入选有据（回指可解）
+--   原文：selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)
+--   注：`match` 是 Lean 先占名，译作 `u_match`
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_05 (s t : U) : ((selected s t) → (∃ q : U, (And (And (query q t) (resolvable q)) (u_match q s))))
+
+-- [CTX-06] 摘要保引用
+--   原文：summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_06 (x : U) : ((summary x) → (Subset (ctx.refs x) (ctx.refs (original x))))
+
+-- [CTX-07] 交接不扩权
+--   原文：handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))
+--   注：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_07 (a b t : U) : ((handoff a b t) → (Subset (ctx b t) (uUnion (ctx a t) (shared a b))))
+
+-- [CTX-08] 分解要覆盖
+--   原文：decompose(x) → covers(subtasks(x), x)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_08 (x : U) : ((decompose x) → (covers (subtasks x) x))
+
+-- [CTX-09] 工具输出不可信（须独立复核）
+--   原文：tool_output(z) → untrusted(z) ∧ verifier(z) ≠ producer(z)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_09 (z : U) : ((tool_output z) → (And (untrusted z) (Ne (verifier z) (producer z))))
+
+-- [CTX-10] 花费可复算
+--   原文：spent(a, t) = cost(ctx(a, t))
+axiom F_CTX_10 (a t : U) : (Eq (spent a t) (cost (ctx a t)))
+
+-- [CTX-11] 装配服务意图
+--   原文：selected(s, t) → ∃ i . intent(i, t) ∧ serves(s, i)
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_11 (s t : U) : ((selected s t) → (∃ i : U, (And (uBool (intent i t)) (serves s i))))
+
+-- [CTX-12] 陈旧传播
+--   原文：stale(ctx(a, t)) ⟺ ∃ s . section(s, ctx(a, t)) ∧ changed(s, t)
+--   注：`section` 是 Lean 先占名，译作 `u_section`
+--   注：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
+axiom F_CTX_12 (a t : U) : (Iff (stale (ctx a t)) (∃ s : U, (And (uBool (u_section s (ctx a t))) (changed s t))))
+
+-- [CTX-13] 交接声明显式
+--   原文：handoff(a, b, t) → declared(shared(a, b))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_13 (a b t : U) : ((handoff a b t) → (declared (shared a b)))
+
+-- [CTX-14] 预算双面
+--   原文：ctx_tokens(ctx(a, t)) ≤ budget(a) ∧ declared(budget(a))
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+axiom F_CTX_14 (a t : U) : (And (uLe (ctx_tokens (ctx a t)) (budget a)) (declared (budget a)))
+
+-- [CTX-15] 小节必有已声明种类
+--   原文：selected(s, t) → declared(kind_of(s))
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_15 (s t : U) : ((selected s t) → (declared (kind_of s)))
+
+-- [CTX-16] 单元预算与指针
+--   原文：(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+axiom F_CTX_16 (s : U) : (And ((inlined s) → (uLe (tokens s) (unit_budget (kind_of s)))) ((uGt (tokens s) (unit_budget (kind_of s))) → (And (pointer s) (resolvable (ref s)))))
+
+-- [CTX-17] 所见即所哈希
+--   原文：payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))
+axiom F_CTX_17 (a t : U) : (And (Eq (payload_hash a t) (hash (payload a t))) (recorded a t (payload_hash a t)))
+
+-- [CTX-18] 取数覆盖
+--   原文：final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_18 (a : U) : ((final a) → (Or (covers_read (evidence_req a) (read a)) (declared_unknown a)))
+
+-- [CTX-19] 不足必留清单
+--   原文：declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))
+--   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_19 (a : U) : ((declared_unknown a) → (∃ e : U, (And (And (Mem e L) (Eq (arg e) (Pair a (missing a)))) (∀ d : U, (Iff (Mem d (missing a)) (And (Mem d (evidence_req a)) (Not (Mem d (read a)))))))))
+
+-- [CTX-20] 定位有据
+--   原文：locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_20 (a : U) : ((locator a) → (∀ e : U, ((Mem e (entries a)) → (∃ q : U, (And (Mem q (evidence_req a)) (hits e q))))))
+
+-- [CTX-21] 读数留段
+--   原文：read_span(a, f, span) → logged_span(a, f, span)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_21 (a f span : U) : ((read_span a f span) → (logged_span a f span))
+
+-- [CTX-22] 装配即送达
+--   原文：(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))
+--   注：`inline` 是 Lean 先占名，译作 `u_inline`
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_22 (a s : U) : (And ((And (u_inline a s) (declared (kind_of s))) → (appears (render a) (text s))) ((And (u_inline a s) (Not (declared (kind_of s)))) → (rejected a s)))
+
+-- [CTX-23] 凡逐出必标类
+--   原文：dropped(s, t) → labeled(s) ∧ why(s) ∈ W
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_23 (s t W : U) : ((dropped s t) → (And (labeled s) (Mem (why s) W)))
+
+-- [CTX-23-full] 证伪才许逐出（pure_law）
+--   原文：dropped(s, t) → falsified(s) ∧ why(s) ∈ W
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_23_full (s t W : U) : ((dropped s t) → (And (falsified s) (Mem (why s) W)))
+
+-- [CTX-24] 冷面回读检查点
+--   原文：size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)
+--   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_24 (a t N : U) : ((And (uGt (size (cold_face a t)) (uNum 0)) (divisible (turn_no a t) N)) → (checkpoint a t))
+
+-- [CTX-25] 稳定前缀无易变件
+--   原文：∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))
+--   注：量词 `∀ s ∈ …` 的论域约束略去（论域统一 U）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_25 (a t : U) : (∀ s : U, ((volatile s) → (Not (Mem s (stable_prefix a t)))))
+
+-- [CTX-26] 动态面近生成点
+--   原文：∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))
+--   注：量词 `∀ d ∈ …` 的论域约束略去（论域统一 U）
+--   注：量词 `∀ q ∈ …` 的论域约束略去（论域统一 U）
+--   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_26 : (∀ d : U, ((volatile d) → (∀ q : U, ((Not (volatile q)) → (uLe (slot_of q) (slot_of d))))))
+
+-- [CTX-27] 无损先于有损
+--   原文：ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
+--   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_27 (a t : U) : ((uGt (ctx_tokens (ctx a t)) (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
+
+-- [CTX-28] 注入槽位声明
+--   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)
+--   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
+axiom F_CTX_28 (s t slots : U) : ((selected s t) → (And (declared_slot s) (Mem (slot_of s) slots)))
