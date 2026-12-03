@@ -1521,3 +1521,91 @@ aliases = []
 definition = "一个会话采用的人签策略取值。"
 status = "stable"
 anchor = "工业实践：签署策略（sign-off policy）。"
+
+[[term]]
+id = "slice"
+cn = "切片"
+aliases = []
+definition = "取账本中写入面属于某范围的子账本。"
+status = "stable"
+anchor = "数据库：切片（slice）或分区视图。"
+
+[[term]]
+id = "slot-of"
+cn = "槽位号"
+aliases = []
+definition = "一个小节在装配序里的位置号。"
+status = "stable"
+anchor = "工业实践：装配顺序的槽位（slot）。"
+
+[[term]]
+id = "stable-prefix"
+cn = "稳定前缀"
+aliases = []
+definition = "某一轮可复用缓存的那段稳定前缀小节集。"
+status = "stable"
+anchor = "工业实践：前缀缓存（prefix caching）。"
+
+[[term]]
+id = "summed"
+cn = "总账相符"
+aliases = []
+definition = "两份报告相加后彼此相符。"
+status = "stable"
+anchor = "会计与对账：汇总相符（reconciled）。"
+
+[[term]]
+id = "transition"
+cn = "状态转移"
+aliases = []
+definition = "一次调用从一个状态转到另一个状态。"
+status = "stable"
+anchor = "状态机：状态转移（transition）。"
+
+[[term]]
+id = "turns"
+cn = "已用轮数"
+aliases = []
+definition = "一个代理已经用掉的轮数。"
+status = "stable"
+anchor = "工业实践：已用迭代次数（turns used）。"
+
+[[term]]
+id = "verifiers"
+cn = "验证者集"
+aliases = []
+definition = "一段工作的验证者集合。"
+status = "stable"
+anchor = "工业实践：验证者集合（verifier set）。"
+
+[[term]]
+id = "wave"
+cn = "波次"
+aliases = []
+definition = "一次涨落传播中的一波。"
+status = "stable"
+anchor = "分布式传播：波次（wave）。"
+
+[[term]]
+id = "witnessed"
+cn = "被见证"
+aliases = []
+definition = "有独立见证证据支持。"
+status = "stable"
+anchor = "工业实践：见证（witness）或第三方复核。"
+
+[[term]]
+id = "wo-hash"
+cn = "工单哈希"
+aliases = []
+definition = "工单快照的内容哈希，封口后须不变。"
+status = "stable"
+anchor = "内容寻址存储：内容哈希（content hash）。"
+
+[[term]]
+id = "wo-provenance"
+cn = "工单来源"
+aliases = []
+definition = "验收命令带有来源标记。"
+status = "stable"
+anchor = "数据治理：来源标记（provenance）。"

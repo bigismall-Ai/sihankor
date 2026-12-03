@@ -3702,10 +3702,10 @@ name = "slice"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set content -> id -> content"
+term = "slice"
 note = "合同：slice(L, x) 取账本 L 中写入面属于 x 的子账本；运行面提供，模型不定义内部结构。"
 
 [[symbol]]
@@ -3867,10 +3867,10 @@ name = "summed"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> content"
+term = "summed"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3944,9 +3944,9 @@ name = "tide_reject"
 kind = "predicate"
 arity = 1
 defined_in = "GRA-12"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
+type = "id"
 term = "tide-reject"
 note = "P5-E 拆名二批：一潮／一份计划被判回滚（GRA-12 左式定义；GRA-04 吃它）。与写拒 reject（BLOB-03）分名。"
 
@@ -4043,9 +4043,9 @@ name = "turn_no"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id -> count"
 term = "turn-no"
 note = "S2 拆名（低风险三条之 turn）：某代理某轮的序号（计数读法，CTX-24 的 divisible(turn_no(a, t), N)）。"
 
@@ -4054,10 +4054,10 @@ name = "turns"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "turns"
 note = "代理已用轮数。"
 
 [[symbol]]
@@ -4161,10 +4161,10 @@ name = "wave"
 kind = "predicate"
 arity = 2
 defined_in = "TID-02"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "content -> content"
+term = "wave"
 note = "布尔位出现，按谓词记；左侧出现位：TID-02。"
 
 [[symbol]]
@@ -4183,10 +4183,10 @@ name = "witnessed"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-10"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "witnessed"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-10。"
 
 # —— 意图模型（INT，首批六条）——
@@ -4198,9 +4198,9 @@ name = "wo"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = "workorder"
 note = "开工所吃的工单快照（一元：会话）；即认准态意图假设的验收包线封口快照。"
 
@@ -4209,9 +4209,9 @@ name = "wo.accept"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> set claim"
 term = "acceptance"
 note = "工单包线里的验收命令集（一元：包线或工单快照）；成员须逐条带来源标记。"
 
@@ -4242,10 +4242,10 @@ name = "wo.hash"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "wo-hash"
 note = "工单快照的内容哈希（一元：工单快照）；封口后重算须仍等于封口哈希。"
 
 [[symbol]]
@@ -4253,10 +4253,10 @@ name = "wo.provenance"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim"
+term = "wo-provenance"
 note = "该验收命令带来源标记（user／compiled／llm-proposed:human-confirmed，闭集住 workorder-policy）。"
 
 [[symbol]]
@@ -5346,10 +5346,10 @@ name = "verifiers"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> set id"
+term = "verifiers"
 note = "一段工作的验证者集合（项位被套用，按函数记）。"
 
 [[symbol]]
@@ -5395,10 +5395,10 @@ name = "stable_prefix"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
+type = "id -> id -> set content"
+term = "stable-prefix"
 note = "该轮稳定前缀段的小节集（缓存可复用面）。"
 
 [[symbol]]
@@ -5417,10 +5417,10 @@ name = "slot_of"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
+type = "content -> count"
+term = "slot-of"
 note = "小节在装配序中的槽位号（位置维的序）。"
 
 [[symbol]]
@@ -6055,10 +6055,10 @@ name = "transition"
 kind = "predicate"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id -> id"
+term = "transition"
 note = "调用 c 从状态 s 转移到状态 s2；批57 AGT-38。"
 
 [[symbol]]
