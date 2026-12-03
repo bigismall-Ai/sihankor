@@ -291,6 +291,15 @@ prefix = "experiments/"
 cwd = "."
 cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
 
+# runtime 分根（2026-12-03）：默认形状（cwd=runtime·-k 词干·无 PYTHONPATH）在全新工地
+#   被本机残留 editable .pth 劫持包名 tests（SiHankor/sih-tools/facet）→ from tests.* 全灭
+#   （实证：CHAT-2b 收稿 exam_run 4 红＋close 夹具探针 4 error）。改带 PYTHONPATH 的
+#   -p 文件名形状：只装载考题件本身，无关模块不加载，且不受包名劫持。
+[close.exam_roots.runtime]
+prefix = "runtime/tests/"
+cwd = "."
+cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s runtime/tests -p '{exam_file}'"]
+
 [[close_checks]]
 id = "commits"
 label = "分支相对 master 有提交且 diff 含考题文件"

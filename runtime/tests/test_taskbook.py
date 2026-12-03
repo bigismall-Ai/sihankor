@@ -516,6 +516,23 @@ class CloseGateTest(unittest.TestCase):
         chk = self._check(data, "commit_prefix")
         self.assertFalse(chk["ok"], "commit 前缀不合该被点名")
 
+    def test_runtime_exam_root_hit(self):
+        """runtime 分根钉（2026-12-03）：runtime/tests/ 考题命中带 PYTHONPATH 的 -p 形状。
+
+        默认形状（cwd=runtime·-k 词干·无 PYTHONPATH）在全新工地被本机残留 editable
+        .pth 劫持包名 tests → from tests.* 全灭；政策件须有 runtime 分根，且旧根不破。
+        """
+        cfg = self.policy.get("close", {})
+        hit = taskbook.exam_root_for(cfg, "runtime/tests/test_x.py")
+        self.assertIsNotNone(hit, "runtime/tests/ 考题未命中任何分根")
+        cwd_rel, cmd = hit
+        self.assertEqual(cwd_rel, ".", "runtime 分根 cwd 应为仓根")
+        self.assertIn("-p", " ".join(cmd), "runtime 分根命令应含 -p 文件名形状")
+        exp = taskbook.exam_root_for(cfg, "experiments/rigs/foo/test_bar.py")
+        self.assertIsNotNone(exp, "experiments 考卷分根被改坏")
+        self.assertIn("{exam_dir}", exp[1],
+                      "experiments/ 考题应命中 experiments 分根（-s {exam_dir} 形状）")
+
 
 class LocalCopyPlanTest(unittest.TestCase):
     """建场拷贝清单（CHAT-2b，2026-12-03）：**排班表不进工区**——工地面必须自足。
