@@ -354,6 +354,10 @@ class TypeParser:
         row = self.sorts.get(tok)
         if row is None:
             raise SortError(f"类型串 `{self.text}` 用了未登记的种类 `{tok}`")
+        # 命题种类（sorts.toml 里 lean="Prop" 的原子种类）就是内部 PROP；
+        # 不这样认，Ty("prop") 与谓词返回的 PROP 是两个名字，真谓词进不了命题参数位。
+        if row["params"] == 0 and row["lean"] == "Prop":
+            return PROP
         args = tuple(self.parse_type() for _ in range(row["params"]))
         return Ty(tok, args)
 
