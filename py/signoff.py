@@ -152,13 +152,13 @@ NEIGHBOR_ACTIONS = frozenset({"distinct", "withdraw", "escalate"})
 SIGNALS = frozenset({
     "facts_added", "facts_removed", "expressions_changed", "contexts_changed",
     "edges_changed", "identities_changed", "axioms_changed", "tiers_demoted",
-    "symbols_changed", "sorts_changed", "terms_changed",
+    "symbols_changed", "sorts_changed", "terms_changed", "policy_changed",
 })
 # 代码可产的变更种类（闭集）——与政策件 [change_kinds] 双面绑。
 CHANGE_KINDS = frozenset({
     "label", "gloss", "expression", "context", "edge", "identity",
     "axiom", "added", "removed", "demoted",
-    "symbols_changed", "sorts_changed", "terms_changed",
+    "symbols_changed", "sorts_changed", "terms_changed", "policy_changed",
 })
 # 处置闭集（RUL signoff-scope-v2 起扩 evidence）——与政策件 [policy].dispositions 双面绑。
 DISPOSITIONS = frozenset({"auto", "evidence", "packet", "ruling"})
@@ -168,16 +168,18 @@ _KIND_TO_SIGNAL = {
     "edge": "edges_changed", "identity": "identities_changed",
     "demoted": "tiers_demoted", "axiom": "axioms_changed",
     "symbols_changed": "symbols_changed", "sorts_changed": "sorts_changed",
-    "terms_changed": "terms_changed",
+    "terms_changed": "terms_changed", "policy_changed": "policy_changed",
 }
 # 内容类事件（evidence_signed）与证据包六件（RUL signoff-scope-v2）：
 # 六件缺一不签；判据住政策件 [evidence].items，代码与政策双面绑。
 EVIDENCE_KIND = "evidence_signed"
 EVIDENCE_ITEMS = ("witness_bidirectional", "derive_counterexample", "lean_semantic",
                   "identity_wave", "semantic_diff", "expected_false", "tide_closure")
-# 方向类信号（RUL signoff-scope-v2）：动公理（语句／上下文）、退档。内容类证据档
-# 必须 all_absent 覆盖它们——混合批落空 → on_unmatched ruling（机器不替人挡方向）。
-DIRECTION_SIGNALS = frozenset({"axioms_changed", "contexts_changed", "tiers_demoted"})
+# 方向类信号（RUL signoff-scope-v2）：动公理（语句／上下文）、退档、政策面变更。
+# 内容类证据档必须 all_absent 覆盖它们——混合批落空 → on_unmatched ruling
+# （机器不替人挡方向）。
+DIRECTION_SIGNALS = frozenset({"axioms_changed", "contexts_changed", "tiers_demoted",
+                               "policy_changed"})
 EVIDENCE_ITEM_LABELS = {
     "witness_bidirectional": "① 受影响公式的见证双向（每条至少一正一反）",
     "derive_counterexample": "② 受影响推导边的反例搜索结果（有红即拒）",
@@ -210,12 +212,17 @@ MANDATE_PACKET_KINDS = frozenset({"mandate", "mandate_revoke"})
 DEFAULT_MANDATE_LEDGER = LAW / "sign-mandates.ndjson"
 DEFAULT_MANDATE_PACKET_STORE = ROOT / "generated" / "model" / "signoff-packets"
 DEFAULT_EVIDENCE_PACKET_STORE = ROOT / "generated" / "model" / "signoff-evidence-packets"
-# 代签事件字段闭集：基础键＋mandate 回溯＋actor；内容类另带 evidence。
+# 代签事件字段闭集：基础键＋mandate_id 回溯＋mandate 全文＋actor；内容类另带 evidence。
+# mandate_id 是顶层的机械回溯键（取自 --delegate 的 m:…）；mandate 字典保留授权状全文。
 DELEGATED_BASE_KEYS = frozenset({
     "kind", "policy", "tier", "disposition", "basis", "changes", "prev",
-    "packet_hash", "mandate", "actor", "reason",
+    "packet_hash", "mandate", "mandate_id", "actor", "reason",
 })
 DELEGATED_EVENT_KEYS = DELEGATED_BASE_KEYS | {"evidence"}
+# 历史代签行（mandate_id 字段入 schema 之前签的）无此键：检查面显式豁免并注 legacy，
+# 不追改旧行（append-only 冻结闭集）。
+LEGACY_DELEGATED_BASE_KEYS = DELEGATED_BASE_KEYS - {"mandate_id"}
+LEGACY_DELEGATED_EVENT_KEYS = DELEGATED_EVENT_KEYS - {"mandate_id"}
 
 # 签核包六件套章节（闭集，有序呈现）——与政策件 [packet].sections 双面绑。
 PACKET_SECTIONS = ("changes", "blast_closure", "dedup_scan", "gloss_lint",
@@ -810,6 +817,33 @@ def check_assets(declaration_path: Path | None = None,
 # 二、快照：fact_id → （表达式、公理上下文、派生上游、身份、档、标签、人话）
 #         ＋公理语句集；classify 只比对快照，不重算身份。
 # ==========================================================================
+def policy_face() -> dict[str, str]:
+    """政策信号面：只认三类文件（*-policy.toml／signoff-policy.toml／gate-wiring.toml）。
+
+    返回 {仓内相对路径: 全文 sha256}——分类面只比对这里出现的文件；
+    别的文件（词册、符号表、模型书等）各有自己的信号，不冒充 policy_changed。
+    """
+    out: dict[str, str] = {}
+    law = ROOT / "core" / "law"
+    candidates = list(law.glob("*-policy.toml"))
+    for name in ("signoff-policy.toml", "gate-wiring.toml"):
+        p = law / name
+        if p.is_file():
+            candidates.append(p)
+    for path in sorted(candidates):
+        if path.is_file():
+            out[path.relative_to(ROOT).as_posix()] = hashlib.sha256(
+                path.read_bytes()).hexdigest()
+    return out
+
+
+def _is_policy_path(rel: str) -> bool:
+    """是否政策信号面文件（分类面守卫：快照多塞了别的路径也不触发）。"""
+    p = Path(rel)
+    return (p.parent.as_posix() == "core/law"
+            and (p.name.endswith("-policy.toml") or p.name == "gate-wiring.toml"))
+
+
 def repo_snapshot() -> dict:
     """从盘上模型书＋公理册＋材料册＋词册造一份快照（身份经 tide_poc 派生；只读不改盘）。"""
     sys.path.insert(0, str(PY))
@@ -856,7 +890,8 @@ def repo_snapshot() -> dict:
         for row in tomllib.loads(sorts_path.read_text(encoding="utf-8")).get("sort", []):
             sorts[row["name"]] = dict(row)
     return {"facts": facts, "axioms": axioms, "claims": claims, "terms": term_names,
-            "term_table": term_table, "symbols": symbols, "sorts": sorts}
+            "term_table": term_table, "symbols": symbols, "sorts": sorts,
+            "policies": policy_face()}
 
 
 # ==========================================================================
@@ -960,6 +995,20 @@ def compute_signals(before: dict, after: dict) -> tuple[dict, list[dict]]:
         changes.append({"fact_id": f"terms:{tid}", "kinds": ["terms_changed"],
                         "detail": det})
         signals["terms_changed"] = True
+
+    # —— 政策面信号（方向类）：只认三类文件；别的路径塞进快照也不触发 ——
+    bp, ap = before.get("policies", {}), after.get("policies", {})
+    for rel in sorted(set(bp) | set(ap)):
+        if not _is_policy_path(rel):
+            continue
+        if bp.get(rel) != ap.get(rel):
+            changes.append({
+                "fact_id": f"policy:{rel}", "kinds": ["policy_changed"],
+                "detail": {"policy_changed": {"path": rel,
+                                              "before": bp.get(rel),
+                                              "after": ap.get(rel)}},
+            })
+            signals["policy_changed"] = True
 
     changes.sort(key=lambda c: (c["fact_id"], c["kinds"]))
     return signals, changes
@@ -2337,7 +2386,7 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
           "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
           "tier": tier, "disposition": doc.get("disposition"),
           "basis": doc.get("basis"), "changes": doc.get("changes"),
-          "prev": prev, "packet_hash": packet_hash,
+          "prev": prev, "packet_hash": packet_hash, "mandate_id": mandate_id,
           "mandate": {"id": mandate_id, "packet_hash": g.get("packet_hash", ""),
                       "principal": g["principal"], "delegate": g["delegate"]},
           "actor": str(actor).strip(), "reason": str(reason).strip()}
@@ -3169,7 +3218,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
           audit_face: dict | None = None,
           audit_snap: dict | None = None,
           assets_path: Path | None = None,
-          asset_root: Path | None = None) -> tuple[list[str], dict]:
+          asset_root: Path | None = None,
+          mandate_ledger: Path | None = None,
+          evidence_packet_dir: Path | None = None) -> tuple[list[str], dict]:
     """返回（问题列表，统计）。空列表＝六红线零红。
 
     红线一：无政策引用或政策版本既非现版也不在 [[superseded]] 修订链；
@@ -3202,7 +3253,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     mandate_packets = _scan_mandate_packets()
     for ph, (tag, mdoc) in mandate_packets.items():
         problems += [f"授权状包 {tag}：{p}" for p in check_mandate_packet(mdoc, tag, pol)]
-    ev_packets = _scan_packets(DEFAULT_EVIDENCE_PACKET_STORE)
+    ev_packets = _scan_packets(evidence_packet_dir if evidence_packet_dir is not None
+                               else DEFAULT_EVIDENCE_PACKET_STORE)
     for ph, (tag, edoc) in ev_packets.items():
         problems += [f"证据包 {tag}：{p}" for p in check_evidence_packet_file(edoc, tag, pol)]
     # —— 撤单生效集（signoff_retracted 解析，tombstone）：被撤行不再计入台账红线
@@ -3211,8 +3263,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     problems += [retract_fail[i] for i in sorted(retract_fail)]
     seen: dict[str, int] = {}
     prev = GENESIS
-    n_auto = n_human = n_evidence = n_delegated = 0
-    mandates, mandate_problems = load_mandates()
+    n_auto = n_human = n_evidence = n_delegated = n_delegated_legacy = 0
+    mandates, mandate_problems = load_mandates(mandate_ledger if mandate_ledger is not None
+                                               else DEFAULT_MANDATE_LEDGER)
     problems += [f"授权状账本：{p}" for p in mandate_problems]
     mstate = mandate_state(mandates)
     for i, ev in enumerate(events):
@@ -3328,7 +3381,14 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                 problems.append(f"{tag} delegated_signed disposition 非 evidence／packet")
             evd = ev.get("evidence")
             expected = DELEGATED_EVENT_KEYS if evd is not None else DELEGATED_BASE_KEYS
-            if set(ev) != expected:
+            # 历史代签行（mandate_id 入 schema 之前签的）无该键：显式豁免并注 legacy，
+            # 不追改旧行（append-only 冻结闭集）；缺键之外字段仍须逐键对上。
+            legacy_expected = (LEGACY_DELEGATED_EVENT_KEYS if evd is not None
+                               else LEGACY_DELEGATED_BASE_KEYS)
+            is_legacy = "mandate_id" not in ev and set(ev) == legacy_expected
+            if is_legacy:
+                n_delegated_legacy += 1
+            elif set(ev) != expected:
                 problems.append(f"{tag} delegated_signed 事件体不合 schema（字段闭集 "
                                 f"{sorted(expected)}，实际 {sorted(ev)}）")
             mref = ev.get("mandate")
@@ -3337,6 +3397,9 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
             else:
                 st = mstate[mref["id"]]
                 g = st["grant"]
+                if not is_legacy and ev.get("mandate_id") != mref["id"]:
+                    problems.append(f"{tag} delegated_signed 的 mandate_id 与 mandate.id 不符"
+                                    f"（{ev.get('mandate_id')!r} ≠ {mref['id']}）")
                 if ev.get("actor") != g["delegate"]:
                     problems.append(f"{tag} delegated_signed actor 非授权状 delegate")
                 if tier not in g["scope"]:
@@ -3518,6 +3581,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
              "delegated_signed": sum(1 for j, e in enumerate(events)
                                      if j not in retracted
                                      and e.get("kind") == DELEGATED_KIND),
+             "delegated_legacy": n_delegated_legacy,
              "mandates": len(mstate),
              "human_signed": sum(1 for j, e in enumerate(events)
                                  if j not in retracted
@@ -4828,6 +4892,36 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         pr, _ = check(led, pol, is_committed=lambda _rel: False)
         rec("同一账本对回真政策仍绿", not pr, "；".join(pr[:3]))
 
+    # —— 政策信号面（T1）：三类文件（*-policy.toml／signoff-policy.toml／gate-wiring.toml）
+    #    内容变 → policy_changed 落 D1（方向类，要人签）；别的文件不触发。
+    #    夹具只改内存快照的政策面，不碰盘。 ——
+    after_pol = copy.deepcopy(before)
+    old_sha = after_pol["policies"].get("core/law/signoff-policy.toml", "")
+    after_pol["policies"]["core/law/signoff-policy.toml"] = (
+        old_sha[:-1] + ("0" if old_sha[-1:] != "0" else "1"))
+    cls_pol = classify(before, after_pol, pol)
+    rec("政策信号正例·signoff-policy.toml 改一字判 D1（要签核包）",
+        cls_pol["tier"] == "D1" and cls_pol["disposition"] == "packet"
+        and cls_pol["signals"]["policy_changed"]
+        and [c["kinds"] for c in cls_pol["changes"]
+             if c["fact_id"] == "policy:core/law/signoff-policy.toml"]
+        == [["policy_changed"]],
+        f"tier={cls_pol['tier']} disposition={cls_pol['disposition']}")
+    after_gw = copy.deepcopy(before)
+    gw_sha = after_gw["policies"].get("core/law/gate-wiring.toml", "")
+    after_gw["policies"]["core/law/gate-wiring.toml"] = (
+        gw_sha[:-1] + ("0" if gw_sha[-1:] != "0" else "1"))
+    cls_gw = classify(before, after_gw, pol)
+    rec("政策信号正例·gate-wiring.toml 也在分类面（三类文件之一）",
+        cls_gw["tier"] == "D1" and cls_gw["signals"]["policy_changed"],
+        f"tier={cls_gw['tier']}")
+    after_other = copy.deepcopy(before)
+    after_other["policies"]["core/law/terms.toml"] = "not-a-policy-file"
+    cls_other = classify(before, after_other, pol)
+    rec("政策信号负例·非三类文件变化不触发 policy_changed（D0 照旧）",
+        not cls_other["signals"]["policy_changed"] and cls_other["tier"] == "D0",
+        f"tier={cls_other['tier']}")
+
     # —— 代签授权正负例（RUL sign-mandate）：人签一次范围，机器在范围内代签。
     #    全程临时授权状账本／包仓／证据包仓，不碰生产账。 ——
     with tempfile.TemporaryDirectory() as td:
@@ -4890,11 +4984,39 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("代签正例·范围内＋七件齐＝代签成功、状态绿、事件可回溯授权状",
             r_ok["decision"] == "SIGNED" and r_ok["status"] == "evidenced"
             and r_ok["event"]["kind"] == DELEGATED_KIND
+            and r_ok["event"].get("mandate_id") == mid
             and r_ok["event"]["mandate"]["id"] == mid
             and r_ok["event"]["mandate"]["packet_hash"] == grant["packet"]["packet_hash"]
             and r_ok["event"]["evidence"]["missing"] == []
             and len(sign_led.read_text(encoding="utf-8").splitlines()) == 2,
             r_ok.get("reason", ""))
+        # mandate_id schema（T1）：新行带顶层 mandate_id；历史无该键的行显式豁免 legacy。
+        lines_ok = sign_led.read_text(encoding="utf-8").splitlines()
+        legacy_ev = json.loads(lines_ok[1])
+        legacy_ev.pop("mandate_id")
+        legacy_led = td / "legacy-delegated.ndjson"
+        legacy_led.write_text("\n".join([lines_ok[0], _canon(legacy_ev)]) + "\n",
+                              encoding="utf-8")
+        p_legacy, st_legacy = check(legacy_led, pol, pack_store,
+                                    is_committed=lambda _rel: False,
+                                    mandate_ledger=mand_led,
+                                    evidence_packet_dir=ev_store)
+        rec("代签 schema 正例·历史无 mandate_id 的行显式豁免并注 legacy（不追改旧行）",
+            not p_legacy and st_legacy.get("delegated_legacy") == 1
+            and st_legacy.get("delegated_signed") == 1,
+            f"legacy={st_legacy.get('delegated_legacy')}；{'；'.join(p_legacy[:3])}")
+        bad_mid_ev = json.loads(lines_ok[1])
+        bad_mid_ev["mandate_id"] = "m:" + "0" * 16
+        bad_mid_led = td / "bad-mid.ndjson"
+        bad_mid_led.write_text("\n".join([lines_ok[0], _canon(bad_mid_ev)]) + "\n",
+                               encoding="utf-8")
+        p_badmid, _ = check(bad_mid_led, pol, pack_store,
+                            is_committed=lambda _rel: False,
+                            mandate_ledger=mand_led,
+                            evidence_packet_dir=ev_store)
+        rec("代签 schema 可杀·mandate_id 与 mandate.id 不符即红",
+            any("mandate_id 与 mandate.id 不符" in x for x in p_badmid),
+            "；".join(p_badmid[:3]))
         rec("代签正例·常驻黄提醒报有效授权张数、档位与到期",
             "1 张有效" in format_mandate_line(load_mandates(mand_led)[0],
                                               load_events(sign_led)[0], today="2026-06-01"),

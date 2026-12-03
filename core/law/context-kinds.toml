@@ -137,7 +137,7 @@
 #      该表，否则覆盖后合计越界即拒装）。snippet／progress-doc 两个覆盖种
 #      **份额未动**（@9 已记：动 progress-doc 的基值会破长效合计）。
 #      task／tool-result／verify-result／history 一分未动。
-#   ③ 加 [progress_mirror] 段：**相判定**（CONV-07）与冷热对转的判据住本件——
+#   ③ 加 [progress_mirror] 段：**相判定**（无独立编号）与冷热对转的判据住本件——
 #      相＝步语义（既有步 id 闭集）＋apply/edit 是否落地，**零新阈值常数**；
 #      同一物证两相身份相反（探查相轨迹热/尝试冷；施工相轨迹冷/尝试热）。
 #      段内 land_tools＝落地编辑的工具名闭集（代码零私设工具名）。
@@ -506,12 +506,13 @@ source_whys = ["duplicate-identical", "cold-evidence"]
 source_events = ["batch.judged"]
 basis = "untested：uniform-v0，N=3 无真会话实测撑腰（校准走本件修订链，不动公式）。source_whys＝逐出留痕里算冷面源的那几个 why（中程源：同一调用指纹本会话已试过、结果被查重丢弃）。"
 
-# —— 进步镜面（@10 批78 新增）：相判定（CONV-07）＋冷热对转判据 ——
+# —— 进步镜面（@10 批78 新增）：相判定（无独立编号；CONV-07 已被会话收敛册占用）＋冷热对转判据 ——
 # 用户 2026-11-29 两针：「每步是否有进步的正途＝上下文装配当诚实的镜子」＋「冷热按相反转」。
 # ① **判官路径撤除**：预测式停机判据整体不立项——一切预测式判据（轮数阈值／学习权重／
 #    拟合分布）对某模型×任务×时代分布过拟合；978 与缠斗在 F 恒定观测面上不可分。
 #    引擎的正途＝上下文装配当**诚实的镜子**：如实记账＋冷热装配，判断交回模型。
-# ② **相判定**（CONV-07）：相不是物的属性，是相的属性——走**既有语义**现算，
+# ② **相判定**（无独立编号；CONV-07 已被会话收敛册占用，批78 注记曾指错）：
+#    相不是物的属性，是相的属性——走**既有语义**现算，
 #    **零新阈值常数**（不发明任何数字）：
 #      phase(s) = construct ⟺ (step(s) ∈ phase_fix_steps) ∨ (landed_edits(s) ≠ ∅)
 #      phase(s) = explore   ⟺ ¬construct
@@ -536,4 +537,4 @@ land_tools = ["write_file", "edit_file", "apply_patch"]
 traj_tail = 8
 attempt_cap = 8
 repeat_cap = 8
-note = "相判定与冷热对转的判据住本段（CONV-07；数学册 session-convergence.toml 同名条目，执法面＝runtime/sihruntime/mirror.py 相判定＋runtime/sihruntime/context.py 进步镜段）。phase_fix_steps／phase_explore_steps＝**既有计划步 id 闭集**（runtime/agents/plan.toml：investigate／apply／verify／commit／intent_decompose——preflight 是**角色**不是步 id，故不在册）——不新造步名、不新造阈值；land_tools＝**落地编辑的工具名闭集**（平台既有语义：这三个工具的落盘回执带 path/new_sha，落地与否由账上结果判，不由模型自述）——代码零私设工具名（照跑测工具集从 liveness-policy 现读的同款口径）；landed_edits 的判据＝账上落地事实。探查相＝轨迹与发现热／施工史与失败细节冷；施工相＝当前补丁态＋F 目标＋探查结论浓缩版＋失败尝试结论级一句话热／原始轨迹与失败细节冷（同一物证两相身份相反）。"
+note = "相判定与冷热对转的判据住本段（相判定无独立编号；CONV-07 已被会话收敛册占用；数学册 session-convergence.toml 是收敛率条目，非同一条），执法面＝runtime/sihruntime/mirror.py 相判定＋runtime/sihruntime/context.py 进步镜段）。phase_fix_steps／phase_explore_steps＝**既有计划步 id 闭集**（runtime/agents/plan.toml：investigate／apply／verify／commit／intent_decompose——preflight 是**角色**不是步 id，故不在册）——不新造步名、不新造阈值；land_tools＝**落地编辑的工具名闭集**（平台既有语义：这三个工具的落盘回执带 path/new_sha，落地与否由账上结果判，不由模型自述）——代码零私设工具名（照跑测工具集从 liveness-policy 现读的同款口径）；landed_edits 的判据＝账上落地事实。探查相＝轨迹与发现热／施工史与失败细节冷；施工相＝当前补丁态＋F 目标＋探查结论浓缩版＋失败尝试结论级一句话热／原始轨迹与失败细节冷（同一物证两相身份相反）。"
