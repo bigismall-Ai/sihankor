@@ -3592,10 +3592,10 @@ name = "selected"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> time"
+term = "selected"
 note = "某小节在某轮被选入上下文。"
 
 [[symbol]]
@@ -3625,10 +3625,10 @@ name = "shared"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id -> set content"
+term = "shared-sections"
 note = "父代理显式共享给子代理的小节集合。"
 
 [[symbol]]
@@ -3669,9 +3669,9 @@ name = "signoff.packet"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = "signoff-packet"
 note = "取一笔提交对应的签核包（哈希引用）。"
 
@@ -3823,10 +3823,10 @@ name = "stored"
 kind = "predicate"
 arity = 1
 defined_in = "NPL-14"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "stored"
 note = "布尔位出现，按谓词记；左侧出现位：NPL-14。"
 
 [[symbol]]
@@ -3834,10 +3834,10 @@ name = "subj"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> content"
+term = "subject"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3845,10 +3845,10 @@ name = "subtasks"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> set id"
+term = "subtasks"
 note = "分解出的子任务集合。"
 
 [[symbol]]
@@ -3856,10 +3856,10 @@ name = "summary"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "summary"
 note = "某对象是摘要。"
 
 [[symbol]]
@@ -3933,10 +3933,10 @@ name = "tide.run"
 kind = "function"
 arity = 1
 defined_in = "TID-14"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> content"
+term = "tide-run"
 note = "布尔位出现，按谓词记；左侧出现位：TID-14。"
 
 [[symbol]]
@@ -4104,10 +4104,10 @@ name = "untrusted"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "evidence"
+term = "untrusted"
 note = "某对象默认不可信。"
 
 [[symbol]]
@@ -4172,10 +4172,10 @@ name = "why"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = "section"
+type = "content -> content"
+term = "eviction-why"
 note = "逐出留痕的标类（一元：小节）；取值 ∈ 数据件逐出 why 闭集（CTX-23）。"
 
 [[symbol]]
@@ -5291,10 +5291,10 @@ name = "silent"
 kind = "predicate"
 arity = 1
 defined_in = "AGT-23"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "time"
+term = "silent"
 note = "团队在窗口 t 内静默（全员维）。"
 
 [[symbol]]
@@ -5978,10 +5978,10 @@ name = "stall_threshold"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "stall-threshold"
 note = "成员 m 所在层的停滞判据秒数（住 liveness-policy.toml）；批57 AGT-36。"
 
 [[symbol]]
@@ -6342,10 +6342,10 @@ name = "score"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "judge-score"
 note = "项位被套用，按函数记；批88 AGT-40：判卷分数读数。"
 
 [[symbol]]

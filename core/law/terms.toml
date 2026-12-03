@@ -1461,3 +1461,93 @@ aliases = []
 definition = "判卷覆盖率的下限阈值。"
 status = "proposed"
 anchor = "统计：阈值（threshold）／比例下限（minimum ratio）。"
+
+# —— 类型覆盖率分片 1（2026-12-03；符号表补 type 随批补词条）——
+
+[[term]]
+id = "selected"
+cn = "入选"
+aliases = []
+definition = "某小节在某轮被选入上下文。"
+status = "proposed"
+anchor = "信息检索：入选（selected）；上下文装配（context assembly）。"
+
+[[term]]
+id = "shared-sections"
+cn = "共享集"
+aliases = []
+definition = "父代理显式共享给子代理的小节集合。"
+status = "proposed"
+anchor = "系统工程：共享资源集（shared set）；内部术语近似锚。"
+
+[[term]]
+id = "stored"
+cn = "在册存"
+aliases = []
+definition = "已在注册表里落定的东西。"
+status = "proposed"
+anchor = "工业实践：在册（registered／stored）；内部术语近似锚。"
+
+[[term]]
+id = "subject"
+cn = "主体"
+aliases = []
+definition = "一次事件作用的主体。"
+status = "proposed"
+anchor = "语法与数据库：主体（subject）；内部术语近似锚。"
+
+[[term]]
+id = "subtasks"
+cn = "子任务集"
+aliases = []
+definition = "分解出的子任务集合。"
+status = "proposed"
+anchor = "软件工程：子任务（subtask）；工作分解结构（WBS）。"
+
+[[term]]
+id = "tide-run"
+cn = "跑潮"
+aliases = []
+definition = "跑一次潮，落出这一潮的结论。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：事务执行 transaction run）。"
+
+[[term]]
+id = "untrusted"
+cn = "不可信"
+aliases = []
+definition = "该对象默认不可信，须另验。"
+status = "proposed"
+anchor = "安全实践：不可信输入（untrusted input）／零信任（zero trust）。"
+
+[[term]]
+id = "eviction-why"
+cn = "逐出标类"
+aliases = []
+definition = "小节被逐出的原因标类，取值在闭集内。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：逐出原因 eviction reason）。"
+
+[[term]]
+id = "silent"
+cn = "静默"
+aliases = []
+definition = "团队在窗口内全员没有推进。"
+status = "proposed"
+anchor = "监控实践：静默（silence）／静默期（quiet period）。"
+
+[[term]]
+id = "stall-threshold"
+cn = "停滞阈"
+aliases = []
+definition = "判定停滞所需的秒数阈值。"
+status = "proposed"
+anchor = "监控实践：停滞阈值（stall threshold／timeout）。"
+
+[[term]]
+id = "judge-score"
+cn = "判卷分"
+aliases = []
+definition = "判卷得到的分数读数。"
+status = "proposed"
+anchor = "评测实践：评分（score）／判卷（grading）。"
