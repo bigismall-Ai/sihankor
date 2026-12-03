@@ -46,3 +46,43 @@ readings = [
   { fact_ids = ["NPL-06"], requires = "登记册（gate(reg) 对登记册过闸）", note = "去重闸作用于登记册" },
   { fact_ids = ["NPL-12"], requires = "规格（gate(s) 与 none 比，s 是铭牌规格）", note = "铭牌规格过闸" },
 ]
+
+[[symbol]]
+symbol = "count"
+gap = "参数化类型：基数函数要接受任意元素种类的集合（set claim／set content／set id），当前 type 只能写 set claim，sorts 也没有「集合的元素种类随实参定」的种类变量。"
+impact = "5 本书、9 条公式翻不动或只能按 set claim 读（agent-runtime 1、intent 1、lease 3、memory 3、tide-transaction 1）；R3 的 ebb.all／flow.all（set content）与 edge.all(G)（set id）即卡在此处。"
+decision = "not_split"
+decision_note = "count 在四本已真类型的书（intent／lease／memory／agent-runtime）里都按 set claim 用、是本批不得动的现役读法；拆成 count.claim／count.content 会把「数个数」一个意思劈成按元素种类的多个函数。R3 只给账本集自己定 set content，不谎报成 claim。"
+revisit = "类型语言支持参数化种类（List α／kind polymorphism），或签名表允许写「∀ α. set α → count」时。"
+readings = [
+  { fact_ids = ["THM-01"], requires = "set content（flow.all／ebb.all 是账本记录集）", note = "一涨一落数条数" },
+  { fact_ids = ["THM-01"], requires = "set id（edge.all(G) 是图的边集）", note = "数图的边" },
+  { fact_ids = ["AGT-27"], requires = "set claim（impls(w) 是实现者集）", note = "实现者个数下限/上限" },
+  { fact_ids = ["INT-01"], requires = "set claim（intent.hist.project 投影出断言集）", note = "历史投影条数上限" },
+  { fact_ids = ["LSE-06", "LSE-13", "LSE-14"], requires = "set claim（active_leases／expired_set／commits）", note = "租约并发与熔断计数" },
+  { fact_ids = ["MEM-02", "MEM-08", "MEM-14"], requires = "set claim（calibration_set／candidates／delivered／provenance）", note = "记忆校准与召回计数" },
+]
+
+[[symbol]]
+symbol = "spec"
+gap = "参数化类型：同一个「取某物的规格文」关系，受事在层界册是组件（claim）、在铭牌册是铭牌（id）；当前 type 只能写 claim -> content。"
+impact = "2 本书、6 条公式翻不动（layer-boundary 1、nameplate-registry 5）；R3 的 auto（content）在 NPL-05／NPL-13 就卡在 spec 的 claim 入参上。"
+decision = "not_split"
+decision_note = "ONT-16 的 spec(c) 与 param(c)（claim）同链，NPL 的 spec(i) 与 sig／plate_of／needs_human（id）同链；把 spec 改成 id 会把层界册的组件链（param／comp／accepts）整体拖下水，不是本册能单独收的口。拆名（spec／spec.of）会割裂「规格文」一个意思，故按泛型缺口登记。"
+revisit = "类型语言支持参数化受事种类，或组件与铭牌在种类层有公共上界（如 object）时。"
+readings = [
+  { fact_ids = ["ONT-16"], requires = "claim -> content（c 是组件，param(c) 同链为 claim）", note = "组件的规格文" },
+  { fact_ids = ["NPL-01", "NPL-02", "NPL-04", "NPL-05", "NPL-13"], requires = "id -> content（i／j 是铭牌，sig／needs_human 同链为 id）", note = "铭牌的规格文" },
+]
+
+[[symbol]]
+symbol = "edge.all"
+gap = "参数化类型：同一个「取全部边」关系，受事在 TID-11 是点（id）、在 THM-01 是图（set id）；当前 type 只能写 id -> set id。"
+impact = "1 本书、2 条公式翻不动（tide-transaction 的 TID-11／THM-01）；R3 按 TID-11 与 anchor.edge.all 的同口径定 id → set id，THM-01 的图读法留缺口。"
+decision = "not_split"
+decision_note = "P5-E 已把「计划的全部步」分出去（step.all），edge.all 只剩图／点两读；再拆一个名字会与 P5-E 的裁定面打架，且 THM-01 已被 count 的泛型缺口挡住，拆名也翻不动。故登记缺口，不改名。"
+revisit = "count 的泛型缺口收掉之后，若仍要区分「图的全部边」与「点的全部边」，再按拆名流程走。"
+readings = [
+  { fact_ids = ["TID-11"], requires = "id（x 是潮里的改动/点；与 anchor.edge.all 的 id → set id 同口径）", note = "某个点的全部边" },
+  { fact_ids = ["THM-01"], requires = "set id（G 是依赖图）", note = "图的全边" },
+]
