@@ -9,7 +9,7 @@
 2. **降级 18 → 8**（context 10→0；nameplate 0→0；agent-runtime 8→8 未动）。
 3. **未定公式 5 → 3**（余 agent-runtime 的 AGT-15／AGT-19／AGT-21 三条，N1 在管）。父令括号里也写「三条」，故「→2」应是笔误；本批不动 agent-runtime，实测就是 3。
 4. **其余 13 本生成物逐字节不变**（含 ledger／tide／intent／lease／memory／roundtrip／agent-runtime）。
-5. 推导 **198 边、红 0、判不了 0**；见证 **755/755**；符号门 `arity_conflict 0`；签核 **151/151**；`py/gates.py` 跑一次 **27/29**（两红为环境／台账时序既有项，§九逐条说清）。
+5. 推导 **198 边、红 0、判不了 0**；见证 **755/755**；符号门 `arity_conflict 0`；签核 **151/151**；`py/gates.py` 跑一次 **27/29**（两红为环境／台账时序既有项，§九逐条说清）；`taskbook close --base master` **3/7 红**（与 L2 同口径的结构性红，§九-2）。
 6. **身份波 0 条**：公式表达式、公理上下文、`derived_from` 一字未动，262/262 身份稳定，故 `rebases` 无 `[[rebase]]` 行可报；申报件写明原因（§七）。
 
 ---
@@ -238,6 +238,21 @@ py/signoff.py sign ph:594bf300c92e6b6e --delegate m:b52f906d5e9018e0 --actor d
 - **证书**：纯环境件（mathlib 未装配），与 L2／cov3／H3 报告同项；本批没碰 `lean/analysis/`。
 - **执法登记**：门禁台账是「读旧账→再写本行」的时序自指——本批跑之前最新行是 L2 的 `55baf5fd`，所以读账时对不上 HEAD。跑完后直接 `py/enforcement_registry.py verify` 已绿（`problems: []`，登记行 262＝enforced 147／pure_law 80／broken 33），证明是时序不是缺陷。为守「只跑一次」纪律，未重跑 `gates.py`。
 
+### 九-2 `taskbook close --base master`（只核验、不合并）
+
+```
+✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+✓ 泄漏筛（report-only）——没有考题面可对
+✗ 考题实跑绿——没有可跑的考题件名（test_*.py）
+✗ gates 两趟对照——第二趟比基线多红：证书（基线来源：台账最近一行 commit=d57bb96b）
+✓ 补笔检查——重渲 diff 空＋handbook --check 绿
+✓ commit 信息含批号/规范前缀
+✓ 预测面对账（本单无预测面，黄·不阻塞）
+── 合计：3/7 项红（close 只核验，不合并）
+```
+
+三条红都是「本轨是法源／类型工单，不是 taskbook 派单」的结构性红，与 L2 报告同口径：①分支 diff 无 `runtime/tests/test_*.py` 考题件；②无可跑考题；③close 的 gates 对照读它自己的台账旧行 `d57bb96b`（基线红名单是「聊天口／执法登记」），与本 HEAD 的红名不同，`delta=-1` 仍被判「多红」。close 内部两趟 gates 的第二趟只剩「证书」一红（`first=["证书","执法登记"]`、`second=["证书"]`），也印证执法登记是台账时序、不是本批缺陷。补笔已做并提交（`AGENTS.md` 文件地图收入本报告，见 §十）。
+
 ---
 
 ## 十、提交（一本一提交＋签核／报告）
@@ -246,10 +261,12 @@ py/signoff.py sign ph:594bf300c92e6b6e --delegate m:b52f906d5e9018e0 --actor d
 e5dca0a8 feat(type): N2-① context 收口——kind_of 取 id（content -> id），CTX-16 翻 typed
 c6190680 feat(type): N2-② nameplate 收口——reg 预登记 set claim，NPL-06 翻 typed
 5e5da47e chore(signoff): N2 收口证据包与 E1 代签入账（ph:594bf300c92e6b6e，用次 18/500）
-<本报告提交>
+1db4c0a4 docs: N2 context／nameplate 收口施工报告（两书翻 typed，13 本零漂）
+415eacdd docs: N2 补笔——AGENTS 文件地图收入 REPORT-n2-ctx-npl.md（机械重渲）
+<本报告修订提交>
 ```
 
-改动文件共 8 件：`core/law/signature.toml`、`core/law/expr-gap.toml`、`core/law/rebases/ctx-npl-close.toml`、`core/law/signoffs.ndjson`、`generated/lean/context.lean`、`generated/lean/nameplate-registry.lean`、`generated/model/signoff-evidence-packets/ctx-npl-close.json`、`docs/HANDBOOK.md`（机械投影 `inputs_sha` 随动）。**agent-runtime 零改动**。
+改动文件共 9 件：`core/law/signature.toml`、`core/law/expr-gap.toml`、`core/law/rebases/ctx-npl-close.toml`、`core/law/signoffs.ndjson`、`generated/lean/context.lean`、`generated/lean/nameplate-registry.lean`、`generated/model/signoff-evidence-packets/ctx-npl-close.json`、`docs/HANDBOOK.md`（机械投影 `inputs_sha` 随动）、`AGENTS.md`（机械投影文件地图随动）。**agent-runtime 零改动**。
 
 ---
 
