@@ -2,7 +2,7 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 29 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（5 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
   混排：4 条公式出真类型（其中 4 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 6 次；用过转换的公式：CTX-02、CTX-22、CTX-24、CTX-27。
@@ -44,7 +44,6 @@ axiom canonical : U → U
 axiom changed : U → U → Prop
 axiom cost : U → U
 axiom covers : U → U → Prop
-axiom covers_read : U → U → Prop
 axiom ctx : U → U → U
 axiom ctx.refs : U → U
 axiom ctx_tokens : U → U
@@ -55,6 +54,7 @@ axiom declared_unknown : U → Prop
 axiom decompose : U → Prop
 axiom dropped : U → U → Prop
 axiom entries : U → U
+axiom ev : U → U → U
 axiom evidence_req : U → U
 axiom falsified : U → Prop
 axiom final : U → Prop
@@ -218,15 +218,15 @@ axiom F_CTX_16 (s : U) : (And ((inlined s) → (uLe (tokens s) (unit_budget (kin
 axiom F_CTX_17 (a t : U) : (And (Eq (payload_hash a t) (hash (payload a t))) (recorded a t (payload_hash a t)))
 
 -- [CTX-18] 取数覆盖
---   原文：final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)
+--   原文：final(a) → (∀ c . c ∈ evidence_req(a) → ev(read(a), c) = pass) ∨ declared_unknown(a)
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_18 (a : U) : ((final a) → (Or (covers_read (evidence_req a) (read a)) (declared_unknown a)))
+axiom F_CTX_18 (a pass : U) : ((final a) → (Or (∀ c : U, ((Mem c (evidence_req a)) → (Eq (ev (read a) c) pass))) (declared_unknown a)))
 
 -- [CTX-19] 不足必留清单
---   原文：declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))
+--   原文：declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ ev(read(a), d) ≠ pass))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_19 (a : U) : ((declared_unknown a) → (∃ e : U, (And (And (Mem e L) (Eq (arg e) (Pair a (missing a)))) (∀ d : U, (Iff (Mem d (missing a)) (And (Mem d (evidence_req a)) (Not (Mem d (read a)))))))))
+axiom F_CTX_19 (a pass : U) : ((declared_unknown a) → (∃ e : U, (And (And (Mem e L) (Eq (arg e) (Pair a (missing a)))) (∀ d : U, (Iff (Mem d (missing a)) (And (Mem d (evidence_req a)) (Ne (ev (read a) d) pass)))))))
 
 -- [CTX-20] 定位有据
 --   原文：locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)

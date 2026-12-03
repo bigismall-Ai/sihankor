@@ -3212,9 +3212,39 @@ def _identity_transitions(doc: dict):
                 yield r["fact"], r["old"], r["new"]
 
 
+def _signed_identity_of(doc: dict, fid: str) -> str | None:
+    """包内动血条目在**签发时点**的身份：change_detail 的 after 值。
+
+    D1 身份表只收「存活条目」（before∩after），本包新加／改写的条目本身不在表里；
+    它的签发时点身份只能从变更明细取：新增＝added 的后段，改写＝identity 的后段。
+    """
+    for row in doc.get("change_detail") or []:
+        if not (isinstance(row, dict) and row.get("fact_id") == fid):
+            continue
+        detail = row.get("detail")
+        if not isinstance(detail, dict):
+            continue
+        for key in ("identity", "added"):
+            val = detail.get(key)
+            if (isinstance(val, list) and len(val) == 2
+                    and isinstance(val[1], str) and val[1]):
+                return val[1]
+    return None
+
+
 def _packet_identity_map(doc: dict) -> dict[str, str]:
-    """包内每条公式在**签发时点**的身份（identity_table 的 after／identity_wave 的 new）。"""
-    return {fid: new for fid, _old, new in _identity_transitions(doc)}
+    """包内每条公式在**签发时点**的身份（identity_table 的 after／identity_wave 的 new）。
+
+    动血条目自身也要收：D1 身份表只收存活条目，本包公式的自己不在表里；不补则
+    「本包公式自身改写 → 它与邻居的 sim 漂移」永远没有候选，只能红成「语料文本
+    已被改」，归因链明明存在却用不上（I2b 实锤）。"""
+    out = {fid: new for fid, _old, new in _identity_transitions(doc)}
+    for fid in _blood_fids(doc):
+        if fid not in out:
+            ident = _signed_identity_of(doc, fid)
+            if ident:
+                out[fid] = ident
+    return out
 
 
 def drift_edges_from(signed_docs, include_docs=()) -> dict[tuple[str, str], list[dict]]:
@@ -4977,6 +5007,24 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             and len(led_k1_auto.read_text(encoding="utf-8").splitlines()) == 2,
             f"一次={st_a1.get('drift_attributed')} 二次={st_a2.get('drift_attributed')}"
             f"；红={'；'.join(_p_a1[:2])}")
+        # —— I2b 归因补漏（RUL drift-attribution 落地缺口）：D1 身份表只收存活条目，
+        #    本包动血条目自身不在表里——它改写后与邻居的 sim 漂移原先连候选都没有，
+        #    只能红成「语料文本已被改」。从 change_detail 的 after 补入即可归因。——
+        i2_own = {"packet_hash": "ph:" + "3" * 16,
+                  "tier": "D1", "disposition": "packet",
+                  "changes": [{"fact_id": k1_fid, "kinds": ["added"]}],
+                  "change_detail": [{"fact_id": k1_fid, "kinds": ["added"],
+                                     "detail": {"added": [None, k1_b]}}],
+                  "identity_table": []}
+        i2_map = _packet_identity_map(i2_own)
+        i2_cands = _drift_candidates(
+            [k1_fid], {"facts": {k1_fid: {"identity": k1_c}}}, i2_map,
+            drift_edges_from([], include_docs=[("K1-R", r_doc)]))
+        rec("I2b 归因补漏·本包动血条目自身身份从 change_detail 入图 → 自身代码改写的近邻漂移可归因",
+            i2_map.get(k1_fid) == k1_b and len(i2_cands) == 1
+            and i2_cands[0]["chain"] is not None,
+            f"map={i2_map.get(k1_fid)}；候选="
+            f"{[(c['fact_id'], c['from'], c['to'], bool(c['chain'])) for c in i2_cands]}")
 
     # —— 撤单正负例（signoff_retracted，误事件闭集修正；全程临时目录，不碰生产台账）。
     # 底本＝意图册二批自误自愿处置（提交 59094a1）：签包多带一条不在包内清单的自愿处置

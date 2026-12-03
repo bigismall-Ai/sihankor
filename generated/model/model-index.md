@@ -1,4 +1,4 @@
-<!-- source: ledger@a34c264a870986c9 -->
+<!-- source: ledger@347620e0aa6194f6 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -92,8 +92,8 @@
 - CTX-15｜小节必有已声明种类｜alpha_normalized｜`selected(s, t) → declared(kind_of(s))`｜人话：进上下文的小节必须有已声明的种类。｜公理：AX-CANON-SUBSET｜回指：←M-118
 - CTX-16｜单元预算与指针｜alpha_normalized｜`(inlined(s) → tokens(s) ≤ unit_budget(kind_of(s))) ∧ (tokens(s) > unit_budget(kind_of(s)) → pointer(s) ∧ resolvable(ref(s)))`｜人话：单个输入点超预算就转指针，不许独占上下文。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-119
 - CTX-17｜所见即所哈希｜alpha_normalized｜`payload_hash(a, t) = hash(payload(a, t)) ∧ recorded(a, t, payload_hash(a, t))`｜人话：账上记的指纹，就是模型当时看到的原文的哈希。｜公理：AX-HASH｜回指：←M-163
-- CTX-18｜取数覆盖｜alpha_normalized｜`final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)`｜人话：要么把该读的都读过，要么明说没读全。｜公理：AX-CANON-SUBSET｜回指：←M-164
-- CTX-19｜不足必留清单｜alpha_normalized｜`declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))`｜人话：说不知道时，必须把差哪些一起记下来。｜公理：AX-APPEND｜回指：←M-165
+- CTX-18｜取数覆盖｜alpha_normalized｜`final(a) → (∀ c . c ∈ evidence_req(a) → ev(read(a), c) = pass) ∨ declared_unknown(a)`｜人话：要么本轮证据需求里的每条断言都有读到的证据判过，要么明说没读全。｜公理：AX-CANON-SUBSET｜回指：←M-164
+- CTX-19｜不足必留清单｜alpha_normalized｜`declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ ev(read(a), d) ≠ pass))`｜人话：说不知道时，必须把真缺的断言一起记下来。｜公理：AX-APPEND｜回指：←M-165
 - CTX-20｜定位有据｜alpha_normalized｜`locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)`｜人话：定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。｜公理：AX-CANON-SUBSET｜回指：←M-166
 - CTX-21｜读数留段｜alpha_normalized｜`read_span(a, f, span) → logged_span(a, f, span)`｜人话：读了哪一段就要记哪一段。｜公理：AX-APPEND、AX-HASH｜回指：←M-167
 - CTX-22｜装配即送达｜alpha_normalized｜`(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))`｜人话：装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。｜公理：AX-CANON-SUBSET｜回指：←M-175

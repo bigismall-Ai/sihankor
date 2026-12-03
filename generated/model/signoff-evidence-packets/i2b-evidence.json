@@ -1,0 +1,329 @@
+{
+  "basis": {
+    "evidence_digest": "ed:688f658808c77521",
+    "facts": 262,
+    "identities_stable": 258
+  },
+  "changes": [
+    {
+      "fact_id": "CTX-18",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "CTX-19",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "CTX-20",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "CTX-21",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:arg",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:declared_unknown",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:entries",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:final",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:hits",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:missing",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:read",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:688f658808c77521",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "CTX-18",
+          "CTX-19",
+          "CTX-20",
+          "CTX-21"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-18 ← CTX-05 ∧ CTX-08",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-19 ← CTX-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-20 ← CTX-05 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-21 ← AGT-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 4,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 11,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CTX-18",
+            "id": "C-CTX-18-c",
+            "note": "收工了，c2 读到的证据没把它判过，也没声明不知道：有一条需求没命中即违。"
+          },
+          {
+            "fact": "CTX-18",
+            "id": "C-CTX-18-d",
+            "note": "收工了却一件证据都没读到，也没声明不知道：空读过不了覆盖。"
+          },
+          {
+            "fact": "CTX-18",
+            "id": "C-CTX-18-f",
+            "note": "读到了证据，但整体判值是 unknown（判不清）——unknown 不算判过，仍是违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-c",
+            "note": "说不知道，但账上记的缺失清单是另一份（记 c2、实差 c1）：清单对不上即违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-d",
+            "note": "说不知道，清单也记了，但清单里塞了已经判过的 c1（不是真缺）：差集算错即违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-e",
+            "note": "说了不知道却根本没记账本（L 里没有载体）：缺清单记录即违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-f",
+            "note": "说了不知道、清单也记成空，可需求里明明有一条没判过（漏记）：差集算错即违。"
+          },
+          {
+            "fact": "CTX-20",
+            "id": "C-CTX-20-c",
+            "note": "凭空指路：卡上第二条 c.py 的 render 在本轮证据需求里找不到落点，仍装上了。"
+          },
+          {
+            "fact": "CTX-20",
+            "id": "C-CTX-20-d",
+            "note": "跨实例：卡上这条来自上一次会话的堆栈（rx），在别处能命中；本轮证据需求只有 r1，故不命中即违。"
+          },
+          {
+            "fact": "CTX-21",
+            "id": "C-CTX-21-c",
+            "note": "读数缺段：读了 b.py 的 5-12，账上没有这一段（当轮 evidence.read 缺 span）即违。"
+          },
+          {
+            "fact": "CTX-21",
+            "id": "C-CTX-21-d",
+            "note": "记错段：读的是 c.py 的 5-12，账上却把整份 1-80 当那段记了——段对不上即违。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "CTX-18",
+          "CTX-19",
+          "CTX-20",
+          "CTX-21"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "CTX-18",
+            "new": "si:1df5649f21692172",
+            "old": "si:1991ac016d6d8993",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "CTX-19",
+            "new": "si:7298c45ffa497497",
+            "old": "si:04d4575696de2da1",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "CTX-20",
+            "new": "si:ee53e6f0ef82c6cc",
+            "old": "si:25a16969bc2fb3a0",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "CTX-21",
+            "new": "si:38d4487d0b9ee8b9",
+            "old": "si:8c77f6e6cbf08e20",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 33,
+        "fallback_books": [
+          "agent-runtime",
+          "context",
+          "ledger",
+          "nameplate-registry",
+          "tide-transaction"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 33（无基线，首次）",
+        "typed_books": [
+          "anchor-algebra",
+          "blobstore",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "memory",
+          "roundtrip-closure",
+          "session-convergence"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "CTX-18：expression 从 'final(a) → covers_read(evidence_req(a), read(a)) ∨ declared_unknown(a)' 改成 'final(a) → (∀ c . c ∈ evidence_req(a) → ev(read(a), c) = pass) ∨ declared_unknown(a)'",
+          "CTX-18：gloss 从 '要么把该读的都读过，要么明说没读全。' 改成 '要么本轮证据需求里的每条断言都有读到的证据判过，要么明说没读全。'",
+          "CTX-18：identity 从 'si:1991ac016d6d8993' 改成 'si:1df5649f21692172'",
+          "CTX-19：expression 从 'declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ d ∉ read(a)))' 改成 'declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ ev(read(a), d) ≠ pass))'",
+          "CTX-19：gloss 从 '说不知道时，必须把差哪些一起记下来。' 改成 '说不知道时，必须把真缺的断言一起记下来。'",
+          "CTX-19：identity 从 'si:04d4575696de2da1' 改成 'si:7298c45ffa497497'",
+          "CTX-20：identity 从 'si:25a16969bc2fb3a0' 改成 'si:ee53e6f0ef82c6cc'",
+          "CTX-21：identity 从 'si:8c77f6e6cbf08e20' 改成 'si:38d4487d0b9ee8b9'",
+          "符号 arg：type 从 'content -> prod content (set (set claim))' 改成 'content -> prod id (set claim)'",
+          "符号 declared_unknown：type 从 'content' 改成 'id'",
+          "符号 entries：type 从 'id -> set content' 改成 'id -> set evidence'",
+          "符号 final：type 从 'content' 改成 'id'",
+          "符号 hits：type 从 'claim -> claim' 改成 'evidence -> claim'",
+          "符号 missing：type 从 'content -> set content' 改成 'id -> set claim'",
+          "符号 read：type 从 'id -> set content' 改成 'id -> set evidence'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CTX-18",
+            "fails": [],
+            "negative": 3,
+            "positive": 3,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-19",
+            "fails": [],
+            "negative": 4,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-20",
+            "fails": [],
+            "negative": 2,
+            "positive": 3,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-21",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:46d9858166e26f54",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

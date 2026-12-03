@@ -1,17 +1,20 @@
-# 入库通道写入的见证夹具
-# E（evidence_req）的来源：失败测试堆栈涉及的文件；missing 是要求读而没读到的差集。
+# 入库通道写入的见证夹具（I2b 断言/证据三分后重写）
+# evidence_req＝本轮该读的断言（claim）集；read＝已读到的证据件（evidence）集；
+# ev(S, d)＝这一批证据对断言 d 的整体判值：S 里有一条判过即 pass（「存在一条命中」读法）；
+# missing(a)＝真缺（需求里且没被判过）的断言集；arg(账本条目)＝（代理, 缺失清单）二元组。
 
 [[case]]
 id = "C-CTX-19-a"
 fact = "CTX-19"
 expected = true
-note = "说不知道，账上记的缺失清单对得上：要求 f1、f2，只读了 f2，差 f1。"
+note = "说不知道，账上记的缺失清单对得上：要求 c1、c2，读到的证据只判过 c2，差 c1。"
 [case.assign]
 a = "a1"
+pass = "pass"
 L = ["e1"]
 [case.domains]
 e = ["e1"]
-d = ["f1", "f2"]
+d = ["c1", "c2"]
 [[case.fn]]
 name = "declared_unknown"
 args = ["a1"]
@@ -19,19 +22,27 @@ value = true
 [[case.fn]]
 name = "missing"
 args = ["a1"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "arg"
 args = ["e1"]
-value = ["a1", ["f1"]]
+value = ["a1", ["c1"]]
 [[case.fn]]
 name = "evidence_req"
 args = ["a1"]
-value = ["f1", "f2"]
+value = ["c1", "c2"]
 [[case.fn]]
 name = "read"
 args = ["a1"]
-value = ["f2"]
+value = ["e2"]
+[[case.fn]]
+name = "ev"
+args = [["e2"], "c1"]
+value = "fail"
+[[case.fn]]
+name = "ev"
+args = [["e2"], "c2"]
+value = "pass"
 
 [[case]]
 id = "C-CTX-19-b"
@@ -40,10 +51,11 @@ expected = true
 note = "没声明不知道：记账义务不触发（前件为假），账上记了也对得上。"
 [case.assign]
 a = "a2"
+pass = "pass"
 L = ["e2"]
 [case.domains]
 e = ["e2"]
-d = ["f1"]
+d = ["c1"]
 [[case.fn]]
 name = "declared_unknown"
 args = ["a2"]
@@ -51,31 +63,36 @@ value = false
 [[case.fn]]
 name = "missing"
 args = ["a2"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "arg"
 args = ["e2"]
-value = ["a2", ["f1"]]
+value = ["a2", ["c1"]]
 [[case.fn]]
 name = "evidence_req"
 args = ["a2"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a2"]
 value = []
+[[case.fn]]
+name = "ev"
+args = [[], "c1"]
+value = "fail"
 
 [[case]]
 id = "C-CTX-19-c"
 fact = "CTX-19"
 expected = false
-note = "说不知道，但账上记的缺失清单是另一份（记 f2、实差 f1）：清单对不上即违。"
+note = "说不知道，但账上记的缺失清单是另一份（记 c2、实差 c1）：清单对不上即违。"
 [case.assign]
 a = "a3"
+pass = "pass"
 L = ["e3"]
 [case.domains]
 e = ["e3"]
-d = ["f1"]
+d = ["c1"]
 [[case.fn]]
 name = "declared_unknown"
 args = ["a3"]
@@ -83,31 +100,36 @@ value = true
 [[case.fn]]
 name = "missing"
 args = ["a3"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "arg"
 args = ["e3"]
-value = ["a3", ["f2"]]
+value = ["a3", ["c2"]]
 [[case.fn]]
 name = "evidence_req"
 args = ["a3"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a3"]
 value = []
+[[case.fn]]
+name = "ev"
+args = [[], "c1"]
+value = "fail"
 
 [[case]]
 id = "C-CTX-19-d"
 fact = "CTX-19"
 expected = false
-note = "说不知道，清单也记了，但清单里塞了已经读过的 f1（不是真缺失）：差集算错即违。"
+note = "说不知道，清单也记了，但清单里塞了已经判过的 c1（不是真缺）：差集算错即违。"
 [case.assign]
 a = "a4"
+pass = "pass"
 L = ["e4"]
 [case.domains]
 e = ["e4"]
-d = ["f1", "f2"]
+d = ["c1"]
 [[case.fn]]
 name = "declared_unknown"
 args = ["a4"]
@@ -115,19 +137,23 @@ value = true
 [[case.fn]]
 name = "missing"
 args = ["a4"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "arg"
 args = ["e4"]
-value = ["a4", ["f1"]]
+value = ["a4", ["c1"]]
 [[case.fn]]
 name = "evidence_req"
 args = ["a4"]
-value = ["f1", "f2"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a4"]
-value = ["f1", "f2"]
+value = ["e1"]
+[[case.fn]]
+name = "ev"
+args = [["e1"], "c1"]
+value = "pass"
 
 [[case]]
 id = "C-CTX-19-e"
@@ -136,10 +162,11 @@ expected = false
 note = "说了不知道却根本没记账本（L 里没有载体）：缺清单记录即违。"
 [case.assign]
 a = "a5"
+pass = "pass"
 L = []
 [case.domains]
-e = ["e5"]
-d = ["f1"]
+e = []
+d = ["c1"]
 [[case.fn]]
 name = "declared_unknown"
 args = ["a5"]
@@ -147,16 +174,53 @@ value = true
 [[case.fn]]
 name = "missing"
 args = ["a5"]
-value = ["f1"]
-[[case.fn]]
-name = "arg"
-args = ["e5"]
-value = ["a5", ["f1"]]
+value = ["c1"]
 [[case.fn]]
 name = "evidence_req"
 args = ["a5"]
-value = ["f1"]
+value = ["c1"]
 [[case.fn]]
 name = "read"
 args = ["a5"]
 value = []
+[[case.fn]]
+name = "ev"
+args = [[], "c1"]
+value = "fail"
+
+[[case]]
+id = "C-CTX-19-f"
+fact = "CTX-19"
+expected = false
+note = "说了不知道、清单也记成空，可需求里明明有一条没判过（漏记）：差集算错即违。"
+[case.assign]
+a = "a6"
+pass = "pass"
+L = ["e6"]
+[case.domains]
+e = ["e6"]
+d = ["c1"]
+[[case.fn]]
+name = "declared_unknown"
+args = ["a6"]
+value = true
+[[case.fn]]
+name = "missing"
+args = ["a6"]
+value = []
+[[case.fn]]
+name = "arg"
+args = ["e6"]
+value = ["a6", []]
+[[case.fn]]
+name = "evidence_req"
+args = ["a6"]
+value = ["c1"]
+[[case.fn]]
+name = "read"
+args = ["a6"]
+value = []
+[[case.fn]]
+name = "ev"
+args = [[], "c1"]
+value = "fail"
