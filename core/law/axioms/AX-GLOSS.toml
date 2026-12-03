@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-GLOSS"
 statement = "hash(pair(Phi, G)) = hash(Phi)"
-provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md" }
+provenance = { ruling = "tide-poc", source = "core/law/rulings/tide-poc.md", scope = "字面读法经性质测试证伪：pair 读作二元组时 255/255 对不等；本证书钉收窄后的口径——「人话不进指纹」这条立法；这是证据档不是证明，只证律、不证立法选择（照 CERTIFICATE-SCHEMA.md 的档位口径）。", certificate = { prover = "prop-tests", proof = "py/prop_tests.py", selector = "AX-GLOSS", check = "env PYTHONPATH=py python3 py/prop_tests.py", hash = "sha256:522244e6eb4bbcfd4613abfe09c167b91b490eca9b1ec336f496f30d40e8e903" } }

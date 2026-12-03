@@ -7,6 +7,7 @@
     python3 py/certificates.py --print-hash <file> # 取证明文件的 sha256
     python3 py/certificates.py --list              # 只列证书，不跑命令
     python3 py/certificates.py --add --axiom AX-XXXX --proof <相对路径>
+                               [--prover lean4|prop-tests] [--selector <测试族>]
                                [--check "<命令>"] [--force]   # 挂证书＋算 hash＋试跑
 退出码：0＝全绿；1＝有红；2＝用法错。
 
@@ -20,7 +21,11 @@ falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红*
 四查（任一红即整门红）：
   1. proof 文件存在；
   2. 文件 sha256 与 certificate.hash 逐字相同；
-  3. 证明文件名＝公理文件名换后缀（AX-APPEND.toml ↔ AX-APPEND.lean）；
+  3. 第二查按档分叉（T6 纠正批，用户 2026-12-03 裁定）——
+     Lean 档：证明文件名＝公理文件名换后缀（AX-APPEND.toml ↔ AX-APPEND.lean）；
+     证据档（性质测试，prover != lean4）：免文件名查，改查必有 selector（测试族名）
+     且 selector 真出现在共享脚本里——证据档本就是共享脚本里的一个测试族，没有
+     「每公理一份文件」的形态；用同名软链凑检查字面属假结构，不许。
   4. check 命令原样执行，退出码 0。
 
 另加两查（P1-A 证明账本批）：
@@ -126,6 +131,14 @@ def emit(status: str, detail, code: int) -> int:
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _read_text_soft(path: Path) -> str:
+    """读证据脚本现文本（selector 在不在里面）；读不了就空串——查不成就红，不猜。"""
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
 
 
 def load_certificates() -> list[tuple[Path, dict, dict]]:
@@ -441,13 +454,28 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dic
 
     行明细里有 check_status（ok／env_missing／check_failed／not_run）——
     env_missing 与 check_failed 都红，但 detail 可区分（报告分别计数）。
+
+    两档形态不同，第二查分叉（T6 纠正批，用户 2026-12-03 裁定）：
+      · Lean 档（prover == "lean4"）：文件名＝公理名换后缀**原样不变**——证明件是
+        该公理自己的一份文件；
+      · 证据档（prover != "lean4"，性质测试）：共享脚本里的一个测试族，本就**没有**
+        「每公理一份文件」的形态。免文件名查，改查必有 `selector`（测试族名）且该名字
+        真在脚本里出现——证据指向哪个族，机械可验。不再用同名软链凑检查字面。
     """
     proof = ROOT / cert["proof"]
+    prover = str(cert.get("prover", "")).strip().lower()
     checks = {
         "proof_exists": proof.is_file(),
-        "name_matches": proof.stem == path.stem,
         "axiom_matches": axiom["axiom_id"] == path.stem,
     }
+    if prover == "lean4":
+        checks["name_matches"] = proof.stem == path.stem
+    else:
+        selector = str(cert.get("selector", "")).strip()
+        checks["selector_present"] = bool(selector)
+        checks["selector_in_proof"] = bool(
+            selector and checks["proof_exists"]
+            and selector in _read_text_soft(proof))
     checks["hash_matches"] = (
         checks["proof_exists"] and "sha256:" + sha256(proof) == cert["hash"]
     )
@@ -1009,6 +1037,7 @@ def selftest() -> list[str]:
 
     problems += evidence_selftest()
     problems += formula_certificate_selftest()
+    problems += axiom_certificate_selftest()
     return problems
 
 
@@ -1094,6 +1123,41 @@ def evidence_selftest() -> list[str]:
     combined = both + " ｜ " + mandate_line
     if combined.find(FALSIFIED_MARK) > combined.find("代签授权"):
         problems.append("三态夹具④失守：报告没先报人签被证伪")
+    return problems
+
+
+def axiom_certificate_selftest() -> list[str]:
+    """公理证书第二查分叉负正测（T6 纠正批）：证据档看 selector，Lean 档看文件名。
+
+    ①证据档缺 selector → 红（证据指向哪个测试族必须写明）；
+    ②Lean 档文件名与公理名不一致 → 仍红（第二查对证明档没整体放水）；
+    ③证据档 selector 在位且真出现在脚本里 → 绿（放宽的是检查，不是证据）。
+    """
+    problems: list[str] = []
+    script = ROOT / "py" / "prop_tests.py"
+    if not script.is_file():
+        return ["公理证书自测缺件：py/prop_tests.py 不在"]
+    path = AXIOMS / "AX-GLOSS.toml"
+    axiom = {"axiom_id": "AX-GLOSS"}
+    base = {"prover": "prop-tests", "proof": "py/prop_tests.py",
+            "check": "true", "hash": "sha256:" + sha256(script)}
+
+    ok, row, _used = check_one(path, axiom, dict(base))
+    if ok or row.get("selector_present") is not False:
+        problems.append(f"公理证书夹具①失守：证据档缺 selector 应红，实测 {row}")
+
+    lean = AXIOMS / "AX-APPEND.lean"
+    if not lean.is_file():
+        return problems + ["公理证书自测缺件：core/law/axioms/AX-APPEND.lean 不在"]
+    ok, row, _used = check_one(path, axiom, {
+        "prover": "lean4", "proof": "core/law/axioms/AX-APPEND.lean",
+        "check": "true", "hash": "sha256:" + sha256(lean)})
+    if ok or row.get("name_matches") is not False:
+        problems.append(f"公理证书夹具②失守：Lean 档文件名不符应仍红，实测 {row}")
+
+    ok, row, _used = check_one(path, axiom, {**base, "selector": "AX-GLOSS"})
+    if not ok:
+        problems.append(f"公理证书夹具③失守：证据档 selector 在位应绿，实测 {row}")
     return problems
 
 
@@ -1192,14 +1256,15 @@ def formula_certificate_selftest() -> list[str]:
 
 
 def add_certificate(argv: list[str]) -> int:
-    opts = {"axiom": None, "proof": None, "check": None, "force": False}
+    opts = {"axiom": None, "proof": None, "check": None, "prover": "lean4",
+            "selector": None, "force": False}
     i = 0
     while i < len(argv):
         arg = argv[i]
         if arg == "--force":
             opts["force"] = True
             i += 1
-        elif arg in ("--axiom", "--proof", "--check"):
+        elif arg in ("--axiom", "--proof", "--check", "--prover", "--selector"):
             if i + 1 >= len(argv):
                 return emit("usage", f"{arg} 缺值", 2)
             opts[arg[2:]] = argv[i + 1]
@@ -1224,9 +1289,15 @@ def add_certificate(argv: list[str]) -> int:
     if not proof.is_file():
         print(f"  证明文件不存在：{proof_rel}")
         return emit("reject", {"axiom": axiom_id, "proof": proof_rel, "why": "proof_missing"}, 1)
-    if proof.stem != toml_path.stem:
+    prover = str(opts["prover"]).strip()
+    if prover == "lean4" and proof.stem != toml_path.stem:
         print(f"  文件名对不上：{proof.name} 须与 {toml_path.name} 同名换后缀")
         return emit("reject", {"axiom": axiom_id, "proof": proof_rel, "why": "name_mismatch"}, 1)
+    selector = str(opts["selector"] or "").strip()
+    if prover != "lean4" and (not selector or selector not in _read_text_soft(proof)):
+        print(f"  证据档须给 --selector（测试族名，且须真出现在 {proof_rel} 里）")
+        return emit("reject", {"axiom": axiom_id, "proof": proof_rel,
+                               "why": "selector_missing"}, 1)
 
     old_cert = (axiom.get("provenance") or {}).get("certificate")
     if old_cert and not opts["force"]:
@@ -1234,11 +1305,17 @@ def add_certificate(argv: list[str]) -> int:
         return emit("reject", {"axiom": axiom_id, "why": "certificate_exists"}, 1)
 
     cert = {
-        "prover": "lean4",
+        "prover": prover,
         "proof": proof_rel,
-        "check": opts["check"] or f"lean {proof_rel}",
+        "check": opts["check"] or (f"lean {proof_rel}" if prover == "lean4" else ""),
         "hash": "sha256:" + sha256(proof),
     }
+    if prover != "lean4":
+        cert["selector"] = selector
+    if not cert["check"]:
+        print("  证据档须给 --check（性质测试全跑命令）")
+        return emit("reject", {"axiom": axiom_id, "proof": proof_rel,
+                               "why": "check_missing"}, 1)
     original = toml_path.read_text(encoding="utf-8")
     try:
         new_text = write_certificate(toml_path, axiom_id, cert)
@@ -1267,7 +1344,8 @@ def main(argv: list[str]) -> int:
             for p in problems:
                 print(f"  [FAIL] 负例自证：{p}")
             return emit("reject", {"selftest": problems}, 1)
-        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分；证据三态（绿／黄／红）与提醒可杀")
+        print("  负例自证绿：sorry／admit 坏料必红、合法符号名与注释必绿、解析器与红因可区分；证据三态（绿／黄／红）与提醒可杀；"
+              "第二查分叉（证据档缺 selector 必红、Lean 档文件名不符必红、证据档 selector 在位必绿）")
         return emit("ok", {"selftest": "green"}, 0)
 
     if argv[:1] == ["--print-hash"]:

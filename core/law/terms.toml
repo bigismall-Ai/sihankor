@@ -1058,3 +1058,43 @@ aliases = ["anc"]
 definition = "单独一张锚，不是整本账。"
 status = "proposed"
 anchor = "内部术语，豁免待裁：比照个体与集合的区分（individual vs set）。"
+
+[[term]]
+id = "anchor-verdict"
+cn = "锚判定"
+aliases = ["anchor.verdict"]
+definition = "一条锚的最终判定三值：收下、隔离、退回。"
+status = "proposed"
+anchor = "工业实践：三态判定（accept／quarantine／reject），近似门禁的 pass／fail 与隔离档。"
+
+[[term]]
+id = "quarantine"
+cn = "隔离"
+aliases = ["anchor.quarantine", "anchor.expired"]
+definition = "判定未过但可挽回的中间态：带复核与过期时限，到期退回。"
+status = "proposed"
+anchor = "工业实践：隔离区（quarantine），杀毒与发布流程通用。"
+
+[[term]]
+id = "memory-promote"
+cn = "转正"
+aliases = ["promote"]
+definition = "把隔离中的记忆提升为可用记忆：须写明写入方可信且带来源。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：发布晋升 promotion）。"
+
+[[term]]
+id = "memory-decay"
+cn = "记忆衰减"
+aliases = ["decay"]
+definition = "记忆价值随年龄按时间常数衰减，越旧越先被逐出。"
+status = "proposed"
+anchor = "数学锚：指数衰减（exponential decay）。"
+
+[[term]]
+id = "declared-value"
+cn = "声明值"
+aliases = ["declared"]
+definition = "在数据件里显式写出、机器可读的那个值（不是推导出来的）。"
+status = "proposed"
+anchor = "工业实践：声明式配置（declarative configuration）。"
