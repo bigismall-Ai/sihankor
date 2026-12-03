@@ -1,0 +1,16 @@
+{
+  "version": "0.7.6",
+  "runId": "exec_turn_mx71jtu6_6wzrhh",
+  "sessionId": "mvs_382e69d44bc54b14bc55b4f01cb70b93",
+  "turnId": "turn_mx71jtu6_6wzrhh",
+  "modelSteps": 46,
+  "toolCalls": 63,
+  "lastActivityAt": 1796272013727,
+  "droppedOperations": 0,
+  "unfinishedOperations": [],
+  "exitCode": 0,
+  "shutdownComplete": true,
+  "recoveryReady": false,
+  "diagnosticsComplete": true,
+  "droppedEventCount": 0
+}

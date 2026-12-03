@@ -1175,3 +1175,37 @@ aliases = []
 definition = "账本事件里记的三元组：哪一批、哪条命令、什么输出。"
 status = "proposed"
 anchor = "数据库记录（record）的三元元组读法；关系模型里的三元关系。"
+
+# —— 类型覆盖率分片 3 新增词条（2026-12-03；只收本片在册、册内尚无条目的概念）——
+
+[[term]]
+id = "precondition"
+cn = "前决"
+aliases = ["pre-condition"]
+definition = "一条决策生效前必须先成立的那些条件；按集合比包含。"
+status = "proposed"
+anchor = "公开锚点：规划领域的前置条件（action precondition，STRIPS／PDDL）。"
+
+[[term]]
+id = "coexist"
+cn = "共存"
+aliases = []
+definition = "同口不同规格的两件同时在册、互不覆盖的状态。"
+status = "proposed"
+anchor = "工业实践：同一接口多版本共存（multi-version coexistence）与并存规则。"
+
+[[term]]
+id = "suspect"
+cn = "疑似"
+aliases = []
+definition = "同口却判不了重的一对；按纪律退人裁，不自动合并。"
+status = "proposed"
+anchor = "工业实践：实体解析里的候选重复对（candidate duplicate pair），待人确认。"
+
+[[term]]
+id = "orphan"
+cn = "孤儿"
+aliases = []
+definition = "在册却没有任何调用者指向的登记项；查重与审计都要点它。"
+status = "proposed"
+anchor = "公开锚点：图论可达性里的不可达结点（unreachable node）；软件工程 orphan。"

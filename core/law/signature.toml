@@ -21,7 +21,7 @@ arity = 1
 defined_in = "TID-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> set id"
 term = ""
 note = "项位被套用，按函数记；左侧出现位：TID-01。"
 
@@ -54,7 +54,7 @@ arity = 0
 defined_in = "GRA-01"
 status = "proposed"
 role = "meta"
-type = ""
+type = "set id"
 term = ""
 note = "论域记号：依赖图；左侧出现位：GRA-01。"
 
@@ -142,7 +142,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "content"
 term = ""
 note = "论域记号：账本前态。"
 
@@ -153,7 +153,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "content"
 term = ""
 note = "论域记号：账本后态。"
 
@@ -712,7 +712,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> prod content (set (set claim))"
 term = ""
 note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"
 
@@ -740,7 +740,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content -> set content"
 term = ""
 note = "把小节集合装配成上下文。"
 
@@ -762,7 +762,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "下挂名词位：审计这件事（零元）；进程状态在式子语言外，故列本原。"
 
@@ -872,7 +872,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = ""
 note = "代理的 token 预算；预算住章程数据件。"
 
@@ -892,10 +892,10 @@ name = "cancelled"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "cancellation"
 note = "任务已撤销。"
 
 [[symbol]]
@@ -927,7 +927,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content -> content"
 term = ""
 note = "规范形（装配序钉死后的字节串）。"
 
@@ -1002,9 +1002,9 @@ name = "closed.value"
 kind = "function"
 arity = 0
 defined_in = "TID-07"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
+type = "bool"
 term = "closed"
 note = "下挂名词位：合拢值（重放账本算出来，零元）。"
 
@@ -1024,10 +1024,10 @@ name = "coexist"
 kind = "predicate"
 arity = 2
 defined_in = "NPL-08"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "coexist"
 note = "布尔位出现，按谓词记；左侧出现位：NPL-08。"
 
 [[symbol]]
@@ -1092,7 +1092,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "会话宣称做完（一元：会话）；唯一有效说法是包线验收判过（AGT-19），自报不算。"
 
@@ -1257,7 +1257,7 @@ arity = 1
 defined_in = "GRA-06"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：GRA-06；判据是「出边＋回得来」的非空边路，不用自反闭包。P5-E 拆名二批：原名保留依赖图成环读法（GRA-06/07/08）；查计划成环另立 plan_cyclic（GRA-04）。"
 
@@ -1323,7 +1323,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "代理明说「没读全／不知道」（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1433,7 +1433,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> set id"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1510,7 +1510,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "count -> count"
 term = ""
 note = "整除（二元：被除数、除数）；轮次合节律即 turn(a, t) 被 N 整除。"
 
@@ -1521,7 +1521,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> time"
 term = ""
 note = "某小节在某轮因预算被丢弃。"
 
@@ -1678,7 +1678,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> set (set claim)"
 term = ""
 note = "某代理本轮该读的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位；不单立 E 裸名，避与 D／I／L 元语言记号混淆。"
 
@@ -1841,10 +1841,10 @@ name = "handoff"
 kind = "predicate"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> content -> time"
+term = "handoff"
 note = "父代理把任务交给子代理。"
 
 [[symbol]]
@@ -1876,7 +1876,7 @@ arity = 1
 defined_in = "TID-11"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：TID-11。"
 
@@ -1964,7 +1964,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "本轮把小节 s 以 inline 模式装给代理 a（二元：代理、小节）；与一元 inlined（小节形态）不同名不同义。"
 
@@ -1975,7 +1975,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "小节整段内联进上下文。"
 
@@ -2765,7 +2765,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -2787,7 +2787,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content -> content"
 term = ""
 note = "该次读数已在账上留下文件、行段与版本指纹（三元：代理、文件、行段）；与 recorded（载荷指纹）、logged（丢弃留痕）不同名不同义。"
 
@@ -2930,7 +2930,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "摘要对应的原文。"
 
@@ -2939,10 +2939,10 @@ name = "orphan"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-02"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "orphan"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-02。"
 
 [[symbol]]
@@ -3000,7 +3000,7 @@ arity = 1
 defined_in = "TID-10"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：TID-10；量化域收到 x 的波及闭包，不再落成全局常数。"
 
@@ -3064,9 +3064,9 @@ name = "payload_hash"
 kind = "function"
 arity = 2
 defined_in = "CTX-17"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
+type = "content -> time -> content"
 term = "payload-hash"
 note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
 
@@ -3097,9 +3097,9 @@ name = "plan_cyclic"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id"
 term = "plan-cyclic"
 note = "P5-E 拆名二批：查一份计划自身是否成环（GRA-04）。与依赖图成环 cycle（GRA-06/07/08）分名。"
 
@@ -3130,9 +3130,9 @@ name = "plate_of"
 kind = "function"
 arity = 1
 defined_in = "NPL-01"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
+type = "id -> prod (prod content content) (prod content content)"
 term = "plate-of"
 note = "S2 拆名（低风险三条之 plate）：铭牌三格取值（取值读法，NPL-01 的 plate_of(i) = (sig(i), spec(i), prov(i))）。"
 
@@ -3231,7 +3231,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "推远程工具（运行时不得有）。"
 
@@ -3253,7 +3253,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> time"
 term = ""
 note = "某轮存在某条检索查询。"
 
@@ -3306,9 +3306,9 @@ name = "rec_pair"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "content -> prod content content"
 term = "rec-pair"
 note = "S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。"
 
@@ -3339,9 +3339,9 @@ name = "recompute_trace"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = "recompute-trace"
 note = "S2 拆名（低风险三条之 recompute）：重算结果指纹（内容读法，TID-12 的 hash(recompute_trace(u))）。"
 
@@ -3446,7 +3446,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "本轮对代理 a 的小节 s 的渲染被拒（二元：代理、小节）；失败关闭的落点，被拒即不产出载荷。"
 
@@ -3528,7 +3528,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> set id"
 term = ""
 note = "布尔位出现，按谓词记；式子语言没有边的分解算子，取不到一条边的两端，倒表列本原。"
 
@@ -3583,7 +3583,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> time -> set content"
 term = ""
 note = "取出某代理某轮的可选小节集合。"
 
@@ -3605,7 +3605,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> id"
 term = ""
 note = "某小节服务某意图。"
 
@@ -3616,7 +3616,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3647,10 +3647,10 @@ name = "signed"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "human-signoff"
 note = "签署人 s 签过动作 d 的包。"
 
 [[symbol]]
@@ -3660,7 +3660,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "签核时看到的那棵树。"
 
@@ -3682,7 +3682,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "签核包已被人签或按政策机签（收签流事件为证）。"
 
@@ -3757,10 +3757,10 @@ name = "stale"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set content"
+term = "staleness"
 note = "上下文陈旧。"
 
 [[symbol]]
@@ -3792,7 +3792,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "代理开工（有章程才可开）。"
 
@@ -3878,10 +3878,10 @@ name = "suspect"
 kind = "predicate"
 arity = 2
 defined_in = "NPL-07"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "suspect"
 note = "布尔位出现，按谓词记；左侧出现位：NPL-07。"
 
 [[symbol]]
@@ -3913,7 +3913,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "小节装入的正文原文（一元：小节）；项位被套用，按函数记；逐字送达的判据即整串相等。"
 
@@ -3924,7 +3924,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "下挂名词位：潮汐这个过程（零元）；进程状态在式子语言外，故列本原。"
 
@@ -4093,10 +4093,10 @@ name = "unit_budget"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "unit-budget"
 note = "某类小节的单项 token 上限。"
 
 [[symbol]]
@@ -4141,7 +4141,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "evidence -> id"
 term = ""
 note = "复核某对象的代理。"
 
@@ -4222,7 +4222,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> set content"
 term = ""
 note = "该会话在工单下跑出的批次集（一元：会话）。"
 
@@ -4233,7 +4233,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "该批次验收未过（一元：批次）。"
 
@@ -4277,7 +4277,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "封口事件留下的工单哈希（一元：开工事件）；冻结锚，对不上即作废。"
 
@@ -4286,9 +4286,9 @@ name = "wo.snap"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "set claim -> content"
 term = "workorder"
 note = "把意图假设的验收包线定格成工单快照（一元：包线）。"
 
@@ -5282,7 +5282,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> time"
 term = ""
 note = "成员 m 在窗口 t 内有推进事件。"
 
@@ -5326,7 +5326,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> state -> state"
 term = ""
 note = "成员 m 从态 s1 转到态 s2。"
 
@@ -5381,7 +5381,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "state"
 term = ""
 note = "零元常量：成员态之已移除（终态）；以裸名出现，按零元用计。"
 
@@ -5408,7 +5408,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content"
 term = ""
 note = "小节是否易变（内容会变的动态面）。"
 
@@ -5463,7 +5463,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content"
 term = ""
 note = "本轮是否已做有损摘要。"
 
@@ -5639,7 +5639,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "产物类型 t 已绑定一个审阅门；批54 AGT-30。"
 
@@ -5683,7 +5683,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "命令 d 属必审命令集（命令级硬覆盖压过会话策略）；批54 AGT-31。"
 
@@ -5762,7 +5762,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
@@ -5812,7 +5812,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id -> verdict"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
@@ -5822,7 +5822,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "verdict -> verdict -> verdict"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
@@ -5925,7 +5925,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "time -> content"
 term = ""
 note = "轮 t 内有与调用 c 配对的结果；批57 AGT-35。"
 
@@ -5947,7 +5947,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "该修复动作在账上留了痕（不许静默）；批57 AGT-35。"
 
@@ -6002,7 +6002,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> count"
 term = ""
 note = "不收敛催办阈（住 liveness-policy.toml）；批57 AGT-37。"
 
@@ -6355,7 +6355,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = ""
 note = "项位被套用，按函数记；批88 AGT-40：判卷总数（分母）。"
 
@@ -6414,7 +6414,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "同前决谓词（二元）；只被套用，无左侧出现位。"
 
@@ -6423,10 +6423,10 @@ name = "precondition"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> set id"
+term = "precondition"
 note = "决策前决集合（AGT-44 收纳方向判据）。"
 
 [[symbol]]
@@ -6434,10 +6434,10 @@ name = "decision.subsumes"
 kind = "predicate"
 arity = 2
 defined_in = "AGT-44"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "subsumption"
 note = "决策收纳谓词（同作用域＋右前决包左前决＋左效果包右效果）；左侧出现位：AGT-44。"
 
 [[symbol]]
