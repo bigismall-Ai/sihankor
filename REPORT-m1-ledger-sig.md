@@ -226,3 +226,31 @@ SAME tide-transaction.lean
 - 副产物：`generated/lean/ledger.lean`（头注计数随跑更新）、`generated/model/signoff-evidence-packets/m1-ledger-sig.json`（新）、`core/law/signoffs.ndjson`（追加 1 行代签）。
 - **未动**：任何 `core/mathematical-model/*.toml` 公式语句、`count`、`declared`、`core/law/sorts.toml`、`core/law/terms.toml`、`py/` 全部。
 - **未 merge**；收工 `close --base master`。
+
+---
+
+## 十一、收口闸 `python3 py/taskbook.py close --base master`（原样：4/7 红，只核验不合并）
+
+```
+✓ 泄漏筛（report-only）……没有考题件清单（无考题面可对，泄漏筛无对象）
+✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+✓ 预测面对账（report-only 不阻塞）——本单无预测面
+✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+✗ gates 两趟对照（第二趟不劣于基线红名单）——第二趟比基线多红：证书（不在差分带适用范围）
+✗ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——AGENTS.md 重渲后与提交里那件不同
+── 合计：4/7 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "reject", "detail": {"failed": 4, …}}
+```
+
+四条红的性质（都不是本批引入）：
+
+1. **前两条「没有考题件」**：本批是纯数据补型（只改 `signature.toml` 的 11 个 `type` 值），按单不给考题件——差分带里没有 `runtime/tests/test_*.py`／`runtime/proofs/**`／`experiments/rigs/**/test_*.py`，机械判红。这与「改了引擎／公式就该带考题」是同一面规矩，纯数据批天然不适用。
+2. **gates 两趟对照**：两趟红名单都是 `证书／自报／执法登记`，本批**零新增**；报红是因为对照基线取自台账最后一行（`commit=d57bb96b`，名单 `聊天口／执法登记`），`证书` 不在该旧名单里。同样是「台账基线比 HEAD 旧」的既有现象。
+3. **补笔检查**：`AGENTS.md` 在**基底 HEAD 上已陈旧**（已在干净 HEAD 临时工作树实测：`py/guide.py --agents` 重渲 `diff` 非零）。本批按边界不重渲 `AGENTS.md`（叙述面与 M1 无关，重渲会把一大批陈旧内容卷进本批）。
+
+---
+
+## 十二、给人看的一句话
+
+**账册 7 条公式里 6 条定不了类型，本批把「谓词签名空槽」这半边清完了（6→2）；剩下 2 条（PGL-03、PGL-13）死在 `count` 是单态，得等 L2 把 `count` 泛型化，那才是「ledger 修好」。别的 14 本书一个字节都没动。**
