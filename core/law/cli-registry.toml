@@ -98,7 +98,7 @@ name = "lean-sketch"
 path = "py/lean_sketch.py"
 usage = "Lean 骨架（lean_sketch）——把模型书自动译成 Lean 4 骨架并跑类型检查。"
 in_gates = true
-note = "门「Lean」（--all）"
+note = "门「Lean」（--all --semantic）"
 
 [[cli]]
 name = "intake"
