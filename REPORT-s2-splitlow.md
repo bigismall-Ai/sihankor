@@ -113,3 +113,22 @@ Lean 14 本绿、降级 40。
 - `3394277` feat(law): S2 拆名第 2 条——turn 拆 turn_at／turn_no
 - `af1bcbb` feat(law): S2 拆名第 3 条——plate 拆 plate_of／plate（谓词留原名）
 - `4d14b24` chore(law): S2 拆名三条生成面重渲＋核签入账
+
+## 九、收口闸 close（`--base master`，原样贴要点）
+
+```
+收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-s2-splitlow
+基线红名单来源：台账最近一行（commit=d57bb96b）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——6 笔提交
+  ✗ 考题实跑绿——test_math_governance_b88 实跑红（Ran 18 tests | FAILED (errors=4)）
+  ✓ gates 两趟对照——第二趟不劣于基线（红 1 道：聊天口）
+  ✓ 补笔检查——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀
+—— 合计：1/5 项红（close 只核验，不合并）
+```
+
+**考题红是既有环境问题，不是本批回归**：`-k` 发现式会把 `test_page_ledger_*` 一并载入，
+它们 `from tests.test_page_ledger_dag import …` 在 discover 语境下 `ModuleNotFoundError`（4 个
+import error）。同一命令在 master 主工作树原样复现（Ran 18 / FAILED errors=4）；本考题本体
+`python3 -m unittest discover -s tests -p test_math_governance_b88.py` 实跑 **14/14 OK**。
+gates 两趟第二趟只剩「聊天口」一道红（基线 2 道：聊天口＋执法登记），不劣于基线。
