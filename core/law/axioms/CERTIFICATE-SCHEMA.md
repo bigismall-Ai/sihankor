@@ -93,7 +93,8 @@ hash = "sha256:<证明文件内容哈希>"
 
 ## 执法范围（当前）
 
-- 公理证书：六条在册（`proof` 档），每跑证书门原样执行 check＋核 hash。
+- 公理证书：八条在册（六条 `proof` 档＋两条 `property` 证据档），每跑证书门原样
+  执行 check＋核 hash。
 - 公式级证书：首张 = `CONV-07 ↦ Analysis.dist_iterate_fixedPoint_le`
   （`session-convergence.toml` 的 `[[formula_certificate]]`；分析档，本机 Lean 4.35.0 校验通过）。
 - 负例夹具：证书门自测常驻两组——公式级证书指向真定理必绿；指向不存在定理／hash 不符必红
@@ -101,6 +102,29 @@ hash = "sha256:<证明文件内容哈希>"
 - 半升格公理（AX-ALPHA、AX-CANON-SUBSET、AX-REP）可挂性质测试证书：
   check 指向 `PYTHONPATH=py python3 py/prop_tests.py` 形命令；
   证据档位在对应升格裁定里声明「性质测试＝证据不是证明」。
+
+## 证据档证书（property）——证据不是证明
+
+六条 Lean 证明之外，无形式证明可挂的公理可挂**证据档**证书：`prover` 记性质测试
+类验书名（证书门识别词含 `prop-tests`／`property` 等，档位现算为 `property`），
+四格照旧。证据档与证明档**不混档**：`property` 只说明「按可测律反复测过且全绿」，
+不说明定理成立；裁定与报告里必须明标「证据档」。
+
+- `check`：性质测试全跑，一条命令、禁管道——
+  `env PYTHONPATH=py python3 py/prop_tests.py`；退出码 0＝绿。
+- `proof`：照「文件名＝公理文件名换后缀」的第二查，证据件必须与公理**同名**；
+  性质测试是共享脚本，故证据件为同名的**指针件**（`AX-XXX.py` → `py/prop_tests.py`
+  的相对软链）。`hash` 即软链所指脚本现内容的 sha256——脚本一改，hash 立刻不符转红，
+  逼重挂证据（与「重新证明只更新 hash」同一条口径）。指针件本身不含判据，只承「证据
+  在哪一份测试里」。
+- 档位声明：证据档公理在报告与裁定里写明「性质测试＝证据不是证明」，不得冒充形式证明。
+
+在册证据档（2026-12-03，T6 公理性质测试批）：
+
+| 公理 | 可测律 | 测试面 | 口径告示 |
+|---|---|---|---|
+| `AX-GLOSS` | `hash(pair(Phi,G)) = hash(Phi)`（人话不进指纹） | `py/prop_tests.py` 的 AX-GLOSS 族：理想哈希投影对消＋`derive_identity` 实现面同式异话同身份（255 对真语料）＋异式异身份负对照 | statement 只在 `pair` 取**指纹投影**时成立；把 `pair` 读作二元组、哈希取理想单射时该式不成立——测试钉住立法读法，未改 statement 一字 |
+| `AX-LEX` | `∀ x . registered(x) → terms(x) ⊆ W`（W＝`core/law/terms.toml`） | `py/prop_tests.py` 的 AX-LEX 族：262 条材料断言声明词逐词对册＋机械切词命中对册＋纯词册正样本＋越册新词负样本 | `terms(x)` 按本仓机械定义是**词面函数**（声明词／切词命中），非「整段文本每个字词」；逐字读法在真语料 0/262 成立，只作观察记录，不改 statement |
 
 ## 消费方
 
