@@ -194,3 +194,16 @@ I1 把 `wo.snap` 的签名从 `set claim -> content` 改成 `set claim -> id`—
 5. `docs: 报告补门禁终读数与 --semantic 重渲操作注记`
 
 不 merge；close 以 `--base master` 另行收口。
+
+---
+
+## 八、收口闸 close（`--base master`）
+
+```
+── 合计：1/7 项红（close 只核验，不合并）
+```
+
+6 项绿：分支有提交＋考题件、考题实跑绿、补笔重渲 diff 空＋handbook 绿、commit 前缀、
+泄漏筛（report-only）。唯一红是 **gates 两趟对照**：实测红 `[证书, 执法登记]`、台账基线红
+`[聊天口, 执法登记]`，`delta=0`，但「证书」不在基线差分带适用范围（未验＝mathlib 环境缺件，
+非本批引入）。**close 本身不影响本支交付**；合并后若基线台账换到含「证书」的行即自洽。
