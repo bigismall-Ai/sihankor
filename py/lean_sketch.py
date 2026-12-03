@@ -755,6 +755,9 @@ class Inferencer:
         self.coercions: list[dict] = []
         # 混排册里真类型片段用 `Coerced.` 前缀，避免与旧译法的 U 侧同名声明打架。
         self.sym_prefix = ""
+        # 齐次算子（＝／≠）两侧种类不同、靠 coercion 放行的节点：记下要把哪侧显式转过去。
+        # Lean 的 `Eq a b` 先由 a 钉死 α，不会反向插 Coe——不显式写 `coerce_… a` 就判类型不匹配。
+        self.eq_coerce: dict[int, tuple[str, str]] = {}
 
     # —— 类型变量与合一 ——
     def fresh(self) -> TyVar:
@@ -946,7 +949,14 @@ class Inferencer:
             self.unify(self.infer(rhs), PROP, f"（{op} 右侧）")
             return PROP
         if op in ("=", "≠"):
-            self.unify(self.infer(lhs), self.infer(rhs), f"（{op} 两侧）")
+            lt, rt = self.infer(lhs), self.infer(rhs)
+            before = len(self.coercions)
+            self.unify(lt, rt, f"（{op} 两侧）")
+            if len(self.coercions) > before:
+                c = self.coercions[-1]
+                # 合一放行的是「左（实际）升高到右（期待）」；文本侧必须显式写 coerce，
+                # 否则 Lean 拿左边钉死 α 后拒收右边（Eq 是齐次的）。
+                self.eq_coerce[id(node)] = (c["from"], c["to"])
             return PROP
         if op in ("∈", "∉"):
             left = self.infer(lhs)
@@ -994,6 +1004,14 @@ class Inferencer:
     def sym_ref(self, name: str) -> str:
         """符号引用名：混排册的真类型片段加 `Coerced.` 前缀（束定名／自由变量不加）。"""
         return self.sym_prefix + lean_ident(name)
+
+    def _eq_operand(self, node, text: str) -> str:
+        """＝／≠ 左侧：若合一靠 id→content coercion 放行，显式套上转换函数。
+        关系是齐次的（`Eq : α → α → Prop`），Lean 不会从右侧反向插 Coe。"""
+        edge = self.eq_coerce.get(id(node))
+        if edge is None:
+            return text
+        return f"(coerce_{edge[0]}_{edge[1]} {text})"
 
     # —— 文本 ——
     def text(self, node) -> str:
@@ -1052,9 +1070,9 @@ class Inferencer:
             if op == "⟺":
                 return f"(Iff {left} {right})"
             if op == "=":
-                return f"(Eq {left} {right})"
+                return f"(Eq {self._eq_operand(node, left)} {right})"
             if op == "≠":
-                return f"(Ne {left} {right})"
+                return f"(Ne {self._eq_operand(node, left)} {right})"
             if op == "∈":
                 # 真运算：Lean 核心的 List.Mem（`x ∈ l`），不另立成员关系公理。
                 return f"({left} ∈ {right})"
@@ -1243,10 +1261,15 @@ def _insert_semantic_note(src: str, note: str) -> str:
 
 
 def render_book_semantic(book: dict, sig: dict[str, dict],
-                         sorts: SortTable, symtypes: dict[str, SigType]) -> tuple[str, dict]:
+                         sorts: SortTable, symtypes: dict[str, SigType],
+                         lean_rejects: set[str] | None = None,
+                         promote: set[str] | None = None) -> tuple[str, dict]:
     """语义档：先试全册真类型；定不了就退旧译法。
     若某条公式仅靠 id→content coercion 就能定型，则该条混排出真类型（Coerced 命名空间），
-    其余公式仍走旧译法；没有 coercion 的书仍整册退旧译法，逐字节与基线相同。"""
+    其余公式仍走旧译法；没有 coercion 的书仍整册退旧译法，逐字节与基线相同。
+
+    `lean_rejects`：引擎判为可类型化、但 Lean 试编译拒收的公式（单条回退旧译法）；
+    `promote`：显式指定哪几条推理成功的公式出真类型（回退时保住其余真类型公式）。"""
     texts = []
     errors: list[tuple[str, str]] = []
     used: list[str] = []
@@ -1254,6 +1277,10 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
 
     for rec in book["formulas"]:
         fid = rec["fact_id"]
+        if lean_rejects and fid in lean_rejects:
+            # 引擎合一放行、Lean 判类型不匹配：本条回退旧译法，不许整册红、也不许静默。
+            errors.append((fid, "Lean 拒收（引擎判为可类型化，Lean 判类型不匹配）；按单条回退旧译法"))
+            continue
         try:
             ast = Parser(tokenize(rec["expression"])).parse()
         except ExprError as e:
@@ -1274,7 +1301,10 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
     if errors:
         # 有 coercion 能单独定型的公式：混排上真类型（只升级用了转换的公式，其余仍旧译法），
         # 这样降级数按公式真降；没有 coercion 的书仍走整册旧译法，逐字节不变。
-        promoted = [t for t in texts if t[1].coercions]
+        if promote is not None:
+            promoted = [t for t in texts if t[0]["fact_id"] in promote]
+        else:
+            promoted = [t for t in texts if t[1].coercions]
         if promoted:
             return render_book_mixed(book, sig, sorts, symtypes, texts, promoted,
                                      errors, coercions)
@@ -1459,9 +1489,14 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
     lines.append("  目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。")
     lines.append(f"  语义档：开（core/law/sorts.toml，{len(sorts.sorts)} 种类）；本册整册仍 fallback"
                  f"（{len(errors)} 条公式定不了类型）。")
-    lines.append(f"  混排：{len(promoted)} 条公式因 id→content coercion（引用被取值）已用真类型，"
+    coercing = {c["fact"] for c in coercions if c["fact"] in promoted_ids}
+    lines.append(f"  混排：{len(promoted)} 条公式出真类型"
+                 f"（其中 {len(coercing)} 条经 id→content coercion），"
                  f"其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。")
-    lines.append(f"  本册 coercion {len(coercions)} 次；用过转换的公式：{'、'.join(cfacts)}。")
+    if cfacts:
+        lines.append(f"  本册 coercion {len(coercions)} 次；用过转换的公式：{'、'.join(cfacts)}。")
+    else:
+        lines.append("  本册 coercion 0 次（没有引用被取值的公式）。")
     lines.append(f"  本册降级 {len(degraded)} 处（只计仍走旧译法的公式，逐条注释在公理上方）：")
     for d in degraded:
         lines.append(f"    · {d}")
@@ -1510,7 +1545,8 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
         lines.append("")
         if fid in promoted_ids:
             _rec, inf, ttext = next(t for t in typed_infos if t[0]["fact_id"] == fid)
-            lines.append(f"-- [{fid}] {rec.get('semantic_label', '')}（真类型，经 coercion）")
+            via = "（真类型，经 coercion）" if inf.coercions else "（真类型）"
+            lines.append(f"-- [{fid}] {rec.get('semantic_label', '')}{via}")
             lines.append(f"--   原文：{rec['expression']}")
             for c in inf.coercions:
                 lines.append(f"--   注：coercion {c['from']}→{c['to']}{c['why']}")
@@ -1540,6 +1576,76 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
                               "mixed_formulas": sorted(promoted_ids),
                               "coercions": coercions,
                               "semantic_errors": [f"{fid}：{msg}" for fid, msg in errors]}
+
+
+def _insert_engine_disagreement(src: str, fids: list[str]) -> str:
+    """头注写「引擎/Lean 判定不一致 N 条」——零条也写，让分歧永远可见（不许假装没事）。"""
+    trailing = "\n" if src.endswith("\n") else ""
+    listing = "、".join(fids) if fids else "无"
+    note = (f"  引擎/Lean 判定不一致 {len(fids)} 条（{listing}）："
+            "引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。")
+    lines = src.splitlines()
+    for i, line in enumerate(lines):
+        if "语义档：" in line:
+            lines.insert(i + 1, note)
+            return "\n".join(lines) + trailing
+    return src
+
+
+def render_semantic_checked(book: dict, sig: dict[str, dict], sorts: SortTable,
+                            symtypes: dict[str, SigType], binary: str) -> tuple[str, dict, dict]:
+    """语义档渲染＋Lean 试编译：单条公式被 Lean 拒收即回退旧译法，逐条计数留痕。
+
+    规则（不许改口径）：
+      · 只有「引擎判为可类型化、Lean 判类型不匹配」的公式才回退；归不到具体公式的错误
+        一律不回退，保持红（不许把错误吞掉）。
+      · 回退不改任何类型检查：仍在 `Coerced` 命名空间里的公式必须被 Lean 真接受才留下。
+      · 每轮重渲后重跑 Lean；连续无进展即停（剩下的红如实上报）。
+    返回 (src, meta, lean 结果)；meta["engine_disagreement"] 为回退过的 fact_id 列表。"""
+    demoted: list[tuple[str, str]] = []
+    rejects: set[str] = set()
+    promote: set[str] | None = None
+    path = OUT / f"{book['name']}.lean"
+
+    src, meta = render_book_semantic(book, sig, sorts, symtypes)
+    for _ in range(len(book["formulas"]) + 1):
+        path.write_text(src, encoding="utf-8")
+        res = run_lean(binary, path, book, meta["line_map"])
+        if res["exit"] == 0:
+            break
+        if meta.get("semantic") == "typed":
+            eligible = {f["fact_id"] for f in meta["facts"]}
+        else:
+            eligible = set(meta.get("mixed_formulas") or [])
+        fresh: list[str] = []
+        for e in res["errors"]:
+            if ": error" not in e["message"]:
+                continue
+            fid = e["fact_id"]
+            if fid and fid in eligible and fid not in rejects and fid not in fresh:
+                fresh.append(fid)
+        if not fresh:
+            break                       # 归不到具体公式：不回退、保持红（不许吞掉）
+        if promote is None:
+            promote = set(eligible)
+        for fid in fresh:
+            msg = next(e["message"] for e in res["errors"] if e["fact_id"] == fid)
+            demoted.append((fid, msg))
+            rejects.add(fid)
+        promote = {f for f in promote if f not in rejects}
+        src, meta = render_book_semantic(book, sig, sorts, symtypes,
+                                         lean_rejects=rejects, promote=promote)
+
+    meta["engine_disagreement"] = [fid for fid, _ in demoted]
+    meta["engine_disagreement_notes"] = [f"{fid}：{msg}" for fid, msg in demoted]
+    patched = _insert_engine_disagreement(src, meta["engine_disagreement"])
+    if patched != src:
+        # 头注插了一行：行号映射同步下移，末轮跑红的归因仍准。
+        meta["line_map"] = {k + 1: v for k, v in meta["line_map"].items()}
+        src = patched
+    path.write_text(src, encoding="utf-8")
+    res = run_lean(binary, path, book, meta["line_map"])
+    return src, meta, res
 
 
 
@@ -1814,9 +1920,12 @@ def main(argv: list[str]) -> int:
     total_start = time.perf_counter()
 
     for book in picked:
+        res = None
         try:
             if semantic:
-                src, meta = render_book_semantic(book, sig, sorts, symtypes)
+                # 真类型渲染＋Lean 试编译：单条被 Lean 拒收即回退旧译法并留痕。
+                src, meta, res = render_semantic_checked(book, sig, sorts,
+                                                         symtypes, binary)
             else:
                 src, meta = render_book(book, sig)
         except SketchError as e:
@@ -1842,7 +1951,8 @@ def main(argv: list[str]) -> int:
             continue
 
         path.write_text(src, encoding="utf-8")
-        res = run_lean(binary, path, book, meta["line_map"])
+        if res is None:
+            res = run_lean(binary, path, book, meta["line_map"])
         green = res["exit"] == 0
         mark = "PASS" if green else "FAIL"
         n_lines = len(src.splitlines())
@@ -1862,6 +1972,7 @@ def main(argv: list[str]) -> int:
                  "file": str(path.relative_to(ROOT))}
         if semantic:
             entry["semantic"] = meta.get("semantic")
+            entry["engine_disagreement"] = list(meta.get("engine_disagreement") or [])
             cfacts = []
             for c in meta.get("coercions", []):
                 if c["fact"] not in cfacts:
@@ -1901,6 +2012,13 @@ def main(argv: list[str]) -> int:
         detail["coercion_formulas"] = {n: r.get("coercion_facts", [])
                                        for n, r in report.items()
                                        if r.get("coercion_facts")}
+        detail["engine_disagreement"] = [
+            {"book": n, "fact_id": fid}
+            for n, r in report.items() for fid in r.get("engine_disagreement", [])]
+        detail["engine_disagreement_count"] = len(detail["engine_disagreement"])
+        dis = detail["engine_disagreement"]
+        desc = "、".join(f"{d['book']}/{d['fact_id']}" for d in dis) if dis else "无"
+        print(f"  引擎/Lean 判定不一致 {len(dis)} 条（{desc}）")
     return emit("ok" if not reds else "reject", detail, 0 if not reds else 1)
 
 
