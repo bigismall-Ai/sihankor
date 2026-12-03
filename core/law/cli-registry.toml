@@ -154,7 +154,7 @@ name = "guide"
 path = "py/guide.py"
 usage = "自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。"
 in_gates = true
-note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新鲜度，负例四型自证）"
+note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新鲜度、注入面抽针自检，负例五型自证；--hold-emit／--hold-verify／--hold-selftest＝T8 防压缩校验子命令，实现住 py/hold_check.py 库）"
 
 [[cli]]
 name = "severity"

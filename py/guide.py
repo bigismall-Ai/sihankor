@@ -5,7 +5,10 @@
     python3 py/guide.py             # 人读文本：门、现数、命令面、地图、红线指针
     python3 py/guide.py --json      # agent 面：同一批数字与清单的结构化 JSON
     python3 py/guide.py --agents    # 渲染仓根 AGENTS.md（模板 core/law/agents-template.toml）
-    python3 py/guide.py --check     # 自检：册盘对表＋usage 机械抄＋AGENTS 新鲜度＋负例夹具证闸可杀
+    python3 py/guide.py --check     # 自检：册盘对表＋usage 机械抄＋AGENTS 新鲜度＋抽针自检＋负例夹具证闸可杀
+    python3 py/guide.py --hold-emit [--surface <面文件>]        # 注入面指纹＋三枚抗退化抽针
+    python3 py/guide.py --hold-verify --held <指纹> --probe <针1> --probe <针2> --probe <针3>
+    python3 py/guide.py --hold-selftest                         # 抽针自检（四种坏料＋退化面）
 退出码：0＝绿/产出；1＝有红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -33,6 +36,7 @@ import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates�
 import gates as gates_mod  # noqa: E402  门数与门清单现读 GATES（顶层只常量与函数，import 无副作用）
 import certificates as cert_mod  # noqa: E402  证据欠账黄提醒同一句（现算，只读）
 import signoff as signoff_mod  # noqa: E402  代签授权常驻提醒（现算，只读）
+import hold_check as hold_mod  # noqa: E402  注入面抽针自检（指纹＋三针抗退化，三针雷同即红）
 
 LAW = ROOT / "core" / "law"
 MODEL = ROOT / "core" / "mathematical-model"
@@ -356,8 +360,10 @@ def check() -> int:
         fresh = render_agents(meta, sections, redlines, facts())
         on_disk = AGENTS.read_text(encoding="utf-8") if AGENTS.is_file() else None
         problems += freshness_problems(on_disk, fresh)
+        # 注入面抽针自检：面新鲜之外，还须证「指纹＋三针」可发可验且三针不退化。
+        problems += hold_mod.surface_problems(on_disk if on_disk is not None else fresh)
 
-    # 负例夹具（内存坏料，不落盘）：四型坏样本，对应查必须每型都抓得到（闸可杀不是自证）。
+    # 负例夹具（内存坏料，不落盘）：五型坏样本，对应查必须每型都抓得到（闸可杀不是自证）。
     if not load_problems and rows:
         bad_rows = copy.deepcopy(rows)                       # 型一：删一行 repo 行 → 册盘对表必红
         repo_idx = next(i for i, r in enumerate(rows) if r["scope"] == "repo")
@@ -377,14 +383,19 @@ def check() -> int:
         _, _, _, bad_p = validate_template(bad_tpl)          # 型四：模板多余键 → 拒载必红
         if not bad_p:
             problems.append("负例型四未抓到：坏模板（多余键）拒载查不红")
+    degenerate = "\n".join(                       # 型五：抽针必然雷同的退化面 → 抽针自检必红
+        f"- [narrative] 同一段叙事重复出现，抽针必然退化。第{i:02d}行" for i in range(1, 91))
+    if not hold_mod.surface_problems(degenerate):
+        problems.append("负例型五未抓到：三针雷同的退化面抽针自检不红")
 
     if problems:
         print("guide --check 红：")
         for p in problems:
             print(f"  - {p}")
         return emit("reject", problems, 1)
-    print("guide --check 绿：注册表对盘对表、usage 机械抄、AGENTS 新鲜度三查过；负例四型自证可杀。")
-    return emit("ok", "三查＋负例四型", 0)
+    print("guide --check 绿：注册表对盘对表、usage 机械抄、AGENTS 新鲜度、注入面抽针自检四查过；"
+          "负例五型自证可杀。")
+    return emit("ok", "四查＋负例五型", 0)
 
 
 # ———————————————— 入口 ————————————————
@@ -424,6 +435,9 @@ def main(argv: list[str]) -> int:
         return emit("ok", str(AGENTS.relative_to(ROOT)), 0)
     if argv == ["--check"]:
         return check()
+    if argv and argv[0] in ("--hold-emit", "--hold-verify", "--hold-selftest"):
+        cmd = {"--hold-emit": "emit", "--hold-verify": "verify", "--hold-selftest": "--selftest"}[argv[0]]
+        return hold_mod.main([cmd] + argv[1:])
     return emit("usage", f"不认得参数 {argv}", 2)
 
 
