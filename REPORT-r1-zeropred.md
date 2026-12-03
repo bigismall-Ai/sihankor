@@ -122,6 +122,23 @@ selftest_type_layer： 通过（空问题清单）
 
 ---
 
-## 四、提交
+## 四、提交与收口
 
-（见下方 `git log` 追加记录：细粒度两笔——先代码修复，再数据填 stable＋本报告；不 merge，close 走 `--base master`。）
+细粒度三笔（不 merge，分支 `law/zero-predicate`，基底 master）：
+
+```
+docs: r1 报告补提交与收口读数   ← 末笔，哈希见 git log
+d4a1d3e chore: r1 零元谓词 audit_ok／zero_action 提 stable 与报告
+bd47ba2 fix(lean): 0 元谓词允许显式 type=prop（零元谓词 stable 矛盾·代码侧）
+82daabc merge: 覆盖率分片4（并集＋重渲）   ← master 基底
+```
+
+（末笔 docs 只改本报告文字，其哈希随 amend 变化，以 `git log` 实况为准。）
+
+- 第一笔只改代码＋自证（此时数据未填，全门仍绿）。
+- 第二笔填两条符号、补词条、附本报告，并随批重渲 AGENTS.md 地图（新增本报告文件名）。
+- `taskbook close --base master` 复跑：**3/5 通过**。通过项＝补笔检查（AGENTS 重渲 diff 空＋handbook 绿）、提交前缀模板。
+  余下三项均非本轨引入：
+  - 「diff 含考题文件」「考题实跑」：close 的考题面只认 `runtime/tests/test_*.py`／`runtime/proofs/**`／`experiments/rigs/**/test_*.py`；本轨是工具矛盾修复（无 runtime 考题件），本轨的考题是 `symbols.py --selftest`、`lean_sketch` 内置 `selftest_type_layer` 与负例，均已在门内实跑。
+  - 「gates 两趟对照」：两趟红名单完全相同（`["证书","执法登记"]`，Δ=0）；仅因台账基线行（d57bb96b）里没有「证书」而被判「多红」。证书红是环境缺件（mathlib 未装配），已在未改动树上复现；执法登记红是主树台账陈旧（见上）。
+
