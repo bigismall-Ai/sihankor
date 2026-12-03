@@ -958,9 +958,9 @@ name = "checkpoint"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = "turn"
 note = "检查点：代理 a 的第 t 轮装了冷面摘要（二元：代理、轮次）；冷面非空且轮次合节律即装（CTX-24）。"
 
@@ -1145,10 +1145,10 @@ name = "cost"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set content -> count"
+term = "cost"
 note = "某上下文的开销。"
 
 [[symbol]]
@@ -1189,10 +1189,10 @@ name = "covers_read"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set content -> set content"
+term = "covers-read"
 note = "已读集合盖住要求集合（二元：要求读的、实际读过的）；布尔位出现，按谓词记；无左侧出现位；与 RT-08 的一元 covered、CTX-08 的二元 covers 均不同名不同义。"
 
 [[symbol]]
@@ -1731,9 +1731,9 @@ name = "falsified"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "content"
 term = "acceptance"
 note = "已证伪（一元：小节／调用）；逐出的前提（CTX-23-full·pure_law）。"
 
@@ -1742,10 +1742,10 @@ name = "final"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content"
+term = "final-answer"
 note = "代理已交最终答复（一元）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -1984,10 +1984,10 @@ name = "intent"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count -> prop"
+term = "intent"
 note = "某对象是某任务的意图坐标。"
 
 [[symbol]]
@@ -2620,9 +2620,9 @@ name = "labeled"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "content"
 term = "section"
 note = "已标类（一元：小节）；凡逐出必标类（CTX-23）。"
 
@@ -2800,7 +2800,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "查询命中某小节；机械面接分意器。"
+note = "查询命中某小节；机械面接分意器。类型待裁：query 的实参被 resolvable（set claim）与自然读法（查询对象）夹住，跨片未定。"
 
 [[symbol]]
 name = "max_turns"
@@ -2851,10 +2851,10 @@ name = "missing"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> set content"
+term = "missing-reads"
 note = "要求读而没读到的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；其口径见 CTX-19 的逐元等价式。"
 
 [[symbol]]
@@ -3273,10 +3273,10 @@ name = "read_span"
 kind = "predicate"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> content -> content"
+term = "read-span"
 note = "该代理读了某文件的某一段（三元：代理、文件、行段）；布尔位出现，按谓词记；与一元 read（已读集合）不同名不同义。"
 
 [[symbol]]
@@ -3570,10 +3570,10 @@ name = "section"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> set content -> prop"
+term = "section"
 note = "某小节属于某上下文。"
 
 [[symbol]]
@@ -3977,10 +3977,10 @@ name = "tool_output"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "evidence"
+term = "tool-output"
 note = "某对象是工具输出。"
 
 [[symbol]]
@@ -5428,10 +5428,10 @@ name = "declared_slot"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
+type = "content"
+term = "declared-slot"
 note = "小节是否已声明槽位（位置维的槽，与性质维正交）。"
 
 [[symbol]]
@@ -5450,10 +5450,10 @@ name = "lossless_ok"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "undefined"
-type = ""
-term = ""
+type = "content"
+term = "lossless-ok"
 note = "无损搬移后是否已达标（够预算）。"
 
 [[symbol]]
