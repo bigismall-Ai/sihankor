@@ -159,7 +159,7 @@ axiom total : U → U
 axiom traced : U → Prop
 axiom transition : U → U → U → Prop
 axiom tree : U → U
-axiom turn : U → U → Prop
+axiom turn_at : U → U → Prop
 axiom turns : U → U
 axiom verifiers : U → U
 axiom wo : U → U
@@ -185,9 +185,9 @@ axiom F_AGT_01 (a : U) : ((start a) → (registered (charter a)))
 axiom F_AGT_02 (a d : U) : ((invoked a d) → (registered d))
 
 -- [AGT-04] 上下文钉版
---   原文：turn(a, t) → registered(ctx_version(a, t))
+--   原文：turn_at(a, t) → registered(ctx_version(a, t))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_04 (a t : U) : ((turn a t) → (registered (ctx_version a t)))
+axiom F_AGT_04 (a t : U) : ((turn_at a t) → (registered (ctx_version a t)))
 
 -- [AGT-05] 委派不扩权
 --   原文：delegate(a, b) → tools(b) ⊆ tools(a)

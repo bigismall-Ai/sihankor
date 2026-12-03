@@ -15,7 +15,7 @@
   译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
         →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
 
-  本册改写/降级 16 处（逐条注释在公理上方）：
+  本册改写/降级 15 处（逐条注释在公理上方）：
     · CTX-02：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
@@ -26,7 +26,6 @@
     · CTX-19：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
     · CTX-24：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · CTX-24：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
-    · CTX-24：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · CTX-25：量词 `∀ s ∈ …` 的论域约束略去（论域统一 U）
     · CTX-26：量词 `∀ d ∈ …` 的论域约束略去（论域统一 U）
     · CTX-26：量词 `∀ q ∈ …` 的论域约束略去（论域统一 U）
@@ -42,7 +41,6 @@ axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom uNum : Nat → U
 axiom Pair : U → U → U
-axiom boolOf : Prop → U
 axiom uBool : U → Prop
 axiom uUnion : U → U → U
 axiom uLe : U → U → Prop
@@ -119,7 +117,7 @@ axiom summary : U → Prop
 axiom text : U → U
 axiom tokens : U → U
 axiom tool_output : U → Prop
-axiom turn : U → U → Prop
+axiom turn_no : U → U → U
 axiom unit_budget : U → U
 axiom untrusted : U → Prop
 axiom verifier : U → U
@@ -253,12 +251,11 @@ axiom F_CTX_23 (s t W : U) : ((dropped s t) → (And (labeled s) (Mem (why s) W)
 axiom F_CTX_23_full (s t W : U) : ((dropped s t) → (And (falsified s) (Mem (why s) W)))
 
 -- [CTX-24] 冷面回读检查点
---   原文：size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)
+--   原文：size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)
 --   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
 --   注：算子 `>` 在论域上不可见，译作桩 `uGt`（只保元数）
---   注：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_24 (a t N : U) : ((And (uGt (size (cold_face a t)) (uNum 0)) (divisible (boolOf (turn a t)) N)) → (checkpoint a t))
+axiom F_CTX_24 (a t N : U) : ((And (uGt (size (cold_face a t)) (uNum 0)) (divisible (turn_no a t) N)) → (checkpoint a t))
 
 -- [CTX-25] 稳定前缀无易变件
 --   原文：∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))

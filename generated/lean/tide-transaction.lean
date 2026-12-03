@@ -94,7 +94,8 @@ axiom plan_cyclic : U → Prop
 axiom pure : U → Prop
 axiom ran_checks : U → U
 axiom readonly : U → Prop
-axiom recompute : U → U
+axiom recompute_count : U → U
+axiom recompute_trace : U → U
 axiom repo.commit : U → Prop
 axiom reverse : U → U → Prop
 axiom rollback : U → U
@@ -201,22 +202,22 @@ axiom F_TID_10 (x : U) : (Iff (paired x) (∀ p : U, (∀ u : U, ((Mem p (closur
 axiom F_TID_11 (x : U) : (Iff (hash_ok x) (∀ e : U, ((Mem e (edge.all x)) → (accept e))))
 
 -- [TID-12] 重算全过
---   原文：pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))
+--   原文：pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute_trace(u)) = hash(out(u))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_TID_12 (x : U) : (Iff (pass_all x) (∀ u : U, ((Mem u (closure G x)) → (Eq (hash (recompute u)) (hash (out u))))))
+axiom F_TID_12 (x : U) : (Iff (pass_all x) (∀ u : U, ((Mem u (closure G x)) → (Eq (hash (recompute_trace u)) (hash (out u))))))
 
 -- [TID-14] 跑一次潮
 --   原文：tide.run(x) = Tide(x)
 axiom F_TID_14 (x : U) : (Eq (tide.run x) (Tide x))
 
 -- [THM-01] 一涨一落
---   原文：dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1
+--   原文：dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1
 --   注：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
 --   注：数字字面量经 `uNum` 进论域（U 里没有原生数）
 --   注：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb.all)) (uMul (uNum 2) (count (edge.all G)))) (uLe (recompute u) (uNum 1))))
+axiom F_THM_01 (u : U) : ((dag G) → (And (Eq (uAdd (count flow.all) (count ebb.all)) (uMul (uNum 2) (count (edge.all G)))) (uLe (recompute_count u) (uNum 1))))
 
 -- [THM-02] 增量即全量
 --   原文：object_state(tide.run(x)) = object_state(full(x))

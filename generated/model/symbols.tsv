@@ -368,8 +368,9 @@ permanent	predicate	1	1
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plan_cyclic	predicate	1	1	
-plate	predicate	1	2	NPL-01
+plate	predicate	1	1	
 plate_at	function	2	1	
+plate_of	function	1	1	NPL-01
 plate_sha	function	1	1	
 plate_table	function	1	1	
 pointer	predicate	1	1	
@@ -401,7 +402,8 @@ read_span	predicate	3	1
 readonly	predicate	1	3	AUD-06
 reason_of	function	1	1	
 rec	function	1	3	
-recompute	function	1	2	
+recompute_count	function	1	1	
+recompute_trace	function	1	1	
 recorded	predicate	3	1	
 red	predicate	1	1	ONT-26
 ref	function	1	2	
@@ -501,7 +503,8 @@ traced	predicate	1	1
 transition	predicate	3	1	
 tree	function	1	1	
 trusted	predicate	1	2	
-turn	predicate	2	2	
+turn_at	predicate	2	1	
+turn_no	function	2	1	
 turns	function	1	1	
 unc	function	1	2	
 unchanged	predicate	1	1	
