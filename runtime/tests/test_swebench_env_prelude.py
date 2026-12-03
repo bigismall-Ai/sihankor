@@ -111,6 +111,19 @@ pytest -rA pkg/tests/test_a.py
 : '>>>>> End Test Output'
 """
 
+#: swe-rebench 形 eval_script（数据集安装配置的**仓名环境名**——与镜像实况
+#: `testbed` 不一致；2026-12-04 卷面对齐批的病根实锤）。
+SWEREBENCH_EVAL_SCRIPT = """\
+#!/bin/bash
+source /opt/miniconda3/bin/activate
+conda activate marshmallow
+cd /testbed
+git config --global --add safe.directory /testbed
+: '>>>>> Start Test Output'
+pytest -rA tests/test_registry.py
+: '>>>>> End Test Output'
+"""
+
 #: django 形前置（抽取结果的真容；判卷／跑测两边的断言都用它）。
 DJANGO_PRELUDE = (
     "source /opt/miniconda3/bin/activate && conda activate testbed "
@@ -309,6 +322,30 @@ class ConvertEnvPreludeTest(unittest.TestCase):
         prelude = self._record(HARNESS_MIXED_EVAL_SCRIPT)["material"]["judge_env_prelude"]
         self.assertNotIn("export LANG", prelude,
                          "git status 之后的 export 不属于前置段")
+
+    # ── ①-d 环境名归一（镜像实况 testbed——2026-12-04 卷面对齐批）──
+
+    def test_swerebench_form_env_name_normalized_to_testbed(self):
+        """swe-rebench 形：`conda activate marshmallow` 归一成
+        `conda activate testbed`（镜像实况名——照抄即 EnvironmentNameNotFound）。"""
+        prelude = self._record(SWEREBENCH_EVAL_SCRIPT)["material"]["judge_env_prelude"]
+        self.assertIn("conda activate testbed", prelude)
+        self.assertNotIn("marshmallow", prelude)
+
+    def test_swerebench_form_keeps_rest_of_prelude(self):
+        """swe-rebench 形：归一只改环境名——激活序与其余行原样保留。"""
+        prelude = self._record(SWEREBENCH_EVAL_SCRIPT)["material"]["judge_env_prelude"]
+        self.assertEqual(
+            prelude,
+            "source /opt/miniconda3/bin/activate && conda activate testbed "
+            "&& cd /testbed "
+            "&& git config --global --add safe.directory /testbed")
+
+    def test_testbed_activation_is_untouched(self):
+        """已是 `testbed` 的行原样保留（归一对既有 swebench-verified 语料零影响）。"""
+        prelude = self._record(ASTROPY_EVAL_SCRIPT)["material"]["judge_env_prelude"]
+        self.assertIn("conda activate testbed", prelude)
+        self.assertEqual(prelude.count("conda activate"), 1)
 
     def test_whitelist_is_wordform_only(self):
         """白名单**只看词形**：任意 `export X=…` 都留、任意 `pip install` 都不留。"""

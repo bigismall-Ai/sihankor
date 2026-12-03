@@ -27,8 +27,8 @@ pass_to_fail = [
 pass_to_pass_total = 7
 pass_to_pass_truncated = false
 pass_to_pass_truncation = "alphabetical-head-30"
-judge_test_cmd = "pytest -rA tests/test_registry.py"
-judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+judge_test_cmd = "pytest --no-header -rA --tb=line --color=no -p no:cacheprovider -W ignore::DeprecationWarning tests/test_registry.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate testbed && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed && pip install -e .[dev]"
 
 [question.env]
 form = "remote-docker"
@@ -195,5 +195,5 @@ hints_text = """
 """
 gold_path = "gold/swerebench/marshmallow-code__marshmallow-1036.patch"
 test_patch_path = "materials/swerebench/marshmallow-code__marshmallow-1036.test.patch"
-judge_test_cmd = "pytest -rA tests/test_registry.py"
-judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate marshmallow && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed"
+judge_test_cmd = "pytest --no-header -rA --tb=line --color=no -p no:cacheprovider -W ignore::DeprecationWarning tests/test_registry.py"
+judge_env_prelude = "source /opt/miniconda3/bin/activate && conda activate testbed && cd /testbed && git config --global --add safe.directory /testbed && cd /testbed && pip install -e .[dev]"

@@ -325,6 +325,9 @@ def extract_judge_test_cmd(eval_script: str) -> str:
 #        `^git config .*safe.directory`
 #      注释行、空行、其余 harness 步（`pip install`／`git status`／`git checkout`…）
 #      **一律丢**；
+#   ②b `conda activate <名>` 行归一成 `conda activate testbed`（镜像实况环境名，
+#      2026-12-04 swe-rebench 卷面对齐批——数据集安装配置名照抄即
+#      EnvironmentNameNotFound）；
 #   ③ 留下的行用 ` && ` 串成**一条**前置串（每行的字一个不改，只加连接符）；
 #   ④ 一行都不留 → **空串** → 调用方**不带** `judge_env_prelude` 键
 #      （fail-safe：运行时走现路，**逐字节不变**）。
@@ -343,6 +346,17 @@ _ENV_PRELUDE_PATTERNS = (
     re.compile(r"^git config .*safe.directory"),
 )
 
+#: `conda activate <名>` 行的**归一**：镜像真实环境名一律 `testbed`
+#: （SWE-bench 家镜像惯例——`sweb.eval.*` 与 `swerebench/sweb.eval.*` 全系
+#: 只带 `testbed` 一个 conda 环境，运行时缺省激活序
+#: `runner.CONTAINER_CONDA_ACTIVATE`／`judge.DOCKER_CONDA_ACTIVATE` 同此口径）。
+#: 数据集 eval_script 里的环境名是**官方安装配置**的名字，与镜像实况可能不一
+#: 致（2026-12-04 实锤：SWE-rebench 数据集写仓名 marshmallow/sqlfluff/sphinx/
+#: matplotlib，镜像实况全 `testbed`——照抄即 `EnvironmentNameNotFound`，金标
+#: 预检全拦）。抽取时**按词形认行、按镜像实况归一名**——仍零实例知识。
+_IMAGE_ENV_NAME = "testbed"
+_CONDA_ACTIVATE_RE = re.compile(r"^conda activate \S")
+
 
 def extract_env_prelude(eval_script: str) -> str:
     """eval_script → **环境前置串**（抽不到＝空串；零实例知识，纯词形白名单）。
@@ -351,7 +365,9 @@ def extract_env_prelude(eval_script: str) -> str:
       ① 取「脚本开头 → 首条 `^git (status|show|diff)` 行**之前**」的行；
       ② 按词形白名单留行（激活序／cd／locale 前置／export／safe.directory）；
          注释行、空行、其余 harness 步（pip install／git status…）**一律丢**；
-      ③ 留下的行用 ` && ` 串成**一条**前置串（行内字一个不改）；
+      ②b `conda activate <名>` 行**归一**成 `conda activate testbed`（镜像实况
+         环境名——数据集安装配置名与镜像实况可能不一致，照抄即起不来）；
+      ③ 留下的行用 ` && ` 串成**一条**前置串（其余行内字一个不改）；
       ④ 一行都不留 → 空串（调用方据此**不带** `judge_env_prelude` 键——fail-safe：
          运行时走现路，**逐字节不变**）。
     """
@@ -366,6 +382,8 @@ def extract_env_prelude(eval_script: str) -> str:
         if not line or line.startswith("#"):
             continue                    # 空行／注释行丢掉
         if any(pat.match(line) for pat in _ENV_PRELUDE_PATTERNS):
+            if _CONDA_ACTIVATE_RE.match(line):
+                line = f"conda activate {_IMAGE_ENV_NAME}"   # 归一到镜像实况
             kept.append(line)
     return " && ".join(kept)
 
