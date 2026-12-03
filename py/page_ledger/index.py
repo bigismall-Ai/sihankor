@@ -1,4 +1,4 @@
-"""活页账 v1 本机索引（index）——SQLite 派生面：pages／edges／refs／meta。
+"""活页账 v1 本机索引（index）——SQLite 派生面：pages／edges／refs／meta／ops。
 
 按施工契约 §5 实现（experiments/rigs/spec-page-ledger-v1.md）：
     <ledger_root>/index.sqlite（不入 git）；表
@@ -7,9 +7,21 @@
         edges(child, parent)
         refs(page_id, ref)
         meta(key, value)
-    rebuild(store)  扫页全量重建（先全量读验再清库，坏页不入库、旧索引不动）
-    upsert(page, path)  单页落索引（谁改谁重插：该页旧边/旧 refs 先删后插）
-    get / iter(kind, entity_key, batch_id) / children(page_id) / heads() / close()
+        ops(page_id, key, value)   【v2】本机工作台小表：操作字段（worktree/PID/
+                                   output_file/sealed_at 等），只本机、不共享、
+                                   不导出、不加密——不是页的派生物，rebuild 不清。
+    rebuild(store)  扫页全量重建（先全量读验再清库，坏页不入库、旧索引不动；
+                    只清 pages/edges/refs/meta 派生面，ops 本机工作台原样保留）
+    upsert(page, path, ops=None)  单页落索引（谁改谁重插：该页旧边/旧 refs 先删
+                    后插；ops 给了则同事务整组替换该页操作字段）
+    upsert_many(items)  【v2】批量单事务落索引（emit_many／close_batch 用）
+    set_ops(page_id, ops) / read_ops(page_id)  【v2】操作字段整组写／读
+    get / iter(kind, entity_key, batch_id) / children(page_id) / heads() /
+    count() / close()
+
+v2 连接面（spec-page-ledger-v2.md §3.1）：开库即设 busy_timeout=5000 与
+journal_mode=WAL（写写不互斥，双进程并发 emit 的底座）；锁竞态有界重试，
+耗尽即 PageLedgerError（fail-closed）。
 
 派生面不是权威：任何时刻可由页文件 rebuild 重建；查询按 page_id 字典序，
 保证同集合同序（对表可复算）。本件不存敏感原文（body 即页文件原文，页文件本身
@@ -17,12 +29,14 @@
 
 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）
 → experiments/rigs/spec-page-ledger-v1.md §5（B 席）→ 本件
-→ runtime/tests/test_page_ledger_store.py（考题面）。
+→ v2：用户裁定 2026-12-03「只脱敏，不锁」（操作字段放本机工作台，spec §2／§3.1）
+→ runtime/tests/test_page_ledger_store.py ＋ test_page_ledger_v2_write.py（考题面）。
 """
 from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -31,6 +45,15 @@ from .errors import PageLedgerError
 from .page import PAGE_ID_FIELD
 
 SCHEMA_VERSION = "page-index-v1"
+
+# schema 就位标记（PRAGMA user_version）：>0 即表已建过，重开库不再跑 executescript
+# （快路径省一次全脚本解析）。建表语句全部 IF NOT EXISTS，竞态双跑幂等。
+SCHEMA_USER_VERSION = 1
+
+# v2 并发底座（spec §3.1）：写锁等待与 WAL；锁竞态重试（同旧底座 [db] 段口径）。
+BUSY_TIMEOUT_MS = 5000
+SETUP_RETRY_ATTEMPTS = 10
+SETUP_RETRY_BACKOFF_S = 0.05
 
 # 页行上必须非空的索引字段（decision_hash 可为 None）。
 _INDEX_STR_FIELDS: tuple[str, ...] = (
@@ -65,6 +88,12 @@ CREATE TABLE IF NOT EXISTS refs (
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ops (
+    page_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (page_id, key)
 );
 CREATE INDEX IF NOT EXISTS pages_kind_idx ON pages (kind);
 CREATE INDEX IF NOT EXISTS pages_entity_idx ON pages (entity_key);
@@ -113,6 +142,26 @@ def _index_parts(page: dict) -> dict:
     return fields
 
 
+# ── 本机工作台 ops（v2：操作字段只本机、不共享、不导出；spec v2 §2） ─────────
+def _write_ops(conn: sqlite3.Connection, page_id: str, ops: dict) -> None:
+    """（事务内）整组替换某页操作字段：键闭集＝非空字符串，值 JSON 化落 TEXT。"""
+    if not isinstance(page_id, str) or not page_id:
+        raise PageLedgerError(f"ops 的 page_id 必须是非空字符串，实得 {page_id!r}")
+    if not isinstance(ops, dict):
+        raise PageLedgerError(f"ops 必须是对象（page_id={page_id}，实得 {type(ops).__name__}）")
+    rows: list[tuple[str, str, str]] = []
+    for key, value in ops.items():
+        if not isinstance(key, str) or not key:
+            raise PageLedgerError(f"ops 键必须是非空字符串（page_id={page_id}），实得 {key!r}")
+        try:
+            rows.append((page_id, key, canonical_json(value)))
+        except (TypeError, ValueError) as exc:
+            raise PageLedgerError(
+                f"ops 值不可 JSON 化（page_id={page_id}，key={key!r}）：{exc}") from exc
+    conn.execute("DELETE FROM ops WHERE page_id = ?", (page_id,))
+    conn.executemany("INSERT INTO ops (page_id, key, value) VALUES (?, ?, ?)", rows)
+
+
 class PageIndex:
     """SQLite 本机索引：页表＋边表＋refs 表＋meta；派生面，可重建。"""
 
@@ -126,13 +175,46 @@ class PageIndex:
             self._conn: sqlite3.Connection | None = sqlite3.connect(str(self.db_path))
         except sqlite3.Error as exc:
             raise PageLedgerError(f"索引库不可打开：{self.db_path}（{exc}）") from exc
+        self._setup_pragmas()
         self._ensure_schema()
+
+    # ── 连接面（v2：busy_timeout＋WAL，锁竞态有界重试） ────────────────────
+    def _setup_pragmas(self) -> None:
+        """开库即设 busy_timeout 与 journal_mode=WAL（spec v2 §3.1）。
+
+        先设 busy_timeout（写锁排队等它），再切 WAL——两进程同时开新库设 PRAGMA
+        可能撞 database is locked（日志模式切换会绕过 busy 处理器直接返回 BUSY），
+        对锁竞态有界重试；耗尽即 PageLedgerError（fail-closed，不静默降级）。
+        WAL 是库级持久属性，已在 WAL 的库再设一次是无操作成功。
+        """
+        conn = self._db()
+        try:
+            conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+        except sqlite3.Error as exc:
+            raise PageLedgerError(f"索引库设 busy_timeout 失败：{self.db_path}（{exc}）") from exc
+        last_exc: sqlite3.Error | None = None
+        for _ in range(SETUP_RETRY_ATTEMPTS):
+            try:
+                conn.execute("PRAGMA journal_mode = WAL")
+                return
+            except sqlite3.Error as exc:
+                last_exc = exc
+                time.sleep(SETUP_RETRY_BACKOFF_S)
+        raise PageLedgerError(
+            f"索引库切 WAL 失败（重试 {SETUP_RETRY_ATTEMPTS} 次仍锁）："
+            f"{self.db_path}（{last_exc}）")
 
     # ── 建表 ──────────────────────────────────────────────────────────────
     def _ensure_schema(self) -> None:
+        """幂等建全表；已建过（user_version 达标）即一键跳过（重开库快路径）。"""
+        conn = self._db()
         try:
-            with self._db() as conn:
-                conn.executescript(_SCHEMA)
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            if isinstance(version, int) and version >= SCHEMA_USER_VERSION:
+                return
+            with conn as c:
+                c.executescript(_SCHEMA)
+                c.execute(f"PRAGMA user_version = {SCHEMA_USER_VERSION}")
         except sqlite3.Error as exc:
             raise PageLedgerError(f"索引库建表失败：{self.db_path}（{exc}）") from exc
 
@@ -171,10 +253,30 @@ class PageIndex:
             [(page_id, ref) for ref in parts["refs"]],
         )
 
-    def upsert(self, page: dict, path: str) -> None:
-        """单页 upsert：同名页_id 旧行、旧边、旧 refs 先删后插（整事务）。"""
-        with self._db():
+    def upsert(self, page: dict, path: str, ops: dict | None = None) -> None:
+        """单页 upsert：同名页_id 旧行、旧边、旧 refs 先删后插（整事务）。
+
+        ops 不为 None 时同事务整组替换该页操作字段（None＝不动 ops——重放同页
+        不误清既有工作台字段；显式清空传 {}）。
+        """
+        with self._db() as conn:
             self._write_row(page, path)
+            if ops is not None:
+                _write_ops(conn, page[PAGE_ID_FIELD], ops)
+
+    def upsert_many(self, items: list[tuple[dict, str, dict | None]]) -> None:
+        """批量单事务落索引（emit_many／close_batch 用；spec v2 §3.3）。
+
+        items 每项＝(page, path, ops)；ops 为 None 不动该页操作字段。任一项坏形
+        即整体拒（事务回滚，不留半批）。
+        """
+        if not isinstance(items, list):
+            raise PageLedgerError("upsert_many 的 items 必须是列表")
+        with self._db() as conn:
+            for page, path, ops in items:
+                self._write_row(page, path)
+                if ops is not None:
+                    _write_ops(conn, page[PAGE_ID_FIELD], ops)
 
     # ── 全量重建 ──────────────────────────────────────────────────────────
     def rebuild(self, store) -> dict:
@@ -182,6 +284,7 @@ class PageIndex:
 
         先 list(store.iter_pages()) 全量读验（坏页即抛，旧索引原样不动），
         再在一个事务内清库重插。返回 {"pages","edges","refs"} 计数。
+        只清派生面（pages/edges/refs/meta）；ops 本机工作台不是页的派生物，原样保留。
         """
         pages = list(store.iter_pages())
         edge_count = 0
@@ -264,6 +367,33 @@ class PageIndex:
             " ORDER BY page_id"
         ).fetchall()
         return [row[0] for row in rows]
+
+    def count(self) -> int:
+        """索引页数（快路径新鲜度对表用：与页目录页文件数比，等才可信）。"""
+        row = self._db().execute("SELECT COUNT(*) FROM pages").fetchone()
+        return int(row[0])
+
+    # ── 本机工作台 ops（v2） ──────────────────────────────────────────────
+    def set_ops(self, page_id: str, ops: dict) -> None:
+        """整组替换某页操作字段（emit 落操作字段用；整事务）。"""
+        with self._db() as conn:
+            _write_ops(conn, page_id, ops)
+
+    def read_ops(self, page_id: str) -> dict:
+        """读某页操作字段（值 JSON 反序列化回原形）；无记录返回 {}（查询语义）。"""
+        if not isinstance(page_id, str) or not page_id:
+            raise PageLedgerError(f"page_id 必须是非空字符串，实得 {page_id!r}")
+        rows = self._db().execute(
+            "SELECT key, value FROM ops WHERE page_id = ? ORDER BY key", (page_id,)
+        ).fetchall()
+        result: dict = {}
+        for key, raw in rows:
+            try:
+                result[key] = json.loads(raw)
+            except json.JSONDecodeError as exc:  # 工作台被手改坏＝fail-closed
+                raise PageLedgerError(
+                    f"ops 值不是合法 JSON（page_id={page_id}，key={key!r}）：{exc}") from exc
+        return result
 
     def close(self) -> None:
         """关库；可重复调用（第二次起无操作）。"""

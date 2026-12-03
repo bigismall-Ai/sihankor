@@ -1,7 +1,11 @@
-"""活页账 v1 命令行（B 落 reindex／verify-pages 骨架；F 按 spec §12 补全六件）。
+"""活页账命令行（v1 六件＋v2 init；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。
 
-子命令闭集（spec §5／§12）：
+子命令闭集（spec v1 §5／§12；v2 §3.1 增 init）：
 
+    python3 -m page_ledger.cli init --root <dir>
+        【v2】建页根：pages/、index.sqlite（含 ops 本机工作台表）、.gitattributes
+        （pages/** -text；页根居仓内子路径再往仓根追加 <rel>/**/pages/** -text）、
+        .gitignore（index.sqlite、index.sqlite-*、.emit-lock、临时件）；幂等。（A1）
     python3 -m page_ledger.cli reindex --root <dir> --db <sqlite>
         扫 pages/ 重建 SQLite 本机索引；末行 JSON 报页/边/refs 计数。（B）
     python3 -m page_ledger.cli verify-pages --root <dir>
@@ -29,7 +33,9 @@ status 取值在 spec 的 ok|red 之外补 usage／error 二态，仅用于退�
 
 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）
 → experiments/rigs/spec-page-ledger-v1.md §5／§12（B 席骨架，F 席补全）→ 本件
-→ runtime/tests/test_page_ledger_store.py（B 面）＋ test_page_ledger_e2e.py（F 面）。
+→ 用户裁定 2026-12-03（v2 §3.1 页根 init）→ 本件 init 面
+→ runtime/tests/test_page_ledger_store.py（B 面）＋ test_page_ledger_e2e.py（F 面）
+＋ test_page_ledger_v2_write.py（init 面）。
 """
 from __future__ import annotations
 
@@ -51,6 +57,7 @@ from .conflict import unresolved
 from .errors import PageLedgerError
 from .export import export_ext
 from .index import PageIndex
+from .init import init_root
 from .manifest import verify_manifest
 from .migrate import migrate as migrate_old_ledger
 from .page import validate_page
@@ -71,10 +78,12 @@ def _emit(status: str, detail) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="page_ledger.cli",
-        description="活页账 v1 命令行（reindex／verify-pages／verify／reconcile／"
+        description="活页账命令行（init／reindex／verify-pages／verify／reconcile／"
                     "checkpoint／work-status／export-ext／migrate）",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    init = sub.add_parser("init", help="建页根（pages/、index.sqlite、git 卫生两件；幂等）")
+    init.add_argument("--root", required=True, help="活页账根（不存在即建）")
     reindex = sub.add_parser("reindex", help="扫页重建 SQLite 本机索引")
     reindex.add_argument("--root", required=True, help="活页账根（含 pages/）")
     reindex.add_argument("--db", required=True, help="索引库路径（<ledger_root>/index.sqlite）")
@@ -118,6 +127,23 @@ def _require_root(raw: str) -> Path | None:
 def _usage(message: str) -> int:
     _emit("usage", message)
     return 2
+
+
+# ── init（v2 §3.1：页根初始化；幂等，root 不存在即建） ────────────────────
+def _run_init(args) -> int:
+    raw = str(args.root).strip()
+    if not raw:
+        return _usage("--root 不得为空")
+    root = Path(raw).expanduser()
+    if root.exists() and not root.is_dir():
+        return _usage(f"--root 已被文件占用：{raw!r}")
+    try:
+        summary = init_root(root)
+    except PageLedgerError as exc:
+        _emit("red", {"root": str(root), "problems": [str(exc)]})
+        return 1
+    _emit("ok", summary)
+    return 0
 
 
 # ── reindex ───────────────────────────────────────────────────────────────
@@ -450,6 +476,8 @@ def main(argv=None) -> int:
         _emit("usage", "命令行参数不合（用法见 stderr）")
         return 2
     try:
+        if args.command == "init":
+            return _run_init(args)
         if args.command == "reindex":
             return _reindex(args)
         if args.command == "verify-pages":
