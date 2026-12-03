@@ -25,8 +25,8 @@ x = "x1"
 G = []
 G_prov = "gp1"
 L = ["r1"]
-L0 = "L0v"
-L1 = "L1v"
+L0 = ["l0"]
+L1 = ["l1"]
 Registry = []
 audit_ok = true
 gloss = "g1"
@@ -231,11 +231,21 @@ name = "ebb.check"
 args = ["e1"]
 value = "ec1"
 
-# THM-03（账本定理）：¬closed.test(x) → hash(L1)=hash(L0) ∧ stale.value = derived_value(gloss,version)
+# THM-03（账本定理）：¬closed.test(x) → hash(serialize(L1))=hash(serialize(L0)) ∧ stale.value = derived_value(gloss,version)
 [[fn]]
 name = "closed.test"
 args = ["x1"]
 value = false
+
+[[fn]]
+name = "serialize"
+args = [["l1"]]
+value = "L1v"
+
+[[fn]]
+name = "serialize"
+args = [["l0"]]
+value = "L0v"
 
 [[fn]]
 name = "hash"

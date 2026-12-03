@@ -1404,6 +1404,14 @@ status = "stable"
 anchor = "函数式编程：折叠（fold／reduce）。"
 
 [[term]]
+id = "serialize"
+cn = "规范化序列化"
+aliases = []
+definition = "把内容集合按固定键序、去掉多余空白压成一个字节串，使同一集合总得到同一字节串（再交给 hash 取值）。"
+status = "proposed"
+anchor = "公开规范：JSON 规范化（RFC 8785 JCS）与确定性序列化（deterministic serialization，如 Protobuf deterministic mode、CBOR canonical form RFC 8949）。"
+
+[[term]]
 id = "hits"
 cn = "命中的"
 aliases = []

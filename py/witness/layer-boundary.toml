@@ -3,7 +3,7 @@
 # 只收求值器认得的式子：带类型标注、元组等值、集合当函数实参的几条本轮仍留存量
 # （见 core/law/coverage.toml），不写「跑不动也算过」的假夹具。
 
-# —— ONT-02：imports(d) ⊆ I ∧ edge(D, D) = 0 ——
+# —— ONT-02：imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y)) ——
 
 [[case]]
 id = "LB-01"
@@ -13,14 +13,29 @@ note = "设备只引用基础件，设备之间一条边都没有。"
 [case.assign]
 d = "d1"
 I = ["i1", "i2"]
-D = "D1"
+D = ["d1", "d2"]
+[case.domains]
+x = ["d1", "d2"]
+y = ["d1", "d2"]
 [[case.fn]]
 name = "imports"
 args = ["d1"]
 value = ["i1"]
 [[case.fn]]
 name = "edge"
-args = ["D1", "D1"]
+args = ["d1", "d1"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d2", "d1"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d2", "d2"]
 value = false
 
 [[case]]
@@ -31,14 +46,29 @@ note = "引用里混进一个不是基础件的 x1：越界引用。"
 [case.assign]
 d = "d1"
 I = ["i1", "i2"]
-D = "D1"
+D = ["d1", "d2"]
+[case.domains]
+x = ["d1", "d2"]
+y = ["d1", "d2"]
 [[case.fn]]
 name = "imports"
 args = ["d1"]
 value = ["i1", "x1"]
 [[case.fn]]
 name = "edge"
-args = ["D1", "D1"]
+args = ["d1", "d1"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d1", "d2"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d2", "d1"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d2", "d2"]
 value = false
 
 [[case]]
@@ -49,15 +79,30 @@ note = "设备之间自己连了一条边：兄弟通气了。"
 [case.assign]
 d = "d1"
 I = ["i1", "i2"]
-D = "D1"
+D = ["d1", "d2"]
+[case.domains]
+x = ["d1", "d2"]
+y = ["d1", "d2"]
 [[case.fn]]
 name = "imports"
 args = ["d1"]
 value = ["i1"]
 [[case.fn]]
 name = "edge"
-args = ["D1", "D1"]
+args = ["d1", "d1"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d1", "d2"]
 value = true
+[[case.fn]]
+name = "edge"
+args = ["d2", "d1"]
+value = false
+[[case.fn]]
+name = "edge"
+args = ["d2", "d2"]
+value = false
 
 # —— ONT-06：convert(i) → ∃ j . after(j, i) = id ——
 

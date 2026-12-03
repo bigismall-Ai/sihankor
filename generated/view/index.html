@@ -1,4 +1,4 @@
-<!-- source: identities@9230edc9b222015c template@vt:38adb09820f40e06 -->
+<!-- source: identities@9b52be16fd2cdc95 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,7 +25,7 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@9230edc9b222015c template@vt:38adb09820f40e06 · 公式 255 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@9b52be16fd2cdc95 template@vt:38adb09820f40e06 · 公式 255 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
 <div class=card><div class='n '>255</div><div class=k>公式</div></div>
@@ -44,7 +44,7 @@ a.backref:hover{text-decoration:underline}
 <h2>层边界（零件怎么拼）　<code>layer-boundary</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
 <tr id='f-ONT-01'><td><code>ONT-01</code></td><td>基础件带口</td><td><code>sig(i) = (In(i), Out(i))</code><details><summary>人话</summary>基础件都标明吃进什么、吐出什么。</details></td><td><code>si:0cc20148c</code></td><td>✓ M-048</td><td>✓ LB-10、LB-11</td><td>←<a class=backref href="#m-M-048">M-048</a></td></tr>
-<tr id='f-ONT-02'><td><code>ONT-02</code></td><td>设备不认兄弟</td><td><code>imports(d) ⊆ I ∧ ¬edge(D, D)</code><details><summary>人话</summary>设备只引用基础件，互相不通气。</details></td><td><code>si:eef3cb30e</code></td><td>✓ M-049</td><td>✓ LB-01、LB-02、LB-03</td><td>←<a class=backref href="#m-M-049">M-049</a></td></tr>
+<tr id='f-ONT-02'><td><code>ONT-02</code></td><td>设备不认兄弟</td><td><code>imports(d) ⊆ I ∧ ¬∃ x . ∃ y . (x ∈ D ∧ y ∈ D ∧ edge(x, y))</code><details><summary>人话</summary>设备只引用基础件，互相不通气。</details></td><td><code>si:4ee179c99</code></td><td>✓ M-049</td><td>✓ LB-01、LB-02、LB-03</td><td>←<a class=backref href="#m-M-049">M-049</a></td></tr>
 <tr id='f-ONT-03'><td><code>ONT-03</code></td><td>总台独拼</td><td><code>compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D</code><details><summary>人话</summary>拼装只许总台动手。</details></td><td><code>si:e4e2632d6</code></td><td>✓ M-050</td><td>✓ LB-12、LB-13</td><td>←<a class=backref href="#m-M-050">M-050</a></td></tr>
 <tr id='f-ONT-04'><td><code>ONT-04</code></td><td>口对不上不接</td><td><code>connect(dj, dk) ⟺ Out(dj) = In(dk) ∨ ∃ i . sig(i) = (Out(dj), In(dk))</code><details><summary>人话</summary>口子对不上就接不上，接缝必须显式。</details></td><td><code>si:6d56bb3d3</code></td><td>✓ M-051</td><td>✓ LB-14、LB-15</td><td>←<a class=backref href="#m-M-051">M-051</a></td></tr>
 <tr id='f-ONT-05'><td><code>ONT-05</code></td><td>桥即基础件</td><td><code>∀ f1 . ∀ f2 . bridge(f1, f2) → ∃ i . sig(i) = (f1, f2)</code><details><summary>人话</summary>换格式必须过桥，桥本身是基础件。</details></td><td><code>si:c1628538f</code></td><td>✓ M-052</td><td>✓ LB-16、LB-17</td><td>←<a class=backref href="#m-M-052">M-052</a></td></tr>
@@ -94,7 +94,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-GRA-14'><td><code>GRA-14</code></td><td>提交须带签核包</td><td><code>∀ c . repo.commit(c) → signoff.signed(signoff.packet(c))</code><details><summary>人话</summary>进仓的提交必须带已签的签核包。</details></td><td><code>si:1cf5fbce0</code></td><td>✓ M-102、M-103</td><td>✓ C-GRA-14-a、C-GRA-14-b</td><td>←<a class=backref href="#m-M-102">M-102</a>,<a class=backref href="#m-M-103">M-103</a></td></tr>
 <tr id='f-THM-01'><td><code>THM-01</code></td><td>一涨一落</td><td><code>dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1</code><details><summary>人话</summary>各走一趟就到头，不会停不下来。</details></td><td><code>si:25ca7556e</code></td><td>✓ M-069</td><td>✓ TT-41、TT-42</td><td>←<a class=backref href="#m-M-069">M-069</a></td></tr>
 <tr id='f-THM-02'><td><code>THM-02</code></td><td>增量即全量</td><td><code>object_state(tide.run(x)) = object_state(full(x))</code><details><summary>人话</summary>增量算完等于从头全算。</details></td><td><code>si:4a95bba28</code></td><td>✓ M-070</td><td>✓ TT-23、TT-24</td><td>←<a class=backref href="#m-M-070">M-070</a></td></tr>
-<tr id='f-THM-03'><td><code>THM-03</code></td><td>失败的潮无痕</td><td><code>¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)</code><details><summary>人话</summary>失败的潮不留账，陈旧是算出来的。</details></td><td><code>si:0ebbb9fd3</code></td><td>✓ M-071</td><td>✓ TT-25、TT-26</td><td>←<a class=backref href="#m-M-071">M-071</a></td></tr>
+<tr id='f-THM-03'><td><code>THM-03</code></td><td>失败的潮无痕</td><td><code>¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)</code><details><summary>人话</summary>失败的潮不留账，陈旧是算出来的。</details></td><td><code>si:67855f8cf</code></td><td>✓ M-071</td><td>✓ TT-25、TT-26</td><td>←<a class=backref href="#m-M-071">M-071</a></td></tr>
 <tr id='f-THM-04'><td><code>THM-04</code></td><td>纯性传播</td><td><code>pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)</code><details><summary>人话</summary>组件纯不纯，看每台设备纯不纯。</details></td><td><code>si:3e02c6b96</code></td><td>✓ M-072</td><td>✓ TT-27、TT-28</td><td>←<a class=backref href="#m-M-072">M-072</a></td></tr>
 <tr id='f-TID-01'><td><code>TID-01</code></td><td>波及面</td><td><code>Affect(x) = closure(G, x)</code><details><summary>人话</summary>改动波及谁，沿正向闭包现算。</details></td><td><code>si:e69dc3be3</code></td><td>✓ M-061</td><td>✓ TT-07、TT-08</td><td>←<a class=backref href="#m-M-061">M-061</a></td></tr>
 <tr id='f-TID-02'><td><code>TID-02</code></td><td>哈希门控</td><td><code>wave(u, v) ⟺ hash(v) ≠ hash(u)</code><details><summary>人话</summary>输出没变，波就地停下。</details></td><td><code>si:c359656ba</code></td><td>✓ M-062</td><td>✓ TT-09、TT-10</td><td>←<a class=backref href="#m-M-062">M-062</a></td></tr>
@@ -137,7 +137,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-RT-02'><td><code>RT-02</code></td><td>覆盖</td><td><code>∀ m . minted(m) → ∃ v . m ∈ trace(v)</code><details><summary>人话</summary>炼过的话必有回声，丢了就是静默丢失。</details></td><td><code>si:5b54230c2</code></td><td>✓ M-085</td><td>✓ RC-04、RC-05</td><td>←<a class=backref href="#m-M-085">M-085</a></td></tr>
 <tr id='f-RT-03'><td><code>RT-03</code></td><td>无走私</td><td><code>∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))</code><details><summary>人话</summary>人话里的词要么矿里有，要么公式里有。</details></td><td><code>si:1443ec2c1</code></td><td>✓ M-086</td><td>✓ RC-13、RC-14</td><td>←<a class=backref href="#m-M-086">M-086</a></td></tr>
 <tr id='f-RT-04'><td><code>RT-04</code></td><td>回指可解</td><td><code>∀ v . resolvable(trace(v))</code><details><summary>人话</summary>每句人话的回指链要能走通，断链即隐边。</details></td><td><code>si:8ed34f407</code></td><td>✓ M-087</td><td>✓ RC-06、RC-07</td><td>←<a class=backref href="#m-M-087">M-087</a></td></tr>
-<tr id='f-RT-05'><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:8c7e0dbee</code></td><td>✓ M-088</td><td>✓ RC-08、RC-09</td><td>←<a class=backref href="#m-M-088">M-088</a></td></tr>
+<tr id='f-RT-05'><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:15c6625bf</code></td><td>✓ M-088</td><td>✓ RC-08、RC-09</td><td>←<a class=backref href="#m-M-088">M-088</a></td></tr>
 <tr id='f-RT-06'><td><code>RT-06</code></td><td>翻译合拢</td><td><code>aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)</code><details><summary>人话</summary>覆盖齐、无走私、不陈旧，翻译这场潮才合拢。</details></td><td><code>si:b2511d3f9</code></td><td>✓ M-089</td><td>✓ RC-10、RC-11、RC-12</td><td>←<a class=backref href="#m-M-089">M-089</a></td></tr>
 <tr id='f-RT-07'><td><code>RT-07</code></td><td>炼过</td><td><code>minted(m) ⟺ ∃ f . m ∈ src(f)</code><details><summary>人话</summary>被某条公式认作源料，就是炼过。</details></td><td><code>si:2517eb526</code></td><td>✓ M-024</td><td>✓ B3-07、B5-16</td><td>←<a class=backref href="#m-M-024">M-024</a></td></tr>
 <tr id='f-RT-08'><td><code>RT-08</code></td><td>覆盖</td><td><code>covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)</code><details><summary>人话</summary>炼过的材料在它这儿都有回声。</details></td><td><code>si:dc371787e</code></td><td>✓ M-025</td><td>✓ B3-08、B5-17</td><td>←<a class=backref href="#m-M-025">M-025</a></td></tr>
