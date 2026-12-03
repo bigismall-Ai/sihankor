@@ -712,7 +712,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> prod content (set (set claim))"
 term = ""
 note = "账本条目携带的内容（一元：条目）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）；CTX-19 用它取（代理、缺失清单）二元组。"
 
@@ -740,7 +740,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content -> set content"
 term = ""
 note = "把小节集合装配成上下文。"
 
@@ -872,7 +872,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> count"
 term = ""
 note = "代理的 token 预算；预算住章程数据件。"
 
@@ -927,7 +927,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content -> content"
 term = ""
 note = "规范形（装配序钉死后的字节串）。"
 
@@ -1323,7 +1323,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "代理明说「没读全／不知道」（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1510,7 +1510,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "count -> count"
 term = ""
 note = "整除（二元：被除数、除数）；轮次合节律即 turn(a, t) 被 N 整除。"
 
@@ -1521,7 +1521,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> time"
 term = ""
 note = "某小节在某轮因预算被丢弃。"
 
@@ -1678,7 +1678,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> set (set claim)"
 term = ""
 note = "某代理本轮该读的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位；不单立 E 裸名，避与 D／I／L 元语言记号混淆。"
 
@@ -1843,7 +1843,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content -> time"
 term = ""
 note = "父代理把任务交给子代理。"
 
@@ -1964,7 +1964,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "本轮把小节 s 以 inline 模式装给代理 a（二元：代理、小节）；与一元 inlined（小节形态）不同名不同义。"
 
@@ -1975,7 +1975,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "小节整段内联进上下文。"
 
@@ -2787,7 +2787,7 @@ arity = 3
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content -> content"
 term = ""
 note = "该次读数已在账上留下文件、行段与版本指纹（三元：代理、文件、行段）；与 recorded（载荷指纹）、logged（丢弃留痕）不同名不同义。"
 
@@ -2930,7 +2930,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "摘要对应的原文。"
 
@@ -3066,7 +3066,7 @@ arity = 2
 defined_in = "CTX-17"
 status = "proposed"
 role = "defined"
-type = ""
+type = "content -> time -> content"
 term = "payload-hash"
 note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
 
@@ -3253,7 +3253,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set claim -> time"
 term = ""
 note = "某轮存在某条检索查询。"
 
@@ -3446,7 +3446,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "本轮对代理 a 的小节 s 的渲染被拒（二元：代理、小节）；失败关闭的落点，被拒即不产出载荷。"
 
@@ -3583,7 +3583,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> time -> set content"
 term = ""
 note = "取出某代理某轮的可选小节集合。"
 
@@ -3605,7 +3605,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> id"
 term = ""
 note = "某小节服务某意图。"
 
@@ -3759,7 +3759,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "set content"
 term = ""
 note = "上下文陈旧。"
 
@@ -3913,7 +3913,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "小节装入的正文原文（一元：小节）；项位被套用，按函数记；逐字送达的判据即整串相等。"
 
@@ -4095,7 +4095,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> count"
 term = ""
 note = "某类小节的单项 token 上限。"
 
@@ -4141,7 +4141,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "evidence -> id"
 term = ""
 note = "复核某对象的代理。"
 
@@ -5408,7 +5408,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content"
 term = ""
 note = "小节是否易变（内容会变的动态面）。"
 
@@ -5463,7 +5463,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "undefined"
-type = ""
+type = "content"
 term = ""
 note = "本轮是否已做有损摘要。"
 
