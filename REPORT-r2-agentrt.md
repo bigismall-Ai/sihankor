@@ -120,10 +120,25 @@
 
 > 说明：`自检／提交门／执法登记` 的红都属于「跑门时工作区有未提交改动」，按仓规提交后重跑即绿；`证书` 是 mathlib 环境缺件（基线同项）；本批没有引入任何判据红。
 
+### 五·一、收口闸 close（`--base master`，只核验不合并）
+
+```
+收口闸 close：…/sihankor-wt-r2-agentrt（分支 law/types-agentrt／基线 master）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——3 笔提交；考题件：runtime/tests/test_math_governance_b88.py
+  ✓ 考题实跑绿——test_math_governance_b88:绿
+  ✗ gates 两趟对照——第二趟比基线多红：证书（不在差分带适用范围；基线 commit=d57bb96b）
+  ✓ 补笔检查——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+── 合计：1/5 项红（close 只核验，不合并）
+```
+
+唯一红＝`证书`：两件 `CONV-07／CONV-01` 判 `env_missing`（`lean/analysis/.lake/packages/mathlib` 未装配，**证明失败 0**），非本批引入、非判据红。`执法登记` 在 close 两趟里属基线红（账本行脏于跑门时），delta=0。
+
 ---
 
 ## 六、边界与未做
 
 - 未动 `declared`／`gate`（台账冻结）；未动 tide／nameplate／context 的其它符号；context 模型书一字未改。
 - 未 merge；close 走 `--base master`；代签 `--delegate m:b52f906d5e9018e0 --actor d`。
+- 证据包：E1 内容类七件现算全 ok（witness_bidirectional／derive_counterexample／lean_semantic／identity_wave／semantic_diff／expected_false／tide_closure），包 `generated/model/signoff-evidence-packets/E1-r2-agentrt.json`（`ph:a038ab66fce1300e`），已按授权状 `m:b52f906d5e9018e0` 由 `d` 代签落账（`delegated_signed`，tier=E1，used 11/500）。
 - 效果归因：本批同批改动含「2 处拆名＋7 条台账＋生成面重渲」，属**多变量同批**，按纪律标 **confounded**；单看「降级数」可由拆名前的 fallback 原账直接对表（39→39），但 typed_symbols +4 归因于新增/回填的 4 条类型清晰可查（`ref`／`ctx_ref`／`nudged`／`nudged_window`）。
