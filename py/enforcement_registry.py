@@ -396,7 +396,7 @@ def ledger_freshness_problems(ledger_path: Path | None, head: str,
     if not _is_default_ledger(path) and not path.is_file():
         return ["门禁台账缺席（fail-closed）：core/law/gate-ledger.ndjson 不在场——先跑 py/gates.py"]
     try:
-        rows = load_ledger(path)
+        rows = _load_rows_default(path)
     except ledgerdb.LedgerError as exc:
         return [f"门禁台账读不了（fail-closed）：{exc}"]
     if not rows:
@@ -831,43 +831,106 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
     return row
 
 
-# ── 活页账双写（F 席，spec-page-ledger-v1 §11；缺省 off 零行为变化） ───────
+# ── 活页账双写（v2 A2 脱敏口径；spec-page-ledger-v2 §2／§4；缺省 off 零行为变化） ──
+def _gate_page_draft(row: dict) -> dict:
+    """门禁行 → gate_run 页草稿（emit 与 close_batch replay 共用；公开四键闭集）。
+
+    batch＝单行批 batch:gate:<ts>-<gates_sha8>（writer.batch_key_gate）；
+    gate 无操作字段（work_key 是公开哈希、gates 是判定面——都不进本机工作台）。
+    """
+    from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    commit = str(row["commit"])
+    gates_sha = str(row["gates_sha"])
+    return {
+        "kind": "gate_run",
+        "entity_key": commit,
+        "semantic_key": {"commit": commit, "gates_sha": gates_sha},
+        "decision": {"dirty": row["dirty"], "gates": row["gates"]},
+        "payload": {"commit": commit, "dirty": row["dirty"],
+                    "gates": row["gates"], "gates_sha": gates_sha},
+        "refs": [f"commit:{commit}", f"gates_sha:{gates_sha}"],
+        "by": "gate",
+        "via": "gates.py",
+        "batch_id": writer.batch_key_gate(str(row["ts"]), gates_sha),
+        "ts": str(row["ts"]),
+    }
+
+
+def _gate_batch_settlement(root, batch_id: str, policy: dict) -> str:
+    """批结算态（与 lease/taskbook 同口径）：empty／open／settled／grown。"""
+    from page_ledger.canon import tagged_hash  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    store = PageStore(root, policy=policy)
+    manifest_kind = str((policy.get("page") or policy).get("manifest_kind", "batch_manifest"))
+    pages = [p for p in store.iter_pages() if p.get("batch_id") == batch_id]
+    if not pages:
+        return "empty"
+    ids = sorted(p["page_id"] for p in pages if p.get("kind") != manifest_kind)
+    manifests = [p for p in pages if p.get("kind") == manifest_kind]
+    if not manifests:
+        return "open"
+    roots = {p.get("public", {}).get("page_ids_root") for p in manifests}
+    if len(manifests) == 1 and roots == {tagged_hash("pr", ids)}:
+        return "settled"
+    return "grown"
+
+
 def _page_ledger_emit_gate(row: dict) -> None:
-    """SIH_PAGE_LEDGER 开着才把本次门禁落行双写成 gate_run 页；失败即抛，不吞。
+    """SIH_PAGE_LEDGER 开着才把本次门禁落行双写成 gate_run 页＋行后收口；失败即抛，不吞。
 
     页面投影（政策件 [page.kinds.gate_run]）：public＝{commit,dirty,gates,gates_sha}；
-    敏感面为空 ⇒ 无抽屉、无承诺。by="gate"、via="gates.py"；refs＝commit:／gates_sha:。
-    缺 SIH_LEDGER_HOME（页根）即抛——fail-closed，不猜路径。
+    v2 脱敏后敏感面恒空 ⇒ 无抽屉、无承诺、无本机 ops。by="gate"、via="gates.py"；
+    refs＝commit:／gates_sha:；批＝单行批（batch_key_gate），行后 close_batch 落清单；
+    批已收口未增长（同秒同 gates_sha 撞批重放）则跳过，收口后增长不二次收口
+    （verify 点名——不造第二份清单）。缺 SIH_LEDGER_HOME（页根）即抛——fail-closed。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
     if not writer.page_ledger_enabled():
         return
     policy = writer.load_policy()
-    payload = {"commit": row["commit"], "dirty": row["dirty"],
-               "gates": row["gates"], "gates_sha": row["gates_sha"]}
-    writer.emit(
-        root=writer.shadow_root(),
-        kind="gate_run",
-        entity_key=str(row["commit"]),
-        semantic_key={"commit": row["commit"], "gates_sha": row["gates_sha"]},
-        decision={"dirty": row["dirty"], "gates": row["gates"]},
-        payload=payload,
-        refs=(f"commit:{row['commit']}", f"gates_sha:{row['gates_sha']}"),
-        by="gate",
-        via="gates.py",
-        batch_id=writer.shadow_batch_id(),
-        ts=row["ts"],
-        policy=policy,
-    )
+    draft = _gate_page_draft(row)
+    root = writer.shadow_root()
+    writer.emit(root=root, policy=policy, **draft)
+    # 行后收口（单行批）：清单盖住本批恰一页；重放同草稿 sid 在账即跳过（幂等）。
+    if _gate_batch_settlement(root, draft["batch_id"], policy) == "open":
+        writer.close_batch(root=root, batch_id=draft["batch_id"], replay=[draft],
+                           by="gate", via="gates.py", policy=policy)
 
 
 def read_pages_for_stream(stream: str) -> list[dict]:
     """只读投影：SIH_LEDGER_HOME 页集合里流 stream（gate）的行。
 
-    默认读面不切换（仍读旧 DB 流 gate）——本函数只供测试与一致对表用（spec §11）。
+    默认读面不切换（读分流见 _load_rows_default）——本函数只供测试与一致对表用。
     """
     from page_ledger import writer  # noqa: PLC0415
     return writer.read_pages_for_stream(writer.shadow_root(), stream)
+
+
+# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；缺省 off＝旧路一字不变） ──
+def _load_rows_default(path=None) -> list[dict]:
+    """门禁账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变。
+
+    on 且页账该流非空 ⇒ 读页投影（gate 直接用页）；页账缺席/空 ⇒ 影子期回退旧库，
+    但旧库已退役（<db>.retired 标记）则红退人——不再回退读源（只有一本账）。
+    """
+    target = Path(path) if path is not None else LEDGER
+    if _is_default_ledger(target):
+        from page_ledger import read as page_read  # noqa: PLC0415
+        from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+        if page_read.read_enabled():
+            try:
+                root = page_read.page_root()
+                rows = page_read.rows_if_available(root, "gate")
+            except PageLedgerError as exc:
+                raise ledgerdb.LedgerError(f"页账读源红（fail-closed）：{exc}") from exc
+            if rows is not None:
+                return rows
+            db_path = ledgerdb.resolve_db_path(ledgerdb.load_policy(), None)
+            if page_read.is_retired(db_path):
+                raise ledgerdb.LedgerError(
+                    f"旧库已退役（{page_read.retire_marker_path(db_path)} 在场）且页账缺席/空"
+                    "——不回退读源，退人（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+    return load_ledger(target)
 
 
 def sum_events_like_gateway(events: list[dict], actor: str = "a") -> int:

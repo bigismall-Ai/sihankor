@@ -1375,55 +1375,173 @@ def _runs_optional_fields(policy: dict) -> list[str]:
 RUNS_STREAM = "taskbook-runs"
 
 
-# ── 活页账双写（F 席，spec-page-ledger-v1 §11；缺省 off 零行为变化） ───────
-# 页面投影（政策件 [page.kinds.taskbook_run]）：public 六键＋sensitive 四键恰闭集；
-#   draft 的 ts/session_pid/steps/model/model_snapshot 不进页。敏感非空 ⇒ 须有抽屉
-#   （env 给根与钥，缺一即抛）；全空 ⇒ 不建抽屉不承诺。
+# ── 活页账双写（v2 A2 脱敏口径，spec-page-ledger-v2 §2／§4；缺省 off 零行为变化） ──
+# 页面投影（政策件 [page.kinds.taskbook_run]，v2 脱敏后恰公开六键）：spec_path/worktree/
+#   output_file/session_pid/model/model_snapshot 只进本机工作台 ops，note/steps 原文留在
+#   运行账——页不搬原文；v2 live 页无承诺（无抽屉）。批＝run 生命周期 batch:run:<run_id>；
+#   终局操作（collect 收尾／cancel）后 close_batch 落清单。
 _TASKBOOK_PAGE_PUBLIC = ("run_id", "event", "branch", "spec_sha256", "backend", "seat")
-_TASKBOOK_PAGE_SENSITIVE = ("spec_path", "worktree", "output_file", "note")
+_TASKBOOK_PAGE_OPS_REQUIRED = ("spec_path", "worktree", "output_file", "session_pid")
+_TASKBOOK_PAGE_OPS_OPTIONAL = ("model", "model_snapshot")
+
+
+def _taskbook_page_draft(row: dict) -> dict:
+    """运行账行 → taskbook_run 页草稿（emit 与 close_batch replay 共用一投影）。
+
+    payload＝公开六键恰闭集；ops＝必需四键＋可选 model 面（行里有才带）；批键＝
+    batch:run:<run_id>；ts 取行 ts（重放同字节幂等的前提）。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    run_id = str(row.get("run_id", ""))
+    event = str(row.get("event", ""))
+    values = {key: ("" if row.get(key) is None else row.get(key))
+              for key in _TASKBOOK_PAGE_PUBLIC}
+    ops = {key: ("" if row.get(key) is None else row.get(key))
+           for key in _TASKBOOK_PAGE_OPS_REQUIRED}
+    if row.get("session_pid") is not None:
+        try:
+            ops["session_pid"] = int(row.get("session_pid"))
+        except (TypeError, ValueError):
+            ops["session_pid"] = row.get("session_pid")
+    for key in _TASKBOOK_PAGE_OPS_OPTIONAL:
+        if row.get(key) is not None:
+            ops[key] = row.get(key)
+    return {
+        "kind": "taskbook_run",
+        "entity_key": run_id,
+        "semantic_key": {"run_id": run_id, "event": event},
+        "decision": {"run_id": run_id, "event": event},
+        "payload": values,
+        "refs": [f"run:{run_id}", f"spec:{row.get('spec_sha256', '')}"],
+        "by": "taskbook",
+        "via": "taskbook.py",
+        "batch_id": writer.batch_key_run(run_id),
+        "ts": str(row.get("ts") or ""),
+        "ops": ops,
+    }
 
 
 def _page_ledger_emit_taskbook(draft: dict) -> None:
     """SIH_PAGE_LEDGER 开着才把本次派工行双写成 taskbook_run 页；失败即抛，不吞。
 
-    by="taskbook"、via="taskbook.py"；semantic＝{run_id,event}；decision＝同两键；
-    refs＝run:<run_id>／spec:<spec_sha256>。缺 SIH_LEDGER_HOME 即抛——fail-closed。
+    v2 脱敏：payload＝公开六键；ops＝spec_path/worktree/output_file/session_pid
+    （＋可得的 model 面）进本机工作台；无抽屉无承诺。by="taskbook"、via="taskbook.py"；
+    refs＝run:<run_id>／spec:<spec_sha256>；批键＝batch:run:<run_id>（收口在终局操作
+    后统一做，见 _page_ledger_close_run）。缺 SIH_LEDGER_HOME 即抛——fail-closed。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
     if not writer.page_ledger_enabled():
         return
     page_policy = writer.load_policy()
-    payload = {key: ("" if draft.get(key) is None else draft.get(key))
-               for key in _TASKBOOK_PAGE_PUBLIC + _TASKBOOK_PAGE_SENSITIVE}
-    run_id = str(draft.get("run_id", ""))
-    event = str(draft.get("event", ""))
-    drawer = None
-    if writer.sensitive_nonempty(page_policy, "taskbook_run", payload):
-        drawer = writer.shadow_drawer(page_policy)
-    writer.emit(
-        root=writer.shadow_root(),
-        kind="taskbook_run",
-        entity_key=run_id,
-        semantic_key={"run_id": run_id, "event": event},
-        decision={"run_id": run_id, "event": event},
-        payload=payload,
-        refs=(f"run:{run_id}", f"spec:{draft.get('spec_sha256', '')}"),
-        by="taskbook",
-        via="taskbook.py",
-        batch_id=writer.shadow_batch_id(),
-        ts=draft.get("ts") or None,
-        drawer=drawer,
-        policy=page_policy,
-    )
+    page_draft = _taskbook_page_draft(draft)
+    writer.emit(root=writer.shadow_root(), policy=page_policy, **page_draft)
+
+
+def _batch_settlement_state(root, batch_id: str, policy: dict) -> str:
+    """批结算态（与 lease 同口径）：empty／open／settled／grown（grown＝收口后再写同批，
+    v2 设计红由 verify 点名；本读数只决定「要不要收口」，不定红绿）。"""
+    from page_ledger.canon import tagged_hash  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    store = PageStore(root, policy=policy)
+    manifest_kind = str((policy.get("page") or policy).get("manifest_kind", "batch_manifest"))
+    pages = [p for p in store.iter_pages() if p.get("batch_id") == batch_id]
+    if not pages:
+        return "empty"
+    ids = sorted(p["page_id"] for p in pages if p.get("kind") != manifest_kind)
+    manifests = [p for p in pages if p.get("kind") == manifest_kind]
+    if not manifests:
+        return "open"
+    roots = {p.get("public", {}).get("page_ids_root") for p in manifests}
+    if len(manifests) == 1 and roots == {tagged_hash("pr", ids)}:
+        return "settled"
+    return "grown"
+
+
+def _page_ledger_close_run(run_id: str, *, policy: dict) -> dict | None:
+    """run 生命周期批收口（终局操作后调：collect 收尾 finally／cancel 落行后）。
+
+    replay＝该 run 全部账行的页草稿（自带确定性 ts/ops）——跨进程先落的事件页若缺，
+    收口按 sid 对差补页（同字节幂等）。批 empty（本操作没落任何行）不建清单；
+    settled（已收口未增长）／grown（收口后增长——P-225 式重开批）跳过不二次收口，
+    grown 的根不符红由 verify 点名。旗 off 即返回 None。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    if not writer.page_ledger_enabled():
+        return None
+    run_id = str(run_id or "")
+    if not run_id:
+        return None
+    page_policy = writer.load_policy()
+    conn, ld, _pol = _runs_db(policy)
+    try:
+        rows = [rec.get("payload") for rec in ld.iter_events(conn, RUNS_STREAM)
+                if isinstance(rec.get("payload"), dict)
+                and str(rec["payload"].get("run_id", "")) == run_id]
+    finally:
+        conn.close()
+    drafts = [_taskbook_page_draft(row) for row in rows if row is not None]
+    batch_id = writer.batch_key_run(run_id)
+    root = writer.shadow_root()
+    state = _batch_settlement_state(root, batch_id, page_policy)
+    if state in ("empty", "settled", "grown"):
+        return {"batch_id": batch_id, "state": state, "manifest": None}
+    return writer.close_batch(root=root, batch_id=batch_id, replay=drafts,
+                              by="taskbook", via="taskbook.py", policy=page_policy)
 
 
 def read_pages_for_stream(stream: str) -> list[dict]:
     """只读投影：SIH_LEDGER_HOME 页集合里流 stream（taskbook-runs）的行。
 
-    默认读面不切换（仍读旧 DB 流 taskbook-runs）——只供测试与一致对表用（spec §11）。
+    默认读面不切换（读分流见 _load_rows_default）——只供测试与一致对表用。
     """
     from page_ledger import writer  # noqa: PLC0415
     return writer.read_pages_for_stream(writer.shadow_root(), stream)
+
+
+# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；缺省 off＝旧路一字不变） ──
+def _page_read_rows_or_red(stream: str) -> list[dict] | None:
+    """旗开时的页账行：有页→行投影（ops 缺项红）；页根缺席/流空→None（影子回退）。"""
+    from page_ledger import read as page_read  # noqa: PLC0415
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+    if not page_read.read_enabled():
+        return None
+    try:
+        root = page_read.page_root()
+        return page_read.rows_if_available(root, stream)
+    except PageLedgerError as exc:
+        raise PolicyError(f"页账读源红（fail-closed）：{exc}") from exc
+
+
+def _old_db_retired_or_false() -> bool:
+    """旧库退役标记（<db>.retired）现读；解析不出＝False（不误红）。"""
+    from page_ledger import read as page_read  # noqa: PLC0415
+    try:
+        ld = _ledgerdb()
+        db_path = ld.resolve_db_path(ld.load_policy(), None)
+        return page_read.is_retired(db_path)
+    except Exception:  # noqa: BLE001  标记面坏不挡旧路（影子期旧库照读）
+        return False
+
+
+def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """运行账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变（含退役标记不问）。
+
+    on 且页账 taskbook-runs 流非空 ⇒ 读页投影（public＋本机工作台 ops；ops 缺项红退人）；
+    页账缺席/空 ⇒ 影子期回退旧库，但旧库已退役则红——不再回退读源（只有一本账）。
+    """
+    if _is_default_runs_path(path, policy):
+        from page_ledger import read as page_read  # noqa: PLC0415
+        if page_read.read_enabled():
+            rows = _page_read_rows_or_red("taskbook-runs")
+            if rows is not None:
+                return rows, []
+            if _old_db_retired_or_false():
+                ld = _ledgerdb()
+                marker = page_read.retire_marker_path(ld.resolve_db_path(ld.load_policy(), None))
+                raise PolicyError(
+                    f"旧库已退役（{marker} 在场）且页账缺席/空——不回退读源，退人"
+                    "（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+    return load_runs(path, policy)
 
 
 def _ledgerdb():
@@ -1581,7 +1699,7 @@ def failure_circuit(spec_sha: str, *, policy: dict, repo: Path) -> dict:
     """
     threshold = int(policy["dispatch"].get("failure_circuit_max", 0) or 0)
     ledger = Path(repo) / str(policy["runs"]["path"])
-    rows, problems = load_runs(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         raise PolicyError("运行账装载红（越型事件／缺字段）——熔断读数不可信："
                           + "；".join(problems[:3]))
@@ -2222,7 +2340,7 @@ def cancel(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     """正规取消零提交废弃工单：租约与运行账都落 cancelled，之后不许 collect。"""
     repo = Path(repo_dir).resolve() if repo_dir else ROOT
     ledger = repo / str(policy["runs"]["path"])
-    rows, problems = load_runs(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         return {"status": "reject", "detail": {"reason": "运行账装载红——取消拒", "problems": problems}}
     disp = [r for r in rows if str(r.get("run_id")) == run_id and r.get("event") == "dispatched"]
@@ -2235,7 +2353,7 @@ def cancel(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     try:
         lease_policy = lease_mod.load_policy()
         lease_ledger = repo / str(lease_policy["ledger"]["path"])
-        lease_rows, lease_problems = lease_mod.load_ledger(lease_ledger, lease_policy)
+        lease_rows, lease_problems = lease_mod._load_rows_default(lease_ledger, lease_policy)
         if lease_problems:
             raise lease_mod.LeaseError("租约账装载红：" + "；".join(lease_problems[:3]))
         sealed = [r for r in lease_rows if str(r.get("run_id")) == run_id
@@ -2255,6 +2373,7 @@ def cancel(run_id: str, *, policy: dict, repo_dir: Path | None = None,
                "session_pid": int(d.get("session_pid") or 0), "output_file": str(d.get("output_file", "")),
                "note": reason or f"正规取消；租约 {lease_id} 已落 cancelled", "steps": []}
         append_run_event(row, ledger, policy)
+        _page_ledger_close_run(run_id, policy=policy)  # 终局行后批收口（v2 A2）
     return {"status": "ok", "detail": {"run_id": run_id, "event": "cancelled",
                                          "lease_id": lease_id, "branch": str(d.get("branch", ""))}}
 
@@ -2266,11 +2385,27 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     """收稿一单：读会话产物 → close 五项自动跑 → 机械合并收尾 → 落账。
 
     close 有红即停在 collected(红) 态——不进合并，报告逐条点名。
+    v2 批收口：无论走到哪个终局出口（expired 退人／collected 红停／merged 收尾），
+    收尾 finally 对 batch:run:<run_id> 收口一次（页账收口点＝终局操作之后——collected
+    与 merged 两行背靠背落账，逐行收口会把同批收成两份清单）。
     """
+    try:
+        return _collect_impl(run_id, policy=policy, repo_dir=repo_dir, main_dir=main_dir,
+                             wait_seconds=wait_seconds, gates_cmd=gates_cmd,
+                             baseline_file=baseline_file, base_commit=base_commit)
+    finally:
+        _page_ledger_close_run(run_id, policy=policy)
+
+
+def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
+                  main_dir: Path | None = None, wait_seconds: int | None = None,
+                  gates_cmd: list[str] | None = None, baseline_file: str | None = None,
+                  base_commit: str | None = None) -> dict:
+    """collect 本体（批收口由 collect 的 finally 统一做，见上）。"""
     repo = Path(repo_dir).resolve() if repo_dir else ROOT
     cfg = policy["collect"]
     ledger = repo / str(policy["runs"]["path"])
-    rows, problems = load_runs(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         return {"status": "reject",
                 "detail": {"reason": "运行账装载红（越型事件／缺字段）——拒收", "problems": problems}}
@@ -2431,7 +2566,7 @@ def collect(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     lease_mod = _import_lease()
     try:
         lease_policy = lease_mod.load_policy()
-        lrows, lproblems = lease_mod.load_ledger(
+        lrows, lproblems = lease_mod._load_rows_default(
             lease_mod.ledger_path(lease_policy, repo), lease_policy)
         if lproblems:
             lease_status = {"status": "error",
@@ -2636,7 +2771,7 @@ def cmd_runs(policy: dict, argv: list[str]) -> int:
             return emit("runs", "usage", f"不认的参数：{arg}", 2)
     repo_dir = Path(repo).resolve() if repo else ROOT
     ledger = repo_dir / str(policy["runs"]["path"])
-    rows, problems = load_runs(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     summary = summarize_runs(rows, policy)
     if _is_default_runs_path(ledger, policy):
         ld = _ledgerdb()

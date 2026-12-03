@@ -311,62 +311,190 @@ def _append_event_db(draft: dict, path: Path) -> dict:
                                str(draft.get("lease_id", "")), dict(draft),
                                ts=str(draft.get("ts") or ""), origin="live", policy=pol)
         _page_ledger_emit_lease(draft)
+        _page_ledger_close_lease_if_terminal(draft, conn)
     body = dict(rec.get("payload") or {})
     body.setdefault("prev", str(rec.get("prev_hash", "")))
     body.setdefault("hash", str(rec.get("hash", "")))
     return body
 
 
-# ── 活页账双写（F 席，spec-page-ledger-v1 §11；缺省 off 零行为变化） ───────
-# 页面投影（政策件 [page.kinds.lease_event]）：public 六键＋sensitive 两键恰闭集；
-#   draft 的 ts/sealed_at 不进页（页上 ts 即页字段）。敏感非空 ⇒ 须有抽屉（env 给根
-#   与钥，缺一即抛）；全空 ⇒ 不建抽屉不承诺。
+# ── 活页账双写（v2 A2 脱敏口径，spec-page-ledger-v2 §2／§4；缺省 off 零行为变化） ──
+# 页面投影（政策件 [page.kinds.lease_event]，v2 脱敏后恰公开六键）：worktree/sealed_at
+#   只进本机工作台 ops（index.sqlite ops 表），note 原文留在租约账——页不搬原文；
+#   v2 live 页无承诺（无抽屉）。批＝租约生命周期 batch:lease:<lease_id>；终局事件
+#   （returned/cancelled/expired，闭集现读页政策件）行后 close_batch 落清单。
 _LEASE_PAGE_PUBLIC = ("lease_id", "event", "branch", "base_commit", "holder", "run_id")
-_LEASE_PAGE_SENSITIVE = ("worktree", "note")
+_LEASE_PAGE_OPS = ("worktree", "sealed_at")
+
+
+def _lease_page_draft(row: dict) -> dict:
+    """租约账行 → lease_event 页草稿（emit 与 close_batch replay 共用一投影）。
+
+    payload＝公开六键恰闭集；ops＝worktree/sealed_at（None 归空串）；批键＝
+    batch:lease:<lease_id>；ts 取行 ts（重放同字节幂等的前提）。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    lease_id = str(row.get("lease_id", ""))
+    event = str(row.get("event", ""))
+    values = {key: ("" if row.get(key) is None else row.get(key))
+              for key in _LEASE_PAGE_PUBLIC}
+    return {
+        "kind": "lease_event",
+        "entity_key": lease_id,
+        "semantic_key": {"lease_id": lease_id, "event": event},
+        "decision": {"lease_id": lease_id, "event": event,
+                     "branch": values["branch"], "base_commit": values["base_commit"]},
+        "payload": values,
+        "refs": [f"lease:{lease_id}"],
+        "by": "lease",
+        "via": "lease.py",
+        "batch_id": writer.batch_key_lease(lease_id),
+        "ts": str(row.get("ts") or ""),
+        "ops": {key: ("" if row.get(key) is None else row.get(key))
+                for key in _LEASE_PAGE_OPS},
+    }
+
+
+def _lease_terminal_events(policy: dict) -> set[str]:
+    """终局事件闭集现读页政策件（[page.kinds.lease_event].terminal_events）。"""
+    rule = (policy.get("page") or policy).get("kinds", {}).get("lease_event") or {}
+    return set(rule.get("terminal_events") or ())
+
+
+def _batch_settlement_state(root, batch_id: str, policy: dict) -> str:
+    """批结算态：empty（批内无页）／open（未收口）／settled（已收口未增长）／grown（收口后增长）。
+
+    grown＝收口后再写同批（v2 设计红：清单根不符，verify 点名）——适配器不再二次
+    收口（再收＝第二份清单，红上加红）；本读数只决定「要不要收口」，不定红绿。
+    """
+    from page_ledger.canon import tagged_hash  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    store = PageStore(root, policy=policy)
+    manifest_kind = str((policy.get("page") or policy).get("manifest_kind", "batch_manifest"))
+    pages = [p for p in store.iter_pages() if p.get("batch_id") == batch_id]
+    if not pages:
+        return "empty"
+    ids = sorted(p["page_id"] for p in pages if p.get("kind") != manifest_kind)
+    manifests = [p for p in pages if p.get("kind") == manifest_kind]
+    if not manifests:
+        return "open"
+    roots = {p.get("public", {}).get("page_ids_root") for p in manifests}
+    if len(manifests) == 1 and roots == {tagged_hash("pr", ids)}:
+        return "settled"
+    return "grown"
 
 
 def _page_ledger_emit_lease(draft: dict) -> None:
     """SIH_PAGE_LEDGER 开着才把本次租约行双写成 lease_event 页；失败即抛，不吞。
 
-    by="lease"、via="lease.py"；semantic＝{lease_id,event}；decision＝四键决定面；
-    refs＝lease:<lease_id>。缺 SIH_LEDGER_HOME 即抛——fail-closed，不猜路径。
+    v2 脱敏：payload＝公开六键；ops＝worktree/sealed_at 进本机工作台；无抽屉无承诺。
+    by="lease"、via="lease.py"；refs＝lease:<lease_id>；批键＝batch:lease:<lease_id>。
+    缺 SIH_LEDGER_HOME 即抛——fail-closed，不猜路径。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
     if not writer.page_ledger_enabled():
         return
     policy = writer.load_policy()
-    payload = {key: ("" if draft.get(key) is None else draft.get(key))
-               for key in _LEASE_PAGE_PUBLIC + _LEASE_PAGE_SENSITIVE}
+    page_draft = _lease_page_draft(draft)
+    writer.emit(root=writer.shadow_root(), policy=policy, **page_draft)
+
+
+def _page_ledger_close_lease_if_terminal(draft: dict, conn) -> None:
+    """终局事件（returned/cancelled/expired，闭集现读页政策件）行后批收口；失败即抛。
+
+    replay＝该租约全部账行的页草稿（自带确定性 ts/ops）——跨进程先落的事件页若缺
+    （emit 曾失败/页根后建），收口按 sid 对差补页（同字节幂等）。批已收口未增长则
+    跳过；收口后增长（不该发生：终局后工具拒绝再写）不二次收口——verify 点名。
+    """
+    from page_ledger import writer  # noqa: PLC0415
+    if not writer.page_ledger_enabled():
+        return
+    policy = writer.load_policy()
     lease_id = str(draft.get("lease_id", ""))
-    event = str(draft.get("event", ""))
-    drawer = None
-    if writer.sensitive_nonempty(policy, "lease_event", payload):
-        drawer = writer.shadow_drawer(policy)
-    writer.emit(
-        root=writer.shadow_root(),
-        kind="lease_event",
-        entity_key=lease_id,
-        semantic_key={"lease_id": lease_id, "event": event},
-        decision={"lease_id": lease_id, "event": event,
-                  "branch": payload["branch"], "base_commit": payload["base_commit"]},
-        payload=payload,
-        refs=(f"lease:{lease_id}",),
-        by="lease",
-        via="lease.py",
-        batch_id=writer.shadow_batch_id(),
-        ts=draft.get("ts") or None,
-        drawer=drawer,
-        policy=policy,
-    )
+    if not lease_id or str(draft.get("event", "")) not in _lease_terminal_events(policy):
+        return
+    rows = [rec.get("payload") for rec in _db_module().iter_events(conn, DB_STREAM)
+            if isinstance(rec.get("payload"), dict)
+            and str(rec["payload"].get("lease_id", "")) == lease_id]
+    drafts = [_lease_page_draft(row) for row in rows if row is not None]
+    batch_id = writer.batch_key_lease(lease_id)
+    root = writer.shadow_root()
+    state = _batch_settlement_state(root, batch_id, policy)
+    if state in ("empty", "settled", "grown"):
+        return  # empty＝无页无清单（不该发生在终局行后，守一眼）；settled/grown＝不再收口
+    writer.close_batch(root=root, batch_id=batch_id, replay=drafts,
+                       by="lease", via="lease.py", policy=policy)
 
 
 def read_pages_for_stream(stream: str) -> list[dict]:
     """只读投影：SIH_LEDGER_HOME 页集合里流 stream（lease）的行。
 
-    默认读面不切换（仍读旧 DB 流 lease）——本函数只供测试与一致对表用（spec §11）。
+    默认读面不切换（读分流见 _load_rows_default）——本函数只供测试与一致对表用。
     """
     from page_ledger import writer  # noqa: PLC0415
     return writer.read_pages_for_stream(writer.shadow_root(), stream)
+
+
+# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；缺省 off＝旧路一字不变） ──
+def _page_read_rows_or_red(stream: str) -> list[dict] | None:
+    """旗开时的页账行：有页→行投影（ops 缺项红）；页根缺席/流空→None（影子回退）。"""
+    from page_ledger import read as page_read  # noqa: PLC0415
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+    if not page_read.read_enabled():
+        return None
+    try:
+        root = page_read.page_root()
+        return page_read.rows_if_available(root, stream)
+    except PageLedgerError as exc:
+        raise LeaseError(f"页账读源红（fail-closed）：{exc}") from exc
+
+
+def _old_db_retired_or_false() -> bool:
+    """旧库退役标记（<db>.retired）现读；解析不出＝False（不误红）。"""
+    from page_ledger import read as page_read  # noqa: PLC0415
+    try:
+        ldb = _db_module()
+        db_path = ldb.resolve_db_path(ldb.load_policy(), None)
+        return page_read.is_retired(db_path)
+    except Exception:  # noqa: BLE001  标记面坏不挡旧路（影子期旧库照读）
+        return False
+
+
+def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """租约账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变（含退役标记不问）。
+
+    on 且页账 lease 流非空 ⇒ 读页投影（public＋本机工作台 ops；ops 缺项红退人）；
+    页账缺席/空 ⇒ 影子期回退旧库，但旧库已退役则红——不再回退读源（只有一本账）。
+    """
+    if _is_db_ledger(path):
+        from page_ledger import read as page_read  # noqa: PLC0415
+        if page_read.read_enabled():
+            rows = _page_read_rows_or_red("lease")
+            if rows is not None:
+                return rows, []
+            if _old_db_retired_or_false():
+                ldb = _db_module()
+                marker = page_read.retire_marker_path(
+                    ldb.resolve_db_path(ldb.load_policy(), None))
+                raise LeaseError(
+                    f"旧库已退役（{marker} 在场）且页账缺席/空——不回退读源，退人"
+                    "（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+    return load_ledger(path, policy)
+
+
+def _ledger_problems_default(path: Path, rows: list[dict], policy: dict) -> list[str]:
+    """链红读法与 _load_rows_default 同分流：行读页时链验归页账自验（store 读页即验；
+    全账判定归 page-ledger verify/reconcile），不再回头验旧库链。"""
+    if _is_db_ledger(path):
+        from page_ledger import read as page_read  # noqa: PLC0415
+        if page_read.read_enabled():
+            try:
+                root = page_read.page_root()
+                if page_read.stream_has_pages(root, "lease"):
+                    return []
+            except Exception:  # noqa: BLE001  页根探不了＝按旧路（fail-closed 在读行面已红）
+                pass
+    return ledger_problems(path, rows, policy)
 
 
 def body_fields(policy: dict) -> list[str]:
@@ -591,10 +719,10 @@ def _git(repo: Path, *args: str) -> tuple[int, str]:
 def precheck(*, branch: str, policy: dict, repo: Path) -> list[dict]:
     """建场前预检：排他（LSE-01）＋押金（LSE-06）——只判不写（不许落半行账）。"""
     ledger = ledger_path(policy, repo)
-    rows, problems = load_ledger(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = ledger_problems(ledger, rows, policy)
+    chain = _ledger_problems_default(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -628,10 +756,10 @@ def seal(*, branch: str, base_commit: str, holder: str, worktree: str, run_id: s
 def renew(lease_id: str, *, policy: dict, repo: Path, note: str = "") -> dict:
     """续约：校验分支真对齐主分支（真 git 操作在调用方 worktree），落 renewed 行。"""
     ledger = ledger_path(policy, repo)
-    rows, problems = load_ledger(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = ledger_problems(ledger, rows, policy)
+    chain = _ledger_problems_default(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -670,10 +798,10 @@ def returned(lease_id: str, *, policy: dict, repo: Path, note: str = "",
              worktree: str = "", holder: str = "") -> dict:
     """落一行归还行（收工即归还）——只由 taskbook collect 在合并成功后调。"""
     ledger = ledger_path(policy, repo)
-    rows, problems = load_ledger(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = ledger_problems(ledger, rows, policy)
+    chain = _ledger_problems_default(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -799,9 +927,19 @@ def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
     只读文件会看不见新会话、把「在跑」误判成「已停」）。库面没有可判的行（流未声明／
     库不在盘／流无行／无该 run 行）⇒ 回退旧文件读法（S3b 之前的老行只在文件里）。
     库面出错 ⇒ 抛 LeaseError（失败关闭，不许当「已停」放行取消）。
+    v2 A2 读分流：SIH_PAGE_LEDGER_READ 开且页账 taskbook-runs 流在场 ⇒ 先读页投影
+    （session_pid 在本机工作台 ops）；页账里查无该 run 的行 ⇒ 影子期回退旧两路
+    （该单可能派在旗开之前）；ops 缺项红（PageLedgerError→LeaseError）不许当「已停」。
     """
     if not run_id:
         return True
+    page_rows = _page_read_rows_or_red("taskbook-runs")
+    if page_rows is not None:
+        hit = [row for row in page_rows
+               if str(row.get("run_id", "")) == str(run_id)
+               and str(row.get("event", "")) == "dispatched"]
+        if hit:
+            return not _pid_alive(_session_pid(hit[-1]))
     dispatched = _runs_db_dispatched(run_id)
     if not dispatched:
         dispatched = _runs_file_dispatched(repo, policy, run_id)
@@ -850,10 +988,10 @@ def _cancel_facts(repo: Path, L: dict) -> tuple[bool, bool, int, str]:
 def cancel(lease_id: str, *, policy: dict, repo: Path, reason: str = "") -> dict:
     """正规取消零提交废弃工地：四道安全闸全过才清场并落 cancelled 终态。"""
     ledger = ledger_path(policy, repo)
-    rows, problems = load_ledger(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = ledger_problems(ledger, rows, policy)
+    chain = _ledger_problems_default(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -934,10 +1072,10 @@ def classify(site_on_disk: bool, merged: bool, policy: dict) -> str:
 def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
     """扫场巡检：出三态报告；--fix 时 auto_clean／clean 类走既有 git 通道，人判类永不动。"""
     ledger = ledger_path(policy, repo)
-    rows, problems = load_ledger(ledger, policy)
+    rows, problems = _load_rows_default(ledger, policy)
     if problems:
         raise LeaseError("租约账装载红：" + "；".join(problems[:3]))
-    chain = ledger_problems(ledger, rows, policy)
+    chain = _ledger_problems_default(ledger, rows, policy)
     if chain:
         raise LeaseError("租约账链验红：" + "；".join(chain[:3]))
     master_ref = str(policy["params"].get("master_ref", "master"))
@@ -1017,8 +1155,8 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
 # ==========================================================================
 def cmd_status(policy: dict, repo: Path) -> int:
     ledger = ledger_path(policy, repo)
-    rows, problems = load_ledger(ledger, policy)
-    chain = ledger_problems(ledger, rows, policy)
+    rows, problems = _load_rows_default(ledger, policy)
+    chain = _ledger_problems_default(ledger, rows, policy)
     master_ref = str(policy["params"].get("master_ref", "master"))
     leases = derive(rows, policy, ahead_fn(repo, master_ref))
     print(f"  租约 {len(leases)} 张｜账 {len(rows)} 行｜账路 {ledger}")

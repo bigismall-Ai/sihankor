@@ -188,6 +188,14 @@ class PolicyLoadTest(unittest.TestCase):
                     public_fields(policy, "gate_run"),
                     ("commit", "dirty", "gates", "gates_sha"))
 
+    def test_checkpoint_every_batches_declared(self):
+        # [page].checkpoint_every_batches（A2 补键）：policy 装载即验其为 ≥1 整数；
+        # writer.close_batch 每 N 份清单自动检查点现读本键。
+        value = self.page.get("checkpoint_every_batches")
+        self.assertIsInstance(value, int)
+        self.assertNotIsInstance(value, bool)
+        self.assertGreaterEqual(value, 1)
+
 
 class PolicyFailClosedTest(unittest.TestCase):
     """四、八：政策件装载负例——缺段／越闭集／交叠／坏形一律拒载。"""
@@ -225,12 +233,12 @@ class PolicyFailClosedTest(unittest.TestCase):
             ("human_names 不在 by_names",
              lambda t: _mutate(t, 'human_names = ["moc"]', 'human_names = ["outsider"]')),
             ("public/sensitive 交叠", lambda t: _mutate(
-                t, 'sensitive_fields = ["worktree", "note"]',
-                'sensitive_fields = ["worktree", "note", "lease_id"]')),
+                t, 'sensitive_fields = []',
+                'sensitive_fields = ["commit"]')),
             ("semantic 不在 public", lambda t: _mutate(
                 t,
                 ("[page.kinds.work_dispatch]\n"
-                 "# 工作号精确判同：semantic 只含 work_key（goal/action 原文进抽屉，key 是公开派生物）。\n"
+                 "# 工作号精确判同：semantic 只含 work_key（goal/action 原文留在入口工单/派单书，key 是公开派生物）。\n"
                  'semantic_fields = ["work_key"]'),
                 ("[page.kinds.work_dispatch]\n"
                  'semantic_fields = ["work_key", "goal"]'))),
@@ -243,8 +251,8 @@ class PolicyFailClosedTest(unittest.TestCase):
             ("merge_mode 越闭集",
              lambda t: _mutate(t, 'merge_mode = "observation"', 'merge_mode = "semantic"')),
             ("字段重复", lambda t: _mutate(
-                t, 'sensitive_fields = ["worktree", "note"]',
-                'sensitive_fields = ["worktree", "note", "note"]')),
+                t, 'public_fields = ["lease_id", "event", "branch", "base_commit", "holder", "run_id"]',
+                'public_fields = ["lease_id", "event", "branch", "base_commit", "holder", "run_id", "holder"]')),
             ("human_by 非布尔",
              lambda t: _mutate(t, "human_by_required = true", 'human_by_required = "yes"')),
             ("事件 kind 缺 terminal_events", lambda t: _mutate(
@@ -314,14 +322,24 @@ class SplitPublicTest(unittest.TestCase):
                 self.assertEqual(sensitive, {k: payload[k] for k in rule["sensitive_fields"]})
                 self.assertEqual(list(public), list(rule["public_fields"]), "投影顺序须随政策件")
 
-    def test_work_dispatch_split_keeps_raw_text_sensitive(self):
+    def test_work_dispatch_split_public_only(self):
+        # v2 脱敏（用户 2026-12-03「只脱敏，不锁」）：work_dispatch 键面恰公开五键，
+        # goal/action 原文留在入口工单/派单书——payload 里根本没有它们的位。
         payload = self._payload("work_dispatch")
         public, sensitive = split_public(self.doc, "work_dispatch", payload)
         self.assertIn("work_key", public)
         self.assertIn("intent_id", public)
-        self.assertEqual(set(sensitive), {"goal", "action", "note"})
+        self.assertEqual(set(sensitive), set(), "v2 脱敏后敏感面恒空")
         self.assertNotIn("goal", public)
         self.assertNotIn("action", public)
+
+    def test_a2_sensitive_faces_all_empty(self):
+        # A2 落地面（spec v2 §2）：五 kind sensitive_fields 全置空——原文留原系统，
+        # 页只写公开字段＋refs；v2 live 页不再产生 commitment/content_ref。
+        for kind in ("lease_event", "taskbook_run", "work_dispatch",
+                     "work_result", "conflict_resolved"):
+            with self.subTest(kind=kind):
+                self.assertEqual(kind_rule(self.doc, kind)["sensitive_fields"], [])
 
     def test_kind_without_sensitive_fields(self):
         payload = self._payload("gate_run")

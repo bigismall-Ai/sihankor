@@ -65,10 +65,12 @@ TOOL = "page-ledger-extverify"
 PAGES_FILENAME = "pages.jsonl"
 SNAPSHOT_FILENAME = "policy-snapshot.json"
 
-# 快照 [page] 段键闭集：13 键（=政策件 PAGE_KEYS 去 drawer/export）。
+# 快照 [page] 段键闭集（=政策件 PAGE_KEYS 去 drawer/export；随政策件 [page] 键面
+# 同步——v2 A2 批在 [page] 加 checkpoint_every_batches（每 N 批自动检查点），外验
+# 快照照收同面：结构判读用不到它，但闭集与仓内政策件一致，「不认即拒验」口径不变）。
 SNAPSHOT_PAGE_KEYS: tuple[str, ...] = (
     "version", "canon", "hash", "batch_control", "genesis_kind", "manifest_kind",
-    "checkpoint_kind", "conflict_kind", "normalization_version",
+    "checkpoint_kind", "conflict_kind", "normalization_version", "checkpoint_every_batches",
     "by_names", "human_names", "agent_names", "kinds",
 )
 # 快照每 kind 键闭集＝政策件 KIND_KEYS 去 sensitive_fields；事件型另加终局闭集与冲突对

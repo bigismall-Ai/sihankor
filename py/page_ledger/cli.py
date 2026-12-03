@@ -1,6 +1,6 @@
-"""活页账命令行（v1 六件＋v2 init；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。
+"""活页账命令行（v1 六件＋v2 init＋影子对表/退役；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。
 
-子命令闭集（spec v1 §5／§12；v2 §3.1 增 init）：
+子命令闭集（spec v1 §5／§12；v2 §3.1 增 init，§4 增 reconcile --db/--streams 与 retire-old）：
 
     python3 -m page_ledger.cli init --root <dir>
         【v2】建页根：pages/、index.sqlite（含 ops 本机工作台表）、.gitattributes
@@ -17,6 +17,14 @@
         verify_checkpoint ＋ verify_monotonic ＋ 可选 checkpoint.uncovered。（F）
     python3 -m page_ledger.cli reconcile --root <dir> [--require-checkpoint]
         verify 全套 ＋ 索引一致性对表（<root>/index.sqlite 在才对；无索引不凭空红）。（F）
+    python3 -m page_ledger.cli reconcile --root <dir> --db <old.sqlite> [--streams gate,lease,taskbook]
+        【v2 A2】影子对表：verify 全套 ＋ 三流两本对表（行数/键面/逐行/终态；旧库
+        origin=legacy 且无页的实体只计数不判红——legacy 行不回填页，genesis 锚兜史）。
+        两本分叉逐条红、退出 1。（A2）
+    python3 -m page_ledger.cli retire-old --root <dir> --db <old.sqlite> [--streams …] [--by n] [--via t]
+        【v2 A2】旧库退役：先对表（红即拒退），零差写 <db>.retired 旁挂标记；
+        此后旧 DB 只作只读档案——读面（SIH_PAGE_LEDGER_READ 开且页账缺席时）
+        见标记即红退人，不再回退读源；标记在册重复执行幂等 ok。（A2）
     python3 -m page_ledger.cli checkpoint --root <dir> --by <name> --via <tool>
         取 dag.heads 建合并检查点：build_checkpoint → store.write → index.upsert。（F）
     python3 -m page_ledger.cli work-status --root <dir> --key <wk>
@@ -34,8 +42,9 @@ status 取值在 spec 的 ok|red 之外补 usage／error 二态，仅用于退�
 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）
 → experiments/rigs/spec-page-ledger-v1.md §5／§12（B 席骨架，F 席补全）→ 本件
 → 用户裁定 2026-12-03（v2 §3.1 页根 init）→ 本件 init 面
+→ 用户裁定 2026-12-03「旧账退役，只有一本账」（v2 §4 影子对表/退役）→ 本件 A2 面
 → runtime/tests/test_page_ledger_store.py（B 面）＋ test_page_ledger_e2e.py（F 面）
-＋ test_page_ledger_v2_write.py（init 面）。
+＋ test_page_ledger_v2_write.py（init 面）＋ test_page_ledger_readover.py（A2 面）。
 """
 from __future__ import annotations
 
@@ -43,9 +52,12 @@ import argparse
 import json
 import sqlite3
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import dag
+from . import read as page_read
+from . import writer
 from .canon import canonical_json
 from .checkpoint import (
     build_checkpoint,
@@ -61,7 +73,7 @@ from .init import init_root
 from .manifest import verify_manifest
 from .migrate import migrate as migrate_old_ledger
 from .page import validate_page
-from .policy import load_policy
+from .policy import load_policy, public_fields
 from .store import PAGE_FILE_RE, PageStore
 from .work import work_status
 
@@ -78,8 +90,9 @@ def _emit(status: str, detail) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="page_ledger.cli",
-        description="活页账命令行（init／reindex／verify-pages／verify／reconcile／"
-                    "checkpoint／work-status／export-ext／migrate）",
+        description="活页账命令行（init／reindex／verify-pages／verify／reconcile"
+                    "［--db 影子对表］／retire-old／checkpoint／work-status／"
+                    "export-ext／migrate）",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init", help="建页根（pages/、index.sqlite、git 卫生两件；幂等）")
@@ -94,10 +107,22 @@ def _build_parser() -> argparse.ArgumentParser:
     verify_all.add_argument("--root", required=True, help="活页账根（含 pages/）")
     verify_all.add_argument("--require-checkpoint", action="store_true",
                             help="每个非控制页必须是某检查点头的祖先，否则红")
-    reconcile = sub.add_parser("reconcile", help="verify 全套＋索引一致性对表")
+    reconcile = sub.add_parser("reconcile", help="verify 全套＋索引一致性对表（--db 加影子两本对表）")
     reconcile.add_argument("--root", required=True, help="活页账根（含 pages/）")
     reconcile.add_argument("--require-checkpoint", action="store_true",
                            help="每个非控制页必须是某检查点头的祖先，否则红")
+    reconcile.add_argument("--db", default=None,
+                           help="影子对表：旧 SQLite 库路径（给出即做行数/键面/终态三流对比）")
+    reconcile.add_argument("--streams", default="gate,lease,taskbook",
+                           help="对表流闭集（逗号分隔；taskbook＝taskbook-runs 缩写）")
+    retire = sub.add_parser("retire-old",
+                            help="影子零差后退役旧库（对表红即拒退；零差写 <db>.retired 标记）")
+    retire.add_argument("--root", required=True, help="活页账根（含 pages/）")
+    retire.add_argument("--db", required=True, help="旧 SQLite 库路径（只读档案）")
+    retire.add_argument("--streams", default="gate,lease,taskbook",
+                        help="对表流闭集（逗号分隔；taskbook＝taskbook-runs 缩写）")
+    retire.add_argument("--by", default="moc", help="执行退役的人（留标记）")
+    retire.add_argument("--via", default="page-ledger.cli", help="执行退役的工具（留标记）")
     checkpoint = sub.add_parser("checkpoint", help="按当前 DAG 头建合并检查点")
     checkpoint.add_argument("--root", required=True, help="活页账根（含 pages/）")
     checkpoint.add_argument("--by", required=True, help="落页人（须在政策件 by_names）")
@@ -347,16 +372,171 @@ def _index_consistency(root: Path, pages: list[dict]) -> dict:
         index.close()
 
 
+def _parse_streams(raw: str) -> list[str] | None:
+    """--streams 解析：逗号分隔、缩写归一、越三流闭集即 None（用法错）。"""
+    names: list[str] = []
+    for piece in str(raw or "").split(","):
+        name = piece.strip()
+        if not name:
+            continue
+        name = page_read.normalize_stream(name)
+        if name not in writer.STREAM_KINDS:
+            return None
+        if name not in names:
+            names.append(name)
+    return names or None
+
+
+def _stream_face_keys(policy: dict, stream: str) -> list[str]:
+    """对表行面＝页 public ∪ {ts} ∪ 工作台 ops 键（read.OPS_FIELDS 同源）。"""
+    kind = writer.STREAM_KINDS[stream]
+    keys = list(public_fields(policy, kind)) + ["ts"]
+    required, optional = page_read.OPS_FIELDS.get(stream, ((), ()))
+    return keys + list(required) + list(optional)
+
+
+def _db_stream_rows(db_path: Path, stream: str, face_keys: list[str]):
+    """旧库某流的行面（face 投影＋origin＋entity_key）；流未声明＝None。库红＝抛。"""
+    import ledgerdb  # noqa: PLC0415  晚加载：页账核心不硬依赖旧底座（对表面专用）
+    pol = ledgerdb.load_policy()
+    if stream not in (pol.get("streams") or {}):
+        return None
+    conn = ledgerdb.connect(Path(db_path).expanduser(), pol)
+    try:
+        ledgerdb.init_db(conn)
+        records = list(ledgerdb.iter_events(conn, stream))
+    finally:
+        conn.close()
+    rows: list[dict] = []
+    for record in records:
+        payload = record.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        rows.append({
+            "face": {key: payload[key] for key in face_keys if key in payload},
+            "origin": str(record.get("origin") or ""),
+            "entity": str(record.get("entity_key") or ""),
+        })
+    return rows
+
+
+def _dedup_faces(rows: list[dict]) -> list[dict]:
+    """face 行去重（保首现）——gate 旧读法同口径，两本对表才同形。"""
+    seen: set[str] = set()
+    out: list[dict] = []
+    for row in rows:
+        key = canonical_json(row["face"])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(row)
+    return out
+
+
+def _streams_compare(root: Path, db_path: Path, streams: list[str],
+                     policy: dict) -> dict:
+    """影子对表（spec v2 §4）：三流各比 行数/键面/逐行/终态；返回读数＋红单。
+
+    分歧处理口径：旧库 origin=legacy 且页账无其页的实体＝迁移史（genesis 锚兜住，
+    不回填页）——只计数不判红；live 行无页／页无库行／共有实体行面或终态不符＝红。
+    实体键字段名现读旧库政策件 [streams.<name>].entity_key——代码零私设。
+    """
+    import ledgerdb  # noqa: PLC0415  晚加载：页账核心不硬依赖旧底座（对表面专用）
+    old_policy = ledgerdb.load_policy()
+    detail: dict[str, dict] = {}
+    problems: list[str] = []
+    for stream in streams:
+        face_keys = _stream_face_keys(policy, stream)
+        try:
+            entity_field = str((old_policy.get("streams") or {})
+                               .get(stream, {}).get("entity_key") or "")
+        except Exception:  # noqa: BLE001  政策件形坏＝按空串（下游页行取不到即点红）
+            entity_field = ""
+        if not entity_field:
+            detail[stream] = {"problems": ["流未在旧库政策件声明（entity_key 缺）"]}
+            problems.append(f"{stream}：流未在旧库政策件声明（entity_key 缺）")
+            continue
+        try:
+            db_rows = _db_stream_rows(db_path, stream, face_keys)
+        except Exception as exc:  # noqa: BLE001  库路坏／政策件不合＝该流红
+            detail[stream] = {"problems": [f"旧库读红：{exc}"]}
+            problems.append(f"{stream}：旧库读红：{exc}")
+            continue
+        if db_rows is None:
+            detail[stream] = {"problems": ["流未在旧库政策件声明"]}
+            problems.append(f"{stream}：流未在旧库政策件声明")
+            continue
+        try:
+            page_rows = page_read.read_rows_for_stream(root, stream, policy=policy)
+        except PageLedgerError as exc:
+            detail[stream] = {"problems": [f"页账读红：{exc}"]}
+            problems.append(f"{stream}：页账读红：{exc}")
+            continue
+
+        def _page_entity(row: dict) -> str:
+            return str(row.get(entity_field) or "")
+
+        page_entities = {_page_entity(row) for row in page_rows}
+        db_live = [row for row in db_rows if row["origin"] != "legacy"]
+        live_missing = sorted({row["entity"] for row in db_live
+                               if row["entity"] not in page_entities})
+        page_only = sorted(entity for entity in page_entities
+                           if not any(row["entity"] == entity for row in db_rows))
+        legacy_rows = [row for row in db_rows if row["origin"] == "legacy"]
+        legacy_only = sorted({row["entity"] for row in legacy_rows
+                              if row["entity"] not in page_entities})
+        shared_faces = [row["face"] for row in db_rows if row["entity"] in page_entities]
+        page_faces = [dict(row) for row in page_rows if _page_entity(row) in page_entities]
+        if writer.STREAM_KINDS[stream] == "gate_run":
+            # gate 旧读法按 canonical 去重——两边同口径再比。
+            shared_faces = _dedup_faces(
+                [{"face": row} for row in shared_faces])
+            shared_faces = [row["face"] for row in shared_faces]
+            page_faces = [row["face"] for row in _dedup_faces(
+                [{"face": row} for row in page_faces])]
+        stream_problems = page_read.compare_rows(shared_faces, page_faces)
+        stream_problems += page_read.final_state_diffs(
+            shared_faces, page_faces, entity_of=_page_entity)
+        if live_missing:
+            stream_problems.append(
+                f"live 行在旧库而页账缺（{len(live_missing)} 实体）：{live_missing[:8]}")
+        if page_only:
+            stream_problems.append(
+                f"页在账而旧库缺（{len(page_only)} 实体）：{page_only[:8]}")
+        problems.extend(f"{stream}：{p}" for p in stream_problems)
+        detail[stream] = {
+            "db_rows": len(db_rows),
+            "page_rows": len(page_rows),
+            "legacy_only_entities": len(legacy_only),
+            "problems": stream_problems,
+        }
+    return {"streams": detail, "problems": problems}
+
+
 def _run_reconcile(args) -> int:
     root = _require_root(args.root)
     if root is None:
         return _usage(f"--root 不是现存目录：{args.root!r}")
+    streams: list[str] | None = None
+    if getattr(args, "db", None):
+        streams = _parse_streams(args.streams)
+        if streams is None:
+            return _usage(f"--streams 越三流闭集 {sorted(writer.STREAM_KINDS)}"
+                          f"（taskbook 可作缩写）：{args.streams!r}")
+        db_path = Path(args.db).expanduser()
+        if not db_path.is_file():
+            return _usage(f"--db 不是现存旧库文件（对表不凭空建库）：{args.db!r}")
     policy = load_policy()
     pages, scan_problems = _scan_pages(PageStore(root), policy)
     problems = _verify_problems(root, policy, require_checkpoint=args.require_checkpoint,
                                 pages=pages, scan_problems=scan_problems)
     index_face = _index_consistency(root, pages)
     problems = problems + [p for p in index_face["problems"] if p not in set(problems)]
+    streams_face: dict = {}
+    if streams is not None:
+        streams_face = _streams_compare(root, Path(args.db).expanduser(), streams, policy)
+        problems = problems + [p for p in streams_face["problems"]
+                               if p not in set(problems)]
     detail = {
         "root": str(root),
         "pages": len(pages),
@@ -364,10 +544,65 @@ def _run_reconcile(args) -> int:
         "index": {"state": index_face["state"], "pages": index_face["pages"]},
         "problems": problems,
     }
+    if streams is not None:
+        detail["streams"] = streams_face["streams"]
+        detail["db"] = str(Path(args.db).expanduser())
     if problems:
         _emit("red", detail)
         return 1
     _emit("ok", detail)
+    return 0
+
+
+# ── retire-old（A2：影子零差后退役旧库——写 <db>.retired 旁挂标记） ─────────
+def _run_retire_old(args) -> int:
+    root = _require_root(args.root)
+    if root is None:
+        return _usage(f"--root 不是现存目录：{args.root!r}")
+    streams = _parse_streams(args.streams)
+    if streams is None:
+        return _usage(f"--streams 越三流闭集 {sorted(writer.STREAM_KINDS)}"
+                      f"（taskbook 可作缩写）：{args.streams!r}")
+    db_path = Path(args.db).expanduser()
+    if not db_path.is_file():
+        return _usage(f"--db 不是现存文件：{args.db!r}")
+    by = str(args.by).strip()
+    if not by:
+        return _usage("--by 不得为空")
+    marker = page_read.retire_marker_path(db_path)
+    if page_read.is_retired(db_path):
+        _emit("ok", {"db": str(db_path), "marker": str(marker),
+                     "already_retired": True,
+                     "marker_detail": page_read.read_retire_marker(db_path)})
+        return 0
+    policy = load_policy()
+    compare = _streams_compare(root, db_path, streams, policy)
+    if compare["problems"]:
+        _emit("red", {"db": str(db_path), "marker": str(marker),
+                      "problems": compare["problems"],
+                      "streams": compare["streams"],
+                      "note": "两本未零差——不许退役（先补页/对平再退）"})
+        return 1
+    detail = {
+        "retired": True,
+        "retired_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "root": str(root),
+        "db": str(db_path),
+        "streams": streams,
+        "by": by,
+        "via": str(args.via),
+        "compare": compare["streams"],
+    }
+    try:
+        marker.write_text(json.dumps(detail, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")) + "\n", encoding="utf-8")
+    except OSError as exc:
+        _emit("red", {"db": str(db_path), "marker": str(marker),
+                      "problems": [f"退役标记写不了：{exc}"]})
+        return 1
+    _emit("ok", {"db": str(db_path), "marker": str(marker),
+                 "already_retired": False, "streams": streams, "by": by,
+                 "note": "旧库自此只作只读档案；读面见标记不再回退读源（回退旗保留）"})
     return 0
 
 
@@ -486,6 +721,8 @@ def main(argv=None) -> int:
             return _run_verify(args)
         if args.command == "reconcile":
             return _run_reconcile(args)
+        if args.command == "retire-old":
+            return _run_retire_old(args)
         if args.command == "checkpoint":
             return _run_checkpoint(args)
         if args.command == "work-status":

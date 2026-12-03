@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """活页账 v1 端到端考题面（test_page_ledger_e2e）——F 席集成验收口径。
 
-四型（spec-page-ledger-v1.md §11／§12／§13 的 F 行）：
-  一、全链绿：旧库迁移 genesis → gate／lease（敏感走加密抽屉）／taskbook →
-      work_dispatch／work_result → 批清单 → 检查点 → verify／reconcile ／
-      work-status／export-ext 全绿；选择性披露复算承诺相符；
+四型（spec-page-ledger-v1.md §11／§12／§13 的 F 行；v2 §2 脱敏面并入）：
+  一、全链绿：旧库迁移 genesis → gate／lease／taskbook → work_dispatch／work_result
+      → 批清单 → 检查点 → verify／reconcile ／ work-status／export-ext 全绿；
+      v2 脱敏后页面零承诺、导出物零原文（worktree/spec_path/note 留原系统）；
   二、两库离线并集：同点（同 semantic_id）异决定 ⇒ 冲突必红；conflict_resolved
       汇合（裁决页为双方后代）⇒ 冲突解；合并清单＋合并检查点 ⇒ verify 全绿；
-  三、writer 失败关闭负例：空账非 genesis 拒、敏感无抽屉拒、多头自动父拒、
+  三、writer 失败关闭负例：空账非 genesis 拒、敏感无抽屉拒（休眠机制用本地政策件
+      夹具续考——仓内政策件 v2 起九 kind 敏感面恒空）、多头自动父拒、
       batch:control 误用拒、多头显式 parents 合并可行；
   四、红面接线：删检查点页后 verify --require-checkpoint 红（未覆盖）、
       reconcile 红（索引多页）；verify 不带旗仍绿（清单面完好）。
@@ -114,11 +115,11 @@ class E2eBase(unittest.TestCase):
         )
 
     def lease(self, root: Path, lease_id: str, *, event: str = "sealed",
-              worktree: str = "/tmp/wt-e2e", note: str = "e2e 租约",
               ts: str = TS) -> dict:
+        # v2 脱敏（spec-page-ledger-v2 §2）：payload 恰公开六键；worktree/sealed_at
+        # 归本机工作台 ops、note 原文留租约账——页与考题都不再有它们的位。
         payload = {"lease_id": lease_id, "event": event, "branch": "law/e2e",
-                   "base_commit": "0" * 40, "holder": "ZCode", "run_id": "run-e2e",
-                   "worktree": worktree, "note": note}
+                   "base_commit": "0" * 40, "holder": "ZCode", "run_id": "run-e2e"}
         return writer.emit(
             root=root, kind="lease_event", entity_key=lease_id,
             semantic_key={"lease_id": lease_id, "event": event},
@@ -126,22 +127,20 @@ class E2eBase(unittest.TestCase):
                       "base_commit": "0" * 40},
             payload=payload, refs=(f"lease:{lease_id}",),
             by="lease", via="lease.py", batch_id=BATCH, ts=ts,
-            drawer=self.drawer, policy=POLICY,
+            policy=POLICY,
         )
 
     def taskbook(self, root: Path, run_id: str, *, event: str = "dispatched",
                  ts: str = TS) -> dict:
         payload = {"run_id": run_id, "event": event, "branch": "law/e2e",
-                   "spec_sha256": "f" * 64, "backend": "local", "seat": "G",
-                   "spec_path": "/tmp/spec-e2e.md", "worktree": "/tmp/wt-e2e",
-                   "output_file": "/tmp/out-e2e.md", "note": "e2e 派工"}
+                   "spec_sha256": "f" * 64, "backend": "local", "seat": "G"}
         return writer.emit(
             root=root, kind="taskbook_run", entity_key=run_id,
             semantic_key={"run_id": run_id, "event": event},
             decision={"run_id": run_id, "event": event},
             payload=payload, refs=(f"run:{run_id}", f"spec:{'f' * 64}"),
             by="taskbook", via="taskbook.py", batch_id=BATCH, ts=ts,
-            drawer=self.drawer, policy=POLICY,
+            policy=POLICY,
         )
 
     def work_pages(self, root: Path, *, ts1: str, ts2: str) -> tuple[dict, dict]:
@@ -152,18 +151,17 @@ class E2eBase(unittest.TestCase):
             decision={"work_key": wk, "lease_id": "run-e2e", "fence": "f-1",
                       "status": "active"},
             payload={"work_key": wk, "intent_id": "intent-e2e",
-                     "lease_id": "run-e2e", "fence": "f-1", "status": "active",
-                     "goal": "把台账修好", "action": "跑门禁", "note": "e2e"},
+                     "lease_id": "run-e2e", "fence": "f-1", "status": "active"},
             refs=(f"lease:run-e2e", f"work:{wk}"),
             by="queue", via="e2e.py", batch_id=BATCH, ts=ts1,
-            drawer=self.drawer, policy=POLICY,
+            policy=POLICY,
         )
         result = writer.emit(
             root=root, kind="work_result", entity_key=wk,
             semantic_key={"work_key": wk},
             decision={"work_key": wk, "outcome": "ok", "result_ref": "dr:" + "e" * 64},
             payload={"work_key": wk, "outcome": "ok", "result_ref": "dr:" + "e" * 64,
-                     "commit": "c-e2e", "summary": "", "note": ""},
+                     "commit": "c-e2e"},
             refs=(f"work:{wk}", "commit:c-e2e"),
             by="worker", via="e2e.py", batch_id=BATCH, ts=ts2,
             policy=POLICY,
@@ -190,7 +188,7 @@ class FullFlow(E2eBase):
         self.assertEqual(genesis["kind"], "genesis")
 
         # ② 业务页五张（gate／lease／taskbook／work_dispatch／work_result），
-        #    parents=None 自动链到唯一头；lease/taskbook 敏感面走加密抽屉。
+        #    parents=None 自动链到唯一头；v2 脱敏后页面零承诺（原文留原系统）。
         gate_page = self.gate(root, "c-e2e", ts="2026-12-03T00:01:00Z")
         self.assertEqual(gate_page["parents"], [genesis["page_id"]])
         lease_page = self.lease(root, "ls-e2e", ts="2026-12-03T00:02:00Z")
@@ -200,9 +198,10 @@ class FullFlow(E2eBase):
             root, ts1="2026-12-03T00:04:00Z", ts2="2026-12-03T00:05:00Z")
         self.assertEqual(dispatch["parents"], [taskbook_page["page_id"]])
         self.assertEqual(result_page["parents"], [dispatch["page_id"]])
-        self.assertIn("commitment", lease_page)
-        self.assertIn("content_ref", taskbook_page)
-        self.assertNotIn("commitment", result_page, "敏感全空 ⇒ 不承诺")
+        for page in (gate_page, lease_page, taskbook_page, dispatch, result_page):
+            self.assertNotIn("commitment", page,
+                             f"v2 live 页零承诺（{page['kind']}）")
+            self.assertNotIn("content_ref", page)
 
         # ③ 批清单（覆盖批内恰五页）＋ CLI 检查点。
         store = PageStore(root, policy=POLICY)
@@ -241,14 +240,11 @@ class FullFlow(E2eBase):
         on_disk_ids = sorted(p["page_id"] for p in store.iter_pages())
         self.assertEqual(exported_ids, on_disk_ids)
 
-        # ⑥ 选择性披露：换一把同钥新抽屉句柄，解密后复算承诺与页面 commitment 相符。
-        fresh = Drawer(self.tmp / "drawer", KEY)
-        disclosed = fresh.disclose(lease_page["content_ref"])
-        self.assertEqual(disclosed["commitment"], lease_page["commitment"])
-        self.assertTrue(verify_commitment(lease_page["commitment"],
-                                          disclosed["payload"], disclosed["salt_hex"]))
-        self.assertEqual(disclosed["payload"], {"worktree": "/tmp/wt-e2e",
-                                                "note": "e2e 租约"})
+        # ⑥ 脱敏面复查（v2 §2）：整本导出物不含操作字段与原文——worktree/spec_path/
+        #    output_file/note 留在原系统（本机工作台/旧账/任务书），页与导出只有公开面＋refs。
+        exported_text = (out_dir / "pages.jsonl").read_text(encoding="utf-8")
+        for banned in ("wt-e2e", "spec-e2e", "out-e2e", "租约", "派工"):
+            self.assertNotIn(banned, exported_text)
 
 
 class TwoLedgerUnion(E2eBase):
@@ -336,11 +332,18 @@ class WriterFailClosed(E2eBase):
         self.assertIn("空账只允许 genesis", str(caught.exception))
 
     def test_31_sensitive_without_drawer_rejected(self) -> None:
+        """v2 脱敏后仓内政策件已无敏感字段（九 kind 敏感面恒空）——writer 的抽屉
+        义务转为「政策件声明了 sensitive_fields 才触发」的休眠机制，用本地政策件
+        夹具续考（未来某 kind 重新声明敏感字段时，缺抽屉仍必须 fail-closed）。"""
+        import copy
         root = self.tmp / "ledger"
-        self.genesis(root)
+        anchor = self.genesis(root)
+        legacy_policy = copy.deepcopy(POLICY)
+        kinds = legacy_policy["page"]["kinds"]
+        kinds["lease_event"]["sensitive_fields"] = ["note"]
         payload = {"lease_id": "ls-x", "event": "sealed", "branch": "b",
                    "base_commit": "0" * 40, "holder": "ZCode", "run_id": "r",
-                   "worktree": "/tmp/wt", "note": "n"}
+                   "note": "n"}
         with self.assertRaises(PageLedgerError) as caught:
             writer.emit(
                 root=root, kind="lease_event", entity_key="ls-x",
@@ -348,10 +351,21 @@ class WriterFailClosed(E2eBase):
                 decision={"lease_id": "ls-x", "event": "sealed", "branch": "b",
                           "base_commit": "0" * 40},
                 payload=payload, by="lease", via="lease.py", batch_id=BATCH,
-                policy=POLICY)  # 未给 drawer
+                policy=legacy_policy)  # 敏感非空而未给 drawer
         self.assertIn("drawer", str(caught.exception))
         remaining = len(list(PageStore(root, policy=POLICY).iter_pages()))
         self.assertEqual(remaining, 1, "拒写不落盘（账上仍只有 genesis）")
+        # 对照：同一夹具给了抽屉 ⇒ 承诺照落（机制在，只是 v2 仓内面不再用它）。
+        page = writer.emit(
+            root=root, kind="lease_event", entity_key="ls-x",
+            semantic_key={"lease_id": "ls-x", "event": "sealed"},
+            decision={"lease_id": "ls-x", "event": "sealed", "branch": "b",
+                      "base_commit": "0" * 40},
+            payload=payload, refs=("lease:ls-x",), by="lease", via="lease.py",
+            batch_id=BATCH, ts=TS, drawer=self.drawer, policy=legacy_policy,
+            parents=[anchor["page_id"]])
+        self.assertIn("commitment", page)
+        self.assertIn("content_ref", page)
 
     def test_32_multi_head_auto_parent_rejected_and_explicit_parents_merges(self) -> None:
         root = self.tmp / "ledger"

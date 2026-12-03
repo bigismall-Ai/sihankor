@@ -86,6 +86,8 @@ manifest_kind = "batch_manifest"
 checkpoint_kind = "checkpoint"
 conflict_kind = "conflict_resolved"
 normalization_version = "wk-v1"
+# 每 N 份批清单自动建一次合并检查点（writer.close_batch 现读本键；1＝每批都建，缺省不起）。
+checkpoint_every_batches = 100
 by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator"]
 human_names = ["moc"]
 agent_names = ["ZCode","mcode","opencode","Qwen"]
@@ -117,7 +119,9 @@ ref_prefixes = ["commit", "gates_sha", "page"]
 semantic_fields = ["lease_id", "event"]
 decision_fields = ["lease_id", "event", "branch", "base_commit"]
 public_fields = ["lease_id", "event", "branch", "base_commit", "holder", "run_id"]
-sensitive_fields = ["worktree", "note"]
+# v2 脱敏（用户 2026-12-03「只脱敏，不锁」）：worktree/sealed_at 只进本机工作台 ops，
+#   note 原文留在租约账——页只写公开六键＋refs。
+sensitive_fields = []
 merge_mode = "decision"
 human_by_required = false
 terminal_events = ["cancelled", "expired", "returned"]
@@ -129,7 +133,9 @@ ref_prefixes = ["lease", "page"]
 semantic_fields = ["run_id", "event"]
 decision_fields = ["run_id", "event"]
 public_fields = ["run_id", "event", "branch", "spec_sha256", "backend", "seat"]
-sensitive_fields = ["spec_path", "worktree", "output_file", "note"]
+# v2 脱敏：spec_path/worktree/output_file/session_pid/model/model_snapshot 只进本机工作台
+#   ops，note/steps 原文留在运行账——页只写公开六键＋refs。
+sensitive_fields = []
 merge_mode = "decision"
 human_by_required = false
 terminal_events = ["cancelled", "collected", "merged"]
@@ -137,11 +143,11 @@ conflict_pairs = [["merged", "cancelled"], ["collected", "cancelled"]]
 ref_prefixes = ["run", "spec", "page"]
 
 [page.kinds.work_dispatch]
-# 工作号精确判同：semantic 只含 work_key（goal/action 原文进抽屉，key 是公开派生物）。
+# 工作号精确判同：semantic 只含 work_key（goal/action 原文留在入口工单/派单书，key 是公开派生物）。
 semantic_fields = ["work_key"]
 decision_fields = ["work_key", "lease_id", "fence", "status"]
 public_fields = ["work_key", "intent_id", "lease_id", "fence", "status"]
-sensitive_fields = ["goal", "action", "note"]
+sensitive_fields = []
 merge_mode = "work"
 human_by_required = false
 ref_prefixes = ["work", "lease", "page"]
@@ -150,7 +156,8 @@ ref_prefixes = ["work", "lease", "page"]
 semantic_fields = ["work_key"]
 decision_fields = ["work_key", "outcome", "result_ref"]
 public_fields = ["work_key", "outcome", "result_ref", "commit"]
-sensitive_fields = ["summary", "note"]
+# v2 脱敏：summary/note 原文留在证据包/运行账——页只写公开四键＋refs。
+sensitive_fields = []
 merge_mode = "work"
 human_by_required = false
 ref_prefixes = ["work", "commit", "page"]
@@ -177,7 +184,8 @@ ref_prefixes = ["page"]
 semantic_fields = ["conflict_key"]
 decision_fields = ["chosen", "resolved"]
 public_fields = ["conflict_key", "chosen", "resolved"]
-sensitive_fields = ["reason"]
+# v2 脱敏：reason 原文留在裁决证据包——页只写公开三键＋refs。
+sensitive_fields = []
 merge_mode = "adjudication"
 human_by_required = true
 ref_prefixes = ["page"]
