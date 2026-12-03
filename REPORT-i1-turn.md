@@ -3,6 +3,8 @@
 > 工作树 `sihankor-wt-i1-turn`｜分支 `law/turn-as-count`｜租约 `ls-0ef47bd2d50bfe84`｜基底 `master@56c011e`
 > 范围：`core/law/signature.toml`（符号 type）＋`core/mathematical-model/{layer-boundary,tide-transaction}.toml`（两条条文）
 > ＋`core/law/terms.toml`（新词条）＋`core/law/rebases/i1-turn-graph-ledger.toml`（身份波申报）
+> ＋`core/law/layer-boundary-loading.toml`（ONT-02 符号面随条文）
+> ＋`runtime/tests/test_i1_turn_graph_ledger.py`（口径钉面考题 11 例）
 > ＋`py/witness/**`（夹具随条文改）＋`generated/**`（随批重渲）。
 
 ---
@@ -11,7 +13,7 @@
 
 1. **为什么开始**：主编排把「I1 轮次／图／账本」三条口径按语义推导定死——①轮次 `t`＝第几轮＝`count`（`id` 只留给轮次对象本身、`time` 只给真正的时刻）；②图 `edge : id -> id`（一条边连两个节点）；③账本 `L0/L1 : set content`，`hash(L0)` 改 `hash(serialize(L0))` 且新立 `serialize : set content -> content`。本批只照做，不改口径。
 2. **干了什么**：先 `grep`／AST 枚举每个波及符号的全部调用点（不靠抄名单——实际多抓出 `responded_tokens`、`stable_prefix`、`stall_threshold` 三个名单外符号）；每组改完跑三道门（Lean 语义档／推导／见证；另跑符号门、词册门）；条文两处（ONT-02、THM-03）按内容类逐条申报旧→新身份。
-3. **结果**：**Lean 14 本全绿（基线 13 绿 1 红）**；**降级 34 → 30**（只降不升）；**未定类型公式 23 → 17**；推导 195 边红 0、判不了 0；见证 728/728；符号门 arity 0；词册 285 条在册。代签已落 `delegated_signed`（证据包七件全过）。
+3. **结果**：**Lean 14 本全绿（基线 13 绿 1 红）**；**降级 34 → 30**（只降不升）；**未定类型公式 23 → 17**；推导 195 边红 0、判不了 0；见证 728/728；符号门 arity 0；词册 285 条在册；真机运行时 46/46；总门禁 **26/28**（两红＝证书 mathlib 环境缺件、执法登记台账锚点，均非本批引入）；`taskbook close` 七项 `failed: 0`。代签已落 `delegated_signed`（证据包七件全过）。
 4. **一处范围外最小修复（如实报）**：基线自带 `AGT-17` Lean 红（等号位 `id` 对 `content` 不触发 coercion）。为过「14 本绿」这条验收，把 `wo.snap` 返回类型 `content → id`（快照是可被引用的工单对象，与 `wo(s) : id` 等号对齐）。这是签名层最小改动，不动 `py/` 引擎。
 
 ---
@@ -182,9 +184,39 @@ AST 枚举结果（符号＋参数位＋出现公式）：`ctx@1`、`sections@1`
   内核对表：255 条身份逐行一致=True｜cargo test 全绿=True｜新鲜度=True
 ```
 
-### 4-7 潮汐门（`python3 py/tide_poc.py`，提交后重跑）
+### 4-7 总门禁（`python3 py/gates.py` 一次）
 
-见 §六「总门禁」。
+```
+  [FAIL] 证书  ← 12 张证书 10 绿；红 2 张＝CONV-01／CONV-07（mathlib 包未装配，env_missing，非证明失败）
+  [FAIL] 执法登记  ← 门禁台账最近一行 commit 82ce2497 ≠ HEAD（台账只在上一处全绿跑时写过行）
+  …（其余 26 道 PASS）
+  28 道门：26/28 绿
+```
+
+两红均非本批引入：`证书` 是 mathlib 环境缺件（干净 master 同红）；
+`执法登记` 依赖「台账最近一行＝HEAD 且全绿」，与 证书 红成链。
+**脱红对照**：`py/taskbook.py close --base master` 两趟对照以参数件声明基线 `["证书","执法登记"]`，
+第二趟 Δ=0（不劣于基线），七项检查 `failed: 0`。
+
+### 4-8 收口闸（`python3 py/taskbook.py close --worktree . --branch law/turn-as-count --base master --baseline <件>`）
+
+```
+commits           ok   4 笔提交；考题件：runtime/tests/test_i1_turn_graph_ledger.py
+exam_run          ok   考题实跑绿：test_i1_turn_graph_ledger:绿
+gates_compare     ok   第二趟不劣于第一趟（Δ=0 ≤ 带值 1；红 2 道：证书、执法登记）
+supplement        ok   重渲 diff 空＋handbook --check 绿
+commit_prefix     ok   前缀「feat」＋批号描述在位＋主题行合固定模板
+"failed": 0
+```
+
+### 4-9 真机运行时（`python3 py/runtime_tests.py`）
+
+```
+  46 件钉面：46/46 绿
+```
+
+（首跑 44/46：ONT-02 补了 `x`/`y` 量词后，`core/law/layer-boundary-loading.toml`
+的符号面对表必须同步；补 `x`、`y` 两字后两件转绿。）
 
 ---
 
