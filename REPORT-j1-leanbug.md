@@ -171,11 +171,26 @@ H1SubtypeTest：    Ran 4 tests … OK
 
 ---
 
-## 六、提交清单（细粒度，未 merge）
+## 六、与并行 I1 批的关系（施工期间 master 前进）
+
+开工基底是 `master@56c011e`；施工期间另一会话把 **I1 批** 合入 master（`22ecbef`）。
+I1 把 `wo.snap` 的签名从 `set claim -> content` 改成 `set claim -> id`——AGT-17 在**签名面**
+就不再触发 `id = content` 的等式转换，故 I1 自己的读数也是 14 本绿（降级 30、未定 17）。
+
+本支按开工基底施工（红线复现、根因、修法都成立），同时已做**跨批兼容核验**：
+用 I1 的法源＋本支的 `py/lean_sketch.py` 在临时副本复跑 → **14 绿、降级 30、未定 17、
+引擎/Lean 分歧 0**；本支回归考题也已改成**不绑具体签名的同构等式**（`st_idv = st_ct(st_idv)`），
+两套法源下均 4/4 通过。I1 未改 `py/lean_sketch.py`，代码面无冲突；
+合并后只需按 master 法源重渲 `generated/lean/` 与 `AGENTS.md`。
+
+---
+
+## 七、提交清单（细粒度，未 merge）
 
 1. `fix(lean): 齐次等式显式写出 coercion（AGT-17 真类型化）＋单条 Lean 拒收回退留痕`
 2. `test(j1): 混排误升红回归四例（引擎修正／真编译／单条回退／错误不吞）`
 3. `chore: 语义档重渲 14 本（H3/H5 签名合并后首次重渲；AGT-17 真类型化；头注新增判定不一致计数）`
 4. `docs: J1 报告入仓根＋AGENTS 重渲`（两份：报告本体、AGENTS 收入报告清单）
+5. `docs: 报告补门禁终读数与 --semantic 重渲操作注记`
 
 不 merge；close 以 `--base master` 另行收口。
