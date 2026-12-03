@@ -1158,9 +1158,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set * -> count"
+type = "∀ α. set α -> count"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L1 最小泛型：`set *` 收任意元素种类的集合（set claim／content／id…），非集合拒。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L2 完整泛型（G1 B2）：基数对任何元素种类都成立，故无界 `∀ α`（不加 bound 是假精确）；`set *` 是其糖。"
 
 [[symbol]]
 name = "covered"
