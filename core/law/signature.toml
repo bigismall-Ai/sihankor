@@ -63,10 +63,10 @@ name = "G_imp"
 kind = "meta"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "meta"
-type = ""
-term = ""
+type = "set id"
+term = "impl-graph"
 note = "论域记号：实现族的图。"
 
 [[symbol]]
@@ -250,10 +250,10 @@ name = "accept"
 kind = "predicate"
 arity = 1
 defined_in = "TID-09"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "receipt-accept"
 note = "下挂动词：回执判收下（一元）；左侧出现位：TID-09。"
 
 [[symbol]]
@@ -771,10 +771,10 @@ name = "audit.run"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-08"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "audit-run"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-08。"
 
 [[symbol]]
@@ -969,10 +969,10 @@ name = "child"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id"
+term = "child-task"
 note = "子任务关系。"
 
 [[symbol]]
@@ -991,10 +991,10 @@ name = "closed.test"
 kind = "predicate"
 arity = 1
 defined_in = "TID-05"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = "closed"
+type = "id"
+term = "closed-test"
 note = "下挂动词：合拢判断（一元）。"
 
 [[symbol]]
@@ -1068,10 +1068,10 @@ name = "committed"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "committed"
 note = "提交已发生。"
 
 [[symbol]]
@@ -1200,10 +1200,10 @@ name = "ctx"
 kind = "function"
 arity = 2
 defined_in = "CTX-01"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id -> set content"
+term = "context"
 note = "上下文装配；双读 1/2 元（单代理上下文／带轮次），候裁。"
 
 [[symbol]]
@@ -4829,10 +4829,10 @@ name = "active"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "lane-active"
 note = "函数：某并发泳道的活跃槽位数（AGT-45）。"
 
 [[symbol]]
@@ -5357,10 +5357,10 @@ name = "agt.running"
 kind = "function"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "state"
+term = "agent-running"
 note = "零元常量：成员态之执行中；以裸名出现，按零元用计。"
 
 [[symbol]]
@@ -5368,10 +5368,10 @@ name = "agt.idle"
 kind = "function"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "state"
+term = "agent-idle"
 note = "零元常量：成员态之闲置；以裸名出现，按零元用计。"
 
 [[symbol]]
@@ -5626,10 +5626,10 @@ name = "artifact_kind"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id"
+term = "artifact-kind"
 note = "会话交付物的产物类型（指向产物类型闭集）；批54 AGT-29。"
 
 [[symbol]]
@@ -5770,10 +5770,10 @@ name = "catalog_immutable"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "catalog-immutable"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
 name = "catalog_versioned"
@@ -5900,10 +5900,10 @@ name = "catalog"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> set claim"
+term = "catalog"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 # —— 批 57：AGT 冻结项收编（AGT-35..39 五式十七符号）——行随 intake 通道追加（rig 原样并集，零撞名）。——
@@ -5912,10 +5912,10 @@ name = "call_in_turn"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id"
+term = "call-in-turn"
 note = "一轮 t 内有调用 c；批57 AGT-35。"
 
 [[symbol]]
@@ -6033,10 +6033,10 @@ name = "call_state"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id"
+term = "call-state"
 note = "调用 c 当前的状态；批57 AGT-38。"
 
 [[symbol]]
@@ -6077,10 +6077,10 @@ name = "calls_in_turn"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id -> count"
+term = "calls-in-turn"
 note = "代理 a 在轮 t 内的调用数；批57 AGT-39。"
 
 [[symbol]]

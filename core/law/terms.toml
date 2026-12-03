@@ -1175,3 +1175,125 @@ aliases = []
 definition = "账本事件里记的三元组：哪一批、哪条命令、什么输出。"
 status = "proposed"
 anchor = "数据库记录（record）的三元元组读法；关系模型里的三元关系。"
+
+# ── 类型覆盖率分片 2 补词（2026-12-03）：符号表 stable 行各挂一词条 ──
+
+[[term]]
+id = "impl-graph"
+cn = "实现族图"
+aliases = []
+definition = "实现族之间的依赖关系组成的图。"
+status = "stable"
+anchor = "图论：实现依赖图（implementation dependency graph）。"
+
+[[term]]
+id = "receipt-accept"
+cn = "回执判收"
+aliases = []
+definition = "落潮回执收到的值与发出的值一致，判为收下。"
+status = "stable"
+anchor = "工业实践：消息确认（message acknowledgement／ack）。"
+
+[[term]]
+id = "lane-active"
+cn = "泳道活跃数"
+aliases = []
+definition = "一条并发泳道当前占用的活跃槽位数。"
+status = "stable"
+anchor = "工业实践：并发控制里的活跃数（active count／in-flight）。"
+
+[[term]]
+id = "agent-idle"
+cn = "成员闲置"
+aliases = []
+definition = "成员状态之一：闲置、没有在执行的调用。"
+status = "stable"
+anchor = "工业实践：代理或任务状态机里的 idle 状态。"
+
+[[term]]
+id = "agent-running"
+cn = "成员执行中"
+aliases = []
+definition = "成员状态之一：正在执行。"
+status = "stable"
+anchor = "工业实践：任务状态机里的 running 状态。"
+
+[[term]]
+id = "artifact-kind"
+cn = "产物类型"
+aliases = []
+definition = "会话交付物所属的产物类型，取闭集里的一个标识。"
+status = "stable"
+anchor = "工业实践：产物类型（artifact type）分类。"
+
+[[term]]
+id = "audit-run"
+cn = "审计跑"
+aliases = []
+definition = "对一个对象执行只读且幂等的审计。"
+status = "stable"
+anchor = "工业实践：审计运行（audit run）。"
+
+[[term]]
+id = "call-in-turn"
+cn = "轮内调用"
+aliases = []
+definition = "某一轮里发生的一次调用。"
+status = "stable"
+anchor = "公开术语：调用（call）；轮次（turn）为会话循环的一次迭代。"
+
+[[term]]
+id = "call-state"
+cn = "调用态"
+aliases = []
+definition = "一次调用当前所处的状态。"
+status = "stable"
+anchor = "工业实践：状态机里的状态（state）。"
+
+[[term]]
+id = "calls-in-turn"
+cn = "轮内调用数"
+aliases = []
+definition = "某代理在某一轮里的调用次数。"
+status = "stable"
+anchor = "工业实践：每轮调用计数（calls per turn）。"
+
+[[term]]
+id = "catalog"
+cn = "目录"
+aliases = []
+definition = "对某对象可用的检查项目录。"
+status = "stable"
+anchor = "工业实践：目录（catalog）或清单（manifest）。"
+
+[[term]]
+id = "catalog-immutable"
+cn = "目录不可变"
+aliases = []
+definition = "目录只读，登记后不再改动。"
+status = "stable"
+anchor = "工业实践：不可变基础设施（immutable infrastructure）。"
+
+[[term]]
+id = "child-task"
+cn = "子任务"
+aliases = []
+definition = "由父任务派生出的子任务。"
+status = "stable"
+anchor = "公开术语：树结构的子节点（child）；任务分解（task decomposition）。"
+
+[[term]]
+id = "closed-test"
+cn = "合拢判定"
+aliases = []
+definition = "涨落两侧对得上、可以落账的判定。"
+status = "stable"
+anchor = "工业实践：两阶段提交里的提交判定（commit decision）。"
+
+[[term]]
+id = "committed"
+cn = "已提交"
+aliases = []
+definition = "提交动作已经发生。"
+status = "stable"
+anchor = "工业实践：版本控制里的提交（commit）。"
