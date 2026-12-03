@@ -1233,10 +1233,10 @@ name = "ctx_version"
 kind = "function"
 arity = 2
 defined_in = "CTX-04"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id -> content"
+term = "context-version"
 note = "上下文规范形指纹。"
 
 [[symbol]]
@@ -1266,10 +1266,10 @@ name = "dag"
 kind = "predicate"
 arity = 1
 defined_in = "GRA-08"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "set id"
+term = "dag"
 note = "布尔位出现，按谓词记；左侧出现位：GRA-08。"
 
 [[symbol]]
@@ -1629,10 +1629,10 @@ name = "epoch"
 kind = "function"
 arity = 1
 defined_in = "AGT-16"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> content"
+term = "epoch"
 note = "项位被套用，按函数记；左侧出现位：AGT-16。"
 
 [[symbol]]
@@ -1775,10 +1775,10 @@ name = "fold"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set content -> content -> set id"
+term = "fold"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -1896,10 +1896,10 @@ name = "hits"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim -> claim"
+term = "hits"
 note = "定位条目命中本轮的一条证据需求（二元：条目、需求）；含路径、符号、行段三项对得上且有界，口径见 CTX-20。"
 
 [[symbol]]
@@ -2752,10 +2752,10 @@ name = "locator"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "locator-card"
 note = "本轮给该代理装了定位卡（一元：代理）；布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）；卡里条目见 entries，有据口径见 CTX-20。"
 
 [[symbol]]
@@ -2807,10 +2807,10 @@ name = "max_turns"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "max-turns"
 note = "代理轮数上限（工牌数据）。"
 
 [[symbol]]
@@ -4840,10 +4840,10 @@ name = "limit"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "lane-limit"
 note = "函数：某并发泳道的政策上限（AGT-45）。"
 
 [[symbol]]
@@ -5725,10 +5725,10 @@ name = "decidable"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim"
+term = "decidable"
 note = "检查 c 可判（有判据、跑得起来）；批54 AGT-33。"
 
 [[symbol]]
@@ -5736,10 +5736,10 @@ name = "llm_judge"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "claim"
+term = "llm-judge"
 note = "检查 c 的判卷者是 LLM（我方判卷零 LLM 红线的反面形态）；批54 AGT-34。"
 
 # —— 批 56：散册批 II（NPL 扩条·②provider 目录校验／D-12 权限判定序／
@@ -5967,10 +5967,10 @@ name = "last_progress"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id -> time"
+term = "last-progress"
 note = "成员 m 在窗口 t 上最后一次有进展的时刻；批57 AGT-36。"
 
 [[symbol]]
@@ -6022,10 +6022,10 @@ name = "finalized"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "finalized"
 note = "工作位 w 已强制收卷出终态；批57 AGT-37。"
 
 [[symbol]]
@@ -6088,10 +6088,10 @@ name = "max_calls"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "max-calls"
 note = "代理 a 一轮多调用上限（住 liveness-policy.toml）；批57 AGT-39。"
 
 # ── 批61 会话收敛（CONV-01..06；session-convergence.toml）────────────────
@@ -6320,10 +6320,10 @@ name = "ledger_ok"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "ledger-ok"
 note = "布尔位出现，按谓词记；批88 AGT-40：覆盖账本可用性。"
 
 [[symbol]]
@@ -6390,10 +6390,10 @@ name = "decision.conflict"
 kind = "predicate"
 arity = 2
 defined_in = "AGT-42"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "decision-conflict"
 note = "决策冲突谓词（作用域同＋前决同＋效果相异）；布尔位出现，按谓词记；左侧出现位：AGT-42。"
 
 [[symbol]]
@@ -6445,10 +6445,10 @@ name = "decision.redundant"
 kind = "predicate"
 arity = 2
 defined_in = "AGT-43"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id -> id"
+term = "decision-redundant"
 note = "决策冗余谓词（双向互收才算冗余）；布尔位出现，按谓词记；左侧出现位：AGT-43。"
 
 # ── P4-B CONV-07 收敛率（2026-12-03；分析档符号，P5-E 并轨时复核 type/term）─────

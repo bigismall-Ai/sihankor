@@ -1297,3 +1297,123 @@ aliases = []
 definition = "提交动作已经发生。"
 status = "stable"
 anchor = "工业实践：版本控制里的提交（commit）。"
+
+[[term]]
+id = "context-version"
+cn = "上下文版本"
+aliases = []
+definition = "一份上下文规范形的内容指纹。"
+status = "stable"
+anchor = "工业实践：内容寻址的版本号（content-addressed version）。"
+
+[[term]]
+id = "dag"
+cn = "有向无环图"
+aliases = []
+definition = "三族各自无环时，整张依赖图才是 DAG。"
+status = "stable"
+anchor = "图论：有向无环图（directed acyclic graph, DAG）。"
+
+[[term]]
+id = "decidable"
+cn = "可判"
+aliases = []
+definition = "一个检查有判据、跑得起来、能给出判定。"
+status = "stable"
+anchor = "计算理论：可判定性（decidability）。"
+
+[[term]]
+id = "decision-conflict"
+cn = "决策冲突"
+aliases = []
+definition = "同作用域、同前决而效果相异的决策对。"
+status = "stable"
+anchor = "工业实践：策略冲突检测（policy conflict detection）。"
+
+[[term]]
+id = "decision-redundant"
+cn = "决策冗余"
+aliases = []
+definition = "两条决策互相收纳，判定为等价。"
+status = "stable"
+anchor = "工业实践：策略冗余（policy redundancy）。"
+
+[[term]]
+id = "epoch"
+cn = "纪元"
+aliases = []
+definition = "一次会话内铭牌表的封口哈希。"
+status = "stable"
+anchor = "分布式系统：纪元（epoch）或世代号。"
+
+[[term]]
+id = "finalized"
+cn = "已收卷"
+aliases = []
+definition = "工作位已被强制收口，进入终态。"
+status = "stable"
+anchor = "工业实践：工作流终态（finalized state）。"
+
+[[term]]
+id = "fold"
+cn = "折叠"
+aliases = []
+definition = "用归约算子把账本依次折叠成一个结果。"
+status = "stable"
+anchor = "函数式编程：折叠（fold／reduce）。"
+
+[[term]]
+id = "hits"
+cn = "命中的"
+aliases = []
+definition = "定位条目命中本轮的一条证据需求。"
+status = "stable"
+anchor = "信息检索：命中（hit）。"
+
+[[term]]
+id = "last-progress"
+cn = "最后进展时刻"
+aliases = []
+definition = "成员在窗口内最后一次有进展的时刻。"
+status = "stable"
+anchor = "工业实践：活性检测的最后进展时间（last progress time）。"
+
+[[term]]
+id = "ledger-ok"
+cn = "账本可用"
+aliases = []
+definition = "覆盖账本可用，能作为判分的分母。"
+status = "stable"
+anchor = "工业实践：账本可用性检查（ledger health check）。"
+
+[[term]]
+id = "lane-limit"
+cn = "泳道上限"
+aliases = []
+definition = "一条并发泳道允许的政策上限。"
+status = "stable"
+anchor = "工业实践：并发上限（concurrency limit）。"
+
+[[term]]
+id = "llm-judge"
+cn = "模型判卷"
+aliases = []
+definition = "由大模型充当判卷者的检查。"
+status = "stable"
+anchor = "工业实践：模型作裁判（LLM-as-a-judge）。"
+
+[[term]]
+id = "max-calls"
+cn = "每轮调用上限"
+aliases = []
+definition = "一个代理在一轮里允许的最大调用数。"
+status = "stable"
+anchor = "工业实践：每轮调用配额（calls-per-turn quota）。"
+
+[[term]]
+id = "max-turns"
+cn = "轮数上限"
+aliases = []
+definition = "一个代理允许使用的最大轮数。"
+status = "stable"
+anchor = "工业实践：迭代次数上限（max iterations）。"
