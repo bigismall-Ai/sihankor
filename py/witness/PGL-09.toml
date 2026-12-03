@@ -1,0 +1,201 @@
+# 见证夹具：PGL-09（决定唯一）
+# 判据：core/mathematical-model/ledger.toml PGL-09；冲突对闭集住 core/law/ledger-policy.toml [page.conflict_pairs]。
+# 执法点：py/page_ledger/conflict.py conflicts／unresolved（同义并发异决＋裁决页只增）。
+# 赋值口径：sid／dh 的值是身份串；adjudged=有裁决页盖住双方；unresolved=红免真条件。
+
+
+[[case]]
+id = "C-PGL-09-a"
+fact = "PGL-09"
+expected = true
+note = "正例：同义并发异决、无裁决——红免如实立。"
+[case.domains]
+a = ["p1", "p2"]
+b = ["p1", "p2"]
+[[case.fn]]
+name = "sid"
+args = ["p1"]
+value = "sid:work"
+[[case.fn]]
+name = "sid"
+args = ["p2"]
+value = "sid:work"
+[[case.fn]]
+name = "dh"
+args = ["p1"]
+value = "dh:aa"
+[[case.fn]]
+name = "dh"
+args = ["p2"]
+value = "dh:bb"
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p2"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p2"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p1", "p2"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p2", "p1"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p1", "p1"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p2", "p2"]
+value = false
+[[case.fn]]
+name = "unresolved"
+args = ["p1", "p2"]
+value = true
+[[case.fn]]
+name = "unresolved"
+args = ["p2", "p1"]
+value = true
+[[case.fn]]
+name = "unresolved"
+args = ["p1", "p1"]
+value = false
+[[case.fn]]
+name = "unresolved"
+args = ["p2", "p2"]
+value = false
+
+[[case]]
+id = "C-PGL-09-b"
+fact = "PGL-09"
+expected = true
+note = "正例：裁决页盖住双方后红免消。"
+[case.domains]
+a = ["p1"]
+b = ["p2"]
+[[case.fn]]
+name = "sid"
+args = ["p1"]
+value = "sid:work"
+[[case.fn]]
+name = "sid"
+args = ["p2"]
+value = "sid:work"
+[[case.fn]]
+name = "dh"
+args = ["p1"]
+value = "dh:aa"
+[[case.fn]]
+name = "dh"
+args = ["p2"]
+value = "dh:bb"
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p2"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p1"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p1", "p2"]
+value = true
+[[case.fn]]
+name = "unresolved"
+args = ["p1", "p2"]
+value = false
+
+[[case]]
+id = "C-PGL-09-c"
+fact = "PGL-09"
+expected = false
+note = "负例：误报——先后有序不并发却报未裁红。"
+[case.domains]
+a = ["p1"]
+b = ["p2"]
+[[case.fn]]
+name = "sid"
+args = ["p1"]
+value = "sid:work"
+[[case.fn]]
+name = "sid"
+args = ["p2"]
+value = "sid:work"
+[[case.fn]]
+name = "dh"
+args = ["p1"]
+value = "dh:aa"
+[[case.fn]]
+name = "dh"
+args = ["p2"]
+value = "dh:bb"
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p2"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p1"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p1", "p2"]
+value = false
+[[case.fn]]
+name = "unresolved"
+args = ["p1", "p2"]
+value = true
+
+[[case]]
+id = "C-PGL-09-d"
+fact = "PGL-09"
+expected = false
+note = "负例：谎报未裁——已有裁决还挂着红。"
+[case.domains]
+a = ["p1"]
+b = ["p2"]
+[[case.fn]]
+name = "sid"
+args = ["p1"]
+value = "sid:work"
+[[case.fn]]
+name = "sid"
+args = ["p2"]
+value = "sid:work"
+[[case.fn]]
+name = "dh"
+args = ["p1"]
+value = "dh:aa"
+[[case.fn]]
+name = "dh"
+args = ["p2"]
+value = "dh:bb"
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "p2"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "p1"]
+value = false
+[[case.fn]]
+name = "adjudged"
+args = ["p1", "p2"]
+value = true
+[[case.fn]]
+name = "unresolved"
+args = ["p1", "p2"]
+value = true

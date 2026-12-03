@@ -30,11 +30,13 @@ accepts	predicate	1	2	ONT-17
 act	predicate	1	1	EVC-03
 active	function	1	1	
 acyclic	predicate	1	3	GRA-07
+adjudged	predicate	2	1	
 advanced	predicate	2	2	
 after	function	2	6	
 age	function	2	1	
 ahead	function	2	1	
 aligned	predicate	1	1	RT-06
+ancestor	predicate	2	5	
 anchor.candidate	predicate	1	1	
 anchor.edge.all	function	1	1	
 anchor.ekind	function	1	8	
@@ -72,8 +74,10 @@ audit_ok	predicate	0	1	AUD-05
 auto	predicate	1	3	NPL-12
 base	function	1	2	
 baseline	function	1	3	EVC-05
+batch	function	1	3	
 blob_stored	predicate	2	2	
 blob_written	predicate	1	1	
+body	function	1	2	
 branch	function	1	2	
 bridge	predicate	2	2	ONT-21
 brief	predicate	1	1	
@@ -88,6 +92,7 @@ candidates	function	1	2
 canon	function	1	7	
 canon_tuple	function	1	1	
 canonical	function	1	1	
+carries	predicate	1	1	
 catalog	function	1	2	
 catalog_immutable	predicate	1	1	
 catalog_read	predicate	1	1	
@@ -96,8 +101,11 @@ changed	predicate	2	1
 charter	function	1	1	
 check	function	1	4	
 checkpoint	predicate	2	1	
+checkpoint_red	predicate	1	1	PGL-14
 child	predicate	2	1	
 cited_pass	predicate	1	1	
+ckhead	predicate	1	3	
+ckpt	predicate	1	1	
 clean	predicate	1	1	
 close_after	function	1	1	
 close_ok	predicate	1	1	
@@ -119,9 +127,10 @@ connect	predicate	2	1	ONT-04
 consume	predicate	1	1	LSE-08
 consumed	function	1	5	
 contracting	predicate	2	1	
+control_page	predicate	1	1	
 convert	predicate	1	4	ONT-18
 cost	function	1	1	
-count	function	1	14	
+count	function	1	16	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
 covers_read	predicate	2	1	
@@ -160,6 +169,7 @@ derived_from	predicate	2	2	GRA-10
 destructive	predicate	2	1	CONV-04
 dev.record	function	3	1	
 devices	function	1	1	
+dh	function	1	2	
 disp.derived	predicate	1	1	
 disp.move	predicate	3	1	
 disp.pending	predicate	1	1	
@@ -192,6 +202,7 @@ executor	function	1	1
 expired_set	function	1	1	
 failure_circuit_max	function	1	1	
 falsified	predicate	1	1	
+fields	function	1	1	
 final	predicate	1	1	
 finalized	predicate	1	1	
 fingerprint	function	1	2	
@@ -209,6 +220,7 @@ gate	function	1	6
 gate_bound	predicate	1	1	
 gateway	function	1	1	
 gen	function	1	1	
+genesis	predicate	1	1	
 get	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
@@ -312,6 +324,7 @@ logged	predicate	1	2
 logged_span	predicate	3	1	
 lossless_ok	predicate	1	1	
 lossless_tried	predicate	1	1	
+manifest	predicate	2	2	
 match	predicate	2	1	
 max_calls	function	1	1	
 max_turns	function	1	1	
@@ -325,6 +338,7 @@ min_ratio	function	1	1
 minted	predicate	1	3	RT-07
 missing	function	1	2	
 moved	predicate	3	2	
+mset	function	1	1	
 must_review	predicate	1	1	
 must_review_cmd	predicate	1	1	
 named	predicate	1	2	
@@ -333,6 +347,7 @@ new_fact	predicate	2	1
 next_state	function	1	2	
 nil	meta	0	4	
 no_lesson	predicate	1	1	
+nodup	predicate	1	1	
 normalize	predicate	1	3	ONT-20
 not_evictable	predicate	1	2	
 now	function	1	1	
@@ -340,6 +355,7 @@ nudge_after	function	1	2
 nudged	predicate	1	2	
 object_state	function	1	14	
 open	function	1	1	
+openf	function	1	1	
 original	function	1	1	
 orphan	predicate	1	1	AUD-02
 out	function	1	9	
@@ -352,6 +368,7 @@ owns	function	1	3
 p90	function	1	1	
 paired	predicate	1	2	TID-10
 param	predicate	1	2	ONT-16
+parents	function	1	2	
 parseable	predicate	1	4	NPL-11
 pass_all	predicate	1	2	TID-12
 pass_hist	function	1	1	
@@ -365,6 +382,7 @@ pending_sign	predicate	1	1
 perm_conflict	predicate	2	1	
 perm_verdict	function	1	5	
 permanent	predicate	1	1	
+pid	function	1	3	
 plan.component	predicate	1	2	ONT-15
 plan.of	function	1	5	
 plan_cyclic	predicate	1	1	
@@ -414,6 +432,7 @@ reject	predicate	1	1
 rejected	predicate	2	1	
 render	function	1	1	
 renewed	predicate	1	1	
+rep	function	1	1	
 repair	predicate	1	1	
 replay	predicate	1	2	
 repo.commit	predicate	1	1	
@@ -447,6 +466,7 @@ settled	predicate	1	4
 share	function	1	1	
 shared	function	2	2	
 shrink_logged	predicate	1	1	
+sid	function	1	2	
 sig	function	1	11	ONT-01
 sign_policy	function	1	1	
 signed	predicate	2	1	
@@ -505,7 +525,9 @@ turn	predicate	2	2
 turns	function	1	1	
 unc	function	1	2	
 unchanged	predicate	1	1	
+union	function	2	5	
 unit_budget	function	1	2	
+unresolved	predicate	2	1	
 untrusted	predicate	1	1	
 usage	function	1	3	
 value_const	predicate	1	1	

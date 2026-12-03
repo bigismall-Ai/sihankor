@@ -1,0 +1,398 @@
+# 整册单一有限模型 —— ledger（整册模型·非单条场景）
+#
+# 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
+# 声明并逐条复算：本册 7 条公式在同一有限模型下同时为真。
+#
+# 世界观（人话）：一本五页的小账——创世页 g1，两笔观察 p1／p2（同批 b1、同语义、
+# 异决：并发冲突对，未裁决），清单 m1 盖住批 b1 的两页业务页（p1、p2 的后代），
+# 检查点 c1 盖住全部非控制页（岔头无、漏盖无）。页号各按各的页体算（内容寻址），
+# 父指针全在册、无环；公开字段恰为闭集、不搬原文；按页号并集自并还原。
+# 这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+
+[model]
+book = "ledger"
+kind = "whole-book"
+note = "整册模型：五页小账（创世 g1＋两观察 p1/p2＋清单 m1＋检查点 c1）；p1/p2 是未裁冲突对；批 b1 恰一份清单；检查点单头全覆盖。"
+
+[assign]
+Pg = ["g1", "p1", "p2", "m1", "c1"]
+"ledger.control" = "batch:control"
+
+[domains]
+p = ["g1", "p1", "p2", "m1", "c1"]
+q = ["g1", "p1", "p2", "m1", "c1"]
+a = ["p1", "p2"]
+b = ["p1", "p2"]
+x = [["g1", "p1", "p2", "m1", "c1"]]
+bt = ["b1"]
+m = ["m1"]
+m2 = ["m1"]
+c = ["c1"]
+c1 = ["c1"]
+c2 = ["c1"]
+
+# ---- PGL-01：内容寻址（页号各按各的页体算） ----
+[[fn]]
+name = "pid"
+args = ["g1"]
+value = "pg:01"
+[[fn]]
+name = "pid"
+args = ["p1"]
+value = "pg:11"
+[[fn]]
+name = "pid"
+args = ["p2"]
+value = "pg:12"
+[[fn]]
+name = "pid"
+args = ["m1"]
+value = "pg:21"
+[[fn]]
+name = "pid"
+args = ["c1"]
+value = "pg:31"
+[[fn]]
+name = "rep"
+args = ["g1"]
+value = "pg:01"
+[[fn]]
+name = "rep"
+args = ["p1"]
+value = "pg:11"
+[[fn]]
+name = "rep"
+args = ["p2"]
+value = "pg:12"
+[[fn]]
+name = "rep"
+args = ["m1"]
+value = "pg:21"
+[[fn]]
+name = "rep"
+args = ["c1"]
+value = "pg:31"
+[[fn]]
+name = "body"
+args = ["g1"]
+value = "body-g"
+[[fn]]
+name = "body"
+args = ["p1"]
+value = "body-1"
+[[fn]]
+name = "body"
+args = ["p2"]
+value = "body-2"
+[[fn]]
+name = "body"
+args = ["m1"]
+value = "body-m"
+[[fn]]
+name = "body"
+args = ["c1"]
+value = "body-c"
+
+# ---- PGL-03：因果闭合（创世空父、父都在册、无环） ----
+[[fn]]
+name = "parents"
+args = ["g1"]
+value = []
+[[fn]]
+name = "parents"
+args = ["p1"]
+value = ["g1"]
+[[fn]]
+name = "parents"
+args = ["p2"]
+value = ["g1"]
+[[fn]]
+name = "parents"
+args = ["m1"]
+value = ["p1", "p2"]
+[[fn]]
+name = "parents"
+args = ["c1"]
+value = ["m1"]
+[[fn]]
+name = "genesis"
+args = ["g1"]
+value = true
+[[fn]]
+name = "genesis"
+args = ["p1"]
+value = false
+[[fn]]
+name = "genesis"
+args = ["p2"]
+value = false
+[[fn]]
+name = "genesis"
+args = ["m1"]
+value = false
+[[fn]]
+name = "genesis"
+args = ["c1"]
+value = false
+[[fn]]
+name = "count"
+args = [[]]
+value = 0
+[[fn]]
+name = "count"
+args = [["g1"]]
+value = 1
+[[fn]]
+name = "count"
+args = [["p1", "p2"]]
+value = 2
+[[fn]]
+name = "count"
+args = [["m1"]]
+value = 1
+[[fn]]
+name = "ancestor"
+args = ["g1", "g1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["p1", "p1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["p2", "p2"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["m1", "m1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["c1", "c1"]
+value = false
+
+# ---- PGL-04：并集幂等（自并还原） ----
+[[fn]]
+name = "nodup"
+args = [["g1", "p1", "p2", "m1", "c1"]]
+value = true
+[[fn]]
+name = "union"
+args = [["g1", "p1", "p2", "m1", "c1"], ["g1", "p1", "p2", "m1", "c1"]]
+value = ["g1", "p1", "p2", "m1", "c1"]
+
+# ---- PGL-06：脱敏边界（字段恰为闭集、不搬原文） ----
+[[fn]]
+name = "fields"
+args = ["g1"]
+value = ["kind", "ts"]
+[[fn]]
+name = "openf"
+args = ["g1"]
+value = ["kind", "ts"]
+[[fn]]
+name = "fields"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[fn]]
+name = "openf"
+args = ["p1"]
+value = ["entity_key", "ts"]
+[[fn]]
+name = "fields"
+args = ["p2"]
+value = ["entity_key", "ts"]
+[[fn]]
+name = "openf"
+args = ["p2"]
+value = ["entity_key", "ts"]
+[[fn]]
+name = "fields"
+args = ["m1"]
+value = ["batch_id", "page_count"]
+[[fn]]
+name = "openf"
+args = ["m1"]
+value = ["batch_id", "page_count"]
+[[fn]]
+name = "fields"
+args = ["c1"]
+value = ["heads", "set_root"]
+[[fn]]
+name = "openf"
+args = ["c1"]
+value = ["heads", "set_root"]
+[[fn]]
+name = "carries"
+args = ["g1"]
+value = false
+[[fn]]
+name = "carries"
+args = ["p1"]
+value = false
+[[fn]]
+name = "carries"
+args = ["p2"]
+value = false
+[[fn]]
+name = "carries"
+args = ["m1"]
+value = false
+[[fn]]
+name = "carries"
+args = ["c1"]
+value = false
+
+# ---- PGL-09：决定唯一（p1/p2 并发异决、未裁决；其余对无红免） ----
+[[fn]]
+name = "sid"
+args = ["p1"]
+value = "sid:w1"
+[[fn]]
+name = "sid"
+args = ["p2"]
+value = "sid:w1"
+[[fn]]
+name = "dh"
+args = ["p1"]
+value = "dh:a"
+[[fn]]
+name = "dh"
+args = ["p2"]
+value = "dh:b"
+[[fn]]
+name = "ancestor"
+args = ["p1", "p2"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["p2", "p1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["p1", "p1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["p2", "p2"]
+value = false
+[[fn]]
+name = "adjudged"
+args = ["p1", "p2"]
+value = false
+[[fn]]
+name = "adjudged"
+args = ["p2", "p1"]
+value = false
+[[fn]]
+name = "adjudged"
+args = ["p1", "p1"]
+value = false
+[[fn]]
+name = "adjudged"
+args = ["p2", "p2"]
+value = false
+[[fn]]
+name = "unresolved"
+args = ["p1", "p2"]
+value = true
+[[fn]]
+name = "unresolved"
+args = ["p2", "p1"]
+value = true
+[[fn]]
+name = "unresolved"
+args = ["p1", "p1"]
+value = false
+[[fn]]
+name = "unresolved"
+args = ["p2", "p2"]
+value = false
+
+# ---- PGL-13：批清单完整（批 b1 恰一份清单、集合相等、页页被盖） ----
+[[fn]]
+name = "batch"
+args = ["b1"]
+value = ["p1", "p2"]
+[[fn]]
+name = "manifest"
+args = ["m1", "b1"]
+value = true
+[[fn]]
+name = "mset"
+args = ["m1"]
+value = ["p1", "p2"]
+[[fn]]
+name = "ancestor"
+args = ["g1", "m1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["p1", "m1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["p2", "m1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["m1", "m1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["c1", "m1"]
+value = true
+
+# ---- PGL-14：检查点单调（单检查点头、非控制页页页有锚） ----
+[[fn]]
+name = "checkpoint_red"
+args = [["g1", "p1", "p2", "m1", "c1"]]
+value = false
+[[fn]]
+name = "ckhead"
+args = ["c1"]
+value = true
+[[fn]]
+name = "ckpt"
+args = ["c1"]
+value = true
+[[fn]]
+name = "control_page"
+args = ["g1"]
+value = true
+[[fn]]
+name = "control_page"
+args = ["c1"]
+value = true
+[[fn]]
+name = "control_page"
+args = ["p1"]
+value = false
+[[fn]]
+name = "control_page"
+args = ["p2"]
+value = false
+[[fn]]
+name = "control_page"
+args = ["m1"]
+value = false
+[[fn]]
+name = "ancestor"
+args = ["g1", "c1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["p1", "c1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["p2", "c1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["m1", "c1"]
+value = true
+[[fn]]
+name = "ancestor"
+args = ["c1", "c1"]
+value = false

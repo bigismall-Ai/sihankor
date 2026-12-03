@@ -1,0 +1,193 @@
+# 见证夹具：PGL-13（批清单完整）
+# 判据：core/mathematical-model/ledger.toml PGL-13；批键与控制批名住 core/law/ledger-policy.toml [page]。
+# 执法点：py/page_ledger/manifest.py verify_manifest（集合相等＋批内汇合＋每批恰一份）。
+# 赋值口径：batch(b)=批内业务页（不含清单与控制页）；mset(m)=清单声明页号集；ledger.control 按零元常量赋值。
+
+
+[[case]]
+id = "C-PGL-13-a"
+fact = "PGL-13"
+expected = true
+note = "正例：实批恰一份清单，集合相等且页页被盖。"
+[case.assign]
+"ledger.control" = "batch:control"
+[case.domains]
+bt = ["b1", "b0"]
+m = ["m1"]
+m2 = ["m1"]
+p = ["g1", "p1", "p2", "m1", "c1"]
+[[case.fn]]
+name = "batch"
+args = ["b1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "batch"
+args = ["b0"]
+value = []
+[[case.fn]]
+name = "count"
+args = [["p1", "p2"]]
+value = 2
+[[case.fn]]
+name = "count"
+args = [[""]]
+value = 0
+[[case.fn]]
+name = "manifest"
+args = ["m1", "b1"]
+value = true
+[[case.fn]]
+name = "manifest"
+args = ["m1", "b0"]
+value = false
+[[case.fn]]
+name = "mset"
+args = ["m1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["g1", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["m1", "m1"]
+value = false
+[[case.fn]]
+name = "ancestor"
+args = ["c1", "m1"]
+value = true
+
+[[case]]
+id = "C-PGL-13-b"
+fact = "PGL-13"
+expected = false
+note = "负例：一个批两份清单——唯一性破。"
+[case.assign]
+"ledger.control" = "batch:control"
+[case.domains]
+bt = ["b1"]
+m = ["m1", "m9"]
+m2 = ["m1", "m9"]
+p = ["p1", "p2"]
+[[case.fn]]
+name = "batch"
+args = ["b1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "count"
+args = [["p1", "p2"]]
+value = 2
+[[case.fn]]
+name = "manifest"
+args = ["m1", "b1"]
+value = true
+[[case.fn]]
+name = "manifest"
+args = ["m9", "b1"]
+value = true
+[[case.fn]]
+name = "mset"
+args = ["m1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "mset"
+args = ["m9"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "m9"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "m9"]
+value = true
+
+[[case]]
+id = "C-PGL-13-c"
+fact = "PGL-13"
+expected = false
+note = "负例：清单不是批内每页的后代——p2 没被盖。"
+[case.assign]
+"ledger.control" = "batch:control"
+[case.domains]
+bt = ["b1"]
+m = ["m1"]
+m2 = ["m1"]
+p = ["p1", "p2"]
+[[case.fn]]
+name = "batch"
+args = ["b1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "count"
+args = [["p1", "p2"]]
+value = 2
+[[case.fn]]
+name = "manifest"
+args = ["m1", "b1"]
+value = true
+[[case.fn]]
+name = "mset"
+args = ["m1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "m1"]
+value = false
+
+[[case]]
+id = "C-PGL-13-d"
+fact = "PGL-13"
+expected = false
+note = "负例：清单漏页——声明的页号集与批面集合不等。"
+[case.assign]
+"ledger.control" = "batch:control"
+[case.domains]
+bt = ["b1"]
+m = ["m1"]
+m2 = ["m1"]
+p = ["p1", "p2"]
+[[case.fn]]
+name = "batch"
+args = ["b1"]
+value = ["p1", "p2"]
+[[case.fn]]
+name = "count"
+args = [["p1", "p2"]]
+value = 2
+[[case.fn]]
+name = "manifest"
+args = ["m1", "b1"]
+value = true
+[[case.fn]]
+name = "mset"
+args = ["m1"]
+value = ["p1"]
+[[case.fn]]
+name = "ancestor"
+args = ["p1", "m1"]
+value = true
+[[case.fn]]
+name = "ancestor"
+args = ["p2", "m1"]
+value = true

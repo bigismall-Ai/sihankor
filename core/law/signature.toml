@@ -6443,3 +6443,268 @@ role = "primitive"
 type = "id -> id -> real"
 term = ""
 note = "dist(x, y)：两点间距离（度量空间）；P4-B CONV-07。"
+
+# ── 活页账 v2 规矩册（PGL-01..14；ledger.toml）────────────────────────────
+[[symbol]]
+name = "Pg"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "账的页集合（自由变量，见证夹具给有限域）；活页账规矩册批 PGL-01。"
+
+[[symbol]]
+name = "pid"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "pid(p)：页 p 落账的页号（pg:<hex>）；PGL-01。"
+
+[[symbol]]
+name = "rep"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "rep(p)：按页体内容重算的页号（页体规范形哈希）；PGL-01。"
+
+[[symbol]]
+name = "body"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "body(p)：页 p 去页号后的规范形页体（同号必同体的载体）；PGL-01。"
+
+[[symbol]]
+name = "genesis"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "genesis(p)：p 是创世页（唯一允许空父的页）；PGL-03。"
+
+[[symbol]]
+name = "parents"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "parents(p)：页 p 的父页号集（只参与因果边）；PGL-03。"
+
+[[symbol]]
+name = "ancestor"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "ancestor(a, b)：a 是 b 的祖先（parents 边可达，不含自身）；PGL-03/09/13/14。（名避 anchor 册自由变量 anc——规矩册批改定）"
+
+[[symbol]]
+name = "nodup"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "nodup(x)：集合 x 无重复元素（并集幂等的规范形前提）；PGL-04。"
+
+[[symbol]]
+name = "union"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id -> set id -> set id"
+term = ""
+note = "union(x, y)：按页号并集（同号同字节去重；异字节同号即拒——拒绝面不入式）；PGL-04。"
+
+[[symbol]]
+name = "fields"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "fields(p)：页 p 实际收下的字段名集；PGL-06。"
+
+[[symbol]]
+name = "openf"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "openf(p)：政策件为 p 的 kind 声明的公开字段闭集（一字段不多一字段不少）；PGL-06。"
+
+[[symbol]]
+name = "carries"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "carries(p)：页 p 搬进了敏感原文（v2 live 页禁；legacy 页豁免）；PGL-06。"
+
+[[symbol]]
+name = "sid"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "sid(p)：页 p 的语义身份（sid:<hex>，语义字段决定）；PGL-09。"
+
+[[symbol]]
+name = "dh"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "dh(p)：页 p 的决定哈希（dh:<hex>，决定字段决定；无决定字段为空）；PGL-09。"
+
+[[symbol]]
+name = "adjudged"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "adjudged(a, b)：冲突对 (a, b) 已有裁决页盖住（裁决页是双方后代）；PGL-09。"
+
+[[symbol]]
+name = "unresolved"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "unresolved(a, b)：冲突对 (a, b) 未裁决（出红免的真条件）；PGL-09。"
+
+[[symbol]]
+name = "manifest"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "manifest(m, b)：m 是批 b 的清单页（kind=batch_manifest）；PGL-13。"
+
+[[symbol]]
+name = "mset"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "mset(m)：清单 m 声明的覆盖页号集（重算根＋条数判定集合相等）；PGL-13。"
+
+[[symbol]]
+name = "batch"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "batch(b)：批 b 的业务页号集（不含清单页与控制页）；PGL-13。"
+
+[[symbol]]
+name = "ledger.control"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "控制批名常量（政策件 [page].batch_control，控制页专用批）；PGL-13。"
+
+[[symbol]]
+name = "checkpoint_red"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "checkpoint_red(Pg)：账 Pg 的检查点面出红（岔头或非控制页漏盖）；PGL-14。"
+
+[[symbol]]
+name = "ckhead"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "ckhead(c)：c 是当前检查点头（未被别的检查点作祖先的检查点）；PGL-14。"
+
+[[symbol]]
+name = "ckpt"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "ckpt(c)：c 是检查点页（kind=checkpoint）；PGL-14。"
+
+[[symbol]]
+name = "control_page"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = ""
+note = "control_page(p)：p 是控制页（genesis／checkpoint，检查点覆盖豁免面）；PGL-14。（名避 memory 册自由变量 control——规矩册批改定）"

@@ -1,4 +1,4 @@
-<!-- source: identities@f6966e0e47473d64 template@vt:38adb09820f40e06 -->
+<!-- source: identities@8a54478ce6a4e0e7 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,12 +25,12 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@f6966e0e47473d64 template@vt:38adb09820f40e06 · 公式 255 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@8a54478ce6a4e0e7 template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>255</div><div class=k>公式</div></div>
+<div class=card><div class='n '>262</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
-<div class=card><div class='n '>255</div><div class=k>有出处且有见证</div></div>
+<div class=card><div class='n '>262</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
@@ -537,6 +537,13 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-262'><td><code>M-262</code></td><td>记忆注入活跃态律（MEM-15）：只有 status=active 的记忆才能进入召回与上下文注入；隔离件不参与 BM25 召回、配额与容量淘汰。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MEM-15"><code>MEM-15</code></a></td><td class=muted>出处：记忆写入隔离批；执法面＝runtime/sihruntime/devices.py:memory_retrieve；见证 py/witness/MEM-15.toml。</td></tr>
 <tr id='m-M-263'><td><code>M-263</code></td><td>并发硬上限律（AGT-45）：施工与调研两条泳道分别持 4 个 OS 文件锁槽，活跃数不得超过政策上限；taskbook 派单、网关工具执行、评测 harness 三处真拦，槽满即拒。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-45"><code>AGT-45</code></a></td><td class=muted>出处：4+4 并发执法批；执法面＝runtime/sihruntime/concurrency.py、py/taskbook.py:dispatch、runtime/sihruntime/gateway.py:invoke；见证 py/witness/AGT-45.toml。</td></tr>
 <tr id='m-M-264'><td><code>M-264</code></td><td>压缩迭代的几何收敛率（CONV-07）：T 是压缩映射、压缩常数 0 ≤ λ &lt; 1 时，对任意 ε &gt; 0 存在步数 N，此后迭代点到不动点的距离都小于 ε——收敛不只「会停」，还给跨轮快慢。机器证明住分析档 core/law/axioms/analysis/Convergence.lean（Analysis.dist_iterate_fixedPoint_le 等七定理，mathlib)；条文不挂 derived_from（方向是定理→条文，不是条文→条文），也不挂在册公理（证明自足于 mathlib）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-CONV-07"><code>CONV-07</code></a></td><td class=muted>出处：P4 首证（REPORT-p4-first-proof.md §四候选原文＋§五分析档证书卡点；P4-B 落册批补公式级证书分档）；见证 py/witness/CONV-07.toml（正例／误差不缩负例／非压缩空真臂）；定理文件＝core/law/axioms/analysis/Convergence.lean。</td></tr>
+<tr id='m-M-265'><td><code>M-265</code></td><td>内容寻址律（PGL-01）：页号＝页体规范形的哈希——落账页号必须与按页体重算的页号一致，且同号两页的页体必同（改一字即换号，篡改页体必被 page_id 重算逮住）。执法面＝py/page_ledger/page.py 的 compute_page_id／validate_page（自寻址重算）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-01"><code>PGL-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-266'><td><code>M-266</code></td><td>因果闭合律（PGL-03）：账上的页页页有据——只有创世页可以无父，其余页必带父指针，父页号全在册（引用不指空），且沿父边不走回自己（无环）。执法面＝py/page_ledger/dag.py 的 validate（父缺失／环／空父三查）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-03"><code>PGL-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-267'><td><code>M-267</code></td><td>并集幂等律（PGL-04）：按页号并集不增不删——把已并过的账再并一遍、无论先并哪边，得到的还是同一册页集（同号同字节去重；同号异字节在执法面拒绝，不入式）。执法面＝py/page_ledger/dag.py 的 union（按 page_id 并集）；机器证明＝core/law/axioms/PGL-04.lean（核心档零依赖，规范形账册上的自并恒等）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-04"><code>PGL-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-268'><td><code>M-268</code></td><td>脱敏边界律（PGL-06）：页面只收政策件声明的公开字段（一字段不多一字段不少），敏感原文不搬进账——原文留在原系统，页上只写引用。执法点＝py/page_ledger/page.py 的 validate_page（public 闭集查）；A2（[page].sensitive_fields 置空）落地前本条登记态如实登 pure_law。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-06"><code>PGL-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-269'><td><code>M-269</code></td><td>决定唯一律（PGL-09）：同一语义身份的两页若互不为祖先而决定哈希不同，就是冲突；冲突出红免当且仅当还没有裁决页盖住双方（裁决页只增不删，裁决即双方后代）。执法面＝py/page_ledger/conflict.py 的 conflicts／unresolved。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-09"><code>PGL-09</code></a></td><td class=muted></td></tr>
+<tr id='m-M-270'><td><code>M-270</code></td><td>批清单完整律（PGL-13）：每个有业务页的非控制批有且只有一份清单页——清单声明的页号集与批内业务页集合相等（重算根＋条数判定，不是列了的在就行），且清单是批内每页的后代（批内页页被盖）；空批与控制批不建清单。执法面＝py/page_ledger/manifest.py 的 verify_manifest。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-13"><code>PGL-13</code></a></td><td class=muted></td></tr>
+<tr id='m-M-271'><td><code>M-271</code></td><td>检查点单调律（PGL-14）：检查点锚只进不退——账上不许有两个并存的检查点头（后检查点必须把当前检查点头都收进祖先，分叉即红「需合并检查点」）；开了覆盖面（require-checkpoint）后，每个非控制页必须能沿父边够到某个检查点头，漏盖即红。执法面＝py/page_ledger/checkpoint.py 的 verify_monotonic／uncovered。</td><td>—</td><td class=ok>derived</td><td><a href="#f-PGL-14"><code>PGL-14</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>
