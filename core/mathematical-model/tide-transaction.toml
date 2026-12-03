@@ -165,7 +165,7 @@ axiom_context = ["AX-HASH", "AX-PAIRING"]
 [[formula]]
 fact_id = "TID-12"
 semantic_label = "重算全过"
-expression = "pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute(u)) = hash(out(u))"
+expression = "pass_all(x) ⟺ ∀ u . u ∈ closure(G, x) → hash(recompute_trace(u)) = hash(out(u))"
 gloss = "波及到的每点重算都对得上。"
 derived_from = ["TID-01", "TID-02"]
 axiom_context = ["AX-HASH", "AX-PAIRING"]
@@ -181,7 +181,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
-expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute(u) ≤ 1"
+expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1"
 gloss = "各走一趟就到头，不会停不下来。"
 derived_from = ["TID-03", "TID-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]

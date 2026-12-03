@@ -1,0 +1,48 @@
+# 指纹变更申报：S2 拆名第一波·低风险第 1 条（recompute）。
+# 依据：recompute(u) ≤ 1 要序数、hash(recompute(u)) 要内容——一名两义，拆开。
+# 只换名字，不动语义：recompute_trace＝内容读法（TID-12 的 hash(...) 位置）；
+#                     recompute_count＝序数读法（THM-01 的 ≤ 1 位置）。
+# 下游派生条身份随上游变（身份含上游身份），一并逐条申报。
+# 裁定引用落到类型层父裁定 p2-type-names。
+
+[[rebase]]
+fact_id = "TID-12"
+old = "si:981da198de0856f0"
+new = "si:afa686a98da3ad64"
+reason = "recompute→recompute_trace（内容读法：hash(recompute_trace(u))）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "THM-01"
+old = "si:a0a6680fb34fb604"
+new = "si:25ca7556e54df00e"
+reason = "recompute→recompute_count（序数读法：recompute_count(u) ≤ 1）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-03"
+old = "si:1d3091c1af7add61"
+new = "si:e80f2feee5079cce"
+reason = "上游身份变（derived_from 含 TID-12——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "ANC-06"
+old = "si:d069eb45f9e3527d"
+new = "si:5841d744c9c382f3"
+reason = "上游身份变（derived_from 含 ANC-03／TID-06——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVC-01"
+old = "si:59585c73ab526460"
+new = "si:ce09019bce1681ad"
+reason = "上游身份变（derived_from 含 TID-12——拆名波及）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "EVC-02"
+old = "si:3a65cd9ff5aeb31b"
+new = "si:5c24521ce2cbac59"
+reason = "上游身份变（derived_from 含 TID-12——拆名波及）"
+ruling = "p2-type-names"

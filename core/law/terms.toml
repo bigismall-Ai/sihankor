@@ -1098,3 +1098,21 @@ aliases = ["declared"]
 definition = "在数据件里显式写出、机器可读的那个值（不是推导出来的）。"
 status = "proposed"
 anchor = "工业实践：声明式配置（declarative configuration）。"
+
+# —— S2 拆名三条（recompute／turn／plate）新增词条：只收拆出的新名 ——
+
+[[term]]
+id = "recompute-count"
+cn = "重算次数"
+aliases = []
+definition = "同一对象在一趟重算里被算过几次（序数读法）。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照算法分析的重算计数（recomputation count）。"
+
+[[term]]
+id = "recompute-trace"
+cn = "重算结果"
+aliases = []
+definition = "重算得出的那段内容，可再取其指纹与账上对账。"
+status = "proposed"
+anchor = "工业实践：重算产物及其摘要（recomputed artifact／digest）。"

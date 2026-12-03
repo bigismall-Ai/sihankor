@@ -257,7 +257,7 @@ args = ["x1"]
 value = true
 
 [[fn]]
-name = "recompute"
+name = "recompute_trace"
 args = ["u1"]
 value = "rc1"
 
