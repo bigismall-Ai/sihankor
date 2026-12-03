@@ -2,32 +2,26 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 18 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  骨架零件（只保类型，不表达语义）：
-    U : Type                     —— 统一论域（参数与返回值同型）
-    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
-    uNum : Nat → U               —— 数字字面量进论域
-    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
-    boolOf : Prop → U            —— 谓词落到项位的过桥
-    uBool : U → Prop             —— 项落到布尔位的过桥
-    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
-    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
-
-  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
-        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
-
-  本册改写/降级 1 处（逐条注释在公理上方）：
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（6 条公式定不了类型）。
+  引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
+  混排：1 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 1 次；用过转换的公式：NPL-18。
+  本册降级 1 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · NPL-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+
+  骨架零件（旧译法侧，只保类型，不表达语义）：
+    U : Type｜Mem Subset : U → U → Prop｜uNum Pair boolOf uBool｜uAdd…uGt
 -/
 
 set_option autoImplicit false
 
--- ── 骨架零件 ──────────────────────────────────────────────
+-- ── 骨架零件（旧译法侧）────────────────────────────────────
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
 axiom Pair : U → U → U
 
--- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+-- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom Registry : U
 axiom audit.run : U → Prop
 axiom auto : U → Prop
@@ -46,9 +40,6 @@ axiom needs_human : U → Prop
 axiom nil : U
 axiom none : U
 axiom parseable : U → Prop
-axiom path_blocked : U → Prop
-axiom path_stopped : U → Prop
-axiom path_switched : U → Prop
 axiom perm_conflict : U → U → Prop
 axiom perm_verdict : U → U
 axiom plate_of : U → U
@@ -59,6 +50,19 @@ axiom stored : U → Prop
 axiom stricter_of : U → U → U
 axiom suspect : U → U → Prop
 axiom tide.process : U
+
+-- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SContent : Type
+axiom SId : Type
+axiom coerce_id_content : SId → SContent
+noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
+
+-- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
+namespace Coerced
+axiom path_blocked : SId → Prop
+axiom path_stopped : SContent → Prop
+axiom path_switched : SId → Prop
+end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -137,7 +141,7 @@ axiom F_NPL_16 (c : U) : ((catalog_read c) → (And (catalog_immutable c) (catal
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_NPL_17 (r deny ask allow s : U) : (And (Or (Or (Eq (perm_verdict r) deny) (Eq (perm_verdict r) ask)) (Eq (perm_verdict r) allow)) ((perm_conflict r s) → (Eq (decided_by r s) (stricter_of (perm_verdict r) (perm_verdict s)))))
 
--- [NPL-18] 不擅自降级
+-- [NPL-18] 不擅自降级（真类型，经 coercion）
 --   原文：path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_NPL_18 (p : U) : ((path_blocked p) → (And (path_stopped p) (Not (path_switched p))))
+--   注：coercion id→content（path_stopped 的实参）
+axiom F_NPL_18 (p : SId) : ((Coerced.path_blocked p) → (And (Coerced.path_stopped p) (Not (Coerced.path_switched p))))

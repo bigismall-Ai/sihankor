@@ -2,20 +2,11 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：tide-transaction｜公式 38 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  骨架零件（只保类型，不表达语义）：
-    U : Type                     —— 统一论域（参数与返回值同型）
-    Mem Subset : U → U → Prop    —— ∈ / ⊆ 的关系桩（不建集合论）
-    uNum : Nat → U               —— 数字字面量进论域
-    Pair : U → U → U             —— 元组降级（右嵌套，只保结构）
-    boolOf : Prop → U            —— 谓词落到项位的过桥
-    uBool : U → Prop             —— 项落到布尔位的过桥
-    uAdd uSub uMul uDiv uPow      —— 算式算子桩（只保元数）
-    uUnion uInter uLe uGe uLt uGt —— 集合/序算子桩（只保元数）
-
-  译法：call→套用；id→变量；num→uNum；∧∨¬⟺＝≠→And/Or/Not/Iff/Eq/Ne；
-        →→Lean 箭头（Lean 4 无 Implies）；∈→Mem；⊆→Subset；∀∃→∀/∃ x : U。
-
-  本册改写/降级 7 处（逐条注释在公理上方）：
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（1 条公式定不了类型）。
+  引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
+  混排：1 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 1 次；用过转换的公式：GRA-03。
+  本册降级 7 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · GRA-01：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · TID-04：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
     · TID-10：谓词出现在项位：经 `boolOf : Prop → U` 过桥（符号表 kind 只有一套）
@@ -23,11 +14,14 @@
     · THM-01：数字字面量经 `uNum` 进论域（U 里没有原生数）
     · THM-01：算子 `*` 在论域上不可见，译作桩 `uMul`（只保元数）
     · THM-01：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+
+  骨架零件（旧译法侧，只保类型，不表达语义）：
+    U : Type｜Mem Subset : U → U → Prop｜uNum Pair boolOf uBool｜uAdd…uGt
 -/
 
 set_option autoImplicit false
 
--- ── 骨架零件 ──────────────────────────────────────────────
+-- ── 骨架零件（旧译法侧）────────────────────────────────────
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
@@ -38,7 +32,7 @@ axiom uMul : U → U → U
 axiom uUnion : U → U → U
 axiom uLe : U → U → Prop
 
--- ── 符号表（core/law/signature.toml）：谓词出 Prop，函数/元语言记号出 U ──
+-- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom Affect : U → U
 axiom G : U
 axiom G_imp : U
@@ -96,18 +90,29 @@ axiom readonly : U → Prop
 axiom recompute_count : U → U
 axiom recompute_trace : U → U
 axiom repo.commit : U → Prop
-axiom reverse : U → U → Prop
 axiom rollback : U → U
 axiom serialize : U → U
 axiom signoff.packet : U → U
 axiom signoff.signed : U → Prop
 axiom slice : U → U → U
 axiom stale.value : U
-axiom stored : U → Prop
 axiom tide.run : U → U
 axiom tide_reject : U → Prop
 axiom wave : U → U → Prop
 axiom witnessed : U → Prop
+
+-- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SContent : Type
+axiom SId : Type
+axiom coerce_id_content : SId → SContent
+noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
+
+-- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
+namespace Coerced
+axiom G : List SId
+axiom reverse : SContent → List SId → Prop
+axiom stored : SId → Prop
+end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
@@ -121,9 +126,10 @@ axiom F_GRA_01 : (Eq G (uUnion (uUnion G_imp G_orch) G_prov))
 --   注：`fold` 是 Lean 先占名，译作 `u_fold`
 axiom F_GRA_02 (invocation : U) : (Eq G_prov (u_fold L invocation))
 
--- [GRA-03] 不存倒表
+-- [GRA-03] 不存倒表（真类型，经 coercion）
 --   原文：¬∃ r . stored(r) ∧ reverse(r, G)
-axiom F_GRA_03 : (Not (∃ r : U, (And (stored r) (reverse r G))))
+--   注：coercion id→content（reverse 的实参）
+axiom F_GRA_03 : (Not (∃ r : SId, (And (Coerced.stored r) (Coerced.reverse r Coerced.G))))
 
 -- [GRA-04] 锁死无环
 --   原文：plan_cyclic(plan) → tide_reject(plan) ∧ acyclic(G)
