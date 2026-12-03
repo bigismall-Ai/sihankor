@@ -76,7 +76,7 @@ $ python3 py/gates.py
 
 ```
 合计：0/7 项红（close 只核验，不合并）
-  ✓ gates 两趟对照——第二趟不劣于第一趟（Δ=0 ≤ 带值 1；红 1 道：证书；基线来源：参数件）
+  ✓ gates 两趟对照——第二趟不劣于第一趟（Δ=-1 ≤ 带值 1；红 1 道：证书；基线来源：参数件）
   ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）
 ```
 
@@ -87,6 +87,9 @@ $ python3 py/gates.py
 - `8f22c25 chore: 漂移归因入法源通行证册＋回调生成面与运行时用例计数（29→30）`
 - `02c6998 docs: K1 漂移归因施工报告（真实读数＋偏差如实）`
 - `5c3c87d docs: AGENTS 补笔（报告入图，裁定 87／地图含 REPORT-k1-drift）`
+- `05545ea docs: K1 报告补收口闸读数（close 7/7，基线件口径）`
+- `a662840 fix(signoff): 归因来源补 delegated_signed——代签与证据签同级，拒签未落账不算`
+- `10bf665 chore: K1 代签归因回调候选面、手册与报告（150/150）`
 
 工作树末态干净，未 merge、未 push。
 
