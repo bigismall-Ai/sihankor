@@ -2,12 +2,11 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 18 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（1 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：6 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：7 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 1 次；用过转换的公式：NPL-18。
-  本册降级 1 处（只计仍走旧译法的公式，逐条注释在公理上方）：
-    · NPL-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
+  本册降级 0 处（只计仍走旧译法的公式，逐条注释在公理上方）：
 
   骨架零件（旧译法侧，只保类型，不表达语义）：
     U : Type｜Mem Subset : U → U → Prop｜uNum Pair boolOf uBool｜uAdd…uGt
@@ -19,7 +18,6 @@ set_option autoImplicit false
 axiom U : Type
 axiom Mem : U → U → Prop
 axiom Subset : U → U → Prop
-axiom Pair : U → U → U
 
 -- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom Registry : U
@@ -40,10 +38,7 @@ axiom nil : U
 axiom parseable : U → Prop
 axiom perm_conflict : U → U → Prop
 axiom perm_verdict : U → U
-axiom plate_of : U → U
-axiom prov : U → U
 axiom sig : U → U
-axiom spec : U → U
 axiom stored : U → Prop
 axiom stricter_of : U → U → U
 axiom suspect : U → U → Prop
@@ -69,16 +64,17 @@ axiom parseable : SContent → Prop
 axiom path_blocked : SId → Prop
 axiom path_stopped : SContent → Prop
 axiom path_switched : SId → Prop
+axiom plate_of : SId → Prod (Prod SContent SContent) (Prod SContent SContent)
+axiom prov : SId → SContent
 axiom sig : SId → Prod SContent SContent
 axiom spec : SId → SContent
 end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
--- [NPL-01] 铭牌三格
+-- [NPL-01] 铭牌三格（真类型）
 --   原文：plate_of(i) = (sig(i), spec(i), prov(i))
---   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
-axiom F_NPL_01 (i : U) : (Eq (plate_of i) (Pair (sig i) (Pair (spec i) (prov i))))
+axiom F_NPL_01 (i : SId) : (Eq (Coerced.plate_of i) (Prod.mk (Coerced.sig i) (Prod.mk (Coerced.spec i) (Coerced.prov i))))
 
 -- [NPL-02] 机械判重（真类型）
 --   原文：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))

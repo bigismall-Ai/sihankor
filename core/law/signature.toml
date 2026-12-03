@@ -3220,9 +3220,9 @@ arity = 1
 defined_in = "RT-01"
 status = "proposed"
 role = "defined"
-type = "set claim -> content"
+type = "∀ α ∈ {id, set claim}. α -> content"
 term = ""
-note = "项位被套用，按函数记；左侧出现位：RT-01。"
+note = "项位被套用，按函数记；左侧出现位：RT-01。L2 完整泛型（G1 补表）：标识（铭牌 id）与断言集（roundtrip 的 form）两读；窄修成 id 会破 RT-01/05，故必须泛型。"
 
 [[symbol]]
 name = "pure"
