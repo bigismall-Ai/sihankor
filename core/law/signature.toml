@@ -21,7 +21,7 @@ arity = 1
 defined_in = "TID-01"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id -> set id"
 term = ""
 note = "项位被套用，按函数记；左侧出现位：TID-01。"
 
@@ -54,7 +54,7 @@ arity = 0
 defined_in = "GRA-01"
 status = "proposed"
 role = "meta"
-type = ""
+type = "set id"
 term = ""
 note = "论域记号：依赖图；左侧出现位：GRA-01。"
 
@@ -142,7 +142,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "content"
 term = ""
 note = "论域记号：账本前态。"
 
@@ -153,7 +153,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "meta"
-type = ""
+type = "content"
 term = ""
 note = "论域记号：账本后态。"
 
@@ -762,7 +762,7 @@ arity = 0
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "下挂名词位：审计这件事（零元）；进程状态在式子语言外，故列本原。"
 
@@ -1004,7 +1004,7 @@ arity = 0
 defined_in = "TID-07"
 status = "proposed"
 role = "defined"
-type = ""
+type = "bool"
 term = "closed"
 note = "下挂名词位：合拢值（重放账本算出来，零元）。"
 
@@ -1257,7 +1257,7 @@ arity = 1
 defined_in = "GRA-06"
 status = "proposed"
 role = "defined"
-type = ""
+type = "set id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：GRA-06；判据是「出边＋回得来」的非空边路，不用自反闭包。P5-E 拆名二批：原名保留依赖图成环读法（GRA-06/07/08）；查计划成环另立 plan_cyclic（GRA-04）。"
 
@@ -1433,7 +1433,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> set id"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -1876,7 +1876,7 @@ arity = 1
 defined_in = "TID-11"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：TID-11。"
 
@@ -2941,7 +2941,7 @@ arity = 1
 defined_in = "AUD-02"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：AUD-02。"
 
@@ -3000,7 +3000,7 @@ arity = 1
 defined_in = "TID-10"
 status = "proposed"
 role = "defined"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；左侧出现位：TID-10；量化域收到 x 的波及闭包，不再落成全局常数。"
 
@@ -3099,7 +3099,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = "plan-cyclic"
 note = "P5-E 拆名二批：查一份计划自身是否成环（GRA-04）。与依赖图成环 cycle（GRA-06/07/08）分名。"
 
@@ -3341,7 +3341,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = "recompute-trace"
 note = "S2 拆名（低风险三条之 recompute）：重算结果指纹（内容读法，TID-12 的 hash(recompute_trace(u))）。"
 
@@ -3528,7 +3528,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> set id"
 term = ""
 note = "布尔位出现，按谓词记；式子语言没有边的分解算子，取不到一条边的两端，倒表列本原。"
 
@@ -3682,7 +3682,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "签核包已被人签或按政策机签（收签流事件为证）。"
 
