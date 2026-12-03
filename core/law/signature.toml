@@ -1810,9 +1810,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "claim -> claim"
+type = "∀ α ∈ {claim, content, set claim}. α -> claim"
 term = "gate"
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。L2 完整泛型（G1 B3）：三读＝断言（claim）／铭牌规格（content）／登记册（set claim），返回恒 claim；有限域防「任何东西都过闸」假绿。"
 
 [[symbol]]
 name = "gateway"

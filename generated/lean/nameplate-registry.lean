@@ -4,7 +4,7 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：5 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：6 条公式出真类型（其中 1 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 1 次；用过转换的公式：NPL-18。
   本册降级 1 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · NPL-01：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -24,7 +24,6 @@ axiom Pair : U → U → U
 -- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom Registry : U
 axiom audit.run : U → Prop
-axiom auto : U → Prop
 axiom canon : U → U
 axiom catalog_immutable : U → Prop
 axiom catalog_read : U → Prop
@@ -38,7 +37,6 @@ axiom in_catalog : U → Prop
 axiom merge : U → U → Prop
 axiom needs_human : U → Prop
 axiom nil : U
-axiom none : U
 axiom parseable : U → Prop
 axiom perm_conflict : U → U → Prop
 axiom perm_verdict : U → U
@@ -52,6 +50,7 @@ axiom suspect : U → U → Prop
 axiom tide.process : U
 
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SClaim : Type
 axiom SContent : Type
 axiom SId : Type
 axiom coerce_id_content : SId → SContent
@@ -63,7 +62,9 @@ axiom auto : SContent → Prop
 axiom canon : SContent → SContent
 axiom coexist : SId → SId → Prop
 axiom dup : SId → SId → Prop
+axiom gate : SContent → SClaim
 axiom needs_human : SId → Prop
+axiom none : SClaim
 axiom parseable : SContent → Prop
 axiom path_blocked : SId → Prop
 axiom path_stopped : SContent → Prop
@@ -120,9 +121,9 @@ axiom F_NPL_10 (i j : U) : (Iff (human i j) (Or (needs_human i) (needs_human j))
 --   原文：parseable(x) ⟺ canon(x) ≠ nil
 axiom F_NPL_11 (x : U) : (Iff (parseable x) (Ne (canon x) nil))
 
--- [NPL-12] 可自动
+-- [NPL-12] 可自动（真类型）
 --   原文：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none
-axiom F_NPL_12 (s : U) : (Iff (auto s) (And (parseable s) (Ne (gate s) none)))
+axiom F_NPL_12 (s : SContent) : (Iff (Coerced.auto s) (And (Coerced.parseable s) (Ne (Coerced.gate s) Coerced.none)))
 
 -- [NPL-13] 退人（真类型）
 --   原文：needs_human(i) ⟺ ¬auto(spec(i))
