@@ -314,7 +314,9 @@ class CoverageReadout(unittest.TestCase):
         for name in ("chat-fill-runner", "chat-judge-runner", "chat-tower-runner",
                      "chat-web"):
             self.assertNotIn(name, queued)
-        self.assertEqual(len(queue), 29)
+        # 升级清单随新挂裁定锚的机关增长（K1 漂移归因批：+signoff-policy/drift＝30）；
+        # 本考卷只锁本批关注面，不硬编码全局总数以外的东西。
+        self.assertEqual(len(queue), 30)
 
 
 if __name__ == "__main__":

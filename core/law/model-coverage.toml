@@ -1043,6 +1043,14 @@ since = "2026-11-19"
 reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈change_kinds〉在执法登记册无在册数学模型锚"
 
 [[unit]]
+name = "signoff-policy/drift"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "drift-attribution"
+since = "2026-12-03"
+
+[[unit]]
 name = "signoff-policy/evidence"
 kind = "policy"
 coverage = "provisional"
@@ -2117,6 +2125,12 @@ name = "signoff"
 ruling = "signoff-d0"
 since = "2026-11-19"
 status = "已签发"
+
+[[upgrade_queue]]
+name = "signoff-policy/drift"
+ruling = "drift-attribution"
+since = "2026-12-03"
+status = "待签"
 
 [[upgrade_queue]]
 name = "sih"
