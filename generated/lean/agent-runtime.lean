@@ -2,11 +2,11 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（21 条公式定不了类型）。
-  混排：3 条公式因 id→content coercion（引用被取值）已用真类型，其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
-  本册 coercion 6 次；用过转换的公式：AGT-11、AGT-16、AGT-30。
-  本册降级 16 处（只计仍走旧译法的公式，逐条注释在公理上方）：
-    · AGT-06：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（6 条公式定不了类型）。
+  引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
+  混排：9 条公式出真类型（其中 9 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 13 次；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-17、AGT-30、AGT-31、AGT-40。
+  本册降级 13 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
     · AGT-14：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-03：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
@@ -19,8 +19,6 @@
     · AGT-37：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-37：算子 `+` 在论域上不可见，译作桩 `uAdd`（只保元数）
     · AGT-39：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-    · AGT-40：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
-    · AGT-40：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
     · AGT-45：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 
   骨架零件（旧译法侧，只保类型，不表达语义）：
@@ -36,7 +34,6 @@ axiom Subset : U → U → Prop
 axiom Pair : U → U → U
 axiom uAdd : U → U → U
 axiom uSub : U → U → U
-axiom uDiv : U → U → U
 axiom uLe : U → U → Prop
 axiom uGe : U → U → Prop
 axiom uGt : U → U → Prop
@@ -49,7 +46,6 @@ axiom agt.idle : U
 axiom agt.removed : U
 axiom agt.running : U
 axiom artifact_kind : U → U
-axiom budget : U → U
 axiom call_in_turn : U → U → Prop
 axiom call_state : U → U
 axiom calls_in_turn : U → U → U
@@ -73,24 +69,17 @@ axiom decision.subsumes : U → U → Prop
 axiom declared : U → Prop
 axiom declared_effect : U → U
 axiom declared_risk : U → U
-axiom defined : U → Prop
 axiom delegate : U → U → Prop
 axiom deliverable : U → U
-axiom effect : U → Prop
 axiom effects : U → U
 axiom epoch : U → U
 axiom ev : U → U → U
 axiom finalized : U → Prop
 axiom hash : U → U
 axiom impls : U → U
-axiom intent.C : U
-axiom intent.envelope : U → U
-axiom intent.state : U → U
 axiom invoked : U → U → Prop
 axiom is_deliverable : U → Prop
-axiom judged : U → U
 axiom last_progress : U → U → U
-axiom ledger_ok : U → Prop
 axiom ledger_refs : U → U
 axiom legal_edge : U → U → Prop
 axiom limit : U → U
@@ -99,9 +88,7 @@ axiom max_calls : U → U
 axiom max_turns : U → U
 axiom member : U → Prop
 axiom mentioned : U → Prop
-axiom min_ratio : U → U
 axiom moved : U → U → U → Prop
-axiom must_review_cmd : U → Prop
 axiom next_state : U → U
 axiom none : U
 axiom nudge_after : U → U
@@ -110,7 +97,6 @@ axiom nudged_window : U → Prop
 axiom object_state : U → U
 axiom u_open : U → U  -- 原 open
 axiom output : U → U
-axiom pending_sign : U → Prop
 axiom plate_at : U → U → U
 axiom plate_sha : U → U
 axiom precondition : U → U
@@ -126,11 +112,9 @@ axiom result_in_turn : U → U → Prop
 axiom same_precondition : U → U → Prop
 axiom same_result_count : U → U
 axiom same_scope : U → U → Prop
-axiom score : U → U
 axiom sealed : U → Prop
 axiom sess : U → U
 axiom sign_policy : U → U
-axiom signed : U → U → Prop
 axiom silent : U → Prop
 axiom spent : U → U → U
 axiom stall_threshold : U → U
@@ -138,7 +122,6 @@ axiom stalled : U → U → U → Prop
 axiom start : U → Prop
 axiom subj : U → U
 axiom tools : U → U
-axiom total : U → U
 axiom traced : U → Prop
 axiom transition : U → U → U → Prop
 axiom turn_at : U → U → Prop
@@ -149,34 +132,56 @@ axiom wo.accept : U → U
 axiom wo.batches : U → U
 axiom wo.failed : U → Prop
 axiom wo.hash : U → U
-axiom wo.provenance : U → Prop
-axiom wo.sealed : U → Prop
 axiom wo.sealed_hash : U → U
-axiom wo.snap : U → U
 
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SClaim : Type
 axiom SContent : Type
 axiom SId : Type
+axiom SState : Type
 axiom coerce_id_content : SId → SContent
 noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
 namespace Coerced
+axiom budget : SContent → Nat
 axiom canon : SContent → SContent
 axiom committed : SId → Prop
+axiom defined : Nat → Prop
+axiom effect : SId → Prop
 axiom epoch : SId → SContent
 axiom gate_bound : SId → Prop
 axiom hash : SContent → SContent
 axiom human_signed : SId → Prop
 axiom in_exec_face : SContent → Prop
+axiom intent.C : SState
+axiom intent.envelope : SId → List SClaim
+axiom intent.state : SId → SState
+axiom invoked : SId → SId → Prop
+axiom judged : SId → Nat
+axiom ledger_ok : SId → Prop
 axiom lock : SContent → SContent
+axiom min_ratio : SId → Nat
 axiom must_review : SContent → Prop
+axiom must_review_cmd : SContent → Prop
+axiom pending_sign : SContent → Prop
 axiom plate_table : SId → SContent
+axiom registered : SContent → Prop
 axiom report : SContent → SContent
 axiom review_gate : SId → SId
+axiom score : SId → Nat
+axiom signed : SId → SContent → Prop
 axiom signed_tree : SContent → SContent
+axiom spent : SId → SId → Nat
+axiom start : SId → Prop
 axiom summed : SContent → SContent → Prop
+axiom total : SContent → Nat
 axiom tree : SContent → SContent
+axiom wo : SId → SId
+axiom wo.accept : SId → List SClaim
+axiom wo.provenance : SClaim → Prop
+axiom wo.sealed : SId → Prop
+axiom wo.snap : List SClaim → SContent
 end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -186,10 +191,10 @@ end Coerced
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_01 (a : U) : ((start a) → (registered (charter a)))
 
--- [AGT-02] 工具必在铭牌
+-- [AGT-02] 工具必在铭牌（真类型，经 coercion）
 --   原文：invoked(a, d) → registered(d)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_02 (a d : U) : ((invoked a d) → (registered d))
+--   注：coercion id→content（registered 的实参）
+axiom F_AGT_02 (a d : SId) : ((Coerced.invoked a d) → (Coerced.registered d))
 
 -- [AGT-04] 上下文钉版
 --   原文：turn_at(a, t) → registered(ctx_version(a, t))
@@ -201,10 +206,10 @@ axiom F_AGT_04 (a t : U) : ((turn_at a t) → (registered (ctx_version a t)))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_05 (a b : U) : ((delegate a b) → (Subset (tools b) (tools a)))
 
--- [AGT-06] 预算不可越
+-- [AGT-06] 预算不可越（真类型，经 coercion）
 --   原文：spent(a, t) ≤ budget(a)
---   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
-axiom F_AGT_06 (a t : U) : (uLe (spent a t) (budget a))
+--   注：coercion id→content（budget 的实参）
+axiom F_AGT_06 (a t : SId) : ((Coerced.spent a t) ≤ (Coerced.budget a))
 
 -- [AGT-07] 轮数有上限
 --   原文：turns(a) ≤ max_turns(a)
@@ -216,10 +221,10 @@ axiom F_AGT_07 (a : U) : (uLe (turns a) (max_turns a))
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_AGT_08 (p : U) : ((cancelled p) → (∀ c : U, ((child c p) → (cancelled c))))
 
--- [AGT-10] 副作用须人签
+-- [AGT-10] 副作用须人签（真类型，经 coercion）
 --   原文：effect(d) ∧ invoked(a, d) → ∃ s . signed(s, d)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_10 (d a : U) : ((And (effect d) (invoked a d)) → (∃ s : U, (signed s d)))
+--   注：coercion id→content（signed 的实参）
+axiom F_AGT_10 (d a : SId) : ((And (Coerced.effect d) (Coerced.invoked a d)) → (∃ s : SId, (Coerced.signed s d)))
 
 -- [AGT-11] 提交绑树（真类型，经 coercion）
 --   原文：committed(c) → tree(c) = signed_tree(c)
@@ -259,10 +264,10 @@ axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (decl
 --   注：coercion id→content（report 的实参）
 axiom F_AGT_16 (s s1 s2 : SId) : (And (And (Eq (Coerced.epoch s) (Coerced.hash (Coerced.canon (Coerced.plate_table s)))) (Eq (Coerced.hash (Coerced.canon (Coerced.lock (Coerced.epoch s)))) (Coerced.epoch s))) ((Ne (Coerced.epoch s1) (Coerced.epoch s2)) → (Not (Coerced.summed (Coerced.report s1) (Coerced.report s2)))))
 
--- [AGT-17] 工单闭集
+-- [AGT-17] 工单闭集（真类型，经 coercion）
 --   原文：start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_17 (s : U) : ((start s) → (∃ h : U, (And (And (And (And (Eq (wo s) (wo.snap (intent.envelope h))) (Eq (intent.state h) intent.C)) (∃ k : U, (Mem k (wo.accept h)))) (∀ c : U, ((Mem c (wo.accept h)) → (wo.provenance c)))) (wo.sealed (wo s)))))
+--   注：coercion id→content（= 两侧）
+axiom F_AGT_17 (s : SId) : ((Coerced.start s) → (∃ h : SId, (And (And (And (And (Eq (coerce_id_content (Coerced.wo s)) (Coerced.wo.snap (Coerced.intent.envelope h))) (Eq (Coerced.intent.state h) Coerced.intent.C)) (∃ k : SClaim, (k ∈ (Coerced.wo.accept h)))) (∀ c : SClaim, ((c ∈ (Coerced.wo.accept h)) → (Coerced.wo.provenance c)))) (Coerced.wo.sealed (Coerced.wo s)))))
 
 -- [AGT-18] 封口即冻结
 --   原文：∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))
@@ -331,10 +336,11 @@ axiom F_AGT_29 (artifact_types : U) : (∀ s : U, ((is_deliverable s) → (Mem (
 --   注：coercion id→content（in_exec_face 的实参）
 axiom F_AGT_30 (artifact_types : List SId) : (∀ t : SId, ((t ∈ artifact_types) → (And (Coerced.gate_bound t) ((And (Coerced.must_review t) (Not (Coerced.human_signed (Coerced.review_gate t)))) → (Not (Coerced.in_exec_face t))))))
 
--- [AGT-31] 命令级人签覆盖
+-- [AGT-31] 命令级人签覆盖（真类型，经 coercion）
 --   原文：∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_31 : (∀ d : U, (∀ a : U, ((And (invoked a d) (must_review_cmd d)) → (pending_sign d))))
+--   注：coercion id→content（must_review_cmd 的实参）
+--   注：coercion id→content（pending_sign 的实参）
+axiom F_AGT_31 : (∀ d : SId, (∀ a : SId, ((And (Coerced.invoked a d) (Coerced.must_review_cmd d)) → (Coerced.pending_sign d))))
 
 -- [AGT-32] 人签策略取值闭集
 --   原文：∀ s . sign_policy(s) ∈ sign_policy_set
@@ -378,11 +384,10 @@ axiom F_AGT_38 (call_state_set : U) : (∀ c : U, (And (Mem (call_state c) call_
 --   注：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
 axiom F_AGT_39 : (∀ a : U, (∀ t : U, (uLe (calls_in_turn a t) (max_calls a))))
 
--- [AGT-40] 判卷分数定义域
+-- [AGT-40] 判卷分数定义域（真类型，经 coercion）
 --   原文：defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))
---   注：算子 `/` 在论域上不可见，译作桩 `uDiv`（只保元数）
---   注：算子 `≥` 在论域上不可见，译作桩 `uGe`（只保元数）
-axiom F_AGT_40 (b : U) : (Iff (defined (score b)) (And (ledger_ok b) (uGe (uDiv (judged b) (total b)) (min_ratio b))))
+--   注：coercion id→content（total 的实参）
+axiom F_AGT_40 (b : SId) : (Iff (Coerced.defined (Coerced.score b)) (And (Coerced.ledger_ok b) (((Coerced.judged b) / (Coerced.total b)) ≥ (Coerced.min_ratio b))))
 
 -- [AGT-42] 决策冲突
 --   原文：decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)

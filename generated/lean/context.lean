@@ -2,9 +2,10 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：context｜公式 29 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（14 条公式定不了类型）。
-  混排：2 条公式因 id→content coercion（引用被取值）已用真类型，其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
-  本册 coercion 4 次；用过转换的公式：CTX-02、CTX-27。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（8 条公式定不了类型）。
+  引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
+  混排：3 条公式出真类型（其中 3 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  本册 coercion 5 次；用过转换的公式：CTX-02、CTX-22、CTX-27。
   本册降级 13 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
     · CTX-11：项出现在布尔位：经 `uBool : U → Prop` 过桥（同一符号两读候裁）
@@ -39,7 +40,6 @@ axiom uGt : U → U → Prop
 
 -- ── 旧译法符号表（U 侧）───────────────────────────────────
 axiom L : U
-axiom appears : U → U → Prop
 axiom arg : U → U
 axiom assemble : U → U
 axiom budget : U → U
@@ -67,7 +67,6 @@ axiom final : U → Prop
 axiom handoff : U → U → U → Prop
 axiom hash : U → U
 axiom hits : U → U → Prop
-axiom u_inline : U → U → Prop  -- 原 inline
 axiom inlined : U → Prop
 axiom intent : U → U → U
 axiom kind_of : U → U
@@ -87,8 +86,6 @@ axiom read : U → U
 axiom read_span : U → U → U → Prop
 axiom recorded : U → U → U → Prop
 axiom ref : U → U
-axiom rejected : U → U → Prop
-axiom render : U → U
 axiom resolvable : U → Prop
 axiom u_section : U → U → U  -- 原 section
 axiom sections : U → U → U
@@ -102,7 +99,6 @@ axiom stable_prefix : U → U → U
 axiom stale : U → Prop
 axiom subtasks : U → U
 axiom summary : U → Prop
-axiom text : U → U
 axiom tokens : U → U
 axiom tool_output : U → Prop
 axiom turn_no : U → U → U
@@ -120,12 +116,19 @@ noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 真类型符号（Coerced 命名空间，与 U 侧隔离）─────────────
 namespace Coerced
+axiom appears : SContent → SContent → Prop
 axiom budget : SContent → Nat
 axiom ctx : SId → SId → List SContent
 axiom ctx_tokens : List SContent → Nat
+axiom declared : List SContent → Prop
+axiom u_inline : SId → SContent → Prop  -- 原 inline
+axiom kind_of : SContent → List SContent
 axiom lossless_ok : SContent → Prop
 axiom lossless_tried : SId → Prop
+axiom rejected : SContent → SContent → Prop
+axiom render : SId → SContent
 axiom summarized : SContent → Prop
+axiom text : SContent → SContent
 end Coerced
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -238,11 +241,10 @@ axiom F_CTX_20 (a : U) : ((locator a) → (∀ e : U, ((Mem e (entries a)) → (
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
 axiom F_CTX_21 (a f span : U) : ((read_span a f span) → (logged_span a f span))
 
--- [CTX-22] 装配即送达
+-- [CTX-22] 装配即送达（真类型，经 coercion）
 --   原文：(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))
---   注：`inline` 是 Lean 先占名，译作 `u_inline`
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_22 (a s : U) : (And ((And (u_inline a s) (declared (kind_of s))) → (appears (render a) (text s))) ((And (u_inline a s) (Not (declared (kind_of s)))) → (rejected a s)))
+--   注：coercion id→content（rejected 的实参）
+axiom F_CTX_22 (a : SId) (s : SContent) : (And ((And (Coerced.u_inline a s) (Coerced.declared (Coerced.kind_of s))) → (Coerced.appears (Coerced.render a) (Coerced.text s))) ((And (Coerced.u_inline a s) (Not (Coerced.declared (Coerced.kind_of s)))) → (Coerced.rejected a s)))
 
 -- [CTX-23] 凡逐出必标类
 --   原文：dropped(s, t) → labeled(s) ∧ why(s) ∈ W
