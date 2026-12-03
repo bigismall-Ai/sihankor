@@ -3302,15 +3302,26 @@ term = "eviction-reason"
 note = "项位被套用，按函数记（BLOB-04 回收原因）。"
 
 [[symbol]]
-name = "rec"
+name = "rec_pair"
 kind = "function"
 arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
 type = ""
-term = ""
-note = "账本事件 e 的记录内容（代理, 设备）。"
+term = "rec-pair"
+note = "S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。"
+
+[[symbol]]
+name = "rec_triple"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = ""
+term = "rec-triple"
+note = "S3 拆名：账本事件 e 的三元记录（批次, 命令, 输出）；对应 AGT-20。"
 
 [[symbol]]
 name = "recompute_count"

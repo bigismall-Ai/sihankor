@@ -65,7 +65,7 @@ name = "invoked"
 args = ["a1", "d1"]
 value = true
 [[case.fn]]
-name = "rec"
+name = "rec_pair"
 args = ["e1"]
 value = ["a1", "d1"]
 
@@ -199,7 +199,7 @@ name = "invoked"
 args = ["a1", "d1"]
 value = true
 [[case.fn]]
-name = "rec"
+name = "rec_pair"
 args = ["e2"]
 value = ["a2", "d2"]
 [[case.fn]]

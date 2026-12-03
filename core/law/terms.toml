@@ -1150,3 +1150,19 @@ aliases = []
 definition = "版本比较后算出的陈旧那一格的值（取值读法，不是「是否陈旧」的判定）。"
 status = "proposed"
 anchor = "内部术语，豁免待裁：比照派生值（derived value）与内容寻址的值摘要。"
+
+[[term]]
+id = "rec-pair"
+cn = "二元记录"
+aliases = []
+definition = "账本事件里记的二元组：谁（代理）对哪台设备动了手。"
+status = "proposed"
+anchor = "数据库记录（record）的二元元组读法；关系模型里的二元关系。"
+
+[[term]]
+id = "rec-triple"
+cn = "三元记录"
+aliases = []
+definition = "账本事件里记的三元组：哪一批、哪条命令、什么输出。"
+status = "proposed"
+anchor = "数据库记录（record）的三元元组读法；关系模型里的三元关系。"
