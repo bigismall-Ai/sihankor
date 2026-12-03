@@ -251,8 +251,9 @@ class EvolutionMathTest(unittest.TestCase):
                          f"四机关仍有黄牌：{[u['name'] for u in four]}")
         # 基线 93 张黄牌（盘况）→ 换锚后应显著下降；此处只断言下降，不抄具体数。
         # 2026-12-03 / v2 work-dedupe 新挂 provisional，旧基线 92+1=93；本阈值随新单位上调一格
-        # （新单位有登记理由，非乱涨——「黄牌只能降、无登记理由不得涨」语义不弱化）。
-        self.assertLess(len(prov), 94, f"黄牌数未按基线走，现 {len(prov)}")
+        # 2026-12-04 / F2 lawcov 新挂 provisional（A3 结构性绕过加严批，待 F1 裁定换锚），93+1=94：
+        # 阈值再上调一格（新单位有登记理由，非乱涨——「黄牌只能降、无登记理由不得涨」语义不弱化）。
+        self.assertLess(len(prov), 95, f"黄牌数未按基线走，现 {len(prov)}")
         self.assertEqual(BASELINE_FOUR_ORGANS_YELLOW, 23, "基线四机关黄牌数记录")
 
     # ── ⑥ 新条挂门（门表含 EVC；无新断链） ───────────────────────────────
