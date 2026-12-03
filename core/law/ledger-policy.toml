@@ -56,6 +56,11 @@ kind_key = "event"                 # 派工运行事件（dispatched/…）
 default_kind = "taskbook_run"
 entity_key = "run_id"
 
+# [streams.signoffs] 空壳声明 supersede（活页账 v2 波三 E 席，spec-page-ledger-v2.md §8）：
+#   签收流已由活页账接管——246 行旧账迁为 origin=legacy 签收页（[page.kinds.signoff_*]），
+#   新事件经 py/signoff.py 的双写旗同发签收页，读面以页 verifier 为准（GRA-14 影子零差后翻）。
+#   本声明键面是 ledgerdb 的闭集（不得加键），故 supersede 以注释宣示：此流自此只作
+#   旧 SQLite 底座的导入源与只读史，不再作签收的权威读源；读面退役归 A2 的 retire-old。
 [streams.signoffs]
 legacy_path = "core/law/signoffs.ndjson"
 kind_key = "kind"                  # 核签事件闭集（auto_signed/human_signed/…）
@@ -86,9 +91,9 @@ manifest_kind = "batch_manifest"
 checkpoint_kind = "checkpoint"
 conflict_kind = "conflict_resolved"
 normalization_version = "wk-v1"
-by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator"]
+by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator","d","signoff"]
 human_names = ["moc"]
-agent_names = ["ZCode","mcode","opencode","Qwen"]
+agent_names = ["ZCode","mcode","opencode","Qwen","d"]
 
 [page.drawer]
 # 抽屉（敏感原文加密存放）的根与主钥来源；缺钥／坏钥一律 fail-closed（spec §10）。
@@ -188,5 +193,87 @@ decision_fields = ["archive_root", "archive_page_count"]
 public_fields = ["archive_root", "archive_page_count", "ledger_version", "created_at"]
 sensitive_fields = []
 merge_mode = "control"
+human_by_required = true
+ref_prefixes = ["archive", "page"]
+
+# ════════════════════════════════════════════════════════════════════════════
+# 签收迁移（page-ledger-v2 波三 E 席）——签收页六 kind（spec-page-ledger-v2.md §8）。
+# 旧签收台账（core/law/signoffs.ndjson）九种事件一比一映射为六 kind 页：
+#   human_signed／signoff_rejected → signoff_human（decision=sign|reject 区分）；
+#   auto_signed → signoff_auto；evidence_signed → signoff_evidence；
+#   delegated_signed → signoff_delegated；signoff_blocked_neighbor／
+#   neighbor_escalated／neighbor_disposition → signoff_process；
+#   signoff_retracted → signoff_retract。
+# 脱敏口径（用户 2026-12-03「只脱敏，不锁」）：reason／changes／basis／evidence 等
+#   原文一概不进页——原文留旧签收台账与证据包，页只带指纹（reason_ref="rf:<16hex>"）
+#   与来源行指针（source="ev:<16hex>"，旧账行指纹）；无抽屉、无 ops 依赖。
+# semantic_id＝packet_hash＋slot（decision/process/retract）；decision_hash＝
+#   verdict/mandate_id/target＋reason_ref（按 kind 取件，见各 decision_fields）。
+# human_by_required=true 只给人签与撤单两 kind；代理席（agent）只经 via 或
+#   signoff_delegated 的 by=d（on_behalf_of 必为 human_names 内本人）。
+# by_names/agent_names 扩 "d"：actor=d 的历史代签行（4 行）落 by=d／on_behalf_of=moc。
+# by_names 扩 "signoff"：机器事件（signoff_process/auto/evidence）的 by 恒为 "signoff"
+#   （机器事件不记到人名下——回炉裁定 2026-12-03）；via 记通道（ZCode／signoff）。
+# legacy_basis 回填依据（用户 2026-03-12 只批「35 行 live 非 moc 直签 human_signed」，
+#   回炉裁定收窄适用范围；两 kind 带，其余 kind 不带）：
+#   - signoff_human："user_confirmed_2026-12-03" 恰限 live 未撤的 ZCode/别名直签 35 行；
+#     "legacy_unverified" 给不在批准范围的历史行（live 驳回 5 行＋被撤人签 38 行）；
+#     本人直签与实时签为空串。
+#   - signoff_retract：ZCode/别名撤单记 "legacy_unverified"；本人撤单与实时撤单为空串。
+#   实时双写不带任何 basis（human/rejected 的 ZCode/别名形状 fail-closed 拒写——
+#   只有 legacy 迁移可带 basis）。
+# ════════════════════════════════════════════════════════════════════════════
+
+[page.kinds.signoff_human]
+semantic_fields = ["packet_hash", "slot"]
+decision_fields = ["decision", "reason_ref", "legacy_basis"]
+public_fields = ["packet_hash", "slot", "decision", "reason_ref", "legacy_basis", "source"]
+sensitive_fields = []
+merge_mode = "adjudication"
+human_by_required = true
+ref_prefixes = ["archive", "page"]
+
+[page.kinds.signoff_auto]
+semantic_fields = ["packet_hash", "slot"]
+decision_fields = ["verdict"]
+public_fields = ["packet_hash", "slot", "verdict", "tier", "source"]
+sensitive_fields = []
+merge_mode = "adjudication"
+human_by_required = false
+ref_prefixes = ["archive", "page"]
+
+[page.kinds.signoff_evidence]
+semantic_fields = ["packet_hash", "slot"]
+decision_fields = ["verdict"]
+public_fields = ["packet_hash", "slot", "verdict", "tier", "source"]
+sensitive_fields = []
+merge_mode = "adjudication"
+human_by_required = false
+ref_prefixes = ["archive", "page"]
+
+[page.kinds.signoff_delegated]
+semantic_fields = ["packet_hash", "slot"]
+decision_fields = ["verdict", "mandate_id", "reason_ref"]
+public_fields = ["packet_hash", "slot", "verdict", "tier", "mandate_id", "reason_ref", "source"]
+sensitive_fields = []
+merge_mode = "adjudication"
+human_by_required = false
+ref_prefixes = ["archive", "page"]
+
+[page.kinds.signoff_process]
+semantic_fields = ["packet_hash", "slot"]
+decision_fields = ["process", "reason_ref"]
+public_fields = ["packet_hash", "slot", "process", "reason_ref", "source"]
+sensitive_fields = []
+merge_mode = "adjudication"
+human_by_required = false
+ref_prefixes = ["archive", "page"]
+
+[page.kinds.signoff_retract]
+semantic_fields = ["packet_hash", "slot"]
+decision_fields = ["target", "reason_ref", "legacy_basis"]
+public_fields = ["packet_hash", "slot", "target", "reason_ref", "legacy_basis", "source"]
+sensitive_fields = []
+merge_mode = "adjudication"
 human_by_required = true
 ref_prefixes = ["archive", "page"]
