@@ -1731,6 +1731,101 @@ def work_gate(spec_text: str, *, policy: dict, rerun_of: str = "") -> dict | Non
                            pages=page_ids)}
 
 
+# ── work 簇路由＋语义候选附注（活页账 v2 G 席，spec-page-ledger-v2 §10）──
+# 簇（cluster）：人签「同活并簇」页（conflict_resolved kind，by 必人）只改以后路由——
+#   成员 work_key → 拒派并指路 canonical；canonical 未 applied → 放行且派工页随发
+#   page:<cluster 页 ID> 引用（发射即施用＝applied）；canonical 已 applied → 不另设闸
+#   （D 精确闸照常判，在跑即 active 拒）。判据住 page_ledger/cluster.py，本件只求值。
+# 语义候选（work_dedupe）：L2 词族＋L3 塔/眼提名，**只列不判**——输出只进 dispatch
+#   报告附注（detail.dedupe／detail.cluster），永不单独否决/合并；塔/眼缺席如实注记，
+#   退精确层；unknown 退人。AI 提名不是审计证据，无 cluster 页不产生任何路由效果。
+# 页账旗 off＝两附注整面旁路（None），旧路一字不变。
+
+
+def _cluster_route(wk: str, *, policy: dict) -> dict | None:
+    """簇路由读数（D 闸之后求值；判据住 page_ledger/cluster.py）。
+
+    页账旗 off／wk 空＝None 旁路；簇页读红＝reject 退人（fail-closed，unknown 同口）。
+    """
+    if not wk:
+        return None
+    from page_ledger import writer as page_writer  # noqa: PLC0415 晚加载：旗 off 零成本
+    from page_ledger.cluster import route as cluster_route  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    if not page_writer.page_ledger_enabled():
+        return None
+    try:
+        root = page_writer.shadow_root()
+        page_policy = page_writer.load_policy()
+        pages = list(PageStore(root, policy=page_policy).iter_pages())
+        return cluster_route(wk, pages, page_policy)
+    except Exception as exc:  # noqa: BLE001 —— 簇面红形 fail-closed 退人（不静默放行）
+        return {"verdict": "reject",
+                "detail": {"reason": f"cluster 路由读红（fail-closed）——退人：{exc}",
+                           "work_key": wk, "status": "unknown"},
+                "cluster_page_id": None, "applied": False}
+
+
+def _dedupe_corpus(*, policy: dict, repo: Path, exclude_wk: str) -> tuple[list[dict], str]:
+    """既有活语料：运行账 dispatched 行（带 work_key 的）按 spec_path 回读派单书 goal 行。
+
+    原文留在派单书（v2 脱敏口径——页只带 work_key），语义层顺着引用查原件；
+    spec 不在/提不出 goal/行装载红的条目如实跳过，不造噪声。返回 (items, 红注记)。
+    """
+    ledger = repo / str(policy["runs"]["path"])
+    rows, problems = load_runs(ledger, policy)
+    if problems:
+        return [], f"运行账装载红（语义候选退精确层）：{problems[0]}"
+    cfg = _work_cfg(policy)
+    items: list[dict] = []
+    seen: set[str] = set()
+    for row in rows:
+        if row.get("event") != "dispatched":
+            continue
+        wk = str(row.get("work_key", "") or "")
+        if not wk or wk == exclude_wk or wk in seen:
+            continue
+        spec_path = Path(str(row.get("spec_path", "")))
+        if not spec_path.is_file():
+            continue
+        try:
+            goal = _work_goal_line(spec_path.read_text(encoding="utf-8"), cfg)
+        except OSError:
+            continue
+        if not goal:
+            continue
+        items.append({"key": wk, "text": goal})
+        seen.add(wk)
+    return items, ""
+
+
+def _dedupe_note(spec_text: str, *, policy: dict, repo: Path,
+                 exclude_wk: str = "") -> dict | None:
+    """语义候选附注（只列不判；本函数永不抛——设备缺席/红形一律如实注记）。
+
+    exclude_wk＝本单自己的 work_key（D 闸已算出）——语料里剔除，不把自己当候选。
+    """
+    from page_ledger import writer as page_writer  # noqa: PLC0415 晚加载：旗 off 零成本
+    if not page_writer.page_ledger_enabled():
+        return None
+    try:
+        import work_dedupe  # noqa: PLC0415
+        sources = _work_sources(spec_text, policy)
+        goal = sources["goal"]
+        corpus, corpus_note = _dedupe_corpus(policy=policy, repo=repo,
+                                             exclude_wk=exclude_wk)
+        note = work_dedupe.assess(goal, corpus)
+        if corpus_note:
+            note["notes"].insert(0, corpus_note)
+        if not goal:
+            note["notes"].insert(0, "goal 行缺项——语义候选无从起（退精确层）")
+        return note
+    except Exception as exc:  # noqa: BLE001 —— 附注面永不阻塞派工（红形如实点名）
+        return {"layer": "l2", "query_terms": [], "candidates": [], "judged": False,
+                "notes": [f"语义候选器红（如实记，不阻塞派工）："
+                          f"{type(exc).__name__}: {exc}"]}
+
+
 def _work_dispatch_draft(emit_ctx: dict, *, lease_row: dict, run_id: str, ts: str,
                          policy: dict) -> dict:
     """work_dispatch 页草稿（public 恰五键；fence 取租约行声明格；同输入同字节）。"""
@@ -1746,6 +1841,11 @@ def _work_dispatch_draft(emit_ctx: dict, *, lease_row: dict, run_id: str, ts: st
     rerun_of = str(emit_ctx.get("rerun_of") or "").strip()
     if rerun_of:
         refs.append(f"page:{rerun_of}")
+    # G 席簇施用引用（spec-page-ledger-v2 §10）：canonical 派工页随发 page:<cluster
+    # 页 ID>——存在此后代引用即 applied。无簇路由时缺省无此键，页字节与 D 原形同。
+    cluster_page_id = str(emit_ctx.get("cluster_page_id") or "").strip()
+    if cluster_page_id:
+        refs.append(f"page:{cluster_page_id}")
     status = str(cfg["dispatch_status"])
     return {
         "kind": "work_dispatch",
@@ -2373,8 +2473,37 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
     #   none 放行／active 拒点 run／done 默认拒、显式 rerun_of 才放／conflict 拒并点
     #   双方／unknown 退人。页账旗 off＝None＝旁路，旧路一字不变。）
     gate = work_gate(text, policy=policy, rerun_of=str(rerun_of or ""))
+    # ③之三 G 席附注与簇路由（spec-page-ledger-v2 §10；页账旗 off＝整面旁路）：
+    #   语义候选只列不判进报告附注；簇路由在 D 闸之后——成员拒派指路 canonical，
+    #   canonical 未 applied 放行且派工页随发 cluster 引用，已 applied 不另设闸。
+    wk_of_gate = ""
+    if gate is not None:
+        wk_of_gate = str((gate.get("emit") or {}).get("work_key")
+                         or gate.get("detail", {}).get("work_key") or "")
+    route = _cluster_route(wk_of_gate, policy=policy)
+    dedupe = _dedupe_note(text, policy=policy, repo=repo, exclude_wk=wk_of_gate)
     if gate is not None and gate.get("verdict") == "reject":
-        return {"status": "reject", "detail": gate["detail"]}
+        detail = dict(gate["detail"])
+        if route is not None:
+            rdetail = route.get("detail") or {}
+            if rdetail.get("status") == "cluster-member":
+                detail["cluster"] = {key: rdetail[key]
+                                     for key in ("cluster_page_id", "canonical",
+                                                 "relation") if key in rdetail}
+            elif rdetail.get("reason") and rdetail.get("status") == "unknown":
+                detail["cluster"] = {"note": str(rdetail["reason"])}
+        if dedupe is not None:
+            detail["dedupe"] = dedupe
+        return {"status": "reject", "detail": detail}
+    if route is not None and route.get("verdict") == "reject":
+        detail = dict(route.get("detail") or {"reason": "cluster 路由拒——退人"})
+        if dedupe is not None:
+            detail["dedupe"] = dedupe
+        return {"status": "reject", "detail": detail}
+    if route is not None and route.get("cluster_page_id") \
+            and isinstance(gate.get("emit"), dict):
+        # canonical 未 applied：派工页随发 page:<cluster 页 ID>——发射即施用（applied）。
+        gate["emit"]["cluster_page_id"] = str(route["cluster_page_id"])
 
     # ④ 建场：从 base 分支最新起 worktree＋分支
     base = str(cfg["base_branch"])
@@ -2566,6 +2695,11 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str = "",
         detail["work_key"] = str(gate["emit"]["work_key"])
         if gate["emit"].get("rerun_of"):
             detail["rerun_of"] = str(gate["emit"]["rerun_of"])
+    if route is not None and route.get("cluster_page_id"):
+        detail["cluster"] = {"cluster_page_id": str(route["cluster_page_id"]),
+                             "canonical": wk_of_gate}
+    if dedupe is not None:
+        detail["dedupe"] = dedupe
     return {"status": "ok", "detail": detail}
 
 
